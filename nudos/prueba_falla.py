@@ -35,7 +35,7 @@ PILOTOS = ("as-de-guia",)
 PAUSA = 1.0          # s quieto en la pose del error y al final de cada uso
 DOBLE = 2            # el nudo terminado con el error va a esta velocidad
 MARGEN = 4.0         # d alrededor de lo que se encuadra
-CERCA_POSTE = 26.0   # d: en un uso, la cámara encuadra la cuerda a menos de esto del poste
+CERCA_POSTE = 11.0   # d: en un uso, la cámara encuadra la cuerda a menos de esto del poste
 
 
 # --------------------------------------------------------------------------
@@ -138,18 +138,35 @@ def _secuencia(nombre: str, p: dict, fps: int) -> list[int]:
     return list(range(0, n, paso)) + pausa
 
 
-def _puntos_a_encuadrar(nombre: str, p: dict) -> np.ndarray:
+def _puntos_a_encuadrar(modelo, nombre: str, p: dict) -> np.ndarray:
+    """Lo que encuadra la cámara de una previa: el `encuadre` del error de la especificación en el
+    error; el nudo (desde ANTES_DEL_NUDO antes de su primer cruce hasta la punta de la ficha) al
+    terminarlo con el error; y la cuerda cerca del poste en un uso. El firme lejano sale del cuadro."""
+    from .cruces import encontrar_cruces
+    from .video import ANTES_DEL_NUDO
     Xs = p["X"]
     if p.get("solido"):
         s = p["solido"]
         c = np.array([s["x"], s["y"]])
         pts = [x[np.linalg.norm(x[:, :2] - c, axis=1) < CERCA_POSTE] for x in Xs[::6]]
         pts.append(np.array([[s["x"] + sx * s["radio"], s["y"] + sy * s["radio"], z]
-                             for sx in (-1, 1) for sy in (-1, 1) for z in (0.0, min(s["alto"], 20.0))]))
+                             for sx in (-1, 1) for sy in (-1, 1) for z in (0.0, min(s["alto"], 4.0))]))
         return np.vstack(pts)
-    (a0, b0), (a1, b1) = p["tramo"]
-    a, b = min(a0, a1), max(b0, b1)
-    return np.vstack([x[a:b + 1] for x in Xs[::6]])
+    e = modelo.spec.error
+    if nombre == "error" and e is not None and e.encuadre is not None:
+        return np.array([[x, y, z] for x in e.encuadre.x for y in e.encuadre.y for z in (0.0, 2.0)])
+    a, b = p["tramo"][-1]
+    h = modelo.pasos[-1].h
+    fin = np.asarray(Xs[-1], float)
+    cruces = encontrar_cruces(fin[a:b + 1], h)
+    if cruces:
+        a = max(a, a + int((min(min(c.sa, c.sb) for c in cruces) - ANTES_DEL_NUDO) / h))
+    # El nudo terminado, con más margen: lo que se mueve al atarlo (la cola de más, la bolsa) puede
+    # salir un momento del cuadro.
+    pts = fin[a:b + 1]
+    c = (pts.min(axis=0) + pts.max(axis=0)) / 2
+    r = (pts.max(axis=0) - pts.min(axis=0)) / 2 + 3.0
+    return np.vstack([pts, c - r * np.array([1.0, 1.0, 0.0]), c + r * np.array([1.0, 1.0, 0.0])])
 
 
 def previa(modelo, nombre: str, p: dict, destino: Path, aviso=print) -> Path:
@@ -158,8 +175,9 @@ def previa(modelo, nombre: str, p: dict, destino: Path, aviso=print) -> Path:
     F = FORMATOS["previa"]
     fps = F["fps"]
     asp = F["tam"][0] / F["tam"][1]
-    pts = _puntos_a_encuadrar(nombre, p)
-    lo, hi = pts.min(axis=0) - MARGEN, pts.max(axis=0) + MARGEN
+    pts = _puntos_a_encuadrar(modelo, nombre, p)
+    margen = MARGEN / 2 if p.get("solido") else MARGEN
+    lo, hi = pts.min(axis=0) - margen, pts.max(axis=0) + margen
     caja = np.array([[x, y, z] for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (0.0, max(hi[2], 1.0))])
     camara = toma(caja, POLAR, AZ, asp, F["area"])
     foco = (lo + hi) / 2
