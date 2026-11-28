@@ -1285,7 +1285,7 @@ Gabriel aprobó el diseño el 28 nov, con la primera tanda en el as de guía (el
 
 | Objeto | Medidas | Cómo se hace | De cerca | Choque | Dónde |
 |---|---|---|---|---|---|
-| Árbol (eucalipto) | tronco de 20 a 30 cm (25 a 37,5 d) y 12 m; ramas desde 5 m | código: el tronco curvo, la base ensanchada y el relieve, con la textura `eucalyptus_bark` (la de los eucaliptos del fondo). La copa, con hojas en tarjetas, solo en el lugar de los árboles; en los demás, el tronco sale del cuadro | la corteza con relieve en la banda del nudo | revolución, en el tramo del nudo | comedor, tienda, leña, árboles |
+| Árbol (eucalipto) | tronco de 20 a 40 cm (25 a 50 d) y 12 m; ramas desde 5 m | código: el tronco curvo, la base ensanchada y el relieve, con la textura `eucalyptus_bark` (la de los eucaliptos del fondo). La copa, con hojas en tarjetas, solo en el lugar de los árboles; en los demás, el tronco sale del cuadro | la corteza con relieve en la banda del nudo | revolución, en el tramo del nudo | comedor, tienda, leña, árboles |
 | Palo (rollizo pelado) | 3, 4 y 4,8 cm (r 1,875, 2,5 y 3 d), de 0,8 a 3 m | código: un cilindro apenas irregular, de la madera clara de los anfitriones, con veta, nudos y testas con anillos | la veta, astillas en las testas | cilindro | cocina, comedor, fogón, asta, arroyo, almacén |
 | Poste clavado | 7 a 8 cm (8,75 a 10 d), de 1,2 a 2 m afuera | código: el palo con corteza a medias y la tierra removida al pie | la tierra al pie | cilindro | comedor, cocina, leña, almacén |
 | Estaca | 2,4 cm (r 1,5 d), de 25 a 50 cm afuera | código: la cabeza aplastada por los golpes y la tierra al pie | la cabeza | cilindro inclinado | tienda, comedor, asta |
@@ -1305,10 +1305,10 @@ Gabriel aprobó el diseño el 28 nov, con la primera tanda en el as de guía (el
 
 **Los lugares.** En cada uno, cómo se arma, dónde va el nudo de cada escena (el foco) y sus objetos propios.
 
-- **Comedor** (8 escenas). Dos árboles, A (20 cm) y B (25 cm), a 5,5 m (687 d), con la cumbrera a 1,9 m (237 d).
-  - **El toldo,** de 3 × 3 m (375 d de lado) y verde oliva, va en rombo sobre la cumbrera: su diagonal (4,24 m) a lo largo de ella, con las dos esquinas de la cumbrera sujetas con un prusik cada una. Las otras dos esquinas bajan a 0,9 m (112 d), una a cada lado:
+- **Comedor** (8 escenas). Dos árboles, A (20 cm) y B (35 cm), a 5,5 m (687 d), con la cumbrera a 1,9 m (237 d). Los del fondo del HDRI son de 30 a 50 cm: uno más delgado se ve como un palo.
+  - **El toldo,** de 3 × 3 m (375 d de lado) y verde oliva, va en rombo sobre la cumbrera: su diagonal (4,24 m) a lo largo de ella, con las dos esquinas de la cumbrera sujetas con un prusik cada una. Las otras dos esquinas bajan a 1,1 m (140 d), una a cada lado:
     - la de un lado va a un poste clavado de 7 cm, con su cuerda pasada por el ojal y el simple en la punta;
-    - la del otro lado lleva una cuerda gruesa (12 mm) que no alcanza al árbol C (30 cm), y la une la vuelta de escota con un cordel de 8 mm;
+    - la del otro lado lleva una cuerda gruesa (12 mm) que no alcanza al árbol C (40 cm), y la une la vuelta de escota con un cordel de 8 mm;
     - un ojal en medio de un borde lleva la cuerda de algodón con su refuerzo.
   - **Bajo el toldo,** una mesa de palos como la de la cocina, con tazas y un termo, y el farol colgado de la cumbrera sobre ella, con su cordel, el ocho doble y un mosquetón (10 × 6 cm, aluminio).
   - **Los focos:**
@@ -1403,7 +1403,7 @@ Gabriel aprobó el diseño el 28 nov, con la primera tanda en el as de guía (el
 |---|---|---|---|
 | As de guía | la gaza para un poste de 3,5 d | un tronco de 20 cm (25 d) | poses nuevas, ya en T21e |
 | Media llave y dos cotes | poste de 4 cm (r 2,5 d) | árbol de 20 cm (r 12,5 d) | el mismo trazado con otro radio |
-| Tensor | poste de 3,2 cm (r 2 d) | árbol B, de 25 cm (r 15,6 d) | el mismo trazado con otro radio |
+| Tensor | poste de 3,2 cm (r 2 d) | árbol B, de 35 cm (r 21,9 d) | el mismo trazado con otro radio |
 | Ballestrinque doble | poste de 2,4 cm (r 1,5 d) | poste de 8 cm de la repisa (r 5 d) | el mismo trazado con otro radio; o un palo de 2,4 cm, que se ve como un palo de escoba |
 | Nudo de liberación rápida | poste de 3,2 cm (r 2 d) | anilla de alambre de 4 mm (r 0,25 d) | anfitrión nuevo, ya en el plan de T22a |
 | Eslinga de barril | barril de 9,6 × 8 cm (r 6 d) | balde de 28 × 26 cm (r 17,5 d) | la misma plantilla con otro barril; o un tarro de 9,6 cm, que no es un balde |
@@ -1416,7 +1416,7 @@ Recomiendo la medida de la escena en todos: con la de la ficha se ven falsos.
 **El orden.**
 1. **La base:**
    - `nudos/utileria.py` y `render/blender/utileria.py`;
-   - la tierra (la proyectada, la de cerca y el pasto) y el sol de cada lugar;
+   - la tierra (la proyectada y calibrada, con su detalle de cerca y el pasto) y el sol de cada lugar;
    - las cuerdas de utilería y las copias de los nudos;
    - `python -m nudos prueba-utileria [lugar ...]`, con una página de prueba por lugar, de cerca y de lejos, en el campamento.
 2. **Los pilotos,** con lo que pidió Gabriel el 28 nov:
