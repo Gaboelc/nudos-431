@@ -263,6 +263,14 @@ def _voltear(X: np.ndarray, centro: np.ndarray, u: float, alto: float) -> np.nda
     return out
 
 
+def _toma_mas_cerca(toma_en, az0: float, pasos: int = 4) -> dict:
+    """De las tomas cada 22,5° alrededor de az0 (hasta 90° a cada lado), la más cercana: la que ve
+    el nudo más grande en su área. En la franja baja del cierre, visto de punta, el nudo se veía
+    diminuto (28 nov)."""
+    tomas_ = [toma_en(az0 + k * math.pi / 8) for k in range(-pasos, pasos + 1)]
+    return min(tomas_, key=lambda c: K.angulos(c)[0])
+
+
 def _giro_volteo(u: float) -> float:
     """El ángulo del nudo cuando lleva u del volteo: arranca y llega despacio."""
     return math.pi * u * u * (3 - 2 * u)
@@ -834,7 +842,8 @@ def montar(modelo, tramos, formato: str, voces: dict, partes=None) -> Montaje:
         elif pt["tipo"] == "cierre":
             # El nudo, abajo y quieto en su lugar del cuadro: la cámara gira alrededor de él y
             # retrocede por la recta que la une con él (antes, el nombre lo tapaba, 28 nov).
-            c0 = toma_nudo(X_f, POLAR_APERTURA - 0.08, az_base + GIRO_APERTURA, AREA_CIERRE, 6.0, nudo_f)
+            c0 = _toma_mas_cerca(lambda az_: toma_nudo(X_f, POLAR_APERTURA - 0.08, az_, AREA_CIERRE, 6.0, nudo_f),
+                                 az_base + GIRO_APERTURA)
             b, dd, po, az = _componentes(c0)
             metas = K.Metas(np.tile(b, (n, 1)), np.full(n, dd), np.full(n, po), np.full(n, az), fov, asp)
             K.girar_alrededor(metas, centro_f, GIRO_CIERRE)
@@ -1294,7 +1303,8 @@ def montar_reel(modelo, tramos, formato: str, voces: dict) -> Montaje:
             metas = K.orbita(b, dd, po, az, 0.35, n, fov, asp)
         if pt["tipo"] == "cierre":
             # Como en el video: el nudo, quieto en su lugar, entre el nombre y los subtítulos.
-            c0 = toma_nudo(X_f, POLAR_APERTURA, az_base - 0.2, AREA_CIERRE_VERTICAL, 5.0, nudo_f)
+            c0 = _toma_mas_cerca(lambda az_: toma_nudo(X_f, POLAR_APERTURA, az_, AREA_CIERRE_VERTICAL, 5.0, nudo_f),
+                                 az_base - 0.2)
             b, dd, po, az = _componentes(c0)
             metas = K.Metas(np.tile(b, (n, 1)), np.full(n, dd), np.full(n, po), np.full(n, az), fov, asp)
             K.girar_alrededor(metas, centro_f, 0.15)
