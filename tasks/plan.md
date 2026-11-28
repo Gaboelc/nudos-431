@@ -1246,8 +1246,9 @@ Gabriel aprobó el diseño el 28 nov, con la primera tanda en el as de guía (el
 - **La escala.** La escena va en diámetros de la cuerda (1 d = 8 mm): 1 cm son 1,25 d y 1 m son 125 d. Un árbol de 12 m mide 1500 d, y la toma de lejos de un lugar queda a unos 600 d del nudo.
 - **La tierra es el plano z = 0,** la mesa del motor.
   - De lejos, el suelo es el del HDRI J&E Gray 02 proyectado sobre la tierra desde donde se tomó la foto, a unos 1,7 m de alto (se ajusta con la prueba). Cada punto de la tierra toma el color del HDRI en su dirección desde ese punto. Así el pasto, con las sombras largas de los eucaliptos, sigue sin costura hasta el fondo, y se mueve como suelo cuando la cámara se mueve: el HDRI solo, al infinito, se correría con la cámara.
-  - La tierra recibe las sombras de la utilería. Su color es el del HDRI dividido por la luz que recibe sin sombras, que se calcula del mismo HDRI: donde nada la tapa se ve como en la foto, y donde la tapa un objeto, más oscura.
-  - De cerca, en unos 3 m alrededor del nudo, va una tierra propia que se funde con la proyectada: pasto corto con hojas secas de eucalipto, como el del HDRI, con relieve, y briznas de pasto en 3D en el metro que ve la toma de cerca.
+  - Hasta unos 25 m, la tierra recibe la luz y las sombras de la utilería. Su color es el del HDRI dividido por la luz que le llega donde nada la tapa, que se mide con un cuadro chico de la tierra blanca: donde nada la tapa se ve como en la foto, y donde la tapa un objeto, más oscura. (EEVEE le da el 63 % de la luz que se calcula del HDRI, así que no sirve calcularla.)
+  - Más allá de 50 m es el HDRI tal cual, sin luz, y entre 25 y 50 m se mezclan. Con luz hasta el fondo, la tierra lejana salía más oscura y en el horizonte quedaba una costura.
+  - De cerca, encima del color proyectado va un detalle fino (de media 1), sin otra tierra que se funda con ella: así no hay costura. En el metro que ve la toma de cerca van briznas de pasto en 3D y hojas secas de eucalipto, pocas y apagadas.
   - Cada lugar se arma alrededor del punto desde donde se tomó el HDRI, que es donde la proyección se ve bien.
 - **El sol queda fijo en cada lugar.** El giro del HDRI pone su sol (21° de alto, entre los árboles) atrás a la izquierda de la toma de lejos, como el campamento de hoy (−125°). Las escenas de un mismo lugar comparten el giro, así que las sombras caen igual en todas.
 - **Tres maneras de hacer un objeto:**
@@ -1445,7 +1446,13 @@ Recomiendo la medida de la escena en todos: con la de la ficha se ven falsos.
 - **El render:** con la utilería, un cuadro del campamento cuesta más que hoy (3,3 s en 4K con EEVEE): unos 5 s, por medir. Llevan utilería la aplicación (unos 12 s) y quizás el cierre, que hoy es la mesa en el campamento y decide T22b. Son de 1 a 2 h más por nudo, y unos 2 días más para los 36.
 - **El trabajo:** la base y los pilotos son una tarea L, con el modelo grande, porque es diseño. Los demás lugares son de S a M cada uno, y pueden ir en paralelo, en sus worktrees, uno por lugar.
 
-**La página de prueba de los pilotos** (28 nov). Se hizo con un script fuera del repositorio, sin descargas: la corteza, la tierra y las ollas en código. `prueba-utileria` llega con T22c.
+**La página de prueba de los pilotos** (28 nov), en `revision/utileria/prueba.pdf` del worktree (fuera de git): seis tomas en 1920 × 1080, con EEVEE a 32 muestras y el aspecto del campamento del video.
+- **Lo que muestra:** el comedor de lejos (los árboles A y B, la cumbrera y el toldo en rombo sobre ella, con su esquina a un poste), el árbol A de cerca y la esquina del toldo con su ojal; la cocina de lejos (la mesa con sus 8 amarres y la repisa), una junta de la mesa de cerca y la repisa de cerca.
+- **Las juntas de la mesa** llevan la copia del amarre cuadrado tallado, del último cuadro de su video, girada a cada junta: se ven como el nudo de verdad.
+- **Lo provisional:** va sin descargas, así que la corteza, las ollas, las tazas y el detalle de la tierra están en código. El as de guía en el árbol y las eslingas en la repisa los pone T21e; en la prueba, la cuerda solo da una vuelta al tronco y pasa por debajo de la tabla.
+- **El toldo** se relajó una vez con resortes en numpy, empezando como un techo de dos aguas sobre la cumbrera: si empieza por debajo, cuelga como una hamaca.
+- **Lo que cuesta:** cada toma tardó un segundo, con la tarjeta libre.
+- **El script** (`preparar.py`, `blender_utileria.py` y `pagina.py`) está en `revision/utileria/proto/` y en la carpeta de notas de la sesión. Es un prototipo fuera del repositorio: `prueba-utileria` llega con T22c.
 
 **Lo que decide Gabriel en este punto de control:**
 1. El diseño: el catálogo, la tierra, las tres maneras de hacer cada objeto y el orden.
