@@ -1274,7 +1274,19 @@ Gabriel aprobó el diseño el 28 nov, con la primera tanda en el as de guía (el
   - **El reparto con T21e** (28 nov, a pedido suyo):
     - El motor fija lo que toca la cuerda: el tronco en la franja del nudo (un cilindro), el toldo como tela con sus ojales (en `deformables`, con los índices de los vértices de cada ojal), las anclas de las otras esquinas y los palos de la mesa con sus juntas.
     - La utilería hace lo demás. La corteza no se sale más de 0,3 d de ese cilindro, y el tronco mide ahí su radio.
-    - Le pasé las medidas de este bloque para que las adopte.
+    - T21e adoptó las medidas de este bloque tal cual (su diseño, commit 6b56d5e de su rama), y también recomienda la manera (a).
+    - **La mesa en cámara rápida** (el orden de T21e):
+      1. `pata-1` (−69, −44) con `travesano-largo-1` (y = −49), acostados como la cruz de la ficha: es la pata que se explica.
+      2. `pata-2` (69, −44) con el mismo travesaño, y ese costado se para con Rx(90°).
+      3. `pata-3` (−69, 44) y `pata-4` (69, 44) con `travesano-largo-2` (y = 49), y ese costado se para con Rz(π)·Rx(90°).
+      4. `travesano-corto-1` (x = −74) y `travesano-corto-2` (x = 74), con la mesa parada.
+      5. El tablero y la olla.
+    - **Los ojales del toldo** van en `deformables["toldo"]["ojales"]`, con una lista de índices de vértices por ojal:
+      - de `ojal-0` a `ojal-3`, las esquinas: la de la cumbrera en −x, la del lado en −y, la de la cumbrera en +x y la del lado en +y;
+      - de `ojal-4` a `ojal-7`, el medio de los bordes 0-1, 1-2, 2-3 y 3-0.
+    - **En (a), la punta de la cumbrera en B la pone la utilería:** una cuerda quieta desde el último nodo que simula el motor (unos 130 d después del nudo), recta si está tensa, hasta una copia del tensor en el árbol B. Mientras no exista el tensor con el radio del árbol, va una vuelta con dos cotes simples.
+    - **El prusik de la esquina en −x** queda sobre la cuerda que simula el motor: T21e da el índice de su nodo, y la utilería pone ahí, en cada cuadro, la copia del prusik a 2/3 de escala. La gruesa de su ficha es de 12 mm y la cumbrera del as de guía de 8 mm, así que el cordino queda de 5,3 mm.
+    - **El roce con la tierra** es, por ahora, el de la madera.
 
 **Las formas de choque.** Es lo que el motor necesita de cada objeto que toca la cuerda: primitivas en d, abiertas en las puntas como las de hoy, que el motor mete `adentro` diámetros.
 - **Cilindro** (`contacto.cilindro`, ya existe): palos, postes, estacas, troncos, ramas, la cumbrera tensa, las puntas de la pañoleta y la boca del saco.
