@@ -19,7 +19,6 @@ el as de guía: la primera tanda de T21e. Necesita Edge (NUDOS_CHROME), Blender 
 from __future__ import annotations
 
 import json
-import math
 import os
 import shutil
 import subprocess
@@ -37,16 +36,16 @@ PAUSA = 1.0          # s quieto en la pose del error y al final de cada uso
 DOBLE = 2            # el nudo terminado con el error va a esta velocidad
 MARGEN = 4.0         # d alrededor de lo que se encuadra
 CERCA_POSTE = 26.0   # d: en un uso, la cámara encuadra la cuerda a menos de esto del poste
-COLOR_MADERA = "#c8a27a"   # la de render/escena.js
 
 
 # --------------------------------------------------------------------------
 # Las piezas
 # --------------------------------------------------------------------------
-def _pieza(X, fases, fallas, medidas, resaltado=None, solido=None, manos=None, extra=None) -> dict:
+def _pieza(X, fases, fallas, medidas, resaltado=None, solido=None, manos=None, extra=None,
+           utileria=None) -> dict:
     return {"X": [np.asarray(x, float) for x in X], "fases": dict(fases), "fallas": list(fallas),
             "medidas": dict(medidas), "resaltado": None if resaltado is None else list(resaltado),
-            "solido": None if solido is None else solido.datos(),
+            "solido": None if solido is None else solido.datos(), "utileria": list(utileria or []),
             "manos": None if manos is None else [[list(map(float, p)) for p in fila] for fila in manos],
             **(extra or {})}
 
@@ -81,15 +80,16 @@ def piezas(modelo, aviso=print) -> dict[str, dict]:
     t = time.time()
     bien, mal = falla(spec, modelo, terminado=X[-1])
     for nombre, u in (("falla-bien", bien), ("falla-mal", mal)):
-        out[nombre] = _pieza(u.X, u.fases, u.fallas, u.medidas, solido=u.solido, manos=u.manos)
+        out[nombre] = _pieza(u.X, u.fases, u.fallas, u.medidas, solido=u.solido, manos=u.manos,
+                             utileria=u.utileria)
     aviso(f"  {spec.slug}, falla: bien {bien.medidas['termina']} ({bien.medidas['avance']} d), "
           f"mal {mal.medidas['termina']} ({mal.medidas['avance']} d), {time.time() - t:.0f} s")
     t = time.time()
     ap = aplicacion(spec, modelo)
     out["aplicacion"] = _pieza(ap.usado.X, ap.usado.fases, ap.usado.fallas, ap.usado.medidas,
-                               solido=ap.usado.solido, manos=ap.usado.manos,
+                               solido=ap.usado.solido, manos=ap.usado.manos, utileria=ap.usado.utileria,
                                extra={"hacia": [float(v) for v in ap.hacia], "abraza": ap.abraza,
-                                      "escena": spec.video.aplicacion.escena})
+                                      "alargado": ap.alargado, "escena": spec.video.aplicacion.escena})
     aviso(f"  {spec.slug}, aplicación: {ap.usado.medidas['termina']}, abraza {ap.abraza}, "
           f"{time.time() - t:.0f} s")
     for nombre, p in out.items():
@@ -123,26 +123,6 @@ def cargar(slug: str, destino: Path = DESTINO) -> dict[str, dict]:
 # --------------------------------------------------------------------------
 # Las previas
 # --------------------------------------------------------------------------
-def malla_poste(s: dict, lados: int = 48) -> dict:
-    """La malla de un poste parado (`PosteParado.datos()`), como las de escena.js: el costado y la
-    tapa de arriba, de madera."""
-    x, y, r, alto = s["x"], s["y"], s["radio"], s["alto"]
-    t = np.linspace(0, 2 * math.pi, lados, endpoint=False)
-    c, sn = np.cos(t), np.sin(t)
-    abajo = np.column_stack([x + r * c, y + r * sn, np.zeros(lados)])
-    arriba = np.column_stack([x + r * c, y + r * sn, np.full(lados, alto)])
-    centro = np.array([[x, y, alto]])
-    tapa = arriba.copy()
-    P = np.vstack([abajo, arriba, tapa, centro])
-    N = np.vstack([np.column_stack([c, sn, np.zeros(lados)])] * 2 + [np.tile([0.0, 0.0, 1.0], (lados + 1, 1))])
-    F = []
-    for i in range(lados):
-        j = (i + 1) % lados
-        F += [(i, j, lados + j), (i, lados + j, lados + i), (2 * lados + i, 2 * lados + j, 3 * lados)]
-    return {"rol": "madera", "color": COLOR_MADERA, "rugosidad": 0.62, "metal": 0.0,
-            "pos": P.ravel().tolist(), "nor": N.ravel().tolist(), "idx": np.asarray(F).ravel().tolist()}
-
-
 def _secuencia(nombre: str, p: dict, fps: int) -> list[int]:
     """Los cuadros de la pieza que van en su previa, a `fps`: el error, una pausa y la vuelta atrás;
     el nudo terminado con el error al doble; un uso con una pausa al final."""
@@ -184,7 +164,7 @@ def previa(modelo, nombre: str, p: dict, destino: Path, aviso=print) -> Path:
     camara = toma(caja, POLAR, AZ, asp, F["area"])
     foco = (lo + hi) / 2
     foco[2] = 0.5
-    mallas = [malla_poste(p["solido"])] if p.get("solido") else []
+    mallas = p.get("utileria") or []
     res = tuple(p["resaltado"]) if p.get("resaltado") else None
     orden = _secuencia(nombre, p, fps)
     cuadros = [Cuadro(np.asarray(p["X"][i], float), 1, "usar", res, 0, camara=camara, foco=foco)

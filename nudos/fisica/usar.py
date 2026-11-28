@@ -117,6 +117,31 @@ class PosteParado:
         """Lo que necesita el render para dibujarlo."""
         return {"tipo": "poste-parado", "x": self.x, "y": self.y, "radio": self.radio, "alto": self.alto}
 
+    def malla(self, nombre: str = "poste", lados: int = 48) -> dict:
+        """Su malla para dibujarlo, como las del anfitrión (`prueba_atar.mallas_anfitrion`, las de
+        escena.js): el costado y la tapa de arriba, de madera, con su `nombre`."""
+        t = np.linspace(0, 2 * math.pi, lados, endpoint=False)
+        c, sn = np.cos(t), np.sin(t)
+        abajo = np.column_stack([self.x + self.radio * c, self.y + self.radio * sn, np.zeros(lados)])
+        arriba = abajo + np.array([0.0, 0.0, self.alto])
+        P = np.vstack([abajo, arriba, arriba, [[self.x, self.y, self.alto]]])
+        N = np.vstack([np.column_stack([c, sn, np.zeros(lados)])] * 2
+                      + [np.tile([0.0, 0.0, 1.0], (lados + 1, 1))])
+        F = []
+        for i in range(lados):
+            j = (i + 1) % lados
+            F += [(i, j, lados + j), (i, lados + j, lados + i), (2 * lados + i, 2 * lados + j, 3 * lados)]
+        return {"nombre": nombre, "rol": "madera", "color": COLOR_MADERA, "rugosidad": 0.62, "metal": 0.0,
+                "pos": P.ravel().tolist(), "nor": N.ravel().tolist(), "idx": np.asarray(F).ravel().tolist()}
+
+
+COLOR_MADERA = "#c8a27a"   # la del anfitrión en render/escena.js
+
+
+def utileria(solido) -> list[dict]:
+    """Las mallas de la utilería de un uso, cada una con su nombre, para dibujarla (T22b)."""
+    return [solido.malla()] if hasattr(solido, "malla") else []
+
 
 class _ConManos(Sistema):
     """El sistema de la cuerda con las manos que tiran con una fuerza máxima. Cada nodo de una mano
@@ -177,13 +202,18 @@ TOL_USO = 1e-5
 @dataclass
 class Usado:
     """Los cuadros de un uso, comprobados: la cuerda en cada cuadro (el primero es el nudo antes de
-    usarlo), dónde está cada mano en cada cuadro, la utilería, las fases, las fallas y las medidas."""
+    usarlo), dónde está cada mano en cada cuadro, la utilería, las fases, las fallas y las medidas.
+    Como un `Animado` de nudos/animar.py, a 60 cuadros por segundo. `utileria` son las mallas para
+    dibujarla, cada una con su nombre, y `movimientos`, por nombre, su matriz 4×4 en cada cuadro;
+    lo que no está ahí no se mueve (la identidad)."""
     X: list
     manos: list
     solido: object
     fases: dict
     fallas: list
     medidas: dict = field(default_factory=dict)
+    utileria: list = field(default_factory=list)
+    movimientos: dict = field(default_factory=dict)
 
 
 def usar(x0, manos: list[Mano], solido=None, maximo: float = MAXIMO, antes: float = ANTES,
@@ -293,7 +323,7 @@ def usar(x0, manos: list[Mano], solido=None, maximo: float = MAXIMO, antes: floa
     if Ls.min() < 0.995 or Ls.max() > 1.005:
         fallas.append(f"el largo de la cuerda va de {Ls.min():.4f} a {Ls.max():.4f} del de partida; "
                       "el máximo es ±0,5 %")
-    return Usado(out.X, lugares, solido, fases, fallas, medidas)
+    return Usado(out.X, lugares, solido, fases, fallas, medidas, utileria(solido))
 
 
 # --------------------------------------------------------------------------
@@ -414,11 +444,13 @@ TOLDO_VEL = 8.0             # d/s
 @dataclass
 class Aplicacion:
     """Lo que da una aplicación: el uso con sus cuadros, la dirección en que sigue la cuerda fuera
-    del cuadro desde la última mano (hasta la esquina del toldo, por ejemplo) y si el lazo abraza
-    la utilería al terminar."""
+    del cuadro desde la última mano (hasta la esquina del toldo, por ejemplo), si el lazo abraza
+    la utilería al terminar y cuántos nodos se le agregaron al principio a la cuerda del video
+    (`alargado`, el cabo): su nodo j es el j + alargado de la aplicación, en σ = (j − alargado)·h."""
     usado: Usado
     hacia: np.ndarray
     abraza: bool
+    alargado: int = 0
 
 
 def _alargar_firme(X, h: float, largo: float, flojo: float):
@@ -480,7 +512,7 @@ def toldo(X, h: float) -> Aplicacion:
     if not ok:
         u.fallas.append("al terminar, la gaza no rodea el poste")
     u.medidas["abraza"] = ok
-    return Aplicacion(u, hacia, ok)
+    return Aplicacion(u, hacia, ok, n)
 
 
 APLICACIONES = {"toldo": toldo}
