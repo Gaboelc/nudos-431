@@ -120,8 +120,10 @@ El orden lo eligió Gabriel el 23 nov: primero las dos pruebas de concepto, en r
     - [x] Tanda 1, libres de una cuerda (el simple, el ocho, el ocho doble, el as de guía español, la mariposa alpina, la margarita, el arnés de hombre y la silla de bombero): escrita y sin quejas en `guion` (28 nov)
     - [x] Gabriel revisa la tanda 1: aprobada el 28 nov
     - [x] Tanda 2, libres de dos cuerdas o dos extremos (el rizo, el pescador, el pescador doble y el nudo aguja): escrita y sin quejas en `guion` (28 nov)
-    - [ ] Gabriel revisa la tanda 2
-    - [ ] Tanda 3, sobre anfitrión (10)
+    - [x] Gabriel revisa la tanda 2: aprobada el 28 nov
+    - [x] Tanda 3, sobre anfitrión (el ballestrinque doble, el constrictor, el fugitivo, la media llave y dos cotes, el nudo de liberación rápida, la presilla de alondra, el prusik, el tensor, el tensor ajustable y la vuelta de braza): escrita y sin quejas en `guion` (28 nov)
+    - [x] Gabriel revisa la tanda 3: aprobada el 28 nov
+    - [ ] Gabriel decide el reel del tensor ajustable: la línea de la aplicación es la primera frase de la que aprobó, y esa frase habla del nudo de liberación rápida. Se puede cambiar el orden de sus dos frases, o que `video.reel` cambie también esa frase (código de T22b)
     - [ ] Tanda 4, plantillas (6). En los amarres redondo, diagonal y trípode, solo los campos del guion: T21d está cambiando sus fichas
     - [ ] Tanda 5, anfitriones especiales: la eslinga de barril y la vuelta de cornamusa
     - [ ] La cabeza de turco: cuando entre el paso del anillo (T8), su `voz`, y la apertura dice «seis pasos»
@@ -141,6 +143,16 @@ El orden lo eligió Gabriel el 23 nov: primero las dos pruebas de concepto, en r
     - [ ] Pescador: con el chicote de la crema por encima de las dos cuerdas, al tirar de los firmes la crema se desliza por el nudo de la azul hasta salirse; con la vuelta alrededor de una sola cuerda, la unión se corre; con un chicote muy corto, su nudo se sale por la punta al apretarlo
     - [ ] Pescador doble: con el chicote de la azul por debajo de las dos cuerdas, al tirar de los firmes la azul se desliza por el nudo de la crema hasta salirse; con el chicote por una sola vuelta, el nudo queda flojo y se corre; con un chicote muy corto, se sale por la punta
     - [ ] Nudo aguja: con el chicote por debajo del tramo que vuelve, al tirar del firme las vueltas se corren y el sedal se suelta del destorcedor; con las vueltas montadas, queda flojo y las vueltas se corren
+    - [ ] Ballestrinque doble: con la segunda vuelta por debajo del firme, al tirar a lo largo del poste el nudo resbala; con las dos primeras vueltas del lado contrario, resbala apenas se carga
+    - [ ] Constrictor: con el chicote por encima del firme sale un ballestrinque, que después de tirar y soltar se afloja y deja de apretar; atado sobre una tabla, la diagonal no muerde y se suelta
+    - [ ] Fugitivo: con el seno del firme por encima de la punta del primero, al tirar del firme se desarma; con los senos cambiados, el firme lo deshace y el chicote no lo suelta; con el tercer seno por encima, se suelta solo
+    - [ ] Media llave y dos cotes: con el segundo cote al revés, con tirones hacia un lado y hacia el otro los cotes se aflojan y se corren; con los cotes alrededor de las vueltas, se aprieta contra el poste hasta quedar trabado
+    - [ ] Nudo de liberación rápida: con el seno por encima del firme, al tirar del firme se sale y el nudo se deshace; apretado tirando del chicote, se suelta
+    - [ ] Presilla de alondra: con el chicote por debajo del tramo que sube, al tirar se deshace; con las dos vueltas en el mismo sentido sale un ballestrinque, que no falla al usarlo (la falla solo muestra que es otro nudo; si eso no sirve en el video, ese error va sin falla animada)
+    - [ ] Prusik: con la gaza por encima de los tramos, al tirar las vueltas se abren y el cordino se suelta de la gruesa; con una vuelta montada, se corre de golpe
+    - [ ] Tensor: con el segundo lazo sin meter, al tirar del chicote el nudo de arriba se desarma; con el nudo muy cerca del palo, el seno llega al palo y el firme queda flojo; al soltar el chicote, el firme se afloja
+    - [ ] Tensor ajustable: con una vuelta que no rodea el firme, cuando la tienda tira el nudo se corre hacia la estaca y el viento se afloja; con el remate dentro de la gaza, también se corre
+    - [ ] Vuelta de braza: con el chicote por encima del firme las dos veces, al tirar la vuelta se abre y la cuerda se suelta del palo; con una sola vuelta, el chicote se sale
 - [ ] Punto de control de la fase 5
 
 ## Fase 6: libro y primera edición

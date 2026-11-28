@@ -28,6 +28,45 @@ alternativas:
     cuando: Cuando no tienes cordino y se tira hacia un solo lado.
   - nudo: Presilla de alondra
     cuando: Para colgar el anillo de un palo o una argolla.
+
+# Lo que dice la voz en el video (T22, formato v1.14). Texto propio, en tuteo y con el estilo del
+# guion hablado que Gabriel aprobó el 27 nov de 2026 (ver el plan, T22a): directo, sin comparaciones,
+# sin diminutivos ni «así» y sin puntos suspensivos. Cada instrucción dice lo mismo que la ficha: los
+# «por encima» y «por debajo» no cambian. Lo que dice en cada paso y en cada error va en su «voz».
+video:
+  apertura: >-
+    El prusik es un anillo de cordino que agarra una cuerda más gruesa en cualquier punto:
+    suelto, se corre por la cuerda, y con carga, se aprieta y no se mueve. Te lo enseño en
+    cuatro pasos, y al final, cómo revisar que quedó bien.
+  materiales: >-
+    Necesitas una cuerda de diez a doce milímetros, tendida, y metro y medio de cordino de cinco
+    o seis milímetros, cerrado en anillo con un pescador doble.
+  verificacion:
+    - voz: >-
+        Para revisarlo, mira que haya tres vueltas arriba y tres abajo de los tramos, lado a
+        lado.
+      mira: arriba-2
+      etiqueta: Tres vueltas arriba y abajo
+    - voz: Los tramos salen del medio, por encima de la gaza.
+      mira: gaza-3
+      etiqueta: Los tramos salen del medio
+    - voz: Y la prueba. Tira de los tramos. El nudo agarra la cuerda, y no se corre.
+      etiqueta: Agarra y no se corre
+  aplicacion:
+    escena: esquina-en-la-cumbrera
+    titulo: La esquina del toldo
+    voz: >-
+      El prusik se corre por la cuerda cuando está suelto, y con carga se aprieta y no se mueve:
+      con él ajustas la esquina del toldo en la cumbrera.
+  seguridad: >-
+    Un aviso importante: en escalada y en rescate, este nudo se usa para subir por una cuerda o
+    frenar una caída, pero aquí es solo para que lo sepas. En el grupo no lo uses para sostener,
+    subir ni bajar a nadie: practícalo sin carga, o con un objeto. La práctica con personas se
+    hace solo con instructor y equipo certificados. Y si el cordino es casi tan grueso como la
+    cuerda, no agarra.
+  cierre: >-
+    Ya sabes hacer el prusik. Y si no tienes cordino, y se tira hacia un solo lado, el que sigue
+    es el ballestrinque doble.
 seguridad: >-
   En escalada y rescate se usa para subir por una cuerda o frenar una caída. Aquí es solo
   conocimiento: en las actividades del grupo no lo uses para sostener, subir ni bajar a
@@ -82,6 +121,9 @@ pasos:
     texto: >-
       Pon el anillo junto a la gruesa, con el pescador doble lejos. Los tramos que van al
       pescador quedan quietos: trabajas con la gaza.
+    voz: >-
+      Primero, pon el anillo junto a la gruesa, con el pescador doble lejos. Los tramos que van
+      al pescador quedan quietos: trabajas con la gaza.
     trazado:
       gruesa: [gruesa]
       cordino: [tramo-1, gaza-suelta, tramo-2]
@@ -94,6 +136,9 @@ pasos:
     texto: >-
       Pasa la gaza por encima de la gruesa, por detrás y sácala por debajo de los tramos.
       Deja una hebra arriba de los tramos y otra abajo.
+    voz: >-
+      Paso 2 de 4: la primera vuelta. Pasa la gaza por encima de la gruesa, por detrás, y sácala
+      por debajo de los tramos. Queda una hebra arriba de los tramos, y otra abajo.
     trazado:
       gruesa: [gruesa]
       cordino: [tramo-1, llega, arriba-1, gaza-1, abajo-1, sale, tramo-2]
@@ -106,6 +151,9 @@ pasos:
     texto: >-
       Repite: por encima, por detrás y por debajo de los tramos. Las vueltas nuevas van por
       fuera de las primeras.
+    voz: >-
+      Ahora repite: por encima, por detrás, y por debajo de los tramos. Las vueltas nuevas van
+      por fuera de las primeras.
     trazado:
       gruesa: [gruesa]
       cordino: [tramo-1, llega, arriba-1, arriba-2, gaza-2, abajo-2, abajo-1, sale, tramo-2]
@@ -118,6 +166,9 @@ pasos:
     texto: >-
       Repite otra vez. Junta las vueltas lado a lado, con los tramos al medio, y tira de
       los tramos.
+    voz: >-
+      Último paso. Repite otra vez, y junta las vueltas lado a lado, con los tramos al medio.
+      Tira de los tramos, y listo.
     trazado:
       gruesa: [gruesa]
       cordino: [tramo-1, llega, arriba-1, arriba-2, arriba-3, gaza-3, abajo-3, abajo-2,
@@ -135,12 +186,26 @@ error:
   texto: >-
     La sacaste por encima de los tramos: nada traba las vueltas y se suelta. Sácala por
     debajo.
+  voz: >-
+    El error más común está en el segundo paso: sacar la gaza por encima de los tramos. Nada
+    traba las vueltas, y el nudo se suelta. Si te pasa, sácala por debajo.
+  # Lo que se ve en el video (T22): el nudo terminado con el error y lo que le pasa al usarlo.
+  falla: >-
+    El prusik se termina con la gaza por encima de los tramos, y se tira de los tramos: nada
+    traba las vueltas, se abren, y el cordino se suelta de la gruesa. Después, el prusik bien
+    hecho agarra la gruesa con el mismo tirón y no se corre.
   encuadre:
     x: [-8.0, 3.5]
     y: [-7.5, 7.5]
   otros:
     - titulo: Vueltas montadas
       texto: Si una vuelta pisa otra, se corre de golpe. Acomódalas antes de apretar.
+      voz: >-
+        Otro error es dejar las vueltas montadas: si una vuelta pisa otra, el nudo se corre de
+        golpe. Acomódalas antes de apretar.
+      falla: >-
+        Con una vuelta montada sobre otra, al tirar de los tramos el prusik se corre de golpe
+        por la gruesa.
 
 terminado:
   encuadre:

@@ -38,6 +38,48 @@ alternativas:
       Cuando quieres sujetar un cordino cerrado a otra cuerda y que agarre hacia los dos
       lados.
 
+# Lo que dice la voz en el video (T22, formato v1.14). Texto propio, en tuteo y con el estilo del
+# guion hablado que Gabriel aprobó el 27 nov de 2026 (ver el plan, T22a): directo, sin comparaciones,
+# sin diminutivos ni «así» y sin puntos suspensivos. Cada instrucción dice lo mismo que la ficha: los
+# «por encima» y «por debajo» no cambian. Lo que dice en cada paso y en cada error va en su «voz».
+video:
+  apertura: >-
+    El ballestrinque doble sujeta una cuerda a un palo cuando la carga tira a lo largo de él, y
+    no hacia un costado: en esa dirección, no se corre. Te lo enseño en seis pasos, y al final,
+    cómo revisar que quedó bien.
+  materiales: >-
+    Necesitas una cuerda de uno a dos metros y un palo redondo: el de una escoba sirve.
+  verificacion:
+    - voz: >-
+        Para revisarlo, mira que las dos primeras vueltas vayan juntas, del lado hacia donde
+        tira el firme, y que las dos pasen por encima del firme.
+      mira: vuelta-2
+      etiqueta: Dos vueltas sobre el firme
+    - voz: La diagonal cruza por encima de esas dos vueltas, hacia el otro lado.
+      mira: diagonal
+      etiqueta: La diagonal va por encima
+    - voz: La última vuelta queda del otro lado, y el chicote sale por debajo de la diagonal.
+      mira: metido
+      etiqueta: Sale bajo la diagonal
+    - voz: >-
+        Y la prueba. Tira del firme a lo largo del poste. Las vueltas aprietan, y el nudo no se
+        corre.
+      etiqueta: Aprieta y no se corre
+  aplicacion:
+    escena: balde-en-el-poste
+    titulo: Un balde en el poste
+    voz: >-
+      Cuando la carga tira a lo largo del palo, el ballestrinque doble no resbala: con él
+      cuelgas un balde de un poste parado.
+  # La ficha no tiene «seguridad»: van sus dos primeras precauciones, como en el amarre cuadrado.
+  seguridad: >-
+    Un cuidado: solo aguanta si tiras a lo largo del poste, hacia el lado de las dos vueltas;
+    hacia un costado, o hacia el otro lado, se corre. Y en un palo liso o mojado, o con una
+    cuerda resbalosa, pruébalo primero con poca carga.
+  cierre: >-
+    Ya sabes hacer el ballestrinque doble. Y si quieres sujetar un cordino cerrado a otra
+    cuerda, y que agarre hacia los dos lados, el que sigue es el prusik.
+
 anfitrion:
   tipo: poste
   radio: 1.5
@@ -95,6 +137,10 @@ pasos:
     texto: >-
       Apoya la cuerda a lo largo del poste, por encima. El firme va hacia la derecha, que es
       hacia donde va a tirar la carga. Deja hacia la izquierda un chicote de unos 50 cm.
+    voz: >-
+      Primero, apoya la cuerda a lo largo del poste, por encima. El firme va hacia la derecha,
+      que es hacia donde va a tirar la carga. Deja hacia la izquierda un chicote de unos
+      cincuenta centímetros.
     trazado: [firme, punta-1]
     secuencia: ""
 
@@ -102,6 +148,10 @@ pasos:
     texto: >-
       Baja el chicote por delante del poste, pásalo por debajo y súbelo por detrás. Tráelo
       por encima, a la derecha de donde empezó la vuelta, cruzando por encima del firme.
+    voz: >-
+      Paso 2 de 6: la primera vuelta. Baja el chicote por delante del poste, pásalo por debajo,
+      y súbelo por detrás. Tráelo por encima, a la derecha de donde empezó la vuelta, cruzando
+      por encima del firme.
     trazado: [firme, entrada, vuelta-1, "vuelta-2[0:3]"]
     secuencia: "1U 1O"
     resaltar: {desde: "vuelta-1[0]", hasta: fin}
@@ -110,6 +160,9 @@ pasos:
     texto: >-
       Da otra vuelta igual, pegada a la primera por la derecha: por delante, por debajo, por
       detrás y otra vez por encima del firme.
+    voz: >-
+      Ahora da otra vuelta igual, pegada a la primera por la derecha: por delante, por debajo,
+      por detrás, y otra vez por encima del firme.
     trazado: [firme, entrada, vuelta-1, vuelta-2, punta-3]
     secuencia: "2U 1U 1O 2O"
     resaltar: {desde: "vuelta-2[2]", hasta: fin}
@@ -118,6 +171,9 @@ pasos:
     texto: >-
       Baja el chicote en diagonal hacia la izquierda, por delante y por encima de las dos
       vueltas. Pásalo por debajo del poste, a la izquierda de donde empezaste.
+    voz: >-
+      Paso 4. Baja el chicote en diagonal hacia la izquierda, por delante y por encima de las
+      dos vueltas. Pásalo por debajo del poste, a la izquierda de donde empezaste.
     trazado: [firme, entrada, vuelta-1, vuelta-2, diagonal, "vuelta-3[0:2]", atras-4]
     secuencia: "2U 1U 4U 1O 3U 2O 3O 4O"
     resaltar: {desde: "diagonal[0]", hasta: fin}
@@ -125,6 +181,7 @@ pasos:
   - titulo: Da la tercera vuelta
     texto: >-
       Sube el chicote por detrás y pásalo por encima del poste, hacia ti.
+    voz: Sube el chicote por detrás, y pásalo por encima del poste, hacia ti. Es la tercera vuelta.
     trazado: [firme, entrada, vuelta-1, vuelta-2, diagonal, vuelta-3, "metido[0:3]"]
     secuencia: "2U 1U 4U 1O 3U 2O 3O 4O"
     resaltar: {desde: "vuelta-3[0]", hasta: fin}
@@ -133,6 +190,10 @@ pasos:
     texto: >-
       Baja el chicote por delante y mételo por debajo de la diagonal, entre la última vuelta
       y las otras dos. Pásalo por debajo del poste y tira del firme y del chicote para ajustar.
+    voz: >-
+      Último paso. Baja el chicote por delante, y mételo por debajo de la diagonal, entre la
+      última vuelta y las otras dos. Pásalo por debajo del poste, y tira del firme y del chicote
+      para ajustar. Listo.
     trazado: [firme, entrada, vuelta-1, vuelta-2, diagonal, vuelta-3, metido, atras-6]
     secuencia: "2U 1U 4U 1O 3U 2O 3O 4O 5O 5U"
     resaltar: {desde: "metido[0]", hasta: fin}
@@ -146,6 +207,15 @@ error:
   texto: >-
     Pasaste la segunda vuelta por debajo del firme. Así no lo aprieta contra el poste, y el
     nudo se corre al tirar. Deshaz esa vuelta y vuelve a darla por encima del firme.
+  voz: >-
+    El error más común está en el tercer paso: pasar la segunda vuelta por debajo del firme. No
+    lo aprieta contra el poste, y el nudo se corre al tirar. Si te pasa, deshaz esa vuelta, y
+    vuelve a darla por encima del firme.
+  # Lo que se ve en el video (T22): el nudo terminado con el error y lo que le pasa al usarlo.
+  falla: >-
+    El nudo se termina con la segunda vuelta por debajo del firme, y se tira del firme a lo
+    largo del poste: el firme no queda apretado y el nudo resbala por el poste. Después, el
+    ballestrinque doble bien hecho aprieta y no se corre con el mismo tirón.
   encuadre:
     x: [-1.5, 5.0]
     y: [-4.5, 3.5]
@@ -155,6 +225,13 @@ error:
         Si das las dos primeras vueltas hacia el lado contrario al que tira el firme, el nudo
         se corre apenas lo cargas. Fíjate antes hacia dónde va a tirar la carga y da las
         vueltas hacia ese lado.
+      voz: >-
+        Otro error es dar las dos primeras vueltas hacia el lado contrario al que tira el firme:
+        el nudo se corre apenas lo cargas. Antes de empezar, fíjate hacia dónde va a tirar la
+        carga, y da las vueltas hacia ese lado.
+      falla: >-
+        Con las dos primeras vueltas del lado contrario, al tirar del firme a lo largo del poste
+        el nudo resbala apenas se carga.
 
 terminado:
   encuadre:

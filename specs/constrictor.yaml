@@ -35,6 +35,45 @@ alternativas:
   - nudo: Media llave y dos cotes
     cuando: Cuando la cuerda va a tirar de algo y tiene que desatarse sin cortarla.
 
+# Lo que dice la voz en el video (T22, formato v1.14). Texto propio, en tuteo y con el estilo del
+# guion hablado que Gabriel aprobó el 27 nov de 2026 (ver el plan, T22a): directo, sin comparaciones,
+# sin diminutivos ni «así» y sin puntos suspensivos. Cada instrucción dice lo mismo que la ficha: los
+# «por encima» y «por debajo» no cambian. Lo que dice en cada paso y en cada error va en su «voz».
+video:
+  apertura: >-
+    El constrictor aprieta algo y no lo suelta: cierra la boca de una bolsa, junta un atado de
+    palos, o sujeta la punta de una cuerda que se deshilacha. Te lo enseño en cinco pasos, y al
+    final, cómo revisar que quedó bien.
+  materiales: >-
+    Necesitas un cordel, o una cuerda delgada, de un metro, y un palo redondo: el de una escoba
+    sirve.
+  verificacion:
+    - voz: Para revisarlo, míralo por delante. La diagonal cruza por encima de los dos extremos.
+      mira: diagonal
+      etiqueta: La diagonal va por encima
+    - voz: El chicote pasa por debajo de la diagonal, y también por debajo del firme.
+      mira: metido
+      etiqueta: Bajo la diagonal y el firme
+    - voz: El firme sale hacia ti, y el chicote, hacia atrás, los dos por debajo de la diagonal.
+      mira: atras-5
+      etiqueta: Salen bajo la diagonal
+    - voz: Y la prueba. Tira de los dos extremos. El nudo muerde el palo, y no se corre.
+      etiqueta: Muerde y no se corre
+  aplicacion:
+    escena: saco-de-arroz
+    titulo: La boca de un saco
+    voz: >-
+      El constrictor aprieta y no suelta: con él cierras la boca de un saco, y aunque lo
+      levantes, no se abre.
+  # La ficha no tiene «seguridad»: van sus precauciones sobre las cargas y el corte, como en el amarre cuadrado.
+  seguridad: >-
+    Un cuidado: el constrictor no sirve para colgar ni para arrastrar cargas, porque es para
+    apretar y sujetar. Y apretado, cuesta mucho desatarlo: si lo tienes que cortar, corta la
+    diagonal por encima de las vueltas.
+  cierre: >-
+    Ya sabes hacer el constrictor. Y si la cuerda tiene que poder correrse, o desatarse fácil,
+    el que sigue es el ballestrinque.
+
 anfitrion:
   tipo: poste
   radio: 1.5
@@ -81,6 +120,9 @@ pasos:
     texto: >-
       Pon la cuerda frente al palo. El tramo largo es el firme; el extremo que vas a
       mover es el chicote. Deja unos 40 cm de chicote.
+    voz: >-
+      Primero, pon la cuerda frente al palo. El tramo largo es el firme, y la punta que vas a
+      mover es el chicote. Deja unos cuarenta centímetros de chicote.
     trazado: [firme, punta-1]
     secuencia: ""
 
@@ -88,6 +130,9 @@ pasos:
     texto: >-
       Pasa el chicote por encima del palo, por detrás y por debajo. Tráelo hacia ti a la
       izquierda del firme.
+    voz: >-
+      Paso 2 de 5: la primera vuelta. Pasa el chicote por encima del palo, bájalo por detrás, y
+      tráelo hacia ti por debajo, a la izquierda del firme.
     trazado: [firme, "vuelta-1[0:10]", chicote-2]
     secuencia: ""
     resaltar: {desde: "vuelta-1[0]", hasta: fin}
@@ -95,6 +140,9 @@ pasos:
   - titulo: Cruza por encima del firme
     texto: >-
       Cruza el chicote en diagonal por encima del firme, hacia la derecha, y pásalo otra
+      vez por encima del palo.
+    voz: >-
+      Ahora cruza el chicote en diagonal por encima del firme, hacia la derecha, y pásalo otra
       vez por encima del palo.
     trazado: [firme, vuelta-1, diagonal, "vuelta-2[0:2]", atras-3]
     secuencia: "1U 1O"
@@ -104,6 +152,9 @@ pasos:
     texto: >-
       Baja el chicote por detrás y pásalo por debajo del palo, a la derecha de la primera
       vuelta. Tráelo hacia ti.
+    voz: >-
+      Paso 4: la segunda vuelta. Baja el chicote por detrás, pásalo por debajo del palo, a la
+      derecha de la primera vuelta, y tráelo hacia ti.
     trazado: [firme, vuelta-1, diagonal, "vuelta-2[0:4]", chicote-4]
     secuencia: "1U 1O"
     resaltar: {desde: "vuelta-2[1]", hasta: fin}
@@ -113,6 +164,10 @@ pasos:
       Sube el chicote por delante, hacia la izquierda: por debajo de la diagonal y después
       por debajo del firme, donde empieza la primera vuelta. Sácalo hacia atrás por encima
       del palo y tira de los dos extremos.
+    voz: >-
+      Último paso. Fíjate bien: sube el chicote por delante, hacia la izquierda, por debajo de
+      la diagonal, y después por debajo del firme, donde empieza la primera vuelta. Sácalo hacia
+      atrás por encima del palo, y tira de los dos extremos. Listo.
     trazado: [firme, vuelta-1, diagonal, vuelta-2, metido, atras-5]
     secuencia: "1U 3O 1O 2O 2U 3U"
     resaltar: {desde: "metido[0]", hasta: fin}
@@ -126,6 +181,15 @@ error:
   texto: >-
     Pasaste el chicote por encima del firme. Así te queda un ballestrinque, que se afloja.
     Sácalo y vuelve a pasarlo por debajo de la diagonal y también del firme.
+  voz: >-
+    El error más común está en el último paso: pasar el chicote por encima del firme. Te queda
+    un ballestrinque, que se afloja. Si te pasa, sácalo, y vuelve a pasarlo por debajo de la
+    diagonal, y también del firme.
+  # Lo que se ve en el video (T22): el nudo terminado con el error y lo que le pasa al usarlo.
+  falla: >-
+    El nudo se termina con el chicote por encima del firme, y sale un ballestrinque. Se tira de
+    los dos extremos y después se sueltan: el ballestrinque se afloja y deja de apretar el palo.
+    Después, el constrictor bien hecho muerde el palo y sigue apretado.
   encuadre:
     x: [-4.0, 3.5]
     y: [-4.5, 3.5]
@@ -134,6 +198,12 @@ error:
       texto: >-
         Sobre una caja o una tabla, la diagonal no muerde y el nudo se suelta. Átalo sobre
         algo redondo.
+      voz: >-
+        Otro error es apretarlo sobre algo plano, una caja o una tabla: la diagonal no muerde, y
+        el nudo se suelta. Átalo sobre algo redondo.
+      falla: >-
+        Atado sobre una tabla, al tirar de los extremos la diagonal no muerde, y el nudo se
+        afloja y se suelta.
 
 terminado:
   encuadre:

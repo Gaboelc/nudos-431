@@ -120,6 +120,49 @@ ESCENAS = {
                                  "destorcedor en el que se engancha la bandera. De 3 a 6 s, la bandera sube; el "
                                  "viento la hace girar y el destorcedor gira con ella, sin torcer la driza. De 6 "
                                  "a 11 s, la cámara sube hasta la bandera en lo alto.",
+    "balde-en-el-poste": "En la cocina. De 0 a 3 s, el ballestrinque doble de cerca, en el poste parado de la "
+                         "cocina, con la cuerda que baja floja hasta un balde vacío. De 3 a 6 s, el balde se "
+                         "llena: la cuerda tira hacia abajo, a lo largo del poste, y el nudo no resbala. De 6 a "
+                         "11 s, la cámara se aleja hasta mostrar la cocina.",
+    "saco-de-arroz": "En la cocina. De 0 a 3 s, el constrictor de cerca, cerrando la boca de un saco de arroz. "
+                     "De 3 a 6 s, el saco se levanta del suelo y el peso tira de la boca: el constrictor aprieta "
+                     "y no la suelta. De 6 a 10 s, la cámara se aleja hasta mostrar la cocina.",
+    "lona-de-la-lena": "En la leña. De 0 a 3 s, el fugitivo de cerca, en un poste junto a la pila de leña, con "
+                       "la cuerda que sujeta la lona que la cubre. De 3 a 6 s, el viento levanta la lona y la "
+                       "cuerda tira: el nudo aguanta. De 6 a 8 s, un tirón del chicote y el nudo se suelta, "
+                       "aunque la lona siga tirando. De 8 a 12 s, la cámara se aleja hasta mostrar la pila de "
+                       "leña.",
+    "viento-al-arbol": "En la tienda. De 0 a 3 s, la media llave y dos cotes de cerca, en un árbol cerca de la "
+                       "tienda de campaña, con el viento flojo. De 3 a 7 s, una ráfaga mueve la tienda y la "
+                       "cuerda tira hacia un lado y hacia el otro: el nudo aguanta. De 7 a 12 s, la cámara se "
+                       "aleja hasta mostrar la tienda.",
+    "viento-a-la-anilla": "En la tienda. De 0 a 3 s, el nudo de liberación rápida de cerca, en la anilla de la "
+                          "tienda de campaña, con el viento que va hacia una estaca, donde lo tensa un tensor "
+                          "ajustable. De 3 a 6 s, la cuerda tira y el nudo aguanta. De 6 a 8 s, al desarmar la "
+                          "tienda, un tirón del chicote y se suelta al instante. De 8 a 12 s, la cámara va de la "
+                          "anilla a la estaca.",
+    "linterna-en-la-entrada": "En la tienda. De 0 a 3 s, la presilla de alondra de cerca, en el palo de la "
+                              "entrada de la tienda de campaña, con un cordón flojo. De 3 a 6 s, se cuelga la "
+                              "linterna del cordón: el cordón se tensa y la presilla no se corre. De 6 a 10 s, la "
+                              "cámara se aleja hasta mostrar la tienda.",
+    "esquina-en-la-cumbrera": "En el comedor. De 0 a 3 s, el prusik de cerca, en la cumbrera del toldo, sin "
+                              "carga: se corre por la cumbrera hasta su lugar. De 3 a 6 s, la esquina del toldo "
+                              "tira: el prusik se aprieta y no se mueve. De 6 a 11 s, la cámara se aleja hasta "
+                              "mostrar el toldo.",
+    "cumbrera-tensa": "En el comedor. De 0 a 3 s, el tensor de cerca, en la punta de la cumbrera del toldo, una "
+                      "cuerda entre dos árboles que cuelga floja. De 3 a 6 s, se tira del chicote desde abajo: "
+                      "el seno trabaja de polea y la cumbrera se tensa. De 6 a 11 s, la cámara se aleja hasta "
+                      "mostrar el toldo armado y firme.",
+    "viento-a-la-estaca": "En la tienda. De 0 a 3 s, el tensor ajustable de cerca, rodeando su estaca, con el "
+                          "viento flojo; en la otra punta, en la anilla de la tienda de campaña, ya está hecho el "
+                          "nudo de liberación rápida. De 3 a 6 s, el tensor se corre por la cuerda, el viento se "
+                          "tensa y la tela de la tienda queda firme. De 6 a 8 s, la tienda tira y el nudo se "
+                          "traba. De 8 a 13 s, la cámara va de la estaca a la anilla y se aleja hasta mostrar la "
+                          "tienda entera.",
+    "atado-de-lena": "En la leña. De 0 a 3 s, la vuelta de braza de cerca, en un atado de leña en el suelo. De 3 "
+                     "a 6 s, la cuerda se tensa y el atado sube del suelo: la vuelta aguanta. De 6 a 9 s, el "
+                     "atado baja, la cuerda se afloja y la vuelta se deshace casi sola. De 9 a 12 s, la cámara se "
+                     "aleja hasta mostrar la pila de leña.",
 }
 
 # La voz de Gabriel (T23), medida en 73 locuciones del caché el 27 nov: lo que dura una locución,
