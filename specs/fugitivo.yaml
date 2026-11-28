@@ -43,6 +43,46 @@ alternativas:
       Cuando quieres soltarlo de un tirón, pero el nudo tiene que aguantar mejor los tirones
       que van y vienen.
 
+# Lo que dice la voz en el video (T22, formato v1.14). Texto propio, en tuteo y con el estilo del
+# guion hablado que Gabriel aprobó el 27 nov de 2026 (ver el plan, T22a): directo, sin comparaciones,
+# sin diminutivos ni «así» y sin puntos suspensivos. Cada instrucción dice lo mismo que la ficha: los
+# «por encima» y «por debajo» no cambian. Lo que dice en cada paso y en cada error va en su «voz».
+video:
+  apertura: >-
+    El fugitivo ata una cuerda a un palo, y la suelta de un tirón del chicote, aunque el firme
+    siga tirando: sirve para dejar algo amarrado por un rato. Te lo enseño en cuatro pasos, y al
+    final, cómo revisar que quedó bien.
+  materiales: >-
+    Necesitas una cuerda de unos dos metros, y un palo o una baranda de tres a ocho centímetros
+    de ancho.
+  verificacion:
+    - voz: >-
+        Para revisarlo, mira que el seno del firme pase por dentro del seno que rodea el palo, y
+        que este lo apriete.
+      mira: seno-1
+      etiqueta: El primer seno aprieta
+    - voz: El seno del chicote pasa por dentro del seno del firme, y el firme lo aprieta al tirar.
+      mira: seno-3
+      etiqueta: El tercer seno, preso
+    - voz: Tira del firme. El nudo se ajusta contra el palo, y no se corre.
+      etiqueta: Se ajusta y no se corre
+    - voz: Y la prueba. Tira del chicote. El nudo se suelta entero.
+      etiqueta: Un tirón y se suelta
+  aplicacion:
+    escena: lona-de-la-lena
+    titulo: La lona de la leña
+    voz: >-
+      El fugitivo deja algo amarrado por un rato: aunque la cuerda tire, con un tirón del
+      chicote se suelta.
+  # La ficha no tiene «seguridad»: van sus precauciones sobre el chicote, como en el amarre cuadrado.
+  seguridad: >-
+    Un cuidado: un tirón del chicote lo deshace, también uno sin querer: un animal que lo
+    muerde, o una rama que lo engancha. Si el chicote queda al alcance, átalo más corto o
+    protégelo. Y para cargarlo, tira siempre del firme.
+  cierre: >-
+    Ya sabes hacer el fugitivo. Y si la cuerda va a quedar atada mucho tiempo, o nadie va a
+    estar cerca, el que sigue es la media llave y dos cotes.
+
 anfitrion:
   tipo: poste
   radio: 4.5
@@ -109,6 +149,9 @@ pasos:
     texto: >-
       Pasa la cuerda por detrás del palo. El tramo de tu lado es el firme; el extremo del
       otro lado es el chicote. Deja ahí unos 80 cm.
+    voz: >-
+      Primero, pasa la cuerda por detrás del palo. El tramo de tu lado es el firme, y la punta
+      del otro lado, el chicote. Deja ahí unos ochenta centímetros.
     trazado: [firme, entra, debajo, mas-alla]
     secuencia: ""
 
@@ -116,6 +159,9 @@ pasos:
     texto: >-
       Dobla la cuerda del otro lado en un seno y pásalo por encima del palo hacia ti. El
       chicote cuelga por detrás.
+    voz: >-
+      Paso 2 de 4. Dobla la cuerda del otro lado en un seno, y pásalo por encima del palo hacia
+      ti. El chicote cuelga por detrás.
     trazado: [firme, entra, vuelta-d, seno-1, baja-atras, chicote-atras]
     secuencia: ""
     resaltar: {desde: "vuelta-d[0]", hasta: "seno-1[-1]"}
@@ -124,6 +170,9 @@ pasos:
     texto: >-
       Dobla el firme en un segundo seno y mételo de abajo hacia arriba por debajo de la
       punta del primero. Tira del chicote para que el primero lo apriete.
+    voz: >-
+      Ahora, fíjate bien: dobla el firme en un segundo seno, y mételo de abajo hacia arriba, por
+      debajo de la punta del primero. Tira del chicote para que el primero lo apriete.
     trazado: [firme, firme-3, rama-a, arco-2, rama-b, vuelta-d, seno-1, baja-atras,
               chicote-atras]
     secuencia: "1U 2U 2O 1O"
@@ -133,6 +182,10 @@ pasos:
     texto: >-
       Pasa el chicote por debajo del palo hacia ti. Dóblalo en un tercer seno, súbelo entre
       las ramas del segundo y mételo por debajo de su punta. Tira del firme para apretar.
+    voz: >-
+      Último paso. Pasa el chicote por debajo del palo hacia ti. Dóblalo en un tercer seno,
+      súbelo entre las ramas del segundo, y mételo por debajo de su punta. Tira del firme para
+      apretar, y listo.
     trazado: [firme, firme-3, rama-a, arco-2, rama-b, vuelta-d, seno-1, vuelta-i, rama-c,
               seno-3, rama-e, chicote-4]
     secuencia: "7U 1U 5O 4O 2U 2O 3U 6U 1O 3O 4U 5U 6O 7O"
@@ -148,15 +201,37 @@ error:
     Pasaste el seno del firme por encima de la punta del primer seno. Así no queda preso y,
     al tirar del firme, el nudo se desarma. Mételo por debajo de la punta, entre ella y el
     palo.
+  voz: >-
+    El error más común está en el tercer paso: pasar el seno del firme por encima de la punta
+    del primero. No queda preso, y al tirar del firme, el nudo se desarma. Si te pasa, mételo
+    por debajo de la punta, entre ella y el palo.
+  # Lo que se ve en el video (T22): el nudo terminado con el error y lo que le pasa al usarlo.
+  falla: >-
+    El nudo se termina con el seno del firme por encima de la punta del primero, y se tira del
+    firme: el seno no queda preso, se sale, y el nudo se desarma. Después, el fugitivo bien
+    hecho aguanta el mismo tirón, y solo se suelta al tirar del chicote.
   otros:
     - titulo: Los senos cambiados
       texto: >-
         Si haces el segundo seno con el chicote y el tercero con el firme, el chicote ya no
         suelta el nudo, y el firme lo deshace al tirar. El segundo seno es siempre del firme.
+      voz: >-
+        Otro error es cambiar los senos: si haces el segundo con el chicote, y el tercero con el
+        firme, el chicote ya no suelta el nudo, y el firme lo deshace al tirar. El segundo seno
+        es siempre del firme.
+      falla: >-
+        Con los senos cambiados, al tirar del firme el nudo se deshace, y al tirar del chicote
+        no se suelta.
     - titulo: El tercer seno por encima
       texto: >-
         El seno del chicote también va por debajo de la punta del segundo. Si queda encima,
         el firme no lo aprieta y el nudo se suelta solo.
+      voz: >-
+        Y el seno del chicote también va por debajo de la punta del segundo: si queda encima, el
+        firme no lo aprieta, y el nudo se suelta solo.
+      falla: >-
+        Con el tercer seno por encima, al tirar del firme no queda apretado y el nudo se suelta
+        solo.
   encuadre:
     x: [-3.5, 7.5]
     y: [-7.5, 2.0]

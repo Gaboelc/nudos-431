@@ -1,0 +1,640 @@
+"""El armado del video completo (T22b): Blender por escena, las tarjetas de Edge, la composición y
+ffmpeg por tramos.
+
+`armar(modelo, montaje, salida)` hace, en orden:
+
+1. **Las tarjetas** de todo el video, dibujadas por Edge cuadro por cuadro (`tarjetas.dibujar_video`).
+2. **Los cuadros quietos** (lo que necesitas, la seguridad, la pantalla final y los huecos): un render
+   cada uno, en Blender, un poco más grande que el cuadro, porque la composición los acerca.
+3. **Los cuadros que se mueven,** una llamada a Blender por cada tramo seguido de una misma escena
+   (el estudio o el campamento), con la escena armada una vez, como en T18.
+4. **El armado por tramos:** mientras Blender dibuja, otro hilo compone cada tramo de TRAMO s en
+   cuanto tiene sus cuadros (la viñeta y el grano de T20b, el vidrio desenfocado bajo cada tarjeta
+   y las tarjetas encima), lo codifica en un intermedio sin pérdida (FFV1) y borra los cuadros que
+   ya no usa ningún tramo que falte. Un video de 3 min en 4K son unos 350 GB de cuadros, y así en
+   D: nunca hay más que unos pocos tramos.
+5. **El video:** los intermedios, uno detrás del otro, codificados con los ajustes del formato.
+
+Todo se retoma: un tramo con su intermedio (la huella de sus cuadros, sus tarjetas y cómo se
+compone) no se vuelve a componer, y sus cuadros no se vuelven a dibujar.
+"""
+from __future__ import annotations
+
+import datetime
+import json
+import math
+import os
+import shutil
+import subprocess
+import tempfile
+import threading
+import time
+from pathlib import Path
+
+import numpy as np
+from PIL import Image, ImageEnhance, ImageFilter
+
+# Los procesos de las mallas y de la composición arrancan con un hilo de OpenBLAS, como los de
+# construir: si no, cada uno compromete 1,5 GB al importar numpy, y con otras sesiones
+# corriendo la previa del as de guía se quedó sin memoria a la mitad (28 nov).
+from .procesos import _Contexto
+
+TRAMO = 10.0             # s: cada tramo se compone y se codifica aparte
+ARMADO = "1"              # súbela si cambia cómo se compone un cuadro
+DESENFOQUE_VIDRIO = 22.0  # px de CSS: el desenfoque del vidrio (el backdrop-filter de tarjetas.css)
+SATURA_VIDRIO = 1.5
+EN_VUELO = 2              # cuadros compuestos por proceso que esperan a ffmpeg
+ESPERA = 0.3              # s entre dos miradas a si ya están los cuadros de un tramo
+GUARDA = ("previa", "previa-vertical")   # los formatos cuyos cuadros se guardan al terminar
+
+
+class ArmadoError(RuntimeError):
+    """El video no se pudo armar."""
+
+
+# --------------------------------------------------------------------------
+# Lo que dibuja Blender
+# --------------------------------------------------------------------------
+def info_escena(modelo, mo, escena: str, mallas) -> dict:
+    """El lote de render/blender/video.py de una escena del video: el motor, el aspecto (con el
+    HDRI bajado para que la cámara baja vea los árboles), la mesa, el fondo y la luz, que cubren la
+    cuerda de todos los cuadros de esa escena, y la base de la huella de sus cuadros."""
+    from . import blender
+    from .aspecto import VIDEO, escenario_video, estilo_video, inclinacion_fondo, lote_video
+    from .video import CODIGO_RENDER, CYCLES, FORMATOS, PUNTA, _codigo, _huella
+    cuadros = [c for c in mo.cuadros if c.escena == escena]
+    if not cuadros:
+        return {}
+    c0 = cuadros[0].camara
+    d = np.asarray(c0["pos"], float) - np.asarray(c0["target"], float)
+    az = float(math.atan2(d[0], -d[1]))
+    lote = lote_video(escena, az)
+    if escena == "campamento":
+        lote["aspecto"]["hdri_inclinacion"] = inclinacion_fondo(c0)
+    color = modelo.spec.cuerdas[0].color if modelo.spec.cuerdas else "azul"
+    esc = escenario_video([c.X for c in cuadros], mallas, az)
+    # El fondo de papel del estudio encierra todas las cámaras de la escena: el reel encuadra el
+    # nudo entre el 22 % y el 62 % del alto, y con la gaza grande del as de guía la cámara quedaba
+    # fuera del fondo, que por fuera es negro.
+    f = esc["fondo"]
+    pos = np.array([np.asarray(c.camara["pos"], float) for c in cuadros[::5]] + [np.asarray(c0["pos"], float)])
+    lejos = float(np.max(np.hypot(pos[:, 0] - f["centro"][0], pos[:, 1] - f["centro"][1])))
+    f["radio"] = float(max(f["radio"], lejos + 20.0 - f["curva"]))
+    f["alto"] = float(max(f["alto"], float(pos[:, 2].max()) + 40.0))
+    F = FORMATOS[mo.formato]
+    info = {**lote, **esc, "estilo": estilo_video(color), "resaltado": VIDEO[escena].resaltado, "escena": escena}
+    info["base"] = _huella(mallas, F["muestras"], F["tam"], _codigo(*CODIGO_RENDER), blender.APLASTAR, CYCLES, PUNTA,
+                           "tapas", "sigma", {k: v for k, v in info.items() if k != "base"}, "T22b")
+    return info
+
+
+def rutas(modelo, mo, mallas, carpeta: Path) -> tuple[list, dict, dict]:
+    """La ruta del render de cada cuadro (las de un cuadro quieto, la de su render), por cuadro; el
+    render de cada cuadro quieto, con su lote, y la información de cada escena. Cuadros iguales
+    comparten ruta."""
+    from .aspecto import focos
+    from .video import FORMATOS, _clave, _huella, velocidad_vista
+    F = FORMATOS[mo.formato]
+    dos = modelo.spec.plantilla is not None
+    escenas = {e: info_escena(modelo, mo, e, mallas) for e in sorted({c.escena for c in mo.cuadros})}
+    out: list = [None] * len(mo.cuadros)
+    for p in mo.planos:
+        lista = mo.cuadros[p.desde:p.hasta]
+        if not lista or lista[0].quieto is not None:
+            continue
+        fs = focos(lista, F["fps"])
+        base = escenas[p.escena]["base"]
+        for j, c in enumerate(lista):
+            vel = velocidad_vista(lista, j, F["fps"], mo.h)
+            out[p.desde + j] = carpeta / f"r-{_clave(c, mo.h, dos, mo.formato, base, fs[j], vel)}.png"
+    quietos = {}
+    for clave, q in mo.quietos.items():
+        escala = math.ceil(q.zoom * 20 - 1e-9) / 20
+        from .aspecto import _profundidad
+        foco = _profundidad(q.camara, q.foco if q.foco is not None else np.asarray(q.X, float)[-1])
+        h = _huella(np.round(np.asarray(q.X, float), 5), q.resaltado, q.visible,
+                    np.round(np.asarray(q.camara["pos"], float), 6).tolist(),
+                    np.round(np.asarray(q.camara["target"], float), 6).tolist(), round(q.camara["fov"], 6),
+                    round(foco, 3), escala, escenas[q.escena]["base"], mo.formato)
+        quietos[clave] = {"ruta": carpeta / f"q-{h}.png", "escala": escala, "foco": foco, "quieto": q}
+    for i, c in enumerate(mo.cuadros):
+        if c.quieto is not None:
+            out[i] = quietos[c.quieto]["ruta"]
+    return out, quietos, escenas
+
+
+def _lote(info: dict, tam, fps: int, muestras, trabajos: list, tmp: Path, mallas) -> Path:
+    esc = tmp / "escena.json"
+    esc.write_text(json.dumps({"mallas": mallas, "mesa": info["mesa"], "fondo": info["fondo"], "luz": info["luz"]}),
+                   encoding="utf-8")
+    from .video import CYCLES
+    ajustes = {**info["ajustes"], "umbral": CYCLES["umbral_adaptativo"]}
+    if muestras:
+        ajustes["muestras"] = muestras
+    lote = tmp / "lote.json"
+    lote.write_text(json.dumps({"ancho": tam[0], "alto": tam[1], "fps": fps, "motor": info["motor"], "ajustes": ajustes,
+                                "aspecto": info["aspecto"], "escena": str(esc),
+                                "cuerdas": [{"estilo": info["estilo"], "resaltado": info["resaltado"]}],
+                                "desenfoque": True, "obturador": 0.5, "trabajos": trabajos}), encoding="utf-8")
+    return lote
+
+
+def blender(pendientes: list, info: dict, tam, fps: int, muestras, h: float, dos: bool, mallas, aviso=print,
+            nombre: str = "") -> None:
+    """Dibuja con una sola llamada a Blender los `pendientes`: (ruta, cuadro, lista, j, foco), con la
+    velocidad de cada nodo sacada de la lista de su plano. Mientras Blender dibuja, varios procesos
+    preparan las mallas, a lo más ADELANTE cuadros por delante, como `video.dibujar`."""
+    from concurrent.futures import ProcessPoolExecutor
+
+    from . import blender as B
+    from .prueba_atar import _tramos
+    from .video import (ADELANTE, AVISO_CADA, RENDER_VIDEO, VideoError, _datos_camara, _iniciar_mallas,
+                        _preparar_malla, _procesos, _reemplazar, velocidad_vista, visto)
+    if not pendientes:
+        return
+    t0 = time.time()
+    estado = {"listos": 0}
+    errores: list = []
+    with tempfile.TemporaryDirectory(prefix="nudos-armado-") as tmp:
+        tmp = Path(tmp)
+        trabajos = [{"cuerdas": [{"malla": str(tmp / f"c{k:05d}.npz")}], "camara": _datos_camara(c.camara),
+                     "foco": foco, "salida": str(Path(ruta).with_suffix(".tmp.png"))}
+                    for k, (ruta, c, lista, j, foco) in enumerate(pendientes)]
+        lote = _lote(info, tam, fps, muestras, trabajos, tmp, mallas)
+        orden = [B.ejecutable(), "--background", "--factory-startup", "--python-exit-code", "1",
+                 "--python", str(RENDER_VIDEO), "--", "--lote", str(lote)]
+        proc = subprocess.Popen(orden, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                                encoding="utf-8", errors="replace")
+        hay_lugar = threading.Condition()
+
+        def revisar(f):
+            if f.exception() is not None:
+                errores.append(f.exception())
+                proc.kill()
+
+        def dar_mallas(pool):
+            for k, (ruta, c, lista, j, foco) in enumerate(pendientes):
+                with hay_lugar:
+                    hay_lugar.wait_for(lambda: k < estado["listos"] + ADELANTE or bool(errores)
+                                       or proc.poll() is not None)
+                if errores or proc.poll() is not None:
+                    return
+                X, s = visto(c, h)
+                vel = velocidad_vista(lista, j, fps, h) if lista is not None else np.zeros_like(X)
+                f = pool.submit(_preparar_malla, np.asarray(X, np.float32), _tramos(len(X), h, c.resaltado, dos),
+                                trabajos[k]["cuerdas"][0]["malla"], h, vel, info["estilo"],
+                                None if c.visible is None else s)
+                f.add_done_callback(revisar)
+
+        cola: list[str] = []
+        with ProcessPoolExecutor(_procesos(), mp_context=_Contexto(), initializer=_iniciar_mallas,
+                                 initargs=(str(tmp / "escena.json"), B.APLASTAR)) as pool:
+            hilo = threading.Thread(target=dar_mallas, args=(pool,), daemon=True)
+            hilo.start()
+            try:
+                for linea in proc.stdout:
+                    cola = (cola + [linea.rstrip()])[-25:]
+                    if not linea.startswith("listo:"):
+                        continue
+                    k = int(linea.split()[1])
+                    ruta = Path(pendientes[k][0])
+                    _reemplazar(ruta.with_suffix(".tmp.png"), ruta)
+                    Path(trabajos[k]["cuerdas"][0]["malla"]).unlink(missing_ok=True)
+                    with hay_lugar:
+                        estado["listos"] = k + 1
+                        hay_lugar.notify_all()
+                    n = estado["listos"]
+                    if n % AVISO_CADA == 0 or n == len(pendientes):
+                        seg = time.time() - t0
+                        falta = seg / n * (len(pendientes) - n)
+                        aviso(f"  {nombre}: {n}/{len(pendientes)} cuadros ({100 * n / len(pendientes):.0f} %), "
+                              f"{seg / n:.1f} s cada uno, faltan {int(falta // 3600)} h {int(falta % 3600 // 60)} min")
+            finally:
+                codigo = proc.wait()
+                with hay_lugar:
+                    hay_lugar.notify_all()
+                hilo.join()
+    if errores:
+        raise VideoError(f"no se pudo preparar la malla de un cuadro: {errores[0]}")
+    if codigo != 0 or estado["listos"] < len(pendientes):
+        raise B.BlenderError(f"Blender no pudo dibujar {nombre} (código {codigo}):\n" + "\n".join(cola))
+
+
+# --------------------------------------------------------------------------
+# La composición de cada cuadro
+# --------------------------------------------------------------------------
+_ULTIMO: tuple = (None, None)
+
+
+def recorte(im: Image.Image, zoom: float, escala: float, tam) -> Image.Image:
+    """El cuadro de un render quieto acercado `zoom` en la composición: el render mide `escala`
+    veces el cuadro, y se toma su centro, de 1/zoom de su tamaño, llevado al tamaño del cuadro."""
+    W, H = im.size
+    k = escala / max(zoom, 1e-9)
+    # El render se redondea a px pares: la caja nunca pasa de su borde.
+    w, h = min(W, tam[0] * k), min(H, tam[1] * k)
+    caja = ((W - w) / 2, (H - h) / 2, (W + w) / 2, (H + h) / 2)
+    return im.resize(tuple(tam), Image.Resampling.LANCZOS, box=caja)
+
+
+def vidrio(im: Image.Image, mascara: Image.Image, pos, radio: float) -> Image.Image:
+    """El vidrio esmerilado: el cuadro desenfocado (`radio` px) y más saturado, solo bajo la forma
+    del vidrio (`mascara`, en gris, puesta en `pos`)."""
+    x, y = int(pos[0]), int(pos[1])
+    W, H = im.size
+    m = int(math.ceil(3 * radio))
+    caja = (max(0, x - m), max(0, y - m), min(W, x + mascara.width + m), min(H, y + mascara.height + m))
+    if caja[2] <= caja[0] or caja[3] <= caja[1]:
+        return im
+    zona = im.crop(caja)
+    borroso = ImageEnhance.Color(zona.filter(ImageFilter.GaussianBlur(radio))).enhance(SATURA_VIDRIO)
+    forma = Image.new("L", zona.size, 0)
+    forma.paste(mascara, (x - caja[0], y - caja[1]))
+    im.paste(Image.composite(borroso, zona, forma), caja[:2])
+    return im
+
+
+def _componer(args) -> str:
+    """Un cuadro del video: el render (acercado, si es quieto) con la viñeta y el grano de T20b, el
+    vidrio desenfocado bajo las tarjetas y las tarjetas encima. Lo escribe en RGB crudo en `crudo`."""
+    global _ULTIMO
+    from .aspecto import posproceso_video
+    ruta, zoom, escala, indice, tarjeta, mascara, radio, tam, crudo = args
+    if _ULTIMO[0] != ruta:
+        with Image.open(ruta) as im:
+            _ULTIMO = (ruta, im.convert("RGB"))
+    base = _ULTIMO[1]
+    if escala is not None:
+        base = recorte(base, zoom, escala, tam)
+    elif base.size != tuple(tam):
+        base = base.resize(tuple(tam), Image.Resampling.LANCZOS)
+    im = posproceso_video(base, indice)
+    if mascara is not None:
+        with Image.open(mascara[0]) as m:
+            im = vidrio(im, m.convert("L"), mascara[1], radio)
+    if tarjeta is not None:
+        im = im.convert("RGBA")
+        with Image.open(tarjeta[0]) as t:
+            im.alpha_composite(t.convert("RGBA"), tuple(int(v) for v in tarjeta[1]))
+    Path(crudo).write_bytes(im.convert("RGB").tobytes())
+    return crudo
+
+
+def _codificar_tramo(args_cuadros: list, tam, fps: int, salida: Path, procesos: int) -> None:
+    """Compone los cuadros de un tramo en varios procesos y los codifica en orden, sin pérdida
+    (FFV1, en YUV 4:2:0 BT.709, que es lo que ve el codificador final)."""
+    from collections import deque
+    from concurrent.futures import ProcessPoolExecutor
+
+    from .video import COLOR
+    tmp = salida.with_suffix(".tmp.mkv")
+    orden = ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{tam[0]}x{tam[1]}",
+             "-r", str(fps), "-i", "-", "-an", "-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p",
+             "-c:v", "ffv1", "-level", "3", "-g", "1", "-slices", "12", "-slicecrc", "0", *COLOR, str(tmp)]
+    with tempfile.TemporaryDirectory(prefix="nudos-tramo-") as carpeta:
+        args = iter([(*a, str(Path(carpeta) / f"c{k:06d}.rgb")) for k, a in enumerate(args_cuadros)])
+        proc = subprocess.Popen(orden, stdin=subprocess.PIPE)
+        try:
+            with ProcessPoolExecutor(procesos, mp_context=_Contexto()) as pool:
+                en_vuelo = deque()
+
+                def lanzar():
+                    a = next(args, None)
+                    if a is not None:
+                        en_vuelo.append(pool.submit(_componer, a))
+
+                for _ in range(EN_VUELO * procesos):
+                    lanzar()
+                while en_vuelo:
+                    crudo = Path(en_vuelo.popleft().result())
+                    proc.stdin.write(crudo.read_bytes())
+                    crudo.unlink()
+                    lanzar()
+            proc.stdin.close()
+        except BrokenPipeError:
+            pass
+        if proc.wait() != 0:
+            raise ArmadoError(f"ffmpeg no pudo codificar {salida.name}")
+    tmp.replace(salida)
+
+
+# --------------------------------------------------------------------------
+# El video
+# --------------------------------------------------------------------------
+def _carpetas(slug: str, formato: str) -> tuple[Path, Path, Path]:
+    from .video import carpeta_cuadros
+    base = carpeta_cuadros(slug) / f"completo-{formato}"
+    return base, base / "tarjetas", base / "tramos"
+
+
+def armar(modelo, mo, salida: Path, mallas, aviso=print) -> dict:
+    """Arma el video del montaje `mo` en `salida` (sin audio): tarjetas, renders, tramos y el
+    video. Da un informe con los tiempos."""
+    from . import tarjetas as T
+    from .video import FORMATOS, _codificar, _huella, _procesos, COLOR
+    slug = modelo.spec.slug
+    F = FORMATOS[mo.formato]
+    tam, fps = F["tam"], F["fps"]
+    css_f = "vertical" if F["css"][0] < F["css"][1] else "horizontal"
+    carpeta, c_tarjetas, c_tramos = _carpetas(slug, mo.formato)
+    for c in (carpeta, c_tarjetas, c_tramos):
+        c.mkdir(parents=True, exist_ok=True)
+    informe = {"cuadros": len(mo.cuadros), "segundos": round(mo.duracion, 2)}
+    t0 = time.time()
+    # 1. Las tarjetas.
+    tarj = T.dibujar_video(mo.tarjetas, css_f, F["css"], tam, fps, len(mo.cuadros), c_tarjetas,
+                           procesos=max(1, min(4, _procesos() // 2)), aviso=aviso)
+    informe["tarjetas_s"] = round(time.time() - t0, 1)
+    # 2. Las rutas y los tramos.
+    rr, quietos, escenas = rutas(modelo, mo, mallas, carpeta)
+    radio = DESENFOQUE_VIDRIO * tam[0] / F["css"][0]
+    n = len(mo.cuadros)
+    largo = max(1, int(round(TRAMO * fps)))
+    tramos = [(a, min(n, a + largo)) for a in range(0, n, largo)]
+
+    def args_de(i):
+        c = mo.cuadros[i]
+        e = tarj.get(i)
+        tarjeta = None if e is None else (str(c_tarjetas / f"t{i:06d}.png"), (e[0], e[1]))
+        mascara = None if (e is None or e[2] is None) else (str(c_tarjetas / f"v{i:06d}.png"), tuple(e[2]))
+        escala = quietos[c.quieto]["escala"] if c.quieto is not None else None
+        return (str(rr[i]), float(c.zoom), escala, i, tarjeta, mascara, radio, tuple(tam))
+
+    def huella_tramo(a, b):
+        return _huella([rr[i].name for i in range(a, b)], [round(mo.cuadros[i].zoom, 6) for i in range(a, b)],
+                       [tarj.get(i) for i in range(a, b)], ARMADO, radio, SATURA_VIDRIO, list(tam), fps,
+                       T.huella_video(mo.tarjetas, css_f, tam, fps, n))
+
+    huellas = [huella_tramo(a, b) for a, b in tramos]
+    archivos = [c_tramos / f"t{k:04d}-{h}.mkv" for k, h in enumerate(huellas)]
+    faltan = [k for k, r in enumerate(archivos) if not r.exists()]
+    informe["tramos"] = len(tramos)
+    informe["tramos_hechos"] = len(tramos) - len(faltan)
+    usados_por: dict = {}
+    for k in faltan:
+        a, b = tramos[k]
+        for i in range(a, b):
+            usados_por.setdefault(rr[i], set()).add(k)
+    # 3. Lo que falta dibujar: solo lo de los tramos que faltan.
+    falta_render = {r for r in usados_por if not (r.exists() and r.stat().st_size > 0)}
+    aviso(f"  {slug}, {mo.formato}: {n} cuadros en {len(tramos)} tramos, faltan {len(faltan)} tramos y "
+          f"{len(falta_render)} cuadros por dibujar")
+    # 4. El hilo que arma los tramos en cuanto tienen sus cuadros.
+    estado = {"error": None, "hecho": 0}
+
+    def armar_tramos():
+        try:
+            for k in faltan:
+                a, b = tramos[k]
+                necesarios = {rr[i] for i in range(a, b)}
+                while not all(r.exists() for r in necesarios):
+                    if estado["error"] is not None:
+                        return
+                    time.sleep(ESPERA)
+                _codificar_tramo([args_de(i) for i in range(a, b)], tam, fps, archivos[k], max(1, _procesos() // 2))
+                estado["hecho"] += 1
+                # Los cuadros que ya no usa ningún tramo que falte, fuera (en 4K pesan 33 MB cada uno).
+                if mo.formato not in GUARDA:
+                    for r in necesarios:
+                        usados_por[r].discard(k)
+                        if not usados_por[r]:
+                            r.unlink(missing_ok=True)
+        except Exception as e:  # noqa: BLE001 (se informa en el hilo principal)
+            estado["error"] = e
+
+    hilo = threading.Thread(target=armar_tramos, daemon=True)
+    hilo.start()
+    t1 = time.time()
+    try:
+        _dibujar_lo_que_falta(modelo, mo, mallas, rr, quietos, escenas, falta_render, aviso, estado)
+    except Exception:
+        estado["error"] = estado["error"] or RuntimeError("se cortó el dibujo")
+        raise
+    finally:
+        hilo.join() if estado["error"] is None else None
+    if estado["error"] is not None:
+        raise ArmadoError(f"no se pudo armar un tramo: {estado['error']}")
+    informe["render_s"] = round(time.time() - t1, 1)
+    # 5. El video: los intermedios uno detrás del otro, con los ajustes del formato.
+    sello = _huella(huellas, _codificar(mo.formato), COLOR)
+    ruta_sello = salida.with_suffix(".imagen.json")
+    if salida.exists() and _leer(ruta_sello).get("imagen") == sello:
+        aviso(f"  {salida.name}: ya está armado")
+    else:
+        salida.parent.mkdir(parents=True, exist_ok=True)
+        lista = c_tramos / "lista.txt"
+        lista.write_text("".join(f"file '{r.as_posix()}'\n" for r in archivos), encoding="utf-8")
+        tmp = salida.with_suffix(".tmp.mp4")
+        orden = ["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(lista), "-an",
+                 "-pix_fmt", "yuv420p", *_codificar(mo.formato), *COLOR, "-r", str(fps), "-movflags", "+faststart",
+                 str(tmp)]
+        subprocess.run(orden, check=True)
+        tmp.replace(salida)
+        ruta_sello.write_text(json.dumps({"imagen": sello, "cuadros": n,
+                                          "fecha": datetime.datetime.now().isoformat(timespec="seconds")}),
+                              encoding="utf-8")
+    informe["imagen"] = sello
+    if mo.formato not in GUARDA:
+        shutil.rmtree(carpeta, ignore_errors=True)
+    informe["minutos"] = round((time.time() - t0) / 60, 1)
+    return informe
+
+
+def _leer(ruta: Path) -> dict:
+    try:
+        return json.loads(ruta.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def _dibujar_lo_que_falta(modelo, mo, mallas, rr, quietos, escenas, falta, aviso, estado) -> None:
+    """Primero los cuadros quietos (un lote por escena y escala), después los que se mueven, un lote
+    por cada tramo seguido de una misma escena, en el orden del video."""
+    from .video import FORMATOS
+    F = FORMATOS[mo.formato]
+    dos = modelo.spec.plantilla is not None
+    # Los quietos.
+    grupos: dict = {}
+    for clave, q in quietos.items():
+        if q["ruta"] in falta:
+            grupos.setdefault((q["quieto"].escena, q["escala"]), []).append(q)
+    for (escena, escala), lista in sorted(grupos.items()):
+        tam = (int(round(F["tam"][0] * escala / 2) * 2), int(round(F["tam"][1] * escala / 2) * 2))
+        from .video import Cuadro
+        pend = [(q["ruta"], Cuadro(q["quieto"].X, 0, "pausa", q["quieto"].resaltado, camara=q["quieto"].camara,
+                                   visible=q["quieto"].visible), None, 0, q["foco"]) for q in lista]
+        blender(pend, escenas[escena], tam, F["fps"], F["muestras"], mo.h, dos, mallas, aviso,
+                f"{modelo.spec.slug}, {mo.formato}, cuadros quietos ({escena})")
+    # Los que se mueven, por tramos seguidos de la misma escena.
+    from .aspecto import focos
+    corridas: list = []
+    for p in mo.planos:
+        lista = mo.cuadros[p.desde:p.hasta]
+        if not lista or lista[0].quieto is not None:
+            continue
+        if corridas and corridas[-1][0] == p.escena:
+            corridas[-1][1].append(p)
+        else:
+            corridas.append((p.escena, [p]))
+    for escena, planos in corridas:
+        pend, vistos = [], set()
+        for p in planos:
+            lista = mo.cuadros[p.desde:p.hasta]
+            fs = focos(lista, F["fps"])
+            for j, c in enumerate(lista):
+                r = rr[p.desde + j]
+                if r in falta and r not in vistos:
+                    vistos.add(r)
+                    pend.append((r, c, lista, j, fs[j]))
+        if estado.get("error") is not None:
+            return
+        blender(pend, escenas[escena], F["tam"], F["fps"], F["muestras"], mo.h, dos, mallas, aviso,
+                f"{modelo.spec.slug}, {mo.formato}, {escena} ({', '.join(dict.fromkeys(p.capitulo for p in planos))})")
+
+
+# --------------------------------------------------------------------------
+# El sonido
+# --------------------------------------------------------------------------
+class _Visto:
+    """Un cuadro como lo oye el foley: lo que se ve de la cuerda y la cámara con la que se ve."""
+    __slots__ = ("X", "fase", "camara")
+
+    def __init__(self, X, fase, camara):
+        self.X, self.fase, self.camara = X, fase, camara
+
+
+def pista(modelo, mo, mallas, aviso=print):
+    """La pista del video (`mezcla.pista`): todas las voces, las tarjetas, el golpe, el foley del
+    motor en el paso a paso, los soplidos de la cámara en cada plano y la canción del nudo, con
+    sus capítulos ya en el pulso."""
+    from . import foley as FO
+    from . import mezcla as MZ
+    from . import musica as M
+    from .montaje import equivalente
+    from .video import visto
+    sonidos = []
+    for p in mo.planos:
+        lista = mo.cuadros[p.desde:p.hasta]
+        if len(lista) < 3:
+            continue
+        vistos = [_Visto(visto(c, mo.h)[0], c.fase, equivalente(c.camara, c.zoom)) for c in lista]
+        nuevos = FO.de_la_camara(vistos, mo.fps)
+        if p.tipo == "pasos":
+            nuevos += FO.del_motor(vistos, mo.fps, mo.h, mallas)
+        for s in nuevos:
+            s.t += p.desde / mo.fps
+        sonidos += nuevos
+    capitulos = [M.Capitulo(c, a, b) for c, a, b in mo.capitulos]
+    # Las voces estimadas (`montaje.Estimada`) no tienen audio: el video sale sin voz.
+    dichos = [MZ.Dicho(d.t, d.locucion) for d in mo.dichos if getattr(d.locucion, "audio", None) is not None]
+    return MZ.pista(mo.duracion, capitulos=capitulos, golpe=mo.golpe, slug=modelo.spec.slug,
+                    dichos=dichos, eventos=mo.eventos, sonidos=sonidos, aviso=aviso)
+
+
+# --------------------------------------------------------------------------
+# Un nudo, de punta a punta
+# --------------------------------------------------------------------------
+NOMBRES = {"horizontal": "{slug}-4k.mp4", "vertical": "{slug}-vertical.mp4", "previa": "{slug}-previa.mp4",
+           "previa-vertical": "{slug}-previa-vertical.mp4"}
+
+
+def hacer(modelo, previa: bool = False, solo: str | None = None, aviso=print, estimadas: bool = False) -> dict:
+    """El video completo de un nudo ya construido con el motor (T22b): lo ata (o lee su atado),
+    genera las voces (o, con `estimadas`, usa lo que durarían, sin voz), lo monta, lo arma y le
+    pega la pista. Con `previa`, el video y el reel en 960 × 540 y 540 × 960 a 30 cuadros por
+    segundo; si no, en 4K y en 1080 × 1920 a 60, con la copia del visor. Escribe también los
+    subtítulos (.srt) y la descripción con los capítulos para YouTube."""
+    from . import guion as G
+    from . import mezcla as MZ
+    from . import montaje as MO
+    from .prueba_atar import mallas_anfitrion
+    from .video import VideoError, al_repositorio, atar, carpeta_videos
+    slug = modelo.spec.slug
+    os.environ["NUDOS_MOTOR"] = "1"
+    if modelo.fallas:
+        raise VideoError(f"{slug}: el nudo tiene fallas con el motor:\n  " + "\n  ".join(modelo.fallas))
+    t0 = time.time()
+    tramos, _ = atar(modelo)
+    fallas = [f for t in tramos for f in t.fallas]
+    if fallas:
+        raise VideoError(f"{slug}: el atado tiene fallas:\n  " + "\n  ".join(fallas))
+    informe = {"slug": slug, "segundos_atar": round(time.time() - t0, 1)}
+    partes = G.revisado(modelo.spec)
+    reel = G.reel(modelo.spec)
+    if estimadas:
+        voces_video, voces_reel = MO.voces_estimadas(partes), MO.voces_estimadas(reel)
+    else:
+        voces_video, voces_reel = MO.voces(partes, aviso), MO.voces(reel, aviso)
+    formatos = [("previa", False), ("previa-vertical", True)] if previa else [
+        (f, f == "vertical") for f in ("horizontal", "vertical") if solo in (None, f)]
+    dest = carpeta_videos(slug)
+    dest.mkdir(parents=True, exist_ok=True)
+    mallas = mallas_anfitrion(modelo)
+    for formato, vertical in formatos:
+        t1 = time.time()
+        mo = (MO.montar_reel(modelo, tramos, formato, voces_reel) if vertical
+              else MO.montar(modelo, tramos, formato, voces_video, partes))
+        salida = dest / NOMBRES[formato].format(slug=slug)
+        inf = armar(modelo, mo, salida, mallas, aviso)
+        p = pista(modelo, mo, mallas, aviso)
+        MZ.pegar(salida, p)
+        inf.update({"ruta": str(salida), "mb": round(salida.stat().st_size / 1e6, 1), "lufs": round(p.lufs, 2),
+                    "pico_dbtp": round(p.pico, 2), "capitulos": [(c, round(a, 2), round(b, 2)) for c, a, b in mo.capitulos],
+                    "camara": {k: v for k, v in MO.camara_por_plano(mo).items() if k != "planos"},
+                    "minutos": round((time.time() - t1) / 60, 1)})
+        if not vertical:
+            # <slug>.srt y <slug>-youtube.txt los del 4K; los de la previa llevan su nombre.
+            base = dest / (slug if formato == "horizontal" else salida.stem)
+            Path(f"{base}.srt").write_text(MO.srt(mo.dichos), encoding="utf-8")
+            Path(f"{base}-youtube.txt").write_text(MO.youtube(mo, modelo.spec), encoding="utf-8")
+            (dest / f"{base.name}.montaje.json").write_text(json.dumps({
+                "capitulos": mo.capitulos, "pasos": mo.pasos, "golpe": mo.golpe,
+                "dichos": [{"t": d.t, "clave": d.clave, "segundos": round(float(d.locucion.segundos), 3)} for d in mo.dichos],
+                "planos": [{"capitulo": q.capitulo, "escena": q.escena, "tipo": q.tipo, "desde": q.desde / mo.fps,
+                            "hasta": q.hasta / mo.fps, "pendiente": q.pendiente} for q in mo.planos]},
+                ensure_ascii=False, indent=1), encoding="utf-8")
+        if formato == "horizontal":
+            v = dest / f"{slug}-visor.mp4"
+            mb = visor(salida, v, *mo.pasos)
+            inf["visor"] = {"mb": round(mb, 1), "ruta": str(v)}
+            al_repositorio(slug, v, mb)
+        informe[formato] = inf
+        aviso(f"  {salida}: {inf['segundos']} s, {inf['mb']} MB, en {inf['minutos']} min")
+    return informe
+
+
+# --------------------------------------------------------------------------
+# La copia del visor: solo el paso a paso
+# --------------------------------------------------------------------------
+FPS_VISOR = 30
+
+
+def visor(origen: Path, salida: Path, desde: float, hasta: float, tope: float | None = None) -> float:
+    """El capítulo del paso a paso del video en 4K, para el visor: 1920 × 1080 a FPS_VISOR cuadros
+    por segundo, en dos pasadas para que quepa en `tope` MB sin perder detalle, con su audio (que
+    entra y sale en medio segundo). Da los MB."""
+    from .video import COLOR, TOPE_VISOR, VideoError
+    tope = TOPE_VISOR if tope is None else tope
+    dura = max(1.0, hasta - desde)
+    kbps_audio = 128
+    kbps = int((tope * 0.94 * 8e6 / dura - kbps_audio * 1000) / 1000)
+    if kbps < 300:
+        raise VideoError(f"el paso a paso dura {dura:.0f} s: no cabe en {tope} MB")
+    tmp = salida.with_suffix(".tmp.mp4")
+    with tempfile.TemporaryDirectory(prefix="nudos-visor-") as carpeta:
+        log = str(Path(carpeta) / "pasada")
+        comun = ["-ss", f"{desde:.3f}", "-to", f"{hasta:.3f}", "-i", str(origen),
+                 "-vf", f"scale=1920:1080:flags=lanczos,fps={FPS_VISOR}", "-c:v", "libx264", "-preset", "slow",
+                 "-profile:v", "high", "-level", "4.2", "-b:v", f"{kbps}k", "-maxrate", f"{int(kbps * 1.8)}k",
+                 "-bufsize", f"{int(kbps * 3)}k", "-g", str(2 * FPS_VISOR), "-pix_fmt", "yuv420p", *COLOR,
+                 "-passlogfile", log]
+        subprocess.run(["ffmpeg", "-nostdin", "-y", "-loglevel", "error", *comun, "-pass", "1", "-an", "-f", "mp4",
+                        os.devnull], check=True)
+        af = f"afade=t=in:st=0:d=0.5,afade=t=out:st={max(0.0, dura - 0.5):.3f}:d=0.5"
+        subprocess.run(["ffmpeg", "-nostdin", "-y", "-loglevel", "error", *comun, "-pass", "2", "-af", af,
+                        "-c:a", "aac", "-b:a", f"{kbps_audio}k", "-movflags", "+faststart", str(tmp)], check=True)
+    mb = tmp.stat().st_size / 1e6
+    tmp.replace(salida)
+    if mb > tope:
+        raise VideoError(f"{salida.name} pesa {mb:.1f} MB; el tope del visor es {tope} MB.")
+    return mb

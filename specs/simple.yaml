@@ -27,6 +27,44 @@ alternativas:
   - nudo: Refuerzo de cabo
     cuando: Cuando quieres que la punta de la cuerda no se deshilache nunca, sin un nudo que estorbe.
 
+# Lo que dice la voz en el video (T22, formato v1.14). Texto propio, en tuteo y con el estilo del
+# guion hablado que Gabriel aprobó el 27 nov de 2026 (ver el plan, T22a): directo, sin comparaciones,
+# sin diminutivos ni «así» y sin puntos suspensivos. Cada instrucción dice lo mismo que la ficha: los
+# «por encima» y «por debajo» no cambian. Lo que dice en cada paso y en cada error va en su «voz».
+video:
+  apertura: >-
+    El nudo simple hace un tope en la punta de la cuerda: sirve para que no se salga por un
+    agujero, una argolla o un ojal. Es el tope más chico, y con él empiezan muchos otros nudos.
+    Te lo enseño en tres pasos, y al final, cómo revisar que quedó bien.
+  materiales: >-
+    Solo necesitas una cuerda de un metro. Para aprender, que sea de seis a diez milímetros de
+    grosor, y que no sea rígida.
+  verificacion:
+    - voz: Para revisarlo, mira que haya una sola vuelta, con el chicote atravesándola.
+      mira: vuelta
+      etiqueta: El chicote atraviesa la vuelta
+    - voz: Si sigues la cuerda con el dedo, pasa una vez por encima y una por debajo, alternando.
+      mira: chicote-pasa
+      etiqueta: Encima y debajo, alternando
+    - voz: Te tiene que sobrar chicote, por lo menos el ancho de tu mano.
+      mira: chicote-pasa[-1]
+      etiqueta: Sobra el ancho de tu mano
+    - voz: Y la prueba. Tira del firme y del chicote a la vez. El nudo se aprieta y no se deshace.
+      etiqueta: Se aprieta y no se deshace
+  aplicacion:
+    escena: ojal-del-toldo
+    titulo: El tope en el ojal
+    voz: >-
+      Con un nudo simple en la punta, la cuerda ya no se sale del ojal. Es el tope más chico, y
+      queda justo contra la lona.
+  # La ficha no tiene «seguridad»: va su precaución sobre el agujero ancho, como en el amarre cuadrado.
+  seguridad: >-
+    Un cuidado: el nudo simple es un tope chico, y por un agujero ancho se puede pasar. Revisa
+    que quede atascado antes de confiar en él.
+  cierre: >-
+    Ya sabes hacer el nudo simple. Y si el tope tiene que ser más grueso, o lo vas a desatar
+    después de cargarlo, el que sigue es el ocho.
+
 # Estado de producción (ver «Estado» en docs/formato-spec.md).
 estado: cuerda-ok
 
@@ -69,11 +107,16 @@ pasos:
     texto: >-
       El firme es la parte larga, que no se mueve; el extremo libre es el chicote.
       Deja unos 30 cm de chicote para atar el nudo.
+    voz: >-
+      Primero, prepara la cuerda. El tramo largo, que no se mueve, es el firme, y la punta libre
+      es el chicote. Deja unos treinta centímetros de chicote para atar el nudo.
     trazado: [firme, cuerda-suelta]
     secuencia: ""
 
   - titulo: Haz una vuelta
     texto: Forma una vuelta llevando el chicote por encima del firme.
+    voz: >-
+      Paso 2 de 3: la vuelta. Lleva el chicote por encima del firme, y forma una vuelta.
     trazado: [firme, vuelta, chicote-cae]
     secuencia: "1U 1O"
     resaltar: {desde: "vuelta[1]", hasta: fin}
@@ -82,6 +125,9 @@ pasos:
     texto: >-
       Pásalo por dentro de la vuelta: entra por debajo y sale por encima. Después
       tira del firme y del chicote a la vez para apretar el nudo.
+    voz: >-
+      Último paso. Pasa el chicote por dentro de la vuelta: entra por debajo y sale por encima.
+      Tira del firme y del chicote a la vez para apretarlo, y listo.
     trazado: [firme, vuelta, chicote-pasa]
     secuencia: "1U 2O 3U 1O 2U 3O"
     # Empieza después del cruce 1: en los cruces 2 y 3 la vuelta llega azul y el chicote,
@@ -98,11 +144,24 @@ error:
     El chicote entró a la vuelta por encima y salió por debajo. Así no queda ningún
     nudo: cuando tiras, la cuerda se desarma. Sácalo y vuelve a pasarlo, ahora
     entrando por debajo.
+  voz: >-
+    El error más común está en el último paso: que el chicote entre a la vuelta por encima y
+    salga por debajo. No queda ningún nudo, y al tirar, la cuerda se desarma. Si te pasa, sácalo
+    y vuelve a pasarlo, ahora entrando por debajo.
+  # Lo que se ve en el video (T22): el nudo terminado con el error y lo que le pasa al usarlo.
+  falla: >-
+    El nudo se termina con el chicote entrando a la vuelta por encima, y se tira del firme y del
+    chicote: no queda ningún nudo y la cuerda se desarma. Después, el nudo bien hecho se aprieta
+    con el mismo tirón y no se deshace.
   otros:
     - titulo: El chicote muy corto
       texto: >-
         Si dejas muy poco chicote, el nudo se corre hasta la punta y se suelta al
         apretarlo. Deja por lo menos el ancho de tu mano después del nudo.
+      voz: >-
+        Otro error es dejar muy poco chicote: el nudo se corre hasta la punta, y se suelta al
+        apretarlo. Deja por lo menos el ancho de tu mano después del nudo.
+      falla: Con muy poco chicote, al apretar el nudo, se corre hasta la punta y se suelta.
 
 # El nudo terminado, apretado, se muestra por delante y por detrás.
 terminado:

@@ -40,6 +40,47 @@ alternativas:
   - nudo: Rizo
     cuando: Para atar apretado alrededor de algo, como un paquete o una venda.
 
+# Lo que dice la voz en el video (T22, formato v1.14). Texto propio, en tuteo y con el estilo del
+# guion hablado que Gabriel aprobó el 27 nov de 2026 (ver el plan, T22a): directo, sin comparaciones,
+# sin diminutivos ni «así» y sin puntos suspensivos. Cada instrucción dice lo mismo que la ficha: los
+# «por encima» y «por debajo» no cambian. Lo que dice en cada paso y en cada error va en su «voz».
+video:
+  apertura: >-
+    El pescador une dos cuerdas del mismo grosor, sobre todo si son delgadas o resbalosas: donde
+    un rizo se soltaría, el pescador aguanta. Te lo enseño en seis pasos, y al final, cómo
+    revisar que quedó bien.
+  materiales: >-
+    Necesitas dos cuerdas del mismo grosor, de un metro y de colores distintos. Para aprender,
+    que sean de seis a diez milímetros, y que no sean rígidas.
+  verificacion:
+    - voz: Para revisarlo, mira que cada cuerda tenga un nudo simple que abraza a la otra.
+      mira: crema-vuelta-6
+      etiqueta: Cada nudo abraza a la otra
+    - voz: Los dos nudos quedan juntos, uno contra el otro.
+      mira: azul-vuelta-6
+      etiqueta: Los nudos, juntos
+    - voz: Cada chicote sale hacia afuera, junto al firme de la otra cuerda.
+      mira: azul-mete-6
+      etiqueta: Chicotes hacia afuera
+    - voz: A cada chicote le sobra por lo menos el ancho de tu mano.
+      mira: crema-mete-6[-1]
+      etiqueta: Sobra el ancho de tu mano
+    - voz: Y la prueba. Tira de los dos firmes. Los nudos se traban, y no se separan.
+      etiqueta: Se traban y no se separan
+  aplicacion:
+    escena: viento-roto
+    titulo: Un viento roto
+    voz: >-
+      Si se rompe un viento de la tienda de campaña, unes las dos partes con un pescador. En
+      cuerdas delgadas o resbalosas, donde un rizo se soltaría, el pescador aguanta.
+  # La ficha no tiene «seguridad»: va su precaución sobre las cuerdas resbalosas, como en el amarre cuadrado.
+  seguridad: >-
+    Un cuidado: con cuerdas muy resbalosas, como las de nailon liso, el pescador se puede
+    correr. Revisa que los dos nudos sigan juntos antes de volver a tirar.
+  cierre: >-
+    Ya sabes hacer el pescador. Y si las cuerdas son resbalosas, o la unión tiene que aguantar
+    más, el que sigue es el pescador doble.
+
 # Estado de producción (ver «Estado» en docs/formato-spec.md).
 estado: cuerda-ok
 
@@ -160,6 +201,9 @@ pasos:
     texto: >-
       Pon las cuerdas lado a lado: la azul llega por la izquierda y la crema por la derecha.
       Deja unos 30 cm de cada chicote junto a la otra cuerda.
+    voz: >-
+      Primero, pon las cuerdas lado a lado: la azul llega por la izquierda, y la crema, por la
+      derecha. Deja unos treinta centímetros de cada chicote junto a la otra cuerda.
     trazado:
       azul: [azul-firme, azul-sigue, azul-recto, azul-u]
       crema: [crema-firme, crema-sigue, crema-recto, crema-u]
@@ -171,6 +215,9 @@ pasos:
     texto: >-
       Lleva el chicote de la crema hacia el fondo por debajo de la azul. Rodea las dos
       cuerdas y vuelve hacia ti por encima de las dos.
+    voz: >-
+      Paso 2 de 6: la vuelta de la crema. Lleva su chicote hacia el fondo, por debajo de la
+      azul. Rodea las dos cuerdas, y vuelve hacia ti por encima de las dos.
     trazado:
       azul: [azul-firme, azul-sigue, azul-recto, azul-u]
       crema: [crema-firme, crema-sigue, crema-vuelta, crema-cae]
@@ -183,6 +230,9 @@ pasos:
     texto: >-
       Mételo por dentro de la vuelta: por debajo de las dos cuerdas y por encima de la
       vuelta. Sácalo hacia la izquierda y tira de él para cerrar el nudo.
+    voz: >-
+      Ahora mete el chicote por dentro de la vuelta: por debajo de las dos cuerdas, y por encima
+      de la vuelta. Sácalo hacia la izquierda, y tira de él para cerrar el nudo.
     trazado:
       azul: [azul-firme, azul-sigue, azul-recto, azul-u]
       crema: [crema-firme, crema-sigue, crema-vuelta, crema-mete]
@@ -197,6 +247,9 @@ pasos:
     texto: >-
       Ahora con la azul: lleva su chicote hacia ti por debajo de la crema, rodea las dos
       cuerdas y vuelve por encima de las dos.
+    voz: >-
+      Paso 4: la vuelta de la azul. Lleva su chicote hacia ti, por debajo de la crema, rodea las
+      dos cuerdas, y vuelve por encima de las dos.
     trazado:
       azul: [azul-firme, azul-sigue, azul-vuelta, azul-cae]
       crema: [crema-firme, crema-sigue, crema-vuelta, crema-mete]
@@ -209,6 +262,9 @@ pasos:
     texto: >-
       Mételo por dentro de la vuelta, por debajo de las dos cuerdas y por encima de la
       vuelta. Sácalo hacia la derecha y cierra este nudo también.
+    voz: >-
+      Mételo por dentro de la vuelta, por debajo de las dos cuerdas y por encima de la vuelta.
+      Sácalo hacia la derecha, y cierra este nudo también.
     trazado:
       azul: [azul-firme, azul-sigue, azul-vuelta, azul-mete]
       crema: [crema-firme, crema-sigue, crema-vuelta, crema-mete]
@@ -221,6 +277,9 @@ pasos:
     texto: >-
       Tira de los dos firmes, uno hacia cada lado. Los nudos se corren hasta quedar uno
       contra el otro y se traban.
+    voz: >-
+      Último paso. Tira de los dos firmes, uno hacia cada lado. Los nudos se corren hasta quedar
+      uno contra el otro, y se traban. Listo.
     trazado:
       azul: [azul-firme, azul-vuelta-6, azul-mete-6]
       crema: [crema-firme, crema-vuelta-6, crema-mete-6]
@@ -238,6 +297,16 @@ error:
     Pasaste el chicote por encima de las dos cuerdas, por fuera de la vuelta. Así no queda
     ningún nudo: cuando tiras, la vuelta se desarma. Sácalo y vuelve a meterlo, ahora por
     debajo de las dos cuerdas.
+  voz: >-
+    El error más común está en el tercer paso: pasar el chicote por encima de las dos cuerdas,
+    por fuera de la vuelta. No queda ningún nudo, y al tirar, la vuelta se desarma. Si te pasa,
+    sácalo y vuelve a meterlo, ahora por debajo de las dos cuerdas.
+  # Lo que se ve en el video (T22): el nudo terminado con el error y lo que le pasa al usarlo.
+  falla: >-
+    El pescador se termina con el chicote de la crema por encima de las dos cuerdas, y se tira
+    de los dos firmes: la vuelta de la crema se desarma, y la crema se desliza por el nudo de la
+    azul hasta salirse. Después, el pescador bien hecho junta los nudos y aguanta el mismo
+    tirón.
   encuadre:
     x: [-11.3, -1.5]
     y: [-4.9, 4.9]
@@ -246,10 +315,20 @@ error:
       texto: >-
         La vuelta tiene que rodear las dos cuerdas. Si rodea solo la otra, no se forma el
         nudo simple y la unión se corre al tirar.
+      voz: >-
+        Otro error es que la vuelta rodee solo la otra cuerda: tiene que rodear las dos. Si no,
+        no se forma el nudo simple, y la unión se corre al tirar.
+      falla: >-
+        Con la vuelta alrededor de una sola cuerda, al tirar de los firmes no hay nudo simple y
+        la unión se corre.
     - titulo: Los chicotes muy cortos
       texto: >-
         Si dejas poco chicote, un nudo se puede correr hasta la punta y salirse al
         apretarlo. Deja por lo menos el ancho de tu mano después de cada nudo.
+      voz: >-
+        Y no dejes los chicotes muy cortos, porque un nudo se puede correr hasta la punta y
+        salirse al apretarlo. Deja por lo menos el ancho de tu mano después de cada nudo.
+      falla: Con un chicote muy corto, al apretar, su nudo se corre hasta la punta y se sale.
 
 # El nudo terminado, apretado, se muestra por delante y por detrás.
 terminado:

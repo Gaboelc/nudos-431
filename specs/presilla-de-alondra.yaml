@@ -31,6 +31,45 @@ alternativas:
     cuando: >-
       Cuando la cuerda va a quedar atada mucho tiempo o la carga cambia de dirección.
 
+# Lo que dice la voz en el video (T22, formato v1.14). Texto propio, en tuteo y con el estilo del
+# guion hablado que Gabriel aprobó el 27 nov de 2026 (ver el plan, T22a): directo, sin comparaciones,
+# sin diminutivos ni «así» y sin puntos suspensivos. Cada instrucción dice lo mismo que la ficha: los
+# «por encima» y «por debajo» no cambian. Lo que dice en cada paso y en cada error va en su «voz».
+video:
+  apertura: >-
+    La presilla de alondra sujeta una cuerda a un poste, una baranda o una argolla: se hace
+    rápido, y se desata fácil, aunque haya quedado tirante. Te la enseño en cinco pasos, y al
+    final, cómo revisar que quedó bien.
+  materiales: >-
+    Necesitas una cuerda de uno a dos metros y un palo redondo: el de una escoba sirve.
+  verificacion:
+    - voz: >-
+        Para revisarla, mírala por delante: se ven dos vueltas, una a cada lado, que rodean el
+        poste.
+      mira: vuelta-2
+      etiqueta: Una vuelta a cada lado
+    - voz: El firme y el chicote salen juntos por el medio, entre las dos vueltas.
+      mira: salida
+      etiqueta: Salen juntos por el medio
+    - voz: El chicote pasa por encima del tramo que sube a la vuelta de la izquierda.
+      mira: subida
+      etiqueta: Sobre el tramo que sube
+    - voz: Y la prueba. Tira del firme y del chicote a la vez. Las vueltas aprietan el poste.
+      etiqueta: Las vueltas aprietan
+  aplicacion:
+    escena: linterna-en-la-entrada
+    titulo: La linterna de la entrada
+    voz: >-
+      Con una presilla de alondra cuelgas la linterna del palo de la tienda de campaña. Se hace
+      rápido, y aunque quede tirante, se desata fácil.
+  # La ficha no tiene «seguridad»: van sus dos precauciones, como en el amarre cuadrado.
+  seguridad: >-
+    Un cuidado: no la dejes sola cuando importa que aguante. Si tira solo el firme, se puede
+    correr por el poste: remátala con un cote.
+  cierre: >-
+    Ya sabes hacer la presilla de alondra. Y si tira solo el firme, el que sigue es el
+    ballestrinque, que con las dos vueltas en el mismo sentido se corre menos.
+
 anfitrion:
   tipo: poste
   radio: 1.5
@@ -71,6 +110,9 @@ pasos:
     texto: >-
       Pon la cuerda frente al poste. El tramo largo es el firme; el extremo que vas a
       mover es el chicote. Deja unos 40 cm de chicote.
+    voz: >-
+      Primero, pon la cuerda frente al poste. El tramo largo es el firme, y la punta que vas a
+      mover es el chicote. Deja unos cuarenta centímetros de chicote.
     trazado: [firme, punta-1]
     secuencia: ""
 
@@ -78,6 +120,9 @@ pasos:
     texto: >-
       Pasa el chicote por debajo del poste, súbelo por detrás y bájalo por encima hacia
       ti, a la derecha del firme.
+    voz: >-
+      Paso 2 de 5: la primera vuelta. Pasa el chicote por debajo del poste, súbelo por detrás, y
+      bájalo por encima hacia ti, a la derecha del firme.
     trazado: [firme, bajo, vuelta-1, chicote-2]
     secuencia: ""
     resaltar: {desde: "bajo[0]", hasta: fin}
@@ -85,6 +130,7 @@ pasos:
   - titulo: Cruza por debajo del firme
     texto: >-
       Lleva el chicote hacia la izquierda por debajo del firme, cerca del poste.
+    voz: Ahora lleva el chicote hacia la izquierda, por debajo del firme, cerca del poste.
     trazado: [firme, bajo, vuelta-1, cruce, punta-3]
     secuencia: "1O 1U"
     resaltar: {desde: "cruce[0]", hasta: fin}
@@ -93,6 +139,9 @@ pasos:
     texto: >-
       A la izquierda, pasa el chicote por encima del poste, de adelante hacia atrás. Esta
       vuelta va en sentido contrario a la primera.
+    voz: >-
+      Paso 4: la vuelta al revés. A la izquierda, pasa el chicote por encima del poste, de
+      adelante hacia atrás. Esta vuelta va en sentido contrario a la primera.
     trazado: [firme, bajo, vuelta-1, cruce, subida, "vuelta-2[0:5]", atras-4]
     secuencia: "1O 1U"
     resaltar: {desde: "subida[0]", hasta: fin}
@@ -101,6 +150,10 @@ pasos:
     texto: >-
       Baja el chicote por detrás, pásalo por debajo del poste y sácalo hacia ti entre las
       dos vueltas, por encima del tramo que sube. Tira del firme y del chicote a la vez.
+    voz: >-
+      Último paso. Baja el chicote por detrás, pásalo por debajo del poste, y sácalo hacia ti
+      entre las dos vueltas, por encima del tramo que sube. Tira del firme y del chicote a la
+      vez, y listo.
     trazado: [firme, bajo, vuelta-1, cruce, subida, vuelta-2, salida]
     secuencia: "1O 1U 2U 2O"
     resaltar: {desde: "vuelta-2[4]", hasta: fin}
@@ -113,6 +166,15 @@ error:
   texto: >-
     Sacaste el chicote por debajo del tramo que sube a la segunda vuelta. Así no queda
     atrapado y el nudo se deshace al tirar. Vuelve a sacarlo por encima.
+  voz: >-
+    El error más común está en el último paso: sacar el chicote por debajo del tramo que sube a
+    la segunda vuelta. No queda atrapado, y el nudo se deshace al tirar. Si te pasa, vuelve a
+    sacarlo por encima.
+  # Lo que se ve en el video (T22): el nudo terminado con el error y lo que le pasa al usarlo.
+  falla: >-
+    La presilla se termina con el chicote por debajo del tramo que sube, y se tira del firme y
+    del chicote: el chicote no queda atrapado, se sale, y la presilla se deshace. Después, la
+    bien hecha aprieta el poste con el mismo tirón.
   encuadre:
     x: [-4.5, 3.0]
     y: [-7.5, 2.5]
@@ -122,6 +184,12 @@ error:
         Si la segunda vuelta va en el mismo sentido que la primera, te sale un
         ballestrinque. En la presilla, la primera vuelta pasa por debajo del poste y la
         segunda por encima.
+      voz: >-
+        Otro error es dar las dos vueltas en el mismo sentido: te sale un ballestrinque. En la
+        presilla, la primera vuelta pasa por debajo del poste, y la segunda, por encima.
+      falla: >-
+        Con las dos vueltas en el mismo sentido sale un ballestrinque: el firme y el chicote ya
+        no salen juntos por el medio, y una diagonal los cruza por delante.
 
 terminado:
   encuadre:

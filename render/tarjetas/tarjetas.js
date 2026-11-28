@@ -254,12 +254,30 @@ void main() {
     },
   };
 
+  // En el video (T22b), d.ruta = [[t, x, y], ...] lleva la ✓ sobre su punto, proyectado con la cámara
+  // de cada cuadro; en la maqueta va quieta en (x, y).
+  function enRuta(ruta, t) {
+    if (t <= ruta[0][0]) return ruta[0];
+    for (let i = 1; i < ruta.length; i++) {
+      if (t <= ruta[i][0]) {
+        const a = ruta[i - 1], b = ruta[i], u = (t - a[0]) / Math.max(1e-9, b[0] - a[0]);
+        return [t, a[1] + u * (b[1] - a[1]), a[2] + u * (b[2] - a[2])];
+      }
+    }
+    return ruta[ruta.length - 1];
+  }
+
   TIPOS.revisa = {
     crear: (d) => nodo(`<div class="t t-revisa" style="left:${d.x - 36}px; top:${d.y - 36}px">${marca(true)}
       <div class="etiqueta vidrio">${esc(d.etiqueta)}</div></div>`),
     pintar(el, d, t) {
       const m = momento(t, d.desde, d.hasta);
       if (!m) { el.style.opacity = 0; el.style.visibility = "hidden"; return; }
+      if (d.ruta && d.ruta.length) {
+        const [, x, y] = enRuta(d.ruta, t);
+        el.style.left = `${(x - 36).toFixed(1)}px`;
+        el.style.top = `${(y - 36).toFixed(1)}px`;
+      }
       el.style.visibility = "visible";
       el.style.opacity = (1 - m.s).toFixed(3);
       pintarMarca(el.querySelector(".marca"), m.a);
@@ -323,6 +341,13 @@ void main() {
       }
       (el._finales || []).forEach((f) => { f.style.opacity = opciones.finales && t >= d.final && t <= d.hasta ? 1 : 0; });
     },
+  };
+
+  // Un hueco del video (T22b): la imagen todavía es de muestra (los errores y la aplicación, que
+  // anima T21e). Solo va en las previas.
+  TIPOS.pendiente = {
+    crear: (d) => nodo(`<div class="t t-pendiente vidrio"><span class="mono">${esc(d.texto)}</span></div>`),
+    pintar: (el, d, t) => poner(el, momento(t, d.desde, d.hasta), 0, 0),
   };
 
   TIPOS.subtitulos = {

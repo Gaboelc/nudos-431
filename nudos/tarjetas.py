@@ -310,3 +310,178 @@ def maqueta(slug: str = "as-de-guia", fondo=None, fondo_vertical=None) -> Path:
     ruta = SALIDA / "maqueta.html"
     ruta.write_text(pagina, encoding="utf-8")
     return ruta
+
+
+# --------------------------------------------------------------------------
+# Las tarjetas del video, cuadro por cuadro (T22b)
+# --------------------------------------------------------------------------
+# Edge dibuja cada cuadro con el mismo tarjetas.js de la maqueta (`pintar(t)`), sobre fondo
+# transparente, y recorta lo que se ve. Aparte, la forma del vidrio sola, en blanco: con ella,
+# Pillow desenfoca el cuadro de atrás (nudos/armado.py), porque Edge no ve el video.
+VERSION_VIDEO = "1"        # súbela si cambia cómo se dibujan las tarjetas del video
+MARGEN_CAJA = 64           # px de CSS alrededor de lo que se ve: las sombras de las tarjetas
+
+PAGINA_VIDEO = """<!doctype html><html><head><meta charset="utf-8"><style>
+/*FUENTES*/
+html, body { margin: 0; background: transparent; overflow: hidden; }
+/*TARJETAS_CSS*/
+</style></head><body><div id="e" class="video"></div>
+<script>/*LYGIA*/</script>
+<script>/*PALETAS*/</script>
+<script>/*TARJETAS_JS*/</script>
+<script>
+"use strict";
+const DATOS = /*DATOS*/;
+const MARGEN = /*MARGEN*/;
+const esc = document.getElementById("e");
+const montado = Tarjetas.montar(esc, DATOS, { finales: false });
+const W = esc.offsetWidth, H = esc.offsetHeight;
+function opacidad(el) {
+  let o = 1;
+  for (let x = el; x && x !== esc; x = x.parentElement) {
+    const cs = getComputedStyle(x);
+    if (cs.display === "none") return 0;
+    o *= parseFloat(cs.opacity);
+  }
+  return o;
+}
+function caja(lista, margen) {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const el of lista) {
+    if (!el || getComputedStyle(el).visibility !== "visible" || opacidad(el) < 0.003) continue;
+    const r = el.getBoundingClientRect();
+    if (r.width <= 0 || r.height <= 0) continue;
+    x0 = Math.min(x0, r.left - margen); y0 = Math.min(y0, r.top - margen);
+    x1 = Math.max(x1, r.right + margen); y1 = Math.max(y1, r.bottom + margen);
+  }
+  if (x0 === Infinity) return null;
+  x0 = Math.max(0, x0); y0 = Math.max(0, y0); x1 = Math.min(W, x1); y1 = Math.min(H, y1);
+  return x1 > x0 && y1 > y0 ? [x0, y0, x1, y1] : null;
+}
+window.cuadro = (t) => {
+  esc.classList.remove("solo-vidrio");
+  montado.pintar(t);
+  return caja([...esc.querySelectorAll(".capa > *"), esc.querySelector(".tinte")], MARGEN);
+};
+window.vidrio = (si) => {
+  esc.classList.toggle("solo-vidrio", si);
+  return si ? caja(esc.querySelectorAll(".vidrio"), 3) : null;
+};
+window.listo = document.fonts.ready.then(() => true);
+</script></body></html>"""
+
+
+def pagina_video(tarjetas: list[dict], formato: str) -> str:
+    """La página que dibuja las tarjetas de un video en Edge: `formato` es «horizontal» (1920 × 1080
+    de CSS) o «vertical» (1080 × 1920)."""
+    datos = {"formato": formato, "tarjetas": tarjetas, "logo": _datos(LOGO, "image/svg+xml"), "fondo": None}
+    pagina = PAGINA_VIDEO
+    for marca, valor in (("/*FUENTES*/", _fuentes()),
+                         ("/*TARJETAS_CSS*/", (CARPETA / "tarjetas.css").read_text(encoding="utf-8")),
+                         ("/*LYGIA*/", _lygia()),
+                         ("/*PALETAS*/", "window.PALETAS = " + PALETAS.read_text(encoding="utf-8").strip() + ";"),
+                         ("/*TARJETAS_JS*/", (CARPETA / "tarjetas.js").read_text(encoding="utf-8")),
+                         ("/*DATOS*/", json.dumps(datos, ensure_ascii=False)), ("/*MARGEN*/", str(MARGEN_CAJA))):
+        pagina = pagina.replace(marca, valor)
+    return pagina
+
+
+def huella_video(tarjetas: list[dict], formato: str, tam, fps: int, n: int) -> str:
+    import hashlib
+    h = hashlib.sha256()
+    for parte in (VERSION_VIDEO, json.dumps(tarjetas, sort_keys=True, ensure_ascii=False), formato, list(tam), fps, n,
+                  (CARPETA / "tarjetas.css").read_bytes(), (CARPETA / "tarjetas.js").read_bytes(), PALETAS.read_bytes(),
+                  LOGO.read_bytes(), PAGINA_VIDEO):
+        h.update(parte if isinstance(parte, bytes) else json.dumps(parte, default=str).encode())
+    return h.hexdigest()[:16]
+
+
+def _redondear(caja, paso: int, css) -> tuple[int, int, int, int]:
+    """La caja en px de CSS enteros y múltiplos de `paso`, para que en el cuadro caiga en px enteros."""
+    import math
+    x0 = int(math.floor(caja[0] / paso) * paso)
+    y0 = int(math.floor(caja[1] / paso) * paso)
+    x1 = min(int(css[0]), int(math.ceil(caja[2] / paso) * paso))
+    y1 = min(int(css[1]), int(math.ceil(caja[3] / paso) * paso))
+    return x0, y0, x1, y1
+
+
+def _trozo_video(args) -> dict:
+    """Dibuja en un Edge propio los cuadros (i, t) de un trozo y da, por cuadro, dónde va lo que
+    se ve y el vidrio (en px del cuadro), o None si no se ve nada."""
+    import io
+    import math
+
+    from PIL import Image
+
+    from .imprimir import chrome
+    ruta, cuadros, css, escala, carpeta = args
+    carpeta = Path(carpeta)
+    paso = max(1, int(math.ceil(1 / escala - 1e-9)))
+    out = {}
+    with chrome() as nav:
+        ctx = nav.new_context(viewport={"width": css[0], "height": css[1]}, device_scale_factor=escala,
+                              color_scheme="light")
+        try:
+            pag = ctx.new_page()
+            pag.goto(Path(ruta).as_uri(), wait_until="load")
+            pag.evaluate("() => window.listo")
+            for i, t in cuadros:
+                caja = pag.evaluate("(t) => window.cuadro(t)", t)
+                if caja is None:
+                    out[i] = None
+                    continue
+                x0, y0, x1, y1 = _redondear(caja, paso, css)
+                png = pag.screenshot(type="png", omit_background=True,
+                                     clip={"x": x0, "y": y0, "width": x1 - x0, "height": y1 - y0})
+                (carpeta / f"t{i:06d}.png").write_bytes(png)
+                v = pag.evaluate("() => window.vidrio(true)")
+                vid = None
+                if v is not None:
+                    a0, b0, a1, b1 = _redondear(v, paso, css)
+                    m = pag.screenshot(type="png", omit_background=True,
+                                       clip={"x": a0, "y": b0, "width": a1 - a0, "height": b1 - b0})
+                    Image.open(io.BytesIO(m)).getchannel("A").save(carpeta / f"v{i:06d}.png")
+                    vid = [round(a0 * escala), round(b0 * escala)]
+                pag.evaluate("() => window.vidrio(false)")
+                out[i] = [round(x0 * escala), round(y0 * escala), vid]
+        finally:
+            ctx.close()
+    return out
+
+
+def dibujar_video(tarjetas: list[dict], formato_css: str, css, tam, fps: int, n: int, carpeta: Path,
+                  procesos: int = 3, aviso=print) -> dict:
+    """Las tarjetas de los n cuadros de un video, dibujadas por Edge en `carpeta`: t<i>.png (lo que
+    se ve, recortado) y v<i>.png (la forma del vidrio, en gris), con un índice que dice dónde va
+    cada una. Si la carpeta ya tiene las de estas tarjetas (la misma huella), no dibuja nada."""
+    import time
+    from concurrent.futures import ProcessPoolExecutor
+    carpeta = Path(carpeta)
+    huella = huella_video(tarjetas, formato_css, tam, fps, n)
+    indice = carpeta / "indice.json"
+    if indice.exists():
+        try:
+            datos = json.loads(indice.read_text(encoding="utf-8"))
+            if datos.get("huella") == huella:
+                return {int(k): v for k, v in datos["cuadros"].items()}
+        except (OSError, ValueError):
+            pass
+    carpeta.mkdir(parents=True, exist_ok=True)
+    for viejo in carpeta.glob("*.png"):
+        viejo.unlink()
+    ruta = carpeta / "tarjetas.html"
+    ruta.write_text(pagina_video(tarjetas, formato_css), encoding="utf-8")
+    escala = tam[0] / css[0]
+    t0 = time.time()
+    largo = max(1, -(-n // max(1, procesos)))
+    trozos = [[(i, round(i / fps, 6)) for i in range(a, min(n, a + largo))] for a in range(0, n, largo)]
+    cuadros: dict = {}
+    from .procesos import _Contexto
+    with ProcessPoolExecutor(len(trozos), mp_context=_Contexto()) as pool:
+        for parte in pool.map(_trozo_video, [(str(ruta), tr, list(css), escala, str(carpeta)) for tr in trozos]):
+            cuadros.update(parte)
+    indice.write_text(json.dumps({"huella": huella, "cuadros": {str(k): v for k, v in sorted(cuadros.items())}}),
+                      encoding="utf-8")
+    aviso(f"  tarjetas: {n} cuadros en {time.time() - t0:.0f} s, {sum(v is not None for v in cuadros.values())} con algo")
+    return cuadros

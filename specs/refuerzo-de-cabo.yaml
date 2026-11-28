@@ -35,6 +35,43 @@ alternativas:
       En una punta que no importa, evita que se siga deshilachando. Abulta y no pasa por una
       argolla.
 
+# Lo que dice la voz en el video (T22, formato v1.14). Texto propio, en tuteo y con el estilo del
+# guion hablado que Gabriel aprobó el 27 nov de 2026 (ver el plan, T22a): directo, sin comparaciones,
+# sin diminutivos ni «así» y sin puntos suspensivos. Cada instrucción dice lo mismo que la ficha: los
+# «por encima» y «por debajo» no cambian. Lo que dice en cada paso y en cada error va en su «voz».
+video:
+  apertura: >-
+    El refuerzo de cabo amarra la punta de un cabo con un cordel delgado, para que no se
+    deshilache: sirve también en las cuerdas que no se pueden fundir, las de algodón. Te lo
+    enseño en siete pasos, y al final, cómo revisar que quedó bien.
+  materiales: >-
+    Necesitas el cabo, unos sesenta centímetros de cordel delgado y resistente, de uno a dos
+    milímetros, y algo para cortar.
+  verificacion:
+    - voz: Para revisarlo, mira que las vueltas vayan apretadas, una junto a otra, sin montarse.
+      mira: seno-vueltas
+      etiqueta: Vueltas apretadas
+    - voz: >-
+        No se ve ninguna punta del cordel: las dos quedan bajo las vueltas.
+      mira: cortar
+      etiqueta: Las puntas, escondidas
+    - voz: Y la prueba. Empuja el refuerzo hacia la punta. No se corre.
+      etiqueta: No se corre
+  aplicacion:
+    escena: punta-por-el-ojal
+    titulo: Una punta que no se deshilacha
+    voz: >-
+      Con el refuerzo de cabo, la punta de la cuerda no se deshilacha, aunque pase muchas veces
+      por el ojal. Sirve en las cuerdas que no se pueden fundir, las de algodón.
+  # La ficha no tiene «seguridad»: van sus precauciones sobre las vueltas, como en el amarre cuadrado.
+  seguridad: >-
+    Un cuidado: si una vuelta se corta o se engancha, el refuerzo se suelta entero. Revisa las
+    puntas de tus cuerdas de vez en cuando, y rehazlo si está gastado. Y al cortar las puntas
+    del cordel, cuida de no cortar las vueltas.
+  cierre: >-
+    Ya sabes hacer el refuerzo de cabo. Y si necesitas un refuerzo rápido, mientras no tienes
+    tiempo de hacer este, el que sigue es el constrictor.
+
 # Estado de producción (ver «Estado» en docs/formato-spec.md). Gabriel aprobó las imágenes y
 # el texto el 17 de noviembre de 2026, y el nudo pasó el filtro 1 ese mismo día.
 estado: cuerda-ok
@@ -69,39 +106,59 @@ pasos:
     texto: >-
       Pon el cordel a lo largo del cabo, con el extremo corto hacia la punta y pasándola. A dos
       grosores del cabo de la punta, da una vuelta apretada sobre el extremo corto.
+    voz: >-
+      Primero, pon el cordel a lo largo del cabo, con el extremo corto hacia la punta,
+      pasándola. A dos grosores del cabo de la punta, da una vuelta apretada sobre el extremo
+      corto.
     hasta: vuelta-1
 
   - titulo: Completa las {vueltas} vueltas
     texto: >-
       Sigue dando vueltas hacia la punta, apretadas y una junto a otra, por encima del extremo
       corto, hasta tener {vueltas}.
+    voz: >-
+      Paso 2 de 7. Sigue dando vueltas hacia la punta, apretadas y una junto a otra, por encima
+      del extremo corto, hasta tener cuatro.
     hasta: vueltas
 
   - titulo: Haz un seno con el extremo corto
     texto: >-
       Dobla el extremo corto hacia atrás, sobre las vueltas, de modo que quede un seno con la
       curva hacia la punta.
+    voz: >-
+      Ahora dobla el extremo corto hacia atrás, sobre las vueltas, de modo que quede un seno con
+      la curva hacia la punta.
     hasta: seno
 
   - titulo: Da {vueltas} vueltas sobre el seno
     texto: >-
       Sigue hacia la punta, ahora también sobre las dos ramas del seno, hasta tener {vueltas}
       vueltas más. Deja fuera la curva.
+    voz: >-
+      Paso 4. Sigue hacia la punta, ahora también sobre las dos ramas del seno, hasta tener
+      cuatro vueltas más. Deja fuera la curva.
     hasta: seno-vueltas
 
   - titulo: Pasa el chicote por el seno
     texto: >-
       Da una última vuelta y pasa el chicote por dentro de la curva del seno, hacia la punta.
+    voz: >-
+      Fíjate bien: da una última vuelta, y pasa el chicote por dentro de la curva del seno,
+      hacia la punta.
     hasta: por-el-seno
 
   - titulo: Tira del extremo corto
     texto: >-
       Tira del extremo corto: la curva del seno entra bajo las vueltas y arrastra al chicote.
       Detente cuando llegue a la mitad de las vueltas de encima.
+    voz: >-
+      Paso 6. Tira del extremo corto: la curva del seno entra bajo las vueltas, y arrastra al
+      chicote. Detente cuando llegue a la mitad de las vueltas de encima.
     hasta: tirar
 
   - titulo: Corta las puntas
     texto: Corta las dos puntas del cordel al ras de las vueltas.
+    voz: Último paso. Corta las dos puntas del cordel al ras de las vueltas, y listo.
     hasta: cortar
 
 # El error con imagen lo construye la plantilla: el chicote por encima de la curva del seno, en
@@ -116,12 +173,34 @@ error:
   texto: >-
     Pasaste el chicote por encima de la curva del seno, no por dentro. Al tirar del extremo
     corto, el seno sale solo y el refuerzo se deshace. Mete el chicote por dentro de la curva.
+  voz: >-
+    El error más común está en el quinto paso: pasar el chicote por encima de la curva del seno,
+    y no por dentro. Al tirar del extremo corto, el seno sale solo, y el refuerzo se deshace.
+    Mete el chicote por dentro de la curva.
+  # Lo que se ve en el video (T22): el nudo terminado con el error y lo que le pasa al usarlo.
+  falla: >-
+    El refuerzo se termina con el chicote por encima de la curva, y se tira del extremo corto:
+    el seno sale solo, el chicote queda suelto y el refuerzo se deshace. Después, el bien hecho
+    arrastra el chicote bajo las vueltas y queda firme.
   otros:
     - titulo: Tirar de más
       texto: >-
         Si tiras del extremo corto hasta que el seno sale por el otro lado de las vueltas de
         encima, el chicote queda suelto y el refuerzo se deshace. Detente a la mitad.
+      voz: >-
+        Otro error es tirar de más del extremo corto: si el seno sale por el otro lado de las
+        vueltas de encima, el chicote queda suelto, y el refuerzo se deshace. Detente a la
+        mitad.
+      falla: >-
+        Se tira de más del extremo corto: el seno sale por el otro lado, el chicote queda suelto
+        y el refuerzo se deshace.
     - titulo: Las vueltas flojas
       texto: >-
         Si las vueltas quedan flojas o separadas, el refuerzo se corre hacia la punta y se sale
         por ella. Aprieta cada una contra la anterior.
+      voz: >-
+        Y no dejes las vueltas flojas o separadas, porque el refuerzo se corre hacia la punta, y
+        se sale por ella. Aprieta cada una contra la anterior.
+      falla: >-
+        Con las vueltas flojas, se empuja el refuerzo hacia la punta: se corre y se sale por
+        ella.

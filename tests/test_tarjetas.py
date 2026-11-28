@@ -170,3 +170,45 @@ def test_cada_titulo_de_paso_cabe_en_dos_lineas(maqueta_en_edge):
         largos = [t for t, n in zip(titulos, lineas) if n > 2]
         assert largos == [], (formato, largos)
     assert errores == []
+
+
+# --- Las tarjetas del video, cuadro por cuadro (T22b) -------------------------------------------
+
+def _tarjetas_de_prueba():
+    return [
+        {"tipo": "capitulo", "desde": 0.0, "hasta": 1.9, "titulo": "Lo que necesitas", "sub": "", "icono": "cuerda",
+         "cap": "materiales"},
+        {"tipo": "paso", "desde": 2.0, "hasta": 5.0, "n": 2, "total": 7, "titulo": "Haz una gaza pequeña"},
+        {"tipo": "revisa", "desde": 6.0, "hasta": 9.0, "etiqueta": "La gaza no se cierra", "x": 600, "y": 400,
+         "ruta": [[6.0, 600, 400], [9.0, 900, 500]]},
+    ]
+
+
+def test_la_pagina_del_video_lleva_todo_adentro():
+    pagina = T.pagina_video(_tarjetas_de_prueba(), "horizontal")
+    for marca in ("/*FUENTES*/", "/*TARJETAS_CSS*/", "/*LYGIA*/", "/*PALETAS*/", "/*TARJETAS_JS*/", "/*DATOS*/",
+                  "/*MARGEN*/"):
+        assert marca not in pagina
+    assert "window.cuadro" in pagina and "solo-vidrio" in pagina
+
+
+def test_edge_dibuja_las_tarjetas_del_video_con_su_vidrio(con_chrome, tmp_path):
+    from PIL import Image
+    ruta = tmp_path / "tarjetas.html"
+    ruta.write_text(T.pagina_video(_tarjetas_de_prueba(), "horizontal"), encoding="utf-8")
+    cuadros = [(0, 1.2), (1, 3.5), (2, 5.6), (3, 7.0), (4, 8.5)]
+    # En otro proceso, como en el video: la maqueta de las otras pruebas tiene su Playwright abierto.
+    from concurrent.futures import ProcessPoolExecutor
+    with ProcessPoolExecutor(1) as pool:
+        idx = pool.submit(T._trozo_video, (str(ruta), cuadros, [1920, 1080], 0.5, str(tmp_path))).result()
+    # La de capítulo no es de vidrio; la del paso sí, y su forma va dentro de lo que se ve.
+    assert idx[0] is not None and idx[0][2] is None
+    assert idx[1] is not None and idx[1][2] is not None
+    t = Image.open(tmp_path / "t000001.png")
+    v = Image.open(tmp_path / "v000001.png")
+    assert t.mode == "RGBA" and t.getchannel("A").getextrema()[0] == 0   # el fondo, transparente
+    assert v.mode == "L" and v.getextrema()[1] == 255
+    # Entre una tarjeta y otra no se ve nada.
+    assert idx[2] is None
+    # La ✓ sigue su punto: de (600, 400) a (900, 500) en px de CSS, a la mitad del cuadro.
+    assert idx[4][0] > idx[3][0] + 50

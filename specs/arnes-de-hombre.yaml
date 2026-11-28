@@ -43,6 +43,44 @@ alternativas:
   - nudo: As de guía
     cuando: Cuando necesitas la gaza en el extremo de la cuerda y no en el medio.
 
+# Lo que dice la voz en el video (T22, formato v1.14). Texto propio, en tuteo y con el estilo del
+# guion hablado que Gabriel aprobó el 27 nov de 2026 (ver el plan, T22a): directo, sin comparaciones,
+# sin diminutivos ni «así» y sin puntos suspensivos. Cada instrucción dice lo mismo que la ficha: los
+# «por encima» y «por debajo» no cambian. Lo que dice en cada paso y en cada error va en su «voz».
+video:
+  apertura: >-
+    El arnés de hombre hace una gaza fija en medio de la cuerda, y se ata y se desata rápido: es
+    un asa para tirar de la cuerda con la mano o con el hombro. Te lo enseño en cinco pasos, y
+    al final, cómo revisar que quedó bien.
+  materiales: >-
+    Necesitas una cuerda de unos dos metros, porque el nudo va en el medio. Para aprender, que
+    sea de seis a diez milímetros de grosor, y que no sea rígida.
+  verificacion:
+    - voz: Para revisarlo, mira que los dos firmes salgan del nudo, y la gaza, hacia un costado.
+      mira: rizo
+      etiqueta: La gaza sale a un costado
+    - voz: Las dos patas de la gaza pasan por encima de la vuelta, y por debajo del otro firme.
+      mira: lazo-chico
+      etiqueta: Sobre la vuelta, bajo el firme
+    - voz: La gaza quedó del tamaño que necesitas.
+      mira: gaza
+      etiqueta: Del tamaño que necesitas
+    - voz: Y la prueba. Tira de la gaza. No se cierra ni se corre.
+      etiqueta: No se cierra ni se corre
+  aplicacion:
+    escena: tronco-entre-varios
+    titulo: Un tronco entre varios
+    voz: >-
+      Para arrastrar un tronco entre varios, haces una gaza de arnés de hombre para cada uno, a
+      lo largo de la misma cuerda: cada gaza es un asa para tirar.
+  seguridad: >-
+    Un aviso importante: aunque se llama arnés, no es para sostener a una persona, porque si la
+    gaza deja de tirar, el nudo se corre. En el grupo no lo uses para sostener, subir ni bajar a
+    nadie; esa práctica se hace solo con instructor y equipo certificados.
+  cierre: >-
+    Ya sabes hacer el arnés de hombre. Y si la gaza tiene que aguantar mucho, o tirones hacia
+    cualquier lado, el que sigue es la mariposa alpina.
+
 # Estado de producción (ver «Estado» en docs/formato-spec.md).
 estado: cuerda-ok
 
@@ -130,6 +168,10 @@ pasos:
       El nudo va en medio de la cuerda: los dos extremos son firmes. Estira la cuerda de
       derecha a izquierda. El firme de la derecha queda quieto; con el otro trabajas. Deja
       de ese lado 1 m.
+    voz: >-
+      Primero, estira la cuerda de derecha a izquierda. El nudo va en el medio, y los dos
+      extremos son firmes: el de la derecha queda quieto, y con el otro trabajas. Deja de ese
+      lado un metro.
     trazado: [firme, recto]
     secuencia: ""
 
@@ -137,6 +179,9 @@ pasos:
     texto: >-
       Lleva el otro firme hacia ti, después a la derecha, y súbelo hacia el fondo por encima
       del firme. Queda una vuelta.
+    voz: >-
+      Paso 2 de 5: la vuelta. Lleva el otro firme hacia ti, después a la derecha, y súbelo hacia
+      el fondo por encima del firme.
     trazado: [firme, lazo, lado-der, sube]
     secuencia: "1U 1O"
     resaltar: {desde: "lazo[0]", hasta: fin}
@@ -145,6 +190,9 @@ pasos:
     texto: >-
       Dobla el otro firme hacia la izquierda y bájalo hacia ti por debajo de la vuelta:
       pasa por debajo del tramo de arriba y del de abajo.
+    voz: >-
+      Ahora dobla el otro firme hacia la izquierda, y bájalo hacia ti por debajo de la vuelta:
+      pasa por debajo del tramo de arriba, y del de abajo.
     trazado: [firme, lazo, lado-der, rizo, baja]
     secuencia: "1U 2O 3O 1O 2U 3U"
     resaltar: {desde: "rizo[1]", hasta: fin}
@@ -153,6 +201,9 @@ pasos:
     texto: >-
       Toma el lado derecho de la vuelta y llévalo doblado hacia la izquierda, por debajo
       del otro firme. Queda un seno dentro de la vuelta.
+    voz: >-
+      Paso 4. Toma el lado derecho de la vuelta, y llévalo doblado hacia la izquierda, por
+      debajo del otro firme. Queda un seno dentro de la vuelta.
     trazado: [firme, lazo, fondo, seno, rizo-ini, rizo, baja]
     secuencia: "1U 2O 3O 4U 5U 1O 2U 5O 4O 3U"
     # Empieza y termina fuera de los cruces 4 y 5: el otro firme queda azul y se ve que el
@@ -164,6 +215,10 @@ pasos:
       Pasa la punta del seno por encima del lado izquierdo de la vuelta y sácala hacia la
       izquierda: es la gaza. Sostenla y tira de los dos firmes a la vez, de a poco, hasta
       que el nudo quede firme.
+    voz: >-
+      Último paso. Pasa la punta del seno por encima del lado izquierdo de la vuelta, y sácala
+      hacia la izquierda: es la gaza. Sostenla, y tira de los dos firmes a la vez, de a poco,
+      hasta que el nudo quede firme. Listo.
     trazado: [firme, lazo-chico, fondo, gaza, rizo-ini, rizo, baja]
     secuencia: "1U 2O 7U 6U 3O 4U 6O 7O 5U 1O 2U 5O 4O 3U"
     resaltar: {desde: "gaza[1]", hasta: "gaza[-2]"}
@@ -177,6 +232,15 @@ error:
   texto: >-
     Pasaste el seno por encima del otro firme, y no por debajo. Así no queda nudo: cuando
     sacas la gaza, se suelta. Regrésalo y pásalo por debajo.
+  voz: >-
+    El error más común está en el cuarto paso: pasar el seno por encima del otro firme, y no por
+    debajo. No queda nudo, y cuando sacas la gaza, se suelta. Si te pasa, regrésalo y pásalo por
+    debajo.
+  # Lo que se ve en el video (T22): el nudo terminado con el error y lo que le pasa al usarlo.
+  falla: >-
+    El nudo se termina con el seno por encima del otro firme, y se tira de la gaza: no queda
+    nudo, la gaza se suelta y la cuerda queda recta. Después, el bien hecho aguanta el mismo
+    tirón y la gaza no se corre.
   encuadre:
     x: [-6.0, 4.2]
     y: [-5.2, 6.4]
@@ -185,3 +249,9 @@ error:
       texto: >-
         Si tiras de los firmes sin sostener la gaza, el nudo se tuerce y la gaza se achica
         o se suelta. Sostén la gaza y tira de los dos firmes a la vez.
+      voz: >-
+        Otro error es apretarlo sin sostener la gaza: el nudo se tuerce, y la gaza se achica o
+        se suelta. Sostén la gaza, y tira de los dos firmes a la vez.
+      falla: >-
+        Se tira de los dos firmes con la gaza suelta: el nudo se tuerce y la gaza se achica
+        hasta soltarse.

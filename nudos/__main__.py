@@ -84,6 +84,14 @@ def main(argv=None) -> int:
     ordenes.add_parser("prueba-motor", help="página de prueba del motor de física (T15d): los "
                                            "pilotos como salen hoy y con el motor, en color y "
                                            "en gris")
+    pta = ordenes.add_parser("prueba-tallado", help="página de prueba de los amarres tallados: una hoja "
+                                                    "por amarre, con hoy y el tallado en dos columnas "
+                                                    "(y las fotos del amarre real en la del cuadrado), "
+                                                    "en color y en gris")
+    pta.add_argument("slugs", nargs="*", help="los amarres (por omisión, los cuatro)")
+    pta.add_argument("--hoy", type=Path, help="carpeta con las imágenes de «Hoy»: build/, una de "
+                                              "`referencia` o la de impresión de un nudo (por omisión, build/)")
+    pta.add_argument("--tallado", type=Path, help="carpeta con las del tallado (por omisión, la de «Hoy»)")
     ordenes.add_parser("prueba-blender", help="página de prueba de las fichas en Blender (T16 y "
                                              "T15g): los pilotos con el motor, dibujados con "
                                              "three.js y con Blender, en color y en gris")
@@ -101,13 +109,16 @@ def main(argv=None) -> int:
     pf.add_argument("--sin-video", action="store_true", help="solo los cuadros, sin Blender")
     pf.add_argument("--solo-video", action="store_true",
                     help="dibuja las previas desde los cuadros ya guardados en build/falla")
-    vd = ordenes.add_parser("video", help="los videos de cada nudo (T18): el horizontal en 4K, "
-                                          "su copia del visor y el vertical, con el motor")
+    vd = ordenes.add_parser("video", help="el video completo de cada nudo (T22b): el horizontal en 4K con "
+                                          "sus capítulos, voz, música y tarjetas, su copia del visor, el reel "
+                                          "vertical, los subtítulos y los capítulos para YouTube, con el motor")
     vd.add_argument("slugs", nargs="*", help="los nudos, en cola, uno tras otro")
     vd.add_argument("--todos", action="store_true", help="todos los nudos de modelado o más")
     vd.add_argument("--previa", action="store_true",
                     help="el nudo entero en 960 × 540, 30 fps y 16 muestras, para revisar")
     vd.add_argument("--solo", choices=("horizontal", "vertical"), help="solo ese formato")
+    vd.add_argument("--estimadas", action="store_true",
+                    help="sin generar las voces: el video con lo que durarían, mudo, para revisar los tiempos")
     vd.add_argument("--prueba", action="store_true",
                     help="la prueba del aspecto (T20b): 10 s del paso 4 en 4K, sin audio, en "
                          "<slug>-prueba-4k.mp4")
@@ -176,6 +187,8 @@ def main(argv=None) -> int:
             return _prueba_motor()
         if args.orden == "prueba-blender":
             return _prueba_blender()
+        if args.orden == "prueba-tallado":
+            return _prueba_tallado(args.hoy, args.tallado, args.slugs)
         if args.orden == "prueba-atar":
             return _prueba_atar(args.slugs, not args.sin_video, args.solo_video)
         if args.orden == "prueba-falla":
@@ -183,7 +196,7 @@ def main(argv=None) -> int:
         if args.orden == "video":
             if args.prueba:
                 return _video_prueba(args.slugs)
-            return _video(args.slugs, args.todos, args.previa, args.solo)
+            return _video(args.slugs, args.todos, args.previa, args.solo, args.estimadas)
         if args.orden == "calidad":
             return _calidad(args.slugs)
         if args.orden == "prueba-voz":
@@ -288,6 +301,19 @@ def _prueba_motor() -> int:
     return 0
 
 
+def _prueba_tallado(hoy, tallado, slugs=()) -> int:
+    from .prueba_tallado import AMARRES, HOY, pagina
+    try:
+        salidas = pagina(hoy.resolve() if hoy else HOY, tallado.resolve() if tallado else None,
+                         slugs=tuple(slugs) or AMARRES)
+    except (FileNotFoundError, ImpresionError) as e:
+        print(e, file=sys.stderr)
+        return 1
+    for s in salidas:
+        print(f"Página de prueba de los amarres tallados en {s}")
+    return 0
+
+
 def _prueba_blender() -> int:
     from .prueba_blender import DESTINO, construir_pilotos, pagina
     try:
@@ -322,7 +348,7 @@ def _video_prueba(slugs) -> int:
     return 0
 
 
-def _video(slugs, todos: bool, previa: bool, solo) -> int:
+def _video(slugs, todos: bool, previa: bool, solo, estimadas: bool = False) -> int:
     from .video import carpeta_videos, cola
     from .video import todos as todos_los
     if todos:
@@ -330,7 +356,7 @@ def _video(slugs, todos: bool, previa: bool, solo) -> int:
     if not slugs:
         print("Di qué nudos o usa --todos.", file=sys.stderr)
         return 2
-    malos = cola(list(slugs), previa=previa, solo=solo)
+    malos = cola(list(slugs), previa=previa, solo=solo, estimadas=estimadas)
     print(f"Videos en {carpeta_videos()}; {malos} nudos con fallas (ver cola.txt)")
     return 1 if malos else 0
 
@@ -384,7 +410,11 @@ def _calidad(slugs) -> int:
             print(f"{slug}: el nudo tiene fallas con el motor; no se mide", file=sys.stderr)
             return 1
         m = calidad(modelos[slug])
-        (destino / f"{slug}.json").write_text(json.dumps(m, indent=1, ensure_ascii=False),
+        # El video completo (T22b): la cámara de cada plano y el paso a paso al tiempo de la voz.
+        from .montaje import calidad as calidad_completo
+        from .video import atar
+        m["completo"] = calidad_completo(modelos[slug], atar(modelos[slug])[0])
+        (destino / f"{slug}.json").write_text(json.dumps(m, indent=1, ensure_ascii=False, default=float),
                                              encoding="utf-8")
         r, c = m["resaltado"], m["camara"]
         print(f"{slug}: {m['segundos']} s, {m['cuadros']} cuadros\n"
@@ -395,6 +425,13 @@ def _calidad(slugs) -> int:
               f"  resaltado vacío en {r['vacio']} y corto en {r['corto']} de {r['cuadros']} cuadros\n"
               f"  cámara: {c['paradas']} paradas, quieta el {c['quietos']:.0%} del tiempo, "
               f"aceleración máx {c['aceleracion']['max']} d/s²")
+        v = m["completo"]
+        cv, pv = v["camara"], v["pasos"]
+        print(f"  el video completo (T22b): {v['segundos']} s; cámara: {cv['paradas']} paradas, quieta el "
+              f"{cv['quietos']:.0%} del tiempo, aceleración máx {cv['aceleracion_max']} d/s²\n"
+              f"  el paso a paso con la voz: {pv['segundos']} s, aceleración p99 {pv['aceleracion']['p99']} y máx "
+              f"{pv['aceleracion']['max']} d/s²; {pv['brincos']} brincos, {pv['picos']} picos, "
+              f"{pv['temblores']} temblores")
     print(f"Medidas en {destino.relative_to(RAIZ)}")
     return 0
 

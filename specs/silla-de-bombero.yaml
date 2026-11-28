@@ -54,6 +54,53 @@ alternativas:
   - nudo: Mariposa alpina
     cuando: Cuando te basta una sola gaza en medio de la cuerda.
 
+# Lo que dice la voz en el video (T22, formato v1.14). Texto propio, en tuteo y con el estilo del
+# guion hablado que Gabriel aprobó el 27 nov de 2026 (ver el plan, T22a): directo, sin comparaciones,
+# sin diminutivos ni «así» y sin puntos suspensivos. Cada instrucción dice lo mismo que la ficha: los
+# «por encima» y «por debajo» no cambian. Lo que dice en cada paso y en cada error va en su «voz».
+video:
+  apertura: >-
+    La silla de bombero hace dos gazas en medio de la cuerda, y antes de trabarlas, ajustas el
+    tamaño de cada una: sirve para arrastrar o levantar algo largo, un tronco o una tabla, con
+    una gaza en cada punta. Te la enseño en siete pasos, y al final, cómo revisar que quedó
+    bien.
+  materiales: >-
+    Necesitas una cuerda de unos cuatro metros: el nudo va en el medio, y con los firmes se
+    hacen los cotes. Para aprender, que sea de seis a diez milímetros de grosor, y que no sea
+    rígida.
+  verificacion:
+    - voz: >-
+        Para revisarla, mira que las dos gazas salgan del nudo, una a cada lado, y los dos
+        firmes, hacia ti.
+      mira: fondo
+      etiqueta: Una gaza a cada lado
+    - voz: Cada gaza pasa por un cote, hecho con el firme de su lado y cerrado junto al nudo.
+      mira: cote-6
+      etiqueta: Cada gaza, con su cote
+    - voz: En cada cote, un lado pasa por encima de las dos patas de la gaza, y el otro, por debajo.
+      mira: cote-6d
+      etiqueta: Un lado encima, otro debajo
+    - voz: Las gazas quedaron del tamaño que necesitas.
+      mira: gaza-d
+      etiqueta: Del tamaño que necesitas
+    - voz: Y la prueba. Tira de una gaza. No se cierra ni se corre.
+      etiqueta: No se cierra ni se corre
+  aplicacion:
+    escena: tronco-disparejo
+    titulo: Un tronco disparejo
+    voz: >-
+      Con la silla de bombero arrastras un tronco con una gaza en cada punta. Antes de
+      trabarlas, ajustas cada gaza a su grosor.
+  seguridad: >-
+    Un aviso importante: en rescate, este nudo se usa para bajar a una persona sentada en una
+    gaza, con la otra bajo los brazos, pero aquí es solo para que lo sepas. En el grupo no lo
+    uses para sostener, subir ni bajar a nadie: practícalo sin carga, o con un objeto. La
+    práctica con personas se hace solo con instructor y equipo certificados. Y no cargues el
+    nudo antes de trabar las gazas, porque sin los cotes se corren.
+  cierre: >-
+    Ya sabes hacer la silla de bombero. Y si no tienes que ajustar las gazas, el que sigue es el
+    as de guía español.
+
 # Estado de producción (ver «Estado» en docs/formato-spec.md).
 estado: cuerda-ok
 
@@ -190,6 +237,9 @@ pasos:
     texto: >-
       El nudo va en medio de la cuerda y los dos extremos son firmes. Déjalos hacia ti, uno a
       cada lado, y forma en el medio un seno hacia el fondo.
+    voz: >-
+      Primero, prepara la cuerda. El nudo va en el medio, y los dos extremos son firmes: déjalos
+      hacia ti, uno a cada lado, y forma en el medio un seno hacia el fondo.
     trazado: [firme-a, entra-a, seno-1, sale-b, firme-b]
     secuencia: ""
 
@@ -197,6 +247,9 @@ pasos:
     texto: >-
       Cruza los dos lados del seno: el de la izquierda pasa por encima del de la derecha.
       Queda un lazo.
+    voz: >-
+      Paso 2 de 7: un lazo. Cruza los dos lados del seno: el de la izquierda pasa por encima del
+      de la derecha.
     trazado: [firme-a, entra-a, f-sube, bulto-l, arco-l, lado-l, fondo-2, sale-b, firme-b]
     secuencia: "1O 1U"
     resaltar: {desde: "f-sube[0]", hasta: "lado-l[-1]"}
@@ -205,6 +258,9 @@ pasos:
     texto: >-
       A la derecha, haz otro lazo igual: el tramo que viene del primero pasa por encima.
       Ponlo encima del primero, montado hasta la mitad.
+    voz: >-
+      Ahora, a la derecha, haz otro lazo igual, con el tramo que viene del primero por encima. Y
+      fíjate bien: ponlo encima del primero, montado hasta la mitad.
     trazado: [firme-a, entra-a, f-sube, bulto-l, arco-l, lado-l, fondo, lado-r, arco-r, bulto-r, baja-r, sale-b, firme-b]
     secuencia: "1O 3U 4U 1U 2O 4O 3O 2U"
     resaltar: {desde: "fondo[0]", hasta: "baja-r[-1]"}
@@ -214,12 +270,19 @@ pasos:
       Saca el lado izquierdo del lazo de encima hacia la izquierda, por debajo del borde del
       otro. Saca el lado derecho del de abajo hacia la derecha, por encima del borde del de
       encima. Son las gazas: ajusta su tamaño.
+    voz: >-
+      Paso 4: las gazas. Saca el lado izquierdo del lazo de encima hacia la izquierda, por
+      debajo del borde del otro. Y el lado derecho del de abajo, hacia la derecha, por encima
+      del borde del de encima. Ajusta el tamaño de las gazas.
     trazado: [firme-a, entra-a, f-sube, pata-ab-d, gaza-d, pata-ar-d, arco-l, lado-l, fondo, lado-r, arco-r, pata-ar-i, gaza-i, pata-ab-i, baja-r, sale-b, firme-b]
     secuencia: "1O 3U 7O 8O 4U 5O 6O 1U 2O 7U 8U 4O 5U 6U 3O 2U"
     resaltar: {desde: "pata-ab-d[0]", hasta: "pata-ab-i[-1]"}
 
   - titulo: Haz un lazo con el firme
     texto: >-
+      Junto al nudo, debajo de la gaza de la izquierda, haz un lazo con el firme de la
+      izquierda: el tramo que va hacia ti pasa por encima.
+    voz: >-
       Junto al nudo, debajo de la gaza de la izquierda, haz un lazo con el firme de la
       izquierda: el tramo que va hacia ti pasa por encima.
     trazado: [firme-a, sube-5, lazo-5, cierra-5, f-sube, pata-ab-d, gaza-d, pata-ar-d, arco-l, lado-l, fondo, lado-r, arco-r, pata-ar-i, gaza-i, pata-ab-i, baja-r, sale-b, firme-b]
@@ -230,6 +293,9 @@ pasos:
     texto: >-
       Pasa la gaza por el lazo: el tramo que va hacia ti queda debajo de sus dos patas y el
       otro lado del lazo, encima. Ciérralo junto al nudo tirando del firme.
+    voz: >-
+      Paso 6. Pasa la gaza por ese lazo: el tramo que va hacia ti queda debajo de sus dos patas,
+      y el otro lado del lazo, encima. Ciérralo junto al nudo, tirando del firme.
     trazado: [firme-a, sube-6, cote-6, cierra-6, f-sube, pata-ab-d, gaza-d, pata-ar-d, arco-l, lado-l, fondo, lado-r, arco-r, pata-ar-i, gaza-i, pata-ab-i, baja-r, sale-b, firme-b]
     secuencia: "9O 10U 11U 12O 13O 9U 1O 3U 7O 8O 4U 5O 6O 1U 2O 7U 8U 4O 5U 11O 12U 13U 10O 6U 3O 2U"
     resaltar: {desde: "sube-6[0]", hasta: "cierra-6[-1]"}
@@ -238,6 +304,10 @@ pasos:
     texto: >-
       Haz lo mismo con el firme de la derecha, al revés: en su lazo, el tramo que va hacia ti
       pasa por debajo, y en la gaza, por encima de las dos patas. Cierra el cote junto al nudo.
+    voz: >-
+      Último paso. Haz lo mismo con el firme de la derecha, pero al revés: en su lazo, el tramo
+      que va hacia ti pasa por debajo, y en la gaza, por encima de las dos patas. Cierra el cote
+      junto al nudo, y listo.
     trazado: [firme-a, sube-6, cote-6, cierra-6, f-sube, pata-ab-d, gaza-d, pata-ar-d, arco-l, lado-l, fondo, lado-r, arco-r, pata-ar-i, gaza-i, pata-ab-i, baja-r, cierra-6d, cote-6d, sube-6d, firme-b]
     secuencia: "9O 10U 11U 12O 13O 9U 1O 3U 7O 18U 15O 16O 17U 8O 4U 5O 6O 1U 2O 7U 8U 4O 5U 11O 12U 13U 10O 6U 3O 2U 14O 15U 16U 17O 18O 14U"
     resaltar: {desde: "cierra-6d[0]", hasta: "fin"}
@@ -251,6 +321,15 @@ error:
   texto: >-
     El lazo de la derecha quedó debajo del de la izquierda. Así, al sacar las gazas, el nudo
     se deshace. Vuelve a ponerlo, esta vez encima del primero.
+  voz: >-
+    El error más común está en el tercer paso: que el lazo de la derecha quede debajo del de la
+    izquierda. Al sacar las gazas, el nudo se deshace. Si te pasa, vuelve a ponerlo, esta vez
+    encima del primero.
+  # Lo que se ve en el video (T22): el nudo terminado con el error y lo que le pasa al usarlo.
+  falla: >-
+    Los lazos se arman con el de la derecha debajo del de la izquierda, y se sacan las gazas: no
+    queda nudo, los lazos se deshacen y la cuerda queda suelta. Después, con el lazo encima,
+    salen las dos gazas y aguantan el mismo tirón.
   encuadre:
     x: [-7.5, 7.5]
     y: [-6.5, 4.0]
@@ -259,6 +338,11 @@ error:
       texto: >-
         Si el lazo del firme queda suelto alrededor de la gaza, la gaza se corre al cargarla.
         Lleva cada cote hasta el nudo y ciérralo tirando del firme.
+      voz: >-
+        Otro error es dejar los cotes flojos: si el lazo del firme queda suelto alrededor de la
+        gaza, la gaza se corre al cargarla. Lleva cada cote hasta el nudo, y ciérralo tirando
+        del firme.
+      falla: Con un cote flojo alrededor de su gaza, al cargarla, la gaza se corre.
 
 # El nudo terminado se muestra por delante y por detrás.
 terminado:

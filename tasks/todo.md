@@ -44,7 +44,7 @@ Las tandas 1 a 5 están en el sitio, en `cuerda-ok` y con el filtro 1 (35 nudos 
 El orden lo eligió Gabriel el 23 nov: primero las dos pruebas de concepto, en ramas que no entran a `main`; con las dos aprobadas, la implementación, probada con los nudos piloto; y al final todos los nudos a la vez, sin tandas.
 
 - [x] T14a y T14b, las pruebas de concepto del motor y del render y el video, con los puntos de control D y E (24 nov)
-- [ ] T15 Motor de física de la cuerda (XL)
+- [x] T15 Motor de física de la cuerda (XL) (28 nov; el diseño y su «Cómo se hizo», en el historial)
   - [x] T15a La pila elegida en `nudos/fisica/` y `pyproject.toml` (S) (24 nov)
   - [x] T15b La varilla: estiramiento, flexión y peso (la torsión, medida y fuera), con la catenaria y la elástica (M) (24 nov)
   - [x] T15c El contacto y el roce sin atravesarse (IPC y CCD), con el cabrestante y la tabla inclinada (L) (24 nov)
@@ -53,11 +53,14 @@ El orden lo eligió Gabriel el 23 nov: primero las dos pruebas de concepto, en r
     - [x] Amarre cuadrado más apretado: los ahorcados apilados uno sobre otro, en una sola banda, en vez de uno al lado del otro. Gabriel aprobó la página de prueba (`build/ahorcados/prueba.pdf`) el 24 nov
     - [x] Filtro 1 del amarre cuadrado otra vez, de los pasos 4 a 7 y del terminado, con la ficha nueva: aprobado por Gabriel el 24 nov (dd48d6e), y el sitio publicado con el amarre nuevo
     - [x] Las fallas de curvatura de la vuelta de escota con el motor (radio 0,87 en el último paso, 0,85 en el error y 0,77 en el reverso), en T15f (24 nov)
-  - [ ] T15e Calibrar con cuerda real: Gabriel mide la cuerda y fotografía cuatro nudos apretados (S)
+  - [x] T15e Calibrar con cuerda real: Gabriel mide la cuerda y fotografía cuatro nudos apretados (S) (28 nov)
     - [x] Gabriel midió la cuerda y fotografió tres nudos (25 nov); `config/cuerdas.yaml` con la cuerda medida y los pilotos con ella, sin fallas
     - [x] Punto de control: Gabriel aprobó la cuerda medida con `revision/t15e/t15e-color.pdf` (25 nov)
     - [x] La foto del amarre cuadrado apretado: Gabriel lo ató con paracord y mandó cuatro fotos (28 nov, `entradas/t15e/amarre-cuadrado-1.jpg` a `-4.jpg`)
-    - [ ] Los amarres tallados, como la foto (Gabriel, 28 nov): las vueltas en bandas pegadas a los palos, los ahorcados apretándolas contra el cruce y los ballestrinques separados del cruce. Primero, una página de prueba con la foto, el amarre de hoy y el tallado; con ella aprobada, las fichas de los cuatro amarres y su filtro 1. Con subagentes en paralelo (a pedido de Gabriel)
+    - [x] Los amarres tallados, como la foto (Gabriel, 28 nov): las vueltas en bandas pegadas a los palos, los ahorcados apretándolas contra el cruce y los ballestrinques separados del cruce. Con subagentes en paralelo (a pedido de Gabriel), en la rama `claude/amarre-tallado`
+      - [x] La página de prueba del cuadrado (`prueba-tallado`), con la foto, el de hoy y el tallado: Gabriel la aprobó el 28 nov
+      - [x] Los cuatro amarres tallados (el trazado y `tallar` con el motor, sin perder cuerda), el texto de los pasos 1 y 2 del cuadrado y su voz, y el video del cuadrado con el apretado tallado (28 nov)
+      - [x] Punto de control: Gabriel aprobó la página de los cuatro amarres y su filtro 1, con las fichas impresas con el motor (28 nov, 1bab87f). Integrados a `main` y con el sitio publicado
   - [x] T15f `construir` usa el motor en cualquier nudo y anfitrión, comprobado con los pilotos (M) (24 nov)
     - [x] Las mallas de todos los anfitriones, las plantillas por el motor, `referencia` y `comparar` con él, y los cuatro pilotos sin fallas (24 nov)
     - [x] Punto de control: Gabriel revisó «Cómo se hizo T15f» en el plan (24 nov)
@@ -98,7 +101,8 @@ El orden lo eligió Gabriel el 23 nov: primero las dos pruebas de concepto, en r
         - [x] La previa del toldo (28 nov)
         - [x] `referencia` antes y después con `comparar` (28 nov): los 36 `modelo.json` iguales byte a byte, y las imágenes también (las del amarre cuadrado, impresas otra vez con los dos códigos)
       - [x] Punto de control: Gabriel aprobó las previas del as de guía (28 nov)
-      - [ ] La segunda tanda, los cuerpos: la eslinga (con sus fotos: su terminado con el error, sus tres fallas y la repisa) y el amarre (cuando entre el tallado de T15e: su error, sus dos fallas y la mesa)
+      - [ ] La segunda tanda, los cuerpos: la eslinga (con sus fotos: su terminado con el error, sus tres fallas y la repisa) y el amarre tallado (T15e, en `main` desde el 28 nov: su error, sus dos fallas y la mesa)
+        - [ ] Volver a medir el giro del palo con el amarre tallado: con el de antes, el error aguantaba 2 veces más que el bien hecho
         - [ ] El paso 7 del terminado con el error del as de guía dio un brinco en una corrida (388 d/s² en la punta) y ninguno en otra: el motor no da lo mismo dos veces en los tramos largos
         - [ ] «En la práctica» como la pidió Gabriel (28 nov, por T22b): el as de guía atado alrededor de un árbol y el toldo colocado en su cabo (con su diseño, que Gabriel aprueba antes), y la mesa del campamento armada, con el amarre de una pata a velocidad normal y los demás en cámara rápida (con el amarre tallado)
         - [ ] Antes, el paso a paso de la eslinga con el largo fijo: la cuerda del video mide lo que pide el paso 3 (131,8 d) y el 4 dibuja 115,4, así que al terminar sobran 16,4 d de cola que el apretado del video no sabe llevar. Se arregla en el motor, solo en el modo «atar» (Gabriel, 28 nov: «En el motor»; la ficha, publicada, no cambia). Cuando se ate sin fallas en `comprobar` ni en `calidad`, avisarle a T22b
@@ -118,6 +122,13 @@ El orden lo eligió Gabriel el 23 nov: primero las dos pruebas de concepto, en r
       - [x] Gabriel aprobó el guion del as de guía (28 nov)
       - [x] El cuadro quieto va en lo que necesitas, la seguridad y la pantalla final; los errores llevan una animación de lo que pasa cuando el nudo se hace mal (`falla`, Gabriel, 28 nov)
     - [ ] T22b La implementación y la previa entera de los tres pilotos; punto de control
+      - [x] La primera parte (28 nov): los capítulos con el tiempo que marca la voz, la cámara continua (cero paradas), las tarjetas dibujadas por Edge con el vidrio desenfocado, el reel con los subtítulos quemados, el `.srt`, los capítulos para YouTube, la pista de `mezcla.pista()` y el armado por tramos, con los cuadros en D:. Los errores y la aplicación son huecos con su tarjeta y su voz, hasta T21e. El detalle está en «Cómo se hizo la primera parte de T22b» del plan
+      - [x] Las previas enteras del as de guía y del amarre cuadrado, con la voz, la música y las tarjetas, en `build/videos/<slug>/` del worktree (28 nov). Al verlas se arreglaron la memoria de los procesos, el volteo de la revisión y el cierre
+      - [ ] Punto de control: Gabriel ve la previa entera del as de guía y del amarre cuadrado
+      - [ ] La eslinga de andamio no se ata con el largo fijo: su cuerda mide lo que pide el paso 3 (131,8 d), el paso 4 dibuja 115,4, y los 16,4 d de cola de más del último paso no los sabe llevar el apretado del video. Gabriel decidió que se arregla en el motor (28 nov), sin tocar la especificación: lo hace T21e en su tanda de la eslinga, y su previa espera ese aviso
+      - [ ] La segunda parte, con lo que deja T21e: los errores (el error, su falla y el paso correcto que aguanta) y la aplicación con su utilería, en sus huecos
+        - [ ] La aplicación como la imagina Gabriel (28 nov, al ver las previas): en el as de guía, el nudo se monta en un árbol y se coloca el toldo; en el amarre cuadrado, se arma una mesa, con una pata explicada y el resto en cámara rápida. La animación es de T21e (avisada el 28 nov); la cámara rápida, el horario con la voz y la cámara, del montaje de T22b
+        - [ ] Si el as de guía va en un árbol, su voz dice «La gaza rodea el poste»: Gabriel decide si cambia a «árbol»
       - [ ] Gabriel comprueba con cuerda real la falla de cada error de los tres pilotos, antes de dibujarla
     - [ ] Los tres pilotos en 4K y en vertical; punto de control
   - [x] T23 El sonido (26 y 27 nov): la voz de Gabriel clonada como de estudio (Qwen3-TTS desde su muestra del DJI, con Sidon; la muestra, fuera de git en `entradas/_voz/`), cinco canciones compuestas en código con el motivo en celesta, el foley del motor y la mezcla a −14 LUFS (`nudos/voz.py`, `musica.py`, `foley.py`, `mezcla.py`; `prueba-voz`, `prueba-musica`, `prueba-mezcla` y `prueba-voz-propia`). El detalle, en el historial
@@ -127,6 +138,44 @@ El orden lo eligió Gabriel el 23 nov: primero las dos pruebas de concepto, en r
   - [x] Antes de T19: los 36 nudos construyen sin fallas con el motor (27 nov; fallaban 15, no 5). `separar` no mueve los puntos quietos de la plantilla, el motor parte de la cuerda relajada cuando `separar` no puede y la malla de la cornamusa va sin holgura. El detalle, en el historial
     - [x] Punto de control: Gabriel aprobó el arreglo y se integró a `main` (28 nov, 18f72c0)
   - [ ] Gabriel decide qué pasa con `relajar()` en el paso 5 de T19: ahora es la partida de respaldo del motor y no se puede borrar tal cual (se queda en `nudos/libre.py` o pasa a `nudos/fisica/`)
+  - [x] Los guiones hablados de los 33 nudos que faltan, en su especificación (formato v1.14) y con su escena en `guion.ESCENAS`: los 36 tienen guion, revisado por Gabriel tanda por tanda (28 nov; el detalle, en el historial). Queda:
+    - [ ] Gabriel decide el reel del tensor ajustable: la línea de la aplicación es la primera frase de la que aprobó, y esa frase habla del nudo de liberación rápida. Se puede cambiar el orden de sus dos frases, o que `video.reel` cambie también esa frase (código de T22b)
+    - [x] En los amarres redondo, diagonal y trípode, la `voz` de los pasos se queda como está: el tallado no cambió ningún paso, y Gabriel aprobó su filtro 1 sin cambiar el texto (28 nov)
+    - [ ] La cabeza de turco: cuando entre el paso del anillo (T8), su `voz`, y la apertura dice «seis pasos»
+  - [ ] Gabriel comprueba con cuerda real la falla de cada error y de cada uno de `otros` de los 33, antes de dibujarla (el video no puede mostrar una falla que no pasa):
+    - [ ] Ballestrinque: con el chicote por encima de la diagonal, al tirar del firme las vueltas se desenrollan del poste y la cuerda se suelta
+    - [ ] Vuelta de escota: con el chicote por encima de la delgada, al tirar de los dos firmes la delgada se sale del seno y las cuerdas se separan
+    - [ ] Cabeza de turco: con el firme rodeado al revés, al apretar el tejido no se traba y el anillo se afloja y pierde la forma; con el tejido empezado por encima, se deshace; con la cuerda cruzada al seguirla, se tuerce; y apretada de una vez desde un extremo, se deforma
+    - [ ] Simple: con el chicote entrando por encima, al tirar no queda nudo y la cuerda se desarma; con muy poco chicote, al apretarlo se corre hasta la punta y se suelta
+    - [ ] Ocho: con el chicote entrando por debajo sale un nudo simple, que se pasa por un ojal en el que el ocho bien hecho se traba (hace falta un ojal de ese tamaño; si no hay uno que lo muestre, la falla cambia)
+    - [ ] Ocho doble: con el seno entrando por encima sale un simple con la cuerda doble, que después de cargarlo queda trabado y no se afloja, mientras el ocho bien hecho se afloja doblándolo; con las cuerdas cruzadas, al cargarlo se aprieta disparejo
+    - [ ] As de guía español: con los lados subidos por debajo del borde de abajo, al tirar de los firmes las gazas se salen y el nudo se deshace; tirando de una sola gaza, una crece y la otra se achica
+    - [ ] Mariposa alpina: con la punta del ojo por encima del cruce de abajo, al tirar de los firmes no queda nudo y la cuerda queda recta; apretada desde un solo firme, se deforma y la gaza se corre
+    - [ ] Margarita: con la vuelta al revés, al tirar de los firmes el seno se escapa y ese lado se deshace; con la punta de un seno muy corta, se escapa
+    - [ ] Arnés de hombre: con el seno por encima del otro firme, al tirar de la gaza no queda nudo y la cuerda queda recta; apretado con la gaza suelta, se tuerce y la gaza se achica hasta soltarse
+    - [ ] Silla de bombero: con el segundo lazo debajo del primero, al sacar las gazas el nudo se deshace; con un cote flojo, la gaza se corre al cargarla
+    - [ ] Rizo: con el segundo cruce al revés sale un nudo de vaca, que al tirar de los firmes se tuerce y se suelta; con las puntas en lados opuestos, al tirar se desarma; con las puntas muy cortas, se afloja y se salen
+    - [ ] Pescador: con el chicote de la crema por encima de las dos cuerdas, al tirar de los firmes la crema se desliza por el nudo de la azul hasta salirse; con la vuelta alrededor de una sola cuerda, la unión se corre; con un chicote muy corto, su nudo se sale por la punta al apretarlo
+    - [ ] Pescador doble: con el chicote de la azul por debajo de las dos cuerdas, al tirar de los firmes la azul se desliza por el nudo de la crema hasta salirse; con el chicote por una sola vuelta, el nudo queda flojo y se corre; con un chicote muy corto, se sale por la punta
+    - [ ] Nudo aguja: con el chicote por debajo del tramo que vuelve, al tirar del firme las vueltas se corren y el sedal se suelta del destorcedor; con las vueltas montadas, queda flojo y las vueltas se corren
+    - [ ] Ballestrinque doble: con la segunda vuelta por debajo del firme, al tirar a lo largo del poste el nudo resbala; con las dos primeras vueltas del lado contrario, resbala apenas se carga
+    - [ ] Constrictor: con el chicote por encima del firme sale un ballestrinque, que después de tirar y soltar se afloja y deja de apretar; atado sobre una tabla, la diagonal no muerde y se suelta
+    - [ ] Fugitivo: con el seno del firme por encima de la punta del primero, al tirar del firme se desarma; con los senos cambiados, el firme lo deshace y el chicote no lo suelta; con el tercer seno por encima, se suelta solo
+    - [ ] Media llave y dos cotes: con el segundo cote al revés, con tirones hacia un lado y hacia el otro los cotes se aflojan y se corren; con los cotes alrededor de las vueltas, se aprieta contra el poste hasta quedar trabado
+    - [ ] Nudo de liberación rápida: con el seno por encima del firme, al tirar del firme se sale y el nudo se deshace; apretado tirando del chicote, se suelta
+    - [ ] Presilla de alondra: con el chicote por debajo del tramo que sube, al tirar se deshace; con las dos vueltas en el mismo sentido sale un ballestrinque, que no falla al usarlo (la falla solo muestra que es otro nudo; si eso no sirve en el video, ese error va sin falla animada)
+    - [ ] Prusik: con la gaza por encima de los tramos, al tirar las vueltas se abren y el cordino se suelta de la gruesa; con una vuelta montada, se corre de golpe
+    - [ ] Tensor: con el segundo lazo sin meter, al tirar del chicote el nudo de arriba se desarma; con el nudo muy cerca del palo, el seno llega al palo y el firme queda flojo; al soltar el chicote, el firme se afloja
+    - [ ] Tensor ajustable: con una vuelta que no rodea el firme, cuando la tienda tira el nudo se corre hacia la estaca y el viento se afloja; con el remate dentro de la gaza, también se corre
+    - [ ] Vuelta de braza: con el chicote por encima del firme las dos veces, al tirar la vuelta se abre y la cuerda se suelta del palo; con una sola vuelta, el chicote se sale
+    - [ ] Amarre redondo: cerrado sin ahorcados, al tirar de un palo a lo largo se corre respecto al otro; con un solo amarre, al empujar la punta de un palo los dos giran uno sobre el otro
+    - [ ] Amarre diagonal: con los ahorcados por encima del palo de arriba, al empujarlo gira sobre el de abajo; empezado con un ballestrinque en un solo palo, el hueco queda abierto y el palo se mueve; con la cuerda floja, se corre
+    - [ ] Amarre trípode: cerrado sin ahorcados, con una olla colgada los palos resbalan y las patas se abren hasta que el trípode baja; con las vueltas muy apretadas, las patas no se abren o la cuerda se estira
+    - [ ] Adujado: con los senos sin alternar, al soltarla salen cocas y se enreda; sin pasar el seno por la punta, el seno se sale del ojo y las vueltas se sueltan; con el extremo dentro, sale enredada
+    - [ ] Puño de mono: con las últimas vueltas por fuera, al sacar los dedos se corren y el puño se deshace; con un juego de cuatro vueltas, queda chueco y con un lado flojo; apretado solo desde el firme, se deforma
+    - [ ] Refuerzo de cabo: con el chicote por encima de la curva, al tirar del extremo corto el seno sale y el refuerzo se deshace; tirando de más, el chicote queda suelto; con las vueltas flojas, se corre y se sale por la punta
+    - [ ] Eslinga de barril: con las asas sin enganchar, al levantar el balde el anillo se abre y el balde se cae; con el anillo por debajo de la mitad, se voltea, y en el borde, se sale por arriba; con la cuerda fuera del centro de la base, se inclina
+    - [ ] Vuelta de cornamusa: con el cote al revés, cuando el viento tira el cote se suelta y la driza se corre; empezada por el cuerno cercano, la carga queda sobre un solo cuerno (no falla al usarla: si eso no sirve en el video, ese error va sin falla animada); con muchas vueltas, se atasca y no se suelta
 - [ ] Punto de control de la fase 5
 
 ## Fase 6: libro y primera edición

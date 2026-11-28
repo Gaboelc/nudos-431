@@ -79,11 +79,18 @@ def test_las_medidas_de_la_plantilla_van_tambien_en_la_voz():
 
 
 def test_sin_video_todo_sigue_igual():
+    # Los campos del guion son opcionales: sin ellos, la especificación carga igual.
     datos = _datos("ballestrinque")
-    assert "video" not in datos
+    datos.pop("video", None)
+    for p in datos["pasos"]:
+        p.pop("voz", None)
+    for e in (datos["error"], *datos["error"].get("otros", ())):
+        e.pop("voz", None)
+        e.pop("falla", None)
     spec = desde_datos(datos)
     from nudos.spec import Video
     assert spec.video == Video() and all(p.voz is None for p in spec.pasos)
+    assert spec.error.voz is None and spec.error.falla is None
 
 
 def test_la_voz_no_cambia_el_modelo(modelo_as_de_guia):
@@ -102,6 +109,21 @@ def test_la_voz_no_cambia_el_modelo(modelo_as_de_guia):
 def test_los_tres_pilotos_tienen_el_guion_completo():
     for slug in PILOTOS:
         assert G.problemas(cargar(slug)) == [], slug
+
+
+def test_los_nudos_con_guion_lo_tienen_completo():
+    # Los guiones de los 36 se escriben por tandas, antes de T19: el nudo que tiene «video» lo
+    # tiene completo, con la voz y la falla de cada uno de sus otros errores y una escena suya.
+    escenas: dict[str, list[str]] = {}
+    for ruta in sorted(SPECS.glob("*.yaml")):
+        if "video" not in _datos(ruta.stem):
+            continue
+        spec = cargar(ruta.stem)
+        assert G.problemas(spec) == [], ruta.stem
+        assert all(o.voz and o.falla for o in spec.error.otros), ruta.stem
+        escenas.setdefault(spec.video.aplicacion.escena, []).append(ruta.stem)
+    assert set(PILOTOS) <= {s for nudos in escenas.values() for s in nudos}
+    assert all(len(nudos) == 1 for nudos in escenas.values()), escenas
 
 
 def test_un_paso_sin_voz_es_un_problema_y_se_estima_con_la_ficha():

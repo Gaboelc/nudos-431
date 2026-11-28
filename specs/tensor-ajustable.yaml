@@ -38,6 +38,49 @@ alternativas:
   - nudo: Media llave y dos cotes
     cuando: Cuando la cuerda solo tiene que quedar atada a la estaca y no hace falta ajustarla.
 
+# Lo que dice la voz en el video (T22, formato v1.14). Texto propio, en tuteo y con el estilo del
+# guion hablado que Gabriel aprobó el 27 nov de 2026 (ver el plan, T22a): directo, sin comparaciones,
+# sin diminutivos ni «así» y sin puntos suspensivos. Cada instrucción dice lo mismo que la ficha: los
+# «por encima» y «por debajo» no cambian. Lo que dice en cada paso y en cada error va en su «voz».
+video:
+  apertura: >-
+    El tensor ajustable tensa una cuerda atada a una estaca: el viento de una tienda de campaña,
+    o de un toldo. Lo corres por la cuerda para tensarla o aflojarla, y cuando la cuerda tira,
+    se traba. Te lo enseño en cuatro pasos, y al final, cómo revisar que quedó bien.
+  materiales: >-
+    Necesitas una cuerda de dos a tres metros, y una estaca clavada. Para practicar, ata la otra
+    punta a algo fijo, y usa de estaca la pata de una silla.
+  verificacion:
+    - voz: >-
+        Para revisarlo, mira que dentro de la gaza, el chicote dé dos vueltas al firme, una
+        junto a la otra.
+      mira: vueltas
+      etiqueta: Dos vueltas dentro de la gaza
+    - voz: >-
+        Por fuera de esas vueltas, más lejos de la estaca, da una vuelta más, y sale apretado
+        entre el firme y el tramo que sube a él.
+      mira: tercera
+      etiqueta: Una vuelta más, por fuera
+    - voz: >-
+        Y la prueba. Con la cuerda floja, el nudo se corre por el firme; con la cuerda tensa, se
+        traba.
+      etiqueta: Se corre floja, tensa se traba
+  aplicacion:
+    escena: viento-a-la-estaca
+    titulo: El viento en la estaca
+    voz: >-
+      En la tienda de campaña, el viento ya está anclado a la anilla con un nudo de liberación
+      rápida. En la estaca, lo tensas con un tensor ajustable: lo corres por la cuerda para
+      tensar o aflojar, y cuando la cuerda tira, se traba.
+  # La ficha no tiene «seguridad»: van sus dos precauciones, como en el amarre cuadrado.
+  seguridad: >-
+    Un cuidado: con una cuerda lisa o resbalosa, el nudo se puede correr. Antes de dejarlo, tira
+    fuerte de la cuerda, y mira que no se mueva. Y revisa la tensión después de la lluvia, y por
+    la mañana.
+  cierre: >-
+    Ya sabes hacer el tensor ajustable. Y si necesitas tensar mucho la cuerda, para sujetar una
+    carga, el que sigue es el tensor.
+
 anfitrion: {tipo: estaca, radio: 1.5, alto: 5}
 
 # Zona que se muestra en todos los pasos.
@@ -72,6 +115,10 @@ pasos:
       El firme llega desde la derecha, del lado de la tienda. Pasa la cuerda por detrás de la
       estaca, a ras del suelo, y trae el chicote de vuelta hacia la derecha. Deja un chicote
       de un metro.
+    voz: >-
+      Primero, con el firme llegando desde la derecha, del lado de la tienda, pasa la cuerda por
+      detrás de la estaca, a ras del suelo, y trae el chicote de vuelta hacia la derecha. Deja
+      un chicote de un metro.
     trazado: [firme, firme-recto, vuelta, vuelve, suelto]
     secuencia: ""
     resaltar: {desde: "vuelta[0]", hasta: fin}
@@ -79,6 +126,9 @@ pasos:
     texto: >-
       Dentro de la gaza, sube el chicote al firme y rodéalo dos veces, avanzando hacia la
       estaca: por debajo, por encima, por debajo y por encima.
+    voz: >-
+      Paso 2 de 4. Fíjate bien: dentro de la gaza, sube el chicote al firme, y rodéalo dos
+      veces, avanzando hacia la estaca: por debajo, por encima, por debajo, y por encima.
     trazado: [firme, firme-afuera-recto, firme-torcido, firme-llega, vuelta, vuelve, sube,
               vueltas, fin-2]
     secuencia: "1O 2U 3O 4U 1U 2O 3U 4O"
@@ -87,6 +137,9 @@ pasos:
     texto: >-
       Trae el chicote hacia ti y llévalo hacia la tienda: pásalo por debajo del tramo que sube
       a las vueltas y después por debajo del firme, más allá de las dos vueltas.
+    voz: >-
+      Ahora trae el chicote hacia ti, y llévalo hacia la tienda: pásalo por debajo del tramo que
+      sube a las vueltas, y después por debajo del firme, más allá de las dos vueltas.
     trazado: [firme, firme-afuera, firme-junto, firme-torcido, firme-llega, vuelta, vuelve,
               sube, vueltas, sale, cruza-vuelve, sube-afuera, cruza-firme]
     secuencia: "6O 1O 2U 3O 4U 5O 1U 2O 3U 4O 5U 6U"
@@ -96,6 +149,10 @@ pasos:
       Vuelve con el chicote por encima del firme, hacia la estaca, y sácalo hacia la tienda
       por encima del tramo que sube al firme. Aprieta las vueltas y corre el nudo para
       tensar la cuerda.
+    voz: >-
+      Último paso. Vuelve con el chicote por encima del firme, hacia la estaca, y sácalo hacia
+      la tienda, por encima del tramo que sube al firme. Aprieta las vueltas, y corre el nudo
+      para tensar la cuerda. Listo.
     trazado: [firme, firme-afuera, firme-junto, firme-torcido, firme-llega, vuelta, vuelve,
               sube, vueltas, sale, cruza-vuelve, sube-afuera, tercera, remata]
     secuencia: "6O 7U 1O 2U 3O 4U 5O 1U 2O 3U 4O 5U 8U 6U 7O 8O"
@@ -108,8 +165,23 @@ error:
   texto: >-
     Si el chicote pasa dos veces seguidas por debajo del firme, no le da la vuelta y el nudo
     no se traba. En cada vuelta, el chicote pasa una vez por debajo y una por encima.
+  voz: >-
+    El error más común está en el segundo paso: pasar el chicote dos veces seguidas por debajo
+    del firme. No le da la vuelta, y el nudo no se traba. En cada vuelta, el chicote pasa una
+    vez por debajo, y una por encima.
+  # Lo que se ve en el video (T22): el nudo terminado con el error y lo que le pasa al usarlo.
+  falla: >-
+    El nudo se termina con una vuelta que no rodea el firme, y la tienda tira del viento: el
+    nudo no se traba, se corre por el firme hacia la estaca, y el viento se afloja. Después, el
+    tensor ajustable bien hecho se traba con el mismo tirón.
   otros:
     - titulo: El remate dentro de la gaza
       texto: >-
         La última vuelta va por fuera de las otras dos, más lejos de la estaca. Si la das junto
         a ellas, dentro de la gaza, el nudo se corre cuando la cuerda tira.
+      voz: >-
+        Otro error es dar la última vuelta junto a las otras dos, dentro de la gaza: va por
+        fuera de ellas, más lejos de la estaca. Si no, el nudo se corre cuando la cuerda tira.
+      falla: >-
+        Con el remate dentro de la gaza, cuando la cuerda tira el nudo se corre hacia la estaca
+        y el viento se afloja.

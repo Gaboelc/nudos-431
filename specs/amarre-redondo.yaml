@@ -36,6 +36,49 @@ alternativas:
   - nudo: Amarre trípode
     cuando: Para unir tres palos por una punta y abrirlos como un trípode.
 
+# Lo que dice la voz en el video (T22, formato v1.14). Texto propio, en tuteo y con el estilo del
+# guion hablado que Gabriel aprobó el 27 nov de 2026 (ver el plan, T22a): directo, sin comparaciones,
+# sin diminutivos ni «así» y sin puntos suspensivos. Cada instrucción dice lo mismo que la ficha: los
+# «por encima» y «por debajo» no cambian. Lo que dice en cada paso y en cada error va en su «voz».
+video:
+  apertura: >-
+    El amarre redondo une dos palos a lo largo, uno junto al otro: no se corren, y sirve para
+    alargar un palo con otro, en un mástil o en un asta. Te lo enseño en siete pasos, y al final,
+    la prueba para saber si aguanta.
+  materiales: >-
+    Necesitas dos palos redondos de unos cuatro centímetros de grosor, y una cuerda de seis a
+    ocho milímetros y unos cuatro metros de largo, que no sea rígida.
+  verificacion:
+    - voz: >-
+        Para revisarlo, mira las vueltas: van una junto a otra, sin montarse, alrededor de los
+        dos palos.
+      mira: vueltas
+      etiqueta: Vueltas sin montarse
+    - voz: Los dos ahorcados pasan entre los palos, y aprietan las vueltas por el medio.
+      mira: ahorcados
+      etiqueta: Ahorcados entre los palos
+    - voz: Cada ballestrinque queda apretado contra su palo.
+      mira: cierre
+      etiqueta: Ballestrinques apretados
+    - voz: >-
+        Y ahora, la prueba. Tira de un palo a lo largo. Si no se corre respecto al otro, tu
+        amarre está bien hecho.
+      etiqueta: No se corre
+  aplicacion:
+    escena: asta-de-dos-palos
+    titulo: El asta de la bandera
+    voz: >-
+      Con amarres redondos unes dos palos a lo largo para alargarlos: con ellos se arma el asta
+      de la bandera, y los palos no se corren.
+  # La ficha no tiene «seguridad»: van sus dos primeras precauciones, como en el amarre cuadrado.
+  seguridad: >-
+    Antes de subirte a una construcción, revisa cada amarre: si alguno se mueve, gira o tiene la
+    cuerda floja, vuelve a hacerlo. Y revisa también los palos: que no estén podridos ni
+    rajados.
+  cierre: >-
+    Ya sabes hacer el amarre redondo. Y si necesitas unir tres palos por una punta, el que sigue
+    es el amarre trípode.
+
 # Estado de producción (ver «Estado» en docs/formato-spec.md).
 estado: cuerda-ok
 
@@ -45,6 +88,10 @@ filtros:
     fecha: 2026-11-17
     resultado: aprobado
     ficha: e8db8af
+  - filtro: 1     # el amarre tallado (T15e), con la ficha impresa con el motor
+    fecha: 2026-11-28
+    resultado: aprobado
+    ficha: 1bab87f
 
 anfitrion:
   tipo: palos
@@ -67,42 +114,64 @@ pasos:
     texto: >-
       Pon los dos palos uno junto al otro. En el de delante, a la izquierda de donde irá el
       amarre, ata un ballestrinque como en su ficha. Deja el chicote corto.
+    voz: >-
+      Primero, pon los dos palos uno junto al otro. En el de delante, a la izquierda de donde
+      irá el amarre, ata un ballestrinque, como en su ficha. Deja el chicote corto.
     hasta: inicio
 
   - titulo: Da la primera vuelta
     texto: >-
       Ahora mueves la parte larga. Pásala por encima de los dos palos, por detrás del de
       atrás, por debajo de los dos y por delante del de delante.
+    voz: >-
+      Paso 2 de 7: la primera vuelta. Ahora trabajas con la parte larga. Pásala por encima de
+      los dos palos, por detrás del de atrás, por debajo de los dos, y por delante del de
+      delante.
     hasta: vuelta-1
 
   - titulo: Completa las {vueltas} vueltas
     texto: >-
       Da más vueltas por el mismo camino, cada una a la derecha de la anterior y pegada a
       ella, hasta tener {vueltas}. Tira fuerte en cada una.
+    voz: >-
+      Dale cinco vueltas más por el mismo camino, cada una a la derecha de la anterior y pegada
+      a ella, hasta tener seis. Y en cada una, tira fuerte.
     hasta: vueltas
 
   - titulo: Da el primer ahorcado
     texto: >-
       Baja la cuerda entre los palos, a la derecha de las vueltas. Pásala por debajo, súbela
       por la izquierda y vuelve por encima. Es un ahorcado: aprieta las vueltas.
+    voz: >-
+      Paso 4: el primer ahorcado. Baja la cuerda entre los palos, a la derecha de las vueltas.
+      Pásala por debajo, súbela por la izquierda, y vuelve por encima. El ahorcado aprieta las
+      vueltas.
     hasta: ahorcado-1
 
   - titulo: Completa los {ahorcados} ahorcados
     texto: >-
       Da más ahorcados por el mismo camino, cada uno junto al anterior, hasta tener
       {ahorcados}. Tira fuerte en cada uno.
+    voz: Un ahorcado más, por el mismo camino, junto al anterior. Tira fuerte.
     hasta: ahorcados
 
   - titulo: Empieza el ballestrinque de cierre
     texto: >-
       A la derecha de los ahorcados, pasa la cuerda por encima del palo de delante, hacia
       ti, y por debajo, y crúzala en diagonal sobre sí misma, hacia la derecha.
+    voz: >-
+      Para cerrar, un ballestrinque en el palo de delante. A la derecha de los ahorcados, pasa
+      la cuerda por encima del palo, hacia ti, y por debajo, y crúzala en diagonal sobre sí
+      misma, hacia la derecha.
     hasta: cierre-1
 
   - titulo: Termina el ballestrinque
     texto: >-
       Da otra vuelta al palo, a la derecha de la primera, y mete el chicote por debajo de la
       diagonal, entre las dos vueltas. Tira del chicote para apretar.
+    voz: >-
+      Último paso. Da otra vuelta al palo, a la derecha de la primera, y mete el chicote por
+      debajo de la diagonal, entre las dos vueltas. Tira del chicote para apretar, y listo.
     hasta: cierre
 
 # El error con imagen lo construye la plantilla: la cuerda va directo al ballestrinque de
@@ -114,8 +183,24 @@ error:
   texto: >-
     Fuiste directo al ballestrinque de cierre, así que nada aprieta las vueltas y los palos se
     corren. Antes de cerrar, pasa los ahorcados entre los dos palos, alrededor de las vueltas.
+  voz: >-
+    El error más común está en el cierre: ir directo al ballestrinque, sin dar los ahorcados.
+    Nada aprieta las vueltas, y los palos se corren. Antes de cerrar, pasa los ahorcados entre
+    los dos palos, alrededor de las vueltas.
+  # Lo que se ve en el video (T22): el nudo terminado con el error y lo que le pasa al usarlo.
+  falla: >-
+    El amarre se cierra sin ahorcados, y se tira de un palo a lo largo: las vueltas están flojas
+    y el palo se corre respecto al otro. Después, el amarre bien hecho no se mueve con el mismo
+    tirón.
   otros:
     - titulo: Un solo amarre para alargar un palo
       texto: >-
         Con un solo amarre, los dos palos giran uno sobre el otro, como una tijera. Para
         alargar un palo, átalos con dos amarres, uno en cada punta de la parte en que se juntan.
+      voz: >-
+        Otro error es alargar un palo con un solo amarre: los dos palos giran uno sobre el otro.
+        Para alargar un palo, átalos con dos amarres, uno en cada punta de la parte en que se
+        juntan.
+      falla: >-
+        Con un solo amarre, se empuja la punta de un palo: los dos palos giran uno sobre el
+        otro, alrededor del amarre.

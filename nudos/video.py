@@ -46,6 +46,7 @@ from PIL import Image
 
 from . import RAIZ, SPECS
 from .fisica.atar import FPS
+from .procesos import _Contexto   # procesos con un hilo de OpenBLAS: sin él, 1,5 GB cada uno
 
 VIDEOS_REPO = RAIZ / "videos"
 TOPE_VISOR = 20.0          # MB
@@ -71,10 +72,14 @@ FORMATOS = {
     # título y su escala.
     "horizontal": {"tam": (3840, 2160), "fps": 60, "muestras": None, "area": (0.05, 0.05, 0.95, 0.78),
                    "css": (1920, 1080), "escala": 2.0},
-    "vertical": {"tam": (1080, 1920), "fps": 60, "muestras": None, "area": (0.05, 0.29, 0.95, 0.76),
+    # El reel (T22a): el nudo entre el 22 % y el 62 % del alto, las tarjetas arriba y los subtítulos
+    # entre el 65 % y el 75 %, por encima de donde Instagram pone la descripción.
+    "vertical": {"tam": (1080, 1920), "fps": 60, "muestras": None, "area": (0.05, 0.22, 0.95, 0.62),
                  "css": (1080, 1920), "escala": 1.0},
     "previa": {"tam": (960, 540), "fps": 30, "muestras": 16, "area": (0.05, 0.05, 0.95, 0.78),
                "css": (1920, 1080), "escala": 0.5},
+    "previa-vertical": {"tam": (540, 960), "fps": 30, "muestras": 16, "area": (0.05, 0.22, 0.95, 0.62),
+                        "css": (1080, 1920), "escala": 0.5},
 }
 
 
@@ -82,9 +87,16 @@ class VideoError(Exception):
     """El video no se puede armar así."""
 
 
+CUADROS_D = Path("D:/nudos/cuadros")   # T22b: un video de 3 min en 4K son unos 350 GB de cuadros
+
+
 def carpeta_cuadros(slug: str) -> Path:
-    base = os.environ.get("NUDOS_CUADROS") or str(Path(os.environ.get("LOCALAPPDATA", Path.home()))
-                                                  / "nudos" / "cuadros")
+    """Donde van el atado y los cuadros de un nudo: NUDOS_CUADROS o, desde T22b, D:\\nudos\\cuadros
+    (D: tiene 600 GB libres y C:, unos 100). Sin D:, %LOCALAPPDATA%\\nudos\\cuadros, como antes."""
+    base = os.environ.get("NUDOS_CUADROS")
+    if not base:
+        base = str(CUADROS_D) if CUADROS_D.drive and Path(CUADROS_D.drive + "/").exists() else str(
+            Path(os.environ.get("LOCALAPPDATA", Path.home())) / "nudos" / "cuadros")
     return Path(base) / slug
 
 
@@ -190,7 +202,13 @@ class Cuadro:
     foco: np.ndarray | None = None   # el punto que sigue el foco (sin él, la punta de la cuerda)
     visible: float | None = None     # en una plantilla (T21d), hasta dónde se ve la cuerda (σ): lo de
                                      # después está en la mano, sin dibujarse
-
+    # El video completo (T22b, nudos/montaje.py): la escena de su capítulo, el capítulo y, en un
+    # cuadro quieto, la clave de su render (uno solo para todo el plano) y cuánto se acerca la
+    # composición (1: el render entero; 1,08: el centro, un 8 % más cerca).
+    escena: str = "estudio"
+    capitulo: str = ""
+    quieto: str | None = None
+    zoom: float = 1.0
 
 
 def _es_serie(spec, n: int) -> bool:
@@ -422,9 +440,11 @@ def _con_minimo(pts: np.ndarray) -> np.ndarray:
     return np.vstack([pts, caja])
 
 
-def tomas(modelo, sim: list[Cuadro], formato: str) -> tuple[dict, float]:
+def tomas(modelo, sim: list[Cuadro], formato: str, continuo: float | None = None) -> tuple[dict, float]:
     """La toma de cada paso animado (al empezar, al terminar) en el formato, y el ángulo
-    alrededor de la mesa de un nudo libre."""
+    alrededor de la mesa de un nudo libre. En una plantilla, cada paso elige el ángulo que menos
+    tapa la cuerda nueva; con `continuo` (rad, T22b), solo entre los que quedan a esa distancia del
+    paso anterior, para que la cámara no dé media vuelta alrededor del nudo entre dos pasos."""
     from .animar import cuerda_visible, de_plantilla, poses_atado
     from .prueba_atar import _tapado
     F = FORMATOS[formato]
@@ -490,10 +510,15 @@ def tomas(modelo, sim: list[Cuadro], formato: str) -> tuple[dict, float]:
             r1 = int(round(res[1] / h)) if res else len(B)
             nueva = B[r0:r1:4] if r1 > r0 else B[::8]
             mejor = None
-            for k in range(12):
-                cand = AZ + math.radians(30 * k)
+            previo = out[max(out)][2] if (continuo is not None and out) else None
+            if previo is None:
+                candidatos = [(AZ + math.radians(30 * k), min(k, 12 - k)) for k in range(12)]
+            else:
+                pasos_ = int(math.floor(continuo / math.radians(30) + 1e-9))
+                candidatos = [(previo + math.radians(30 * j), abs(j)) for j in range(-pasos_, pasos_ + 1)]
+            for cand, lejos in candidatos:
                 c = toma(pts, POLAR, cand, asp, area)
-                clave = (round(_tapado(c, nueva, solido), 2), min(k, 12 - k))
+                clave = (round(_tapado(c, nueva, solido), 2), lejos)
                 if mejor is None or clave < mejor[0]:
                     mejor = (clave, cand)
             az = mejor[1]
@@ -910,7 +935,7 @@ def dibujar(modelo, cuadros: list[Cuadro], formato: str, mallas, aviso=print, so
                 f.add_done_callback(revisar)
 
         cola: list[str] = []
-        with ProcessPoolExecutor(_procesos(), initializer=_iniciar_mallas,
+        with ProcessPoolExecutor(_procesos(), mp_context=_Contexto(), initializer=_iniciar_mallas,
                                  initargs=(str(esc), blender.APLASTAR)) as pool:
             hilo = threading.Thread(target=dar_mallas, args=(pool,), daemon=True)
             hilo.start()
@@ -1035,7 +1060,8 @@ def armar(cuadros: list[Cuadro], rutas: list[Path], tits: dict, formato: str, sa
         proc = subprocess.Popen(orden, stdin=subprocess.PIPE)
         try:
             n = _procesos()
-            with ProcessPoolExecutor(n, initializer=_iniciar_armar, initargs=(rutas_tit,)) as pool:
+            with ProcessPoolExecutor(n, mp_context=_Contexto(), initializer=_iniciar_armar,
+                                     initargs=(rutas_tit,)) as pool:
                 en_vuelo = deque()
 
                 def lanzar():
@@ -1180,8 +1206,17 @@ def ya_armado(salida: Path, sello: dict, firma: str, n_cuadros: int) -> bool:
     return "imagen" not in sello and "firma" in sello and cuadros_del_video(salida) == n_cuadros
 
 
-def video(modelo, previa: bool = False, solo: str | None = None, aviso=print) -> dict:
-    """Los videos de un nudo ya construido con el motor. Da un informe."""
+def video(modelo, previa: bool = False, solo: str | None = None, aviso=print, estimadas: bool = False) -> dict:
+    """El video completo de un nudo ya construido con el motor (T22b, nudos/armado.py): los
+    capítulos de T22a con la voz, la música y las tarjetas, el reel vertical, los subtítulos, los
+    capítulos para YouTube y la copia del visor. Con `previa`, en 960 × 540. Da un informe."""
+    from .armado import hacer
+    return hacer(modelo, previa=previa, solo=solo, aviso=aviso, estimadas=estimadas)
+
+
+def video_pasos(modelo, previa: bool = False, solo: str | None = None, aviso=print) -> dict:
+    """Los videos de T18, solo con los pasos: el horizontal, su copia del visor y el vertical, con
+    los títulos de T18 y el audio de nudos/audio.py. El video completo (T22b) es `video`."""
     from .prueba_atar import mallas_anfitrion
     slug = modelo.spec.slug
     os.environ["NUDOS_MOTOR"] = "1"
@@ -1325,7 +1360,7 @@ def todos() -> list[str]:
     return nudos_hechos()
 
 
-def cola(slugs: list[str], previa: bool = False, solo: str | None = None) -> int:
+def cola(slugs: list[str], previa: bool = False, solo: str | None = None, estimadas: bool = False) -> int:
     """Los videos de varios nudos, uno tras otro. Un nudo que falla no detiene la cola; cada
     uno se anota en NUDOS_VIDEOS/cola.txt. Da cuántos fallaron."""
     os.environ["NUDOS_MOTOR"] = "1"     # el apretado del video es el del motor, como el de la ficha
@@ -1356,7 +1391,8 @@ def cola(slugs: list[str], previa: bool = False, solo: str | None = None) -> int
         try:
             modelo = futuros.pop(slug).result()
             pedir(i + 1)
-            inf = video(modelo, previa=previa, solo=solo, aviso=lambda t: print(t, flush=True))
+            inf = video(modelo, previa=previa, solo=solo, aviso=lambda t: print(t, flush=True),
+                        estimadas=estimadas)
             hechos = ", ".join(f"{k} {v['segundos']} s" for k, v in inf.items()
                                if isinstance(v, dict) and "segundos" in v)
             anotar(f"{datetime.datetime.now():%H:%M} {slug}: listo en {(time.time() - t0) / 60:.0f} min ({hechos})")

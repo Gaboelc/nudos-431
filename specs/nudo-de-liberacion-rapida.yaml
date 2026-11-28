@@ -41,6 +41,46 @@ alternativas:
   - nudo: Ballestrinque
     cuando: Cuando necesitas atarlo rápido y no importa soltarlo de un tirón.
 
+# Lo que dice la voz en el video (T22, formato v1.14). Texto propio, en tuteo y con el estilo del
+# guion hablado que Gabriel aprobó el 27 nov de 2026 (ver el plan, T22a): directo, sin comparaciones,
+# sin diminutivos ni «así» y sin puntos suspensivos. Cada instrucción dice lo mismo que la ficha: los
+# «por encima» y «por debajo» no cambian. Lo que dice en cada paso y en cada error va en su «voz».
+video:
+  apertura: >-
+    El nudo de liberación rápida sujeta una cuerda a un palo por un rato: con un tirón del
+    chicote, la suelta al instante. Te lo enseño en cuatro pasos, y al final, cómo revisar que
+    quedó bien.
+  materiales: >-
+    Necesitas una cuerda de unos dos metros, y un palo o una baranda de dos a cinco centímetros
+    de ancho.
+  verificacion:
+    - voz: >-
+        Para revisarlo, mira que el lazo quede encima del firme, y el seno pase por debajo del
+        firme, atrapado entre los dos.
+      mira: lazo
+      etiqueta: El seno, atrapado
+    - voz: El seno sale por el otro lado del lazo, y el chicote queda suelto, del lado contrario.
+      mira: seno
+      etiqueta: El chicote queda suelto
+    - voz: Tira del firme. El lazo se cierra sobre el seno, y el nudo no se corre.
+      etiqueta: El lazo se cierra
+    - voz: Y la prueba. Tira del chicote. El seno se sale, y el nudo se deshace entero.
+      etiqueta: Un tirón y se suelta
+  aplicacion:
+    escena: viento-a-la-anilla
+    titulo: El viento en la anilla
+    voz: >-
+      En la tienda de campaña, el viento se ancla a la anilla con un nudo de liberación rápida,
+      y en la estaca se tensa con un tensor ajustable. Al desarmar la tienda, un tirón del
+      chicote y se suelta al instante.
+  seguridad: >-
+    Un aviso importante: no lo uses nunca para sostener a una persona. Está hecho para soltarse
+    con un tirón, y basta con agarrar el chicote por error para que se suelte. Deja el chicote
+    donde nadie lo pise, ni se enrede con él.
+  cierre: >-
+    Ya sabes hacer el nudo de liberación rápida. Y si vas a soltarlo de un tirón, pero tiene que
+    aguantar tirones más fuertes, el que sigue es el fugitivo.
+
 # Un palo de unos 3 cm con una cuerda de 8 mm.
 anfitrion:
   tipo: poste
@@ -85,6 +125,10 @@ pasos:
     texto: >-
       Pon la cuerda frente al palo, con la punta junto a él. El tramo largo es el firme; el
       extremo que vas a mover es el chicote. Deja un chicote de unos 80 cm.
+    voz: >-
+      Primero, pon la cuerda frente al palo, con la punta junto a él. El tramo largo es el
+      firme, y la punta que vas a mover, el chicote. Deja un chicote de unos ochenta
+      centímetros.
     trazado: [firme, punta-1]
     secuencia: ""
 
@@ -92,6 +136,9 @@ pasos:
     texto: >-
       Pasa el chicote por debajo del palo, súbelo por detrás y bájalo por delante, a la
       derecha del firme.
+    voz: >-
+      Paso 2 de 4. Pasa el chicote por debajo del palo, súbelo por detrás, y bájalo por delante,
+      a la derecha del firme.
     trazado: [firme, vuelta, baja, cae-2]
     secuencia: ""
     resaltar: {desde: "vuelta[0]", hasta: fin}
@@ -100,6 +147,10 @@ pasos:
     texto: >-
       Lleva el chicote hacia abajo y a la izquierda, por encima del firme. Súbelo y crúzalo
       otra vez por encima del firme y por debajo de su propio tramo, hacia la derecha.
+    voz: >-
+      Ahora forma un lazo sobre el firme: lleva el chicote hacia abajo y a la izquierda, por
+      encima del firme. Súbelo, y crúzalo otra vez por encima del firme y por debajo de su
+      propio tramo, hacia la derecha.
     trazado: [firme, vuelta, baja, lazo, sale-3]
     secuencia: "1U 2U 3O 1O 2O 3U"
     resaltar: {desde: "lazo[0]", hasta: fin}
@@ -109,6 +160,10 @@ pasos:
       Dobla el chicote en un seno. Pásalo hacia la izquierda por encima del lazo, por debajo
       del firme y otra vez por encima del lazo. Tira del firme para apretar; para soltarlo,
       tira del chicote.
+    voz: >-
+      Último paso. Fíjate bien: dobla el chicote en un seno, y pásalo hacia la izquierda, por
+      encima del lazo, por debajo del firme, y otra vez por encima del lazo. Tira del firme para
+      apretar, y listo. Para soltarlo, tira del chicote.
     trazado: [firme, vuelta, baja, lazo, seno]
     secuencia: "1U 8O 5O 2U 3O 4U 9U 1O 7U 6U 2O 3U 4O 5U 6O 7O 8U 9O"
     resaltar: {desde: "seno[0]", hasta: fin}
@@ -122,11 +177,25 @@ error:
   texto: >-
     Pasaste el seno por encima del firme. Así nada lo sujeta y, al tirar del firme, se
     sale y el nudo se deshace. Sácalo y pásalo por debajo del firme.
+  voz: >-
+    El error más común está en el último paso: pasar el seno por encima del firme. Nada lo
+    sujeta, y al tirar del firme, se sale, y el nudo se deshace. Si te pasa, sácalo y pásalo por
+    debajo del firme.
+  # Lo que se ve en el video (T22): el nudo terminado con el error y lo que le pasa al usarlo.
+  falla: >-
+    El nudo se termina con el seno por encima del firme, y se tira del firme: nada sujeta el
+    seno, se sale, y el nudo se deshace. Después, el bien hecho aguanta el mismo tirón, y solo
+    se suelta al tirar del chicote.
   otros:
     - titulo: Tirar del chicote para apretar
       texto: >-
         Si aprietas tirando del chicote, sacas el seno y el nudo se suelta. Aprieta siempre
         tirando del firme.
+      voz: >-
+        Otro error es apretarlo tirando del chicote: sacas el seno, y el nudo se suelta.
+        Apriétalo siempre tirando del firme.
+      falla: >-
+        Se aprieta tirando del chicote: el seno se sale y el nudo se suelta.
   encuadre:
     x: [-5.0, 5.5]
     y: [-14.5, -4.5]

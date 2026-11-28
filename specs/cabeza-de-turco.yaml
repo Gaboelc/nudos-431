@@ -38,6 +38,41 @@ alternativas:
   - nudo: Puño de mono
     cuando: Cuando quieres una bola tejida en el extremo de una cuerda, como adorno o como peso.
 
+# Lo que dice la voz en el video (T22, formato v1.14). Texto propio, en tuteo y con el estilo del
+# guion hablado que Gabriel aprobó el 27 nov de 2026 (ver el plan, T22a): directo, sin comparaciones,
+# sin diminutivos ni «así» y sin puntos suspensivos. Cada instrucción dice lo mismo que la ficha: los
+# «por encima» y «por debajo» no cambian. Lo que dice en cada paso y en cada error va en su «voz».
+# Cuando entre el paso del anillo (T8), lleva su «voz» y la apertura dice «seis pasos».
+video:
+  apertura: >-
+    La cabeza de turco es un anillo tejido con una sola cuerda, para sujetar la pañoleta:
+    pasas las dos puntas por dentro y lo subes hasta donde quieras. También sirve de adorno.
+    Te la enseño en cinco pasos, y al final, cómo revisar que quedó bien.
+  materiales: >-
+    Necesitas un cordón de tres a cuatro milímetros de grosor y de un metro de largo, más o
+    menos.
+  verificacion:
+    - voz: Para revisarla, mira que todo el nudo vaya doble, con las dos cuerdas juntas y sin cruzarse.
+      etiqueta: Todo va doble
+    - voz: Recorre cualquier cuerda. Pasa una vez por encima y la siguiente por debajo, siempre alternando.
+      mira: teje
+      etiqueta: Siempre alternando
+    - voz: Y cuenta los senos. Tiene cuatro por fuera y cuatro por dentro, parecidos entre sí.
+      etiqueta: Cuatro senos afuera y adentro
+  aplicacion:
+    escena: anillo-de-panoleta
+    titulo: El anillo de la pañoleta
+    voz: >-
+      La cabeza de turco es el anillo de la pañoleta: pasas las dos puntas por dentro y lo
+      subes hasta donde quieras.
+  # La ficha no tiene «seguridad»: va su precaución del fuego.
+  seguridad: >-
+    Un aviso: si sellas las puntas del cordón con fuego, ten cuidado, porque el nylon
+    derretido quema.
+  cierre: >-
+    Ya sabes hacer la cabeza de turco. Y si quieres una bola tejida en la punta de una
+    cuerda, el que sigue es el puño de mono.
+
 # Gabriel aprobó el borrador de los pasos 1 a 5 el 23 nov de 2026.
 estado: cuerda-ok
 
@@ -124,6 +159,10 @@ pasos:
     texto: >-
       Con el firme abajo a la izquierda, haz una gaza a la izquierda, con el firme por encima,
       y otra a la derecha, que gire igual. El resto es el chicote.
+    voz: >-
+      Primero, con el firme abajo a la izquierda, haz una gaza a la izquierda, con el firme
+      por encima. Después, otra a la derecha, que gire igual. El resto de la cuerda es el
+      chicote.
     trazado: [firme, gazas]
     secuencia: "1O 1U 2O 2U"
     resaltar: {desde: "gazas[0]", hasta: fin}
@@ -132,6 +171,9 @@ pasos:
     texto: >-
       Lleva el chicote por detrás del firme y tráelo por delante. La gaza de la derecha queda
       bajo la de la izquierda.
+    voz: >-
+      Paso 2 de 5. Lleva el chicote por detrás del firme, y tráelo por delante. La gaza de
+      la derecha queda por debajo de la de la izquierda.
     trazado: [firme, rodea-firme, pasada-1, rodea]
     secuencia: "4U 1O 3O 2O 1U 3U 2U 4O"
     resaltar: {desde: "pasada-1[41]", hasta: fin}
@@ -140,6 +182,9 @@ pasos:
     texto: >-
       Lleva el chicote por fuera de la gaza de la derecha y vuelve por el medio: por debajo,
       por encima, por debajo y por encima.
+    voz: >-
+      Ahora teje el chicote. Llévalo por fuera de la gaza de la derecha, y vuelve por el
+      medio, alternando: por debajo y por encima, dos veces.
     trazado: [firme, pasada-0, pasada-1, teje, sale]
     secuencia: "4U 1O 6U 3O 8U 2O 1U 5O 3U 7O 2U 4O 5U 6O 7U 8O"
     resaltar: {desde: "teje[13]", hasta: fin}
@@ -148,6 +193,9 @@ pasos:
     texto: >-
       Mete el chicote junto al firme y síguelo siempre del mismo lado, sin cruzarlo: por
       encima y por debajo donde él pasa.
+    voz: >-
+      Paso 4. Mete el chicote junto al firme, y síguelo siempre del mismo lado, sin cruzarlo:
+      pasa por encima y por debajo justo donde él pasa.
     trazado: [firme, pasada-0, pasada-1, teje, vuelve, sigue-1]
     secuencia: "4U 1O 16O 6U 3O 8U 2O 10U 1U 5O 3U 12U 7O 14U 2U 9O 4O 5U 6O 11O 7U 13O 8O 9U 10O 15O 11U 12O 13U 14O 15U 16U"
     resaltar: {desde: "vuelve[0]", hasta: fin}
@@ -155,6 +203,9 @@ pasos:
   - titulo: Termina de seguirla
     texto: >-
       Sigue hasta dar la vuelta entera. Todo el nudo queda doble, con las cuerdas juntas.
+    voz: >-
+      Último paso. Sigue hasta dar la vuelta entera. Listo: todo el nudo queda doble, con las
+      cuerdas juntas.
     trazado: [firme, pasada-0, pasada-1, teje, vuelve, sigue-1, sigue-2, chicote]
     secuencia: "4U 24U 1O 16O 27U 6U 18O 3O 8U 32U 2O 22O 10U 1U 25O 5O 3U 12U 7O 30O 14U 2U 9O 4O 5U 17U 6O 11O 20U 7U 13O 8O 9U 23U 10O 15O 28U 11U 19O 12O 13U 31U 14O 21O 15U 16U 26O 17O 18U 19U 20O 29O 21U 22U 23O 24O 25U 26U 27O 28O 29U 30U 31O 32O"
     resaltar: {desde: "sigue-2[0]", hasta: fin}
@@ -169,6 +220,15 @@ error:
   texto: >-
     El chicote pasó primero por delante del firme. La gaza de la derecha queda encima y
     ningún tejido sale bien. Vuelve a las dos gazas y rodea el firme primero por detrás.
+  voz: >-
+    El error más común está en el segundo paso: rodear el firme al revés, primero por
+    delante. La gaza de la derecha queda encima, y ningún tejido sale bien. Vuelve a las dos
+    gazas y rodea el firme primero por detrás.
+  # Lo que se ve en el video (T22): el nudo terminado con el error y lo que le pasa al usarlo.
+  falla: >-
+    El anillo se termina con el firme rodeado al revés y se aprieta siguiendo la cuerda: el
+    tejido no alterna, no se traba y el anillo se afloja y pierde la forma. Después, el bien
+    hecho queda firme y parejo.
   encuadre:
     x: [-7.5, 7.0]
     y: [-7.5, 7.0]
@@ -176,14 +236,32 @@ error:
     - titulo: Empezar a tejer por encima
       texto: >-
         Al tejer, el chicote empieza por debajo. Si empieza por encima, el nudo no se traba.
+      voz: >-
+        Otro error es empezar a tejer por encima. Al tejer, el chicote empieza por debajo: si
+        empieza por encima, el nudo no se traba.
+      falla: >-
+        Con el tejido empezado por encima, al apretar el anillo, el nudo no se traba y se
+        deshace.
     - titulo: Cruzar la primera pasada
       texto: >-
         Al seguir la cuerda, el chicote va siempre del mismo lado. Si la cruza o cambia de
         lado, el nudo pierde su forma.
+      voz: >-
+        También, al seguir la cuerda, el chicote va siempre del mismo lado: si la cruza, o
+        cambia de lado, el nudo pierde su forma.
+      falla: >-
+        Con el chicote cruzado al seguir la cuerda, al apretar, el anillo se tuerce y pierde
+        su forma.
     - titulo: Apretar de una vez
       texto: >-
         Si tiras fuerte de un extremo, el anillo se deforma. Apriétalo de a poco, siguiendo la
         cuerda.
+      voz: >-
+        Y no lo aprietes de una vez: si tiras fuerte de un extremo, el anillo se deforma.
+        Apriétalo de a poco, siguiendo la cuerda.
+      falla: >-
+        Se tira fuerte de un solo extremo: el anillo se deforma, apretado de un lado y flojo
+        del otro.
 
 terminado:
   encuadre:

@@ -42,6 +42,43 @@ alternativas:
       Cuando quieres que quede apretado aunque nada tire, como para cerrar un atado de leña:
       no se suelta, pero cuesta desatarlo.
 
+# Lo que dice la voz en el video (T22, formato v1.14). Texto propio, en tuteo y con el estilo del
+# guion hablado que Gabriel aprobó el 27 nov de 2026 (ver el plan, T22a): directo, sin comparaciones,
+# sin diminutivos ni «así» y sin puntos suspensivos. Cada instrucción dice lo mismo que la ficha: los
+# «por encima» y «por debajo» no cambian. Lo que dice en cada paso y en cada error va en su «voz».
+video:
+  apertura: >-
+    La vuelta de braza sujeta una cuerda a un tronco, un palo o un atado de leña, para
+    arrastrarlo o levantarlo: se hace rápido, y cuando dejas de tirar, se deshace casi sola. Te
+    la enseño en cinco pasos, y al final, cómo revisar que quedó bien.
+  materiales: >-
+    Necesitas una cuerda de unos dos metros, y un palo grueso o un tronco, de cinco a diez
+    centímetros de ancho.
+  verificacion:
+    - voz: >-
+        Para revisarla, mira que el chicote rodee el firme, y después se enrolle tres veces en
+        su propio tramo, no en el firme.
+      mira: medio-cote
+      etiqueta: Tres vueltas en su tramo
+    - voz: Las tres vueltas del chicote quedan juntas, y apretadas contra el palo.
+      mira: vueltas
+      etiqueta: Juntas y apretadas
+    - voz: Y la prueba. Tira del firme. La vuelta se cierra sobre el palo, y el nudo no se corre.
+      etiqueta: Se cierra y no se corre
+  aplicacion:
+    escena: atado-de-lena
+    titulo: Un atado de leña
+    voz: >-
+      Con una vuelta de braza levantas un atado de leña: mientras tiras, aguanta, y cuando dejas
+      de tirar, se deshace casi sola.
+  # La ficha no tiene «seguridad»: va su primera precaución, como en el amarre cuadrado.
+  seguridad: >-
+    Un cuidado: la vuelta de braza solo aguanta mientras el firme tira. Si la cuerda se afloja,
+    el nudo se suelta: no la uses para algo que tenga que quedar atado.
+  cierre: >-
+    Ya sabes hacer la vuelta de braza. Y si la cuerda va a quedar atada mucho tiempo, o a ratos
+    se afloja, el que sigue es la media llave y dos cotes.
+
 # Un palo grueso: de radio 4,5, como en las fotos. En uno delgado, las tres vueltas del
 # chicote no caben en la cara del palo que se ve.
 anfitrion:
@@ -120,6 +157,9 @@ pasos:
     texto: >-
       Apoya la cuerda a lo largo del palo, por delante. El tramo largo es el firme; el
       extremo que vas a mover es el chicote. Deja un chicote de unos 60 cm.
+    voz: >-
+      Primero, apoya la cuerda a lo largo del palo, por delante. El tramo largo es el firme, y
+      la punta que vas a mover es el chicote. Deja un chicote de unos sesenta centímetros.
     trazado: [firme, punta-1]
     secuencia: ""
 
@@ -127,6 +167,9 @@ pasos:
     texto: >-
       Baja el chicote por delante del palo, pásalo por debajo y súbelo por detrás. Tráelo
       por encima del palo hacia el firme.
+    voz: >-
+      Paso 2 de 5. Baja el chicote por delante del palo, pásalo por debajo, y súbelo por detrás.
+      Tráelo por encima del palo hacia el firme.
     trazado: [firme, vuelta]
     secuencia: ""
     resaltar: {desde: "vuelta[0]", hasta: fin}
@@ -135,6 +178,9 @@ pasos:
     texto: >-
       Pasa el chicote por debajo del firme, donde dobla para rodear el palo. Después súbelo
       por encima del firme, a la izquierda.
+    voz: >-
+      Ahora, fíjate bien: pasa el chicote por debajo del firme, donde dobla para rodear el palo.
+      Después súbelo por encima del firme, a la izquierda.
     trazado: [firme, vuelta, medio-cote, punta-3]
     secuencia: "2U 1O 1U 2O"
     resaltar: {desde: "medio-cote[0]", hasta: fin}
@@ -143,6 +189,9 @@ pasos:
     texto: >-
       Pasa el chicote por debajo de su propio tramo, el que cruza el palo por arriba, de
       izquierda a derecha.
+    voz: >-
+      Paso 4: la primera vuelta. Pasa el chicote por debajo de su propio tramo, el que cruza el
+      palo por arriba, de izquierda a derecha.
     trazado: [firme, vuelta, medio-cote, primera, punta-4]
     secuencia: "2U 1O 3O 1U 2O 3U"
     resaltar: {desde: "primera[0]", hasta: fin}
@@ -151,6 +200,10 @@ pasos:
     texto: >-
       Pasa el chicote por encima de ese tramo y otra vez por debajo, dos veces, avanzando
       hacia atrás. Las tres vueltas quedan juntas sobre el palo. Tira del firme para apretar.
+    voz: >-
+      Último paso. Pasa el chicote por encima de ese tramo, y otra vez por debajo, dos veces,
+      avanzando hacia atrás. Las tres vueltas quedan juntas sobre el palo. Tira del firme para
+      apretar, y listo.
     trazado: [firme, vuelta, medio-cote, primera, vueltas]
     secuencia: "2U 1O 7O 6U 5O 4U 3O 1U 2O 3U 4O 5U 6O 7U"
     resaltar: {desde: "vueltas[0]", hasta: fin}
@@ -164,11 +217,26 @@ error:
   texto: >-
     Pasaste el chicote por encima del firme las dos veces. Así no lo abraza y, al tirar, la
     vuelta se abre. Pásalo primero por debajo del firme y después por encima.
+  voz: >-
+    El error más común está en el tercer paso: pasar el chicote por encima del firme las dos
+    veces. No lo abraza, y al tirar, la vuelta se abre. Si te pasa, pásalo primero por debajo
+    del firme, y después por encima.
+  # Lo que se ve en el video (T22): el nudo terminado con el error y lo que le pasa al usarlo.
+  falla: >-
+    La vuelta se termina con el chicote por encima del firme las dos veces, y se tira del firme:
+    el chicote no lo abraza, la vuelta se abre y la cuerda se suelta del palo. Después, la
+    vuelta de braza bien hecha se cierra sobre el palo con el mismo tirón.
   otros:
     - titulo: Pocas vueltas
       texto: >-
         Con una o dos vueltas, el chicote se puede salir al tirar. Da por lo menos tres, y
         más si el palo es grueso o la cuerda resbalosa.
+      voz: >-
+        Otro error es dar pocas vueltas: con una o dos, el chicote se puede salir al tirar. Da
+        por lo menos tres, y más si el palo es grueso, o la cuerda resbalosa.
+      falla: >-
+        Con una sola vuelta, al tirar del firme el chicote se sale y la cuerda se suelta del
+        palo.
   encuadre:
     x: [-6.5, 3.5]
     y: [-7.5, -1.0]

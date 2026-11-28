@@ -847,21 +847,26 @@ def _sinalefa(x: str, y: str) -> bool:
 
 def _se_entiende(textos: list[str], locs, aviso=print) -> list[bool]:
     """Si el reconocimiento de voz entiende en cada locución lo que se pidió decir (`_parecido`)."""
+    import shutil
+    import tempfile
+
     from . import ia
     from . import voz as V
-    tmp = REVISION / "guion" / "_oir"
-    tmp.mkdir(parents=True, exist_ok=True)
+    # Una carpeta propia en cada llamada: dos corridas a la vez (el video de un nudo y las voces de
+    # otro) usaban los mismos oir-<k>.wav, y una borraba los de la otra (T22b, 28 nov).
+    base = REVISION / "guion" / "_oir"
+    base.mkdir(parents=True, exist_ok=True)
+    tmp = Path(tempfile.mkdtemp(prefix="oir-", dir=base))
     rutas = []
-    for k, L in enumerate(locs):
-        ruta = tmp / f"oir-{k}.wav"
-        V._escribir_wav(ruta, L.audio, V.SR)
-        rutas.append(ruta)
     try:
+        for k, L in enumerate(locs):
+            ruta = tmp / f"oir-{k}.wav"
+            V._escribir_wav(ruta, L.audio, V.SR)
+            rutas.append(ruta)
         res = ia.correr("qwen-asr", "transcribir.py", {"tareas": [
             {"audio": str(r.resolve()), "idioma": "Spanish", "contexto": V.CONTEXTO} for r in rutas]}, aviso=aviso)
     finally:
-        for r in rutas:
-            r.unlink(missing_ok=True)
+        shutil.rmtree(tmp, ignore_errors=True)
     return [not _parecido(V.texto_dicho(L.palabras) if L.palabras else t, V.texto_dicho(V.para_decir(h["texto"])))
             for t, L, h in zip(textos, locs, res["hechas"])]
 

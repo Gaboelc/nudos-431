@@ -29,6 +29,37 @@ alternativas:
       Si la cuerda es rígida o se tuerce mucho, deja cada seno cruzado sobre el anterior, en
       forma de ocho, sin girarla. Se termina igual.
 
+# Lo que dice la voz en el video (T22, formato v1.14). Texto propio, en tuteo y con el estilo del
+# guion hablado que Gabriel aprobó el 27 nov de 2026 (ver el plan, T22a): directo, sin comparaciones,
+# sin diminutivos ni «así» y sin puntos suspensivos. Cada instrucción dice lo mismo que la ficha: los
+# «por encima» y «por debajo» no cambian. Lo que dice en cada paso y en cada error va en su «voz».
+video:
+  apertura: >-
+    El adujado guarda una cuerda larga enrollada y atada: no se enreda, y cuando la necesitas,
+    la sueltas rápido. Te lo enseño en siete pasos, y al final, cómo revisar que quedó bien.
+  materiales: Solo necesitas una cuerda de cinco a diez metros.
+  verificacion:
+    - voz: Para revisarlo, mira que los senos queden parejos, y que la cuerda no tenga torceduras.
+      mira: senos
+      etiqueta: Senos parejos, sin torceduras
+    - voz: Las vueltas van apretadas, una junto a otra, alrededor de la mitad de la aduja.
+      mira: vueltas
+      etiqueta: Vueltas apretadas
+    - voz: El seno abraza la aduja junto a las vueltas.
+      mira: por-encima
+      etiqueta: El seno abraza la aduja
+    - voz: Y la prueba. Sacude la aduja. No se suelta.
+      etiqueta: No se suelta
+  aplicacion:
+    escena: cuerda-en-el-gancho
+    titulo: La cuerda del almacén
+    voz: >-
+      Con el adujado guardas la cuerda sin que se enrede, y cuando la necesitas, la sueltas
+      rápido.
+  cierre: >-
+    Ya sabes hacer el adujado. Y si la punta de tu cuerda se deshilacha, el que sigue es el
+    refuerzo de cabo.
+
 # Estado de producción (ver «Estado» en docs/formato-spec.md). Gabriel aprobó las imágenes y
 # el texto el 17 de noviembre de 2026, y el nudo pasó el filtro 1 ese mismo día.
 estado: cuerda-ok
@@ -55,29 +86,44 @@ pasos:
     texto: >-
       Deja el extremo un poco más largo que la aduja, hacia la izquierda. Haz un seno que se
       cierre por encima del extremo, y otro por fuera de él que se cierre por debajo.
+    voz: >-
+      Primero, deja el extremo hacia la izquierda, un poco más largo que la aduja. Haz un seno
+      que se cierre por encima del extremo, y otro, por fuera de él, que se cierre por debajo.
     hasta: seno-2
 
   - titulo: Haz los demás senos
     texto: >-
       Sigue haciendo senos del mismo tamaño, uno por encima del extremo y el siguiente por
       debajo, hasta tener {senos}.
+    voz: >-
+      Paso 2 de 7. Sigue haciendo senos del mismo tamaño, uno por encima del extremo, y el
+      siguiente por debajo, hasta tener cuatro.
     hasta: senos
 
   - titulo: Junta la aduja y da la primera vuelta
     texto: >-
       Aprieta la aduja por la mitad para que quede larga y angosta. Con la cuerda que sobra, da
       una vuelta apretada alrededor de la mitad.
+    voz: >-
+      Ahora aprieta la aduja por la mitad, para que quede larga y angosta. Con la cuerda que
+      sobra, da una vuelta apretada alrededor de la mitad.
     hasta: vuelta-1
 
   - titulo: Da las demás vueltas
     texto: >-
       Sigue dando vueltas hacia la derecha, apretadas y una junto a otra, hasta tener
       {vueltas}.
+    voz: >-
+      Paso 4. Sigue dando vueltas hacia la derecha, apretadas y una junto a otra, hasta tener
+      cuatro.
     hasta: vueltas
 
   - titulo: Pasa un seno por el ojo
     texto: >-
       Pasa la cuerda por encima de la aduja hasta el ojo de la derecha y mete por él un seno,
+      de arriba abajo, hasta que salga por debajo de la punta.
+    voz: >-
+      Pasa la cuerda por encima de la aduja hasta el ojo de la derecha, y mete por él un seno,
       de arriba abajo, hasta que salga por debajo de la punta.
     hasta: por-el-ojo
 
@@ -85,10 +131,14 @@ pasos:
     texto: >-
       Abre el seno y pásalo por encima de la punta de la aduja, hasta que la abrace junto a las
       vueltas.
+    voz: >-
+      Paso 6. Abre el seno, y pásalo por encima de la punta de la aduja, hasta que la abrace
+      junto a las vueltas.
     hasta: por-encima
 
   - titulo: Tira del chicote
     texto: Tira del chicote hasta que el seno quede apretado contra las vueltas.
+    voz: Último paso. Tira del chicote hasta que el seno quede apretado contra las vueltas, y listo.
     hasta: tirar
 
 # El error con imagen lo construye la plantilla: todos los senos por encima del extremo, en vez
@@ -104,12 +154,31 @@ error:
     Cerraste el segundo seno por encima del extremo, igual que el primero. Cada seno tuerce un
     poco la cuerda, y al soltar la aduja salen cocas y se enreda. Ciérralos uno por encima y
     otro por debajo.
+  voz: >-
+    El error más común está en el primer paso: cerrar el segundo seno por encima del extremo,
+    igual que el primero. Cada seno tuerce un poco la cuerda, y al soltar la aduja, salen cocas
+    y se enreda. Ciérralos uno por encima, y otro por debajo.
+  # Lo que se ve en el video (T22): el nudo terminado con el error y lo que le pasa al usarlo.
+  falla: >-
+    La aduja se hace con los senos cerrados todos por encima, y se suelta: la cuerda sale
+    torcida, se forman cocas y se enreda. Después, la aduja bien hecha se suelta limpia, sin
+    enredarse.
   otros:
     - titulo: El seno sin pasar por la punta
       texto: >-
         Si tiras del chicote sin pasar el seno por encima de la punta, el seno se sale del ojo
         y las vueltas se sueltan.
+      voz: >-
+        Otro error es tirar del chicote sin pasar el seno por encima de la punta: el seno se
+        sale del ojo, y las vueltas se sueltan.
+      falla: >-
+        Sin pasar el seno por encima de la punta, al tirar del chicote el seno se sale del ojo y
+        las vueltas se sueltan.
     - titulo: El extremo dentro de la aduja
       texto: >-
         Si empiezas con el extremo dentro de la aduja, al soltarla la cuerda sale enredada.
         Déjalo por fuera.
+      voz: >-
+        Y no empieces con el extremo dentro de la aduja, porque al soltarla, la cuerda sale
+        enredada. Déjalo por fuera.
+      falla: Con el extremo dentro de la aduja, al soltarla la cuerda sale enredada.

@@ -36,6 +36,48 @@ alternativas:
   - nudo: Media llave y dos cotes
     cuando: Cuando solo hace falta atar la cuerda al palo, sin tensarla.
 
+# Lo que dice la voz en el video (T22, formato v1.14). Texto propio, en tuteo y con el estilo del
+# guion hablado que Gabriel aprobó el 27 nov de 2026 (ver el plan, T22a): directo, sin comparaciones,
+# sin diminutivos ni «así» y sin puntos suspensivos. Cada instrucción dice lo mismo que la ficha: los
+# «por encima» y «por debajo» no cambian. Lo que dice en cada paso y en cada error va en su «voz».
+video:
+  apertura: >-
+    El tensor tensa con fuerza una cuerda que sujeta una carga: el seno que cuelga del nudo
+    trabaja de polea, y tiras con menos fuerza. Te lo enseño en seis pasos, y al final, cómo
+    revisar que quedó bien.
+  materiales: >-
+    Necesitas una cuerda de unos cuatro metros, y un palo o una baranda firme, de tres a cinco
+    centímetros de ancho. Para practicar, ata el firme a algo alto.
+  verificacion:
+    - voz: >-
+        Para revisarlo, mira que la punta del segundo lazo pase por dentro del primero, y que el
+        primero la apriete.
+      mira: anillo
+      etiqueta: El primer lazo la aprieta
+    - voz: El chicote rodea el palo, y sube por dentro del seno que cuelga.
+      mira: sube-5
+      etiqueta: Sube por dentro del seno
+    - voz: Tira del chicote. El firme se tensa, y el nudo de arriba no se corre.
+      etiqueta: El nudo de arriba no se corre
+    - voz: >-
+        Y la prueba. Con el chicote suelto, tira de la punta del lazo de arriba. El nudo se
+        deshace.
+      etiqueta: Un tirón y se deshace
+  aplicacion:
+    escena: cumbrera-tensa
+    titulo: La cumbrera del toldo
+    voz: >-
+      Con un tensor tensas la cuerda del toldo entre dos árboles. El seno del nudo trabaja de
+      polea: tiras con menos fuerza, y la cuerda queda firme.
+  # La ficha no tiene «seguridad»: van sus precauciones sobre la fuerza y las cuerdas resbalosas, como en el amarre cuadrado.
+  seguridad: >-
+    Un cuidado: el tensor multiplica tu fuerza. No tenses tanto que se rompa la cuerda, el palo
+    o la carga. Y con una cuerda resbalosa, el nudo de arriba se suelta solo: usa una que
+    agarre.
+  cierre: >-
+    Ya sabes hacer el tensor. Y si solo necesitas ajustar una cuerda atada a una estaca, sin
+    mucha fuerza, el que sigue es el tensor ajustable.
+
 anfitrion:
   tipo: poste
   radio: 2
@@ -110,6 +152,10 @@ pasos:
     texto: >-
       El firme sube hacia lo que vas a sujetar y el palo queda abajo. Deja entre los dos un
       seno largo de cuerda floja. El chicote queda a la derecha, con unos 2 m.
+    voz: >-
+      Primero, prepara la cuerda: el firme sube hacia lo que vas a sujetar, y el palo queda
+      abajo. Deja entre los dos un seno largo de cuerda floja. El chicote queda a la derecha,
+      con unos dos metros.
     trazado: [firme, recto-1]
     secuencia: ""
 
@@ -117,6 +163,9 @@ pasos:
     texto: >-
       A unos dos palmos del palo, haz un lazo chico con el firme: la cuerda que baja pasa
       por encima y el lazo queda a la derecha.
+    voz: >-
+      Paso 2 de 6: un lazo en el firme. A unos dos palmos del palo, haz un lazo chico con el
+      firme: la cuerda que baja pasa por encima, y el lazo queda a la derecha.
     trazado: [firme, anillo, bajada, sube-2]
     secuencia: "1O 1U"
     resaltar: {desde: "anillo[0]", hasta: "anillo[-1]"}
@@ -125,6 +174,9 @@ pasos:
     texto: >-
       Al otro lado del seno, haz un segundo lazo: la cuerda que sube desde el seno pasa por
       encima de la que sigue hacia el chicote.
+    voz: >-
+      Ahora, al otro lado del seno, haz un segundo lazo: la cuerda que sube desde el seno pasa
+      por encima de la que sigue hacia el chicote.
     trazado: [firme, anillo, bajada, sube-3]
     secuencia: "1O 1U 2O 2U"
     resaltar: {desde: "sube-3[0]", hasta: "sube-3[26]"}
@@ -133,6 +185,9 @@ pasos:
     texto: >-
       Mete la punta del segundo lazo en el primero: por encima de su borde de abajo y por
       debajo del de arriba. El seno que queda colgando hará de polea.
+    voz: >-
+      Paso 4. Fíjate bien: mete la punta del segundo lazo en el primero, por encima de su borde
+      de abajo, y por debajo del de arriba. El seno que queda colgando va a hacer de polea.
     trazado: [firme, anillo, bajada, sube-4, cola-4]
     secuencia: "1O 6U 3U 4O 5O 1U 2O 3O 4U 5U 6O 2U"
     resaltar: {desde: "sube-4[0]", hasta: "sube-4[-1]"}
@@ -141,6 +196,9 @@ pasos:
     texto: >-
       Baja el chicote, dale una vuelta al palo y súbelo por dentro del seno que cuelga: por
       debajo de su fondo y por encima de su rama izquierda.
+    voz: >-
+      Baja el chicote, dale una vuelta al palo, y súbelo por dentro del seno que cuelga: por
+      debajo de su fondo, y por encima de su rama izquierda.
     trazado: [firme, anillo, bajada, sube-4, baja, vuelta-1, sube-5, cola-5]
     secuencia: "1O 6U 3U 4O 5O 1U 8U 7O 2O 3O 4U 5U 6O 2U 7U 8O"
     resaltar: {desde: "baja[0]", hasta: fin}
@@ -149,6 +207,9 @@ pasos:
     texto: >-
       Tira del chicote hasta que el firme quede tenso. Sin soltarlo, dale otra vuelta al palo
       y súbelo. Mantenlo tenso y asegúralo con dos cotes.
+    voz: >-
+      Último paso. Tira del chicote hasta que el firme quede tenso. Sin soltarlo, dale otra
+      vuelta al palo, y súbelo. Mantenlo tenso, asegúralo con dos cotes, y listo.
     trazado: [firme, anillo, bajada, sube-4, baja, vuelta-1, sube-5, baja-6, vuelta-2, sube-6]
     secuencia: "1O 6U 3U 4O 5O 1U 8U 7O 2O 3O 4U 5U 6O 2U 7U 8O"
     resaltar: {desde: "baja-6[0]", hasta: fin}
@@ -163,15 +224,35 @@ error:
     Dejaste el segundo lazo debajo del primero, sin meterlo. Al tirar, el primero no lo
     aprieta y el nudo se desarma. Su punta pasa por encima del borde de abajo del primer
     lazo y por debajo del de arriba.
+  voz: >-
+    El error más común está en el cuarto paso: dejar el segundo lazo debajo del primero, sin
+    meterlo. Al tirar, el primero no lo aprieta, y el nudo se desarma. Su punta pasa por encima
+    del borde de abajo del primer lazo, y por debajo del de arriba.
+  # Lo que se ve en el video (T22): el nudo terminado con el error y lo que le pasa al usarlo.
+  falla: >-
+    El tensor se arma con el segundo lazo debajo del primero, sin meterlo, y se tira del
+    chicote: el primer lazo no lo aprieta, el nudo de arriba se desarma y la cuerda no se tensa.
+    Después, el tensor bien hecho tensa la cuerda con el mismo tirón.
   otros:
     - titulo: El nudo muy cerca del palo
       texto: >-
         Si haces el nudo muy cerca del palo, el seno llega al palo antes de que la cuerda
         quede tensa y ya no puedes tirar más. Hazlo más lejos.
+      voz: >-
+        Otro error es hacer el nudo muy cerca del palo: el seno llega al palo antes de que la
+        cuerda quede tensa, y ya no puedes tirar más. Hazlo más lejos.
+      falla: >-
+        Con el nudo muy cerca del palo, al tirar del chicote el seno llega al palo y el firme
+        queda flojo.
     - titulo: Soltar el chicote
       texto: >-
         Si sueltas el chicote antes de asegurarlo, la cuerda se afloja. Sujétalo tenso hasta
         rematarlo.
+      voz: >-
+        Y no sueltes el chicote antes de asegurarlo, porque la cuerda se afloja. Sujétalo tenso
+        hasta rematarlo.
+      falla: >-
+        Se suelta el chicote antes de asegurarlo: corre por el seno y el firme se afloja.
   encuadre:
     x: [-5.5, 5.5]
     y: [5.0, 24.0]

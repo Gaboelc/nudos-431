@@ -40,6 +40,47 @@ alternativas:
       Cuando el primer medio nudo se afloja mientras haces el segundo, como al atar un
       paquete apretado: en el primero das dos vueltas en vez de una.
 
+# Lo que dice la voz en el video (T22, formato v1.14). Texto propio, en tuteo y con el estilo del
+# guion hablado que Gabriel aprobó el 27 nov de 2026 (ver el plan, T22a): directo, sin comparaciones,
+# sin diminutivos ni «así» y sin puntos suspensivos. Cada instrucción dice lo mismo que la ficha: los
+# «por encima» y «por debajo» no cambian. Lo que dice en cada paso y en cada error va en su «voz».
+video:
+  apertura: >-
+    El rizo ata las dos puntas de una cuerda alrededor de algo, para que quede apretado: un
+    paquete, un saco o una venda. Queda plano, no molesta, y se desata fácil. Te lo enseño en
+    cinco pasos, y al final, cómo revisar que quedó bien.
+  materiales: >-
+    Necesitas una cuerda de un metro, de cuatro a ocho milímetros, o dos cuerdas del mismo
+    grosor. En el video, cada punta es una cuerda de otro color: la izquierda y la derecha.
+  verificacion:
+    - voz: Para revisarlo, mira que cada cuerda forme una U que abraza los dos tramos de la otra.
+      mira: der-lazo
+      etiqueta: Cada U abraza a la otra
+    - voz: Cada punta sale junto a su propio firme, del mismo lado del nudo.
+      mira: der-rodea
+      etiqueta: Cada punta, junto a su firme
+    - voz: Las dos puntas salen por el mismo borde del nudo, no una por arriba y otra por abajo.
+      mira: izq-arriba
+      etiqueta: Por el mismo borde
+    - voz: El nudo queda plano. Si queda torcido, con las puntas atravesadas, es un nudo de vaca.
+      etiqueta: Queda plano
+    - voz: Y a cada punta le sobra por lo menos el ancho de tu mano.
+      mira: der-rodea[-1]
+      etiqueta: Sobra el ancho de tu mano
+  aplicacion:
+    escena: colchoneta-enrollada
+    titulo: La colchoneta enrollada
+    voz: >-
+      Con un rizo atas la colchoneta enrollada. Queda apretada, el nudo es plano y no molesta, y
+      después se desata fácil.
+  # La ficha no tiene «seguridad»: va su primera precaución, como en el amarre cuadrado.
+  seguridad: >-
+    Un cuidado: no uses el rizo para unir dos cuerdas que van a cargar. Si tiras fuerte, o la
+    cuerda se sacude, se deforma y se suelta: para eso usa la vuelta de escota.
+  cierre: >-
+    Ya sabes hacer el rizo. Y si lo que necesitas es unir dos cuerdas que van a cargar, el que
+    sigue es la vuelta de escota.
+
 # Estado de producción (ver «Estado» en docs/formato-spec.md).
 estado: cuerda-ok
 
@@ -112,6 +153,10 @@ pasos:
     texto: >-
       La izquierda llega por la izquierda y sube; la derecha, por la derecha. En un
       paquete son las dos puntas de una cuerda. Deja unos 25 cm en cada una.
+    voz: >-
+      Primero, prepara las dos puntas: la izquierda llega por la izquierda y sube, y la derecha,
+      por la derecha. En un paquete son las dos puntas de una cuerda. Deja unos veinticinco
+      centímetros en cada una.
     trazado:
       izquierda: [izq-cuerpo, izq-punta]
       derecha: [der-firme]
@@ -123,6 +168,9 @@ pasos:
     texto: >-
       Lleva la punta de la cuerda derecha hacia la izquierda, por encima de la punta de
       la cuerda izquierda.
+    voz: >-
+      Paso 2 de 5. Lleva la punta de la cuerda derecha hacia la izquierda, por encima de la
+      punta de la izquierda.
     trazado:
       izquierda: [izq-cuerpo, izq-punta]
       derecha: [der-firme, der-cruza]
@@ -134,6 +182,9 @@ pasos:
   - titulo: Rodéala por debajo
     texto: >-
       Pásala por debajo de la cuerda izquierda y súbela por encima del firme izquierdo.
+      Ya tienes medio nudo, con las puntas hacia arriba.
+    voz: >-
+      Ahora pásala por debajo de la cuerda izquierda, y súbela por encima del firme izquierdo.
       Ya tienes medio nudo, con las puntas hacia arriba.
     trazado:
       izquierda: [izq-cuerpo, izq-punta]
@@ -147,6 +198,9 @@ pasos:
     texto: >-
       Lleva la punta de la cuerda izquierda al otro lado, por debajo de la punta derecha.
       Así la derecha queda otra vez encima, como en el primer cruce.
+    voz: >-
+      Paso 4. Fíjate bien: lleva la punta de la cuerda izquierda al otro lado, por debajo de la
+      punta derecha. La derecha queda otra vez encima, igual que en el primer cruce.
     trazado:
       izquierda: [izq-cuerpo, izq-arriba]
       derecha: [der-firme, der-lazo, der-sube]
@@ -160,6 +214,10 @@ pasos:
     texto: >-
       Pasa la punta derecha por debajo de la punta izquierda y sácala por encima de la
       cuerda izquierda, junto a su firme. Tira a la vez de puntas y firmes.
+    voz: >-
+      Último paso. Pasa la punta derecha por debajo de la punta izquierda, y sácala por encima
+      de la cuerda izquierda, junto a su firme. Tira a la vez de las puntas y de los firmes, y
+      listo.
     trazado:
       izquierda: [izq-cuerpo, izq-arriba]
       derecha: [der-firme, der-lazo, der-rodea]
@@ -177,6 +235,15 @@ error:
     En el segundo cruce, la punta derecha quedó debajo. Así sale un nudo de vaca: queda
     torcido, con las puntas atravesadas, y se suelta solo. Deshaz ese cruce y hazlo con la
     derecha encima, como en el primero.
+  voz: >-
+    El error más común está en el cuarto paso: que la punta derecha quede debajo en el segundo
+    cruce. Sale un nudo de vaca, torcido, con las puntas atravesadas, y se suelta solo. Si te
+    pasa, deshaz ese cruce, y hazlo con la derecha encima, igual que en el primero.
+  # Lo que se ve en el video (T22): el nudo terminado con el error y lo que le pasa al usarlo.
+  falla: >-
+    El nudo se termina con el segundo cruce al revés, y sale un nudo de vaca. Se tira de los
+    firmes: el nudo se tuerce, las puntas se corren y se suelta. Después, el rizo bien hecho
+    queda plano y aguanta el mismo tirón.
   encuadre:
     x: [-9.0, 1.5]
     y: [-2.6, 6.2]
@@ -185,10 +252,21 @@ error:
       texto: >-
         Si una punta sale por arriba del nudo y la otra por abajo, no es un rizo y se
         suelta al tirar. Deshazlo y átalo otra vez, paso por paso.
+      voz: >-
+        Otro error es que una punta salga por arriba del nudo, y la otra por abajo: no es un
+        rizo, y se suelta al tirar. Si te pasa, deshazlo y átalo otra vez, paso por paso.
+      falla: >-
+        Con una punta por arriba y la otra por abajo, al tirar de los firmes el nudo se desarma.
     - titulo: Las puntas muy cortas
       texto: >-
         Si dejas muy poca punta, el nudo se afloja y se suelta. Deja por lo menos el ancho
         de tu mano en cada una.
+      voz: >-
+        Y no dejes las puntas muy cortas, porque el nudo se afloja y se suelta. Deja por lo
+        menos el ancho de tu mano en cada una.
+      falla: >-
+        Con las puntas muy cortas, al tirar de los firmes el nudo se afloja y las puntas se
+        salen.
 
 # El nudo terminado, apretado, se muestra por delante y por detrás.
 terminado:

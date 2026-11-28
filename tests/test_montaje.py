@@ -1,0 +1,361 @@
+"""El video completo (T22b): la cámara continua, el tiempo que marca la voz, los subtítulos, los
+capítulos y el armado de cada cuadro. Sin Blender ni la voz: con cuadros y voces de mentira."""
+import math
+from dataclasses import dataclass, field
+
+import numpy as np
+import pytest
+from PIL import Image, ImageStat
+
+from nudos import camara as K
+from nudos import montaje as MO
+
+FPS = 60
+
+
+# --------------------------------------------------------------------------
+# La cámara
+# --------------------------------------------------------------------------
+def test_el_resorte_sigue_a_una_meta_que_corre_con_su_retraso():
+    t = np.arange(240) / FPS
+    meta = 3.0 * t
+    x = K.seguir(meta, FPS)
+    # Ya asentado, va RETRASO s detrás de la meta (3 d/s × 0,25 s), con lo que se pierde al
+    # integrar cuadro por cuadro.
+    assert (meta[-1] - x[-1]) / 3.0 == pytest.approx(K.RETRASO, rel=0.06)
+
+
+def test_el_resorte_arranca_con_la_velocidad_de_la_meta():
+    t = np.arange(120) / FPS
+    x = K.seguir(2.0 * t, FPS)
+    # Arranca como si ya viniera siguiéndola: a su velocidad y sin tirón.
+    v = np.diff(x) * FPS
+    assert v.min() > 1.9 and v.max() < 2.1
+
+
+def test_el_filtro_no_frena_la_camara_en_los_bordes():
+    t = np.arange(300) / FPS
+    y = K.suavizar(1.5 * t, FPS)
+    v = np.diff(y) * FPS
+    assert v.min() > 1.4
+
+
+def _metas_con_pausa(n=600, pausa=(200, 420)):
+    """Un paso que se mueve (el blanco sigue a la mano), una pausa larga y otro paso: la cámara
+    nunca debe quedarse quieta."""
+    i = np.arange(n)
+    a, b_ = pausa
+    x = np.where(i < a, 3.0 * i / FPS, np.where(i < b_, 3.0 * a / FPS, 3.0 * (a + i - b_) / FPS))
+    b = np.column_stack([x, np.zeros(n), np.zeros(n)])
+    m = K.Metas(b, np.full(n, 40.0), np.full(n, 0.7), np.zeros(n), 30.0, 16 / 9)
+    quieto = np.zeros(n, bool)
+    quieto[a:b_] = True
+    return m, quieto
+
+
+def test_en_las_pausas_la_camara_sigue_girando_y_no_se_para():
+    m, quieto = _metas_con_pausa()
+    K.deriva(m, quieto, FPS)
+    r = K.ruta(m, FPS)
+    assert K.paradas(r.posiciones(), FPS) == 0
+    assert K.rapidez(r.posiciones(), FPS)[250:400].min() > 0.2      # 0,6°/s a 40 d son 0,42 d/s
+
+
+def test_sin_deriva_la_camara_se_para_en_la_pausa():
+    m, _ = _metas_con_pausa()
+    r = K.ruta(m, FPS)
+    assert K.paradas(r.posiciones(), FPS) >= 1
+
+
+def test_el_alejamiento_de_una_pausa_larga_tiene_tope():
+    m, quieto = _metas_con_pausa(n=900, pausa=(100, 800))      # una pausa de casi 12 s
+    d0 = m.distancia.copy()
+    K.deriva(m, quieto, FPS)
+    assert (m.distancia / d0).max() == pytest.approx(math.exp(K.ALEJA_MAX), rel=1e-6)
+    # Antes de ALEJA_DESDE s de pausa, y fuera de la pausa, no se aleja.
+    assert np.all(m.distancia[:100 + int(K.ALEJA_DESDE * FPS)] == d0[:100 + int(K.ALEJA_DESDE * FPS)])
+    assert np.all(m.distancia[800:] == d0[800:])
+
+
+def test_la_revision_no_se_aleja():
+    m, quieto = _metas_con_pausa(n=900, pausa=(100, 800))
+    d0 = m.distancia.copy()
+    K.deriva(m, quieto, FPS, aleja=False)
+    assert np.all(m.distancia == d0)
+    assert m.az[799] - m.az[100] == pytest.approx(K.DERIVA * 699 / FPS, rel=1e-6)
+
+
+def test_un_cambio_de_toma_no_es_un_escalon():
+    n = 240
+    b = np.zeros((n, 3))
+    b[120:, 0] = 10.0       # la meta salta 10 d
+    r = K.ruta(K.Metas(b, np.full(n, 40.0), np.full(n, 0.7), np.zeros(n), 30.0, 16 / 9), FPS)
+    a = np.linalg.norm(np.diff(r.blanco, 2, axis=0), axis=1) * FPS * FPS
+    assert a.max() < 250.0
+    assert r.blanco[-1, 0] == pytest.approx(10.0, abs=0.05)
+
+
+def test_el_acercamiento_a_un_cruce_vuelve_a_su_distancia():
+    n = 300
+    m = K.Metas(np.zeros((n, 3)), np.full(n, 40.0), np.full(n, 0.7), np.zeros(n), 30.0, 16 / 9)
+    K.acercar(m, 1.0, FPS, punto=(4.0, 0.0, 1.0))
+    assert m.distancia.min() == pytest.approx(40.0 * (1 - 0.15), rel=1e-3)
+    assert m.distancia[0] == 40.0 and m.distancia[-1] == 40.0
+
+
+# --------------------------------------------------------------------------
+# El tiempo que marca la voz
+# --------------------------------------------------------------------------
+@dataclass
+class _Paso:
+    n: int
+    titulo: str = "Un paso"
+
+
+@dataclass
+class _Spec:
+    pasos: tuple
+    plantilla: object = None
+
+
+@dataclass
+class _Modelo:
+    spec: _Spec
+
+
+@dataclass
+class _Tramo:
+    n: int
+    X: list
+    modo: str = "punta"
+    fases: dict = field(default_factory=dict)
+    visible: object = None
+
+
+@dataclass
+class _Pose:
+    n: int
+    puntos: np.ndarray
+    resaltado: tuple = (0.0, 1.0)
+    visible: object = None
+
+
+@dataclass
+class _Voz:
+    segundos: float
+    palabras: list = field(default_factory=list)
+    audio: object = None
+
+
+def _nudo(segundos_motor=(3.0, 1.0), voces=(2.0, 2.0, 2.0), apretado=0.5):
+    """Tres pasos: el 1 quieto y el 2 y el 3 con su movimiento del motor; el 3, con el apretado."""
+    N = 5
+    pasos = tuple(_Paso(n) for n in range(1, 4))
+    tramos = [_Tramo(n, [np.full((N, 3), float(k)) for k in range(int(s * FPS) + 1)])
+              for n, s in zip((2, 3), segundos_motor)]
+    tramos.append(_Tramo(4, [np.full((N, 3), 9.0) for _ in range(int(apretado * FPS) + 1)], modo="apretar"))
+    P = {n: _Pose(n, np.full((N, 3), float(n))) for n in range(1, 4)}
+    vs = {f"paso-{n}": _Voz(v) for n, v in zip(range(1, 4), voces)}
+    return _Modelo(_Spec(pasos)), tramos, P, vs
+
+
+def test_el_movimiento_empieza_despues_de_la_voz_y_se_estira_para_terminar_despues_de_ella():
+    modelo, tramos, P, vs = _nudo(segundos_motor=(3.0, 1.0), voces=(2.0, 2.0, 2.0))
+    pasos = MO.horario_pasos(modelo, tramos, P, vs, 10.0)
+    p1, p2, p3 = pasos
+    assert p1.cuadros is None and p1.voz == 10.0
+    assert p1.fin == pytest.approx(10.0 + 2.0 + MO.PAUSA_PASO)
+    # El paso 2: 3 s del motor para una voz de 2 s: (2 + 0,8 − 0,3) / 3 = 0,833.
+    assert p2.m0 == pytest.approx(p2.voz + MO.MOVER_TRAS)
+    assert p2.s == pytest.approx((2.0 + MO.TERMINAR_TRAS - MO.MOVER_TRAS) / 3.0)
+    assert p2.m1 == pytest.approx(p2.voz + 2.0 + MO.TERMINAR_TRAS)
+    assert p3.voz == pytest.approx(p2.fin)
+    # El paso 3: 1 s del motor más el apretado; con una voz de 2 s se estira hasta el tope.
+    assert p3.s == pytest.approx(MO.ESTIRAR[1])
+    assert p3.inicio_apretado == int(1.0 * FPS) + 1
+    assert p3.fin == pytest.approx(max(p3.m1, p3.voz + 2.0) + MO.PAUSA_ULTIMO)
+
+
+def test_si_el_movimiento_no_cabe_el_paso_dura_mas():
+    modelo, tramos, P, vs = _nudo(segundos_motor=(10.0, 1.0), voces=(2.0, 1.5, 2.0))
+    p2 = MO.horario_pasos(modelo, tramos, P, vs, 0.0)[1]
+    assert p2.s == MO.ESTIRAR[0]
+    assert p2.m1 - p2.m0 == pytest.approx(10.0 * MO.ESTIRAR[0])
+    assert p2.fin == pytest.approx(p2.m1 + MO.PAUSA_PASO)
+
+
+def test_lo_que_se_ve_en_cada_momento_del_paso_a_paso():
+    modelo, tramos, P, vs = _nudo()
+    pasos = MO.horario_pasos(modelo, tramos, P, vs, 0.0)
+    p2 = pasos[1]
+    # Antes de moverse, la pose del paso anterior; a mitad, los cuadros del motor; al final, la suya.
+    X, *_ = MO._estado_pasos(pasos, P, p2.voz + 0.1, 0.2)
+    assert X[0, 0] == 1.0
+    X, _, fase, n, *_ = MO._estado_pasos(pasos, P, (p2.m0 + p2.m1) / 2, 0.2)
+    assert 0.0 < X[0, 0] < 3 * FPS and n == 2
+    X, _, fase, n, *_ = MO._estado_pasos(pasos, P, p2.m1 + 0.05, 0.2)
+    assert X[0, 0] == 2.0 and fase == "pausa"
+    # Después del último paso, el nudo apretado.
+    X, _, _, n, *_ = MO._estado_pasos(pasos, P, pasos[-1].fin - 0.1, 0.2)
+    assert X[0, 0] == 9.0 and n == 4
+
+
+def test_los_capitulos_caen_en_el_pulso_sin_correr_la_voz():
+    pulso = 0.6
+    assert MO._pulso(10.1, pulso, 0.0) == pytest.approx(9.6 + 0.6)
+    # El pulso más cercano cae antes de que termine la voz anterior: el siguiente.
+    t = MO._pulso(10.1, pulso, 10.05)
+    assert t == pytest.approx(10.2) and t >= 10.05
+
+
+# --------------------------------------------------------------------------
+# Las frases, los subtítulos y los capítulos para YouTube
+# --------------------------------------------------------------------------
+def _dicho(texto: str, t: float, por_palabra: float = 0.32):
+    from nudos.voz import Palabra
+    ps, x = [], 0.1
+    for w in texto.split():
+        ps.append(Palabra(w, w, x, x + por_palabra))
+        x += por_palabra + (0.35 if w.endswith((".", ",")) else 0.05)
+    return MO.Dicho(t, "x", "seguridad", _Voz(x + 0.2, ps))
+
+
+def test_la_seguridad_va_frase_por_frase_con_el_tiempo_de_la_voz():
+    d = _dicho("Un aviso importante: esto es solo para que lo sepas. Revísalo cada vez antes de usarlo.", 5.0)
+    fs = MO.frases_dichas(d)
+    assert [f["texto"] for f in fs] == ["Un aviso importante: esto es solo para que lo sepas.",
+                                        "Revísalo cada vez antes de usarlo."]
+    assert fs[0]["desde"] < fs[0]["hasta"] <= fs[1]["desde"] + 1e-9
+
+
+def test_los_subtitulos_caben_en_dos_lineas_y_duran_lo_que_deben():
+    textos = ["Primero, decide qué tan grande quieres la gaza, y deja bastante cuerda libre. Esa punta suelta "
+              "es el chicote; el tramo largo, el que sube, es el firme.",
+              "Paso número dos de siete. Con el firme, forma una gaza pequeña, con el lado del chicote por encima."]
+    dichos = [_dicho(textos[0], 1.0), _dicho(textos[1], 14.0)]
+    subs = MO.subtitulos(dichos)
+    assert subs
+    for a, b, lineas in subs:
+        assert 1 <= len(lineas) <= 2
+        assert all(len(x) <= MO.LARGO_LINEA for x in lineas)
+        assert MO.DURA_SUBTITULO[0] - 0.5 <= b - a <= MO.DURA_SUBTITULO[1] + 1e-9
+    assert all(b0 <= a1 for (_, b0, _), (a1, _, _) in zip(subs, subs[1:]))
+    texto = " ".join(" ".join(x) for _, _, x in subs)
+    assert texto.split() == " ".join(textos).split()
+    srt = MO.srt(dichos)
+    assert srt.startswith("1\n00:00:01,") and "-->" in srt
+
+
+def test_en_dos_lineas_corta_por_el_espacio_mas_parejo():
+    assert MO._en_lineas("corto") == ["corto"]
+    a, b = MO._en_lineas("Con el firme, forma una gaza pequeña, con el lado del chicote")
+    assert len(a) <= 42 and len(b) <= 42 and abs(len(a) - len(b)) <= 12
+    assert MO._en_lineas("x" * 50) is None
+
+
+# --------------------------------------------------------------------------
+# El armado de cada cuadro
+# --------------------------------------------------------------------------
+def test_un_cuadro_quieto_se_acerca_desde_el_centro():
+    from nudos.armado import recorte
+    tam = (96, 54)
+    escala = 1.2
+    im = Image.new("RGB", (round(tam[0] * escala), round(tam[1] * escala)), (0, 0, 0))
+    # Una cruz blanca en el centro del render.
+    cx, cy = im.width // 2, im.height // 2
+    for x in range(cx - 1, cx + 2):
+        for y in range(cy - 1, cy + 2):
+            im.putpixel((x, y), (255, 255, 255))
+    for zoom in (1.0, 1.1, 1.2):
+        out = recorte(im, zoom, escala, tam)
+        assert out.size == tam
+        a = np.asarray(out.convert("L"), float)
+        y, x = np.unravel_index(np.argmax(a), a.shape)
+        assert abs(x - tam[0] / 2) <= 1.5 and abs(y - tam[1] / 2) <= 1.5
+
+
+def test_el_vidrio_desenfoca_solo_bajo_su_forma():
+    from nudos.armado import vidrio
+    rng = np.random.default_rng(1)
+    im = Image.fromarray(rng.integers(0, 255, (120, 200, 3), dtype=np.uint8))
+    antes = im.copy()
+    mascara = Image.new("L", (60, 40), 255)
+    out = vidrio(im.copy(), mascara, (100, 50), radio=6.0)
+    dentro = (110, 60, 150, 80)
+    fuera = (0, 0, 40, 40)
+    assert ImageStat.Stat(out.crop(dentro)).stddev[0] < 0.5 * ImageStat.Stat(antes.crop(dentro)).stddev[0]
+    assert np.array_equal(np.asarray(out.crop(fuera)), np.asarray(antes.crop(fuera)))
+
+
+def test_la_camara_equivalente_de_un_cuadro_quieto_se_acerca():
+    c = {"pos": np.array([0.0, -40.0, 30.0]), "target": np.zeros(3), "fov": 30.0, "aspecto": 16 / 9}
+    e = MO.equivalente(c, 1.25)
+    assert np.linalg.norm(e["pos"]) == pytest.approx(50.0 / 1.25)
+    assert MO.equivalente(c, 1.0) is c
+
+
+def test_un_cuadro_quieto_abierto_ve_lo_mismo_que_la_toma_acercada():
+    c = {"pos": np.array([0.0, -40.0, 30.0]), "target": np.zeros(3), "fov": 30.0, "aspecto": 16 / 9}
+    ancho = MO._ancho(c, 1.08)
+    p = np.array([3.0, 2.0, 0.5])
+    # Lo que la toma ve en un punto, el render abierto lo ve más cerca del centro: acercado 1,08 en la
+    # composición, cae en el mismo lugar.
+    a = MO._proyectar(c, p, (1920, 1080))
+    b = MO._proyectar(ancho, p, (1920, 1080), zoom=1.08)
+    assert a == pytest.approx(b, abs=0.01)
+
+
+def test_un_cambio_de_toma_al_empezar_no_tira_la_camara_lejos():
+    # La revisión empieza en la cámara del final del paso a paso y, a los 0,1 s, va a la primera cosa.
+    n = 240
+    b = np.zeros((n, 3))
+    b[6:, 0] = 8.0
+    d = np.full(n, 40.0)
+    d[6:] = 20.0
+    r = K.ruta(K.Metas(b, d, np.full(n, 0.7), np.zeros(n), 30.0, 16 / 9), FPS)
+    assert abs(r.blanco[0, 0]) < 1.5 and 30.0 < r.distancia[0] < 45.0
+    a = np.linalg.norm(np.diff(r.posiciones(), 2, axis=0), axis=1) * FPS * FPS
+    assert a.max() < 400.0
+
+
+def test_mientras_el_nudo_se_voltea_la_camara_se_aleja_lo_justo():
+    # Un punto en el eje de la cámara, a 10 d del blanco: con holgura 0,5, la cámara va a 20 d o más,
+    # donde el punto queda justo a la mitad de su distancia.
+    d = MO.distancia_libre(np.array([[0.0, 0.0, 10.0]]), np.zeros(3), 0.0, 0.0, 0.5)
+    assert d == pytest.approx(20.0)
+    # Un punto a un lado, lejos del eje, nunca le queda cerca: no pide alejarse.
+    assert MO.distancia_libre(np.array([[30.0, 0.0, 0.0]]), np.zeros(3), 0.0, 0.0, 0.5) == 0.0
+    # Con cualquier cuerda y desde cualquier ángulo, desde esa distancia hacia afuera ningún punto
+    # queda a menos de la mitad.
+    rng = np.random.default_rng(431)
+    X = rng.normal(0.0, 6.0, (300, 3))
+    polar, az = 0.42, 1.1
+    d = MO.distancia_libre(X, np.zeros(3), polar, az, 0.5)
+    for k in (1.0, 1.3, 2.0):
+        cam = k * d * K.direccion(polar, az)
+        assert np.linalg.norm(X - cam, axis=1).min() >= 0.5 * k * d - 1e-9
+    assert np.linalg.norm(X - 0.9 * d * K.direccion(polar, az), axis=1).min() < 0.5 * 0.9 * d
+
+
+def test_en_el_cierre_el_nudo_no_se_mueve_del_cuadro_mientras_la_camara_gira_y_se_aleja():
+    # El blanco, por encima del nudo: el nudo queda abajo en el cuadro, lejos del nombre.
+    p = np.array([2.0, -1.0, 0.8])
+    n = 300
+    metas = K.Metas(np.tile(p + [0.0, 0.0, 6.0], (n, 1)), np.full(n, 40.0), np.full(n, 1.1), np.full(n, 0.3),
+                    30.0, 16 / 9)
+    K.girar_alrededor(metas, p, 0.18)
+    K.retroceder(metas, p, 0.05, FPS)
+
+    def camara(j):
+        u = K.direccion(metas.polar[j], metas.az[j])
+        return {"pos": metas.blanco[j] + metas.distancia[j] * u, "target": metas.blanco[j], "fov": 30.0,
+                "aspecto": 16 / 9}
+
+    donde = [MO._proyectar(camara(j), p, (1920, 1080)) for j in (0, n // 2, n - 1)]
+    assert donde[0][1] > 600
+    for d in donde[1:]:
+        assert d == pytest.approx(donde[0], abs=0.5)
+    # La cámara sí gira y se aleja del nudo.
+    assert metas.az[-1] - metas.az[0] == pytest.approx(0.18)
+    lejos = [np.linalg.norm(camara(j)["pos"] - p) for j in (0, n - 1)]
+    assert lejos[1] / lejos[0] == pytest.approx(math.exp(0.05 * (n - 1) / FPS), rel=1e-6)

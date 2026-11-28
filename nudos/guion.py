@@ -55,6 +55,145 @@ ESCENAS = {
                        "(el nudo y su espejo). De 3 a 6 s, se ponen las ollas encima: las eslingas se "
                        "tensan y la tabla sigue horizontal. De 6 a 11 s, la cámara se aleja hasta mostrar "
                        "la repisa entre los dos postes, con ollas y tazas.",
+    # Las de los otros 33 nudos, de «En la práctica» (Gabriel la aprobó el 27 nov). Cada una dice
+    # su lugar, y las de un mismo lugar comparten la utilería.
+    "perimetro-de-estacas": "En la tienda. De 0 a 3 s, el ballestrinque de cerca, en una estaca clavada en "
+                            "la tierra junto a la tienda de campaña, con la cuerda del perímetro que llega "
+                            "floja. De 3 a 7 s, la cuerda se tensa hacia la estaca siguiente y el ballestrinque "
+                            "no se corre. De 7 a 13 s, la cámara sigue la cuerda de estaca en estaca, cada una "
+                            "con su ballestrinque, hasta mostrar el perímetro entero alrededor de la tienda.",
+    "cuerda-del-toldo": "En el comedor. De 0 a 3 s, la vuelta de escota de cerca: la cuerda gruesa de una "
+                        "esquina del toldo no alcanza el árbol y está unida a un cordel más delgado, flojo. "
+                        "De 3 a 6 s, el toldo jala: la unión se tensa y no se suelta. De 6 a 11 s, la cámara "
+                        "sigue la cuerda desde el nudo hasta el árbol, con el toldo armado.",
+    "anillo-de-panoleta": "En la tienda. De 0 a 3 s, una pañoleta cuelga de un gancho en el palo de la entrada "
+                          "de la tienda de campaña, con las dos puntas pasadas por la cabeza de turco. De 3 a "
+                          "6 s, el anillo sube por las puntas hasta donde se quiere y se queda ahí. De 6 a 10 s, "
+                          "la cámara gira despacio alrededor del anillo.",
+    "ojal-del-toldo": "En el comedor. De 0 a 3 s, el nudo simple de cerca, en la punta de la cuerda de una "
+                      "esquina del toldo, que pasa por el ojal de la lona. De 3 a 6 s, el toldo jala: la "
+                      "cuerda corre por el ojal y el nudo se traba contra él. De 6 a 10 s, la cámara se aleja "
+                      "hasta mostrar la esquina del toldo.",
+    "driza-en-la-roldana": "En el asta. De 0 a 3 s, el ocho de cerca, en la punta de la driza de la bandera, "
+                           "abajo, junto al asta. De 3 a 6 s, la driza se suelta y corre hacia arriba, y el "
+                           "ocho sube con ella. De 6 a 10 s, la cámara sube por el asta y llega a la roldana "
+                           "justo cuando el ocho se traba en ella: la driza no se escapa.",
+    "farol-del-comedor": "En el comedor. De 0 a 3 s, el ocho doble de cerca, en la punta de una cuerda que baja "
+                         "de la cumbrera del toldo, con un mosquetón enganchado en la gaza. De 3 a 6 s, se "
+                         "cuelga el farol del mosquetón: la cuerda se tensa con su peso, el farol se mece y la "
+                         "gaza no se corre. De 6 a 11 s, la cámara se aleja hasta mostrar el comedor.",
+    "tronco-levantado": "En la leña. De 0 a 3 s, el as de guía español de cerca, con una gaza en cada punta de "
+                        "un tronco que está en el suelo. De 3 a 6 s, la cuerda de arriba se tensa: las gazas "
+                        "toman el peso sin cerrarse y el tronco sube horizontal. De 6 a 11 s, la cámara se aleja "
+                        "con el tronco colgado.",
+    "tendedero-de-argollas": "En los árboles. De 0 a 3 s, una mariposa alpina de cerca, en la cuerda del "
+                             "tendedero entre dos árboles, con una bolsa colgada de su gaza. De 3 a 6 s, de "
+                             "las otras mariposas se cuelgan una taza y un farol: la cuerda baja con el peso, "
+                             "el viento mueve lo colgado y las mariposas aguantan. De 6 a 12 s, la cámara "
+                             "recorre el tendedero.",
+    "tendedero-largo": "En los árboles. De 0 a 3 s, la margarita de cerca, en medio del tendedero, todavía "
+                       "floja. De 3 a 6 s, la cuerda se tensa hacia los dos árboles y la margarita se aprieta "
+                       "sin correrse: el tendedero queda tenso, más corto. De 6 a 11 s, se cuelga la ropa y la "
+                       "cámara se aleja hasta mostrar el tendedero entero.",
+    "tronco-entre-varios": "En la leña. De 0 a 3 s, una gaza de arnés de hombre de cerca, en una cuerda atada a "
+                           "un tronco, con otras dos gazas iguales a lo largo de la cuerda. De 3 a 6 s, las "
+                           "tres gazas se tensan a la vez hacia fuera del cuadro y el tronco se arrastra por la "
+                           "tierra: ninguna se corre. De 6 a 11 s, la cámara acompaña al tronco.",
+    "tronco-disparejo": "En la leña. De 0 a 3 s, la silla de bombero de cerca, sobre un tronco más grueso de "
+                        "una punta que de la otra, con una gaza en cada punta: una más grande y otra más chica, "
+                        "ajustadas antes de trabarlas. De 3 a 6 s, la cuerda se tensa y el tronco se arrastra "
+                        "parejo: los cotes no dejan que las gazas se corran. De 6 a 11 s, la cámara acompaña "
+                        "al tronco.",
+    "colchoneta-enrollada": "En la tienda. De 0 a 3 s, el rizo de cerca, encima de una colchoneta enrollada "
+                            "junto a la tienda de campaña, atada con una cuerda. De 3 a 6 s, la colchoneta "
+                            "empuja para desenrollarse: la cuerda se tensa y el rizo no se suelta. De 6 a 10 s, "
+                            "la cámara se aleja hasta mostrar la mochila y la tienda.",
+    "viento-roto": "En la tienda. De 0 a 3 s, el pescador de cerca, uniendo las dos partes de un viento de "
+                   "nylon de la tienda de campaña que se rompió, con el viento flojo. De 3 a 6 s, una ráfaga "
+                   "tensa el viento: los nudos se juntan y la unión no se suelta. De 6 a 11 s, la cámara sigue "
+                   "el viento hasta la tienda.",
+    "anillo-del-prusik": "En el comedor. De 0 a 3 s, el pescador doble de cerca, cerrando en anillo un cordino "
+                         "puesto en la cumbrera del toldo con un prusik. De 3 a 6 s, la esquina del toldo tira: "
+                         "el anillo se tensa y la unión no se mueve. De 6 a 11 s, la cámara se aleja hasta "
+                         "mostrar el toldo.",
+    "destorcedor-de-la-bandera": "En el asta. De 0 a 3 s, el nudo aguja de cerca, atando la driza al "
+                                 "destorcedor en el que se engancha la bandera. De 3 a 6 s, la bandera sube; el "
+                                 "viento la hace girar y el destorcedor gira con ella, sin torcer la driza. De 6 "
+                                 "a 11 s, la cámara sube hasta la bandera en lo alto.",
+    "balde-en-el-poste": "En la cocina. De 0 a 3 s, el ballestrinque doble de cerca, en el poste parado de la "
+                         "cocina, con la cuerda que baja floja hasta un balde vacío. De 3 a 6 s, el balde se "
+                         "llena: la cuerda tira hacia abajo, a lo largo del poste, y el nudo no resbala. De 6 a "
+                         "11 s, la cámara se aleja hasta mostrar la cocina.",
+    "saco-de-arroz": "En la cocina. De 0 a 3 s, el constrictor de cerca, cerrando la boca de un saco de arroz. "
+                     "De 3 a 6 s, el saco se levanta del suelo y el peso tira de la boca: el constrictor aprieta "
+                     "y no la suelta. De 6 a 10 s, la cámara se aleja hasta mostrar la cocina.",
+    "lona-de-la-lena": "En la leña. De 0 a 3 s, el fugitivo de cerca, en un poste junto a la pila de leña, con "
+                       "la cuerda que sujeta la lona que la cubre. De 3 a 6 s, el viento levanta la lona y la "
+                       "cuerda tira: el nudo aguanta. De 6 a 8 s, un tirón del chicote y el nudo se suelta, "
+                       "aunque la lona siga tirando. De 8 a 12 s, la cámara se aleja hasta mostrar la pila de "
+                       "leña.",
+    "viento-al-arbol": "En la tienda. De 0 a 3 s, la media llave y dos cotes de cerca, en un árbol cerca de la "
+                       "tienda de campaña, con el viento flojo. De 3 a 7 s, una ráfaga mueve la tienda y la "
+                       "cuerda tira hacia un lado y hacia el otro: el nudo aguanta. De 7 a 12 s, la cámara se "
+                       "aleja hasta mostrar la tienda.",
+    "viento-a-la-anilla": "En la tienda. De 0 a 3 s, el nudo de liberación rápida de cerca, en la anilla de la "
+                          "tienda de campaña, con el viento que va hacia una estaca, donde lo tensa un tensor "
+                          "ajustable. De 3 a 6 s, la cuerda tira y el nudo aguanta. De 6 a 8 s, al desarmar la "
+                          "tienda, un tirón del chicote y se suelta al instante. De 8 a 12 s, la cámara va de la "
+                          "anilla a la estaca.",
+    "linterna-en-la-entrada": "En la tienda. De 0 a 3 s, la presilla de alondra de cerca, en el palo de la "
+                              "entrada de la tienda de campaña, con un cordón flojo. De 3 a 6 s, se cuelga la "
+                              "linterna del cordón: el cordón se tensa y la presilla no se corre. De 6 a 10 s, la "
+                              "cámara se aleja hasta mostrar la tienda.",
+    "esquina-en-la-cumbrera": "En el comedor. De 0 a 3 s, el prusik de cerca, en la cumbrera del toldo, sin "
+                              "carga: se corre por la cumbrera hasta su lugar. De 3 a 6 s, la esquina del toldo "
+                              "tira: el prusik se aprieta y no se mueve. De 6 a 11 s, la cámara se aleja hasta "
+                              "mostrar el toldo.",
+    "cumbrera-tensa": "En el comedor. De 0 a 3 s, el tensor de cerca, en la punta de la cumbrera del toldo, una "
+                      "cuerda entre dos árboles que cuelga floja. De 3 a 6 s, se tira del chicote desde abajo: "
+                      "el seno trabaja de polea y la cumbrera se tensa. De 6 a 11 s, la cámara se aleja hasta "
+                      "mostrar el toldo armado y firme.",
+    "viento-a-la-estaca": "En la tienda. De 0 a 3 s, el tensor ajustable de cerca, rodeando su estaca, con el "
+                          "viento flojo; en la otra punta, en la anilla de la tienda de campaña, ya está hecho el "
+                          "nudo de liberación rápida. De 3 a 6 s, el tensor se corre por la cuerda, el viento se "
+                          "tensa y la tela de la tienda queda firme. De 6 a 8 s, la tienda tira y el nudo se "
+                          "traba. De 8 a 13 s, la cámara va de la estaca a la anilla y se aleja hasta mostrar la "
+                          "tienda entera.",
+    "atado-de-lena": "En la leña. De 0 a 3 s, la vuelta de braza de cerca, en un atado de leña en el suelo. De 3 "
+                     "a 6 s, la cuerda se tensa y el atado sube del suelo: la vuelta aguanta. De 6 a 9 s, el "
+                     "atado baja, la cuerda se afloja y la vuelta se deshace casi sola. De 9 a 12 s, la cámara se "
+                     "aleja hasta mostrar la pila de leña.",
+    "asta-de-dos-palos": "En el asta. De 0 a 3 s, los dos amarres redondos de cerca, uniendo a lo largo los dos "
+                         "palos del asta de la bandera. De 3 a 6 s, la bandera sube y el viento mueve el asta: los "
+                         "palos no se corren. De 6 a 11 s, la cámara sube por el asta desde los amarres hasta la "
+                         "bandera.",
+    "diagonales-de-la-mesa": "En la cocina. De 0 a 3 s, el amarre diagonal de cerca, en el cruce de las dos "
+                             "diagonales que refuerzan las patas de la mesa. De 3 a 6 s, la mesa se carga con "
+                             "ollas: las diagonales tienden a separarse, el amarre las junta y nada se mueve. De "
+                             "6 a 11 s, la cámara se aleja hasta mostrar la mesa.",
+    "tripode-del-fogon": "En el fogón. De 0 a 3 s, el amarre trípode de cerca, uniendo por una punta los tres "
+                         "palos, abiertos sobre el fogón, con una olla que cuelga de arriba. De 3 a 6 s, la olla se "
+                         "llena: el peso empuja las patas a abrirse y el amarre las sostiene. De 6 a 11 s, la "
+                         "cámara se aleja hasta mostrar el fogón.",
+    "cuerda-en-el-gancho": "En el almacén. De 0 a 3 s, una cuerda adujada de cerca, colgada de un gancho. De 3 a "
+                           "6 s, se suelta y cae, y se desenrolla sin enredarse. De 6 a 10 s, la cámara sigue la "
+                           "cuerda hasta el suelo.",
+    "rama-alta": "En los árboles. De 0 a 3 s, el puño de mono de cerca, en la punta de una cuerda. De 3 a 6 s, el "
+                 "puño vuela por encima de una rama alta y baja del otro lado, llevado por su peso. De 6 a 10 s, "
+                 "la cámara sigue el puño: la cuerda queda colgada de la rama, lista para subir algo. Es la "
+                 "escena más difícil para el motor; si no sale, el puño va de tirador en la cuerda de la "
+                 "campana.",
+    "punta-por-el-ojal": "En el comedor. De 0 a 3 s, la punta de una cuerda de algodón con su refuerzo, de cerca. "
+                         "De 3 a 7 s, la punta pasa una y otra vez por el ojal de la lona sin deshilacharse. De 7 a "
+                         "10 s, la cámara se acerca a la punta.",
+    "balde-del-arroyo": "En el arroyo. De 0 a 3 s, la eslinga de barril de cerca, en un balde lleno de agua en la "
+                        "orilla del arroyo, con la cuerda floja que sube hasta el puente. De 3 a 6 s, la cuerda se "
+                        "tensa desde el puente y el balde sube parado, sin inclinarse ni derramar. De 6 a 11 s, la "
+                        "cámara sube con el balde hasta el puente.",
+    "driza-en-la-cornamusa": "En el asta. De 0 a 3 s, la vuelta de cornamusa de cerca, asegurando la driza en la "
+                             "cornamusa del asta, con la bandera arriba. De 3 a 6 s, el viento tira de la bandera: "
+                             "la driza se tensa y la vuelta aguanta. De 6 a 9 s, la vuelta se suelta en un momento "
+                             "y la bandera baja. De 9 a 12 s, la cámara se aleja hasta mostrar el asta.",
 }
 
 # La voz de Gabriel (T23), medida en 73 locuciones del caché el 27 nov: lo que dura una locución,

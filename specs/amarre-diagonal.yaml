@@ -42,6 +42,54 @@ alternativas:
   - nudo: Amarre redondo
     cuando: Para unir dos palos uno junto al otro, a lo largo, por ejemplo para alargar uno.
 
+# Lo que dice la voz en el video (T22, formato v1.14). Texto propio, en tuteo y con el estilo del
+# guion hablado que Gabriel aprobó el 27 nov de 2026 (ver el plan, T22a): directo, sin comparaciones,
+# sin diminutivos ni «así» y sin puntos suspensivos. Cada instrucción dice lo mismo que la ficha: los
+# «por encima» y «por debajo» no cambian. Lo que dice en cada paso y en cada error va en su «voz».
+video:
+  apertura: >-
+    El amarre diagonal une dos palos que se cruzan: sirve sobre todo cuando no lo hacen en ángulo
+    recto, o tienden a separarse. La vuelta de braza del principio los junta, aunque haya un hueco
+    entre ellos. Te lo enseño en siete pasos, y al final, la prueba para saber si aguanta.
+  materiales: >-
+    Necesitas dos palos redondos de unos cinco centímetros de grosor, y una cuerda de seis a
+    ocho milímetros y unos cinco metros de largo, que no sea rígida.
+  verificacion:
+    - voz: >-
+        Para revisarlo, mira la vuelta de braza: rodea los dos palos, y su chicote queda
+        enrollado y apretado.
+      mira: inicio
+      etiqueta: La vuelta de braza, apretada
+    - voz: >-
+        Hay tres vueltas en cada diagonal, una junto a otra, sin montarse. Las de la segunda
+        pasan por fuera de las de la primera.
+      mira: segundas
+      etiqueta: Tres vueltas en cada diagonal
+    - voz: Los tres ahorcados van entre los palos, y rodean las vueltas apretándolas.
+      mira: ahorcados
+      etiqueta: Ahorcados entre los palos
+    - voz: El ballestrinque de cierre queda apretado contra su palo.
+      mira: cierre
+      etiqueta: El cierre, apretado
+    - voz: Y ahora, la prueba. Empuja un palo. Si no se corre ni gira, tu amarre está bien hecho.
+      etiqueta: No se corre ni gira
+  aplicacion:
+    escena: diagonales-de-la-mesa
+    titulo: Las patas de la mesa
+    # La de «En la práctica», en dos oraciones y con el amarre primero: el reel dice solo la primera,
+    # y con la frase entera duraba unos 65 s. Gabriel aprobó el cambio el 28 nov.
+    voz: >-
+      Las diagonales que refuerzan las patas de la mesa se unen con un amarre diagonal. No se
+      cruzan en ángulo recto, y tienden a separarse.
+  # La ficha no tiene «seguridad»: van sus dos primeras precauciones, como en el amarre cuadrado.
+  seguridad: >-
+    Antes de subirte a una construcción, revisa cada amarre: si alguno se mueve, gira o tiene la
+    cuerda floja, vuelve a hacerlo. Y revisa también los palos: que no estén podridos ni
+    rajados.
+  cierre: >-
+    Ya sabes hacer el amarre diagonal. Y si los palos se cruzan en ángulo recto, y uno se apoya
+    sobre el otro, el que sigue es el amarre cuadrado.
+
 # Estado de producción (ver «Estado» en docs/formato-spec.md).
 estado: cuerda-ok
 
@@ -51,6 +99,10 @@ filtros:
     fecha: 2026-11-17
     resultado: aprobado
     ficha: 24d7d39
+  - filtro: 1     # el amarre tallado (T15e), con la ficha impresa con el motor
+    fecha: 2026-11-28
+    resultado: aprobado
+    ficha: 1bab87f
 
 anfitrion:
   tipo: cruz
@@ -75,6 +127,9 @@ pasos:
     texto: >-
       Cruza un palo sobre el otro. Rodea los dos con la cuerda, en diagonal, y ata una vuelta
       de braza como en su ficha. Tira del firme para que los palos se junten.
+    voz: >-
+      Primero, cruza un palo sobre el otro. Rodea los dos con la cuerda, en diagonal, y ata una
+      vuelta de braza, como en su ficha. Tira del firme para que los palos se junten.
     hasta: inicio
 
   - titulo: Da {vueltas} vueltas en diagonal
@@ -82,17 +137,29 @@ pasos:
       Ahora mueves la parte larga. Rodea los dos palos en la misma diagonal, junto a la vuelta
       de braza: por debajo del palo de abajo y por encima del de arriba. Da {vueltas} vueltas,
       una junto a otra y sin montarse. Tira fuerte en cada una.
+    voz: >-
+      Paso 2 de 7: tres vueltas en diagonal. Ahora trabajas con la parte larga. Rodea los dos
+      palos en la misma diagonal, junto a la vuelta de braza: por debajo del palo de abajo, y
+      por encima del de arriba. Da tres vueltas, una junto a otra y sin montarse, y tira fuerte
+      en cada una.
     hasta: vueltas
 
   - titulo: Cambia a la otra diagonal
     texto: >-
       Baja la cuerda entre los palos por delante, al otro lado del palo de abajo, y rodea los
       dos palos en la otra diagonal, por fuera de las vueltas que ya diste.
+    voz: >-
+      Ahora cambia a la otra diagonal. Baja la cuerda entre los palos por delante, al otro lado
+      del palo de abajo, y rodea los dos palos en la otra diagonal, por fuera de las vueltas que
+      ya diste.
     hasta: segunda-1
 
   - titulo: Completa las {vueltas} vueltas de la otra diagonal
     texto: >-
       Da más vueltas en esta diagonal hasta tener {vueltas}, una junto a otra. Tira fuerte en
+      cada una.
+    voz: >-
+      Paso 4. Da más vueltas en esta diagonal hasta tener tres, una junto a otra. Tira fuerte en
       cada una.
     hasta: segundas
 
@@ -100,18 +167,28 @@ pasos:
     texto: >-
       Pasa la cuerda entre los palos, por debajo del de arriba y por encima del de abajo,
       rodeando las vueltas. Es un ahorcado: tira fuerte.
+    voz: >-
+      El primer ahorcado, que aprieta todo. Pasa la cuerda entre los palos, por debajo del de
+      arriba y por encima del de abajo, rodeando las vueltas. Tira fuerte.
     hasta: ahorcado-1
 
   - titulo: Completa los {ahorcados} ahorcados
     texto: >-
       Da más ahorcados por el mismo camino, cada uno por fuera del anterior, hasta tener
       {ahorcados}. Tira fuerte en cada uno.
+    voz: >-
+      Paso 6. Fíjate bien: dos ahorcados más, por el mismo camino, entre los palos, cada uno por
+      fuera del anterior. Tira fuerte en cada uno.
     hasta: ahorcados
 
   - titulo: Cierra con un ballestrinque
     texto: >-
       En el palo de arriba, junto a los ahorcados, ata un ballestrinque como en su ficha, con
       la segunda vuelta por fuera de la primera. Tira del chicote para apretar.
+    voz: >-
+      Último paso. En el palo de arriba, junto a los ahorcados, ata un ballestrinque, como en su
+      ficha, con la segunda vuelta por fuera de la primera. Tira del chicote para apretar, y
+      listo.
     hasta: cierre
 
 # El error con imagen lo construye la plantilla: los ahorcados por encima del palo de
@@ -124,13 +201,32 @@ error:
     Pasaste los ahorcados por encima del palo de arriba, así que no aprietan las vueltas y
     el amarre queda flojo. Pásalos entre los dos palos: por debajo del de arriba y por
     encima del de abajo.
+  voz: >-
+    El error más común está en los ahorcados: pasarlos por encima del palo de arriba. No
+    aprietan las vueltas, y el amarre queda flojo. Pásalos entre los dos palos: por debajo del
+    de arriba, y por encima del de abajo.
+  # Lo que se ve en el video (T22): el nudo terminado con el error y lo que le pasa al usarlo.
+  falla: >-
+    Se empuja el palo de arriba: con los ahorcados por encima, las vueltas están flojas y el
+    palo gira sobre el de abajo. Después, el amarre bien hecho no se mueve con el mismo empujón.
   otros:
     - titulo: Empezar con un ballestrinque en un solo palo
       texto: >-
         Un ballestrinque en un palo no junta los dos palos. Si entre ellos queda un hueco, el
         amarre no aprieta. Empieza con la vuelta de braza alrededor de los dos y tira del
         firme.
+      voz: >-
+        Otro error es empezar con un ballestrinque en un solo palo: no junta los dos palos, y si
+        entre ellos queda un hueco, el amarre no aprieta. Empieza con la vuelta de braza
+        alrededor de los dos, y tira del firme.
+      falla: >-
+        Con un ballestrinque en un solo palo, el hueco entre los palos queda abierto: se empuja
+        un palo y el amarre, flojo, deja que se mueva.
     - titulo: La cuerda floja mientras atas
       texto: >-
         Si sueltas la cuerda entre una vuelta y otra, el amarre queda flojo y los palos se
         mueven, aunque esté bien hecho. Mantenla tensa de principio a fin.
+      voz: >-
+        Y no sueltes la cuerda entre una vuelta y otra: aunque el amarre esté bien hecho, queda
+        flojo, y los palos se mueven. Mantenla tensa de principio a fin.
+      falla: Con la cuerda floja entre las vueltas, se empuja un palo y se corre sobre el otro.

@@ -43,6 +43,45 @@ alternativas:
     cuando: >-
       Cuando tienes que soltar la cuerda de un tirón, aunque esté cargada.
 
+# Lo que dice la voz en el video (T22, formato v1.14). Texto propio, en tuteo y con el estilo del
+# guion hablado que Gabriel aprobó el 27 nov de 2026 (ver el plan, T22a): directo, sin comparaciones,
+# sin diminutivos ni «así» y sin puntos suspensivos. Cada instrucción dice lo mismo que la ficha: los
+# «por encima» y «por debajo» no cambian. Lo que dice en cada paso y en cada error va en su «voz».
+video:
+  apertura: >-
+    La media llave y dos cotes sujeta una cuerda a un poste, un árbol o una argolla: aguanta
+    aunque la carga tire fuerte, o cambie de dirección, y después se desata fácil. Te la enseño
+    en cinco pasos, y al final, cómo revisar que quedó bien.
+  materiales: Necesitas una cuerda de unos dos metros, y un poste o un palo grueso.
+  verificacion:
+    - voz: >-
+        Para revisarla, mira que el chicote dé dos vueltas completas al poste, antes de ir hacia
+        el firme.
+      mira: vueltas
+      etiqueta: Dos vueltas al poste
+    - voz: Los dos cotes rodean solo el firme, no las vueltas del poste.
+      mira: rodea
+      etiqueta: Los cotes, solo en el firme
+    - voz: Los dos cotes giran hacia el mismo lado, y quedan juntos, uno al lado del otro.
+      mira: arco
+      etiqueta: Giran hacia el mismo lado
+    - voz: Y la prueba. Tira del firme. Las vueltas aprietan el poste, y los cotes no se corren.
+      etiqueta: Los cotes no se corren
+  aplicacion:
+    escena: viento-al-arbol
+    titulo: Un viento a un árbol
+    voz: >-
+      Cuando un viento de la tienda de campaña va a un árbol, lo amarras con una media llave y
+      dos cotes: aguanta aunque las ráfagas tiren para todos lados, y después se desata fácil.
+  # La ficha no tiene «seguridad»: van sus dos primeras precauciones, como en el amarre cuadrado.
+  seguridad: >-
+    Un cuidado: deja un chicote de por lo menos un palmo después del segundo cote, porque si es
+    más corto, el nudo se puede soltar cuando la cuerda se mueve mucho. Y si la carga es pesada,
+    o tira de a golpes, da una o dos vueltas más al poste, o agrega un tercer cote.
+  cierre: >-
+    Ya sabes hacer la media llave y dos cotes. Y si tienes que soltar la cuerda de un tirón,
+    aunque esté cargada, el que sigue es el nudo de liberación rápida.
+
 # Un poste de radio 2,5: un palo de 4 cm con una cuerda de 8 mm.
 anfitrion:
   tipo: poste
@@ -116,6 +155,9 @@ pasos:
     texto: >-
       Pon la cuerda frente al poste. El tramo largo, hacia ti, es el firme; el extremo junto
       al poste es el chicote. Deja un chicote de 1 m.
+    voz: >-
+      Primero, pon la cuerda frente al poste. El tramo largo, hacia ti, es el firme, y la punta
+      junto al poste, el chicote. Deja un chicote de un metro.
     trazado: [firme, punta-1]
     secuencia: ""
 
@@ -124,6 +166,10 @@ pasos:
       Pasa el chicote por debajo del poste, súbelo por detrás y bájalo por delante. Da otra
       vuelta igual, a la izquierda, y trae el chicote hacia ti. Esta media llave aguanta el
       tirón mientras sigues.
+    voz: >-
+      Paso 2 de 5: la media llave. Pasa el chicote por debajo del poste, súbelo por detrás, y
+      bájalo por delante. Da otra vuelta igual, a la izquierda, y trae el chicote hacia ti.
+      Estas dos vueltas aguantan el tirón mientras sigues.
     trazado: [firme, vueltas, bajada, punta-2]
     secuencia: ""
     resaltar: {desde: "vueltas[0]", hasta: fin}
@@ -131,6 +177,9 @@ pasos:
   - titulo: Rodea el firme
     texto: >-
       Cruza el chicote por encima del firme, hacia la derecha. Dale la vuelta y regrésalo
+      por debajo del firme, más cerca del poste.
+    voz: >-
+      Ahora cruza el chicote por encima del firme, hacia la derecha. Dale la vuelta, y regrésalo
       por debajo del firme, más cerca del poste.
     trazado: [firme, vueltas, bajada, rodea, punta-3]
     secuencia: "1U 2O 1O 2U"
@@ -140,6 +189,9 @@ pasos:
     texto: >-
       Sigue hacia la izquierda y pasa el chicote por encima del tramo que baja del poste.
       Ajusta el cote contra las vueltas.
+    voz: >-
+      Paso 4. Sigue hacia la izquierda, y pasa el chicote por encima del tramo que baja del
+      poste. Ajusta este primer cote contra las vueltas.
     trazado: [firme, vueltas, bajada, rodea, cierra, punta-4]
     secuencia: "1U 2O 3U 1O 2U 3O"
     resaltar: {desde: "cierra[0]", hasta: fin}
@@ -148,6 +200,10 @@ pasos:
     texto: >-
       Haz otro cote igual, más cerca de ti y hacia el mismo lado: por encima del firme, por
       debajo y por encima del tramo que llega del primero. Júntalos y tira del firme.
+    voz: >-
+      Último paso: el segundo cote. Hazlo igual que el primero, más cerca de ti y hacia el mismo
+      lado: por encima del firme, por debajo, y por encima del tramo que llega del primero.
+      Júntalos, tira del firme, y listo.
     trazado: [firme, vueltas, bajada, rodea, cierra, arco]
     secuencia: "4U 5O 1U 2O 3U 1O 2U 3O 6U 4O 5U 6O"
     resaltar: {desde: "arco[0]", hasta: fin}
@@ -162,12 +218,28 @@ error:
     Hiciste el segundo cote hacia el otro lado: pasaste el chicote por debajo del firme
     primero. Así los cotes se aflojan al tirar. Deshazlo y empieza otra vez por encima del
     firme, como el primero.
+  voz: >-
+    El error más común está en el último paso: hacer el segundo cote hacia el otro lado, pasando
+    el chicote primero por debajo del firme. Los cotes se aflojan al tirar. Si te pasa,
+    deshazlo, y empieza otra vez por encima del firme, igual que el primero.
+  # Lo que se ve en el video (T22): el nudo terminado con el error y lo que le pasa al usarlo.
+  falla: >-
+    El nudo se termina con el segundo cote al revés, y el firme tira hacia un lado y hacia el
+    otro: los cotes se aflojan y se corren por el firme. Después, la media llave y dos cotes
+    bien hecha aguanta los mismos tirones.
   otros:
     - titulo: Los cotes alrededor de las vueltas
       texto: >-
         Los cotes van alrededor del firme, lejos del poste. Si rodean también las vueltas,
         las vueltas no pueden aguantar el tirón y el nudo se aprieta tanto que cuesta
         desatarlo.
+      voz: >-
+        Otro error es que los cotes rodeen también las vueltas: van alrededor del firme, lejos
+        del poste. Si no, las vueltas no aguantan el tirón, y el nudo se aprieta tanto que
+        cuesta desatarlo.
+      falla: >-
+        Con los cotes alrededor de las vueltas, al tirar del firme las vueltas no aguantan, y el
+        nudo se aprieta contra el poste hasta quedar trabado.
   encuadre:
     x: [-8.5, 4.5]
     y: [-16.5, -6.0]

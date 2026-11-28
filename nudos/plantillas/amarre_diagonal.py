@@ -90,21 +90,27 @@ class AmarreDiagonal:
 
 
 # --------------------------------------------------------------------------
-# Medidas, en diámetros de cuerda
+# Medidas, en diámetros de cuerda. El amarre va tallado, como uno atado y apretado con cuerda
+# real (T15e): la vuelta de braza junto a las vueltas y apretada contra el palo, y los ahorcados
+# junto a las esquinas (ver cuerda()).
 # --------------------------------------------------------------------------
 PASO_DIAGONAL = 1.1     # entre dos vueltas vecinas de una diagonal, de eje a eje
-APARTE_BRAZA = 2.0      # entre la vuelta de braza y la primera vuelta, por el chicote que la rodea
+APARTE_BRAZA = 1.5      # entre la vuelta de braza y la primera vuelta, por el chicote que la rodea
 SOBRE = 1.1             # en su plano, lo que deja la segunda diagonal alrededor de cada cruce
-TRAMO_BRAZA = 3.4       # en la cara de delante, del firme al tramo con las vueltas del chicote
-PASO_HELICE = 1.6       # lo que avanza el chicote en cada vuelta alrededor de su tramo
-RADIO_HELICE = 1.2      # del eje de un tramo al del chicote que lo rodea: algo flojo, para que
-                        # el chicote no se doble con radio menor que 1,1 al relajar
-GIRO_BRAZA = 1.5       # radio con que el chicote dobla hacia abajo después de rodear el firme
+TRAMO_BRAZA = 2.6       # en la cara de delante, del firme al tramo con las vueltas del chicote
+PASO_HELICE = 1.4       # lo que avanza el chicote en cada vuelta alrededor de su tramo
+RADIO_HELICE = 1.05     # del eje del tramo al del chicote que lo rodea, que lo aprieta
+RADIO_FIRME = 1.1       # lo mismo alrededor del firme, al que el chicote da media vuelta
+ENTRE_CRUCES = 14.0     # grados entre los dos cruces del chicote con el firme, a lo largo del firme
+SALE_FIRME = 0.15       # radianes que sigue el chicote alrededor del firme después de pasar bajo él
+BAJA_TRAMO = 40.0       # grados en que el tramo vuelve al palo después de las vueltas del chicote
+GIRO_BRAZA = 1.2        # radio con que el chicote dobla hacia abajo después de rodear el firme
 VUELTAS_CHICOTE = 2.5   # vueltas del chicote alrededor de su tramo: 5 cruces
 RAMPA = 42.0            # grados en que un tramo se aparta un diámetro del palo de arriba
 RAMPA_FIRME = 42.0      # lo mismo en el firme, donde el chicote pasa por debajo: más suave
 MARGEN = 6.0            # grados entre el último cruce de un tramo y lo que sigue en él
 FUERA_ERROR = 0.7       # en el error, como amarre.FUERA (ver cuerda())
+RADIO_SALIDA_ERROR = 1.6   # en el error, el medio círculo con que la cuerda sube a pasar sobre el palo
 CABE = 0.4              # lo que deja, del radio de los palos, la vuelta más lejos del cruce
 PASO_ANG = 1.5          # grados entre dos puntos de un corte
 # Hacia dónde sale el resto de la cuerda en cada hito, sobre la mesa (en el marco del cuadrado,
@@ -330,7 +336,15 @@ class _Cuerda:
 
 def cuerda(p: AmarreDiagonal, cruz, variante: str | None = None) -> Cuerda:
     """Calcula la cuerda entera del amarre diagonal sobre la cruz (nudos/anfitrion.py). Con
-    `variante`, la del error común (AmarreDiagonal.VARIANTES), que solo cambia los ahorcados."""
+    `variante`, la del error común (AmarreDiagonal.VARIANTES), que solo cambia los ahorcados.
+
+    El amarre va tallado, como uno atado y apretado con cuerda real (T15e, como el amarre
+    cuadrado): la vuelta de braza apretada contra el palo y junto a la primera vuelta
+    (_VueltaDeBraza), las vueltas de un palo al otro tensas y pegadas al cruce, y los ahorcados
+    junto a las esquinas, cada uno un diámetro por fuera del anterior: una banda plana
+    (ahorcados_y_cierre con `junto`). No van «en banda» como en el cuadrado
+    (alturas_de_ahorcados con `banda`): tan bajos, el primero cruzaría la esquina de atrás de la
+    vuelta de braza justo donde deja el palo de abajo, fuera del mapa de la cintura."""
     if variante is not None and variante not in AmarreDiagonal.VARIANTES:
         raise ValueError(f"el amarre diagonal no tiene la variante {variante}")
     por_fuera = variante == "ahorcados-por-fuera"
@@ -358,7 +372,7 @@ def cuerda(p: AmarreDiagonal, cruz, variante: str | None = None) -> Cuerda:
     braza.chicote(k)
     T = [g.corte("arriba", 1, x) for x in c]
     B = [g.corte("abajo", 1, x) for x in c]
-    E = g.corte("arriba", 1, braza.c_e, levantar=braza.h_tramo)
+    E = braza.corte()
     # La primera diagonal termina en la cara de delante del palo de arriba, un poco después del
     # último cruce de la última vuelta, y de ahí baja a la segunda.
     a_cambio = max(_cruce_arriba(c[n], x, rb) for x in d) + 2 * MARGEN
@@ -424,22 +438,28 @@ class _VueltaDeBraza:
     subiendo, por encima (6) y por debajo (7); vuelve hacia abajo como el tramo, por dentro de
     sus vueltas; da la vuelta a los dos palos y sube por la cara de delante como el firme, que
     pasa por encima del chicote en 7 y por debajo en 6. Donde el chicote pasa bajo el firme, el
-    firme se aparta un diámetro del palo; donde el chicote se enrolla en el tramo, el tramo."""
+    firme se aparta un diámetro del palo; donde el chicote se enrolla en el tramo, el tramo.
+
+    Va tallada, apretada contra el palo: el chicote rodea el firme y su tramo pegado a ellos
+    (RADIO_FIRME, RADIO_HELICE), da la media vuelta al firme en poco trecho (ENTRE_CRUCES) y sale
+    de debajo de él ya hacia el tramo (SALE_FIRME), así que no forma un lazo junto al firme.
+    Después de las vueltas del chicote, el tramo vuelve al palo (BAJA_TRAMO) y baja entre los
+    palos desde ahí, tenso: pegado al cruce (corte())."""
 
     def __init__(self, g: _Geo, c0, c_e, a_ultimo_cruce):
         self.g, self.c0, self.c_e = g, c0, c_e
         self.a_p2 = a_ultimo_cruce + MARGEN + RAMPA_FIRME   # el chicote pasa bajo el firme (7)
-        self.a_p1 = self.a_p2 + 22.0                   # y antes, más abajo, por encima (6)
+        self.a_p1 = self.a_p2 + ENTRE_CRUCES           # y antes, más abajo, por encima (6)
         # La vuelta al firme: empieza justo antes de pasar por encima (fi = π/2) y termina justo
         # después de pasar por debajo (3π/2), hacia el tramo; π/2 cae en a_p1 y 3π/2 en a_p2.
         por_rad = (self.a_p1 - self.a_p2) / math.pi
-        self.fi_f = (math.pi / 2 - 0.6, 3 * math.pi / 2 + 0.6)
+        self.fi_f = (math.pi / 2 - 0.6, 3 * math.pi / 2 + SALE_FIRME)
         self.a_f = tuple(self.a_p1 - (f - math.pi / 2) * por_rad for f in self.fi_f)
         # De ahí va hacia el tramo y dobla hacia abajo, en un cuarto de círculo de radio
         # GIRO_BRAZA; el tramo empieza donde termina el giro.
         self.r_giro = (g.rb + 0.5) * math.pi / 180      # diámetros por grado, sobre el palo
         self.a_F = self.a_f[1] + math.degrees(GIRO_BRAZA / (g.rb + 0.5))
-        self.h_F = RADIO_HELICE                        # cuánto se aparta del palo ahí
+        self.h_F = RADIO_FIRME                         # cuánto se aparta del palo ahí
         # Las vueltas del chicote, del tramo hacia abajo, después de donde el chicote va al
         # firme. Terminan justo después de pasar bajo el tramo (5), hacia el firme.
         self.a_h0 = max(self.a_F + 12.0, self.a_f[0] + 6.0)
@@ -457,16 +477,28 @@ class _VueltaDeBraza:
         return self.c_e - self.g.rb * math.cos(math.radians(a))
 
     def h_tramo(self, a):
-        """Cuánto se aparta del palo el tramo: un diámetro donde lo rodea el chicote."""
+        """Cuánto se aparta del palo el tramo: un diámetro donde lo rodea el chicote. Después
+        vuelve al palo."""
         a = _entre(a, -90.0)
         if a >= 280.0 or a < self.a_F - 1e-9:
             return 0.0
-        return self.h_F + (RADIO_HELICE - self.h_F) * _rampa(a, self.a_F, self.a_h0)
+        h = self.h_F + (RADIO_HELICE - self.h_F) * _rampa(a, self.a_F, self.a_h0)
+        return h * (1.0 - _rampa(a, self.a_h1 + 4.0, self.a_h1 + 4.0 + BAJA_TRAMO))
+
+    def corte(self) -> _Corte:
+        """El corte del tramo con el palo de arriba, de donde baja entre los palos: desde que
+        vuelve al palo, después de las vueltas del chicote. Así la tangente al palo de abajo
+        (_puente) sale de ahí, pegada al cruce, y no de las vueltas del chicote, más afuera."""
+        ang = np.arange(0.0, 360.0, PASO_ANG)
+        a = _entre(ang, -90.0)
+        ang = ang[(a >= self.a_h1 + 4.0 + BAJA_TRAMO) & (a < 280.0)]
+        P = self.g.arriba(1, self.c_e, ang)
+        return _Corte(ang, self.g.al_plano(1, P), P)
 
     def h_firme(self, a):
         """Cuánto se aparta del palo el firme: un diámetro donde el chicote pasa por debajo."""
         a = _entre(a, -90.0)
-        return RADIO_HELICE * _rampa(a, self.a_p2 - RAMPA_FIRME, self.a_p2) * (1.0 - _rampa(a, self.a_p2, self.a_p2 + RAMPA_FIRME))
+        return RADIO_FIRME * _rampa(a, self.a_p2 - RAMPA_FIRME, self.a_p2) * (1.0 - _rampa(a, self.a_p2, self.a_p2 + RAMPA_FIRME))
 
     def _eje_tramo(self, a):
         return self.g.en_mapa(self.u_tramo(a), a, self.h_tramo(a))
@@ -488,7 +520,7 @@ class _VueltaDeBraza:
             k.pasa(("H", q), q % 2 == 0)
         # Va hacia el firme y le da media vuelta subiendo: por encima (6), por fuera y por
         # debajo (7), y sale hacia el tramo.
-        F = _helice(self._eje_firme, self.a_f[0], self.a_f[1], +1.0, *self.fi_f, radio=RADIO_HELICE)
+        F = _helice(self._eje_firme, self.a_f[0], self.a_f[1], +1.0, *self.fi_f, radio=RADIO_FIRME)
         k.poner(g.hermite_mapa(H[-1], F[0], _dir(H), _dir(F, False)), ARRIBA, quieta=True)
         k.poner(F, ARRIBA, quieta=True)
         k.pasa(("H", 6), True)
@@ -633,9 +665,13 @@ def _segunda_y_resto(p: AmarreDiagonal, g: _Geo, cruz, c, d, k: _Cuerda, a_cambi
         if por_fuera:
             # En el error, el primer ahorcado pasa por encima del palo de arriba: la cuerda baja
             # un poco más por la cara de delante y vuelve a subir, en medio círculo, hasta donde
-            # pasa por encima del palo, fuera de las vueltas.
+            # pasa por encima del palo, fuera de las vueltas. El medio círculo tiene al menos
+            # RADIO_SALIDA_ERROR, para no doblarse al relajar: si las vueltas llegan menos lejos,
+            # los ahorcados del error pasan por encima del palo donde termina (planos["der"], que
+            # ahorcados_y_cierre lee después de la salida).
             x0, P0 = t.fin[0], t.fin
-            R = (planos["der"] - x0) / 2
+            R = max((planos["der"] - x0) / 2, RADIO_SALIDA_ERROR)
+            planos["der"] = x0 + 2 * R
             r = math.hypot(P0[1], P0[2] - zt)
             a0 = math.atan2(P0[2] - zt, P0[1])
             th = np.linspace(0.0, math.pi, 40)[1:]
@@ -654,7 +690,7 @@ def _segunda_y_resto(p: AmarreDiagonal, g: _Geo, cruz, c, d, k: _Cuerda, a_cambi
     # el cuadrado: con 1,0, uno cruza una esquina de la vuelta de braza justo donde llega al
     # palo y, al relajar, deja de cruzarla.
     ahorcados_y_cierre(t, pal, m, por_fuera, alto, [(e, e.P) for e in esquinas], encima, salida,
-                       fuera=FUERA_ERROR)
+                       fuera=FUERA_ERROR, junto=True)
 
     X, Z, hitos = t.muestrear(RADIO_ESQUINA)
     quietos, Z = Z >= QUIETA, Z % QUIETA

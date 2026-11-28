@@ -279,3 +279,138 @@ def test_si_separar_no_puede_el_motor_parte_de_la_cuerda_relajada(monkeypatch):
     Xr, limites = libre.asentar_o_relajar(X, 0.2)
     assert relajadas == [1] and limites == libre.LIMITES_MOTOR
     assert np.array_equal(Xr, asentar_mod.asentar_paso(relajar(X, 0.2), 0.2, separada=True).X)
+
+
+# --- Tallar el terminado de un amarre (prototipo del 28 nov) ---
+def test_las_partes_de_un_amarre():
+    from nudos.fisica.asentar import partes_de_amarre
+    hitos = {"inicio": 2.0, "vuelta-1": 4.0, "vuelta-3": 8.0, "ahorcado-1": 9.0, "ahorcado-3": 12.0}
+    p = partes_de_amarre(100, hitos, 0.2)
+    s = (np.arange(99) + 0.5) * 0.2
+    assert np.all(p[s < 8.0] == 0)
+    assert np.all(p[(s >= 8.0) & (s < 12.0)] == 1)
+    assert np.all(p[s >= 12.0] == 2)
+    assert np.all(partes_de_amarre(100, {"inicio": 2.0}, 0.2) == 0)
+
+
+def _cuerda_en_ondas(h=0.2):
+    """Una cuerda floja sobre la mesa, en ondas de 0,8 d entre x = -6 y x = 6, cada h."""
+    u = np.linspace(-6, 6, 4001)
+    D = np.column_stack([u, 0.8 * np.sin(u * math.pi / 3), np.full_like(u, 0.5)])
+    S = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(D, axis=0), axis=1))])
+    s = np.arange(0.0, S[-1] - 1e-9, h)
+    return np.column_stack([np.interp(s, S, D[:, k]) for k in range(3)])
+
+
+def test_tallar_quita_la_holgura_y_la_saca_por_el_chicote():
+    """Con las dos puntas sostenidas, la holgura sale por el chicote: entre las puntas la cuerda
+    tallada queda casi recta, y lo que sobra sigue después de la punta, por donde iba y sobre la
+    mesa. Tiene los nodos de la de partida, cada uno a h del siguiente, con su coordenada
+    material; los del chicote alargado vienen de más allá del último nodo."""
+    from nudos.fisica.asentar import tallar
+    X = _cuerda_en_ondas()
+    a = tallar(X, 0.2, np.zeros(len(X) - 1, int), tensiones=(20.0,))
+    assert a.aceptada == a.rondas
+    assert len(a.X) == len(X) and np.allclose(a.X[0], X[0])
+    assert np.allclose(np.linalg.norm(np.diff(a.X, axis=0), axis=1), 0.2, atol=0.004)
+    # Entre las puntas hay 11,9 d: de los 13,8 d de cuerda salen casi 2 por el chicote.
+    total = (len(X) - 1) * 0.2
+    assert total - 1.02 * np.linalg.norm(X[-1] - X[0]) < a.sale < total - np.linalg.norm(X[-1] - X[0])
+    entre = a.X[:, 0] <= X[-1, 0] + 1e-9
+    assert np.abs(a.X[entre, 1]).max() < 0.1 * np.abs(X[:, 1]).max()
+    fuera = a.material > len(X) - 1
+    assert fuera.sum() == pytest.approx(a.sale / 0.2, abs=1)
+    assert np.all(a.X[fuera, 0] > X[-1, 0]) and np.allclose(a.X[fuera, 2], 0.5, atol=0.06)
+    assert a.material[0] == 0.0 and np.all(np.diff(a.material) > 0)
+
+
+def test_tallar_deja_la_ultima_ronda_que_cumple():
+    """Como al apretar un nudo libre: queda la última ronda que cumple, y después de ella se
+    prueban `paciencia` rondas más. La ronda 0 es la cuerda asentada antes de acortar nada; si
+    no cumple, no se sigue. Cada una se comprueba con todos sus nodos."""
+    from nudos.fisica.asentar import tallar
+    X = _cuerda_en_ondas()
+    vistas = []
+
+    def hasta_la_segunda(Y, m):
+        vistas.append(Y.copy())
+        return len(vistas) <= 2
+
+    a = tallar(X, 0.2, np.zeros(len(X) - 1, int), tensiones=(20.0,), aceptar=hasta_la_segunda,
+               paciencia=1)
+    assert a.aceptada == 1 and a.rondas == 3
+    assert {len(Y) for Y in vistas} == {len(X)} and np.array_equal(a.X, vistas[1])
+    b = tallar(X, 0.2, np.zeros(len(X) - 1, int), tensiones=(20.0,), aceptar=lambda Y, m: False)
+    assert b.aceptada is None and b.rondas == 0
+
+
+def test_la_trayectoria_del_tallado_llega_a_la_ronda_que_queda():
+    """El video aprieta el amarre con los estados del tallado: la cuerda del motor, sin
+    remuestrear, de la ronda 0 y de cada paso hasta la ronda que queda; la última, remuestreada,
+    es el tallado."""
+    from nudos.fisica.asentar import TALLAR_PASOS, cuerda_tallada, tallar
+    X = _cuerda_en_ondas()
+    vistas = []
+
+    def hasta_la_segunda(Y, m):
+        vistas.append(Y.copy())
+        return len(vistas) <= 2
+
+    tray = []
+    a = tallar(X, 0.2, np.zeros(len(X) - 1, int), tensiones=(20.0,), aceptar=hasta_la_segunda,
+               paciencia=1, trayectoria=tray)
+    assert a.aceptada == 1 and 2 <= len(tray) <= 1 + TALLAR_PASOS
+    assert {len(Y) for Y in tray} == {len(X)}
+    assert np.array_equal(cuerda_tallada(tray[0], 0.2, len(X))[0], vistas[0])
+    assert np.array_equal(cuerda_tallada(tray[-1], 0.2, len(X))[0], a.X)
+    # La cuerda del motor no se remuestrea: se acorta, con el chicote donde lo sostiene la mano.
+    assert np.allclose(tray[-1][-1], tray[0][-1])
+    # Sin cumplir nada, no queda trayectoria.
+    vacia = []
+    tallar(X, 0.2, np.zeros(len(X) - 1, int), tensiones=(20.0,), aceptar=lambda Y, m: False,
+           trayectoria=vacia)
+    assert vacia == []
+
+
+def test_el_chicote_alargado_sigue_su_direccion_y_se_acuesta_en_la_mesa():
+    from nudos.fisica.asentar import CHICOTE_RADIO, alargar_chicote
+    u = np.arange(0.0, 30.0, 0.05)
+    # Hacia arriba o sobre la mesa, derecho.
+    P = alargar_chicote([0, 0, 0.5], [1, 0, 0], u)
+    assert np.allclose(P, np.column_stack([u, np.zeros_like(u), np.full_like(u, 0.5)]))
+    P = alargar_chicote([0, 0, 5.0], [0, 0.6, 0.8], u)
+    assert np.allclose(P[-1], [0, 0.6 * u[-1], 5.0 + 0.8 * u[-1]])
+    # Bajando a 45° desde 10 d de alto: derecho, dobla con CHICOTE_RADIO y sigue sobre la mesa.
+    t0 = np.array([0.0, -1.0, -1.0]) / math.sqrt(2)
+    P = alargar_chicote([3.0, 0.0, 10.0], t0, u, apoyo=0.55)
+    assert np.allclose(np.linalg.norm(np.diff(P, axis=0), axis=1), 0.05, atol=1e-5)   # a lo largo
+    assert P[:, 2].min() == pytest.approx(0.55) and np.allclose(P[:, 0], 3.0)
+    assert np.allclose(P[1] - P[0], 0.05 * t0)
+    assert np.allclose(P[-1] - P[-2], [0, -0.05, 0])                 # sigue sobre la mesa
+    t = np.diff(P, axis=0)
+    t /= np.linalg.norm(t, axis=1)[:, None]
+    giro = np.arccos(np.clip(np.einsum("ij,ij->i", t[:-1], t[1:]), -1, 1))
+    assert 0.05 / giro.max() == pytest.approx(CHICOTE_RADIO, rel=0.01)   # el radio con que dobla
+    # Con la punta cerca de la mesa, dobla más cerrado, pero llega a ella sin entrar.
+    P = alargar_chicote([0.0, 0.0, 1.0], t0, u, apoyo=0.5)
+    assert P[:, 2].min() == pytest.approx(0.5) and np.allclose(P[-1, 2], 0.5)
+    # Con `hacia`, dobla con CHICOTE_RADIO hasta esa dirección y sigue por ella.
+    P = alargar_chicote([0.0, 0.0, 5.0], [1.0, 0.0, 0.0], u, hacia=[0.0, 1.0, 0.0])
+    assert np.allclose(P[1] - P[0], [0.05, 0, 0], atol=1e-3) and np.allclose(P[-1] - P[-2], [0, 0.05, 0])
+    assert np.allclose(P[-1], [CHICOTE_RADIO, CHICOTE_RADIO + u[-1] - CHICOTE_RADIO * math.pi / 2, 5.0])
+
+
+def test_la_cuerda_tallada_tiene_los_nodos_de_la_de_partida():
+    """Una cuerda del motor más corta que (N − 1)·h, con sus tramos de 0,15: cada h desde el firme
+    y, lo que falta, el chicote alargado por donde va."""
+    from nudos.fisica.asentar import cuerda_tallada
+    x = cuerda_recta((0, 0, 0.55), (3, 0, 0.55), h=0.15)          # 21 nodos, 3 d
+    Y, m, sale = cuerda_tallada(x, 0.2, len(x))
+    assert len(Y) == 21 and sale == pytest.approx(1.0)
+    assert np.allclose(Y, np.column_stack([np.arange(21) * 0.2, np.zeros(21), np.full(21, 0.55)]))
+    assert np.allclose(m[:16], np.arange(16) * 0.2 / 0.15)
+    assert np.allclose(m[16:], 20 + (np.arange(16, 21) * 0.2 - 3.0) / 0.2)
+    # Con `u`, a esos largos; con la cuerda tal cual, sus nodos.
+    S = np.arange(21) * 0.15
+    Y, m, sale = cuerda_tallada(x, 0.2, len(x), u=S)
+    assert np.allclose(Y, x) and np.allclose(m, np.arange(21)) and sale == pytest.approx(0.0, abs=1e-12)

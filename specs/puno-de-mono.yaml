@@ -36,6 +36,42 @@ alternativas:
     cuando: >-
       Para que la punta de un cordón no se salga de un ojal. Abulta poco y no adorna.
 
+# Lo que dice la voz en el video (T22, formato v1.14). Texto propio, en tuteo y con el estilo del
+# guion hablado que Gabriel aprobó el 27 nov de 2026 (ver el plan, T22a): directo, sin comparaciones,
+# sin diminutivos ni «así» y sin puntos suspensivos. Cada instrucción dice lo mismo que la ficha: los
+# «por encima» y «por debajo» no cambian. Lo que dice en cada paso y en cada error va en su «voz».
+video:
+  apertura: >-
+    El puño de mono es un remate redondo, y con algo de peso, en la punta de una cuerda: sirve
+    de tirador, de adorno, o para lanzarla más lejos. Te lo enseño en seis pasos, y al final,
+    cómo revisar que quedó bien.
+  materiales: Solo necesitas una cuerda de unos dos metros. Se ata con la punta corta.
+  verificacion:
+    - voz: >-
+        Para revisarlo, mira cada una de las seis caras del puño: se ven tres vueltas que pasan
+        por encima de otras tres.
+      mira: juego-3
+      etiqueta: Tres sobre tres en cada cara
+    - voz: No se ven el nudo simple, ni la punta del chicote.
+      mira: apretar
+      etiqueta: El chicote, escondido
+    - voz: Y la prueba. Aprieta el puño. Queda redondo y firme, y no se deforma.
+      etiqueta: Redondo y firme
+  aplicacion:
+    escena: rama-alta
+    titulo: Por encima de una rama
+    voz: >-
+      El peso del puño de mono lleva la cuerda más lejos: con él la lanzas por encima de una
+      rama alta.
+  # La ficha no tiene «seguridad»: van sus precauciones sobre lanzarlo, como en el amarre cuadrado.
+  seguridad: >-
+    Un cuidado: no le metas una piedra ni nada pesado para lanzarlo más lejos, porque un puño
+    pesado puede herir a quien lo recibe. Y nunca lo lances hacia una persona: lánzalo a un lado
+    de quien lo va a tomar.
+  cierre: >-
+    Ya sabes hacer el puño de mono. Y si solo necesitas un tope rápido en la punta de una
+    cuerda, el que sigue es el ocho.
+
 # Estado de producción (ver «Estado» en docs/formato-spec.md). Gabriel aprobó las imágenes y
 # el texto el 17 de noviembre de 2026, y el nudo pasó el filtro 1 ese mismo día.
 estado: cuerda-ok
@@ -65,30 +101,45 @@ pasos:
     texto: >-
       Pon dos dedos hacia arriba, un poco separados. Sujeta el firme contra la palma y da
       {vueltas} vueltas alrededor de los dedos, de abajo hacia arriba.
+    voz: >-
+      Primero, pon dos dedos hacia arriba, un poco separados. Sujeta el firme contra la palma, y
+      da tres vueltas alrededor de los dedos, de abajo hacia arriba.
     hasta: juego-1
 
   - titulo: Pasa el chicote entre los dedos
     texto: >-
       Pasa el chicote entre los dedos, por arriba, y da una vuelta alrededor de las primeras,
       por la mitad: por delante, por debajo y por detrás.
+    voz: >-
+      Paso 2 de 6. Pasa el chicote entre los dedos, por arriba, y da una vuelta alrededor de las
+      primeras, por la mitad: por delante, por debajo, y por detrás.
     hasta: vuelta-2-1
 
   - titulo: Da {vueltas} vueltas alrededor de las primeras
     texto: >-
       Sigue así, una junto a otra, hasta tener {vueltas}. Cuéntalas: son tantas como en el
       primer juego.
+    voz: >-
+      Ahora sigue, una junto a otra, hasta tener tres. Cuéntalas: son tantas como en el primer
+      juego.
     hasta: juego-2
 
   - titulo: Pasa el chicote por dentro de las primeras
     texto: >-
       Mete el chicote por dentro de las primeras vueltas, junto a un dedo, y da una vuelta
       alrededor de las segundas, por dentro de las primeras.
+    voz: >-
+      Paso 4. Mete el chicote por dentro de las primeras vueltas, junto a un dedo, y da una
+      vuelta alrededor de las segundas, por dentro de las primeras.
     hasta: vuelta-3-1
 
   - titulo: Da {vueltas} vueltas alrededor de las segundas
     texto: >-
       Sigue hasta tener {vueltas}, siempre por dentro de las primeras y por fuera de las
       segundas.
+    voz: >-
+      Fíjate bien: sigue hasta tener tres, siempre por dentro de las primeras, y por fuera de
+      las segundas.
     hasta: juego-3
 
   - titulo: Esconde el chicote y aprieta
@@ -96,6 +147,10 @@ pasos:
       Saca los dedos con cuidado. Haz un nudo simple en la punta del chicote y mételo al centro
       del puño. Aprieta de a poco, vuelta por vuelta, desde el nudo del centro hasta el firme,
       hasta que quede firme y redondo.
+    voz: >-
+      Último paso. Saca los dedos con cuidado. Haz un nudo simple en la punta del chicote, y
+      mételo al centro del puño. Aprieta de a poco, vuelta por vuelta, desde el nudo del centro
+      hasta el firme, hasta que quede firme y redondo. Listo.
     hasta: apretar
 
 # El error con imagen lo construye la plantilla: el tercer juego por fuera del primero, en vez
@@ -111,12 +166,31 @@ error:
     Diste las vueltas del tercer juego por fuera de las primeras, alrededor de todo el puño.
     Nada las sujeta: al sacar los dedos se corren y el puño se deshace. Pásalas por dentro de
     las primeras vueltas.
+  voz: >-
+    El error más común está en el quinto paso: dar las vueltas del tercer juego por fuera de las
+    primeras, alrededor de todo el puño. Nada las sujeta: al sacar los dedos, se corren, y el
+    puño se deshace. Pásalas por dentro de las primeras vueltas.
+  # Lo que se ve en el video (T22): el nudo terminado con el error y lo que le pasa al usarlo.
+  falla: >-
+    El puño se arma con las últimas vueltas por fuera de las primeras, y se sacan los dedos:
+    nada sujeta esas vueltas, se corren y el puño se deshace. Después, el puño bien hecho queda
+    redondo al sacar los dedos.
   otros:
     - titulo: Contar mal las vueltas
       texto: >-
         Si un juego tiene una vuelta de más o de menos, el puño queda chueco y con un lado flojo.
         Cuenta las vueltas de cada juego.
+      voz: >-
+        Otro error es contar mal las vueltas: si un juego tiene una de más o de menos, el puño
+        queda chueco, y con un lado flojo. Cuenta las vueltas de cada juego.
+      falla: Con un juego de cuatro vueltas, al apretarlo, el puño queda chueco y con un lado flojo.
     - titulo: Apretar tirando solo del firme
       texto: >-
         Si tiras solo del firme, las vueltas de adentro quedan flojas y el puño se deforma.
         Aprieta vuelta por vuelta, desde el centro hasta el firme.
+      voz: >-
+        Y no lo aprietes tirando solo del firme, porque las vueltas de adentro quedan flojas, y
+        el puño se deforma. Apriétalo vuelta por vuelta, desde el centro hasta el firme.
+      falla: >-
+        Se aprieta tirando solo del firme: las vueltas de adentro quedan flojas y el puño se
+        deforma.
