@@ -1086,7 +1086,7 @@ Gabriel aprobó el diseño el 28 nov, con la primera tanda en el as de guía (el
     - De 6 a 11 s, la cámara se aleja hasta mostrar la repisa colgada entre los dos postes, con ollas y tazas.
     - Dice: «En la cocina del campamento, dos eslingas de andamio cuelgan una tabla de un palo, y queda una repisa para las ollas, lejos del suelo.» Su seguridad dice que no sostiene personas.
 - **«En la práctica» de los 36 nudos** (Gabriel la aprobó el 27 nov, después de cambiar siete: el ballestrinque, la media llave y dos cotes, el nudo de liberación rápida, el tensor ajustable (el mismo viento, con el nudo de liberación rápida ya hecho en la anilla), el nudo aguja, el pescador y la mariposa alpina, y la palabra «tienda de campaña», que dice la voz la primera vez, y «tienda» después). Cada nudo hace en el campamento lo que dice su ficha, con objetos y dentro de D1: solo los amarres sostienen personas, y aquí ni ellos las muestran. Como en los pilotos, el nudo trabaja (la cuerda floja que se tensa con la carga y el nudo que aguanta, o lo que distingue a ese nudo: el tope que se traba, el nudo que se suelta de un tirón) y después la cámara se aleja hasta mostrar el uso; la escena dura lo que necesite. Las tres de los pilotos son las que eligió Gabriel. Cada nudo tiene su escena en `guion.ESCENAS`, y las de un mismo lugar comparten la utilería, propia y hecha en Blender.
-  - **Los lugares**, con su utilería:
+  - **Los lugares**, con su utilería (su diseño, con el catálogo de cada lugar, está en T22c):
     - `comedor`: un toldo entre dos árboles, con su cumbrera, postes clavados en la tierra y un farol.
     - `tienda`: la tienda de campaña, con sus vientos, sus anillas y sus estacas, un árbol cerca, el perímetro de estacas, el palo de la entrada, una mochila y una colchoneta.
     - `cocina`: la mesa de palos, la repisa colgante, un poste, baldes, sacos y ollas.
@@ -1237,6 +1237,224 @@ Gabriel aprobó el diseño el 28 nov, con la primera tanda en el as de guía (el
     - Gabriel vio tres tonos con esa madera (el de hoy, uno más claro y uno más gris), pidió seguir por la gama de los grises y eligió el gris oscuro, (146, 140, 130), entre un gris neutro, uno plata y ese.
     - Lo usan los palos y todo anfitrión de madera del video, también la utilería de T21e (`aspecto.PALO` y `"palo_textura": "rollizo"` en los ajustes del estudio y del campamento, que lee `anfitrion`). `test_los_palos_del_video_no_se_confunden_con_la_mesa` comprueba que el palo es menos de la mitad de saturado que la mesa, y `test_blender_dibuja_los_cuadros_del_video` dibuja ahora un palo, así que falla si un nodo del material no existe. Las fichas no cambian, porque las dibuja `render/blender/escena.py`.
   - **Los ahorcados, apilados y por encima del firme.** El primer ahorcado pasaba por debajo del firme del ballestrinque de inicio, y los tres iban en una banda plana, uno junto al otro. Eso viene de la plantilla (el tallado de T15e), así que también está en la ficha. Se arregla en su propia sesión, con el filtro 1, y después se vuelve a dibujar la previa del amarre.
+
+#### T22c: La utilería de «En la práctica» (diseño del 28 nov, para que Gabriel lo apruebe)
+
+**De dónde sale.** Al ver las previas de T22b (28 nov), Gabriel pidió que el as de guía se monte en un árbol y se coloque el toldo, y que el amarre cuadrado arme una mesa, con una pata explicada y el resto en cámara rápida. Preguntó también si no habría que diseñar muchos modelos, como el toldo o el árbol: sí hacen falta, y nadie los tenía asignados. T21e anima la cuerda con su utilería en el motor, donde son sólidos simples, y T22b la monta en el video. Este diseño dice cómo se ve cada objeto de los 9 lugares, cómo se hace, su escala, su forma para el motor y el orden. No hay código: Gabriel lo aprueba antes. La página de prueba de los pilotos está abajo.
+
+**Las bases.**
+- **La escala.** La escena va en diámetros de la cuerda (1 d = 8 mm): 1 cm son 1,25 d y 1 m son 125 d. Un árbol de 12 m mide 1500 d, y la toma de lejos de un lugar queda a unos 600 d del nudo.
+- **La tierra es el plano z = 0,** la mesa del motor.
+  - De lejos, el suelo es el del HDRI J&E Gray 02 proyectado sobre la tierra desde donde se tomó la foto, a unos 1,7 m de alto (se ajusta con la prueba). Cada punto de la tierra toma el color del HDRI en su dirección desde ese punto. Así el pasto, con las sombras largas de los eucaliptos, sigue sin costura hasta el fondo, y se mueve como suelo cuando la cámara se mueve: el HDRI solo, al infinito, se correría con la cámara.
+  - La tierra recibe las sombras de la utilería. Su color es el del HDRI dividido por la luz que recibe sin sombras, que se calcula del mismo HDRI: donde nada la tapa se ve como en la foto, y donde la tapa un objeto, más oscura.
+  - De cerca, en unos 3 m alrededor del nudo, va una tierra propia que se funde con la proyectada: pasto corto con hojas secas de eucalipto, como el del HDRI, con relieve, y briznas de pasto en 3D en el metro que ve la toma de cerca.
+  - Cada lugar se arma alrededor del punto desde donde se tomó el HDRI, que es donde la proyección se ve bien.
+- **El sol queda fijo en cada lugar.** El giro del HDRI pone su sol (21° de alto, entre los árboles) atrás a la izquierda de la toma de lejos, como el campamento de hoy (−125°). Las escenas de un mismo lugar comparten el giro, así que las sombras caen igual en todas.
+- **Tres maneras de hacer un objeto:**
+  1. **En código, en Blender** (`render/blender/utileria.py`): la forma con mallas y modificadores, y el material con nodos, como la madera y los palos de hoy (`material_madera`, `material_palo`). Así va todo lo que toca la cuerda, porque su forma tiene que ser la misma que la del motor: los palos, los postes, las estacas, los aros de metal, la mesa, la repisa, el trípode, el asta, la tienda y la lona.
+  2. **En código, con una textura CC0 de Poly Haven:** la corteza de los árboles, la tierra de cerca y los troncos. Hechas en código se ven falsas de cerca.
+  3. **Un modelo CC0 de Poly Haven:** lo que no toca la cuerda y es difícil de hacer bien en código. Son las ollas de peltre, el farol, el fogón de piedras, las matas de pasto y los objetos que visten cada lugar.
+  - Cada descarga se le pide a Gabriel antes, y queda en `config/recursos.yaml` con su fuente, su licencia y su huella, en `recursos/` (fuera de git). La lista está abajo, por etapas. Si Gabriel no quiere alguna, ese objeto va en código.
+- **De cerca y de lejos.** En los primeros 3 s, la cámara está a 20 u 80 cm del nudo; después se aleja hasta 4 u 8 m.
+  - Cada escena dice su foco, el lugar del nudo. Lo que está a menos de 1 m de él va con todo el detalle: la corteza con relieve de verdad (la malla subdividida en la banda del nudo, unos 2 mm por lado), la veta y las astillas de la madera, el metal de un ojal, el tejido de la lona y el pasto en 3D.
+  - Lo demás va de lejos: la forma simple y la textura, con el relieve solo en el sombreado y sin briznas.
+- **El campamento está armado con los nudos del libro.** La mesa lleva un amarre cuadrado en cada junta, los vientos de la tienda llevan el nudo de liberación rápida en la anilla y el tensor ajustable en la estaca, el perímetro lleva un ballestrinque en cada estaca y el asta sus dos amarres redondos.
+  - Son copias quietas del nudo apretado de cada ficha (con el motor), con la trenza. Una copia se coloca con un giro, nunca con un espejo, que cambiaría el nudo.
+  - Solo se mueve el nudo del video, y en cada escena va en la cuerda del video. Las otras cuerdas van en otros colores (crema, naranja, verde), para que el nudo del video se distinga.
+- **Las cuerdas de utilería** (la cumbrera, los vientos, el tendedero, la driza, el perímetro) son cuerdas quietas a lo largo de una curva: una recta si están tensas, una catenaria si cuelgan. Se dibujan con la trenza (`malla_trenza`), y de lejos con un tubo y la trenza en la textura. Fuera de lo que simula el motor, la cuerda del nudo sigue por una de ellas, hacia `Aplicacion.hacia`.
+- **Lo que se mueve:**
+  - **Lo que mueve el motor (T21e):** los cuerpos rígidos van en `movimientos` (los troncos, el balde, el saco, la tabla, la olla que se apoya, los palos que llegan a la mesa y el farol que se mece) y las telas en `deformables` (el toldo que se coloca).
+  - **Lo que mueve el viento,** sin física: la bandera, la ropa del tendedero, el toldo ya armado de lejos, el fuego y el agua. Cada uno es una onda que es función del tiempo del cuadro, como las tarjetas. T22b dibuja cada cuadro por separado, así que nada puede depender del cuadro anterior.
+- **Cómo pasa a T21e y a T22b:**
+  - `nudos/utileria.py` (nuevo): el catálogo, con cada objeto y sus medidas en d, y su forma de choque como datos; y los lugares, con dónde va cada objeto.
+  - `nudos/escenas.py` (de T21e, en su diseño): el foco de cada escena, las anclas y la carga, sobre los objetos de su lugar.
+  - `render/blender/utileria.py` (nuevo): arma cada objeto en Blender desde sus datos, con su material, y la tierra. Lo llama `render/blender/video.py` (T22b) en las escenas del campamento.
+  - El nombre de cada objeto es el mismo en `utileria`, `movimientos` y `deformables`.
+
+**Las formas de choque.** Es lo que el motor necesita de cada objeto que toca la cuerda: primitivas en d, abiertas en las puntas como las de hoy, que el motor mete `adentro` diámetros.
+- **Cilindro** (`contacto.cilindro`, ya existe): palos, postes, estacas, troncos, ramas, la cumbrera tensa, las puntas de la pañoleta y la boca del saco.
+- **Sólido de revolución** (`solidos.revolucion`, ya existe): el tronco del árbol con su radio a lo largo, el tronco disparejo, el balde, la roldana con su ranura y el destorcedor.
+- **Toro,** una revolución de un círculo (hace falta cerrar el perfil): el ojal del toldo, la anilla de la tienda y los ojos del destorcedor.
+- **Barrido,** un tubo a lo largo de una curva (nuevo, en `solidos`): el mosquetón, los ganchos y el asa del balde.
+- **Extrusión** (`solidos.extrusion`, ya existe): el tablón, las mejillas de la roldana y la cornamusa de hoy.
+- **La tierra:** el plano z = 0 de siempre. T21e decide si lleva el roce de la tierra en vez del de la madera.
+- Lo que no toca la cuerda no tiene forma de choque: las ollas, la tienda, la mochila, la ropa y el fuego.
+
+**Lo que se repite entre lugares.**
+
+| Objeto | Medidas | Cómo se hace | De cerca | Choque | Dónde |
+|---|---|---|---|---|---|
+| Árbol (eucalipto) | tronco de 20 a 30 cm (25 a 37,5 d) y 12 m; ramas desde 5 m | código: el tronco curvo, la base ensanchada y el relieve, con la textura `eucalyptus_bark` (la de los eucaliptos del fondo). La copa, con hojas en tarjetas, solo en el lugar de los árboles; en los demás, el tronco sale del cuadro | la corteza con relieve en la banda del nudo | revolución, en el tramo del nudo | comedor, tienda, leña, árboles |
+| Palo (rollizo pelado) | 3, 4 y 4,8 cm (r 1,875, 2,5 y 3 d), de 0,8 a 3 m | código: un cilindro apenas irregular, de la madera clara de los anfitriones, con veta, nudos y testas con anillos | la veta, astillas en las testas | cilindro | cocina, comedor, fogón, asta, arroyo, almacén |
+| Poste clavado | 7 a 8 cm (8,75 a 10 d), de 1,2 a 2 m afuera | código: el palo con corteza a medias y la tierra removida al pie | la tierra al pie | cilindro | comedor, cocina, leña, almacén |
+| Estaca | 2,4 cm (r 1,5 d), de 25 a 50 cm afuera | código: la cabeza aplastada por los golpes y la tierra al pie | la cabeza | cilindro inclinado | tienda, comedor, asta |
+| Tronco con corteza | de 7 a 25 cm, de 0,4 a 1,5 m | código, con la textura `bark_brown_02` y las testas con anillos | la corteza | cilindro o revolución | leña, fogón |
+| Cuerda de utilería | 8 y 12 mm (1 y 1,5 d) | código: la trenza de hoy a lo largo de una recta o una catenaria | — | cilindro, si la toca el nudo | todos |
+| Copia de un nudo | la de su ficha | el nudo apretado de la ficha (motor), quieto | — | — | todos |
+| Lona (el toldo y la lona de la leña) | 3 × 3 m y 2 × 1,5 m | código: una tela de 1 mm, igual por las dos caras, con el tejido en el relieve, el dobladillo y los ojales. Su forma la da T21e si se mueve; si está quieta, se calcula una vez (una malla de resortes en numpy) | el tejido | la tela es de T21e; los ojales, toro | comedor, leña, almacén |
+| Ojal | 2,6 cm por fuera, 1,6 cm por dentro (2 d), 3 mm | código: latón | el metal | toro | comedor, leña |
+| Anilla | 3 cm, de alambre de 4 mm (r 0,25 d), en una cinta cosida | código: acero | el metal | toro | tienda |
+| Gancho | alambre de 5 mm (r 0,3 d), 8 cm, en S o en J | código: acero | — | barrido | tienda, árboles, almacén, fogón |
+| Olla de peltre | de 16 a 24 cm (20 a 30 d) | modelo `pot_enamel_01`, en varios tamaños y colores | — | — | cocina, fogón, comedor |
+| Taza de peltre | 8 cm | código (una revolución con su asa), con el peltre de la olla | — | barrido, el asa, si cuelga | cocina, comedor, árboles |
+| Farol | 26 cm | modelo `Lantern_01` | — | barrido, el asa | comedor, árboles |
+| Balde | 28 cm de ancho y 26 de alto | código: plástico, con el asa de alambre | — | revolución y barrido | cocina, arroyo |
+| Piedras | de 10 a 40 cm | modelo `rock_moss_set_01` | — | — | fogón, arroyo |
+| Matas de pasto | — | modelo `grass_bermuda_01`, esparcido con nodos de geometría | en el metro del foco | — | todos |
+
+**Los lugares.** En cada uno, cómo se arma, dónde va el nudo de cada escena (el foco) y sus objetos propios.
+
+- **Comedor** (8 escenas). Dos árboles, A (20 cm) y B (25 cm), a 5,5 m (687 d), con la cumbrera a 1,9 m (237 d).
+  - **El toldo,** de 3 × 3 m (375 d de lado) y verde oliva, va en rombo sobre la cumbrera: su diagonal (4,24 m) a lo largo de ella, con las dos esquinas de la cumbrera sujetas con un prusik cada una. Las otras dos esquinas bajan a 0,9 m (112 d), una a cada lado:
+    - la de un lado va a un poste clavado de 7 cm, con su cuerda pasada por el ojal y el simple en la punta;
+    - la del otro lado lleva una cuerda gruesa (12 mm) que no alcanza al árbol C (30 cm), y la une la vuelta de escota con un cordel de 8 mm;
+    - un ojal en medio de un borde lleva la cuerda de algodón con su refuerzo.
+  - **Bajo el toldo,** una mesa de palos como la de la cocina, con tazas y un termo, y el farol colgado de la cumbrera sobre ella, con su cordel, el ocho doble y un mosquetón (10 × 6 cm, aluminio).
+  - **Los focos:**
+    - as de guía: en el árbol A, a 1,9 m; la gaza rodea el tronco y la cumbrera sale hacia B (la manera (a), abajo);
+    - tensor: en el árbol B; el tensor queda a 60 cm del tronco, y el chicote rodea el tronco y baja;
+    - prusik: en la cumbrera, a 30 cm de la esquina cercana a A;
+    - pescador doble: en el anillo de ese mismo prusik;
+    - ocho doble: en el cordel del farol, a 1,2 m;
+    - simple: en el ojal de la esquina del poste;
+    - vuelta de escota: a medio camino entre la otra esquina y el árbol C;
+    - refuerzo de cabo: en el ojal de en medio del borde.
+  - La cumbrera mide lo que la cuerda del nudo de cada video: 8 mm, salvo en el prusik y el pescador doble, que llevan la gruesa de la ficha del prusik (12 mm).
+- **Tienda** (8 escenas). Una tienda canadiense de lona caqui, la que piden las escenas, con un palo en la entrada: 2,2 × 1,8 m y 1,5 m de alto (275 × 225 × 188 d), con paredes de 30 cm.
+  - **Su armazón:** dos palos parados de 2,4 cm (r 1,5 d), el de la entrada y el de atrás, y una cumbrera de lona. La puerta va con sus dos hojas recogidas y atadas.
+  - **Ocho vientos de 8 mm,** dos de lo alto de los palos y seis de los aleros. Cada uno lleva su anilla en la tienda, con el nudo de liberación rápida, y su estaca a 1,2 m, con el tensor ajustable. Hay dos que no: uno de atrás va al árbol cercano (20 cm, a 2 m de la tienda), con la media llave y dos cotes, y uno de un lado se rompió y está unido con el pescador.
+  - **El perímetro:** 8 estacas de 2,4 cm y 50 cm afuera, a 2,5 m de la tienda, con la cuerda a 40 cm de alto y un ballestrinque en cada estaca.
+  - **En el palo de la entrada:** un gancho a 1,3 m con la pañoleta, que lleva la cabeza de turco en sus dos puntas; del otro lado, a 1,1 m, la presilla de alondra con el cordón y la linterna (una linterna de 6 V con asa). Junto a la entrada están la mochila (35 × 25 × 60 cm, en código) y la colchoneta enrollada (60 cm, de 15 de grueso, de espuma con relieve), con su rizo.
+  - **Los focos:**
+    - ballestrinque: en una estaca del perímetro;
+    - cabeza de turco: en las puntas de la pañoleta, bajo el gancho;
+    - rizo: encima de la colchoneta;
+    - pescador: en medio del viento roto;
+    - media llave y dos cotes: en el árbol, a 1 m;
+    - nudo de liberación rápida: en la anilla de un alero;
+    - tensor ajustable: en la estaca del mismo viento;
+    - presilla de alondra: en el palo de la entrada, a 1,1 m.
+- **Cocina** (5 escenas).
+  - **La mesa de palos** (1,2 × 0,8 m y 75 cm de alto):
+    - cuatro patas y cuatro travesaños de 4 cm (r 2,5 d, la cruz de la ficha), con un amarre cuadrado en cada una de las 8 juntas;
+    - las 8 juntas son iguales: la pata parada, el travesaño acostado por fuera y el amarre en el mismo sentido, de modo que cada una es la primera girada alrededor de la vertical. Así T21e ata una y repite sus cuadros en las demás. Los travesaños largos van a 70 cm y los cortos a 65 cm, para que no choquen en la esquina;
+    - el tablero, de palos de 3 cm sobre los travesaños largos, atados con un cordel quieto;
+    - en un lado largo, dos diagonales de 4,8 cm (r 3 d, la cruz de su ficha), cruzadas con el amarre diagonal;
+    - encima, ollas, una tabla de picar y verduras.
+  - **La repisa:** dos postes de 8 cm a 1,4 m uno del otro, con un palo de 4 cm atravesado a 1,4 m (a la altura del pecho), en una muesca de cada poste y atado con unas vueltas de cordel. La tabla de la ficha (9,6 × 2,4 cm, de 1 m de largo) cuelga 35 cm más abajo, con una eslinga en cada punta (el nudo y su espejo) y sus cuerdas hasta el palo. Encima van tazas y ollas chicas.
+  - Sacos, baldes y un bidón de agua.
+  - **Los focos:**
+    - amarre cuadrado: en la junta de una pata con su travesaño largo, a 70 cm;
+    - amarre diagonal: en el cruce de las diagonales;
+    - eslinga de andamio: en una punta de la tabla;
+    - ballestrinque doble: en un poste de la repisa, a 1,2 m, con el balde abajo;
+    - constrictor: en la boca del saco (30 × 45 cm, de manta), que sube colgado del palo de la repisa.
+- **Fogón** (el amarre trípode).
+  - Un círculo de piedras de 90 cm (el modelo `stone_fire_pit`) con leña cruzada, brasas y llamas. Las llamas son tarjetas con un ruido que cambia con el tiempo y brillo propio, y alumbran poco de día.
+  - El trípode: tres palos de 4 cm y 1,8 m, abiertos, con el amarre trípode a 1,5 m. De su centro cuelga una cadena con un gancho y la olla de 24 cm.
+  - Tres troncos alrededor para sentarse.
+  - El foco va en el amarre.
+- **Asta** (4 escenas).
+  - **El asta:** dos palos de 4 cm y 3 m, traslapados 60 cm y unidos con dos amarres redondos, que dan 5,4 m (675 d). Va clavada en la tierra, con tres vientos a estacas que llevan copias del tensor ajustable.
+  - **Arriba,** la roldana: una polea de 5 cm en su caja, colgada de un cáncamo, con una abertura de 1,2 cm, por la que no pasa el ocho (unos 2,5 cm). La driza de 8 mm sube por ella y baja.
+  - **Abajo,** la cornamusa de la ficha (12,8 cm) a 1,2 m, y el destorcedor de la ficha (3,2 cm) en la driza, con la bandera (0,9 × 1,5 m) enganchada. La bandera ondea con la onda del viento.
+  - **Los focos:**
+    - ocho: en la punta de la driza; la cámara sube hasta la roldana;
+    - nudo aguja: en el destorcedor;
+    - amarre redondo: los dos amarres, en los 60 cm en que se traslapan los palos (a 2,5 y 2,9 m);
+    - vuelta de cornamusa: en la cornamusa.
+- **Leña** (5 escenas).
+  - La pila de leña partida (1,5 × 0,6 × 0,8 m) va bajo una lona café de 2 × 1,5 m. Tres esquinas de la lona llevan piedras encima, y la cuarta va a un poste de 7,2 cm (r 4,5 d, el de la ficha del fugitivo).
+  - Un tocón con el hacha, troncos sueltos y un atado de leña menuda.
+  - Una rama de un árbol cercano, a 3 m de alto, por donde pasa la cuerda que levanta el tronco y el atado.
+  - **Los focos:**
+    - as de guía español: en un tronco de 10 cm que está en el suelo, con una gaza en cada punta; la cuerda sube a la rama;
+    - arnés de hombre: en la cuerda atada a un tronco de 15 cm (con una copia de la vuelta de braza), con tres gazas;
+    - silla de bombero: en un tronco disparejo, de 12 cm en una punta y 7 en la otra;
+    - vuelta de braza: en el atado de leña (7,2 cm, el poste de su ficha, de 42 cm de largo);
+    - fugitivo: en el poste de la lona.
+  - Los troncos se eligen para que quepan en las gazas de la ficha. Si una no alcanza, T21e la agranda, como la del as de guía.
+- **Árboles** (3 escenas).
+  - Dos árboles de 30 cm, a 4 m uno del otro, con el tendedero a 1,7 m.
+  - En el tendedero, ropa con sus prensas: una camisa, una toalla, medias y una pañoleta. La ropa es una tela quieta con su caída, que se mece con la onda del viento. También cuelgan una bolsa de tela, una taza y el farol, cada uno de un gancho.
+  - En uno de los árboles, una rama de 10 cm a 3,5 m, con la copa encima.
+  - **Los focos:**
+    - mariposa alpina: en las gazas del tendedero;
+    - margarita: en medio del tendedero largo;
+    - puño de mono: en la punta de la cuerda, que vuela por encima de la rama.
+- **Arroyo** (la eslinga de barril).
+  - Un cauce de 1,5 m de ancho y 40 cm de hondo cruza la escena, con agua que corre (una superficie con una onda que avanza, transparente y con reflejos), piedras y orillas de tierra y pasto. El lecho lleva la textura `river_small_rocks`.
+  - Un puente de dos palos de 10 cm y 3 m, con un piso de palos de 4 cm atados con un cordel quieto y una baranda.
+  - El balde está en la orilla, bajo el puente, y la cuerda sube hasta el puente.
+- **Almacén** (el adujado).
+  - Un perchero: dos postes de 8 cm y una viga de 6 cm a 1,8 m, con cinco ganchos y cuerdas adujadas colgadas (copias del adujado, de colores), bajo un toldo chico.
+  - Cajas de madera y herramientas.
+  - El foco va en la cuerda adujada de un gancho, que cae a la tierra.
+
+**El as de guía: dos maneras de «montarlo en un árbol y colocar el toldo».** Las dos caben en el comedor:
+- **(a) La cumbrera (la que propongo):** el as de guía ata la cumbrera al árbol A, y después el toldo se coloca sobre ella y se tensa. Es el orden que dijo Gabriel (primero el nudo en el árbol, después el toldo) y el uso clásico: la cumbrera, con el as de guía en un árbol y el tensor en el otro. A T21e le pide que la tela se apoye en la cuerda.
+- **(b) La esquina** (como lo entendió T21e): el as de guía ata al árbol la cuerda de una esquina del toldo, y el toldo se coloca al tensarla, colgado de la punta del cabo. Le pide menos al motor. Con (b), la esquina va a un árbol de 20 cm y la vuelta de escota pasa a la otra esquina.
+- En las dos, la gaza rodea un tronco de 20 cm, y la voz cambia «poste» por «árbol».
+
+**Los anfitriones de la ficha y los de la escena.** En 27 de los 36, la escena tiene la misma medida que la ficha, o el nudo no lleva anfitrión, así que el nudo apretado de la ficha se coloca tal cual. En nueve, la escena pide otra cosa:
+
+| Nudo | En la ficha | En la escena | Qué hace falta |
+|---|---|---|---|
+| As de guía | la gaza para un poste de 3,5 d | un tronco de 20 cm (25 d) | poses nuevas, ya en T21e |
+| Media llave y dos cotes | poste de 4 cm (r 2,5 d) | árbol de 20 cm (r 12,5 d) | el mismo trazado con otro radio |
+| Tensor | poste de 3,2 cm (r 2 d) | árbol B, de 25 cm (r 15,6 d) | el mismo trazado con otro radio |
+| Ballestrinque doble | poste de 2,4 cm (r 1,5 d) | poste de 8 cm de la repisa (r 5 d) | el mismo trazado con otro radio; o un palo de 2,4 cm, que se ve como un palo de escoba |
+| Nudo de liberación rápida | poste de 3,2 cm (r 2 d) | anilla de alambre de 4 mm (r 0,25 d) | anfitrión nuevo, ya en el plan de T22a |
+| Eslinga de barril | barril de 9,6 × 8 cm (r 6 d) | balde de 28 × 26 cm (r 17,5 d) | la misma plantilla con otro barril; o un tarro de 9,6 cm, que no es un balde |
+| Refuerzo de cabo | cabo de 4,8 cm (r 3 d) | cuerda de algodón de 1,2 cm | la ficha a ¼ de escala: el cordel queda de 2 mm. No hay carga, así que no hace falta el motor |
+| Rizo | las dos puntas sobre la mesa | alrededor de una colchoneta de 15 cm | la cuerda que rodea la colchoneta, con el mismo rizo encima (T21e) |
+| Cabeza de turco | el anillo de la ficha | sobre las dos puntas de la pañoleta | que las puntas quepan en el anillo (se mide cuando entre el paso del anillo, T8) |
+
+Recomiendo la medida de la escena en todos: con la de la ficha se ven falsos.
+
+**El orden.**
+1. **La base:**
+   - `nudos/utileria.py` y `render/blender/utileria.py`;
+   - la tierra (la proyectada, la de cerca y el pasto) y el sol de cada lugar;
+   - las cuerdas de utilería y las copias de los nudos;
+   - `python -m nudos prueba-utileria [lugar ...]`, con una página de prueba por lugar, de cerca y de lejos, en el campamento.
+2. **Los pilotos,** con lo que pidió Gabriel el 28 nov:
+   - **el comedor del as de guía:** los árboles A, B y C, la cumbrera, el toldo armado con sus ojales, el poste y los dos prusiks. El toldo que se coloca lo simula T21e (`deformables`), y la utilería le da sus ojales y su forma armada de lejos;
+   - **la mesa del amarre cuadrado,** en la cocina: las patas, los travesaños, el tablero, las diagonales y las ollas. Los palos tienen nombre (`pata-1`, `travesano-largo-1`…), para que lleguen a su lugar con sus `movimientos` en la cámara rápida;
+   - **la repisa de la eslinga de andamio,** en la cocina: los postes, el palo, la tabla, las ollas y las tazas.
+   - Punto de control: la página de prueba de los pilotos, con las texturas y los modelos que Gabriel apruebe.
+3. **Los demás lugares,** por cuántas escenas tienen: la tienda (8), el resto del comedor (6), la leña (5), el asta (4), los árboles (3), el resto de la cocina (2: el balde en el poste y el saco), y el fogón, el arroyo y el almacén (1 cada uno). Cada lugar con su página de prueba.
+
+**Las descargas** (Poly Haven, CC0), por etapa. Las medidas son las de 2K:
+- **Para los pilotos** (unos 65 MB):
+  - `eucalyptus_bark`, la corteza de los árboles, que es la de los eucaliptos del fondo (21 MB);
+  - `leafy_grass`, la tierra de cerca (34 MB);
+  - `grass_bermuda_01`, las matas de pasto (5 MB);
+  - `pot_enamel_01`, las ollas de peltre (6 MB).
+- **Para los demás** (unos 140 MB):
+  - `Lantern_01`, el farol (3 MB);
+  - `stone_fire_pit`, el fogón (10 MB);
+  - `rock_moss_set_01`, las piedras (3 MB);
+  - `river_small_rocks`, el lecho del arroyo (23 MB);
+  - `bark_brown_02`, los troncos (17 MB);
+  - `pastic_torch_6v`, la linterna (5 MB);
+  - `hessian_230`, el saco (45 MB);
+  - para vestir los lugares: `hatchet`, `tree_stump_01`, `wooden_crate_02` y `folding_wooden_stool` (de 7 a 11 MB cada uno).
+
+**Lo que cuesta.**
+- **El render:** con la utilería, un cuadro del campamento cuesta más que hoy (3,3 s en 4K con EEVEE): unos 5 s, por medir. Llevan utilería la aplicación (unos 12 s) y quizás el cierre, que hoy es la mesa en el campamento y decide T22b. Son de 1 a 2 h más por nudo, y unos 2 días más para los 36.
+- **El trabajo:** la base y los pilotos son una tarea L, con el modelo grande, porque es diseño. Los demás lugares son de S a M cada uno, y pueden ir en paralelo, en sus worktrees, uno por lugar.
+
+**La página de prueba de los pilotos** (28 nov). Se hizo con un script fuera del repositorio, sin descargas: la corteza, la tierra y las ollas en código. `prueba-utileria` llega con T22c.
+
+**Lo que decide Gabriel en este punto de control:**
+1. El diseño: el catálogo, la tierra, las tres maneras de hacer cada objeto y el orden.
+2. El as de guía: la cumbrera (a), que propongo, o la esquina (b).
+3. Los nueve nudos cuya escena pide otra medida que su ficha.
+4. Las cuatro descargas de los pilotos (unos 65 MB).
+5. La bandera del asta: la de Costa Rica (las franjas, sin el escudo) o la del grupo.
+6. Los colores de la pañoleta del grupo, para la cabeza de turco y el tendedero.
+7. Los colores: el toldo verde oliva, la tienda caqui y la lona de la leña café.
 
 #### Los repositorios sugeridos: qué se usa y por qué
 
