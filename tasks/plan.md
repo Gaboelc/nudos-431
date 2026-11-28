@@ -1092,7 +1092,12 @@ La cámara (las paradas y la aceleración) es de T22.
   - **Un choque, arreglado:** dos corridas a la vez (la previa de un nudo y las voces de otro) revisaban sus locuciones en la misma carpeta y con los mismos nombres (`revision/guion/_oir/oir-<k>.wav`), y una borraba los archivos de la otra. Ahora `prueba_sonido._se_entiende` usa una carpeta propia en cada llamada.
 - **La memoria, arreglada:** la primera previa del as de guía se quedó sin memoria a la mitad del estudio, con otras sesiones corriendo la suite y construyendo el amarre trípode. Los grupos de procesos del video (las mallas, la composición, las tarjetas y los dos de `video.py`) arrancaban sin `OPENBLAS_NUM_THREADS=1`, y cada proceso comprometía 1,5 GB al importar numpy: 1528 MB medidos, y 50 MB con el arreglo. Ahora arrancan con `procesos._Contexto()`, como los de construir y `referencia`. La previa volvió a correr desde el cuadro donde quedó.
 - **Las fichas no cambian:** con `referencia` desde un worktree de `main` (5b8a2fb) y con el código nuevo, las dos con three.js el mismo día, `comparar` da los 36 nudos iguales.
-- **Pruebas:** `tests/test_montaje.py` (la cámara sin paradas y con su retraso, el horario de la voz, el pulso, las frases de la seguridad, los subtítulos, el recorte de los cuadros quietos, el vidrio y la cámara equivalente) y, en `tests/test_tarjetas.py`, la página del video y Edge dibujando las tarjetas con su vidrio y la ✓ que sigue su punto. La suite entera pasa: 1000 pruebas.
+- **Pruebas:** `tests/test_montaje.py` (la cámara sin paradas y con su retraso, el horario de la voz, el pulso, las frases de la seguridad, los subtítulos, el recorte de los cuadros quietos, el vidrio y la cámara equivalente) y, en `tests/test_tarjetas.py`, la página del video y Edge dibujando las tarjetas con su vidrio y la ✓ que sigue su punto. La suite entera pasa: 1002 pruebas, con las del volteo y del cierre.
+- **Las previas del punto de control** (28 nov), en `build/videos/<slug>/` del worktree:
+  - El as de guía: el video de 2:57 (24 MB) y el reel de 45 s (8 MB). El amarre: el video de 3:21 (28 MB) y el reel de 52 s (9 MB).
+  - En 960 × 540 y 540 × 960 a 30 fps, con EEVEE a 16 muestras y la 4070 compartida con otras sesiones: de 0,6 a 1,4 s por cuadro en el estudio y de 1 a 3,8 s en el campamento. Las tarjetas, de 7 a 15 min por video, con tres o cuatro Edge a la vez.
+  - El audio, a −14,3 LUFS (los reels, −14,6 y −14,5) y con el pico en −1,3 dBFS o menos.
+  - Al verlas se arreglaron tres cosas: la memoria de los procesos, el volteo de la revisión y el cierre (arriba). Cada arreglo volvió a dibujar solo los cuadros que cambiaron.
 
 #### Los repositorios sugeridos: qué se usa y por qué
 
