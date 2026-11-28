@@ -1135,7 +1135,10 @@ Gabriel aprobó el diseño el 28 nov, con la primera tanda en el as de guía (el
 - **El toldo** (`toldo`, `animar.aplicacion`): el nudo apretado con un poste clavado de radio 3,5 d en la gaza y el cabo alargado 40 d, flojo en una comba sobre la tierra. La mano del toldo tira hacia arriba, a 35°, hasta los 30 N: el cabo se tensa, la mano se detiene y la gaza sigue alrededor del poste (7,3 s), sin fallas ni brincos, con el largo a ±0,14 %.
 - **Para T22b:** los cuadros van como `Animado` (los de `animar_error` y `terminar_con_error`) o como `Usado`, con la utilería en mallas con nombre (`utileria`, como las de `mallas_anfitrion`) y sus `movimientos` por cuadro; la aplicación dice cuántos nodos se agregan al cabo (`alargado`). La vuelta atrás del error la arma T22b con los mismos cuadros al revés.
 - **`prueba-falla`** (`nudos/prueba_falla.py`) y **`tests/test_falla.py`**.
-- **Lo que falta de la tanda:** las previas de `prueba-falla`, la suite entera, `referencia` antes y después con `comparar`, y el punto de control con las previas.
+- **Las previas** (`build/falla/as-de-guia/` del worktree): `error.mp4`, `terminar.mp4`, `falla-bien.mp4`, `falla-mal.mp4` y `aplicacion.mp4`, sin fallas de `comprobar`. La cámara encuadra el `encuadre` del error, el nudo terminado o la cuerda a menos de 11 d del poste. **Gabriel aprobó las previas del as de guía el 28 nov.**
+- **La suite entera pasa** (986 pruebas, con `-n 4 --dist loadfile`).
+- **Lo que hay que mirar en la segunda tanda:** el motor no da exactamente lo mismo dos veces en los tramos largos. Dos corridas del terminado con el error parten de las mismas poses y se separan de a poco (3·10⁻⁶ d en el primer cuadro, 1 d al final). En una, el paso 7 no pasa de 140 d/s²; en la otra, la punta del chicote, que lleva la mano, frena de 7,7 a 4,2 d/s en un cuadro, con 388 d/s²: un brinco, apenas sobre el umbral (360).
+- **Lo que falta de la tanda:** `referencia` antes y después con `comparar`. La de «antes» se cayó dos veces por falta de memoria (la máquina llena con los procesos de otras sesiones); se corre sola, con `NUDOS_PROCESOS=4` y `--impresores 3`.
 
 #### T22: El video completo
 

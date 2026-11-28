@@ -95,7 +95,9 @@ El orden lo eligió Gabriel el 23 nov: primero las dos pruebas de concepto, en r
       - [ ] La primera tanda, el as de guía entero (Gabriel, 28 nov: primero con él): su error y su vuelta atrás, su terminado con el error, su falla con el poste y su aplicación (el toldo), con `prueba-falla`
         - [x] El motor los arma sin fallas, brincos, picos ni temblores: el bien hecho aguanta y el del error se deshace (28 nov; el detalle, en el plan)
         - [x] Las previas del error, del terminado con el error y del uso con el error y bien hecho, y la suite entera (986 pruebas) (28 nov)
-        - [ ] La previa del toldo, y `referencia` antes y después con `comparar`
+        - [x] La previa del toldo (28 nov)
+        - [ ] `referencia` antes y después con `comparar` (se cayó por falta de memoria: correrla sola)
+        - [ ] El paso 7 del terminado con el error dio un brinco en una corrida (388 d/s² en la punta) y ninguno en otra: el motor no da lo mismo dos veces en los tramos largos (en la segunda tanda)
       - [x] Punto de control: Gabriel aprobó las previas del as de guía (28 nov)
       - [ ] La segunda tanda, los cuerpos: la eslinga (con sus fotos: su terminado con el error, sus tres fallas y la repisa) y el amarre (cuando entre el tallado de T15e: su error, sus dos fallas y la mesa)
         - [ ] Antes, el paso a paso de la eslinga con el largo fijo: la cuerda del video mide lo que pide el paso 3 (131,8 d) y el 4 dibuja 115,4, así que al terminar sobran 16,4 d de cola que el apretado del video no sabe llevar. Se arregla en el motor, solo en el modo «atar» (Gabriel, 28 nov: «En el motor»; la ficha, publicada, no cambia). Cuando se ate sin fallas en `comprobar` ni en `calidad`, avisarle a T22b
