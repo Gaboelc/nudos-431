@@ -316,3 +316,46 @@ def test_un_cambio_de_toma_al_empezar_no_tira_la_camara_lejos():
     assert abs(r.blanco[0, 0]) < 1.5 and 30.0 < r.distancia[0] < 45.0
     a = np.linalg.norm(np.diff(r.posiciones(), 2, axis=0), axis=1) * FPS * FPS
     assert a.max() < 400.0
+
+
+def test_mientras_el_nudo_se_voltea_la_camara_se_aleja_lo_justo():
+    # Un punto en el eje de la cámara, a 10 d del blanco: con holgura 0,5, la cámara va a 20 d o más,
+    # donde el punto queda justo a la mitad de su distancia.
+    d = MO.distancia_libre(np.array([[0.0, 0.0, 10.0]]), np.zeros(3), 0.0, 0.0, 0.5)
+    assert d == pytest.approx(20.0)
+    # Un punto a un lado, lejos del eje, nunca le queda cerca: no pide alejarse.
+    assert MO.distancia_libre(np.array([[30.0, 0.0, 0.0]]), np.zeros(3), 0.0, 0.0, 0.5) == 0.0
+    # Con cualquier cuerda y desde cualquier ángulo, desde esa distancia hacia afuera ningún punto
+    # queda a menos de la mitad.
+    rng = np.random.default_rng(431)
+    X = rng.normal(0.0, 6.0, (300, 3))
+    polar, az = 0.42, 1.1
+    d = MO.distancia_libre(X, np.zeros(3), polar, az, 0.5)
+    for k in (1.0, 1.3, 2.0):
+        cam = k * d * K.direccion(polar, az)
+        assert np.linalg.norm(X - cam, axis=1).min() >= 0.5 * k * d - 1e-9
+    assert np.linalg.norm(X - 0.9 * d * K.direccion(polar, az), axis=1).min() < 0.5 * 0.9 * d
+
+
+def test_en_el_cierre_el_nudo_no_se_mueve_del_cuadro_mientras_la_camara_gira_y_se_aleja():
+    # El blanco, por encima del nudo: el nudo queda abajo en el cuadro, lejos del nombre.
+    p = np.array([2.0, -1.0, 0.8])
+    n = 300
+    metas = K.Metas(np.tile(p + [0.0, 0.0, 6.0], (n, 1)), np.full(n, 40.0), np.full(n, 1.1), np.full(n, 0.3),
+                    30.0, 16 / 9)
+    K.girar_alrededor(metas, p, 0.18)
+    K.retroceder(metas, p, 0.05, FPS)
+
+    def camara(j):
+        u = K.direccion(metas.polar[j], metas.az[j])
+        return {"pos": metas.blanco[j] + metas.distancia[j] * u, "target": metas.blanco[j], "fov": 30.0,
+                "aspecto": 16 / 9}
+
+    donde = [MO._proyectar(camara(j), p, (1920, 1080)) for j in (0, n // 2, n - 1)]
+    assert donde[0][1] > 600
+    for d in donde[1:]:
+        assert d == pytest.approx(donde[0], abs=0.5)
+    # La cámara sí gira y se aleja del nudo.
+    assert metas.az[-1] - metas.az[0] == pytest.approx(0.18)
+    lejos = [np.linalg.norm(camara(j)["pos"] - p) for j in (0, n - 1)]
+    assert lejos[1] / lejos[0] == pytest.approx(math.exp(0.05 * (n - 1) / FPS), rel=1e-6)

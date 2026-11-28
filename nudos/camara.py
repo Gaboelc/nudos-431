@@ -214,9 +214,32 @@ def orbita(blanco, distancia: float, polar: float, az0: float, giro: float, n: i
 
 
 def alejar(metas: Metas, tasa: float, fps: float) -> None:
-    """El alejamiento que revela (el cierre): la distancia crece parejo `tasa` por segundo en el
-    logaritmo."""
+    """El alejamiento que revela: la distancia crece parejo `tasa` por segundo en el logaritmo."""
     metas.distancia = metas.distancia * np.exp(tasa * np.arange(len(metas)) / fps)
+
+
+def girar_alrededor(metas: Metas, punto, giro: float) -> None:
+    """Gira toda la cámara, de 0 a `giro` radianes y parejo, alrededor de la vertical que pasa por
+    `punto`: el blanco gira con ella, así que `punto` no se mueve en el cuadro y lo de atrás pasa
+    por detrás de él."""
+    p = np.asarray(punto, float)
+    fi = giro * np.linspace(0.0, 1.0, len(metas))
+    c, s = np.cos(fi), np.sin(fi)
+    d = metas.blanco - p
+    metas.blanco = np.column_stack([p[0] + c * d[:, 0] - s * d[:, 1], p[1] + s * d[:, 0] + c * d[:, 1],
+                                    metas.blanco[:, 2]])
+    metas.az = metas.az + fi
+
+
+def retroceder(metas: Metas, punto, tasa: float, fps: float) -> None:
+    """El alejamiento que deja `punto` en su lugar del cuadro (el cierre): la cámara retrocede, sin
+    girar, por la recta que va de `punto` a ella, `tasa` por segundo en el logaritmo de su distancia
+    a `punto`. El blanco retrocede con ella; lo de atrás se abre alrededor de `punto`."""
+    p = np.asarray(punto, float)
+    s = np.exp(tasa * np.arange(len(metas)) / fps) - 1.0
+    u = np.array([direccion(po, az) for po, az in zip(metas.polar, metas.az)])
+    camara = metas.blanco + metas.distancia[:, None] * u
+    metas.blanco = metas.blanco + s[:, None] * (camara - p)
 
 
 def rapidez(posiciones: np.ndarray, fps: float) -> np.ndarray:

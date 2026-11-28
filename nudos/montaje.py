@@ -56,6 +56,8 @@ FIN_APERTURA = 1.0      # quieto después de la voz de la apertura
 MARGEN = {"materiales": 1.0, "verificacion": 1.2, "seguridad": 1.0, "aplicacion": 1.5}
 MINIMO = {"apertura": 6.0, "materiales": 3.0}
 VOLTEAR = 1.4           # lo que tarda el nudo en voltearse
+HOLGURA_VOLTEO = 0.5    # mientras se voltea, ningún punto de la cuerda a menos de esto por la distancia de la cámara
+VOLTEO_ANTES, VOLTEO_DESPUES = 0.5, 0.3   # s: la cámara se aleja esto antes del volteo y vuelve esto después
 GOLPE_TRAS = 0.4        # el golpe del cierre, después del corte
 VOZ_CIERRE = 1.1        # la voz del cierre, después del golpe
 FIN_CIERRE = 1.2
@@ -73,6 +75,11 @@ SEMIANCHO_REVISA = 4.5  # d: lo más cerca que encuadra la revisión
 POLAR_APERTURA = 1.2     # la apertura, el cierre y los quietos del campamento, bajos: se ven los árboles (T20a)
 GIRO_APERTURA = 0.5     # rad que gira la cámara alrededor del nudo en la apertura
 AREA_APERTURA = (0.32, 0.06, 0.95, 0.70)   # el nudo, lejos de la tarjeta del nombre (abajo a la izquierda)
+# En el cierre, el nudo va abajo: el nombre ocupa la izquierda a media altura y, en los últimos 10 s,
+# los elementos de YouTube la derecha (T22a). En el reel, entre el nombre y los subtítulos.
+AREA_CIERRE = (0.30, 0.70, 0.92, 0.95)
+AREA_CIERRE_VERTICAL = (0.08, 0.47, 0.92, 0.63)
+GIRO_CIERRE = 0.18      # rad que gira la cámara alrededor del nudo en el cierre
 TASA_CIERRE = 0.05      # por segundo, en el logaritmo de la distancia: el alejamiento del cierre
 TASA_FINAL = 0.03       # y el de la pantalla final, quieta, hecho en la composición
 ACERCA_QUIETO = 0.06    # lo que se acerca un cuadro quieto (en el logaritmo)
@@ -244,8 +251,7 @@ def _con_minimo(pts: np.ndarray, semi: float) -> np.ndarray:
 def _voltear(X: np.ndarray, centro: np.ndarray, u: float, alto: float) -> np.ndarray:
     """El nudo volteado de a poco sobre el eje y (como una página, igual que la vista de atrás
     de la ficha), levantado para que no toque la mesa: u = 0 de frente, 1 de espaldas."""
-    e = u * u * (3 - 2 * u)
-    th = math.pi * e
+    th = _giro_volteo(u)
     c, s = math.cos(th), math.sin(th)
     Y = np.asarray(X, float) - centro
     out = np.empty_like(Y)
@@ -255,6 +261,26 @@ def _voltear(X: np.ndarray, centro: np.ndarray, u: float, alto: float) -> np.nda
     out += centro
     out[:, 2] += alto * math.sin(th)
     return out
+
+
+def _giro_volteo(u: float) -> float:
+    """El ángulo del nudo cuando lleva u del volteo: arranca y llega despacio."""
+    return math.pi * u * u * (3 - 2 * u)
+
+
+def distancia_libre(X, blanco, polar: float, az: float, holgura: float = HOLGURA_VOLTEO) -> float:
+    """Lo más cerca de `blanco` que puede ir una cámara que mira desde (polar, az) sin que ningún
+    punto de X le quede a menos de `holgura` veces esa distancia: con la cámara en blanco + d·u, el
+    punto p cumple |blanco + d·u − p| ≥ holgura·d para toda d más allá de la raíz mayor de
+    (1 − holgura²)·d² − 2·d·(u·(p − blanco)) + |p − blanco|² = 0."""
+    u = K.direccion(polar, az)
+    P = np.asarray(X, float) - np.asarray(blanco, float)
+    q = P @ u
+    r2 = np.einsum("ij,ij->i", P, P)
+    a = 1.0 - holgura * holgura
+    disc = q * q - a * r2
+    hay = disc >= 0.0
+    return float(np.max((q[hay] + np.sqrt(disc[hay])) / a)) if hay.any() else 0.0
 
 
 # --------------------------------------------------------------------------
@@ -806,11 +832,13 @@ def montar(modelo, tramos, formato: str, voces: dict, partes=None) -> Montaje:
             camaras_de["revisa"] = cams
             poner(pt, lista)
         elif pt["tipo"] == "cierre":
-            c0 = toma_nudo(X_f, POLAR_APERTURA - 0.08, az_base + GIRO_APERTURA, (0.05, 0.05, 0.95, 0.88), 6.0, nudo_f)
+            # El nudo, abajo y quieto en su lugar del cuadro: la cámara gira alrededor de él y
+            # retrocede por la recta que la une con él (antes, el nombre lo tapaba, 28 nov).
+            c0 = toma_nudo(X_f, POLAR_APERTURA - 0.08, az_base + GIRO_APERTURA, AREA_CIERRE, 6.0, nudo_f)
             b, dd, po, az = _componentes(c0)
-            metas = K.Metas(np.tile(b, (n, 1)), np.full(n, dd), np.full(n, po),
-                            az + np.linspace(0.0, 0.18, n), fov, asp)
-            K.alejar(metas, TASA_CIERRE, fps)
+            metas = K.Metas(np.tile(b, (n, 1)), np.full(n, dd), np.full(n, po), np.full(n, az), fov, asp)
+            K.girar_alrededor(metas, centro_f, GIRO_CIERRE)
+            K.retroceder(metas, centro_f, TASA_CIERRE, fps)
             camaras = K.ruta(metas, fps).camaras()
             lista = [Cuadro(X_f, total + 1, "pausa", None, 0, camara=cam, foco=centro_f, visible=vis_f)
                      for cam in camaras]
@@ -941,6 +969,24 @@ def _cuadros_revision(modelo, revisiones, X_f, vis_f, nudo_f, h, pt, fps, cam_pr
         j = max(0, int(empieza * fps))
         B[j:], D[j:], PO[j:], AZ[j:] = bb, dd, po, az
         r["punto_local"] = (ij, u_final)
+    # Mientras el nudo se voltea, la cuerda sube hacia la cámara: en el as de guía, la gaza pasaba
+    # casi por el lente (28 nov). La meta sube con el nudo y se aleja lo que haga falta para que
+    # ningún punto de la cuerda quede a menos de HOLGURA_VOLTEO veces su distancia.
+    from .animar import cuerda_visible
+    for r in revisiones:
+        v = r["volteo"]
+        if v is None or sin_vuelta:
+            continue
+        a, b, _hacia = v
+        j0 = max(0, int((a - VOLTEO_ANTES - t_desde) * fps))
+        j1 = min(n, int(math.ceil((b + VOLTEO_DESPUES - t_desde) * fps)))
+        if j1 <= j0:
+            continue
+        for j in range(j0, j1):
+            B[j, 2] += alto * math.sin(_giro_volteo(lado_en(t_desde + j / fps)))
+        lejos = max(distancia_libre(cuerda_visible(geometria(w), h, vis_f)[0], B[j], PO[j], AZ[j])
+                    for w in np.linspace(0.0, 1.0, 13) for j in (j0, (j0 + j1) // 2, j1 - 1))
+        D[j0:j1] = np.maximum(D[j0:j1], lejos)
     # El acimut sigue girando todo el capítulo, también mientras el nudo se voltea: si no, la cámara
     # llegaba a su toma y se quedaba quieta hasta que terminaba el volteo.
     metas = K.Metas(B, D, PO, np.unwrap(AZ), fov, asp)
@@ -1242,12 +1288,18 @@ def montar_reel(modelo, tramos, formato: str, voces: dict) -> Montaje:
         n = pt["b"] - pt["a"]
         if n <= 0 or pt["tipo"] == "pasos":
             continue
-        if pt["tipo"] in ("orbita", "cierre"):
+        if pt["tipo"] == "orbita":
             c0 = toma_nudo(X_f, POLAR_APERTURA, az_base - 0.2, area, 5.0, nudo_f)
             b, dd, po, az = _componentes(c0)
-            metas = K.orbita(b, dd, po, az, 0.35 if pt["tipo"] == "orbita" else 0.15, n, fov, asp)
-            if pt["tipo"] == "cierre":
-                K.alejar(metas, TASA_CIERRE, fps)
+            metas = K.orbita(b, dd, po, az, 0.35, n, fov, asp)
+        if pt["tipo"] == "cierre":
+            # Como en el video: el nudo, quieto en su lugar, entre el nombre y los subtítulos.
+            c0 = toma_nudo(X_f, POLAR_APERTURA, az_base - 0.2, AREA_CIERRE_VERTICAL, 5.0, nudo_f)
+            b, dd, po, az = _componentes(c0)
+            metas = K.Metas(np.tile(b, (n, 1)), np.full(n, dd), np.full(n, po), np.full(n, az), fov, asp)
+            K.girar_alrededor(metas, centro_f, 0.15)
+            K.retroceder(metas, centro_f, TASA_CIERRE, fps)
+        if pt["tipo"] in ("orbita", "cierre"):
             camaras = K.ruta(metas, fps).camaras()
             camaras_de[pt["tipo"]] = camaras
             poner(pt, [Cuadro(X_f, total + 1, "pausa", None, 0, camara=cam, foco=centro_f, visible=vis_f)
