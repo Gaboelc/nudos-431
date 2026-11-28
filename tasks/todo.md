@@ -57,7 +57,11 @@ El orden lo eligió Gabriel el 23 nov: primero las dos pruebas de concepto, en r
     - [x] Gabriel midió la cuerda y fotografió tres nudos (25 nov); `config/cuerdas.yaml` con la cuerda medida y los pilotos con ella, sin fallas
     - [x] Punto de control: Gabriel aprobó la cuerda medida con `revision/t15e/t15e-color.pdf` (25 nov)
     - [x] La foto del amarre cuadrado apretado: Gabriel lo ató con paracord y mandó cuatro fotos (28 nov, `entradas/t15e/amarre-cuadrado-1.jpg` a `-4.jpg`)
-    - [ ] Los amarres tallados, como la foto (Gabriel, 28 nov): las vueltas en bandas pegadas a los palos, los ahorcados apretándolas contra el cruce y los ballestrinques separados del cruce. Primero, una página de prueba con la foto, el amarre de hoy y el tallado; con ella aprobada, las fichas de los cuatro amarres y su filtro 1. Con subagentes en paralelo (a pedido de Gabriel)
+    - [ ] Los amarres tallados, como la foto (Gabriel, 28 nov): las vueltas en bandas pegadas a los palos, los ahorcados apretándolas contra el cruce y los ballestrinques separados del cruce. Con subagentes en paralelo (a pedido de Gabriel), en la rama `claude/amarre-tallado`
+      - [x] La página de prueba del cuadrado (`prueba-tallado`), con la foto, el de hoy y el tallado: Gabriel la aprobó el 28 nov
+      - [x] Los cuatro amarres tallados (el trazado y `tallar` con el motor, sin perder cuerda), el texto de los pasos 1 y 2 del cuadrado y su voz, y el video del cuadrado con el apretado tallado (28 nov)
+      - [ ] Punto de control: Gabriel revisa la página de los cuatro amarres y hace el filtro 1 de los cuatro con sus fichas, impresas con el motor. Después, a `main` y publicar el sitio
+      - [ ] Para T21e: volver a medir el giro del palo con el amarre tallado (con el de antes, el error aguantaba 2 veces más que el bien hecho)
   - [x] T15f `construir` usa el motor en cualquier nudo y anfitrión, comprobado con los pilotos (M) (24 nov)
     - [x] Las mallas de todos los anfitriones, las plantillas por el motor, `referencia` y `comparar` con él, y los cuatro pilotos sin fallas (24 nov)
     - [x] Punto de control: Gabriel revisó «Cómo se hizo T15f» en el plan (24 nov)
