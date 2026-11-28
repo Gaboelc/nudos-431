@@ -1119,6 +1119,22 @@ La cámara (las paradas y la aceleración) es de T22.
 3. La falla del amarre, cuando entre el tallado: con la física si la da y, si no, con el plan B (el giro que se vea en su prueba).
 4. Cuándo hace las pruebas con cuerda real del punto 7. Las fotos de la eslinga y la prueba del amarre hacen falta para sus fallas; la del as de guía, antes de que T22b dibuje la suya.
 
+Gabriel aprobó el diseño el 28 nov, con la primera tanda en el as de guía (el amarre espera al tallado).
+
+**Cómo va la primera tanda (28 nov, el as de guía):**
+- **El formato v1.15** (`nudos/spec.py`, `docs/formato-spec.md`): `uso` en el error y en cada uno de `otros` (uno de `USOS`) y `cambio` en los de `otros` (uno de `CAMBIOS`). No entran al `modelo.json`. El as de guía lleva `uso: tirar-del-firme`. `error.terminado` entra con la eslinga.
+- **El error** (`animar.pose_error`, `animar_error`): la pose del paso 2 con la ficha del error (`pose_con_ficha`: los mismos nodos, el mismo depósito y la bolsa de la gaza grande inflada otra vez sobre la ficha del error). El motor lo ata con la gaza pequeña volteada al revés, en 252 cuadros (4,2 s), sin fallas y sin brincos, picos ni temblores, también al revés, con el largo a ±0,1 %.
+- **El terminado con el error** (`pasos_con_error`, `poses_con_error`, `terminar_con_error`): los pasos 3 a 7 con el cruce 1 al revés, construidos como cualquier paso y atados con las mismas maneras que el bien hecho (la mano, la cinta, el barrido, el lazo y la cinta), sin fallas y con el largo a ±0,15 %, en 136 s.
+- **El uso** (`nudos/fisica/usar.py`, `animar.falla`):
+  - La mano es un resorte hacia su meta que se satura en su fuerza máxima (la energía de Huber): tira con esa fuerza y nada más si la cuerda no la sigue, y la meta no se le adelanta más de 1 d. Con el tope medido al empezar cada subpaso, la mano no pasaba de 4 d/s aunque nada la retuviera.
+  - La cuerda casi sin aire (0,003 N·s/d por nodo) y con la amortiguación de Rayleigh. Newton termina en 1·10⁻⁵ N: con 1·10⁻⁶ y tan poca amortiguación, la búsqueda en línea se quedaba partiendo el paso por debajo del redondeo (28 veces más evaluaciones para lo mismo).
+  - Termina cuando la mano se detiene 1 s (aguantó), cuando el nudo se deshizo (0,5 s sin cruces) o al final del recorrido de la mano.
+  - `tirar-del-firme`: el poste (radio 2,3 d, el que cabe en la gaza de la ficha) en el centro del lazo más grande y la mano en la punta del firme, a 10 d/s y con 20 N como mucho. El bien hecho se aprieta 11,2 d y aguanta con sus 7 cruces (3,3 s). El del error se vuelca, queda corredizo, se le sale el chicote y se deshace: de 7 cruces a 0. Sin fallas de `comprobar`, brincos, picos ni temblores, con el largo a ±0,06 %.
+- **El toldo** (`toldo`, `animar.aplicacion`): el nudo apretado con un poste clavado de radio 3,5 d en la gaza y el cabo alargado 40 d, flojo en una comba sobre la tierra. La mano del toldo tira hacia arriba, a 35°, hasta los 30 N: el cabo se tensa, la mano se detiene y la gaza sigue alrededor del poste (7,3 s), sin fallas ni brincos, con el largo a ±0,14 %.
+- **Para T22b:** los cuadros van como `Animado` (los de `animar_error` y `terminar_con_error`) o como `Usado`, con la utilería en mallas con nombre (`utileria`, como las de `mallas_anfitrion`) y sus `movimientos` por cuadro; la aplicación dice cuántos nodos se agregan al cabo (`alargado`). La vuelta atrás del error la arma T22b con los mismos cuadros al revés.
+- **`prueba-falla`** (`nudos/prueba_falla.py`) y **`tests/test_falla.py`**.
+- **Lo que falta de la tanda:** las previas de `prueba-falla`, la suite entera, `referencia` antes y después con `comparar`, y el punto de control con las previas.
+
 #### T22: El video completo
 
 **T22a, el diseño (M), que Gabriel aprueba antes de programar.** Gabriel lo aprobó entero el 28 nov. Escrito el 27 nov, con el guion de los tres pilotos, su hoja de revisión (`python -m nudos guion <slug>`) y la maqueta de las tarjetas (`python -m nudos prueba-tarjetas`). Lo de abajo cumple lo que pidió Gabriel el 26 nov (los capítulos, el reel, la voz que manda el tiempo, las tarjetas, la cámara y las aplicaciones) y agrega las decisiones que faltaban.

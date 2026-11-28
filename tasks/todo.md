@@ -91,8 +91,10 @@ El orden lo eligió Gabriel el 23 nov: primero las dos pruebas de concepto, en r
       - [x] Punto de control: Gabriel aprobó T21d (28 nov) y pidió los amarres tallados, como su foto (en T15e)
     - [ ] T21e El error, la falla y la aplicación, con los tres pilotos (L; el diseño, en el plan)
       - [x] El diseño en el plan, con las pruebas del motor que lo deciden: el as de guía al revés se deshace alrededor de un poste y el bien hecho aguanta; el amarre con los ahorcados por encima resiste el doble que el bien hecho con cualquier tensión u holgura, así que su falla va con el plan B; la eslinga terminada con el error necesita su trazado (28 nov)
-      - [ ] Punto de control: Gabriel aprueba el diseño, los campos nuevos de la especificación (v1.15), la falla del amarre con el plan B y cuándo hace las pruebas con cuerda real
+      - [x] Punto de control: Gabriel aprobó el diseño (28 nov), con la primera tanda en el as de guía
       - [ ] La primera tanda, el as de guía entero (Gabriel, 28 nov: primero con él): su error y su vuelta atrás, su terminado con el error, su falla con el poste y su aplicación (el toldo), con `prueba-falla`
+        - [x] El motor los arma sin fallas, brincos, picos ni temblores: el bien hecho aguanta y el del error se deshace (28 nov; el detalle, en el plan)
+        - [ ] Las previas de `prueba-falla`, la suite entera, y `referencia` antes y después con `comparar`
       - [ ] Punto de control: Gabriel revisa las previas del as de guía
       - [ ] La segunda tanda, los cuerpos: la eslinga (con sus fotos: su terminado con el error, sus tres fallas y la repisa) y el amarre (cuando entre el tallado de T15e: su error, sus dos fallas y la mesa)
       - [ ] Punto de control: Gabriel revisa las previas de la eslinga y del amarre
