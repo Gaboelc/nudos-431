@@ -111,7 +111,7 @@ El orden lo eligió Gabriel el 23 nov: primero las dos pruebas de concepto, en r
     - [ ] T22b La implementación y la previa entera de los tres pilotos; punto de control
       - [x] La primera parte (28 nov): los capítulos con el tiempo que marca la voz, la cámara continua (cero paradas), las tarjetas dibujadas por Edge con el vidrio desenfocado, el reel con los subtítulos quemados, el `.srt`, los capítulos para YouTube, la pista de `mezcla.pista()` y el armado por tramos, con los cuadros en D:. Los errores y la aplicación son huecos con su tarjeta y su voz, hasta T21e. El detalle está en «Cómo se hizo la primera parte de T22b» del plan
       - [ ] Punto de control: Gabriel ve la previa entera del as de guía y del amarre cuadrado
-      - [ ] La eslinga de andamio no se ata con el largo fijo: su cuerda mide lo que pide el paso 3 (131,8 d), el paso 4 dibuja 115,4, y los 16,4 d de cola de más del último paso no los sabe llevar el apretado del video. Gabriel decide cómo se arregla (es del motor, T21)
+      - [ ] La eslinga de andamio no se ata con el largo fijo: su cuerda mide lo que pide el paso 3 (131,8 d), el paso 4 dibuja 115,4, y los 16,4 d de cola de más del último paso no los sabe llevar el apretado del video. Gabriel decidió que se arregla en el motor (28 nov), sin tocar la especificación: lo hace T21e en su tanda de la eslinga, y su previa espera ese aviso
       - [ ] La segunda parte, con lo que deja T21e: los errores (el error, su falla y el paso correcto que aguanta) y la aplicación con su utilería, en sus huecos
       - [ ] Gabriel comprueba con cuerda real la falla de cada error de los tres pilotos, antes de dibujarla
     - [ ] Los tres pilotos en 4K y en vertical; punto de control
