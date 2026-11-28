@@ -38,6 +38,45 @@ alternativas:
       Cuando quieres apretar algo y que no se afloje, como la boca de una bolsa: aguanta
       mucho más, pero cuesta desatarlo.
 
+# Lo que dice la voz en el video (T22, formato v1.14). Texto propio, en tuteo y con el estilo del
+# guion hablado que Gabriel aprobó el 27 nov de 2026 (ver el plan, T22a): directo, sin comparaciones,
+# sin diminutivos ni «así» y sin puntos suspensivos. Cada instrucción dice lo mismo que la ficha: los
+# «por encima» y «por debajo» no cambian. Lo que dice en cada paso y en cada error va en su «voz».
+video:
+  apertura: >-
+    El ballestrinque sujeta una cuerda a un poste, un tubo o una baranda: se hace rápido, y
+    se afloja fácil para correrlo o deshacerlo. Con él empiezan y terminan muchos amarres.
+    Te lo enseño en cinco pasos, y al final, cómo revisar que quedó bien.
+  materiales: >-
+    Necesitas una cuerda de uno a dos metros y un palo redondo: el de una escoba sirve.
+  verificacion:
+    - voz: Para revisarlo, míralo por delante. La diagonal cruza por encima del firme y del chicote.
+      mira: diagonal
+      etiqueta: La diagonal va por encima
+    - voz: El firme y el chicote salen por debajo de la diagonal, cada uno hacia su lado.
+      mira: metido
+      etiqueta: Salen hacia lados opuestos
+    - voz: Por detrás se ven dos vueltas paralelas, una junto a la otra.
+      mira: vuelta-2
+      lado: detras
+      etiqueta: Por detrás, dos vueltas
+    - voz: Y la prueba. Tira del firme. Las vueltas aprietan el poste, y el nudo no se corre.
+      etiqueta: Aprieta y no se corre
+  aplicacion:
+    escena: perimetro-de-estacas
+    titulo: El perímetro del campamento
+    voz: >-
+      Con ballestrinques se arma el perímetro del campamento alrededor de la tienda de
+      campaña, uno en cada estaca. Se hace rápido, y si hace falta correrlo, se afloja fácil.
+  # La ficha no tiene «seguridad»: va su primera precaución, como en el amarre cuadrado.
+  seguridad: >-
+    Un cuidado: si la carga tira hacia distintos lados, o si el poste gira, el ballestrinque
+    se puede correr y soltar. Cuando importa que aguante, no lo dejes solo: remátalo con un
+    cote.
+  cierre: >-
+    Ya sabes hacer el ballestrinque. Y si la carga tira a lo largo del poste, el que sigue es
+    el ballestrinque doble, que en ese sentido no se corre.
+
 anfitrion:
   tipo: poste
   radio: 1.5
@@ -79,6 +118,9 @@ pasos:
     texto: >-
       Pon la cuerda frente al poste. El tramo largo es el firme; el extremo que vas a
       mover es el chicote.
+    voz: >-
+      Primero, pon la cuerda frente al poste. El tramo largo es el firme, y la punta que vas
+      a mover es el chicote.
     trazado: [firme, punta-1]
     secuencia: ""
 
@@ -86,6 +128,9 @@ pasos:
     texto: >-
       Pasa el chicote por encima del poste, por detrás y por debajo. Tráelo hacia ti a
       la derecha del firme.
+    voz: >-
+      Paso 2 de 5: la primera vuelta. Pasa el chicote por encima del poste, bájalo por
+      detrás y tráelo hacia ti por debajo, a la derecha del firme.
     trazado: [firme, "vuelta-1[0:6]", chicote-2]
     secuencia: ""
     resaltar: {desde: "vuelta-1[0]", hasta: fin}
@@ -93,6 +138,9 @@ pasos:
   - titulo: Cruza por encima del firme
     texto: >-
       Cruza el chicote en diagonal por encima del firme, hacia la izquierda, y pásalo
+      otra vez por encima del poste.
+    voz: >-
+      Ahora cruza el chicote en diagonal por encima del firme, hacia la izquierda, y pásalo
       otra vez por encima del poste.
     trazado: [firme, vuelta-1, diagonal, "vuelta-2[0:2]", atras-3]
     secuencia: "1U 1O"
@@ -102,6 +150,9 @@ pasos:
     texto: >-
       Baja el chicote por detrás y pásalo por debajo del poste, a la izquierda de la
       primera vuelta. Tráelo hacia ti.
+    voz: >-
+      Paso 4: la segunda vuelta. Baja el chicote por detrás, pásalo por debajo del poste, a
+      la izquierda de la primera vuelta, y tráelo hacia ti.
     trazado: [firme, vuelta-1, diagonal, "vuelta-2[0:4]", chicote-4]
     secuencia: "1U 1O"
     resaltar: {desde: "vuelta-2[1]", hasta: fin}
@@ -110,6 +161,10 @@ pasos:
     texto: >-
       Sube el chicote por debajo de la diagonal, entre las dos vueltas, y sácalo hacia
       atrás por encima del poste. Tira del firme y del chicote para ajustar.
+    voz: >-
+      Último paso. Sube el chicote por debajo de la diagonal, entre las dos vueltas, y
+      sácalo hacia atrás por encima del poste. Tira del firme y del chicote para ajustar, y
+      listo.
     trazado: [firme, vuelta-1, diagonal, vuelta-2, metido, atras-5]
     secuencia: "1U 1O 2O 2U"
     resaltar: {desde: "metido[0]", hasta: fin}
@@ -122,6 +177,15 @@ error:
   texto: >-
     Pasaste el chicote por encima de la diagonal. Así no queda atrapado y el nudo se
     suelta al tirar. Sácalo y vuelve a pasarlo por debajo.
+  voz: >-
+    El error más común está en el último paso: pasar el chicote por encima de la diagonal.
+    Por encima no queda atrapado, y al tirar, el nudo se suelta. Si te pasa, sácalo y vuelve
+    a pasarlo por debajo.
+  # Lo que se ve en el video (T22): el nudo terminado con el error y lo que le pasa al usarlo.
+  falla: >-
+    El nudo se termina con el chicote por encima de la diagonal y se tira del firme: el
+    chicote no queda atrapado, las vueltas se desenrollan del poste y la cuerda se suelta.
+    Después, el ballestrinque bien hecho aprieta el poste y aguanta el mismo tirón.
   encuadre:
     x: [-3.5, 3.5]
     y: [-4.5, 3.5]

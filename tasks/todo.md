@@ -114,6 +114,19 @@ El orden lo eligió Gabriel el 23 nov: primero las dos pruebas de concepto, en r
   - [x] Antes de T19: los 36 nudos construyen sin fallas con el motor (27 nov; fallaban 15, no 5). `separar` no mueve los puntos quietos de la plantilla, el motor parte de la cuerda relajada cuando `separar` no puede y la malla de la cornamusa va sin holgura. El detalle, en el historial
     - [x] Punto de control: Gabriel aprobó el arreglo y se integró a `main` (28 nov, 18f72c0)
   - [ ] Gabriel decide qué pasa con `relajar()` en el paso 5 de T19: ahora es la partida de respaldo del motor y no se puede borrar tal cual (se queda en `nudos/libre.py` o pasa a `nudos/fisica/`)
+  - [ ] Los guiones hablados de los 33 nudos que faltan, por tandas: en su especificación (formato v1.14) y con su escena en `guion.ESCENAS`. Gabriel revisa cada tanda antes de la siguiente (el detalle, en el plan, T19)
+    - [x] Tanda 0, los pilotos que faltan (el ballestrinque, la vuelta de escota y la cabeza de turco): escrita y sin quejas en `guion` (28 nov)
+    - [ ] Gabriel revisa la tanda 0
+    - [ ] Tanda 1, libres de una cuerda (8 nudos)
+    - [ ] Tanda 2, libres de dos cuerdas o dos extremos (4)
+    - [ ] Tanda 3, sobre anfitrión (10)
+    - [ ] Tanda 4, plantillas (6). En los amarres redondo, diagonal y trípode, solo los campos del guion: T21d está cambiando sus fichas
+    - [ ] Tanda 5, anfitriones especiales: la eslinga de barril y la vuelta de cornamusa
+    - [ ] La cabeza de turco: cuando entre el paso del anillo (T8), su `voz`, y la apertura dice «seis pasos»
+  - [ ] Gabriel comprueba con cuerda real la falla de cada error y de cada uno de `otros` de los 33, antes de dibujarla (el video no puede mostrar una falla que no pasa):
+    - [ ] Ballestrinque: con el chicote por encima de la diagonal, al tirar del firme las vueltas se desenrollan del poste y la cuerda se suelta
+    - [ ] Vuelta de escota: con el chicote por encima de la delgada, al tirar de los dos firmes la delgada se sale del seno y las cuerdas se separan
+    - [ ] Cabeza de turco: con el firme rodeado al revés, al apretar el tejido no se traba y el anillo se afloja y pierde la forma; con el tejido empezado por encima, se deshace; con la cuerda cruzada al seguirla, se tuerce; y apretada de una vez desde un extremo, se deforma
 - [ ] Punto de control de la fase 5
 
 ## Fase 6: libro y primera edición

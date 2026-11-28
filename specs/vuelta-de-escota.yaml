@@ -39,6 +39,45 @@ alternativas:
   - nudo: Rizo
     cuando: Para atar apretado alrededor de algo, como un paquete o una venda.
 
+# Lo que dice la voz en el video (T22, formato v1.14). Texto propio, en tuteo y con el estilo del
+# guion hablado que Gabriel aprobó el 27 nov de 2026 (ver el plan, T22a): directo, sin comparaciones,
+# sin diminutivos ni «así» y sin puntos suspensivos. Cada instrucción dice lo mismo que la ficha: los
+# «por encima» y «por debajo» no cambian. Lo que dice en cada paso y en cada error va en su «voz».
+video:
+  apertura: >-
+    La vuelta de escota une dos cuerdas, aunque una sea más gruesa que la otra: sirve, por
+    ejemplo, para alargar una con la otra. Te la enseño en cuatro pasos, y al final, cómo
+    revisar que quedó bien.
+  materiales: >-
+    Necesitas dos cuerdas de un metro, más o menos, una más gruesa que la otra: por ejemplo,
+    una de diez milímetros y otra de seis.
+  verificacion:
+    - voz: Para revisarla, mira el seno. Lo forma la gruesa, y la delgada lo rodea.
+      mira: seno
+      etiqueta: La gruesa forma el seno
+    - voz: Los dos chicotes salen del mismo lado del nudo.
+      etiqueta: Chicotes del mismo lado
+    - voz: El chicote de la delgada queda apretado entre el seno y el tramo que sale de él.
+      mira: mete
+      etiqueta: El chicote, apretado
+    - voz: >-
+        Y la prueba. Tira de los dos firmes: el nudo se aprieta y no se desliza. Y a cada
+        chicote le sobra por lo menos el largo de tu mano.
+      etiqueta: Se aprieta y no se desliza
+  aplicacion:
+    escena: cuerda-del-toldo
+    titulo: Una cuerda que no alcanza
+    voz: >-
+      Cuando la cuerda del toldo no alcanza, le unes un cordel con una vuelta de escota.
+      Aunque uno sea más grueso que el otro, la unión aguanta.
+  # La ficha no tiene «seguridad»: va su primera precaución, como en el amarre cuadrado.
+  seguridad: >-
+    Un cuidado: si las cuerdas quedan sueltas o se sacuden, la vuelta de escota se puede
+    aflojar. Revísala antes de volver a tirar.
+  cierre: >-
+    Ya sabes hacer la vuelta de escota. Y si las dos cuerdas son delgadas y del mismo grosor,
+    el que sigue es el pescador.
+
 # Estado de producción (ver «Estado» en docs/formato-spec.md).
 estado: cuerda-ok
 
@@ -89,6 +128,9 @@ pasos:
     texto: >-
       Dobla el extremo de la gruesa en U, con el chicote junto al firme. Esa U es el
       seno. Desde aquí solo mueves la delgada.
+    voz: >-
+      Primero, dobla la punta de la gruesa en forma de U, con el chicote junto al firme. Esa
+      U es el seno. Desde aquí, solo mueves la delgada.
     trazado:
       gruesa: [gruesa-firme, seno, gruesa-chicote]
       delgada: [delgada-firme]
@@ -101,6 +143,9 @@ pasos:
     texto: >-
       Lleva el chicote de la delgada a la punta del seno: pásalo por debajo y sácalo por
       dentro, por encima del chicote de la gruesa.
+    voz: >-
+      Paso 2 de 4. Lleva el chicote de la delgada a la punta del seno. Pásalo por debajo, y
+      sácalo por dentro, por encima del chicote de la gruesa.
     trazado:
       gruesa: [gruesa-firme, seno, gruesa-chicote]
       delgada: [delgada-firme, entra, cruza, sale]
@@ -113,6 +158,9 @@ pasos:
     texto: >-
       Pásalo por debajo de las dos ramas del seno: primero la del chicote de la gruesa y
       luego la del firme. Con la cuerda en la mano, es pasar por detrás.
+    voz: >-
+      Ahora pasa la delgada por debajo de las dos ramas del seno: primero la del chicote de
+      la gruesa, y después la del firme. Con la cuerda en la mano, es pasarla por detrás.
     trazado:
       gruesa: [gruesa-firme, seno, gruesa-chicote]
       delgada: [delgada-firme, entra, cruza, rodea, rodea-fin]
@@ -125,6 +173,9 @@ pasos:
     texto: >-
       Cruza el chicote por encima del seno y mételo por debajo del tramo de la delgada que
       salió del seno. Sujeta los chicotes y tira de los firmes.
+    voz: >-
+      Último paso. Cruza el chicote por encima del seno y mételo por debajo del tramo de la
+      delgada que salió del seno. Sujeta los chicotes, tira de los firmes, y listo.
     trazado:
       gruesa: [gruesa-firme, seno, gruesa-chicote]
       delgada: [delgada-firme, entra, cruza, rodea, mete]
@@ -143,6 +194,15 @@ error:
   texto: >-
     Pasaste el chicote por encima del tramo de la delgada que salió del seno. Así no queda
     trabado y el nudo se suelta al tirar. Sácalo y vuelve a pasarlo por debajo de ese tramo.
+  voz: >-
+    El error más común está en el último paso: pasar el chicote por encima del tramo de la
+    delgada que salió del seno. Por encima no queda trabado, y al tirar, el nudo se suelta.
+    Sácalo y vuelve a pasarlo por debajo de ese tramo.
+  # Lo que se ve en el video (T22): el nudo terminado con el error y lo que le pasa al usarlo.
+  falla: >-
+    La vuelta se termina con el chicote por encima de la delgada y se tira de los dos firmes:
+    el chicote no queda trabado, la delgada se sale del seno y las cuerdas se separan.
+    Después, la vuelta bien hecha se aprieta y aguanta el mismo tirón.
   encuadre:
     x: [-3.0, 7.5]
     y: [-3.0, 8.5]

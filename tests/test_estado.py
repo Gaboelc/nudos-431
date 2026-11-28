@@ -146,6 +146,27 @@ def test_los_nudos_modelados_construyen_sin_fallas(slug, modelos):
     assert modelos[slug].fallas == []
 
 
+@pytest.mark.parametrize("slug", sorted(p.stem for p in SPECS.glob("*.yaml")))
+def test_el_guion_no_cambia_el_modelo(slug, modelos):
+    # La voz, la falla y el bloque «video» (formato v1.14) no entran al modelo.json: con ellos o
+    # sin ellos sale el mismo, así que escribir el guion de un nudo no cambia su ficha.
+    from dataclasses import replace
+
+    from nudos.construir import datos_json
+    from nudos.spec import Video
+    spec = cargar(slug)
+    if ESTADOS.index(spec.estado) < ESTADOS.index("modelado"):
+        pytest.skip(f"{slug} es un borrador")
+    modelo = modelos[slug]
+    error = modelo.spec.error
+    if error is not None:
+        error = replace(error, voz=None, falla=None,
+                        otros=tuple(replace(o, voz=None, falla=None) for o in error.otros))
+    sin = replace(modelo.spec, video=Video(), error=error,
+                  pasos=tuple(replace(p, voz=None) for p in modelo.spec.pasos))
+    assert datos_json(replace(modelo, spec=sin)) == datos_json(modelo)
+
+
 # --- La orden -----------------------------------------------------------------
 
 def test_la_orden_muestra_los_36_nudos(capsys):

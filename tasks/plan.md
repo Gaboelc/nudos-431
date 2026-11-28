@@ -1258,6 +1258,15 @@ La cámara (las paradas y la aceleración) es de T22.
 
 **Antes de T19 (27 y 28 nov):** los 36 nudos construyen sin fallas con el motor; su «Cómo se hizo» está en el historial. Queda una decisión de Gabriel para el paso 5: `relajar()` es ahora la partida de respaldo del motor (cuando `separar` no logra la cuerda de partida de un paso, o el paso queda fuera de los límites), así que no se puede borrar tal cual. Puede quedarse en `nudos/libre.py` o pasar a `nudos/fisica/`. `apretar()` sí se puede borrar.
 
+**Los guiones de los 33 nudos que faltan (desde el 28 nov, en curso).** Se escriben por tandas, las de la fase 4, con la de los pilotos que faltan primero (el ballestrinque, la vuelta de escota y la cabeza de turco), y Gabriel revisa cada una antes de la siguiente. Siguen el estilo de T22a y a los tres pilotos, que no cambian.
+- **En cada especificación:** la `voz` de cada paso (`guion.problemas` la pide en todos), la `voz` y la `falla` del error y de cada uno de `otros`, y el bloque `video`, con la aplicación de «En la práctica» de T22a tal como la aprobó Gabriel. La escena de cada nudo va en `guion.ESCENAS` y empieza con su lugar («En la tienda.»), porque las de un mismo lugar comparten la utilería.
+- **Lo que decidí y Gabriel puede cambiar:**
+  - Un nudo cuya ficha no tiene `seguridad` lleva igual `video.seguridad` si alguna precaución habla de que el nudo se suelte o de algo que lastima, como el amarre cuadrado.
+  - El cierre nombra una alternativa que esté entre los 36, porque es el video que sigue en la pantalla final: la vuelta de escota no nombra la vuelta de escota doble, que no tiene video, sino el pescador.
+  - Los reels de los nudos con pocos pasos duran menos de 45 s (la vuelta de escota, unos 44): no se rellenan. T22b ve si el movimiento los alarga.
+- **Cómo se comprueba:** `guion <slug>` sin quejas en cada nudo de la tanda; `test_los_nudos_con_guion_lo_tienen_completo` (todo nudo con `video` está completo, con una escena suya) y `test_el_guion_no_cambia_el_modelo` (con el guion o sin él, el mismo `modelo.json` en los 36), y la suite entera.
+- **Lo que queda en cada tanda:** que Gabriel compruebe con cuerda real cada `falla`, porque el video no puede mostrar una falla que no pasa (la lista está en `tasks/todo.md`).
+
 **Criterios de aceptación:**
 - [ ] Todos los nudos construyen sin fallas con el motor, con la secuencia declarada en cada paso, y construir dos veces da lo mismo byte a byte.
 - [ ] Todas las fichas caben y se leen en gris, y cada nudo tiene su video en el visor y en vertical para redes.

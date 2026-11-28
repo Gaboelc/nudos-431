@@ -55,6 +55,21 @@ ESCENAS = {
                        "(el nudo y su espejo). De 3 a 6 s, se ponen las ollas encima: las eslingas se "
                        "tensan y la tabla sigue horizontal. De 6 a 11 s, la cámara se aleja hasta mostrar "
                        "la repisa entre los dos postes, con ollas y tazas.",
+    # Las de los otros 33 nudos, de «En la práctica» (Gabriel la aprobó el 27 nov). Cada una dice
+    # su lugar, y las de un mismo lugar comparten la utilería.
+    "perimetro-de-estacas": "En la tienda. De 0 a 3 s, el ballestrinque de cerca, en una estaca clavada en "
+                            "la tierra junto a la tienda de campaña, con la cuerda del perímetro que llega "
+                            "floja. De 3 a 7 s, la cuerda se tensa hacia la estaca siguiente y el ballestrinque "
+                            "no se corre. De 7 a 13 s, la cámara sigue la cuerda de estaca en estaca, cada una "
+                            "con su ballestrinque, hasta mostrar el perímetro entero alrededor de la tienda.",
+    "cuerda-del-toldo": "En el comedor. De 0 a 3 s, la vuelta de escota de cerca: la cuerda gruesa de una "
+                        "esquina del toldo no alcanza el árbol y está unida a un cordel más delgado, flojo. "
+                        "De 3 a 6 s, el toldo jala: la unión se tensa y no se suelta. De 6 a 11 s, la cámara "
+                        "sigue la cuerda desde el nudo hasta el árbol, con el toldo armado.",
+    "anillo-de-panoleta": "En la tienda. De 0 a 3 s, una pañoleta cuelga de un gancho en el palo de la entrada "
+                          "de la tienda de campaña, con las dos puntas pasadas por la cabeza de turco. De 3 a "
+                          "6 s, el anillo sube por las puntas hasta donde se quiere y se queda ahí. De 6 a 10 s, "
+                          "la cámara gira despacio alrededor del anillo.",
 }
 
 # La voz de Gabriel (T23), medida en 73 locuciones del caché el 27 nov: lo que dura una locución,
