@@ -224,6 +224,9 @@ error:
   falla: >-
     El nudo se termina con la gaza pequeña al revés y se tira del firme: no traba y se
     deshace. Después, el nudo bien hecho aguanta el mismo tirón.
+  # Cómo lo usa el motor en la falla (T21e, formato v1.15): un poste parado en la gaza y una mano
+  # que tira del firme.
+  uso: tirar-del-firme
   encuadre:
     x: [-6.5, 3.5]
     y: [-2.5, 7.0]

@@ -32,8 +32,14 @@ _CAMPOS = {"slug", "nombre", "otros_nombres", "familia", "abok", "usos", "materi
 _CAMPOS_ALTERNATIVA = {"nudo", "cuando"}
 _CAMPOS_PASO = {"titulo", "texto", "voz", "trazado", "secuencia", "resaltar"}
 _CAMPOS_PASO_PLANTILLA = {"titulo", "texto", "voz", "hasta"}
-_CAMPOS_ERROR = {"paso", "invierte", "variante", "titulo", "texto", "voz", "falla", "encuadre", "otros"}
-_CAMPOS_OTRO_ERROR = {"titulo", "texto", "voz", "falla"}
+_CAMPOS_ERROR = {"paso", "invierte", "variante", "titulo", "texto", "voz", "falla", "uso", "encuadre",
+                 "otros"}
+_CAMPOS_OTRO_ERROR = {"titulo", "texto", "voz", "falla", "uso", "cambio"}
+# Cómo se usa el nudo terminado en la falla del video (T21e, formato v1.15): el motor lo arma
+# (nudos/fisica/usar.py). La lista crece con los 36 nudos.
+USOS = ("tirar-del-firme", "empujar-el-palo", "correr-el-palo", "subir-la-tabla")
+# Lo que cambia del nudo bien hecho en un error sin imagen (`otros`), para su falla.
+CAMBIOS = ("floja", "lejos", "sola")
 # El video (T22, formato v1.14): lo que dice la voz fuera de los pasos y los errores.
 _CAMPOS_VIDEO = {"apertura", "materiales", "verificacion", "aplicacion", "seguridad", "cierre", "reel"}
 _CAMPOS_REVISA = {"voz", "mira", "lado", "etiqueta"}
@@ -230,6 +236,8 @@ class OtroError:
     texto: str
     voz: str | None = None             # lo que dice la voz en el video; sin ella, no entra
     falla: str | None = None           # lo que pasa en el video si el nudo se usa con este error
+    uso: str | None = None             # cómo se usa en su falla (uno de USOS)
+    cambio: str | None = None          # lo que cambia del nudo bien hecho (uno de CAMBIOS)
 
 
 @dataclass(frozen=True)
@@ -245,6 +253,7 @@ class Error:
     otros: tuple[OtroError, ...] = ()  # errores comunes sin imagen
     voz: str | None = None             # lo que dice la voz en el video
     falla: str | None = None           # lo que pasa en el video cuando el nudo con el error se usa
+    uso: str | None = None             # cómo se usa en su falla (uno de USOS)
 
 
 @dataclass(frozen=True)
@@ -677,7 +686,18 @@ def _error(datos, pasos: tuple[Paso, ...], plantilla, falla) -> Error | None:
         otros=_otros_errores(datos.get("otros"), ef),
         voz=_voz(datos, "voz", ef),
         falla=_voz(datos, "falla", ef),
+        uso=_uno_de(datos, "uso", USOS, ef),
     )
+
+
+def _uno_de(datos: dict, clave: str, valores: tuple[str, ...], falla) -> str | None:
+    """Un campo opcional que es uno de `valores` (T21e: `uso` y `cambio`)."""
+    v = datos.get(clave)
+    if v is None:
+        return None
+    if not isinstance(v, str) or v not in valores:
+        raise falla(f"«{clave}» es uno de: {', '.join(valores)}")
+    return v
 
 
 def _otros_errores(datos, falla) -> tuple[OtroError, ...]:
@@ -695,7 +715,8 @@ def _otros_errores(datos, falla) -> tuple[OtroError, ...]:
         if sobran:
             raise of(f"campos desconocidos: {', '.join(sorted(sobran))}")
         out.append(OtroError(_texto(o, "titulo", of), _texto(o, "texto", of), _voz(o, "voz", of),
-                             _voz(o, "falla", of)))
+                             _voz(o, "falla", of), _uno_de(o, "uso", USOS, of),
+                             _uno_de(o, "cambio", CAMBIOS, of)))
     return tuple(out)
 
 

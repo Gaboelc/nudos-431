@@ -1,0 +1,235 @@
+"""La prueba de T21e: el error, la falla y la aplicación de cada piloto, con el motor.
+
+`python -m nudos prueba-falla [slug ...]` construye cada nudo con el motor, arma sus piezas
+(nudos/animar.py y nudos/fisica/usar.py) y deja en build/falla/<slug>/:
+
+- `cuadros.npz` y `cuadros.json`: los cuadros de cada pieza, a 60 por segundo, con sus fases, sus
+  medidas, sus fallas y su utilería;
+- una previa corta en 960 × 540 de cada pieza, dibujada en Blender con el aspecto de los videos
+  (EEVEE con 16 muestras, a 30 cuadros por segundo, sin títulos ni sonido):
+  - `error.mp4`: el error atado desde el paso anterior, una pausa en él y la vuelta atrás con los
+    mismos cuadros al revés;
+  - `terminar.mp4`: el nudo terminado con el error, al doble de velocidad;
+  - `falla-mal.mp4` y `falla-bien.mp4`: el mismo uso con el error y bien hecho;
+  - `aplicacion.mp4`: la aplicación del video.
+
+Con `--solo-video`, dibuja las previas desde los cuadros guardados, sin volver a atar. Por ahora va
+el as de guía: la primera tanda de T21e. Necesita Edge (NUDOS_CHROME), Blender y ffmpeg.
+"""
+from __future__ import annotations
+
+import json
+import math
+import os
+import shutil
+import subprocess
+import tempfile
+import time
+from pathlib import Path
+
+import numpy as np
+
+from . import BUILD
+
+DESTINO = BUILD / "falla"
+PILOTOS = ("as-de-guia",)
+PAUSA = 1.0          # s quieto en la pose del error y al final de cada uso
+DOBLE = 2            # el nudo terminado con el error va a esta velocidad
+MARGEN = 4.0         # d alrededor de lo que se encuadra
+CERCA_POSTE = 26.0   # d: en un uso, la cámara encuadra la cuerda a menos de esto del poste
+COLOR_MADERA = "#c8a27a"   # la de render/escena.js
+
+
+# --------------------------------------------------------------------------
+# Las piezas
+# --------------------------------------------------------------------------
+def _pieza(X, fases, fallas, medidas, resaltado=None, solido=None, manos=None, extra=None) -> dict:
+    return {"X": [np.asarray(x, float) for x in X], "fases": dict(fases), "fallas": list(fallas),
+            "medidas": dict(medidas), "resaltado": None if resaltado is None else list(resaltado),
+            "solido": None if solido is None else solido.datos(),
+            "manos": None if manos is None else [[list(map(float, p)) for p in fila] for fila in manos],
+            **(extra or {})}
+
+
+def piezas(modelo, aviso=print) -> dict[str, dict]:
+    """El error, el nudo terminado con el error, el uso con el error y bien hecho, y la aplicación
+    de un nudo construido con el motor."""
+    from .animar import (animar_error, aplicacion, falla, pasos_con_error, pose_error,
+                         poses_con_error, terminar_con_error)
+    from .fisica.calidad import medir
+    spec = modelo.spec
+    out = {}
+    t = time.time()
+    A, B = pose_error(modelo)
+    e = animar_error(spec, modelo)
+    out["error"] = _pieza(e.X, e.fases, e.fallas, e.medidas, B.resaltado,
+                          extra={"desde": A.n, "tramo": [list(A.tramo_ficha()), list(B.tramo_ficha())]})
+    aviso(f"  {spec.slug}, error: {len(e.X)} cuadros, {len(e.fallas)} fallas, {time.time() - t:.0f} s")
+    t = time.time()
+    pasos = pasos_con_error(spec)
+    PE = poses_con_error(modelo, pasos)
+    tramos = terminar_con_error(spec, modelo, pasos)
+    X, fases, fallas = [tramos[0].X[0]], {}, []
+    for tr, P in zip(tramos, PE[1:]):
+        f0 = len(X) - 1
+        X += list(tr.X[1:])
+        fases[f"paso {tr.n}"] = (f0, len(X) - 1)
+        fallas += tr.fallas
+    out["terminar"] = _pieza(X, fases, fallas, {"pasos": [tr.medidas for tr in tramos]}, PE[-1].resaltado,
+                             extra={"tramo": [list(PE[0].tramo_ficha()), list(PE[-1].tramo_ficha())]})
+    aviso(f"  {spec.slug}, terminado con el error: {len(X)} cuadros, {len(fallas)} fallas, {time.time() - t:.0f} s")
+    t = time.time()
+    bien, mal = falla(spec, modelo, terminado=X[-1])
+    for nombre, u in (("falla-bien", bien), ("falla-mal", mal)):
+        out[nombre] = _pieza(u.X, u.fases, u.fallas, u.medidas, solido=u.solido, manos=u.manos)
+    aviso(f"  {spec.slug}, falla: bien {bien.medidas['termina']} ({bien.medidas['avance']} d), "
+          f"mal {mal.medidas['termina']} ({mal.medidas['avance']} d), {time.time() - t:.0f} s")
+    t = time.time()
+    ap = aplicacion(spec, modelo)
+    out["aplicacion"] = _pieza(ap.usado.X, ap.usado.fases, ap.usado.fallas, ap.usado.medidas,
+                               solido=ap.usado.solido, manos=ap.usado.manos,
+                               extra={"hacia": [float(v) for v in ap.hacia], "abraza": ap.abraza,
+                                      "escena": spec.video.aplicacion.escena})
+    aviso(f"  {spec.slug}, aplicación: {ap.usado.medidas['termina']}, abraza {ap.abraza}, "
+          f"{time.time() - t:.0f} s")
+    for nombre, p in out.items():
+        q = medir(p["X"], 60)
+        p["calidad"] = {k: q[k] for k in ("brincos", "picos", "temblores", "largo", "aceleracion")}
+        if nombre == "error":
+            q = medir(p["X"][::-1], 60)
+            p["calidad_al_reves"] = {k: q[k] for k in ("brincos", "picos", "temblores")}
+    return out
+
+
+def guardar(slug: str, ps: dict, destino: Path = DESTINO) -> Path:
+    d = destino / slug
+    d.mkdir(parents=True, exist_ok=True)
+    np.savez_compressed(d / "cuadros.npz", **{f"{n}-{i:05d}": np.asarray(x, np.float32)
+                                              for n, p in ps.items() for i, x in enumerate(p["X"])})
+    info = {n: {k: v for k, v in p.items() if k != "X"} | {"cuadros": len(p["X"])} for n, p in ps.items()}
+    (d / "cuadros.json").write_text(json.dumps(info, indent=1, ensure_ascii=False, default=str), encoding="utf-8")
+    return d
+
+
+def cargar(slug: str, destino: Path = DESTINO) -> dict[str, dict]:
+    d = destino / slug
+    info = json.loads((d / "cuadros.json").read_text(encoding="utf-8"))
+    with np.load(d / "cuadros.npz") as z:
+        for n, p in info.items():
+            p["X"] = [z[f"{n}-{i:05d}"].astype(float) for i in range(p["cuadros"])]
+    return info
+
+
+# --------------------------------------------------------------------------
+# Las previas
+# --------------------------------------------------------------------------
+def malla_poste(s: dict, lados: int = 48) -> dict:
+    """La malla de un poste parado (`PosteParado.datos()`), como las de escena.js: el costado y la
+    tapa de arriba, de madera."""
+    x, y, r, alto = s["x"], s["y"], s["radio"], s["alto"]
+    t = np.linspace(0, 2 * math.pi, lados, endpoint=False)
+    c, sn = np.cos(t), np.sin(t)
+    abajo = np.column_stack([x + r * c, y + r * sn, np.zeros(lados)])
+    arriba = np.column_stack([x + r * c, y + r * sn, np.full(lados, alto)])
+    centro = np.array([[x, y, alto]])
+    tapa = arriba.copy()
+    P = np.vstack([abajo, arriba, tapa, centro])
+    N = np.vstack([np.column_stack([c, sn, np.zeros(lados)])] * 2 + [np.tile([0.0, 0.0, 1.0], (lados + 1, 1))])
+    F = []
+    for i in range(lados):
+        j = (i + 1) % lados
+        F += [(i, j, lados + j), (i, lados + j, lados + i), (2 * lados + i, 2 * lados + j, 3 * lados)]
+    return {"rol": "madera", "color": COLOR_MADERA, "rugosidad": 0.62, "metal": 0.0,
+            "pos": P.ravel().tolist(), "nor": N.ravel().tolist(), "idx": np.asarray(F).ravel().tolist()}
+
+
+def _secuencia(nombre: str, p: dict, fps: int) -> list[int]:
+    """Los cuadros de la pieza que van en su previa, a `fps`: el error, una pausa y la vuelta atrás;
+    el nudo terminado con el error al doble; un uso con una pausa al final."""
+    from .fisica.atar import FPS
+    n = len(p["X"])
+    paso = FPS // fps
+    pausa = [n - 1] * int(round(PAUSA * fps))
+    if nombre == "error":
+        ida = list(range(0, n, paso))
+        return ida + pausa + ida[::-1]
+    if nombre == "terminar":
+        return list(range(0, n, paso * DOBLE)) + pausa
+    return list(range(0, n, paso)) + pausa
+
+
+def _puntos_a_encuadrar(nombre: str, p: dict) -> np.ndarray:
+    Xs = p["X"]
+    if p.get("solido"):
+        s = p["solido"]
+        c = np.array([s["x"], s["y"]])
+        pts = [x[np.linalg.norm(x[:, :2] - c, axis=1) < CERCA_POSTE] for x in Xs[::6]]
+        pts.append(np.array([[s["x"] + sx * s["radio"], s["y"] + sy * s["radio"], z]
+                             for sx in (-1, 1) for sy in (-1, 1) for z in (0.0, min(s["alto"], 20.0))]))
+        return np.vstack(pts)
+    (a0, b0), (a1, b1) = p["tramo"]
+    a, b = min(a0, a1), max(b0, b1)
+    return np.vstack([x[a:b + 1] for x in Xs[::6]])
+
+
+def previa(modelo, nombre: str, p: dict, destino: Path, aviso=print) -> Path:
+    """La previa de una pieza en 960 × 540, dibujada con el aspecto de los videos."""
+    from .video import FORMATOS, POLAR, AZ, Cuadro, dibujar, toma
+    F = FORMATOS["previa"]
+    fps = F["fps"]
+    asp = F["tam"][0] / F["tam"][1]
+    pts = _puntos_a_encuadrar(nombre, p)
+    lo, hi = pts.min(axis=0) - MARGEN, pts.max(axis=0) + MARGEN
+    caja = np.array([[x, y, z] for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (0.0, max(hi[2], 1.0))])
+    camara = toma(caja, POLAR, AZ, asp, F["area"])
+    foco = (lo + hi) / 2
+    foco[2] = 0.5
+    mallas = [malla_poste(p["solido"])] if p.get("solido") else []
+    res = tuple(p["resaltado"]) if p.get("resaltado") else None
+    orden = _secuencia(nombre, p, fps)
+    cuadros = [Cuadro(np.asarray(p["X"][i], float), 1, "usar", res, 0, camara=camara, foco=foco)
+               for i in orden]
+    rutas = dibujar(modelo, cuadros, "previa", mallas, aviso=aviso)
+    salida = destino / f"{nombre}.mp4"
+    with tempfile.TemporaryDirectory(prefix="nudos-falla-") as tmp:
+        for k, r in enumerate(rutas):
+            shutil.copyfile(r, Path(tmp) / f"f{k:05d}.png")
+        orden_ff = ["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(fps), "-i", str(Path(tmp) / "f%05d.png"),
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", "-movflags", "+faststart", str(salida)]
+        subprocess.run(orden_ff, check=True)
+    return salida
+
+
+# --------------------------------------------------------------------------
+# La prueba
+# --------------------------------------------------------------------------
+def prueba(slugs=PILOTOS, destino: Path = DESTINO, video: bool = True, solo_video: bool = False,
+           aviso=print) -> dict:
+    from .prueba_blender import construir_pilotos
+    t0 = time.time()
+    modelos = construir_pilotos(tuple(slugs))
+    informe = {}
+    for slug in slugs:
+        m = modelos[slug]
+        if m.fallas:
+            raise RuntimeError(f"{slug}: el nudo tiene fallas con el motor")
+        if solo_video:
+            ps = cargar(slug, destino)
+        else:
+            t = time.time()
+            ps = piezas(m, aviso)
+            guardar(slug, ps, destino)
+            aviso(f"{slug}: las piezas en {time.time() - t:.0f} s")
+        informe[slug] = {n: {"cuadros": len(p["X"]), "fallas": p["fallas"], "medidas": p["medidas"],
+                             "calidad": p.get("calidad"), "calidad_al_reves": p.get("calidad_al_reves")}
+                         for n, p in ps.items()}
+        if video:
+            for n, p in ps.items():
+                t = time.time()
+                ruta = previa(m, n, p, destino / slug, aviso)
+                aviso(f"  {slug}, {n}: {ruta.name} en {time.time() - t:.0f} s")
+    informe["segundos"] = round(time.time() - t0, 1)
+    destino.mkdir(parents=True, exist_ok=True)
+    (destino / "informe.json").write_text(json.dumps(informe, indent=1, ensure_ascii=False, default=str),
+                                          encoding="utf-8")
+    return informe

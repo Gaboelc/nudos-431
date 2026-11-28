@@ -2482,3 +2482,170 @@ def animar_plantilla(A: PoseVideo, B: PoseVideo, solido=None, serie: bool = Fals
 def _animar_plantilla_paso(spec, A: PoseVideo, B: PoseVideo) -> Animado:
     solido, _ = de_plantilla(spec, B.n)
     return animar_plantilla(A, B, solido, _serie(spec, B.n))
+
+
+# ==========================================================================
+# El error y el nudo terminado con el error (T21e)
+# ==========================================================================
+# En el capítulo de errores (T22a), el motor ata el error desde la última pose que comparte con el
+# nudo bien hecho, el video se queda en él y vuelve atrás con los mismos cuadros al revés (`comprobar`
+# y `calidad` miden lo mismo en los dos sentidos). Después se termina el nudo con el error, con los
+# mismos cruces al revés en los pasos que siguen, y se usa hasta que falla (nudos/fisica/usar.py).
+# Cada pose lleva la cuerda de la pose del paso que reemplaza: los mismos nodos, el mismo depósito y
+# la misma cuerda de más, acostada o en la bolsa. Solo cambia el tramo de la ficha. Las de una
+# plantilla van en la segunda tanda de T21e, con el amarre tallado.
+
+
+def _modo_de(Xa, Xb, hb: float, resaltado) -> tuple[str, int | None, bool]:
+    """Cómo se llega de la ficha Xa a la Xb, como en `poses_video`: el modo («punta» o «firme»),
+    el primer nodo que cambia y si la punta pasa por algún cruce nuevo."""
+    r = int(round(resaltado[0] / hb)) if resaltado else 0
+    modo, valor = alinear(Xa, Xb, r)
+    r1 = int(valor) if modo == "punta" else None
+    return modo, r1, modo == "punta" and _enhebra(Xb, hb, int(valor))
+
+
+def pose_con_ficha(P: PoseVideo, r, previa=None) -> PoseVideo:
+    """La pose P del video con el tramo de la ficha cambiado por el del resultado `r`, del mismo
+    trazado con otros cruces: el error, o un paso del nudo terminado con el error. Lleva la cuerda
+    de P: los mismos nodos, el mismo depósito y la misma cuerda de más, acostada después de la punta
+    o en la bolsa, que se vuelve a inflar sobre la ficha de `r` en el mismo tramo. `previa` es la
+    ficha de la pose de la que se llega, para saber cómo se llega; sin ella, como a P."""
+    Xf, hf = np.asarray(r.puntos, float), float(r.h)
+    L = (len(Xf) - 1) * hf
+    if abs(L - P.largo) > 1e-6:
+        raise TrazadoError(f"Paso {r.n}: la ficha mide {L:.2f} d, y la del paso que reemplaza, "
+                           f"{P.largo:.2f}: no es el mismo trazado")
+    N, h = len(P.X), P.h
+    cola = (N - 1) * h - P.o - L
+    bolsa = None
+    if P.bolsa_ficha is not None:
+        a_f, b_f = P.bolsa_ficha
+        T, sf = _tramo_fino(Xf, hf, a_f, b_f, P.h_ficha / 4)
+        Y = _inflar(T, cola)
+        s_f = np.arange(len(Xf)) * hf
+        cerca = (s_f >= a_f - BOLSA_VECINOS) & (s_f <= b_f + BOLSA_VECINOS)
+        dep = _deposito(Xf, hf, P.o, N, h)
+        resto = np.vstack([Xf[~cerca]] + ([dep] if len(dep) else []))
+        if Y is None or not _bolsa_cabe(Y, T, resto, h):
+            raise TrazadoError(f"Paso {r.n}: la cuerda de más no cabe en la bolsa con esta ficha")
+        bolsa = (a_f, b_f, Y, sf)
+    X, mapa = _pose_video(Xf, hf, P.o, L, cola, N, h, bolsa)
+    if previa is None:
+        modo, r1, enhebra = P.modo, P.r1, P.enhebra
+    else:
+        modo, r1, enhebra = _modo_de(np.asarray(previa, float), Xf, hf, r.resaltado)
+    p = PoseVideo(r.n, X, h, P.o, L, 0.0 if bolsa else cola, Xf, hf, None, r.esperada, modo, r1,
+                  mapa=mapa, enhebra=enhebra)
+    if bolsa:
+        p.bolsa = (p.en_video(bolsa[0]), p.en_video(bolsa[1]), cola)
+        p.bolsa_ficha = (bolsa[0], bolsa[1])
+    if r.resaltado:
+        fin = (N - 1) * h if r.resaltado[1] >= L - hf else p.en_video(r.resaltado[1])
+        p.resaltado = (p.en_video(r.resaltado[0]), fin)
+    return p
+
+
+def _de_donde_parte(spec) -> int:
+    if spec.error is None:
+        raise TrazadoError(f"{spec.slug}: no tiene error con imagen")
+    if spec.plantilla is not None:
+        raise TrazadoError(f"{spec.slug}: el error de una plantilla se ata en la segunda tanda de T21e")
+    if spec.error.paso < 2:
+        raise TrazadoError(f"{spec.slug}: el error está en el primer paso y no tiene de dónde partir")
+    return spec.error.paso
+
+
+def pose_error(modelo) -> tuple[PoseVideo, PoseVideo]:
+    """La pose de la que parte el error en el video y la del error (T21e), con la cuerda del video.
+    En un nudo libre, la del paso anterior al del error y la de ese paso con la ficha del error
+    (`modelo.error`). El error se ata entre las dos (`animar_error`)."""
+    n = _de_donde_parte(modelo.spec)
+    if modelo.error is None:
+        raise TrazadoError(f"{modelo.spec.slug}: el error no se pudo construir")
+    PV = {p.n: p for p in poses_video(modelo)}
+    A = PV[n - 1]
+    return A, pose_con_ficha(PV[n], modelo.error, previa=A.ficha)
+
+
+def animar_error(spec, modelo) -> Animado:
+    """El error atado con el motor, de la pose de la que parte a la suya (`pose_error`), con lo que
+    se comprueba en un paso (`animar_largo`): nada a menos de dmin ni atravesándose, la cantidad de
+    nodos, el largo y la secuencia declarada del error. Para volver atrás, T22b pasa los mismos
+    cuadros al revés."""
+    A, B = pose_error(modelo)
+    return animar_largo(A, B, _solido_libre(spec, B.n))
+
+
+def pasos_con_error(spec) -> list:
+    """Los pasos que siguen al del error, con los mismos cruces al revés: el nudo terminado con el
+    error. Se construyen como cualquier paso (con el motor, si está la opción), cada uno en un
+    proceso. Falla si a un paso no le queda ninguno de esos cruces, como el último de la eslinga de
+    andamio: su terminado con el error necesita un trazado propio (`error.terminado`, en la segunda
+    tanda de T21e)."""
+    from dataclasses import replace
+
+    from .cruces import etiqueta
+    from .errores import invertir
+    from .libre import construir_paso
+    from .procesos import mapa
+    n = _de_donde_parte(spec)
+    e = spec.error
+    siguientes = [p for p in spec.pasos if p.n > n]
+    for p in siguientes:
+        if not {etiqueta(t) for t in p.secuencia} & set(e.invierte):
+            raise TrazadoError(f"{spec.slug}: el paso {p.n} no tiene los cruces del error "
+                               f"({', '.join(e.invierte)}); su terminado con el error necesita su trazado")
+    args = [(replace(p, secuencia=invertir(p.secuencia, e.invierte)), spec.anfitrion, spec.cuerdas)
+            for p in siguientes]
+    out = [f.result() for f in mapa(construir_paso, args)]
+    fallas = [f"Paso {r.n} con el error: {f}" for r in out for f in r.fallas]
+    if fallas:
+        raise TrazadoError("; ".join(fallas))
+    return out
+
+
+def poses_con_error(modelo, pasos=None) -> list[PoseVideo]:
+    """Las poses del nudo terminado con el error, desde la del error: cada una, la pose del paso
+    bien hecho con la ficha del paso con el error (`pose_con_ficha`). `pasos` son los de
+    `pasos_con_error`, si ya están."""
+    A, E = pose_error(modelo)
+    pasos = pasos_con_error(modelo.spec) if pasos is None else pasos
+    PV = {p.n: p for p in poses_video(modelo)}
+    out = [E]
+    for r in pasos:
+        out.append(pose_con_ficha(PV[r.n], r, previa=out[-1].ficha))
+    return out
+
+
+def terminar_con_error(spec, modelo, pasos=None) -> list[Animado]:
+    """El nudo terminado con el error, atado con el motor desde la pose del error, paso por paso y
+    cada tramo en un proceso, con lo que se comprueba en cada paso (`animar_largo`). El último
+    cuadro es el nudo terminado con el error, del que parte su uso (nudos/fisica/usar.py)."""
+    from .procesos import mapa
+    PE = poses_con_error(modelo, pasos)
+    args = [(spec, A, B) for A, B in zip(PE[:-1], PE[1:])]
+    return [f.result() for f in mapa(_animar_largo_paso, args)]
+
+
+def falla(spec, modelo, pasos=None, terminado=None):
+    """El uso del error (`spec.error.uso`, nudos/fisica/usar.py) con el nudo bien hecho (la última
+    pose del video) y con el terminado con el error (la última de `poses_con_error`, o `terminado`),
+    con la misma utilería y las mismas manos: (bien, mal), cada uno un `Usado`."""
+    from .fisica.usar import usar_error
+    if spec.error is None or spec.error.uso is None:
+        raise TrazadoError(f"{spec.slug}: el error no dice cómo se usa el nudo (`uso`)")
+    bien = poses_video(modelo)[-1]
+    mal = poses_con_error(modelo, pasos)[-1].X if terminado is None else terminado
+    return usar_error(spec.error.uso, bien.X, np.asarray(mal, float), bien.h)
+
+
+def aplicacion(spec, modelo):
+    """La aplicación del video (`video.aplicacion.escena`) con el motor, desde el nudo apretado
+    (nudos/fisica/usar.py): una `Aplicacion`, con sus cuadros y si el lazo abraza la utilería."""
+    from .fisica.usar import aplicar
+    ap = spec.video.aplicacion if spec.video is not None else None
+    if ap is None:
+        raise TrazadoError(f"{spec.slug}: no tiene aplicación (`video.aplicacion`)")
+    final = modelo.apretado if modelo.apretado is not None else modelo.pasos[-1]
+    return aplicar(ap.escena, np.asarray(final.puntos, float), float(modelo.pasos[-1].h))

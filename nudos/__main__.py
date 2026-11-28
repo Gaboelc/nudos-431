@@ -94,6 +94,13 @@ def main(argv=None) -> int:
     pa.add_argument("--sin-video", action="store_true", help="solo los cuadros, sin Blender")
     pa.add_argument("--solo-video", action="store_true",
                     help="dibuja los videos desde los cuadros ya guardados en build/atar")
+    pf = ordenes.add_parser("prueba-falla", help="la prueba de T21e: el error, la falla y la aplicación "
+                                                 "de cada piloto con el motor, con una previa corta de "
+                                                 "cada pieza en build/falla/")
+    pf.add_argument("slugs", nargs="*", help="los nudos (por omisión, los de la primera tanda)")
+    pf.add_argument("--sin-video", action="store_true", help="solo los cuadros, sin Blender")
+    pf.add_argument("--solo-video", action="store_true",
+                    help="dibuja las previas desde los cuadros ya guardados en build/falla")
     vd = ordenes.add_parser("video", help="los videos de cada nudo (T18): el horizontal en 4K, "
                                           "su copia del visor y el vertical, con el motor")
     vd.add_argument("slugs", nargs="*", help="los nudos, en cola, uno tras otro")
@@ -171,6 +178,8 @@ def main(argv=None) -> int:
             return _prueba_blender()
         if args.orden == "prueba-atar":
             return _prueba_atar(args.slugs, not args.sin_video, args.solo_video)
+        if args.orden == "prueba-falla":
+            return _prueba_falla(args.slugs, not args.sin_video, args.solo_video)
         if args.orden == "video":
             if args.prueba:
                 return _video_prueba(args.slugs)
@@ -407,6 +416,30 @@ def _prueba_atar(slugs, video: bool, solo_video: bool = False) -> int:
         return 1
     fallas = sum(len(v["fallas"]) for k, v in informe.items() if isinstance(v, dict))
     print(f"Prueba de atar en {DESTINO.relative_to(RAIZ)}, con {fallas} fallas")
+    return 1 if fallas else 0
+
+
+def _prueba_falla(slugs, video: bool, solo_video: bool = False) -> int:
+    """La prueba de T21e: el error, la falla y la aplicación, en build/falla/<slug>/."""
+    from .prueba_falla import DESTINO, PILOTOS, prueba
+    sys.stdout.reconfigure(line_buffering=True)
+    try:
+        informe = prueba(tuple(slugs) or PILOTOS, video=video, solo_video=solo_video)
+    except ImpresionError as e:
+        print(e, file=sys.stderr)
+        return 1
+    fallas = 0
+    for slug, piezas in informe.items():
+        if not isinstance(piezas, dict):
+            continue
+        for nombre, p in piezas.items():
+            q = p.get("calidad") or {}
+            fallas += len(p["fallas"])
+            print(f"{slug}, {nombre}: {p['cuadros']} cuadros, {len(p['fallas'])} fallas, "
+                  f"{q.get('brincos')} brincos, {q.get('picos')} picos y {q.get('temblores')} temblores")
+            for f in p["fallas"][:5]:
+                print(f"  - {f}")
+    print(f"Prueba de la falla en {DESTINO.relative_to(RAIZ)}, con {fallas} fallas")
     return 1 if fallas else 0
 
 

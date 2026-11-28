@@ -121,7 +121,10 @@ def capsula(medio: float, radio: float) -> np.ndarray:
 
 
 def mallas(solido, adentro: float, mu_metal: float = CUERDA_8MM.mu_metal) -> list[Solido]:
-    """Las mallas del anfitrión `solido`, `adentro` diámetros por dentro de su superficie."""
+    """Las mallas del anfitrión `solido`, `adentro` diámetros por dentro de su superficie. La
+    utilería del uso de un nudo (T21e, nudos/fisica/usar.py) da las suyas (`mallas_motor`)."""
+    if hasattr(solido, "mallas_motor"):
+        return solido.mallas_motor(adentro)
     from ..anfitrion import Barril, Cabo, Cornamusa, Cruz, Destorcedor, Palos, Parado, Poste, Tablon, Tubo
     from ..plantillas.puno import Dedos
     from ..anfitrion import CANTO
