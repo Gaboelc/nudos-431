@@ -477,7 +477,8 @@ def dibujar_video(tarjetas: list[dict], formato_css: str, css, tam, fps: int, n:
     largo = max(1, -(-n // max(1, procesos)))
     trozos = [[(i, round(i / fps, 6)) for i in range(a, min(n, a + largo))] for a in range(0, n, largo)]
     cuadros: dict = {}
-    with ProcessPoolExecutor(len(trozos)) as pool:
+    from .procesos import _Contexto
+    with ProcessPoolExecutor(len(trozos), mp_context=_Contexto()) as pool:
         for parte in pool.map(_trozo_video, [(str(ruta), tr, list(css), escala, str(carpeta)) for tr in trozos]):
             cuadros.update(parte)
     indice.write_text(json.dumps({"huella": huella, "cuadros": {str(k): v for k, v in sorted(cuadros.items())}}),

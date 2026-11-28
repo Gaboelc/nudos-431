@@ -46,6 +46,7 @@ from PIL import Image
 
 from . import RAIZ, SPECS
 from .fisica.atar import FPS
+from .procesos import _Contexto   # procesos con un hilo de OpenBLAS: sin él, 1,5 GB cada uno
 
 VIDEOS_REPO = RAIZ / "videos"
 TOPE_VISOR = 20.0          # MB
@@ -934,7 +935,7 @@ def dibujar(modelo, cuadros: list[Cuadro], formato: str, mallas, aviso=print, so
                 f.add_done_callback(revisar)
 
         cola: list[str] = []
-        with ProcessPoolExecutor(_procesos(), initializer=_iniciar_mallas,
+        with ProcessPoolExecutor(_procesos(), mp_context=_Contexto(), initializer=_iniciar_mallas,
                                  initargs=(str(esc), blender.APLASTAR)) as pool:
             hilo = threading.Thread(target=dar_mallas, args=(pool,), daemon=True)
             hilo.start()
@@ -1059,7 +1060,8 @@ def armar(cuadros: list[Cuadro], rutas: list[Path], tits: dict, formato: str, sa
         proc = subprocess.Popen(orden, stdin=subprocess.PIPE)
         try:
             n = _procesos()
-            with ProcessPoolExecutor(n, initializer=_iniciar_armar, initargs=(rutas_tit,)) as pool:
+            with ProcessPoolExecutor(n, mp_context=_Contexto(), initializer=_iniciar_armar,
+                                     initargs=(rutas_tit,)) as pool:
                 en_vuelo = deque()
 
                 def lanzar():

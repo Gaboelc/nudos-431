@@ -34,7 +34,12 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageEnhance, ImageFilter
 
-TRAMO = 10.0              # s: cada tramo se compone y se codifica aparte
+# Los procesos de las mallas y de la composición arrancan con un hilo de OpenBLAS, como los de
+# construir: si no, cada uno compromete 1,5 GB al importar numpy, y con otras sesiones
+# corriendo la previa del as de guía se quedó sin memoria a la mitad (28 nov).
+from .procesos import _Contexto
+
+TRAMO = 10.0             # s: cada tramo se compone y se codifica aparte
 ARMADO = "1"              # súbela si cambia cómo se compone un cuadro
 DESENFOQUE_VIDRIO = 22.0  # px de CSS: el desenfoque del vidrio (el backdrop-filter de tarjetas.css)
 SATURA_VIDRIO = 1.5
@@ -182,7 +187,7 @@ def blender(pendientes: list, info: dict, tam, fps: int, muestras, h: float, dos
                 f.add_done_callback(revisar)
 
         cola: list[str] = []
-        with ProcessPoolExecutor(_procesos(), initializer=_iniciar_mallas,
+        with ProcessPoolExecutor(_procesos(), mp_context=_Contexto(), initializer=_iniciar_mallas,
                                  initargs=(str(tmp / "escena.json"), B.APLASTAR)) as pool:
             hilo = threading.Thread(target=dar_mallas, args=(pool,), daemon=True)
             hilo.start()
@@ -290,7 +295,7 @@ def _codificar_tramo(args_cuadros: list, tam, fps: int, salida: Path, procesos: 
         args = iter([(*a, str(Path(carpeta) / f"c{k:06d}.rgb")) for k, a in enumerate(args_cuadros)])
         proc = subprocess.Popen(orden, stdin=subprocess.PIPE)
         try:
-            with ProcessPoolExecutor(procesos) as pool:
+            with ProcessPoolExecutor(procesos, mp_context=_Contexto()) as pool:
                 en_vuelo = deque()
 
                 def lanzar():
