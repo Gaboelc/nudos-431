@@ -21,13 +21,15 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-RETRASO = 0.25          # s: el retraso del resorte que sigue a cada meta (con una meta que corre parejo)
+# Una cámara más quieta (Gabriel, 28 nov, al ver las previas: «se mueve demasiado»): el resorte y el
+# filtro previo más lentos, y la deriva y el alejamiento de las pausas a la mitad. Nunca se para.
+RETRASO = 0.4           # s: el retraso del resorte que sigue a cada meta (con una meta que corre parejo)
 SUAVE = 0.15            # s: el filtro en los dos sentidos, después del resorte
-PREVIO = 0.25           # s: el mismo filtro en las metas, antes del resorte: un cambio de toma no es un
+PREVIO = 0.4            # s: el mismo filtro en las metas, antes del resorte: un cambio de toma no es un
                         # escalón, y la cámara sale un poco antes, como quien ya sabe adónde va
-DERIVA = math.radians(0.6)   # rad/s: lo que gira el acimut en las pausas
-ALEJA = 0.025           # por segundo: lo que se aleja la cámara en una pausa larga (en el logaritmo)
-ALEJA_MAX = 0.14        # lo más que se aleja en una pausa (en el logaritmo: unos 15 %)
+DERIVA = math.radians(0.3)   # rad/s: lo que gira el acimut en las pausas
+ALEJA = 0.012           # por segundo: lo que se aleja la cámara en una pausa larga (en el logaritmo)
+ALEJA_MAX = 0.07        # lo más que se aleja en una pausa (en el logaritmo: unos 7 %)
 ALEJA_DESDE = 1.2       # s de pausa antes de empezar a alejarse
 QUIETA = 0.02           # d/s: más lento que esto, la cámara está quieta (fisica/calidad.QUIETO)
 

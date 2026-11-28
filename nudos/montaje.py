@@ -67,20 +67,23 @@ ANTICIPA = 0.7          # la cámara sale hacia el paso siguiente esto antes de 
 # --------------------------------------------------------------------------
 # La cámara
 # --------------------------------------------------------------------------
-PESO_MANO = {"libre": 0.35, "plantilla": 0.15}   # cuánto mira la cámara a la mano mientras ata
+# Una cámara más quieta (Gabriel, 28 nov): sigue menos a la mano, se acerca menos a los cruces y gira
+# menos en la apertura y el cierre.
+PESO_MANO = {"libre": 0.15, "plantilla": 0.07}   # cuánto mira la cámara a la mano mientras ata
+ACERCA_CRUCE = 0.07     # lo que se acerca a un cruce nuevo (en el logaritmo de la distancia)
 LIMITE_MANO = 0.3       # lo más que se corre el blanco hacia la mano, en fracción del medio alto
 GIRO_ENTRE_PASOS = math.radians(60)   # en una plantilla, lo más que cambia el ángulo de la cámara de un paso al siguiente
 POLAR_REVISA = 0.42     # el plano cenital de la revisión, desde la vertical (unos 24°)
 SEMIANCHO_REVISA = 4.5  # d: lo más cerca que encuadra la revisión
 POLAR_APERTURA = 1.2     # la apertura, el cierre y los quietos del campamento, bajos: se ven los árboles (T20a)
-GIRO_APERTURA = 0.5     # rad que gira la cámara alrededor del nudo en la apertura
+GIRO_APERTURA = 0.3     # rad que gira la cámara alrededor del nudo en la apertura
 AREA_APERTURA = (0.32, 0.06, 0.95, 0.70)   # el nudo, lejos de la tarjeta del nombre (abajo a la izquierda)
 # En el cierre, el nudo va abajo: el nombre ocupa la izquierda a media altura y, en los últimos 10 s,
 # los elementos de YouTube la derecha (T22a). En el reel, entre el nombre y los subtítulos.
 AREA_CIERRE = (0.30, 0.70, 0.92, 0.95)
 AREA_CIERRE_VERTICAL = (0.08, 0.47, 0.92, 0.63)
-GIRO_CIERRE = 0.18      # rad que gira la cámara alrededor del nudo en el cierre
-TASA_CIERRE = 0.05      # por segundo, en el logaritmo de la distancia: el alejamiento del cierre
+GIRO_CIERRE = 0.1       # rad que gira la cámara alrededor del nudo en el cierre
+TASA_CIERRE = 0.04      # por segundo, en el logaritmo de la distancia: el alejamiento del cierre
 TASA_FINAL = 0.03       # y el de la pantalla final, quieta, hecho en la composición
 ACERCA_QUIETO = 0.06    # lo que se acerca un cuadro quieto (en el logaritmo)
 X_TARJETA = -0.35       # dónde suena una tarjeta del horizontal (de −1 a 1)
@@ -569,7 +572,7 @@ def metas_pasos(modelo, pasos: list[_Paso], P: dict, ts: dict, cuadros: list, fp
             if len(hechos) >= 2:
                 break
             hechos.append(tc)
-            K.acercar(metas, tc - 0.5, fps, punto=(xy[0], xy[1], 1.0))
+            K.acercar(metas, tc - 0.5, fps, punto=(xy[0], xy[1], 1.0), cuanto=ACERCA_CRUCE)
     K.deriva(metas, quieto, fps)
     return metas
 
@@ -1307,7 +1310,7 @@ def montar_reel(modelo, tramos, formato: str, voces: dict) -> Montaje:
                                  az_base - 0.2)
             b, dd, po, az = _componentes(c0)
             metas = K.Metas(np.tile(b, (n, 1)), np.full(n, dd), np.full(n, po), np.full(n, az), fov, asp)
-            K.girar_alrededor(metas, centro_f, 0.15)
+            K.girar_alrededor(metas, centro_f, GIRO_CIERRE)
             K.retroceder(metas, centro_f, TASA_CIERRE, fps)
         if pt["tipo"] in ("orbita", "cierre"):
             camaras = K.ruta(metas, fps).camaras()
