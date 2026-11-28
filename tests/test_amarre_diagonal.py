@@ -176,6 +176,45 @@ def test_el_cierre_a_la_izquierda_es_el_reflejo():
     assert izquierda.secuencias == base.secuencias
 
 
+def _pasos_de_los_ahorcados(c, cruz, m=3, n=3):
+    """Por dónde pasa cada ahorcado bajo el palo de arriba (a la derecha y a la izquierda, en x)
+    y sobre el de abajo (detrás y delante, en y), medido en la cuerda."""
+    P = c.puntos[c.hitos[f"segunda-{n}"]:c.hitos[f"ahorcado-{m}"] + 1]
+    pasos = {"der": [], "izq": [], "det": [], "del": []}
+    for a, b in zip(P[:-1], P[1:]):
+        if a[1] * b[1] < 0 and max(a[2], b[2]) < cruz.zt:     # bajo el palo de arriba
+            x = a[0] + a[1] / (a[1] - b[1]) * (b[0] - a[0])
+            pasos["der" if x > 0 else "izq"].append(abs(x))
+        if a[0] * b[0] < 0 and min(a[2], b[2]) > cruz.zb:     # sobre el palo de abajo
+            y = a[1] + a[0] / (a[0] - b[0]) * (b[1] - a[1])
+            pasos["det" if y > 0 else "del"].append(abs(y))
+    return pasos
+
+
+def test_el_amarre_va_tallado():
+    """Tallado, como el amarre cuadrado (T15e, foto de Gabriel del 28 nov): los ahorcados pasan
+    por los palos uno junto al otro, a menos de un diámetro y medio del anterior, y el primero
+    junto a las esquinas, también del lado de la vuelta de braza (antes, a 9,6 del cruce). La
+    vuelta de braza baja entre los palos tensa y pegada al cruce, desde donde su tramo vuelve al
+    palo de arriba después de las vueltas del chicote (antes, desde las vueltas, a 10,2)."""
+    spec = desde_datos(datos())
+    cruz = Cruz(spec.anfitrion)
+    c = cuerda(spec.plantilla, cruz)
+    for lado, v in _pasos_de_los_ahorcados(c, cruz).items():
+        assert len(v) == 3, lado
+        assert v[0] < 7.5, lado
+        assert all(0.9 < b - a < 1.5 for a, b in zip(v, v[1:])), lado
+    # Lo que de la vuelta de braza va de un palo al otro, sin tocarlos, y no está trazado quieto:
+    # el tramo que baja del palo de arriba al de abajo y lo que sube detrás.
+    i = c.hitos["inicio"]
+    X = c.puntos[:i + 1]
+    entre = ((~c.quietos[:i + 1]) & (X[:, 2] > cruz.zb) & (X[:, 2] < cruz.zt)
+             & (np.hypot(X[:, 1], X[:, 2] - cruz.zt) > cruz.rb + 0.1)
+             & (np.hypot(X[:, 0], X[:, 2] - cruz.zb) > cruz.rb + 0.1))
+    assert entre.sum() > 10
+    assert np.hypot(X[entre, 0], X[entre, 1]).max() < 7.5
+
+
 def test_la_vuelta_de_braza_no_se_relaja():
     """La vuelta de braza va trazada tensa y la relajación la deshace: sus puntos quedan
     quietos, y también el firme donde el chicote lo rodea. El resto de la cuerda, no."""
