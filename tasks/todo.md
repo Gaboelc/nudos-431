@@ -95,7 +95,7 @@ El orden lo eligió Gabriel el 23 nov: primero las dos pruebas de concepto, en r
     - [ ] T21e El error, la falla y la aplicación, con los tres pilotos (L; el diseño, en el plan)
       - [x] El diseño en el plan, con las pruebas del motor que lo deciden: el as de guía al revés se deshace alrededor de un poste y el bien hecho aguanta; el amarre con los ahorcados por encima resiste el doble que el bien hecho con cualquier tensión u holgura, así que su falla va con el plan B; la eslinga terminada con el error necesita su trazado (28 nov)
       - [x] Punto de control: Gabriel aprobó el diseño (28 nov), con la primera tanda en el as de guía
-      - [x] La primera tanda, el as de guía entero (Gabriel, 28 nov: primero con él): su error y su vuelta atrás, su terminado con el error, su falla con el poste y su aplicación (el toldo), con `prueba-falla`
+      - [x] La primera tanda, el as de guía entero (Gabriel, 28 nov: primero con él): su error y su vuelta atrás, su terminado con el error, su falla con el poste y su aplicación (el toldo), con `prueba-falla`. En `main` desde el 28 nov, con la suite entera (1069 pruebas)
         - [x] El motor los arma sin fallas, brincos, picos ni temblores: el bien hecho aguanta y el del error se deshace (28 nov; el detalle, en el plan)
         - [x] Las previas del error, del terminado con el error y del uso con el error y bien hecho, y la suite entera (986 pruebas) (28 nov)
         - [x] La previa del toldo (28 nov)
