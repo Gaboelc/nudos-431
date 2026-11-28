@@ -44,7 +44,7 @@ Las tandas 1 a 5 están en el sitio, en `cuerda-ok` y con el filtro 1 (35 nudos 
 El orden lo eligió Gabriel el 23 nov: primero las dos pruebas de concepto, en ramas que no entran a `main`; con las dos aprobadas, la implementación, probada con los nudos piloto; y al final todos los nudos a la vez, sin tandas.
 
 - [x] T14a y T14b, las pruebas de concepto del motor y del render y el video, con los puntos de control D y E (24 nov)
-- [ ] T15 Motor de física de la cuerda (XL)
+- [x] T15 Motor de física de la cuerda (XL) (28 nov; el diseño y su «Cómo se hizo», en el historial)
   - [x] T15a La pila elegida en `nudos/fisica/` y `pyproject.toml` (S) (24 nov)
   - [x] T15b La varilla: estiramiento, flexión y peso (la torsión, medida y fuera), con la catenaria y la elástica (M) (24 nov)
   - [x] T15c El contacto y el roce sin atravesarse (IPC y CCD), con el cabrestante y la tabla inclinada (L) (24 nov)
@@ -53,15 +53,14 @@ El orden lo eligió Gabriel el 23 nov: primero las dos pruebas de concepto, en r
     - [x] Amarre cuadrado más apretado: los ahorcados apilados uno sobre otro, en una sola banda, en vez de uno al lado del otro. Gabriel aprobó la página de prueba (`build/ahorcados/prueba.pdf`) el 24 nov
     - [x] Filtro 1 del amarre cuadrado otra vez, de los pasos 4 a 7 y del terminado, con la ficha nueva: aprobado por Gabriel el 24 nov (dd48d6e), y el sitio publicado con el amarre nuevo
     - [x] Las fallas de curvatura de la vuelta de escota con el motor (radio 0,87 en el último paso, 0,85 en el error y 0,77 en el reverso), en T15f (24 nov)
-  - [ ] T15e Calibrar con cuerda real: Gabriel mide la cuerda y fotografía cuatro nudos apretados (S)
+  - [x] T15e Calibrar con cuerda real: Gabriel mide la cuerda y fotografía cuatro nudos apretados (S) (28 nov)
     - [x] Gabriel midió la cuerda y fotografió tres nudos (25 nov); `config/cuerdas.yaml` con la cuerda medida y los pilotos con ella, sin fallas
     - [x] Punto de control: Gabriel aprobó la cuerda medida con `revision/t15e/t15e-color.pdf` (25 nov)
     - [x] La foto del amarre cuadrado apretado: Gabriel lo ató con paracord y mandó cuatro fotos (28 nov, `entradas/t15e/amarre-cuadrado-1.jpg` a `-4.jpg`)
-    - [ ] Los amarres tallados, como la foto (Gabriel, 28 nov): las vueltas en bandas pegadas a los palos, los ahorcados apretándolas contra el cruce y los ballestrinques separados del cruce. Con subagentes en paralelo (a pedido de Gabriel), en la rama `claude/amarre-tallado`
+    - [x] Los amarres tallados, como la foto (Gabriel, 28 nov): las vueltas en bandas pegadas a los palos, los ahorcados apretándolas contra el cruce y los ballestrinques separados del cruce. Con subagentes en paralelo (a pedido de Gabriel), en la rama `claude/amarre-tallado`
       - [x] La página de prueba del cuadrado (`prueba-tallado`), con la foto, el de hoy y el tallado: Gabriel la aprobó el 28 nov
       - [x] Los cuatro amarres tallados (el trazado y `tallar` con el motor, sin perder cuerda), el texto de los pasos 1 y 2 del cuadrado y su voz, y el video del cuadrado con el apretado tallado (28 nov)
-      - [ ] Punto de control: Gabriel revisa la página de los cuatro amarres y hace el filtro 1 de los cuatro con sus fichas, impresas con el motor. Después, a `main` y publicar el sitio
-      - [ ] Para T21e: volver a medir el giro del palo con el amarre tallado (con el de antes, el error aguantaba 2 veces más que el bien hecho)
+      - [x] Punto de control: Gabriel aprobó la página de los cuatro amarres y su filtro 1, con las fichas impresas con el motor (28 nov, 1bab87f). Integrados a `main` y con el sitio publicado
   - [x] T15f `construir` usa el motor en cualquier nudo y anfitrión, comprobado con los pilotos (M) (24 nov)
     - [x] Las mallas de todos los anfitriones, las plantillas por el motor, `referencia` y `comparar` con él, y los cuatro pilotos sin fallas (24 nov)
     - [x] Punto de control: Gabriel revisó «Cómo se hizo T15f» en el plan (24 nov)
@@ -94,6 +93,7 @@ El orden lo eligió Gabriel el 23 nov: primero las dos pruebas de concepto, en r
     - [x] T21d El amarre cuadrado con largo fijo (27 y 28 nov): la madeja no pasa por debajo del palo de abajo, que descansa sobre la cuerda en la mesa, así que la cuerda sale de la mano (Gabriel, 27 nov). La mano la tiende quieta donde la dibuja el paso, lo que falta espera sin verse donde va a quedar, y la cuerda tiene siempre 2314 nodos. La previa dura 50 s, sin brincos, picos ni temblores y con el largo a 0,36 %, y la prueba de 10 s en 4K es del paso 4, las dos con EEVEE. Las fichas no cambian. El detalle está en «Cómo se hizo T21d» del plan
       - [x] Punto de control: Gabriel aprobó T21d (28 nov) y pidió los amarres tallados, como su foto (en T15e)
     - [ ] T21e El error y la aplicación
+      - [ ] Volver a medir el giro del palo con el amarre tallado (T15e, en `main` desde el 28 nov): con el de antes, el error aguantaba 2 veces más que el bien hecho
   - [ ] T22 El video completo: capítulos, guion, cámara, tarjetas, errores, aplicación y reel (L)
     - [x] Borrador del guion hablado de los dos pilotos (`config/guion/`) y su prueba (`prueba-guion`), a pedido de Gabriel, para que la voz suene natural (27 nov)
     - [x] Gabriel oyó el primer borrador: le gustó, pero la apertura sonaba a youtuber, no dice diminutivos ni «así», y los puntos suspensivos estiraban palabras. Segunda versión, con el estilo en el plan y las tomas sin titubeos (27 nov)
@@ -120,7 +120,7 @@ El orden lo eligió Gabriel el 23 nov: primero las dos pruebas de concepto, en r
   - [ ] Gabriel decide qué pasa con `relajar()` en el paso 5 de T19: ahora es la partida de respaldo del motor y no se puede borrar tal cual (se queda en `nudos/libre.py` o pasa a `nudos/fisica/`)
   - [x] Los guiones hablados de los 33 nudos que faltan, en su especificación (formato v1.14) y con su escena en `guion.ESCENAS`: los 36 tienen guion, revisado por Gabriel tanda por tanda (28 nov; el detalle, en el historial). Queda:
     - [ ] Gabriel decide el reel del tensor ajustable: la línea de la aplicación es la primera frase de la que aprobó, y esa frase habla del nudo de liberación rápida. Se puede cambiar el orden de sus dos frases, o que `video.reel` cambie también esa frase (código de T22b)
-    - [ ] En los amarres redondo, diagonal y trípode, la `voz` de los pasos cambia solo si Gabriel cambia el texto de algún paso en el filtro 1 de los amarres tallados (en T15e). El tallado no cambió ninguno (28 nov). Si cambia, la sesión del tallado ajusta su `voz` y pasa `python -m nudos guion <slug>`
+    - [x] En los amarres redondo, diagonal y trípode, la `voz` de los pasos se queda como está: el tallado no cambió ningún paso, y Gabriel aprobó su filtro 1 sin cambiar el texto (28 nov)
     - [ ] La cabeza de turco: cuando entre el paso del anillo (T8), su `voz`, y la apertura dice «seis pasos»
   - [ ] Gabriel comprueba con cuerda real la falla de cada error y de cada uno de `otros` de los 33, antes de dibujarla (el video no puede mostrar una falla que no pasa):
     - [ ] Ballestrinque: con el chicote por encima de la diagonal, al tirar del firme las vueltas se desenrollan del poste y la cuerda se suelta
