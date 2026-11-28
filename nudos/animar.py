@@ -2541,17 +2541,64 @@ def _cuadro_plantilla(G, largos, k: float = RESORTE_FIN) -> CuadroGuia:
                       largos=np.asarray(largos, float), curvatura=_curvatura_segura(G), largo_fijo=True)
 
 
+CERCA_NUEVA = 1.0      # d: lo que ya se veía no pasa más cerca que esto de donde sale un nodo nuevo
+                       # (dmin, 0,95, y lo que el motor se aparta de la guía)...
+ANTES_NUEVA = 0.2      # s: ...y si no, llega a la pose de B esto antes de que ese nodo salga de la mano
+LLEGA_MIN = 0.5        # s: lo más rápido que va de A a B lo que ya se veía
+
+
+def _llega_plantilla(A: PoseVideo, B: PoseVideo, U, h: float) -> int:
+    """El cuadro en que lo que ya se veía llega a la pose de B, en el paso de A a B de una plantilla
+    (T21d): al final del paso, salvo que así, desde que sale de la mano un nodo nuevo, algo de lo que
+    ya se veía pase más cerca que CERCA_NUEVA de él (y más cerca que en B). Entonces llega
+    ANTES_NUEVA s antes de que salga ese nodo, y no más rápido que en LLEGA_MIN s. En el paso 4 del
+    amarre cuadrado tallado, en el paso 3 la esquina de la primera vuelta detrás a la derecha queda
+    a 0,90 d de donde pasa el primer ahorcado, porque en el paso 4 el ahorcado la aprieta hacia el
+    cruce: cuando el ahorcado salía de la mano (en el cuadro 93 de 278), la esquina había hecho el
+    21 % del camino y estaba a 0,93 d de él, dentro de la barrera, y el motor no podía seguir. `U`
+    dice dónde sale la cuerda de la mano en cada cuadro (σ)."""
+    from scipy.spatial import cKDTree
+
+    from .fisica.contacto import VECINOS
+    N, F = len(B.X), len(U) - 1
+    nA, nB = visibles(A.visible, h, N), visibles(B.visible, h, N)
+    if nB <= nA or F < 1:
+        return max(F, 1)
+    # El cuadro en que sale de la mano cada nodo nuevo.
+    sale = np.searchsorted(np.array([visibles(u, h, N) for u in U]), np.arange(nA, nB) + 1)
+    vecinos = max(2, math.ceil(VECINOS / h))      # a lo largo de la cuerda no chocan (contacto.py)
+    Pa, Pb = A.X[:nA], B.X[:nA]
+    camino = np.linalg.norm(Pb - Pa, axis=1)
+    arbol = cKDTree(B.X[nA:nB])
+    llega = F
+    for i, cerca in enumerate(arbol.query_ball_point((Pa + Pb) / 2, CERCA_NUEVA + camino / 2)):
+        for k in cerca:
+            j = nA + k
+            if j - i <= vecinos:
+                continue
+            # Lo que le queda de camino a i cuando sale j, y lo más cerca que pasa de j.
+            p = Pa[i] + float(_suave5(sale[k] / F)) * (Pb[i] - Pa[i])
+            d = Pb[i] - p
+            t = float(np.clip((B.X[j] - p) @ d / max(float(d @ d), 1e-12), 0.0, 1.0))
+            cerca_j = float(np.linalg.norm(p + t * d - B.X[j]))
+            if cerca_j < min(CERCA_NUEVA, float(np.linalg.norm(Pb[i] - B.X[j])) - 1e-3):
+                llega = min(llega, int(sale[k]) - round(ANTES_NUEVA * FPS))
+    return int(max(min(llega, F), min(F, round(LLEGA_MIN * FPS)), 1))
+
+
 def _tramo_plantilla(A: PoseVideo, B: PoseVideo, serie: bool = False) -> Tramo:
     """La guía del paso A al B de una plantilla (T21d): la cuerda sale de la mano por el camino de
     B y queda quieta donde la dibuja B (lo que todavía está en la mano ya espera ahí), y lo que ya
-    se veía va de A a B nodo a nodo, en todo el paso. Cada cuadro guía solo lo que se ve, hasta el
-    último nodo antes de la mano. Con los resortes firmes, no hace falta asentar al final."""
+    se veía va de A a B nodo a nodo, en todo el paso o, si en el camino estorba a la cuerda que sale,
+    antes de que salga (`_llega_plantilla`). Cada cuadro guía solo lo que se ve, hasta el último nodo
+    antes de la mano. Con los resortes firmes, no hace falta asentar al final."""
     h = B.h
     U = _recorrido_plantilla(B.X, h, A.visible, B.visible, VEL_SERIE if serie else VEL_REPETIR)
     F = len(U) - 1
+    llega = _llega_plantilla(A, B, U, h)
     guia, vis = [], []
     for f, u in enumerate(U):
-        w = float(_suave5(f / max(F, 1)))
+        w = float(_suave5(f / llega))
         n = visibles(u, h, len(B.X))
         G = A.X[:n] + w * (B.X[:n] - A.X[:n])
         guia.append(_cuadro_plantilla(G, _largos_de(A, B, w)[:n - 1]))

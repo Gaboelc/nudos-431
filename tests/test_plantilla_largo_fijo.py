@@ -102,6 +102,63 @@ def test_la_cuerda_sale_de_la_mano_con_el_motor():
     assert 0.995 <= bajo and alto <= 1.005
 
 
+def _vuelta_atras(h=0.2):
+    """Una cuerda sobre la mesa que va 4 d a lo largo de x, da media vuelta y vuelve a 1,1 d de lo que
+    ya estaba: la pose B. En la A, lo que ya se ve (hasta σ = 4) está 0,2 d más cerca de por donde
+    vuelve la cuerda, como la esquina de la primera vuelta del amarre cuadrado tallado en el paso 3,
+    que el primer ahorcado aprieta en el paso 4."""
+    from nudos.animar import _uniforme
+    a = np.linspace(-np.pi / 2, np.pi / 2, 60)
+    xy = np.vstack([np.column_stack([np.linspace(0, 4, 60), np.zeros(60)]),
+                    np.column_stack([4 + 0.55 * np.cos(a), 0.55 + 0.55 * np.sin(a)])[1:],
+                    np.column_stack([np.linspace(4, 0, 60), np.full(60, 1.1)])[1:]])
+    P = np.column_stack([xy, np.full(len(xy), 0.55)])
+    largo_total = float(np.sum(np.linalg.norm(np.diff(P, axis=0), axis=1)))
+    N = int(round(largo_total / h)) + 1
+    B = _uniforme(P, N)
+    h = largo_total / (N - 1)
+    nA = visibles(4.0, h, N)
+    return B, h, nA
+
+
+def test_lo_que_ya_se_ve_deja_lugar_a_la_cuerda_que_sale():
+    """Si en la pose A lo que ya se ve estorba por donde sale la cuerda nueva, llega a la pose B antes
+    de que salga (`_llega_plantilla`): en el paso 4 del amarre cuadrado tallado, la esquina de la
+    primera vuelta seguía a 0,93 d del primer ahorcado cuando salía de la mano, y el motor no podía
+    seguir. Si no estorba, va de A a B en todo el paso, como antes."""
+    from nudos.animar import VEL_REPETIR, _llega_plantilla, _recorrido_plantilla
+    B, h, nA = _vuelta_atras()
+    N = len(B)
+    hacia = B.copy()
+    hacia[:nA, 1] += 0.2                  # lo que ya se ve, 0,2 d más cerca de por donde vuelve
+    lejos = B.copy()
+    lejos[:nA, 1] -= 0.2                  # o 0,2 d más lejos
+    PB = PoseVideo(2, B, h, 0.0, (N - 1) * h, 0.0, B, h, (4.0, (N - 1) * h), None, "mano", visible=(N - 1) * h)
+    for X, estorba in ((hacia, True), (lejos, False)):
+        PA = PoseVideo(1, X, h, 0.0, 4.0, 0.0, X[:nA], h, (0.0, 4.0), None, "mano", visible=4.0)
+        U = _recorrido_plantilla(B, h, PA.visible, PB.visible, VEL_REPETIR)
+        F = len(U) - 1
+        llega = _llega_plantilla(PA, PB, U, h)
+        tr = _tramo_plantilla(PA, PB)
+        if not estorba:
+            assert llega == F
+            continue
+        # Cuando la cuerda que vuelve ya salió de la mano, lo que ya se veía está donde lo deja B, a
+        # 1,1 d de ella (sin contar lo que está a menos de 1,5 d a lo largo de la cuerda, que no choca).
+        sale = next(f for f, u in enumerate(U) if u > 4.0 + 0.55 * np.pi + 0.5)
+        assert 0 < llega < sale < F
+        G = tr.guia[sale].G
+        assert np.allclose(G[:nA], B[:nA])
+        i, j = np.meshgrid(np.arange(nA), np.arange(nA, len(G)), indexing="ij")
+        lejos_a_lo_largo = (j - i) * h > 1.6
+        assert np.linalg.norm(G[i] - G[j], axis=2)[lejos_a_lo_largo].min() > 1.05
+        # Antes, a ese cuadro todavía iba camino de B, más cerca de la cuerda que sale.
+        w = float(np.clip(sale / F, 0, 1))
+        w = w ** 3 * (w * (6 * w - 15) + 10)
+        antes = X[:nA] + w * (B[:nA] - X[:nA])
+        assert np.linalg.norm(antes[:, None] - G[None, nA:], axis=2)[lejos_a_lo_largo].min() < 1.0
+
+
 def test_comprobar_sabe_de_los_nodos_que_salen():
     # El motor agrega los nodos donde los pone la guía, y `comprobar` revisa el paso desde ahí.
     h = 0.2
