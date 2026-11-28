@@ -2227,6 +2227,34 @@ Antes de T19, cada nudo tiene su guion hablado en la especificación (formato v1
 - **La voz de la tanda 0** (`guion --oir`, unos 12 a 25 min por nudo con la tarjeta libre): con Blender de T21e y una transcripción de otra sesión en la tarjeta (11,5 de 12 GB), una locución tardó 50 min en vez de 40 s. Conviene correrlo con la tarjeta libre. Después de tres tomas, el reconocimiento de voz siguió oyendo distinto 4 de las 46 partes («pásalo» como «pasarlo» en dos pasos del ballestrinque, «no lo dejes» como «no lo deje» y «lo subes» como «los subes»); Gabriel las oyó y aprobó la tanda así.
 - **Rama:** la sesión `charming-engelbart-a77e97`, en `claude/gifted-gagarin-4fd928`.
 
+#### El caché de los modelos
+
+Gabriel preguntó el 28 nov cómo hacer que el desarrollo tarde menos. La suite esperaba sobre todo a que se construyeran los 36 nudos en cada corrida, aunque casi todo el trabajo de ahora (el video, el guion, la voz, las tarjetas) no toca el código que construye. Con el motor, que después de T19 es lo de siempre (de 30 s a 5 min por nudo), cada corrida tardaría decenas de minutos.
+
+**Cómo se hizo (28 nov):**
+- **`nudos/cache.py`:** `construir(spec)` busca el modelo guardado con su huella y, si no está, lo construye y lo guarda (un pickle de unos 140 KB por nudo) fuera de A:, en `NUDOS_MODELOS` (por omisión `%LOCALAPPDATA%\nudos\modelos`). Ocupa como mucho 2 GB: lo que lleva más tiempo sin usarse se borra primero. Con `NUDOS_SIN_CACHE=1` no se usa. Lo usan todas las órdenes que construyen y la suite, sin cambiar a quien llama.
+- **La huella** junta:
+  - los datos de la especificación (`Spec.huella`, que pone `desde_datos` con `huella_datos`): todo lo que trae el YAML, también el texto y la voz, pero no los comentarios. `dataclasses.replace()` la pierde, porque no sabe si cambió algo que importa, y esa especificación no usa el caché;
+  - el código del cierre de importaciones de `nudos.construir`, sacado de sus importaciones con `ast` (también las de dentro de las funciones): 28 módulos (30 los del atado), con `nudos/fisica/` y las plantillas enteras;
+  - los datos que lee ese código (`cache.DATOS`, hoy `config/cuerdas.yaml`);
+  - las versiones de Python y de los paquetes que importa (numpy, scipy, ipctk y PyYAML) y la plataforma;
+  - las variables `NUDOS_*` que nombra ese código, salvo las que no cambian el resultado (`NUDOS_PROCESOS` y las del caché). Queda `NUDOS_MOTOR`.
+  No depende de la carpeta: los worktrees con el mismo código comparten lo guardado.
+- **Lo que está en memoria:** si un archivo del cierre cambió después de que arrancó el proceso (`nudos.INICIO`), ese proceso no lee ni guarda nada. Y no se guarda si la huella cambió mientras se construía.
+- **La suite:** el proceso que construye los modelos no empieza sus pruebas hasta tenerlos, así que ninguna prueba que cambie el entorno o parche una función se cuela en un modelo guardado. Las pruebas que parchan (`monkeypatch`) no usan el caché.
+- **El atado del video:** `video.codigo_atar()` da la huella del cierre de `nudos/animar.py` en vez de `CODIGO_ATAR`, la lista a mano de seis archivos, que no tenía la varilla, las manos, los materiales, los sólidos ni `libre.py`. Si el código cambia mientras corre la orden, el atado no se guarda con una huella que no es la suya. Los atados guardados se vuelven a atar una vez; los cuadros no, porque su huella es la de la cuerda.
+- **De paso, en la suite:** un proceso que lee un modelo justo cuando el que construye lo reemplaza reintenta (en Windows daba `PermissionError`; le pasó al as de guía en la corrida de antes).
+- **Pruebas:** `tests/test_cache.py`: el cierre (con lo de dentro de las funciones y sin `voz.py`), una importación nueva entra al cierre, un cambio en el cierre o en `config/cuerdas.yaml` cambia la huella y uno en `voz.py`, `video.py` o `config/musica.yaml` no, la especificación y `NUDOS_MOTOR` cambian la clave y `NUDOS_PROCESOS` no, un acierto da el mismo `modelo.json` byte a byte, lo dañado no sirve, la poda, y que construir, en un proceso nuevo, no abre del repositorio más que el código del cierre, la especificación y `DATOS`.
+- **Medido (28 nov),** con la computadora cargada por otras sesiones (renders en Blender), `-n 4 --dist loadfile`, `NUDOS_PROCESOS=4` y `OPENBLAS_NUM_THREADS=1` en las cuatro corridas (con 8 procesos y sin limitar OpenBLAS, la primera corrida se quedó sin memoria comprometida y no cuenta):
+  - **Sin el caché** (5b8a2fb): 47 min 11 s; 975 pasan y 2 fallan, las dos ajenas al caché (la carrera del pickle de arriba y 1 píxel de Edge en `test_referencia`).
+  - **Con el caché vacío** (la primera corrida después de cambiar el código que construye): 34 min 35 s, pasan las 993. Guarda 66 modelos, 12 MB.
+  - **Otra vez, sin cambios:** 7 min 24 s, pasan las 993, todo del caché.
+  - **Con un cambio en `nudos/voz.py`:** 8 min 21 s, todo del caché; falló solo `test_visor` por tiempo en Edge, que pasó al correrlo otra vez.
+  - Lo que queda lento con el caché es lo que no construye: la animación (`test_largo_fijo`, `test_atar`), Blender y `test_procesos`, que construye dos veces a propósito.
+- **Los nudos hechos no cambian:** `referencia` con `NUDOS_RENDER=threejs` desde 5b8a2fb (36 nudos construidos en 310 s), con la rama y el caché vacío (en 275 s) y otra vez con el caché (en 1 s): los 36 `modelo.json` iguales byte a byte en las tres. Las imágenes de lo construido y de lo leído del caché, iguales (36 de 36). Contra la de 5b8a2fb, dos imágenes con 5 y 39 píxeles de un nivel (el amarre cuadrado y el nudo de liberación rápida); impresos otra vez desde 5b8a2fb salen iguales a los de la rama: era el navegador. Las carpetas quedan en el scratchpad de la sesión.
+- **Ramas y commits:** la sesión del caché, en `claude/zen-jemison-5f0fd4`: 836a940 (el caché), 12b8300 (el reintento de la suite) y el cierre.
+- **Punto de control:** falta que Gabriel lo revise antes de integrarlo a `main`. T21e y T22b también cambian `nudos/video.py`: si al integrar choca, `codigo_atar` espera a que entren.
+
 ## La lista de tareas hasta el 22 de noviembre de 2026
 
 ## Tareas: Libro de nudos del Grupo 431
