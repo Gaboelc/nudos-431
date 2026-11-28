@@ -92,9 +92,10 @@ El orden lo eligió Gabriel el 23 nov: primero las dos pruebas de concepto, en r
     - [ ] T21e El error, la falla y la aplicación, con los tres pilotos (L; el diseño, en el plan)
       - [x] El diseño en el plan, con las pruebas del motor que lo deciden: el as de guía al revés se deshace alrededor de un poste y el bien hecho aguanta; el amarre con los ahorcados por encima resiste el doble que el bien hecho con cualquier tensión u holgura, así que su falla va con el plan B; la eslinga terminada con el error necesita su trazado (28 nov)
       - [ ] Punto de control: Gabriel aprueba el diseño, los campos nuevos de la especificación (v1.15), la falla del amarre con el plan B y cuándo hace las pruebas con cuerda real
-      - [ ] La primera tanda: los cuerpos en el motor, el error de los tres, la falla del as de guía y la del amarre, y las aplicaciones del as de guía y del amarre, con `prueba-falla`
-      - [ ] La segunda tanda, con las fotos de la eslinga: su terminado con el error, sus tres fallas y la repisa
-      - [ ] Punto de control: Gabriel revisa las previas de `prueba-falla`
+      - [ ] La primera tanda, el as de guía entero (Gabriel, 28 nov: primero con él): su error y su vuelta atrás, su terminado con el error, su falla con el poste y su aplicación (el toldo), con `prueba-falla`
+      - [ ] Punto de control: Gabriel revisa las previas del as de guía
+      - [ ] La segunda tanda, los cuerpos: la eslinga (con sus fotos: su terminado con el error, sus tres fallas y la repisa) y el amarre (cuando entre el tallado de T15e: su error, sus dos fallas y la mesa)
+      - [ ] Punto de control: Gabriel revisa las previas de la eslinga y del amarre
   - [ ] T22 El video completo: capítulos, guion, cámara, tarjetas, errores, aplicación y reel (L)
     - [x] Borrador del guion hablado de los dos pilotos (`config/guion/`) y su prueba (`prueba-guion`), a pedido de Gabriel, para que la voz suene natural (27 nov)
     - [x] Gabriel oyó el primer borrador: le gustó, pero la apertura sonaba a youtuber, no dice diminutivos ni «así», y los puntos suspensivos estiraban palabras. Segunda versión, con el estilo en el plan y las tomas sin titubeos (27 nov)

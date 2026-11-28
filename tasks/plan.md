@@ -1031,6 +1031,7 @@ La cámara (las paradas y la aceleración) es de T22.
   - Con la tensión de atado de las fichas (60 N en todo lo atado y 150 en los ahorcados, por el lugar en la cuerda), el del error resiste más: 83 N·d a 1°, 326 a 3° y 1564 a 8°, contra 38, 110 y 706 el bien hecho.
   - Tampoco sale con lo que podría hacerlo flojo. Con las vueltas a 20 N, resiste 78 N·d a 1° contra 37; con los ahorcados por encima sin apretar (20 N), 77; con las vueltas un 3 % más largas al asentar, para que los ahorcados se lleven la holgura, 71 contra 36.
   - La plantilla traza las vueltas pegadas a los palos y el motor las asienta tensas, así que nunca quedan flojas, y los ahorcados por encima rodean el palo de arriba y lo sujetan más. Con cuerda real, lo que hace flojo al error es la holgura con que se dan las vueltas a mano, que solo se llevan los ahorcados entre los palos. Eso el motor no lo tiene.
+  - Es el amarre de hoy. El amarre tallado (T15e, como la foto de Gabriel) cambia la geometría de las fichas, del error y del terminado apretado, así que se vuelve a medir cuando entre.
 - **Eslinga de andamio.** El paso 4 con el seno por debajo no sale invirtiendo cruces. Con el seno por debajo de la 1 y la 3, el anillo no queda sobre las caras de delante y de atrás (los cruces 6 a 9), sino atrapado bajo las vueltas, en la cara de arriba, y el motor no puede partir de esa cuerda. El terminado con el error necesita un trazado propio.
 
 **1. El error, sin física nueva.**
@@ -1072,7 +1073,7 @@ La cámara (las paradas y la aceleración) es de T22.
   - `floja`: lo atado con holgura, sus tramos un 3 % más largos al asentar;
   - `lejos`: el nudo corrido a lo largo de la tabla, lejos de la punta;
   - `sola`: la tabla sin la eslinga de la otra punta.
-- **El amarre va con el plan B desde el principio,** porque el motor no da su falla (arriba).
+- **El amarre espera al tallado** (Gabriel, 28 nov: que T21e pruebe primero con el as de guía). Con el amarre de hoy, el motor no da su falla (arriba). Con el tallado se vuelve a medir, y si sigue sin darla, va con el plan B:
   - El palo de arriba sigue el giro que se vea en la prueba de Gabriel (cuánto y en cuánto tiempo), con una mano fuerte, y la cuerda lo sigue con su física.
   - El bien hecho recibe el mismo empujón con la física de siempre: gira unos grados y vuelve al soltarlo (con 20 N en la punta, unos 5°). La fuerza del empujón se elige con la prueba.
   - La cuerda floja (`floja`) puede ir con física, porque ahí la holgura está en todo lo atado y nada se la lleva. Si el palo no se corre como en la prueba, también va con el plan B.
@@ -1106,17 +1107,17 @@ La cámara (las paradas y la aceleración) es de T22.
 **9. Lo que no cambia.**
 - **Las fichas:** construir, asentar y apretar no usan nada nuevo. `referencia` antes y después, el mismo día, y `comparar`: los 36 `modelo.json` iguales byte a byte.
 - **El atado de los pasos:** los cuadros de T21 no cambian, y `calidad` da lo mismo (cero brincos, picos y temblores, el largo a ±0,5 %).
-- **`asentar.py`:** solo se le agrega código. La sesión de los amarres tallados (T15e) toca su apretado.
+- **`asentar.py`:** T21e no lo toca; lo nuevo va en módulos nuevos (`fisica/cuerpos.py` y `fisica/usar.py`). La sesión de los amarres tallados (T15e) cambia su apretado, la plantilla del amarre y quizás `plantillas/pasos.py`.
 
-**10. Lo que cuesta.** El motor: unos 2 min para el error, de 10 a 15 para terminar el as de guía con el error, y de 1 a 5 min por uso y por aplicación. Las previas: unos 10 min por nudo. El trabajo, en dos tandas:
-- La física de los cuerpos, el error de los tres, la falla del as de guía y la del amarre, y las aplicaciones del as de guía y del amarre.
-- Con las fotos de la eslinga, su terminado con el error, sus tres fallas y la repisa.
+**10. Lo que cuesta.** El motor: unos 2 min para el error, de 10 a 15 para terminar el as de guía con el error, y de 1 a 5 min por uso y por aplicación. Las previas: unos 10 min por nudo. El trabajo, en dos tandas (Gabriel, 28 nov: primero el as de guía, y el amarre cuando entre el tallado):
+- **El as de guía entero:** su error y su vuelta atrás, su terminado con el error, su falla (`tirar-del-firme`: las manos y el poste fijo, sin cuerpos) y su aplicación (`toldo`), con `prueba-falla`. Punto de control con sus previas.
+- **Los cuerpos,** con la eslinga (cuando estén sus fotos: su terminado con el error, sus tres fallas y la repisa) y con el amarre (cuando entre el tallado: su error, sus dos fallas y la mesa).
 
 **Lo que decide Gabriel en este punto de control:**
 1. El diseño.
 2. Los tres campos nuevos de la especificación (formato v1.15): `uso` en el error y en cada uno de `otros`, `cambio` en los de `otros`, y `error.terminado`.
-3. La falla del amarre con el plan B (el giro que se vea en su prueba), porque el motor no la da.
-4. Cuándo hace las pruebas con cuerda real del punto 7. La del amarre y las fotos de la eslinga hacen falta para sus fallas; la del as de guía, antes de que T22b dibuje la suya.
+3. La falla del amarre, cuando entre el tallado: con la física si la da y, si no, con el plan B (el giro que se vea en su prueba).
+4. Cuándo hace las pruebas con cuerda real del punto 7. Las fotos de la eslinga y la prueba del amarre hacen falta para sus fallas; la del as de guía, antes de que T22b dibuje la suya.
 
 #### T22: El video completo
 
