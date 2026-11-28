@@ -186,6 +186,14 @@ ESCENAS = {
     "punta-por-el-ojal": "En el comedor. De 0 a 3 s, la punta de una cuerda de algodón con su refuerzo, de cerca. "
                          "De 3 a 7 s, la punta pasa una y otra vez por el ojal de la lona sin deshilacharse. De 7 a "
                          "10 s, la cámara se acerca a la punta.",
+    "balde-del-arroyo": "En el arroyo. De 0 a 3 s, la eslinga de barril de cerca, en un balde lleno de agua en la "
+                        "orilla del arroyo, con la cuerda floja que sube hasta el puente. De 3 a 6 s, la cuerda se "
+                        "tensa desde el puente y el balde sube parado, sin inclinarse ni derramar. De 6 a 11 s, la "
+                        "cámara sube con el balde hasta el puente.",
+    "driza-en-la-cornamusa": "En el asta. De 0 a 3 s, la vuelta de cornamusa de cerca, asegurando la driza en la "
+                             "cornamusa del asta, con la bandera arriba. De 3 a 6 s, el viento tira de la bandera: "
+                             "la driza se tensa y la vuelta aguanta. De 6 a 9 s, la vuelta se suelta en un momento "
+                             "y la bandera baja. De 9 a 12 s, la cámara se aleja hasta mostrar el asta.",
 }
 
 # La voz de Gabriel (T23), medida en 73 locuciones del caché el 27 nov: lo que dura una locución,

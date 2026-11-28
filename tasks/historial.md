@@ -2007,6 +2007,29 @@ Antes de la corrida de T19, todos los nudos tienen que construir sin fallas con 
 - **Punto de control:** Gabriel aprobó el arreglo y pidió integrarlo (28 nov). Queda su decisión sobre `relajar()` en el paso 5 de T19 (en el plan).
 - **Ramas y commits:** la sesión `epic-stonebraker-96724f`, en `claude/epic-stonebraker-96724f`, a `main` por avance directo: 18f72c0 y el cierre.
 
+#### Antes de T19: los guiones de los 33 nudos
+
+Antes de T19, cada nudo tiene su guion hablado en la especificación (formato v1.14), como los tres pilotos: la `voz` de cada paso (`guion.problemas` la pide en todos), la `voz` y la `falla` del error y de cada uno de `otros`, y el bloque `video`, con la aplicación de «En la práctica» de T22a. La escena de cada nudo va en `guion.ESCENAS` y empieza con su lugar («En la tienda.»), porque las de un mismo lugar comparten la utilería. Siguen el estilo de T22a, y los pilotos no cambian.
+
+**Cómo se hizo (28 nov):**
+- **Por tandas,** las de la fase 4, con los pilotos que faltaban primero, y Gabriel revisó cada una antes de la siguiente:
+  - la 0, el ballestrinque, la vuelta de escota y la cabeza de turco (7b19081). Gabriel la oyó con su voz (`guion --oir`) antes de aprobarla;
+  - la 1, los ocho libres de una cuerda (a3115bd);
+  - la 2, el rizo, el pescador, el pescador doble y el nudo aguja (0ea3a25);
+  - la 3, los diez sobre un anfitrión (6cbe55c);
+  - la 4, las seis plantillas (3ed00ed). En los amarres redondo, diagonal y trípode solo se agregaron campos del guion: T21d los está tallando, y el `texto` de sus pasos es suyo;
+  - la 5, la eslinga de barril y la vuelta de cornamusa, y el cierre.
+- **Cómo:** un script fuera del repositorio agregó cada campo junto al suyo, sin tocar ninguna línea de las fichas (`git diff` de las especificaciones: cero líneas quitadas). Cada tanda pasó `guion <slug>` sin quejas, y antes de escribirlas en las fichas se revisaron contra `estilo_del_guion` y los términos de sección.
+- **Lo que se decidió, que Gabriel puede cambiar:**
+  - Un nudo cuya ficha no tiene `seguridad` lleva igual `video.seguridad` si alguna precaución habla de que el nudo se suelte o de algo que lastima, como el amarre cuadrado. La de los nudos de rescate y la del arnés de hombre siguen la del as de guía: todo lo que dice su ficha y, al final, la precaución que más importa.
+  - El cierre nombra una alternativa que esté entre los 36, porque es el video que sigue en la pantalla final. El adujado no tiene ninguna: nombra el refuerzo de cabo, de su misma familia.
+  - Lo que la ficha dice con una comparación («como el número 8», «como la página de un libro») la voz lo dice sin ella, con la misma instrucción.
+  - Cuando el error no deshace el nudo, la falla muestra lo que sí pasa: en el ocho sale un simple que se pasa por un ojal en que el ocho se traba; en el ocho doble, el simple doble queda trabado después de cargarlo. Dos errores no fallan al usarlos (las dos vueltas de la presilla de alondra en el mismo sentido y la vuelta de cornamusa empezada por el cuerno cercano): si su falla no sirve en el video, van sin falla animada.
+  - Los reels de los nudos con pocos pasos duran menos de 45 s (el simple, 35; el ocho, 36; el ocho doble, 39; el tensor ajustable, 43, y la vuelta de escota, 44) y no se rellenan. Los de siete pasos llegan al límite con los títulos de su ficha: los amarres empiezan con una frase corta, que es el gancho, y el amarre diagonal lleva su aplicación en dos oraciones, con el amarre primero, para que su reel dure unos 58 s y no 65 (Gabriel aprobó ese cambio a su texto).
+- **Pruebas:** `test_los_nudos_con_guion_lo_tienen_completo` (todo nudo con `video` está completo, con una escena suya, y ninguna escena se repite) y `test_el_guion_no_cambia_el_modelo` (con el guion o sin él, el mismo `modelo.json` en los 36). La suite pasó entera en las tandas 0, 1 y 3 (1014 pruebas). Con la computadora cargada por otras sesiones fallaron, una vez cada una, una prueba sin memoria y la de `referencia` al reimprimir, que pasaron solas. `test_el_visor_carga_sin_errores[?simple]` falló tres veces en la rama mientras T22b dibujaba en Blender y pasó en una copia limpia de 6cbe55c, aunque su sitio solo lleva el as de guía: queda correrla con la tarjeta libre antes de integrar.
+- **La voz de la tanda 0** (`guion --oir`, unos 12 a 25 min por nudo con la tarjeta libre): con Blender de T21e y una transcripción de otra sesión en la tarjeta (11,5 de 12 GB), una locución tardó 50 min en vez de 40 s. Conviene correrlo con la tarjeta libre. Después de tres tomas, el reconocimiento de voz siguió oyendo distinto 4 de las 46 partes («pásalo» como «pasarlo» en dos pasos del ballestrinque, «no lo dejes» como «no lo deje» y «lo subes» como «los subes»); Gabriel las oyó y aprobó la tanda así.
+- **Rama:** la sesión `charming-engelbart-a77e97`, en `claude/gifted-gagarin-4fd928`.
+
 ## La lista de tareas hasta el 22 de noviembre de 2026
 
 ## Tareas: Libro de nudos del Grupo 431

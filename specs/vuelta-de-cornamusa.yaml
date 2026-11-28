@@ -33,6 +33,45 @@ alternativas:
   - nudo: Ballestrinque
     cuando: Cuando la cuerda va a un palo o una baranda y no a una cornamusa.
 
+# Lo que dice la voz en el video (T22, formato v1.14). Texto propio, en tuteo y con el estilo del
+# guion hablado que Gabriel aprobó el 27 nov de 2026 (ver el plan, T22a): directo, sin comparaciones,
+# sin diminutivos ni «así» y sin puntos suspensivos. Cada instrucción dice lo mismo que la ficha: los
+# «por encima» y «por debajo» no cambian. Lo que dice en cada paso y en cada error va en su «voz».
+video:
+  apertura: >-
+    La vuelta de cornamusa asegura una cuerda a una cornamusa: la driza que sube una bandera, o
+    el cabo de un bote en el muelle. Aguanta tirones, y se suelta en un momento, aunque la
+    cuerda esté tensa. Te la enseño en seis pasos, y al final, cómo revisar que quedó bien.
+  materiales: >-
+    Necesitas una cuerda de uno a dos metros, y una cornamusa fija a una tabla o a un mástil.
+  verificacion:
+    - voz: >-
+        Para revisarla, mira que por encima de la cornamusa, las dos diagonales se crucen en el
+        medio.
+      mira: diagonal-2
+      etiqueta: Las diagonales se cruzan
+    - voz: La cuerda pasó una vez bajo cada cuerno, antes de la primera diagonal.
+      mira: bajo-izq
+      etiqueta: Una vez bajo cada cuerno
+    - voz: El chicote sale por debajo de la última diagonal, apretado contra la cornamusa.
+      mira: cote
+      etiqueta: El chicote, bajo la diagonal
+    - voz: Y la prueba. Tira del firme. Nada se corre, y el cote no se suelta.
+      etiqueta: Nada se corre
+  aplicacion:
+    escena: driza-en-la-cornamusa
+    titulo: La driza de la bandera
+    voz: >-
+      La driza que sube la bandera se asegura en la cornamusa del asta: aguanta los tirones del
+      viento, y se suelta en un momento, aunque esté tensa.
+  # La ficha no tiene «seguridad»: va su primera precaución, como en el amarre cuadrado.
+  seguridad: >-
+    Un cuidado: con la cuerda tensa, no pongas los dedos entre la cuerda y la cornamusa, porque
+    si la carga tira de golpe, te los aprieta.
+  cierre: >-
+    Ya sabes hacer la vuelta de cornamusa. Y si no hay cornamusa, y tienes que asegurar la
+    cuerda a una argolla o a un poste, el que sigue es la media llave y dos cotes.
+
 anfitrion: {tipo: cornamusa, radio: 1, largo: 16}
 
 # Zona que se muestra en todos los pasos.
@@ -79,6 +118,10 @@ pasos:
       Pon la cuerda por delante de la cornamusa, a lo largo de ella. El firme es el tramo
       que viene de la carga, a tu izquierda; el chicote es el extremo libre. Deja un metro
       de chicote.
+    voz: >-
+      Primero, pon la cuerda por delante de la cornamusa, a lo largo de ella. El firme es el
+      tramo que viene de la carga, a tu izquierda, y el chicote, la punta libre. Deja un metro
+      de chicote.
     trazado: ["firme[:5]", punta-1]
     secuencia: ""
 
@@ -86,6 +129,9 @@ pasos:
     texto: >-
       Pasa el chicote por debajo del cuerno de la derecha, el más lejos del firme, de
       delante hacia atrás.
+    voz: >-
+      Paso 2 de 6. Fíjate bien: pasa el chicote por debajo del cuerno de la derecha, el más
+      lejos del firme, de delante hacia atrás.
     trazado: [firme, sale-2]
     secuencia: ""
     resaltar: {desde: "firme[5]", hasta: fin}
@@ -93,6 +139,9 @@ pasos:
   - titulo: Rodea el pie
     texto: >-
       Lleva el chicote por detrás del pie y pásalo por debajo del otro cuerno, hacia ti.
+      Sácalo por encima del firme.
+    voz: >-
+      Ahora lleva el chicote por detrás del pie, y pásalo por debajo del otro cuerno, hacia ti.
       Sácalo por encima del firme.
     trazado: [firme, atras, bajo-izq, lejos-3]
     secuencia: "1U 1O"
@@ -102,6 +151,10 @@ pasos:
     texto: >-
       Vuelve con el chicote por encima del firme y súbelo a la cornamusa. Crúzala en
       diagonal hacia el cuerno de la derecha y pásalo por debajo de él, hacia ti.
+    voz: >-
+      Paso 4: la primera diagonal. Vuelve con el chicote por encima del firme, y súbelo a la
+      cornamusa. Crúzala en diagonal hacia el cuerno de la derecha, y pásalo por debajo de él,
+      hacia ti.
     trazado: [firme, atras, bajo-izq, vuelta, diagonal-1, sale-4]
     secuencia: "1U 2U 3U 1O 2O 3O"
     resaltar: {desde: "vuelta[0]", hasta: fin}
@@ -110,6 +163,9 @@ pasos:
     texto: >-
       Sube el chicote por delante y cruza la cornamusa en la otra diagonal, por encima de
       la primera, hacia atrás a la izquierda. Las dos forman una X.
+    voz: >-
+      Sube el chicote por delante, y cruza la cornamusa en la otra diagonal, por encima de la
+      primera, hacia atrás a la izquierda. Las dos se cruzan en el medio.
     trazado: [firme, atras, bajo-izq, vuelta, diagonal-1, diagonal-2, lejos-5]
     secuencia: "1U 2U 4U 3U 6U 1O 2O 5U 3O 4O 5O 6O"
     resaltar: {desde: "diagonal-2[0]", hasta: fin}
@@ -118,6 +174,9 @@ pasos:
     texto: >-
       Tuerce una gaza en el chicote de modo que el chicote quede por debajo, y engánchala
       en el cuerno de la izquierda. Tira del chicote para ajustar.
+    voz: >-
+      Último paso. Tuerce una gaza en el chicote, de modo que el chicote quede por debajo, y
+      engánchala en el cuerno de la izquierda. Tira del chicote para ajustar, y listo.
     trazado: [firme, atras, bajo-izq, vuelta, diagonal-1, diagonal-2, cote, chicote-6]
     secuencia: "1U 2U 4U 3U 10U 6U 8U 1O 2O 5U 3O 4O 5O 9O 6O 7U 7O 8O 9U 10O"
     resaltar: {desde: "cote[0]", hasta: fin}
@@ -130,15 +189,36 @@ error:
   texto: >-
     Torciste la gaza hacia el otro lado y el chicote quedó por encima de la diagonal. Así
     no se traba y la vuelta se suelta. Sácala, tuércela al revés y engánchala otra vez.
+  voz: >-
+    El error más común está en el último paso: torcer la gaza hacia el otro lado, con el chicote
+    por encima de la diagonal. No se traba, y la vuelta se suelta. Si te pasa, sácala, tuércela
+    al revés, y engánchala otra vez.
+  # Lo que se ve en el video (T22): el nudo terminado con el error y lo que le pasa al usarlo.
+  falla: >-
+    La vuelta se termina con el cote al revés, y el viento tira de la bandera: el cote no se
+    traba, se suelta, y la driza se corre por la cornamusa. Después, la vuelta bien hecha
+    aguanta los mismos tirones.
   otros:
     - titulo: Empezar por el cuerno cercano
       texto: >-
         Si la primera pasada va bajo el cuerno más cerca del firme, la cuerda no rodea la
         cornamusa y la carga queda sobre un solo cuerno. Empieza siempre por el lejano.
+      voz: >-
+        Otro error es empezar por el cuerno más cerca del firme: la cuerda no rodea la
+        cornamusa, y la carga queda sobre un solo cuerno. Empieza siempre por el lejano.
+      falla: >-
+        Empezada por el cuerno cercano, al tirar del firme la cuerda no rodea la cornamusa y
+        toda la carga queda sobre un solo cuerno.
     - titulo: Llenarla de vueltas
       texto: >-
         Con muchas diagonales o varios cotes la vuelta se atasca y no se suelta rápido.
         Con dos diagonales y un cote basta.
+      voz: >-
+        Y no la llenes de vueltas: con muchas diagonales, o varios cotes, se atasca, y no se
+        suelta rápido. Con dos diagonales y un cote basta.
+      falla: >-
+        Con muchas diagonales y varios cotes, al querer soltarla con la cuerda tensa, la vuelta
+        se atasca y no se suelta.
 
 terminado:
   encuadre:

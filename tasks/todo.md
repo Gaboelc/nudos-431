@@ -114,20 +114,10 @@ El orden lo eligió Gabriel el 23 nov: primero las dos pruebas de concepto, en r
   - [x] Antes de T19: los 36 nudos construyen sin fallas con el motor (27 nov; fallaban 15, no 5). `separar` no mueve los puntos quietos de la plantilla, el motor parte de la cuerda relajada cuando `separar` no puede y la malla de la cornamusa va sin holgura. El detalle, en el historial
     - [x] Punto de control: Gabriel aprobó el arreglo y se integró a `main` (28 nov, 18f72c0)
   - [ ] Gabriel decide qué pasa con `relajar()` en el paso 5 de T19: ahora es la partida de respaldo del motor y no se puede borrar tal cual (se queda en `nudos/libre.py` o pasa a `nudos/fisica/`)
-  - [ ] Los guiones hablados de los 33 nudos que faltan, por tandas: en su especificación (formato v1.14) y con su escena en `guion.ESCENAS`. Gabriel revisa cada tanda antes de la siguiente (el detalle, en el plan, T19)
-    - [x] Tanda 0, los pilotos que faltan (el ballestrinque, la vuelta de escota y la cabeza de turco): escrita y sin quejas en `guion` (28 nov)
-    - [x] Gabriel revisa la tanda 0: aprobada el 28 nov, después de oírla con su voz (`guion --oir`)
-    - [x] Tanda 1, libres de una cuerda (el simple, el ocho, el ocho doble, el as de guía español, la mariposa alpina, la margarita, el arnés de hombre y la silla de bombero): escrita y sin quejas en `guion` (28 nov)
-    - [x] Gabriel revisa la tanda 1: aprobada el 28 nov
-    - [x] Tanda 2, libres de dos cuerdas o dos extremos (el rizo, el pescador, el pescador doble y el nudo aguja): escrita y sin quejas en `guion` (28 nov)
-    - [x] Gabriel revisa la tanda 2: aprobada el 28 nov
-    - [x] Tanda 3, sobre anfitrión (el ballestrinque doble, el constrictor, el fugitivo, la media llave y dos cotes, el nudo de liberación rápida, la presilla de alondra, el prusik, el tensor, el tensor ajustable y la vuelta de braza): escrita y sin quejas en `guion` (28 nov)
-    - [x] Gabriel revisa la tanda 3: aprobada el 28 nov
+  - [x] Los guiones hablados de los 33 nudos que faltan, en su especificación (formato v1.14) y con su escena en `guion.ESCENAS`: los 36 tienen guion, revisado por Gabriel tanda por tanda (28 nov; el detalle, en el historial). Queda:
+    - [ ] Antes de integrar: correr sola `test_el_visor_carga_sin_errores[?simple]` con la tarjeta libre. Falló tres veces en la rama mientras T22b dibujaba en Blender (el visor sencillo no llega a listo en 60 s) y pasó en una copia limpia de 6cbe55c; su sitio solo lleva el as de guía
     - [ ] Gabriel decide el reel del tensor ajustable: la línea de la aplicación es la primera frase de la que aprobó, y esa frase habla del nudo de liberación rápida. Se puede cambiar el orden de sus dos frases, o que `video.reel` cambie también esa frase (código de T22b)
-    - [x] Tanda 4, plantillas (los amarres redondo, diagonal y trípode, el adujado, el puño de mono y el refuerzo de cabo): escrita y sin quejas en `guion` (28 nov). En los tres amarres, solo los campos del guion
-    - [x] Gabriel revisa la tanda 4: aprobada el 28 nov, con la aplicación del amarre diagonal en dos oraciones y el amarre primero (con la frase de «En la práctica» entera, su reel duraba unos 65 s)
     - [ ] En los amarres redondo, diagonal y trípode, la `voz` de los pasos puede cambiar todavía: T21d los está tallando (rama `claude/amarre-tallado`). Si el tallado cambia un paso, T21d ajusta su `voz` y avisa cuál fue; el `texto` de los pasos es suyo, y la sesión que llegue segunda a `main` resuelve el choque en esos tres archivos
-    - [ ] Tanda 5, anfitriones especiales: la eslinga de barril y la vuelta de cornamusa
     - [ ] La cabeza de turco: cuando entre el paso del anillo (T8), su `voz`, y la apertura dice «seis pasos»
   - [ ] Gabriel comprueba con cuerda real la falla de cada error y de cada uno de `otros` de los 33, antes de dibujarla (el video no puede mostrar una falla que no pasa):
     - [ ] Ballestrinque: con el chicote por encima de la diagonal, al tirar del firme las vueltas se desenrollan del poste y la cuerda se suelta
@@ -161,6 +151,8 @@ El orden lo eligió Gabriel el 23 nov: primero las dos pruebas de concepto, en r
     - [ ] Adujado: con los senos sin alternar, al soltarla salen cocas y se enreda; sin pasar el seno por la punta, el seno se sale del ojo y las vueltas se sueltan; con el extremo dentro, sale enredada
     - [ ] Puño de mono: con las últimas vueltas por fuera, al sacar los dedos se corren y el puño se deshace; con un juego de cuatro vueltas, queda chueco y con un lado flojo; apretado solo desde el firme, se deforma
     - [ ] Refuerzo de cabo: con el chicote por encima de la curva, al tirar del extremo corto el seno sale y el refuerzo se deshace; tirando de más, el chicote queda suelto; con las vueltas flojas, se corre y se sale por la punta
+    - [ ] Eslinga de barril: con las asas sin enganchar, al levantar el balde el anillo se abre y el balde se cae; con el anillo por debajo de la mitad, se voltea, y en el borde, se sale por arriba; con la cuerda fuera del centro de la base, se inclina
+    - [ ] Vuelta de cornamusa: con el cote al revés, cuando el viento tira el cote se suelta y la driza se corre; empezada por el cuerno cercano, la carga queda sobre un solo cuerno (no falla al usarla: si eso no sirve en el video, ese error va sin falla animada); con muchas vueltas, se atasca y no se suelta
 - [ ] Punto de control de la fase 5
 
 ## Fase 6: libro y primera edición
