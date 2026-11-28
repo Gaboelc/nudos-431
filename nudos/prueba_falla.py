@@ -201,19 +201,33 @@ def previa(modelo, nombre: str, p: dict, destino: Path, aviso=print) -> Path:
 # --------------------------------------------------------------------------
 # La prueba
 # --------------------------------------------------------------------------
+def _modelo_de(slug: str, ps: dict):
+    """Lo que las previas usan del modelo, sin construirlo: la especificación y el largo de los
+    tramos de la cuerda del video (el de los cuadros del error)."""
+    import types
+
+    from .spec import cargar as cargar_spec
+    X = np.asarray(ps["error"]["X"][0], float)
+    h = float(np.mean(np.linalg.norm(np.diff(X, axis=0), axis=1)))
+    return types.SimpleNamespace(spec=cargar_spec(slug), pasos=[types.SimpleNamespace(h=h)])
+
+
 def prueba(slugs=PILOTOS, destino: Path = DESTINO, video: bool = True, solo_video: bool = False,
            aviso=print) -> dict:
     from .prueba_blender import construir_pilotos
     t0 = time.time()
-    modelos = construir_pilotos(tuple(slugs))
+    # Para dibujar desde lo guardado alcanza con la especificación y el largo de los tramos: no se
+    # vuelve a construir el nudo con el motor.
+    modelos = {} if solo_video else construir_pilotos(tuple(slugs))
     informe = {}
     for slug in slugs:
-        m = modelos[slug]
-        if m.fallas:
-            raise RuntimeError(f"{slug}: el nudo tiene fallas con el motor")
         if solo_video:
             ps = cargar(slug, destino)
+            m = _modelo_de(slug, ps)
         else:
+            m = modelos[slug]
+            if m.fallas:
+                raise RuntimeError(f"{slug}: el nudo tiene fallas con el motor")
             t = time.time()
             ps = piezas(m, aviso)
             guardar(slug, ps, destino)
