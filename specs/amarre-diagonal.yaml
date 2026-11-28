@@ -99,6 +99,10 @@ filtros:
     fecha: 2026-11-17
     resultado: aprobado
     ficha: 24d7d39
+  - filtro: 1     # el amarre tallado (T15e), con la ficha impresa con el motor
+    fecha: 2026-11-28
+    resultado: aprobado
+    ficha: 1bab87f
 
 anfitrion:
   tipo: cruz
