@@ -1,12 +1,15 @@
-"""La página de prueba del amarre tallado: las fotos del amarre real de Gabriel arriba y, debajo,
-dos columnas, «Hoy» y «Tallado», cada una con el terminado por delante y por detrás y los pasos 3
-y 5, para revisarla impresa en papel, en color y en gris.
+"""La página de prueba de los amarres tallados: una hoja por amarre, con dos columnas, «Hoy» y
+«Tallado», cada una con el terminado por delante y por detrás y dos pasos (el de las vueltas y el
+de los ahorcados), para revisarla impresa en papel, en color y en gris. En la hoja del amarre
+cuadrado van arriba las fotos del amarre real de Gabriel.
 
-`python -m nudos prueba-tallado [--hoy <carpeta>] [--tallado <carpeta>]` lee de cada carpeta
-`terminado-frente.png`, `terminado-reverso.png`, `paso-3.png` y `paso-5.png`, como los deja
-`python -m nudos imprimir` en build/<slug>/impresion/ (por omisión, la del amarre cuadrado de hoy
-en las dos). Las fotos son entradas/t15e/amarre-cuadrado-*.jpg (en un worktree, NUDOS_ENTRADAS). Deja en revision/tallado/
-(fuera de git, porque lleva fotos) tallado-color.pdf y tallado-gris.pdf.
+`python -m nudos prueba-tallado [slug ...] [--hoy <carpeta>] [--tallado <carpeta>]` lee de cada
+carpeta `terminado-frente.png`, `terminado-reverso.png` y los dos pasos (PASOS), como los deja
+`python -m nudos imprimir` en build/<slug>/impresion/ o `referencia` en <carpeta>/<slug>/impresion/:
+cada carpeta puede ser build/, una de `referencia` o la de impresión de un solo nudo (por omisión,
+build/ en las dos). Sin slugs, los cuatro amarres. Las fotos son entradas/t15e/amarre-cuadrado-*.jpg
+(en un worktree, NUDOS_ENTRADAS). Deja en revision/tallado/ (fuera de git, porque lleva fotos)
+tallado-color.pdf y tallado-gris.pdf.
 """
 from __future__ import annotations
 
@@ -20,10 +23,11 @@ from . import BUILD, RAIZ
 from .mejoras import _pdf
 
 DESTINO = RAIZ / "revision" / "tallado"
-HOY = BUILD / "amarre-cuadrado" / "impresion"
+HOY = BUILD
+AMARRES = ("amarre-cuadrado", "amarre-diagonal", "amarre-redondo", "amarre-tripode")
+CON_FOTOS = "amarre-cuadrado"
 FOTOS = tuple(Path(os.environ.get("NUDOS_ENTRADAS", RAIZ / "entradas")) / "t15e" / f"amarre-cuadrado-{n}.jpg" for n in (1, 2, 3, 4))
-IMAGENES = (("terminado-frente", "Terminado, de frente"), ("terminado-reverso", "Terminado, por detrás"),
-            ("paso-3", "Paso 3"), ("paso-5", "Paso 5"))
+PASOS = {"amarre-diagonal": (4, 6)}     # el de las vueltas y el de los ahorcados; los demás, 3 y 5
 ANCHO_MM = 44.0     # cada foto y cada imagen: cuatro fotos en una fila y dos imágenes por columna
 
 ESTILO = f"""<style>
@@ -34,6 +38,35 @@ ESTILO = f"""<style>
 .imgs {{ grid-template-columns: repeat(2, {ANCHO_MM}mm); }}
 .imgs img {{ width: {ANCHO_MM}mm; height: {ANCHO_MM * 64 / 58:.2f}mm; }}
 </style>"""
+
+
+def imagenes(slug: str = CON_FOTOS) -> tuple[tuple[str, str], ...]:
+    """Las imágenes de cada columna, con su leyenda: el terminado por delante y por detrás, y los
+    pasos de las vueltas y de los ahorcados."""
+    a, b = PASOS.get(slug, (3, 5))
+    return (("terminado-frente", "Terminado, de frente"), ("terminado-reverso", "Terminado, por detrás"),
+            (f"paso-{a}", f"Paso {a}"), (f"paso-{b}", f"Paso {b}"))
+
+
+IMAGENES = imagenes()
+
+
+def impresion(origen: Path, slug: str) -> Path:
+    """La carpeta con las imágenes de impresión del nudo: <origen>/<slug>/impresion (build/ o una
+    referencia), <origen>/<slug>, o el mismo origen si ya es la de impresión."""
+    for carpeta in (Path(origen) / slug / "impresion", Path(origen) / slug):
+        if carpeta.is_dir():
+            return carpeta
+    return Path(origen)
+
+
+def _nombre(slug: str) -> str:
+    """El nombre del nudo, de su especificación (si no se puede leer, del slug)."""
+    try:
+        from .spec import cargar
+        return cargar(slug).nombre
+    except Exception:  # noqa: BLE001  (la página se arma igual)
+        return slug.replace("-", " ").capitalize()
 
 
 def _preparar(ruta: Path, carpeta: Path, gris: bool, nombre: str) -> str:
@@ -49,36 +82,46 @@ def _preparar(ruta: Path, carpeta: Path, gris: bool, nombre: str) -> str:
     return destino.resolve().as_uri()
 
 
-def hoja(hoy: Path, tallado: Path, carpeta: Path, gris: bool, fotos=FOTOS) -> str:
-    """El HTML de la hoja, en color o en gris (las copias en gris se escriben en carpeta/gris/)."""
+def hoja(hoy: Path, tallado: Path, carpeta: Path, gris: bool, fotos=FOTOS, slug: str = CON_FOTOS) -> str:
+    """El HTML de la hoja de un amarre, en color o en gris (las copias en gris se escriben en
+    carpeta/gris/). Las fotos van solo en la del amarre cuadrado."""
+    fotos = tuple(fotos) if slug == CON_FOTOS else ()
     fotos_html = "".join(
         f'<figure><img src="{_preparar(Path(f), carpeta, gris, f"foto-{i}")}">'
         f'<figcaption>Amarre real<span>{html.escape(Path(f).name)}</span></figcaption></figure>'
         for i, f in enumerate(fotos, 1))
     columnas = ""
     for clave, titulo, origen in (("hoy", "Hoy", hoy), ("tallado", "Tallado", tallado)):
+        de = impresion(origen, slug)
         celdas = "".join(
-            f'<figure><img src="{_preparar(Path(origen) / f"{n}.png", carpeta, gris, f"{clave}-{n}")}">'
-            f'<figcaption>{t}</figcaption></figure>' for n, t in IMAGENES)
+            f'<figure><img src="{_preparar(de / f"{n}.png", carpeta, gris, f"{slug}-{clave}-{n}")}">'
+            f'<figcaption>{t}</figcaption></figure>' for n, t in imagenes(slug))
         columnas += f'<div><h2>{titulo}</h2><div class="imgs">{celdas}</div></div>'
     modo = "escala de grises" if gris else "color"
-    return (f'<section class="hoja"><header><h1>Amarre cuadrado, tallado · {modo}</h1>'
-            f'<p>Arriba, el amarre real. Abajo, a la izquierda, el del libro como sale hoy y, a la '
-            f'derecha, el prototipo más apretado. Las imágenes van al 76 % ({ANCHO_MM:g} mm de ancho '
-            f'en vez de 58); la línea mide 50 mm. ¿Se ve tan apretado como el real? ¿Se sigue viendo '
-            f'qué tramo va encima en cada cruce?</p><div class="regla"></div></header>'
+    if fotos:
+        intro = ("Arriba, el amarre real. Abajo, a la izquierda, el del libro como sale hoy y, a la "
+                 "derecha, el tallado.")
+        pregunta = "¿Se ve tan apretado como el real?"
+    else:
+        intro = "A la izquierda, el del libro como sale hoy y, a la derecha, el tallado."
+        pregunta = "¿Se ve apretado, sin lazos sueltos?"
+    return (f'<section class="hoja"><header><h1>{html.escape(_nombre(slug))}, tallado · {modo}</h1>'
+            f'<p>{intro} Las imágenes van al 76 % ({ANCHO_MM:g} mm de ancho en vez de 58); la línea '
+            f'mide 50 mm. {pregunta} ¿Se sigue viendo qué tramo va encima en cada cruce?</p>'
+            f'<div class="regla"></div></header>'
             f'<div class="fotos">{fotos_html}</div><div class="columnas">{columnas}</div></section>')
 
 
 def pagina(hoy: Path = HOY, tallado: Path | None = None, carpeta: Path = DESTINO,
-           fotos=FOTOS, pdf: bool = True) -> list[Path]:
-    """Escribe carpeta/tallado-color.pdf y tallado-gris.pdf (o, con pdf=False, solo los .html)."""
+           fotos=FOTOS, pdf: bool = True, slugs=(CON_FOTOS,)) -> list[Path]:
+    """Escribe carpeta/tallado-color.pdf y tallado-gris.pdf, con una hoja por amarre de `slugs` (o,
+    con pdf=False, solo los .html)."""
     tallado = hoy if tallado is None else tallado
     carpeta.mkdir(parents=True, exist_ok=True)
     salidas = []
     for gris in (False, True):
         nombre = "tallado-gris" if gris else "tallado-color"
-        cuerpo = ESTILO + hoja(hoy, tallado, carpeta, gris, fotos)
+        cuerpo = ESTILO + "\n".join(hoja(hoy, tallado, carpeta, gris, fotos, s) for s in slugs)
         if pdf:
             salidas.append(_pdf(cuerpo, carpeta, nombre))
         else:
