@@ -102,13 +102,16 @@ def main(argv=None) -> int:
     pa.add_argument("--sin-video", action="store_true", help="solo los cuadros, sin Blender")
     pa.add_argument("--solo-video", action="store_true",
                     help="dibuja los videos desde los cuadros ya guardados en build/atar")
-    vd = ordenes.add_parser("video", help="los videos de cada nudo (T18): el horizontal en 4K, "
-                                          "su copia del visor y el vertical, con el motor")
+    vd = ordenes.add_parser("video", help="el video completo de cada nudo (T22b): el horizontal en 4K con "
+                                          "sus capítulos, voz, música y tarjetas, su copia del visor, el reel "
+                                          "vertical, los subtítulos y los capítulos para YouTube, con el motor")
     vd.add_argument("slugs", nargs="*", help="los nudos, en cola, uno tras otro")
     vd.add_argument("--todos", action="store_true", help="todos los nudos de modelado o más")
     vd.add_argument("--previa", action="store_true",
                     help="el nudo entero en 960 × 540, 30 fps y 16 muestras, para revisar")
     vd.add_argument("--solo", choices=("horizontal", "vertical"), help="solo ese formato")
+    vd.add_argument("--estimadas", action="store_true",
+                    help="sin generar las voces: el video con lo que durarían, mudo, para revisar los tiempos")
     vd.add_argument("--prueba", action="store_true",
                     help="la prueba del aspecto (T20b): 10 s del paso 4 en 4K, sin audio, en "
                          "<slug>-prueba-4k.mp4")
@@ -184,7 +187,7 @@ def main(argv=None) -> int:
         if args.orden == "video":
             if args.prueba:
                 return _video_prueba(args.slugs)
-            return _video(args.slugs, args.todos, args.previa, args.solo)
+            return _video(args.slugs, args.todos, args.previa, args.solo, args.estimadas)
         if args.orden == "calidad":
             return _calidad(args.slugs)
         if args.orden == "prueba-voz":
@@ -336,7 +339,7 @@ def _video_prueba(slugs) -> int:
     return 0
 
 
-def _video(slugs, todos: bool, previa: bool, solo) -> int:
+def _video(slugs, todos: bool, previa: bool, solo, estimadas: bool = False) -> int:
     from .video import carpeta_videos, cola
     from .video import todos as todos_los
     if todos:
@@ -344,7 +347,7 @@ def _video(slugs, todos: bool, previa: bool, solo) -> int:
     if not slugs:
         print("Di qué nudos o usa --todos.", file=sys.stderr)
         return 2
-    malos = cola(list(slugs), previa=previa, solo=solo)
+    malos = cola(list(slugs), previa=previa, solo=solo, estimadas=estimadas)
     print(f"Videos en {carpeta_videos()}; {malos} nudos con fallas (ver cola.txt)")
     return 1 if malos else 0
 
@@ -398,7 +401,11 @@ def _calidad(slugs) -> int:
             print(f"{slug}: el nudo tiene fallas con el motor; no se mide", file=sys.stderr)
             return 1
         m = calidad(modelos[slug])
-        (destino / f"{slug}.json").write_text(json.dumps(m, indent=1, ensure_ascii=False),
+        # El video completo (T22b): la cámara de cada plano y el paso a paso al tiempo de la voz.
+        from .montaje import calidad as calidad_completo
+        from .video import atar
+        m["completo"] = calidad_completo(modelos[slug], atar(modelos[slug])[0])
+        (destino / f"{slug}.json").write_text(json.dumps(m, indent=1, ensure_ascii=False, default=float),
                                              encoding="utf-8")
         r, c = m["resaltado"], m["camara"]
         print(f"{slug}: {m['segundos']} s, {m['cuadros']} cuadros\n"
@@ -409,6 +416,13 @@ def _calidad(slugs) -> int:
               f"  resaltado vacío en {r['vacio']} y corto en {r['corto']} de {r['cuadros']} cuadros\n"
               f"  cámara: {c['paradas']} paradas, quieta el {c['quietos']:.0%} del tiempo, "
               f"aceleración máx {c['aceleracion']['max']} d/s²")
+        v = m["completo"]
+        cv, pv = v["camara"], v["pasos"]
+        print(f"  el video completo (T22b): {v['segundos']} s; cámara: {cv['paradas']} paradas, quieta el "
+              f"{cv['quietos']:.0%} del tiempo, aceleración máx {cv['aceleracion_max']} d/s²\n"
+              f"  el paso a paso con la voz: {pv['segundos']} s, aceleración p99 {pv['aceleracion']['p99']} y máx "
+              f"{pv['aceleracion']['max']} d/s²; {pv['brincos']} brincos, {pv['picos']} picos, "
+              f"{pv['temblores']} temblores")
     print(f"Medidas en {destino.relative_to(RAIZ)}")
     return 0
 
