@@ -70,6 +70,40 @@ ESCENAS = {
                           "de la tienda de campaña, con las dos puntas pasadas por la cabeza de turco. De 3 a "
                           "6 s, el anillo sube por las puntas hasta donde se quiere y se queda ahí. De 6 a 10 s, "
                           "la cámara gira despacio alrededor del anillo.",
+    "ojal-del-toldo": "En el comedor. De 0 a 3 s, el nudo simple de cerca, en la punta de la cuerda de una "
+                      "esquina del toldo, que pasa por el ojal de la lona. De 3 a 6 s, el toldo jala: la "
+                      "cuerda corre por el ojal y el nudo se traba contra él. De 6 a 10 s, la cámara se aleja "
+                      "hasta mostrar la esquina del toldo.",
+    "driza-en-la-roldana": "En el asta. De 0 a 3 s, el ocho de cerca, en la punta de la driza de la bandera, "
+                           "abajo, junto al asta. De 3 a 6 s, la driza se suelta y corre hacia arriba, y el "
+                           "ocho sube con ella. De 6 a 10 s, la cámara sube por el asta y llega a la roldana "
+                           "justo cuando el ocho se traba en ella: la driza no se escapa.",
+    "farol-del-comedor": "En el comedor. De 0 a 3 s, el ocho doble de cerca, en la punta de una cuerda que baja "
+                         "de la cumbrera del toldo, con un mosquetón enganchado en la gaza. De 3 a 6 s, se "
+                         "cuelga el farol del mosquetón: la cuerda se tensa con su peso, el farol se mece y la "
+                         "gaza no se corre. De 6 a 11 s, la cámara se aleja hasta mostrar el comedor.",
+    "tronco-levantado": "En la leña. De 0 a 3 s, el as de guía español de cerca, con una gaza en cada punta de "
+                        "un tronco que está en el suelo. De 3 a 6 s, la cuerda de arriba se tensa: las gazas "
+                        "toman el peso sin cerrarse y el tronco sube horizontal. De 6 a 11 s, la cámara se aleja "
+                        "con el tronco colgado.",
+    "tendedero-de-argollas": "En los árboles. De 0 a 3 s, una mariposa alpina de cerca, en la cuerda del "
+                             "tendedero entre dos árboles, con una bolsa colgada de su gaza. De 3 a 6 s, de "
+                             "las otras mariposas se cuelgan una taza y un farol: la cuerda baja con el peso, "
+                             "el viento mueve lo colgado y las mariposas aguantan. De 6 a 12 s, la cámara "
+                             "recorre el tendedero.",
+    "tendedero-largo": "En los árboles. De 0 a 3 s, la margarita de cerca, en medio del tendedero, todavía "
+                       "floja. De 3 a 6 s, la cuerda se tensa hacia los dos árboles y la margarita se aprieta "
+                       "sin correrse: el tendedero queda tenso, más corto. De 6 a 11 s, se cuelga la ropa y la "
+                       "cámara se aleja hasta mostrar el tendedero entero.",
+    "tronco-entre-varios": "En la leña. De 0 a 3 s, una gaza de arnés de hombre de cerca, en una cuerda atada a "
+                           "un tronco, con otras dos gazas iguales a lo largo de la cuerda. De 3 a 6 s, las "
+                           "tres gazas se tensan a la vez hacia fuera del cuadro y el tronco se arrastra por la "
+                           "tierra: ninguna se corre. De 6 a 11 s, la cámara acompaña al tronco.",
+    "tronco-disparejo": "En la leña. De 0 a 3 s, la silla de bombero de cerca, sobre un tronco más grueso de "
+                        "una punta que de la otra, con una gaza en cada punta: una más grande y otra más chica, "
+                        "ajustadas antes de trabarlas. De 3 a 6 s, la cuerda se tensa y el tronco se arrastra "
+                        "parejo: los cotes no dejan que las gazas se corran. De 6 a 11 s, la cámara acompaña "
+                        "al tronco.",
 }
 
 # La voz de Gabriel (T23), medida en 73 locuciones del caché el 27 nov: lo que dura una locución,

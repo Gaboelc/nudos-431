@@ -43,6 +43,50 @@ alternativas:
   - nudo: Ocho
     cuando: Cuando solo necesitas un tope en el extremo de la cuerda, sin gaza.
 
+# Lo que dice la voz en el video (T22, formato v1.14). Texto propio, en tuteo y con el estilo del
+# guion hablado que Gabriel aprobó el 27 nov de 2026 (ver el plan, T22a): directo, sin comparaciones,
+# sin diminutivos ni «así» y sin puntos suspensivos. Cada instrucción dice lo mismo que la ficha: los
+# «por encima» y «por debajo» no cambian. Lo que dice en cada paso y en cada error va en su «voz».
+video:
+  apertura: >-
+    El ocho doble hace una gaza fija en la punta de la cuerda: no se corre, aguanta mucha carga
+    y se revisa fácil a la vista. Te lo enseño en cuatro pasos, y al final, cómo revisar que
+    quedó bien.
+  materiales: >-
+    Necesitas una cuerda de unos dos metros. Para aprender, que sea de seis a diez milímetros de
+    grosor, y que no sea rígida.
+  verificacion:
+    - voz: >-
+        Para revisarlo, mira que todo el nudo vaya doble, con las dos cuerdas juntas y sin
+        cruzarse.
+      mira: rodeo-ida
+      etiqueta: Todo va doble
+    - voz: Se ve un ocho hecho con la cuerda doble.
+      mira: vuelta-ida
+      etiqueta: Un 8 con la cuerda doble
+    - voz: El firme y el chicote salen juntos por un lado del nudo, y la gaza, por el otro.
+      mira: gaza
+      etiqueta: La gaza sale por el otro lado
+    - voz: Te sobra chicote, por lo menos el ancho de tu mano.
+      mira: doble-regreso[-1]
+      etiqueta: Sobra el ancho de tu mano
+    - voz: Y la prueba. Tira de la gaza y del firme. El nudo no se corre.
+      etiqueta: No se corre
+  aplicacion:
+    escena: farol-del-comedor
+    titulo: El farol del comedor
+    voz: >-
+      Con un ocho doble cuelgas el farol del comedor de un mosquetón. La gaza no se corre,
+      aguanta el peso y se revisa fácil a la vista.
+  seguridad: >-
+    Un aviso importante: en escalada y en rescate, este nudo se usa para asegurar a personas,
+    pero aquí es solo para que lo sepas. En el grupo no lo uses para sostener, subir ni bajar a
+    nadie; esa práctica se hace solo con instructor y equipo certificados. Y antes de cargarlo,
+    apriétalo bien, tirando de cada una de sus cuatro puntas: flojo, se deforma.
+  cierre: >-
+    Ya sabes hacer el ocho doble. Y si necesitas la gaza en medio de la cuerda, el que sigue es
+    la mariposa alpina.
+
 # Estado de producción (ver «Estado» en docs/formato-spec.md).
 estado: cuerda-ok
 
@@ -152,12 +196,18 @@ pasos:
     texto: >-
       Dobla el extremo de la cuerda en un seno largo, con los dos tramos juntos. El
       tramo largo es el firme y el corto, el chicote. Deja doblados unos 90 cm.
+    voz: >-
+      Primero, dobla la punta de la cuerda en un seno largo, con los dos tramos juntos. El tramo
+      largo es el firme, y el corto, el chicote. Deja doblados unos noventa centímetros.
     trazado: [firme, doble-ida, baja-ida, seno-1, baja-regreso, doble-regreso]
     secuencia: ""
 
   - titulo: Haz una vuelta
     texto: >-
       Con la cuerda doble, forma una vuelta: lleva el seno hacia abajo y a la izquierda, y
+      regrésalo por debajo del firme. Las dos cuerdas van siempre juntas.
+    voz: >-
+      Paso 2 de 4: la vuelta. Con la cuerda doble, lleva el seno hacia abajo y a la izquierda, y
       regrésalo por debajo del firme. Las dos cuerdas van siempre juntas.
     trazado: [firme, doble-ida, vuelta-abierta-ida, sale-ida, seno-2, sale-regreso, vuelta-abierta-regreso, doble-regreso]
     secuencia: "1O 2O 3U 1U 2U 4U 4O 3O"
@@ -167,6 +217,9 @@ pasos:
     texto: >-
       Sube con el seno por la derecha y cruza el firme por encima, hacia la izquierda,
       arriba de la vuelta.
+    voz: >-
+      Ahora sube con el seno por la derecha, y cruza el firme por encima, hacia la izquierda,
+      arriba de la vuelta.
     trazado: [firme, doble-ida, vuelta-abierta-ida, rodeo-ida, lado-ida, seno-3, lado-regreso, rodeo-regreso, vuelta-abierta-regreso, doble-regreso]
     secuencia: "5U 6U 1O 2O 3U 1U 6O 7O 8O 5O 2U 4U 4O 3O 7U 8U"
     resaltar: {desde: "rodeo-ida[0]", hasta: "rodeo-regreso[-1]"}
@@ -175,6 +228,9 @@ pasos:
     texto: >-
       Baja con el seno y pásalo por la vuelta del paso 2: entra por debajo y sale por
       encima. El seno que sale es la gaza. Acomoda las cuerdas juntas y aprieta.
+    voz: >-
+      Último paso. Baja con el seno y pásalo por la vuelta: entra por debajo y sale por encima.
+      El seno que sale es la gaza. Acomoda las cuerdas juntas, aprieta, y listo.
     trazado: [firme, doble-ida, vuelta-ida, rodeo-ida, pasa-ida, gaza, pasa-regreso, rodeo-regreso, vuelta-regreso, doble-regreso]
     secuencia: "5U 6U 1O 2O 9U 10U 11O 12O 3U 1U 6O 7O 12U 13U 14O 9O 10O 15O 16U 11U 8O 5O 2U 4U 13O 16O 15U 14U 4O 3O 7U 8U"
     # Empieza antes de la vuelta: el seno llega resaltado y la vuelta, azul. Es lo que
@@ -191,6 +247,17 @@ error:
     El seno entró a la vuelta por encima y salió por debajo. Así no sale un ocho, sino un
     nudo simple con la cuerda doble, que queda más chico y cuesta mucho desatar. Sácalo y
     vuelve a pasarlo: entra por debajo y sale por encima.
+  voz: >-
+    El error más común está en el último paso: meter el seno en la vuelta por encima, y sacarlo
+    por debajo. No sale un ocho, sino un nudo simple con la cuerda doble, que queda más chico y
+    cuesta mucho desatar. Si te pasa, sácalo y vuelve a pasarlo: entra por debajo y sale por
+    encima.
+  # Lo que se ve en el video (T22): el nudo terminado con el error y lo que le pasa al usarlo.
+  falla: >-
+    El nudo se termina con el seno entrando por encima, y sale un nudo simple con la cuerda
+    doble, más chico que el ocho. Se carga la gaza, y el nudo se aprieta tanto que, sin la
+    carga, queda trabado y no se afloja. Después, el ocho bien hecho aguanta la misma carga y,
+    sin ella, se afloja doblándolo.
   encuadre:
     x: [-10.0, 5.0]
     y: [-10.0, 6.0]
@@ -199,6 +266,12 @@ error:
       texto: >-
         Si las dos cuerdas se cruzan entre ellas, el nudo aguanta menos y cuesta revisarlo.
         Acomódalas antes de apretar.
+      voz: >-
+        Otro error es que las dos cuerdas se crucen entre ellas: el nudo aguanta menos, y cuesta
+        revisarlo. Acomódalas antes de apretar.
+      falla: >-
+        Con las cuerdas cruzadas, el nudo terminado se ve enredado y no se puede revisar a la
+        vista; al cargar la gaza, se aprieta disparejo.
 
 # El nudo terminado se muestra por delante y por detrás, con el comienzo de la gaza.
 terminado:

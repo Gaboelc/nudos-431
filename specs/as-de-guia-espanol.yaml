@@ -51,6 +51,50 @@ alternativas:
   - nudo: Silla de bombero
     cuando: Cuando necesitas ajustar el tamaño de cada gaza antes de fijarla.
 
+# Lo que dice la voz en el video (T22, formato v1.14). Texto propio, en tuteo y con el estilo del
+# guion hablado que Gabriel aprobó el 27 nov de 2026 (ver el plan, T22a): directo, sin comparaciones,
+# sin diminutivos ni «así» y sin puntos suspensivos. Cada instrucción dice lo mismo que la ficha: los
+# «por encima» y «por debajo» no cambian. Lo que dice en cada paso y en cada error va en su «voz».
+video:
+  apertura: >-
+    El as de guía español hace dos gazas fijas en medio de la cuerda, sin usar los extremos: con
+    una gaza en cada punta, levantas algo largo, una tabla o un tronco. Te lo enseño en siete
+    pasos, y al final, cómo revisar que quedó bien.
+  materiales: >-
+    Necesitas una cuerda de unos tres metros, porque el nudo va en el medio. Para aprender, que
+    sea de seis a diez milímetros de grosor, y que no sea rígida.
+  verificacion:
+    - voz: >-
+        Para revisarlo, mira que las dos gazas salgan hacia arriba, una a cada lado, y los dos
+        firmes, juntos hacia abajo.
+      mira: a-centro
+      etiqueta: Dos gazas arriba, firmes abajo
+    - voz: Junto al nudo, cada gaza pasa por un lazo pequeño que la abraza.
+      mira: l1-arriba
+      etiqueta: Un lazo abraza cada gaza
+    - voz: Las dos gazas quedaron del tamaño que necesitas.
+      mira: cl-gaza
+      etiqueta: Del tamaño que necesitas
+    - voz: >-
+        Y la prueba. Sostén las gazas, y tira de los dos firmes. Las gazas no se cierran ni se
+        corren.
+      etiqueta: No se cierran ni se corren
+  aplicacion:
+    escena: tronco-levantado
+    titulo: Un tronco con dos gazas
+    voz: >-
+      Con las dos gazas del as de guía español levantas un tronco, una gaza en cada punta: sube
+      horizontal y las gazas no se cierran.
+  seguridad: >-
+    Un aviso importante: en rescate, este nudo se usa para sostener a una persona, con una gaza
+    en cada pierna, pero aquí es solo para que lo sepas. En el grupo no lo uses para sostener,
+    subir ni bajar a nadie; esa práctica se hace solo con instructor y equipo certificados. Y
+    carga siempre las dos gazas por igual: si cargas una sola, la cuerda se corre de una gaza a
+    la otra.
+  cierre: >-
+    Ya sabes hacer el as de guía español. Y si tienes que ajustar el tamaño de cada gaza antes
+    de fijarla, el que sigue es la silla de bombero.
+
 # Estado de producción (ver «Estado» en docs/formato-spec.md).
 estado: cuerda-ok
 
@@ -162,6 +206,9 @@ pasos:
     texto: >-
       El nudo va en medio de la cuerda, así que los dos extremos son firmes. Dobla un seno de
       unos 80 cm, con los dos firmes juntos hacia ti.
+    voz: >-
+      Primero, dobla un seno de unos ochenta centímetros en medio de la cuerda, con los dos
+      extremos juntos hacia ti. El nudo va en el medio: por eso los dos extremos son firmes.
     trazado: [firme-a, sube-1, punta-1, baja-1, firme-b]
     secuencia: ""
 
@@ -169,6 +216,9 @@ pasos:
     texto: >-
       Justo debajo del seno, cruza los dos firmes: el de la derecha pasa por encima del otro,
       hacia la izquierda. Arriba del cruce queda un lazo.
+    voz: >-
+      Paso 2 de 7: cruza los firmes. Justo debajo del seno, el de la derecha pasa por encima del
+      otro, hacia la izquierda. Arriba del cruce queda un lazo.
     trazado: [firme-a, a-2, lazo-2, b-2, firme-b]
     secuencia: "1U 1O"
     resaltar: {desde: "a-2[0]", hasta: "b-2[-1]"}
@@ -176,6 +226,9 @@ pasos:
   - titulo: Baja el lazo por detrás
     texto: >-
       Lleva la punta del lazo hacia ti, por debajo de los dos firmes. Ahora tienes un lazo a
+      cada lado, unidos abajo por el tramo que pasa bajo los firmes.
+    voz: >-
+      Ahora lleva la punta del lazo hacia ti, por debajo de los dos firmes. Tienes un lazo a
       cada lado, unidos abajo por el tramo que pasa bajo los firmes.
     trazado: [firme-a, a-3, lob-der-3, h, lob-izq-3, b-3, firme-b]
     secuencia: "2O 1U 3U 2U 1O 3O"
@@ -185,6 +238,9 @@ pasos:
     texto: >-
       Dobla el lazo de la izquierda sobre los firmes, hacia la derecha, como la página de un
       libro. Queda dentro del otro lazo, y abajo a la izquierda se forma un lazo pequeño.
+    voz: >-
+      Paso 4. Dobla el lazo de la izquierda sobre los firmes, hacia la derecha. Queda dentro del
+      otro lazo, y abajo a la izquierda se forma un lazo pequeño.
     trazado: [firme-a, a-centro, afuera-4, h, cl-bulto, d-centro, l2-abajo, l2-arriba, b-centro, firme-b]
     secuencia: "2O 4U 3U 2U 4O 5O 5U 3O"
     resaltar: {desde: "cl-bulto[0]", hasta: "l2-arriba[-1]"}
@@ -193,6 +249,9 @@ pasos:
     texto: >-
       Ahora dobla el lazo grande de la derecha hacia la izquierda, por encima de todo. Quedan
       dos lazos arriba y uno abajo, en el centro, por donde pasan los firmes.
+    voz: >-
+      Dobla el lazo grande de la derecha hacia la izquierda, por encima de todo. Quedan dos
+      lazos arriba, y uno abajo, en el centro, por donde pasan los firmes.
     trazado: [firme-a, a-centro, l1-arriba, l1-abajo, e-centro, cr-bulto, h, cl-bulto, d-centro, l2-abajo, l2-arriba, b-centro, firme-b]
     secuencia: "2O 4U 6U 6O 7O 8O 3U 2U 4O 7U 5O 5U 8U 3O"
     resaltar: {desde: "l1-arriba[0]", hasta: "cr-bulto[-1]"}
@@ -201,6 +260,9 @@ pasos:
     texto: >-
       Sube cada lado del lazo de abajo por el lazo de arriba de su lado: por encima del borde
       de abajo y por debajo del de arriba. Asoman dos puntas.
+    voz: >-
+      Paso 6. Fíjate bien: sube cada lado del lazo de abajo por el lazo de arriba de su lado,
+      por encima del borde de abajo y por debajo del de arriba. Asoman dos puntas.
     trazado: [firme-a, a-centro, l1-arriba, l1-abajo, e-centro, cr-pata-e, cr-punta-6, cr-pata-h, h, cl-pata-h, cl-punta-6, cl-pata-d, d-centro, l2-abajo, l2-arriba, b-centro, firme-b]
     secuencia: "2O 4U 6U 11O 10O 9U 12U 6O 7O 8O 13O 14U 15U 16O 3U 2U 9O 10U 11U 12O 4O 7U 5O 13U 16U 15O 14O 5U 8U 3O"
     # Empieza y termina fuera de los cruces 9 a 16: los lazos de los costados quedan azules y
@@ -211,6 +273,10 @@ pasos:
     texto: >-
       Tira de las dos puntas hasta que las gazas tengan el tamaño que necesitas. Después
       sostenlas y tira de los dos firmes a la vez, de a poco, hasta que el nudo quede firme.
+    voz: >-
+      Último paso. Tira de las dos puntas hasta que las gazas tengan el tamaño que necesitas.
+      Después sostenlas, y tira de los dos firmes a la vez, de a poco, hasta que el nudo quede
+      firme. Listo.
     trazado: [firme-a, a-centro, l1-arriba, l1-abajo, e-centro, cr-pata-e, cr-gaza, cr-pata-h, h, cl-pata-h, cl-gaza, cl-pata-d, d-centro, l2-abajo, l2-arriba, b-centro, firme-b]
     secuencia: "2O 4U 6U 11O 10O 9U 12U 6O 7O 8O 13O 14U 15U 16O 3U 2U 9O 10U 11U 12O 4O 7U 5O 13U 16U 15O 14O 5U 8U 3O"
     resaltar: {desde: "cr-gaza[0]", hasta: "cl-gaza[-1]"}
@@ -225,6 +291,15 @@ error:
     Subiste los lados del lazo de abajo por debajo del borde de abajo de los lazos, y no por
     encima. Así los lazos no los abrazan y el nudo no queda armado. Sácalos y vuelve a
     subirlos: por encima del borde de abajo y por debajo del de arriba.
+  voz: >-
+    El error más común está en el sexto paso: subir los lados por debajo del borde de abajo de
+    los lazos, y no por encima. Los lazos no los abrazan, y el nudo no queda armado. Si te pasa,
+    sácalos y vuelve a subirlos: por encima del borde de abajo, y por debajo del de arriba.
+  # Lo que se ve en el video (T22): el nudo terminado con el error y lo que le pasa al usarlo.
+  falla: >-
+    El nudo se termina con los lados subidos por debajo del borde de abajo, y se tira de los dos
+    firmes sosteniendo las gazas: los lazos no los abrazan, las gazas se salen y el nudo se
+    deshace. Después, el bien hecho aguanta el mismo tirón, y las gazas no se cierran.
   encuadre:
     x: [-10.5, 10.5]
     y: [-4.5, 11.5]
@@ -233,6 +308,12 @@ error:
       texto: >-
         Si tiras de una sola gaza, la cuerda pasa de una gaza a la otra y quedan de distinto
         tamaño. Sostén las dos gazas y tira de los dos firmes a la vez.
+      voz: >-
+        Otro error es apretarlo tirando de una sola gaza: la cuerda pasa de una gaza a la otra,
+        y quedan de distinto tamaño. Sostén las dos gazas, y tira de los dos firmes a la vez.
+      falla: >-
+        Se tira de una sola gaza: la cuerda pasa de una gaza a la otra, y una crece mientras la
+        otra se achica.
 
 # El nudo terminado se muestra por delante y por detrás.
 terminado:

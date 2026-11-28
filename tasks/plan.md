@@ -1263,7 +1263,11 @@ La cámara (las paradas y la aceleración) es de T22.
 - **Lo que decidí y Gabriel puede cambiar:**
   - Un nudo cuya ficha no tiene `seguridad` lleva igual `video.seguridad` si alguna precaución habla de que el nudo se suelte o de algo que lastima, como el amarre cuadrado.
   - El cierre nombra una alternativa que esté entre los 36, porque es el video que sigue en la pantalla final: la vuelta de escota no nombra la vuelta de escota doble, que no tiene video, sino el pescador.
-  - Los reels de los nudos con pocos pasos duran menos de 45 s (la vuelta de escota, unos 44): no se rellenan. T22b ve si el movimiento los alarga.
+  - Los reels de los nudos con pocos pasos duran menos de 45 s (la vuelta de escota, unos 44; el simple, 35; el ocho, 36, y el ocho doble, 39): no se rellenan. T22b ve si el movimiento los alarga. Los de siete pasos quedan cerca del límite (el as de guía español, 59 s estimados).
+  - Cuando el error no deshace el nudo, la falla muestra lo que sí pasa: en el ocho sale un nudo simple, más chico, que se pasa por un ojal en el que el ocho se traba; en el ocho doble, el simple con la cuerda doble queda trabado después de cargarlo.
+  - La seguridad de los nudos de rescate (el ocho doble, el as de guía español, la mariposa alpina y la silla de bombero) y la del arnés de hombre siguen la del as de guía: todo lo que dice su ficha y, al final, la precaución que más importa.
+  - Lo que la ficha dice con una comparación («como el número 8», «como la página de un libro») la voz lo dice sin ella, con la misma instrucción.
+- **Las tandas:** la 0 la aprobó Gabriel el 28 nov, después de oírla con su voz, y la 1 (los libres de una cuerda), el mismo día.
 - **Cómo se comprueba:** `guion <slug>` sin quejas en cada nudo de la tanda; `test_los_nudos_con_guion_lo_tienen_completo` (todo nudo con `video` está completo, con una escena suya) y `test_el_guion_no_cambia_el_modelo` (con el guion o sin él, el mismo `modelo.json` en los 36), y la suite entera.
 - **Lo que queda en cada tanda:** que Gabriel compruebe con cuerda real cada `falla`, porque el video no puede mostrar una falla que no pasa (la lista está en `tasks/todo.md`).
 

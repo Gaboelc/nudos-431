@@ -116,8 +116,9 @@ El orden lo eligió Gabriel el 23 nov: primero las dos pruebas de concepto, en r
   - [ ] Gabriel decide qué pasa con `relajar()` en el paso 5 de T19: ahora es la partida de respaldo del motor y no se puede borrar tal cual (se queda en `nudos/libre.py` o pasa a `nudos/fisica/`)
   - [ ] Los guiones hablados de los 33 nudos que faltan, por tandas: en su especificación (formato v1.14) y con su escena en `guion.ESCENAS`. Gabriel revisa cada tanda antes de la siguiente (el detalle, en el plan, T19)
     - [x] Tanda 0, los pilotos que faltan (el ballestrinque, la vuelta de escota y la cabeza de turco): escrita y sin quejas en `guion` (28 nov)
-    - [ ] Gabriel revisa la tanda 0
-    - [ ] Tanda 1, libres de una cuerda (8 nudos)
+    - [x] Gabriel revisa la tanda 0: aprobada el 28 nov, después de oírla con su voz (`guion --oir`)
+    - [x] Tanda 1, libres de una cuerda (el simple, el ocho, el ocho doble, el as de guía español, la mariposa alpina, la margarita, el arnés de hombre y la silla de bombero): escrita y sin quejas en `guion` (28 nov)
+    - [x] Gabriel revisa la tanda 1: aprobada el 28 nov
     - [ ] Tanda 2, libres de dos cuerdas o dos extremos (4)
     - [ ] Tanda 3, sobre anfitrión (10)
     - [ ] Tanda 4, plantillas (6). En los amarres redondo, diagonal y trípode, solo los campos del guion: T21d está cambiando sus fichas
@@ -127,6 +128,14 @@ El orden lo eligió Gabriel el 23 nov: primero las dos pruebas de concepto, en r
     - [ ] Ballestrinque: con el chicote por encima de la diagonal, al tirar del firme las vueltas se desenrollan del poste y la cuerda se suelta
     - [ ] Vuelta de escota: con el chicote por encima de la delgada, al tirar de los dos firmes la delgada se sale del seno y las cuerdas se separan
     - [ ] Cabeza de turco: con el firme rodeado al revés, al apretar el tejido no se traba y el anillo se afloja y pierde la forma; con el tejido empezado por encima, se deshace; con la cuerda cruzada al seguirla, se tuerce; y apretada de una vez desde un extremo, se deforma
+    - [ ] Simple: con el chicote entrando por encima, al tirar no queda nudo y la cuerda se desarma; con muy poco chicote, al apretarlo se corre hasta la punta y se suelta
+    - [ ] Ocho: con el chicote entrando por debajo sale un nudo simple, que se pasa por un ojal en el que el ocho bien hecho se traba (hace falta un ojal de ese tamaño; si no hay uno que lo muestre, la falla cambia)
+    - [ ] Ocho doble: con el seno entrando por encima sale un simple con la cuerda doble, que después de cargarlo queda trabado y no se afloja, mientras el ocho bien hecho se afloja doblándolo; con las cuerdas cruzadas, al cargarlo se aprieta disparejo
+    - [ ] As de guía español: con los lados subidos por debajo del borde de abajo, al tirar de los firmes las gazas se salen y el nudo se deshace; tirando de una sola gaza, una crece y la otra se achica
+    - [ ] Mariposa alpina: con la punta del ojo por encima del cruce de abajo, al tirar de los firmes no queda nudo y la cuerda queda recta; apretada desde un solo firme, se deforma y la gaza se corre
+    - [ ] Margarita: con la vuelta al revés, al tirar de los firmes el seno se escapa y ese lado se deshace; con la punta de un seno muy corta, se escapa
+    - [ ] Arnés de hombre: con el seno por encima del otro firme, al tirar de la gaza no queda nudo y la cuerda queda recta; apretado con la gaza suelta, se tuerce y la gaza se achica hasta soltarse
+    - [ ] Silla de bombero: con el segundo lazo debajo del primero, al sacar las gazas el nudo se deshace; con un cote flojo, la gaza se corre al cargarla
 - [ ] Punto de control de la fase 5
 
 ## Fase 6: libro y primera edición

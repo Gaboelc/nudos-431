@@ -44,6 +44,48 @@ alternativas:
   - nudo: Ocho doble
     cuando: Cuando necesitas la gaza en el extremo y tiene que aguantar mucho.
 
+# Lo que dice la voz en el video (T22, formato v1.14). Texto propio, en tuteo y con el estilo del
+# guion hablado que Gabriel aprobó el 27 nov de 2026 (ver el plan, T22a): directo, sin comparaciones,
+# sin diminutivos ni «así» y sin puntos suspensivos. Cada instrucción dice lo mismo que la ficha: los
+# «por encima» y «por debajo» no cambian. Lo que dice en cada paso y en cada error va en su «voz».
+video:
+  apertura: >-
+    La mariposa alpina hace una gaza fija en medio de la cuerda, sin usar los extremos: sirve
+    para enganchar algo a una cuerda tendida, y aguanta tirones hacia cualquier lado. Te la
+    enseño en siete pasos, y al final, cómo revisar que quedó bien.
+  materiales: >-
+    Necesitas una cuerda de unos dos metros, porque el nudo va en el medio. Para aprender, que
+    sea de seis a diez milímetros de grosor, y que no sea rígida.
+  verificacion:
+    - voz: >-
+        Para revisarla, mira que los dos firmes salgan hacia lados opuestos, y la gaza, entre
+        ellos.
+      mira: rizo-der
+      etiqueta: La gaza sale entre los firmes
+    - voz: La gaza quedó del tamaño que necesitas.
+      mira: gaza-larga
+      etiqueta: Del tamaño que necesitas
+    - voz: Tira de los dos firmes a la vez. La gaza no se cierra ni se corre.
+      etiqueta: La gaza no se cierra
+    - voz: >-
+        Y la prueba. Tira de la gaza hacia uno de los firmes, y después hacia el otro. Aguanta
+        sin correrse.
+      etiqueta: Aguanta hacia los dos lados
+  aplicacion:
+    escena: tendedero-de-argollas
+    titulo: Argollas en el tendedero
+    voz: >-
+      En la cuerda del tendedero, cada mariposa alpina hace una argolla fija para colgar cosas,
+      y aguanta aunque tire para cualquier lado.
+  seguridad: >-
+    Un aviso importante: en escalada y en rescate, este nudo se usa para que una persona se
+    enganche en medio de una cuerda, pero aquí es solo para que lo sepas. En el grupo no lo uses
+    para sostener, subir ni bajar a nadie; esa práctica se hace solo con instructor y equipo
+    certificados. Y apriétalo bien antes de cargarlo: flojo, se deforma y se puede soltar.
+  cierre: >-
+    Ya sabes hacer la mariposa alpina. Y si necesitas la gaza en la punta de la cuerda, el que
+    sigue es el as de guía.
+
 # Estado de producción (ver «Estado» en docs/formato-spec.md).
 estado: cuerda-ok
 
@@ -109,6 +151,9 @@ pasos:
       El nudo va en medio de la cuerda: los dos extremos son firmes. Pon la cuerda en
       diagonal. El firme de la derecha queda quieto; con el otro trabajas. Deja de ese
       lado 1,5 m.
+    voz: >-
+      Primero, pon la cuerda en diagonal. El nudo va en el medio, y los dos extremos son firmes:
+      el de la derecha queda quieto, y con el otro trabajas. Deja de ese lado un metro y medio.
     trazado: [firme, recto]
     secuencia: ""
 
@@ -116,6 +161,10 @@ pasos:
     texto: >-
       Lleva el otro firme hacia el fondo, dale la vuelta hacia la derecha y bájalo en
       diagonal hacia el centro, formando un lazo a la izquierda. Todavía no cruza nada.
+    voz: >-
+      Paso 2 de 7: un lazo. Lleva el otro firme hacia el fondo, dale la vuelta hacia la derecha,
+      y bájalo en diagonal hacia el centro. Queda un lazo a la izquierda, y todavía no cruza
+      nada.
     trazado: [firme, lazo-izq, t1, "t1-baja[:2]"]
     secuencia: ""
     resaltar: {desde: "lazo-izq[0]", hasta: fin}
@@ -123,6 +172,9 @@ pasos:
   - titulo: Haz un ojo pequeño
     texto: >-
       Gira el otro firme hacia la izquierda y súbelo cruzando por encima del tramo que
+      bajaba. Debajo del cruce queda un ojo pequeño.
+    voz: >-
+      Ahora gira el otro firme hacia la izquierda, y súbelo cruzando por encima del tramo que
       bajaba. Debajo del cruce queda un ojo pequeño.
     trazado: [firme, lazo-izq, t1, ojo, t2, "lazo-der[:2]"]
     secuencia: "1U 1O"
@@ -132,6 +184,9 @@ pasos:
     texto: >-
       Haz otro lazo, ahora a la derecha, y baja el otro firme en diagonal hacia tu
       izquierda, por encima del firme de la derecha.
+    voz: >-
+      Paso 4. Haz otro lazo, ahora a la derecha, y baja el otro firme en diagonal hacia tu
+      izquierda, por encima del firme de la derecha.
     trazado: [firme, lazo-izq, t1, ojo, t2, lazo-der, d2]
     secuencia: "2U 1U 1O 2O"
     resaltar: {desde: "lazo-der[1]", hasta: fin}
@@ -140,6 +195,9 @@ pasos:
     texto: >-
       Toma el ojo pequeño y bájalo hacia ti, por encima del cruce de abajo, hasta que
       quede debajo de él. Sus dos lados pasan por encima de los dos firmes.
+    voz: >-
+      Toma el ojo pequeño, y bájalo hacia ti, por encima del cruce de abajo, hasta que quede
+      debajo de él. Sus dos lados pasan por encima de los dos firmes.
     trazado: [firme, lazo-izq, t1, t1-baja, pata-der, fondo, pata-izq, t2, lazo-der, d2]
     secuencia: "4U 2U 6U 1U 3O 4O 5O 6O 1O 3U 2O 5U"
     resaltar: {desde: "t1-baja[0]", hasta: "t2[0]"}
@@ -148,6 +206,9 @@ pasos:
     texto: >-
       Mete la punta del ojo por debajo del cruce de abajo y súbela por el centro: esa
       punta es la gaza.
+    voz: >-
+      Paso 6. Fíjate bien: mete la punta del ojo por debajo del cruce de abajo, y súbela por el
+      centro. Esa punta es la gaza.
     trazado: [firme, lazo-izq, t1, t1-baja, pata-der, rizo-der, gaza, rizo-izq, pata-izq,
               t2, lazo-der, d2]
     secuencia: "4U 7O 2U 9O 6U 1U 3O 4O 7U 8U 9U 10U 5O 6O 1O 3U 8O 2O 10O 5U"
@@ -160,6 +221,10 @@ pasos:
       Tira de la gaza hacia el fondo, por encima del cruce de arriba, hasta que salga del
       nudo. Después sostenla y tira de los dos firmes a la vez, de a poco, hasta que el
       nudo quede firme.
+    voz: >-
+      Último paso. Tira de la gaza hacia el fondo, por encima del cruce de arriba, hasta que
+      salga del nudo. Después sostenla, y tira de los dos firmes a la vez, de a poco, hasta que
+      el nudo quede firme. Listo.
     trazado: [firme, lazo-izq, t1, t1-baja, pata-der, rizo-der, gaza-larga, rizo-izq,
               pata-izq, t2, lazo-der, d2]
     secuencia: "4U 7O 2U 9O 6U 11U 1U 12U 3O 4O 7U 8U 12O 13O 11O 14O 9U 10U 5O 6O 14U 1O 13U 3U 8O 2O 10O 5U"
@@ -175,6 +240,15 @@ error:
     Subiste la punta del ojo por encima del cruce de abajo, y no por debajo. Así no hay
     nudo: cuando tiras de los firmes, la cuerda se suelta. Saca la punta y vuelve a
     pasarla, ahora por debajo.
+  voz: >-
+    El error más común está en el sexto paso: subir la punta del ojo por encima del cruce de
+    abajo, y no por debajo. No queda ningún nudo, y al tirar de los firmes, la cuerda se suelta.
+    Si te pasa, saca la punta y vuelve a pasarla, ahora por debajo.
+  # Lo que se ve en el video (T22): el nudo terminado con el error y lo que le pasa al usarlo.
+  falla: >-
+    El nudo se termina con la punta del ojo por encima del cruce de abajo, y se tira de los dos
+    firmes: no queda ningún nudo, la gaza desaparece y la cuerda queda recta. Después, la
+    mariposa bien hecha aguanta el mismo tirón.
   encuadre:
     x: [-7.80, 7.80]
     y: [-6.60, 6.00]
@@ -183,3 +257,8 @@ error:
       texto: >-
         Si tiras de un solo firme, el nudo se deforma y la gaza se corre. Sostén la gaza
         y tira de los dos firmes a la vez.
+      voz: >-
+        Otro error es apretarla tirando de un solo firme: el nudo se deforma, y la gaza se
+        corre. Sostén la gaza, y tira de los dos firmes a la vez.
+      falla: >-
+        Se aprieta tirando de un solo firme: el nudo se deforma y la gaza se corre.

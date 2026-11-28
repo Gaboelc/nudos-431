@@ -26,6 +26,45 @@ alternativas:
   - nudo: Ocho doble
     cuando: Cuando, en vez de un tope, necesitas una gaza fija en el extremo.
 
+# Lo que dice la voz en el video (T22, formato v1.14). Texto propio, en tuteo y con el estilo del
+# guion hablado que Gabriel aprobó el 27 nov de 2026 (ver el plan, T22a): directo, sin comparaciones,
+# sin diminutivos ni «así» y sin puntos suspensivos. Cada instrucción dice lo mismo que la ficha: los
+# «por encima» y «por debajo» no cambian. Lo que dice en cada paso y en cada error va en su «voz».
+video:
+  apertura: >-
+    El nudo ocho hace un tope en la punta de la cuerda: no la deja escapar por una argolla, una
+    polea o un ojal. Es más grueso que el nudo simple, y aunque quede apretado, se desata fácil.
+    Te lo enseño en tres pasos, y al final, cómo revisar que quedó bien.
+  materiales: >-
+    Solo necesitas una cuerda de un metro. Para aprender, que sea de seis a diez milímetros de
+    grosor, y que no sea rígida.
+  verificacion:
+    - voz: Para revisarlo, mira que se vean dos lazos, uno junto al otro, que forman un ocho.
+      mira: vuelta
+      etiqueta: Dos lazos que forman un 8
+    - voz: El firme y el chicote salen por lados opuestos del nudo.
+      mira: chicote-entra
+      etiqueta: Salen por lados opuestos
+    - voz: Si sigues la cuerda con el dedo, pasa una vez por encima y una por debajo, alternando.
+      mira: rodeo
+      etiqueta: Encima y debajo, alternando
+    - voz: Y te sobra chicote, por lo menos el ancho de tu mano.
+      mira: chicote-entra[-1]
+      etiqueta: Sobra el ancho de tu mano
+  aplicacion:
+    escena: driza-en-la-roldana
+    titulo: El tope de la driza
+    voz: >-
+      El ocho en la punta de la driza no la deja escapar por la roldana del asta. Es más grueso
+      que el nudo simple, y después se desata fácil.
+  # La ficha no tiene «seguridad»: van sus dos precauciones, como en el amarre cuadrado.
+  seguridad: >-
+    Un cuidado: con una cuerda rígida o resbalosa, o cuando queda sin carga, el ocho se puede
+    aflojar y soltar. Ajústalo bien antes de cargarlo, y revísalo antes de confiar en él.
+  cierre: >-
+    Ya sabes hacer el nudo ocho. Y si en vez de un tope necesitas una gaza fija en la punta, el
+    que sigue es el ocho doble.
+
 # Estado de producción (ver «Estado» en docs/formato-spec.md).
 estado: cuerda-ok
 
@@ -58,6 +97,9 @@ pasos:
     texto: >-
       Deja un chicote de unos 30 cm. Forma una vuelta llevando el chicote por encima
       del firme.
+    voz: >-
+      Primero, deja un chicote de unos treinta centímetros, y forma una vuelta llevando el
+      chicote por encima del firme.
     trazado: [firme, vuelta, chicote-libre]
     secuencia: "1U 1O"
     # Empieza después del cruce: el firme llega azul y el tramo que vuelve, resaltado,
@@ -68,6 +110,9 @@ pasos:
     texto: >-
       Rodea el firme por debajo con el chicote, desde tu lado hacia el fondo. Con la
       cuerda en la mano, esto es pasar por detrás.
+    voz: >-
+      Paso 2 de 3. Rodea el firme por debajo con el chicote, desde tu lado hacia el fondo. Con
+      la cuerda en la mano, es pasarlo por detrás.
     trazado: [firme, vuelta, rodeo, chicote-arriba]
     secuencia: "2O 1U 1O 2U"
     resaltar: {desde: "rodeo[0]", hasta: fin}
@@ -76,6 +121,9 @@ pasos:
     texto: >-
       Pásalo por la vuelta del paso 1: entra por encima y sale por debajo. Después
       tira del firme y del chicote a la vez, hasta que se forme el 8.
+    voz: >-
+      Último paso. Mete el chicote por la vuelta del primer paso: entra por encima y sale por
+      debajo. Tira del firme y del chicote a la vez, hasta que se forme el ocho, y listo.
     trazado: [firme, vuelta, rodeo, chicote-entra]
     secuencia: "2O 1U 4O 3U 1O 2U 3O 4U"
     resaltar: {desde: "chicote-entra[0]", hasta: fin}
@@ -90,6 +138,15 @@ error:
     El chicote entró a la vuelta por debajo y salió por encima. Así no sale un ocho,
     sino un nudo simple, que queda más chico y cuesta desatar. Sácalo y vuelve a
     meterlo, ahora por encima.
+  voz: >-
+    El error más común está en el último paso: meter el chicote en la vuelta por debajo, y
+    sacarlo por encima. No sale un ocho, sino un nudo simple, que queda más chico y cuesta
+    desatar. Si te pasa, sácalo y vuelve a meterlo, ahora por encima.
+  # Lo que se ve en el video (T22): el nudo terminado con el error y lo que le pasa al usarlo.
+  falla: >-
+    El nudo se termina con el chicote entrando por debajo, y sale un nudo simple. La cuerda pasa
+    por un ojal y se tira de ella: el nudo simple, más chico, se pasa por el ojal y la cuerda se
+    escapa. Después, el ocho bien hecho, más grueso, se traba en el mismo ojal.
   encuadre:
     x: [-6.0, 9.0]
     y: [-5.5, 7.0]
