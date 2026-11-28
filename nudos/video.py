@@ -19,10 +19,11 @@ de campo con el foco en la punta, desenfoque de movimiento, y viñeta y grano al
 Con `--previa`, el nudo entero en 960 × 540, 30 fps y 16 muestras, para revisar los tiempos, la
 cámara, los títulos y el audio antes del render largo. Con `--prueba`, 10 s del paso 4 en 4K.
 
-Todo se puede retomar: el atado se guarda con la huella del nudo y del código de la animación,
-cada cuadro dibujado con la huella de lo que muestra, y cada video terminado con la huella de sus
-cuadros. Volver a correr la orden hace solo lo que falta. Los cuadros (decenas de GB en 4K) van
-fuera de A:, en NUDOS_CUADROS, y los videos, en NUDOS_VIDEOS.
+Todo se puede retomar: el atado se guarda con la huella del nudo y del código de la animación
+(todo lo que importa nudos/animar.py, codigo_atar), cada cuadro dibujado con la huella de lo que
+muestra, y cada video terminado con la huella de sus cuadros. Volver a correr la orden hace solo
+lo que falta. Los cuadros (decenas de GB en 4K) van fuera de A:, en NUDOS_CUADROS, y los videos,
+en NUDOS_VIDEOS.
 
 Necesita Edge o Chrome (NUDOS_CHROME), Blender 5.2 y ffmpeg.
 """
@@ -44,7 +45,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from . import RAIZ, SPECS
+from . import RAIZ, SPECS, cache
 from .fisica.atar import FPS
 from .procesos import _Contexto   # procesos con un hilo de OpenBLAS: sin él, 1,5 GB cada uno
 
@@ -126,8 +127,14 @@ def _codigo(*rutas) -> bytes:
 # --------------------------------------------------------------------------
 # El atado, guardado
 # --------------------------------------------------------------------------
-CODIGO_ATAR = ("nudos/animar.py", "nudos/fisica/atar.py", "nudos/fisica/integrador.py",
-               "nudos/fisica/contacto.py", "nudos/fisica/asentar.py", "nudos/apretar.py")
+def codigo_atar() -> str:
+    """La huella del código del atado: el de todos los módulos que importa nudos/animar.py, sacados
+    de sus importaciones, sus datos, las versiones y NUDOS_MOTOR (cache.huella_codigo)."""
+    codigo = cache.huella_codigo("nudos.animar")
+    if codigo is None:
+        raise VideoError("El código del atado cambió después de que empezó la orden, y lo que está en "
+                         "memoria puede ser de antes: vuelve a correrla.")
+    return codigo
 
 
 @dataclass
@@ -152,7 +159,7 @@ def atar(modelo, rehacer: bool = False) -> tuple[list[Tramo], str]:
         raise VideoError(f"{modelo.spec.slug}: el último paso lleva depósito o cuerda de más, y el "
                          "apretado del video todavía no los sabe llevar")
     ap = modelo.apretado.puntos if modelo.apretado is not None else np.zeros((0, 3))
-    huella = _huella(*[p.puntos for p in P], ap, _codigo(*CODIGO_ATAR))
+    huella = _huella(*[p.puntos for p in P], ap, codigo_atar())
     dest = carpeta_cuadros(modelo.spec.slug)
     ruta_npz, ruta_json = dest / "atado.npz", dest / "atado.json"
     if not rehacer and ruta_json.exists() and ruta_npz.exists():

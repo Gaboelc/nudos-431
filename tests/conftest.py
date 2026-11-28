@@ -2,7 +2,7 @@ import os
 import pickle
 import threading
 import time
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, wait
 from pathlib import Path
 
 import pytest
@@ -10,12 +10,22 @@ import pytest
 from nudos import SPECS
 from nudos.construir import construir
 from nudos.imprimir import ImpresionError, chrome
-from nudos.procesos import en_paralelo
+from nudos.procesos import EN_LINEA, en_paralelo
 from nudos.spec import ESTADOS, cargar
 
 # Las pruebas que dibujan comprueban la escena con three.js, que repite cada píxel y tarda poco;
 # Blender (T16) tiene las suyas en test_blender.py, que lo piden explícitamente.
 os.environ.setdefault("NUDOS_RENDER", "threejs")
+
+
+@pytest.fixture(autouse=True)
+def _sin_cache_si_parcha(request):
+    """Una prueba que parcha (monkeypatch) no usa el caché de los modelos (nudos/cache.py): con
+    una función parchada, construir() daría otro modelo con la misma huella, que no tiene que
+    quedar guardado ni salir de lo guardado. tests/test_cache.py lo vuelve a encender, en una
+    carpeta propia."""
+    if "monkeypatch" in request.fixturenames:
+        request.getfixturevalue("monkeypatch").setenv("NUDOS_SIN_CACHE", "1")
 
 
 @pytest.fixture(scope="session")
@@ -37,9 +47,12 @@ def modelados() -> list[str]:
 
 
 class Modelos:
-    """Los modelos de los nudos de specs/, construidos una sola vez para toda la corrida.
-    empezar() los construye en hilos, que mandan sus pasos al grupo de procesos
-    (nudos/procesos.py), mientras las demás pruebas siguen; modelos[slug] espera el suyo.
+    """Los modelos de los nudos de specs/, construidos una sola vez para toda la corrida; casi
+    siempre salen del caché de los modelos (nudos/cache.py). empezar() los construye en hilos,
+    que mandan sus pasos al grupo de procesos (nudos/procesos.py), o uno tras otro con un solo
+    proceso, y esperar() espera a que estén todos. Mientras se construyen no corre ninguna prueba
+    en este proceso: así, una que cambie el entorno o parche una función no se cuela en un modelo
+    que queda en el caché.
 
     Con pytest-xdist, cada proceso de pruebas tiene su propio Modelos. El primero que llega
     los construye y los deja en la carpeta compartida de la corrida; los demás los leen de
@@ -54,14 +67,15 @@ class Modelos:
         self._guardando = None
 
     def empezar(self, slugs) -> None:
-        if not en_paralelo():
-            return   # en un solo proceso, cada uno se construye cuando se pide
         if self._hilos is None:
-            self._hilos = ThreadPoolExecutor(64)
+            self._hilos = ThreadPoolExecutor(64) if en_paralelo() else EN_LINEA
         # Primero los de plantilla, que tardan más: así terminan antes de que se pidan.
         for slug in sorted(slugs, key=lambda s: cargar(s).plantilla is None):
             if slug not in self._futuros:
                 self._futuros[slug] = self._hilos.submit(construir, cargar(slug))
+
+    def esperar(self) -> None:
+        wait(list(self._futuros.values()))
 
     def compartir(self, carpeta: Path, slugs: list[str]) -> None:
         self._carpeta = carpeta
@@ -79,8 +93,7 @@ class Modelos:
         procesos no esperen a todos."""
         pendientes = list(slugs)
         while pendientes:
-            listos = [s for s in pendientes if s not in self._futuros or
-                      not hasattr(self._futuros[s], "done") or self._futuros[s].done()]
+            listos = [s for s in pendientes if self._futuros[s].done()]
             if not listos:
                 time.sleep(0.2)
                 continue
@@ -102,12 +115,8 @@ class Modelos:
 
     def _de_aqui(self, slug: str):
         if slug not in self._futuros:
-            if self._hilos is None:
-                self._futuros[slug] = construir(cargar(slug))
-                return self._futuros[slug]
             self.empezar([slug])
-        f = self._futuros[slug]
-        return f if self._hilos is None else f.result()
+        return self._futuros[slug].result()
 
     def _leer(self, slug: str):
         if slug not in self._leidos:
@@ -141,8 +150,9 @@ def modelos():
 
 @pytest.fixture(scope="session", autouse=True)
 def _construir_al_empezar(request, tmp_path_factory):
-    """Al empezar, lanza a la vez los nudos que van a pedir las pruebas elegidas: todos los
-    de «modelado» o más si alguna pide «modelos»; si no, solo los de cada modelo_<slug>.
+    """Al empezar, construye a la vez los nudos que van a pedir las pruebas elegidas: todos los
+    de «modelado» o más si alguna pide «modelos»; si no, solo los de cada modelo_<slug>. El
+    proceso que los construye no empieza sus pruebas hasta tenerlos (Modelos.esperar()).
     Con xdist, todos los procesos ven las mismas pruebas y piden los mismos nudos."""
     nombres = {n for item in request.session.items for n in getattr(item, "fixturenames", ())}
     if "modelos" in nombres:
@@ -153,6 +163,7 @@ def _construir_al_empezar(request, tmp_path_factory):
         _MODELOS.compartir(tmp_path_factory.getbasetemp().parent, slugs)
     else:
         _MODELOS.empezar(slugs)
+    _MODELOS.esperar()
     yield
     _MODELOS.terminar()
 

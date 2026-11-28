@@ -5,8 +5,9 @@ El formato está descrito en `docs/formato-spec.md`.
 from __future__ import annotations
 
 import datetime as dt
+import hashlib
 import re
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 import numpy as np
@@ -352,6 +353,46 @@ class Spec:
     # Lo que dice la voz en el video, fuera de los pasos y los errores (T22). Como el texto de
     # la ficha, es opcional al cargar; `python -m nudos guion` dice qué falta.
     video: Video = Video()
+    # La huella de los datos de los que salió (huella_datos), para el caché de los modelos
+    # (nudos/cache.py). La pone desde_datos; dataclasses.replace() la pierde, porque no sabe si
+    # cambió algo que importa, y entonces la especificación no usa el caché.
+    huella: str | None = field(default=None, init=False, compare=False, repr=False)
+
+
+def huella_datos(datos) -> str | None:
+    """La huella de los datos de una especificación tal como salen del YAML: la misma con los
+    mismos datos, aunque el archivo cambie en comentarios o espacios, y otra con cualquier dato
+    distinto, también con otro orden de las claves o el mismo número como texto. None si traen
+    algo que no sale de un YAML, como un arreglo de numpy: esa especificación no usa el caché."""
+    partes: list[str] = []
+
+    def poner(x) -> bool:
+        t = type(x)
+        if x is None:
+            partes.append("n")
+        elif t is bool:
+            partes.append("v" if x else "f")
+        elif t is int:
+            partes.append(f"i{x};")
+        elif t is float:
+            partes.append(f"r{x!r};")
+        elif t is str:
+            partes.append(f"s{len(x)}:{x}")
+        elif t is dt.date or t is dt.datetime:
+            partes.append(f"{'d' if t is dt.date else 't'}{x.isoformat()};")
+        elif t is list or t is tuple:
+            partes.append(f"{'l' if t is list else 'u'}{len(x)}:")
+            return all(poner(v) for v in x)
+        elif t is dict:
+            partes.append(f"m{len(x)}:")
+            return all(poner(k) and poner(v) for k, v in x.items())
+        else:
+            return False
+        return True
+
+    if not poner(datos):
+        return None
+    return hashlib.sha256("".join(partes).encode("utf-8", "surrogatepass")).hexdigest()
 
 
 def cargar(slug_o_ruta: str | Path) -> Spec:
@@ -373,6 +414,7 @@ def desde_datos(datos, origen: str = "especificación") -> Spec:
     def falla(msg: str) -> SpecError:
         return SpecError(f"{origen}: {msg}")
 
+    huella = huella_datos(datos)   # antes de leerlos, por si algo los cambiara al leer
     if not isinstance(datos, dict):
         raise falla("el archivo debe ser un mapa YAML")
     sobran = set(datos) - _CAMPOS
@@ -434,7 +476,10 @@ def desde_datos(datos, origen: str = "especificación") -> Spec:
         dos_firmes=_dos_firmes(datos.get("dos_firmes"), cuerdas, plantilla, falla),
         video=_video(datos.get("video"), segmentos, plantilla, falla),
     )
-    return spec if plantilla is None else _con_medidas(spec, plantilla.medidas(), falla)
+    if plantilla is not None:
+        spec = _con_medidas(spec, plantilla.medidas(), falla)
+    object.__setattr__(spec, "huella", huella)
+    return spec
 
 
 def _plantilla(datos, anfitrion: Anfitrion | None, cuerdas: tuple[Cuerda, ...], falla):

@@ -5,7 +5,7 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import BUILD
+from . import BUILD, cache
 from .apretar import apretado_delante, apretado_detras, de_otro_proceso, en_otro_proceso
 from .cruces import consistencia
 from .errores import comparar_error, construir_reverso, solo_el_error
@@ -35,6 +35,22 @@ class Modelo:
 
 
 def construir(spec: Spec) -> Modelo:
+    """Construye y comprueba todos los pasos de `spec`. Si ya se construyó con los mismos datos,
+    el mismo código y el mismo entorno, sale del caché de los modelos (nudos/cache.py), igual
+    byte a byte; si no, se construye y queda guardado. Con NUDOS_SIN_CACHE=1, siempre se
+    construye."""
+    clave = cache.clave(spec)
+    if clave is not None:
+        modelo = cache.leer(spec, clave)
+        if modelo is not None:
+            return modelo
+    modelo = _construir(spec)
+    if clave is not None:
+        cache.guardar(spec, clave, modelo)
+    return modelo
+
+
+def _construir(spec: Spec) -> Modelo:
     """Construye y comprueba todos los pasos de `spec`. Los pasos y el error común no dependen
     unos de otros y se construyen a la vez, cada uno en un proceso (nudos/procesos.py); el
     reverso y el apretado por delante esperan al último paso, y el apretado por detrás, al
