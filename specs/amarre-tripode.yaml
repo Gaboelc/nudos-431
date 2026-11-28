@@ -38,6 +38,49 @@ alternativas:
   - nudo: Amarre cuadrado
     cuando: Para unir dos palos que se cruzan en ángulo recto, o casi.
 
+# Lo que dice la voz en el video (T22, formato v1.14). Texto propio, en tuteo y con el estilo del
+# guion hablado que Gabriel aprobó el 27 nov de 2026 (ver el plan, T22a): directo, sin comparaciones,
+# sin diminutivos ni «así» y sin puntos suspensivos. Cada instrucción dice lo mismo que la ficha: los
+# «por encima» y «por debajo» no cambian. Lo que dice en cada paso y en cada error va en su «voz».
+video:
+  apertura: >-
+    El amarre trípode une tres palos por una punta: los paras abiertos, y es la base de mesas,
+    fogones elevados y otras construcciones. Te lo enseño en siete pasos, y al final, la prueba
+    para saber si aguanta.
+  materiales: >-
+    Necesitas tres palos redondos de unos cuatro centímetros de grosor, y una cuerda de seis a
+    ocho milímetros y unos cinco metros de largo, que no sea rígida.
+  verificacion:
+    - voz: >-
+        Para revisarlo, mira las vueltas: van una junto a otra, sin montarse, alrededor de los
+        tres palos.
+      mira: vueltas
+      etiqueta: Vueltas sin montarse
+    - voz: En cada hueco entre dos palos, dos ahorcados aprietan las vueltas.
+      mira: ahorcados
+      etiqueta: Dos ahorcados en cada hueco
+    - voz: Cada ballestrinque queda apretado contra su palo.
+      mira: cierre
+      etiqueta: Ballestrinques apretados
+    - voz: >-
+        Y ahora, la prueba. Abre las patas. El trípode se para solo, y los palos no resbalan en
+        el amarre.
+      etiqueta: Se para solo
+  aplicacion:
+    escena: tripode-del-fogon
+    titulo: El trípode del fogón
+    voz: >-
+      Con el amarre trípode unes tres palos por una punta y los paras abiertos: es la base de un
+      fogón, y de arriba puedes colgar la olla.
+  # La ficha no tiene «seguridad»: van sus dos primeras precauciones, como en el amarre cuadrado.
+  seguridad: >-
+    Antes de cargarlo, o de subirte a lo que sostiene, revisa el amarre, y que las patas apoyen
+    en suelo firme: si el suelo es blando o liso, entierra o traba sus puntas. Y revisa también
+    los palos: que no estén podridos ni rajados.
+  cierre: >-
+    Ya sabes hacer el amarre trípode. Y si necesitas unir dos palos a lo largo, el que sigue es
+    el amarre redondo.
+
 # Estado de producción (ver «Estado» en docs/formato-spec.md).
 estado: cuerda-ok
 
@@ -69,36 +112,57 @@ pasos:
     texto: >-
       Pon los tres palos juntos, con las puntas parejas. En el de delante, cerca de las
       puntas, ata un ballestrinque como en su ficha. Deja el chicote corto.
+    voz: >-
+      Primero, pon los tres palos juntos, con las puntas parejas. En el de delante, cerca de las
+      puntas, ata un ballestrinque, como en su ficha. Deja el chicote corto.
     hasta: inicio
 
   - titulo: Da la primera vuelta
     texto: >-
       Ahora mueves la parte larga. Pásala por encima de los tres palos, por detrás del de
       atrás, por debajo de los tres y por delante del de delante.
+    voz: >-
+      Paso 2 de 7: la primera vuelta. Ahora trabajas con la parte larga. Pásala por encima de
+      los tres palos, por detrás del de atrás, por debajo de los tres, y por delante del de
+      delante.
     hasta: vuelta-1
 
   - titulo: Completa las {vueltas} vueltas
     texto: >-
       Da más vueltas por el mismo camino, cada una a la derecha de la anterior, hasta tener
       {vueltas}. Tíralas firmes, sin exagerar: el trípode tiene que poder abrirse.
+    voz: >-
+      Dale cinco vueltas más por el mismo camino, cada una a la derecha de la anterior, hasta
+      tener seis. Tíralas firmes, pero sin exagerar: el trípode tiene que poder abrirse.
     hasta: vueltas
 
   - titulo: Ahorca el hueco de atrás
     texto: >-
       Baja la cuerda entre el palo del medio y el de atrás, a la derecha de las vueltas;
       pásala por debajo, súbela por la izquierda y vuelve por encima. Da {ahorcados} así.
+    voz: >-
+      Paso 4: los ahorcados del hueco de atrás. Baja la cuerda entre el palo del medio y el de
+      atrás, a la derecha de las vueltas. Pásala por debajo, súbela por la izquierda, y vuelve
+      por encima. Da dos ahorcados en ese hueco.
     hasta: hueco-1
 
   - titulo: Ahorca el hueco de delante
     texto: >-
       Pasa la cuerda por encima del palo del medio, a la derecha de los ahorcados, y ahorca
       igual el hueco de delante, con {ahorcados} ahorcados.
+    voz: >-
+      Ahora pasa la cuerda por encima del palo del medio, a la derecha de los ahorcados, y
+      ahorca igual el hueco de delante, con dos ahorcados.
     hasta: ahorcados
 
   - titulo: Empieza el ballestrinque de cierre
     texto: >-
       A la derecha de los ahorcados, pasa la cuerda por encima del palo de delante, hacia
       ti, y por debajo, y crúzala en diagonal sobre sí misma, hacia la derecha.
+    voz: >-
+      Para cerrar, un ballestrinque en el palo de delante. A la derecha de los ahorcados, pasa
+      la cuerda por encima del palo, hacia ti, y por debajo, y crúzala en diagonal sobre sí
+      misma, hacia la derecha.
     hasta: cierre-1
 
   - titulo: Termina el ballestrinque y abre las patas
@@ -106,6 +170,10 @@ pasos:
       Da otra vuelta al palo, a la derecha de la primera, y mete el chicote por debajo de la
       diagonal. Tira para apretar. Para pararlo, cruza las dos patas de afuera y abre la del
       medio hacia el otro lado.
+    voz: >-
+      Último paso. Da otra vuelta al palo, a la derecha de la primera, y mete el chicote por
+      debajo de la diagonal. Tira para apretar. Y para pararlo, cruza las dos patas de afuera, y
+      abre la del medio hacia el otro lado. Listo.
     hasta: cierre
 
 # El error con imagen lo construye la plantilla: la cuerda va directo al ballestrinque de
@@ -117,8 +185,23 @@ error:
   texto: >-
     Fuiste directo al ballestrinque de cierre, así que nada aprieta las vueltas y las patas
     resbalan. Antes de cerrar, ahorca los dos huecos, alrededor de las vueltas.
+  voz: >-
+    El error más común está en el cierre: ir directo al ballestrinque, sin ahorcar los huecos.
+    Nada aprieta las vueltas, y las patas resbalan. Antes de cerrar, ahorca los dos huecos,
+    alrededor de las vueltas.
+  # Lo que se ve en el video (T22): el nudo terminado con el error y lo que le pasa al usarlo.
+  falla: >-
+    El amarre se cierra sin ahorcados, y se abren las patas con una olla colgada: las vueltas,
+    flojas, dejan que los palos resbalen, y las patas se abren hasta que el trípode baja.
+    Después, el amarre bien hecho sostiene el trípode con la misma olla.
   otros:
     - titulo: Las vueltas demasiado apretadas
       texto: >-
         Si aprietas mucho las vueltas, después no puedes abrir las patas, o la cuerda se
         fuerza al abrirlas. Tíralas firmes, sin exagerar, y prueba a abrirlo antes de cerrar.
+      voz: >-
+        Otro error es apretar mucho las vueltas: después no puedes abrir las patas, o la cuerda
+        se fuerza al abrirlas. Tíralas firmes, sin exagerar, y prueba a abrirlo antes de cerrar.
+      falla: >-
+        Con las vueltas demasiado apretadas, las patas no se abren, o la cuerda se estira al
+        forzarlas.

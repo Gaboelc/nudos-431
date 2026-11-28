@@ -163,6 +163,29 @@ ESCENAS = {
                      "a 6 s, la cuerda se tensa y el atado sube del suelo: la vuelta aguanta. De 6 a 9 s, el "
                      "atado baja, la cuerda se afloja y la vuelta se deshace casi sola. De 9 a 12 s, la cámara se "
                      "aleja hasta mostrar la pila de leña.",
+    "asta-de-dos-palos": "En el asta. De 0 a 3 s, los dos amarres redondos de cerca, uniendo a lo largo los dos "
+                         "palos del asta de la bandera. De 3 a 6 s, la bandera sube y el viento mueve el asta: los "
+                         "palos no se corren. De 6 a 11 s, la cámara sube por el asta desde los amarres hasta la "
+                         "bandera.",
+    "diagonales-de-la-mesa": "En la cocina. De 0 a 3 s, el amarre diagonal de cerca, en el cruce de las dos "
+                             "diagonales que refuerzan las patas de la mesa. De 3 a 6 s, la mesa se carga con "
+                             "ollas: las diagonales tienden a separarse, el amarre las junta y nada se mueve. De "
+                             "6 a 11 s, la cámara se aleja hasta mostrar la mesa.",
+    "tripode-del-fogon": "En el fogón. De 0 a 3 s, el amarre trípode de cerca, uniendo por una punta los tres "
+                         "palos, abiertos sobre el fogón, con una olla que cuelga de arriba. De 3 a 6 s, la olla se "
+                         "llena: el peso empuja las patas a abrirse y el amarre las sostiene. De 6 a 11 s, la "
+                         "cámara se aleja hasta mostrar el fogón.",
+    "cuerda-en-el-gancho": "En el almacén. De 0 a 3 s, una cuerda adujada de cerca, colgada de un gancho. De 3 a "
+                           "6 s, se suelta y cae, y se desenrolla sin enredarse. De 6 a 10 s, la cámara sigue la "
+                           "cuerda hasta el suelo.",
+    "rama-alta": "En los árboles. De 0 a 3 s, el puño de mono de cerca, en la punta de una cuerda. De 3 a 6 s, el "
+                 "puño vuela por encima de una rama alta y baja del otro lado, llevado por su peso. De 6 a 10 s, "
+                 "la cámara sigue el puño: la cuerda queda colgada de la rama, lista para subir algo. Es la "
+                 "escena más difícil para el motor; si no sale, el puño va de tirador en la cuerda de la "
+                 "campana.",
+    "punta-por-el-ojal": "En el comedor. De 0 a 3 s, la punta de una cuerda de algodón con su refuerzo, de cerca. "
+                         "De 3 a 7 s, la punta pasa una y otra vez por el ojal de la lona sin deshilacharse. De 7 a "
+                         "10 s, la cámara se acerca a la punta.",
 }
 
 # La voz de Gabriel (T23), medida en 73 locuciones del caché el 27 nov: lo que dura una locución,

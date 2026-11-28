@@ -124,7 +124,9 @@ El orden lo eligió Gabriel el 23 nov: primero las dos pruebas de concepto, en r
     - [x] Tanda 3, sobre anfitrión (el ballestrinque doble, el constrictor, el fugitivo, la media llave y dos cotes, el nudo de liberación rápida, la presilla de alondra, el prusik, el tensor, el tensor ajustable y la vuelta de braza): escrita y sin quejas en `guion` (28 nov)
     - [x] Gabriel revisa la tanda 3: aprobada el 28 nov
     - [ ] Gabriel decide el reel del tensor ajustable: la línea de la aplicación es la primera frase de la que aprobó, y esa frase habla del nudo de liberación rápida. Se puede cambiar el orden de sus dos frases, o que `video.reel` cambie también esa frase (código de T22b)
-    - [ ] Tanda 4, plantillas (6). En los amarres redondo, diagonal y trípode, solo los campos del guion: T21d está cambiando sus fichas
+    - [x] Tanda 4, plantillas (los amarres redondo, diagonal y trípode, el adujado, el puño de mono y el refuerzo de cabo): escrita y sin quejas en `guion` (28 nov). En los tres amarres, solo los campos del guion
+    - [x] Gabriel revisa la tanda 4: aprobada el 28 nov, con la aplicación del amarre diagonal en dos oraciones y el amarre primero (con la frase de «En la práctica» entera, su reel duraba unos 65 s)
+    - [ ] En los amarres redondo, diagonal y trípode, la `voz` de los pasos puede cambiar todavía: T21d los está tallando (rama `claude/amarre-tallado`). Si el tallado cambia un paso, T21d ajusta su `voz` y avisa cuál fue; el `texto` de los pasos es suyo, y la sesión que llegue segunda a `main` resuelve el choque en esos tres archivos
     - [ ] Tanda 5, anfitriones especiales: la eslinga de barril y la vuelta de cornamusa
     - [ ] La cabeza de turco: cuando entre el paso del anillo (T8), su `voz`, y la apertura dice «seis pasos»
   - [ ] Gabriel comprueba con cuerda real la falla de cada error y de cada uno de `otros` de los 33, antes de dibujarla (el video no puede mostrar una falla que no pasa):
@@ -153,6 +155,12 @@ El orden lo eligió Gabriel el 23 nov: primero las dos pruebas de concepto, en r
     - [ ] Tensor: con el segundo lazo sin meter, al tirar del chicote el nudo de arriba se desarma; con el nudo muy cerca del palo, el seno llega al palo y el firme queda flojo; al soltar el chicote, el firme se afloja
     - [ ] Tensor ajustable: con una vuelta que no rodea el firme, cuando la tienda tira el nudo se corre hacia la estaca y el viento se afloja; con el remate dentro de la gaza, también se corre
     - [ ] Vuelta de braza: con el chicote por encima del firme las dos veces, al tirar la vuelta se abre y la cuerda se suelta del palo; con una sola vuelta, el chicote se sale
+    - [ ] Amarre redondo: cerrado sin ahorcados, al tirar de un palo a lo largo se corre respecto al otro; con un solo amarre, al empujar la punta de un palo los dos giran uno sobre el otro
+    - [ ] Amarre diagonal: con los ahorcados por encima del palo de arriba, al empujarlo gira sobre el de abajo; empezado con un ballestrinque en un solo palo, el hueco queda abierto y el palo se mueve; con la cuerda floja, se corre
+    - [ ] Amarre trípode: cerrado sin ahorcados, con una olla colgada los palos resbalan y las patas se abren hasta que el trípode baja; con las vueltas muy apretadas, las patas no se abren o la cuerda se estira
+    - [ ] Adujado: con los senos sin alternar, al soltarla salen cocas y se enreda; sin pasar el seno por la punta, el seno se sale del ojo y las vueltas se sueltan; con el extremo dentro, sale enredada
+    - [ ] Puño de mono: con las últimas vueltas por fuera, al sacar los dedos se corren y el puño se deshace; con un juego de cuatro vueltas, queda chueco y con un lado flojo; apretado solo desde el firme, se deforma
+    - [ ] Refuerzo de cabo: con el chicote por encima de la curva, al tirar del extremo corto el seno sale y el refuerzo se deshace; tirando de más, el chicote queda suelto; con las vueltas flojas, se corre y se sale por la punta
 - [ ] Punto de control de la fase 5
 
 ## Fase 6: libro y primera edición
