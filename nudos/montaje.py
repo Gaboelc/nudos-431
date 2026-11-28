@@ -1085,9 +1085,11 @@ def youtube(m: Montaje, spec) -> str:
 # --------------------------------------------------------------------------
 # El reel vertical
 # --------------------------------------------------------------------------
-REEL_ESTIRAR = (0.35, 0.65)    # unas dos veces la velocidad del motor
-REEL_PAUSA = 0.35
-REEL_FIN = 1.6
+REEL_ESTIRAR = (0.55, 0.75)    # unas dos veces la velocidad del motor: con (0,35, 0,65), los títulos
+                               # dichos (de 1,3 a 2,2 s) dejaban los pasos casi al triple y el reel en 39 s
+REEL_PAUSA = 0.5
+REEL_FIN = 2.8                 # el nombre, quieto, antes de que el reel vuelva a empezar
+REEL_GANCHO = 1.0              # después del gancho
 
 
 def montar_reel(modelo, tramos, formato: str, voces: dict) -> Montaje:
@@ -1131,7 +1133,7 @@ def montar_reel(modelo, tramos, formato: str, voces: dict) -> Montaje:
     # El gancho.
     caps.append(["apertura", 0.0])
     d = decir("gancho", 0.5)
-    fin = d.fin + 0.7
+    fin = d.fin + REEL_GANCHO
     tarjetas.append({"tipo": "nombre", "desde": 0.3, "hasta": round(fin - 0.3, 3), "nombre": spec.nombre, "sub": T.GRUPO})
     plano("apertura", "campamento", "orbita", 0.0)
     # Los pasos, a unas dos veces la velocidad.
