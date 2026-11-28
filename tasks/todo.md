@@ -92,8 +92,21 @@ El orden lo eligió Gabriel el 23 nov: primero las dos pruebas de concepto, en r
       - [x] Punto de control: Gabriel aprobó la previa y la prueba en 4K (27 nov). Antes pidió que la cuerda de más no subiera en diagonal en el paso 3 y que la cola no se enrollara en el paso 5, y le encantó el paso 4, con la cámara que se aleja y la gaza que se recoge
     - [x] T21d El amarre cuadrado con largo fijo (27 y 28 nov): la madeja no pasa por debajo del palo de abajo, que descansa sobre la cuerda en la mesa, así que la cuerda sale de la mano (Gabriel, 27 nov). La mano la tiende quieta donde la dibuja el paso, lo que falta espera sin verse donde va a quedar, y la cuerda tiene siempre 2314 nodos. La previa dura 50 s, sin brincos, picos ni temblores y con el largo a 0,36 %, y la prueba de 10 s en 4K es del paso 4, las dos con EEVEE. Las fichas no cambian. El detalle está en «Cómo se hizo T21d» del plan
       - [x] Punto de control: Gabriel aprobó T21d (28 nov) y pidió los amarres tallados, como su foto (en T15e)
-    - [ ] T21e El error y la aplicación
-      - [ ] Volver a medir el giro del palo con el amarre tallado (T15e, en `main` desde el 28 nov): con el de antes, el error aguantaba 2 veces más que el bien hecho
+    - [ ] T21e El error, la falla y la aplicación, con los tres pilotos (L; el diseño, en el plan)
+      - [x] El diseño en el plan, con las pruebas del motor que lo deciden: el as de guía al revés se deshace alrededor de un poste y el bien hecho aguanta; el amarre con los ahorcados por encima resiste el doble que el bien hecho con cualquier tensión u holgura, así que su falla va con el plan B; la eslinga terminada con el error necesita su trazado (28 nov)
+      - [x] Punto de control: Gabriel aprobó el diseño (28 nov), con la primera tanda en el as de guía
+      - [x] La primera tanda, el as de guía entero (Gabriel, 28 nov: primero con él): su error y su vuelta atrás, su terminado con el error, su falla con el poste y su aplicación (el toldo), con `prueba-falla`. En `main` desde el 28 nov, con la suite entera (1069 pruebas)
+        - [x] El motor los arma sin fallas, brincos, picos ni temblores: el bien hecho aguanta y el del error se deshace (28 nov; el detalle, en el plan)
+        - [x] Las previas del error, del terminado con el error y del uso con el error y bien hecho, y la suite entera (986 pruebas) (28 nov)
+        - [x] La previa del toldo (28 nov)
+        - [x] `referencia` antes y después con `comparar` (28 nov): los 36 `modelo.json` iguales byte a byte, y las imágenes también (las del amarre cuadrado, impresas otra vez con los dos códigos)
+      - [x] Punto de control: Gabriel aprobó las previas del as de guía (28 nov)
+      - [ ] La segunda tanda, los cuerpos: la eslinga (con sus fotos: su terminado con el error, sus tres fallas y la repisa) y el amarre tallado (T15e, en `main` desde el 28 nov: su error, sus dos fallas y la mesa)
+        - [ ] Volver a medir el giro del palo con el amarre tallado: con el de antes, el error aguantaba 2 veces más que el bien hecho
+        - [ ] El paso 7 del terminado con el error del as de guía dio un brinco en una corrida (388 d/s² en la punta) y ninguno en otra: el motor no da lo mismo dos veces en los tramos largos
+        - [ ] «En la práctica» como la pidió Gabriel (28 nov, por T22b): el as de guía atado alrededor de un árbol y el toldo colocado en su cabo (con su diseño, que Gabriel aprueba antes), y la mesa del campamento armada, con el amarre de una pata a velocidad normal y los demás en cámara rápida (con el amarre tallado)
+        - [ ] Antes, el paso a paso de la eslinga con el largo fijo: la cuerda del video mide lo que pide el paso 3 (131,8 d) y el 4 dibuja 115,4, así que al terminar sobran 16,4 d de cola que el apretado del video no sabe llevar. Se arregla en el motor, solo en el modo «atar» (Gabriel, 28 nov: «En el motor»; la ficha, publicada, no cambia). Cuando se ate sin fallas en `comprobar` ni en `calidad`, avisarle a T22b
+      - [ ] Punto de control: Gabriel revisa las previas de la eslinga y del amarre
   - [ ] T22 El video completo: capítulos, guion, cámara, tarjetas, errores, aplicación y reel (L)
     - [x] Borrador del guion hablado de los dos pilotos (`config/guion/`) y su prueba (`prueba-guion`), a pedido de Gabriel, para que la voz suene natural (27 nov)
     - [x] Gabriel oyó el primer borrador: le gustó, pero la apertura sonaba a youtuber, no dice diminutivos ni «así», y los puntos suspensivos estiraban palabras. Segunda versión, con el estilo en el plan y las tomas sin titubeos (27 nov)
