@@ -1138,7 +1138,10 @@ Gabriel aprobó el diseño el 28 nov, con la primera tanda en el as de guía (el
 - **Las previas** (`build/falla/as-de-guia/` del worktree): `error.mp4`, `terminar.mp4`, `falla-bien.mp4`, `falla-mal.mp4` y `aplicacion.mp4`, sin fallas de `comprobar`. La cámara encuadra el `encuadre` del error, el nudo terminado o la cuerda a menos de 11 d del poste. **Gabriel aprobó las previas del as de guía el 28 nov.**
 - **La suite entera pasa** (986 pruebas, con `-n 4 --dist loadfile`).
 - **Lo que hay que mirar en la segunda tanda:** el motor no da exactamente lo mismo dos veces en los tramos largos. Dos corridas del terminado con el error parten de las mismas poses y se separan de a poco (3·10⁻⁶ d en el primer cuadro, 1 d al final). En una, el paso 7 no pasa de 140 d/s²; en la otra, la punta del chicote, que lleva la mano, frena de 7,7 a 4,2 d/s en un cuadro, con 388 d/s²: un brinco, apenas sobre el umbral (360).
-- **Lo que falta de la tanda:** `referencia` antes y después con `comparar`. La de «antes» se cayó dos veces por falta de memoria (la máquina llena con los procesos de otras sesiones); se corre sola, con `NUDOS_PROCESOS=4` y `--impresores 3`.
+- **Las fichas no cambian.** `referencia` con el motor y three.js desde un worktree de `main` (5b8a2fb) y desde la rama (bbc296e), el mismo día, una a la vez y con `NUDOS_PROCESOS=3` (las dos primeras veces, la de `main` se cayó por falta de memoria: la máquina estaba llena con los procesos de otras sesiones), y `comparar --reimprimir`:
+  - Los 36 `modelo.json`, iguales byte a byte.
+  - Las imágenes, iguales en 35 nudos. Tres nudos salieron con unos píxeles distintos; el trípode y la mariposa alpina salen iguales impresos otra vez. El amarre cuadrado sigue con dos imágenes en 1 nivel (`terminado-frente.png`, 29 píxeles, y su copia en gris, 10).
+  - Impreso solo otra vez, desde `main` y desde la rama, uno detrás del otro, el amarre sale igual con los dos códigos, y también igual a la primera impresión de `main`. Es la variación conocida del navegador, que con la computadora cargada dibuja unos píxeles distintos.
 
 #### T22: El video completo
 
