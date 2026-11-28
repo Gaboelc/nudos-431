@@ -842,8 +842,9 @@ La cámara (las paradas y la aceleración) es de T22.
   - Prueba: la misma cantidad de nodos en todo el video; las colas del as de guía a ±0,2 d de las de arriba; solo cruces por encima en lo agregado; y lo mismo dos veces.
 - **T21c, la guía nueva, el tiempo y la gravedad (L),** con el as de guía. Prueba de 10 s y punto de control.
 - **T21d, la madeja (L),** con el amarre cuadrado. Prueba de 10 s y punto de control.
-- **T21e, el error y la aplicación (M).**
+- **T21e, el error, la falla y la aplicación (L, con la falla que pidió T22a).** Su diseño está abajo, en «T21e: el error, la falla y la aplicación».
   - **El error:** va del paso anterior a su pose, hace una pausa y vuelve atrás (los mismos cuadros al revés, que `comprobar` acepta mientras el movimiento sea casi estático). Después sigue con el paso correcto.
+  - **La falla:** el nudo terminado con el error se usa y falla, y el bien hecho aguanta el mismo uso (nudos que se deshacen o se corren con carga, y anfitriones que se mueven).
   - **La aplicación:** el nudo apretado se coloca sobre la utilería, con la madera pasando por su lazo, y sus puntas se estiran hasta las anclas con la cuerda del depósito y se asientan con el motor. Ahí no se comprueba la secuencia vista desde arriba (con carga, el nudo se para), sino que nada se atraviese y que el lazo abrace la utilería.
 
 **La prueba de punta a punta (lenta):** el as de guía atado entero, sin dibujar.
@@ -1016,6 +1017,106 @@ La cámara (las paradas y la aceleración) es de T22.
   - una cuerda recta atada con el motor;
   - `comprobar` con los nodos que salen;
   - la calidad con la punta que se ve.
+
+#### T21e: el error, la falla y la aplicación (diseño del 28 nov, para que Gabriel lo apruebe)
+
+**Lo que pide T22a** (Gabriel, 28 nov). En el capítulo de errores, el error se ata, se marca y se termina rápido, y el nudo se usa hasta que falla. Después se vuelve al paso anterior, se ata el paso correcto y el nudo bien hecho aguanta el mismo uso. Cada uno de los demás errores muestra su falla. En la aplicación, la cuerda empieza floja, se tensa con la carga y el nudo aguanta. Al motor le pide dos cosas que hoy no hace: que un nudo se deshaga o se corra con carga, y que un anfitrión se mueva. La utilería con su aspecto es de T22b; para el motor son sólidos simples.
+
+**Lo que se probó antes de diseñar** (28 nov, con el motor de hoy, en scripts fuera del repositorio; las imágenes, en `revision/t21e/`):
+- **As de guía.** El paso 7 con el cruce 1 al revés y el bien hecho, con roce y sin memoria. Un poste parado (de radio 3 d) pasa por la gaza, y el firme se tira con 20 N, en pasos cuasiestáticos.
+  - El bien hecho se aprieta: el firme corre 9,9 d (lo flojo de la ficha), se detiene y conserva sus 7 cruces.
+  - El de la gaza al revés se vuelca. La gaza pequeña desaparece y el chicote queda dando una vuelta al firme, que es un nudo corredizo. La gaza se cierra contra el poste, el chicote se sale, y la cuerda queda corriendo alrededor del poste: de 7 cruces a 1, con el firme 41 d más lejos y todavía corriendo. Es la falla de la especificación: «no traba y se deshace».
+  - Sin el poste, con la gaza sostenida en un punto, el del error se vuelca igual, pero el chicote queda trabado con su vuelta al firme. Por eso el uso lleva el poste, que además es el de la aplicación.
+- **Amarre cuadrado.** El terminado, bien y con los ahorcados por encima, con el palo de arriba girado de a poco alrededor del eje vertical del cruce, midiendo el par que hace la cuerda.
+  - Con la tensión de atado de las fichas (60 N en todo lo atado y 150 en los ahorcados, por el lugar en la cuerda), el del error resiste más: 83 N·d a 1°, 326 a 3° y 1564 a 8°, contra 38, 110 y 706 el bien hecho.
+  - Tampoco sale con lo que podría hacerlo flojo. Con las vueltas a 20 N, resiste 78 N·d a 1° contra 37; con los ahorcados por encima sin apretar (20 N), 77; con las vueltas un 3 % más largas al asentar, para que los ahorcados se lleven la holgura, 71 contra 36.
+  - La plantilla traza las vueltas pegadas a los palos y el motor las asienta tensas, así que nunca quedan flojas, y los ahorcados por encima rodean el palo de arriba y lo sujetan más. Con cuerda real, lo que hace flojo al error es la holgura con que se dan las vueltas a mano, que solo se llevan los ahorcados entre los palos. Eso el motor no lo tiene.
+- **Eslinga de andamio.** El paso 4 con el seno por debajo no sale invirtiendo cruces. Con el seno por debajo de la 1 y la 3, el anillo no queda sobre las caras de delante y de atrás (los cruces 6 a 9), sino atrapado bajo las vueltas, en la cara de arriba, y el motor no puede partir de esa cuerda. El terminado con el error necesita un trazado propio.
+
+**1. El error, sin física nueva.**
+- **La pose del error** es la del paso que reemplaza, con la misma cuerda del video: los mismos nodos, el mismo depósito y la misma cola o bolsa. Solo cambia el tramo de la ficha, que es el de `modelo.error`. En una plantilla, es la de `poses_plantilla` con la cuerda de la variante.
+- **De dónde parte:** de la última pose en que el error y el nudo bien hecho son iguales.
+  - En un nudo libre, del paso anterior: en el as de guía, el 1, y en la eslinga, el 2.
+  - En el amarre, la variante cambia desde el primer ahorcado (`VARIANTES`), así que parte del paso 3 (las vueltas) y ata los tres ahorcados por encima. Lo correcto son los pasos 4 y 5.
+- **El motor lo ata** con la misma manera que el paso correcto (`animar_largo` o `animar_plantilla`) y las mismas comprobaciones: la secuencia, el largo, `comprobar` y `calidad`.
+- **La vuelta atrás** son los mismos cuadros al revés: `comprobar` y `calidad` miden lo mismo en los dos sentidos.
+
+**2. El nudo terminado con el error.** Se ata con el motor desde la pose del error hasta el final, igual que los pasos; T22b lo pasa rápido.
+- **As de guía:** los pasos 3 a 7 con el cruce 1 al revés. Cada etiqueta conserva su encima o debajo entre pasos, así que el error sigue igual hasta el final.
+- **Amarre:** la variante hasta el cierre (los pasos 6 y 7).
+- **Eslinga:** el paso 4 con el error necesita su trazado. Va en la especificación, en `error.terminado` (formato v1.15): los segmentos y la secuencia de cada paso que sigue, cuando invertir los mismos cruces no alcanza. Para trazarlo hace falta una foto de Gabriel de la eslinga atada con el error hasta el final, por arriba y de lado.
+
+**3. Los anfitriones que se mueven** (física nueva, `nudos/fisica/cuerpos.py`).
+- **Un cuerpo** es un anfitrión rígido, como el palo de arriba o la tabla, con los grados de libertad que pide su uso: girar alrededor de un eje, correrse a lo largo de otro, o subir, inclinarse y voltearse. Tiene la masa, el peso y la inercia de su madera.
+- **Va en el mismo Newton que la cuerda:** las incógnitas son la cuerda y los grados de libertad de cada cuerpo.
+  - ipctk ya da la fuerza de la barrera y del roce sobre cada vértice del anfitrión, que hoy se descarta (`_recortar`). Con la derivada de los vértices respecto a cada grado de libertad, esa fuerza da la fuerza y el par sobre el cuerpo, y su rigidez.
+  - El roce sale del movimiento relativo, así que la cuerda que toca un palo que gira es arrastrada por él.
+- **La CCD no cambia:** entre dos iteraciones, cada vértice del cuerpo va en línea recta. Un giro se limita a 0,5° por iteración: entre esa recta y el arco que recorre el vértice quedan menos de 0,001 d, que la CCD no ve.
+- **Los cuerpos no chocan con la mesa ni con otros anfitriones,** como hoy (el filtro de ipctk), y cada uso se arma para que no haga falta. El palo de arriba gira apoyado en el de abajo, sin separarse de él.
+- **Todo va en clases nuevas:** `Sistema`, `MallaContacto` y `seguir` no cambian, así que asentar, apretar y atar dan lo mismo bit a bit.
+- **Cada cuadro guarda dónde está cada cuerpo** (su giro y su lugar). `comprobar` arma el contacto con los cuerpos de cada cuadro, y entre dos cuadros la CCD mueve en línea recta la cuerda y los cuerpos.
+- **El render:** `render/blender/video.py` acepta la matriz de cada anfitrión en cada cuadro. T22b le pone el aspecto a la utilería.
+
+**4. La falla: el uso, con física.**
+- **Las manos que usan el nudo.** Una mano sostiene nodos (la gaza), tira de ellos (el firme) o empuja un punto de un cuerpo (la punta del palo).
+  - La que tira o empuja va a una velocidad, pero con una fuerza máxima: es un resorte hacia su meta, y la meta no se adelanta más de lo que da esa fuerza. Si el nudo aguanta, la mano se detiene; si se corre, la mano sigue.
+  - Una carga, como el peso de las ollas, entra de a poco.
+- **La cuerda** lleva su peso, el roce y una memoria que se va olvidando (`ENDEREZAR`), sin resortes hacia ninguna guía: lo que pasa lo decide el motor. Va en el tiempo del video (60 cuadros por segundo), con la amortiguación de Rayleigh de T21c para lo que se zafa.
+- **El mismo uso en los dos nudos:** el terminado con el error y el bien hecho (la última pose del video), con la misma mano, la misma fuerza y el mismo tiempo.
+- **Cada uso** tiene un nombre, que el error elige (`uso`, en el error y en cada uno de `otros`, formato v1.15). La lista empieza con los pilotos y crece con los 36. Las fuerzas y las velocidades van en el código, una sola vez por uso.
+  - `tirar-del-firme` (as de guía): un poste parado pasa por la gaza, y una mano tira del firme alejándose del poste, a 10 d/s y con 20 N como mucho.
+  - `empujar-el-palo` (amarre): el palo de arriba gira alrededor del eje vertical del cruce, y una mano empuja su punta.
+  - `correr-el-palo` (amarre, la cuerda floja): el mismo empujón, con el palo de arriba corriéndose a lo largo del de abajo.
+  - `subir-la-tabla` (eslinga): la otra punta de la tabla descansa en la mesa, y dos manos tiran hacia arriba del firme y del chicote; la tabla puede subir, inclinarse y girar.
+- **Los errores sin imagen** (`otros`) parten del nudo bien hecho con un cambio, que va en `cambio` (formato v1.15):
+  - `floja`: lo atado con holgura, sus tramos un 3 % más largos al asentar;
+  - `lejos`: el nudo corrido a lo largo de la tabla, lejos de la punta;
+  - `sola`: la tabla sin la eslinga de la otra punta.
+- **El amarre va con el plan B desde el principio,** porque el motor no da su falla (arriba).
+  - El palo de arriba sigue el giro que se vea en la prueba de Gabriel (cuánto y en cuánto tiempo), con una mano fuerte, y la cuerda lo sigue con su física.
+  - El bien hecho recibe el mismo empujón con la física de siempre: gira unos grados y vuelve al soltarlo (con 20 N en la punta, unos 5°). La fuerza del empujón se elige con la prueba.
+  - La cuerda floja (`floja`) puede ir con física, porque ahí la holgura está en todo lo atado y nada se la lleva. Si el palo no se corre como en la prueba, también va con el plan B.
+- **Lo que se comprueba:** `comprobar` con los cuerpos en cada cuadro; la cantidad de nodos fija y el largo a ±0,5 %; ni brincos, ni picos, ni temblores (`calidad`); y que el uso dé lo que dice la falla, con un umbral por uso. En el bien hecho, la mano se detiene, el palo vuelve a su lugar al soltarlo y la tabla no se inclina más de 5°; en el error, lo contrario.
+
+**5. La aplicación.**
+- **La escena** da la utilería como sólidos simples (fijos o cuerpos), las anclas y la carga, una por escena de `guion.ESCENAS` (`nudos/escenas.py`).
+- **El nudo apretado se coloca con un giro rígido,** con su anfitrión si tiene, y con la madera pasando por su lazo. Sus puntas se alargan en línea recta hasta las anclas, con la holgura de la cuerda floja. Lo que queda fuera del cuadro lo dibuja T22b.
+- **`toldo`:** el poste clavado (un cilindro parado) con la gaza a su alrededor, cerca del suelo, y el cabo hacia la esquina del toldo. La mano del toldo lleva el cabo de flojo a tenso, con 30 N como mucho.
+- **`mesa-de-campamento`:** la cruz con el amarre, girada para que un palo quede parado (la pata) y el otro acostado (el travesaño). El travesaño es un cuerpo que puede bajar a lo largo de la pata; una olla lo carga con 20 N, y nada se mueve.
+- **`repisa-colgante`:** la tabla, un cuerpo libre, con la eslinga en una punta y su espejo en la otra, y las cuatro puntas de la cuerda hasta el palo de arriba. La tabla empieza sostenida, se suelta y las ollas la cargan: las eslingas se tensan y la tabla queda horizontal.
+- **Lo que se comprueba:** que nada se atraviese y que cada lazo abrace su madera (la cuerda da una vuelta alrededor de su eje), no la secuencia vista desde arriba.
+
+**6. Para T22b, y la orden de prueba.**
+- En `nudos/animar.py`: `pose_error`, `animar_error` (de la pose anterior al error) y `terminar_con_error` (del error al final).
+- En `nudos/fisica/`: `usar` (el uso de un nudo terminado, con sus manos y sus cuerpos) y `aplicar` (la aplicación de una escena). Dan los cuadros de la cuerda, el lugar de cada cuerpo en cada cuadro, las mallas de la utilería, las fases, las fallas y las medidas, como `Animado`.
+- `python -m nudos prueba-falla [slug ...]` deja en `build/falla/<slug>/` los cuadros y una previa corta en 960 × 540 de cada pieza: el error y su vuelta atrás, el terminado con el error, el uso con el error, el uso con el bien hecho, cada uno de los demás errores y la aplicación. Va en `CLAUDE.md`.
+
+**7. Lo que Gabriel prueba con cuerda real.** El motor no puede mostrar una falla que no pasa, y cómo se monta cada uso sale de estas pruebas. Cada una, con una foto o un video corto en `entradas/<slug>/fallas/`:
+- **As de guía con la gaza al revés:** atado hasta el final, con la gaza alrededor de un poste (o de la pata de una silla), tirando del firme. El motor dice: se vuelca, el chicote da una vuelta al firme, la gaza se cierra contra el poste y el nudo se deshace. El bien hecho se aprieta y aguanta.
+- **Amarre con los ahorcados por encima,** terminado: empujar el palo de arriba por una punta. ¿Cuánto gira, con cuánta fuerza y vuelve al soltarlo? Y lo mismo con el bien hecho.
+- **Amarre con la cuerda floja:** atado sin mantener la cuerda tensa. ¿El palo se corre o gira?
+- **Eslinga con el seno por debajo,** terminada: la foto para su trazado, y qué hace la tabla al tirar de los dos extremos hacia arriba con su otra punta en la mesa.
+- **Eslinga sola, y con las vueltas lejos de la punta:** cómo se sube y qué hace la tabla.
+
+**8. Riesgos y planes B.**
+- **Que la física no dé la falla que se ve con cuerda real,** como pasó con el amarre. Primero se corrige lo que falta en el modelo (la holgura de lo flojo, el roce de cuerda con cuerda, que está sin medir), comparando con la prueba de Gabriel. Si aun así no da, el cuerpo sigue el movimiento que se vio (el ángulo o la vuelta de la tabla en el tiempo), con una mano fuerte y su camino, y la cuerda lo sigue con su física. Para el bien hecho, la física de siempre, que ya aguanta.
+- **Un nudo que se deshace puede dar sacudones:** la mano va a una velocidad y lo que se zafa lleva la amortiguación de Rayleigh. Lo mide `calidad`.
+- **La tabla que se voltea** puede pasar cerca de la mesa: sube primero lo que haga falta para que no la toque.
+
+**9. Lo que no cambia.**
+- **Las fichas:** construir, asentar y apretar no usan nada nuevo. `referencia` antes y después, el mismo día, y `comparar`: los 36 `modelo.json` iguales byte a byte.
+- **El atado de los pasos:** los cuadros de T21 no cambian, y `calidad` da lo mismo (cero brincos, picos y temblores, el largo a ±0,5 %).
+- **`asentar.py`:** solo se le agrega código. La sesión de los amarres tallados (T15e) toca su apretado.
+
+**10. Lo que cuesta.** El motor: unos 2 min para el error, de 10 a 15 para terminar el as de guía con el error, y de 1 a 5 min por uso y por aplicación. Las previas: unos 10 min por nudo. El trabajo, en dos tandas:
+- La física de los cuerpos, el error de los tres, la falla del as de guía y la del amarre, y las aplicaciones del as de guía y del amarre.
+- Con las fotos de la eslinga, su terminado con el error, sus tres fallas y la repisa.
+
+**Lo que decide Gabriel en este punto de control:**
+1. El diseño.
+2. Los tres campos nuevos de la especificación (formato v1.15): `uso` en el error y en cada uno de `otros`, `cambio` en los de `otros`, y `error.terminado`.
+3. La falla del amarre con el plan B (el giro que se vea en su prueba), porque el motor no la da.
+4. Cuándo hace las pruebas con cuerda real del punto 7. La del amarre y las fotos de la eslinga hacen falta para sus fallas; la del as de guía, antes de que T22b dibuje la suya.
 
 #### T22: El video completo
 
