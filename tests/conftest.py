@@ -128,7 +128,7 @@ class Modelos:
                 if time.monotonic() > limite:
                     raise TimeoutError(f"el proceso que construye los modelos no dejó {slug} en una hora")
                 time.sleep(0.2)
-            self._leidos[slug] = pickle.loads(archivo.read_bytes())
+            self._leidos[slug] = pickle.loads(_leer_bytes(archivo))
         estado, valor = self._leidos[slug]
         if estado != "ok":
             raise RuntimeError(f"{slug} no se pudo construir: {valor}")
@@ -136,6 +136,18 @@ class Modelos:
 
     def __getitem__(self, slug: str):
         return self._de_aqui(slug) if self._construye else self._leer(slug)
+
+
+def _leer_bytes(archivo: Path, intentos: int = 50) -> bytes:
+    """El archivo, aunque se esté reemplazando: en Windows, abrirlo justo cuando otro proceso lo
+    reemplaza da PermissionError (le pasó al as de guía con la computadora cargada, 28 nov)."""
+    for i in range(intentos):
+        try:
+            return archivo.read_bytes()
+        except PermissionError:
+            if i == intentos - 1:
+                raise
+            time.sleep(0.1)
 
 
 _MODELOS = Modelos()
