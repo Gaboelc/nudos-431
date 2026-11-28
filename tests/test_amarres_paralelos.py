@@ -164,6 +164,67 @@ def test_las_zonas_de_la_cuerda():
     assert {PALO[0], PALO[1], PALO[2], HUECO[0], HUECO[1], COSTADO} <= usadas
 
 
+def _separacion_entre(X, a, b, vecinos=1.6):
+    """La menor distancia entre un punto de X[a:b] y otro de la cuerda que no esté a menos de
+    `vecinos` a lo largo de ella."""
+    s = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(X, axis=0), axis=1))])
+    d = np.linalg.norm(X[a:b, None, :] - X[None, :, :], axis=-1)
+    lejos = np.abs(s[a:b, None] - s[None, :]) >= vecinos
+    return float(d[lejos].min())
+
+
+@pytest.mark.parametrize("tipo", TIPOS)
+@pytest.mark.parametrize("ahorcados", [2, 3])
+def test_los_ahorcados_abrazan_la_banda(tipo, ahorcados):
+    """El amarre va tallado (T15e): en cada hueco, el primer ahorcado baja a 1,3 de la vuelta de la
+    punta (entre ejes) y sus esquinas de abajo se apartan a lo más 1,4 del puente de esa vuelta,
+    sin tocarlo. Hasta el 28 nov bajaba a 1,6 y la esquina se apartaba 1,7: un marco suelto."""
+    spec = desde_datos(datos(tipo, ahorcados=ahorcados))
+    pal = Palos(spec.anfitrion)
+    c = cuerda(spec.plantilla, pal)
+    X, H = c.puntos, c.hitos
+    punta = 2.75                                   # la última vuelta, con seis a 1,1
+    # El primer ahorcado de cada hueco: en el trípode, el de atrás y el de delante.
+    primeros = [("vuelta-6", "ahorcado-1")]
+    if tipo == "tripode":
+        primeros.append((f"ahorcado-{ahorcados}", f"ahorcado-{ahorcados + 1}"))
+    for (desde, hasta), y in zip(primeros, pal.huecos[::-1]):
+        ah = X[H[desde] + 1:H[hasta] + 1]
+        # Por el medio del hueco, a la altura de los ejes, a 1,3 (lo que llega a él antes de bajar
+        # está un poco más adentro).
+        en_el_hueco = ah[(np.abs(ah[:, 1] - y) < 0.1) & (np.abs(ah[:, 2] - pal.zc) < 1.0) & (ah[:, 0] > 0)]
+        assert punta + 1.2 <= en_el_hueco[:, 0].min() <= punta + 1.3 + 1e-6
+        # La esquina de abajo a la derecha, alrededor del puente de abajo de la última vuelta.
+        esquina = ah[(ah[:, 0] > punta) & (ah[:, 2] < pal.zc - pal.rb + 0.5)]
+        d = np.hypot(esquina[:, 0] - punta, esquina[:, 2] - (pal.zc - pal.rb))
+        assert d.min() >= 1.0 and d.max() <= 1.4
+
+
+@pytest.mark.parametrize("tipo", TIPOS)
+def test_los_ballestrinques_van_cerrados(tipo):
+    """Por debajo del palo de delante, las dos vueltas de cada ballestrinque van una junto a otra
+    (a 1,1 entre ejes), y no abiertas en los carriles de afuera, a 3,3."""
+    c = la_cuerda(tipo)
+    pal = Palos(desde_datos(datos(tipo)).anfitrion)
+    X = c.puntos
+    r = np.hypot(X[:, 1] - pal.ys[0], X[:, 2] - pal.zc) - pal.rb
+    abajo = (np.abs(X[:, 1] - pal.ys[0]) < 0.3) & (X[:, 2] < pal.zc) & (r < 0.3)
+    for parte in (np.arange(len(X)) <= c.hitos["inicio"], np.arange(len(X)) > c.hitos[c.alias["ahorcados"]]):
+        xs = np.sort(X[abajo & parte, 0])
+        vueltas = [g.mean() for g in np.split(xs, np.nonzero(np.diff(xs) > 0.5)[0] + 1)]
+        assert len(vueltas) == 2 and vueltas[1] - vueltas[0] == pytest.approx(1.1, abs=0.05)
+
+
+@pytest.mark.parametrize("ahorcados", [2, 3])
+def test_el_tripode_pasa_al_hueco_de_delante_sin_tocar_los_ahorcados(ahorcados):
+    """La cuerda que pasa del hueco de atrás al de delante baja junto a las vueltas, a más de un
+    diámetro de los ahorcados de delante. Hasta el 28 nov bajaba más allá de ellos y pasaba a 0,2
+    del segundo; lo separaba la relajación."""
+    c = la_cuerda("tripode", ahorcados=ahorcados)
+    i, j = c.hitos[f"ahorcado-{ahorcados}"], c.hitos[f"ahorcado-{ahorcados + 1}"]
+    assert _separacion_entre(c.puntos, i, j) >= 0.99
+
+
 @pytest.mark.parametrize("tipo", TIPOS)
 def test_el_error_es_el_mismo_amarre_hasta_las_vueltas(tipo):
     bien, mal = la_cuerda(tipo), la_cuerda(tipo, "sin-ahorcados")

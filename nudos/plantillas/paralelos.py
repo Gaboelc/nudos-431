@@ -6,6 +6,13 @@ de izquierda a derecha, una junto a otra; los ahorcados de cada hueco entre dos 
 alrededor de las vueltas (en el trípode, primero el hueco de atrás), y un ballestrinque de
 cierre en el palo de delante, a la derecha de los ahorcados.
 
+El amarre va tallado, como uno atado y apretado con cuerda real (T15e, 28 nov): los ahorcados
+abrazan la banda de vueltas, con las esquinas pegadas a ella; los ballestrinques van cerrados
+contra el palo, con sus dos vueltas juntas donde no las cruza nada (_ballestrinque_cerrado); la
+cuerda llega al cierre desde los ahorcados bajando por encima del hueco hasta la altura de las
+vueltas, y no en el aire, y en el trípode pasa al hueco de delante junto a las vueltas
+(_al_hueco_de_delante).
+
 Los ángulos alrededor de un palo se miden como en nudos/anfitrion.py (Palos): en su plano de
 corte (y, z), desde +y hacia arriba; 90° es la cara de arriba y 180° la de delante.
 """
@@ -29,19 +36,39 @@ AHORCADOS = (2, 3)
 # Medidas en diámetros de cuerda.
 PASO_VUELTAS = 1.1   # entre dos vueltas vecinas, y entre dos ahorcados vecinos
 SOBRE = 1.1          # cuánto más afuera que las vueltas pasa un ahorcado por encima y por debajo
-# Las esquinas de los ahorcados son redondas, de este radio: con menos de 1,1, la relajación las
-# corta, y un ahorcado que no abraza nada en su plano se encoge. El primero baja por el hueco a
-# AL_LADO de las vueltas, así que su esquina queda a SOBRE de la última vuelta.
-RADIO_AHORCADO = 1.6
-AL_LADO = RADIO_AHORCADO
+# Los ahorcados abrazan la banda de vueltas. El primero baja por el hueco a AL_LADO de la vuelta
+# de la punta (entre ejes), y cada uno, a PASO_VUELTAS del anterior. Sus esquinas son redondas,
+# de RADIO_AHORCADO, con el centro (Medidas.eR y eL) más adentro que el ahorcado, así que la del
+# primero pasa a 1,05 del puente de la vuelta de la punta, pegada a él, y la de cada uno, junto a
+# la del anterior. Hasta el 28 nov medían 1,6, con el centro sobre la vuelta de la punta, y el
+# primero bajaba a 1,6 de ella: quedaban como marcos alrededor de la banda. Con esquinas de 1,3, la
+# relajación (nudos/libre.py, que alisa lo que dobla con menos de 1,1) iba cerrando los ahorcados
+# contra la banda hasta arrugarlos, con tres por hueco; el motor los aprieta al tallar el amarre.
+RADIO_AHORCADO = 1.5
+AL_LADO = 1.3
 CARRIL = 1.1         # entre los carriles de un ballestrinque
-SIN_VUELTA = 0.3     # cuánto antes de la cara de arriba de los palos ya va en el hueco un ahorcado
-ADELANTE = 2.0       # en el trípode, cuánto más allá del último ahorcado de atrás pasa al otro hueco
-GIRO_VUELVE = 90.0   # en cuántos grados alrededor del palo del medio vuelve a la derecha de las vueltas;
-                     # con menos, la cuerda que baja al hueco de delante se comprime y se dobla
+# Cuánto antes de la cara de arriba de los palos ya va en el medio del hueco un ahorcado: desde
+# ahí se corre de a poco hasta su lugar junto a los demás. Hasta el 28 nov era 0,3 y con tres
+# ahorcados se corrían un diámetro en menos de dos de alto, y doblaban con radio 0,85.
+SIN_VUELTA = 1.3
+ATRAVIESA = 2.6      # en el trípode, cuánto avanza hacia delante, por encima del hueco de atrás,
+                     # antes de ir hacia la izquierda: lo justo para no pasar sobre sus ahorcados
+YA_JUNTO = 150.0     # en el trípode, en qué ángulo del palo del medio la cuerda que baja al hueco de
+                     # delante ya está junto a las vueltas: más abajo pasaría a menos de un
+                     # diámetro de donde baja el segundo ahorcado de delante
 MAS_ALLA = 1.0       # cuánto sigue por encima de las vueltas el último ahorcado de un hueco
+CURVA_CIERRE = 1.1   # de los ahorcados al cierre: cuánto se aparta la curva de la recta (_hermite)
+LLEGA_CIERRE = 2.0   # cuánto más adelante que el medio del hueco llega esa curva a la altura de las vueltas
 RADIO_HUECO = 6.0    # radio con que se desenrolla un hueco; solo cambia la escala del mapa
 RADIO_ESQUINA = 1.3  # radio con que se redondean las esquinas entre dos rectas
+# El ballestrinque cerrado (_ballestrinque_cerrado): en qué ángulos (desde psi0, como en
+# amarre._ballestrinque) la primera vuelta se abre del carril del firme al de afuera, y la
+# segunda se cierra del de afuera al del chicote. Cada uno en 70°: con menos, la cuerda dobla
+# con menos de 1,1 de radio al correrse un diámetro a lo largo del palo. La primera se abre al
+# subir por el hueco, antes de pasar bajo la cuerda que sale de arriba del palo (el firme o la
+# que llega de los ahorcados), y la segunda, en cuanto la deja la diagonal.
+ABRE_PRIMERA = (220.0, 290.0)
+CIERRA_SEGUNDA = (420.0, 490.0)
 
 
 @dataclass(frozen=True)
@@ -165,6 +192,14 @@ class Medidas:
     def R(self, j: int) -> float:
         return self.xR(j) + AL_LADO
 
+    def eL(self, j: int) -> float:
+        """La x del centro de las esquinas de la izquierda del ahorcado j."""
+        return self.L(j) + RADIO_AHORCADO
+
+    def eR(self, j: int) -> float:
+        """La x del centro de las esquinas de la derecha del ahorcado j."""
+        return self.R(j) - RADIO_AHORCADO
+
     def delta(self, j: int) -> float:
         return (j - (self.m + 1) / 2) * PASO_VUELTAS
 
@@ -179,13 +214,19 @@ class Medidas:
         return np.stack([np.asarray(x, float) + 0 * th, self.ys[i] + self.rb * np.cos(th),
                          self.zc + self.rb * np.sin(th)], axis=-1)
 
-    def arco(self, i: int, x0: float, x1: float, g0: float, g1: float, perfil=None) -> np.ndarray:
+    def arco(self, i: int, x0: float, x1: float, g0: float, g1: float, perfil=None,
+             hueco: int | None = None) -> np.ndarray:
         """Puntos sobre el palo i, del ángulo g0 al g1 (en grados) y de x0 a x1. `perfil(u)` dice
-        cómo avanza x a lo largo del arco; sin él, parejo."""
+        cómo avanza x a lo largo del arco; sin él, parejo. Con `hueco`, el arco termina en el
+        medio de ese hueco, que está un poco más lejos del eje que rb: así el ahorcado que baja
+        por él sigue sin un escalón, que la relajación alisaba corriendo todo el ahorcado."""
         k = max(2, int(abs(math.radians(g1 - g0)) * self.rb / PASO) + 1)
         u = np.linspace(0, 1, k)
         f = u if perfil is None else np.array([perfil(v) for v in u])
-        return self.en_el_palo(i, x0 + (x1 - x0) * f, g0 + (g1 - g0) * u)
+        if hueco is None:
+            return self.en_el_palo(i, x0 + (x1 - x0) * f, g0 + (g1 - g0) * u)
+        r = self.rb + (abs(self.huecos[hueco] - self.ys[i]) - self.rb) * np.array([_suave(v) for v in u])
+        return self.pal.punto(i, x0 + (x1 - x0) * f, g0 + (g1 - g0) * u, r)
 
 
 # --------------------------------------------------------------------------
@@ -216,7 +257,7 @@ def cuerda(p: _Paralelos, palos, variante: str | None = None) -> Cuerda:
     # la cara de arriba del palo de delante (90°) hacia el de atrás y la cruz queda arriba, de
     # cara a quien ata (120° y 150°).
     pts, hito1 = [], None
-    for v, psi, alto_b, nombre in reversed(_ballestrinque(*M.inicio, psi0=0)):
+    for v, psi, alto_b, nombre in reversed(_ballestrinque_cerrado(*M.inicio, psi0=0)):
         a, r = math.radians(psi + 130), rb + alto_b
         pts.append([v, M.ys[0] + r * math.cos(a), zc + r * math.sin(a)])
         if nombre == "diagonal" and hito1 is None:
@@ -260,39 +301,39 @@ def cuerda(p: _Paralelos, palos, variante: str | None = None) -> Cuerda:
                 if g > 0:
                     puente(x_fin, M.ys[0], M.ys[g], arriba)
                     puentes += [(x_fin, "arriba", gg) for gg in range(g)]
-                t.puntos(M.arco(g, x_fin, M.R(1), 90, 0, perfil=lambda u: _suave(u)), PALO[g])
+                t.puntos(M.arco(g, x_fin, M.R(1), 90, 0, perfil=lambda u: _suave(u), hueco=g), PALO[g])
             else:
                 # Pasa al hueco de delante por encima del palo que comparten, más allá de los
-                # ahorcados de atrás, y baja por su cara de delante.
-                previo = M.orden[pos - 1]
-                x_e = M.R(m) + ADELANTE
-                P1 = np.array([x_e, M.y_ahorcado(M.zt, previo, M.delta(m)), M.zt])
-                t.ir(P1, COSTADO)
-                c = np.array([M.ys[previo], zc])
-                a = math.degrees(_tangente(c, rb, P1[[1, 2]], +1))
-                t.ir(M.en_el_palo(previo, x_e, a), COSTADO)
-                t.puntos(M.arco(previo, x_e, M.R(1), a, 180,
-                                perfil=lambda u, a=a: _suave(u * (180 - a) / GIRO_VUELVE)), PALO[previo])
+                # ahorcados de atrás, y baja por su cara de delante junto a las vueltas.
+                _al_hueco_de_delante(t, M, M.orden[pos - 1])
             for j in range(1, m + 1):
                 ultimo = j == m
                 _ahorcado(t, M, g, j, desde_medio=j == 1,
-                          hasta=M.xR(j) + MAS_ALLA if ultimo else M.xR(j + 1))
+                          hasta=M.xR(j) + MAS_ALLA if ultimo else M.eR(j + 1))
                 hechos.append((g, j))
                 t.marcar(f"ahorcado-{len(hechos)}")
                 if not ultimo:
                     _bajada(t, M, g, j)
 
     # --- Ballestrinque de cierre, en el palo de delante, en orden de atado ---
-    P1 = np.array([M.x_cierre, M.huecos[0] + M.delta(m), M.zt])
+    # Desde los ahorcados, en una curva suave, va a la derecha y hacia quien ata, y baja hasta la
+    # altura de los puentes de las vueltas ya sobre el palo de delante (P1); de ahí sigue por
+    # encima de él, pegada: el ballestrinque empieza en su cara de arriba (90°). Hasta el 28 nov
+    # iba por arriba de los ahorcados hasta más allá de su primera vuelta y bajaba al palo desde 2,5
+    # diámetros de él, como un lazo en el aire.
+    a_ent = 90.0
+    Q = M.en_el_palo(0, M.x_cierre, a_ent)
     if sin_ahorcados:
         # Desde la última vuelta, por encima del hueco, hasta donde va el cierre.
-        t.ir(np.array([M.T[-1] + 0.3, M.huecos[0] + M.delta(m), M.zt]), COSTADO)
-    t.ir(P1, COSTADO)
-    c = np.array([M.ys[0], zc])
-    a_ent = math.degrees(_tangente(c, rb, P1[[1, 2]], +1))
-    t.ir(M.en_el_palo(0, M.x_cierre, a_ent), COSTADO)
-    bal = _ballestrinque(M.x_cierre - CARRIL, M.x_cierre, M.x_cierre + CARRIL,
-                         M.x_cierre + 2 * CARRIL, psi0=a_ent + 400)
+        t.ir(np.array([M.T[-1] + 0.3, M.huecos[0], zc + rb]), COSTADO)
+        t.ir(np.array([M.x_cierre, M.huecos[0], zc + rb]), COSTADO)
+    else:
+        P1 = np.array([M.x_cierre, M.huecos[0] - LLEGA_CIERRE, zc + rb])
+        t.puntos(_hermite(t.fin, P1, np.array([1.0, 0.0, 0.0]), np.array([0.0, -1.0, 0.0]),
+                          recta=CURVA_CIERRE), COSTADO)
+    t.ir(Q, COSTADO)
+    bal = _ballestrinque_cerrado(M.x_cierre - CARRIL, M.x_cierre, M.x_cierre + CARRIL,
+                                 M.x_cierre + 2 * CARRIL, psi0=a_ent + 400)
     pts, hito1 = [], None
     for v, psi, alto_b, nombre in bal:
         a, r = math.radians(psi), rb + alto_b
@@ -325,26 +366,90 @@ def _ahorcado(t: Trazo, M: Medidas, g: int, j: int, desde_medio: bool, hasta: fl
     hasta x = `hasta`."""
     zc, za, zb = M.zc, M.ze_arriba, M.ze_abajo
     d = M.delta(j)
-    R, L, xR, xL = M.R(j), M.L(j), M.xR(j), M.xL(j)
+    R, L, eR, eL = M.R(j), M.L(j), M.eR(j), M.eL(j)
     previo = M.delta(j - 1) if j > 1 else d
     tramos = []
     if not desde_medio:
         tramos.append((_recta((R, za), (R, zc)), previo))   # la mitad de arriba viene del anterior
     tramos += [
         (_recta((R, zc), (R, zb)), d),
-        (_esquina(xR, zb, 0, -90), d),
-        (_recta((xR, M.zb), (xL, M.zb)), d),
-        (_esquina(xL, zb, -90, -180), d),
+        (_esquina(eR, zb, 0, -90), d),
+        (_recta((eR, M.zb), (eL, M.zb)), d),
+        (_esquina(eL, zb, -90, -180), d),
         (_recta((L, zb), (L, za)), d),
-        (_esquina(xL, za, 180, 90), d),
-        (_recta((xL, M.zt), (hasta, M.zt)), d),
+        (_esquina(eL, za, 180, 90), d),
+        (_recta((eL, M.zt), (hasta, M.zt)), d),
     ]
     _poner(t, M, g, tramos)
 
 
 def _bajada(t: Trazo, M: Medidas, g: int, j: int) -> None:
     """Del ahorcado j al siguiente: la esquina de arriba a la derecha, que baja al hueco en R(j+1)."""
-    _poner(t, M, g, [(_esquina(M.xR(j + 1), M.ze_arriba, 90, 0), M.delta(j))])
+    _poner(t, M, g, [(_esquina(M.eR(j + 1), M.ze_arriba, 90, 0), M.delta(j))])
+
+
+def _al_hueco_de_delante(t: Trazo, M: Medidas, previo: int) -> None:
+    """En el trípode, del último ahorcado del hueco de atrás (`previo`) al primero del de delante.
+
+    Al terminar el último ahorcado de atrás, por encima de las vueltas, gira hacia delante en un
+    arco, avanza por encima del hueco de atrás (ATRAVIESA) y, en una recta que va hacia la
+    izquierda, pasa por encima del palo que comparten los dos huecos y llega a su cara de delante.
+    De ahí baja por esa cara en una hélice que sale con la pendiente de la recta y deja de avanzar
+    a la izquierda en YA_JUNTO, en R(1), junto a las vueltas: llega a la altura de los ahorcados
+    de delante ya a la izquierda de donde ellos bajan, y sigue hasta el medio del hueco. Hasta el
+    28 nov pasaba al otro hueco 2 diámetros más allá de los ahorcados de atrás y bajaba por el palo
+    desde ahí, así que pasaba a 0,2 diámetros de donde baja el segundo ahorcado de delante, y la
+    relajación los separaba."""
+    m, zc, rb = M.m, M.zc, M.rb
+    # Gira hacia delante, por encima del hueco de atrás, en un arco de RADIO_ESQUINA: con dos
+    # rectas, la esquina quedaba de radio 1, menos de lo que deja la relajación.
+    H = t.fin
+    phi = np.radians(np.linspace(0.0, 90.0, 9))
+    t.puntos(np.column_stack([H[0] + RADIO_ESQUINA * np.sin(phi),
+                              H[1] - RADIO_ESQUINA * (1 - np.cos(phi)), np.full(9, H[2])]), COSTADO)
+    P2 = H + np.array([RADIO_ESQUINA, -ATRAVIESA, 0.0])
+    t.ir(P2, COSTADO)
+    c = np.array([M.ys[previo], zc])
+    a = _tangente(c, rb, P2[[1, 2]], +1)
+    Tyz = c + rb * np.array([math.cos(a), math.sin(a)])
+    # La hélice deja de avanzar en una parábola de largo S (alrededor del palo): x = R(1) +
+    # V (1 − s/S)². Sale con la pendiente de la recta, así que V es lo que reparte el avance entre
+    # la recta (de largo L, alrededor del palo) y la hélice: la pendiente de la recta,
+    # (P2x − R(1) − V)/L, es la de la hélice al llegar, 2V/S.
+    L = float(np.linalg.norm(Tyz - P2[[1, 2]]))
+    S = rb * (math.radians(YA_JUNTO) - a)
+    V = (P2[0] - M.R(1)) * S / (2 * L + S)
+    t.ir(np.array([M.R(1) + V, *Tyz]), COSTADO)
+    s = np.linspace(0.0, rb * (math.pi - a), max(2, int(rb * (math.pi - a) / PASO) + 1))
+    x = M.R(1) + V * np.clip(1 - s / S, 0.0, None) ** 2
+    th = a + s / rb
+    # Termina en el medio del hueco de delante, como el arco con `hueco` (Medidas.arco).
+    r = rb + (abs(M.huecos[previo - 1] - M.ys[previo]) - rb) * np.array([_suave(v) for v in s / s[-1]])
+    t.puntos(np.column_stack([x, c[0] + r * np.cos(th), c[1] + r * np.sin(th)]), PALO[previo])
+
+
+def _ballestrinque_cerrado(c_v1, c_firme, c_chicote, c_v2, psi0):
+    """Un ballestrinque cerrado, como uno apretado: el de amarre._ballestrinque, con sus mismos
+    ángulos, su diagonal y sus cruces, pero con las dos vueltas juntas donde no las cruza nada.
+
+    En el de amarre.py, la primera vuelta va por el carril de afuera (c_v1) y la segunda por el
+    otro (c_v2) en todo el palo, así que donde no están el firme ni el chicote queda un hueco de
+    dos carriles entre ellas: un lazo abierto. Aquí la primera vuelta sigue por el carril del
+    firme desde que entra y se abre a c_v1 solo al subir por detrás del palo, antes de pasar bajo
+    la cuerda que sale de su cara de arriba (ABRE_PRIMERA); la segunda llega a c_v2 por la
+    diagonal y se cierra enseguida al carril del chicote (CIERRA_SEGUNDA), por el que sigue hasta
+    salir. Así, por delante y por debajo, las dos vueltas van una junto a otra, y arriba, junto a
+    la cuerda que sale."""
+    (a0, a1), (b0, b1) = ABRE_PRIMERA, CIERRA_SEGUNDA
+    out = []
+    for v, psi, alto, nombre in _ballestrinque(c_v1, c_firme, c_chicote, c_v2, psi0):
+        d = psi - psi0
+        if nombre in ("firme", "deriva1", "vuelta1"):
+            v = c_firme + (c_v1 - c_firme) * _suave((d - a0) / (a1 - a0))
+        elif nombre in ("vuelta2", "deriva2", "chicote"):
+            v = c_v2 + (c_chicote - c_v2) * _suave((d - b0) / (b1 - b0))
+        out.append((v, psi, alto, nombre))
+    return out
 
 
 def _recta(a, b) -> np.ndarray:
