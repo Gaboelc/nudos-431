@@ -1267,7 +1267,7 @@ La cámara (las paradas y la aceleración) es de T22.
   - Cuando el error no deshace el nudo, la falla muestra lo que sí pasa: en el ocho sale un nudo simple, más chico, que se pasa por un ojal en el que el ocho se traba; en el ocho doble, el simple con la cuerda doble queda trabado después de cargarlo.
   - La seguridad de los nudos de rescate (el ocho doble, el as de guía español, la mariposa alpina y la silla de bombero) y la del arnés de hombre siguen la del as de guía: todo lo que dice su ficha y, al final, la precaución que más importa.
   - Lo que la ficha dice con una comparación («como el número 8», «como la página de un libro») la voz lo dice sin ella, con la misma instrucción.
-- **Las tandas:** la 0 la aprobó Gabriel el 28 nov, después de oírla con su voz, y la 1 (los libres de una cuerda), el mismo día.
+- **Las tandas:** la 0 la aprobó Gabriel el 28 nov, después de oírla con su voz, y la 1 (los libres de una cuerda), el mismo día. La 2 (los libres de dos cuerdas o dos extremos) está escrita y espera su revisión.
 - **Cómo se comprueba:** `guion <slug>` sin quejas en cada nudo de la tanda; `test_los_nudos_con_guion_lo_tienen_completo` (todo nudo con `video` está completo, con una escena suya) y `test_el_guion_no_cambia_el_modelo` (con el guion o sin él, el mismo `modelo.json` en los 36), y la suite entera.
 - **Lo que queda en cada tanda:** que Gabriel compruebe con cuerda real cada `falla`, porque el video no puede mostrar una falla que no pasa (la lista está en `tasks/todo.md`).
 

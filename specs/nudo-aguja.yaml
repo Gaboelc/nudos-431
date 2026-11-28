@@ -36,6 +36,47 @@ alternativas:
   - nudo: Media llave y dos cotes
     cuando: Cuando atas una cuerda a una argolla grande y no un sedal a un destorcedor.
 
+# Lo que dice la voz en el video (T22, formato v1.14). Texto propio, en tuteo y con el estilo del
+# guion hablado que Gabriel aprobó el 27 nov de 2026 (ver el plan, T22a): directo, sin comparaciones,
+# sin diminutivos ni «así» y sin puntos suspensivos. Cada instrucción dice lo mismo que la ficha: los
+# «por encima» y «por debajo» no cambian. Lo que dice en cada paso y en cada error va en su «voz».
+video:
+  apertura: >-
+    El nudo aguja ata un sedal al ojo de un destorcedor: con él se arman las líneas de pesca de
+    varios anzuelos. Te lo enseño en cinco pasos, y al final, cómo revisar que quedó bien.
+  materiales: >-
+    Necesitas un sedal, o un cordel delgado, de un metro, y un destorcedor. Para practicar,
+    sirven una cuerda delgada y una argolla.
+  verificacion:
+    - voz: >-
+        Para revisarlo, mira que el chicote dé dos vueltas al firme, y una vuelta y media al
+        tramo que vuelve del destorcedor.
+      mira: envuelve-firme
+      etiqueta: Dos vueltas y una y media
+    - voz: Las vueltas quedan juntas, sin montarse unas sobre otras.
+      mira: envuelve-vuelve
+      etiqueta: Vueltas juntas, sin montarse
+    - voz: El chicote sale del nudo hacia el lado contrario al destorcedor.
+      mira: cola
+      etiqueta: Sale lejos del destorcedor
+    - voz: >-
+        Y la prueba. Sujeta el destorcedor y tira del firme. Las vueltas se aprietan, y no se
+        corren.
+      etiqueta: Se aprietan y no se corren
+  aplicacion:
+    escena: destorcedor-de-la-bandera
+    titulo: El destorcedor de la bandera
+    voz: >-
+      Con un nudo aguja atas la driza al destorcedor de la bandera: con el viento la bandera
+      gira, y la driza no se tuerce.
+  # La ficha no tiene «seguridad»: van sus precauciones sobre el chicote y los anzuelos, como en el amarre cuadrado.
+  seguridad: >-
+    Un cuidado: al cortar el chicote, deja unos milímetros, porque si lo cortas al ras, el nudo
+    se puede soltar. Y mientras atas, cuida tus dedos de los anzuelos.
+  cierre: >-
+    Ya sabes hacer el nudo aguja. Y si lo que atas es una cuerda a una argolla grande, el que
+    sigue es la media llave y dos cotes.
+
 anfitrion: {tipo: destorcedor, radio: 2, alto: 2}
 
 # Zona que se muestra en todos los pasos.
@@ -101,6 +142,10 @@ pasos:
     texto: >-
       El firme llega desde la izquierda. Pasa el chicote por el ojo del destorcedor y tráelo
       de vuelta hacia la izquierda, separado del firme. Deja un chicote de un palmo.
+    voz: >-
+      Primero, con el firme llegando desde la izquierda, pasa el chicote por el ojo del
+      destorcedor, y tráelo de vuelta hacia la izquierda, separado del firme. Deja un chicote de
+      un palmo.
     trazado: [firme, firme-recto, firme-llega, vuelta, vuelve, vuelve-recto, suelto]
     secuencia: ""
     resaltar: {desde: "vuelta[0]", hasta: fin}
@@ -108,6 +153,9 @@ pasos:
     texto: >-
       Lejos del destorcedor, dobla el chicote hacia el firme y pásalo por encima de él. Entre
       el destorcedor y el cruce queda un lazo largo.
+    voz: >-
+      Paso 2 de 5. Lejos del destorcedor, dobla el chicote hacia el firme, y pásalo por encima
+      de él. Entre el destorcedor y el cruce queda un lazo largo.
     trazado: [firme, firme-recto, firme-llega, vuelta, vuelve, vuelve-recto, baja, cruza-firme]
     secuencia: "1U 1O"
     resaltar: {desde: "vuelve-recto[-1]", hasta: fin}
@@ -115,6 +163,9 @@ pasos:
     texto: >-
       Rodea el firme con el chicote, avanzando hacia el destorcedor: pasa por debajo, por
       encima y otra vez por debajo. Son dos vueltas, dentro del lazo.
+    voz: >-
+      Ahora enrolla el chicote en el firme, avanzando hacia el destorcedor: por debajo, por
+      encima, y otra vez por debajo. Son dos vueltas, dentro del lazo.
     trazado: [firme, firme-torcido, firme-llega, vuelta, vuelve, vuelve-recto, baja,
               envuelve-firme, fin-3]
     secuencia: "1U 2O 3U 4O 1O 2U 3O 4U"
@@ -123,6 +174,9 @@ pasos:
     texto: >-
       Lleva el chicote derecho hacia el tramo que vuelve del destorcedor y pásalo por encima
       de él.
+    voz: >-
+      Paso 4. Fíjate bien: lleva el chicote derecho hacia el tramo que vuelve del destorcedor, y
+      pásalo por encima de él.
     trazado: [firme, firme-torcido, firme-llega, vuelta, vuelve, vuelve-recto, baja,
               envuelve-firme, sube, cruza-vuelve]
     secuencia: "1U 2O 3U 4O 5U 1O 2U 3O 4U 5O"
@@ -131,6 +185,10 @@ pasos:
     texto: >-
       Rodea ese tramo alejándote del destorcedor: por debajo y otra vez por encima. Saca el
       chicote hacia la izquierda y tira del firme y del destorcedor para apretar las vueltas.
+    voz: >-
+      Último paso. Rodea ese tramo alejándote del destorcedor: por debajo, y otra vez por
+      encima. Saca el chicote hacia la izquierda, y tira del firme y del destorcedor para
+      apretar las vueltas. Listo.
     trazado: [firme, firme-torcido, firme-llega, vuelta, vuelve, vuelve-torcido, baja,
               envuelve-firme, sube, envuelve-vuelve, cola]
     secuencia: "1U 2O 3U 4O 5U 6O 7U 1O 2U 3O 4U 5O 6U 7O"
@@ -147,8 +205,23 @@ error:
   texto: >-
     Si pasas el chicote por debajo del tramo que vuelve, las vueltas siguientes no lo rodean
     y el nudo se suelta al tirar. Tiene que pasar por encima.
+  voz: >-
+    El error más común está en el cuarto paso: pasar el chicote por debajo del tramo que vuelve.
+    Las vueltas siguientes no lo rodean, y el nudo se suelta al tirar. Si te pasa, regrésalo y
+    pásalo por encima.
+  # Lo que se ve en el video (T22): el nudo terminado con el error y lo que le pasa al usarlo.
+  falla: >-
+    El nudo se termina con el chicote por debajo del tramo que vuelve, y se tira del firme con
+    el destorcedor sujeto: las vueltas no rodean ese tramo, se corren y el sedal se suelta del
+    destorcedor. Después, el nudo bien hecho aprieta sus vueltas y aguanta el mismo tirón.
   otros:
     - titulo: Las vueltas montadas
       texto: >-
         Si aprietas con las vueltas montadas unas sobre otras, el nudo queda flojo. Acomódalas
         juntas antes de tirar.
+      voz: >-
+        Otro error es apretarlo con las vueltas montadas unas sobre otras: el nudo queda flojo.
+        Acomódalas juntas antes de tirar.
+      falla: >-
+        Con las vueltas montadas, al tirar del firme el nudo queda flojo y las vueltas se
+        corren.

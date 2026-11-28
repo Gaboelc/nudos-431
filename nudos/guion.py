@@ -104,6 +104,22 @@ ESCENAS = {
                         "ajustadas antes de trabarlas. De 3 a 6 s, la cuerda se tensa y el tronco se arrastra "
                         "parejo: los cotes no dejan que las gazas se corran. De 6 a 11 s, la cámara acompaña "
                         "al tronco.",
+    "colchoneta-enrollada": "En la tienda. De 0 a 3 s, el rizo de cerca, encima de una colchoneta enrollada "
+                            "junto a la tienda de campaña, atada con una cuerda. De 3 a 6 s, la colchoneta "
+                            "empuja para desenrollarse: la cuerda se tensa y el rizo no se suelta. De 6 a 10 s, "
+                            "la cámara se aleja hasta mostrar la mochila y la tienda.",
+    "viento-roto": "En la tienda. De 0 a 3 s, el pescador de cerca, uniendo las dos partes de un viento de "
+                   "nylon de la tienda de campaña que se rompió, con el viento flojo. De 3 a 6 s, una ráfaga "
+                   "tensa el viento: los nudos se juntan y la unión no se suelta. De 6 a 11 s, la cámara sigue "
+                   "el viento hasta la tienda.",
+    "anillo-del-prusik": "En el comedor. De 0 a 3 s, el pescador doble de cerca, cerrando en anillo un cordino "
+                         "puesto en la cumbrera del toldo con un prusik. De 3 a 6 s, la esquina del toldo tira: "
+                         "el anillo se tensa y la unión no se mueve. De 6 a 11 s, la cámara se aleja hasta "
+                         "mostrar el toldo.",
+    "destorcedor-de-la-bandera": "En el asta. De 0 a 3 s, el nudo aguja de cerca, atando la driza al "
+                                 "destorcedor en el que se engancha la bandera. De 3 a 6 s, la bandera sube; el "
+                                 "viento la hace girar y el destorcedor gira con ella, sin torcer la driza. De 6 "
+                                 "a 11 s, la cámara sube hasta la bandera en lo alto.",
 }
 
 # La voz de Gabriel (T23), medida en 73 locuciones del caché el 27 nov: lo que dura una locución,

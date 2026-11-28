@@ -119,7 +119,8 @@ El orden lo eligió Gabriel el 23 nov: primero las dos pruebas de concepto, en r
     - [x] Gabriel revisa la tanda 0: aprobada el 28 nov, después de oírla con su voz (`guion --oir`)
     - [x] Tanda 1, libres de una cuerda (el simple, el ocho, el ocho doble, el as de guía español, la mariposa alpina, la margarita, el arnés de hombre y la silla de bombero): escrita y sin quejas en `guion` (28 nov)
     - [x] Gabriel revisa la tanda 1: aprobada el 28 nov
-    - [ ] Tanda 2, libres de dos cuerdas o dos extremos (4)
+    - [x] Tanda 2, libres de dos cuerdas o dos extremos (el rizo, el pescador, el pescador doble y el nudo aguja): escrita y sin quejas en `guion` (28 nov)
+    - [ ] Gabriel revisa la tanda 2
     - [ ] Tanda 3, sobre anfitrión (10)
     - [ ] Tanda 4, plantillas (6). En los amarres redondo, diagonal y trípode, solo los campos del guion: T21d está cambiando sus fichas
     - [ ] Tanda 5, anfitriones especiales: la eslinga de barril y la vuelta de cornamusa
@@ -136,6 +137,10 @@ El orden lo eligió Gabriel el 23 nov: primero las dos pruebas de concepto, en r
     - [ ] Margarita: con la vuelta al revés, al tirar de los firmes el seno se escapa y ese lado se deshace; con la punta de un seno muy corta, se escapa
     - [ ] Arnés de hombre: con el seno por encima del otro firme, al tirar de la gaza no queda nudo y la cuerda queda recta; apretado con la gaza suelta, se tuerce y la gaza se achica hasta soltarse
     - [ ] Silla de bombero: con el segundo lazo debajo del primero, al sacar las gazas el nudo se deshace; con un cote flojo, la gaza se corre al cargarla
+    - [ ] Rizo: con el segundo cruce al revés sale un nudo de vaca, que al tirar de los firmes se tuerce y se suelta; con las puntas en lados opuestos, al tirar se desarma; con las puntas muy cortas, se afloja y se salen
+    - [ ] Pescador: con el chicote de la crema por encima de las dos cuerdas, al tirar de los firmes la crema se desliza por el nudo de la azul hasta salirse; con la vuelta alrededor de una sola cuerda, la unión se corre; con un chicote muy corto, su nudo se sale por la punta al apretarlo
+    - [ ] Pescador doble: con el chicote de la azul por debajo de las dos cuerdas, al tirar de los firmes la azul se desliza por el nudo de la crema hasta salirse; con el chicote por una sola vuelta, el nudo queda flojo y se corre; con un chicote muy corto, se sale por la punta
+    - [ ] Nudo aguja: con el chicote por debajo del tramo que vuelve, al tirar del firme las vueltas se corren y el sedal se suelta del destorcedor; con las vueltas montadas, queda flojo y las vueltas se corren
 - [ ] Punto de control de la fase 5
 
 ## Fase 6: libro y primera edición
