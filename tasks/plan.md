@@ -1089,7 +1089,7 @@ La cámara (las paradas y la aceleración) es de T22.
 - **Las voces de los dos pilotos** quedaron en el caché: el as de guía, 132 s de voz en el video y 24 en el reel (28 locuciones, tres repetidas), y el amarre, 161 y 28 (29 locuciones). Generarlas tardó 14 y 26 min con la tarjeta compartida.
   - **Un choque, arreglado:** dos corridas a la vez (la previa de un nudo y las voces de otro) revisaban sus locuciones en la misma carpeta y con los mismos nombres (`revision/guion/_oir/oir-<k>.wav`), y una borraba los archivos de la otra. Ahora `prueba_sonido._se_entiende` usa una carpeta propia en cada llamada.
 - **Las fichas no cambian:** con `referencia` desde un worktree de `main` (5b8a2fb) y con el código nuevo, las dos con three.js el mismo día, `comparar` da los 36 nudos iguales.
-- **Pruebas:** `tests/test_montaje.py` (la cámara sin paradas y con su retraso, el horario de la voz, el pulso, las frases de la seguridad, los subtítulos, el recorte de los cuadros quietos, el vidrio y la cámara equivalente) y, en `tests/test_tarjetas.py`, la página del video y Edge dibujando las tarjetas con su vidrio y la ✓ que sigue su punto.
+- **Pruebas:** `tests/test_montaje.py` (la cámara sin paradas y con su retraso, el horario de la voz, el pulso, las frases de la seguridad, los subtítulos, el recorte de los cuadros quietos, el vidrio y la cámara equivalente) y, en `tests/test_tarjetas.py`, la página del video y Edge dibujando las tarjetas con su vidrio y la ✓ que sigue su punto. La suite entera pasa: 1000 pruebas.
 
 #### Los repositorios sugeridos: qué se usa y por qué
 
