@@ -44,6 +44,8 @@ DETENIDA = 1.0          # s con la mano detenida: el nudo aguantó y el uso term
 LENTA = 0.2             # d/s: más despacio que esto, la mano está detenida
 QUIETA = 0.3            # s: con la mano al final de su recorrido y la cuerda quieta tanto tiempo, termina
 CUERDA_QUIETA = 0.5     # d/s: más despacio que esto, la cuerda está quieta
+DESHECHO = 0.5          # s: sin ningún cruce tanto tiempo, el nudo se deshizo y el uso termina
+CONTAR_CADA = 6         # cuadros: cada cuántos se cuentan los cruces
 VISC_USO = 0.003        # N·s/d por nodo: el aire (al atar, 0,2), casi nada, para que la cuerda siga a la
                         # mano: con 300 nodos corriendo a 10 d/s frena 9 N, menos que lo que tira la mano.
                         # Lo que se zafa lo frena Rayleigh.
@@ -187,9 +189,11 @@ class Usado:
 def usar(x0, manos: list[Mano], solido=None, maximo: float = MAXIMO, antes: float = ANTES,
          material=None) -> Usado:
     """Los cuadros del nudo x0 usado por las `manos`, sobre la mesa y con la utilería `solido`, a
-    60 por segundo. Termina cuando las manos se detienen DETENIDA s (el nudo aguantó), cuando
-    llegan al final de su recorrido y la cuerda queda quieta, o a los `maximo` s. Los cuadros se
-    comprueban como los del atado (`comprobar`, con los subpasos del motor)."""
+    60 por segundo. Termina cuando las manos se detienen DETENIDA s (el nudo aguantó), cuando el
+    nudo se deshizo (DESHECHO s sin ningún cruce, visto desde arriba), cuando las manos llegan al
+    final de su recorrido y la cuerda queda quieta, o a los `maximo` s. Los cuadros se comprueban
+    como los del atado (`comprobar`, con los subpasos del motor)."""
+    from ..cruces import encontrar_cruces
     material = material or material_de(1.0)
     x = np.array(x0, float)
     N = len(x)
@@ -211,7 +215,9 @@ def usar(x0, manos: list[Mano], solido=None, maximo: float = MAXIMO, antes: floa
     out = Cuadros(X=[x.copy()])
     lugares = [donde(x)]
     fuerza_max = [0.0] * len(manos)
-    detenida = quieta = 0
+    detenida = quieta = sin_cruces = 0
+    h = float(largos.mean())
+    cruces = [len(encontrar_cruces(x, h))]
     fin, por = None, "tiempo"
     tira_desde = None
     for i in range(1, int(round(maximo * FPS)) + 1):
@@ -258,8 +264,14 @@ def usar(x0, manos: list[Mano], solido=None, maximo: float = MAXIMO, antes: floa
             av >= m.recorrido - 1e-6 for av, m in zip(avance, manos)) else 0
         al_final = all(av >= m.recorrido - 1e-6 for av, m in zip(avance, manos))
         quieta = quieta + 1 if al_final and rap_cuerda < CUERDA_QUIETA else 0
+        if i % CONTAR_CADA == 0:
+            cruces.append(len(encontrar_cruces(x, h)))
+            sin_cruces = sin_cruces + CONTAR_CADA if cruces[-1] == 0 else 0
         if detenida >= round(DETENIDA * FPS):
             fin, por = i, "detenida"
+            break
+        if cruces[0] > 0 and sin_cruces >= round(DESHECHO * FPS):
+            fin, por = i, "deshecho"
             break
         if quieta >= round(QUIETA * FPS):
             fin, por = i, "recorrido"
@@ -276,6 +288,7 @@ def usar(x0, manos: list[Mano], solido=None, maximo: float = MAXIMO, antes: floa
     corrido = [float((c - c0) @ m.direccion) for c, c0, m in zip(lugares[-1], lugares[0], manos)]
     medidas = {"cuadros": len(out.X), "segundos": round((len(out.X) - 1) / FPS, 2), "termina": por,
                "avance": [round(a, 2) for a in corrido], "fuerza_max": [round(f, 1) for f in fuerza_max],
+               "cruces": (cruces[0], len(encontrar_cruces(out.X[-1], h))),
                "largo": (round(float(Ls.min()), 4), round(float(Ls.max()), 4)), "newton": out.newton}
     if Ls.min() < 0.995 or Ls.max() > 1.005:
         fallas.append(f"el largo de la cuerda va de {Ls.min():.4f} a {Ls.max():.4f} del de partida; "
@@ -354,7 +367,17 @@ def usar_error(uso: str, bien, mal, h: float) -> tuple[Usado, Usado]:
     if uso == "tirar-del-firme":
         manos_b, poste = tirar_del_firme(bien, h)
         manos_m, _ = tirar_del_firme(mal, h, poste)
-        return usar(bien, manos_b, poste), usar(mal, manos_m, poste)
+        ub, um = usar(bien, manos_b, poste), usar(mal, manos_m, poste)
+        # Lo que dice la falla: el bien hecho aguanta (la mano se detiene, con sus cruces, y la gaza
+        # sigue alrededor del poste) y el del error no traba y se deshace.
+        if ub.medidas["termina"] != "detenida" or ub.medidas["cruces"][1] != ub.medidas["cruces"][0]:
+            ub.fallas.append(f"bien hecho, el nudo no aguantó el tirón ({ub.medidas['termina']}, cruces "
+                             f"{ub.medidas['cruces'][0]} → {ub.medidas['cruces'][1]})")
+        if not abraza(ub.X[-1], h, poste):
+            ub.fallas.append("bien hecho, la gaza no sigue alrededor del poste")
+        if um.medidas["termina"] == "detenida":
+            um.fallas.append("con el error, el nudo aguantó el tirón: la falla no se ve")
+        return ub, um
     raise ValueError(f"el uso «{uso}» todavía no lo arma el motor (T21e, segunda tanda)")
 
 
