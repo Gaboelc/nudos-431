@@ -1271,6 +1271,10 @@ Gabriel aprobó el diseño el 28 nov, con la primera tanda en el as de guía (el
   - `nudos/escenas.py` (de T21e, en su diseño): el foco de cada escena, las anclas y la carga, sobre los objetos de su lugar.
   - `render/blender/utileria.py` (nuevo): arma cada objeto en Blender desde sus datos, con su material, y la tierra. Lo llama `render/blender/video.py` (T22b) en las escenas del campamento.
   - El nombre de cada objeto es el mismo en `utileria`, `movimientos` y `deformables`.
+  - **El reparto con T21e** (28 nov, a pedido suyo):
+    - El motor fija lo que toca la cuerda: el tronco en la franja del nudo (un cilindro), el toldo como tela con sus ojales (en `deformables`, con los índices de los vértices de cada ojal), las anclas de las otras esquinas y los palos de la mesa con sus juntas.
+    - La utilería hace lo demás. La corteza no se sale más de 0,3 d de ese cilindro, y el tronco mide ahí su radio.
+    - Le pasé las medidas de este bloque para que las adopte.
 
 **Las formas de choque.** Es lo que el motor necesita de cada objeto que toca la cuerda: primitivas en d, abiertas en las puntas como las de hoy, que el motor mete `adentro` diámetros.
 - **Cilindro** (`contacto.cilindro`, ya existe): palos, postes, estacas, troncos, ramas, la cumbrera tensa, las puntas de la pañoleta y la boca del saco.
