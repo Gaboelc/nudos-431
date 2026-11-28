@@ -97,6 +97,7 @@ El orden lo eligió Gabriel el 23 nov: primero las dos pruebas de concepto, en r
         - [ ] Las previas de `prueba-falla`, la suite entera, y `referencia` antes y después con `comparar`
       - [ ] Punto de control: Gabriel revisa las previas del as de guía
       - [ ] La segunda tanda, los cuerpos: la eslinga (con sus fotos: su terminado con el error, sus tres fallas y la repisa) y el amarre (cuando entre el tallado de T15e: su error, sus dos fallas y la mesa)
+        - [ ] Antes, el paso a paso de la eslinga con el largo fijo: la cuerda del video mide lo que pide el paso 3 (131,8 d) y el 4 dibuja 115,4, así que al terminar sobran 16,4 d de cola que el apretado del video no sabe llevar. Se arregla en el motor, solo en el modo «atar» (Gabriel, 28 nov: «En el motor»; la ficha, publicada, no cambia). Cuando se ate sin fallas en `comprobar` ni en `calidad`, avisarle a T22b
       - [ ] Punto de control: Gabriel revisa las previas de la eslinga y del amarre
   - [ ] T22 El video completo: capítulos, guion, cámara, tarjetas, errores, aplicación y reel (L)
     - [x] Borrador del guion hablado de los dos pilotos (`config/guion/`) y su prueba (`prueba-guion`), a pedido de Gabriel, para que la voz suene natural (27 nov)

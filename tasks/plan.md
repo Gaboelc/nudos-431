@@ -1112,6 +1112,7 @@ La cámara (las paradas y la aceleración) es de T22.
 **10. Lo que cuesta.** El motor: unos 2 min para el error, de 10 a 15 para terminar el as de guía con el error, y de 1 a 5 min por uso y por aplicación. Las previas: unos 10 min por nudo. El trabajo, en dos tandas (Gabriel, 28 nov: primero el as de guía, y el amarre cuando entre el tallado):
 - **El as de guía entero:** su error y su vuelta atrás, su terminado con el error, su falla (`tirar-del-firme`: las manos y el poste fijo, sin cuerpos) y su aplicación (`toldo`), con `prueba-falla`. Punto de control con sus previas.
 - **Los cuerpos,** con la eslinga (cuando estén sus fotos: su terminado con el error, sus tres fallas y la repisa) y con el amarre (cuando entre el tallado: su error, sus dos fallas y la mesa).
+  - **Antes, el paso a paso de la eslinga con el largo fijo** (Gabriel, 28 nov: «En el motor»). La cuerda del video mide lo que pide el paso 3 (131,8 d: el seno pasa la punta y se acuesta en la mesa), pero el paso 4 dibuja 115,4 d, así que en el último paso sobran 16,4 d de cola después del chicote, y el apretado del video no los sabe llevar. Se arregla solo en el modo «atar», con el apretado llevando la cola de más. La ficha está publicada y no cambia, y `video.py` es de T22b: se le avisa cuando la eslinga se ate sin fallas en `comprobar` ni en `calidad`.
 
 **Lo que decide Gabriel en este punto de control:**
 1. El diseño.
