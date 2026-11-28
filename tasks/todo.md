@@ -102,9 +102,11 @@ El orden lo eligió Gabriel el 23 nov: primero las dos pruebas de concepto, en r
         - [x] `referencia` antes y después con `comparar` (28 nov): los 36 `modelo.json` iguales byte a byte, y las imágenes también (las del amarre cuadrado, impresas otra vez con los dos códigos)
       - [x] Punto de control: Gabriel aprobó las previas del as de guía (28 nov)
       - [ ] La segunda tanda, los cuerpos: la eslinga (con sus fotos: su terminado con el error, sus tres fallas y la repisa) y el amarre tallado (T15e, en `main` desde el 28 nov: su error, sus dos fallas y la mesa)
-        - [ ] Volver a medir el giro del palo con el amarre tallado: con el de antes, el error aguantaba 2 veces más que el bien hecho
+        - [x] Volver a medir el giro del palo con el amarre tallado (28 nov): el error queda flojo (no se puede apretar sin que se le corran los ahorcados) y resiste 3 veces menos hasta los 3°, pero a los 8° casi alcanza al bien hecho. La prueba de Gabriel con cuerda real decide entre la física y el plan B (en el plan)
         - [ ] El paso 7 del terminado con el error del as de guía dio un brinco en una corrida (388 d/s² en la punta) y ninguno en otra: el motor no da lo mismo dos veces en los tramos largos
         - [ ] «En la práctica» como la pidió Gabriel (28 nov, por T22b): el as de guía atado alrededor de un árbol y el toldo colocado en su cabo (con su diseño, que Gabriel aprueba antes), y la mesa del campamento armada, con el amarre de una pata a velocidad normal y los demás en cámara rápida (con el amarre tallado)
+          - [x] El diseño en el plan (28 nov): el as de guía atado en el aire junto al tronco, sobre un apoyo que no se ve, con la gaza desviada alrededor del tronco y el toldo como tela del motor; la mesa, con los costados amarrados acostados en el suelo, la pata explicada como en el video y lo demás con movimientos rígidos
+          - [ ] Punto de control: Gabriel aprueba el diseño de «En la práctica»
         - [ ] Antes, el paso a paso de la eslinga con el largo fijo: la cuerda del video mide lo que pide el paso 3 (131,8 d) y el 4 dibuja 115,4, así que al terminar sobran 16,4 d de cola que el apretado del video no sabe llevar. Se arregla en el motor, solo en el modo «atar» (Gabriel, 28 nov: «En el motor»; la ficha, publicada, no cambia). Cuando se ate sin fallas en `comprobar` ni en `calidad`, avisarle a T22b
       - [ ] Punto de control: Gabriel revisa las previas de la eslinga y del amarre
   - [ ] T22 El video completo: capítulos, guion, cámara, tarjetas, errores, aplicación y reel (L)

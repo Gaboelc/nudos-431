@@ -1003,6 +1003,45 @@ Gabriel aprobó el diseño el 28 nov, con la primera tanda en el as de guía (el
 - **El amarre, armando la mesa:** el amarre de una pata se ve a velocidad normal, con la voz, y los demás en cámara rápida (la cámara rápida, el tiempo de la voz y la cámara los pone T22b en el montaje). El motor ata el amarre una vez, en una junta, y en las demás repite sus cuadros con su transformación rígida, si las juntas son iguales. Los palos llegan a su lugar con sus movimientos. Espera al tallado, como el resto del amarre.
 - **Para T22b:** las partes separadas o marcadas en `fases`, al ritmo del motor, y la utilería (el árbol, el toldo y los palos de la mesa) en `utileria` y `movimientos`. T22b dibuja la utilería en el video (`armado` y `render/blender/video.py`), así que T21e no toca el render; si cambia el formato de `Usado` o de `prueba_falla.cargar`, se le avisa. La voz del as de guía dice hoy «La gaza rodea el poste»; T22b le propone a Gabriel cambiar esa palabra.
 
+**El diseño de «En la práctica» (28 nov, para que Gabriel lo apruebe).** Gabriel pidió empezar la segunda tanda el 28 nov. Las medidas de lo que se dibuja y no toca la cuerda (la forma del árbol, el campamento, la tabla de la mesa, los materiales) son de la sesión de la utilería que abrió T22b; el motor fija lo que toca la cuerda, y se le avisa.
+
+1. **El as de guía en un árbol.**
+   - **La escena:** un tronco de 15 cm (19 d de diámetro) parado en la tierra, con el nudo a 1,2 m (150 d) del suelo y la gaza alrededor del tronco. El cabo baja hasta el suelo y sigue unos 2 m (250 d) hasta una esquina del toldo. Para el motor, el tronco es un cilindro en la franja donde pasa la cuerda; la corteza que dibuje la utilería no se sale más de 0,3 d de él.
+   - **Atarlo alrededor del tronco:** como no se ven manos, el nudo se ata en el aire junto al tronco, sobre un apoyo que no se dibuja: un disco a la altura del nudo, del tamaño del nudo y la gaza, que hace lo que harían las manos que lo sostienen. Lo demás cuelga con su peso hasta el suelo. Primero, un paso nuevo: la mano lleva el chicote alrededor del tronco y lo trae de vuelta. Después, los pasos de la ficha con sus mismas maneras de atar (la mano, la cinta, el barrido, el lazo y la cinta).
+   - **Las poses:** la de cada paso es la de la ficha con la gaza desviada alrededor del tronco. El cuerpo del nudo queda igual, y la gaza, que fuera del cuerpo no cruza nada, va en dos tramos hasta el tronco y lo rodea a 0,6 d de la corteza. Se remuestrea cada h y se comprueba con la secuencia de la ficha. La cuerda es una sola en toda la escena (largo fijo): la gaza más larga sale del cabo.
+   - **El toldo:** una tela que simula el motor (`nudos/fisica/tela.py`, nuevo): una malla de 2 × 3 m (250 × 375 d, unos 20 × 30 vértices) con resortes de estirar y de doblar, su peso, el suelo y el viento. El ojal de una esquina va pegado a la punta del cabo con un resorte rígido. Las otras tres esquinas van a sus anclas (la otra de arriba, a un segundo árbol, y las dos de abajo, a estacas), llevadas por manos que se detienen en una fuerza máxima, como la del toldo de hoy.
+   - **Cómo sigue:** el toldo empieza doblado en el suelo, junto al árbol. Se coloca (las manos llevan sus esquinas a las anclas) y el cabo se tensa hasta unos 30 N. Entonces el apoyo del nudo se va, y la gaza queda contra el tronco y aguanta. Después, unas ráfagas de viento que suben de a poco mueven el toldo y el cabo, y el nudo sigue aguantando.
+   - **Para T22b:** la cuerda como `Usado`, con `fases` (rodear el tronco, cada paso, colocar el toldo, tensar y el viento); el árbol, el segundo árbol y las estacas en `utileria`; la tela en `deformables`.
+2. **El amarre cuadrado, armando la mesa.**
+   - **Cómo se arma, como en el campamento:** los dos costados de la mesa (dos patas y un travesaño cada uno) se amarran acostados en el suelo, se paran y se unen con los demás travesaños, y encima va la tabla. Acostados, la pata y el travesaño quedan como los palos de la ficha sobre la mesa, y los palos de 4 cm son los de su cruz (radio 2,5 d).
+   - **La pata explicada:** el primer amarre se ata con el motor como en el video de los pasos (T21d: el largo fijo y el apretado tallado), con los palos largos de la mesa, a velocidad normal y con la voz.
+   - **El resto, en cámara rápida:** cada palo llega a su lugar con su movimiento (un giro rígido, como si lo trajera una mano), y en cada junta se repite el mismo amarre apretado, con la transformación rígida de su junta (o su espejo, donde va al revés): no se vuelve a calcular. Los costados se paran con un giro rígido de sus palos y sus amarres. Al final, la tabla y la olla, que no mueve nada (la escena de T22a).
+   - **Para T22b:** la pata explicada como `Animado`; cada junta del resto, con su matriz por cuadro; y los palos en `utileria` con `movimientos`. Van en piezas separadas.
+3. **Lo que cuesta.** El as de guía en el árbol: la gaza desviada y el paso de rodear el tronco (M), el apoyo que se va (S) y la tela (M: la membrana, el suelo y el viento son lo nuevo del motor). La mesa, menos (M), porque el amarre explicado es el del video y lo demás son movimientos rígidos. Para el motor, unos 15 min la escena del as de guía y 5 la mesa, sin contar el amarre.
+4. **Riesgos.**
+   - **Que el nudo se vea flotar mientras se ata.** El apoyo no se dibuja y la cámara va de cerca. Si no convence, T22b acelera el atado, o el nudo se ata fuera de cuadro y se ve desde que se coloca el toldo.
+   - **Que la gaza se corra tronco abajo al quitar el apoyo.** Se quita cuando el cabo ya tira: con 30 N y el roce de la corteza, aguanta.
+   - **Que la tela con viento sacuda la cuerda.** El viento sube de a poco, y `calidad` lo mide.
+5. **Lo que decide Gabriel:**
+   1. Atar el as de guía en el aire, sobre un apoyo que no se ve, o de otra manera.
+   2. El tronco de 15 cm, el nudo a 1,2 m y el toldo de 2 × 3 m con sus anclas, salvo lo que fije la utilería.
+   3. Armar la mesa con los costados acostados en el suelo.
+
+**El giro del palo con el amarre tallado (28 nov, lo que pidió T21d).** Como en las pruebas del diseño: el palo de arriba gira de a poco alrededor del eje vertical del cruce, con las puntas sostenidas, roce y memoria, y se mide el par de la cuerda sobre el palo. Ahora cada terminado se talla como en la ficha (`pasos.tallado`), y la medida parte del estado del motor de la ronda que queda: la cuerda y sus largos de reposo acortados. El par va como lo que crece desde el palo quieto, en N·d:
+
+| Giro | Bien hecho (tallado, ronda 2) | Ahorcados por fuera (tallado, ronda 1) | Ahorcados por fuera, apretado sin comprobar |
+|---|---|---|---|
+| 1° | 243 | 81 | 1713 |
+| 2° | 514 | 144 | 2322 |
+| 3° | 731 | 235 | 2835 |
+| 4° | 812 | 458 | 3127 |
+| 8° | 1575 | 1426 | — |
+
+- **El bien hecho queda tenso:** 98 N en las vueltas, 41 N en el cierre y casi nada en los ahorcados (0,4 N). Ya quieto, la cuerda empuja al palo con 670 N·d.
+- **El del error queda flojo** (unos 0 N): en la ronda 2, con las partes un 3 % más cortas, ya no tiene la secuencia de su método. Así que resiste 3 veces menos que el bien hecho hasta los 3°. Después se endurece, porque el palo aprieta la cuerda contra la madera, y a los 8° casi lo alcanza.
+- **Apretado a la fuerza** (las rondas sin comprobar, hasta 64, 162 y 70 N), el error cambia de forma: los ahorcados por fuera se corren y pasa de 40 cruces a 33. Así resiste de 4 a 7 veces más que el bien hecho, como el amarre de antes.
+- **Lo que dice:** con el tallado, la física ya da el orden correcto, y el error no se puede apretar sin que se le corran los ahorcados. Pero la diferencia es de 2 a 3 veces en los primeros grados y se borra hacia los 8°: con la misma fuerza, el bien hecho giraría unos 2° y el error unos 4°, poco para verse. La prueba de Gabriel con cuerda real (cuánto gira cada uno con la misma fuerza, y si al error se le corren los ahorcados al apretarlo) decide entre la física y el plan B.
+
 #### T22: El video completo
 
 **T22a, el diseño (M), que Gabriel aprueba antes de programar.** Gabriel lo aprobó entero el 28 nov. Escrito el 27 nov, con el guion de los tres pilotos, su hoja de revisión (`python -m nudos guion <slug>`) y la maqueta de las tarjetas (`python -m nudos prueba-tarjetas`). Lo de abajo cumple lo que pidió Gabriel el 26 nov (los capítulos, el reel, la voz que manda el tiempo, las tarjetas, la cámara y las aplicaciones) y agrega las decisiones que faltaban.
