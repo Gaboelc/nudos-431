@@ -13,8 +13,8 @@
   con la tensión «apretada» por tramo (`tensiones_de_amarre`): sus vueltas y sus ahorcados ya
   se tiran al darlos, y el roce guarda esa tensión.
 - **Tallar el terminado de un amarre** (`tallar`, prototipo del 28 nov, a prueba): como al
-  atarlo de verdad, cada parte se acorta hasta su tensión y la holgura sale por la punta (ver
-  abajo). La cuerda tallada se vuelve a muestrear, así que tiene menos nodos que el último paso.
+  atarlo de verdad, cada parte se acorta hasta su tensión y la holgura sale por el chicote, que
+  queda más largo (ver abajo). La cuerda tallada tiene los mismos nodos que el último paso.
 
 Los dos dan pasos cuasiestáticos (`Sistema.paso`) hasta que ningún nodo se mueve más de
 QUIETO en un paso. La comprobación es la de siempre (`libre._resultado`): la secuencia
@@ -36,6 +36,7 @@ cada una con su material (`material_de`) y el contacto compuesto (`ContactoCompu
 """
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, replace
 
 import numpy as np
@@ -389,12 +390,20 @@ def tensiones_de_amarre(N: int, s_hitos: dict[str, float], h: float, hasta: floa
 #
 # `tallar` hace eso por partes (`partes_de_amarre`). En cada ronda, la cuerda se asienta unos pasos
 # y cada parte que todavía no llega a su tensión se acorta (su largo de reposo), más cuanto más
-# floja está. La cuerda acortada se vuelve a muestrear cada h desde el firme
-# (`remuestrear_material`): lo que falta al final es lo que salió por la punta, y la coordenada
+# floja está. La memoria sigue a la cuerda: la forma que deja una ronda es la de reposo de la
+# siguiente, así que manda la tensión y nada vuelve a la forma de la plantilla. Como al apretar un
+# nudo libre, queda la ronda más apretada que todavía cumple (`aceptar`).
+#
+# La cuerda no se pierde (`cuerda_tallada`, 28 nov). En el motor, la cuerda acortada queda con el
+# chicote donde lo sostiene la mano, más corta (en el amarre cuadrado, unos 14 d). Al apretar un
+# amarre de verdad, la cuerda corre por el nudo y lo que sobra sale por el chicote, que queda más
+# largo. Así que la cuerda tallada se vuelve a muestrear cada h desde el firme, con los nodos del
+# último paso: el nodo j es el punto de la cuerda a j·h del firme, como en el video con largo fijo
+# (T21), y lo que falta es el chicote, alargado por donde va (`alargar_chicote`). La coordenada
 # material de cada punto dice de qué punto de la cuerda de partida viene (en una plantilla, su
-# zona). La memoria sigue a la cuerda: la forma que deja una ronda es la de reposo de la
-# siguiente, así que manda la tensión y nada vuelve a la forma de la plantilla. Como al apretar
-# un nudo libre, queda la ronda más apretada que todavía cumple (`aceptar`).
+# zona; en el chicote alargado, la de la punta), y cada ronda se comprueba así, con el chicote
+# alargado: no puede chocar con nada ni meterse en la madera. Antes se perdía por la punta, y el
+# video, que ata con los nodos del último paso, se quedaba sin el apretado.
 #
 # Las vueltas van ajustadas y no apretadas: con 60 N, en el amarre cuadrado de hoy, la esquina
 # de delante a la derecha de la segunda vuelta se endereza y pasa por fuera del firme más abajo
@@ -408,34 +417,122 @@ TALLAR_RONDAS = 30
 TALLAR_PASOS = 8         # pasos del motor por ronda
 TALLAR_ASIENTA = 60      # pasos, como mucho, para asentar la cuerda antes de la primera ronda
 TALLAR_PACIENCIA = 1     # cuántas rondas seguidas que no cumplen se prueban antes de parar
+# El chicote alargado (`alargar_chicote`): sigue la dirección con que llega la punta, la de su
+# último CHICOTE_DIRECCION de cuerda, y, si baja hasta la mesa, se acuesta en ella con radio
+# CHICOTE_RADIO, a la altura donde descansa la cuerda (`_apoyo`).
+CHICOTE_DIRECCION = 0.6  # d
+CHICOTE_RADIO = 2.0      # d
 
 
 @dataclass
 class Tallado:
-    X: np.ndarray            # (M, 3) la cuerda tallada, cada h desde el firme
-    material: np.ndarray     # (M,) de qué nodo de la cuerda de partida viene cada punto (fraccionario)
+    X: np.ndarray            # (N, 3) la cuerda tallada, cada h desde el firme, con los nodos de la de partida
+    material: np.ndarray     # (N,) de qué nodo de la cuerda de partida viene cada punto (fraccionario);
+                             # en el chicote alargado, más allá del último
     rondas: int
     aceptada: int | None     # la ronda que quedó; None si ninguna cumple
     tensiones: list          # ronda por ronda, la tensión media de cada parte
+    sale: float = 0.0        # lo que se alargó el chicote, en d
 
 
-def remuestrear_material(Y, h: float) -> tuple[np.ndarray, np.ndarray]:
-    """La cuerda Y (N, 3) cada h a lo largo de ella, desde su primer punto y hasta donde alcanza
-    (lo que sobra al final, menos que h, se deja). Da también la coordenada material de cada punto
-    nuevo: el índice fraccionario del punto de Y donde cae."""
-    Y = np.asarray(Y, float)
-    seg = np.linalg.norm(np.diff(Y, axis=0), axis=1)
+def _apoyo(x) -> float:
+    """La altura del eje de la cuerda que descansa sobre la mesa: la de lo que x ya tiene apoyado
+    (con el motor, unos 0,55 d: el contacto equilibra su peso), entre 0,5 y 0,6, como la cola de
+    más del video (animar._cola)."""
+    z = np.asarray(x, float)[:, 2]
+    sobre = z[z < 0.6]
+    return float(np.clip(np.median(sobre), 0.5, 0.6)) if len(sobre) else 0.5
+
+
+def alargar_chicote(p0, t0, u, apoyo: float = 0.5, radio: float = CHICOTE_RADIO,
+                    hacia=None) -> np.ndarray:
+    """Los puntos (len(u), 3) del chicote alargado desde su punta p0, a lo largo u ≥ 0 de ella:
+    sigue derecho la dirección t0 con que llega la punta y, si baja hasta la mesa, se acuesta en
+    ella con `radio` (o menos, si la punta ya está cerca) y sigue derecho sobre ella, a la altura
+    `apoyo`. Con t0 horizontal o hacia arriba, derecho; con la punta ya apoyada, sobre la mesa.
+    Con `hacia`, primero dobla con `radio` de t0 a esa dirección y sigue por ella."""
+    p0, t0 = np.asarray(p0, float), np.asarray(t0, float)
+    t0 = t0 / max(float(np.linalg.norm(t0)), 1e-12)
+    u = np.asarray(u, float)
+    if hacia is not None:
+        t1 = np.asarray(hacia, float) / max(float(np.linalg.norm(hacia)), 1e-12)
+        ang = math.acos(float(np.clip(t0 @ t1, -1.0, 1.0)))
+        if ang > 1e-9:
+            n = t1 - (t0 @ t1) * t0
+            if np.linalg.norm(n) < 1e-9:     # al revés: cualquier perpendicular
+                n = np.cross(t0, [0.0, 0.0, 1.0] if abs(t0[2]) < 0.9 else [1.0, 0.0, 0.0])
+            n = n / np.linalg.norm(n)
+            arco = radio * ang
+            out = np.empty((len(u), 3))
+            dobla = u <= arco
+            a = u[dobla] / radio
+            out[dobla] = p0 + radio * (np.sin(a)[:, None] * t0 + (1 - np.cos(a))[:, None] * n)
+            p1 = p0 + radio * (math.sin(ang) * t0 + (1 - math.cos(ang)) * n)
+            out[~dobla] = alargar_chicote(p1, t1, u[~dobla] - arco, apoyo, radio)
+            return out
+    plano = math.hypot(t0[0], t0[1])
+    if t0[2] >= -1e-9 or plano < 1e-9:
+        return p0 + u[:, None] * t0
+    d = np.array([t0[0] / plano, t0[1] / plano, 0.0])     # hacia donde sigue sobre la mesa
+    if p0[2] <= apoyo:
+        return p0 + u[:, None] * d
+    th = math.asin(min(1.0, -t0[2]))                       # lo que baja, en radianes
+    caida = 1.0 - math.cos(th)
+    r = min(radio, (p0[2] - apoyo) / caida)
+    u1 = (p0[2] - apoyo - r * caida) / math.sin(th)        # lo que va derecho antes de doblar
+    q1 = p0 + u1 * t0
+    arco = r * th
+    out = np.empty((len(u), 3))
+    recta = u <= u1
+    out[recta] = p0 + u[recta, None] * t0
+    dobla = (u > u1) & (u <= u1 + arco)
+    a = -th + (u[dobla] - u1) / max(r, 1e-12)           # el ángulo de la cuerda sobre la mesa
+    out[dobla] = (q1 + r * (math.sin(th) * d + math.cos(th) * np.array([0.0, 0.0, 1.0]))
+                  + r * (np.sin(a)[:, None] * d - np.cos(a)[:, None] * np.array([0.0, 0.0, 1.0])))
+    mesa = u > u1 + arco
+    q2 = q1 + r * math.sin(th) * d - np.array([0.0, 0.0, r * caida])
+    out[mesa] = q2 + (u[mesa] - u1 - arco)[:, None] * d
+    return out
+
+
+def direccion_chicote(x, h: float) -> np.ndarray:
+    """La dirección con que llega la punta de la cuerda x: la de su último CHICOTE_DIRECCION."""
+    x = np.asarray(x, float)
+    mano = max(1, min(len(x) - 1, int(round(CHICOTE_DIRECCION / h))))
+    d = x[-1] - x[-1 - mano]
+    return d / max(float(np.linalg.norm(d)), 1e-12)
+
+
+def cuerda_tallada(x, h: float, N: int, apoyo: float | None = None, u=None,
+                   hacia=None) -> tuple[np.ndarray, np.ndarray, float]:
+    """La cuerda x del motor (con sus largos de reposo acortados) en N puntos, cada h a lo largo de
+    ella desde el firme: el nodo j es el punto de la cuerda a j·h del firme. Lo que le falta a x
+    para medir (N − 1)·h es lo que corrió por el nudo y salió por el chicote, que se alarga por
+    donde va (`alargar_chicote`, sobre la mesa a la altura `apoyo`; por omisión, la de lo que x
+    tiene apoyado; con `hacia`, doblando hacia esa dirección). Con `u` (N,), creciente, los puntos
+    van a esos largos desde el firme en vez de a j·h. Da la cuerda, la coordenada material de cada
+    punto (el índice fraccionario del nodo de x donde cae; en el chicote alargado, más allá del
+    último) y lo que se alargó el chicote."""
+    x = np.asarray(x, float)
+    seg = np.linalg.norm(np.diff(x, axis=0), axis=1)
     S = np.concatenate([[0.0], np.cumsum(seg)])
-    M = int(np.floor(S[-1] / h + 1e-9)) + 1
-    u = np.arange(M) * h
-    k = np.clip(np.searchsorted(S, u, side="right") - 1, 0, len(Y) - 2)
-    f = np.clip((u - S[k]) / seg[k], 0.0, 1.0)
-    return Y[k] + f[:, None] * (Y[k + 1] - Y[k]), k + f
+    u = np.arange(N) * h if u is None else np.asarray(u, float)
+    k = np.clip(np.searchsorted(S, u, side="right") - 1, 0, len(x) - 2)
+    f = np.clip((u - S[k]) / np.maximum(seg[k], 1e-12), 0.0, 1.0)
+    Y = x[k] + f[:, None] * (x[k + 1] - x[k])
+    m = k + f
+    fuera = u > S[-1]
+    if fuera.any():
+        Y[fuera] = alargar_chicote(x[-1], direccion_chicote(x, h), u[fuera] - S[-1],
+                                   _apoyo(x) if apoyo is None else apoyo, hacia=hacia)
+        m[fuera] = (len(x) - 1) + (u[fuera] - S[-1]) / h
+    return Y, m, max(0.0, float(u[-1] - S[-1]))
 
 
 def tallar(X, h: float, partes, solido=None, tensiones=TALLAR_TENSIONES, tension_inicial=None,
            quietos=None, aceptar=None, rondas: int = TALLAR_RONDAS, pasos: int = TALLAR_PASOS,
-           paciencia: int = TALLAR_PACIENCIA, registro=None, separada: bool = False) -> Tallado:
+           paciencia: int = TALLAR_PACIENCIA, registro=None, separada: bool = False,
+           trayectoria: list | None = None) -> Tallado:
     """El terminado de un amarre, tallado (ver arriba). X es la cuerda del último paso (la curva
     de la plantilla), que se separa como al asentar un paso (con `separada`, ya viene separada,
     como la relajada de `libre.asentar_o_relajar`); `partes` (N − 1) da la parte de cada tramo, y
@@ -444,10 +541,15 @@ def tallar(X, h: float, partes, solido=None, tensiones=TALLAR_TENSIONES, tension
     de un amarre, y la cuerda roza.
 
     Primero la cuerda se asienta con la tensión de partida, como el apretado de antes (la ronda
-    0). Con `aceptar(Y, material) -> bool`, esa cuerda y la de cada ronda se remuestrean y se
-    comprueban, y el resultado es la última que cumple; si la ronda 0 no cumple, no se sigue (y
-    `aceptada` es None), y después de `paciencia` rondas seguidas que no cumplen, se para. Sin
-    `aceptar`, es la última ronda. `registro(fila)`, si se da, recibe lo de cada ronda."""
+    0). Con `aceptar(Y, material) -> bool`, esa cuerda y la de cada ronda, con sus N nodos
+    (`cuerda_tallada`: lo que sobra sale por el chicote), se comprueban, y el resultado es la
+    última que cumple; si la ronda 0 no cumple, no se sigue (y `aceptada` es None), y después de
+    `paciencia` rondas seguidas que no cumplen, se para. Sin `aceptar`, es la última ronda.
+    `registro(fila)`, si se da, recibe lo de cada ronda. Con `trayectoria` (una lista), se le
+    agrega la cuerda del motor de la ronda 0 y la de cada paso hasta la ronda que queda, sin
+    remuestrear (los nodos del motor, con sus largos de reposo acortados): el video aprieta el
+    amarre con ellas, como el apretado de un nudo libre, y las remuestrea con `cuerda_tallada`.
+    La última, remuestreada, es el tallado."""
     X0 = np.array(X, float) if separada else separar(X, h, None, solido, quietos=quietos)
     N = len(X0)
     partes = np.asarray(partes, int)
@@ -484,11 +586,15 @@ def tallar(X, h: float, partes, solido=None, tensiones=TALLAR_TENSIONES, tension
         q = np.asarray(quietos, bool)
         acortable &= ~(q[:-1] | q[1:])
     mejor, aceptada, sin, historia, ronda = None, None, 0, [], 0
+    tray = [] if trayectoria is not None else None
+    hasta = 0      # los estados de `tray` hasta la ronda que queda
+    if tray is not None:
+        tray.append(x.copy())
     if aceptar is not None:
-        Y, m = remuestrear_material(x, h)
+        Y, m, sale = cuerda_tallada(x, h, N)
         if sin_converger >= MAX_SIN_CONVERGER or not aceptar(Y, m):
             return Tallado(np.zeros((0, 3)), np.zeros(0), 0, None, historia)
-        mejor, aceptada = (Y, m), 0
+        mejor, aceptada, hasta = (Y, m, sale), 0, 1
     for ronda in range(1, rondas + 1):
         mov = np.inf
         for _ in range(pasos):
@@ -496,6 +602,8 @@ def tallar(X, h: float, partes, solido=None, tensiones=TALLAR_TENSIONES, tension
             mov = float(np.max(np.linalg.norm(r.x - x, axis=1)))
             x = r.x
             sin_converger = 0 if r.convergio else sin_converger + 1
+            if tray is not None:
+                tray.append(x.copy())
             if mov < QUIETO or sin_converger >= MAX_SIN_CONVERGER:
                 break
         if sin_converger >= MAX_SIN_CONVERGER:
@@ -519,10 +627,11 @@ def tallar(X, h: float, partes, solido=None, tensiones=TALLAR_TENSIONES, tension
         historia.append([round(t, 1) for t in medias])
         cumple = None
         if aceptar is not None:
-            Y, m = remuestrear_material(x, h)
+            Y, m, sale = cuerda_tallada(x, h, N)
             cumple = bool(aceptar(Y, m))
             if cumple:
-                mejor, aceptada, sin = (Y, m), ronda, 0
+                mejor, aceptada, sin = (Y, m, sale), ronda, 0
+                hasta = len(tray) if tray is not None else 0
             else:
                 sin += 1
         if registro is not None:
@@ -532,7 +641,10 @@ def tallar(X, h: float, partes, solido=None, tensiones=TALLAR_TENSIONES, tension
         if not acorta and mov < QUIETO:
             break
     if aceptar is None:
-        mejor, aceptada = remuestrear_material(x, h), ronda
+        mejor, aceptada = cuerda_tallada(x, h, N), ronda
+        hasta = len(tray) if tray is not None else 0
+    if tray is not None:
+        trayectoria.extend(tray[:hasta])
     if mejor is None:
         return Tallado(np.zeros((0, 3)), np.zeros(0), ronda, None, historia)
-    return Tallado(mejor[0], mejor[1], ronda, aceptada, historia)
+    return Tallado(mejor[0], mejor[1], ronda, aceptada, historia, mejor[2])

@@ -670,12 +670,16 @@ def animar_apretado(spec, modelo) -> Animado | None:
     """El nudo terminado apretándose, del último paso a `modelo.apretado`, en APRETAR s (T18).
 
     En un nudo libre son los pasos del modo 2 del motor (`apretar`, el mismo cálculo que da el
-    apretado de la ficha), repartidos en el tiempo con arranque y frenado suaves. En una
-    plantilla, el apretado de la ficha se asienta desde el trazado con la tensión «apretada», no
-    desde el último paso: el video va en línea recta del último paso al apretado, que es poco
-    (la tensión cambia, no el camino). En los dos, `comprobar` revisa todos los cuadros. Sin
-    apretado (o igual al último paso), None."""
-    from .fisica.atar import FPS as _FPS, SALTO, comprobar, saltos
+    apretado de la ficha), repartidos en el tiempo con arranque y frenado suaves. En un amarre
+    tallado (T15e), los estados del tallado (`plantillas.pasos.apretado_con_motor`, el mismo
+    cálculo que da el apretado de la ficha), con los nodos del último paso (`_cuadros_tallado`):
+    la cuerda corre por el nudo hasta unos 14 d y lo que sobra sale por el chicote, así que una
+    recta del último paso al apretado cortaría camino; además, que el largo de la cuerda no cambie
+    más de ±0,5 % (`_largo_fijo`). En otra plantilla, el apretado de la ficha se asienta desde el
+    trazado con la tensión «apretada», no desde el último paso: el video va en línea recta del
+    último paso al apretado, que es poco (la tensión cambia, no el camino). En todos, `comprobar`
+    revisa todos los cuadros. Sin apretado (o igual al último paso), None."""
+    from .fisica.atar import SALTO, comprobar, saltos
     final, apretado = modelo.pasos[-1], modelo.apretado
     if apretado is None or apretado is final or len(apretado.puntos) != len(final.puntos):
         return None
@@ -685,9 +689,10 @@ def animar_apretado(spec, modelo) -> Animado | None:
         return None
     solido, _ = de_plantilla(spec, final.n)
     estados = [A]
+    fallas = []
+    tray: list = []
     if spec.plantilla is None:
         from .apretar import _con_motor
-        tray: list = []
         paso = spec.pasos[-1]
         if _con_motor(spec, paso, final, paso.secuencia, trayectoria=tray) is None:
             raise TrazadoError("el apretado del video necesita el motor (NUDOS_MOTOR=1)")
@@ -695,25 +700,146 @@ def animar_apretado(spec, modelo) -> Animado | None:
         if spec.anfitrion is not None and solido is None:
             from .libre import _en_la_mesa
             solido = _en_la_mesa(spec.anfitrion, final.n).get("anfitrion")
-    estados.append(Z)
-    # Los estados, repartidos en APRETAR s por lo que avanzan, con arranque y frenado suaves.
-    d = np.array([0.0] + [float(np.max(np.linalg.norm(b - a, axis=1)))
-                          for a, b in zip(estados[:-1], estados[1:])])
-    s = np.cumsum(d) / max(float(d.sum()), 1e-12)
-    nf = max(2, int(round(APRETAR * _FPS)))
-    X = [A]
-    for u in _suave_t(nf + 1)[1:]:
-        k = int(np.clip(np.searchsorted(s, u, side="right") - 1, 0, len(estados) - 2))
-        t = 0.0 if s[k + 1] <= s[k] else (u - s[k]) / (s[k + 1] - s[k])
-        X.append(estados[k] + float(np.clip(t, 0, 1)) * (estados[k + 1] - estados[k]))
-    fallas = [f"Apretado: {f}" for f in comprobar(X, solido)]
+    else:
+        from .plantillas.pasos import apretado_con_motor
+        if apretado_con_motor(spec, trayectoria=tray) is None:
+            raise TrazadoError("el apretado del video necesita el motor (NUDOS_MOTOR=1)")
+    tallado = spec.plantilla is not None and bool(tray)
+    if tallado:
+        # Los estados del tallado son las cuerdas del motor, sin remuestrear: la última,
+        # remuestreada, es el apretado de la ficha, calculado otra vez.
+        from .fisica.asentar import cuerda_tallada
+        crudos = [np.asarray(x, float) for x in tray]
+        fin = float(np.max(np.linalg.norm(cuerda_tallada(crudos[-1], final.h, len(A))[0] - Z, axis=1)))
+        if fin > 1e-6:
+            fallas.append(f"Apretado: el tallado del video termina a {fin:.3f} d del de la ficha.")
+        X = _cuadros_tallado(A, crudos, final.h)
+        X[-1] = Z.copy()
+        estados += crudos
+    else:
+        estados.append(Z)
+        X = _repartir_apretado(estados)
+    fallas += [f"Apretado: {f}" for f in comprobar(X, solido)]
     sal = saltos(X)
     if max(sal, default=0.0) > SALTO:
         fallas.append(f"Apretado: un nodo salta {max(sal):.2f} d de un cuadro al siguiente; "
                       f"el máximo es {SALTO}.")
     medidas = {"estados": len(estados), "salto_max": round(max(sal, default=0.0), 3),
                "distancia": round(float(np.max(np.linalg.norm(Z - A, axis=1))), 3)}
+    if tallado:
+        largos, f_largo = _largo_fijo(X, final.h)
+        medidas["largo"] = largos
+        fallas += [f"Apretado: {f}" for f in f_largo]
     return Animado(final.n + 1, "apretar", X, {}, {}, {"apretar": (1, len(X) - 1)}, fallas, medidas)
+
+
+TALLADO_FINO = 0.05   # d: al repartir el apretado de un amarre tallado, lo más que avanza un nodo
+                      # entre dos de los estados con que se mide cuánto avanza
+TALLADO_RESTO = 0.5   # el apretado de un amarre tallado lleva el paso de la punta del chicote (la
+                      # mano que tira), salvo donde otro nodo avanzaría más del doble que ella
+
+
+def _cuadros_tallado(A, crudos: list, h: float) -> list:
+    """Los cuadros del apretado de un amarre tallado (T15e), del último paso A a la última cuerda del
+    motor de `crudos` (las del tallado, sin remuestrear: sus nodos son los del trazado, con los largos
+    de reposo acortados), en APRETAR s con arranque y frenado suaves.
+
+    Al apretarse, la cuerda corre a lo largo de sí misma hasta unos 14 d, y en un solo paso del
+    motor hasta 11 d (en el amarre cuadrado): en línea recta entre dos cuerdas remuestreadas, cada
+    nodo cortaría camino por dentro de las curvas, se metería en otro tramo y la cuerda se
+    acortaría. Por eso la forma va en línea recta entre dos cuerdas del motor, nodo del trazado a
+    nodo del trazado, que se mueven poco, y cada cuadro se remuestrea sobre esa forma
+    (`cuerda_tallada`): el nodo j corre por la cuerda hasta quedar a j·h del firme, y lo que sobra
+    sale por el chicote. Del último paso a la primera cuerda del motor, los nodos pasan de donde
+    están en la forma (al principio, A tal cual) a j·h.
+
+    El chicote alargado dobla enseguida hacia donde queda al final (la dirección de la punta en la
+    última cuerda) y sigue por ahí: con la dirección de cada cuadro, que es la de su último 0,6 d,
+    la punta barría de un lado a otro al asentarse el nudo, porque a 14 d de ahí un giro de un
+    grado son 0,24 d (hasta 150 d/s² en el amarre cuadrado).
+
+    Los cuadros se reparten por lo que avanza la punta del chicote, que es lo que más se mueve y
+    lo que tira la mano: repartidos por el nodo que más se mueve, la punta frenaba de golpe donde
+    el nudo termina de asentarse, porque ahí el que más se mueve es otro (en el amarre cuadrado,
+    de 4,7 a 3,1 d/s en un cuadro). Donde otro nodo avanza más del doble que la punta
+    (TALLADO_RESTO), cuenta él. Se mide en estados que avanzan a lo sumo TALLADO_FINO."""
+    from .fisica.asentar import cuerda_tallada, direccion_chicote
+    from .fisica.atar import FPS as _FPS
+    A = np.asarray(A, float)
+    N = len(A)
+    sigma = np.arange(N) * h
+    tramos = [(A, crudos[0])] + list(zip(crudos[:-1], crudos[1:]))
+    hacia = direccion_chicote(crudos[-1], h)
+
+    def estado(T: float) -> np.ndarray:
+        k = int(min(max(math.floor(T), 0), len(tramos) - 1))
+        t = float(np.clip(T - k, 0.0, 1.0))
+        a, b = tramos[k]
+        C = a + t * (b - a)
+        if k > 0:
+            return cuerda_tallada(C, h, N, hacia=hacia)[0]
+        S = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))])
+        w = t * t * (3 - 2 * t)
+        return cuerda_tallada(C, h, N, u=(1 - w) * S + w * sigma, hacia=hacia)[0]
+
+    # Lo que avanza la punta (o el nodo que más se mueve, si avanza más del doble), en estados
+    # cada vez más finos de cada tramo, hasta que ningún nodo avanza más de TALLADO_FINO.
+    Ts, avance = [0.0], [0.0]
+    for k in range(len(tramos)):
+        n = 8
+        while True:
+            t = np.linspace(0.0, 1.0, n + 1)
+            antes, d, todo = estado(k), [], 0.0
+            for v in t[1:]:
+                Y = estado(k + v)
+                mov = np.linalg.norm(Y - antes, axis=1)
+                d.append(max(float(mov[-1]), TALLADO_RESTO * float(mov.max())))
+                todo = max(todo, float(mov.max()))
+                antes = Y
+            if todo <= TALLADO_FINO or n >= 4096:
+                break
+            n = min(4096, int(n * math.ceil(todo / TALLADO_FINO)))
+        Ts += list(k + t[1:])
+        avance += list(avance[-1] + np.cumsum(d))
+    Ts = np.array(Ts)
+    avance = np.array(avance) + 1e-12 * np.arange(len(Ts))   # creciente, aunque algo no avance
+    nf = max(2, int(round(APRETAR * _FPS)))
+    metas = _suave_t(nf + 1) * avance[-1]
+    X = [A.copy()]
+    for m in metas[1:]:
+        X.append(estado(float(np.interp(m, avance, Ts))))
+    return X
+
+
+def _repartir_apretado(estados: list) -> list:
+    """Los cuadros del apretado: los estados, repartidos en APRETAR s por lo que avanzan (lo más
+    que se mueve un nodo de uno al siguiente), con arranque y frenado suaves y en línea recta
+    entre dos estados seguidos. El primero es el primer estado."""
+    from .fisica.atar import FPS as _FPS
+    d = np.array([0.0] + [float(np.max(np.linalg.norm(b - a, axis=1)))
+                          for a, b in zip(estados[:-1], estados[1:])])
+    s = np.cumsum(d) / max(float(d.sum()), 1e-12)
+    nf = max(2, int(round(APRETAR * _FPS)))
+    X = [estados[0]]
+    for u in _suave_t(nf + 1)[1:]:
+        k = int(np.clip(np.searchsorted(s, u, side="right") - 1, 0, len(estados) - 2))
+        t = 0.0 if s[k + 1] <= s[k] else (u - s[k]) / (s[k + 1] - s[k])
+        X.append(estados[k] + float(np.clip(t, 0, 1)) * (estados[k + 1] - estados[k]))
+    return X
+
+
+def _largo_fijo(X: list, h: float) -> tuple[tuple[float, float], list[str]]:
+    """El largo de la cuerda en cada cuadro, del más corto al más largo, como parte del nominal
+    ((N − 1)·h), y la falla si cambia más de ±0,5 %, como al atar una plantilla con largo fijo
+    (`animar_plantilla`)."""
+    nominal = (len(X[0]) - 1) * h
+    largos = np.array([float(np.sum(np.linalg.norm(np.diff(y, axis=0), axis=1))) for y in X]) / nominal
+    rango = (round(float(largos.min()), 4), round(float(largos.max()), 4))
+    fallas = []
+    if largos.min() < 0.995 or largos.max() > 1.005:
+        fallas.append(f"el largo de la cuerda va de {largos.min():.4f} a {largos.max():.4f} del "
+                      "nominal; el máximo es ±0,5 %.")
+    return rango, fallas
 
 
 # ==========================================================================

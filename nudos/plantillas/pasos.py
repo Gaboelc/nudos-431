@@ -344,15 +344,18 @@ def _medir(n: int, solido, penetracion):
     return medir
 
 
-def apretado_con_motor(spec: Spec) -> Resultado | None:
+def apretado_con_motor(spec: Spec, trayectoria: list | None = None) -> Resultado | None:
     """Con la opción del motor (T15d), el terminado apretado de un nudo de plantilla: el último
     paso asentado con la tensión «apretada» (T15f: en cualquier plantilla, no solo en los
     amarres). Una plantilla que se deja suelta, como el adujado (`APRETAR = False`), no se
     aprieta. Sin la opción, None, como siempre.
 
     Un amarre (con vueltas y ahorcados) se talla (`tallado`, prototipo del 28 nov): sus partes se
-    acortan hasta su tensión, como al atarlo de verdad. Si ninguna ronda del tallado cumple, queda
-    el apretado de siempre. Con NUDOS_TALLAR=0, el amarre se aprieta como antes del prototipo,
+    acortan hasta su tensión, como al atarlo de verdad, y lo que sobra sale por el chicote, así que
+    tiene los nodos del último paso. Con `trayectoria` (una lista), se le agregan los estados del
+    tallado, las cuerdas del motor sin remuestrear (`tallar`): el video aprieta el amarre con ellas
+    (animar.animar_apretado). Si ninguna ronda del tallado cumple, queda el apretado de siempre, y
+    la trayectoria queda vacía. Con NUDOS_TALLAR=0, el amarre se aprieta como antes del prototipo,
     para comparar."""
     from ..fisica import usar_motor
     if not usar_motor() or not spec.pasos or not getattr(spec.plantilla, "APRETAR", True):
@@ -365,11 +368,14 @@ def apretado_con_motor(spec: Spec) -> Resultado | None:
     previo = spec.pasos[-2].hasta if len(spec.pasos) > 1 else None
     n, hito = spec.pasos[-1].n, spec.pasos[-1].hasta
     if _se_talla(c):
+        tray = None if trayectoria is None else []
         try:
-            r = tallado(n, g, c, hito, previo)
+            r = tallado(n, g, c, hito, previo, trayectoria=tray)
         except TrazadoError:
             r = None
         if r is not None:
+            if trayectoria is not None:
+                trayectoria.extend(tray)
             return r
     try:
         return construir_paso(n, g, c, hito, previo, tension="apretada")
@@ -387,12 +393,16 @@ def _se_talla(c) -> bool:
     return any(k.startswith("vuelta") for k in hitos) and any(k.startswith("ahorcado") for k in hitos)
 
 
-def tallado(n: int, g, c, hito: str, previo: str | None) -> Resultado | None:
+def tallado(n: int, g, c, hito: str, previo: str | None,
+            trayectoria: list | None = None) -> Resultado | None:
     """El paso n de un amarre, tallado con el motor (`nudos/fisica/asentar.py`, `tallar`): las
-    vueltas, los ahorcados y el cierre se acortan hasta su tensión y la cuerda se vuelve a
-    muestrear cada h, así que tiene menos puntos que el paso. Cada punto lleva la zona del punto
-    de la cuerda de partida de donde viene (su coordenada material), y cada ronda se comprueba
-    como un paso: queda la más apretada que tiene la secuencia del método y cumple los límites.
+    vueltas, los ahorcados y el cierre se acortan hasta su tensión, la cuerda corre por el nudo y
+    lo que sobra sale por el chicote, así que tiene los puntos del paso, cada h desde el firme.
+    Cada punto lleva la zona del punto de la cuerda de partida de donde viene (su coordenada
+    material; el chicote alargado, la de la punta), y cada ronda se comprueba como un paso: queda
+    la más apretada que tiene la secuencia del método y cumple los límites, también con el chicote
+    alargado. Con `trayectoria`, se le agregan las cuerdas del motor del tallado que queda
+    (`tallar`). Las medidas dicen cuánto se alargó el chicote (`chicote_alargado`).
 
     Como al asentar un paso (`libre.asentar_o_relajar`), si la cuerda asentada antes de acortar
     nada no cumple (en el trípode, separar deja un codo), se talla desde la cuerda relajada. Si
@@ -409,20 +419,25 @@ def tallado(n: int, g, c, hito: str, previo: str | None) -> Resultado | None:
                           medir=medir, limites=LIMITES_MOTOR)
 
     def talla(Xp, separada=False):
-        return tallar(Xp, h, partes_de_amarre(len(X), s_hitos, h), solido,
-                      tension_inicial=tensiones_de_amarre(len(X), s_hitos, h, float(s_ctrl[t.fin]),
-                                                          "apretada"),
-                      quietos=quietos, aceptar=lambda Y, m: not comprobar(Y, m).fallas,
-                      separada=separada)
+        tray = None if trayectoria is None else []
+        a = tallar(Xp, h, partes_de_amarre(len(X), s_hitos, h), solido,
+                   tension_inicial=tensiones_de_amarre(len(X), s_hitos, h, float(s_ctrl[t.fin]),
+                                                       "apretada"),
+                   quietos=quietos, aceptar=lambda Y, m: not comprobar(Y, m).fallas,
+                   separada=separada, trayectoria=tray)
+        return a, tray
 
-    a = talla(X)
+    a, tray = talla(X)
     if a.aceptada is None:
-        a = talla(relajar(X, h, anfitrion=solido, gravedad=np.zeros(len(X), bool),
-                          pasadas_largo=PASADAS_LARGO, quietos=quietos), separada=True)
+        a, tray = talla(relajar(X, h, anfitrion=solido, gravedad=np.zeros(len(X), bool),
+                                pasadas_largo=PASADAS_LARGO, quietos=quietos), separada=True)
     if not a.aceptada:     # None, o la ronda 0: nada se acortó
         return None
+    if trayectoria is not None:
+        trayectoria.extend(tray)
     r = comprobar(a.X, a.material)
     r.giro = t.giro
+    r.medidas["chicote_alargado"] = round(a.sale, 3)
     return r
 
 

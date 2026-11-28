@@ -5,6 +5,8 @@ la punta: la mano lleva lo que falta sin que se vea y la cuerda nueva sale de el
 dibuja el paso (`poses_plantilla`, `_tramo_plantilla`, `animar_plantilla`). La cuerda tiene siempre
 los mismos nodos: lo que está en la mano espera donde va a quedar, sin dibujarse (`cuerda_visible`).
 """
+import types
+
 import numpy as np
 import pytest
 
@@ -126,3 +128,70 @@ def test_la_calidad_mide_la_punta_que_se_ve():
     assert m["nodos"]["min"] == m["nodos"]["max"] == 20
     assert m["brincos"] >= 1 and m["punta"]["velocidad"]["p50"] == pytest.approx(6.0)
     assert m["largo"]["variacion"] == 0.0
+
+
+# --- El apretado de un amarre tallado (T15e) ---
+def _motor_tallado(r, N):
+    """Una cuerda del motor como la de un tallado, en N nodos parejos: el firme recto sobre la mesa,
+    una vuelta de radio r (el nudo, que se aprieta: sus tramos se acortan) y la cola, que la mano
+    sostiene por la punta."""
+    from nudos.animar import _uniforme
+    a = np.linspace(-np.pi / 2, np.pi / 2, 400)
+    vuelta = np.column_stack([r * np.cos(a), -3 + r + r * np.sin(a)])
+    cola = vuelta[-1] + np.outer(np.linspace(0, 3, 60)[1:], [-1.0, 0.0])
+    xy = np.vstack([np.column_stack([np.linspace(-6, 0, 120)[:-1], np.full(119, -3.0)]), vuelta, cola])
+    return _uniforme(np.column_stack([xy, np.full(len(xy), 0.55)]), N)
+
+
+def _modelo_tallado(A, Z, h):
+    paso = types.SimpleNamespace(n=7, puntos=A, h=h)
+    spec = types.SimpleNamespace(plantilla=object(), pasos=[types.SimpleNamespace(n=7)])
+    return types.SimpleNamespace(spec=spec, pasos=[paso], apretado=types.SimpleNamespace(puntos=Z))
+
+
+def test_el_amarre_tallado_se_aprieta_con_los_estados_del_tallado(monkeypatch):
+    """El video aprieta el amarre tallado con los estados del tallado, las cuerdas del motor: en línea
+    recta de una a otra, nodo del trazado a nodo del trazado, y cada cuadro remuestreado sobre la
+    forma (`cuerda_tallada`), así que la cuerda corre por el nudo y lo que sobra sale por el
+    chicote, sin cortar camino. En APRETAR s, con los nodos del último paso y el largo fijo."""
+    from nudos import animar
+    from nudos.fisica.asentar import cuerda_tallada
+    from nudos.plantillas import pasos
+    N = 101
+    A = _motor_tallado(3.0, N)
+    h = largo(A) / (N - 1)
+    crudos = [_motor_tallado(r, N) for r in np.linspace(3.0, 2.0, 11)]
+    Z = cuerda_tallada(crudos[-1], h, N)[0]
+    pedidos = []
+
+    def con_motor(spec, trayectoria=None):
+        pedidos.append(spec)
+        trayectoria.extend(crudos)
+        return types.SimpleNamespace(puntos=Z)
+
+    monkeypatch.setattr(pasos, "apretado_con_motor", con_motor)
+    monkeypatch.setattr(animar, "de_plantilla", lambda spec, n: (None, None))
+    modelo = _modelo_tallado(A, Z, h)
+    a = animar.animar_apretado(modelo.spec, modelo)
+    assert pedidos == [modelo.spec] and a.modo == "apretar" and a.fallas == []
+    assert len(a.X) == round(animar.APRETAR * FPS) + 1 and {len(x) for x in a.X} == {N}
+    assert np.array_equal(a.X[0], A) and np.array_equal(a.X[-1], Z)
+    assert a.medidas["estados"] == 1 + len(crudos)
+    # La vuelta pasa de radio 3 a 2: lo que deja de usar (π d) sale por el chicote, sin que la
+    # cuerda se acorte en el camino (en línea recta entre dos cuerdas remuestreadas, sí).
+    assert 0.995 <= a.medidas["largo"][0] <= a.medidas["largo"][1] <= 1.005
+    assert Z[-1, 0] - A[-1, 0] == pytest.approx(-np.pi, abs=0.25)
+    punta = np.array([x[-1] for x in a.X])
+    rapidez = np.linalg.norm(np.diff(punta, axis=0), axis=1) * FPS
+    assert np.max(np.abs(np.diff(rapidez)) * FPS) < SECO          # la mano tira sin frenar en seco
+    # Si el tallado del video no termina en el de la ficha, falla.
+    crudos[-1] = crudos[-1] + [0.0, 0.0, 0.01]
+    assert any("termina" in f for f in animar.animar_apretado(modelo.spec, modelo).fallas)
+
+
+def test_el_largo_del_apretado_de_una_plantilla_no_cambia():
+    from nudos.animar import _largo_fijo
+    X = [_recta(11, 0.2) * [1.0 + 0.002 * k, 1.0, 1.0] for k in range(5)]
+    rango, fallas = _largo_fijo(X, 0.2)
+    assert rango == (1.0, 1.008) and len(fallas) == 1 and "largo" in fallas[0]
+    assert _largo_fijo(X[:3], 0.2)[1] == []
