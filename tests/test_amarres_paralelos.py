@@ -178,7 +178,7 @@ def _separacion_entre(X, a, b, vecinos=1.6):
 def test_los_ahorcados_abrazan_la_banda(tipo, ahorcados):
     """El amarre va tallado (T15e): en cada hueco, el primer ahorcado baja a 1,3 de la vuelta de la
     punta (entre ejes) y sus esquinas de abajo se apartan a lo más 1,4 del puente de esa vuelta,
-    sin tocarlo. Hasta el 28 nov bajaba a 1,6 y la esquina se apartaba 1,7: un marco suelto."""
+    sin tocarlo. Hasta el 28 nov bajaba a 1,6 y la esquina se apartaba hasta 1,6: un marco suelto."""
     spec = desde_datos(datos(tipo, ahorcados=ahorcados))
     pal = Palos(spec.anfitrion)
     c = cuerda(spec.plantilla, pal)
