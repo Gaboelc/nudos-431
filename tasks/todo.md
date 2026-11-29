@@ -77,7 +77,7 @@ El orden lo eligió Gabriel el 23 nov: primero las dos pruebas de concepto, en r
       - [ ] La segunda tanda, los cuerpos: la eslinga (con sus fotos: su terminado con el error, sus tres fallas y la repisa) y el amarre tallado (T15e, en `main` desde el 28 nov: su error, sus dos fallas y la mesa)
         - [x] Volver a medir el giro del palo con el amarre tallado (28 nov): el error queda flojo (no se puede apretar sin que se le corran los ahorcados) y resiste 3 veces menos hasta los 3°, pero a los 8° casi alcanza al bien hecho. La prueba de Gabriel con cuerda real decide entre la física y el plan B (en el plan)
         - [ ] El paso 7 del terminado con el error del as de guía dio un brinco en una corrida (388 d/s² en la punta) y ninguno en otra: el motor no da lo mismo dos veces en los tramos largos
-        - [ ] «En la práctica» como la pidió Gabriel (28 nov, por T22b): el as de guía atado alrededor de un árbol y el toldo colocado en su cabo (con su diseño, que Gabriel aprueba antes), y la mesa del campamento armada, con el amarre de una pata a velocidad normal y los demás en cámara rápida (con el amarre tallado)
+        - [x] «En la práctica» como la pidió Gabriel (28 nov, por T22b): el as de guía atado alrededor de un árbol y el toldo colocado en su cabo (con su diseño, que Gabriel aprueba antes), y la mesa del campamento armada, con el amarre de una pata a velocidad normal y los demás en cámara rápida (con el amarre tallado)
           - [x] El diseño en el plan (28 nov), con las medidas de la utilería (T22c): el as de guía en el comedor, atado en el aire junto al tronco sobre un apoyo que no se ve, en la cumbrera, con el toldo como tela del motor; la mesa, con los costados amarrados acostados en el suelo, la pata explicada como en el video y lo demás con movimientos rígidos
           - [x] Punto de control: Gabriel aprobó el diseño de «En la práctica» (28 nov), con el as de guía en la cumbrera
           - [x] El as de guía en el árbol: el paso de rodear el tronco, las poses con la gaza alrededor del tronco, el apoyo que no se ve, el tramo de la cumbrera con su prusik y el toldo como tela del motor (`nudos/fisica/tela.py`); en `main` el 29 nov
@@ -85,10 +85,9 @@ El orden lo eligió Gabriel el 23 nov: primero las dos pruebas de concepto, en r
             - [x] El toldo: doblado en la tierra, levantado, extendido sobre la cumbrera y tenso (probado sobre una cumbrera quieta)
             - [x] La escena entera con el motor y su previa (`prueba-falla`): sin fallas, brincos, picos ni temblores (29 nov)
             - [x] Punto de control: Gabriel aprobó la previa del as de guía en el árbol (29 nov: «I like it»)
-          - [ ] La mesa: la pata explicada como en el video y lo demás en cámara rápida, con movimientos rígidos
+          - [x] La mesa: la pata explicada como en el video y lo demás en cámara rápida, con movimientos rígidos; en `main` el 29 nov
             - [x] La pata explicada con el motor, las juntas y los movimientos de los palos, el tablero y las ollas (29 nov)
             - [x] Punto de control: Gabriel aprobó la previa de la mesa (29 nov: «I approve it»), con los amarres del segundo costado y de cada travesaño corto a la vez y las ollas fuera de la pila de tablas
-            - [ ] Integrarla a `main` y avisarles a T22b y T22c
         - [ ] Antes, el paso a paso de la eslinga con el largo fijo: la cuerda del video mide lo que pide el paso 3 (131,8 d) y el 4 dibuja 115,4, así que al terminar sobran 16,4 d de cola que el apretado del video no sabe llevar. Se arregla en el motor, solo en el modo «atar» (Gabriel, 28 nov: «En el motor»; la ficha, publicada, no cambia). Cuando se ate sin fallas en `comprobar` ni en `calidad`, avisarle a T22b
           - [x] La cuerda alcanza para la punta de la ficha, los cruces van en el mapa del tablón y la cola no necesita apretado (28 nov)
           - [ ] Guiar la cuerda por el tablón: hoy el motor se traba en los pasos 2 a 4, porque la guía va en línea recta y atraviesa la madera
