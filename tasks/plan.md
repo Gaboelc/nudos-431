@@ -1213,7 +1213,7 @@ La cámara (las paradas y la aceleración) es de T22.
     - **La cumbrera de la tela, como pliegue** (lo avisó T21e). La fila de la cumbrera (la diagonal de `ojal-0` a `ojal-2`) queda 0,65 d sobre el eje de la cuerda, y el suavizado la bajaba: la cuerda se veía a través de la lona a todo lo largo, y pasaba en la página de prueba.
       - `cumbrera_como_arista` hace de la diagonal una cadena de aristas: parte los cuadriláteros que la cruzan, o voltea la arista común de dos triángulos.
       - `render/blender/utileria.py` marca esa cadena como pliegue (`crease_edge`), y Catmull-Clark no la redondea.
-    - **En (a), la punta de la cumbrera en B la pone la utilería:** una cuerda quieta desde el último nodo que simula el motor (unos 130 d después del nudo), recta si está tensa, hasta una copia del tensor en el árbol B. Mientras no exista el tensor con el radio del árbol, va una vuelta con dos cotes simples.
+    - **En (a), la punta de la cumbrera en B la pone la utilería:** una cuerda quieta desde el último nodo que simula el motor (unos 130 d después del nudo), recta si está tensa, hasta la copia del tensor en el árbol B (`tensor_en_arbol`, 29 nov).
     - **El prusik de la esquina en −x** queda sobre la cuerda que simula el motor: T21e da el índice de su nodo, y la utilería pone ahí, en cada cuadro, la copia del prusik a 2/3 de escala. La gruesa de su ficha es de 12 mm y la cumbrera del as de guía de 8 mm, así que el cordino queda de 5,3 mm.
     - **El roce con la tierra** es, por ahora, el de la madera.
 
@@ -1250,7 +1250,7 @@ La cámara (las paradas y la aceleración) es de T22.
 
 **Los lugares.** En cada uno, cómo se arma, dónde va el nudo de cada escena (el foco) y sus objetos propios.
 
-- **Comedor** (8 escenas). Dos árboles, A (20 cm) y B (35 cm), a 5,5 m (687 d), con la cumbrera a 1,9 m (237 d). Los del fondo del HDRI son de 30 a 50 cm: uno más delgado se ve como un palo.
+- **Comedor** (8 escenas). Dos árboles, A (20 cm) y B (35 cm), a 6,25 m (781 d), con la cumbrera a 1,9 m (237 d). Eran 5,5 m: Gabriel corrió B 75 cm el 29 nov, para que el tensor quepa a 60 cm del tronco sin tocar el toldo. Los del fondo del HDRI son de 30 a 50 cm: uno más delgado se ve como un palo.
   - **El toldo,** de 3 × 3 m (375 d de lado) y color arena, como la lona cruda, va en rombo sobre la cumbrera: su diagonal (4,24 m) a lo largo de ella, con las dos esquinas de la cumbrera sujetas con un prusik cada una. Las otras dos esquinas bajan a 1,1 m (140 d), una a cada lado, a 1,9 m (240 d) de la cumbrera, con la tela tensa:
     - la de un lado va a un poste clavado de 7 cm, con su cuerda pasada por el ojal y el simple en la punta;
     - la del otro lado lleva una cuerda gruesa (12 mm) que no alcanza al árbol C (40 cm), y la une la vuelta de escota con un cordel de 8 mm;
@@ -1259,7 +1259,7 @@ La cámara (las paradas y la aceleración) es de T22.
   - **Los focos:**
     - as de guía: en el árbol A, a 1,9 m; la gaza rodea el tronco y la cumbrera sale hacia B (la manera (a), abajo);
     - tensor: en el árbol B; el tensor queda a 60 cm del tronco, y el chicote rodea el tronco y baja;
-    - prusik: en la cumbrera, a 30 cm de la esquina cercana a A;
+    - prusik: en la cumbrera, a 25 cm de la esquina cercana a A, hacia el árbol, con su anillo pasado por el ojal con una presilla de alondra (Gabriel, 29 nov; a 30 cm tocaría el as de guía);
     - pescador doble: en el anillo de ese mismo prusik;
     - ocho doble: en el cordel del farol, a 1,2 m;
     - simple: en el ojal de la esquina del poste;
@@ -1484,8 +1484,26 @@ Recomiendo la medida de la escena en todos: con la de la ficha se ven falsos.
     - Con la cumbrera quieta recta, la tela queda al menos 0,93 d sobre su eje, y la cuerda ya no se ve;
   - la lona doblada en la tierra queda bien (dos capas a 0,3 d), pero su borde se ve ondulado al suavizarla. Es menor y es del render.
 - **Lo que falta del comedor del as de guía:**
-  - **La copia del prusik en su nodo** (el 316). La ficha dibuja el prusik sin anfitrión, con las puntas del cordino saliendo 25 diámetros hacia un lado, y el ojal 0 va 1,2 d sobre la cuerda: una copia tiesa atravesaría la lona. Hay que decidir cómo llega su anillo al ojal (pasado por él o con un mosquetón). Queda para el resto del comedor, donde el prusik es foco de su escena.
-  - **La copia del tensor en B.** Por ahora va una vuelta.
+  - **Los prusiks de la cumbrera.** La ficha dibuja el prusik sin anfitrión, con las puntas del cordino saliendo 25 diámetros hacia un lado, y el ojal 0 va 1,2 d sobre la cuerda: una copia tiesa atravesaría la lona.
+
+**El tensor en B y los prusiks** (29 nov). Gabriel decidió dos cosas:
+- **B se corre 75 cm:** los árboles quedan a 6,25 m (A en x = −344 y B en x = 437,25).
+  - Entre la esquina del toldo (x = 260) y la corteza de B quedaban 50 cm, y el tensor iba a 60 cm del tronco: el nudo quedaba sobre el toldo.
+  - T21e no cambia nada, porque esa punta de la cumbrera es de la utilería.
+- **Cada prusik va a 25 cm de su esquina, hacia el árbol, y su anillo pasa por el ojal con una presilla de alondra** (no con un mosquetón).
+  - A 30 cm, el de A tocaría el as de guía, que termina en x = −304.
+  - En el as de guía los dibuja la utilería: la tela de T21e sigue sujeta a su nodo 316.
+
+**El tensor, hecho** (`tensor_en_arbol`, con la toma `comedor-tensor` de cerca):
+- Es el apretado de su ficha con el motor, con el fondo del seno que hace de polea a 60 cm del tronco y el firme a la altura de la cumbrera.
+- Lo que en la ficha va al poste es el mismo trazado con el radio del árbol:
+  - la cuerda baja del nudo, rodea el tronco por detrás y sube por el seno;
+  - vuelve a bajar, da vuelta y media al tronco y el chicote cuelga pegado a la corteza (35 d).
+- Se corta donde la cuerda de la ficha pasa por y = 7,5 (a esa distancia del poste): baja al poste, sube por el seno, vuelve a bajar y sube el chicote.
+- La cumbrera llega derecha a su firme (`punta_tensor`):
+  - la cumbrera quieta sigue en el tensor, con una sola malla;
+  - con los cuadros del motor, la de cada cuadro llega sin cinta en esa punta, y el tensor va aparte, quieto.
+- Las pruebas usan un tensor con la misma forma, sin el motor: construirlo tarda de 1,5 a 7 minutos.
 
 **La mesa con los cuadros del motor** (29 nov, el segundo piloto): la mesa del amarre cuadrado en la cámara rápida, como la entregó T21e (4789 cuadros de la escena, la pieza «aplicacion» de su `prueba-falla` en `build/falla/amarre-cuadrado`). Desde el 29 nov, como lo pidió Gabriel, los dos amarres del segundo costado se atan a la vez, y también los dos de cada travesaño corto (antes eran 5878 cuadros). Los cuadros clave salen de las fases, así que bastó volver a dibujarlos.
 - **Lo que trae:**

@@ -523,10 +523,12 @@ class Tronco:
 # Los lugares de los pilotos
 # --------------------------------------------------------------------------
 def comedor() -> Lugar:
-    """El comedor: los árboles A (20 cm) y B (35 cm) a 5,5 m, la cumbrera a 1,9 m, el toldo arena de
+    """El comedor: los árboles A (20 cm) y B (35 cm) a 6,25 m, la cumbrera a 1,9 m, el toldo arena de
     3 × 3 m en rombo sobre ella, con sus esquinas de los lados a 1,1 m y a 1,9 m de la cumbrera (tensas),
-    una al poste de 7 cm y otra al árbol C (40 cm). El as de guía ata la cumbrera al árbol A."""
-    A, B, C = (-344.0, 0.0), (344.0, 0.0), (90.0, 470.0)
+    una al poste de 7 cm y otra al árbol C (40 cm). El as de guía ata la cumbrera al árbol A y el tensor,
+    al B, a 60 cm del tronco: por eso B está 75 cm más allá que en el diseño (Gabriel, 29 nov). La
+    cumbrera llega hasta el firme del tensor; su copia la pone `preparar`, porque sale del motor."""
+    A, B, C = (-344.0, 0.0), (-344.0 + 6.25 * M, 0.0), (90.0, 470.0)
     rA, rB, rC = 10 * CM, 17.5 * CM, 20 * CM
     zc = 1.9 * M - 0.5
     poste_ = (0.0, -430.0)
@@ -534,8 +536,7 @@ def comedor() -> Lugar:
              "lado": 3 * M, "n": 31, "cumbrera": {"y": 0.0, "z": zc, "x0": -330.0, "x1": 330.0, "r": 1.3},
              "ancho": 240.0, "color": (172, 152, 112)}
     cumbrera = np.vstack([vuelta(A, rA, zc, (A[0] + 20, 0))[::-1],
-                          recta((A[0] + rA + 0.6, 0, zc), (B[0] - rB - 0.6, 0, zc), comba=1.5),
-                          vuelta(B, rB, zc, (B[0] - 20, 0))])
+                          recta((A[0] + rA + 0.6, 0, zc), punta_tensor(B, rB, zc), comba=1.5)])
     objetos = [arbol("arbol-a", A, rA, 1, zc), arbol("arbol-b", B, rB, 2, zc), arbol("arbol-c", C, rC, 3),
                poste("poste", poste_, 3.5 * CM, 1.2 * M)]
     return Lugar(
@@ -555,6 +556,12 @@ def comedor() -> Lugar:
                  "La esquina del lado del sol, con su ojal de latón y la cuerda que va al árbol C: el tejido, el "
                  "dobladillo con sus costuras, el refuerzo de la esquina y las arrugas que salen de los ojales.",
                  camara={"pos": (-90.0, 320.0, 175.0), "mira": (5.0, 232.0, 142.0)}, fov=38.0),
+            Toma("comedor-tensor", "El tensor en el árbol B, de cerca",
+                 "El tensor apretado de la ficha, a 60 cm del tronco: la cuerda baja del seno que hace de polea, "
+                 "rodea el tronco por detrás y sube por el seno; vuelve a bajar, da vuelta y media al tronco y el "
+                 "chicote cuelga. B quedó 75 cm más allá, para que el nudo no toque el toldo.",
+                 cerca={"mira": (B[0] - rB - 35.0, 0.0, zc - 7.0), "dist": 190.0, "elev": 12.0, "giro": 30.0},
+                 fov=38.0),
         ],
         lona=lona_, tierra={"cerca": 700.0})
 
@@ -572,6 +579,12 @@ def _cuerdas_comedor(l: Lugar, ojales: list) -> list[Cuerda]:
                                               vuelta((px, py), p.datos["r"], 132.0, (px, py + 10))])),
             Cuerda("viento-arbol", np.vstack([e3, recta(e3, (cx, cy - rC - 0.6, 125.0), comba=6)[1:],
                                               vuelta((cx, cy), rC, 125.0, (cx, cy - 30))]), grosor=1.5)]
+
+
+def _tensor_comedor(l: Lugar, aviso=print) -> np.ndarray:
+    """La copia del tensor en el árbol B del comedor, a la altura de la cumbrera, con el firme hacia A."""
+    B = l.objeto("arbol-b")
+    return tensor_en_arbol(Tronco(B.datos), B.datos["nudo"], (-1.0, 0.0), aviso)
 
 
 def cocina() -> Lugar:
@@ -691,13 +704,14 @@ def camara_de(l: Lugar, t: Toma) -> dict:
 # Lo que sale de numpy: las cuerdas, la lona y las copias
 # --------------------------------------------------------------------------
 def malla_cuerda(nombre: str, P, carpeta: Path, grosor: float = 1.0, estilo: str = "real-claro",
-                 h: float = H_CUERDA, sub: int = 3, lados: int = 64) -> dict:
-    """La malla con la trenza de una cuerda quieta, en `carpeta`/<nombre>.npz."""
+                 h: float = H_CUERDA, sub: int = 3, lados: int = 64, dos_remates: bool = True) -> dict:
+    """La malla con la trenza de una cuerda quieta, en `carpeta`/<nombre>.npz. Sin `dos_remates`, la
+    cinta va solo en la punta del final: la otra sigue en otra cuerda."""
     from .blender import guardar_trenza, malla_trenza
     from .prueba_atar import _tramos
     from .trenza import ESTILOS
     X = remuestrear(P, h)
-    m = malla_trenza(X, radio=0.5 * grosor, grosor=grosor, tramos=_tramos(len(X), h, None, True), sub=sub,
+    m = malla_trenza(X, radio=0.5 * grosor, grosor=grosor, tramos=_tramos(len(X), h, None, dos_remates), sub=sub,
                      lados=lados, mosaico=ESTILOS[estilo].mosaico)
     ruta = carpeta / f"{nombre}.npz"
     guardar_trenza(m, ruta)
@@ -718,15 +732,17 @@ def _huella_apretado(slug: str) -> str:
     return h.hexdigest()[:16]
 
 
-def apretado(slug: str, cache: Path = DESTINO / "apretados", aviso=print) -> tuple[np.ndarray, float]:
-    """El nudo apretado de la ficha de `slug`, construido con el motor: sus puntos y su h. Se guarda
-    en `cache`, con una huella de la especificación y del código que lo arma."""
+def apretado(slug: str, cache: Path = DESTINO / "apretados", aviso=print, cuerdas: bool = False) -> tuple:
+    """El nudo apretado de la ficha de `slug`, construido con el motor: sus puntos y su h; con `cuerdas`,
+    también de qué cuerda es cada punto (en el orden de la ficha). Se guarda en `cache`, con una huella
+    de la especificación y del código que lo arma."""
     huella = _huella_apretado(slug)
     ruta = cache / f"{slug}.npz"
     if ruta.exists():
         with np.load(ruta) as z:
-            if str(z["huella"]) == huella:
-                return z["X"].astype(float), float(z["h"])
+            if str(z["huella"]) == huella and (not cuerdas or "cuerda" in z):
+                X, h = z["X"].astype(float), float(z["h"])
+                return (X, h, z["cuerda"].astype(int)) if cuerdas else (X, h)
     from .construir import construir
     from .spec import cargar
     aviso(f"{slug}: el nudo apretado con el motor (se construye una vez)")
@@ -742,9 +758,113 @@ def apretado(slug: str, cache: Path = DESTINO / "apretados", aviso=print) -> tup
     if modelo.apretado is None:
         raise UtileriaError(f"{slug}: el nudo no tiene apretado con el motor")
     X, h = np.asarray(modelo.apretado.puntos, float), float(modelo.apretado.h)
+    rep = modelo.apretado.reparto
+    cuerda = np.zeros(len(X), int) if rep is None else np.asarray(rep.cuerda, int)
     cache.mkdir(parents=True, exist_ok=True)
-    np.savez(ruta, X=X, h=h, huella=huella)
-    return X, h
+    np.savez(ruta, X=X, h=h, huella=huella, cuerda=cuerda)
+    return (X, h, cuerda) if cuerdas else (X, h)
+
+
+# --------------------------------------------------------------------------
+# El tensor en el árbol B (el comedor)
+# --------------------------------------------------------------------------
+TENSOR_DIST = 75.0    # d: el fondo del seno que hace de polea queda a 60 cm del tronco
+TENSOR_CORTE = 7.5    # d: en la ficha, más cerca del poste la cuerda ya dejó el nudo y va al poste o vuelve de él
+TENSOR_FIRME = 30.0   # d: lo que queda del firme de la ficha antes del nudo; ahí empieza la copia
+TENSOR_COLA = 35.0    # d: lo que cuelga el chicote, pegado a la corteza, después de la segunda vuelta
+
+
+def punta_tensor(centro, r: float, z: float, hacia=(-1.0, 0.0)) -> np.ndarray:
+    """Donde empieza la copia del tensor de `tensor_en_arbol`, en el firme: ahí llega la cumbrera."""
+    u = np.asarray(hacia, float) / math.hypot(hacia[0], hacia[1])
+    x, y = np.asarray(centro, float) + u * (r + TENSOR_DIST + TENSOR_FIRME)
+    return np.array([x, y, float(z)])
+
+
+def _bezier(p0, t0, p3, t3, n: int = 40) -> np.ndarray:
+    """De p0, saliendo con la dirección t0, a p3, llegando con la dirección t3 (las dos unitarias)."""
+    p0, p3 = np.asarray(p0, float), np.asarray(p3, float)
+    L = float(np.linalg.norm(p3 - p0))
+    p1, p2 = p0 + np.asarray(t0, float) * L / 3, p3 - np.asarray(t3, float) * L / 3
+    s = np.linspace(0, 1, n)[:, None]
+    return (1 - s) ** 3 * p0 + 3 * (1 - s) ** 2 * s * p1 + 3 * (1 - s) * s ** 2 * p2 + s ** 3 * p3
+
+
+def _unitario(v) -> np.ndarray:
+    v = np.asarray(v, float)
+    return v / np.linalg.norm(v)
+
+
+def tensor_en_arbol(tronco: "Tronco", z: float, hacia=(-1.0, 0.0), aviso=print) -> np.ndarray:
+    """La copia del tensor en un árbol, como en el comedor: la cuerda desde `punta_tensor` (en el firme,
+    donde llega la cumbrera desde `hacia`) hasta la punta del chicote. El nudo es el apretado de la
+    ficha, con el fondo del seno que hace de polea a TENSOR_DIST d del tronco y el firme a la altura z.
+    Lo que en la ficha va al poste es el mismo trazado con el radio del árbol: la cuerda baja del nudo,
+    rodea el tronco por detrás y sube por el seno; vuelve a bajar, da otra vuelta al tronco y el chicote
+    cuelga pegado a la corteza."""
+    X, _ = apretado("tensor", aviso=aviso)
+    lado = np.sign(X[:, 1] - TENSOR_CORTE)
+    cortes = [i + 1 for i in range(len(lado) - 1) if lado[i] != lado[i + 1]]
+    if len(cortes) != 4:
+        raise UtileriaError(f"tensor: la cuerda pasa {len(cortes)} veces por y = {TENSOR_CORTE} de la ficha, y se "
+                            "esperaban 4: baja al poste, sube por el seno, vuelve a bajar y sube el chicote")
+    baja, sube, vuelve, _ = cortes
+    i0 = int(np.argmax(X[:, 1] <= TENSOR_CORTE + TENSOR_FIRME))
+    # La ficha: el poste a lo largo de x y el nudo en la mesa, con el firme hacia +y. En la escena, la x de
+    # la ficha es la altura (el eje del tronco), la y va hacia el firme (`hacia`) y la z queda de lado.
+    u = np.array([hacia[0], hacia[1], 0.0]) / math.hypot(hacia[0], hacia[1])
+    arriba = np.array([0.0, 0.0, 1.0])
+    R = np.column_stack([arriba, u, np.cross(arriba, u)])
+    firme = X[i0:i0 + 10]
+    ref = np.array([firme[:, 0].mean(), TENSOR_CORTE, firme[:, 2].mean()])
+    C = np.array([tronco.cx, tronco.cy, 0.0])
+    destino = C + u * (tronco.r0 + TENSOR_DIST) + arriba * float(z)
+    nudo = (X[i0:baja] - ref) @ R.T + destino      # el firme, los dos lazos y el seno, hasta que baja al poste
+    seno = (X[sube:vuelve] - ref) @ R.T + destino  # la que sube por el seno y vuelve a bajar
+    rho = tronco.r0 + 0.55
+
+    def tangente(Q, lado_: int) -> float:
+        """El ángulo del punto del tronco donde llega, tangente, la cuerda que viene de Q (lado ±1)."""
+        d = np.asarray(Q[:2]) - C[:2]
+        return math.atan2(d[1], d[0]) - lado_ * math.acos(rho / float(np.linalg.norm(d)))
+
+    def en(th, zz) -> np.ndarray:
+        return np.array([C[0] + rho * math.cos(th), C[1] + rho * math.sin(th), zz])
+
+    def sentido(th, s: int) -> np.ndarray:
+        """Hacia dónde va la vuelta en th: s = +1 si el ángulo crece."""
+        return np.array([-math.sin(th) * s, math.cos(th) * s, 0.0])
+
+    def arco(th0, th1, z0, z1) -> np.ndarray:
+        n = max(8, int(abs(th1 - th0) * rho / 0.25))
+        t = np.linspace(th0, th1, n)
+        return np.column_stack([C[0] + rho * np.cos(t), C[1] + rho * np.sin(t), np.linspace(z0, z1, n)])
+
+    # La primera vuelta: del nudo a un lado del tronco, por detrás, y desde el otro lado sube al seno.
+    q1, q2, q3 = nudo[-1], seno[0], seno[-1]
+    a1, a2 = tangente(q1, +1), tangente(q2, -1) - 2 * math.pi
+    ida = _bezier(q1, _unitario(nudo[-1] - nudo[-2]), en(a1, q1[2]), sentido(a1, -1))
+    vuelta1 = arco(a1, a2, q1[2], q2[2])
+    regreso = _bezier(en(a2, q2[2]), sentido(a2, -1), q2, _unitario(seno[1] - seno[0]))
+    # La segunda: vuelve a bajar del seno, da vuelta y media al tronco, bajando, y el chicote cuelga del
+    # lado del primer tramo (en el comedor, el del sol).
+    a3 = tangente(q3, -1)
+    a4, z4 = a3 + 3 * math.pi, q3[2] - 2.1
+    ida2 = _bezier(q3, _unitario(seno[-1] - seno[-2]), en(a3, q3[2]), sentido(a3, +1))
+    vuelta2 = arco(a3, a4, q3[2], z4)
+    curva = 3.0
+    psi = np.linspace(0.0, math.pi / 2, 16)
+    adelante = np.concatenate([curva * np.sin(psi), np.full(30, curva)])
+    abajo = np.concatenate([curva * (1 - np.cos(psi)), np.linspace(curva, TENSOR_COLA, 31)[1:]])
+    cola = []
+    for a, b in zip(adelante, abajo):
+        zz, th = z4 - b, a4 + a / rho
+        ex, ey = tronco.eje(zz)
+        rr = float(np.atleast_1d(tronco.radio(np.array([th]), zz))[0]) + 0.55
+        cola.append([float(ex) + rr * math.cos(th), float(ey) + rr * math.sin(th), zz])
+    P = np.vstack([punta_tensor((tronco.cx, tronco.cy), tronco.r0, z, hacia), nudo, ida[1:], vuelta1[1:],
+                   regreso[1:], seno[1:], ida2[1:], vuelta2[1:], np.asarray(cola)[1:]])
+    return remuestrear(P, 0.2)
 
 
 def preparar(l: Lugar, carpeta: Path, aviso=print, dinamico: bool = False) -> dict:
@@ -775,7 +895,17 @@ def preparar(l: Lugar, carpeta: Path, aviso=print, dinamico: bool = False) -> di
         objetos += [ojal(f"ojal-{k}", p, nor).para_blender() for k, (p, nor) in enumerate(ojales)]
         if l.clave == "comedor":
             lista += _cuerdas_comedor(l, ojales)
-    cuerdas = [malla_cuerda(c.nombre, c.puntos, carpeta, c.grosor, c.estilo) for c in lista]
+    extra = []
+    if l.clave == "comedor":
+        # El tensor en B: la cumbrera quieta sigue en él; con los cuadros del motor, cada cuadro trae la
+        # suya hasta su firme, y él va aparte, quieto.
+        tensor = _tensor_comedor(l, aviso)
+        if dinamico:
+            extra.append(malla_cuerda("tensor", tensor, carpeta, 1.0, "real", h=0.2, dos_remates=False))
+        else:
+            lista = [Cuerda(c.nombre, np.vstack([c.puntos, tensor[1:]]), c.grosor, c.estilo, c.provisional)
+                     if c.nombre == "cumbrera" else c for c in lista]
+    cuerdas = [malla_cuerda(c.nombre, c.puntos, carpeta, c.grosor, c.estilo) for c in lista] + extra
     for nombre, slug, estilo, matrices in ([] if dinamico else l.copias):
         X, h = apretado(slug, aviso=aviso)
         m = malla_trenza(X, tramos=_tramos(len(X), h, None, True), sub=4, lados=72, mosaico=ESTILOS[estilo].mosaico)
@@ -819,19 +949,21 @@ def comba_cumbrera(ap: dict, k: int) -> float:
 MANGO_FLOJA = 6.0        # d: lo que la cumbrera floja sigue la dirección de la punta de la cuerda del motor
 
 
-def tramo_quieto(X: np.ndarray, fin, comba: float, mango: float = MANGO_FLOJA, n: int = 240) -> np.ndarray:
+def tramo_quieto(X: np.ndarray, fin, comba: float, mango: float = MANGO_FLOJA, n: int = 240,
+                 llega=None) -> np.ndarray:
     """La cumbrera quieta, de la punta de la cuerda del motor (su nodo 0) a `fin`: sale un poco adentro
     de esa punta, para que no se vea la unión, y sigue su dirección `mango` d, para que no se vea un
     quiebre donde la sostiene la mano (la punta sube hasta 70° mientras se ata). Tensa, `mango` es 0 y
-    va recta, por debajo de la lona. Entra recta a `fin` y cuelga `comba` d en el medio, con la
-    pendiente en cero en las dos puntas."""
+    va recta, por debajo de la lona. Entra recta a `fin` (con la dirección `llega`, si se da: la del firme
+    del tensor) y cuelga `comba` d en el medio, con la pendiente en cero en las dos puntas."""
     t0 = X[0] - X[1]
     t0 = t0 / np.linalg.norm(t0)
     p0 = X[0] - 0.4 * t0
     p3 = np.asarray(fin, float)
     d = p3 - p0
     L = float(np.linalg.norm(d))
-    p1, p2 = p0 + t0 * min(mango, L / 3), p3 - d / L * L / 3
+    t3 = d / L if llega is None else _unitario(llega)
+    p1, p2 = p0 + t0 * min(mango, L / 3), p3 - t3 * L / 3
     s = np.linspace(0, 1, n)[:, None]
     P = (1 - s) ** 3 * p0 + 3 * (1 - s) ** 2 * s * p1 + 3 * (1 - s) * s ** 2 * p2 + s ** 3 * p3
     P[:, 2] -= comba * 16 * (s[:, 0] * (1 - s[:, 0])) ** 2
@@ -982,17 +1114,15 @@ def preparar_cuadros(l: Lugar, ap: dict, cuadros, carpeta: Path) -> dict:
         r_cuerda = carpeta / f"cuerda-{k:05d}.npz"
         guardar_trenza(m, r_cuerda)
         cuerdas = [{"nombre": "cuerda", "malla": str(r_cuerda), "estilo": "real"}]
-        # La cumbrera quieta: sigue a la cuerda del motor desde su nodo 0 y llega al árbol B (por ahora
-        # con una vuelta; después, la copia del tensor). Mientras se tensa, deja de seguir la dirección de
-        # la punta y queda recta.
+        # La cumbrera quieta: sigue a la cuerda del motor desde su nodo 0 y llega al firme del tensor de B
+        # (la copia quieta de `preparar`). Mientras se tensa, deja de seguir la dirección de la punta y
+        # queda recta.
         comba = comba_cumbrera(ap, k)
         flojo = (comba - COMBA_TENSA) / (COMBA_FLOJA - COMBA_TENSA)
-        P = np.vstack([tramo_quieto(X, (bx - rB - 0.6, by, zc), comba, MANGO_FLOJA * flojo),
-                       vuelta((bx, by), rB, zc, (bx - 20, by))])
+        P = tramo_quieto(X, punta_tensor((bx, by), rB, zc), comba, MANGO_FLOJA * flojo, llega=(1.0, 0.0, 0.0))
         X2 = remuestrear(P, 0.4)
-        # Sin cinta en la punta que sigue a la cuerda del motor; con cinta en la otra, tras la vuelta.
-        m2 = malla_trenza(X2, tramos=_tramos(len(X2), 0.4, None, False), sub=2, lados=48,
-                          mosaico=ESTILOS["real"].mosaico)
+        # Sin cinta en ninguna punta: una sigue a la cuerda del motor y la otra, en el tensor.
+        m2 = malla_trenza(X2, tramos=[[0, len(X2) - 1, 0]], sub=2, lados=48, mosaico=ESTILOS["real"].mosaico)
         r_quieta = carpeta / f"cumbrera-{k:05d}.npz"
         guardar_trenza(m2, r_quieta)
         cuerdas.append({"nombre": "cumbrera", "malla": str(r_quieta), "estilo": "real"})

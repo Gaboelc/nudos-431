@@ -122,6 +122,58 @@ def test_la_cumbrera_quieta_sigue_a_la_cuerda_del_motor():
     assert (R[:, 2] <= (R[0] + s * (fin - R[0]))[:, 2] + 1e-9).all()
 
 
+def test_la_cumbrera_llega_derecha_al_firme_del_tensor():
+    X = np.array([[-200.0, 0.0, 236.0], [-201.0, 0.0, 235.8], [-202.0, 0.0, 235.6]])
+    fin = u.punta_tensor((437.25, 0.0), 21.875, 237.0)
+    P = u.tramo_quieto(X, fin, 20.0, n=4000, llega=(1.0, 0.0, 0.0))
+    d = (P[-1] - P[-2]) / np.linalg.norm(P[-1] - P[-2])
+    assert np.allclose(P[-1], fin) and d @ np.array([1.0, 0.0, 0.0]) > 0.9999
+
+
+def _tensor_sintetico():
+    """Una cuerda con la forma del tensor apretado de la ficha (el poste a lo largo de x, en y = 0): el
+    firme hacia +y, el nudo, y cuatro pasadas por y = TENSOR_CORTE: baja al poste, sube por el seno,
+    vuelve a bajar y sube el chicote."""
+    def tramo(a, b, n=None):
+        a, b = np.asarray(a, float), np.asarray(b, float)
+        n = n or max(2, int(np.linalg.norm(b - a) / 0.2))
+        return a + np.linspace(0, 1, n)[:, None] * (b - a)
+
+    def arco(c, r, t0, t1, z=0.6):
+        t = np.linspace(t0, t1, 40)
+        return np.column_stack([c[0] + r * np.cos(t), c[1] + r * np.sin(t), np.full(40, z)])
+
+    P = np.vstack([tramo((-1.8, 45.0, 1.55), (-1.8, 12.0, 1.55)), tramo((-1.8, 12.0, 1.55), (1.5, 9.0, 0.6)),
+                   tramo((1.5, 9.0, 0.6), (1.5, 3.0, 0.6)), arco((0.0, 3.0), 1.5, 0.0, -math.pi),
+                   tramo((-1.5, 3.0, 0.6), (-1.5, 10.0, 0.6)), arco((-3.5, 10.0), 2.0, math.pi, 0.0)[::-1],
+                   tramo((-5.5, 10.0, 0.6), (-5.5, 3.0, 0.6)), arco((-6.9, 3.0), 1.4, 0.0, -math.pi),
+                   tramo((-8.3, 3.0, 0.6), (-8.3, 20.0, 0.6))])
+    return u.remuestrear(P, 0.2), 0.2
+
+
+def test_el_tensor_rodea_el_arbol_sin_atravesarse(monkeypatch):
+    from scipy.spatial import cKDTree
+    monkeypatch.setattr(u, "apretado", lambda slug, **kw: _tensor_sintetico())
+    l = u.lugar("comedor")
+    B = l.objeto("arbol-b").datos
+    T = u.Tronco(B)
+    P = u._tensor_comedor(l)
+    assert np.allclose(P[0], u.punta_tensor(B["en"], B["r"], B["nudo"]))
+    # Empieza en el firme, con el fondo del seno a 60 cm del tronco, del lado de A.
+    assert P[0, 0] == pytest.approx(B["en"][0] - B["r"] - u.TENSOR_DIST - u.TENSOR_FIRME)
+    # No entra en la corteza (en la franja del nudo, el cilindro; afuera, la forma del eucalipto).
+    for p in P:
+        ex, ey = T.eje(p[2])
+        th = math.atan2(p[1] - ey, p[0] - ex)
+        assert math.hypot(p[0] - ex, p[1] - ey) >= float(np.atleast_1d(T.radio(np.array([th]), p[2]))[0]) + 0.5
+    # No se atraviesa: dos puntos a menos de un diámetro son vecinos a lo largo de la cuerda.
+    h = float(np.mean(np.linalg.norm(np.diff(P, axis=0), axis=1)))
+    assert all(abs(i - j) * h <= 3.0 for i, j in cKDTree(P).query_pairs(0.95))
+    # Rodea el tronco por detrás (del lado de +x) y el chicote cuelga.
+    assert P[:, 0].max() > B["en"][0] + B["r"]
+    assert P[-1, 2] < B["nudo"] - u.TENSOR_COLA
+
+
 def test_la_cumbrera_va_de_floja_a_tensa():
     ap = {"fases": {"tensar la cumbrera": [100, 200]}}
     assert u.comba_cumbrera(ap, 0) == pytest.approx(u.COMBA_FLOJA)
@@ -243,6 +295,8 @@ def con_blender():
 def test_blender_arma_el_comedor(con_blender, tmp_path, monkeypatch):
     from nudos.recursos import RecursoError
     monkeypatch.setattr(u, "pagina", lambda lugares, destino, rapido=False: destino / "prueba.pdf")
+    # El tensor de B, con la forma del de la ficha sin construirlo con el motor.
+    monkeypatch.setattr(u, "apretado", lambda slug, **kw: _tensor_sintetico())
     try:
         u.prueba(("comedor",), destino=tmp_path, rapido=True, aviso=lambda *_: None)
     except RecursoError as e:

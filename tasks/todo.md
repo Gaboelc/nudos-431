@@ -112,7 +112,8 @@ El orden lo eligió Gabriel el 23 nov: primero las dos pruebas de concepto, en r
       - [ ] Los pilotos: el comedor del as de guía, la mesa del amarre cuadrado y la repisa de la eslinga de andamio; punto de control con su página de prueba
         - [x] El comedor del as de guía con los cuadros de T21e (29 nov): `prueba-utileria --aplicacion`, la cuerda, la cumbrera quieta hasta B, la lona que se mueve con sus ojales y las cuerdas de las esquinas
         - [x] Que T21e haga descansar la lona sobre la cumbrera entre su nodo 0 y B (29 nov: la apoyó en un riel, y la cuerda ya no se ve por encima)
-        - [ ] La copia del prusik en su nodo (cómo llega su anillo al ojal 0) y la del tensor en B
+        - [x] El tensor en el árbol B (29 nov): B corrido 75 cm, como lo decidió Gabriel, y el tensor de la ficha a 60 cm del tronco, con la cuerda alrededor del árbol
+        - [ ] Los prusiks de la cumbrera, a 25 cm de cada esquina, con el anillo pasado por el ojal con una presilla de alondra (Gabriel, 29 nov)
         - [x] La mesa del amarre cuadrado en la cámara rápida con los cuadros de T21e (29 nov): las 8 juntas, los movimientos de cada palo, tabla y olla, y nueve cuadros clave
         - [ ] La repisa con sus eslingas, cuando T21e la entregue
         - [ ] Que el video (T22b) llame `utileria.armar` en las escenas del campamento, con el sol del lugar
