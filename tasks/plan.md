@@ -1458,6 +1458,7 @@ Recomiendo la medida de la escena en todos: con la de la ficha se ven falsos.
   - `leafy_grass`, la tierra de cerca: el color, el relieve, la aspereza y la altura en 2K (16 MB);
   - `grass_bermuda_01`, las matas de pasto: el modelo en glTF, con sus texturas en 2K (5 MB);
   - `pot_enamel_01`, las ollas de peltre: el modelo en glTF, con sus texturas en 2K (6 MB).
+  - Las tres, **bajadas el 28 nov** con permiso de Gabriel, como las otras dos: las cinco de los pilotos están en `recursos/` y en `config/recursos.yaml`.
 - **Para los demás** (unos 140 MB):
   - `Lantern_01`, el farol (3 MB);
   - `stone_fire_pit`, el fogón (10 MB);
@@ -1498,11 +1499,21 @@ Recomiendo la medida de la escena en todos: con la de la ficha se ven falsos.
   - El tejido de la lona en código, como relieve de 1 mm, hacía moiré de lejos. Va mejor en una textura de imagen, que el render filtra según la distancia (con el filtrado anisótropo en 16).
   - **Para T22b:** en una tela lisa, la penumbra ancha del sol (la sombra de un tronco a 2 m) sale en escalones con las 32 muestras del video. Más rayos y pasos de sombra, el filtro del sol o el «overblur» no lo arreglan, y sin el «jitter» la sombra sale dura y dentada. Con 128 muestras sale lisa, pero el cuadro tarda 2,5 veces más.
 
+**Con las cinco descargas** (28 nov, noche). La página de los pilotos con todo lo que cambió, «antes y ahora» en las seis tomas y los colores de la lona, está en `revision/utileria/v4/prueba.pdf` del worktree (fuera de git; el script, `pagina_pilotos.py`, junto al prototipo).
+- **La tierra de cerca** es la foto de `leafy_grass` (un cuadro de 2 m), tomada dos veces (la segunda girada y corrida) y mezclada con un ruido grande.
+  - Va dividida por su color medio en lineal (0,32; 0,24; 0,11) y multiplica el color del HDRI proyectado, con un 85 % de contraste: el color lo sigue dando el HDRI y la foto pone el detalle.
+  - De lejos, la foto filtrada tiende a su media y el detalle se apaga solo. Su relieve va con el mapa de normales y la altura, y la tierra necesita uv para el mapa de normales.
+- **Las matas** son las 21 de `grass_bermuda_01` (de 5 a 15 cm), en una sola malla: unas 3800 matas y 170 000 vértices por lugar, a escala de 0,45 a 0,8, en 1,4 m alrededor de cada foco y más ralas hacia afuera.
+  - El glTF trae el color sobre fondo negro y sin canal alfa (Poly Haven da el alfa aparte), así que el alfa sale del mismo color, con el render «Dithered» y con sombras transparentes.
+  - Van un 30 % más claras, como el pasto del HDRI al sol.
+- **Las ollas** son el modelo `pot_enamel_01`: cuerpo de 18 cm con tapa, peltre café con llamas naranja y blanco por dentro. Se escala a cada olla (su radio entre 11,25 d) y se gira al azar. Las tazas siguen en código.
+- **Lo que cuesta:** de uno a dos segundos y medio por cuadro de 1080p con EEVEE a 32 muestras.
+
 **Lo que decide Gabriel en este punto de control:**
-1. El diseño: el catálogo, la tierra, las tres maneras de hacer cada objeto y el orden. Lo aprueba cuando esté todo cambiado (28 nov: «primero terminemos de cambiar todo y luego lo apruebo»).
+1. El diseño: el catálogo, la tierra, las tres maneras de hacer cada objeto y el orden. Lo aprueba cuando esté todo cambiado (28 nov: «primero terminemos de cambiar todo y luego lo apruebo»). Con las cinco descargas y la página de los pilotos, es lo único que queda.
 2. El as de guía: **decidido el 28 nov,** la cumbrera (a). T21e lo anotó en su plan (commit 0afeeb7).
-3. Los nueve nudos cuya escena pide otra medida que su ficha: si la escena va con su propia medida, como recomiendo en los nueve, o con la de la ficha.
-4. Las descargas de los pilotos: `bark_bluegum` y `book_pattern`, **bajadas el 28 nov.** Faltan `leafy_grass`, `grass_bermuda_01` y `pot_enamel_01` (unos 27 MB, medidos en el sitio de Poly Haven).
+3. Los nueve nudos cuya escena pide otra medida que su ficha: **decidido el 28 nov,** la medida de la escena en los nueve, como se propuso («Como lo propusiste está perfecto»).
+4. Las descargas de los pilotos: **las cinco, bajadas el 28 nov.**
 5. La bandera del asta: **decidido el 28 nov,** la de Costa Rica (la civil, con sus cinco franjas y sin el escudo).
 6. La pañoleta del grupo: **la escaneó Gabriel el 28 nov** (`entradas/_utileria/panoleta-431.jpg`, fuera de git).
    - Es roja, con un ribete azul de unos 2 cm y, en la punta de atrás, un cuadro blanco con el emblema bordado del grupo.
