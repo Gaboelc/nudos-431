@@ -1074,7 +1074,7 @@ Gabriel aprobó el diseño el 28 nov, con la primera tanda en el as de guía (el
     - De 0 a 3 s, el nudo de cerca: la gaza rodea un poste de madera clavado en la tierra, cerca del suelo, y el cabo está flojo.
     - De 3 a 6 s, el toldo jala el cabo: se tensa y la gaza no se cierra.
     - De 6 a 11 s, la cámara se aleja y sube hasta mostrar el toldo armado, movido por el viento.
-    - Dice: «En el campamento, el as de guía sirve para tender un toldo. La gaza rodea el poste, y aunque el viento tire del cabo, no se cierra ni se corre.»
+    - Dice: «En el campamento, el as de guía sirve para tender un toldo. La gaza rodea el árbol, y aunque el viento tire del cabo, no se cierra ni se corre.» Decía «el poste»: con el diseño del árbol de T21e, Gabriel eligió «el árbol» (28 nov).
   - **El amarre cuadrado, la mesa del campamento (`mesa-de-campamento`, unos 12 s):**
     - De 0 a 3 s, el amarre de una esquina de cerca, en una mesa de palos de 4 cm (cada cruce lleva una copia del mismo nudo).
     - De 3 a 6 s, una olla se apoya en la mesa y nada se mueve.
@@ -1099,7 +1099,7 @@ Gabriel aprobó el diseño el 28 nov, con la primera tanda en el as de guía (el
 
   | Nudo | Lugar | Lo que pasa | Lo que dice la voz |
   |---|---|---|---|
-  | As de guía | comedor | La gaza rodea un poste clavado en la tierra y el cabo, flojo, sube a una esquina del toldo. El toldo jala: el cabo se tensa y la gaza no se cierra. La cámara se aleja y sube hasta el toldo armado, movido por el viento. (Elegida por Gabriel.) | «En el campamento, el as de guía sirve para tender un toldo. La gaza rodea el poste, y aunque el viento tire del cabo, no se cierra ni se corre.» (8 s) |
+  | As de guía | comedor | La gaza rodea un poste clavado en la tierra y el cabo, flojo, sube a una esquina del toldo. El toldo jala: el cabo se tensa y la gaza no se cierra. La cámara se aleja y sube hasta el toldo armado, movido por el viento. (Elegida por Gabriel.) | «En el campamento, el as de guía sirve para tender un toldo. La gaza rodea el árbol, y aunque el viento tire del cabo, no se cierra ni se corre.» (8 s) |
   | Ballestrinque | tienda | El perímetro del campamento: una cuerda alrededor de la tienda de campaña, atada a cada estaca con un ballestrinque. La cuerda llega floja a una estaca, se tensa hacia la siguiente y el ballestrinque no se corre. La cámara sigue la cuerda de estaca en estaca hasta mostrar el perímetro entero alrededor de la tienda. (Pedida por Gabriel.) | «Con ballestrinques se arma el perímetro del campamento alrededor de la tienda de campaña, uno en cada estaca. Se hace rápido, y si hace falta correrlo, se afloja fácil.» (10 s) |
   | Vuelta de escota | comedor | La cuerda gruesa de una esquina del toldo no alcanza el árbol: está unida a un cordel más delgado con una vuelta de escota. El toldo jala, la unión se tensa y no se suelta. La cámara sigue la cuerda desde el nudo hasta el árbol. | «Cuando la cuerda del toldo no alcanza, le unes un cordel con una vuelta de escota. Aunque uno sea más grueso que el otro, la unión aguanta.» (8 s) |
   | Amarre cuadrado | cocina | El amarre de una esquina de la mesa, de cerca. Una olla se apoya en la mesa y nada se mueve. La cámara se aleja hasta la mesa entera, con un amarre en cada cruce y ollas encima. (Elegida por Gabriel.) | «Con amarres cuadrados se arma la mesa del campamento, uno en cada cruce. Con los mismos amarres se hacen torres y puentes, donde sí se sube la gente: por eso cada amarre tiene que quedar firme.» (11 s) |

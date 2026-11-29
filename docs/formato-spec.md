@@ -616,7 +616,7 @@ video:
     escena: toldo
     titulo: El cabo de un toldo
     voz: >-
-      En el campamento, el as de guía sirve para tender un toldo. La gaza rodea el poste, y
+      En el campamento, el as de guía sirve para tender un toldo. La gaza rodea el árbol, y
       aunque el viento tire del cabo, no se cierra ni se corre.
   seguridad: >-
     Un aviso importante: …
