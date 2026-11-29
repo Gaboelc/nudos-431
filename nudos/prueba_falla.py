@@ -241,8 +241,8 @@ def _camaras_practica(p: dict, orden: list[int], fps: int) -> np.ndarray:
     mientras se ata, se tensa la cumbrera y se quita el apoyo; de lejos al toldo mientras se coloca,
     se tensa y sopla el viento, con un paso suave de una a otra."""
     from .practica import ARBOL_A, CUMBRERA_Z, TRONCO_Y
-    a_nudo = np.array([ARBOL_A[0] + TRONCO_Y * 0.45, 0.0, CUMBRERA_Z])
-    cerca = np.concatenate([a_nudo + np.array([30.0, -95.0, 115.0]), a_nudo])
+    a_nudo = np.array([ARBOL_A[0] + TRONCO_Y * 0.6, 0.0, CUMBRERA_Z])
+    cerca = np.concatenate([a_nudo + np.array([22.0, -72.0, 88.0]), a_nudo])
     lejos = np.concatenate([np.array([-260.0, -1150.0, 430.0]), np.array([0.0, 0.0, 150.0])])
     f = p["fases"]
     tramos_lejos = [(f["colocar el toldo"][0], f["quitar el apoyo"][0]), (f["viento"][0], len(p["X"]))]

@@ -608,8 +608,6 @@ def colgada(esc: Escena, P) -> np.ndarray:
 # --------------------------------------------------------------------------
 TENSION = 100.0       # N: la cumbrera tensa (la mano en la punta de lo simulado, hacia el árbol B)
 VEL_TENSAR = 8.0      # d/s
-SOSTENER = 1.5        # la mano que sostiene la cumbrera mientras se quita el apoyo aguanta esto por
-                      # la tensión, sin correrse
 QUITAR = 2.5          # s: lo que se mira la cuerda después de quitar el apoyo
 PRUSIK_X = -260.0     # d: el prusik de la esquina del toldo en −x, sobre la cumbrera (el ojal 0)
 
@@ -623,11 +621,15 @@ def tensar(esc: Escena, x, solido: Arbol):
     return usar(x, [mano], solido, maximo=8.0)
 
 
+RETENSAR = 5.0        # d: lo más que corre la mano de la cumbrera al quitar el apoyo
+
+
 def quitar_apoyo(esc: Escena, x):
-    """Se quita el apoyo: la mano de la cumbrera se queda donde está (aguanta hasta SOSTENER por la
-    tensión), y la gaza queda contra el tronco, con el nudo colgando de ella. Da el uso."""
+    """Se quita el apoyo, y la gaza queda contra el tronco, con el nudo colgando de ella. El uso
+    parte de la cuerda quieta, así que su largo de reposo es el de ahora y olvida la tensión: la
+    mano de la cumbrera la vuelve a tirar hasta TENSION, sin correrse más de RETENSAR. Da el uso."""
     from .fisica.usar import TOMA_FIRME, Mano, usar
-    mano = Mano(np.arange(TOMA_FIRME), esc.firme, 0.0, SOSTENER * TENSION, 0.0)
+    mano = Mano(np.arange(TOMA_FIRME), esc.firme, VEL_TENSAR, TENSION, RETENSAR)
     return usar(x, [mano], Arbol(apoyo=False), maximo=QUITAR)
 
 

@@ -2086,8 +2086,10 @@ def _tramo_largo_punta(A: PoseVideo, B: PoseVideo, solido=None, cinta=None) -> T
             queda = 1.0 - float(_suave5(f / baja))
             for j in np.flatnonzero(enhebrado):
                 G[j] = _en(Vf, h, uj[j]) + corrido[j] * queda
-            # La bolsa que se achica: de s1 a p*, con lo que todavía no pasó.
-            s2 = s_tip - ut + s_ent + o
+            # La bolsa que se achica: de s1 a p*, con lo que todavía no pasó: el nodo que está en p*
+            # es el que va s_tip − ut detrás de la punta (σ, sin el depósito: con depósito, como en
+            # el as de guía en el árbol, la curva se estiraba hasta pasar la punta).
+            s2 = s_tip - ut + s_ent
             curva = ~prefijo & ~enhebrado
             if curva.any():
                 largo = s2 - cinta.s1
