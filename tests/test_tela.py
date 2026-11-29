@@ -110,3 +110,21 @@ def test_deformable_tiene_el_formato_acordado():
     assert d["uv"].dtype == np.float32 and d["uv"].shape == (len(m.P), 2)
     assert d["pos"].dtype == np.float32 and d["pos"].shape == (2, len(m.P), 3)
     assert len(d["ojales"]) == 8
+
+
+def test_la_fila_de_la_cumbrera_queda_sobre_su_riel():
+    # La fila del medio de la tela sobre una cuerda a lo largo de x; una esquina tira hacia abajo de
+    # un solo lado. Con los cilindros solos, la fila resbalaba por el costado de la cuerda.
+    m = _chica()
+    t = T.Tela.colocar(m, origen=[-30.0, -30.0, 41.0], eje_u=[1, 0, 0], eje_v=[0, 1, 0])
+    fila = np.array([m.vertice(m.n // 2, j) for j in range(m.n)])
+    assert np.allclose(t.x[fila, 1], 0.0)
+    xs = np.linspace(-80, 80, 641)
+    linea = np.column_stack([xs, np.zeros_like(xs), np.full_like(xs, 40.0)])
+    q = t.x[m.ojales()[0][0]].copy()
+    t.pegadas.append(T.Pegada(m.ojales()[0][0], lambda s: q + np.array([0.0, 0.0, -30.0]) * min(1.0, s), fuerza=5.0))
+    for _ in range(60):
+        X = t.cuadro([T.Cilindros(linea), T.Riel(fila, linea)])
+    dentro = np.abs(X[fila, 0]) < 28.0
+    assert np.all(X[fila[dentro], 2] >= 40.0 + 0.5 + T.GROSOR - 0.05)
+    assert np.all(np.abs(X[fila, 1]) < 1.0)

@@ -743,17 +743,24 @@ def _en_el_toldo(m, doblado: bool) -> np.ndarray:
     return np.column_stack([x, y, z])
 
 
-def _cumbrera(x):
-    """La cumbrera como cilindros para la tela: la cuerda simulada y, de su punta hasta el árbol B,
-    la cuerda quieta de T22c, recta."""
-    from .fisica.tela import Cilindros
+def _cumbrera(x, fila=None):
+    """La cumbrera para la tela: la cuerda simulada y, de su punta hasta el árbol B, la cuerda quieta
+    de T22c, recta, como cilindros; y con `fila` (los vértices del doblez del toldo), también como el
+    riel en que se apoya esa fila (`tela.Riel`): el primer tramo de la cumbrera, del nudo a su punta,
+    y la cuerda quieta."""
+    from .fisica.tela import Cilindros, Riel
     x = np.asarray(x, float)
-    sim = x
     p0 = x[0]
     fin = np.array([ARBOL_B[0], ARBOL_B[1], CUMBRERA_Z])
     L = float(np.linalg.norm(fin - p0))
     recta = p0 + np.linspace(0.0, 1.0, int(math.ceil(L / 0.25)) + 1)[:, None] * (fin - p0)
-    return Cilindros(np.vstack([sim, recta]))
+    out = [Cilindros(np.vstack([x, recta]))]
+    if fila is not None:
+        # El primer tramo de la cumbrera: del nodo 0 hacia el nudo, mientras x baja.
+        k = int(np.argmax(np.diff(x[:, 0]) >= 0)) if np.any(np.diff(x[:, 0]) >= 0) else len(x) - 1
+        tramo = x[:k + 1][::-1]
+        out.append(Riel(fila, np.vstack([tramo, recta[1:]])))
+    return out
 
 
 def toldo(cuerda, prusik: int, f_colocar: int, f_viento: int, semilla: int = 3):
@@ -810,6 +817,9 @@ def toldo(cuerda, prusik: int, f_colocar: int, f_viento: int, semilla: int = 3):
             return p
         return meta
 
+    # La fila del doblez (la diagonal u = v del ojal 0 al 2) se apoya en la cumbrera desde que bajan.
+    fila = np.array([m.vertice(i, i) for i in range(m.n)])
+    f_bajar = cuadro0(inicio["bajar"])
     tela.pegadas = [Pegada(oj[0], mano(0)), Pegada(oj[2], mano(2)),
                     Pegada(oj[1], mano(1), FUERZA_LADO), Pegada(oj[3], mano(3), FUERZA_LADO)]
     pos = [X0.copy() for _ in range(min(f_colocar, len(cuerda)) + 1)]
@@ -825,7 +835,7 @@ def toldo(cuerda, prusik: int, f_colocar: int, f_viento: int, semilla: int = 3):
         if f == f_viento:
             t0 = tela.t
             tela.viento = Viento(np.array(VIENTO), rafagas(t0, VIENTO_SUBE, VIENTO_MAX, semilla))
-        pos.append(tela.cuadro([_cumbrera(cuerda[f])]))
+        pos.append(tela.cuadro(_cumbrera(cuerda[f], fila if f >= f_bajar else None)))
     fases = {"colocar el toldo": (f_colocar, cuadro0(t_fin["bajar"])),
              "tensar el toldo": (cuadro0(t_fin["bajar"]), fin_colocar)}
     return m, pos, fases

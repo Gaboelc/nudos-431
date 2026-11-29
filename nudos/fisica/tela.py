@@ -52,6 +52,8 @@ K_DOBLAR = 0.05                  # N/d: entre un vértice y el que está a dos d
 GROSOR = 0.15                    # d: lo que la tela queda afuera de lo que toca (1 mm de lona y margen)
 K_CONTACTO = 2000.0              # N/d
 K_PEGADA = 400.0                 # N/d: la esquina pegada a su meta
+K_LADO = 2.0                     # N/d: lo que la cumbrera tiene centrada la fila que se apoya en ella
+LADO_RIEL = 3.0                  # d: más de esto de lado, la fila ya no se apoya en la cumbrera
 AIRE = 1e-4                      # N·s/d por vértice: el aire que frena la tela (cae a 1 m/s)
 FPS = 60
 SUBPASOS = 4
@@ -160,6 +162,30 @@ class Cilindros:
         from scipy.spatial import cKDTree
         self.puntos = np.asarray(self.puntos, float)
         self.arbol = cKDTree(self.puntos)
+
+
+@dataclass
+class Riel:
+    """Una cuerda tensa sobre la que se apoya una fila de vértices de la tela, como la cumbrera bajo
+    el doblez del toldo. Con los cilindros solos, la fila (un vértice cada 19 d, sobre una cuerda de
+    un diámetro) resbalaba por el costado de la cuerda antes de que los lados del toldo se tensaran, y
+    la tela quedaba colgando por debajo, atravesada por la cuerda. Sobre el riel, cada vértice de la
+    fila queda encima de la cuerda (`radio` + GROSOR sobre su eje, con el resorte de contacto) mientras
+    no se aparte más de LADO_RIEL, y un resorte de lado suave (`lado`) la tiene centrada: hace lo que
+    el roce de la cuerda con la tela. `puntos` (k, 3) es la cuerda, en orden a lo largo de x."""
+    vertices: np.ndarray
+    puntos: np.ndarray
+    radio: float = 0.5
+    lado: float = K_LADO
+
+    def __post_init__(self):
+        self.vertices = np.asarray(self.vertices, int)
+        self.puntos = np.asarray(self.puntos, float)
+
+    def en(self, x) -> tuple[np.ndarray, np.ndarray]:
+        """La y y la z de la cuerda en cada x."""
+        P = self.puntos
+        return np.interp(x, P[:, 0], P[:, 1]), np.interp(x, P[:, 0], P[:, 2])
 
 
 @dataclass
@@ -281,6 +307,25 @@ def _contacto(x, cilindros: list[Cilindros]):
         vs.append(dentro)
         Bs.append(B)
     for c in cilindros:
+        if isinstance(c, Riel):
+            v = c.vertices
+            P = c.puntos
+            sobre = v[(x[v, 0] >= P[0, 0]) & (x[v, 0] <= P[-1, 0])]
+            if not len(sobre):
+                continue
+            yl, zl = c.en(x[sobre, 0])
+            dy = x[sobre, 1] - yl
+            h = zl + c.radio + GROSOR - x[sobre, 2]
+            debajo = (h > 0) & (np.abs(dy) < LADO_RIEL)
+            E += 0.5 * K_CONTACTO * float(np.sum(h[debajo] ** 2)) + 0.5 * c.lado * float(np.sum(dy ** 2))
+            g[sobre[debajo], 2] -= K_CONTACTO * h[debajo]
+            g[sobre, 1] += c.lado * dy
+            B = np.zeros((len(sobre), 3, 3))
+            B[:, 1, 1] = c.lado
+            B[debajo, 2, 2] = K_CONTACTO
+            vs.append(sobre)
+            Bs.append(B)
+            continue
         alcance = c.radio + GROSOR
         dist, cual = c.arbol.query(x, distance_upper_bound=alcance)
         toca = np.flatnonzero(np.isfinite(dist) & (dist > 1e-9))
