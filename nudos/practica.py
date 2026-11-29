@@ -495,6 +495,63 @@ def atar_en_el_mundo(esc: Escena, tr, x0, B, solido: Arbol) -> Atado:
     return Atado(B.n, tr.modo, X, fases, fallas, medidas)
 
 
+def atar_seguido(esc: Escena, tramos: list, poses: list, x0, solido: Arbol) -> list[Atado]:
+    """Los tramos (planeados en el plano del apoyo, cada uno de su pose A a la B de `poses`) atados
+    con el motor en el mundo en un solo tramo, uno detrás del otro, desde la cuerda x0. Entre dos
+    pasos no hay acercamiento a la pose: con él, lo que cuelga quedaba quieto unos cuadros mientras
+    lo apoyado se acercaba, y al seguir arrancaba de golpe (un brinco al empezar cada paso). Cada
+    paso se comprueba en su último cuadro como en `atar_en_el_mundo`: lo apoyado cerca de su pose y
+    la secuencia de la ficha; y todos los cuadros, como los del video. Da un `Atado` por paso."""
+    import time
+
+    from .animar import LIMITE_FIN
+    from .cruces import encontrar_cruces, secuencia_obtenida
+    from .fisica.atar import comprobar, seguir
+    t0 = time.time()
+    guia, cortes = [], []
+    for k, tr in enumerate(tramos):
+        g = [esc.al_mundo(c) for c in tr.guia]
+        guia += g if k == 0 else g[1:]
+        cortes.append(len(guia) - 1)
+    c = seguir(np.asarray(x0, float), guia, solido)
+    fallas_todo = comprobar(c.X, solido, medio=c.medio)
+    out = []
+    desde = 0
+    for k, (tr, B, hasta) in enumerate(zip(tramos, poses, cortes)):
+        X = list(c.X[desde:hasta + 1])
+        x = X[-1]
+        Bm = esc.mundo(B.X)
+        apoyado = esc.apoyado(B.X) >= 1.0
+        fallas = []
+        d = float(np.max(np.linalg.norm(x[apoyado] - Bm[apoyado], axis=1)))
+        if d > LIMITE_FIN:
+            fallas.append(f"Paso {B.n}: al final la cuerda queda a {d:.2f} d de la pose; el máximo es {LIMITE_FIN}.")
+        if B.esperada is not None:
+            a, b = B.tramo_ficha()
+            xs = x[a:b + 1]
+            obtenida = secuencia_obtenida(xs, B.h, encontrar_cruces(xs, B.h), None)
+            if list(obtenida) != list(B.esperada):
+                fallas.append(f"Paso {B.n}: al terminar de atarlo, la secuencia es {' '.join(obtenida)} "
+                              f"y la declarada, {' '.join(B.esperada)}.")
+        # Las fallas de `comprobar` dicen su cuadro: van con el paso en que caen.
+        for f in fallas_todo:
+            i = int(f.split(":")[0].split()[-1]) if f.startswith("cuadro") else -1
+            if desde < i <= hasta or (k == 0 and i == 0):
+                fallas.append(f"Paso {B.n}: {f}")
+        nominal = (len(B.X) - 1) * B.h
+        largos = np.array([float(np.sum(np.linalg.norm(np.diff(y, axis=0), axis=1))) for y in X]) / nominal
+        if largos.min() < 0.995 or largos.max() > 1.005:
+            fallas.append(f"Paso {B.n}: el largo de la cuerda va de {largos.min():.4f} a {largos.max():.4f} "
+                          "del nominal; el máximo es ±0,5 %.")
+        medidas = {"cuadros_guia": hasta - desde + 1, "distancia_final": round(d, 4),
+                   "largo": (round(float(largos.min()), 4), round(float(largos.max()), 4))}
+        out.append(Atado(B.n, tr.modo, X, dict(tr.fases), fallas, medidas))
+        desde = hasta
+    out[-1].medidas["segundos"] = round(time.time() - t0, 1)
+    out[-1].medidas["newton"] = c.newton
+    return out
+
+
 # --------------------------------------------------------------------------
 # Rodear el tronco
 # --------------------------------------------------------------------------
@@ -820,11 +877,12 @@ def atar_y_tensar(spec, modelo, aviso=print):
     X, fases, fallas, medidas = [], {}, [], {}
     agregar = _juntar(X, fases, fallas, medidas)
     X.append(colgada(esc, P0))
-    for nombre, (A, B), tr in [("rodear el tronco", (P0, poses[0]), tr0)] + [
-            (f"paso {B.n}", (A, B), None) for A, B in zip(poses[:-1], poses[1:])]:
-        t = time.time()
-        a = atar_en_el_mundo(esc, tr or _tramo_de(A, B), X[-1], B, sol)
-        if tr is tr0:
+    t = time.time()
+    tramos = [tr0] + [_tramo_de(A, B) for A, B in zip(poses[:-1], poses[1:])]
+    atados = atar_seguido(esc, tramos, poses, X[-1], sol)
+    for a, B in zip(atados, poses):
+        nombre = "rodear el tronco" if B.n == poses[0].n and a is atados[0] else f"paso {B.n}"
+        if a is atados[0]:
             # Lo primero del tramo es la cuerda que se asienta colgando: no se ve.
             nc = tr0.fases["colgar"][1]
             fases["colgar"] = (0, nc)
@@ -832,7 +890,8 @@ def atar_y_tensar(spec, modelo, aviso=print):
             agregar(nombre, a.X[nc:], a.fallas, a.medidas)
         else:
             agregar(nombre, a.X, a.fallas, a.medidas)
-        aviso(f"  {nombre}: {len(a.X)} cuadros, {len(a.fallas)} fallas, {time.time() - t:.0f} s")
+        aviso(f"  {nombre}: {len(a.X)} cuadros, {len(a.fallas)} fallas")
+    aviso(f"  el atado: {time.time() - t:.0f} s")
     t = time.time()
     u = tensar(esc, X[-1], sol)
     agregar("tensar la cumbrera", u.X, u.fallas, u.medidas)
