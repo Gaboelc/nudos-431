@@ -38,7 +38,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import aspecto as asp  # noqa: E402
 import escena as e  # noqa: E402
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
-from nudos.utileria import Tronco  # noqa: E402
+from nudos.utileria import Tronco, cumbrera_como_arista  # noqa: E402
 
 CAPTURA = 212.5          # d: la altura desde donde se tomó el HDRI del campamento (1,7 m)
 LEJOS = (3000.0, 6000.0)  # d: de 25 a 50 m, la tierra pasa de la de luz a la del HDRI tal cual
@@ -962,15 +962,44 @@ def taza(o, a):
     return ob
 
 
+def malla_tela(nombre, V, caras, uv, pliegues=()):
+    """Una tela de caras de 3 o 4 vértices, con su uv por vértice y las aristas `pliegues` marcadas
+    para que el suavizado no las redondee."""
+    V = np.asarray(V, np.float32)
+    plano = np.array([i for f in caras for i in f], np.int32)
+    inicio = np.cumsum([0] + [len(f) for f in caras[:-1]]).astype(np.int32)
+    m = bpy.data.meshes.new(nombre)
+    m.vertices.add(len(V))
+    m.vertices.foreach_set("co", V.ravel())
+    m.loops.add(len(plano))
+    m.loops.foreach_set("vertex_index", plano)
+    m.polygons.add(len(caras))
+    m.polygons.foreach_set("loop_start", inicio)
+    m.update(calc_edges=True)
+    m.uv_layers.new(name="UVMap").data.foreach_set("uv", np.asarray(uv, np.float32)[plano].ravel())
+    m.polygons.foreach_set("use_smooth", np.ones(len(caras), dtype=bool))
+    if pliegues:
+        indice = {tuple(sorted(ed.vertices)): ed.index for ed in m.edges}
+        valores = np.zeros(len(m.edges), np.float32)
+        for p in pliegues:
+            valores[indice[tuple(sorted(p))]] = 1.0
+        capa = m.attributes.get("crease_edge") or m.attributes.new("crease_edge", "FLOAT", "EDGE")
+        capa.data.foreach_set("value", valores)
+    return m
+
+
 def lona(o, a):
     """Una lona quieta (la forma de numpy; si se mueve, la tela del motor): suavizada con Catmull-Clark
-    sin redondear las esquinas y de una sola cara, para que la luz pase."""
+    sin redondear las esquinas, con la cumbrera como pliegue (si el suavizado la baja, la cuerda se ve a
+    través de la tela) y de una sola cara, para que la luz pase."""
     z = np.load(o["malla"])
-    ob = objeto(o["nombre"], malla(o["nombre"], z["vertices"], z["caras"], z["uv"]),
+    caras, cumbrera = cumbrera_como_arista(z["caras"], z["uv"])
+    ob = objeto(o["nombre"], malla_tela(o["nombre"], z["vertices"], caras, z["uv"], cumbrera),
                 [material_lona("lona-" + o["nombre"], o["color"], o.get("lado", 375.0), o.get("ojal_borde", 3.5))])
     s = ob.modifiers.new("suave", "SUBSURF")
     s.levels = s.render_levels = 2
     s.boundary_smooth = "PRESERVE_CORNERS"
+    s.use_creases = True
     return ob
 
 

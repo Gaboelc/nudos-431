@@ -369,6 +369,47 @@ def toldo(esquinas, lado: float, n: int, cumbrera: dict, ancho: float, pasos: in
     return X, caras, np.column_stack([u.ravel(), v.ravel()])
 
 
+def cumbrera_como_arista(caras, uv, tol: float = 1e-6):
+    """Las caras de una tela con la cumbrera (la diagonal u = v de su uv, de `ojal-0` a `ojal-2`) como
+    una cadena de aristas, y esas aristas, para marcarlas como pliegue al suavizar: la tela queda
+    0,65 d sobre el eje de la cuerda, y si el suavizado baja la cumbrera, la cuerda se ve a través de
+    ella (T21e lo avisó, y pasaba). Un cuadrilátero que cruza la cumbrera se parte en dos triángulos a
+    lo largo de ella; dos triángulos que la cruzan, con su arista común fuera de ella, la voltean."""
+    uv = np.asarray(uv, float)
+    cumbre = np.abs(uv[:, 0] - uv[:, 1]) < tol
+    salida, tris = [], []
+    for f in (list(map(int, f)) for f in caras):
+        if len(f) == 4:
+            a, b, c, d = f
+            if cumbre[a] and cumbre[c]:
+                salida += [(a, b, c), (a, c, d)]
+            elif cumbre[b] and cumbre[d]:
+                salida += [(b, c, d), (b, d, a)]
+            else:
+                salida.append(tuple(f))
+        else:
+            tris.append(tuple(f))
+    # Los triángulos: cada arista (p, q) fuera de la cumbrera cuyos vértices opuestos (r, s) están en
+    # ella se voltea a (r, s), sin cambiar el sentido de las caras.
+    lado = {}
+    for k, (p, q, r) in enumerate(tris):
+        for x, y, z in ((p, q, r), (q, r, p), (r, p, q)):
+            lado[(x, y)] = (k, z)
+    hecho = set()
+    for (p, q), (k, r) in list(lado.items()):
+        if k in hecho or (q, p) not in lado:
+            continue
+        j, s = lado[(q, p)]
+        if j in hecho or cumbre[p] or cumbre[q] or not (cumbre[r] and cumbre[s]):
+            continue
+        tris[k], tris[j] = (p, s, r), (s, q, r)
+        hecho.update((k, j))
+    salida += tris
+    aristas = sorted({tuple(sorted((x, y))) for f in salida for x, y in zip(f, f[1:] + f[:1])
+                      if cumbre[x] and cumbre[y]})
+    return salida, aristas
+
+
 def punto_uv(X: np.ndarray, n: int, u: float, v: float):
     """El punto y la normal de la tela (n × n nodos en el orden de `toldo`) en la uv (u, v)."""
     G = X.reshape(n, n, 3)

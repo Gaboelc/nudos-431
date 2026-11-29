@@ -76,6 +76,30 @@ def test_el_toldo_queda_tenso_en_rombo_sobre_la_cumbrera(lugares):
     assert 0.97 < camino / (z["lado"] * math.sqrt(2)) < 1.0
 
 
+def test_la_cumbrera_de_la_tela_es_una_cadena_de_aristas():
+    n = 5
+    i, j = np.meshgrid(np.arange(n), np.arange(n), indexing="ij")
+    uv = np.column_stack([i.ravel() / (n - 1), j.ravel() / (n - 1)])
+    quads = [[p * n + q, (p + 1) * n + q, (p + 1) * n + q + 1, p * n + q + 1]
+             for p in range(n - 1) for q in range(n - 1)]
+    caras, aristas = u.cumbrera_como_arista(quads, uv)
+    # Los cuatro cuadriláteros que cruzan la diagonal se parten en dos triángulos a lo largo de ella.
+    assert len(caras) == len(quads) + (n - 1)
+    assert aristas == [(k * n + k, (k + 1) * n + k + 1) for k in range(n - 1)]
+    # Con triángulos que la cruzan (la arista común fuera de la cumbrera), se voltea esa arista.
+    tris = []
+    for f in quads:
+        a, b, c, d = f
+        tris += [(a, b, d), (b, c, d)]
+    caras_t, aristas_t = u.cumbrera_como_arista(tris, uv)
+    assert aristas_t == aristas and len(caras_t) == len(tris)
+    def area(a, b, c):   # con signo: positiva si la cara conserva su sentido
+        (x1, y1), (x2, y2) = uv[b] - uv[a], uv[c] - uv[a]
+        return 0.5 * (x1 * y2 - y1 * x2)
+    assert all(area(*f) > 0 for f in caras_t)
+    assert sum(area(*f) for f in caras_t) == pytest.approx(1.0)
+
+
 def test_los_ojales_van_donde_los_pone_el_motor():
     e = u.OJAL_BORDE / 375.0
     uv = u.uv_ojales(375.0)

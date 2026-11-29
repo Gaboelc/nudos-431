@@ -1293,6 +1293,15 @@ Gabriel aprobó el diseño el 28 nov, con la primera tanda en el as de guía (el
       - Las cuerdas del poste y del árbol C salen, en cada cuadro, de los vértices de los ojales 1 y 3.
       - La tela no tiene grosor: los 0,15 d del motor son solo la distancia a lo que toca. Tiene 31 × 31 vértices y 1800 triángulos, con la misma topología en todos los cuadros.
       - Esa malla alcanza: el render la suaviza (Catmull-Clark, sin redondear las esquinas), y las arrugas finas y el tejido van en el sombreado.
+    - **Lo que entrega T21e del as de guía en el árbol** (28 nov; en su rama, `nudos/practica.py`; la corrida entera del motor tarda unas 2 h). Es la pieza «aplicacion» de `prueba-falla` (`build/falla/as-de-guia`, `prueba_falla.cargar`):
+      - `X`: la cuerda simulada, 1303 nodos a 60 cuadros por segundo, en el mundo (en d, con la tierra en z = 0). El nodo 0 es la punta hacia el árbol B: está en x ≈ −217 mientras se ata, y al tensar la cumbrera se tira hacia +x con hasta 100 N. `hacia` es (1, 0, 0): la cuerda quieta de la utilería sale del nodo 0 hacia B;
+      - `prusik`: el nodo más cercano a x = −260 con la cumbrera tensa. `ojal-0` lo sigue en cada cuadro, 1,2 d más arriba;
+      - `deformables["toldo"]`: `pos` (cuadros, 961, 3) en el npz (`aplicacion-toldo-pos`), e `idx`, `uv` y `ojales` en el json, con la uv y el orden acordados. Antes de «colocar el toldo», la lona está doblada a lo largo de la diagonal de la cumbrera, en la tierra, de y = 40 a y = 300;
+      - las fases: colgar (no se muestra: la cuerda se asienta), rodear el tronco (termina en la pose del paso 1), del paso 2 al 7, tensar la cumbrera, colocar el toldo, tensar el toldo, quitar el apoyo y el viento;
+      - el foco: (−344, 0, 237) es el eje del tronco. El cuerpo del nudo queda en (−318, 0, 237), con la gaza alrededor del tronco a z ≈ 237.
+    - **La cumbrera de la tela, como pliegue** (lo avisó T21e). La fila de la cumbrera (la diagonal de `ojal-0` a `ojal-2`) queda 0,65 d sobre el eje de la cuerda, y el suavizado la bajaba: la cuerda se veía a través de la lona a todo lo largo, y pasaba en la página de prueba.
+      - `cumbrera_como_arista` hace de la diagonal una cadena de aristas: parte los cuadriláteros que la cruzan, o voltea la arista común de dos triángulos.
+      - `render/blender/utileria.py` marca esa cadena como pliegue (`crease_edge`), y Catmull-Clark no la redondea.
     - **En (a), la punta de la cumbrera en B la pone la utilería:** una cuerda quieta desde el último nodo que simula el motor (unos 130 d después del nudo), recta si está tensa, hasta una copia del tensor en el árbol B. Mientras no exista el tensor con el radio del árbol, va una vuelta con dos cotes simples.
     - **El prusik de la esquina en −x** queda sobre la cuerda que simula el motor: T21e da el índice de su nodo, y la utilería pone ahí, en cada cuadro, la copia del prusik a 2/3 de escala. La gruesa de su ficha es de 12 mm y la cumbrera del as de guía de 8 mm, así que el cordino queda de 5,3 mm.
     - **El roce con la tierra** es, por ahora, el de la madera.
