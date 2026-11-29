@@ -60,6 +60,7 @@ class Estado:
         self.mat = {}
         self.modelos = {}
         self.excluir = []
+        self.objetos = {}     # nombre del catálogo → [(objeto de Blender, su matriz en su lugar)]
         self.rng = np.random.default_rng(semilla)
 
 
@@ -1050,7 +1051,9 @@ def armar(escena, a: dict, lugar: dict, carpeta: str) -> None:
     asp.mundo_campamento({"az": 0.0}, a, a["hdri"])
     tierra(escena, a, lugar["sol"], carpeta)
     for o in lugar["objetos"]:
+        antes = set(bpy.data.objects)
         CONSTRUYE[o["tipo"]](o, a)
+        S.objetos[o["nombre"]] = [(ob, ob.matrix_world.copy()) for ob in bpy.data.objects if ob not in antes]
     mats = {}
     for c in lugar["cuerdas"]:
         if c["estilo"] not in mats:
@@ -1081,9 +1084,25 @@ def cuadros(escena, a: dict, lugar: dict) -> None:
         s.levels = s.render_levels = 2
         s.boundary_smooth = "PRESERVE_CORNERS"
         s.use_creases = True
-    mats, cuerdas = {}, {}
+    mats, cuerdas, juntas = {}, {}, []
     for t in c["trabajos"]:
         inicio = time.time()
+        # Lo que mueve el motor (la mesa en la cámara rápida): cada objeto, desde su lugar.
+        for nombre, M in (t.get("movimientos") or {}).items():
+            for ob, base in S.objetos.get(nombre, []):
+                ob.matrix_world = Matrix(M) @ base
+        for j, J in enumerate(t.get("juntas") or []):
+            if j == len(juntas):
+                juntas.append(None)
+            if J is None:
+                if juntas[j] is not None:
+                    juntas[j].hide_render = True
+                continue
+            if "real" not in mats:
+                mats["real"] = asp.materiales(a, "real", "real-ambar", "-real")
+            juntas[j] = asp.poner_cuerda(f"junta-{j}", J["malla"], mats["real"], True, juntas[j])
+            juntas[j].hide_render = False
+            juntas[j].matrix_world = Matrix(J["matriz"])
         if tela is not None:
             tela.data.vertices.foreach_set("co", np.load(t["toldo"]).astype(np.float32).ravel())
             tela.data.update()

@@ -776,7 +776,7 @@ def preparar(l: Lugar, carpeta: Path, aviso=print, dinamico: bool = False) -> di
         if l.clave == "comedor":
             lista += _cuerdas_comedor(l, ojales)
     cuerdas = [malla_cuerda(c.nombre, c.puntos, carpeta, c.grosor, c.estilo) for c in lista]
-    for nombre, slug, estilo, matrices in l.copias:
+    for nombre, slug, estilo, matrices in ([] if dinamico else l.copias):
         X, h = apretado(slug, aviso=aviso)
         m = malla_trenza(X, tramos=_tramos(len(X), h, None, True), sub=4, lados=72, mosaico=ESTILOS[estilo].mosaico)
         ruta = carpeta / f"{nombre}.npz"
@@ -790,7 +790,7 @@ def preparar(l: Lugar, carpeta: Path, aviso=print, dinamico: bool = False) -> di
 # --------------------------------------------------------------------------
 # Con los cuadros del motor: la aplicación de un nudo en su lugar
 # --------------------------------------------------------------------------
-LUGAR_DE = {"as-de-guia": "comedor"}     # el lugar de la aplicación de cada nudo (de los pilotos)
+LUGAR_DE = {"as-de-guia": "comedor", "amarre-cuadrado": "cocina"}   # el lugar de la aplicación (pilotos)
 COMBA_FLOJA = 25.0       # d: lo que cuelga la cumbrera hasta B mientras se ata el nudo
 COMBA_TENSA = 1.5        # d: y ya tensa
 
@@ -803,7 +803,18 @@ def cargar_aplicacion(carpeta: Path, nombre: str = "aplicacion") -> dict:
     se lee en un solo lugar."""
     from .prueba_falla import cargar
     carpeta = Path(carpeta)
-    return cargar(carpeta.name, carpeta.parent)[nombre]
+    ap = cargar(carpeta.name, carpeta.parent)[nombre]
+    # La mesa (T21e): las juntas y los movimientos van en el npz. Si el lector de main todavía da solo
+    # sus nombres, se leen aquí con las mismas claves que el de T21e.
+    if (ap.get("juntas") and isinstance(ap["juntas"][0], str)) or (
+            ap.get("movimientos") and not isinstance(ap["movimientos"], dict)):
+        with np.load(carpeta / "cuadros.npz") as z:
+            if ap.get("juntas") and isinstance(ap["juntas"][0], str):
+                ap["juntas"] = [{"nombre": n, "matriz": z[f"{nombre}-junta-{k}-matriz"],
+                                 "atado": z[f"{nombre}-junta-{k}-atado"]} for k, n in enumerate(ap["juntas"])]
+            if ap.get("movimientos") and not isinstance(ap["movimientos"], dict):
+                ap["movimientos"] = {n: z[f"{nombre}-mov-{n}"] for n in ap["movimientos"]}
+    return ap
 
 
 def comba_cumbrera(ap: dict, k: int) -> float:
@@ -849,6 +860,20 @@ def cuadros_clave(ap: dict) -> list[tuple[int, str, str]]:
     """Los cuadros de la página de prueba de la aplicación: (cuadro, toma, título), al final de cada
     fase que se ve, y uno a la mitad de «colocar el toldo» y del viento."""
     f = ap["fases"]
+    n = ap.get("cuadros_escena") or ap["cuadros"]
+    if "pata explicada" in f:     # la mesa del amarre cuadrado, en la cámara rápida
+        # «junta-j»: la toma de cerca de la junta j (en el orden de `cocina()`: la 0 es la pata explicada
+        # con su travesaño largo, la 2, la otra pata del mismo costado).
+        lista = [((f["pata explicada"][0] + f["pata explicada"][1]) // 2, "junta-0", "Se ata la pata que se explica"),
+                 (f["pata explicada"][1], "junta-0", "La pata explicada, atada"),
+                 ((f["la otra pata"][0] + f["la otra pata"][1]) // 2, "junta-2", "La otra pata, en cámara rápida"),
+                 (f["parar el costado"][1], "mesa", "Un costado, parado"),
+                 (f["el otro costado"][1], "mesa", "El otro costado, atado acostado"),
+                 (f["parar el otro costado"][1], "mesa", "Los dos costados, parados"),
+                 (f["travesano-corto-2"][1], "mesa", "Los travesaños cortos"),
+                 ((f["tablero"][0] + f["tablero"][1]) // 2, "mesa", "Se pone el tablero"),
+                 (n - 1, "mesa", "La mesa armada, con las ollas")]
+        return [(min(k, n - 1), t, titulo) for k, t, titulo in lista]
     lista = [(f["rodear el tronco"][1], "nudo", "Rodeó el tronco"),
              (f["paso 4"][1], "nudo", "El paso 4"),
              (f["paso 7"][1], "nudo", "El as de guía atado"),
@@ -868,14 +893,83 @@ TOMAS_APLICACION = {
                                                     "giro": 70.0}, fov=38.0),
         "toldo": Toma("toldo", "", "", camara={"pos": (-660.0, 560.0, 205.0), "mira": (-30.0, 30.0, 170.0)}, fov=40.0),
     },
+    "cocina": {
+        # La junta que se está atando (su `mira` la da cada cuadro) y la mesa entera, con el costado que se
+        # ata acostado 260 d más allá en x.
+        "junta": Toma("junta", "", "", cerca={"mira": (0.0, 0.0, 0.0), "dist": 95.0, "elev": 28.0, "giro": 30.0},
+                      fov=34.0),
+        "mesa": Toma("mesa", "", "", camara={"pos": (-120.0, -520.0, 260.0), "mira": (90.0, 0.0, 40.0)}, fov=40.0),
+    },
 }
+
+
+def _tramos_mano(n: int, h: float) -> list:
+    """Los tramos de una cuerda que todavía sale de la mano: la cinta solo en la punta de partida."""
+    from .prueba_atar import REMATE
+    T = n - 1
+    w0 = min(T, int(round(REMATE / h)))
+    return [t for t in ([0, w0, 2], [w0, T, 0]) if t[1] > t[0]]
+
+
+def _junta_activa(ap: dict, k: int, ventana: int = 30):
+    """La junta que se está atando en el cuadro k (su cuadro del amarre cambia), o None."""
+    ultimo = len(ap["X"]) - 1
+    for j, J in enumerate(ap["juntas"]):
+        a = J["atado"]
+        if 0 <= a[k] < ultimo and a[max(k - ventana, 0)] != a[k]:
+            return j
+    return None
+
+
+def _preparar_cuadros_mesa(l: Lugar, ap: dict, cuadros, carpeta: Path) -> dict:
+    """Los cuadros de la mesa en la cámara rápida (T21e): la matriz de cada objeto que se mueve y, en
+    cada una de las 8 juntas, el cuadro del amarre de la pata explicada que le toca (cortado donde sale
+    de la mano, `visible`) con su matriz. La malla de cada cuadro del amarre se arma una sola vez."""
+    from .animar import cuerda_visible
+    from .blender import guardar_trenza, malla_trenza
+    from .prueba_atar import _tramos
+    from .trenza import ESTILOS
+    X, vis = ap["X"], ap.get("visible")
+    h = float(np.mean(np.linalg.norm(np.diff(np.asarray(X[-1], float), axis=0), axis=1)))
+    mallas = {}
+
+    def malla_de(i: int) -> str:
+        if i not in mallas:
+            Xi = np.asarray(X[i], float)
+            Xv, _ = cuerda_visible(Xi, h, None if vis is None else vis[i])
+            tramos = _tramos(len(Xv), h, None, True) if len(Xv) >= len(Xi) else _tramos_mano(len(Xv), h)
+            m = malla_trenza(Xv, tramos=tramos, sub=3, lados=64, mosaico=ESTILOS["real"].mosaico)
+            ruta = carpeta / f"amarre-{i:05d}.npz"
+            guardar_trenza(m, ruta)
+            mallas[i] = str(ruta)
+        return mallas[i]
+
+    trabajos = []
+    for k, toma, titulo in cuadros:
+        juntas = []
+        for J in ap["juntas"]:
+            i = int(J["atado"][k])
+            juntas.append(None if i < 0 else {"malla": malla_de(i), "matriz": np.asarray(J["matriz"][k], float).tolist()})
+        t = {"k": k, "toma": toma, "titulo": titulo, "cuerdas": [], "juntas": juntas,
+             "movimientos": {n: np.asarray(M[k], float).tolist() for n, M in ap["movimientos"].items()}}
+        if toma.startswith("junta"):
+            j = int(toma.split("-")[1]) if "-" in toma else _junta_activa(ap, k)
+            t["toma"] = "junta" if j is not None else "mesa"
+            if j is not None:
+                t["mira"] = (np.asarray(ap["juntas"][j]["matriz"][k], float)[:3, 3] + [0.0, 0.0, 2.0]).tolist()
+        trabajos.append(t)
+    return {"toldo": None, "trabajos": trabajos}
 
 
 def preparar_cuadros(l: Lugar, ap: dict, cuadros, carpeta: Path) -> dict:
     """Lo que cambia en cada cuadro de la aplicación, para render/blender/utileria.py (`cuadros`): la
     cuerda del motor, la cumbrera quieta que sigue de su nodo 0 hacia el árbol B (floja mientras se ata,
     tensa después), la lona del motor con sus ojales y, desde que se tensa el toldo, las cuerdas de las
-    esquinas de los lados. `cuadros`: [(cuadro, toma, título)]."""
+    esquinas de los lados. `cuadros`: [(cuadro, toma, título)]. La mesa del amarre cuadrado, con
+    sus juntas y sus movimientos, va en `_preparar_cuadros_mesa`."""
+    if ap.get("juntas"):
+        carpeta.mkdir(parents=True, exist_ok=True)
+        return _preparar_cuadros_mesa(l, ap, cuadros, carpeta)
     from .blender import guardar_trenza, malla_trenza
     from .prueba_atar import _tramos
     from .trenza import ESTILOS
@@ -992,7 +1086,10 @@ def prueba_aplicacion(carpeta_motor: Path, slug: str | None = None, destino: Pat
     cuad = preparar_cuadros(l, ap, claves, destino / "cuadros")
     tomas = TOMAS_APLICACION[l.clave]
     for t in cuad["trabajos"]:
-        t["camara"] = camara_de(l, tomas[t["toma"]])
+        toma = tomas[t["toma"]]
+        if "mira" in t and toma.cerca is not None:
+            toma = Toma(toma.nombre, "", "", cerca={**toma.cerca, "mira": tuple(t["mira"])}, fov=toma.fov)
+        t["camara"] = camara_de(l, toma)
         t["salida"] = str(destino / f"cuadro-{t['k']:05d}.png")
     datos["tomas"] = []
     datos["cuadros"] = cuad

@@ -134,7 +134,8 @@ El orden lo eligió Gabriel el 23 nov: primero las dos pruebas de concepto, en r
         - [x] El comedor del as de guía con los cuadros de T21e (29 nov): `prueba-utileria --aplicacion`, la cuerda, la cumbrera quieta hasta B, la lona que se mueve con sus ojales y las cuerdas de las esquinas
         - [x] Que T21e haga descansar la lona sobre la cumbrera entre su nodo 0 y B (29 nov: la apoyó en un riel, y la cuerda ya no se ve por encima)
         - [ ] La copia del prusik en su nodo (cómo llega su anillo al ojal 0) y la del tensor en B
-        - [ ] La mesa en la cámara rápida (`movimientos`) y la repisa con sus eslingas, cuando T21e las entregue
+        - [x] La mesa del amarre cuadrado en la cámara rápida con los cuadros de T21e (29 nov): las 8 juntas, los movimientos de cada palo, tabla y olla, y nueve cuadros clave
+        - [ ] La repisa con sus eslingas, cuando T21e la entregue
         - [ ] Que el video (T22b) llame `utileria.armar` en las escenas del campamento, con el sol del lugar
       - [ ] Los demás lugares, cada uno con su página de prueba: la tienda, el resto del comedor, la leña, el asta, los árboles, el resto de la cocina, el fogón, el arroyo y el almacén
     - [ ] Los tres pilotos en 4K y en vertical; punto de control

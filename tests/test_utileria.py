@@ -151,6 +151,42 @@ def test_lo_que_entrega_el_motor_se_carga_y_da_los_cuadros_clave(tmp_path):
     assert np.allclose(p, rejilla[4]) and np.allclose(np.abs(nor), [0.0, 0.0, 1.0])
 
 
+def test_la_mesa_del_motor_se_carga_con_sus_juntas_y_movimientos(tmp_path):
+    fases = {"pata explicada": [0, 4], "la otra pata": [4, 6], "parar el costado": [6, 8],
+             "el otro costado": [8, 10], "parar el otro costado": [10, 12], "travesano-corto-2": [12, 14],
+             "tablero": [14, 18], "ollas": [18, 19]}
+    n, escena = 5, 20
+    info = {"aplicacion": {"cuadros": n, "cuadros_escena": escena, "fases": fases, "visible": [3.0] * n,
+                           "juntas": ["pata-1+travesano-largo-1", "pata-2+travesano-largo-1"],
+                           "movimientos": ["pata-1", "olla-1"]}}
+    (tmp_path / "cuadros.json").write_text(__import__("json").dumps(info), encoding="utf-8")
+    recta = np.column_stack([np.arange(30) * 0.2, np.zeros(30), np.zeros(30)]).astype(np.float32)
+    arr = {f"aplicacion-{i:05d}": recta for i in range(n)}
+    atado = np.full(escena, -1, np.int32)
+    atado[2:] = np.minimum(np.arange(escena - 2), n - 1)
+    for k in range(2):
+        arr[f"aplicacion-junta-{k}-matriz"] = np.repeat(np.eye(4, dtype=np.float32)[None], escena, axis=0)
+        arr[f"aplicacion-junta-{k}-atado"] = atado if k == 0 else np.full(escena, -1, np.int32)
+    for nombre in ("pata-1", "olla-1"):
+        arr[f"aplicacion-mov-{nombre}"] = np.repeat(np.eye(4, dtype=np.float32)[None], escena, axis=0)
+    np.savez(tmp_path / "cuadros.npz", **arr)
+    ap = u.cargar_aplicacion(tmp_path)
+    assert [j["nombre"] for j in ap["juntas"]] == info["aplicacion"]["juntas"]
+    assert ap["juntas"][0]["matriz"].shape == (escena, 4, 4) and ap["juntas"][0]["atado"].shape == (escena,)
+    assert set(ap["movimientos"]) == {"pata-1", "olla-1"}
+    claves = u.cuadros_clave(ap)
+    assert claves[0] == (2, "junta-0", "Se ata la pata que se explica") and claves[-1][0] == escena - 1
+    assert u._junta_activa(ap, 4) == 0 and u._junta_activa(ap, 1) is None
+    cuad = u.preparar_cuadros(u.lugar("cocina"), ap, [(4, "junta-0", "atándose"), (1, "mesa", "antes")],
+                              tmp_path / "cuadros")
+    ante, primero = cuad["trabajos"][1], cuad["trabajos"][0]
+    assert ante["juntas"] == [None, None] and ante["toma"] == "mesa"
+    assert primero["juntas"][0] is not None and primero["juntas"][1] is None and primero["toma"] == "junta"
+    assert set(primero["movimientos"]) == {"pata-1", "olla-1"}
+    # Lo que se ve de la cuerda sale de la mano: la cinta, solo en la punta de partida.
+    assert u._tramos_mano(16, 0.2) == [[0, 4, 2], [4, 15, 0]]
+
+
 def test_los_ojales_van_donde_los_pone_el_motor():
     e = u.OJAL_BORDE / 375.0
     uv = u.uv_ojales(375.0)

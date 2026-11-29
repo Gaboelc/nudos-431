@@ -1589,6 +1589,21 @@ Recomiendo la medida de la escena en todos: con la de la ficha se ven falsos.
   - **La copia del prusik en su nodo** (el 316). La ficha dibuja el prusik sin anfitrión, con las puntas del cordino saliendo 25 diámetros hacia un lado, y el ojal 0 va 1,2 d sobre la cuerda: una copia tiesa atravesaría la lona. Hay que decidir cómo llega su anillo al ojal (pasado por él o con un mosquetón). Queda para el resto del comedor, donde el prusik es foco de su escena.
   - **La copia del tensor en B.** Por ahora va una vuelta.
 
+**La mesa con los cuadros del motor** (29 nov, el segundo piloto): la mesa del amarre cuadrado en la cámara rápida, como la entregó T21e (5878 cuadros de la escena, la pieza «aplicacion» de su `prueba-falla` en `build/falla/amarre-cuadrado`).
+- **Lo que trae:**
+  - `X`: los cuadros del amarre de la pata explicada en el marco de la ficha (2179), con `visible`, hasta dónde sale la cuerda de la mano;
+  - `juntas`: las 8, en el orden de `cocina()`, cada una con su matriz en cada cuadro de la escena y el cuadro de `X` que muestra (−1 antes de atarse);
+  - `movimientos`: la matriz de cada palo, tabla, olla y taza sobre su lugar (la identidad al final).
+  - El lector de T21e (`prueba_falla.cargar`) las lee en su rama. Hasta que entre a `main`, `cargar_aplicacion` las lee del npz con las mismas claves.
+- **Cómo se dibuja** (`prueba-utileria --aplicacion build/falla/amarre-cuadrado`, en `build/utileria/amarre-cuadrado/`):
+  - cada objeto se mueve con su matriz desde su lugar. `armar` recuerda los objetos de Blender de cada nombre del catálogo, porque una olla es su cuerpo y su tapa;
+  - cada junta muestra su cuadro del amarre, cortado donde sale de la mano con `animar.cuerda_visible` (como en el video, con la cinta solo en la punta de partida hasta que sale entera), con su matriz. La malla de cada cuadro del amarre se arma una sola vez;
+  - sin las copias quietas del amarre, que en la escena las da el motor.
+- **Los nueve cuadros clave:**
+  - de cerca: la pata explicada atándose y atada, y la otra pata en la cámara rápida. Cada toma de cerca dice qué junta mira; si no, miraba la que empezaba a atarse;
+  - de lejos: un costado parado, el otro atado acostado 260 d más allá, los dos parados, los travesaños cortos, el tablero que se pone y la mesa armada con las ollas.
+- **Lo que falta:** la repisa con sus eslingas, cuando T21e la entregue (en la escena de la mesa, la repisa no se mueve).
+
 #### Los repositorios sugeridos: qué se usa y por qué
 
 - **lygia (sí, en la web):** va en el visor (el relieve de la trenza en GLSL, el ruido y el tramado) y en las tarjetas animadas del video, que dibuja Edge.
