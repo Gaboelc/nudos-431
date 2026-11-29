@@ -517,3 +517,19 @@ def test_la_clausula_despues_de_una_coma():
     ps = L.palabras
     assert MO._clausula(L, 1) == ps[5].inicio and MO._clausula(L, 2) == ps[12].inicio
     assert MO._clausula(L, 3) == ps[0].inicio
+
+
+def test_en_la_mesa_la_pata_explicada_va_con_la_primera_frase_y_lo_demas_en_camara_rapida():
+    voz = ("Con amarres cuadrados se arma la mesa del campamento, uno en cada cruce. Con los mismos amarres se "
+           "hacen torres y puentes, donde sí se sube la gente: por eso cada amarre tiene que quedar firme.")
+    fases = {"pata explicada": [0, 2178], "la otra pata": [2178, 2600], "tablero": [4300, 4600], "ollas": [4600, 4788]}
+    hp = MO._horario_practica(None, {"fases": fases, "juntas": [{}]}, _locucion(voz), 80.0)
+    assert hp["mesa"] and [c for c, _ in hp["planos"]] == ["pata", "mesa"]
+    (tp, pata), = hp["segmentos"]["pata"]
+    (tm, mesa), = hp["segmentos"]["mesa"]
+    assert pata[1:4] == (0, 2178, MO.VEL_PATA) and mesa[1:4] == (2178, 4788, MO.VEL_MESA) and mesa[4]
+    corte = dict(hp["planos"])["mesa"]
+    assert corte == pytest.approx(tp + 2178 / 60 / MO.VEL_PATA + MO.PAUSA_PRACTICA) and tm > corte
+    (t1, f1), (t2, f2) = hp["frases"]
+    assert t1 < corte and t2 >= corte and t2 >= t1 + MO._fin_palabras(f1)
+    assert hp["fin"] >= tm + 2610 / 60 / MO.VEL_MESA + MO.FIN_PRACTICA - 1e-9
