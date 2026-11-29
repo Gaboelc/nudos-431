@@ -1284,10 +1284,15 @@ Gabriel aprobó el diseño el 28 nov, con la primera tanda en el as de guía (el
     - **Los ojales del toldo** van en `deformables["toldo"]["ojales"]`, con una lista de índices de vértices por ojal:
       - de `ojal-0` a `ojal-3`, las esquinas: la de la cumbrera en −x, la del lado en −y, la de la cumbrera en +x y la del lado en +y;
       - de `ojal-4` a `ojal-7`, el medio de los bordes 0-1, 1-2, 2-3 y 3-0.
-    - **El toldo armado y su uv** (28 nov, al rehacer el comedor):
-      - Las esquinas de los lados van a (0, ±240, 140), a 1,9 m de la cumbrera, y no a (0, ±190, 140) como se acordó primero: con 190 le sobraban 40 cm a la tela y colgaba como una vela.
-      - La uv va de 0 a 1, con (0, 0) en `ojal-0`, (1, 0) en `ojal-1`, (1, 1) en `ojal-2` y (0, 1) en `ojal-3`. El material pone en ella el dobladillo, los refuerzos, la costura del medio (u = ½) y las arrugas de cada ojal.
-      - La malla de 30 × 30 del motor alcanza: el render la suaviza (Catmull-Clark, sin redondear las esquinas), y las arrugas finas y el tejido van en el sombreado.
+    - **El toldo armado y su uv** (28 nov, al rehacer el comedor; T21e lo confirmó en los commits 62a79df y 7d206ed de su rama):
+      - Las manos llevan las esquinas de los lados hacia (0, ±240, 140), a 1,9 m de la cumbrera, y se detienen en su fuerza máxima, así que quedan cerca de ahí. Primero se había acordado (0, ±190, 140), pero con 190 le sobraban 40 cm a la tela y colgaba como una vela.
+      - La uv va de 0 a 1 en las esquinas de la tela: (0, 0) en la del ojal 0, (1, 0) en la del 1, (1, 1) en la del 2 y (0, 1) en la del 3. u = ½ va del ojal 4 al 6.
+      - Los ojales quedan a 3,5 d de cada borde (u o v = 0,0093), cada uno en un vértice; los de la cumbrera, en x = ±260.
+      - El material pone en la uv el dobladillo, los refuerzos, la costura del medio y las arrugas, que salen de cada ojal.
+      - `ojales` da cinco índices por ojal: su vértice y después sus vecinos, para orientarlo. El render pone cada ojal en el punto de la tela suavizada más cercano a su vértice, porque Catmull-Clark mueve un poco los vértices.
+      - Las cuerdas del poste y del árbol C salen, en cada cuadro, de los vértices de los ojales 1 y 3.
+      - La tela no tiene grosor: los 0,15 d del motor son solo la distancia a lo que toca. Tiene 31 × 31 vértices y 1800 triángulos, con la misma topología en todos los cuadros.
+      - Esa malla alcanza: el render la suaviza (Catmull-Clark, sin redondear las esquinas), y las arrugas finas y el tejido van en el sombreado.
     - **En (a), la punta de la cumbrera en B la pone la utilería:** una cuerda quieta desde el último nodo que simula el motor (unos 130 d después del nudo), recta si está tensa, hasta una copia del tensor en el árbol B. Mientras no exista el tensor con el radio del árbol, va una vuelta con dos cotes simples.
     - **El prusik de la esquina en −x** queda sobre la cuerda que simula el motor: T21e da el índice de su nodo, y la utilería pone ahí, en cada cuadro, la copia del prusik a 2/3 de escala. La gruesa de su ficha es de 12 mm y la cumbrera del as de guía de 8 mm, así que el cordino queda de 5,3 mm.
     - **El roce con la tierra** es, por ahora, el de la madera.
