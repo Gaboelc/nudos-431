@@ -277,6 +277,58 @@ def errores(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = Fa
 
 
 # --------------------------------------------------------------------------
+# «En la práctica» con el motor (T21e) y la utilería (T22c), guardada
+# --------------------------------------------------------------------------
+def codigo_practica() -> str:
+    """La huella del código de «En la práctica»: la de todos los módulos que importa nudos/practica.py
+    (con el atado y la tela del motor), como `codigo_atar`."""
+    codigo = cache.huella_codigo("nudos.practica")
+    if codigo is None:
+        raise VideoError("El código de «En la práctica» cambió después de que empezó la orden, y lo que está "
+                         "en memoria puede ser de antes: vuelve a correrla.")
+    return codigo
+
+
+def practica(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = False) -> dict | None:
+    """«En la práctica» de un nudo atada con el motor (`practica.aplicacion`, de T21e), desde lo
+    guardado si la huella coincide, como la lee la utilería de T22c (`utileria.cargar_aplicacion`):
+    la cuerda en cada cuadro (`X`, en el mundo y a 60 por segundo), las fases, el nodo del prusik,
+    `hacia`, el tronco (`solido`) y el toldo (`deformables`). None si su escena todavía no tiene
+    «En la práctica» con la utilería (practica.PRACTICAS y utileria.LUGAR_DE): el video deja el hueco.
+    Atarla toma cerca de una hora en el as de guía; con `solo_guardado`, None si no está guardada."""
+    from . import practica as PR
+    from . import prueba_falla as PF
+    from . import utileria as U
+    from .animar import poses_atado
+    spec = modelo.spec
+    ap = spec.video.aplicacion if spec.video is not None else None
+    if ap is None or ap.escena not in PR.PRACTICAS or spec.slug not in U.LUGAR_DE:
+        return None
+    P = poses_atado(modelo)
+    huella = _huella(*[p.puntos for p in P], str(ap), codigo_practica())
+    dest = carpeta_cuadros(spec.slug)
+    carpeta = dest / "practica"
+    ruta_huella = carpeta / "huella.txt"
+    if not rehacer and ruta_huella.exists() and ruta_huella.read_text(encoding="utf-8").strip() == huella \
+            and (carpeta / "cuadros.npz").exists():
+        return {**U.cargar_aplicacion(carpeta), "huella": huella}
+    if solo_guardado:
+        return None
+    t = time.time()
+    aviso(f"  {spec.slug}: atando «En la práctica» con el motor (cerca de una hora)")
+    p = PR.aplicacion(spec, modelo)
+    if p.fallas:
+        raise VideoError(f"{spec.slug}: «En la práctica» tiene fallas con el motor:\n  " + "\n  ".join(p.fallas))
+    pieza = PF._pieza(p.X, p.fases, p.fallas, p.medidas, solido=p.solido,
+                      extra={"prusik": int(p.prusik), "hacia": [float(v) for v in p.hacia], "nodos": len(p.X[0]),
+                             "escena": ap.escena, "deformables": p.deformables})
+    PF.guardar("practica", {"aplicacion": pieza}, destino=dest)
+    ruta_huella.write_text(huella, encoding="utf-8")
+    aviso(f"  {spec.slug}: «En la práctica» atada en {(time.time() - t) / 60:.0f} min, {len(p.X)} cuadros")
+    return {**U.cargar_aplicacion(carpeta), "huella": huella}
+
+
+# --------------------------------------------------------------------------
 # La línea de tiempo
 # --------------------------------------------------------------------------
 @dataclass
@@ -299,6 +351,9 @@ class Cuadro:
     capitulo: str = ""
     quieto: str | None = None
     zoom: float = 1.0
+    # En «En la práctica» (T22b), el cuadro del motor que muestra: la cuerda, el toldo y lo demás de la
+    # utilería los dibuja render/blender/utileria.py (T22c) con los datos de `video.practica`.
+    practica: int | None = None
 
 
 def _es_serie(spec, n: int) -> bool:

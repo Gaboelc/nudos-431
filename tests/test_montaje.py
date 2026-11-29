@@ -472,3 +472,48 @@ def test_entre_dos_cuadros_de_una_pieza_la_cuerda_va_en_linea_recta():
     assert MO._en(frames, 0.5)[0, 0] == pytest.approx(0.5)
     assert MO._en(frames, 1.5)[0, 0] == pytest.approx(2.0)
     assert MO._en(frames, -2.0)[0, 0] == 0.0 and MO._en(frames, 9.0)[0, 0] == 3.0
+
+
+# --------------------------------------------------------------------------
+# «En la práctica» con el motor y la utilería (T22b, segunda parte)
+# --------------------------------------------------------------------------
+_VOZ_PRACTICA = ("En el campamento, el as de guía sirve para tender un toldo. La gaza rodea el árbol, y aunque "
+                 "el viento tire del cabo, no se cierra ni se corre.")
+_FASES_PRACTICA = {"colgar": [0, 90], "rodear el tronco": [90, 573], "paso 2": [573, 815], "paso 3": [815, 911],
+                   "paso 7": [1871, 2046], "tensar la cumbrera": [2046, 2318], "colocar el toldo": [2348, 2948],
+                   "tensar el toldo": [2948, 3038], "quitar el apoyo": [3038, 3188], "viento": [3188, 3548]}
+
+
+def test_en_la_practica_el_viento_llega_con_su_frase():
+    hp = MO._horario_practica(None, {"fases": _FASES_PRACTICA}, _locucion(_VOZ_PRACTICA), 50.0)
+    (t1, f1), (t2, f2) = hp["frases"]
+    assert f1.texto.endswith("toldo.") and f2.texto.startswith("La gaza")
+    # Lo que sigue a la primera coma de la segunda frase («y aunque el viento…») empieza con el viento.
+    assert t2 + MO._clausula(f2, 1) == pytest.approx(hp["t_viento"])
+    assert t2 >= t1 + MO._fin_palabras(f1)
+    # Dos planos: atar, cerca del nudo, y el toldo después del corte, cuando la cumbrera ya está tensa.
+    (c1, d1), (c2, d2) = hp["planos"]
+    assert (c1, c2) == ("atar", "toldo") and d1 == pytest.approx(50.0 + MO.CORTE)
+    inicio, (nombre, f0, f1_, vel, _) = hp["segmentos"]["atar"][-1]
+    assert nombre == "tensar la cumbrera" and d2 >= inicio + (f1_ - f0) / 60 / vel
+    # Los pasos de la ficha van de su primer paso a su último, en cámara rápida.
+    _, pasos = hp["segmentos"]["atar"][1]
+    assert pasos[:3] == ("pasos", 573, 2046) and pasos[3] == MO.PASOS_PRACTICA and pasos[4]
+    assert hp["fin"] >= hp["t_viento"] + 360 / 60 + MO.FIN_PRACTICA - 1e-9
+
+
+def test_en_la_practica_cada_instante_muestra_su_cuadro_del_motor():
+    segs = [(10.0, ("a", 100, 220, 2.0, False)), (12.0, ("b", 300, 600, 3.0, True))]
+    assert MO._motor_en(segs, 9.0) == (100, "pausa")
+    assert MO._motor_en(segs, 10.5) == (160, "a")          # a 2×: medio segundo son 60 cuadros
+    assert MO._motor_en(segs, 11.5) == (220, "pausa")      # terminó «a»: quieto hasta «b»
+    k, fase = MO._motor_en(segs, 12.0 + 300 / 60 / 3.0 / 2)
+    assert fase == "b" and k == 450                        # la mitad de la cámara rápida es la mitad
+    assert MO._motor_en(segs, 99.0) == (600, "pausa")
+
+
+def test_la_clausula_despues_de_una_coma():
+    L = _locucion("La gaza rodea el árbol, y aunque el viento tire del cabo, no se cierra.")
+    ps = L.palabras
+    assert MO._clausula(L, 1) == ps[5].inicio and MO._clausula(L, 2) == ps[12].inicio
+    assert MO._clausula(L, 3) == ps[0].inicio

@@ -119,12 +119,19 @@ def rutas(modelo, mo, mallas, carpeta: Path) -> tuple[list, dict, dict]:
     from .video import FORMATOS, _clave, _huella, velocidad_vista
     F = FORMATOS[mo.formato]
     dos = modelo.spec.plantilla is not None
+    from .aspecto import VIDEO
+    # «En la práctica» va en el lugar de la utilería (T22c), que arma render/blender/utileria.py.
     escenas = {e: info_escena(modelo, mo, e, list(mallas) + utileria(mo, e))
-               for e in sorted({c.escena for c in mo.cuadros})}
+               for e in sorted({c.escena for c in mo.cuadros}) if e in VIDEO}
     out: list = [None] * len(mo.cuadros)
     for p in mo.planos:
         lista = mo.cuadros[p.desde:p.hasta]
         if not lista or lista[0].quieto is not None:
+            continue
+        if p.tipo == "practica":
+            base = _base_practica(mo)
+            for j, c in enumerate(lista):
+                out[p.desde + j] = carpeta / f"p-{_clave_practica(c, base)}.png"
             continue
         fs = focos(lista, F["fps"])
         base = _base_plano(escenas, p)
@@ -242,6 +249,96 @@ def blender(pendientes: list, info: dict, tam, fps: int, muestras, h: float, dos
         raise VideoError(f"no se pudo preparar la malla de un cuadro: {errores[0]}")
     if codigo != 0 or estado["listos"] < len(pendientes):
         raise B.BlenderError(f"Blender no pudo dibujar {nombre} (código {codigo}):\n" + "\n".join(cola))
+
+
+# --------------------------------------------------------------------------
+# «En la práctica»: el lugar de la utilería (T22c) con los cuadros del motor (T21e)
+# --------------------------------------------------------------------------
+CODIGO_PRACTICA = ("render/blender/utileria.py", "render/blender/aspecto.py", "render/blender/escena.py",
+                   "nudos/utileria.py", "nudos/blender.py", "nudos/trenza.py", "nudos/aspecto.py")
+
+
+def _base_practica(mo) -> str:
+    """La base de la huella de los cuadros de «En la práctica»: el código que los dibuja, el formato y
+    la huella de los cuadros del motor (`video.practica`)."""
+    from .video import FORMATOS, _codigo, _huella
+    F = FORMATOS[mo.formato]
+    return _huella("practica", _codigo(*CODIGO_PRACTICA), mo.formato, F["tam"], F["muestras"],
+                   (mo.practica or {}).get("huella"))
+
+
+def _clave_practica(c, base: str) -> str:
+    from .video import _huella
+    cam = c.camara
+    return _huella(int(c.practica), np.round(np.asarray(cam["pos"], float), 4),
+                   np.round(np.asarray(cam["target"], float), 4), round(float(cam["fov"]), 4), base)
+
+
+def _dibujar_practica(modelo, mo, rr, falta, aviso=print) -> None:
+    """Los cuadros de «En la práctica» que faltan, con una sola llamada a render/blender/utileria.py
+    (T22c): el lugar se arma una vez (`utileria.preparar`, sin lo que mueve el motor) y en cada cuadro
+    cambian la cuerda, la cumbrera quieta, el toldo con sus ojales y las cuerdas de sus esquinas
+    (`utileria.preparar_cuadros`), con la cámara del video. Lo que se prepara va en NUDOS_CUADROS y
+    se borra al terminar."""
+    from . import utileria as U
+    from .aspecto import AJUSTES_MOTOR, MOTOR_VIDEO, motor_y_muestras
+    from .blender import BlenderError, ejecutable
+    from .video import AVISO_CADA, FORMATOS, _reemplazar, carpeta_cuadros
+    F = FORMATOS[mo.formato]
+    pend, vistos = [], set()
+    for p in mo.planos:
+        if p.tipo != "practica":
+            continue
+        for j, c in enumerate(mo.cuadros[p.desde:p.hasta]):
+            r = rr[p.desde + j]
+            if r in falta and r not in vistos:
+                vistos.add(r)
+                pend.append((Path(r), c))
+    if not pend:
+        return
+    slug = modelo.spec.slug
+    t0 = time.time()
+    trabajo = carpeta_cuadros(slug) / f"practica-{mo.formato}"
+    shutil.rmtree(trabajo, ignore_errors=True)
+    l = U.lugar(U.LUGAR_DE[slug])
+    datos = U.preparar(l, trabajo / "mallas", aviso, dinamico=True)
+    cuad = U.preparar_cuadros(l, mo.practica, [(c.practica, "", "") for _, c in pend], trabajo / "cuadros")
+    for t, (ruta, c) in zip(cuad["trabajos"], pend):
+        t["camara"] = {"pos": [float(x) for x in c.camara["pos"]], "mira": [float(x) for x in c.camara["target"]],
+                       "fov": float(c.camara["fov"])}
+        t["salida"] = str(ruta.with_suffix(".tmp.png"))
+    datos["tomas"] = []
+    datos["cuadros"] = cuad
+    motor, muestras = motor_y_muestras(MOTOR_VIDEO)
+    ajustes = dict(AJUSTES_MOTOR[motor])
+    ajustes["muestras"] = F["muestras"] or muestras
+    lote = trabajo / "lote.json"
+    lote.write_text(json.dumps({"motor": motor, "ajustes": ajustes, "ancho": F["tam"][0], "alto": F["tam"][1],
+                                "salida": str(trabajo), "lugares": [datos]}), encoding="utf-8")
+    aviso(f"  {slug}, {mo.formato}, En la práctica: {len(pend)} cuadros preparados en {time.time() - t0:.0f} s")
+    t1 = time.time()
+    orden = [ejecutable(), "--background", "--factory-startup", "--python-exit-code", "1",
+             "--python", str(U.RENDER_UTILERIA), "--", "--lote", str(lote)]
+    proc = subprocess.Popen(orden, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                            encoding="utf-8", errors="replace")
+    cola, listos = [], 0
+    for linea in proc.stdout:
+        cola = (cola + [linea.rstrip()])[-25:]
+        if not linea.startswith("listo: cuadro"):
+            continue
+        listos += 1
+        if listos % AVISO_CADA == 0 or listos == len(pend):
+            seg = time.time() - t1
+            falta_s = seg / listos * (len(pend) - listos)
+            aviso(f"  {slug}, {mo.formato}, En la práctica: {listos}/{len(pend)} cuadros, {seg / listos:.1f} s "
+                  f"cada uno, faltan {int(falta_s // 3600)} h {int(falta_s % 3600 // 60)} min")
+    codigo = proc.wait()
+    if codigo != 0 or listos < len(pend):
+        raise BlenderError(f"Blender no pudo dibujar «En la práctica» de {slug} (código {codigo}):\n"
+                           + "\n".join(cola))
+    for ruta, _ in pend:
+        _reemplazar(ruta.with_suffix(".tmp.png"), ruta)
+    shutil.rmtree(trabajo, ignore_errors=True)
 
 
 # --------------------------------------------------------------------------
@@ -494,7 +591,7 @@ def _dibujar_lo_que_falta(modelo, mo, mallas, rr, quietos, escenas, falta, aviso
     corridas: list = []
     for p in mo.planos:
         lista = mo.cuadros[p.desde:p.hasta]
-        if not lista or lista[0].quieto is not None:
+        if not lista or lista[0].quieto is not None or p.tipo == "practica":
             continue
         if corridas and corridas[-1][0] == (p.escena, _nombres(p)):
             corridas[-1][1].append(p)
@@ -515,6 +612,8 @@ def _dibujar_lo_que_falta(modelo, mo, mallas, rr, quietos, escenas, falta, aviso
         blender(pend, escenas[escena], F["tam"], F["fps"], F["muestras"], mo.h, dos,
                 list(mallas) + list(planos[0].utileria or []), aviso,
                 f"{modelo.spec.slug}, {mo.formato}, {escena} ({', '.join(dict.fromkeys(p.capitulo for p in planos))})")
+    if estado.get("error") is None:
+        _dibujar_practica(modelo, mo, rr, falta, aviso)
 
 
 # --------------------------------------------------------------------------
@@ -589,7 +688,7 @@ def hacer(modelo, previa: bool = False, solo: str | None = None, aviso=print, es
     from . import mezcla as MZ
     from . import montaje as MO
     from .prueba_atar import mallas_anfitrion
-    from .video import VideoError, al_repositorio, atar, carpeta_videos, errores
+    from .video import VideoError, al_repositorio, atar, carpeta_videos, errores, practica
     slug = modelo.spec.slug
     os.environ["NUDOS_MOTOR"] = "1"
     if modelo.fallas:
@@ -601,8 +700,11 @@ def hacer(modelo, previa: bool = False, solo: str | None = None, aviso=print, es
         raise VideoError(f"{slug}: el atado tiene fallas:\n  " + "\n  ".join(fallas))
     # El error con imagen atado y usado (T21e), si el motor ya lo arma; si no, su hueco.
     err = errores(modelo, aviso=aviso)
+    # «En la práctica» con el motor y la utilería (T21e y T22c), si su escena la tiene; si no, su hueco.
+    pr = practica(modelo, aviso=aviso)
     informe = {"slug": slug, "segundos_atar": round(time.time() - t0, 1),
-               "errores": "animados" if err is not None else "hueco"}
+               "errores": "animados" if err is not None else "hueco",
+               "practica": "con la utilería" if pr is not None else "hueco"}
     partes = G.revisado(modelo.spec)
     reel = G.reel(modelo.spec)
     if estimadas:
@@ -617,7 +719,7 @@ def hacer(modelo, previa: bool = False, solo: str | None = None, aviso=print, es
     for formato, vertical in formatos:
         t1 = time.time()
         mo = (MO.montar_reel(modelo, tramos, formato, voces_reel, errores=err) if vertical
-              else MO.montar(modelo, tramos, formato, voces_video, partes, errores=err))
+              else MO.montar(modelo, tramos, formato, voces_video, partes, errores=err, practica=pr))
         salida = dest / NOMBRES[formato].format(slug=slug)
         inf = armar(modelo, mo, salida, mallas, aviso)
         p = pista(modelo, mo, mallas, aviso)
