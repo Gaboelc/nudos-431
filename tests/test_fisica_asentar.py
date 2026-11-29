@@ -252,6 +252,32 @@ def test_el_amarre_diagonal_con_el_motor_no_dobla_su_vuelta_de_braza(monkeypatch
     assert r.fallas == []
 
 
+def test_el_amarre_cuadrado_con_el_motor_deja_el_firme_pegado_al_palo(monkeypatch):
+    """Con el motor, el firme del amarre cuadrado va pegado al palo de abajo donde los ahorcados
+    lo atrapan, sin zigzag: la plantilla lo sube al palo de arriba con una curva que separar no
+    tiene que redondear (amarre.SEPARA_TREPA). El 29 nov, separar cortaba camino por esa esquina
+    (de radio 0,67), despegaba el firme casi un diámetro del palo y la cuerda que sobraba quedaba
+    en zigzag, que la memoria guardaba: en el paso 2, un nodo quedaba 0,26 d fuera de la recta de
+    sus vecinos, y la comprobación de la curvatura no lo veía (mide cada dos tramos)."""
+    from nudos.anfitrion import Cruz
+    from nudos.plantillas.amarre import cuerda_y_medidas
+    from nudos.plantillas.pasos import construir_paso, geometria
+    from nudos.spec import cargar
+    monkeypatch.setenv("NUDOS_MOTOR", "1")
+    spec = cargar("amarre-cuadrado")
+    g = geometria(spec)
+    r = construir_paso(2, g, g.cuerda(), spec.pasos[1].hasta, spec.pasos[0].hasta)
+    assert r.fallas == []
+    X = r.puntos
+    assert np.linalg.norm(X[2:] - 2 * X[1:-1] + X[:-2], axis=1).max() < 0.12
+    cruz = Cruz(spec.anfitrion)
+    y = -cuerda_y_medidas(spec.plantilla, cruz)[2][0]["del"]   # donde lo cruza el primer ahorcado
+    _, _, radio = cruz.abajo(X)
+    # Bajo el primer ahorcado, que tapa medio diámetro a cada lado.
+    firme = (np.abs(X[:, 0]) < 0.3) & (X[:, 2] > cruz.zb) & (np.abs(X[:, 1] - y) < 0.5)
+    assert firme.sum() >= 4 and radio[firme].max() < cruz.rb + 0.1
+
+
 def test_si_separar_no_puede_el_motor_parte_de_la_cuerda_relajada(monkeypatch):
     """Si separar no logra una cuerda de partida sin choques, el paso se asienta desde la cuerda
     relajada (relajar()), sin separarla. Si separar puede, no se relaja nada: los pasos que

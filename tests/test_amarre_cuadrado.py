@@ -329,6 +329,48 @@ def test_los_ahorcados_atrapan_el_firme_y_van_uno_encima_del_otro(variante):
             assert b["det"] - a["det"] >= CORRE - 1e-6 and b["del"] - a["del"] >= CORRE - 1e-6
 
 
+def _radios(P):
+    """El radio de la circunferencia por cada tres puntos seguidos de P."""
+    a, b = P[1:-1] - P[:-2], P[2:] - P[:-2]
+    c = P[2:] - P[1:-1]
+    area2 = np.linalg.norm(np.cross(a, b), axis=1)
+    return np.linalg.norm(a, axis=1) * np.linalg.norm(b, axis=1) * np.linalg.norm(c, axis=1) / np.maximum(2 * area2, 1e-12)
+
+
+def firme_en_los_palos(X, hitos, cruz):
+    """Del firme sobre el palo de abajo, delante: sus puntos en orden, el último que va pegado a
+    ese palo (donde lo deja) y el primero que después va pegado al de arriba."""
+    _, _, abajo = cruz.abajo(X)
+    _, _, arriba = cruz.arriba(X)
+    f = np.arange(hitos["inicio"], hitos["vuelta-1"])
+    f = f[(np.abs(X[f, 0]) < 0.3) & (X[f, 1] < -cruz.radio) & (X[f, 2] > cruz.zb)]
+    deja = int(f[abajo[f] < cruz.rb + 0.05].max())
+    llega = int(np.flatnonzero((np.arange(len(X)) > deja) & (arriba < cruz.rb + 0.05))[0])
+    return f, deja, llega
+
+
+def test_el_firme_deja_el_palo_de_abajo_sin_doblarse_de_mas(monkeypatch):
+    """Donde deja el palo de abajo para subir por la cara del de arriba, el firme dobla con
+    RADIO_ESQUINA, más que lo que el motor deja doblarse a la cuerda de partida (RADIO_PARTIDA).
+    Con el firme a 0,4 de la cara del palo de arriba al dejar el de abajo (SEPARA_TREPA), la
+    recta con que subía medía 1,6 y la esquina quedaba de radio 0,67: al separar la cuerda, el
+    motor cortaba camino por ahí, despegaba el firme del palo y la cuerda que sobraba quedaba en
+    zigzag (29 nov, en los pasos 2 a 6)."""
+    from nudos.fisica.asentar import RADIO_PARTIDA
+    from nudos.plantillas import amarre
+
+    def esquina():
+        spec = desde_datos(datos())
+        cruz = Cruz(spec.anfitrion)
+        c = amarre.cuerda(spec.plantilla, cruz)
+        _, deja, llega = firme_en_los_palos(c.puntos, c.hitos, cruz)
+        return _radios(c.puntos[deja - 3:llega + 1]).min()   # hasta que toca el palo de arriba
+
+    assert esquina() >= RADIO_PARTIDA + 0.1
+    monkeypatch.setattr(amarre, "SEPARA_TREPA", 0.4)
+    assert esquina() < RADIO_PARTIDA
+
+
 def test_el_amarre_va_tallado():
     """Tallado, como la foto de Gabriel (T15e): delante, las vueltas pasan bajo el palo de abajo
     tan pegadas al cruce como detrás; el ballestrinque de inicio queda separado del palo de

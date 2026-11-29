@@ -131,6 +131,12 @@ ASIENTA = 1.1           # el radio con que el firme baja de la vuelta del balles
 # lo más cerca que quedan dos tramos salta entre 0,80 y 1,0 d sin orden al cambiar cualquiera de los
 # dos. Con 1,2 y 1,1 queda a 0,97 sin el motor y a 0,99 con él (el mínimo es 0,95). Ver el plan.
 ASENTADO = 0.1          # lo más que va el firme sobre el palo donde lo cruza el ahorcado más afuera
+SEPARA_TREPA = 0.8      # donde el firme deja el palo de abajo para subir el de arriba, lo que lo aparta de su cara
+# Con 0,8, la esquina de la subida va con radio 1,25 (desde 0,85, con RADIO_ESQUINA entero). Mover el firme
+# mueve también, sin orden, la pausa del paso 1 del video (como SOBRE_FIRME y ASIENTA) y lo que el motor
+# hace con el error: con 0,9, la pausa quedaba a 0,916 d sin el motor (el mínimo es 0,95); con 1,1, el
+# error con el motor tenía un cruce de más. Con 0,8, la pausa queda a 0,982 sin el motor y a 1,006 con él,
+# y todo sale sin fallas. Ver el plan.
 LEJOS = 30.0            # para medir por dónde pasan los ahorcados, cuánto más lejos va el ballestrinque
 ROZA = 0.1              # sobre el palo de abajo, un ahorcado monta lo que le estorba más que esto
 R_CUERDA = 0.5          # radio de la cuerda
@@ -458,8 +464,13 @@ def _cuerda(p: AmarreCuadrado, cruz, variante: str | None, c1: float,
     a = th + (math.radians(ANG_FIRME_PALO) - th) * u * u * (3 - 2 * u)
     t.puntos(np.column_stack([r * np.cos(a), W1[1] + dy, zb + r * np.sin(a)]), ABAJO)
     W1 = t.fin          # ya sobre el palo
-    # Donde deja el palo de abajo, el firme queda a 0,4 de la cara del de arriba.
-    y_trepa = -math.sqrt((rb + 0.4) ** 2 - (zt - W1[2]) ** 2)
+    # Donde deja el palo de abajo, el firme queda a SEPARA_TREPA de la cara del de arriba: así la
+    # recta con que sube hasta él es larga, y la esquina entre las dos rectas se redondea con radio
+    # 1,25 (muestrear). A 0,4 de la cara, esa recta medía 1,6 y la esquina quedaba de radio 0,67,
+    # menos de lo que el motor deja doblarse a la cuerda de partida (RADIO_PARTIDA): al separarla,
+    # cortaba camino por la esquina, despegaba el firme del palo de abajo casi un diámetro, y la
+    # cuerda que sobraba quedaba en zigzag, que la memoria guardaba (29 nov, en los pasos 2 a 6).
+    y_trepa = -math.sqrt((rb + SEPARA_TREPA) ** 2 - (zt - W1[2]) ** 2)
     W2 = np.array([W1[0], y_trepa, W1[2]])
     t.ir(W2, ABAJO)
     a_f = math.pi / 2       # por encima del palo llega a la primera vuelta
