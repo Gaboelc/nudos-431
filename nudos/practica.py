@@ -994,6 +994,7 @@ MESA_LADO_2 = 260.0     # d: el segundo costado se ata acostado esto más allá 
 TABLA = 0.8             # s: cada tabla
 ENTRE_TABLAS = 0.25     # s: entre una tabla y la siguiente
 SOBRE_MESA = 115.0      # d: las tablas y las ollas pasan a esta altura, sobre los travesaños largos
+TABLAS_POR_CAPA = 8     # las tablas esperan en una pila de capas de esto
 QUIETO_MESA = 0.5       # s al final, con la mesa armada
 
 
@@ -1053,6 +1054,12 @@ def atar_pata(spec, modelo) -> tuple[list, list | None, dict, list]:
     final = animar_apretado(spec, modelo)
     if final is not None:
         tramos.append(final)
+    return seguidos(tramos, len(spec.pasos), float(modelo.pasos[-1].h))
+
+
+def seguidos(tramos, n_pasos: int, h: float) -> tuple[list, list | None, dict, list]:
+    """Los tramos del video de los pasos (con el apretado al final), uno detrás del otro: sus
+    cuadros, `visible`, las fases y las fallas."""
     X, visible, fases, fallas = [], [], {}, []
     hay_visible = any(getattr(t, "visible", None) is not None for t in tramos)
     for t in tramos:
@@ -1061,9 +1068,9 @@ def atar_pata(spec, modelo) -> tuple[list, list | None, dict, list]:
         X += [np.asarray(x, float) for x in nuevos]
         if hay_visible:
             v = getattr(t, "visible", None)
-            v = [float((len(t.X[0]) - 1) * modelo.pasos[-1].h)] * len(t.X) if v is None else list(v)
+            v = [float((len(t.X[0]) - 1) * h)] * len(t.X) if v is None else list(v)
             visible += v if f0 == 0 and not visible else v[1:]
-        fases[f"paso {t.n}" if t.n <= len(spec.pasos) else "apretar"] = (f0, len(X) - 1)
+        fases[f"paso {t.n}" if t.n <= n_pasos else "apretar"] = (f0, len(X) - 1)
         fallas += [f"paso {t.n}: {f}" for f in t.fallas]
     return X, (visible if hay_visible else None), fases, fallas
 
@@ -1146,13 +1153,15 @@ def armar_mesa(spec, X, visible, fases_pata, fallas_pata) -> Mesa:
         puntos = [(x_fuera, y0, r), (x_fuera, y0, corto_h), (x_fuera, fin[1], corto_h), tuple(fin)]
         a, _ = t[nombre]
         mov[nombre] = llega(fin, puntos, a, a + llegar)
-    # Las tablas: de una pila en la tierra, delante de la mesa, por encima de los travesaños largos.
+    # Las tablas: de una pila en la tierra, delante de la mesa (TABLAS_POR_CAPA por capa), por
+    # encima de los travesaños largos; se llevan de arriba abajo.
     pila = np.array([0.0, -190.0, 0.0])
     for j, nombre in enumerate(tablas):
         o = cocina.objeto(nombre)
         fin = (np.asarray(o.datos["a"]) + np.asarray(o.datos["b"])) / 2
         rt = float(o.datos["r"])
-        en_pila = pila + np.array([0.0, 0.0, rt + 2 * rt * j])
+        capa, col = divmod(len(tablas) - 1 - j, TABLAS_POR_CAPA)
+        en_pila = pila + np.array([(col - (TABLAS_POR_CAPA - 1) / 2) * (2 * rt + 0.3), 0.0, rt + 2 * rt * capa])
         a = t["tablero"][0] + paso_tabla * j
         puntos = [tuple(en_pila), (en_pila[0], en_pila[1], SOBRE_MESA), (fin[0], fin[1], SOBRE_MESA), tuple(fin)]
         mov[nombre] = llega(fin, puntos, a, a + una)
