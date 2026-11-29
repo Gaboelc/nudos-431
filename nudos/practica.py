@@ -965,3 +965,235 @@ def aplicacion(spec, modelo):
     if ap is not None and ap.escena in PRACTICAS:
         return PRACTICAS[ap.escena](spec, modelo)
     return desde_el_apretado(spec, modelo)
+
+
+# ==========================================================================
+# El amarre cuadrado: se arma la mesa de la cocina de T22c (`utileria.cocina`)
+# ==========================================================================
+# El motor ata un solo amarre, el de la pata explicada, como en el video de los pasos (T21d: la
+# cuerda sale de la mano y el apretado es el tallado). En las otras siete juntas se repiten sus
+# cuadros, más rápido, con la matriz de la junta: el mismo amarre, solo con giros. Los palos y los
+# costados se mueven rígidos, como si los llevara una mano. Gabriel aprobó el diseño el 28 nov; el
+# orden de las juntas y sus matrices son los de T22c (`utileria.matriz_junta`).
+#
+# Cómo se arma, sin que nada se atraviese:
+# 1. El primer costado (pata-1, pata-2 y travesano-largo-1) está acostado como la cruz de la ficha,
+#    con los pies donde quedan y las patas hacia +y; se ata la pata explicada (pata-1) y, rápido, la
+#    otra; el costado se para girando sobre los pies (el travesaño queda afuera, en −y).
+# 2. El segundo costado se ata acostado MESA_LADO_2 más allá en x, fuera de la mesa: acostado sobre
+#    lo que va a ser la mesa chocaría con el primero, que ya está parado. Es la cruz de la ficha girada
+#    medio giro (un giro, no un espejo), con las patas hacia −y; se para y corre hasta su lugar.
+# 3. Los travesaños cortos suben de la tierra a su altura afuera de la mesa y entran de costado, por
+#    debajo de los largos, y se atan sus dos juntas.
+# 4. Las tablas del tablero, una tras otra, desde una pila; y las ollas y la taza.
+RAPIDO = 6              # las juntas que siguen a la pata explicada se atan esto más rápido
+PARARSE = 2.0           # s: un costado que se para
+CORRER = 2.0            # s: el segundo costado, parado, hasta su lugar
+LLEGAR = 1.5            # s: un palo que llega a su lugar
+MESA_LADO_2 = 260.0     # d: el segundo costado se ata acostado esto más allá en x
+TABLA = 0.8             # s: cada tabla
+ENTRE_TABLAS = 0.25     # s: entre una tabla y la siguiente
+SOBRE_MESA = 115.0      # d: las tablas y las ollas pasan a esta altura, sobre los travesaños largos
+QUIETO_MESA = 0.5       # s al final, con la mesa armada
+
+
+def _T(v) -> np.ndarray:
+    M = np.eye(4)
+    M[:3, 3] = v
+    return M
+
+
+def _Rx(a: float) -> np.ndarray:
+    c, s = math.cos(a), math.sin(a)
+    return np.array([[1, 0, 0, 0], [0, c, -s, 0], [0, s, c, 0], [0, 0, 0, 1]], float)
+
+
+def _Rz(a: float) -> np.ndarray:
+    c, s = math.cos(a), math.sin(a)
+    return np.array([[c, -s, 0, 0], [s, c, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]], float)
+
+
+def _girar_en_x(y0: float, a: float) -> np.ndarray:
+    """El giro a alrededor de la recta paralela a x que pasa por (y0, z = 0)."""
+    return _T((0.0, y0, 0.0)) @ _Rx(a) @ _T((0.0, -y0, 0.0))
+
+
+def _camino(puntos, u: float) -> np.ndarray:
+    """El punto a la parte u (de 0 a 1, con arranque y frenado suaves) de la polilínea `puntos`,
+    a lo largo de su largo."""
+    P = np.asarray(puntos, float)
+    l = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))])
+    s = _suave(u) * l[-1]
+    return np.array([np.interp(s, l, P[:, j]) for j in range(3)])
+
+
+@dataclass
+class Mesa:
+    """La mesa que se arma, para T22b y T22c, a 60 cuadros por segundo: los cuadros del amarre de la
+    pata explicada en el marco de la ficha (`X`, con `visible` en una plantilla: hasta dónde se ve la
+    cuerda), cada junta con su matriz en cada cuadro de la escena y el cuadro del amarre que muestra
+    (`atado`: −1 si todavía no se ata), el movimiento de cada objeto de la cocina (su matriz en cada
+    cuadro, sobre su lugar en `utileria.cocina`: la identidad al final), las fases, las fallas y las
+    medidas."""
+    X: list
+    visible: list | None
+    juntas: list            # [{"nombre", "matriz": (F, 4, 4), "atado": (F,)}]
+    movimientos: dict       # nombre → (F, 4, 4)
+    fases: dict
+    fallas: list
+    medidas: dict
+    cuadros: int
+
+
+def atar_pata(spec, modelo) -> tuple[list, list | None, dict, list]:
+    """El amarre de la pata explicada: los tramos del video de los pasos (`animar.animar` y el
+    apretado), seguidos. Da sus cuadros, `visible`, las fases (los pasos) y las fallas."""
+    from .animar import animar, animar_apretado
+    tramos = animar(spec, modelo)
+    final = animar_apretado(spec, modelo)
+    if final is not None:
+        tramos.append(final)
+    X, visible, fases, fallas = [], [], {}, []
+    hay_visible = any(getattr(t, "visible", None) is not None for t in tramos)
+    for t in tramos:
+        f0 = max(0, len(X) - 1)
+        nuevos = list(t.X) if not X else list(t.X)[1:]
+        X += [np.asarray(x, float) for x in nuevos]
+        if hay_visible:
+            v = getattr(t, "visible", None)
+            v = [float((len(t.X[0]) - 1) * modelo.pasos[-1].h)] * len(t.X) if v is None else list(v)
+            visible += v if f0 == 0 and not visible else v[1:]
+        fases[f"paso {t.n}" if t.n <= len(spec.pasos) else "apretar"] = (f0, len(X) - 1)
+        fallas += [f"paso {t.n}: {f}" for f in t.fallas]
+    return X, (visible if hay_visible else None), fases, fallas
+
+
+def armar_mesa(spec, X, visible, fases_pata, fallas_pata) -> Mesa:
+    """La mesa que se arma alrededor del amarre de la pata explicada (`atar_pata`)."""
+    from .anfitrion import Cruz
+    from .utileria import lugar, matriz_junta
+    FPS = 60
+    cocina = lugar("cocina")
+    zb = Cruz(spec.anfitrion).zb
+    patas = [(-69.0, -44.0), (69.0, -44.0), (-69.0, 44.0), (69.0, 44.0)]
+    largo_h, corto_h = 87.5, 60.0
+    # Las juntas, en el orden de T22c: de cada pata, la del largo y la del corto.
+    juntas = []
+    for k, (px, py) in enumerate(patas):
+        largo = "travesano-largo-1" if py < 0 else "travesano-largo-2"
+        corto = "travesano-corto-1" if px < 0 else "travesano-corto-2"
+        juntas.append({"nombre": f"pata-{k + 1}+{largo}", "final": matriz_junta((px, py), largo_h, 0.0 if py < 0 else math.pi, zb),
+                       "costado": 1 if py < 0 else 2})
+        juntas.append({"nombre": f"pata-{k + 1}+{corto}", "final": matriz_junta((px, py), corto_h, math.pi / 2 if px > 0 else -math.pi / 2, zb),
+                       "costado": None, "corto": corto})
+    n_atar = len(X)
+    n_rapido = int(math.ceil((n_atar - 1) / RAPIDO)) + 1
+
+    # La línea de tiempo, en cuadros.
+    t = {}
+    f = n_atar - 1
+    t["pata explicada"] = (0, f)
+    t["la otra pata"] = (f, f + n_rapido - 1); f = t["la otra pata"][1]
+    t["parar el costado"] = (f, f + int(round(PARARSE * FPS))); f = t["parar el costado"][1]
+    t["el otro costado"] = (f, f + 2 * (n_rapido - 1)); f = t["el otro costado"][1]
+    t["parar el otro costado"] = (f, f + int(round((PARARSE + CORRER) * FPS))); f = t["parar el otro costado"][1]
+    llegar = int(round(LLEGAR * FPS))
+    t["travesano-corto-1"] = (f, f + llegar + 2 * (n_rapido - 1)); f = t["travesano-corto-1"][1]
+    t["travesano-corto-2"] = (f, f + llegar + 2 * (n_rapido - 1)); f = t["travesano-corto-2"][1]
+    tablas = sorted(o.nombre for o in cocina.objetos if o.nombre.startswith("tablero-"))
+    tablas.sort(key=lambda n: int(n.split("-")[1]))
+    paso_tabla, una = int(round(ENTRE_TABLAS * FPS)), int(round(TABLA * FPS))
+    t["tablero"] = (f, f + paso_tabla * (len(tablas) - 1) + una); f = t["tablero"][1]
+    t["ollas"] = (f, f + llegar); f = t["ollas"][1]
+    F = f + int(round(QUIETO_MESA * FPS)) + 1
+
+    def u_en(fr, a, b):
+        return float(np.clip((fr - a) / max(b - a, 1), 0.0, 1.0))
+
+    # Los costados: el primero se para girando sobre sus pies; el segundo, acostado MESA_LADO_2 más
+    # allá, se para y corre a su lugar.
+    y1, y2 = -44.0 + zb, 44.0 - zb
+    a1, b1 = t["parar el costado"]
+    a2, b2 = t["parar el otro costado"]
+    m2 = a2 + int(round(PARARSE * FPS))
+
+    def costado(c, fr):
+        if c == 1:
+            return _girar_en_x(y1, -math.pi / 2 * (1 - _suave(u_en(fr, a1, b1))))
+        giro = _girar_en_x(y2, math.pi / 2 * (1 - _suave(u_en(fr, a2, m2))))
+        return _T((MESA_LADO_2 * (1 - _suave(u_en(fr, m2, b2))), 0.0, 0.0)) @ giro
+
+    mov = {}
+    cuadros = range(F)
+    for nombre, c in (("pata-1", 1), ("pata-2", 1), ("travesano-largo-1", 1),
+                      ("pata-3", 2), ("pata-4", 2), ("travesano-largo-2", 2)):
+        mov[nombre] = np.array([costado(c, fr) for fr in cuadros])
+
+    # Los travesaños cortos: de la tierra, afuera de la mesa, suben a su altura y entran de costado.
+    def llega(fin, puntos, a, b):
+        fin = np.asarray(fin, float)
+        out = np.empty((F, 4, 4))
+        for fr in cuadros:
+            out[fr] = _T(_camino(puntos, u_en(fr, a, b)) - fin)
+        return out
+
+    r = Cruz(spec.anfitrion).radio
+    for k, (nombre, s) in enumerate((("travesano-corto-1", -1.0), ("travesano-corto-2", 1.0))):
+        o = cocina.objeto(nombre)
+        fin = (np.asarray(o.datos["a"]) + np.asarray(o.datos["b"])) / 2
+        x_fuera = s * 150.0
+        y0 = 0.0 if s < 0 else -200.0      # el segundo espera lejos del camino del otro costado
+        puntos = [(x_fuera, y0, r), (x_fuera, y0, corto_h), (x_fuera, fin[1], corto_h), tuple(fin)]
+        a, _ = t[nombre]
+        mov[nombre] = llega(fin, puntos, a, a + llegar)
+    # Las tablas: de una pila en la tierra, delante de la mesa, por encima de los travesaños largos.
+    pila = np.array([0.0, -190.0, 0.0])
+    for j, nombre in enumerate(tablas):
+        o = cocina.objeto(nombre)
+        fin = (np.asarray(o.datos["a"]) + np.asarray(o.datos["b"])) / 2
+        rt = float(o.datos["r"])
+        en_pila = pila + np.array([0.0, 0.0, rt + 2 * rt * j])
+        a = t["tablero"][0] + paso_tabla * j
+        puntos = [tuple(en_pila), (en_pila[0], en_pila[1], SOBRE_MESA), (fin[0], fin[1], SOBRE_MESA), tuple(fin)]
+        mov[nombre] = llega(fin, puntos, a, a + una)
+    # Las ollas y la taza: de la tierra a la mesa.
+    for j, nombre in enumerate(n for n in ("olla-1", "olla-2", "taza-1") if any(o.nombre == n for o in cocina.objetos)):
+        o = cocina.objeto(nombre)
+        fin = np.asarray(o.datos["en"], float)
+        desde = np.array([-60.0 + 40.0 * j, -170.0, 0.0])
+        puntos = [tuple(desde), (desde[0], desde[1], SOBRE_MESA + 10), (fin[0], fin[1], SOBRE_MESA + 10), tuple(fin)]
+        a, b = t["ollas"]
+        mov[nombre] = llega(fin, puntos, a, b)
+
+    # Las juntas: su matriz en cada cuadro y el cuadro del amarre que muestra.
+    orden = {0: t["pata explicada"][0], 2: t["la otra pata"][0],
+             4: t["el otro costado"][0], 6: t["el otro costado"][0] + n_rapido - 1,
+             1: t["travesano-corto-1"][0] + llegar, 5: t["travesano-corto-1"][0] + llegar + n_rapido - 1,
+             3: t["travesano-corto-2"][0] + llegar, 7: t["travesano-corto-2"][0] + llegar + n_rapido - 1}
+    out_juntas = []
+    for k, j in enumerate(juntas):
+        if j["costado"] is not None:
+            M = np.array([costado(j["costado"], fr) @ j["final"] for fr in cuadros])
+        else:
+            M = np.repeat(j["final"][None], F, axis=0)
+        f0 = orden[k]
+        vel = 1 if k == 0 else RAPIDO
+        atado = np.array([-1 if fr < f0 else min(n_atar - 1, (fr - f0) * vel) for fr in cuadros], np.int32)
+        out_juntas.append({"nombre": j["nombre"], "matriz": M, "atado": atado})
+    fases = {k: v for k, v in t.items()}
+    medidas = {"cuadros": F, "segundos": round(F / FPS, 2), "cuadros_amarre": n_atar,
+               "pasos_amarre": dict(fases_pata)}
+    return Mesa(X, visible, out_juntas, mov, fases, list(fallas_pata), medidas, F)
+
+
+def mesa_de_campamento(spec, modelo, aviso=print) -> Mesa:
+    """La mesa del amarre cuadrado: el amarre de la pata explicada con el motor y la mesa que se
+    arma alrededor de él."""
+    import time
+    t = time.time()
+    X, visible, fases, fallas = atar_pata(spec, modelo)
+    aviso(f"  la pata explicada: {len(X)} cuadros, {len(fallas)} fallas, {time.time() - t:.0f} s")
+    return armar_mesa(spec, X, visible, fases, fallas)
+
+
+PRACTICAS["mesa-de-campamento"] = mesa_de_campamento

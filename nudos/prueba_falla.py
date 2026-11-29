@@ -50,13 +50,10 @@ def _pieza(X, fases, fallas, medidas, resaltado=None, solido=None, manos=None, e
             **(extra or {})}
 
 
-def piezas(modelo, aviso=print) -> dict[str, dict]:
-    """El error, el nudo terminado con el error, el uso con el error y bien hecho, y la aplicación
-    de un nudo construido con el motor."""
+def _piezas_del_error(modelo, aviso=print) -> dict[str, dict]:
+    """El error, el nudo terminado con el error y el uso con el error y bien hecho."""
     from .animar import (animar_error, falla, pasos_con_error, pose_error, poses_con_error,
                          terminar_con_error)
-    from .practica import aplicacion
-    from .fisica.calidad import medir
     spec = modelo.spec
     out = {}
     t = time.time()
@@ -85,10 +82,33 @@ def piezas(modelo, aviso=print) -> dict[str, dict]:
                              utileria=u.utileria)
     aviso(f"  {spec.slug}, falla: bien {bien.medidas['termina']} ({bien.medidas['avance']} d), "
           f"mal {mal.medidas['termina']} ({mal.medidas['avance']} d), {time.time() - t:.0f} s")
+    return out
+
+
+def piezas(modelo, aviso=print) -> dict[str, dict]:
+    """El error, el nudo terminado con el error, el uso con el error y bien hecho, y la aplicación
+    de un nudo construido con el motor. En una plantilla, como el amarre cuadrado, el error y su
+    falla todavía esperan (T21e, segunda tanda): va la aplicación sola."""
+    from .practica import Mesa, Practica, aplicacion
+    from .fisica.calidad import medir
+    spec = modelo.spec
+    if spec.plantilla is not None:
+        aviso(f"  {spec.slug}: el error y su falla de una plantilla todavía esperan; va la aplicación")
+        out = {}
+    else:
+        out = _piezas_del_error(modelo, aviso)
     t = time.time()
     ap = aplicacion(spec, modelo)
-    from .practica import Practica
-    if isinstance(ap, Practica):
+    if isinstance(ap, Mesa):
+        # La mesa del amarre cuadrado: los cuadros del amarre de la pata explicada (en el marco de la
+        # ficha), cada junta con su matriz y el cuadro del amarre que muestra, y el movimiento de cada
+        # objeto de la cocina de T22c.
+        out["aplicacion"] = _pieza(ap.X, ap.fases, ap.fallas, ap.medidas,
+                                   extra={"visible": ap.visible, "juntas": ap.juntas, "movimientos": ap.movimientos,
+                                          "cuadros_escena": ap.cuadros, "escena": spec.video.aplicacion.escena})
+        aviso(f"  {spec.slug}, aplicación: la mesa en {ap.cuadros} cuadros, {len(ap.fallas)} fallas, "
+              f"{time.time() - t:.0f} s")
+    elif isinstance(ap, Practica):
         # «En la práctica» (nudos/practica.py): la cuerda simulada, el toldo en cada cuadro, el nodo
         # del prusik y hacia dónde sigue la cumbrera desde el nodo 0 (la cuerda quieta de T22c).
         out["aplicacion"] = _pieza(ap.X, ap.fases, ap.fallas, ap.medidas, solido=ap.solido,
@@ -122,10 +142,19 @@ def guardar(slug: str, ps: dict, destino: Path = DESTINO) -> Path:
     for n, p in ps.items():
         for nombre, t in (p.get("deformables") or {}).items():
             datos[f"{n}-{nombre}-pos"] = np.asarray(t["pos"], np.float32)
+        for k, j in enumerate(p.get("juntas") or []):
+            datos[f"{n}-junta-{k}-matriz"] = np.asarray(j["matriz"], np.float32)
+            datos[f"{n}-junta-{k}-atado"] = np.asarray(j["atado"], np.int32)
+        for nombre, M in (p.get("movimientos") or {}).items():
+            datos[f"{n}-mov-{nombre}"] = np.asarray(M, np.float32)
     np.savez_compressed(d / "cuadros.npz", **datos)
     info = {}
     for n, p in ps.items():
-        q = {k: v for k, v in p.items() if k not in ("X", "deformables")} | {"cuadros": len(p["X"])}
+        q = {k: v for k, v in p.items() if k not in ("X", "deformables", "juntas", "movimientos")} | {"cuadros": len(p["X"])}
+        if p.get("juntas"):
+            q["juntas"] = [j["nombre"] for j in p["juntas"]]
+        if p.get("movimientos"):
+            q["movimientos"] = sorted(p["movimientos"])
         if p.get("deformables"):
             q["deformables"] = {nombre: {"idx": np.asarray(t["idx"]).tolist(), "uv": np.asarray(t["uv"]).tolist(),
                                          "ojales": [list(map(int, o)) for o in t["ojales"]]}
@@ -148,6 +177,11 @@ def cargar(slug: str, destino: Path = DESTINO) -> dict[str, dict]:
                 t["idx"] = np.asarray(t["idx"], np.int32)
                 t["uv"] = np.asarray(t["uv"], np.float32)
                 t["pos"] = z[f"{n}-{nombre}-pos"]
+            if p.get("juntas"):
+                p["juntas"] = [{"nombre": nombre, "matriz": z[f"{n}-junta-{k}-matriz"],
+                                "atado": z[f"{n}-junta-{k}-atado"]} for k, nombre in enumerate(p["juntas"])]
+            if p.get("movimientos"):
+                p["movimientos"] = {nombre: z[f"{n}-mov-{nombre}"] for nombre in p["movimientos"]}
     return info
 
 
@@ -317,6 +351,64 @@ def previa_practica(p: dict, destino: Path, nombre: str = "aplicacion", aviso=pr
     return salida
 
 
+def previa_mesa(p: dict, destino: Path, nombre: str = "aplicacion", aviso=print) -> Path:
+    """La previa de la mesa del amarre cuadrado (render/blender/previa_mesa.py): los palos, el
+    tablero, las ollas y el amarre de cada junta, con la cámara de cerca en la pata explicada y de
+    lejos en lo demás. El amarre explicado va al doble y lo demás a su velocidad."""
+    from . import RAIZ, blender
+    from .utileria import lugar
+    C = PREVIA_PRACTICA
+    paso = 60 // C["fps"]
+    a, b = p["fases"]["pata explicada"]
+    F = int(p["cuadros_escena"])
+    orden = list(range(0, b, paso * ATAR_RAPIDO)) + list(range(b, F, paso))
+    juntas = p["juntas"]
+    nombres = sorted(p["movimientos"])
+    cocina = lugar("cocina")
+    objetos = []
+    for n_ in nombres:
+        o = cocina.objeto(n_)
+        objetos.append({"nombre": n_, "tipo": o.tipo, **o.datos})
+    X = np.asarray(p["X"], np.float32)
+    h = float(np.mean(np.linalg.norm(np.diff(X[-1], axis=0), axis=1)))
+    vis = p.get("visible")
+    vistos = (np.full(len(X), X.shape[1]) if vis is None
+              else np.minimum(X.shape[1], np.floor(np.asarray(vis, float) / h + 1e-6).astype(int) + 1))
+    J0 = np.asarray(juntas[0]["matriz"], float)
+    foco = J0[0][:3, 3] + np.array([0.0, 0.0, 4.0])
+    cerca = np.concatenate([foco + np.array([28.0, -62.0, 58.0]), foco])
+    lejos = np.concatenate([np.array([-120.0, -520.0, 260.0]), np.array([90.0, 0.0, 40.0])])
+    camara = np.array([cerca if i < b else lejos for i in orden], np.float32)
+    salida = destino / f"{nombre}.mp4"
+    destino.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="nudos-mesa-") as tmp:
+        tmp = Path(tmp)
+        np.savez(tmp / "datos.npz", cuerda=X, vistos=vistos.astype(np.int32),
+                 juntas=np.stack([np.asarray(j["matriz"], np.float32)[orden] for j in juntas], axis=1),
+                 atado=np.stack([np.asarray(j["atado"], np.int32)[orden] for j in juntas], axis=1),
+                 objetos=np.stack([np.asarray(p["movimientos"][n_], np.float32)[orden] for n_ in nombres], axis=1),
+                 camara=camara)
+        lote = {"datos": str(tmp / "datos.npz"), "objetos": objetos, "ancho": C["ancho"], "alto": C["alto"],
+                "muestras": C["muestras"], "salida": str(tmp)}
+        (tmp / "lote.json").write_text(json.dumps(lote), encoding="utf-8")
+        orden_b = [blender.ejecutable(), "--background", "--factory-startup", "--python-exit-code", "1",
+                   "--python", str(RAIZ / "render" / "blender" / "previa_mesa.py"), "--", "--lote",
+                   str(tmp / "lote.json")]
+        proc = subprocess.Popen(orden_b, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                                encoding="utf-8", errors="replace")
+        cola = []
+        for linea in proc.stdout:
+            cola = (cola + [linea.rstrip()])[-20:]
+            if linea.startswith("listo:") and int(linea.split()[1]) % 300 == 0:
+                aviso(f"    previa de la mesa: cuadro {linea.split()[1]} de {len(orden)}")
+        if proc.wait() != 0:
+            raise RuntimeError("Blender no pudo dibujar la previa de la mesa:\n" + "\n".join(cola))
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(C["fps"]), "-i",
+                        str(tmp / "f%05d.png"), "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18",
+                        "-movflags", "+faststart", str(salida)], check=True)
+    return salida
+
+
 # --------------------------------------------------------------------------
 # La prueba
 # --------------------------------------------------------------------------
@@ -357,8 +449,12 @@ def prueba(slugs=PILOTOS, destino: Path = DESTINO, video: bool = True, solo_vide
         if video:
             for n, p in ps.items():
                 t = time.time()
-                ruta = (previa_practica(p, destino / slug, n, aviso) if p.get("deformables")
-                        else previa(m, n, p, destino / slug, aviso))
+                if p.get("juntas"):
+                    ruta = previa_mesa(p, destino / slug, n, aviso)
+                elif p.get("deformables"):
+                    ruta = previa_practica(p, destino / slug, n, aviso)
+                else:
+                    ruta = previa(m, n, p, destino / slug, aviso)
                 aviso(f"  {slug}, {n}: {ruta.name} en {time.time() - t:.0f} s")
     informe["segundos"] = round(time.time() - t0, 1)
     destino.mkdir(parents=True, exist_ok=True)

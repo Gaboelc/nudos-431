@@ -146,3 +146,37 @@ def test_el_toldo_va_en_rombo():
     assert D[:, 1].min() >= P.DOBLADO_Y - 1e-6 and D[:, 2].max() < 1.0
     # Doblado por la diagonal de la cumbrera: los ojales de los lados quedan uno sobre el otro.
     assert np.allclose(D[oj[1], :2], D[oj[3], :2]) and D[oj[1], 2] > D[oj[3], 2]
+
+
+def test_la_mesa_se_arma_sin_espejos_ni_choques():
+    """La mesa del amarre cuadrado, con un amarre de prueba (unos cuadros quietos): cada junta termina
+    donde la pone T22c, la pata explicada se ata acostada como la cruz de la ficha, el segundo costado
+    se ata fuera de la mesa, y ningún palo pasa por debajo de la tierra."""
+    from nudos.anfitrion import Cruz
+    from nudos.spec import cargar
+    from nudos.utileria import lugar
+    spec = cargar("amarre-cuadrado")
+    X = [np.zeros((4, 3))] * 120
+    m = P.armar_mesa(spec, X, None, {}, [])
+    cocina = lugar("cocina")
+    finales = [np.asarray(M) for _, _, _, Ms in cocina.copias for M in Ms]
+    assert [np.allclose(j["matriz"][-1], M) for j, M in zip(m.juntas, finales)] == [True] * 8
+    for j in m.juntas:
+        R = j["matriz"][:, :3, :3]
+        assert np.allclose(np.linalg.det(R), 1.0)                     # solo giros, nunca un espejo
+    J0 = m.juntas[0]["matriz"][0]
+    assert np.allclose(J0[:3, :3], np.eye(3)) and J0[2, 3] == pytest.approx(0.0)   # la cruz de la ficha, en la tierra
+    assert all(int(j["atado"][0]) == (0 if k == 0 else -1) for k, j in enumerate(m.juntas))
+    # El segundo costado se ata fuera de la mesa (sus palos no pisan los del primero, acostado o parado).
+    f_ata = int(np.argmax(m.juntas[4]["atado"] >= 0))
+    assert m.juntas[4]["matriz"][f_ata][0, 3] > 98.0 + 20.0
+    # Nada baja de la tierra: los extremos de cada palo, con su radio, siempre por encima.
+    r = Cruz(spec.anfitrion).radio
+    for nombre, M in m.movimientos.items():
+        o = cocina.objeto(nombre)
+        if o.tipo != "palo":
+            continue
+        for p in (o.datos["a"], o.datos["b"]):
+            z = M[:, 2, :3] @ np.asarray(p, float) + M[:, 2, 3]
+            assert z.min() >= float(o.datos["r"]) - 1e-6 - (r if nombre.startswith("pata") else 0.0)
+    assert all(np.allclose(M[-1], np.eye(4)) for M in m.movimientos.values())
