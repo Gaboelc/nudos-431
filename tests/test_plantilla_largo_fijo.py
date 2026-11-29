@@ -206,15 +206,12 @@ def _modelo_tallado(A, Z, h):
     return types.SimpleNamespace(spec=spec, pasos=[paso], apretado=types.SimpleNamespace(puntos=Z))
 
 
-def test_el_amarre_tallado_se_aprieta_con_los_estados_del_tallado(monkeypatch):
-    """El video aprieta el amarre tallado con los estados del tallado, las cuerdas del motor: en línea
-    recta de una a otra, nodo del trazado a nodo del trazado, y cada cuadro remuestreado sobre la
-    forma (`cuerda_tallada`), así que la cuerda corre por el nudo y lo que sobra sale por el
-    chicote, sin cortar camino. En APRETAR s, con los nodos del último paso y el largo fijo."""
+def _apretado_tallado(monkeypatch, N=101):
+    """Un amarre tallado de prueba, con el motor reemplazado: una vuelta de radio 3 que el tallado
+    lleva a radio 2 en 10 rondas. Da el modelo, las cuerdas del motor y lo que se le pidió."""
     from nudos import animar
     from nudos.fisica.asentar import cuerda_tallada
     from nudos.plantillas import pasos
-    N = 101
     A = _motor_tallado(3.0, N)
     h = largo(A) / (N - 1)
     crudos = [_motor_tallado(r, N) for r in np.linspace(3.0, 2.0, 11)]
@@ -228,12 +225,24 @@ def test_el_amarre_tallado_se_aprieta_con_los_estados_del_tallado(monkeypatch):
 
     monkeypatch.setattr(pasos, "apretado_con_motor", con_motor)
     monkeypatch.setattr(animar, "de_plantilla", lambda spec, n: (None, None))
-    modelo = _modelo_tallado(A, Z, h)
+    return _modelo_tallado(A, Z, h), crudos, pedidos
+
+
+def test_el_amarre_tallado_se_aprieta_con_los_estados_del_tallado(monkeypatch):
+    """El video aprieta el amarre tallado con los estados del tallado, las cuerdas del motor: en línea
+    recta de una a otra, nodo del trazado a nodo del trazado, y cada cuadro remuestreado sobre la
+    forma (`cuerda_tallada`), así que la cuerda corre por el nudo y lo que sobra sale por el
+    chicote, sin cortar camino. En APRETAR s, con los nodos del último paso y el largo fijo."""
+    from nudos import animar
+    N = 101
+    modelo, crudos, pedidos = _apretado_tallado(monkeypatch, N)
+    A, Z = modelo.pasos[-1].puntos, modelo.apretado.puntos
     a = animar.animar_apretado(modelo.spec, modelo)
     assert pedidos == [modelo.spec] and a.modo == "apretar" and a.fallas == []
     assert len(a.X) == round(animar.APRETAR * FPS) + 1 and {len(x) for x in a.X} == {N}
     assert np.array_equal(a.X[0], A) and np.array_equal(a.X[-1], Z)
     assert a.medidas["estados"] == 1 + len(crudos)
+    assert a.medidas["reparto"]["cabe"] and a.medidas["reparto"]["segundos"] == animar.APRETAR
     # La vuelta pasa de radio 3 a 2: lo que deja de usar (π d) sale por el chicote, sin que la
     # cuerda se acorte en el camino (en línea recta entre dos cuerdas remuestreadas, sí).
     assert 0.995 <= a.medidas["largo"][0] <= a.medidas["largo"][1] <= 1.005
@@ -244,6 +253,19 @@ def test_el_amarre_tallado_se_aprieta_con_los_estados_del_tallado(monkeypatch):
     # Si el tallado del video no termina en el de la ficha, falla.
     crudos[-1] = crudos[-1] + [0.0, 0.0, 0.01]
     assert any("termina" in f for f in animar.animar_apretado(modelo.spec, modelo).fallas)
+
+
+def test_si_el_apretado_tallado_no_cabe_lo_dice(monkeypatch):
+    """Si ni en 2·APRETAR el apretado de un amarre tallado cabe sin saltos, brincos ni frenadas, las
+    medidas lo dicen (`reparto`), y si un nodo salta, la falla dice que no cabe (T21e, 29 nov): así
+    se entiende sin volver a medirlo. Aquí, los π d que salen por el chicote en 0,2 s como mucho."""
+    from nudos import animar
+    modelo, _, _ = _apretado_tallado(monkeypatch)
+    monkeypatch.setattr(animar, "APRETAR", 0.1)
+    a = animar.animar_apretado(modelo.spec, modelo)
+    r = a.medidas["reparto"]
+    assert not r["cabe"] and r["segundos"] == pytest.approx(0.2) and len(a.X) == 13
+    assert r["salto"] > 0.35 and any(f.startswith("Apretado: no cabe ni en 0.20 s: un nodo salta") for f in a.fallas)
 
 
 def _estado_con_arrebato(T: float) -> np.ndarray:

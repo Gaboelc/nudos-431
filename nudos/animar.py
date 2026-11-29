@@ -668,7 +668,7 @@ def animar(spec, modelo, pasos=None) -> list[Animado]:
 
 def animar_apretado(spec, modelo) -> Animado | None:
     """El nudo terminado apretándose, del último paso a `modelo.apretado`, en APRETAR s (T18; en un
-    amarre tallado, unos cuadros más si la cuerda corre tanto que si no saltaría, `_cuadros_tallado`).
+    amarre tallado, unos cuadros más si hace falta para que nada salte ni brinque, `_cuadros_tallado`).
 
     En un nudo libre son los pasos del modo 2 del motor (`apretar`, el mismo cálculo que da el
     apretado de la ficha), repartidos en el tiempo con arranque y frenado suaves. En un amarre
@@ -679,7 +679,9 @@ def animar_apretado(spec, modelo) -> Animado | None:
     más de ±0,5 % (`_largo_fijo`). En otra plantilla, el apretado de la ficha se asienta desde el
     trazado con la tensión «apretada», no desde el último paso: el video va en línea recta del
     último paso al apretado, que es poco (la tensión cambia, no el camino). En todos, `comprobar`
-    revisa todos los cuadros. Sin apretado (o igual al último paso), None."""
+    revisa todos los cuadros. En un amarre tallado, las medidas dicen además cómo quedó el reparto
+    (`reparto`, de `_cuadros_tallado`), y si un nodo salta porque ni en 2·APRETAR cabe, la falla lo
+    dice. Sin apretado (o igual al último paso), None."""
     from .fisica.atar import SALTO, comprobar, saltos
     final, apretado = modelo.pasos[-1], modelo.apretado
     if apretado is None or apretado is final or len(apretado.puntos) != len(final.puntos):
@@ -692,6 +694,7 @@ def animar_apretado(spec, modelo) -> Animado | None:
     estados = [A]
     fallas = []
     tray: list = []
+    reparto = None
     if spec.plantilla is None:
         from .apretar import _con_motor
         paso = spec.pasos[-1]
@@ -714,7 +717,7 @@ def animar_apretado(spec, modelo) -> Animado | None:
         fin = float(np.max(np.linalg.norm(cuerda_tallada(crudos[-1], final.h, len(A))[0] - Z, axis=1)))
         if fin > 1e-6:
             fallas.append(f"Apretado: el tallado del video termina a {fin:.3f} d del de la ficha.")
-        X = _cuadros_tallado(A, crudos, final.h)
+        X, reparto = _cuadros_tallado(A, crudos, final.h)
         X[-1] = Z.copy()
         estados += crudos
     else:
@@ -723,11 +726,13 @@ def animar_apretado(spec, modelo) -> Animado | None:
     fallas += [f"Apretado: {f}" for f in comprobar(X, solido)]
     sal = saltos(X)
     if max(sal, default=0.0) > SALTO:
-        fallas.append(f"Apretado: un nodo salta {max(sal):.2f} d de un cuadro al siguiente; "
+        no_cabe = "" if reparto is None or reparto["cabe"] else f"no cabe ni en {reparto['segundos']:.2f} s: "
+        fallas.append(f"Apretado: {no_cabe}un nodo salta {max(sal):.2f} d de un cuadro al siguiente; "
                       f"el máximo es {SALTO}.")
     medidas = {"estados": len(estados), "salto_max": round(max(sal, default=0.0), 3),
                "distancia": round(float(np.max(np.linalg.norm(Z - A, axis=1))), 3)}
     if tallado:
+        medidas["reparto"] = reparto
         largos, f_largo = _largo_fijo(X, final.h)
         medidas["largo"] = largos
         fallas += [f"Apretado: {f}" for f in f_largo]
@@ -774,7 +779,12 @@ def _cuadros_tallado(A, crudos: list, h: float) -> list:
     de un cuadro al siguiente, el apretado dura unos cuadros más que APRETAR. Con los ahorcados del
     amarre cuadrado apilados (28 nov), el tercer ahorcado se movía hasta 1,34 veces lo que la punta
     y saltaba 0,355 d; y en las rondas del tallado en que casi nada se mueve, que el apretado pasaba
-    en dos cuadros, iba de 8,7 a 15,9 y a 2,3 d/s (un brinco de 821 d/s², 29 nov)."""
+    en dos cuadros, iba de 8,7 a 15,9 y a 2,3 d/s (un brinco de 821 d/s², 29 nov).
+
+    Da los cuadros y cómo quedó el reparto: lo que dura, si cabe (sin pasar de TALLADO_MARGEN de
+    SALTO, BRINCO y SECO) y lo más que salta un nodo, acelera y frena la punta (en d, d/s² y
+    d/s²). Si ni en 2·APRETAR cabe, los cuadros son los del último intento, y el reparto lo dice
+    (T21e, 29 nov): así una falla del apretado se entiende sin volver a medirlo."""
     from .fisica.asentar import cuerda_tallada, direccion_chicote
     from .fisica.atar import FPS as _FPS, SALTO
     from .fisica.calidad import BRINCO, SECO
@@ -815,15 +825,18 @@ def _cuadros_tallado(A, crudos: list, h: float) -> list:
         Ts += list(k + t[1:])
         pasos += d
     nf0 = max(2, int(round(APRETAR * _FPS)))
-    salto, brinco = SALTO * TALLADO_MARGEN, BRINCO * TALLADO_MARGEN / _FPS ** 2
+    salto, brinco, seco = SALTO * TALLADO_MARGEN, BRINCO * TALLADO_MARGEN / _FPS ** 2, SECO * TALLADO_MARGEN
     for nf in range(nf0, 2 * nf0 + 1, 3):   # unos cuadros más, solo si hace falta
         X = _sin_saltos(estado, Ts, pasos, _suave_t(nf + 1), salto, brinco, TALLADO_SUAVE * _FPS, primero=A)
         mov, acel = _mov_y_acel(X)
         rapidez = np.linalg.norm(np.diff(np.array([x[-1] for x in X]), axis=0), axis=1) * _FPS
-        if (mov.max() <= salto and acel.max(initial=0.0) <= brinco
-                and float(np.max(np.abs(np.diff(rapidez)), initial=0.0)) * _FPS <= SECO * TALLADO_MARGEN):
+        frenada = float(np.max(np.abs(np.diff(rapidez)), initial=0.0)) * _FPS
+        cabe = bool(mov.max() <= salto and acel.max(initial=0.0) <= brinco and frenada <= seco)
+        if cabe:
             break
-    return X
+    reparto = {"segundos": round(nf / _FPS, 2), "cabe": cabe, "salto": round(float(mov.max()), 3),
+               "brinco": round(float(acel.max(initial=0.0)) * _FPS ** 2, 1), "frenada": round(frenada, 1)}
+    return X, reparto
 
 
 def _sin_saltos(estado, Ts, pasos, u, salto: float, brinco: float, suave: float, primero=None) -> list:
