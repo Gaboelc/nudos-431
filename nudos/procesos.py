@@ -12,9 +12,15 @@ Los procesos del grupo arrancan con OPENBLAS_NUM_THREADS=1. Sin eso, numpy reser
 importarse los búferes de OpenBLAS para todos sus hilos: 1,5 GB de memoria comprometida por
 proceso, y 28 procesos agotan la de la computadora. La física no hace cuentas grandes de
 álgebra lineal, así que con un hilo da lo mismo.
+
+Los procesos heredan el entorno al arrancar. Por eso hay un grupo para cada valor de las
+variables que cambian el modelo (heredan(); hoy, NUDOS_MOTOR y NUDOS_TALLAR): si una cambia, el
+trabajo va a un grupo que arrancó con el valor de ahora, el mismo que ve la huella del caché de
+los modelos (nudos/cache.py).
 """
 from __future__ import annotations
 
+import functools
 import multiprocessing
 import multiprocessing.context
 import os
@@ -22,7 +28,7 @@ import sys
 import threading
 from concurrent.futures import Future, ProcessPoolExecutor, ThreadPoolExecutor
 
-_ejecutores: dict[tuple[int, str], ProcessPoolExecutor] = {}   # ninguno se cierra a medias
+_ejecutores: dict[tuple, ProcessPoolExecutor] = {}   # ninguno se cierra a medias
 _candado = threading.Lock()
 _en_trabajador = False   # True dentro de un proceso del grupo: ahí no se abre otro grupo
 
@@ -99,13 +105,25 @@ def ejecutor(tareas: int = 2):
     if tareas < 2 or not en_paralelo():
         return EN_LINEA
     n = cuantos()
-    # Un grupo por tamaño y por la opción del motor (T15d): los procesos heredan NUDOS_MOTOR al
-    # arrancar, así que un grupo abierto sin el motor no lo usa aunque después se pida.
-    clave = (n, os.environ.get("NUDOS_MOTOR", ""))
+    # Un grupo por tamaño y por el valor de cada variable que cambia el modelo: los procesos las
+    # heredan al arrancar, así que un grupo abierto sin el motor no lo usa aunque después se
+    # pida (T15d), ni uno abierto sin NUDOS_TALLAR deja de tallar con NUDOS_TALLAR=0 (T15e). Sin
+    # la variable o vacía es lo mismo para el código que las lee.
+    clave = (n, *(os.environ.get(v, "") for v in heredan()))
     with _candado:
         if clave not in _ejecutores:
             _ejecutores[clave] = ProcessPoolExecutor(n, mp_context=_Contexto(), initializer=_marcar)
         return _ejecutores[clave]
+
+
+@functools.lru_cache(maxsize=None)
+def heredan() -> tuple[str, ...]:
+    """Las variables de entorno que cambian lo que hacen los procesos del grupo: las de la huella
+    del caché de los modelos (cache.variables) en el código que les manda trabajo, construir y
+    el atado del video (el cierre de animar.py tiene el de construir). Se sacan del código, una
+    vez por proceso: una variable nueva que cambie el modelo abre también su grupo."""
+    from .cache import variables
+    return tuple(sorted(variables("nudos.construir") | variables("nudos.animar")))
 
 
 def mapa(fn, argumentos: list[tuple]) -> list[Future]:

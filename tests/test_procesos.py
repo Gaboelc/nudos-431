@@ -49,6 +49,36 @@ def test_un_programa_leido_de_stdin_va_en_un_proceso(monkeypatch):
     assert procesos.ejecutor(10) is procesos.EN_LINEA
 
 
+def test_cada_valor_de_las_variables_que_cambian_el_modelo_tiene_su_grupo(monkeypatch):
+    # Los procesos heredan el entorno al arrancar. Un grupo abierto sin NUDOS_TALLAR seguiría
+    # tallando aunque después se pusiera NUDOS_TALLAR=0, y el caché guardaría lo que diera con la
+    # huella de NUDOS_TALLAR=0 (nudos/cache.py). Con cada variable de la huella, otro grupo.
+    import os
+
+    from nudos import cache
+    monkeypatch.setattr(procesos, "_ejecutores", {})
+    monkeypatch.setenv("NUDOS_PROCESOS", "2")
+    variables = procesos.heredan()
+    assert set(variables) == cache.variables("nudos.construir") | cache.variables("nudos.animar")
+    assert {"NUDOS_MOTOR", "NUDOS_TALLAR"} <= set(variables)
+    for v in variables:
+        monkeypatch.delenv(v, raising=False)
+    assert procesos.en_paralelo()
+    try:
+        base = procesos.ejecutor()
+        for v in variables:
+            monkeypatch.setenv(v, "0")
+            grupo = procesos.ejecutor()
+            assert grupo is not base, v
+            assert grupo.submit(os.getenv, v).result() == "0", v   # el proceso ve el valor de ahora
+            monkeypatch.delenv(v)
+            assert procesos.ejecutor() is base, v
+        assert all(base.submit(os.getenv, v).result() is None for v in variables)
+    finally:
+        for grupo in procesos._ejecutores.values():
+            grupo.shutdown()
+
+
 def test_en_linea_vuelve_a_lanzar_el_error():
     f = procesos.EN_LINEA.submit(int, "no es un número")
     with pytest.raises(ValueError):
