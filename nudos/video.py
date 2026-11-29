@@ -197,7 +197,6 @@ def atar(modelo, rehacer: bool = False) -> tuple[list[Tramo], str]:
 # --------------------------------------------------------------------------
 # El error con imagen, atado y usado (T21e), guardado
 # --------------------------------------------------------------------------
-CODIGO_ERRORES = CODIGO_ATAR + ("nudos/fisica/usar.py", "nudos/fisica/manos.py", "nudos/fisica/solidos.py")
 # Los usos que el motor ya arma (nudos/fisica/usar.py: usar_error). Con otro, el video deja el hueco del
 # error sin gastar los minutos de atarlo: la segunda tanda de T21e agrega los suyos.
 USOS_DEL_MOTOR = ("tirar-del-firme",)
@@ -222,10 +221,11 @@ class Errores:
 
 def errores(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = False) -> Errores | None:
     """El error con imagen atado y usado con el motor (`animar_error`, `terminar_con_error` y `falla`
-    de nudos/animar.py, de T21e), desde lo guardado si la huella coincide. None si el nudo no tiene
-    error con imagen o si el motor todavía no lo arma (una plantilla, o un `uso` que no está en
-    USOS_DEL_MOTOR): el video deja su hueco. Atarlo toma unos 20 min en el as de guía; con
-    `solo_guardado`, None si no está guardado (lo que mide `calidad` sin atar)."""
+    de nudos/animar.py, de T21e), desde lo guardado si la huella coincide: la de las poses, el error y
+    el código del atado (codigo_atar(), que tiene también fisica/usar.py, las manos y los sólidos).
+    None si el nudo no tiene error con imagen o si el motor todavía no lo arma (una plantilla, o un
+    `uso` que no está en USOS_DEL_MOTOR): el video deja su hueco. Atarlo toma unos 20 min en el as
+    de guía; con `solo_guardado`, None si no está guardado (lo que mide `calidad` sin atar)."""
     from .animar import (animar_error, falla, pasos_con_error, pose_error, poses_atado, poses_con_error,
                          terminar_con_error)
     from .libre import TrazadoError
@@ -237,7 +237,7 @@ def errores(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = Fa
     except TrazadoError:
         return None
     P = poses_atado(modelo)
-    huella = _huella(*[p.puntos for p in P], E.puntos, str(spec.error), _codigo(*CODIGO_ERRORES))
+    huella = _huella(*[p.puntos for p in P], E.puntos, str(spec.error), codigo_atar())
     dest = carpeta_cuadros(spec.slug)
     ruta_npz, ruta_json = dest / "errores.npz", dest / "errores.json"
     piezas = ("error", "terminar", "mal", "bien")

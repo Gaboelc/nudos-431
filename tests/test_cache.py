@@ -58,11 +58,11 @@ def test_el_cierre_de_construir_sale_de_sus_importaciones():
 
 def test_el_cierre_del_atado_tiene_lo_que_le_faltaba_a_la_lista():
     # La lista a mano de antes (CODIGO_ATAR) no tenía la varilla, las manos, los materiales, los
-    # sólidos ni libre.py.
+    # sólidos ni libre.py. La del error atado (CODIGO_ERRORES, T22b) le sumaba el uso del motor.
     c = cache.cierre("nudos.animar")
     assert {"nudos.animar", "nudos.fisica.atar", "nudos.fisica.integrador", "nudos.fisica.contacto",
             "nudos.fisica.asentar", "nudos.apretar", "nudos.fisica.varilla", "nudos.fisica.manos",
-            "nudos.fisica.materiales", "nudos.fisica.solidos", "nudos.libre"} <= set(c)
+            "nudos.fisica.materiales", "nudos.fisica.solidos", "nudos.libre", "nudos.fisica.usar"} <= set(c)
     assert not {"nudos.video", "nudos.voz"} & set(c)
 
 
@@ -74,6 +74,21 @@ def test_la_huella_del_atado_sale_del_cierre(monkeypatch):
     monkeypatch.setattr(cache, "huella_codigo", lambda modulo: None)
     with pytest.raises(video.VideoError, match="vuelve a correrla"):
         video.codigo_atar()
+
+
+def test_la_huella_del_error_atado_sale_del_mismo_cierre(monkeypatch, tmp_path, modelo_as_de_guia):
+    # El error atado y usado del video (T22b) se guarda con la huella de codigo_atar(), como el atado:
+    # si el código cambió después de empezar la orden, ni lo lee ni lo guarda.
+    from types import SimpleNamespace
+
+    from nudos import animar, video
+    monkeypatch.setattr(animar, "pose_error", lambda modelo: (None, SimpleNamespace(puntos=np.zeros((2, 3)))))
+    monkeypatch.setattr(animar, "poses_atado", lambda modelo: [])
+    monkeypatch.setattr(video, "carpeta_cuadros", lambda slug: tmp_path / slug)
+    assert video.errores(modelo_as_de_guia, solo_guardado=True) is None   # nada guardado
+    monkeypatch.setattr(cache, "huella_codigo", lambda modulo: None)
+    with pytest.raises(video.VideoError, match="vuelve a correrla"):
+        video.errores(modelo_as_de_guia, solo_guardado=True)
 
 
 def test_las_variables_de_entorno_que_cambian_el_modelo():

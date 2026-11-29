@@ -23,7 +23,8 @@ Los modelos van fuera de A: (Google Drive la respalda), en NUDOS_MODELOS o, por 
 %LOCALAPPDATA%\\nudos\\modelos, y ocupan como mucho TOPE: los que llevan más tiempo sin usarse se
 borran primero. Con NUDOS_SIN_CACHE=1, construir() no lo lee ni lo escribe.
 
-El mismo cierre da la huella del código del atado guardado del video (video.codigo_atar).
+El mismo cierre da la huella del código del atado guardado del video y de su error atado
+(video.codigo_atar).
 """
 from __future__ import annotations
 
