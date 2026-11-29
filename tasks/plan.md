@@ -1589,7 +1589,7 @@ Recomiendo la medida de la escena en todos: con la de la ficha se ven falsos.
   - **La copia del prusik en su nodo** (el 316). La ficha dibuja el prusik sin anfitrión, con las puntas del cordino saliendo 25 diámetros hacia un lado, y el ojal 0 va 1,2 d sobre la cuerda: una copia tiesa atravesaría la lona. Hay que decidir cómo llega su anillo al ojal (pasado por él o con un mosquetón). Queda para el resto del comedor, donde el prusik es foco de su escena.
   - **La copia del tensor en B.** Por ahora va una vuelta.
 
-**La mesa con los cuadros del motor** (29 nov, el segundo piloto): la mesa del amarre cuadrado en la cámara rápida, como la entregó T21e (5878 cuadros de la escena, la pieza «aplicacion» de su `prueba-falla` en `build/falla/amarre-cuadrado`).
+**La mesa con los cuadros del motor** (29 nov, el segundo piloto): la mesa del amarre cuadrado en la cámara rápida, como la entregó T21e (4789 cuadros de la escena, la pieza «aplicacion» de su `prueba-falla` en `build/falla/amarre-cuadrado`). Desde el 29 nov, como lo pidió Gabriel, los dos amarres del segundo costado se atan a la vez, y también los dos de cada travesaño corto (antes eran 5878 cuadros). Los cuadros clave salen de las fases, así que bastó volver a dibujarlos.
 - **Lo que trae:**
   - `X`: los cuadros del amarre de la pata explicada en el marco de la ficha (2179), con `visible`, hasta dónde sale la cuerda de la mano;
   - `juntas`: las 8, en el orden de `cocina()`, cada una con su matriz en cada cuadro de la escena y el cuadro de `X` que muestra (−1 antes de atarse);
