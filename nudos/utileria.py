@@ -817,17 +817,22 @@ def comba_cumbrera(ap: dict, k: int) -> float:
     return COMBA_FLOJA + (COMBA_TENSA - COMBA_FLOJA) * t
 
 
-def tramo_quieto(X: np.ndarray, fin, comba: float, n: int = 240) -> np.ndarray:
+MANGO_FLOJA = 6.0        # d: lo que la cumbrera floja sigue la dirección de la punta de la cuerda del motor
+
+
+def tramo_quieto(X: np.ndarray, fin, comba: float, mango: float = MANGO_FLOJA, n: int = 240) -> np.ndarray:
     """La cumbrera quieta, de la punta de la cuerda del motor (su nodo 0) a `fin`: sale un poco adentro
-    de esa punta y con su misma dirección, para que no se vea la unión ni un quiebre, entra recta a
-    `fin` y cuelga `comba` d en el medio (con la pendiente en cero en las dos puntas)."""
+    de esa punta, para que no se vea la unión, y sigue su dirección `mango` d, para que no se vea un
+    quiebre donde la sostiene la mano (la punta sube hasta 70° mientras se ata). Tensa, `mango` es 0 y
+    va recta, por debajo de la lona. Entra recta a `fin` y cuelga `comba` d en el medio, con la
+    pendiente en cero en las dos puntas."""
     t0 = X[0] - X[1]
     t0 = t0 / np.linalg.norm(t0)
     p0 = X[0] - 0.4 * t0
     p3 = np.asarray(fin, float)
     d = p3 - p0
     L = float(np.linalg.norm(d))
-    p1, p2 = p0 + t0 * L / 3, p3 - d / L * L / 3
+    p1, p2 = p0 + t0 * min(mango, L / 3), p3 - d / L * L / 3
     s = np.linspace(0, 1, n)[:, None]
     P = (1 - s) ** 3 * p0 + 3 * (1 - s) ** 2 * s * p1 + 3 * (1 - s) * s ** 2 * p2 + s ** 3 * p3
     P[:, 2] -= comba * 16 * (s[:, 0] * (1 - s[:, 0])) ** 2
@@ -896,8 +901,11 @@ def preparar_cuadros(l: Lugar, ap: dict, cuadros, carpeta: Path) -> dict:
         guardar_trenza(m, r_cuerda)
         cuerdas = [{"nombre": "cuerda", "malla": str(r_cuerda), "estilo": "real"}]
         # La cumbrera quieta: sigue a la cuerda del motor desde su nodo 0 y llega al árbol B (por ahora
-        # con una vuelta; después, la copia del tensor).
-        P = np.vstack([tramo_quieto(X, (bx - rB - 0.6, by, zc), comba_cumbrera(ap, k)),
+        # con una vuelta; después, la copia del tensor). Mientras se tensa, deja de seguir la dirección de
+        # la punta y queda recta.
+        comba = comba_cumbrera(ap, k)
+        flojo = (comba - COMBA_TENSA) / (COMBA_FLOJA - COMBA_TENSA)
+        P = np.vstack([tramo_quieto(X, (bx - rB - 0.6, by, zc), comba, MANGO_FLOJA * flojo),
                        vuelta((bx, by), rB, zc, (bx - 20, by))])
         X2 = remuestrear(P, 0.4)
         # Sin cinta en la punta que sigue a la cuerda del motor; con cinta en la otra, tras la vuelta.

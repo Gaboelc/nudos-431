@@ -1578,10 +1578,17 @@ Recomiendo la medida de la escena en todos: con la de la ficha se ven falsos.
 - **Cómo se arma:**
   - `python -m nudos prueba-utileria --aplicacion <carpeta>` (la de `prueba-falla`, `build/falla/as-de-guia`) dibuja sus ocho cuadros clave en `build/utileria/as-de-guia/prueba.pdf`: el final de rodear el tronco, el paso 4, el nudo atado, la cumbrera tensa, el toldo a medio colocar y tenso, el nudo con el toldo puesto y el viento;
   - el lugar se arma una vez sin lo que mueve el motor (`preparar(..., dinamico=True)`), y Blender (`cuadros`) cambia en cada cuadro la cuerda, la cumbrera quieta, los vértices de la lona (con la cumbrera como pliegue), sus ojales y las cuerdas de sus esquinas.
-- **La cumbrera quieta** sigue a la cuerda del motor desde su nodo 0 hasta el árbol B (`tramo_quieto`): empieza 0,4 d adentro de su punta y con su dirección, para que no se vea la unión ni un quiebre. Cuelga 25 d mientras se ata el nudo y queda tensa (1,5 d) al final de «tensar la cumbrera» (`comba_cumbrera`).
+- **La cumbrera quieta** sigue a la cuerda del motor desde su nodo 0 hasta el árbol B (`tramo_quieto`):
+  - empieza 0,4 d adentro de su punta, para que no se vea la unión;
+  - mientras se ata el nudo, sigue la dirección de esa punta 6 d, para que no se vea un quiebre donde la sostiene la mano. La punta sube hasta 70°, así que seguirla un tercio del largo levantaba la cuerda en el aire;
+  - tensa, va recta, y queda por debajo de la lona;
+  - cuelga 25 d mientras se ata y queda tensa (1,5 d) al final de «tensar la cumbrera» (`comba_cumbrera`).
 - **Las cuerdas de las esquinas de los lados** salen de los ojales 1 y 3 desde «tensar el toldo».
 - **Lo que mostró:**
-  - **la lona de T21e no descansa sobre la cumbrera entre su nodo 0 y B:** con el toldo tenso (cuadro 3038), la fila de la cumbrera baja hasta z = 227, 10 d por debajo de la cuerda, y la cuerda se ve por encima de la tela. Se lo pasé a T21e con las alturas, para que diga contra qué curva choca su tela en ese tramo;
+  - **la lona de T21e no descansaba sobre la cumbrera entre su nodo 0 y B:** con el toldo tenso, la fila de la cumbrera bajaba hasta z = 227, 10 d por debajo de la cuerda, y la cuerda se veía por encima de la tela.
+    - La fila del doblez, un vértice cada 19 d, resbalaba por el costado de la cuerda antes de que se tensaran los lados.
+    - T21e la apoyó en la cumbrera como en un riel (`tela.Riel`, su commit bba1864): ahora queda de 0,65 a 0,96 d sobre el eje de la cuerda en todo el tramo, y centrada a 0,16 d como mucho, también con el viento.
+    - Con la cumbrera quieta recta, la tela queda al menos 0,93 d sobre su eje, y la cuerda ya no se ve;
   - la lona doblada en la tierra queda bien (dos capas a 0,3 d), pero su borde se ve ondulado al suavizarla. Es menor y es del render.
 - **Lo que falta del comedor del as de guía:**
   - **La copia del prusik en su nodo** (el 316). La ficha dibuja el prusik sin anfitrión, con las puntas del cordino saliendo 25 diámetros hacia un lado, y el ojal 0 va 1,2 d sobre la cuerda: una copia tiesa atravesaría la lona. Hay que decidir cómo llega su anillo al ojal (pasado por él o con un mosquetón). Queda para el resto del comedor, donde el prusik es foco de su escena.

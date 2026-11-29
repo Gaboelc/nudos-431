@@ -104,17 +104,22 @@ def test_la_cumbrera_quieta_sigue_a_la_cuerda_del_motor():
     # La cuerda del motor llega a su nodo 0 subiendo hacia +x; la quieta sigue sin quiebre hasta B.
     X = np.array([[-200.0, 0.0, 236.0], [-201.0, 0.0, 235.8], [-202.0, 0.0, 235.6]])
     fin = np.array([321.0, 0.0, 237.0])
-    P = u.tramo_quieto(X, fin, 20.0)
+    P = u.tramo_quieto(X, fin, 20.0, n=4000)   # con pasos chicos, para medir la dirección al salir
     t0 = (X[0] - X[1]) / np.linalg.norm(X[0] - X[1])
     assert np.allclose(P[0], X[0] - 0.4 * t0)           # empieza adentro de la cuerda del motor
     d = (P[1] - P[0]) / np.linalg.norm(P[1] - P[0])
     assert d @ t0 > 0.999                                # con su misma dirección
     assert np.allclose(P[-1], fin)
     # Cuelga `comba` d en el medio, con la pendiente en cero en las puntas.
-    tensa = u.tramo_quieto(X, fin, 0.0)
+    tensa = u.tramo_quieto(X, fin, 0.0, n=4000)
     medio = np.argmin(np.abs(np.linspace(0, 1, len(P)) - 0.5))
     assert tensa[medio, 2] - P[medio, 2] == pytest.approx(20.0, abs=0.05)
     assert np.allclose(P[[0, -1]], tensa[[0, -1]])
+    # Tensa (sin mango) va recta a B: no sube sobre la recta aunque la punta del motor suba empinada.
+    empinada = np.array([[-200.0, 0.0, 236.0], [-200.3, 0.0, 235.0], [-200.6, 0.0, 234.0]])
+    R = u.tramo_quieto(empinada, fin, 0.0, mango=0.0)
+    s = np.linspace(0, 1, len(R))[:, None]
+    assert (R[:, 2] <= (R[0] + s * (fin - R[0]))[:, 2] + 1e-9).all()
 
 
 def test_la_cumbrera_va_de_floja_a_tensa():
