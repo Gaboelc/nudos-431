@@ -1013,7 +1013,7 @@ Gabriel aprobó el diseño el 28 nov, con la primera tanda en el as de guía (el
 1. **El as de guía, en el comedor de T22c.**
    - **El lugar:** el árbol A (20 cm, radio 12,5 d) en (−344, 0) y el árbol B (35 cm) en (+344, 0), con la cumbrera entre los dos a z = 237 (1,9 m). El toldo es de 3 × 3 m (375 d de lado) y va en rombo sobre la cumbrera:
      - las esquinas de la cumbrera en (±265, 0, 238,2), cada una con un prusik;
-     - las de los lados en (0, ±190, 140): una con su cuerda a un poste de 7 cm en (0, −430) y la otra al árbol C;
+     - las de los lados en (0, ±240, 140): una con su cuerda a un poste de 7 cm en (0, −430) y la otra al árbol C (T22c, 28 nov: con 190 le sobraban 40 cm a la tela y colgaba como una vela; con 240 queda tensa en rombo, con un 1 % de holgura por borde);
      - ocho ojales (las esquinas y el medio de cada borde, a 3,5 d del borde).
    - **En la cumbrera** (la eligió Gabriel el 28 nov; la propuso T22c, porque así se arma un toldo en el campamento): el as de guía ata la cumbrera al árbol A, a 1,9 m, y después se coloca el toldo sobre ella. El motor simula el nudo y el primer tramo de la cumbrera, hasta pasar el prusik de la esquina (unos 130 d); desde ahí sigue la cuerda quieta de T22c, hacia B. Una mano tira de la punta del tramo simulado con la tensión de la cumbrera (unos 100 N), y el nudo la aguanta.
    - **Atarlo alrededor del tronco:** como no se ven manos, el nudo se ata en el aire junto al tronco, sobre un apoyo que no se dibuja: un disco a la altura del nudo, del tamaño del nudo y la gaza, que hace lo que harían las manos que lo sostienen. Lo demás cuelga con su peso. Primero, un paso nuevo: la mano lleva el chicote alrededor del tronco y lo trae de vuelta. Después, los pasos de la ficha con sus mismas maneras de atar (la mano, la cinta, el barrido, el lazo y la cinta).
@@ -1025,7 +1025,10 @@ Gabriel aprobó el diseño el 28 nov, con la primera tanda en el as de guía (el
      - con los cuadros van cuántos nodos simula el motor y la dirección en que sigue la cuerda (`Aplicacion.hacia`): la cuerda quieta de T22c sale del último nodo con esa dirección y llega a B, recta si está tensa y con una comba chica si no;
      - en B, T22c pone una copia quieta del tensor, o una vuelta con dos cotes mientras no exista;
      - el motor da el índice del nodo del prusik de la esquina en −x. T22c lo pone en cada cuadro sobre la cuerda, alineado con la tangente y a 2/3 de escala (el cordino de 5,3 mm abraza la cuerda de 8 mm). La esquina del toldo sigue ese nodo;
-     - el roce de la tierra es el de la madera por ahora: en el comedor, el toldo armado no toca la tierra.
+     - el roce de la tierra es el de la madera por ahora: en el comedor, el toldo armado no toca la tierra;
+     - la uv de la tela (`fisica/tela.py`): (0, 0) en la esquina del ojal 0, (1, 0) en la del 1, (1, 1) en la del 2 y (0, 1) en la del 3, con u del ojal 0 al 1 y la costura del medio (u = ½) del ojal 4 al 6. Los ojales van a 3,5 d de los bordes (u o v = 0,0093), así que con las esquinas de la tela a ±265 los ojales de la cumbrera quedan a ±260. La tela va de una sola cara y sin grosor: T22c la suaviza y le pone el tejido, el dobladillo, los refuerzos y las arrugas en el sombreado;
+     - las manos llevan las esquinas de los lados hacia (0, ±240, 140) y se detienen en su fuerza, así que quedan donde la tela tira con esa fuerza;
+     - en la franja del nudo, el tronco es el cilindro del motor (±0,3 d); las tiras de corteza que cuelgan dejan libre desde 45 d abajo hasta 25 d arriba del nudo.
 2. **El amarre cuadrado, armando la mesa de T22c.**
    - **La mesa:**
      - todos los palos son de 4 cm, los de la cruz de la ficha (radio 2,5 d);
