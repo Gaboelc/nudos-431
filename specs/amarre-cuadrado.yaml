@@ -100,6 +100,10 @@ filtros:
     fecha: 2026-11-28
     resultado: aprobado
     ficha: 1bab87f
+  - filtro: 1     # los ahorcados por encima del firme y apilados (por T22b): pasos 4 a 7 y el terminado
+    fecha: 2026-11-28
+    resultado: aprobado
+    ficha: 56f7d44
 
 anfitrion:
   tipo: cruz
