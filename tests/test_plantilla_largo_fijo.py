@@ -246,6 +246,32 @@ def test_el_amarre_tallado_se_aprieta_con_los_estados_del_tallado(monkeypatch):
     assert any("termina" in f for f in animar.animar_apretado(modelo.spec, modelo).fallas)
 
 
+def test_el_apretado_tallado_va_despacio_donde_otro_nodo_saltaria():
+    """Donde otro nodo avanza menos del doble que la punta pero saltaría más de SALTO de un cuadro
+    al siguiente, el reparto del apretado de un amarre tallado va más despacio ahí, con un peso
+    que sube y baja suave (`_sin_saltos`), y nada más cambia (el 28 nov, el tercer ahorcado del
+    amarre cuadrado apilado saltaba 0,355 d)."""
+    from nudos.animar import _sin_saltos, _suave_t
+    n, salto = 400, 0.4
+    pasos = np.full(n, 0.05)          # lo que avanza la punta en cada estado fino
+    mayor = pasos.copy()
+    mayor[250:300] *= 1.6             # ahí otro nodo avanza 1,6 veces lo que la punta
+    u = _suave_t(91)
+
+    def por_cuadro(d):
+        a = np.concatenate([[0.0], np.cumsum(d)])
+        metas = u * a[-1]
+        f = np.interp(0.5 * (a[:-1] + a[1:]), metas, np.arange(91.0))
+        return np.interp(f, np.arange(90) + 0.5, np.diff(metas)) / d
+
+    assert (mayor * por_cuadro(pasos)).max() > 1.25 * salto      # sin el peso, saltaría
+    d = _sin_saltos(pasos, mayor, u, salto, 9.0)
+    assert (mayor * por_cuadro(d)).max() <= salto * 1.001
+    assert (d >= pasos - 1e-12).all()                             # solo va más despacio
+    assert np.abs(np.diff(d / pasos)).max() < 0.02                # y entra y sale suave
+    assert np.array_equal(_sin_saltos(pasos, pasos, u, 10.0, 9.0), pasos)   # sin saltos, igual
+
+
 def test_el_largo_del_apretado_de_una_plantilla_no_cambia():
     from nudos.animar import _largo_fijo
     X = [_recta(11, 0.2) * [1.0 + 0.002 * k, 1.0, 1.0] for k in range(5)]
