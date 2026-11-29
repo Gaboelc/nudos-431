@@ -621,15 +621,19 @@ def tensar(esc: Escena, x, solido: Arbol):
     return usar(x, [mano], solido, maximo=8.0)
 
 
-RETENSAR = 5.0        # d: lo más que corre la mano de la cumbrera al quitar el apoyo
+SOSTENER = 1.5        # la mano que sostiene la cumbrera mientras se quita el apoyo aguanta esto por
+                      # la tensión, sin correrse
 
 
 def quitar_apoyo(esc: Escena, x):
-    """Se quita el apoyo, y la gaza queda contra el tronco, con el nudo colgando de ella. El uso
-    parte de la cuerda quieta, así que su largo de reposo es el de ahora y olvida la tensión: la
-    mano de la cumbrera la vuelve a tirar hasta TENSION, sin correrse más de RETENSAR. Da el uso."""
+    """Se quita el apoyo: la mano de la cumbrera se queda donde está (aguanta hasta SOSTENER por la
+    tensión), y la gaza queda contra el tronco, con el nudo colgando de ella. Da el uso.
+
+    El uso parte de la cuerda quieta y toma su largo de reposo del de ahora (`fisica.usar`), así que
+    la cumbrera olvida lo que la estiraban los 100 N: aguanta con lo que tira el nudo al colgar (unos
+    15 N). Volver a tirarla hasta 100 N la estiraba otra vez, un 0,7 % en total."""
     from .fisica.usar import TOMA_FIRME, Mano, usar
-    mano = Mano(np.arange(TOMA_FIRME), esc.firme, VEL_TENSAR, TENSION, RETENSAR)
+    mano = Mano(np.arange(TOMA_FIRME), esc.firme, 0.0, SOSTENER * TENSION, 0.0)
     return usar(x, [mano], Arbol(apoyo=False), maximo=QUITAR)
 
 
@@ -792,28 +796,29 @@ class Practica:
     hacia: np.ndarray
 
 
-def en_el_arbol(spec, modelo, aviso=print) -> Practica:
-    """El as de guía en el árbol A del comedor: la cuerda cae y cuelga del apoyo, la punta rodea el
-    tronco, los pasos de la ficha, la mano tensa la cumbrera, se coloca y se tensa el toldo, se quita
-    el apoyo y sopla el viento."""
-    import time
-
-    from .fisica.atar import FPS
-    from .fisica.calidad import largo as largo_de
-    sol = Arbol(apoyo=True)
-    fichas, poses = fichas_arbol(spec, modelo)
-    esc = Escena()
-    esc.ancla = esc.ancla_de(poses[-1])
-    P0, tr0 = rodear(poses[0], fichas)
-    X, fases, fallas, medidas = [], {}, [], {}
-
+def _juntar(X, fases, fallas, medidas):
+    """Lo que agrega cada fase a la escena: sus cuadros (el primero es el último de antes)."""
     def agregar(nombre, cuadros, fallas_, medidas_):
         f0 = max(0, len(X) - 1)
         X.extend(list(cuadros) if not X else list(cuadros)[1:])
         fases[nombre] = (f0, len(X) - 1)
         fallas.extend(f"{nombre}: {f}" for f in fallas_)
         medidas[nombre] = medidas_
+    return agregar
 
+
+def atar_y_tensar(spec, modelo, aviso=print):
+    """La primera parte de la escena: la cuerda se asienta colgando (sin verse), la punta rodea el
+    tronco, los pasos de la ficha y la mano tensa la cumbrera. Da la escena, la cuerda en cada cuadro,
+    sus fases, sus fallas y sus medidas."""
+    import time
+    sol = Arbol(apoyo=True)
+    fichas, poses = fichas_arbol(spec, modelo)
+    esc = Escena()
+    esc.ancla = esc.ancla_de(poses[-1])
+    P0, tr0 = rodear(poses[0], fichas)
+    X, fases, fallas, medidas = [], {}, [], {}
+    agregar = _juntar(X, fases, fallas, medidas)
     X.append(colgada(esc, P0))
     for nombre, (A, B), tr in [("rodear el tronco", (P0, poses[0]), tr0)] + [
             (f"paso {B.n}", (A, B), None) for A, B in zip(poses[:-1], poses[1:])]:
@@ -832,6 +837,18 @@ def en_el_arbol(spec, modelo, aviso=print) -> Practica:
     u = tensar(esc, X[-1], sol)
     agregar("tensar la cumbrera", u.X, u.fallas, u.medidas)
     aviso(f"  tensar la cumbrera: {u.medidas['termina']}, {u.medidas['fuerza_max']} N, {time.time() - t:.0f} s")
+    return esc, X, fases, fallas, medidas
+
+
+def colocar_el_toldo(esc: Escena, X, fases, fallas, medidas, aviso=print) -> Practica:
+    """La segunda parte, desde la cumbrera tensa (el último cuadro de X): se coloca y se tensa el
+    toldo, se quita el apoyo y sopla el viento. Agrega a X, `fases`, `fallas` y `medidas`."""
+    import time
+
+    from .fisica.atar import FPS
+    from .fisica.calidad import largo as largo_de
+    from .fisica.tela import deformable
+    agregar = _juntar(X, fases, fallas, medidas)
     prusik = nodo_prusik(X[-1])
     f_colocar = len(X) - 1 + int(round(QUIETO_TOLDO * FPS))
     n_toldo = int(round((QUIETO_TOLDO + sum(TIEMPOS_TOLDO.values())) * FPS))
@@ -847,7 +864,6 @@ def en_el_arbol(spec, modelo, aviso=print) -> Practica:
     m, pos, fases_toldo = toldo(X, prusik, f_colocar, f_viento)
     fases.update(fases_toldo)
     aviso(f"  el toldo: {len(pos)} cuadros, {time.time() - t:.0f} s")
-    from .fisica.tela import deformable
     L0 = largo_de(X[0])
     Ls = np.array([largo_de(y) for y in X]) / L0
     medidas["largo"] = (round(float(Ls.min()), 4), round(float(Ls.max()), 4))
@@ -857,6 +873,14 @@ def en_el_arbol(spec, modelo, aviso=print) -> Practica:
         fallas.append(f"el largo de la cuerda va de {Ls.min():.4f} a {Ls.max():.4f}; el máximo es ±0,5 %")
     return Practica(X, fases, fallas, medidas, Arbol(apoyo=False), {"toldo": deformable(m, pos)}, prusik,
                     np.asarray(esc.firme, float))
+
+
+def en_el_arbol(spec, modelo, aviso=print) -> Practica:
+    """El as de guía en el árbol A del comedor: la cuerda se asienta colgando del apoyo, la punta
+    rodea el tronco, los pasos de la ficha, la mano tensa la cumbrera, se coloca y se tensa el toldo,
+    se quita el apoyo y sopla el viento."""
+    esc, X, fases, fallas, medidas = atar_y_tensar(spec, modelo, aviso)
+    return colocar_el_toldo(esc, X, fases, fallas, medidas, aviso)
 
 
 PRACTICAS = {"toldo": en_el_arbol}   # la escena de `video.aplicacion` → su «En la práctica»

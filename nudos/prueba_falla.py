@@ -233,7 +233,8 @@ def previa(modelo, nombre: str, p: dict, destino: Path, aviso=print) -> Path:
 # --------------------------------------------------------------------------
 PREVIA_PRACTICA = {"ancho": 960, "alto": 540, "fps": 30, "muestras": 16}
 ATAR_RAPIDO = 2        # el atado va a esta velocidad en la previa
-CAMBIO_CAMARA = 1.5    # s: lo que tarda la cámara en ir del nudo al toldo, y de vuelta
+CAMBIO_CAMARA = 0.0    # s: lo que tarda la cámara en ir del nudo al toldo, y de vuelta (0: un corte;
+                       # al ir de una a otra, la cámara pasaba por el toldo)
 
 
 def _camaras_practica(p: dict, orden: list[int], fps: int) -> np.ndarray:
@@ -246,13 +247,13 @@ def _camaras_practica(p: dict, orden: list[int], fps: int) -> np.ndarray:
     lejos = np.concatenate([np.array([-260.0, -1150.0, 430.0]), np.array([0.0, 0.0, 150.0])])
     f = p["fases"]
     tramos_lejos = [(f["colocar el toldo"][0], f["quitar el apoyo"][0]), (f["viento"][0], len(p["X"]))]
-    paso = CAMBIO_CAMARA * 60
+    paso = max(CAMBIO_CAMARA * 60, 1e-9)
 
     def peso(i):
         w = 0.0
         for a, b in tramos_lejos:
-            sube = np.clip((i - a) / paso, 0.0, 1.0)
-            baja = np.clip((b - i) / paso, 0.0, 1.0) if b < len(p["X"]) else 1.0
+            sube = np.clip((i - a) / paso, 0.0, 1.0) if i >= a else 0.0
+            baja = (np.clip((b - i) / paso, 0.0, 1.0) if i < b else 0.0) if b < len(p["X"]) else 1.0
             w = max(w, min(sube, baja))
         return w * w * (3 - 2 * w)
 
