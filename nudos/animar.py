@@ -666,6 +666,19 @@ def animar(spec, modelo, pasos=None) -> list[Animado]:
     return [f.result() for f in mapa(_animar_plantilla_paso, args)]
 
 
+def apretado_quieto(modelo) -> bool:
+    """Si el nudo terminado no se aprieta en el video: sin apretado, con otra cantidad de nodos o
+    con el mismo del último paso. En la eslinga de andamio, el motor no lo aprieta sin que cambie
+    lo que se ve, y su apretado es el paso 4. Entonces `animar_apretado` da None, y la cuerda de más
+    que lleva la última pose del video (en la eslinga, 16,6 d de cola acostada después de la punta)
+    se queda como está: no hay apretado que tenga que llevarla."""
+    final, apretado = modelo.pasos[-1], modelo.apretado
+    if apretado is None or apretado is final or len(apretado.puntos) != len(final.puntos):
+        return True
+    Z, A = np.asarray(apretado.puntos, float), np.asarray(final.puntos, float)
+    return float(np.max(np.linalg.norm(Z - A, axis=1))) < 1e-6
+
+
 def animar_apretado(spec, modelo) -> Animado | None:
     """El nudo terminado apretándose, del último paso a `modelo.apretado`, en APRETAR s (T18; en un
     amarre tallado, unos cuadros más si hace falta para que nada salte ni brinque, `_cuadros_tallado`).
@@ -683,13 +696,11 @@ def animar_apretado(spec, modelo) -> Animado | None:
     (`reparto`, de `_cuadros_tallado`), y si un nodo salta porque ni en 2·APRETAR cabe, la falla lo
     dice. Sin apretado (o igual al último paso), None."""
     from .fisica.atar import SALTO, comprobar, saltos
-    final, apretado = modelo.pasos[-1], modelo.apretado
-    if apretado is None or apretado is final or len(apretado.puntos) != len(final.puntos):
+    if apretado_quieto(modelo):
         return None
+    final, apretado = modelo.pasos[-1], modelo.apretado
     A = np.asarray(final.puntos, float)
     Z = np.asarray(apretado.puntos, float)
-    if float(np.max(np.linalg.norm(Z - A, axis=1))) < 1e-6:
-        return None
     solido, _ = de_plantilla(spec, final.n)
     estados = [A]
     fallas = []
@@ -1370,7 +1381,12 @@ def poses_video(modelo) -> list[PoseVideo]:
         gan.append(gan[-1] + (L[k] - L[k - 1] if modo == "firme" else 0.0))
         enhebra.append(modo == "punta" and _enhebra(Xf[k], hf[k], int(valor)))
     G = gan[-1]
-    N = int(round((DEPOSITO_FINAL + max(L[k] + G - gan[k] for k in range(len(P)))) / h)) + 1
+    falta = DEPOSITO_FINAL + max(L[k] + G - gan[k] for k in range(len(P)))
+    N = int(round(falta / h)) + 1
+    if (N - 1) * h < falta - TOL_FICHA:
+        # Redondeada hacia abajo, la cuerda le cortaría la punta a la ficha del paso más largo: en la
+        # eslinga, cuyos pasos tienen otro h que el último, 0,045 d en los pasos 1 a 3. Un nodo más.
+        N += 1
     total = (N - 1) * h
     o = [DEPOSITO_FINAL + G - gan[k] for k in range(len(P))]
     cola = [max(0.0, total - o[k] - L[k]) for k in range(len(P))]
@@ -1423,6 +1439,41 @@ def poses_atado(modelo) -> list:
     return poses_plantilla(modelo) if modelo.spec.plantilla is not None else poses_video(modelo)
 
 
+def _mapa_pose(spec, p: PoseVideo):
+    """Cómo se buscan los cruces de la pose p del video, si el nudo va sobre un anfitrión con
+    superficie (el poste, el tablón, la cornamusa o el barril, que no van en la mesa): en su mapa
+    (`anfitrion._buscar`), como en la ficha. Desde arriba, la cuerda que lo rodea se cruza consigo
+    misma donde baja por un costado: en la eslinga, el paso 1 tiene 14 cruces desde arriba y ninguno
+    en el mapa, que es lo que declara la especificación. Los nodos del video que van sobre el
+    anfitrión son los que la ficha pone sobre él (`anfitrion._curva`), por su lugar en la ficha.
+
+    Da dos funciones que dan los cruces y sus alturas, una para el tramo de la ficha de una cuerda con
+    los nodos de p y otra para la ficha, o None si se buscan desde arriba (sin anfitrión, con uno que
+    va en la mesa o con una curva de otra cantidad de nodos que la ficha)."""
+    a = spec.anfitrion if spec is not None else None
+    if a is None or a.en_la_mesa:
+        return None
+    from .anfitrion import _buscar, _curva, sobre_superficie
+    poste = sobre_superficie(a)
+    paso = next((q for q in spec.pasos if q.n == p.n), None)
+    if paso is None:
+        return None
+    sobre_f = np.asarray(_curva(paso, poste)[3])
+    if len(sobre_f) != len(p.ficha):
+        return None
+    i0, i1 = p.tramo_ficha()
+    sig = np.arange(i0, i1 + 1) * p.h
+    s = sig - p.o if p.mapa is None else np.interp(sig, p.mapa[1], p.mapa[0])
+    sobre = sobre_f[np.clip(np.rint(s / p.h_ficha).astype(int), 0, len(sobre_f) - 1)]
+
+    def del_video(xs):
+        return _buscar(xs, p.h, sobre, poste)
+
+    def de_la_ficha(F):
+        return _buscar(F, p.h_ficha, sobre_f, poste)
+    return del_video, de_la_ficha
+
+
 def _distancia_a(P, Q) -> float:
     """Lo más lejos que queda un punto de P de la polilínea Q."""
     P, Q = np.asarray(P, float), np.asarray(Q, float)
@@ -1437,11 +1488,12 @@ def _distancia_a(P, Q) -> float:
     return peor
 
 
-def comprobar_poses(poses: list[PoseVideo], solido=None) -> list[str]:
+def comprobar_poses(poses: list[PoseVideo], solido=None, spec=None) -> list[str]:
     """Las fallas de las poses del video: otra cantidad de nodos, el tramo de la ficha (fuera de
     la bolsa) a más de TOL_FICHA de ella, otros cruces que los de la ficha en ese tramo (la bolsa
     no cruza nada), la cola o el depósito que pasan por debajo de la cuerda (lo agregado solo pasa
-    por encima) o un par a menos de dmin."""
+    por encima) o un par a menos de dmin. Con `spec`, los cruces de un nudo sobre un anfitrión con
+    superficie se cuentan en su mapa (`_mapa_pose`), como en la ficha."""
     from .fisica.asentar import contacto
     fallas = []
     N = len(poses[0].X)
@@ -1458,8 +1510,12 @@ def comprobar_poses(poses: list[PoseVideo], solido=None) -> list[str]:
         d = _distancia_a(F, X[max(0, a - 1):b + 2])
         if d > TOL_FICHA:
             fallas.append(f"Paso {p.n}: el tramo de la ficha queda a {d:.3f} d de ella.")
-        n_v = len(encontrar_cruces(X[a:b + 1], h))
-        n_f = len(encontrar_cruces(p.ficha, p.h_ficha))
+        mapa = _mapa_pose(spec, p)
+        if mapa is None:
+            n_v = len(encontrar_cruces(X[a:b + 1], h))
+            n_f = len(encontrar_cruces(p.ficha, p.h_ficha))
+        else:
+            n_v, n_f = len(mapa[0](X[a:b + 1])[0]), len(mapa[1](p.ficha)[0])
         if n_v != n_f:
             fallas.append(f"Paso {p.n}: el tramo de la ficha tiene {n_v} cruces en el video y {n_f} "
                           "en la ficha.")
@@ -2337,11 +2393,12 @@ def _tramo_largo_firme(A: PoseVideo, B: PoseVideo, mano: bool = False, asentar: 
     return Tramo(B.n, "mano" if mano else "firme", S.copy(), Bx.copy(), guia, fases)
 
 
-def animar_largo(A: PoseVideo, B: PoseVideo, solido=None) -> Animado:
+def animar_largo(A: PoseVideo, B: PoseVideo, solido=None, buscar=None) -> Animado:
     """El tramo de la pose A a la B con largo fijo (T21): la guía, los cuadros del motor, el
     acercamiento final a la pose exacta y la comprobación de todos los cuadros: nada a menos de
     dmin ni atravesándose, la cantidad de nodos fija, el largo a ±0,5 % y, en un nudo libre, la
-    secuencia declarada del tramo de la ficha al terminar."""
+    secuencia declarada del tramo de la ficha al terminar: desde arriba o, con `buscar` (la primera
+    función de `_mapa_pose`), en el mapa del anfitrión."""
     import time
 
     from .cruces import secuencia_obtenida
@@ -2369,7 +2426,8 @@ def animar_largo(A: PoseVideo, B: PoseVideo, solido=None) -> Animado:
     if B.esperada is not None:
         a, b = B.tramo_ficha()
         xs = x[a:b + 1]
-        obtenida = secuencia_obtenida(xs, B.h, encontrar_cruces(xs, B.h))
+        cruces, alturas = (encontrar_cruces(xs, B.h), None) if buscar is None else buscar(xs)
+        obtenida = secuencia_obtenida(xs, B.h, cruces, alturas)
         if list(obtenida) != list(B.esperada):
             fallas.append(f"Paso {B.n}: al terminar de atarlo, la secuencia es {' '.join(obtenida)} "
                           f"y la declarada, {' '.join(B.esperada)}.")
@@ -2398,7 +2456,8 @@ def _solido_libre(spec, n: int):
 
 
 def _animar_largo_paso(spec, A: PoseVideo, B: PoseVideo) -> Animado:
-    return animar_largo(A, B, _solido_libre(spec, B.n))
+    mapa = _mapa_pose(spec, B)
+    return animar_largo(A, B, _solido_libre(spec, B.n), None if mapa is None else mapa[0])
 
 
 # ==========================================================================

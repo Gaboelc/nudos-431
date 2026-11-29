@@ -110,6 +110,8 @@ El orden lo eligió Gabriel el 23 nov: primero las dos pruebas de concepto, en r
           - [ ] El as de guía en el árbol: el paso de rodear el tronco, las poses con la gaza alrededor del tronco, el apoyo que no se ve, el tramo de la cumbrera con su prusik y el toldo como tela del motor (`nudos/fisica/tela.py`)
           - [ ] La mesa: la pata explicada como en el video y lo demás en cámara rápida, con movimientos rígidos
         - [ ] Antes, el paso a paso de la eslinga con el largo fijo: la cuerda del video mide lo que pide el paso 3 (131,8 d) y el 4 dibuja 115,4, así que al terminar sobran 16,4 d de cola que el apretado del video no sabe llevar. Se arregla en el motor, solo en el modo «atar» (Gabriel, 28 nov: «En el motor»; la ficha, publicada, no cambia). Cuando se ate sin fallas en `comprobar` ni en `calidad`, avisarle a T22b
+          - [x] La cuerda alcanza para la punta de la ficha, los cruces van en el mapa del tablón y la cola no necesita apretado (28 nov)
+          - [ ] Guiar la cuerda por el tablón: hoy el motor se traba en los pasos 2 a 4, porque la guía va en línea recta y atraviesa la madera
       - [ ] Punto de control: Gabriel revisa las previas de la eslinga y del amarre
   - [ ] T22 El video completo: capítulos, guion, cámara, tarjetas, errores, aplicación y reel (L)
     - [x] Borrador del guion hablado de los dos pilotos (`config/guion/`) y su prueba (`prueba-guion`), a pedido de Gabriel, para que la voz suene natural (27 nov)

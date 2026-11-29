@@ -12,10 +12,11 @@ import types
 import numpy as np
 import pytest
 
-from nudos.animar import (ALTO_MANO, BOLSA_RAMPA, GAZA_ARRIBA, RADIO_GUIA, _cola, _inflar,
-                          _por_largo, _recorrido_largo, _tramo_largo_enhebrar, _tramo_largo_firme,
-                          _tramo_largo_gaza, _tramo_largo_punta, animar_largo, comprobar_poses,
-                          poses_video, radio_minimo)
+from nudos.animar import (ALTO_MANO, BOLSA_RAMPA, GAZA_ARRIBA, RADIO_GUIA, TOL_FICHA, _cola, _inflar,
+                          _mapa_pose, _por_largo, _recorrido_largo, _solido_libre,
+                          _tramo_largo_enhebrar, _tramo_largo_firme, _tramo_largo_gaza,
+                          _tramo_largo_punta, animar_largo, comprobar_poses, poses_video,
+                          radio_minimo)
 from nudos.cruces import encontrar_cruces, secuencia_obtenida
 from nudos.fisica.asentar import separar
 from nudos.fisica.atar import FPS
@@ -286,3 +287,35 @@ def test_atar_con_largo_fijo_dos_veces_da_lo_mismo(gancho):
     P1, P2 = gancho[True]
     a, b = animar_largo(P1, P2), animar_largo(P1, P2)
     assert len(a.X) == len(b.X) and all(np.array_equal(x, y) for x, y in zip(a.X, b.X))
+
+
+def test_la_eslinga_sobre_el_tablon(modelo_eslinga_de_andamio):
+    # La eslinga de andamio (T21e). Sus pasos tienen otro h que el último, y con la cantidad de
+    # nodos redondeada hacia abajo la cuerda le cortaba 0,04 d a la punta de la ficha en los pasos
+    # 1 a 3: ahora alcanza para todos.
+    modelo = modelo_eslinga_de_andamio
+    spec = modelo.spec
+    PV = poses_video(modelo)
+    total = (len(PV[0].X) - 1) * PV[0].h
+    assert all(p.o + p.largo <= total + TOL_FICHA for p in PV)
+    # La cola de más del último paso se queda como está: el motor no aprieta la eslinga sin que
+    # cambie lo que se ve, así que no hay apretado que tenga que llevarla.
+    assert PV[-1].cola > 16 and PV[-1].o == 0.0 and PV[-1].bolsa is None
+    # Sobre el tablón, los cruces se cuentan en su mapa, como en la ficha: desde arriba, la cuerda
+    # que baja por un costado se cruza consigo misma, y el paso 1, que no tiene ningún cruce, tiene
+    # más de diez.
+    assert len(encontrar_cruces(PV[0].ficha, PV[0].h_ficha)) > 10
+    assert comprobar_poses(PV, _solido_libre(spec, PV[-1].n), spec=spec) == []
+    for p in PV:
+        a, b = p.tramo_ficha()
+        xs = p.X[a:b + 1]
+        cruces, alturas = _mapa_pose(spec, p)[0](xs)
+        assert list(secuencia_obtenida(xs, p.h, cruces, alturas)) == list(p.esperada)
+
+
+def test_el_as_de_guia_no_cambia_con_el_tablon(modelo_as_de_guia):
+    # Sin anfitrión, los cruces se siguen buscando desde arriba, y la cuerda del as de guía mide lo
+    # mismo que antes de T21e (550 nodos).
+    PV = poses_video(modelo_as_de_guia)
+    assert len(PV[0].X) == 550
+    assert all(_mapa_pose(modelo_as_de_guia.spec, p) is None for p in PV)

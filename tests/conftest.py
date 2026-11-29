@@ -199,6 +199,12 @@ def modelo_vuelta_de_escota():
 
 
 @pytest.fixture(scope="session")
+def modelo_eslinga_de_andamio():
+    """La eslinga de andamio, sobre el tablón, construida una sola vez."""
+    return _MODELOS["eslinga-de-andamio"]
+
+
+@pytest.fixture(scope="session")
 def modelo_amarre_cuadrado():
     """El amarre cuadrado, la primera plantilla, construido una sola vez."""
     return _MODELOS["amarre-cuadrado"]
