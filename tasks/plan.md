@@ -1238,7 +1238,7 @@ Gabriel aprobó el diseño el 28 nov, con la primera tanda en el as de guía (el
     - Lo usan los palos y todo anfitrión de madera del video, también la utilería de T21e (`aspecto.PALO` y `"palo_textura": "rollizo"` en los ajustes del estudio y del campamento, que lee `anfitrion`). `test_los_palos_del_video_no_se_confunden_con_la_mesa` comprueba que el palo es menos de la mitad de saturado que la mesa, y `test_blender_dibuja_los_cuadros_del_video` dibuja ahora un palo, así que falla si un nodo del material no existe. Las fichas no cambian, porque las dibuja `render/blender/escena.py`.
   - **Los ahorcados, apilados y por encima del firme.** El primer ahorcado pasaba por debajo del firme del ballestrinque de inicio, y los tres iban en una banda plana, uno junto al otro. Eso viene de la plantilla (el tallado de T15e), así que también está en la ficha. Se arregla en su propia sesión, con el filtro 1, y después se vuelve a dibujar la previa del amarre.
 
-#### T22c: La utilería de «En la práctica» (diseño del 28 nov, para que Gabriel lo apruebe)
+#### T22c: La utilería de «En la práctica» (diseño del 28 nov; Gabriel lo aprobó ese día)
 
 **De dónde sale.** Al ver las previas de T22b (28 nov), Gabriel pidió que el as de guía se monte en un árbol y se coloque el toldo, y que el amarre cuadrado arme una mesa, con una pata explicada y el resto en cámara rápida. Preguntó también si no habría que diseñar muchos modelos, como el toldo o el árbol: sí hacen falta, y nadie los tenía asignados. T21e anima la cuerda con su utilería en el motor, donde son sólidos simples, y T22b la monta en el video. Este diseño dice cómo se ve cada objeto de los 9 lugares, cómo se hace, su escala, su forma para el motor y el orden. No hay código: Gabriel lo aprueba antes. La página de prueba de los pilotos está abajo.
 
@@ -1252,7 +1252,7 @@ Gabriel aprobó el diseño el 28 nov, con la primera tanda en el as de guía (el
   - Cada lugar se arma alrededor del punto desde donde se tomó el HDRI, que es donde la proyección se ve bien.
 - **El sol queda fijo en cada lugar.** El giro del HDRI pone su sol (21° de alto, entre los árboles) atrás a la izquierda de la toma de lejos, como el campamento de hoy (−125°). Las escenas de un mismo lugar comparten el giro, así que las sombras caen igual en todas.
 - **Tres maneras de hacer un objeto:**
-  1. **En código, en Blender** (`render/blender/utileria.py`): la forma con mallas y modificadores, y el material con nodos, como la madera y los palos de hoy (`material_madera`, `material_palo`). Así va todo lo que toca la cuerda, porque su forma tiene que ser la misma que la del motor: los palos, los postes, las estacas, los aros de metal, la mesa, la repisa, el trípode, el asta, la tienda y la lona.
+  1. **En código, en Blender** (`render/blender/utileria.py`): la forma con mallas y modificadores, y el material con nodos, como la madera y los palos de hoy (`material_madera`, `material_rollizo`). Así va todo lo que toca la cuerda, porque su forma tiene que ser la misma que la del motor: los palos, los postes, las estacas, los aros de metal, la mesa, la repisa, el trípode, el asta, la tienda y la lona.
   2. **En código, con una textura CC0 de Poly Haven:** la corteza de los árboles, la tierra de cerca y los troncos. Hechas en código se ven falsas de cerca.
   3. **Un modelo CC0 de Poly Haven:** lo que no toca la cuerda y es difícil de hacer bien en código. Son las ollas de peltre, el farol, el fogón de piedras, las matas de pasto y los objetos que visten cada lugar.
   - Cada descarga se le pide a Gabriel antes, y queda en `config/recursos.yaml` con su fuente, su licencia y su huella, en `recursos/` (fuera de git). La lista está abajo, por etapas. Si Gabriel no quiere alguna, ese objeto va en código.
@@ -1311,7 +1311,7 @@ Gabriel aprobó el diseño el 28 nov, con la primera tanda en el as de guía (el
 | Objeto | Medidas | Cómo se hace | De cerca | Choque | Dónde |
 |---|---|---|---|---|---|
 | Árbol (eucalipto) | tronco de 20 a 40 cm (25 a 50 d) y 12 m; ramas desde 5 m | código: el tronco apenas inclinado y curvo, que no es redondo, con raíces que se abren al pie, tiras de corteza que cuelgan y otras caídas al pie, con la textura `bark_bluegum` (el eucalipto blanco, de placas lisas, como los árboles del fondo; `eucalyptus_bark` es una corteza fibrosa que no se les parece). La copa, con hojas en tarjetas, solo en el lugar de los árboles; en los demás, el tronco sale del cuadro | la corteza con relieve en la banda del nudo | revolución, en el tramo del nudo | comedor, tienda, leña, árboles |
-| Palo (rollizo pelado) | 3, 4 y 4,8 cm (r 1,875, 2,5 y 3 d), de 0,8 a 3 m | código: un cilindro apenas irregular, de la madera clara de los anfitriones, con veta, nudos y testas con anillos | la veta, astillas en las testas | cilindro | cocina, comedor, fogón, asta, arroyo, almacén |
+| Palo (rollizo pelado) | 3, 4 y 4,8 cm (r 1,875, 2,5 y 3 d), de 0,8 a 3 m | código: un cilindro apenas irregular, con el rollizo pelado gris oscuro de los palos del video (`material_rollizo` y `aspecto.PALO`, que Gabriel eligió con T22b el 28 nov) y testas con anillos. La mesa se arma con esos palos, así que la pata explicada y las demás son iguales | la veta, astillas en las testas | cilindro | cocina, comedor, fogón, asta, arroyo, almacén |
 | Poste clavado | 7 a 8 cm (8,75 a 10 d), de 1,2 a 2 m afuera | código: el palo con corteza a medias y la tierra removida al pie | la tierra al pie | cilindro | comedor, cocina, leña, almacén |
 | Estaca | 2,4 cm (r 1,5 d), de 25 a 50 cm afuera | código: la cabeza aplastada por los golpes y la tierra al pie | la cabeza | cilindro inclinado | tienda, comedor, asta |
 | Tronco con corteza | de 7 a 25 cm, de 0,4 a 1,5 m | código, con la textura `bark_brown_02` y las testas con anillos | la corteza | cilindro o revolución | leña, fogón |
@@ -1509,8 +1509,8 @@ Recomiendo la medida de la escena en todos: con la de la ficha se ven falsos.
 - **Las ollas** son el modelo `pot_enamel_01`: cuerpo de 18 cm con tapa, peltre café con llamas naranja y blanco por dentro. Se escala a cada olla (su radio entre 11,25 d) y se gira al azar. Las tazas siguen en código.
 - **Lo que cuesta:** de uno a dos segundos y medio por cuadro de 1080p con EEVEE a 32 muestras.
 
-**Lo que decide Gabriel en este punto de control:**
-1. El diseño: el catálogo, la tierra, las tres maneras de hacer cada objeto y el orden. Lo aprueba cuando esté todo cambiado (28 nov: «primero terminemos de cambiar todo y luego lo apruebo»). Con las cinco descargas y la página de los pilotos, es lo único que queda.
+**Lo que decidió Gabriel en el punto de control (28 nov):**
+1. El diseño: el catálogo, la tierra, las tres maneras de hacer cada objeto y el orden. **Aprobado el 28 nov** («Sí, lo apruebo»), con la página de los pilotos, cuando ya estaba todo cambiado: había pedido «primero terminemos de cambiar todo y luego lo apruebo».
 2. El as de guía: **decidido el 28 nov,** la cumbrera (a). T21e lo anotó en su plan (commit 0afeeb7).
 3. Los nueve nudos cuya escena pide otra medida que su ficha: **decidido el 28 nov,** la medida de la escena en los nueve, como se propuso («Como lo propusiste está perfecto»).
 4. Las descargas de los pilotos: **las cinco, bajadas el 28 nov.**
