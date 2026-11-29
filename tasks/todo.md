@@ -123,7 +123,7 @@ El orden lo eligió Gabriel el 23 nov: primero las dos pruebas de concepto, en r
         - [ ] Los errores del amarre y los demás errores (`otros`), cuando T21e los entregue; hoy van con su hueco
         - [ ] La aplicación como la imagina Gabriel (28 nov, al ver las previas): en el as de guía, el nudo se monta en un árbol y se coloca el toldo; en el amarre cuadrado, se arma una mesa, con una pata explicada y el resto en cámara rápida. La animación es de T21e (avisada el 28 nov); la cámara rápida, el horario con la voz y la cámara, del montaje de T22b
           - [x] El as de guía en el árbol con el toldo (29 nov), con la animación de T21e y la utilería de T22c. El detalle, en el plan
-          - [ ] Punto de control: Gabriel ve la previa del as de guía con «En la práctica»
+          - [x] Punto de control: Gabriel vio la previa del as de guía con «En la práctica» y la aprobó (29 nov)
           - [ ] La aplicación en el reel (hoy, su hueco) y la mesa del amarre, cuando T21e la entregue
         - [x] El as de guía ata la cumbrera del toldo a un árbol (diseño aprobado el 28 nov, en T21e): su voz dice ahora «La gaza rodea el árbol», y no «el poste» (Gabriel, 28 nov)
       - [ ] Gabriel comprueba con cuerda real la falla de cada error de los tres pilotos, antes de dibujarla
