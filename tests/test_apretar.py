@@ -184,8 +184,8 @@ HUELLAS = {
     # El amarre cuadrado cambió a propósito el 24 de noviembre de 2026 (los ahorcados apilados),
     # el 28 (el tallado de T15e), otra vez el 28, por T22b (los ahorcados por encima del firme
     # y apilados sobre el tallado), y el 29: el firme deja el palo de abajo con una curva más
-    # abierta (amarre.SEPARA_TREPA), sin cambiar ningún cruce. Pide el filtro 1 de los pasos 2 a
-    # 7 y del terminado.
+    # abierta (amarre.SEPARA_TREPA), sin cambiar ningún cruce. Gabriel aprobó ese cambio el mismo
+    # día sin volver a atarlo; el último filtro 1 es el del 28, de los pasos 4 a 7 y del terminado.
     "modelo_amarre_cuadrado": "ed6b3251bb8128f1da7fbe1f6f9a828f5e99441466c438d32e54f05f9d96bf57",
 }
 
