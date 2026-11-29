@@ -953,3 +953,15 @@ def en_el_arbol(spec, modelo, aviso=print) -> Practica:
 
 
 PRACTICAS = {"toldo": en_el_arbol}   # la escena de `video.aplicacion` → su «En la práctica»
+
+
+def aplicacion(spec, modelo):
+    """La aplicación del video de un nudo con el motor: su «En la práctica» (una `Practica`) si su
+    escena la tiene (PRACTICAS), y si no, la de `animar.aplicacion` (una `Aplicacion`). Está acá y no
+    en nudos/animar.py porque la huella del atado del video es la del cierre de animar.py: con esta
+    escena adentro, cada cambio de ella volvía a atar todos los nudos del video."""
+    from .animar import aplicacion as desde_el_apretado
+    ap = spec.video.aplicacion if spec.video is not None else None
+    if ap is not None and ap.escena in PRACTICAS:
+        return PRACTICAS[ap.escena](spec, modelo)
+    return desde_el_apretado(spec, modelo)

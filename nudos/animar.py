@@ -2950,16 +2950,13 @@ def falla(spec, modelo, pasos=None, terminado=None):
 
 
 def aplicacion(spec, modelo):
-    """La aplicación del video (`video.aplicacion.escena`) con el motor: la de «En la práctica»
-    (nudos/practica.py, una `Practica`) si la escena la tiene, como el toldo del as de guía en el
-    árbol del comedor; si no, desde el nudo apretado (nudos/fisica/usar.py, una `Aplicacion`, con sus
-    cuadros y si el lazo abraza la utilería)."""
+    """La aplicación del video (`video.aplicacion.escena`) con el motor, desde el nudo apretado
+    (nudos/fisica/usar.py): una `Aplicacion`, con sus cuadros y si el lazo abraza la utilería. La de
+    «En la práctica», como el toldo del as de guía en el árbol, la da `practica.aplicacion`: va
+    aparte, para que la huella del atado del video (el cierre de este módulo) no cambie con ella."""
     from .fisica.usar import aplicar
-    from .practica import PRACTICAS
     ap = spec.video.aplicacion if spec.video is not None else None
     if ap is None:
         raise TrazadoError(f"{spec.slug}: no tiene aplicación (`video.aplicacion`)")
-    if ap.escena in PRACTICAS:
-        return PRACTICAS[ap.escena](spec, modelo)
     final = modelo.apretado if modelo.apretado is not None else modelo.pasos[-1]
     return aplicar(ap.escena, np.asarray(final.puntos, float), float(modelo.pasos[-1].h))

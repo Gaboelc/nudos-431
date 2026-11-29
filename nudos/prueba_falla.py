@@ -53,8 +53,9 @@ def _pieza(X, fases, fallas, medidas, resaltado=None, solido=None, manos=None, e
 def piezas(modelo, aviso=print) -> dict[str, dict]:
     """El error, el nudo terminado con el error, el uso con el error y bien hecho, y la aplicación
     de un nudo construido con el motor."""
-    from .animar import (animar_error, aplicacion, falla, pasos_con_error, pose_error,
-                         poses_con_error, terminar_con_error)
+    from .animar import (animar_error, falla, pasos_con_error, pose_error, poses_con_error,
+                         terminar_con_error)
+    from .practica import aplicacion
     from .fisica.calidad import medir
     spec = modelo.spec
     out = {}
