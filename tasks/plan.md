@@ -1483,8 +1483,7 @@ Recomiendo la medida de la escena en todos: con la de la ficha se ven falsos.
     - T21e la apoyó en la cumbrera como en un riel (`tela.Riel`, su commit bba1864): ahora queda de 0,65 a 0,96 d sobre el eje de la cuerda en todo el tramo, y centrada a 0,16 d como mucho, también con el viento.
     - Con la cumbrera quieta recta, la tela queda al menos 0,93 d sobre su eje, y la cuerda ya no se ve;
   - la lona doblada en la tierra queda bien (dos capas a 0,3 d), pero su borde se ve ondulado al suavizarla. Es menor y es del render.
-- **Lo que falta del comedor del as de guía:**
-  - **Los prusiks de la cumbrera.** La ficha dibuja el prusik sin anfitrión, con las puntas del cordino saliendo 25 diámetros hacia un lado, y el ojal 0 va 1,2 d sobre la cuerda: una copia tiesa atravesaría la lona.
+- **Lo que faltaba del comedor del as de guía:** los prusiks de la cumbrera y el tensor en B. La ficha dibuja el prusik sin anfitrión, con las puntas del cordino saliendo 25 diámetros hacia un lado, y el ojal 0 va 1,2 d sobre la cuerda: una copia tiesa atravesaría la lona. Los dos están hechos (abajo).
 
 **El tensor en B y los prusiks** (29 nov). Gabriel decidió dos cosas:
 - **B se corre 75 cm:** los árboles quedan a 6,25 m (A en x = −344 y B en x = 437,25).
@@ -1504,6 +1503,23 @@ Recomiendo la medida de la escena en todos: con la de la ficha se ven falsos.
   - la cumbrera quieta sigue en el tensor, con una sola malla;
   - con los cuadros del motor, la de cada cuadro llega sin cinta en esa punta, y el tensor va aparte, quieto.
 - Las pruebas usan un tensor con la misma forma, sin el motor: construirlo tarda de 1,5 a 7 minutos.
+
+**Los prusiks, hechos** (`prusik_en_cumbrera`, con la toma `comedor-prusik`; en el as de guía, al final de «tensar la cumbrera» y en el último cuadro):
+- **El prusik apretado** (`prusik_apretado`):
+  - El apretado de su ficha está suelto a propósito, con las vueltas a 9 d para que se lean: a 2/3 mediría 26 cm. Por eso se arma apretado con el mismo trazado:
+    - tres vueltas arriba y tres abajo de los tramos, una el espejo de la otra, lado a lado (unos 4 cm);
+    - la gaza del lado de los tramos, y los tramos por encima de ella.
+  - El cordino es de 5,3 mm (`CORDINO`), claro con hilo rojo (`real-claro`).
+- **El anillo,** cerrado con un pescador doble (dos barriles de dos vueltas, cada uno con su punta):
+  - cuelga del prusik (24 d) hasta que el ojal llega a la cumbrera;
+  - desde ahí, los dos tramos doblan juntos hacia el ojal, como una cinta, y van apoyados en la cumbrera hasta la punta de la tela;
+  - pasa por el ojal con una presilla de alondra: la vuelta del anillo baja por el ojal, pasa bajo la tela hasta el borde del lado al que doblan los tramos, lo rodea y vuelve encima;
+  - donde va el pescador doble, su tramo se aparta del otro y de la cumbrera.
+- **Dónde va:**
+  - en el as de guía, el de A va en la cuerda del motor, `PRUSIK_DIST` más allá del nodo 316 de T21e (unos 156 nodos), y el de B, en la cumbrera quieta. La tela de T21e no cambia: su ojal 0 sigue sujeto al nodo 316;
+  - en el comedor quieto, los ojales de las esquinas de la cumbrera van sobre ella. La malla quieta, de 12,5 d, los hundía.
+- Las pruebas comprueban que el anillo no se atraviesa, ni atraviesa la cumbrera ni el aro del ojal, y que pasa por el agujero.
+- **Lo que falta:** en el video, el anillo pasa de colgar a estar en el ojal de un cuadro al otro, cuando el ojal llega a 3 d de la cumbrera. Las escenas del prusik y del pescador doble, que arma el motor, dirán cómo se pasa.
 
 **La mesa con los cuadros del motor** (29 nov, el segundo piloto): la mesa del amarre cuadrado en la cámara rápida, como la entregó T21e (4789 cuadros de la escena, la pieza «aplicacion» de su `prueba-falla` en `build/falla/amarre-cuadrado`). Desde el 29 nov, como lo pidió Gabriel, los dos amarres del segundo costado se atan a la vez, y también los dos de cada travesaño corto (antes eran 5878 cuadros). Los cuadros clave salen de las fases, así que bastó volver a dibujarlos.
 - **Lo que trae:**

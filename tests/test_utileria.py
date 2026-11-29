@@ -174,6 +174,58 @@ def test_el_tensor_rodea_el_arbol_sin_atravesarse(monkeypatch):
     assert P[-1, 2] < B["nudo"] - u.TENSOR_COLA
 
 
+def _se_atraviesa(P, minimo, separacion, cerrada=False):
+    """Pares de puntos a menos de `minimo` que estén a más de `separacion` a lo largo de la cuerda."""
+    from scipy.spatial import cKDTree
+    h = float(np.mean(np.linalg.norm(np.diff(P, axis=0), axis=1)))
+    n = len(P)
+    return [(i, j) for i, j in cKDTree(P).query_pairs(minimo)
+            if (min(abs(i - j), n - abs(i - j)) if cerrada else abs(i - j)) * h > separacion]
+
+
+def test_el_prusik_apretado_va_lado_a_lado_y_no_se_atraviesa():
+    rc = u.CORDINO / 2
+    pr = u.prusik_apretado((0.0, 0.0, 0.0), (1.0, 0.0, 0.0), (0.0, 0.0, -1.0))
+    P = u.remuestrear(pr["cuerda"], 0.05)
+    assert not _se_atraviesa(P, 2 * rc - 0.04, 1.5)
+    # Abraza la cuerda sin entrar en ella, y es corto: las seis vueltas lado a lado, unos 4 cm.
+    assert np.hypot(P[:, 1], P[:, 2]).min() >= 0.5 + rc - 0.03
+    assert np.ptp(P[:, 0]) < 6.5
+    # Los tramos salen del lado s (abajo), sobre la gaza.
+    for q, _ in (pr["entra"], pr["sale"]):
+        assert q[2] == pytest.approx(-pr["radio_tramos"])
+
+
+def test_el_anillo_del_prusik_cuelga_o_pasa_por_el_ojal():
+    from scipy.spatial import cKDTree
+    l = u.lugar("comedor")
+    z = l.lona
+    X, _, uv = u.toldo(z["esquinas"], z["lado"], z["n"], z["cumbrera"], z["ancho"])
+    ojales = u._ojales_cumbrera(z, [u.punto_uv(X, z["n"], a, b) for a, b in u.uv_ojales(z["lado"])])
+    G, N = ojales[0]
+    assert G[2] == pytest.approx(z["esquinas"][0][2]) and G[0] > z["esquinas"][0][0]   # sobre la cumbrera
+    C = next(c for c in l.cuerdas if c.nombre == "cumbrera").puntos
+    cumbre = cKDTree(u.remuestrear(C, 0.1))
+    i = int(np.argmin(np.abs(C[:, 0] - (G[0] - u.PRUSIK_DIST))))
+    ojal = {"pos": G, "nor": N, "borde": lambda lado: u._borde_del_ojal(X, uv, u.uv_ojales()[0], (0.0, 0.0), lado)}
+    rc = u.CORDINO / 2
+    for o in (None, ojal):
+        (anillo, cintas), *pescador = u.prusik_en_cumbrera(C, i, 1.0, o)
+        assert cintas == 0 and np.allclose(anillo[0], anillo[-1])          # un anillo cerrado
+        A = u.remuestrear(anillo, 0.1)[:-1]
+        assert not _se_atraviesa(A, 2 * rc - 0.04, 2.0, cerrada=True)
+        assert cumbre.query(A)[0].min() >= 0.5 + rc - 0.03
+        assert len(pescador) == 2 and all(c == 1 for _, c in pescador)
+        if o is None:
+            assert A[:, 2].min() < C[i, 2] - 20      # cuelga
+        else:
+            V = A - G
+            a = V @ N
+            r = np.linalg.norm(V - a[:, None] * N, axis=1)
+            assert ((np.abs(a) < 0.2) & (r < u.OJAL_R)).any()                 # pasa por el ojal
+            assert np.hypot(r - u.OJAL_R, a).min() >= rc + u.OJAL_TUBO - 0.05  # sin atravesar su aro
+
+
 def test_la_cumbrera_va_de_floja_a_tensa():
     ap = {"fases": {"tensar la cumbrera": [100, 200]}}
     assert u.comba_cumbrera(ap, 0) == pytest.approx(u.COMBA_FLOJA)
@@ -198,7 +250,8 @@ def test_lo_que_entrega_el_motor_se_carga_y_da_los_cuadros_clave(tmp_path):
     assert len(ap["X"]) == n and ap["X"][7][0, 0] == 7.0
     assert ap["deformables"]["toldo"]["pos"].shape == (n, v, 3)
     claves = u.cuadros_clave(ap)
-    assert [k for k, _, _ in claves] == [20, 30, 40, 50, 55, 70, 80, 89]
+    assert [k for k, _, _ in claves] == [20, 30, 40, 50, 50, 55, 70, 80, 89, 99, 99]
+    assert [t for _, t, _ in claves][-2:] == ["prusik", "tensor"]
     p, nor = u.ojal_de(rejilla.astype(float), ap["deformables"]["toldo"]["ojales"][0])
     assert np.allclose(p, rejilla[4]) and np.allclose(np.abs(nor), [0.0, 0.0, 1.0])
 

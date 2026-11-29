@@ -562,6 +562,11 @@ def comedor() -> Lugar:
                  "chicote cuelga. B quedó 75 cm más allá, para que el nudo no toque el toldo.",
                  cerca={"mira": (B[0] - rB - 35.0, 0.0, zc - 7.0), "dist": 190.0, "elev": 12.0, "giro": 30.0},
                  fov=38.0),
+            Toma("comedor-prusik", "El prusik de la esquina de A, de cerca",
+                 "El prusik apretado, a 25 cm de la esquina: tres vueltas arriba y tres abajo de los tramos, lado a "
+                 "lado. Su anillo de cordino de 5,3 mm, cerrado con un pescador doble, pasa por el ojal con una "
+                 "presilla de alondra (Gabriel, 29 nov).",
+                 cerca={"mira": (-276.0, 0.0, zc), "dist": 70.0, "elev": 20.0, "giro": 30.0}, fov=34.0),
         ],
         lona=lona_, tierra={"cerca": 700.0})
 
@@ -704,15 +709,16 @@ def camara_de(l: Lugar, t: Toma) -> dict:
 # Lo que sale de numpy: las cuerdas, la lona y las copias
 # --------------------------------------------------------------------------
 def malla_cuerda(nombre: str, P, carpeta: Path, grosor: float = 1.0, estilo: str = "real-claro",
-                 h: float = H_CUERDA, sub: int = 3, lados: int = 64, dos_remates: bool = True) -> dict:
-    """La malla con la trenza de una cuerda quieta, en `carpeta`/<nombre>.npz. Sin `dos_remates`, la
-    cinta va solo en la punta del final: la otra sigue en otra cuerda."""
+                 h: float = H_CUERDA, sub: int = 3, lados: int = 64, remates: int = 2) -> dict:
+    """La malla con la trenza de una cuerda quieta, en `carpeta`/<nombre>.npz. `remates`: cuántas puntas
+    llevan cinta (2; 1, la del final, porque la otra sigue en otra cuerda; 0, en un anillo cerrado)."""
     from .blender import guardar_trenza, malla_trenza
     from .prueba_atar import _tramos
     from .trenza import ESTILOS
     X = remuestrear(P, h)
-    m = malla_trenza(X, radio=0.5 * grosor, grosor=grosor, tramos=_tramos(len(X), h, None, dos_remates), sub=sub,
-                     lados=lados, mosaico=ESTILOS[estilo].mosaico)
+    tramos = [[0, len(X) - 1, 0]] if remates == 0 else _tramos(len(X), h, None, remates == 2)
+    m = malla_trenza(X, radio=0.5 * grosor, grosor=grosor, tramos=tramos, sub=sub, lados=lados,
+                     mosaico=ESTILOS[estilo].mosaico)
     ruta = carpeta / f"{nombre}.npz"
     guardar_trenza(m, ruta)
     return {"nombre": nombre, "malla": str(ruta), "estilo": estilo}
@@ -867,6 +873,263 @@ def tensor_en_arbol(tronco: "Tronco", z: float, hacia=(-1.0, 0.0), aviso=print) 
     return remuestrear(P, 0.2)
 
 
+# --------------------------------------------------------------------------
+# Los prusiks de la cumbrera (el comedor)
+# --------------------------------------------------------------------------
+PRUSIK_DIST = 25 * CM     # d: del ojal de la esquina al prusik, hacia el árbol (Gabriel, 29 nov)
+CORDINO = 2.0 / 3.0       # d: el cordino de 5,3 mm (la gruesa de la ficha es de 12 mm, y la cumbrera, de 8 mm)
+ANILLO_COLGADO = 24.0     # d: lo que cuelga el anillo bajo el prusik, antes de pasarlo por el ojal
+
+
+def _marco(t, s) -> tuple:
+    """e1: el lado s, perpendicular a t; e2: t; e3 = e1 × e2."""
+    e2 = _unitario(t)
+    s = np.asarray(s, float)
+    e1 = _unitario(s - (s @ e2) * e2)
+    return e1, e2, np.cross(e1, e2)
+
+
+def prusik_apretado(O, t, s, rh: float = 0.5, rc: float = CORDINO / 2, vueltas: int = 3) -> dict:
+    """El prusik apretado sobre una cuerda de radio rh, con el trazado de su ficha: tres vueltas arriba y
+    tres abajo de los tramos, una el espejo de la otra, la gaza del lado de los tramos y los tramos por
+    encima de ella. En la ficha las vueltas van separadas, para que se lean (y así queda su apretado: a
+    2/3 mediría 26 cm); aquí van lado a lado, como quedan de verdad. O es el centro, en el eje de la
+    cuerda; t, la dirección de la cuerda, y s, el lado de la gaza y los tramos. Da la cuerda, desde donde
+    el primer tramo cruza sobre la gaza hasta donde la cruza el segundo, con la dirección en esas puntas."""
+    e1, e2, e3 = _marco(t, s)
+    O = np.asarray(O, float)
+
+    def pt(R, phi, y):
+        return O + R * (math.cos(phi) * e1 + math.sin(phi) * e3) + y * e2
+
+    Rc = rh + rc                  # el eje del cordino en las vueltas
+    Rg = Rc + 2 * rc + 0.02       # la gaza, encima de las vueltas
+    Rt = Rg + 2 * rc + 0.02       # los tramos, encima de la gaza
+    e = rc + 0.03                 # cada tramo, a un lado del medio
+    paso = 2 * rc + 0.03          # las vueltas, lado a lado
+    phi0, phi_t = 1.2, 0.75       # donde empiezan las vueltas, y por donde bajan los tramos, lejos de la gaza
+    y0 = e + 0.5 * rc
+    phi = np.linspace(phi0, 2 * math.pi * vueltas, 48 * vueltas)
+    y = y0 + paso * (phi - phi0) / (2 * math.pi)
+    # En su última media vuelta, la de arriba sube sobre las vueltas: de ahí sale la gaza (y la de abajo,
+    # su espejo, baja de la gaza a las vueltas).
+    sube = np.clip((phi - (phi[-1] - math.pi)) / math.pi, 0.0, 1.0)
+    R = Rc + (Rg - Rc) * sube * sube * (3 - 2 * sube)
+    arriba = np.array([pt(r, f, yy) for r, f, yy in zip(R, phi, y)])
+    abajo = np.array([pt(r, f, -yy) for r, f, yy in zip(R, phi, y)])[::-1]
+    radial = math.cos(phi_t) * e1 + math.sin(phi_t) * e3
+    arco_t = np.linspace(0.0, phi_t, 12)
+    entra = np.vstack([np.array([pt(Rt, f, e) for f in arco_t]),
+                       _bezier(pt(Rt, phi_t, e), -radial, arriba[0], _unitario(arriba[1] - arriba[0]), 16)[1:]])
+    sale = np.vstack([_bezier(abajo[-1], _unitario(abajo[-1] - abajo[-2]), pt(Rt, phi_t, -e), radial, 16),
+                      np.array([pt(Rt, f, -e) for f in arco_t[::-1]])[1:]])
+    # La gaza: de la última vuelta de arriba baja por encima de las vueltas y entra en la de abajo.
+    g1, g2 = pt(Rg, 0.0, y[-1] - 0.6), pt(Rg, 0.0, -(y[-1] - 0.6))
+    gaza = np.vstack([_bezier(arriba[-1], _unitario(arriba[-1] - arriba[-2]), g1, -e2, 16),
+                      recta(g1, g2, n=int(np.linalg.norm(g2 - g1) / 0.2) + 2)[1:-1],
+                      _bezier(g2, -e2, abajo[0], _unitario(abajo[1] - abajo[0]), 16)])
+    P = np.vstack([entra, arriba[1:], gaza[1:], abajo[1:], sale[1:]])
+    return {"cuerda": P, "entra": (P[0], _unitario(P[1] - P[0])), "sale": (P[-1], _unitario(P[-1] - P[-2])),
+            "marco": (e1, e2, e3), "centro": O, "radio_tramos": Rt, "rc": rc, "largo": float(y[-1])}
+
+
+def _pescador_doble(a, d, rc: float = CORDINO / 2) -> list[np.ndarray]:
+    """El pescador doble que cierra el anillo, como dos barriles de dos vueltas alrededor del cordino, cada
+    uno con su punta afuera: a es el centro del nudo y d, la dirección del cordino allí."""
+    d = _unitario(d)
+    n = _unitario(np.cross(d, [0.0, 0.0, 1.0]) if abs(d[2]) < 0.9 else np.cross(d, [1.0, 0.0, 0.0]))
+    b = np.cross(d, n)
+    R = 2 * rc + 0.02
+    barriles = []
+    for signo in (-1, 1):
+        f = np.linspace(0.0, 4 * math.pi, 96)
+        x = signo * (0.35 + 0.95 * f / (4 * math.pi) * 2.2)
+        r = np.where(f < 1.2, rc + (R - rc) * f / 1.2, R)          # empieza adentro del cordino
+        P = a + x[:, None] * d + r[:, None] * (np.cos(signo * f)[:, None] * n + np.sin(signo * f)[:, None] * b)
+        fin, tf = P[-1], _unitario(P[-1] - P[-2])
+        punta = _bezier(fin, tf, fin + signo * 1.6 * d + 0.9 * _unitario(P[-1] - a - (P[-1] - a) @ d * d),
+                        signo * d, 12)
+        barriles.append(np.vstack([P, punta[1:]]))
+    return barriles
+
+
+def _anillo_colgado(pr: dict, largo: float = ANILLO_COLGADO) -> tuple[np.ndarray, list]:
+    """El anillo que cuelga del prusik, antes de pasarlo por el ojal (el lado s del prusik es hacia abajo):
+    de donde sale el segundo tramo baja, da la vuelta y sube por el primero. Da la cuerda (de la salida a la
+    entrada del prusik) y el pescador doble, en el segundo tramo."""
+    e1, e2, e3 = pr["marco"]
+    (q2, d2), (q1, d1) = pr["sale"], pr["entra"]
+    # Los dos tramos se abren un poco: el pescador doble, en el segundo, aparta al primero.
+    abre = 0.72 - float((q1 - q2) @ e2) / 2
+    b2, b1 = q2 + 2.5 * e1 - abre * e2, q1 + 2.5 * e1 + abre * e2
+    c2, c1 = b2 + (largo - 2.5) * e1, b1 + (largo - 2.5) * e1
+    m, r = (c1 + c2) / 2, float(np.linalg.norm(c1 - c2)) / 2
+    w = _unitario(c1 - c2)
+    th = np.linspace(0.0, math.pi, 24)
+    vuelta_ = m + r * (-np.cos(th)[:, None] * w + np.sin(th)[:, None] * e1)
+    P = np.vstack([_bezier(q2, d2, b2, e1, 12), recta(b2, c2, n=60)[1:], vuelta_[1:], recta(c1, b1, n=60)[1:],
+                   _bezier(b1, -e1, q1, d1, 12)[1:]])
+    return P, _pescador_doble(b2 + 0.45 * (c2 - b2), e1)
+
+
+def _borde_del_ojal(P: np.ndarray, uv: np.ndarray, ojal_uv, esquina, lado=(0.0, 1.0, 0.0)):
+    """El punto del borde de la tela más cerca de un ojal de esquina, del lado `lado` (de los dos bordes
+    que salen de la esquina), y la normal de la tela allí."""
+    P, uv = np.asarray(P, float), np.asarray(uv, float)
+    puntos = []
+    for k in (0, 1):     # el borde con la coordenada k de la uv igual a la de la esquina
+        en = np.abs(uv[:, k] - esquina[k]) < 1e-6
+        otra = uv[en, 1 - k]
+        orden = np.argsort(otra)
+        x = [float(np.interp(ojal_uv[1 - k], otra[orden], P[en][orden][:, c])) for c in range(3)]
+        puntos.append(np.array(x))
+    E = max(puntos, key=lambda p: p @ np.asarray(lado, float))
+    cerca = np.argsort(np.linalg.norm(P - E, axis=1))[:9]
+    Q = P[cerca] - P[cerca].mean(axis=0)
+    nor = np.linalg.svd(Q)[2][-1]
+    return E, nor if nor[2] >= 0 else -nor
+
+
+def _anillo_al_ojal(pr: dict, ojal, nor, borde, nor_borde) -> tuple[np.ndarray, list]:
+    """El anillo pasado por el ojal con una presilla de alondra (Gabriel, 29 nov): los dos tramos salen del
+    prusik (su lado s es hacia arriba) y van sobre la cumbrera hasta el ojal; allí la vuelta del anillo
+    baja por el ojal, pasa bajo la tela hasta su borde, lo rodea y vuelve encima. Da la cuerda (de la
+    salida a la entrada del prusik) y el pescador doble, en el segundo tramo."""
+    e1, e2, e3 = pr["marco"]
+    (q2, d2), (q1, d1) = pr["sale"], pr["entra"]
+    O, rc = pr["centro"], pr["rc"]
+    G, N = np.asarray(ojal, float), _unitario(nor)
+    E, NE = np.asarray(borde, float), _unitario(nor_borde)
+    w = _unitario((E - G) - ((E - G) @ N) * N)              # del ojal hacia el borde que rodea
+    hacia = _unitario((G - O) - ((G - O) @ e1) * e1)        # del prusik al ojal, sobre la cumbrera
+    if hacia @ e2 < 0:
+        raise UtileriaError("el prusik que va al ojal tiene que mirar hacia él (su t, hacia el ojal)")
+    sep = rc + 0.03
+    # Los dos tramos cruzan la gaza hacia el mismo lado (−e3) y doblan juntos hacia el ojal, como una cinta:
+    # el primero por dentro y el segundo por fuera. Después van sobre la cumbrera, uno a cada lado.
+    giro, e = 0.45, float((q1 - q2) @ e2) / 2
+    c = (q1 + q2) / 2 + (e + giro) * e2                      # el centro de las dos vueltas
+    th = np.linspace(0.0, math.pi / 2, 14)
+    vuelta1 = c + (giro * (-np.cos(th)[:, None] * e2 - np.sin(th)[:, None] * e3))[::-1]   # llega a q1 hacia e3
+    vuelta2 = c + (giro + 2 * e) * (-np.cos(th)[:, None] * e2 - np.sin(th)[:, None] * e3)  # sale de q2 hacia −e3
+    alto = 0.5 + rc + 0.05                                   # apoyados en la cumbrera
+    lat = _unitario(np.cross(e1, hacia))                     # de lado, del lado del borde
+    lat = lat if lat @ w > 0 else -lat
+    Rt, fin = pr["radio_tramos"], pr["largo"] + 1.2          # sobre las vueltas hasta pasar el prusik
+    m1 = vuelta1[0] + (fin - float((vuelta1[0] - O) @ e2)) * e2
+    m2 = vuelta2[-1] + (fin + 0.2 - float((vuelta2[-1] - O) @ e2)) * e2
+    a1 = O + hacia * (fin + 3.5) + e1 * alto + sep * lat
+    a2 = O + hacia * (fin + 4.0) + e1 * alto - sep * lat
+    llegada = G - hacia * 3.0                                # antes del ojal, ya sobre la tela
+    k2 = llegada + N * (rc + 0.15) - sep * lat
+    k1 = llegada + N * (rc + 0.15) + sep * lat
+    # Apoyados en la cumbrera hasta la punta de la tela (el ojal está a OJAL_BORDE de los dos bordes, sobre el
+    # eje de la cumbrera a 1,2 d), y ahí suben sobre ella.
+    antes = G - N * 1.2 - hacia * (OJAL_BORDE * math.sqrt(2) + 1.2) + e1 * alto
+    b1, b2 = antes + sep * lat, antes - sep * lat
+    # El pescador doble va en el segundo tramo, que se aparta del primero y de la cumbrera donde está.
+    nudo = a2 + 0.45 * (b2 - a2) - (1.3 - sep) * lat + (0.9 - alto) * e1
+    recto = 3.5 * _unitario(b2 - a2)                         # derecho bajo el nudo, para que no lo atraviese
+    tramo2 = np.vstack([vuelta2, recta(vuelta2[-1], m2, n=12)[1:], _bezier(m2, e2, a2, hacia, 30)[1:],
+                        catmull_rom_puntos([a2, nudo - recto, nudo, nudo + recto, b2])[1:],
+                        _bezier(b2, hacia, k2, hacia, 16)[1:]])
+    tramo1 = np.vstack([_bezier(k1, -hacia, b1, -hacia, 16), recta(b1, a1, n=60)[1:],
+                        _bezier(a1, -hacia, m1, -e2, 30)[1:], recta(m1, vuelta1[0], n=12)[1:], vuelta1[1:]])
+    # La vuelta del anillo: baja por el ojal, pasa bajo la tela hasta el borde (apartada de la cumbrera, que
+    # va justo debajo del ojal), lo rodea y vuelve encima, al lado del primer tramo.
+    vuelta_ = catmull_rom_puntos([k2, G + N * 0.75 - w * 0.2, G - N * 0.55 + w * 0.95,
+                                  E - NE * 0.55 - w * 0.3, E + w * 0.8, E + NE * 0.6 - w * 0.1,
+                                  G + N * 1.1 + w * 0.75 - hacia * 1.0, k1])
+    P = np.vstack([tramo2, vuelta_[1:], tramo1[1:]])
+    j = int(np.argmin(np.linalg.norm(tramo2 - nudo, axis=1)))
+    return P, _pescador_doble(tramo2[j], _unitario(tramo2[min(j + 4, len(tramo2) - 1)] - tramo2[max(j - 4, 0)]))
+
+
+def prusik_en_cumbrera(C: np.ndarray, i: int, hacia_x: float, ojal: dict | None = None) -> list[tuple]:
+    """El prusik de una esquina del toldo sobre la cumbrera C (una polilínea por su eje), en su punto i,
+    mirando hacia su ojal (hacia_x, ±1), con su anillo: colgado si `ojal` es None, o pasado por el ojal
+    ({"pos", "nor", "borde"}: `borde(lado)` da el punto del borde de ese lado y su normal). Da las cuerdas
+    de cordino, cada una con cuántas puntas llevan cinta: el anillo, cerrado, ninguna, y las dos mitades del
+    pescador doble, una."""
+    i = min(max(int(i), 1), len(C) - 2)
+    t = _unitario(C[i + 1] - C[i - 1])
+    if t[0] * hacia_x < 0:
+        t = -t
+    if ojal is None:
+        pr = prusik_apretado(C[i], t, (0.0, 0.0, -1.0))
+        cola, pescador = _anillo_colgado(pr)
+    else:
+        pr = prusik_apretado(C[i], t, (0.0, 0.0, 1.0))
+        E, NE = ojal["borde"](pr["marco"][2])
+        N = _unitario(ojal["nor"])
+        cola, pescador = _anillo_al_ojal(pr, ojal["pos"], N if N[2] > 0 else -N, E, NE)
+    return [(np.vstack([pr["cuerda"], cola[1:]]), 0)] + [(b, 1) for b in pescador]
+
+
+def _mallas_prusik(nombre: str, cuerdas: list[tuple], carpeta: Path, sufijo: str = "") -> list[dict]:
+    """Las mallas del cordino de un prusik (con el cuadro al final del nombre, `sufijo`, si va en uno)."""
+    return [malla_cuerda(f"{nombre}-{j}{sufijo}", P, carpeta, CORDINO, "real-claro", h=0.12, sub=2, lados=24,
+                         remates=r) for j, (P, r) in enumerate(cuerdas)]
+
+
+def _ojales_cumbrera(lona: dict, ojales: list) -> list:
+    """Los ojales del toldo quieto, con los de las esquinas de la cumbrera sobre ella, a OJAL_BORDE d de los
+    dos bordes y 1,2 d sobre su eje, como los pone T21e: la malla quieta, de 12,5 d, los hundía en ella."""
+    ojales = list(ojales)
+    for k in (0, 2):
+        esquina = np.asarray(lona["esquinas"][k], float)
+        ojales[k] = (esquina - np.sign(esquina[0]) * OJAL_BORDE * math.sqrt(2) * np.array([1.0, 0.0, 0.0]),
+                     np.array([0.0, 0.0, 1.0]))
+    return ojales
+
+
+def _prusiks_quietos(l: Lugar, X: np.ndarray, uv: np.ndarray, ojales: list, carpeta: Path) -> list[dict]:
+    """Los dos prusiks de la cumbrera del comedor quieto, con su anillo pasado por el ojal de su esquina."""
+    C = next(c for c in l.cuerdas if c.nombre == "cumbrera").puntos
+    mallas = []
+    for k, esquina, hacia_x in ((0, (0.0, 0.0), 1.0), (2, (1.0, 1.0), -1.0)):
+        G, N = ojales[k]
+        ou = uv_ojales(l.lona["lado"])[k]
+        i = int(np.argmin(np.abs(C[:, 0] - (G[0] - hacia_x * PRUSIK_DIST))))
+        ojal_ = {"pos": G, "nor": N,
+                 "borde": lambda lado, ou=ou, esquina=esquina: _borde_del_ojal(X, uv, ou, esquina, lado)}
+        mallas += _mallas_prusik(f"prusik-{k}", prusik_en_cumbrera(C, i, hacia_x, ojal_), carpeta)
+    return mallas
+
+
+def _prusiks_cuadro(ap: dict, k: int, X: np.ndarray, quieta: np.ndarray, carpeta: Path) -> list[dict]:
+    """Los prusiks de las esquinas de la cumbrera en el cuadro k: el de A en la cuerda del motor, PRUSIK_DIST
+    más allá del nodo de T21e (`prusik`, al que va sujeto su ojal 0), y el de B en la cumbrera quieta. El
+    anillo cuelga hasta que el ojal llega a la cumbrera; desde ahí pasa por él."""
+    tela = (ap.get("deformables") or {}).get("toldo")
+    h = float(np.mean(np.linalg.norm(np.diff(X, axis=0), axis=1)))
+    Pk = None if tela is None else tela["pos"][k].astype(float)
+    uv = None if tela is None else np.asarray(tela["uv"], float)
+    mallas = []
+    for j, C, esquina, hacia_x in ((0, X, (0.0, 0.0), 1.0), (2, quieta, (1.0, 1.0), -1.0)):
+        if j == 0:
+            i = int(ap["prusik"]) + int(round(PRUSIK_DIST / h))
+        else:
+            gx = float(tela["pos"][-1][tela["ojales"][j][0]][0]) if tela is not None else 260.0
+            i = int(np.argmin(np.abs(C[:, 0] - (gx - hacia_x * PRUSIK_DIST))))
+        ojal_ = None
+        if Pk is not None:
+            G, N = ojal_de(Pk, tela["ojales"][j])
+            if np.min(np.linalg.norm(C - G, axis=1)) < 3.0:
+                ou = uv[tela["ojales"][j][0]]
+                ojal_ = {"pos": G, "nor": N,
+                         "borde": lambda lado, ou=ou, esquina=esquina: _borde_del_ojal(Pk, uv, ou, esquina, lado)}
+        mallas += _mallas_prusik(f"prusik-{j}", prusik_en_cumbrera(C, i, hacia_x, ojal_), carpeta, f"-{k:05d}")
+    return mallas
+
+
+def catmull_rom_puntos(Q) -> np.ndarray:
+    """Una curva suave (Catmull-Rom centrípeta) que pasa por los puntos Q."""
+    from .libre import catmull_rom
+    D, _ = catmull_rom(np.asarray(Q, float))
+    return np.asarray(D, float)
+
+
 def preparar(l: Lugar, carpeta: Path, aviso=print, dinamico: bool = False) -> dict:
     """El lugar como lo lee render/blender/utileria.py (`armar`): sus objetos, las mallas que salen de
     numpy en `carpeta` (las cuerdas de utilería, la lona quieta y las copias de los nudos), el aspecto
@@ -884,6 +1147,7 @@ def preparar(l: Lugar, carpeta: Path, aviso=print, dinamico: bool = False) -> di
     carpeta.mkdir(parents=True, exist_ok=True)
     objetos = [o.para_blender() for o in l.objetos]
     lista = [c for c in l.cuerdas if not (dinamico and c.provisional)]
+    extra = []        # las mallas que no salen de una `Cuerda`: el tensor y el cordino de los prusiks
     if l.lona is not None and not dinamico:
         z = l.lona
         X, caras, uv = toldo(z["esquinas"], z["lado"], z["n"], z["cumbrera"], z["ancho"])
@@ -892,16 +1156,18 @@ def preparar(l: Lugar, carpeta: Path, aviso=print, dinamico: bool = False) -> di
         objetos.append({"nombre": "toldo", "tipo": "lona", "malla": str(ruta), "color": list(z["color"]),
                         "lado": z["lado"], "ojal_borde": OJAL_BORDE})
         ojales = [punto_uv(X, z["n"], u, v) for u, v in uv_ojales(z["lado"])]
+        if l.clave == "comedor":
+            ojales = _ojales_cumbrera(z, ojales)
         objetos += [ojal(f"ojal-{k}", p, nor).para_blender() for k, (p, nor) in enumerate(ojales)]
         if l.clave == "comedor":
             lista += _cuerdas_comedor(l, ojales)
-    extra = []
+            extra += _prusiks_quietos(l, X, uv, ojales, carpeta)
     if l.clave == "comedor":
         # El tensor en B: la cumbrera quieta sigue en él; con los cuadros del motor, cada cuadro trae la
         # suya hasta su firme, y él va aparte, quieto.
         tensor = _tensor_comedor(l, aviso)
         if dinamico:
-            extra.append(malla_cuerda("tensor", tensor, carpeta, 1.0, "real", h=0.2, dos_remates=False))
+            extra.append(malla_cuerda("tensor", tensor, carpeta, 1.0, "real", h=0.2, remates=1))
         else:
             lista = [Cuerda(c.nombre, np.vstack([c.puntos, tensor[1:]]), c.grosor, c.estilo, c.provisional)
                      if c.nombre == "cumbrera" else c for c in lista]
@@ -996,15 +1262,19 @@ def cuadros_clave(ap: dict) -> list[tuple[int, str, str]]:
                  ((f["tablero"][0] + f["tablero"][1]) // 2, "mesa", "Se pone el tablero"),
                  (n - 1, "mesa", "La mesa armada, con las ollas")]
         return [(min(k, n - 1), t, titulo) for k, t, titulo in lista]
+    fin = ap["cuadros"] - 1
     lista = [(f["rodear el tronco"][1], "nudo", "Rodeó el tronco"),
              (f["paso 4"][1], "nudo", "El paso 4"),
              (f["paso 7"][1], "nudo", "El as de guía atado"),
              (f["tensar la cumbrera"][1], "cumbrera", "La cumbrera tensa"),
+             (f["tensar la cumbrera"][1], "prusik", "El anillo cuelga del prusik, a 25 cm de la esquina"),
              ((f["colocar el toldo"][0] + f["colocar el toldo"][1]) // 2, "toldo", "Se coloca el toldo"),
              (f["tensar el toldo"][1], "toldo", "El toldo tenso"),
              (f["quitar el apoyo"][1], "nudo", "El nudo aguanta el toldo"),
-             ((f["viento"][0] + f["viento"][1]) // 2, "toldo", "El viento")]
-    return [(min(k, ap["cuadros"] - 1), t, titulo) for k, t, titulo in lista]
+             ((f["viento"][0] + f["viento"][1]) // 2, "toldo", "El viento"),
+             (fin, "prusik", "El anillo, pasado por el ojal con una presilla de alondra"),
+             (fin, "tensor", "El tensor en el árbol B")]
+    return [(min(k, fin), t, titulo) for k, t, titulo in lista]
 
 
 TOMAS_APLICACION = {
@@ -1014,6 +1284,11 @@ TOMAS_APLICACION = {
         "cumbrera": Toma("cumbrera", "", "", cerca={"mira": (-280.0, 0.0, 234.0), "dist": 230.0, "elev": 12.0,
                                                     "giro": 70.0}, fov=38.0),
         "toldo": Toma("toldo", "", "", camara={"pos": (-660.0, 560.0, 205.0), "mira": (-30.0, 30.0, 170.0)}, fov=40.0),
+        # El prusik de la esquina de A, con su anillo, y el tensor de B (35 d antes de su corteza).
+        "prusik": Toma("prusik", "", "", cerca={"mira": (-276.0, 0.0, 237.0), "dist": 70.0, "elev": 20.0, "giro": 30.0},
+                       fov=34.0),
+        "tensor": Toma("tensor", "", "", cerca={"mira": (380.0, 0.0, 230.0), "dist": 190.0, "elev": 12.0, "giro": 30.0},
+                       fov=38.0),
     },
     "cocina": {
         # La junta que se está atando (su `mira` la da cada cuadro) y la mesa entera, con el costado que se
@@ -1126,6 +1401,7 @@ def preparar_cuadros(l: Lugar, ap: dict, cuadros, carpeta: Path) -> dict:
         r_quieta = carpeta / f"cumbrera-{k:05d}.npz"
         guardar_trenza(m2, r_quieta)
         cuerdas.append({"nombre": "cumbrera", "malla": str(r_quieta), "estilo": "real"})
+        cuerdas += _prusiks_cuadro(ap, k, X, P, carpeta)
         trabajo = {"k": k, "toma": toma, "titulo": titulo, "cuerdas": cuerdas}
         if tela is not None:
             Pk = tela["pos"][k].astype(float)
@@ -1205,12 +1481,15 @@ def prueba_aplicacion(carpeta_motor: Path, slug: str | None = None, destino: Pat
     datos = preparar(l, destino / "mallas", aviso, dinamico=True)
     cuad = preparar_cuadros(l, ap, claves, destino / "cuadros")
     tomas = TOMAS_APLICACION[l.clave]
+    vistos = set()
     for t in cuad["trabajos"]:
         toma = tomas[t["toma"]]
         if "mira" in t and toma.cerca is not None:
             toma = Toma(toma.nombre, "", "", cerca={**toma.cerca, "mira": tuple(t["mira"])}, fov=toma.fov)
         t["camara"] = camara_de(l, toma)
-        t["salida"] = str(destino / f"cuadro-{t['k']:05d}.png")
+        # Un cuadro que sale en dos tomas (el anillo del prusik y el tensor, al final) lleva la toma en el nombre.
+        t["salida"] = str(destino / f"cuadro-{t['k']:05d}{'-' + t['toma'] if t['k'] in vistos else ''}.png")
+        vistos.add(t["k"])
     datos["tomas"] = []
     datos["cuadros"] = cuad
     aviso(f"{slug}: {len(claves)} cuadros listos en {time.time() - t0:.0f} s")
