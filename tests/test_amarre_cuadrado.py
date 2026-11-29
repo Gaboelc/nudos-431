@@ -248,48 +248,88 @@ POR_FUERA = "ahorcados-por-fuera"
 def test_la_secuencia_del_metodo(vueltas, ahorcados):
     """Cada ahorcado pasa por encima de cada vuelta en las cuatro esquinas, las vueltas no se
     cruzan entre sí y cada ballestrinque tiene sus dos cruces: 40 con 3 y 3. El firme va del
-    ballestrinque de inicio, separado del cruce, al palo de arriba, así que pasa por encima de
-    los ahorcados donde cruzan el palo de abajo, delante (el amarre tallado de T15e)."""
+    ballestrinque de inicio, separado del cruce, al palo de arriba sobre el palo de abajo, y
+    los ahorcados lo cruzan ahí, delante, por encima: lo atrapan contra el palo, como a las
+    esquinas (Gabriel, 28 nov, al ver el video)."""
     c = la_cuerda(vueltas=vueltas, ahorcados=ahorcados)
     sec = c.secuencias["cierre"]
     n, m = vueltas, ahorcados
     assert len(sec) // 2 == 4 * n * m + 4
     assert sec[:4] == ("1U", "1O", "2O", "2U")
     firme, resto = sec[4:4 + m], sec[4 + m:-4]
-    assert all(t.endswith("O") for t in firme)      # el firme, por encima de cada ahorcado
+    assert all(t.endswith("U") for t in firme)      # el firme, por debajo de cada ahorcado
     esquinas, pasadas = resto[:(4 * n - 1) * m], resto[(4 * n - 1) * m:]
     assert all(t.endswith("U") for t in esquinas)   # las esquinas, por debajo de cada ahorcado
     assert len(pasadas) == 4 * n * m
-    # Al dar la vuelta, cada ahorcado pasa por encima de las esquinas y por debajo del firme.
-    assert sorted(t for t in pasadas if t.endswith("U")) == sorted(t[:-1] + "U" for t in firme)
+    # Al dar la vuelta, cada ahorcado pasa por encima de las esquinas y del firme.
+    assert all(t.endswith("O") for t in pasadas)
+    assert {t[:-1] + "O" for t in firme} <= set(pasadas)
     assert len(c.secuencias["inicio"]) == 4 and len(c.secuencias["vueltas"]) == 4
     assert len(c.secuencias["ahorcado-1"]) // 2 == 4 * vueltas + 2
 
 
-@pytest.mark.parametrize("ahorcados", [2, 3, 6])
-def test_los_ahorcados_van_en_banda(ahorcados):
-    """En el amarre bien hecho, tallado, los ahorcados van uno junto al otro, en una banda
-    pegada a las esquinas: cada uno DZ_BANDA más alto que el anterior en todos los ángulos, así
-    que en la cintura no se cruzan, y el último pasa pegado al palo de arriba. Por dónde pasa
-    cada uno junto a los palos lo decide cuerda(). El error y el amarre diagonal no van en banda."""
-    from nudos.plantillas.amarre import BAJO_BANDA, DZ_BANDA, alturas_de_ahorcados
+@pytest.mark.parametrize("ahorcados, apilados", [(2, True), (3, True), (5, True), (6, False)])
+def test_los_ahorcados_van_apilados_si_caben(ahorcados, apilados):
+    """En el amarre bien hecho, cada ahorcado va encima del anterior, no a su lado (Gabriel, 28
+    nov, como el 24 nov): APILA más alto sobre el palo de abajo y APILA_ARRIBA bajo el de
+    arriba, donde el último pasa pegado al palo. Cada uno es más alto que el anterior en todos
+    los ángulos, así que en la cintura no se cruzan. Si no caben (con seis, el último pasaría
+    sobre el palo de abajo más alto que el de arriba), van en banda, uno junto al otro y solo
+    DZ_BANDA más alto. El error y el amarre diagonal no van apilados ni en banda."""
+    from nudos.plantillas.amarre import (APILA, APILA_ARRIBA, BAJO_BANDA, DZ_BANDA,
+                                         alturas_de_ahorcados)
     c = Cruz(CRUZ)
-    alto = alturas_de_ahorcados(ahorcados, False, c, banda=True)
-    assert alto.banda
+    alto = alturas_de_ahorcados(ahorcados, False, c, apilados=True)
+    assert alto.apilados == apilados and alto.banda != apilados
+    if apilados:
+        assert alto(2, np.pi / 2) - alto(1, np.pi / 2) == pytest.approx(APILA)
+        assert alto(2, 0.0) - alto(1, 0.0) == pytest.approx(APILA_ARRIBA)
     for a in np.linspace(-np.pi, np.pi, 13):
-        assert alto(2, a) - alto(1, a) == pytest.approx(DZ_BANDA)   # no se cruzan en la cintura
+        sube = alto(2, a) - alto(1, a)   # no se cruzan en la cintura
+        assert sube >= APILA_ARRIBA - 1e-9 if apilados else sube == pytest.approx(DZ_BANDA)
     assert alto(ahorcados, 0.0) == pytest.approx(c.zt - c.rb - BAJO_BANDA)
     assert alto(1, 0.0) >= 1.0   # el primero no toca la mesa
-    assert not alturas_de_ahorcados(ahorcados, True, c, banda=True).banda
-    assert not alturas_de_ahorcados(ahorcados, False, c).banda
+    for otro in (alturas_de_ahorcados(ahorcados, True, c, apilados=True),
+                 alturas_de_ahorcados(ahorcados, False, c)):
+        assert not otro.apilados and not otro.banda
+
+
+def test_los_ahorcados_atrapan_el_firme_y_van_uno_encima_del_otro():
+    """Sobre el palo de abajo, delante, el firme del ballestrinque de inicio va pegado al palo y
+    los ahorcados pasan por encima de él, al menos un diámetro más lejos del eje del palo
+    (Gabriel, 28 nov, al ver el video). Detrás, donde no hay firme, cada ahorcado pasa sobre el
+    palo encima del anterior: APILA más lejos del eje que el anterior y al menos CORRE más
+    afuera a lo largo del palo, no a su lado."""
+    from nudos.plantillas.amarre import APILA, CORRE, cuerda_y_medidas
+    spec = desde_datos(datos())
+    cruz = Cruz(spec.anfitrion)
+    c, c1, pasos = cuerda_y_medidas(spec.plantilla, cruz)
+    X, h = c.puntos, c.hitos
+    _, _, radio = cruz.abajo(X)   # la distancia de cada punto al eje del palo de abajo
+    arriba = np.abs(X[:, 0]) < 0.3   # sobre el palo de abajo, por encima de su eje
+    firme = np.zeros(len(X), bool)
+    firme[h["inicio"]:h["vuelta-1"]] = True
+    anterior = h[c.alias["vueltas"]]
+    for j, q in enumerate(pasos, 1):
+        suyo = np.zeros(len(X), bool)
+        suyo[anterior:h[f"ahorcado-{j}"]] = True
+        anterior = h[f"ahorcado-{j}"]
+        delante = np.abs(X[:, 1] + q["del"]) < 0.15
+        bajo = radio[firme & arriba & delante]
+        assert len(bajo) and bajo.max() < cruz.rb + 0.1, j   # el firme, pegado al palo
+        assert radio[suyo & arriba & delante].min() >= bajo.max() + 1.0, j
+        detras = np.abs(X[:, 1] - q["det"]) < 0.15
+        assert radio[suyo & arriba & detras].max() == pytest.approx(cruz.rb + APILA * (j - 1), abs=0.05)
+    for a, b in zip(pasos, pasos[1:]):
+        assert b["det"] - a["det"] >= CORRE - 1e-6 and b["del"] - a["del"] >= CORRE - 1e-6
 
 
 def test_el_amarre_va_tallado():
     """Tallado, como la foto de Gabriel (T15e): delante, las vueltas pasan bajo el palo de abajo
     tan pegadas al cruce como detrás; el ballestrinque de inicio queda separado del palo de
     arriba, más allá de donde los ahorcados cruzan el palo de abajo, y los ahorcados pasan por
-    los palos uno junto al otro, cada uno a menos de un diámetro y medio del anterior."""
-    from nudos.plantillas.amarre import CARRIL, SEPARA_INICIO, cuerda_y_medidas
+    los palos pegados al anterior: al menos CORRE y menos de un diámetro y medio más afuera."""
+    from nudos.plantillas.amarre import CARRIL, CORRE, SEPARA_INICIO, cuerda_y_medidas
     spec = desde_datos(datos())
     cruz = Cruz(spec.anfitrion)
     c, c1, pasos = cuerda_y_medidas(spec.plantilla, cruz)
@@ -301,7 +341,7 @@ def test_el_amarre_va_tallado():
     assert c1 - cruz.radio - 0.5 >= SEPARA_INICIO
     assert c1 >= max(p["del"] for p in pasos) + CARRIL
     for lado in ("der", "det", "izq", "del"):
-        assert all(0.9 < b[lado] - a[lado] < 1.5 for a, b in zip(pasos, pasos[1:])), lado
+        assert all(CORRE - 1e-6 <= b[lado] - a[lado] < 1.5 for a, b in zip(pasos, pasos[1:])), lado
 
 
 def test_los_hitos_avanzan_por_la_misma_cuerda():

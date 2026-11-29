@@ -54,6 +54,21 @@ def test_una_hoja_por_amarre_desde_referencias(tmp_path):
     assert h.count("<img") == 4 + 2 * 8
 
 
+def test_otra_comparacion_con_sus_pasos(tmp_path):
+    """Con `pasos`, `nuevo` y `pregunta`, la misma página compara otro cambio de un amarre, como
+    la de los ahorcados apilados sobre el firme (28 nov): sus pasos 4 y 5 y el terminado."""
+    hoy, nuevo = _carpeta(tmp_path, "hoy", (200, 30, 30)), _carpeta(tmp_path, "nuevo", (30, 30, 200))
+    for d in (hoy, nuevo):
+        Image.new("RGB", (8, 9), (0, 0, 0)).save(d / "paso-4.png")
+    color, _ = pagina(hoy, nuevo, tmp_path / "out", _fotos(tmp_path), pdf=False, pasos=(4, 5),
+                      nuevo="Apilados", pregunta="¿Van uno encima del otro?")
+    h = color.read_text(encoding="utf-8")
+    assert "Amarre cuadrado, apilados" in h and "<h2>Apilados</h2>" in h and "«Apilados»" in h
+    assert "¿Van uno encima del otro?" in h and "tan apretado" not in h
+    assert "nuevo/paso-4.png" in h and "nuevo/paso-5.png" in h and "paso-3.png" not in h
+    assert h.count("<img") == 4 + 2 * 4
+
+
 def test_falta_una_imagen(tmp_path):
     hoy = _carpeta(tmp_path, "hoy", (1, 2, 3))
     (hoy / "paso-3.png").unlink()

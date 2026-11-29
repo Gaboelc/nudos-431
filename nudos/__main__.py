@@ -92,6 +92,12 @@ def main(argv=None) -> int:
     pta.add_argument("--hoy", type=Path, help="carpeta con las imágenes de «Hoy»: build/, una de "
                                               "`referencia` o la de impresión de un nudo (por omisión, build/)")
     pta.add_argument("--tallado", type=Path, help="carpeta con las del tallado (por omisión, la de «Hoy»)")
+    pta.add_argument("--pasos", default="", help="qué pasos mostrar, como 4,5 (por omisión, el de "
+                                                  "las vueltas y el de los ahorcados)")
+    pta.add_argument("--nuevo", default="Tallado", help="el nombre de la columna de la derecha")
+    pta.add_argument("--pregunta", default=None, help="qué mirar en la página")
+    pta.add_argument("--carpeta", type=Path, default=None,
+                     help="dónde dejar la página (por omisión, revision/tallado/)")
     ordenes.add_parser("prueba-blender", help="página de prueba de las fichas en Blender (T16 y "
                                              "T15g): los pilotos con el motor, dibujados con "
                                              "three.js y con Blender, en color y en gris")
@@ -193,7 +199,8 @@ def main(argv=None) -> int:
         if args.orden == "prueba-blender":
             return _prueba_blender()
         if args.orden == "prueba-tallado":
-            return _prueba_tallado(args.hoy, args.tallado, args.slugs)
+            return _prueba_tallado(args.hoy, args.tallado, args.slugs, args.pasos, args.nuevo,
+                                   args.pregunta, args.carpeta)
         if args.orden == "prueba-atar":
             return _prueba_atar(args.slugs, not args.sin_video, args.solo_video)
         if args.orden == "prueba-falla":
@@ -308,11 +315,18 @@ def _prueba_motor() -> int:
     return 0
 
 
-def _prueba_tallado(hoy, tallado, slugs=()) -> int:
-    from .prueba_tallado import AMARRES, HOY, pagina
+def _prueba_tallado(hoy, tallado, slugs=(), pasos="", nuevo="Tallado", pregunta=None,
+                    carpeta=None) -> int:
+    from .prueba_tallado import AMARRES, DESTINO, HOY, pagina
+    try:
+        lista = tuple(int(p) for p in pasos.split(",") if p.strip())
+    except ValueError:
+        print("Los pasos se escriben como 4,5", file=sys.stderr)
+        return 2
     try:
         salidas = pagina(hoy.resolve() if hoy else HOY, tallado.resolve() if tallado else None,
-                         slugs=tuple(slugs) or AMARRES)
+                         carpeta.resolve() if carpeta else DESTINO, slugs=tuple(slugs) or AMARRES,
+                         pasos=lista or None, nuevo=nuevo, pregunta=pregunta)
     except (FileNotFoundError, ImpresionError) as e:
         print(e, file=sys.stderr)
         return 1
