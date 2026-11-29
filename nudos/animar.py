@@ -738,9 +738,9 @@ TALLADO_FINO = 0.05   # d: al repartir el apretado de un amarre tallado, lo más
                       # entre dos de los estados con que se mide cuánto avanza
 TALLADO_RESTO = 0.5   # el apretado de un amarre tallado lleva el paso de la punta del chicote (la
                       # mano que tira), salvo donde otro nodo avanzaría más del doble que ella
-TALLADO_SUAVE = 0.15  # s: donde otro nodo saltaría más de SALTO, el apretado va más despacio, y
-                      # entra y sale de ahí en esto, para que la punta no frene en seco
-TALLADO_MARGEN = 0.95  # el apretado de un amarre tallado queda por debajo de esto de SALTO y de SECO
+TALLADO_SUAVE = 0.15  # s: donde un nodo saltaría más de SALTO o daría un brinco (BRINCO), el apretado
+                      # va más despacio, y entra y sale de ahí en esto, para que la punta no frene en seco
+TALLADO_MARGEN = 0.95  # el apretado de un amarre tallado queda por debajo de esto de SALTO, BRINCO y SECO
 
 
 def _cuadros_tallado(A, crudos: list, h: float) -> list:
@@ -768,16 +768,16 @@ def _cuadros_tallado(A, crudos: list, h: float) -> list:
     de 4,7 a 3,1 d/s en un cuadro). Donde otro nodo avanza más del doble que la punta
     (TALLADO_RESTO), cuenta él. Se mide en estados que avanzan a lo sumo TALLADO_FINO.
 
-    Donde otro nodo avanza menos del doble que la punta, pero tanto que saltaría más de SALTO de
-    un cuadro al siguiente, el apretado va más despacio ahí, con un peso que sube y baja suave
-    (`_sin_saltos`). Si así la rapidez de la punta cambia más de SECO de un cuadro al siguiente,
-    el apretado dura unos cuadros más que APRETAR. Con los ahorcados del amarre cuadrado
-    apilados (28 nov), en el asentado del tallado el tercer ahorcado se movía hasta 1,34 veces lo
-    que la punta y saltaba 0,355 d: ahora el apretado dura 1,6 s, salta 0,31 d como mucho y la
-    punta cambia de rapidez 45 d/s² como mucho."""
+    Donde, aun así, un nodo saltaría más de SALTO de un cuadro al siguiente o aceleraría más de
+    BRINCO (un brinco de `calidad`), el apretado va más despacio ahí, con un peso que sube y baja
+    suave (`_sin_saltos`, medido en los cuadros). Si así la rapidez de la punta cambia más de SECO
+    de un cuadro al siguiente, el apretado dura unos cuadros más que APRETAR. Con los ahorcados del
+    amarre cuadrado apilados (28 nov), el tercer ahorcado se movía hasta 1,34 veces lo que la punta
+    y saltaba 0,355 d; y en las rondas del tallado en que casi nada se mueve, que el apretado pasaba
+    en dos cuadros, iba de 8,7 a 15,9 y a 2,3 d/s (un brinco de 821 d/s², 29 nov)."""
     from .fisica.asentar import cuerda_tallada, direccion_chicote
-    from .fisica.atar import FPS as _FPS, SALTO, saltos
-    from .fisica.calidad import SECO
+    from .fisica.atar import FPS as _FPS, SALTO
+    from .fisica.calidad import BRINCO, SECO
     A = np.asarray(A, float)
     N = len(A)
     sigma = np.arange(N) * h
@@ -796,9 +796,8 @@ def _cuadros_tallado(A, crudos: list, h: float) -> list:
         return cuerda_tallada(C, h, N, u=(1 - w) * S + w * sigma, hacia=hacia)[0]
 
     # Lo que avanza la punta (o el nodo que más se mueve, si avanza más del doble), en estados
-    # cada vez más finos de cada tramo, hasta que ningún nodo avanza más de TALLADO_FINO, y lo
-    # que avanza el nodo que más se mueve.
-    Ts, pasos, mayor = [0.0], [], []
+    # cada vez más finos de cada tramo, hasta que ningún nodo avanza más de TALLADO_FINO.
+    Ts, pasos = [0.0], []
     for k in range(len(tramos)):
         n = 8
         while True:
@@ -815,47 +814,60 @@ def _cuadros_tallado(A, crudos: list, h: float) -> list:
             n = min(4096, int(n * math.ceil(max(q) / TALLADO_FINO)))
         Ts += list(k + t[1:])
         pasos += d
-        mayor += q
-    Ts = np.array(Ts)
-    pasos, mayor = np.array(pasos), np.array(mayor)
     nf0 = max(2, int(round(APRETAR * _FPS)))
+    salto, brinco = SALTO * TALLADO_MARGEN, BRINCO * TALLADO_MARGEN / _FPS ** 2
     for nf in range(nf0, 2 * nf0 + 1, 3):   # unos cuadros más, solo si hace falta
-        u = _suave_t(nf + 1)
-        d = _sin_saltos(pasos, mayor, u, SALTO * TALLADO_MARGEN, TALLADO_SUAVE * _FPS)
-        avance = np.concatenate([[0.0], np.cumsum(d)]) + 1e-12 * np.arange(len(Ts))   # creciente
-        metas = u * avance[-1]
-        X = [A.copy()]
-        for m in metas[1:]:
-            X.append(estado(float(np.interp(m, avance, Ts))))
+        X = _sin_saltos(estado, Ts, pasos, _suave_t(nf + 1), salto, brinco, TALLADO_SUAVE * _FPS, primero=A)
+        mov, acel = _mov_y_acel(X)
         rapidez = np.linalg.norm(np.diff(np.array([x[-1] for x in X]), axis=0), axis=1) * _FPS
-        if (max(saltos(X), default=0.0) <= SALTO * TALLADO_MARGEN
+        if (mov.max() <= salto and acel.max(initial=0.0) <= brinco
                 and float(np.max(np.abs(np.diff(rapidez)), initial=0.0)) * _FPS <= SECO * TALLADO_MARGEN):
             break
     return X
 
 
-def _sin_saltos(pasos, mayor, u, salto: float, suave: float) -> np.ndarray:
-    """Los pesos con que se reparten los cuadros del apretado de un amarre tallado: `pasos`, lo que
-    avanza cada estado fino, más grandes donde el nodo que más se mueve en él (`mayor`) saltaría
-    más de `salto` de un cuadro al siguiente. Lo que pide cada estado se reparte con una campana de
-    ancho `suave` (en cuadros) alrededor de él, por encima de lo que pide: así el apretado entra y
-    sale despacio de ahí. `u` es el avance de cada cuadro, de 0 a 1."""
-    pasos = np.asarray(pasos, float)
-    d = pasos.copy()
+def _sin_saltos(estado, Ts, pasos, u, salto: float, brinco: float, suave: float, primero=None) -> list:
+    """Los cuadros del apretado de un amarre tallado: los estados finos (`estado(T)` en cada T de
+    `Ts`; el de cada uno avanza `pasos` desde el anterior) repartidos en los cuadros, con el avance
+    `u` de cada cuadro (de 0 a 1), más despacio donde un nodo avanzaría más de `salto` (d) de un
+    cuadro al siguiente o aceleraría más de `brinco` (la diferencia segunda, en d por cuadro²).
+    Se mide en los cuadros: un estado que avanza poco pasa rápido, y si en él la cuerda va por otro
+    lado que en los de antes y después, la esquina cae en un solo cuadro. Lo que pide cada estado se
+    reparte con una campana de ancho `suave` (en cuadros) alrededor de él: así el apretado entra y
+    sale despacio de ahí. `primero` es el primer cuadro, si no es el estado del primer T."""
+    Ts = np.asarray(Ts, float)
+    d = np.asarray(pasos, float).copy()
     marco = np.arange(len(u), dtype=float)
-    for _ in range(12):
-        a = np.concatenate([[0.0], np.cumsum(d)])
-        metas = u * a[-1]
-        f = np.interp(0.5 * (a[:-1] + a[1:]), metas, marco)       # en qué cuadro está cada estado
-        por_cuadro = np.interp(f, marco[:-1] + 0.5, np.diff(metas))
-        sube = np.maximum(mayor * por_cuadro / np.maximum(d, 1e-12) / salto - 1.0, 0.0)
+    for _ in range(16):
+        avance = np.concatenate([[0.0], np.cumsum(d)]) + 1e-12 * np.arange(len(Ts))   # creciente
+        metas = u * avance[-1]
+        X = [estado(float(np.interp(m, avance, Ts))) for m in metas]
+        if primero is not None:
+            X[0] = np.asarray(primero, float).copy()
+        mov, acel = _mov_y_acel(X)
+        exceso = mov / salto                   # en cada intervalo, de un cuadro al siguiente
+        exceso[:-1] = np.maximum(exceso[:-1], acel / brinco)   # un cuadro de en medio cierra un
+        exceso[1:] = np.maximum(exceso[1:], acel / brinco)     # intervalo y abre el siguiente
+        sube = np.maximum(exceso - 1.0, 0.0)
         if not sube.any():
             break
+        f = np.interp(0.5 * (avance[:-1] + avance[1:]), metas, marco)   # en qué cuadro está cada estado
+        pide = sube[np.clip(f.astype(int), 0, len(sube) - 1)]
         campana = np.zeros_like(d)
-        for j in np.flatnonzero(sube):
-            campana = np.maximum(campana, sube[j] * np.exp(-((f - f[j]) / suave) ** 2))
+        for j in np.flatnonzero(pide):
+            campana = np.maximum(campana, pide[j] * np.exp(-((f - f[j]) / suave) ** 2))
         d = d * (1.0 + campana)
-    return d
+    return X
+
+
+def _mov_y_acel(X) -> tuple[np.ndarray, np.ndarray]:
+    """Lo más que avanza un nodo de cada cuadro al siguiente (d) y lo más que acelera en cada
+    cuadro de en medio (la diferencia segunda, en d por cuadro²)."""
+    P = np.asarray(X, float)
+    mov = np.linalg.norm(np.diff(P, axis=0), axis=2).max(axis=1)
+    if len(P) < 3:
+        return mov, np.zeros(0)
+    return mov, np.linalg.norm(P[2:] - 2 * P[1:-1] + P[:-2], axis=2).max(axis=1)
 
 
 def _repartir_apretado(estados: list) -> list:

@@ -246,30 +246,37 @@ def test_el_amarre_tallado_se_aprieta_con_los_estados_del_tallado(monkeypatch):
     assert any("termina" in f for f in animar.animar_apretado(modelo.spec, modelo).fallas)
 
 
-def test_el_apretado_tallado_va_despacio_donde_otro_nodo_saltaria():
-    """Donde otro nodo avanza menos del doble que la punta pero saltaría más de SALTO de un cuadro
-    al siguiente, el reparto del apretado de un amarre tallado va más despacio ahí, con un peso
-    que sube y baja suave (`_sin_saltos`), y nada más cambia (el 28 nov, el tercer ahorcado del
-    amarre cuadrado apilado saltaba 0,355 d)."""
-    from nudos.animar import _sin_saltos, _suave_t
-    n, salto = 400, 0.4
-    pasos = np.full(n, 0.05)          # lo que avanza la punta en cada estado fino
-    mayor = pasos.copy()
-    mayor[250:300] *= 1.6             # ahí otro nodo avanza 1,6 veces lo que la punta
+def _estado_con_arrebato(T: float) -> np.ndarray:
+    """Tres nodos: la punta avanza 1 d por unidad de T y otro nodo, de lado, 0,6 d; entre T = 5 y
+    5,3, 1,7 d, y después 0,16 d (como el tercer ahorcado del amarre cuadrado el 29 nov)."""
+    y = 0.6 * min(T, 5.0) + 1.7 * min(max(T - 5.0, 0.0), 0.3) + 0.16 * max(T - 5.3, 0.0)
+    return np.array([[0.0, y, 0.0], [0.0, -1.0, 0.0], [T, 0.0, 0.0]])
+
+
+def test_el_apretado_tallado_va_despacio_donde_otro_nodo_saltaria_o_brincaria():
+    """Donde un nodo saltaría más de SALTO de un cuadro al siguiente, o daría un brinco, el reparto
+    del apretado de un amarre tallado va más despacio ahí, con un peso que sube y baja suave
+    (`_sin_saltos`, medido en los cuadros), y nada más cambia. El 28 nov, el tercer ahorcado del
+    amarre cuadrado apilado saltaba 0,355 d; el 29, en las rondas del tallado en que casi nada se
+    mueve, que el apretado pasaba en dos cuadros, daba un brinco de 821 d/s²."""
+    from nudos.animar import _mov_y_acel, _sin_saltos, _suave_t
+    Ts = np.linspace(0.0, 10.0, 401)
+    pasos = []
+    for a, b in zip(Ts[:-1], Ts[1:]):
+        mov = np.linalg.norm(_estado_con_arrebato(b) - _estado_con_arrebato(a), axis=1)
+        pasos.append(max(mov[-1], 0.5 * mov.max()))     # como `_cuadros_tallado`
     u = _suave_t(91)
-
-    def por_cuadro(d):
-        a = np.concatenate([[0.0], np.cumsum(d)])
-        metas = u * a[-1]
-        f = np.interp(0.5 * (a[:-1] + a[1:]), metas, np.arange(91.0))
-        return np.interp(f, np.arange(90) + 0.5, np.diff(metas)) / d
-
-    assert (mayor * por_cuadro(pasos)).max() > 1.25 * salto      # sin el peso, saltaría
-    d = _sin_saltos(pasos, mayor, u, salto, 9.0)
-    assert (mayor * por_cuadro(d)).max() <= salto * 1.001
-    assert (d >= pasos - 1e-12).all()                             # solo va más despacio
-    assert np.abs(np.diff(d / pasos)).max() < 0.02                # y entra y sale suave
-    assert np.array_equal(_sin_saltos(pasos, pasos, u, 10.0, 9.0), pasos)   # sin saltos, igual
+    salto, brinco = 0.25, 0.1
+    libre = _sin_saltos(_estado_con_arrebato, Ts, pasos, u, 10.0, 10.0, 9.0)
+    mov, acel = _mov_y_acel(libre)
+    assert mov.max() > 1.1 * salto and acel.max() > 1.25 * brinco      # sin el peso, salta y brinca
+    X = _sin_saltos(_estado_con_arrebato, Ts, pasos, u, salto, brinco, 9.0, primero=libre[0])
+    mov, acel = _mov_y_acel(X)
+    assert len(X) == 91 and mov.max() <= salto * 1.001 and acel.max() <= brinco * 1.001
+    assert np.array_equal(X[0], libre[0]) and np.allclose(X[-1], _estado_con_arrebato(10.0))
+    # Entra y sale suave: la rapidez de la punta cambia poco de un cuadro al siguiente.
+    rapidez = np.linalg.norm(np.diff(np.array([x[-1] for x in X]), axis=0), axis=1)
+    assert np.abs(np.diff(rapidez)).max() < 0.02
 
 
 def test_el_largo_del_apretado_de_una_plantilla_no_cambia():
