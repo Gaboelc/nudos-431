@@ -499,7 +499,7 @@ def atar_en_el_mundo(esc: Escena, tr, x0, B, solido: Arbol) -> Atado:
 # Rodear el tronco
 # --------------------------------------------------------------------------
 VEL_RODEAR = 15.0     # d/s: la punta que rodea el tronco (no enseña nada del nudo: va rápido)
-COLGAR = 0.75         # s: al empezar, la cuerda se asienta en el apoyo y colgando del ancla, sin verse
+COLGAR = 1.5          # s: al empezar, la cuerda se asienta en el apoyo y colgando del ancla, sin verse
 
 
 def _pista(P1, D: float):
@@ -524,10 +524,13 @@ def _pista(P1, D: float):
     return en
 
 
-def rodear(P1, fichas, vel: float = VEL_RODEAR):
+def rodear(P1, fichas, vel: float = VEL_RODEAR, colgar: float = COLGAR):
     """El paso nuevo del árbol (antes del 1): la punta empieza donde la gaza llega al tronco y la
     mano la lleva alrededor del tronco y de vuelta al nudo, por el camino de la pose del paso 1; la
-    cuerda corre detrás de ella, desde el firme. Da la pose de partida y la guía (en el plano)."""
+    cuerda corre detrás de ella, desde el firme. Antes, `colgar` s con la guía quieta: la cuerda, que
+    empieza colgando del ancla (`colgada`), se asienta sin verse, en el mismo tramo del motor que lo
+    que sigue; en otro, empezaba otra vez quieta y daba un brinco. Da la pose de partida y la guía
+    (en el plano)."""
     from .animar import Tramo, _asentado, _cuadro_largo, _largos_de, _recorrido_largo
     from .fisica.atar import RESORTE
     h, N = P1.h, len(P1.X)
@@ -546,7 +549,10 @@ def rodear(P1, fichas, vel: float = VEL_RODEAR):
     P0 = replace(P1, n=0, X=X0, o=P1.o + D, largo=s_punta - P1.o, cola=0.0, resaltado=None, esperada=None,
                  modo="rodear", r1=None, bolsa=None, bolsa_ficha=None, mapa=None, enhebra=False)
     c = _recorrido_largo(-D, 0.0, lambda u: vel)
-    guia = []
+    nc = int(round(colgar * 60))
+    quieta = _cuadro_largo(X0.copy(), h, np.full(N, RESORTE), [0, N - 1], suelto=False,
+                           largos=_largos_de(P0, P1, 0.0))
+    guia = [quieta] * nc
     for f, cf in enumerate(c):
         G = en(sig + cf)
         guia.append(_cuadro_largo(G, h, np.full(N, RESORTE), [0, N - 1], suelto=False,
@@ -554,7 +560,7 @@ def rodear(P1, fichas, vel: float = VEL_RODEAR):
     nf = len(guia) - 1
     guia += _asentado(P0, P1)
     return P0, Tramo(0, "rodear", X0.copy(), P1.X.copy(), guia,
-                     {"rodear": (0, nf), "asentar": (nf + 1, len(guia) - 1)})
+                     {"colgar": (0, nc), "rodear": (nc, nf), "asentar": (nf + 1, len(guia) - 1)})
 
 
 def _catenaria(L: float, S: float):
@@ -567,15 +573,20 @@ def _catenaria(L: float, S: float):
     return math.sqrt(lo * hi)
 
 
+BORDE_LIBRE = 1.2     # d: lo que cuelga empieza a bajar esto más allá del borde del apoyo, donde la
+                      # cuerda ya no lo toca (la barrera la deja a un diámetro de la madera)
+
+
 def colgada(esc: Escena, P) -> np.ndarray:
-    """La cuerda de la pose P en el mundo con lo que sale del apoyo colgando: de donde el firme
-    deja el apoyo hasta el ancla, una catenaria con el largo de esa cuerda."""
+    """La cuerda de la pose P en el mundo con lo que sale del apoyo colgando: el firme sigue derecho
+    hasta BORDE_LIBRE más allá del borde del apoyo y de ahí al ancla cuelga en una catenaria, con el
+    largo de esa cuerda."""
     X = esc.mundo(P.X)
-    afuera = np.flatnonzero(esc.apoyado(P.X) < 1.0)
-    afuera = afuera[afuera < len(P.X) // 2]        # el firme (la punta de la cuerda no sale)
-    if not len(afuera):
+    y_e = APOYO[3] + BORDE_LIBRE
+    dentro = P.X[:, 1] <= y_e                      # el firme va derecho por +y desde su punta
+    ie = int(np.argmax(dentro))                    # el primer nodo que sigue derecho
+    if ie == 0:
         return X
-    ie = int(afuera[-1]) + 1                       # el primer nodo apoyado
     E, A = X[ie], esc.ancla
     S = float(np.linalg.norm((A - E)[:2]))
     L = ie * P.h
@@ -590,20 +601,6 @@ def colgada(esc: Escena, P) -> np.ndarray:
     X[:ie, :2] = E[:2] + (S / 2 + u)[:, None] * e
     X[:ie, 2] = z
     return X
-
-
-def colgar(esc: Escena, P0, solido: Arbol, segundos: float = COLGAR) -> Atado:
-    """Los cuadros en que la cuerda, al empezar, se asienta: la pose de partida en el apoyo y lo que
-    sale de él colgando del ancla (`colgada`), quieto."""
-    from .animar import _cuadro_largo, _largos_de
-    from .fisica.atar import FPS, RESORTE, comprobar, seguir
-    N = len(P0.X)
-    largos = _largos_de(P0, P0, 0.0)
-    g = esc.al_mundo(_cuadro_largo(P0.X.copy(), P0.h, np.full(N, RESORTE), [0], suelto=False, largos=largos))
-    guia = [g] * (int(round(segundos * FPS)) + 1)
-    c = seguir(colgada(esc, P0), guia, solido)
-    fallas = comprobar(c.X, solido, medio=c.medio)
-    return Atado(0, "colgar", list(c.X), {"colgar": (0, len(c.X) - 1)}, fallas, {"newton": c.newton})
 
 
 # --------------------------------------------------------------------------
@@ -815,15 +812,19 @@ def en_el_arbol(spec, modelo, aviso=print) -> Practica:
         fallas.extend(f"{nombre}: {f}" for f in fallas_)
         medidas[nombre] = medidas_
 
-    t = time.time()
-    c = colgar(esc, P0, sol)
-    agregar("colgar", c.X, c.fallas, c.medidas)
-    aviso(f"  colgar: {len(c.X)} cuadros, {len(c.fallas)} fallas, {time.time() - t:.0f} s")
+    X.append(colgada(esc, P0))
     for nombre, (A, B), tr in [("rodear el tronco", (P0, poses[0]), tr0)] + [
             (f"paso {B.n}", (A, B), None) for A, B in zip(poses[:-1], poses[1:])]:
         t = time.time()
         a = atar_en_el_mundo(esc, tr or _tramo_de(A, B), X[-1], B, sol)
-        agregar(nombre, a.X, a.fallas, a.medidas)
+        if tr is tr0:
+            # Lo primero del tramo es la cuerda que se asienta colgando: no se ve.
+            nc = tr0.fases["colgar"][1]
+            fases["colgar"] = (0, nc)
+            X.extend(a.X[1:nc + 1])
+            agregar(nombre, a.X[nc:], a.fallas, a.medidas)
+        else:
+            agregar(nombre, a.X, a.fallas, a.medidas)
         aviso(f"  {nombre}: {len(a.X)} cuadros, {len(a.fallas)} fallas, {time.time() - t:.0f} s")
     t = time.time()
     u = tensar(esc, X[-1], sol)

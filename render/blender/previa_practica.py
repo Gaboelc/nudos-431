@@ -67,7 +67,7 @@ def main():
     esc.eevee.taa_render_samples = int(lote.get("muestras", 16))
     esc.render.resolution_x, esc.render.resolution_y = int(lote["ancho"]), int(lote["alto"])
     esc.render.image_settings.file_format = "PNG"
-    esc.view_settings.view_transform = "AgX"
+    esc.view_settings.view_transform = "Standard"
 
     mundo = bpy.data.worlds.new("cielo")
     esc.world = mundo
@@ -81,15 +81,15 @@ def main():
     o = _objeto("sol", sol)
     o.rotation_euler = (math.radians(48), 0.0, math.radians(-35))
 
-    tierra = _material("tierra", (0.33, 0.30, 0.20), 0.95)
+    tierra = _material("tierra", (0.28, 0.25, 0.16), 0.95)
     me = bpy.data.meshes.new("tierra")
     me.from_pydata([(-3000, -3000, 0), (3000, -3000, 0), (3000, 3000, 0), (-3000, 3000, 0)], [], [(0, 1, 2, 3)])
     _objeto("tierra", me, tierra)
-    corteza = _material("corteza", (0.42, 0.38, 0.33), 0.9)
+    corteza = _material("corteza", (0.30, 0.22, 0.16), 0.9)
     for k, (x, y, r, alto) in enumerate(lote["troncos"]):
         _cilindro(f"tronco-{k}", x, y, r, alto, corteza)
 
-    cuerda_mat = _material("cuerda", (0.85, 0.45, 0.12), 0.6)
+    cuerda_mat = _material("cuerda", (0.90, 0.38, 0.06), 0.5)
     cu = bpy.data.curves.new("cuerda", "CURVE")
     cu.dimensions = "3D"
     cu.bevel_depth = 0.5
@@ -106,7 +106,7 @@ def main():
         lado_sp.append(s)
     _objeto("cuerda", cu, cuerda_mat)
 
-    lona = _material("lona", (0.78, 0.70, 0.52), 0.8, dos_caras=True)
+    lona = _material("lona", (0.74, 0.62, 0.42), 0.8, dos_caras=True)
     mt = bpy.data.meshes.new("toldo")
     mt.from_pydata(tela[0].astype(float).tolist(), [], idx.astype(int).tolist())
     for p in mt.polygons:

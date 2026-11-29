@@ -108,6 +108,9 @@ El orden lo eligió Gabriel el 23 nov: primero las dos pruebas de concepto, en r
           - [x] El diseño en el plan (28 nov), con las medidas de la utilería (T22c): el as de guía en el comedor, atado en el aire junto al tronco sobre un apoyo que no se ve, en la cumbrera, con el toldo como tela del motor; la mesa, con los costados amarrados acostados en el suelo, la pata explicada como en el video y lo demás con movimientos rígidos
           - [x] Punto de control: Gabriel aprobó el diseño de «En la práctica» (28 nov), con el as de guía en la cumbrera
           - [ ] El as de guía en el árbol: el paso de rodear el tronco, las poses con la gaza alrededor del tronco, el apoyo que no se ve, el tramo de la cumbrera con su prusik y el toldo como tela del motor (`nudos/fisica/tela.py`)
+            - [x] Las fichas y las poses con la gaza alrededor del tronco, el apoyo, el ancla del firme y rodear el tronco (`nudos/practica.py`, `tests/test_practica.py`)
+            - [x] El toldo: doblado en la tierra, levantado, extendido sobre la cumbrera y tenso (probado sobre una cumbrera quieta)
+            - [ ] La escena entera con el motor y su previa (`prueba-falla`)
           - [ ] La mesa: la pata explicada como en el video y lo demás en cámara rápida, con movimientos rígidos
         - [ ] Antes, el paso a paso de la eslinga con el largo fijo: la cuerda del video mide lo que pide el paso 3 (131,8 d) y el 4 dibuja 115,4, así que al terminar sobran 16,4 d de cola que el apretado del video no sabe llevar. Se arregla en el motor, solo en el modo «atar» (Gabriel, 28 nov: «En el motor»; la ficha, publicada, no cambia). Cuando se ate sin fallas en `comprobar` ni en `calidad`, avisarle a T22b
           - [x] La cuerda alcanza para la punta de la ficha, los cruces van en el mapa del tablón y la cola no necesita apretado (28 nov)
