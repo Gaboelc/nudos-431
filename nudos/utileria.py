@@ -799,22 +799,12 @@ def cargar_aplicacion(carpeta: Path, nombre: str = "aplicacion") -> dict:
     """Lo que entrega el motor (T21e) de la aplicación de un nudo en su lugar, como lo guarda
     `prueba-falla` en `carpeta` (build/falla/<slug>): la cuerda en cada cuadro (`X`, en el mundo, en d,
     a 60 por segundo), las fases, `hacia`, el nodo del prusik y `deformables`, con la posición de sus
-    vértices en cada cuadro (`pos`). Lo lee `prueba_falla.cargar`, el lector de T21e: así el formato
-    se lee en un solo lugar."""
+    vértices en cada cuadro (`pos`). En la mesa, también `juntas` (su matriz y su cuadro de `X` en cada
+    cuadro de la escena) y `movimientos` (la matriz de cada objeto). Lo lee `prueba_falla.cargar`, el
+    lector de T21e: así el formato se lee en un solo lugar."""
     from .prueba_falla import cargar
     carpeta = Path(carpeta)
-    ap = cargar(carpeta.name, carpeta.parent)[nombre]
-    # La mesa (T21e): las juntas y los movimientos van en el npz. Si el lector de main todavía da solo
-    # sus nombres, se leen aquí con las mismas claves que el de T21e.
-    if (ap.get("juntas") and isinstance(ap["juntas"][0], str)) or (
-            ap.get("movimientos") and not isinstance(ap["movimientos"], dict)):
-        with np.load(carpeta / "cuadros.npz") as z:
-            if ap.get("juntas") and isinstance(ap["juntas"][0], str):
-                ap["juntas"] = [{"nombre": n, "matriz": z[f"{nombre}-junta-{k}-matriz"],
-                                 "atado": z[f"{nombre}-junta-{k}-atado"]} for k, n in enumerate(ap["juntas"])]
-            if ap.get("movimientos") and not isinstance(ap["movimientos"], dict):
-                ap["movimientos"] = {n: z[f"{nombre}-mov-{n}"] for n in ap["movimientos"]}
-    return ap
+    return cargar(carpeta.name, carpeta.parent)[nombre]
 
 
 def comba_cumbrera(ap: dict, k: int) -> float:

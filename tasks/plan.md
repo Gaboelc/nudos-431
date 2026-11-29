@@ -1594,7 +1594,7 @@ Recomiendo la medida de la escena en todos: con la de la ficha se ven falsos.
   - `X`: los cuadros del amarre de la pata explicada en el marco de la ficha (2179), con `visible`, hasta dónde sale la cuerda de la mano;
   - `juntas`: las 8, en el orden de `cocina()`, cada una con su matriz en cada cuadro de la escena y el cuadro de `X` que muestra (−1 antes de atarse);
   - `movimientos`: la matriz de cada palo, tabla, olla y taza sobre su lugar (la identidad al final).
-  - El lector de T21e (`prueba_falla.cargar`) las lee en su rama. Hasta que entre a `main`, `cargar_aplicacion` las lee del npz con las mismas claves.
+  - Las lee `prueba_falla.cargar`, el lector de T21e, en `main` desde el 29 nov (7caa2c0). `cargar_aplicacion` ya no las lee por su cuenta.
 - **Cómo se dibuja** (`prueba-utileria --aplicacion build/falla/amarre-cuadrado`, en `build/utileria/amarre-cuadrado/`):
   - cada objeto se mueve con su matriz desde su lugar. `armar` recuerda los objetos de Blender de cada nombre del catálogo, porque una olla es su cuerpo y su tapa;
   - cada junta muestra su cuadro del amarre, cortado donde sale de la mano con `animar.cuerda_visible` (como en el video, con la cinta solo en la punta de partida hasta que sale entera), con su matriz. La malla de cada cuadro del amarre se arma una sola vez;
