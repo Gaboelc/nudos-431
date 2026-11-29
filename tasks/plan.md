@@ -1574,6 +1574,19 @@ Recomiendo la medida de la escena en todos: con la de la ficha se ven falsos.
   - en Blender, el comedor se arma en 10 s y la cocina en 4;
   - cada toma de 1080p con EEVEE a 32 muestras, de 1 a 2,5 s.
 
+**El comedor con los cuadros del motor** (29 nov, el primer piloto): el as de guía en el árbol que entregó T21e (3549 cuadros, la pieza «aplicacion» de su `prueba-falla`), dibujado con la utilería.
+- **Cómo se arma:**
+  - `python -m nudos prueba-utileria --aplicacion <carpeta>` (la de `prueba-falla`, `build/falla/as-de-guia`) dibuja sus ocho cuadros clave en `build/utileria/as-de-guia/prueba.pdf`: el final de rodear el tronco, el paso 4, el nudo atado, la cumbrera tensa, el toldo a medio colocar y tenso, el nudo con el toldo puesto y el viento;
+  - el lugar se arma una vez sin lo que mueve el motor (`preparar(..., dinamico=True)`), y Blender (`cuadros`) cambia en cada cuadro la cuerda, la cumbrera quieta, los vértices de la lona (con la cumbrera como pliegue), sus ojales y las cuerdas de sus esquinas.
+- **La cumbrera quieta** sigue a la cuerda del motor desde su nodo 0 hasta el árbol B (`tramo_quieto`): empieza 0,4 d adentro de su punta y con su dirección, para que no se vea la unión ni un quiebre. Cuelga 25 d mientras se ata el nudo y queda tensa (1,5 d) al final de «tensar la cumbrera» (`comba_cumbrera`).
+- **Las cuerdas de las esquinas de los lados** salen de los ojales 1 y 3 desde «tensar el toldo».
+- **Lo que mostró:**
+  - **la lona de T21e no descansa sobre la cumbrera entre su nodo 0 y B:** con el toldo tenso (cuadro 3038), la fila de la cumbrera baja hasta z = 227, 10 d por debajo de la cuerda, y la cuerda se ve por encima de la tela. Se lo pasé a T21e con las alturas, para que diga contra qué curva choca su tela en ese tramo;
+  - la lona doblada en la tierra queda bien (dos capas a 0,3 d), pero su borde se ve ondulado al suavizarla. Es menor y es del render.
+- **Lo que falta del comedor del as de guía:**
+  - **La copia del prusik en su nodo** (el 316). La ficha dibuja el prusik sin anfitrión, con las puntas del cordino saliendo 25 diámetros hacia un lado, y el ojal 0 va 1,2 d sobre la cuerda: una copia tiesa atravesaría la lona. Hay que decidir cómo llega su anillo al ojal (pasado por él o con un mosquetón). Queda para el resto del comedor, donde el prusik es foco de su escena.
+  - **La copia del tensor en B.** Por ahora va una vuelta.
+
 #### Los repositorios sugeridos: qué se usa y por qué
 
 - **lygia (sí, en la web):** va en el visor (el relieve de la trenza en GLSL, el ruido y el tramado) y en las tarjetas animadas del video, que dibuja Edge.

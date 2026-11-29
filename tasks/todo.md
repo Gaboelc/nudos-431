@@ -146,7 +146,10 @@ El orden lo eligió Gabriel el 23 nov: primero las dos pruebas de concepto, en r
       - [x] Punto de control: Gabriel aprobó el diseño con la página de los pilotos (28 nov)
       - [x] La base (28 nov): `nudos/utileria.py` (el catálogo, los lugares de los pilotos, las formas de choque para el motor y las mallas de numpy), `render/blender/utileria.py` (`armar`: la tierra, los objetos, las cuerdas de utilería y las matas), `prueba-utileria` y sus 10 pruebas
       - [ ] Los pilotos: el comedor del as de guía, la mesa del amarre cuadrado y la repisa de la eslinga de andamio; punto de control con su página de prueba
-        - [ ] Con lo que da T21e: el toldo que se mueve (`deformables`, con sus ojales), los palos de la mesa en la cámara rápida (`movimientos`), la punta de la cumbrera hasta la copia del tensor en B, la copia del prusik en su nodo y las eslingas de la repisa
+        - [x] El comedor del as de guía con los cuadros de T21e (29 nov): `prueba-utileria --aplicacion`, la cuerda, la cumbrera quieta hasta B, la lona que se mueve con sus ojales y las cuerdas de las esquinas
+        - [ ] Que T21e haga descansar la lona sobre la cumbrera entre su nodo 0 y B (hoy cuelga 10 d por debajo y la cuerda se ve por encima)
+        - [ ] La copia del prusik en su nodo (cómo llega su anillo al ojal 0) y la del tensor en B
+        - [ ] La mesa en la cámara rápida (`movimientos`) y la repisa con sus eslingas, cuando T21e las entregue
         - [ ] Que el video (T22b) llame `utileria.armar` en las escenas del campamento, con el sol del lugar
       - [ ] Los demás lugares, cada uno con su página de prueba: la tienda, el resto del comedor, la leña, el asta, los árboles, el resto de la cocina, el fogón, el arroyo y el almacén
     - [ ] Los tres pilotos en 4K y en vertical; punto de control

@@ -100,6 +100,52 @@ def test_la_cumbrera_de_la_tela_es_una_cadena_de_aristas():
     assert sum(area(*f) for f in caras_t) == pytest.approx(1.0)
 
 
+def test_la_cumbrera_quieta_sigue_a_la_cuerda_del_motor():
+    # La cuerda del motor llega a su nodo 0 subiendo hacia +x; la quieta sigue sin quiebre hasta B.
+    X = np.array([[-200.0, 0.0, 236.0], [-201.0, 0.0, 235.8], [-202.0, 0.0, 235.6]])
+    fin = np.array([321.0, 0.0, 237.0])
+    P = u.tramo_quieto(X, fin, 20.0)
+    t0 = (X[0] - X[1]) / np.linalg.norm(X[0] - X[1])
+    assert np.allclose(P[0], X[0] - 0.4 * t0)           # empieza adentro de la cuerda del motor
+    d = (P[1] - P[0]) / np.linalg.norm(P[1] - P[0])
+    assert d @ t0 > 0.999                                # con su misma dirección
+    assert np.allclose(P[-1], fin)
+    # Cuelga `comba` d en el medio, con la pendiente en cero en las puntas.
+    tensa = u.tramo_quieto(X, fin, 0.0)
+    medio = np.argmin(np.abs(np.linspace(0, 1, len(P)) - 0.5))
+    assert tensa[medio, 2] - P[medio, 2] == pytest.approx(20.0, abs=0.05)
+    assert np.allclose(P[[0, -1]], tensa[[0, -1]])
+
+
+def test_la_cumbrera_va_de_floja_a_tensa():
+    ap = {"fases": {"tensar la cumbrera": [100, 200]}}
+    assert u.comba_cumbrera(ap, 0) == pytest.approx(u.COMBA_FLOJA)
+    assert u.comba_cumbrera(ap, 150) == pytest.approx((u.COMBA_FLOJA + u.COMBA_TENSA) / 2)
+    assert u.comba_cumbrera(ap, 300) == pytest.approx(u.COMBA_TENSA)
+
+
+def test_lo_que_entrega_el_motor_se_carga_y_da_los_cuadros_clave(tmp_path):
+    fases = {"colgar": [0, 9], "rodear el tronco": [9, 20], "paso 4": [20, 30], "paso 7": [30, 40],
+             "tensar la cumbrera": [40, 50], "colocar el toldo": [50, 60], "tensar el toldo": [60, 70],
+             "quitar el apoyo": [70, 80], "viento": [80, 99]}
+    n, v = 100, 9
+    info = {"aplicacion": {"cuadros": n, "fases": fases, "hacia": [1.0, 0.0, 0.0], "prusik": 2,
+                           "deformables": {"toldo": {"idx": [[0, 1, 4]], "uv": [[0, 0]] * v,
+                                                     "ojales": [[4, 3, 1, 5, 7]]}}}}
+    (tmp_path / "cuadros.json").write_text(__import__("json").dumps(info), encoding="utf-8")
+    arr = {f"aplicacion-{i:05d}": np.full((5, 3), i, np.float32) for i in range(n)}
+    rejilla = np.array([[x, y, 0.0] for x in range(3) for y in range(3)], np.float32)
+    arr["aplicacion-toldo-pos"] = np.repeat(rejilla[None], n, axis=0)
+    np.savez(tmp_path / "cuadros.npz", **arr)
+    ap = u.cargar_aplicacion(tmp_path)
+    assert len(ap["X"]) == n and ap["X"][7][0, 0] == 7.0
+    assert ap["deformables"]["toldo"]["pos"].shape == (n, v, 3)
+    claves = u.cuadros_clave(ap)
+    assert [k for k, _, _ in claves] == [20, 30, 40, 50, 55, 70, 80, 89]
+    p, nor = u.ojal_de(rejilla.astype(float), ap["deformables"]["toldo"]["ojales"][0])
+    assert np.allclose(p, rejilla[4]) and np.allclose(np.abs(nor), [0.0, 0.0, 1.0])
+
+
 def test_los_ojales_van_donde_los_pone_el_motor():
     e = u.OJAL_BORDE / 375.0
     uv = u.uv_ojales(375.0)

@@ -120,6 +120,9 @@ def main(argv=None) -> int:
                                                     "build/utileria/prueba.pdf")
     pu.add_argument("lugares", nargs="*", help="los lugares (por omisión, los de los pilotos: comedor y cocina)")
     pu.add_argument("--rapido", action="store_true", help="8 muestras y 640 × 360, para probar")
+    pu.add_argument("--aplicacion", metavar="CARPETA",
+                    help="con los cuadros del motor de la aplicación de un nudo (la carpeta de prueba-falla, "
+                         "build/falla/<slug>): sus cuadros clave en su lugar, en build/utileria/<slug>/")
     vd = ordenes.add_parser("video", help="el video completo de cada nudo (T22b): el horizontal en 4K con "
                                           "sus capítulos, voz, música y tarjetas, su copia del visor, el reel "
                                           "vertical, los subtítulos y los capítulos para YouTube, con el motor")
@@ -206,7 +209,7 @@ def main(argv=None) -> int:
         if args.orden == "prueba-falla":
             return _prueba_falla(args.slugs, not args.sin_video, args.solo_video)
         if args.orden == "prueba-utileria":
-            return _prueba_utileria(args.lugares, args.rapido)
+            return _prueba_utileria(args.lugares, args.rapido, args.aplicacion)
         if args.orden == "video":
             if args.prueba:
                 return _video_prueba(args.slugs)
@@ -478,13 +481,17 @@ def _prueba_atar(slugs, video: bool, solo_video: bool = False) -> int:
     return 1 if fallas else 0
 
 
-def _prueba_utileria(lugares, rapido: bool = False) -> int:
-    """La página de prueba de la utilería (T22c), en build/utileria/prueba.pdf."""
+def _prueba_utileria(lugares, rapido: bool = False, aplicacion: str | None = None) -> int:
+    """La página de prueba de la utilería (T22c), en build/utileria/prueba.pdf, o la de la aplicación de
+    un nudo con los cuadros del motor, en build/utileria/<slug>/prueba.pdf."""
     from .recursos import RecursoError
-    from .utileria import PILOTOS, UtileriaError, prueba
+    from .utileria import PILOTOS, UtileriaError, prueba, prueba_aplicacion
     sys.stdout.reconfigure(line_buffering=True)
     try:
-        ruta = prueba(tuple(lugares) or PILOTOS, rapido=rapido)
+        if aplicacion:
+            ruta = prueba_aplicacion(Path(aplicacion), rapido=rapido)
+        else:
+            ruta = prueba(tuple(lugares) or PILOTOS, rapido=rapido)
     except (ImpresionError, RecursoError, UtileriaError) as e:
         print(e, file=sys.stderr)
         return 1

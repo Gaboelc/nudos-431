@@ -1003,14 +1003,18 @@ def lona(o, a):
     return ob
 
 
+def matriz_ojal(pos, nor):
+    rot = Vector((0, 0, 1)).rotation_difference(Vector(nor)).to_matrix().to_4x4()
+    return Matrix.Translation(Vector(pos)) @ rot
+
+
 def ojal(o, a):
     """Un ojal de latón de 16 mm por dentro y 26 por fuera: el cañón y una arandela de cada lado."""
     perfil = [(1.0, -0.2), (1.0, 0.2), (1.08, 0.3), (1.5, 0.28), (1.65, 0.18), (1.66, 0.07),
               (1.66, -0.07), (1.65, -0.18), (1.5, -0.28), (1.08, -0.3), (1.0, -0.2)]
     V, F, uv = torno(perfil, 56)
     ob = objeto(o["nombre"], malla(o["nombre"], V, F, uv), [mat("laton", lambda: material_laton("laton"))])
-    rot = Vector((0, 0, 1)).rotation_difference(Vector(o["nor"])).to_matrix().to_4x4()
-    ob.matrix_world = Matrix.Translation(Vector(o["pos"])) @ rot
+    ob.matrix_world = matriz_ojal(o["pos"], o["nor"])
     return ob
 
 
@@ -1061,6 +1065,47 @@ def armar(escena, a: dict, lugar: dict, carpeta: str) -> None:
     print(f"tierra y utilería de {lugar['clave']} en {time.time() - t0:.1f} s", flush=True)
 
 
+def cuadros(escena, a: dict, lugar: dict) -> None:
+    """Los cuadros de la aplicación de un nudo sobre el lugar ya armado (`armar`), con lo que mueve el
+    motor (T21e): la cuerda, la cumbrera quieta que la sigue hasta el árbol B, la lona con sus ojales y
+    las cuerdas de sus esquinas. La lona se arma una vez y en cada cuadro cambian sus vértices."""
+    c = lugar["cuadros"]
+    tela, ojales = None, []
+    if c["toldo"]:
+        d = c["toldo"]
+        z = np.load(d["malla"])
+        caras, cumbrera = cumbrera_como_arista(z["caras"], z["uv"])
+        tela = objeto("toldo", malla_tela("toldo", z["vertices"], caras, z["uv"], cumbrera),
+                      [material_lona("lona-toldo", d["color"], d.get("lado", 375.0), d.get("ojal_borde", 3.5))])
+        s = tela.modifiers.new("suave", "SUBSURF")
+        s.levels = s.render_levels = 2
+        s.boundary_smooth = "PRESERVE_CORNERS"
+        s.use_creases = True
+    mats, cuerdas = {}, {}
+    for t in c["trabajos"]:
+        inicio = time.time()
+        if tela is not None:
+            tela.data.vertices.foreach_set("co", np.load(t["toldo"]).astype(np.float32).ravel())
+            tela.data.update()
+            for i, o in enumerate(t["ojales"]):
+                if i == len(ojales):
+                    ojales.append(ojal({"nombre": f"ojal-{i}", **o}, a))
+                ojales[i].matrix_world = matriz_ojal(o["pos"], o["nor"])
+        vistas = set()
+        for cu in t["cuerdas"]:
+            clave = cu["nombre"].rsplit("-", 1)[0] if cu["nombre"][-5:].isdigit() else cu["nombre"]
+            if cu["estilo"] not in mats:
+                mats[cu["estilo"]] = asp.materiales(a, cu["estilo"], "real-ambar", "-" + cu["estilo"])
+            cuerdas[clave] = asp.poner_cuerda(clave, cu["malla"], mats[cu["estilo"]], True, cuerdas.get(clave))
+            vistas.add(clave)
+        for clave, ob in cuerdas.items():
+            ob.hide_render = clave not in vistas
+        camara(escena, t["camara"], a)
+        escena.render.filepath = t["salida"]
+        bpy.ops.render.render(write_still=True)
+        print(f"listo: cuadro {t['k']} en {time.time() - inicio:.1f} s", flush=True)
+
+
 def camara(escena, c, a):
     cam = bpy.data.objects.get("camara")
     if cam is None:
@@ -1103,6 +1148,8 @@ def main():
         a = L["aspecto"]
         asp.vista(escena, a)
         armar(escena, a, L, lote["salida"])
+        if L.get("cuadros"):
+            cuadros(escena, a, L)
         for t in L["tomas"]:
             camara(escena, t["camara"], a)
             escena.render.filepath = os.path.join(lote["salida"], t["nombre"] + ".png")

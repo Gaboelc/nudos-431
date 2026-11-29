@@ -234,11 +234,13 @@ def ojal(nombre: str, pos, nor) -> Objeto:
 
 @dataclass
 class Cuerda:
-    """Una cuerda de utilería quieta a lo largo de una curva (en d), con la trenza."""
+    """Una cuerda de utilería quieta a lo largo de una curva (en d), con la trenza. `provisional`: la
+    cambia la cuerda del motor cuando el lugar se arma con sus cuadros (la cumbrera del as de guía)."""
     nombre: str
     puntos: np.ndarray
     grosor: float = 1.0
     estilo: str = "real-claro"
+    provisional: bool = False
 
 
 @dataclass
@@ -537,7 +539,7 @@ def comedor() -> Lugar:
     objetos = [arbol("arbol-a", A, rA, 1, zc), arbol("arbol-b", B, rB, 2, zc), arbol("arbol-c", C, rC, 3),
                poste("poste", poste_, 3.5 * CM, 1.2 * M)]
     return Lugar(
-        "comedor", "El comedor", objetos, [Cuerda("cumbrera", cumbrera, 1.0, "real")],
+        "comedor", "El comedor", objetos, [Cuerda("cumbrera", cumbrera, 1.0, "real", provisional=True)],
         focos={"as-de-guia": [A[0], A[1], zc]}, hierba=[(A[0], A[1] - 30), poste_, (0.0, -235.0)],
         referencia={"pos": (-860.0, -560.0, 205.0), "mira": (20.0, 10.0, 150.0)},
         tomas=[
@@ -745,10 +747,12 @@ def apretado(slug: str, cache: Path = DESTINO / "apretados", aviso=print) -> tup
     return X, h
 
 
-def preparar(l: Lugar, carpeta: Path, aviso=print) -> dict:
+def preparar(l: Lugar, carpeta: Path, aviso=print, dinamico: bool = False) -> dict:
     """El lugar como lo lee render/blender/utileria.py (`armar`): sus objetos, las mallas que salen de
     numpy en `carpeta` (las cuerdas de utilería, la lona quieta y las copias de los nudos), el aspecto
-    con el sol del lugar, dónde van las matas y la carpeta de recursos/."""
+    con el sol del lugar, dónde van las matas y la carpeta de recursos/. Con `dinamico`, sin lo que
+    mueve el motor (la lona con sus ojales y sus cuerdas, y las cuerdas provisionales): eso va con los
+    cuadros (`preparar_cuadros`)."""
     from .blender import guardar_trenza, malla_trenza
     from .prueba_atar import _tramos
     from .recursos import carpeta as carpeta_recursos, recurso, registro
@@ -759,8 +763,8 @@ def preparar(l: Lugar, carpeta: Path, aviso=print) -> dict:
             recurso(clave)
     carpeta.mkdir(parents=True, exist_ok=True)
     objetos = [o.para_blender() for o in l.objetos]
-    lista = list(l.cuerdas)
-    if l.lona is not None:
+    lista = [c for c in l.cuerdas if not (dinamico and c.provisional)]
+    if l.lona is not None and not dinamico:
         z = l.lona
         X, caras, uv = toldo(z["esquinas"], z["lado"], z["n"], z["cumbrera"], z["ancho"])
         ruta = carpeta / "toldo.npz"
@@ -784,14 +788,148 @@ def preparar(l: Lugar, carpeta: Path, aviso=print) -> dict:
 
 
 # --------------------------------------------------------------------------
+# Con los cuadros del motor: la aplicación de un nudo en su lugar
+# --------------------------------------------------------------------------
+LUGAR_DE = {"as-de-guia": "comedor"}     # el lugar de la aplicación de cada nudo (de los pilotos)
+COMBA_FLOJA = 25.0       # d: lo que cuelga la cumbrera hasta B mientras se ata el nudo
+COMBA_TENSA = 1.5        # d: y ya tensa
+
+
+def cargar_aplicacion(carpeta: Path, nombre: str = "aplicacion") -> dict:
+    """Lo que entrega el motor (T21e) de la aplicación de un nudo en su lugar, como lo guarda
+    `prueba-falla` en `carpeta` (cuadros.npz y cuadros.json): la cuerda en cada cuadro (`X`, en el
+    mundo, en d, a 60 por segundo), las fases, `hacia`, el nodo del prusik y `deformables`, con la
+    posición de sus vértices en cada cuadro (`pos`)."""
+    info = json.loads((carpeta / "cuadros.json").read_text(encoding="utf-8"))[nombre]
+    with np.load(carpeta / "cuadros.npz") as z:
+        info["X"] = [z[f"{nombre}-{i:05d}"].astype(float) for i in range(info["cuadros"])]
+        for d, datos in (info.get("deformables") or {}).items():
+            datos["pos"] = z[f"{nombre}-{d}-pos"]
+    return info
+
+
+def comba_cumbrera(ap: dict, k: int) -> float:
+    """Lo que cuelga la cumbrera quieta, del nodo 0 al árbol B, en el cuadro k: floja mientras se ata
+    y tensa desde que termina «tensar la cumbrera»."""
+    a, b = ap["fases"]["tensar la cumbrera"]
+    t = min(max((k - a) / max(b - a, 1), 0.0), 1.0)
+    t = t * t * (3 - 2 * t)
+    return COMBA_FLOJA + (COMBA_TENSA - COMBA_FLOJA) * t
+
+
+def tramo_quieto(X: np.ndarray, fin, comba: float, n: int = 240) -> np.ndarray:
+    """La cumbrera quieta, de la punta de la cuerda del motor (su nodo 0) a `fin`: sale un poco adentro
+    de esa punta y con su misma dirección, para que no se vea la unión ni un quiebre, entra recta a
+    `fin` y cuelga `comba` d en el medio (con la pendiente en cero en las dos puntas)."""
+    t0 = X[0] - X[1]
+    t0 = t0 / np.linalg.norm(t0)
+    p0 = X[0] - 0.4 * t0
+    p3 = np.asarray(fin, float)
+    d = p3 - p0
+    L = float(np.linalg.norm(d))
+    p1, p2 = p0 + t0 * L / 3, p3 - d / L * L / 3
+    s = np.linspace(0, 1, n)[:, None]
+    P = (1 - s) ** 3 * p0 + 3 * (1 - s) ** 2 * s * p1 + 3 * (1 - s) * s ** 2 * p2 + s ** 3 * p3
+    P[:, 2] -= comba * 16 * (s[:, 0] * (1 - s[:, 0])) ** 2
+    return P
+
+
+def ojal_de(P: np.ndarray, indices) -> tuple[np.ndarray, np.ndarray]:
+    """La posición y la normal de un ojal de la tela del motor: su vértice y sus cuatro vecinos
+    (izquierda, abajo, derecha y arriba en la malla)."""
+    v, izq, abajo, der, arriba = indices
+    nor = np.cross(P[der] - P[izq], P[arriba] - P[abajo])
+    return P[v], nor / max(np.linalg.norm(nor), 1e-12)
+
+
+def cuadros_clave(ap: dict) -> list[tuple[int, str, str]]:
+    """Los cuadros de la página de prueba de la aplicación: (cuadro, toma, título), al final de cada
+    fase que se ve, y uno a la mitad de «colocar el toldo» y del viento."""
+    f = ap["fases"]
+    lista = [(f["rodear el tronco"][1], "nudo", "Rodeó el tronco"),
+             (f["paso 4"][1], "nudo", "El paso 4"),
+             (f["paso 7"][1], "nudo", "El as de guía atado"),
+             (f["tensar la cumbrera"][1], "cumbrera", "La cumbrera tensa"),
+             ((f["colocar el toldo"][0] + f["colocar el toldo"][1]) // 2, "toldo", "Se coloca el toldo"),
+             (f["tensar el toldo"][1], "toldo", "El toldo tenso"),
+             (f["quitar el apoyo"][1], "nudo", "El nudo aguanta el toldo"),
+             ((f["viento"][0] + f["viento"][1]) // 2, "toldo", "El viento")]
+    return [(min(k, ap["cuadros"] - 1), t, titulo) for k, t, titulo in lista]
+
+
+TOMAS_APLICACION = {
+    "comedor": {
+        "nudo": Toma("nudo", "", "", cerca={"mira": (-318.0, 0.0, 236.0), "dist": 95.0, "elev": 10.0, "giro": 40.0},
+                     fov=34.0),
+        "cumbrera": Toma("cumbrera", "", "", cerca={"mira": (-280.0, 0.0, 234.0), "dist": 230.0, "elev": 12.0,
+                                                    "giro": 70.0}, fov=38.0),
+        "toldo": Toma("toldo", "", "", camara={"pos": (-660.0, 560.0, 205.0), "mira": (-30.0, 30.0, 170.0)}, fov=40.0),
+    },
+}
+
+
+def preparar_cuadros(l: Lugar, ap: dict, cuadros, carpeta: Path) -> dict:
+    """Lo que cambia en cada cuadro de la aplicación, para render/blender/utileria.py (`cuadros`): la
+    cuerda del motor, la cumbrera quieta que sigue de su nodo 0 hacia el árbol B (floja mientras se ata,
+    tensa después), la lona del motor con sus ojales y, desde que se tensa el toldo, las cuerdas de las
+    esquinas de los lados. `cuadros`: [(cuadro, toma, título)]."""
+    from .blender import guardar_trenza, malla_trenza
+    from .prueba_atar import _tramos
+    from .trenza import ESTILOS
+    carpeta.mkdir(parents=True, exist_ok=True)
+    B = l.objeto("arbol-b").datos
+    bx, by, rB = B["en"][0], B["en"][1], B["r"]
+    zc = l.lona["cumbrera"]["z"] if l.lona else 237.0
+    tela = (ap.get("deformables") or {}).get("toldo")
+    base = None
+    if tela is not None:
+        base = carpeta / "toldo-malla.npz"
+        np.savez(base, vertices=tela["pos"][0].astype(np.float32), caras=np.asarray(tela["idx"], np.int32),
+                 uv=np.asarray(tela["uv"], np.float32))
+    desde_lineas = ap["fases"].get("tensar el toldo", [10 ** 9])[0]
+    trabajos = []
+    for k, toma, titulo in cuadros:
+        X = ap["X"][k]
+        h = float(np.mean(np.linalg.norm(np.diff(X, axis=0), axis=1)))
+        m = malla_trenza(X, tramos=_tramos(len(X), h, None, False), sub=3, lados=64, mosaico=ESTILOS["real"].mosaico)
+        r_cuerda = carpeta / f"cuerda-{k:05d}.npz"
+        guardar_trenza(m, r_cuerda)
+        cuerdas = [{"nombre": "cuerda", "malla": str(r_cuerda), "estilo": "real"}]
+        # La cumbrera quieta: sigue a la cuerda del motor desde su nodo 0 y llega al árbol B (por ahora
+        # con una vuelta; después, la copia del tensor).
+        P = np.vstack([tramo_quieto(X, (bx - rB - 0.6, by, zc), comba_cumbrera(ap, k)),
+                       vuelta((bx, by), rB, zc, (bx - 20, by))])
+        X2 = remuestrear(P, 0.4)
+        # Sin cinta en la punta que sigue a la cuerda del motor; con cinta en la otra, tras la vuelta.
+        m2 = malla_trenza(X2, tramos=_tramos(len(X2), 0.4, None, False), sub=2, lados=48,
+                          mosaico=ESTILOS["real"].mosaico)
+        r_quieta = carpeta / f"cumbrera-{k:05d}.npz"
+        guardar_trenza(m2, r_quieta)
+        cuerdas.append({"nombre": "cumbrera", "malla": str(r_quieta), "estilo": "real"})
+        trabajo = {"k": k, "toma": toma, "titulo": titulo, "cuerdas": cuerdas}
+        if tela is not None:
+            Pk = tela["pos"][k].astype(float)
+            r_pos = carpeta / f"toldo-{k:05d}.npy"
+            np.save(r_pos, Pk.astype(np.float32))
+            ojales = [ojal_de(Pk, ind) for ind in tela["ojales"]]
+            trabajo["toldo"] = str(r_pos)
+            trabajo["ojales"] = [{"pos": p.tolist(), "nor": n.tolist()} for p, n in ojales]
+            if k >= desde_lineas:
+                for c in _cuerdas_comedor(l, ojales):
+                    cuerdas.append(malla_cuerda(f"{c.nombre}-{k:05d}", c.puntos, carpeta, c.grosor, c.estilo))
+        trabajos.append(trabajo)
+    return {"toldo": None if base is None else {"malla": str(base), "color": list(l.lona["color"]),
+                                                  "lado": l.lona["lado"], "ojal_borde": OJAL_BORDE},
+            "trabajos": trabajos}
+
+
+# --------------------------------------------------------------------------
 # La página de prueba
 # --------------------------------------------------------------------------
 def prueba(claves=PILOTOS, destino: Path = DESTINO, rapido: bool = False, aviso=print) -> Path:
     """La página de prueba de la utilería de cada lugar, en `destino`/prueba.pdf: sus tomas de lejos y
     de cerca en el campamento, con EEVEE a 32 muestras y en 1920 × 1080, como el video (con `rapido`,
     8 muestras y 640 × 360)."""
-    from .aspecto import AJUSTES_MOTOR, MOTOR_VIDEO, motor_y_muestras
-    from .blender import BlenderError, ejecutable
     t0 = time.time()
     lugares = [lugar(c) for c in claves]
     datos = []
@@ -800,6 +938,15 @@ def prueba(claves=PILOTOS, destino: Path = DESTINO, rapido: bool = False, aviso=
         d["tomas"] = [{"nombre": t.nombre, "camara": camara_de(l, t)} for t in l.tomas]
         datos.append(d)
     aviso(f"mallas listas en {time.time() - t0:.0f} s")
+    _dibujar(datos, destino, rapido, aviso)
+    return pagina(lugares, destino, rapido)
+
+
+def _dibujar(datos: list[dict], destino: Path, rapido: bool, aviso=print) -> None:
+    """Llama a Blender (render/blender/utileria.py) con los lugares preparados: sus tomas o sus
+    cuadros, con EEVEE a 32 muestras y en 1920 × 1080 (con `rapido`, 8 muestras y 640 × 360)."""
+    from .aspecto import AJUSTES_MOTOR, MOTOR_VIDEO, motor_y_muestras
+    from .blender import BlenderError, ejecutable
     motor, muestras = motor_y_muestras(MOTOR_VIDEO)
     ajustes = dict(AJUSTES_MOTOR[motor])
     ajustes["muestras"] = 8 if rapido else muestras
@@ -820,7 +967,54 @@ def prueba(claves=PILOTOS, destino: Path = DESTINO, rapido: bool = False, aviso=
         if linea.startswith(("listo:", "tierra", "matas", "modelo")):
             aviso(linea)
     aviso(f"Blender en {time.time() - t1:.0f} s")
-    return pagina(lugares, destino, rapido)
+
+
+def prueba_aplicacion(carpeta_motor: Path, slug: str | None = None, destino: Path | None = None,
+                      rapido: bool = False, aviso=print) -> Path:
+    """La página de prueba de la aplicación de un nudo en su lugar, con los cuadros del motor (T21e,
+    la pieza «aplicacion» de `prueba-falla` en `carpeta_motor`): sus cuadros clave (`cuadros_clave`)
+    dibujados en el campamento con la utilería, en `destino` (por omisión build/utileria/<slug>/)."""
+    slug = slug or Path(carpeta_motor).name
+    if slug not in LUGAR_DE:
+        raise UtileriaError(f"{slug}: todavía no tiene lugar con utilería ({', '.join(LUGAR_DE)})")
+    l = lugar(LUGAR_DE[slug])
+    destino = destino or DESTINO / slug
+    t0 = time.time()
+    ap = cargar_aplicacion(Path(carpeta_motor))
+    claves = cuadros_clave(ap)
+    datos = preparar(l, destino / "mallas", aviso, dinamico=True)
+    cuad = preparar_cuadros(l, ap, claves, destino / "cuadros")
+    tomas = TOMAS_APLICACION[l.clave]
+    for t in cuad["trabajos"]:
+        t["camara"] = camara_de(l, tomas[t["toma"]])
+        t["salida"] = str(destino / f"cuadro-{t['k']:05d}.png")
+    datos["tomas"] = []
+    datos["cuadros"] = cuad
+    aviso(f"{slug}: {len(claves)} cuadros listos en {time.time() - t0:.0f} s")
+    _dibujar([datos], destino, rapido, aviso)
+    return pagina_aplicacion(slug, l, ap, cuad["trabajos"], destino, rapido)
+
+
+def pagina_aplicacion(slug: str, l: Lugar, ap: dict, trabajos: list[dict], destino: Path, rapido: bool) -> Path:
+    """La página de prueba de la aplicación: un cuadro clave por hoja, con su fase y su segundo."""
+    from PIL import Image
+
+    from .aspecto import _pdf_horizontal
+    hojas = ["<style>.toma img { display: block; width: 100%; max-height: 165mm; object-fit: contain; }"
+             ".toma p { margin-top: 1mm; }</style>"]
+    for i, t in enumerate(trabajos):
+        png = Path(t["salida"])
+        if not png.exists():
+            continue
+        jpg = png.with_suffix(".jpg")
+        Image.open(png).convert("RGB").save(jpg, quality=90)
+        fase = next((f for f, (a, b) in ap["fases"].items() if a <= t["k"] <= b), "")
+        cabeza = (f"<h1>T22c · {html.escape(slug)} en {html.escape(l.nombre.lower())}, con los cuadros del motor"
+                  f"{' (prueba rápida)' if rapido else ''}</h1>") if i == 0 else ""
+        hojas.append(f"<div class='hoja'>{cabeza}<div class='toma'><img src='{jpg.name}'>"
+                     f"<h2>{html.escape(t['titulo'])}</h2><p>Cuadro {t['k']} ({t['k'] / 60:.1f} s), en «{html.escape(fase)}».</p>"
+                     "</div></div>")
+    return _pdf_horizontal("\n".join(hojas), destino, "prueba")
 
 
 def pagina(lugares: list[Lugar], destino: Path, rapido: bool = False) -> Path:
