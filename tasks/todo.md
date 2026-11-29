@@ -87,7 +87,8 @@ El orden lo eligió Gabriel el 23 nov: primero las dos pruebas de concepto, en r
             - [x] Punto de control: Gabriel aprobó la previa del as de guía en el árbol (29 nov: «I like it»)
           - [ ] La mesa: la pata explicada como en el video y lo demás en cámara rápida, con movimientos rígidos
             - [x] La pata explicada con el motor, las juntas y los movimientos de los palos, el tablero y las ollas (29 nov)
-            - [ ] Punto de control: Gabriel revisa la previa de la mesa
+            - [x] Punto de control: Gabriel aprobó la previa de la mesa (29 nov: «I approve it»), con los amarres del segundo costado y de cada travesaño corto a la vez y las ollas fuera de la pila de tablas
+            - [ ] Integrarla a `main` y avisarles a T22b y T22c
         - [ ] Antes, el paso a paso de la eslinga con el largo fijo: la cuerda del video mide lo que pide el paso 3 (131,8 d) y el 4 dibuja 115,4, así que al terminar sobran 16,4 d de cola que el apretado del video no sabe llevar. Se arregla en el motor, solo en el modo «atar» (Gabriel, 28 nov: «En el motor»; la ficha, publicada, no cambia). Cuando se ate sin fallas en `comprobar` ni en `calidad`, avisarle a T22b
           - [x] La cuerda alcanza para la punta de la ficha, los cruces van en el mapa del tablón y la cola no necesita apretado (28 nov)
           - [ ] Guiar la cuerda por el tablón: hoy el motor se traba en los pasos 2 a 4, porque la guía va en línea recta y atraviesa la madera
