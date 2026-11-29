@@ -121,14 +121,15 @@ CORRE = 0.9             # apilados, cuánto más afuera que el anterior pasa cad
 DZ_BANDA = 0.45         # en banda (si no caben apilados), cuánto más alto que el anterior va cada ahorcado
 BAJO_BANDA = 0.05       # apilados o en banda, cuánto por debajo del palo de arriba pasa el último
 SUBE_DESDE, SUBE_HASTA = -75.0, -20.0   # apilados o en banda, dónde sube cada uno al siguiente (grados)
-SOBRE_FIRME = 1.05      # cuánto se aparta el firme del palo de abajo al pasar sobre el ballestrinque de inicio
+SOBRE_FIRME = 1.2       # cuánto se aparta el firme del palo de abajo al pasar sobre el ballestrinque de inicio
 ANG_FIRME = 75.0        # dónde pasa el firme sobre el ballestrinque de inicio, alrededor del palo (grados)
 ANG_FIRME_PALO = 90.0   # dónde va después sobre el palo de abajo, bajo los ahorcados: arriba (grados)
 DESPEGA = 0.6           # cuánto más allá de la primera vuelta del ballestrinque va ya en el mapa del palo
-ASIENTA = 1.0           # el radio con que el firme baja de la vuelta del ballestrinque al palo. Con 0,9
-                        # o con 1,2 a 2,5 (y c1 de 9,5 a 10,1), en la pausa del paso 1 del video
-                        # (animar.poses_plantilla) el ballestrinque quedaba a 0,92-0,97 d de sí mismo;
-                        # con 1,0, a 0,97-0,99
+ASIENTA = 1.1           # el radio con que el firme baja de la vuelta del ballestrinque al palo
+# SOBRE_FIRME y ASIENTA dan cómo queda el ballestrinque de inicio en la pausa del paso 1 del video
+# (animar.poses_plantilla), que mezcla las fichas de los pasos 1 y 2: con el motor y sin él (la suite),
+# lo más cerca que quedan dos tramos salta entre 0,80 y 1,0 d sin orden al cambiar cualquiera de los
+# dos. Con 1,2 y 1,1 queda a 0,97 sin el motor y a 0,99 con él (el mínimo es 0,95). Ver el plan.
 ASENTADO = 0.1          # lo más que va el firme sobre el palo donde lo cruza el ahorcado más afuera
 LEJOS = 30.0            # para medir por dónde pasan los ahorcados, cuánto más lejos va el ballestrinque
 ROZA = 0.1              # sobre el palo de abajo, un ahorcado monta lo que le estorba más que esto

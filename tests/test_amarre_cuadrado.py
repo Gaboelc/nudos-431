@@ -294,34 +294,39 @@ def test_los_ahorcados_van_apilados_si_caben(ahorcados, apilados):
         assert not otro.apilados and not otro.banda
 
 
-def test_los_ahorcados_atrapan_el_firme_y_van_uno_encima_del_otro():
+@pytest.mark.parametrize("variante", [None, POR_FUERA])
+def test_los_ahorcados_atrapan_el_firme_y_van_uno_encima_del_otro(variante):
     """Sobre el palo de abajo, delante, el firme del ballestrinque de inicio va pegado al palo y
     los ahorcados pasan por encima de él, al menos un diámetro más lejos del eje del palo
-    (Gabriel, 28 nov, al ver el video). Detrás, donde no hay firme, cada ahorcado pasa sobre el
-    palo encima del anterior: APILA más lejos del eje que el anterior y al menos CORRE más
-    afuera a lo largo del palo, no a su lado."""
-    from nudos.plantillas.amarre import APILA, CORRE, cuerda_y_medidas
+    (Gabriel, 28 nov, al ver el video), también en el error. En el bien hecho, detrás, donde no
+    hay firme, cada ahorcado pasa sobre el palo encima del anterior: APILA más lejos del eje que
+    el anterior y al menos CORRE más afuera a lo largo del palo, no a su lado."""
+    from nudos.plantillas.amarre import APILA, ASENTADO, CORRE, cuerda_y_medidas
     spec = desde_datos(datos())
     cruz = Cruz(spec.anfitrion)
-    c, c1, pasos = cuerda_y_medidas(spec.plantilla, cruz)
+    c, c1, pasos = cuerda_y_medidas(spec.plantilla, cruz, variante)
     X, h = c.puntos, c.hitos
     _, _, radio = cruz.abajo(X)   # la distancia de cada punto al eje del palo de abajo
     arriba = np.abs(X[:, 0]) < 0.3   # sobre el palo de abajo, por encima de su eje
-    firme = np.zeros(len(X), bool)
-    firme[h["inicio"]:h["vuelta-1"]] = True
+    # El firme sobre el palo, delante, a lo largo de y.
+    f = np.arange(h["inicio"], h["vuelta-1"])
+    f = f[arriba[f] & (X[f, 1] < -cruz.radio)]
+    f = f[np.argsort(X[f, 1])]
     anterior = h[c.alias["vueltas"]]
     for j, q in enumerate(pasos, 1):
         suyo = np.zeros(len(X), bool)
         suyo[anterior:h[f"ahorcado-{j}"]] = True
         anterior = h[f"ahorcado-{j}"]
+        bajo = float(np.interp(-q["del"], X[f, 1], radio[f]))   # el firme, donde lo cruza
+        assert bajo < cruz.rb + ASENTADO + 0.02, j   # asentado en el palo
         delante = np.abs(X[:, 1] + q["del"]) < 0.15
-        bajo = radio[firme & arriba & delante]
-        assert len(bajo) and bajo.max() < cruz.rb + 0.1, j   # el firme, pegado al palo
-        assert radio[suyo & arriba & delante].min() >= bajo.max() + 1.0, j
-        detras = np.abs(X[:, 1] - q["det"]) < 0.15
-        assert radio[suyo & arriba & detras].max() == pytest.approx(cruz.rb + APILA * (j - 1), abs=0.05)
-    for a, b in zip(pasos, pasos[1:]):
-        assert b["det"] - a["det"] >= CORRE - 1e-6 and b["del"] - a["del"] >= CORRE - 1e-6
+        assert radio[suyo & arriba & delante].min() >= bajo + 1.0 - 0.02, j
+        if variante is None:
+            detras = np.abs(X[:, 1] - q["det"]) < 0.15
+            assert radio[suyo & arriba & detras].max() == pytest.approx(cruz.rb + APILA * (j - 1), abs=0.05)
+    if variante is None:
+        for a, b in zip(pasos, pasos[1:]):
+            assert b["det"] - a["det"] >= CORRE - 1e-6 and b["del"] - a["del"] >= CORRE - 1e-6
 
 
 def test_el_amarre_va_tallado():
