@@ -12,7 +12,7 @@ Cada modelo se guarda con la huella de todo lo que cambia el resultado:
 - las versiones de Python y de los paquetes de fuera que importa el cierre (numpy, scipy, ipctk y
   PyYAML), y la plataforma;
 - el valor de las variables NUDOS_* que nombra ese código, salvo las que no cambian el resultado
-  (NO_CAMBIAN: NUDOS_PROCESOS y las del caché). Hoy, solo NUDOS_MOTOR.
+  (NO_CAMBIAN: NUDOS_PROCESOS y las del caché). Hoy, NUDOS_MOTOR y NUDOS_TALLAR.
 
 construir() es determinista, así que un acierto da exactamente el modelo que daría construir otra
 vez. La huella no depende de la carpeta del repositorio: los worktrees con el mismo código

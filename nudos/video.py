@@ -129,7 +129,8 @@ def _codigo(*rutas) -> bytes:
 # --------------------------------------------------------------------------
 def codigo_atar() -> str:
     """La huella del código del atado: el de todos los módulos que importa nudos/animar.py, sacados
-    de sus importaciones, sus datos, las versiones y NUDOS_MOTOR (cache.huella_codigo)."""
+    de sus importaciones, sus datos, las versiones y las variables NUDOS_* que lo cambian, como
+    NUDOS_MOTOR y NUDOS_TALLAR (cache.huella_codigo)."""
     codigo = cache.huella_codigo("nudos.animar")
     if codigo is None:
         raise VideoError("El código del atado cambió después de que empezó la orden, y lo que está en "

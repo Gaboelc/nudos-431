@@ -51,7 +51,8 @@ def test_el_cierre_de_construir_sale_de_sus_importaciones():
             "nudos.apretar", "nudos.errores", "nudos.cruces", "nudos.procesos", "nudos.plantillas",
             "nudos.plantillas.pasos", "nudos.plantillas.amarre", "nudos.fisica", "nudos.fisica.asentar",
             "nudos.fisica.contacto", "nudos.fisica.varilla", "nudos.fisica.materiales"} <= set(c)
-    assert not {"nudos.voz", "nudos.video", "nudos.animar", "nudos.imprimir", "nudos.musica"} & set(c)
+    assert not {"nudos.voz", "nudos.video", "nudos.animar", "nudos.imprimir", "nudos.musica",
+                "nudos.montaje", "nudos.armado", "nudos.fisica.usar"} & set(c)
     assert all(ruta.is_file() for ruta in c.values())
 
 
@@ -76,8 +77,9 @@ def test_la_huella_del_atado_sale_del_cierre(monkeypatch):
 
 
 def test_las_variables_de_entorno_que_cambian_el_modelo():
+    # NUDOS_TALLAR=0 aprieta los amarres con el motor como antes del tallado (T15e).
     # NUDOS_PROCESOS también está en el código, pero da lo mismo byte a byte (test_procesos.py).
-    assert cache.variables("nudos.construir") == {"NUDOS_MOTOR"}
+    assert cache.variables("nudos.construir") == {"NUDOS_MOTOR", "NUDOS_TALLAR"}
 
 
 def test_un_cambio_en_el_cierre_cambia_la_huella_y_uno_de_fuera_no(tmp_path):
@@ -138,9 +140,10 @@ def test_la_huella_de_la_especificacion():
     assert replace(spec, nombre="Otro").huella is None
 
 
-def test_la_clave_cambia_con_la_especificacion_y_el_motor(monkeypatch):
+def test_la_clave_cambia_con_la_especificacion_el_motor_y_el_tallado(monkeypatch):
     monkeypatch.delenv("NUDOS_SIN_CACHE", raising=False)
     monkeypatch.delenv("NUDOS_MOTOR", raising=False)
+    monkeypatch.delenv("NUDOS_TALLAR", raising=False)
     spec = cargar("simple")
     clave = cache.clave(spec)
     assert clave is not None and cache.clave(cargar("simple")) == clave
@@ -150,6 +153,9 @@ def test_la_clave_cambia_con_la_especificacion_y_el_motor(monkeypatch):
     monkeypatch.setenv("NUDOS_MOTOR", "1")
     con_motor = cache.clave(spec)
     assert con_motor not in (None, clave)
+    monkeypatch.setenv("NUDOS_TALLAR", "0")
+    assert cache.clave(spec) not in (None, clave, con_motor)
+    monkeypatch.delenv("NUDOS_TALLAR")
     monkeypatch.setenv("NUDOS_PROCESOS", "3")
     assert cache.clave(spec) == con_motor
     monkeypatch.setenv("NUDOS_SIN_CACHE", "1")
