@@ -1250,6 +1250,14 @@ Gabriel aprobó el diseño el 28 nov, con la primera tanda en el as de guía (el
   - El reel lleva el error (a 1,5 veces, con su frase y la ✗) y, después de un corte, la vuelta atrás y el paso correcto con la ✓.
   - `calidad` mide también estos planos con el error guardado, sin atarlo: la cámara y la cuerda, salvo la cámara rápida.
   - Pruebas en `tests/test_montaje.py`: la voz partida en frases (también la estimada), el horario de las tres frases, la cámara rápida y la cuerda entre dos cuadros de una pieza.
+- **«En la práctica» del as de guía, con el árbol y el toldo** (29 nov; Gabriel: «Sí, empieza»), con lo que entregan T21e (`practica.aplicacion`) y T22c (`render/blender/utileria.py`):
+  - `video.practica(modelo)` ata y guarda en `NUDOS_CUADROS/<slug>/practica` los cuadros del motor, como los lee la utilería (`utileria.cargar_aplicacion`), con la huella del cierre de `nudos/practica.py`. En el as de guía, 51 min la primera vez y sin fallas: 3549 cuadros de 1303 nodos y el toldo de 961 vértices, con sus 8 ojales. Si la escena del nudo no tiene «En la práctica» con la utilería (`practica.PRACTICAS` y `utileria.LUGAR_DE`), da None y el video deja el hueco.
+  - Dos planos, con un corte entre los dos (`_horario_practica` y `_cuadros_practica`):
+    1. «atar», con la toma del nudo de la utilería, más cerca (a 68 d y no a 95: el nudo se veía chico). La punta rodea el tronco a 4 veces y los pasos de la ficha van en cámara rápida (6 veces), mientras la primera frase dice para qué sirve. La cumbrera se tensa al doble, y la cámara se abre hacia la toma de la cumbrera en 3,2 s, desde 1,2 s antes de que empiece a tensarse. De golpe, la cámara aceleraba 153 d/s²; así, 71.
+    2. «toldo», con la toma del toldo, que se aleja despacio. El toldo se coloca y se tensa (a 2,5 y 1,5 veces), se quita el apoyo y sopla el viento. Lo que sigue a la primera coma de la segunda frase («y aunque el viento tire del cabo») empieza con él.
+  - En el as de guía, el capítulo dura 22,8 s (era un hueco de 11,4) y el video, con los errores, 3:14. La cámara no se para. En la previa se dibujaron solo sus 684 cuadros, en 46 min: lo demás salió del caché.
+  - Esos cuadros los dibuja `render/blender/utileria.py` de T22c en una sola llamada (`armado._dibujar_practica`): el lugar se arma una vez y en cada cuadro cambian la cuerda, la cumbrera quieta, el toldo con sus ojales y las cuerdas de las esquinas, con la cámara del video. Su huella lleva el código que los dibuja y la de los cuadros del motor. Lo que se prepara va en `NUDOS_CUADROS` y se borra al terminar. En la previa, 2,3 s por cuadro.
+  - Falta: el reel sigue con el hueco de la aplicación, y la mesa del amarre (T21e la entregó el 29 nov, en 7caa2c0) espera que la utilería dibuje sus juntas y sus movimientos, y su montaje con la cámara rápida.
 
 #### T22c: La utilería de «En la práctica» (diseño del 28 nov; Gabriel lo aprobó ese día)
 
