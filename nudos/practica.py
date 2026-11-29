@@ -996,6 +996,7 @@ TABLA = 0.8             # s: cada tabla
 ENTRE_TABLAS = 0.25     # s: entre una tabla y la siguiente
 SOBRE_MESA = 115.0      # d: las tablas y las ollas pasan a esta altura, sobre los travesaños largos
 TABLAS_POR_CAPA = 8     # las tablas esperan en una pila de capas de esto
+OLLAS_X = (-95.0, -60.0, -35.0)   # d: dónde esperan las ollas y la taza, junto a la pila de tablas (x de −16 a 16)
 QUIETO_MESA = 0.5       # s al final, con la mesa armada
 
 
@@ -1168,11 +1169,12 @@ def armar_mesa(spec, X, visible, fases_pata, fallas_pata) -> Mesa:
         a = t["tablero"][0] + paso_tabla * j
         puntos = [tuple(en_pila), (en_pila[0], en_pila[1], SOBRE_MESA), (fin[0], fin[1], SOBRE_MESA), tuple(fin)]
         mov[nombre] = llega(fin, puntos, a, a + una)
-    # Las ollas y la taza: de la tierra a la mesa.
+    # Las ollas y la taza: de la tierra a la mesa. Esperan a la izquierda de la pila de tablas, en el
+    # orden en que quedan en la mesa (de −x a +x), para que sus caminos no se crucen en el aire.
     for j, nombre in enumerate(n for n in ("olla-1", "olla-2", "taza-1") if any(o.nombre == n for o in cocina.objetos)):
         o = cocina.objeto(nombre)
         fin = np.asarray(o.datos["en"], float)
-        desde = np.array([-60.0 + 40.0 * j, -170.0, 0.0])
+        desde = np.array([OLLAS_X[j], pila[1], 0.0])
         puntos = [tuple(desde), (desde[0], desde[1], SOBRE_MESA + 10), (fin[0], fin[1], SOBRE_MESA + 10), tuple(fin)]
         a, b = t["ollas"]
         mov[nombre] = llega(fin, puntos, a, b)
@@ -1195,7 +1197,65 @@ def armar_mesa(spec, X, visible, fases_pata, fallas_pata) -> Mesa:
     fases = {k: v for k, v in t.items()}
     medidas = {"cuadros": F, "segundos": round(F / FPS, 2), "cuadros_amarre": n_atar,
                "pasos_amarre": dict(fases_pata)}
-    return Mesa(X, visible, out_juntas, mov, fases, list(fallas_pata), medidas, F)
+    fallas = list(fallas_pata)
+    for (a, b), (fr, d) in choques_de_mesa(mov, F, cocina).items():
+        fallas.append(f"{a} y {b} se atraviesan desde el cuadro {fr} ({d} d)")
+    return Mesa(X, visible, out_juntas, mov, fases, fallas, medidas, F)
+
+
+def _segmentos(p1, q1, p2, q2):
+    """La distancia entre los segmentos p1q1 y p2q2 (arreglos (n, 3)), vectorizada."""
+    d1, d2, r = q1 - p1, q2 - p2, p1 - p2
+    a = np.einsum("ij,ij->i", d1, d1); e = np.einsum("ij,ij->i", d2, d2)
+    f = np.einsum("ij,ij->i", d2, r); c = np.einsum("ij,ij->i", d1, r); b = np.einsum("ij,ij->i", d1, d2)
+    den = a * e - b * b
+    s = np.where(den > 1e-12, np.clip((b * f - c * e) / np.maximum(den, 1e-12), 0, 1), 0.0)
+    t = np.clip((b * s + f) / np.maximum(e, 1e-12), 0, 1)
+    s = np.clip((b * t - c) / np.maximum(a, 1e-12), 0, 1)
+    return np.linalg.norm(p1 + d1 * s[:, None] - p2 - d2 * t[:, None], axis=1)
+
+
+def choques_de_mesa(movimientos: dict, cuadros: int, cocina, cada: int = 2, holgura: float = 0.05) -> dict:
+    """Los pares de objetos de la cocina que se atraviesan en algún cuadro de la mesa que se arma, con
+    el primer cuadro y lo más que entran: los palos son cápsulas (cilindros de puntas redondas), y las
+    ollas y la taza, cilindros parados de fondo plano. Se mira cada `cada` cuadros."""
+    nombres = sorted(movimientos)
+    geo = []
+    for n in nombres:
+        o = cocina.objeto(n)
+        if o.tipo == "palo":
+            geo.append(("palo", np.asarray(o.datos["a"], float), np.asarray(o.datos["b"], float), float(o.datos["r"])))
+        else:
+            en = np.asarray(o.datos["en"], float)
+            geo.append(("olla", en, en + np.array([0, 0, o.datos.get("alto", 6.0)]), float(o.datos["r"])))
+    out = {}
+    I, J = np.triu_indices(len(nombres), 1)
+    tipo = np.array([g[0] for g in geo])
+    R = np.array([g[3] for g in geo])
+    for f in range(0, cuadros, cada):
+        P = np.array([movimientos[n][f][:3, :3] @ g[1] + movimientos[n][f][:3, 3] for n, g in zip(nombres, geo)])
+        Q = np.array([movimientos[n][f][:3, :3] @ g[2] + movimientos[n][f][:3, 3] for n, g in zip(nombres, geo)])
+        d = _segmentos(P[I], Q[I], P[J], Q[J])
+        malo = d < R[I] + R[J] - holgura
+        for k in np.flatnonzero(malo):
+            i, j = I[k], J[k]
+            if "olla" in (tipo[i], tipo[j]):
+                # Un cilindro parado de fondo plano: choca si las alturas se cruzan y, de lado, se acercan.
+                o, x = (i, j) if tipo[i] == "olla" else (j, i)
+                z0, z1 = P[o][2], Q[o][2]
+                lo, hi = min(P[x][2], Q[x][2]) - R[x], max(P[x][2], Q[x][2]) + R[x]
+                if hi <= z0 + holgura or lo >= z1 - holgura:
+                    continue
+                pa, pb = P[o].copy(), Q[o].copy()
+                pa[2] = pb[2] = 0.0
+                qa, qb = P[x].copy(), Q[x].copy()
+                qa[2] = qb[2] = 0.0
+                if _segmentos(pa[None], pb[None], qa[None], qb[None])[0] >= R[i] + R[j] - holgura:
+                    continue
+            par = (nombres[i], nombres[j])
+            if par not in out:
+                out[par] = (f, round(float(R[i] + R[j] - d[k]), 2))
+    return out
 
 
 def mesa_de_campamento(spec, modelo, aviso=print) -> Mesa:

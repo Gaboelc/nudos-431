@@ -180,3 +180,5 @@ def test_la_mesa_se_arma_sin_espejos_ni_choques():
             z = M[:, 2, :3] @ np.asarray(p, float) + M[:, 2, 3]
             assert z.min() >= float(o.datos["r"]) - 1e-6 - (r if nombre.startswith("pata") else 0.0)
     assert all(np.allclose(M[-1], np.eye(4)) for M in m.movimientos.values())
+    # Ningún objeto atraviesa a otro en ningún cuadro (las ollas esperaban dentro de la pila de tablas).
+    assert m.fallas == []
