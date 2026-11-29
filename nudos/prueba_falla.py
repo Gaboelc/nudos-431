@@ -86,12 +86,22 @@ def piezas(modelo, aviso=print) -> dict[str, dict]:
           f"mal {mal.medidas['termina']} ({mal.medidas['avance']} d), {time.time() - t:.0f} s")
     t = time.time()
     ap = aplicacion(spec, modelo)
-    out["aplicacion"] = _pieza(ap.usado.X, ap.usado.fases, ap.usado.fallas, ap.usado.medidas,
-                               solido=ap.usado.solido, manos=ap.usado.manos, utileria=ap.usado.utileria,
-                               extra={"hacia": [float(v) for v in ap.hacia], "abraza": ap.abraza,
-                                      "alargado": ap.alargado, "escena": spec.video.aplicacion.escena})
-    aviso(f"  {spec.slug}, aplicación: {ap.usado.medidas['termina']}, abraza {ap.abraza}, "
-          f"{time.time() - t:.0f} s")
+    from .practica import Practica
+    if isinstance(ap, Practica):
+        # «En la práctica» (nudos/practica.py): la cuerda simulada, el toldo en cada cuadro, el nodo
+        # del prusik y hacia dónde sigue la cumbrera desde el nodo 0 (la cuerda quieta de T22c).
+        out["aplicacion"] = _pieza(ap.X, ap.fases, ap.fallas, ap.medidas, solido=ap.solido,
+                                   extra={"hacia": [float(v) for v in ap.hacia], "prusik": ap.prusik,
+                                          "nodos": len(ap.X[0]), "escena": spec.video.aplicacion.escena,
+                                          "deformables": ap.deformables})
+        aviso(f"  {spec.slug}, aplicación: {len(ap.X)} cuadros, {len(ap.fallas)} fallas, {time.time() - t:.0f} s")
+    else:
+        out["aplicacion"] = _pieza(ap.usado.X, ap.usado.fases, ap.usado.fallas, ap.usado.medidas,
+                                   solido=ap.usado.solido, manos=ap.usado.manos, utileria=ap.usado.utileria,
+                                   extra={"hacia": [float(v) for v in ap.hacia], "abraza": ap.abraza,
+                                          "alargado": ap.alargado, "escena": spec.video.aplicacion.escena})
+        aviso(f"  {spec.slug}, aplicación: {ap.usado.medidas['termina']}, abraza {ap.abraza}, "
+              f"{time.time() - t:.0f} s")
     for nombre, p in out.items():
         q = medir(p["X"], 60)
         p["calidad"] = {k: q[k] for k in ("brincos", "picos", "temblores", "largo", "aceleracion")}
@@ -102,21 +112,41 @@ def piezas(modelo, aviso=print) -> dict[str, dict]:
 
 
 def guardar(slug: str, ps: dict, destino: Path = DESTINO) -> Path:
+    """Los cuadros de cada pieza en cuadros.npz (`<pieza>-<cuadro>`) y lo demás en cuadros.json. Las
+    telas de una pieza (`deformables`, en «En la práctica») van en el npz como `<pieza>-<tela>-pos`
+    (cuadros, v, 3), y su malla (`idx`, `uv` y `ojales`) en el json."""
     d = destino / slug
     d.mkdir(parents=True, exist_ok=True)
-    np.savez_compressed(d / "cuadros.npz", **{f"{n}-{i:05d}": np.asarray(x, np.float32)
-                                              for n, p in ps.items() for i, x in enumerate(p["X"])})
-    info = {n: {k: v for k, v in p.items() if k != "X"} | {"cuadros": len(p["X"])} for n, p in ps.items()}
+    datos = {f"{n}-{i:05d}": np.asarray(x, np.float32) for n, p in ps.items() for i, x in enumerate(p["X"])}
+    for n, p in ps.items():
+        for nombre, t in (p.get("deformables") or {}).items():
+            datos[f"{n}-{nombre}-pos"] = np.asarray(t["pos"], np.float32)
+    np.savez_compressed(d / "cuadros.npz", **datos)
+    info = {}
+    for n, p in ps.items():
+        q = {k: v for k, v in p.items() if k not in ("X", "deformables")} | {"cuadros": len(p["X"])}
+        if p.get("deformables"):
+            q["deformables"] = {nombre: {"idx": np.asarray(t["idx"]).tolist(), "uv": np.asarray(t["uv"]).tolist(),
+                                         "ojales": [list(map(int, o)) for o in t["ojales"]]}
+                                for nombre, t in p["deformables"].items()}
+        info[n] = q
     (d / "cuadros.json").write_text(json.dumps(info, indent=1, ensure_ascii=False, default=str), encoding="utf-8")
     return d
 
 
 def cargar(slug: str, destino: Path = DESTINO) -> dict[str, dict]:
+    """Las piezas de `guardar`, con los cuadros de vuelta en `X` y las telas en `deformables`, en el
+    formato acordado con T22b (`idx` (m, 3) int32, `uv` (v, 2) float32, `pos` (cuadros, v, 3)
+    float32 y `ojales`)."""
     d = destino / slug
     info = json.loads((d / "cuadros.json").read_text(encoding="utf-8"))
     with np.load(d / "cuadros.npz") as z:
         for n, p in info.items():
             p["X"] = [z[f"{n}-{i:05d}"].astype(float) for i in range(p["cuadros"])]
+            for nombre, t in (p.get("deformables") or {}).items():
+                t["idx"] = np.asarray(t["idx"], np.int32)
+                t["uv"] = np.asarray(t["uv"], np.float32)
+                t["pos"] = z[f"{n}-{nombre}-pos"]
     return info
 
 
@@ -199,6 +229,93 @@ def previa(modelo, nombre: str, p: dict, destino: Path, aviso=print) -> Path:
 
 
 # --------------------------------------------------------------------------
+# La previa de «En la práctica» (con el toldo)
+# --------------------------------------------------------------------------
+PREVIA_PRACTICA = {"ancho": 960, "alto": 540, "fps": 30, "muestras": 16}
+ATAR_RAPIDO = 2        # el atado va a esta velocidad en la previa
+CAMBIO_CAMARA = 1.5    # s: lo que tarda la cámara en ir del nudo al toldo, y de vuelta
+
+
+def _camaras_practica(p: dict, orden: list[int], fps: int) -> np.ndarray:
+    """De dónde mira la cámara y a qué en cada cuadro de la previa: de cerca al nudo y al tronco
+    mientras se ata, se tensa la cumbrera y se quita el apoyo; de lejos al toldo mientras se coloca,
+    se tensa y sopla el viento, con un paso suave de una a otra."""
+    from .practica import ARBOL_A, CUMBRERA_Z, TRONCO_Y
+    a_nudo = np.array([ARBOL_A[0] + TRONCO_Y * 0.45, 0.0, CUMBRERA_Z])
+    cerca = np.concatenate([a_nudo + np.array([30.0, -95.0, 115.0]), a_nudo])
+    lejos = np.concatenate([np.array([-260.0, -1150.0, 430.0]), np.array([0.0, 0.0, 150.0])])
+    f = p["fases"]
+    tramos_lejos = [(f["colocar el toldo"][0], f["quitar el apoyo"][0]), (f["viento"][0], len(p["X"]))]
+    paso = CAMBIO_CAMARA * 60
+
+    def peso(i):
+        w = 0.0
+        for a, b in tramos_lejos:
+            sube = np.clip((i - a) / paso, 0.0, 1.0)
+            baja = np.clip((b - i) / paso, 0.0, 1.0) if b < len(p["X"]) else 1.0
+            w = max(w, min(sube, baja))
+        return w * w * (3 - 2 * w)
+
+    return np.array([cerca + peso(i) * (lejos - cerca) for i in orden])
+
+
+def _orden_practica(p: dict, fps: int) -> list[int]:
+    """Los cuadros de la escena que van en la previa: sin la caída del principio (no se ve), el
+    atado a ATAR_RAPIDO y lo demás a su velocidad."""
+    from .fisica.atar import FPS
+    f = p["fases"]
+    paso = FPS // fps
+    desde = f["colgar"][1] if "colgar" in f else 0
+    atado = f["tensar la cumbrera"][0]
+    return list(range(desde, atado, paso * ATAR_RAPIDO)) + list(range(atado, len(p["X"]), paso))
+
+
+def previa_practica(p: dict, destino: Path, nombre: str = "aplicacion", aviso=print) -> Path:
+    """La previa de «En la práctica» (render/blender/previa_practica.py), con el toldo: la cuerda,
+    el toldo, los troncos y el poste, con una cámara que va del nudo al toldo."""
+    from . import RAIZ, blender
+    from .practica import ARBOL_A, ARBOL_B, CUMBRERA_Z, RADIO_A
+    C = PREVIA_PRACTICA
+    orden = _orden_practica(p, C["fps"])
+    t = p["deformables"]["toldo"]
+    oj = [o[0] for o in t["ojales"]]
+    desde_lados = p["fases"]["tensar el toldo"][0]
+    lados = np.full((len(orden), 2, 3), np.nan, np.float32)
+    for k, i in enumerate(orden):
+        if i >= desde_lados:
+            lados[k] = np.asarray(t["pos"][i], float)[[oj[1], oj[3]]]
+    salida = destino / f"{nombre}.mp4"
+    destino.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="nudos-practica-") as tmp:
+        tmp = Path(tmp)
+        np.savez(tmp / "datos.npz", cuerda=np.asarray([p["X"][i] for i in orden], np.float32),
+                 tela=np.asarray(t["pos"], np.float32)[orden], idx=np.asarray(t["idx"], np.int32),
+                 camara=_camaras_practica(p, orden, C["fps"]).astype(np.float32), lados=lados)
+        lote = {"datos": str(tmp / "datos.npz"), "b": [ARBOL_B[0], ARBOL_B[1], CUMBRERA_Z],
+                "poste_c": [[0.0, -430.0, 150.0], [30.0, 470.0, 170.0]],
+                "troncos": [[ARBOL_A[0], ARBOL_A[1], RADIO_A, 1200.0], [ARBOL_B[0], ARBOL_B[1], 21.9, 1200.0],
+                            [30.0, 470.0 + 15.0, 15.0, 1200.0], [0.0, -430.0 - 4.4, 4.4, 190.0]],
+                "ancho": C["ancho"], "alto": C["alto"], "muestras": C["muestras"], "salida": str(tmp)}
+        (tmp / "lote.json").write_text(json.dumps(lote), encoding="utf-8")
+        orden_b = [blender.ejecutable(), "--background", "--factory-startup", "--python-exit-code", "1",
+                   "--python", str(RAIZ / "render" / "blender" / "previa_practica.py"), "--", "--lote",
+                   str(tmp / "lote.json")]
+        proc = subprocess.Popen(orden_b, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                                encoding="utf-8", errors="replace")
+        cola = []
+        for linea in proc.stdout:
+            cola = (cola + [linea.rstrip()])[-20:]
+            if linea.startswith("listo:") and int(linea.split()[1]) % 300 == 0:
+                aviso(f"    previa de {nombre}: cuadro {linea.split()[1]} de {len(orden)}")
+        if proc.wait() != 0:
+            raise RuntimeError("Blender no pudo dibujar la previa de «En la práctica»:\n" + "\n".join(cola))
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(C["fps"]), "-i",
+                        str(tmp / "f%05d.png"), "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18",
+                        "-movflags", "+faststart", str(salida)], check=True)
+    return salida
+
+
+# --------------------------------------------------------------------------
 # La prueba
 # --------------------------------------------------------------------------
 def _modelo_de(slug: str, ps: dict):
@@ -238,7 +355,8 @@ def prueba(slugs=PILOTOS, destino: Path = DESTINO, video: bool = True, solo_vide
         if video:
             for n, p in ps.items():
                 t = time.time()
-                ruta = previa(m, n, p, destino / slug, aviso)
+                ruta = (previa_practica(p, destino / slug, n, aviso) if p.get("deformables")
+                        else previa(m, n, p, destino / slug, aviso))
                 aviso(f"  {slug}, {n}: {ruta.name} en {time.time() - t:.0f} s")
     informe["segundos"] = round(time.time() - t0, 1)
     destino.mkdir(parents=True, exist_ok=True)

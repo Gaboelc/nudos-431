@@ -1352,7 +1352,7 @@ def _enhebra(Xf, hf, r1) -> bool:
     return any(max(c.sa, c.sb) >= s0 - hf for c in encontrar_cruces(Xf, hf))
 
 
-def poses_video(modelo) -> list[PoseVideo]:
+def poses_video(modelo, deposito: float = DEPOSITO_FINAL) -> list[PoseVideo]:
     """Las poses de los pasos en el video con largo fijo (T21b), de un nudo libre (con o sin
     anfitrión). El depósito R es lo que el firme gana en todo el nudo (los pasos «firme» de
     `alinear`), y la cuerda mide lo que el paso más largo necesita con lo que todavía le falta al
@@ -1363,7 +1363,10 @@ def poses_video(modelo) -> list[PoseVideo]:
     una bolsa (T21c), y también en los pasos de antes a los que se llega sin que la punta pase por
     un cruce nuevo: ahí no hay por dónde tirar de ella. En el as de guía, la gaza grande de los
     pasos 1 a 3 (que se achica al subir el chicote por la gaza pequeña en el paso 4) y la vuelta
-    del chicote alrededor del firme en el paso 6 (que se aprieta al bajarlo en el 7)."""
+    del chicote alrededor del firme en el paso 6 (que se aprieta al bajarlo en el 7).
+
+    `deposito` es el firme que queda fuera de la ficha en el último paso: en «En la práctica» del
+    as de guía (nudos/practica.py, T21e), el primer tramo de la cumbrera."""
     spec = modelo.spec
     if spec.plantilla is not None:
         raise ValueError("una plantilla ata con `poses_plantilla` (T21d)")
@@ -1381,14 +1384,14 @@ def poses_video(modelo) -> list[PoseVideo]:
         gan.append(gan[-1] + (L[k] - L[k - 1] if modo == "firme" else 0.0))
         enhebra.append(modo == "punta" and _enhebra(Xf[k], hf[k], int(valor)))
     G = gan[-1]
-    falta = DEPOSITO_FINAL + max(L[k] + G - gan[k] for k in range(len(P)))
+    falta = deposito + max(L[k] + G - gan[k] for k in range(len(P)))
     N = int(round(falta / h)) + 1
     if (N - 1) * h < falta - TOL_FICHA:
         # Redondeada hacia abajo, la cuerda le cortaría la punta a la ficha del paso más largo: en la
         # eslinga, cuyos pasos tienen otro h que el último, 0,045 d en los pasos 1 a 3. Un nodo más.
         N += 1
     total = (N - 1) * h
-    o = [DEPOSITO_FINAL + G - gan[k] for k in range(len(P))]
+    o = [deposito + G - gan[k] for k in range(len(P))]
     cola = [max(0.0, total - o[k] - L[k]) for k in range(len(P))]
     dep = [_deposito(Xf[k], hf[k], o[k], N, h) for k in range(len(P))]
     acostada = [cola[k] <= 1e-9 or _cola(Xf[k], hf[k], cola[k] + h, [dep[k]]) is not None
@@ -2945,11 +2948,16 @@ def falla(spec, modelo, pasos=None, terminado=None):
 
 
 def aplicacion(spec, modelo):
-    """La aplicación del video (`video.aplicacion.escena`) con el motor, desde el nudo apretado
-    (nudos/fisica/usar.py): una `Aplicacion`, con sus cuadros y si el lazo abraza la utilería."""
+    """La aplicación del video (`video.aplicacion.escena`) con el motor: la de «En la práctica»
+    (nudos/practica.py, una `Practica`) si la escena la tiene, como el toldo del as de guía en el
+    árbol del comedor; si no, desde el nudo apretado (nudos/fisica/usar.py, una `Aplicacion`, con sus
+    cuadros y si el lazo abraza la utilería)."""
     from .fisica.usar import aplicar
+    from .practica import PRACTICAS
     ap = spec.video.aplicacion if spec.video is not None else None
     if ap is None:
         raise TrazadoError(f"{spec.slug}: no tiene aplicación (`video.aplicacion`)")
+    if ap.escena in PRACTICAS:
+        return PRACTICAS[ap.escena](spec, modelo)
     final = modelo.apretado if modelo.apretado is not None else modelo.pasos[-1]
     return aplicar(ap.escena, np.asarray(final.puntos, float), float(modelo.pasos[-1].h))
