@@ -72,6 +72,8 @@ VEL_PRACTICA = {"rodear el tronco": 4.0, "tensar la cumbrera": 2.0, "colocar el 
 PASOS_PRACTICA = 6.0    # los pasos de la ficha, en cámara rápida (más lenta al empezar y al terminar)
 PAUSA_PRACTICA = 0.3    # s quieto con la cumbrera tensa, antes del corte al toldo
 FIN_PRACTICA = 0.8      # s quieto al final del viento
+VEL_PATA = 3.0          # en la mesa del amarre, la pata explicada (el amarre entero, que ya explicó el paso a paso)
+VEL_MESA = 5.0          # y lo demás de la mesa (en la escena, las otras siete juntas ya van 6 veces más rápido)
 CERCA_NUDO_PRACTICA = 0.72   # la toma del nudo de la utilería (a 95 d), más cerca: el nudo se veía chico
 ABRIR_PRACTICA = 3.2    # s que tarda la cámara en ir del nudo a la cumbrera (de golpe, 153 d/s²)
 ABRE_ANTES = 1.2        # s antes de que se tense la cumbrera, la cámara empieza a abrirse
@@ -856,7 +858,9 @@ def montar(modelo, tramos, formato: str, voces: dict, partes=None, errores=None,
         for tt_, fr in horario_practica["frases"]:
             dichos.append(Dicho(round(tt_, 4), "aplicacion", "aplicacion", fr))
         for clave_, desde_ in horario_practica["planos"]:
-            plano("aplicacion", "comedor", "practica", desde_, clave=clave_)
+            # La escena es el lugar de la utilería (el comedor del as de guía, la cocina del amarre).
+            from .utileria import LUGAR_DE
+            plano("aplicacion", LUGAR_DE.get(spec.slug, "comedor"), "practica", desde_, clave=clave_)
         t, ultima_voz = horario_practica["fin"], horario_practica["ultima_voz"]
     elif spec.video.aplicacion is not None and "aplicacion" in por_clave:
         t0 = capitulo("aplicacion", t, ultima_voz, sub=spec.video.aplicacion.titulo)
@@ -1259,7 +1263,10 @@ def _horario_practica(spec, ap: dict, L, t0: float, fps_motor: float = 60.0) -> 
       rápida, mientras la primera frase dice para qué sirve; la cumbrera se tensa y la cámara se abre;
     - «toldo», de lejos: el toldo se coloca y se tensa, se quita el apoyo y sopla el viento. Lo que
       sigue a la primera coma de la segunda frase («y aunque el viento tire del cabo») empieza con él.
-    Cada fase va a su velocidad (VEL_PRACTICA); «colgar», donde la cuerda se asienta, no se ve."""
+    Cada fase va a su velocidad (VEL_PRACTICA); «colgar», donde la cuerda se asienta, no se ve. La mesa
+    del amarre (con `juntas`) va en `_horario_mesa`."""
+    if ap.get("juntas"):
+        return _horario_mesa(spec, ap, L, t0, fps_motor)
     f = ap["fases"]
     pasos = sorted((k for k in f if k.startswith("paso ")), key=lambda k: int(k.split()[1]))
     atar = [("rodear el tronco", *f["rodear el tronco"], VEL_PRACTICA["rodear el tronco"], False),
@@ -1301,6 +1308,35 @@ def _horario_practica(spec, ap: dict, L, t0: float, fps_motor: float = 60.0) -> 
             "segmentos": segs, "t_cumbrera": t_cumbrera, "t_viento": t_viento}
 
 
+def _horario_mesa(spec, ap: dict, L, t0: float, fps_motor: float = 60.0) -> dict:
+    """«En la práctica» del amarre cuadrado: la mesa de la cocina que se arma (`practica.Mesa`, de T21e).
+    Dos planos, con un corte entre los dos:
+    - «pata», cerca de su junta: el amarre de la pata explicada, a VEL_PATA (el paso a paso ya lo
+      explicó a su velocidad), mientras la primera frase dice para qué sirve;
+    - «mesa», de lejos: lo demás de la mesa en cámara rápida (las otras juntas, los costados que se
+      paran, el tablero y las ollas), con la segunda frase."""
+    f = ap["fases"]
+    p0, p1 = f["pata explicada"]
+    fin_escena = max(b for _, b in f.values())
+    pata = ("pata explicada", p0, p1, VEL_PATA, False)
+    mesa = ("armar la mesa", p1, fin_escena, VEL_MESA, True)
+    dura = lambda s: (s[2] - s[1]) / fps_motor / s[3]
+    fr = frases(L)
+    v = t0 + VOZ_CAPITULO + 0.3
+    salida = [(v, fr[0])]
+    fin_voz = v + _fin_palabras(fr[0])
+    t = t0 + CORTE + 0.3
+    corte = t + dura(pata) + PAUSA_PRACTICA
+    t_mesa = corte + 0.2
+    for k, extra in enumerate(fr[1:]):
+        t_f = max(fin_voz + 0.4, corte + 0.3) if k == 0 else fin_voz + 0.4
+        salida.append((t_f, extra))
+        fin_voz = t_f + _fin_palabras(extra)
+    fin = max(t_mesa + dura(mesa) + FIN_PRACTICA, fin_voz + MARGEN["aplicacion"])
+    return {"frases": salida, "fin": fin, "ultima_voz": fin_voz, "planos": [("pata", t0 + CORTE), ("mesa", corte)],
+            "segmentos": {"pata": [(t, pata)], "mesa": [(t_mesa, mesa)]}, "mesa": True}
+
+
 def _motor_en(segmentos: list, tau: float, fps_motor: float = 60.0) -> tuple[int, str]:
     """El cuadro del motor (y su fase) que se ve en el instante tau de un plano de «En la práctica»:
     dentro de una fase, a su velocidad (la cámara rápida, más lenta en las puntas); entre dos, quieto
@@ -1319,16 +1355,26 @@ def _motor_en(segmentos: list, tau: float, fps_motor: float = 60.0) -> tuple[int
     return int(s_ini[1]), "pausa"
 
 
-def _tomas_practica(spec, asp: float) -> dict:
-    """Las tomas de «En la práctica» del lugar del nudo (las de utileria.TOMAS_APLICACION: el nudo, la
-    cumbrera y el toldo), como cámaras del video, todas con el campo de visión de la del nudo: la
-    distancia se corrige para que cada una encuadre lo mismo que con el suyo."""
+def _tomas_practica(spec, asp: float, ap: dict | None = None) -> dict:
+    """Las tomas de «En la práctica» del lugar del nudo (las de utileria.TOMAS_APLICACION: en el comedor,
+    el nudo, la cumbrera y el toldo; en la cocina, la junta de la pata explicada y la mesa), como cámaras
+    del video, todas con el campo de visión de la primera: la distancia se corrige para que cada una
+    encuadre lo mismo que con el suyo."""
+    from dataclasses import replace
+
     from . import utileria as U
     l = U.lugar(U.LUGAR_DE[spec.slug])
-    tomas = {k: U.camara_de(l, t) for k, t in U.TOMAS_APLICACION[l.clave].items()}
-    fov0 = float(tomas["nudo"]["fov"])
+    tomas = dict(U.TOMAS_APLICACION[l.clave])
+    if "junta" in tomas and ap is not None and ap.get("juntas"):
+        # La junta de la pata explicada, a la mitad de su amarre (no se mueve mientras se ata).
+        a, b = ap["fases"]["pata explicada"]
+        mira = np.asarray(ap["juntas"][0]["matriz"][(a + b) // 2], float)[:3, 3] + [0.0, 0.0, 2.0]
+        tomas["junta"] = replace(tomas["junta"], cerca={**tomas["junta"].cerca, "mira": tuple(mira.tolist())})
+    camaras = {k: U.camara_de(l, t) for k, t in tomas.items()}
+    primera = "nudo" if "nudo" in camaras else next(iter(camaras))
+    fov0 = float(camaras[primera]["fov"])
     out = {}
-    for k, c in tomas.items():
+    for k, c in camaras.items():
         mira, pos = np.asarray(c["mira"], float), np.asarray(c["pos"], float)
         f = math.tan(math.radians(float(c["fov"])) / 2) / math.tan(math.radians(fov0) / 2)
         if k == "nudo":
@@ -1340,22 +1386,41 @@ def _tomas_practica(spec, asp: float) -> dict:
 def _cuadros_practica(clave: str, a: int, b: int, fps: int, hp: dict, ap: dict, spec, asp: float) -> list:
     """Los cuadros de un plano de «En la práctica» (`_horario_practica`), con su cámara: en «atar», la
     toma del nudo y, desde que se tensa la cumbrera, la de la cumbrera; en «toldo», la del toldo, que
-    se aleja despacio. La cámara nunca se queda quieta (`camara.deriva`)."""
+    se aleja despacio. En la mesa, «pata» con la toma de su junta y «mesa» con la de la mesa, que se
+    aleja despacio. La cámara nunca se queda quieta (`camara.deriva`). En la mesa, `practica` es el
+    cuadro de la escena y la cuerda del cuadro es la del amarre de la pata explicada que se ve."""
     from .video import Cuadro
-    camaras = _tomas_practica(spec, asp)
+    camaras = _tomas_practica(spec, asp, ap)
     total = len(spec.pasos)
     n = b - a
     lista, pesos = [], []
     for j in range(n):
         tau = (a + j) / fps
         k, fase = _motor_en(hp["segmentos"][clave], tau)
-        lista.append(Cuadro(np.asarray(ap["X"][k], float), total + 1, fase, None, 0, practica=k))
+        if hp.get("mesa"):
+            i = int(ap["juntas"][0]["atado"][k])
+            X = ap["X"][i if i >= 0 else 0]
+        else:
+            X = ap["X"][k]
+        lista.append(Cuadro(np.asarray(X, float), total + 1, fase, None, 0, practica=k))
         # El peso de la cumbrera en la toma: en «atar», de 0 a 1 en ABRIR_PRACTICA s desde ABRE_ANTES s antes
         # de que se tense; en «toldo», la del toldo.
-        u = (tau - (hp["t_cumbrera"] - ABRE_ANTES)) / ABRIR_PRACTICA
+        u = (tau - (hp.get("t_cumbrera", math.inf) - ABRE_ANTES)) / ABRIR_PRACTICA
         pesos.append(float(np.clip(u, 0.0, 1.0)))
     pesos = np.array(pesos)
     w = pesos * pesos * (3 - 2 * pesos)
+    if clave in ("pata", "mesa"):
+        toma_ = "junta" if clave == "pata" else "mesa"
+        b2, d2, p2, a2 = _componentes(camaras[toma_])
+        metas = K.Metas(np.tile(b2, (n, 1)), np.full(n, d2), np.full(n, p2), np.full(n, a2), camaras[toma_]["fov"], asp)
+        partes = [toma_] * n
+        if clave == "mesa":
+            K.alejar(metas, 0.008, fps)
+        K.deriva(metas, np.ones(n, bool), fps, aleja=False)
+        for c, cam, p in zip(lista, K.ruta(metas, fps).camaras(), partes):
+            c.camara = cam
+            c.foco = np.asarray(camaras[p]["target"], float)
+        return lista
     if clave == "atar":
         (b0, d0, p0, a0), (b1, d1, p1, a1) = _componentes(camaras["nudo"]), _componentes(camaras["cumbrera"])
         a1 = a0 + (a1 - a0 + math.pi) % (2 * math.pi) - math.pi

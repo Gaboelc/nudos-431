@@ -279,23 +279,28 @@ def errores(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = Fa
 # --------------------------------------------------------------------------
 # «En la práctica» con el motor (T21e) y la utilería (T22c), guardada
 # --------------------------------------------------------------------------
+CODIGO_PRACTICA = ("nudos/practica.py", "nudos/fisica/tela.py", "nudos/utileria.py", "nudos/diagnostico.py")
+
+
 def codigo_practica() -> str:
-    """La huella del código de «En la práctica»: la de todos los módulos que importa nudos/practica.py
-    (con el atado y la tela del motor), como `codigo_atar`."""
-    codigo = cache.huella_codigo("nudos.practica")
-    if codigo is None:
-        raise VideoError("El código de «En la práctica» cambió después de que empezó la orden, y lo que está "
-                         "en memoria puede ser de antes: vuelve a correrla.")
-    return codigo
+    """La huella del código de «En la práctica»: la del atado (`codigo_atar`: el cierre de nudos/animar.py,
+    con el motor) y la de nudos/practica.py, la tela del motor, los lugares de la utilería y el diagnóstico
+    que usa. No es la del cierre entero de nudos/practica.py: por sus importaciones ese cierre llega al
+    video y al montaje, y a las variables de los recursos y de las entradas, y cada cambio del montaje
+    volvía a atar «En la práctica» (51 min en el as de guía)."""
+    return _huella(codigo_atar(), _codigo(*CODIGO_PRACTICA))
 
 
 def practica(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = False) -> dict | None:
     """«En la práctica» de un nudo atada con el motor (`practica.aplicacion`, de T21e), desde lo
     guardado si la huella coincide, como la lee la utilería de T22c (`utileria.cargar_aplicacion`):
-    la cuerda en cada cuadro (`X`, en el mundo y a 60 por segundo), las fases, el nodo del prusik,
-    `hacia`, el tronco (`solido`) y el toldo (`deformables`). None si su escena todavía no tiene
-    «En la práctica» con la utilería (practica.PRACTICAS y utileria.LUGAR_DE): el video deja el hueco.
-    Atarla toma cerca de una hora en el as de guía; con `solo_guardado`, None si no está guardada."""
+    en el árbol (el as de guía), la cuerda en cada cuadro (`X`, en el mundo y a 60 por segundo), las
+    fases, el nodo del prusik, `hacia`, el tronco (`solido`) y el toldo (`deformables`); en la mesa (el
+    amarre cuadrado), los cuadros del amarre de la pata explicada (`X` y `visible`), las juntas, los
+    movimientos de la utilería y los cuadros de la escena (`cuadros_escena`). None si su escena todavía
+    no tiene «En la práctica» con la utilería (practica.PRACTICAS y utileria.LUGAR_DE): el video deja
+    el hueco. Atarla toma cerca de una hora en el as de guía; con `solo_guardado`, None si no está
+    guardada."""
     from . import practica as PR
     from . import prueba_falla as PF
     from . import utileria as U
@@ -319,12 +324,20 @@ def practica(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = F
     p = PR.aplicacion(spec, modelo)
     if p.fallas:
         raise VideoError(f"{spec.slug}: «En la práctica» tiene fallas con el motor:\n  " + "\n  ".join(p.fallas))
-    pieza = PF._pieza(p.X, p.fases, p.fallas, p.medidas, solido=p.solido,
-                      extra={"prusik": int(p.prusik), "hacia": [float(v) for v in p.hacia], "nodos": len(p.X[0]),
-                             "escena": ap.escena, "deformables": p.deformables})
+    # Como la guarda prueba-falla (T21e): la mesa del amarre (`Mesa`), con sus juntas y sus movimientos, o el
+    # árbol con el toldo (`Practica`).
+    if isinstance(p, PR.Mesa):
+        pieza = PF._pieza(p.X, p.fases, p.fallas, p.medidas,
+                          extra={"visible": p.visible, "juntas": p.juntas, "movimientos": p.movimientos,
+                                 "cuadros_escena": p.cuadros, "escena": ap.escena})
+    else:
+        pieza = PF._pieza(p.X, p.fases, p.fallas, p.medidas, solido=p.solido,
+                          extra={"prusik": int(p.prusik), "hacia": [float(v) for v in p.hacia], "nodos": len(p.X[0]),
+                                 "escena": ap.escena, "deformables": p.deformables})
     PF.guardar("practica", {"aplicacion": pieza}, destino=dest)
     ruta_huella.write_text(huella, encoding="utf-8")
-    aviso(f"  {spec.slug}: «En la práctica» atada en {(time.time() - t) / 60:.0f} min, {len(p.X)} cuadros")
+    aviso(f"  {spec.slug}: «En la práctica» atada en {(time.time() - t) / 60:.0f} min, "
+          f"{getattr(p, 'cuadros', len(p.X))} cuadros")
     return {**U.cargar_aplicacion(carpeta), "huella": huella}
 
 
