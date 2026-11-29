@@ -797,15 +797,13 @@ COMBA_TENSA = 1.5        # d: y ya tensa
 
 def cargar_aplicacion(carpeta: Path, nombre: str = "aplicacion") -> dict:
     """Lo que entrega el motor (T21e) de la aplicación de un nudo en su lugar, como lo guarda
-    `prueba-falla` en `carpeta` (cuadros.npz y cuadros.json): la cuerda en cada cuadro (`X`, en el
-    mundo, en d, a 60 por segundo), las fases, `hacia`, el nodo del prusik y `deformables`, con la
-    posición de sus vértices en cada cuadro (`pos`)."""
-    info = json.loads((carpeta / "cuadros.json").read_text(encoding="utf-8"))[nombre]
-    with np.load(carpeta / "cuadros.npz") as z:
-        info["X"] = [z[f"{nombre}-{i:05d}"].astype(float) for i in range(info["cuadros"])]
-        for d, datos in (info.get("deformables") or {}).items():
-            datos["pos"] = z[f"{nombre}-{d}-pos"]
-    return info
+    `prueba-falla` en `carpeta` (build/falla/<slug>): la cuerda en cada cuadro (`X`, en el mundo, en d,
+    a 60 por segundo), las fases, `hacia`, el nodo del prusik y `deformables`, con la posición de sus
+    vértices en cada cuadro (`pos`). Lo lee `prueba_falla.cargar`, el lector de T21e: así el formato
+    se lee en un solo lugar."""
+    from .prueba_falla import cargar
+    carpeta = Path(carpeta)
+    return cargar(carpeta.name, carpeta.parent)[nombre]
 
 
 def comba_cumbrera(ap: dict, k: int) -> float:
