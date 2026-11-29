@@ -980,11 +980,12 @@ def aplicacion(spec, modelo):
 # 1. El primer costado (pata-1, pata-2 y travesano-largo-1) está acostado como la cruz de la ficha,
 #    con los pies donde quedan y las patas hacia +y; se ata la pata explicada (pata-1) y, rápido, la
 #    otra; el costado se para girando sobre los pies (el travesaño queda afuera, en −y).
-# 2. El segundo costado se ata acostado MESA_LADO_2 más allá en x, fuera de la mesa: acostado sobre
+# 2. El segundo costado se ata acostado MESA_LADO_2 más allá en x, con sus dos amarres a la vez
+#    (Gabriel, 29 nov), fuera de la mesa: acostado sobre
 #    lo que va a ser la mesa chocaría con el primero, que ya está parado. Es la cruz de la ficha girada
 #    medio giro (un giro, no un espejo), con las patas hacia −y; se para y corre hasta su lugar.
 # 3. Los travesaños cortos suben de la tierra a su altura afuera de la mesa y entran de costado, por
-#    debajo de los largos, y se atan sus dos juntas.
+#    debajo de los largos, y se atan sus dos juntas a la vez.
 # 4. Las tablas del tablero, una tras otra, desde una pila; y las ollas y la taza.
 RAPIDO = 6              # las juntas que siguen a la pata explicada se atan esto más rápido
 PARARSE = 2.0           # s: un costado que se para
@@ -1102,11 +1103,13 @@ def armar_mesa(spec, X, visible, fases_pata, fallas_pata) -> Mesa:
     t["pata explicada"] = (0, f)
     t["la otra pata"] = (f, f + n_rapido - 1); f = t["la otra pata"][1]
     t["parar el costado"] = (f, f + int(round(PARARSE * FPS))); f = t["parar el costado"][1]
-    t["el otro costado"] = (f, f + 2 * (n_rapido - 1)); f = t["el otro costado"][1]
+    # Los dos amarres de un mismo palo se atan a la vez (Gabriel, 29 nov): los del segundo costado y
+    # los de cada travesaño corto.
+    t["el otro costado"] = (f, f + n_rapido - 1); f = t["el otro costado"][1]
     t["parar el otro costado"] = (f, f + int(round((PARARSE + CORRER) * FPS))); f = t["parar el otro costado"][1]
     llegar = int(round(LLEGAR * FPS))
-    t["travesano-corto-1"] = (f, f + llegar + 2 * (n_rapido - 1)); f = t["travesano-corto-1"][1]
-    t["travesano-corto-2"] = (f, f + llegar + 2 * (n_rapido - 1)); f = t["travesano-corto-2"][1]
+    t["travesano-corto-1"] = (f, f + llegar + n_rapido - 1); f = t["travesano-corto-1"][1]
+    t["travesano-corto-2"] = (f, f + llegar + n_rapido - 1); f = t["travesano-corto-2"][1]
     tablas = sorted(o.nombre for o in cocina.objetos if o.nombre.startswith("tablero-"))
     tablas.sort(key=lambda n: int(n.split("-")[1]))
     paso_tabla, una = int(round(ENTRE_TABLAS * FPS)), int(round(TABLA * FPS))
@@ -1176,9 +1179,9 @@ def armar_mesa(spec, X, visible, fases_pata, fallas_pata) -> Mesa:
 
     # Las juntas: su matriz en cada cuadro y el cuadro del amarre que muestra.
     orden = {0: t["pata explicada"][0], 2: t["la otra pata"][0],
-             4: t["el otro costado"][0], 6: t["el otro costado"][0] + n_rapido - 1,
-             1: t["travesano-corto-1"][0] + llegar, 5: t["travesano-corto-1"][0] + llegar + n_rapido - 1,
-             3: t["travesano-corto-2"][0] + llegar, 7: t["travesano-corto-2"][0] + llegar + n_rapido - 1}
+             4: t["el otro costado"][0], 6: t["el otro costado"][0],
+             1: t["travesano-corto-1"][0] + llegar, 5: t["travesano-corto-1"][0] + llegar,
+             3: t["travesano-corto-2"][0] + llegar, 7: t["travesano-corto-2"][0] + llegar}
     out_juntas = []
     for k, j in enumerate(juntas):
         if j["costado"] is not None:
