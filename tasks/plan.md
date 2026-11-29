@@ -1284,6 +1284,10 @@ Gabriel aprobó el diseño el 28 nov, con la primera tanda en el as de guía (el
     - **Los ojales del toldo** van en `deformables["toldo"]["ojales"]`, con una lista de índices de vértices por ojal:
       - de `ojal-0` a `ojal-3`, las esquinas: la de la cumbrera en −x, la del lado en −y, la de la cumbrera en +x y la del lado en +y;
       - de `ojal-4` a `ojal-7`, el medio de los bordes 0-1, 1-2, 2-3 y 3-0.
+    - **El toldo armado y su uv** (28 nov, al rehacer el comedor):
+      - Las esquinas de los lados van a (0, ±240, 140), a 1,9 m de la cumbrera, y no a (0, ±190, 140) como se acordó primero: con 190 le sobraban 40 cm a la tela y colgaba como una vela.
+      - La uv va de 0 a 1, con (0, 0) en `ojal-0`, (1, 0) en `ojal-1`, (1, 1) en `ojal-2` y (0, 1) en `ojal-3`. El material pone en ella el dobladillo, los refuerzos, la costura del medio (u = ½) y las arrugas de cada ojal.
+      - La malla de 30 × 30 del motor alcanza: el render la suaviza (Catmull-Clark, sin redondear las esquinas), y las arrugas finas y el tejido van en el sombreado.
     - **En (a), la punta de la cumbrera en B la pone la utilería:** una cuerda quieta desde el último nodo que simula el motor (unos 130 d después del nudo), recta si está tensa, hasta una copia del tensor en el árbol B. Mientras no exista el tensor con el radio del árbol, va una vuelta con dos cotes simples.
     - **El prusik de la esquina en −x** queda sobre la cuerda que simula el motor: T21e da el índice de su nodo, y la utilería pone ahí, en cada cuadro, la copia del prusik a 2/3 de escala. La gruesa de su ficha es de 12 mm y la cumbrera del as de guía de 8 mm, así que el cordino queda de 5,3 mm.
     - **El roce con la tierra** es, por ahora, el de la madera.
@@ -1301,15 +1305,15 @@ Gabriel aprobó el diseño el 28 nov, con la primera tanda en el as de guía (el
 
 | Objeto | Medidas | Cómo se hace | De cerca | Choque | Dónde |
 |---|---|---|---|---|---|
-| Árbol (eucalipto) | tronco de 20 a 40 cm (25 a 50 d) y 12 m; ramas desde 5 m | código: el tronco curvo, la base ensanchada y el relieve, con la textura `eucalyptus_bark` (la de los eucaliptos del fondo). La copa, con hojas en tarjetas, solo en el lugar de los árboles; en los demás, el tronco sale del cuadro | la corteza con relieve en la banda del nudo | revolución, en el tramo del nudo | comedor, tienda, leña, árboles |
+| Árbol (eucalipto) | tronco de 20 a 40 cm (25 a 50 d) y 12 m; ramas desde 5 m | código: el tronco apenas inclinado y curvo, que no es redondo, con raíces que se abren al pie, tiras de corteza que cuelgan y otras caídas al pie, con la textura `bark_bluegum` (el eucalipto blanco, de placas lisas, como los árboles del fondo; `eucalyptus_bark` es una corteza fibrosa que no se les parece). La copa, con hojas en tarjetas, solo en el lugar de los árboles; en los demás, el tronco sale del cuadro | la corteza con relieve en la banda del nudo | revolución, en el tramo del nudo | comedor, tienda, leña, árboles |
 | Palo (rollizo pelado) | 3, 4 y 4,8 cm (r 1,875, 2,5 y 3 d), de 0,8 a 3 m | código: un cilindro apenas irregular, de la madera clara de los anfitriones, con veta, nudos y testas con anillos | la veta, astillas en las testas | cilindro | cocina, comedor, fogón, asta, arroyo, almacén |
 | Poste clavado | 7 a 8 cm (8,75 a 10 d), de 1,2 a 2 m afuera | código: el palo con corteza a medias y la tierra removida al pie | la tierra al pie | cilindro | comedor, cocina, leña, almacén |
 | Estaca | 2,4 cm (r 1,5 d), de 25 a 50 cm afuera | código: la cabeza aplastada por los golpes y la tierra al pie | la cabeza | cilindro inclinado | tienda, comedor, asta |
 | Tronco con corteza | de 7 a 25 cm, de 0,4 a 1,5 m | código, con la textura `bark_brown_02` y las testas con anillos | la corteza | cilindro o revolución | leña, fogón |
 | Cuerda de utilería | 8 y 12 mm (1 y 1,5 d) | código: la trenza de hoy a lo largo de una recta o una catenaria | — | cilindro, si la toca el nudo | todos |
 | Copia de un nudo | la de su ficha | el nudo apretado de la ficha (motor), quieto | — | — | todos |
-| Lona (el toldo y la lona de la leña) | 3 × 3 m y 2 × 1,5 m | código: una tela de 1 mm, igual por las dos caras, con el tejido en el relieve, el dobladillo y los ojales. Su forma la da T21e si se mueve; si está quieta, se calcula una vez (una malla de resortes en numpy) | el tejido | la tela es de T21e; los ojales, toro | comedor, leña, almacén |
-| Ojal | 2,6 cm por fuera, 1,6 cm por dentro (2 d), 3 mm | código: latón | el metal | toro | comedor, leña |
+| Lona (el toldo y la lona de la leña) | 3 × 3 m y 2 × 1,5 m | código: una tela de una sola cara, por la que pasa la luz, con el relieve del tejido de `book_pattern`, el dobladillo de 2,5 cm con sus dos costuras, la costura del medio (es de dos paños), los refuerzos de las esquinas y de los ojales, las arrugas de cada ojal, los dobleces de cuando estuvo guardada y la cara de arriba gastada por el sol. Su forma la da T21e si se mueve; si está quieta, se calcula una vez (una malla de resortes en numpy) | el tejido | la tela es de T21e; los ojales, toro | comedor, leña, almacén |
+| Ojal | 2,6 cm por fuera, 1,6 cm por dentro (2 d), 3 mm | código: latón, el cañón y una arandela de cada lado | el metal | toro | comedor, leña |
 | Anilla | 3 cm, de alambre de 4 mm (r 0,25 d), en una cinta cosida | código: acero | el metal | toro | tienda |
 | Gancho | alambre de 5 mm (r 0,3 d), 8 cm, en S o en J | código: acero | — | barrido | tienda, árboles, almacén, fogón |
 | Olla de peltre | de 16 a 24 cm (20 a 30 d) | modelo `pot_enamel_01`, en varios tamaños y colores | — | — | cocina, fogón, comedor |
@@ -1322,7 +1326,7 @@ Gabriel aprobó el diseño el 28 nov, con la primera tanda en el as de guía (el
 **Los lugares.** En cada uno, cómo se arma, dónde va el nudo de cada escena (el foco) y sus objetos propios.
 
 - **Comedor** (8 escenas). Dos árboles, A (20 cm) y B (35 cm), a 5,5 m (687 d), con la cumbrera a 1,9 m (237 d). Los del fondo del HDRI son de 30 a 50 cm: uno más delgado se ve como un palo.
-  - **El toldo,** de 3 × 3 m (375 d de lado) y verde oliva, va en rombo sobre la cumbrera: su diagonal (4,24 m) a lo largo de ella, con las dos esquinas de la cumbrera sujetas con un prusik cada una. Las otras dos esquinas bajan a 1,1 m (140 d), una a cada lado:
+  - **El toldo,** de 3 × 3 m (375 d de lado) y verde oliva, va en rombo sobre la cumbrera: su diagonal (4,24 m) a lo largo de ella, con las dos esquinas de la cumbrera sujetas con un prusik cada una. Las otras dos esquinas bajan a 1,1 m (140 d), una a cada lado, a 1,9 m (240 d) de la cumbrera, con la tela tensa:
     - la de un lado va a un poste clavado de 7 cm, con su cuerda pasada por el ojal y el simple en la punta;
     - la del otro lado lleva una cuerda gruesa (12 mm) que no alcanza al árbol C (40 cm), y la une la vuelta de escota con un cordel de 8 mm;
     - un ojal en medio de un borde lleva la cuerda de algodón con su refuerzo.
@@ -1442,9 +1446,10 @@ Recomiendo la medida de la escena en todos: con la de la ficha se ven falsos.
    - Punto de control: la página de prueba de los pilotos, con las texturas y los modelos que Gabriel apruebe.
 3. **Los demás lugares,** por cuántas escenas tienen: la tienda (8), el resto del comedor (6), la leña (5), el asta (4), los árboles (3), el resto de la cocina (2: el balde en el poste y el saco), y el fogón, el arroyo y el almacén (1 cada uno). Cada lugar con su página de prueba.
 
-**Las descargas** (Poly Haven, CC0), por etapa. Las medidas son las de 2K:
-- **Para los pilotos** (unos 65 MB):
-  - `eucalyptus_bark`, la corteza de los árboles, que es la de los eucaliptos del fondo (21 MB);
+**Las descargas** (Poly Haven, CC0), por etapa. Las medidas son las de 2K, salvo la corteza, en 4K:
+- **Para los pilotos** (unos 90 MB):
+  - `bark_bluegum`, la corteza de los árboles: el eucalipto blanco de los árboles del fondo, en 4K por las tomas de cerca del nudo (39 MB: el color, el relieve, la aspereza y la altura). Reemplaza a `eucalyptus_bark`, que es una corteza fibrosa;
+  - `book_pattern`, el tejido de las lonas: una lona de algodón de trama gruesa, solo su relieve, su aspereza y su altura (4 MB). El color lo pone el material, así que sirve para el toldo, la tienda y la lona de la leña;
   - `leafy_grass`, la tierra de cerca (34 MB);
   - `grass_bermuda_01`, las matas de pasto (5 MB);
   - `pot_enamel_01`, las ollas de peltre (6 MB).
@@ -1470,11 +1475,25 @@ Recomiendo la medida de la escena en todos: con la de la ficha se ven falsos.
 - **Lo que cuesta:** cada toma tardó un segundo, con la tarjeta libre.
 - **El script** (`preparar.py`, `blender_utileria.py` y `pagina.py`) está en `revision/utileria/proto/` y en la carpeta de notas de la sesión. Es un prototipo fuera del repositorio: `prueba-utileria` llega con T22c.
 
+**El comedor otra vez** (28 nov). T21e le mostró a Gabriel la toma del comedor de lejos, y él dijo que «la calidad y textura de los árboles y de la lona está muy de baja calidad». La página «antes y ahora», con las tres tomas del comedor, está en `revision/utileria/v2/prueba.pdf` del worktree (fuera de git; el script, `pagina_comedor.py`, junto al prototipo).
+- **Lo que estaba mal:**
+  - las esquinas de los lados del toldo estaban a 1,5 m de la cumbrera, y a la tela le sobraban 40 cm: colgaba como una vela;
+  - los troncos eran cilindros rectos, con una veta gris estirada y borrosa;
+  - la lona era lisa y de un solo color, sin dobladillo ni costuras.
+- **Lo que cambió, sin descargas:**
+  - las esquinas, a 1,9 m (240 d): la lona queda tensa, en rombo;
+  - el tronco, apenas inclinado y curvo, no es redondo y se abre en raíces al pie. En la franja del nudo sigue siendo el cilindro del motor (±0,3 d). Lleva tiras de corteza que cuelgan, lejos del nudo, y otras caídas al pie;
+  - la corteza en código, como la del eucalipto blanco: placas de borde roto (crema, gris, gris azulado y pardo claro), el labio de las que se pelan, vetas, motas de líquen, restos de corteza vieja y, abajo, la corteza vieja agrietada;
+  - la lona: el dobladillo con sus dos costuras, los refuerzos de las esquinas y de los ojales del medio, la costura del medio, arrugas que salen de cada ojal, los dobleces de cuando estuvo guardada, la cara de arriba gastada, tierra cerca de las esquinas de los lados y la luz que pasa por la tela. La malla es de 31 × 31, como la de T21e, suavizada en el render;
+  - los ojales, de latón, con el cañón y una arandela de cada lado.
+- **Lo que falta:** de cerca, la corteza y la lona en código se siguen viendo hechas en código. Para que se vean como una foto hacen falta la corteza `bark_bluegum` y el relieve del tejido `book_pattern` (arriba, en las descargas).
+- **Lo que se aprendió:** el tejido de la lona en código, como relieve de 1 mm, hacía moiré de lejos. Va mejor en una textura de imagen, que el render filtra según la distancia.
+
 **Lo que decide Gabriel en este punto de control:**
 1. El diseño: el catálogo, la tierra, las tres maneras de hacer cada objeto y el orden.
-2. El as de guía: la cumbrera (a), que propongo, o la esquina (b).
+2. El as de guía: **decidido el 28 nov,** la cumbrera (a). T21e lo anotó en su plan (commit 0afeeb7).
 3. Los nueve nudos cuya escena pide otra medida que su ficha.
-4. Las cuatro descargas de los pilotos (unos 65 MB).
+4. Las descargas de los pilotos (unos 90 MB). Llevan `bark_bluegum` en vez de `eucalyptus_bark`, y `book_pattern`, por su comentario sobre los árboles y la lona.
 5. La bandera del asta: la de Costa Rica (las franjas, sin el escudo) o la del grupo.
 6. Los colores de la pañoleta del grupo, para la cabeza de turco y el tendedero.
 7. Los colores: el toldo verde oliva, la tienda caqui y la lona de la leña café.
