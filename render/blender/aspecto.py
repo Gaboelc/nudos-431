@@ -367,6 +367,100 @@ def material_palo(nombre, rgb_lineal, eje):
     return m
 
 
+def material_rollizo(nombre, rgb_lineal, eje, centro):
+    """Un palo rollizo, pelado y sin barniz (Gabriel, 28 nov: que su madera no se confunda con la de
+    la mesa). Por el costado, la fibra fina y manchas largas, unas grietas y algún nudo de la madera;
+    en las puntas, los anillos alrededor del centro del palo. Es mate. Las tablas de la mesa, aserradas
+    y barnizadas, tienen las bandas de los anillos y las juntas a lo largo, como las rayas de
+    material_palo: por eso un palo paralelo a las tablas parecía transparente. Todo en las
+    coordenadas del objeto (las del mundo), en diámetros; `centro`, un punto del eje del palo."""
+    m, n, l = e.material(nombre)
+    n.clear()
+    N = Nodos(m.node_tree)
+    salida = N.nuevo("ShaderNodeOutputMaterial")
+    bsdf = N.nuevo("ShaderNodeBsdfPrincipled")
+    tc = N.nuevo("ShaderNodeTexCoord")
+    ejes = ("X", "Y", "Z")
+
+    def coords(a_lo_largo=1.0, centrar=False):
+        """Las coordenadas, `a_lo_largo` veces más juntas a lo largo del eje (lo de ahí se estira)."""
+        escala = [1.0, 1.0, 1.0]
+        escala[eje] = a_lo_largo
+        mapa = N.nuevo("ShaderNodeMapping")
+        mapa.inputs["Scale"].default_value = escala
+        if centrar:
+            mapa.inputs["Location"].default_value = [-s * x for s, x in zip(escala, centro)]
+        l.new(tc.outputs["Object"], mapa.inputs["Vector"])
+        return mapa.outputs["Vector"]
+
+    def ruido(vector, escala, detalle):
+        x = N.nuevo("ShaderNodeTexNoise")
+        x.inputs["Scale"].default_value = escala
+        x.inputs["Detail"].default_value = detalle
+        l.new(vector, x.inputs["Vector"])
+        return x.outputs["Fac"]
+
+    def suave(valor, desde, hasta):
+        """1 hasta `desde` y 0 desde `hasta`, con un paso suave entre los dos."""
+        x = N.nuevo("ShaderNodeMapRange", interpolation_type="SMOOTHSTEP")
+        for nombre_, v in (("Value", valor), ("From Min", desde), ("From Max", hasta), ("To Min", 1.0),
+                           ("To Max", 0.0)):
+            N.poner(N.entrada(x, nombre_, "VALUE"), v)
+        return N.salida(x, "Result", "VALUE")
+
+    c = np.asarray(rgb_lineal, float)
+    # La fibra: vetas finas, largas e irregulares (no rayas parejas como las de las tablas), y manchas
+    # largas, porque la madera no es pareja.
+    fibra = ruido(coords(0.03), 1.4, 6.0)
+    fibra_fina = ruido(coords(0.02), 5.0, 4.0)
+    mancha = ruido(coords(0.25), 0.3, 3.0)
+    # Las grietas: los bordes de celdas de Voronoi muy estiradas, solo donde un ruido lento las deja.
+    celdas = N.nuevo("ShaderNodeTexVoronoi", feature="DISTANCE_TO_EDGE")
+    celdas.inputs["Scale"].default_value = 0.8
+    l.new(coords(0.03), celdas.inputs["Vector"])
+    grieta = N.math("MULTIPLY", suave(celdas.outputs["Distance"], 0.02, 0.05),
+                    N.math("MULTIPLY_ADD", ruido(coords(0.2), 0.4, 2.0), 4.0, -2.2, clamp=True))
+    # Los nudos de la madera: donde el punto de una celda de Voronoi cae cerca de la superficie, un
+    # óvalo a lo largo, más oscuro en el centro y que se pierde hacia afuera (oscuros del todo y con
+    # relieve parecían agujeros).
+    vor = N.nuevo("ShaderNodeTexVoronoi", feature="F1")
+    vor.inputs["Scale"].default_value = 0.2
+    l.new(coords(0.6), vor.inputs["Vector"])
+    radio = 0.12
+    nucleo = suave(vor.outputs["Distance"], 0.3 * radio, radio)
+    halo = suave(vor.outputs["Distance"], radio, 2.2 * radio)
+    # Las vetas: el ruido da casi todo entre 0,4 y 0,6, así que la rampa va justo ahí.
+    g = N.math("MULTIPLY_ADD", fibra, 0.45,
+               N.math("MULTIPLY_ADD", fibra_fina, 0.2, N.math("MULTIPLY", mancha, 0.35)))
+    col = N.rampa(g, [(0.4, c * 0.78), (0.6, c * 1.1)])
+    col = N.mezclar(N.math("MULTIPLY", grieta, 0.6), col, (*(c * 0.35), 1.0))
+    col = N.mezclar(N.math("MULTIPLY", halo, 0.4), col, (*(c * 0.8), 1.0))
+    col = N.mezclar(N.math("MULTIPLY", nucleo, 0.75), col, (*(c * 0.55), 1.0))
+    # Las puntas (la normal a lo largo del eje): los anillos alrededor del centro del palo.
+    sep = N.nuevo("ShaderNodeSeparateXYZ")
+    l.new(tc.outputs["Normal"], sep.inputs[0])
+    punta = N.math("MULTIPLY", N.math("SUBTRACT", N.math("ABSOLUTE", sep.outputs[ejes[eje]]), 0.6), 5.0,
+                   clamp=True)
+    ola = N.nuevo("ShaderNodeTexWave", wave_type="RINGS", rings_direction=ejes[eje])
+    ola.inputs["Scale"].default_value = 0.8
+    ola.inputs["Distortion"].default_value = 2.0
+    ola.inputs["Detail"].default_value = 2.0
+    l.new(coords(centrar=True), ola.inputs["Vector"])
+    anillo = N.math("POWER", ola.outputs["Fac"], 4.0)
+    col = N.mezclar(punta, col, N.rampa(anillo, [(0.0, c * 0.8), (1.0, c * 0.52)]))
+    l.new(col, bsdf.inputs["Base Color"])
+    bsdf.inputs["Roughness"].default_value = 0.7
+    alto = N.math("MULTIPLY_ADD", fibra, 0.35, N.math("MULTIPLY_ADD", fibra_fina, 0.15,
+                                                      N.math("MULTIPLY", grieta, -1.0)))
+    bump = N.nuevo("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.3
+    bump.inputs["Distance"].default_value = 0.03
+    l.new(alto, bump.inputs["Height"])
+    l.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
+    l.new(bsdf.outputs["BSDF"], salida.inputs["Surface"])
+    return m
+
+
 def material_papel(nombre, rgb):
     """El fondo de estudio: papel mate, un poco más oscuro arriba."""
     m, n, l = e.material(nombre)
@@ -497,9 +591,10 @@ def taza(f: dict, material):
     return objeto("fondo", malla)
 
 
-def anfitrion(i, m, aspecto_nuevo, palo=None):
+def anfitrion(i, m, aspecto_nuevo, palo=None, textura="anillos"):
     """Una malla de escena.js (el anfitrión): la de escena.py o, en un aspecto nuevo, con la
-    madera nueva, del color `palo` (sRGB 0-255) si el aspecto lo da."""
+    madera nueva, del color `palo` (sRGB 0-255) si el aspecto lo da. La `textura` de la madera:
+    «anillos» (material_palo) o «rollizo» (material_rollizo)."""
     if not aspecto_nuevo or m["rol"] not in ("madera", "testa"):
         return e.malla_generica(i, m)
     P = np.asarray(m["pos"], float).reshape(-1, 3)
@@ -518,6 +613,8 @@ def anfitrion(i, m, aspecto_nuevo, palo=None):
     eje = int(np.argmax(P.max(axis=0) - P.min(axis=0)))
     if m["rol"] == "testa":
         mat = e.material_liso(f"testa-{i}", c * 0.85, 0.8)
+    elif textura == "rollizo":
+        mat = material_rollizo(f"palo-{i}", c, eje, ((P.max(axis=0) + P.min(axis=0)) / 2).tolist())
     else:
         mat = material_palo(f"palo-{i}", c, eje)
     malla.materials.append(mat)
@@ -742,7 +839,7 @@ def entorno(escena, a: dict, t: dict, motor_nombre: str) -> None:
     """Todo lo que no es la cuerda: el anfitrión (t["mallas"]), la mesa, el fondo y la luz."""
     nuevo = a["malla"] == "trenza"
     for i, m in enumerate(t["mallas"]):
-        anfitrion(i, m, nuevo, a.get("palo"))
+        anfitrion(i, m, nuevo, a.get("palo"), a.get("palo_textura", "anillos"))
     if not nuevo:
         # Hoy: la mesa es un receptor de sombras sobre transparente (Cycles); EEVEE no tiene
         # receptor de sombras, así que ahí la mesa es blanca.

@@ -312,14 +312,17 @@ VISTA = {"vista": "AgX", "look": "AgX - Base Contrast"}   # la que no lava el az
 FSTOP = 11.0           # el número f de un lente real a la escala de la cuerda (8 mm)
 VINETA = 0.22          # cuánto oscurece la viñeta en las esquinas
 GRANO = 0.016          # el grano, antes de suavizarlo (en 0-1)
-# La madera de los palos y de todo anfitrión de madera en el video: más oscura que la mesa. Con la de
-# escena.js (#c8a27a), un palo paralelo a las tablas parecía transparente, porque los dos tienen
-# casi la misma luminancia (Gabriel, 28 nov: «Palos más oscuros»). Las fichas no cambian.
-PALO = (138, 90, 54)
+# La madera de los palos y de todo anfitrión de madera en el video: un rollizo pelado, mate y gris
+# (material_rollizo). Con la de escena.js (#c8a27a, con las rayas de material_palo), un palo paralelo
+# a las tablas parecía transparente: el mismo tono cálido que la mesa y rayas a lo largo como sus
+# juntas. Gabriel probó tonos cafés oscuros (no le gustó ninguno) y la gama de los grises, y eligió
+# este (28 nov). Las fichas no cambian.
+PALO = (146, 140, 130)
 
 # Los ajustes de cada escena y de cada cuerda (render/blender/aspecto.py): un aspecto es una escena
 # con una cuerda.
-_COMUN = {**VISTA, "exposicion": 0.0, "fstop": FSTOP, "luz": 1.0, "textura": 2048, "palo": PALO}
+_COMUN = {**VISTA, "exposicion": 0.0, "fstop": FSTOP, "luz": 1.0, "textura": 2048, "palo": PALO,
+          "palo_textura": "rollizo"}
 AJUSTES_ESCENA = {
     "blanco": {"vista": "Standard", "look": "None", "exposicion": -0.55},
     "estudio": {**_COMUN, "madera_claro": (204, 160, 112), "madera_oscuro": (116, 74, 42), "barniz": 0.12,

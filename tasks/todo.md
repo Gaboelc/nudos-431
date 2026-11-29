@@ -126,7 +126,7 @@ El orden lo eligió Gabriel el 23 nov: primero las dos pruebas de concepto, en r
       - [x] Las previas enteras del as de guía y del amarre cuadrado, con la voz, la música y las tarjetas, en `build/videos/<slug>/` del worktree (28 nov). Al verlas se arreglaron la memoria de los procesos, el volteo de la revisión y el cierre
       - [ ] Punto de control: Gabriel ve la previa entera del as de guía y del amarre cuadrado
         - [x] Una cámara más quieta (Gabriel, 28 nov: «la cámara se mueve demasiado»), con las dos previas otra vez
-        - [x] Los palos del video, más oscuros (Gabriel, 28 nov): uno paralelo a las tablas parecía transparente
+        - [x] Los palos del video, de rollizo pelado y gris oscuro, elegidos por Gabriel (28 nov): uno paralelo a las tablas parecía transparente
         - [ ] Los ahorcados del amarre cuadrado, apilados y por encima del firme (Gabriel, 28 nov). Es de la plantilla y cambia la ficha: va en su sesión, con el filtro 1. Después, la previa del amarre otra vez
       - [ ] La eslinga de andamio no se ata con el largo fijo: su cuerda mide lo que pide el paso 3 (131,8 d), el paso 4 dibuja 115,4, y los 16,4 d de cola de más del último paso no los sabe llevar el apretado del video. Gabriel decidió que se arregla en el motor (28 nov), sin tocar la especificación: lo hace T21e en su tanda de la eslinga, y su previa espera ese aviso
       - [ ] La segunda parte, con lo que deja T21e: los errores (el error, su falla y el paso correcto que aguanta) y la aplicación con su utilería, en sus huecos

@@ -1,5 +1,6 @@
 """El aspecto del video (T20): la trenza con geometría, sus texturas, la escena de Blender y el
 costo de la prueba del cuadro final."""
+import colorsys
 import json
 import math
 
@@ -248,23 +249,23 @@ def test_la_mesa_del_video_cubre_toda_la_cuerda_y_el_anfitrion():
     assert e["luz"]["az"] == 0.3
 
 
-def _luminancia(rgb) -> float:
-    c = np.asarray(rgb, float) / 255.0
-    c = np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
-    return float(c @ [0.2126, 0.7152, 0.0722])
+def _saturacion(rgb) -> float:
+    return colorsys.rgb_to_hsv(*(np.asarray(rgb, float) / 255.0))[1]
 
 
 def test_los_palos_del_video_no_se_confunden_con_la_mesa():
-    """Con la madera de escena.js, un palo paralelo a las tablas parecía transparente: tiene casi
-    la luminancia de la mesa del estudio. La de los palos del video se distingue de las dos mesas."""
-    contraste = lambda a, b: (max(a, b) + 0.05) / (min(a, b) + 0.05)
-    palo = _luminancia(aspecto.PALO)
+    """Con la madera de escena.js, un palo paralelo a las tablas parecía transparente: el mismo tono
+    cálido que la mesa y rayas a lo largo, como sus juntas. Los palos del video son rollizos pelados y
+    grises (Gabriel, 28 nov), en las dos escenas. (Lo que recibe Blender se lee en el estudio: el del
+    campamento pide el HDRI, que en un worktree puede no estar.)"""
+    estudio = aspecto.ajustes_aspecto(aspecto.VIDEO["estudio"])
+    assert estudio["palo"] == aspecto.PALO and estudio["palo_textura"] == "rollizo"
     for escena in ("estudio", "campamento"):
         ajustes = aspecto.AJUSTES_ESCENA[escena]
-        assert ajustes["palo"] == aspecto.PALO
-        assert contraste(palo, _luminancia(ajustes["madera_claro"])) > 2.0
-    mesa = _luminancia(aspecto.AJUSTES_ESCENA["estudio"]["madera_claro"])
-    assert contraste(_luminancia((0xC8, 0xA2, 0x7A)), mesa) < 1.1
+        assert ajustes["palo"] == aspecto.PALO and ajustes["palo_textura"] == "rollizo"
+        assert _saturacion(aspecto.PALO) < _saturacion(ajustes["madera_claro"]) / 2
+    mesa = _saturacion(aspecto.AJUSTES_ESCENA["estudio"]["madera_claro"])
+    assert _saturacion((0xC8, 0xA2, 0x7A)) > mesa / 2
 
 
 def test_el_grano_del_video_cambia_en_cada_cuadro():
@@ -299,6 +300,21 @@ def test_la_malla_del_video_lleva_la_velocidad(tmp_path):
     assert np.allclose(z["velocidad"], [0.0, 3.0, 0.0])
 
 
+def _palo(largo=40.0, radio=2.5, lados=12) -> dict:
+    """Un palo a lo largo de x apoyado en la mesa, con el rol de la madera de escena.js."""
+    a = np.linspace(0.0, 2 * np.pi, lados, endpoint=False)
+    P, N, F = [], [], []
+    for x in (-largo / 2, largo / 2):
+        for cy, cz in zip(np.cos(a), np.sin(a)):
+            P.append([x, radio * cy, radio + radio * cz])
+            N.append([0.0, cy, cz])
+    for i in range(lados):
+        j = (i + 1) % lados
+        F += [(i, j, lados + j), (i, lados + j, lados + i)]
+    return {"rol": "madera", "color": "#c8a27a", "rugosidad": 0.6, "metal": 0,
+            "pos": np.ravel(P).tolist(), "nor": np.ravel(N).tolist(), "idx": np.ravel(F).tolist()}
+
+
 def test_blender_dibuja_los_cuadros_del_video(con_blender, tmp_path):
     import subprocess
     from nudos import RAIZ, video
@@ -315,7 +331,9 @@ def test_blender_dibuja_los_cuadros_del_video(con_blender, tmp_path):
                          "foco": 40.0, "salida": str(tmp_path / f"r{k}.png")})
     escena = tmp_path / "escena.json"
     lote_v = aspecto.lote_video("estudio", 0.0)
-    escena.write_text(json.dumps({"mallas": [], **aspecto.escenario_video([X], [], 0.0)}), encoding="utf-8")
+    palo = _palo()   # con la madera del video (material_rollizo): si un nodo falla, Blender sale con error
+    escena.write_text(json.dumps({"mallas": [palo], **aspecto.escenario_video([X], [palo], 0.0)}),
+                      encoding="utf-8")
     lote = tmp_path / "lote.json"
     lote.write_text(json.dumps({"ancho": 128, "alto": 72, "fps": 60, "motor": lote_v["motor"],
                                 "ajustes": {**lote_v["ajustes"], "muestras": 4}, "aspecto": lote_v["aspecto"],
