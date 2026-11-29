@@ -359,3 +359,116 @@ def test_en_el_cierre_el_nudo_no_se_mueve_del_cuadro_mientras_la_camara_gira_y_s
     assert metas.az[-1] - metas.az[0] == pytest.approx(0.18)
     lejos = [np.linalg.norm(camara(j)["pos"] - p) for j in (0, n - 1)]
     assert lejos[1] / lejos[0] == pytest.approx(math.exp(0.05 * (n - 1) / FPS), rel=1e-6)
+
+
+# --------------------------------------------------------------------------
+# El error con imagen (T22b, segunda parte)
+# --------------------------------------------------------------------------
+_VOZ_ERROR = ("El error más común está en el segundo paso: la gaza al revés. Con la gaza al revés, el "
+              "nudo no traba, y al tirar del firme se deshace. Si te pasa, deshaz la gaza y vuelve a formarla.")
+
+
+def _locucion(texto: str):
+    """Una locución de verdad (`voz.Locucion`), con un audio que marca cada palabra con su número."""
+    from nudos.voz import SR, Locucion, Palabra
+    ps, x = [], 0.3
+    for w in texto.split():
+        ps.append(Palabra(w, w, round(x, 4), round(x + 0.25, 4)))
+        x += 0.25 + (0.6 if w.endswith(".") else 0.08)
+    audio = np.zeros(int((x + 0.3) * SR), np.float32)
+    for k, p in enumerate(ps, 1):
+        audio[int(p.inicio * SR):int(p.fin * SR)] = k
+    return Locucion(texto, audio, ps, "alineados", "h")
+
+
+def test_la_voz_se_parte_en_frases_en_medio_de_sus_silencios():
+    from nudos.voz import SR
+    L = _locucion(_VOZ_ERROR)
+    fs = MO.frases(L)
+    assert [f.texto.split()[-1] for f in fs] == ["revés.", "deshace.", "formarla."]
+    assert sum(len(f.audio) for f in fs) == len(L.audio)
+    assert [p.texto for f in fs for p in f.palabras] == [p.texto for p in L.palabras]
+    # Cada palabra sigue sonando donde dice su tiempo, ahora desde el comienzo de su frase.
+    k = 0
+    for f in fs:
+        for p in f.palabras:
+            k += 1
+            assert f.audio[int((p.inicio + p.fin) / 2 * SR)] == k
+    # Una frase sola queda tal cual, y una voz estimada (sin audio) también se parte.
+    assert MO.frases(_locucion("Una sola frase."))[0].texto == "Una sola frase."
+    est = MO.frases(MO.Estimada(L.texto, L.segundos, L.palabras))
+    assert [round(f.segundos, 3) for f in est] == [round(len(f.audio) / SR, 3) for f in fs]
+
+
+@dataclass
+class _Error:
+    paso: int = 2
+    titulo: str = "La gaza al revés"
+    encuadre: object = None
+    otros: tuple = ()
+
+
+@dataclass
+class _SpecError:
+    pasos: tuple
+    error: _Error = field(default_factory=_Error)
+    encuadre: object = None
+
+
+@dataclass
+class _Errores:
+    error: list
+    terminar: list
+    mal: list
+    bien: list
+    resaltado: tuple = (0.0, 1.0)
+    utileria: list = field(default_factory=list)
+    solido: object = None
+
+
+def _piezas(N=5, error=4.2, terminar=100.0, mal=6.0, bien=3.3, correcto=5.0):
+    lista = lambda s, v: [np.full((N, 3), v) for _ in range(int(round(s * FPS)) + 1)]
+    err = _Errores(lista(error, 1.0), lista(terminar, 2.0), lista(mal, 3.0), lista(bien, 4.0))
+    tramos = [_Tramo(2, lista(correcto, 5.0))]
+    return _SpecError(tuple(_Paso(n) for n in range(1, 4))), err, tramos
+
+
+def test_el_error_va_al_tiempo_de_sus_tres_frases():
+    spec, err, tramos = _piezas()
+    L = _locucion(_VOZ_ERROR)
+    hz = MO._horario_errores(spec, err, tramos, L, 100.0)
+    (t1, f1), (t2, f2), (t3, f3) = hz["frases"]
+    # El error se ata con la primera frase, y la cámara rápida empieza cuando ella termina.
+    assert hz["tA"] < t1 + MO._fin_palabras(f1) and hz["dA"] == pytest.approx(4.2)
+    assert hz["tB"] >= max(hz["tA"] + hz["dA"], t1 + MO._fin_palabras(f1))
+    # Lo que sigue a la última coma de la segunda («y al tirar del firme se deshace») cae con el uso.
+    assert t2 + MO._ultima_clausula(f2) == pytest.approx(hz["tC"])
+    assert hz["dB"] >= MO.TERMINAR_RAPIDO - 1e-9
+    # La tercera va después del corte, con la vuelta atrás y el paso correcto; ninguna se pisa.
+    corte = dict(hz["planos"])["correcto"]
+    assert corte >= hz["tC"] + 6.0 / MO.VEL_FALLA and t3 > corte
+    assert t2 >= t1 + MO._fin_palabras(f1) and t3 >= t2 + MO._fin_palabras(f2)
+    assert hz["tE"] == pytest.approx(hz["tD0"] + 4.2 / MO.VEL_VUELTA)
+    assert MO.VEL_CORRECTO[0] <= hz["sE"] <= MO.VEL_CORRECTO[1]
+    # La ✗ se va antes del corte y la ✓ llega al terminar el paso correcto y dura hasta el final.
+    x, ok = hz["tarjetas"]
+    assert not x.get("si") and x["hasta"] < corte
+    assert ok["si"] and ok["desde"] == pytest.approx(hz["tE"] + hz["dE"] - 0.2, abs=1e-3)
+    assert ok["hasta"] < hz["fin"] and dict(hz["planos"])["bien"] >= hz["tE"] + hz["dE"]
+    assert [c for c, _ in hz["planos"]] == ["error", "mal", "correcto", "bien"]
+
+
+def test_la_camara_rapida_frena_en_las_puntas_y_no_retrocede():
+    xs = np.linspace(0.0, 1.0, 401)
+    g = np.array([MO._rapida(x) for x in xs])
+    assert g[0] == 0.0 and g[-1] == pytest.approx(1.0)
+    d = np.diff(g) / np.diff(xs)
+    assert np.all(d > 0)
+    assert d[0] == pytest.approx(1 - MO.LENTO_PUNTAS, abs=0.01) and d.max() == pytest.approx(1 + MO.LENTO_PUNTAS, abs=0.01)
+
+
+def test_entre_dos_cuadros_de_una_pieza_la_cuerda_va_en_linea_recta():
+    frames = [np.zeros((3, 3)), np.ones((3, 3)), np.full((3, 3), 3.0)]
+    assert MO._en(frames, 0.5)[0, 0] == pytest.approx(0.5)
+    assert MO._en(frames, 1.5)[0, 0] == pytest.approx(2.0)
+    assert MO._en(frames, -2.0)[0, 0] == 0.0 and MO._en(frames, 9.0)[0, 0] == 3.0

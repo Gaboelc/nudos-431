@@ -88,22 +88,46 @@ def info_escena(modelo, mo, escena: str, mallas) -> dict:
     return info
 
 
+def utileria(mo, escena: str | None = None) -> list:
+    """Las mallas de la utilería de los planos del video (o de una escena), una por nombre: el poste
+    de la falla del error (T22b, segunda parte)."""
+    vistas: dict = {}
+    for p in mo.planos:
+        if p.utileria and (escena is None or p.escena == escena):
+            for m in p.utileria:
+                vistas.setdefault(m.get("nombre", str(len(vistas))), m)
+    return list(vistas.values())
+
+
+def _nombres(p) -> tuple:
+    return tuple(sorted(m.get("nombre", "") for m in (p.utileria or [])))
+
+
+def _base_plano(escenas: dict, p) -> str:
+    """La base de la huella de los cuadros de un plano: la de su escena y, si tiene utilería, sus
+    nombres (el mismo cuadro con el poste y sin él no comparten render)."""
+    from .video import _huella
+    base = escenas[p.escena]["base"]
+    return base if not p.utileria else _huella(base, list(_nombres(p)))
+
+
 def rutas(modelo, mo, mallas, carpeta: Path) -> tuple[list, dict, dict]:
     """La ruta del render de cada cuadro (las de un cuadro quieto, la de su render), por cuadro; el
     render de cada cuadro quieto, con su lote, y la información de cada escena. Cuadros iguales
-    comparten ruta."""
+    comparten ruta. La mesa de cada escena cubre también la utilería de sus planos."""
     from .aspecto import focos
     from .video import FORMATOS, _clave, _huella, velocidad_vista
     F = FORMATOS[mo.formato]
     dos = modelo.spec.plantilla is not None
-    escenas = {e: info_escena(modelo, mo, e, mallas) for e in sorted({c.escena for c in mo.cuadros})}
+    escenas = {e: info_escena(modelo, mo, e, list(mallas) + utileria(mo, e))
+               for e in sorted({c.escena for c in mo.cuadros})}
     out: list = [None] * len(mo.cuadros)
     for p in mo.planos:
         lista = mo.cuadros[p.desde:p.hasta]
         if not lista or lista[0].quieto is not None:
             continue
         fs = focos(lista, F["fps"])
-        base = escenas[p.escena]["base"]
+        base = _base_plano(escenas, p)
         for j, c in enumerate(lista):
             vel = velocidad_vista(lista, j, F["fps"], mo.h)
             out[p.desde + j] = carpeta / f"r-{_clave(c, mo.h, dos, mo.formato, base, fs[j], vel)}.png"
@@ -465,18 +489,18 @@ def _dibujar_lo_que_falta(modelo, mo, mallas, rr, quietos, escenas, falta, aviso
                                    visible=q["quieto"].visible), None, 0, q["foco"]) for q in lista]
         blender(pend, escenas[escena], tam, F["fps"], F["muestras"], mo.h, dos, mallas, aviso,
                 f"{modelo.spec.slug}, {mo.formato}, cuadros quietos ({escena})")
-    # Los que se mueven, por tramos seguidos de la misma escena.
+    # Los que se mueven, por tramos seguidos de la misma escena y la misma utilería.
     from .aspecto import focos
     corridas: list = []
     for p in mo.planos:
         lista = mo.cuadros[p.desde:p.hasta]
         if not lista or lista[0].quieto is not None:
             continue
-        if corridas and corridas[-1][0] == p.escena:
+        if corridas and corridas[-1][0] == (p.escena, _nombres(p)):
             corridas[-1][1].append(p)
         else:
-            corridas.append((p.escena, [p]))
-    for escena, planos in corridas:
+            corridas.append(((p.escena, _nombres(p)), [p]))
+    for (escena, _), planos in corridas:
         pend, vistos = [], set()
         for p in planos:
             lista = mo.cuadros[p.desde:p.hasta]
@@ -488,7 +512,8 @@ def _dibujar_lo_que_falta(modelo, mo, mallas, rr, quietos, escenas, falta, aviso
                     pend.append((r, c, lista, j, fs[j]))
         if estado.get("error") is not None:
             return
-        blender(pend, escenas[escena], F["tam"], F["fps"], F["muestras"], mo.h, dos, mallas, aviso,
+        blender(pend, escenas[escena], F["tam"], F["fps"], F["muestras"], mo.h, dos,
+                list(mallas) + list(planos[0].utileria or []), aviso,
                 f"{modelo.spec.slug}, {mo.formato}, {escena} ({', '.join(dict.fromkeys(p.capitulo for p in planos))})")
 
 
@@ -521,6 +546,22 @@ def pista(modelo, mo, mallas, aviso=print):
         nuevos = FO.de_la_camara(vistos, mo.fps)
         if p.tipo == "pasos":
             nuevos += FO.del_motor(vistos, mo.fps, mo.h, mallas)
+        elif p.tipo == "anima":
+            # El error, la falla y el paso correcto suenan como el paso a paso; la cámara rápida del
+            # nudo terminado con el error, no (sería un chorro de roces): ahí va la música sola.
+            j = 0
+            while j < len(vistos):
+                if vistos[j].fase == "terminar":
+                    j += 1
+                    continue
+                k = j
+                while k < len(vistos) and vistos[k].fase != "terminar":
+                    k += 1
+                if k - j >= 3:
+                    for s in FO.del_motor(vistos[j:k], mo.fps, mo.h, list(mallas) + list(p.utileria or [])):
+                        s.t += j / mo.fps
+                        nuevos.append(s)
+                j = k
         for s in nuevos:
             s.t += p.desde / mo.fps
         sonidos += nuevos
@@ -548,7 +589,7 @@ def hacer(modelo, previa: bool = False, solo: str | None = None, aviso=print, es
     from . import mezcla as MZ
     from . import montaje as MO
     from .prueba_atar import mallas_anfitrion
-    from .video import VideoError, al_repositorio, atar, carpeta_videos
+    from .video import VideoError, al_repositorio, atar, carpeta_videos, errores
     slug = modelo.spec.slug
     os.environ["NUDOS_MOTOR"] = "1"
     if modelo.fallas:
@@ -558,7 +599,10 @@ def hacer(modelo, previa: bool = False, solo: str | None = None, aviso=print, es
     fallas = [f for t in tramos for f in t.fallas]
     if fallas:
         raise VideoError(f"{slug}: el atado tiene fallas:\n  " + "\n  ".join(fallas))
-    informe = {"slug": slug, "segundos_atar": round(time.time() - t0, 1)}
+    # El error con imagen atado y usado (T21e), si el motor ya lo arma; si no, su hueco.
+    err = errores(modelo, aviso=aviso)
+    informe = {"slug": slug, "segundos_atar": round(time.time() - t0, 1),
+               "errores": "animados" if err is not None else "hueco"}
     partes = G.revisado(modelo.spec)
     reel = G.reel(modelo.spec)
     if estimadas:
@@ -572,8 +616,8 @@ def hacer(modelo, previa: bool = False, solo: str | None = None, aviso=print, es
     mallas = mallas_anfitrion(modelo)
     for formato, vertical in formatos:
         t1 = time.time()
-        mo = (MO.montar_reel(modelo, tramos, formato, voces_reel) if vertical
-              else MO.montar(modelo, tramos, formato, voces_video, partes))
+        mo = (MO.montar_reel(modelo, tramos, formato, voces_reel, errores=err) if vertical
+              else MO.montar(modelo, tramos, formato, voces_video, partes, errores=err))
         salida = dest / NOMBRES[formato].format(slug=slug)
         inf = armar(modelo, mo, salida, mallas, aviso)
         p = pista(modelo, mo, mallas, aviso)

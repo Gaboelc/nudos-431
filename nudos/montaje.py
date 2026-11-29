@@ -56,6 +56,16 @@ FIN_APERTURA = 1.0      # quieto después de la voz de la apertura
 MARGEN = {"materiales": 1.0, "verificacion": 1.2, "seguridad": 1.0, "aplicacion": 1.5}
 MINIMO = {"apertura": 6.0, "materiales": 3.0}
 VOLTEAR = 1.4           # lo que tarda el nudo en voltearse
+# El capítulo de errores con el error animado (T21e; T22b, segunda parte): la velocidad de cada pieza.
+TERMINAR_RAPIDO = 4.0   # s: el nudo terminado con el error, en cámara rápida
+LENTO_PUNTAS = 0.6      # cuánto se frena la cámara rápida al empezar y al terminar (0: pareja; 1: se detiene)
+VEL_FALLA = 1.5         # el uso (la falla y el bien hecho que aguanta), a esta velocidad
+PAUSA_FALLA = 0.6       # s quieto al terminar el uso con el error, antes del corte
+VEL_VUELTA = 2.0        # la vuelta atrás del error: sus cuadros al revés
+VEL_CORRECTO = (1.0, 3.0)   # el paso correcto, entre estas velocidades, para terminar con su frase
+PAUSA_CORRECTO = 1.0    # s en el paso correcto, con la ✓, antes del corte al uso bien hecho
+PAUSA_BIEN = 1.2        # s quieto al final del uso bien hecho
+CERCA_POSTE = 11.0      # d: en un uso, la cámara encuadra la cuerda a menos de esto del poste
 HOLGURA_VOLTEO = 0.5    # mientras se voltea, ningún punto de la cuerda a menos de esto por la distancia de la cámara
 VOLTEO_ANTES, VOLTEO_DESPUES = 0.5, 0.3   # s: la cámara se aleja esto antes del volteo y vuelve esto después
 GOLPE_TRAS = 0.4        # el golpe del cierre, después del corte
@@ -118,10 +128,11 @@ class Plano:
     """Un tramo seguido de cuadros con la misma escena: [desde, hasta) en cuadros del video."""
     capitulo: str
     escena: str
-    tipo: str               # «orbita», «pasos», «revisa», «quieto», «cierre»
+    tipo: str               # «orbita», «pasos», «revisa», «quieto», «cierre», «anima» (el error, T22b)
     desde: int
     hasta: int
     pendiente: str | None = None
+    utileria: list | None = None   # las mallas de la utilería que se ve en el plano (el poste de la falla)
 
 
 @dataclass
@@ -181,6 +192,51 @@ def estimada(texto: str) -> Estimada:
 
 def voces_estimadas(partes) -> dict:
     return {p.clave: estimada(p.voz) for p in partes}
+
+
+def frases(L) -> list:
+    """Las frases de una locución (las que terminan en punto), cada una como una locución aparte:
+    su pedazo de audio y sus palabras con los tiempos desde su comienzo. Se corta en el medio del
+    silencio entre una frase y la siguiente. Así el video pone cada frase sobre lo que dice (los
+    errores, T22b). Con una sola frase, la locución tal cual."""
+    from dataclasses import replace
+
+    from .voz import SR
+    grupos, actual = [], []
+    for p in L.palabras:
+        actual.append(p)
+        if p.texto.rstrip().endswith((".", "?", "!")):
+            grupos.append(actual)
+            actual = []
+    if actual:
+        grupos.append(actual)
+    if len(grupos) < 2:
+        return [L]
+    cortes = [0.0] + [(a[-1].fin + b[0].inicio) / 2 for a, b in zip(grupos, grupos[1:])] + [float(L.segundos)]
+    out = []
+    for k, g in enumerate(grupos):
+        c0, c1 = cortes[k], cortes[k + 1]
+        palabras = [replace(p, inicio=round(p.inicio - c0, 4), fin=round(p.fin - c0, 4)) for p in g]
+        texto = " ".join(p.texto for p in g)
+        if L.audio is None:
+            out.append(Estimada(texto, c1 - c0, palabras))
+        else:
+            audio = L.audio[int(round(c0 * SR)):int(round(c1 * SR))]
+            out.append(replace(L, texto=texto, audio=audio, palabras=palabras, huella=f"{L.huella}-{k + 1}"))
+    return out
+
+
+def _fin_palabras(L) -> float:
+    return float(L.palabras[-1].fin) if L.palabras else float(L.segundos)
+
+
+def _ultima_clausula(L) -> float:
+    """Cuándo empieza, en una frase, lo que va después de su última coma (o la frase, sin coma)."""
+    ps = L.palabras
+    for i in range(len(ps) - 2, -1, -1):
+        if ps[i].texto.rstrip().endswith(","):
+            return float(ps[i + 1].inicio)
+    return float(ps[0].inicio) if ps else 0.0
 
 
 def voces(partes, aviso=print, revisar: bool = True) -> dict:
@@ -613,10 +669,11 @@ def _final(tramos, P: dict, modelo):
     return np.asarray(ultimo.puntos, float), getattr(ultimo, "visible", None)
 
 
-def montar(modelo, tramos, formato: str, voces: dict, partes=None) -> Montaje:
+def montar(modelo, tramos, formato: str, voces: dict, partes=None, errores=None) -> Montaje:
     """El video completo de un nudo ya atado, en `formato` («horizontal» o «previa»): sus cuadros
     con la cámara, sus tarjetas, sus locuciones y los eventos del sonido. `voces` da la locución de
-    cada parte (`voces()` o `voces_estimadas()`)."""
+    cada parte (`voces()` o `voces_estimadas()`). Con `errores` (`video.errores`), el capítulo de
+    errores muestra el error con imagen atado, la falla y el paso correcto; sin él, va su hueco."""
     from . import guion as G
     from . import tarjetas as T
     from .animar import poses_atado
@@ -720,8 +777,35 @@ def montar(modelo, tramos, formato: str, voces: dict, partes=None) -> Montaje:
             tt = d.fin + MARGEN["verificacion"]
         plano("verificacion", "estudio", "revisa", t0)
         t, ultima_voz = tt, revisiones[-1]["fin"]
-    # ---- Errores comunes (hueco hasta T21e) ---------------------------------------------
-    if spec.error is not None and "error" in por_clave:
+    # ---- Errores comunes: el error con imagen atado (T21e) o, sin él, su hueco -----------
+    horario_err = None
+    if spec.error is not None and "error" in por_clave and errores is not None:
+        t0 = capitulo("errores", t, ultima_voz)
+        horario_err = _horario_errores(spec, errores, tramos, voces["error"], t0)
+        for tt_, fr in horario_err["frases"]:
+            dichos.append(Dicho(round(tt_, 4), "error", "errores", fr))
+        for d_ in horario_err["tarjetas"]:
+            tarjeta(d_)
+        for clave_, desde_ in horario_err["planos"]:
+            plano("errores", "estudio", "anima", desde_, clave=clave_,
+                  utileria=errores.utileria if clave_ in ("mal", "bien") else None)
+        tt, ultima = horario_err["fin"], horario_err["ultima_voz"]
+        # Los demás errores todavía no se animan (T21e, segunda tanda): van con su hueco.
+        otros = [k for k in por_clave if k.startswith("otro-")]
+        if otros:
+            plano("errores", "estudio", "quieto", tt, clave="otros", pendiente=PENDIENTE["errores"])
+            desde_otros = tt
+            tt += 0.1
+            for clave in otros:
+                i = int(clave.split("-")[1])
+                d = decir(clave, tt + 0.25)
+                tarjeta({"tipo": "error", "mono": "Otro error", "desde": round(tt, 3),
+                         "hasta": round(d.fin + 0.6, 3), "titulo": spec.error.otros[i - 1].titulo})
+                tt, ultima = d.fin + 0.9 + ENTRE_TARJETAS, d.fin
+            tarjetas.append({"tipo": "pendiente", "desde": round(desde_otros, 3), "hasta": round(tt - 0.2, 3),
+                             "texto": PENDIENTE["errores"]})
+        t, ultima_voz = tt, ultima
+    elif spec.error is not None and "error" in por_clave:
         t0 = capitulo("errores", t, ultima_voz)
         d = decir("error", t0 + VOZ_CAPITULO)
         tarjeta({"tipo": "error", "desde": round(max(d.t - TARJETA_ANTES, t0 + DESPUES_CAPITULO), 3),
@@ -794,7 +878,8 @@ def montar(modelo, tramos, formato: str, voces: dict, partes=None) -> Montaje:
         for j, c in enumerate(lista):
             c.escena, c.capitulo = pt["escena"], pt["capitulo"]
             cuadros[pt["a"] + j] = c
-        planos.append(Plano(pt["capitulo"], pt["escena"], pt["tipo"], pt["a"], pt["b"], pt.get("pendiente")))
+        planos.append(Plano(pt["capitulo"], pt["escena"], pt["tipo"], pt["a"], pt["b"], pt.get("pendiente"),
+                            pt.get("utileria")))
 
     def de(tipo):
         return next(p for p in planos_t if p["tipo"] == tipo)
@@ -855,6 +940,10 @@ def montar(modelo, tramos, formato: str, voces: dict, partes=None) -> Montaje:
             lista = [Cuadro(X_f, total + 1, "pausa", None, 0, camara=cam, foco=centro_f, visible=vis_f)
                      for cam in camaras]
             camaras_de["cierre"] = camaras
+            poner(pt, lista)
+        elif pt["tipo"] == "anima":
+            lista = _cuadros_errores(pt["clave"], pt["a"], pt["b"], fps, horario_err, errores, modelo, P,
+                                     az_base, toma_nudo)
             poner(pt, lista)
     # Los cuadros quietos: cada uno, un render que la composición acerca despacio.
     for pt in planos_t:
@@ -922,6 +1011,211 @@ def _quieto(clave, modelo, P, X_f, vis_f, nudo_f, centro_f, camaras_de, n, fps, 
                       float(sube[-1])), sube
     c = toma_nudo(X_f, POLAR, az_base, area, 6.0, nudo_f)
     return Quieto(X_f, c, "estudio", None, vis_f, centro_f, float(sube[-1])), sube
+
+
+# --------------------------------------------------------------------------
+# El error con imagen (T21e; T22b, segunda parte)
+# --------------------------------------------------------------------------
+def _horario_errores(spec, err, tramos, L, t0: float, fps_motor: float = 60.0) -> dict:
+    """Cuándo va cada pieza del error con imagen (`video.Errores`) y cada frase de su voz. Cuatro
+    planos, con un corte entre cada uno:
+    - «error»: el error se ata desde el paso anterior mientras la primera frase lo nombra y se
+      queda con la ✗; después el nudo se termina con el error en cámara rápida;
+    - «mal»: el uso, que falla; lo que va después de la última coma de la segunda frase («y al tirar
+      del firme se deshace») empieza con él;
+    - «correcto»: con la tercera frase, el error vuelve atrás («deshaz la gaza») y se ata el paso
+      correcto, que se queda con la ✓;
+    - «bien»: el nudo bien hecho aguanta el mismo uso.
+    Si la voz tiene menos frases, las piezas van seguidas igual."""
+    fr = frases(L)
+    correcto = next(t for t in tramos if t.n == spec.error.paso and t.modo != "apretar")
+    dA = (len(err.error) - 1) / fps_motor
+    v = t0 + VOZ_CAPITULO
+    tA = max(t0 + CORTE + 0.3, v - 0.5)
+    salida = [(v, fr[0])]
+    fin_voz = v + _fin_palabras(fr[0])
+    tB = max(tA + dA + 0.6, fin_voz + 0.2)
+    tC = tB + TERMINAR_RAPIDO
+    if len(fr) >= 2:
+        off = _ultima_clausula(fr[1])
+        tS2 = max(fin_voz + 0.5, tC - off)
+        tC = max(tC, tS2 + off)
+        salida.append((tS2, fr[1]))
+        fin_voz = tS2 + _fin_palabras(fr[1])
+    dC = (len(err.mal) - 1) / fps_motor / VEL_FALLA
+    tD = max(tC + dC + PAUSA_FALLA, fin_voz + 0.3)
+    tD0 = tD + 0.3
+    dD = dA / VEL_VUELTA
+    tE = tD0 + dD
+    for k, f in enumerate(fr[2:]):
+        t_f = tD + 0.2 if k == 0 else fin_voz + 0.4
+        salida.append((t_f, f))
+        fin_voz = t_f + _fin_palabras(f)
+    T_correcto = (len(correcto.X) - 1) / fps_motor
+    sE = float(np.clip(T_correcto / max(1.5, fin_voz + 0.2 - tE), *VEL_CORRECTO))
+    dE = T_correcto / sE
+    tF = max(tE + dE + PAUSA_CORRECTO, fin_voz + 0.3)
+    fin = tF + (len(err.bien) - 1) / fps_motor / VEL_FALLA + PAUSA_BIEN
+    tarjetas = [{"tipo": "error", "desde": round(tA + dA - 0.4, 3), "hasta": round(tD - 0.15, 3),
+                 "titulo": spec.error.titulo},
+                {"tipo": "error", "si": True, "desde": round(tE + dE - 0.2, 3), "hasta": round(fin - 0.3, 3),
+                 "titulo": spec.pasos[spec.error.paso - 1].titulo}]
+    return {"frases": salida, "tarjetas": tarjetas, "fin": fin, "ultima_voz": fin_voz,
+            "planos": [("error", t0 + CORTE), ("mal", tC), ("correcto", tD), ("bien", tF)],
+            "tA": tA, "dA": dA, "tB": tB, "dB": tC - tB, "tC": tC, "tD0": tD0, "tE": tE, "sE": sE, "dE": dE,
+            "tF": tF, "correcto": correcto}
+
+
+REEL_VEL_ERROR = 1.5    # en el reel, el error se ata a esta velocidad
+REEL_VEL_VUELTA = 4.0   # y vuelve atrás a esta
+REEL_CORRECTO = 1.6     # s que dura, más o menos, el paso correcto en el reel
+
+
+def _horario_errores_reel(spec, err, tramos, L, t0: float, fps_motor: float = 60.0) -> dict:
+    """El error del reel, corto: el error se ata con su frase y se queda con la ✗; corte: vuelve atrás
+    y se ata el paso correcto, que se queda con la ✓. Sin el nudo terminado ni el uso. Las claves,
+    como las de `_horario_errores` (`_cuadros_errores` dibuja los dos planos)."""
+    correcto = next(t for t in tramos if t.n == spec.error.paso and t.modo != "apretar")
+    dA = (len(err.error) - 1) / fps_motor / REEL_VEL_ERROR
+    tA, voz = t0 + 0.1, t0 + 0.3
+    fin_voz = voz + _fin_palabras(L)
+    tD = max(tA + dA + 0.5, fin_voz + 0.2)
+    tD0 = tD + 0.15
+    tE = tD0 + (len(err.error) - 1) / fps_motor / REEL_VEL_VUELTA
+    T_correcto = (len(correcto.X) - 1) / fps_motor
+    sE = float(np.clip(T_correcto / REEL_CORRECTO, *VEL_CORRECTO))
+    dE = T_correcto / sE
+    fin = tE + dE + 1.0
+    tarjetas = [{"tipo": "error", "desde": round(tA + dA - 0.4, 3), "hasta": round(tD - 0.1, 3),
+                 "titulo": spec.error.titulo},
+                {"tipo": "error", "si": True, "desde": round(tE + dE - 0.2, 3), "hasta": round(fin - 0.15, 3),
+                 "titulo": spec.pasos[spec.error.paso - 1].titulo}]
+    return {"voz": voz, "tarjetas": tarjetas, "fin": fin, "planos": [("error", t0), ("correcto", tD)],
+            "tA": tA, "dA": dA, "vA": REEL_VEL_ERROR, "tB": math.inf, "dB": 1.0, "tD0": tD0, "vD": REEL_VEL_VUELTA,
+            "tE": tE, "sE": sE, "dE": dE, "correcto": correcto}
+
+
+def _en(frames: list, q: float) -> np.ndarray:
+    """La cuerda en el cuadro q (con decimales) de una pieza a 60 por segundo: entre dos cuadros, en
+    línea recta, como `_estado_pasos`."""
+    n = len(frames)
+    q = float(np.clip(q, 0.0, n - 1))
+    j = min(int(q), n - 2) if n > 1 else 0
+    if n == 1:
+        return np.asarray(frames[0], float)
+    u = q - j
+    a, b = np.asarray(frames[j], float), np.asarray(frames[j + 1], float)
+    return a + u * (b - a)
+
+
+def _rapida(x: float) -> float:
+    """La cámara rápida: de 0 a 1, lenta al empezar y al terminar (LENTO_PUNTAS) y rápida al medio."""
+    x = float(np.clip(x, 0.0, 1.0))
+    return x - LENTO_PUNTAS * math.sin(2 * math.pi * x) / (2 * math.pi)
+
+
+def _dentro(X, encuadre) -> np.ndarray:
+    """Los puntos de X dentro del encuadre (x, y) de la especificación; todos si no hay ninguno."""
+    X = np.asarray(X, float)
+    if encuadre is None:
+        return X
+    m = ((X[:, 0] > encuadre.x[0]) & (X[:, 0] < encuadre.x[1]) & (X[:, 1] > encuadre.y[0])
+         & (X[:, 1] < encuadre.y[1]))
+    return X[m] if m.sum() >= 2 else X
+
+
+def _con_margen(pts, margen: float) -> np.ndarray:
+    """Los puntos y las esquinas de su caja agrandada `margen` d hacia los lados (y la mitad hacia
+    arriba): la cámara de un plano gira y se aleja despacio, y lo encuadrado no debe tocar el borde."""
+    P = np.asarray(pts, float)
+    lo, hi = P.min(axis=0), P.max(axis=0)
+    caja = np.array([[x, y, z] for x in (lo[0] - margen, hi[0] + margen) for y in (lo[1] - margen, hi[1] + margen)
+                     for z in (0.0, hi[2] + margen / 2)])
+    return np.vstack([P, caja])
+
+
+def _cerca_del_poste(frames: list, solido: dict) -> np.ndarray:
+    """Lo que encuadra un uso (como nudos/prueba_falla.py): la cuerda a menos de CERCA_POSTE del
+    poste, en un cuadro de cada seis, y el poste hasta 4 d de alto."""
+    c = np.array([solido["x"], solido["y"]])
+    pts = [np.asarray(x, float)[np.linalg.norm(np.asarray(x, float)[:, :2] - c, axis=1) < CERCA_POSTE]
+           for x in frames[::6]]
+    r, alto = solido["radio"], min(solido["alto"], 4.0)
+    pts.append(np.array([[solido["x"] + sx * r, solido["y"] + sy * r, z]
+                         for sx in (-1, 1) for sy in (-1, 1) for z in (0.0, alto)]))
+    return np.vstack([p for p in pts if len(p)])
+
+
+def _cuadros_errores(clave: str, a: int, b: int, fps: int, hz: dict, err, modelo, P: dict, az_base: float,
+                     toma_nudo) -> list:
+    """Los cuadros de un plano del error con imagen (`_horario_errores`), con su cámara: cerca del
+    `encuadre` del error mientras se ata y vuelve atrás, sobre el nudo terminado con el error en
+    la cámara rápida, y la misma toma del uso con el error y con el bien hecho, para compararlos.
+    La cámara nunca se queda quieta: gira despacio (`camara.deriva`) y, en el uso, se aleja."""
+    from .video import POLAR, Cuadro
+    spec = modelo.spec
+    paso = spec.error.paso
+    fm = 60.0
+    E, T, M, G = err.error, err.terminar, err.mal, err.bien
+    C = hz["correcto"].X
+    res_err, res_ok = err.resaltado, P[paso].resaltado
+    vA, vD = hz.get("vA", 1.0), hz.get("vD", VEL_VUELTA)
+    n = b - a
+    lista, partes = [], []
+    for j in range(n):
+        tau = (a + j) / fps
+        if clave == "error":
+            if tau < hz["tA"]:
+                X, fase, res, parte = E[0], "pausa", res_err, "error"
+            elif tau < hz["tA"] + hz["dA"]:
+                X, fase, res, parte = _en(E, (tau - hz["tA"]) * fm * vA), "error", res_err, "error"
+            elif tau < hz["tB"]:
+                X, fase, res, parte = E[-1], "pausa", res_err, "error"
+            else:
+                X, fase, res, parte = _en(T, (len(T) - 1) * _rapida((tau - hz["tB"]) / hz["dB"])), "terminar", None, \
+                    "terminar"
+        elif clave == "mal":
+            X, fase, res, parte = _en(M, (tau - hz["tC"]) * fm * VEL_FALLA), "usar", None, "uso"
+        elif clave == "correcto":
+            if tau < hz["tD0"]:
+                X, fase, res = E[-1], "pausa", res_err
+            elif tau < hz["tE"]:
+                X, fase, res = _en(E, (len(E) - 1) - (tau - hz["tD0"]) * fm * vD), "vuelta", res_err
+            elif tau < hz["tE"] + hz["dE"]:
+                X, fase, res = _en(C, (tau - hz["tE"]) * fm * hz["sE"]), "correcto", res_ok
+            else:
+                X, fase, res = C[-1], "pausa", res_ok
+            parte = "error"
+        else:
+            X, fase, res, parte = _en(G, (tau - hz["tF"]) * fm * VEL_FALLA), "usar", None, "uso"
+        lista.append(Cuadro(np.asarray(X, float), paso, fase, res, 0))
+        partes.append(parte)
+    # Lo que encuadra cada parte, y su foco.
+    regiones = {"error": _con_margen(_dentro(E[-1], spec.error.encuadre or spec.encuadre), 1.5),
+                "terminar": _con_margen(_dentro(T[-1], getattr(getattr(spec, "terminado", None), "encuadre", None)
+                                                or spec.encuadre), 1.5),
+                "uso": _con_margen(_cerca_del_poste(list(M) + list(G), err.solido) if err.solido else
+                                   _dentro(G[0], spec.encuadre), 2.5)}
+    camaras = {k: toma_nudo(v, POLAR, az_base, semi=6.0, nudo=v) for k, v in regiones.items()}
+    focos = {}
+    for k, v in regiones.items():
+        f = (v.min(axis=0) + v.max(axis=0)) / 2
+        f[2] = 0.8
+        focos[k] = f
+    # La meta de cada cuadro: la toma de su parte, ANTICIPA s antes de que cambie.
+    adelante = int(round(ANTICIPA * fps))
+    metas_de = [partes[min(j + adelante, n - 1)] for j in range(n)]
+    comp = {k: _componentes(c) for k, c in camaras.items()}
+    metas = K.Metas(np.array([comp[p][0] for p in metas_de], float), np.array([comp[p][1] for p in metas_de]),
+                    np.array([comp[p][2] for p in metas_de]), np.array([comp[p][3] for p in metas_de]),
+                    camaras["error"]["fov"], camaras["error"]["aspecto"])
+    if clave in ("mal", "bien"):
+        K.alejar(metas, 0.01, fps)
+    K.deriva(metas, np.ones(n, bool), fps, aleja=False)
+    for c, cam, p in zip(lista, K.ruta(metas, fps).camaras(), partes):
+        c.camara = cam
+        c.foco = focos[p]
+    return lista
 
 
 def _cuadros_revision(modelo, revisiones, X_f, vis_f, nudo_f, h, pt, fps, cam_previa, asp, area, fov, total,
@@ -1150,11 +1444,11 @@ REEL_FIN = 2.8                 # el nombre, quieto, antes de que el reel vuelva 
 REEL_GANCHO = 1.0              # después del gancho
 
 
-def montar_reel(modelo, tramos, formato: str, voces: dict) -> Montaje:
+def montar_reel(modelo, tramos, formato: str, voces: dict, errores=None) -> Montaje:
     """El reel vertical (45 a 60 s): el gancho sobre el nudo girando en el campamento, el título de
-    cada paso dicho mientras se ata a unas dos veces la velocidad, el error con la ✗ y la ✓ (un
-    hueco hasta T21e), la aplicación (otro hueco) y el cierre, con los subtítulos palabra por
-    palabra quemados entre el 65 % y el 75 % del alto."""
+    cada paso dicho mientras se ata a unas dos veces la velocidad, el error con la ✗ y la ✓ (con
+    `errores`, el error atado y el paso correcto; sin él, un hueco), la aplicación (un hueco) y el
+    cierre, con los subtítulos palabra por palabra quemados entre el 65 % y el 75 % del alto."""
     from . import guion as G
     from . import tarjetas as T
     from .animar import poses_atado
@@ -1218,8 +1512,20 @@ def montar_reel(modelo, tramos, formato: str, voces: dict) -> Montaje:
         eventos.append(Evento("tarjeta", round(p.voz - TARJETA_ANTES + CLIC, 4), X_TARJETA_VERTICAL))
     plano("pasos", "estudio", "pasos", t0)
     t, ultima = pasos[-1].fin, pasos[-1].voz + pasos[-1].dura_voz
-    # El error (hueco hasta T21e).
-    if spec.error is not None and "error" in rl:
+    # El error: atado y con el paso correcto (T21e) o, sin él, su hueco.
+    hz_reel = None
+    if spec.error is not None and "error" in rl and errores is not None:
+        t0 = _pulso(t, pulso, ultima + 0.2)
+        caps.append(["errores", t0])
+        hz_reel = _horario_errores_reel(spec, errores, tramos, voces["error"], t0)
+        d = decir("error", hz_reel["voz"])
+        for d_ in hz_reel["tarjetas"]:
+            tarjetas.append(d_)
+            eventos.append(Evento("tarjeta", round(d_["desde"] + CLIC, 4), X_TARJETA_VERTICAL))
+        for clave_, desde_ in hz_reel["planos"]:
+            plano("errores", "estudio", "anima", desde_, clave=clave_)
+        t, ultima = hz_reel["fin"], d.fin
+    elif spec.error is not None and "error" in rl:
         t0 = _pulso(t, pulso, ultima + 0.2)
         caps.append(["errores", t0])
         d = decir("error", t0 + 0.3)
@@ -1317,6 +1623,9 @@ def montar_reel(modelo, tramos, formato: str, voces: dict) -> Montaje:
             camaras_de[pt["tipo"]] = camaras
             poner(pt, [Cuadro(X_f, total + 1, "pausa", None, 0, camara=cam, foco=centro_f, visible=vis_f)
                        for cam in camaras])
+        if pt["tipo"] == "anima":
+            poner(pt, _cuadros_errores(pt["clave"], pt["a"], pt["b"], fps, hz_reel, errores, modelo, P, az_base,
+                                       toma_nudo))
     for pt in planos_t:
         n = pt["b"] - pt["a"]
         if n <= 0 or pt["tipo"] != "quieto":
@@ -1350,15 +1659,16 @@ def voces_disponibles(partes) -> dict:
     return {p.clave: (L if L is not None else estimada(p.voz)) for p, L in zip(partes, hechas)}
 
 
-def calidad(modelo, tramos, formato: str = "horizontal") -> dict:
+def calidad(modelo, tramos, formato: str = "horizontal", errores=None) -> dict:
     """La calidad del video completo, sin dibujarlo: la cámara de cada plano (las paradas y el
     tiempo quieta, cuya meta es cero) y el movimiento de la cuerda en el paso a paso, al tiempo que
-    marca la voz (las voces del caché, o estimadas). La medida de T21 (`video.calidad`) no cambia."""
+    marca la voz (las voces del caché, o estimadas). Con `errores` (`video.errores`), también el del
+    error con imagen, sin la cámara rápida. La medida de T21 (`video.calidad`) no cambia."""
     from . import guion as G
     from .fisica.calidad import largo, medir
     from .video import visto
     partes = G.partes(modelo.spec)
-    mo = montar(modelo, tramos, formato, voces_disponibles(partes), partes)
+    mo = montar(modelo, tramos, formato, voces_disponibles(partes), partes, errores=errores)
     pp = next(p for p in mo.planos if p.tipo == "pasos")
     cuadros = mo.cuadros[pp.desde:pp.hasta]
     puntas = None
@@ -1366,8 +1676,21 @@ def calidad(modelo, tramos, formato: str = "horizontal") -> dict:
         puntas = [visto(c, mo.h)[0][-1] for c in cuadros]
     pasos = medir([c.X for c in cuadros], mo.fps, fases=[c.fase for c in cuadros], puntas=puntas,
                   largos=[largo(c.X) for c in cuadros])
-    return {"segundos": round(mo.duracion, 2), "capitulos": [(c, round(a, 2), round(b, 2)) for c, a, b in mo.capitulos],
-            "camara": camara_por_plano(mo), "pasos": pasos}
+    out = {"segundos": round(mo.duracion, 2), "capitulos": [(c, round(a, 2), round(b, 2)) for c, a, b in mo.capitulos],
+           "camara": camara_por_plano(mo), "pasos": pasos}
+    # El error con imagen, plano por plano: cada uno es un corte, y la cámara rápida no se mide (va a
+    # propósito a saltos de casi un segundo del motor por cuadro).
+    errs = {}
+    for p in mo.planos:
+        if p.tipo != "anima":
+            continue
+        cs = [c for c in mo.cuadros[p.desde:p.hasta] if c.fase != "terminar"]
+        if len(cs) >= 4:
+            m = medir([c.X for c in cs], mo.fps, fases=[c.fase for c in cs], largos=[largo(c.X) for c in cs])
+            errs[f"{p.capitulo}-{p.desde}"] = {k: m[k] for k in ("brincos", "picos", "temblores", "aceleracion")}
+    if errs:
+        out["errores"] = errs
+    return out
 def camara_por_plano(m: Montaje) -> dict:
     """La cámara de cada plano (la equivalente en los cuadros quietos), medida aparte: un corte
     entre planos no es una parada. Da las paradas, la parte del tiempo quieta y la aceleración

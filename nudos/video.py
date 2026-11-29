@@ -187,6 +187,88 @@ def atar(modelo, rehacer: bool = False) -> tuple[list[Tramo], str]:
 
 
 # --------------------------------------------------------------------------
+# El error con imagen, atado y usado (T21e), guardado
+# --------------------------------------------------------------------------
+CODIGO_ERRORES = CODIGO_ATAR + ("nudos/fisica/usar.py", "nudos/fisica/manos.py", "nudos/fisica/solidos.py")
+# Los usos que el motor ya arma (nudos/fisica/usar.py: usar_error). Con otro, el video deja el hueco del
+# error sin gastar los minutos de atarlo: la segunda tanda de T21e agrega los suyos.
+USOS_DEL_MOTOR = ("tirar-del-firme",)
+
+
+@dataclass
+class Errores:
+    """El error con imagen como lo muestra el video, a 60 cuadros por segundo y con los nodos de la
+    cuerda del video: el error atado desde la pose del paso anterior (`error`; para volver atrás, los
+    mismos cuadros al revés), el nudo terminado con el error (`terminar`) y el mismo uso con el error
+    (`mal`) y con el nudo bien hecho (`bien`). `utileria` son las mallas de lo que se usa (el poste),
+    con su nombre, y `solido`, sus datos (para encuadrarlo)."""
+    error: list
+    resaltado: tuple | None
+    terminar: list
+    mal: list
+    bien: list
+    utileria: list
+    solido: dict | None
+    medidas: dict = field(default_factory=dict)
+
+
+def errores(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = False) -> Errores | None:
+    """El error con imagen atado y usado con el motor (`animar_error`, `terminar_con_error` y `falla`
+    de nudos/animar.py, de T21e), desde lo guardado si la huella coincide. None si el nudo no tiene
+    error con imagen o si el motor todavía no lo arma (una plantilla, o un `uso` que no está en
+    USOS_DEL_MOTOR): el video deja su hueco. Atarlo toma unos 20 min en el as de guía; con
+    `solo_guardado`, None si no está guardado (lo que mide `calidad` sin atar)."""
+    from .animar import (animar_error, falla, pasos_con_error, pose_error, poses_atado, poses_con_error,
+                         terminar_con_error)
+    from .libre import TrazadoError
+    spec = modelo.spec
+    if spec.error is None or spec.error.uso not in USOS_DEL_MOTOR:
+        return None
+    try:
+        _, E = pose_error(modelo)
+    except TrazadoError:
+        return None
+    P = poses_atado(modelo)
+    huella = _huella(*[p.puntos for p in P], E.puntos, str(spec.error), _codigo(*CODIGO_ERRORES))
+    dest = carpeta_cuadros(spec.slug)
+    ruta_npz, ruta_json = dest / "errores.npz", dest / "errores.json"
+    piezas = ("error", "terminar", "mal", "bien")
+    if not rehacer and ruta_json.exists() and ruta_npz.exists():
+        info = json.loads(ruta_json.read_text(encoding="utf-8"))
+        if info.get("huella") == huella:
+            with np.load(ruta_npz) as z:
+                X = {n: [z[f"{n}{i}"].astype(float) for i in range(info["cuadros"][n])] for n in piezas}
+            res = info.get("resaltado")
+            return Errores(X["error"], None if res is None else tuple(res), X["terminar"], X["mal"], X["bien"],
+                           info["utileria"], info["solido"], info.get("medidas", {}))
+    if solo_guardado:
+        return None
+    t = time.time()
+    aviso(f"  {spec.slug}: atando el error con el motor (unos 20 min)")
+    e = animar_error(spec, modelo)
+    pasos = pasos_con_error(spec)
+    tramos = terminar_con_error(spec, modelo, pasos)
+    T = [np.asarray(tramos[0].X[0], float)] + [np.asarray(x, float) for tr in tramos for x in tr.X[1:]]
+    bien, mal = falla(spec, modelo, pasos, terminado=T[-1])
+    fallas = ([f"error: {f}" for f in e.fallas] + [f"terminado con el error: {f}" for tr in tramos for f in tr.fallas]
+              + [f"uso con el error: {f}" for f in mal.fallas] + [f"uso bien hecho: {f}" for f in bien.fallas])
+    if fallas:
+        raise VideoError(f"{spec.slug}: el error tiene fallas con el motor:\n  " + "\n  ".join(fallas))
+    X = {"error": e.X, "terminar": T, "mal": mal.X, "bien": bien.X}
+    dest.mkdir(parents=True, exist_ok=True)
+    np.savez_compressed(ruta_npz, **{f"{n}{i}": np.asarray(x, np.float32) for n in piezas for i, x in enumerate(X[n])})
+    medidas = {"mal": mal.medidas, "bien": bien.medidas, "segundos": round(time.time() - t, 1)}
+    info = {"huella": huella, "cuadros": {n: len(X[n]) for n in piezas},
+            "resaltado": None if E.resaltado is None else list(E.resaltado),
+            "utileria": list(bien.utileria), "solido": None if bien.solido is None else bien.solido.datos(),
+            "medidas": medidas}
+    ruta_json.write_text(json.dumps(info, indent=1, ensure_ascii=False, default=str), encoding="utf-8")
+    aviso(f"  {spec.slug}: el error atado en {medidas['segundos'] / 60:.0f} min "
+          f"(bien: {bien.medidas.get('termina')}; mal: {mal.medidas.get('termina')})")
+    return errores(modelo, aviso=aviso)
+
+
+# --------------------------------------------------------------------------
 # La línea de tiempo
 # --------------------------------------------------------------------------
 @dataclass

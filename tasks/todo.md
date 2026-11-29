@@ -132,6 +132,9 @@ El orden lo eligió Gabriel el 23 nov: primero las dos pruebas de concepto, en r
         - [ ] El sitio con la ficha nueva del amarre cuadrado, si Gabriel lo pide (el amarre está en `publicados.txt`)
       - [ ] La eslinga de andamio no se ata con el largo fijo: su cuerda mide lo que pide el paso 3 (131,8 d), el paso 4 dibuja 115,4, y los 16,4 d de cola de más del último paso no los sabe llevar el apretado del video. Gabriel decidió que se arregla en el motor (28 nov), sin tocar la especificación: lo hace T21e en su tanda de la eslinga, y su previa espera ese aviso
       - [ ] La segunda parte, con lo que deja T21e: los errores (el error, su falla y el paso correcto que aguanta) y la aplicación con su utilería, en sus huecos
+        - [x] El capítulo de errores del as de guía con el error atado (28 nov): el error con la ✗, el nudo terminado con él en cámara rápida, la falla con el poste, la vuelta atrás, el paso correcto con la ✓ y el bien hecho que aguanta, con la voz partida por frases; en el reel, el error y el paso correcto. El detalle, en el plan
+        - [ ] Punto de control: Gabriel ve la previa del as de guía con el capítulo de errores
+        - [ ] Los errores del amarre y los demás errores (`otros`), cuando T21e los entregue; hoy van con su hueco
         - [ ] La aplicación como la imagina Gabriel (28 nov, al ver las previas): en el as de guía, el nudo se monta en un árbol y se coloca el toldo; en el amarre cuadrado, se arma una mesa, con una pata explicada y el resto en cámara rápida. La animación es de T21e (avisada el 28 nov); la cámara rápida, el horario con la voz y la cámara, del montaje de T22b
         - [x] El as de guía ata la cumbrera del toldo a un árbol (diseño aprobado el 28 nov, en T21e): su voz dice ahora «La gaza rodea el árbol», y no «el poste» (Gabriel, 28 nov)
       - [ ] Gabriel comprueba con cuerda real la falla de cada error de los tres pilotos, antes de dibujarla
