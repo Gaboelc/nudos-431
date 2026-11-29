@@ -1230,6 +1230,9 @@ Gabriel aprobó el diseño el 28 nov, con la primera tanda en el as de guía (el
   - En 960 × 540 y 540 × 960 a 30 fps, con EEVEE a 16 muestras y la 4070 compartida con otras sesiones: de 0,6 a 1,4 s por cuadro en el estudio y de 1 a 3,8 s en el campamento. Las tarjetas, de 7 a 15 min por video, con tres o cuatro Edge a la vez.
   - El audio, a −14,3 LUFS (los reels, −14,6 y −14,5) y con el pico en −1,3 dBFS o menos.
   - Al verlas se arreglaron tres cosas: la memoria de los procesos, el volteo de la revisión y el cierre (arriba). Cada arreglo volvió a dibujar solo los cuadros que cambiaron.
+- **Al ver la previa del amarre tallado con la cámara quieta** (28 nov), Gabriel pidió dos cosas:
+  - **Palos más oscuros.** En la revisión y en el reel, el palo de arriba parecía transparente cuando corría paralelo a las tablas. Su madera, la de `escena.js` (#c8a27a), tiene casi la luminancia de la mesa del estudio (contraste 1,01), y su veta parecía las juntas. No era la profundidad de campo, el desenfoque de movimiento, el fondo ni el trazado de rayos: con palos rojos o con la mesa gris se veía macizo. Ahora los palos y todo anfitrión de madera del video van en #8a5a36 (`aspecto.PALO`, en los ajustes del estudio y del campamento, que usa `anfitrion` en `render/blender/aspecto.py`), con contraste 2,4 con la mesa del estudio y 2,1 con la del campamento (`test_los_palos_del_video_no_se_confunden_con_la_mesa`). Las fichas no cambian, porque las dibuja `render/blender/escena.py`.
+  - **Los ahorcados, apilados y por encima del firme.** El primer ahorcado pasaba por debajo del firme del ballestrinque de inicio, y los tres iban en una banda plana, uno junto al otro. Eso viene de la plantilla (el tallado de T15e), así que también está en la ficha. Se arregla en su propia sesión, con el filtro 1, y después se vuelve a dibujar la previa del amarre.
 
 #### Los repositorios sugeridos: qué se usa y por qué
 

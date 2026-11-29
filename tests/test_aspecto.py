@@ -248,6 +248,25 @@ def test_la_mesa_del_video_cubre_toda_la_cuerda_y_el_anfitrion():
     assert e["luz"]["az"] == 0.3
 
 
+def _luminancia(rgb) -> float:
+    c = np.asarray(rgb, float) / 255.0
+    c = np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+    return float(c @ [0.2126, 0.7152, 0.0722])
+
+
+def test_los_palos_del_video_no_se_confunden_con_la_mesa():
+    """Con la madera de escena.js, un palo paralelo a las tablas parecía transparente: tiene casi
+    la luminancia de la mesa del estudio. La de los palos del video se distingue de las dos mesas."""
+    contraste = lambda a, b: (max(a, b) + 0.05) / (min(a, b) + 0.05)
+    palo = _luminancia(aspecto.PALO)
+    for escena in ("estudio", "campamento"):
+        ajustes = aspecto.AJUSTES_ESCENA[escena]
+        assert ajustes["palo"] == aspecto.PALO
+        assert contraste(palo, _luminancia(ajustes["madera_claro"])) > 2.0
+    mesa = _luminancia(aspecto.AJUSTES_ESCENA["estudio"]["madera_claro"])
+    assert contraste(_luminancia((0xC8, 0xA2, 0x7A)), mesa) < 1.1
+
+
 def test_el_grano_del_video_cambia_en_cada_cuadro():
     im = Image.new("RGB", (192, 108), (128, 128, 128))
     a, b = np.asarray(aspecto.posproceso_video(im, 1), float), np.asarray(aspecto.posproceso_video(im, 2), float)

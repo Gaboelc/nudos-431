@@ -497,9 +497,9 @@ def taza(f: dict, material):
     return objeto("fondo", malla)
 
 
-def anfitrion(i, m, aspecto_nuevo):
+def anfitrion(i, m, aspecto_nuevo, palo=None):
     """Una malla de escena.js (el anfitrión): la de escena.py o, en un aspecto nuevo, con la
-    madera nueva."""
+    madera nueva, del color `palo` (sRGB 0-255) si el aspecto lo da."""
     if not aspecto_nuevo or m["rol"] not in ("madera", "testa"):
         return e.malla_generica(i, m)
     P = np.asarray(m["pos"], float).reshape(-1, 3)
@@ -514,7 +514,7 @@ def anfitrion(i, m, aspecto_nuevo):
     malla.polygons.foreach_set("use_smooth", np.ones(len(tri), dtype=bool))
     malla.update()
     malla.normals_split_custom_set_from_vertices(N_.tolist())
-    c = e.hex_lineal(m["color"])
+    c = e.hex_lineal(m["color"]) if palo is None else e.lineal(palo)
     eje = int(np.argmax(P.max(axis=0) - P.min(axis=0)))
     if m["rol"] == "testa":
         mat = e.material_liso(f"testa-{i}", c * 0.85, 0.8)
@@ -742,7 +742,7 @@ def entorno(escena, a: dict, t: dict, motor_nombre: str) -> None:
     """Todo lo que no es la cuerda: el anfitrión (t["mallas"]), la mesa, el fondo y la luz."""
     nuevo = a["malla"] == "trenza"
     for i, m in enumerate(t["mallas"]):
-        anfitrion(i, m, nuevo)
+        anfitrion(i, m, nuevo, a.get("palo"))
     if not nuevo:
         # Hoy: la mesa es un receptor de sombras sobre transparente (Cycles); EEVEE no tiene
         # receptor de sombras, así que ahí la mesa es blanca.
