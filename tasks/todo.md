@@ -44,36 +44,9 @@ Las tandas 1 a 5 están en el sitio, en `cuerda-ok` y con el filtro 1 (35 nudos 
 El orden lo eligió Gabriel el 23 nov: primero las dos pruebas de concepto, en ramas que no entran a `main`; con las dos aprobadas, la implementación, probada con los nudos piloto; y al final todos los nudos a la vez, sin tandas.
 
 - [x] T14a y T14b, las pruebas de concepto del motor y del render y el video, con los puntos de control D y E (24 nov)
-- [x] T15 Motor de física de la cuerda (XL) (28 nov; el diseño y su «Cómo se hizo», en el historial)
-  - [x] T15a La pila elegida en `nudos/fisica/` y `pyproject.toml` (S) (24 nov)
-  - [x] T15b La varilla: estiramiento, flexión y peso (la torsión, medida y fuera), con la catenaria y la elástica (M) (24 nov)
-  - [x] T15c El contacto y el roce sin atravesarse (IPC y CCD), con el cabrestante y la tabla inclinada (L) (24 nov)
-  - [x] T15d Asentar y apretar dentro de `construir` (`--motor`), con los pilotos de la fase 2 y su página de prueba (L) (24 nov)
-    - [x] Gabriel revisa en papel `build/motor/prueba.pdf` (24 nov): le gustan los terminados del as de guía y del ballestrinque, los pasos casi iguales a los de hoy se ven bien y en gris se distingue. El amarre lo quiere más apretado
-    - [x] Amarre cuadrado más apretado: los ahorcados apilados uno sobre otro, en una sola banda, en vez de uno al lado del otro. Gabriel aprobó la página de prueba (`build/ahorcados/prueba.pdf`) el 24 nov
-    - [x] Filtro 1 del amarre cuadrado otra vez, de los pasos 4 a 7 y del terminado, con la ficha nueva: aprobado por Gabriel el 24 nov (dd48d6e), y el sitio publicado con el amarre nuevo
-    - [x] Las fallas de curvatura de la vuelta de escota con el motor (radio 0,87 en el último paso, 0,85 en el error y 0,77 en el reverso), en T15f (24 nov)
-  - [x] T15e Calibrar con cuerda real: Gabriel mide la cuerda y fotografía cuatro nudos apretados (S) (28 nov)
-    - [x] Gabriel midió la cuerda y fotografió tres nudos (25 nov); `config/cuerdas.yaml` con la cuerda medida y los pilotos con ella, sin fallas
-    - [x] Punto de control: Gabriel aprobó la cuerda medida con `revision/t15e/t15e-color.pdf` (25 nov)
-    - [x] La foto del amarre cuadrado apretado: Gabriel lo ató con paracord y mandó cuatro fotos (28 nov, `entradas/t15e/amarre-cuadrado-1.jpg` a `-4.jpg`)
-    - [x] Los amarres tallados, como la foto (Gabriel, 28 nov): las vueltas en bandas pegadas a los palos, los ahorcados apretándolas contra el cruce y los ballestrinques separados del cruce. Con subagentes en paralelo (a pedido de Gabriel), en la rama `claude/amarre-tallado`
-      - [x] La página de prueba del cuadrado (`prueba-tallado`), con la foto, el de hoy y el tallado: Gabriel la aprobó el 28 nov
-      - [x] Los cuatro amarres tallados (el trazado y `tallar` con el motor, sin perder cuerda), el texto de los pasos 1 y 2 del cuadrado y su voz, y el video del cuadrado con el apretado tallado (28 nov)
-      - [x] Punto de control: Gabriel aprobó la página de los cuatro amarres y su filtro 1, con las fichas impresas con el motor (28 nov, 1bab87f). Integrados a `main` y con el sitio publicado
-  - [x] T15f `construir` usa el motor en cualquier nudo y anfitrión, comprobado con los pilotos (M) (24 nov)
-    - [x] Las mallas de todos los anfitriones, las plantillas por el motor, `referencia` y `comparar` con él, y los cuatro pilotos sin fallas (24 nov)
-    - [x] Punto de control: Gabriel revisó «Cómo se hizo T15f» en el plan (24 nov)
-  - [x] T15g La sección aplastada y la torsión en el render, con T16 (M) (25 nov)
-    - [x] El aplastado contra la madera y entre cuerdas, y la trenza con el marco sin torsión, medidos en los pilotos (25 nov)
-    - [x] Punto de control: Gabriel aprobó la página de prueba y dejó el aplastado activo (25 nov)
-- [x] T16 Las fichas se renderizan en Blender, probado con los pilotos (M) (25 nov)
-  - [x] `imprimir` dibuja con Blender, con la escena, la cámara y los nombres de three.js; `comparar` tolera el ruido de Cycles (25 nov)
-  - [x] Punto de control: Gabriel aprobó `build/blender/prueba.pdf`: Blender se ve mejor en todos los casos (25 nov)
-- [x] T17 Animación entre pasos con el modo «atar» del motor, con el as de guía y el amarre cuadrado de piloto (L) (25 nov)
-  - [x] Diseño de los caminos de la mano, aprobado por Gabriel (25 nov)
-  - [x] `prueba-atar`: los dos pilotos atados sin fallas y los 10 s en Blender (25 nov)
-  - [x] Punto de control: Gabriel aprobó los videos de prueba (25 nov)
+- [x] T15 Motor de física de la cuerda (XL) (24 al 28 nov): la pila (T15a), la varilla (T15b), el contacto y el roce (T15c), asentar y apretar dentro de `construir` (T15d), la cuerda medida y los amarres tallados (T15e), el motor en cualquier nudo y anfitrión (T15f) y la sección aplastada y la torsión en el render (T15g, con T16). El diseño, su «Cómo se hizo» y lo que decía esta lista de cada subtarea, en el historial
+- [x] T16 Las fichas se renderizan en Blender, probado con los pilotos (M) (25 nov): Gabriel aprobó `build/blender/prueba.pdf`. El detalle, con lo que decía esta lista, en el historial
+- [x] T17 Animación entre pasos con el modo «atar» del motor, con el as de guía y el amarre cuadrado de piloto (L) (25 nov): Gabriel aprobó los videos de prueba. El detalle, con lo que decía esta lista, en el historial
 - [ ] T18 Videos: horizontal en 4K a 60 fps y 68 Mbps (YouTube, y una copia en 1080p en el visor) y vertical en 1080 × 1920 a 60 fps (Instagram), con los pilotos (M)
   - [x] Diseño en el plan, con el costo de render medido (25 nov)
   - [x] Punto de control: Gabriel aprobó el diseño y respondió sus cuatro preguntas (25 nov)

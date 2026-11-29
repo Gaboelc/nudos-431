@@ -181,75 +181,20 @@ D5 entorno ──► T1 spec v0 + generador libre (as de guía)
 
 El detalle de cada tarea cerrada (diseño, «Cómo se hizo», ramas y commits) está en `tasks/historial.md`. No hace falta leerlo entero: busca con `grep` el bloque de la tarea que se parece a la tuya.
 
-- **Fase 1, el as de guía de principio a fin (T1 a T4; puntos de control 1 y A):** la especificación v0, la escena 3D compartida y el visor publicado, las imágenes de impresión con el error común y las vistas finales, y la ficha con QR.
+- **Fase 1, el as de guía de principio a fin (T1 a T4; puntos de control 1 y A):** la especificación v0, la escena 3D compartida y el visor publicado, las imágenes de impresión con el error común y las vistas finales, y la ficha con QR. El prototipo del as de guía se portó entero a `nudos/`, `render/` y `sitio/`; lo que pasó adónde, en el historial.
 - **Fase 2, piloto por tipo de nudo (T5 a T7c; puntos de control 2 y B, 11 nov):** el anfitrión con el ballestrinque sobre el poste (T5), dos cuerdas con la vuelta de escota (T6), alternativas y precauciones (T6b), la plantilla del amarre cuadrado sobre la cruz (T7), las mejoras del render (T7b) y el nudo terminado apretado (T7c). T8, la cabeza de turco sobre el tubo, quedó provisional: Gabriel la deja para el final, y nada nuevo usa su tubo ni su plantilla.
 - **Fase 3 (T9 y T10; punto de control C):** la skill `nudo-nuevo`, con su corrida dorada a ciegas, y `python -m nudos estado`, con el registro de filtros.
 - **Fase 4, tandas 1 a 4 (12 a 18 nov):** 32 nudos en el sitio, en `cuerda-ok` y con el filtro 1. Entraron los anfitriones destorcedor, estaca, palos y cabo, las plantillas del amarre diagonal, el redondo, el trípode, el refuerzo de cabo, el adujado y el puño de mono, y el formato llegó a la v1.9 (la v1.10, el 23 nov, es `dos_firmes` en una cuerda, para el cordino del prusik). Gabriel cerró el punto de control de la tanda 4 el 23 nov. Desde el 17 nov, construir usa todos los núcleos (`nudos/procesos.py`), y desde el 22 nov `referencia` y `comparar` comprueban en una línea que un cambio no mueve los nudos hechos.
 - **Gastar menos tokens (15 y 22 nov):** los borradores van con esfuerzo medio y usan `diagnostico` y `ampliar` en vez de scripts propios; el plan se separó del historial. Las reglas que siguen vigentes están en `CLAUDE.md`.
+- **El plan y `CLAUDE.md` más cortos (29 nov):** lo cerrado que quedaba en el plan y en la lista pasó al historial, salvo T18, T21 y T22, que esperan a que cierren T21e y T22b; el detalle de las órdenes pasó de `CLAUDE.md` a `docs/comandos.md`.
 
 ### Fase 4: producción de los 30 nudos restantes
 
-Cada nudo es una tarea pequeña con la misma definición de terminado. Se trabaja por tandas agrupadas por tipo de generador, para reutilizar lo construido en el piloto.
-
-| Tanda | Tipo | Nudos |
-|---|---|---|
-| 1 | Libres, una cuerda | simple, ocho, ocho doble, as de guía español, mariposa alpina, margarita, arnés de hombre, silla de bombero (requiere D1) |
-| 2 | Libres, dos cuerdas o dos extremos | rizo, pescador, pescador doble, nudo aguja (el del manual de la Tropa) |
-| 3 | Sobre anfitrión | ballestrinque doble (*rolling hitch*), leñador o vuelta de braza, media llave y dos cotes, fugitivo, tensor (*trucker's hitch*), tensor ajustable (*tautline hitch*, sobre una estaca), constrictor, nudo de liberación rápida (*mooring hitch*), presilla de alondra, prusik |
-| 4 | Plantillas | amarre redondo, amarre diagonal, amarre trípode, refuerzo de cabo, adujado, puño de mono |
-| 5 | Anfitriones especiales | eslinga de barril, eslinga de andamio (requiere D1), vuelta de cornamusa (*cleat hitch*, sobre una cornamusa) |
-
-El ocho doble, el tensor ajustable y la vuelta de cornamusa se agregaron el 9 de noviembre de 2026: no estaban en la lista original y Gabriel los sumó a `entradas/`.
+Las cinco tandas están cerradas. Sus tablas (los nudos de cada tanda y la carpeta de `entradas/` de cada uno) y lo que pedía el punto de control de cada tanda están en el historial.
 
 **Entradas de cada nudo.** Desde el 9 de noviembre de 2026, cada nudo tiene en `entradas/` una carpeta con el nombre de su especificación. Si hay varios métodos, cada uno va en una subcarpeta. Si la entrada es una página del manual de la Tropa, la carpeta solo tiene un `fuente.md` que dice cuál. `entradas/LEEME.md` lo explica.
 
-| Nudo | Tanda | Carpeta en `entradas/` |
-|---|---|---|
-| As de guía | T1 | `as-de-guia` |
-| Ballestrinque | T5 | `ballestrinque/con-el-chicote`; también `con-dos-gazas` y `con-dos-cotes`, otros métodos |
-| Vuelta de escota | T6 | `vuelta-de-escota` |
-| Amarre cuadrado | T7 | `amarre-cuadrado` |
-| Cabeza de turco | T8 | `cabeza-de-turco` |
-| Simple | 1 | `simple` |
-| Ocho | 1 | `ocho` |
-| Ocho doble | 1 | `ocho-doble` |
-| As de guía español | 1 | `as-de-guia-espanol` |
-| Mariposa alpina | 1 | `mariposa-alpina` |
-| Margarita | 1 | `margarita` |
-| Arnés de hombre | 1 | `arnes-de-hombre` |
-| Silla de bombero | 1 | `silla-de-bombero` |
-| Rizo | 2 | `rizo` |
-| Pescador | 2 | `pescador` (apunta a la página 01 del manual de la Tropa) |
-| Pescador doble | 2 | `pescador-doble` |
-| Nudo aguja | 2 | `nudo-aguja` (apunta al manual de la Tropa) |
-| Ballestrinque doble | 3 | `ballestrinque-doble` (apunta al manual de la Tropa) |
-| Leñador o vuelta de braza | 3 | `vuelta-de-braza` |
-| Media llave y dos cotes | 3 | `media-llave-y-dos-cotes` |
-| Fugitivo | 3 | `fugitivo` |
-| Tensor (*trucker's hitch*) | 3 | `tensor` |
-| Tensor ajustable (*tautline hitch*) | 3 | `tensor-ajustable` |
-| Constrictor | 3 | `constrictor/con-el-chicote`, `constrictor/torciendo` |
-| Nudo de liberación rápida (*mooring hitch*) | 3 | `nudo-de-liberacion-rapida` |
-| Presilla de alondra | 3 | `presilla-de-alondra/con-el-chicote`, `presilla-de-alondra/con-gazas` |
-| Prusik | 3 | `prusik` |
-| Amarre redondo | 4 | `amarre-redondo` |
-| Amarre diagonal | 4 | `amarre-diagonal` |
-| Amarre trípode | 4 | `amarre-tripode` |
-| Refuerzo de cabo | 4 | `refuerzo-de-cabo` |
-| Adujado | 4 | `adujado` |
-| Puño de mono | 4 | `puno-de-mono` |
-| Eslinga de barril | 5 | `eslinga-de-barril` |
-| Eslinga de andamio | 5 | `eslinga-de-andamio` |
-| Vuelta de cornamusa | 5 | `vuelta-de-cornamusa` |
-
 Las páginas de `_manual-tropa/` sirven de entrada adicional para los nudos que pide la Tropa. Lo que llegó y no se usa está en `_descartadas/`.
-
-Después de cada tanda hay un punto de control:
-- Todos los nudos de la tanda están publicados.
-- Toda la suite pasa, sin regresiones en los nudos anteriores.
-- Revisión contigo.
-
-**Qué se puede paralelizar:** los borradores de especificación, con subagentes. Los filtros humanos no se pueden paralelizar y marcan el ritmo real.
 
 **Cómo entra un nudo nuevo.**
 - **Sin código nuevo:** su sesión escribe el borrador con la skill `nudo-nuevo` (esfuerzo medio), Gabriel revisa la hoja, el nudo pasa a `modelado` y entra a `main`.
@@ -323,24 +268,7 @@ Después de cada tanda hay un punto de control:
 
 ### Fase 5: render en Blender, motor de física y videos (propuesta, 23 nov)
 
-**De dónde sale.** Gabriel vio los reels de elasthic y su paquete *Studio in a Folder* (Patreon), y pidió evaluar si sirve para el libro: mejores imágenes, una cuerda menos tiesa (sobre todo al ahorcar los amarres) y un video de cómo atar cada nudo.
-
-**Qué es el paquete** (según `00_Start_Here.pdf` y `10_Cheat_Sheet.pdf`, la muestra gratis, v1.1):
-- Un método de dirección de arte y un estudio de código: un agente como Claude Code escribe Python para Blender, Blender renderiza cada cuadro con Cycles y un comando arma cada película con ffmpeg. Nada es video generado con IA.
-- Trae 11 volúmenes (unas 800 páginas), 15 skills, 8 películas de productos y 24 estilos. Su método pasa por puertas: el brief, un cuadro final aprobado (*hero frame*), una prueba de 10 segundos en movimiento y el máster. Una de sus revisiones es mirar el cuadro en gris, como las fichas.
-- Pide Blender 5.2, Python 3.11 y ffmpeg con libx264, y está probado en Windows 11 con una NVIDIA RTX. Esta computadora tiene los tres (Blender 5.2.0 LTS, ffmpeg 9.1 y la RTX 4070).
-- **Licencia:** lo que se hace con él es de quien lo compra, también para trabajo pagado; el paquete es solo para esa persona. Así que su código y su texto no entran a este repositorio, que es público. Si se compra, vive en una carpeta fuera de git y se usa como referencia.
-- **Lo que no hace:** no simula cuerdas ni nudos. Sus películas son de productos rígidos.
-
-**Qué resuelve y qué no.**
-- **La cuerda tiesa no es del render, es de la geometría.** Un nudo de plantilla no se aprieta nunca (`nudos/apretar.py`): la plantilla traza las vueltas y los ahorcados con su forma ideal, y en `modelo.json` del amarre cuadrado `apretado` es `None`. En Blender se vería mejor iluminado, pero igual de tieso. Eso es T15, el motor de física de la cuerda, y mejora a la vez el visor, las fichas y los videos.
-
-**Lo que mostraron las pruebas de concepto (23 nov).** Están en dos ramas que no entran a `main`, cada una con su `LEEME.md`:
-- **`poc/blender`:** las imágenes de la ficha en Blender tardan unos 3 s cada una a 300 ppp en la RTX 4070, y en gris se leen tan bien como las de hoy. Un video de 10 s del amarre, en 1280 × 720, tarda 19 minutos.
-- **`poc/cuerda-ajustada`:** apretar con `apretar()` llega a un 7 % y después cambia un cruce o pasa el límite de curvatura, porque acerca cada punto al medio de sus vecinos en vez de tirar de los extremos. Cambiar las medidas de la plantilla da un amarre menos tieso, con las mismas secuencias, pero no arregla el lazo de delante ni le da cintura a los ahorcados. Gabriel lo vio y pidió un motor de física (23 nov), lo mejor posible.
-- **Las imágenes de las fichas** sí pueden mejorar mucho con Cycles: luz suave, sombras de contacto reales y la trenza con relieve. Es T16.
-- **Los videos son lo nuevo y lo más difícil.** Hoy cada paso es una pose fija. Animar es calcular cómo se mueve la cuerda entre un paso y el siguiente sin atravesarse, y eso es nuestro, no del paquete. Es T17, y el video armado es T18.
-- **El visor sigue en three.js.** Blender no corre en el navegador. Lo que el visor gana es la geometría de T15 y, en T18, el video.
+De dónde salió esta fase (los reels de elasthic y su paquete *Studio in a Folder*), qué es ese paquete y lo que mostraron las primeras pruebas de concepto (23 nov) están en el historial.
 
 **Decisiones de esta fase.**
 1. **La geometría se sigue calculando en `nudos`.** Blender solo lee `build/<slug>/modelo.json` y dibuja. La especificación sigue siendo la fuente de verdad y las comprobaciones de cruces no cambian.
@@ -371,39 +299,13 @@ Cerrada el 28 nov, con los amarres tallados de T15e: Gabriel aprobó el filtro 1
   - El error con el motor también salta sin orden: con `SEPARA_TREPA` 1,1 tenía un cruce de más en el paso 5. Si cambia el firme, hay que construirlo con el motor (`--motor construir amarre-cuadrado`).
   - La curvatura de la comprobación (`curvatura_min` con `ventana=1`) compara cada tramo con el que está dos más allá, así que no ve un zigzag de dos nodos, que deja esos dos tramos paralelos. Por eso el asentado de respaldo (`libre.asentar_o_relajar`) no saltó con el firme en zigzag (28 nov): un nodo quedaba 0,26 d fuera de la recta de sus vecinos, cuando lo normal con el motor es menos de 0,08. Una medida nodo a nodo lo vería.
 
-#### T16: Las fichas se renderizan en Blender
+#### T16: Las fichas se renderizan en Blender (cerrada)
 
-**Descripción:** D10 salió a favor (24 nov). `python -m nudos imprimir` dibuja con Blender los pasos, el error junto al paso correcto y el nudo terminado por delante y por detrás, y `ficha` las sigue armando con Edge. Se prueba con los nudos piloto; las fichas de todos los nudos se rehacen en T19.
-- **Los nombres** («Firme», «Chicote» y los de cada cuerda) salen de la misma regla que hoy (`nombresDe` en `render/escena.js`), no del primer punto que se ve, como en T14b: en el amarre, hoy va solo «Chicote».
-
-**Criterios de aceptación:**
-- [ ] Imprimir dos veces da las mismas imágenes, o diferencias que `comparar` declara ruido. Cycles con semilla fija y un solo denoiser; si la GPU no repite el resultado bit a bit, `comparar` gana una tolerancia documentada.
-- [ ] Las fichas siguen cabiendo y se leen en gris.
-- [ ] Gabriel revisa en papel las fichas de los pilotos.
-
-**Dependencias:** el punto de control E (D10) y T15; T15g se hace junto con esta. **Tamaño:** M, más el tiempo de render de unos 40 nudos: de 8 a 12 s por imagen a 256 muestras (T14b).
-
-**Cómo se hizo T16 y T15g (25 de noviembre de 2026; Gabriel aprobó la página de prueba el mismo día):**
-- **three.js arma, Blender dibuja.** La escena sigue saliendo de `render/escena.js`: Edge la arma como siempre (la cámara, el encuadre de `pose()` y los nombres de `nombresDe` y `colocarNombres`), y la función nueva `exportar()` la devuelve como datos: la matriz de la cámara, el eje de cada cuerda (los puntos de la curva de Catmull-Rom que usa el tubo) con sus tramos (base, resaltado y remate) y las demás mallas (el anfitrión, las tapas y los dedos), ya en coordenadas del mundo y con el papel de su material (`userData.rol`: madera, testa, metal, plástico…). Edge saca además una captura con solo los nombres, sobre fondo transparente (`window.soloNombres()`). Así los nombres, el encuadre y todos los anfitriones son los mismos que hoy sin escribir nada dos veces, y el visor no cambia (solo gana los `userData` y `exportar`; el sitio no se republicó).
-- `nudos/blender.py` arma la malla de cada cuerda desde su eje (32 lados, la UV de la trenza un mosaico cada π diámetros, el material de cada tramo) y llama a Blender una vez por nudo con todas sus imágenes (`render/blender/escena.py`, la escena de T14b: Cycles con OptiX, 256 muestras, la trenza de escena.js con relieve, luces de área, la mesa como receptor de sombras, vista «Standard» con exposición −0,55). Después pone el render sobre blanco y los nombres encima. `imprimir` dibuja así por omisión; `NUDOS_RENDER=threejs` vuelve a three.js, y la suite lo usa salvo `tests/test_blender.py`. Blender se encuentra solo en su carpeta de Windows o con `NUDOS_BLENDER`.
-- **Tiempos (RTX 4070):** de 33 a 53 s por nudo piloto, con Edge y el arranque de Blender: unos 4 s por imagen. Los 36 nudos, unos 25 minutos.
-- **Imprimir dos veces:** con la semilla fija y el denoiser (OpenImageDenoise) en la CPU, quedan unos 80 píxeles sueltos del fondo con 1 nivel de diferencia: la tarjeta no repite bit a bit. `referencia` anota el render en `render.txt`, y `comparar` cuenta como igual, y lo dice aparte, una imagen que difiere en hasta 2 niveles y en no más del 0,5 % de sus píxeles, si las dos carpetas se dibujaron con Blender (`RUIDO_NIVELES`, `RUIDO_PIXELES`). Avisa si una se dibujó con Blender y la otra con three.js.
-- **T15g, la sección aplastada:** donde el eje de una cuerda queda a menos de un diámetro de otra, o a menos de un radio de la madera, la sección se aplana contra el plano de contacto y se ensancha de lado, con la misma área (`APLASTAR`). **Medido en los pilotos con el motor:** entre cuerdas nunca pasa, porque el motor las deja a 1,02 diámetros como mínimo (la barrera las separa antes de 0,95); contra la madera se aplasta hasta un 7 % del radio (el ballestrinque y el amarre, por la diferencia entre el palo de 64 lados de three.js y el del motor). En la hoja de T15g de la página de prueba, ni ampliado tres veces se distingue de la cuerda redonda.
-- **T15g, la torsión:** la trenza sigue el marco sin torsión del motor (`marco_paralelo`, que empieza lo más cerca de +z). Con el chicote suelto la cuerda no guarda torsión (T15b), así que es el mismo transporte paralelo que ya hacía three.js: no hay nada nuevo que se vea.
-- **Las fichas:** `python -m nudos --motor ficha <slug>` de los cuatro pilotos arma su pliego con las imágenes de Blender.
-- **La página de prueba:** `python -m nudos prueba-blender` deja `build/blender/prueba.pdf`: cada imagen de la ficha de los cuatro pilotos con three.js junto a la de Blender, las dos con la cuerda del motor, en color y en gris, al 76 %, y la hoja de T15g.
-- **Punto de control (Gabriel, 25 nov):** Blender se ve mejor que three.js en todos los casos, y el aplastado queda activo (`APLASTAR = True`).
+Cerrada el 25 nov, con T15g: `imprimir` dibuja con Blender (Cycles) la escena, la cámara y los nombres que arma three.js en Edge, con la sección aplastada activa (`APLASTAR = True`), y `comparar` tolera el ruido de Cycles. Gabriel aprobó la página de prueba (`prueba-blender`). Tarda unos 4 s por imagen (los 36 nudos, unos 25 min), y las fichas de todos los nudos se rehacen en T19. El diseño y su «Cómo se hizo», con el de T15g, están en el historial.
 
 #### T17: Animación entre pasos (cerrada)
 
-Cerrada el 25 nov: Gabriel aprobó los 10 s de prueba del as de guía y del amarre. El diseño y su «Cómo se hizo» están en el historial. La orden es `python -m nudos prueba-atar`. Lo que dejó abierto para T18:
-- **El amarre dura 94 s,** no 40. La mano recoge y vuelve a dar en cada paso los 20 d de cola que la ficha deja sobre la mesa, y no puede ir a más de 10 d/s, que es un nodo por cuadro. Para acortarlo, la mano puede llevar la cola o dar dos nodos por cuadro.
-- **Quedan saltos de un cuadro:**
-  - 0,6 d en la gaza pequeña del as de guía, porque el lazo nace apretado.
-  - De 0,3 a 0,8 d en la punta del amarre, cuando la mano se zafa de un contacto.
-- **El encuadre del as de guía** incluye el firme hasta el borde, así que el nudo queda chico y a un lado.
-- **Falta el nudo terminado apretado** al final del video (punto 6 del diseño).
-- **Una marca oscura chica sobre la mesa** en el video del amarre, sin revisar: puede ser una malla de la escena exportada.
+Cerrada el 25 nov: Gabriel aprobó los 10 s de prueba del as de guía y del amarre. La orden es `python -m nudos prueba-atar`. El diseño, su «Cómo se hizo» y lo que dejó abierto para T18 (que T18 resolvió) están en el historial.
 
 #### T18: Videos
 
@@ -1852,12 +1754,3 @@ Va después de la fase 5 (Gabriel, 23 nov): las fichas del libro salen con la cu
 
 - **D3 y D8:** las decisiones previas que siguen abiertas.
 - **D7:** si la dirigencia de la Tropa participa en la revisión de su anexo y en conseguir probadores.
-
-## Lo que se reutilizó del prototipo
-
-El prototipo del as de guía se portó completo y la carpeta `prototipo/` se borró al cerrar T3. Sigue en el historial de git:
-
-- **`knot.py`:** el generador libre (trazado, cruces, elevación a 3D, relajación y validación). Pasó a `nudos/` en T1.
-- **`render.py`:** el render de verificación en numpy. Pasó a `nudos/hoja.py` en T1.
-- **`viewer.template.html` y `build_viewer.py`:** la escena three.js y el visor. Pasaron a `render/escena.js` y `sitio/` en T2.
-- **`shoot.py`:** el render con Chrome sin interfaz. Pasó a `nudos/imprimir.py` en T3.
