@@ -2406,14 +2406,20 @@ def animar_largo(A: PoseVideo, B: PoseVideo, solido=None, buscar=None) -> Animad
     función de `_mapa_pose`), en el mapa del anfitrión."""
     import time
 
+    from .anfitrion import Tablon
     from .cruces import secuencia_obtenida
     from .fisica.atar import comprobar, recta, seguir
     t0 = time.time()
+    # Sobre el tablón (la eslinga de andamio), la guía va en su mapa, para que ninguna recta lo
+    # atraviese (T21e, nudos/guia_mapa.py).
     # Si la punta no pasa por ningún cruce nuevo, la mano la lleva y todo va guiado nodo a nodo;
     # con un anfitrión no, que la recta lo atravesaría.
     # Si el firme forma una gaza, se forma volteando una bolsa (sin un anfitrión, que la bolsa no
     # conoce); si no, lo que cambia va guiado nodo a nodo.
-    if B.modo == "punta" and (B.enhebra or solido is not None):
+    if isinstance(solido, Tablon):
+        from .guia_mapa import tramo as tramo_mapa
+        tr = tramo_mapa(A, B, solido)
+    elif B.modo == "punta" and (B.enhebra or solido is not None):
         tr = _tramo_largo_enhebrar(A, B, solido)
     else:
         tr = ((_tramo_largo_gaza(A, B) if B.modo == "firme" and solido is None else None)
