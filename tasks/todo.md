@@ -111,7 +111,7 @@ El orden lo eligió Gabriel el 23 nov: primero las dos pruebas de concepto, en r
             - [x] Las fichas y las poses con la gaza alrededor del tronco, el apoyo, el ancla del firme y rodear el tronco (`nudos/practica.py`, `tests/test_practica.py`)
             - [x] El toldo: doblado en la tierra, levantado, extendido sobre la cumbrera y tenso (probado sobre una cumbrera quieta)
             - [x] La escena entera con el motor y su previa (`prueba-falla`): sin fallas, brincos, picos ni temblores (29 nov)
-            - [ ] Punto de control: Gabriel revisa la previa del as de guía en el árbol
+            - [x] Punto de control: Gabriel aprobó la previa del as de guía en el árbol (29 nov: «I like it»)
           - [ ] La mesa: la pata explicada como en el video y lo demás en cámara rápida, con movimientos rígidos
         - [ ] Antes, el paso a paso de la eslinga con el largo fijo: la cuerda del video mide lo que pide el paso 3 (131,8 d) y el 4 dibuja 115,4, así que al terminar sobran 16,4 d de cola que el apretado del video no sabe llevar. Se arregla en el motor, solo en el modo «atar» (Gabriel, 28 nov: «En el motor»; la ficha, publicada, no cambia). Cuando se ate sin fallas en `comprobar` ni en `calidad`, avisarle a T22b
           - [x] La cuerda alcanza para la punta de la ficha, los cruces van en el mapa del tablón y la cola no necesita apretado (28 nov)
