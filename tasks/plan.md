@@ -1452,12 +1452,12 @@ Recomiendo la medida de la escena en todos: con la de la ficha se ven falsos.
 3. **Los demás lugares,** por cuántas escenas tienen: la tienda (8), el resto del comedor (6), la leña (5), el asta (4), los árboles (3), el resto de la cocina (2: el balde en el poste y el saco), y el fogón, el arroyo y el almacén (1 cada uno). Cada lugar con su página de prueba.
 
 **Las descargas** (Poly Haven, CC0), por etapa. Las medidas son las de 2K, salvo la corteza, en 4K:
-- **Para los pilotos** (unos 90 MB):
+- **Para los pilotos** (unos 70 MB):
   - `bark_bluegum`, la corteza de los árboles: el eucalipto blanco de los árboles del fondo, en 4K por las tomas de cerca del nudo (39 MB: el color, el relieve, la aspereza y la altura). Reemplaza a `eucalyptus_bark`, que es una corteza fibrosa. **Bajada el 28 nov,** con permiso de Gabriel, en `config/recursos.yaml`;
   - `book_pattern`, el tejido de las lonas: una lona de algodón de trama gruesa, solo su relieve, su aspereza y su altura (4 MB). El color lo pone el material, así que sirve para el toldo, la tienda y la lona de la leña. **Bajada el 28 nov,** como la corteza;
-  - `leafy_grass`, la tierra de cerca (34 MB);
-  - `grass_bermuda_01`, las matas de pasto (5 MB);
-  - `pot_enamel_01`, las ollas de peltre (6 MB).
+  - `leafy_grass`, la tierra de cerca: el color, el relieve, la aspereza y la altura en 2K (16 MB);
+  - `grass_bermuda_01`, las matas de pasto: el modelo en glTF, con sus texturas en 2K (5 MB);
+  - `pot_enamel_01`, las ollas de peltre: el modelo en glTF, con sus texturas en 2K (6 MB).
 - **Para los demás** (unos 140 MB):
   - `Lantern_01`, el farol (3 MB);
   - `stone_fire_pit`, el fogón (10 MB);
@@ -1502,7 +1502,7 @@ Recomiendo la medida de la escena en todos: con la de la ficha se ven falsos.
 1. El diseño: el catálogo, la tierra, las tres maneras de hacer cada objeto y el orden. Lo aprueba cuando esté todo cambiado (28 nov: «primero terminemos de cambiar todo y luego lo apruebo»).
 2. El as de guía: **decidido el 28 nov,** la cumbrera (a). T21e lo anotó en su plan (commit 0afeeb7).
 3. Los nueve nudos cuya escena pide otra medida que su ficha: si la escena va con su propia medida, como recomiendo en los nueve, o con la de la ficha.
-4. Las descargas de los pilotos: `bark_bluegum` y `book_pattern`, **bajadas el 28 nov.** Faltan `leafy_grass`, `grass_bermuda_01` y `pot_enamel_01` (unos 45 MB).
+4. Las descargas de los pilotos: `bark_bluegum` y `book_pattern`, **bajadas el 28 nov.** Faltan `leafy_grass`, `grass_bermuda_01` y `pot_enamel_01` (unos 27 MB, medidos en el sitio de Poly Haven).
 5. La bandera del asta: **decidido el 28 nov,** la de Costa Rica (la civil, con sus cinco franjas y sin el escudo).
 6. La pañoleta del grupo: **la escaneó Gabriel el 28 nov** (`entradas/_utileria/panoleta-431.jpg`, fuera de git).
    - Es roja, con un ribete azul de unos 2 cm y, en la punta de atrás, un cuadro blanco con el emblema bordado del grupo.
