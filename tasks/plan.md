@@ -1523,6 +1523,30 @@ Recomiendo la medida de la escena en todos: con la de la ficha se ven falsos.
    - Va el toldo **arena** (172, 152, 112), la lona cruda: es el que mejor se lee contra el pasto y los árboles, se ve natural, y la cuerda oscura del video resalta sobre él. La verde oliva se perdía en el pasto, la terracota se veía menos natural y la azul, de plástico.
    - La tienda sigue caqui y la lona de la leña, café.
 
+**La base** (28 nov, noche): el código de la utilería, hecho desde el prototipo.
+- **`nudos/utileria.py`** (numpy, sin Blender):
+  - el catálogo (`TIPOS`) y sus constructores (`arbol`, `palo`, `poste`, `tabla`, `olla`, `taza` y `ojal`): cada objeto con su nombre, sus datos en d y, si lo toca la cuerda, su forma de choque;
+  - las formas de choque como datos (`Choque`: cilindro, revolución, toro, barrido y extrusión), con `Choque.solido(adentro)`, que da el `Solido` del motor metido `adentro` d (el toro y el barrido, con su malla propia), y `Lugar.choques()`, las de un lugar por nombre, para T21e;
+  - los lugares de los pilotos (`comedor` y `cocina`), con el foco de sus escenas, dónde van las matas, la toma de referencia que fija el sol del lugar y las tomas de la prueba. La mesa lleva los nombres y el orden de T21e (de `pata-1` a `travesano-corto-2`);
+  - el tronco (`Tronco`): en la franja del nudo (±15 d) es justo el cilindro del motor, con el eje vertical por su pie. Fuera de ella vuelven de a poco la inclinación, la curva, lo disparejo y las raíces. Lo usa Blender, y la suite comprueba la franja;
+  - el toldo quieto (`toldo`, la relajación en numpy, que con `bincount` tarda 2 s y no 20) y la uv de sus ojales (`uv_ojales`, como los pone T21e);
+  - `apretado(slug)`: el nudo apretado de la ficha, construido con el motor y guardado en `build/utileria/apretados/` con una huella de la especificación y del código. El amarre cuadrado tarda unos 2 min la primera vez. El `modelo.json` de `build/` puede ser viejo: el de A: (24 nov) tenía 2314 nodos, y el de hoy, con el tallado, 2169;
+  - `preparar(lugar, carpeta)`: comprueba las cinco descargas (`recurso`, que dice de dónde bajar la que falte), hace las mallas de numpy (las cuerdas con la trenza, la lona y las copias) y da el lugar para Blender, con el aspecto del campamento con el sol del lugar (`aspecto_de`).
+- **`render/blender/utileria.py`**: `armar(escena, a, lugar, carpeta)` arma el lugar en una escena vacía: el mundo del campamento, la tierra calibrada con `leafy_grass`, los objetos, las cuerdas de utilería, las matas y las hojas. Los palos llevan el `material_rollizo` gris de los palos del video. `main()` dibuja las tomas de la prueba.
+- **`python -m nudos prueba-utileria [lugar ...] [--rapido]`** arma la página en `build/utileria/prueba.pdf` (está en CLAUDE.md).
+- **Las pruebas** (`tests/test_utileria.py`, 10, en 26 s):
+  - el catálogo y los nombres de la mesa;
+  - las juntas, solo con giros;
+  - el tronco en la franja del nudo;
+  - el toldo tenso sobre la cumbrera;
+  - los ojales y las formas de choque;
+  - con Blender, el comedor armado.
+- **Para T22b:** en las escenas del campamento, el video llama `utileria.armar` en vez de `mesa_madera` y `mundo_campamento`, con el aspecto del lugar (su `hdri_giro`), así que el sol queda igual en todas las escenas del lugar. `carpeta` es donde se escribe un momento el cuadro de la calibración.
+- **Lo que cuesta:**
+  - las mallas, 11 s con la copia ya guardada;
+  - en Blender, el comedor se arma en 10 s y la cocina en 4;
+  - cada toma de 1080p con EEVEE a 32 muestras, de 1 a 2,5 s.
+
 #### Los repositorios sugeridos: qué se usa y por qué
 
 - **lygia (sí, en la web):** va en el visor (el relieve de la trenza en GLSL, el ruido y el tramado) y en las tarjetas animadas del video, que dibuja Edge.

@@ -1,0 +1,142 @@
+"""La utilería de «En la práctica» (T22c): el catálogo, los lugares de los pilotos, las formas de choque
+para el motor y, con Blender, el comedor armado."""
+import math
+
+import numpy as np
+import pytest
+
+from nudos import blender
+from nudos import utileria as u
+
+
+@pytest.fixture(scope="module")
+def lugares():
+    return {c: u.lugar(c) for c in u.PILOTOS}
+
+
+def test_los_lugares_de_los_pilotos_usan_el_catalogo(lugares):
+    for l in lugares.values():
+        nombres = [o.nombre for o in l.objetos]
+        assert len(nombres) == len(set(nombres)), l.clave
+        assert all(o.tipo in u.TIPOS for o in l.objetos)
+        assert l.focos and l.tomas and l.hierba
+        assert all(len(f) == 3 for f in l.focos.values())
+
+
+def test_la_mesa_lleva_los_nombres_y_el_orden_del_motor(lugares):
+    l = lugares["cocina"]
+    for n in ("pata-1", "pata-2", "pata-3", "pata-4", "travesano-largo-1", "travesano-largo-2",
+              "travesano-corto-1", "travesano-corto-2"):
+        assert l.objeto(n).choque.tipo == "cilindro"
+    # El orden de T21e: pata-1 (−69, −44) es la que se explica, con travesano-largo-1 en y < 0.
+    assert l.objeto("pata-1").datos["a"][:2] == [-69.0, -44.0]
+    assert l.objeto("pata-2").datos["a"][:2] == [69.0, -44.0]
+    assert l.objeto("pata-3").datos["a"][:2] == [-69.0, 44.0]
+    assert l.objeto("travesano-largo-1").datos["a"][1] < 0 < l.objeto("travesano-largo-2").datos["a"][1]
+
+
+def test_las_juntas_de_la_mesa_son_giros_sin_espejo(lugares):
+    _, slug, _, matrices = lugares["cocina"].copias[0]
+    assert slug == "amarre-cuadrado" and len(matrices) == 8
+    for M in matrices:
+        R = np.asarray(M)[:3, :3]
+        assert np.allclose(R @ R.T, np.eye(3), atol=1e-9)
+        assert np.linalg.det(R) == pytest.approx(1.0)
+
+
+def test_en_la_franja_del_nudo_el_tronco_es_el_cilindro_del_motor(lugares):
+    a = lugares["comedor"].objeto("arbol-a")
+    c = a.choque.datos
+    T = u.Tronco(a.para_blender())
+    th = np.linspace(0, 2 * math.pi, 180, endpoint=False)
+    for z in np.linspace(c["centro"][2] - u.FRANJA, c["centro"][2] + u.FRANJA, 7):
+        ex, ey = T.eje(z)
+        assert math.hypot(float(ex) - c["centro"][0], float(ey) - c["centro"][1]) < 1e-9
+        # La corteza no se sale más de 0,3 d del cilindro (lo acordado con T21e).
+        assert np.abs(T.radio(th, z) - c["radio"]).max() < 0.3
+    # Lejos del nudo el tronco ya no es redondo, y al pie se abre en raíces.
+    R = T.radio(th, 600.0)
+    assert R.max() - R.min() > 0.3
+    assert T.radio(th, 0.0).mean() > 1.3 * c["radio"]
+
+
+def test_el_toldo_queda_tenso_en_rombo_sobre_la_cumbrera(lugares):
+    z = lugares["comedor"].lona
+    c = z["cumbrera"]
+    X, caras, uv = u.toldo(z["esquinas"], z["lado"], 15, c, z["ancho"], pasos=400)
+    G = X.reshape(15, 15, 3)
+    assert np.allclose([G[0, 0], G[14, 0], G[14, 14], G[0, 14]], z["esquinas"])
+    sobre = (np.abs(X[:, 1] - c["y"]) < c["r"]) & (X[:, 0] > c["x0"]) & (X[:, 0] < c["x1"])
+    assert (X[sobre, 2] >= c["z"] - 1e-6).all()
+    assert caras.shape == (14 * 14, 4) and uv.shape == (225, 2)
+    # Tenso: de una esquina de los lados a la otra, por la cumbrera, el camino casi da la diagonal de
+    # la tela (con las esquinas a 190 d, como se acordó primero, sobraban 40 cm y colgaba como vela).
+    cumbre = np.array([0.0, 0.0, c["z"]])
+    camino = sum(np.linalg.norm(np.asarray(z["esquinas"][k]) - cumbre) for k in (1, 3))
+    assert 0.97 < camino / (z["lado"] * math.sqrt(2)) < 1.0
+
+
+def test_los_ojales_van_donde_los_pone_el_motor():
+    e = u.OJAL_BORDE / 375.0
+    uv = u.uv_ojales(375.0)
+    assert uv[:4] == [(e, e), (1 - e, e), (1 - e, 1 - e), (e, 1 - e)]
+    assert uv[4:] == [(0.5, e), (1 - e, 0.5), (0.5, 1 - e), (e, 0.5)]
+
+
+def test_un_punto_de_la_tela_y_su_normal():
+    n = 5
+    i, j = np.meshgrid(np.arange(n), np.arange(n), indexing="ij")
+    X = np.column_stack([i.ravel() * 10.0, j.ravel() * 10.0, np.zeros(n * n)])
+    p, nor = u.punto_uv(X, n, 0.5, 0.25)
+    assert np.allclose(p, [20.0, 10.0, 0.0]) and np.allclose(nor, [0.0, 0.0, 1.0])
+
+
+def test_las_formas_de_choque_dan_los_solidos_del_motor():
+    adentro = 0.2
+    s = u.palo("p", (0, 0, 0), (0, 0, 50), 2.5).choque.solido(adentro)
+    assert np.allclose(np.hypot(s.V[:, 0], s.V[:, 1]), 2.5 - adentro)
+    o = u.ojal("o", (0, 0, 0), (0, 0, 1)).choque
+    assert o.metal and o.solido().mu is not None
+    s = o.solido(adentro)
+    tubo = np.hypot(np.hypot(s.V[:, 0], s.V[:, 1]) - u.OJAL_R, s.V[:, 2])
+    assert np.allclose(tubo, u.OJAL_TUBO - adentro)
+    s = u.tabla("t", (0, 0, 0), 100, 12, 3).choque.solido(adentro)
+    assert s.V[:, 1].max() == pytest.approx(6 - adentro)
+    assert s.V[:, 2].max() == pytest.approx(1.5 - adentro)
+    assert s.V[:, 0].max() == pytest.approx(50.0)
+    b = u.Choque("barrido", {"puntos": [[0, 0, 0], [10, 0, 0], [20, 5, 0]], "radio": 0.3}).solido(0.1)
+    assert len(b.F) > 0 and b.mu is None
+    r = u.Choque("revolucion", {"perfil": [[17.5, 0.0], [17.5, 30.0]], "origen": [0, 0, 0], "eje": [0, 0, 1]})
+    assert np.hypot(r.solido(adentro).V[:, 0], r.solido(adentro).V[:, 1]).max() == pytest.approx(17.5 - adentro)
+
+
+def test_la_toma_de_cerca_va_con_el_sol_detras(lugares):
+    l = lugares["comedor"]
+    s = u.sol_en_planta(l)
+    assert np.linalg.norm(s) == pytest.approx(1.0)
+    t = next(t for t in l.tomas if t.cerca)
+    c = u.camara_de(l, t)
+    d = np.subtract(c["pos"], c["mira"])[:2]
+    giro = math.degrees(math.atan2(d[1], d[0]) - math.atan2(s[1], s[0]))
+    assert (giro - t.cerca["giro"] + 180) % 360 - 180 == pytest.approx(0.0, abs=1e-6)
+
+
+@pytest.fixture
+def con_blender():
+    try:
+        blender.ejecutable()
+    except blender.BlenderError as e:
+        pytest.skip(str(e))
+
+
+def test_blender_arma_el_comedor(con_blender, tmp_path, monkeypatch):
+    from nudos.recursos import RecursoError
+    monkeypatch.setattr(u, "pagina", lambda lugares, destino, rapido=False: destino / "prueba.pdf")
+    try:
+        u.prueba(("comedor",), destino=tmp_path, rapido=True, aviso=lambda *_: None)
+    except RecursoError as e:
+        pytest.skip(str(e))
+    for t in u.lugar("comedor").tomas:
+        assert (tmp_path / f"{t.nombre}.png").stat().st_size > 20_000
+    log = (tmp_path / "blender.log").read_text(encoding="utf-8")
+    assert "matas:" in log and "tierra: E/π medido" in log

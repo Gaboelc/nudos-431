@@ -1,0 +1,805 @@
+"""La utilería de «En la práctica» (T22c): el catálogo de los objetos del campamento, con sus medidas
+en d y su forma de choque para el motor (T21e), y los lugares, con dónde va cada objeto. El diseño, que
+Gabriel aprobó el 28 nov, está en tasks/plan.md (T22c).
+
+Todo va en diámetros de cuerda (1 d = 8 mm: 1 cm son 1,25 d y 1 m, 125 d), con la tierra en z = 0, la
+mesa del motor. Este módulo no toca Blender: arma los datos de cada lugar y lo que sale de numpy (las
+cuerdas de utilería con la trenza, la lona quieta y las copias de los nudos apretados), y
+render/blender/utileria.py lo dibuja en el campamento, con la tierra del HDRI proyectada. El nombre de
+cada objeto es el mismo en `utileria`, `movimientos` y `deformables` del motor.
+
+`python -m nudos prueba-utileria [lugar ...]` arma la página de prueba de cada lugar en
+build/utileria/prueba.pdf, con EEVEE a 32 muestras como el video.
+"""
+from __future__ import annotations
+
+import hashlib
+import html
+import json
+import math
+import os
+import subprocess
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import numpy as np
+
+from . import BUILD, RAIZ
+
+DESTINO = BUILD / "utileria"
+RENDER_UTILERIA = RAIZ / "render" / "blender" / "utileria.py"
+CM = 1.25                 # d por centímetro
+M = 125.0                 # d por metro
+H_CUERDA = 0.25           # d: el paso de los nodos de las cuerdas de utilería
+FRANJA = 15.0             # d: la mitad de la franja del nudo en un tronco, donde es el cilindro del motor
+OJAL_BORDE = 3.5          # d: la distancia del centro de un ojal a cada borde de la lona (T21e)
+PILOTOS = ("comedor", "cocina")
+
+
+class UtileriaError(RuntimeError):
+    """Falta algo para armar la utilería, o un lugar no es lo que dice el diseño."""
+
+
+# --------------------------------------------------------------------------
+# Las formas de choque
+# --------------------------------------------------------------------------
+@dataclass(frozen=True)
+class Choque:
+    """La forma de choque de lo que toca la cuerda, como datos en d: la superficie de la madera o del
+    metal. El motor (T21e) la vuelve un sólido con `solido(adentro)`, que la mete `adentro` d, como
+    `nudos/fisica/solidos.py`. Los tipos:
+    - «cilindro»: centro, eje, radio y largo, como `contacto.cilindro`;
+    - «revolucion»: perfil [(radio, posición a lo largo del eje)], origen y eje, como `solidos.revolucion`;
+    - «toro»: centro, normal, R (del centro al tubo) y r (el tubo): el ojal y la anilla;
+    - «barrido»: un tubo de radio `radio` a lo largo de `puntos`: el gancho, el mosquetón, un asa;
+    - «extrusion»: un contorno (n, 2) en el plano (eje_u, eje_v) desde `origen`, de w0 a w1 a lo largo
+      de eje_w, como `solidos.extrusion`.
+    `metal`: el roce es el del metal y no el de la madera."""
+    tipo: str
+    datos: dict
+    metal: bool = False
+
+    def solido(self, adentro: float = 0.0, lados: int = 64):
+        from .fisica.contacto import Solido, cilindro
+        from .fisica.materiales import CUERDA_8MM
+        from .fisica.solidos import extrusion, revolucion
+        d = self.datos
+        mu = CUERDA_8MM.mu_metal if self.metal else None
+        if self.tipo == "cilindro":
+            return cilindro(d["centro"], d["eje"], d["radio"] - adentro, d["largo"], lados=lados, mu=mu)
+        if self.tipo == "revolucion":
+            perfil = [(max(r - adentro, 0.0), s) for r, s in d["perfil"]]
+            return revolucion(perfil, d["origen"], d["eje"], lados=lados, mu=mu)
+        if self.tipo == "extrusion":
+            C = _contorno_adentro(np.asarray(d["contorno"], float), adentro)
+            return extrusion(C, d["origen"], d["eje_u"], d["eje_v"], d["eje_w"], d["w0"], d["w1"], mu=mu)
+        if self.tipo == "toro":
+            V, F = _toro(d["centro"], d["normal"], d["R"], d["r"] - adentro, lados, max(12, lados // 4))
+            return Solido(V, F, mu)
+        if self.tipo == "barrido":
+            V, F = _tubo(np.asarray(d["puntos"], float), d["radio"] - adentro, max(16, lados // 2))
+            return Solido(V, F, mu)
+        raise UtileriaError(f"forma de choque desconocida: {self.tipo}")
+
+
+def _base(n):
+    w = np.asarray(n, float)
+    w = w / np.linalg.norm(w)
+    a = np.cross(w, [0.0, 0.0, 1.0] if abs(w[2]) < 0.9 else [1.0, 0.0, 0.0])
+    a /= np.linalg.norm(a)
+    return a, np.cross(w, a), w
+
+
+def _toro(centro, normal, R: float, r: float, lados: int, anillo: int):
+    """La malla de un toro cerrado: `lados` alrededor de la normal y `anillo` alrededor del tubo."""
+    a, b, w = _base(normal)
+    c = np.asarray(centro, float)
+    t = np.linspace(0, 2 * math.pi, lados, endpoint=False)
+    s = np.linspace(0, 2 * math.pi, anillo, endpoint=False)
+    V = np.array([c + (R + r * math.cos(ss)) * (math.cos(tt) * a + math.sin(tt) * b) + r * math.sin(ss) * w
+                  for tt in t for ss in s])
+    F = []
+    for i in range(lados):
+        for j in range(anillo):
+            p, q = i * anillo + j, ((i + 1) % lados) * anillo + j
+            p1, q1 = i * anillo + (j + 1) % anillo, ((i + 1) % lados) * anillo + (j + 1) % anillo
+            F += [(p, q, q1), (p, q1, p1)]
+    return V, np.array(F, dtype=np.int32)
+
+
+def _tubo(P: np.ndarray, r: float, lados: int):
+    """La malla de un tubo abierto de radio r a lo largo de la polilínea P, con marcos que no giran."""
+    T = np.gradient(P, axis=0)
+    T /= np.linalg.norm(T, axis=1, keepdims=True)
+    a, _, _ = _base(T[0])
+    V = []
+    for k in range(len(P)):
+        a = a - T[k] * (a @ T[k])
+        a /= np.linalg.norm(a)
+        b = np.cross(T[k], a)
+        for j in range(lados):
+            th = 2 * math.pi * j / lados
+            V.append(P[k] + r * (math.cos(th) * a + math.sin(th) * b))
+    F = []
+    for k in range(len(P) - 1):
+        for j in range(lados):
+            p, q = k * lados + j, k * lados + (j + 1) % lados
+            F += [(p, q, q + lados), (p, q + lados, p + lados)]
+    return np.array(V), np.array(F, dtype=np.int32)
+
+
+def _contorno_adentro(C: np.ndarray, adentro: float) -> np.ndarray:
+    """Un contorno convexo, metido `adentro` hacia su centro (como un rectángulo con su canto)."""
+    if adentro <= 0:
+        return C
+    c = C.mean(axis=0)
+    out = []
+    for i in range(len(C)):
+        p0, p1, p2 = C[i - 1], C[i], C[(i + 1) % len(C)]
+        n1 = np.array([p1[1] - p0[1], p0[0] - p1[0]])
+        n2 = np.array([p2[1] - p1[1], p1[0] - p2[0]])
+        n1 /= np.linalg.norm(n1)
+        n2 /= np.linalg.norm(n2)
+        if n1 @ (c - p1) < 0:
+            n1, n2 = -n1, -n2
+        m = n1 + n2
+        out.append(p1 + adentro * m / max(m @ n1, 1e-9))
+    return np.array(out)
+
+
+# --------------------------------------------------------------------------
+# El catálogo
+# --------------------------------------------------------------------------
+@dataclass
+class Objeto:
+    """Un objeto de un lugar: su nombre (único en el lugar y el mismo que usa el motor), su tipo en
+    el catálogo (TIPOS), sus datos en d y, si lo toca la cuerda, su forma de choque."""
+    nombre: str
+    tipo: str
+    datos: dict
+    choque: Choque | None = None
+
+    def para_blender(self) -> dict:
+        return {"nombre": self.nombre, "tipo": self.tipo, **self.datos}
+
+
+# Lo que hay en el catálogo: cada tipo, cómo se hace y cómo choca (la tabla del plan, T22c).
+TIPOS = {
+    "arbol": "eucalipto: el tronco en código con la corteza bark_bluegum; en la franja del nudo, un cilindro",
+    "palo": "rollizo pelado gris (el de los palos del video): un cilindro",
+    "poste": "poste clavado, con corteza a medias y la tierra removida al pie: un cilindro",
+    "tabla": "tabla aserrada: una extrusión",
+    "olla": "olla de peltre (el modelo pot_enamel_01), sin choque",
+    "taza": "taza de peltre en código, sin choque",
+    "lona": "lona de algodón con el tejido book_pattern; si se mueve, es una tela del motor",
+    "ojal": "ojal de latón de 16 mm por dentro: un toro",
+    "copias": "copias quietas del nudo apretado de una ficha (con el motor), solo con giros",
+}
+
+
+def arbol(nombre: str, en, r: float, semilla: int, nudo: float = 0.0) -> Objeto:
+    """Un eucalipto de radio r en el pie del eje `en`. Si lleva un nudo a la altura `nudo`, en la
+    franja del nudo (±FRANJA) el tronco es un cilindro vertical de radio r con el eje en `en`: es lo
+    que ve el motor."""
+    x, y = float(en[0]), float(en[1])
+    choque = None
+    if nudo > 0:
+        choque = Choque("cilindro", {"centro": [x, y, float(nudo)], "eje": [0.0, 0.0, 1.0], "radio": float(r),
+                                     "largo": 2 * FRANJA})
+    return Objeto(nombre, "arbol", {"en": [x, y], "r": float(r), "semilla": int(semilla), "nudo": float(nudo),
+                                    "franja": FRANJA}, choque)
+
+
+def palo(nombre: str, a, b, r: float) -> Objeto:
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    return Objeto(nombre, "palo", {"a": a.tolist(), "b": b.tolist(), "r": float(r)},
+                  Choque("cilindro", {"centro": ((a + b) / 2).tolist(), "eje": (b - a).tolist(), "radio": float(r),
+                                      "largo": float(np.linalg.norm(b - a))}))
+
+
+def poste(nombre: str, en, r: float, alto: float) -> Objeto:
+    x, y = float(en[0]), float(en[1])
+    return Objeto(nombre, "poste", {"en": [x, y], "r": float(r), "alto": float(alto)},
+                  Choque("cilindro", {"centro": [x, y, alto / 2], "eje": [0.0, 0.0, 1.0], "radio": float(r),
+                                      "largo": float(alto)}))
+
+
+def tabla(nombre: str, centro, largo: float, ancho: float, grueso: float) -> Objeto:
+    """Una tabla acostada a lo largo de x."""
+    c = [float(v) for v in centro]
+    a, g = ancho / 2, grueso / 2
+    return Objeto(nombre, "tabla", {"centro": c, "largo": float(largo), "ancho": float(ancho), "grueso": float(grueso)},
+                  Choque("extrusion", {"contorno": [[-a, -g], [a, -g], [a, g], [-a, g]], "origen": c,
+                                       "eje_u": [0.0, 1.0, 0.0], "eje_v": [0.0, 0.0, 1.0], "eje_w": [1.0, 0.0, 0.0],
+                                       "w0": -largo / 2, "w1": largo / 2}))
+
+
+def olla(nombre: str, en, r: float, alto: float) -> Objeto:
+    return Objeto(nombre, "olla", {"en": [float(v) for v in en], "r": float(r), "alto": float(alto)})
+
+
+def taza(nombre: str, en, r: float = 4.2) -> Objeto:
+    return Objeto(nombre, "taza", {"en": [float(v) for v in en], "r": float(r)})
+
+
+OJAL_R, OJAL_TUBO = 1.33, 0.33     # d: el toro del ojal (16 mm por dentro y 26 por fuera)
+
+
+def ojal(nombre: str, pos, nor) -> Objeto:
+    return Objeto(nombre, "ojal", {"pos": [float(v) for v in pos], "nor": [float(v) for v in nor]},
+                  Choque("toro", {"centro": [float(v) for v in pos], "normal": [float(v) for v in nor], "R": OJAL_R,
+                                  "r": OJAL_TUBO}, metal=True))
+
+
+@dataclass
+class Cuerda:
+    """Una cuerda de utilería quieta a lo largo de una curva (en d), con la trenza."""
+    nombre: str
+    puntos: np.ndarray
+    grosor: float = 1.0
+    estilo: str = "real-claro"
+
+
+@dataclass
+class Toma:
+    """Una toma de la página de prueba: una cámara directa (`camara`: pos, mira y fov) o de cerca,
+    con el sol detrás (`cerca`: mira, dist, elev y giro, en grados, desde la dirección del sol)."""
+    nombre: str
+    titulo: str
+    texto: str
+    camara: dict | None = None
+    cerca: dict | None = None
+    fov: float = 36.0
+
+
+@dataclass
+class Lugar:
+    """Un lugar del campamento: sus objetos, sus cuerdas de utilería, el foco (el nudo) de cada una de
+    sus escenas, dónde van las matas de pasto, la toma de referencia que fija el giro del HDRI (su
+    sol queda atrás a la izquierda de ella, en todas las escenas del lugar) y las tomas de la prueba."""
+    clave: str
+    nombre: str
+    objetos: list
+    cuerdas: list
+    focos: dict
+    hierba: list
+    referencia: dict
+    tomas: list
+    lona: dict | None = None        # el toldo quieto: sus esquinas y su cumbrera (`toldo`)
+    copias: list = field(default_factory=list)   # [(nombre, slug, estilo, [matrices 4×4])]
+    tierra: dict = field(default_factory=lambda: {"cerca": 700.0})
+
+    def objeto(self, nombre: str) -> Objeto:
+        return next(o for o in self.objetos if o.nombre == nombre)
+
+    def choques(self) -> dict:
+        """Las formas de choque de lo que toca la cuerda, por nombre (para el motor)."""
+        return {o.nombre: o.choque for o in self.objetos if o.choque is not None}
+
+
+# --------------------------------------------------------------------------
+# Curvas, la lona y las juntas
+# --------------------------------------------------------------------------
+def remuestrear(P, h: float = H_CUERDA) -> np.ndarray:
+    P = np.asarray(P, float)
+    s = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))])
+    n = max(2, int(round(s[-1] / h)) + 1)
+    t = np.linspace(0, s[-1], n)
+    return np.column_stack([np.interp(t, s, P[:, k]) for k in range(3)])
+
+
+def recta(a, b, comba: float = 0.0, n: int = 200) -> np.ndarray:
+    """De a a b, con una comba hacia abajo en el medio (una parábola, como una catenaria tendida)."""
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    t = np.linspace(0, 1, n)[:, None]
+    P = a + t * (b - a)
+    P[:, 2] -= 4 * comba * (t[:, 0] * (1 - t[:, 0]))
+    return P
+
+
+def vuelta(centro, r: float, z: float, desde, vueltas: float = 1.25, baja: float = 1.4, n: int = 160) -> np.ndarray:
+    """Una vuelta (y algo) alrededor de un tronco o un poste parado en `centro`, de radio r, a la
+    altura z, empezando del lado de `desde`. Es provisional: la cambia la copia de su nudo."""
+    cx, cy = centro
+    a0 = math.atan2(desde[1] - cy, desde[0] - cx)
+    a = a0 + np.linspace(0, 2 * math.pi * vueltas, n)
+    rr = r + 0.55
+    return np.column_stack([cx + rr * np.cos(a), cy + rr * np.sin(a), z - baja * (a - a0) / (2 * math.pi)])
+
+
+def toldo(esquinas, lado: float, n: int, cumbrera: dict, ancho: float, pasos: int = 1500):
+    """La forma quieta de un toldo cuadrado de `lado` d, con n × n nodos, armado en rombo sobre una
+    cumbrera a lo largo de x: sujeto de sus cuatro esquinas (en el orden de la uv: (0, 0), (1, 0),
+    (1, 1) y (0, 1), los ojales 0 a 3 de T21e) y apoyado en la cumbrera ({y, z, x0, x1, r}: un
+    cilindro). Se relaja con resortes (PBD en numpy), empezando como un techo de dos aguas sobre la
+    cumbrera: si empieza por debajo, cuelga como una hamaca. Da los vértices, las caras y la uv."""
+    k = lado / (n - 1)
+    i, j = np.meshgrid(np.arange(n), np.arange(n), indexing="ij")
+    u, v = i / (n - 1), j / (n - 1)
+    c00, c10 = np.asarray(esquinas[0], float), np.asarray(esquinas[1], float)
+    x0, x1 = c00[0], np.asarray(esquinas[2], float)[0]
+    z0, z1 = cumbrera["z"] + 1.3, c10[2]
+    s, tt = ((u + v) / 2).ravel(), (u - v).ravel()
+    X = np.column_stack([x0 + (x1 - x0) * s, -ancho * tt, z0 - (z0 - z1) * np.abs(tt)])
+    pares, largos = [], []
+
+    def agregar(di, dj, L):
+        a = (i[: n - di if di else n, : n - dj if dj else n] * n + j[: n - di if di else n, : n - dj if dj else n])
+        pares.append(np.column_stack([a.ravel(), (a + di * n + dj).ravel()]))
+        largos.append(np.full(a.size, L))
+
+    agregar(1, 0, k)
+    agregar(0, 1, k)
+    agregar(1, 1, k * math.sqrt(2))
+    a = (i[1:, :-1] * n + j[1:, :-1]).ravel()
+    pares.append(np.column_stack([a, a - n + 1]))
+    largos.append(np.full(a.size, k * math.sqrt(2)))
+    agregar(2, 0, 2 * k)
+    agregar(0, 2, 2 * k)
+    E, L0 = np.vstack(pares), np.concatenate(largos)
+    nv = n * n
+    cnt = np.maximum(np.bincount(E[:, 0], minlength=nv) + np.bincount(E[:, 1], minlength=nv), 1)[:, None]
+    fijos = np.array([0, (n - 1) * n, n * n - 1, n - 1])
+    fijo_pos = np.asarray(esquinas, float)
+    V = np.zeros_like(X)
+    g = np.array([0.0, 0.0, -0.02])
+    c = cumbrera
+    for _ in range(pasos):
+        V *= 0.96
+        V += g
+        Y = X + V
+        for _ in range(6):
+            d = Y[E[:, 1]] - Y[E[:, 0]]
+            dist = np.linalg.norm(d, axis=1)
+            corr = ((dist - L0) / np.maximum(dist, 1e-9))[:, None] * d * 0.5
+            acc = np.column_stack([np.bincount(E[:, 0], corr[:, k], nv) - np.bincount(E[:, 1], corr[:, k], nv)
+                                   for k in range(3)])
+            Y += 1.2 * acc / cnt
+            # La cumbrera: la tela no baja de ella (una restricción de un solo lado).
+            dy = Y[:, 1] - c["y"]
+            sobre = (np.abs(dy) < c["r"]) & (Y[:, 0] > c["x0"]) & (Y[:, 0] < c["x1"])
+            if sobre.any():
+                Y[sobre, 2] = np.maximum(Y[sobre, 2], c["z"] + np.sqrt(np.maximum(c["r"] ** 2 - dy[sobre] ** 2, 0.0)))
+            Y[fijos] = fijo_pos
+        V = Y - X
+        X = Y
+    caras = np.array([[p * n + q, (p + 1) * n + q, (p + 1) * n + q + 1, p * n + q + 1]
+                      for p in range(n - 1) for q in range(n - 1)], np.int32)
+    return X, caras, np.column_stack([u.ravel(), v.ravel()])
+
+
+def punto_uv(X: np.ndarray, n: int, u: float, v: float):
+    """El punto y la normal de la tela (n × n nodos en el orden de `toldo`) en la uv (u, v)."""
+    G = X.reshape(n, n, 3)
+    fu, fv = u * (n - 1), v * (n - 1)
+    i0, j0 = min(int(fu), n - 2), min(int(fv), n - 2)
+    a, b = fu - i0, fv - j0
+    p = ((1 - a) * (1 - b) * G[i0, j0] + a * (1 - b) * G[i0 + 1, j0] + a * b * G[i0 + 1, j0 + 1]
+         + (1 - a) * b * G[i0, j0 + 1])
+    du = (1 - b) * (G[i0 + 1, j0] - G[i0, j0]) + b * (G[i0 + 1, j0 + 1] - G[i0, j0 + 1])
+    dv = (1 - a) * (G[i0, j0 + 1] - G[i0, j0]) + a * (G[i0 + 1, j0 + 1] - G[i0 + 1, j0])
+    nor = np.cross(du, dv)
+    return p, nor / np.linalg.norm(nor)
+
+
+def uv_ojales(lado: float = 375.0) -> list[tuple[float, float]]:
+    """La uv de los ocho ojales de un toldo, como los pone T21e: a OJAL_BORDE d de cada borde, de
+    `ojal-0` a `ojal-3` en las esquinas (0, 0), (1, 0), (1, 1) y (0, 1), y de `ojal-4` a `ojal-7` en el
+    medio de los bordes 0-1, 1-2, 2-3 y 3-0."""
+    e = OJAL_BORDE / lado
+    return [(e, e), (1 - e, e), (1 - e, 1 - e), (e, 1 - e), (0.5, e), (1 - e, 0.5), (0.5, 1 - e), (e, 0.5)]
+
+
+def matriz_junta(pata, alto: float, giro: float, zb: float) -> np.ndarray:
+    """La copia del amarre de la ficha en una junta de la mesa: la pata parada en `pata` (x, y), el
+    travesaño acostado a la altura `alto`, del lado que da el giro alrededor de la vertical (0: del
+    lado −y, a lo largo de x). T(pata, alto) · Rz(giro) · T(0, zb, 0) · Rx(90°) sobre la cuerda de la
+    ficha, con la cruz de la ficha (`zb`): solo giros, nunca un espejo, que cambiaría el nudo."""
+    def T(x, y, z):
+        Mt = np.eye(4)
+        Mt[:3, 3] = (x, y, z)
+        return Mt
+    Rx = np.array([[1, 0, 0, 0], [0, 0, -1, 0], [0, 1, 0, 0], [0, 0, 0, 1]], float)
+    c, s = math.cos(giro), math.sin(giro)
+    Rz = np.array([[c, -s, 0, 0], [s, c, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]], float)
+    return T(pata[0], pata[1], alto) @ Rz @ T(0, zb, 0) @ Rx
+
+
+# --------------------------------------------------------------------------
+# La forma de los árboles (la usa render/blender/utileria.py)
+# --------------------------------------------------------------------------
+def angulo(th, a):
+    return (th - a + math.pi) % (2 * math.pi) - math.pi
+
+
+def ondas(th, z, sem, n=(2, 3, 4, 5, 7)):
+    """Un ruido periódico alrededor del tronco (sin costura), que cambia despacio con la altura."""
+    r = np.random.default_rng(sem)
+    tot, norma = 0.0, 0.0
+    for k in n:
+        a = r.uniform(0.5, 1.0) / k ** 0.8
+        w = r.uniform(1 / 420, 1 / 140)
+        ph, ph2 = r.uniform(0, 2 * math.pi, 2)
+        tot = tot + a * np.sin(k * th + ph + 1.6 * np.sin(w * z + ph2))
+        norma += a
+    return tot / norma
+
+
+class Tronco:
+    """La forma de un eucalipto: el eje, apenas inclinado y curvo, y el radio en cada ángulo y altura:
+    las raíces que se abren al pie y un tronco que no es redondo y se adelgaza hacia arriba. En la
+    franja del nudo (±`franja` d de `nudo`) es el cilindro del motor: el eje vertical por `en` y el
+    radio r0; la inclinación, la curva y lo disparejo vuelven de a poco fuera de ella."""
+
+    def __init__(self, o, alto=1500.0):
+        self.cx, self.cy = o["en"]
+        self.r0 = o["r"]
+        self.sem = o["semilla"]
+        self.zn = o.get("nudo", 0.0)
+        self.franja = o.get("franja", 15.0)
+        self.alto = alto
+        r = np.random.default_rng(self.sem)
+        az = r.uniform(0, 2 * math.pi)
+        self.inc = r.uniform(0.012, 0.03) * np.array([math.cos(az), math.sin(az)])
+        self.fase = r.uniform(0, 2 * math.pi, 2)
+        self.raiz = [(r.uniform(0, 2 * math.pi), r.uniform(0.18, 0.55), r.uniform(0.22, 0.45), r.uniform(16, 34))
+                     for _ in range(int(r.integers(4, 7)))]
+
+    def libre(self, z):
+        """0 en la franja del nudo y 1 lejos de ella (sin nudo, 1)."""
+        if self.zn <= 0:
+            return np.ones_like(np.asarray(z, float))
+        d = np.abs(np.asarray(z, float) - self.zn)
+        t = np.clip((d - self.franja) / 30.0, 0.0, 1.0)
+        return t * t * (3 - 2 * t)
+
+    def eje(self, z):
+        zz = np.maximum(z, 0.0)
+        f1, f2 = self.fase
+        w = self.libre(zz)
+        ex = self.inc[0] * (zz - self.zn) + 13.0 * (np.sin(zz / 700 + f1) - math.sin(self.zn / 700 + f1))
+        ey = self.inc[1] * (zz - self.zn) + 11.0 * (np.sin(zz / 820 + f2) - math.sin(self.zn / 820 + f2))
+        return self.cx + w * ex, self.cy + w * ey
+
+    def radio(self, th, z):
+        zz = max(float(z), 0.0)
+        w = float(self.libre(zz))
+        conico = 1 - 0.16 * (zz - self.zn) / self.alto
+        base = 1 + 0.3 * math.exp(-zz / 30.0)
+        raices = 0.0
+        for a, s, ancho, h in self.raiz:
+            raices = raices + s * np.exp(-(angulo(th, a) / ancho) ** 2) * math.exp(-zz / h)
+        irreg = 0.04 * ondas(th, zz, self.sem) + 0.012 * ondas(th, zz * 3.0, self.sem + 7, (6, 9, 11))
+        if w < 1.0:
+            conico, base = 1 + w * (conico - 1), 1 + w * (base - 1)
+        return self.r0 * conico * base * (1 + w * raices) * (1 + w * irreg)
+
+
+# --------------------------------------------------------------------------
+# Los lugares de los pilotos
+# --------------------------------------------------------------------------
+def comedor() -> Lugar:
+    """El comedor: los árboles A (20 cm) y B (35 cm) a 5,5 m, la cumbrera a 1,9 m, el toldo arena de
+    3 × 3 m en rombo sobre ella, con sus esquinas de los lados a 1,1 m y a 1,9 m de la cumbrera (tensas),
+    una al poste de 7 cm y otra al árbol C (40 cm). El as de guía ata la cumbrera al árbol A."""
+    A, B, C = (-344.0, 0.0), (344.0, 0.0), (90.0, 470.0)
+    rA, rB, rC = 10 * CM, 17.5 * CM, 20 * CM
+    zc = 1.9 * M - 0.5
+    poste_ = (0.0, -430.0)
+    lona_ = {"esquinas": [(-265.0, 0.0, zc + 1.2), (0.0, -240.0, 140.0), (265.0, 0.0, zc + 1.2), (0.0, 240.0, 140.0)],
+             "lado": 3 * M, "n": 31, "cumbrera": {"y": 0.0, "z": zc, "x0": -330.0, "x1": 330.0, "r": 1.3},
+             "ancho": 240.0, "color": (172, 152, 112)}
+    cumbrera = np.vstack([vuelta(A, rA, zc, (A[0] + 20, 0))[::-1],
+                          recta((A[0] + rA + 0.6, 0, zc), (B[0] - rB - 0.6, 0, zc), comba=1.5),
+                          vuelta(B, rB, zc, (B[0] - 20, 0))])
+    objetos = [arbol("arbol-a", A, rA, 1, zc), arbol("arbol-b", B, rB, 2, zc), arbol("arbol-c", C, rC, 3),
+               poste("poste", poste_, 3.5 * CM, 1.2 * M)]
+    return Lugar(
+        "comedor", "El comedor", objetos, [Cuerda("cumbrera", cumbrera, 1.0, "real")],
+        focos={"as-de-guia": [A[0], A[1], zc]}, hierba=[(A[0], A[1] - 30), poste_, (0.0, -235.0)],
+        referencia={"pos": (-860.0, -560.0, 205.0), "mira": (20.0, 10.0, 150.0)},
+        tomas=[
+            Toma("comedor-toldo", "El comedor, de lejos",
+                 "Los árboles A (20 cm) y B (35 cm), con la cumbrera a 1,9 m y el toldo arena de 3 × 3 m en rombo "
+                 "sobre ella, tenso; su esquina del lado de la cámara va al árbol C y la otra, al poste.",
+                 camara={"pos": (-660.0, 560.0, 205.0), "mira": (-30.0, 30.0, 170.0)}, fov=40.0),
+            Toma("comedor-arbol", "El árbol A, de cerca: donde va el as de guía",
+                 "La corteza fotografiada del eucalipto. En la franja del nudo, el tronco es el cilindro del "
+                 "motor; aquí la cumbrera solo da una vuelta al tronco, hasta que T21e ponga el as de guía.",
+                 cerca={"mira": (-344.0, 0.0, 234.0), "dist": 150.0, "elev": 8.0, "giro": 35.0}),
+            Toma("comedor-esquina", "Una esquina de la lona, de cerca",
+                 "La esquina del lado del sol, con su ojal de latón y la cuerda que va al árbol C: el tejido, el "
+                 "dobladillo con sus costuras, el refuerzo de la esquina y las arrugas que salen de los ojales.",
+                 camara={"pos": (-90.0, 320.0, 175.0), "mira": (5.0, 232.0, 142.0)}, fov=38.0),
+        ],
+        lona=lona_, tierra={"cerca": 700.0})
+
+
+def _cuerdas_comedor(l: Lugar, ojales: list) -> list[Cuerda]:
+    """Las cuerdas de las esquinas de los lados del toldo, que salen de sus ojales: una al poste y
+    otra, gruesa, al árbol C."""
+    C = l.objeto("arbol-c")
+    p = l.objeto("poste")
+    cx, cy = C.datos["en"]
+    rC = C.datos["r"]
+    px, py = p.datos["en"]
+    e1, e3 = np.asarray(ojales[1][0]), np.asarray(ojales[3][0])
+    return [Cuerda("viento-poste", np.vstack([e1, recta(e1, (px, py + 5.2, 132.0), comba=4)[1:],
+                                              vuelta((px, py), p.datos["r"], 132.0, (px, py + 10))])),
+            Cuerda("viento-arbol", np.vstack([e3, recta(e3, (cx, cy - rC - 0.6, 125.0), comba=6)[1:],
+                                              vuelta((cx, cy), rC, 125.0, (cx, cy - 30))]), grosor=1.5)]
+
+
+def cocina() -> Lugar:
+    """La cocina: la mesa de palos de 1,2 × 0,8 m y 75 cm de alto, con un amarre cuadrado en cada una de
+    sus 8 juntas (copias del apretado de la ficha), el tablero y las ollas; y la repisa de la eslinga
+    de andamio: dos postes de 8 cm, el palo a 1,4 m y la tabla de la ficha colgada."""
+    from .anfitrion import Cruz
+    from .spec import cargar
+    cruz = Cruz(cargar("amarre-cuadrado").anfitrion)
+    r = cruz.radio
+    patas = [(-69.0, -44.0), (69.0, -44.0), (-69.0, 44.0), (69.0, 44.0)]   # pata-1 a pata-4 (T21e)
+    largo_h, corto_h = 87.5, 60.0
+    juntas = []
+    for px, py in patas:
+        juntas.append(matriz_junta((px, py), largo_h, 0.0 if py < 0 else math.pi, cruz.zb))
+        juntas.append(matriz_junta((px, py), corto_h, math.pi / 2 if px > 0 else -math.pi / 2, cruz.zb))
+    sep = cruz.zt - cruz.zb
+    objetos = [palo(f"pata-{k + 1}", (px, py, 0.0), (px, py, 102.0), r) for k, (px, py) in enumerate(patas)]
+    for k, s in enumerate((-1, 1)):
+        objetos.append(palo(f"travesano-largo-{k + 1}", (-98.0, s * (44 + sep), largo_h), (98.0, s * (44 + sep), largo_h), r))
+        objetos.append(palo(f"travesano-corto-{k + 1}", (s * (69 + sep), -68.0, corto_h), (s * (69 + sep), 68.0, corto_h), r))
+    zt = largo_h + r + 1.875
+    for k, x in enumerate(np.arange(-58.5, 58.6, 3.9)):
+        objetos.append(palo(f"tablero-{k + 1}", (float(x), -58.0, zt), (float(x), 58.0, zt), 1.875))
+    ry, zp, zb_tabla = 235.0, 176.0, 131.0
+    objetos += [
+        palo("palo-repisa", (-108.0, ry, zp), (108.0, ry, zp), 2.5),
+        poste("poste-repisa-1", (-87.5, ry), 5.0, 180.0),
+        poste("poste-repisa-2", (87.5, ry), 5.0, 180.0),
+        tabla("tabla-repisa", (0.0, ry, zb_tabla), 125.0, 12.0, 3.0),
+        olla("olla-1", (-28.0, -2.0, zt + 1.875), 12.5, 14.0),
+        olla("olla-2", (24.0, 12.0, zt + 1.875), 10.0, 11.0),
+        taza("taza-1", (44.0, -24.0, zt + 1.875)),
+        taza("taza-2", (-30.0, ry, zb_tabla + 1.5)),
+        taza("taza-3", (-14.0, ry, zb_tabla + 1.5)),
+        olla("olla-3", (22.0, ry, zb_tabla + 1.5), 7.0, 8.0),
+    ]
+    cuerdas = []
+    for k, x in enumerate((-54.0, 54.0)):
+        frente, atras = ry - 6.6, ry + 6.6
+        P = np.vstack([recta((x - 9, ry - 2.6, zp - 0.5), (x, frente, zb_tabla + 2), n=80),
+                       [(x, frente, zb_tabla - 2.2), (x, ry, zb_tabla - 2.2), (x, atras, zb_tabla - 2.2)],
+                       recta((x, atras, zb_tabla + 2), (x + 9, ry + 2.6, zp - 0.5), n=80)])
+        cuerdas.append(Cuerda(f"repisa-{k + 1}", P))
+    return Lugar(
+        "cocina", "La cocina", objetos, cuerdas,
+        focos={"amarre-cuadrado": [-69.0, -44.0 - sep, largo_h], "eslinga-de-andamio": [-54.0, ry, zb_tabla]},
+        hierba=[(-69.0, -44.0), (0.0, 235.0), (-40.0, 0.0)],
+        referencia={"pos": (-300.0, -470.0, 230.0), "mira": (0.0, 80.0, 85.0)},
+        tomas=[
+            Toma("cocina-lejos", "La cocina, de lejos",
+                 "La mesa de palos (1,2 × 0,8 m y 75 cm de alto), con un amarre cuadrado en cada una de sus 8 juntas, "
+                 "las ollas de peltre y la repisa: dos postes de 8 cm, el palo a 1,4 m y la tabla colgada.",
+                 camara={"pos": (-300.0, -470.0, 230.0), "mira": (0.0, 80.0, 85.0)}, fov=38.0),
+            Toma("cocina-junta", "Una junta de la mesa, de cerca",
+                 "La copia del amarre cuadrado apretado con el motor, girada a cada junta y nunca en espejo: el "
+                 "motor ata una y repite sus cuadros en las demás.",
+                 cerca={"mira": (-69.0, -49.0, 82.0), "dist": 85.0, "elev": 18.0, "giro": 30.0}, fov=34.0),
+            Toma("cocina-repisa", "La repisa, de cerca",
+                 "La tabla de la ficha de la eslinga de andamio (9,6 × 2,4 cm), con las ollas y las tazas. La "
+                 "cuerda solo pasa por debajo de la tabla: la eslinga la pone T21e.",
+                 cerca={"mira": (-48.0, 235.0, 138.0), "dist": 150.0, "elev": 16.0, "giro": -35.0}),
+        ],
+        copias=[("amarres", "amarre-cuadrado", "real", [M_.tolist() for M_ in juntas])],
+        tierra={"cerca": 450.0})
+
+
+LUGARES = {"comedor": comedor, "cocina": cocina}
+
+
+def lugar(clave: str) -> Lugar:
+    if clave not in LUGARES:
+        raise UtileriaError(f"no hay un lugar «{clave}»: los que hay son {', '.join(LUGARES)}")
+    return LUGARES[clave]()
+
+
+# --------------------------------------------------------------------------
+# El sol y las cámaras
+# --------------------------------------------------------------------------
+def _az(camara: dict) -> float:
+    d = np.subtract(camara["pos"], camara["mira"])
+    return math.atan2(d[0], -d[1])
+
+
+def aspecto_de(l: Lugar) -> dict:
+    """El aspecto del campamento con el sol del lugar: el giro del HDRI que pone su sol atrás a la
+    izquierda de la toma de referencia. Es el mismo en todas las escenas del lugar."""
+    from .aspecto import VIDEO, ajustes_aspecto
+    return {**ajustes_aspecto(VIDEO["campamento"], _az(l.referencia)), "hdri_inclinacion": 0.0}
+
+
+def sol_en_planta(l: Lugar) -> np.ndarray:
+    """La dirección del sol en el plano (hacia el sol), unitaria."""
+    from .aspecto import SOL_CAMPAMENTO
+    az = _az(l.referencia)
+    phi = math.radians(SOL_CAMPAMENTO)
+    cam = np.array([math.sin(az), -math.cos(az)])
+    der = np.array([math.cos(az), math.sin(az)])
+    return math.cos(phi) * cam + math.sin(phi) * der
+
+
+def camara_de(l: Lugar, t: Toma) -> dict:
+    """La cámara de una toma: la directa, o la de cerca con el sol detrás, girada `giro` grados."""
+    if t.camara is not None:
+        return {"pos": [float(x) for x in t.camara["pos"]], "mira": [float(x) for x in t.camara["mira"]], "fov": t.fov}
+    c = t.cerca
+    sol = sol_en_planta(l)
+    g = math.radians(c["giro"])
+    hz = np.array([sol[0] * math.cos(g) - sol[1] * math.sin(g), sol[0] * math.sin(g) + sol[1] * math.cos(g)])
+    el = math.radians(c["elev"])
+    mira = np.asarray(c["mira"], float)
+    pos = mira + c["dist"] * np.array([hz[0] * math.cos(el), hz[1] * math.cos(el), math.sin(el)])
+    return {"pos": pos.tolist(), "mira": mira.tolist(), "fov": t.fov}
+
+
+# --------------------------------------------------------------------------
+# Lo que sale de numpy: las cuerdas, la lona y las copias
+# --------------------------------------------------------------------------
+def malla_cuerda(nombre: str, P, carpeta: Path, grosor: float = 1.0, estilo: str = "real-claro",
+                 h: float = H_CUERDA, sub: int = 3, lados: int = 64) -> dict:
+    """La malla con la trenza de una cuerda quieta, en `carpeta`/<nombre>.npz."""
+    from .blender import guardar_trenza, malla_trenza
+    from .prueba_atar import _tramos
+    from .trenza import ESTILOS
+    X = remuestrear(P, h)
+    m = malla_trenza(X, radio=0.5 * grosor, grosor=grosor, tramos=_tramos(len(X), h, None, True), sub=sub,
+                     lados=lados, mosaico=ESTILOS[estilo].mosaico)
+    ruta = carpeta / f"{nombre}.npz"
+    guardar_trenza(m, ruta)
+    return {"nombre": nombre, "malla": str(ruta), "estilo": estilo}
+
+
+CODIGO_APRETADO = ("nudos/apretar.py", "nudos/anfitrion.py", "nudos/construir.py")
+
+
+def _huella_apretado(slug: str) -> str:
+    h = hashlib.sha256()
+    h.update((RAIZ / "specs" / f"{slug}.yaml").read_bytes())
+    for r in CODIGO_APRETADO:
+        h.update((RAIZ / r).read_bytes())
+    for carpeta in ("nudos/plantillas", "nudos/fisica"):
+        for p in sorted((RAIZ / carpeta).glob("*.py")):
+            h.update(p.read_bytes())
+    return h.hexdigest()[:16]
+
+
+def apretado(slug: str, cache: Path = DESTINO / "apretados", aviso=print) -> tuple[np.ndarray, float]:
+    """El nudo apretado de la ficha de `slug`, construido con el motor: sus puntos y su h. Se guarda
+    en `cache`, con una huella de la especificación y del código que lo arma."""
+    huella = _huella_apretado(slug)
+    ruta = cache / f"{slug}.npz"
+    if ruta.exists():
+        with np.load(ruta) as z:
+            if str(z["huella"]) == huella:
+                return z["X"].astype(float), float(z["h"])
+    from .construir import construir
+    from .spec import cargar
+    aviso(f"{slug}: el nudo apretado con el motor (se construye una vez)")
+    antes = os.environ.get("NUDOS_MOTOR")
+    os.environ["NUDOS_MOTOR"] = "1"
+    try:
+        modelo = construir(cargar(slug))
+    finally:
+        if antes is None:
+            os.environ.pop("NUDOS_MOTOR", None)
+        else:
+            os.environ["NUDOS_MOTOR"] = antes
+    if modelo.apretado is None:
+        raise UtileriaError(f"{slug}: el nudo no tiene apretado con el motor")
+    X, h = np.asarray(modelo.apretado.puntos, float), float(modelo.apretado.h)
+    cache.mkdir(parents=True, exist_ok=True)
+    np.savez(ruta, X=X, h=h, huella=huella)
+    return X, h
+
+
+def preparar(l: Lugar, carpeta: Path, aviso=print) -> dict:
+    """El lugar como lo lee render/blender/utileria.py (`armar`): sus objetos, las mallas que salen de
+    numpy en `carpeta` (las cuerdas de utilería, la lona quieta y las copias de los nudos), el aspecto
+    con el sol del lugar, dónde van las matas y la carpeta de recursos/."""
+    from .blender import guardar_trenza, malla_trenza
+    from .prueba_atar import _tramos
+    from .recursos import carpeta as carpeta_recursos, recurso, registro
+    from .trenza import ESTILOS
+    # Las descargas de Poly Haven que usa la utilería: si falta una, falla aquí y dice de dónde bajarla.
+    for clave in registro():
+        if clave.startswith(("texturas/", "modelos/")):
+            recurso(clave)
+    carpeta.mkdir(parents=True, exist_ok=True)
+    objetos = [o.para_blender() for o in l.objetos]
+    lista = list(l.cuerdas)
+    if l.lona is not None:
+        z = l.lona
+        X, caras, uv = toldo(z["esquinas"], z["lado"], z["n"], z["cumbrera"], z["ancho"])
+        ruta = carpeta / "toldo.npz"
+        np.savez(ruta, vertices=X.astype(np.float32), caras=caras, uv=uv.astype(np.float32))
+        objetos.append({"nombre": "toldo", "tipo": "lona", "malla": str(ruta), "color": list(z["color"]),
+                        "lado": z["lado"], "ojal_borde": OJAL_BORDE})
+        ojales = [punto_uv(X, z["n"], u, v) for u, v in uv_ojales(z["lado"])]
+        objetos += [ojal(f"ojal-{k}", p, nor).para_blender() for k, (p, nor) in enumerate(ojales)]
+        if l.clave == "comedor":
+            lista += _cuerdas_comedor(l, ojales)
+    cuerdas = [malla_cuerda(c.nombre, c.puntos, carpeta, c.grosor, c.estilo) for c in lista]
+    for nombre, slug, estilo, matrices in l.copias:
+        X, h = apretado(slug, aviso=aviso)
+        m = malla_trenza(X, tramos=_tramos(len(X), h, None, True), sub=4, lados=72, mosaico=ESTILOS[estilo].mosaico)
+        ruta = carpeta / f"{nombre}.npz"
+        guardar_trenza(m, ruta)
+        objetos.append({"nombre": nombre, "tipo": "copias", "malla": str(ruta), "estilo": estilo, "matrices": matrices})
+    return {"clave": l.clave, "aspecto": aspecto_de(l), "sol": sol_en_planta(l).tolist(), "objetos": objetos,
+            "cuerdas": cuerdas, "hierba": [list(map(float, p)) for p in l.hierba], "tierra": dict(l.tierra),
+            "recursos": str(carpeta_recursos())}
+
+
+# --------------------------------------------------------------------------
+# La página de prueba
+# --------------------------------------------------------------------------
+def prueba(claves=PILOTOS, destino: Path = DESTINO, rapido: bool = False, aviso=print) -> Path:
+    """La página de prueba de la utilería de cada lugar, en `destino`/prueba.pdf: sus tomas de lejos y
+    de cerca en el campamento, con EEVEE a 32 muestras y en 1920 × 1080, como el video (con `rapido`,
+    8 muestras y 640 × 360)."""
+    from .aspecto import AJUSTES_MOTOR, MOTOR_VIDEO, motor_y_muestras
+    from .blender import BlenderError, ejecutable
+    t0 = time.time()
+    lugares = [lugar(c) for c in claves]
+    datos = []
+    for l in lugares:
+        d = preparar(l, destino / l.clave / "mallas", aviso)
+        d["tomas"] = [{"nombre": t.nombre, "camara": camara_de(l, t)} for t in l.tomas]
+        datos.append(d)
+    aviso(f"mallas listas en {time.time() - t0:.0f} s")
+    motor, muestras = motor_y_muestras(MOTOR_VIDEO)
+    ajustes = dict(AJUSTES_MOTOR[motor])
+    ajustes["muestras"] = 8 if rapido else muestras
+    ancho, alto = (640, 360) if rapido else (1920, 1080)
+    lote = {"motor": motor, "ajustes": ajustes, "ancho": ancho, "alto": alto, "salida": str(destino),
+            "lugares": datos}
+    ruta = destino / "lote.json"
+    ruta.write_text(json.dumps(lote, indent=1), encoding="utf-8")
+    orden = [ejecutable(), "--background", "--factory-startup", "--python-exit-code", "1", "--python",
+             str(RENDER_UTILERIA), "--", "--lote", str(ruta)]
+    t1 = time.time()
+    r = subprocess.run(orden, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    (destino / "blender.log").write_text(r.stdout + "\n" + r.stderr, encoding="utf-8")
+    if r.returncode:
+        raise BlenderError(f"Blender falló con la utilería ({r.returncode}); ver {destino / 'blender.log'}:\n"
+                           + "\n".join((r.stderr or r.stdout).splitlines()[-12:]))
+    for linea in r.stdout.splitlines():
+        if linea.startswith(("listo:", "tierra", "matas", "modelo")):
+            aviso(linea)
+    aviso(f"Blender en {time.time() - t1:.0f} s")
+    return pagina(lugares, destino, rapido)
+
+
+def pagina(lugares: list[Lugar], destino: Path, rapido: bool = False) -> Path:
+    """La página de prueba: cada toma de cada lugar en su hoja, con su título y lo que muestra."""
+    from PIL import Image
+
+    from .aspecto import _pdf_horizontal
+    hojas = ["<style>.toma img { display: block; width: 100%; max-height: 165mm; object-fit: contain; }"
+             ".toma p { margin-top: 1mm; }</style>"]
+    for l in lugares:
+        primera = True
+        for t in l.tomas:
+            png = destino / f"{t.nombre}.png"
+            if not png.exists():
+                continue
+            jpg = destino / f"{t.nombre}.jpg"
+            Image.open(png).convert("RGB").save(jpg, quality=90)
+            cabeza = (f"<h1>T22c · La utilería: {html.escape(l.nombre.lower())}"
+                      f"{' (prueba rápida)' if rapido else ''}</h1>") if primera else ""
+            primera = False
+            hojas.append(f"<div class='hoja'>{cabeza}<div class='toma'><img src='{jpg.name}'>"
+                         f"<h2>{html.escape(t.titulo)}</h2><p>{html.escape(t.texto)}</p></div></div>")
+    return _pdf_horizontal("\n".join(hojas), destino, "prueba")

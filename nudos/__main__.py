@@ -109,6 +109,11 @@ def main(argv=None) -> int:
     pf.add_argument("--sin-video", action="store_true", help="solo los cuadros, sin Blender")
     pf.add_argument("--solo-video", action="store_true",
                     help="dibuja las previas desde los cuadros ya guardados en build/falla")
+    pu = ordenes.add_parser("prueba-utileria", help="la página de prueba de la utilería de «En la práctica» "
+                                                    "(T22c): las tomas de cada lugar en el campamento, en "
+                                                    "build/utileria/prueba.pdf")
+    pu.add_argument("lugares", nargs="*", help="los lugares (por omisión, los de los pilotos: comedor y cocina)")
+    pu.add_argument("--rapido", action="store_true", help="8 muestras y 640 × 360, para probar")
     vd = ordenes.add_parser("video", help="el video completo de cada nudo (T22b): el horizontal en 4K con "
                                           "sus capítulos, voz, música y tarjetas, su copia del visor, el reel "
                                           "vertical, los subtítulos y los capítulos para YouTube, con el motor")
@@ -193,6 +198,8 @@ def main(argv=None) -> int:
             return _prueba_atar(args.slugs, not args.sin_video, args.solo_video)
         if args.orden == "prueba-falla":
             return _prueba_falla(args.slugs, not args.sin_video, args.solo_video)
+        if args.orden == "prueba-utileria":
+            return _prueba_utileria(args.lugares, args.rapido)
         if args.orden == "video":
             if args.prueba:
                 return _video_prueba(args.slugs)
@@ -454,6 +461,20 @@ def _prueba_atar(slugs, video: bool, solo_video: bool = False) -> int:
     fallas = sum(len(v["fallas"]) for k, v in informe.items() if isinstance(v, dict))
     print(f"Prueba de atar en {DESTINO.relative_to(RAIZ)}, con {fallas} fallas")
     return 1 if fallas else 0
+
+
+def _prueba_utileria(lugares, rapido: bool = False) -> int:
+    """La página de prueba de la utilería (T22c), en build/utileria/prueba.pdf."""
+    from .recursos import RecursoError
+    from .utileria import PILOTOS, UtileriaError, prueba
+    sys.stdout.reconfigure(line_buffering=True)
+    try:
+        ruta = prueba(tuple(lugares) or PILOTOS, rapido=rapido)
+    except (ImpresionError, RecursoError, UtileriaError) as e:
+        print(e, file=sys.stderr)
+        return 1
+    print(f"Página de prueba de la utilería en {ruta.relative_to(RAIZ)}")
+    return 0
 
 
 def _prueba_falla(slugs, video: bool, solo_video: bool = False) -> int:
