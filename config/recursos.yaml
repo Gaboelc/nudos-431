@@ -28,3 +28,82 @@ hdri/je_gray_02_4k.hdr:
   uso: el fondo y la luz del aspecto «campamento» (T20a)
   # El sol, nítido (135 000 veces el promedio) y bajo, entre los árboles.
   sol: {u: 0.600, altura: 21.2}
+
+# Las texturas de la utilería de «En la práctica» (T22c), con permiso de Gabriel del 28 nov.
+
+texturas/bark_bluegum/bark_bluegum_diff_4k.jpg:
+  nombre: Bark Blue gum (el color)
+  autor: Dimitrios Savva
+  fuente: https://polyhaven.com/a/bark_bluegum
+  url: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/bark_bluegum/bark_bluegum_diff_4k.jpg
+  licencia: CC0
+  bytes: 13488968
+  sha256: d57de1c3d773b9a9f4ca4286377f5838450d6fa8bdff7a1104ee161dc7e9126d
+  bajado: 2026-11-28
+  uso: la corteza de los árboles de la utilería (T22c), el eucalipto blanco como los árboles del fondo del campamento; el cuadro mide 1,82 m
+
+texturas/bark_bluegum/bark_bluegum_nor_gl_4k.jpg:
+  nombre: Bark Blue gum (el relieve (normales de OpenGL))
+  autor: Dimitrios Savva
+  fuente: https://polyhaven.com/a/bark_bluegum
+  url: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/bark_bluegum/bark_bluegum_nor_gl_4k.jpg
+  licencia: CC0
+  bytes: 18729094
+  sha256: 9440aa0c361d0369fc5bf7488c147faf861411026fbc7c8eb99f1d710d16a4b3
+  bajado: 2026-11-28
+  uso: la corteza de los árboles de la utilería (T22c), el eucalipto blanco como los árboles del fondo del campamento; el cuadro mide 1,82 m
+
+texturas/bark_bluegum/bark_bluegum_rough_4k.jpg:
+  nombre: Bark Blue gum (la aspereza)
+  autor: Dimitrios Savva
+  fuente: https://polyhaven.com/a/bark_bluegum
+  url: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/bark_bluegum/bark_bluegum_rough_4k.jpg
+  licencia: CC0
+  bytes: 4901524
+  sha256: ecb9ac44154a0573cdd73c026c90b11f233a8504a0a44462430774a6b176001d
+  bajado: 2026-11-28
+  uso: la corteza de los árboles de la utilería (T22c), el eucalipto blanco como los árboles del fondo del campamento; el cuadro mide 1,82 m
+
+texturas/bark_bluegum/bark_bluegum_disp_4k.jpg:
+  nombre: Bark Blue gum (la altura)
+  autor: Dimitrios Savva
+  fuente: https://polyhaven.com/a/bark_bluegum
+  url: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/bark_bluegum/bark_bluegum_disp_4k.jpg
+  licencia: CC0
+  bytes: 1400955
+  sha256: 8c5bfd75b7dcad4d7a2a9cbed71bd48c25c3c6517a7efac9e42ae965bfe49569
+  bajado: 2026-11-28
+  uso: la corteza de los árboles de la utilería (T22c), el eucalipto blanco como los árboles del fondo del campamento; el cuadro mide 1,82 m
+
+texturas/book_pattern/book_pattern_nor_gl_2k.jpg:
+  nombre: Book Pattern (el relieve (normales de OpenGL))
+  autor: Rob Tuytel
+  fuente: https://polyhaven.com/a/book_pattern
+  url: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/book_pattern/book_pattern_nor_gl_2k.jpg
+  licencia: CC0
+  bytes: 787647
+  sha256: 140c3719f3201130f562bf7927d3c276dfb2e1c1003deac2c77bd361cdebeb49
+  bajado: 2026-11-28
+  uso: el tejido de las lonas de la utilería (T22c), sin su color (lo pone el material); el cuadro mide 30 cm
+
+texturas/book_pattern/book_pattern_rough_2k.jpg:
+  nombre: Book Pattern (la aspereza)
+  autor: Rob Tuytel
+  fuente: https://polyhaven.com/a/book_pattern
+  url: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/book_pattern/book_pattern_rough_2k.jpg
+  licencia: CC0
+  bytes: 2134733
+  sha256: 6b5ced527f8a961c7b491b8ccb962bcf2eeb21db5d505fb66c3925047e24b7c1
+  bajado: 2026-11-28
+  uso: el tejido de las lonas de la utilería (T22c), sin su color (lo pone el material); el cuadro mide 30 cm
+
+texturas/book_pattern/book_pattern_disp_2k.jpg:
+  nombre: Book Pattern (la altura)
+  autor: Rob Tuytel
+  fuente: https://polyhaven.com/a/book_pattern
+  url: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/book_pattern/book_pattern_disp_2k.jpg
+  licencia: CC0
+  bytes: 852175
+  sha256: 5f13b0518d3810a3b594a0a1d23d4882e8b8fe25f8ae08396cb7dd61adee71b8
+  bajado: 2026-11-28
+  uso: el tejido de las lonas de la utilería (T22c), sin su color (lo pone el material); el cuadro mide 30 cm

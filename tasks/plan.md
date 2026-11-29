@@ -1331,7 +1331,7 @@ Gabriel aprobó el diseño el 28 nov, con la primera tanda en el as de guía (el
 **Los lugares.** En cada uno, cómo se arma, dónde va el nudo de cada escena (el foco) y sus objetos propios.
 
 - **Comedor** (8 escenas). Dos árboles, A (20 cm) y B (35 cm), a 5,5 m (687 d), con la cumbrera a 1,9 m (237 d). Los del fondo del HDRI son de 30 a 50 cm: uno más delgado se ve como un palo.
-  - **El toldo,** de 3 × 3 m (375 d de lado) y verde oliva, va en rombo sobre la cumbrera: su diagonal (4,24 m) a lo largo de ella, con las dos esquinas de la cumbrera sujetas con un prusik cada una. Las otras dos esquinas bajan a 1,1 m (140 d), una a cada lado, a 1,9 m (240 d) de la cumbrera, con la tela tensa:
+  - **El toldo,** de 3 × 3 m (375 d de lado) y color arena, como la lona cruda, va en rombo sobre la cumbrera: su diagonal (4,24 m) a lo largo de ella, con las dos esquinas de la cumbrera sujetas con un prusik cada una. Las otras dos esquinas bajan a 1,1 m (140 d), una a cada lado, a 1,9 m (240 d) de la cumbrera, con la tela tensa:
     - la de un lado va a un poste clavado de 7 cm, con su cuerda pasada por el ojal y el simple en la punta;
     - la del otro lado lleva una cuerda gruesa (12 mm) que no alcanza al árbol C (40 cm), y la une la vuelta de escota con un cordel de 8 mm;
     - un ojal en medio de un borde lleva la cuerda de algodón con su refuerzo.
@@ -1383,7 +1383,7 @@ Gabriel aprobó el diseño el 28 nov, con la primera tanda en el as de guía (el
 - **Asta** (4 escenas).
   - **El asta:** dos palos de 4 cm y 3 m, traslapados 60 cm y unidos con dos amarres redondos, que dan 5,4 m (675 d). Va clavada en la tierra, con tres vientos a estacas que llevan copias del tensor ajustable.
   - **Arriba,** la roldana: una polea de 5 cm en su caja, colgada de un cáncamo, con una abertura de 1,2 cm, por la que no pasa el ocho (unos 2,5 cm). La driza de 8 mm sube por ella y baja.
-  - **Abajo,** la cornamusa de la ficha (12,8 cm) a 1,2 m, y el destorcedor de la ficha (3,2 cm) en la driza, con la bandera (0,9 × 1,5 m) enganchada. La bandera ondea con la onda del viento.
+  - **Abajo,** la cornamusa de la ficha (12,8 cm) a 1,2 m, y el destorcedor de la ficha (3,2 cm) en la driza, con la bandera de Costa Rica (la civil, sin el escudo; 0,9 × 1,5 m) enganchada. La bandera ondea con la onda del viento.
   - **Los focos:**
     - ocho: en la punta de la driza; la cámara sube hasta la roldana;
     - nudo aguja: en el destorcedor;
@@ -1453,8 +1453,8 @@ Recomiendo la medida de la escena en todos: con la de la ficha se ven falsos.
 
 **Las descargas** (Poly Haven, CC0), por etapa. Las medidas son las de 2K, salvo la corteza, en 4K:
 - **Para los pilotos** (unos 90 MB):
-  - `bark_bluegum`, la corteza de los árboles: el eucalipto blanco de los árboles del fondo, en 4K por las tomas de cerca del nudo (39 MB: el color, el relieve, la aspereza y la altura). Reemplaza a `eucalyptus_bark`, que es una corteza fibrosa;
-  - `book_pattern`, el tejido de las lonas: una lona de algodón de trama gruesa, solo su relieve, su aspereza y su altura (4 MB). El color lo pone el material, así que sirve para el toldo, la tienda y la lona de la leña;
+  - `bark_bluegum`, la corteza de los árboles: el eucalipto blanco de los árboles del fondo, en 4K por las tomas de cerca del nudo (39 MB: el color, el relieve, la aspereza y la altura). Reemplaza a `eucalyptus_bark`, que es una corteza fibrosa. **Bajada el 28 nov,** con permiso de Gabriel, en `config/recursos.yaml`;
+  - `book_pattern`, el tejido de las lonas: una lona de algodón de trama gruesa, solo su relieve, su aspereza y su altura (4 MB). El color lo pone el material, así que sirve para el toldo, la tienda y la lona de la leña. **Bajada el 28 nov,** como la corteza;
   - `leafy_grass`, la tierra de cerca (34 MB);
   - `grass_bermuda_01`, las matas de pasto (5 MB);
   - `pot_enamel_01`, las ollas de peltre (6 MB).
@@ -1491,17 +1491,26 @@ Recomiendo la medida de la escena en todos: con la de la ficha se ven falsos.
   - la corteza en código, como la del eucalipto blanco: placas de borde roto (crema, gris, gris azulado y pardo claro), el labio de las que se pelan, vetas, motas de líquen, restos de corteza vieja y, abajo, la corteza vieja agrietada;
   - la lona: el dobladillo con sus dos costuras, los refuerzos de las esquinas y de los ojales del medio, la costura del medio, arrugas que salen de cada ojal, los dobleces de cuando estuvo guardada, la cara de arriba gastada, tierra cerca de las esquinas de los lados y la luz que pasa por la tela. La malla es de 31 × 31, como la de T21e, suavizada en el render;
   - los ojales, de latón, con el cañón y una arandela de cada lado.
-- **Lo que falta:** de cerca, la corteza y la lona en código se siguen viendo hechas en código. Para que se vean como una foto hacen falta la corteza `bark_bluegum` y el relieve del tejido `book_pattern` (arriba, en las descargas).
-- **Lo que se aprendió:** el tejido de la lona en código, como relieve de 1 mm, hacía moiré de lejos. Va mejor en una textura de imagen, que el render filtra según la distancia.
+- **Con las texturas** (28 nov, con permiso de Gabriel): la página es ahora `revision/utileria/v3/prueba.pdf`, con las tres tomas «antes y ahora» y los colores de la lona.
+  - **La corteza** es la foto de `bark_bluegum`, un 70 % más clara y menos saturada, para que se parezca a los árboles del fondo. Va en la uv del tronco: u da la vuelta de 0 a 1 (en las caras que cierran el anillo, la columna 0 va con u = 1, sin costura), y v es la altura medida en vueltas. Así cada tronco lleva la foto a su escala (en el de 20 cm, a un tercio). Se toma dos veces, corrida, y se mezcla con un ruido grande, para que no se note que se repite; el relieve va con su mapa de normales y su altura, solo en el sombreado.
+  - **La lona** lleva el relieve y la aspereza de `book_pattern`, diez cuadros por lado (cada uno de 30 cm), debajo del relieve en código. A un metro casi no se ve, como en una lona de verdad.
+- **Lo que se aprendió:**
+  - El tejido de la lona en código, como relieve de 1 mm, hacía moiré de lejos. Va mejor en una textura de imagen, que el render filtra según la distancia (con el filtrado anisótropo en 16).
+  - **Para T22b:** en una tela lisa, la penumbra ancha del sol (la sombra de un tronco a 2 m) sale en escalones con las 32 muestras del video. Más rayos y pasos de sombra, el filtro del sol o el «overblur» no lo arreglan, y sin el «jitter» la sombra sale dura y dentada. Con 128 muestras sale lisa, pero el cuadro tarda 2,5 veces más.
 
 **Lo que decide Gabriel en este punto de control:**
-1. El diseño: el catálogo, la tierra, las tres maneras de hacer cada objeto y el orden.
+1. El diseño: el catálogo, la tierra, las tres maneras de hacer cada objeto y el orden. Lo aprueba cuando esté todo cambiado (28 nov: «primero terminemos de cambiar todo y luego lo apruebo»).
 2. El as de guía: **decidido el 28 nov,** la cumbrera (a). T21e lo anotó en su plan (commit 0afeeb7).
-3. Los nueve nudos cuya escena pide otra medida que su ficha.
-4. Las descargas de los pilotos (unos 90 MB). Llevan `bark_bluegum` en vez de `eucalyptus_bark`, y `book_pattern`, por su comentario sobre los árboles y la lona.
-5. La bandera del asta: la de Costa Rica (las franjas, sin el escudo) o la del grupo.
-6. Los colores de la pañoleta del grupo, para la cabeza de turco y el tendedero.
-7. Los colores: el toldo verde oliva, la tienda caqui y la lona de la leña café.
+3. Los nueve nudos cuya escena pide otra medida que su ficha: si la escena va con su propia medida, como recomiendo en los nueve, o con la de la ficha.
+4. Las descargas de los pilotos: `bark_bluegum` y `book_pattern`, **bajadas el 28 nov.** Faltan `leafy_grass`, `grass_bermuda_01` y `pot_enamel_01` (unos 45 MB).
+5. La bandera del asta: **decidido el 28 nov,** la de Costa Rica (la civil, con sus cinco franjas y sin el escudo).
+6. La pañoleta del grupo: **la escaneó Gabriel el 28 nov** (`entradas/_utileria/panoleta-431.jpg`, fuera de git).
+   - Es roja, con un ribete azul de unos 2 cm y, en la punta de atrás, un cuadro blanco con el emblema bordado del grupo.
+   - Los colores del escaneo (sRGB) son el rojo (175, 29, 32), el azul (33, 65, 129) y el blanco.
+   - El emblema bordado (la flor de lis azul con el 431) no es el logo del libro (`libro/logo-431.svg`). Cuál va se decide al modelar la pañoleta (en la tienda), y la imagen escaneada no se copia: es entrada.
+7. Los colores de las lonas: **los dejó a mi criterio** (28 nov). Se probaron cuatro en el toldo (verde oliva, arena, terracota y azul).
+   - Va el toldo **arena** (172, 152, 112), la lona cruda: es el que mejor se lee contra el pasto y los árboles, se ve natural, y la cuerda oscura del video resalta sobre él. La verde oliva se perdía en el pasto, la terracota se veía menos natural y la azul, de plástico.
+   - La tienda sigue caqui y la lona de la leña, café.
 
 #### Los repositorios sugeridos: qué se usa y por qué
 
