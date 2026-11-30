@@ -8,24 +8,20 @@ Reemplaza lo que decidió esa misma noche, unas horas antes: que la ficha no cam
 
 ## Estado
 
-Gabriel aprobó el diseño el 29 nov, de noche: «Sí, todo». El código está escrito (30 nov), en la rama remota `claude/t21e-codigo`, sin integrar:
+Gabriel aprobó el diseño el 29 nov, de noche: «Sí, todo». Está en `main` (30 nov, a5b960e):
 - `nudos/plantillas/floja.py` afloja el amarre bien hecho en rondas, con las correcciones de la relajación; los cuatro construyen sin fallas y con todos sus cruces, con el largo entre 9 y 13 % mayor. El trípode lleva sus propias medidas.
 - Las cuatro especificaciones tienen `variante: floja` como error con imagen, y el de antes en `otros`, con su `variante` y `uso: ninguno`.
-- En el video, la cuerda de la variante se ata como la de cualquier plantilla (`poses_de_variante`). Su falla (`empujar`) está en `nudos/fallas.py`: con 20 N en la punta, el flojo gira 12° y se corre 1,4 d en lo que se corrió.
+- En el video, la cuerda de la variante se ata como la de cualquier plantilla (`poses_de_variante`). Su falla (`empujar`) está en `nudos/fallas.py`: con 20 N en la punta, desde que se empuja, el flojo gira 22,4° y se corre 3,01 d; el bien hecho, 2,5° y 0,02 d.
 
 ## Para la próxima sesión
 
-- Lo que sigue pide una ventana: el antes y el después de las cuatro fichas (en color y en gris, un PDF por grupo, en `revision/`), y atar el cuadrado flojo con su falla (`prueba-falla amarre-cuadrado`, `tasks/t/t21e.md`).
-- Si con los palos a escuadra no se entiende que está flojo, se gira el palo en la imagen (Gabriel, 29 nov).
 - **El diagonal y el redondo no cabían** (30 nov): les sobraba un renglón en la página 2. Con un texto más corto en uno de sus «otro error» caben (medido en la página). Gabriel aprobó los dos textos ese día; la voz no cambia.
 - **En el trípode, el palo girado** (Gabriel eligió la C, 30 nov): el palo de adelante se abre 7,5° y los ahorcados se arquean solos. Es solo la imagen del error en la ficha (`nudos/girado.py`, que usa `imprimir`): el modelo, el visor y el bien hecho de al lado no cambian, y no entra en el cierre de `construir` ni de `animar`. La pose la saca `python -m nudos --motor girar amarre-tripode`, comprueba que nada se atraviese y que la cuerda conserve la secuencia declarada, y se guarda con su huella en `NUDOS_MODELOS/girados`. Sin ella, `ficha` e `imprimir` fallan y dicen esa orden. Lo que se probó y no quedó: abrir más los ahorcados (parejo pierde cruces; solo en el medio, se ve con joroba) y separar las vueltas.
 
 ## Qué falta
 
-1. `referencia` y `comparar`, con el motor, en una ventana: los otros 31 nudos no cambian (los que cambian son los cuatro amarres y la eslinga).
-2. La integración, todo junto, y la suite.
-3. La voz de los cuatro otra vez, y el capítulo de errores del video («más presencia»).
-4. Publicar el sitio, con el permiso de Gabriel, después de integrar.
+1. La voz de los cuatro otra vez, y el capítulo de errores del video («más presencia»).
+2. Publicar el sitio, con el permiso de Gabriel.
 
 ## Qué espera a Gabriel
 
