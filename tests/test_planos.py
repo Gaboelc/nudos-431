@@ -19,15 +19,16 @@ CORTE = T0 + MO.CORTE
 
 
 def _arbol(viento: float = 6.0, mueve: bool = False) -> dict:
-    """Las fases del as de guía, como las guarda el motor. El viento dura `viento` s y, con `mueve`, tira de
-    la cuerda."""
-    fin = 3188 + int(round(viento * 60))
+    """Las fases del as de guía, como las guarda el motor (tasks/t/viento.md). El viento dura `viento` s y,
+    con `mueve`, tira de la cuerda."""
+    fin = 3508 + int(round(viento * 60))
     fases = {"colgar": [0, 90], "rodear el tronco": [90, 573], "paso 2": [573, 815], "paso 3": [815, 911],
-             "paso 7": [1871, 2046], "tensar la cumbrera": [2046, 2318], "colocar el toldo": [2348, 2948],
-             "tensar el toldo": [2948, 3038], "quitar el apoyo": [3038, 3188], "viento": [3188, fin]}
+             "paso 7": [1871, 2046], "peinar": [2046, 2184], "tensar la cumbrera": [2184, 2428],
+             "quitar el apoyo": [2428, 2638], "colocar el toldo": [2638, 3268], "tensar el toldo": [3268, 3508],
+             "viento": [3508, fin]}
     X = [np.zeros((4, 3))] * (fin + 1)
     if mueve:
-        X = X[:3188] + [np.full((4, 3), 0.5 * np.sin(k / 20)) for k in range(fin + 1 - 3188)]
+        X = X[:3508] + [np.full((4, 3), 0.5 * np.sin(k / 20)) for k in range(fin + 1 - 3508)]
     return {"fases": fases, "X": X, "cuadros": fin + 1}
 
 
@@ -53,7 +54,7 @@ def _repisa() -> dict:
     return {"fases": f, "X": [np.zeros((4, 3))] * 553, "juntas": [J], "cuadros_escena": 553}
 
 
-AP = {"as-de-guia": lambda: _arbol(20.0, True), "amarre-cuadrado": lambda: _mesa(7.2), "eslinga-de-andamio": _repisa}
+AP = {"as-de-guia": lambda: _arbol(15.0, True), "amarre-cuadrado": lambda: _mesa(7.2), "eslinga-de-andamio": _repisa}
 
 
 def _ideas(slug: str) -> dict:
@@ -136,16 +137,53 @@ def test_el_as_de_guia_ata_en_camara_rapida_y_la_prueba_va_a_velocidad_real():
     s = {x[0]: (t, x) for t, x in hp.segmentos}
     assert s["paso 2"][1][1:3] == (573, 2046) and s["paso 2"][1][3] > 1 and s["paso 2"][1][4]
     assert s["tensar la cumbrera"][1][3] == 1.0 and s["viento"][1][3] == 1.0
+    # Antes de tensarla, la mano tira del chicote, en cámara rápida y de cerca.
+    t, peinar = s["peinar"]
+    assert peinar[3] == 2.0 and t > _plano(hp, "tensar").desde
+    assert s["tensar la cumbrera"][0] == pytest.approx(t + PL.dura(peinar))
+    assert s["tensar la cumbrera"][0] + PL.dura(s["tensar la cumbrera"][1]) < _palabra(hp, "Por eso la gaza")
+    # El apoyo se quita apenas tensa, sin que se mire.
+    assert "quitar el apoyo" not in s
     # El viento empieza con su plano y sigue en los dos que vienen, sin volver a empezar.
     assert s["viento"][0] == pytest.approx(_plano(hp, "lona").desde)
     k = [PL.motor_en(hp.segmentos, e.desde + 0.5)[0] for e in hp.planos[3:]]
-    assert k == sorted(k) and k[0] > 3188
+    assert k == sorted(k) and k[0] > 3508
     # El nudo, en el viento, sigue varios segundos después de que calla la voz.
     uso = next(t + MO._fin_palabras(L) for t, c, L in hp.frases if c == "aplicacion-uso")
     assert _plano(hp, "nudo-en-el-viento").hasta >= uso + 3.0 - 1e-3
     # Solo lo que va a velocidad real suena.
     reales = sum(b - a for a, b in hp.real)
-    assert reales == pytest.approx(272 / 60 + 20.0, abs=0.1)
+    assert reales == pytest.approx(244 / 60 + 15.0, abs=0.1)
+
+
+def test_los_tres_planos_del_viento_calzan_con_sus_rafagas():
+    """3,3, 5,6 y 5,7 s: los del diseño de «más presencia», en los 15 s que sopla, con una o dos ráfagas cada
+    uno."""
+    from nudos import toldo
+    hp = _horario("as-de-guia", AP["as-de-guia"]())
+    v = next(t for t, s in hp.segmentos if s[0] == "viento")
+    tres = [_plano(hp, c) for c in ("lona", "nudo-en-el-viento", "lejos")]
+    assert [e.hasta - e.desde for e in tres] == pytest.approx([3.3, 5.6, 5.7], abs=0.01)
+    assert hp.planos[-1].hasta - v <= toldo.VIENTO_DURA and not any(e.pendiente for e in hp.planos)
+    for e in tres:
+        assert 1 <= sum(e.desde - v < r.t < e.hasta - v for r in toldo.RACHAS) <= 2, e.clave
+    # La cámara se queda con la esquina que tira hasta que pasa la primera ráfaga, y llega al nudo con la segunda.
+    _, (t1, toma), (t2, nudo) = tres[1].camara
+    assert (toma, nudo) == ("esquina-viento", "nudo-viento")
+    assert t1 - v >= toldo.RACHAS[1].t and t2 - v <= toldo.RACHAS[2].t + toldo.RACHAS[2].dura / 2
+
+
+def test_con_el_viento_la_camara_ve_la_esquina_y_despues_el_nudo():
+    """Donde quedan con la cumbrera que cede (la corrida del 30 nov): la esquina y el prusik, y el nudo con su
+    chicote."""
+    esquina, prusik, nudo, chicote = (-261.1, 2.5, 228.8), (-291.0, 0.0, 232.5), (-311.0, 0.0, 233.0), (-311.5, 0.0, 219.0)
+    cams = PL.tomas(U.lugar("comedor"), None, 16 / 9)
+
+    def ve(toma, p):
+        x, y = MO._proyectar(cams[toma], np.array(p), (1920, 1080))
+        return 0.04 < x / 1920 < 0.96 and 0.04 < y / 1080 < 0.96
+    assert all(ve("esquina-viento", p) for p in (esquina, prusik, nudo, chicote))
+    assert all(ve("nudo-viento", p) for p in (prusik, nudo, chicote)) and not ve("nudo-viento", esquina)
 
 
 def test_en_el_as_de_guia_la_camara_no_se_va_del_nudo_mientras_se_ata():
@@ -215,9 +253,15 @@ def test_lo_que_el_motor_todavia_no_tiene_queda_marcado():
 
     # El viento de hoy: 6 s, y la cuerda no se mueve.
     assert pendientes("as-de-guia", _arbol()) == ["nudo-en-el-viento", "lejos"]
-    assert pendientes("as-de-guia", _arbol(20.0, mueve=False)) == ["nudo-en-el-viento", "lejos"]
+    assert pendientes("as-de-guia", _arbol(15.0, mueve=False)) == ["nudo-en-el-viento", "lejos"]
     assert pendientes("as-de-guia", _arbol(6.0, mueve=True)) == ["nudo-en-el-viento", "lejos"]
-    assert pendientes("as-de-guia", _arbol(20.0, mueve=True)) == []
+    assert pendientes("as-de-guia", _arbol(15.0, mueve=True)) == []
+    # En el reel con «por-que» el viento empieza dos veces: ninguna pasa de lo que sopla.
+    ideas = {i: L for i, L in _ideas("as-de-guia").items() if i in ("para", "por-que")}
+    for planos in PL.REEL["toldo"]:
+        for sopla, falta in ((15.0, False), (1.0, True)):
+            hp = PL.horario("toldo", _arbol(sopla, mueve=True), ideas, 30.0, planos=planos)
+            assert any(e.pendiente for e in hp.planos) == falta
     # Las ollas de hoy: las tres a la vez, en 1,5 s.
     assert pendientes("amarre-cuadrado", _mesa()) == ["carga", "junta-cargada", "lejos"]
     assert pendientes("amarre-cuadrado", _mesa(7.2)) == []
