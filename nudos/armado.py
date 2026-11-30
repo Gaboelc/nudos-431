@@ -47,6 +47,7 @@ ARMADO = "1"              # súbela si cambia cómo se compone un cuadro
 DESENFOQUE_VIDRIO = 22.0  # px de CSS: el desenfoque del vidrio (el backdrop-filter de tarjetas.css)
 SATURA_VIDRIO = 1.5
 EN_VUELO = 2              # cuadros compuestos por proceso que esperan a ffmpeg
+EXT = ".tif"              # los cuadros, sin comprimir: los mismos píxeles que un PNG, en la mitad de tiempo
 ESPERA = 0.3              # s entre dos miradas a si ya están los cuadros de un tramo
 GUARDA = ("previa", "previa-vertical")   # los formatos cuyos cuadros se guardan al terminar
 # «En la práctica», en 4K: las mallas de un cuadro del toldo son 66 MB y tardan 1,1 s en un proceso (30 nov).
@@ -157,13 +158,13 @@ def rutas(modelo, mo, mallas, carpeta: Path) -> tuple[list, dict, dict]:
         if p.tipo == "practica":
             base = _base_practica(mo)
             for j, c in enumerate(lista):
-                out[p.desde + j] = carpeta / f"p-{_clave_practica(c, base)}.png"
+                out[p.desde + j] = carpeta / f"p-{_clave_practica(c, base)}{EXT}"
             continue
         fs = focos(lista, F["fps"])
         base = _base_plano(escenas, p)
         for j, c in enumerate(lista):
             vel = velocidad_vista(lista, j, F["fps"], mo.h)
-            out[p.desde + j] = carpeta / f"r-{_clave(c, mo.h, dos, mo.formato, _base_cuadro(base, c), fs[j], vel)}.png"
+            out[p.desde + j] = carpeta / f"r-{_clave(c, mo.h, dos, mo.formato, _base_cuadro(base, c), fs[j], vel)}{EXT}"
     quietos = {}
     for clave, q in mo.quietos.items():
         escala = math.ceil(q.zoom * 20 - 1e-9) / 20
@@ -173,7 +174,7 @@ def rutas(modelo, mo, mallas, carpeta: Path) -> tuple[list, dict, dict]:
                     np.round(np.asarray(q.camara["pos"], float), 6).tolist(),
                     np.round(np.asarray(q.camara["target"], float), 6).tolist(), round(q.camara["fov"], 6),
                     round(foco, 3), escala, escenas[q.escena]["base"], mo.formato)
-        quietos[clave] = {"ruta": carpeta / f"q-{h}.png", "escala": escala, "foco": foco, "quieto": q}
+        quietos[clave] = {"ruta": carpeta / f"q-{h}{EXT}", "escala": escala, "foco": foco, "quieto": q}
     for i, c in enumerate(mo.cuadros):
         if c.quieto is not None:
             out[i] = quietos[c.quieto]["ruta"]
@@ -230,6 +231,9 @@ class _Blender:
             self.codigo = self.proc.wait()
             with self.hay_lugar:
                 self.hay_lugar.notify_all()
+            # Lo que quedó a medias si se cayó (render/blender/seguidos.py).
+            for f in Path(self.rutas[0]).parent.glob(f"tmp-{getattr(self.proc, 'pid', '')}-*"):
+                f.unlink(missing_ok=True)
 
 
 class _Grupo:
@@ -772,6 +776,8 @@ def armar(modelo, mo, salida: Path, mallas, aviso=print) -> dict:
                     if estado["error"] is not None:
                         return
                     time.sleep(ESPERA)
+                if estado["error"] is not None:
+                    return
                 if not archivos[k].exists():
                     _codificar_tramo([args_de(i) for i in range(a, b)], tam, fps, archivos[k], max(1, _procesos() // 2))
                 estado["hecho"] += 1
@@ -789,12 +795,14 @@ def armar(modelo, mo, salida: Path, mallas, aviso=print) -> dict:
     t1 = time.time()
     try:
         _dibujar_lo_que_falta(modelo, mo, mallas, rr, quietos, escenas, falta_render, aviso, estado)
-    except BaseException:
+    except BaseException as e:
         estado["error"] = estado["error"] or RuntimeError("se cortó el dibujo")
+        aviso(f"  {slug}, {mo.formato}: se cortó el dibujo ({str(e).splitlines()[:1]}); se espera a lo que se está armando")
         raise
     finally:
-        # Con un error, el que codifica lo ve y se corta; hay que esperarlo: si no, sigue con su ffmpeg abierto.
-        hilo.join() if estado["error"] is None else None
+        # Con un error, los dos lo ven y se cortan; hay que esperarlos: si no, siguen con su ffmpeg abierto y lo que se
+        # escribe se cruza con lo que arme la próxima vez.
+        hilo.join()
         hilo_video.join() if hilo_video.ident is not None else None
     if estado["error"] is not None:
         raise ArmadoError(f"no se pudo armar el video: {estado['error']}")
