@@ -11,7 +11,8 @@ Ninguna entra al proyecto con la prueba: lo que se baja va en D:, en entornos ap
 **Gabriel eligió el 30 nov:** «Con los luts, elijo A y con N8ao elijo 1. Sonidos: Para el ruido ambiente me gustó 5 pero que sea sutil. La fogata me gustó la Otra fogata, de noche y con el resto cualquiera». Entran el color A y el ambiente 5; n8ao no entra.
 
 - **El color y el ambiente están programados,** en la rama `claude/color-y-ambiente` (ada207c, sobre `claude/mas-presencia-codigo`, 1a6ce35), con sus pruebas, sin integrar. Falta que Gabriel los vea y oiga en la próxima previa.
-- **Los materiales y el pasto** están preparados, sin dibujar: esperan el sí a las descargas de ambientCG (133,8 MB) y una ventana de Blender de 45 min.
+- **Los materiales y el pasto** están preparados, sin dibujar. Las siete descargas de ambientCG (133,8 MB) están en `D:
+udos\libreriasmbientcg` desde el 30 nov (Gabriel: «Sí, los siete»; las bajó la gestora con `bajar.py`), con su huella en `huellas.json`, comprobada. Espera una ventana de Blender de 45 min, después del viento y del motor de T21e, para correr las seis variantes.
 
 Lo que decidió Gabriel el 30 nov, y quién prueba cada cosa:
 
@@ -32,21 +33,20 @@ Lo que decidió Gabriel el 30 nov, y quién prueba cada cosa:
 ## Para la próxima sesión
 
 - El color y el ambiente se integran en la corrida de «más presencia», T21e y el viento. Esta rama de documentos (`claude/librerias-b072fd`) no tiene ese código: los guiones que lo importan (`codigo.py`, `comparar.py`) se corren con `claude/color-y-ambiente` puesta en el worktree.
-- Sigue la 3 (los materiales y el pasto), con el sí a las descargas y la ventana, que va después del viento y del motor de T21e.
+- Sigue la 3 (los materiales y el pasto), cuando la gestora dé la ventana, que va después del viento y del motor de T21e: `correr.sh rapido hoy,medidos,fotos,esparcido,esparcido-fotos,todo`, después `entero` y `4k`, y `pagina.py`. No se baja nada más.
 - Cada prueba termina en algo que Gabriel mire u oiga, con lo de hoy al lado y a ciegas cuando sea de gusto.
 
 ## Qué falta
 
 1. LUTs: elegida la A y programada (`nudos/color.py`). Falta integrarla y verla en la previa.
 2. n8ao: no entra. El visor no cambia.
-3. physically-based y ambientCG, con los nodos de Blender, en unos cuadros: los guiones están listos en `D:\nudos\librerias\materiales`; faltan el sí a las descargas, la ventana y la página.
+3. physically-based y ambientCG, con los nodos de Blender, en unos cuadros: los guiones están listos en `D:\nudos\librerias\materiales`; las descargas están; faltan la ventana y la página.
 4. Los sonidos de Sonniss: elegido el ambiente 5, «más bajo», y programado (`nudos/ambiente.py`). Falta integrarlo y oírlo en la previa. Los sueltos se ponen cuando se hagan sus lugares (abajo, en «Diseño», 4).
 5. Lo de la sesión del viento está en `tasks/t/viento.md`.
 
 ## Qué espera a Gabriel
 
 - **En la próxima previa:** confirmar el color y el ambiente («que sea sutil»). `NUDOS_COLOR=no` y `NUDOS_AMBIENTE=no` los apagan, para comparar.
-- **ambientCG:** el sí a siete descargas, 133,8 MB en total (la tabla está en «Diseño», 3). Recomendación: las siete; y si prefiere menos, las tres del pasto y las hojas (27 MB), que son las que más cuadro ocupan. `docs/decisiones.md`, «Utilería y lugares»: cada descarga se le pide antes, y por la calidad van texturas de verdad.
 - Elegir los materiales y el pasto, cuando esté la página.
 
 ## Archivos y órdenes
@@ -97,7 +97,8 @@ No entra (Gabriel, 30 nov: «con N8ao elijo 1»). Queda lo que se hizo.
 
 **Qué se vio peor,** en los cuadros de T22c: el pasto, que se acaba a 1,4 m de cada foco y de ahí en adelante es foto estirada; las hojas secas, que son tiras planas; el poste con su corteza en manchas; la tabla de la repisa, y la tierra removida al pie de los postes.
 
-**ambientCG** (CC0 1.0, en 2K JPG). Ninguno está en `recursos/`, que solo tiene cosas de Poly Haven. Nada se bajó.
+**ambientCG** (CC0 1.0, en 2K JPG). Ninguno está en `recursos/`, que solo tenía cosas de Poly Haven. Bajados el 30 nov a `D:
+udos\libreriasmbientcg`: si entran, pasan a `recursos/`.
 
 | Archivo | Para qué | Lugar | Pesa | Enlace |
 |---|---|---|---|---|
@@ -112,7 +113,7 @@ No entra (Gabriel, 30 nov: «con N8ao elijo 1»). Queda lo que se hizo.
 - Son 133,8 MB para bajar; en disco, hasta el doble, porque se guardan el zip y los mapas que se usan. El pasto y las hojas son 27,0.
 - **Sin HDRI:** la luz es la de hoy, y cambiar el HDRI cambia todo lo que ya aprobó. El campamento aclarado va en su tarea.
 - **Lo que ya hay** y se sigue usando: `bark_bluegum` (los árboles), `leafy_grass` (la tierra), `grass_bermuda_01` (las matas), `book_pattern` (la lona) y `pot_enamel_01` (las ollas). De las descargas pensadas para los demás lugares (T22c), `rock_moss_set_01` y `bark_brown_02` podrían sobrar si estas gustan.
-- El color de `LeafSet013` y la dirección de la veta de `Wood096` se ajustan al verlos: la miniatura no alcanza para saberlo.
+- **Vistos ya bajados,** sin Blender (`comprobar_acg.py` y `pintar_plantillas.py`): `LeafSet013` mide 2048 × 1024, así que el ancho de cada hoja se corrige (salían la mitad de anchas), y es verde amarillenta, por lo que se tiñe de seca al 80 %; de `Foliage002` se quitan las motas y quedan sus cuatro espigas enteras, con el tallo; `Foliage001` da nueve briznas; la veta de `Wood096` y la corteza de `Bark014` van a lo largo, como estaban puestas.
 
 **physically-based** (CC0, `materials.json`, 69 KB, 86 materiales). Sirve poco: no tiene madera, pasto, tela, tierra, corteza, piedra ni nailon.
 
