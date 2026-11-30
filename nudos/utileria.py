@@ -1086,11 +1086,12 @@ def _borde_del_ojal(P: np.ndarray, uv: np.ndarray, ojal_uv, esquina, lado=(0.0, 
     return E, nor if nor[2] >= 0 else -nor
 
 
-def _anillo_al_ojal(pr: dict, ojal, nor, borde, nor_borde) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+def _anillo_al_ojal(pr: dict, ojal, nor, borde, nor_borde, tela=None) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """El anillo pasado por el ojal con una presilla de alondra (Gabriel, 29 nov): los dos tramos salen del
     prusik (su lado s es hacia arriba) y van sobre la cumbrera hasta el ojal; allí la vuelta del anillo
     baja por el ojal, pasa bajo la tela hasta su borde, lo rodea y vuelve encima. Da la cuerda (de la
-    salida a la entrada del prusik) y dónde va el pescador doble, en el segundo tramo, con su dirección."""
+    salida a la entrada del prusik) y dónde va el pescador doble, en el segundo tramo, con su dirección. Con
+    `tela` (la altura de la puntita bajo unos puntos, por una normal), los dos tramos pasan por encima de ella."""
     e1, e2, e3 = pr["marco"]
     (q2, d2), (q1, d1) = pr["sale"], pr["entra"]
     O, rc = pr["centro"], pr["rc"]
@@ -1131,6 +1132,9 @@ def _anillo_al_ojal(pr: dict, ojal, nor, borde, nor_borde) -> tuple[np.ndarray, 
                         _bezier(b2, hacia, k2, hacia, 16)[1:]])
     tramo1 = np.vstack([_bezier(k1, -hacia, b1, -hacia, 16), recta(b1, a1, n=60)[1:],
                         _bezier(a1, -hacia, m1, -e2, 30)[1:], recta(m1, vuelta1[0], n=12)[1:], vuelta1[1:]])
+    if tela is not None:
+        tramo1, tramo2 = (_por_encima(x, tela(x, N), N, rc + 0.1) for x in (tramo1, tramo2))
+        k1, k2 = tramo1[0], tramo2[-1]
     # La vuelta del anillo: baja por el ojal, pasa bajo la tela hasta el borde (apartada de la cumbrera, que
     # va justo debajo del ojal), lo rodea y vuelve encima, al lado del primer tramo.
     vuelta_ = catmull_rom_puntos([k2, G + N * 0.75 - w * 0.2, G - N * 0.55 + w * 0.95,
@@ -1139,6 +1143,17 @@ def _anillo_al_ojal(pr: dict, ojal, nor, borde, nor_borde) -> tuple[np.ndarray, 
     P = np.vstack([tramo2, vuelta_[1:], tramo1[1:]])
     j = int(np.argmin(np.linalg.norm(tramo2 - nudo, axis=1)))
     return P, tramo2[j], _unitario(tramo2[min(j + 4, len(tramo2) - 1)] - tramo2[max(j - 4, 0)])
+
+
+def _por_encima(P: np.ndarray, alto: np.ndarray, N: np.ndarray, libre: float) -> np.ndarray:
+    """La polilínea P subida por N, sin quiebres, para que quede a `libre` de la altura `alto` que tiene debajo."""
+    falta = np.maximum(alto + libre - P @ N, 0.0)
+    s = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))])
+    i = np.flatnonzero(falta)
+    if not len(i):
+        return P
+    u = np.clip(1.0 - np.abs(s[:, None] - s[i]) / 3.0, 0.0, 1.0)
+    return P + (falta[i] * u * u * (3 - 2 * u)).max(axis=1)[:, None] * N
 
 
 def _suave(x: float) -> float:
@@ -1178,7 +1193,7 @@ def prusik_en_cumbrera(C: np.ndarray, i: float, hacia_x: float, ojal: dict | Non
             cola, a, d = _anillo_tendido(pr, alfa=math.pi / 2 * v, meta=np.asarray(ojal["pos"], float) + 1.2 * N)
         if m > 0.0:
             E, NE = ojal["borde"](pr["marco"][2])
-            final, a1, d1 = _anillo_al_ojal(pr, ojal["pos"], N, E, NE)
+            final, a1, d1 = _anillo_al_ojal(pr, ojal["pos"], N, E, NE, ojal.get("tela"))
             if m < 1.0:
                 A, B = _parejos(cola), _parejos(final)
                 cola, a, d = A + m * (B - A), a + m * (a1 - a), _unitario(d + m * (d1 - d))
@@ -1287,10 +1302,11 @@ def prusiks_cuadro(ap: dict, k: int, X: np.ndarray, cumbrera: tuple) -> list[tup
         ojal_ = None
         if tela is not None and pasa > 0.0:
             P, uv = lona_en(ap, k), np.asarray(tela["uv"], float)
-            G, N = ojal_de(P, tela["ojales"][j])
+            G, N = ojales_en(ap, k)[j]
             ou = uv[tela["ojales"][j][0]]
             ojal_ = {"pos": G, "nor": N, "borde": lambda lado, P=P, uv=uv, ou=ou, esquina=esquina:
-                     _borde_del_ojal(P, uv, ou, esquina, lado)}
+                     _borde_del_ojal(P, uv, ou, esquina, lado),
+                     "tela": lambda X, N, P=P, j=j: _alto_de_la_punta(P, X, N, j == 0)}
         salida.append((f"prusik-{j}", prusik_en_cumbrera(C, i, hacia_x, ojal_, pasa)))
     return salida
 
@@ -1482,14 +1498,25 @@ def ojal_de(P: np.ndarray, indices) -> tuple[np.ndarray, np.ndarray]:
 
 
 BORDE_LISO = 8                # celdas desde el ojal de una esquina: hasta ahí se endereza la franja del borde
+MONTA, MONTA_MAS = 0.65, 0.4  # d: lo que la tela queda sobre el eje de la cuerda, y lo que se suma en la orilla (el
+MONTA_TOPE = 2.0              # suavizado del render la baja); y lo más que sube la orilla para lograrlo
 
 
-def lona_en(ap: dict, k: int) -> np.ndarray:
+def ojales_en(ap: dict, k: int) -> list[tuple[np.ndarray, np.ndarray]]:
+    """La posición y la normal de cada ojal de la lona en el cuadro k. La normal es la de la tela derecha, sin lo
+    que la orilla sube para que pase la cuerda: con ella, el aro se inclinaba y se hundía por adentro."""
+    P = lona_en(ap, k, monta=False)
+    return [ojal_de(P, ind) for ind in ap["deformables"]["toldo"]["ojales"]]
+
+
+def lona_en(ap: dict, k: int, monta: bool = True) -> np.ndarray:
     """La lona en el cuadro k, como se dibuja: la del motor, con sus cuatro puntitas (lo que queda más allá del
     ojal de cada esquina) derechas. En el motor, el anillo y las cuerdas tiran solo del vértice del ojal, y la
     puntita, que nada sostiene, se para: el suavizado del render apartaba la tela del ojal hasta 1,5 d, y el aro
     se veía suelto (Gabriel, 30 nov: «Sí a las tres»). Aquí sigue el plano de la tela hacia afuera, y la franja
-    del borde, que se paraba con ella, se endereza de a poco."""
+    del borde, que se paraba con ella, se endereza de a poco. Donde por debajo pasa la cuerda, la orilla sube lo
+    justo para que no la atraviese (`_monta`): con el viento, la esquina se corre hasta 5 d y la cuerda sale por
+    la franja, que en el motor iba parada."""
     tela = ap["deformables"]["toldo"]
     P = np.array(tela["pos"][k], float)
     n = int(round(math.sqrt(len(P))))
@@ -1514,7 +1541,83 @@ def lona_en(ap: dict, k: int) -> np.ndarray:
         G[p(1, 0)] = v + b * (u - math.sqrt(2) * r)
         G[p(0, 1)] = v + b * (w - math.sqrt(2) * r)
         G[p(0, 0)] = v - b * math.sqrt(2) * r
+        if monta and ci == cj:
+            _monta(G, p, _bajo_la_esquina(ap, k, v, ci == 0))
     return P
+
+
+def _bajo_la_esquina(ap: dict, k: int, ojal_, en_a: bool) -> np.ndarray:
+    """Los puntos de la cuerda que pasa bajo una esquina de la cumbrera, a menos de 15 d de su ojal: en A, la del
+    nudo; en B, la cumbrera del motor."""
+    from .practica import cuerda_en
+    X = ap["X"][k] if en_a and "X" in ap else None if en_a else cuerda_en(ap, "cumbrera", k)
+    X = np.zeros((0, 3)) if X is None else np.asarray(X, float)
+    X = X[np.linalg.norm(X - ojal_, axis=1) < 15.0]
+    return remuestrear(X, 0.2) if len(X) > 1 else X
+
+
+_ORILLA = [(0, 0)] + [c for i in range(1, 5) for c in ((i, 0), (0, i))]
+_TRIS = [t for i, j in _ORILLA for t in (((i, j), (i + 1, j), (i + 1, j + 1)), ((i, j), (i + 1, j + 1), (i, j + 1)))]
+
+
+def _bajo_la_tela(G: np.ndarray, p, X: np.ndarray, N: np.ndarray) -> tuple:
+    """Por cada punto de X y cada triángulo de la orilla de una esquina, mirando por N: lo que hay de uno a otro, las
+    tres partes del punto del triángulo, y si lo tapa."""
+    a, b, c = (np.array([G[p(*t[m])] for t in _TRIS]) for m in range(3))
+    det = np.cross(b - a, c - a) @ N
+    Q = X[:, None] - a[None]
+    s = np.cross(Q, (c - a)[None]) @ N / det
+    t = np.cross((b - a)[None], Q) @ N / det
+    hay = s * ((b - a) @ N) + t * ((c - a) @ N) - Q @ N
+    return hay, (1 - s - t, s, t), (s >= 0) & (t >= 0) & (s + t <= 1)
+
+
+def _alto_de_la_punta(P: np.ndarray, X: np.ndarray, N: np.ndarray, en_a: bool) -> np.ndarray:
+    """La altura de la orilla de la esquina de A (o de B) bajo cada punto de X, por N; −1e9 donde no hay."""
+    n = int(round(math.sqrt(len(P))))
+    if n < 6:
+        return np.full(len(X), -1e9)
+    G = P.reshape(n, n, 3)
+    hay, _, tapa = _bajo_la_tela(G, (lambda i, j: (j, i)) if en_a else (lambda i, j: (n - 1 - j, n - 1 - i)), X, N)
+    return np.where(tapa & (np.abs(hay) < 4.0), hay + (X @ N)[:, None], -1e9).max(axis=1)
+
+
+def _monta(G: np.ndarray, p, X: np.ndarray) -> None:
+    """Sube la orilla de una esquina (la puntita y la franja del borde), por la normal de la tela en su ojal, lo justo
+    para que quede a MONTA del eje de la cuerda `X` que pasa por debajo: lo menos que se mueve, y solo por donde
+    pasa (la puntita, si no es por ella, se queda en la tela). Cambia `G`."""
+    v = G[p(1, 1)]
+    N = _unitario(np.cross(G[p(2, 1)] - v, G[p(1, 2)] - v))
+    N = N if N[2] > 0 else -N
+    orilla = sorted({q for t in _TRIS for q in t if 0 in q})
+    hay, partes, tapa = _bajo_la_tela(G, p, X, N)
+    # Más abajo que 3 d, la cuerda pasa por encima de la lona: no es esta.
+    x, f = np.nonzero(tapa & (hay > -3.0) & (hay < MONTA + MONTA_MAS))
+    A = np.zeros((len(x), len(orilla)))
+    for m, parte in enumerate(partes):
+        for k in range(len(x)):
+            if 0 in _TRIS[f[k]][m]:
+                A[k, orilla.index(_TRIS[f[k]][m])] = parte[x[k], f[k]]
+    w = A.sum(1)
+    pide = (MONTA + MONTA_MAS * w - hay[x, f]) * np.minimum(1.0, w / 0.25)
+    sube = _lo_menos(A[w > 0.02], pide[w > 0.02])
+    for q, h in zip(orilla, np.clip(sube, 0.0, MONTA_TOPE)):
+        G[p(*q)] += h * N
+
+
+def _lo_menos(A: np.ndarray, pide: np.ndarray, vueltas: int = 80) -> np.ndarray:
+    """El vector más chico con A·h ≥ pide (Hildreth: proyecciones, una fila cada vez)."""
+    h, y = np.zeros(A.shape[1]), np.zeros(len(A))
+    n2 = np.maximum((A * A).sum(1), 1e-9)
+    for _ in range(vueltas):
+        antes = h.copy()
+        for k in range(len(A)):
+            d = max((pide[k] - A[k] @ h) / n2[k], -y[k])
+            y[k] += d
+            h = h + d * A[k]
+        if np.abs(h - antes).max(initial=0.0) < 1e-4:
+            break
+    return h
 
 
 def _lado_de(tela: dict) -> float:
@@ -1717,7 +1820,7 @@ def preparar_cuadros(l: Lugar, ap: dict, cuadros, carpeta: Path) -> dict:
             Pk = lona_en(ap, k)
             r_pos = carpeta / f"toldo-{k:05d}.npy"
             np.save(r_pos, Pk.astype(np.float32))
-            ojales = [ojal_de(Pk, ind) for ind in tela["ojales"]]
+            ojales = ojales_en(ap, k)
             trabajo["toldo"] = str(r_pos)
             trabajo["ojales"] = [{"pos": p.tolist(), "nor": n.tolist()} for p, n in ojales]
             if k >= desde_lineas:

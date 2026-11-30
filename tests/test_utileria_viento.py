@@ -379,6 +379,168 @@ def test_la_puntita_de_la_lona_sigue_la_tela_hacia_afuera_del_ojal():
     assert np.array_equal(u.lona_en({"deformables": {"toldo": chica}}, 0), np.zeros((25, 3)))
 
 
+def _sobre(P: np.ndarray, n: int, X: np.ndarray) -> np.ndarray:
+    """Lo que hay de cada punto de una cuerda a la lona que tiene encima, de arriba abajo; nan si sale de la lona."""
+    v = lambda i, j: j * n + i   # noqa: E731
+    T = np.array([t for j in range(n - 1) for i in range(n - 1)
+                  for t in ((v(i, j), v(i + 1, j), v(i + 1, j + 1)), (v(i, j), v(i + 1, j + 1), v(i, j + 1)))])
+    a, b, c = P[T[:, 0]], P[T[:, 1]], P[T[:, 2]]
+    e, f = (b - a)[:, :2], (c - a)[:, :2]
+    det = e[:, 0] * f[:, 1] - e[:, 1] * f[:, 0]
+    out = []
+    for x in X:
+        q = x[:2] - a[:, :2]
+        s, t = (q[:, 0] * f[:, 1] - q[:, 1] * f[:, 0]) / det, (e[:, 0] * q[:, 1] - e[:, 1] * q[:, 0]) / det
+        ok = (s >= -1e-9) & (t >= -1e-9) & (s + t <= 1 + 1e-9)
+        z = (a[:, 2] + s * (b - a)[:, 2] + t * (c - a)[:, 2])[ok]
+        out.append(z.max() - x[2] if len(z) else np.nan)
+    return np.array(out)
+
+
+def _con_cuerda(tela: dict, signo: int, aparta: float = 4.0, desde: float = 258.0, sube: float = 0.2) -> tuple[dict, np.ndarray]:
+    """La pieza con su cuerda 0,7 d por debajo de la tela, a `aparta` de la diagonal, y que sube hacia la punta: en A
+    (signo −1), la del nudo; en B, la cumbrera."""
+    x = np.linspace(225.0, 285.0, 151)
+    z = 240.0 - 0.4 * aparta / 0.9 - 0.7 + sube * np.maximum(x - desde, 0.0)
+    X = np.column_stack([signo * x, np.full_like(x, -aparta), z])
+    ap = {"deformables": {"toldo": tela}, "X": [X if signo < 0 else np.full((2, 3), 999.0)]}
+    if signo > 0:
+        ap["cuerdas"] = {"cumbrera": {"desde": 0, "pos": X[None]}}
+    return ap, X
+
+
+@pytest.mark.parametrize("signo", [-1, 1])
+def test_la_cuerda_no_atraviesa_la_orilla_de_la_lona(signo):
+    """Los cuadros clave, 30 nov: con el viento la esquina se corre de lado y la cuerda sale por la franja del borde.
+    Derecha, la franja la dejaba pasar por encima: la orilla sube lo justo. En A, la cuerda del nudo; en B, la cumbrera."""
+    tela = _lona_parada()
+    n = tela["n"]
+    ap, X = _con_cuerda(tela, signo)
+    sin, con = u.lona_en(ap, 0, monta=False), u.lona_en(ap, 0)
+    antes, ahora = _sobre(sin, n, X), _sobre(con, n, X)
+    tapados = ~np.isnan(ahora)
+    assert tapados.sum() > 60 and np.nanmin(antes) < 0.3                        # la atravesaba
+    assert ahora[tapados].min() > 0.6                                           # y ya no
+    # Sube la orilla de esa esquina, menos de 2 d y por donde pasa la cuerda, y nada más: ni el ojal, ni la tela,
+    # ni las otras esquinas, ni la puntita, que se queda en la tela.
+    cambia = np.linalg.norm(con - sin, axis=1).reshape(n, n)
+    esquina = cambia[:n // 2, :n // 2] if signo < 0 else cambia[n // 2:, n // 2:][::-1, ::-1]
+    orilla, otra = (esquina[0], esquina[:, 0]) if signo < 0 else (esquina[:, 0], esquina[0])
+    assert 0.2 < orilla.max() < u.MONTA_TOPE and cambia[1:-1, 1:-1].max() == 0.0
+    assert int(np.argmax(orilla)) in (1, 2) and orilla[4:].max() < 0.05 and otra[1:].max() == 0.0
+    assert orilla[0] < 0.2 and (cambia > 0).sum() == (esquina > 0).sum()
+    assert (con - sin)[:, 2].min() >= 0.0                                       # hacia arriba
+    # Si la cuerda pasa por encima de la lona, o lejos, la orilla se queda.
+    for lejos in ([0.0, 0.0, 12.0], [0.0, 0.0, -6.0], [0.0, -60.0, 0.0]):
+        q = {**ap, "X": [X + lejos]} if signo < 0 else {**ap, "cuerdas": {"cumbrera": {"desde": 0, "pos": X[None] + lejos}}}
+        assert np.array_equal(u.lona_en(q, 0), sin)
+
+
+@pytest.mark.parametrize("signo", [-1, 1])
+def test_sin_viento_la_cuerda_sale_por_la_puntita_y_la_puntita_sube(signo):
+    tela = _lona_parada()
+    n = tela["n"]
+    ap, X = _con_cuerda(tela, signo, aparta=0.3, desde=261.0, sube=0.15)
+    sin, con = u.lona_en(ap, 0, monta=False), u.lona_en(ap, 0)
+    antes, ahora = _sobre(sin, n, X), _sobre(con, n, X)
+    assert np.nanmin(antes) < 0.3 and np.nanmin(ahora) > 0.6
+    punta = 0 if signo < 0 else n * n - 1
+    assert 0.2 < (con - sin)[punta, 2] < u.MONTA_TOPE
+
+
+def test_el_aro_no_se_inclina_cuando_la_orilla_sube():
+    tela = _lona_parada()
+    ap, _ = _con_cuerda(tela, -1)
+    sin, con = u.lona_en(ap, 0, monta=False), u.lona_en(ap, 0)
+    derecho, inclinado = u.ojal_de(sin, tela["ojales"][0]), u.ojal_de(con, tela["ojales"][0])
+    pos, nor = u.ojales_en(ap, 0)[0]
+    assert np.array_equal(pos, derecho[0]) and np.allclose(nor, derecho[1])
+    assert math.degrees(math.acos(min(abs(float(derecho[1] @ inclinado[1])), 1.0))) > 2.0
+
+
+def test_lo_menos_es_lo_justo():
+    """Con una sola condición, el más chico la cumple exacta; las que ya se cumplen no mueven nada."""
+    A = np.array([[0.5, 0.5, 0.0], [0.0, 0.2, 0.8]])
+    assert np.allclose(u._lo_menos(A[:1], np.array([0.5])), [0.5, 0.5, 0.0])
+    assert np.array_equal(u._lo_menos(A, np.array([-0.1, 0.0])), np.zeros(3))
+    h = u._lo_menos(A, np.array([0.5, 0.3]))
+    assert (A @ h >= np.array([0.5, 0.3]) - 1e-3).all()
+    # Ninguno más chico la cumple: el de los mínimos cuadrados con las dos condiciones exactas.
+    assert np.allclose(h, A.T @ np.linalg.solve(A @ A.T, [0.5, 0.3]), atol=2e-3)
+    assert np.array_equal(u._lo_menos(np.zeros((0, 3)), np.zeros(0)), np.zeros(3))
+
+
+def _lona_que_sube(ap: dict) -> None:
+    """Pone en el último cuadro la lona de puntitas paradas, con la cuerda del nudo debajo y subiendo hacia la punta."""
+    tela = _lona_parada()
+    _, X = _con_cuerda(tela, -1, aparta=0.3, desde=261.0, sube=0.15)
+    x = ap["X"][FIN]
+    z = np.interp(-x[:, 0], -X[:, 0], X[:, 2], left=np.nan, right=np.nan)
+    baja = float(np.interp(230.0, -X[:, 0], X[:, 2]) - x[np.argmin(np.abs(x[:, 0] + 230.0)), 2])
+    ap["X"] = ap["X"].copy()
+    ap["X"][FIN, :, 2] = np.where(np.isnan(z), x[:, 2], z - baja)
+    ap["X"][FIN, :, 1] = -0.3
+    pos = np.repeat(tela["pos"], FIN + 1, axis=0)
+    pos[:, :, 2] -= baja
+    ap["deformables"]["toldo"] = {"pos": pos, "uv": tela["uv"], "ojales": tela["ojales"], "idx": [(0, 1, 46)]}
+
+
+def test_el_anillo_pasa_por_encima_de_la_puntita(comedor):
+    """Los dos tramos del anillo, entre el prusik y el ojal, quedan sobre la orilla que sube: si no, la atraviesan."""
+    ap = _ap()
+    _lona_que_sube(ap)
+    P, G, N = u.lona_en(ap, FIN), *u.ojales_en(ap, FIN)[0]
+    N = N if N[2] > 0 else -N
+    assert (P - u.lona_en(ap, FIN, monta=False))[0, 2] > 0.2                    # la puntita subió
+    O = G + [-30.0, 0.0, -0.5]
+    pr = u.prusik_apretado(O, np.array([1.0, 0.0, 0.0]), (0.0, 0.0, 1.0))
+    E, NE = u._borde_del_ojal(P, np.asarray(ap["deformables"]["toldo"]["uv"]), (u.OJAL_BORDE / 375.0,) * 2, (0.0, 0.0))
+    alto = lambda X, n: u._alto_de_la_punta(P, X, n, True)   # noqa: E731
+    sobre = {}
+    for nombre, tela in (("sin", None), ("con", alto)):
+        C, _, _ = u._anillo_al_ojal(pr, G, N, E, NE, tela)
+        a = alto(C, N)
+        # Los tramos llegan del prusik; la vuelta rodea el borde y pasa por debajo de la tela.
+        k = np.arange(len(C))
+        tramos = (a > -1e8) & ((k < np.argmax(C[:, 0] > G[0] - 2.5)) | (k > len(C) - 1 - np.argmax(C[::-1, 0] > G[0] - 2.5)))
+        assert tramos.sum() > 8
+        sobre[nombre] = float((C @ N - a)[tramos].min())
+        assert np.linalg.norm(np.diff(C, axis=0), axis=1).max() < 1.0           # sin saltos: la vuelta empieza donde terminan
+    assert sobre["sin"] < u.CORDINO / 2 < u.CORDINO / 2 + 0.05 < sobre["con"]
+
+
+def test_los_cuadros_llevan_el_aro_derecho_y_el_anillo_sobre_la_puntita(comedor, mallas, tmp_path, monkeypatch):
+    ap = _ap()
+    _lona_que_sube(ap)
+    veces = []
+    original = u._anillo_al_ojal
+    monkeypatch.setattr(u, "_anillo_al_ojal", lambda *a: (veces.append(a[5]), original(*a))[1])
+    (t,) = u.preparar_cuadros(comedor, ap, [(FIN, "", "")], tmp_path)["trabajos"]
+    P = u.lona_en(ap, FIN)
+    assert np.allclose(np.load(t["toldo"]), P, atol=1e-3)
+    for o, (G, N), ind in zip(t["ojales"], u.ojales_en(ap, FIN), ap["deformables"]["toldo"]["ojales"]):
+        assert np.allclose(o["pos"], G) and np.allclose(o["nor"], N)
+    inclinado = u.ojal_de(P, ap["deformables"]["toldo"]["ojales"][0])[1]
+    assert not np.allclose(t["ojales"][0]["nor"], inclinado, atol=0.005)
+    # El de A mira su puntita, y el de B, la suya.
+    N = np.array([0.0, 0.0, 1.0])
+    for alto, punta, otra in zip(veces, (0, len(P) - 1), (len(P) - 1, 0)):
+        Q = np.array([0.5 * (P[punta] + u.ojales_en(ap, FIN)[0 if punta == 0 else 2][0])])
+        assert alto(Q, N)[0] > -1e8 and alto(P[[otra]] * 0.999, N)[0] < -1e8
+    assert len(veces) == 2
+
+
+def test_por_encima_sube_sin_quiebres():
+    P = np.column_stack([np.linspace(0, 20, 201), np.zeros(201), np.zeros(201)])
+    alto = np.where(np.abs(P[:, 0] - 10.0) < 1.0, 0.5, -1e9)
+    N = np.array([0.0, 0.0, 1.0])
+    Q = u._por_encima(P, alto, N, 0.3)
+    assert np.allclose(Q[:, :2], P[:, :2]) and Q[np.abs(P[:, 0] - 10.0) < 1.0, 2] == pytest.approx(0.8)
+    assert Q[np.abs(P[:, 0] - 10.0) > 4.1, 2].max() == 0.0
+    assert np.abs(np.diff(Q[:, 2], 2)).max() < 0.01
+    assert np.array_equal(u._por_encima(P, np.full(201, -1e9), N, 0.3), P)
+
+
 def test_lo_que_se_dibuja_es_la_lona_con_sus_puntitas_derechas(comedor, mallas, tmp_path):
     ap = _ap()
     tela = _lona_parada()
@@ -389,7 +551,7 @@ def test_lo_que_se_dibuja_es_la_lona_con_sus_puntitas_derechas(comedor, mallas, 
     P = u.lona_en(ap, FIN)
     assert np.allclose(np.load(t["toldo"]), P, atol=1e-3)
     for k, o in enumerate(t["ojales"]):
-        G, N = u.ojal_de(P, tela["ojales"][k])
+        G, N = u.ojales_en(ap, FIN)[k]
         assert np.allclose(o["pos"], G) and np.allclose(o["nor"], N)
 
 

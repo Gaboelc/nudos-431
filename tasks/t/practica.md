@@ -32,20 +32,22 @@ Todo está unido en `claude/integracion`, en línea sobre `main` (30 nov): T21e 
 
 **Lo que sigue a la integración, en orden.** `claude/integracion` está en línea sobre `origin/main` en dd420b9, sin uniones; la pasa a `main` la gestora. Si `main` avanzó, se le hace un rebase en una copia local: probado sobre 095d3e1, pasa limpio y solo trae lo de `main`. El campamento son sus cinco commits propios (9c66d7e, 304ddc1, 6ecdc16, 0ddf820 y 4412444); en `config/recursos.yaml` van las dos partes.
 
+**Los cuadros que confirman** (30 nov, 7:20 a 7:38): los 11 cuadros y 2 clips, los nueve de librerías y su clip de la pata, dibujados con el código de la integración y con el color A, en `D:
+udos\previas\cuadros-clave-2\index.html` (todos en una imagen, `hoja.jpg`; los guiones, al lado). Ningún encuadre cambió. Se corrigió la orilla de la lona, que la cuerda atravesaba con el viento (`tasks/t/t22c.md`). Lo que tardó, con 32 muestras: en 1920 × 1080, 2,0 s por cuadro en el toldo y 1,2 en la mesa; en 1280 × 720, 1,8 y 0,5 (en el estudio, 0,7); más 10 a 25 s de armar el lugar. Blender usó hasta 3,9 GB de memoria, y la tarjeta, 4,0 de 12.
+
 | | Qué | Cuánto | Con qué |
 |---|---|---|---|
-| 1 | Los cuadros clave que faltan por confirmar en Blender (11 fijos y 2 clips, y los del pasto y la tabla de librerías) | 15 min | la tarjeta |
-| 2 | `referencia` y `comparar` de los 36: el `modelo.json` cambia solo en los cuatro amarres, por su error nuevo | la corre T21e | el procesador |
-| 3 | La suite entera, una vez y sola en la máquina; y a `main` por avance directo | la corre la gestora | el procesador |
-| 4 | Copiar las piezas a `D:\nudos\cuadros` (abajo) | 5 min | nada |
-| 5 | «En la práctica» de la mesa y de la repisa, atadas otra vez: su huella cambió con `utileria.py` | 8 min y 1 min | el procesador |
-| 6 | `python -m nudos --motor girar amarre-tripode`, para su ficha | unos 5 min | el procesador |
-| 7 | La voz de los pilotos: 19 locuciones que no están en el caché (5 del as de guía, 8 del amarre y 6 de la eslinga, contando las del reel) | unos 30 min | la tarjeta |
-| 8 | `python -m nudos calidad` de los tres, con las voces de verdad. El reel del amarre da 59,1 s con las estimadas: si pasa de 60, se decide ahí | minutos | el procesador |
-| 9 | La previa y el reel de los tres: unos 7100 cuadros el as de guía, 8000 el amarre y 6800 la eslinga | unas 2 h 30, 2 h 30 y 2 h | la tarjeta (y un proceso, preparando mallas) |
-| 10 | El sonido del viento en la lona: su página de escucha | 30 min | nada |
+| 1 | `referencia` y `comparar` de los 36: el `modelo.json` cambia solo en los cuatro amarres, por su error nuevo | la corre T21e | el procesador |
+| 2 | La suite entera, una vez y sola en la máquina; y a `main` por avance directo | la corre la gestora | el procesador |
+| 3 | Copiar las piezas a `D:\nudos\cuadros` (abajo) | 5 min | nada |
+| 4 | «En la práctica» de la mesa y de la repisa, atadas otra vez: su huella cambió con `utileria.py` | 8 min y 1 min | el procesador |
+| 5 | `python -m nudos --motor girar amarre-tripode`, para su ficha | unos 5 min | el procesador |
+| 6 | La voz de los pilotos: 19 locuciones que no están en el caché (5 del as de guía, 8 del amarre y 6 de la eslinga, contando las del reel) | unos 30 min | la tarjeta |
+| 7 | `python -m nudos calidad` de los tres, con las voces de verdad. El reel del amarre da 59,1 s con las estimadas: si pasa de 60, se decide ahí | minutos | el procesador |
+| 8 | La previa y el reel de los tres: unos 7100 cuadros el as de guía, 8000 el amarre y 6800 la eslinga | unas 2 h 30, 2 h 30 y 2 h | la tarjeta (y un proceso, preparando mallas) |
+| 9 | El sonido del viento en la lona: su página de escucha | 30 min | nada |
 
-Los tiempos del 7 y del 9 son estimados: con las voces estimadas y lo que tardó cada cuadro en los cuadros clave (0,6 s en el estudio y unos 2 en «En la práctica», en 960 × 540, más 1,7 s de preparación en el toldo).
+Los tiempos del 6 y del 8 son estimados: con las voces estimadas y lo que tardó cada cuadro en los cuadros clave (0,6 s en el estudio y unos 2 en «En la práctica», en 960 × 540, más 1,7 s de preparación en el toldo).
 
 **Las piezas ya atadas,** comprobadas con el código de la integración (`NUDOS_MOTOR=1`): `video` las toma como guardadas.
 - **El atado y los errores** de los tres: `D:\nudos\ensayo-t21e\cuadros\<slug>\atado.*` y `errores.*`, a `D:\nudos\cuadros\<slug>\`. La huella del atado, `c5136b35a48689c9`. El error del amarre arma una pose con el motor para comprobarse: tarda 4 min con la máquina cargada, cada vez.
