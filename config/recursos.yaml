@@ -263,3 +263,168 @@ modelos/pot_enamel_01/pot_enamel_01.bin:
   sha256: 134771c9f71269f791ad9e52910f25542e94b5e83adff1c9acc620c93d486d13
   bajado: 2026-11-28
   uso: las ollas de peltre de la utilería (T22c), en varios tamaños y colores
+
+texturas/Foliage001/Foliage001_2K-JPG_Color.jpg:
+  nombre: Foliage001 (el color)
+  autor: Lennart Demes (ambientCG)
+  fuente: https://ambientcg.com/a/Foliage001
+  url: https://ambientcg.com/get?file=Foliage001_2K-JPG.zip
+  licencia: CC0
+  bytes: 1182906
+  sha256: 1e95514317c34fe70189879e553fd3baa5ca8092a9d33249837ab79f7aa5bd7c
+  bajado: 2026-11-30
+  uso: las briznas del pasto de «En la práctica»; viene en el zip, de 12221503 bytes y sha256 3a617bfe6abd5bcb4add69fad928e48371d02b9717802ddffbd95a9c44001c7d
+
+texturas/Foliage001/Foliage001_2K-JPG_Opacity.jpg:
+  nombre: Foliage001 (la opacidad)
+  autor: Lennart Demes (ambientCG)
+  fuente: https://ambientcg.com/a/Foliage001
+  url: https://ambientcg.com/get?file=Foliage001_2K-JPG.zip
+  licencia: CC0
+  bytes: 283072
+  sha256: 7bb223b929b4f3af27306be1e88b5b3ed5a19590521d7bdd62b6b121f3cecce7
+  bajado: 2026-11-30
+  uso: las briznas del pasto de «En la práctica»; viene en el zip, de 12221503 bytes y sha256 3a617bfe6abd5bcb4add69fad928e48371d02b9717802ddffbd95a9c44001c7d
+
+texturas/Foliage001/Foliage001_2K-JPG_Roughness.jpg:
+  nombre: Foliage001 (la aspereza)
+  autor: Lennart Demes (ambientCG)
+  fuente: https://ambientcg.com/a/Foliage001
+  url: https://ambientcg.com/get?file=Foliage001_2K-JPG.zip
+  licencia: CC0
+  bytes: 1202888
+  sha256: 8ed1f36c4f62052ed3124c870a4fd6db9d4b9d2974c220eba182e37e0dcc24e8
+  bajado: 2026-11-30
+  uso: las briznas del pasto de «En la práctica»; viene en el zip, de 12221503 bytes y sha256 3a617bfe6abd5bcb4add69fad928e48371d02b9717802ddffbd95a9c44001c7d
+
+texturas/Foliage001/Foliage001_2K-JPG_NormalGL.jpg:
+  nombre: Foliage001 (el relieve)
+  autor: Lennart Demes (ambientCG)
+  fuente: https://ambientcg.com/a/Foliage001
+  url: https://ambientcg.com/get?file=Foliage001_2K-JPG.zip
+  licencia: CC0
+  bytes: 3894069
+  sha256: c8b69a53385a05dcfe7e3aa9308152e43b9a7643b4d2b68115e6dab116134fa2
+  bajado: 2026-11-30
+  uso: las briznas del pasto de «En la práctica»; viene en el zip, de 12221503 bytes y sha256 3a617bfe6abd5bcb4add69fad928e48371d02b9717802ddffbd95a9c44001c7d
+
+texturas/Foliage002/Foliage002_2K-JPG_Color.jpg:
+  nombre: Foliage002 (el color)
+  autor: Lennart Demes (ambientCG)
+  fuente: https://ambientcg.com/a/Foliage002
+  url: https://ambientcg.com/get?file=Foliage002_2K-JPG.zip
+  licencia: CC0
+  bytes: 845397
+  sha256: b2baa9898098d61662591f090fabfa187541b026fc5b417a6a015e5c8d026010
+  bajado: 2026-11-30
+  uso: las briznas altas del pasto de «En la práctica»; viene en el zip, de 9235597 bytes y sha256 e339b04bff17b7c22bd932850aa8c4601331b40443b6da1683e067c4d1cf524b
+
+texturas/Foliage002/Foliage002_2K-JPG_Opacity.jpg:
+  nombre: Foliage002 (la opacidad)
+  autor: Lennart Demes (ambientCG)
+  fuente: https://ambientcg.com/a/Foliage002
+  url: https://ambientcg.com/get?file=Foliage002_2K-JPG.zip
+  licencia: CC0
+  bytes: 324777
+  sha256: 5281dab8bedc4fc63ed0715c9e29609adf5f0314d9cd7786303a9e1258f21053
+  bajado: 2026-11-30
+  uso: las briznas altas del pasto de «En la práctica»; viene en el zip, de 9235597 bytes y sha256 e339b04bff17b7c22bd932850aa8c4601331b40443b6da1683e067c4d1cf524b
+
+texturas/Foliage002/Foliage002_2K-JPG_Roughness.jpg:
+  nombre: Foliage002 (la aspereza)
+  autor: Lennart Demes (ambientCG)
+  fuente: https://ambientcg.com/a/Foliage002
+  url: https://ambientcg.com/get?file=Foliage002_2K-JPG.zip
+  licencia: CC0
+  bytes: 707621
+  sha256: 178310a60722ef6f7d45c904e6ca88b590ea3af6586b851919da2be36a92a759
+  bajado: 2026-11-30
+  uso: las briznas altas del pasto de «En la práctica»; viene en el zip, de 9235597 bytes y sha256 e339b04bff17b7c22bd932850aa8c4601331b40443b6da1683e067c4d1cf524b
+
+texturas/Foliage002/Foliage002_2K-JPG_NormalGL.jpg:
+  nombre: Foliage002 (el relieve)
+  autor: Lennart Demes (ambientCG)
+  fuente: https://ambientcg.com/a/Foliage002
+  url: https://ambientcg.com/get?file=Foliage002_2K-JPG.zip
+  licencia: CC0
+  bytes: 2858681
+  sha256: dc047340026805e786d4c648814b7c957e00fd0bb79cf41fc8d58b8841c43807
+  bajado: 2026-11-30
+  uso: las briznas altas del pasto de «En la práctica»; viene en el zip, de 9235597 bytes y sha256 e339b04bff17b7c22bd932850aa8c4601331b40443b6da1683e067c4d1cf524b
+
+texturas/LeafSet013/LeafSet013_2K-JPG_Color.jpg:
+  nombre: LeafSet013 (el color)
+  autor: Lennart Demes (ambientCG)
+  fuente: https://ambientcg.com/a/LeafSet013
+  url: https://ambientcg.com/get?file=LeafSet013_2K-JPG.zip
+  licencia: CC0
+  bytes: 876631
+  sha256: 6c26ae34936e532d84305327e407a4959663771f111e02cae18706f49568150a
+  bajado: 2026-11-30
+  uso: las hojas secas de «En la práctica»; viene en el zip, de 5565390 bytes y sha256 04ecfc83fc719dffda3620b47c0cc43b602efbc709106494612807df28501546
+
+texturas/LeafSet013/LeafSet013_2K-JPG_Opacity.jpg:
+  nombre: LeafSet013 (la opacidad)
+  autor: Lennart Demes (ambientCG)
+  fuente: https://ambientcg.com/a/LeafSet013
+  url: https://ambientcg.com/get?file=LeafSet013_2K-JPG.zip
+  licencia: CC0
+  bytes: 105096
+  sha256: d2cbfec7d7484f29bda94689f77919afd5195ec0d9c3fba07df4e02bcff262e8
+  bajado: 2026-11-30
+  uso: las hojas secas de «En la práctica»; viene en el zip, de 5565390 bytes y sha256 04ecfc83fc719dffda3620b47c0cc43b602efbc709106494612807df28501546
+
+texturas/LeafSet013/LeafSet013_2K-JPG_Roughness.jpg:
+  nombre: LeafSet013 (la aspereza)
+  autor: Lennart Demes (ambientCG)
+  fuente: https://ambientcg.com/a/LeafSet013
+  url: https://ambientcg.com/get?file=LeafSet013_2K-JPG.zip
+  licencia: CC0
+  bytes: 344844
+  sha256: e9652ea1fd08df6c13c0941640fd60db1eb3bfc9bd2c427b7b50129b739d14ec
+  bajado: 2026-11-30
+  uso: las hojas secas de «En la práctica»; viene en el zip, de 5565390 bytes y sha256 04ecfc83fc719dffda3620b47c0cc43b602efbc709106494612807df28501546
+
+texturas/LeafSet013/LeafSet013_2K-JPG_NormalGL.jpg:
+  nombre: LeafSet013 (el relieve)
+  autor: Lennart Demes (ambientCG)
+  fuente: https://ambientcg.com/a/LeafSet013
+  url: https://ambientcg.com/get?file=LeafSet013_2K-JPG.zip
+  licencia: CC0
+  bytes: 1358704
+  sha256: 7a00fc140b0e026163557c428941320081854175a7fabd42beaee60d2555df01
+  bajado: 2026-11-30
+  uso: las hojas secas de «En la práctica»; viene en el zip, de 5565390 bytes y sha256 04ecfc83fc719dffda3620b47c0cc43b602efbc709106494612807df28501546
+
+texturas/Wood096/Wood096_2K-JPG_Color.jpg:
+  nombre: Wood096 (el color)
+  autor: Lennart Demes (ambientCG)
+  fuente: https://ambientcg.com/a/Wood096
+  url: https://ambientcg.com/get?file=Wood096_2K-JPG.zip
+  licencia: CC0
+  bytes: 3666469
+  sha256: 421925658a123eaaf1f6ad09086d7d9556948d9a1ae92d353523bf6721271893
+  bajado: 2026-11-30
+  uso: la tabla de la repisa; viene en el zip, de 19620619 bytes y sha256 2082aa6b88ed87e3d056970249e0bb2785e76e80e680f4f9351385969fed7d9d
+
+texturas/Wood096/Wood096_2K-JPG_Roughness.jpg:
+  nombre: Wood096 (la aspereza)
+  autor: Lennart Demes (ambientCG)
+  fuente: https://ambientcg.com/a/Wood096
+  url: https://ambientcg.com/get?file=Wood096_2K-JPG.zip
+  licencia: CC0
+  bytes: 2764403
+  sha256: 965677a9a4aea97fa72a71495ba4b59345537bb08ae6131aee5fed5f15e80c46
+  bajado: 2026-11-30
+  uso: la tabla de la repisa; viene en el zip, de 19620619 bytes y sha256 2082aa6b88ed87e3d056970249e0bb2785e76e80e680f4f9351385969fed7d9d
+
+texturas/Wood096/Wood096_2K-JPG_Displacement.jpg:
+  nombre: Wood096 (la altura)
+  autor: Lennart Demes (ambientCG)
+  fuente: https://ambientcg.com/a/Wood096
+  url: https://ambientcg.com/get?file=Wood096_2K-JPG.zip
+  licencia: CC0
+  bytes: 2178997
+  sha256: 2c38f61a64e418a131b5275219d9a04fcaea4b0154384bc3f75d8e2fb9f8fc45
+  bajado: 2026-11-30
+  uso: la tabla de la repisa; viene en el zip, de 19620619 bytes y sha256 2082aa6b88ed87e3d056970249e0bb2785e76e80e680f4f9351385969fed7d9d

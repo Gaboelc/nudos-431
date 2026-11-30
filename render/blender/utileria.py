@@ -19,7 +19,11 @@ tenga costura.
 
 **Las descargas** de Poly Haven (en config/recursos.yaml, en recursos/) las verifica nudos/utileria.py
 antes de llamar a Blender: la corteza `bark_bluegum`, el tejido `book_pattern`, la tierra `leafy_grass`,
-las matas `grass_bermuda_01` y las ollas `pot_enamel_01`.
+las matas `grass_bermuda_01` y las ollas `pot_enamel_01`. Y las de ambientCG: las briznas `Foliage001` y
+`Foliage002`, las hojas secas `LeafSet013` y la tabla `Wood096`.
+
+**El pasto y las hojas** son copias de unas plantillas, una por punto, con los nodos de geometría. Dónde va cada
+una lo dice nudos/pasto.py, que también aparta las que taparían el nudo.
 """
 from __future__ import annotations
 
@@ -38,6 +42,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import aspecto as asp  # noqa: E402
 import escena as e  # noqa: E402
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+from nudos import pasto as donde  # noqa: E402
 from nudos.utileria import Tronco, cumbrera_como_arista  # noqa: E402
 
 CAPTURA = 212.5          # d: la altura desde donde se tomó el HDRI del campamento (1,7 m)
@@ -47,6 +52,7 @@ TEJIDO = "texturas/book_pattern/book_pattern_{}_2k.jpg"
 SUELO = "texturas/leafy_grass/leafy_grass_{}_2k.jpg"
 MATAS = "modelos/grass_bermuda_01/grass_bermuda_01_2k.gltf"
 OLLA = "modelos/pot_enamel_01/pot_enamel_01_2k.gltf"
+AMBIENTCG = "texturas/{0}/{0}_2K-JPG_{1}.jpg"
 OLLA_R = 11.25           # d: el radio del cuerpo de la olla del modelo (18 cm)
 N = asp.Nodos
 
@@ -367,8 +373,8 @@ def material_tira(nombre):
 
 
 def material_madera_viva(nombre, claro, oscuro, corteza=0.0):
-    """La madera de un poste clavado (con corteza a medias) o de una tabla aserrada: la veta a lo largo
-    de z local. Los palos pelados llevan la del video (aspecto.material_rollizo)."""
+    """La madera de un poste clavado, con corteza a medias: la veta a lo largo de z local. Los palos pelados
+    llevan la del video (aspecto.material_rollizo) y la tabla de la repisa, la suya (material_tabla)."""
     m, nn, bsdf = principled(nombre)
     tc, sep = coords(nn, "Object")
     x, y, z = sep.outputs["X"], sep.outputs["Y"], sep.outputs["Z"]
@@ -388,6 +394,28 @@ def material_madera_viva(nombre, claro, oscuro, corteza=0.0):
     nn.l.new(col, bsdf.inputs["Base Color"])
     bsdf.inputs["Roughness"].default_value = 0.7
     relieve(nn, bsdf, nn.math("ADD", fibra, nn.math("MULTIPLY", punto, -1.0)), 0.35, 0.05)
+    return m
+
+
+def ambientcg(nn, cual, tipo, vec):
+    """El color de un mapa de ambientCG: el color en sRGB y los demás sin color."""
+    return imagen(nn, textura(AMBIENTCG.format(cual, tipo), tipo != "Color"), vec).outputs["Color"]
+
+
+def material_tabla(nombre):
+    """La tabla aserrada de la repisa: pino fotografiado con sus nudos (`Wood096`, un cuadro de 50 cm), con la veta
+    a lo largo de z local. Algo más oscura y cálida que la foto: con el color del video quedaba rosada."""
+    m, nn, bsdf = principled(nombre)
+    tc, sep = coords(nn, "Object")
+    vec = vector(nn, nn.math("DIVIDE", nn.math("ADD", sep.outputs["X"], sep.outputs["Y"]), 62.5),
+                 nn.math("DIVIDE", sep.outputs["Z"], 62.5), 0.0)
+    hsv = nn.nuevo("ShaderNodeHueSaturation")
+    hsv.inputs["Value"].default_value = 0.85
+    nn.l.new(ambientcg(nn, "Wood096", "Color", vec), hsv.inputs["Color"])
+    nn.l.new(mezclar(nn, 0.3, hsv.outputs["Color"], lin((206, 168, 116))), bsdf.inputs["Base Color"])
+    nn.l.new(nn.math("ADD", 0.1, nn.math("MULTIPLY", rojo(nn, ambientcg(nn, "Wood096", "Roughness", vec)), 0.9)), bsdf.inputs["Roughness"])
+    bsdf.inputs["Specular IOR Level"].default_value = 0.35
+    relieve(nn, bsdf, rojo(nn, ambientcg(nn, "Wood096", "Displacement", vec)), 0.3, 0.06)
     return m
 
 
@@ -427,21 +455,6 @@ def material_laton(nombre):
     nn.l.new(nn.rampa(f, [(0.35, lin((150, 120, 70))), (0.7, lin((206, 176, 112)))]), bsdf.inputs["Base Color"])
     bsdf.inputs["Metallic"].default_value = 1.0
     nn.l.new(nn.math("ADD", 0.26, nn.math("MULTIPLY", f, 0.25)), bsdf.inputs["Roughness"])
-    return m
-
-
-def material_hoja(nombre):
-    m, n, l = e.material(nombre)
-    n.clear()
-    nn = N(m.node_tree)
-    salida = nn.nuevo("ShaderNodeOutputMaterial")
-    bsdf = nn.nuevo("ShaderNodeBsdfPrincipled")
-    tono = nn.nuevo("ShaderNodeAttribute", attribute_type="GEOMETRY", attribute_name="tono")
-    f = next(s for s in tono.outputs if s.name in ("Fac", "Factor"))
-    col = nn.rampa(f, [(0.0, lin((64, 46, 32))), (0.35, lin((86, 66, 46))), (0.7, lin((100, 82, 60))), (1.0, lin((70, 70, 56)))])
-    l.new(col, bsdf.inputs["Base Color"])
-    bsdf.inputs["Roughness"].default_value = 0.6
-    l.new(bsdf.outputs["BSDF"], salida.inputs["Surface"])
     return m
 
 
@@ -689,11 +702,117 @@ def tierra(escena, a, sol, carpeta):
     return ob
 
 
-def matas(hierba):
-    """Las matas de pasto de `grass_bermuda_01` (21 matas de 5 a 15 cm) en una sola malla, alrededor de
-    cada punto de `hierba`, más ralas hacia afuera. El glTF trae el color sobre fondo negro y sin
-    canal alfa (Poly Haven da el alfa aparte): el alfa sale del mismo color."""
-    plantillas, material = [], None
+def color_del_suelo(nn, a):
+    """El color de la tierra en ese punto: el del HDRI proyectado, con la calibración de `tierra`. Así cada mata
+    toma el tono y las sombras de la foto donde crece, y no se ve pegada."""
+    m = bpy.data.materials["tierra"]
+    env = next(x for x in m.node_tree.nodes if x.bl_idname == "ShaderNodeTexEnvironment")
+    mult = next(k.to_node for k in env.outputs["Color"].links if k.to_node.bl_idname == "ShaderNodeMix")
+    factor = next(x for x in mult.inputs if x.name == "B" and x.type == "RGBA").default_value
+    geo = nn.nuevo("ShaderNodeNewGeometry")
+    sep = nn.nuevo("ShaderNodeSeparateXYZ")
+    nn.l.new(geo.outputs["Position"], sep.inputs[0])
+    dirn = nn.nuevo("ShaderNodeVectorMath", operation="NORMALIZE")
+    nn.l.new(vector(nn, sep.outputs["X"], sep.outputs["Y"], -CAPTURA), dirn.inputs[0])
+    mapa = nn.nuevo("ShaderNodeMapping")
+    mapa.inputs["Rotation"].default_value = (0.0, 0.0, a.get("hdri_giro", 0.0))
+    nn.l.new(dirn.outputs["Vector"], mapa.inputs["Vector"])
+    x = nn.nuevo("ShaderNodeTexEnvironment")
+    x.image = env.image
+    nn.l.new(mapa.outputs["Vector"], x.inputs["Vector"])
+    return multiplicar(nn, x.outputs["Color"], tuple(float(v) for v in factor))
+
+
+def atada(nn, bsdf, col, a, media, cuanto):
+    """El color de la foto, llevado en `cuanto` al tono de la tierra de ese punto."""
+    relativo = multiplicar(nn, col, tuple(float(1 / x) for x in media))
+    suelo = multiplicar(nn, color_del_suelo(nn, a), relativo)
+    nn.l.new(mezclar(nn, cuanto, col, brillo(nn, suelo, 1.15)), bsdf.inputs["Base Color"])
+
+
+def hacia_arriba(nn, bsdf, normal=None, cuanto=0.8):
+    """La normal de la brizna, llevada en `cuanto` hacia arriba: se ilumina como la tierra donde crece. Con la suya,
+    el pasto salía casi negro a contraluz."""
+    if normal is None:
+        normal = nn.nuevo("ShaderNodeNewGeometry").outputs["Normal"]
+    mz = nn.nuevo("ShaderNodeMix", data_type="VECTOR")
+    mz.inputs[0].default_value = cuanto
+    a, b = [x for x in mz.inputs if x.enabled and x.type == "VECTOR"]
+    nn.l.new(normal, a)
+    nn.l.new(vector(nn, 0.0, 0.0, 1.0), b)
+    nz = nn.nuevo("ShaderNodeVectorMath", operation="NORMALIZE")
+    nn.l.new(next(x for x in mz.outputs if x.enabled and x.type == "VECTOR"), nz.inputs[0])
+    nn.l.new(nz.outputs["Vector"], bsdf.inputs["Normal"])
+
+
+def translucida(m, nn, bsdf, cuanto=0.22):
+    """Un poco de la luz pasa a través de la hoja."""
+    tr = nn.nuevo("ShaderNodeBsdfTranslucent")
+    for k in bsdf.inputs["Base Color"].links:
+        nn.l.new(k.from_socket, tr.inputs["Color"])
+    mz = nn.nuevo("ShaderNodeMixShader")
+    mz.inputs[0].default_value = cuanto
+    nn.l.new(bsdf.outputs["BSDF"], mz.inputs[1])
+    nn.l.new(tr.outputs["BSDF"], mz.inputs[2])
+    nn.l.new(mz.outputs[0], salida_de(m).inputs["Surface"])
+
+
+def recortada(m):
+    for prop, val in (("surface_render_method", "DITHERED"), ("use_transparent_shadow", True)):
+        if hasattr(m, prop):
+            setattr(m, prop, val)
+
+
+def opacidad(img):
+    px = np.empty(img.size[0] * img.size[1] * 4, np.float32)
+    img.pixels.foreach_get(px)
+    return px.reshape(img.size[1], img.size[0], 4)[..., 0]
+
+
+def media_pintada(img, op=None):
+    """El color medio, en lineal, de lo que se ve de una imagen: donde la opacidad pasa de la mitad o, sin ella,
+    donde no es negra."""
+    px = np.empty(img.size[0] * img.size[1] * 4, np.float32)
+    img.pixels.foreach_get(px)
+    c = px.reshape(-1, 4)[:, :3]
+    c = c[op.ravel() > 0.5] if op is not None else c[c.max(axis=1) > 0.02]
+    c = c[::11].astype(float)
+    return np.maximum(np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4).mean(axis=0), 1e-3)
+
+
+def material_atlas(nombre, cual, a, tono=None, cuanto=0.5, arriba=True):
+    """El material de un atlas de ambientCG (briznas u hojas), recortado por su opacidad y llevado en `cuanto` al
+    tono de la tierra. `tono`: (cuánto, color), para secar una hoja verde. Da el material, las cajas de sus piezas
+    y el ancho de la foto entre su alto."""
+    m, nn, bsdf = principled(nombre)
+    uv = coords(nn, "UV")[0].outputs["UV"]
+    col = ambientcg(nn, cual, "Color", uv)
+    op = opacidad(textura(AMBIENTCG.format(cual, "Opacity"), True))
+    media = media_pintada(textura(AMBIENTCG.format(cual, "Color")), op)
+    if tono is not None:
+        gris = nn.nuevo("ShaderNodeRGBToBW")
+        nn.l.new(col, gris.inputs[0])
+        col = mezclar(nn, tono[0], col, brillo(nn, lin(tono[1]), nn.math("DIVIDE", gris.outputs[0], float(media.mean()))))
+        media = (1 - tono[0]) * media + tono[0] * np.array(lin(tono[1]))
+    atada(nn, bsdf, col, a, media, cuanto)
+    nn.l.new(rojo(nn, ambientcg(nn, cual, "Opacity", uv)), bsdf.inputs["Alpha"])
+    nn.l.new(nn.math("ADD", 0.25, nn.math("MULTIPLY", rojo(nn, ambientcg(nn, cual, "Roughness", uv)), 0.7)), bsdf.inputs["Roughness"])
+    nor = normales(nn, ambientcg(nn, cual, "NormalGL", uv), 0.8)
+    if arriba:
+        hacia_arriba(nn, bsdf, nor)
+    else:
+        nn.l.new(nor, bsdf.inputs["Normal"])
+    bsdf.inputs["Specular IOR Level"].default_value = 0.3
+    translucida(m, nn, bsdf)
+    recortada(m)
+    return m, donde.componentes(op), op.shape[1] / op.shape[0]
+
+
+def plantillas_bermuda(a):
+    """Las 21 matas de `grass_bermuda_01` (de 5 a 15 cm), con su color llevado al tono de la tierra, y cuánto pesa
+    cada una: las secas y las aplastadas, menos. El glTF trae el color sobre fondo negro y sin canal alfa (Poly
+    Haven da el alfa aparte): el alfa sale del mismo color."""
+    salida, pesos, material = [], [], None
     for nombre, o in sorted(modelo(MATAS).items()):
         me = o.data
         me.calc_loop_triangles()
@@ -702,13 +821,11 @@ def matas(hierba):
         V = np.array([list(Mw @ v.co) for v in me.vertices], float)
         V[:, 0] -= Mw.translation.x
         V[:, 1] -= Mw.translation.y
-        V *= 125.0
         tri = np.array([list(x.vertices) for x in me.loop_triangles], np.int32)
-        uv = np.array([[list(capa[l].uv) for l in x.loops] for x in me.loop_triangles], np.float32)
-        plantillas.append((V, tri, uv, 0.35 if ("dead" in nombre or "flattened" in nombre) else 1.0))
+        uv = np.array([[list(capa[k].uv) for k in x.loops] for x in me.loop_triangles], np.float32)
+        salida.append((V * 125.0, tri, uv.reshape(-1, 2)))
+        pesos.append(0.35 if ("dead" in nombre or "flattened" in nombre) else 1.0)
         material = material or (me.materials[0] if len(me.materials) else None)
-    pesos = np.array([p[3] for p in plantillas])
-    pesos /= pesos.sum()
     nt = material.node_tree
     bsdf = next(x for x in nt.nodes if x.bl_idname == "ShaderNodeBsdfPrincipled")
     img = next(x for x in nt.nodes if x.bl_idname == "ShaderNodeTexImage" and x.image and "diff" in x.image.name)
@@ -717,64 +834,80 @@ def matas(hierba):
     nn.l.new(img.outputs["Color"], sc.inputs[0])
     mx = nn.math("MAXIMUM", nn.math("MAXIMUM", sc.outputs["Red"], sc.outputs["Green"]), sc.outputs["Blue"])
     nn.l.new(suave(nn, mx, 0.012, 0.04), bsdf.inputs["Alpha"])
-    nn.l.new(brillo(nn, img.outputs["Color"], 1.3), bsdf.inputs["Base Color"])   # como el pasto al sol
-    for prop, val in (("surface_render_method", "DITHERED"), ("use_transparent_shadow", True)):
-        if hasattr(material, prop):
-            setattr(material, prop, val)
-    rng = S.rng
-    Vs, Fs, UVs, base = [], [], [], 0
-    for fx, fy in hierba:
-        n = 3400
-        r = 170.0 * np.sqrt(rng.uniform(0, 1, n)) ** 1.05
-        th = rng.uniform(0, 2 * math.pi, n)
-        x, y = fx + r * np.cos(th), fy + r * np.sin(th)
-        ok = rng.uniform(0, 1, n) < (0.12 + 0.88 * np.exp(-(r / 85.0) ** 2)) * (1 - (r / 170.0) ** 4)
-        for cx, cy, cr in S.excluir:
-            ok &= np.hypot(x - cx, y - cy) > cr + 0.4
-        for i in np.where(ok)[0]:
-            V, tri, uv, _ = plantillas[rng.choice(len(plantillas), p=pesos)]
-            ang, s = rng.uniform(0, 2 * math.pi), rng.uniform(0.45, 0.8)
-            c, si = math.cos(ang), math.sin(ang)
-            Vt = V * s
-            Vs.append(np.column_stack([c * Vt[:, 0] - si * Vt[:, 1] + x[i], si * Vt[:, 0] + c * Vt[:, 1] + y[i], Vt[:, 2]]))
-            Fs.append(tri + base)
-            UVs.append(uv.reshape(-1, 2))
-            base += len(V)
-    if Vs:
-        objeto("matas", malla("matas", np.vstack(Vs), np.vstack(Fs), uv=np.vstack(UVs)), [material])
-        print(f"matas: {len(Vs)} con {base} vértices", flush=True)
+    atada(nn, bsdf, brillo(nn, img.outputs["Color"], 1.3), a, 1.3 * media_pintada(img.image), 0.45)   # como el pasto al sol
+    hacia_arriba(nn, bsdf)
+    recortada(material)
+    return salida, pesos, material
 
 
-def hojas(radio):
-    """Hojas secas de eucalipto, largas y curvas, acostadas: pocas, por todo el lugar."""
-    rng = S.rng
-    HV, HF, tono = [], [], []
-    nh = int(radio ** 2 * math.pi / 1600)
-    r = radio * np.sqrt(rng.uniform(0, 1, nh))
-    th = rng.uniform(0, 2 * math.pi, nh)
-    for i in range(nh):
-        cx, cy = r[i] * math.cos(th[i]), r[i] * math.sin(th[i])
-        if any(math.hypot(cx - ex, cy - ey) < er + 2 for ex, ey, er in S.excluir):
-            continue
-        L, W, az, arco = rng.uniform(10, 18), rng.uniform(1.4, 2.6), rng.uniform(0, 2 * math.pi), rng.uniform(-0.5, 0.5)
-        t = np.linspace(0, 1, 6)
-        ang = az + arco * (t - 0.5)
-        px = cx + np.cumsum(np.r_[0, np.cos(ang[:-1]) * L / 5])
-        py = cy + np.cumsum(np.r_[0, np.sin(ang[:-1]) * L / 5])
-        nx, ny = -np.sin(ang), np.cos(ang)
-        ancho = W * np.sin(np.pi * np.clip(t, 0.02, 0.98)) ** 0.7
-        z = 0.06 + 0.5 * rng.uniform(0, 1) * (t - 0.5) ** 2 + rng.uniform(0, 0.25)
-        base = len(HV)
-        for k in range(6):
-            HV.append((px[k] - nx[k] * ancho[k] / 2, py[k] - ny[k] * ancho[k] / 2, z[k]))
-            HV.append((px[k] + nx[k] * ancho[k] / 2, py[k] + ny[k] * ancho[k] / 2, z[k]))
-        tono.extend([rng.uniform(0, 1)] * 12)
-        HF.extend((base + 2 * k, base + 2 * k + 1, base + 2 * k + 3, base + 2 * k + 2) for k in range(5))
-    if HV:
-        mh = malla("hojas", np.array(HV), np.array(HF))
-        at = mh.attributes.new("tono", "FLOAT", "POINT")
-        at.data.foreach_set("value", np.asarray(tono, np.float32))
-        objeto("hojas", mh, [material_hoja("hoja")])
+def esparcir(nombre, plantillas, puntos):
+    """Una copia en cada punto: un objeto de puntos con los atributos `giro`, `tam` y `cual`, y los nodos de
+    geometría que ponen ahí la plantilla `cual`. Las plantillas van en una colección fuera de la escena."""
+    if not len(puntos["pos"]):
+        return None
+    col = bpy.data.collections.new("plantillas-" + nombre)
+    for i, p in enumerate(plantillas):
+        p.name = f"{nombre}-{i:03d}"                  # los nodos las ordenan por nombre
+        for c in list(p.users_collection):
+            c.objects.unlink(p)
+        col.objects.link(p)
+    m = bpy.data.meshes.new(nombre)
+    m.vertices.add(len(puntos["pos"]))
+    m.vertices.foreach_set("co", puntos["pos"].ravel())
+    for k, tipo, prop in (("giro", "FLOAT_VECTOR", "vector"), ("tam", "FLOAT", "value"), ("cual", "INT", "value")):
+        m.attributes.new(k, tipo, "POINT").data.foreach_set(prop, np.ascontiguousarray(puntos[k]).ravel())
+    m.update()
+    ob = objeto(nombre, m)
+    ng = bpy.data.node_groups.new("esparce-" + nombre, "GeometryNodeTree")
+    ng.interface.new_socket("Geometry", in_out="INPUT", socket_type="NodeSocketGeometry")
+    ng.interface.new_socket("Geometry", in_out="OUTPUT", socket_type="NodeSocketGeometry")
+    ent, sal = ng.nodes.new("NodeGroupInput"), ng.nodes.new("NodeGroupOutput")
+    info = ng.nodes.new("GeometryNodeCollectionInfo")
+    info.inputs["Collection"].default_value = col
+    info.inputs["Separate Children"].default_value = True
+    info.inputs["Reset Children"].default_value = True
+    inst = ng.nodes.new("GeometryNodeInstanceOnPoints")
+    inst.inputs["Pick Instance"].default_value = True
+
+    def atributo(clave, tipo):
+        x = ng.nodes.new("GeometryNodeInputNamedAttribute")
+        x.data_type = tipo
+        x.inputs["Name"].default_value = clave
+        return next((s for s in x.outputs if s.name == "Attribute" and s.enabled), x.outputs[0])
+
+    k = ng.links
+    k.new(ent.outputs[0], inst.inputs["Points"])
+    k.new(info.outputs[0], inst.inputs["Instance"])
+    k.new(atributo("cual", "INT"), inst.inputs["Instance Index"])
+    k.new(atributo("giro", "FLOAT_VECTOR"), inst.inputs["Rotation"])   # un vector entra como ángulos de Euler
+    k.new(atributo("tam", "FLOAT"), inst.inputs["Scale"])
+    k.new(inst.outputs[0], sal.inputs[0])
+    ob.modifiers.new("esparce", "NODES").node_group = ng
+    print(f"{nombre}: {len(puntos['pos'])} copias de {len(plantillas)} plantillas", flush=True)
+    return ob
+
+
+def matas(a, lugar):
+    """El pasto del lugar: las matas de `grass_bermuda_01` y las de briznas de foto, donde dice nudos/pasto.py."""
+    pl, pesos, material = plantillas_bermuda(a)
+    n0 = len(pl)
+    objetos = [objeto("mata", malla("mata", V, F, uv), [material]) for V, F, uv in pl]
+    medidas = [donde.medidas(V) for V, _, _ in pl]
+    for k, (cual, n, peso, _) in enumerate(donde.ATLAS):
+        m, cajas, prop = material_atlas("atlas-" + cual, cual, a)
+        for V, F, uv in donde.plantillas_mata(k, cajas, prop):
+            objetos.append(objeto("mata", malla("mata", V, F, uv), [m]))
+            medidas.append(donde.medidas(V))
+            pesos.append(peso * n0 / n * 0.5)
+    esparcir("pasto", objetos, donde.pasto(lugar["clave"], lugar["hierba"], lugar["tierra"].get("cerca", 700.0), S.excluir, pesos, medidas))
+
+
+def hojas(a, lugar):
+    """Las hojas secas del lugar, de foto (`LeafSet013`, secada), donde dice nudos/pasto.py."""
+    m, cajas, prop = material_atlas("atlas-hoja", donde.ATLAS_HOJA, a, tono=(0.8, (104, 78, 52)), cuanto=0.15, arriba=False)
+    objetos = [objeto("hoja", malla("hoja", V, F, uv), [m]) for V, F, uv in donde.plantillas_hoja(cajas, prop)]
+    arboles = [(o["en"][0], o["en"][1], o["r"]) for o in lugar["objetos"] if o["tipo"] == "arbol"]
+    esparcir("hojas", objetos, donde.hojas(lugar["clave"], lugar["tierra"].get("cerca", 700.0), arboles, S.excluir, len(objetos)))
 
 
 # --------------------------------------------------------------------------
@@ -928,7 +1061,7 @@ def tabla(o, a):
     V = [(x, y, z) for z in (0.0, L) for y in (-b, b) for x in (-g, g)]
     F = [(0, 2, 3, 1), (4, 5, 7, 6), (0, 1, 5, 4), (2, 6, 7, 3), (0, 4, 6, 2), (1, 3, 7, 5)]
     ob = objeto(o["nombre"], malla(o["nombre"], V, F, suave_=False),
-                [mat("aserrada", lambda: material_madera_viva("aserrada", (210, 180, 136), (156, 122, 84)))])
+                [mat("aserrada", lambda: material_tabla("aserrada"))])
     ob.matrix_world = Matrix.Translation(Vector((cx - L / 2, cy, cz))) @ Matrix.Rotation(math.pi / 2, 4, "Y")
     bis = ob.modifiers.new("bisel", "BEVEL")
     bis.width = 0.3
@@ -1051,8 +1184,9 @@ def armar(escena, a: dict, lugar: dict, carpeta: str) -> None:
     matas y las hojas. `carpeta`: donde se escribe, un momento, el cuadro de la calibración."""
     global S
     S = Estado(lugar["recursos"])
-    for ng in list(bpy.data.node_groups):
-        bpy.data.node_groups.remove(ng)
+    for grupo in (bpy.data.node_groups, bpy.data.collections):
+        for x in list(grupo):
+            grupo.remove(x)
     t0 = time.time()
     asp.mundo_campamento({"az": 0.0}, a, a["hdri"])
     tierra(escena, a, lugar["sol"], carpeta)
@@ -1069,8 +1203,8 @@ def armar(escena, a: dict, lugar: dict, carpeta: str) -> None:
     for o in lugar["objetos"]:
         if o["tipo"] == "palo" and abs(o["a"][2]) < 1 and abs(o["a"][0] - o["b"][0]) < 1e-6 and abs(o["a"][1] - o["b"][1]) < 1e-6:
             S.excluir.append((o["a"][0], o["a"][1], o["r"] + 1.0))
-    matas(lugar["hierba"])
-    hojas(lugar["tierra"].get("cerca", 700.0))
+    matas(a, lugar)
+    hojas(a, lugar)
     print(f"tierra y utilería de {lugar['clave']} en {time.time() - t0:.1f} s", flush=True)
 
 
@@ -1171,7 +1305,9 @@ def main():
     for L in lote["lugares"]:
         e.vaciar()
         a = L["aspecto"]
-        asp.vista(escena, a)
+        # «En la práctica» va a la sombra y la mesa, al sol: cada una con su exposición (Gabriel, 30 nov). La
+        # calibración de la tierra la apaga y la devuelve.
+        asp.vista(escena, {**a, "exposicion": a.get("exposicion_practica", a["exposicion"])})
         armar(escena, a, L, lote["salida"])
         if L.get("cuadros"):
             cuadros(escena, a, L)
