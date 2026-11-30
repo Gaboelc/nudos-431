@@ -471,6 +471,13 @@ def test_si_ni_con_el_porque_llega_a_45_s_el_uso_se_alarga(slug, cuadros, pulso,
     assert _reel(slug, ap, 45.0 - llega + 2.0, t0=0.0, pulso=pulso).fin <= llega
 
 
+def test_en_el_reel_de_la_mesa_la_olla_grande_se_apoya_y_todo_queda_quieto():
+    ap = _mesa(7.2)
+    for t0 in (20.0, 40.0):        # con «por-que» y sin ella
+        hp = _reel("amarre-cuadrado", ap, 5.0, t0=t0)
+        assert hp.fin >= PL.cuando(hp.segmentos, ap["fases"]["ollas"][1]) + 2.0
+
+
 def test_el_reel_termina_con_el_plano_del_uso():
     # Es el que se alarga.
     for listas in PL.REEL.values():
