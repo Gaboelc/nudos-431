@@ -84,7 +84,7 @@ def plantillas():
     """(vértices, peso) de las plantillas del pasto, como las arma Blender."""
     bermuda = _bermuda()
     n0 = 21
-    pl = [(V, 1.0) for V in bermuda] or [(G.mata([(0, 0, 0.05, 1)], np.random.default_rng(k), largo=(6.0, 16.0))[0], 1.0) for k in range(n0)]
+    pl = [(V, 1.0) for V in bermuda] or [(G.mata([(0, 0, 0.05, 1)], np.random.default_rng(k), largo=(3.0, 9.0))[0], 1.0) for k in range(n0)]
     for k, (_, n, peso, _) in enumerate(G.ATLAS):
         for V, _, _ in G.plantillas_mata(k, *_cajas(G.ATLAS[k][0])):
             pl.append((V, peso * n0 / n * 0.5))
@@ -195,7 +195,8 @@ def _tapados(asp, mesa, pasos, plantillas, puntos, secas, cada=15):
         Q, r = _bolas_del_nudo(mesa, pasos, juntas)
         V = np.vstack([G.vertices(_cerca(puntos, juntas, mesa), [p for p, _ in plantillas]),
                        G.vertices(_cerca(caidas, juntas, mesa), secas)])
-        out[e.clave] = out.get(e.clave, 0) + sum(tapan(c, Q, r, V) for c in cams)
+        # La mesa se mira desde 700 d: con 540 px de alto, un píxel mide 0,8 d y una brizna al lado parece que tapa.
+        out[e.clave] = out.get(e.clave, 0) + sum(tapan(c, Q, r, V, 2160 if e.clave == "mesa" else 540) for c in cams)
     return out
 
 
@@ -212,6 +213,50 @@ def test_sin_el_limite_las_briznas_tapan_el_nudo(mesa, pasos, plantillas, secas,
     monkeypatch.setattr(G, "limite", lambda clave, x, y, alto, alcance: G.TOPE / np.asarray(alto, float))
     t = _tapados(16 / 9, mesa, pasos, plantillas, _pasto("cocina", plantillas), secas, cada=60)
     assert t["pata"] > 100 and t["por-que"] > 100
+
+
+def _sin_escribir(asp, mesa):
+    """Las cámaras del video que miran una junta acostada y no están entre las escritas en pasto.py (a 2,5° de acimut, a
+    0,5° de alto y al 15 % de distancia), y cuáles de las escritas usa alguna."""
+    def polar(c, p):
+        d = math.hypot(p[0] - c[0], p[1] - c[1])
+        return math.degrees(math.atan2(p[1] - c[1], p[0] - c[0])), d, math.degrees(math.atan2(p[2], d))
+
+    fuera, usadas = [], set()
+    for e, cams in _planos("amarre-cuadrado", _ap("amarre-cuadrado", mesa), asp):
+        for k in ACOSTADAS_EN.get(e.clave, ()):
+            cx, cy, escritas = G.ACOSTADAS["cocina"][k // 2]
+            for c in cams:
+                az, d, sube = polar((cx, cy), c["pos"])
+                cerca = [(k, q) for q in escritas for az1, d1, sube1 in [polar((cx, cy), q)]
+                         if abs((az - az1 + 180) % 360 - 180) < 2.5 and abs(sube1 - sube) < 3.0 and sube1 - sube < 0.5
+                         and abs(math.log(d / d1)) < 0.15]
+                usadas.update(cerca)
+                if not cerca:
+                    fuera.append((e.clave, k, np.round(c["pos"], 1).tolist()))
+    return fuera, usadas
+
+
+def test_las_camaras_escritas_son_las_del_video(mesa):
+    """Todas las que miran una junta acostada están en pasto.py, y ninguna de las de ahí sobra."""
+    usadas = set()
+    for asp in (16 / 9, 9 / 16):
+        fuera, u = _sin_escribir(asp, mesa)
+        assert not fuera, fuera[:3]
+        usadas |= u
+    for j, (_, _, escritas) in enumerate(G.ACOSTADAS["cocina"]):
+        assert {q for k, q in usadas if k == 2 * j} == set(escritas)
+
+
+@pytest.mark.parametrize("cambio", [{"giro": -60.0}, {"elev": 6.0}])
+def test_si_una_toma_cambia_y_una_brizna_tapa_se_sabe(cambio, mesa, pasos, plantillas, secas, monkeypatch):
+    """Una toma del otro lado, o más baja, que pasto.py no conoce: la comprobación de las briznas y la de las cámaras
+    lo dicen."""
+    toma = PL.TOMAS["cocina"]["junta-hueco"]
+    monkeypatch.setitem(PL.TOMAS["cocina"], "junta-hueco", {**toma, **cambio})
+    t = _tapados(16 / 9, mesa, pasos, plantillas, _pasto("cocina", plantillas), secas, cada=60)
+    assert t["por-que"] > 0
+    assert {c for c, *_ in _sin_escribir(16 / 9, mesa)[0]} == {"por-que"}
 
 
 def test_lo_que_se_ve_parado_queda_por_encima_del_pasto(mesa):
@@ -234,13 +279,18 @@ def test_lo_que_se_ve_parado_queda_por_encima_del_pasto(mesa):
 
 def test_las_juntas_acostadas_son_las_del_motor(mesa, pasos):
     """Lo que está escrito en pasto.py es lo que hace practica.armar_mesa, y las bolas cubren la cuerda de todos los
-    pasos."""
+    pasos y los dos palos, a 12 d del amarre."""
     lugares = [tuple(np.round(mesa.juntas[k]["matriz"][0][:2, 3], 6)) for k, *_ in COSTADO]
-    assert list(G.ACOSTADAS["cocina"]) == [pytest.approx(x) for x in lugares]
+    assert [x[:2] for x in G.ACOSTADAS["cocina"]] == [pytest.approx(x) for x in lugares]
     for k, *_ in COSTADO:
-        M = mesa.juntas[k]["matriz"][0]
-        for p in pasos:
-            assert G.lejos_de_la_junta("cocina", *_en(M, p)[:, :2].T).max() < -0.5
+        Q, r = _bolas_del_nudo(mesa, [p[::1] for p in pasos], (k,))
+        assert (G.lejos_de_la_junta("cocina", Q[:, 0], Q[:, 1]) + np.where(r > 2, 2.5, 0.5)).max() < 0.25
+    # Ninguna bola sobra ni está lejos de lo que cubre.
+    c = np.array(G.CUBRE)
+    M = mesa.juntas[0]["matriz"][0]
+    Q, _ = _bolas_del_nudo(mesa, pasos, (0,))
+    for i in range(len(c)):
+        assert np.hypot(*(Q[:, :2] - M[:2, 3] - c[i]).T).min() < G.RADIO
 
 
 def _tendidos(mesa):
@@ -316,7 +366,7 @@ def test_el_pasto_es_siempre_el_mismo_y_quitar_un_estorbo_no_mueve_a_las_demas(c
 def test_las_matas_no_pasan_de_su_tope_ni_crecen_bajo_un_palo(clave, plantillas):
     p = _pasto(clave, plantillas)
     altos = np.array([G.medidas(V)[0] for V, _ in plantillas])
-    assert (p["tam"] * altos[p["cual"]]).max() <= G.TOPE * 1.001 and p["tam"].min() > 0.15
+    assert (p["tam"] * altos[p["cual"]]).max() <= G.TOPE * 1.001 and ((p["tam"] > 0.15) | (p["tam"] * altos[p["cual"]] > 0.69)).all()
     assert not G.tapado(clave, *p["pos"][:, :2].T).any()
     assert p["pos"][:, 2].max() == 0.0 and np.abs(p["giro"][:, :2]).max() <= G.INCLINA
 
@@ -332,25 +382,54 @@ def test_el_pasto_va_espeso_en_sus_focos_y_por_todo_el_lugar(plantillas):
     assert np.allclose(G.limite("comedor", x, x, 10.0, 6.0), G.TOPE / 10.0)
 
 
-def test_una_mata_no_pasa_de_la_linea_de_la_camara():
-    """Cada brizna, inclinada lo que más se inclina, queda bajo la línea que sube de la junta con el ángulo de la
-    cámara más baja."""
+def _tapa(V, t, x, y):
+    """Si algún vértice de una mata, inclinada y girada como sea, queda en el pasillo de una bola a una de sus cámaras y
+    por encima de la línea que sube entre las dos."""
+    for az in np.linspace(0, 6.3, 12):
+        for inc in (G.INCLINA, -G.INCLINA):
+            P = G.vertices({"pos": np.array([[x, y, 0.0]]), "giro": np.array([[inc, inc, az]]), "tam": np.array([t]), "cual": np.array([0])}, [V])
+            for bx, by, camaras in G._bolas("cocina"):
+                v = P[:, :2] - (bx, by)
+                for cx, cy, cz in camaras:
+                    u = np.array([cx - bx, cy - by])
+                    L = float(np.hypot(*u))
+                    a, lado = v @ u / L, np.abs(v[:, 0] * u[1] - v[:, 1] * u[0]) / L
+                    bajo = P[:, 2] <= np.maximum(a - G.RADIO, 0.0) * cz / (L - G.RADIO) + 1e-6
+                    fuera = lado >= G.RADIO * np.clip(1 - a / L, 0.0, 1.0)
+                    atras = (a < 0) & (np.hypot(v[:, 0], v[:, 1]) >= G.RADIO)
+                    if not (bajo | fuera | atras).all():
+                        return True
+    return False
+
+
+def test_una_mata_no_tapa_ninguna_bola_desde_sus_camaras():
+    """Delante, a los lados y detrás de la primera junta, con una mata y con una brizna derecha, que solo llega lejos de
+    su pie cuando se inclina."""
     rng = np.random.default_rng(7)
-    # Una mata y una brizna derecha, que solo llega lejos de su pie cuando se inclina.
     for V in (G.mata([(0, 0, 0.05, 1)], rng, largo=(8.0, 14.0))[0], np.array([[0.0, 0.0, z] for z in range(11)])):
-        _bajo_la_linea(V)
+        alto, alcance = G.medidas(V)
+        tt = []
+        for x, y in ((-105.0, 72.0), (-95.0, 65.0), (-100.0, 54.0), (-69.0, 90.0), (-84.0, 66.0), (-95.0, 35.0), (-70.0, 72.0), (-40.0, 52.0), (-45.0, -30.0)):
+            t = float(G.limite("cocina", x, y, alto, alcance))
+            tt.append(t * alto / G.TOPE)
+            assert t <= G.TOPE / alto + 1e-9 and not _tapa(V, t, x, y), (x, y, t)
+        # Delante, corta; detrás y lejos del pasillo, entera.
+        assert 0 < min(tt[:3]) < 0.4 and max(tt[:3]) < 1.0 and max(tt[7:]) == pytest.approx(1.0)
 
 
-def _bajo_la_linea(V):
-    alto, alcance = G.medidas(V)
-    for x, y in ((-110.0, 80.0), (-69.0, 110.0), (-100.0, 47.0), (-40.0, 90.0)):
-        t = float(G.limite("cocina", x, y, alto, alcance))
-        assert 0 < t < G.TOPE / alto
-        for az in np.linspace(0, 6.3, 12):
-            for inc in (G.INCLINA, -G.INCLINA):
-                P = G.vertices({"pos": np.array([[x, y, 0.0]]), "giro": np.array([[inc, inc, az]]), "tam": np.array([t]), "cual": np.array([0])}, [V])
-                d = G.lejos_de_la_junta("cocina", P[:, 0], P[:, 1])
-                assert (P[:, 2] <= np.maximum(d, 0.0) * math.tan(G.CAMARA) + 1e-6).all()
+def test_donde_el_pasto_queda_corto_va_mas_tupido(plantillas, monkeypatch):
+    p = _pasto("cocina", plantillas)
+    monkeypatch.setattr(G, "TUPIDO", 1e-9)
+    q = _pasto("cocina", plantillas)
+    altos = np.array([G.medidas(V)[0] for V, _ in plantillas])
+    n = len(q["pos"])
+    assert all(np.array_equal(p[k][:n], q[k]) for k in p)          # las cortas van de más: no mueven a las otras
+    d = G.lejos_de_la_junta("cocina", *p["pos"][n:, :2].T)
+    alto = (p["tam"] * altos[p["cual"]])[n:]
+    assert len(d) > 400 and 0.0 < d.min() and (d < 40).sum() > 250
+    assert np.median(alto) < 6.0 and alto.min() > 0.69 and (p["tam"][n:] < 0.8).all()
+    monkeypatch.undo()
+    assert G.ACOSTADAS.get("comedor") is None
 
 
 def test_las_hojas_van_al_pie_de_los_arboles_y_lejos_de_la_junta(secas):
