@@ -305,14 +305,17 @@ def practica(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = F
     guardada."""
     from . import practica as PR
     from . import prueba_falla as PF
+    from . import repisa as RP
     from . import utileria as U
     from .animar import poses_atado
     spec = modelo.spec
     ap = spec.video.aplicacion if spec.video is not None else None
-    if ap is None or ap.escena not in PR.PRACTICAS or spec.slug not in U.LUGAR_DE:
+    repisa = ap is not None and ap.escena in RP.PRACTICAS
+    if ap is None or not (repisa or ap.escena in PR.PRACTICAS) or spec.slug not in U.LUGAR_DE:
         return None
     P = poses_atado(modelo)
-    huella = _huella(*[p.puntos for p in P], str(ap), codigo_practica())
+    huella = _huella(*[p.puntos for p in P], str(ap), codigo_practica(),
+                     *([_codigo("nudos/repisa.py")] if repisa else []))
     dest = carpeta_cuadros(spec.slug)
     carpeta = dest / "practica"
     ruta_huella = carpeta / "huella.txt"
@@ -323,7 +326,7 @@ def practica(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = F
         return None
     t = time.time()
     aviso(f"  {spec.slug}: atando «En la práctica» con el motor (cerca de una hora)")
-    p = PR.aplicacion(spec, modelo)
+    p = RP.PRACTICAS[ap.escena](spec, modelo, aviso) if repisa else PR.aplicacion(spec, modelo)
     if p.fallas:
         raise VideoError(f"{spec.slug}: «En la práctica» tiene fallas con el motor:\n  " + "\n  ".join(p.fallas))
     # Como la guarda prueba-falla (T21e): la mesa del amarre (`Mesa`), con sus juntas y sus movimientos, o el
