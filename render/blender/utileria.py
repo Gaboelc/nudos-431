@@ -511,8 +511,8 @@ def material_lona(nombre, rgb, lado=375.0, borde=3.5):
     # Las arrugas: un abanico desde cada ojal, torcido por un ruido, cada arruga con su fuerza.
     fase = nn.math("MULTIPLY", ruido_n(nn, vector(nn, U, V, 0.0), 0.03, 3.0, 0.5), 9.0)
     b, h = borde, L / 2
-    ojales = [((b, b), 18.0, 14.0, 1.0), ((L - b, b), 18.0, 14.0, 1.0), ((L - b, L - b), 18.0, 14.0, 1.0),
-              ((b, L - b), 18.0, 14.0, 1.0), ((h, b), 9.0, 18.0, 0.5), ((L - b, h), 9.0, 18.0, 0.5),
+    ojales = [((b, b), 18.0, 14.0, 0.5), ((L - b, b), 18.0, 14.0, 0.5), ((L - b, L - b), 18.0, 14.0, 0.5),
+              ((b, L - b), 18.0, 14.0, 0.5), ((h, b), 9.0, 18.0, 0.5), ((L - b, h), 9.0, 18.0, 0.5),
               ((h, L - b), 9.0, 18.0, 0.5), ((b, h), 9.0, 18.0, 0.5)]
     arr = None
     for k, ((pu, pv), pico, n, peso) in enumerate(ojales):

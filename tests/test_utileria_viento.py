@@ -221,7 +221,20 @@ def _prusiks(comedor, ap, k):
     return dict(u.prusiks_cuadro(ap, k, ap["X"][k], (P, b))), P, b
 
 
-@pytest.mark.parametrize("k", [10, DESDE + 1, 200, 240, FIN])
+def test_los_prusiks_aparecen_con_el_corte_al_toldo(comedor):
+    """Gabriel, 30 nov: el anillo colgaba delante del nudo mientras se ataba y se tensaba."""
+    ap = _ap()
+    for k in (0, 25, DESDE - 1, DESDE, LONA - 1):
+        assert _prusiks(comedor, ap, k)[0] == {}, k
+    for k in (LONA, LONA + 1, 240, FIN):
+        assert list(_prusiks(comedor, ap, k)[0]) == ["prusik-0", "prusik-2"], k
+    # Y la cumbrera no da un salto en ese corte: es la del motor de un lado y del otro.
+    C = u.Cumbrera(comedor, ap, u._tensor_comedor(comedor))
+    P, Q = (_parejos(C.en(k)[0]) for k in (DESDE - 1, LONA))
+    assert np.linalg.norm(P - Q, axis=1).max() < 1.0
+
+
+@pytest.mark.parametrize("k", [LONA, 200, 240, FIN])
 def test_cada_prusik_va_en_su_nodo(comedor, k):
     ap = _ap()
     ap["prusiks"]["a"] += 7                 # no donde caería por la distancia: en el nodo que dice el motor
@@ -314,6 +327,72 @@ def test_lo_que_entra_en_la_cuerda_sale_por_su_lado():
     assert np.allclose(u._cerca(P, C), [[3.3, 0, 0], [5.0, 0, 0], [7.4, 0, 0]])
 
 
+# --- La puntita de la lona -----------------------------------------------------------------------------
+def _lona_parada(n: int = 45) -> dict:
+    """Una lona de n × n como la del motor: tirante y en dos aguas sobre su diagonal, con las puntitas de las
+    cuatro esquinas paradas, como las deja el tirón del anillo en el ojal, y la franja del borde parada con ellas."""
+    c = 375.0
+    b = u.OJAL_BORDE / c
+    g = np.concatenate([[0.0], np.linspace(b, 1 - b, n - 2), [1.0]])
+    uv = np.array([(a, q) for q in g for a in g])
+    P = np.column_stack([(uv[:, 0] + uv[:, 1] - 1) * c / math.sqrt(2), (uv[:, 1] - uv[:, 0]) * c / math.sqrt(2) * 0.9,
+                         240.0 - 0.4 * np.abs(uv[:, 1] - uv[:, 0]) * c / math.sqrt(2)])
+    derecha = P.reshape(n, n, 3).copy()
+    G = derecha.copy()
+    for ci, cj, si, sj in ((0, 0, 1, 1), (n - 1, 0, -1, 1), (n - 1, n - 1, -1, -1), (0, n - 1, 1, -1)):
+        for a in range(9):
+            f, adentro = 1 - a / 9, max(a, 1)       # parada: sobre su vecina de adentro, 3,5 d más arriba
+            for e, q in (((cj, ci + si * a), (cj + sj, ci + si * adentro)), ((cj + sj * a, ci), (cj + sj * adentro, ci + si))):
+                G[e] = (1 - f) * derecha[e] + f * (derecha[q] + [0.0, 0.0, 3.5])
+    v = lambda i, j: j * n + i   # noqa: E731
+    ojales = [[v(i, j), v(i - 1, j), v(i, j - 1), v(i + 1, j), v(i, j + 1)] for i, j in ((1, 1), (n - 2, 1), (n - 2, n - 2), (1, n - 2))]
+    return {"pos": np.array([G.reshape(-1, 3)], np.float32), "uv": uv.tolist(), "ojales": ojales, "derecha": derecha, "n": n}
+
+
+def test_la_puntita_de_la_lona_sigue_la_tela_hacia_afuera_del_ojal():
+    """Gabriel, 30 nov: en el motor se para más allá del ojal, y el aro de latón se veía suelto."""
+    tela = _lona_parada()
+    n, D = tela["n"], tela["derecha"].reshape(-1, 3)
+    P0 = tela["pos"][0].astype(float)
+    P = u.lona_en({"deformables": {"toldo": tela}}, 0)
+    assert np.array_equal(tela["pos"][0].astype(float), P0)                     # la pieza no cambia
+    for k, (o, izq, abajo, der, arriba) in enumerate(tela["ojales"]):
+        i, j = o % n, o // n
+        ci, cj = (0 if i == 1 else n - 1), (0 if j == 1 else n - 1)
+        punta = cj * n + ci
+        assert np.linalg.norm(P0[punta] - D[punta]) > 2.5                       # el motor la dejó parada
+        assert np.linalg.norm(P[punta] - D[punta]) < 0.1                        # y vuelve a su plano
+        # Las dos vecinas también, y el ojal, su lugar.
+        for e in (cj * n + i, j * n + ci):
+            assert np.linalg.norm(P[e] - D[e]) < 0.5 < np.linalg.norm(P0[e] - D[e])
+        assert np.array_equal(P[o], P0[o])
+        # El aro queda acostado sobre la tela: su normal es la de la lona.
+        N = u.ojal_de(P, tela["ojales"][k])[1]
+        assert abs(N[2]) > 0.9
+    # Más allá de las puntitas solo cambia la franja del borde, y cada vez menos.
+    cambia = np.linalg.norm(P - P0, axis=1).reshape(n, n)
+    assert cambia[1:-1, 1:-1].max() == 0.0 and cambia[0, u.BORDE_LISO + 2:n // 2].max() == 0.0
+    franja = cambia[0, 2:u.BORDE_LISO + 1]
+    assert franja[0] > franja[-1] and franja[-1] < 0.3
+    # Sin ser cuadrada, o con pocas celdas (los cuadros de mentira), queda como viene.
+    chica = {"pos": np.zeros((1, 25, 3), np.float32), "uv": [(0.0, 0.0)] * 25, "ojales": [[6, 5, 1, 7, 11]]}
+    assert np.array_equal(u.lona_en({"deformables": {"toldo": chica}}, 0), np.zeros((25, 3)))
+
+
+def test_lo_que_se_dibuja_es_la_lona_con_sus_puntitas_derechas(comedor, mallas, tmp_path):
+    ap = _ap()
+    tela = _lona_parada()
+    ap["deformables"]["toldo"] = {"pos": np.repeat(tela["pos"], FIN + 1, axis=0), "uv": tela["uv"], "ojales": tela["ojales"],
+                                  "idx": [(0, 1, 46)]}
+    cuad = u.preparar_cuadros(comedor, ap, [(FIN, "", "")], tmp_path)
+    (t,) = cuad["trabajos"]
+    P = u.lona_en(ap, FIN)
+    assert np.allclose(np.load(t["toldo"]), P, atol=1e-3)
+    for k, o in enumerate(t["ojales"]):
+        G, N = u.ojal_de(P, tela["ojales"][k])
+        assert np.allclose(o["pos"], G) and np.allclose(o["nor"], N)
+
+
 # --- Los cuadros ----------------------------------------------------------------------------------------
 @pytest.fixture()
 def mallas(monkeypatch):
@@ -334,6 +413,7 @@ def test_los_cuadros_llevan_la_cumbrera_el_tensor_y_los_lados_del_motor(comedor,
     ap = _ap()
     cuad = u.preparar_cuadros(comedor, ap, [(5, "", ""), (8, "", ""), (DESDE + 5, "", ""), (300, "", "")], tmp_path)
     nombres = [[c["nombre"] for c in t["cuerdas"]] for t in cuad["trabajos"]]
+    assert [any(n.startswith("prusik-") for n in ns) for ns in nombres] == [False, False, False, True]
     # Quieto, un solo tensor para todos los cuadros; cuando la sigue, el de cada uno.
     assert [[n for n in ns if n.startswith("tensor")] for ns in nombres] == [["tensor"], ["tensor"], ["tensor-00055"], ["tensor-00300"]]
     assert [any(n.startswith("viento-") for n in ns) for ns in nombres] == [False, False, False, True]
@@ -344,7 +424,9 @@ def test_los_cuadros_llevan_la_cumbrera_el_tensor_y_los_lados_del_motor(comedor,
     # Los nombres son los que espera render/blender/utileria.py: sin el cuadro, son el mismo objeto.
     assert all(len(set(ns)) == len(ns) for ns in nombres)
     clave = lambda n: n.rsplit("-", 1)[0] if n[-5:].isdigit() else n   # noqa: E731
-    assert {clave(n) for n in nombres[0]} == {"cuerda", "cumbrera", "tensor", *(f"prusik-{j}-{i}" for j in (0, 2) for i in range(3))}
+    assert {clave(n) for n in nombres[0]} == {"cuerda", "cumbrera", "tensor"}
+    assert {clave(n) for n in nombres[3]} == {"cuerda", "cumbrera", "tensor", "viento-poste", "viento-arbol",
+                                              *(f"prusik-{j}-{i}" for j in (0, 2) for i in range(3))}
 
 
 def test_sin_las_cuerdas_del_motor_los_lados_van_quietos(comedor, mallas, tmp_path):

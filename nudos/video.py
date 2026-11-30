@@ -405,8 +405,14 @@ class Cuadro:
     # En «En la práctica» (T22b), el cuadro del motor que muestra: la cuerda, el toldo y lo demás de la
     # utilería los dibuja render/blender/utileria.py (T22c) con los datos de `video.practica`.
     practica: int | None = None
-    # En una falla con cuerpos (nudos/fallas.py), dónde está cada uno: nombre → su matriz (4, 4).
+    # En una falla con cuerpos (nudos/fallas.py), dónde está cada uno: nombre → su matriz (4, 4). Y dónde lo puso
+    # el motor, si se ve en otro lugar (una tabla que se zafa se apoya en la mesa): ahí se oye la cuerda.
     cuerpos: dict | None = None
+    en_el_motor: dict | None = None
+
+    @property
+    def para_oir(self) -> dict | None:
+        return self.en_el_motor or self.cuerpos
 
 
 def _es_serie(spec, n: int) -> bool:

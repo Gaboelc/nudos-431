@@ -53,6 +53,63 @@ def test_las_mallas_son_las_del_anfitrion_y_miran_hacia_afuera(slug, nombres):
         assert {"rol", "color", "rugosidad", "metal"} <= set(m) and m["rol"] in ("madera", "testa")
 
 
+def _mallas_de_antes(m: dict) -> set:
+    """Los triángulos de un cuerpo como se armaban antes: los dos de cada gajo de su faja, desde el mismo
+    vértice, y las tapas. Cada uno empieza por su vértice menor, sin cambiar hacia dónde mira."""
+    n = len(m["pos"]) // 3
+    if m["rol"] == "testa":
+        return None
+    lados = n // 2 if n % 4 == 0 else (n - 2) // 4
+    F = []
+    for i in range(lados):
+        j = (i + 1) % lados
+        F += [(i, j, lados + j), (i, lados + j, lados + i)]
+        if n % 4:
+            F += [(2 * lados + j, 2 * lados + i, 4 * lados), (3 * lados + i, 3 * lados + j, 4 * lados + 1)]
+    return {_desde_el_menor(t) for t in F}
+
+
+def _desde_el_menor(t) -> tuple:
+    k = int(np.argmin(t))
+    return tuple(int(v) for v in (*t[k:], *t[:k]))
+
+
+@pytest.mark.parametrize("slug", [ESLINGA, AMARRE])
+def test_la_forma_de_los_cuerpos_es_la_misma_de_antes(slug):
+    """Cambió solo por qué vértice empieza cada triángulo: los vértices, las normales y las caras, no."""
+    for m in CV.mallas(cargar(slug)):
+        antes = _mallas_de_antes(m)
+        if antes is None:
+            continue
+        caras = [tuple(t) for t in np.reshape(m["idx"], (-1, 3))]
+        assert {_desde_el_menor(t) for t in caras} == antes and len(caras) == len(antes)
+        # Y cada cara mira hacia donde sus normales.
+        P, N = np.reshape(m["pos"], (-1, 3)), np.reshape(m["nor"], (-1, 3))
+        a, b, c = (P[[t[k] for t in caras]] for k in range(3))
+        n = np.cross(b - a, c - a)
+        assert (np.einsum("ij,ij->i", n, N[[t[0] for t in caras]] + N[[t[1] for t in caras]]) > 0).all()
+
+
+@pytest.mark.parametrize("slug,limite", [(ESLINGA, 600_000), (AMARRE, 600_000)])
+def test_los_puntos_de_un_cuerpo_alcanzan_y_no_sobran(slug, limite):
+    """Los de la tabla de 1 m eran 41 millones: 92 s por cuadro. Siguen cubriendo la superficie cada PASO."""
+    from scipy.spatial import cKDTree
+
+    from nudos.blender import PASO_ANFITRION, SOLIDOS, _muestras_solidos
+    ms = [m for m in CV.mallas(cargar(slug)) if m["rol"] in SOLIDOS]
+    r = np.random.default_rng(4)
+    for m, (P, N) in zip(ms, _muestras_solidos(ms), strict=True):
+        assert len(P) < limite and np.allclose(np.linalg.norm(N, axis=1), 1.0)
+        V, F = np.reshape(m["pos"], (-1, 3)), np.reshape(m["idx"], (-1, 3))
+        # Puntos al azar de la superficie, en sus caras: cada uno tiene una muestra al lado.
+        area = np.linalg.norm(np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]), axis=1)
+        k = r.choice(len(F), 4000, p=area / area.sum())
+        u, v = r.random(4000), r.random(4000)
+        u, v = np.where(u + v > 1, 1 - u, u), np.where(u + v > 1, 1 - v, v)
+        Q = V[F[k, 0]] + u[:, None] * (V[F[k, 1]] - V[F[k, 0]]) + v[:, None] * (V[F[k, 2]] - V[F[k, 0]])
+        assert cKDTree(P).query(Q)[0].max() < PASO_ANFITRION
+
+
 def test_los_palos_y_la_tabla_miden_lo_que_mide_la_falla():
     cruz, abajo_arriba = F.cuerpos_de(cargar(AMARRE)), CV.mallas(cargar(AMARRE))
     for c, m in zip(cruz, abajo_arriba):
@@ -329,22 +386,26 @@ def test_el_corte_cae_cuando_la_tabla_toca_la_mesa():
     hz = MO._horario_errores(spec, err, _tramos(spec), _voz(spec.error.voz), 100.0)
     planos, r = dict(hz["planos"]), hz["reloj"]["mal"]
     assert r.cae and r.q(r.dura) == toca and not hz["reloj"]["bien"].cae
-    # El plano termina ahí, sin pausa, y el último cuadro es el del golpe: la tabla nunca se ve quieta de canto.
-    assert planos["correcto"] == pytest.approx(hz["tC"] + r.dura)
-    a, b = _rango(hz, "mal")
-    L = _cuadros(ESLINGA, err, hz, "mal", a, b)
-    quietos = [c for c in L if np.allclose(c.cuerpos["tablon"], err.movimientos["mal"]["tablon"][-1], atol=1e-6)]
-    assert len(quietos) <= 1
+    # El plano termina ahí, sin pausa.
+    assert hz["tC"] + r.dura < planos["correcto"] <= hz["tC"] + r.dura + 2 / 30 + 1e-9
     # La cláusula termina cuando toca: «gira» cae con el giro y «se zafa», con la cuerda que sale.
     t2, f2 = hz["frases"][1]
-    assert f2.texto == "no las abraza, y la tabla gira y se zafa." and t2 + MO._fin_palabras(f2) == pytest.approx(planos["correcto"] - MO.ANTES_DE_TOCAR)
+    assert f2.texto == "no las abraza, y la tabla gira y se zafa." and t2 + MO._fin_palabras(f2) == pytest.approx(hz["tC"] + r.dura - MO.ANTES_DE_TOCAR)
     en = lambda q: hz["tC"] + float(np.interp(q, r.ks, r.ts))   # noqa: E731
     palabra = {p.texto.strip(",."): t2 + p.inicio for p in f2.palabras}
-    assert en(170 + 180 - 125) < palabra["gira"] < en(cae) and palabra["zafa"] > en(gira) and abs(palabra["zafa"] - en(cae)) < 0.6
-    # Se alcanza a ver que se zafa: desde poco antes de que salga hasta que toca, a VEL_CAIDA. Y la espera de
-    # antes dura menos que de verdad.
-    assert en(toca) - en(cae - MO.ANTES_DE_CAER + 1) == pytest.approx((toca - cae + MO.ANTES_DE_CAER - 1) / FPS / MO.VEL_CAIDA, rel=0.02)
-    assert en(toca) - en(cae) > 2.0 * (toca - cae) / FPS
+    assert en(170 + 180 - 125) < palabra["gira"] < en(cae) and palabra["zafa"] > en(gira)
+    assert palabra["zafa"] < en(cae) < t2 + f2.palabras[-1].fin              # la cuerda sale mientras se dice «zafa»
+    # Sin cámara lenta (Gabriel, 30 nov: «No, a velocidad real»): desde poco antes de que salga hasta que toca, a
+    # su velocidad. Y la espera de antes dura menos que de verdad.
+    assert en(toca) - en(cae - MO.ANTES_DE_CAER) == pytest.approx((toca - cae + MO.ANTES_DE_CAER) / FPS)
+    assert (np.diff(r.ks) / np.diff(r.ts) / FPS).min() >= 1.0 - 1e-9 and r.suelta == pytest.approx(en(cae - MO.ANTES_DE_CAER) - hz["tC"])
+    assert MO._se_suelta(r, 10.0) == pytest.approx(10.0 + r.suelta)
+    assert MO._se_suelta(hz["reloj"]["bien"], 10.0) is None and MO._se_suelta(None, 10.0) is None
+    # Y el plano de otro error que cayera también lo diría.
+    err.otras["sola"], err.movimientos["sola"] = err.mal, err.movimientos["mal"]
+    o, _ = _otros(spec, err)
+    (p,) = [x for x in o["planos"] if x[2].get("clave") == "otro-1"]
+    assert p[2]["suelta"] == pytest.approx(o["horarios"]["otro-1"]["tM"] + o["horarios"]["otro-1"]["reloj"].suelta)
     assert en(cae - 30) - en(gira) < (cae - 30 - gira) / FPS
     # Sin saltos: el reloj siempre avanza, y de un cuadro al otro la velocidad no cambia de golpe (con la cuerda
     # a 10 d/s, sería un brinco).
@@ -353,6 +414,108 @@ def test_el_corte_cae_cuando_la_tabla_toca_la_mesa():
 
 
 CAE_MIN = 3.0
+
+
+def test_el_ultimo_cuadro_de_la_falla_es_el_del_golpe(monkeypatch):
+    """A 30 y a 60, empiece donde empiece: antes, el último cuadro era el anterior al golpe, con la tabla todavía
+    en el aire. Y no se queda en el golpe: tres cuadros a 60, como mucho (0,05 s)."""
+    spec, err = cargar(ESLINGA), _que_se_zafa()
+    _, _, toca = MO._caida(spec, err.movimientos["mal"])
+    z = lambda M: CV.esquinas(spec, M, "tablon", CV.CERCA_PUNTA)[:, 2].min()   # noqa: E731
+    assert z(err.movimientos["mal"]["tablon"][toca]) <= z(err.movimientos["mal"]["tablon"][0]) + 0.3
+    # El reloj de cada uso no depende de cuándo empieza: se arma una vez.
+    relojes = {p: MO._reloj_del_uso(spec, err, p, MO.VEL_FALLA) for p in ("mal", "bien")}
+    monkeypatch.setattr(MO, "_reloj_del_uso", lambda s, e, p, vU, f=60.0: relojes[p])
+    tramos, voz = _tramos(spec), _voz(spec.error.voz)
+    for t0 in (100.0, 100.007, 100.013, 100.021, 100.029, 63.4567):
+        hz = MO._horario_errores(spec, err, tramos, voz, t0)
+        planos = dict(hz["planos"])
+        for fps in (30, 60):
+            a, b = int(round(planos["mal"] * fps)), int(round(planos["correcto"] * fps))     # como los pone el montaje
+            q = [relojes["mal"].q(max(0.0, (a + j) / fps - hz["tC"])) for j in range(b - a)]
+            assert q[-1] == toca, (t0, fps)
+            assert 1 <= sum(x == toca for x in q) <= max(1, fps // 20), (t0, fps)
+
+
+def test_la_tabla_que_se_zafa_se_apoya_en_la_mesa():
+    """T21e: en el motor las esquinas descansan a 0,99 d de la mesa, con lugar para la cuerda por debajo; al caer
+    sin ella, la tabla flotaba. Baja desde que la cuerda ya no la abraza hasta el golpe, y nada más."""
+    from nudos import fallas as F
+    spec, err = cargar(ESLINGA), _que_se_zafa()
+    M = err.movimientos["mal"]["tablon"]
+    antes = M.copy()
+    _, cae, toca = MO._caida(spec, err.movimientos["mal"])
+    tab = F.tabla(spec.anfitrion).tab
+    # La cuerda da una vuelta a la tabla, en su marco, hasta `sale`; desde ahí, ninguna.
+    sale = cae + 5
+    a = np.linspace(0, 2 * np.pi, 40)
+    vuelta_ = np.column_stack([np.zeros(40), 8 * np.cos(a), tab.zc + 8 * np.sin(a)])
+    X = [vuelta_ @ m[:3, :3].T + m[:3, 3] if k < sale else vuelta_[:2] @ m[:3, :3].T + m[:3, 3] for k, m in enumerate(M)]
+    assert abs(F.abraza(X[sale - 1], M[sale - 1], tab)) > 0.9 and abs(F.abraza(X[sale], M[sale], tab)) < F.ZAFADA
+    V = CV.al_zafarse(spec, X, M, cae, toca)
+    baja = M[:, 2, 3] - V[:, 2, 3]
+    assert np.allclose(baja[:sale + 1], 0.0) and np.allclose(baja[toca:], 0.99)
+    assert np.allclose(baja[sale:toca + 1], 0.99 * np.arange(toca - sale + 1) / (toca - sale))
+    R = np.array(V)
+    R[:, 2, 3] = M[:, 2, 3]
+    assert np.array_equal(R, M) and np.array_equal(M, antes)             # solo su altura, y la pieza no cambia
+    # Quieta, se apoya en la mesa (z = 0), sin entrar en ella más de 0,05 d.
+    assert abs(CV.esquinas(spec, V[-1], "tablon")[:, 2].min()) < 0.05
+    # Si la cuerda no la suelta, no baja.
+    assert np.array_equal(CV.al_zafarse(spec, [vuelta_ @ m[:3, :3].T + m[:3, 3] for m in M], M, cae, toca), M)
+
+
+def test_en_el_video_la_tabla_que_cae_termina_en_la_mesa_y_el_uso_bien_hecho_no_cambia():
+    spec, err = cargar(ESLINGA), _que_se_zafa()
+    hz = MO._horario_errores(spec, err, _tramos(spec), _voz(spec.error.voz), 100.0)
+    a, b = _rango(hz, "mal")
+    L = _cuadros(ESLINGA, err, hz, "mal", a, b)
+    z = [CV.esquinas(spec, c.cuerpos["tablon"], "tablon", CV.CERCA_PUNTA)[:, 2].min() for c in (L[0], L[-1])]
+    assert z[0] == pytest.approx(1.0, abs=0.05) and abs(z[1]) < 0.1
+    # La cuerda se oye donde la puso el motor: el foley no cambia.
+    _, _, toca = MO._caida(spec, err.movimientos["mal"])
+    assert np.allclose(L[-1].para_oir["tablon"], err.movimientos["mal"]["tablon"][toca])
+    assert np.allclose(L[0].para_oir["tablon"], L[0].cuerpos["tablon"])
+    a, b = _rango(hz, "bien")
+    c = _cuadros(ESLINGA, err, hz, "bien", a, b)[-1]
+    assert np.allclose(c.cuerpos["tablon"], err.movimientos["bien"]["tablon"][-1]) and c.en_el_motor is None
+    assert c.para_oir is c.cuerpos
+
+
+def test_ninguna_falla_lleva_camara_lenta():
+    """Gabriel, 30 nov: «No, a velocidad real»."""
+    for spec, e, piezas in ((cargar(ESLINGA), _que_se_zafa(), ("mal", "bien", "sola")), (cargar(AMARRE), _amarre(), ("mal", "bien"))):
+        for p in piezas:
+            r = MO._reloj_del_uso(spec, e, p, MO._vel_uso(e, (p,) if p == "sola" else ("mal", "bien")))
+            assert (np.diff(r.ks) / np.diff(r.ts) / FPS).min() >= 1.0 - 1e-9, (spec.slug, p)
+    assert min(MO.VEL_FALLA, MO.VEL_ESPERA, MO.VEL_VUELTA, MO.VEL_ERROR, MO.REEL_VEL_ERROR, *MO.VEL_CORRECTO) >= 1.0
+
+
+def test_la_cuerda_que_se_suelta_va_fuera_de_la_cuenta_y_dicho(monkeypatch):
+    """El brinco de la cuerda al salir de la punta es de verdad: no cuenta en su plano, pero la calidad lo dice."""
+    from types import SimpleNamespace
+    fps, n, k = 60, 60, 44
+    X = [_cuerda(z=3.0) + [0.0, 0.0, 0.01 * i] for i in range(n)]
+    for i in range(k + 3, n):
+        X[i] = X[i] + [0.0, 0.0, 0.4]                       # un salto de 0,4 d: 1440 d/s²
+    cs = [SimpleNamespace(X=x, fase="usar", visible=None, camara={"pos": [0, 0, i * 0.1], "target": [0, 0, 0]}, zoom=1.0)
+          for i, x in enumerate(X)]
+
+    def montaje(suelta):
+        pasos, uso = MO.Plano("paso", "estudio", "pasos", 0, n), MO.Plano("errores", "estudio", "anima", n, 2 * n, suelta=suelta)
+        return SimpleNamespace(planos=[pasos, uso], cuadros=[*cs[:1] * n, *cs], fps=fps, duracion=2.0, capitulos=[], h=0.2)
+    monkeypatch.setattr(MO, "camara_por_plano", lambda m: {})
+    monkeypatch.setattr(MO, "voces_disponibles", lambda p: {})
+    modelo = SimpleNamespace(spec=cargar(ESLINGA))
+    for suelta, brincos, fuera in ((n + k, 0, 1), (None, 1, None)):
+        monkeypatch.setattr(MO, "montar", lambda *a, **kw: montaje(suelta))
+        (e,) = MO.calidad(modelo, [])["errores"].values()
+        assert e["brincos"] == brincos
+        assert (e.get("fuera") or {}).get("brincos") == fuera
+        if fuera:
+            f = e["fuera"]
+            assert f["cuadros"] == n - k and f["desde"] == pytest.approx((n + k) / fps, abs=0.01)
+            assert f["aceleracion"]["max"] > 1000 and "cuerda que sale" in f["razon"] and "Gabriel" in f["razon"]
 
 
 def test_lo_que_no_cae_va_parejo_hasta_el_final():
@@ -716,5 +879,11 @@ def test_lo_que_se_oye_de_una_falla_es_la_cuerda_contra_su_cuerpo():
     p = MO.Plano("errores", "estudio", "anima", 0, 10, utileria=ms, cuerpos=True)
     c = V.Cuadro(_cuerda(), 1, "usar", None, cuerpos={"palo-arriba": np.eye(4)})
     assert [m["cuerpo"] for m in AR._para_oir([], p, c)] == ["palo-arriba"]
+    # En el marco del cuerpo, y donde lo puso el motor aunque se vea en otro lugar.
+    M = np.eye(4)
+    M[2, 3] = 5.0
+    v = AR._Visto(_cuerda(), "usar", {"pos": [0.0, 0.0, 9.0], "target": [0.0, 0.0, 0.0]})
+    assert np.allclose(AR._oida(v, replace(c, en_el_motor={"palo-arriba": M}))[0], _cuerda() - [0.0, 0.0, 5.0])
+    assert np.allclose(AR._oida(v, c)[0], _cuerda()) and AR._oida(v, replace(c, cuerpos=None))[0] is v.X
     quieto = MO.Plano("errores", "estudio", "anima", 0, 10)
     assert AR._para_oir([{"rol": "madera"}], quieto, replace(c, cuerpos=None)) == [{"rol": "madera"}]

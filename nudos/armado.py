@@ -656,6 +656,12 @@ def _para_oir(mallas, p, c) -> list:
     return [m for m in suyas if m.get("cuerpo") in c.cuerpos] if p.cuerpos and c.cuerpos else suyas
 
 
+def _oida(v, c) -> tuple:
+    """La cuerda y la cámara como se oyen: con un cuerpo que se mueve, en su marco, donde lo puso el motor."""
+    from .cuerpos_video import en_su_marco
+    return en_su_marco(v.X, v.camara, c.para_oir) if c.cuerpos else (v.X, v.camara)
+
+
 def pista(modelo, mo, mallas, aviso=print):
     """La pista del video (`mezcla.pista`): todas las voces, las tarjetas, el golpe, el foley del
     motor en el paso a paso, los soplidos de la cámara en cada plano y la canción del nudo, con
@@ -663,7 +669,6 @@ def pista(modelo, mo, mallas, aviso=print):
     from . import foley as FO
     from . import mezcla as MZ
     from . import musica as M
-    from .cuerpos_video import en_su_marco
     from .montaje import equivalente
     from .video import visto
     sonidos = []
@@ -690,8 +695,7 @@ def pista(modelo, mo, mallas, aviso=print):
                     vs = vistos[j:k]
                     if p.cuerpos:
                         # Con un cuerpo que se mueve, la cuerda se oye en su marco, sobre su madera.
-                        marcos = [en_su_marco(v.X, v.camara, c.cuerpos) if c.cuerpos else (v.X, v.camara)
-                                  for v, c in zip(vs, lista[j:k])]
+                        marcos = [_oida(v, c) for v, c in zip(vs, lista[j:k])]
                         vs = [_Visto(X, v.fase, cam) for v, (X, cam) in zip(vs, marcos)]
                     for s in FO.del_motor(vs, mo.fps, mo.h, _para_oir(mallas, p, lista[j])):
                         s.t += j / mo.fps
