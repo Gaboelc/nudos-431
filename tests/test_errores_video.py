@@ -210,7 +210,7 @@ def test_con_dos_frases_el_uso_empieza_con_lo_que_dice_que_pasa():
     # La última, con el paso correcto: después de la falla, y no encima de ella.
     planos = dict(hz["planos"])
     assert t3 > planos["correcto"] and planos["bien"] > t3 + MO._fin_palabras(f3)
-    assert planos["correcto"] >= hz["tC"] + (len(err.mal) - 1 - hz["q0"]["mal"]) / FPS / hz["vU"]
+    assert planos["correcto"] >= hz["tC"] + hz["reloj"]["mal"].dura + MO.PAUSA_FALLA - 1e-6
     # Vuelve atrás, como en el as de guía.
     assert hz["tE"] > hz["tD0"] and not hz["rehecho"]
     # Con un atado corto no se acelera.
@@ -279,7 +279,8 @@ def test_el_uso_se_ve_desde_un_poco_antes_de_que_algo_se_mueva():
     a, b = (MO._horario_errores(spec, e, _tramos(spec), L, 100.0) for e in (sin, con))
     for p in ("mal", "bien"):
         k = _cuando_se_mueve(spec, con.movimientos[p]["tablon"], "tablon")
-        assert b["q0"][p] == pytest.approx(max(0.0, k - MO.ANTES_DE_MOVER * FPS * b["vU"])) and b["q0"][p] > 0
+        assert b["reloj"][p].q(0.0) == pytest.approx(max(0.0, k - MO.ANTES_DE_MOVER * FPS * b["vU"])) and b["reloj"][p].q(0.0) > 0
+        assert b["reloj"][p].dura == pytest.approx((len(MO._piezas_de(con, p)) - 1 - b["reloj"][p].q(0.0)) / FPS / b["vU"])
     # La espera no alarga el video: solo se ve el último poco de ella.
     assert b["fin"] - a["fin"] <= 2 * MO.ANTES_DE_MOVER + 1e-6
     # Y la cláusula empieza cuando la tabla se mueve.
@@ -292,10 +293,81 @@ def test_el_uso_se_ve_desde_un_poco_antes_de_que_algo_se_mueva():
     o, _ = _otros(spec, con)
     hz = o["horarios"]["otro-1"]
     k = _cuando_se_mueve(spec, con.movimientos["sola"]["tablon"], "tablon")
-    assert hz["q0"] == pytest.approx(k - MO.ANTES_DE_MOVER * FPS * hz["vU"]) and hz["q0"] > 0
+    assert hz["reloj"].q(0.0) == pytest.approx(k - MO.ANTES_DE_MOVER * FPS * MO.VEL_FALLA) and hz["reloj"].q(0.0) > 0
     # Y tampoco se alarga: dura lo que se ve.
     sin_espera, _ = _otros(spec, sin)
     assert o["fin"] - sin_espera["fin"] <= MO.ANTES_DE_MOVER + 1e-6
+
+
+def _que_se_zafa(sube=180, gira=125, espera=65, cae=10, canto=94) -> _Err:
+    """La eslinga con el error como la da el motor: las manos recogen cuerda, la tabla sube y gira 90°, espera
+    arriba, cae en 0,17 s y queda de canto sobre la mesa."""
+    e = _eslinga()
+    n0 = 170
+    total = n0 + sube + espera + cae + canto
+    alto = np.interp(np.arange(total), [0, n0, n0 + sube, n0 + sube + espera, n0 + sube + espera + cae], [0, 0, 7.2, 7.0, 0.0])
+    giro = np.interp(np.arange(total), [0, n0 + sube - gira, n0 + sube], [0, 0, 90.0])
+    e.mal = [_cuerda(z=3.0) for _ in range(total)]
+    e.movimientos["mal"] = {"tablon": np.array([_giro((0, 1, 0), -a, (-125, 0, 1.0)) @ _giro((1, 0, 0), g, (0, 0, 2.5))
+                                                for a, g in zip(alto, giro)])}
+    # De canto, la tabla (12 × 3) se apoya con su borde en la mesa: sube lo que le falta.
+    for k, M in enumerate(e.movimientos["mal"]["tablon"]):
+        falta = 1.0 - CV.esquinas(cargar(ESLINGA), M, "tablon", CV.CERCA_PUNTA)[:, 2].min()
+        if falta > 0:
+            M[2, 3] += falta
+    return e
+
+
+def test_el_corte_cae_cuando_la_tabla_toca_la_mesa():
+    """Gabriel, 30 nov: la falla de la eslinga termina cuando la tabla que se zafa toca la mesa, y no con ella
+    parada de canto."""
+    spec, err = cargar(ESLINGA), _que_se_zafa()
+    gira, cae, toca = MO._caida(spec, err.movimientos["mal"])
+    assert 340 <= gira <= 352 and 412 <= cae <= 417 and cae + 4 <= toca <= 426
+    z = lambda k: CV.esquinas(spec, err.movimientos["mal"]["tablon"][k], "tablon", CV.CERCA_PUNTA)[:, 2].min()   # noqa: E731
+    assert z(toca) <= z(0) + 0.3 < z(toca - 1) and z(cae) > z(0) + CAE_MIN
+    voz = "El error más común es pasar el seno por debajo de la uno y la tres: no las abraza, y la tabla gira y se zafa. " \
+          "Pásalo por encima de las dos."
+    hz = MO._horario_errores(spec, err, _tramos(spec), _voz(voz), 100.0)
+    planos, r = dict(hz["planos"]), hz["reloj"]["mal"]
+    assert r.cae and r.q(r.dura) == toca and not hz["reloj"]["bien"].cae
+    # El plano termina ahí, sin pausa, y el último cuadro es el del golpe: la tabla nunca se ve quieta de canto.
+    assert planos["correcto"] == pytest.approx(hz["tC"] + r.dura)
+    a, b = _rango(hz, "mal")
+    L = _cuadros(ESLINGA, err, hz, "mal", a, b)
+    quietos = [c for c in L if np.allclose(c.cuerpos["tablon"], err.movimientos["mal"]["tablon"][-1], atol=1e-6)]
+    assert len(quietos) <= 1
+    # La cláusula termina cuando toca: «gira» cae con el giro y «se zafa», con la cuerda que sale.
+    t2, f2 = hz["frases"][1]
+    assert f2.texto == "no las abraza, y la tabla gira y se zafa." and t2 + MO._fin_palabras(f2) == pytest.approx(planos["correcto"] - MO.ANTES_DE_TOCAR)
+    en = lambda q: hz["tC"] + float(np.interp(q, r.ks, r.ts))   # noqa: E731
+    palabra = {p.texto.strip(",."): t2 + p.inicio for p in f2.palabras}
+    assert en(170 + 180 - 125) < palabra["gira"] < en(cae) and palabra["zafa"] > en(gira) and abs(palabra["zafa"] - en(cae)) < 0.6
+    # Se alcanza a ver que se zafa: desde poco antes de que salga hasta que toca, a VEL_CAIDA. Y la espera de
+    # antes dura menos que de verdad.
+    assert en(toca) - en(cae - MO.ANTES_DE_CAER + 1) == pytest.approx((toca - cae + MO.ANTES_DE_CAER - 1) / FPS / MO.VEL_CAIDA, rel=0.02)
+    assert en(cae - 30) - en(gira) < (cae - 30 - gira) / FPS
+    # Sin saltos: el reloj siempre avanza, y de un cuadro al otro la velocidad no cambia de golpe (con la cuerda
+    # a 10 d/s, sería un brinco).
+    v = np.diff(r.ks) / np.diff(r.ts) / FPS
+    assert (v > 0).all() and np.abs(np.diff(v)).max() < 0.2
+
+
+CAE_MIN = 3.0
+
+
+def test_lo_que_no_cae_va_parejo_hasta_el_final():
+    spec = cargar(ESLINGA)
+    e = _eslinga()
+    for p in ("bien", "sola"):
+        assert MO._caida(spec, e.movimientos[p]) is None
+    amarre = _amarre()
+    for p in ("mal", "bien"):
+        assert MO._caida(cargar(AMARRE), amarre.movimientos[p]) is None
+    assert MO._caida(spec, None) is None
+    r = MO._reloj_del_uso(cargar(AMARRE), amarre, "mal", 1.0)
+    assert not r.cae and r.q(0.0) == 0.0 and r.dura == pytest.approx((len(amarre.mal) - 1) / FPS) and r.q(99.0) == len(amarre.mal) - 1
+    assert r.q(1.0) == pytest.approx(60.0)
 
 
 def test_el_bien_hecho_que_no_se_mueve_se_ve_desde_el_mismo_empujon():
@@ -304,7 +376,7 @@ def test_el_bien_hecho_que_no_se_mueve_se_ve_desde_el_mismo_empujon():
     for p in ("mal", "bien"):
         _con_espera(e, p, "palo-arriba", 90)
     hz = MO._horario_errores(spec, e, _tramos(spec, visible=True), _voz(spec.error.voz), 100.0)
-    assert hz["q0"]["bien"] == hz["q0"]["mal"] > 0
+    assert hz["reloj"]["bien"].q(0.0) == hz["reloj"]["mal"].q(0.0) > 0
     # Sin cuerpos, entero: el as de guía no cambia.
     assert MO._desde_que_se_mueve(cargar("as-de-guia"), _Err([], [], _lista(6), _lista(3)), "mal", 1.5) == 0.0
 
@@ -365,7 +437,7 @@ def test_la_tabla_se_inclina_cuando_lo_dice_la_voz():
     # Empieza a moverse con «la tabla se inclina» (después de los dos puntos), y lo que hay que hacer va después.
     assert hz["tM"] == pytest.approx(t1 + MO._despues_de_dos_puntos(f1) - MO.ANTES_DE_MOVER) and hz["pieza"] == "sola"
     assert f1.texto.split(": ")[1].startswith("la tabla se inclina") and f2.texto.startswith("Ata una")
-    mueve = (len(err.otras["sola"]) - 1) / FPS / hz["vU"]
+    mueve = (len(err.otras["sola"]) - 1) / FPS / MO.VEL_FALLA
     assert t2 >= hz["tM"] + mueve - 1e-6 and t2 >= t1 + MO._fin_palabras(f1)
     assert o["fin"] >= t2 + MO._fin_palabras(f2) and o["ultima_voz"] == pytest.approx(t2 + MO._fin_palabras(f2))
     (x,) = o["tarjetas"]
@@ -435,7 +507,7 @@ def test_en_la_falla_cada_cuadro_lleva_donde_esta_el_cuerpo():
         assert len(L) == b - a and all(set(c.cuerpos) == {"tablon"} for c in L)
         # La cuerda y la tabla, en el mismo instante del motor.
         for j in (0, 40, len(L) - 1):
-            q = min(hz["q0"][clave] + max(0.0, (a + j) / FPS - hz[desde]) * FPS * hz["vU"], len(M) - 1)
+            q = min(hz["reloj"][clave].q(0.0) + max(0.0, (a + j) / FPS - hz[desde]) * FPS * hz["vU"], len(M) - 1)
             assert np.allclose(L[j].cuerpos["tablon"], CV.matrices({"t": M}, q)["t"], atol=1e-9)
         assert np.allclose(L[-1].cuerpos["tablon"], M[-1])            # y termina quieta
         assert all(c.fase == "usar" and c.camara is not None for c in L)
