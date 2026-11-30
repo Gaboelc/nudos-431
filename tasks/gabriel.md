@@ -7,6 +7,9 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 1. **El chicote que cae de golpe en el plano del toldo** (154,1 s): el video espera con el chicote sostenido y en el cuadro siguiente ya cuelga, 86 píxeles de 4K, porque «quitar el apoyo» no se muestra. ¿Se arregla?
    - Recomendación: sí, con una línea en `planos.py` (que el plano espere con el chicote ya colgando). No se vuelve a atar nada, la duración no cambia y hay que tocar una prueba. El 2046, que pasa el límite por un 1 %, se queda como está.
    - Destraba: la previa del as de guía.
+2. **Los ahorros del render, antes de la previa** (`tasks/t/librerias.md`, «Un cuadro de 4K por fases»): ¿se programan A, B y C?
+   - Recomendación: sí. Solo tocan `nudos/armado.py`, no cambian ninguna huella ni la imagen, y la previa del as de guía bajaría de 1 h 30 a unos 40 min (calculado). D, E y F cambian la huella de los cuadros: después de la previa y antes del 4K, junto con la 20 (guardar en EXR). No hay una decisión tuya sobre esto.
+   - Destraba: la previa de los tres, unas 3 h menos de tarjeta si se cumple.
 
 ## Cuando estén
 
