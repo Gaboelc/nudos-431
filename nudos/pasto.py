@@ -23,7 +23,7 @@ import numpy as np
 
 SEMILLA = 431
 TOPE = 20.0              # d: ninguna mata pasa de 16 cm, en ningún lado
-CAMARA = math.radians(14.0)   # cuánto sube, desde el pie de una junta acostada, la línea a la cámara más baja (la de planos.py, 17°)
+CAMARA = math.radians(13.0)   # cuánto sube, desde el pie de una junta acostada, la línea a la cámara más baja (la de planos.py, 14°)
 MINIMA = 0.18            # una mata más chica que esto de su plantilla no se pone
 HOJA = 10.0              # d: ninguna hoja seca a menos de esto de una junta acostada: mide 9 d del centro a la punta
 AL_LADO = 1.0            # d: lo que se aparta el pasto de un palo acostado
