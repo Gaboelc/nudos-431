@@ -1,12 +1,12 @@
 # Dónde estamos
 
-Al 30 nov de 2026, 3:08. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 30 nov de 2026, 3:10. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. El motor (T21e), la utilería (T22c) y el video (T22b) tienen hecho el as de guía, y falta la eslinga y el amarre; todo lo aprobado está en `main`.
 
 - **`main`:** T22b integrada el 29 nov (cc842eb), con la suite entera pasando (1148 pruebas, en 2 min 59 s), y los archivos de `tasks/` separados encima.
 - **El sitio:** publicado desde b954e11 (`gh-pages` 1d24562), con los 36 nudos. Desde entonces no cambió nada que mueva las fichas.
-- **Por integrar, todo junto:** `claude/t22b-errores` (c67d24c) es el ensayo, sobre `main`: T21e (cfeb30f), «más presencia» (1a6ce35), la cocina de T22c (fadd0ef) y los errores en el video. La sesión de «más presencia» le está trayendo 873c269 de T21e (`fallas.py` y `cuerpos.py`, lo medido en la ventana del motor). Encima entra `claude/color-y-ambiente` (ada207c) sin choque, comprobado. Falta el viento (`claude/viento-codigo`, en curso). Lo que ató T21e vale al integrar si `video.codigo_atar()` con `NUDOS_MOTOR=1` empieza con `c5136b35a48689c9` y `fallas.py`, `cuerpos.py` y `acoplado.py` son los de 873c269. Está en `D:\nudos\ensayo-t21e\cuadros`.
+- **Por integrar, todo junto:** `claude/t22b-errores` (c67d24c) es el ensayo, sobre `main`: T21e (cfeb30f), «más presencia» (1a6ce35), la cocina de T22c (fadd0ef) y los errores en el video. La sesión de «más presencia» le está trayendo 873c269 de T21e (`fallas.py` y `cuerpos.py`) y 7bed09a (`fallas.py`), lo medido en la ventana del motor. Encima entra `claude/color-y-ambiente` (ada207c) sin choque, comprobado. Falta el viento (`claude/viento-codigo`, en curso). Lo que ató T21e vale al integrar si `video.codigo_atar()` con `NUDOS_MOTOR=1` empieza con `c5136b35a48689c9` y `fallas.py`, `cuerpos.py` y `acoplado.py` son los de 7bed09a. Está en `D:\nudos\ensayo-t21e\cuadros`.
 
 ## Las fases
 
@@ -32,7 +32,7 @@ T21e, el amarre flojo, «más presencia» y el viento entran a `main` en una sol
 
 | Frente | Archivo | Sesión | Lo que lo bloquea |
 |---|---|---|---|
-| El motor: la repisa, el error de la eslinga y los cuerpos | `tasks/t/t21e.md` | El motor terminó a las 2:57 (873c269). Dibuja sus previas en la tarjeta y revisa las piezas | Cómo termina la eslinga con el error (la tabla queda de canto), y `referencia` |
+| El motor: la repisa, el error de la eslinga y los cuerpos | `tasks/t/t21e.md` | El motor terminó a las 3:10 (7bed09a). Dibuja sus previas en la tarjeta y revisa las piezas | Cómo termina la eslinga con el error (la tabla queda de canto), y `referencia` |
 | El amarre flojo, el error más común de los cuatro amarres | `tasks/t/amarre-flojo.md` | Las fichas de antes y después están en `D:\nudos\previas\t21e\fichas` | El diagonal y el redondo no caben, y en el trípode el flojo casi no se distingue |
 | «En la práctica» con más presencia | `tasks/t/practica.md` | Terminada, en `claude/mas-presencia-codigo` (1a6ce35), con el orden para integrar | La integración, junto con T21e, el viento y el amarre flojo |
 | El viento en el motor | `tasks/t/viento.md` | Diseño aprobado (30 nov); programa, sin corridas largas | El motor, que hoy usa T21e. La comparación con las tres librerías, también |
@@ -51,7 +51,7 @@ Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la v
 
 | Sesión | Qué hace | Tipo | Id |
 |---|---|---|---|
-| «En la práctica» con más presencia | Trae 873c269 a `claude/t22b-errores` y mira sus planos con las piezas de verdad | Liviana | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
+| «En la práctica» con más presencia | Trae 7bed09a a `claude/t22b-errores` y mira sus planos con las piezas de verdad | Liviana | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
 | Pruebas de librerías | Entregó la página del campamento; espera la ventana de la tarjeta para los materiales, el pasto y los doce cuadros | Quieta | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
 | El viento en el motor | Programa, y tiene el procesador desde las 3:01 | Pesada, en el procesador | local_2c11faa2-a1b5-4667-94e6-8d0828f0c815 |
 | T21e: la repisa, el error de la eslinga y los cuerpos | Revisa las piezas y las fichas, y dibuja las previas | Pesada, en la tarjeta | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
