@@ -531,4 +531,4 @@ def test_blender_arma_el_comedor(con_blender, tmp_path, monkeypatch):
     for t in u.lugar("comedor").tomas:
         assert (tmp_path / f"{t.nombre}.png").stat().st_size > 20_000
     log = (tmp_path / "blender.log").read_text(encoding="utf-8")
-    assert "matas:" in log and "tierra: E/π medido" in log
+    assert "pasto:" in log and "hojas:" in log and "tierra: E/π medido" in log
