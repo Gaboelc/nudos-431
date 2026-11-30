@@ -47,6 +47,10 @@ CAMBIOS = ("floja", "lejos", "sola")
 _CAMPOS_VIDEO = {"apertura", "materiales", "verificacion", "aplicacion", "seguridad", "cierre", "reel"}
 _CAMPOS_REVISA = {"voz", "mira", "lado", "etiqueta"}
 _CAMPOS_APLICACION = {"escena", "titulo", "voz"}
+# Lo que dice la voz en «En la práctica», idea por idea y en este orden (formato v1.16): para qué sirve
+# el nudo en esa construcción, qué hace en ella, por qué funciona, cómo se arma, cómo aguanta y el cierre.
+IDEAS = ("para", "hace", "por-que", "arma", "uso", "cierre")
+IDEAS_OBLIGATORIAS = ("para", "hace", "por-que", "uso")
 _CAMPOS_REEL = {"gancho", "cierre"}
 LADOS = ("delante", "detras")
 _CAMPOS_TERMINADO = {"encuadre"}
@@ -275,12 +279,21 @@ class Revisa:
 
 
 @dataclass(frozen=True)
+class Idea:
+    """Una de las ideas que dice la voz en «En la práctica»: cuál es (una de IDEAS) y lo que dice."""
+    idea: str
+    dice: str
+
+
+@dataclass(frozen=True)
 class Aplicacion:
     """El nudo en uso, en el capítulo «En la práctica»: la escena (de `guion.ESCENAS`), el título
-    de su tarjeta y lo que dice la voz."""
+    de su tarjeta y lo que dice la voz, entero (`voz`) y, si la especificación la da por ideas
+    (formato v1.16), idea por idea (`ideas`)."""
     escena: str
     titulo: str
     voz: str
+    ideas: tuple[Idea, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -575,7 +588,8 @@ def _con_medidas(spec: Spec, medidas: dict[str, str], falla) -> Spec:
         cierre=poner(v.cierre),
         verificacion=tuple(replace(r, voz=poner(r.voz), etiqueta=poner(r.etiqueta)) for r in v.verificacion),
         aplicacion=(None if v.aplicacion is None else
-                    replace(v.aplicacion, titulo=poner(v.aplicacion.titulo), voz=poner(v.aplicacion.voz))),
+                    replace(v.aplicacion, titulo=poner(v.aplicacion.titulo), voz=poner(v.aplicacion.voz),
+                            ideas=tuple(replace(i, dice=poner(i.dice)) for i in v.aplicacion.ideas))),
         reel=replace(v.reel, gancho=poner(v.reel.gancho), cierre=poner(v.reel.cierre)))
     return replace(
         spec,
@@ -854,8 +868,8 @@ def _video(datos, segmentos: dict | None, plantilla, falla) -> Video:
         escena = _texto(aplicacion, "escena", af)
         if not _NOMBRE.match(escena):
             raise af(f"escena «{escena}»: usa minúsculas, números y guiones")
-        aplicacion = Aplicacion(escena=escena, titulo=_texto(aplicacion, "titulo", af),
-                                voz=" ".join(_texto(aplicacion, "voz", af).split()))
+        voz, ideas = _voz_aplicacion(aplicacion, af)
+        aplicacion = Aplicacion(escena=escena, titulo=_texto(aplicacion, "titulo", af), voz=voz, ideas=ideas)
     reel = datos.get("reel")
     if reel is not None:
         if not isinstance(reel, dict):
@@ -867,6 +881,28 @@ def _video(datos, segmentos: dict | None, plantilla, falla) -> Video:
     return Video(apertura=_voz(datos, "apertura", vf), materiales=_voz(datos, "materiales", vf),
                  verificacion=tuple(lista), aplicacion=aplicacion, seguridad=_voz(datos, "seguridad", vf),
                  cierre=_voz(datos, "cierre", vf), reel=reel or Reel())
+
+
+def _voz_aplicacion(datos: dict, falla) -> tuple[str, tuple[Idea, ...]]:
+    """Lo que dice la voz en «En la práctica»: un texto o, desde el formato v1.16, la lista de sus
+    ideas, cada una con `idea` y `dice`, en el orden de IDEAS y sin repetir ninguna. Da el texto entero
+    y las ideas."""
+    if not isinstance(datos.get("voz"), list):
+        return " ".join(_texto(datos, "voz", falla).split()), ()
+    ideas: list[Idea] = []
+    for i, x in enumerate(datos["voz"], 1):
+        def f(msg: str, i=i) -> SpecError:
+            return falla(f"voz {i}: {msg}")
+        if not isinstance(x, dict) or set(x) != {"idea", "dice"}:
+            raise f("cada idea es un mapa con «idea» y «dice»")
+        if x["idea"] not in IDEAS:
+            raise f(f"«idea» es una de: {', '.join(IDEAS)}")
+        if ideas and IDEAS.index(x["idea"]) <= IDEAS.index(ideas[-1].idea):
+            raise f(f"las ideas van en este orden y sin repetir: {', '.join(IDEAS)}")
+        ideas.append(Idea(x["idea"], " ".join(_texto(x, "dice", f).split())))
+    if not ideas:
+        raise falla("«voz» es un texto o la lista de sus ideas")
+    return " ".join(i.dice for i in ideas), tuple(ideas)
 
 
 def _mira(ref, segmentos: dict | None, plantilla, falla) -> None:

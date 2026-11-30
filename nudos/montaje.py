@@ -12,7 +12,7 @@ eventos del sonido. `montar_reel` arma el reel vertical, con sus subtítulos.
 | Paso a paso | estudio | Cada paso con su movimiento, que empieza MOVER_TRAS s después de su voz y se estira o se encoge (ESTIRAR) para terminar TERMINAR_TRAS s después de ella. |
 | Cómo saber que quedó bien | estudio | El nudo apretado de cerca: la cámara va a cada cosa y, por detrás, el nudo se voltea. |
 | Errores comunes | estudio | Un hueco: el error quieto, el paso correcto y el nudo, hasta que T21e los anime. |
-| En la práctica | campamento | Un hueco: el nudo en el campamento, hasta que T21e arme la escena. |
+| En la práctica | el lugar de la utilería | Los planos de nudos/planos.py, con cada idea de la voz en el suyo. Sin los cuadros del motor, un hueco con los mismos tiempos. |
 | Seguridad | campamento | Un cuadro quieto del nudo de lejos, con un acercamiento lento. |
 | Cierre | campamento | La cámara se aleja; en el golpe entra el nombre. Después, la pantalla final, quieta. |
 
@@ -53,7 +53,7 @@ PAUSA_ULTIMO = 2.0      # y después del nudo apretado
 VOZ_PASOS = 0.6         # la voz del paso 1, después del corte
 VOZ_APERTURA = 1.0
 FIN_APERTURA = 1.0      # quieto después de la voz de la apertura
-MARGEN = {"materiales": 1.0, "verificacion": 1.2, "seguridad": 1.0, "aplicacion": 1.5}
+MARGEN = {"materiales": 1.0, "verificacion": 1.2, "seguridad": 1.0}
 MINIMO = {"apertura": 6.0, "materiales": 3.0}
 VOLTEAR = 1.4           # lo que tarda el nudo en voltearse
 # El capítulo de errores con el error animado (T21e; T22b, segunda parte): la velocidad de cada pieza.
@@ -66,17 +66,6 @@ VEL_CORRECTO = (1.0, 3.0)   # el paso correcto, entre estas velocidades, para te
 PAUSA_CORRECTO = 1.0    # s en el paso correcto, con la ✓, antes del corte al uso bien hecho
 PAUSA_BIEN = 1.2        # s quieto al final del uso bien hecho
 CERCA_POSTE = 11.0      # d: en un uso, la cámara encuadra la cuerda a menos de esto del poste
-# «En la práctica» con el motor y la utilería (T21e y T22c; T22b, segunda parte): la velocidad de cada fase.
-VEL_PRACTICA = {"rodear el tronco": 4.0, "tensar la cumbrera": 2.0, "colocar el toldo": 2.5,
-                "tensar el toldo": 1.5, "quitar el apoyo": 2.5, "viento": 1.0}
-PASOS_PRACTICA = 6.0    # los pasos de la ficha, en cámara rápida (más lenta al empezar y al terminar)
-PAUSA_PRACTICA = 0.3    # s quieto con la cumbrera tensa, antes del corte al toldo
-FIN_PRACTICA = 0.8      # s quieto al final del viento
-VEL_PATA = 3.0          # en la mesa del amarre, la pata explicada (el amarre entero, que ya explicó el paso a paso)
-VEL_MESA = 5.0          # y lo demás de la mesa (en la escena, las otras siete juntas ya van 6 veces más rápido)
-CERCA_NUDO_PRACTICA = 0.72   # la toma del nudo de la utilería (a 95 d), más cerca: el nudo se veía chico
-ABRIR_PRACTICA = 3.2    # s que tarda la cámara en ir del nudo a la cumbrera (de golpe, 153 d/s²)
-ABRE_ANTES = 1.2        # s antes de que se tense la cumbrera, la cámara empieza a abrirse
 HOLGURA_VOLTEO = 0.5    # mientras se voltea, ningún punto de la cuerda a menos de esto por la distancia de la cámara
 VOLTEO_ANTES, VOLTEO_DESPUES = 0.5, 0.3   # s: la cámara se aleja esto antes del volteo y vuelve esto después
 GOLPE_TRAS = 0.4        # el golpe del cierre, después del corte
@@ -144,6 +133,7 @@ class Plano:
     hasta: int
     pendiente: str | None = None
     utileria: list | None = None   # las mallas de la utilería que se ve en el plano (el poste de la falla)
+    real: list | None = None       # en «practica», los tramos de cuadros en que el motor va a velocidad real
 
 
 @dataclass
@@ -697,6 +687,7 @@ def montar(modelo, tramos, formato: str, voces: dict, partes=None, errores=None,
     errores muestra el error con imagen atado, la falla y el paso correcto; sin él, va su hueco. Con
     `practica` (`video.practica`), «En la práctica» muestra la escena de la utilería con el motor."""
     from . import guion as G
+    from . import planos as PL
     from . import tarjetas as T
     from .animar import poses_atado
     from .foley import Evento
@@ -850,27 +841,23 @@ def montar(modelo, tramos, formato: str, voces: dict, partes=None, errores=None,
         tarjetas.append({"tipo": "pendiente", "desde": round(t0 + CORTE, 3), "hasta": round(tt - 0.2, 3),
                          "texto": PENDIENTE["errores"]})
         t, ultima_voz = tt, ultima
-    # ---- En la práctica: la escena de la utilería con el motor (T21e y T22c) o su hueco ----
+    # ---- En la práctica: los planos de su escena, con el motor y la utilería, o su hueco ----
     horario_practica = None
-    if spec.video.aplicacion is not None and "aplicacion" in por_clave and practica is not None:
+    ideas = PL.ideas_de({c: voces[c] for c in por_clave})
+    if spec.video.aplicacion is not None and ideas:
         t0 = capitulo("aplicacion", t, ultima_voz, sub=spec.video.aplicacion.titulo)
-        horario_practica = _horario_practica(spec, practica, voces["aplicacion"], t0)
-        for tt_, fr in horario_practica["frases"]:
-            dichos.append(Dicho(round(tt_, 4), "aplicacion", "aplicacion", fr))
-        for clave_, desde_ in horario_practica["planos"]:
-            # La escena es el lugar de la utilería (el comedor del as de guía, la cocina del amarre).
-            from .utileria import LUGAR_DE
-            plano("aplicacion", LUGAR_DE.get(spec.slug, "comedor"), "practica", desde_, clave=clave_)
-        t, ultima_voz = horario_practica["fin"], horario_practica["ultima_voz"]
-    elif spec.video.aplicacion is not None and "aplicacion" in por_clave:
-        t0 = capitulo("aplicacion", t, ultima_voz, sub=spec.video.aplicacion.titulo)
-        d = decir("aplicacion", t0 + VOZ_CAPITULO + 0.3)
-        fin = d.fin + MARGEN["aplicacion"]
-        plano("aplicacion", "campamento", "quieto", t0 + CORTE, clave="aplicacion",
-              pendiente=PENDIENTE["aplicacion"])
-        tarjetas.append({"tipo": "pendiente", "desde": round(t0 + CORTE, 3), "hasta": round(fin - 0.2, 3),
-                         "texto": PENDIENTE["aplicacion"]})
-        t, ultima_voz = fin, d.fin
+        hp = PL.horario(spec.video.aplicacion.escena, practica, ideas, t0 + CORTE, primera=t0 + VOZ_CAPITULO + 0.3)
+        dichos += [Dicho(tt_, clave_, "aplicacion", L) for tt_, clave_, L in hp.frases]
+        t, ultima_voz = hp.fin, hp.ultima_voz
+        if practica is not None:
+            horario_practica = hp
+            _planos_practica(spec, hp, plano, tarjetas)
+        else:
+            # Sin los cuadros del motor, los mismos tiempos sobre un cuadro quieto, con su aviso.
+            plano("aplicacion", "campamento", "quieto", t0 + CORTE, clave="aplicacion",
+                  pendiente=PENDIENTE["aplicacion"])
+            tarjetas.append({"tipo": "pendiente", "desde": round(t0 + CORTE, 3), "hasta": round(hp.fin - 0.2, 3),
+                             "texto": PENDIENTE["aplicacion"]})
     # ---- Seguridad ----------------------------------------------------------------------
     if "seguridad" in por_clave:
         t0 = capitulo("seguridad", t, ultima_voz)
@@ -912,7 +899,7 @@ def montar(modelo, tramos, formato: str, voces: dict, partes=None, errores=None,
             c.escena, c.capitulo = pt["escena"], pt["capitulo"]
             cuadros[pt["a"] + j] = c
         planos.append(Plano(pt["capitulo"], pt["escena"], pt["tipo"], pt["a"], pt["b"], pt.get("pendiente"),
-                            pt.get("utileria")))
+                            pt.get("utileria"), pt.get("real")))
 
     def de(tipo):
         return next(p for p in planos_t if p["tipo"] == tipo)
@@ -979,7 +966,8 @@ def montar(modelo, tramos, formato: str, voces: dict, partes=None, errores=None,
                                      az_base, toma_nudo)
             poner(pt, lista)
         elif pt["tipo"] == "practica":
-            poner(pt, _cuadros_practica(pt["clave"], pt["a"], pt["b"], fps, horario_practica, practica, spec, asp))
+            pt["real"] = _tramos_reales(horario_practica, pt["a"], pt["b"], fps)
+            poner(pt, PL.cuadros(pt["en_tiempo"], pt["a"], pt["b"], fps, horario_practica, practica, spec, asp))
     # Los cuadros quietos: cada uno, un render que la composición acerca despacio.
     for pt in planos_t:
         if pt["tipo"] != "quieto":
@@ -1254,190 +1242,28 @@ def _cuadros_errores(clave: str, a: int, b: int, fps: int, hz: dict, err, modelo
 
 
 # --------------------------------------------------------------------------
-# «En la práctica» con el motor y la utilería (T21e y T22c; T22b, segunda parte)
+# «En la práctica» (los planos, en nudos/planos.py)
 # --------------------------------------------------------------------------
-def _horario_practica(spec, ap: dict, L, t0: float, fps_motor: float = 60.0) -> dict:
-    """Cuándo va cada fase de «En la práctica» (`video.practica`) y cada frase de su voz. Dos planos,
-    con un corte entre los dos:
-    - «atar», cerca del nudo: la punta rodea el tronco y los pasos de la ficha se atan en cámara
-      rápida, mientras la primera frase dice para qué sirve; la cumbrera se tensa y la cámara se abre;
-    - «toldo», de lejos: el toldo se coloca y se tensa, se quita el apoyo y sopla el viento. Lo que
-      sigue a la primera coma de la segunda frase («y aunque el viento tire del cabo») empieza con él.
-    Cada fase va a su velocidad (VEL_PRACTICA); «colgar», donde la cuerda se asienta, no se ve. La mesa
-    del amarre (con `juntas`) va en `_horario_mesa`."""
-    if ap.get("juntas"):
-        return _horario_mesa(spec, ap, L, t0, fps_motor)
-    f = ap["fases"]
-    pasos = sorted((k for k in f if k.startswith("paso ")), key=lambda k: int(k.split()[1]))
-    atar = [("rodear el tronco", *f["rodear el tronco"], VEL_PRACTICA["rodear el tronco"], False),
-            ("pasos", f[pasos[0]][0], f[pasos[-1]][1], PASOS_PRACTICA, True),
-            ("tensar la cumbrera", *f["tensar la cumbrera"], VEL_PRACTICA["tensar la cumbrera"], False)]
-    toldo = [("colocar el toldo", f["tensar la cumbrera"][1], f["colocar el toldo"][1],
-              VEL_PRACTICA["colocar el toldo"], False)]
-    toldo += [(k, *f[k], VEL_PRACTICA[k], False) for k in ("tensar el toldo", "quitar el apoyo")]
-    viento = ("viento", *f["viento"], VEL_PRACTICA["viento"], False)
-    dura = lambda s: (s[2] - s[1]) / fps_motor / s[3]
-    fr = frases(L)
-    v = t0 + VOZ_CAPITULO + 0.3
-    salida = [(v, fr[0])]
-    fin_voz = v + _fin_palabras(fr[0])
-    t = t0 + CORTE + 0.3
-    segs = {"atar": [], "toldo": []}
-    for s in atar:
-        segs["atar"].append((t, s))
-        t += dura(s)
-    t_cumbrera = segs["atar"][-1][0]
-    corte = t + PAUSA_PRACTICA
-    t = corte + 0.2
-    for s in toldo:
-        segs["toldo"].append((t, s))
-        t += dura(s)
-    t_viento = t
-    if len(fr) >= 2:
-        off = _clausula(fr[1], 1)
-        tS2 = max(fin_voz + 0.5, t_viento - off)
-        t_viento = max(t_viento, tS2 + off)
-        salida.append((tS2, fr[1]))
-        fin_voz = tS2 + _fin_palabras(fr[1])
-        for extra in fr[2:]:
-            salida.append((fin_voz + 0.4, extra))
-            fin_voz = salida[-1][0] + _fin_palabras(extra)
-    segs["toldo"].append((t_viento, viento))
-    fin = max(t_viento + dura(viento) + FIN_PRACTICA, fin_voz + MARGEN["aplicacion"])
-    return {"frases": salida, "fin": fin, "ultima_voz": fin_voz, "planos": [("atar", t0 + CORTE), ("toldo", corte)],
-            "segmentos": segs, "t_cumbrera": t_cumbrera, "t_viento": t_viento}
+def _planos_practica(spec, hp, plano, tarjetas: list) -> None:
+    """Los planos de «En la práctica» en el video: cada uno en el lugar de su utilería y, los que piden
+    cuadros que el motor todavía no tiene, con su aviso."""
+    from .utileria import LUGAR_DE
+    for e in hp.planos:
+        plano("aplicacion", LUGAR_DE.get(spec.slug, "comedor"), "practica", e.desde, clave=e.clave, en_tiempo=e,
+              pendiente=e.pendiente)
+        if e.pendiente:
+            tarjetas.append({"tipo": "pendiente", "desde": round(e.desde, 3), "hasta": round(e.hasta - 0.1, 3),
+                             "texto": e.pendiente})
 
 
-def _horario_mesa(spec, ap: dict, L, t0: float, fps_motor: float = 60.0) -> dict:
-    """«En la práctica» del amarre cuadrado: la mesa de la cocina que se arma (`practica.Mesa`, de T21e).
-    Dos planos, con un corte entre los dos:
-    - «pata», cerca de su junta: el amarre de la pata explicada, a VEL_PATA (el paso a paso ya lo
-      explicó a su velocidad), mientras la primera frase dice para qué sirve;
-    - «mesa», de lejos: lo demás de la mesa en cámara rápida (las otras juntas, los costados que se
-      paran, el tablero y las ollas), con la segunda frase."""
-    f = ap["fases"]
-    p0, p1 = f["pata explicada"]
-    fin_escena = max(b for _, b in f.values())
-    pata = ("pata explicada", p0, p1, VEL_PATA, False)
-    mesa = ("armar la mesa", p1, fin_escena, VEL_MESA, True)
-    dura = lambda s: (s[2] - s[1]) / fps_motor / s[3]
-    fr = frases(L)
-    v = t0 + VOZ_CAPITULO + 0.3
-    salida = [(v, fr[0])]
-    fin_voz = v + _fin_palabras(fr[0])
-    t = t0 + CORTE + 0.3
-    corte = t + dura(pata) + PAUSA_PRACTICA
-    t_mesa = corte + 0.2
-    for k, extra in enumerate(fr[1:]):
-        t_f = max(fin_voz + 0.4, corte + 0.3) if k == 0 else fin_voz + 0.4
-        salida.append((t_f, extra))
-        fin_voz = t_f + _fin_palabras(extra)
-    fin = max(t_mesa + dura(mesa) + FIN_PRACTICA, fin_voz + MARGEN["aplicacion"])
-    return {"frases": salida, "fin": fin, "ultima_voz": fin_voz, "planos": [("pata", t0 + CORTE), ("mesa", corte)],
-            "segmentos": {"pata": [(t, pata)], "mesa": [(t_mesa, mesa)]}, "mesa": True}
-
-
-def _motor_en(segmentos: list, tau: float, fps_motor: float = 60.0) -> tuple[int, str]:
-    """El cuadro del motor (y su fase) que se ve en el instante tau de un plano de «En la práctica»:
-    dentro de una fase, a su velocidad (la cámara rápida, más lenta en las puntas); entre dos, quieto
-    en el último de la anterior; antes de la primera, en su primer cuadro."""
-    (t_ini, s_ini) = segmentos[0]
-    if tau < t_ini:
-        return int(s_ini[1]), "pausa"
-    for t_s, (nombre, f0, f1, vel, rampa) in reversed(segmentos):
-        if tau >= t_s:
-            d = (f1 - f0) / fps_motor / vel
-            u = min((tau - t_s) / d, 1.0) if d > 0 else 1.0
-            if u >= 1.0:
-                return int(f1), "pausa"
-            u = _rapida(u) if rampa else u
-            return int(round(f0 + (f1 - f0) * u)), nombre
-    return int(s_ini[1]), "pausa"
-
-
-def _tomas_practica(spec, asp: float, ap: dict | None = None) -> dict:
-    """Las tomas de «En la práctica» del lugar del nudo (las de utileria.TOMAS_APLICACION: en el comedor,
-    el nudo, la cumbrera y el toldo; en la cocina, la junta de la pata explicada y la mesa), como cámaras
-    del video, todas con el campo de visión de la primera: la distancia se corrige para que cada una
-    encuadre lo mismo que con el suyo."""
-    from dataclasses import replace
-
-    from . import utileria as U
-    l = U.lugar(U.LUGAR_DE[spec.slug])
-    tomas = dict(U.TOMAS_APLICACION[l.clave])
-    if "junta" in tomas and ap is not None and ap.get("juntas"):
-        # La junta de la pata explicada, a la mitad de su amarre (no se mueve mientras se ata).
-        a, b = ap["fases"]["pata explicada"]
-        mira = np.asarray(ap["juntas"][0]["matriz"][(a + b) // 2], float)[:3, 3] + [0.0, 0.0, 2.0]
-        tomas["junta"] = replace(tomas["junta"], cerca={**tomas["junta"].cerca, "mira": tuple(mira.tolist())})
-    camaras = {k: U.camara_de(l, t) for k, t in tomas.items()}
-    primera = "nudo" if "nudo" in camaras else next(iter(camaras))
-    fov0 = float(camaras[primera]["fov"])
-    out = {}
-    for k, c in camaras.items():
-        mira, pos = np.asarray(c["mira"], float), np.asarray(c["pos"], float)
-        f = math.tan(math.radians(float(c["fov"])) / 2) / math.tan(math.radians(fov0) / 2)
-        if k == "nudo":
-            f *= CERCA_NUDO_PRACTICA
-        out[k] = {"pos": (mira + (pos - mira) * f).tolist(), "target": mira.tolist(), "fov": fov0, "aspecto": asp}
+def _tramos_reales(hp, a: int, b: int, fps: int) -> list[tuple[int, int]]:
+    """Los tramos de cuadros del plano [a, b) en que el motor se mueve a velocidad real (`Horario.real`)."""
+    out = []
+    for t0, t1 in hp.real:
+        i, j = max(a, int(math.ceil(t0 * fps))), min(b, int(math.floor(t1 * fps)))
+        if j - i >= 3:
+            out.append((i, j))
     return out
-
-
-def _cuadros_practica(clave: str, a: int, b: int, fps: int, hp: dict, ap: dict, spec, asp: float) -> list:
-    """Los cuadros de un plano de «En la práctica» (`_horario_practica`), con su cámara: en «atar», la
-    toma del nudo y, desde que se tensa la cumbrera, la de la cumbrera; en «toldo», la del toldo, que
-    se aleja despacio. En la mesa, «pata» con la toma de su junta y «mesa» con la de la mesa, que se
-    aleja despacio. La cámara nunca se queda quieta (`camara.deriva`). En la mesa, `practica` es el
-    cuadro de la escena y la cuerda del cuadro es la del amarre de la pata explicada que se ve."""
-    from .video import Cuadro
-    camaras = _tomas_practica(spec, asp, ap)
-    total = len(spec.pasos)
-    n = b - a
-    lista, pesos = [], []
-    for j in range(n):
-        tau = (a + j) / fps
-        k, fase = _motor_en(hp["segmentos"][clave], tau)
-        if hp.get("mesa"):
-            i = int(ap["juntas"][0]["atado"][k])
-            X = ap["X"][i if i >= 0 else 0]
-        else:
-            X = ap["X"][k]
-        lista.append(Cuadro(np.asarray(X, float), total + 1, fase, None, 0, practica=k))
-        # El peso de la cumbrera en la toma: en «atar», de 0 a 1 en ABRIR_PRACTICA s desde ABRE_ANTES s antes
-        # de que se tense; en «toldo», la del toldo.
-        u = (tau - (hp.get("t_cumbrera", math.inf) - ABRE_ANTES)) / ABRIR_PRACTICA
-        pesos.append(float(np.clip(u, 0.0, 1.0)))
-    pesos = np.array(pesos)
-    w = pesos * pesos * (3 - 2 * pesos)
-    if clave in ("pata", "mesa"):
-        toma_ = "junta" if clave == "pata" else "mesa"
-        b2, d2, p2, a2 = _componentes(camaras[toma_])
-        metas = K.Metas(np.tile(b2, (n, 1)), np.full(n, d2), np.full(n, p2), np.full(n, a2), camaras[toma_]["fov"], asp)
-        partes = [toma_] * n
-        if clave == "mesa":
-            K.alejar(metas, 0.008, fps)
-        K.deriva(metas, np.ones(n, bool), fps, aleja=False)
-        for c, cam, p in zip(lista, K.ruta(metas, fps).camaras(), partes):
-            c.camara = cam
-            c.foco = np.asarray(camaras[p]["target"], float)
-        return lista
-    if clave == "atar":
-        (b0, d0, p0, a0), (b1, d1, p1, a1) = _componentes(camaras["nudo"]), _componentes(camaras["cumbrera"])
-        a1 = a0 + (a1 - a0 + math.pi) % (2 * math.pi) - math.pi
-        metas = K.Metas(np.outer(1 - w, b0) + np.outer(w, b1), np.exp((1 - w) * math.log(d0) + w * math.log(d1)),
-                        (1 - w) * p0 + w * p1, (1 - w) * a0 + w * a1, camaras["nudo"]["fov"], asp)
-        partes = ["cumbrera" if x >= 0.5 else "nudo" for x in w]
-    else:
-        b2, d2, p2, a2 = _componentes(camaras["toldo"])
-        metas = K.Metas(np.tile(b2, (n, 1)), np.full(n, d2), np.full(n, p2), np.full(n, a2), camaras["nudo"]["fov"], asp)
-        partes = ["toldo"] * n
-    if clave == "toldo":
-        K.alejar(metas, 0.008, fps)
-    K.deriva(metas, np.ones(n, bool), fps, aleja=False)
-    for c, cam, p in zip(lista, K.ruta(metas, fps).camaras(), partes):
-        c.camara = cam
-        c.foco = np.asarray(camaras[p]["target"], float)
-    return lista
 
 
 def _cuadros_revision(modelo, revisiones, X_f, vis_f, nudo_f, h, pt, fps, cam_previa, asp, area, fov, total,
@@ -1664,14 +1490,47 @@ REEL_ESTIRAR = (0.55, 0.75)    # unas dos veces la velocidad del motor: con (0,3
 REEL_PAUSA = 0.5
 REEL_FIN = 2.8                 # el nombre, quieto, antes de que el reel vuelva a empezar
 REEL_GANCHO = 1.0              # después del gancho
+REEL_VOZ_CIERRE = 1.1          # la voz del cierre, después de su corte (0,8 s después del golpe)
 
 
-def montar_reel(modelo, tramos, formato: str, voces: dict, errores=None) -> Montaje:
+def _aplicacion_reel(spec, practica, voces: dict, rl: dict, t0: float, resto: float):
+    """La aplicación del reel puesta en el tiempo, desde t0: con `para` (o la primera frase) sobre la prueba
+    y, si sin «por-que» el reel entero no llega a 45 s y con ella no pasa de 60, también con ella. `resto` es
+    lo que dura el cierre, que va después."""
+    from . import guion as G
+    from . import planos as PL
+    escena = spec.video.aplicacion.escena
+    ideas = {"para": voces["aplicacion"]}
+    sin, con = PL.REEL.get(escena, (None, None))
+    if sin is None or not spec.video.aplicacion.ideas:
+        # Los 33 que todavía no tienen sus planos: un hueco, con su primera frase y el mismo rato de uso.
+        todo = (PL.Plano("todo", (PL.Voz("para"),), silencio=G.USO_REEL),)
+        sin, con = todo, todo
+    # Las locuciones del reel llevan la clave de su parte: la primera frase es «aplicacion».
+    clave = {"aplicacion-para": "aplicacion"}
+
+    def armar(planos, ideas_):
+        hp = PL.horario(escena, practica, ideas_, t0, planos=planos)
+        hp.frases = [(a, clave.get(c, c), L) for a, c, L in hp.frases]
+        return hp
+
+    hp = armar(sin, ideas)
+    if "aplicacion-por-que" in voces and "aplicacion-por-que" in rl:
+        hp2 = armar(con, {**ideas, "por-que": voces["aplicacion-por-que"]})
+        if G.lleva_por_que(hp.fin + resto, hp2.fin + resto):
+            hp = hp2
+    return hp
+
+
+def montar_reel(modelo, tramos, formato: str, voces: dict, errores=None, practica=None) -> Montaje:
     """El reel vertical (45 a 60 s): el gancho sobre el nudo girando en el campamento, el título de
     cada paso dicho mientras se ata a unas dos veces la velocidad, el error con la ✗ y la ✓ (con
-    `errores`, el error atado y el paso correcto; sin él, un hueco), la aplicación (un hueco) y el
-    cierre, con los subtítulos palabra por palabra quemados entre el 65 % y el 75 % del alto."""
+    `errores`, el error atado y el paso correcto; sin él, un hueco), la aplicación (la primera frase
+    sobre la prueba y de lejos, con `practica`, o un hueco) y el cierre, con los subtítulos palabra por
+    palabra quemados entre el 65 % y el 75 % del alto. Con la voz por ideas, lleva también «por-que» si
+    sin ella no llega a 45 s (`guion.lleva_por_que`), con lo que duran las voces de verdad."""
     from . import guion as G
+    from . import planos as PL
     from . import tarjetas as T
     from .animar import poses_atado
     from .foley import Evento
@@ -1683,7 +1542,7 @@ def montar_reel(modelo, tramos, formato: str, voces: dict, errores=None) -> Mont
     asp = F["tam"][0] / F["tam"][1]
     area = F["area"]
     h = modelo.pasos[-1].h
-    rl = {p.clave: p for p in G.reel(spec)}
+    rl = {p.clave: p for p in G.reel(spec, por_que=True)}
     P = {p.n: p for p in poses_atado(modelo)}
     X_f, vis_f = _final(tramos, P, modelo)
     nudo_f = _nudo(P, X_f, h, modelo)
@@ -1763,16 +1622,22 @@ def montar_reel(modelo, tramos, formato: str, voces: dict, errores=None) -> Mont
         tarjetas.append({"tipo": "pendiente", "desde": round(t0, 3), "hasta": round(tc + 1.9, 3),
                          "texto": PENDIENTE["errores"]})
         t, ultima = tc + 2.1, d.fin
-    # La aplicación (hueco hasta T21e).
+    # La aplicación: la primera frase sobre la prueba y de lejos, o su hueco; con «por-que» si hace falta.
+    horario_practica = None
     if "aplicacion" in rl:
         t0 = _pulso(t, pulso, ultima + 0.2)
         caps.append(["aplicacion", t0])
-        d = decir("aplicacion", t0 + 0.3)
-        fin = d.fin + 0.6
-        plano("aplicacion", "campamento", "quieto", t0, clave="aplicacion", pendiente=PENDIENTE["aplicacion"])
-        tarjetas.append({"tipo": "pendiente", "desde": round(t0, 3), "hasta": round(fin - 0.2, 3),
-                         "texto": PENDIENTE["aplicacion"]})
-        t, ultima = fin, d.fin
+        resto = (REEL_VOZ_CIERRE + float(voces["cierre"].segundos) + REEL_FIN) if "cierre" in rl else 0.0
+        hp = _aplicacion_reel(spec, practica, voces, rl, t0, resto)
+        dichos += [Dicho(tt_, clave_, "aplicacion", L) for tt_, clave_, L in hp.frases]
+        t, ultima = hp.fin, hp.ultima_voz
+        if practica is not None:
+            horario_practica = hp
+            _planos_practica(spec, hp, plano, tarjetas)
+        else:
+            plano("aplicacion", "campamento", "quieto", t0, clave="aplicacion", pendiente=PENDIENTE["aplicacion"])
+            tarjetas.append({"tipo": "pendiente", "desde": round(t0, 3), "hasta": round(hp.fin - 0.2, 3),
+                             "texto": PENDIENTE["aplicacion"]})
     # El cierre.
     golpe = None
     if "cierre" in rl:
@@ -1780,7 +1645,7 @@ def montar_reel(modelo, tramos, formato: str, voces: dict, errores=None) -> Mont
         caps.append(["cierre", t0])
         golpe = round(t0 + 0.3, 4)
         eventos.append(Evento("golpe", golpe, 0.0))
-        d = decir("cierre", golpe + 0.8)
+        d = decir("cierre", t0 + REEL_VOZ_CIERRE)
         t = d.fin + REEL_FIN
         tarjetas.append({"tipo": "cierre", "desde": round(t0, 3), "golpe": golpe, "final": round(golpe + 1.6, 3),
                          "hasta": round(t, 3), "nombre": spec.nombre,
@@ -1803,7 +1668,8 @@ def montar_reel(modelo, tramos, formato: str, voces: dict, errores=None) -> Mont
         for j, c in enumerate(lista):
             c.escena, c.capitulo = pt["escena"], pt["capitulo"]
             cuadros[pt["a"] + j] = c
-        planos.append(Plano(pt["capitulo"], pt["escena"], pt["tipo"], pt["a"], pt["b"], pt.get("pendiente")))
+        planos.append(Plano(pt["capitulo"], pt["escena"], pt["tipo"], pt["a"], pt["b"], pt.get("pendiente"),
+                            real=pt.get("real")))
 
     pp = next(p for p in planos_t if p["tipo"] == "pasos")
     lista = []
@@ -1848,6 +1714,9 @@ def montar_reel(modelo, tramos, formato: str, voces: dict, errores=None) -> Mont
         if pt["tipo"] == "anima":
             poner(pt, _cuadros_errores(pt["clave"], pt["a"], pt["b"], fps, hz_reel, errores, modelo, P, az_base,
                                        toma_nudo))
+        if pt["tipo"] == "practica":
+            pt["real"] = _tramos_reales(horario_practica, pt["a"], pt["b"], fps)
+            poner(pt, PL.cuadros(pt["en_tiempo"], pt["a"], pt["b"], fps, horario_practica, practica, spec, asp, area))
     for pt in planos_t:
         n = pt["b"] - pt["a"]
         if n <= 0 or pt["tipo"] != "quieto":
@@ -1864,7 +1733,8 @@ def montar_reel(modelo, tramos, formato: str, voces: dict, errores=None) -> Mont
     capitulos = [(nombre, t0, caps[k + 1][1] if k + 1 < len(caps) else duracion) for k, (nombre, t0) in enumerate(caps)]
     tarjetas.sort(key=lambda d: d["desde"])
     return Montaje(spec.slug, formato, fps, cuadros, planos, tarjetas, dichos, eventos, capitulos, golpe, quietos,
-                   (capitulos[1][1], capitulos[1][2]) if len(capitulos) > 1 else (0.0, 0.0), h)
+                   (capitulos[1][1], capitulos[1][2]) if len(capitulos) > 1 else (0.0, 0.0), h,
+                   practica if horario_practica is not None else None)
 
 
 # --------------------------------------------------------------------------
@@ -1881,16 +1751,17 @@ def voces_disponibles(partes) -> dict:
     return {p.clave: (L if L is not None else estimada(p.voz)) for p, L in zip(partes, hechas)}
 
 
-def calidad(modelo, tramos, formato: str = "horizontal", errores=None) -> dict:
+def calidad(modelo, tramos, formato: str = "horizontal", errores=None, practica=None) -> dict:
     """La calidad del video completo, sin dibujarlo: la cámara de cada plano (las paradas y el
     tiempo quieta, cuya meta es cero) y el movimiento de la cuerda en el paso a paso, al tiempo que
     marca la voz (las voces del caché, o estimadas). Con `errores` (`video.errores`), también el del
-    error con imagen, sin la cámara rápida. La medida de T21 (`video.calidad`) no cambia."""
+    error con imagen, sin la cámara rápida, y con `practica` (`video.practica`), la cámara de los planos
+    de «En la práctica». La medida de T21 (`video.calidad`) no cambia."""
     from . import guion as G
     from .fisica.calidad import largo, medir
     from .video import visto
     partes = G.partes(modelo.spec)
-    mo = montar(modelo, tramos, formato, voces_disponibles(partes), partes, errores=errores)
+    mo = montar(modelo, tramos, formato, voces_disponibles(partes), partes, errores=errores, practica=practica)
     pp = next(p for p in mo.planos if p.tipo == "pasos")
     cuadros = mo.cuadros[pp.desde:pp.hasta]
     puntas = None

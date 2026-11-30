@@ -63,9 +63,26 @@ video:
   aplicacion:
     escena: repisa-colgante
     titulo: Una repisa en la cocina
-    voz: >-
-      En la cocina del campamento, dos eslingas de andamio cuelgan una tabla de un palo, y
-      queda una repisa para las ollas, lejos del suelo.
+    voz:
+      - idea: para
+        dice: >-
+          En la cocina del campamento, dos eslingas de andamio cuelgan una tabla de un
+          palo, y queda una repisa para las ollas, lejos del suelo.
+      - idea: hace
+        dice: >-
+          Cada eslinga sostiene una punta de la tabla. El firme sube por delante y el
+          chicote por detrás, y se unen con un as de guía. De ahí, la cuerda sube al palo.
+      - idea: por-que
+        dice: >-
+          El seno los abraza a los dos contra la tabla. Con peso encima, uno tira por
+          delante y el otro por detrás, parejo: por eso la tabla no gira.
+      - idea: uso
+        dice: >-
+          Ahora ponle las tazas y la olla. Las eslingas se tensan, y la tabla sigue
+          horizontal.
+      - idea: cierre
+        dice: >-
+          Y cuando desarmas la cocina, las dos se deshacen fácil.
   seguridad: >-
     Un aviso: en las actividades del grupo, esta eslinga no sostiene personas. No la uses
     como andamio ni como columpio; practícala sin carga o con un objeto. Los andamios

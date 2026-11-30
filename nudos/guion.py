@@ -1,6 +1,6 @@
 """El guion del video de un nudo (T22a): lo que dice la voz en cada capítulo, con su tarjeta y su
 duración estimada, sacado de la especificación (`voz` en cada paso y error, y el bloque `video`,
-formato v1.14).
+formato v1.14, y «En la práctica» por ideas, v1.16).
 
 - `partes(spec)`: el video entero, parte por parte, en el orden de los capítulos.
 - `reel(spec)`: el guion corto del reel vertical.
@@ -42,19 +42,23 @@ ESCENA = {"apertura": "campamento", "materiales": "estudio", "pasos": "estudio",
 # cámara se aleja. El nudo apretado se coloca con un giro rígido, y la carga es el motor llevando
 # sus puntas hasta sus anclas y asentándolas (T21e).
 ESCENAS = {
-    "toldo": "De 0 a 3 s, el nudo de cerca: la gaza rodea un poste de madera clavado en la tierra, cerca "
-             "del suelo, y el cabo está flojo. De 3 a 6 s, el toldo jala el cabo: se tensa y la gaza no "
-             "se cierra. De 6 a 11 s, la cámara se aleja y sube hasta mostrar el toldo armado, movido "
-             "por el viento.",
-    "mesa-de-campamento": "De 0 a 3 s, el amarre de una esquina de cerca, en una mesa de palos redondos de "
-                          "unos 4 cm (cada cruce lleva una copia del mismo nudo). De 3 a 6 s, una olla se "
-                          "apoya en la mesa y nada se mueve. De 6 a 12 s, la cámara se aleja hasta mostrar "
-                          "la mesa entera, con un amarre en cada cruce y ollas encima.",
-    "repisa-colgante": "De 0 a 3 s, una eslinga de cerca, en la punta de la tabla, que cuelga de un palo "
-                       "atravesado entre dos postes, a la altura del pecho, con una eslinga en cada punta "
-                       "(el nudo y su espejo). De 3 a 6 s, se ponen las ollas encima: las eslingas se "
-                       "tensan y la tabla sigue horizontal. De 6 a 11 s, la cámara se aleja hasta mostrar "
-                       "la repisa entre los dos postes, con ollas y tazas.",
+    # Las tres de los pilotos llevan los planos de «más presencia» (Gabriel, 29 nov), que arma nudos/planos.py:
+    # cada idea de la voz con su plano, atar y armar en cámara rápida, y la prueba a velocidad real.
+    "toldo": "En el comedor. La punta rodea el tronco y el as de guía se ata, de cerca y en cámara rápida. La "
+             "cumbrera se tensa a velocidad real, con el nudo más cerca: la gaza pequeña aprieta el chicote, y la "
+             "cámara sigue la gaza alrededor del tronco, que no se cerró. El toldo se coloca y se tensa. El viento "
+             "infla la lona y tira del cabo, con el nudo de cerca: no se corre. La cámara se aleja hasta el toldo "
+             "armado, movido por el viento.",
+    "mesa-de-campamento": "En la cocina. El amarre de una pata se da de cerca: las vueltas mientras la voz dice qué "
+                          "sujeta, y los ahorcados y el cierre cuando dice por qué. El costado se para. El otro "
+                          "costado, los travesaños cortos y el tablero, en cámara rápida. Las ollas bajan de arriba, "
+                          "una tras otra y a velocidad real, y el amarre de una esquina las aguanta, visto por "
+                          "debajo. La cámara se aleja hasta la mesa en el campamento.",
+    "repisa-colgante": "En la cocina. La tabla, ya colgada y vacía, entre los dos postes. Una eslinga de cerca, del "
+                       "frente a la parte de atrás y hasta el palo, y después desde la punta de la tabla: el firme "
+                       "sube por delante y el chicote por detrás. Las tazas y la olla bajan de arriba, una tras "
+                       "otra y a velocidad real: las eslingas se tensan y la tabla sigue horizontal. La cámara se "
+                       "aleja hasta la repisa cargada.",
     # Las de los otros 33 nudos, de «En la práctica» (Gabriel la aprobó el 27 nov). Cada una dice
     # su lugar, y las de un mismo lugar comparten la utilería.
     "perimetro-de-estacas": "En la tienda. De 0 a 3 s, el ballestrinque de cerca, en una estaca clavada en "
@@ -208,6 +212,9 @@ BASE, POR_SILABA, POR_COMA, POR_PUNTO = 1.44, 0.134, 0.086, 0.246
 # uno de los demás errores muestra su falla.
 MARGEN = {"apertura": 2.0, "materiales": 1.0, "pasos": 1.8, "verificacion": 1.2, "error": 9.0,
           "errores": 3.0, "aplicacion": 2.5, "seguridad": 1.0, "cierre": 1.5}
+# En «En la práctica» por ideas (formato v1.16), la imagen que acompaña a cada una además de su voz: la
+# carga que entra y los segundos sin voz en que se ve que el nudo aguanta van con «uso».
+MARGEN_IDEA = {"para": 0.5, "hace": 0.3, "por-que": 0.5, "arma": 1.5, "uso": 4.0, "cierre": 2.0}
 MINIMO = {"apertura": 6.0, "materiales": 3.0}   # s: lo menos que dura el capítulo
 CAMBIO_CAPITULO = 0.6      # s: la tarjeta de capítulo, entre uno y otro
 PANTALLA_FINAL = 10.0      # s al final para la pantalla final de YouTube (de 5 a 20 s)
@@ -219,7 +226,11 @@ FPS = 60
 # El reel vertical: el gancho, el título de cada paso dicho con su movimiento a unas dos veces la
 # velocidad, el error, la aplicación y el cierre.
 REEL = (45.0, 60.0)
-MARGEN_REEL = {"apertura": 1.0, "pasos": 2.2, "errores": 2.5, "aplicacion": 1.5, "cierre": 1.5}
+USO_REEL = 3.0             # s: lo que el reel sigue mostrando el uso después de la voz de la aplicación
+# Los pasos, con lo que midieron las previas del 29 nov: con 2,2 s, el reel estimado se pasaba de 0,8 a
+# 1,1 s por paso (53,3, 57,9 y 46,0 s los pilotos, y midieron 46,6, 52,3 y 41,5).
+MARGEN_REEL = {"apertura": 1.0, "pasos": 1.35, "errores": 2.5, "aplicacion": USO_REEL + 1.5, "por-que": 0.6,
+               "cierre": 1.5}
 
 LARGO_ETIQUETA = 32        # letras: lo que cabe junto a la ✓ en el vertical
 
@@ -323,9 +334,13 @@ def partes(spec) -> list[Parte]:
                              {"tipo": "otro", "titulo": o.titulo, "falla": o.falla or ""},
                              MARGEN["errores"], falta=not o.voz))
     if v.aplicacion is not None:
-        out.append(Parte("aplicacion", "aplicacion", v.aplicacion.voz,
-                         {"tipo": "aplicacion", "titulo": v.aplicacion.titulo, "escena": v.aplicacion.escena},
-                         MARGEN["aplicacion"]))
+        tarjeta = {"tipo": "aplicacion", "titulo": v.aplicacion.titulo, "escena": v.aplicacion.escena}
+        if not v.aplicacion.ideas:
+            out.append(Parte("aplicacion", "aplicacion", v.aplicacion.voz, tarjeta, MARGEN["aplicacion"]))
+        # Por ideas (formato v1.16), cada una es su propia locución y va en su plano.
+        for i in v.aplicacion.ideas:
+            out.append(Parte("aplicacion", f"aplicacion-{i.idea}", i.dice, {**tarjeta, "idea": i.idea},
+                             MARGEN_IDEA[i.idea]))
     if v.seguridad:
         out.append(Parte("seguridad", "seguridad", v.seguridad, {"tipo": "seguridad"}, MARGEN["seguridad"]))
     if v.cierre:
@@ -334,10 +349,21 @@ def partes(spec) -> list[Parte]:
     return out
 
 
-def reel(spec) -> list[Parte]:
+def idea(spec, nombre: str) -> str | None:
+    """Lo que dice una de las ideas de «En la práctica» (formato v1.16), o None si no la tiene."""
+    ap = spec.video.aplicacion
+    return next((i.dice for i in ap.ideas if i.idea == nombre), None) if ap is not None else None
+
+
+def reel(spec, por_que: bool | None = None) -> list[Parte]:
     """El guion corto del reel vertical: el gancho (la primera frase de la apertura, hasta los dos
-    puntos), el título de cada paso, el error, la primera frase de la aplicación y la del cierre.
-    `video.reel` cambia el gancho o el cierre."""
+    puntos), el título de cada paso, el error, la primera frase de la aplicación (en la voz por ideas,
+    «para») y la del cierre. `video.reel` cambia el gancho o el cierre. Con la voz por ideas, el reel
+    lleva también «por-que» si sin ella no llega a REEL[0] s y con ella no pasa de REEL[1] (Gabriel,
+    29 nov): `por_que` dice si va, y sin él se decide con lo estimado (`montar_reel`, con las voces)."""
+    if por_que is None:
+        sin, con = (sum(estimar(p.voz) + p.margen for p in reel(spec, x)) for x in (False, True))
+        por_que = lleva_por_que(sin, con)
     v = spec.video
     total = len(spec.pasos)
     out = []
@@ -354,11 +380,22 @@ def reel(spec) -> list[Parte]:
     if v.aplicacion is not None:
         out.append(Parte("aplicacion", "aplicacion", _frase(v.aplicacion.voz),
                          {"tipo": "aplicacion", "titulo": v.aplicacion.titulo}, MARGEN_REEL["aplicacion"]))
+        razon = idea(spec, "por-que")
+        if por_que and razon:
+            out.append(Parte("aplicacion", "aplicacion-por-que", razon,
+                             {"tipo": "aplicacion", "titulo": v.aplicacion.titulo, "idea": "por-que"},
+                             MARGEN_REEL["por-que"]))
     cierre = v.reel.cierre or (_frase(v.cierre) if v.cierre else None)
     if cierre:
         out.append(Parte("cierre", "cierre", cierre, {"tipo": "cierre", "nombre": spec.nombre, "url": url(spec.slug)},
                          MARGEN_REEL["cierre"]))
     return out
+
+
+def lleva_por_que(sin: float, con: float) -> bool:
+    """Si el reel lleva «por-que», con lo que dura sin ella y con ella: solo si sin ella no llega a lo
+    mínimo y con ella no se pasa de lo máximo."""
+    return sin < REEL[0] and con <= REEL[1]
 
 
 # --------------------------------------------------------------------------
@@ -368,6 +405,7 @@ def problemas(spec) -> list[str]:
     """Lo que le falta al guion para armar el video, o lo que no sigue el estilo. Vacío si está
     listo."""
     from .ficha import terminos_encontrados
+    from .spec import IDEAS_OBLIGATORIAS
     v = spec.video
     out = []
     for campo, valor in (("apertura", v.apertura), ("cierre", v.cierre)):
@@ -390,6 +428,13 @@ def problemas(spec) -> list[str]:
         out.append("falta «video.aplicacion»")
     elif v.aplicacion.escena not in ESCENAS:
         out.append(f"la escena «{v.aplicacion.escena}» no existe; puede ser {', '.join(ESCENAS)}")
+    if v.aplicacion is not None and v.aplicacion.ideas:
+        faltan = [i for i in IDEAS_OBLIGATORIAS if idea(spec, i) is None]
+        if faltan:
+            out.append(f"a la voz de «En la práctica» le falta: {', '.join(faltan)}")
+        para = idea(spec, "para")
+        if para is not None and _frase(para) != para:
+            out.append("«para» es una sola oración, la que dice el reel")
     if spec.seguridad and not v.seguridad:
         out.append("la ficha tiene «seguridad» y falta «video.seguridad», que dice todo lo que dice ella")
     largas = [r.etiqueta for r in v.verificacion if r.etiqueta and len(r.etiqueta) > LARGO_ETIQUETA]
@@ -562,7 +607,8 @@ def _tarjeta(t: dict) -> str:
         return f'<span class="no">✗</span> {e(t["titulo"])}{falla}'
     if tipo == "aplicacion":
         escena = f' <span class="mira">escena {e(t["escena"])}</span>' if t.get("escena") else ""
-        return f'<b>{e(t["titulo"])}</b>{escena}'
+        cual = f' <span class="mira">{e(t["idea"])}</span>' if t.get("idea") else ""
+        return f'<b>{e(t["titulo"])}</b>{cual}{escena}'
     if tipo == "seguridad":
         return "Seguridad"
     if tipo == "cierre":

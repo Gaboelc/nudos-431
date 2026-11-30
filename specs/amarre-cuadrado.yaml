@@ -71,10 +71,30 @@ video:
   aplicacion:
     escena: mesa-de-campamento
     titulo: La mesa del campamento
-    voz: >-
-      Con amarres cuadrados se arma la mesa del campamento, uno en cada cruce. Con los mismos
-      amarres se hacen torres y puentes, donde sí se sube la gente: por eso cada amarre tiene
-      que quedar firme.
+    voz:
+      - idea: para
+        dice: >-
+          Con amarres cuadrados se arma la mesa del campamento, uno en cada cruce.
+      - idea: hace
+        dice: >-
+          Cada amarre sujeta un travesaño a su pata, para que no se corra ni gire.
+      - idea: por-que
+        dice: >-
+          Las vueltas juntan los dos palos, y los ahorcados, que pasan entre ellos,
+          aprietan las vueltas. Con los palos apretados uno contra otro, el travesaño ya
+          no resbala por la pata.
+      - idea: arma
+        dice: >-
+          Los dos costados se amarran en el suelo, se paran y se unen con los travesaños
+          cortos. Encima va el tablero.
+      - idea: uso
+        dice: >-
+          Ahora, las ollas. A los travesaños solo los sostienen los amarres: todo ese
+          peso lo cargan ellos, y la mesa no se mueve.
+      - idea: cierre
+        dice: >-
+          Con los mismos amarres se hacen torres y puentes, donde sí se sube la gente:
+          por eso cada amarre tiene que quedar firme.
   seguridad: >-
     Antes de subirte a una construcción, revisa cada amarre: si alguno se mueve, gira o
     tiene la cuerda floja, vuelve a hacerlo. Y revisa también los palos: que no estén
