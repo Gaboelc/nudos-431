@@ -23,7 +23,7 @@ Una línea por tarea: su estado y su archivo. El detalle va en cada archivo, y e
 - [x] T22a El diseño del video y «En la práctica» de los 36: `tasks/historial/t22a.md`
 - [ ] T22b El video completo de los tres pilotos: `tasks/t/t22b.md`
 - [ ] T22c La utilería de «En la práctica»: `tasks/t/t22c.md`
-- [ ] «En la práctica» con más presencia, en los 36. Diseño aprobado (29 nov); sigue el código y la voz de los pilotos: `tasks/t/practica.md`
+- [ ] «En la práctica» con más presencia, en los 36. El diseño, el código y los 33 textos, aprobados (30 nov); falta integrar, la voz y dibujar: `tasks/t/practica.md`
 - [ ] El viento en el motor, empezando por el toldo del as de guía: `tasks/t/viento.md`
 - [ ] El amarre flojo, el error más común de los cuatro amarres, en la ficha y en el video. Diseño aprobado (29 nov): `tasks/t/amarre-flojo.md`
 - [ ] Pruebas de librerías (LUTs, n8ao, ambientCG, physically-based, los nodos de Blender y Sonniss; libuipc, Newton y OpenSimplex, en el viento): `tasks/t/librerias.md`

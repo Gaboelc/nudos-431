@@ -4,10 +4,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-1. **Leer la tercera y última tanda de textos de «En la práctica»** (nueve nudos) y aprobarla o cambiarla. Se recomienda aprobarla con una frase cambiada en el prusik.
-   - Dónde: `revision/practica/tanda-3.html`, en A: (fuera de git).
-   - Destraba: los 33 textos completos, listos para integrar.
-2. **Bajar el paquete de Sonniss** (GDC 2026, 7,47 GB, de sonniss.com) a `D:\nudos\sonidos`, y aceptar su licencia.
+1. **Bajar el paquete de Sonniss** (GDC 2026, 7,47 GB, de sonniss.com) a `D:\nudos\sonidos`, y aceptar su licencia.
    - Dónde: `tasks/t/librerias.md`.
    - Destraba: la página de sonidos grabados (el ambiente del campamento, el fogón y el mosquetón). No detiene nada más.
 
