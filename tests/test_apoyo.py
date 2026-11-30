@@ -209,7 +209,8 @@ def _montado(caso: _Caso, fps: int, reel: bool = False):
     spec = cargar(caso.slug)
     if reel:
         partes = G.reel(spec, por_que=True)
-        hp = MO._aplicacion_reel(spec, caso.ap, MO.voces_estimadas(partes), {p.clave: p for p in partes}, 10.0, 60.0)
+        hp = MO._aplicacion_reel(spec, caso.ap, MO.voces_estimadas(partes), {p.clave: p for p in partes}, 10.0, 60.0,
+                                 0.6)
         asp, area = 9 / 16, (0.05, 0.22, 0.95, 0.62)
     else:
         hp = PL.horario(spec.video.aplicacion.escena, caso.ap, PL.ideas_de(MO.voces_estimadas(G.partes(spec))), 10.0)
