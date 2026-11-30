@@ -1,0 +1,164 @@
+# Las decisiones de Gabriel
+
+Cada decisión que sigue vigente, con su fecha y con sus palabras si las hay («…»). Lo edita solo la gestora. Si una decisión cambia, aquí queda la nueva; la historia está en `tasks/historial/`. Las fechas son de noviembre de 2026.
+
+**Falta que Gabriel revise este archivo.** Hasta entonces, la gestora no contesta preguntas de las sesiones citándolo.
+
+## Seguridad
+
+- **D1, la postura (sin fecha; la excepción, del 9):**
+  - Ningún nudo de este libro se usa para sostener, subir o bajar a una persona en actividades del grupo.
+  - Los usos de rescate se explican para conocerlos, no para practicarlos.
+  - La práctica con personas solo se hace con instructor y equipo certificados.
+  - En una emergencia real, primero se llama al 9-1-1. Esto va solo en el material inicial (T11), no en cada ficha: Gabriel lo quitó de la ficha del as de guía porque sobraba.
+  - La silla de bombero y la eslinga de andamio se practican sin carga o con un objeto.
+  - Excepción (Gabriel, 9 de noviembre de 2026): los amarres sí sostienen personas, porque con ellos se arman torres, puentes y mesas a los que la gente se sube. Sus fichas no dicen lo contrario; sus cuidados van en `precauciones`.
+  - Esta postura va en el material inicial (T11) y en la sección de seguridad de cada ficha que la necesite.
+- **La eslinga de andamio** no se usa como andamio ni como columpio, y su ficha lo dice (23).
+- **En los videos,** las aplicaciones son con objetos. Si la ficha tiene sección de seguridad, entra también al video (26).
+- **Las fallas:** el video no muestra una falla que no pasa. Gabriel comprueba cada una con cuerda real antes de dibujarla, como el filtro 1 (28).
+- **Privacidad:** de los probadores se registran solo el rol y un código anónimo, nunca nombres.
+
+## Fichas y texto
+
+- **D2 Formato impreso (resuelta):** tamaño carta (216 × 279 mm), encuadernación de resorte e impresión en imprenta. Consecuencias:
+  - El libro abierto queda plano sobre la mesa mientras se ata. Por eso cada ficha se diseña como un pliego de dos páginas, para no pasar página a mitad del nudo. Se valida en el Punto de control A.
+  - Impresión a doble cara, con un margen de al menos 19 mm del lado del resorte.
+  - La imprenta recibe un PDF con las fuentes incrustadas y las imágenes a 300 ppp. Las pruebas de los filtros se imprimen en casa.
+- **El texto** va en español, en tuteo y es propio, sin términos de una sección; las fuentes son entrada, nunca contenido.
+- **Las mejoras del render** se deciden con una página impresa y solo entra lo que se nota en el papel. Entraron la sombra de contacto, el supermuestreo y las sombras suaves: «me gustaron todos los cambios menos el contorno negro» (10).
+- **El terminado** de las fichas va apretado, con las 30 rondas: «Apretado» (11).
+- **El nudo se dibuja tallado:** los tramos que se tocan, juntos; solo la gaza, el firme y el chicote van grandes (12).
+- **D9 Nudos por identificar y nombrar (resuelta, 9 de noviembre de 2026; incluye la que era la pregunta abierta D6):**
+  - **Nudo aguja:** va el de la página 25 del manual de la Tropa, el que se ata a un destorcedor. El *needle knot* de pesca con mosca que había llegado a `entradas/` no se usa.
+  - **Pescador (Gabriel, 13 de noviembre de 2026):** van dos fichas, una detrás de la otra. «Pescador» enseña el sencillo, con un nudo simple de cada cuerda alrededor de la otra, como la página 01 del manual de la Tropa. «Pescador doble» enseña el de dos vueltas, como las imágenes de Animated Knots. Lo pedía la nota de `entradas/pescador/info.txt`: primero el simple y después el doble. Una ficha no alcanza para los dos, porque el sencillo no es un paso del doble: sus cruces son otros. La edición 1 pasa a 36 nudos.
+  - **Ballestrinque doble:** su entrada es la página del manual de la Tropa. Por lo que describe (la cuerda tira a lo largo del mástil), es el *rolling hitch*.
+  - **El *tautline hitch* se llama «tensor ajustable»**, para no confundirlo con el tensor (*trucker's hitch*).
+  - **El *mooring hitch* se llama «nudo de liberación rápida».** En el manual v0.1 era «nudo de amarre de liberación rápida»; se quitó «amarre» para no confundirlo con los amarres.
+- **El amarre cuadrado** (9): el cierre va en el palo de arriba; el ballestrinque de inicio, en un solo paso que remite a su ficha, y son 7 pasos; el error con imagen son los ahorcados por fuera (`ahorcados-por-fuera`), y sin imagen, no mantener la tensión.
+- **El amarre diagonal** va en 7 pasos, como el cuadrado (17). El redondo y el trípode, con dos ahorcados y el error `sin-ahorcados` (16).
+- **Los amarres van tallados,** como el que Gabriel ató con paracord: las vueltas en bandas pegadas a los palos y los ahorcados apretándolas. «Así está bien, sigue» (28).
+- **Los ahorcados del amarre cuadrado** van por encima del firme y apilados: «la cuerda queda una encima de la otra, no al lado» (28). El firme, sin zigzag (29).
+- **El puño de mono** se ata en los dedos, sin el paso del nudo simple del centro: «Mejor hágalo con los dedos y no muestres el paso donde se hace el nudo que va como núcleo» (17). No usa nada de la cabeza de turco ni lleva bola (16).
+- **El tensor** lleva también su versión de liberación rápida (16). **El tensor ajustable** va sobre una estaca (15).
+- **El cordino del prusik** va sin «Chicote», porque es un anillo (23).
+- **Las dos eslingas** llevan «Firme» y «Chicote», y el as de guía que une sus extremos no se dibuja: el último paso remite a su ficha. «Eslinga de barril» es la del manual, con el ABOK 2176. El barril va como cubeta amarilla: «¿puedes hacerlo más estilo cubeta?» (23).
+- **La vuelta de cornamusa** va con dos diagonales antes del cote (23).
+- **La cabeza de turco** (23), que Gabriel deja para el final del plan:
+  1. El método es el plano, con estos 6 pasos y estos cruces (los de `tasks/t/t8.md`).
+  2. El último paso es el anillo en 3D, con el código nuevo.
+  3. El anillo va solo, parado en la mesa, sin el tubo.
+  4. Dos pasadas, 32 cruces.
+  5. El error con imagen es rodear el firme al revés en el paso 2 (`invierte: [3, 4]`); empezar a tejer por encima pasa a los errores sin imagen.
+  6. Se borran la plantilla `cabeza-de-turco` y el anfitrión `tubo`; del tubo se aprovecha el código de los cruces en la superficie desenrollada y el `mapa` de la hoja, para el anillo.
+- **D10 Render en Blender (resuelta, 24 de noviembre de 2026):** las imágenes de las fichas pasan de three.js con Edge a Blender (T16), y los videos se renderizan en Blender (T18). Reemplaza la decisión de arquitectura 5 en lo que toca a la impresión; el visor sigue en three.js. La compra de Studio in a Folder no hace falta para la implementación, porque las pruebas de concepto no usaron nada del paquete: queda a criterio de Gabriel, y si lo compra, su código nunca entra al repositorio.
+- **Todas las fichas se rehacen** con el render nuevo, también las aprobadas y publicadas (23). La sección aplastada queda activa (25). La trenza nueva del video no entra a las fichas: T20c no se hace (26).
+- **El grupo** se llama «Grupo Guías y Scouts Huetares 431». El nombre completo y el logo van en la ficha, en la apertura y en el cierre del video; el sitio y el README dicen también el nombre completo (28).
+- **«Tienda de campaña»** en vez de «carpa», también en las fichas (27).
+- **El filtro 2** está en pausa desde el 9: «todavía no voy a reactivar el filtro 2» (29). Los nudos avanzan con el filtro 1, y ninguno llega a `publicado` sin el 2.
+- **El filtro 1 sin cambio de cruces:** si la forma cambia y ningún cruce cambia, Gabriel aprueba viendo el antes y el después, y se le pregunta si quiere volver a atar (29).
+
+## Video
+
+- **Qué es** (26): un horizontal por nudo, con la apertura, el paso a paso con voz, cómo revisar que quedó bien, los errores, la aplicación y el cierre, con capítulos para YouTube; una copia del paso a paso en el visor, y un reel vertical de 45 a 60 s.
+- **El formato** (24): lo mejor que acepta cada plataforma. El horizontal, en 4K a 60 fps y 68 Mbps; el vertical, en 1080 × 1920 a 60 fps. El vertical puede girar el nudo hasta 90° respecto de la ficha (25).
+- **Los videos del visor** van en `main`, sin YouTube, para no depender de servicios externos (25).
+- **La duración no limita** (27): dura lo que haga falta para explicar bien, sin recortar ninguna escena ni explicación.
+- **El motor del video:** EEVEE a 32 muestras y 60 fps, unos 11 días para los 36 (27); aprobado en movimiento el 28. Las fichas siguen en Cycles, y las previas, con EEVEE a 16.
+- **El aspecto** (26): la cuerda real en el estudio (el paso a paso y los errores) y en el campamento J&E Gray 02 (la apertura, «En la práctica» y el cierre).
+- **Los palos** del video son de rollizo pelado gris oscuro, (146, 140, 130): no le gustó ningún café (28).
+- **El cuadro quieto** va en lo que necesitas, la seguridad y la pantalla final; los errores llevan una animación de lo que pasa cuando el nudo se hace mal (28).
+- **Las tarjetas** (28): la del paso sale y vuelve a entrar en cada paso; la paleta es «Huetares», la del logo del grupo; el logo no va en la esquina.
+- **El movimiento** (27): la cuerda como la movería una mano. Le encantó la cámara que se aleja en el paso 4 del as de guía. Nada de cuerda que sube en diagonal fuera del nudo, ni de colas que se enrollan, ni de brincos; la punta va cerrada. La cuerda del amarre sale de la mano. La cuerda tiene un largo fijo: no se encoge ni se estira entre pasos.
+- **La cámara,** más quieta y sin paradas en seco (28).
+- **«En la práctica»:**
+  - Las 36 escenas están aprobadas, con siete cambios suyos (27). En todas, el nudo trabaja: la cuerda empieza floja, se tensa con la carga y el nudo aguanta.
+  - Las tres de los pilotos las eligió él (27): el cabo de un toldo, la mesa del campamento y la repisa en la cocina.
+  - El as de guía y el amarre, como los pidió al ver las previas (28): «en el as de guía una animación de como se montaba el as de guía en un arbol y se colocaba el toldo, y en el amarre cuadrado, armar una mesa, explicar con una pata y el resto armarlo en camara rapida».
+  - El as de guía va en la cumbrera, entre los dos árboles: «Sí, me gusta» (28). La voz dice «La gaza rodea el árbol» (28).
+  - En la mesa, los dos amarres del segundo costado se atan a la vez, y también los de cada travesaño corto: «Me gusta mucho» (29).
+  - **Más presencia, en los 36 nudos (29).** Al ver la previa del amarre con la mesa: «sin tomar en cuenta los parpadeos, me parece que a la hora de "En la práctica", pasa muy rápido, me gustaría que dure un poco más o que sea más explicativo y tenga más presencia en el vídeo». «esta regla de que la sección de "En práctica" tenga más presencia en el vídeo me gustaría que se aplique a todos los nudos». Es que la voz explique por qué (qué hace el nudo en esa construcción y por qué funciona) y que se vea el resultado en uso, y que se note que aguanta. No es una duración mínima ni más tiempo a velocidad real. Primero el diseño del guion y los planos, que Gabriel aprueba; solo después se dibuja.
+- **Las previas de T22b (29):** la del amarre con la mesa no está aprobada. «el de la eslinga está bien».
+- **Los cortes entre el estudio y el campamento (29):** «Prefiero aclarar el campamento y ver cómo se ve». Primero unos cuadros clave, antes y después, sin volver a dibujar un video entero. Cambia también «En la práctica» del as de guía, que ya estaba aprobada: Gabriel decide viendo el antes y el después.
+- **Lo que puede esperar (29):** «está bien». La previa del as de guía, la utilería y lo pendiente de antes se quedan como están.
+- **La cola de T19** la corre Gabriel, de noche y en 4K a 60 fps, sin reescalar: una sola orden que se puede retomar (25).
+
+## Voz y sonido
+
+- **La voz** de los videos es la de Gabriel, clonada con Qwen3-TTS y pasada por Sidon para que suene a estudio (27). La muestra va fuera de git, en `entradas/_voz/`. Su tono se queda como está: eligió a ciegas, y no se vuelve a proponer subirlo (27). ElevenLabs solo si la local no convence (26).
+- **«Paso número dos de siete»** en vez de «Paso dos de siete», que le sonó mal (27).
+- **El estilo del guion** (27), que vale para los 36:
+  - sin diminutivos ni «así»;
+  - sin comparaciones ni imágenes («como un ojo», el conejo): las instrucciones, dichas tal cual;
+  - sin tono de youtuber: la apertura va directa, con el nombre del nudo y para qué sirve;
+  - que no suene hecho por IA: el anuncio del paso varía, sin listas recitadas, sin titubeos ni puntos suspensivos;
+  - pensado para atraer vistas en YouTube: el nombre al empezar, una promesa que se cumple y el siguiente nudo en el cierre.
+- **Los guiones de los 36** están revisados por Gabriel, tanda por tanda (28). El amarre diagonal lleva su aplicación en dos oraciones, para que el reel quepa en 60 s (28).
+- **La música** la compone Claude en código, con cinco canciones repartidas entre los 36 (26). ACE-Step se borró (26).
+- **El motivo** de la serie va en celesta. Nada de campanas ni de timbres metálicos al empezar, ni la kalimba (26).
+- **Sin tics de los cruces** (26). El clic de la tarjeta, el golpe y el roce granular están aprobados (26).
+- **Elige por oído,** en una página de escucha con opciones (26).
+
+## Utilería y lugares
+
+- **El diseño de T22c** está aprobado: el catálogo, la tierra, las tres maneras de hacer cada objeto y el orden. «Sí, lo apruebo» (28).
+- **La medida de la escena** en los nueve nudos que la piden: «Como lo propusiste está perfecto» (28).
+- **La calidad:** al ver el comedor de lejos, «la calidad y textura de los árboles y de la lona está muy de baja calidad» (28). Por eso la corteza y las lonas llevan texturas de verdad.
+- **Cada descarga** se le pide antes de bajarla. Las cinco de los pilotos se bajaron con su permiso (28). Las de los demás lugares, todavía no.
+- **La bandera** del asta es la de Costa Rica, la civil, sin el escudo (28).
+- **La pañoleta** la escaneó Gabriel (`entradas/_utileria/panoleta-431.jpg`, fuera de git): roja (175, 29, 32), con un ribete azul (33, 65, 129). Qué emblema lleva se decide al modelarla (28).
+- **Los colores de las lonas** los dejó a criterio de la sesión: el toldo arena (172, 152, 112), la tienda caqui y la lona de la leña café (28).
+- **Los árboles del comedor,** a 6,25 m, y **cada prusik,** a 25 cm de su esquina, hacia el árbol, con su anillo pasado por el ojal con una presilla de alondra (29).
+- **La repisa de la eslinga (29):**
+  - la escena empieza «con la tabla ya colgada»;
+  - «que el vídeo siga a la ficha»: los extremos se unen con un as de guía con su gaza alrededor del palo, y no con vueltas quietas. Puede estar ya atado, en una pose fija;
+  - sin respuesta todavía: de dónde llegan las tazas y la olla.
+- **La tierra sin sombra propia,** para que el brillo de la mesa no salte: con su permiso (29).
+
+## Motor
+
+- **El criterio del motor** (23): «lo más complejo para el mejor resultado». Cada fenómeno entra con una prueba física y, si cambia la imagen, con la página impresa.
+- **D11 Pila del motor de física (resuelta, 24 de noviembre de 2026):** `ipctk` (la barrera, la CCD aditiva con LBVH y el roce de IPC) con `numpy` y `scipy`, como en T14a. `numba` entra solo si la varilla resulta lenta, y Warp no se usa.
+- **La secuencia declarada manda:** si al asentar con el motor un paso cambia de secuencia, se corrige con la tensión o las manos, nunca cambiando la secuencia (23).
+- **La cuerda medida:** los datos de la cuerda salen de las que Gabriel midió y fotografió; aprobó la página el 25.
+- **El error en el video** (28): se ata, se marca con la ✗, se termina rápido y el nudo se usa hasta que falla. Después va el paso correcto, la ✓, y el bien hecho aguanta el mismo uso. Cada uno de los demás errores muestra su falla.
+- **El error del amarre cuadrado (29):** el video muestra la falla con la cuerda floja (`floja`), que el motor puede hacer con física, en vez de los ahorcados por encima. La ficha no cambia: su `error` sigue siendo `ahorcados-por-fuera`. En el video, ese error va con la ✗ y su paso correcto, sin la escena de usarlo hasta que falla. `empujar-el-palo` con los ahorcados por encima ya no hace falta. La sesión de T21e propone la forma exacta, y Gabriel la aprueba. Sin respuesta todavía: si, con la cuerda floja, el palo se corre o gira.
+- **La eslinga de andamio (29),** con cuerda real y fotos en `entradas/eslinga-de-andamio/fallas/`:
+  - con el seno por debajo: «Giró y se zafó». Las fotos sirven para el trazado de `error.terminado`;
+  - «Sola falla, lejos no»: `sola` se muestra con su falla. `lejos` no lleva escena de falla, y la sesión propone si sale de `otros` o si se muestra sin falla.
+- **El paso a paso de la eslinga** se arregla en el motor, sin tocar la especificación (28).
+- **El orden de la fase 5** (23): las pruebas de concepto, la implementación con los pilotos y, al final, los 36 a la vez, sin tandas.
+
+## Cómo se trabaja
+
+- **D5 Entorno (resuelta):** se trabaja desde la app de Claude con la computadora vinculada (la decisión de arquitectura 8, en el plan).
+- **De a una tarea,** con un punto de control que Gabriel revisa. Con código nuevo, la sesión propone el diseño y se detiene.
+- **Los borradores de nudos** van en sesiones aparte, una por nudo y cada una en su worktree, de dos o tres a la vez, no en subagentes (12). Con esfuerzo medio (15).
+- **Los modelos:** las plantillas y los anfitriones, con el grande; lo que solo lee, construye, compara, integra o publica, con uno más barato (22). La gestora, siempre con Opus: «siempre Opus» (29).
+- **Menos sesiones encadenadas** (22): lo corto, o lo que sigue a lo que una sesión ya tiene en contexto, se hace en esa sesión. Las terminadas e integradas se archivan.
+- **Mientras se itera,** solo las pruebas de lo que cambia; la suite entera, una vez, antes de integrar (29).
+- **Una sola sesión pesada a la vez** (29): el motor, Blender o la suite.
+- **La gestora (29):**
+  - integra y archiva sola lo que Gabriel ya aprobó, y abre sesiones de trabajo cuando un frente se destraba, solo para lo que ya está en el plan y aprobado, nunca para alcance nuevo;
+  - publicar y borrar siempre se los pide;
+  - además de ella, como mucho 1 sesión pesada y 2 livianas a la vez;
+  - con más de 5 pendientes de Gabriel en su fila, no abre nada nuevo y se lo dice;
+  - un parte al abrir cada sesión gestora, una línea cuando una sesión lo espera, y otra cuando se cierra un frente o pasa un punto de control;
+  - contesta las preguntas de las sesiones citando este archivo, después de que Gabriel lo revise; todo lo nuevo se lo trae en una línea, con su recomendación;
+  - los puntos de control se le presentan como «para pasarlo, tienes que ver o hacer X, aquí»;
+  - antes de mandar a dibujar algo que cambia una huella, junta los demás cambios que vuelven a dibujar lo mismo.
+- **El tablero** es una página privada en Claude, que se vuelve a publicar cada vez que cambia `tasks/estado.md` (29).
+- **Los archivos se separan por el ritmo con que cambian:** el plan, las tareas, las decisiones, el estado y el historial (29).
+- **Los idiomas:** las sesiones escriben siempre en español (29).
+- **La fase 6** espera: «Sí, que espere toda la fase 5» (29). La fase 5 va antes del libro (23).
+
+## Publicar
+
+- **D4 Hosting (resuelta):** GitHub Pages en la cuenta personal de Gabriel, con el repositorio público [`Gaboelc/nudos-431`](https://github.com/Gaboelc/nudos-431).
+  - La URL de cada visor es `https://gaboelc.github.io/nudos-431/<slug>/`.
+  - El nombre del repositorio queda en todos los QR, así que no se cambia.
+  - Que el repositorio sea público está bien mientras `entradas/` nunca entre a git (ya está excluida) y la tabla de probadores viva fuera del repositorio.
+- **El sitio lleva solo los nudos de `publicados.txt`** (11): publicar un nudo es agregarlo a esa lista.
+- **Solo con su permiso,** y solo con `scripts/publicar.sh`, desde un `main` limpio y subido.
+- **Dónde y cuándo se publican los videos en redes** lo decide Gabriel (24).
+- **El formato v1** de la especificación está congelado desde el 11; un cambio compatible sube la versión menor, y uno incompatible lleva su script de migración.
