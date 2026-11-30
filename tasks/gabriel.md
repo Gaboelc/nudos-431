@@ -10,15 +10,13 @@ Nada por ahora.
 
 - La comparación del viento con libuipc, Newton y OpenSimplex (`tasks/t/viento.md`).
 - Probar con cuerda las once frases por confirmar de las tres tandas: la vuelta de cornamusa, el adujado, el puño de mono, la cabeza de turco, el simple, el ocho, el ocho doble, el as de guía español, el arnés de hombre, el rizo y la presilla de alondra (`tasks/t/practica.md`). No detienen nada todavía.
-- Tu permiso para publicar las cinco fichas que cambian, cuando estén integradas (`tasks/t/amarre-flojo.md` y `tasks/t/t21e.md`).
-- La previa entera de los tres pilotos (ahí se confirman el color A, el ambiente, el viento en la lona y el crujido de la cuerda fuera del viento), y después, los tres en 4K y en vertical.
+- La previa del amarre y de la eslinga. La del as de guía, aprobada el 30 nov menos el firme al atar (2:10 a 2:26), que se corrige y la ves otra vez. Después, los tres en 4K y en vertical.
 
 ## Puede esperar
 
 Gabriel (29 nov): «está bien».
 
 - **Antes de los pilotos en 4K:** comprobar con cuerda real la falla del as de guía con la gaza al revés (`tasks/t/t21e.md`, el punto 7).
-- **La previa del as de guía otra vez,** cuando se vuelva a dibujar (`tasks/t/t22b.md`).
 - **La utilería** (`tasks/t/t22c.md`): las descargas de los demás lugares, y el emblema de la pañoleta (el bordado, la flor de lis con el 431, o el logo del libro).
 - **El texto de las fichas** de T5 (el ballestrinque), T6 (la vuelta de escota) y T6b (los tres nudos de T6b): revisarlo.
 - **Los números ABOK** por confirmar: el simple (46), el arnés de hombre (153), la silla de bombero (1100), el rizo (1402), el pescador (1414), el pescador doble (294), el constrictor (la sesión puso 1249 y la fuente dice 1188), el adujado (3089) y los amarres redondo y trípode, que quedaron sin número.
