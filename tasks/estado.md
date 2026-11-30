@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 30 nov de 2026, 8:06. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 30 nov de 2026, 8:07. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Todo lo de los pilotos está programado y aprobado: los errores y sus fallas, «En la práctica» con más presencia, el viento, la cocina, el color y la luz. Se está integrando; después vienen la voz y la previa de los tres.
 
@@ -73,16 +73,17 @@ Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la v
 
 | Sesión | Qué hace | Tipo | Id |
 |---|---|---|---|
-| «En la práctica» con más presencia | Agrega el pasto a `claude/integracion` y dibuja los 20 cuadros que confirman | Pesada, en la tarjeta | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
+| «En la práctica» con más presencia | Entregó los 20 cuadros, los 3 clips y la corrección de la orilla de la lona (2f81bb8); su último push es e8d286b | Quieta | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
 | Pruebas de librerías | Terminó el pasto más suave (4412444) | Quieta | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
 | El viento en el motor | Entregó el sonido del viento en la lona | Quieta | local_2c11faa2-a1b5-4667-94e6-8d0828f0c815 |
-| T21e: la repisa, el error de la eslinga y los cuerpos | Los modelos de la `referencia` de después, con la rama de integración | Pesada, en el procesador | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
+| T21e: la repisa, el error de la eslinga y los cuerpos | Dibuja las imágenes de la `referencia` de después (desde las 7:39) y corre `comparar` | Pesada, en la tarjeta | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
 
 La gestora: la que abrió Gabriel el 29 nov, 22:30.
 
 ## La fila de Gabriel (los primeros)
 
-1. Las mejoras 15 a 22, del motor, el render y la voz: ¿cuáles entran?
+1. Los 20 cuadros y los 3 clips que confirman.
+2. Las mejoras 15 a 22, del motor, el render y la voz: ¿cuáles entran?
 
 Cuando estén: la previa de los tres pilotos, la comparación con las tres librerías y tu permiso para publicar las cinco fichas. La fila entera está en `tasks/gabriel.md`.
 

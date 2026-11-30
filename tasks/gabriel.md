@@ -4,7 +4,10 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-1. **Las mejoras 15 a 22,** del motor, el render y la voz (`tasks/t/librerias.md`): ¿cuáles entran?
+1. **Los 20 cuadros y los 3 clips que confirman,** con el código de la integración: abre `D:\nudos\previas\cuadros-clave-2\index.html` y di si están bien.
+   - Recomendación: sí. Se ven tus tres respuestas de los cuadros clave y el pasto más suave («Sí a las tres» y «El más suave», 30 nov). En la página se ve también lo que se corrigió al dibujarlos: con el viento, la cuerda cortaba la orilla de la lona.
+   - Destraba: el dibujo de la previa. La integración sigue mientras los miras.
+2. **Las mejoras 15 a 22,** del motor, el render y la voz (`tasks/t/librerias.md`): ¿cuáles entran?
    - Recomendación: la 15, la 16, la 19, la 20, la 21 y la 22. La 20 y la 21, con una comparación a ciegas antes (de las mejoras del render «solo entra lo que se nota en el papel»: se decidió para la ficha, aquí se aplica al video). La 17 y la 18, no por ahora. Y sacar la matriz de banda, y PyPardiso solo en el toldo, porque al atar resolver es el 4 % del tiempo.
    - Destraba: la 19 conviene antes de la previa.
 
