@@ -4,7 +4,7 @@ Cada decisión que sigue vigente, con su fecha y con sus palabras si las hay («
 
 **Para qué sirve:** la gestora no contesta preguntas citándolo. Siempre le pregunta a Gabriel, con una recomendación basada en lo que dice aquí (Gabriel, 29).
 
-**Falta que Gabriel revise este archivo.** Hasta entonces, la recomendación lo aclara.
+Gabriel lo revisó el 29: «el documento está bien». Lo que se agrega después es lo que va contestando.
 
 ## Seguridad
 
@@ -114,7 +114,7 @@ Cada decisión que sigue vigente, con su fecha y con sus palabras si las hay («
 - **La repisa de la eslinga (29):**
   - la escena empieza «con la tabla ya colgada»;
   - «que el vídeo siga a la ficha»: los extremos se unen con un as de guía con su gaza alrededor del palo, y no con vueltas quietas. Puede estar ya atado, en una pose fija;
-  - sin respuesta todavía: de dónde llegan las tazas y la olla.
+  - las tazas y la olla: «que bajen de arriba», de fuera del cuadro, una tras otra.
 - **La tierra sin sombra propia,** para que el brillo de la mesa no salte: con su permiso (29).
 
 ## Motor
@@ -151,6 +151,7 @@ Cada decisión que sigue vigente, con su fecha y con sus palabras si las hay («
   - antes de mandar a dibujar algo que cambia una huella, junta los demás cambios que vuelven a dibujar lo mismo.
 - **El tablero** es una página privada en Claude, que se vuelve a publicar cada vez que cambia `tasks/estado.md` (29).
 - **Los archivos se separan por el ritmo con que cambian:** el plan, las tareas, las decisiones, el estado y el historial (29).
+- **La memoria** del proyecto no repite lo que ya está en git o en la skill `/gestora`: «Acepto tu recomendacion» (29).
 - **Los idiomas:** las sesiones escriben siempre en español (29).
 - **La fase 6** espera: «Sí, que espere toda la fase 5» (29). La fase 5 va antes del libro (23).
 

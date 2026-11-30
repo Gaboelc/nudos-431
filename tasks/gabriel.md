@@ -7,13 +7,6 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 1. **Atar el amarre cuadrado con la cuerda floja** y empujar el palo de arriba: ¿se corre o gira? Una foto o un video corto en `entradas/amarre-cuadrado/fallas/`.
    - Dónde: `tasks/t/t21e.md`, el punto 7 del diseño.
    - Destraba: la falla del amarre en el video (T21e).
-2. **De dónde llegan las tazas y la olla de la repisa.** Se recomienda que bajen de arriba, de fuera del cuadro, una tras otra.
-   - Dónde: `tasks/t/t21e.md`, al final de «La repisa de la eslinga».
-   - Destraba: el diseño de la repisa (T21e).
-3. **Revisar `docs/decisiones.md`:** que cada decisión diga lo que decidiste.
-   - Destraba: que las recomendaciones de la gestora se apoyen en lo que de verdad decidiste, y que se abran las sesiones que siguen.
-4. **Lo que está repetido entre `CLAUDE.md` y la memoria** (`MEMORY.md`): qué se quita de la memoria.
-   - Dónde: la propuesta, abajo, en «Lo repetido en la memoria».
 
 ## Cuando estén
 
@@ -38,11 +31,3 @@ Gabriel (29 nov): «está bien».
 - **El filtro 2,** en pausa desde el 9 nov: «todavía no voy a reactivar el filtro 2» (29 nov).
 - **T8, la cabeza de turco:** la dejó para el final.
 - **Una limpieza opcional:** los worktrees de las sesiones archivadas (`amazing-sammet-1fc865`, `epic-stonebraker-96724f`, `suspicious-jemison-a1a102`, y `main-ref` y `render-t22b` en la carpeta temporal), la carpeta vacía `.claude/worktrees/agent-a921c4dcccf93da88`, y en GitHub las ramas que ya están enteras en `main`: `claude/t21e-error-aplicacion-e7b22b`, `claude/competent-mestorf-950e81` y `claude/charming-engelbart-a77e97`. La rama remota `claude/amazing-sammet-1fc865` quedó con los commits de antes del rebase, con el mismo contenido que `main` (comprobado archivo por archivo). Las `poc/*` no están en `main`.
-
-## Lo repetido en la memoria
-
-La compara la gestora (29 nov); no se borró nada. Lo que propone:
-
-- **Quitar, porque ya está entero en git:** `borradores-esfuerzo-medio` (`CLAUDE.md` y `docs/decisiones.md`), `navegador-y-autoria` (`docs/entorno.md`), `practica-mas-presencia` y `decisiones-29-nov` (`docs/decisiones.md`, cuando lo revises), y `avisar-nueva-sesion`, que cambió con la gestora: ahora ella abre las sesiones.
-- **Quitar, porque quedó en la skill `/gestora`:** `publicar-drive`, `git-sin-force-push`, `archivar-rescatar` y `filtro-1-sin-cruces`.
-- **Dejar:** `guion-estilo`, `sonido-gustos` y `movimiento-gustos`, que tienen más detalle que las decisiones; `grupo-nombre-logo`, `worktree-scripts` y `referencias-pesadas`, que no están en otro lado.

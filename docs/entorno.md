@@ -15,6 +15,11 @@ El trabajo se hace desde la pestaña Code de la app de Claude, en la computadora
 - **Blender 5.2** está en `C:/Program Files/Blender Foundation/Blender 5.2/blender.exe`, y `nudos/blender.py` lo encuentra solo; `NUDOS_BLENDER` da otra ruta. Dibuja en la RTX 4070 con OptiX. La suite dibuja con three.js (`tests/conftest.py` pone `NUDOS_RENDER=threejs`) salvo `tests/test_blender.py`.
 - **Esta computadora no tiene Chrome:** `imprimir`, `ficha` y las pruebas que dibujan usan Edge con `NUDOS_CHROME="C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"`. Con `PYTHONUTF8=1`, la salida de `construir` no falla en Windows.
 
+- **Las imágenes de un mismo navegador salen idénticas;** entre Chrome y Edge pueden cambiar un poco. Una comparación píxel por píxel se hace con el mismo navegador antes y después. Sin `NUDOS_CHROME`, las pruebas que dibujan se saltan.
+- **`PYTHONUTF8=1`:** sin ella, en Windows, `construir` falla al final (el «≥» del resumen) si la salida va a un archivo o a una tubería. El modelo ya quedó guardado.
+- **Gabriel quiere todo en la carpeta de A:,** también el venv: uno en C: lo rechazó (10 nov).
+- **La configuración global de git** tiene el correo personal, y el repositorio es público: por eso el autor noreply va configurado en cada clon.
+
 ## Los procesos
 
 - **Construir usa todos los núcleos:** los pasos de un nudo, su error, su reverso y su apretado se relajan a la vez en procesos (`nudos/procesos.py`), con resultados idénticos byte a byte. `NUDOS_PROCESOS=1` vuelve a un solo proceso; `NUDOS_PROCESOS=n`, a n. El video prepara las mallas y arma con hasta 8 procesos, o menos si `NUDOS_PROCESOS` lo pide: con otras sesiones corriendo, el 4K se quedó sin memoria al armarse con 8 y se armó con `NUDOS_PROCESOS=2`. Un script que construya nudos protege su punto de entrada con `if __name__ == "__main__":`, porque en Windows los procesos arrancan con spawn; un script leído desde stdin construye en un solo proceso. La suite construye una sola vez, al empezar, todos los nudos de `modelado` o más (`modelos` en `tests/conftest.py`), casi siempre desde el caché de los modelos.
