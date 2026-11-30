@@ -460,7 +460,8 @@ TOMAS = {
         "junta-cerca": {"junta": (0.0, 0.0, 2.0), "dist": 62.0, "elev": 30.0, "giro": 22.0, "alto": 1.25},
         "junta-hueco": {"junta": (0.0, 0.0, 2.5), "dist": 58.0, "elev": 20.0, "giro": 48.0, "alto": 1.25},
         "costado": {"mira": (-8.0, 0.0, 44.0), "pos": (-205.0, 215.0, 118.0), "alto": 1.7},
-        "mesa": {"mira": (90.0, 0.0, 40.0), "pos": (-160.0, -619.0, 302.0), "alto": 1.5},
+        # Con el sol detrás, como el costado: de frente a él la mesa se veía negra (los cuadros clave, 30 nov).
+        "mesa": {"mira": (85.0, -20.0, 45.0), "pos": (-365.0, 275.0, 205.0), "alto": 1.5},
         # Con el sol detrás y por la esquina de la pata 3, entre la mesa y la repisa (y = 235). Cabe la olla
         # grande entera, que con su tapa llega a z = 141.
         "carga": {"mira": (-38.0, 24.0, 96.0), "pos": (-98.0, 118.0, 102.0), "alto": 1.6},
@@ -470,16 +471,19 @@ TOMAS = {
         "cocina": {"mira": (-6.0, 24.0, 66.0), "pos": (-325.0, 275.0, 168.0), "alto": 1.6},
         # La repisa: en la punta derecha, donde el firme sube por delante (−y) y el chicote por detrás.
         # `tabla`: desde el centro de la tabla colgada, que T22c baja a 48 cm del palo; `palo`, desde el suyo.
-        "repisa": {"tabla": (0.0, 0.0, 22.0), "pos": (120.0, -235.0, 30.0), "alto": 2.0},
-        "repisa-cerca": {"tabla": (30.0, 0.0, 18.0), "pos": (95.0, -125.0, 26.0), "alto": 1.9},
-        "delante": {"tabla": (52.0, 0.0, 9.0), "pos": (70.0, -68.0, 22.0), "alto": 1.25},
+        # El sol viene de +y y de −x: desde −y la cuerda, que es negra, se veía como una silueta (los cuadros
+        # clave, 30 nov). Van del lado del sol, por la punta derecha, con la mesa a la izquierda y no detrás; la
+        # de «por delante», desde adentro, con la luz de lado.
+        "repisa": {"tabla": (0.0, 0.0, 20.0), "pos": (205.0, 150.0, 42.0), "alto": 2.0},
+        "repisa-cerca": {"tabla": (30.0, 0.0, 18.0), "pos": (150.0, 105.0, 28.0), "alto": 1.9},
+        "delante": {"tabla": (52.0, 0.0, 9.0), "pos": (-20.0, -85.0, 20.0), "alto": 1.25},
         "adentro": {"tabla": (54.0, 0.0, 9.0), "pos": (-14.0, -6.0, 24.0), "alto": 1.25},
-        "atras": {"tabla": (52.0, 0.0, 10.0), "pos": (66.0, 70.0, 3.0), "alto": 1.25},
+        "atras": {"tabla": (52.0, 0.0, 10.0), "pos": (112.0, 52.0, 8.0), "alto": 1.25},
         "arriba": {"palo": (54.0, 0.0, -9.0), "pos": (100.0, 70.0, -31.0), "alto": 1.25},
-        "punta": {"tabla": (53.0, 0.0, 12.0), "pos": (108.0, -42.0, 22.0), "alto": 1.25},
-        "repisa-media": {"tabla": (4.0, 0.0, 16.0), "pos": (42.0, -165.0, 30.0), "alto": 2.4},
-        # Por encima de la mesa, que queda debajo del cuadro con sus ollas.
-        "cocina-repisa": {"tabla": (-6.0, 0.0, 40.0), "pos": (-120.0, -345.0, 68.0), "alto": 1.6},
+        "punta": {"tabla": (53.0, 0.0, 12.0), "pos": (104.0, 48.0, 22.0), "alto": 1.25},
+        "repisa-media": {"tabla": (4.0, 0.0, 16.0), "pos": (170.0, 130.0, 34.0), "alto": 2.4},
+        # La repisa y, a la izquierda, la mesa con sus ollas.
+        "cocina-repisa": {"tabla": (-6.0, 0.0, 40.0), "pos": (355.0, 240.0, 85.0), "alto": 1.6},
     },
 }
 
