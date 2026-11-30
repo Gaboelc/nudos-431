@@ -309,19 +309,19 @@ def errores(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = Fa
 # «En la práctica» con el motor (T21e) y la utilería (T22c), guardada
 # --------------------------------------------------------------------------
 CODIGO_PRACTICA = ("nudos/practica.py", "nudos/utileria.py", "nudos/diagnostico.py")
-# Lo del toldo y su viento, que solo usa la escena del as de guía: cambiarlo no vuelve a atar la mesa ni
-# la repisa.
-CODIGO_TOLDO = ("nudos/toldo.py", "nudos/fisica/tela.py", "nudos/fisica/viento.py", "nudos/fisica/conjunto.py",
-                "nudos/fisica/acoplado.py")
+# La del toldo y su viento, que es la del as de guía: cambiarlos no vuelve a atar la mesa ni la repisa, y
+# cambiar la utilería no vuelve a atar el toldo (56 min), porque su motor no la usa.
+CODIGO_TOLDO = ("nudos/practica.py", "nudos/diagnostico.py", "nudos/toldo.py", "nudos/fisica/tela.py",
+                "nudos/fisica/viento.py", "nudos/fisica/conjunto.py", "nudos/fisica/acoplado.py")
 
 
-def codigo_practica() -> str:
+def codigo_practica(escena: str | None = None) -> str:
     """La huella del código de «En la práctica»: la del atado (`codigo_atar`: el cierre de nudos/animar.py,
-    con el motor) y la de nudos/practica.py, los lugares de la utilería y el diagnóstico que usa. El toldo
-    suma CODIGO_TOLDO. No es la del cierre entero de nudos/practica.py: por sus importaciones ese cierre llega al
+    con el motor) y la de nudos/practica.py, los lugares de la utilería y el diagnóstico que usa; la del
+    toldo, CODIGO_TOLDO. No es la del cierre entero de nudos/practica.py: por sus importaciones ese cierre llega al
     video y al montaje, y a las variables de los recursos y de las entradas, y cada cambio del montaje
     volvía a atar «En la práctica» (51 min en el as de guía)."""
-    return _huella(codigo_atar(), _codigo(*CODIGO_PRACTICA))
+    return _huella(codigo_atar(), _codigo(*(CODIGO_TOLDO if escena == "toldo" else CODIGO_PRACTICA)))
 
 
 def practica(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = False) -> dict | None:
@@ -348,9 +348,8 @@ def practica(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = F
     P = poses_atado(modelo)
     # De la aplicación, solo la escena: la voz y el título no cambian lo que hace el motor, y con ellos en la
     # huella cambiar una palabra volvía a atarla (51 min en el as de guía).
-    huella = _huella(*[p.puntos for p in P], ap.escena, codigo_practica(),
-                     *([_codigo("nudos/repisa.py")] if repisa else []),
-                     *([_codigo(*CODIGO_TOLDO)] if ap.escena == "toldo" else []))
+    huella = _huella(*[p.puntos for p in P], ap.escena, codigo_practica(ap.escena),
+                     *([_codigo("nudos/repisa.py")] if repisa else []))
     dest = carpeta_cuadros(spec.slug)
     carpeta = dest / "practica"
     ruta_huella = carpeta / "huella.txt"

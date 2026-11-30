@@ -297,10 +297,25 @@ def test_la_camara_de_la_previa_mira_el_nudo_en_el_viento():
     assert list(cerca) == [True, False, False, False, True, False]
 
 
-def test_las_huellas():
-    """Lo del toldo no está en la huella de la mesa ni de la repisa, y sus archivos existen."""
+def test_las_huellas(monkeypatch):
+    """Cambiar el viento no vuelve a atar la mesa ni la repisa, y cambiar la utilería no vuelve a atar el
+    toldo; lo que comparten, sí."""
     from nudos import RAIZ
     assert all((RAIZ / p).exists() for p in (*video.CODIGO_TOLDO, *video.CODIGO_PRACTICA))
-    assert not set(video.CODIGO_TOLDO) & set(video.CODIGO_PRACTICA)
     for n in ("toldo.py", "fisica/tela.py", "fisica/viento.py", "fisica/conjunto.py", "fisica/acoplado.py"):
-        assert f"nudos/{n}" in video.CODIGO_TOLDO
+        assert f"nudos/{n}" in video.CODIGO_TOLDO and f"nudos/{n}" not in video.CODIGO_PRACTICA
+    assert set(video.CODIGO_TOLDO) & set(video.CODIGO_PRACTICA) == {"nudos/practica.py", "nudos/diagnostico.py"}
+    monkeypatch.setattr(video, "codigo_atar", lambda: "atar")
+    monkeypatch.setattr(video, "_codigo", lambda *rutas: " ".join(sorted(rutas)))
+    toldo, mesa = video.codigo_practica("toldo"), video.codigo_practica("mesa-de-campamento")
+    assert toldo != mesa and video.codigo_practica("repisa-colgante") == mesa == video.codigo_practica()
+
+
+def test_el_motor_del_toldo_no_usa_la_utileria():
+    """La utilería no está en su huella: en lo que sí está, solo la nombra la mesa (`practica.armar_mesa`)."""
+    import inspect
+
+    from nudos import RAIZ
+    importa = {p: (RAIZ / p).read_text(encoding="utf-8").count("utileria import") for p in video.CODIGO_TOLDO}
+    assert importa.pop("nudos/practica.py") == inspect.getsource(P.armar_mesa).count("utileria import") == 1
+    assert set(importa.values()) == {0}
