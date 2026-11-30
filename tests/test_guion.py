@@ -120,7 +120,7 @@ def test_los_nudos_con_guion_lo_tienen_completo():
             continue
         spec = cargar(ruta.stem)
         assert G.problemas(spec) == [], ruta.stem
-        assert all(o.voz and o.falla for o in spec.error.otros), ruta.stem
+        assert all(o.voz and (o.falla or o.uso == "ninguno") for o in spec.error.otros), ruta.stem
         escenas.setdefault(spec.video.aplicacion.escena, []).append(ruta.stem)
     assert set(PILOTOS) <= {s for nudos in escenas.values() for s in nudos}
     assert all(len(nudos) == 1 for nudos in escenas.values()), escenas

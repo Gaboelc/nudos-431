@@ -236,13 +236,62 @@ def construir_error(spec: Spec) -> tuple[Resultado | None, list[str]]:
         g = geometria(spec)
     except TrazadoError as err:
         return None, [f"Error común: {err}"]
-    c = g.cuerda(e.variante)
     previo = spec.pasos[e.paso - 2].hasta if e.paso > 1 else None
     try:
-        r = construir_paso(e.paso, g, c, spec.pasos[e.paso - 1].hasta, previo)
+        r = construir_variante(e.variante, e.paso, g, spec.pasos[e.paso - 1].hasta, previo)
     except TrazadoError as err:
         return None, [f"Error común: {err}"]
     return r, [f"Error común: {f}" for f in r.fallas]
+
+
+def construir_variante(variante: str, n: int, g, hito: str, previo: str | None) -> Resultado:
+    """El paso n de una variante del método (el error común, o el que se ve con «otro error»): la cuerda
+    que traza la plantilla o, si es `floja`, la del bien hecho con holgura (`construir_flojo`)."""
+    from .floja import NOMBRE
+    if variante == NOMBRE:
+        return construir_flojo(n, g, g.cuerda(), hito, previo)
+    return construir_paso(n, g, g.cuerda(variante), hito, previo)
+
+
+def construir_flojo(n: int, g, c, hito: str, previo: str | None) -> Resultado:
+    """El paso n de un amarre flojo (nudos/plantillas/floja.py): la cuerda del bien hecho, relajada y
+    con holgura, con los mismos cruces. Cada punto lleva la zona del punto del bien hecho de donde viene.
+    Con el motor, además, se asienta sin tensión de atado, con las dos puntas sostenidas: se acomoda con
+    su peso. Si así dejara de cumplir, queda la que dio la holgura."""
+    from .floja import inflar
+    t, X, h, s_ctrl, zonas, secuencia, quietos, solido, penetracion = _trazado(n, g, c, hito, previo)
+    s_fin = float(s_ctrl[t.fin])
+    s_ini = 0.0 if t.inicio is None else float(s_ctrl[t.inicio])
+    hitos = {k: float(s_ctrl[i]) for k, i in c.c.hitos.items() if i <= t.fin}
+    X0 = relajar(X, h, anfitrion=solido, gravedad=np.zeros(len(X), bool), pasadas_largo=PASADAS_LARGO,
+                 quietos=quietos)
+    if not any(k.startswith("vuelta-") for k in hitos):
+        Y, de = X0, np.arange(len(X0), dtype=float)       # el comienzo: igual que el bien hecho
+    else:
+        Y, de = inflar(X0, h, hitos, s_fin, solido, quietos, getattr(g.plantilla, "tipo", ""))
+    zn = zonas_materiales(de, zonas)
+    en = lambda s: float(np.interp(s / h, de, np.arange(len(de))) * h)   # noqa: E731
+
+    def medido(Z, limites=None):
+        r = _resultado(n, Z, h, secuencia, (en(s_ini), en(s_fin)), buscar=lambda Q: g.buscar(Q, h, zn, t),
+                       medir=_medir(n, solido, penetracion), limites=limites)
+        r.giro = t.giro
+        return r
+
+    r = medido(Y)
+    from ..fisica import usar_motor
+    if not usar_motor():
+        return r
+    from ..fisica.asentar import asentar_paso
+    from ..libre import LIMITES_MOTOR
+    q = None if quietos is None else quietos[np.clip(np.round(de).astype(int), 0, len(quietos) - 1)]
+    try:
+        Z = asentar_paso(Y, h, None, solido, tension=np.zeros(len(Y)), chicote=True, nodos_mano=1, quietos=q,
+                         separada=True).X
+    except TrazadoError:
+        return r
+    m = medido(Z, LIMITES_MOTOR)
+    return r if m.fallas and not r.fallas else m
 
 
 def construir_paso(n: int, g, c, hito: str, previo: str | None, tension: str = "ajustada") -> Resultado:

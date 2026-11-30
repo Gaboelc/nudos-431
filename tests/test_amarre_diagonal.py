@@ -290,7 +290,15 @@ def test_los_cruces_coinciden_con_el_metodo(modelo):
         assert r.secuencia == r.esperada == numerada(c.secuencias[hasta]), r.n
     assert len(modelo.pasos[-1].secuencia) // 2 == cruces(3, 3) == 75
     e = modelo.error
-    assert e.secuencia == e.esperada == numerada(la_cuerda(POR_FUERA).secuencias["ahorcados"])
+    assert e.secuencia == e.esperada == numerada(c.secuencias["ahorcados"])   # el amarre flojo
+
+
+def test_la_variante_de_los_ahorcados_por_fuera_se_construye(modelo):
+    """La que va como «otro error»."""
+    from nudos.plantillas.pasos import construir_variante, geometria
+    r = construir_variante(POR_FUERA, 6, geometria(modelo.spec), "ahorcados", "ahorcado-1")
+    assert r.fallas == []
+    assert r.secuencia == r.esperada == numerada(la_cuerda(POR_FUERA).secuencias["ahorcados"])
 
 
 def test_cada_paso_resalta_lo_que_agrega(modelo):

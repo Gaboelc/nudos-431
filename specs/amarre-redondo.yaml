@@ -174,33 +174,44 @@ pasos:
       debajo de la diagonal, entre las dos vueltas. Tira del chicote para apretar, y listo.
     hasta: cierre
 
-# El error con imagen lo construye la plantilla: la cuerda va directo al ballestrinque de
-# cierre, sin ahorcados. Va junto al paso 6, con el mismo encuadre.
+# El error más común de los cuatro amarres (Gabriel, 29 nov de 2026): el amarre flojo. Lo construye la
+# plantilla con la cuerda del bien hecho, separada de los palos (nudos/plantillas/floja.py).
 error:
-  paso: 6
-  variante: sin-ahorcados
-  titulo: Sin ahorcados
+  paso: 5
+  variante: floja
+  titulo: El amarre flojo
   texto: >-
-    Fuiste directo al ballestrinque de cierre, así que nada aprieta las vueltas y los palos se
-    corren. Antes de cerrar, pasa los ahorcados entre los dos palos, alrededor de las vueltas.
+    Soltaste la cuerda entre una vuelta y otra: quedan huecos entre la cuerda y los palos, y un
+    palo se corre y gira contra el otro, aunque todo esté en su lugar. Mantenla tensa de
+    principio a fin y tira fuerte en cada vuelta y en cada ahorcado.
   voz: >-
-    El error más común está en el cierre: ir directo al ballestrinque, sin dar los ahorcados.
-    Nada aprieta las vueltas, y los palos se corren. Antes de cerrar, pasa los ahorcados entre
-    los dos palos, alrededor de las vueltas.
-  # Lo que se ve en el video (T22): el nudo terminado con el error y lo que le pasa al usarlo.
+    El error más común es dejar el amarre flojo. Si sueltas la cuerda entre una vuelta y otra,
+    quedan huecos, y un palo se corre y gira contra el otro. Mantenla tensa de principio a fin,
+    y tira fuerte en cada vuelta y en cada ahorcado.
+  # Lo que se ve en el video (T22): el amarre flojo y lo que le pasa al usarlo.
   falla: >-
-    El amarre se cierra sin ahorcados, y se tira de un palo a lo largo: las vueltas están flojas
-    y el palo se corre respecto al otro. Después, el amarre bien hecho no se mueve con el mismo
-    tirón.
+    Se tira de un palo a lo largo: con el amarre flojo, se corre respecto al otro. Después, el
+    amarre bien hecho no se mueve con el mismo tirón.
   otros:
+    - titulo: Sin ahorcados
+      texto: >-
+        Fuiste directo al ballestrinque de cierre, así que nada aprieta las vueltas y los palos
+        se corren. Antes de cerrar, pasa los ahorcados entre los dos palos, alrededor de las
+        vueltas.
+      voz: >-
+        Otro error es ir directo al ballestrinque de cierre, sin dar los ahorcados. Nada aprieta
+        las vueltas, y los palos se corren. Antes de cerrar, pasa los ahorcados entre los dos
+        palos, alrededor de las vueltas.
+      # Sin escena de falla (v1.16): se ve la variante quieta, con la ✗, y el paso correcto.
+      variante: sin-ahorcados
+      uso: ninguno
     - titulo: Un solo amarre para alargar un palo
       texto: >-
         Con un solo amarre, los dos palos giran uno sobre el otro, como una tijera. Para
         alargar un palo, átalos con dos amarres, uno en cada punta de la parte en que se juntan.
       voz: >-
-        Otro error es alargar un palo con un solo amarre: los dos palos giran uno sobre el otro.
-        Para alargar un palo, átalos con dos amarres, uno en cada punta de la parte en que se
-        juntan.
+        Y no alargues un palo con un solo amarre: los dos palos giran uno sobre el otro. Átalos
+        con dos amarres, uno en cada punta de la parte en que se juntan.
       falla: >-
         Con un solo amarre, se empuja la punta de un palo: los dos palos giran uno sobre el
         otro, alrededor del amarre.
