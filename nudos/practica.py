@@ -986,7 +986,8 @@ def aplicacion(spec, modelo):
 #    medio giro (un giro, no un espejo), con las patas hacia −y; se para y corre hasta su lugar.
 # 3. Los travesaños cortos suben de la tierra a su altura afuera de la mesa y entran de costado, por
 #    debajo de los largos, y se atan sus dos juntas a la vez.
-# 4. Las tablas del tablero, una tras otra, desde una pila; y las ollas y la taza.
+# 4. Las tablas del tablero, una tras otra, desde una pila; y las ollas y la taza, que bajan de fuera
+#    del cuadro, también una tras otra, con la mesa cargada un momento al final.
 RAPIDO = 6              # las juntas que siguen a la pata explicada se atan esto más rápido
 PARARSE = 2.0           # s: un costado que se para
 CORRER = 2.0            # s: el segundo costado, parado, hasta su lugar
@@ -996,8 +997,11 @@ TABLA = 0.8             # s: cada tabla
 ENTRE_TABLAS = 0.25     # s: entre una tabla y la siguiente
 SOBRE_MESA = 115.0      # d: las tablas y las ollas pasan a esta altura, sobre los travesaños largos
 TABLAS_POR_CAPA = 8     # las tablas esperan en una pila de capas de esto
-OLLAS_X = (-95.0, -60.0, -35.0)   # d: dónde esperan las ollas y la taza, junto a la pila de tablas (x de −16 a 16)
-QUIETO_MESA = 0.5       # s al final, con la mesa armada
+OLLA = 1.5              # s: cada cosa que se apoya en la mesa
+ENTRE_OLLAS = 0.4       # s: entre una y la siguiente
+OLLAS_ARRIBA = 150.0    # d: baja derecho desde esto por encima de su lugar
+OLLAS_ESPERAN = 20000.0 # d: y hasta que le toca, espera lejos, arriba: ni ella ni su sombra se ven
+QUIETO_MESA = 3.0       # s al final, con la mesa cargada
 
 
 def _T(v) -> np.ndarray:
@@ -1077,6 +1081,15 @@ def seguidos(tramos, n_pasos: int, h: float) -> tuple[list, list | None, dict, l
     return X, (visible if hay_visible else None), fases, fallas
 
 
+def cosas_de_la_mesa(cocina) -> list[str]:
+    """Las ollas y las tazas que van en la mesa, en el orden en que se apoyan: el de la cocina, y las
+    grandes (de más de 30 cm) al final. Las de la repisa no están sobre la mesa."""
+    x, y = np.abs([o.datos["a"][:2] for o in cocina.objetos if o.nombre.startswith("pata-")]).max(axis=0)
+    cosas = [o for o in cocina.objetos if o.tipo in ("olla", "taza")
+             and abs(o.datos["en"][0]) <= x and abs(o.datos["en"][1]) <= y]
+    return [o.nombre for o in sorted(cosas, key=lambda o: 2 * o.datos["r"] * 0.8 > 30.0)]
+
+
 def armar_mesa(spec, X, visible, fases_pata, fallas_pata) -> Mesa:
     """La mesa que se arma alrededor del amarre de la pata explicada (`atar_pata`)."""
     from .anfitrion import Cruz
@@ -1115,7 +1128,14 @@ def armar_mesa(spec, X, visible, fases_pata, fallas_pata) -> Mesa:
     tablas.sort(key=lambda n: int(n.split("-")[1]))
     paso_tabla, una = int(round(ENTRE_TABLAS * FPS)), int(round(TABLA * FPS))
     t["tablero"] = (f, f + paso_tabla * (len(tablas) - 1) + una); f = t["tablero"][1]
-    t["ollas"] = (f, f + llegar); f = t["ollas"][1]
+    # Lo que se apoya en la mesa, una cosa tras otra: cada una con su fase, dentro de «ollas».
+    ollas = cosas_de_la_mesa(cocina)
+    una_olla, entre_ollas = int(round(OLLA * FPS)), int(round(ENTRE_OLLAS * FPS))
+    t["ollas"] = (f, f + len(ollas) * una_olla + max(0, len(ollas) - 1) * entre_ollas)
+    for nombre in ollas:
+        t[nombre] = (f, f + una_olla)
+        f += una_olla + entre_ollas
+    f = t["ollas"][1]
     F = f + int(round(QUIETO_MESA * FPS)) + 1
 
     def u_en(fr, a, b):
@@ -1169,15 +1189,12 @@ def armar_mesa(spec, X, visible, fases_pata, fallas_pata) -> Mesa:
         a = t["tablero"][0] + paso_tabla * j
         puntos = [tuple(en_pila), (en_pila[0], en_pila[1], SOBRE_MESA), (fin[0], fin[1], SOBRE_MESA), tuple(fin)]
         mov[nombre] = llega(fin, puntos, a, a + una)
-    # Las ollas y la taza: de la tierra a la mesa. Esperan a la izquierda de la pila de tablas, en el
-    # orden en que quedan en la mesa (de −x a +x), para que sus caminos no se crucen en el aire.
-    for j, nombre in enumerate(n for n in ("olla-1", "olla-2", "taza-1") if any(o.nombre == n for o in cocina.objetos)):
-        o = cocina.objeto(nombre)
-        fin = np.asarray(o.datos["en"], float)
-        desde = np.array([OLLAS_X[j], pila[1], 0.0])
-        puntos = [tuple(desde), (desde[0], desde[1], SOBRE_MESA + 10), (fin[0], fin[1], SOBRE_MESA + 10), tuple(fin)]
-        a, b = t["ollas"]
-        mov[nombre] = llega(fin, puntos, a, b)
+    # Las ollas y la taza: bajan derecho, de fuera del cuadro a su lugar en la mesa.
+    for nombre in ollas:
+        fin = np.asarray(cocina.objeto(nombre).datos["en"], float)
+        a, b = t[nombre]
+        mov[nombre] = llega(fin, [tuple(fin + (0.0, 0.0, OLLAS_ARRIBA)), tuple(fin)], a, b)
+        mov[nombre][:a, 2, 3] = OLLAS_ESPERAN
 
     # Las juntas: su matriz en cada cuadro y el cuadro del amarre que muestra.
     orden = {0: t["pata explicada"][0], 2: t["la otra pata"][0],
