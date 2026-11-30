@@ -158,8 +158,6 @@ def main(argv=None) -> int:
     pm = ordenes.add_parser("prueba-musica", help="las demos de la música de T23: el instrumento del "
                                                   "motivo y las cinco canciones, en revision/musica/")
     pm.add_argument("--cancion", help="solo esa canción (fogata, sendero, rocio, lumbre o amanecer)")
-    ordenes.add_parser("prueba-apoyo", help="la página para elegir por oído el sonido de lo que se apoya en «En la "
-                                            "práctica» (las ollas y las tazas en la madera), en revision/apoyo/")
     pz = ordenes.add_parser("prueba-mezcla", help="la prueba de la mezcla de T23c: la previa de cada "
                                                   "piloto con la pista nueva, en revision/sonido/")
     pz.add_argument("slugs", nargs="*", help="los nudos (por omisión, los dos pilotos de T17)")
@@ -222,11 +220,6 @@ def main(argv=None) -> int:
             from .prueba_sonido import prueba_voz
             sys.stdout.reconfigure(line_buffering=True)      # el avance de los modelos, al momento
             print(f"Prueba de voz en {prueba_voz(args.proveedor)}")
-            return 0
-        if args.orden == "prueba-apoyo":
-            from .apoyo import prueba_apoyo
-            sys.stdout.reconfigure(line_buffering=True)
-            print(f"Página de escucha en {prueba_apoyo()}")
             return 0
         if args.orden == "prueba-musica":
             from .prueba_sonido import prueba_musica
