@@ -28,6 +28,8 @@ Al 29 nov de 2026, 23:45. Lo edita solo la gestora, y al cerrar lo pone al día,
 
 ## Los frentes abiertos
 
+T21e, el amarre flojo, «más presencia» y el viento entran a `main` en una sola corrida (Gabriel, 29 nov: «No, todo junto»). El viento marca el ritmo. Se usa en 8 de las 36 escenas, y en otras 6 podría.
+
 | Frente | Archivo | Sesión | Lo que lo bloquea |
 |---|---|---|---|
 | El motor: la repisa, el error de la eslinga y los cuerpos | `tasks/t/t21e.md` | Abierta: programa, sin corridas largas | El motor, que hoy usa el viento. A `main` entra en una sola corrida |

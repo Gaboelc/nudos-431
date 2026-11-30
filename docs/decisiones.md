@@ -130,7 +130,7 @@ Gabriel lo revisó el 29: «el documento está bien». Lo que se agrega después
 - **La eslinga de andamio (29),** con cuerda real y fotos en `entradas/eslinga-de-andamio/fallas/`:
   - con el seno por debajo: «Giró y se zafó». Las tres fotos `seno-por-debajo` muestran la bien hecha, y Gabriel lo confirmó: «Las fotos son de otra». La que giró y se zafó sí tenía el error, así que su falla queda comprobada, y el trazado de `error.terminado` sale de la ficha;
   - «Sola falla, lejos no»: con una sola eslinga la tabla «Se inclinó», así que el texto que dice que se voltea se corrige. `lejos` sale de la ficha, de la voz y del video: «Sí, todo».
-- **El viento (29):** «me encantó la idea del viento, quiero meterle esfuerzo a eso en el motor, que quede muy bien». Tiene su propia tarea (`tasks/t/viento.md`).
+- **El viento (29):** «me encantó la idea del viento, quiero meterle esfuerzo a eso en el motor, que quede muy bien». Tiene su propia tarea (`tasks/t/viento.md`). Entra a `main` en una sola corrida con T21e, el amarre flojo y «más presencia», aunque los haga esperar: se le propuso separarlo, y eligió «No, todo junto» (29).
 - **El paso a paso de la eslinga** se arregla en el motor, sin tocar la especificación (28).
 - **El orden de la fase 5** (23): las pruebas de concepto, la implementación con los pilotos y, al final, los 36 a la vez, sin tandas.
 
