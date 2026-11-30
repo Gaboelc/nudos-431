@@ -31,8 +31,8 @@ from dataclasses import replace
 import numpy as np
 
 from .fisica.calidad import largo, medir
-from .fisica.conjunto import (INTERNO, Conjunto, ContactoCuerda, ContactoTela, Corrida, PiezaCuerda, PiezaLona,
-                              Suelo, Union, comprobar, correr, separados)
+from .fisica.conjunto import (INTERNO, RAYLEIGH_CUERDA, Conjunto, ContactoCuerda, ContactoTela, Corrida, PiezaCuerda,
+                              PiezaLona, Suelo, Union, comprobar, correr, separados)
 from .fisica.contacto import DHAT, DMIN
 from .fisica.materiales import CUERDA_8MM
 from .fisica.tela import CELDAS, GROSOR, LADO, Lona, deformable, malla
@@ -70,8 +70,8 @@ DOBLADO_Y = 40.0               # d: el toldo doblado espera en la tierra con el 
 ALTO_LLEVAR = 300.0            # d: las manos lo llevan a esta altura, por encima de la cumbrera
 TIEMPOS = {"levantar": 3.0, "llevar": 1.5, "extender": 2.5, "posar": 0.5, "bajar": 3.0, "tensar": 2.5, "quieto": 1.5}
 K_MANO, MANO_PUNTA, MANO_LADO = 100.0, 60.0, 30.0   # N/d y N: las manos de las puntas del doblez y las de los lados
-INTERNO_MANOS = 0.020          # s: la lona, en las manos, con más freno que en el viento: con menos, al apoyarse
-                               # en la cumbrera algún vértice tiembla
+INTERNO_MANOS, RAYLEIGH_POSAR = 0.020, 0.010   # s: la lona en las manos y la cuerda en que se apoya, con más
+                               # amortiguación que en el viento: con menos, al apoyarse alguna parte tiembla
 PRUSIK_DIST = 31.25            # d: del ojal de la esquina al prusik, hacia su árbol (25 cm; Gabriel, 29 nov)
 K_ANILLO, ANILLO_FLOJO, ANILLO_N = 250.0, 200.0, 30.0   # N/d, d y N
 K_OJAL, LADO_N, LADO_FLOJO = 400.0, 26.0, 2.0   # N/d y N: la cuerda de un lado en su ojal, con lo que
@@ -418,6 +418,7 @@ class Toldo:
         """Las manos bajan la lona sobre la cumbrera, con la cuerda que ya la siente: las puntas del doblez,
         cada una a PRUSIK_DIST de su prusik, y las esquinas de los lados, hacia (0, ±ESQUINA_LADO, ALTO_LADO)."""
         c = self.c
+        self.cuerda.rayleigh = RAYLEIGH_POSAR
         base = c.agregar(self.lona, self.sola.x, self.sola.v).start
         for u in self.manos.values():
             u.i += base
@@ -484,7 +485,7 @@ class Toldo:
                 un.L -= 5.0 * float(np.clip(1 - un.fuerza(c.x) / ANILLO_N, -1, 1)) * jala * dt
         self._correr("tensar el toldo", dura, antes)
         c.uniones = [u for u in c.uniones if u not in self.manos.values()]
-        self.lona.interno = INTERNO
+        self.lona.interno, self.cuerda.rayleigh = INTERNO, RAYLEIGH_CUERDA
         self._correr("tensar el toldo", TIEMPOS["quieto"])
         x = c.x[self.lona.nodos]
         self.medidas["esquinas"] = {f"ojal-{k}": [round(float(v), 1) for v in x[self.ojales[k]]] for k in range(4)}

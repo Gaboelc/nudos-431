@@ -32,6 +32,15 @@ GIRO_MAX = math.radians(0.5)   # lo que un cuerpo gira, como mucho, en una itera
 K_APOYO = 400.0           # N/d: la rigidez de cada apoyo
 FRENO_APOYO = 0.02        # N·s/d: lo que frena de costado cada apoyo que toca
 FRENO = 0.02              # N·s/d: el aire, para que un cuerpo suelto no se quede meciendo
+ARRANCA = 0.3             # s: con `arranca`, al empezar todo va frenado y se suelta de a poco: la pose de la
+VISC_ARRANCA = 0.1        # que se parte no trae la tensión del atado, y sin esto se acomoda de golpe en un
+FRENO_ARRANCA = 5.0       # cuadro (N·s/d por nodo de la cuerda, y por incógnita de cada cuerpo)
+
+
+def soltado(t: float, arranca: float) -> float:
+    """Cuánto del freno del comienzo queda en el tiempo t: de 1 a 0 en `arranca` s (0, sin freno)."""
+    u = min(max(t / arranca, 0.0), 1.0) if arranca > 0 else 1.0
+    return 1.0 - u * u * (3.0 - 2.0 * u)
 
 
 def _cruz(w) -> np.ndarray:
@@ -112,6 +121,7 @@ class Cuerpo:
         self.suelo = float(suelo)
         self.empujes = list(empujes)
         self.freno = float(freno)
+        self.arranca = 0.0                  # s: el freno del comienzo, que pone `mover`
         self.topes = topes or {}            # incógnita → (desde, hasta) del total, en d o radianes
         self.R, self.p = np.eye(3), np.zeros(3)       # del cuerpo: X = pivote0 + p + R (X0 − pivote0)
         self.v = np.zeros(self.n)
@@ -172,7 +182,7 @@ class Cuerpo:
             M[:self.nt, self.nt:] = self.masa * self.corre @ J[:, self.nt:]
             M[self.nt:, :self.nt] = M[:self.nt, self.nt:].T
         self.M = M / dt ** 2
-        self.C = self.freno / dt * np.eye(self.n)
+        self.C = (self.freno + FRENO_ARRANCA * soltado(self.t, self.arranca)) / dt * np.eye(self.n)
         self.q_libre = dt * self.v
         # Los apoyos que tocan al empezar el paso frenan de costado.
         if len(self.apoyos):
@@ -309,12 +319,12 @@ def malla_acoplada(x, cuerpos, quietos=(), mesa=None) -> MallaAcoplada:
 
 def mover(x0, cuerpos, cuadros: int, manos=(), quietos=(), mesa=None, fuerza: float = 20.0, antes: float = 0.3,
           material=None, largos=None, memoria=True, eps_roce: float = 1e-4, registro=None, v0=None,
-          parar=None, frenar=None) -> Movido:
+          parar=None, frenar=None, arranca: float = 0.0) -> Movido:
     """Los cuadros de la cuerda x0 y de los `cuerpos`, a 60 por segundo, con las manos que tiran de la
     cuerda (`usar.Mano`), lo quieto (`quietos`, unos `Solido`) y la mesa a la altura `mesa`. `fuerza` es
     lo más que se espera en un contacto, para la barrera. `registro(i, x, cuerpos)` se llama en cada
     cuadro; cuando `frenar(i, x, cuerpos)` da True, las manos se detienen poco a poco donde están; y si
-    `parar(i, x, cuerpos)` da True, termina ahí."""
+    `parar(i, x, cuerpos)` da True, termina ahí. Con `arranca`, los primeros segundos van frenados."""
     from .asentar import material_de
     from .usar import ADELANTE, FRENAR, TOL_USO, VISC_USO, _ConManos
     material = material or material_de(1.0)
@@ -331,6 +341,9 @@ def mover(x0, cuerpos, cuadros: int, manos=(), quietos=(), mesa=None, fuerza: fl
     avance = [0.0] * len(manos)
     recorre = [m.recorrido for m in manos]
     frenadas = False
+    reloj = [0.0]
+    for c in cuerpos:
+        c.arranca = arranca
 
     def donde(y):
         return [(y[m.nodos] - off[a]).mean(axis=0) for a, m in enumerate(manos)]
@@ -347,7 +360,7 @@ def mover(x0, cuerpos, cuadros: int, manos=(), quietos=(), mesa=None, fuerza: fl
         estados = [c.estado() for c in cuerpos]
         s = sistema(metas1)
         V0 = s.vertices_ahora(x)
-        p = s.paso(x, v, dt, viscosidad=VISC_USO, rayleigh=RAYLEIGH)
+        p = s.paso(x, v, dt, viscosidad=VISC_USO + VISC_ARRANCA * soltado(reloj[0], arranca), rayleigh=RAYLEIGH)
         out.newton += p.iteraciones
         if nivel < SUBDIVIDIR and malla.libre(V0, s.vertices_ahora(p.x), malla.dmin * DMIN_MOVIMIENTO) < 1.0:
             for c, e in zip(cuerpos, estados):
@@ -364,7 +377,7 @@ def mover(x0, cuerpos, cuadros: int, manos=(), quietos=(), mesa=None, fuerza: fl
         mem = mem * decae
         var = Varilla(largos, material, curvatura=mem)
         for j in range(1, SUBPASOS + 1):
-            t = (i - 1 + j / SUBPASOS) / FPS
+            t = reloj[0] = (i - 1 + j / SUBPASOS) / FPS
             C = donde(x)
             metas0 = [h.copy() for h in H]
             for a, m in enumerate(manos):
