@@ -54,7 +54,7 @@ def test_uso_y_cambio_son_de_su_lista(tmp_path):
 
 
 # --------------------------------------------------------------------------
-# El formato: error.terminado (v1.15), «ninguno» y la variante de otro error (v1.16)
+# El formato: error.terminado (v1.16), «ninguno» y la variante de otro error (v1.16)
 # --------------------------------------------------------------------------
 def test_el_terminado_con_el_error_se_lee():
     """`error.terminado` es un paso más: su trazado, su secuencia y lo resaltado, con el título del paso."""
