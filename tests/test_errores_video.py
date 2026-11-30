@@ -195,13 +195,13 @@ def _voz(texto: str):
 
 
 def test_con_dos_frases_el_uso_empieza_con_lo_que_dice_que_pasa():
-    """La eslinga: «…por debajo de la uno y la tres: no las abraza, y la tabla se voltea.» es una sola frase.
+    """La eslinga: «…la uno y la tres: no las abraza, y la tabla gira y se zafa.» es una sola frase.
     Se corta en los dos puntos: el error se nombra mientras se ata, y lo que pasa espera a que se vea."""
     spec, err = cargar(ESLINGA), _eslinga()
     L = _voz(spec.error.voz)
     hz = MO._horario_errores(spec, err, _tramos(spec), L, 100.0)
     (t1, f1), (t2, f2), (t3, f3) = hz["frases"]
-    assert f1.texto.endswith("la uno y la tres:") and f2.texto == "no las abraza, y la tabla se voltea." and f3.texto.startswith("Pásalo")
+    assert f1.texto.endswith("la uno y la tres:") and f2.texto == "no las abraza, y la tabla gira y se zafa." and f3.texto.startswith("Pásalo")
     assert t1 == pytest.approx(100.0 + MO.VOZ_CAPITULO) and t2 + MO._ultima_clausula(f2) == pytest.approx(hz["tC"] + MO.ANTES_DE_MOVER)
     # El atado se acelera para durar lo que dura nombrarlo, hasta VEL_ERROR, y el terminado va corto.
     assert 1.0 < hz["vA"] <= MO.VEL_ERROR and hz["dA"] == pytest.approx((len(err.error) - 1) / FPS / hz["vA"])
@@ -326,9 +326,7 @@ def test_el_corte_cae_cuando_la_tabla_toca_la_mesa():
     assert 340 <= gira <= 352 and 412 <= cae <= 417 and cae + 4 <= toca <= 426
     z = lambda k: CV.esquinas(spec, err.movimientos["mal"]["tablon"][k], "tablon", CV.CERCA_PUNTA)[:, 2].min()   # noqa: E731
     assert z(toca) <= z(0) + 0.3 < z(toca - 1) and z(cae) > z(0) + CAE_MIN
-    voz = "El error más común es pasar el seno por debajo de la uno y la tres: no las abraza, y la tabla gira y se zafa. " \
-          "Pásalo por encima de las dos."
-    hz = MO._horario_errores(spec, err, _tramos(spec), _voz(voz), 100.0)
+    hz = MO._horario_errores(spec, err, _tramos(spec), _voz(spec.error.voz), 100.0)
     planos, r = dict(hz["planos"]), hz["reloj"]["mal"]
     assert r.cae and r.q(r.dura) == toca and not hz["reloj"]["bien"].cae
     # El plano termina ahí, sin pausa, y el último cuadro es el del golpe: la tabla nunca se ve quieta de canto.
@@ -346,6 +344,7 @@ def test_el_corte_cae_cuando_la_tabla_toca_la_mesa():
     # Se alcanza a ver que se zafa: desde poco antes de que salga hasta que toca, a VEL_CAIDA. Y la espera de
     # antes dura menos que de verdad.
     assert en(toca) - en(cae - MO.ANTES_DE_CAER + 1) == pytest.approx((toca - cae + MO.ANTES_DE_CAER - 1) / FPS / MO.VEL_CAIDA, rel=0.02)
+    assert en(toca) - en(cae) > 2.0 * (toca - cae) / FPS
     assert en(cae - 30) - en(gira) < (cae - 30 - gira) / FPS
     # Sin saltos: el reloj siempre avanza, y de un cuadro al otro la velocidad no cambia de golpe (con la cuerda
     # a 10 d/s, sería un brinco).
