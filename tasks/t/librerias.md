@@ -12,7 +12,7 @@ Ninguna entra al proyecto con la prueba: lo que se baja va en D:, en entornos ap
 
 - **El color y el ambiente están programados,** en la rama `claude/color-y-ambiente` (ada207c, sobre `claude/mas-presencia-codigo`, 1a6ce35), con sus pruebas, sin integrar. Falta que Gabriel los vea y oiga en la próxima previa.
 - **Las tres del viento** (libuipc, Newton con Warp y OpenSimplex) están bajadas en `D:\nudos\viento\paquetes` desde el 30 nov: 13 archivos, 232,8 MB, con la huella de PyPI comprobada. Gabriel: «apruebo la descarga de las 3 librerias». De libuipc no se bajó `huggingface_hub`, que solo usa en `uipc/assets` y en sus medidas de velocidad.
-- **Los materiales y el pasto: aprobados, programados y vistos en Blender** (30 nov). Gabriel: «Sí a las tres». Entran el pasto y las hojas, con las fotos, y la tabla; quedan afuera la corteza, la tierra removida, las piedras, el latón y el peltre. El código está en `claude/campamento-y-materiales` (6ecdc16; al día con `claude/t22c-viento` 836c36c en 48ea2ea), sin integrar. La página: `D:\nudos\librerias\paginas\materiales-codigo.html`.
+- **Los materiales y el pasto: aprobados, programados y vistos en Blender** (30 nov). Gabriel: «Sí a las tres», y alrededor de las juntas, «El más suave». Entran el pasto y las hojas, con las fotos, y la tabla; quedan afuera la corteza, la tierra removida, las piedras, el latón y el peltre. El código está en `claude/campamento-y-materiales` (4412444), listo para entrar a `claude/integracion`. La página: `D:\nudos\librerias\paginas\materiales-codigo.html`.
 
 Lo que decidió Gabriel el 30 nov, y quién prueba cada cosa:
 
@@ -33,21 +33,21 @@ Lo que decidió Gabriel el 30 nov, y quién prueba cada cosa:
 ## Para la próxima sesión
 
 - El color y el ambiente se integran en la corrida de «más presencia», T21e y el viento. Esta rama de documentos (`claude/librerias-b072fd`) no tiene ese código: los guiones que lo importan (`codigo.py`, `comparar.py`) se corren con `claude/color-y-ambiente` puesta en el worktree.
-- **Lo que falta decidir:** el pasto alrededor de la junta acostada, como está en la rama o la versión más suave («Qué espera a Gabriel»). La suave está en `D:\nudos\librerias\codigo`: `suave2.py` la aplica sobre una copia de `nudos/pasto.py` y la prueba de `tests/test_pasto.py` que compara las juntas habría que escribirla con sus cámaras y bolas. La rama quedó al día con «más presencia» (836c36c): la unión no tuvo conflictos y las pruebas vecinas pasan (178).
+- **La integración:** los commits propios son, en orden, 9c66d7e, 304ddc1, 6ecdc16, 0ddf820 y 4412444 (las dos uniones con `claude/t22c-viento`, f0462ef y 48ea2ea, no van). Probado en una copia local sobre `claude/integracion` (a1f80f5) con los cuatro primeros: choca solo `config/recursos.yaml`, al final del archivo, donde van las dos partes (el sonido de «más presencia» y las texturas de aquí); `nudos/armado.py`, `render/blender/utileria.py` y `tests/test_utileria.py` también se tocan en las dos, y se unen solos. Con los cuatro pasan 216 pruebas vecinas y `codigo_atar` sigue en `c5136b35a48689c9`.
 - Cada prueba termina en algo que Gabriel mire u oiga, con lo de hoy al lado y a ciegas cuando sea de gusto.
 
 ## Qué falta
 
 1. LUTs: elegida la A y programada (`nudos/color.py`). Falta integrarla y verla en la previa.
 2. n8ao: no entra. El visor no cambia.
-3. physically-based y ambientCG: elegido, programado y dibujado con el código. Falta decidir el pasto de la junta e integrar.
+3. physically-based y ambientCG: elegido, programado y dibujado con el código. Falta que entre a la integración y los cuadros para confirmarlo.
 4. Los sonidos de Sonniss: elegido el ambiente 5, «más bajo», y programado (`nudos/ambiente.py`). Falta integrarlo y oírlo en la previa. Los sueltos se ponen cuando se hagan sus lugares (abajo, en «Diseño», 4).
 5. Lo de la sesión del viento está en `tasks/t/viento.md`.
 
 ## Qué espera a Gabriel
 
 - **En la próxima previa:** confirmar el color y el ambiente («que sea sutil»). `NUDOS_COLOR=no` y `NUDOS_AMBIENTE=no` los apagan, para comparar.
-- El pasto alrededor de la junta, en `materiales-codigo.html`: como está (sin pasto a 7 cm de cada junta acostada y matas de 4 cm hasta los 32) o la **más suave**. Recomendación: la más suave, porque la primera deja sin pasto casi todo el primer plano de la pata, que es el que más se mira, y él aprobó el pasto (`docs/decisiones.md`, «Los materiales y el pasto»). Cuesta 0,2 s más por cuadro de la pata en 4K.
+- Los materiales y el pasto: nada. Los confirma en los cuadros de la integración y en la próxima previa.
 
 ## Archivos y órdenes
 
@@ -239,3 +239,11 @@ Con los lotes rescatados del comedor (toldo, árbol, esquina y ojal) y de la coc
 - **Titilar:** la segunda diferencia en el tiempo, de 255, con la cámara en movimiento, en 720p: la pata 14,2 (hoy), 9,3 (el código) y 10,6 (más suave); el toldo 5,0 en los tres. No titila más que hoy.
 - **El tiempo en 4K,** con las mallas incluidas, el menor de ocho dibujos en dos corridas: la pata 2,0 / 2,0 / 2,2 s; la mesa 4,5 / 4,8 / 4,8; el toldo 2,8 / 2,9 / 2,9; la repisa 2,6 / 2,7 / 2,7 (hoy / código / más suave; el reloj da décimas). La memoria de la tarjeta, con el escritorio: 5,2 / 5,3 / 5,3 GB.
 - **Guiones:** `D:\nudos\librerias\codigo`: `correr.py` (los lotes y Blender), `mesa_codigo.py`, `suave2.py`, `suave_cuadros.py`, `hoja.py`, `pagina.py` y `ver.py`.
+
+**El pasto más suave, en la rama (30 nov).** Gabriel: «El más suave». Es la versión que vio en `materiales-codigo.html`: el pasto se acorta solo en el pasillo que va de la cuerda a cada cámara que mira una junta acostada, y ahí pone matas cortas y tupidas; detrás y a los lados crece entero. Las 4 509 matas de la cocina pasan a 5 175, y 1 209 quedan a menos de 40 d de una junta (antes, 464). La diferencia con lo que vio es la de las cámaras de la pata, escritas al milímetro con lo que deriva la cámara.
+
+- **Lo que está escrito en `pasto.py`:** las cuatro juntas acostadas, las 16 bolas de 6 d que cubren su cuerda en todos los pasos y sus dos palos, y las cámaras que las miran (cinco de la pata, dos de «por qué», dos del reel, dos del costado y tres de la mesa). Las pruebas las comparan con `practica.armar_mesa`, con la cuerda de cada paso y con las cámaras del video: a 2,5° de acimut, a 0,5° de alto y al 15 % de distancia, y ninguna sobra.
+- **Si `planos.TOMAS` cambia y una brizna tapa, se sabe:** una prueba gira una toma al otro lado y otra la baja, y las dos comprobaciones (las briznas y las cámaras) fallan por «por-que». Si cambia sin que nada tape, falla solo la de las cámaras: se pone la cámara nueva en `pasto.py`.
+- **Una medida que no era:** a 700 d, con 540 px de alto, un píxel mide 0,8 d y una brizna al lado del nudo parecía taparlo (1 punto de la mesa en un cuadro). A 2160 px, 0 en los 71 cuadros. La prueba de la mesa va a 2160.
+- **Pruebas:** 26 en `tests/test_pasto.py`, con y sin los recursos. Las 27 mutaciones probadas las detecta alguna; la de las matas cortas pidió una comprobación más (4412444).
+- **Los cuadros para confirmarlo en Blender, con los once de «más presencia»:** del amarre, `pata-1`, `pata-2`, `por-que-1`, `por-que-2`, `costado-1` y `mesa-1` (los que cambian con la versión suave); del as de guía, `atar-2` (la lona doblada en el suelo, el defecto que se arregló) y de la eslinga, `carga-2` (la tabla). Y el reel: un cuadro vertical de `por-que`. El clip: el plano de la pata, de `pata-1` a `pata-2`, 60 cuadros a 30 por segundo, 1280 × 720 y 32 muestras. Son 9 cuadros en 1080p (unos 3 s cada uno) y 1,5 min de clip.

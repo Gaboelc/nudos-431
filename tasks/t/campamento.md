@@ -6,7 +6,7 @@ Suavizar los cortes entre el estudio y el campamento. El campamento está a la s
 
 ## Estado
 
-**Aprobado, programado y visto en Blender** (30 nov). Gabriel: «Sí a las tres». El código está en `claude/campamento-y-materiales` (6ecdc16), sobre `claude/t22c-viento` (al día con 836c36c, en 48ea2ea), sin integrar: la misma rama que el pasto y la tabla (`tasks/t/librerias.md`). Los cuadros con el código, al lado de los aprobados: `D:\nudos\librerias\paginas\materiales-codigo.html`.
+**Aprobado, programado y visto en Blender** (30 nov). Gabriel: «Sí a las tres», y el pasto de la junta, «El más suave». El código está en `claude/campamento-y-materiales`, listo para entrar a `claude/integracion` (`tasks/t/librerias.md`). Los cuadros con el código, al lado de los aprobados: `D:\nudos\librerias\paginas\materiales-codigo.html`.
 
 ## Para la próxima sesión
 
@@ -16,7 +16,7 @@ Suavizar los cortes entre el estudio y el campamento. El campamento está a la s
 
 ## Qué falta
 
-1. Decidir el pasto alrededor de la junta (`tasks/t/librerias.md`).
+1. Que entre a la integración y los cuadros para confirmarlo (`tasks/t/librerias.md`).
 2. Integrar, con la suite entera en su ventana.
 
 ## Qué espera a Gabriel
@@ -108,5 +108,5 @@ Las huellas, con `NUDOS_MOTOR=1`:
 | `codigo_practica` (motor de «En la práctica») | cc8e3e3de21d6bc8 | cc8e3e3de21d6bc8 |
 | `CODIGO_TOLDO` y `CODIGO_FALLAS` (motor) | 4f55e0a5b79ac306 y 3b1c37d3397fcb26 | iguales |
 | `CODIGO_RENDER` y el aspecto del estudio | 2fd6536140372806 y bfc69e8bd85cf7f8 | iguales |
-| `armado.CODIGO_PRACTICA` (el dibujo de «En la práctica») | a5cb1c4fd5a75a72 | 7719021e28e9d0c3 (con «más presencia» unida, 21e6f86ab5e04a03) |
+| `armado.CODIGO_PRACTICA` (el dibujo de «En la práctica») | a5cb1c4fd5a75a72 | 5df48553b8614781 (con «más presencia» unida y el pasto más suave) |
 | El aspecto del campamento (la mesa: la apertura, la seguridad y el cierre) | a378d2eae38f4b1d | 8320d2f3bc7f6ed2 |
