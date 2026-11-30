@@ -27,6 +27,7 @@ CAMARA = math.radians(13.0)   # cuánto sube, desde el pie de una junta acostada
 MINIMA = 0.18            # una mata más chica que esto de su plantilla no se pone
 HOJA = 10.0              # d: ninguna hoja seca a menos de esto de una junta acostada: mide 9 d del centro a la punta
 AL_LADO = 1.0            # d: lo que se aparta el pasto de un palo acostado
+AL_BORDE = 5.0           # d: y del borde de la lona doblada y de la pila, que es más ancho que una brizna que se inclina
 
 # Las juntas que se atan en la tierra, en planta: su lugar (el de `practica.armar_mesa` en el primer cuadro) y las
 # bolas que las cubren con su amarre y sus puntas: (x, y, radio). Van escritas porque Blender no lee las
@@ -34,10 +35,15 @@ AL_LADO = 1.0            # d: lo que se aparta el pasto de un palo acostado
 ACOSTADAS = {"cocina": ((-69.0, 47.0), (69.0, 47.0), (191.0, -47.0), (329.0, -47.0))}
 CUBRE = {1.0: ((2.0, -2.0, 12.0), (17.0, 0.0, 11.0), (6.0, -17.0, 12.0)),
          -1.0: ((-2.0, 2.0, 12.0), (-17.0, 0.0, 11.0), (-6.0, 17.0, 12.0))}
-# Los palos de los dos costados, acostados: de dónde a dónde (en planta) y su radio.
+# Lo que espera en la tierra antes de que el motor lo lleve a su lugar. Los palos (los dos costados y los travesaños
+# cortos): de dónde a dónde, en planta, y su radio. Y los pedazos de suelo que tapa lo demás, convexos y en contra del
+# reloj: la lona doblada (un triángulo) y la pila del tablero. Sin esto, el pasto atravesaba la lona.
 PALOS = {"cocina": (((-69.0, -40.5), (-69.0, 61.5), 2.5), ((69.0, -40.5), (69.0, 61.5), 2.5),
                     ((-98.0, 47.0), (98.0, 47.0), 2.5), ((191.0, 40.5), (191.0, -61.5), 2.5),
-                    ((329.0, 40.5), (329.0, -61.5), 2.5), ((162.0, -47.0), (358.0, -47.0), 2.5))}
+                    ((329.0, 40.5), (329.0, -61.5), 2.5), ((162.0, -47.0), (358.0, -47.0), 2.5),
+                    ((-150.0, -68.0), (-150.0, 68.0), 2.5), ((150.0, -268.0), (150.0, -132.0), 2.5))}
+TAPADO = {"comedor": (((-265.2, 40.0), (265.2, 40.0), (0.0, 305.2)),),
+          "cocina": (((-16.1, -248.0), (16.1, -248.0), (16.1, -132.0), (-16.1, -132.0)),)}
 
 # Las briznas de foto: el atlas, cuántas plantillas, cuánto pesan entre todas (las de Poly Haven pesan 1 cada una)
 # y sus medidas. Las briznas van cortas: con 20 cm tapaban el palo de abajo.
@@ -77,14 +83,20 @@ def limite(clave: str, x, y, alto, alcance) -> np.ndarray:
     return np.minimum(np.maximum(d, 0.0) * k / (alto + k * llega), TOPE / alto)
 
 
-def bajo_un_palo(clave: str, x, y) -> np.ndarray:
-    """Los puntos que quedan debajo de un palo acostado (o pegados a él): ahí no crece pasto."""
+def tapado(clave: str, x, y, margen: float = AL_LADO) -> np.ndarray:
+    """Los puntos que quedan debajo de algo que espera en la tierra, o a menos de `margen` de un palo o de AL_BORDE de lo
+    demás: ahí no crece pasto ni hay hojas, que lo atravesarían."""
     x, y = np.asarray(x, float), np.asarray(y, float)
     dentro = np.zeros(x.shape, bool)
     for a, b, r in PALOS.get(clave, ()):
         a, b = np.asarray(a), np.asarray(b)
         u = np.clip(((x - a[0]) * (b - a)[0] + (y - a[1]) * (b - a)[1]) / float(np.dot(b - a, b - a)), 0.0, 1.0)
-        dentro |= np.hypot(x - a[0] - u * (b - a)[0], y - a[1] - u * (b - a)[1]) < r + AL_LADO
+        dentro |= np.hypot(x - a[0] - u * (b - a)[0], y - a[1] - u * (b - a)[1]) < r + margen
+    for P in TAPADO.get(clave, ()):
+        adentro = np.ones(x.shape, bool)
+        for (ax, ay), (bx, by) in zip(P, P[1:] + P[:1]):
+            adentro &= ((bx - ax) * (y - ay) - (by - ay) * (x - ax)) / math.hypot(bx - ax, by - ay) > -max(margen, AL_BORDE)
+        dentro |= adentro
     return dentro
 
 
@@ -151,7 +163,7 @@ def pasto(clave: str, hierba, R: float, excluir, pesos, medidas, cerca: float = 
     tam = chico * (1 + 0.5 * suave(d, 150.0, 500.0))
     M = np.asarray(medidas, float)[cual]
     tam = np.minimum(tam, limite(clave, x, y, M[:, 0], M[:, 1]))
-    ok = (azar < np.maximum(foco, lejos * borde * manchas)) & libres(x, y, excluir) & ~bajo_un_palo(clave, x, y)
+    ok = (azar < np.maximum(foco, lejos * borde * manchas)) & libres(x, y, excluir) & ~tapado(clave, x, y)
     return _puntos(ok & (tam > MINIMA), x, y, np.zeros(n), giro, tam, cual)
 
 
@@ -167,7 +179,7 @@ def hojas(clave: str, R: float, arboles, excluir, n_plantillas: int, dens: float
         d = np.hypot(x - ax, y - ay)
         p = np.maximum(p, junto * np.exp(-((d - ar) / 70.0) ** 2)) * (d > ar)
     p = p * (1 - suave(np.hypot(x, y), 0.65 * R, R))
-    ok = (azar < p) & libres(x, y, excluir, 1.0) & (lejos_de_la_junta(clave, x, y) > HOJA)
+    ok = (azar < p) & libres(x, y, excluir, 1.0) & (lejos_de_la_junta(clave, x, y) > HOJA) & ~tapado(clave, x, y, HOJA)
     return _puntos(ok, x, y, z, giro, tam, cual)
 
 

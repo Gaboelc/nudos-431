@@ -241,12 +241,60 @@ def test_las_juntas_acostadas_son_las_del_motor(mesa, pasos):
         M = mesa.juntas[k]["matriz"][0]
         for p in pasos:
             assert G.lejos_de_la_junta("cocina", *_en(M, p)[:, :2].T).max() < -0.5
-    palos = {}
-    for nombre in ("pata-1", "pata-2", "travesano-largo-1", "pata-3", "pata-4", "travesano-largo-2"):
+
+
+def _tendidos(mesa):
+    """Los palos que esperan en la tierra en el primer cuadro: nombre → (de dónde, a dónde, radio)."""
+    out = {}
+    for nombre, M in mesa.movimientos.items():
         o = U.lugar("cocina").objeto(nombre)
-        palos[nombre] = [tuple(_en(mesa.movimientos[nombre][0], np.asarray(o.datos[e], float))[:2]) for e in "ab"] + [o.datos["r"]]
-    for (a, b, r), q in zip(G.PALOS["cocina"], (palos[n] for n in ("pata-1", "pata-2", "travesano-largo-1", "pata-3", "pata-4", "travesano-largo-2"))):
-        assert (a, b, r) == (pytest.approx(q[0]), pytest.approx(q[1]), pytest.approx(q[2]))
+        if "a" not in o.datos:
+            continue
+        a, b = (_en(M[0], np.asarray(o.datos[e], float)) for e in "ab")
+        if min(a[2], b[2]) < G.TOPE:
+            out[nombre] = (a, b, o.datos["r"])
+    return out
+
+
+def test_lo_que_espera_en_la_tierra_es_lo_del_motor(mesa):
+    """Los palos y la pila del tablero de la mesa, y la lona doblada del comedor."""
+    from nudos import toldo
+    t = _tendidos(mesa)
+    tablas = {n: v for n, v in t.items() if n.startswith("tablero-")}
+    palos = [v for n, v in t.items() if n not in tablas]
+    assert len(palos) == len(G.PALOS["cocina"]) == 8 and len(tablas) == 31
+    for a, b, r in palos:
+        assert any((pa, pb, pr) == (pytest.approx(a[:2]), pytest.approx(b[:2]), pytest.approx(r)) for pa, pb, pr in G.PALOS["cocina"])
+    x = [v + s * r for a, b, r in tablas.values() for v in (a[0], b[0]) for s in (-1, 1)]
+    y = [v for a, b, _ in tablas.values() for v in (a[1], b[1])]
+    pila = np.array(G.TAPADO["cocina"][0])
+    assert len(pila) == 4
+    assert max(np.hypot(*(pila - (a, b)).T).min() for a in (min(x), max(x)) for b in (min(y), max(y))) < 0.1
+    n = 24
+    u = np.linspace(0, toldo.LADO, n)
+    P = toldo.en_el_toldo(type("M", (), {"P": np.array([(a, b) for a in u for b in u])}), doblado=True)
+    assert P[:, 2].max() < 5.0
+    V = np.array(G.TAPADO["comedor"][0])
+    assert [V[:, 0].min(), V[:, 0].max(), V[:, 1].min(), V[:, 1].max()] == pytest.approx(
+        [P[:, 0].min(), P[:, 0].max(), P[:, 1].min(), P[:, 1].max()], abs=0.1)
+    assert G.tapado("comedor", P[:, 0], P[:, 1]).all()
+
+
+@pytest.mark.parametrize("clave", U.PILOTOS)
+def test_nada_atraviesa_lo_que_espera_en_la_tierra(clave, mesa, plantillas, secas):
+    """Ningún vértice de una mata ni de una hoja seca cae adentro de la lona doblada, de la pila ni de un palo."""
+    l = U.lugar(clave)
+    V = np.vstack([G.vertices(_pasto(clave, plantillas), [p for p, _ in plantillas]),
+                   G.vertices(G.hojas(clave, l.tierra.get("cerca", 700.0), [], [], len(secas)), secas)])
+    for P in G.TAPADO[clave]:
+        lados = np.min([((bx - ax) * (V[:, 1] - ay) - (by - ay) * (V[:, 0] - ax)) / math.hypot(bx - ax, by - ay)
+                        for (ax, ay), (bx, by) in zip(P, P[1:] + P[:1])], axis=0)
+        # En el borde puede asomarse una brizna que se inclina, pero no por debajo de lo tendido.
+        assert (lados > 2.0).sum() == 0 and (lados > 0.0).mean() < 2e-4
+    if clave == "cocina":
+        for a, b, r in _tendidos(mesa).values():
+            u = np.clip((V - a) @ (b - a) / np.dot(b - a, b - a), 0.0, 1.0)
+            assert (np.linalg.norm(V - a - u[:, None] * (b - a), axis=1) < r - 0.6).mean() < 2e-4
 
 
 # --------------------------------------------------------------------------
@@ -269,7 +317,7 @@ def test_las_matas_no_pasan_de_su_tope_ni_crecen_bajo_un_palo(clave, plantillas)
     p = _pasto(clave, plantillas)
     altos = np.array([G.medidas(V)[0] for V, _ in plantillas])
     assert (p["tam"] * altos[p["cual"]]).max() <= G.TOPE * 1.001 and p["tam"].min() > 0.15
-    assert not G.bajo_un_palo(clave, *p["pos"][:, :2].T).any()
+    assert not G.tapado(clave, *p["pos"][:, :2].T).any()
     assert p["pos"][:, 2].max() == 0.0 and np.abs(p["giro"][:, :2]).max() <= G.INCLINA
 
 
