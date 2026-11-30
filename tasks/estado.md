@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 30 nov de 2026, 9:10. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 30 nov de 2026, 9:11. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Todo lo de los pilotos está en `main` desde el 30 nov: los errores y sus fallas, «En la práctica» con más presencia, el viento y su sonido, la cocina, el color, la luz y el pasto. Las piezas del motor y la voz están completas; falta la previa de los tres.
 
@@ -31,7 +31,7 @@ Es una estimación de la gestora por el trabajo que pide cada parte, no una medi
 | El filtro 2, con alguien que nunca ató el nudo | 4 | 3 | 3 | 1 de 36; en pausa |
 | Las fichas en Blender, el motor, el aspecto, el sonido y el visor | 5 | 14 | 100 | T14 a T18, T20, T23 y T24 |
 | El motor al atar, con el largo fijo | 5 | 6 | 100 | T21a a T21d |
-| Los tres pilotos: errores, fallas, «En la práctica», viento, lugares y color | 5 | 10 | 98 | En `main`, con las piezas y la voz; falta que Gabriel oiga la voz |
+| Los tres pilotos: errores, fallas, «En la práctica», viento, lugares y color | 5 | 10 | 100 | En `main`, con las piezas y la voz, aprobadas |
 | La previa y el 4K de los tres pilotos | 5 | 3 | 10 | Las previas del 29 nov; faltan las nuevas y el 4K |
 | Los lugares y los planos de los otros 33 | 5 | 8 | 15 | Los 33 textos, aprobados |
 | Los 36 videos (T19) | 5 | 7 | 0 | Espera a los pilotos en 4K |
@@ -44,7 +44,7 @@ Es una estimación de la gestora por el trabajo que pide cada parte, no una medi
 **La previa entera de los tres pilotos (T22b).** Para pasarlo, Gabriel tiene que ver las tres previas y aprobarlas, en `D:\nudos\previas\`. Ahí confirma también el color A, el ambiente, el viento en la lona y el crujido de la cuerda fuera del viento. Para llegar, en orden:
 1. Hecho (30 nov): la integración, en `main`.
 2. Hecho (30 nov): las piezas de los tres, atadas y guardadas. El video no vuelve a atar nada.
-3. Hecho (30 nov): la voz de los pilotos, 19 locuciones en 10 min de tarjeta. Los reels dan 48,4, 56,2 y 50,2 s; ninguno pasa de 60. Falta que Gabriel las oiga.
+3. Hecho (30 nov): la voz de los pilotos, 19 locuciones en 10 min de tarjeta. Los reels dan 48,4, 56,2 y 50,2 s; ninguno pasa de 60. Gabriel las oyó: «Sí, todas».
 4. Antes de la previa, los seis ahorros del render y el chicote que cae de golpe, con la suite otra vez. Después, la previa y el reel de los tres (unas 7 horas de tarjeta con el código de hoy; con los ahorros, cerca de la mitad, calculado). Puede ir primero uno.
 
 ## Los frentes abiertos
@@ -55,7 +55,7 @@ T21e, el amarre flojo, «más presencia», el viento, el color y el campamento e
 |---|---|---|---|
 | El motor: la repisa, el error de la eslinga y los cuerpos | `tasks/t/t21e.md` | En `main` | Atar otra vez la mesa y la repisa; la previa |
 | El amarre flojo, el error más común de los cuatro amarres | `tasks/t/amarre-flojo.md` | En `main`, con las cinco fichas aprobadas; el sitio, publicado (no lleva el error) | Antes de T19, el flojo del diagonal, el redondo y el trípode con cuerda |
-| «En la práctica» con más presencia | `tasks/t/practica.md` | En `main`. Los 20 cuadros y los 3 clips, aprobados | La voz y la previa |
+| «En la práctica» con más presencia | `tasks/t/practica.md` | En `main`. Los 20 cuadros, los 3 clips y las 19 voces, aprobados | La previa |
 | El viento en el motor | `tasks/t/viento.md` | En `main`, con su sonido («El 2») | La previa. La comparación con las tres librerías, sola en la máquina |
 | El color del video, el ambiente, el campamento aclarado, el pasto y la tabla | `tasks/t/librerias.md`, `tasks/t/campamento.md` | En `main` | Gabriel los confirma en la previa |
 | El video completo: los errores con sus cuerpos | `tasks/t/t22b.md` (punto 2) | En `main` | La previa |
@@ -80,7 +80,7 @@ La gestora: la que abrió Gabriel el 29 nov, 22:30.
 
 ## La fila de Gabriel (los primeros)
 
-1. Las 19 voces nuevas de los pilotos, y la 8, que no se entiende bien.
+Nada por ahora.
 
 Cuando estén: la previa de los tres pilotos y la comparación con las tres librerías. La fila entera está en `tasks/gabriel.md`.
 
