@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 30 nov de 2026, 9:11. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 30 nov de 2026, 9:22. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Todo lo de los pilotos está en `main` desde el 30 nov: los errores y sus fallas, «En la práctica» con más presencia, el viento y su sonido, la cocina, el color, la luz y el pasto. Las piezas del motor y la voz están completas; falta la previa de los tres.
 
@@ -67,12 +67,12 @@ T21e, el amarre flojo, «más presencia», el viento, el color y el campamento e
 
 ## Las sesiones vivas
 
-Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la vez; la suite, el 4K y la que use las dos cosas van solas (`docs/decisiones.md`). **La cola:** en la tarjeta, la voz de los pilotos; después, la previa, cuando Gabriel diga por cuál. La comparación de las tres librerías va sola.
+Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la vez; la suite, el 4K y la que use las dos cosas van solas (`docs/decisiones.md`). **La cola:** en la tarjeta, la medida de los ahorros; después, sola, la suite con los ahorros y el chicote; y la previa, cuando Gabriel diga por cuál. La comparación de las tres librerías va sola.
 
 | Sesión | Qué hace | Tipo | Id |
 |---|---|---|---|
 | «En la práctica» con más presencia | Entregó las 19 voces, las duraciones y `calidad` con ellas (`claude/voz-pilotos`) | Quieta | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
-| Pruebas de librerías | Programa los seis ahorros del render (`claude/render-rapido`) | Liviana, hasta que pida la tarjeta | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
+| Pruebas de librerías | Los seis ahorros están programados (`claude/render-rapido`, 0c3ff4b); compara sus cuadros con los de `main` y mide el antes y el después, desde las 9:22 (45 min) | Pesada, en la tarjeta | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
 | El viento en el motor | Entregó el chicote arreglado (`claude/viento-chicote`, 3a1bb4a), comprobado; entra con los ahorros del render | Quieta | local_2c11faa2-a1b5-4667-94e6-8d0828f0c815 |
 | T21e: la repisa, el error de la eslinga y los cuerpos | Entregó la mesa y la repisa (0 fallas) y la comprobación de las piezas | Quieta | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
 
