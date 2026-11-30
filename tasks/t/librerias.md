@@ -47,7 +47,7 @@ Lo que decidió Gabriel el 30 nov, y quién prueba cada cosa:
 6. **SnapPy y Spherogram** (GPL-2+, unos 20 MB; después de integrar, como herramienta aparte, sin entrar al código): reconocer cada nudo por sus cruces. Antes de bajarlas, lo que ya se puede con código propio: el determinante del nudo en unas 40 líneas, en `D:\nudos\librerias\topologia` (`det.py`, `det3d.py`, `cierres.py` y `asdeguia.py`, de la gestora, 30 nov). Da lo esperado en 8 de 9 nudos libres: el simple 3, el ocho 5, y 1 en los seis que se hacen en el seno. En el as de guía el valor depende de cómo se unen las puntas (13 por encima, 9 por debajo), igual que en uno deducido aparte; las fuentes dicen que da el 6₂ (determinante 11), y eso queda por explicar. Un cruce volteado se nota en 65 de 94.
 7. **PyPardiso** (BSD, con MKL; cholespy como alternativa): medir el motor con lo ya guardado, después de integrar. Si entra, cambia las huellas: después de los pilotos.
 8. **VMAF,** que ya trae ffmpeg: en la primera previa y en los 4K.
-9. **Lógica para adaptar,** si Gabriel la quiere: FLIP (BSD-3) para `comparar`, y el ordenamiento de la matriz (banda más contactos) en el motor.
+9. **Lógica para adaptar** (Gabriel, 30 nov: «adaptemos todos los que se puedan»), después de integrar: el reconocedor de nudos por sus cruces (la idea de pyknotid, MIT), FLIP (BSD-3) para `comparar`, y después de los pilotos, el ordenamiento de la matriz (banda más contactos; scikit-sparse, BSD, y ADONIS) en el motor. Los invariantes más finos de Regina y las uniones de puntas de Topoly, escritos desde sus artículos, sin su código.
 
 ## Qué espera a Gabriel
 

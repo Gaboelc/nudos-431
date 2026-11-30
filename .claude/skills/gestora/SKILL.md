@@ -89,7 +89,7 @@ Archivas sola lo que ya está aprobado e integrado; lo demás, cuando Gabriel lo
 ## El tablero
 
 Es una página privada en Claude, que sale de `tasks/estado.md` y `tasks/gabriel.md`. La dirección está al comienzo de `tasks/estado.md`. Cada vez que cambia `tasks/estado.md`:
-1. `python .claude/skills/gestora/tablero.py`, que la deja en `revision/tablero.html` (fuera de git).
+1. `python .claude/skills/gestora/tablero.py`, que la deja en `revision/tablero.html` (fuera de git). El porcentaje sale de «El avance», en `tasks/estado.md`: al cerrar una parte corrige lo hecho, sin adelantarte (lo programado y no visto no es 100). Los pesos suman 100 y los cambia Gabriel.
 2. Publícala con la herramienta `Artifact` en la misma dirección (`url`). En una sesión nueva, primero léela (`action: "read"`). Si no tienes esa herramienta, díselo a Gabriel en una línea: la página queda en `revision/tablero.html`.
 
 ## Al cerrar
