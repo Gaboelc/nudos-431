@@ -41,6 +41,7 @@ from mathutils import Matrix, Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import aspecto as asp  # noqa: E402
 import escena as e  # noqa: E402
+import seguidos as seg  # noqa: E402
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from nudos import pasto as donde  # noqa: E402
 from nudos.utileria import Tronco, cumbrera_como_arista  # noqa: E402
@@ -1211,7 +1212,8 @@ def armar(escena, a: dict, lugar: dict, carpeta: str) -> None:
 def cuadros(escena, a: dict, lugar: dict) -> None:
     """Los cuadros de la aplicación de un nudo sobre el lugar ya armado (`armar`), con lo que mueve el
     motor (T21e): la cuerda, la cumbrera quieta que la sigue hasta el árbol B, la lona con sus ojales y
-    las cuerdas de sus esquinas. La lona se arma una vez y en cada cuadro cambian sus vértices."""
+    las cuerdas de sus esquinas. La lona se arma una vez y en cada cuadro cambian sus vértices. Los cuadros pueden venir
+    en tandas que todavía se preparan (`seguidos.Trabajos`)."""
     c = lugar["cuadros"]
     tela, ojales = None, []
     if c["toldo"]:
@@ -1225,7 +1227,9 @@ def cuadros(escena, a: dict, lugar: dict) -> None:
         s.boundary_smooth = "PRESERVE_CORNERS"
         s.use_creases = True
     mats, cuerdas, juntas = {}, {}, []
-    for t in c["trabajos"]:
+    trabajos = seg.Trabajos(c["trabajos"])
+    for n in range(len(trabajos)):
+        t = trabajos[n]
         inicio = time.time()
         # Lo que mueve el motor (la mesa en la cámara rápida): cada objeto, desde su lugar.
         for nombre, M in (t.get("movimientos") or {}).items():

@@ -36,16 +36,7 @@ from mathutils import Matrix
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import aspecto as asp  # noqa: E402
 import escena as e  # noqa: E402
-
-ESPERA_MALLA = 900.0   # s: lo más que se espera la malla de un cuadro
-
-
-def esperar(ruta: str) -> None:
-    t0 = time.time()
-    while not os.path.exists(ruta):
-        if time.time() - t0 > ESPERA_MALLA:
-            raise RuntimeError(f"no llegó la malla {ruta}")
-        time.sleep(0.02)
+import seguidos as seg  # noqa: E402
 
 
 def main():
@@ -89,7 +80,7 @@ def main():
     for k, t in enumerate(lote["trabajos"]):
         inicio = time.time()
         for j, c in enumerate(t["cuerdas"]):
-            esperar(c["malla"])
+            seg.esperar(c["malla"])
             cuerdas[j] = asp.poner_cuerda(f"cuerda-{j}", c["malla"], materiales[j], True, cuerdas[j])
             if desenfoque:
                 asp.con_desenfoque(cuerdas[j])
