@@ -219,6 +219,15 @@ class Errores:
     utileria: list
     solido: dict | None
     medidas: dict = field(default_factory=dict)
+    # Con el error de una plantilla, hasta dónde se ve la cuerda en cada cuadro de `error` y `terminar`. Con
+    # las fallas de nudos/fallas.py, la matriz de cada cuerpo en cada cuadro: pieza → nombre → (F, 4, 4); y
+    # en `otras`, los cuadros de las de los otros errores, por su id.
+    visible: dict = field(default_factory=dict)
+    movimientos: dict = field(default_factory=dict)
+    otras: dict = field(default_factory=dict)
+
+
+CODIGO_FALLAS = ("nudos/fallas.py", "nudos/fisica/cuerpos.py", "nudos/fisica/acoplado.py")
 
 
 def errores(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = False) -> Errores | None:
@@ -228,6 +237,7 @@ def errores(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = Fa
     None si el nudo no tiene error con imagen o si el motor todavía no lo arma (una plantilla, o un
     `uso` que no está en USOS_DEL_MOTOR): el video deja su hueco. Atarlo toma unos 20 min en el as
     de guía; con `solo_guardado`, None si no está guardado (lo que mide `calidad` sin atar)."""
+    from . import fallas as con_cuerpos
     from .animar import (animar_error, falla, pasos_con_error, pose_error, poses_atado, poses_con_error,
                          terminar_con_error)
     from .libre import TrazadoError
@@ -240,6 +250,8 @@ def errores(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = Fa
         return None
     P = poses_atado(modelo)
     huella = _huella(*[p.puntos for p in P], E.puntos, str(spec.error), codigo_atar())
+    if spec.error.uso in con_cuerpos.USOS:
+        huella = _huella(huella, _codigo(*CODIGO_FALLAS))
     dest = carpeta_cuadros(spec.slug)
     ruta_npz, ruta_json = dest / "errores.npz", dest / "errores.json"
     piezas = ("error", "terminar", "mal", "bien")
@@ -247,10 +259,13 @@ def errores(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = Fa
         info = json.loads(ruta_json.read_text(encoding="utf-8"))
         if info.get("huella") == huella:
             with np.load(ruta_npz) as z:
-                X = {n: [z[f"{n}{i}"].astype(float) for i in range(info["cuadros"][n])] for n in piezas}
+                X = {n: [z[f"{n}{i}"].astype(float) for i in range(k)] for n, k in info["cuadros"].items()}
+                mov = {n: {c: z[f"{n}-mov-{c}"].astype(float) for c in cs}
+                       for n, cs in info.get("movimientos", {}).items()}
             res = info.get("resaltado")
             return Errores(X["error"], None if res is None else tuple(res), X["terminar"], X["mal"], X["bien"],
-                           info["utileria"], info["solido"], info.get("medidas", {}))
+                           info["utileria"], info["solido"], info.get("medidas", {}), info.get("visible", {}), mov,
+                           {n: x for n, x in X.items() if n not in piezas})
     if solo_guardado:
         return None
     t = time.time()
@@ -259,16 +274,28 @@ def errores(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = Fa
     pasos = pasos_con_error(spec)
     tramos = terminar_con_error(spec, modelo, pasos)
     T = [np.asarray(tramos[0].X[0], float)] + [np.asarray(x, float) for tr in tramos for x in tr.X[1:]]
-    bien, mal = falla(spec, modelo, pasos, terminado=T[-1])
+    visible, otras = {}, {}
+    if e.visible is not None:
+        visible = {"error": list(map(float, e.visible)),
+                   "terminar": [float(tramos[0].visible[0]), *(float(u) for tr in tramos for u in tr.visible[1:])]}
+    if spec.error.uso in con_cuerpos.USOS:
+        bien, mal = con_cuerpos.falla(spec, modelo, T[-1], visible["terminar"][-1] if visible else None)
+        otras = con_cuerpos.otros(spec, modelo)
+    else:
+        bien, mal = falla(spec, modelo, pasos, terminado=T[-1])
     fallas = ([f"error: {f}" for f in e.fallas] + [f"terminado con el error: {f}" for tr in tramos for f in tr.fallas]
-              + [f"uso con el error: {f}" for f in mal.fallas] + [f"uso bien hecho: {f}" for f in bien.fallas])
+              + [f"uso con el error: {f}" for f in mal.fallas] + [f"uso bien hecho: {f}" for f in bien.fallas]
+              + [f"{k}: {f}" for k, u in otras.items() for f in u.fallas])
     if fallas:
         raise VideoError(f"{spec.slug}: el error tiene fallas con el motor:\n  " + "\n  ".join(fallas))
-    X = {"error": e.X, "terminar": T, "mal": mal.X, "bien": bien.X}
+    X = {"error": e.X, "terminar": T, "mal": mal.X, "bien": bien.X} | {k: u.X for k, u in otras.items()}
+    mov = {n: u.movimientos for n, u in (("mal", mal), ("bien", bien), *otras.items()) if u.movimientos}
     dest.mkdir(parents=True, exist_ok=True)
-    np.savez_compressed(ruta_npz, **{f"{n}{i}": np.asarray(x, np.float32) for n in piezas for i, x in enumerate(X[n])})
+    np.savez_compressed(ruta_npz, **{f"{n}{i}": np.asarray(x, np.float32) for n in X for i, x in enumerate(X[n])},
+                        **{f"{n}-mov-{c}": np.asarray(M, np.float32) for n, cs in mov.items() for c, M in cs.items()})
     medidas = {"mal": mal.medidas, "bien": bien.medidas, "segundos": round(time.time() - t, 1)}
-    info = {"huella": huella, "cuadros": {n: len(X[n]) for n in piezas},
+    info = {"huella": huella, "cuadros": {n: len(X[n]) for n in X}, "visible": visible,
+            "movimientos": {n: sorted(cs) for n, cs in mov.items()},
             "resaltado": None if E.resaltado is None else list(E.resaltado),
             "utileria": list(bien.utileria), "solido": None if bien.solido is None else bien.solido.datos(),
             "medidas": medidas}
