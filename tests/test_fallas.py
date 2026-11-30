@@ -103,9 +103,9 @@ def test_la_falla_de_la_eslinga_tiene_que_verse(monkeypatch):
     """Bien hecha, la tabla sube derecha; con el error, gira o se suelta. Si no, es una falla de la pieza."""
     casos = {"b": dict(termina="arriba", gira_max=4.5), "m": dict(termina="volteada", gira_max=150.0),
              "s": dict(termina="suelta", gira_max=3.0), "x": dict(termina="arriba", gira_max=4.5),
-             "g": dict(termina="arriba", gira_max=20.0)}
+             "g": dict(termina="arriba", gira_max=20.0), "p": dict(termina="arriba", gira_max=8.5)}
     monkeypatch.setattr(F, "subir_la_tabla", lambda X, anf: _usado(**casos[X]))
-    for bien, mal, fallas in (("b", "m", 0), ("b", "s", 0), ("b", "x", 1), ("g", "m", 1), ("m", "m", 1)):
+    for bien, mal, fallas in (("b", "m", 0), ("b", "s", 0), ("b", "x", 1), ("g", "m", 1), ("p", "m", 1), ("m", "m", 1)):
         ub, um = F.falla_de_la_eslinga(bien, mal, None)
         assert len(ub.fallas) + len(um.fallas) == fallas, (bien, mal)
 
