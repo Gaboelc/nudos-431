@@ -153,9 +153,11 @@ class Tramo:
 def atar(modelo, rehacer: bool = False) -> tuple[list[Tramo], str]:
     """Los tramos atados del nudo, desde lo guardado si la huella coincide. Da también la
     huella."""
-    from .animar import animar, animar_apretado, poses_atado
+    from .animar import animar, animar_apretado, apretado_quieto, poses_atado
     P = poses_atado(modelo)
-    if modelo.spec.plantilla is None and modelo.apretado is not None and (
+    # La cuerda de más de la última pose solo estorba si el video aprieta el nudo terminado: en la eslinga
+    # de andamio, el motor no lo aprieta (`apretado_quieto`) y su cola acostada se queda como está (T21e).
+    if modelo.spec.plantilla is None and modelo.apretado is not None and not apretado_quieto(modelo) and (
             P[-1].o > 0 or P[-1].cola > 0 or P[-1].bolsa is not None):
         raise VideoError(f"{modelo.spec.slug}: el último paso lleva depósito o cuerda de más, y el "
                          "apretado del video todavía no los sabe llevar")
