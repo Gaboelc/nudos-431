@@ -4,13 +4,14 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-Nada por ahora.
+1. **El sonido del viento en la lona:** abre `D:\nudos\viento\paginas\viento-en-la-lona.html` en la computadora y di un número del 1 al 6, y más bajo o más alto; o que ninguno. Si de uno te gusta una parte (el aire, los golpes, la cuerda), dilo.
+   - Sin recomendación del número: se elige por oído (26 nov). Qué es cada uno está plegado al final.
+   - Destraba: que el viento suene en la previa del as de guía. No se sube a ningún lado: dos versiones llevan grabaciones de Sonniss.
 
 ## Cuando estén
 
 - La comparación del viento con libuipc, Newton y OpenSimplex (`tasks/t/viento.md`).
 - Probar con cuerda las once frases por confirmar de las tres tandas: la vuelta de cornamusa, el adujado, el puño de mono, la cabeza de turco, el simple, el ocho, el ocho doble, el as de guía español, el arnés de hombre, el rizo y la presilla de alondra (`tasks/t/practica.md`). No detienen nada todavía.
-- El sonido del viento en la lona, por oído, cuando esté el viento del motor (`tasks/t/practica.md`).
 - Tu permiso para publicar las cinco fichas que cambian, cuando estén integradas (`tasks/t/amarre-flojo.md` y `tasks/t/t21e.md`).
 - La previa entera de los tres pilotos, y después, los tres en 4K y en vertical.
 
