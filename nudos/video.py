@@ -898,7 +898,7 @@ def _servir(raiz: Path):
 # --------------------------------------------------------------------------
 # Lo que cambia el dibujo de un cuadro: la escena y los materiales del aspecto de T20b.
 CODIGO_RENDER = ("render/blender/escena.py", "render/blender/aspecto.py", "render/blender/video.py",
-                 "nudos/blender.py", "nudos/trenza.py")
+                 "render/blender/seguidos.py", "nudos/blender.py", "nudos/trenza.py")
 
 
 def visto(c: Cuadro, h: float) -> tuple[np.ndarray, np.ndarray]:

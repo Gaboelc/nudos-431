@@ -6,8 +6,8 @@ Blender 5.2, sin interfaz, y la llama nudos/video.py:
 La escena es la del aspecto elegido en T20a (render/blender/aspecto.py): el anfitrión, la mesa de
 madera, el fondo, la luz y los materiales de cada cuerda (la trenza con geometría y la cinta del
 chicote), armada una sola vez. En cada cuadro cambian solo la malla de cada cuerda, la cámara y el
-foco, y Cycles guarda la escena entre un cuadro y el siguiente (`use_persistent_data`), así que no
-vuelve a subir las texturas ni el anfitrión a la tarjeta.
+foco, en un solo render animado (render/blender/seguidos.py), y Cycles guarda la escena entre un cuadro
+y el siguiente (`use_persistent_data`), así que no vuelve a subir las texturas ni el anfitrión a la tarjeta.
 
 En una falla con cuerpos que se mueven (la tabla de la eslinga, el palo del amarre; nudos/fallas.py), las
 mallas del anfitrión son las de los cuerpos (nudos/cuerpos_video.py) y cada cuadro trae la matriz de cada
@@ -18,8 +18,8 @@ El desenfoque de movimiento sale de la velocidad de cada vértice, que trae la m
 
 El lote trae todos los cuadros que faltan. Python prepara la malla de cada uno en paralelo,
 mientras Blender dibuja (nudos/video.py): Blender espera a que exista el npz de un cuadro antes
-de dibujarlo, y escribe «listo: <k>» al terminar cada uno. El PNG va sin comprimir (en 4K pesa
-casi lo mismo y se escribe mucho más rápido) y el denoiser va en la tarjeta: un video no
+de dibujarlo, y escribe «listo: <k>» al terminar cada uno. El TIFF o el PNG va sin comprimir (en 4K
+pesa casi lo mismo y se escribe mucho más rápido) y el denoiser va en la tarjeta: un video no
 necesita que dos corridas den lo mismo bit a bit.
 """
 from __future__ import annotations
@@ -28,7 +28,6 @@ import argparse
 import json
 import os
 import sys
-import time
 
 import bpy
 from mathutils import Matrix
@@ -36,16 +35,7 @@ from mathutils import Matrix
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import aspecto as asp  # noqa: E402
 import escena as e  # noqa: E402
-
-ESPERA_MALLA = 900.0   # s: lo más que se espera la malla de un cuadro
-
-
-def esperar(ruta: str) -> None:
-    t0 = time.time()
-    while not os.path.exists(ruta):
-        if time.time() - t0 > ESPERA_MALLA:
-            raise RuntimeError(f"no llegó la malla {ruta}")
-        time.sleep(0.02)
+import seguidos as seg  # noqa: E402
 
 
 def main():
@@ -86,20 +76,19 @@ def main():
     for ob in bpy.data.objects:
         if "cuerpo" in ob:
             cuerpos.setdefault(ob["cuerpo"], []).append(ob)
-    for k, t in enumerate(lote["trabajos"]):
-        inicio = time.time()
+
+    def poner(t):
         for j, c in enumerate(t["cuerdas"]):
-            esperar(c["malla"])
-            cuerdas[j] = asp.poner_cuerda(f"cuerda-{j}", c["malla"], materiales[j], True, cuerdas[j])
+            seg.esperar(c["malla"])
+            cuerdas[j] = seg.poner_cuerda(f"cuerda-{j}", c["malla"], materiales[j], cuerdas[j])
             if desenfoque:
                 asp.con_desenfoque(cuerdas[j])
         for nombre, M in (t.get("cuerpos") or {}).items():
             for ob in cuerpos[nombre]:
                 ob.matrix_world = Matrix(M)
         asp.camara(escena, t["camara"], t.get("foco"), a.get("fstop"))
-        escena.render.filepath = t["salida"]
-        bpy.ops.render.render(write_still=True)
-        print(f"listo: {k} en {time.time() - inicio:.2f} s", flush=True)
+
+    seg.dibujar(escena, lote["trabajos"], poner)
 
 
 if __name__ == "__main__":

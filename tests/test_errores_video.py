@@ -864,8 +864,8 @@ def test_el_guion_de_blender_mueve_cada_cuerpo_por_su_nombre():
     video, aspecto = ((raiz / f).read_text(encoding="utf-8") for f in ("video.py", "aspecto.py"))
     ast.parse(video), ast.parse(aspecto)
     assert 'ob["cuerpo"] = m["cuerpo"]' in aspecto and "cuerpos.setdefault(ob[\"cuerpo\"], []).append(ob)" in video
-    mueve, dibuja = video.index("ob.matrix_world = Matrix(M)"), video.index("bpy.ops.render.render(write_still=True)")
-    assert video.index('t.get("cuerpos")') < mueve < dibuja and "from mathutils import Matrix" in video
+    mueve, dibuja = video.index("ob.matrix_world = Matrix(M)"), video.index('seg.dibujar(escena, lote["trabajos"], poner)')
+    assert video.index("def poner(t):") < video.index('t.get("cuerpos")') < mueve < dibuja and "from mathutils import Matrix" in video
 
 
 def test_el_motor_arma_los_usos_que_el_video_ya_sabe_mostrar():

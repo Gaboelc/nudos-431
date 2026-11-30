@@ -1,10 +1,10 @@
 # Dónde estamos
 
-Al 30 nov de 2026, 10:08. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 30 nov de 2026, 17:39. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Todo lo de los pilotos está en `main` desde el 30 nov: los errores y sus fallas, «En la práctica» con más presencia, el viento y su sonido, la cocina, el color, la luz y el pasto. Las piezas del motor y la voz están completas; falta la previa de los tres.
 
-- **`main`:** la integración entera (a5b960e, 30 nov, 8:20), 86 commits en línea. La suite, sola en la máquina: 1541 pasan y una fallaba, la huella fija del amarre cuadrado, porque cambió el error aprobado; se actualizó y pasa. Los siete pasos de los cuatro amarres dan la misma huella que antes. `comparar`: 32 de 36 nudos iguales, y los cuatro amarres distintos solo en el error.
+- **`main`:** la integración entera (a5b960e, 8:20) y, encima, los seis ahorros del render y el chicote (86d4221, 30 nov, 10:57). La suite, sola en la máquina: 1615 pasan en 7 min 15 s. Las huellas del atado (c5136b35a48689c9), de «En la práctica» y de los 36 modelos, iguales; los cuadros, los mismos que antes (266 comparados).
 - **El sitio:** publicado desde b42d621 (`gh-pages` bfcf3d3, 30 nov, 8:41), con los 36 nudos; las 36 direcciones responden. Solo cambió el visor (`recursos/escena.js`, el palo girado): el sitio no lleva el error ni los textos de la ficha, así que los cambios de las cinco fichas no se ven en línea. Esas fichas son PDF y salen al imprimir la edición.
 - **Las piezas:** el atado y los errores de los tres y el toldo con viento están en `D:\nudos\cuadros`; lo de antes quedó al lado con `-hasta-30nov`. La huella del atado, c5136b35a48689c9, también en A: (tenía nueve archivos con CRLF, y la huella salía otra).
 
@@ -32,7 +32,7 @@ Es una estimación de la gestora por el trabajo que pide cada parte, no una medi
 | Las fichas en Blender, el motor, el aspecto, el sonido y el visor | 5 | 14 | 100 | T14 a T18, T20, T23 y T24 |
 | El motor al atar, con el largo fijo | 5 | 6 | 100 | T21a a T21d |
 | Los tres pilotos: errores, fallas, «En la práctica», viento, lugares y color | 5 | 10 | 100 | En `main`, con las piezas y la voz, aprobadas |
-| La previa y el 4K de los tres pilotos | 5 | 3 | 10 | Las previas del 29 nov; faltan las nuevas y el 4K |
+| La previa y el 4K de los tres pilotos | 5 | 3 | 15 | La previa de los tres, corriendo; falta que Gabriel la vea y el 4K |
 | Los lugares y los planos de los otros 33 | 5 | 8 | 15 | Los 33 textos, aprobados |
 | Los 36 videos (T19) | 5 | 7 | 0 | Espera a los pilotos en 4K |
 | El material inicial del libro (T11) | 6 | 4 | 0 | Espera a la fase 5 |
@@ -45,7 +45,7 @@ Es una estimación de la gestora por el trabajo que pide cada parte, no una medi
 1. Hecho (30 nov): la integración, en `main`.
 2. Hecho (30 nov): las piezas de los tres, atadas y guardadas. El video no vuelve a atar nada.
 3. Hecho (30 nov): la voz de los pilotos, 19 locuciones en 10 min de tarjeta. Los reels dan 48,4, 56,2 y 50,2 s; ninguno pasa de 60. Gabriel las oyó: «Sí, todas».
-4. Antes de la previa, los seis ahorros del render y el chicote que cae de golpe, con la suite otra vez. Después, la previa y el reel de los tres (unas 7 horas de tarjeta con el código de hoy; con los ahorros, cerca de la mitad, calculado). Puede ir primero uno.
+4. Hecho (30 nov): los seis ahorros del render y el chicote, en `main`. Después, la previa y el reel de los tres: el as de guía baja de 1 h 44 a unos 25 min de dibujo (calculado). Puede ir primero uno.
 
 ## Los frentes abiertos
 
@@ -67,14 +67,14 @@ T21e, el amarre flojo, «más presencia», el viento, el color y el campamento e
 
 ## Las sesiones vivas
 
-Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la vez; la suite, el 4K y la que use las dos cosas van solas (`docs/decisiones.md`). **La cola:** en la tarjeta, la medida de los ahorros; después, sola, la suite con los ahorros y el chicote; y la previa, cuando Gabriel diga por cuál. La comparación de las tres librerías va sola.
+Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la vez; la suite, el 4K y la que use las dos cosas van solas (`docs/decisiones.md`). **La cola:** la previa de los tres, sola. Después, los núcleos rápidos en el motor y la comparación de las tres librerías, sola.
 
 | Sesión | Qué hace | Tipo | Id |
 |---|---|---|---|
-| «En la práctica» con más presencia | Entregó las 19 voces, las duraciones y `calidad` con ellas (`claude/voz-pilotos`) | Quieta | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
-| Pruebas de librerías | Los seis ahorros dan los mismos cuadros que `main` (266 comparados por la gestora, hasta 3 de 255). Soltó la tarjeta a las 10:07; termina las pruebas y las notas | Liviana | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
-| El viento en el motor | Entregó el chicote arreglado (`claude/viento-chicote`, 3a1bb4a), comprobado; entra con los ahorros del render | Quieta | local_2c11faa2-a1b5-4667-94e6-8d0828f0c815 |
-| T21e: la repisa, el error de la eslinga y los cuerpos | Entregó la mesa y la repisa (0 fallas) y la comprobación de las piezas | Quieta | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
+| «En la práctica» con más presencia | La previa y el reel de los tres pilotos, seguidos, desde las 17:04 | Pesada, sola en la máquina | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
+| Pruebas de librerías | Las etiquetas de color del video (`claude/etiquetas-color`) | Liviana | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
+| El viento en el motor | El chicote está en `main`; espera la comparación con las tres librerías | Quieta | local_2c11faa2-a1b5-4667-94e6-8d0828f0c815 |
+| T21e: la repisa, el error de la eslinga y los cuerpos | Escribe los guiones para medir los núcleos rápidos en el motor; los corre después de la previa | Liviana | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
 
 La gestora: la que abrió Gabriel el 29 nov, 22:30.
 

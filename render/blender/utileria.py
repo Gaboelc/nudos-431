@@ -41,6 +41,7 @@ from mathutils import Matrix, Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import aspecto as asp  # noqa: E402
 import escena as e  # noqa: E402
+import seguidos as seg  # noqa: E402
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from nudos import pasto as donde  # noqa: E402
 from nudos.utileria import Tronco, cumbrera_como_arista  # noqa: E402
@@ -1211,7 +1212,8 @@ def armar(escena, a: dict, lugar: dict, carpeta: str) -> None:
 def cuadros(escena, a: dict, lugar: dict) -> None:
     """Los cuadros de la aplicación de un nudo sobre el lugar ya armado (`armar`), con lo que mueve el
     motor (T21e): la cuerda, la cumbrera quieta que la sigue hasta el árbol B, la lona con sus ojales y
-    las cuerdas de sus esquinas. La lona se arma una vez y en cada cuadro cambian sus vértices."""
+    las cuerdas de sus esquinas. La lona se arma una vez y en cada cuadro cambian sus vértices. Los cuadros pueden venir
+    en tandas que todavía se preparan (`seguidos.Trabajos`)."""
     c = lugar["cuadros"]
     tela, ojales = None, []
     if c["toldo"]:
@@ -1225,8 +1227,14 @@ def cuadros(escena, a: dict, lugar: dict) -> None:
         s.boundary_smooth = "PRESERVE_CORNERS"
         s.use_creases = True
     mats, cuerdas, juntas = {}, {}, []
-    for t in c["trabajos"]:
-        inicio = time.time()
+    trabajos = seg.Trabajos(c["trabajos"])
+
+    def ver(ob, si):
+        # Cambiarlo, aunque quede igual, vuelve a armar la escena entera.
+        if ob.hide_render == si:
+            ob.hide_render = not si
+
+    def poner(t):
         # Lo que mueve el motor (la mesa en la cámara rápida): cada objeto, desde su lugar.
         for nombre, M in (t.get("movimientos") or {}).items():
             for ob, base in S.objetos.get(nombre, []):
@@ -1236,12 +1244,12 @@ def cuadros(escena, a: dict, lugar: dict) -> None:
                 juntas.append(None)
             if J is None:
                 if juntas[j] is not None:
-                    juntas[j].hide_render = True
+                    ver(juntas[j], False)
                 continue
             if "real" not in mats:
                 mats["real"] = asp.materiales(a, "real", "real-ambar", "-real")
-            juntas[j] = asp.poner_cuerda(f"junta-{j}", J["malla"], mats["real"], True, juntas[j])
-            juntas[j].hide_render = False
+            juntas[j] = seg.poner_cuerda(f"junta-{j}", J["malla"], mats["real"], juntas[j])
+            ver(juntas[j], True)
             juntas[j].matrix_world = Matrix(J["matriz"])
         if tela is not None:
             tela.data.vertices.foreach_set("co", np.load(t["toldo"]).astype(np.float32).ravel())
@@ -1255,14 +1263,13 @@ def cuadros(escena, a: dict, lugar: dict) -> None:
             clave = cu["nombre"].rsplit("-", 1)[0] if cu["nombre"][-5:].isdigit() else cu["nombre"]
             if cu["estilo"] not in mats:
                 mats[cu["estilo"]] = asp.materiales(a, cu["estilo"], "real-ambar", "-" + cu["estilo"])
-            cuerdas[clave] = asp.poner_cuerda(clave, cu["malla"], mats[cu["estilo"]], True, cuerdas.get(clave))
+            cuerdas[clave] = seg.poner_cuerda(clave, cu["malla"], mats[cu["estilo"]], cuerdas.get(clave))
             vistas.add(clave)
         for clave, ob in cuerdas.items():
-            ob.hide_render = clave not in vistas
+            ver(ob, clave in vistas)
         camara(escena, t["camara"], a)
-        escena.render.filepath = t["salida"]
-        bpy.ops.render.render(write_still=True)
-        print(f"listo: cuadro {t['k']} en {time.time() - inicio:.1f} s", flush=True)
+
+    seg.dibujar(escena, trabajos, poner, lambda n: f"cuadro {trabajos[n]['k']}")
 
 
 def camara(escena, c, a):

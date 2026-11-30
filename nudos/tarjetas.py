@@ -450,6 +450,15 @@ def _trozo_video(args) -> dict:
     return out
 
 
+def guardadas(huella: str, carpeta: Path) -> dict | None:
+    """Dónde va cada tarjeta, si `carpeta` ya tiene las de esta huella (`huella_video`); si no, None."""
+    try:
+        datos = json.loads((Path(carpeta) / "indice.json").read_text(encoding="utf-8"))
+        return {int(k): v for k, v in datos["cuadros"].items()} if datos.get("huella") == huella else None
+    except (OSError, ValueError):
+        return None
+
+
 def dibujar_video(tarjetas: list[dict], formato_css: str, css, tam, fps: int, n: int, carpeta: Path,
                   procesos: int = 3, aviso=print) -> dict:
     """Las tarjetas de los n cuadros de un video, dibujadas por Edge en `carpeta`: t<i>.png (lo que
@@ -460,13 +469,9 @@ def dibujar_video(tarjetas: list[dict], formato_css: str, css, tam, fps: int, n:
     carpeta = Path(carpeta)
     huella = huella_video(tarjetas, formato_css, tam, fps, n)
     indice = carpeta / "indice.json"
-    if indice.exists():
-        try:
-            datos = json.loads(indice.read_text(encoding="utf-8"))
-            if datos.get("huella") == huella:
-                return {int(k): v for k, v in datos["cuadros"].items()}
-        except (OSError, ValueError):
-            pass
+    hechas = guardadas(huella, carpeta)
+    if hechas is not None:
+        return hechas
     carpeta.mkdir(parents=True, exist_ok=True)
     for viejo in carpeta.glob("*.png"):
         viejo.unlink()
