@@ -49,7 +49,7 @@ T21e, el amarre flojo, «más presencia» y el viento entran a `main` en una sol
 | Sesión | Qué hace | Tipo | Id |
 |---|---|---|---|
 | «En la práctica» con más presencia | Terminó lo suyo (1eb4fcb); sigue la repisa y la mesa en la cocina de T22c, sin tarjeta | Liviana | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
-| Pruebas de librerías | Entregó tres páginas; espera ventana de Blender para los materiales y el pasto | Liviana (la tercera, con permiso del 30 nov) | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
+| Pruebas de librerías | Entregó tres páginas; prepara los materiales y el pasto, sin Blender | Liviana (la tercera, con permiso del 30 nov) | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
 | El viento en el motor | El diseño, con pruebas que se ven, y se detiene | Pesada por ahora | local_2c11faa2-a1b5-4667-94e6-8d0828f0c815 |
 | T21e: la repisa, el error de la eslinga y los cuerpos | Programa lo aprobado, sin corridas largas del motor | Espera la máquina | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
 
