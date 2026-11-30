@@ -36,6 +36,7 @@ Ninguna entra al proyecto con la prueba: lo que se baja va en D:, en entornos ap
 2. n8ao en el visor: la página está lista, espera a Gabriel.
 3. physically-based y ambientCG, con los nodos de Blender, en unos cuadros.
 4. Los sonidos de Sonniss: la página está lista, espera a Gabriel.
+4. Los sonidos de Sonniss, que ya están (ver «Lo medido»).
 5. Lo de la sesión del viento está en `tasks/t/viento.md`.
 
 ## Qué espera a Gabriel
@@ -117,6 +118,6 @@ Los propone la sesión cuando llegue a ellos.
 
 **Los sonidos, medidos (30 nov).** En esos pedazos la previa da −13,4 LUFS con voz y −16,5 sin ella. El ambiente a −24 LUFS queda de 16 a 17 dB bajo la voz, y de 14 a 24 entre 300 Hz y 4 kHz (el viento en los árboles y la mezcla, de 14 a 15: los que rozan el límite de 15 de la música). A −30, 22 a 23 y 20 a 30. El pico de la mezcla sube como mucho 0,8 dB.
 
-**Los sonidos de Sonniss** los bajó Gabriel el 30 nov, a `sonido/Sonniss/` de A: (347 WAV, 7,5 GB). Está dentro del repositorio, que es público: va excluida en `.git/info/exclude`. La licencia (`License - GDC Game Audio.pdf`, ahí mismo) deja usarlos y modificarlos en videos, también comerciales, sin dar crédito; no deja venderlos tal como vienen, no da permiso de redistribuirlos y prohíbe usarlos para entrenar o desarrollar inteligencia artificial. No se pasan por ningún modelo.
+**Los sonidos de Sonniss** los bajó Gabriel el 30 nov. Están en `D:\nudos\sonidos\Sonniss` (347 WAV, 7,5 GB), fuera del repositorio, que es público. La licencia (`License - GDC Game Audio.pdf`, ahí mismo) deja usarlos y modificarlos en videos, también comerciales, sin dar crédito; no deja venderlos tal como vienen, no da permiso de redistribuirlos y prohíbe usarlos para entrenar o desarrollar inteligencia artificial. No se pasan por ningún modelo.
 
 La lista de Sonniss (347 sonidos, 122 colecciones), leída el 30 nov: sirven unos 10 o 12. Viento en árboles y en pasto, pájaros de bosque, fogata (3), agua de lago, mosquetón con cuerda de escalar (2), una bolsa de lona y movimiento de tela (2). No trae lona batiendo con el viento ni cuerda que cruje.

@@ -46,6 +46,7 @@ El trabajo se hace desde la pestaña Code de la app de Claude, en la computadora
   - Los worktrees nuevos, en `D:\nudos\Worktrees` (Gabriel lo cambió en la app el 29 nov). Los tres que ya corrían se quedan en `.claude/worktrees` de A: hasta que se archiven.
   - El venv, pendiente: se mueve igual, con las sesiones detenidas.
 - **El respaldo de `entradas/`** está en `D:\nudos\respaldo\entradas` (29 nov: 496 archivos, comparados uno por uno). Se vuelve a hacer con `robocopy entradas D:\nudos\respaldo\entradas /E` cuando entran fotos o grabaciones nuevas; sin `/MIR`, para que un borrado en A: no borre la copia.
+  - Los sonidos de Sonniss, en `D:\nudos\sonidos\Sonniss` (Gabriel, 30 nov). Su licencia está ahí: no entran a git, al sitio ni a ningún modelo de IA. `sonido/Sonniss/` quedó excluida en `.git/info/exclude`, por si vuelven a caer ahí.
 - **Lo que se queda en A: y por qué:** `entradas/` y `revision/`, porque Drive es su único respaldo; `recursos/`, porque casi no cambia; y `.git`, porque con un enlace `git worktree list` da como carpeta principal la de D: (probado en una copia) y la app se confundiría. D: no tiene respaldo: ahí va solo lo que se vuelve a generar.
 
 ## El sitio
