@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 30 nov de 2026, 10:57. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 30 nov de 2026, 17:04. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Todo lo de los pilotos está en `main` desde el 30 nov: los errores y sus fallas, «En la práctica» con más presencia, el viento y su sonido, la cocina, el color, la luz y el pasto. Las piezas del motor y la voz están completas; falta la previa de los tres.
 
@@ -32,7 +32,7 @@ Es una estimación de la gestora por el trabajo que pide cada parte, no una medi
 | Las fichas en Blender, el motor, el aspecto, el sonido y el visor | 5 | 14 | 100 | T14 a T18, T20, T23 y T24 |
 | El motor al atar, con el largo fijo | 5 | 6 | 100 | T21a a T21d |
 | Los tres pilotos: errores, fallas, «En la práctica», viento, lugares y color | 5 | 10 | 100 | En `main`, con las piezas y la voz, aprobadas |
-| La previa y el 4K de los tres pilotos | 5 | 3 | 10 | Las previas del 29 nov; faltan las nuevas y el 4K |
+| La previa y el 4K de los tres pilotos | 5 | 3 | 15 | La previa de los tres, corriendo; falta que Gabriel la vea y el 4K |
 | Los lugares y los planos de los otros 33 | 5 | 8 | 15 | Los 33 textos, aprobados |
 | Los 36 videos (T19) | 5 | 7 | 0 | Espera a los pilotos en 4K |
 | El material inicial del libro (T11) | 6 | 4 | 0 | Espera a la fase 5 |
@@ -67,11 +67,11 @@ T21e, el amarre flojo, «más presencia», el viento, el color y el campamento e
 
 ## Las sesiones vivas
 
-Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la vez; la suite, el 4K y la que use las dos cosas van solas (`docs/decisiones.md`). **La cola:** la previa de los tres, cuando Gabriel diga por cuál. La comparación de las tres librerías va sola.
+Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la vez; la suite, el 4K y la que use las dos cosas van solas (`docs/decisiones.md`). **La cola:** la previa de los tres, sola. Después, la comparación de las tres librerías, sola.
 
 | Sesión | Qué hace | Tipo | Id |
 |---|---|---|---|
-| «En la práctica» con más presencia | Entregó las 19 voces, las duraciones y `calidad` con ellas (`claude/voz-pilotos`) | Quieta | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
+| «En la práctica» con más presencia | La previa y el reel de los tres pilotos, seguidos, desde las 17:04 | Pesada, sola en la máquina | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
 | Pruebas de librerías | Sus seis ahorros están en `main`; espera lo de los núcleos rápidos | Quieta | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
 | El viento en el motor | El chicote está en `main`; espera la comparación con las tres librerías | Quieta | local_2c11faa2-a1b5-4667-94e6-8d0828f0c815 |
 | T21e: la repisa, el error de la eslinga y los cuerpos | Entregó la mesa y la repisa (0 fallas) y la comprobación de las piezas | Quieta | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
@@ -80,9 +80,8 @@ La gestora: la que abrió Gabriel el 29 nov, 22:30.
 
 ## La fila de Gabriel (los primeros)
 
-1. La previa: ¿los tres seguidos, o uno primero?
-2. Las etiquetas de color del video: ¿se agregan antes de la previa?
-3. Los núcleos rápidos: ¿se miden y se programan?
+1. Las etiquetas de color del video: ¿se agregan?
+2. Los núcleos rápidos: ¿se miden y se programan?
 
 Cuando estén: la previa de los tres pilotos y la comparación con las tres librerías. La fila entera está en `tasks/gabriel.md`.
 
