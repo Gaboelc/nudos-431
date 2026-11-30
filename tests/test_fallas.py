@@ -67,20 +67,24 @@ def test_las_manos_toman_los_dos_extremos():
 
 
 def test_cuando_paran_las_manos_de_la_tabla(eslinga, monkeypatch):
-    """Con la tabla arriba y derecha, o volteada, las manos frenan y se mira un momento más; con la tabla
-    arriba pero girando, siguen."""
-    X = np.column_stack([np.zeros(161), np.linspace(-20, 20, 161), np.full(161, 0.5)])
+    """Con la tabla arriba y derecha, o volteada, o la cuerda afuera, las manos frenan y se mira un momento
+    más; con la tabla arriba pero girando, siguen."""
+    a = np.linspace(-math.pi, math.pi, 161)
+    X = np.column_stack([np.zeros(161), 20 * np.sin(a), 2.5 - 10 * np.cos(a)])      # una vuelta a la tabla
+    afuera = X + [0.0, 0.0, 60.0]
 
-    def corre(camino, **kw):
+    def corre(camino, zafa=None, **kw):
         def mover(x0, cuerpos, cuadros, frenar, parar, **_):
             m = Movido([x0], [[np.eye(4)]], [[]])
             c, frena = SimpleNamespace(matriz=np.eye(4)), False
             for i in range(1, cuadros + 1):
                 c.matriz = c.matriz if frena else camino(i)
-                m.X.append(x0)
+                # La cuerda va con la tabla, hasta que se zafa.
+                x = (afuera if zafa is not None and i >= zafa else x0) @ c.matriz[:3, :3].T + c.matriz[:3, 3]
+                m.X.append(x)
                 m.matrices[0].append(c.matriz)
-                frena = frena or frenar(i, x0, [c])
-                if parar(i, x0, [c]):
+                frena = frena or frenar(i, x, [c])
+                if parar(i, x, [c]):
                     break
             return m
         monkeypatch.setattr(F, "mover", mover)
@@ -95,6 +99,9 @@ def test_cuando_paran_las_manos_de_la_tabla(eslinga, monkeypatch):
     assert len(u.movimientos["tablon"]) == len(u.X) == u.fases["arriba"][1] + 1
     u = corre(lambda i: sube(i, 0.5 * i))
     assert u.medidas["termina"] == "volteada" and u.medidas["gira_max"] >= F.VOLTEA
+    u = corre(lambda i: sube(i, 0.5 * i), zafa=100)
+    assert u.medidas["termina"] == "suelta" and u.fases["suelta"] == (100, len(u.X) - 1)
+    assert len(u.X) == 100 + round(1.6 * 60) + 1
     # Con una sola eslinga, el giro no cuenta: las manos paran donde la tabla llega.
     u = corre(lambda i: sube(i, 20.0), sube=30.0, derecha=F.VOLTEA)
     assert u.medidas["termina"] == "arriba" and 30.0 <= u.medidas["sube"] < 31.0
