@@ -313,10 +313,12 @@ def test_al_subir_por_la_cuerda_la_mesa_no_tapa_los_as_de_guia():
     # La mesa del amarre está detrás (y de −68 a 68): se ve por debajo de cada as de guía, o no se ve.
     l = _lugar("cocina", 116.0)
     cams = PL.tomas(l, None, 16 / 9)
+    GRANDE = (8.0, -30.0, l.objeto("olla-1").datos["en"][2] + 49.6)      # la olla grande, con su tapa (T22c)
     y = lambda toma, p: MO._proyectar(cams[toma], np.array(p, float), (1920, 1080))[1]   # noqa: E731
     alto_mesa = max([o.datos["en"][2] + o.datos.get("alto", 9.0) for o in l.objetos
-                     if o.nombre in ("olla-1", "olla-2", "taza-1")] + [120.0])   # la olla grande, unos 26 d
+                     if o.nombre in ("olla-1", "olla-2", "taza-1")])
     for toma, z in (("atras", 116 + 16 - 4), ("arriba", 176 - 12)):
+        assert y(toma, GRANDE) > y(toma, (54.0, 235.0, z)), toma
         for x in (-98.0, 0.0, 98.0):
             for yy in (-58.0, 58.0):
                 assert y(toma, (x, yy, alto_mesa)) > y(toma, (54.0, 235.0, z)), toma
@@ -343,6 +345,46 @@ def test_en_la_carga_el_amarre_es_lo_mas_grande_y_su_pata_no_tapa_las_ollas():
         o = l.objeto(n)
         p = np.add(o.datos["en"], [0, 0, 5.0])
         assert 0 < u(p)[1] < 1080 and abs(u(p)[0] - pata) > rp + o.datos["r"] * k / dist(p), n
+
+
+# La olla grande de T22c en la mesa: su centro, su radio y su alto con la tapa. Lo demás de la mesa, por arriba.
+GRANDE, R_GRANDE, ALTO_GRANDE = (8.0, -30.0, 91.25), 25.0, 49.6
+
+
+def _aro(z: float, n: int = 24) -> list:
+    return [(GRANDE[0] + R_GRANDE * np.cos(a), GRANDE[1] + R_GRANDE * np.sin(a), GRANDE[2] + z)
+            for a in np.linspace(0, 2 * np.pi, n, endpoint=False)]
+
+
+@pytest.mark.parametrize("asp,tam,area", [(16 / 9, (1920, 1080), None), (9 / 16, (1080, 1920), (0.05, 0.22, 0.95, 0.62))])
+def test_la_olla_grande_cabe_entera_en_la_carga_y_de_lejos(asp, tam, area):
+    cams = PL.tomas(U.lugar("cocina"), None, asp, area)
+    puntos = _aro(0.0) + _aro(36.6) + [(GRANDE[0], GRANDE[1], GRANDE[2] + ALTO_GRANDE)]
+    # En el reel no sale «esquina».
+    for toma in ("carga", "cocina", *(("esquina",) if asp > 1 else ())):
+        for p in puntos:
+            x, y = MO._proyectar(cams[toma], np.array(p), tam)
+            assert 0.02 * tam[0] < x < 0.98 * tam[0] and 0.03 * tam[1] < y < 0.97 * tam[1], (toma, p, x, y)
+    # En la carga, la pata de adelante no la tapa.
+    cam = cams["carga"]
+    u = lambda p: MO._proyectar(cam, np.array(p, float), tam)   # noqa: E731
+    k = tam[1] / 2 / np.tan(np.radians(cam["fov"]) / 2)
+    dist = lambda p: float(np.linalg.norm(np.subtract(p, cam["pos"])))   # noqa: E731
+    pata = (-69.0, 44.0, 98.0)
+    assert abs(u(GRANDE)[0] - u(pata)[0]) > 2.5 * k / dist(pata) + R_GRANDE * k / dist(GRANDE)
+
+
+def test_de_lejos_la_repisa_se_ve_entera_y_sin_la_mesa():
+    l = _lugar("cocina", 116.0)
+    cam = PL.tomas(l, None, 16 / 9)["cocina-repisa"]
+    u = lambda p: MO._proyectar(cam, np.array(p, float), (1920, 1080))   # noqa: E731
+    dentro = lambda p: 0 < u(p)[0] < 1920 and 0 < u(p)[1] < 1080   # noqa: E731
+    # La tabla, el palo, y la olla que baja por encima de él.
+    for p in ((-62, 235, 116), (62, 235, 116), (-108, 235, 178), (108, 235, 178), (22, 215, 200)):
+        assert dentro(p), p
+    mesa = _aro(0.0) + _aro(36.6) + [(8.0, -30.0, 140.9)] + [(x, y, 102.0) for x in (-69, 69) for y in (-44, 44)]
+    mesa += [(x, y, 92.0) for x in (-60, 60) for y in (-58, 58)] + [(x, y, 110.0) for x, y in ((-28, -2), (24, 12))]
+    assert not any(dentro(p) for p in mesa)
 
 
 def test_la_junta_cargada_se_ve_por_debajo_de_las_tablas_y_entera():
