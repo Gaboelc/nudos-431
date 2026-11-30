@@ -4,16 +4,13 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-1. **Las descargas de ambientCG** (CC0, 133,8 MB en total) para la prueba de los materiales y el pasto (`tasks/t/librerias.md`): Foliage001, Foliage002 y LeafSet013 (el pasto y las hojas, 27 MB), Rock061 (las piedras, 23,6), Bark014 (la corteza, 29,8), Ground103 (la tierra removida, 33,8) y Wood096 (la tabla, 19,6).
-   - Recomendación: las siete («la calidad y textura de los árboles y de la lona está muy de baja calidad», 28 nov). Con menos, las tres del pasto y las hojas.
-   - Destraba: la mitad de la prueba. La otra mitad (los valores medidos y esparcir con lo que ya hay) no las pide.
-2. **Tres comienzos de la voz,** para no decir dos veces seguidas «Otro error es» (`tasks/t/amarre-flojo.md`). Es el segundo «otro error» de cada uno:
+1. **Tres comienzos de la voz,** para no decir dos veces seguidas «Otro error es» (`tasks/t/amarre-flojo.md`). Es el segundo «otro error» de cada uno:
    - Diagonal: «Y no empieces con un ballestrinque en un solo palo: no junta los dos palos, y si entre ellos queda un hueco, el amarre no aprieta. Empieza con la vuelta de braza alrededor de los dos, y tira del firme.»
    - Redondo: «Y no alargues un palo con un solo amarre: los dos palos giran uno sobre el otro. Átalos con dos amarres, uno en cada punta de la parte en que se juntan.»
    - Trípode: «Y no aprietes mucho las vueltas: después no puedes abrir las patas, o la cuerda se fuerza al abrirlas. Tíralas firmes, sin exagerar, y prueba a abrirlo antes de cerrar.»
    - Recomendación: sí. Es como ya hablan el adujado y la cabeza de turco.
    - Destraba: nada todavía; la voz de los cuatro se vuelve a grabar al integrar.
-3. **La repisa de fondo en la escena de la mesa:** hoy salen los dos postes y el palo, sin la tabla, que colgaría sin cuerda. ¿Se queda sin la tabla, o se le pone con su cuerda del motor?
+2. **La repisa de fondo en la escena de la mesa:** hoy salen los dos postes y el palo, sin la tabla, que colgaría sin cuerda. ¿Se queda sin la tabla, o se le pone con su cuerda del motor?
    - Recomendación: sin la tabla. En esa escena el que trabaja es el amarre, y ponerla pide un cuadro del motor de la eslinga. No hay una decisión tuya de esto.
    - Destraba: nada. Se puede agregar después, al volver a dibujar.
 

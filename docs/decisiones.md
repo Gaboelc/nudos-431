@@ -116,7 +116,7 @@ Gabriel lo revisó el 29: «el documento está bien». Lo que se agrega después
 - **El diseño de T22c** está aprobado: el catálogo, la tierra, las tres maneras de hacer cada objeto y el orden. «Sí, lo apruebo» (28).
 - **La medida de la escena** en los nueve nudos que la piden: «Como lo propusiste está perfecto» (28).
 - **La calidad:** al ver el comedor de lejos, «la calidad y textura de los árboles y de la lona está muy de baja calidad» (28). Por eso la corteza y las lonas llevan texturas de verdad.
-- **Cada descarga** se le pide antes de bajarla. Las cinco de los pilotos se bajaron con su permiso (28). Las de los demás lugares, todavía no.
+- **Cada descarga** se le pide antes de bajarla. Las cinco de los pilotos se bajaron con su permiso (28). Las de los demás lugares, todavía no. Para la prueba de los materiales y el pasto (30), las siete de ambientCG (CC0, 133,8 MB): «Sí, los siete». Van en D:, y si entran al proyecto se decide al ver la prueba.
 - **La bandera** del asta es la de Costa Rica, la civil, sin el escudo (28).
 - **La pañoleta** la escaneó Gabriel (`entradas/_utileria/panoleta-431.jpg`, fuera de git): roja (175, 29, 32), con un ribete azul (33, 65, 129). Qué emblema lleva se decide al modelarla (28).
 - **Los colores de las lonas** los dejó a criterio de la sesión: el toldo arena (172, 152, 112), la tienda caqui y la lona de la leña café (28).
