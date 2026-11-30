@@ -341,7 +341,9 @@ def practica(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = F
     if ap is None or not (repisa or ap.escena in PR.PRACTICAS) or spec.slug not in U.LUGAR_DE:
         return None
     P = poses_atado(modelo)
-    huella = _huella(*[p.puntos for p in P], str(ap), codigo_practica(),
+    # De la aplicación, solo la escena: la voz y el título no cambian lo que hace el motor, y con ellos en la
+    # huella cambiar una palabra volvía a atarla (51 min en el as de guía).
+    huella = _huella(*[p.puntos for p in P], ap.escena, codigo_practica(),
                      *([_codigo("nudos/repisa.py")] if repisa else []))
     dest = carpeta_cuadros(spec.slug)
     carpeta = dest / "practica"
