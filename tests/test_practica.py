@@ -1,8 +1,8 @@
 """T21e: «En la práctica» del as de guía, en el árbol del comedor (nudos/practica.py).
 
 Lo que se comprueba sin el motor: la gaza alrededor del tronco, las poses con largo fijo, el apoyo
-que suelta lo que cuelga, el paso de rodear el tronco y el toldo en rombo. El atado con el motor
-(una hora) lo corre `prueba-falla`.
+que suelta lo que cuelga y el paso de rodear el tronco. El atado con el motor (una hora) lo corre
+`prueba-falla`; el toldo y su viento, en test_toldo.py.
 """
 import math
 
@@ -131,21 +131,6 @@ def test_el_prusik_va_en_la_cumbrera():
     x = np.column_stack([xs, np.zeros_like(xs), np.full_like(xs, P.CUMBRERA_Z)])
     k = P.nodo_prusik(x)
     assert abs(x[k, 0] - P.PRUSIK_X) < 0.11
-
-
-def test_el_toldo_va_en_rombo():
-    from nudos.fisica.tela import malla
-    m = malla()
-    oj = [o[0] for o in m.ojales()]
-    X = P._en_el_toldo(m, doblado=False)
-    r = 260.2
-    esperado = [(-r, 0.0), (0.0, -r), (r, 0.0), (0.0, r)]     # cumbrera −x, lado −y, cumbrera +x, lado +y
-    for k, (x, y) in enumerate(esperado):
-        assert X[oj[k], 0] == pytest.approx(x, abs=0.1) and X[oj[k], 1] == pytest.approx(y, abs=0.1)
-    D = P._en_el_toldo(m, doblado=True)
-    assert D[:, 1].min() >= P.DOBLADO_Y - 1e-6 and D[:, 2].max() < 1.0
-    # Doblado por la diagonal de la cumbrera: los ojales de los lados quedan uno sobre el otro.
-    assert np.allclose(D[oj[1], :2], D[oj[3], :2]) and D[oj[1], 2] > D[oj[3], 2]
 
 
 def test_la_mesa_se_arma_sin_espejos_ni_choques():

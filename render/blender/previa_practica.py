@@ -3,17 +3,17 @@ utilería en Blender, cuadro por cuadro, para revisar el movimiento.
 
 No es el render del video: ese es de T22b (render/blender/video.py), que todavía no dibuja telas.
 Esta previa dibuja lo mínimo para ver lo que hace el motor: la cuerda como un tubo de un diámetro,
-la cuerda quieta de la cumbrera hasta el árbol B y las de los lados del toldo como rectas, el toldo
-(su malla en cada cuadro, de dos caras), los troncos y el poste como cilindros, la tierra y un cielo
-parejo. EEVEE con pocas muestras.
+la cumbrera hasta el árbol B (una recta, hasta que el motor la mueve) y las cuerdas de los lados del
+toldo, el toldo (su malla en cada cuadro, de dos caras), los troncos y el poste como cilindros, la
+tierra y un cielo parejo. EEVEE con pocas muestras.
 
 Se corre así: blender --background --factory-startup --python previa_practica.py -- --lote lote.json
 
 El lote dice `datos` (un .npz con `cuerda` (F, N, 3), `tela` (F, V, 3), `idx` (M, 3), `camara`
-(F, 6): de dónde mira y a qué, y `lados` (F, 2, 3), las esquinas de los lados, con NaN mientras no
-tienen cuerda), `b` (dónde termina la cumbrera), `poste_c` ((2, 3): adónde van las cuerdas de los
-lados), `troncos` (x, y, radio, alto), `ancho`, `alto`, `muestras` y `salida` (la carpeta de los
-PNG). Imprime «listo: f» al guardar cada cuadro.
+(F, 6): de dónde mira y a qué, y `mas-<nombre>` (F, n, 3), las demás cuerdas, con NaN mientras el
+motor no las mueve), `cuerdas` (sus nombres), `b` (dónde termina la cumbrera), `troncos` (x, y, radio,
+alto), `ancho`, `alto`, `muestras` y `salida` (la carpeta de los PNG). Imprime «listo: f» al guardar
+cada cuadro.
 """
 import json
 import math
@@ -58,7 +58,8 @@ def main():
     args = sys.argv[sys.argv.index("--") + 1:]
     lote = json.load(open(args[args.index("--lote") + 1], encoding="utf-8"))
     d = np.load(lote["datos"])
-    cuerda, tela, idx, camara, lados = d["cuerda"], d["tela"], d["idx"], d["camara"], d["lados"]
+    cuerda, tela, idx, camara = d["cuerda"], d["tela"], d["idx"], d["camara"]
+    mas = {n: d[f"mas-{n}"] for n in lote["cuerdas"]}
     F, N = cuerda.shape[:2]
 
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -97,13 +98,10 @@ def main():
     cu.use_fill_caps = True
     sim = cu.splines.new("POLY")
     sim.points.add(N - 1)
-    quieta = cu.splines.new("POLY")
-    quieta.points.add(1)
-    lado_sp = []
-    for _ in range(2):
-        s = cu.splines.new("POLY")
-        s.points.add(1)
-        lado_sp.append(s)
+    otras = {}
+    for n, P in mas.items():
+        otras[n] = cu.splines.new("POLY")
+        otras[n].points.add(P.shape[1] - 1)
     _objeto("cuerda", cu, cuerda_mat)
 
     lona = _material("lona", (0.74, 0.62, 0.42), 0.8, dos_caras=True)
@@ -120,22 +118,17 @@ def main():
     co = _objeto("camara", cam)
     esc.camera = co
 
-    b = lote["b"]
-    destinos = lote["poste_c"]
+    b = np.asarray(lote["b"], float)
     for f in range(F):
         P = cuerda[f].astype(float)
         sim.points.foreach_set("co", np.column_stack([P, np.ones(N)]).ravel())
-        quieta.points[0].co = (*P[0], 1.0)
-        quieta.points[1].co = (*b, 1.0)
-        for k in range(2):
-            q = lados[f, k]
-            if np.all(np.isfinite(q)):
-                lado_sp[k].points[0].co = (*q.astype(float), 1.0)
-                lado_sp[k].points[1].co = (*destinos[k], 1.0)
-            else:
-                # Sin cuerda todavía: escondida dentro de la tierra.
-                lado_sp[k].points[0].co = (0.0, 0.0, -50.0, 1.0)
-                lado_sp[k].points[1].co = (0.0, 0.1, -50.0, 1.0)
+        for n, s in otras.items():
+            Q = mas[n][f].astype(float)
+            if not np.all(np.isfinite(Q)):
+                # Todavía no la mueve el motor: la cumbrera va recta, y las de los lados, dentro de la tierra.
+                u = np.linspace(0.0, 1.0, len(Q))[:, None]
+                Q = P[0] + u * (b - P[0]) if n == "cumbrera" else np.array([0.0, 0.0, -50.0]) + u * [0.0, 0.1, 0.0]
+            s.points.foreach_set("co", np.column_stack([Q, np.ones(len(Q))]).ravel())
         mt.vertices.foreach_set("co", tela[f].astype(float).ravel())
         mt.update()
         de, a = Vector(camara[f, :3].astype(float)), Vector(camara[f, 3:].astype(float))

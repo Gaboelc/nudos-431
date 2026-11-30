@@ -212,13 +212,29 @@ class Contacto:
     """Un contacto de IPC entre unas cuerdas (los nodos `cuerda` del conjunto), unas telas (`telas`: sus
     nodos) y unos bloques de T21e, con los sólidos quietos que tenga su `malla`."""
 
-    def __init__(self, malla: MallaAcoplada, cuerda, telas=(), bloques=(), kappa: float = 1.0, eps: float = EPS_ROCE):
+    def __init__(self, malla: MallaAcoplada, cuerda, telas=(), bloques=(), kappa: float = 1.0, eps: float = EPS_ROCE,
+                 solidos=()):
         self.malla, self.kappa, self.eps = malla, kappa, eps
         self.cuerda = np.asarray(cuerda, int)
         self.telas = [np.asarray(t, int) for t in telas]
         self.bloques = list(bloques)
         self.dmin = malla.dmin
         self._P = None
+        # Dónde están los vértices de cada sólido quieto, después de los de los bloques y las telas.
+        fin = malla.rangos[-1][1] if malla.rangos else 0
+        cortes = fin + np.cumsum([0, *(len(q.V) for q in solidos)])
+        self._solidos = list(zip(cortes[:-1], cortes[1:]))
+
+    def solido(self, k: int) -> np.ndarray:
+        """Dónde están los vértices del sólido quieto k."""
+        a, b = self._solidos[k]
+        return self.malla.V_fijos[a:b]
+
+    def mover(self, k: int, V) -> None:
+        """Pone el sólido quieto k en los vértices V, entre un subpaso y el siguiente: el paso no ve su
+        movimiento, así que es para lo que se aparta de la cuerda (un apoyo que baja)."""
+        a, b = self._solidos[k]
+        self.malla.V_fijos[a:b] = V
 
     def V(self, x, q=None) -> np.ndarray:
         """Los vértices de su malla, con los nodos del conjunto en x (N, 3) y los bloques en q."""
@@ -263,7 +279,8 @@ def ContactoCuerda(X, nodos, solidos=(), altura_mesa=None, kappa: float | None =
     nodos = np.asarray(nodos, int)
     malla = MallaAcoplada(np.asarray(X, float)[nodos], list(bloques), solidos, altura_mesa=altura_mesa, dmin=DMIN,
                           dhat=DHAT, vecinos=VECINOS)
-    return Contacto(malla, nodos, bloques=bloques, kappa=rigidez_barrera(30.0) if kappa is None else kappa, eps=eps)
+    return Contacto(malla, nodos, bloques=bloques, kappa=rigidez_barrera(30.0) if kappa is None else kappa, eps=eps,
+                    solidos=solidos)
 
 
 def separados(X, nodos, separa: float = SEPARA) -> np.ndarray:
