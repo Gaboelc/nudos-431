@@ -187,7 +187,20 @@ def test_el_reel_lleva_el_porque_solo_si_hace_falta():
     # Un nudo de pocos pasos, con un gancho corto, no llega a 45 s: ahí lo lleva.
     corto = replace(spec, pasos=spec.pasos[:3])
     assert claves(G.reel(corto)) == ["aplicacion", "aplicacion-por-que"]
-    assert G.REEL[0] - 8 < sum(p.dura for p in G.reel_con_tiempos(corto)) <= G.REEL[1]
+    assert G.REEL[0] <= sum(p.dura for p in G.reel_con_tiempos(corto)) <= G.REEL[1]
+
+
+def test_si_ni_con_el_porque_llega_a_45_s_el_reel_alarga_el_uso():
+    spec = cargar("as-de-guia")
+    corto = replace(spec, pasos=spec.pasos[:1])
+    rl, natural = G.reel_con_tiempos(corto), G.medir(G.reel(corto, por_que=True))
+    assert sum(p.dura for p in natural) < G.REEL[0] - 1
+    assert sum(p.dura for p in rl) == pytest.approx(G.REEL[0])
+    # Solo la última parte de la aplicación, la que muestra el uso.
+    cambian = [p.clave for p, q in zip(rl, natural) if p.margen != q.margen]
+    assert cambian == ["aplicacion-por-que"]
+    # El que llega no cambia.
+    assert [p.margen for p in G.reel_con_tiempos(spec)] == [p.margen for p in G.reel(spec)]
 
 
 # --------------------------------------------------------------------------

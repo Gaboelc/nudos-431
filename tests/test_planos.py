@@ -354,10 +354,10 @@ def test_la_repisa_se_ve_por_su_punta_derecha():
 # --------------------------------------------------------------------------
 # El reel
 # --------------------------------------------------------------------------
-def _reel(slug: str, ap, resto: float, t0: float = 35.0):
+def _reel(slug: str, ap, resto: float, t0: float = 35.0, pulso: float = 0.001):
     spec = cargar(slug)
     rl = G.reel(spec, por_que=True)
-    return MO._aplicacion_reel(spec, ap, MO.voces_estimadas(rl), {p.clave: p for p in rl}, t0, resto)
+    return MO._aplicacion_reel(spec, ap, MO.voces_estimadas(rl), {p.clave: p for p in rl}, t0, resto, pulso)
 
 
 @pytest.mark.parametrize("slug", PILOTOS)
@@ -375,14 +375,46 @@ def test_el_reel_lleva_el_porque_solo_si_sin_el_no_llega_a_45_s(slug):
     claves = lambda hp: [c for _, c, _ in hp.frases]   # noqa: E731
     ap = AP[slug]()
     # Corto: lo lleva. Con 45 s o más, no. Y si con él se pasa de 60, tampoco.
-    corto = _reel(slug, ap, 0.0, t0=25.0)
-    assert corto.fin < G.REEL[1] and claves(corto) == ["aplicacion", "aplicacion-por-que"]
+    corto = _reel(slug, ap, 5.0, t0=25.0)
+    assert corto.fin + 5.0 < G.REEL[1] and claves(corto) == ["aplicacion", "aplicacion-por-que"]
     assert corto.frases[1][2].texto == G.idea(cargar(slug), "por-que")
     sin = _reel(slug, ap, 20.0)
     assert claves(_reel(slug, ap, G.REEL[0] - sin.fin + 0.1)) == ["aplicacion"]
     assert claves(_reel(slug, ap, G.REEL[0] - sin.fin - 0.1)) in (
         [["aplicacion", "aplicacion-por-que"]] if corto.fin - 25.0 + 35.0 + G.REEL[0] - sin.fin <= G.REEL[1] - 1 else
         [["aplicacion"], ["aplicacion", "aplicacion-por-que"]])
+
+
+@pytest.mark.parametrize("slug", PILOTOS)
+@pytest.mark.parametrize("cuadros", [True, False])
+@pytest.mark.parametrize("pulso,resto", [(0.6, 4.0), (0.723, 4.31), (0.6, 0.0)])
+def test_si_ni_con_el_porque_llega_a_45_s_el_uso_se_alarga(slug, cuadros, pulso, resto):
+    ap = AP[slug]() if cuadros else None
+    voces = MO.voces_estimadas(G.reel(cargar(slug), por_que=True))
+    escena = cargar(slug).video.aplicacion.escena
+    natural = lambda t0: PL.horario(escena, ap, {"para": voces["aplicacion"], "por-que": voces["aplicacion-por-que"]},  # noqa: E731
+                                    t0, planos=PL.REEL[escena][1])
+    # Le faltan 2 s para llegar, también con «por-que».
+    t0 = G.REEL[0] - resto - natural(0.0).fin - 2.0
+    hp, sin_alargar = _reel(slug, ap, resto, t0=t0, pulso=pulso), natural(t0)
+    assert [c for _, c, _ in hp.frases] == ["aplicacion", "aplicacion-por-que"]
+    # El cierre empieza en el primer pulso con que llega a 45 s.
+    cierre = MO._pulso(hp.fin, pulso, hp.ultima_voz + 0.2) if resto else hp.fin
+    assert G.REEL[0] - 1e-3 <= cierre + resto < G.REEL[0] + pulso + 1e-3
+    assert abs(hp.fin - cierre) < 1e-3
+    # Lo único que cambia es el último plano, el del uso, que sigue sin voz.
+    assert hp.planos[:-1] == sin_alargar.planos[:-1] and hp.segmentos == sin_alargar.segmentos
+    assert [a for a, *_ in hp.frases] == [a for a, *_ in sin_alargar.frases]
+    assert hp.planos[-1].desde == sin_alargar.planos[-1].desde and hp.fin > sin_alargar.fin + 1.0
+    # El que ya llega a 45 s no se toca.
+    llega = natural(0.0).fin
+    assert _reel(slug, ap, 45.0 - llega + 2.0, t0=0.0, pulso=pulso).fin <= llega
+
+
+def test_el_reel_termina_con_el_plano_del_uso():
+    # Es el que se alarga.
+    for listas in PL.REEL.values():
+        assert all(planos[-1].silencio is not None for planos in listas)
 
 
 def test_la_duracion_del_uso_en_el_reel_es_la_del_guion():
