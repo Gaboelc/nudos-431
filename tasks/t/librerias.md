@@ -12,7 +12,7 @@ Ninguna entra al proyecto con la prueba: lo que se baja va en D:, en entornos ap
 
 - **El color y el ambiente están programados,** en la rama `claude/color-y-ambiente` (ada207c, sobre `claude/mas-presencia-codigo`, 1a6ce35), con sus pruebas, sin integrar. Falta que Gabriel los vea y oiga en la próxima previa.
 - **Las tres del viento** (libuipc, Newton con Warp y OpenSimplex) están bajadas en `D:\nudos\viento\paquetes` desde el 30 nov: 13 archivos, 232,8 MB, con la huella de PyPI comprobada. Gabriel: «apruebo la descarga de las 3 librerias». De libuipc no se bajó `huggingface_hub`, que solo usa en `uipc/assets` y en sus medidas de velocidad.
-- **Los materiales y el pasto están dibujados y esperan a Gabriel** (30 nov): `D:\nudos\librerias\paginas\materiales.html`, sin ciegas, con nueve cuadros, hoy y con cada parte (el pasto y las hojas, las piedras, la corteza, la tabla, la tierra removida, el latón y el peltre) y las seis variantes del plan, con la luz de hoy y con +0,75, todo con el color A, y un clip de movimiento. Las siete descargas de ambientCG (133,8 MB) están en `D:\nudos\librerias\ambientcg`, con su huella en `huellas.json`.
+- **Los materiales y el pasto: aprobados por partes y programados** (30 nov). Gabriel: «Sí a las tres». Entran el pasto y las hojas, con las fotos, y la tabla; quedan afuera la corteza, la tierra removida, las piedras, el latón y el peltre. El código está en `claude/campamento-y-materiales` (sobre `claude/t22c-viento`, 5fd1abf), sin integrar y sin ver en Blender. La página es `D:\nudos\librerias\paginas\materiales.html`.
 
 Lo que decidió Gabriel el 30 nov, y quién prueba cada cosa:
 
@@ -33,21 +33,21 @@ Lo que decidió Gabriel el 30 nov, y quién prueba cada cosa:
 ## Para la próxima sesión
 
 - El color y el ambiente se integran en la corrida de «más presencia», T21e y el viento. Esta rama de documentos (`claude/librerias-b072fd`) no tiene ese código: los guiones que lo importan (`codigo.py`, `comparar.py`) se corren con `claude/color-y-ambiente` puesta en el worktree.
-- De la 3, lo que elija Gabriel se programa en `render/blender/utileria.py`, en la corrida que ya vuelve a dibujar «En la práctica» («Lo medido», 3). Para volver a dibujar la prueba: `correr.sh rapido|entero|4k [variantes] [exposiciones]`, `clip.py` y `pagina2.py <el .cube del color A>`.
+- **En Blender, cuando «más presencia» suelte la tarjeta:** unos cuadros de «En la práctica» con el código de `claude/campamento-y-materiales` (las tomas de la junta, del toldo, de la repisa y del costado): que el pasto, las hojas y la tabla salgan como en la página, y que alrededor de la junta acostada el pasto corto se vea natural. Las pruebas ya comprueban que nada tapa el nudo; lo que no pueden ver es si se ve bien. Los nodos no se han corrido nunca en Blender con este código.
 - Cada prueba termina en algo que Gabriel mire u oiga, con lo de hoy al lado y a ciegas cuando sea de gusto.
 
 ## Qué falta
 
 1. LUTs: elegida la A y programada (`nudos/color.py`). Falta integrarla y verla en la previa.
 2. n8ao: no entra. El visor no cambia.
-3. physically-based y ambientCG, con los nodos de Blender: los cuadros y la página están. Falta que Gabriel elija, por partes.
+3. physically-based y ambientCG: elegido, programado y con sus pruebas. Faltan los cuadros de Blender y la integración.
 4. Los sonidos de Sonniss: elegido el ambiente 5, «más bajo», y programado (`nudos/ambiente.py`). Falta integrarlo y oírlo en la previa. Los sueltos se ponen cuando se hagan sus lugares (abajo, en «Diseño», 4).
 5. Lo de la sesión del viento está en `tasks/t/viento.md`.
 
 ## Qué espera a Gabriel
 
 - **En la próxima previa:** confirmar el color y el ambiente («que sea sutil»). `NUDOS_COLOR=no` y `NUDOS_AMBIENTE=no` los apagan, para comparar.
-- Elegir los materiales y el pasto, por partes, en `materiales.html`. Recomendación: entran **el pasto y las hojas** (es lo único que cambia de verdad, y las hojas de hoy son formas oscuras y planas) y **la tabla**; no entran la corteza (el poste pierde los pedazos pelados), el latón ni el peltre (no se distinguen); las piedras y la tierra, da igual. Se basa en lo que pidió: «prueba con ambient CG, prueba con Physically-based» (`docs/decisiones.md`), y en que todo eso se vuelve a dibujar de todos modos en la misma corrida.
+- Los materiales y el pasto: nada por ahora. Los ve en los cuadros de Blender y en la próxima previa.
 
 ## Archivos y órdenes
 
@@ -219,3 +219,13 @@ Con los lotes rescatados del comedor (toldo, árbol, esquina y ojal) y de la coc
 - **El pasto oscurece el suelo de cerca** (la junta, −7 de 255; el pie del poste, −6; los demás, 1,5 como mucho) y algunas briznas tapan un pedazo del palo de abajo. Hoy está espeso solo a 1 m de cada punto de `hierba`; aquí va por todo el lugar, ralo y en manchas.
 - **No titila más que hoy:** en un movimiento de cámara de 1,5 s a 720p, la segunda diferencia en el tiempo es 15,8 de 255 en la junta (hoy, 20,3) y 7,0 en el toldo (hoy, 6,9). No se midió en 4K ni con el viento: las briznas no se mueven, igual que las de hoy.
 - **La huella, en todas:** la del dibujo de «En la práctica» (`armado.CODIGO_PRACTICA`: `render/blender/utileria.py`). El pasto y las piedras suman un archivo nuevo con los puntos, que tiene que entrar en esa lista, y las fotos van a `recursos/` y a `config/recursos.yaml`. **No se vuelve a atar nada:** `nudos/utileria.py`, que está en la huella del motor, no se toca. La apertura, la seguridad, el cierre, el estudio, las fichas y el visor no cambian.
+
+**El código del pasto, las hojas y la tabla (30 nov),** en `claude/campamento-y-materiales`:
+
+- **`nudos/pasto.py`** (nuevo, solo numpy) dice dónde va cada mata y cada hoja: el azar se saca antes de apartar nada, así que quitar un estorbo no mueve a las demás. `render/blender/utileria.py` pone las copias con los nodos de geometría. En el comedor van unas 8 000 matas y en la cocina 4 500, y son las mismas para las dos escenas de la cocina. La semilla es fija. La bermuda de hoy sigue, y se le suman `Foliage001` y `Foliage002`, con las briznas de menos de 10 cm, como en los cuadros que aprobó. Las matas no caen en los mismos puntos que en ellos.
+- **El nudo no se tapa.** Alrededor de las cuatro juntas que se atan acostadas (las dos del primer costado y las dos del segundo), el pasto crece solo hasta donde la línea de la cámara más baja no lo alcanza, y debajo de los palos acostados no crece. La mata más cercana queda a 7 cm del amarre y las hojas, a 8; de ahí a 32 cm, las matas miden 4 cm. Es lo único que cambia a la vista de los cuadros que aprobó. El lugar de las juntas está escrito en `pasto.py`, porque Blender no lee las especificaciones, y una prueba lo compara con `practica.armar_mesa`. La línea va a 13° y la cámara más baja de `planos.TOMAS`, a 14,1° (la de la mesa, con las tomas que «más presencia» corrigió el 30 nov): queda un grado.
+- **Comprobado, no a ojo:** se proyecta cada vértice de cada brizna (con la bermuda de verdad, leída del glTF, y las cajas de los atlas) en la cámara del video, con sus resortes, de los planos en que la junta está acostada, contra la cuerda de los seis pasos y los dos palos. Da 0 en todos, horizontal y reel, uno de cada tres cuadros; sin el límite, de 1 700 a 5 500 puntos tapan. En los demás planos de los tres pilotos la línea de la cámara al nudo nunca baja de las matas.
+- **La tabla** de la repisa lleva `Wood096`, algo más oscura y cálida que la foto.
+- **Los recursos:** 15 mapas (22,6 MB) copiados a `recursos/texturas/` de A: (fuera de git): `Foliage001`, `Foliage002` y `LeafSet013` (color, opacidad, aspereza y relieve) y `Wood096` (color, aspereza y altura). La huella de cada uno y la del zip del que salieron están en `config/recursos.yaml`. `preparar` los comprueba como a los demás: en otra computadora, si falta uno, dice de dónde bajarlo.
+- **Pruebas:** `tests/test_pasto.py`, 19, en menos de 35 s, con los recursos y sin ellos. De 25 mutaciones, 24 las detecta alguna y la otra es la de control, que no cambia nada. Se tocó una línea de `tests/test_utileria.py` (el texto que dice Blender). Las vecinas (utilería, aspecto, planos, viento) pasan sin las que llaman a Blender. Falta la suite entera.
+- **Las huellas:** las del dibujo y del aspecto del campamento, y ninguna del motor (la tabla, en `tasks/t/campamento.md`).
