@@ -39,6 +39,7 @@ El trabajo se hace desde la pestaña Code de la app de Claude, en la computadora
 
 ## Google Drive
 
+- **Google Drive está apagado a propósito** (Gabriel, 29 nov). Lo de abajo vale cuando está encendido.
 - **Google Drive respalda la unidad A: entera**, también `.git/` y `.venv/`. Si git no puede escribir un archivo porque Drive lo tiene abierto, se reintenta. Si el clon se daña, se vuelve a clonar desde GitHub: todo lo que importa está subido.
 - **Lo que va en D:, fuera de Drive** (Gabriel, 29 nov: «Mueve todo lo que tengas que mover al disco D:»):
   - `build/` está en `D:\nudos\build`. En A: hay un enlace de carpeta (una junction), así que las rutas son las de siempre y git la sigue ignorando. Si falta: `New-Item -ItemType Junction -Path build -Target D:\nudos\build`.

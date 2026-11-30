@@ -32,7 +32,7 @@ Al 29 nov de 2026, 23:30. Lo edita solo la gestora, y al cerrar lo pone al día,
 |---|---|---|---|
 | El motor: la repisa, el error de la eslinga y los cuerpos | `tasks/t/t21e.md` | Pesada, abierta: empieza por el diseño, sin correr el motor | Que Gabriel apruebe su diseño |
 | El amarre flojo, el error más común de los cuatro amarres | `tasks/t/amarre-flojo.md` | En la sesión de T21e | Su diseño, y que Gabriel lo apruebe |
-| «En la práctica» con más presencia: el diseño | `tasks/t/practica.md` | Liviana, abierta | Que Gabriel apruebe el diseño |
+| «En la práctica» con más presencia: el diseño | `tasks/t/practica.md` | Liviana, con el diseño escrito | Que Gabriel apruebe el diseño |
 | El campamento aclarado: los cuadros | `tasks/t/campamento.md` | Poco render, por abrir | Se abre cuando T21e se detenga con su diseño: usa la tarjeta |
 | El video completo | `tasks/t/t22b.md` | — | Espera a los tres de arriba |
 | La utilería | `tasks/t/t22c.md` | — | Espera la repisa de T21e |
@@ -44,7 +44,7 @@ Al 29 nov de 2026, 23:30. Lo edita solo la gestora, y al cerrar lo pone al día,
 
 | Sesión | Qué hace | Tipo | Id |
 |---|---|---|---|
-| «En la práctica» con más presencia | El diseño del guion y los planos, y se detiene | Liviana | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
+| «En la práctica» con más presencia | El diseño del guion y los planos: escrito, espera a Gabriel | Liviana | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
 | T21e: la repisa, el error de la eslinga y los cuerpos | Primero el diseño, sin correr el motor, y se detiene | Pesada | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
 
 La gestora: la que abrió Gabriel el 29 nov, 22:30.
@@ -52,9 +52,9 @@ La gestora: la que abrió Gabriel el 29 nov, 22:30.
 ## La fila de Gabriel (los primeros)
 
 1. Cambiar la ubicación de los worktrees a `D:\nudos\worktrees` (Settings → Claude Code).
-2. Mirar si Google Drive está encendido: sin él, `entradas/` no se respalda.
+2. Aprobar o cambiar el diseño de «En la práctica» con más presencia, con sus siete preguntas.
 
-Cuando estén: el diseño de «más presencia», el de T21e, el del amarre flojo y los cuadros del campamento aclarado. La fila entera está en `tasks/gabriel.md`.
+Cuando estén: el diseño de T21e, el del amarre flojo y los cuadros del campamento aclarado. La fila entera está en `tasks/gabriel.md`.
 
 ## La mudanza a D:
 

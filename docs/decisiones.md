@@ -149,6 +149,7 @@ Gabriel lo revisó el 29: «el documento está bien». Lo que se agrega después
   - no contesta las preguntas de las sesiones: siempre se las trae en una línea, con una recomendación basada en este archivo. «siempre preguntame pero dame una recomendación basada en ese documento»;
   - los puntos de control se le presentan como «para pasarlo, tienes que ver o hacer X, aquí»;
   - antes de mandar a dibujar algo que cambia una huella, junta los demás cambios que vuelven a dibujar lo mismo.
+- **Google Drive** está apagado a propósito: «Sí, a propósito» (29). Mientras siga así, `entradas/` no se respalda en la nube.
 - **Lo pesado, en D:** «Mueve todo lo que tengas que mover al disco D:» (29), por los problemas con Google Drive. Reemplaza lo del 10, que el venv se quedara en A:.
 - **El tablero** es una página privada en Claude, que se vuelve a publicar cada vez que cambia `tasks/estado.md` (29).
 - **Los archivos se separan por el ritmo con que cambian:** el plan, las tareas, las decisiones, el estado y el historial (29).
