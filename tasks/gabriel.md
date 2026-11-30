@@ -4,11 +4,16 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-Nada por ahora.
+1. **Leer la primera tanda de textos de «En la práctica»** (11 nudos) y aprobarla o cambiarla. Se recomienda aprobarla con dos frases cambiadas: en el ballestrinque, «Atas la cuerda en la primera…», y en la vuelta de escota, «Aunque una cuerda sea más gruesa que la otra, la unión aguanta.»
+   - Dónde: `revision/practica/tanda-1.html`, en A: (fuera de git); el original, en `tasks/t/practica.md` de la rama `claude/mas-presencia-codigo`.
+   - Destraba: las tandas que siguen.
+2. **Decidir dos pruebas de librerías:** `libuipc` en el viento (65,5 MB, en un entorno aparte) y una página de LUTs con `spectral_film_lut`. Se recomiendan las dos.
+   - Destraba: que la sesión del viento la compare, y la página.
 
 ## Cuando estén
 
 - Las pruebas del viento (`tasks/t/viento.md`): verlas y aprobar el diseño.
+- Probar con cuerda las seis frases por confirmar de la primera tanda: la cabeza de turco, el simple, el ocho, el ocho doble, el as de guía español y el arnés de hombre (`tasks/t/practica.md`). No detienen nada todavía.
 - El sonido del viento en la lona, por oído, cuando esté el viento del motor, y los 33 textos por tandas (`tasks/t/practica.md`).
 - Los cuadros del campamento aclarado, antes y después (`tasks/t/campamento.md`): decidir. Destraba volver a dibujar «En la práctica».
 - El antes y el después de las fichas que cambian (los cuatro amarres y la eslinga de andamio), en color y en gris, y después, tu permiso para publicar (`tasks/t/amarre-flojo.md` y `tasks/t/t21e.md`).

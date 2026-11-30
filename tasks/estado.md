@@ -1,12 +1,12 @@
 # Dónde estamos
 
-Al 30 nov de 2026, 0:10. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 30 nov de 2026, 0:25. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. El motor (T21e), la utilería (T22c) y el video (T22b) tienen hecho el as de guía, y falta la eslinga y el amarre; todo lo aprobado está en `main`.
 
 - **`main`:** T22b integrada el 29 nov (cc842eb), con la suite entera pasando (1148 pruebas, en 2 min 59 s), y los archivos de `tasks/` separados encima.
 - **El sitio:** publicado desde b954e11 (`gh-pages` 1d24562), con los 36 nudos. Desde entonces no cambió nada que mueva las fichas.
-- **Por integrar, todo junto:** `claude/mas-presencia-codigo` (5d81ba4), y las ramas de T21e y del viento, que siguen.
+- **Por integrar, todo junto:** `claude/mas-presencia-codigo` (dba5782), y las ramas de T21e y del viento, que siguen.
 
 ## Las fases
 
@@ -34,7 +34,7 @@ T21e, el amarre flojo, «más presencia» y el viento entran a `main` en una sol
 |---|---|---|---|
 | El motor: la repisa, el error de la eslinga y los cuerpos | `tasks/t/t21e.md` | Abierta: programa, sin corridas largas | El motor, que hoy usa el viento. A `main` entra en una sola corrida |
 | El amarre flojo, el error más común de los cuatro amarres | `tasks/t/amarre-flojo.md` | En la sesión de T21e, después del error de la eslinga | Después, que Gabriel vea el antes y el después de las fichas |
-| «En la práctica» con más presencia | `tasks/t/practica.md` | Liviana, abierta. El código está en `claude/mas-presencia-codigo` (5d81ba4), revisado | Nada; a `main` entra junto con T21e, el viento y el amarre flojo |
+| «En la práctica» con más presencia | `tasks/t/practica.md` | Liviana, abierta. El código está en `claude/mas-presencia-codigo` (dba5782), revisado | Nada; a `main` entra junto con T21e, el viento y el amarre flojo |
 | El viento en el motor | `tasks/t/viento.md` | Abierta: usa el motor mientras T21e solo diseña | Que Gabriel vea las pruebas y apruebe el diseño |
 | El campamento aclarado: los cuadros | `tasks/t/campamento.md` | Poco render, por abrir | Se abre cuando el viento suelte la tarjeta |
 | El video completo | `tasks/t/t22b.md` | — | Espera a los tres de arriba |
@@ -47,7 +47,7 @@ T21e, el amarre flojo, «más presencia» y el viento entran a `main` en una sol
 
 | Sesión | Qué hace | Tipo | Id |
 |---|---|---|---|
-| «En la práctica» con más presencia | La primera tanda de los 33 textos, en borrador | Liviana | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
+| «En la práctica» con más presencia | La primera tanda de los 33 textos y el sonido, hechos; espera a que Gabriel lea la tanda | Liviana, detenida | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
 | El viento en el motor | El diseño, con pruebas que se ven, y se detiene | Pesada por ahora | local_2c11faa2-a1b5-4667-94e6-8d0828f0c815 |
 | T21e: la repisa, el error de la eslinga y los cuerpos | Programa lo aprobado, sin corridas largas del motor | Espera la máquina | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
 
@@ -55,7 +55,10 @@ La gestora: la que abrió Gabriel el 29 nov, 22:30.
 
 ## La fila de Gabriel (los primeros)
 
-Nada por ahora. Cuando estén: las pruebas del viento, las fichas que cambian (antes y después), las previas de T21e, los cuadros del campamento aclarado y la primera tanda de textos. La fila entera está en `tasks/gabriel.md`.
+1. Leer la primera tanda de textos de «En la práctica» (`revision/practica/tanda-1.html`).
+2. Decidir dos pruebas de librerías: `libuipc` en el viento y una página de LUTs.
+
+Cuando estén: las pruebas del viento, las fichas que cambian (antes y después), las previas de T21e y los cuadros del campamento aclarado. La fila entera está en `tasks/gabriel.md`.
 
 ## La mudanza a D:
 
