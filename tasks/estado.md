@@ -37,7 +37,7 @@ T21e, el amarre flojo, «más presencia» y el viento entran a `main` en una sol
 | «En la práctica» con más presencia | `tasks/t/practica.md` | Terminada, en `claude/mas-presencia-codigo` (1a6ce35), con el orden para integrar | La integración, junto con T21e, el viento y el amarre flojo |
 | El viento en el motor | `tasks/t/viento.md` | Abierta: usa el motor mientras T21e solo diseña | Que Gabriel vea las pruebas y apruebe el diseño |
 | El color del video y el ambiente | `tasks/t/librerias.md` | En la sesión de librerías, sin tarjeta | Nada |
-| Pruebas de librerías: los materiales y el pasto | `tasks/t/librerias.md` | Preparada, sin Blender; las siete descargas, aprobadas (30 nov) | Una ventana de Blender de 45 min |
+| Pruebas de librerías: los materiales y el pasto | `tasks/t/librerias.md` | Preparada, sin Blender; las siete descargas, en D: (30 nov) | Una ventana de Blender de 45 min |
 | El campamento aclarado: los cuadros | `tasks/t/campamento.md` | Poco render, por abrir | Se abre cuando el viento suelte la tarjeta |
 | El video completo: los errores con sus cuerpos | `tasks/t/t22b.md` (punto 2) | En la sesión de «más presencia», sin tarjeta | La previa espera a los de arriba |
 | La utilería: la repisa y la mesa en la cocina | `tasks/t/t22c.md` | Terminada, en `claude/t22c-cocina` (fadd0ef), sin dibujar | La integración, después de T21e |
