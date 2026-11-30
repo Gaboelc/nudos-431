@@ -157,7 +157,7 @@ def test_el_tensor_rodea_el_arbol_sin_atravesarse(monkeypatch):
     l = u.lugar("comedor")
     B = l.objeto("arbol-b").datos
     T = u.Tronco(B)
-    P = u._tensor_comedor(l)
+    P = u._tensor_comedor(l).cuerda()
     assert np.allclose(P[0], u.punta_tensor(B["en"], B["r"], B["nudo"]))
     # Empieza en el firme, con el fondo del seno a 60 cm del tronco, del lado de A.
     assert P[0, 0] == pytest.approx(B["en"][0] - B["r"] - u.TENSOR_DIST - u.TENSOR_FIRME)
@@ -235,8 +235,8 @@ def test_la_cumbrera_va_de_floja_a_tensa():
 
 def test_lo_que_entrega_el_motor_se_carga_y_da_los_cuadros_clave(tmp_path):
     fases = {"colgar": [0, 9], "rodear el tronco": [9, 20], "paso 4": [20, 30], "paso 7": [30, 40],
-             "tensar la cumbrera": [40, 50], "colocar el toldo": [50, 60], "tensar el toldo": [60, 70],
-             "quitar el apoyo": [70, 80], "viento": [80, 99]}
+             "peinar": [40, 44], "tensar la cumbrera": [44, 50], "quitar el apoyo": [50, 55],
+             "colocar el toldo": [55, 65], "tensar el toldo": [65, 75], "viento": [75, 99]}
     n, v = 100, 9
     info = {"aplicacion": {"cuadros": n, "fases": fases, "hacia": [1.0, 0.0, 0.0], "prusik": 2,
                            "deformables": {"toldo": {"idx": [[0, 1, 4]], "uv": [[0, 0]] * v,
@@ -250,7 +250,7 @@ def test_lo_que_entrega_el_motor_se_carga_y_da_los_cuadros_clave(tmp_path):
     assert len(ap["X"]) == n and ap["X"][7][0, 0] == 7.0
     assert ap["deformables"]["toldo"]["pos"].shape == (n, v, 3)
     claves = u.cuadros_clave(ap)
-    assert [k for k, _, _ in claves] == [20, 30, 40, 50, 50, 55, 70, 80, 89, 99, 99]
+    assert [k for k, _, _ in claves] == [20, 30, 40, 50, 50, 60, 75, 75, 87, 99, 99]
     assert [t for _, t, _ in claves][-2:] == ["prusik", "tensor"]
     p, nor = u.ojal_de(rejilla.astype(float), ap["deformables"]["toldo"]["ojales"][0])
     assert np.allclose(p, rejilla[4]) and np.allclose(np.abs(nor), [0.0, 0.0, 1.0])

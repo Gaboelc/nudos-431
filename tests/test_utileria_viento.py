@@ -1,0 +1,350 @@
+"""El comedor con la cumbrera y las cuerdas de los lados que mueve el motor (tasks/t/viento.md): lo que dibuja la
+utilería en cada cuadro. Sin motor y sin Blender, con cuadros de mentira en el formato de `Practica`."""
+import math
+
+import numpy as np
+import pytest
+from scipy.spatial import cKDTree
+
+from nudos import utileria as u
+from nudos.practica import cuerda_en
+from test_utileria import _tensor_sintetico
+
+B = np.array([414.875, 0.0, 237.0])         # donde la cumbrera del motor llega a la corteza del árbol B
+DESDE = 50                                  # el cuadro en que el motor empieza a mover la cumbrera
+LONA, VIENTO, FIN = 60, 260, 320            # «colocar el toldo» termina en 240
+FASES = {"tensar la cumbrera": [20, DESDE - 1], "quitar el apoyo": [DESDE - 1, LONA], "colocar el toldo": [LONA, 240],
+         "tensar el toldo": [240, VIENTO], "viento": [VIENTO, FIN]}
+NODO_B = 137             # en x = 291: a 25 cm del ojal 2, hacia el árbol
+ESQUINA = 260.0
+
+
+def _cae(k: int) -> tuple[float, float]:
+    """Lo que la cumbrera baja y se corre de lado en el medio: casi nada hasta que llega la lona; con ella, 15 d,
+    y en el viento, hasta 36."""
+    if k < 240:
+        return 1.2, 0.0
+    if k < VIENTO:
+        return 1.2 + 14.0 * (k - 240) / (VIENTO - 240), 0.0
+    s = math.sin((k - VIENTO) / 12.0)
+    return 15.2 + 20.0 * s * s, 9.0 * s
+
+
+def _curva(k: int, x: np.ndarray) -> np.ndarray:
+    """La cumbrera en el cuadro k: del nudo al árbol B, con su comba."""
+    baja, lado = _cae(k)
+    t = np.clip((x + 324.0) / (B[0] + 324.0), 0.0, 1.0)
+    f = np.sin(math.pi * t)
+    return np.column_stack([x, lado * f * 0.6, 237.0 - baja * f])
+
+
+def _ap(con_motor: bool = True, corre: float = 0.0) -> dict:
+    """La pieza `aplicacion` del toldo: la cuerda (del nodo 0, en x = −196, hacia A), la cumbrera, los lados y una
+    lona de 5 × 5 vértices, con su ojal a OJAL_BORDE de los bordes de cada esquina. `corre`: lo que el viento aparta al ojal 0 de la cumbrera."""
+    x = np.linspace(-196.6, -316.0, 600)
+    X = np.array([_curva(k, x) for k in range(FIN + 1)])
+    h = float(np.mean(np.linalg.norm(np.diff(X[0], axis=0), axis=1)))
+    prusik = int(np.argmin(np.abs(x + ESQUINA)))
+    s = np.concatenate([np.linspace(0, 8, 33)[:-1], np.linspace(8, B[0] + 196.6, 133)])
+    cumbrera = np.array([_curva(k, -196.6 + s) for k in range(DESDE, FIN + 1)])
+    cumbrera[:, -1] = B
+    # La lona: la esquina 0 es la uv (0, 0), en −x; la 1, (1, 0), en −y; la 2, (1, 1), y la 3, (0, 1).
+    n, c = 5, 375.0
+    e = u.OJAL_BORDE / c
+    g = [0.0, e, 0.5, 1 - e, 1.0]
+    uv = np.array([(a, b) for b in g for a in g])
+    P0 = np.column_stack([(uv[:, 0] + uv[:, 1] - 1) * c / math.sqrt(2), (uv[:, 1] - uv[:, 0]) * c / math.sqrt(2),
+                          np.zeros(n * n)])
+    pos = []
+    for k in range(FIN + 1):
+        P = P0.copy()
+        C = _curva(k, P[:, 0])
+        sube = 63.0 * (1 - u._suave((k - 180) / 60.0)) if k < 240 else 0.0
+        P[:, 2] = C[:, 2] + 1.2 - 0.3 * np.abs(P[:, 1]) + sube
+        P[:, 1] += C[:, 1] + (corre * u._suave((k - VIENTO) / 20.0))
+        pos.append(P)
+    v = lambda i, j: j * n + i   # noqa: E731
+    ojales = [[v(i, j), v(i - 1, j), v(i, j - 1), v(i + 1, j), v(i, j + 1)] for i, j in ((1, 1), (3, 1), (3, 3), (1, 3))]
+    caras = [(v(i, j), v(i + 1, j), v(i + 1, j + 1)) for j in range(n - 1) for i in range(n - 1)]
+    ap = {"X": X, "fases": {a: list(b) for a, b in FASES.items()}, "cuadros": FIN + 1, "prusik": prusik,
+          "deformables": {"toldo": {"pos": np.array(pos, np.float32), "idx": caras, "uv": uv.tolist(), "ojales": ojales}}}
+    if not con_motor:
+        return ap
+    anclas = u.anclas_comedor(u.lugar("comedor"))
+    t = np.linspace(0, 1, 22)[:, None]
+    lados = {}
+    for nombre, k0, ancla in (("lado-poste", 1, anclas[0]), ("lado-arbol", 3, anclas[1])):
+        o = ojales[k0][0]
+        L = [np.asarray(pos[k][o]) + t * (ancla - pos[k][o]) - np.array([0.0, 0.0, 7.0]) * 4 * t * (1 - t)
+             for k in range(240, FIN + 1)]
+        lados[nombre] = {"desde": 240, "pos": np.array(L, np.float32)}
+    ap["prusiks"] = {"a": prusik + int(round(u.PRUSIK_DIST / h)), "b": NODO_B}
+    ap["cuerdas"] = {"cumbrera": {"desde": DESDE, "pos": cumbrera.astype(np.float32)}, **lados}
+    return ap
+
+
+@pytest.fixture()
+def comedor(monkeypatch):
+    monkeypatch.setattr(u, "apretado", lambda slug, **kw: _tensor_sintetico())
+    return u.lugar("comedor")
+
+
+def _angulo(a, b) -> float:
+    return math.degrees(math.acos(float(np.clip(u._unitario(a) @ u._unitario(b), -1, 1))))
+
+
+# --- Las anclas de los lados ----------------------------------------------------------------------------
+def test_las_anclas_de_los_lados_son_las_del_motor(comedor):
+    """Gabriel, 30 nov: a unos 75 cm de la tierra en el poste y a 70 en el árbol C. Un solo número."""
+    from nudos import toldo
+    poste, arbol = u.anclas_comedor(comedor)
+    assert np.allclose(poste, toldo.POSTE, atol=0.05) and np.allclose(arbol, toldo.ancla_del_arbol_c(), atol=1e-6)
+    assert poste[2] / u.CM == pytest.approx(75.0, abs=0.5) and arbol[2] / u.CM == pytest.approx(70.0, abs=0.5)
+    assert np.allclose(u._tensor_comedor(comedor).centro, toldo.TRONCO_B) and np.allclose(toldo.TRONCO_B, B)
+
+
+def test_las_cuerdas_de_los_lados_llegan_a_su_ancla_y_abrazan_la_madera(comedor):
+    ap = _ap()
+    P = ap["deformables"]["toldo"]["pos"][300].astype(float)
+    ojales = [u.ojal_de(P, i) for i in ap["deformables"]["toldo"]["ojales"]]
+    formas = tuple(cuerda_en(ap, n, 300) for n in ("lado-poste", "lado-arbol"))
+    anclas = u.anclas_comedor(comedor)
+    tronco = u.Tronco(comedor.objeto("arbol-c").datos)
+    for con in ((None, None), formas):
+        poste, arbol = u._cuerdas_comedor(comedor, ojales, con)
+        for c, e, ancla, forma, n in ((poste, 1, anclas[0], con[0], 0), (arbol, 3, anclas[1], con[1], 1)):
+            s = cKDTree(c.puntos)
+            assert np.linalg.norm(c.puntos[0] - ojales[e][0]) < 0.2            # sale de su ojal
+            assert s.query(ancla)[0] < 1.0 and c.grosor == (1.0, 1.5)[n]
+            if forma is not None:                                              # con la forma del motor
+                assert s.query(forma)[0].max() < 0.2
+        # En el árbol C, la vuelta va pegada a la corteza, que ahí no es un cilindro.
+        for x, y, z in arbol.puntos[-160:]:
+            ex, ey = (float(q) for q in tronco.eje(z))
+            r = float(np.atleast_1d(tronco.radio(np.array([math.atan2(y - ey, x - ex)]), z))[0])
+            assert 0.6 < math.hypot(x - ex, y - ey) - r < 1.0
+
+
+# --- El tensor ------------------------------------------------------------------------------------------
+PUNTAS = [(0.0, 0.0), (1.0, 0.0), (4.7, -1.0), (8.5, -3.4), (8.5, 3.4)]   # grados: hacia abajo y de lado
+
+
+def _punta(T, baja: float, lado: float) -> np.ndarray:
+    a, b = math.radians(baja), math.radians(lado)
+    return T.centro + T.largo * np.array([-math.cos(a) * math.cos(b), math.sin(b), -math.sin(a) * math.cos(b)])
+
+
+@pytest.mark.parametrize("baja,lado", PUNTAS)
+def test_el_tensor_sigue_a_la_cumbrera_y_sus_vueltas_no_se_mueven(comedor, baja, lado):
+    T = u._tensor_comedor(comedor)
+    quieto, punta = T.cuerda(), _punta(T, baja, lado)
+    P = T.cuerda(punta)
+    assert np.allclose(P[0], punta)                                  # su firme empieza donde llega la cumbrera
+    assert _angulo(P[40] - P[0], T.centro - punta) < 1.0             # y apunta al árbol
+    # El nudo gira entero, sin deformarse.
+    n = 150
+    d0 = np.linalg.norm(quieto[:n, None] - quieto[None, :n:10], axis=2)
+    d1 = np.linalg.norm(P[:n, None] - P[None, :n:10], axis=2)
+    assert np.abs(d0 - d1).max() < 0.15
+    # Las vueltas al tronco, en su lugar: lo que está pegado a la corteza es lo mismo.
+    pegado = lambda Q: Q[np.hypot(Q[:, 0] - T.tronco.cx, Q[:, 1] - T.tronco.cy) < T.rho + 0.02]   # noqa: E731
+    d = cKDTree(pegado(quieto)).query(pegado(P))[0]
+    assert np.quantile(d, 0.9) < 0.35 and np.linalg.norm(P[-1] - quieto[-1]) < 0.05
+    # No se atraviesa ni se quiebra más que quieto.
+    h = float(np.mean(np.linalg.norm(np.diff(P, axis=0), axis=1)))
+    assert all(abs(i - j) * h <= 3.0 for i, j in cKDTree(P).query_pairs(0.93))
+
+    def quiebre(Q):
+        v = np.diff(Q, axis=0)
+        v /= np.linalg.norm(v, axis=1)[:, None]
+        return float(np.degrees(np.arccos(np.clip((v[1:] * v[:-1]).sum(axis=1), -1, 1))).max())
+    assert quiebre(P) < quiebre(quieto) + 1.0
+
+
+def test_el_tensor_quieto_es_el_de_siempre(comedor):
+    T = u._tensor_comedor(comedor)
+    assert np.array_equal(T.cuerda(), u.tensor_en_arbol(T.tronco, 237.0)) and np.allclose(T.cuerda(T.punta), T.cuerda())
+
+
+# --- La cumbrera ----------------------------------------------------------------------------------------
+def _parejos(P):
+    return u._parejos(P, 400)
+
+
+def test_desde_que_el_motor_la_mueve_la_cumbrera_es_la_suya(comedor):
+    ap = _ap()
+    T = u._tensor_comedor(comedor)
+    C = u.Cumbrera(comedor, ap, T)
+    for k in (DESDE, 200, VIENTO, VIENTO + 19, FIN):
+        P, punta, b = C.en(k)
+        motor = cuerda_en(ap, "cumbrera", k)
+        fina = np.vstack([motor[i] + np.linspace(0, 1, 40)[:, None] * (motor[i + 1] - motor[i]) for i in range(len(motor) - 1)])
+        assert cKDTree(fina).query(P[2:])[0].max() < 0.2
+        assert np.linalg.norm(P[0] - ap["X"][k][0]) == pytest.approx(0.4, abs=0.02)   # empieza adentro de la cuerda
+        assert np.allclose(P[-1], punta) and np.linalg.norm(punta - T.centro) == pytest.approx(T.largo)
+        assert _angulo(P[-1] - P[-4], T.centro - punta) < 1.5                         # sin quiebre con el tensor
+        assert np.linalg.norm(P[b] - motor[NODO_B]) < 0.5                             # y el prusik, en su nodo
+
+
+def test_antes_del_motor_la_cumbrera_va_como_siempre_y_el_paso_no_se_nota(comedor):
+    ap, quieto = _ap(), _ap(con_motor=False)
+    T = u._tensor_comedor(comedor)
+    C, Q = u.Cumbrera(comedor, ap, T), u.Cumbrera(comedor, quieto, T)
+    for k in (0, 10, 20):                                                             # mientras se ata: lo de hoy
+        (P, punta, _), (P0, punta0, _) = C.en(k), Q.en(k)
+        assert punta is None and punta0 is None
+        assert np.linalg.norm(_parejos(P) - _parejos(P0), axis=1).max() < 0.02
+    antes = None
+    for k in range(18, DESDE + 4):
+        P, punta, b = C.en(k)
+        ahora = np.vstack([_parejos(P), T.cuerda(punta)[:700:20], P[b][None]])
+        if antes is not None:
+            assert np.linalg.norm(ahora - antes, axis=1).max() < 2.0, k
+        if k in (DESDE - 1, DESDE):                                                   # y al pasar al motor, ni eso
+            assert antes is None or k == DESDE - 1 or np.linalg.norm(ahora - antes, axis=1).max() < 0.1
+        antes = ahora
+
+
+def test_sin_la_cumbrera_del_motor_todo_queda_como_hoy(comedor):
+    ap = _ap(con_motor=False)
+    T = u._tensor_comedor(comedor)
+    C = u.Cumbrera(comedor, ap, T)
+    for k in (0, 100, FIN):
+        P, punta, b = C.en(k)
+        assert punta is None and np.allclose(P[-1], T.punta)
+        assert P[b][0] == pytest.approx(ESQUINA + u.PRUSIK_DIST, abs=0.5)
+
+
+# --- Los prusiks y su anillo ----------------------------------------------------------------------------
+def _prusiks(comedor, ap, k):
+    P, _, b = u.Cumbrera(comedor, ap, u._tensor_comedor(comedor)).en(k)
+    return dict(u.prusiks_cuadro(ap, k, ap["X"][k], (P, b))), P, b
+
+
+@pytest.mark.parametrize("k", [10, DESDE + 1, 200, 240, FIN])
+def test_cada_prusik_va_en_su_nodo(comedor, k):
+    ap = _ap()
+    ap["prusiks"]["a"] += 7                 # no donde caería por la distancia: en el nodo que dice el motor
+    c, P, b = _prusiks(comedor, ap, k)
+    for nombre, nodo in (("prusik-0", ap["X"][k][ap["prusiks"]["a"]]), ("prusik-2", P[b])):
+        vueltas = c[nombre][0][0][28:300]   # las vueltas, alrededor de la cuerda
+        assert abs(float(vueltas[:, 0].min() + vueltas[:, 0].max()) / 2 - nodo[0]) < 0.6, nombre
+        assert np.linalg.norm(vueltas - nodo, axis=1).max() < 4.0
+
+
+def test_antes_del_motor_el_prusik_de_b_va_en_el_mismo_punto_de_la_cuerda(comedor):
+    ap = _ap()
+    largo = lambda Q: float(np.linalg.norm(np.diff(Q, axis=0), axis=1).sum())   # noqa: E731
+    motor = cuerda_en(ap, "cumbrera", DESDE)[:NODO_B + 1]
+    C = u.Cumbrera(comedor, ap, u._tensor_comedor(comedor))
+    P, _, b = C.en(DESDE - 1)
+    assert largo(P[:b + 1]) - 0.4 == pytest.approx(largo(motor), abs=1.0)
+
+
+def test_el_anillo_llega_con_la_esquina_y_no_vuelve_a_colgar():
+    ap = _ap(corre=6.0)                     # con el viento, el ojal se aparta 6 d de la cumbrera
+    v = [u.anillo_pasa(ap, k) for k in range(FIN + 1)]
+    assert v[0] == 0.0 and v[240 - u.PASAR_ANILLO] == 0.0 and v[240] == 1.0 and v[-1] == 1.0
+    assert all(b >= a for a, b in zip(v, v[1:])) and 0.4 < v[240 - u.PASAR_ANILLO // 2] < 0.6
+    assert u.anillo_pasa({"fases": {}}, 5) == 0.0
+
+
+def test_el_anillo_no_pasa_de_colgar_al_ojal_de_un_cuadro_al_siguiente(comedor):
+    ap = _ap()
+    largos = {"prusik-0": [], "prusik-2": []}
+    antes = {}
+    for k in range(240 - u.PASAR_ANILLO - 2, 244, 2):
+        c, P, b = _prusiks(comedor, ap, k)
+        for nombre, cuerdas in c.items():
+            A = u._parejos(cuerdas[0][0], 700)
+            assert np.allclose(A[0], A[-1])                                  # un anillo cerrado
+            largos[nombre].append(float(np.linalg.norm(np.diff(A, axis=0), axis=1).sum()))
+            if nombre in antes:
+                assert np.linalg.norm(A - antes[nombre], axis=1).max() < 6.0, (nombre, k)     # en dos cuadros
+            antes[nombre] = A
+            eje = cKDTree(u.remuestrear(ap["X"][k] if nombre == "prusik-0" else P, 0.1))
+            for q, _ in cuerdas:
+                assert eje.query(q)[0].min() > 0.5 + u.CORDINO / 2 - 0.05, (nombre, k)
+    # Es el mismo cordino: colgado y pasado por el ojal mide lo mismo, y por el aire, casi.
+    for nombre, L in largos.items():
+        assert L[-1] == pytest.approx(L[0], rel=0.03) and max(L) / min(L) < 1.06, (nombre, min(L), max(L))
+
+
+def test_por_el_aire_el_anillo_sale_por_un_lado_y_no_atraviesa_la_cumbrera(comedor):
+    ap = _ap()
+    k = 240 - u.PASAR_ANILLO
+    punta = lambda A: A[int(np.argmax(np.linalg.norm(A - A[0], axis=1)))]   # noqa: E731
+    cuelga, pasa = (punta(_prusiks(comedor, ap, q)[0]["prusik-0"][0][0]) for q in (k, k + 45))
+    nodo = ap["X"][k][ap["prusiks"]["a"]]
+    assert cuelga[2] < nodo[2] - 30 and abs(cuelga[1] - nodo[1]) < 1.0       # cuelga
+    assert pasa[1] > nodo[1] + 8 and pasa[0] > nodo[0] + 5                   # por +y, hacia el ojal
+
+
+@pytest.mark.parametrize("corre", [0.0, 6.0, -6.0])
+def test_con_el_viento_el_anillo_bordea_la_cumbrera_y_llega_al_ojal(comedor, corre):
+    ap = _ap(corre=corre)
+    for k in (VIENTO, VIENTO + 10, VIENTO + 19, VIENTO + 38, FIN):
+        c, P, b = _prusiks(comedor, ap, k)
+        tela = ap["deformables"]["toldo"]
+        for nombre, cuerdas in c.items():
+            G, _ = u.ojal_de(tela["pos"][k].astype(float), tela["ojales"][int(nombre[-1])])
+            A = u.remuestrear(cuerdas[0][0], 0.1)
+            assert cKDTree(A).query(G)[0] < 1.6, (nombre, k)                 # pasa por el ojal
+            eje = cKDTree(u.remuestrear(ap["X"][k] if nombre == "prusik-0" else P, 0.1))
+            for q, _ in cuerdas:
+                assert eje.query(q)[0].min() > 0.5 + u.CORDINO / 2 - 0.08, (nombre, k)
+
+
+def test_lo_que_entra_en_la_cuerda_sale_por_su_lado():
+    C = np.column_stack([np.linspace(0, 10, 11), np.zeros(11), np.zeros(11)])
+    P = np.array([[3.3, 0.2, 0.0], [5.0, 0.0, 0.7], [7.4, -2.0, 0.0]])
+    Q = u._afuera(P, C, 0.4)
+    assert np.allclose(Q, [[3.3, 0.9, 0.0], [5.0, 0.0, 0.9], [7.4, -2.0, 0.0]])
+    assert np.allclose(u._cerca(P, C), [[3.3, 0, 0], [5.0, 0, 0], [7.4, 0, 0]])
+
+
+# --- Los cuadros ----------------------------------------------------------------------------------------
+@pytest.fixture()
+def mallas(monkeypatch):
+    """Las curvas de las que saldrían las mallas, por nombre, sin hacer la trenza."""
+    hechas = {}
+
+    def malla(nombre, P, carpeta, *a, **kw):
+        hechas[nombre] = (np.asarray(P, float), kw)
+        return {"nombre": nombre, "malla": str(carpeta / f"{nombre}.npz"), "estilo": "real"}
+    from nudos import blender
+    monkeypatch.setattr(u, "malla_cuerda", malla)
+    monkeypatch.setattr(blender, "malla_trenza", lambda X, **kw: np.asarray(X, float))
+    monkeypatch.setattr(blender, "guardar_trenza", lambda m, ruta: hechas.__setitem__(ruta.stem, (m, {})))
+    return hechas
+
+
+def test_los_cuadros_llevan_la_cumbrera_el_tensor_y_los_lados_del_motor(comedor, mallas, tmp_path):
+    ap = _ap()
+    cuad = u.preparar_cuadros(comedor, ap, [(5, "", ""), (8, "", ""), (DESDE + 5, "", ""), (300, "", "")], tmp_path)
+    nombres = [[c["nombre"] for c in t["cuerdas"]] for t in cuad["trabajos"]]
+    # Quieto, un solo tensor para todos los cuadros; cuando la sigue, el de cada uno.
+    assert [[n for n in ns if n.startswith("tensor")] for ns in nombres] == [["tensor"], ["tensor"], ["tensor-00055"], ["tensor-00300"]]
+    assert [any(n.startswith("viento-") for n in ns) for ns in nombres] == [False, False, False, True]
+    assert np.allclose(mallas["cumbrera-00300"][0][-1], mallas["tensor-00300"][0][0])
+    for nombre, lado in (("viento-poste-00300", "lado-poste"), ("viento-arbol-00300", "lado-arbol")):
+        assert cKDTree(mallas[nombre][0]).query(cuerda_en(ap, lado, 300))[0].max() < 0.2
+        assert mallas[nombre][1] == u.POR_CUADRO
+    # Los nombres son los que espera render/blender/utileria.py: sin el cuadro, son el mismo objeto.
+    assert all(len(set(ns)) == len(ns) for ns in nombres)
+    clave = lambda n: n.rsplit("-", 1)[0] if n[-5:].isdigit() else n   # noqa: E731
+    assert {clave(n) for n in nombres[0]} == {"cuerda", "cumbrera", "tensor", *(f"prusik-{j}-{i}" for j in (0, 2) for i in range(3))}
+
+
+def test_sin_las_cuerdas_del_motor_los_lados_van_quietos(comedor, mallas, tmp_path):
+    cuad = u.preparar_cuadros(comedor, _ap(con_motor=False), [(300, "", "")], tmp_path)
+    ns = [c["nombre"] for c in cuad["trabajos"][0]["cuerdas"]]
+    assert "tensor" in ns and {"viento-poste-00300", "viento-arbol-00300"} <= set(ns)
+
+
+def test_el_lugar_de_los_cuadros_no_trae_el_tensor_dos_veces(comedor, mallas, tmp_path, monkeypatch):
+    from nudos import recursos
+    monkeypatch.setattr(recursos, "registro", lambda: {})
+    monkeypatch.setattr(u, "aspecto_de", lambda l: {})
+    datos = u.preparar(comedor, tmp_path, dinamico=True, slug="as-de-guia")
+    assert not any(c["nombre"].startswith("tensor") for c in datos["cuerdas"])
