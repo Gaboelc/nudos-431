@@ -86,6 +86,10 @@ Propuesta de la sesión de T21e (29 nov, de noche), sin correr el motor ni Blend
 - La voz: cuatro locuciones nuevas y, en el error de hoy, cuatro más con otro comienzo.
 - Publicar las cuatro fichas, con su permiso, al final.
 
+## La aprobación
+
+El 30 nov, con la integración en `main` (a5b960e): en los cuatro amarres cambia solo el error. Los siete pasos dan la misma huella que en dd420b9, y `comparar` da iguales los otros 32 nudos. Gabriel aprobó las cinco fichas viendo el antes y el ahora, sin volver a atar («Sí a las tres»), y después publicarlas («Sí, publica»). No es un filtro 1: lo flojo del diagonal, el redondo y el trípode se prueba con cuerda antes de T19. El antes y el ahora están en `D:/nudos/previas/referencia-30nov`.
+
 ## Lo medido
 
 De las fotos del amarre cuadrado flojo, con paracord (las leyó la gestora, y la sesión de T21e lo comprobó: 17° y 19°; sus medidas, en «Lo medido» de `tasks/t/t21e.md`):

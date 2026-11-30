@@ -48,7 +48,7 @@ Lo que decidió Gabriel el 30 nov, y quién prueba cada cosa:
 6. **SnapPy y Spherogram** (GPL-2+, unos 20 MB; después de integrar, como herramienta aparte, sin entrar al código): reconocer cada nudo por sus cruces. Antes de bajarlas, lo que ya se puede con código propio: el determinante del nudo en unas 40 líneas, en `D:\nudos\librerias\topologia` (`det.py`, `det3d.py`, `cierres.py` y `asdeguia.py`, de la gestora, 30 nov). Da lo esperado en 8 de 9 nudos libres: el simple 3, el ocho 5, y 1 en los seis que se hacen en el seno. En el as de guía el valor depende de cómo se unen las puntas (13 por encima, 9 por debajo), igual que en uno deducido aparte; las fuentes dicen que da el 6₂ (determinante 11), y eso queda por explicar. Un cruce volteado se nota en 65 de 94.
 7. **PyPardiso** (BSD, con MKL; cholespy como alternativa): medir el motor con lo ya guardado, después de integrar. Si entra, cambia las huellas: después de los pilotos.
 8. **VMAF,** que ya trae ffmpeg: en la primera previa y en los 4K.
-9. **Lógica para adaptar** (Gabriel, 30 nov: «adaptemos todos los que se puedan»), después de integrar: el reconocedor de nudos por sus cruces (la idea de pyknotid, MIT), FLIP (BSD-3) para `comparar`, y después de los pilotos, el ordenamiento de la matriz (banda más contactos; scikit-sparse, BSD, y ADONIS) en el motor. Los invariantes más finos de Regina y las uniones de puntas de Topoly, escritos desde sus artículos, sin su código.
+9. **Lógica para adaptar** (Gabriel, 30 nov: «adaptemos todos los que se puedan»), después de integrar: el reconocedor de nudos por sus cruces (la idea de pyknotid, MIT) y FLIP (BSD-3) para `comparar`. El ordenamiento de la matriz (la banda) salió el 30 nov («Sí, así»): al atar, resolver es el 4 % del tiempo. Los invariantes más finos de Regina y las uniones de puntas de Topoly, escritos desde sus artículos, sin su código.
 
 ## Qué espera a Gabriel
 
@@ -284,11 +284,27 @@ Con el perfilador de Python, un proceso y otras corridas al lado: los primeros 2
 
 ## Las ocho mejoras del motor, el render y la voz (propuestas el 30 nov)
 
-**Aprobadas (Gabriel, 30 nov, «Sí, las seis»): la 15, la 16, la 19, la 20, la 21 y la 22.** La 22 ya existía: `voz` y `montaje` revisan cada locución con Qwen3-ASR (`voz.transcribir`, `revisar`). No hay que bajar nada. La 17 y la 18 no entran.
+**Aprobadas (Gabriel, 30 nov, «Sí, las seis»): la 15, la 16, la 19, la 20, la 21 y la 22.** La 22 ya existía: `voz` y `montaje` revisan cada locución con Qwen3-ASR (`voz.transcribir`, `revisar`). No hay que bajar nada. La 17 y la 18 no entran. La matriz de banda tampoco, y PyPardiso se prueba solo en el toldo («Sí, así», 30 nov).
 
 - **Motor** (15 a 18 cambian la huella de los 36: después de los pilotos en 4K y antes de los otros 33). **15:** la varilla por bloques, código propio (estimado, 24 % menos). **16:** no buscar dos veces los mismos contactos (estimado, 6 % menos; con las mismas entradas, el mismo resultado). **17:** empezar cada subpaso desde donde iba la cuerda (sin medir). **18:** compilar la varilla con Numba (BSD; sin medir).
 - **Render.** **19:** medir un cuadro de 4K por fases: la malla, Blender y el PNG. **Hecha** (abajo, «Un cuadro de 4K por fases»). **20:** aplicar el color antes de pasar a 8 bits (medido en un degradado de cielo: el rojo pasa de 86 a 110 niveles y su salto mayor, de 3 a 1). **21:** entregar a YouTube en 10 bits (HEVC o AV1, ya en ffmpeg); hoy va H.264 de 8 bits a 68 Mb/s.
 - **Voz. 22:** oír cada locución con un reconocedor local (faster-whisper, MIT) y comparar lo que dice con el guion. El alineador de hoy supone que el texto es el correcto.
+
+## Lo bajado para las mejoras (30 nov, «Sí, bájalos»)
+
+Los cinco archivos, comprobados con su sha256 (PyPI y jsDelivr), en `D:\nudos\librerias\paquetes-30nov` y `D:\nudos\librerias\axe-core-4.14.1`, fuera de git. **En el venv de A:** pytest-testmon 2.4.1, coverage 7.18.0 y py-spy 0.4.4 (`venv-antes.txt` tiene lo que había); la huella del atado no cambió. **Sin instalar:** embreex 4.4.0.post1, hasta después de los pilotos, y axe-core 4.14.1, un archivo suelto que se le da a Edge y no va al sitio. testmon se enciende solo con `--testmon`, y deja `.testmondata` en la raíz: hay que ponerlo en `.gitignore` antes de usarlo. Falta agregarlos a `pyproject.toml` (`[dev]`) al programar la 5 y la 6.
+
+## Las tres skills de Blender que encontró Gabriel (30 nov, leídas sin instalar)
+
+- **ra100/blender-claude-plugin** (la de mcpmarket; MIT, 31 archivos, abril de 2026): referencia de la API de Blender 5.x y 5.1. La mejor de las tres, pero de EEVEE solo trae tres ajustes, que ya usamos. Deja una idea para la 20: guardar el cuadro en EXR de medio punto con DWAA o HTJ2K en lugar de un PNG de 16 bits (sin probar en 5.2).
+- **arjun988/blender-skills** (MIT, 94 skills, noviembre de 2026): para juegos y estilos. Su página de EEVEE es de antes de la 4.2 (bloom, reflejos y sombras de contacto que ya no existen). Deja una idea: revisar que los bordes no queden tangentes en el cuadro.
+- **kevinbadi/blender-skills** (sin licencia, abril de 2026): videos de productos, con Meshy (sube las fotos a un servicio de pago) y Mixamo. Sin licencia no se copia nada.
+- Las tres piden un servidor MCP que corre Python dentro de un Blender abierto. Lo nuestro es con guiones y sin interfaz, para que se repita igual. Recomendación: no instalar ninguna.
+- **Mejora 23 (aprobada, «Sí, entra», 30 nov; después de la previa):** que en los cuadros quietos del paso a paso ningún borde de la cuerda quede tangente a otro borde, porque ahí no se lee el cruce. Código propio, con la geometría que ya hay.
+
+## Ponytail (30 nov, leída sin instalar)
+
+dietrichgebert/ponytail 5.3.3 (MIT): no es de Blender; es una manera de programar (el cambio más chico que hace la tarea entera, reusar antes de escribir, una prueba por cada cosa riesgosa), con `/ponytail-review` y `/ponytail-audit`. Como plugin trae tres ganchos con Node, en cada sesión, en cada subagente y en cada mensaje, y un CSV con el costo de cada turno (el envío a una dirección está apagado por omisión). Sus números los midió el autor, con una aplicación web. Recomendación: no instalarla. Lo mismo lo hacen `/code-review` y `/simplify`, que ya están, y borrar o juntar código del motor cambia la huella de los 36: una revisión así va después de los pilotos en 4K, con la 15 y la 16. Su regla de una línea por comentario choca con nuestros comentarios, que llevan lo medido.
 
 ## Un cuadro de 4K por fases (la mejora 19, medida el 30 nov, 8:24 a 8:44)
 

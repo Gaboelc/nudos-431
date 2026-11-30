@@ -93,6 +93,40 @@ La pieza `aplicacion`, como la da `prueba_falla.cargar` (y `utileria.cargar_apli
 
 **La página de escucha** (30 nov): `D:\nudos\viento\paginas\viento-en-la-lona.html`, con sus guiones en `D:\nudos\viento\sonido` (`senales.py`, `sintesis.py`, `grabado.py`, `mezclar.py`, `base.py`, `dibujar.py`, `revisar.py`, `sincronia.py`, `distintas.py`). Cinco versiones a ciegas y una sin nada, en la escena de verdad (14,6 s). De ahí: `que_lleva_el_4.py` (cuánto pesa cada capa y qué suena de la cuerda), `sin_los_golpes.py` (la tercera capa), `comparar_codigo.py` (el código contra la página), `montaje_real.py` (el montaje del video y del reel), `clip.py` y `mutaciones.py`.
 
+## Los brincos de la pieza, en el video
+
+T21e (30 nov) midió en la pieza de `main` (a5b960e, huella 0d140a34c8d20115) 5 brincos de más de 360 d/s². Los repetí con su misma medida (salen iguales) y miré cada uno en el video: el montaje de verdad, con voces estimadas, en el horizontal (4K, 60 por segundo) y en el reel (los tiempos son con esas voces). **Ninguno de los cinco se ve como un brinco. Había otro, que no estaba en la lista, que sí se veía, y se quitó sin volver a atar.**
+
+| Cuadro | d/s² y nodo | Plano y momento | ¿Está en el cuadro? ¿Lo tapa algo? | Cuánto se mueve (px de 4K por cuadro) | ¿Se ve? |
+|---|---|---|---|---|---|
+| 2046 | 364, nodo 1235 (solo él) | «tensar», 143,10 s, al arrancar «peinar» (en «atar» queda quieto desde 140,2 s) | En el centro, a 45 d de la cámara. El nodo 1235 lo tapa otro tramo del nudo; los de al lado se ven | De 0 a 8 px (0,1 d) en un cuadro; después 10, 8,5, 8, 7, 7… | Apenas: arranca de golpe y sigue parejo. No salta ni vuelve |
+| 2433 | 390, nodo 1302 | ninguno | — | — | No: el video no muestra del 2429 al 2637 |
+| 2548 | 770, nodos 1280 a 1302 | ninguno | — | — | No, lo mismo |
+| 3152 y 3153 | 660 y 674, nodos 0 a 385 | «toldo», 157,53 y 157,55 s | El nodo 0, a 894 d, en (2426, 838). Nada lo tapa | 0,9 y 3,4 px | No: la lona que baja sobre ella se mueve de 7 a 20 px por cuadro |
+| 3155 | 512, nodos 0 a 265 | «toldo», 157,57 s | lo mismo | 0,5 px | No |
+
+En el reel no cae ninguno (muestra del 3508 al 3903). Con la variante que lleva «por-que» tampoco: muestra «tensar la cumbrera», que termina en el 2428.
+
+**El que sí se veía** (154,10 s, plano «toldo»): el plano espera 0,2 s en el último cuadro de «tensar» (2428) y después pasa de golpe al 2638. Como «quitar el apoyo» no se muestra, en un cuadro la punta del chicote cuelga de repente: **86 px** (los nodos 1280 a 1302, de 60 a 86 px; el resto de la cuerda, 5 px o menos). El nudo está en el cuadro y nada lo tapa. Con los tres pilotos revisados, en el video solo pasaba ahí (en el reel con «por-que», también: abajo).
+
+- **Arreglado** (Gabriel, 30 nov: «sí se arregla el chicote que cae»), en `claude/viento-chicote`, sin volver a atar y sin cambiar ninguna huella:
+  - en el plano «toldo», `Motor("quitar el apoyo", 1.0, fin=True, espera=0.0)` antes de «colocar el toldo»: espera en el cuadro 2638;
+  - lo mismo en los dos planos «por-que» del reel: ahí el motor pasaba, en el medio del plano, del 3762 al 2184 (as de guía) y del 5100 al 834 (amarre). Hoy no salen: con voces estimadas, los dos reels llegan a 45 s sin ellos;
+  - el primer cuadro de cada plano es del plano: el corte cae entre dos cuadros del video, y con la línea sola, si caía un poco después, el primer cuadro de «toldo» mostraba todavía el 2428 (un cuadro con el chicote puesto y otro colgando).
+- **Medido con la pieza de verdad** (`fisica.atar.saltos`, la medida que ya había): en «toldo», lo que más se mueve la cuerda en un cuadro del video baja de 20,02 a 0,86 d, y el motor avanza 3 cuadros en vez de 210. Los demás planos, igual. En el corte de «tensar» a «toldo», la cámara cambia de toma (es un corte) y la punta cae 20 d en ese momento, mientras no se mira: ahí no se ve en medio de un plano. En el reel del as de guía, nada cambia.
+- **Lo que no cambia** (comparado con `main`, cuadro por cuadro, en los tres pilotos y en los cuatro formatos, con voces estimadas): la duración, la voz, los planos, los capítulos, las tarjetas, los eventos y la cámara. Ninguna huella de atado (`codigo_atar`, c5136b35a48689c9, y `codigo_practica` de las tres escenas).
+- **Los cuadros que se dibujan otra vez:** en el 4K del as de guía, 12 (del 9234 al 9245 del video, del motor 2428 al 2638); en su previa, 6 (del 4617 al 4622). En los reels del as de guía y en el amarre, ninguno. En la previa vertical de la eslinga, uno (el 1030, del motor 383 al 384).
+- **La prueba** (`tests/test_planos.py`): `test_dentro_de_un_plano_el_motor_no_salta_cuadros`, en los tres pilotos, en el video y en las dos variantes del reel, a 30 y 60 cuadros por segundo y con cuatro desfases del corte. Mira la frontera entre dos fases de un plano, que es lo que no miraban mis medidas: el motor no salta cuadros ni vuelve atrás. Antes del arreglo fallaba en tres sitios y, con la línea sola, en el primer cuadro. `test_todas_las_escenas_con_planos_tienen_su_prueba` obliga a poner las fases de cada escena nueva (los otros 33) en la lista. Nueve formas de dañarlo, y las detecta todas.
+
+**El 2046** se queda como está (gestora, 30 nov). Si se quiere quitar:
+
+- sin costo: en «tensar», `Motor("peinar", 2.0, espera=0.0)`: el plano empieza ya en movimiento y el corte tapa el arranque (el salto baja de 8 a 4 px). Se pierde el rato quieto de 0,3 s del comienzo, y hay que cambiar otra línea de `test_planos.py`;
+- en el motor: 56 min de atado (16 si se parte del nudo guardado, para probar) y todo lo de después del 2046 se mueve un poco. Por lo que se lee en el código (no lo probé), la cuerda de la gaza se suelta de una vez de las manos del paso 7 y por eso el primer cuadro va al doble que el siguiente; se quitaría soltando esas manos en 0,3 s, como ya hace «tensar». **No lo recomiendo:** pasa el límite por un 1 % y ningún cuadro se ve roto.
+
+**Por qué no lo vi yo:** mis medidas del 30 nov (`mirar_fases.py`) iban fase por fase y no miraban la diferencia entre el último cuadro de una y el primero de la siguiente. El 2046 cae justo en esa frontera. Los de «quitar el apoyo» y «colocar el toldo» ya estaban: la cámara no los mira de cerca (`Diseño`, «El apoyo se quita apenas tensa, mientras la cámara no mira»).
+
+**Para comprobar:** `D:\nudos\viento\codigo\brincos1.py` (la medida), `brincos2.py` (en qué plano cae), `brincos3.py` a `brincos9.py` (píxeles, qué tapa, los saltos en toda la escena y los cuadros) y `b_peinar.png`, `b_salto.png`, `b_lona.png` y `b_suelta.png`. Todo por CPU, en un proceso, sin Blender ni motor.
+
 ## Las previas
 
 En `D:\nudos\previas\viento\`, en 960 × 540, con la utilería y el material del video, a velocidad real. Las de hoy duran los 6 s de viento que hay; las nuevas, 15. La cámara hace lo mismo en las dos.
