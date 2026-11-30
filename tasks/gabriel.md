@@ -4,12 +4,14 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-Nada por ahora.
+1. **Elegir por oído el sonido de lo que se apoya** (una olla o una taza en la madera), entre cuatro sin nombre, o ninguno.
+   - Dónde: `revision/apoyo/index.html`, en A: (fuera de git). No abras `clave.json` antes de elegir.
+   - Destraba: el sonido de la carga en «En la práctica».
 
 ## Cuando estén
 
 - Las pruebas del viento (`tasks/t/viento.md`): verlas y aprobar el diseño.
-- Los dos sonidos de «En la práctica», por oído, y los 33 textos por tandas (`tasks/t/practica.md`).
+- El sonido del viento en la lona, por oído, cuando esté el viento del motor, y los 33 textos por tandas (`tasks/t/practica.md`).
 - Los cuadros del campamento aclarado, antes y después (`tasks/t/campamento.md`): decidir. Destraba volver a dibujar «En la práctica».
 - El antes y el después de las fichas que cambian (los cuatro amarres y la eslinga de andamio), en color y en gris, y después, tu permiso para publicar (`tasks/t/amarre-flojo.md` y `tasks/t/t21e.md`).
 - Las previas de T21e: la repisa, el error y las fallas de la eslinga, y la falla del amarre flojo.
