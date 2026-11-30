@@ -1,0 +1,218 @@
+"""El tablero de Gabriel: arma revision/tablero.html (fuera de git) desde tasks/estado.md y
+tasks/gabriel.md. La gestora lo publica después como artifact (ver SKILL.md)."""
+import html
+import re
+from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parents[3]
+REPO = "https://github.com/Gaboelc/nudos-431/blob/main/"
+
+
+def en_linea(t: str) -> str:
+    def codigo(m):
+        c = m[1]
+        if (RAIZ / c).is_file() and c.startswith(("tasks/", "docs/", "specs/", "CLAUDE")):
+            return f'<a class="ruta" href="{REPO}{html.escape(c)}">{html.escape(c)}</a>'
+        return f"<code>{html.escape(c)}</code>"
+    trozos = re.split(r"(`[^`]+`)", t)
+    o = []
+    for x in trozos:
+        if x.startswith("`") and x.endswith("`") and len(x) > 2:
+            o.append(codigo(re.match(r"`([^`]+)`", x)))
+        else:
+            x = html.escape(x, quote=False)
+            x = re.sub(r"(https?://[^\s)<]+)", r'<a href="\1">\1</a>', x)
+            o.append(x)
+    return re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", "".join(o))
+
+
+def secciones(p: Path) -> dict[str, list[str]]:
+    d: dict[str, list[str]] = {"": []}
+    k = ""
+    for l in p.read_text(encoding="utf8").split("\n"):
+        if l.startswith("## "):
+            k = l[3:].strip()
+            d[k] = []
+        elif not l.startswith("# "):
+            d[k].append(l)
+    return d
+
+
+def bloques(L: list[str]) -> str:
+    """Párrafos, listas (con un nivel de anidado) y tablas."""
+    o, i = [], 0
+    item = re.compile(r"^(\s*)(?:[-*]|(\d+)\.)\s+(.*)$")
+    while i < len(L):
+        l = L[i]
+        if not l.strip():
+            i += 1
+        elif l.startswith("|"):
+            filas = []
+            while i < len(L) and L[i].startswith("|"):
+                filas.append([c.strip() for c in L[i].strip().strip("|").split("|")])
+                i += 1
+            o.append(tabla(filas[0], filas[2:]))
+        elif item.match(l):
+            num = bool(item.match(l)[2])
+            o.append("<ol>" if num else "<ul>")
+            abierto = dentro = False
+            while i < len(L) and (m := item.match(L[i])):
+                if m[1]:
+                    if not dentro:
+                        o.append("<ul>")
+                        dentro = True
+                    o.append(f"<li>{en_linea(m[3])}</li>")
+                else:
+                    if dentro:
+                        o.append("</ul>")
+                        dentro = False
+                    if abierto:
+                        o.append("</li>")
+                    o.append(f"<li>{en_linea(m[3])}")
+                    abierto = True
+                i += 1
+            o.append(("</ul>" if dentro else "") + "</li>" + ("</ol>" if num else "</ul>"))
+        else:
+            o.append(f"<p>{en_linea(l)}</p>")
+            i += 1
+    return "\n".join(o)
+
+
+def tabla(cab: list[str], filas: list[list[str]]) -> str:
+    h = "".join(f'<th scope="col">{en_linea(c)}</th>' for c in cab)
+    f = "".join("<tr>" + "".join(f'<td data-t="{html.escape(t)}">{en_linea(c)}</td>'
+                                 for t, c in zip(cab, r)) + "</tr>" for r in filas)
+    return f'<div class="tabla"><table><thead><tr>{h}</tr></thead><tbody>{f}</tbody></table></div>'
+
+
+def fases(L: list[str]) -> str:
+    """La cuerda con seis nudos: atado el de una fase cerrada, a medias el de la que está en curso."""
+    o = []
+    for l in L:
+        c = [x.strip() for x in l.strip().strip("|").split("|")]
+        if len(c) == 3 and c[0].isdigit():
+            e = c[2].lower()
+            k = "curso" if e.startswith("en curso") else "espera" if e.startswith("espera") else "hecha"
+            o.append(f'<li class="{k}"><span class="nudo" aria-hidden="true"></span><div>'
+                     f'<b>Fase {c[0]}</b><span class="que">{en_linea(c[1])}</span>'
+                     f'<span class="como">{en_linea(c[2])}</span></div></li>')
+    return f'<ol class="cuerda">{"".join(o)}</ol>'
+
+
+def pagina() -> str:
+    E, G = secciones(RAIZ / "tasks/estado.md"), secciones(RAIZ / "tasks/gabriel.md")
+    intro = [l for l in E[""] if l.strip()]
+    fecha = re.match(r"Al ([^.]+)\.", intro[0])[1]
+    linea = next(l for l in intro if l.startswith("**En una línea:**")).split("**", 2)[2].strip()
+    linea = linea[0].upper() + linea[1:]
+    notas = [l for l in intro if l.startswith("- ")]
+    ahora = sum(1 for l in G["Ahora"] if re.match(r"\d+\. ", l))
+    freno = "La gestora no abre sesiones nuevas hasta que bajen de 6." if ahora > 5 else \
+        "Con más de 5, la gestora no abre sesiones nuevas."
+    cuando = f"<h3>Cuando estén</h3>{bloques(G['Cuando estén'])}" if "Cuando estén" in G else ""
+    memoria = f"<details><summary>Lo repetido en la memoria</summary>{bloques(G['Lo repetido en la memoria'])}</details>" \
+        if "Lo repetido en la memoria" in G else ""
+    return f"""<title>Tablero del libro de nudos</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=IBM+Plex+Mono:wght@400;500&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap">
+<style>
+/* La fila de Gabriel y el próximo punto de control, arriba; la cuerda de las fases y los frentes, abajo. */
+:root {{ --fondo:#f3f6fb; --hoja:#ffffff; --tinta:#0b2a52; --suave:#4a5f7c; --raya:#cfd9e6; --azul:#025486;
+  --amarillo:#f9bd24; --amarillo-tinta:#06376d; --verde:#0f6b35; --cuerda-1:#b9c8da; --cuerda-2:#93a8c1;
+  --titulo:"Big Shoulders Display", "Arial Narrow", sans-serif; --texto:Literata, Georgia, serif;
+  --mono:"IBM Plex Mono", Consolas, monospace; }}
+@media (prefers-color-scheme: dark) {{ :root:not([data-theme="light"]) {{ --fondo:#081a33; --hoja:#0e2648; --tinta:#e8eff9;
+  --suave:#a3b6d0; --raya:#24426c; --azul:#7dbcf0; --amarillo:#f9bd24; --amarillo-tinta:#06376d; --verde:#6fcf97;
+  --cuerda-1:#34527c; --cuerda-2:#496a97; color-scheme:dark }} }}
+:root[data-theme="dark"] {{ --fondo:#081a33; --hoja:#0e2648; --tinta:#e8eff9; --suave:#a3b6d0; --raya:#24426c; --azul:#7dbcf0;
+  --amarillo:#f9bd24; --amarillo-tinta:#06376d; --verde:#6fcf97; --cuerda-1:#34527c; --cuerda-2:#496a97; color-scheme:dark }}
+* {{ box-sizing:border-box }}
+body {{ margin:0; background:var(--fondo); color:var(--tinta); font:17px/1.55 var(--texto); }}
+main {{ max-width:1080px; margin:0 auto; padding-block:2rem 4rem; display:grid; gap:2.75rem;
+  padding-left:max(16px, env(safe-area-inset-left, 0px)); padding-right:max(16px, env(safe-area-inset-right, 0px)); }}
+main > *, .dos > * {{ min-width:0 }}
+h1, h2 {{ font-family:var(--titulo); line-height:1.05; margin:0; text-wrap:balance; }}
+h1 {{ font-size:clamp(2.1rem, 6vw, 3.1rem); font-weight:800 }}
+h2 {{ font-size:1.75rem; font-weight:700; margin-bottom:.75rem }}
+h3 {{ font-size:1rem; margin:1.5rem 0 .4rem; font-weight:600 }}
+p {{ margin:0 0 .7rem; max-width:68ch }}
+header {{ display:grid; gap:.6rem }}
+header .fecha {{ font:500 .85rem var(--mono); color:var(--suave) }}
+header .linea {{ font-size:1.15rem; margin:0 }}
+ul, ol {{ margin:0; padding-left:1.3rem; display:grid; gap:.4rem }}
+li > ul {{ margin-top:.3rem }}
+li {{ max-width:72ch; overflow-wrap:anywhere }}
+code, .ruta {{ font:400 .84em var(--mono); overflow-wrap:anywhere }}
+code {{ color:var(--suave) }}
+a {{ color:var(--azul) }}
+a:focus-visible, summary:focus-visible {{ outline:3px solid var(--amarillo); outline-offset:2px }}
+.dos {{ display:grid; gap:2rem; grid-template-columns:minmax(0, 1.35fr) minmax(0, 1fr); align-items:start }}
+.toca {{ background:var(--hoja); border:2px solid var(--amarillo); padding:1.4rem 1.5rem }}
+.toca h2 {{ display:flex; gap:.7rem; align-items:center; flex-wrap:wrap }}
+.cuantos {{ background:var(--amarillo); color:var(--amarillo-tinta); font-family:var(--titulo); padding:.05em .45em }}
+.toca .freno {{ color:var(--suave); font-size:.92rem }}
+.toca > ol {{ gap:.9rem }}
+.toca > ol > li > ul {{ list-style:none; padding:0; color:var(--suave); font-size:.94rem; gap:.15rem }}
+.punto p:first-of-type {{ font-size:1.05rem }}
+details {{ border-top:1px solid var(--raya); padding-block:.8rem }}
+summary {{ cursor:pointer; font-weight:600 }}
+details > :not(summary) {{ margin-top:.7rem }}
+.cuerda {{ list-style:none; padding:0; display:grid; grid-template-columns:repeat(6, minmax(0, 1fr)); gap:0; position:relative }}
+.cuerda::before {{ content:""; position:absolute; left:0; right:0; top:11px; height:8px;
+  background:repeating-linear-gradient(60deg, var(--cuerda-1) 0 5px, var(--cuerda-2) 5px 8px) }}
+.cuerda li {{ position:relative; padding-right:1rem }}
+.nudo {{ display:block; width:30px; height:30px; border-radius:50%; border:4px solid var(--suave); background:var(--fondo); margin-bottom:.6rem; position:relative }}
+.hecha .nudo {{ background:var(--verde); border-color:var(--verde) }}
+.curso .nudo {{ border-color:var(--amarillo); background:linear-gradient(90deg, var(--amarillo) 50%, var(--fondo) 50%) }}
+.cuerda b, .cuerda span.que, .cuerda span.como {{ display:block; overflow-wrap:normal }}
+.cuerda b {{ font:700 1.2rem var(--titulo) }}
+.que {{ font-size:.95rem; line-height:1.35 }}
+.como {{ font-size:.88rem; line-height:1.35; color:var(--suave); margin-top:.3rem }}
+.tabla {{ overflow-x:auto }}
+table {{ border-collapse:collapse; width:100%; font-size:.95rem; line-height:1.4 }}
+th {{ text-align:left; font:500 .8rem var(--mono); color:var(--suave); padding:.4rem 1rem .4rem 0; border-bottom:2px solid var(--raya) }}
+td {{ padding:.6rem 1rem .6rem 0; border-bottom:1px solid var(--raya); vertical-align:top }}
+td:first-child {{ font-weight:600 }}
+td .ruta {{ white-space:nowrap }}
+@media (max-width:820px) {{
+  .dos {{ grid-template-columns:minmax(0, 1fr) }}
+  .cuerda {{ grid-template-columns:minmax(0, 1fr); gap:1rem }}
+  .cuerda::before {{ left:11px; right:auto; top:8px; bottom:8px; width:8px; height:auto }}
+  .cuerda li {{ display:grid; grid-template-columns:30px minmax(0, 1fr); gap:.9rem; padding:0 }}
+  thead {{ position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }}
+  table, tbody, tr, td {{ display:block; width:100% }}
+  tr {{ border-bottom:1px solid var(--raya); padding-block:.6rem }}
+  td {{ border:0; padding:.1rem 0 }}
+  td:not(:first-child)::before {{ content:attr(data-t) ": "; font:500 .8rem var(--mono); color:var(--suave) }}
+}}
+</style>
+<main>
+<header>
+<span class="fecha">Libro de nudos, Grupo Guías y Scouts Huetares 431. Al {html.escape(fecha)}</span>
+<h1>Dónde estamos</h1>
+<p class="linea">{en_linea(linea)}</p>
+</header>
+<div class="dos">
+<section class="toca"><h2>Te toca a ti <span class="cuantos">{ahora}</span></h2>
+<p class="freno">{freno}</p>
+{bloques(G["Ahora"])}</section>
+<section class="punto"><h2>El próximo punto de control</h2>
+{bloques(E["El próximo punto de control"])}</section>
+</div>
+<section><h2>Las seis fases</h2>{fases(E["Las fases"])}</section>
+<section><h2>Los frentes</h2>{bloques(E["Los frentes abiertos"])}</section>
+<div class="dos">
+<section><h2>Las sesiones vivas</h2>{bloques(E["Las sesiones vivas"])}</section>
+<section><h2>Lo que está en main</h2>{bloques(notas)}</section>
+</div>
+<section><h2>Lo demás de tu fila</h2>{cuando}
+<details><summary>Puede esperar</summary>{bloques(G["Puede esperar"])}</details>{memoria}</section>
+</main>
+"""
+
+
+if __name__ == "__main__":
+    salida = RAIZ / "revision" / "tablero.html"
+    salida.parent.mkdir(exist_ok=True)
+    salida.write_text(pagina(), encoding="utf8", newline="\n")
+    print(salida)
