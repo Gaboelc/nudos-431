@@ -4,9 +4,9 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-1. **La mejora 23:** revisar que en los cuadros quietos del paso a paso ningún borde de la cuerda quede tangente a otro, porque ahí no se lee el cruce. ¿Entra?
-   - Recomendación: sí, después de la previa y con la 9. Va con el criterio de éxito (atarlo bien solo con la ficha); no hay una decisión tuya sobre esto.
-   - Destraba: nada de lo que está en curso.
+1. **Una regla para `CLAUDE.md`,** sacada de la idea de Ponytail y con nuestras palabras: «Antes de escribir código nuevo, busca con `grep` si ya existe algo que lo haga. Haz el cambio más chico que cumple la tarea entera, con sus pruebas.» ¿Entra?
+   - Recomendación: sí. Va con «No escribas scripts propios para esto», que ya está en `CLAUDE.md`. No hay una decisión tuya sobre esto.
+   - Destraba: nada; vale para las sesiones nuevas.
 
 ## Cuando estén
 
