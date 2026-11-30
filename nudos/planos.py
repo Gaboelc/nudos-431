@@ -471,7 +471,7 @@ TOMAS = {
         "punta": {"tabla": (53.0, 0.0, 12.0), "pos": (108.0, -42.0, 22.0), "alto": 1.25},
         "repisa-media": {"tabla": (4.0, 0.0, 16.0), "pos": (42.0, -165.0, 30.0), "alto": 2.4},
         # Por encima de la mesa, que queda debajo del cuadro con sus ollas.
-        "cocina-repisa": {"tabla": (0.0, 0.0, 36.0), "pos": (-120.0, -345.0, 64.0), "alto": 1.6},
+        "cocina-repisa": {"tabla": (-6.0, 0.0, 40.0), "pos": (-120.0, -345.0, 68.0), "alto": 1.6},
     },
 }
 
