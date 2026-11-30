@@ -88,11 +88,11 @@ El orden lo eligió Gabriel el 23 nov: primero las dos pruebas de concepto, en r
           - [x] La mesa: la pata explicada como en el video y lo demás en cámara rápida, con movimientos rígidos; en `main` el 29 nov
             - [x] La pata explicada con el motor, las juntas y los movimientos de los palos, el tablero y las ollas (29 nov)
             - [x] Punto de control: Gabriel aprobó la previa de la mesa (29 nov: «I approve it»), con los amarres del segundo costado y de cada travesaño corto a la vez y las ollas fuera de la pila de tablas
-        - [ ] Antes, el paso a paso de la eslinga con el largo fijo: la cuerda del video mide lo que pide el paso 3 (131,8 d) y el 4 dibuja 115,4, así que al terminar sobran 16,4 d de cola que el apretado del video no sabe llevar. Se arregla en el motor, solo en el modo «atar» (Gabriel, 28 nov: «En el motor»; la ficha, publicada, no cambia). Cuando se ate sin fallas en `comprobar` ni en `calidad`, avisarle a T22b
+        - [x] Antes, el paso a paso de la eslinga con el largo fijo: la cuerda del video mide lo que pide el paso 3 (131,8 d) y el 4 dibuja 115,4, así que al terminar sobran 16,4 d de cola que el apretado del video no sabe llevar. Se arregla en el motor, solo en el modo «atar» (Gabriel, 28 nov: «En el motor»; la ficha, publicada, no cambia); en `main` el 29 nov
           - [x] La cuerda alcanza para la punta de la ficha, los cruces van en el mapa del tablón y la cola no necesita apretado (28 nov)
           - [x] Guiar la cuerda por el tablón, en su mapa (`nudos/guia_mapa.py`, 29 nov): los tres pasos sin fallas ni brincos, picos o temblores
           - [x] Punto de control: Gabriel aprobó la previa de la eslinga (29 nov: «I approve it»)
-          - [ ] Avisarle a T22b: la eslinga ya se ata; falta que `video.atar` deje pasar la cola cuando el apretado no se mueve
+          - [x] Avisarle a T22b (29 nov): la eslinga ya se ata; falta que `video.atar` deje pasar la cola cuando el apretado no se mueve (`animar.apretado_quieto`), que es suyo
       - [ ] Punto de control: Gabriel revisa las previas de la eslinga y del amarre
   - [ ] T22 El video completo: capítulos, guion, cámara, tarjetas, errores, aplicación y reel (L)
     - [x] Borrador del guion hablado de los dos pilotos (`config/guion/`) y su prueba (`prueba-guion`), a pedido de Gabriel, para que la voz suene natural (27 nov)
