@@ -8,7 +8,7 @@ Reemplaza lo que decidió esa misma noche, unas horas antes: que la ficha no cam
 
 ## Estado
 
-Sin empezar. Hoy:
+El diseño está escrito (29 nov, de noche, por la sesión de T21e, sin código) y espera a Gabriel. Hoy:
 - el cuadrado y el diagonal tienen `ahorcados-por-fuera` como error con imagen, y «La cuerda floja mientras atas» en `otros`;
 - el redondo y el trípode tienen `sin-ahorcados`, y no tienen el error de la cuerda floja.
 
@@ -39,10 +39,54 @@ Aprobar el diseño, cuando esté.
 
 ## Diseño
 
-Lo propone la sesión.
+Propuesta de la sesión de T21e (29 nov, de noche), sin correr el motor ni Blender. Espera a Gabriel.
+
+**1. Qué es la variante `floja`.** La misma cuerda del método, con los mismos cruces y en el mismo orden, dada sin tirar: cada vuelta pasa separada de los palos, las vueltas van más separadas entre sí y los ahorcados quedan abiertos, colgando hacia afuera. Sale de las fotos del amarre cuadrado de Gabriel: las vueltas a 1,2 a 1,4 d una de otra (bien hechas, a 1,1) y los ahorcados a 2,7 a 3,8 d del palo en el medio de cada costado.
+- **Se ve desde la primera vuelta** (`vuelta-1` en las cuatro plantillas): el ballestrinque o la vuelta de braza del comienzo van iguales, y por eso el error y el bien hecho comparten el paso 1.
+- **Cómo la traza cada plantilla:** con la cuerda a una holgura de los palos (0,6 d en las vueltas y 0,9 en los ahorcados, que se ajustan viendo la imagen), el paso entre vueltas en 1,4 y una variación fija de una vuelta a otra, para que no se vea como un resorte. En `amarre.py` y `paralelos.py` la holgura entra en el radio con que la cuerda rodea cada palo; en `amarre_diagonal.py`, en el corte de cada plano (`_Corte`). Los cruces y la secuencia son los del bien hecho: la plantilla los escribe igual, y la comprobación de siempre los confirma.
+- **Con el motor,** lo atado se asienta sin tensión de atado (hoy, 60 N en todo y 150 en los ahorcados), con su largo de reposo: la cuerda se acomoda con su peso y queda floja de verdad. El terminado no se talla.
+- **Sin el motor** (la suite y `construir` sin `--motor`), queda la de la plantilla, sin relajar lo que ya va separado (`quietos`).
+
+**2. Cómo se ve en la ficha.**
+- **El paso:** el de completar los ahorcados (el 5 en el cuadrado y el redondo, el 6 en el diagonal y el 5 en el trípode), con el mismo encuadre y el mismo resaltado que el paso bien hecho que va al lado. Es el paso que dice «tira fuerte», tiene a la vista las vueltas y los ahorcados, y cabe en el encuadre de hoy.
+- **Que se distinga en gris:** por la forma, no por el color. Los huecos entre la cuerda y los palos (de 0,6 a 0,9 d, unos 2 a 3 mm impresos) dejan ver el palo y la sombra de la cuerda despegada; en el bien hecho no hay ninguno. Se mide en la imagen en gris: la parte del palo que se ve entre las vueltas.
+- **Los palos no giran en la imagen:** girado se entendería todavía mejor, pero la plantilla traza la cuerda sobre la cruz a escuadra, y girarla es otra geometría en los tres archivos. Si en el antes y el después no se entiende, es lo que sigue.
+
+**3. El texto y la voz** (propuesta, en los cuatro):
+- **Cuadrado y diagonal.** Título: «El amarre flojo». Texto: «Soltaste la cuerda entre una vuelta y otra: quedan huecos entre la cuerda y los palos, y el palo gira y se corre, aunque todo esté en su lugar. Mantenla tensa de principio a fin y tira fuerte en cada vuelta y en cada ahorcado.» Voz: «El error más común es dejar el amarre flojo. Si sueltas la cuerda entre una vuelta y otra, quedan huecos, y el palo gira y se corre. Mantenla tensa de principio a fin, y tira fuerte en cada vuelta y en cada ahorcado.»
+- **Redondo.** Lo mismo, con «y un palo se corre y gira contra el otro».
+- **Trípode.** Con cuidado, porque «las vueltas demasiado apretadas» también es un error suyo. Texto: «Dejaste flojos los ahorcados: las vueltas no agarran las patas, y al abrirlas resbalan. Da las vueltas firmes, sin exagerar, y tira fuerte al ahorcar cada hueco.» Voz: «El error más común es dejar flojo el amarre. Si no aprietas los ahorcados, las vueltas no agarran las patas, y al abrirlas resbalan. Da las vueltas firmes, sin exagerar, y tira fuerte al ahorcar cada hueco.» Aquí la variante afloja sobre todo los ahorcados, y las vueltas, menos (0,3 d).
+- Lo que la ficha del redondo y del trípode dirían de más (gira, resbala) se comprueba con cuerda real antes de dibujar su falla, en T19. Con cuerda real está comprobado solo el cuadrado.
+
+**4. Qué pasa con el error de hoy.** Pasa a `otros`, el primero, con su texto y su voz de hoy (la voz empieza «Otro error está en los ahorcados»; en el redondo y el trípode, «Otro error es ir directo al ballestrinque»). «La cuerda floja mientras atas», que hoy es «otro error» del cuadrado y del diagonal, se va: es el nuevo error con imagen.
+- **En la ficha** pierde su imagen y queda en el recuadro de texto, como los demás.
+- **En el video** no lleva escena de falla: con los ahorcados por fuera, el motor no da una falla que se vea, y `empujar-el-palo` con ellos ya no hace falta. Se muestra el error quieto con la ✗ y, después, el paso correcto con la ✓, con la voz encima. Para eso, dos cosas en el formato (v1.16): `variante` en un error de `otros`, para construir su pose (la plantilla ya sabe hacerla), y `uso: ninguno`, que dice que no lleva falla, y con él `guion` no reclama la `falla`. `uso: ninguno` sirve también para los dos errores de T19 que no fallan al usarlos.
+
+**5. El video del cuadrado.** Con los cuatro planos de `montaje._horario_errores`:
+1. **«error»:** desde la pose del paso 1, el amarre se ata flojo en cámara rápida (los pasos 2 a 7 de la variante, unos 36 s de motor en 4 a 5 s), con la primera frase, y se queda con la ✗.
+2. **«mal»:** con «y el palo gira y se corre», una mano empuja la punta del palo de arriba: gira unos 18° y se corre.
+3. **«correcto»:** con la tercera frase, los pasos 3 y 5 bien hechos, acelerados, hasta el terminado apretado, con la ✓. Aquí no hay vuelta atrás: un amarre flojo no se arregla, se rehace, y por eso se corta al bien hecho en vez de deshacerlo.
+4. **«bien»:** el mismo empujón, y no se mueve.
+- **Para atarlo flojo,** `animar.pose_error` y `poses_con_error` aprenden la plantilla: las poses de la variante, con la cuerda de la variante (es más larga que la del bien hecho, así que tiene su propia cantidad de nodos), y `animar_plantilla` como en el bien hecho.
+
+**6. La falla, con física** (con `fisica/cuerpos.py`, que hace la eslinga; `tasks/t/t21e.md`, C).
+- **El cuerpo** es el palo de arriba, con dos grados de libertad: gira alrededor del eje vertical del cruce y se corre a lo largo del de abajo. No se separa de él.
+- **El uso,** `empujar`: una mano empuja su punta, a 10 d/s y con 20 N como mucho, en diagonal, para que se vea el giro y el corrimiento. En `USOS` reemplaza a `empujar-el-palo` y `correr-el-palo`, que ninguna especificación usa todavía.
+- **La medida es la foto:** con el palo parado, el otro gira 17° a 19° solo con su peso. La holgura de la variante se ajusta para que, con el peso de su palo y sin empujar, el motor dé entre 15° y 20°; con el empujón, no más de 25°.
+- **Lo que se comprueba:** flojo, el palo gira más de 12° y se corre más de 0,5 d; bien hecho, menos de 3° y 0,2 d, y vuelve al soltarlo. En el bien hecho tallado ya se midió: 243 N·d a 1° y 514 a 2°, así que 20 N en la punta (unos 400 N·d, a 20 d del cruce) lo giran 1,6°.
+- **El riesgo** es el de siempre: que la física no dé el giro. Con la holgura en todo lo atado, lo flojo no se lo lleva nadie (en el error de los ahorcados, sí), así que es mejor candidato que el de antes. Si no da, el plan B: el palo sigue el giro de la foto.
+
+**7. Las pruebas y las imágenes.** `referencia` antes y después, el mismo día, y `comparar`: los otros 32 nudos, iguales byte a byte; en los cuatro amarres cambia solo el error. Que el error de la ficha quepa con su texto nuevo. El antes y el después de las cuatro fichas en `revision/`, en color y en gris, para Gabriel, con la pregunta de si quiere repetir el filtro 1 (los pasos y el terminado no cambian; cambia la imagen del error).
+
+**8. Lo que cuesta y las huellas.**
+- El trabajo: L. El cuadrado primero (M), hasta que Gabriel apruebe su antes y después; después el diagonal y los paralelos (M), que copian la manera. La falla (M) va con los cuerpos.
+- Las plantillas y `spec.py` están en el cierre de `construir` y del atado: cambiarlos vuelve a construir los 36 modelos (44 min con el motor, 10 procesos y sus imágenes; los pilotos, unos minutos) y a atar los tres pilotos. Por eso entra en la misma tanda que el error de la eslinga (`tasks/t/t21e.md`, E).
+- El motor: unos 13 min para atar el cuadrado flojo, y de 5 a 10 para las dos fallas.
+- La voz: cuatro locuciones nuevas y, en el error de hoy, cuatro más con otro comienzo.
+- Publicar las cuatro fichas, con su permiso, al final.
 
 ## Lo medido
 
-De las fotos del amarre cuadrado flojo, con paracord (las leyó la gestora; falta que la sesión lo compruebe):
+De las fotos del amarre cuadrado flojo, con paracord (las leyó la gestora, y la sesión de T21e lo comprobó: 17° y 19°; sus medidas, en «Lo medido» de `tasks/t/t21e.md`):
 - sobre la mesa, de frente y por detrás: las vueltas y los ahorcados están en su lugar, con huecos entre la cuerda y los palos, y los ballestrinques quedan separados de la cruz;
 - con un palo en la mano, parado, el otro queda girado unos 17 a 20° respecto de la perpendicular, solo con su peso.
