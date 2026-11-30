@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 30 nov de 2026, 3:49. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 30 nov de 2026, 3:54. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. El motor (T21e), la utilería (T22c) y el video (T22b) tienen hecho el as de guía, y falta la eslinga y el amarre; todo lo aprobado está en `main`.
 
@@ -32,14 +32,14 @@ T21e, el amarre flojo, «más presencia» y el viento entran a `main` en una sol
 
 | Frente | Archivo | Sesión | Lo que lo bloquea |
 |---|---|---|---|
-| El motor: la repisa, el error de la eslinga y los cuerpos | `tasks/t/t21e.md` | Las piezas y sus previas, entregadas (f1420ad) | Que Gabriel las vea y conteste. Falta `referencia`, que pide el procesador |
-| El amarre flojo, el error más común de los cuatro amarres | `tasks/t/amarre-flojo.md` | Las fichas, y la foto del trípode en curso | Dos textos más cortos, que Gabriel elija la foto del trípode, y después publicar |
+| El motor: la repisa, el error de la eslinga y los cuerpos | `tasks/t/t21e.md` | Las piezas, aprobadas (30 nov). Aplica los textos y la medida | `referencia` y `comparar`, que piden el procesador |
+| El amarre flojo, el error más común de los cuatro amarres | `tasks/t/amarre-flojo.md` | Aprobado; T21e pone la foto C del trípode y los dos textos | Las cinco fichas otra vez, con la pregunta del filtro 1. Después, publicar, con permiso |
 | «En la práctica» con más presencia | `tasks/t/practica.md` | Terminada, en `claude/mas-presencia-codigo` (1a6ce35), con el orden para integrar | La integración, junto con T21e, el viento y el amarre flojo |
 | El viento en el motor | `tasks/t/viento.md` | Diseño aprobado (30 nov); programa, sin corridas largas | El motor, que hoy usa T21e. La comparación con las tres librerías, también |
 | El color del video y el ambiente | `tasks/t/librerias.md` | Terminado, en `claude/color-y-ambiente` (ada207c) | La integración. Gabriel los confirma en la previa |
 | Pruebas de librerías: los materiales y el pasto | `tasks/t/librerias.md` | En la tarjeta desde las 3:50 | Nada |
 | El campamento aclarado: los cuadros | `tasks/t/campamento.md` | Nivel elegido (+0,75 y +0,5); los doce cuadros, en la tarjeta | Que Gabriel vea los doce cuadros. Después, el código |
-| El video completo: los errores con sus cuerpos | `tasks/t/t22b.md` (punto 2) | Terminado, en `claude/t22b-errores` (a3454d6), con las piezas del motor y sin Blender | Su previa, que va en la integración |
+| El video completo: los errores con sus cuerpos | `tasks/t/t22b.md` (punto 2) | En `claude/t22b-errores` (a3454d6); falta el corte cuando la tabla toca la mesa | Su previa, que va en la integración |
 | La utilería: la repisa y la mesa en la cocina | `tasks/t/t22c.md` | Terminada, en `claude/t22c-cocina` (fadd0ef), sin dibujar | La integración, después de T21e |
 | Los 36 a la vez | `tasks/t/t19.md` | — | Espera a los pilotos en 4K |
 | La cabeza de turco | `tasks/t/t8.md` | — | Gabriel la deja para el final |
@@ -51,23 +51,16 @@ Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la v
 
 | Sesión | Qué hace | Tipo | Id |
 |---|---|---|---|
-| «En la práctica» con más presencia | Terminó el montaje con las piezas de verdad (a3454d6); espera el formato de la cumbrera del viento, o la integración | Quieta | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
+| «En la práctica» con más presencia | El corte de la eslinga al tocar la mesa; después, la cumbrera del viento | Liviana | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
 | Pruebas de librerías | Los doce cuadros del campamento, y los materiales y el pasto | Pesada, en la tarjeta | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
 | El viento en el motor | Programa, y tiene el procesador desde las 3:01 | Pesada, en el procesador | local_2c11faa2-a1b5-4667-94e6-8d0828f0c815 |
-| T21e: la repisa, el error de la eslinga y los cuerpos | Entregó las piezas; saca la foto del trípode | Liviana por ahora | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
+| T21e: la repisa, el error de la eslinga y los cuerpos | Aplica las seis respuestas: la foto C, los textos y la medida del amarre | Liviana por ahora | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
 
 La gestora: la que abrió Gabriel el 29 nov, 22:30.
 
 ## La fila de Gabriel (los primeros)
 
-1. Las piezas de T21e: ver las previas (`D:\nudos\previas\t21e`).
-2. La eslinga con el error: cortar al tocar la mesa, y «gira y se zafa» en vez de «se voltea».
-3. La repisa, en dos maneras.
-4. Los textos más cortos del diagonal y el redondo.
-5. Desde dónde se mide el amarre bien hecho.
-6. La foto del trípode flojo: A, B, C o como hoy.
-
-La fila entera está en `tasks/gabriel.md`. Con seis, la gestora no abre nada nuevo hasta que conteste.
+Nada por ahora. Cuando estén: los doce cuadros del campamento, los materiales y el pasto, las cinco fichas otra vez (con la pregunta del filtro 1), el motor del viento y la comparación con las tres librerías. La fila entera está en `tasks/gabriel.md`.
 
 ## La mudanza a D:
 

@@ -4,24 +4,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-Las piezas de T21e (30 nov), en `D:\nudos\previas\t21e`: la eslinga (`eslinga-de-andamio/`, y `eslinga-con-el-error.png`) y el amarre (`amarre-cuadrado/`).
-
-1. **Las piezas:** ¿están bien la repisa, las fallas de la eslinga, el amarre flojo y la mesa con sus ollas?
-   - Recomendación: sí. Cumplen lo que viste con cuerda (la eslinga con el error gira y se zafa; con una sola, se inclina; el amarre flojo gira y se corre).
-   - Destraba: la integración.
-2. **La eslinga con el error:** ¿el video corta cuando la tabla toca la mesa? Cae de canto y se queda parada. Y ¿se cambia «se voltea» por «gira y se zafa»? Ficha: «…no las abraza, y el tablón gira y se zafa. Pásalo por encima de las dos.» Voz: «…no las abraza, y la tabla gira y se zafa. Pásalo por encima de las dos.»
-   - Recomendación: sí a las dos («Giró y se zafó», 29 nov). Cortar no cambia código, y guardar otra vez los errores con el texto nuevo son 21 s.
-3. **La repisa, en dos maneras:** como está, la tabla baja 0,9 d en total con las cosas; apretada antes con 40 N queda más prolija y baja 0,23.
-   - Recomendación: como está («En todas, el nudo trabaja», 27 nov).
-4. **Los textos más cortos** del diagonal y el redondo, para que quepan (la voz no cambia):
-   - Diagonal, «Empezar con un ballestrinque en un solo palo»: «No junta los dos palos: si entre ellos queda un hueco, el amarre no aprieta. Empieza con la vuelta de braza alrededor de los dos y tira del firme.»
-   - Redondo, «Sin ahorcados»: «Nada aprieta las vueltas y los palos se corren. Antes de cerrar, pasa los ahorcados entre los dos palos, alrededor de las vueltas.»
-   - Recomendación: sí a los dos.
-5. **El amarre bien hecho:** ¿desde dónde se mide? Desde que se empuja gira 2,5° y se corre 0,02 d; desde el principio, 1,7° y 0,18 d (topes aprobados: 3° y 0,2 d).
-   - Recomendación: desde que se empuja, con los mismos topes («menos de 3° y 0,2 d», en el diseño que aprobaste el 29).
-6. **La foto del trípode flojo:** mira `D:\nudos\previas\t21e\tripode\tripode.png` (o el PDF, al tamaño de la ficha) y di A, B, C o como hoy.
-   - Recomendación: C, el palo girado (7,5°): es lo que dijiste el 29 nov si no se entendía, se distingue también en gris, conserva los 48 cruces y no obliga a atar nada. El visor se queda con el flojo de hoy.
-   - A y B tocan el cierre del motor: se pierde lo atado de los tres pilotos, y se ven con joroba.
+Nada por ahora.
 
 ## Cuando estén
 
