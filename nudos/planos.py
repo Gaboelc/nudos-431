@@ -142,7 +142,9 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
         Plano("repisa", (Voz("para"),), (Motor("colgada", 1.0, fin=True),),
               ((0.0, "repisa"), (1.0, "repisa-cerca")), minimo=5.0, cola=0.2),
         Plano("eslinga", (Voz("hace"),), (),
-              ((0.0, "delante"), (0.35, "adentro"), (0.7, "atras"), (1.0, "arriba")), minimo=6.0, cola=0.2),
+              # Da la vuelta por dentro y, con «De ahí, la cuerda sube al palo», sube del as de guía de abajo
+              # (une los extremos, cerca de la tabla) al de arriba y al palo.
+              ((0.0, "delante"), (0.36, "adentro"), (0.72, "atras"), (("hace", 2, 0), "arriba")), minimo=6.0, cola=0.2),
         Plano("punta", (Voz("por-que"),), (), ((0.0, "punta"),), minimo=5.0, cola=0.2),
         Plano("carga", (Voz("uso"),), _CARGA_REPISA, ((0.0, "repisa-media"),), minimo=6.1, cola=0.0),
         Plano("eslinga-cargada", (), (), ((0.0, "delante"),), minimo=SILENCIO),
@@ -414,7 +416,7 @@ def _instantes(p: Plano, a: float, b: float, palabra, quieto: float) -> list[tup
     for cuando_, toma in p.camara:
         if isinstance(cuando_, tuple):
             tv = palabra(cuando_)
-            tv = max(b - ABRIR if tv is None else tv, quieto - ANTES_DE_QUIETO, a)
+            tv = max(b - ABRIR if tv is None else tv, quieto - ANTES_DE_QUIETO, a, *(x for x, _ in out[-1:]))
             if out:
                 out.append((tv, out[-1][1]))
             out.append((tv + ABRIR, toma))
@@ -456,13 +458,13 @@ TOMAS = {
         "esquina": {"mira": (-55.0, 30.0, 92.0), "pos": (-140.0, 138.0, 124.0), "alto": 1.3},
         "cocina": {"mira": (-6.0, 24.0, 66.0), "pos": (-325.0, 275.0, 168.0), "alto": 1.6},
         # La repisa: en la punta derecha, donde el firme sube por delante (−y) y el chicote por detrás.
-        # `tabla`: desde el centro de la tabla colgada, que T22c puede bajar.
+        # `tabla`: desde el centro de la tabla colgada, que T22c baja a 48 cm del palo; `palo`, desde el suyo.
         "repisa": {"tabla": (0.0, 0.0, 22.0), "pos": (120.0, -235.0, 30.0), "alto": 2.0},
         "repisa-cerca": {"tabla": (30.0, 0.0, 18.0), "pos": (95.0, -125.0, 26.0), "alto": 1.9},
         "delante": {"tabla": (52.0, 0.0, 9.0), "pos": (70.0, -68.0, 22.0), "alto": 1.25},
         "adentro": {"tabla": (54.0, 0.0, 9.0), "pos": (-14.0, -6.0, 24.0), "alto": 1.25},
         "atras": {"tabla": (52.0, 0.0, 10.0), "pos": (66.0, 68.0, 22.0), "alto": 1.25},
-        "arriba": {"tabla": (54.0, 0.0, 34.0), "pos": (84.0, 92.0, 46.0), "alto": 1.25},
+        "arriba": {"palo": (54.0, 0.0, -8.0), "pos": (104.0, 66.0, -2.0), "alto": 1.25},
         "punta": {"tabla": (53.0, 0.0, 12.0), "pos": (108.0, -42.0, 22.0), "alto": 1.25},
         "repisa-media": {"tabla": (4.0, 0.0, 16.0), "pos": (42.0, -165.0, 30.0), "alto": 2.4},
         "cocina-repisa": {"tabla": (0.0, -20.0, 2.0), "pos": (-120.0, -340.0, 62.0), "alto": 1.6},
@@ -479,12 +481,13 @@ def tomas(lugar, ap: dict | None, asp: float, area=None) -> dict:
     for nombre, t in TOMAS[lugar.clave].items():
         if "junta" in t:
             mira = _mira_junta(ap) + np.asarray(t["junta"])
-        elif "tabla" in t:
-            mira = _centro_tabla(lugar) + np.asarray(t["tabla"])
+        elif "tabla" in t or "palo" in t:
+            centro = _centro_tabla(lugar) if "tabla" in t else _centro_palo(lugar)
+            mira = centro + np.asarray(t.get("tabla", t.get("palo")))
         else:
             mira = np.asarray(t["mira"], float)
         if "pos" in t:
-            pos = np.asarray(t["pos"], float) + (_centro_tabla(lugar) if "tabla" in t else 0.0)
+            pos = np.asarray(t["pos"], float) + (centro if "tabla" in t or "palo" in t else 0.0)
         else:
             c = U.camara_de(lugar, U.Toma(nombre, "", "", cerca={"mira": tuple(mira), "dist": t["dist"],
                                                                  "elev": t["elev"], "giro": t["giro"]}, fov=FOV))
@@ -511,6 +514,12 @@ def _mira_junta(ap: dict | None) -> np.ndarray:
 def _centro_tabla(lugar) -> np.ndarray:
     """El centro de la tabla colgada de la repisa, de la utilería."""
     return np.asarray(lugar.objeto("tabla-repisa").datos["centro"], float)
+
+
+def _centro_palo(lugar) -> np.ndarray:
+    """El medio del palo del que cuelga la repisa."""
+    o = lugar.objeto("palo-repisa")
+    return (np.asarray(o.datos["a"], float) + np.asarray(o.datos["b"], float)) / 2
 
 
 # --------------------------------------------------------------------------
