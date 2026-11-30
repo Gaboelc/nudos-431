@@ -110,14 +110,17 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
         Plano("atar", (Voz("para"), Voz("hace")),
               (Motor("rodear el tronco", 3.0), Motor("paso 2", 4.5, a="paso 7", rampa=True, espera=0.0)),
               ((0.0, "nudo"), (("hace", 0, 1), "cumbrera")), minimo=8.9),
-        Plano("tensar", (Voz("por-que"),), (Motor("tensar la cumbrera", 1.0),),
+        # La mano tira del chicote (peinar) en cámara rápida, y la cumbrera se tensa a su velocidad.
+        Plano("tensar", (Voz("por-que"),), (Motor("peinar", 2.0), Motor("tensar la cumbrera", 1.0)),
               ((0.0, "nudo-cerca"), (0.5, "nudo-cerca"), (0.95, "gaza")), minimo=4.8, cola=0.4),
         Plano("toldo", (Voz("arma"),),
-              (Motor("colocar el toldo", 2.5, espera=0.2), Motor("tensar el toldo", 1.5, espera=0.0),
-               Motor("quitar el apoyo", 2.5, espera=0.0)), ((0.0, "toldo"),), minimo=6.4, aleja=ALEJA_PLANO),
+              (Motor("colocar el toldo", 2.5, espera=0.2), Motor("tensar el toldo", 2.0, espera=0.0)),
+              ((0.0, "toldo"),), minimo=6.4, aleja=ALEJA_PLANO),
+        # El viento sopla 15 s, con una o dos ráfagas para cada plano (`toldo.RACHAS`).
         Plano("lona", (Voz("uso"),), _VIENTO, ((0.0, "lona"),), minimo=3.3, sigue=True, aleja=ALEJA_PLANO),
-        Plano("nudo-en-el-viento", (), (), ((0.0, "nudo-viento"),), minimo=4.0, silencio=3.0, pide="viento"),
-        Plano("lejos", (Voz("cierre"),), (), ((0.0, "toldo"), (1.0, "comedor")), minimo=4.0, cola=FIN_CAPITULO,
+        Plano("nudo-en-el-viento", (), (), ((0.0, "esquina-viento"), (0.35, "esquina-viento"), (0.9, "nudo-viento")),
+              minimo=5.6, silencio=3.0, pide="viento"),
+        Plano("lejos", (Voz("cierre"),), (), ((0.0, "toldo"), (1.0, "comedor")), minimo=5.7, cola=FIN_CAPITULO,
               pide="viento"),
     ),
     # El amarre cuadrado: la pata con su razón, el costado, la mesa, las ollas y la mesa cargada.
@@ -160,9 +163,9 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
 _USO_REEL = 3.0         # guion.USO_REEL
 REEL: dict[str, tuple[tuple[Plano, ...], tuple[Plano, ...]]] = {
     "toldo": (
-        (Plano("prueba", (Voz("para"),), _VIENTO, ((0.0, "nudo-cerca"),), minimo=3.0, sigue=True, pide="viento"),
+        (Plano("prueba", (Voz("para"),), _VIENTO, ((0.0, "nudo-viento"),), minimo=3.0, sigue=True, pide="viento"),
          Plano("lejos", (), (), ((0.0, "toldo"),), silencio=_USO_REEL, aleja=ALEJA_PLANO, pide="viento")),
-        (Plano("prueba", (Voz("para"),), _VIENTO, ((0.0, "nudo-cerca"),), minimo=3.0, pide="viento"),
+        (Plano("prueba", (Voz("para"),), _VIENTO, ((0.0, "nudo-viento"),), minimo=3.0, pide="viento"),
          Plano("por-que", (Voz("por-que"),), (Motor("tensar la cumbrera", 1.0),), ((0.0, "nudo-cerca"),), minimo=4.8),
          Plano("lejos", (), (Motor("viento", 1.0, espera=0.0, sigue=True),), ((0.0, "toldo"),), silencio=_USO_REEL,
                aleja=ALEJA_PLANO, pide="viento")),
@@ -403,11 +406,12 @@ def horario(escena: str, ap: dict | None, voces: dict, t0: float, planos=None, p
         fin = max(fin, max((x for x, _ in instantes), default=a))
         hechos.append(EnTiempo(p.clave, round(a, 4), round(fin, 4), instantes, p.aleja))
         t = fin
+    # Hasta dónde del viento se ve: en el reel con «por-que» empieza dos veces.
+    hasta = [*(x for x, _ in segs[1:]), hechos[-1].hasta]
+    sopla = max((b - a for (a, s), b in zip(segs, hasta) if s[0] == "viento"), default=None)
     for e, p in zip(hechos, planos):
-        if p.pide is not None and ap is not None:
-            viento = next((x for x, s in segs if s[0] == "viento"), None)
-            if falta(ap, p.pide, None if viento is None else hechos[-1].hasta - viento):
-                e.pendiente = PIDE[p.pide]
+        if p.pide is not None and ap is not None and falta(ap, p.pide, sopla):
+            e.pendiente = PIDE[p.pide]
     return Horario(hechos, segs, salida, hechos[-1].hasta, fin_voz)
 
 
@@ -444,7 +448,10 @@ TOMAS = {
         "cumbrera": {"mira": (-280.0, 0.0, 234.0), "dist": 259.0, "elev": 12.0, "giro": 70.0, "alto": 1.4},
         "toldo": {"mira": (-30.0, 30.0, 170.0), "pos": (-780.0, 661.0, 212.0), "alto": 1.7},
         "lona": {"mira": (-40.0, 30.0, 186.0), "pos": (-455.0, 470.0, 112.0), "alto": 1.7},
-        "nudo-viento": {"mira": (-297.0, 0.0, 238.0), "dist": 52.0, "elev": 4.0, "giro": 28.0, "alto": 1.3},
+        # Con el viento la cumbrera cede y el nudo queda unos 6 d más abajo. Empieza con la esquina de la lona
+        # que tira del anillo y se acerca al nudo, como en las previas del viento (Gabriel, 30 nov).
+        "esquina-viento": {"mira": (-297.0, -1.0, 231.5), "pos": (-266.3, 80.5, 254.5), "alto": 1.3},
+        "nudo-viento": {"mira": (-310.5, -1.0, 231.0), "pos": (-291.7, 48.9, 246.1), "alto": 1.3},
         "comedor": {"mira": (-20.0, 20.0, 160.0), "pos": (-900.0, 790.0, 225.0), "alto": 1.7},
     },
     "cocina": {
