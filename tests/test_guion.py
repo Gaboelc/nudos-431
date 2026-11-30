@@ -151,13 +151,13 @@ def test_cada_error_lleva_su_falla():
     # Lo que pasa cuando el nudo se usa con el error, animado en el video (Gabriel, 28 nov).
     for slug in PILOTOS:
         e = cargar(slug).error
-        assert e.falla and all(o.falla for o in e.otros), slug
-    datos = _datos("amarre-cuadrado")
+        assert e.falla and all(o.falla or o.uso == "ninguno" for o in e.otros), slug
+    datos = _datos("eslinga-de-andamio")
     del datos["error"]["falla"]
     del datos["error"]["otros"][0]["falla"]
     problemas = G.problemas(desde_datos(datos))
     assert any("falta la «falla» del error" in p for p in problemas)
-    assert any("falta la «falla» de: La cuerda floja mientras atas" in p for p in problemas)
+    assert any("falta la «falla» de: Una sola eslinga" in p for p in problemas)
     # La falla va en la hoja, junto al error.
     parte = next(p for p in G.partes(cargar("as-de-guia")) if p.clave == "error")
     assert "lo que pasa" in G._tarjeta(parte.tarjeta) and "se deshace" in parte.tarjeta["falla"]

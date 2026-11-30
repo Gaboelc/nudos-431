@@ -16,9 +16,9 @@ from nudos.utileria import lugar
 
 
 @pytest.fixture(scope="module")
-def eslinga(modelos):
+def eslinga(modelo_eslinga_de_andamio, modelo_as_de_guia):
     """La eslinga terminada, con la cola del video (25 d más allá de la tabla), y el as de guía."""
-    m = modelos["eslinga-de-andamio"]
+    m = modelo_eslinga_de_andamio
     r = m.pasos[-1]
     X, h = np.asarray(r.puntos, float), float(r.h)
     n = int(round(17.0 / h))
@@ -26,7 +26,7 @@ def eslinga(modelos):
     d[2] = 0.0
     cola = X[-1] + np.outer(np.arange(1, n + 1) * h, d / np.linalg.norm(d))
     X = R._remuestrear(np.vstack([X, cola]), h)
-    g = modelos["as-de-guia"]
+    g = modelo_as_de_guia
     A = np.asarray((g.apretado or g.pasos[-1]).puntos, float)
     c = R.cuerpo(A, h)
     an = m.spec.anfitrion
