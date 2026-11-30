@@ -32,6 +32,12 @@ Coordinas las sesiones que trabajan en paralelo en el libro de nudos, desde la c
 - **El código de una tarea cerrada** (como el apretado del tallado de T15e): di quién lo arregla, o las sesiones se lo pasan de una a otra.
 - **Juntar lo que vuelve a dibujar:** antes de mandar a dibujar algo que cambia una huella, mira si hay otros cambios pendientes que vuelven a dibujar lo mismo, y júntalos en una sola corrida.
 - **Los partes,** además del de abrir: una línea con la ruta o la previa cuando una sesión espera a Gabriel; y cuando se cierra un frente o pasa un punto de control, qué se cerró y qué se destraba.
+- **Avisar y mostrar siempre** (Gabriel, 29 nov: «quiero que siempre me notifiques y muestres cuando alguna sesion manda algo»). Cada vez que una sesión termina un turno o manda un mensaje, aunque no espere nada de Gabriel:
+  1. Lees lo que mandó (`list_events`, la rama y los archivos) y lo compruebas.
+  2. Se lo muestras en la conversación: qué mandó, en pocas líneas, y las imágenes, los PDF o los videos con `SendUserFile` (`status: "proactive"`). No alcanza con decir dónde están.
+  3. Mandas una notificación con `PushNotification`, con lo que pide o lo que hay para ver.
+  4. Si espera una respuesta, va con tu recomendación.
+  Para enterarte, **suscríbete a cada sesión** con `SendMessage` y `notify_when_idle: true`, sin mensaje, al abrirla y otra vez después de cada aviso o de cada mensaje que le mandes: la suscripción sirve una sola vez. Sin eso, la app te despierta solo cuando terminan todas. El nombre sale de `ListAgents`.
 - **Los puntos de control** se le presentan así: «para pasarlo, tienes que ver o hacer X, aquí». Nunca solo con el nombre de la tarea.
 - **Lo que reporta una sesión no es prueba:** mira el resultado o el diff antes de decir que está hecho.
 

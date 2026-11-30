@@ -43,7 +43,7 @@ El trabajo se hace desde la pestaña Code de la app de Claude, en la computadora
 - **Google Drive respalda la unidad A: entera**, también `.git/` y `.venv/`. Si git no puede escribir un archivo porque Drive lo tiene abierto, se reintenta. Si el clon se daña, se vuelve a clonar desde GitHub: todo lo que importa está subido.
 - **Lo que va en D:, fuera de Drive** (Gabriel, 29 nov: «Mueve todo lo que tengas que mover al disco D:»):
   - `build/` está en `D:\nudos\build`. En A: hay un enlace de carpeta (una junction), así que las rutas son las de siempre y git la sigue ignorando. Si falta: `New-Item -ItemType Junction -Path build -Target D:\nudos\build`.
-  - Los worktrees: Gabriel cambia su ubicación en la app (Settings → Claude Code).
+  - Los worktrees nuevos, en `D:\nudos\Worktrees` (Gabriel lo cambió en la app el 29 nov). Los tres que ya corrían se quedan en `.claude/worktrees` de A: hasta que se archiven.
   - El venv, pendiente: se mueve igual, con las sesiones detenidas.
 - **El respaldo de `entradas/`** está en `D:\nudos\respaldo\entradas` (29 nov: 496 archivos, comparados uno por uno). Se vuelve a hacer con `robocopy entradas D:\nudos\respaldo\entradas /E` cuando entran fotos o grabaciones nuevas; sin `/MIR`, para que un borrado en A: no borre la copia.
 - **Lo que se queda en A: y por qué:** `entradas/` y `revision/`, porque Drive es su único respaldo; `recursos/`, porque casi no cambia; y `.git`, porque con un enlace `git worktree list` da como carpeta principal la de D: (probado en una copia) y la app se confundiría. D: no tiene respaldo: ahí va solo lo que se vuelve a generar.
