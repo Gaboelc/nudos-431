@@ -15,13 +15,14 @@ La escena entera corre en un solo Newton: la cuerda con su nudo, la cumbrera has
 ## Para la próxima sesión
 
 - Con lo que conteste Gabriel, corrige el diseño y programa. Parte de los prototipos (`conjunto.py`, `campo.py`, `bajar.py`, `peinar.py`): cada número de aquí sale de ellos.
-- El reparto con T21e está en `tasks/t/t21e.md`, G. Lo que pide ahí (una sola suma de bloques para la tela y para los cuerpos) es `Conjunto`: los cuerpos serían otra pieza.
-- No cambies `contacto.py`, `integrador.py`, `varilla.py` ni `usar.py`: no hace falta (ver «Qué huellas cambia»).
-- Faltan las pruebas de libuipc, Newton y OpenSimplex que `tasks/t/librerias.md` (30 nov) le da a esta sesión: no se hicieron, porque se leyeron al poner la rama al día, con el diseño terminado. Lo de aquí es la vara para compararlas. La turbulencia sale de una suma de modos con su espectro, así que no necesita una librería de ruido.
+- El reparto con T21e está en `tasks/t/t21e.md`, G: son de esta tarea `tela.py`, `usar.py`, `atar.py` y `calidad.py`, y en `practica.py`, todo lo del árbol y el toldo. La suma de bloques ya está programada (`nudos/fisica/acoplado.py`, en `claude/t21e-codigo`): úsala, con lo que le falta (en «La suma de bloques de T21e»).
+- No cambies los siete de `fisica/` que están en la huella de los 36 (`asentar`, `contacto`, `integrador`, `manos`, `materiales`, `solidos` y `varilla`), ni `usar.py`: no hace falta (ver «Qué huellas cambia»).
+- Falta la comparación con libuipc, Newton y OpenSimplex, que Gabriel aprobó el 30 nov (`tasks/t/librerias.md`): va después de este diseño, en otro turno, con cada librería en su entorno en `D:
+udosiento\`. No cambia lo de aquí: es la vara para compararlas. El nudo se queda en nuestro motor, y D11 sigue vigente. La turbulencia sale de una suma de modos con su espectro, así que hoy no necesita una librería de ruido.
 
 ## Qué falta
 
-1. Hecho: el diseño y sus pruebas. Falta que Gabriel vea las previas y conteste.
+1. Hecho: el diseño y sus pruebas. Falta que Gabriel vea las previas y conteste, y la comparación con las tres librerías.
 2. El código, con sus pruebas, en `main` junto con T21e, el amarre flojo y «más presencia» (Gabriel, 29 nov: «No, todo junto»).
 3. Lo que le toca a la utilería (T22c): la cumbrera y las cuerdas de los lados con su forma en cada cuadro, el tensor que gira con ella, y las anclas de los lados más abajo.
 4. El as de guía con su viento nuevo, en la previa entera.
@@ -41,7 +42,8 @@ Ver las previas (`D:\nudos\previas\viento\`, qué mirar en cada una está en «L
 - **Los prototipos,** en `D:\nudos\viento\` (`. entorno.sh` pone `PYTHONPATH` al worktree; cada script imprime `nudos.__file__`):
   - `campo.py` (el viento), `conjunto.py` (el Newton, la lona y el aire), `escena.py` y `bajar.py` (el toldo), `peinar.py`, `final.py` (las fases acopladas y el viento);
   - `pruebas.py` (la física), `reposo_escena.py`, `repetir.py`, `pasadas.py` y `local.py` (los otros dos caminos), `otras.py` (la bandera y el tendedero);
-  - `medir_corrida.py`, `cerca.py`, `cruces_nudo.py`, `donde.py`, `vida.py`, `cresta.py` y `asoma.py` (las medidas);
+  - `medir_corrida.py`, `cerca.py`, `cruces_nudo.py`, `donde.py`, `vida.py`, `cresta.py`, `asoma.py` y `atraviesa.py` (las medidas); `comprobar_t21e.py` (las de T21e) y `bloque_lona.py` (la lona en su suma de bloques, con `D:
+udosiento	21e`, una copia de su rama);
   - `previa_real.py` (las previas con la utilería y el material del video, con `render/blender/utileria.py` sin cambiarlo).
 - Lo de hoy: `nudos/fisica/tela.py`, `nudos/practica.py` (`toldo`, `quitar_apoyo`), `render/blender/previa_practica.py`, y los cuadros de `D:\nudos\cuadros\as-de-guia\practica\`.
 - Las pruebas de hoy: `tests/test_tela.py` y `tests/test_practica.py`. `python -m nudos prueba-falla as-de-guia`, y `calidad`.
@@ -112,7 +114,7 @@ La cuerda pesa 0,1 kg y la lona 1,35: por eso las pasadas se van (la masa agrega
 
 **Lo general (sirve para las demás escenas):**
 - `nudos/fisica/viento.py`, nuevo: `Racha`, `Campo` (`velocidad(P, t)`), y el aire sobre la lona y sobre la cuerda.
-- `nudos/fisica/conjunto.py`, nuevo: `PiezaCuerda`, `PiezaLona`, `Union` (solo tira, o con fuerza máxima: una mano), `ContactoCuerda` y `ContactoTela` (usan `MallaContacto` y `ipctk` sin cambiarlos), `Conjunto.paso` (BDF2), y `correr`, que da los cuadros a 60 por segundo con sus subpasos y los comprueba: `comprobar`, la CCD de la lona, `calidad` de cada pieza y el largo.
+- `nudos/fisica/conjunto.py`, nuevo, sobre `acoplado.py` de T21e (abajo): `PiezaCuerda`, `PiezaLona`, `Union` (solo tira, o con fuerza máxima: una mano), `ContactoCuerda` y `ContactoTela` (usan `MallaContacto` y `ipctk` sin cambiarlos), `Conjunto.paso` (BDF2), y `correr`, que da los cuadros a 60 por segundo con sus subpasos y los comprueba: `comprobar`, la CCD de la lona, `calidad` de cada pieza y el largo.
 - `nudos/fisica/tela.py`: gana `Lona` y `malla_rect` (la bandera, la ropa). `Tela` queda para colocar el toldo; se van `Riel`, `Viento` y `rafagas`.
 - Un detalle que costó encontrar: la energía se calcula sobre lo que se mueve en el subpaso. Con las posiciones enteras pasa de un millón, y su redondeo traba la búsqueda en línea (de 1 iteración a 79).
 
@@ -122,6 +124,19 @@ La cuerda pesa 0,1 kg y la lona 1,35: por eso las pasadas se van (la masa agrega
 - `video.CODIGO_PRACTICA` gana los dos módulos nuevos.
 
 **Lo de la utilería** (T22c): `preparar_cuadros` dibuja la cumbrera y los lados desde `cuerdas`; el tensor gira alrededor del árbol B para seguirla (hoy está quieto, y en las previas se ve un quiebre de 3 a 4 d donde empieza); las anclas de los lados, a unos 94 d en el poste y 87 en el árbol C.
+
+### La suma de bloques de T21e
+
+La leí en `claude/t21e-codigo` (cfeb30f) y la probé: con `Lona` escrita como un bloque suyo (40 líneas: `empezar`, `vertices`, `jacobiano`, `propia` y `terminar`), una lona de 1 m² sobre una cuerda tensa da lo mismo que `Conjunto` con Euler, a 0,009 d en 60 subpasos (`bloque_lona.py`). **La uso:** el contacto en los dos sentidos, el roce relativo, la CCD y el tope de cada bloque ya están, y sus candidatos guardados le sirven también al contacto de la lona (son la mitad del tiempo).
+
+Le faltan tres cosas, que le agregaría a `acoplado.py` sin cambiar lo de hoy (con los valores por omisión, los cuerpos dan lo mismo bit a bit, y hay una prueba de eso):
+1. **Uniones entre bloques.** Hoy un bloque solo ve sus propias incógnitas y toca a la cuerda por contacto. El anillo va de la lona a un nodo de la cuerda; las cuerdas de los lados, del ojal a su ancla; y la cumbrera gruesa sigue en el nodo 0. `SistemaAcoplado(..., uniones=…)`: energías que ven todas las incógnitas.
+2. **Varias mallas, cada una con lo suyo.** Hoy hay una sola distancia mínima (0,95), una rigidez y un roce. La lona va a 0,5 del eje de la cuerda, con su rigidez (8 en vez de 59) y su `eps` (2·10⁻⁴). Y con nodos de distinto largo en una misma cuerda, el filtro de vecinos, que usa el largo medio, deja chocar los de al lado: la cumbrera gruesa va en otra malla, o sin contacto.
+3. **El paso del tiempo y el aire de la cuerda.** Hoy la cuerda va con Euler. Hace falta BDF2 y el aire implícito por nodo (una matriz de 3 × 3), con la inercia y la meta que le pase quien lo llama.
+
+Y un detalle de costo: con la lona de 42 celdas, cada iteración cuesta 129 ms con `integrador.newton` (`spsolve`) y 94 con SuperLU en modo simétrico: el Newton de `acoplado.py` pasaría a ser propio, porque `integrador.py` no se toca.
+
+Con eso, `Conjunto` queda como una capa fina sobre `acoplado.py` (arma las piezas y da los cuadros), y el farol que se mece es un `Cuerpo` de T21e con una unión. **Quién lo hace:** esta tarea, cuando la rama de T21e esté en su base, porque las dos entran en la misma corrida. `acoplado.py` no está en ninguna huella de las grandes: solo en la de los errores que usan cuerpos.
 
 ### Las pruebas
 
@@ -153,12 +168,12 @@ Cada fenómeno, contra su fórmula. Las que pasan al repositorio son estas misma
 - **El largo a ±0,5 %:** con viento, la cuerda se estira de verdad (312 N son un 1,6 % en el firme). Respecto de cada fase que empieza, lo simulado queda a ±0,37 %. Respecto del principio de la escena, no: la comprobación de la escena entera pasa a ser que el largo de reposo no cambia y que cada tramo mide lo que le toca por su tensión.
 - **`calidad` con viento:** una lona que bate acelera más que un brinco (360 d/s² son 0,3 g). Para la lona valen los picos y los temblores; los brincos, para lo que se ve de cerca.
 - **Newton se traba en un subpaso:** se parte en dos, como `_subpaso`.
-- **Si el acople entero no sale en el código final:** el tercer camino, con el toldo y un nudo aproximado, y el nudo aparte. O lo que midió T21e: la punta de lo simulado movida de lado unos 4 d con las ráfagas.
+- **Si el acople entero no sale en el código final:** el tercer camino, con el toldo y un nudo aproximado, y el nudo aparte. Mover la punta de lo simulado de lado, como propuso T21e, no alcanza: la gaza sujeta el nudo de lado como una V (abajo, en «Lo medido»). Si hubiera que moverla a mano, es hacia abajo.
 
 ### Qué huellas cambia
 
 Comprobado con una copia del repositorio (`huellas2.py`); T21e encontró lo mismo. **Corrige lo que decía este archivo:** `nudos/fisica/` no entra entera en la huella de los modelos.
-- **Los 36 modelos y el atado del video: no cambian.** Un archivo nuevo en `nudos/fisica/`, o `tela.py`, no está en el cierre de `construir` ni en el de `animar`. `usar.py` sí está en el de `animar`, y no hace falta tocarlo.
+- **Los 36 modelos y el atado del video: no cambian.** En la huella de los modelos entran 28 módulos (`cache.cierre("nudos.construir")`), y de `fisica/`, solo siete: `asentar`, `contacto`, `integrador`, `manos`, `materiales`, `solidos` y `varilla`. En la del atado entran además `atar`, `calidad` y `usar`. El diseño no toca ninguno de los diez: lo nuevo va en `viento.py`, `conjunto.py`, `tela.py` y `acoplado.py` (de T21e), y el largo de reposo que no se pierde se toma en `practica.py`, del primer cuadro de «tensar».
 - **«En la práctica» del as de guía y del amarre** (`video.codigo_practica`): se vuelven a atar, 52 y 8 min.
 - **Las copias apretadas de la utilería** (`utileria._huella_apretado`, que lee todo `nudos/fisica/*.py`): las cuatro se vuelven a construir.
 - **Los cuadros dibujados de «En la práctica»** (`armado.CODIGO_PRACTICA`), por `utileria.py`.
@@ -206,6 +221,18 @@ Son **cinco corridas** para 18 nudos en los que el viento tira del nudo, más 5 
 La cumbrera (fuera del cuadro de cerca) y las cuerdas de los lados sí pasan del umbral de brinco (hasta 795 y 2400 d/s²), sin picos ni temblores: la del poste afloja y tensa con cada ráfaga.
 
 **Las fases acopladas** (`e42-fases.npz`, 8 s): la lona baja sobre la cumbrera con la cuerda sintiéndola (comba de 1 a 15 d, el firme de 135 a 150 N), 0 temblores en la lona y la cuerda fina por debajo de 345 d/s² desde que se asienta.
+
+**Las medidas de T21e, comprobadas** (`comprobar_t21e.py`, con los cuadros guardados y con el motor: la cuerda con su nudo peinado, sin la lona):
+
+| Lo que midió T21e | Lo que da |
+|---|---|
+| A 100 N la cumbrera está estirada un 0,50 % | Sí: 0,499 % (99,7 N) |
+| De 60 a 100 N a lo largo, la punta se mueve 0,24 d y el nudo menos de 0,1 | Un poco más, porque el nudo y la gaza también ceden: la punta 0,44 d, el prusik 0,25 y el nudo 0,11. Igual no se ve |
+| 15 N de lado en el prusik lo corren unos 11 d | Menos: 6,7 d en x = −260 (donde va hoy la esquina) y 3,1 en el prusik a 25 cm, con la cumbrera entera a 100 N |
+| La cuerda cuesta 1,1 s por cuadro y la tela 1,3 | Con el motor de hoy. Aquí, la cuerda sola 0,25 s y toda la escena de 1,0 a 1,8 |
+| Colgando, desde arriba, da 6 cruces en vez de 7 | Sí. En el plano de la ficha son 7, en su orden, en 151 cuadros de 151 |
+
+**Lo que se ve en el nudo es la fuerza hacia abajo, no la de lado.** Los mismos 15 N hacia abajo corren el prusik 6,4 d y el nudo 4,1; de lado, el prusik 3,1 y el nudo 0,5: las dos patas de la gaza, separadas por el tronco, lo sujetan como una V. Es lo que pasa en las previas: el nudo se mueve 2,0 d hacia abajo, 0,4 de lado y 0,1 a lo largo.
 
 **Lo que no salió bien,** para no repetirlo:
 - Tirar del chicote con la cumbrera ya tensa no peina el nudo: hay que hacerlo antes (13 N en el firme).
