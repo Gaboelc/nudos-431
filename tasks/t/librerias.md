@@ -11,7 +11,7 @@ Ninguna entra al proyecto con la prueba: lo que se baja va en D:, en entornos ap
 **Gabriel eligió el 30 nov:** «Con los luts, elijo A y con N8ao elijo 1. Sonidos: Para el ruido ambiente me gustó 5 pero que sea sutil. La fogata me gustó la Otra fogata, de noche y con el resto cualquiera». Entran el color A y el ambiente 5; n8ao no entra.
 
 - **El color y el ambiente están programados,** en la rama `claude/color-y-ambiente` (ada207c, sobre `claude/mas-presencia-codigo`, 1a6ce35), con sus pruebas, sin integrar. Falta que Gabriel los vea y oiga en la próxima previa.
-- **Los materiales y el pasto** están preparados, sin dibujar. Las siete descargas de ambientCG (133,8 MB) están en `D:\nudos\libreriasmbientcg` desde el 30 nov (Gabriel: «Sí, los siete»; las bajó la gestora con `bajar.py`), con su huella en `huellas.json`, comprobada. Espera una ventana de Blender de 45 min, después del viento y del motor de T21e, para correr las seis variantes.
+- **Los materiales y el pasto** están preparados, sin dibujar. Las siete descargas de ambientCG (133,8 MB) están en `D:\nudos\librerias\ambientcg` desde el 30 nov (Gabriel: «Sí, los siete»; las bajó la gestora con `bajar.py`), con su huella en `huellas.json`, comprobada. Espera una ventana de Blender de 45 min, después del viento y del motor de T21e, para correr las seis variantes.
 
 Lo que decidió Gabriel el 30 nov, y quién prueba cada cosa:
 
@@ -96,7 +96,7 @@ No entra (Gabriel, 30 nov: «con N8ao elijo 1»). Queda lo que se hizo.
 
 **Qué se vio peor,** en los cuadros de T22c: el pasto, que se acaba a 1,4 m de cada foco y de ahí en adelante es foto estirada; las hojas secas, que son tiras planas; el poste con su corteza en manchas; la tabla de la repisa, y la tierra removida al pie de los postes.
 
-**ambientCG** (CC0 1.0, en 2K JPG). Ninguno está en `recursos/`, que solo tenía cosas de Poly Haven. Bajados el 30 nov a `D:\nudos\libreriasmbientcg`: si entran, pasan a `recursos/`.
+**ambientCG** (CC0 1.0, en 2K JPG). Ninguno está en `recursos/`, que solo tenía cosas de Poly Haven. Bajados el 30 nov a `D:\nudos\librerias\ambientcg`: si entran, pasan a `recursos/`.
 
 | Archivo | Para qué | Lugar | Pesa | Enlace |
 |---|---|---|---|---|
