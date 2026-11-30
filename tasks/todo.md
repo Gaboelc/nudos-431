@@ -93,6 +93,9 @@ El orden lo eligió Gabriel el 23 nov: primero las dos pruebas de concepto, en r
           - [x] Guiar la cuerda por el tablón, en su mapa (`nudos/guia_mapa.py`, 29 nov): los tres pasos sin fallas ni brincos, picos o temblores
           - [x] Punto de control: Gabriel aprobó la previa de la eslinga (29 nov: «I approve it»)
           - [x] Avisarle a T22b (29 nov): la eslinga ya se ata; falta que `video.atar` deje pasar la cola cuando el apretado no se mueve (`animar.apretado_quieto`), que es suyo
+        - [ ] La repisa de la eslinga (su «En la práctica», en la cocina de T22c)
+          - [x] El diseño en el plan (29 nov): la tabla ya colgada, las anclas que tiran con el peso de la tabla y de las ollas, y la otra eslinga girada media vuelta
+          - [ ] Punto de control: Gabriel aprueba el diseño de la repisa
       - [ ] Punto de control: Gabriel revisa las previas de la eslinga y del amarre
   - [ ] T22 El video completo: capítulos, guion, cámara, tarjetas, errores, aplicación y reel (L)
     - [x] Borrador del guion hablado de los dos pilotos (`config/guion/`) y su prueba (`prueba-guion`), a pedido de Gabriel, para que la voz suene natural (27 nov)
