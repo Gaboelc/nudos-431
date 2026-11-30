@@ -353,19 +353,36 @@ def test_el_plano_de_la_eslinga_sube_por_la_cuerda_cuando_la_voz_lo_dice():
     assert ve("arriba", palo) and ve("arriba", palo - 10) and not ve("arriba", tabla)
 
 
-def test_al_subir_por_la_cuerda_la_mesa_no_tapa_los_as_de_guia():
-    # La mesa del amarre está detrás (y de −68 a 68): se ve por debajo de cada as de guía, o no se ve.
+def _mesa_con_ollas() -> list:
+    """Las orillas de la mesa del amarre y de lo que lleva encima, con las asas de la olla grande (T22c)."""
+    p = _aro(0.0) + _aro(36.6) + [(8.0, -30.0, 140.9)] + [(x, y, 102.0) for x in (-69, 69) for y in (-44, 44)]
+    p += [(x, y, 92.0) for x in (-60, 60) for y in (-58, 58)] + [(x, y, 110.0) for x, y in ((-28, -2), (24, 12))]
+    return p + [(8.0 + s * 37.0 * np.cos(np.radians(105)), -30.0 + s * 37.0 * np.sin(np.radians(105)), z)
+                for s in (-1, 1) for z in (115.0, 125.0)]
+
+
+@pytest.mark.parametrize("toma", ["repisa", "repisa-cerca", "repisa-media", "atras", "punta", "cocina-repisa"])
+def test_del_lado_del_sol_la_mesa_queda_a_un_lado_de_la_eslinga(toma):
+    """Los cuadros clave (30 nov): desde −y la cuerda, negra, se veía a contraluz. Las tomas van con el sol detrás
+    o de lado, y la mesa, que queda de ese lado, no se ve detrás de la eslinga de la punta derecha."""
+    l = _lugar("cocina", 116.0)
+    cam = PL.tomas(l, None, 16 / 9)[toma]
+    x = lambda p: MO._proyectar(cam, np.array(p, float), (1920, 1080))[0]   # noqa: E731
+    eslinga = min(x((54.0 + a, 235.0 + b, z)) for a in (-4.0, 4.0) for b in (-8.0, 8.0) for z in (114.0, 130.0))
+    assert max(x(p) for p in _mesa_con_ollas()) < eslinga and 0 < eslinga < 1920
+    d = np.subtract(cam["pos"], cam["target"])[:2]
+    assert d @ U.sol_en_planta(l) / np.linalg.norm(d) > 0.1
+
+
+def test_arriba_la_mesa_no_tapa_el_as_de_guia():
     l = _lugar("cocina", 116.0)
     cams = PL.tomas(l, None, 16 / 9)
     GRANDE = (8.0, -30.0, l.objeto("olla-1").datos["en"][2] + 49.6)      # la olla grande, con su tapa (T22c)
     y = lambda toma, p: MO._proyectar(cams[toma], np.array(p, float), (1920, 1080))[1]   # noqa: E731
     alto_mesa = max([o.datos["en"][2] + o.datos.get("alto", 9.0) for o in l.objetos
                      if o.nombre in ("olla-1", "olla-2", "taza-1")])
-    for toma, z in (("atras", 116 + 16 - 4), ("arriba", 176 - 12)):
-        assert y(toma, GRANDE) > y(toma, (54.0, 235.0, z)), toma
-        for x in (-98.0, 0.0, 98.0):
-            for yy in (-58.0, 58.0):
-                assert y(toma, (x, yy, alto_mesa)) > y(toma, (54.0, 235.0, z)), toma
+    for p in [GRANDE, *((x, yy, alto_mesa) for x in (-98.0, 0.0, 98.0) for yy in (-58.0, 58.0))]:
+        assert y("arriba", p) > y("arriba", (54.0, 235.0, 176 - 12))
     # Arriba, la mesa ya está fuera del cuadro: detrás de la cuerda que sube no hay nada.
     assert min(y("arriba", (x, yy, alto_mesa)) for x in (-98.0, 0.0, 98.0) for yy in (-58.0, 58.0)) > 1080
 
@@ -418,7 +435,7 @@ def test_la_olla_grande_cabe_entera_en_la_carga_y_de_lejos(asp, tam, area):
     assert abs(u(GRANDE)[0] - u(pata)[0]) > 2.5 * k / dist(pata) + R_GRANDE * k / dist(GRANDE)
 
 
-def test_de_lejos_la_repisa_se_ve_entera_y_sin_la_mesa():
+def test_de_lejos_la_repisa_se_ve_entera_con_la_mesa_al_lado():
     l = _lugar("cocina", 116.0)
     cam = PL.tomas(l, None, 16 / 9)["cocina-repisa"]
     u = lambda p: MO._proyectar(cam, np.array(p, float), (1920, 1080))   # noqa: E731
@@ -426,11 +443,21 @@ def test_de_lejos_la_repisa_se_ve_entera_y_sin_la_mesa():
     # La tabla, el palo, y la olla que baja por encima de él.
     for p in ((-62, 235, 116), (62, 235, 116), (-108, 235, 178), (108, 235, 178), (22, 215, 200)):
         assert dentro(p), p
-    mesa = _aro(0.0) + _aro(36.6) + [(8.0, -30.0, 140.9)] + [(x, y, 102.0) for x in (-69, 69) for y in (-44, 44)]
-    mesa += [(x, y, 92.0) for x in (-60, 60) for y in (-58, 58)] + [(x, y, 110.0) for x, y in ((-28, -2), (24, 12))]
-    # También las asas de la grande, hacia 105° (T22c), a 36,5 d de su centro.
-    mesa += [(8.0 + s * 37.0 * np.cos(np.radians(105)), -30.0 + s * 37.0 * np.sin(np.radians(105)), z) for s in (-1, 1) for z in (115.0, 125.0)]
-    assert not any(dentro(p) for p in mesa)
+    assert all(dentro(p) for p in _mesa_con_ollas())
+    assert max(u(p)[0] for p in _mesa_con_ollas()) < min(u((x, 235, z))[0] for x in (-108, 108) for z in (0, 178))
+
+
+def test_la_mesa_se_arma_del_lado_del_sol():
+    # De frente a él, los palos y los amarres se veían negros (los cuadros clave, 30 nov).
+    l = U.lugar("cocina")
+    cams = PL.tomas(l, None, 16 / 9)
+    for toma in ("costado", "mesa", "cocina"):
+        d = np.subtract(cams[toma]["pos"], cams[toma]["target"])[:2]
+        assert d @ U.sol_en_planta(l) / np.linalg.norm(d) > 0.6, toma
+    # Se ve todo lo que se mueve: el costado que se ata acostado, 260 d más allá, y la mesa.
+    u = lambda p: MO._proyectar(cams["mesa"], np.array(p, float), (1920, 1080))   # noqa: E731
+    for p in ((-69, -44, 0), (69, 44, 0), (-85, 49, 87), (250, -40, 5), (330, 60, 5), (-69, 44, 102)):
+        assert 0 < u(p)[0] < 1920 and 0 < u(p)[1] < 1080, p
 
 
 def test_la_junta_cargada_se_ve_por_debajo_de_las_tablas_y_entera():
