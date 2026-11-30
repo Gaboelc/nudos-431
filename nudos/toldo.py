@@ -31,14 +31,15 @@ from dataclasses import replace
 import numpy as np
 
 from .fisica.calidad import largo, medir
-from .fisica.conjunto import (Conjunto, ContactoCuerda, ContactoTela, Corrida, PiezaCuerda, PiezaLona, Suelo, Union,
-                              comprobar, correr, separados)
+from .fisica.conjunto import (INTERNO, Conjunto, ContactoCuerda, ContactoTela, Corrida, PiezaCuerda, PiezaLona,
+                              Suelo, Union, comprobar, correr, separados)
 from .fisica.contacto import DHAT, DMIN
 from .fisica.materiales import CUERDA_8MM
 from .fisica.tela import CELDAS, GROSOR, LADO, Lona, deformable, malla
 from .fisica.varilla import Varilla
 from .fisica.viento import Campo, Racha
-from .practica import ARBOL_A, CUMBRERA_Z, Arbol, Escena, Practica, _suave, nodo_prusik
+from .libre import TrazadoError
+from .practica import CUMBRERA_Z, Arbol, Escena, Practica, _suave, nodo_prusik
 
 FPS = 60
 EA = CUERDA_8MM.EA
@@ -69,9 +70,12 @@ DOBLADO_Y = 40.0               # d: el toldo doblado espera en la tierra con el 
 ALTO_LLEVAR = 300.0            # d: las manos lo llevan a esta altura, por encima de la cumbrera
 TIEMPOS = {"levantar": 3.0, "llevar": 1.5, "extender": 2.5, "posar": 0.5, "bajar": 3.0, "tensar": 2.5, "quieto": 1.5}
 K_MANO, MANO_PUNTA, MANO_LADO = 100.0, 60.0, 30.0   # N/d y N: las manos de las puntas del doblez y las de los lados
+INTERNO_MANOS = 0.020          # s: la lona, en las manos, con más freno que en el viento: con menos, al apoyarse
+                               # en la cumbrera algún vértice tiembla
 PRUSIK_DIST = 31.25            # d: del ojal de la esquina al prusik, hacia su árbol (25 cm; Gabriel, 29 nov)
 K_ANILLO, ANILLO_FLOJO, ANILLO_N = 250.0, 200.0, 30.0   # N/d, d y N
-K_OJAL, LADO_N = 400.0, 26.0   # N/d y N: la cuerda de un lado, en su ojal
+K_OJAL, LADO_N, LADO_FLOJO = 400.0, 26.0, 2.0   # N/d y N: la cuerda de un lado en su ojal, con lo que
+                               # termina tirando, y con lo que tira al empezar, colgando con su comba
 # Las cuerdas de los lados llegan al poste a 75 cm de la tierra y al árbol C a 70 (Gabriel, 30 nov): con
 # la cumbrera que cede, es lo que deja las esquinas a 1,1 m.
 POSTE = np.array([0.0, -425.0, 94.0])
@@ -93,6 +97,8 @@ CORRE_LONA = 6.0               # d: lo más que la lona se corre de lado sobre l
                                # suavizado del render deja ver la cuerda
 CAMBIA_NUDO = 0.5              # d: lo más que cambia de forma el nudo con el viento (rms)
 LARGO = 0.005                  # lo que cambia el largo de lo simulado en una fase
+DE_CERCA = ("peinar", "tensar la cumbrera", "viento")   # las fases en que se mira el nudo: ahí, ni un brinco
+DE_LEJOS = ("colocar el toldo", "tensar el toldo")      # y las que se miran de lejos
 
 
 def viento() -> Campo:
@@ -138,7 +144,10 @@ def _primer_cruce(esc: Escena, x) -> float:
     """El largo de la cuerda hasta donde el firme entra al nudo: su primer cruce en el plano del apoyo."""
     from .cruces import encontrar_cruces
     h = float(np.mean(np.linalg.norm(np.diff(x, axis=0), axis=1)))
-    return min(min(c.sa, c.sb) for c in encontrar_cruces(esc.local(x), h))
+    cruces = encontrar_cruces(esc.local(x), h)
+    if not cruces:
+        raise TrazadoError("la cuerda que llega al toldo no tiene nudo")
+    return min(min(c.sa, c.sb) for c in cruces)
 
 
 def alinear(P, Q):
@@ -213,7 +222,7 @@ class Toldo:
         tension = []
 
         def registro(_):
-            tension.append(self.tension())
+            tension.append(self.tension_nudo())
         r = correr(c, segundos, antes, registro, fuerzas=fuerzas, parar=parar)
         f0 = len(self.X) - 1
         for x in r.X[1:]:
@@ -229,15 +238,20 @@ class Toldo:
              "segundos": round(time.time() - t0, 1)})
         m = self.medidas[nombre][-1]
         self.aviso(f"  {nombre}: {n} cuadros en {m['segundos']:.0f} s, {m['newton']} iteraciones por subpaso, "
-                   f"{m['partidos']} partidos, el firme de {m['tension'][0]} a {m['tension'][1]} N")
+                   f"{m['partidos']} partidos, al nudo le llegan de {m['tension'][0]} a {m['tension'][1]} N")
         return r
 
     def _fase(self, nombre: str, desde: int) -> None:
         self.fases[nombre] = (self.fases.get(nombre, (desde,))[0], len(self.X) - 1)
 
     def tension(self) -> float:
-        """La tensión (N) del firme, del nodo 0 a 20 d más adelante."""
+        """La tensión (N) del firme, del nodo 0 a 20 d más adelante: la de la cumbrera bajo la lona."""
         return float(np.mean(self.cuerda.tension(self.c.x)[self.g:self.g + 100]))
+
+    def tension_nudo(self) -> float:
+        """La del firme junto al nudo, entre el prusik y su entrada: la que aguanta el nudo."""
+        b = self.g + int(self.entra / self.h)
+        return float(np.mean(self.cuerda.tension(self.c.x)[b - 20:b - 2]))
 
     def cerca(self) -> slice:
         """Los nodos que se ven de cerca: del prusik al chicote."""
@@ -341,7 +355,7 @@ class Toldo:
         """La lona doblada en la tierra, asentada (1 s que no se ve). Da sus vértices."""
         X0 = en_el_toldo(self.m, doblado=True)
         arriba = X0[:, 2] > 2 * GROSOR
-        self.lona = PiezaLona(Lona(self.m, pliegue=((0.0, 0.0), (LADO, LADO))))
+        self.lona = PiezaLona(Lona(self.m, pliegue=((0.0, 0.0), (LADO, LADO))), interno=INTERNO_MANOS)
         self.sola = Conjunto([(self.lona, X0)], suelos=[Suelo(np.flatnonzero(~arriba), GROSOR),
                                                         Suelo(np.flatnonzero(arriba), 3 * GROSOR)])
         for freno in (2000.0, 500.0, 100.0, 40.0):
@@ -439,7 +453,9 @@ class Toldo:
         """La cuerda de un lado, del ojal k a su ancla."""
         c = self.c
         P = graduada(c.x[self.lona.nodos][self.ojales[k]], ancla, 2.0, 12.0)
-        l = np.linalg.norm(np.diff(P, axis=0), axis=1) * 1.0005
+        s = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))])
+        P[:, 2] -= material.peso_por_d * s * (s[-1] - s) / (2 * LADO_FLOJO)
+        l = np.linalg.norm(np.diff(P, axis=0), axis=1) / (1 + LADO_FLOJO / material.EA)
         pieza = PiezaCuerda(Varilla(l, material), grosor=grosor)
         s = c.agregar(pieza, P)
         u = Union(self.lona.desde + self.ojales[k], s.start, k=K_OJAL, tira=False)
@@ -468,6 +484,7 @@ class Toldo:
                 un.L -= 5.0 * float(np.clip(1 - un.fuerza(c.x) / ANILLO_N, -1, 1)) * jala * dt
         self._correr("tensar el toldo", dura, antes)
         c.uniones = [u for u in c.uniones if u not in self.manos.values()]
+        self.lona.interno = INTERNO
         self._correr("tensar el toldo", TIEMPOS["quieto"])
         x = c.x[self.lona.nodos]
         self.medidas["esquinas"] = {f"ojal-{k}": [round(float(v), 1) for v in x[self.ojales[k]]] for k in range(4)}
@@ -477,41 +494,34 @@ class Toldo:
     def soplar(self, segundos: float = VIENTO_DURA) -> None:
         c = self.c
         c.t, c.aire = 0.0, viento()
-        lo, hi = {}, {}
-        fina = self._correr
+        tiran: dict = {n: [] for n in self.lados}
 
         def antes(t, dt):
             for n, (_, u) in self.lados.items():
-                f = u.fuerza(c.x)
-                lo[n], hi[n] = min(lo.get(n, f), f), max(hi.get(n, f), f)
-        fina("viento", segundos, antes)
-        self.medidas["viento"][-1]["lados"] = {n: [round(lo[n], 1), round(hi[n], 1)] for n in lo}
+                tiran[n].append(u.fuerza(c.x))
+        self._correr("viento", segundos, antes)
+        self.medidas["viento"][-1]["lados"] = {n: [round(min(f), 1), round(max(f), 1)] for n, f in tiran.items()}
 
     # --- Lo que se comprueba ---
     def comprobar(self) -> None:
         """Las fallas y las medidas de la escena entera: la calidad de la cuerda y de la lona, el largo, el
         nudo y lo que se corre la lona."""
         med = self.medidas
-        desde = self.fases["colocar el toldo"][0]
         calidad = {}
-        for nombre in ("peinar", "tensar la cumbrera", "quitar el apoyo", "colocar el toldo", "tensar el toldo",
-                       "viento"):
-            if nombre not in self.fases:
-                continue
-            a, b = self.fases[nombre]
+        for nombre, (a, b) in self.fases.items():
             X = np.array(self.X[a:b + 1])
             q = {"cuerda": medir(X, FPS)}
-            if nombre in ("colocar el toldo", "tensar el toldo", "viento"):
+            if nombre in (*DE_LEJOS, "viento"):
                 q["lona"] = medir(np.array(self.lonas[a:b + 1], float), FPS)
+            if nombre in DE_CERCA:
                 q["cerca"] = medir(X[:, self.cerca()], FPS)
-            for cual, m in q.items():
+                if q["cerca"]["brincos"]:
+                    self.fallas.append(f"{nombre}: {q['cerca']['brincos']} brincos en lo que se ve de cerca "
+                                       f"({q['cerca']['aceleracion']['max']} d/s²)")
+            for cual in ("cuerda", "lona"):
                 for que in ("picos", "temblores"):
-                    if m[que]:
-                        self.fallas.append(f"{nombre}: {m[que]} {que} en la {'cuerda' if cual == 'cerca' else cual}")
-                        break
-            if "cerca" in q and q["cerca"]["brincos"]:
-                self.fallas.append(f"{nombre}: {q['cerca']['brincos']} brincos en lo que se ve de cerca "
-                                   f"({q['cerca']['aceleracion']['max']} d/s²)")
+                    if cual in q and q[cual][que]:
+                        self.fallas.append(f"{nombre}: {q[cual][que]} {que} en la {cual}")
             calidad[nombre] = {k: {"brincos": m["brincos"], "picos": m["picos"], "temblores": m["temblores"],
                                    "aceleracion": m["aceleracion"]["max"]} for k, m in q.items()}
             # El largo de lo simulado: el de reposo no cambia en toda la escena, y lo que se estira con su
@@ -538,14 +548,18 @@ class Toldo:
             med["nudo"] = {"se mueve": [round(float(v), 2) for v in np.ptp(centro, axis=0)], "cambia": round(max(cambia), 3)}
             if max(cambia) > CAMBIA_NUDO:
                 self.fallas.append(f"viento: el nudo cambia de forma {max(cambia):.2f} d; el máximo es {CAMBIA_NUDO}")
-            # La lona: lo que se corre de lado la fila del doblez, donde está sobre la cumbrera.
-            Y = np.array(self.lonas[a:b + 1])
-            fila = np.array([self.m.vertice(i, i) for i in range(self.m.n)])
-            corre = float(np.abs(Y[:, fila, 1]).max())
+            # La lona: lo que la fila del doblez se corre de lado respecto de la cumbrera (sin las dos puntas).
+            fila = np.array([self.m.vertice(i, i) for i in range(2, self.m.n - 2)])
+            desde, cumbrera = self.cuerdas["cumbrera"]
+            corre = 0.0
+            for i in range(a, b + 1):
+                C = np.vstack([self.X[i][:self.nodo_prusik + 300:10], cumbrera[i - desde]])
+                C, d = C[np.argsort(C[:, 0])], self.lonas[i][fila]
+                corre = max(corre, float(np.abs(d[:, 1] - np.interp(d[:, 0], C[:, 0], C[:, 1])).max()))
             med["lona"] = {"corre": round(corre, 2)}
             if corre > CORRE_LONA:
                 self.fallas.append(f"viento: la lona se corre {corre:.1f} d sobre la cumbrera; el máximo es {CORRE_LONA}")
-        med["cuadros"], med["nodos"], med["desde la lona"] = len(self.X), self.N, desde
+        med["cuadros"], med["nodos"] = len(self.X), self.N
 
 
 def hacer(esc: Escena, x, celdas: int = CELDAS, viento_dura: float = VIENTO_DURA, aviso=print) -> Toldo:

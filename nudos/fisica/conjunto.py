@@ -63,7 +63,7 @@ K_SUELO = 2000.0                         # N/d: la tierra, para la lona que se a
 # --------------------------------------------------------------------------
 # Las piezas
 # --------------------------------------------------------------------------
-@dataclass
+@dataclass(eq=False)
 class PiezaCuerda:
     """Una cuerda: su `varilla` (con sus largos de reposo, que pueden cambiar mientras corre: una mano que
     la acorta), y su `grosor` (d) para el aire."""
@@ -110,7 +110,7 @@ class PiezaCuerda:
         v.k_estirar = v.material.EA / v.l
 
 
-@dataclass
+@dataclass(eq=False)
 class PiezaLona:
     """Una tela: su `lona` (tela.Lona) y cómo la mueve el aire (`viento.aire_en_tela`)."""
     lona: object
@@ -143,7 +143,7 @@ class PiezaLona:
         return aire_en_tela(self.lona.normales(X), self.lona.area_m2, V, W, rho, self.cn, self.ct, self.capa)
 
 
-@dataclass
+@dataclass(eq=False)
 class Union:
     """Un resorte de rigidez k (N/d) entre el nodo i y el j, o entre el i y el punto `ancla` (con j = −1).
     Con largo de reposo L. Con `tira`, solo tira (una cuerda); sin él, también empuja. Con `maximo` (N, y
@@ -190,10 +190,11 @@ class Union:
         return E, self.k * e * n, self.k * (nn + max(0.0, 1.0 - self.L / max(r, 1e-12)) * (np.eye(3) - nn))
 
 
-@dataclass
+@dataclass(eq=False)
 class Suelo:
-    """La tierra para unos nodos (los de una tela): un resorte de un solo lado que no los deja bajar de z."""
-    nodos: slice
+    """La tierra para unos nodos (los de una tela, como slice o como sus números): un resorte de un solo
+    lado que no los deja bajar de z."""
+    nodos: object
     z: float
     k: float = K_SUELO
 
