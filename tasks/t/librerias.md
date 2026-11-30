@@ -8,7 +8,12 @@ Ninguna entra al proyecto con la prueba: lo que se baja va en D:, en entornos ap
 
 ## Estado
 
-**Las páginas de LUTs, de n8ao y de los sonidos están listas y esperan a Gabriel** (30 nov). La de los materiales y el pasto está preparada, sin dibujar: espera el sí de Gabriel a las descargas de ambientCG (133,8 MB) y una ventana de Blender de 45 min. Lo que decidió Gabriel el 30 nov, y quién prueba cada cosa:
+**Gabriel eligió el 30 nov:** «Con los luts, elijo A y con N8ao elijo 1. Sonidos: Para el ruido ambiente me gustó 5 pero que sea sutil. La fogata me gustó la Otra fogata, de noche y con el resto cualquiera». Entran el color A y el ambiente 5; n8ao no entra.
+
+- **El color y el ambiente están programados,** en la rama `claude/color-y-ambiente` (ada207c, sobre `claude/mas-presencia-codigo`, 1a6ce35), con sus pruebas, sin integrar. Falta que Gabriel los vea y oiga en la próxima previa.
+- **Los materiales y el pasto** están preparados, sin dibujar. Las siete descargas de ambientCG (133,8 MB) están en `D:\nudos\librerias\ambientcg` desde el 30 nov (Gabriel: «Sí, los siete»; las bajó la gestora con `bajar.py`), con su huella en `huellas.json`, comprobada. Espera una ventana de Blender de 45 min, después del viento y del motor de T21e, para correr las seis variantes.
+
+Lo que decidió Gabriel el 30 nov, y quién prueba cada cosa:
 
 | Qué | Para qué | Licencia | Lo que se baja | Quién |
 |---|---|---|---|---|
@@ -26,30 +31,28 @@ Ninguna entra al proyecto con la prueba: lo que se baja va en D:, en entornos ap
 
 ## Para la próxima sesión
 
-- Esperan a Gabriel, en `D:\nudos\librerias\paginas` (copia de `revision/librerias/` del worktree `librerias-b072fd`): `lut.html` (a ciegas; `lut-con-nombre.html`, después de elegir), `n8ao.html` y `sonidos.html` (a ciegas, con los nombres al final). La de los sonidos no se manda ni se publica: lleva grabaciones de Sonniss. Sigue la 3.
-- Empieza por lo que no usa la tarjeta: los LUTs y n8ao. Lo que dibuja en Blender (ambientCG, physically-based y los nodos) se prepara y espera una ventana.
+- El color y el ambiente se integran en la corrida de «más presencia», T21e y el viento. Esta rama de documentos (`claude/librerias-b072fd`) no tiene ese código: los guiones que lo importan (`codigo.py`, `comparar.py`) se corren con `claude/color-y-ambiente` puesta en el worktree.
+- Sigue la 3 (los materiales y el pasto), cuando la gestora dé la ventana, que va después del viento y del motor de T21e: `correr.sh rapido hoy,medidos,fotos,esparcido,esparcido-fotos,todo`, después `entero` y `4k`, y `pagina.py`. No se baja nada más.
 - Cada prueba termina en algo que Gabriel mire u oiga, con lo de hoy al lado y a ciegas cuando sea de gusto.
 
 ## Qué falta
 
-1. La página de LUTs: lista, espera a Gabriel.
-2. n8ao en el visor: la página está lista, espera a Gabriel.
-3. physically-based y ambientCG, con los nodos de Blender, en unos cuadros: los guiones están listos en `D:\nudos\librerias\materiales`; faltan el sí a las descargas, la ventana y la página.
-4. Los sonidos de Sonniss: la página está lista, espera a Gabriel.
+1. LUTs: elegida la A y programada (`nudos/color.py`). Falta integrarla y verla en la previa.
+2. n8ao: no entra. El visor no cambia.
+3. physically-based y ambientCG, con los nodos de Blender, en unos cuadros: los guiones están listos en `D:\nudos\librerias\materiales`; las descargas están; faltan la ventana y la página.
+4. Los sonidos de Sonniss: elegido el ambiente 5, «más bajo», y programado (`nudos/ambiente.py`). Falta integrarlo y oírlo en la previa. Los sueltos se ponen cuando se hagan sus lugares (abajo, en «Diseño», 4).
 5. Lo de la sesión del viento está en `tasks/t/viento.md`.
 
 ## Qué espera a Gabriel
 
-- **LUTs:** qué letra le gusta más para todo el video, o «ninguna» o «da igual» (`lut.html`, a ciegas). Recomendación: ninguna, y aclarar el campamento con la exposición, porque ninguna arregla el corte y él ya eligió el color de la mesa, de los palos y de las lonas con AgX (`docs/decisiones.md`, «Video»: «Prefiero aclarar el campamento y ver cómo se ve», y los palos gris oscuro). Si le gusta una, va en la composición y no vuelve a dibujar nada.
-- **n8ao:** el 1, el 2, el 3 o «da igual» (`n8ao.html`, a ciegas). Recomendación: si le gusta el que es n8ao, que entre; si no nota la diferencia, quedarse como está. Pesa 110 KB más en un visor que se abre con un QR, y `docs/decisiones.md` dice que de las mejoras del render «solo entra lo que se nota» («Fichas y texto»).
-- **Sonidos:** un número y más bajo o más alto, o «sin ambiente», y cuáles de los sueltos sirven (`sonidos.html`). Sin recomendación de cuál: «Elige por oído» (`docs/decisiones.md`, «Voz y sonido»).
-- **ambientCG:** el sí a siete descargas, 133,8 MB en total (la tabla está en «Diseño», 3). Recomendación: las siete; y si prefiere menos, las tres del pasto y las hojas (27 MB), que son las que más cuadro ocupan. `docs/decisiones.md`, «Utilería y lugares»: cada descarga se le pide antes, y por la calidad van texturas de verdad.
+- **En la próxima previa:** confirmar el color y el ambiente («que sea sutil»). `NUDOS_COLOR=no` y `NUDOS_AMBIENTE=no` los apagan, para comparar.
 - Elegir los materiales y el pasto, cuando esté la página.
 
 ## Archivos y órdenes
 
 - Los cuadros del video: `D:\nudos\cuadros\<slug>\` y las previas de `D:\nudos\previas\29-nov\`.
-- El color: `nudos/aspecto.py` (`VISTA`), `nudos/armado.py` (la composición) y `nudos/tarjetas.py`.
+- El color: `nudos/color.py` y `config/color/tarde.cube` (en `claude/color-y-ambiente`), `nudos/aspecto.py` (`VISTA`), `nudos/armado.py` (la composición) y `nudos/tarjetas.py`.
+- El ambiente: `nudos/ambiente.py` (en la misma rama) y `recursos/sonidos/bosque_grillos_pajaros.wav` (en A:, fuera de git, en `config/recursos.yaml`).
 - El visor: `sitio/fisico.js`, `sitio/visor.js` y `sitio/vendor/` (three.js 0.160.0).
 - Los LUTs: `D:\nudos\librerias\lut` (1,7 GB): `venv` (Python 3.12 y spectral_film_lut 0.19.2), `pip-cache` (252 MB, se puede borrar), `cubos` (los .cube de 65³), `guiones`, `trabajo` y `clave.json` (qué es cada letra). En orden, con el Python de `venv`: `generar.py` (los .cube), `cartas.py` (lo medido), y `pagina.py`; con el venv de A:, `hoy.py` (comprueba que la composición es la de la previa), `componer.py` y `corte.py`. Con `OPENBLAS_NUM_THREADS=1` y `NUMBA_NUM_THREADS=2`: unos 5 min en total, sin tarjeta.
 - n8ao: `D:\nudos\librerias\n8ao`: `paquete` (el de npm, comprobado con su hash), `sitio-hoy` y `sitio-n8ao` (copias de `build/sitio`), `pruebas` y `clave.json`. En orden, con el venv de A: `pruebas/armar.py`, `final.py` (imágenes y tiempos) y `pagina.py`.
@@ -72,7 +75,16 @@ Si una entrara:
 - **Cuesta:** 0,12 s por cuadro de 4K en un proceso, una o dos horas en los 36. Entra un .cube: 7,7 MB con 65 pasos por lado, 1 MB con 33.
 - **Licencia:** spectral_film_lut es MIT (mirado el archivo). El .cube lo generamos nosotros. Kodak, Fuji y los demás son marcas: en el repositorio y en los videos, un nombre propio. PyQt6 (GPL) se queda en el entorno de la prueba.
 
+**Como quedó programado** (30 nov):
+- `nudos/color.py`: `revelar(imagen)`, `huella()` y `NUDOS_COLOR=no`, que lo apaga. El cubo es `config/color/tarde.cube`: «tarde» es su nombre propio, sin la marca, y mide 33 pasos (0,86 MB).
+- Va en `armado._componer` y en `video._componer`, sobre el render y antes de la viñeta, el grano, el vidrio y las tarjetas; y en `huella_tramo` y `firma_imagen`. La copia del visor se corta del 4K, así que lo trae.
+- Ninguna huella de un cuadro cambia: las de `nudos.animar`, `nudos.construir` y «En la práctica» son las mismas antes y después. Los tramos con color y sin él conviven.
+- **Ojo con el 4K:** sus cuadros se borran al componer cada tramo, así que cambiar el color después de T19 sí los vuelve a dibujar. Las previas los guardan.
+
 ### 2. n8ao
+
+No entra (Gabriel, 30 nov: «con N8ao elijo 1»). Queda lo que se hizo.
+
 
 - **Funciona con three.js 0.160.0 y sin `postprocessing`.** El paquete pide `three >= 0.137`; de `postprocessing` importa una sola clase (`Pass`), para `N8AOPostPass`, que aquí no se usa. En `dist/N8AO.js` se cambian tres líneas: las rutas de three.js y de `Pass.js`, y esa clase por una vacía. Edge no da errores; da un aviso del compilador (X3595).
 - **La licencia es CC0 1.0:** el archivo `LICENSE` del paquete es su texto entero. El «ISC» está solo en `package.json`.
@@ -84,7 +96,7 @@ Si una entrara:
 
 **Qué se vio peor,** en los cuadros de T22c: el pasto, que se acaba a 1,4 m de cada foco y de ahí en adelante es foto estirada; las hojas secas, que son tiras planas; el poste con su corteza en manchas; la tabla de la repisa, y la tierra removida al pie de los postes.
 
-**ambientCG** (CC0 1.0, en 2K JPG). Ninguno está en `recursos/`, que solo tiene cosas de Poly Haven. Nada se bajó.
+**ambientCG** (CC0 1.0, en 2K JPG). Ninguno está en `recursos/`, que solo tenía cosas de Poly Haven. Bajados el 30 nov a `D:\nudos\librerias\ambientcg`: si entran, pasan a `recursos/`.
 
 | Archivo | Para qué | Lugar | Pesa | Enlace |
 |---|---|---|---|---|
@@ -99,7 +111,7 @@ Si una entrara:
 - Son 133,8 MB para bajar; en disco, hasta el doble, porque se guardan el zip y los mapas que se usan. El pasto y las hojas son 27,0.
 - **Sin HDRI:** la luz es la de hoy, y cambiar el HDRI cambia todo lo que ya aprobó. El campamento aclarado va en su tarea.
 - **Lo que ya hay** y se sigue usando: `bark_bluegum` (los árboles), `leafy_grass` (la tierra), `grass_bermuda_01` (las matas), `book_pattern` (la lona) y `pot_enamel_01` (las ollas). De las descargas pensadas para los demás lugares (T22c), `rock_moss_set_01` y `bark_brown_02` podrían sobrar si estas gustan.
-- El color de `LeafSet013` y la dirección de la veta de `Wood096` se ajustan al verlos: la miniatura no alcanza para saberlo.
+- **Vistos ya bajados,** sin Blender (`comprobar_acg.py` y `pintar_plantillas.py`): `LeafSet013` mide 2048 × 1024, así que el ancho de cada hoja se corrige (salían la mitad de anchas), y es verde amarillenta, por lo que se tiñe de seca al 80 %; de `Foliage002` se quitan las motas y quedan sus cuatro espigas enteras, con el tallo; `Foliage001` da nueve briznas; la veta de `Wood096` y la corteza de `Bark014` van a lo largo, como estaban puestas.
 
 **physically-based** (CC0, `materials.json`, 69 KB, 86 materiales). Sirve poco: no tiene madera, pasto, tela, tierra, corteza, piedra ni nailon.
 
@@ -129,6 +141,17 @@ Si el sí a las descargas tarda, la mitad se puede hacer antes (`hoy,medidos,esp
 **Si algo entrara:** cambia `render/blender/utileria.py`, que está en la huella de «En la práctica» (`armado.CODIGO_PRACTICA`): los tres pilotos vuelven a dibujar esa parte, así que conviene que vaya en la misma corrida que lo demás que la cambia. Lo de ambientCG entra a `recursos/` y a `config/recursos.yaml`, como lo de Poly Haven.
 
 ### 4. Los sonidos
+
+**Como quedó programado** (30 nov):
+- `nudos/ambiente.py` arma la cama desde el WAV original, con los mismos 26 s y el mismo filtrado que oyó Gabriel; si la escena dura más, se repite cruzando 2 s. `mezcla.pista(ambiente=[(desde, hasta)])` la pone en un bus aparte, a −30 LUFS en la escala del máster, y `armado.tramos_de_practica` da los tramos: solo los planos de «En la práctica» con su escena dibujada, no su hueco.
+- Entra en 0,35 s, sale en 0,8 y baja 6 dB con la voz, con los tiempos de la música. Sin el archivo, o si no es el del registro, el video se arma sin él, lo dice y queda en el informe (`ambiente`). `NUDOS_AMBIENTE=no` lo apaga.
+- El WAV está en `recursos/sonidos/` de A:, copiado de Sonniss sin tocarlo, con su huella en `config/recursos.yaml`. No está en git ni pasó por ningún modelo.
+
+**Para los lugares que vienen** (sin programar: esos lugares no están hechos):
+- **El fogón:** «Otra fogata, de noche». Es `Ivo Vicic - Campfire FX - Ambisonic/Camp fire, crackling, putting oil in fire, close, night_B-format, Ambix.wav`, del segundo 28 al 42. Va en ambisónico (W, Y, Z, X): en estéreo, izquierda W + 0,7·Y y derecha W − 0,7·Y. Después, pasa altos a 90 Hz, y se sube a −26 LUFS con el limitador del proyecto a −3 dBTP, porque casi todo es silencio con chasquidos sueltos. El guion es `sueltos.py`, y lo que oyó, `trabajo/s-fogata3.m4a`.
+- **De los demás sirve cualquiera** («con el resto cualquiera»): el fogón que se apaga con agua, la orilla del lago, el seguro y el golpe del mosquetón, la bolsa de lona y los dos de tela. Sus pedazos y sus filtros están en `sueltos.py`, y sus niveles, en `trabajo/sueltos.json`. La otra fogata (dos pedazos) no hace falta.
+
+**Cómo se hizo la prueba:**
 
 - **El ambiente** va desde el corte al campamento hasta el final de «En la práctica», sumado al sonido ya mezclado de la previa. Entra en 0,35 s y sale en 0,8; mientras habla la voz baja 6 dB, con los tiempos de la música (`mezcla.ANTES`, `SOSTEN` y `RAMPA`). Cinco versiones: sin ambiente, viento en los árboles, viento en el pasto con pájaros, bosque con grillos, y el viento con los pájaros; cada una a −30 y a −24 LUFS.
 - **Los pedazos** se eligen por medidas (el más parejo, sin subidas de 100 a 350 Hz, de 350 a 1500 ni de 1500 a 8000). La sesión no oye: si hay un carro o un avión, lo dice Gabriel.
@@ -160,6 +183,13 @@ Si el sí a las descargas tarda, la mitad se puede hacer antes (`hoy,medidos,esp
 - Sin tarjeta (SwiftShader, 780 × 780, el amarre): 184 ms sin postprocesado y más de 400 con cualquiera. Todos pasan de los 90 ms de `LENTO`, así que el visor se queda sin oclusión, como hoy. No se midió en un teléfono de verdad.
 - El GTAO más fuerte ensucia el borde de la cuerda con puntos; n8ao no.
 - El amarre de `build/sitio` es del 28 de noviembre. Solo sirve para comparar la sombra.
+
+**El color, programado (30 nov).**
+- El cubo de 33 pasos contra la A que vio Gabriel (65 pasos, con ffmpeg): ΔE 2000 de 0,52 de media y 1,5 en el 99 % de los píxeles; el de 65 con Pillow, 0,50 y 1,2. Hasta 3,6 en unos pocos bordes de la cuerda. Con 17 pasos ya se acerca a lo que se nota (2,5).
+- Los quince cuadros de la página compuestos con `armado._componer`: de 0,8 a 1,0 de 255 de media contra la página y de 1 a 3 en el 99 %; el brillo, medio punto más alto, porque ffmpeg trunca y Pillow redondea. Con `NUDOS_COLOR=no`, idénticos a hoy. Un cuadro de cada previa, en `revision/librerias/color-a.html`.
+- 18 fallas sembradas en el código, una por una: las pruebas las detectan todas. Dos pasaban al principio y se agregaron sus pruebas.
+
+**El ambiente, programado (30 nov).** Contra el que oyó Gabriel: sin voz, −29,4 LUFS (antes, −29,2) en el as de guía y −29,3 (−29,1) en el amarre; con voz, −35,5 (−36,4) y −35,9 (−35,7). El filtrado es el mismo: la diferencia queda 54 dB por debajo.
 
 **Los sonidos, medidos (30 nov).** En esos pedazos la previa da −13,4 LUFS con voz y −16,5 sin ella. El ambiente a −24 LUFS queda de 16 a 17 dB bajo la voz, y de 14 a 24 entre 300 Hz y 4 kHz (el viento en los árboles y la mezcla, de 14 a 15: los que rozan el límite de 15 de la música). A −30, 22 a 23 y 20 a 30. El pico de la mezcla sube como mucho 0,8 dB.
 
