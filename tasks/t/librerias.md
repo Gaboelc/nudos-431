@@ -36,7 +36,6 @@ Ninguna entra al proyecto con la prueba: lo que se baja va en D:, en entornos ap
 2. n8ao en el visor: la página está lista, espera a Gabriel.
 3. physically-based y ambientCG, con los nodos de Blender, en unos cuadros.
 4. Los sonidos de Sonniss: la página está lista, espera a Gabriel.
-4. Los sonidos de Sonniss, que ya están (ver «Lo medido»).
 5. Lo de la sesión del viento está en `tasks/t/viento.md`.
 
 ## Qué espera a Gabriel
@@ -53,7 +52,7 @@ Ninguna entra al proyecto con la prueba: lo que se baja va en D:, en entornos ap
 - El visor: `sitio/fisico.js`, `sitio/visor.js` y `sitio/vendor/` (three.js 0.160.0).
 - Los LUTs: `D:\nudos\librerias\lut` (1,7 GB): `venv` (Python 3.12 y spectral_film_lut 0.19.2), `pip-cache` (252 MB, se puede borrar), `cubos` (los .cube de 65³), `guiones`, `trabajo` y `clave.json` (qué es cada letra). En orden, con el Python de `venv`: `generar.py` (los .cube), `cartas.py` (lo medido), y `pagina.py`; con el venv de A:, `hoy.py` (comprueba que la composición es la de la previa), `componer.py` y `corte.py`. Con `OPENBLAS_NUM_THREADS=1` y `NUMBA_NUM_THREADS=2`: unos 5 min en total, sin tarjeta.
 - n8ao: `D:\nudos\librerias\n8ao`: `paquete` (el de npm, comprobado con su hash), `sitio-hoy` y `sitio-n8ao` (copias de `build/sitio`), `pruebas` y `clave.json`. En orden, con el venv de A: `pruebas/armar.py`, `final.py` (imágenes y tiempos) y `pagina.py`.
-- Los sonidos: `D:\nudos\librerias\sonidos`: `medir.py`, `mezclar.py`, `sueltos.py`, `pagina.py` y `clave.json`. Leen `D:\nudos\sonidos\Sonniss`; `SONNISS` da otra ruta. El 30 nov ya estaban ahí y no en A:.
+- Los sonidos: `D:\nudos\librerias\sonidos`: `medir.py`, `mezclar.py`, `sueltos.py`, `pagina.py` y `clave.json`. Leen `D:\nudos\sonidos\Sonniss`; `SONNISS` da otra ruta.
 - La utilería: `nudos/utileria.py`, `render/blender/utileria.py` y `config/recursos.yaml`.
 
 ## Diseño
