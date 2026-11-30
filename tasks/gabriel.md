@@ -4,9 +4,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-1. **La repisa de fondo en la escena de la mesa:** hoy salen los dos postes y el palo, sin la tabla, que colgaría sin cuerda. ¿Se queda sin la tabla, o se le pone con su cuerda del motor?
-   - Recomendación: sin la tabla. En esa escena el que trabaja es el amarre, y ponerla pide un cuadro del motor de la eslinga. No hay una decisión tuya de esto.
-   - Destraba: nada. Se puede agregar después, al volver a dibujar.
+Nada por ahora.
 
 ## Cuando estén
 
