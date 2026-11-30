@@ -308,13 +308,17 @@ def errores(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = Fa
 # --------------------------------------------------------------------------
 # «En la práctica» con el motor (T21e) y la utilería (T22c), guardada
 # --------------------------------------------------------------------------
-CODIGO_PRACTICA = ("nudos/practica.py", "nudos/fisica/tela.py", "nudos/utileria.py", "nudos/diagnostico.py")
+CODIGO_PRACTICA = ("nudos/practica.py", "nudos/utileria.py", "nudos/diagnostico.py")
+# Lo del toldo y su viento, que solo usa la escena del as de guía: cambiarlo no vuelve a atar la mesa ni
+# la repisa.
+CODIGO_TOLDO = ("nudos/toldo.py", "nudos/fisica/tela.py", "nudos/fisica/viento.py", "nudos/fisica/conjunto.py",
+                "nudos/fisica/acoplado.py")
 
 
 def codigo_practica() -> str:
     """La huella del código de «En la práctica»: la del atado (`codigo_atar`: el cierre de nudos/animar.py,
-    con el motor) y la de nudos/practica.py, la tela del motor, los lugares de la utilería y el diagnóstico
-    que usa. No es la del cierre entero de nudos/practica.py: por sus importaciones ese cierre llega al
+    con el motor) y la de nudos/practica.py, los lugares de la utilería y el diagnóstico que usa. El toldo
+    suma CODIGO_TOLDO. No es la del cierre entero de nudos/practica.py: por sus importaciones ese cierre llega al
     video y al montaje, y a las variables de los recursos y de las entradas, y cada cambio del montaje
     volvía a atar «En la práctica» (51 min en el as de guía)."""
     return _huella(codigo_atar(), _codigo(*CODIGO_PRACTICA))
@@ -324,7 +328,8 @@ def practica(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = F
     """«En la práctica» de un nudo atada con el motor (`practica.aplicacion`, de T21e), desde lo
     guardado si la huella coincide, como la lee la utilería de T22c (`utileria.cargar_aplicacion`):
     en el árbol (el as de guía), la cuerda en cada cuadro (`X`, en el mundo y a 60 por segundo), las
-    fases, el nodo del prusik, `hacia`, el tronco (`solido`) y el toldo (`deformables`); en la mesa (el
+    fases, los nodos de los prusiks, `hacia`, el tronco (`solido`), el toldo (`deformables`) y la cumbrera y
+    las cuerdas de los lados (`cuerdas`); en la mesa (el
     amarre cuadrado), los cuadros del amarre de la pata explicada (`X` y `visible`), las juntas, los
     movimientos de la utilería y los cuadros de la escena (`cuadros_escena`). None si su escena todavía
     no tiene «En la práctica» con la utilería (practica.PRACTICAS y utileria.LUGAR_DE): el video deja
@@ -344,7 +349,8 @@ def practica(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = F
     # De la aplicación, solo la escena: la voz y el título no cambian lo que hace el motor, y con ellos en la
     # huella cambiar una palabra volvía a atarla (51 min en el as de guía).
     huella = _huella(*[p.puntos for p in P], ap.escena, codigo_practica(),
-                     *([_codigo("nudos/repisa.py")] if repisa else []))
+                     *([_codigo("nudos/repisa.py")] if repisa else []),
+                     *([_codigo(*CODIGO_TOLDO)] if ap.escena == "toldo" else []))
     dest = carpeta_cuadros(spec.slug)
     carpeta = dest / "practica"
     ruta_huella = carpeta / "huella.txt"
@@ -365,9 +371,7 @@ def practica(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = F
                           extra={"visible": p.visible, "juntas": p.juntas, "movimientos": p.movimientos,
                                  "cuadros_escena": p.cuadros, "escena": ap.escena})
     else:
-        pieza = PF._pieza(p.X, p.fases, p.fallas, p.medidas, solido=p.solido,
-                          extra={"prusik": int(p.prusik), "hacia": [float(v) for v in p.hacia], "nodos": len(p.X[0]),
-                                 "escena": ap.escena, "deformables": p.deformables})
+        pieza = PF._pieza(p.X, p.fases, p.fallas, p.medidas, solido=p.solido, extra=p.extra(ap.escena))
     PF.guardar("practica", {"aplicacion": pieza}, destino=dest)
     ruta_huella.write_text(huella, encoding="utf-8")
     aviso(f"  {spec.slug}: «En la práctica» atada en {(time.time() - t) / 60:.0f} min, "
