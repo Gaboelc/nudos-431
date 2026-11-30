@@ -17,6 +17,8 @@ Gabriel aprobó el diseño el 29 nov, de noche: «Sí, todo». El código está 
 
 - Lo que sigue pide una ventana: el antes y el después de las cuatro fichas (en color y en gris, un PDF por grupo, en `revision/`), y atar el cuadrado flojo con su falla (`prueba-falla amarre-cuadrado`, `tasks/t/t21e.md`).
 - Si con los palos a escuadra no se entiende que está flojo, se gira el palo en la imagen (Gabriel, 29 nov).
+- **El diagonal y el redondo no caben** (30 nov): a cada uno le sobra un renglón en la página 2 (15 px). `ficha` lo dice y no los saca. Con un texto más corto en uno de sus «otro error» caben; las propuestas, palabra por palabra, en el mensaje a la gestora. El texto lo aprueba Gabriel.
+- **En el trípode casi no se distingue el flojo del bien hecho,** y en gris menos. Se prueban dos maneras, para que Gabriel elija (30 nov: «Sí, las dos»): abrir más los ahorcados y girar el palo.
 
 ## Qué falta
 
