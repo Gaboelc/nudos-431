@@ -33,9 +33,7 @@ La utilería la dibuja la sesión de «más presencia» (`claude/t22c-viento`). 
 
 ## Qué espera a Gabriel
 
-**Oír el clip del sonido del viento:** `D:\nudos\viento\paginas\viento-el-4.html`. Compara el 4 bajo como lo oyó (1) con el del video, sin la cuerda (2). El 3, sin el crujido pero con el roce de la cuerda, es por si solo quería quitar el crujido. Que diga si el 2 es lo que quería.
-
-Del viento, nada: contestó las cinco el 30 nov: el viento va, sopla lo justo, la mano tira del chicote, la cumbrera cede y las cuerdas de los lados van más abajo.
+Nada. Oyó el clip del sonido: «El 2» (30 nov), sin el crujido y sin el roce en los planos del viento. Del viento, nada: contestó las cinco el 30 nov: el viento va, sopla lo justo, la mano tira del chicote, la cumbrera cede y las cuerdas de los lados van más abajo.
 
 ## Lo que entrega `Practica`
 

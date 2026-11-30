@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 30 nov de 2026, 7:35. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 30 nov de 2026, 7:36. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Todo lo de los pilotos está programado y aprobado: los errores y sus fallas, «En la práctica» con más presencia, el viento, la cocina, el color y la luz. Se está integrando; después vienen la voz y la previa de los tres.
 
@@ -56,7 +56,7 @@ T21e, el amarre flojo, «más presencia» y el viento entran a `main` en una sol
 | El motor: la repisa, el error de la eslinga y los cuerpos | `tasks/t/t21e.md` | La `referencia` de antes terminó (7:12); corre los modelos de la de después | La tarjeta, para sus imágenes |
 | El amarre flojo, el error más común de los cuatro amarres | `tasks/t/amarre-flojo.md` | Las cinco fichas, aprobadas sin volver a atar (30 nov) | La integración. Publicar, después, con permiso |
 | «En la práctica» con más presencia | `tasks/t/practica.md` | Terminada, en `claude/mas-presencia-codigo` (1a6ce35), con el orden para integrar | La integración, junto con T21e, el viento y el amarre flojo |
-| El viento en el motor | `tasks/t/viento.md` | Terminado (b1cdbc5). Su sonido, programado en `claude/viento-sonido` (50be755) y comprobado: unido con la integración, sin conflictos, 239 pruebas pasan y la huella del atado no cambia | Que Gabriel diga si es el 2 o el 3. La comparación con las tres librerías, sola en la máquina |
+| El viento en el motor | `tasks/t/viento.md` | Terminado (b1cdbc5). Su sonido, programado en `claude/viento-sonido` (50be755) y comprobado: unido con la integración, sin conflictos, 239 pruebas pasan y la huella del atado no cambia | Aprobado: «El 2» (30 nov). Se une a la integración cuando «más presencia» y T21e terminen con ella. La comparación con las tres librerías, sola en la máquina |
 | El color del video y el ambiente | `tasks/t/librerias.md` | Terminado, en `claude/color-y-ambiente` (ada207c) | La integración. Gabriel los confirma en la previa |
 | El pasto y las hojas, y la tabla | `tasks/t/librerias.md` | Terminados, con el pasto más suave (4412444); entran a la integración | Los cuadros que confirman |
 | El campamento aclarado | `tasks/t/campamento.md` | Terminado, en la misma rama; entra a la integración | Los cuadros que confirman |
@@ -82,8 +82,7 @@ La gestora: la que abrió Gabriel el 29 nov, 22:30.
 
 ## La fila de Gabriel (los primeros)
 
-1. El viento en la lona, como queda: ¿el 2 o el 3?
-2. Las mejoras del grupo A, para después de integrar.
+1. Las mejoras del grupo A, para después de integrar.
 
 Cuando estén: la previa de los tres pilotos, la comparación con las tres librerías y tu permiso para publicar las cinco fichas. La fila entera está en `tasks/gabriel.md`.
 
