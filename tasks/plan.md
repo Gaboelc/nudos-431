@@ -882,6 +882,7 @@ La cámara (las paradas y la aceleración) es de T22.
       - **Cada punto va de una forma clave a la siguiente en el mapa del tablón** (`Tablon.cilindricas`: a lo largo, alrededor y hacia afuera), así que no lo atraviesa; más allá de la punta, en línea recta, abriéndose hacia afuera para no rozar su canto. El camino de cada punto se suaviza en las formas clave (no se para ni da un tirón), la forma de cada cuadro también (donde lo del mapa se junta con lo del aire doblaba 36° en un nodo, y ahí la guía aflojaba sus resortes), y lo que entraría en el tablón sale con un tope blando.
       - **El tiempo:** un solo arranque y un solo frenado por paso; ninguna parte de la forma pasa de 5 d/s, y la cuerda no corre a lo largo de sí misma más rápido que 5 d/s (con 8 de promedio, la cola del paso 4 salía a 22 d/s y frenaba en seco). Los pasos duran 3,6, 8,7 y 5,3 s.
       - **Atada con el motor (29 nov):** los tres pasos sin fallas (al final, a 0,025, 0,015 y 0,013 d de la pose, con la secuencia declarada) y sin brincos, picos ni temblores; el largo, a ±0,14 %, y la cola, a 5 d/s como mucho, sin paradas en seco. El motor tarda 110 s en los tres (el 28 nov, 23 min con fallas). Las fichas no cambian: `construir` no importa `animar` ni `guia_mapa`.
+      - **Gabriel aprobó la previa el 29 nov** («I approve it»: la de `prueba_atar`, 24 s), y entró a `main` ese día. Cambia la huella del atado del video (T22b), porque `animar` importa `guia_mapa`; el as de guía y el amarre se atan igual.
 
 **Lo que decide Gabriel en este punto de control:**
 1. El diseño.
