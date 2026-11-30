@@ -111,6 +111,7 @@ Gabriel lo revisó el 29: «el documento está bien». Lo que se agrega después
 - **Lo que se apoya** en «En la práctica» (la olla o la taza en la madera) suena a madera: «Me gustó el sonido 2» (30), a ciegas entre cuatro. Es `madera`, la que solo lleva el golpe de la madera, sin peltre ni segundo toque.
 - **El ambiente de «En la práctica» (30),** a ciegas entre cinco: «Para el ruido ambiente me gustó 5 pero que sea sutil». Es el bosque con grillos y pájaros, en «más bajo» (−30 LUFS), y baja con la voz. Lo confirma en la próxima previa.
 - **El fogón (30):** «La fogata me gustó la Otra fogata, de noche y con el resto cualquiera». De los demás sueltos (el fogón que se apaga, el lago, el mosquetón, la bolsa y la tela) sirve cualquiera.
+- **El viento en la lona (30),** a ciegas entre seis: «Me gustó el 4 bajo, que sea sutil, pero el sonido del crujir de las cuerdas no, muy alto y continuo». El 4 es el viento en los árboles con las ráfagas del motor y, debajo, el roce de la tela, a −30 LUFS. En los planos del viento no suena el crujido de la cuerda. Fuera del viento, el crujido se queda: «Sí, hasta la previa» (30). Lo juzga al oírla.
 - **Elige por oído,** en una página de escucha con opciones (26).
 
 ## Utilería y lugares
@@ -119,7 +120,7 @@ Gabriel lo revisó el 29: «el documento está bien». Lo que se agrega después
 - **La medida de la escena** en los nueve nudos que la piden: «Como lo propusiste está perfecto» (28).
 - **La calidad:** al ver el comedor de lejos, «la calidad y textura de los árboles y de la lona está muy de baja calidad» (28). Por eso la corteza y las lonas llevan texturas de verdad.
 - **Cada descarga** se le pide antes de bajarla. Las cinco de los pilotos se bajaron con su permiso (28). Las de los demás lugares, todavía no. Para la prueba de los materiales y el pasto (30), las siete de ambientCG (CC0, 133,8 MB): «Sí, los siete». Van en D:, y si entran al proyecto se decide al ver la prueba.
-- **Los materiales y el pasto (30),** por partes: entran el pasto y las hojas, con las fotos de ambientCG, y la tabla de la repisa. Quedan afuera la corteza del poste, la tierra removida, las piedras, el latón y el peltre. «Sí a las tres».
+- **Los materiales y el pasto (30),** por partes: entran el pasto y las hojas, con las fotos de ambientCG, y la tabla de la repisa. Quedan afuera la corteza del poste, la tierra removida, las piedras, el latón y el peltre. «Sí a las tres». Alrededor de los nudos que se atan en el suelo va la versión más suave, que acorta el pasto solo entre la cuerda y la cámara: «El más suave» (30).
 - **La bandera** del asta es la de Costa Rica, la civil, sin el escudo (28).
 - **La pañoleta** la escaneó Gabriel (`entradas/_utileria/panoleta-431.jpg`, fuera de git): roja (175, 29, 32), con un ribete azul (33, 65, 129). Qué emblema lleva se decide al modelarla (28).
 - **Los colores de las lonas** los dejó a criterio de la sesión: el toldo arena (172, 152, 112), la tienda caqui y la lona de la leña café (28).
