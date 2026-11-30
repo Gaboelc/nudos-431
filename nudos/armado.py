@@ -271,7 +271,7 @@ def blender(pendientes: list, info: dict, tam, fps: int, muestras, h: float, dos
 # «En la práctica»: el lugar de la utilería (T22c) con los cuadros del motor (T21e)
 # --------------------------------------------------------------------------
 CODIGO_PRACTICA = ("render/blender/utileria.py", "render/blender/aspecto.py", "render/blender/escena.py",
-                   "nudos/utileria.py", "nudos/blender.py", "nudos/trenza.py", "nudos/aspecto.py")
+                   "nudos/utileria.py", "nudos/pasto.py", "nudos/blender.py", "nudos/trenza.py", "nudos/aspecto.py")
 
 
 def _base_practica(mo) -> str:

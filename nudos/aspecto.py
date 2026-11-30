@@ -327,7 +327,11 @@ AJUSTES_ESCENA = {
     "blanco": {"vista": "Standard", "look": "None", "exposicion": -0.55},
     "estudio": {**_COMUN, "madera_claro": (204, 160, 112), "madera_oscuro": (116, 74, 42), "barniz": 0.12,
                 "papel": (200, 196, 190)},
-    "campamento": {**_COMUN, "madera_claro": (176, 152, 122), "madera_oscuro": (98, 80, 60), "sol": 3.2,
+    # La mesa del campamento (la apertura, la seguridad y el cierre) va a +0,5 y «En la práctica», que está a la
+    # sombra de los árboles, a +0,75 (Gabriel, 30 nov: «0.75 y mesa 0.5»), para que el corte con el estudio salte
+    # menos. «En la práctica» la pone render/blender/utileria.py. No va en nudos/utileria.py, que está en la huella
+    # del motor: ahí, cambiarla volvería a atar los pilotos.
+    "campamento": {**_COMUN, "exposicion": 0.5, "exposicion_practica": 0.75, "madera_claro": (176, 152, 122), "madera_oscuro": (98, 80, 60), "sol": 3.2,
                    "sol_angulo": 4.0, "sol_phi": -125, "sol_elev": 38, "cielo": 0.12, "hdri_fuerza": 1.0,
                    "hdri_giro": 0.0},
 }
