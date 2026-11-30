@@ -162,3 +162,49 @@ def test_comprobar_ve_lo_que_se_atraviesa():
 def test_la_inercia():
     assert np.allclose(np.diag(inercia_caja(12.0, (1, 2, 3))), [13, 10, 5])
     assert np.allclose(np.diag(inercia_cilindro(2.0, 1.0, 6.0, 0)), [1.0, 6.5, 6.5])
+
+
+def test_frenar_detiene_las_manos():
+    """Cuando `frenar` da True, las manos recorren todavía un poco, cada vez más despacio, y se quedan ahí
+    con su fuerza; y `parar` termina los cuadros."""
+    from nudos.fisica.usar import FRENAR, Mano
+    x = _cuerda(np.array([[0.0, 0, 0], [8.0, 0, 0]]))
+    n = len(x)
+    manos = [Mano(np.arange(n - 3, n), (1, 0, 0), 10.0, 50.0, 400.0)]
+    c = _palo(peso=5.0, corre=[(0, 0, 1)], gira=[], z=-60.0)
+    m = mover(x, [c], 200, manos=manos, mesa=-400.0, fuerza=2.0, antes=0.0,
+              frenar=lambda i, x, cs: i >= 40, parar=lambda i, x, cs: i >= 100)
+    assert len(m.X) == 101
+    p = np.array([h[0][0] for h in m.manos])
+    v = np.diff(p) * 60
+    assert v[38] > 8.0 and abs(v[-1]) < 0.5
+    assert p[-1] - p[40] == pytest.approx(FRENAR, abs=0.6)
+
+
+def test_los_candidatos_dan_los_mismos_contactos():
+    """Los contactos y el paso libre que salen de los candidatos guardados son los de buscarlos cada vez,
+    también cuando algo se movió poco desde la búsqueda."""
+    import ipctk
+    r = 2.0
+    a = np.linspace(math.pi, 2 * math.pi, 60)
+    P = np.column_stack([np.zeros(60), (r + 0.53) * np.cos(a), (r + 0.53) * np.sin(a)])
+    x = _cuerda(P)
+    c = _palo(radio=r)
+    m = malla_acoplada(x, [c], mesa=-10.0)
+    rng = np.random.default_rng(5)
+    V = m.todos(x, [c.vertices(np.zeros(6))])
+    for k in range(6):
+        W = np.asfortranarray(V + rng.normal(size=V.shape) * 0.003 * k)
+        col = ipctk.NormalCollisions()
+        col.build(m.malla, W, m.dhat, m.dmin, m._bp)
+        mio = m.pares(W)
+        assert len(mio) == len(col) > 0
+        B = ipctk.BarrierPotential(m.dhat, 1.0)
+        assert B(mio, m.malla, W) == pytest.approx(B(col, m.malla, W), rel=1e-9)
+        for lejos in (0.01, 1.0):
+            D = np.zeros_like(W)
+            D[:len(x), 2] = lejos
+            otro = np.asfortranarray(W + D)
+            libre = ipctk.compute_collision_free_stepsize(m.malla, W, otro, min_distance=m.dmin, broad_phase=m._bp,
+                                                          narrow_phase_ccd=m._ccd)
+            assert m.libre(W, otro) == pytest.approx(min(1.0, libre), abs=1e-9)

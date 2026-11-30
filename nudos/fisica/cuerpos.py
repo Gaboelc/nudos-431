@@ -309,13 +309,14 @@ def malla_acoplada(x, cuerpos, quietos=(), mesa=None) -> MallaAcoplada:
 
 def mover(x0, cuerpos, cuadros: int, manos=(), quietos=(), mesa=None, fuerza: float = 20.0, antes: float = 0.3,
           material=None, largos=None, memoria=True, eps_roce: float = 1e-4, registro=None, v0=None,
-          parar=None) -> Movido:
+          parar=None, frenar=None) -> Movido:
     """Los cuadros de la cuerda x0 y de los `cuerpos`, a 60 por segundo, con las manos que tiran de la
     cuerda (`usar.Mano`), lo quieto (`quietos`, unos `Solido`) y la mesa a la altura `mesa`. `fuerza` es
     lo más que se espera en un contacto, para la barrera. `registro(i, x, cuerpos)` se llama en cada
-    cuadro, y si `parar(i, x, cuerpos)` da True, termina ahí."""
+    cuadro; cuando `frenar(i, x, cuerpos)` da True, las manos se detienen poco a poco donde están; y si
+    `parar(i, x, cuerpos)` da True, termina ahí."""
     from .asentar import material_de
-    from .usar import ADELANTE, TOL_USO, VISC_USO, _ConManos
+    from .usar import ADELANTE, FRENAR, TOL_USO, VISC_USO, _ConManos
     material = material or material_de(1.0)
     x = np.array(x0, float)
     v = np.zeros_like(x) if v0 is None else np.array(v0, float)
@@ -328,6 +329,8 @@ def mover(x0, cuerpos, cuadros: int, manos=(), quietos=(), mesa=None, fuerza: fl
     H = [x[m.nodos].mean(axis=0) for m in manos]
     off = [x[m.nodos] - H[a] for a, m in enumerate(manos)]
     avance = [0.0] * len(manos)
+    recorre = [m.recorrido for m in manos]
+    frenadas = False
 
     def donde(y):
         return [(y[m.nodos] - off[a]).mean(axis=0) for a, m in enumerate(manos)]
@@ -365,7 +368,10 @@ def mover(x0, cuerpos, cuadros: int, manos=(), quietos=(), mesa=None, fuerza: fl
             C = donde(x)
             metas0 = [h.copy() for h in H]
             for a, m in enumerate(manos):
-                Hn = H[a] + m.rapidez(t, avance[a], antes) * dt * m.direccion
+                # Lo que falta de su recorrido, o del que le quedó al frenarlas.
+                falta = recorre[a] - avance[a]
+                vel = 0.0 if falta <= 0 else min(m.rapidez(t, -1e9, antes), m.velocidad * math.sqrt(falta / FRENAR))
+                Hn = H[a] + vel * dt * m.direccion
                 adelante = float((Hn - C[a]) @ m.direccion)
                 if adelante > ADELANTE:
                     Hn = Hn - (adelante - ADELANTE) * m.direccion
@@ -378,6 +384,9 @@ def mover(x0, cuerpos, cuadros: int, manos=(), quietos=(), mesa=None, fuerza: fl
         out.manos.append(donde(x))
         if registro is not None:
             registro(i, x, cuerpos)
+        if frenar is not None and not frenadas and frenar(i, x, cuerpos):
+            frenadas = True
+            recorre = [a + FRENAR for a in avance]
         if parar is not None and parar(i, x, cuerpos):
             break
     return out
