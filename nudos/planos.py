@@ -1,0 +1,617 @@
+"""Los planos de «En la práctica» (Gabriel, 29 nov: más presencia en los 36 nudos).
+
+La voz de «En la práctica» va por ideas (formato v1.16): para qué sirve el nudo en esa construcción,
+qué hace en ella, por qué funciona, cómo se arma, cómo aguanta y el cierre. Cada idea es una locución
+y lleva su plano: lo que se ve es lo que se dice. Hay dos velocidades:
+
+- **atar y armar,** en cámara rápida (de 2 a 5 veces), porque el paso a paso ya lo enseñó;
+- **la prueba** (la carga que entra, el viento, el peso), a velocidad real y de cerca, con unos segundos
+  sin voz al final en los que se ve que el nudo no se corre.
+
+Cómo está hecho:
+- `PLANOS`: los planos de cada escena (`video.aplicacion.escena`), en orden. Cada `Plano` dice qué ideas
+  empiezan en él, qué mueve el motor y a qué velocidad, por qué tomas pasa la cámara y lo que dura.
+- `REEL`: los del reel vertical, sin «por-que» y con ella.
+- `horario`: cuándo va cada plano, cada fase del motor y cada locución. La voz manda el tiempo: un plano
+  no termina antes que su voz ni que su movimiento. Sin los cuadros del motor (`ap` None) los tiempos son
+  los mismos y el montaje deja el hueco.
+- `cuadros`: los cuadros de un plano, con su cámara.
+- `tomas`: las cámaras de cada lugar. Están acá y no en nudos/utileria.py porque ese archivo entra en la
+  huella de «En la práctica»: cambiar una toma allá vuelve a atar los pilotos (51 min el as de guía).
+
+Los planos que piden cuadros que el motor todavía no tiene (`pide`) se arman igual, con lo que haya, y
+van marcados como pendientes: el viento que tira de la cuerda (`tasks/t/viento.md`), las ollas una tras
+otra y la repisa (`tasks/t/t21e.md`).
+"""
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass
+
+import numpy as np
+
+from . import camara as K
+
+# --------------------------------------------------------------------------
+# Los tiempos (s)
+# --------------------------------------------------------------------------
+ENTRE_IDEAS = 0.3       # entre una idea de la voz y la siguiente
+VOZ_PLANO = 0.25        # la voz de un plano, después de su corte
+MOVER_PLANO = 0.3       # el motor se mueve, después del corte
+CON_LA_VOZ = 0.1        # lo que va con una palabra empieza esto antes de ella
+ABRIR = 3.2             # lo que tarda la cámara en ir del nudo a la cumbrera (de golpe, 153 d/s²)
+ANTES_DE_QUIETO = 0.6   # y empieza, como mucho, esto antes de que el motor termine de moverse
+DERIVA_PLANO = 1.0      # la cámara nunca se queda quieta: gira como en las pausas (`camara.deriva`)
+ALEJA_PLANO = 0.008     # por segundo, en el logaritmo: lo que se aleja en un plano abierto
+SILENCIO = 2.5          # s sin voz al final de una prueba: se ve que el nudo no se corre
+QUIETO_MOTOR = 0.05     # d: una cuerda que se mueve menos que esto en el viento está quieta
+OLLAS_MIN = 3.0         # s: las ollas, una tras otra, duran más que esto (hoy caen juntas en 1,5)
+FPS_MOTOR = 60.0
+
+
+# --------------------------------------------------------------------------
+# Lo que describe un plano
+# --------------------------------------------------------------------------
+@dataclass(frozen=True)
+class Motor:
+    """Un pedazo de lo que mueve el motor: de su fase `de` a su fase `a` (la misma, sin decirla), a `vel`
+    veces su velocidad (con `rampa`, más lenta al empezar y al terminar). `con` (idea, frase, cláusula): no
+    empieza antes de esas palabras; `espera`, ni antes de esos segundos del plano. Con `sigue`, el plano no
+    lo espera y el siguiente lo continúa. Con `fin`, se queda en su último cuadro."""
+    de: str
+    vel: float
+    a: str | None = None
+    rampa: bool = False
+    con: tuple | None = None
+    espera: float = MOVER_PLANO
+    sigue: bool = False
+    fin: bool = False
+
+
+@dataclass(frozen=True)
+class Voz:
+    """Una idea de la voz que empieza en el plano: entera o, con `frase`, solo esa. Con `con`, no empieza
+    antes de que el motor llegue a esa fase."""
+    idea: str
+    frase: int | None = None
+    con: str | None = None
+
+
+@dataclass(frozen=True)
+class Plano:
+    """Un plano de «En la práctica»: las ideas que empiezan en él, lo que mueve el motor, las tomas por las
+    que pasa la cámara (`camara`: pares de cuándo y cuál; cuándo es una parte del plano, de 0 a 1, o la
+    (idea, frase, cláusula) con la que empieza a moverse hacia ella, en ABRIR s), lo menos que dura, lo que
+    sigue después de su voz (`cola`) y, si la espera, lo que sigue callado después de la última
+    (`silencio`). Con `sigue`, no espera a su voz: termina en el plano siguiente. `pide` es lo que le falta
+    al motor, si todavía no lo tiene (PIDE)."""
+    clave: str
+    voces: tuple = ()
+    motor: tuple = ()
+    camara: tuple = ()
+    minimo: float = 0.0
+    cola: float = 0.3
+    silencio: float | None = None
+    sigue: bool = False
+    aleja: float = 0.0
+    pide: str | None = None
+
+
+FIN_CAPITULO = 1.5      # s después de la última voz (montaje.MARGEN de la aplicación)
+
+_VIENTO = (Motor("viento", 1.0, sigue=True, espera=0.0),)
+# La carga sigue en el plano de después, con la fase «quieta»: el peso de la última cosa entra cuando ya se
+# apoyó, y la eslinga termina de tensarse de cerca.
+_CARGA_REPISA = (Motor("taza-2", 1.0, a="quieta", sigue=True),)
+
+PLANOS: dict[str, tuple[Plano, ...]] = {
+    # El as de guía: el nudo se ata alrededor del árbol, la cumbrera se tensa, se pone la lona y sopla.
+    "toldo": (
+        Plano("atar", (Voz("para"), Voz("hace")),
+              (Motor("rodear el tronco", 3.0), Motor("paso 2", 4.5, a="paso 7", rampa=True, espera=0.0)),
+              ((0.0, "nudo"), (("hace", 0, 1), "cumbrera")), minimo=8.9),
+        # La mano tira del chicote (peinar) en cámara rápida, y la cumbrera se tensa a su velocidad.
+        Plano("tensar", (Voz("por-que"),), (Motor("peinar", 2.0), Motor("tensar la cumbrera", 1.0)),
+              ((0.0, "nudo-cerca"), (0.5, "nudo-cerca"), (0.95, "gaza")), minimo=4.8, cola=0.4),
+        Plano("toldo", (Voz("arma"),),
+              (Motor("colocar el toldo", 2.5, espera=0.2), Motor("tensar el toldo", 2.0, espera=0.0)),
+              ((0.0, "toldo"),), minimo=6.4, aleja=ALEJA_PLANO),
+        # El viento sopla 15 s, con una o dos ráfagas para cada plano (`toldo.RACHAS`).
+        Plano("lona", (Voz("uso"),), _VIENTO, ((0.0, "lona"),), minimo=3.3, sigue=True, aleja=ALEJA_PLANO),
+        Plano("nudo-en-el-viento", (), (), ((0.0, "esquina-viento"), (0.35, "esquina-viento"), (0.9, "nudo-viento")),
+              minimo=5.6, silencio=3.0, pide="viento"),
+        Plano("lejos", (Voz("cierre"),), (), ((0.0, "toldo"), (1.0, "comedor")), minimo=5.7, cola=FIN_CAPITULO,
+              pide="viento"),
+    ),
+    # El amarre cuadrado: la pata con su razón, el costado, la mesa, las ollas y la mesa cargada.
+    "mesa-de-campamento": (
+        Plano("pata", (Voz("para"), Voz("hace")), (Motor("paso 2", 2.0, a="paso 3", espera=2.5),),
+              ((0.0, "junta"), (1.0, "junta-cerca")), minimo=8.0),
+        Plano("por-que", (Voz("por-que"),),
+              (Motor("paso 4", 3.0, a="paso 5", con=("por-que", 0, 1)),
+               Motor("paso 6", 2.5, a="apretar", con=("por-que", 1, 0), espera=0.0)),
+              ((0.0, "junta-hueco"),), minimo=8.5, cola=0.4),
+        Plano("costado", (Voz("arma", 0),),
+              (Motor("la otra pata", 2.0, rampa=True, espera=0.2), Motor("parar el costado", 1.0, espera=0.0)),
+              ((0.0, "costado"),), minimo=5.2, sigue=True),
+        Plano("mesa", (Voz("arma", 1, con="tablero"),), (Motor("el otro costado", 5.0, a="tablero", rampa=True, espera=0.2),),
+              ((0.0, "mesa"),), minimo=7.1, cola=0.2, aleja=ALEJA_PLANO),
+        Plano("carga", (Voz("uso"),), (Motor("ollas", 1.0, espera=0.6),), ((0.0, "carga"),), minimo=7.8, cola=0.0,
+              pide="ollas"),
+        Plano("junta-cargada", (), (), ((0.0, "debajo"), (1.0, "debajo-cerca")), minimo=SILENCIO, pide="ollas"),
+        Plano("lejos", (Voz("cierre"),), (), ((0.0, "esquina"), (1.0, "cocina")), minimo=5.0, cola=FIN_CAPITULO,
+              pide="ollas"),
+    ),
+    # La eslinga: la tabla ya colgada, la eslinga por los dos lados y desde la punta, la carga y la repisa.
+    "repisa-colgante": (
+        Plano("repisa", (Voz("para"),), (Motor("colgada", 1.0, fin=True),),
+              ((0.0, "repisa"), (1.0, "repisa-cerca")), minimo=5.0, cola=0.2),
+        Plano("eslinga", (Voz("hace"),), (),
+              # Da la vuelta por dentro y, con «De ahí, la cuerda sube al palo», sube del as de guía de abajo
+              # (une los extremos, cerca de la tabla) al de arriba y al palo.
+              ((0.0, "delante"), (0.36, "adentro"), (0.72, "atras"), (("hace", 2, 0), "arriba")), minimo=6.0, cola=0.2),
+        Plano("punta", (Voz("por-que"),), (), ((0.0, "punta"),), minimo=5.0, cola=0.2),
+        Plano("carga", (Voz("uso"),), _CARGA_REPISA, ((0.0, "repisa-media"),), minimo=6.1, cola=0.0),
+        Plano("eslinga-cargada", (), (), ((0.0, "delante"),), minimo=SILENCIO),
+        Plano("lejos", (Voz("cierre"),), (), ((0.0, "repisa-media"), (1.0, "cocina-repisa")), minimo=3.0,
+              cola=FIN_CAPITULO),
+    ),
+}
+
+# Los del reel: la primera frase («para») sobre la prueba y de lejos, hasta USO_REEL s después de la voz;
+# con «por-que», cuando sin ella no llega a 45 s, su plano va en el medio.
+_USO_REEL = 3.0         # guion.USO_REEL
+REEL: dict[str, tuple[tuple[Plano, ...], tuple[Plano, ...]]] = {
+    "toldo": (
+        (Plano("prueba", (Voz("para"),), _VIENTO, ((0.0, "nudo-viento"),), minimo=3.0, sigue=True, pide="viento"),
+         Plano("lejos", (), (), ((0.0, "toldo"),), silencio=_USO_REEL, aleja=ALEJA_PLANO, pide="viento")),
+        (Plano("prueba", (Voz("para"),), _VIENTO, ((0.0, "nudo-viento"),), minimo=3.0, pide="viento"),
+         Plano("por-que", (Voz("por-que"),), (Motor("tensar la cumbrera", 1.0),), ((0.0, "nudo-cerca"),), minimo=4.8),
+         Plano("lejos", (), (Motor("viento", 1.0, espera=0.0, sigue=True),), ((0.0, "toldo"),), silencio=_USO_REEL,
+               aleja=ALEJA_PLANO, pide="viento")),
+    ),
+    "mesa-de-campamento": (
+        (Plano("prueba", (Voz("para"),), (Motor("ollas", 1.0, espera=0.1, sigue=True),), ((0.0, "carga"),), minimo=3.0,
+               sigue=True, pide="ollas"),
+         # Hasta 2 s después de que se apoya la olla grande, la última (a los 7,3 s).
+         Plano("lejos", (), (), ((0.0, "cocina"),), minimo=6.4, silencio=_USO_REEL, aleja=ALEJA_PLANO, pide="ollas")),
+        (Plano("prueba", (Voz("para"),), (Motor("ollas", 1.0, espera=0.1),), ((0.0, "carga"),), minimo=3.0, pide="ollas"),
+         Plano("por-que", (Voz("por-que"),),
+               (Motor("paso 4", 3.0, a="paso 5", con=("por-que", 0, 1)),
+                Motor("paso 6", 2.5, a="apretar", con=("por-que", 1, 0), espera=0.0)), ((0.0, "junta-hueco"),), minimo=8.5),
+         Plano("lejos", (), (Motor("ollas", 1.0, fin=True, espera=0.0),), ((0.0, "cocina"),),
+               silencio=_USO_REEL, aleja=ALEJA_PLANO, pide="ollas")),
+    ),
+    "repisa-colgante": (
+        (Plano("prueba", (Voz("para"),), (Motor("taza-2", 1.0, a="quieta", espera=0.1, sigue=True),),
+               ((0.0, "repisa-media"),), minimo=5.5, sigue=True),
+         Plano("lejos", (), (), ((0.0, "cocina-repisa"),), silencio=_USO_REEL, aleja=ALEJA_PLANO)),
+        (Plano("repisa", (Voz("para"),), (Motor("colgada", 1.0, fin=True),), ((0.0, "repisa"), (1.0, "repisa-cerca")),
+               minimo=5.0),
+         Plano("por-que", (Voz("por-que"),), (), ((0.0, "punta"),), minimo=5.0),
+         Plano("prueba", (), _CARGA_REPISA, ((0.0, "repisa-media"),), minimo=8.1, silencio=_USO_REEL)),
+    ),
+}
+
+# Lo que el motor todavía no tiene de cada escena, dicho como lo muestra la tarjeta del hueco.
+PIDE = {"viento": "Pendiente: el viento que tira de la cuerda, con el motor",
+        "ollas": "Pendiente: las ollas que bajan una tras otra, con la mesa cargada"}
+
+
+# --------------------------------------------------------------------------
+# Las fases del motor
+# --------------------------------------------------------------------------
+def fase(ap: dict, nombre: str) -> tuple[int, int] | None:
+    """[desde, hasta] de una fase en los cuadros de la escena: las de la escena y, en la mesa, los pasos
+    del amarre de la pata explicada (que empieza en el primer cuadro)."""
+    f = ap["fases"].get(nombre)
+    if f is None:
+        f = (ap.get("medidas") or {}).get("pasos_amarre", {}).get(nombre)
+    return None if f is None else (int(f[0]), int(f[1]))
+
+
+def _tramo(ap: dict, m: Motor) -> tuple | None:
+    """(nombre, cuadro inicial, cuadro final, velocidad, rampa) de un pedazo del motor, o None si la escena
+    no tiene alguna de sus fases."""
+    de, a = fase(ap, m.de), fase(ap, m.a or m.de)
+    if de is None or a is None:
+        return None
+    f0, f1 = de[0], a[1]
+    # Entre una fase y la siguiente puede haber un rato quieto: «colocar el toldo» empieza donde termina
+    # «tensar la cumbrera», que es lo que se ve al cortar.
+    return (m.de, f1 if m.fin else f0, f1, m.vel, m.rampa)
+
+
+def dura(seg: tuple) -> float:
+    return (seg[2] - seg[1]) / FPS_MOTOR / seg[3]
+
+
+def rapida(x: float) -> float:
+    """La cámara rápida, más lenta al empezar y al terminar (montaje._rapida)."""
+    from .montaje import _rapida
+    return _rapida(x)
+
+
+def motor_en(segmentos: list, tau: float) -> tuple[int, str]:
+    """El cuadro del motor (y su fase) que se ve en el instante tau: dentro de una fase, a su velocidad (la
+    cámara rápida, más lenta en las puntas); entre dos, quieto en el último de la anterior; antes de la
+    primera, en su primer cuadro."""
+    if not segmentos:
+        return 0, "pausa"
+    t_ini, s_ini = segmentos[0]
+    if tau < t_ini:
+        return int(s_ini[1]), "pausa"
+    for t_s, (nombre, f0, f1, vel, rampa) in reversed(segmentos):
+        if tau >= t_s:
+            d = (f1 - f0) / FPS_MOTOR / vel
+            u = min((tau - t_s) / d, 1.0) if d > 0 else 1.0
+            if u >= 1.0:
+                return int(f1), "pausa"
+            u = rapida(u) if rampa else u
+            return int(round(f0 + (f1 - f0) * u)), nombre
+    return int(s_ini[1]), "pausa"
+
+
+def cuando(segmentos: list, cuadro: int) -> float | None:
+    """El instante en que los segmentos llegan a un cuadro del motor, o None si no llegan."""
+    for t_s, (_, f0, f1, vel, rampa) in segmentos:
+        if f0 <= cuadro <= f1 and f1 > f0:
+            u = (cuadro - f0) / (f1 - f0)
+            if rampa:
+                lo, hi = 0.0, 1.0
+                for _ in range(40):
+                    m = (lo + hi) / 2
+                    lo, hi = (m, hi) if rapida(m) < u else (lo, m)
+                u = (lo + hi) / 2
+            return t_s + u * (f1 - f0) / FPS_MOTOR / vel
+    return None
+
+
+def falta(ap: dict, pide: str | None, hasta: float | None = None) -> bool:
+    """Si al motor le falta lo que pide un plano: que el viento mueva la cuerda y dure hasta `hasta` s de
+    la fase, o que las ollas bajen una tras otra."""
+    if pide == "viento":
+        f = fase(ap, "viento")
+        if f is None:
+            return True
+        X = ap["X"]
+        mueve = max(float(np.abs(np.asarray(X[k], float) - np.asarray(X[f[0]], float)).max())
+                    for k in range(f[0], f[1] + 1, 15))
+        return mueve < QUIETO_MOTOR or (hasta is not None and (f[1] - f[0]) / FPS_MOTOR < hasta - 0.5)
+    if pide == "ollas":
+        f = fase(ap, "ollas")
+        return f is None or (f[1] - f[0]) / FPS_MOTOR < OLLAS_MIN
+    return False
+
+
+# --------------------------------------------------------------------------
+# El horario
+# --------------------------------------------------------------------------
+@dataclass
+class EnTiempo:
+    """Un plano puesto en el video: [desde, hasta) en s, los instantes de sus tomas y lo que le falta."""
+    clave: str
+    desde: float
+    hasta: float
+    camara: list
+    aleja: float = 0.0
+    pendiente: str | None = None
+
+
+@dataclass
+class Horario:
+    """«En la práctica» puesta en el tiempo: sus planos, los pedazos del motor (cuándo y cuál), las
+    locuciones (cuándo, la clave de su parte y la locución), cuándo termina y cuándo calla la voz."""
+    planos: list
+    segmentos: list
+    frases: list
+    fin: float
+    ultima_voz: float
+
+    @property
+    def real(self) -> list[tuple[float, float]]:
+        """Los ratos en que el motor se mueve a velocidad real: ahí suena su foley. La cámara rápida no:
+        sería un chorro de roces."""
+        out = []
+        for k, (t, s) in enumerate(self.segmentos):
+            fin = t + dura(s)
+            if k + 1 < len(self.segmentos):
+                fin = min(fin, self.segmentos[k + 1][0])
+            if s[3] <= 1.0 and fin > t:
+                out.append((t, fin))
+        return out
+
+
+def _planos_de(escena: str, ideas) -> tuple[Plano, ...]:
+    """Los planos de una escena, o uno solo con toda la voz si todavía no los tiene (los 33) o si su voz es
+    un solo texto."""
+    if escena in PLANOS and "aplicacion" not in ideas:
+        return PLANOS[escena]
+    return (Plano("todo", tuple(Voz(i) for i in ideas), (), (), cola=FIN_CAPITULO),)
+
+
+def ideas_de(voces: dict) -> dict:
+    """Las locuciones de «En la práctica» por idea, de las de todo el video (`aplicacion-<idea>`, o
+    `aplicacion` si la voz es un solo texto)."""
+    return {("aplicacion" if c == "aplicacion" else c.removeprefix("aplicacion-")): L for c, L in voces.items()
+            if c == "aplicacion" or c.startswith("aplicacion-")}
+
+
+def horario(escena: str, ap: dict | None, voces: dict, t0: float, planos=None, primera: float | None = None) -> Horario:
+    """Cuándo va cada plano de «En la práctica», cada pedazo del motor y cada locución. `voces` son las de
+    sus ideas (`ideas_de`); `t0`, el comienzo del primer plano, y `primera`, cuándo empieza la voz (sin
+    decirlo, VOZ_PLANO s después). Un plano no termina antes que su voz (más `cola`), que su movimiento ni
+    que su `minimo`; sin los cuadros del motor, solo cuentan la voz y el mínimo."""
+    from .montaje import _clausula, _fin_palabras, frases
+    planos = planos if planos is not None else _planos_de(escena, list(voces))
+    partes = {i: frases(L) for i, L in voces.items()}
+    clave = lambda i: "aplicacion" if i == "aplicacion" else f"aplicacion-{i}"   # noqa: E731
+    dichas: dict = {}        # (idea, frase) → (cuándo, la locución)
+    salida: list = []
+    segs: list = []
+    hechos: list[EnTiempo] = []
+    fin_voz = (primera if primera is not None else t0 + VOZ_PLANO) - ENTRE_IDEAS
+    t = t0
+
+    def decir(idea: str, k: int | None, ini: float) -> None:
+        nonlocal fin_voz
+        L = voces[idea] if k is None else partes[idea][k]
+        salida.append((round(ini, 4), clave(idea), L))
+        if k is None:
+            x = 0.0
+            for j, f in enumerate(partes[idea]):
+                dichas[(idea, j)] = (ini + x, f)
+                x += float(f.segundos)
+        else:
+            dichas[(idea, k)] = (ini, L)
+        fin_voz = ini + _fin_palabras(L)
+
+    def palabra(con) -> float | None:
+        """Cuándo empieza la cláusula de una frase ya puesta."""
+        idea, k, c = con
+        if (idea, k) not in dichas:
+            return None
+        ini, f = dichas[(idea, k)]
+        return ini + _clausula(f, c)
+
+    for p in planos:
+        a = t
+        voces_p = [v for v in p.voces if v.idea in voces and (v.frase is None or v.frase < len(partes[v.idea]))]
+        for v in voces_p:
+            if v.con is None or ap is None:
+                decir(v.idea, v.frase, max(fin_voz + ENTRE_IDEAS, a + VOZ_PLANO))
+        cur, espera_a = a, a
+        for m in p.motor:
+            s = _tramo(ap, m) if ap is not None else None
+            if s is None:
+                continue
+            ini = max(cur, a + m.espera)
+            tv = palabra(m.con) if m.con is not None else None
+            if tv is not None:
+                ini = max(ini, tv - CON_LA_VOZ)
+            segs.append((ini, s))
+            cur = ini + (0.0 if m.sigue else dura(s))
+            espera_a = max(espera_a, cur)
+        for v in voces_p:
+            if v.con is not None and ap is not None:
+                f = fase(ap, v.con)
+                llega = cuando(segs, f[0]) if f is not None else None
+                decir(v.idea, v.frase, max(fin_voz + ENTRE_IDEAS, a + VOZ_PLANO, llega if llega is not None else a))
+        fin = max(a + p.minimo, espera_a + (0.1 if espera_a > a else 0.0))
+        if voces_p and not p.sigue:
+            fin = max(fin, fin_voz + p.cola)
+        if p.silencio is not None:
+            fin = max(fin, fin_voz + p.silencio)
+        instantes = _instantes(p, a, fin, palabra, espera_a)
+        fin = max(fin, max((x for x, _ in instantes), default=a))
+        hechos.append(EnTiempo(p.clave, round(a, 4), round(fin, 4), instantes, p.aleja))
+        t = fin
+    # Hasta dónde del viento se ve: en el reel con «por-que» empieza dos veces.
+    hasta = [*(x for x, _ in segs[1:]), hechos[-1].hasta]
+    sopla = max((b - a for (a, s), b in zip(segs, hasta) if s[0] == "viento"), default=None)
+    for e, p in zip(hechos, planos):
+        if p.pide is not None and ap is not None and falta(ap, p.pide, sopla):
+            e.pendiente = PIDE[p.pide]
+    return Horario(hechos, segs, salida, hechos[-1].hasta, fin_voz)
+
+
+def _instantes(p: Plano, a: float, b: float, palabra, quieto: float) -> list[tuple[float, str]]:
+    """Las tomas del plano con su instante: una parte del plano o, con una cláusula de la voz, dos: la de
+    antes cuando empieza a decirla y la nueva ABRIR s después. Ese movimiento no empieza hasta que termina
+    lo que mueve el motor (`quieto`), menos ANTES_DE_QUIETO s: la cámara no se va del nudo que se ata."""
+    out: list[tuple[float, str]] = []
+    for cuando_, toma in p.camara:
+        if isinstance(cuando_, tuple):
+            tv = palabra(cuando_)
+            tv = max(b - ABRIR if tv is None else tv, quieto - ANTES_DE_QUIETO, a, *(x for x, _ in out[-1:]))
+            if out:
+                out.append((tv, out[-1][1]))
+            out.append((tv + ABRIR, toma))
+        else:
+            out.append((a + cuando_ * (b - a), toma))
+    return out
+
+
+# --------------------------------------------------------------------------
+# Las tomas
+# --------------------------------------------------------------------------
+# Cada toma mira a un punto desde una distancia: con el sol detrás, girada (`cerca`, como en la utilería),
+# o desde un lugar (`pos`). `alto` es lo que más lejos va en el reel, que es angosto: la toma se compuso
+# para el horizontal, y en el vertical se aleja para que quepa lo mismo a lo ancho.
+FOV = 34.0
+TOMAS = {
+    "comedor": {
+        # La del nudo es la de la utilería, a 68 d y no a 95 (el nudo se veía chico); la de tensar, a 42.
+        "nudo": {"mira": (-318.0, 0.0, 236.0), "dist": 68.4, "elev": 10.0, "giro": 40.0, "alto": 1.25},
+        "nudo-cerca": {"mira": (-309.0, 0.0, 238.0), "dist": 42.0, "elev": 12.0, "giro": 34.0, "alto": 1.25},
+        "gaza": {"mira": (-327.0, 2.0, 237.0), "dist": 70.0, "elev": 14.0, "giro": 62.0, "alto": 1.25},
+        "cumbrera": {"mira": (-280.0, 0.0, 234.0), "dist": 259.0, "elev": 12.0, "giro": 70.0, "alto": 1.4},
+        "toldo": {"mira": (-30.0, 30.0, 170.0), "pos": (-780.0, 661.0, 212.0), "alto": 1.7},
+        "lona": {"mira": (-40.0, 30.0, 186.0), "pos": (-455.0, 470.0, 112.0), "alto": 1.7},
+        # Con el viento la cumbrera cede y el nudo queda unos 6 d más abajo. Empieza con la esquina de la lona
+        # que tira del anillo y se acerca al nudo, como en las previas del viento (Gabriel, 30 nov).
+        "esquina-viento": {"mira": (-297.0, -1.0, 231.5), "pos": (-266.3, 80.5, 254.5), "alto": 1.3},
+        "nudo-viento": {"mira": (-310.5, -1.0, 231.0), "pos": (-291.7, 48.9, 246.1), "alto": 1.3},
+        "comedor": {"mira": (-20.0, 20.0, 160.0), "pos": (-900.0, 790.0, 225.0), "alto": 1.7},
+    },
+    "cocina": {
+        # La junta de la pata explicada, acostada: su `mira` la da el cuadro (`_mira_junta`).
+        "junta": {"junta": (0.0, 0.0, 2.0), "dist": 80.0, "elev": 28.0, "giro": 30.0, "alto": 1.25},
+        "junta-cerca": {"junta": (0.0, 0.0, 2.0), "dist": 62.0, "elev": 30.0, "giro": 22.0, "alto": 1.25},
+        "junta-hueco": {"junta": (0.0, 0.0, 2.5), "dist": 58.0, "elev": 20.0, "giro": 48.0, "alto": 1.25},
+        "costado": {"mira": (-8.0, 0.0, 44.0), "pos": (-205.0, 215.0, 118.0), "alto": 1.7},
+        # Con el sol detrás, como el costado: de frente a él la mesa se veía negra (los cuadros clave, 30 nov).
+        "mesa": {"mira": (85.0, -20.0, 45.0), "pos": (-365.0, 275.0, 205.0), "alto": 1.5},
+        # Con el sol detrás y por la esquina de la pata 3, entre la mesa y la repisa (y = 235). Cabe la olla
+        # grande entera, que con su tapa llega a z = 141.
+        "carga": {"mira": (-38.0, 24.0, 96.0), "pos": (-98.0, 118.0, 102.0), "alto": 1.6},
+        "debajo": {"mira": (-62.0, 46.0, 88.0), "pos": (-90.0, 110.0, 77.0), "alto": 1.4},
+        "debajo-cerca": {"mira": (-63.0, 46.0, 88.0), "pos": (-88.0, 103.0, 79.0), "alto": 1.4},
+        "esquina": {"mira": (-40.0, 24.0, 95.0), "pos": (-107.0, 130.0, 106.0), "alto": 1.3},
+        "cocina": {"mira": (-6.0, 24.0, 66.0), "pos": (-325.0, 275.0, 168.0), "alto": 1.6},
+        # La repisa: en la punta derecha, donde el firme sube por delante (−y) y el chicote por detrás.
+        # `tabla`: desde el centro de la tabla colgada, que T22c baja a 48 cm del palo; `palo`, desde el suyo.
+        # El sol viene de +y y de −x: desde −y la cuerda, que es negra, se veía como una silueta (los cuadros
+        # clave, 30 nov). Van del lado del sol, por la punta derecha, con la mesa a la izquierda y no detrás; la
+        # de «por delante», desde adentro, con la luz de lado.
+        "repisa": {"tabla": (0.0, 0.0, 20.0), "pos": (205.0, 150.0, 42.0), "alto": 2.0},
+        "repisa-cerca": {"tabla": (30.0, 0.0, 18.0), "pos": (150.0, 105.0, 28.0), "alto": 1.9},
+        "delante": {"tabla": (52.0, 0.0, 9.0), "pos": (-20.0, -85.0, 20.0), "alto": 1.25},
+        "adentro": {"tabla": (54.0, 0.0, 9.0), "pos": (-14.0, -6.0, 24.0), "alto": 1.25},
+        "atras": {"tabla": (52.0, 0.0, 10.0), "pos": (112.0, 52.0, 8.0), "alto": 1.25},
+        "arriba": {"palo": (54.0, 0.0, -9.0), "pos": (100.0, 70.0, -31.0), "alto": 1.25},
+        "punta": {"tabla": (53.0, 0.0, 12.0), "pos": (104.0, 48.0, 22.0), "alto": 1.25},
+        "repisa-media": {"tabla": (4.0, 0.0, 16.0), "pos": (170.0, 130.0, 34.0), "alto": 2.4},
+        # La repisa y, a la izquierda, la mesa con sus ollas.
+        "cocina-repisa": {"tabla": (-6.0, 0.0, 40.0), "pos": (355.0, 240.0, 85.0), "alto": 1.6},
+    },
+}
+
+
+def tomas(lugar, ap: dict | None, asp: float, area=None) -> dict:
+    """Las tomas de un lugar como cámaras del video (pos, target, fov y aspecto), todas con el mismo campo
+    de visión. En el vertical (`asp` < 1) se alejan su `alto` y suben lo que mira, para que quede en el
+    medio de `area` (el nudo, entre el 22 % y el 62 % del alto)."""
+    from . import utileria as U
+    out = {}
+    for nombre, t in TOMAS[lugar.clave].items():
+        if "junta" in t:
+            mira = _mira_junta(ap) + np.asarray(t["junta"])
+        elif "tabla" in t or "palo" in t:
+            centro = _centro_tabla(lugar) if "tabla" in t else _centro_palo(lugar)
+            mira = centro + np.asarray(t.get("tabla", t.get("palo")))
+        else:
+            mira = np.asarray(t["mira"], float)
+        if "pos" in t:
+            pos = np.asarray(t["pos"], float) + (centro if "tabla" in t or "palo" in t else 0.0)
+        else:
+            c = U.camara_de(lugar, U.Toma(nombre, "", "", cerca={"mira": tuple(mira), "dist": t["dist"],
+                                                                 "elev": t["elev"], "giro": t["giro"]}, fov=FOV))
+            pos = np.asarray(c["pos"], float)
+        if asp < 1.0:
+            pos = mira + (pos - mira) * t["alto"]
+            if area is not None:
+                # Lo que mira sube en el cuadro de su medio al medio del área: la cámara entera baja.
+                d = float(np.linalg.norm(pos - mira))
+                baja = ((area[1] + area[3]) / 2 - 0.5) * 2 * d * math.tan(math.radians(FOV) / 2)
+                mira, pos = mira + [0.0, 0.0, baja], pos + [0.0, 0.0, baja]
+        out[nombre] = {"pos": pos.tolist(), "target": mira.tolist(), "fov": FOV, "aspecto": asp}
+    return out
+
+
+def _mira_junta(ap: dict | None) -> np.ndarray:
+    """Dónde está la junta de la pata explicada, a la mitad de su amarre (no se mueve mientras se ata)."""
+    if ap is None or not ap.get("juntas") or "pata explicada" not in ap["fases"]:
+        return np.zeros(3)
+    a, b = ap["fases"]["pata explicada"]
+    return np.asarray(ap["juntas"][0]["matriz"][(a + b) // 2], float)[:3, 3]
+
+
+def _centro_tabla(lugar) -> np.ndarray:
+    """El centro de la tabla colgada de la repisa, de la utilería."""
+    return np.asarray(lugar.objeto("tabla-repisa").datos["centro"], float)
+
+
+def _centro_palo(lugar) -> np.ndarray:
+    """El medio del palo del que cuelga la repisa."""
+    o = lugar.objeto("palo-repisa")
+    return (np.asarray(o.datos["a"], float) + np.asarray(o.datos["b"], float)) / 2
+
+
+# --------------------------------------------------------------------------
+# Los cuadros
+# --------------------------------------------------------------------------
+def metas(e: EnTiempo, camaras: dict, taus: np.ndarray, fps: float, asp: float) -> K.Metas:
+    """Las metas de la cámara del plano: pasa por sus tomas sin pararse en las de en medio (una curva por
+    todas, que arranca y frena suave en las puntas), con el acimut por el camino corto, y entre tanto
+    deriva, para que nunca se quede quieta. Dos veces la misma toma seguida es un rato en ella."""
+    from scipy.interpolate import PchipInterpolator
+
+    from .montaje import _componentes
+    pasos = e.camara or [(e.desde, next(iter(camaras)))]
+    comp = [_componentes(camaras[n]) for _, n in pasos]
+    az = [comp[0][3]]
+    for c in comp[1:]:
+        az.append(az[-1] + (c[3] - az[-1] + math.pi) % (2 * math.pi) - math.pi)
+    ts = np.array([x for x, _ in pasos], float)
+    V = np.column_stack([np.array([c[0] for c in comp]), np.log([c[1] for c in comp]), [c[2] for c in comp], az])
+    n = len(taus)
+    Y = np.tile(V[0], (n, 1))
+    i = 0
+    while i + 1 < len(ts):
+        # Un movimiento: las tomas seguidas hasta la próxima en que se queda un rato.
+        j = i + 1
+        while j + 1 < len(ts) and pasos[j][1] != pasos[j - 1][1] and pasos[j + 1][1] != pasos[j][1]:
+            j += 1
+        t0, t1 = ts[i], max(ts[j], ts[i] + 1e-6)
+        dentro = taus >= t0
+        u = np.clip((taus[dentro] - t0) / (t1 - t0), 0.0, 1.0)
+        u = u * u * (3 - 2 * u)
+        Y[dentro] = V[i] + (V[j] - V[i]) * u[:, None] if j == i + 1 else PchipInterpolator(
+            np.maximum.accumulate(ts[i:j + 1] + 1e-6 * np.arange(j + 1 - i)), V[i:j + 1])(t0 + u * (ts[j] - t0))
+        i = j
+    m = K.Metas(Y[:, :3].copy(), np.exp(Y[:, 3]), Y[:, 4].copy(), Y[:, 5].copy(), FOV, asp)
+    if e.aleja:
+        K.alejar(m, e.aleja, fps)
+    K.deriva(m, np.ones(n, bool), fps, signo=DERIVA_PLANO, aleja=False)
+    return m
+
+
+def cuerda_de(ap: dict, k: int) -> np.ndarray:
+    """La cuerda de un cuadro de la escena: la del motor, en el mundo, o, en la mesa y la repisa, la de su
+    primera junta, en el marco de la ficha."""
+    if not ap.get("juntas"):
+        return np.asarray(ap["X"][k], float)
+    return np.asarray(ap["X"][max(int(ap["juntas"][0]["atado"][k]), 0)], float)
+
+
+def para_oir(ap: dict, k: int, camara: dict) -> tuple[np.ndarray, dict]:
+    """La cuerda de un cuadro y su cámara, como las oye el foley: en la mesa y la repisa, las dos en el
+    marco de la ficha de la primera junta. Un costado que se para lleva su amarre entero: en el mundo, cada
+    vuelta gira y parecería que roza con la de al lado; en su marco, no se desliza nada."""
+    X = cuerda_de(ap, k)
+    if not ap.get("juntas"):
+        return X, camara
+    M = np.asarray(ap["juntas"][0]["matriz"][k], float)
+    local = lambda p: M[:3, :3].T @ (np.asarray(p, float) - M[:3, 3])   # noqa: E731
+    return X, {**camara, "pos": local(camara["pos"]), "target": local(camara["target"])}
+
+
+def cuadros(e: EnTiempo, a: int, b: int, fps: int, hp: Horario, ap: dict, spec, asp: float, area=None) -> list:
+    """Los cuadros de un plano, con su cámara y, en `practica`, el cuadro de la escena que muestra."""
+    from . import utileria as U
+    from .video import Cuadro
+    camaras = tomas(U.lugar(U.LUGAR_DE[spec.slug]), ap, asp, area)
+    total = len(spec.pasos)
+    taus = np.arange(a, b) / fps
+    lista = []
+    for tau in taus:
+        k, fase_ = motor_en(hp.segmentos, tau)
+        lista.append(Cuadro(cuerda_de(ap, k), total + 1, fase_, None, 0, practica=k))
+    cams = K.ruta(metas(e, camaras, taus, fps, asp), fps).camaras()
+    nombres = [n for _, n in e.camara] or [next(iter(camaras))]
+    foco = np.asarray(camaras[nombres[0]]["target"], float)
+    for c, cam in zip(lista, cams):
+        c.camara = cam
+        c.foco = foco
+    return lista

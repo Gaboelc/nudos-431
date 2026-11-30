@@ -65,9 +65,28 @@ video:
   aplicacion:
     escena: perimetro-de-estacas
     titulo: El perímetro del campamento
-    voz: >-
-      Con ballestrinques se arma el perímetro del campamento alrededor de la tienda de
-      campaña, uno en cada estaca. Se hace rápido, y si hace falta correrlo, se afloja fácil.
+    voz:
+      - idea: para
+        dice: >-
+          Con ballestrinques se arma el perímetro del campamento alrededor de la tienda de campaña,
+          uno en cada estaca.
+      - idea: hace
+        dice: >-
+          Cada uno sujeta la cuerda a su estaca, y la cuerda sigue hasta la siguiente.
+      - idea: por-que
+        dice: >-
+          La diagonal pasa por encima de los dos tramos, que salen por debajo, uno hacia cada lado.
+          Al tirar, las vueltas aprietan la estaca, y el nudo no se corre.
+      - idea: arma
+        dice: >-
+          Atas la cuerda en la primera, la tensas hasta la segunda y la atas otra vez, hasta cerrar
+          la vuelta.
+      - idea: uso
+        dice: >-
+          Ahora la cuerda se tensa hacia la estaca que sigue, y el nudo se queda en su lugar.
+      - idea: cierre
+        dice: >-
+          Se hace rápido, y si hace falta correrlo, se afloja fácil.
   # La ficha no tiene «seguridad»: va su primera precaución, como en el amarre cuadrado.
   seguridad: >-
     Un cuidado: si la carga tira hacia distintos lados, o si el poste gira, el ballestrinque

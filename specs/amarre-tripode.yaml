@@ -69,9 +69,25 @@ video:
   aplicacion:
     escena: tripode-del-fogon
     titulo: El trípode del fogón
-    voz: >-
-      Con el amarre trípode unes tres palos por una punta y los paras abiertos: es la base de un
-      fogón, y de arriba puedes colgar la olla.
+    voz:
+      - idea: para
+        dice: >-
+          Con el amarre trípode unes tres palos por una punta y los paras abiertos: es la base de un
+          fogón, y de arriba puedes colgar la olla.
+      - idea: hace
+        dice: >-
+          El amarre sujeta los tres palos por arriba y deja que las patas se abran abajo.
+      - idea: por-que
+        dice: >-
+          Las vueltas van firmes, sin exagerar, para que el trípode se pueda abrir. Lo que aprieta
+          son los ahorcados, en cada hueco entre dos palos: si tiras fuerte al ahorcar, las patas no
+          resbalan.
+      - idea: uso
+        dice: >-
+          La olla se llena, el peso empuja las patas hacia afuera, y el amarre no cede.
+      - idea: cierre
+        dice: >-
+          Con las patas abiertas, el trípode se para solo.
   # La ficha no tiene «seguridad»: van sus dos primeras precauciones, como en el amarre cuadrado.
   seguridad: >-
     Antes de cargarlo, o de subirte a lo que sostiene, revisa el amarre, y que las patas apoyen
@@ -180,32 +196,43 @@ pasos:
       abre la del medio hacia el otro lado. Listo.
     hasta: cierre
 
-# El error con imagen lo construye la plantilla: la cuerda va directo al ballestrinque de
-# cierre, sin ahorcados. Va junto al paso 6, con el mismo encuadre.
+# El error más común de los cuatro amarres (Gabriel, 29 nov de 2026): el amarre flojo. Lo construye la
+# plantilla con la cuerda del bien hecho, separada de los palos (nudos/plantillas/floja.py).
 error:
-  paso: 6
-  variante: sin-ahorcados
-  titulo: Sin ahorcados
+  paso: 5
+  variante: floja
+  titulo: El amarre flojo
   texto: >-
-    Fuiste directo al ballestrinque de cierre, así que nada aprieta las vueltas y las patas
-    resbalan. Antes de cerrar, ahorca los dos huecos, alrededor de las vueltas.
+    Dejaste flojos los ahorcados: las vueltas no agarran las patas, y al abrirlas resbalan. Da
+    las vueltas firmes, sin exagerar, y tira fuerte al ahorcar cada hueco.
   voz: >-
-    El error más común está en el cierre: ir directo al ballestrinque, sin ahorcar los huecos.
-    Nada aprieta las vueltas, y las patas resbalan. Antes de cerrar, ahorca los dos huecos,
-    alrededor de las vueltas.
-  # Lo que se ve en el video (T22): el nudo terminado con el error y lo que le pasa al usarlo.
+    El error más común es dejar flojo el amarre. Si no aprietas los ahorcados, las vueltas no
+    agarran las patas, y al abrirlas resbalan. Da las vueltas firmes, sin exagerar, y tira
+    fuerte al ahorcar cada hueco.
+  # Lo que se ve en el video (T22): el amarre flojo y lo que le pasa al usarlo.
   falla: >-
-    El amarre se cierra sin ahorcados, y se abren las patas con una olla colgada: las vueltas,
-    flojas, dejan que los palos resbalen, y las patas se abren hasta que el trípode baja.
-    Después, el amarre bien hecho sostiene el trípode con la misma olla.
+    Se abren las patas con una olla colgada: con el amarre flojo, los palos resbalan, y las
+    patas se abren hasta que el trípode baja. Después, el amarre bien hecho sostiene el trípode
+    con la misma olla.
   otros:
+    - titulo: Sin ahorcados
+      texto: >-
+        Fuiste directo al ballestrinque de cierre, así que nada aprieta las vueltas y las patas
+        resbalan. Antes de cerrar, ahorca los dos huecos, alrededor de las vueltas.
+      voz: >-
+        Otro error es ir directo al ballestrinque de cierre, sin ahorcar los huecos. Nada aprieta
+        las vueltas, y las patas resbalan. Antes de cerrar, ahorca los dos huecos, alrededor de
+        las vueltas.
+      # Sin escena de falla (v1.16): se ve la variante quieta, con la ✗, y el paso correcto.
+      variante: sin-ahorcados
+      uso: ninguno
     - titulo: Las vueltas demasiado apretadas
       texto: >-
         Si aprietas mucho las vueltas, después no puedes abrir las patas, o la cuerda se
         fuerza al abrirlas. Tíralas firmes, sin exagerar, y prueba a abrirlo antes de cerrar.
       voz: >-
-        Otro error es apretar mucho las vueltas: después no puedes abrir las patas, o la cuerda
-        se fuerza al abrirlas. Tíralas firmes, sin exagerar, y prueba a abrirlo antes de cerrar.
+        Y no aprietes mucho las vueltas: después no puedes abrir las patas, o la cuerda se fuerza
+        al abrirlas. Tíralas firmes, sin exagerar, y prueba a abrirlo antes de cerrar.
       falla: >-
         Con las vueltas demasiado apretadas, las patas no se abren, o la cuerda se estira al
         forzarlas.

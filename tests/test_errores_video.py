@@ -1,0 +1,889 @@
+"""Los errores con cuerpos en el video (T22b): la tabla de la eslinga y el palo del amarre, el error de una
+plantilla y los otros errores. Con cuadros y voces de mentira: sin motor, sin Blender y sin construir nudos."""
+import ast
+import json
+import math
+from dataclasses import dataclass, field, replace
+from pathlib import Path
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+
+from nudos import armado as AR
+from nudos import cuerpos_video as CV
+from nudos import fallas as F
+from nudos import montaje as MO
+from nudos import video as V
+from nudos.spec import cargar
+
+FPS = 60
+ESLINGA, AMARRE = "eslinga-de-andamio", "amarre-cuadrado"
+
+
+def _giro(eje, grados, c=(0.0, 0.0, 0.0)) -> np.ndarray:
+    u, a = np.asarray(eje, float), math.radians(grados)
+    W = np.array([[0, -u[2], u[1]], [u[2], 0, -u[0]], [-u[1], u[0], 0]])
+    M = np.eye(4)
+    M[:3, :3] = np.eye(3) + math.sin(a) * W + (1 - math.cos(a)) * W @ W
+    M[:3, 3] = np.asarray(c, float) - M[:3, :3] @ np.asarray(c, float)
+    return M
+
+
+# --------------------------------------------------------------------------
+# Las mallas de los cuerpos
+# --------------------------------------------------------------------------
+def _arreglos(m):
+    return (np.asarray(m["pos"]).reshape(-1, 3), np.asarray(m["nor"]).reshape(-1, 3), np.asarray(m["idx"]).reshape(-1, 3))
+
+
+@pytest.mark.parametrize("slug,nombres", [(AMARRE, ["palo-abajo", "palo-arriba"]), (ESLINGA, ["tablon", "tablon"])])
+def test_las_mallas_son_las_del_anfitrion_y_miran_hacia_afuera(slug, nombres):
+    ms = CV.mallas(cargar(slug))
+    assert [m["cuerpo"] for m in ms] == [m["nombre"] for m in ms] == nombres
+    for m in ms:
+        P, N, T = _arreglos(m)
+        assert np.allclose(np.linalg.norm(N, axis=1), 1.0)
+        cara = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]])
+        # Cada triángulo da vuelta como su normal (si no, EEVEE lo dibuja por el otro lado).
+        assert (np.einsum("ij,ij->i", cara, N[T].mean(axis=1)) > 0).all(), m["nombre"]
+        # Y la malla entera está alrededor de lo que encierra: las normales salen de su centro.
+        c = (P.max(axis=0) + P.min(axis=0)) / 2
+        assert (np.einsum("ij,ij->i", P[T].mean(axis=1) - c, cara) > 0).all()
+        assert {"rol", "color", "rugosidad", "metal"} <= set(m) and m["rol"] in ("madera", "testa")
+
+
+def _mallas_de_antes(m: dict) -> set:
+    """Los triángulos de un cuerpo como se armaban antes: los dos de cada gajo de su faja, desde el mismo
+    vértice, y las tapas. Cada uno empieza por su vértice menor, sin cambiar hacia dónde mira."""
+    n = len(m["pos"]) // 3
+    if m["rol"] == "testa":
+        return None
+    lados = n // 2 if n % 4 == 0 else (n - 2) // 4
+    F = []
+    for i in range(lados):
+        j = (i + 1) % lados
+        F += [(i, j, lados + j), (i, lados + j, lados + i)]
+        if n % 4:
+            F += [(2 * lados + j, 2 * lados + i, 4 * lados), (3 * lados + i, 3 * lados + j, 4 * lados + 1)]
+    return {_desde_el_menor(t) for t in F}
+
+
+def _desde_el_menor(t) -> tuple:
+    k = int(np.argmin(t))
+    return tuple(int(v) for v in (*t[k:], *t[:k]))
+
+
+@pytest.mark.parametrize("slug", [ESLINGA, AMARRE])
+def test_la_forma_de_los_cuerpos_es_la_misma_de_antes(slug):
+    """Cambió solo por qué vértice empieza cada triángulo: los vértices, las normales y las caras, no."""
+    for m in CV.mallas(cargar(slug)):
+        antes = _mallas_de_antes(m)
+        if antes is None:
+            continue
+        caras = [tuple(t) for t in np.reshape(m["idx"], (-1, 3))]
+        assert {_desde_el_menor(t) for t in caras} == antes and len(caras) == len(antes)
+        # Y cada cara mira hacia donde sus normales.
+        P, N = np.reshape(m["pos"], (-1, 3)), np.reshape(m["nor"], (-1, 3))
+        a, b, c = (P[[t[k] for t in caras]] for k in range(3))
+        n = np.cross(b - a, c - a)
+        assert (np.einsum("ij,ij->i", n, N[[t[0] for t in caras]] + N[[t[1] for t in caras]]) > 0).all()
+
+
+@pytest.mark.parametrize("slug,limite", [(ESLINGA, 600_000), (AMARRE, 600_000)])
+def test_los_puntos_de_un_cuerpo_alcanzan_y_no_sobran(slug, limite):
+    """Los de la tabla de 1 m eran 41 millones: 92 s por cuadro. Siguen cubriendo la superficie cada PASO."""
+    from scipy.spatial import cKDTree
+
+    from nudos.blender import PASO_ANFITRION, SOLIDOS, _muestras_solidos
+    ms = [m for m in CV.mallas(cargar(slug)) if m["rol"] in SOLIDOS]
+    r = np.random.default_rng(4)
+    for m, (P, N) in zip(ms, _muestras_solidos(ms), strict=True):
+        assert len(P) < limite and np.allclose(np.linalg.norm(N, axis=1), 1.0)
+        V, F = np.reshape(m["pos"], (-1, 3)), np.reshape(m["idx"], (-1, 3))
+        # Puntos al azar de la superficie, en sus caras: cada uno tiene una muestra al lado.
+        area = np.linalg.norm(np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]), axis=1)
+        k = r.choice(len(F), 4000, p=area / area.sum())
+        u, v = r.random(4000), r.random(4000)
+        u, v = np.where(u + v > 1, 1 - u, u), np.where(u + v > 1, 1 - v, v)
+        Q = V[F[k, 0]] + u[:, None] * (V[F[k, 1]] - V[F[k, 0]]) + v[:, None] * (V[F[k, 2]] - V[F[k, 0]])
+        assert cKDTree(P).query(Q)[0].max() < PASO_ANFITRION
+
+
+def test_los_palos_y_la_tabla_miden_lo_que_mide_la_falla():
+    cruz, abajo_arriba = F.cuerpos_de(cargar(AMARRE)), CV.mallas(cargar(AMARRE))
+    for c, m in zip(cruz, abajo_arriba):
+        P, _, _ = _arreglos(m)
+        eje = np.asarray(c["b"], float) - c["a"]
+        assert np.allclose((P.max(axis=0) - P.min(axis=0)).max(), np.linalg.norm(eje))
+        assert np.allclose((P.max(axis=0) + P.min(axis=0)) / 2, (np.asarray(c["a"], float) + c["b"]) / 2, atol=1e-9)
+    (c,), (costado, testas) = F.cuerpos_de(cargar(ESLINGA)), CV.mallas(cargar(ESLINGA))
+    P, _, _ = _arreglos(costado)
+    assert np.allclose(P.min(axis=0), np.subtract(c["centro"], c["medio"])) and P[:, 0].max() == pytest.approx(0.0)
+    assert np.allclose(P.max(axis=0), np.add(c["centro"], c["medio"])) and P[:, 0].min() == pytest.approx(-F.LARGO_TABLA)
+    # Las testas, más oscuras, en las dos puntas. Y los cantos, redondos como los de la ficha.
+    Pt, Nt, _ = _arreglos(testas)
+    assert testas["rol"] == "testa" and set(np.round(Pt[:, 0], 6)) == {0.0, -F.LARGO_TABLA}
+    assert (np.sign(Nt[:, 0]) == np.where(Pt[:, 0] < -1, -1, 1)).all()
+    from nudos.anfitrion import CANTO, Tablon
+    tab = Tablon(cargar(ESLINGA).anfitrion)
+    fuera = np.hypot(np.maximum(np.abs(P[:, 1]) - tab.ay, 0), np.maximum(np.abs(P[:, 2] - tab.zc) - tab.az, 0))
+    assert np.allclose(fuera, CANTO)
+
+
+def test_entre_dos_cuadros_del_motor_el_cuerpo_va_en_linea_recta():
+    M = np.array([_giro((0, 0, 1), 0.0), _giro((0, 0, 1), 0.5), _giro((0, 0, 1), 1.0)])
+    a, b = CV.matrices({"palo-arriba": M}, 0.5)["palo-arriba"], CV.matrices({"palo-arriba": M}, 1.5)["palo-arriba"]
+    assert np.allclose(a, _giro((0, 0, 1), 0.25), atol=1e-4) and np.allclose(b, _giro((0, 0, 1), 0.75), atol=1e-4)
+    # Antes y después, quieto; y sin movimientos, nada.
+    assert np.allclose(CV.matrices({"p": M}, -3.0)["p"], M[0]) and np.allclose(CV.matrices({"p": M}, 99.0)["p"], M[-1])
+    assert CV.matrices({"p": M[:1]}, 5.0)["p"].shape == (4, 4)
+    assert CV.matrices(None, 1.0) is None and CV.matrices({}, 1.0) is None
+
+
+def test_la_cuerda_se_aplasta_contra_el_cuerpo_donde_esta_en_el_cuadro(tmp_path):
+    ms = CV.mallas(cargar(AMARRE))
+    M = _giro((0, 0, 1), 20.0)
+    from nudos.blender import _muestras_solidos
+    quietos = _muestras_solidos(ms)
+    nombres = [m["cuerpo"] for m in ms]
+    movidos = CV.solidos_movidos(quietos, nombres, {"palo-arriba": M})
+    assert movidos[0][0] is quietos[0][0]                         # el de abajo, quieto
+    assert np.allclose(movidos[1][0], quietos[1][0] @ M[:3, :3].T) and np.allclose(movidos[1][1], quietos[1][1] @ M[:3, :3].T)
+    assert CV.solidos_movidos(quietos, nombres, None) is quietos
+    # Quien prepara las mallas sabe de qué cuerpo es cada sólido, en el mismo orden.
+    esc = tmp_path / "escena.json"
+    esc.write_text(json.dumps({"mallas": [{**ms[0], "rol": "otra"}, *ms]}), encoding="utf-8")
+    antes = V._MALLAS, V._SOLIDOS, V._CUERPOS
+    try:
+        V._iniciar_mallas(str(esc), True)
+        assert V._CUERPOS == nombres and len(V._SOLIDOS) == 2
+    finally:
+        V._MALLAS, V._SOLIDOS, V._CUERPOS = antes
+
+
+def test_lo_que_ocupa_un_cuerpo():
+    spec = cargar(ESLINGA)
+    P = CV.esquinas(spec)
+    assert len(P) == 8 and P[:, 0].min() == pytest.approx(-125.0) and P[:, 0].max() == pytest.approx(0.0)
+    cerca = CV.esquinas(spec, cerca=CV.CERCA_PUNTA)
+    assert cerca[:, 0].min() == pytest.approx(-CV.CERCA_PUNTA) and cerca[:, 0].max() == pytest.approx(0.0)
+    # Levantada 28° desde su otra punta, la de la eslinga sube unos 59 d.
+    sube = CV.esquinas(spec, _giro((0, 1, 0), -28.0, (-125.0, 0.0, 0.0)))
+    assert sube[:, 2].max() == pytest.approx(125.0 * math.sin(math.radians(28)) + 5.0, abs=2.0)
+    medio, entero = (CV.esquinas(cargar(AMARRE), None, "palo-arriba", None, p) for p in (0.5, 1.0))
+    assert np.allclose(np.ptp(medio[:, 0]), np.ptp(entero[:, 0]) / 2) and np.allclose(medio[:, 1:], entero[:, 1:])
+    a = CV.esquinas(cargar(AMARRE), _giro((0, 0, 1), 18.0), "palo-arriba")
+    assert np.ptp(a[:, 1]) > 10.0 and np.ptp(CV.esquinas(cargar(AMARRE), None, "palo-arriba")[:, 1]) < 6.0
+
+
+def test_en_el_marco_del_cuerpo_la_cuerda_que_va_con_el_no_se_desliza():
+    X = np.random.default_rng(1).normal(size=(20, 3)) * 5
+    cam = {"pos": np.array([10.0, -40.0, 30.0]), "target": np.zeros(3), "fov": 30.0}
+    for g in (0.0, 40.0, 160.0):
+        M = _giro((1, 0, 0), g, (0, 0, 2.5))
+        Y, c = CV.en_su_marco(X @ M[:3, :3].T + M[:3, 3], cam, {"tablon": M})
+        assert np.allclose(Y, X)
+        # Se ve igual que sin cambiar de marco: las distancias a la cámara son las mismas.
+        assert np.allclose(np.linalg.norm(Y - c["pos"], axis=1), np.linalg.norm(X @ M[:3, :3].T + M[:3, 3] - cam["pos"], axis=1))
+
+
+# --------------------------------------------------------------------------
+# El horario del error
+# --------------------------------------------------------------------------
+@dataclass
+class _Tramo:
+    n: int
+    modo: str
+    X: list
+    visible: list | None = None
+
+
+def _cuerda(n: int = 30, z: float = 0.0):
+    return np.column_stack([np.linspace(-8, 8, n), np.zeros(n), np.full(n, z)])
+
+
+def _lista(segundos: float, z: float = 0.0) -> list:
+    return [_cuerda(z=z) for _ in range(int(round(segundos * FPS)) + 1)]
+
+
+@dataclass
+class _Err:
+    error: list
+    terminar: list
+    mal: list
+    bien: list
+    resaltado: tuple | None = (0.0, 1.0)
+    utileria: list = field(default_factory=list)
+    solido: object = None
+    visible: dict = field(default_factory=dict)
+    movimientos: dict = field(default_factory=dict)
+    otras: dict = field(default_factory=dict)
+
+
+def _eslinga(error=8.3, terminar=5.5, mal=5.0, bien=4.5, sola=8.0) -> _Err:
+    e = _Err(_lista(error, 1.0), _lista(terminar, 2.0), _lista(mal, 3.0), _lista(bien, 4.0), otras={"sola": _lista(sola, 5.0)})
+    vol = lambda X, g: np.array([_giro((1, 0, 0), g * k / len(X), (0, 0, 2.5)) for k in range(len(X))])   # noqa: E731
+    sube = lambda X, g: np.array([_giro((0, 1, 0), -g * k / len(X), (-125, 0, 0)) for k in range(len(X))])   # noqa: E731
+    e.movimientos = {"mal": {"tablon": vol(e.mal, 160.0)}, "bien": {"tablon": sube(e.bien, 4.0)},
+                     "sola": {"tablon": sube(e.otras["sola"], 28.0)}}
+    return e
+
+
+def _amarre(error=20.0, terminar=10.0, uso=2.6) -> _Err:
+    e = _Err(_lista(error, 1.0), _lista(terminar, 2.0), _lista(uso, 3.0), _lista(uso, 4.0))
+    gira = lambda X, g: np.array([_giro((0, 0, 1), g * k / len(X)) for k in range(len(X))])   # noqa: E731
+    e.movimientos = {"mal": {"palo-arriba": gira(e.mal, 18.0)}, "bien": {"palo-arriba": gira(e.bien, 1.0)}}
+    e.visible = {"error": np.linspace(1.0, 3.0, len(e.error)).tolist(), "terminar": np.linspace(3.0, 5.0, len(e.terminar)).tolist()}
+    return e
+
+
+def _tramos(spec, seg=5.0, visible=False) -> list:
+    out = [_Tramo(p.n, "mano", _lista(seg, 10.0 + p.n)) for p in spec.pasos if p.n > 1]
+    out.append(_Tramo(len(spec.pasos), "apretar", _lista(2.0, 30.0)))
+    for t in out:
+        if visible:
+            t.visible = np.linspace(1.0, 2.0, len(t.X)).tolist()
+    return out
+
+
+def _voz(texto: str):
+    return MO.estimada(texto)
+
+
+def test_con_dos_frases_el_uso_empieza_con_lo_que_dice_que_pasa():
+    """La eslinga: «…la uno y la tres: no las abraza, y la tabla gira y se zafa.» es una sola frase.
+    Se corta en los dos puntos: el error se nombra mientras se ata, y lo que pasa espera a que se vea."""
+    spec, err = cargar(ESLINGA), _eslinga()
+    L = _voz(spec.error.voz)
+    hz = MO._horario_errores(spec, err, _tramos(spec), L, 100.0)
+    (t1, f1), (t2, f2), (t3, f3) = hz["frases"]
+    assert f1.texto.endswith("la uno y la tres:") and f2.texto == "no las abraza, y la tabla gira y se zafa." and f3.texto.startswith("Pásalo")
+    assert t1 == pytest.approx(100.0 + MO.VOZ_CAPITULO) and t2 + MO._ultima_clausula(f2) == pytest.approx(hz["tC"] + MO.ANTES_DE_MOVER)
+    # El atado se acelera para durar lo que dura nombrarlo, hasta VEL_ERROR, y el terminado va corto.
+    assert 1.0 < hz["vA"] <= MO.VEL_ERROR and hz["dA"] == pytest.approx((len(err.error) - 1) / FPS / hz["vA"])
+    assert hz["tB"] >= hz["tA"] + hz["dA"] and hz["tB"] + hz["dB"] == pytest.approx(hz["tC"])
+    assert hz["dB"] < MO.TERMINAR_RAPIDO + 1.0 and t2 >= t1 + MO._fin_palabras(f1)
+    # La última, con el paso correcto: después de la falla, y no encima de ella.
+    planos = dict(hz["planos"])
+    assert t3 > planos["correcto"] and planos["bien"] > t3 + MO._fin_palabras(f3)
+    assert planos["correcto"] >= hz["tC"] + hz["reloj"]["mal"].dura + MO.PAUSA_FALLA - 1e-6
+    # Vuelve atrás, como en el as de guía.
+    assert hz["tE"] > hz["tD0"] and not hz["rehecho"]
+    # Con un atado corto no se acelera.
+    corto = MO._horario_errores(spec, _eslinga(error=2.0), _tramos(spec), L, 100.0)
+    assert corto["vA"] == 1.0 and [f.texto for _, f in corto["frases"]] == [f1.texto, f2.texto, f3.texto]
+
+
+def test_un_error_de_dos_frases_se_corta_donde_dice_lo_que_pasa():
+    corta = lambda texto: [f.texto for f in MO._en_tres(MO.frases(_voz(texto)))]   # noqa: E731
+    assert corta("El error es ese: se suelta, y cae. Hazlo bien.") == ["El error es ese:", "se suelta, y cae.", "Hazlo bien."]
+    assert corta("Si lo dejas flojo, se corre, y cae. Hazlo bien.") == ["Si lo dejas flojo, se corre,", "y cae.", "Hazlo bien."]
+    # Sin dónde cortar, o con una frase o tres, tal cual.
+    assert corta("El error es ese. Hazlo bien.") == ["El error es ese.", "Hazlo bien."]
+    assert corta("Uno: dos.") == ["Uno: dos."] and corta("Uno: a. Dos. Tres.") == ["Uno: a.", "Dos.", "Tres."]
+    # Cada pedazo conserva su tiempo: entre los dos suman la frase entera.
+    L = MO.frases(_voz("El error es ese: se suelta, y cae. Hazlo bien."))[0]
+    a, b = MO._en_tres([L, L])[:2]
+    assert a.segundos + b.segundos == pytest.approx(L.segundos) and b.palabras[0].inicio > 0
+
+
+def test_el_amarre_flojo_se_ata_en_una_sola_camara_rapida_y_se_rehace():
+    spec, err = cargar(AMARRE), _amarre()
+    tramos = _tramos(spec, visible=True)
+    hz = MO._horario_errores(spec, err, tramos, _voz(spec.error.voz), 100.0)
+    # Todo el amarre flojo, en ATAR_PLANTILLA s, y la ✗ al terminarlo, no antes.
+    assert hz["dA"] + hz["dB"] == pytest.approx(MO.ATAR_PLANTILLA) and hz["tB"] == pytest.approx(hz["tA"] + hz["dA"])
+    x, ok = hz["tarjetas"]
+    assert hz["tA"] + MO.ATAR_PLANTILLA - 0.41 <= x["desde"] < hz["tC"] and x["titulo"] == spec.error.titulo
+    # «y el palo gira y se corre» cae con el empujón, que va a velocidad real: dura poco.
+    (t1, _), (t2, f2), (t3, f3) = hz["frases"]
+    assert t2 + MO._ultima_clausula(f2) == pytest.approx(hz["tC"] + MO.ANTES_DE_MOVER) and hz["vU"] == 1.0
+    # No hay vuelta atrás: se corta al bien hecho, que se rehace desde las vueltas hasta el apretado.
+    planos = dict(hz["planos"])
+    assert hz["rehecho"] and hz["tE"] == hz["tD0"] and planos["mal"] == pytest.approx(hz["tC"])
+    assert planos["correcto"] >= hz["tC"] + 2.6 + MO.PAUSA_FALLA - 1e-6 and t3 > planos["correcto"]
+    assert MO.REHACER[0] <= hz["dE"] <= MO.REHACER[1]
+    assert [(x_.n, x_.modo) for x_, _ in hz["correcto"]] == [(n, "mano") for n in range(3, 8)] + [(7, "apretar")]
+    # Los pasos en que se tira fuerte (completar las vueltas y los ahorcados) van más despacio.
+    assert [w for _, w in hz["correcto"]] == [MO.PESO_SERIE, 1.0, MO.PESO_SERIE, 1.0, 1.0, 1.0]
+    fines = MO._tiempo_rehacer(hz["correcto"])
+    assert fines[-1] == pytest.approx(1.0) and np.all(np.diff(fines) > 0)
+    assert ok["si"] and ok["desde"] == pytest.approx(hz["tE"] + hz["dE"] - 0.2, abs=1e-3) and ok["hasta"] < hz["fin"]
+
+
+def _con_espera(err, pieza: str, nombre: str, espera: int) -> None:
+    """La misma pieza con `espera` cuadros quietos al comienzo: las manos recogen la cuerda floja."""
+    X, M = MO._piezas_de(err, pieza), err.movimientos[pieza][nombre]
+    X[:] = [X[0]] * espera + list(X)
+    err.movimientos[pieza][nombre] = np.concatenate([np.repeat(M[:1], espera, axis=0), M])
+
+
+def _cuando_se_mueve(spec, matrices, nombre: str) -> int:
+    P0 = CV.esquinas(spec, matrices[0], nombre)
+    return next(i for i, M in enumerate(matrices)
+                if np.linalg.norm(CV.esquinas(spec, M, nombre) - P0, axis=1).max() > MO.MUEVE_CUERPO)
+
+
+def test_el_uso_se_ve_desde_un_poco_antes_de_que_algo_se_mueva():
+    """En la eslinga con el error, las manos recogen cuerda 3 s antes de que la tabla se mueva: sin esto, la
+    voz dice que se voltea y en la imagen no pasa nada."""
+    spec = cargar(ESLINGA)
+    L = _voz(spec.error.voz)
+    sin, con = _eslinga(), _eslinga()
+    for pieza, n in (("mal", 180), ("bien", 60), ("sola", 120)):
+        _con_espera(con, pieza, "tablon", n)
+    a, b = (MO._horario_errores(spec, e, _tramos(spec), L, 100.0) for e in (sin, con))
+    for p in ("mal", "bien"):
+        k = _cuando_se_mueve(spec, con.movimientos[p]["tablon"], "tablon")
+        assert b["reloj"][p].q(0.0) == pytest.approx(max(0.0, k - MO.ANTES_DE_MOVER * FPS * b["vU"])) and b["reloj"][p].q(0.0) > 0
+        assert b["reloj"][p].dura == pytest.approx((len(MO._piezas_de(con, p)) - 1 - b["reloj"][p].q(0.0)) / FPS / b["vU"])
+    # La espera no alarga el video: solo se ve el último poco de ella.
+    assert b["fin"] - a["fin"] <= 2 * MO.ANTES_DE_MOVER + 1e-6
+    # Y la cláusula empieza cuando la tabla se mueve.
+    t1, f1 = b["frases"][1]
+    i, j = _rango(b, "mal")
+    C = _cuadros(ESLINGA, con, b, "mal", i, j)
+    mueve = _cuando_se_mueve(spec, [c.cuerpos["tablon"] for c in C], "tablon")
+    assert (i + mueve) / FPS == pytest.approx(t1 + MO._ultima_clausula(f1), abs=0.06)
+    # El otro error, igual.
+    o, _ = _otros(spec, con)
+    hz = o["horarios"]["otro-1"]
+    k = _cuando_se_mueve(spec, con.movimientos["sola"]["tablon"], "tablon")
+    assert hz["reloj"].q(0.0) == pytest.approx(k - MO.ANTES_DE_MOVER * FPS * MO.VEL_FALLA) and hz["reloj"].q(0.0) > 0
+    # Y tampoco se alarga: dura lo que se ve.
+    sin_espera, _ = _otros(spec, sin)
+    assert o["fin"] - sin_espera["fin"] <= MO.ANTES_DE_MOVER + 1e-6
+
+
+def _que_se_zafa(sube=180, gira=125, espera=65, cae=10, canto=94) -> _Err:
+    """La eslinga con el error como la da el motor: las manos recogen cuerda, la tabla sube y gira 90°, espera
+    arriba, cae en 0,17 s y queda de canto sobre la mesa."""
+    e = _eslinga()
+    n0 = 170
+    total = n0 + sube + espera + cae + canto
+    alto = np.interp(np.arange(total), [0, n0, n0 + sube, n0 + sube + espera, n0 + sube + espera + cae], [0, 0, 7.2, 7.0, 0.0])
+    giro = np.interp(np.arange(total), [0, n0 + sube - gira, n0 + sube], [0, 0, 90.0])
+    e.mal = [_cuerda(z=3.0) for _ in range(total)]
+    e.movimientos["mal"] = {"tablon": np.array([_giro((0, 1, 0), -a, (-125, 0, 1.0)) @ _giro((1, 0, 0), g, (0, 0, 2.5))
+                                                for a, g in zip(alto, giro)])}
+    # De canto, la tabla (12 × 3) se apoya con su borde en la mesa: sube lo que le falta.
+    for k, M in enumerate(e.movimientos["mal"]["tablon"]):
+        falta = 1.0 - CV.esquinas(cargar(ESLINGA), M, "tablon", CV.CERCA_PUNTA)[:, 2].min()
+        if falta > 0:
+            M[2, 3] += falta
+    return e
+
+
+def test_el_corte_cae_cuando_la_tabla_toca_la_mesa():
+    """Gabriel, 30 nov: la falla de la eslinga termina cuando la tabla que se zafa toca la mesa, y no con ella
+    parada de canto."""
+    spec, err = cargar(ESLINGA), _que_se_zafa()
+    gira, cae, toca = MO._caida(spec, err.movimientos["mal"])
+    assert 340 <= gira <= 352 and 412 <= cae <= 417 and cae + 4 <= toca <= 426
+    z = lambda k: CV.esquinas(spec, err.movimientos["mal"]["tablon"][k], "tablon", CV.CERCA_PUNTA)[:, 2].min()   # noqa: E731
+    assert z(toca) <= z(0) + 0.3 < z(toca - 1) and z(cae) > z(0) + CAE_MIN
+    hz = MO._horario_errores(spec, err, _tramos(spec), _voz(spec.error.voz), 100.0)
+    planos, r = dict(hz["planos"]), hz["reloj"]["mal"]
+    assert r.cae and r.q(r.dura) == toca and not hz["reloj"]["bien"].cae
+    # El plano termina ahí, sin pausa.
+    assert hz["tC"] + r.dura < planos["correcto"] <= hz["tC"] + r.dura + 2 / 30 + 1e-9
+    # La cláusula termina cuando toca: «gira» cae con el giro y «se zafa», con la cuerda que sale.
+    t2, f2 = hz["frases"][1]
+    assert f2.texto == "no las abraza, y la tabla gira y se zafa." and t2 + MO._fin_palabras(f2) == pytest.approx(hz["tC"] + r.dura - MO.ANTES_DE_TOCAR)
+    en = lambda q: hz["tC"] + float(np.interp(q, r.ks, r.ts))   # noqa: E731
+    palabra = {p.texto.strip(",."): t2 + p.inicio for p in f2.palabras}
+    assert en(170 + 180 - 125) < palabra["gira"] < en(cae) and palabra["zafa"] > en(gira)
+    assert palabra["zafa"] < en(cae) < t2 + f2.palabras[-1].fin              # la cuerda sale mientras se dice «zafa»
+    # Sin cámara lenta (Gabriel, 30 nov: «No, a velocidad real»): desde poco antes de que salga hasta que toca, a
+    # su velocidad. Y la espera de antes dura menos que de verdad.
+    assert en(toca) - en(cae - MO.ANTES_DE_CAER) == pytest.approx((toca - cae + MO.ANTES_DE_CAER) / FPS)
+    assert (np.diff(r.ks) / np.diff(r.ts) / FPS).min() >= 1.0 - 1e-9 and r.suelta == pytest.approx(en(cae - MO.ANTES_DE_CAER) - hz["tC"])
+    assert MO._se_suelta(r, 10.0) == pytest.approx(10.0 + r.suelta)
+    assert MO._se_suelta(hz["reloj"]["bien"], 10.0) is None and MO._se_suelta(None, 10.0) is None
+    # Y el plano de otro error que cayera también lo diría.
+    err.otras["sola"], err.movimientos["sola"] = err.mal, err.movimientos["mal"]
+    o, _ = _otros(spec, err)
+    (p,) = [x for x in o["planos"] if x[2].get("clave") == "otro-1"]
+    assert p[2]["suelta"] == pytest.approx(o["horarios"]["otro-1"]["tM"] + o["horarios"]["otro-1"]["reloj"].suelta)
+    assert en(cae - 30) - en(gira) < (cae - 30 - gira) / FPS
+    # Sin saltos: el reloj siempre avanza, y de un cuadro al otro la velocidad no cambia de golpe (con la cuerda
+    # a 10 d/s, sería un brinco).
+    v = np.diff(r.ks) / np.diff(r.ts) / FPS
+    assert (v > 0).all() and np.abs(np.diff(v)).max() < 0.2
+
+
+CAE_MIN = 3.0
+
+
+def test_el_ultimo_cuadro_de_la_falla_es_el_del_golpe(monkeypatch):
+    """A 30 y a 60, empiece donde empiece: antes, el último cuadro era el anterior al golpe, con la tabla todavía
+    en el aire. Y no se queda en el golpe: tres cuadros a 60, como mucho (0,05 s)."""
+    spec, err = cargar(ESLINGA), _que_se_zafa()
+    _, _, toca = MO._caida(spec, err.movimientos["mal"])
+    z = lambda M: CV.esquinas(spec, M, "tablon", CV.CERCA_PUNTA)[:, 2].min()   # noqa: E731
+    assert z(err.movimientos["mal"]["tablon"][toca]) <= z(err.movimientos["mal"]["tablon"][0]) + 0.3
+    # El reloj de cada uso no depende de cuándo empieza: se arma una vez.
+    relojes = {p: MO._reloj_del_uso(spec, err, p, MO.VEL_FALLA) for p in ("mal", "bien")}
+    monkeypatch.setattr(MO, "_reloj_del_uso", lambda s, e, p, vU, f=60.0: relojes[p])
+    tramos, voz = _tramos(spec), _voz(spec.error.voz)
+    for t0 in (100.0, 100.007, 100.013, 100.021, 100.029, 63.4567):
+        hz = MO._horario_errores(spec, err, tramos, voz, t0)
+        planos = dict(hz["planos"])
+        for fps in (30, 60):
+            a, b = int(round(planos["mal"] * fps)), int(round(planos["correcto"] * fps))     # como los pone el montaje
+            q = [relojes["mal"].q(max(0.0, (a + j) / fps - hz["tC"])) for j in range(b - a)]
+            assert q[-1] == toca, (t0, fps)
+            assert 1 <= sum(x == toca for x in q) <= max(1, fps // 20), (t0, fps)
+
+
+def test_la_tabla_que_se_zafa_se_apoya_en_la_mesa():
+    """T21e: en el motor las esquinas descansan a 0,99 d de la mesa, con lugar para la cuerda por debajo; al caer
+    sin ella, la tabla flotaba. Baja desde que la cuerda ya no la abraza hasta el golpe, y nada más."""
+    from nudos import fallas as F
+    spec, err = cargar(ESLINGA), _que_se_zafa()
+    M = err.movimientos["mal"]["tablon"]
+    antes = M.copy()
+    _, cae, toca = MO._caida(spec, err.movimientos["mal"])
+    tab = F.tabla(spec.anfitrion).tab
+    # La cuerda da una vuelta a la tabla, en su marco, hasta `sale`; desde ahí, ninguna.
+    sale = cae + 5
+    a = np.linspace(0, 2 * np.pi, 40)
+    vuelta_ = np.column_stack([np.zeros(40), 8 * np.cos(a), tab.zc + 8 * np.sin(a)])
+    X = [vuelta_ @ m[:3, :3].T + m[:3, 3] if k < sale else vuelta_[:2] @ m[:3, :3].T + m[:3, 3] for k, m in enumerate(M)]
+    assert abs(F.abraza(X[sale - 1], M[sale - 1], tab)) > 0.9 and abs(F.abraza(X[sale], M[sale], tab)) < F.ZAFADA
+    V = CV.al_zafarse(spec, X, M, cae, toca)
+    baja = M[:, 2, 3] - V[:, 2, 3]
+    assert np.allclose(baja[:sale + 1], 0.0) and np.allclose(baja[toca:], 0.99)
+    assert np.allclose(baja[sale:toca + 1], 0.99 * np.arange(toca - sale + 1) / (toca - sale))
+    R = np.array(V)
+    R[:, 2, 3] = M[:, 2, 3]
+    assert np.array_equal(R, M) and np.array_equal(M, antes)             # solo su altura, y la pieza no cambia
+    # Quieta, se apoya en la mesa (z = 0), sin entrar en ella más de 0,05 d.
+    assert abs(CV.esquinas(spec, V[-1], "tablon")[:, 2].min()) < 0.05
+    # Si la cuerda no la suelta, no baja.
+    assert np.array_equal(CV.al_zafarse(spec, [vuelta_ @ m[:3, :3].T + m[:3, 3] for m in M], M, cae, toca), M)
+
+
+def test_en_el_video_la_tabla_que_cae_termina_en_la_mesa_y_el_uso_bien_hecho_no_cambia():
+    spec, err = cargar(ESLINGA), _que_se_zafa()
+    hz = MO._horario_errores(spec, err, _tramos(spec), _voz(spec.error.voz), 100.0)
+    a, b = _rango(hz, "mal")
+    L = _cuadros(ESLINGA, err, hz, "mal", a, b)
+    z = [CV.esquinas(spec, c.cuerpos["tablon"], "tablon", CV.CERCA_PUNTA)[:, 2].min() for c in (L[0], L[-1])]
+    assert z[0] == pytest.approx(1.0, abs=0.05) and abs(z[1]) < 0.1
+    # La cuerda se oye donde la puso el motor: el foley no cambia.
+    _, _, toca = MO._caida(spec, err.movimientos["mal"])
+    assert np.allclose(L[-1].para_oir["tablon"], err.movimientos["mal"]["tablon"][toca])
+    assert np.allclose(L[0].para_oir["tablon"], L[0].cuerpos["tablon"])
+    a, b = _rango(hz, "bien")
+    c = _cuadros(ESLINGA, err, hz, "bien", a, b)[-1]
+    assert np.allclose(c.cuerpos["tablon"], err.movimientos["bien"]["tablon"][-1]) and c.en_el_motor is None
+    assert c.para_oir is c.cuerpos
+
+
+def test_ninguna_falla_lleva_camara_lenta():
+    """Gabriel, 30 nov: «No, a velocidad real»."""
+    for spec, e, piezas in ((cargar(ESLINGA), _que_se_zafa(), ("mal", "bien", "sola")), (cargar(AMARRE), _amarre(), ("mal", "bien"))):
+        for p in piezas:
+            r = MO._reloj_del_uso(spec, e, p, MO._vel_uso(e, (p,) if p == "sola" else ("mal", "bien")))
+            assert (np.diff(r.ks) / np.diff(r.ts) / FPS).min() >= 1.0 - 1e-9, (spec.slug, p)
+    assert min(MO.VEL_FALLA, MO.VEL_ESPERA, MO.VEL_VUELTA, MO.VEL_ERROR, MO.REEL_VEL_ERROR, *MO.VEL_CORRECTO) >= 1.0
+
+
+def test_la_cuerda_que_se_suelta_va_fuera_de_la_cuenta_y_dicho(monkeypatch):
+    """El brinco de la cuerda al salir de la punta es de verdad: no cuenta en su plano, pero la calidad lo dice."""
+    from types import SimpleNamespace
+    fps, n, k = 60, 60, 44
+    X = [_cuerda(z=3.0) + [0.0, 0.0, 0.01 * i] for i in range(n)]
+    for i in range(k + 3, n):
+        X[i] = X[i] + [0.0, 0.0, 0.4]                       # un salto de 0,4 d: 1440 d/s²
+    cs = [SimpleNamespace(X=x, fase="usar", visible=None, camara={"pos": [0, 0, i * 0.1], "target": [0, 0, 0]}, zoom=1.0)
+          for i, x in enumerate(X)]
+
+    def montaje(suelta):
+        pasos, uso = MO.Plano("paso", "estudio", "pasos", 0, n), MO.Plano("errores", "estudio", "anima", n, 2 * n, suelta=suelta)
+        return SimpleNamespace(planos=[pasos, uso], cuadros=[*cs[:1] * n, *cs], fps=fps, duracion=2.0, capitulos=[], h=0.2)
+    monkeypatch.setattr(MO, "camara_por_plano", lambda m: {})
+    monkeypatch.setattr(MO, "voces_disponibles", lambda p: {})
+    modelo = SimpleNamespace(spec=cargar(ESLINGA))
+    for suelta, brincos, fuera in ((n + k, 0, 1), (None, 1, None)):
+        monkeypatch.setattr(MO, "montar", lambda *a, **kw: montaje(suelta))
+        (e,) = MO.calidad(modelo, [])["errores"].values()
+        assert e["brincos"] == brincos
+        assert (e.get("fuera") or {}).get("brincos") == fuera
+        if fuera:
+            f = e["fuera"]
+            assert f["cuadros"] == n - k and f["desde"] == pytest.approx((n + k) / fps, abs=0.01)
+            assert f["aceleracion"]["max"] > 1000 and "cuerda que sale" in f["razon"] and "Gabriel" in f["razon"]
+
+
+def test_lo_que_no_cae_va_parejo_hasta_el_final():
+    spec = cargar(ESLINGA)
+    e = _eslinga()
+    for p in ("bien", "sola"):
+        assert MO._caida(spec, e.movimientos[p]) is None
+    amarre = _amarre()
+    for p in ("mal", "bien"):
+        assert MO._caida(cargar(AMARRE), amarre.movimientos[p]) is None
+    assert MO._caida(spec, None) is None
+    r = MO._reloj_del_uso(cargar(AMARRE), amarre, "mal", 1.0)
+    assert not r.cae and r.q(0.0) == 0.0 and r.dura == pytest.approx((len(amarre.mal) - 1) / FPS) and r.q(99.0) == len(amarre.mal) - 1
+    assert r.q(1.0) == pytest.approx(60.0)
+
+
+def test_el_bien_hecho_que_no_se_mueve_se_ve_desde_el_mismo_empujon():
+    spec, e = cargar(AMARRE), _amarre()
+    e.movimientos["bien"]["palo-arriba"] = np.repeat(np.eye(4)[None], len(e.bien), axis=0)
+    for p in ("mal", "bien"):
+        _con_espera(e, p, "palo-arriba", 90)
+    hz = MO._horario_errores(spec, e, _tramos(spec, visible=True), _voz(spec.error.voz), 100.0)
+    assert hz["reloj"]["bien"].q(0.0) == hz["reloj"]["mal"].q(0.0) > 0
+    # Sin cuerpos, entero: el as de guía no cambia.
+    assert MO._desde_que_se_mueve(cargar("as-de-guia"), _Err([], [], _lista(6), _lista(3)), "mal", 1.5) == 0.0
+
+
+def test_el_as_de_guia_sigue_como_lo_aprobo_gabriel():
+    spec = cargar("as-de-guia")
+    err = _Err(_lista(4.2), _lista(20.0), _lista(6.0), _lista(3.3), solido={"x": 0.0, "y": 0.0, "radio": 2.0, "alto": 6.0})
+    hz = MO._horario_errores(spec, err, _tramos(spec), _voz(spec.error.voz), 100.0)
+    assert hz["vA"] == 1.0 and hz["vU"] == MO.VEL_FALLA and not hz["rehecho"] and hz["dB"] >= MO.TERMINAR_RAPIDO - 1e-9
+    assert hz["dA"] == pytest.approx(4.2) and hz["tE"] - hz["tD0"] == pytest.approx(4.2 / MO.VEL_VUELTA)
+    assert MO._con_que_se_usa(spec, err, "mal") == {"utileria": []} and MO._con_que_se_usa(spec, err, "error") == {"utileria": None}
+
+
+def test_el_reel_del_amarre_cabe_y_no_vuelve_atras():
+    spec, err = cargar(AMARRE), _amarre()
+    L = _voz("El error más común: el amarre flojo.")
+    hz = MO._horario_errores_reel(spec, err, _tramos(spec, visible=True), L, 50.0)
+    assert hz["rehecho"] and hz["tE"] == hz["tD0"] and hz["fin"] - 50.0 < 8.0
+    assert hz["tB"] == pytest.approx(hz["tA"] + hz["dA"]) and hz["tarjetas"][0]["desde"] >= hz["tB"] + hz["dB"] - 0.41
+    assert hz["voz"] + MO._fin_palabras(L) <= dict(hz["planos"])["correcto"]
+    # La eslinga, como el as de guía.
+    e = MO._horario_errores_reel(cargar(ESLINGA), _eslinga(), _tramos(cargar(ESLINGA)), L, 50.0)
+    assert not e["rehecho"] and e["tE"] > e["tD0"] and e["vA"] == MO.REEL_VEL_ERROR
+
+
+# --------------------------------------------------------------------------
+# Los otros errores
+# --------------------------------------------------------------------------
+def test_cada_otro_error_se_muestra_como_le_toca():
+    eslinga, amarre = cargar(ESLINGA), cargar(AMARRE)
+    sola = eslinga.error.otros[0]
+    assert MO._modo_de_otro(eslinga, sola, _eslinga()) == ("falla", "sola")
+    # Sin los cuadros del motor, su hueco.
+    assert MO._modo_de_otro(eslinga, sola, None) == MO._modo_de_otro(eslinga, sola, _amarre()) == ("hueco", None)
+    # La variante que no lleva falla se ve quieta, con motor o sin él.
+    fuera = amarre.error.otros[0]
+    assert fuera.uso == "ninguno" and MO._modo_de_otro(amarre, fuera, None) == ("quieta", None)
+    assert MO._modo_de_otro(amarre, fuera, _amarre()) == ("quieta", None)
+    assert MO._modo_de_otro(amarre, replace(fuera, variante=None), None) == ("hueco", None)
+    # Y uno que dice que no lleva falla, sin una variante que mostrar, también.
+    assert MO._modo_de_otro(eslinga, replace(sola, uso="ninguno"), _eslinga()) == ("hueco", None)
+
+
+def _otros(spec, err, tt=200.0, variante=None):
+    claves = [f"otro-{i}" for i in range(1, len(spec.error.otros) + 1)]
+    voces = {c: _voz(o.voz) for c, o in zip(claves, spec.error.otros)}
+    return MO._otros_errores(spec, err, claves, voces, variante or (lambda v: SimpleNamespace(n=5)), tt, tt - 1.0), voces
+
+
+def test_la_tabla_se_inclina_cuando_lo_dice_la_voz():
+    spec, err = cargar(ESLINGA), _eslinga()
+    o, _ = _otros(spec, err)
+    (desde, tipo, kw), = o["planos"]
+    assert (desde, tipo, kw["clave"], kw["cuerpos"]) == (200.0, "anima", "otro-1", True)
+    assert [m["cuerpo"] for m in kw["utileria"]] == ["tablon", "tablon"]
+    hz = o["horarios"]["otro-1"]
+    (t1, _, f1), (t2, _, f2) = o["dichos"]
+    # Empieza a moverse con «la tabla se inclina» (después de los dos puntos), y lo que hay que hacer va después.
+    assert hz["tM"] == pytest.approx(t1 + MO._despues_de_dos_puntos(f1) - MO.ANTES_DE_MOVER) and hz["pieza"] == "sola"
+    assert f1.texto.split(": ")[1].startswith("la tabla se inclina") and f2.texto.startswith("Ata una")
+    mueve = (len(err.otras["sola"]) - 1) / FPS / MO.VEL_FALLA
+    assert t2 >= hz["tM"] + mueve - 1e-6 and t2 >= t1 + MO._fin_palabras(f1)
+    assert o["fin"] >= t2 + MO._fin_palabras(f2) and o["ultima_voz"] == pytest.approx(t2 + MO._fin_palabras(f2))
+    (x,) = o["tarjetas"]
+    assert x["mono"] == "Otro error" and not x.get("si") and x["hasta"] < o["fin"]
+
+
+def test_la_variante_quieta_lleva_la_x_y_despues_el_paso_correcto():
+    spec = cargar(AMARRE)
+    pedidas = []
+    o, _ = _otros(spec, _amarre(), variante=lambda v: pedidas.append(v) or SimpleNamespace(n=5))
+    assert pedidas == ["ahorcados-por-fuera"] and o["poses"]["otro-1"].n == 5
+    assert [(t, kw["clave"]) for _, t, kw in o["planos"]] == [("quieto", "otro-1"), ("quieto", "otro-1-bien")]
+    x, ok = o["tarjetas"]
+    corte = o["planos"][1][0]
+    # La ✗ mientras se cuenta y la ✓, con el título del paso, desde que se dice qué hacer.
+    assert not x.get("si") and x["hasta"] < corte < ok["desde"] and ok["si"] and ok["titulo"] == spec.pasos[4].titulo
+    ultima = o["dichos"][-1]
+    assert ultima[2].texto.startswith("Pásalos") and corte < ultima[0] < corte + 0.3
+    assert all(t + MO._fin_palabras(L) < corte for t, _, L in o["dichos"][:-1])
+    assert o["fin"] - corte >= MO.CALLA_QUIETA and all("pendiente" not in kw for _, _, kw in o["planos"])
+
+
+def test_los_que_el_motor_no_tiene_van_con_su_hueco_y_ninguno_pisa_al_otro():
+    spec = cargar(ESLINGA)
+    spec = replace(spec, error=replace(spec.error, otros=tuple(spec.error.otros) * 3))
+    o, voces = _otros(spec, None)
+    n = len(spec.error.otros)
+    assert n == 3
+    assert [kw["clave"] for _, _, kw in o["planos"]] == [f"hueco-otro-{i}" for i in range(1, n + 1)]
+    assert all(t == "quieto" and kw["pendiente"] for _, t, kw in o["planos"])
+    assert [x["tipo"] for x in o["tarjetas"]] == ["error", "pendiente"] * n
+    fin = 200.0
+    for (desde, _, _), (t, _, L) in zip(o["planos"], o["dichos"]):
+        assert desde == pytest.approx(fin) and t > desde
+        fin = t + L.segundos + 0.9 + MO.ENTRE_TARJETAS
+    assert o["fin"] == pytest.approx(fin) and o["ultima_voz"] < fin
+
+
+# --------------------------------------------------------------------------
+# Los cuadros
+# --------------------------------------------------------------------------
+def _cuadros(slug, err, hz, clave, a, b, visible=True):
+    spec = cargar(slug)
+    modelo = SimpleNamespace(spec=spec)
+    P = {spec.error.paso: SimpleNamespace(resaltado=(2.0, 3.0))}
+
+    def toma(v, polar, az, semi=6.0, nudo=None):
+        return V.toma(np.asarray(v, float), polar, az, 16 / 9, V.FORMATOS["horizontal"]["area"], 30.0)
+
+    return MO._cuadros_errores(clave, a, b, FPS, hz, err, modelo, P, 0.3, toma)
+
+
+def _rango(hz, clave) -> tuple[int, int]:
+    planos = hz["planos"]
+    k = [c for c, _ in planos].index(clave)
+    hasta = planos[k + 1][1] if k + 1 < len(planos) else hz["fin"]
+    return int(round(planos[k][1] * FPS)), int(round(hasta * FPS))
+
+
+def test_en_la_falla_cada_cuadro_lleva_donde_esta_el_cuerpo():
+    spec, err = cargar(ESLINGA), _eslinga()
+    hz = MO._horario_errores(spec, err, _tramos(spec), _voz(spec.error.voz), 100.0)
+    for clave, desde in (("mal", "tC"), ("bien", "tF")):
+        a, b = _rango(hz, clave)
+        L = _cuadros(ESLINGA, err, hz, clave, a, b)
+        M = err.movimientos[clave]["tablon"]
+        assert len(L) == b - a and all(set(c.cuerpos) == {"tablon"} for c in L)
+        # La cuerda y la tabla, en el mismo instante del motor.
+        for j in (0, 40, len(L) - 1):
+            q = min(hz["reloj"][clave].q(0.0) + max(0.0, (a + j) / FPS - hz[desde]) * FPS * hz["vU"], len(M) - 1)
+            assert np.allclose(L[j].cuerpos["tablon"], CV.matrices({"t": M}, q)["t"], atol=1e-9)
+        assert np.allclose(L[-1].cuerpos["tablon"], M[-1])            # y termina quieta
+        assert all(c.fase == "usar" and c.camara is not None for c in L)
+    # Atarlo, terminarlo y corregirlo no mueven ningún cuerpo.
+    for clave in ("error", "correcto"):
+        a, b = _rango(hz, clave)
+        assert all(c.cuerpos is None for c in _cuadros(ESLINGA, err, hz, clave, a, b))
+
+
+def test_la_falla_de_la_tabla_se_mira_mas_de_lado_y_se_ve_entera_la_punta():
+    spec, err = cargar(ESLINGA), _eslinga()
+    hz = MO._horario_errores(spec, err, _tramos(spec), _voz(spec.error.voz), 100.0)
+    tomas = {}
+    for clave in ("mal", "bien"):
+        a, b = _rango(hz, clave)
+        tomas[clave] = _cuadros(ESLINGA, err, hz, clave, a, b)
+    # La misma toma en las dos, para compararlas.
+    assert np.allclose(tomas["mal"][0].camara["pos"], tomas["bien"][0].camara["pos"], atol=0.3)
+    from nudos import camara as K
+    assert K.angulos(tomas["mal"][0].camara)[1] == pytest.approx(MO.POLAR_TABLA, abs=0.05)
+    for clave, L in tomas.items():
+        for c in (L[0], L[len(L) // 2], L[-1]):
+            P = CV.esquinas(spec, c.cuerpos["tablon"], "tablon", CV.CERCA_PUNTA)
+            x = np.array([MO._proyectar(c.camara, p, (1920, 1080)) for p in P])
+            assert (x[:, 0] > -60).all() and (x[:, 0] < 1980).all() and (x[:, 1] > -40).all() and (x[:, 1] < 1120).all()
+
+
+def test_el_flojo_va_en_una_sola_camara_rapida_con_lo_que_se_ve_de_la_cuerda():
+    spec, err = cargar(AMARRE), _amarre()
+    hz = MO._horario_errores(spec, err, _tramos(spec, visible=True), _voz(spec.error.voz), 100.0)
+    a, b = _rango(hz, "error")
+    L = _cuadros(AMARRE, err, hz, "error", a, b)
+    assert all(c.fase == "terminar" and c.cuerpos is None for c in L)      # sin foley: es una cámara rápida
+    # La cuerda visible crece del comienzo del error al final del terminado, sin saltos ni retroceder.
+    v = np.array([c.visible for c in L])
+    assert v[0] == pytest.approx(1.0, abs=0.02) and v[-1] == pytest.approx(5.0) and np.all(np.diff(v) >= -1e-9)
+    assert np.diff(v).max() < 0.06
+    # Primero los cuadros del error, después los del terminado.
+    z = np.array([c.X[0, 2] for c in L])
+    assert z[0] == 1.0 and z[-1] == 2.0 and np.all(np.diff(z) >= 0)
+    # El palo se mueve en la falla; en la mesa, la cuerda se ve entera.
+    a, b = _rango(hz, "mal")
+    M = _cuadros(AMARRE, err, hz, "mal", a, b)
+    assert all(set(c.cuerpos) == {"palo-arriba"} and c.visible is None for c in M)
+    g = [math.degrees(math.atan2(c.cuerpos["palo-arriba"][1, 0], c.cuerpos["palo-arriba"][0, 0])) for c in M]
+    assert g[0] == pytest.approx(0.0, abs=0.2) and max(g) > 17.0 and np.all(np.diff(g) >= -1e-9)
+
+
+def test_en_el_empujon_se_ven_enteros_los_dos_palos():
+    spec, err = cargar(AMARRE), _amarre()
+    hz = MO._horario_errores(spec, err, _tramos(spec, visible=True), _voz(spec.error.voz), 100.0)
+    for clave in ("mal", "bien"):
+        a, b = _rango(hz, clave)
+        L = _cuadros(AMARRE, err, hz, clave, a, b)
+        for c in (L[0], L[len(L) // 2], L[-1]):
+            P = np.vstack([CV.esquinas(spec, c.cuerpos["palo-arriba"], "palo-arriba"), CV.esquinas(spec, None, "palo-abajo")])
+            x = np.array([MO._proyectar(c.camara, p, (1920, 1080)) for p in P])
+            assert (x[:, 0] > 0).all() and (x[:, 0] < 1920).all() and (x[:, 1] > 0).all() and (x[:, 1] < 1080).all()
+            # Y se ven grandes: los dos palos ocupan más de la mitad del alto o del ancho.
+            assert np.ptp(x[:, 0]) > 0.5 * 1920 or np.ptp(x[:, 1]) > 0.5 * 1080
+
+
+def test_al_rehacerlo_pasan_todos_los_tramos_en_orden():
+    spec, err = cargar(AMARRE), _amarre()
+    hz = MO._horario_errores(spec, err, _tramos(spec, visible=True), _voz(spec.error.voz), 100.0)
+    a, b = _rango(hz, "correcto")
+    L = _cuadros(AMARRE, err, hz, "correcto", a, b)
+    z = np.array([c.X[0, 2] for c in L])
+    assert list(dict.fromkeys(z)) == [13.0, 14.0, 15.0, 16.0, 17.0, 30.0] and np.all(np.diff(z) >= 0)
+    # Las vueltas y los ahorcados se llevan la mayor parte del tiempo.
+    series = np.isin(z[: int(hz["dE"] * FPS)], (13.0, 15.0)).mean()
+    assert series > 0.55
+    assert all(c.visible is not None and c.resaltado is None for c in L)
+
+
+def test_otro_error_con_su_falla_encuadra_la_tabla_entera():
+    spec, err = cargar(ESLINGA), _eslinga()
+    o, _ = _otros(spec, err)
+    hz = o["horarios"]["otro-1"]
+    a, b = int(200 * FPS), int(round(o["fin"] * FPS))
+    L = _cuadros(ESLINGA, err, hz, "otro-1", a, b)
+    M = err.movimientos["sola"]["tablon"]
+    assert np.allclose(L[0].cuerpos["tablon"], M[0]) and np.allclose(L[-1].cuerpos["tablon"], M[-1])
+    quietos = [j for j, c in enumerate(L) if np.allclose(c.cuerpos["tablon"], M[0])]
+    assert quietos[-1] == pytest.approx((hz["tM"] - 200.0) * FPS, abs=2)      # no se mueve antes de que lo diga
+    for c in (L[0], L[-1]):
+        x = np.array([MO._proyectar(c.camara, p, (1920, 1080)) for p in CV.esquinas(spec, c.cuerpos["tablon"])])
+        assert (x[:, 0] > -40).all() and (x[:, 0] < 1960).all() and (x[:, 1] > -40).all() and (x[:, 1] < 1120).all()
+
+
+def test_el_que_se_ve_quieto_lleva_la_misma_toma_que_el_bien_hecho():
+    spec = cargar(AMARRE)
+    otra = SimpleNamespace(n=5, puntos=_cuerda(z=1.0), resaltado=(0.0, 2.0))
+    bien = SimpleNamespace(n=5, puntos=_cuerda(z=2.0), resaltado=(1.0, 3.0), visible=4.0)
+    modelo = SimpleNamespace(spec=spec, error=None)
+    toma = lambda X, polar, az, area, semi, pts: V.toma(np.asarray(pts, float), polar, az, 16 / 9, (0.1, 0.1, 0.9, 0.9), 30.0)   # noqa: E731
+    args = (modelo, {5: bien}, _cuerda(), None, _cuerda(), np.zeros(3), {}, 60, FPS, 16 / 9, None, 30.0, 0.2, toma)
+    q, _ = MO._quieto("otro-1", *args, {"otro-1": otra})
+    ok, _ = MO._quieto("otro-1-bien", *args, {"otro-1": otra})
+    assert np.allclose(q.X, otra.puntos) and q.resaltado == otra.resaltado and np.allclose(ok.X, bien.puntos)
+    assert np.allclose(q.camara["pos"], ok.camara["pos"]) and ok.visible == 4.0 and q.visible is None
+
+
+# --------------------------------------------------------------------------
+# El armado
+# --------------------------------------------------------------------------
+def test_en_una_falla_con_cuerpos_no_se_dibuja_el_anfitrion():
+    anf, cuerpos = [{"rol": "madera", "nombre": "anfitrion"}], CV.mallas(cargar(ESLINGA))
+    poste = [{"rol": "madera", "nombre": "poste"}]
+    plano = lambda **kw: MO.Plano("errores", "estudio", "anima", 0, 10, **kw)   # noqa: E731
+    assert AR.mallas_de(anf, plano()) == anf
+    assert AR.mallas_de(anf, plano(utileria=poste)) == anf + poste
+    assert AR.mallas_de(anf, plano(utileria=cuerpos, cuerpos=True)) == cuerpos
+    # Con los cuerpos, otra huella: no comparten render con el mismo cuadro y el anfitrión.
+    assert AR._nombres(plano(utileria=cuerpos, cuerpos=True)) != AR._nombres(plano())
+
+
+def test_dos_cuadros_con_el_cuerpo_en_otro_lugar_no_comparten_render():
+    c = V.Cuadro(_cuerda(), 1, "usar", None)
+    assert AR._base_cuadro("b", c) == "b"
+    g = lambda a: AR._base_cuadro("b", replace(c, cuerpos={"palo-arriba": _giro((0, 0, 1), a)}))   # noqa: E731
+    assert len({"b", g(0.0), g(1.0), g(2.0)}) == 4 and g(1.0) == g(1.0)
+
+
+def test_el_cuadro_que_se_manda_a_blender_lleva_sus_cuerpos(monkeypatch, tmp_path):
+    """Lo que recibe Blender y quien prepara las mallas: la matriz de cada cuerpo en cada cuadro."""
+    import io
+    from concurrent.futures import Future
+
+    from nudos import blender as B
+    M = _giro((0, 0, 1), 7.0)
+    dado = []
+
+    class Grupo:
+        def __init__(self, *a, **k):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def submit(self, f, *a):
+            dado.append(a)
+            fut = Future()
+            fut.set_result(None)
+            return fut
+
+    lotes = []
+
+    class Proceso:
+        def __init__(self, orden, **k):
+            lote = json.loads(Path(orden[orden.index("--lote") + 1]).read_text(encoding="utf-8"))
+            lotes.append((lote, json.loads(Path(lote["escena"]).read_text(encoding="utf-8"))))
+            for t in lote["trabajos"]:
+                Path(t["salida"]).write_bytes(b"png")
+            self.stdout = io.StringIO("".join(f"listo: {k} en 0.1 s\n" for k in range(len(lote["trabajos"]))))
+
+        def poll(self):
+            return None
+
+        def wait(self):
+            return 0
+
+        def kill(self):
+            pass
+
+    monkeypatch.setattr("concurrent.futures.ProcessPoolExecutor", Grupo)
+    monkeypatch.setattr(AR.subprocess, "Popen", Proceso)
+    monkeypatch.setattr(B, "ejecutable", lambda: "blender")
+    cam = V.toma(_cuerda(), 0.7, 0.0, 16 / 9)
+    cuadros = [V.Cuadro(_cuerda(), 1, "usar", None, camara=cam, cuerpos={"palo-arriba": M}),
+               V.Cuadro(_cuerda(), 1, "pausa", None, camara=cam)]
+    pend = [(tmp_path / f"{k}.png", c, cuadros, k, 40.0) for k, c in enumerate(cuadros)]
+    info = {"mesa": {}, "fondo": {}, "luz": {}, "ajustes": {}, "motor": "BLENDER_EEVEE", "aspecto": {}, "estilo": "real",
+            "resaltado": "real-ambar"}
+    ms = CV.mallas(cargar(AMARRE))
+    AR.blender(pend, info, (64, 36), FPS, 8, 0.5, True, ms, lambda *a: None, "prueba")
+    (lote, escena), = lotes
+    assert [m.get("cuerpo") for m in escena["mallas"]] == ["palo-abajo", "palo-arriba"]
+    uno, dos = lote["trabajos"]
+    assert np.allclose(uno["cuerpos"]["palo-arriba"], M) and dos["cuerpos"] == {}
+    assert np.allclose(dado[0][-1]["palo-arriba"], M) and dado[1][-1] is None
+    assert (tmp_path / "0.png").exists()
+
+
+def test_el_guion_de_blender_mueve_cada_cuerpo_por_su_nombre():
+    """render/blender/video.py no se puede correr sin Blender: que pida el nombre que le pone
+    `aspecto.anfitrion` y mueva los objetos con la matriz del cuadro, antes de dibujarlo."""
+    raiz = Path(AR.__file__).resolve().parent.parent / "render" / "blender"
+    video, aspecto = ((raiz / f).read_text(encoding="utf-8") for f in ("video.py", "aspecto.py"))
+    ast.parse(video), ast.parse(aspecto)
+    assert 'ob["cuerpo"] = m["cuerpo"]' in aspecto and "cuerpos.setdefault(ob[\"cuerpo\"], []).append(ob)" in video
+    mueve, dibuja = video.index("ob.matrix_world = Matrix(M)"), video.index("bpy.ops.render.render(write_still=True)")
+    assert video.index('t.get("cuerpos")') < mueve < dibuja and "from mathutils import Matrix" in video
+
+
+def test_el_motor_arma_los_usos_que_el_video_ya_sabe_mostrar():
+    assert set(V.USOS_DEL_MOTOR) == {"tirar-del-firme", *F.USOS}
+    for slug in ("as-de-guia", ESLINGA, AMARRE):
+        assert cargar(slug).error.uso in V.USOS_DEL_MOTOR
+
+
+def test_lo_que_se_oye_de_una_falla_es_la_cuerda_contra_su_cuerpo():
+    ms = CV.mallas(cargar(AMARRE))
+    p = MO.Plano("errores", "estudio", "anima", 0, 10, utileria=ms, cuerpos=True)
+    c = V.Cuadro(_cuerda(), 1, "usar", None, cuerpos={"palo-arriba": np.eye(4)})
+    assert [m["cuerpo"] for m in AR._para_oir([], p, c)] == ["palo-arriba"]
+    # En el marco del cuerpo, y donde lo puso el motor aunque se vea en otro lugar.
+    M = np.eye(4)
+    M[2, 3] = 5.0
+    v = AR._Visto(_cuerda(), "usar", {"pos": [0.0, 0.0, 9.0], "target": [0.0, 0.0, 0.0]})
+    assert np.allclose(AR._oida(v, replace(c, en_el_motor={"palo-arriba": M}))[0], _cuerda() - [0.0, 0.0, 5.0])
+    assert np.allclose(AR._oida(v, c)[0], _cuerda()) and AR._oida(v, replace(c, cuerpos=None))[0] is v.X
+    quieto = MO.Plano("errores", "estudio", "anima", 0, 10)
+    assert AR._para_oir([{"rol": "madera"}], quieto, replace(c, cuerpos=None)) == [{"rol": "madera"}]

@@ -68,9 +68,25 @@ video:
   aplicacion:
     escena: balde-en-el-poste
     titulo: Un balde en el poste
-    voz: >-
-      Cuando la carga tira a lo largo del palo, el ballestrinque doble no resbala: con él
-      cuelgas un balde de un poste parado.
+    voz:
+      - idea: para
+        dice: >-
+          Cuando la carga tira a lo largo del palo, el ballestrinque doble no resbala: con él
+          cuelgas un balde de un poste parado.
+      - idea: hace
+        dice: >-
+          El nudo sujeta la cuerda al poste, y de la cuerda cuelga el balde.
+      - idea: por-que
+        dice: >-
+          Del lado de la carga, la cuerda da dos vueltas, y las dos vueltas pasan por encima del
+          firme. Al tirar a lo largo del poste, aprietan el firme contra la madera.
+      - idea: uso
+        dice: >-
+          El balde se llena, la cuerda tira hacia abajo, y el nudo se queda en su lugar.
+      - idea: cierre
+        dice: >-
+          Eso sí, tira siempre a lo largo del poste y hacia el lado de las dos vueltas: hacia un
+          costado, el nudo se corre.
   # La ficha no tiene «seguridad»: van sus dos primeras precauciones, como en el amarre cuadrado.
   seguridad: >-
     Un cuidado: solo aguanta si tiras a lo largo del poste, hacia el lado de las dos vueltas;

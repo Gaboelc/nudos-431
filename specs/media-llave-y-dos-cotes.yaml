@@ -70,9 +70,23 @@ video:
   aplicacion:
     escena: viento-al-arbol
     titulo: Un viento a un árbol
-    voz: >-
-      Cuando un viento de la tienda de campaña va a un árbol, lo amarras con una media llave y
-      dos cotes: aguanta aunque las ráfagas tiren para todos lados, y después se desata fácil.
+    voz:
+      - idea: para
+        dice: >-
+          Cuando un viento de la tienda de campaña va a un árbol, lo amarras con una media llave y
+          dos cotes: aguanta aunque las ráfagas tiren para todos lados, y después se desata fácil.
+      - idea: hace
+        dice: >-
+          La media llave son las vueltas al árbol, y los dos cotes cierran la cuerda sobre su propio
+          firme.
+      - idea: por-que
+        dice: >-
+          La cuerda da dos vueltas completas al árbol, y esas vueltas aguantan el tirón. Los cotes
+          rodean solo el firme, los dos hacia el mismo lado: por eso no se corren.
+      - idea: uso
+        dice: >-
+          Llega una ráfaga. La tienda se mueve, la cuerda cambia de dirección, y el nudo no se
+          suelta.
   # La ficha no tiene «seguridad»: van sus dos primeras precauciones, como en el amarre cuadrado.
   seguridad: >-
     Un cuidado: deja un chicote de por lo menos un palmo después del segundo cote, porque si es

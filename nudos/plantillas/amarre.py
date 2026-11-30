@@ -42,7 +42,7 @@ class AmarreCuadrado:
     ANFITRION = "cruz"
     # El error común que sabe construir, con el primer hito desde el que se ve.
     # Los ahorcados por encima del palo de arriba, en lugar de entre los palos.
-    VARIANTES = {"ahorcados-por-fuera": "ahorcado-1"}
+    VARIANTES = {"ahorcados-por-fuera": "ahorcado-1", "floja": "vuelta-1"}
     # Hasta el ballestrinque de inicio, la parte larga de la cuerda es su firme y el chicote
     # es el extremo corto, como en el ballestrinque. Desde la primera vuelta se mueve la parte
     # larga y su punta es el chicote.

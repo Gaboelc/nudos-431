@@ -487,22 +487,59 @@ def test_los_cruces_coinciden_con_el_metodo(modelo):
 
 
 def test_el_error_se_construye_como_un_paso_mas(modelo):
-    """El error se relaja y se comprueba como un paso: cumple los mismos límites y, después
-    de relajar, cruza lo que la plantilla escribe para la variante."""
+    """El error (el amarre flojo) se comprueba como un paso: cumple los mismos límites y cruza lo mismo
+    que el bien hecho."""
     e = modelo.error
-    m = e.medidas
-    assert m["penetracion_palos"] <= PENETRACION_MAX
-    assert m["separacion_min"] >= LIMITES["separacion_min"]
-    assert m["curvatura_min"] >= LIMITES["curvatura_min"]
-    assert m["estiramiento_max"] <= LIMITES["estiramiento_max"]
-    assert e.secuencia == e.esperada == numerada(la_cuerda(POR_FUERA).secuencias["ahorcados"])
+    cumple(e)
+    assert e.secuencia == e.esperada == numerada(la_cuerda().secuencias["ahorcados"])
     # Resalta lo mismo que el paso 5: los ahorcados que agrega desde el primero.
     assert 0 < e.resaltado[0] < e.resaltado[1]
 
 
-def test_en_el_error_los_ahorcados_pasan_por_encima_del_palo_de_arriba(modelo):
-    """A los dos lados de las vueltas, la cuerda del error pasa por encima del palo de
-    arriba; la del paso 5 bien hecho, no."""
+def cumple(r):
+    m = r.medidas
+    assert m["penetracion_palos"] <= PENETRACION_MAX
+    assert m["separacion_min"] >= LIMITES["separacion_min"]
+    assert m["curvatura_min"] >= LIMITES["curvatura_min"]
+    assert m["estiramiento_max"] <= LIMITES["estiramiento_max"]
+
+
+def test_el_amarre_flojo_queda_flojo(modelo):
+    """En el error, las vueltas se separan de los palos y una de otra, y los ahorcados se abren; el
+    ballestrinque de inicio y los cruces son los del bien hecho, y la cuerda es más larga."""
+    from nudos.plantillas.floja import _ejes
+    cruz = Cruz(CRUZ)
+    bien, flojo = modelo.pasos[4], modelo.error
+    assert len(flojo.puntos) * flojo.h > 1.08 * len(bien.puntos) * bien.h
+
+    def hueco(r, desde, hasta):
+        """Lo que se separa de los palos, en el medio, un tramo de la cuerda (por su lugar en ella)."""
+        s = np.arange(len(r.puntos)) * r.h
+        X = r.puntos[(s >= desde) & (s <= hasta)]
+        d = []
+        for c, u in _ejes(cruz):
+            v = X - c
+            d.append(np.linalg.norm(v - np.outer(v @ u, u), axis=1))
+        return float(np.median(np.min(d, axis=0)) - cruz.radio - 0.5)
+
+    v0, v1 = modelo.pasos[0].resaltado[1] + 8.0, modelo.pasos[2].resaltado[1]
+    assert hueco(bien, v0, v1) < 0.15
+    assert hueco(flojo, v0, v1 + 12.0) > 0.4
+    # El comienzo no cambia.
+    n = int(modelo.pasos[0].resaltado[1] / flojo.h) - 10
+    assert np.abs(flojo.puntos[:n] - bien.puntos[:n]).max() < 0.4
+    # Los ahorcados, más afuera: lo más lejos que llega la cuerda a los lados del cruce.
+    ancho = lambda r: np.ptp(r.puntos[(np.abs(r.puntos[:, 1]) < 2.0) & (np.abs(r.puntos[:, 0]) < 9.5), 0])   # noqa: E731
+    assert ancho(flojo) > ancho(bien) + 1.0
+
+
+def test_en_la_variante_los_ahorcados_pasan_por_encima_del_palo_de_arriba(modelo):
+    """La variante que va como «otro error»: se construye como un paso más y, a los dos lados de las
+    vueltas, su cuerda pasa por encima del palo de arriba; la del paso 5 bien hecho, no."""
+    from nudos.plantillas.pasos import construir_variante, geometria
+    fuera_ = construir_variante(POR_FUERA, 5, geometria(modelo.spec), "ahorcados", "ahorcado-1")
+    cumple(fuera_)
+    assert fuera_.secuencia == fuera_.esperada == numerada(la_cuerda(POR_FUERA).secuencias["ahorcados"])
     cruz = Cruz(CRUZ)
     X = modelo.pasos[2].puntos   # hasta las vueltas
     sobre = (np.abs(X[:, 1]) < 1.0) & (X[:, 2] > cruz.zt)
@@ -514,7 +551,7 @@ def test_en_el_error_los_ahorcados_pasan_por_encima_del_palo_de_arriba(modelo):
         return bool((fuera & (np.abs(Y[:, 1]) < 1.0) & (Y[:, 2] > cruz.zt)).any())
 
     for signo in (1, -1):
-        assert por_encima(modelo.error, signo), signo
+        assert por_encima(fuera_, signo), signo
         assert not por_encima(modelo.pasos[4], signo), signo
 
 

@@ -68,10 +68,25 @@ video:
   aplicacion:
     escena: viento-a-la-estaca
     titulo: El viento en la estaca
-    voz: >-
-      En la tienda de campaña, el viento ya está anclado a la anilla con un nudo de liberación
-      rápida. En la estaca, lo tensas con un tensor ajustable: lo corres por la cuerda para
-      tensar o aflojar, y cuando la cuerda tira, se traba.
+    voz:
+      - idea: para
+        dice: >-
+          En la tienda de campaña, el viento ya está anclado a la anilla con un nudo de liberación
+          rápida.
+      - idea: hace
+        dice: >-
+          En la estaca, lo tensas con un tensor ajustable: lo corres por la cuerda para tensar o
+          aflojar, y cuando la cuerda tira, se traba.
+      - idea: por-que
+        dice: >-
+          Las vueltas del chicote rodean el firme. Con la cuerda floja resbalan por él, y por eso el
+          nudo se corre. Cuando la tienda tira, lo aprietan y no lo dejan pasar.
+      - idea: uso
+        dice: >-
+          Llega una ráfaga, la tienda tira, y el nudo no se mueve.
+      - idea: cierre
+        dice: >-
+          Y si con la lluvia la cuerda cambia de largo, lo corres otra vez.
   # La ficha no tiene «seguridad»: van sus dos precauciones, como en el amarre cuadrado.
   seguridad: >-
     Un cuidado: con una cuerda lisa o resbalosa, el nudo se puede correr. Antes de dejarlo, tira

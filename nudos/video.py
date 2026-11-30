@@ -199,9 +199,9 @@ def atar(modelo, rehacer: bool = False) -> tuple[list[Tramo], str]:
 # --------------------------------------------------------------------------
 # El error con imagen, atado y usado (T21e), guardado
 # --------------------------------------------------------------------------
-# Los usos que el motor ya arma (nudos/fisica/usar.py: usar_error). Con otro, el video deja el hueco del
-# error sin gastar los minutos de atarlo: la segunda tanda de T21e agrega los suyos.
-USOS_DEL_MOTOR = ("tirar-del-firme",)
+# Los usos que el motor ya arma (nudos/fisica/usar.py: usar_error; con cuerpos que se mueven,
+# nudos/fallas.py). Con otro, el video deja el hueco del error sin gastar los minutos de atarlo.
+USOS_DEL_MOTOR = ("tirar-del-firme", "subir-la-tabla", "empujar")
 
 
 @dataclass
@@ -219,15 +219,25 @@ class Errores:
     utileria: list
     solido: dict | None
     medidas: dict = field(default_factory=dict)
+    # Con el error de una plantilla, hasta dónde se ve la cuerda en cada cuadro de `error` y `terminar`. Con
+    # las fallas de nudos/fallas.py, la matriz de cada cuerpo en cada cuadro: pieza → nombre → (F, 4, 4); y
+    # en `otras`, los cuadros de las de los otros errores, por su id.
+    visible: dict = field(default_factory=dict)
+    movimientos: dict = field(default_factory=dict)
+    otras: dict = field(default_factory=dict)
+
+
+CODIGO_FALLAS = ("nudos/fallas.py", "nudos/fisica/cuerpos.py", "nudos/fisica/acoplado.py")
 
 
 def errores(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = False) -> Errores | None:
     """El error con imagen atado y usado con el motor (`animar_error`, `terminar_con_error` y `falla`
     de nudos/animar.py, de T21e), desde lo guardado si la huella coincide: la de las poses, el error y
     el código del atado (codigo_atar(), que tiene también fisica/usar.py, las manos y los sólidos).
-    None si el nudo no tiene error con imagen o si el motor todavía no lo arma (una plantilla, o un
-    `uso` que no está en USOS_DEL_MOTOR): el video deja su hueco. Atarlo toma unos 20 min en el as
-    de guía; con `solo_guardado`, None si no está guardado (lo que mide `calidad` sin atar)."""
+    None si el nudo no tiene error con imagen o si el motor todavía no lo arma (un `uso` que no está en
+    USOS_DEL_MOTOR): el video deja su hueco. Atarlo toma unos 20 min en el as de guía; con
+    `solo_guardado`, None si no está guardado (lo que mide `calidad` sin atar)."""
+    from . import fallas as con_cuerpos
     from .animar import (animar_error, falla, pasos_con_error, pose_error, poses_atado, poses_con_error,
                          terminar_con_error)
     from .libre import TrazadoError
@@ -240,6 +250,8 @@ def errores(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = Fa
         return None
     P = poses_atado(modelo)
     huella = _huella(*[p.puntos for p in P], E.puntos, str(spec.error), codigo_atar())
+    if spec.error.uso in con_cuerpos.USOS:
+        huella = _huella(huella, _codigo(*CODIGO_FALLAS))
     dest = carpeta_cuadros(spec.slug)
     ruta_npz, ruta_json = dest / "errores.npz", dest / "errores.json"
     piezas = ("error", "terminar", "mal", "bien")
@@ -247,10 +259,13 @@ def errores(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = Fa
         info = json.loads(ruta_json.read_text(encoding="utf-8"))
         if info.get("huella") == huella:
             with np.load(ruta_npz) as z:
-                X = {n: [z[f"{n}{i}"].astype(float) for i in range(info["cuadros"][n])] for n in piezas}
+                X = {n: [z[f"{n}{i}"].astype(float) for i in range(k)] for n, k in info["cuadros"].items()}
+                mov = {n: {c: z[f"{n}-mov-{c}"].astype(float) for c in cs}
+                       for n, cs in info.get("movimientos", {}).items()}
             res = info.get("resaltado")
             return Errores(X["error"], None if res is None else tuple(res), X["terminar"], X["mal"], X["bien"],
-                           info["utileria"], info["solido"], info.get("medidas", {}))
+                           info["utileria"], info["solido"], info.get("medidas", {}), info.get("visible", {}), mov,
+                           {n: x for n, x in X.items() if n not in piezas})
     if solo_guardado:
         return None
     t = time.time()
@@ -259,16 +274,28 @@ def errores(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = Fa
     pasos = pasos_con_error(spec)
     tramos = terminar_con_error(spec, modelo, pasos)
     T = [np.asarray(tramos[0].X[0], float)] + [np.asarray(x, float) for tr in tramos for x in tr.X[1:]]
-    bien, mal = falla(spec, modelo, pasos, terminado=T[-1])
+    visible, otras = {}, {}
+    if e.visible is not None:
+        visible = {"error": list(map(float, e.visible)),
+                   "terminar": [float(tramos[0].visible[0]), *(float(u) for tr in tramos for u in tr.visible[1:])]}
+    if spec.error.uso in con_cuerpos.USOS:
+        bien, mal = con_cuerpos.falla(spec, modelo, T[-1], visible["terminar"][-1] if visible else None)
+        otras = con_cuerpos.otros(spec, modelo)
+    else:
+        bien, mal = falla(spec, modelo, pasos, terminado=T[-1])
     fallas = ([f"error: {f}" for f in e.fallas] + [f"terminado con el error: {f}" for tr in tramos for f in tr.fallas]
-              + [f"uso con el error: {f}" for f in mal.fallas] + [f"uso bien hecho: {f}" for f in bien.fallas])
+              + [f"uso con el error: {f}" for f in mal.fallas] + [f"uso bien hecho: {f}" for f in bien.fallas]
+              + [f"{k}: {f}" for k, u in otras.items() for f in u.fallas])
     if fallas:
         raise VideoError(f"{spec.slug}: el error tiene fallas con el motor:\n  " + "\n  ".join(fallas))
-    X = {"error": e.X, "terminar": T, "mal": mal.X, "bien": bien.X}
+    X = {"error": e.X, "terminar": T, "mal": mal.X, "bien": bien.X} | {k: u.X for k, u in otras.items()}
+    mov = {n: u.movimientos for n, u in (("mal", mal), ("bien", bien), *otras.items()) if u.movimientos}
     dest.mkdir(parents=True, exist_ok=True)
-    np.savez_compressed(ruta_npz, **{f"{n}{i}": np.asarray(x, np.float32) for n in piezas for i, x in enumerate(X[n])})
+    np.savez_compressed(ruta_npz, **{f"{n}{i}": np.asarray(x, np.float32) for n in X for i, x in enumerate(X[n])},
+                        **{f"{n}-mov-{c}": np.asarray(M, np.float32) for n, cs in mov.items() for c, M in cs.items()})
     medidas = {"mal": mal.medidas, "bien": bien.medidas, "segundos": round(time.time() - t, 1)}
-    info = {"huella": huella, "cuadros": {n: len(X[n]) for n in piezas},
+    info = {"huella": huella, "cuadros": {n: len(X[n]) for n in X}, "visible": visible,
+            "movimientos": {n: sorted(cs) for n, cs in mov.items()},
             "resaltado": None if E.resaltado is None else list(E.resaltado),
             "utileria": list(bien.utileria), "solido": None if bien.solido is None else bien.solido.datos(),
             "medidas": medidas}
@@ -281,23 +308,28 @@ def errores(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = Fa
 # --------------------------------------------------------------------------
 # «En la práctica» con el motor (T21e) y la utilería (T22c), guardada
 # --------------------------------------------------------------------------
-CODIGO_PRACTICA = ("nudos/practica.py", "nudos/fisica/tela.py", "nudos/utileria.py", "nudos/diagnostico.py")
+CODIGO_PRACTICA = ("nudos/practica.py", "nudos/utileria.py", "nudos/diagnostico.py")
+# La del toldo y su viento, que es la del as de guía: cambiarlos no vuelve a atar la mesa ni la repisa, y
+# cambiar la utilería no vuelve a atar el toldo (56 min), porque su motor no la usa.
+CODIGO_TOLDO = ("nudos/practica.py", "nudos/diagnostico.py", "nudos/toldo.py", "nudos/fisica/tela.py",
+                "nudos/fisica/viento.py", "nudos/fisica/conjunto.py", "nudos/fisica/acoplado.py")
 
 
-def codigo_practica() -> str:
+def codigo_practica(escena: str | None = None) -> str:
     """La huella del código de «En la práctica»: la del atado (`codigo_atar`: el cierre de nudos/animar.py,
-    con el motor) y la de nudos/practica.py, la tela del motor, los lugares de la utilería y el diagnóstico
-    que usa. No es la del cierre entero de nudos/practica.py: por sus importaciones ese cierre llega al
+    con el motor) y la de nudos/practica.py, los lugares de la utilería y el diagnóstico que usa; la del
+    toldo, CODIGO_TOLDO. No es la del cierre entero de nudos/practica.py: por sus importaciones ese cierre llega al
     video y al montaje, y a las variables de los recursos y de las entradas, y cada cambio del montaje
     volvía a atar «En la práctica» (51 min en el as de guía)."""
-    return _huella(codigo_atar(), _codigo(*CODIGO_PRACTICA))
+    return _huella(codigo_atar(), _codigo(*(CODIGO_TOLDO if escena == "toldo" else CODIGO_PRACTICA)))
 
 
 def practica(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = False) -> dict | None:
     """«En la práctica» de un nudo atada con el motor (`practica.aplicacion`, de T21e), desde lo
     guardado si la huella coincide, como la lee la utilería de T22c (`utileria.cargar_aplicacion`):
     en el árbol (el as de guía), la cuerda en cada cuadro (`X`, en el mundo y a 60 por segundo), las
-    fases, el nodo del prusik, `hacia`, el tronco (`solido`) y el toldo (`deformables`); en la mesa (el
+    fases, los nodos de los prusiks, `hacia`, el tronco (`solido`), el toldo (`deformables`) y la cumbrera y
+    las cuerdas de los lados (`cuerdas`); en la mesa (el
     amarre cuadrado), los cuadros del amarre de la pata explicada (`X` y `visible`), las juntas, los
     movimientos de la utilería y los cuadros de la escena (`cuadros_escena`). None si su escena todavía
     no tiene «En la práctica» con la utilería (practica.PRACTICAS y utileria.LUGAR_DE): el video deja
@@ -305,14 +337,19 @@ def practica(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = F
     guardada."""
     from . import practica as PR
     from . import prueba_falla as PF
+    from . import repisa as RP
     from . import utileria as U
     from .animar import poses_atado
     spec = modelo.spec
     ap = spec.video.aplicacion if spec.video is not None else None
-    if ap is None or ap.escena not in PR.PRACTICAS or spec.slug not in U.LUGAR_DE:
+    repisa = ap is not None and ap.escena in RP.PRACTICAS
+    if ap is None or not (repisa or ap.escena in PR.PRACTICAS) or spec.slug not in U.LUGAR_DE:
         return None
     P = poses_atado(modelo)
-    huella = _huella(*[p.puntos for p in P], str(ap), codigo_practica())
+    # De la aplicación, solo la escena: la voz y el título no cambian lo que hace el motor, y con ellos en la
+    # huella cambiar una palabra volvía a atarla (51 min en el as de guía).
+    huella = _huella(*[p.puntos for p in P], ap.escena, codigo_practica(ap.escena),
+                     *([_codigo("nudos/repisa.py")] if repisa else []))
     dest = carpeta_cuadros(spec.slug)
     carpeta = dest / "practica"
     ruta_huella = carpeta / "huella.txt"
@@ -323,7 +360,7 @@ def practica(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = F
         return None
     t = time.time()
     aviso(f"  {spec.slug}: atando «En la práctica» con el motor (cerca de una hora)")
-    p = PR.aplicacion(spec, modelo)
+    p = RP.PRACTICAS[ap.escena](spec, modelo, aviso) if repisa else PR.aplicacion(spec, modelo)
     if p.fallas:
         raise VideoError(f"{spec.slug}: «En la práctica» tiene fallas con el motor:\n  " + "\n  ".join(p.fallas))
     # Como la guarda prueba-falla (T21e): la mesa del amarre (`Mesa`), con sus juntas y sus movimientos, o el
@@ -333,9 +370,7 @@ def practica(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = F
                           extra={"visible": p.visible, "juntas": p.juntas, "movimientos": p.movimientos,
                                  "cuadros_escena": p.cuadros, "escena": ap.escena})
     else:
-        pieza = PF._pieza(p.X, p.fases, p.fallas, p.medidas, solido=p.solido,
-                          extra={"prusik": int(p.prusik), "hacia": [float(v) for v in p.hacia], "nodos": len(p.X[0]),
-                                 "escena": ap.escena, "deformables": p.deformables})
+        pieza = PF._pieza(p.X, p.fases, p.fallas, p.medidas, solido=p.solido, extra=p.extra(ap.escena))
     PF.guardar("practica", {"aplicacion": pieza}, destino=dest)
     ruta_huella.write_text(huella, encoding="utf-8")
     aviso(f"  {spec.slug}: «En la práctica» atada en {(time.time() - t) / 60:.0f} min, "
@@ -369,6 +404,14 @@ class Cuadro:
     # En «En la práctica» (T22b), el cuadro del motor que muestra: la cuerda, el toldo y lo demás de la
     # utilería los dibuja render/blender/utileria.py (T22c) con los datos de `video.practica`.
     practica: int | None = None
+    # En una falla con cuerpos (nudos/fallas.py), dónde está cada uno: nombre → su matriz (4, 4). Y dónde lo puso
+    # el motor, si se ve en otro lugar (una tabla que se zafa se apoya en la mesa): ahí se oye la cuerda.
+    cuerpos: dict | None = None
+    en_el_motor: dict | None = None
+
+    @property
+    def para_oir(self) -> dict | None:
+        return self.en_el_motor or self.cuerpos
 
 
 def _es_serie(spec, n: int) -> bool:
@@ -958,13 +1001,16 @@ def _procesos() -> int:
 # Lo que cada proceso de las mallas carga una vez: las mallas del anfitrión y sus muestras.
 _MALLAS = None
 _SOLIDOS = None
+_CUERPOS: list = []
 
 
 def _iniciar_mallas(escena: str, aplastar: bool) -> None:
-    global _MALLAS, _SOLIDOS
+    global _MALLAS, _SOLIDOS, _CUERPOS
     from . import blender
     _MALLAS = json.loads(Path(escena).read_text(encoding="utf-8"))["mallas"]
     _SOLIDOS = blender._muestras_solidos(_MALLAS) if aplastar else None
+    # El cuerpo de cada sólido, en el mismo orden (None si no se mueve).
+    _CUERPOS = [m.get("cuerpo") for m in _MALLAS if m["rol"] in blender.SOLIDOS]
 
 
 PUNTA = (1.5, 25.0)   # d y grados: el largo de la punta que se suaviza, y el codo desde el que se suaviza
@@ -995,11 +1041,14 @@ def punta_suave(X, h: float, largo: float = PUNTA[0], umbral: float = PUNTA[1]) 
     return out
 
 
-def _preparar_malla(X, tramos, ruta: str, h: float, velocidad=None, estilo: str = "real", s=None) -> None:
+def _preparar_malla(X, tramos, ruta: str, h: float, velocidad=None, estilo: str = "real", s=None,
+                    cuerpos: dict | None = None) -> None:
     """La malla de la cuerda de un cuadro, con la trenza en la geometría (T20b) y la velocidad de
     cada vértice, en un npz que Blender espera: se escribe con otro nombre y se renombra, para
-    que Blender nunca lea uno a medias. `s` es el σ de cada punto (por omisión, j·h)."""
+    que Blender nunca lea uno a medias. `s` es el σ de cada punto (por omisión, j·h). Con `cuerpos`, los
+    sólidos que se mueven van donde están en el cuadro."""
     from . import blender
+    from .cuerpos_video import solidos_movidos
     from .trenza import ESTILOS
     X = punta_suave(np.asarray(X, float), h)
     # La trenza sale de la coordenada de material (T21): el nodo j es siempre el punto σ = j·h
@@ -1007,7 +1056,8 @@ def _preparar_malla(X, tramos, ruta: str, h: float, velocidad=None, estilo: str 
     # la punta que sale de la mano va en su σ, entre dos nodos.
     s = np.arange(len(X)) * h if s is None else np.asarray(s, float)
     m = blender.malla_trenza(X, tramos=tramos, mosaico=ESTILOS[estilo].mosaico, otras=[(X, s, 0.5, True)],
-                             solidos=_SOLIDOS, velocidad=velocidad, s=s)
+                             solidos=_SOLIDOS if _SOLIDOS is None else solidos_movidos(_SOLIDOS, _CUERPOS, cuerpos),
+                             velocidad=velocidad, s=s)
     tmp = ruta + ".tmp.npz"
     blender.guardar_trenza(m, tmp)
     os.replace(tmp, ruta)
@@ -1174,18 +1224,21 @@ def _iniciar_armar(titulos: dict) -> None:
 
 
 def _componer(args) -> str:
-    """El cuadro del video: el render con la viñeta y el grano de T20b (un grano distinto en
-    cada cuadro, con la semilla de su número) y el título encima con su fundido. Lo escribe en
+    """El cuadro del video: el render con el color del video (nudos/color.py), la viñeta y el grano de
+    T20b (un grano distinto en cada cuadro, con la semilla de su número) y el título encima con su
+    fundido. Lo escribe en
     RGB crudo en `crudo` y da esa ruta: un cuadro de 4K son 25 MB, y mandarlos de vuelta por la
     tubería del proceso hacía fallar a Windows («recursos insuficientes», T20b)."""
     global _ULTIMO
+    from . import color
     from .aspecto import posproceso_video
     ruta, titulo, alfa, indice, crudo = args
-    if _ULTIMO[0] != ruta:
+    clave = (ruta, color.huella())
+    if _ULTIMO[0] != clave:
         with Image.open(ruta) as im:
             fondo = Image.new("RGBA", im.size, (255, 255, 255, 255))
             fondo.alpha_composite(im.convert("RGBA"))
-        _ULTIMO = (ruta, fondo.convert("RGB"))
+        _ULTIMO = (clave, color.revelar(fondo.convert("RGB")))
     im = posproceso_video(_ULTIMO[1], indice).convert("RGBA")
     t = _TITULOS.get(titulo)
     if t is not None and alfa > 0:
@@ -1330,12 +1383,13 @@ ARMADO = "2"   # súbela si cambia cómo se arma un video desde sus cuadros (com
 
 def firma_imagen(rutas: list[Path], cuadros: list[Cuadro], tits: dict, formato: str) -> str:
     """Lo que decide la imagen de un video: sus cuadros (la ruta de cada render lleva la huella
-    de lo que muestra y de cómo se dibujó), sus títulos con su fundido y cómo se arma. No el
-    código de este módulo: con los cuadros ya borrados, cambiarlo obligaría a dibujar todo otra
+    de lo que muestra y de cómo se dibujó), sus títulos con su fundido, cómo se arma y el color. No
+    el código de este módulo: con los cuadros ya borrados, cambiarlo obligaría a dibujar todo otra
     vez, unas 5 horas por nudo en 4K."""
+    from . import color
     return _huella([r.name for r in rutas], [(c.titulo, round(c.alfa, 3)) for c in cuadros],
                    [np.asarray(tits[(formato, k)]).sum() for k in sorted(k for f, k in tits if f == formato)],
-                   ARMADO, _codificar(formato), COLOR)
+                   ARMADO, color.huella(), _codificar(formato), COLOR)
 
 
 def _leer(ruta: Path) -> dict:

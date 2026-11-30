@@ -88,9 +88,24 @@ video:
   aplicacion:
     escena: tronco-disparejo
     titulo: Un tronco disparejo
-    voz: >-
-      Con la silla de bombero arrastras un tronco con una gaza en cada punta. Antes de
-      trabarlas, ajustas cada gaza a su grosor.
+    voz:
+      - idea: para
+        dice: >-
+          Con la silla de bombero arrastras un tronco con una gaza en cada punta.
+      - idea: hace
+        dice: >-
+          Antes de trabarlas, ajustas cada gaza a su grosor. La más grande va en la punta más
+          gruesa.
+      - idea: por-que
+        dice: >-
+          Cada gaza pasa por un cote, hecho con el firme de su lado. Un lado del cote va por encima
+          de las dos patas y el otro por debajo: cerrado contra el nudo, no las deja correrse.
+      - idea: uso
+        dice: >-
+          La cuerda se tensa, el tronco se arrastra parejo, y cada gaza conserva su tamaño.
+      - idea: cierre
+        dice: >-
+          Con los cotes cerrados ya no se ajustan: el tamaño lo decides antes.
   seguridad: >-
     Un aviso importante: en rescate, este nudo se usa para bajar a una persona sentada en una
     gaza, con la otra bajo los brazos, pero aquí es solo para que lo sepas. En el grupo no lo

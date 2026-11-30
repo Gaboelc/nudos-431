@@ -68,6 +68,11 @@ MUESTRAS = 48       # muestras de cada movimiento para el camino de cada punto y
 SUAVIZAR = 0.12     # de un movimiento: la rapidez toma el mínimo y se promedia (dos veces) en esto
 PENETRA = 0.05      # d: lo que la guía puede entrar en el tablón (lo que entran las poses de la ficha),
 BLANDO = 0.03       # y un poco más, con un tope blando
+ALZA = 1.55         # d: lo que está por encima de donde pasa la cuerda nueva se alza a esto del tablón: una
+                    # cuerda y medio más (el seno por debajo de la 1 y la 3, el error de la eslinga)
+ALZA_EN = 5.0       # d: y baja a su lugar en esto, a cada lado
+IGUAL = 1.9         # d: lo que no cambia de forma, desde cada extremo, queda a menos de esto (la 1 y la 3
+                    # suben una cuerda al pasar por encima de la nueva)
 
 
 # --------------------------------------------------------------------------
@@ -285,7 +290,8 @@ def afuera(tab, K: Clave, resto) -> Clave:
 
 def receta(Aseg, Bseg) -> str:
     """Lo que hace el paso: «salir» si el seno sale más allá de la punta, «entrar» si entra por ella
-    y «levantar» si no (lo que cambia pasa por encima de lo que hay debajo)."""
+    y «levantar» si no (lo que cambia pasa por encima de lo que hay debajo). Si el seno sale por
+    debajo de lo que ya estaba, `claves` dice «debajo» (el error de la eslinga, T21e)."""
     fa, fb = bool((Aseg[:, 0] > PUNTA_MAPA).any()), bool((Bseg[:, 0] > PUNTA_MAPA).any())
     if fb and not fa:
         return "salir"
@@ -303,6 +309,10 @@ def claves(tab, Aseg, Bseg, resto_A, resto_B) -> tuple[str, list[Clave], list[st
     que = receta(Aseg, Bseg)
     KB = clave(tab, _por_fraccion(Bseg, f))
     pb = _puntas(M, float(_largos(Bseg)[-1]))
+    if que == "salir":
+        por_debajo = _claves_por_debajo(tab, Aseg, KB, f)
+        if por_debajo is not None:
+            return "debajo", por_debajo, ["alzar", "tirar", "bajar"]
     if que == "entrar":
         # Lo de A que cuelga más allá de la punta va a lo del anillo que queda más allá: los tramos
         # de antes y de después, cada uno a su parte.
@@ -321,6 +331,74 @@ def claves(tab, Aseg, Bseg, resto_A, resto_B) -> tuple[str, list[Clave], list[st
             ["levantar", "tirar", "bajar"]
     return que, [KA, levantada(tab, KA, LEVANTA, pa, resto_A), levantada(tab, KB, LEVANTA, pb, resto_B),
                  KB], ["levantar", "acomodar", "bajar"]
+
+
+def _por_encima(tab, K: Clave) -> np.ndarray:
+    """Qué puntos de la forma, sobre el tablón, pasan por encima de otro tramo de ella."""
+    u = K.th * tab.rb
+    l = _largos(K.P)
+    sobre = K.ok & (K.x <= PUNTA_MAPA) & (K.r <= tab.rb + CERCA)
+    out = np.zeros(len(K.P), bool)
+    for i in np.flatnonzero(sobre):
+        du = np.abs(np.mod(u - u[i] + tab.perimetro / 2, tab.perimetro) - tab.perimetro / 2)
+        out[i] = bool(np.any(sobre & (np.abs(l - l[i]) > 3.0) & (np.hypot(K.x - K.x[i], du) < 0.5)
+                             & (K.r < K.r[i] - 0.5)))
+    return out
+
+
+def _iguales(A, B) -> tuple[float, float]:
+    """Cuánto de las dos formas, desde cada extremo, queda en el mismo lugar (a menos de IGUAL)."""
+    la, lb = _largos(A), _largos(B)
+    s = np.arange(0.0, min(la[-1], lb[-1]), 0.1)
+
+    def en(P, l, x):
+        return np.column_stack([np.interp(x, l, P[:, i]) for i in range(3)])
+
+    def hasta(d):
+        k = np.flatnonzero(d > IGUAL)
+        return float(s[k[0] - 1]) if len(k) and k[0] > 0 else (0.0 if len(k) else float(s[-1]))
+
+    return (hasta(np.linalg.norm(en(A, la, s) - en(B, lb, s), axis=1)),
+            hasta(np.linalg.norm(en(A, la, la[-1] - s) - en(B, lb, lb[-1] - s), axis=1)))
+
+
+def _alzada(tab, K: Clave, w) -> Clave:
+    """La forma K con lo de encima (`w`, de 0 a 1 por punto) alzado a ALZA del tablón."""
+    sube = w * np.maximum(0.0, tab.rb + ALZA - K.r) * _cara(tab, K.th)
+    sube = np.where(K.ok & (K.x <= PUNTA_MAPA), sube, 0.0)
+    P = K.P.copy()
+    m = sube > 1e-9
+    P[m] = tab.punto(K.x[m], np.degrees(K.th[m]), K.r[m] + sube[m])
+    return clave(tab, P)
+
+
+def _claves_por_debajo(tab, Aseg, KB: Clave, f) -> list[Clave] | None:
+    """Las formas clave cuando el seno sale por debajo de lo que ya estaba, como en el error de la
+    eslinga (el seno por debajo de la 1 y la 3), o None si sale por encima. Lo que ya estaba se alza,
+    como si lo subiera una mano; el seno se desliza por debajo, pegado al tablón, hasta más allá de la
+    punta, a la altura de la cara de arriba; y todo baja a su lugar. Lo que no cambia de forma, desde
+    cada extremo, va a lo mismo en la otra; lo de en medio, por su largo."""
+    antes, despues = _iguales(Aseg, KB.P)
+    lb, la = float(_largos(KB.P)[-1]), float(_largos(Aseg)[-1])
+    if antes + despues >= min(la, lb) - 2.0:
+        return None
+    fb = (antes / lb, 1.0 - despues / lb)
+    quedan = (f < fb[0]) | (f > fb[1])
+    encima = _por_encima(tab, KB)
+    if not np.any(encima & quedan) or np.sum(encima & ~quedan) > np.sum(encima & quedan):
+        return None
+    KA = clave(tab, _por_fraccion(Aseg, np.interp(f, [0.0, *fb, 1.0],
+                                                  [0.0, antes / la, 1.0 - despues / la, 1.0])))
+    s = f * lb
+    d = np.min(np.abs(s[:, None] - s[encima & quedan][None]), axis=1)
+    w = np.where(quedan, 1.0 - _suave((d - 1.0) / ALZA_EN), 0.0)
+    P = KB.P.copy()
+    alto = tab.zc + tab.az + tab.e0
+    fuera = (KB.x > PUNTA_MAPA) | ~KB.ok
+    P[fuera, 2] = alto
+    arriba = (KB.x > -1.5) & (np.abs(KB.P[:, 1]) <= tab.ay + tab.e0)
+    P[arriba, 2] = np.maximum(P[arriba, 2], alto)
+    return [KA, _alzada(tab, KA, w), _alzada(tab, clave(tab, P), w), KB]
 
 
 def _tramo_fuera(f, x, ok) -> tuple[float, float]:
@@ -480,8 +558,50 @@ def _tiempos(us, T, kappa: float) -> np.ndarray:
     return _al_tiempo(us, v)
 
 
+def _encima_de(tab, K: Clave, j, otros) -> np.ndarray:
+    """Qué puntos `j` de la cuerda K, sobre el tablón, pasan por encima de alguno de los `otros`."""
+    u = K.th * tab.rb
+    sobre = K.ok & (K.x <= PUNTA_MAPA) & (K.r <= tab.rb + CERCA)
+    o = np.asarray(otros)[sobre[otros]]
+    out = np.zeros(len(j), bool)
+    for n, i in enumerate(j):
+        if not sobre[i] or not len(o):
+            continue
+        du = np.abs(np.mod(u[o] - u[i] + tab.perimetro / 2, tab.perimetro) - tab.perimetro / 2)
+        out[n] = bool(np.any((np.hypot(K.x[o] - K.x[i], du) < 0.5) & (K.r[o] < K.r[i] - 0.5)))
+    return out
+
+
+def _con_lo_de_encima(A, B, p: Partes, tab) -> Partes:
+    """Las partes, con lo que ya estaba y en B queda por encima de lo que cambia (la 1 y la 3 sobre el
+    seno, en el error de la eslinga): eso también se mueve, porque se alza para que lo nuevo pase. Lo
+    que ya pasaba por encima en A (la 1 sobre la 2, en el cruce 1) no cuenta."""
+    N = len(B.X)
+    cambia = np.arange(p.b[0], p.b[1] + 1)
+    izq, der = np.arange(0, p.b[0]), np.arange(p.b[1] + 1, N)
+    na, nd = p.a[0] - p.b[0], p.a[1] - p.b[1]        # lo que corre de cada lado
+    KA, KB = clave(tab, A.X), clave(tab, B.X)
+    m = int(round(MARGEN_PARTE / B.h))
+    b0, b1 = p.b
+    for lado, corre in ((izq, na), (der, nd)):
+        lado = lado[(lado + corre >= 0) & (lado + corre < N)]
+        if not len(lado):
+            continue
+        nuevos = _encima_de(tab, KB, lado, cambia)
+        if nuevos.any():
+            nuevos &= ~_encima_de(tab, KA, lado + corre, np.arange(N))
+        if nuevos.any():
+            b0, b1 = min(b0, int(lado[nuevos].min()) - m), max(b1, int(lado[nuevos].max()) + m)
+    if (b0, b1) == p.b:
+        return p
+    b0, b1 = max(0, -na, b0), min(N - 1, N - 1 - nd, b1)
+    return Partes(p.queda, (b0 + na, b1 + nd), (b0, b1))
+
+
 def planear(A, B, tab) -> Plan:
     p = partes(A, B)
+    if receta(A.X[p.a[0]:p.a[1] + 1], B.X[p.b[0]:p.b[1] + 1]) == "salir":
+        p = _con_lo_de_encima(A, B, p, tab)
     Aseg = A.X[p.a[0]:p.a[1] + 1]
     Bseg = B.X[p.b[0]:p.b[1] + 1]
     resto_A = np.vstack([A.X[:p.a[0]], A.X[p.a[1] + 1:]])

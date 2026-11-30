@@ -1,0 +1,616 @@
+"""Los planos de «En la práctica» (más presencia, 29 nov): cuándo va cada idea de la voz, cada fase del
+motor y cada toma, en el video y en el reel. Sin motor, sin Blender y sin la voz: con las fases de los
+cuadros guardados y voces estimadas."""
+from dataclasses import replace
+
+import numpy as np
+import pytest
+
+from nudos import camara as K
+from nudos import guion as G
+from nudos import montaje as MO
+from nudos import planos as PL
+from nudos import utileria as U
+from nudos.spec import cargar
+
+PILOTOS = ("as-de-guia", "amarre-cuadrado", "eslinga-de-andamio")
+T0 = 100.0
+CORTE = T0 + MO.CORTE
+
+
+def _arbol(viento: float = 6.0, mueve: bool = False) -> dict:
+    """Las fases del as de guía, como las guarda el motor (tasks/t/viento.md). El viento dura `viento` s y,
+    con `mueve`, tira de la cuerda."""
+    fin = 3508 + int(round(viento * 60))
+    fases = {"colgar": [0, 90], "rodear el tronco": [90, 573], "paso 2": [573, 815], "paso 3": [815, 911],
+             "paso 7": [1871, 2046], "peinar": [2046, 2184], "tensar la cumbrera": [2184, 2428],
+             "quitar el apoyo": [2428, 2638], "colocar el toldo": [2638, 3268], "tensar el toldo": [3268, 3508],
+             "viento": [3508, fin]}
+    X = [np.zeros((4, 3))] * (fin + 1)
+    if mueve:
+        X = X[:3508] + [np.full((4, 3), 0.5 * np.sin(k / 20)) for k in range(fin + 1 - 3508)]
+    return {"fases": fases, "X": X, "cuadros": fin + 1}
+
+
+def _mesa(ollas: float = 1.5) -> dict:
+    """Las de la mesa: las de la escena y, en las medidas, los pasos del amarre de la pata explicada."""
+    fin = 4668 + int(round(ollas * 60))
+    J = {"nombre": "pata-1", "matriz": np.repeat(np.eye(4)[None], fin + 1, axis=0),
+         "atado": np.minimum(np.arange(fin + 1), 2178)}
+    return {"fases": {"pata explicada": [0, 2178], "la otra pata": [2178, 2541], "parar el costado": [2541, 2661],
+                      "el otro costado": [2661, 3024], "parar el otro costado": [3024, 3264],
+                      "tablero": [4170, 4668], "ollas": [4668, fin]},
+            "medidas": {"pasos_amarre": {"paso 2": [0, 368], "paso 3": [368, 834], "paso 4": [834, 1140],
+                                         "paso 5": [1140, 1621], "paso 6": [1621, 1883], "paso 7": [1883, 2067],
+                                         "apretar": [2067, 2178]}},
+            "X": [np.zeros((4, 3))] * 2179, "juntas": [J], "cuadros_escena": fin + 1}
+
+
+def _repisa() -> dict:
+    """Las de la repisa (nudos/repisa.py, `tiempos`): la tabla ya colgada, cada cosa en su fase y el final,
+    en el que entra el peso de la última (en 0,4 s) y todo queda quieto."""
+    f = {"colgada": [0, 60], "taza-2": [60, 150], "taza-3": [174, 264], "olla-3": [288, 378], "quieta": [378, 552]}
+    J = {"nombre": "eslinga-1", "matriz": np.repeat(np.eye(4)[None], 553, axis=0), "atado": np.arange(553)}
+    return {"fases": f, "X": [np.zeros((4, 3))] * 553, "juntas": [J], "cuadros_escena": 553}
+
+
+AP = {"as-de-guia": lambda: _arbol(15.0, True), "amarre-cuadrado": lambda: _mesa(7.2), "eslinga-de-andamio": _repisa}
+
+
+def _ideas(slug: str) -> dict:
+    return PL.ideas_de(MO.voces_estimadas(G.partes(cargar(slug))))
+
+
+def _horario(slug: str, ap) -> PL.Horario:
+    return PL.horario(cargar(slug).video.aplicacion.escena, ap, _ideas(slug), CORTE, primera=T0 + MO.VOZ_CAPITULO + 0.3)
+
+
+def _plano(hp: PL.Horario, clave: str) -> PL.EnTiempo:
+    return next(e for e in hp.planos if e.clave == clave)
+
+
+def _palabra(hp: PL.Horario, texto: str) -> float:
+    """Cuándo empieza a decirse `texto` en el video."""
+    buscado = texto.split()
+    for t, _, L in hp.frases:
+        ps = L.palabras
+        for i in range(len(ps) - len(buscado) + 1):
+            if [p.texto for p in ps[i:i + len(buscado)]] == buscado:
+                return t + ps[i].inicio
+    raise AssertionError(f"nadie dice «{texto}»")
+
+
+# --------------------------------------------------------------------------
+# La voz
+# --------------------------------------------------------------------------
+@pytest.mark.parametrize("slug", PILOTOS)
+@pytest.mark.parametrize("cuadros", [True, False])
+def test_cada_idea_se_dice_una_vez_en_orden_y_sin_pisarse(slug, cuadros):
+    ideas = _ideas(slug)
+    hp = _horario(slug, AP[slug]() if cuadros else None)
+    dicho = " ".join(L.texto for _, _, L in hp.frases)
+    assert dicho.split() == cargar(slug).video.aplicacion.voz.split()
+    assert list(dict.fromkeys(c for _, c, _ in hp.frases)) == [f"aplicacion-{i}" for i in ideas]
+    finales = [t + MO._fin_palabras(L) for t, _, L in hp.frases]
+    assert all(t2 >= fin for fin, (t2, _, _) in zip(finales, hp.frases[1:]))
+    assert hp.ultima_voz == pytest.approx(finales[-1]) and hp.fin >= finales[-1] + PL.FIN_CAPITULO - 1e-3
+
+
+@pytest.mark.parametrize("slug", PILOTOS)
+@pytest.mark.parametrize("cuadros", [True, False])
+def test_los_planos_van_uno_detras_del_otro_y_no_cortan_lo_que_se_mueve(slug, cuadros):
+    hp = _horario(slug, AP[slug]() if cuadros else None)
+    assert hp.planos[0].desde == pytest.approx(CORTE)
+    assert all(a.hasta == pytest.approx(b.desde) and a.hasta > a.desde for a, b in zip(hp.planos, hp.planos[1:]))
+    assert hp.planos[-1].hasta == pytest.approx(hp.fin)
+    # Cada fase termina en su plano; solo el viento y la carga de la repisa siguen en el plano siguiente.
+    for t, s in hp.segmentos:
+        e = next(e for e in hp.planos if e.desde - 1e-6 <= t < e.hasta)
+        assert s[0] in ("viento", "taza-2") or t + PL.dura(s) <= e.hasta + 1e-6, s
+
+
+@pytest.mark.parametrize("slug", PILOTOS)
+def test_sin_los_cuadros_del_motor_los_tiempos_son_casi_los_mismos(slug):
+    con, sin = _horario(slug, AP[slug]()), _horario(slug, None)
+    assert [e.clave for e in con.planos] == [e.clave for e in sin.planos] and sin.segmentos == []
+    assert sin.fin == pytest.approx(con.fin, abs=1.5) and sin.real == []
+
+
+def test_un_nudo_sin_sus_ideas_lleva_toda_su_voz_en_un_solo_plano():
+    # Un nudo con un solo texto, de los que esperan su tanda: va entero, y su escena no tiene planos.
+    spec = cargar("ballestrinque")
+    texto = "Con ballestrinques se arma el perímetro. Se hace rápido."
+    ap = replace(spec.video.aplicacion, voz=texto, ideas=())
+    spec = replace(spec, video=replace(spec.video, aplicacion=ap))
+    ideas = PL.ideas_de(MO.voces_estimadas(G.partes(spec)))
+    hp = PL.horario(spec.video.aplicacion.escena, None, ideas, CORTE)
+    (e,), ((t, clave, L),) = hp.planos, hp.frases
+    assert clave == "aplicacion" and L.texto == spec.video.aplicacion.voz
+    assert e.hasta == pytest.approx(t + MO._fin_palabras(L) + PL.FIN_CAPITULO, abs=1e-3)
+
+
+# --------------------------------------------------------------------------
+# El motor
+# --------------------------------------------------------------------------
+def test_el_as_de_guia_ata_en_camara_rapida_y_la_prueba_va_a_velocidad_real():
+    hp = _horario("as-de-guia", AP["as-de-guia"]())
+    s = {x[0]: (t, x) for t, x in hp.segmentos}
+    assert s["paso 2"][1][1:3] == (573, 2046) and s["paso 2"][1][3] > 1 and s["paso 2"][1][4]
+    assert s["tensar la cumbrera"][1][3] == 1.0 and s["viento"][1][3] == 1.0
+    # Antes de tensarla, la mano tira del chicote, en cámara rápida y de cerca.
+    t, peinar = s["peinar"]
+    assert peinar[3] == 2.0 and t > _plano(hp, "tensar").desde
+    assert s["tensar la cumbrera"][0] == pytest.approx(t + PL.dura(peinar))
+    assert s["tensar la cumbrera"][0] + PL.dura(s["tensar la cumbrera"][1]) < _palabra(hp, "Por eso la gaza")
+    # El apoyo se quita apenas tensa, sin que se mire.
+    assert "quitar el apoyo" not in s
+    # El viento empieza con su plano y sigue en los dos que vienen, sin volver a empezar.
+    assert s["viento"][0] == pytest.approx(_plano(hp, "lona").desde)
+    k = [PL.motor_en(hp.segmentos, e.desde + 0.5)[0] for e in hp.planos[3:]]
+    assert k == sorted(k) and k[0] > 3508
+    # El nudo, en el viento, sigue varios segundos después de que calla la voz.
+    uso = next(t + MO._fin_palabras(L) for t, c, L in hp.frases if c == "aplicacion-uso")
+    assert _plano(hp, "nudo-en-el-viento").hasta >= uso + 3.0 - 1e-3
+    # Solo lo que va a velocidad real suena.
+    reales = sum(b - a for a, b in hp.real)
+    assert reales == pytest.approx(244 / 60 + 15.0, abs=0.1)
+
+
+def test_los_tres_planos_del_viento_calzan_con_sus_rafagas():
+    """3,3, 5,6 y 5,7 s: los del diseño de «más presencia», en los 15 s que sopla, con una o dos ráfagas cada
+    uno."""
+    from nudos import toldo
+    hp = _horario("as-de-guia", AP["as-de-guia"]())
+    v = next(t for t, s in hp.segmentos if s[0] == "viento")
+    tres = [_plano(hp, c) for c in ("lona", "nudo-en-el-viento", "lejos")]
+    assert [e.hasta - e.desde for e in tres] == pytest.approx([3.3, 5.6, 5.7], abs=0.01)
+    assert hp.planos[-1].hasta - v <= toldo.VIENTO_DURA and not any(e.pendiente for e in hp.planos)
+    for e in tres:
+        assert 1 <= sum(e.desde - v < r.t < e.hasta - v for r in toldo.RACHAS) <= 2, e.clave
+    # La cámara se queda con la esquina que tira hasta que pasa la primera ráfaga, y llega al nudo con la segunda.
+    _, (t1, toma), (t2, nudo) = tres[1].camara
+    assert (toma, nudo) == ("esquina-viento", "nudo-viento")
+    assert t1 - v >= toldo.RACHAS[1].t and t2 - v <= toldo.RACHAS[2].t + toldo.RACHAS[2].dura / 2
+
+
+def test_con_el_viento_la_camara_ve_la_esquina_y_despues_el_nudo():
+    """Donde quedan con la cumbrera que cede (la corrida del 30 nov): la esquina y el prusik, y el nudo con su
+    chicote."""
+    esquina, prusik, nudo, chicote = (-261.1, 2.5, 228.8), (-291.0, 0.0, 232.5), (-311.0, 0.0, 233.0), (-311.5, 0.0, 219.0)
+    cams = PL.tomas(U.lugar("comedor"), None, 16 / 9)
+
+    def ve(toma, p):
+        x, y = MO._proyectar(cams[toma], np.array(p), (1920, 1080))
+        return 0.04 < x / 1920 < 0.96 and 0.04 < y / 1080 < 0.96
+    assert all(ve("esquina-viento", p) for p in (esquina, prusik, nudo, chicote))
+    assert all(ve("nudo-viento", p) for p in (prusik, nudo, chicote)) and not ve("nudo-viento", esquina)
+
+
+def test_en_el_as_de_guia_la_camara_no_se_va_del_nudo_mientras_se_ata():
+    hp = _horario("as-de-guia", AP["as-de-guia"]())
+    atado = next(t + PL.dura(s) for t, s in hp.segmentos if s[0] == "paso 2")
+    (_, a), (tv, b), (t2, c) = _plano(hp, "atar").camara
+    assert (a, b, c) == ("nudo", "nudo", "cumbrera") and t2 == pytest.approx(tv + PL.ABRIR)
+    assert tv >= atado - PL.ANTES_DE_QUIETO - 1e-6 and tv >= _palabra(hp, "y el firme") - 1e-3
+    assert _plano(hp, "atar").hasta >= t2 - 1e-3
+
+
+def test_en_la_mesa_cada_cosa_se_mueve_cuando_se_nombra():
+    hp = _horario("amarre-cuadrado", AP["amarre-cuadrado"]())
+    s = {x[0]: (t, x) for t, x in hp.segmentos}
+    # Las vueltas, con lo que hace; los ahorcados y el cierre, con sus palabras del porqué.
+    assert s["paso 2"][1][1:3] == (0, 834)
+    assert s["paso 4"][1][1:3] == (834, 1621) and s["paso 4"][0] >= _palabra(hp, "y los ahorcados,") - PL.CON_LA_VOZ - 1e-3
+    assert s["paso 6"][1][1:3] == (1621, 2178) and s["paso 6"][0] >= _palabra(hp, "Con los palos") - PL.CON_LA_VOZ - 1e-3
+    # «Encima va el tablero» se dice cuando llega el tablero, no antes.
+    llega = PL.cuando(hp.segmentos, 4170)
+    assert _palabra(hp, "Encima va el tablero.") >= llega
+    assert s["ollas"][1][3] == 1.0 and s["parar el costado"][1][3] == 1.0
+
+
+def test_en_la_repisa_la_tabla_empieza_colgada_y_la_carga_va_a_velocidad_real():
+    hp = _horario("eslinga-de-andamio", AP["eslinga-de-andamio"]())
+    for clave in ("repisa", "eslinga", "punta"):
+        e = _plano(hp, clave)
+        assert {PL.motor_en(hp.segmentos, t)[0] for t in np.linspace(e.desde + 0.4, e.hasta - 0.01, 9)} == {60}
+    (t, s), = [(t, x) for t, x in hp.segmentos if x[0] == "taza-2"]
+    assert s[1:4] == (60, 552, 1.0) and t == pytest.approx(_plano(hp, "carga").desde + PL.MOVER_PLANO)
+    assert hp.real == [(pytest.approx(t), pytest.approx(t + 492 / 60))]
+
+
+def _entra_todo_el_peso(hp: PL.Horario) -> float:
+    """Cuándo termina de entrar el peso de la última cosa que se apoya en la repisa."""
+    return PL.cuando(hp.segmentos, _repisa()["fases"]["olla-3"][1]) + 0.4
+
+
+def test_en_la_repisa_se_ve_entrar_el_peso_de_la_ultima_cosa_y_que_aguanta():
+    # El motor se queda en el último cuadro del segmento: si terminara con «olla-3», ese peso no entraría nunca.
+    hp = _horario("eslinga-de-andamio", AP["eslinga-de-andamio"]())
+    t = _entra_todo_el_peso(hp)
+    assert t <= _plano(hp, "carga").hasta and _plano(hp, "eslinga-cargada").hasta >= t + 2.0
+    for t0 in (10.0, 35.0):        # en el reel, con «por-que» y sin ella
+        hp = _reel("eslinga-de-andamio", AP["eslinga-de-andamio"](), 5.0, t0=t0 + 10.0)
+        assert hp.fin >= _entra_todo_el_peso(hp) + 2.0
+
+
+def test_cada_instante_muestra_su_cuadro_del_motor():
+    segs = [(10.0, ("a", 100, 220, 2.0, False)), (12.0, ("b", 300, 600, 3.0, True))]
+    assert PL.motor_en(segs, 9.0) == (100, "pausa")
+    assert PL.motor_en(segs, 10.5) == (160, "a")          # a 2×: medio segundo son 60 cuadros
+    assert PL.motor_en(segs, 11.5) == (220, "pausa")      # terminó «a»: quieto hasta «b»
+    k, fase = PL.motor_en(segs, 12.0 + 300 / 60 / 3.0 / 2)
+    assert fase == "b" and k == 450                       # la mitad de la cámara rápida es la mitad
+    assert PL.motor_en(segs, 99.0) == (600, "pausa")
+    # `cuando` es lo contrario, también en la cámara rápida.
+    for cuadro in (100, 160, 220, 300, 345, 450, 590):
+        assert PL.motor_en(segs, PL.cuando(segs, cuadro) + 1e-6)[0] == pytest.approx(cuadro, abs=1)
+    assert PL.cuando(segs, 250) is None
+
+
+def test_lo_que_el_motor_todavia_no_tiene_queda_marcado():
+    def pendientes(slug, ap):
+        return [e.clave for e in _horario(slug, ap).planos if e.pendiente]
+
+    # El viento de hoy: 6 s, y la cuerda no se mueve.
+    assert pendientes("as-de-guia", _arbol()) == ["nudo-en-el-viento", "lejos"]
+    assert pendientes("as-de-guia", _arbol(15.0, mueve=False)) == ["nudo-en-el-viento", "lejos"]
+    assert pendientes("as-de-guia", _arbol(6.0, mueve=True)) == ["nudo-en-el-viento", "lejos"]
+    assert pendientes("as-de-guia", _arbol(15.0, mueve=True)) == []
+    # En el reel con «por-que» el viento empieza dos veces: ninguna pasa de lo que sopla.
+    ideas = {i: L for i, L in _ideas("as-de-guia").items() if i in ("para", "por-que")}
+    for planos in PL.REEL["toldo"]:
+        for sopla, falta in ((15.0, False), (1.0, True)):
+            hp = PL.horario("toldo", _arbol(sopla, mueve=True), ideas, 30.0, planos=planos)
+            assert any(e.pendiente for e in hp.planos) == falta
+    # Las ollas de hoy: las tres a la vez, en 1,5 s.
+    assert pendientes("amarre-cuadrado", _mesa()) == ["carga", "junta-cargada", "lejos"]
+    assert pendientes("amarre-cuadrado", _mesa(7.2)) == []
+    assert pendientes("eslinga-de-andamio", _repisa()) == []
+
+
+# --------------------------------------------------------------------------
+# La cámara
+# --------------------------------------------------------------------------
+def _todos():
+    for escena, planos in PL.PLANOS.items():
+        yield escena, planos
+        for lista in PL.REEL[escena]:
+            yield escena, lista
+
+
+def test_cada_plano_nombra_tomas_de_su_lugar():
+    lugar = {"toldo": "comedor", "mesa-de-campamento": "cocina", "repisa-colgante": "cocina"}
+    assert set(PL.PLANOS) == set(PL.REEL) == set(lugar) == {cargar(s).video.aplicacion.escena for s in PILOTOS}
+    for escena, planos in _todos():
+        assert {n for p in planos for _, n in p.camara} <= set(PL.TOMAS[lugar[escena]]), escena
+        assert all(p.camara for p in planos) and all(p.pide in (None, *PL.PIDE) for p in planos)
+
+
+def _lugar(clave: str, tabla: float | None = None):
+    """Un lugar de la utilería; con `tabla`, la de la repisa a esa altura (T22c la baja a 116)."""
+    l = U.lugar(clave)
+    if tabla is not None:
+        l.objeto("tabla-repisa").datos["centro"] = [0.0, 235.0, tabla]
+    return l
+
+
+@pytest.mark.parametrize("slug,lugar,tabla", [("as-de-guia", "comedor", None), ("amarre-cuadrado", "cocina", None),
+                                              ("eslinga-de-andamio", "cocina", 131.0),
+                                              ("eslinga-de-andamio", "cocina", 116.0)])
+def test_la_camara_no_se_para_ni_da_tirones(slug, lugar, tabla):
+    from nudos.fisica.calidad import medir
+    ap = AP[slug]()
+    hp = _horario(slug, ap)
+    fps, asp = 30, 16 / 9
+    camaras = PL.tomas(_lugar(lugar, tabla), ap, asp)
+    for e in hp.planos:
+        taus = np.arange(int(round(e.desde * fps)), int(round(e.hasta * fps))) / fps
+        cams = K.ruta(PL.metas(e, camaras, taus, fps, asp), fps).camaras()
+        r = medir([np.asarray(c["pos"], float).reshape(1, 3) for c in cams], fps)
+        # 71 d/s² es lo que la apertura de la cumbrera ya tenía (de golpe, 153).
+        assert r["paradas"] == 0 and r["quietos"] == 0, e.clave
+        assert r["aceleracion"]["max"] < 71, (e.clave, r["aceleracion"])
+
+
+def test_en_el_vertical_la_toma_se_aleja_y_lo_que_mira_sube_al_medio_de_su_area():
+    l = U.lugar("comedor")
+    area = (0.05, 0.22, 0.95, 0.62)
+    h, v = PL.tomas(l, None, 16 / 9), PL.tomas(l, None, 9 / 16, area)
+    for nombre, t in PL.TOMAS["comedor"].items():
+        d = [np.linalg.norm(np.subtract(c[nombre]["pos"], c[nombre]["target"])) for c in (h, v)]
+        assert d[1] == pytest.approx(d[0] * t["alto"])
+        _, y = MO._proyectar(v[nombre], np.asarray(h[nombre]["target"]), (1080, 1920))
+        assert y / 1920 == pytest.approx(0.42, abs=0.02), nombre
+
+
+def test_las_tomas_de_la_repisa_siguen_a_la_tabla():
+    # T22c la baja de 35 a 48 cm bajo el palo: el encuadre va con ella. El de arriba, con el palo.
+    antes, despues = (PL.tomas(_lugar("cocina", z), None, 16 / 9) for z in (131.0, 116.0))
+    for nombre, t in PL.TOMAS["cocina"].items():
+        if "pos" not in t or not {"tabla", "palo"} & set(t):
+            continue
+        baja = 15.0 if "tabla" in t else 0.0
+        for k in ("pos", "target"):
+            assert np.subtract(antes[nombre][k], despues[nombre][k]) == pytest.approx([0, 0, baja], abs=1e-9), nombre
+
+
+def test_el_plano_de_la_eslinga_sube_por_la_cuerda_cuando_la_voz_lo_dice():
+    # «Como en mis fotos» (29 nov): un as de guía une los extremos a 16 d de la tabla, de ahí sube una sola
+    # cuerda y arriba hay otro, pegado al palo.
+    hp = _horario("eslinga-de-andamio", _repisa())
+    e = _plano(hp, "eslinga")
+    (tv, abajo), (t2, arriba) = e.camara[-2:]
+    assert (abajo, arriba) == ("atras", "arriba") and t2 == pytest.approx(tv + PL.ABRIR) and e.hasta >= t2 - 1e-3
+    assert tv >= _palabra(hp, "De ahí,") - 1e-3
+    assert [x for x, _ in e.camara] == sorted(x for x, _ in e.camara)
+    l = _lugar("cocina", 116.0)
+    cams = PL.tomas(l, None, 16 / 9)
+    palo, tabla = l.objeto("palo-repisa").datos["a"][2], 116.0
+    x, y = 54.0, 235.0
+    ve = lambda toma, z: 0 < MO._proyectar(cams[toma], np.array([x, y, z]), (1920, 1080))[1] < 1080   # noqa: E731
+    # Cada toma ve su as de guía, y la de abajo, también la eslinga.
+    assert ve("atras", tabla + 16) and ve("atras", tabla) and ve("delante", tabla + 16) and ve("punta", tabla + 16)
+    assert ve("arriba", palo) and ve("arriba", palo - 10) and not ve("arriba", tabla)
+
+
+def _mesa_con_ollas() -> list:
+    """Las orillas de la mesa del amarre y de lo que lleva encima, con las asas de la olla grande (T22c)."""
+    p = _aro(0.0) + _aro(36.6) + [(8.0, -30.0, 140.9)] + [(x, y, 102.0) for x in (-69, 69) for y in (-44, 44)]
+    p += [(x, y, 92.0) for x in (-60, 60) for y in (-58, 58)] + [(x, y, 110.0) for x, y in ((-28, -2), (24, 12))]
+    return p + [(8.0 + s * 37.0 * np.cos(np.radians(105)), -30.0 + s * 37.0 * np.sin(np.radians(105)), z)
+                for s in (-1, 1) for z in (115.0, 125.0)]
+
+
+@pytest.mark.parametrize("toma", ["repisa", "repisa-cerca", "repisa-media", "atras", "punta", "cocina-repisa"])
+def test_del_lado_del_sol_la_mesa_queda_a_un_lado_de_la_eslinga(toma):
+    """Los cuadros clave (30 nov): desde −y la cuerda, negra, se veía a contraluz. Las tomas van con el sol detrás
+    o de lado, y la mesa, que queda de ese lado, no se ve detrás de la eslinga de la punta derecha."""
+    l = _lugar("cocina", 116.0)
+    cam = PL.tomas(l, None, 16 / 9)[toma]
+    x = lambda p: MO._proyectar(cam, np.array(p, float), (1920, 1080))[0]   # noqa: E731
+    eslinga = min(x((54.0 + a, 235.0 + b, z)) for a in (-4.0, 4.0) for b in (-8.0, 8.0) for z in (114.0, 130.0))
+    assert max(x(p) for p in _mesa_con_ollas()) < eslinga and 0 < eslinga < 1920
+    d = np.subtract(cam["pos"], cam["target"])[:2]
+    assert d @ U.sol_en_planta(l) / np.linalg.norm(d) > 0.1
+
+
+def test_arriba_la_mesa_no_tapa_el_as_de_guia():
+    l = _lugar("cocina", 116.0)
+    cams = PL.tomas(l, None, 16 / 9)
+    GRANDE = (8.0, -30.0, l.objeto("olla-1").datos["en"][2] + 49.6)      # la olla grande, con su tapa (T22c)
+    y = lambda toma, p: MO._proyectar(cams[toma], np.array(p, float), (1920, 1080))[1]   # noqa: E731
+    alto_mesa = max([o.datos["en"][2] + o.datos.get("alto", 9.0) for o in l.objetos
+                     if o.nombre in ("olla-1", "olla-2", "taza-1")])
+    for p in [GRANDE, *((x, yy, alto_mesa) for x in (-98.0, 0.0, 98.0) for yy in (-58.0, 58.0))]:
+        assert y("arriba", p) > y("arriba", (54.0, 235.0, 176 - 12))
+    # Arriba, la mesa ya está fuera del cuadro: detrás de la cuerda que sube no hay nada.
+    assert min(y("arriba", (x, yy, alto_mesa)) for x in (-98.0, 0.0, 98.0) for yy in (-58.0, 58.0)) > 1080
+
+
+def test_en_la_carga_el_amarre_es_lo_mas_grande_y_su_pata_no_tapa_las_ollas():
+    l = U.lugar("cocina")
+    cams = PL.tomas(l, None, 16 / 9)
+    cam = cams["carga"]
+    dist = lambda p, c=cam: float(np.linalg.norm(np.subtract(p, c["pos"])))   # noqa: E731
+    juntas = [(x, y, z) for x in (-69.0, 69.0) for y in (-44.0, 44.0) for z in (87.5, 60.0)]
+    primera, segunda = sorted(juntas, key=dist)[:2]
+    assert primera == (-69.0, 44.0, 87.5)
+    otra = min((j for j in juntas if j[:2] != primera[:2]), key=dist)
+    assert dist(otra) > 1.7 * dist(primera)
+    u = lambda p: MO._proyectar(cam, np.array(p, float), (1920, 1080))   # noqa: E731
+    assert 0 < u(primera)[0] < 1920 and 0 < u(primera)[1] < 1080
+    # La pata (radio 2,5) y cada cosa, en el ancho del cuadro: no se cruzan.
+    k = 1080 / 2 / np.tan(np.radians(cam["fov"]) / 2)
+    pata, rp = u((-69.0, 44.0, 98.0))[0], 2.5 * k / dist((-69.0, 44.0, 98.0))
+    for n in ("olla-1", "olla-2", "taza-1"):
+        o = l.objeto(n)
+        p = np.add(o.datos["en"], [0, 0, 5.0])
+        assert 0 < u(p)[1] < 1080 and abs(u(p)[0] - pata) > rp + o.datos["r"] * k / dist(p), n
+
+
+# La olla grande de T22c en la mesa: su centro, su radio y su alto con la tapa. Lo demás de la mesa, por arriba.
+GRANDE, R_GRANDE, ALTO_GRANDE = (8.0, -30.0, 91.25), 25.0, 49.6
+
+
+def _aro(z: float, n: int = 24) -> list:
+    return [(GRANDE[0] + R_GRANDE * np.cos(a), GRANDE[1] + R_GRANDE * np.sin(a), GRANDE[2] + z)
+            for a in np.linspace(0, 2 * np.pi, n, endpoint=False)]
+
+
+@pytest.mark.parametrize("asp,tam,area", [(16 / 9, (1920, 1080), None), (9 / 16, (1080, 1920), (0.05, 0.22, 0.95, 0.62))])
+def test_la_olla_grande_cabe_entera_en_la_carga_y_de_lejos(asp, tam, area):
+    cams = PL.tomas(U.lugar("cocina"), None, asp, area)
+    puntos = _aro(0.0) + _aro(36.6) + [(GRANDE[0], GRANDE[1], GRANDE[2] + ALTO_GRANDE)]
+    # En el reel no sale «esquina».
+    for toma in ("carga", "cocina", *(("esquina",) if asp > 1 else ())):
+        for p in puntos:
+            x, y = MO._proyectar(cams[toma], np.array(p), tam)
+            assert 0.02 * tam[0] < x < 0.98 * tam[0] and 0.03 * tam[1] < y < 0.97 * tam[1], (toma, p, x, y)
+    # En la carga, la pata de adelante no la tapa.
+    cam = cams["carga"]
+    u = lambda p: MO._proyectar(cam, np.array(p, float), tam)   # noqa: E731
+    k = tam[1] / 2 / np.tan(np.radians(cam["fov"]) / 2)
+    dist = lambda p: float(np.linalg.norm(np.subtract(p, cam["pos"])))   # noqa: E731
+    pata = (-69.0, 44.0, 98.0)
+    assert abs(u(GRANDE)[0] - u(pata)[0]) > 2.5 * k / dist(pata) + R_GRANDE * k / dist(GRANDE)
+
+
+def test_de_lejos_la_repisa_se_ve_entera_con_la_mesa_al_lado():
+    l = _lugar("cocina", 116.0)
+    cam = PL.tomas(l, None, 16 / 9)["cocina-repisa"]
+    u = lambda p: MO._proyectar(cam, np.array(p, float), (1920, 1080))   # noqa: E731
+    dentro = lambda p: 0 < u(p)[0] < 1920 and 0 < u(p)[1] < 1080   # noqa: E731
+    # La tabla, el palo, y la olla que baja por encima de él.
+    for p in ((-62, 235, 116), (62, 235, 116), (-108, 235, 178), (108, 235, 178), (22, 215, 200)):
+        assert dentro(p), p
+    assert all(dentro(p) for p in _mesa_con_ollas())
+    assert max(u(p)[0] for p in _mesa_con_ollas()) < min(u((x, 235, z))[0] for x in (-108, 108) for z in (0, 178))
+
+
+def test_la_mesa_se_arma_del_lado_del_sol():
+    # De frente a él, los palos y los amarres se veían negros (los cuadros clave, 30 nov).
+    l = U.lugar("cocina")
+    cams = PL.tomas(l, None, 16 / 9)
+    for toma in ("costado", "mesa", "cocina"):
+        d = np.subtract(cams[toma]["pos"], cams[toma]["target"])[:2]
+        assert d @ U.sol_en_planta(l) / np.linalg.norm(d) > 0.6, toma
+    # Se ve todo lo que se mueve: el costado que se ata acostado, 260 d más allá, y la mesa.
+    u = lambda p: MO._proyectar(cams["mesa"], np.array(p, float), (1920, 1080))   # noqa: E731
+    for p in ((-69, -44, 0), (69, 44, 0), (-85, 49, 87), (250, -40, 5), (330, 60, 5), (-69, 44, 102)):
+        assert 0 < u(p)[0] < 1920 and 0 < u(p)[1] < 1080, p
+
+
+def test_la_junta_cargada_se_ve_por_debajo_de_las_tablas_y_entera():
+    cams = PL.tomas(U.lugar("cocina"), None, 16 / 9)
+    for toma in ("debajo", "debajo-cerca"):
+        c = cams[toma]
+        # La cámara está más abajo que el tablero (z = 92) y del lado de afuera del travesaño (y = 49).
+        assert c["pos"][2] < 90 and c["pos"][1] > 90
+        # Y mira casi de lado: desde más abajo, las tablas llenan el cuadro y cortan el amarre.
+        baja = (c["target"][2] - c["pos"][2]) / np.hypot(*np.subtract(c["target"], c["pos"])[:2])
+        assert 0 < np.degrees(np.arctan(baja)) < 12
+        ys = [MO._proyectar(c, np.array([-69.0, 47.0, z]), (1920, 1080)) for z in (74.0, 100.0)]
+        assert all(0.1 * 1920 < x < 0.9 * 1920 and 0.05 * 1080 < y < 0.95 * 1080 for x, y in ys)
+        assert abs(ys[0][1] - ys[1][1]) > 0.45 * 1080      # el amarre (unos 26 d) llena la mitad del alto
+
+
+def test_la_repisa_se_ve_por_su_punta_derecha():
+    # En la izquierda va la misma eslinga girada media vuelta: ahí el firme sube por detrás.
+    for nombre in ("repisa-cerca", "delante", "adentro", "atras", "arriba", "punta"):
+        assert PL.TOMAS["cocina"][nombre].get("tabla", PL.TOMAS["cocina"][nombre].get("palo"))[0] > 0, nombre
+    # «Por delante» es −y: la toma de delante está de ese lado, y la de atrás, del otro.
+    assert PL.TOMAS["cocina"]["delante"]["pos"][1] < 0 < PL.TOMAS["cocina"]["atras"]["pos"][1]
+
+
+# --------------------------------------------------------------------------
+# El reel
+# --------------------------------------------------------------------------
+def _reel(slug: str, ap, resto: float, t0: float = 35.0, pulso: float = 0.001):
+    spec = cargar(slug)
+    rl = G.reel(spec, por_que=True)
+    return MO._aplicacion_reel(spec, ap, MO.voces_estimadas(rl), {p.clave: p for p in rl}, t0, resto, pulso)
+
+
+@pytest.mark.parametrize("slug", PILOTOS)
+@pytest.mark.parametrize("cuadros", [True, False])
+def test_el_reel_sigue_mostrando_el_uso_despues_de_la_voz(slug, cuadros):
+    hp = _reel(slug, AP[slug]() if cuadros else None, 20.0)
+    assert [c for _, c, _ in hp.frases] == ["aplicacion"]
+    assert hp.frases[0][2].texto == G.idea(cargar(slug), "para")
+    assert hp.fin >= hp.ultima_voz + G.USO_REEL - 1e-3
+    assert [e.clave for e in hp.planos] == ["prueba", "lejos"]
+
+
+@pytest.mark.parametrize("slug", PILOTOS)
+def test_el_reel_lleva_el_porque_solo_si_sin_el_no_llega_a_45_s(slug):
+    claves = lambda hp: [c for _, c, _ in hp.frases]   # noqa: E731
+    ap = AP[slug]()
+    # Corto: lo lleva. Con 45 s o más, no. Y si con él se pasa de 60, tampoco.
+    corto = _reel(slug, ap, 5.0, t0=25.0)
+    assert corto.fin + 5.0 < G.REEL[1] and claves(corto) == ["aplicacion", "aplicacion-por-que"]
+    assert corto.frases[1][2].texto == G.idea(cargar(slug), "por-que")
+    sin = _reel(slug, ap, 20.0)
+    assert claves(_reel(slug, ap, G.REEL[0] - sin.fin + 0.1)) == ["aplicacion"]
+    assert claves(_reel(slug, ap, G.REEL[0] - sin.fin - 0.1)) in (
+        [["aplicacion", "aplicacion-por-que"]] if corto.fin - 25.0 + 35.0 + G.REEL[0] - sin.fin <= G.REEL[1] - 1 else
+        [["aplicacion"], ["aplicacion", "aplicacion-por-que"]])
+
+
+@pytest.mark.parametrize("slug", PILOTOS)
+@pytest.mark.parametrize("cuadros", [True, False])
+@pytest.mark.parametrize("pulso,resto", [(0.6, 4.0), (0.723, 4.31), (0.6, 0.0)])
+def test_si_ni_con_el_porque_llega_a_45_s_el_uso_se_alarga(slug, cuadros, pulso, resto):
+    ap = AP[slug]() if cuadros else None
+    voces = MO.voces_estimadas(G.reel(cargar(slug), por_que=True))
+    escena = cargar(slug).video.aplicacion.escena
+    natural = lambda t0: PL.horario(escena, ap, {"para": voces["aplicacion"], "por-que": voces["aplicacion-por-que"]},  # noqa: E731
+                                    t0, planos=PL.REEL[escena][1])
+    # Le faltan 2 s para llegar, también con «por-que».
+    t0 = G.REEL[0] - resto - natural(0.0).fin - 2.0
+    hp, sin_alargar = _reel(slug, ap, resto, t0=t0, pulso=pulso), natural(t0)
+    assert [c for _, c, _ in hp.frases] == ["aplicacion", "aplicacion-por-que"]
+    # El cierre empieza en el primer pulso con que llega a 45 s.
+    cierre = MO._pulso(hp.fin, pulso, hp.ultima_voz + 0.2) if resto else hp.fin
+    assert G.REEL[0] - 1e-3 <= cierre + resto < G.REEL[0] + pulso + 1e-3
+    assert abs(hp.fin - cierre) < 1e-3
+    # Lo único que cambia es el último plano, el del uso, que sigue sin voz.
+    assert hp.planos[:-1] == sin_alargar.planos[:-1] and hp.segmentos == sin_alargar.segmentos
+    assert [a for a, *_ in hp.frases] == [a for a, *_ in sin_alargar.frases]
+    assert hp.planos[-1].desde == sin_alargar.planos[-1].desde and hp.fin > sin_alargar.fin + 1.0
+    # El que ya llega a 45 s no se toca.
+    llega = natural(0.0).fin
+    assert _reel(slug, ap, 45.0 - llega + 2.0, t0=0.0, pulso=pulso).fin <= llega
+
+
+def test_en_el_reel_de_la_mesa_la_olla_grande_se_apoya_y_todo_queda_quieto():
+    ap = _mesa(7.2)
+    for t0 in (20.0, 40.0):        # con «por-que» y sin ella
+        hp = _reel("amarre-cuadrado", ap, 5.0, t0=t0)
+        assert hp.fin >= PL.cuando(hp.segmentos, ap["fases"]["ollas"][1]) + 2.0
+
+
+def test_el_reel_termina_con_el_plano_del_uso():
+    # Es el que se alarga.
+    for listas in PL.REEL.values():
+        assert all(planos[-1].silencio is not None for planos in listas)
+
+
+def test_la_duracion_del_uso_en_el_reel_es_la_del_guion():
+    assert PL._USO_REEL == G.USO_REEL
+
+
+# --------------------------------------------------------------------------
+# El sonido y la huella
+# --------------------------------------------------------------------------
+def test_el_foley_solo_oye_lo_que_va_a_velocidad_real():
+    hp = PL.Horario([], [(10.0, ("a", 0, 600, 5.0, True)), (12.0, ("b", 600, 720, 1.0, False)),
+                         (13.0, ("c", 720, 1320, 1.0, False))], [], 30.0, 0.0)
+    # «b» se corta donde empieza «c».
+    assert hp.real == [(12.0, 13.0), (13.0, 23.0)]
+    assert MO._tramos_reales(hp, 300, 450, 30) == [(360, 390), (390, 450)]
+    assert MO._tramos_reales(hp, 0, 360, 30) == []
+
+
+def test_en_la_mesa_el_foley_no_oye_el_amarre_que_gira_con_su_costado():
+    from nudos import foley as FO
+    from nudos.armado import _Visto, _paso_cuerda
+    # Dos vueltas de cuerda pegadas, que giran enteras con el costado: en su marco no se deslizan.
+    a = np.linspace(0, 4 * np.pi, 200)
+    X = np.column_stack([3 * np.cos(a), 3 * np.sin(a), a / (2 * np.pi)])
+    n = 30
+    giro = np.linspace(0, np.pi / 2, n)
+    M = np.repeat(np.eye(4)[None], n, axis=0)
+    M[:, 1, 1], M[:, 1, 2], M[:, 2, 1], M[:, 2, 2] = np.cos(giro), -np.sin(giro), np.sin(giro), np.cos(giro)
+    ap = {"X": [X], "juntas": [{"matriz": M, "atado": np.zeros(n, int)}]}
+    cam = {"pos": np.array([0.0, -40.0, 10.0]), "target": np.zeros(3), "fov": 34.0, "aspecto": 16 / 9}
+    vs = [_Visto(X_, "apretar", c) for X_, c in (PL.para_oir(ap, k, cam) for k in range(n))]
+    assert FO.del_motor(vs, 30, _paso_cuerda(X), ()) == []
+    # La cámara va al mismo marco: lo que se ve de la cuerda queda en el mismo lugar del cuadro.
+    X0, c0 = PL.para_oir(ap, 0, cam)
+    assert np.allclose(c0["pos"], cam["pos"]) and np.allclose(X0, X)
+
+
+def test_cambiar_la_voz_no_vuelve_a_atar_en_la_practica(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from nudos import video as V
+    poses = [SimpleNamespace(puntos=np.ones((3, 3)))]
+    monkeypatch.setenv("NUDOS_CUADROS", str(tmp_path))
+    monkeypatch.setattr("nudos.animar.poses_atado", lambda modelo: poses)
+    monkeypatch.setattr(V, "codigo_practica", lambda escena=None: "codigo")
+    monkeypatch.setattr(U, "cargar_aplicacion", lambda carpeta: {"cuadros": 1})
+    spec = cargar("as-de-guia")
+    d = tmp_path / "as-de-guia" / "practica"
+    d.mkdir(parents=True)
+    (d / "cuadros.npz").write_bytes(b"")
+    (d / "huella.txt").write_text(V._huella(poses[0].puntos, "toldo", "codigo"), encoding="utf-8")
+
+    def con(**cambia):
+        ap = replace(spec.video.aplicacion, **cambia)
+        m = SimpleNamespace(spec=replace(spec, video=replace(spec.video, aplicacion=ap)))
+        return V.practica(m, solo_guardado=True)
+
+    assert con()["cuadros"] == 1
+    assert con(voz="Otra voz.", ideas=(), titulo="Otro título")["huella"] == con()["huella"]
+    (d / "huella.txt").write_text("otra", encoding="utf-8")
+    assert con() is None

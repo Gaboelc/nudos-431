@@ -62,9 +62,24 @@ video:
   aplicacion:
     escena: anillo-de-panoleta
     titulo: El anillo de la pañoleta
-    voz: >-
-      La cabeza de turco es el anillo de la pañoleta: pasas las dos puntas por dentro y lo
-      subes hasta donde quieras.
+    voz:
+      - idea: para
+        dice: >-
+          La cabeza de turco es el anillo de la pañoleta: pasas las dos puntas por dentro y lo subes
+          hasta donde quieras.
+      - idea: hace
+        dice: >-
+          El anillo mantiene juntas las dos puntas, a la altura donde lo dejas.
+      - idea: por-que
+        dice: >-
+          La cuerda va tejida, una vez por encima y la siguiente por debajo, y todo el nudo va
+          doble. Cada pasada sujeta a la que cruza, y el anillo no se abre.
+      - idea: uso
+        dice: >-
+          Lo subes por las dos puntas, lo sueltas, y ahí se queda.
+      - idea: cierre
+        dice: >-
+          Si queda flojo, se corre solo: ajústalo otra vez, siguiendo la cuerda.
   # La ficha no tiene «seguridad»: va su precaución del fuego.
   seguridad: >-
     Un aviso: si sellas las puntas del cordón con fuego, ten cuidado, porque el nylon

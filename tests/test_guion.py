@@ -1,5 +1,5 @@
-"""El guion del video (T22a): el formato v1.14 (`voz` y `video` en la especificación), lo que
-falta y el estilo, los tiempos estimados, los capítulos para YouTube, el reel y la hoja de revisión."""
+"""El guion del video (T22a): el formato v1.14 (`voz` y `video` en la especificación), «En la
+práctica» por ideas (v1.16), lo que falta y el estilo, los tiempos estimados, los capítulos para YouTube, el reel y la hoja de revisión."""
 import copy
 import html
 from dataclasses import replace
@@ -9,7 +9,7 @@ import yaml
 
 from nudos import SPECS
 from nudos import guion as G
-from nudos.spec import SpecError, cargar, desde_datos
+from nudos.spec import IDEAS, SpecError, cargar, desde_datos
 
 PILOTOS = ("as-de-guia", "amarre-cuadrado", "eslinga-de-andamio")
 
@@ -104,6 +104,106 @@ def test_la_voz_no_cambia_el_modelo(modelo_as_de_guia):
 
 
 # --------------------------------------------------------------------------
+# «En la práctica» por ideas (formato v1.16)
+# --------------------------------------------------------------------------
+def _con_ideas(*ideas, slug: str = "as-de-guia") -> dict:
+    datos = _datos(slug)
+    datos["video"]["aplicacion"]["voz"] = [{"idea": i, "dice": d} for i, d in ideas]
+    return datos
+
+
+CUATRO = (("para", "Sirve para tender un toldo."), ("hace", "La gaza rodea el árbol."),
+          ("por-que", "La gaza pequeña aprieta el chicote."), ("uso", "Sopla el viento. Y no se corre."))
+
+
+def test_los_pilotos_llevan_su_voz_por_ideas():
+    for slug in PILOTOS:
+        ap = cargar(slug).video.aplicacion
+        assert [i.idea for i in ap.ideas] == [i for i in IDEAS if i in {x.idea for x in ap.ideas}], slug
+        assert ap.voz == " ".join(i.dice for i in ap.ideas) and "  " not in ap.voz
+        claves = [p.clave for p in G.partes(cargar(slug)) if p.capitulo == "aplicacion"]
+        assert claves == [f"aplicacion-{i.idea}" for i in ap.ideas]
+
+
+def test_un_texto_solo_sigue_valiendo():
+    datos = _datos("as-de-guia")
+    datos["video"]["aplicacion"]["voz"] = "Con el as de guía   se tiende un toldo.\nNo se corre."
+    spec = desde_datos(datos)
+    assert spec.video.aplicacion.ideas == () and spec.video.aplicacion.voz == (
+        "Con el as de guía se tiende un toldo. No se corre.")
+    assert [p.clave for p in G.partes(spec) if p.capitulo == "aplicacion"] == ["aplicacion"]
+    assert G.idea(spec, "para") is None and G.problemas(spec) == []
+    assert next(p.voz for p in G.reel(spec) if p.clave == "aplicacion") == "Con el as de guía se tiende un toldo."
+
+
+def test_las_ideas_van_en_su_orden_sin_repetir_y_completas():
+    assert desde_datos(_con_ideas(*CUATRO)).video.aplicacion.voz.startswith("Sirve para tender un toldo. La gaza")
+    for malas, mensaje in (
+            ([CUATRO[1], CUATRO[0]], "voz 2: las ideas van en este orden"),
+            ([CUATRO[0], CUATRO[0]], "voz 2: las ideas van en este orden"),
+            ([("adorno", "Qué bonito nudo.")], "voz 1: «idea» es una de: para, hace"),
+            ([("para", "")], "voz 1:"), ([], "«voz» es un texto o la lista de sus ideas")):
+        with pytest.raises(SpecError, match=mensaje):
+            desde_datos(_con_ideas(*malas))
+    datos = _con_ideas(*CUATRO)
+    datos["video"]["aplicacion"]["voz"][2]["plano"] = "cerca"
+    with pytest.raises(SpecError, match="voz 3: cada idea es un mapa con «idea» y «dice»"):
+        desde_datos(datos)
+    datos["video"]["aplicacion"]["voz"] = ["Sirve para todo."]
+    with pytest.raises(SpecError, match="voz 1: cada idea es un mapa"):
+        desde_datos(datos)
+
+
+def test_el_guion_dice_que_idea_falta_y_que_para_es_una_sola_oracion():
+    spec = desde_datos(_con_ideas(CUATRO[0], CUATRO[3]))
+    assert "a la voz de «En la práctica» le falta: hace, por-que" in G.problemas(spec)
+    spec = desde_datos(_con_ideas(("para", "Sirve para un toldo. Y para una lona."), *CUATRO[1:]))
+    assert any("«para» es una sola oración" in p for p in G.problemas(spec))
+    assert G.problemas(desde_datos(_con_ideas(*CUATRO))) == []
+
+
+def test_el_estilo_se_revisa_tambien_en_cada_idea():
+    spec = desde_datos(_con_ideas(*CUATRO[:3], ("uso", "El nudo aguanta como un ancla.")))
+    assert any("«como un ancla»" in p for p in G.problemas(spec))
+
+
+def test_las_ideas_de_una_plantilla_llevan_sus_medidas():
+    datos = _con_ideas(("para", "Con {vueltas} vueltas se arma la mesa."), *CUATRO[1:], slug="amarre-cuadrado")
+    ap = desde_datos(datos).video.aplicacion
+    assert "{" not in ap.voz and ap.ideas[0].dice == ap.voz.split(" La gaza")[0]
+
+
+def test_el_reel_lleva_el_porque_solo_si_hace_falta():
+    # Lo que decide, con lo que dura sin él y con él.
+    assert G.lleva_por_que(44.9, 55.0) and not G.lleva_por_que(45.0, 55.0) and not G.lleva_por_que(44.0, 60.1)
+    spec = cargar("as-de-guia")
+    claves = lambda rl: [p.clave for p in rl if p.capitulo == "aplicacion"]   # noqa: E731
+    assert claves(G.reel(spec, por_que=True)) == ["aplicacion", "aplicacion-por-que"]
+    assert claves(G.reel(spec, por_que=False)) == ["aplicacion"] == claves(G.reel(spec))
+    # La primera frase es «para», la misma locución que la del video.
+    partes = {p.clave: p.voz for p in G.partes(spec)}
+    rl = {p.clave: p.voz for p in G.reel(spec, por_que=True)}
+    assert rl["aplicacion"] == partes["aplicacion-para"] and rl["aplicacion-por-que"] == partes["aplicacion-por-que"]
+    # Un nudo de pocos pasos, con un gancho corto, no llega a 45 s: ahí lo lleva.
+    corto = replace(spec, pasos=spec.pasos[:3])
+    assert claves(G.reel(corto)) == ["aplicacion", "aplicacion-por-que"]
+    assert G.REEL[0] <= sum(p.dura for p in G.reel_con_tiempos(corto)) <= G.REEL[1]
+
+
+def test_si_ni_con_el_porque_llega_a_45_s_el_reel_alarga_el_uso():
+    spec = cargar("as-de-guia")
+    corto = replace(spec, pasos=spec.pasos[:1])
+    rl, natural = G.reel_con_tiempos(corto), G.medir(G.reel(corto, por_que=True))
+    assert sum(p.dura for p in natural) < G.REEL[0] - 1
+    assert sum(p.dura for p in rl) == pytest.approx(G.REEL[0])
+    # Solo la última parte de la aplicación, la que muestra el uso.
+    cambian = [p.clave for p, q in zip(rl, natural) if p.margen != q.margen]
+    assert cambian == ["aplicacion-por-que"]
+    # El que llega no cambia.
+    assert [p.margen for p in G.reel_con_tiempos(spec)] == [p.margen for p in G.reel(spec)]
+
+
+# --------------------------------------------------------------------------
 # Lo que falta y el estilo
 # --------------------------------------------------------------------------
 def test_los_tres_pilotos_tienen_el_guion_completo():
@@ -120,7 +220,7 @@ def test_los_nudos_con_guion_lo_tienen_completo():
             continue
         spec = cargar(ruta.stem)
         assert G.problemas(spec) == [], ruta.stem
-        assert all(o.voz and o.falla for o in spec.error.otros), ruta.stem
+        assert all(o.voz and (o.falla or o.uso == "ninguno") for o in spec.error.otros), ruta.stem
         escenas.setdefault(spec.video.aplicacion.escena, []).append(ruta.stem)
     assert set(PILOTOS) <= {s for nudos in escenas.values() for s in nudos}
     assert all(len(nudos) == 1 for nudos in escenas.values()), escenas
@@ -151,13 +251,13 @@ def test_cada_error_lleva_su_falla():
     # Lo que pasa cuando el nudo se usa con el error, animado en el video (Gabriel, 28 nov).
     for slug in PILOTOS:
         e = cargar(slug).error
-        assert e.falla and all(o.falla for o in e.otros), slug
-    datos = _datos("amarre-cuadrado")
+        assert e.falla and all(o.falla or o.uso == "ninguno" for o in e.otros), slug
+    datos = _datos("eslinga-de-andamio")
     del datos["error"]["falla"]
     del datos["error"]["otros"][0]["falla"]
     problemas = G.problemas(desde_datos(datos))
     assert any("falta la «falla» del error" in p for p in problemas)
-    assert any("falta la «falla» de: La cuerda floja mientras atas" in p for p in problemas)
+    assert any("falta la «falla» de: Una sola eslinga" in p for p in problemas)
     # La falla va en la hoja, junto al error.
     parte = next(p for p in G.partes(cargar("as-de-guia")) if p.clave == "error")
     assert "lo que pasa" in G._tarjeta(parte.tarjeta) and "se deshace" in parte.tarjeta["falla"]

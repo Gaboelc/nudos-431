@@ -12,6 +12,9 @@ que usa T22: da la pista de un video, lista para el AAC.
 - **Los efectos y el foley** (nudos/foley.py: las tarjetas, el golpe, el roce, los tacs, el
   crujido y los soplidos) van cada uno donde se ve en el cuadro, en una sala chica:
   reverberación por convolución con una respuesta sintetizada (`sala_chica`).
+- **El ambiente** (nudos/ambiente.py): el bosque de «En la práctica», muy bajo, solo en esa escena.
+- **El viento en la lona** (nudos/rafagas.py): las ráfagas y el roce de la lona, muy bajos, solo en los
+  planos con viento.
 - **El máster:** todo junto a OBJETIVO LUFS con el pico real en TECHO dBTP (BS.1770, con
   nudos/sonoridad.py), medio dB bajo el −1 que se pide porque el AAC sube los picos, y un ruido a
   −80 dB para que el AAC de ffmpeg no se corte en los silencios. `pegar()` lo pone en un video en
@@ -190,13 +193,16 @@ class Dicho:
 @dataclass
 class Pista:
     audio: np.ndarray                 # (n, 2) float32 a SR, a OBJETIVO LUFS y con el pico en TECHO dBTP
-    buses: dict                       # «voz», «musica», «efectos», «foley»: (n, 2) antes del máster
+    buses: dict                       # «voz», «musica», «efectos», «foley» y, si los hay, «ambiente» y «viento»:
+                                      # (n, 2), antes del máster
     lufs: float
     pico: float                       # dBTP
     ganancia: float                   # dB del máster
     sonidos: list = field(default_factory=list)
     musica: object = None             # la Musica, con sus capítulos ya en el pulso
     frases: list = field(default_factory=list)   # (inicio, fin) en s de cada frase de la voz
+    ambiente: str = ""                # «puesto», «apagado» o por qué falta; «» si ninguna escena lo lleva
+    viento: str = ""                  # lo mismo, del viento en la lona
 
     @property
     def segundos(self) -> float:
@@ -204,8 +210,8 @@ class Pista:
 
 
 def pista(duracion: float, *, capitulos=None, golpe: float | None = None, slug: str | None = None,
-          cancion=None, musica=None, dichos=(), eventos=(), sonidos=(), instrumentos=None,
-          aviso=print) -> Pista:
+          cancion=None, musica=None, dichos=(), eventos=(), sonidos=(), ambiente=(), viento=(),
+          instrumentos=None, aviso=print) -> Pista:
     """La pista estéreo de un video de `duracion` s.
 
     - `capitulos`: los de nudos/musica.py (`Capitulo(nombre, inicio, fin)`, en s); con ellos suena
@@ -214,6 +220,9 @@ def pista(duracion: float, *, capitulos=None, golpe: float | None = None, slug: 
     - `dichos`: las locuciones y cuándo empieza cada una (`Dicho`).
     - `eventos`: las tarjetas y el golpe (`foley.Evento`).
     - `sonidos`: los del motor y la cámara (`foley.del_motor`, `foley.de_la_camara`).
+    - `ambiente`: los tramos (inicio, fin), en s, que llevan el ambiente del campamento (nudos/ambiente.py).
+      Sin su archivo, la pista sale sin él y `aviso` lo dice.
+    - `viento`: los ratos con viento (`rafagas.tramos`). Lo mismo, sin sus archivos.
     """
     from . import foley as F
     from . import sonoridad as so
@@ -254,7 +263,25 @@ def pista(duracion: float, *, capitulos=None, golpe: float | None = None, slug: 
         seco, envio = colocados.get(bus, (np.zeros((n, 2)), np.zeros((n, 2))))
         buses[bus] = _con_sala(seco, envio, ir)
     x = sum(buses.values())
-    # El máster: la sonoridad, el pico real y, si el limitador le quitó, una vuelta más.
+    # Lo que va debajo de todo: el ambiente y el viento en la lona, al nivel que les toca en el máster.
+    puesto = {}
+    for bus, modulo, tramos, que, ganancia in _debajo(ambiente, viento):
+        puesto[bus] = _poner(buses, bus, modulo, tramos, x, voz, que, ganancia, aviso)
+        if bus in buses:
+            x = x + buses[bus]
+    y, ganancia = _master(x)
+    rng = np.random.default_rng(431)
+    y = y + rng.normal(0.0, TEMBLOR, y.shape)
+    hab = habla(voz, SR) if np.abs(voz).max() > 0 else np.zeros(0, bool)
+    return Pista(y.astype(np.float32), {k: v.astype(np.float32) for k, v in buses.items()},
+                 so.lufs(y, SR), so.pico_real(y, SR), float(ganancia), todos, musica,
+                 [(a * 0.01, b * 0.01) for a, b in frases(hab)], puesto["ambiente"], puesto["viento"])
+
+
+def _master(x) -> tuple[np.ndarray, float]:
+    """Todo junto a OBJETIVO LUFS, con el pico real en TECHO dBTP, y cuánto subió (dB): la sonoridad, el
+    limitador y, si el limitador le quitó, una vuelta más."""
+    from . import sonoridad as so
     actual = so.lufs(x, SR)
     ganancia = OBJETIVO - actual if np.isfinite(actual) else 0.0
     y = so.limitar_pico(x * 10 ** (ganancia / 20), SR, TECHO)
@@ -262,12 +289,40 @@ def pista(duracion: float, *, capitulos=None, golpe: float | None = None, slug: 
     if np.isfinite(falta) and falta > 0.1:
         ganancia += falta
         y = so.limitar_pico(x * 10 ** (ganancia / 20), SR, TECHO)
-    rng = np.random.default_rng(431)
-    y = y + rng.normal(0.0, TEMBLOR, y.shape)
-    hab = habla(voz, SR) if np.abs(voz).max() > 0 else np.zeros(0, bool)
-    return Pista(y.astype(np.float32), {k: v.astype(np.float32) for k, v in buses.items()},
-                 so.lufs(y, SR), so.pico_real(y, SR), float(ganancia), todos, musica,
-                 [(a * 0.01, b * 0.01) for a, b in frases(hab)])
+    return y, ganancia
+
+
+def _debajo(ambiente, viento) -> list[tuple]:
+    """Las capas que van debajo de todo: su bus, su módulo, sus tramos, cómo se llama cada una y cuánto la sube
+    el máster, dado lo que suena sin ella. El ambiente, lo que sube al llegar a OBJETIVO; el viento, lo que
+    sube de verdad, con su segunda vuelta, para que suene como Gabriel lo oyó."""
+    from . import ambiente as AM
+    from . import rafagas as RF
+    from . import sonoridad as so
+
+    def hasta_el_objetivo(x):
+        actual = so.lufs(x, SR)
+        return OBJETIVO - actual if np.isfinite(actual) else 0.0
+
+    return [("ambiente", AM, AM.juntar(ambiente), "el ambiente de «En la práctica»", hasta_el_objetivo),
+            ("viento", RF, list(viento), "el viento en la lona", lambda x: _master(x)[1])]
+
+
+def _poner(buses: dict, bus: str, modulo, tramos, x, voz, que: str, ganancia, aviso) -> str:
+    """Pone en `buses` una capa (`modulo`) en sus `tramos`, a su NIVEL en el máster: baja lo que la sube el
+    máster (`ganancia`, de lo que suena sin ella, `x`). Da qué pasó (`Pista.ambiente` o `Pista.viento`)."""
+    from .recursos import RecursoError
+    if not tramos:
+        return ""
+    if not modulo.puesto():
+        return "apagado"
+    try:
+        y = modulo.pista(len(x), tramos, voz)
+    except RecursoError as e:
+        aviso(f"  el video va sin {que}: {e}")
+        return f"falta: {e}"
+    buses[bus] = y * 10 ** (-ganancia(x) / 20)
+    return "puesto"
 
 
 def pista_de_cuadros(cuadros, fps: float, h: float, mallas=(), *, formato: str = "horizontal",

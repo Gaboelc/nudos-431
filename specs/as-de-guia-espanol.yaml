@@ -82,9 +82,23 @@ video:
   aplicacion:
     escena: tronco-levantado
     titulo: Un tronco con dos gazas
-    voz: >-
-      Con las dos gazas del as de guía español levantas un tronco, una gaza en cada punta: sube
-      horizontal y las gazas no se cierran.
+    voz:
+      - idea: para
+        dice: >-
+          Con las dos gazas del as de guía español levantas un tronco, una gaza en cada punta: sube
+          horizontal y las gazas no se cierran.
+      - idea: hace
+        dice: >-
+          Cada gaza sostiene una punta, y las dos cargan por igual. Los dos firmes tiran juntos
+          hacia arriba.
+      - idea: por-que
+        dice: >-
+          Junto al nudo, cada gaza pasa por un lazo pequeño que la abraza. Entre más tiran los
+          firmes, más se aprietan los lazos, y ninguna gaza se corre.
+      - idea: uso
+        dice: >-
+          La cuerda se tensa, el tronco se levanta del suelo, y las dos gazas siguen del mismo
+          tamaño.
   seguridad: >-
     Un aviso importante: en rescate, este nudo se usa para sostener a una persona, con una gaza
     en cada pierna, pero aquí es solo para que lo sepas. En el grupo no lo uses para sostener,

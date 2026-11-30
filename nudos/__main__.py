@@ -62,6 +62,10 @@ def main(argv=None) -> int:
     i.add_argument("slug")
     f = ordenes.add_parser("ficha", help="ficha impresa en PDF: pliego de dos páginas con QR")
     f.add_argument("slug")
+    gi = ordenes.add_parser("girar", help="la pose del error con un palo girado que lleva la ficha del trípode "
+                                          "(nudos/girado.py), con la física; la ficha la pide si no está. Con el "
+                                          "motor: «python -m nudos --motor girar amarre-tripode»")
+    gi.add_argument("slug")
     r = ordenes.add_parser("revision", help="hoja de revisión privada de un borrador, con la "
                                             "fuente junto a cada paso (en revision/<slug>/)")
     r.add_argument("slug")
@@ -195,6 +199,8 @@ def main(argv=None) -> int:
             return _imprimir(args.slug)
         if args.orden == "ficha":
             return _ficha(args.slug)
+        if args.orden == "girar":
+            return _girar(args.slug)
         if args.orden == "mejoras":
             return _mejoras()
         if args.orden == "prueba-motor":
@@ -286,6 +292,16 @@ def _ficha(slug: str) -> int:
         print(e, file=sys.stderr)
         return 1
     print(f"Ficha en {destino.relative_to(RAIZ)} · QR a {url_visor(slug)}")
+    return 0
+
+
+def _girar(slug: str) -> int:
+    from .girado import GiradoError, hacer
+    try:
+        hacer(construir(cargar(slug)))
+    except GiradoError as e:
+        print(e, file=sys.stderr)
+        return 1
     return 0
 
 
@@ -436,9 +452,10 @@ def _calidad(slugs) -> int:
         m = calidad(modelos[slug])
         # El video completo (T22b): la cámara de cada plano y el paso a paso al tiempo de la voz.
         from .montaje import calidad as calidad_completo
-        from .video import atar, errores
+        from .video import atar, errores, practica
         m["completo"] = calidad_completo(modelos[slug], atar(modelos[slug])[0],
-                                         errores=errores(modelos[slug], solo_guardado=True))
+                                         errores=errores(modelos[slug], solo_guardado=True),
+                                         practica=practica(modelos[slug], solo_guardado=True))
         (destino / f"{slug}.json").write_text(json.dumps(m, indent=1, ensure_ascii=False, default=float),
                                              encoding="utf-8")
         r, c = m["resaltado"], m["camara"]
@@ -451,12 +468,21 @@ def _calidad(slugs) -> int:
               f"  cámara: {c['paradas']} paradas, quieta el {c['quietos']:.0%} del tiempo, "
               f"aceleración máx {c['aceleracion']['max']} d/s²")
         v = m["completo"]
+        for e in (v.get("errores") or {}).values():
+            if e.get("fuera"):
+                f = e["fuera"]
+                print(f"  fuera de la cuenta, desde los {f['desde']} s ({f['cuadros']} cuadros): {f['brincos']} brincos, "
+                      f"aceleración máx {f['aceleracion']['max']} d/s². Es {f['razon']}")
         cv, pv = v["camara"], v["pasos"]
         print(f"  el video completo (T22b): {v['segundos']} s; cámara: {cv['paradas']} paradas, quieta el "
               f"{cv['quietos']:.0%} del tiempo, aceleración máx {cv['aceleracion_max']} d/s²\n"
               f"  el paso a paso con la voz: {pv['segundos']} s, aceleración p99 {pv['aceleracion']['p99']} y máx "
               f"{pv['aceleracion']['max']} d/s²; {pv['brincos']} brincos, {pv['picos']} picos, "
               f"{pv['temblores']} temblores")
+        if v.get("practica"):
+            todo = {"la cuerda": v["practica"], **v["practica_otras"]}
+            print("  «En la práctica»: " + "; ".join(f"{n}, {q['picos']} picos y {q['temblores']} temblores"
+                                                    for n, q in todo.items()))
     print(f"Medidas en {destino.relative_to(RAIZ)}")
     return 0
 
@@ -517,6 +543,8 @@ def _prueba_falla(slugs, video: bool, solo_video: bool = False) -> int:
             fallas += len(p["fallas"])
             print(f"{slug}, {nombre}: {p['cuadros']} cuadros, {len(p['fallas'])} fallas, "
                   f"{q.get('brincos')} brincos, {q.get('picos')} picos y {q.get('temblores')} temblores")
+            for n, q in (p.get("calidad_otras") or {}).items():
+                print(f"  {n}: {q['picos']} picos y {q['temblores']} temblores")
             for f in p["fallas"][:5]:
                 print(f"  - {f}")
     print(f"Prueba de la falla en {DESTINO.relative_to(RAIZ)}, con {fallas} fallas")

@@ -71,10 +71,30 @@ video:
   aplicacion:
     escena: mesa-de-campamento
     titulo: La mesa del campamento
-    voz: >-
-      Con amarres cuadrados se arma la mesa del campamento, uno en cada cruce. Con los mismos
-      amarres se hacen torres y puentes, donde sí se sube la gente: por eso cada amarre tiene
-      que quedar firme.
+    voz:
+      - idea: para
+        dice: >-
+          Con amarres cuadrados se arma la mesa del campamento, uno en cada cruce.
+      - idea: hace
+        dice: >-
+          Cada amarre sujeta un travesaño a su pata, para que no se corra ni gire.
+      - idea: por-que
+        dice: >-
+          Las vueltas juntan los dos palos, y los ahorcados, que pasan entre ellos,
+          aprietan las vueltas. Con los palos apretados uno contra otro, el travesaño ya
+          no resbala por la pata.
+      - idea: arma
+        dice: >-
+          Los dos costados se amarran en el suelo, se paran y se unen con los travesaños
+          cortos. Encima va el tablero.
+      - idea: uso
+        dice: >-
+          Ahora, las ollas. A los travesaños solo los sostienen los amarres: todo ese
+          peso lo cargan ellos, y la mesa no se mueve.
+      - idea: cierre
+        dice: >-
+          Con los mismos amarres se hacen torres y puentes, donde sí se sube la gente:
+          por eso cada amarre tiene que quedar firme.
   seguridad: >-
     Antes de subirte a una construcción, revisa cada amarre: si alguno se mueve, gira o
     tiene la cuerda floja, vuelve a hacerlo. Y revisa también los palos: que no estén
@@ -197,34 +217,36 @@ pasos:
       listo.
     hasta: cierre
 
-# El error con imagen lo construye la plantilla: los ahorcados por encima del palo de
-# arriba, en lugar de entre los palos. Va junto al paso 5, con el mismo encuadre.
+# El error más común de los cuatro amarres (Gabriel, 29 nov de 2026): el amarre flojo. Lo construye la
+# plantilla con la cuerda del bien hecho, separada de los palos (nudos/plantillas/floja.py).
 error:
   paso: 5
-  variante: ahorcados-por-fuera
-  titulo: Los ahorcados por encima del palo de arriba
+  variante: floja
+  titulo: El amarre flojo
   texto: >-
-    Pasaste los ahorcados por encima del palo de arriba, así que no aprietan las vueltas y
-    el amarre queda flojo. Pásalos entre los dos palos: por debajo del de arriba y por
-    encima del de abajo.
+    Soltaste la cuerda entre una vuelta y otra: quedan huecos entre la cuerda y los palos, y el
+    palo gira y se corre, aunque todo esté en su lugar. Mantenla tensa de principio a fin y
+    tira fuerte en cada vuelta y en cada ahorcado.
   voz: >-
-    El error más común está en los ahorcados: pasarlos por encima del palo de arriba. Si los
-    pasas por ahí, no aprietan las vueltas y el amarre queda flojo. Pásalos entre los dos
-    palos: por debajo del de arriba y por encima del de abajo.
-  # Lo que se ve en el video (T22): el amarre con el error y lo que le pasa al usarlo.
+    El error más común es dejar el amarre flojo. Si sueltas la cuerda entre una vuelta y otra,
+    quedan huecos, y el palo gira y se corre. Mantenla tensa de principio a fin, y tira fuerte
+    en cada vuelta y en cada ahorcado.
+  # Lo que se ve en el video (T22): el amarre flojo y lo que le pasa al usarlo.
   falla: >-
-    Se empuja el palo de arriba: con los ahorcados por encima, las vueltas están flojas y el
-    palo gira sobre el de abajo. Después, el amarre bien hecho no se mueve con el mismo
-    empujón.
+    Se empuja el palo de arriba: con el amarre flojo, gira sobre el de abajo y se corre. Después,
+    el amarre bien hecho no se mueve con el mismo empujón.
+  # Una mano empuja la punta del palo de arriba, que gira y se corre (T21e).
+  uso: empujar
   otros:
-    - titulo: La cuerda floja mientras atas
+    - titulo: Los ahorcados por encima del palo de arriba
       texto: >-
-        Si sueltas la cuerda entre una vuelta y otra, el amarre queda flojo y los palos se
-        mueven, aunque esté bien hecho. Mantenla tensa de principio a fin.
+        Pasaste los ahorcados por encima del palo de arriba, así que no aprietan las vueltas y
+        el amarre queda flojo. Pásalos entre los dos palos: por debajo del de arriba y por
+        encima del de abajo.
       voz: >-
-        Otro error es soltar la cuerda entre una vuelta y otra: aunque el amarre esté
-        bien hecho, queda flojo y los palos se mueven. Mantenla tensa de principio a
-        fin.
-      falla: >-
-        Con la cuerda floja entre las vueltas, se empuja el palo de arriba y se corre
-        sobre el de abajo.
+        Otro error está en los ahorcados: pasarlos por encima del palo de arriba. Si los pasas
+        por ahí, no aprietan las vueltas y el amarre queda flojo. Pásalos entre los dos palos:
+        por debajo del de arriba y por encima del de abajo.
+      # Sin escena de falla (v1.16): se ve la variante quieta, con la ✗, y el paso correcto.
+      variante: ahorcados-por-fuera
+      uso: ninguno

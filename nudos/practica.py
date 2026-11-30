@@ -661,42 +661,15 @@ def colgada(esc: Escena, P) -> np.ndarray:
 
 
 # --------------------------------------------------------------------------
-# Tensar la cumbrera y quitar el apoyo
+# La cumbrera
 # --------------------------------------------------------------------------
-TENSION = 100.0       # N: la cumbrera tensa (la mano en la punta de lo simulado, hacia el árbol B)
-VEL_TENSAR = 8.0      # d/s
-QUITAR = 2.5          # s: lo que se mira la cuerda después de quitar el apoyo
-PRUSIK_X = -260.0     # d: el prusik de la esquina del toldo en −x, sobre la cumbrera (el ojal 0)
-
-
-def tensar(esc: Escena, x, solido: Arbol):
-    """La mano tira de la punta de lo simulado hacia el árbol B, a VEL_TENSAR y con TENSION como
-    mucho (`fisica.usar`): se lleva lo flojo, la gaza se ajusta al tronco y el nudo aguanta. Da el
-    uso (un `Usado`)."""
-    from .fisica.usar import TOMA_FIRME, Mano, usar
-    mano = Mano(np.arange(TOMA_FIRME), esc.firme, VEL_TENSAR, TENSION, FLOJO_FIRME + 30.0)
-    return usar(x, [mano], solido, maximo=8.0)
-
-
-SOSTENER = 1.5        # la mano que sostiene la cumbrera mientras se quita el apoyo aguanta esto por
-                      # la tensión, sin correrse
-
-
-def quitar_apoyo(esc: Escena, x):
-    """Se quita el apoyo: la mano de la cumbrera se queda donde está (aguanta hasta SOSTENER por la
-    tensión), y la gaza queda contra el tronco, con el nudo colgando de ella. Da el uso.
-
-    El uso parte de la cuerda quieta y toma su largo de reposo del de ahora (`fisica.usar`), así que
-    la cumbrera olvida lo que la estiraban los 100 N: aguanta con lo que tira el nudo al colgar (unos
-    15 N). Volver a tirarla hasta 100 N la estiraba otra vez, un 0,7 % en total."""
-    from .fisica.usar import TOMA_FIRME, Mano, usar
-    mano = Mano(np.arange(TOMA_FIRME), esc.firme, 0.0, SOSTENER * TENSION, 0.0)
-    return usar(x, [mano], Arbol(apoyo=False), maximo=QUITAR)
+ARBOL_B, RADIO_B = (437.25, 0.0), 21.875   # d: el árbol B (T22c), y su tronco de 35 cm
+PRUSIK_X = -260.0        # d: el ojal de la esquina del toldo en −x, sobre la cumbrera (el ojal 0)
 
 
 def nodo_prusik(x, x_prusik: float = PRUSIK_X) -> int:
     """El nodo de la cumbrera (del firme, antes del nudo) más cerca de x = `x_prusik` con la
-    cumbrera tensa: ahí va el prusik de la esquina del toldo en −x."""
+    cumbrera tensa: ahí va el ojal de la esquina del toldo en −x, y más allá, su prusik."""
     x = np.asarray(x, float)
     lejos = np.flatnonzero(x[:, 0] > x_prusik)
     if not len(lejos):
@@ -705,154 +678,26 @@ def nodo_prusik(x, x_prusik: float = PRUSIK_X) -> int:
     return int(tramo[np.argmin(np.abs(x[tramo, 0] - x_prusik))])
 
 
-# --------------------------------------------------------------------------
-# El toldo (nudos/fisica/tela.py)
-# --------------------------------------------------------------------------
-ARBOL_B = (344.0, 0.0)   # d: la cuerda quieta de T22c sigue de la punta de lo simulado hasta aquí
-OJAL_Z = 1.2             # d: el ojal de una esquina de la cumbrera queda esto sobre el eje de la cuerda
-ESQUINA_LADO = 240.0     # d: las manos llevan las esquinas de los lados hacia (0, ±240, 140)
-ALTO_LADO = 140.0
-FUERZA_LADO = 30.0       # N: y se detienen cuando la tela tira con esto
-DOBLADO_Y = 40.0         # d: el toldo doblado espera en la tierra con el doblez en y = esto
-ALTO_LLEVAR = 300.0      # d: las manos lo llevan a esta altura, por encima de la cumbrera
-TIEMPOS_TOLDO = {"levantar": 3.0, "llevar": 1.5, "extender": 2.5, "bajar": 3.0, "tensar": 1.5}
-VIENTO = (0.0, -1.0, 0.0)   # de dónde a dónde sopla: de +y a −y, de través al toldo
-VIENTO_MAX = 12.0           # Pa: unas ráfagas de 4 a 5 m/s
-VIENTO_SUBE = 3.0           # s
-VIENTO_DURA = 6.0           # s
-
-
 def _suave(x):
     x = min(max(float(x), 0.0), 1.0)
     return x ** 3 * (x * (6 * x - 15) + 10)
 
 
-def _en_el_toldo(m, doblado: bool) -> np.ndarray:
-    """Los vértices del toldo en el mundo: en rombo, con la diagonal del ojal 0 al 2 a lo largo de
-    x (sobre la cumbrera) y el ojal 1 hacia −y. Doblado, la mitad del ojal 1 va sobre la otra, en
-    la tierra, con el doblez en y = DOBLADO_Y."""
-    from .fisica.tela import GROSOR, LADO
-    c = LADO / 2
-    u, v = m.P[:, 0] - c, m.P[:, 1] - c
-    x, y = (u + v) / math.sqrt(2), (v - u) / math.sqrt(2)
-    z = np.full(len(x), CUMBRERA_Z + OJAL_Z)
-    if doblado:
-        arriba = y < 0
-        y = np.abs(y) + DOBLADO_Y
-        z = np.where(arriba, 3 * GROSOR, GROSOR)
-    return np.column_stack([x, y, z])
-
-
-def _cumbrera(x, fila=None):
-    """La cumbrera para la tela: la cuerda simulada y, de su punta hasta el árbol B, la cuerda quieta
-    de T22c, recta, como cilindros; y con `fila` (los vértices del doblez del toldo), también como el
-    riel en que se apoya esa fila (`tela.Riel`): el primer tramo de la cumbrera, del nudo a su punta,
-    y la cuerda quieta."""
-    from .fisica.tela import Cilindros, Riel
-    x = np.asarray(x, float)
-    p0 = x[0]
-    fin = np.array([ARBOL_B[0], ARBOL_B[1], CUMBRERA_Z])
-    L = float(np.linalg.norm(fin - p0))
-    recta = p0 + np.linspace(0.0, 1.0, int(math.ceil(L / 0.25)) + 1)[:, None] * (fin - p0)
-    out = [Cilindros(np.vstack([x, recta]))]
-    if fila is not None:
-        # El primer tramo de la cumbrera: del nodo 0 hacia el nudo, mientras x baja.
-        k = int(np.argmax(np.diff(x[:, 0]) >= 0)) if np.any(np.diff(x[:, 0]) >= 0) else len(x) - 1
-        tramo = x[:k + 1][::-1]
-        out.append(Riel(fila, np.vstack([tramo, recta[1:]])))
-    return out
-
-
-def toldo(cuerda, prusik: int, f_colocar: int, f_viento: int, semilla: int = 3):
-    """El toldo en cada cuadro de la cuerda (`cuerda`, la lista de cuadros de toda la escena), con
-    su cumbrera: doblado en la tierra hasta el cuadro `f_colocar`; entonces las manos lo levantan
-    por las puntas del doblez y por la punta del triángulo, lo llevan sobre la cumbrera, lo
-    extienden (la mano del ojal 1 pasa su mitad por encima del doblez hacia −y), bajan las esquinas
-    de la cumbrera a sus prusiks y las de los lados hacia (0, ±ESQUINA_LADO, ALTO_LADO), donde se
-    detienen cuando la tela tira con FUERZA_LADO; ahí las cuerdas de los lados las dejan quietas.
-    Desde el cuadro `f_viento`, unas ráfagas que suben de a poco. Da las posiciones de la tela en
-    cada cuadro (la tela no mueve la cuerda) y los cuadros de cada fase."""
-    from .fisica.atar import FPS
-    from .fisica.tela import Pegada, Tela, Viento, malla, rafagas
-    m = malla()
-    oj = [o[0] for o in m.ojales()]
-    X0 = _en_el_toldo(m, doblado=True)
-    plano = _en_el_toldo(m, doblado=False)
-    tela = Tela(m, X0)
-    T = TIEMPOS_TOLDO
-    t_fin = {}
-    acc = 0.0
-    for k, d in T.items():
-        acc += d
-        t_fin[k] = acc
-    inicio = {k: t_fin[k] - T[k] for k in T}
-    cuadro0 = lambda t: f_colocar + int(round(t * FPS))   # noqa: E731
-    fin_colocar = cuadro0(t_fin["tensar"])
-
-    def prusik_en(t):
-        f = min(len(cuerda) - 1, cuadro0(t))
-        return np.asarray(cuerda[f][prusik], float) + np.array([0.0, 0.0, OJAL_Z])
-
-    # Las manos: lo que tiene cada una en cada momento (su meta).
-    alto = np.array([0.0, 0.0, ALTO_LLEVAR])
-    corre = np.array([0.0, -DOBLADO_Y, 0.0])
-    puntas = {k: X0[oj[k]].copy() for k in range(4)}
-
-    def mano(k):
-        def meta(t):
-            p = puntas[k].copy()
-            subir = _suave((t - inicio["levantar"]) / T["levantar"])
-            llevar = _suave((t - inicio["llevar"]) / T["llevar"])
-            p = p + subir * (alto - np.array([0.0, 0.0, p[2]])) + llevar * corre
-            if k == 1:
-                # La mitad del ojal 1 pasa sobre el doblez, en un arco, hacia −y.
-                a = math.pi * _suave((t - inicio["extender"]) / T["extender"])
-                y0 = p[1]
-                p = np.array([p[0], y0 * math.cos(a), p[2] + 0.5 * y0 * math.sin(a)])
-            bajar = _suave((t - inicio["bajar"]) / T["bajar"])
-            if bajar > 0:
-                destino = {0: prusik_en(t), 2: np.array([plano[oj[2], 0], 0.0, CUMBRERA_Z + OJAL_Z]),
-                           1: np.array([0.0, -ESQUINA_LADO, ALTO_LADO]), 3: np.array([0.0, ESQUINA_LADO, ALTO_LADO])}[k]
-                p = p + bajar * (destino - p)
-            return p
-        return meta
-
-    # La fila del doblez (la diagonal u = v del ojal 0 al 2) se apoya en la cumbrera desde que bajan.
-    fila = np.array([m.vertice(i, i) for i in range(m.n)])
-    f_bajar = cuadro0(inicio["bajar"])
-    tela.pegadas = [Pegada(oj[0], mano(0)), Pegada(oj[2], mano(2)),
-                    Pegada(oj[1], mano(1), FUERZA_LADO), Pegada(oj[3], mano(3), FUERZA_LADO)]
-    pos = [X0.copy() for _ in range(min(f_colocar, len(cuerda)) + 1)]
-    fijas = False
-    for f in range(f_colocar + 1, len(cuerda)):
-        if f >= fin_colocar and not fijas:
-            # Las cuerdas de los lados dejan las esquinas donde quedaron.
-            quietas = [tela.x[oj[1]].copy(), tela.x[oj[3]].copy()]
-            tela.pegadas[2] = Pegada(oj[1], (lambda q: (lambda t: q))(quietas[0]))
-            tela.pegadas[3] = Pegada(oj[3], (lambda q: (lambda t: q))(quietas[1]))
-            tela.pegadas[0] = Pegada(oj[0], prusik_en)
-            fijas = True
-        if f == f_viento:
-            t0 = tela.t
-            tela.viento = Viento(np.array(VIENTO), rafagas(t0, VIENTO_SUBE, VIENTO_MAX, semilla))
-        pos.append(tela.cuadro(_cumbrera(cuerda[f], fila if f >= f_bajar else None)))
-    fases = {"colocar el toldo": (f_colocar, cuadro0(t_fin["bajar"])),
-             "tensar el toldo": (cuadro0(t_fin["bajar"]), fin_colocar)}
-    return m, pos, fases
-
-
 # --------------------------------------------------------------------------
 # La escena entera
 # --------------------------------------------------------------------------
-QUIETO_TOLDO = 0.5    # s: la cumbrera tensa, quieta, antes de que se coloque el toldo
-
-
 @dataclass
 class Practica:
     """«En la práctica» del as de guía con el motor, para T22b y T22c: la cuerda en cada cuadro (60
     por segundo), sus fases y fallas, las medidas, el tronco (`solido`), el toldo en cada cuadro
-    (`deformables`, el formato acordado con T22b), el nodo del prusik de la esquina en −x y hacia
-    dónde sigue la cumbrera desde el nodo 0 (la cuerda quieta de T22c, hasta el árbol B)."""
+    (`deformables`, el formato acordado con T22b) y hacia dónde sigue la cumbrera desde el nodo 0.
+
+    `cuerdas` son las demás cuerdas, por su eje y desde el cuadro en que el motor las mueve (`desde`):
+    la «cumbrera», del nodo 0 al árbol B, y las de los lados, «lado-poste» y «lado-arbol», del ojal de
+    su esquina a su ancla; cada una con sus puntos en cada cuadro (`pos`, (cuadros − desde, n, 3)).
+
+    `prusik` es el nodo de la cuerda al que llega el ojal de la esquina en −x, y `prusiks`, los nodos
+    de los dos prusiks: «a», en la cuerda (a 25 cm de ese), y «b», en la «cumbrera»."""
     X: list
     fases: dict
     fallas: list
@@ -861,6 +706,24 @@ class Practica:
     deformables: dict
     prusik: int
     hacia: np.ndarray
+    cuerdas: dict
+    prusiks: dict
+
+    def extra(self, escena: str) -> dict:
+        """Lo que lleva su pieza de prueba-falla, además de los cuadros, las fases, las fallas y las
+        medidas."""
+        return {"hacia": [float(v) for v in self.hacia], "prusik": int(self.prusik),
+                "prusiks": {k: int(v) for k, v in self.prusiks.items()}, "nodos": len(self.X[0]),
+                "escena": escena, "deformables": self.deformables, "cuerdas": self.cuerdas}
+
+
+def cuerda_en(ap: dict, nombre: str, k: int) -> np.ndarray | None:
+    """Los puntos de una de las demás cuerdas de la escena (`Practica.cuerdas`) en el cuadro k, o None si
+    el motor todavía no la mueve. `ap` es la pieza, como la da `prueba_falla.cargar`."""
+    c = (ap.get("cuerdas") or {}).get(nombre)
+    if c is None or k < int(c["desde"]):
+        return None
+    return np.asarray(c["pos"][k - int(c["desde"])], float)
 
 
 def _juntar(X, fases, fallas, medidas):
@@ -874,10 +737,10 @@ def _juntar(X, fases, fallas, medidas):
     return agregar
 
 
-def atar_y_tensar(spec, modelo, aviso=print):
+def atar_en_el_arbol(spec, modelo, aviso=print):
     """La primera parte de la escena: la cuerda se asienta colgando (sin verse), la punta rodea el
-    tronco, los pasos de la ficha y la mano tensa la cumbrera. Da la escena, la cuerda en cada cuadro,
-    sus fases, sus fallas y sus medidas."""
+    tronco y los pasos de la ficha. Da la escena, la cuerda en cada cuadro, sus fases, sus fallas y
+    sus medidas."""
     import time
     sol = Arbol(apoyo=True)
     fichas, poses = fichas_arbol(spec, modelo)
@@ -902,54 +765,16 @@ def atar_y_tensar(spec, modelo, aviso=print):
             agregar(nombre, a.X, a.fallas, a.medidas)
         aviso(f"  {nombre}: {len(a.X)} cuadros, {len(a.fallas)} fallas")
     aviso(f"  el atado: {time.time() - t:.0f} s")
-    t = time.time()
-    u = tensar(esc, X[-1], sol)
-    agregar("tensar la cumbrera", u.X, u.fallas, u.medidas)
-    aviso(f"  tensar la cumbrera: {u.medidas['termina']}, {u.medidas['fuerza_max']} N, {time.time() - t:.0f} s")
     return esc, X, fases, fallas, medidas
-
-
-def colocar_el_toldo(esc: Escena, X, fases, fallas, medidas, aviso=print) -> Practica:
-    """La segunda parte, desde la cumbrera tensa (el último cuadro de X): se coloca y se tensa el
-    toldo, se quita el apoyo y sopla el viento. Agrega a X, `fases`, `fallas` y `medidas`."""
-    import time
-
-    from .fisica.atar import FPS
-    from .fisica.calidad import largo as largo_de
-    from .fisica.tela import deformable
-    agregar = _juntar(X, fases, fallas, medidas)
-    prusik = nodo_prusik(X[-1])
-    f_colocar = len(X) - 1 + int(round(QUIETO_TOLDO * FPS))
-    n_toldo = int(round((QUIETO_TOLDO + sum(TIEMPOS_TOLDO.values())) * FPS))
-    X.extend([X[-1].copy() for _ in range(n_toldo)])
-    t = time.time()
-    q = quitar_apoyo(esc, X[-1])
-    agregar("quitar el apoyo", q.X, q.fallas, q.medidas)
-    aviso(f"  quitar el apoyo: {q.medidas['termina']}, {time.time() - t:.0f} s")
-    f_viento = len(X) - 1
-    X.extend([X[-1].copy() for _ in range(int(round(VIENTO_DURA * FPS)))])
-    fases["viento"] = (f_viento, len(X) - 1)
-    t = time.time()
-    m, pos, fases_toldo = toldo(X, prusik, f_colocar, f_viento)
-    fases.update(fases_toldo)
-    aviso(f"  el toldo: {len(pos)} cuadros, {time.time() - t:.0f} s")
-    L0 = largo_de(X[0])
-    Ls = np.array([largo_de(y) for y in X]) / L0
-    medidas["largo"] = (round(float(Ls.min()), 4), round(float(Ls.max()), 4))
-    medidas["prusik"] = prusik
-    medidas["nodos"] = len(X[0])
-    if Ls.min() < 0.995 or Ls.max() > 1.005:
-        fallas.append(f"el largo de la cuerda va de {Ls.min():.4f} a {Ls.max():.4f}; el máximo es ±0,5 %")
-    return Practica(X, fases, fallas, medidas, Arbol(apoyo=False), {"toldo": deformable(m, pos)}, prusik,
-                    np.asarray(esc.firme, float))
 
 
 def en_el_arbol(spec, modelo, aviso=print) -> Practica:
     """El as de guía en el árbol A del comedor: la cuerda se asienta colgando del apoyo, la punta
-    rodea el tronco, los pasos de la ficha, la mano tensa la cumbrera, se coloca y se tensa el toldo,
-    se quita el apoyo y sopla el viento."""
-    esc, X, fases, fallas, medidas = atar_y_tensar(spec, modelo, aviso)
-    return colocar_el_toldo(esc, X, fases, fallas, medidas, aviso)
+    rodea el tronco, los pasos de la ficha, y lo que sigue con la cumbrera, el toldo y el viento
+    (nudos/toldo.py)."""
+    from . import toldo
+    esc, X, fases, fallas, medidas = atar_en_el_arbol(spec, modelo, aviso)
+    return toldo.practica(esc, X, fases, fallas, medidas, toldo.hacer(esc, X[-1], aviso=aviso))
 
 
 PRACTICAS = {"toldo": en_el_arbol}   # la escena de `video.aplicacion` → su «En la práctica»
@@ -986,7 +811,8 @@ def aplicacion(spec, modelo):
 #    medio giro (un giro, no un espejo), con las patas hacia −y; se para y corre hasta su lugar.
 # 3. Los travesaños cortos suben de la tierra a su altura afuera de la mesa y entran de costado, por
 #    debajo de los largos, y se atan sus dos juntas a la vez.
-# 4. Las tablas del tablero, una tras otra, desde una pila; y las ollas y la taza.
+# 4. Las tablas del tablero, una tras otra, desde una pila; y las ollas y la taza, que bajan de fuera
+#    del cuadro, también una tras otra, con la mesa cargada un momento al final.
 RAPIDO = 6              # las juntas que siguen a la pata explicada se atan esto más rápido
 PARARSE = 2.0           # s: un costado que se para
 CORRER = 2.0            # s: el segundo costado, parado, hasta su lugar
@@ -996,8 +822,11 @@ TABLA = 0.8             # s: cada tabla
 ENTRE_TABLAS = 0.25     # s: entre una tabla y la siguiente
 SOBRE_MESA = 115.0      # d: las tablas y las ollas pasan a esta altura, sobre los travesaños largos
 TABLAS_POR_CAPA = 8     # las tablas esperan en una pila de capas de esto
-OLLAS_X = (-95.0, -60.0, -35.0)   # d: dónde esperan las ollas y la taza, junto a la pila de tablas (x de −16 a 16)
-QUIETO_MESA = 0.5       # s al final, con la mesa armada
+OLLA = 1.5              # s: cada cosa que se apoya en la mesa
+ENTRE_OLLAS = 0.4       # s: entre una y la siguiente
+OLLAS_ARRIBA = 150.0    # d: baja derecho desde esto por encima de su lugar
+OLLAS_ESPERAN = 20000.0 # d: y hasta que le toca, espera lejos, arriba: ni ella ni su sombra se ven
+QUIETO_MESA = 3.0       # s al final, con la mesa cargada
 
 
 def _T(v) -> np.ndarray:
@@ -1077,6 +906,15 @@ def seguidos(tramos, n_pasos: int, h: float) -> tuple[list, list | None, dict, l
     return X, (visible if hay_visible else None), fases, fallas
 
 
+def cosas_de_la_mesa(cocina) -> list[str]:
+    """Las ollas y las tazas que van en la mesa, en el orden en que se apoyan: el de la cocina, y las
+    grandes (de más de 30 cm) al final. Las de la repisa no están sobre la mesa."""
+    x, y = np.abs([o.datos["a"][:2] for o in cocina.objetos if o.nombre.startswith("pata-")]).max(axis=0)
+    cosas = [o for o in cocina.objetos if o.tipo in ("olla", "taza")
+             and abs(o.datos["en"][0]) <= x and abs(o.datos["en"][1]) <= y]
+    return [o.nombre for o in sorted(cosas, key=lambda o: 2 * o.datos["r"] * 0.8 > 30.0)]
+
+
 def armar_mesa(spec, X, visible, fases_pata, fallas_pata) -> Mesa:
     """La mesa que se arma alrededor del amarre de la pata explicada (`atar_pata`)."""
     from .anfitrion import Cruz
@@ -1115,7 +953,14 @@ def armar_mesa(spec, X, visible, fases_pata, fallas_pata) -> Mesa:
     tablas.sort(key=lambda n: int(n.split("-")[1]))
     paso_tabla, una = int(round(ENTRE_TABLAS * FPS)), int(round(TABLA * FPS))
     t["tablero"] = (f, f + paso_tabla * (len(tablas) - 1) + una); f = t["tablero"][1]
-    t["ollas"] = (f, f + llegar); f = t["ollas"][1]
+    # Lo que se apoya en la mesa, una cosa tras otra: cada una con su fase, dentro de «ollas».
+    ollas = cosas_de_la_mesa(cocina)
+    una_olla, entre_ollas = int(round(OLLA * FPS)), int(round(ENTRE_OLLAS * FPS))
+    t["ollas"] = (f, f + len(ollas) * una_olla + max(0, len(ollas) - 1) * entre_ollas)
+    for nombre in ollas:
+        t[nombre] = (f, f + una_olla)
+        f += una_olla + entre_ollas
+    f = t["ollas"][1]
     F = f + int(round(QUIETO_MESA * FPS)) + 1
 
     def u_en(fr, a, b):
@@ -1169,15 +1014,12 @@ def armar_mesa(spec, X, visible, fases_pata, fallas_pata) -> Mesa:
         a = t["tablero"][0] + paso_tabla * j
         puntos = [tuple(en_pila), (en_pila[0], en_pila[1], SOBRE_MESA), (fin[0], fin[1], SOBRE_MESA), tuple(fin)]
         mov[nombre] = llega(fin, puntos, a, a + una)
-    # Las ollas y la taza: de la tierra a la mesa. Esperan a la izquierda de la pila de tablas, en el
-    # orden en que quedan en la mesa (de −x a +x), para que sus caminos no se crucen en el aire.
-    for j, nombre in enumerate(n for n in ("olla-1", "olla-2", "taza-1") if any(o.nombre == n for o in cocina.objetos)):
-        o = cocina.objeto(nombre)
-        fin = np.asarray(o.datos["en"], float)
-        desde = np.array([OLLAS_X[j], pila[1], 0.0])
-        puntos = [tuple(desde), (desde[0], desde[1], SOBRE_MESA + 10), (fin[0], fin[1], SOBRE_MESA + 10), tuple(fin)]
-        a, b = t["ollas"]
-        mov[nombre] = llega(fin, puntos, a, b)
+    # Las ollas y la taza: bajan derecho, de fuera del cuadro a su lugar en la mesa.
+    for nombre in ollas:
+        fin = np.asarray(cocina.objeto(nombre).datos["en"], float)
+        a, b = t[nombre]
+        mov[nombre] = llega(fin, [tuple(fin + (0.0, 0.0, OLLAS_ARRIBA)), tuple(fin)], a, b)
+        mov[nombre][:a, 2, 3] = OLLAS_ESPERAN
 
     # Las juntas: su matriz en cada cuadro y el cuadro del amarre que muestra.
     orden = {0: t["pata explicada"][0], 2: t["la otra pata"][0],

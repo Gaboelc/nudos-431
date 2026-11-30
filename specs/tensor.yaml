@@ -66,9 +66,24 @@ video:
   aplicacion:
     escena: cumbrera-tensa
     titulo: La cumbrera del toldo
-    voz: >-
-      Con un tensor tensas la cuerda del toldo entre dos árboles. El seno del nudo trabaja de
-      polea: tiras con menos fuerza, y la cuerda queda firme.
+    voz:
+      - idea: para
+        dice: >-
+          Con un tensor tensas la cuerda del toldo entre dos árboles.
+      - idea: hace
+        dice: >-
+          El seno del nudo trabaja de polea: tiras con menos fuerza, y la cuerda queda firme.
+      - idea: por-que
+        dice: >-
+          El chicote rodea el árbol y vuelve por dentro del seno: al tirar, se tensa el firme.
+          Arriba, el primer lazo aprieta la punta del segundo, y por eso el nudo no se corre.
+      - idea: uso
+        dice: >-
+          La cumbrera cuelga floja. Tiras del chicote, la cuerda sube, y el toldo queda firme. Sopla
+          el viento, y la cuerda no se afloja.
+      - idea: cierre
+        dice: >-
+          Para desarmar el tensor, sueltas el chicote y tiras de la punta del lazo de arriba.
   # La ficha no tiene «seguridad»: van sus precauciones sobre la fuerza y las cuerdas resbalosas, como en el amarre cuadrado.
   seguridad: >-
     Un cuidado: el tensor multiplica tu fuerza. No tenses tanto que se rompa la cuerda, el palo

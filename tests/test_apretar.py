@@ -186,7 +186,9 @@ HUELLAS = {
     # y apilados sobre el tallado), y el 29: el firme deja el palo de abajo con una curva más
     # abierta (amarre.SEPARA_TREPA), sin cambiar ningún cruce. Gabriel aprobó ese cambio el mismo
     # día sin volver a atarlo; el último filtro 1 es el del 28, de los pasos 4 a 7 y del terminado.
-    "modelo_amarre_cuadrado": "ed6b3251bb8128f1da7fbe1f6f9a828f5e99441466c438d32e54f05f9d96bf57",
+    # El 30 cambió solo el error (los ahorcados flojos): los siete pasos son los mismos, y Gabriel
+    # aprobó las cinco fichas viendo el antes y el ahora, sin volver a atar («Sí a las tres»).
+    "modelo_amarre_cuadrado": "042a5dfdc045a9da0ec842f29fadf1fdae868b6f4b4227bcfd63168796dc5d38",
 }
 
 

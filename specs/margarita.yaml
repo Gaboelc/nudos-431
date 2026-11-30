@@ -74,9 +74,24 @@ video:
   aplicacion:
     escena: tendedero-largo
     titulo: Un tendedero que quedó largo
-    voz: >-
-      Si el tendedero quedó largo y no alcanzas sus puntas, lo acortas en medio con una
-      margarita, y vuelve a quedar tenso.
+    voz:
+      - idea: para
+        dice: >-
+          Si el tendedero quedó largo y no alcanzas sus puntas, lo acortas en medio con una
+          margarita, y vuelve a quedar tenso.
+      - idea: hace
+        dice: >-
+          La cuerda va doblada en tres, y lo que sobra queda en medio, sin cortarla.
+      - idea: por-que
+        dice: >-
+          En cada punta hay un seno, y el firme de ese lado le hace una vuelta. Cuando los dos
+          firmes tiran, las vueltas se aprietan sobre los senos, y nada se corre.
+      - idea: uso
+        dice: >-
+          La cuerda se tensa, cuelgas la ropa, y la margarita no se mueve.
+      - idea: cierre
+        dice: >-
+          Aguanta mientras la cuerda esté tensa: en cuanto la aflojas, se deshace.
   seguridad: >-
     Un aviso importante: nunca uses la margarita en una cuerda que sostenga, suba o baje a una
     persona, ni en una que pueda dejar caer algo sobre alguien si se suelta. Y solo aguanta

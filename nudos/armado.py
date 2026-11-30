@@ -9,8 +9,8 @@ ffmpeg por tramos.
 3. **Los cuadros que se mueven,** una llamada a Blender por cada tramo seguido de una misma escena
    (el estudio o el campamento), con la escena armada una vez, como en T18.
 4. **El armado por tramos:** mientras Blender dibuja, otro hilo compone cada tramo de TRAMO s en
-   cuanto tiene sus cuadros (la viñeta y el grano de T20b, el vidrio desenfocado bajo cada tarjeta
-   y las tarjetas encima), lo codifica en un intermedio sin pérdida (FFV1) y borra los cuadros que
+   cuanto tiene sus cuadros (el color del video, la viñeta y el grano de T20b, el vidrio desenfocado
+   bajo cada tarjeta y las tarjetas encima), lo codifica en un intermedio sin pérdida (FFV1) y borra los cuadros que
    ya no usa ningún tramo que falte. Un video de 3 min en 4K son unos 350 GB de cuadros, y así en
    D: nunca hay más que unos pocos tramos.
 5. **El video:** los intermedios, uno detrás del otro, codificados con los ajustes del formato.
@@ -103,6 +103,20 @@ def _nombres(p) -> tuple:
     return tuple(sorted(m.get("nombre", "") for m in (p.utileria or [])))
 
 
+def mallas_de(mallas, p) -> list:
+    """Las mallas con que se dibuja un plano: las del anfitrión y las de su utilería; en una falla con
+    cuerpos que se mueven, solo las de los cuerpos, que van en el lugar del anfitrión."""
+    return list(p.utileria or []) if p.cuerpos else list(mallas) + list(p.utileria or [])
+
+
+def _base_cuadro(base: str, c) -> str:
+    """La base de la huella de un cuadro: la de su plano y, con cuerpos que se mueven, dónde están."""
+    from .video import _huella
+    if not c.cuerpos:
+        return base
+    return _huella(base, {n: np.round(np.asarray(M, float), 5).tolist() for n, M in sorted(c.cuerpos.items())})
+
+
 def _base_plano(escenas: dict, p) -> str:
     """La base de la huella de los cuadros de un plano: la de su escena y, si tiene utilería, sus
     nombres (el mismo cuadro con el poste y sin él no comparten render)."""
@@ -137,7 +151,7 @@ def rutas(modelo, mo, mallas, carpeta: Path) -> tuple[list, dict, dict]:
         base = _base_plano(escenas, p)
         for j, c in enumerate(lista):
             vel = velocidad_vista(lista, j, F["fps"], mo.h)
-            out[p.desde + j] = carpeta / f"r-{_clave(c, mo.h, dos, mo.formato, base, fs[j], vel)}.png"
+            out[p.desde + j] = carpeta / f"r-{_clave(c, mo.h, dos, mo.formato, _base_cuadro(base, c), fs[j], vel)}.png"
     quietos = {}
     for clave, q in mo.quietos.items():
         escala = math.ceil(q.zoom * 20 - 1e-9) / 20
@@ -189,7 +203,9 @@ def blender(pendientes: list, info: dict, tam, fps: int, muestras, h: float, dos
     with tempfile.TemporaryDirectory(prefix="nudos-armado-") as tmp:
         tmp = Path(tmp)
         trabajos = [{"cuerdas": [{"malla": str(tmp / f"c{k:05d}.npz")}], "camara": _datos_camara(c.camara),
-                     "foco": foco, "salida": str(Path(ruta).with_suffix(".tmp.png"))}
+                     "foco": foco, "salida": str(Path(ruta).with_suffix(".tmp.png")),
+                     # En una falla con cuerpos, dónde va cada uno.
+                     "cuerpos": {n: np.asarray(M, float).tolist() for n, M in (c.cuerpos or {}).items()}}
                     for k, (ruta, c, lista, j, foco) in enumerate(pendientes)]
         lote = _lote(info, tam, fps, muestras, trabajos, tmp, mallas)
         orden = [B.ejecutable(), "--background", "--factory-startup", "--python-exit-code", "1",
@@ -214,7 +230,7 @@ def blender(pendientes: list, info: dict, tam, fps: int, muestras, h: float, dos
                 vel = velocidad_vista(lista, j, fps, h) if lista is not None else np.zeros_like(X)
                 f = pool.submit(_preparar_malla, np.asarray(X, np.float32), _tramos(len(X), h, c.resaltado, dos),
                                 trabajos[k]["cuerdas"][0]["malla"], h, vel, info["estilo"],
-                                None if c.visible is None else s)
+                                None if c.visible is None else s, c.cuerpos)
                 f.add_done_callback(revisar)
 
         cola: list[str] = []
@@ -255,7 +271,7 @@ def blender(pendientes: list, info: dict, tam, fps: int, muestras, h: float, dos
 # «En la práctica»: el lugar de la utilería (T22c) con los cuadros del motor (T21e)
 # --------------------------------------------------------------------------
 CODIGO_PRACTICA = ("render/blender/utileria.py", "render/blender/aspecto.py", "render/blender/escena.py",
-                   "nudos/utileria.py", "nudos/blender.py", "nudos/trenza.py", "nudos/aspecto.py")
+                   "nudos/utileria.py", "nudos/pasto.py", "nudos/blender.py", "nudos/trenza.py", "nudos/aspecto.py")
 
 
 def _base_practica(mo) -> str:
@@ -301,7 +317,7 @@ def _dibujar_practica(modelo, mo, rr, falta, aviso=print) -> None:
     trabajo = carpeta_cuadros(slug) / f"practica-{mo.formato}"
     shutil.rmtree(trabajo, ignore_errors=True)
     l = U.lugar(U.LUGAR_DE[slug])
-    datos = U.preparar(l, trabajo / "mallas", aviso, dinamico=True)
+    datos = U.preparar(l, trabajo / "mallas", aviso, dinamico=True, slug=slug)
     cuad = U.preparar_cuadros(l, mo.practica, [(c.practica, "", "") for _, c in pend], trabajo / "cuadros")
     for t, (ruta, c) in zip(cuad["trabajos"], pend):
         t["camara"] = {"pos": [float(x) for x in c.camara["pos"]], "mira": [float(x) for x in c.camara["target"]],
@@ -376,14 +392,17 @@ def vidrio(im: Image.Image, mascara: Image.Image, pos, radio: float) -> Image.Im
 
 
 def _componer(args) -> str:
-    """Un cuadro del video: el render (acercado, si es quieto) con la viñeta y el grano de T20b, el
-    vidrio desenfocado bajo las tarjetas y las tarjetas encima. Lo escribe en RGB crudo en `crudo`."""
+    """Un cuadro del video: el render (acercado, si es quieto) con el color del video (nudos/color.py), la
+    viñeta y el grano de T20b, el vidrio desenfocado bajo las tarjetas y las tarjetas encima, que no
+    llevan el color. Lo escribe en RGB crudo en `crudo`."""
     global _ULTIMO
+    from . import color
     from .aspecto import posproceso_video
     ruta, zoom, escala, indice, tarjeta, mascara, radio, tam, crudo = args
-    if _ULTIMO[0] != ruta:
+    clave = (ruta, color.huella())
+    if _ULTIMO[0] != clave:
         with Image.open(ruta) as im:
-            _ULTIMO = (ruta, im.convert("RGB"))
+            _ULTIMO = (clave, color.revelar(im.convert("RGB")))
     base = _ULTIMO[1]
     if escala is not None:
         base = recorte(base, zoom, escala, tam)
@@ -451,6 +470,7 @@ def _carpetas(slug: str, formato: str) -> tuple[Path, Path, Path]:
 def armar(modelo, mo, salida: Path, mallas, aviso=print) -> dict:
     """Arma el video del montaje `mo` en `salida` (sin audio): tarjetas, renders, tramos y el
     video. Da un informe con los tiempos."""
+    from . import color
     from . import tarjetas as T
     from .video import FORMATOS, _codificar, _huella, _procesos, COLOR
     slug = modelo.spec.slug
@@ -483,7 +503,7 @@ def armar(modelo, mo, salida: Path, mallas, aviso=print) -> dict:
 
     def huella_tramo(a, b):
         return _huella([rr[i].name for i in range(a, b)], [round(mo.cuadros[i].zoom, 6) for i in range(a, b)],
-                       [tarj.get(i) for i in range(a, b)], ARMADO, radio, SATURA_VIDRIO, list(tam), fps,
+                       [tarj.get(i) for i in range(a, b)], ARMADO, color.huella(), radio, SATURA_VIDRIO, list(tam), fps,
                        T.huella_video(mo.tarjetas, css_f, tam, fps, n))
 
     huellas = [huella_tramo(a, b) for a, b in tramos]
@@ -610,7 +630,7 @@ def _dibujar_lo_que_falta(modelo, mo, mallas, rr, quietos, escenas, falta, aviso
         if estado.get("error") is not None:
             return
         blender(pend, escenas[escena], F["tam"], F["fps"], F["muestras"], mo.h, dos,
-                list(mallas) + list(planos[0].utileria or []), aviso,
+                mallas_de(mallas, planos[0]), aviso,
                 f"{modelo.spec.slug}, {mo.formato}, {escena} ({', '.join(dict.fromkeys(p.capitulo for p in planos))})")
     if estado.get("error") is None:
         _dibujar_practica(modelo, mo, rr, falta, aviso)
@@ -627,13 +647,33 @@ class _Visto:
         self.X, self.fase, self.camara = X, fase, camara
 
 
+def _paso_cuerda(X) -> float:
+    """La distancia entre los nodos de la cuerda: la de «En la práctica» no es la de la ficha."""
+    d = np.linalg.norm(np.diff(np.asarray(X, float), axis=0), axis=1)
+    return float(np.median(d)) if len(d) else 0.2
+
+
+def _para_oir(mallas, p, c) -> list:
+    """Las mallas contra las que se oye la cuerda de un plano: las suyas o, con un cuerpo que se mueve, solo
+    las de ese cuerpo, en cuyo marco se la oye."""
+    suyas = mallas_de(mallas, p)
+    return [m for m in suyas if m.get("cuerpo") in c.cuerpos] if p.cuerpos and c.cuerpos else suyas
+
+
+def _oida(v, c) -> tuple:
+    """La cuerda y la cámara como se oyen: con un cuerpo que se mueve, en su marco, donde lo puso el motor."""
+    from .cuerpos_video import en_su_marco
+    return en_su_marco(v.X, v.camara, c.para_oir) if c.cuerpos else (v.X, v.camara)
+
+
 def pista(modelo, mo, mallas, aviso=print):
     """La pista del video (`mezcla.pista`): todas las voces, las tarjetas, el golpe, el foley del
-    motor en el paso a paso, los soplidos de la cámara en cada plano y la canción del nudo, con
-    sus capítulos ya en el pulso."""
+    motor en el paso a paso, los soplidos de la cámara en cada plano, la canción del nudo, con sus
+    capítulos ya en el pulso, y en «En la práctica», el ambiente del campamento y el viento en la lona."""
     from . import foley as FO
     from . import mezcla as MZ
     from . import musica as M
+    from . import rafagas as RF
     from .montaje import equivalente
     from .video import visto
     sonidos = []
@@ -657,10 +697,32 @@ def pista(modelo, mo, mallas, aviso=print):
                 while k < len(vistos) and vistos[k].fase != "terminar":
                     k += 1
                 if k - j >= 3:
-                    for s in FO.del_motor(vistos[j:k], mo.fps, mo.h, list(mallas) + list(p.utileria or [])):
+                    vs = vistos[j:k]
+                    if p.cuerpos:
+                        # Con un cuerpo que se mueve, la cuerda se oye en su marco, sobre su madera.
+                        marcos = [_oida(v, c) for v, c in zip(vs, lista[j:k])]
+                        vs = [_Visto(X, v.fase, cam) for v, (X, cam) in zip(vs, marcos)]
+                    for s in FO.del_motor(vs, mo.fps, mo.h, _para_oir(mallas, p, lista[j])):
                         s.t += j / mo.fps
                         nuevos.append(s)
                 j = k
+        elif p.tipo == "practica":
+            # El crujido y el roce de la carga, en lo que va a velocidad real (el nudo que se tensa, el
+            # viento): la cámara rápida sería un chorro de roces. La cuerda cruje como al apretarla.
+            from . import utileria as U
+            from .apoyo import sonidos as apoyos
+            from .planos import para_oir
+            for a, b in p.real or []:
+                oidos = [para_oir(mo.practica, c.practica, c.camara) for c in mo.cuadros[a:b]]
+                vs = [_Visto(X, "apretar", cam) for X, cam in oidos]
+                # En el viento la cuerda no suena: rozaba y crujía sin parar (Gabriel, 30 nov).
+                calla = RF.CALLA if RF.sopla(mo.practica, [c.practica for c in mo.cuadros[a:b]]) else ()
+                for s in FO.del_motor(vs, mo.fps, _paso_cuerda(vs[0].X), ()):
+                    if s.tipo not in calla:
+                        s.t += (a - p.desde) / mo.fps
+                        nuevos.append(s)
+            # Y lo que se apoya (las ollas en la mesa, las tazas y la olla en la repisa), cuando toca.
+            nuevos += apoyos(mo.cuadros, mo.fps, p, mo.practica, U.lugar(U.LUGAR_DE[modelo.spec.slug]))
         for s in nuevos:
             s.t += p.desde / mo.fps
         sonidos += nuevos
@@ -668,7 +730,13 @@ def pista(modelo, mo, mallas, aviso=print):
     # Las voces estimadas (`montaje.Estimada`) no tienen audio: el video sale sin voz.
     dichos = [MZ.Dicho(d.t, d.locucion) for d in mo.dichos if getattr(d.locucion, "audio", None) is not None]
     return MZ.pista(mo.duracion, capitulos=capitulos, golpe=mo.golpe, slug=modelo.spec.slug,
-                    dichos=dichos, eventos=mo.eventos, sonidos=sonidos, aviso=aviso)
+                    dichos=dichos, eventos=mo.eventos, sonidos=sonidos, ambiente=tramos_de_practica(mo),
+                    viento=RF.tramos(mo), aviso=aviso)
+
+
+def tramos_de_practica(mo) -> list[tuple[float, float]]:
+    """Los tramos (s) de «En la práctica» con su escena dibujada (no su hueco): los que llevan el ambiente."""
+    return [(p.desde / mo.fps, p.hasta / mo.fps) for p in mo.planos if p.tipo == "practica"]
 
 
 # --------------------------------------------------------------------------
@@ -706,7 +774,7 @@ def hacer(modelo, previa: bool = False, solo: str | None = None, aviso=print, es
                "errores": "animados" if err is not None else "hueco",
                "practica": "con la utilería" if pr is not None else "hueco"}
     partes = G.revisado(modelo.spec)
-    reel = G.reel(modelo.spec)
+    reel = G.reel(modelo.spec, por_que=True)   # «por-que» la usa el reel que sin ella no llega a 45 s
     if estimadas:
         voces_video, voces_reel = MO.voces_estimadas(partes), MO.voces_estimadas(reel)
     else:
@@ -718,14 +786,15 @@ def hacer(modelo, previa: bool = False, solo: str | None = None, aviso=print, es
     mallas = mallas_anfitrion(modelo)
     for formato, vertical in formatos:
         t1 = time.time()
-        mo = (MO.montar_reel(modelo, tramos, formato, voces_reel, errores=err) if vertical
+        mo = (MO.montar_reel(modelo, tramos, formato, voces_reel, errores=err, practica=pr) if vertical
               else MO.montar(modelo, tramos, formato, voces_video, partes, errores=err, practica=pr))
         salida = dest / NOMBRES[formato].format(slug=slug)
         inf = armar(modelo, mo, salida, mallas, aviso)
         p = pista(modelo, mo, mallas, aviso)
         MZ.pegar(salida, p)
         inf.update({"ruta": str(salida), "mb": round(salida.stat().st_size / 1e6, 1), "lufs": round(p.lufs, 2),
-                    "pico_dbtp": round(p.pico, 2), "capitulos": [(c, round(a, 2), round(b, 2)) for c, a, b in mo.capitulos],
+                    "pico_dbtp": round(p.pico, 2), "ambiente": p.ambiente, "viento": p.viento,
+                    "capitulos": [(c, round(a, 2), round(b, 2)) for c, a, b in mo.capitulos],
                     "camara": {k: v for k, v in MO.camara_por_plano(mo).items() if k != "planos"},
                     "minutos": round((time.time() - t1) / 60, 1)})
         if not vertical:

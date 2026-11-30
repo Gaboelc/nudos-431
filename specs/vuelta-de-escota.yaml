@@ -67,9 +67,24 @@ video:
   aplicacion:
     escena: cuerda-del-toldo
     titulo: Una cuerda que no alcanza
-    voz: >-
-      Cuando la cuerda del toldo no alcanza, le unes un cordel con una vuelta de escota.
-      Aunque uno sea más grueso que el otro, la unión aguanta.
+    voz:
+      - idea: para
+        dice: >-
+          Cuando la cuerda del toldo no alcanza, le unes un cordel con una vuelta de escota.
+      - idea: hace
+        dice: >-
+          La cuerda gruesa hace el seno y el cordel lo rodea. La lona tira de una, y el árbol
+          sostiene el otro.
+      - idea: por-que
+        dice: >-
+          El chicote del cordel queda entre el seno y su propio tramo. Cuando las dos cuerdas tiran,
+          el nudo se aprieta y lo traba ahí: por eso no se desliza.
+      - idea: uso
+        dice: >-
+          Sopla el viento, la lona tira de la cuerda, y la unión no se suelta.
+      - idea: cierre
+        dice: >-
+          Aunque una cuerda sea más gruesa que la otra, la unión aguanta.
   # La ficha no tiene «seguridad»: va su primera precaución, como en el amarre cuadrado.
   seguridad: >-
     Un cuidado: si las cuerdas quedan sueltas o se sacuden, la vuelta de escota se puede

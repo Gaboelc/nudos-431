@@ -59,9 +59,23 @@ video:
   aplicacion:
     escena: linterna-en-la-entrada
     titulo: La linterna de la entrada
-    voz: >-
-      Con una presilla de alondra cuelgas la linterna del palo de la tienda de campaña. Se hace
-      rápido, y aunque quede tirante, se desata fácil.
+    voz:
+      - idea: para
+        dice: >-
+          Con una presilla de alondra cuelgas la linterna del palo de la tienda de campaña.
+      - idea: hace
+        dice: >-
+          El nudo sujeta el cordón al palo, y la linterna cuelga de los dos extremos del cordón.
+      - idea: por-que
+        dice: >-
+          La cuerda rodea el palo con dos vueltas, y el firme y el chicote salen juntos por el
+          medio. Cuando el firme y el chicote tiran a la vez, las vueltas aprietan el palo.
+      - idea: uso
+        dice: >-
+          La linterna queda colgando, el cordón se tensa, y la presilla no se corre.
+      - idea: cierre
+        dice: >-
+          Se hace rápido, y aunque quede tirante, se desata fácil.
   # La ficha no tiene «seguridad»: van sus dos precauciones, como en el amarre cuadrado.
   seguridad: >-
     Un cuidado: no la dejes sola cuando importa que aguante. Si tira solo el firme, se puede

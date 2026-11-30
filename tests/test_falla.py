@@ -54,6 +54,50 @@ def test_uso_y_cambio_son_de_su_lista(tmp_path):
 
 
 # --------------------------------------------------------------------------
+# El formato: error.terminado (v1.16), «ninguno» y la variante de otro error (v1.16)
+# --------------------------------------------------------------------------
+def test_el_terminado_con_el_error_se_lee():
+    """`error.terminado` es un paso más: su trazado, su secuencia y lo resaltado, con el título del paso."""
+    s = cargar("eslinga-de-andamio")
+    (p,) = s.error.terminado
+    assert p.n == 4 and p.titulo == s.pasos[3].titulo
+    assert p.resaltar is not None and len(p.secuencia) == 10
+    assert cargar("as-de-guia").error.terminado == ()
+
+
+def test_el_terminado_con_el_error_dice_que_le_falta(tmp_path):
+    paso = {"paso": 4, "trazado": ["firme-b", "vuelta-1b"], "secuencia": ""}
+    for terminado, dice in (([], "lleva los pasos que siguen al del error: 4"),
+                            ([paso, paso], "lleva los pasos que siguen al del error: 4"),
+                            ([{**paso, "titulo": "Otro"}], "campos desconocidos: titulo"),
+                            ([{**paso, "trazado": ["no-existe"]}], "no existe"), ("4", "es una lista")):
+        with pytest.raises(SpecError, match=dice):
+            cargar(_spec_con(tmp_path, {"error.terminado": terminado}, slug="eslinga-de-andamio"))
+    with pytest.raises(SpecError, match="lo da la variante"):
+        cargar(_spec_con(tmp_path, {"error.terminado": [paso]}, slug="amarre-cuadrado"))
+
+
+def test_un_error_puede_no_llevar_falla(tmp_path):
+    """Con `uso: ninguno` (v1.16), el error se ve y se marca, y el guion no reclama la falla."""
+    from nudos.guion import problemas
+    sin = _spec_con(tmp_path, {"error.falla": None, "error.uso": None, "error.otros.0.falla": None, "error.otros.0.uso": None},
+                    slug="eslinga-de-andamio")
+    assert len([p for p in problemas(cargar(sin)) if "falla" in p]) == 2
+    con = _spec_con(tmp_path, {"error.falla": None, "error.uso": "ninguno", "error.otros.0.falla": None,
+                               "error.otros.0.uso": "ninguno"}, slug="eslinga-de-andamio")
+    assert [p for p in problemas(cargar(con)) if "falla" in p] == []
+
+
+def test_la_variante_de_otro_error_es_de_la_plantilla(tmp_path):
+    s = cargar(_spec_con(tmp_path, {"error.otros.0.variante": "ahorcados-por-fuera"}, slug="amarre-cuadrado"))
+    assert s.error.otros[0].variante == "ahorcados-por-fuera"
+    with pytest.raises(SpecError, match="«variante» es uno de"):
+        cargar(_spec_con(tmp_path, {"error.otros.0.variante": "torcida"}, slug="amarre-cuadrado"))
+    with pytest.raises(SpecError, match="nudo de plantilla"):
+        cargar(_spec_con(tmp_path, {"error.otros.0.variante": "floja"}, slug="eslinga-de-andamio"))
+
+
+# --------------------------------------------------------------------------
 # El error con la cuerda del video
 # --------------------------------------------------------------------------
 def test_la_pose_del_error_lleva_la_cuerda_del_video(modelo_as_de_guia):
@@ -83,9 +127,9 @@ def test_el_as_de_guia_se_termina_con_el_error():
         assert uno and all(t[-1] != c[-1] for t, c in zip(uno, [t for t in p.secuencia if t[:-1] == "1"]))
 
 
-def test_la_eslinga_terminada_con_el_error_necesita_su_trazado():
+def test_la_eslinga_terminada_con_el_error_necesita_su_trazado(tmp_path):
     with pytest.raises(TrazadoError, match="necesita su trazado"):
-        pasos_con_error(cargar("eslinga-de-andamio"))
+        pasos_con_error(cargar(_spec_con(tmp_path, {"error.terminado": None}, slug="eslinga-de-andamio")))
 
 
 # --------------------------------------------------------------------------

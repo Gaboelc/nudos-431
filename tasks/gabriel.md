@@ -4,7 +4,12 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-Nada por ahora.
+1. **La matriz de banda y PyPardiso:** ¿sale la matriz de banda, y PyPardiso se prueba solo en el toldo?
+   - Recomendación: sí. Al atar, resolver el sistema es el 4 % del tiempo (medido, 30 nov). Cambia lo que aprobaste el 30 nov («adaptemos todos los que se puedan» y «probar SnapPy y PyPardiso después de integrar»), por eso se te pregunta.
+   - Destraba: nada; ahorra trabajo.
+2. **Las descargas** de las mejoras aprobadas, 15,6 MB en total: pytest-testmon 2.4.1 (0,03 MB, MIT) con coverage 7.18.0 (0,23 MB, Apache-2.0) y py-spy 0.4.4 (1,95 MB, MIT), al venv; y, para después de los pilotos, embreex 4.4.0.post1 (13,4 MB, BSD). Todas de PyPI. Y axe-core 4.14.1 (MPL-2.0, un archivo de menos de 1 MB, de jsDelivr).
+   - Recomendación: sí a todas. Solo completan lo que aprobaste.
+   - Destraba: la 5, la 6, la 9 y la 13.
 
 ## Cuando estén
 

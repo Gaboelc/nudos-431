@@ -1,8 +1,8 @@
 """T21e: «En la práctica» del as de guía, en el árbol del comedor (nudos/practica.py).
 
 Lo que se comprueba sin el motor: la gaza alrededor del tronco, las poses con largo fijo, el apoyo
-que suelta lo que cuelga, el paso de rodear el tronco y el toldo en rombo. El atado con el motor
-(una hora) lo corre `prueba-falla`.
+que suelta lo que cuelga y el paso de rodear el tronco. El atado con el motor (una hora) lo corre
+`prueba-falla`; el toldo y su viento, en test_toldo.py.
 """
 import math
 
@@ -133,21 +133,6 @@ def test_el_prusik_va_en_la_cumbrera():
     assert abs(x[k, 0] - P.PRUSIK_X) < 0.11
 
 
-def test_el_toldo_va_en_rombo():
-    from nudos.fisica.tela import malla
-    m = malla()
-    oj = [o[0] for o in m.ojales()]
-    X = P._en_el_toldo(m, doblado=False)
-    r = 260.2
-    esperado = [(-r, 0.0), (0.0, -r), (r, 0.0), (0.0, r)]     # cumbrera −x, lado −y, cumbrera +x, lado +y
-    for k, (x, y) in enumerate(esperado):
-        assert X[oj[k], 0] == pytest.approx(x, abs=0.1) and X[oj[k], 1] == pytest.approx(y, abs=0.1)
-    D = P._en_el_toldo(m, doblado=True)
-    assert D[:, 1].min() >= P.DOBLADO_Y - 1e-6 and D[:, 2].max() < 1.0
-    # Doblado por la diagonal de la cumbrera: los ojales de los lados quedan uno sobre el otro.
-    assert np.allclose(D[oj[1], :2], D[oj[3], :2]) and D[oj[1], 2] > D[oj[3], 2]
-
-
 def test_la_mesa_se_arma_sin_espejos_ni_choques():
     """La mesa del amarre cuadrado, con un amarre de prueba (unos cuadros quietos): cada junta termina
     donde la pone T22c, la pata explicada se ata acostada como la cruz de la ficha, el segundo costado
@@ -182,3 +167,29 @@ def test_la_mesa_se_arma_sin_espejos_ni_choques():
     assert all(np.allclose(M[-1], np.eye(4)) for M in m.movimientos.values())
     # Ningún objeto atraviesa a otro en ningún cuadro (las ollas esperaban dentro de la pila de tablas).
     assert m.fallas == []
+    # Las ollas bajan derecho, una tras otra, de fuera del cuadro, y la mesa cargada queda quieta 3 s.
+    nombres = P.cosas_de_la_mesa(cocina)
+    assert nombres[:3] == ["olla-1", "olla-2", "taza-1"] and not {"olla-3", "taza-2", "taza-3"} & set(nombres)
+    F = m.cuadros
+    a0, b0 = m.fases["ollas"]
+    assert [m.fases[n][0] - a0 for n in nombres] == [round(60 * 1.9) * k for k in range(len(nombres))]
+    assert m.fases[nombres[-1]][1] == b0 and F - 1 - b0 == 180
+    for n in nombres:
+        a, b = m.fases[n]
+        M = m.movimientos[n]
+        assert b - a == 90 and np.allclose(M[:, 0, 3], 0) and np.allclose(M[:, 1, 3], 0)
+        assert M[a, 2, 3] == pytest.approx(150.0) and M[b, 2, 3] == pytest.approx(0.0)
+        assert a == 0 or M[a - 1, 2, 3] > 10000.0                      # antes de su turno no se ve
+        assert (np.diff(M[a:b + 1, 2, 3]) <= 1e-9).all()               # siempre baja
+
+
+def test_la_olla_grande_va_de_ultima():
+    """La olla de 40 cm, que pone la utilería, se apoya de última, esté donde esté en la lista."""
+    from nudos import utileria as U
+    from types import SimpleNamespace
+    cocina = U.lugar("cocina")
+    grande = U.olla("olla-grande", (0.0, -10.0, 93.75), 25.0, 24.0)
+    objetos = [o for o in cocina.objetos if o.nombre != "olla-4"]     # la de la cocina, si ya la trae
+    k = next(i for i, o in enumerate(objetos) if o.nombre == "olla-1")
+    otra = SimpleNamespace(objetos=[*objetos[:k], grande, *objetos[k:]])
+    assert P.cosas_de_la_mesa(otra) == ["olla-1", "olla-2", "taza-1", "olla-grande"]

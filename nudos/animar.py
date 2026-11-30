@@ -1012,6 +1012,8 @@ class PoseVideo:
     mapa: tuple | None = None          # (s de la ficha, σ): sin bolsa, σ = o + s
     visible: float | None = None       # en una plantilla (T21d), hasta dónde se ve la cuerda (σ): lo
                                        # de después está todavía en la mano
+    paso: object | None = None         # el paso de su trazado, si no es el de la especificación: los
+                                       # del nudo terminado con el error (`error.terminado`)
 
     @property
     def puntos(self) -> np.ndarray:
@@ -1458,7 +1460,7 @@ def _mapa_pose(spec, p: PoseVideo):
         return None
     from .anfitrion import _buscar, _curva, sobre_superficie
     poste = sobre_superficie(a)
-    paso = next((q for q in spec.pasos if q.n == p.n), None)
+    paso = p.paso if p.paso is not None else next((q for q in spec.pasos if q.n == p.n), None)
     if paso is None:
         return None
     sobre_f = np.asarray(_curva(paso, poste)[3])
@@ -2807,8 +2809,10 @@ def _animar_plantilla_paso(spec, A: PoseVideo, B: PoseVideo) -> Animado:
 # y `calidad` miden lo mismo en los dos sentidos). Después se termina el nudo con el error, con los
 # mismos cruces al revés en los pasos que siguen, y se usa hasta que falla (nudos/fisica/usar.py).
 # Cada pose lleva la cuerda de la pose del paso que reemplaza: los mismos nodos, el mismo depósito y
-# la misma cuerda de más, acostada o en la bolsa. Solo cambia el tramo de la ficha. Las de una
-# plantilla van en la segunda tanda de T21e, con el amarre tallado.
+# la misma cuerda de más, acostada o en la bolsa. Solo cambia el tramo de la ficha. En una plantilla,
+# el error es una variante del método, con su propia cuerda (el amarre flojo es más largo que el bien
+# hecho): se ata desde la última pose igual con las poses de la variante (`poses_de_variante`), y no
+# vuelve atrás, porque se rehace.
 
 
 def _modo_de(Xa, Xb, hb: float, resaltado) -> tuple[str, int | None, bool]:
@@ -2861,11 +2865,79 @@ def pose_con_ficha(P: PoseVideo, r, previa=None) -> PoseVideo:
     return p
 
 
+def pose_con_trazado(P: PoseVideo, r, paso, previa=None) -> PoseVideo:
+    """La pose P del video con otro trazado en el tramo de la ficha: el de un paso del nudo terminado con
+    el error que no es el bien hecho con cruces al revés (`paso`, de `error.terminado`; `r`, construido).
+    La cuerda es la de P: los mismos nodos y el mismo depósito; la que la ficha nueva no usa va acostada
+    después de la punta."""
+    Xf, hf = np.asarray(r.puntos, float), float(r.h)
+    L = (len(Xf) - 1) * hf
+    N, h = len(P.X), P.h
+    cola = (N - 1) * h - P.o - L
+    if cola < -TOL_FICHA:
+        raise TrazadoError(f"Paso {r.n} con el error: su trazado mide {L:.2f} d y la cuerda del video tiene "
+                           f"{(N - 1) * h - P.o:.2f}")
+    cola = max(0.0, cola)
+    X, mapa = _pose_video(Xf, hf, P.o, L, cola, N, h, None)
+    modo, r1, enhebra = (P.modo, P.r1, P.enhebra) if previa is None else _modo_de(
+        np.asarray(previa, float), Xf, hf, r.resaltado)
+    p = PoseVideo(r.n, X, h, P.o, L, cola, Xf, hf, None, r.esperada, modo, r1, mapa=mapa, enhebra=enhebra,
+                  paso=paso)
+    if r.resaltado:
+        fin = (N - 1) * h if r.resaltado[1] >= L - hf else p.en_video(r.resaltado[1])
+        p.resaltado = (p.en_video(r.resaltado[0]), fin)
+    return p
+
+
+def primer_paso_de(spec, variante: str) -> int:
+    """El primer paso en que se ve una variante de la plantilla."""
+    hitos = spec.plantilla.hitos()
+    desde = hitos[spec.plantilla.VARIANTES[variante]]
+    return next(p.n for p in spec.pasos if hitos[p.hasta] >= desde)
+
+
+def _paso_de_variante(spec, variante: str, n: int):
+    from .plantillas.pasos import construir_variante, geometria
+    previo = spec.pasos[n - 2].hasta if n > 1 else None
+    return construir_variante(variante, n, geometria(spec), spec.pasos[n - 1].hasta, previo)
+
+
+def pasos_de_variante(spec) -> list:
+    """Los pasos del error de una plantilla (su variante), desde el primero en que se ve hasta el último:
+    el nudo terminado con el error. Cada uno, en un proceso."""
+    from .procesos import mapa
+    v = spec.error.variante
+    n0 = primer_paso_de(spec, v)
+    out = [f.result() for f in mapa(_paso_de_variante, [(spec, v, p.n) for p in spec.pasos if p.n >= n0])]
+    fallas = [f"Paso {r.n} con el error: {f}" for r in out for f in r.fallas]
+    if fallas:
+        raise TrazadoError("; ".join(fallas))
+    return out
+
+
+def poses_de_variante(modelo, pasos=None) -> list[PoseVideo]:
+    """Las poses de todos los pasos de una plantilla con su error (`poses_plantilla`): las del bien hecho
+    hasta el paso en que se empieza a ver y las de la variante desde ahí, con la cuerda de la variante."""
+    import types
+    pasos = pasos_de_variante(modelo.spec) if pasos is None else pasos
+    n0 = pasos[0].n
+    return poses_plantilla(types.SimpleNamespace(spec=modelo.spec, pasos=[*modelo.pasos[:n0 - 1], *pasos]))
+
+
+def variante_quieta(spec, variante: str):
+    """Una variante como se ve quieta, con la ✗, cuando es «otro error» (`otros[].variante`): el paso en
+    que se completa lo que cambia (los ahorcados) o el primero en que se ve."""
+    n = primer_paso_de(spec, variante)
+    familia = spec.plantilla.VARIANTES[variante].split("-")[0]
+    n = next((p.n for p in spec.pasos if p.n >= n and p.hasta == familia + "s"), n)
+    return _paso_de_variante(spec, variante, n)
+
+
 def _de_donde_parte(spec) -> int:
     if spec.error is None:
         raise TrazadoError(f"{spec.slug}: no tiene error con imagen")
     if spec.plantilla is not None:
-        raise TrazadoError(f"{spec.slug}: el error de una plantilla se ata en la segunda tanda de T21e")
+        raise TrazadoError(f"{spec.slug}: el error de una plantilla va con las poses de su variante")
     if spec.error.paso < 2:
         raise TrazadoError(f"{spec.slug}: el error está en el primer paso y no tiene de dónde partir")
     return spec.error.paso
@@ -2874,7 +2946,11 @@ def _de_donde_parte(spec) -> int:
 def pose_error(modelo) -> tuple[PoseVideo, PoseVideo]:
     """La pose de la que parte el error en el video y la del error (T21e), con la cuerda del video.
     En un nudo libre, la del paso anterior al del error y la de ese paso con la ficha del error
-    (`modelo.error`). El error se ata entre las dos (`animar_error`)."""
+    (`modelo.error`). El error se ata entre las dos (`animar_error`). En una plantilla, la última pose
+    igual y la del paso del error de la variante, con la cuerda de la variante."""
+    if modelo.spec.error is not None and modelo.spec.plantilla is not None:
+        P = poses_de_variante(modelo)
+        return P[primer_paso_de(modelo.spec, modelo.spec.error.variante) - 2], P[modelo.spec.error.paso - 1]
     n = _de_donde_parte(modelo.spec)
     if modelo.error is None:
         raise TrazadoError(f"{modelo.spec.slug}: el error no se pudo construir")
@@ -2888,16 +2964,40 @@ def animar_error(spec, modelo) -> Animado:
     se comprueba en un paso (`animar_largo`): nada a menos de dmin ni atravesándose, la cantidad de
     nodos, el largo y la secuencia declarada del error. Para volver atrás, T22b pasa los mismos
     cuadros al revés."""
+    if spec.plantilla is not None:
+        P = poses_de_variante(modelo)
+        return juntar_tramos(_atar_plantilla(spec, P[primer_paso_de(spec, spec.error.variante) - 2:spec.error.paso]))
     A, B = pose_error(modelo)
-    return animar_largo(A, B, _solido_libre(spec, B.n))
+    return _animar_largo_paso(spec, A, B)
+
+
+def _atar_plantilla(spec, poses) -> list[Animado]:
+    """Los tramos entre unas poses seguidas de una plantilla, cada uno en un proceso."""
+    from .procesos import mapa
+    return [f.result() for f in mapa(_animar_plantilla_paso, [(spec, A, B) for A, B in zip(poses[:-1], poses[1:])])]
+
+
+def juntar_tramos(tramos) -> Animado:
+    """Varios tramos seguidos como uno solo, con las fases «paso n»."""
+    X, vis, fases, fallas = [], [], {}, []
+    for t in tramos:
+        f0 = max(0, len(X) - 1)
+        X += list(t.X) if not X else list(t.X)[1:]
+        if t.visible is not None:
+            vis += list(t.visible) if not vis else list(t.visible)[1:]
+        fases[f"paso {t.n}"] = (f0, len(X) - 1)
+        fallas += t.fallas
+    return Animado(tramos[-1].n, tramos[-1].modo, X, {}, {}, fases, fallas,
+                   {"pasos": [t.medidas for t in tramos]}, visible=vis or None)
 
 
 def pasos_con_error(spec) -> list:
     """Los pasos que siguen al del error, con los mismos cruces al revés: el nudo terminado con el
     error. Se construyen como cualquier paso (con el motor, si está la opción), cada uno en un
-    proceso. Falla si a un paso no le queda ninguno de esos cruces, como el último de la eslinga de
-    andamio: su terminado con el error necesita un trazado propio (`error.terminado`, en la segunda
-    tanda de T21e)."""
+    proceso. Si la especificación trae su trazado (`error.terminado`), van con él. Falla si no lo trae y
+    a un paso no le queda ninguno de esos cruces, como el último de la eslinga de andamio."""
+    if spec.plantilla is not None:
+        return [r for r in pasos_de_variante(spec) if r.n > spec.error.paso]
     from dataclasses import replace
 
     from .cruces import etiqueta
@@ -2907,12 +3007,12 @@ def pasos_con_error(spec) -> list:
     n = _de_donde_parte(spec)
     e = spec.error
     siguientes = [p for p in spec.pasos if p.n > n]
-    for p in siguientes:
+    for p in siguientes if not e.terminado else ():
         if not {etiqueta(t) for t in p.secuencia} & set(e.invierte):
             raise TrazadoError(f"{spec.slug}: el paso {p.n} no tiene los cruces del error "
                                f"({', '.join(e.invierte)}); su terminado con el error necesita su trazado")
-    args = [(replace(p, secuencia=invertir(p.secuencia, e.invierte)), spec.anfitrion, spec.cuerdas)
-            for p in siguientes]
+    args = [(p if e.terminado else replace(p, secuencia=invertir(p.secuencia, e.invierte)), spec.anfitrion,
+             spec.cuerdas) for p in (e.terminado or siguientes)]
     out = [f.result() for f in mapa(construir_paso, args)]
     fallas = [f"Paso {r.n} con el error: {f}" for r in out for f in r.fallas]
     if fallas:
@@ -2924,12 +3024,18 @@ def poses_con_error(modelo, pasos=None) -> list[PoseVideo]:
     """Las poses del nudo terminado con el error, desde la del error: cada una, la pose del paso
     bien hecho con la ficha del paso con el error (`pose_con_ficha`). `pasos` son los de
     `pasos_con_error`, si ya están."""
+    if modelo.spec.plantilla is not None:
+        return poses_de_variante(modelo)[modelo.spec.error.paso - 1:]
     A, E = pose_error(modelo)
     pasos = pasos_con_error(modelo.spec) if pasos is None else pasos
     PV = {p.n: p for p in poses_video(modelo)}
     out = [E]
+    propios = {p.n: p for p in modelo.spec.error.terminado}
     for r in pasos:
-        out.append(pose_con_ficha(PV[r.n], r, previa=out[-1].ficha))
+        if r.n in propios:
+            out.append(pose_con_trazado(PV[r.n], r, propios[r.n], previa=out[-1].ficha))
+        else:
+            out.append(pose_con_ficha(PV[r.n], r, previa=out[-1].ficha))
     return out
 
 
@@ -2939,6 +3045,8 @@ def terminar_con_error(spec, modelo, pasos=None) -> list[Animado]:
     cuadro es el nudo terminado con el error, del que parte su uso (nudos/fisica/usar.py)."""
     from .procesos import mapa
     PE = poses_con_error(modelo, pasos)
+    if spec.plantilla is not None:
+        return _atar_plantilla(spec, PE)
     args = [(spec, A, B) for A, B in zip(PE[:-1], PE[1:])]
     return [f.result() for f in mapa(_animar_largo_paso, args)]
 

@@ -34,17 +34,23 @@ _CAMPOS_ALTERNATIVA = {"nudo", "cuando"}
 _CAMPOS_PASO = {"titulo", "texto", "voz", "trazado", "secuencia", "resaltar"}
 _CAMPOS_PASO_PLANTILLA = {"titulo", "texto", "voz", "hasta"}
 _CAMPOS_ERROR = {"paso", "invierte", "variante", "titulo", "texto", "voz", "falla", "uso", "encuadre",
-                 "otros"}
-_CAMPOS_OTRO_ERROR = {"titulo", "texto", "voz", "falla", "uso", "cambio"}
+                 "otros", "terminado"}
+_CAMPOS_TERMINADO_ERROR = {"paso", "trazado", "secuencia", "resaltar"}
+_CAMPOS_OTRO_ERROR = {"titulo", "texto", "voz", "falla", "uso", "cambio", "variante"}
 # Cómo se usa el nudo terminado en la falla del video (T21e, formato v1.15): el motor lo arma
-# (nudos/fisica/usar.py). La lista crece con los 36 nudos.
-USOS = ("tirar-del-firme", "empujar-el-palo", "correr-el-palo", "subir-la-tabla")
+# (nudos/fisica/usar.py y nudos/fallas.py). La lista crece con los 36 nudos. «ninguno» (v1.16) dice que
+# el error no lleva escena de falla: se ve, se marca con la ✗ y va el paso correcto.
+USOS = ("tirar-del-firme", "empujar", "subir-la-tabla", "levantar-de-una-punta", "ninguno")
 # Lo que cambia del nudo bien hecho en un error sin imagen (`otros`), para su falla.
 CAMBIOS = ("floja", "lejos", "sola")
 # El video (T22, formato v1.14): lo que dice la voz fuera de los pasos y los errores.
 _CAMPOS_VIDEO = {"apertura", "materiales", "verificacion", "aplicacion", "seguridad", "cierre", "reel"}
 _CAMPOS_REVISA = {"voz", "mira", "lado", "etiqueta"}
 _CAMPOS_APLICACION = {"escena", "titulo", "voz"}
+# Lo que dice la voz en «En la práctica», idea por idea y en este orden (formato v1.16): para qué sirve
+# el nudo en esa construcción, qué hace en ella, por qué funciona, cómo se arma, cómo aguanta y el cierre.
+IDEAS = ("para", "hace", "por-que", "arma", "uso", "cierre")
+IDEAS_OBLIGATORIAS = ("para", "hace", "por-que", "uso")
 _CAMPOS_REEL = {"gancho", "cierre"}
 LADOS = ("delante", "detras")
 _CAMPOS_TERMINADO = {"encuadre"}
@@ -239,6 +245,7 @@ class OtroError:
     falla: str | None = None           # lo que pasa en el video si el nudo se usa con este error
     uso: str | None = None             # cómo se usa en su falla (uno de USOS)
     cambio: str | None = None          # lo que cambia del nudo bien hecho (uno de CAMBIOS)
+    variante: str | None = None        # en una plantilla (v1.16), la variante del método que se ve
 
 
 @dataclass(frozen=True)
@@ -255,6 +262,9 @@ class Error:
     voz: str | None = None             # lo que dice la voz en el video
     falla: str | None = None           # lo que pasa en el video cuando el nudo con el error se usa
     uso: str | None = None             # cómo se usa en su falla (uno de USOS)
+    # Los pasos que siguen al del error, con el error, cuando no alcanza con los mismos cruces al revés
+    # (v1.16): cada uno, con su trazado y su secuencia. No entran al modelo.json.
+    terminado: tuple[Paso, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -269,12 +279,21 @@ class Revisa:
 
 
 @dataclass(frozen=True)
+class Idea:
+    """Una de las ideas que dice la voz en «En la práctica»: cuál es (una de IDEAS) y lo que dice."""
+    idea: str
+    dice: str
+
+
+@dataclass(frozen=True)
 class Aplicacion:
     """El nudo en uso, en el capítulo «En la práctica»: la escena (de `guion.ESCENAS`), el título
-    de su tarjeta y lo que dice la voz."""
+    de su tarjeta y lo que dice la voz, entero (`voz`) y, si la especificación la da por ideas
+    (formato v1.16), idea por idea (`ideas`)."""
     escena: str
     titulo: str
     voz: str
+    ideas: tuple[Idea, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -462,7 +481,8 @@ def desde_datos(datos, origen: str = "especificación") -> Spec:
         anfitrion=anfitrion,
         cuerdas=cuerdas,
         plantilla=plantilla,
-        error=_error(datos.get("error"), pasos, plantilla, falla),
+        error=_error(datos.get("error"), pasos, plantilla, falla, segmentos, cuerdas,
+                     anfitrion is not None and anfitrion.tipo == "barril"),
         terminado=_terminado(datos.get("terminado"), falla),
         otros_nombres=_lista_textos(datos, "otros_nombres", falla),
         usos=_texto_opcional(datos, "usos", falla),
@@ -560,15 +580,16 @@ def _con_medidas(spec: Spec, medidas: dict[str, str], falla) -> Spec:
     if error is not None:
         error = replace(error, titulo=poner(error.titulo), texto=poner(error.texto), voz=poner(error.voz),
                         falla=poner(error.falla),
-                        otros=tuple(OtroError(poner(o.titulo), poner(o.texto), poner(o.voz), poner(o.falla))
-                                    for o in error.otros))
+                        otros=tuple(replace(o, titulo=poner(o.titulo), texto=poner(o.texto), voz=poner(o.voz),
+                                            falla=poner(o.falla)) for o in error.otros))
     v = spec.video
     video = replace(
         v, apertura=poner(v.apertura), materiales=poner(v.materiales), seguridad=poner(v.seguridad),
         cierre=poner(v.cierre),
         verificacion=tuple(replace(r, voz=poner(r.voz), etiqueta=poner(r.etiqueta)) for r in v.verificacion),
         aplicacion=(None if v.aplicacion is None else
-                    replace(v.aplicacion, titulo=poner(v.aplicacion.titulo), voz=poner(v.aplicacion.voz))),
+                    replace(v.aplicacion, titulo=poner(v.aplicacion.titulo), voz=poner(v.aplicacion.voz),
+                            ideas=tuple(replace(i, dice=poner(i.dice)) for i in v.aplicacion.ideas))),
         reel=replace(v.reel, gancho=poner(v.reel.gancho), cierre=poner(v.reel.cierre)))
     return replace(
         spec,
@@ -676,7 +697,8 @@ def _lista_textos(datos: dict, clave: str, falla) -> tuple[str, ...]:
     return tuple(" ".join(v.split()) for v in valor)
 
 
-def _error(datos, pasos: tuple[Paso, ...], plantilla, falla) -> Error | None:
+def _error(datos, pasos: tuple[Paso, ...], plantilla, falla, segmentos=None, cuerdas=(),
+           barril: bool = False) -> Error | None:
     if datos is None:
         return None
 
@@ -728,11 +750,36 @@ def _error(datos, pasos: tuple[Paso, ...], plantilla, falla) -> Error | None:
         texto=_texto(datos, "texto", ef),
         encuadre=_encuadre(datos.get("encuadre"), ef),
         variante=variante,
-        otros=_otros_errores(datos.get("otros"), ef),
+        otros=_otros_errores(datos.get("otros"), ef, plantilla),
         voz=_voz(datos, "voz", ef),
         falla=_voz(datos, "falla", ef),
         uso=_uno_de(datos, "uso", USOS, ef),
+        terminado=_terminado_error(datos.get("terminado"), n, pasos, plantilla, segmentos, cuerdas, barril, ef),
     )
+
+
+def _terminado_error(datos, n: int, pasos, plantilla, segmentos, cuerdas, barril: bool, falla) -> tuple:
+    """Los pasos que siguen al del error, con el error (`error.terminado`, v1.16): una lista con todos,
+    cada uno con su `paso`, su `trazado` y su `secuencia`, y el título y el texto del paso bien hecho. Una
+    etiqueta que ya está en el paso del error conserva su encima o debajo."""
+    if datos is None:
+        return ()
+    if plantilla is not None:
+        raise falla("en un nudo de plantilla, «terminado» lo da la variante")
+    quedan = list(range(n + 1, len(pasos) + 1))
+    if not isinstance(datos, list) or any(not isinstance(p, dict) for p in datos):
+        raise falla("«terminado» es una lista con los pasos que siguen al del error")
+    if [p.get("paso") for p in datos] != quedan:
+        raise falla(f"«terminado» lleva los pasos que siguen al del error: {', '.join(map(str, quedan)) or 'ninguno'}")
+    out = []
+    for p in datos:
+        sobran = set(p) - _CAMPOS_TERMINADO_ERROR
+        if sobran:
+            raise falla(f"terminado: campos desconocidos: {', '.join(sorted(sobran))}")
+        bien = pasos[p["paso"] - 1]
+        out.append(_paso(p["paso"], {**{k: v for k, v in p.items() if k != "paso"}, "titulo": bien.titulo,
+                                      "texto": bien.texto}, segmentos, cuerdas, {}, falla, barril))
+    return tuple(out)
 
 
 def _uno_de(datos: dict, clave: str, valores: tuple[str, ...], falla) -> str | None:
@@ -745,7 +792,7 @@ def _uno_de(datos: dict, clave: str, valores: tuple[str, ...], falla) -> str | N
     return v
 
 
-def _otros_errores(datos, falla) -> tuple[OtroError, ...]:
+def _otros_errores(datos, falla, plantilla=None) -> tuple[OtroError, ...]:
     if datos is None:
         return ()
     if not isinstance(datos, list) or not datos:
@@ -759,9 +806,12 @@ def _otros_errores(datos, falla) -> tuple[OtroError, ...]:
         sobran = set(o) - _CAMPOS_OTRO_ERROR
         if sobran:
             raise of(f"campos desconocidos: {', '.join(sorted(sobran))}")
+        variantes = tuple(getattr(plantilla, "VARIANTES", None) or ())
+        if o.get("variante") is not None and not variantes:
+            raise of("«variante» es el error de un nudo de plantilla que sabe construirlo")
         out.append(OtroError(_texto(o, "titulo", of), _texto(o, "texto", of), _voz(o, "voz", of),
                              _voz(o, "falla", of), _uno_de(o, "uso", USOS, of),
-                             _uno_de(o, "cambio", CAMBIOS, of)))
+                             _uno_de(o, "cambio", CAMBIOS, of), _uno_de(o, "variante", variantes, of)))
     return tuple(out)
 
 
@@ -818,8 +868,8 @@ def _video(datos, segmentos: dict | None, plantilla, falla) -> Video:
         escena = _texto(aplicacion, "escena", af)
         if not _NOMBRE.match(escena):
             raise af(f"escena «{escena}»: usa minúsculas, números y guiones")
-        aplicacion = Aplicacion(escena=escena, titulo=_texto(aplicacion, "titulo", af),
-                                voz=" ".join(_texto(aplicacion, "voz", af).split()))
+        voz, ideas = _voz_aplicacion(aplicacion, af)
+        aplicacion = Aplicacion(escena=escena, titulo=_texto(aplicacion, "titulo", af), voz=voz, ideas=ideas)
     reel = datos.get("reel")
     if reel is not None:
         if not isinstance(reel, dict):
@@ -831,6 +881,28 @@ def _video(datos, segmentos: dict | None, plantilla, falla) -> Video:
     return Video(apertura=_voz(datos, "apertura", vf), materiales=_voz(datos, "materiales", vf),
                  verificacion=tuple(lista), aplicacion=aplicacion, seguridad=_voz(datos, "seguridad", vf),
                  cierre=_voz(datos, "cierre", vf), reel=reel or Reel())
+
+
+def _voz_aplicacion(datos: dict, falla) -> tuple[str, tuple[Idea, ...]]:
+    """Lo que dice la voz en «En la práctica»: un texto o, desde el formato v1.16, la lista de sus
+    ideas, cada una con `idea` y `dice`, en el orden de IDEAS y sin repetir ninguna. Da el texto entero
+    y las ideas."""
+    if not isinstance(datos.get("voz"), list):
+        return " ".join(_texto(datos, "voz", falla).split()), ()
+    ideas: list[Idea] = []
+    for i, x in enumerate(datos["voz"], 1):
+        def f(msg: str, i=i) -> SpecError:
+            return falla(f"voz {i}: {msg}")
+        if not isinstance(x, dict) or set(x) != {"idea", "dice"}:
+            raise f("cada idea es un mapa con «idea» y «dice»")
+        if x["idea"] not in IDEAS:
+            raise f(f"«idea» es una de: {', '.join(IDEAS)}")
+        if ideas and IDEAS.index(x["idea"]) <= IDEAS.index(ideas[-1].idea):
+            raise f(f"las ideas van en este orden y sin repetir: {', '.join(IDEAS)}")
+        ideas.append(Idea(x["idea"], " ".join(_texto(x, "dice", f).split())))
+    if not ideas:
+        raise falla("«voz» es un texto o la lista de sus ideas")
+    return " ".join(i.dice for i in ideas), tuple(ideas)
 
 
 def _mira(ref, segmentos: dict | None, plantilla, falla) -> None:

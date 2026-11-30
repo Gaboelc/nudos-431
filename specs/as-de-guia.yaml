@@ -70,9 +70,28 @@ video:
   aplicacion:
     escena: toldo
     titulo: El cabo de un toldo
-    voz: >-
-      En el campamento, el as de guía sirve para tender un toldo. La gaza rodea el árbol, y
-      aunque el viento tire del cabo, no se cierra ni se corre.
+    voz:
+      - idea: para
+        dice: >-
+          En el campamento, el as de guía sirve para tender un toldo.
+      - idea: hace
+        dice: >-
+          La gaza rodea el árbol, y el firme cruza hasta el otro: es la cuerda que
+          sostiene la lona.
+      - idea: por-que
+        dice: >-
+          Al tensarla, la gaza pequeña se cierra sobre el chicote: entre más tira el
+          firme, más lo aprieta. Por eso la gaza grande conserva su tamaño, y el nudo se
+          queda donde lo ataste.
+      - idea: arma
+        dice: >-
+          Encima va la lona, y todo lo que ella tire lo aguanta el nudo.
+      - idea: uso
+        dice: >-
+          Ahora sopla el viento. Aunque tire del cabo, la gaza no se cierra ni se corre.
+      - idea: cierre
+        dice: >-
+          Y cuando desarmas el toldo, el nudo se desata fácil.
   seguridad: >-
     Un aviso importante: en rescate, este nudo se usa alrededor del pecho de una persona,
     pero aquí es solo para que lo sepas. En el grupo no lo uses para sostener, subir ni

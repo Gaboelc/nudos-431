@@ -85,16 +85,45 @@ def tabla(cab: list[str], filas: list[list[str]]) -> str:
     return f'<div class="tabla"><table><thead><tr>{h}</tr></thead><tbody>{f}</tbody></table></div>'
 
 
-def fases(L: list[str]) -> str:
+def avance(L: list[str]) -> tuple[float, dict[int, float], list[list[str]]]:
+    """El avance de la tabla de estado.md: el total, el de cada fase y las filas. Los pesos suman 100; una
+    fila de «1 a 3» reparte lo suyo por igual entre esas fases."""
+    filas = [[c.strip() for c in l.strip().strip("|").split("|")] for l in L if l.startswith("|")][2:]
+    pesos, hecho = {}, {}
+    for f in filas:
+        n = [int(x) for x in re.findall(r"\d+", f[1])]
+        cuales = range(n[0], n[-1] + 1)
+        for k in cuales:
+            pesos[k] = pesos.get(k, 0) + float(f[2]) / len(cuales)
+            hecho[k] = hecho.get(k, 0) + float(f[2]) / len(cuales) * float(f[3]) / 100
+    total = sum(pesos.values())
+    if abs(total - 100) > 1e-6:
+        raise SystemExit(f"Los pesos del avance suman {total:g} y tienen que sumar 100 (tasks/estado.md).")
+    return sum(hecho.values()), {k: 100 * hecho[k] / pesos[k] for k in pesos}, filas
+
+
+def barra(total: float, L: list[str], filas: list[list[str]]) -> str:
+    """El porcentaje grande, con una cuerda que se llena, y plegado, de qué está hecho."""
+    que = " ".join(l for l in L if l.strip() and not l.startswith("|"))
+    f = [[c[0], c[1], f"{c[2]} %", f"{c[3]} %", c[4]] for c in filas]
+    return (f'<div class="avance"><p class="cifra"><b>{total:.0f} %</b> <span>del proyecto, estimado</span></p>'
+            f'<div class="llena" role="progressbar" aria-label="Avance del proyecto" aria-valuemin="0" aria-valuemax="100" '
+            f'aria-valuenow="{total:.0f}"><span style="width:{total:.1f}%"></span></div>'
+            f'<details><summary>De qué está hecho este número</summary><p>{en_linea(que)}</p>'
+            f'{tabla(["Parte", "Fase", "Peso", "Hecho", "De dónde sale"], f)}</details></div>')
+
+
+def fases(L: list[str], pct: dict[int, float]) -> str:
     """La cuerda con seis nudos: atado el de una fase cerrada, a medias el de la que está en curso."""
     o = []
     for l in L:
         c = [x.strip() for x in l.strip().strip("|").split("|")]
         if len(c) == 3 and c[0].isdigit():
             e = c[2].lower()
-            k = "curso" if e.startswith("en curso") else "espera" if e.startswith("espera") else "hecha"
+            k = "espera" if e.startswith("espera") else "hecha" if pct.get(int(c[0]), 100) >= 100 else "curso"
             o.append(f'<li class="{k}"><span class="nudo" aria-hidden="true"></span><div>'
                      f'<b>Fase {c[0]}</b><span class="que">{en_linea(c[1])}</span>'
+                     f'<span class="pct">{pct.get(int(c[0]), 0):.0f} %</span>'
                      f'<span class="como">{en_linea(c[2])}</span></div></li>')
     return f'<ol class="cuerda">{"".join(o)}</ol>'
 
@@ -106,6 +135,7 @@ def pagina() -> str:
     linea = next(l for l in intro if l.startswith("**En una línea:**")).split("**", 2)[2].strip()
     linea = linea[0].upper() + linea[1:]
     notas = [l for l in intro if l.startswith("- ")]
+    total, pct, filas = avance(E["El avance"])
     ahora = sum(1 for l in G["Ahora"] if re.match(r"\d+\. ", l))
     freno = "La gestora no abre sesiones nuevas hasta que bajen de 6." if ahora > 5 else \
         "Con más de 5, la gestora no abre sesiones nuevas."
@@ -168,6 +198,13 @@ details > :not(summary) {{ margin-top:.7rem }}
 .cuerda b {{ font:700 1.2rem var(--titulo) }}
 .que {{ font-size:.95rem; line-height:1.35 }}
 .como {{ font-size:.88rem; line-height:1.35; color:var(--suave); margin-top:.3rem }}
+.avance {{ margin-top:.6rem; display:grid; gap:.5rem }}
+.cifra {{ margin:0; display:flex; align-items:baseline; gap:.6rem; flex-wrap:wrap }}
+.cifra b {{ font:800 clamp(2.6rem, 8vw, 3.8rem)/1 var(--titulo); font-variant-numeric:tabular-nums }}
+.cifra span {{ color:var(--suave) }}
+.llena {{ height:18px; border:2px solid var(--tinta); border-radius:9px; overflow:hidden; background:var(--hoja) }}
+.llena span {{ display:block; height:100%; background:repeating-linear-gradient(60deg, var(--amarillo) 0 9px, #e0a400 9px 14px) }}
+.cuerda span.pct {{ display:block; font:700 1.2rem var(--titulo); font-variant-numeric:tabular-nums; margin-top:.2rem }}
 .tabla {{ overflow-x:auto }}
 table {{ border-collapse:collapse; width:100%; font-size:.95rem; line-height:1.4 }}
 th {{ text-align:left; font:500 .8rem var(--mono); color:var(--suave); padding:.4rem 1rem .4rem 0; border-bottom:2px solid var(--raya) }}
@@ -191,6 +228,7 @@ td .ruta {{ white-space:nowrap }}
 <span class="fecha">Libro de nudos, Grupo Guías y Scouts Huetares 431. Al {html.escape(fecha)}</span>
 <h1>Dónde estamos</h1>
 <p class="linea">{en_linea(linea)}</p>
+{barra(total, E["El avance"], filas)}
 </header>
 <div class="dos">
 <section class="toca"><h2>Te toca a ti <span class="cuantos">{ahora}</span></h2>
@@ -199,7 +237,7 @@ td .ruta {{ white-space:nowrap }}
 <section class="punto"><h2>El próximo punto de control</h2>
 {bloques(E["El próximo punto de control"])}</section>
 </div>
-<section><h2>Las seis fases</h2>{fases(E["Las fases"])}</section>
+<section><h2>Las seis fases</h2>{fases(E["Las fases"], pct)}</section>
 <section><h2>Los frentes</h2>{bloques(E["Los frentes abiertos"])}</section>
 <div class="dos">
 <section><h2>Las sesiones vivas</h2>{bloques(E["Las sesiones vivas"])}</section>

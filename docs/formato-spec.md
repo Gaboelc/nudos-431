@@ -1,6 +1,6 @@
-# Formato de especificación de nudo (v1.15)
+# Formato de especificación de nudo (v1.16)
 
-Cada nudo es un archivo `specs/<slug>.yaml`. Es la fuente de verdad: los modelos 3D, las imágenes y la ficha se generan desde aquí. Esta es la versión 1.14 del formato. Cómo puede cambiar desde aquí, y qué parte es todavía provisional, está al final, en «Versiones».
+Cada nudo es un archivo `specs/<slug>.yaml`. Es la fuente de verdad: los modelos 3D, las imágenes y la ficha se generan desde aquí. Esta es la versión 1.16 del formato. Cómo puede cambiar desde aquí, y qué parte es todavía provisional, está al final, en «Versiones».
 
 Los ejemplos son los nudos publicados: `specs/as-de-guia.yaml`, el más completo, con una cuerda sobre la mesa; `specs/ballestrinque.yaml`, sobre un poste; `specs/vuelta-de-escota.yaml`, con dos cuerdas, y `specs/amarre-cuadrado.yaml`, con una plantilla.
 
@@ -552,10 +552,11 @@ En un nudo de plantilla, el error no son cruces al revés sino una variante del 
 | `texto` | Cómo reconocerlo y qué hacer, en tuteo y con texto propio. |
 | `voz` | Para el video. Lo que dice la voz mientras se ve el error y, después, el paso correcto. |
 | `falla` | Para el video. Lo que pasa cuando el nudo terminado con el error se usa: se tira del firme, se empuja el palo o se sube la carga, y falla. El video lo muestra animado antes del paso correcto, que aguanta lo mismo. Se comprueba con cuerda real. |
-| `uso` | Para el video (T21e). Cómo se usa el nudo terminado en su falla, el mismo uso con el error y bien hecho. Es un nombre de una lista que crece con los nudos: `tirar-del-firme` (un poste parado pasa por la gaza y una mano tira del firme, alejándose de él), `empujar-el-palo` (una mano empuja la punta del palo de arriba de un amarre, que gira alrededor del cruce), `correr-el-palo` (el mismo empujón, con el palo de arriba corriéndose a lo largo del de abajo) y `subir-la-tabla` (dos manos tiran hacia arriba de las dos puntas de una eslinga). Las fuerzas y las velocidades de cada uso van en `nudos/fisica/usar.py`. Sin `uso`, el motor no anima la falla. |
-| `variante` | Solo en un nudo de plantilla, en lugar de `invierte`: el error del método que la plantilla sabe construir. El amarre cuadrado y el diagonal tienen `ahorcados-por-fuera` (por encima del palo de arriba, en lugar de entre los palos), que se ve desde `ahorcado-1`. Sus ahorcados cruzan las mismas esquinas que los bien hechos, porque por donde pasan el palo de arriba no cruzan nada; lo que cambia es por qué lado del palo pasan. La cabeza de turco de 3 cabos tiene `empieza-por-encima`: en la tercera vuelta, la cuerda empieza a tejer por encima en vez de por debajo y sigue alternando, así que todos los cruces de esa vuelta quedan al revés. Se ve desde `vuelta-3-mitad`. Con otro número de cabos no hay variante. El amarre redondo y el trípode tienen `sin-ahorcados`: después de las vueltas, la cuerda va directo al ballestrinque de cierre. Se ve desde `cierre-1`; hasta las vueltas es la misma cuerda, y en el error los hitos de los ahorcados son lo mismo que la última vuelta. El refuerzo de cabo tiene `por-fuera-del-seno`: el chicote pasa por encima de la curva del seno en vez de por dentro, así que el seno sale sin arrastrarlo. Se ve desde `por-el-seno` y solo en ese paso. El adujado tiene `sin-alternar`: todos los senos se cierran por encima del extremo, así que el cruce del segundo queda al revés. Se ve desde `seno-2` y solo en los pasos de los senos. El puño de mono tiene `tercero-por-fuera`: el tercer juego pasa por fuera del primero, alrededor de todo el puño, en vez de por dentro, así que sus 2n² cruces con el primero quedan al revés. Se ve desde `vuelta-3-1` y solo en el tercer juego, sin los dedos. |
+| `uso` | Para el video (T21e). Cómo se usa el nudo terminado en su falla, el mismo uso con el error y bien hecho. Es un nombre de una lista que crece con los nudos: `tirar-del-firme` (un poste parado pasa por la gaza y una mano tira del firme, alejándose de él), `empujar` (una mano empuja la punta del palo de arriba de un amarre, que gira alrededor del cruce y se corre a lo largo del de abajo), `subir-la-tabla` (dos manos tiran hacia arriba de las dos puntas de una eslinga), `levantar-de-una-punta` (lo mismo, hasta levantar la tabla con una sola eslinga) y `ninguno` (v1.16: el error no lleva escena de falla: se ve, se marca con la ✗ y va el paso correcto). Las fuerzas y las velocidades de cada uso van en `nudos/fisica/usar.py` y `nudos/fallas.py`. Sin `uso`, el motor no anima la falla. |
+| `terminado` | Para el video (T21e, v1.16), en un nudo con segmentos. El nudo terminado con el error, cuando no alcanza con los mismos cruces al revés en los pasos que siguen. Es una lista con todos los pasos que siguen al del error, cada uno con `paso`, su `trazado`, su `secuencia` y, si quiere, `resaltar`. Una etiqueta que ya está en el error conserva su encima o debajo. No entra al `modelo.json`. |
+| `variante` | Solo en un nudo de plantilla, en lugar de `invierte`: el error del método que la plantilla sabe construir. Los cuatro amarres tienen `floja` (v1.16: todo lo atado con holgura, con los mismos cruces), que se ve desde `vuelta-1`. El amarre cuadrado y el diagonal tienen `ahorcados-por-fuera` (por encima del palo de arriba, en lugar de entre los palos), que se ve desde `ahorcado-1`. Sus ahorcados cruzan las mismas esquinas que los bien hechos, porque por donde pasan el palo de arriba no cruzan nada; lo que cambia es por qué lado del palo pasan. La cabeza de turco de 3 cabos tiene `empieza-por-encima`: en la tercera vuelta, la cuerda empieza a tejer por encima en vez de por debajo y sigue alternando, así que todos los cruces de esa vuelta quedan al revés. Se ve desde `vuelta-3-mitad`. Con otro número de cabos no hay variante. El amarre redondo y el trípode tienen `sin-ahorcados`: después de las vueltas, la cuerda va directo al ballestrinque de cierre. Se ve desde `cierre-1`; hasta las vueltas es la misma cuerda, y en el error los hitos de los ahorcados son lo mismo que la última vuelta. El refuerzo de cabo tiene `por-fuera-del-seno`: el chicote pasa por encima de la curva del seno en vez de por dentro, así que el seno sale sin arrastrarlo. Se ve desde `por-el-seno` y solo en ese paso. El adujado tiene `sin-alternar`: todos los senos se cierran por encima del extremo, así que el cruce del segundo queda al revés. Se ve desde `seno-2` y solo en los pasos de los senos. El puño de mono tiene `tercero-por-fuera`: el tercer juego pasa por fuera del primero, alrededor de todo el puño, en vez de por dentro, así que sus 2n² cruces con el primero quedan al revés. Se ve desde `vuelta-3-1` y solo en el tercer juego, sin los dedos. |
 | `encuadre` | Opcional. Zona que se muestra del error y del paso correcto, como el `encuadre` del nudo. Conviene acercarse al cruce. |
-| `otros` | Opcional. Errores comunes que no se ven en una imagen, como no mantener la cuerda tensa. Es una lista; cada uno lleva `titulo`, `texto` y, para el video, `voz`, `falla`, `uso` y `cambio`. `cambio` dice qué cambia del nudo bien hecho para mostrar la falla: `floja` (lo atado con holgura), `lejos` (el nudo corrido a lo largo del anfitrión, lejos de la punta) o `sola` (sin el nudo de la otra punta). En la ficha van debajo del error con imagen, como «Otro error común»; en el video, solo los que tienen `voz`, con su tarjeta y su falla animada. |
+| `otros` | Opcional. Errores comunes que no se ven en una imagen, como no mantener la cuerda tensa. Es una lista; cada uno lleva `titulo`, `texto` y, para el video, `voz`, `falla`, `uso`, `cambio` y, en un nudo de plantilla, `variante` (v1.16: la variante del método que se ve quieta, con la ✗). `cambio` dice qué cambia del nudo bien hecho para mostrar la falla: `floja` (lo atado con holgura), `lejos` (el nudo corrido a lo largo del anfitrión, lejos de la punta) o `sola` (sin el nudo de la otra punta). En la ficha van debajo del error con imagen, como «Otro error común»; en el video, solo los que tienen `voz`, con su tarjeta y su falla animada. |
 
 Las dos imágenes usan el `resaltar` de ese paso. Para que el error se vea, el resaltado debe empezar o terminar fuera del cruce invertido: así un tramo llega azul y el otro resaltado, y se ve cuál va encima.
 
@@ -615,9 +616,18 @@ video:
   aplicacion:
     escena: toldo
     titulo: El cabo de un toldo
-    voz: >-
-      En el campamento, el as de guía sirve para tender un toldo. La gaza rodea el árbol, y
-      aunque el viento tire del cabo, no se cierra ni se corre.
+    voz:
+      - idea: para
+        dice: En el campamento, el as de guía sirve para tender un toldo.
+      - idea: hace
+        dice: >-
+          La gaza rodea el árbol, y el firme cruza hasta el otro: es la cuerda que sostiene la lona.
+      - idea: por-que
+        dice: >-
+          Al tensarla, la gaza pequeña se cierra sobre el chicote: entre más tira el firme, más lo
+          aprieta. …
+      - idea: uso
+        dice: Ahora sopla el viento. Aunque tire del cabo, la gaza no se cierra ni se corre.
   seguridad: >-
     Un aviso importante: …
   cierre: >-
@@ -630,10 +640,25 @@ video:
 | `apertura` | Lo primero que dice: el nombre del nudo y para qué sirve, y lo que vas a aprender («en siete pasos, y al final, cómo revisar que quedó bien»). |
 | `materiales` | Opcional. Lo que dice sobre los materiales; la tarjeta muestra el `materiales` de la ficha. Sin él, el capítulo no va. |
 | `verificacion` | Lo que se revisa al final, en orden. Cada cosa lleva `voz`; `mira`, dónde mira la cámara (un segmento, un punto como `chicote-baja[-1]` o, en un nudo de plantilla, un hito como `vueltas`; sin él, el nudo entero); `lado`, `delante` (sin él) o `detras` (el nudo se voltea o, con anfitrión, la cámara da la vuelta), y `etiqueta`, el texto corto que va junto a la ✓, de 32 letras o menos. |
-| `aplicacion` | El nudo en uso: `escena`, una de las que arma el video (`guion.ESCENAS`: `toldo`, `mesa-de-campamento`, `repisa-colgante`…), `titulo`, el de su tarjeta, y `voz`. Sigue la postura de seguridad (D1): solo los amarres sostienen personas. |
+| `aplicacion` | El nudo en uso: `escena`, una de las que arma el video (`guion.ESCENAS`: `toldo`, `mesa-de-campamento`, `repisa-colgante`…), `titulo`, el de su tarjeta, y `voz`, la lista de lo que dice, idea por idea (ver «La voz de «En la práctica»»). Sigue la postura de seguridad (D1): solo los amarres sostienen personas. |
 | `seguridad` | Lo que dice sobre seguridad. Si la ficha tiene `seguridad`, va y dice todo lo que dice ella. Un nudo sin `seguridad` lo puede llevar igual, sacado de sus precauciones, como el amarre cuadrado. |
 | `cierre` | Lo último que dice. Termina con el nudo que sigue, sacado de las alternativas, para la pantalla final de YouTube. |
 | `reel` | Opcional. `gancho` y `cierre` del reel vertical, si no son la primera frase de la apertura (hasta los dos puntos) y la primera del cierre. |
+
+### La voz de «En la práctica»
+
+`video.aplicacion.voz` es la lista de lo que dice la voz, en orden (v1.16; Gabriel la aprobó el 29 de noviembre de 2026, con más presencia para «En la práctica»). Cada elemento lleva su `idea` y lo que `dice`, y es una locución: el montaje la pone en su plano. Las ideas van en este orden, sin repetir ninguna:
+
+| Idea | Qué dice |
+|---|---|
+| `para` | Obligatoria. Dónde y para qué sirve, en una sola oración que se entiende sola: es la que dice el reel. |
+| `hace` | Obligatoria. Qué une, sostiene, rodea o traba el nudo en esa construcción. |
+| `por-que` | Obligatoria. Por qué funciona: qué parte de la cuerda aprieta a cuál y qué impide, con las palabras de los pasos. |
+| `arma` | Opcional. Cómo se llega del nudo a la construcción. |
+| `uso` | Obligatoria. La carga que entra y lo que no pasa. |
+| `cierre` | Opcional. Lo que se gana al desarmar, u otro uso de los que dice su ficha. |
+
+`voz` puede ser también un solo texto, como antes: son los nudos cuyo texto por ideas todavía no se escribe. La regla entera, con los planos, está en `tasks/t/practica.md`.
 
 Todo lo que dice la voz va en tuteo, es propio y no usa términos de sección, como la ficha. Además sigue el estilo del guion hablado que aprobó Gabriel (el plan, T22a): sin comparaciones («como un…»), sin diminutivos ni «así» y sin puntos suspensivos. Cada instrucción dice lo mismo que la ficha: los «por encima» y «por debajo» no cambian. `python -m nudos guion <slug>` arma la hoja de revisión del guion y dice qué falta; el video no se arma si falta algo. `voz` y `video` no entran al `modelo.json` ni a la ficha.
 
@@ -699,7 +724,7 @@ En el puño de mono, sin anfitrión, hay tres zonas. Las vueltas se buscan en el
 
 ## Versiones
 
-Este es el formato v1.15. La versión 1 se congeló el 11 de noviembre de 2026, en el Punto de control B del plan, con los cuatro nudos publicados del piloto: el as de guía, el ballestrinque, la vuelta de escota y el amarre cuadrado. Desde entonces cambia solo de dos maneras:
+Este es el formato v1.16. La versión 1 se congeló el 11 de noviembre de 2026, en el Punto de control B del plan, con los cuatro nudos publicados del piloto: el as de guía, el ballestrinque, la vuelta de escota y el amarre cuadrado. Desde entonces cambia solo de dos maneras:
 
 - **Un cambio compatible** agrega algo que ninguna especificación usa todavía: un tipo de anfitrión, una plantilla, una variante de error, un campo opcional o un valor nuevo de un campo. Toda especificación anterior se carga igual y da el mismo `modelo.json`, byte a byte. No lleva migración: la versión sube a 1.1, 1.2…, y el cambio se anota abajo, en el registro.
 - **Un cambio incompatible** cambia algo que ya existe: el nombre, los valores, las unidades o el significado de un campo. También lo es quitar algo o volver obligatorio un campo opcional. La versión sube a 2, y el cambio lleva un script de migración en `scripts/` que reescribe todas las especificaciones de `specs/` en el mismo commit. Después de migrar, los nudos publicados dan el mismo `modelo.json`, byte a byte.
@@ -738,6 +763,7 @@ Fuera del formato, la hoja de revisión (`python -m nudos hoja` y `revision`) di
 - **v1.10** (23 de noviembre de 2026): `dos_firmes` en una cuerda de un nudo de varias, para el cordino del prusik, que no lleva «Chicote» en el tramo que va al pescador doble. Es un cambio compatible: sin él, todo sigue igual, y los demás nudos dan el mismo `modelo.json` y las mismas imágenes.
 - **v1.14** (27 de noviembre de 2026; Gabriel la aprobó el 28 nov, con el diseño de T22a): `voz` en cada paso, en el error y en cada uno de `otros`, `falla` en el error y en cada uno de `otros` (28 nov), y el bloque `video`, con lo que dice la voz en el video (T22). Pasó ahí el guion hablado de los pilotos, que estaba en `config/guion/`. Es un cambio compatible: son campos opcionales que no entran al `modelo.json`, así que todos los nudos dan el mismo `modelo.json` y las mismas imágenes.
 - **v1.15** (28 de noviembre de 2026; Gabriel la aprobó con el diseño de T21e): `uso` en el error y en cada uno de `otros`, y `cambio` en los de `otros`, para que el motor anime la falla (T21e). Es un cambio compatible: son campos opcionales que no entran al `modelo.json`.
+- **v1.16** (29 de noviembre de 2026; Gabriel la aprobó con el diseño de «En la práctica» con más presencia): `video.aplicacion.voz` puede ser la lista de las ideas que dice la voz, cada una con `idea` y `dice`. Y, de T21e y el amarre flojo: `error.terminado`; los usos `empujar`, `levantar-de-una-punta` y `ninguno`; `variante` en cada uno de `otros`, y la variante `floja` de los cuatro amarres. `empujar` reemplaza a `empujar-el-palo` y `correr-el-palo`, que ninguna especificación llegó a usar. Es un cambio compatible: un texto solo se carga igual, y ninguno de estos campos entra al `modelo.json`. El de un amarre cambia porque cambia su error, no por el formato.
 - **v1.13** (23 de noviembre de 2026): el anfitrión `barril`, una cubeta parada con los bordes redondeados, y sus segmentos `{barril: …}` por el costado y `{tapa: …}` por la tapa, para la eslinga de barril (fase 4, tanda 5). Es un cambio compatible.
 - **v1.12** (23 de noviembre de 2026): el anfitrión `cornamusa`, una barra con dos cuernos sobre un pie, y sus segmentos `{cornamusa: …}`, para la vuelta de cornamusa (fase 4, tanda 5). Es un cambio compatible.
 - **v1.11** (23 de noviembre de 2026): el anfitrión `tablon`, una tabla con los cantos redondeados, y sus segmentos `{tablon: …}`, para la eslinga de andamio (fase 4, tanda 5). Es un cambio compatible: ninguna especificación anterior lo usa, y los nudos hechos dan el mismo `modelo.json` y las mismas imágenes.

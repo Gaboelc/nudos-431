@@ -54,9 +54,24 @@ video:
   aplicacion:
     escena: driza-en-la-roldana
     titulo: El tope de la driza
-    voz: >-
-      El ocho en la punta de la driza no la deja escapar por la roldana del asta. Es más grueso
-      que el nudo simple, y después se desata fácil.
+    voz:
+      - idea: para
+        dice: >-
+          El ocho en la punta de la driza no la deja escapar por la roldana del asta.
+      - idea: hace
+        dice: >-
+          Es un tope: la driza corre por la roldana, y el nudo no cabe.
+      - idea: por-que
+        dice: >-
+          Tiene dos lazos, uno junto al otro, y la cuerda pasa una vez por encima y una por debajo.
+          Con el tirón, los dos lazos se aprietan juntos.
+      - idea: uso
+        dice: >-
+          La driza se suelta y corre hacia arriba. El ocho sube con ella, llega a la roldana, y de
+          ahí no pasa.
+      - idea: cierre
+        dice: >-
+          Es más grueso que el nudo simple, y después se desata fácil.
   # La ficha no tiene «seguridad»: van sus dos precauciones, como en el amarre cuadrado.
   seguridad: >-
     Un cuidado: con una cuerda rígida o resbalosa, o cuando queda sin carga, el ocho se puede

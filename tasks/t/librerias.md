@@ -44,6 +44,11 @@ Lo que decidió Gabriel el 30 nov, y quién prueba cada cosa:
 4. Los sonidos de Sonniss: elegido el ambiente 5, «más bajo», y programado (`nudos/ambiente.py`). Falta integrarlo y oírlo en la previa. Los sueltos se ponen cuando se hagan sus lugares (abajo, en «Diseño», 4).
 5. Lo de la sesión del viento está en `tasks/t/viento.md`.
 
+6. **SnapPy y Spherogram** (GPL-2+, unos 20 MB; después de integrar, como herramienta aparte, sin entrar al código): reconocer cada nudo por sus cruces. Antes de bajarlas, lo que ya se puede con código propio: el determinante del nudo en unas 40 líneas, en `D:\nudos\librerias\topologia` (`det.py`, `det3d.py`, `cierres.py` y `asdeguia.py`, de la gestora, 30 nov). Da lo esperado en 8 de 9 nudos libres: el simple 3, el ocho 5, y 1 en los seis que se hacen en el seno. En el as de guía el valor depende de cómo se unen las puntas (13 por encima, 9 por debajo), igual que en uno deducido aparte; las fuentes dicen que da el 6₂ (determinante 11), y eso queda por explicar. Un cruce volteado se nota en 65 de 94.
+7. **PyPardiso** (BSD, con MKL; cholespy como alternativa): medir el motor con lo ya guardado, después de integrar. Si entra, cambia las huellas: después de los pilotos.
+8. **VMAF,** que ya trae ffmpeg: en la primera previa y en los 4K.
+9. **Lógica para adaptar** (Gabriel, 30 nov: «adaptemos todos los que se puedan»), después de integrar: el reconocedor de nudos por sus cruces (la idea de pyknotid, MIT), FLIP (BSD-3) para `comparar`, y después de los pilotos, el ordenamiento de la matriz (banda más contactos; scikit-sparse, BSD, y ADONIS) en el motor. Los invariantes más finos de Regina y las uniones de puntas de Topoly, escritos desde sus artículos, sin su código.
+
 ## Qué espera a Gabriel
 
 - **En la próxima previa:** confirmar el color y el ambiente («que sea sutil»). `NUDOS_COLOR=no` y `NUDOS_AMBIENTE=no` los apagan, para comparar.
@@ -247,3 +252,39 @@ Con los lotes rescatados del comedor (toldo, árbol, esquina y ojal) y de la coc
 - **Una medida que no era:** a 700 d, con 540 px de alto, un píxel mide 0,8 d y una brizna al lado del nudo parecía taparlo (1 punto de la mesa en un cuadro). A 2160 px, 0 en los 71 cuadros. La prueba de la mesa va a 2160.
 - **Pruebas:** 26 en `tests/test_pasto.py`, con y sin los recursos. Las 27 mutaciones probadas las detecta alguna; la de las matas cortas pidió una comprobación más (4412444).
 - **Los cuadros para confirmarlo en Blender, con los once de «más presencia»:** del amarre, `pata-1`, `pata-2`, `por-que-1`, `por-que-2`, `costado-1` y `mesa-1` (los que cambian con la versión suave); del as de guía, `atar-2` (la lona doblada en el suelo, el defecto que se arregló) y de la eslinga, `carga-2` (la tabla). Y el reel: un cuadro vertical de `por-que`. El clip: el plano de la pata, de `pata-1` a `pata-2`, 60 cuadros a 30 por segundo, 1280 × 720 y 32 muestras. Son 9 cuadros en 1080p (unos 3 s cada uno) y 1,5 min de clip.
+
+## Las catorce mejoras (propuestas el 30 nov)
+
+**Aprobadas (Gabriel, 30 nov): la 3, la 4, la 5, la 6, la 9 y la 13.** «Del A agreguemos 3, 4, 5, 6. Del B 9 y del C 13». La 3, 4, 5 y 6, después de integrar; la 9, después de los pilotos; la 13, cuando haya ventana. Las demás no entran, y ninguna está probada.
+
+Las pidió Gabriel: «esas son todas las librerias que nos serían utiles? Piensa en posibles mejoras para el proyecto y librerías y bibliotecas». Versión y licencia, miradas en PyPI o en su repositorio el 30 nov. Cada descarga se le pide.
+
+- **A. Después de integrar:** (1) respaldo cifrado fuera de la computadora, con restic (BSD): dónde, lo decide Gabriel; (2) revisar cada video con ffmpeg, ya instalado (`blackdetect`, `freezedetect`, `photosensitivity`, `signalstats`); (3) una prueba propia del estilo de los textos (diminutivos, «así», términos de sección, oraciones largas); (4) los colores para daltónicos, con las matrices de daltonlens (MIT) adaptadas; (5) medir en qué se va el tiempo del motor, con py-spy (MIT), antes de PyPardiso; (6) correr solo las pruebas afectadas, con pytest-testmon (MIT).
+- **B. Después de los pilotos:** (7) casos al azar para el motor, con hypothesis (MPL-2); (8) errores puestos a propósito, con cosmic-ray (MIT); (9) que nada tape el nudo en cada toma, con embreex (BSD); (10) capturar las manos de Gabriel atando, con MediaPipe (Apache-2.0); (11) corrector de español, con LanguageTool (LGPL-2.1; pide Java, que no está instalado).
+- **C. El sitio:** (12) el nudo en realidad aumentada, con model-viewer (Apache-2.0); (13) accesibilidad, con axe-core (MPL-2).
+- **D. Fase 6, con la imprenta:** (14) prueba de color en CMYK, con littlecms2 (ya en Pillow) y pikepdf (MPL-2).
+
+## En qué se va el tiempo del motor (medido, 30 nov)
+
+Con el perfilador de Python, un proceso y otras corridas al lado: los primeros 210 subpasos del as de guía (550 nodos, 1199 iteraciones de Newton, 107 s). Los guiones: `perfil2.py` y `rapida.py`, de la gestora; nada entró al repositorio.
+
+| Qué | s | % |
+|---|---|---|
+| La varilla (`varilla.py`): flexión 19,6 y memoria 19,1; de ahí, `einsum` es 28,3 | 41,7 | 39 |
+| La barrera (`contacto.py`); de ahí, buscar los contactos (`ipctk.build`) es 14,4 | 37,1 | 35 |
+| El roce | 6,4 | 6 |
+| Resolver el sistema (SuperLU) | 4,8 | 4 |
+| La CCD | 4,6 | 4 |
+| Lo demás (armar y sumar las matrices) | 12 | 11 |
+
+- **PyPardiso y la matriz de banda casi no ayudan al atar:** resolver es el 4 %. Donde pueden servir es en el toldo, con la lona de 2025 vértices.
+- **Las cuentas de la varilla por bloques, sin `einsum`:** el Hessiano pasa de 6,4 a 2,2 ms con 550 nodos. Da lo mismo a 1e-16, no bit a bit.
+- **Los contactos se buscan 2820 veces para 1199 iteraciones:** al aceptar un paso se calculan y en la iteración siguiente se vuelven a calcular en el mismo lugar.
+
+## Las ocho mejoras del motor, el render y la voz (propuestas el 30 nov)
+
+**Aprobadas (Gabriel, 30 nov, «Sí, las seis»): la 15, la 16, la 19, la 20, la 21 y la 22.** La 22 ya existía: `voz` y `montaje` revisan cada locución con Qwen3-ASR (`voz.transcribir`, `revisar`). No hay que bajar nada. La 17 y la 18 no entran.
+
+- **Motor** (15 a 18 cambian la huella de los 36: después de los pilotos en 4K y antes de los otros 33). **15:** la varilla por bloques, código propio (estimado, 24 % menos). **16:** no buscar dos veces los mismos contactos (estimado, 6 % menos; con las mismas entradas, el mismo resultado). **17:** empezar cada subpaso desde donde iba la cuerda (sin medir). **18:** compilar la varilla con Numba (BSD; sin medir).
+- **Render.** **19:** medir un cuadro de 4K por fases: la malla, Blender y el PNG (10 min de tarjeta); desde EEVEE no se ha medido. **20:** aplicar el color antes de pasar a 8 bits (medido en un degradado de cielo: el rojo pasa de 86 a 110 niveles y su salto mayor, de 3 a 1). **21:** entregar a YouTube en 10 bits (HEVC o AV1, ya en ffmpeg); hoy va H.264 de 8 bits a 68 Mb/s.
+- **Voz. 22:** oír cada locución con un reconocedor local (faster-whisper, MIT) y comparar lo que dice con el guion. El alineador de hoy supone que el texto es el correcto.

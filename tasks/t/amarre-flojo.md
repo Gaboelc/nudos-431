@@ -8,27 +8,28 @@ Reemplaza lo que decidió esa misma noche, unas horas antes: que la ficha no cam
 
 ## Estado
 
-El diseño está escrito (29 nov, de noche, por la sesión de T21e, sin código), y Gabriel lo aprobó esa noche: «Sí, todo». Hoy:
-- el cuadrado y el diagonal tienen `ahorcados-por-fuera` como error con imagen, y «La cuerda floja mientras atas» en `otros`;
-- el redondo y el trípode tienen `sin-ahorcados`, y no tienen el error de la cuerda floja.
+Gabriel aprobó el diseño el 29 nov, de noche: «Sí, todo». El código está escrito (30 nov), en la rama remota `claude/t21e-codigo`, sin integrar:
+- `nudos/plantillas/floja.py` afloja el amarre bien hecho en rondas, con las correcciones de la relajación; los cuatro construyen sin fallas y con todos sus cruces, con el largo entre 9 y 13 % mayor. El trípode lleva sus propias medidas.
+- Las cuatro especificaciones tienen `variante: floja` como error con imagen, y el de antes en `otros`, con su `variante` y `uso: ninguno`.
+- En el video, la cuerda de la variante se ata como la de cualquier plantilla (`poses_de_variante`). Su falla (`empujar`) está en `nudos/fallas.py`: con 20 N en la punta, el flojo gira 12° y se corre 1,4 d en lo que se corrió.
 
 ## Para la próxima sesión
 
-- El diseño lo propone la sesión de T21e, que ya tiene el contexto del motor y del amarre (el punto 4 de su diseño), y se detiene para que Gabriel lo apruebe. Va en «Diseño», aquí.
-- En el trípode hay que escribirlo con cuidado: su ficha también dice que las vueltas no van demasiado apretadas, porque después no se abren las patas.
-- Toca las fichas impresas de cuatro nudos que ya están en el sitio, y cuatro veces su huella: conviene juntarlo con lo demás que cambia el amarre cuadrado.
+- Lo que sigue pide una ventana: el antes y el después de las cuatro fichas (en color y en gris, un PDF por grupo, en `revision/`), y atar el cuadrado flojo con su falla (`prueba-falla amarre-cuadrado`, `tasks/t/t21e.md`).
+- Si con los palos a escuadra no se entiende que está flojo, se gira el palo en la imagen (Gabriel, 29 nov).
+- **El diagonal y el redondo no cabían** (30 nov): les sobraba un renglón en la página 2. Con un texto más corto en uno de sus «otro error» caben (medido en la página). Gabriel aprobó los dos textos ese día; la voz no cambia.
+- **En el trípode, el palo girado** (Gabriel eligió la C, 30 nov): el palo de adelante se abre 7,5° y los ahorcados se arquean solos. Es solo la imagen del error en la ficha (`nudos/girado.py`, que usa `imprimir`): el modelo, el visor y el bien hecho de al lado no cambian, y no entra en el cierre de `construir` ni de `animar`. La pose la saca `python -m nudos --motor girar amarre-tripode`, comprueba que nada se atraviese y que la cuerda conserve la secuencia declarada, y se guarda con su huella en `NUDOS_MODELOS/girados`. Sin ella, `ficha` e `imprimir` fallan y dicen esa orden. Lo que se probó y no quedó: abrir más los ahorcados (parejo pierde cruces; solo en el medio, se ve con joroba) y separar las vueltas.
 
 ## Qué falta
 
-1. El diseño: la variante `floja` en las plantillas (`amarre.py`, `amarre_diagonal.py` y `paralelos.py`), cómo se ve en la ficha (el paso y el encuadre, y que en gris se distinga del bien hecho), qué pasa con el error de hoy (va a `otros`, como «otro error común»), el texto y la voz de los cuatro, y la falla en el motor (el palo gira y se corre).
-2. Con el diseño aprobado: el código, con `referencia` y `comparar` (los otros 32 nudos no cambian).
-3. El antes y el después de las cuatro fichas, para que Gabriel las apruebe; que quepan; y si quiere repetir el filtro 1. Los pasos y el terminado no cambian.
-4. La voz de los cuatro otra vez, y el capítulo de errores del video.
-5. Publicar el sitio, con el permiso de Gabriel.
+1. `referencia` y `comparar`, con el motor, en una ventana: los otros 31 nudos no cambian (los que cambian son los cuatro amarres y la eslinga).
+2. La integración, todo junto, y la suite.
+3. La voz de los cuatro otra vez, y el capítulo de errores del video («más presencia»).
+4. Publicar el sitio, con el permiso de Gabriel, después de integrar.
 
 ## Qué espera a Gabriel
 
-Ver el antes y el después de las cuatro fichas, en color y en gris, y decir si quiere repetir el filtro 1. Si con los palos a escuadra no se entiende que el amarre está flojo, se gira el palo en la imagen. Publicar, con su permiso.
+Nada por ahora. Aprobó las cinco fichas sin volver a atar, y el diagonal como está (30 nov: «Sí a las tres»). Publicar se le pide aparte, después de integrar.
 
 ## Archivos y órdenes
 
