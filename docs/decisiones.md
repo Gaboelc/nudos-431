@@ -130,7 +130,7 @@ Gabriel lo revisó el 29: «el documento está bien». Lo que se agrega después
   - «que el vídeo siga a la ficha»: va «Como en mis fotos». Los extremos se unen con un as de guía cerca de la tabla, de ahí sube una sola cuerda, y arriba hay otro as de guía con su gaza alrededor del palo, los dos ya atados, en una pose fija. La tabla baja de 35 a 48 cm del palo. En la voz: «El firme sube por delante y el chicote por detrás, y se unen con un as de guía. De ahí, la cuerda sube al palo.»;
   - las tazas y la olla: «que bajen de arriba», de fuera del cuadro, una tras otra.
 - **La escena de la mesa** lleva de fondo los dos postes y el palo de la repisa, sin la tabla: «Sí, sin la tabla» (30).
-- **Los cuadros clave (30),** vistos en Blender: «Sí a las tres». El prusik con su anillo aparece con el corte al toldo, y no delante del nudo mientras se ata y se tensa. La puntita de la lona se corrige al dibujar y las arrugas de la esquina bajan a la mitad. La repisa se ve con la mesa al lado, con las tomas del lado del sol.
+- **Los cuadros clave (30),** vistos en Blender: «Sí a las tres». El prusik con su anillo aparece con el corte al toldo, y no delante del nudo mientras se ata y se tensa. La puntita de la lona se corrige al dibujar y las arrugas de la esquina bajan a la mitad. La repisa se ve con la mesa al lado, con las tomas del lado del sol. Vistos los 20 cuadros y los 3 clips con el código de la integración: «Sí, están bien» (30).
 - **El saco del constrictor** sube tomado de la tela, por encima del nudo, y no colgado de la cuerda: «Sí, de la tela» (30). Su ficha dice que no sirve para colgar cargas.
 - **La tierra sin sombra propia,** para que el brillo de la mesa no salte: con su permiso (29).
 

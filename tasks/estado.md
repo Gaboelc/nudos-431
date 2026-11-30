@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 30 nov de 2026, 8:07. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 30 nov de 2026, 8:09. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Todo lo de los pilotos está programado y aprobado: los errores y sus fallas, «En la práctica» con más presencia, el viento, la cocina, el color y la luz. Se está integrando; después vienen la voz y la previa de los tres.
 
@@ -82,8 +82,7 @@ La gestora: la que abrió Gabriel el 29 nov, 22:30.
 
 ## La fila de Gabriel (los primeros)
 
-1. Los 20 cuadros y los 3 clips que confirman.
-2. Las mejoras 15 a 22, del motor, el render y la voz: ¿cuáles entran?
+1. Las mejoras 15 a 22, del motor, el render y la voz: ¿cuáles entran?
 
 Cuando estén: la previa de los tres pilotos, la comparación con las tres librerías y tu permiso para publicar las cinco fichas. La fila entera está en `tasks/gabriel.md`.
 
