@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 30 nov de 2026, 8:27. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 30 nov de 2026, 8:29. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Todo lo de los pilotos está en `main` desde el 30 nov: los errores y sus fallas, «En la práctica» con más presencia, el viento y su sonido, la cocina, el color, la luz y el pasto. Faltan las últimas piezas del motor, la voz y la previa de los tres.
 
@@ -60,7 +60,7 @@ T21e, el amarre flojo, «más presencia», el viento, el color y el campamento e
 | El color del video, el ambiente, el campamento aclarado, el pasto y la tabla | `tasks/t/librerias.md`, `tasks/t/campamento.md` | En `main` | Gabriel los confirma en la previa |
 | El video completo: los errores con sus cuerpos | `tasks/t/t22b.md` (punto 2) | En `main` | La previa |
 | La utilería: la repisa, la mesa y el viento | `tasks/t/t22c.md` | En `main` | La previa |
-| Las mejoras aprobadas (3, 4, 5, 6, 9, 13, 15, 16, 19, 20 y 21) | `tasks/t/librerias.md` | La 19 se mide ahora; las demás, en su momento | La 5, la 6, la 9 y la 13, sus descargas. La 15 y la 16, después de los pilotos en 4K |
+| Las mejoras aprobadas (3, 4, 5, 6, 9, 13, 15, 16, 19, 20 y 21) | `tasks/t/librerias.md` | La 19 se mide ahora; las demás, en su momento | Nada. Todo bajado. La 9, la 15 y la 16, después de los pilotos en 4K |
 | Los 36 a la vez | `tasks/t/t19.md` | — | Espera a los pilotos en 4K |
 | La cabeza de turco | `tasks/t/t8.md` | — | Gabriel la deja para el final |
 | El libro | `tasks/t/fase-6.md` | — | Espera a la fase 5 |
@@ -80,8 +80,7 @@ La gestora: la que abrió Gabriel el 29 nov, 22:30.
 
 ## La fila de Gabriel (los primeros)
 
-1. Las descargas de las mejoras aprobadas (16,3 MB).
-2. La matriz de banda y PyPardiso: ¿sale la banda, y PyPardiso solo en el toldo?
+1. La matriz de banda y PyPardiso: ¿sale la banda, y PyPardiso solo en el toldo?
 
 Cuando estén: la previa de los tres pilotos y la comparación con las tres librerías. La fila entera está en `tasks/gabriel.md`.
 
