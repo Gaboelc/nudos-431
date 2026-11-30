@@ -462,6 +462,11 @@ def _calidad(slugs) -> int:
             todo = {"la cuerda": v["practica"], **v["practica_otras"]}
             print("  «En la práctica»: " + "; ".join(f"{n}, {q['picos']} picos y {q['temblores']} temblores"
                                                     for n, q in todo.items()))
+        for e in (v.get("errores") or {}).values():
+            if e.get("fuera"):
+                f = e["fuera"]
+                print(f"  fuera de la cuenta, desde los {f['desde']} s ({f['cuadros']} cuadros): {f['brincos']} brincos, "
+                      f"aceleración máx {f['aceleracion']['max']} d/s². Es {f['razon']}")
     print(f"Medidas en {destino.relative_to(RAIZ)}")
     return 0
 

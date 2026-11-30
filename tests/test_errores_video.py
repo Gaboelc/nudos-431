@@ -340,11 +340,19 @@ def test_el_corte_cae_cuando_la_tabla_toca_la_mesa():
     assert f2.texto == "no las abraza, y la tabla gira y se zafa." and t2 + MO._fin_palabras(f2) == pytest.approx(planos["correcto"] - MO.ANTES_DE_TOCAR)
     en = lambda q: hz["tC"] + float(np.interp(q, r.ks, r.ts))   # noqa: E731
     palabra = {p.texto.strip(",."): t2 + p.inicio for p in f2.palabras}
-    assert en(170 + 180 - 125) < palabra["gira"] < en(cae) and palabra["zafa"] > en(gira) and abs(palabra["zafa"] - en(cae)) < 0.6
-    # Se alcanza a ver que se zafa: desde poco antes de que salga hasta que toca, a VEL_CAIDA. Y la espera de
-    # antes dura menos que de verdad.
-    assert en(toca) - en(cae - MO.ANTES_DE_CAER + 1) == pytest.approx((toca - cae + MO.ANTES_DE_CAER - 1) / FPS / MO.VEL_CAIDA, rel=0.02)
-    assert en(toca) - en(cae) > 2.0 * (toca - cae) / FPS
+    assert en(170 + 180 - 125) < palabra["gira"] < en(cae) and palabra["zafa"] > en(gira)
+    assert palabra["zafa"] < en(cae) < t2 + f2.palabras[-1].fin              # la cuerda sale mientras se dice «zafa»
+    # Sin cámara lenta (Gabriel, 30 nov: «No, a velocidad real»): desde poco antes de que salga hasta que toca, a
+    # su velocidad. Y la espera de antes dura menos que de verdad.
+    assert en(toca) - en(cae - MO.ANTES_DE_CAER) == pytest.approx((toca - cae + MO.ANTES_DE_CAER) / FPS)
+    assert (np.diff(r.ks) / np.diff(r.ts) / FPS).min() >= 1.0 - 1e-9 and r.suelta == pytest.approx(en(cae - MO.ANTES_DE_CAER) - hz["tC"])
+    assert MO._se_suelta(r, 10.0) == pytest.approx(10.0 + r.suelta)
+    assert MO._se_suelta(hz["reloj"]["bien"], 10.0) is None and MO._se_suelta(None, 10.0) is None
+    # Y el plano de otro error que cayera también lo diría.
+    err.otras["sola"], err.movimientos["sola"] = err.mal, err.movimientos["mal"]
+    o, _ = _otros(spec, err)
+    (p,) = [x for x in o["planos"] if x[2].get("clave") == "otro-1"]
+    assert p[2]["suelta"] == pytest.approx(o["horarios"]["otro-1"]["tM"] + o["horarios"]["otro-1"]["reloj"].suelta)
     assert en(cae - 30) - en(gira) < (cae - 30 - gira) / FPS
     # Sin saltos: el reloj siempre avanza, y de un cuadro al otro la velocidad no cambia de golpe (con la cuerda
     # a 10 d/s, sería un brinco).
@@ -353,6 +361,42 @@ def test_el_corte_cae_cuando_la_tabla_toca_la_mesa():
 
 
 CAE_MIN = 3.0
+
+
+def test_ninguna_falla_lleva_camara_lenta():
+    """Gabriel, 30 nov: «No, a velocidad real»."""
+    for spec, e, piezas in ((cargar(ESLINGA), _que_se_zafa(), ("mal", "bien", "sola")), (cargar(AMARRE), _amarre(), ("mal", "bien"))):
+        for p in piezas:
+            r = MO._reloj_del_uso(spec, e, p, MO._vel_uso(e, (p,) if p == "sola" else ("mal", "bien")))
+            assert (np.diff(r.ks) / np.diff(r.ts) / FPS).min() >= 1.0 - 1e-9, (spec.slug, p)
+    assert min(MO.VEL_FALLA, MO.VEL_ESPERA, MO.VEL_VUELTA, MO.VEL_ERROR, MO.REEL_VEL_ERROR, *MO.VEL_CORRECTO) >= 1.0
+
+
+def test_la_cuerda_que_se_suelta_va_fuera_de_la_cuenta_y_dicho(monkeypatch):
+    """El brinco de la cuerda al salir de la punta es de verdad: no cuenta en su plano, pero la calidad lo dice."""
+    from types import SimpleNamespace
+    fps, n, k = 60, 60, 44
+    X = [_cuerda(z=3.0) + [0.0, 0.0, 0.01 * i] for i in range(n)]
+    for i in range(k + 3, n):
+        X[i] = X[i] + [0.0, 0.0, 0.4]                       # un salto de 0,4 d: 1440 d/s²
+    cs = [SimpleNamespace(X=x, fase="usar", visible=None, camara={"pos": [0, 0, i * 0.1], "target": [0, 0, 0]}, zoom=1.0)
+          for i, x in enumerate(X)]
+
+    def montaje(suelta):
+        pasos, uso = MO.Plano("paso", "estudio", "pasos", 0, n), MO.Plano("errores", "estudio", "anima", n, 2 * n, suelta=suelta)
+        return SimpleNamespace(planos=[pasos, uso], cuadros=[*cs[:1] * n, *cs], fps=fps, duracion=2.0, capitulos=[], h=0.2)
+    monkeypatch.setattr(MO, "camara_por_plano", lambda m: {})
+    monkeypatch.setattr(MO, "voces_disponibles", lambda p: {})
+    modelo = SimpleNamespace(spec=cargar(ESLINGA))
+    for suelta, brincos, fuera in ((n + k, 0, 1), (None, 1, None)):
+        monkeypatch.setattr(MO, "montar", lambda *a, **kw: montaje(suelta))
+        (e,) = MO.calidad(modelo, [])["errores"].values()
+        assert e["brincos"] == brincos
+        assert (e.get("fuera") or {}).get("brincos") == fuera
+        if fuera:
+            f = e["fuera"]
+            assert f["cuadros"] == n - k and f["desde"] == pytest.approx((n + k) / fps, abs=0.01)
+            assert f["aceleracion"]["max"] > 1000 and "cuerda que sale" in f["razon"] and "Gabriel" in f["razon"]
 
 
 def test_lo_que_no_cae_va_parejo_hasta_el_final():
