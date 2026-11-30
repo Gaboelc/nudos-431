@@ -160,11 +160,11 @@ Gabriel lo revisó el 29: «el documento está bien». Lo que se agrega después
 - **Los modelos:** las plantillas y los anfitriones, con el grande; lo que solo lee, construye, compara, integra o publica, con uno más barato (22). La gestora, siempre con Opus: «siempre Opus» (29).
 - **Menos sesiones encadenadas** (22): lo corto, o lo que sigue a lo que una sesión ya tiene en contexto, se hace en esa sesión. Las terminadas e integradas se archivan.
 - **Mientras se itera,** solo las pruebas de lo que cambia; la suite entera, una vez, antes de integrar (29).
-- **Una sola sesión pesada a la vez** (29): el motor, Blender o la suite.
+- **Una corrida pesada en el procesador y otra en la tarjeta a la vez (30):** «Sí, cambia la regla a una en el procesador y otra en la tarjeta, con tres excepciones que van solas: la suite entera, los videos en 4K y cualquier corrida que use las dos cosas, como la de T21e ahora.» Reemplaza a una sola sesión pesada a la vez, del 29.
 - **La gestora (29):**
   - integra y archiva sola lo que Gabriel ya aprobó, y abre sesiones de trabajo cuando un frente se destraba, solo para lo que ya está en el plan y aprobado, nunca para alcance nuevo;
   - publicar y borrar siempre se los pide;
-  - además de ella, como mucho 1 sesión pesada y 2 livianas a la vez;
+  - además de ella, como mucho 1 sesión pesada y 2 livianas a la vez; desde el 30, dos pesadas, una en el procesador y otra en la tarjeta (arriba);
   - el 30 permitió una liviana más, solo para las pruebas de librerías: «Sí, una más»;
   - con más de 5 pendientes de Gabriel en su fila, no abre nada nuevo y se lo dice;
   - siempre le avisa y le muestra lo que manda una sesión: «quiero que siempre me notifiques y muestres cuando alguna sesion manda algo»;

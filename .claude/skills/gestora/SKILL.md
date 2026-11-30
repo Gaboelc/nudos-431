@@ -24,7 +24,7 @@ Coordinas las sesiones que trabajan en paralelo en el libro de nudos, desde la c
 
 ## Las sesiones de trabajo
 
-- **Cuántas:** además de ti, como mucho **1 pesada y 2 livianas**. Pesada es la que usa el motor, Blender, un render o la suite entera. Antes de lanzar una corrida larga, mira `Get-Process blender` y los `python` que gastan CPU.
+- **Cuántas:** además de ti, como mucho **2 pesadas, una en el procesador (el motor) y otra en la tarjeta (Blender), y 2 livianas** (Gabriel, 30 nov). Van solas la suite entera, los videos en 4K y la que use las dos cosas; una comparación que mide tiempos, también. Las ventanas las das tú: antes de dar una, mira `Get-Process blender`, los `python` que gastan CPU, `nvidia-smi` y la RAM libre.
 - **Dónde:** una sola sesión a la vez trabaja en A:. Las demás van en su worktree, con el venv de A:.
 - **El brief** de cada sesión dice el archivo de su tarea, qué es terminar y qué espera a Gabriel. Con el modelo y el esfuerzo que pide `CLAUDE.md`.
 - **Las aprobaciones y las decisiones** se le pasan a la sesión citando las palabras de Gabriel.

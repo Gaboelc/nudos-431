@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 30 nov de 2026, 2:20. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 30 nov de 2026, 2:23. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. El motor (T21e), la utilería (T22c) y el video (T22b) tienen hecho el as de guía, y falta la eslinga y el amarre; todo lo aprobado está en `main`.
 
@@ -46,6 +46,8 @@ T21e, el amarre flojo, «más presencia» y el viento entran a `main` en una sol
 | El libro | `tasks/t/fase-6.md` | — | Espera a la fase 5 |
 
 ## Las sesiones vivas
+
+Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la vez; la suite, el 4K y la que use las dos cosas van solas (`docs/decisiones.md`). **La cola,** cuando T21e termine: en la tarjeta, las previas de T21e, los materiales y el pasto (45 min) y los cuadros del campamento; en el procesador, el motor del viento. La comparación de las tres librerías va sola.
 
 | Sesión | Qué hace | Tipo | Id |
 |---|---|---|---|
