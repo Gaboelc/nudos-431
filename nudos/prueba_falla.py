@@ -169,21 +169,28 @@ def piezas(modelo, aviso=print) -> dict[str, dict]:
     return _con_calidad(out)
 
 
+def calidad_de(p: dict) -> tuple[dict, dict]:
+    """Lo que mide `fisica.calidad` de una pieza: de su cuerda y, por nombre, de sus telas y de sus demás
+    cuerdas. Una tela que bate acelera más que un brinco, así que en ellas valen los picos y los temblores
+    (`tasks/t/viento.md`)."""
+    from .fisica.calidad import medir
+    q = medir(p["X"], 60)
+    otras = {n: t["pos"] for n, t in (p.get("deformables") or {}).items()}
+    otras |= {n: c["pos"] for n, c in (p.get("cuerdas") or {}).items()}
+    out = {}
+    for n, pos in otras.items():
+        m = medir(np.asarray(pos, float), 60)
+        out[n] = {k: m[k] for k in ("picos", "temblores", "aceleracion")}
+    return {k: q[k] for k in ("brincos", "picos", "temblores", "largo", "aceleracion")}, out
+
+
 def _con_calidad(out: dict[str, dict]) -> dict[str, dict]:
-    """Las piezas con lo que mide `fisica.calidad` de cada una: su cuerda y, si las lleva, sus telas y sus
-    demás cuerdas. Una tela que bate acelera más que un brinco, así que en ellas valen los picos y los
-    temblores (`tasks/t/viento.md`)."""
+    """Las piezas con su calidad (`calidad_de`)."""
     from .fisica.calidad import medir
     for nombre, p in out.items():
-        q = medir(p["X"], 60)
-        p["calidad"] = {k: q[k] for k in ("brincos", "picos", "temblores", "largo", "aceleracion")}
-        otras = {n: t["pos"] for n, t in (p.get("deformables") or {}).items()}
-        otras |= {n: c["pos"] for n, c in (p.get("cuerdas") or {}).items()}
+        p["calidad"], otras = calidad_de(p)
         if otras:
-            p["calidad_otras"] = {}
-            for n, pos in otras.items():
-                q = medir(np.asarray(pos, float), 60)
-                p["calidad_otras"][n] = {k: q[k] for k in ("picos", "temblores", "aceleracion")}
+            p["calidad_otras"] = otras
         if nombre == "error":
             q = medir(p["X"][::-1], 60)
             p["calidad_al_reves"] = {k: q[k] for k in ("brincos", "picos", "temblores")}
@@ -386,20 +393,17 @@ def previa_practica(p: dict, destino: Path, nombre: str = "aplicacion", aviso=pr
     la cumbrera, el toldo, las cuerdas de los lados, los troncos y el poste, con una cámara que va del
     nudo al toldo."""
     from . import RAIZ, blender
-    from .practica import ARBOL_A, ARBOL_B, CUMBRERA_Z, RADIO_A, RADIO_B
+    from .practica import ARBOL_A, ARBOL_B, CUMBRERA_Z, RADIO_A, RADIO_B, cuerda_en
     from .toldo import ARBOL_C, RADIO_C
     C = PREVIA_PRACTICA
     orden = _orden_practica(p, C["fps"])
     t = p["deformables"]["toldo"]
 
-    def en_cada(cuerda):
+    def en_cada(cual):
         """Los puntos de la cuerda en cada cuadro de la previa, con NaN mientras el motor no la mueve."""
-        pos, desde = np.asarray(cuerda["pos"], np.float32), int(cuerda["desde"])
-        out = np.full((len(orden), *pos.shape[1:]), np.nan, np.float32)
-        for k, i in enumerate(orden):
-            if i >= desde:
-                out[k] = pos[i - desde]
-        return out
+        nada = np.full(np.shape(p["cuerdas"][cual]["pos"])[1:], np.nan)
+        cuadros = [cuerda_en(p, cual, i) for i in orden]
+        return np.array([nada if P is None else P for P in cuadros], np.float32)
 
     salida = destino / f"{nombre}.mp4"
     destino.mkdir(parents=True, exist_ok=True)
@@ -408,7 +412,7 @@ def previa_practica(p: dict, destino: Path, nombre: str = "aplicacion", aviso=pr
         np.savez(tmp / "datos.npz", cuerda=np.asarray([p["X"][i] for i in orden], np.float32),
                  tela=np.asarray(t["pos"], np.float32)[orden], idx=np.asarray(t["idx"], np.int32),
                  camara=_camaras_practica(p, orden, C["fps"]).astype(np.float32),
-                 **{f"mas-{n}": en_cada(c) for n, c in p["cuerdas"].items()})
+                 **{f"mas-{n}": en_cada(n) for n in p["cuerdas"]})
         lote = {"datos": str(tmp / "datos.npz"), "b": [ARBOL_B[0] - RADIO_B, ARBOL_B[1], CUMBRERA_Z],
                 "cuerdas": sorted(p["cuerdas"]),
                 "troncos": [[ARBOL_A[0], ARBOL_A[1], RADIO_A, 1200.0], [ARBOL_B[0], ARBOL_B[1], RADIO_B, 1200.0],
@@ -646,7 +650,8 @@ def prueba(slugs=PILOTOS, destino: Path = DESTINO, video: bool = True, solo_vide
             guardar(slug, ps, destino)
             aviso(f"{slug}: las piezas en {time.time() - t:.0f} s")
         informe[slug] = {n: {"cuadros": len(p["X"]), "fallas": p["fallas"], "medidas": p["medidas"],
-                             "calidad": p.get("calidad"), "calidad_al_reves": p.get("calidad_al_reves")}
+                             "calidad": p.get("calidad"), "calidad_al_reves": p.get("calidad_al_reves"),
+                             "calidad_otras": p.get("calidad_otras")}
                          for n, p in ps.items()}
         if video:
             for n, p in ps.items():

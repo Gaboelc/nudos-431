@@ -272,6 +272,9 @@ def test_lo_que_se_guarda_vuelve_igual(tmp_path):
     assert set(q["cuerdas"]) == {"cumbrera", "lado-poste"}
     for n, c in p.cuerdas.items():
         assert q["cuerdas"][n]["desde"] == c["desde"] and np.array_equal(q["cuerdas"][n]["pos"], c["pos"])
+    # Cada cuerda, en un cuadro de la escena: nada mientras el motor no la mueve.
+    assert P.cuerda_en(q, "cumbrera", 3) is None and P.cuerda_en(q, "otra", 11) is None
+    assert np.allclose(P.cuerda_en(q, "cumbrera", 6), p.cuerdas["cumbrera"]["pos"][2])
     info = json.loads((tmp_path / "as-de-guia" / "cuadros.json").read_text(encoding="utf-8"))
     assert "pos" not in info["aplicacion"]["cuerdas"]["cumbrera"]
 

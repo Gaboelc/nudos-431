@@ -2056,7 +2056,8 @@ def calidad(modelo, tramos, formato: str = "horizontal", errores=None, practica=
     tiempo quieta, cuya meta es cero) y el movimiento de la cuerda en el paso a paso, al tiempo que
     marca la voz (las voces del caché, o estimadas). Con `errores` (`video.errores`), también el del
     error con imagen, sin la cámara rápida, y con `practica` (`video.practica`), la cámara de los planos
-    de «En la práctica». La medida de T21 (`video.calidad`) no cambia."""
+    de «En la práctica», y el movimiento de su cuerda, su lona y sus demás cuerdas, a su velocidad. La
+    medida de T21 (`video.calidad`) no cambia."""
     from . import guion as G
     from .fisica.calidad import largo, medir
     from .video import visto
@@ -2083,6 +2084,10 @@ def calidad(modelo, tramos, formato: str = "horizontal", errores=None, practica=
             errs[f"{p.capitulo}-{p.desde}"] = {k: m[k] for k in ("brincos", "picos", "temblores", "aceleracion")}
     if errs:
         out["errores"] = errs
+    # «En la práctica» con el motor, a su velocidad: la cuerda, la lona y las demás cuerdas.
+    if practica is not None and practica.get("X"):
+        from .prueba_falla import calidad_de
+        out["practica"], out["practica_otras"] = calidad_de(practica)
     return out
 def camara_por_plano(m: Montaje) -> dict:
     """La cámara de cada plano (la equivalente en los cuadros quietos), medida aparte: un corte
