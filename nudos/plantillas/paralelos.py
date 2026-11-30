@@ -80,7 +80,7 @@ class _Paralelos:
     PALOS = 2
     # El error común que sabe construir, con el primer hito desde el que se ve: después de las
     # vueltas, la cuerda va directo al ballestrinque de cierre.
-    VARIANTES = {"sin-ahorcados": "cierre-1"}
+    VARIANTES = {"sin-ahorcados": "cierre-1", "floja": "vuelta-1"}
     # Como en el amarre cuadrado: hasta el ballestrinque de inicio, la parte larga es su firme y
     # el extremo corto el chicote; desde la primera vuelta solo hay chicote, en la parte larga.
     CON_FIRME = ("inicio-1", "inicio")
