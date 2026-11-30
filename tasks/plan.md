@@ -1175,10 +1175,15 @@ La cámara (las paradas y la aceleración) es de T22.
     - el tensor en B, que está 75 cm más allá que en el diseño (los árboles, a 6,25 m);
     - los dos prusiks, con su anillo, que cuelga y después pasa por el ojal con una presilla de alondra.
     Faltan sus otras siete escenas: las del tensor, el prusik y el pescador doble, y las demás de «Los lugares».
-  - **La cocina.** Hecha: la mesa del amarre cuadrado en la cámara rápida (las 8 juntas y los movimientos de cada palo, tabla y olla). La repisa de la eslinga de andamio espera a T21e, que arma su «En la práctica» con dos eslingas y avisa al empezar, para acordar las juntas. El balde en el poste y el saco, sin empezar.
+  - **La cocina.** Hecha: la mesa del amarre cuadrado en la cámara rápida (las 8 juntas y los movimientos de cada palo, tabla y olla). El balde en el poste y el saco, sin empezar.
+  - **La repisa de la eslinga de andamio,** en la cocina: T21e dejó su diseño en su bloque del plan («La eslinga de andamio, en la repisa de T22c», 29 nov), que espera a que Gabriel lo apruebe y decida tres cosas.
+    - Entrega la pieza `aplicacion` como la de la mesa: `X`, `juntas` (las dos eslingas, con su matriz en cada cuadro) y `movimientos` (la tabla, las tazas y la olla). `_preparar_cuadros_mesa` ya la sabe dibujar.
+    - Falta en la utilería: `LUGAR_DE["eslinga-de-andamio"] = "cocina"`, sus cuadros clave (`cuadros_clave`, con sus fases) y sus tomas en `TOMAS_APLICACION`.
+    - Si Gabriel elige que los extremos queden en el palo con unas vueltas quietas (su decisión 2, la que recomienda T21e), esas vueltas las dibuja la utilería.
   - **Los demás lugares** (la tienda, el fogón, el asta, la leña, los árboles, el arroyo y el almacén): sin empezar. Su diseño está en «Los lugares».
 - **Lo que espera a Gabriel:**
   - ver otra vez la previa del as de guía, cuando T22b la vuelva a dibujar: la que aprobó el 29 nov no tenía el árbol B corrido, el tensor ni los prusiks;
+  - el diseño de la repisa de T21e, con sus tres decisiones (en el bloque de T21e);
   - las descargas de los demás lugares, antes de bajarlas;
   - al modelar la pañoleta, qué emblema va: el bordado (la flor de lis con el 431) o el logo del libro.
 - **Las decisiones de Gabriel que valen para lo que falta** (28 y 29 nov):
