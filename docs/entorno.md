@@ -45,6 +45,7 @@ El trabajo se hace desde la pestaña Code de la app de Claude, en la computadora
   - `build/` está en `D:\nudos\build`. En A: hay un enlace de carpeta (una junction), así que las rutas son las de siempre y git la sigue ignorando. Si falta: `New-Item -ItemType Junction -Path build -Target D:\nudos\build`.
   - Los worktrees: Gabriel cambia su ubicación en la app (Settings → Claude Code).
   - El venv, pendiente: se mueve igual, con las sesiones detenidas.
+- **El respaldo de `entradas/`** está en `D:\nudos\respaldo\entradas` (29 nov: 496 archivos, comparados uno por uno). Se vuelve a hacer con `robocopy entradas D:\nudos\respaldo\entradas /E` cuando entran fotos o grabaciones nuevas; sin `/MIR`, para que un borrado en A: no borre la copia.
 - **Lo que se queda en A: y por qué:** `entradas/` y `revision/`, porque Drive es su único respaldo; `recursos/`, porque casi no cambia; y `.git`, porque con un enlace `git worktree list` da como carpeta principal la de D: (probado en una copia) y la app se confundiría. D: no tiene respaldo: ahí va solo lo que se vuelve a generar.
 
 ## El sitio

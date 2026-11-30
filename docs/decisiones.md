@@ -79,7 +79,9 @@ Gabriel lo revisó el 29: «el documento está bien». Lo que se agrega después
   - El as de guía y el amarre, como los pidió al ver las previas (28): «en el as de guía una animación de como se montaba el as de guía en un arbol y se colocaba el toldo, y en el amarre cuadrado, armar una mesa, explicar con una pata y el resto armarlo en camara rapida».
   - El as de guía va en la cumbrera, entre los dos árboles: «Sí, me gusta» (28). La voz dice «La gaza rodea el árbol» (28).
   - En la mesa, los dos amarres del segundo costado se atan a la vez, y también los de cada travesaño corto: «Me gusta mucho» (29).
-  - **Más presencia, en los 36 nudos (29).** Al ver la previa del amarre con la mesa: «sin tomar en cuenta los parpadeos, me parece que a la hora de "En la práctica", pasa muy rápido, me gustaría que dure un poco más o que sea más explicativo y tenga más presencia en el vídeo». «esta regla de que la sección de "En práctica" tenga más presencia en el vídeo me gustaría que se aplique a todos los nudos». Es que la voz explique por qué (qué hace el nudo en esa construcción y por qué funciona) y que se vea el resultado en uso, y que se note que aguanta. No es una duración mínima ni más tiempo a velocidad real. Primero el diseño del guion y los planos, que Gabriel aprueba; solo después se dibuja.
+  - **Más presencia, en los 36 nudos (29).** Al ver la previa del amarre con la mesa: «sin tomar en cuenta los parpadeos, me parece que a la hora de "En la práctica", pasa muy rápido, me gustaría que dure un poco más o que sea más explicativo y tenga más presencia en el vídeo». «esta regla de que la sección de "En práctica" tenga más presencia en el vídeo me gustaría que se aplique a todos los nudos». Es que la voz explique por qué (qué hace el nudo en esa construcción y por qué funciona) y que se vea el resultado en uso, y que se note que aguanta. No es una duración mínima ni más tiempo a velocidad real.
+    - **El diseño está aprobado, con sus siete recomendaciones: «Sí a todo» (29)** (`tasks/t/practica.md`). La voz de los tres pilotos; la regla para los 36 (para qué, qué hace, por qué funciona y cómo aguanta; atar y armar en cámara rápida, la prueba a velocidad real y de cerca); el viento tira también de la cuerda; las ollas de la mesa bajan de arriba, una tras otra, y la última es grande, de 40 cm; un sonido para lo que se apoya y otro para el viento en la lona, que elige por oído; el reel con 3 s más de uso, y la frase del porqué si no llega a 45 s; y los 33 textos nuevos, por tandas.
+    - **Cuesta de 2,6 a 3,8 días más de render** para los 36, sobre unos 14: pasa de las dos semanas del 26, y lo aprobó sabiéndolo.
 - **Las previas de T22b (29):** la del amarre con la mesa no está aprobada. «el de la eslinga está bien».
 - **Los cortes entre el estudio y el campamento (29):** «Prefiero aclarar el campamento y ver cómo se ve». Primero unos cuadros clave, antes y después, sin volver a dibujar un video entero. Cambia también «En la práctica» del as de guía, que ya estaba aprobada: Gabriel decide viendo el antes y el después.
 - **Lo que puede esperar (29):** «está bien». La previa del as de guía, la utilería y lo pendiente de antes se quedan como están.
@@ -128,6 +130,7 @@ Gabriel lo revisó el 29: «el documento está bien». Lo que se agrega después
 - **La eslinga de andamio (29),** con cuerda real y fotos en `entradas/eslinga-de-andamio/fallas/`:
   - con el seno por debajo: «Giró y se zafó». Las fotos sirven para el trazado de `error.terminado`;
   - «Sola falla, lejos no»: `sola` se muestra con su falla. `lejos` no lleva escena de falla, y la sesión propone si sale de `otros` o si se muestra sin falla.
+- **El viento (29):** «me encantó la idea del viento, quiero meterle esfuerzo a eso en el motor, que quede muy bien». Tiene su propia tarea (`tasks/t/viento.md`).
 - **El paso a paso de la eslinga** se arregla en el motor, sin tocar la especificación (28).
 - **El orden de la fase 5** (23): las pruebas de concepto, la implementación con los pilotos y, al final, los 36 a la vez, sin tandas.
 
@@ -149,7 +152,7 @@ Gabriel lo revisó el 29: «el documento está bien». Lo que se agrega después
   - no contesta las preguntas de las sesiones: siempre se las trae en una línea, con una recomendación basada en este archivo. «siempre preguntame pero dame una recomendación basada en ese documento»;
   - los puntos de control se le presentan como «para pasarlo, tienes que ver o hacer X, aquí»;
   - antes de mandar a dibujar algo que cambia una huella, junta los demás cambios que vuelven a dibujar lo mismo.
-- **Google Drive** está apagado a propósito: «Sí, a propósito» (29). Mientras siga así, `entradas/` no se respalda en la nube.
+- **Google Drive** está apagado a propósito: «Sí, a propósito» (29). `entradas/` se copia a `D:\nudos\respaldo\entradas`, que es otro disco; la copia queda al día solo cuando se vuelve a hacer.
 - **Lo pesado, en D:** «Mueve todo lo que tengas que mover al disco D:» (29), por los problemas con Google Drive. Reemplaza lo del 10, que el venv se quedara en A:.
 - **El tablero** es una página privada en Claude, que se vuelve a publicar cada vez que cambia `tasks/estado.md` (29).
 - **Los archivos se separan por el ritmo con que cambian:** el plan, las tareas, las decisiones, el estado y el historial (29).

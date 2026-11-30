@@ -6,12 +6,11 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 1. **Cambiar dónde crea la app los worktrees:** en la app, Settings → Claude Code, la ubicación de los worktrees, a `D:\nudos\worktrees`. La gestora no puede cambiarlo.
    - Destraba: que las sesiones nuevas trabajen fuera de Drive. Las que ya corren se quedan donde están hasta que se archiven.
-2. **El diseño de «En la práctica» con más presencia:** aprobarlo o cambiarlo, con sus siete preguntas. La voz de los tres pilotos, para leerla en voz alta, está ahí.
-   - Dónde: `tasks/t/practica.md`, en la rama `claude/mas-presencia-ef76a8` (f560f30).
-   - Destraba: la voz, los planos y la previa del amarre.
 
 ## Cuando estén
 
+- Las pruebas del viento (`tasks/t/viento.md`): verlas y aprobar el diseño.
+- Los dos sonidos de «En la práctica», por oído, y los 33 textos por tandas (`tasks/t/practica.md`).
 - Los cuadros del campamento aclarado, antes y después (`tasks/t/campamento.md`): decidir. Destraba volver a dibujar «En la práctica».
 - El diseño de T21e: la repisa con su as de guía, el error de la eslinga y qué se hace con `lejos`.
 - El diseño del amarre flojo en los cuatro amarres (`tasks/t/amarre-flojo.md`), y después, el antes y el después de sus cuatro fichas.

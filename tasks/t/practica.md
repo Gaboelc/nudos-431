@@ -12,7 +12,7 @@ No eligió «más tiempo a velocidad real» ni una duración mínima: la escena 
 
 ## Estado
 
-El diseño está escrito (29 nov) y espera a Gabriel: los tres pilotos, la regla para los 36 y lo que cuesta. No se tocó ninguna especificación ni el código, y no se dibujó ni se generó nada. Los textos de los pilotos y de los dos ejemplos pasan `guion.estilo_del_guion` y la comprobación de términos de sección (`ficha.terminos_encontrados`).
+El diseño está escrito, y Gabriel lo aprobó el 29 nov, con sus siete recomendaciones: «Sí a todo y me encantó la idea del viento, quiero meterle esfuerzo a eso en el motor, que quede muy bien». El viento pasa a su propia tarea (`tasks/t/viento.md`). Al escribirlo no se tocó ninguna especificación ni el código, y no se dibujó ni se generó nada. Los textos de los pilotos y de los dos ejemplos pasan `guion.estilo_del_guion` y la comprobación de términos de sección (`ficha.terminos_encontrados`).
 
 ## Para la próxima sesión
 
@@ -23,7 +23,7 @@ El diseño está escrito (29 nov) y espera a Gabriel: los tres pilotos, la regla
 
 ## Qué falta
 
-1. Que Gabriel conteste «Qué espera a Gabriel».
+1. Hecho: Gabriel contestó las siete preguntas, «Sí a todo» (29 nov).
 2. El formato v1.16 (la voz por ideas) y su código: `nudos/spec.py`, `nudos/guion.py`, `nudos/montaje.py` y `docs/formato-spec.md`.
 3. `video.aplicacion` de los tres pilotos, y la voz (T23): 17 locuciones, 14 nuevas.
 4. Los cuadros nuevos del motor: el viento que tira de la cuerda (as de guía), las ollas una tras otra (amarre) y la repisa (eslinga).
@@ -33,7 +33,7 @@ El diseño está escrito (29 nov) y espera a Gabriel: los tres pilotos, la regla
 
 ## Qué espera a Gabriel
 
-Cada una con la recomendación y la decisión de `docs/decisiones.md` en que se basa:
+Lo que sigue esperando: elegir por oído los dos sonidos y revisar los 33 textos, por tandas. Las siete preguntas, contestadas el 29 nov («Sí a todo»):
 
 1. ¿Apruebas lo que dice la voz en los tres pilotos? Recomiendo que sí, leyéndola en voz alta; mira sobre todo si tú dirías «entre más tira el firme, más lo aprieta» («El estilo del guion», 27 nov).
 2. ¿Apruebas la regla: la voz dice para qué, qué hace, por qué funciona y cómo aguanta, y la prueba va a velocidad real? Recomiendo que sí: atar y armar siguen en cámara rápida, porque no elegiste más tiempo a velocidad real, y solo va a velocidad real lo que deja ver que aguanta («Más presencia, en los 36 nudos», 29 nov).
