@@ -1105,10 +1105,12 @@ def _vel_uso(err, piezas: tuple, fps_motor: float = 60.0) -> float:
 @dataclass(frozen=True)
 class Reloj:
     """Qué cuadro del motor se ve en cada instante de un uso: `ts`, los segundos desde el corte, y `ks`, los
-    cuadros. `suelta`: si termina con algo que cae (cuando toca la mesa), desde cuándo se suelta la cuerda."""
+    cuadros. `suelta`: si termina con algo que cae (cuando toca la mesa), desde cuándo se suelta la cuerda, y
+    `caida`, los cuadros en que empieza a caer y en que toca."""
     ts: np.ndarray
     ks: np.ndarray
     suelta: float | None = None
+    caida: tuple[int, int] | None = None
 
     @property
     def cae(self) -> bool:
@@ -1160,7 +1162,7 @@ def _reloj_del_uso(spec, err, pieza: str, vU: float, fps_motor: float = 60.0) ->
     v = np.where(ks > cae - ANTES_DE_CAER - SUAVIZA_VEL // 2, 1.0, np.where(ks > gira, VEL_ESPERA, vU))
     v = np.convolve(np.pad(v, SUAVIZA_VEL // 2, mode="edge"), np.ones(SUAVIZA_VEL) / SUAVIZA_VEL, mode="valid")
     ts = np.concatenate([[0.0], np.cumsum(np.diff(ks) / fps_motor / v[1:])])
-    return Reloj(ts, ks, float(np.interp(cae - ANTES_DE_CAER, ks, ts)))
+    return Reloj(ts, ks, float(np.interp(cae - ANTES_DE_CAER, ks, ts)), (cae, toca))
 
 
 def _desde_que_se_mueve(spec, err, pieza: str, vU: float, fps_motor: float = 60.0) -> float:
@@ -1556,14 +1558,19 @@ def _cuadros_errores(clave: str, a: int, b: int, fps: int, hz: dict, err, modelo
     el nudo terminado con el error en la cámara rápida, y la misma toma del uso con el error y con el bien
     hecho, para compararlos. Con cuerpos que se mueven, cada cuadro lleva dónde están. La cámara nunca se
     queda quieta: gira despacio (`camara.deriva`) y, en el uso, se aleja."""
-    from .cuerpos_video import matrices
+    from .cuerpos_video import al_zafarse, matrices
     from .video import POLAR, Cuadro
     spec = modelo.spec
     paso = spec.error.paso
     fm = 60.0
     E, T = err.error, err.terminar
     vis = getattr(err, "visible", None) or {}
-    movs = getattr(err, "movimientos", None) or {}
+    movs = dict(getattr(err, "movimientos", None) or {})
+    del_motor = {}
+    # Una tabla que se zafa se apoya en la mesa al caer.
+    if clave == "mal" and hz["reloj"]["mal"].cae:
+        del_motor["mal"] = movs["mal"]
+        movs["mal"] = {n: al_zafarse(spec, err.mal, M, *hz["reloj"]["mal"].caida) for n, M in movs["mal"].items()}
     vE, vT = vis.get("error"), vis.get("terminar")
     rehecho, rehecho_spec, con_cuerpos = hz.get("rehecho", False), _se_rehace(spec), False
     C = hz.get("correcto")
@@ -1574,12 +1581,12 @@ def _cuadros_errores(clave: str, a: int, b: int, fps: int, hz: dict, err, modelo
     lista, partes = [], []
     for j in range(n):
         tau = (a + j) / fps
-        visible, cuerpos = None, None
+        visible, cuerpos, motor = None, None, None
         if clave in usos or "pieza" in hz:
             pieza, desde = usos[clave] if clave in usos else (hz["pieza"], hz["tM"])
             q = (hz["reloj"][pieza] if clave in usos else hz["reloj"]).q(max(0.0, tau - desde))
             X, fase, res, parte = _en(_piezas_de(err, pieza), q), "usar", None, "uso"
-            cuerpos = matrices(movs.get(pieza), q)
+            cuerpos, motor = matrices(movs.get(pieza), q), matrices(del_motor.get(pieza), q)
         elif clave == "error" and rehecho:
             # Todo en una sola cámara rápida: el error y el terminado, seguidos.
             u = _rapida((tau - hz["tA"]) / (hz["dA"] + hz["dB"]))
@@ -1612,7 +1619,7 @@ def _cuadros_errores(clave: str, a: int, b: int, fps: int, hz: dict, err, modelo
             else:
                 X, fase, res = C.X[-1], "pausa", res_ok
             parte = "error"
-        lista.append(Cuadro(np.asarray(X, float), paso, fase, res, 0, visible=visible, cuerpos=cuerpos))
+        lista.append(Cuadro(np.asarray(X, float), paso, fase, res, 0, visible=visible, cuerpos=cuerpos, en_el_motor=motor))
         partes.append(parte)
     # Lo que encuadra cada parte, y su foco.
     regiones = {"error": _con_margen(_dentro(E[-1], spec.error.encuadre or spec.encuadre), 1.5),
