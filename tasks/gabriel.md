@@ -4,9 +4,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-1. **La matriz de banda y PyPardiso:** ¿sale la matriz de banda, y PyPardiso se prueba solo en el toldo?
-   - Recomendación: sí. Al atar, resolver el sistema es el 4 % del tiempo (medido, 30 nov). Cambia lo que aprobaste el 30 nov («adaptemos todos los que se puedan» y «probar SnapPy y PyPardiso después de integrar»), por eso se te pregunta.
-   - Destraba: nada; ahorra trabajo.
+Nada por ahora.
 
 ## Cuando estén
 
