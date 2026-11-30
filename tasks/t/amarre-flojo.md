@@ -22,15 +22,14 @@ Gabriel aprobó el diseño el 29 nov, de noche: «Sí, todo». El código está 
 
 ## Qué falta
 
-1. El antes y el después de las cuatro fichas, para que Gabriel las apruebe; que quepan; y si quiere repetir el filtro 1. Los pasos y el terminado no cambian.
-2. El cuadrado flojo atado con el motor, su falla y sus previas.
-3. `referencia` y `comparar`: los otros 32 nudos no cambian (aquí entra también la eslinga, por lo suyo).
-4. La voz de los cuatro otra vez, y el capítulo de errores del video (T22b).
-5. Publicar el sitio, con el permiso de Gabriel.
+1. `referencia` y `comparar`, con el motor, en una ventana: los otros 31 nudos no cambian (los que cambian son los cuatro amarres y la eslinga).
+2. La integración, todo junto, y la suite.
+3. La voz de los cuatro otra vez, y el capítulo de errores del video («más presencia»).
+4. Publicar el sitio, con el permiso de Gabriel, después de integrar.
 
 ## Qué espera a Gabriel
 
-Ver el antes y el después de las cuatro fichas, en color y en gris, y decir si quiere repetir el filtro 1. Si con los palos a escuadra no se entiende que el amarre está flojo, se gira el palo en la imagen. Publicar, con su permiso.
+Nada por ahora. Aprobó las cinco fichas sin volver a atar, y el diagonal como está (30 nov: «Sí a las tres»). Publicar se le pide aparte, después de integrar.
 
 ## Archivos y órdenes
 
