@@ -111,6 +111,7 @@ Gabriel lo revisó el 29: «el documento está bien». Lo que se agrega después
 - **Lo que se apoya** en «En la práctica» (la olla o la taza en la madera) suena a madera: «Me gustó el sonido 2» (30), a ciegas entre cuatro. Es `madera`, la que solo lleva el golpe de la madera, sin peltre ni segundo toque.
 - **El ambiente de «En la práctica» (30),** a ciegas entre cinco: «Para el ruido ambiente me gustó 5 pero que sea sutil». Es el bosque con grillos y pájaros, en «más bajo» (−30 LUFS), y baja con la voz. Lo confirma en la próxima previa.
 - **El fogón (30):** «La fogata me gustó la Otra fogata, de noche y con el resto cualquiera». De los demás sueltos (el fogón que se apaga, el lago, el mosquetón, la bolsa y la tela) sirve cualquiera.
+- **El viento en la lona (30),** a ciegas entre seis: «Me gustó el 4 bajo, que sea sutil, pero el sonido del crujir de las cuerdas no, muy alto y continuo». El 4 es el viento en los árboles con las ráfagas del motor y, debajo, el roce de la tela, a −30 LUFS. En los planos del viento no suena el crujido de la cuerda.
 - **Elige por oído,** en una página de escucha con opciones (26).
 
 ## Utilería y lugares

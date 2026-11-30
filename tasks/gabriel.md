@@ -4,9 +4,9 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-1. **El sonido del viento en la lona:** abre `D:\nudos\viento\paginas\viento-en-la-lona.html` en la computadora y di un número del 1 al 6, y más bajo o más alto; o que ninguno. Si de uno te gusta una parte (el aire, los golpes, la cuerda), dilo.
-   - Sin recomendación del número: se elige por oído (26 nov). Qué es cada uno está plegado al final.
-   - Destraba: que el viento suene en la previa del as de guía. No se sube a ningún lado: dos versiones llevan grabaciones de Sonniss.
+1. **El crujido de la cuerda** fuera del viento (al tensar y con la carga, en «En la práctica»): ¿se queda, más bajo, o se quita?
+   - Recomendación: que se quede, y que lo juzgues en la previa. Ahí suena solo cuando la cuerda trabaja, no continuo, y lo habías aprobado (26 nov: el roce granular). En el viento ya se quitó.
+   - Destraba: nada. Cambiarlo es la mezcla, sin volver a dibujar.
 
 ## Cuando estén
 
