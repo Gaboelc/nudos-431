@@ -47,7 +47,8 @@ QUIETO = 1.0                    # s que se mira después
 MAXIMO, MAXIMO_SOLA = 10.0, 14.0    # s
 GIRA_POCO = 8.0                 # grados alrededor de su largo: lo más que gira con la eslinga bien hecha
 GIRA_MUCHO = 30.0               # y lo menos que gira con el error
-VOLTEA = 150.0                  # con el error, las manos siguen hasta que la tabla se voltea
+VOLTEA = 150.0                  # con el error, las manos siguen hasta que la tabla se voltea o la cuerda
+ZAFADA = 0.3                    # se zafa: da menos de esto de vuelta alrededor de la tabla
 INCLINA = 25.0                  # grados: con una sola eslinga, lo que se inclina
 
 # El palo.
@@ -148,24 +149,23 @@ def subir_la_tabla(X, anfitrion, sube: float = SUBE, maximo: float = MAXIMO, der
     X = np.asarray(X, float)
     c = tabla(anfitrion)
     manos = manos_de_la_tabla(X, 400.0, adentro)
-    estado = {"frena": None, "suelta": None, "termina": "tiempo"}
+    estado = {"frena": None, "termina": "tiempo"}
 
     def frenar(i, x, cs):
         alto, _, gira = postura(cs[0].matriz)
-        if abs(gira) >= VOLTEA or (alto >= sube and abs(gira) <= derecha):
-            estado["frena"] = i
-            estado["termina"] = "volteada" if abs(gira) >= VOLTEA else "arriba"
-            return True
-        return False
+        if abs(abraza(x, cs[0].matriz, c.tab)) < ZAFADA:
+            estado["termina"] = "suelta"
+        elif abs(gira) >= VOLTEA:
+            estado["termina"] = "volteada"
+        elif alto >= sube and abs(gira) <= derecha:
+            estado["termina"] = "arriba"
+        else:
+            return False
+        estado["frena"] = i
+        return True
 
     def parar(i, x, cs):
-        if estado["frena"] is not None:
-            return i >= estado["frena"] + round((QUIETO + 0.6) * FPS)
-        # La cuerda se zafó: las manos ya subieron mucho y la punta sigue abajo.
-        if x[manos[0].nodos[0], 2] > 60.0 and postura(cs[0].matriz)[0] < 1.0:
-            estado["suelta"], estado["termina"] = estado["suelta"] or i, "suelta"
-            return i >= estado["suelta"] + round(QUIETO * FPS)
-        return False
+        return estado["frena"] is not None and i >= estado["frena"] + round((QUIETO + 0.6) * FPS)
 
     m = mover(X, [c], round(maximo * FPS), manos=manos, mesa=0.0, fuerza=FUERZA_SUBIR, registro=registro,
               frenar=frenar, parar=parar, arranca=ARRANCA)
@@ -179,7 +179,7 @@ def subir_la_tabla(X, anfitrion, sube: float = SUBE, maximo: float = MAXIMO, der
     n = len(m.X) - 1
     fases = {"quieto": (0, min(18, n)), "subir": (min(18, n), estado["frena"] or n)}
     if estado["frena"]:
-        fases["arriba"] = (estado["frena"], n)
+        fases[estado["termina"]] = (estado["frena"], n)
     return _usado(m, c, "tablon", fases, medidas, fallas)
 
 
