@@ -211,6 +211,18 @@ def test_lo_que_se_prepara_sin_dibujar_tiene_tope(practica, blenders, monkeypatc
     assert len(tandas) == 48 and 1 <= max(tandas) <= 3
 
 
+def test_blender_nunca_lee_una_tanda_a_medias(tmp_path, monkeypatch):
+    """La tanda aparece entera: se escribe con otro nombre y se renombra."""
+    ruta, escritos = tmp_path / "00000.json", []
+    for n in ("write_text", "write_bytes"):
+        original = getattr(Path, n)
+        monkeypatch.setattr(Path, n, lambda p, *a, _f=original, **k: escritos.append(p) or _f(p, *a, **k))
+    c = SimpleNamespace(practica=4, camara={"pos": [1, 2, 3], "target": [0, 0, 0], "fov": 30})
+    A._dar_tanda([(tmp_path / "p-1.tif", c), (tmp_path / "p-2.tif", c)], [{"k": 4, "cuerdas": []}], ruta)
+    assert escritos and ruta not in escritos and [p.name for p in tmp_path.iterdir()] == ["00000.json"]
+    assert [Path(t["salida"]).name for t in json.loads(ruta.read_text(encoding="utf-8"))] == ["p-1.tmp.tif", "p-2.tmp.tif"]
+
+
 def test_si_una_malla_falla_se_corta_y_dice_por_que(practica, blenders, monkeypatch):
     modelo, mo, rr = practica(20)
     mo.practica["juntas"] = [{**J, "matriz": J["matriz"][:3]} for J in mo.practica["juntas"]]   # el cuadro 3 no está
