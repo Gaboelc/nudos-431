@@ -532,7 +532,8 @@ def test_cambiar_la_voz_no_vuelve_a_atar_en_la_practica(tmp_path, monkeypatch):
     d = tmp_path / "as-de-guia" / "practica"
     d.mkdir(parents=True)
     (d / "cuadros.npz").write_bytes(b"")
-    (d / "huella.txt").write_text(V._huella(poses[0].puntos, "toldo", "codigo"), encoding="utf-8")
+    huella = V._huella(poses[0].puntos, "toldo", "codigo", V._codigo(*V.CODIGO_TOLDO))
+    (d / "huella.txt").write_text(huella, encoding="utf-8")
 
     def con(**cambia):
         ap = replace(spec.video.aplicacion, **cambia)
