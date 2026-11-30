@@ -102,6 +102,7 @@ Gabriel lo revisó el 29: «el documento está bien». Lo que se agrega después
 - **La primera tanda de «En la práctica»** (30), once nudos: «Sí, con las dos frases». En el ballestrinque, «Atas la cuerda en la primera, la tensas hasta la segunda y la atas otra vez, hasta cerrar la vuelta.»; en la vuelta de escota, «Aunque una cuerda sea más gruesa que la otra, la unión aguanta.» Seis frases quedan por confirmar con cuerda.
 - **La segunda tanda** (30), once nudos: «Sí, con la frase». En el fugitivo, «Un seno rodea el poste. Por dentro pasa el seno del firme, y por dentro de ese, el del chicote: cuando el firme tira, lo aprieta.» Dos frases quedan por confirmar con cuerda (el rizo y la presilla de alondra).
 - **La tercera y última tanda** (30), once nudos: «Sí, con la frase». En el prusik, «El anillo de cordino agarra la cumbrera, que es más gruesa, y la esquina tira de los dos tramos del anillo.» Con ella, los 33 textos están aprobados. Tres frases quedan por confirmar con cuerda (la vuelta de cornamusa, el adujado y el puño de mono).
+- **El segundo «otro error»** del diagonal, el redondo y el trípode empieza con «Y no empieces…», «Y no alargues…» y «Y no aprietes…», para no decir dos veces seguidas «Otro error es»: «Sí, los tres» (30). El del redondo pierde «Para alargar un palo».
 - **Los guiones de los 36** están revisados por Gabriel, tanda por tanda (28). El amarre diagonal lleva su aplicación en dos oraciones, para que el reel quepa en 60 s (28).
 - **La música** la compone Claude en código, con cinco canciones repartidas entre los 36 (26). ACE-Step se borró (26).
 - **El motivo** de la serie va en celesta. Nada de campanas ni de timbres metálicos al empezar, ni la kalimba (26).
@@ -116,7 +117,7 @@ Gabriel lo revisó el 29: «el documento está bien». Lo que se agrega después
 - **El diseño de T22c** está aprobado: el catálogo, la tierra, las tres maneras de hacer cada objeto y el orden. «Sí, lo apruebo» (28).
 - **La medida de la escena** en los nueve nudos que la piden: «Como lo propusiste está perfecto» (28).
 - **La calidad:** al ver el comedor de lejos, «la calidad y textura de los árboles y de la lona está muy de baja calidad» (28). Por eso la corteza y las lonas llevan texturas de verdad.
-- **Cada descarga** se le pide antes de bajarla. Las cinco de los pilotos se bajaron con su permiso (28). Las de los demás lugares, todavía no.
+- **Cada descarga** se le pide antes de bajarla. Las cinco de los pilotos se bajaron con su permiso (28). Las de los demás lugares, todavía no. Para la prueba de los materiales y el pasto (30), las siete de ambientCG (CC0, 133,8 MB): «Sí, los siete». Van en D:, y si entran al proyecto se decide al ver la prueba.
 - **La bandera** del asta es la de Costa Rica, la civil, sin el escudo (28).
 - **La pañoleta** la escaneó Gabriel (`entradas/_utileria/panoleta-431.jpg`, fuera de git): roja (175, 29, 32), con un ribete azul (33, 65, 129). Qué emblema lleva se decide al modelarla (28).
 - **Los colores de las lonas** los dejó a criterio de la sesión: el toldo arena (172, 152, 112), la tienda caqui y la lona de la leña café (28).
@@ -125,6 +126,7 @@ Gabriel lo revisó el 29: «el documento está bien». Lo que se agrega después
   - la escena empieza «con la tabla ya colgada»;
   - «que el vídeo siga a la ficha»: va «Como en mis fotos». Los extremos se unen con un as de guía cerca de la tabla, de ahí sube una sola cuerda, y arriba hay otro as de guía con su gaza alrededor del palo, los dos ya atados, en una pose fija. La tabla baja de 35 a 48 cm del palo. En la voz: «El firme sube por delante y el chicote por detrás, y se unen con un as de guía. De ahí, la cuerda sube al palo.»;
   - las tazas y la olla: «que bajen de arriba», de fuera del cuadro, una tras otra.
+- **La escena de la mesa** lleva de fondo los dos postes y el palo de la repisa, sin la tabla: «Sí, sin la tabla» (30).
 - **El saco del constrictor** sube tomado de la tela, por encima del nudo, y no colgado de la cuerda: «Sí, de la tela» (30). Su ficha dice que no sirve para colgar cargas.
 - **La tierra sin sombra propia,** para que el brillo de la mesa no salte: con su permiso (29).
 
