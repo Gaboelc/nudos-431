@@ -39,8 +39,8 @@ def puesto() -> bool:
     return os.environ.get("NUDOS_AMBIENTE", "").strip().lower() not in ("no", "0")
 
 
-def leer(ruta: Path) -> np.ndarray:
-    """El WAV en estéreo, de -1 a 1 y a SR."""
+def leer(ruta: Path, desde: float = DESDE, dura: float = TRAMO + 1.0) -> np.ndarray:
+    """Un pedazo del WAV (`dura` s desde `desde`) en estéreo, de -1 a 1 y a SR."""
     import warnings
     from math import gcd
 
@@ -52,7 +52,7 @@ def leer(ruta: Path) -> np.ndarray:
     escala = np.iinfo(x.dtype).max + 1.0 if x.dtype.kind == "i" else 1.0    # el de 24 bits viene en 32
     x = x.astype(np.float64) / escala
     x = np.column_stack([x, x]) if x.ndim == 1 else x[:, :2]
-    i, n = int(DESDE * sr), int((DESDE + TRAMO + 1.0) * sr)
+    i, n = int(desde * sr), int((desde + dura) * sr)
     x = x[i:n]
     k = gcd(SR, sr)
     return resample_poly(x, SR // k, sr // k, axis=0) if sr != SR else x
