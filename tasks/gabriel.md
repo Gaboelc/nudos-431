@@ -4,7 +4,12 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-Nada por ahora.
+1. **Los núcleos rápidos** (lo encontró librerías): Windows pone nuestros procesos en los núcleos lentos. Preparar un cuadro del toldo baja de 1,85 a 0,93 s pidiendo los rápidos. ¿Se programa, y cuándo?
+   - Recomendación: medirlo ahora en el motor y la suite (sin cambiar código), y programarlo después de la previa, comprobando que el motor da lo mismo bit a bit. No hay una decisión tuya sobre esto.
+   - Destraba: atar, construir y la suite, quizás a la mitad del tiempo (sin medir en el motor).
+2. **Las etiquetas de color del video:** el video de hoy sale sin decir su curva ni sus primarios de color. ¿Se agregan antes de la previa?
+   - Recomendación: sí. Son dos opciones de ffmpeg, no cambian un píxel y evitan que un reproductor lo muestre con otro color. No hay una decisión tuya sobre esto.
+   - Destraba: que la previa se vea igual en todas partes.
 
 ## Cuando estén
 
