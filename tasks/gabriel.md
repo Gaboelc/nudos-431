@@ -4,16 +4,14 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-1. **El crujido de la cuerda** fuera del viento (al tensar y con la carga, en «En la práctica»): ¿se queda, más bajo, o se quita?
-   - Recomendación: que se quede, y que lo juzgues en la previa. Ahí suena solo cuando la cuerda trabaja, no continuo, y lo habías aprobado (26 nov: el roce granular). En el viento ya se quitó.
-   - Destraba: nada. Cambiarlo es la mezcla, sin volver a dibujar.
+Nada por ahora.
 
 ## Cuando estén
 
 - La comparación del viento con libuipc, Newton y OpenSimplex (`tasks/t/viento.md`).
 - Probar con cuerda las once frases por confirmar de las tres tandas: la vuelta de cornamusa, el adujado, el puño de mono, la cabeza de turco, el simple, el ocho, el ocho doble, el as de guía español, el arnés de hombre, el rizo y la presilla de alondra (`tasks/t/practica.md`). No detienen nada todavía.
 - Tu permiso para publicar las cinco fichas que cambian, cuando estén integradas (`tasks/t/amarre-flojo.md` y `tasks/t/t21e.md`).
-- La previa entera de los tres pilotos, y después, los tres en 4K y en vertical.
+- La previa entera de los tres pilotos (ahí se confirman el color A, el ambiente, el viento en la lona y el crujido de la cuerda fuera del viento), y después, los tres en 4K y en vertical.
 
 ## Puede esperar
 
