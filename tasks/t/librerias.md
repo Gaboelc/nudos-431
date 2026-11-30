@@ -417,5 +417,4 @@ ffmpeg -nostdin -y -loglevel error -i previa.mp4 -map 0 -c copy -bsf:v h264_meta
 ffmpeg -nostdin -y -loglevel error -i paso.mp4 -map 0 -c copy -movflags +faststart previa-con-etiquetas.mp4
 ```
 
-  Comprobado con copias de las seis previas del 29 nov (21 248 cuadros): los mismos cuadros y tiempos (framemd5), el mismo sonido, la misma duración, las etiquetas puestas, `colr` y 19 bytes de más. El guion, que trabaja sobre una copia: `python D:
-udos\librerias\etiquetas\comprobar.py <mp4>`.
+  Comprobado con copias de las seis previas del 29 nov (21 248 cuadros): los mismos cuadros y tiempos (framemd5), el mismo sonido, la misma duración, las etiquetas puestas, `colr` y 19 bytes de más. El guion, que trabaja sobre una copia: `python D:/nudos/librerias/etiquetas/comprobar.py <mp4>`.
