@@ -263,3 +263,18 @@ modelos/pot_enamel_01/pot_enamel_01.bin:
   sha256: 134771c9f71269f791ad9e52910f25542e94b5e83adff1c9acc620c93d486d13
   bajado: 2026-11-28
   uso: las ollas de peltre de la utilería (T22c), en varios tamaños y colores
+
+# Los sonidos grabados (30 nov). Son del paquete GDC 2026 de Sonniss, que bajó Gabriel: su licencia deja
+# usarlos y modificarlos en videos, también comerciales y sin dar crédito, pero no redistribuirlos, ni
+# usarlos para entrenar o desarrollar inteligencia artificial. No van a git, al sitio ni a un modelo.
+
+sonidos/bosque_grillos_pajaros.wav:
+  nombre: Ambience, Forest Crickets, Birds, Connecticut 02
+  autor: 344 Audio (East Coast America Vol. 1)
+  fuente: https://sonniss.com/gameaudiogdc
+  url: https://sonniss.com/gameaudiogdc
+  licencia: Sonniss GDC Game Audio (libre de regalías; no se redistribuye)
+  bytes: 30287980
+  sha256: d227b21d2df0f329acd490ad1c4ecaddfef4e19f295880a40116a60112da147f
+  bajado: 2026-11-30
+  uso: el ambiente de «En la práctica» (nudos/ambiente.py), que eligió Gabriel el 30 nov
