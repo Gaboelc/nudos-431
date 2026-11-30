@@ -95,7 +95,7 @@ La pieza `aplicacion`, como la da `prueba_falla.cargar` (y `utileria.cargar_apli
 
 ## Los brincos de la pieza, en el video
 
-T21e (30 nov) midió en la pieza de `main` (a5b960e, huella 0d140a34c8d20115) 5 brincos de más de 360 d/s². Los repetí con su misma medida (salen iguales) y miré cada uno en el video: el montaje de verdad, con voces estimadas, en el horizontal (4K, 60 por segundo) y en el reel (los tiempos son con esas voces). **Ninguno de los cinco se ve como un brinco. Hay otro, que no está en la lista, que sí se ve, y se quita sin volver a atar.**
+T21e (30 nov) midió en la pieza de `main` (a5b960e, huella 0d140a34c8d20115) 5 brincos de más de 360 d/s². Los repetí con su misma medida (salen iguales) y miré cada uno en el video: el montaje de verdad, con voces estimadas, en el horizontal (4K, 60 por segundo) y en el reel (los tiempos son con esas voces). **Ninguno de los cinco se ve como un brinco. Había otro, que no estaba en la lista, que sí se veía, y se quitó sin volver a atar.**
 
 | Cuadro | d/s² y nodo | Plano y momento | ¿Está en el cuadro? ¿Lo tapa algo? | Cuánto se mueve (px de 4K por cuadro) | ¿Se ve? |
 |---|---|---|---|---|---|
@@ -107,12 +107,18 @@ T21e (30 nov) midió en la pieza de `main` (a5b960e, huella 0d140a34c8d20115) 5 
 
 En el reel no cae ninguno (muestra del 3508 al 3903). Con la variante que lleva «por-que» tampoco: muestra «tensar la cumbrera», que termina en el 2428.
 
-**El que sí se ve** (154,10 s, plano «toldo»): el plano espera 0,2 s en el último cuadro de «tensar» (2428) y después pasa de golpe al 2638. Como «quitar el apoyo» no se muestra, en un cuadro la punta del chicote cuelga de repente: **86 px** (los nodos 1280 a 1302, de 60 a 86 px; el resto de la cuerda, 5 px o menos). El nudo está en el cuadro y nada lo tapa. Con los tres pilotos revisados, solo pasa ahí.
+**El que sí se veía** (154,10 s, plano «toldo»): el plano espera 0,2 s en el último cuadro de «tensar» (2428) y después pasa de golpe al 2638. Como «quitar el apoyo» no se muestra, en un cuadro la punta del chicote cuelga de repente: **86 px** (los nodos 1280 a 1302, de 60 a 86 px; el resto de la cuerda, 5 px o menos). El nudo está en el cuadro y nada lo tapa. Con los tres pilotos revisados, en el video solo pasaba ahí (en el reel con «por-que», también: abajo).
 
-- **Se quita sin volver a atar** con una línea en `planos.py`: en el plano «toldo», `Motor("quitar el apoyo", 1.0, fin=True, espera=0.0)` antes de «colocar el toldo», para que espere en el cuadro 2638. Probado en memoria (`D:\nudos\viento\codigo\brincos10.py`): el mayor salto de velocidad del plano baja de 85,6 a 2,9 px por cuadro, la duración no cambia, y solo se dibujan otra vez los 12 cuadros de la espera. Hace falta cambiar una prueba: `test_planos.py` pide que «quitar el apoyo» no esté en los segmentos; aquí estaría con un solo cuadro.
-- Con `espera=0.0` en «colocar el toldo» también se quita, pero el plano dura menos y el video pierde 0,6 s.
+- **Arreglado** (Gabriel, 30 nov: «sí se arregla el chicote que cae»), en `claude/viento-chicote`, sin volver a atar y sin cambiar ninguna huella:
+  - en el plano «toldo», `Motor("quitar el apoyo", 1.0, fin=True, espera=0.0)` antes de «colocar el toldo»: espera en el cuadro 2638;
+  - lo mismo en los dos planos «por-que» del reel: ahí el motor pasaba, en el medio del plano, del 3762 al 2184 (as de guía) y del 5100 al 834 (amarre). Hoy no salen: con voces estimadas, los dos reels llegan a 45 s sin ellos;
+  - el primer cuadro de cada plano es del plano: el corte cae entre dos cuadros del video, y con la línea sola, si caía un poco después, el primer cuadro de «toldo» mostraba todavía el 2428 (un cuadro con el chicote puesto y otro colgando).
+- **Medido con la pieza de verdad** (`fisica.atar.saltos`, la medida que ya había): en «toldo», lo que más se mueve la cuerda en un cuadro del video baja de 20,02 a 0,86 d, y el motor avanza 3 cuadros en vez de 210. Los demás planos, igual. En el corte de «tensar» a «toldo», la cámara cambia de toma (es un corte) y la punta cae 20 d en ese momento, mientras no se mira: ahí no se ve en medio de un plano. En el reel del as de guía, nada cambia.
+- **Lo que no cambia** (comparado con `main`, cuadro por cuadro, en los tres pilotos y en los cuatro formatos, con voces estimadas): la duración, la voz, los planos, los capítulos, las tarjetas, los eventos y la cámara. Ninguna huella de atado (`codigo_atar`, c5136b35a48689c9, y `codigo_practica` de las tres escenas).
+- **Los cuadros que se dibujan otra vez:** en el 4K del as de guía, 12 (del 9234 al 9245 del video, del motor 2428 al 2638); en su previa, 6 (del 4617 al 4622). En los reels del as de guía y en el amarre, ninguno. En la previa vertical de la eslinga, uno (el 1030, del motor 383 al 384).
+- **La prueba** (`tests/test_planos.py`): `test_dentro_de_un_plano_el_motor_no_salta_cuadros`, en los tres pilotos, en el video y en las dos variantes del reel, a 30 y 60 cuadros por segundo y con cuatro desfases del corte. Mira la frontera entre dos fases de un plano, que es lo que no miraban mis medidas: el motor no salta cuadros ni vuelve atrás. Antes del arreglo fallaba en tres sitios y, con la línea sola, en el primer cuadro. `test_todas_las_escenas_con_planos_tienen_su_prueba` obliga a poner las fases de cada escena nueva (los otros 33) en la lista. Nueve formas de dañarlo, y las detecta todas.
 
-**El 2046,** si se quiere quitar:
+**El 2046** se queda como está (gestora, 30 nov). Si se quiere quitar:
 
 - sin costo: en «tensar», `Motor("peinar", 2.0, espera=0.0)`: el plano empieza ya en movimiento y el corte tapa el arranque (el salto baja de 8 a 4 px). Se pierde el rato quieto de 0,3 s del comienzo, y hay que cambiar otra línea de `test_planos.py`;
 - en el motor: 56 min de atado (16 si se parte del nudo guardado, para probar) y todo lo de después del 2046 se mueve un poco. Por lo que se lee en el código (no lo probé), la cuerda de la gaza se suelta de una vez de las manos del paso 7 y por eso el primer cuadro va al doble que el siguiente; se quitaría soltando esas manos en 0,3 s, como ya hace «tensar». **No lo recomiendo:** pasa el límite por un 1 % y ningún cuadro se ve roto.
