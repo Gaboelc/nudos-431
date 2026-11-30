@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 30 nov de 2026, 1:15. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 30 nov de 2026, 1:25. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. El motor (T21e), la utilería (T22c) y el video (T22b) tienen hecho el as de guía, y falta la eslinga y el amarre; todo lo aprobado está en `main`.
 
@@ -36,7 +36,7 @@ T21e, el amarre flojo, «más presencia» y el viento entran a `main` en una sol
 | El amarre flojo, el error más común de los cuatro amarres | `tasks/t/amarre-flojo.md` | En la sesión de T21e, después del error de la eslinga | Después, que Gabriel vea el antes y el después de las fichas |
 | «En la práctica» con más presencia | `tasks/t/practica.md` | Terminada, en `claude/mas-presencia-codigo` (1eb4fcb), con el orden para integrar | La integración, junto con T21e, el viento y el amarre flojo |
 | El viento en el motor | `tasks/t/viento.md` | Abierta: usa el motor mientras T21e solo diseña | Que Gabriel vea las pruebas y apruebe el diseño |
-| Pruebas de librerías | `tasks/t/librerias.md` | Liviana, abierta | Nada; lo de Blender espera una ventana de la tarjeta, y los sonidos de Sonniss ya están |
+| Pruebas de librerías | `tasks/t/librerias.md` | Liviana: las páginas de LUTs, n8ao y sonidos, listas | Que Gabriel elija; los materiales y el pasto esperan una ventana de la tarjeta |
 | El campamento aclarado: los cuadros | `tasks/t/campamento.md` | Poco render, por abrir | Se abre cuando el viento suelte la tarjeta |
 | El video completo | `tasks/t/t22b.md` | — | Espera a los tres de arriba |
 | La utilería: la repisa y la mesa en la cocina | `tasks/t/t22c.md` | En la sesión de «más presencia» | Nada |
@@ -49,7 +49,7 @@ T21e, el amarre flojo, «más presencia» y el viento entran a `main` en una sol
 | Sesión | Qué hace | Tipo | Id |
 |---|---|---|---|
 | «En la práctica» con más presencia | Terminó lo suyo (1eb4fcb); sigue la repisa y la mesa en la cocina de T22c, sin tarjeta | Liviana | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
-| Pruebas de librerías | Los LUTs y n8ao; lo de Blender espera ventana | Liviana (la tercera, con permiso del 30 nov) | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
+| Pruebas de librerías | Entregó tres páginas; espera ventana de Blender para los materiales y el pasto | Liviana (la tercera, con permiso del 30 nov) | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
 | El viento en el motor | El diseño, con pruebas que se ven, y se detiene | Pesada por ahora | local_2c11faa2-a1b5-4667-94e6-8d0828f0c815 |
 | T21e: la repisa, el error de la eslinga y los cuerpos | Programa lo aprobado, sin corridas largas del motor | Espera la máquina | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
 
@@ -57,7 +57,11 @@ La gestora: la que abrió Gabriel el 29 nov, 22:30.
 
 ## La fila de Gabriel (los primeros)
 
-Nada por ahora. Cuando estén: las pruebas del viento, las páginas de las librerías, las fichas que cambian (antes y después), las previas de T21e y los cuadros del campamento aclarado. La fila entera está en `tasks/gabriel.md`.
+1. El color del video: una letra, «ninguna» o «da igual» (`lut.html`).
+2. La sombra entre las cuerdas del visor: 1, 2, 3 o «da igual» (`n8ao.html`).
+3. El ambiente del campamento: un número, o «sin ambiente» (`sonidos.html`).
+
+Las tres páginas están en `D:\nudos\librerias\paginas` y no detienen a nadie. La fila entera está en `tasks/gabriel.md`.
 
 ## La mudanza a D:
 

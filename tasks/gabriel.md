@@ -4,14 +4,21 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-Nada por ahora.
+Las tres páginas de las librerías (30 nov), en `D:\nudos\librerias\paginas`. No detienen a nadie (`tasks/t/librerias.md`).
+
+1. **El color del video:** abre `lut.html` y di una letra, «ninguna» o «da igual». Recomendación: ninguna, y aclarar el campamento («Prefiero aclarar el campamento y ver cómo se ve», 29 nov), porque ninguna arregla el corte. Los nombres están en `lut-con-nombre.html`, para después.
+   - Destraba: si entra un color en la composición de los videos. No vuelve a dibujar nada.
+2. **La sombra entre las cuerdas del visor:** abre `n8ao.html` y di 1, 2, 3 o «da igual». Recomendación: que entre solo si la notas mejor («solo entra lo que se nota», 10 nov), porque la librería suma 110 KB a cada QR que se abre.
+   - Destraba: si cambia el visor.
+3. **El ambiente del campamento:** abre `sonidos.html` y di un número y más bajo o más alto, o «sin ambiente», y cuáles de los sueltos sirven. Sin recomendación del número: se elige por oído (26 nov).
+   - Destraba: si «En la práctica» lleva ambiente grabado. No se sube a ningún lado: lleva grabaciones de Sonniss.
 
 ## Cuando estén
 
 - Las pruebas del viento (`tasks/t/viento.md`): verlas y aprobar el diseño.
 - Probar con cuerda las once frases por confirmar de las tres tandas: la vuelta de cornamusa, el adujado, el puño de mono, la cabeza de turco, el simple, el ocho, el ocho doble, el as de guía español, el arnés de hombre, el rizo y la presilla de alondra (`tasks/t/practica.md`). No detienen nada todavía.
-- El sonido del viento en la lona, por oído, cuando esté el viento del motor, y los 33 textos por tandas (`tasks/t/practica.md`).
-- Las páginas de las librerías: los LUTs, n8ao, los materiales y los nodos de Blender (`tasks/t/librerias.md`).
+- El sonido del viento en la lona, por oído, cuando esté el viento del motor (`tasks/t/practica.md`).
+- La página de los materiales y el pasto, cuando haya ventana de Blender (`tasks/t/librerias.md`).
 - Los cuadros del campamento aclarado, antes y después (`tasks/t/campamento.md`): decidir. Destraba volver a dibujar «En la práctica».
 - El antes y el después de las fichas que cambian (los cuatro amarres y la eslinga de andamio), en color y en gris, y después, tu permiso para publicar (`tasks/t/amarre-flojo.md` y `tasks/t/t21e.md`).
 - Las previas de T21e: la repisa, el error y las fallas de la eslinga, y la falla del amarre flojo.

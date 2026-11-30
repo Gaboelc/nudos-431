@@ -26,7 +26,7 @@ Ninguna entra al proyecto con la prueba: lo que se baja va en D:, en entornos ap
 
 ## Para la próxima sesión
 
-- Esperan a Gabriel, en `revision/librerias/` del worktree `librerias-b072fd`: `lut.html` (a ciegas; `lut-con-nombre.html`, después de elegir), `n8ao.html` y `sonidos.html` (a ciegas, con los nombres al final). La de los sonidos no se manda ni se publica: lleva grabaciones de Sonniss. Sigue la 3.
+- Esperan a Gabriel, en `D:\nudos\librerias\paginas` (copia de `revision/librerias/` del worktree `librerias-b072fd`): `lut.html` (a ciegas; `lut-con-nombre.html`, después de elegir), `n8ao.html` y `sonidos.html` (a ciegas, con los nombres al final). La de los sonidos no se manda ni se publica: lleva grabaciones de Sonniss. Sigue la 3.
 - Empieza por lo que no usa la tarjeta: los LUTs y n8ao. Lo que dibuja en Blender (ambientCG, physically-based y los nodos) se prepara y espera una ventana.
 - Cada prueba termina en algo que Gabriel mire u oiga, con lo de hoy al lado y a ciegas cuando sea de gusto.
 
