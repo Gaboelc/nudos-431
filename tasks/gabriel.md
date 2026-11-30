@@ -4,7 +4,9 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-Nada por ahora.
+1. **Las 19 voces nuevas de los pilotos:** abre `D:\nudos\previas\voz-pilotos\index.html`, óyelas seguidas y di cuáles no te suenan bien, por su número. La 8 (el «qué hace» del amarre) es la única que el reconocimiento no entiende; sus tres tomas están al final.
+   - Recomendación: oír la 8 y, si «sujeta un» se distingue, que quede la primera toma: es la más parecida al texto («sujetaba un»), y al juntarse las dos palabras el reconocimiento suele equivocarse. Tú eliges la voz por oído (T23).
+   - Destraba: la previa de los tres.
 
 ## Cuando estén
 
