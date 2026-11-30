@@ -400,3 +400,23 @@ Con las voces de verdad (12 848 cuadros en 4K, 6 424 en la previa): **la previa 
 - **Windows pone nuestros procesos en los núcleos lentos.** La i7-14700KF tiene 8 rápidos y 12 lentos, y a un programa sin ventana le da los lentos: preparar un cuadro del toldo tarda 1,85 s; pidiendo la calidad de servicio alta (`SetProcessInformation`, sin la reducción de velocidad) o los núcleos rápidos, 0,93. Pasa con todo lo que corre desde la app: el motor, la suite y las mallas, quizá también Blender. Es una llamada al arrancar cada proceso. Está medido solo en las mallas; falta ver el motor y comprobar que da lo mismo bit a bit en los dos tipos de núcleo.
 - **El video de hoy sale sin `color_transfer` ni `color_primaries`** (ffprobe dice «unknown»): los intermedios FFV1 no los llevan y el codificador toma los del cuadro, no los de `COLOR`. Se dejó igual. Ponerlos es agregar dos opciones a la entrada.
 - **En el amarre, E casi no ayuda en el paso a paso** (0,61 contra 0,63 s): la cuerda que sale de la mano cambia de caras en cada cuadro.
+<<<<<<< HEAD
+=======
+
+## Las etiquetas de color del video (30 nov)
+
+Gabriel: «Sí, agrégalas». **Rama `claude/etiquetas-color`** (b3cccec, sobre `main` 2a04d85): `nudos/video.py`, `nudos/armado.py` y `tests/test_armado.py`.
+
+- **Por qué faltaban:** `COLOR` ya estaba en los cinco lugares donde se codifica (el intermedio, el video, la copia del visor y los dos de T18), pero ffmpeg toma la curva y los primarios de los cuadros, que no los traían. Ahora se los pone el último filtro, `setparams` (`video.ETIQUETAS`). El mp4 queda también con su caja `colr`, que hoy no tiene.
+- **Con los intermedios de antes** también sale bien, porque al video se las pone el codificador y no el intermedio.
+- **Nada se vuelve a hacer:** `COLOR` no cambia, porque está en el sello de los mp4. Iguales a `main`: `codigo_atar` c5136b35a48689c9, `codigo_practica` 7a957d68bd73fa3d, la del toldo 09a2cbea37e93424, `CODIGO_FALLAS` 3b1c37d3397fcb26, `CODIGO_RENDER` 784847186008a486 y `armado.CODIGO_PRACTICA` a03ef79245d70074. La de los tramos no mira la orden de ffmpeg. Por lo mismo, un mp4 ya armado no se arregla al volver a correr el video: para esos, las órdenes de abajo.
+- **Pruebas:** 9 nuevas, con ffprobe en cada salida (los intermedios, los cuatro formatos con intermedios sin etiqueta y con la pista pegada, las dos copias del visor y los videos de T18), los mismos píxeles con ellas y sin ellas, y que `COLOR` no cambie. Ocho se vieron fallar sin el arreglo; la novena cuida el sello. 11 errores puestos a propósito, y los 11 se ven. 100 pruebas pasan (`test_armado.py`, `test_color.py`, `test_audio.py` y `test_video.py`).
+- **Un mp4 ya hecho, sin codificar.** Son dos órdenes: la primera le pone las etiquetas al video y la segunda, al envase (`colr`), que la primera no escribe.
+
+```
+ffmpeg -nostdin -y -loglevel error -i previa.mp4 -map 0 -c copy -bsf:v h264_metadata=colour_primaries=1:transfer_characteristics=1:matrix_coefficients=1 paso.mp4
+ffmpeg -nostdin -y -loglevel error -i paso.mp4 -map 0 -c copy -movflags +faststart previa-con-etiquetas.mp4
+```
+
+  Comprobado con copias de las seis previas del 29 nov (21 248 cuadros): los mismos cuadros y tiempos (framemd5), el mismo sonido, la misma duración, las etiquetas puestas, `colr` y 19 bytes de más. El guion, que trabaja sobre una copia: `python D:/nudos/librerias/etiquetas/comprobar.py <mp4>`.
+>>>>>>> 6b46217 (La orden del guion de las etiquetas, en una línea)
