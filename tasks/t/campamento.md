@@ -35,3 +35,5 @@ Lo propone la sesión. Aclarar el campamento es subir la luz de esa escena (el H
 ## Lo medido
 
 Al entrar a «En la práctica», el brillo medio baja de unos 112 a 70 u 80, y al volver al estudio sube a más de 90 (T22b, 29 nov).
+
+**Aclarar sin volver a dibujar (pruebas de librerías, 30 nov).** Deshaciendo el AgX del cuadro y subiendo la exposición, el corte del as de guía y el del amarre bajan, en brillo medio: hoy, −39 y −56; con +0,5 pasos, −29 y −48; con +0,75, −23 y −44; con +1, −18 y −39. El as de guía pasa de 112 a 73 y el amarre de 114 a 58, con sus tarjetas. La inversa está en `D:\nudos\librerias\lut\guiones`, sin Blender, y los cuadros, en `lut-con-nombre.html`. Sirve para elegir cuánto aclarar antes de gastar tarjeta; el cambio bueno es en la luz de la escena. Ninguna película lo arregla.
