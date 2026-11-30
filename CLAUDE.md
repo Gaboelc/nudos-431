@@ -34,6 +34,7 @@ Desde la raíz, con `.venv/Scripts/python` (en un worktree, el de A:, desde la r
 - Seguridad (D1): ningún nudo sostiene, sube ni baja a una persona en actividades del grupo, salvo los amarres, con los que se arman construcciones. Lo entero, en `docs/decisiones.md`.
 - De los probadores se registran solo el rol y un código anónimo, nunca nombres.
 - Una URL con un QR impreso no cambia nunca (`publicados.txt`): `https://gaboelc.github.io/nudos-431/<slug>/`. Ni el usuario de GitHub ni el repositorio se renombran.
+- Antes de escribir código nuevo, busca con `grep` si ya existe algo que lo haga. Haz el cambio más chico que cumple la tarea entera, con sus pruebas.
 - Publicar, borrar y cada descarga nueva se le piden a Gabriel. Se publica solo con `scripts/publicar.sh`.
 
 ## Cómo se trabaja con sesiones
