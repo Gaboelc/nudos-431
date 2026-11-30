@@ -29,13 +29,11 @@ La utilería la dibuja la sesión de «más presencia» (`claude/t22c-viento`). 
 3. **Lo que le toca a la utilería,** en «Lo que entrega `Practica`»: lo hace la sesión de «más presencia» (`claude/t22c-viento`).
 4. Hecho: el as de guía con su viento nuevo, atado desde cero (30 nov). Falta en la previa entera.
 5. La comparación con libuipc, Newton y OpenSimplex: la misma escena (una lona de 3 × 3 m sobre una cuerda tensa), con lo que mueve, la energía, si se atraviesa, si se repite, el tiempo y la memoria.
-6. Hecho: el sonido del viento en la lona, elegido y programado (30 nov), en `claude/viento-sonido`. Falta que Gabriel oiga el clip y que se integre.
+6. Hecho: el sonido del viento en la lona, elegido y programado (30 nov), en `main` con la integración. Gabriel oyó el clip: «El 2».
 
 ## Qué espera a Gabriel
 
-**Oír el clip del sonido del viento:** `D:\nudos\viento\paginas\viento-el-4.html`. Compara el 4 bajo como lo oyó (1) con el del video, sin la cuerda (2). El 3, sin el crujido pero con el roce de la cuerda, es por si solo quería quitar el crujido. Que diga si el 2 es lo que quería.
-
-Del viento, nada: contestó las cinco el 30 nov: el viento va, sopla lo justo, la mano tira del chicote, la cumbrera cede y las cuerdas de los lados van más abajo.
+Nada. Oyó el clip del sonido: «El 2» (30 nov), sin el crujido y sin el roce en los planos del viento. Del viento, nada: contestó las cinco el 30 nov: el viento va, sopla lo justo, la mano tira del chicote, la cumbrera cede y las cuerdas de los lados van más abajo.
 
 ## Lo que entrega `Practica`
 
@@ -89,7 +87,7 @@ La pieza `aplicacion`, como la da `prueba_falla.cargar` (y `utileria.cargar_apli
 
 **Las pruebas:** `tests/test_rafagas.py` (32), y 20 formas de dañar el código, que las detectan todas. Con `test_ambiente`, `test_mezcla`, `test_apoyo`, `test_color`, `test_planos`, `test_audio`, `test_cache` y `test_montaje`, 239 pasan. Unida con `claude/integracion` en 913ad66 (el campamento), sin conflictos y con las pruebas pasando: las entradas del registro van en el grupo de los sonidos, y las del pasto, al final.
 
-**Para la gestora, al integrar:** en `docs/comandos.md`, al lado de `NUDOS_AMBIENTE=no`, va `NUDOS_RAFAGAS=no`. Los demás planos de «En la práctica» siguen con el crujido y el roce de antes hasta que Gabriel diga.
+**Al integrar,** `NUDOS_RAFAGAS=no` quedó en `docs/comandos.md`. Los demás planos de «En la práctica» siguen con el crujido y el roce de antes hasta la previa («Sí, hasta la previa», 30 nov).
 
 **El clip:** `D:\nudos\viento\paginas\viento-el-4.html`, con `armado.pista` y la pieza atada desde cero; y los dos videos sueltos, `viento-4-como-lo-oiste.mp4` y `viento-4-nuevo.mp4`. Se quedan en D:.
 
