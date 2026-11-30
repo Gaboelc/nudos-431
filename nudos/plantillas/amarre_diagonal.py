@@ -45,7 +45,7 @@ class AmarreDiagonal:
     ANFITRION = "cruz"
     # El error común que sabe construir, con el primer hito desde el que se ve: los ahorcados
     # por encima del palo de arriba, como en el amarre cuadrado.
-    VARIANTES = {"ahorcados-por-fuera": "ahorcado-1"}
+    VARIANTES = {"ahorcados-por-fuera": "ahorcado-1", "floja": "vuelta-1"}
     # En el paso de la vuelta de braza la parte larga de la cuerda es el firme; desde la
     # primera vuelta se mueve la parte larga y su punta es el chicote.
     CON_FIRME = ("inicio",)
