@@ -4,9 +4,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-1. **Elegir por oído el sonido de lo que se apoya** (una olla o una taza en la madera), entre cuatro sin nombre, o ninguno.
-   - Dónde: `revision/apoyo/index.html`, en A: (fuera de git). No abras `clave.json` antes de elegir.
-   - Destraba: el sonido de la carga en «En la práctica».
+Nada por ahora.
 
 ## Cuando estén
 

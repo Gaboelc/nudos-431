@@ -101,6 +101,7 @@ Gabriel lo revisó el 29: «el documento está bien». Lo que se agrega después
 - **La música** la compone Claude en código, con cinco canciones repartidas entre los 36 (26). ACE-Step se borró (26).
 - **El motivo** de la serie va en celesta. Nada de campanas ni de timbres metálicos al empezar, ni la kalimba (26).
 - **Sin tics de los cruces** (26). El clic de la tarjeta, el golpe y el roce granular están aprobados (26).
+- **Lo que se apoya** en «En la práctica» (la olla o la taza en la madera) suena a madera: «Me gustó el sonido 2» (30), a ciegas entre cuatro. Es `madera`, la que solo lleva el golpe de la madera, sin peltre ni segundo toque.
 - **Elige por oído,** en una página de escucha con opciones (26).
 
 ## Utilería y lugares

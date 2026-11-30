@@ -55,9 +55,7 @@ La gestora: la que abrió Gabriel el 29 nov, 22:30.
 
 ## La fila de Gabriel (los primeros)
 
-1. Elegir por oído el sonido de lo que se apoya: `revision/apoyo/index.html`, en A:.
-
-Cuando estén: las pruebas del viento, las fichas que cambian (antes y después), las previas de T21e, los cuadros del campamento aclarado y la primera tanda de textos. La fila entera está en `tasks/gabriel.md`.
+Nada por ahora. Cuando estén: las pruebas del viento, las fichas que cambian (antes y después), las previas de T21e, los cuadros del campamento aclarado y la primera tanda de textos. La fila entera está en `tasks/gabriel.md`.
 
 ## La mudanza a D:
 
