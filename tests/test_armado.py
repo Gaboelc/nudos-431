@@ -53,7 +53,7 @@ class Blenders:
 
 class Falso:
     def __init__(self, todos, lote: Path, n: int):
-        self.todos, self.n, self.codigo, self.matado = todos, n, None, False
+        self.todos, self.n, self.codigo, self.matado, self.pid = todos, n, None, False, 1000 + n
         self.lote = json.loads(lote.read_text(encoding="utf-8"))
         self.trabajos = []
         self.stdout = self._dibuja()
@@ -609,6 +609,297 @@ def test_las_tarjetas_guardadas(tmp_path):
     assert T.guardadas("h", tmp_path) == {0: None, 7: [1, 2, None]} and T.guardadas("otra", tmp_path) is None
     (tmp_path / "indice.json").write_text("{")
     assert T.guardadas("h", tmp_path) is None
+
+
+# --------------------------------------------------------------------------
+# D, E y F: cómo dibuja Blender (render/blender/seguidos.py)
+# --------------------------------------------------------------------------
+class Malla:
+    """Una malla de Blender de mentira: guarda los números que se le ponen y cuántas veces."""
+
+    def __init__(self, d: dict):
+        self.d, self.veces = {n: np.array(v) for n, v in d.items()}, 0
+        donde = lambda n: SimpleNamespace(foreach_set=lambda que, v: self._poner(n, v))   # noqa: E731
+        self.vertices, self.polygons = donde("vertices"), donde("material")
+        self.uv_layers = {"UVMap": SimpleNamespace(data=donde("uv"))}
+        self.attributes = {n: SimpleNamespace(data=donde(n)) for n in ("fibra_a", "fibra_b", "velocidad")}
+        self.al_dia = True
+
+    def _poner(self, n, v):
+        assert np.asarray(v).ndim == 1
+        self.d[n], self.veces, self.al_dia = np.array(v).reshape(self.d[n].shape), self.veces + 1, False
+
+    def update(self):
+        self.al_dia = True
+
+
+@pytest.fixture
+def cuerdas(seg, monkeypatch, tmp_path):
+    """`seg.poner_cuerda` con mallas de mentira; `nuevas` son las que se cambiaron enteras."""
+    nuevas = []
+
+    def nueva(nombre, ruta, materiales, con_trenza, previo=None):
+        assert con_trenza and materiales == ["m"]
+        with np.load(ruta) as z:
+            m = Malla({n: z[n] for n in z.files})
+        nuevas.append(ruta)
+        if previo is None:
+            return SimpleNamespace(data=m)
+        previo.data = m
+        return previo
+    monkeypatch.setattr(seg.asp, "poner_cuerda", nueva)
+    azar = np.random.default_rng(3)
+
+    def npz(n: int, v: int = 12, **cambia):
+        d = dict(vertices=azar.normal(size=(v, 3)).astype(np.float32), caras=np.arange(4 * (v - 3), dtype=np.int32).reshape(-1, 4) % v,
+                 uv=azar.random((4 * (v - 3), 2)).astype(np.float32), material=np.zeros(v - 3, np.int32),
+                 fibra_a=azar.normal(size=(v, 3)).astype(np.float32), fibra_b=azar.normal(size=(v, 3)).astype(np.float32),
+                 velocidad=azar.normal(size=(v, 3)).astype(np.float32))
+        d.update(cambia)
+        ruta = tmp_path / f"m{n}.npz"
+        np.savez(ruta, **{k: x for k, x in d.items() if x is not None})
+        return str(ruta), d
+    return SimpleNamespace(poner=lambda ruta, previo=None, nombre="c": seg.poner_cuerda(nombre, ruta, ["m"], previo), npz=npz, nuevas=nuevas)
+
+
+def test_la_malla_que_solo_se_mueve_queda_como_una_nueva(cuerdas):
+    """E: con las mismas caras, los números de la malla que ya está son los de la que se habría puesto."""
+    r0, d0 = cuerdas.npz(0)
+    ob = cuerdas.poner(r0)
+    pasos = [dict(), dict(uv=d0["uv"]), dict(material=np.arange(9, dtype=np.int32) % 3), dict(velocidad=d0["velocidad"])]
+    for i, cambia in enumerate(pasos, 1):
+        r, d = cuerdas.npz(i, caras=d0["caras"], **cambia)
+        malla = ob.data
+        assert cuerdas.poner(r, ob) is ob and ob.data is malla and malla.al_dia
+        assert all(np.array_equal(malla.d[n], d[n]) for n in d)
+    assert cuerdas.nuevas == [r0]
+
+
+def test_la_malla_que_no_cambia_no_se_toca(cuerdas):
+    r0, d0 = cuerdas.npz(0)
+    ob = cuerdas.poner(r0)
+    veces = ob.data.veces
+    assert cuerdas.poner(r0, ob) is ob and ob.data.veces == veces
+    # La misma malla en otro archivo, tampoco; y si solo cambia la velocidad, solo ella.
+    r1, _ = cuerdas.npz(1, **d0)
+    cuerdas.poner(r1, ob)
+    assert ob.data.veces == veces and ob.data.al_dia
+    r2, _ = cuerdas.npz(2, **{**d0, "velocidad": d0["velocidad"] + 1})
+    cuerdas.poner(r2, ob)
+    assert ob.data.veces == veces + 1 and ob.data.al_dia
+
+
+@pytest.mark.parametrize("que", ["caras", "cantidad", "sin velocidad"])
+def test_si_cambian_las_caras_la_malla_se_cambia_entera(cuerdas, que):
+    r0, d0 = cuerdas.npz(0)
+    ob = cuerdas.poner(r0)
+    vieja = ob.data
+    r1, d1 = {"caras": lambda: cuerdas.npz(1, caras=d0["caras"][::-1]), "cantidad": lambda: cuerdas.npz(1, v=16),
+              "sin velocidad": lambda: cuerdas.npz(1, caras=d0["caras"], velocidad=None)}[que]()
+    assert cuerdas.poner(r1, ob) is ob and ob.data is not vieja and cuerdas.nuevas == [r0, r1]
+    # Y la que sigue se compara con esta.
+    r2, d2 = cuerdas.npz(2, v=len(d1["vertices"]), caras=d1["caras"], velocidad=d1["velocidad"])
+    cuerdas.poner(r2, ob)
+    assert cuerdas.nuevas == [r0, r1] and np.array_equal(ob.data.d["vertices"], d2["vertices"])
+
+
+def test_cada_cuerda_se_compara_con_la_suya(cuerdas):
+    r0, d0 = cuerdas.npz(0)
+    r1, d1 = cuerdas.npz(1, caras=d0["caras"])
+    a, b = cuerdas.poner(r0, None, "a"), cuerdas.poner(r1, None, "b")
+    r2, d2 = cuerdas.npz(2, **{**d1, "fibra_a": d0["fibra_a"]})
+    cuerdas.poner(r2, a, "a")
+    assert np.array_equal(a.data.d["vertices"], d1["vertices"]) and b.data.veces == 0
+
+
+class Escena:
+    """Una escena de Blender de mentira, con un render animado que hace lo de Blender: llama a los que miran el cambio de
+    cuadro (más de una vez, y con fracciones si hay desenfoque), escribe el archivo y al terminar vuelve al primero."""
+
+    def __init__(self, seg, se_corta=None):
+        self.seg, self.se_corta = seg, se_corta
+        self.frame_current, self.frame_subframe, self.frame_start, self.frame_end = seg.asp.CUADRO, 0.0, 1, 250
+        self.render = SimpleNamespace(filepath="", image_settings=SimpleNamespace(
+            file_format="PNG", color_mode="RGB", color_depth="8", compression=0, tiff_codec="DEFLATE"))
+        self.dibujados, self.renders, self.mundo = [], 0, None
+        seg.bpy.app.handlers.frame_change_pre, seg.bpy.app.handlers.render_write = [], []
+        seg.bpy.ops.render.render = self.dibuja
+        self.desde = SimpleNamespace(default_value=seg.asp.CUADRO)
+        nodos = [SimpleNamespace(type="MATH", operation="SUBTRACT", inputs=[None, self.desde]),
+                 SimpleNamespace(type="MATH", operation="DIVIDE", inputs=[None, SimpleNamespace(default_value=60)])]
+        seg.bpy.data.node_groups = {"mover-por-velocidad": SimpleNamespace(nodes=nodos)}
+
+    def _en(self, cuadro, fraccion=0.0):
+        self.frame_current, self.frame_subframe = cuadro, fraccion
+        for f in list(self.seg.bpy.app.handlers.frame_change_pre):
+            f(self, None)
+
+    def dibuja(self, animation=False, **k):
+        assert animation
+        self.renders += 1
+        antes = self.frame_current
+        for c in range(self.frame_start, self.frame_end + 1):
+            for f in ((c, 0.0), (c, 0.0), (c - 1, 0.75), (c, 0.0), (c, 0.25), (c, 0.0)):
+                self._en(*f)
+            if self.se_corta == len(self.dibujados):
+                break
+            self.dibujados.append((self.mundo, self.desde.default_value - c))
+            Path(self.render.filepath.replace("####", f"{c:04d}")).write_bytes(str(self.mundo).encode())
+            for f in list(self.seg.bpy.app.handlers.render_write):
+                f(self, None)
+        self._en(antes)
+
+
+def test_un_render_animado_dibuja_cada_cuadro_con_lo_suyo(seg, tmp_path, monkeypatch, capsys):
+    """F: cada cuadro, con su escena, y la cuerda movida desde el cuadro que se dibuja (si no, el desenfoque la correría)."""
+    monkeypatch.setattr(seg.asp, "CUADRO", 100)
+    monkeypatch.setattr(seg, "POR_RENDER", 5)
+    escena, puestos = Escena(seg), []
+    trabajos = [{"n": i, "salida": str(tmp_path / f"r{i:02d}.tmp.tif")} for i in range(13)]
+
+    def poner(t):
+        # El primero de cada render, con el render todavía sin empezar.
+        puestos.append((t["n"], bool(seg.bpy.app.handlers.frame_change_pre)))
+        escena.mundo = t["n"]
+    seg.dibujar(escena, trabajos, poner, lambda k: f"cuadro {k}")
+    assert escena.dibujados == [(i, 0) for i in range(13)] and escena.renders == 3
+    assert puestos == [(i, i % 5 != 0) for i in range(13)]
+    assert [Path(t["salida"]).read_bytes() for t in trabajos] == [str(i).encode() for i in range(13)]
+    assert len(list(tmp_path.iterdir())) == 13
+    assert [x.split(" en ")[0] for x in capsys.readouterr().out.splitlines()] == [f"listo: cuadro {i}" for i in range(13)]
+    assert not seg.bpy.app.handlers.frame_change_pre and not seg.bpy.app.handlers.render_write
+    im = escena.render.image_settings
+    assert (im.file_format, im.color_mode, im.color_depth, im.tiff_codec) == ("TIFF", "RGB", "8", "NONE")
+
+
+def test_un_png_se_escribe_como_siempre(seg, tmp_path, monkeypatch):
+    monkeypatch.setattr(seg.asp, "CUADRO", 100)
+    escena = Escena(seg)
+    seg.dibujar(escena, [{"salida": str(tmp_path / "a.tmp.png")}], lambda t: None)
+    assert escena.render.image_settings.file_format == "PNG" and (tmp_path / "a.tmp.png").exists()
+
+
+@pytest.mark.parametrize("donde", [0, 1, 4])
+def test_si_un_cuadro_no_se_puede_poner_blender_se_cierra(seg, tmp_path, monkeypatch, donde):
+    """Blender se traga la falla de un `handler` y sigue: dibujaría el cuadro anterior con el nombre de este."""
+    class Cierra(BaseException):
+        pass
+
+    def cierra(codigo):
+        assert codigo == 1
+        raise Cierra
+    monkeypatch.setattr(seg.asp, "CUADRO", 100)
+    monkeypatch.setattr(seg.os, "_exit", cierra)
+    escena = Escena(seg)
+
+    def poner(t):
+        if t["n"] == donde:
+            raise RuntimeError("no llegó la malla")
+        escena.mundo = t["n"]
+    with pytest.raises(RuntimeError if donde == 0 else Cierra):
+        seg.dibujar(escena, [{"n": i, "salida": str(tmp_path / f"{i}.tmp.tif")} for i in range(6)], poner)
+    assert sorted(f.name for f in tmp_path.glob("[0-9]*")) == [f"{i}.tmp.tif" for i in range(donde)]
+
+
+def test_si_blender_dibuja_un_cuadro_sin_ponerlo_se_cierra(seg, tmp_path, monkeypatch):
+    class Cierra(BaseException):
+        pass
+
+    def cierra(codigo):
+        raise Cierra
+    monkeypatch.setattr(seg.asp, "CUADRO", 100)
+    monkeypatch.setattr(seg.os, "_exit", cierra)
+    escena = Escena(seg)
+    en = escena._en
+    escena._en = lambda c, f=0.0: None if c == 102 else en(c, f)      # no avisa del tercero
+    original = escena.dibuja
+
+    def dibuja(**k):
+        original(**k)
+    seg.bpy.ops.render.render = dibuja
+
+    def mira(sc, *_):
+        pass
+    with pytest.raises((Cierra, RuntimeError)):
+        seg.dibujar(escena, [{"n": i, "salida": str(tmp_path / f"{i}.tmp.tif")} for i in range(6)], lambda t: None)
+    assert len(list(tmp_path.glob("[0-9]*.tmp.tif"))) < 6
+
+
+@pytest.mark.parametrize("se_corta", [0, 3, 5])
+def test_si_el_render_se_corta_se_sabe(seg, tmp_path, monkeypatch, se_corta):
+    monkeypatch.setattr(seg.asp, "CUADRO", 100)
+    escena = Escena(seg, se_corta)
+    with pytest.raises(RuntimeError, match="faltaron cuadros"):
+        seg.dibujar(escena, [{"salida": str(tmp_path / f"{i}.tmp.tif")} for i in range(6)], lambda t: None)
+    assert len(list(tmp_path.glob("[0-9]*.tmp.tif"))) == se_corta
+
+
+def test_la_practica_pone_cada_cosa_y_solo_esconde_lo_que_cambia(monkeypatch):
+    """`utileria.cuadros`: lo que aparece y desaparece entre cuadros, sin volver a esconder lo que ya estaba escondido."""
+    ut = modulo("utileria", monkeypatch)
+    cambios = []
+
+    class Objeto:
+        def __init__(self, nombre):
+            self.__dict__.update(nombre=nombre, hide_render=False, matrix_world=None)
+
+        def __setattr__(self, n, v):
+            if n == "hide_render":
+                cambios.append((self.nombre, v))
+            self.__dict__[n] = v
+    hechos = {}
+    monkeypatch.setattr(ut.seg, "poner_cuerda", lambda nombre, ruta, mats, previo=None: hechos.setdefault(nombre, Objeto(nombre)))
+    monkeypatch.setattr(ut.asp, "materiales", lambda *a: ["m"])
+    monkeypatch.setattr(ut, "camara", lambda *a: None)
+    ut.S = SimpleNamespace(objetos={})
+    vistas = []
+
+    def dibujar(escena, trabajos, poner, nombre):
+        for n in range(len(trabajos)):
+            poner(trabajos[n])
+            vistas.append({k for k, o in hechos.items() if not o.hide_render})
+            assert nombre(n) == f"cuadro {trabajos[n]['k']}"
+    monkeypatch.setattr(ut.seg, "dibujar", dibujar)
+    cu = lambda *ns: [{"nombre": n, "malla": "x", "estilo": "real"} for n in ns]   # noqa: E731
+    J = {"malla": "x", "matriz": np.eye(4).tolist()}
+    trabajos = [{"k": 7, "cuerdas": cu("cuerda", "tensor"), "juntas": [J, None], "camara": {}},
+                {"k": 8, "cuerdas": cu("cuerda", "tensor-00008", "viento-00008"), "juntas": [J, J], "camara": {}},
+                {"k": 9, "cuerdas": cu("cuerda", "tensor-00009"), "juntas": [None, J], "camara": {}},
+                {"k": 9, "cuerdas": cu("cuerda", "tensor-00009"), "juntas": [None, J], "camara": {}},
+                {"k": 10, "cuerdas": cu("cuerda", "viento-00010"), "juntas": [J, J], "camara": {}}]
+    ut.cuadros(None, {}, {"cuadros": {"toldo": None, "trabajos": trabajos}})
+    assert vistas == [{"cuerda", "tensor", "junta-0"}, {"cuerda", "tensor", "viento", "junta-0", "junta-1"},
+                      {"cuerda", "tensor", "junta-1"}, {"cuerda", "tensor", "junta-1"}, {"cuerda", "viento", "junta-0", "junta-1"}]
+    assert cambios == [("junta-0", True), ("viento", True), ("junta-0", False), ("tensor", True), ("viento", False)] or \
+        sorted(cambios, key=str) == sorted([("junta-0", True), ("viento", True), ("junta-0", False), ("tensor", True),
+                                            ("viento", False)], key=str)
+
+
+def test_los_cuadros_van_en_tiff_y_se_componen_igual(tmp_path):
+    """D: los mismos píxeles que en un PNG, también compuestos."""
+    from PIL import Image
+    im = Image.fromarray(np.random.default_rng(2).integers(0, 255, (36, 64, 3), np.uint8))
+    im.save(tmp_path / "a.png")
+    im.save(tmp_path / "a.tif")
+    A._ULTIMO = (None, None)
+    crudos = [Path(A._componer((str(tmp_path / f"a.{e}"), 1.0, None, 3, None, None, 4.0, (64, 36), str(tmp_path / e)))).read_bytes()
+              for e in ("png", "tif")]
+    assert crudos[0] == crudos[1] and A.EXT == ".tif" and A._escribe(Path("x/r-1.tif")) == Path("x/r-1.tmp.tif")
+
+
+def test_lo_que_blender_dejo_a_medias_se_borra(estudio, blenders, tmp_path):
+    """Cada Blender escribe como tmp-<su proceso>-<cuadro>: si se cae, queda uno con ese nombre."""
+    hacer, correr = estudio
+
+    def hace(b, k, t):
+        if b.n == 0 and k == 3:
+            (tmp_path / "sale" / f"tmp-{b.pid}-0103.tif").write_bytes(b"a medias")
+            (tmp_path / "sale" / "tmp-99999-0103.tif").write_bytes(b"de otro")
+            return False
+        return True
+    blenders(hace, 0.002)
+    correr(hacer(20), 1)
+    assert [f.name for f in (tmp_path / "sale").glob("tmp-*")] == ["tmp-99999-0103.tif"]
 
 
 def test_los_trabajos_de_un_lote_pueden_venir_en_tandas(seg, tmp_path):
