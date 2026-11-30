@@ -22,20 +22,20 @@ Lo mío está terminado y sin integrar, en la rama `claude/mas-presencia-codigo`
 - **El sonido:** el crujido de la cuerda en lo que va a velocidad real, y la madera de lo que se apoya («Me gustó el sonido 2», 30 nov), en el cuadro en que cada cosa toca.
 - **Los 33 textos,** aprobados el 30 nov en tres tandas («Sí, con las dos frases», «Sí, con la frase» y «Sí, con la frase»). Son 160 ideas. Están solo en este archivo: pasan a las especificaciones al integrar. En el constrictor, el saco sube tomado de la tela («Sí, de la tela»).
 - **El paso a las especificaciones** (`scripts/voz_por_ideas.py`): sin `--escribir` dice 33, también sobre las especificaciones de T21e.
-- **El ensayo de la integración** con T21e (584fded): «El ensayo de la integración», más abajo.
+- **El ensayo de la integración** con T21e (29bc2b8) y la cocina de T22c: «El ensayo de la integración», más abajo.
 
 **Espera a los demás:**
-- **Al motor (T21e):** la repisa ya está en su rama y calza con los planos. Falta que las ollas de la mesa bajen una tras otra, en una fase «ollas» de 3 s o más (hoy 1,5). Mientras tanto, en el amarre van marcados como pendientes la carga, la junta cargada y de lejos.
+- **Al motor (T21e):** nada. La repisa y las ollas de la mesa, una tras otra en 7,2 s, ya están en su rama (29bc2b8) y calzan con los planos: en el ensayo, el amarre y la repisa no tienen ningún plano pendiente.
 - **Al viento:** en el as de guía, la fase «viento» con la cuerda que se mueve y 15 s o más. Mientras tanto van como pendientes el nudo en el viento y de lejos. Su sonido en la lona espera a esos cuadros, con su página de escucha.
-- **A T22c:** `LUGAR_DE["eslinga-de-andamio"] = "cocina"` (sin eso la repisa va con su hueco aunque el motor la tenga), la olla grande y la tabla más abajo, y las escenas de los 33.
+- **A T22c:** la repisa y la olla grande ya están, en `claude/t22c-cocina`. Quedan las escenas de los 33.
 - **A Gabriel, con cuerda:** once frases «por confirmar», en «Qué espera a Gabriel». No detienen nada.
 
 ## Para la próxima sesión
 
 **El orden exacto al integrar.** Todo entra junto (Gabriel, 29 nov: «No, todo junto»), en una sola corrida. No empieces hasta que T21e, el amarre flojo y el viento estén terminados y aprobados, y T22c tenga su línea de `LUGAR_DE`.
 1. **Antes de tocar nada,** con `main` como está: `python -m nudos referencia <carpeta>`, para comparar después.
-2. **Las ramas,** cada una con su rebase sobre la anterior: T21e con el amarre flojo, el viento, y al final `claude/mas-presencia-codigo`. La mía no tiene commits de unión, y su rebase pasa limpio salvo `nudos/video.py`. Sin force push: el rebase se hace en una copia local y llega a `main` por avance directo.
-3. **Los choques,** como en «El ensayo de la integración»: `nudos/video.py` (el único que git ve), la entrada v1.16 de `docs/formato-spec.md` y una prueba de `tests/test_guion.py`.
+2. **Las ramas,** cada una con su rebase sobre la anterior: T21e con el amarre flojo, el viento, `claude/t22c-cocina` y al final `claude/mas-presencia-codigo`. La mía no tiene commits de unión, y su rebase pasa limpio salvo `nudos/video.py`. Sin force push: el rebase se hace en una copia local y llega a `main` por avance directo.
+3. **Los choques,** como en «El ensayo de la integración»: `nudos/video.py` (el único que git ve), la entrada v1.16 de `docs/formato-spec.md` y una prueba de `tests/test_practica.py`.
 4. **Las pruebas livianas:** `tests/test_spec.py`, `test_guion.py`, `test_planos.py`, `test_montaje.py`, `test_apoyo.py`, `test_voz_por_ideas.py`, `test_video.py`, `test_falla.py`, `test_repisa.py` y los tres de los amarres. Espera unos segundos después de unir ramas: si un archivo cambió con el proceso ya en marcha, `test_cache.py` falla sin que haya nada malo.
 5. **Los textos:** `python scripts/voz_por_ideas.py` (tiene que decir 33) y después, una sola vez, con `--escribir`. Vuelve a correrlo sin nada: tiene que decir 0. Va después de T21e, porque los dos tocan las cuatro especificaciones de los amarres.
 6. **Borra** `scripts/voz_por_ideas.py` y `tests/test_voz_por_ideas.py`: ya no sirven.
@@ -54,7 +54,7 @@ Lo mío está terminado y sin integrar, en la rama `claude/mas-presencia-codigo`
 
 1. Integrar, en el orden de arriba.
 2. La voz (T23): 17 locuciones de los pilotos, 14 nuevas, y las 160 de los 33, con T19.
-3. Los cuadros del motor: el viento (`tasks/t/viento.md`) y las ollas (`tasks/t/t21e.md`). De la utilería (T22c): la olla grande, la tabla más abajo y `LUGAR_DE` de la eslinga.
+3. Los cuadros del motor: el viento (`tasks/t/viento.md`). Los de las ollas y la repisa, en la corrida que junta todo.
 4. El sonido del viento en la lona: su página de escucha espera al viento del motor.
 5. La previa de los tres pilotos, en la corrida que junta todo lo que vuelve a dibujar «En la práctica» (`tasks/t/t22b.md`).
 6. Los planos de los 33, al diseñar cada lugar.
@@ -94,7 +94,7 @@ Probar con cuerda once frases. No detienen nada: si una no se cumple, se cambia 
 - **El sonido:** en lo que va a velocidad real, el foley oye `X` (en la mesa y la repisa, en el marco de la ficha, con la matriz de `juntas[0]`). Si el viento mueve la cuerda sobre sí misma, cruje solo.
 - **La huella de `video.practica`** lleva `ap.escena` en vez de toda la aplicación (una línea de `nudos/video.py`). T21e toca esa función para buscar `nudos/repisa.py`, en la misma línea: es el único choque que git ve («El ensayo de la integración»).
 - **`nudos/spec.py`:** solo `_CAMPOS_APLICACION` (debajo, `IDEAS`), `Idea`, `Aplicacion`, `_video` y `_voz_aplicacion`, como en el reparto de T21e (G). La v1.16 de `docs/formato-spec.md` ya tiene su entrada: T21e le agrega lo suyo.
-- **Para T22c:** las tomas de la repisa siguen a `tabla-repisa` (su `centro`) y a `palo-repisa`, así que bajar la tabla no las rompe. Faltan `LUGAR_DE["eslinga-de-andamio"] = "cocina"` y la olla grande; en el plano de la carga, su lugar se ve bien hacia el medio de la mesa y la pata 4 (en la página va en (−2, −34)). De la mesa no hace falta quitar nada en la escena de la repisa: la cámara sube más abajo que el palo, y la mesa queda fuera del cuadro.
+- **Para T22c:** las tomas de la repisa siguen a `tabla-repisa` (su `centro`) y a `palo-repisa`, así que bajar la tabla no las rompe. Lo suyo ya está en `claude/t22c-cocina`: `LUGAR_DE`, la tabla a z = 116 y la olla grande (`olla-4`), en (8, −30), hacia el medio de la mesa y la pata 2. Aquí decía la pata 4, y estaba mal: hacia la 4 está `olla-2`. Con su tapa mide 49,6 d, y no 26 como la de la página, así que las tomas de la carga, la esquina y la repisa de lejos se corrigieron.
 
 **Las huellas que cambian al integrar:**
 
@@ -107,7 +107,7 @@ Probar con cuerda once frases. No detienen nada: si una no se cumple, se cambia 
 
 `nudos/planos.py`, `nudos/montaje.py`, `nudos/guion.py`, `nudos/armado.py` y `nudos/apoyo.py` no están en ninguna de esas huellas: corregir un plano o una toma solo vuelve a dibujar los cuadros que cambian.
 
-**El ensayo de la integración** (30 nov), con `main` (532f02a) y `claude/t21e-codigo` (584fded), en la rama local `claude/mas-presencia-ensayo` (f786a73; no se sube ni se integra, y T21e sigue moviéndose). Pasan 402 pruebas de 13 archivos, más las nueve de `test_falla.py` y `test_repisa.py` que no usan el motor. No corrieron las que construyen modelos ni las del motor.
+**El ensayo de la integración** (30 nov), con `main`, `claude/t21e-codigo` (29bc2b8) y `claude/t22c-cocina`, en la rama local `claude/mas-presencia-ensayo` (no se sube ni se integra). Con T21e en 584fded pasaron 402 pruebas de 13 archivos; con 29bc2b8 y la cocina, 275 de 276 de los diez que comparten. No corrieron las que construyen modelos ni las del motor.
 - **Lo que choca en git,** solo una línea de `nudos/video.py`, en `practica`: la huella. Se queda con las dos cosas:
 
   ```python
@@ -115,16 +115,18 @@ Probar con cuerda once frases. No detienen nada: si una no se cumple, se cambia 
                    *([_codigo("nudos/repisa.py")] if repisa else []))
   ```
 - **Lo que git no ve y hay que arreglar:**
-  - `tests/test_guion.py`, `test_cada_error_lleva_su_falla`: exige la falla de todos los errores y usa el título viejo del amarre. Ya falla en la rama de T21e. Se arregla con `o.falla or o.uso == "ninguno"`, quitando el `uso` en vez de la `falla` del primero de `otros`, y con «Los ahorcados por encima del palo de arriba».
-  - `docs/formato-spec.md`: la entrada v1.16 solo decía lo de la voz. Se le agrega lo de T21e: `error.terminado`, los usos `empujar`, `levantar-de-una-punta` y `ninguno`, `variante` en `otros` y la variante `floja`, que tampoco estaba en la fila de `variante`.
+  - `tests/test_practica.py`, `test_la_olla_grande_va_de_ultima` (de T21e): agrega su propia olla grande a la cocina, que ahora ya trae `olla-4`. Es la prueba que falla: se arregla quitando `olla-4` de la lista antes de agregar la suya, o esperando las dos al final.
+  - `docs/formato-spec.md`: la entrada v1.16 solo dice lo de la voz. Se le agrega lo de T21e: `error.terminado`, los usos `empujar`, `levantar-de-una-punta` y `ninguno`, `variante` en `otros` y la variante `floja`.
   - `error.terminado` dice v1.15 en el formato y en dos comentarios de `nudos/spec.py`, pero la v1.15 se aprobó el 28 nov sin él: es de la v1.16.
-- **Lo que arreglé en mi rama al ensayar:** los planos de la repisa terminaban en «olla-3», y el peso de la última cosa entra después, en «quieta»: nunca se habría visto. Ahora siguen hasta ahí, y el plano del reel dura 8,1 s en vez de 6, para que todo quede quieto 2 s.
-- **Lo que calza sin tocar nada:** las fases de `repisa.tiempos`, sus movimientos y las tres llegadas del sonido; la voz de los pilotos; y `voz_por_ideas.py` sobre las cuatro especificaciones que cambia T21e.
+- **Lo que arreglé en mi rama al ensayar:**
+  - los planos de la repisa terminaban en «olla-3», y el peso de la última cosa entra después, en «quieta»: nunca se habría visto. Ahora siguen hasta ahí, y el plano del reel dura 8,1 s en vez de 6, para que todo quede quieto 2 s;
+  - en el reel de la mesa, la olla grande se apoyaba 0,1 s antes del corte: el plano de lejos dura 6,4 s en vez de 4,4;
+  - la olla grande no cabía en la carga ni en la esquina, y se asomaba en la repisa de lejos.
+- **Lo que calza sin tocar nada:** las fases de `repisa.tiempos` y de `armar_mesa`, sus movimientos y las siete llegadas del sonido (la grande suena a grande); la voz de los pilotos; y `voz_por_ideas.py` sobre las cuatro especificaciones que cambia T21e.
 - **Lo que queda raro, y es de T21e o de T22b:**
-  - el formato nombra `nudos/fallas.py`, que todavía no existe, y `cambio: lejos` ya no lo usa nadie;
+  - `cambio: lejos` ya no lo usa nadie;
   - `empujar` reemplaza a `empujar-el-palo` y `correr-el-palo`: quitar un valor es un cambio incompatible según el propio formato, pero ninguna especificación llegó a usarlos. Conviene decirlo en la entrada (en el ensayo está dicho);
-  - el montaje todavía no arma `uso: ninguno` ni la `variante` de `otros` (la ✗ quieta): los errores de los amarres y de la eslinga siguen con su hueco, porque `video.USOS_DEL_MOTOR` solo tiene `tirar-del-firme`;
-  - la fase «ollas» sigue en 1,5 s.
+  - el montaje todavía no arma `uso: ninguno` ni la `variante` de `otros` (la ✗ quieta).
 
 ## Diseño
 
