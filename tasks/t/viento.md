@@ -8,32 +8,30 @@ Empieza con el toldo del as de guía, y se hace para que sirva en las demás esc
 
 ## Estado
 
-**El diseño está aprobado y programado (30 nov), en `claude/viento-codigo`, sobre `claude/t22b-errores` (09b1b8e).** Gabriel: «Apruebo el viento con sus 5 recomendaciones y apruebo la descarga de las 3 librerias». Con el motor de verdad, la escena entera, desde el nudo atado, da **0 fallas**: nada se atraviesa; la cuerda, 0 picos y 0 temblores, y 0 brincos en lo que se mira de cerca; la lona, 0 picos y 0 temblores al colocarla, al tensarla y en los 15 s de viento; las esquinas de los lados, a 1,1 m, con las cuerdas a 75 y 70 cm de la tierra, como las aprobó.
+**El diseño está aprobado y programado (30 nov), en `claude/viento-codigo`, sobre `claude/t22b-errores`.** Gabriel: «Apruebo el viento con sus 5 recomendaciones y apruebo la descarga de las 3 librerias». Con el motor de verdad, la escena entera, desde el nudo atado, da **0 fallas**: nada se atraviesa; la cuerda, 0 picos y 0 temblores, y 0 brincos en lo que se mira de cerca; la lona, 0 picos y 0 temblores al colocarla, al tensarla y en los 15 s de viento; las esquinas de los lados, a 1,1 m, con las cuerdas a 75 y 70 cm de la tierra, como las aprobó.
 
-**Atada desde cero** (30 nov, 5:53; los pasos, el nudo y el viento, en una sola corrida de 55,7 min con Blender al lado): 4409 cuadros, 0 fallas, y los mismos que la pieza armada por partes: los pasos, iguales, y lo demás, a 0,0002 d como mucho. Está en `D:\nudos\viento\desde-cero\as-de-guia\practica`, con su huella (0d140a34c8d20115): `video.practica` la toma como guardada mientras no cambie el código del toldo ni el del atado.
-
-La utilería la dibuja la sesión de «más presencia» (`claude/t22c-viento`). Falta la previa entera y la comparación con las tres librerías. El sonido del viento en la lona ya lo eligió Gabriel (el 4 bajo) y está programado en `claude/viento-sonido` (abajo, en «El sonido»).
+Falta que la utilería la dibuje (la cumbrera y los lados en cada cuadro, el tensor que gira), y después la previa entera, la comparación con las tres librerías y el sonido del viento en la lona.
 
 ## Para la próxima sesión
 
 - **El código:** `nudos/fisica/viento.py`, `nudos/fisica/conjunto.py`, `nudos/fisica/tela.py` y `nudos/toldo.py`. Qué entrega, en «Lo que entrega `Practica`».
 - **No se tocó** `acoplado.py`, `cuerpos.py` ni `fallas.py` (la huella de los errores con cuerpos), ni nada del cierre de `nudos.animar`: `video.codigo_atar()` con `NUDOS_MOTOR=1` sigue empezando con `c5136b35a48689c9`. No cambies ninguno.
 - **Para probar una fase sin atar el nudo** (16 min): `D:\nudos\viento\codigo\corre_toldo.py` parte del nudo atado guardado, corre las fases que le pidas (`--fases peinar,tensar,…`) y guarda el estado de cada una; `mirar_fases.py` dice dónde están los brincos, y `dibujo.py` dibuja una hoja o un video por CPU.
-- **Las piezas, en el formato nuevo:** la atada desde cero (arriba; `desde_cero.py`) y la armada por partes, en `D:\nudos\viento\cuadros\as-de-guia\practica` (los pasos guardados, más la escena nueva; `juntar.py`). `comparar_piezas.py` y `cuanto_difieren.py` las ponen una al lado de la otra.
+- **Una pieza de verdad en el formato nuevo,** para dibujar mientras tanto: `D:\nudos\viento\cuadros\as-de-guia\practica` (los pasos guardados, más la escena nueva). La arma `juntar.py`.
 - **Las librerías:** Gabriel aprobó la descarga, y están en `D:\nudos\viento\paquetes`, sin instalar. La comparación va sola en la máquina, cuando avise la gestora. El nudo se queda en nuestro motor, y D11 sigue vigente.
 
 ## Qué falta
 
 1. Hecho: el diseño, sus pruebas y las previas (30 nov).
 2. Hecho: el código, con sus pruebas (30 nov). Va a `main` junto con T21e, el amarre flojo y «más presencia» (Gabriel, 29 nov: «No, todo junto»).
-3. **Lo que le toca a la utilería,** en «Lo que entrega `Practica`»: lo hace la sesión de «más presencia» (`claude/t22c-viento`).
-4. Hecho: el as de guía con su viento nuevo, atado desde cero (30 nov). Falta en la previa entera.
+3. **Lo que le toca a la utilería** (T22c, o la sesión de «más presencia»): abajo, en «Lo que entrega `Practica`».
+4. El as de guía con su viento nuevo, atado de verdad (`prueba-falla as-de-guia`, unos 50 min) y en la previa entera.
 5. La comparación con libuipc, Newton y OpenSimplex: la misma escena (una lona de 3 × 3 m sobre una cuerda tensa), con lo que mueve, la energía, si se atraviesa, si se repite, el tiempo y la memoria.
-6. Hecho: el sonido del viento en la lona, elegido y programado (30 nov), en `claude/viento-sonido`. Falta que Gabriel oiga el clip y que se integre.
+6. El sonido del viento en la lona: la página de escucha, con el motor de verdad.
 
 ## Qué espera a Gabriel
 
-Nada. Oyó el clip del sonido: «El 2» (30 nov), sin el crujido y sin el roce en los planos del viento. Del viento, nada: contestó las cinco el 30 nov: el viento va, sopla lo justo, la mano tira del chicote, la cumbrera cede y las cuerdas de los lados van más abajo.
+Nada. Contestó las cinco el 30 nov: el viento va, sopla lo justo, la mano tira del chicote, la cumbrera cede y las cuerdas de los lados van más abajo.
 
 ## Lo que entrega `Practica`
 
@@ -46,14 +44,13 @@ La pieza `aplicacion`, como la da `prueba_falla.cargar` (y `utileria.cargar_apli
 - **`prusiks`:** `{"a": nodo de X, "b": punto de la «cumbrera»}`, los nudos de los dos prusiks, los mismos en todos los cuadros. `prusik` sigue siendo el del ojal.
 - **`deformables["toldo"]`,** de 45 × 45 vértices.
 
-**A la utilería** le toca: la cumbrera desde `cuerdas`, cortada en el firme del tensor (x ≈ 310); el tensor del árbol B, que gira alrededor de (414,9; 0; 237) para seguirla (si no, se ve un quiebre de 3 a 4 d); los prusiks en sus puntos; y las cuerdas de los lados desde `cuerdas`, con sus vueltas a 94 y 87 d (hoy 132 y 125), también en el comedor quieto. Todo menos el tensor está dibujado en `D:\nudos\viento\previa_real.py` (`_trabajo`, unas 40 líneas). **Lo hace la sesión de «más presencia»** (`claude/t22c-viento`): no toca nada de aquí.
+**A la utilería** le toca: la cumbrera desde `cuerdas`, cortada en el firme del tensor (x ≈ 310); el tensor del árbol B, que gira alrededor de (414,9; 0; 237) para seguirla (si no, se ve un quiebre de 3 a 4 d); los prusiks en sus puntos; y las cuerdas de los lados desde `cuerdas`, con sus vueltas a 94 y 87 d (hoy 132 y 125), también en el comedor quieto. Todo menos el tensor está dibujado en `D:\nudos\viento\previa_real.py` (`_trabajo`, unas 40 líneas). **Lo puede hacer a la vez la sesión de «más presencia»:** no toca nada de aquí. Son unas 80 líneas en `utileria.py`, con su prueba.
 
 **A `planos.py`:** «peinar», en cámara rápida, entre el paso 7 y «tensar la cumbrera»; y sacar «quitar el apoyo» del plano «toldo», porque ahora va antes y no se mira. Las ráfagas, en 2,5, 5,1, 7,8, 10,9 y 13,5 s: una o dos para cada plano.
 
 ## Archivos y órdenes
 
 - **El código:** `nudos/fisica/viento.py` (el campo y el aire), `conjunto.py` (el Newton), `tela.py` (la lona) y `nudos/toldo.py` (la escena). Lo llaman `practica.en_el_arbol` y, por él, `video.practica` y `prueba-falla`.
-- **El sonido:** `nudos/rafagas.py`, con `tests/test_rafagas.py` (50 s).
 - **Las pruebas:** `tests/test_viento.py`, `test_conjunto.py`, `test_tela.py` y `test_toldo.py` (1 min entre las cuatro).
 - **La escena entera:** `python -m nudos prueba-falla as-de-guia`. `calidad` mide también la lona y las demás cuerdas de «En la práctica» (picos y temblores).
 - **Los prototipos del diseño,** en `D:\nudos\viento\` (`. entorno.sh` pone `PYTHONPATH` al worktree; cada script imprime `nudos.__file__`):
@@ -62,36 +59,6 @@ La pieza `aplicacion`, como la da `prueba_falla.cargar` (y `utileria.cargar_apli
   - `medir_corrida.py`, `cerca.py`, `cruces_nudo.py`, `donde.py`, `vida.py`, `cresta.py`, `asoma.py` y `atraviesa.py` (las medidas; `codigo\a_proto.py` les pasa una corrida nueva); `comprobar_t21e.py` (las de T21e) y `bloque_lona.py` (la lona en su suma de bloques, con `D:\nudos\viento\t21e`, una copia de su rama);
   - `previa_real.py` (las previas con la utilería y el material del video, con `render/blender/utileria.py` sin cambiarlo).
 - Lo de antes: los cuadros de `D:\nudos\cuadros\as-de-guia\practica\`.
-
-## El sonido
-
-**Gabriel eligió (30 nov, a ciegas entre cinco):** «Me gustó el 4 bajo, que sea sutil, pero el sonido del crujir de las cuerdas no, muy alto y continuo». El 4 es el viento en los árboles con las ráfagas del motor en su lugar, y debajo el roce de una camiseta según lo que se mueve la lona, a −30 LUFS.
-
-**El código,** en `claude/viento-sonido`, sobre `claude/integracion` (a1f80f5):
-
-- **`nudos/rafagas.py`:** `tramos(mo)` da los ratos con viento del video (con el cuadro del motor y la cámara de cada cuadro); `pista(n, tramos, voz)`, la capa: las ráfagas del campo del viento sobre la lona, por lado, y la rapidez de la lona por su normal. Solo en los planos con viento, a −30 LUFS donde no habla la voz, con las rampas del ambiente y bajando en el plano del nudo (−3 dB el aire, −6 la lona) y de lejos (−1 y −4). El reel la lleva también. `NUDOS_RAFAGAS=no` la apaga.
-- **`mezcla.pista(viento=…)`** la pone en su bus, y `Pista.viento` dice «puesto», «apagado» o por qué falta; `armado.hacer` lo escribe en el informe. Sin las grabaciones, el video se arma sin ella y lo dice.
-- **La cuerda no suena en esos planos** (`rafagas.CALLA`: el crujido y el roce): `armado.pista` los saca solo donde el motor muestra el viento. Lo demás suena igual que antes, muestra por muestra (con el montaje de verdad: en el video, 160,4 a 175,5 s, se quitan 5 sonidos; en el reel, 38,4 a 45 s, 4).
-- **`montaje.Plano.clave`** (nuevo, al final y con valor por omisión) lleva la clave de su plano de `planos.py`: de ahí salen los niveles.
-- **Las grabaciones** son 3 (los árboles y las dos camisetas), en `recursos/sonidos/` de A: (fuera de git), con su huella y su licencia en `config/recursos.yaml`: `viento_en_los_arboles.wav` (Epic Stock Media, 86,5 MB) y `camiseta_24.wav` y `camiseta_29.wav` (InMotionAudio). Nada de Sonniss entró a git ni pasó por un modelo.
-
-**Lo que oyó, y por qué el código es así** (medido):
-
-- **El crujir «muy alto y continuo» eran dos cosas.** El crujido (`foley.CRUJIDO`) suena el 4 % del rato, pero fuerte: −26,6 LUFS en el plano del nudo, con picos a −10 dBFS. Lo que sonaba sin parar, el 85 % del rato y en los tres planos, es el roce (−32,7 a −34,5 LUFS). Por eso callan los dos.
-- **La tercera capa del 4** (golpes de tela, a −12 dB) no va: cambia la mezcla entera 0,03 dB (0,18 en el peor momento de 50 ms) y pedía cuatro grabaciones más.
-- **El nivel:** con el código, el viento da −29,9 LUFS donde no habla la voz y la página, −30,0; con el ambiente, −27,0 y −27,1. Por plano, a 0,1 dB; cada 100 ms, correlación 0,9996; de 250 Hz a 4 kHz, el mismo color (±0,1 dB). El máster hace una segunda vuelta que sube todo 1 dB, y sin cuidarlo el viento quedaba arriba de lo que oyó: `_master` lo mide y el viento se pone después.
-- **Con el ambiente en toda la escena** (no solo en el rato), este da −30,0 a −30,3 LUFS en el viento, y −29,9 en la página: sumados no quedan por encima.
-- **La voz** queda 18 dB por encima o más, en el peor momento de cada frase.
-
-**Qué huellas cambian:** ninguna. `codigo_atar` sigue en c5136b35a48689c9 y `codigo_practica` del toldo, de la mesa y de la repisa, igual; también `CODIGO_RENDER`, `CODIGO_FALLAS`, `CODIGO_PRACTICA` de armado y los cierres de `nudos.animar`, `construir`, `fallas` y `girado`. Solo cambia la mezcla: no se vuelve a dibujar ni a atar nada.
-
-**Las pruebas:** `tests/test_rafagas.py` (32), y 20 formas de dañar el código, que las detectan todas. Con `test_ambiente`, `test_mezcla`, `test_apoyo`, `test_color`, `test_planos`, `test_audio`, `test_cache` y `test_montaje`, 239 pasan. Unida con `claude/integracion` en 913ad66 (el campamento), sin conflictos y con las pruebas pasando: las entradas del registro van en el grupo de los sonidos, y las del pasto, al final.
-
-**Para la gestora, al integrar:** en `docs/comandos.md`, al lado de `NUDOS_AMBIENTE=no`, va `NUDOS_RAFAGAS=no`. Los demás planos de «En la práctica» siguen con el crujido y el roce de antes hasta que Gabriel diga.
-
-**El clip:** `D:\nudos\viento\paginas\viento-el-4.html`, con `armado.pista` y la pieza atada desde cero; y los dos videos sueltos, `viento-4-como-lo-oiste.mp4` y `viento-4-nuevo.mp4`. Se quedan en D:.
-
-**La página de escucha** (30 nov): `D:\nudos\viento\paginas\viento-en-la-lona.html`, con sus guiones en `D:\nudos\viento\sonido` (`senales.py`, `sintesis.py`, `grabado.py`, `mezclar.py`, `base.py`, `dibujar.py`, `revisar.py`, `sincronia.py`, `distintas.py`). Cinco versiones a ciegas y una sin nada, en la escena de verdad (14,6 s). De ahí: `que_lleva_el_4.py` (cuánto pesa cada capa y qué suena de la cuerda), `sin_los_golpes.py` (la tercera capa), `comparar_codigo.py` (el código contra la página), `montaje_real.py` (el montaje del video y del reel), `clip.py` y `mutaciones.py`.
 
 ## Las previas
 
@@ -187,7 +154,7 @@ Cada fenómeno, contra su fórmula. Están en el repositorio, con telas chicas (
 
 ### Lo que cuesta
 
-- **El motor,** con Blender dibujando al lado (con la máquina libre, el viento fueron 16 min): peinar, 44 s; tensar, 66 s; quitar el apoyo, 73 s; levantar y extender la lona, 1,7 min; bajarla, 2,9 min; tensarla, 3,4 min; y el viento, 23,5 min. Con el atado, «En la práctica» entera son 55,7 min con Blender al lado (el atado, 25,6; solo en la máquina, 16); antes eran 51.
+- **El motor,** con Blender dibujando al lado (con la máquina libre, el viento fueron 16 min): peinar, 44 s; tensar, 66 s; quitar el apoyo, 73 s; levantar y extender la lona, 1,7 min; bajarla, 2,9 min; tensarla, 3,4 min; y el viento, 23,5 min. Con el atado (16 min), «En la práctica» queda en unos 51 min; antes eran 51.
 - **El render:** casi lo mismo por cuadro. Cada segundo de más ya estaba contado en «más presencia».
 - **El disco:** la lona pasa de 961 a 2025 vértices; la pieza guardada, comprimida, pesa 102 MB.
 
@@ -202,7 +169,7 @@ Cada fenómeno, contra su fórmula. Están en el repositorio, con telas chicas (
 ### Qué huellas cambia
 
 - **Los 36 modelos y el atado del video: no cambian.** En la huella de los modelos entran 28 módulos (`cache.cierre("nudos.construir")`), y de `fisica/`, solo siete: `asentar`, `contacto`, `integrador`, `manos`, `materiales`, `solidos` y `varilla`. En la del atado entran además `atar`, `calidad` y `usar`. No se tocó ninguno de los diez. Los errores con cuerpos (`video.CODIGO_FALLAS`), tampoco.
-- **«En la práctica»:** la huella del toldo es `video.CODIGO_TOLDO` (practica, diagnostico, toldo, tela, viento, conjunto y acoplado), y la de la mesa y la repisa, `CODIGO_PRACTICA` (practica, utileria y diagnostico): **cambiar el viento no vuelve a atar la mesa ni la repisa, y cambiar la utilería no vuelve a atar el toldo** (56 min; su motor no la usa, y hay una prueba de eso). Esta vez la mesa y la repisa sí, porque `practica.py` cambió.
+- **«En la práctica»:** la del toldo suma `video.CODIGO_TOLDO` (toldo, tela, viento, conjunto y acoplado), y `CODIGO_PRACTICA` queda en lo común: **cambiar el viento no vuelve a atar la mesa ni la repisa.** Esta vez sí, porque `practica.py` cambió. `tests/test_planos.py` comprueba esa huella: se le agregó lo del toldo.
 - **Las copias apretadas de la utilería** (`utileria._huella_apretado`, que lee todo `nudos/fisica/*.py`): las cuatro se vuelven a construir.
 - **Los cuadros dibujados de «En la práctica»** (`armado.CODIGO_PRACTICA`), cuando cambie `utileria.py`.
 
