@@ -311,6 +311,19 @@ def _puntos_a_encuadrar(modelo, nombre: str, p: dict) -> np.ndarray:
     return np.vstack([pts, c - r * np.array([1.0, 1.0, 0.0]), c + r * np.array([1.0, 1.0, 0.0])])
 
 
+_MALLAS: dict[str, list] = {}
+
+
+def _anfitrion(modelo) -> list[dict]:
+    """Las mallas del anfitrión del nudo (los palos, el tablón), para dibujarlas en su previa."""
+    from .prueba_atar import mallas_anfitrion
+    if modelo.spec.anfitrion is None:
+        return []
+    if modelo.spec.slug not in _MALLAS:
+        _MALLAS[modelo.spec.slug] = mallas_anfitrion(modelo)
+    return _MALLAS[modelo.spec.slug]
+
+
 def previa(modelo, nombre: str, p: dict, destino: Path, aviso=print) -> Path:
     """La previa de una pieza en 960 × 540, dibujada con el aspecto de los videos."""
     from .video import FORMATOS, POLAR, AZ, Cuadro, dibujar, toma
@@ -324,7 +337,7 @@ def previa(modelo, nombre: str, p: dict, destino: Path, aviso=print) -> Path:
     camara = toma(caja, POLAR, AZ, asp, F["area"])
     foco = (lo + hi) / 2
     foco[2] = 0.5
-    mallas = p.get("utileria") or []
+    mallas = p.get("utileria") or _anfitrion(modelo)
     res = tuple(p["resaltado"]) if p.get("resaltado") else None
     orden = _secuencia(nombre, p, fps)
     vis = p.get("visible")
@@ -620,10 +633,14 @@ def previa_falla(spec, p: dict, destino: Path, nombre: str, aviso=print) -> Path
 # --------------------------------------------------------------------------
 def _modelo_de(slug: str, ps: dict):
     """Lo que las previas usan del modelo, sin construirlo: la especificación y el largo de los
-    tramos de la cuerda del video (el de los cuadros del error)."""
+    tramos de la cuerda del video (el de los cuadros del error). Con anfitrión, el modelo entero (del
+    caché), que hace falta para dibujarlo."""
     import types
 
     from .spec import cargar as cargar_spec
+    if cargar_spec(slug).anfitrion is not None:
+        from .prueba_blender import construir_pilotos
+        return construir_pilotos((slug,))[slug]
     X = np.asarray(ps["error"]["X"][0], float)
     h = float(np.mean(np.linalg.norm(np.diff(X, axis=0), axis=1)))
     return types.SimpleNamespace(spec=cargar_spec(slug), pasos=[types.SimpleNamespace(h=h)])
