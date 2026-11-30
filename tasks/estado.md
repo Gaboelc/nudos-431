@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 29 nov de 2026, 23:00. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 29 nov de 2026, 23:30. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. El motor (T21e), la utilería (T22c) y el video (T22b) tienen hecho el as de guía, y falta la eslinga y el amarre; todo lo aprobado está en `main`.
 
@@ -30,7 +30,8 @@ Al 29 nov de 2026, 23:00. Lo edita solo la gestora, y al cerrar lo pone al día,
 
 | Frente | Archivo | Sesión | Lo que lo bloquea |
 |---|---|---|---|
-| El motor: la repisa, el error de la eslinga y los cuerpos | `tasks/t/t21e.md` | Pesada, abierta: empieza por el diseño, sin correr el motor | Que Gabriel apruebe su diseño. La falla del amarre espera la prueba con la cuerda floja |
+| El motor: la repisa, el error de la eslinga y los cuerpos | `tasks/t/t21e.md` | Pesada, abierta: empieza por el diseño, sin correr el motor | Que Gabriel apruebe su diseño |
+| El amarre flojo, el error más común de los cuatro amarres | `tasks/t/amarre-flojo.md` | En la sesión de T21e | Su diseño, y que Gabriel lo apruebe |
 | «En la práctica» con más presencia: el diseño | `tasks/t/practica.md` | Liviana, abierta | Que Gabriel apruebe el diseño |
 | El campamento aclarado: los cuadros | `tasks/t/campamento.md` | Poco render, por abrir | Se abre cuando T21e se detenga con su diseño: usa la tarjeta |
 | El video completo | `tasks/t/t22b.md` | — | Espera a los tres de arriba |
@@ -50,6 +51,13 @@ La gestora: la que abrió Gabriel el 29 nov, 22:30.
 
 ## La fila de Gabriel (los primeros)
 
-1. Atar el amarre cuadrado con la cuerda floja: ¿el palo se corre o gira? (`tasks/t/t21e.md`, el punto 7)
+1. Cambiar la ubicación de los worktrees a `D:
+udos\worktrees` (Settings → Claude Code).
+2. Mirar si Google Drive está encendido: sin él, `entradas/` no se respalda.
 
-Cuando estén: el diseño de «más presencia», el de T21e y los cuadros del campamento aclarado. La fila entera está en `tasks/gabriel.md`.
+Cuando estén: el diseño de «más presencia», el de T21e, el del amarre flojo y los cuadros del campamento aclarado. La fila entera está en `tasks/gabriel.md`.
+
+## La mudanza a D:
+
+`build/` ya está en `D:
+udosuild`, con un enlace en A:. El venv se mueve cuando las sesiones se detengan. `.git`, `entradas/`, `recursos/` y `revision/` se quedan en A: (`docs/entorno.md`, «Google Drive»).

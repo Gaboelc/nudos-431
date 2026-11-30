@@ -24,6 +24,7 @@ Una línea por tarea: su estado y su archivo. El detalle va en cada archivo, y e
 - [ ] T22b El video completo de los tres pilotos: `tasks/t/t22b.md`
 - [ ] T22c La utilería de «En la práctica»: `tasks/t/t22c.md`
 - [ ] «En la práctica» con más presencia, en los 36: el diseño, sin empezar: `tasks/t/practica.md`
+- [ ] El amarre flojo, el error más común de los cuatro amarres, en la ficha y en el video: `tasks/t/amarre-flojo.md`
 - [ ] El campamento aclarado: los cuadros clave, sin empezar: `tasks/t/campamento.md`
 - [ ] T24, lo opcional: los pasos animados en el visor, si Gabriel lo quiere: `tasks/t/t24.md`
 - [ ] T19 Todos los nudos a la vez, y el punto de control de la fase 5: `tasks/t/t19.md`

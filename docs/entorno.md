@@ -17,7 +17,6 @@ El trabajo se hace desde la pestaña Code de la app de Claude, en la computadora
 
 - **Las imágenes de un mismo navegador salen idénticas;** entre Chrome y Edge pueden cambiar un poco. Una comparación píxel por píxel se hace con el mismo navegador antes y después. Sin `NUDOS_CHROME`, las pruebas que dibujan se saltan.
 - **`PYTHONUTF8=1`:** sin ella, en Windows, `construir` falla al final (el «≥» del resumen) si la salida va a un archivo o a una tubería. El modelo ya quedó guardado.
-- **Gabriel quiere todo en la carpeta de A:,** también el venv: uno en C: lo rechazó (10 nov).
 - **La configuración global de git** tiene el correo personal, y el repositorio es público: por eso el autor noreply va configurado en cada clon.
 
 ## Los procesos
@@ -41,6 +40,13 @@ El trabajo se hace desde la pestaña Code de la app de Claude, en la computadora
 ## Google Drive
 
 - **Google Drive respalda la unidad A: entera**, también `.git/` y `.venv/`. Si git no puede escribir un archivo porque Drive lo tiene abierto, se reintenta. Si el clon se daña, se vuelve a clonar desde GitHub: todo lo que importa está subido.
+- **Lo que va en D:, fuera de Drive** (Gabriel, 29 nov: «Mueve todo lo que tengas que mover al disco D:»):
+  - `build/` está en `D:
+udosuild`. En A: hay un enlace de carpeta (una junction), así que las rutas son las de siempre y git la sigue ignorando. Si falta: `New-Item -ItemType Junction -Path build -Target D:
+udosuild`.
+  - Los worktrees: Gabriel cambia su ubicación en la app (Settings → Claude Code).
+  - El venv, pendiente: se mueve igual, con las sesiones detenidas.
+- **Lo que se queda en A: y por qué:** `entradas/` y `revision/`, porque Drive es su único respaldo; `recursos/`, porque casi no cambia; y `.git`, porque con un enlace `git worktree list` da como carpeta principal la de D: (probado en una copia) y la app se confundiría. D: no tiene respaldo: ahí va solo lo que se vuelve a generar.
 
 ## El sitio
 

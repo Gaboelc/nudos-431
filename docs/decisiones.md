@@ -37,7 +37,7 @@ Gabriel lo revisó el 29: «el documento está bien». Lo que se agrega después
   - **Ballestrinque doble:** su entrada es la página del manual de la Tropa. Por lo que describe (la cuerda tira a lo largo del mástil), es el *rolling hitch*.
   - **El *tautline hitch* se llama «tensor ajustable»**, para no confundirlo con el tensor (*trucker's hitch*).
   - **El *mooring hitch* se llama «nudo de liberación rápida».** En el manual v0.1 era «nudo de amarre de liberación rápida»; se quitó «amarre» para no confundirlo con los amarres.
-- **El amarre cuadrado** (9): el cierre va en el palo de arriba; el ballestrinque de inicio, en un solo paso que remite a su ficha, y son 7 pasos; el error con imagen son los ahorcados por fuera (`ahorcados-por-fuera`), y sin imagen, no mantener la tensión.
+- **El amarre cuadrado** (9): el cierre va en el palo de arriba; el ballestrinque de inicio, en un solo paso que remite a su ficha, y son 7 pasos; no mantener la tensión es «muy común», y desde el 29 es el error con imagen (en «Motor»).
 - **El amarre diagonal** va en 7 pasos, como el cuadrado (17). El redondo y el trípode, con dos ahorcados y el error `sin-ahorcados` (16).
 - **Los amarres van tallados,** como el que Gabriel ató con paracord: las vueltas en bandas pegadas a los palos y los ahorcados apretándolas. «Así está bien, sigue» (28).
 - **Los ahorcados del amarre cuadrado** van por encima del firme y apilados: «la cuerda queda una encima de la otra, no al lado» (28). El firme, sin zigzag (29).
@@ -124,7 +124,7 @@ Gabriel lo revisó el 29: «el documento está bien». Lo que se agrega después
 - **La secuencia declarada manda:** si al asentar con el motor un paso cambia de secuencia, se corrige con la tensión o las manos, nunca cambiando la secuencia (23).
 - **La cuerda medida:** los datos de la cuerda salen de las que Gabriel midió y fotografió; aprobó la página el 25.
 - **El error en el video** (28): se ata, se marca con la ✗, se termina rápido y el nudo se usa hasta que falla. Después va el paso correcto, la ✓, y el bien hecho aguanta el mismo uso. Cada uno de los demás errores muestra su falla.
-- **El error del amarre cuadrado (29):** el video muestra la falla con la cuerda floja (`floja`), que el motor puede hacer con física, en vez de los ahorcados por encima. La ficha no cambia: su `error` sigue siendo `ahorcados-por-fuera`. En el video, ese error va con la ✗ y su paso correcto, sin la escena de usarlo hasta que falla. `empujar-el-palo` con los ahorcados por encima ya no hace falta. La sesión de T21e propone la forma exacta, y Gabriel la aprueba. Sin respuesta todavía: si, con la cuerda floja, el palo se corre o gira.
+- **El amarre flojo es el error más común de los cuatro amarres (29),** en la ficha y en el video: «Quiero que esa misma falla de hacer los amarres flojos sea el error más común de todos». El error con imagen de hoy (los ahorcados por fuera en el cuadrado y el diagonal, sin ahorcados en el redondo y el trípode) pasa a «otro error común». Con cuerda real, con el amarre flojo el palo «Gira y también se corre»; las fotos están en `entradas/amarre-cuadrado/fallas/`. Reemplaza lo que había decidido unas horas antes (que la ficha no cambiaba). El diseño lo propone la sesión, y Gabriel lo aprueba (`tasks/t/amarre-flojo.md`). `empujar-el-palo` con los ahorcados por encima ya no hace falta.
 - **La eslinga de andamio (29),** con cuerda real y fotos en `entradas/eslinga-de-andamio/fallas/`:
   - con el seno por debajo: «Giró y se zafó». Las fotos sirven para el trazado de `error.terminado`;
   - «Sola falla, lejos no»: `sola` se muestra con su falla. `lejos` no lleva escena de falla, y la sesión propone si sale de `otros` o si se muestra sin falla.
@@ -149,6 +149,7 @@ Gabriel lo revisó el 29: «el documento está bien». Lo que se agrega después
   - no contesta las preguntas de las sesiones: siempre se las trae en una línea, con una recomendación basada en este archivo. «siempre preguntame pero dame una recomendación basada en ese documento»;
   - los puntos de control se le presentan como «para pasarlo, tienes que ver o hacer X, aquí»;
   - antes de mandar a dibujar algo que cambia una huella, junta los demás cambios que vuelven a dibujar lo mismo.
+- **Lo pesado, en D:** «Mueve todo lo que tengas que mover al disco D:» (29), por los problemas con Google Drive. Reemplaza lo del 10, que el venv se quedara en A:.
 - **El tablero** es una página privada en Claude, que se vuelve a publicar cada vez que cambia `tasks/estado.md` (29).
 - **Los archivos se separan por el ritmo con que cambian:** el plan, las tareas, las decisiones, el estado y el historial (29).
 - **La memoria** del proyecto no repite lo que ya está en git o en la skill `/gestora`: «Acepto tu recomendacion» (29).
