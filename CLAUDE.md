@@ -40,6 +40,6 @@ Desde la raíz, con `.venv/Scripts/python` (en un worktree, el de A:, desde la r
 
 - **Al empezar:** `git pull` en A:. **Al terminar:** commit y `git push`. Los commits van con el autor `Gabriel León <29740351+Gaboelc@users.noreply.github.com>`, ya configurado en el clon. Nada de force push.
 - **Una sola sesión a la vez trabaja en la carpeta de A:.** Las demás, en su worktree; sus cambios llegan a `main` con un rebase y un avance directo.
-- **Una sola sesión pesada a la vez** (el motor, Blender, un render o la suite): antes de una corrida larga, mira `Get-Process blender` y los `python` que gastan CPU. Si ya corre otra, espera o pregunta.
+- **Una corrida pesada en el procesador (el motor) y otra en la tarjeta (Blender) a la vez,** nunca dos en lo mismo. Van solas la suite entera, los videos en 4K y la que use las dos cosas. La ventana la da la gestora. Antes de una corrida larga, mira `Get-Process blender` y los `python` que gastan CPU; si lo que necesitas está ocupado, espera o pregunta.
 - **Modelos:** la gestora va siempre con Opus (Gabriel, 29 nov). El diseño y el código de plantillas, anfitriones y motor, con el modelo grande. Los borradores sin código nuevo, con esfuerzo medio. Lo que solo lee, construye o compara, con uno más barato.
 - **Menos sesiones encadenadas:** una tarea corta, o una que sigue a lo que ya tienes en contexto, se hace en esa misma sesión.
