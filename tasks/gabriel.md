@@ -4,7 +4,9 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-Nada por ahora.
+1. **El chicote que cae de golpe en el plano del toldo** (154,1 s): el video espera con el chicote sostenido y en el cuadro siguiente ya cuelga, 86 píxeles de 4K, porque «quitar el apoyo» no se muestra. ¿Se arregla?
+   - Recomendación: sí, con una línea en `planos.py` (que el plano espere con el chicote ya colgando). No se vuelve a atar nada, la duración no cambia y hay que tocar una prueba. El 2046, que pasa el límite por un 1 %, se queda como está.
+   - Destraba: la previa del as de guía.
 
 ## Cuando estén
 
