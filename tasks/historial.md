@@ -65,3 +65,4 @@ Los comentarios del código y de las especificaciones que dicen `tasks/historial
 - `lista-hasta-22-nov.md`: la lista de tareas tal como estaba el 22 nov
 - `lista-hasta-29-nov.md`: la lista de tareas tal como estaba el 29 nov, antes de separar los archivos
 - `tokens.md`: gastar menos tokens, en tres partes (15, 22 y 29 nov)
+- `sesiones.md`: las sesiones de cada etapa, con su rama y su resultado

@@ -1,169 +1,39 @@
 # Tareas: Libro de nudos del Grupo 431
 
-Lo pendiente. El detalle de cada tarea está en `tasks/plan.md`; lo cerrado, con sus fechas, ramas y commits, en `tasks/historial.md`. El estado de cada nudo lo da `python -m nudos estado`.
+Una línea por tarea: su estado y su archivo. El detalle va en cada archivo, y el estado de cada nudo lo da `python -m nudos estado`. Lo edita solo la gestora. La lista con todo su detalle, tal como estaba el 29 nov, está en `tasks/historial/lista-hasta-29-nov.md`.
 
 ## Decisiones previas
 
-- [x] D1 Postura de seguridad: ningún nudo sostiene, sube ni baja personas en actividades; la práctica con personas solo con instructor y equipo certificados
-- [x] D2 Carta, resorte e imprenta (consecuencias en el plan)
-- [ ] D3 Leyenda de los símbolos ✓, + y ★ de la Tropa (antes de T12)
-- [x] D4 GitHub Pages en la cuenta personal (`Gaboelc`), repositorio público
-- [x] D5 Se trabaja desde la app de Claude con la computadora vinculada
-- [ ] D8 Especificaciones de la imprenta: sangrado, color y formato (antes de T13)
-- [x] D10 Las fichas y los videos se renderizan en Blender; la compra del paquete no hace falta (24 nov)
-- [x] D11 El motor usa `ipctk` con `numpy` y `scipy` (24 nov)
+- [x] D1, D2, D4, D5, D9, D10 y D11, en `docs/decisiones.md`
+- [ ] D3 (la leyenda ✓, + y ★, antes de T12), D7 y D8 (la imprenta, antes de T13): `tasks/t/fase-6.md`
 
-## Pendientes de Gabriel
+## Fases 1 a 4
 
-- [ ] Revisar el texto de las fichas de T5 (ballestrinque), T6 (vuelta de escota) y T6b (los tres nudos de T6b)
-- [ ] Decidir si el visor anima en 3D los pasos con los cuadros del motor, para girar el nudo mientras se ata (lo opcional de T24, después de T21; cambia la lista de tipos del sitio, decisión 7)
-- [ ] Confirmar los números ABOK: el simple (46), el arnés de hombre (153), la silla de bombero (1100), el rizo (1402), el pescador (1414), el pescador doble (294), el constrictor (la sesión puso 1249 y la fuente dice 1188), el adujado (3089) y los amarres redondo y trípode, que quedaron sin número
-- [ ] El paso de preparar del ocho (abierto desde el punto de control de la tanda 1)
-- [ ] Filtro 2 de todos los nudos: alguien que nunca lo ha hecho lo ata solo con la ficha impresa (en pausa desde el 9 nov); se registra en cada especificación
+- [x] T1 a T7c, T9 y T10, con sus puntos de control: `tasks/historial/`
+- [x] Las tandas 1 a 5: los 36 nudos en el sitio y en `cuerda-ok`; a todos les falta el filtro 2, en pausa
+- [ ] T8 La cabeza de turco: falta el paso del anillo. Gabriel la deja para el final: `tasks/t/t8.md`
 
-## Fases 1 a 3
+## Fase 5: Blender, el motor y los videos
 
-- [x] T1 a T7c y T9 a T10, con los puntos de control 1, A, 2, B y C
-- [ ] T8 Cabeza de turco (provisional; Gabriel la deja para el final del plan)
-  - [x] Al volver: Gabriel trajo un método plano; la propuesta está en el plan (T8 con el método plano)
-  - [x] Gabriel aprueba el diseño plano y responde sus preguntas (23 nov)
-  - [x] Borrador de los pasos 1 a 5 con la skill `nudo-nuevo` (esfuerzo medio); Gabriel lo aprueba (23 nov) y pasa a `modelado`
-  - [ ] El paso del anillo, el terminado sin apretar y el borrado de la plantilla y el tubo, con `referencia` y `comparar`
-  - [ ] Error construido y `specs/cabeza-de-turco.yaml` con el texto de la ficha; la ficha cabe (hecho con los pasos 1 a 5; falta comprobarlo con el anillo)
-  - [x] Gabriel revisa el texto de la ficha (23 nov, con los pasos 1 a 5)
-  - [x] Filtro 1 de los pasos 1 a 5, con la ficha de e1a2f47 (23 nov). Cuando entre el paso del anillo, Gabriel lo ata y se anota otra vez
-  - [x] Registrar el filtro 1 y publicar el sitio con la cabeza de turco en `publicados.txt` (23 nov, con los pasos 1 a 5)
-
-## Fase 4: producción de los 30 nudos restantes
-
-Las tandas 1 a 5 están en el sitio, en `cuerda-ok` y con el filtro 1 (35 nudos con el as de guía, el ballestrinque, la vuelta de escota y el amarre cuadrado del piloto). A todos les falta el filtro 2.
-
-
-## Fase 5: render en Blender, motor de física y videos (propuesta del 23 nov)
-
-El orden lo eligió Gabriel el 23 nov: primero las dos pruebas de concepto, en ramas que no entran a `main`; con las dos aprobadas, la implementación, probada con los nudos piloto; y al final todos los nudos a la vez, sin tandas.
-
-- [x] T14a y T14b, las pruebas de concepto del motor y del render y el video, con los puntos de control D y E (24 nov)
-- [x] T15 Motor de física de la cuerda (XL) (24 al 28 nov): la pila (T15a), la varilla (T15b), el contacto y el roce (T15c), asentar y apretar dentro de `construir` (T15d), la cuerda medida y los amarres tallados (T15e), el motor en cualquier nudo y anfitrión (T15f) y la sección aplastada y la torsión en el render (T15g, con T16). El diseño, su «Cómo se hizo» y lo que decía esta lista de cada subtarea, en el historial
-- [x] T16 Las fichas se renderizan en Blender, probado con los pilotos (M) (25 nov): Gabriel aprobó `build/blender/prueba.pdf`. El detalle, con lo que decía esta lista, en el historial
-- [x] T17 Animación entre pasos con el modo «atar» del motor, con el as de guía y el amarre cuadrado de piloto (L) (25 nov): Gabriel aprobó los videos de prueba. El detalle, con lo que decía esta lista, en el historial
-- [ ] T18 Videos: horizontal en 4K a 60 fps y 68 Mbps (YouTube, y una copia en 1080p en el visor) y vertical en 1080 × 1920 a 60 fps (Instagram), con los pilotos (M)
-  - [x] Diseño en el plan, con el costo de render medido (25 nov)
-  - [x] Punto de control: Gabriel aprobó el diseño y respondió sus cuatro preguntas (25 nov)
-  - [x] `python -m nudos video` con los dos pilotos: las previas, con el audio (26 nov)
-  - [x] Punto de control: Gabriel aprobó las previas corregidas (punta cerrada, remate sin codo, sin brincos al recoger) y el audio (26 nov)
-  - [x] Pulir a fondo el render en Blender y el motor de física: Gabriel lo discutió el 26 nov y salió el pulido a fondo (T20 a T24, abajo)
-  - [ ] Los pilotos en 4K y su video en el visor pasan a T22, con el aspecto y la estructura nuevos. Quedan sin efecto el render de los pilotos con el código de hoy y la medida del umbral 0,01 contra el 0,03
-  - [x] Quitar el modo video viejo de `render/blender/escena.py` (en T20b, 26 nov)
-- [ ] **El pulido a fondo** (propuesta del 26 nov, aprobada el mismo día; el diseño está en el plan)
-  - [x] T20 El aspecto (26 al 28 nov): la cuerda real en el estudio (el paso a paso y los errores) y en el campamento J&E Gray 02 (la apertura, la aplicación y el cierre), con la trenza en la geometría, el foco que sigue la acción y el desenfoque de movimiento (`nudos/aspecto.py`, `render/blender/video.py`). Los videos van a 60 fps con EEVEE a 32 muestras: unos 3,4 s por cuadro de 4K y unos 11 días para los 36. Las fichas siguen en Cycles y no cambian (T20c no hizo falta). Gabriel aprobó la prueba de 10 s en 4K con EEVEE (28 nov). El detalle, en el historial
-  - [ ] T21 El motor al atar: largo fijo, manos que agarran y gravedad en lo que cuelga (XL; la sesión del plan)
-    - [x] T21a Medir el movimiento de hoy: `python -m nudos calidad` (`nudos/fisica/calidad.py`), con la medida de los dos pilotos en el plan (26 nov)
-    - [x] Punto de control: Gabriel aprobó el diseño de T21, con la medida y la meta (27 nov)
-    - [x] T21b Las poses de video y el largo fijo (`animar.poses_video`, 27 nov)
-    - [x] T21c La guía nueva con el as de guía (27 nov): la mano que agarra, lo suelto con su peso, el tiempo de quinto grado y una manera de atar por paso: la gaza pequeña volteando una bolsa (2), la mano que acerca el chicote (3), la cinta (4 y 7), el barrido (5) y el lazo (6); la cuerda de más espera en una bolsa dentro del nudo. La previa dura 40,5 s, sin brincos, picos ni temblores, con 12 paradas en seco de la punta, y la prueba de 10 s en 4K es del paso 4. El detalle está en «Cómo se hizo T21b y T21c» del plan
-      - [x] Punto de control: Gabriel aprobó la previa y la prueba en 4K (27 nov). Antes pidió que la cuerda de más no subiera en diagonal en el paso 3 y que la cola no se enrollara en el paso 5, y le encantó el paso 4, con la cámara que se aleja y la gaza que se recoge
-    - [x] T21d El amarre cuadrado con largo fijo (27 y 28 nov): la madeja no pasa por debajo del palo de abajo, que descansa sobre la cuerda en la mesa, así que la cuerda sale de la mano (Gabriel, 27 nov). La mano la tiende quieta donde la dibuja el paso, lo que falta espera sin verse donde va a quedar, y la cuerda tiene siempre 2314 nodos. La previa dura 50 s, sin brincos, picos ni temblores y con el largo a 0,36 %, y la prueba de 10 s en 4K es del paso 4, las dos con EEVEE. Las fichas no cambian. El detalle está en «Cómo se hizo T21d» del plan
-      - [x] Punto de control: Gabriel aprobó T21d (28 nov) y pidió los amarres tallados, como su foto (en T15e)
-    - [ ] T21e El error, la falla y la aplicación, con los tres pilotos (L; el diseño y el apunte para la próxima sesión, en el plan; lo cerrado, en el historial)
-      - [x] Hecho y en `main`, aprobado por Gabriel (28 y 29 nov): el as de guía entero (su error, su terminado con el error, su falla con el poste y «En la práctica» en el árbol con el toldo), la mesa del amarre cuadrado y el paso a paso de la eslinga con el largo fijo, en el mapa del tablón
-      - [ ] La repisa de la eslinga (su «En la práctica», en la cocina de T22c)
-        - [x] El diseño en el plan (29 nov): la tabla ya colgada, las anclas que tiran con el peso de la tabla y de las ollas, y la otra eslinga girada media vuelta
-        - [ ] Punto de control: Gabriel aprueba el diseño de la repisa, con sus tres decisiones
-      - [ ] El error de la eslinga: el trazado de su terminado con el error (`error.terminado`), que espera la foto de Gabriel
-      - [ ] Los cuerpos (`nudos/fisica/cuerpos.py`): las tres fallas de la eslinga y las dos del amarre
-      - [ ] El error del amarre tallado y sus fallas: esperan la prueba de Gabriel con cuerda real, que decide entre la física y el plan B
-      - [ ] El paso 7 del terminado con el error del as de guía dio un brinco en una corrida (388 d/s² en la punta) y ninguno en otra: el motor no da lo mismo dos veces en los tramos largos
-      - [ ] Punto de control: Gabriel revisa las previas de la eslinga y del amarre
-  - [ ] T22 El video completo: capítulos, guion, cámara, tarjetas, errores, aplicación y reel (L)
-    - [x] Borrador del guion hablado de los dos pilotos (`config/guion/`) y su prueba (`prueba-guion`), a pedido de Gabriel, para que la voz suene natural (27 nov)
-    - [x] Gabriel oyó el primer borrador: le gustó, pero la apertura sonaba a youtuber, no dice diminutivos ni «así», y los puntos suspensivos estiraban palabras. Segunda versión, con el estilo en el plan y las tomas sin titubeos (27 nov)
-    - [x] Gabriel no quiere comparaciones («como un ojo», el conejo): tercera versión, sin ellas (27 nov)
-    - [x] Gabriel aprobó el estilo del guion hablado con la tercera versión de los dos pilotos (27 nov): las reglas están en el plan, en el guion de T22a, y valen para los guiones de los 36 nudos
-    - [x] T22a El diseño en el plan, el guion de los tres pilotos en su especificación (formato v1.14), la hoja `guion <slug>` y la maqueta de las tarjetas (`prueba-tarjetas`) (27 nov)
-    - [x] Punto de control de T22a: Gabriel aprobó el diseño completo (28 nov)
-      - [x] Gabriel eligió las tres aplicaciones (el cabo de un toldo en un poste, la mesa del campamento y la repisa en la cocina) y que en ellas el nudo se tense y aguante (27 nov)
-      - [x] Gabriel decidió que la duración no limita: el video dura lo que haga falta para explicar bien, sin recortar escenas (27 nov)
-      - [x] Gabriel aprobó «En la práctica» de los 36 nudos, con siete cambios suyos y «tienda de campaña» en vez de «carpa», también en las fichas de la margarita, la media llave y dos cotes y el tensor ajustable (27 nov)
-      - [x] La tarjeta del paso sale y vuelve a entrar en cada paso, y el nombre «Grupo Guías y Scouts Huetares 431» con el logo del grupo van en la apertura, en el cierre y en la ficha (Gabriel, 28 nov)
-      - [x] Gabriel eligió la paleta «Huetares», la del logo del grupo, y no quiso el logo en la esquina (28 nov)
-      - [x] Gabriel aprobó el guion del as de guía (28 nov)
-      - [x] El cuadro quieto va en lo que necesitas, la seguridad y la pantalla final; los errores llevan una animación de lo que pasa cuando el nudo se hace mal (`falla`, Gabriel, 28 nov)
-    - [ ] T22b La implementación y la previa entera de los tres pilotos; punto de control (el apunte para la próxima sesión, en el plan; lo cerrado, en el historial)
-      - [x] Hecho y en `main`, aprobado por Gabriel (28 y 29 nov): los capítulos con el tiempo que marca la voz, la cámara continua y más quieta, las tarjetas de Edge, el reel, el `.srt`, los capítulos para YouTube, la pista y el armado por tramos; los palos de rollizo gris oscuro; el capítulo de errores del as de guía con el error atado, y «En la práctica» del as de guía con el árbol y el toldo
-      - [ ] En la rama `claude/amazing-sammet-1fc865`, sin integrar: «En la práctica» del amarre cuadrado (la mesa que se arma) y el atado de la eslinga en el video (`video.atar` deja pasar su cola de más)
-        - [ ] Punto de control: Gabriel aprueba la previa del amarre, con la mesa y los ahorcados nuevos (mandada el 29 nov)
-        - [ ] Punto de control: Gabriel aprueba la previa de la eslinga, con sus errores y su aplicación en hueco (29 nov)
-        - [ ] La suite entera y la rama a `main`
-      - [ ] El cambio de luz de la mesa que vio Gabriel (29 nov): la tierra del campamento se sombrea a sí misma en algunos cuadros. El arreglo, la tierra sin proyectar sombra (`visible_shadow` en `render/blender/utileria.py`), ya está en `main` (T22c, 29 nov, con el tensor y los prusiks): falta «En la práctica» de los dos pilotos otra vez (el detalle, en el plan)
-      - [ ] Gabriel decide si se suavizan los cortes entre el estudio y el campamento, que está a la sombra de los árboles (aclararlo o un fundido corto)
-      - [x] El sitio con la ficha nueva del amarre cuadrado: Gabriel lo pidió y se publicó el 29 nov desde b954e11 (`gh-pages` 1d24562), con los ahorcados por encima del firme y el firme sin zigzag; la página en línea, comprobada
-      - [ ] Los errores del amarre, de la eslinga y los demás errores (`otros`), cuando T21e los entregue; hoy van con su hueco
-      - [ ] La repisa de la eslinga en «En la práctica», cuando T21e la entregue y T22c la dibuje; hoy, su hueco
-      - [ ] La aplicación en el reel; hoy, su hueco
-      - [ ] «En la práctica» del as de guía otra vez, con las copias del prusik y del tensor de T22c, cuando estén
-      - [ ] Gabriel comprueba con cuerda real la falla de cada error de los tres pilotos, antes de dibujarla
-    - [ ] T22c La utilería de «En la práctica» de los 36 nudos: cómo se ve cada objeto de los 9 lugares, cómo se hace (en código en Blender, o con una textura o un modelo CC0 de Poly Haven), su escala, su forma para el motor de T21e y el orden (L, con el modelo grande). Lo que hace falta para seguir, en «En qué quedó» de T22c, en el plan
-      - [x] Lo hecho hasta el 29 nov, en `main`: el diseño (aprobado el 28 nov), las cinco descargas de los pilotos, la base (`nudos/utileria.py`, `render/blender/utileria.py` y `prueba-utileria`), el comedor del as de guía con los cuadros de T21e (con el árbol B corrido 75 cm, el tensor y los dos prusiks con su anillo, como lo decidió Gabriel el 29 nov) y la mesa del amarre cuadrado en la cámara rápida. El detalle está en «T22c: lo hecho hasta el 29 nov» del historial
-      - [ ] La repisa de la eslinga de andamio, en la cocina, con la pieza de T21e (su diseño, en el plan, espera a Gabriel): su lugar en `LUGAR_DE`, sus cuadros clave y sus tomas, y las vueltas quietas de los extremos en el palo si Gabriel las elige
-      - [ ] Punto de control de los pilotos: Gabriel ve la página de prueba del comedor, la mesa y la repisa
-      - [ ] Gabriel ve otra vez la previa del as de guía, cuando T22b la vuelva a dibujar con el árbol B corrido, el tensor y los prusiks
-      - [ ] Que el anillo del prusik no pase de colgar al ojal de un cuadro al siguiente (con las escenas del prusik y del pescador doble, que arma el motor)
-      - [ ] Que el video (T22b) llame a `utileria.armar` en las demás escenas del campamento (la apertura y el cierre), con el sol del lugar
-      - [ ] Los demás lugares, cada uno con su página de prueba: la tienda, el resto del comedor, la leña, el asta, los árboles, el resto de la cocina, el fogón, el arroyo y el almacén. Sus descargas se le piden a Gabriel antes de bajarlas
-    - [ ] Los tres pilotos en 4K y en vertical; punto de control
-  - [x] T23 El sonido (26 y 27 nov): la voz de Gabriel clonada como de estudio (Qwen3-TTS desde su muestra del DJI, con Sidon; la muestra, fuera de git en `entradas/_voz/`), cinco canciones compuestas en código con el motivo en celesta, el foley del motor y la mezcla a −14 LUFS (`nudos/voz.py`, `musica.py`, `foley.py`, `mezcla.py`; `prueba-voz`, `prueba-musica`, `prueba-mezcla` y `prueba-voz-propia`). El detalle, en el historial
-  - [x] T24 El visor (26 y 27 nov): material físico, RoomEnvironment, AgX con contraste, oclusión ambiental con la cámara quieta y lygia (`sitio/fisico.js`), publicado en el sitio. Gabriel lo abrió en la computadora y en un celular de gama baja, y todo anduvo bien (27 nov). El detalle, en el historial
-  - [x] Borrar los cuadros del as de guía en `%LOCALAPPDATA%\nudos\cuadros` (con permiso de Gabriel, 27 nov): los 1080 viejos del 25 nov (35,9 GB) y los 585 de la prueba de 10 s (14,6 GB). Quedan los `atado` de los dos pilotos
-- [ ] T19 Todos los nudos a la vez: el motor, las fichas y los videos en una sola corrida, `comparar` contra la referencia de antes, y se borran `relajar()` y `apretar()` (L). Antes, los guiones, las voces, la música y la falla de cada error de los 36, comprobada con cuerda real (la tabla de aplicaciones ya está aprobada, en T22a)
-  - [x] Antes de T19: los 36 nudos construyen sin fallas con el motor (27 nov; fallaban 15, no 5). `separar` no mueve los puntos quietos de la plantilla, el motor parte de la cuerda relajada cuando `separar` no puede y la malla de la cornamusa va sin holgura. El detalle, en el historial
-    - [x] Punto de control: Gabriel aprobó el arreglo y se integró a `main` (28 nov, 18f72c0)
-  - [ ] Gabriel decide qué pasa con `relajar()` en el paso 5 de T19: ahora es la partida de respaldo del motor y no se puede borrar tal cual (se queda en `nudos/libre.py` o pasa a `nudos/fisica/`)
-  - [x] Los guiones hablados de los 33 nudos que faltan, en su especificación (formato v1.14) y con su escena en `guion.ESCENAS`: los 36 tienen guion, revisado por Gabriel tanda por tanda (28 nov; el detalle, en el historial). Queda:
-    - [ ] Gabriel decide el reel del tensor ajustable: la línea de la aplicación es la primera frase de la que aprobó, y esa frase habla del nudo de liberación rápida. Se puede cambiar el orden de sus dos frases, o que `video.reel` cambie también esa frase (código de T22b)
-    - [x] En los amarres redondo, diagonal y trípode, la `voz` de los pasos se queda como está: el tallado no cambió ningún paso, y Gabriel aprobó su filtro 1 sin cambiar el texto (28 nov)
-    - [ ] La cabeza de turco: cuando entre el paso del anillo (T8), su `voz`, y la apertura dice «seis pasos»
-  - [ ] Gabriel comprueba con cuerda real la falla de cada error y de cada uno de `otros` de los 33, antes de dibujarla (el video no puede mostrar una falla que no pasa):
-    - [ ] Ballestrinque: con el chicote por encima de la diagonal, al tirar del firme las vueltas se desenrollan del poste y la cuerda se suelta
-    - [ ] Vuelta de escota: con el chicote por encima de la delgada, al tirar de los dos firmes la delgada se sale del seno y las cuerdas se separan
-    - [ ] Cabeza de turco: con el firme rodeado al revés, al apretar el tejido no se traba y el anillo se afloja y pierde la forma; con el tejido empezado por encima, se deshace; con la cuerda cruzada al seguirla, se tuerce; y apretada de una vez desde un extremo, se deforma
-    - [ ] Simple: con el chicote entrando por encima, al tirar no queda nudo y la cuerda se desarma; con muy poco chicote, al apretarlo se corre hasta la punta y se suelta
-    - [ ] Ocho: con el chicote entrando por debajo sale un nudo simple, que se pasa por un ojal en el que el ocho bien hecho se traba (hace falta un ojal de ese tamaño; si no hay uno que lo muestre, la falla cambia)
-    - [ ] Ocho doble: con el seno entrando por encima sale un simple con la cuerda doble, que después de cargarlo queda trabado y no se afloja, mientras el ocho bien hecho se afloja doblándolo; con las cuerdas cruzadas, al cargarlo se aprieta disparejo
-    - [ ] As de guía español: con los lados subidos por debajo del borde de abajo, al tirar de los firmes las gazas se salen y el nudo se deshace; tirando de una sola gaza, una crece y la otra se achica
-    - [ ] Mariposa alpina: con la punta del ojo por encima del cruce de abajo, al tirar de los firmes no queda nudo y la cuerda queda recta; apretada desde un solo firme, se deforma y la gaza se corre
-    - [ ] Margarita: con la vuelta al revés, al tirar de los firmes el seno se escapa y ese lado se deshace; con la punta de un seno muy corta, se escapa
-    - [ ] Arnés de hombre: con el seno por encima del otro firme, al tirar de la gaza no queda nudo y la cuerda queda recta; apretado con la gaza suelta, se tuerce y la gaza se achica hasta soltarse
-    - [ ] Silla de bombero: con el segundo lazo debajo del primero, al sacar las gazas el nudo se deshace; con un cote flojo, la gaza se corre al cargarla
-    - [ ] Rizo: con el segundo cruce al revés sale un nudo de vaca, que al tirar de los firmes se tuerce y se suelta; con las puntas en lados opuestos, al tirar se desarma; con las puntas muy cortas, se afloja y se salen
-    - [ ] Pescador: con el chicote de la crema por encima de las dos cuerdas, al tirar de los firmes la crema se desliza por el nudo de la azul hasta salirse; con la vuelta alrededor de una sola cuerda, la unión se corre; con un chicote muy corto, su nudo se sale por la punta al apretarlo
-    - [ ] Pescador doble: con el chicote de la azul por debajo de las dos cuerdas, al tirar de los firmes la azul se desliza por el nudo de la crema hasta salirse; con el chicote por una sola vuelta, el nudo queda flojo y se corre; con un chicote muy corto, se sale por la punta
-    - [ ] Nudo aguja: con el chicote por debajo del tramo que vuelve, al tirar del firme las vueltas se corren y el sedal se suelta del destorcedor; con las vueltas montadas, queda flojo y las vueltas se corren
-    - [ ] Ballestrinque doble: con la segunda vuelta por debajo del firme, al tirar a lo largo del poste el nudo resbala; con las dos primeras vueltas del lado contrario, resbala apenas se carga
-    - [ ] Constrictor: con el chicote por encima del firme sale un ballestrinque, que después de tirar y soltar se afloja y deja de apretar; atado sobre una tabla, la diagonal no muerde y se suelta
-    - [ ] Fugitivo: con el seno del firme por encima de la punta del primero, al tirar del firme se desarma; con los senos cambiados, el firme lo deshace y el chicote no lo suelta; con el tercer seno por encima, se suelta solo
-    - [ ] Media llave y dos cotes: con el segundo cote al revés, con tirones hacia un lado y hacia el otro los cotes se aflojan y se corren; con los cotes alrededor de las vueltas, se aprieta contra el poste hasta quedar trabado
-    - [ ] Nudo de liberación rápida: con el seno por encima del firme, al tirar del firme se sale y el nudo se deshace; apretado tirando del chicote, se suelta
-    - [ ] Presilla de alondra: con el chicote por debajo del tramo que sube, al tirar se deshace; con las dos vueltas en el mismo sentido sale un ballestrinque, que no falla al usarlo (la falla solo muestra que es otro nudo; si eso no sirve en el video, ese error va sin falla animada)
-    - [ ] Prusik: con la gaza por encima de los tramos, al tirar las vueltas se abren y el cordino se suelta de la gruesa; con una vuelta montada, se corre de golpe
-    - [ ] Tensor: con el segundo lazo sin meter, al tirar del chicote el nudo de arriba se desarma; con el nudo muy cerca del palo, el seno llega al palo y el firme queda flojo; al soltar el chicote, el firme se afloja
-    - [ ] Tensor ajustable: con una vuelta que no rodea el firme, cuando la tienda tira el nudo se corre hacia la estaca y el viento se afloja; con el remate dentro de la gaza, también se corre
-    - [ ] Vuelta de braza: con el chicote por encima del firme las dos veces, al tirar la vuelta se abre y la cuerda se suelta del palo; con una sola vuelta, el chicote se sale
-    - [ ] Amarre redondo: cerrado sin ahorcados, al tirar de un palo a lo largo se corre respecto al otro; con un solo amarre, al empujar la punta de un palo los dos giran uno sobre el otro
-    - [ ] Amarre diagonal: con los ahorcados por encima del palo de arriba, al empujarlo gira sobre el de abajo; empezado con un ballestrinque en un solo palo, el hueco queda abierto y el palo se mueve; con la cuerda floja, se corre
-    - [ ] Amarre trípode: cerrado sin ahorcados, con una olla colgada los palos resbalan y las patas se abren hasta que el trípode baja; con las vueltas muy apretadas, las patas no se abren o la cuerda se estira
-    - [ ] Adujado: con los senos sin alternar, al soltarla salen cocas y se enreda; sin pasar el seno por la punta, el seno se sale del ojo y las vueltas se sueltan; con el extremo dentro, sale enredada
-    - [ ] Puño de mono: con las últimas vueltas por fuera, al sacar los dedos se corren y el puño se deshace; con un juego de cuatro vueltas, queda chueco y con un lado flojo; apretado solo desde el firme, se deforma
-    - [ ] Refuerzo de cabo: con el chicote por encima de la curva, al tirar del extremo corto el seno sale y el refuerzo se deshace; tirando de más, el chicote queda suelto; con las vueltas flojas, se corre y se sale por la punta
-    - [ ] Eslinga de barril: con las asas sin enganchar, al levantar el balde el anillo se abre y el balde se cae; con el anillo por debajo de la mitad, se voltea, y en el borde, se sale por arriba; con la cuerda fuera del centro de la base, se inclina
-    - [ ] Vuelta de cornamusa: con el cote al revés, cuando el viento tira el cote se suelta y la driza se corre; empezada por el cuerno cercano, la carga queda sobre un solo cuerno (no falla al usarla: si eso no sirve en el video, ese error va sin falla animada); con muchas vueltas, se atasca y no se suelta
-- [ ] Punto de control de la fase 5
+- [x] T14 a T17, el motor, las fichas en Blender y la animación: `tasks/historial/`
+- [x] T18 Videos: lo que quedó pasó a T22: `tasks/historial/t18.md`
+- [x] T20 El aspecto, T23 El sonido y T24 El visor: `tasks/historial/`
+- [x] T21a a T21d El motor al atar, con el largo fijo: `tasks/historial/t21.md`
+- [ ] T21e El error, la falla y la aplicación. Falta la repisa, el error de la eslinga, los cuerpos y la falla del amarre: `tasks/t/t21e.md`
+- [x] T22a El diseño del video y «En la práctica» de los 36: `tasks/historial/t22a.md`
+- [ ] T22b El video completo de los tres pilotos: `tasks/t/t22b.md`
+- [ ] T22c La utilería de «En la práctica»: `tasks/t/t22c.md`
+- [ ] «En la práctica» con más presencia, en los 36: el diseño, sin empezar: `tasks/t/practica.md`
+- [ ] El campamento aclarado: los cuadros clave, sin empezar: `tasks/t/campamento.md`
+- [ ] T24, lo opcional: los pasos animados en el visor, si Gabriel lo quiere: `tasks/t/t24.md`
+- [ ] T19 Todos los nudos a la vez, y el punto de control de la fase 5: `tasks/t/t19.md`
+- [ ] Abierto de T15, sin tarea: en el amarre redondo y el trípode, los ahorcados se ven como grapas sobre una banda plana: `tasks/historial/plan.md`
 
 ## Fase 6: libro y primera edición
 
-Va después de la fase 5: las fichas del libro salen con la cuerda del motor y el render nuevo.
+Espera a que cierre la fase 5 (Gabriel, 29 nov): `tasks/t/fase-6.md`.
 
-- [ ] T11 Material inicial: portada, "cómo leer una ficha", glosario, seguridad e índice (S, depende de D1 y la tanda 1)
-- [ ] T12 Anexos de la Wak y de la Tropa (S, depende de D3 y T11)
-- [ ] T13 Edición 1: PDF completo, colofón, registro de cambios, etiqueta en git e impresión (S, depende de la fase 4, la fase 5 (T19), T11 y T12)
-- [ ] Punto de control final: edición 1 impresa y todos sus QR responden
+- [ ] T11 El material inicial
+- [ ] T12 Los anexos de la Wak y de la Tropa
+- [ ] T13 La edición 1
+- [ ] El punto de control final

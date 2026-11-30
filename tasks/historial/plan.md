@@ -76,3 +76,77 @@ Cerrada el 25 nov: Gabriel aprobó los 10 s de prueba del as de guía y del amar
 | Un video de 2 min en 4K llena el disco (unos 240 GB de cuadros) | Medio | Se arma por tramos en un intermedio sin pérdida, y los cuadros van a D: |
 | La gravedad en lo que cuelga desestabiliza al motor (Newton sin la viscosidad) | Alto | T21c con el as de guía antes que nada; plan B: los resortes se quedan y lo flojo cuelga como una catenaria dentro de la guía |
 | Ninguna voz local suena natural en español | Medio | Prueba de escucha a ciegas; si ninguna convence, ElevenLabs (Gabriel, 26 nov) |
+
+## Lo que se reescribió al separar los archivos (29 nov)
+
+Las líneas del plan y de `CLAUDE.md` que no quedaron iguales en otro archivo, tal como estaban: los apuntes para la próxima sesión que reemplazaron los de `tasks/t/`, y las reglas que `CLAUDE.md` dice ahora más corto.
+
+**Del plan:** la ubicación, D1 y D5.
+
+**Ubicación:** el repositorio es [`Gaboelc/nudos-431`](https://github.com/Gaboelc/nudos-431). La carpeta `A:\Scouts\06 Identidad\Diseños Propios\Libro Nudos` es una copia que se actualiza al final de cada sesión, y es el único lugar donde viven las imágenes de `entradas/`.
+- **D1 Postura de seguridad (resuelta, la decidió Gabriel):**
+- **D5 Entorno (resuelta):** se trabaja desde la app de Claude con la computadora vinculada (ver la decisión de arquitectura 8).
+
+**De T8:** la cabecera de lo que decidió Gabriel.
+
+1. El método es el plano, con estos 6 pasos y estos cruces.
+
+**De T21e:** el apunte para la próxima sesión.
+
+**T21e, para la próxima sesión (29 nov; Gabriel pidió cerrar las sesiones).** La sesión de T21e trabajó en la rama `claude/t21e-error-aplicacion-e7b22b` (el worktree `epic-stonebraker-96724f`). Todo lo que Gabriel aprobó está en `main`, y la rama queda subida a GitHub. Lo cerrado, con su detalle, está en «T21e» del historial.
+- **Lo que falta, en este orden:**
+  1. **La repisa de la eslinga:** el diseño está abajo («La repisa de la eslinga») y espera a que Gabriel lo apruebe, con sus tres decisiones. Después: los extremos más largos y las manos que los suben hasta el palo (`fisica.usar`), las anclas que tiran con el peso, las juntas y los movimientos como en la mesa (`practica.armar_mesa`), y su previa (`render/blender/previa_mesa.py` sirve de base).
+  2. **El error de la eslinga:** su terminado con el error necesita su trazado (`error.terminado`, formato v1.15), y para trazarlo, la foto de Gabriel (punto 7).
+  3. **Los cuerpos** (`nudos/fisica/cuerpos.py`, el punto 3): las tres fallas de la eslinga (`subir-la-tabla`, `lejos` y `sola`) y las dos del amarre (`empujar-el-palo` y `correr-el-palo`).
+  4. **El error del amarre tallado y sus fallas:** esperan la prueba de Gabriel con cuerda real (punto 7), que decide entre la física y el plan B (lo medido, abajo, en «El giro del palo con el amarre tallado»). Hoy `prueba-falla` arma solo la aplicación de una plantilla.
+- **Para T22b:** `video.atar` todavía rechaza la eslinga, porque su última pose lleva 16,6 d de cola de más y el modelo tiene apretado. Con `animar.apretado_quieto(modelo)` (el motor no la aprieta), la cola se queda como está y la puede dejar pasar. Se le avisó el 29 nov.
+- **Lo que espera a Gabriel:**
+  - Aprobar el diseño de la repisa, con sus tres decisiones.
+  - Las pruebas con cuerda real del punto 7: el amarre con los ahorcados por encima y con la cuerda floja, la eslinga con el seno por debajo (con su foto), y la eslinga sola o con las vueltas lejos de la punta.
+- **Lo que decide Gabriel:**
+  1. Si la escena empieza con la tabla colgada (como dice el guion) o si se ve cómo se cuelga, como la mesa que se arma: las manos suben los extremos hasta el palo en cámara rápida y después se suelta la tabla. Recomiendo como dice el guion: los pasos ya enseñan el nudo, y así la escena dura 11 s.
+  2. Cómo quedan los extremos en el palo: cada uno con unas vueltas, quietas, dibujadas por T22c (lo que recomiendo, porque la cámara los ve de lejos), o unidos con un as de guía con su gaza alrededor del palo, como dice la ficha («únelos con un as de guía»), que es otro nudo que atar.
+
+**De T22b:** el apunte para la próxima sesión.
+
+**T22b, para la próxima sesión (29 nov; Gabriel pidió cerrar las sesiones).** La sesión de T22b trabajó en la rama `claude/amazing-sammet-1fc865` (el worktree `amazing-sammet-1fc865`). Lo que Gabriel aprobó está en `main`; la rama queda subida a GitHub, sobre este `main`, con lo que espera su visto bueno. Lo cerrado, con su detalle, está en «T22b» del historial: la primera parte, la cámara más quieta, los palos de rollizo, el capítulo de errores y «En la práctica» del as de guía.
+- **En la rama, sin integrar** (tres commits sobre este `main`):
+  - «En la práctica» del amarre cuadrado, la mesa que se arma: la pata explicada de cerca, a 3 veces, con la primera frase, y lo demás en cámara rápida con la segunda (`montaje._horario_mesa`; `video.practica` guarda también la `Mesa` de T21e). Su «Cómo se hizo» va en la rama, en «T22b» del historial. Gabriel tiene la previa del amarre desde el 29 nov (3:33, con la mesa y los ahorcados nuevos) y todavía no la aprueba.
+  - Cuando Gabriel apruebe las dos previas: rebasar la rama si `main` se movió, correr la suite entera, llevarla a `main` como avance directo y marcar la lista.
+     - Los otros cambios de luz son los cortes entre el estudio y el campamento (abajo, en lo que espera a Gabriel).
+  3. **La repisa de la eslinga,** cuando T21e la entregue (su diseño espera a Gabriel) y T22c la dibuje: entra por `practica.PRACTICAS` y `utileria.LUGAR_DE`, como la mesa. Hoy, su hueco.
+- **Lo que espera a Gabriel:**
+  - Aprobar la previa del amarre con la mesa y la de la eslinga.
+  - Decidir si se suavizan los cortes entre el estudio y el campamento. El campamento está a la sombra de los árboles: al entrar a «En la práctica», el brillo medio baja de unos 112 a 70 u 80, y al volver al estudio sube a más de 90. Se puede aclarar el campamento o poner un fundido corto en esos cortes.
+  - Comprobar con cuerda real la falla de cada error de los tres pilotos (en la lista).
+
+**De T22c:** «En qué quedó».
+
+**En qué quedó (29 nov, al cerrar la sesión de T22c).** Gabriel pidió cerrar las sesiones: aquí va lo que la próxima necesita para seguir. Lo hecho (el diseño, las cinco descargas de los pilotos, la base, el comedor del as de guía y la mesa del amarre cuadrado con los cuadros del motor, y el tensor y los prusiks del comedor) está en `main`; su «Cómo se hizo» está en el historial («T22c: lo hecho hasta el 29 nov»).
+  - con `--aplicacion` y la carpeta de `prueba-falla` de un nudo, sus cuadros clave en su lugar, en `build/utileria/<slug>/prueba.pdf`. Hoy hay dos: `build/falla/as-de-guia` y `build/falla/amarre-cuadrado`, en el worktree de T21e;
+  - **La repisa de la eslinga de andamio,** en la cocina: T21e dejó su diseño en su bloque del plan («La eslinga de andamio, en la repisa de T22c», 29 nov), que espera a que Gabriel lo apruebe y decida tres cosas.
+    - Si Gabriel elige que los extremos queden en el palo con unas vueltas quietas (su decisión 2, la que recomienda T21e), esas vueltas las dibuja la utilería.
+  - el diseño de la repisa de T21e, con sus tres decisiones (en el bloque de T21e);
+- **Las decisiones de Gabriel que valen para lo que falta** (28 y 29 nov):
+  - la medida de la escena en los nueve nudos que la piden («Los anfitriones», abajo);
+  - la bandera de Costa Rica, la civil, sin el escudo;
+  - la pañoleta escaneada (`entradas/_utileria/panoleta-431.jpg`, fuera de git): roja (175, 29, 32), con un ribete azul (33, 65, 129);
+  - el toldo arena (172, 152, 112), la tienda caqui y la lona de la leña café;
+  - los árboles del comedor a 6,25 m, y cada prusik a 25 cm de su esquina.
+- **La rama:** todo está en `main`; en la rama `claude/suspicious-jemison-a1a102` no queda nada más.
+
+**De `CLAUDE.md`:** la cabecera, las reglas y los modelos.
+
+El plan está en `tasks/plan.md` y la lista de tareas en `tasks/todo.md`; los dos tienen solo lo vigente y lo pendiente. Lo cerrado (diseños, «Cómo se hizo», ramas y commits de cada tarea) está en `tasks/historial.md`: no lo leas entero, busca con `grep` el bloque de la tarea que se parece a la tuya. Al cerrar una tarea, su diseño y su «Cómo se hizo» pasan del plan al historial, y en la lista queda solo lo que falta. Trabaja una tarea a la vez, marca lo que termines y detente en cada punto de control para que Gabriel revise. Las decisiones que siguen pendientes están en la sección «Decisiones previas» del plan.
+Desde la raíz del repositorio, con Python 3.11 o más reciente. Va una línea por orden: lo que hace cada una en detalle (sus opciones, lo que deja y dónde, lo que necesita y las variables que lee en un worktree) está en `docs/comandos.md`. Antes de usar una orden que no conoces, lee ahí su entrada (búscala con `grep`).
+- La especificación de cada nudo (`specs/<slug>.yaml`) es la fuente de verdad. Su formato está en `docs/formato-spec.md`. Todo lo demás se genera, así que nunca edites `build/` a mano.
+- Las fuentes (Animated Knots, el manual de la Tropa y cualquier otra) son entrada, nunca contenido. Viven en `entradas/`, que está fuera de git. No copies su texto ni sus imágenes al repositorio, al sitio ni al libro.
+- El texto va en español, en tuteo y es propio. Las fichas no usan términos propios de una sección, como Tsurí, Trillo, Consejo de Wak o patrulla. Esos términos van solo en los anexos de cada sección.
+- Las pruebas automáticas no detectan un cruce mal leído si el error se repite igual en todos los pasos. Por eso el filtro 1 es obligatorio antes de publicar: Gabriel ata cada paso con cuerda real.
+- De los probadores se registran solo el rol y un código anónimo, nunca nombres. La tabla que une códigos con personas vive fuera del repositorio.
+- Seguridad: ningún nudo del libro se usa para sostener, subir o bajar a una persona en actividades del grupo. La excepción son los amarres: con ellos se arman construcciones a las que la gente se sube, así que sus fichas no dicen lo contrario. Los usos de rescate se explican como conocimiento, y la práctica con personas solo se hace con instructor y equipo certificados.
+- **Modelo y esfuerzo de cada sesión** (Gabriel, 15 y 22 nov), para gastar menos tokens:
+  - Los borradores de nudos sin código nuevo arrancan con esfuerzo medio.
+  - El diseño y el código de plantillas y anfitriones van con el modelo grande y el esfuerzo de siempre.
+  - Las sesiones que solo leen, construyen, comparan, integran o publican van con un modelo más barato, como Sonnet.
+- **Menos sesiones encadenadas** (Gabriel, 22 nov): cada sesión nueva arranca en frío y vuelve a leer `CLAUDE.md`, el plan y el código. Una tarea corta, o una que sigue a lo que una sesión ya tiene en contexto, se hace en esa misma sesión. Se abre otra solo para trabajo largo que pueda ir en paralelo, en su worktree, como el diseño de una plantilla. Las sesiones terminadas y ya integradas en `main` se archivan, para que la lista de sesiones enlazadas siga corta. `.claude/settings.json` apaga en este proyecto los plugins que no usa (datos, diseño, gestión de plugins y agent-skills).
