@@ -100,7 +100,9 @@ class Plano:
 FIN_CAPITULO = 1.5      # s después de la última voz (montaje.MARGEN de la aplicación)
 
 _VIENTO = (Motor("viento", 1.0, sigue=True, espera=0.0),)
-_CARGA_REPISA = (Motor("taza-2", 1.0, a="olla-3"),)
+# La carga sigue en el plano de después, con la fase «quieta»: el peso de la última cosa entra cuando ya se
+# apoyó, y la eslinga termina de tensarse de cerca.
+_CARGA_REPISA = (Motor("taza-2", 1.0, a="quieta", sigue=True),)
 
 PLANOS: dict[str, tuple[Plano, ...]] = {
     # El as de guía: el nudo se ata alrededor del árbol, la cumbrera se tensa, se pone la lona y sopla.
@@ -177,13 +179,13 @@ REEL: dict[str, tuple[tuple[Plano, ...], tuple[Plano, ...]]] = {
                silencio=_USO_REEL, aleja=ALEJA_PLANO, pide="ollas")),
     ),
     "repisa-colgante": (
-        (Plano("prueba", (Voz("para"),), (Motor("taza-2", 1.0, a="olla-3", espera=0.1, sigue=True),),
+        (Plano("prueba", (Voz("para"),), (Motor("taza-2", 1.0, a="quieta", espera=0.1, sigue=True),),
                ((0.0, "repisa-media"),), minimo=5.5, sigue=True),
          Plano("lejos", (), (), ((0.0, "cocina-repisa"),), silencio=_USO_REEL, aleja=ALEJA_PLANO)),
         (Plano("repisa", (Voz("para"),), (Motor("colgada", 1.0, fin=True),), ((0.0, "repisa"), (1.0, "repisa-cerca")),
                minimo=5.0),
          Plano("por-que", (Voz("por-que"),), (), ((0.0, "punta"),), minimo=5.0),
-         Plano("prueba", (), _CARGA_REPISA, ((0.0, "repisa-media"),), minimo=6.0, silencio=_USO_REEL)),
+         Plano("prueba", (), _CARGA_REPISA, ((0.0, "repisa-media"),), minimo=8.1, silencio=_USO_REEL)),
     ),
 }
 
