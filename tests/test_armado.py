@@ -232,6 +232,34 @@ def test_si_una_malla_falla_se_corta_y_dice_por_que(practica, blenders, monkeypa
     assert all(b.matado for b in todos.abiertos) and not any(r.exists() for r in rr)
 
 
+def test_cada_proceso_prepara_con_la_aplicacion_y_el_lugar_del_nudo(practica, blenders, monkeypatch):
+    from concurrent.futures import Future
+    dados = []
+
+    class Grupo:
+        def __init__(self, n, mp_context=None, initializer=None, initargs=()):
+            dados.append((n, initargs))
+            initializer(*initargs)
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def submit(self, f, *a):
+            fut = Future()
+            fut.set_result(f(*a))
+            return fut
+    monkeypatch.setattr("concurrent.futures.ProcessPoolExecutor", Grupo)
+    monkeypatch.setattr(A, "_AP", None)
+    monkeypatch.setattr(A, "_LUGAR", None)
+    modelo, mo, rr = practica(5)
+    blenders()
+    A._dibujar_practica(modelo, mo, rr, set(rr), lambda *_: None)
+    assert dados == [(2, (mo.practica, "cocina"))] and A._AP is mo.practica and A._LUGAR.clave == "cocina"
+
+
 def test_si_no_falta_ninguno_no_se_prepara_nada(practica, blenders, monkeypatch):
     modelo, mo, rr = practica(4)
     todos = blenders()
@@ -356,6 +384,20 @@ def test_si_no_dibuja_ninguno_no_se_insiste(estudio, blenders):
     with pytest.raises(BlenderError):
         correr(hacer(40), 2)
     assert len(todos.abiertos) == 2
+
+
+def test_las_mallas_del_estudio_tambien_tienen_tope(estudio, blenders, monkeypatch):
+    monkeypatch.setattr(V, "ADELANTE", 5)
+    hacer, correr = estudio
+    hay = []
+
+    def cuenta(b, k, t):
+        time.sleep(0.03)
+        hay.append(len(list(Path(t["cuerdas"][0]["malla"]).parent.glob("b*.npz"))))
+        return True
+    blenders(cuenta)
+    correr(hacer(40), 1)
+    assert len(hay) == 40 and max(hay) <= 5
 
 
 def test_si_una_malla_falla_se_cortan_los_dos(estudio, blenders):
@@ -526,10 +568,12 @@ def test_blender_no_espera_a_las_tarjetas(video, monkeypatch):
 
 
 @con_ffmpeg
-def test_en_4k_con_tramos_hechos_las_tarjetas_van_antes(video):
+def test_en_4k_con_tramos_hechos_las_tarjetas_van_antes(video, monkeypatch):
     """Sus cuadros ya se borraron: sin las tarjetas no se sabe cuáles sirven, y se volverían a dibujar."""
     (video.base / "c" / "v").mkdir(parents=True)
     (video.base / "c" / "v" / "t0000-otro.mkv").write_bytes(b"x")
+    rapidas = __import__("nudos.tarjetas", fromlist=["x"]).dibujar_video
+    monkeypatch.setattr("nudos.tarjetas.dibujar_video", lambda *a, **k: time.sleep(0.4) or rapidas(*a, **k))
     video.armar("horizontal")
     assert video.pasa[:2] == ["tarjetas", "dibuja"]
 
@@ -601,6 +645,52 @@ def test_si_se_corta_el_dibujo_no_queda_un_video_a_medias(video, monkeypatch):
 
 
 @con_ffmpeg
+def test_sin_el_indice_de_las_tarjetas_no_se_rehace_un_tramo_hecho(video, monkeypatch):
+    video.armar()
+    tramos = {r: r.stat().st_mtime_ns for r in (video.base / "c" / "v").glob("t*.mkv")}
+    (video.base / "c" / "t" / "indice.json").unlink()
+    inf = video.armar()
+    assert inf["tramos_hechos"] == 4 and {r: r.stat().st_mtime_ns for r in (video.base / "c" / "v").glob("t*.mkv")} == tramos
+
+
+@con_ffmpeg
+def test_si_se_corta_x264_deja_de_codificar_y_no_queda_nada(video):
+    """Aunque ya estén todos los tramos, y también si el archivo de una corrida anterior quedó a medias."""
+    video.armar()
+    tramos, sale = sorted((video.base / "c" / "v").glob("t*.mkv")), video.base / "a.tmp.mp4"
+    sale.write_bytes(b"a medias")
+    assert A._codificar_video(tramos, "previa", (64, 36), 30, sale, lambda: True) is False and not sale.exists()
+    assert A._codificar_video(tramos, "previa", (64, 36), 30, sale, lambda: False) is True and sale.exists()
+    # Y un tramo que no se puede leer, tampoco.
+    tramos[1].write_bytes(b"roto")
+    with pytest.raises(A.ArmadoError, match="no pudo leer"):
+        A._codificar_video(tramos, "previa", (64, 36), 30, sale, lambda: False)
+    assert not sale.exists()
+
+
+@con_ffmpeg
+def test_si_se_corta_no_queda_nadie_armando(video, monkeypatch):
+    """Al volver a correrla en el mismo proceso, escribirían los dos el mismo tramo."""
+    antes, original = set(threading.enumerate()), A._codificar_tramo
+    empezo = threading.Event()
+
+    def lento(*a):
+        empezo.set()
+        time.sleep(0.5)
+        return original(*a)
+
+    def cada(r):
+        if r == video.rr[-1]:
+            assert empezo.wait(20)
+            raise ValueError("se cortó")
+    monkeypatch.setattr(A, "_codificar_tramo", lento)
+    monkeypatch.setattr(A, "_dibujar_lo_que_falta", partial(video.dibujar, cada=cada))
+    with pytest.raises(ValueError):
+        video.armar()
+    assert not [h for h in threading.enumerate() if h not in antes and "armar" in h.name]
+
+
+@con_ffmpeg
 @pytest.mark.parametrize("que", ["tarjetas", "x264"])
 def test_si_falla_edge_o_x264_se_sabe(video, monkeypatch, que):
     if que == "tarjetas":
@@ -630,7 +720,7 @@ class Malla:
     """Una malla de Blender de mentira: guarda los números que se le ponen y cuántas veces."""
 
     def __init__(self, d: dict):
-        self.d, self.veces = {n: np.array(v) for n, v in d.items()}, 0
+        self.d, self.veces, self.puestas_al_dia = {n: np.array(v) for n, v in d.items()}, 0, 0
         donde = lambda n: SimpleNamespace(foreach_set=lambda que, v: self._poner(n, v))   # noqa: E731
         self.vertices, self.polygons = donde("vertices"), donde("material")
         self.uv_layers = {"UVMap": SimpleNamespace(data=donde("uv"))}
@@ -642,7 +732,7 @@ class Malla:
         self.d[n], self.veces, self.al_dia = np.array(v).reshape(self.d[n].shape), self.veces + 1, False
 
     def update(self):
-        self.al_dia = True
+        self.al_dia, self.puestas_al_dia = True, self.puestas_al_dia + 1
 
 
 @pytest.fixture
@@ -695,22 +785,24 @@ def test_la_malla_que_no_cambia_no_se_toca(cuerdas):
     # La misma malla en otro archivo, tampoco; y si solo cambia la velocidad, solo ella.
     r1, _ = cuerdas.npz(1, **d0)
     cuerdas.poner(r1, ob)
-    assert ob.data.veces == veces and ob.data.al_dia
+    assert ob.data.veces == veces and ob.data.al_dia and ob.data.puestas_al_dia == 0
     r2, _ = cuerdas.npz(2, **{**d0, "velocidad": d0["velocidad"] + 1})
     cuerdas.poner(r2, ob)
     assert ob.data.veces == veces + 1 and ob.data.al_dia
 
 
-@pytest.mark.parametrize("que", ["caras", "cantidad", "sin velocidad"])
+@pytest.mark.parametrize("que", ["caras", "cantidad", "sin velocidad", "un vértice suelto"])
 def test_si_cambian_las_caras_la_malla_se_cambia_entera(cuerdas, que):
     r0, d0 = cuerdas.npz(0)
     ob = cuerdas.poner(r0)
     vieja = ob.data
     r1, d1 = {"caras": lambda: cuerdas.npz(1, caras=d0["caras"][::-1]), "cantidad": lambda: cuerdas.npz(1, v=16),
-              "sin velocidad": lambda: cuerdas.npz(1, caras=d0["caras"], velocidad=None)}[que]()
+              "sin velocidad": lambda: cuerdas.npz(1, caras=d0["caras"], velocidad=None),
+              "un vértice suelto": lambda: cuerdas.npz(1, v=13, caras=d0["caras"], uv=d0["uv"], material=d0["material"])}[que]()
     assert cuerdas.poner(r1, ob) is ob and ob.data is not vieja and cuerdas.nuevas == [r0, r1]
     # Y la que sigue se compara con esta.
-    r2, d2 = cuerdas.npz(2, v=len(d1["vertices"]), caras=d1["caras"], velocidad=d1["velocidad"])
+    r2, d2 = cuerdas.npz(2, v=len(d1["vertices"]), caras=d1["caras"], uv=d1["uv"], material=d1["material"],
+                         velocidad=d1["velocidad"])
     cuerdas.poner(r2, ob)
     assert cuerdas.nuevas == [r0, r1] and np.array_equal(ob.data.d["vertices"], d2["vertices"])
 
@@ -739,6 +831,7 @@ class Escena:
         self.desde = SimpleNamespace(default_value=seg.asp.CUADRO)
         nodos = [SimpleNamespace(type="MATH", operation="SUBTRACT", inputs=[None, self.desde]),
                  SimpleNamespace(type="MATH", operation="DIVIDE", inputs=[None, SimpleNamespace(default_value=60)])]
+        self.entre = nodos[1].inputs[1]
         seg.bpy.data.node_groups = {"mover-por-velocidad": SimpleNamespace(nodes=nodos)}
 
     def _en(self, cuadro, fraccion=0.0):
@@ -751,7 +844,7 @@ class Escena:
         self.renders += 1
         antes = self.frame_current
         for c in range(self.frame_start, self.frame_end + 1):
-            for f in ((c, 0.0), (c, 0.0), (c - 1, 0.75), (c, 0.0), (c, 0.25), (c, 0.0)):
+            for f in ((c, 0.0), (c, 0.0), (c - 1, 0.75), (c, 0.0), (c, 0.25), (c + 1, 0.3), (c, 0.0)):
                 self._en(*f)
             if self.se_corta == len(self.dibujados):
                 break
@@ -774,7 +867,7 @@ def test_un_render_animado_dibuja_cada_cuadro_con_lo_suyo(seg, tmp_path, monkeyp
         puestos.append((t["n"], bool(seg.bpy.app.handlers.frame_change_pre)))
         escena.mundo = t["n"]
     seg.dibujar(escena, trabajos, poner, lambda k: f"cuadro {k}")
-    assert escena.dibujados == [(i, 0) for i in range(13)] and escena.renders == 3
+    assert escena.dibujados == [(i, 0) for i in range(13)] and escena.renders == 3 and escena.entre.default_value == 60
     assert puestos == [(i, i % 5 != 0) for i in range(13)]
     assert [Path(t["salida"]).read_bytes() for t in trabajos] == [str(i).encode() for i in range(13)]
     assert len(list(tmp_path.iterdir())) == 13
@@ -823,18 +916,16 @@ def test_si_blender_dibuja_un_cuadro_sin_ponerlo_se_cierra(seg, tmp_path, monkey
     monkeypatch.setattr(seg.os, "_exit", cierra)
     escena = Escena(seg)
     en = escena._en
-    escena._en = lambda c, f=0.0: None if c == 102 else en(c, f)      # no avisa del tercero
-    original = escena.dibuja
 
-    def dibuja(**k):
-        original(**k)
-    seg.bpy.ops.render.render = dibuja
-
-    def mira(sc, *_):
-        pass
-    with pytest.raises((Cierra, RuntimeError)):
+    def sin_avisar(c, f=0.0):
+        # Del tercero, Blender no avisa.
+        if c != 102:
+            return en(c, f)
+        escena.frame_current, escena.frame_subframe = c, f
+    escena._en = sin_avisar
+    with pytest.raises(Cierra):
         seg.dibujar(escena, [{"n": i, "salida": str(tmp_path / f"{i}.tmp.tif")} for i in range(6)], lambda t: None)
-    assert len(list(tmp_path.glob("[0-9]*.tmp.tif"))) < 6
+    assert sorted(f.name for f in tmp_path.glob("[0-9]*.tmp.tif")) == ["0.tmp.tif", "1.tmp.tif"]
 
 
 @pytest.mark.parametrize("se_corta", [0, 3, 5])

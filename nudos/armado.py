@@ -660,6 +660,10 @@ def _codificar_video(archivos: list, formato: str, tam, fps: int, salida: Path, 
         if not entero:
             proc.kill()
             proc.wait()
+            try:
+                proc.stdin.close()
+            except OSError:
+                pass     # lo que no alcanzó a leer
             salida.unlink(missing_ok=True)
 
 
@@ -761,7 +765,7 @@ def armar(modelo, mo, salida: Path, mallas, aviso=print) -> dict:
         except Exception as e:  # noqa: BLE001 (se informa en el hilo principal)
             estado["error"] = estado["error"] or e
 
-    hilo_video = threading.Thread(target=codificar, daemon=True)
+    hilo_video = threading.Thread(target=codificar, daemon=True, name="armar-video")
 
     def armar_tramos():
         try:
@@ -790,7 +794,7 @@ def armar(modelo, mo, salida: Path, mallas, aviso=print) -> dict:
         except Exception as e:  # noqa: BLE001 (se informa en el hilo principal)
             estado["error"] = estado["error"] or e
 
-    hilo = threading.Thread(target=armar_tramos, daemon=True)
+    hilo = threading.Thread(target=armar_tramos, daemon=True, name="armar-tramos")
     hilo.start()
     t1 = time.time()
     try:
