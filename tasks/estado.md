@@ -1,12 +1,12 @@
 # Dónde estamos
 
-Al 30 nov de 2026, 1:56. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 30 nov de 2026, 2:09. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. El motor (T21e), la utilería (T22c) y el video (T22b) tienen hecho el as de guía, y falta la eslinga y el amarre; todo lo aprobado está en `main`.
 
 - **`main`:** T22b integrada el 29 nov (cc842eb), con la suite entera pasando (1148 pruebas, en 2 min 59 s), y los archivos de `tasks/` separados encima.
 - **El sitio:** publicado desde b954e11 (`gh-pages` 1d24562), con los 36 nudos. Desde entonces no cambió nada que mueva las fichas.
-- **Por integrar, todo junto,** en este orden: `claude/t21e-codigo` (cfeb30f), la del viento (hoy, solo su diseño: 3a4b4f7), `claude/mas-presencia-codigo` (1a6ce35), `claude/t22c-cocina` (fadd0ef), `claude/t22b-errores` (en curso) y `claude/color-y-ambiente` (ada207c). Lo que ate T21e en su ventana vale al integrar si `video.codigo_atar()` con `NUDOS_MOTOR=1` empieza con `c5136b35a48689c9`.
+- **Por integrar, todo junto,** en este orden: `claude/t21e-codigo` (cfeb30f), la del viento (hoy, solo su diseño: f05d7be), `claude/mas-presencia-codigo` (1a6ce35), `claude/t22c-cocina` (fadd0ef), `claude/t22b-errores` (en curso) y `claude/color-y-ambiente` (ada207c). Lo que ate T21e en su ventana vale al integrar si `video.codigo_atar()` con `NUDOS_MOTOR=1` empieza con `c5136b35a48689c9`.
 
 ## Las fases
 
@@ -32,10 +32,10 @@ T21e, el amarre flojo, «más presencia» y el viento entran a `main` en una sol
 
 | Frente | Archivo | Sesión | Lo que lo bloquea |
 |---|---|---|---|
-| El motor: la repisa, el error de la eslinga y los cuerpos | `tasks/t/t21e.md` | Programado entero, en `claude/t21e-codigo` (cfeb30f) | La ventana del motor (unos 75 min) y después la de Blender, cuando el viento suelte la máquina. A `main` entra en una sola corrida |
-| El amarre flojo, el error más común de los cuatro amarres | `tasks/t/amarre-flojo.md` | Programado en la sesión de T21e; falta atarlo | La misma ventana. Después, que Gabriel vea el antes y el después de las fichas |
+| El motor: la repisa, el error de la eslinga y los cuerpos | `tasks/t/t21e.md` | Corre su ventana del motor desde las 2:09 (unos 75 min), y después sus previas en Blender | Nada. A `main` entra en una sola corrida |
+| El amarre flojo, el error más común de los cuatro amarres | `tasks/t/amarre-flojo.md` | En la misma ventana de T21e | Después, que Gabriel vea el antes y el después de las fichas |
 | «En la práctica» con más presencia | `tasks/t/practica.md` | Terminada, en `claude/mas-presencia-codigo` (1a6ce35), con el orden para integrar | La integración, junto con T21e, el viento y el amarre flojo |
-| El viento en el motor | `tasks/t/viento.md` | Abierta: usa el motor mientras T21e solo diseña | Que Gabriel vea las pruebas y apruebe el diseño |
+| El viento en el motor | `tasks/t/viento.md` | El diseño y sus previas, entregados (f05d7be) | Que Gabriel conteste las cinco preguntas. Después, el código |
 | El color del video y el ambiente | `tasks/t/librerias.md` | Terminado, en `claude/color-y-ambiente` (ada207c) | La integración. Gabriel los confirma en la previa |
 | Pruebas de librerías: los materiales y el pasto | `tasks/t/librerias.md` | Preparada, sin Blender; las siete descargas, en D: (30 nov) | Una ventana de Blender de 45 min |
 | El campamento aclarado: los cuadros | `tasks/t/campamento.md` | Poco render, por abrir | Se abre cuando el viento suelte la tarjeta |
@@ -51,14 +51,17 @@ T21e, el amarre flojo, «más presencia» y el viento entran a `main` en una sol
 |---|---|---|---|
 | «En la práctica» con más presencia | Terminó la cocina de T22c (fadd0ef); sigue con los errores de T21e en el video, sin tarjeta | Liviana | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
 | Pruebas de librerías | Terminó el color A y el ambiente (ada207c); espera la ventana de Blender para los materiales y el pasto | Liviana (la tercera, con permiso del 30 nov) | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
-| El viento en el motor | El diseño, con pruebas que se ven, y se detiene | Pesada por ahora | local_2c11faa2-a1b5-4667-94e6-8d0828f0c815 |
-| T21e: la repisa, el error de la eslinga y los cuerpos | Su ventana está lista en una copia de ensayo (c7c73e5, en D:); empieza cuando el viento termine de dibujar | Espera la máquina | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
+| El viento en el motor | Entregó el diseño con sus previas (f05d7be); espera a Gabriel | Quieta | local_2c11faa2-a1b5-4667-94e6-8d0828f0c815 |
+| T21e: la repisa, el error de la eslinga y los cuerpos | Corre el motor desde las 2:09, en una copia de ensayo en D: | Pesada por ahora | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
 
 La gestora: la que abrió Gabriel el 29 nov, 22:30.
 
 ## La fila de Gabriel (los primeros)
 
-Nada por ahora. Cuando estén: las previas del viento, con sus cinco preguntas, la página de los materiales y el pasto, las previas de T21e, las fichas que cambian (antes y después) y los cuadros del campamento aclarado. La fila entera está en `tasks/gabriel.md`.
+1. El viento: ver las previas (`D:\nudos\previas\viento`) y contestar cinco cosas.
+2. Las descargas de las tres librerías del viento (unos 230 MB).
+
+La fila entera está en `tasks/gabriel.md`.
 
 ## La mudanza a D:
 
