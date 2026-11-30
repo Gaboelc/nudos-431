@@ -12,7 +12,7 @@ Empieza con el toldo del as de guía, y se hace para que sirva en las demás esc
 
 **Atada desde cero** (30 nov, 5:53; los pasos, el nudo y el viento, en una sola corrida de 55,7 min con Blender al lado): 4409 cuadros, 0 fallas, y los mismos que la pieza armada por partes: los pasos, iguales, y lo demás, a 0,0002 d como mucho. Está en `D:\nudos\viento\desde-cero\as-de-guia\practica`, con su huella (0d140a34c8d20115): `video.practica` la toma como guardada mientras no cambie el código del toldo ni el del atado.
 
-La utilería la dibuja la sesión de «más presencia» (`claude/t22c-viento`). Falta la previa entera, la comparación con las tres librerías y el sonido del viento en la lona.
+La utilería la dibuja la sesión de «más presencia» (`claude/t22c-viento`). Falta la previa entera, la comparación con las tres librerías y que Gabriel elija el sonido del viento en la lona (la página está lista).
 
 ## Para la próxima sesión
 
@@ -29,11 +29,13 @@ La utilería la dibuja la sesión de «más presencia» (`claude/t22c-viento`). 
 3. **Lo que le toca a la utilería,** en «Lo que entrega `Practica`»: lo hace la sesión de «más presencia» (`claude/t22c-viento`).
 4. Hecho: el as de guía con su viento nuevo, atado desde cero (30 nov). Falta en la previa entera.
 5. La comparación con libuipc, Newton y OpenSimplex: la misma escena (una lona de 3 × 3 m sobre una cuerda tensa), con lo que mueve, la energía, si se atraviesa, si se repite, el tiempo y la memoria.
-6. El sonido del viento en la lona: la página de escucha, con el motor de verdad.
+6. El sonido del viento en la lona: la página de escucha está lista (30 nov), con la pieza de verdad. Falta que Gabriel elija; después, el código (abajo, en «El sonido»).
 
 ## Qué espera a Gabriel
 
-Nada. Contestó las cinco el 30 nov: el viento va, sopla lo justo, la mano tira del chicote, la cumbrera cede y las cuerdas de los lados van más abajo.
+**Elegir el sonido del viento en la lona,** en `D:\nudos\viento\paginas\viento-en-la-lona.html` (11 MB, entera en un archivo; no se publica). Son seis números a ciegas: cinco versiones y uno sin nada, cada una más baja y más alta, con todo o sin la música ni la voz. Que diga un número y si más bajo o más alto, o que ninguno; y si de una le gusta una parte (el aire, los golpes, la cuerda), cuál. Qué es cada número está al final de la página, para abrirlo después de elegir. Recomiendo que la oiga con audífonos y en el parlante del celular, que no da lo grave.
+
+Del viento, nada: contestó las cinco el 30 nov: el viento va, sopla lo justo, la mano tira del chicote, la cumbrera cede y las cuerdas de los lados van más abajo.
 
 ## Lo que entrega `Practica`
 
@@ -61,6 +63,21 @@ La pieza `aplicacion`, como la da `prueba_falla.cargar` (y `utileria.cargar_apli
   - `medir_corrida.py`, `cerca.py`, `cruces_nudo.py`, `donde.py`, `vida.py`, `cresta.py`, `asoma.py` y `atraviesa.py` (las medidas; `codigo\a_proto.py` les pasa una corrida nueva); `comprobar_t21e.py` (las de T21e) y `bloque_lona.py` (la lona en su suma de bloques, con `D:\nudos\viento\t21e`, una copia de su rama);
   - `previa_real.py` (las previas con la utilería y el material del video, con `render/blender/utileria.py` sin cambiarlo).
 - Lo de antes: los cuadros de `D:\nudos\cuadros\as-de-guia\practica\`.
+
+## El sonido
+
+**La página** (30 nov): `D:\nudos\viento\sonido` (los guiones) y `D:\nudos\viento\paginas\viento-en-la-lona.html`. Es la escena de verdad: los tres planos del viento, con las cámaras y el horario de `nudos/planos.py` (14,6 s), la pieza atada desde cero, la mezcla del proyecto (la voz de la previa, la música del as de guía, el foley de la cuerda y el ambiente 5), con una copia del código de las ramas juntas (`codigo/`, fuera de git). En un proceso, sin motor ni tarjeta.
+
+- **De dónde sale lo que suena** (`senales.py`): la aceleración de cada pedazo de la lona, el latigazo de los bordes, cuánto cambia la curvatura de la tela, la velocidad del aire sobre cada lado del cuadro (del `Campo`) y la tensión del firme junto al nudo.
+- **Las cinco versiones** (`sintesis.py`, `grabado.py`, `mezclar.py`): tres en código, sin grabaciones (el aire solo; el aire y la lona, con los latigazos suaves; la lona que bate, con los latigazos adelante: son los tres candidatos de `tasks/t/practica.md`), y dos con pedazos grabados de Sonniss movidos por el motor (el viento en los árboles con las ráfagas en su lugar; golpes de tela con el cuerpo y el aire en código). Las que llevan la cuerda usan el crujido aprobado (`foley.CRUJIDO`) donde la tensión sube.
+- **Los niveles:** las cinco a la misma sonoridad, −30 y −25 LUFS donde no habla la voz (la música, −18; el ambiente, −30). Bajan 6 y 9 dB con la voz. Por plano: la lona −6 dB en el del nudo y −4 de lejos; la cuerda, entera en el del nudo.
+- **Comprobado, con números** (`revisar.py`, `sincronia.py`, `distintas.py`, `probar_pagina.py`): en el peor momento de cada frase, la voz queda por lo menos 15,5 dB por encima (el límite de la música es 15), y de 300 Hz a 4 kHz, donde se entiende, de 18,8 a 24,9 dB; nada timbra (la línea que más sobresale del ruido de al lado, 3,7 dB, y está en la grabación de los árboles); los golpes caen con la lona (0 ms en las dos que los llevan adelante; en la de los latigazos suaves, que lleva más aire, 33 ms antes, porque el viento va por delante de la lona); la página suena y va con el video en Edge (desfase de 0,09 s o menos), también al ancho de un celular, sin errores. **Nadie las oyó:** las oye Gabriel.
+- **Que se distingan:** en la primera vuelta, el aire solo y la de la lona suave medían casi lo mismo (1,5 dB de espectro y los mismos cambios de un momento a otro). Se rehizo la suave con los golpes más fuertes y el aire más bajo. Hoy cada una cambia de un momento (20 ms) al siguiente 1,2 dB (el aire) a 3,6 (la que bate), y los golpes de más de 6 dB van de 0 a 4,8 por segundo. Aun así, las tres de código se parecen en el color: se distinguen por cómo golpean.
+- **Sonniss:** sus pedazos no van a git, al sitio ni a ningún modelo, y no se miró ningún dibujo de ellos: solo medidas. La página se queda en D:.
+- **El dibujo** (`dibujar.py`) lo hace el procesador, sencillo, con la lona y las cuerdas del motor.
+- **La voz:** las frases nuevas no están dichas. Va la de la previa, partida en sus dos frases: la segunda («La gaza rodea el árbol…») en el lugar de `uso`, y la primera en el de `cierre`, que dura casi lo mismo.
+
+**Cuando elija:** el código va en un módulo nuevo (por ejemplo, `nudos/lona_suena.py`), que da `foley.Sonido` desde la pieza; `armado.pista` lo pone en los planos con viento, como `apoyo.sonidos`. Si elige una con grabaciones, los WAV van a `recursos/sonidos/`, fuera de git, con su huella en `config/recursos.yaml`, como el ambiente. No toca ningún cuadro ni ninguna huella del motor: solo la mezcla.
 
 ## Las previas
 
