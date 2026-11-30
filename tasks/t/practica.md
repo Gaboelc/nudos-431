@@ -41,12 +41,18 @@ Todo está unido en `claude/integracion`, en línea sobre `main` (30 nov): T21e 
 | 3 | Copiar las piezas a `D:\nudos\cuadros` (abajo) | 5 min | nada |
 | 4 | «En la práctica» de la mesa y de la repisa, atadas otra vez: su huella cambió con `utileria.py` | 8 min y 1 min | el procesador |
 | 5 | `python -m nudos --motor girar amarre-tripode`, para su ficha | unos 5 min | el procesador |
-| 6 | La voz de los pilotos: 19 locuciones que no están en el caché (5 del as de guía, 8 del amarre y 6 de la eslinga, contando las del reel) | unos 30 min | la tarjeta |
-| 7 | `python -m nudos calidad` de los tres, con las voces de verdad. El reel del amarre da 59,1 s con las estimadas: si pasa de 60, se decide ahí | minutos | el procesador |
-| 8 | La previa y el reel de los tres: unos 7100 cuadros el as de guía, 8000 el amarre y 6800 la eslinga | unas 2 h 30, 2 h 30 y 2 h | la tarjeta (y un proceso, preparando mallas) |
-| 9 | El sonido del viento en la lona: su página de escucha | 30 min | nada |
+| 6 | La previa y el reel de los tres: unos 7100 cuadros el as de guía, 8000 el amarre y 6800 la eslinga (con las voces de verdad, de un 3 a un 5 % menos) | unas 2 h 30, 2 h 30 y 2 h | la tarjeta (y un proceso, preparando mallas) |
+| 7 | El sonido del viento en la lona: su página de escucha | 30 min | nada |
 
-Los tiempos del 6 y del 8 son estimados: con las voces estimadas y lo que tardó cada cuadro en los cuadros clave (0,6 s en el estudio y unos 2 en «En la práctica», en 960 × 540, más 1,7 s de preparación en el toldo).
+El tiempo del 6 es estimado: con lo que tardó cada cuadro en los cuadros clave (0,6 s en el estudio y unos 2 en «En la práctica», en 960 × 540, más 1,7 s de preparación en el toldo).
+
+**La voz de los pilotos** (30 nov, 8:46 a 8:56, en la tarjeta): las 19 locuciones que faltaban, con `montaje.voces(..., revisar=True)`. Están en el caché de la voz y, para oírlas, en `D:\nudos\previas\voz-pilotos\index.html` (los guiones, al lado).
+- **18 se entienden,** 17 en la primera toma. «Qué hace» de la eslinga se repitió dos veces («un as» salía «una as», y «al palo», «el palo») y queda la tercera.
+- **Una no,** en ninguna de sus tres tomas: «qué hace» del amarre, «Cada amarre sujeta un travesaño a su pata, para que no se corra ni gire.» El reconocimiento oyó «sujetaba un», «Cada marré sujeto a un» y «sujetado a un». Queda la primera, y el texto no se tocó: lo decide Gabriel.
+- **De las que ya estaban,** una tampoco se entiende, y es de antes: «Por detrás, el chicote rodea el firme» (`revisa-3` del as de guía; oyó «rodea al firme» en las tres).
+- **Lo que duran con ellas:** el as de guía, 214,1 s y su reel, 48,4; el amarre, 247,7 y 56,2; la eslinga, 201,4 y 50,2. Ningún reel pasa de 60 s, y ninguno lleva «por-que».
+- **`calidad`:** en los tres, cero paradas de la cámara y cero brincos, picos y temblores en el paso a paso y en «En la práctica». En los errores de la eslinga siguen los de antes: 2 brincos al atar el error, 8 en la vuelta atrás y el paso correcto, y la caída, que va fuera de la cuenta (`tasks/t/t22b.md`).
+- **`calidad` mide con la primera toma** de cada locución (`montaje.voces_disponibles`), y el video lleva la que eligió `montaje.voces`: en el amarre son 1,3 s de diferencia. Los números de arriba son con las elegidas.
 
 **Las piezas ya atadas,** comprobadas con el código de la integración (`NUDOS_MOTOR=1`): `video` las toma como guardadas.
 - **El atado y los errores** de los tres: `D:\nudos\ensayo-t21e\cuadros\<slug>\atado.*` y `errores.*`, a `D:\nudos\cuadros\<slug>\`. La huella del atado, `c5136b35a48689c9`. El error del amarre arma una pose con el motor para comprobarse: tarda 4 min con la máquina cargada, cada vez.
