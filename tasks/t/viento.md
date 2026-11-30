@@ -17,7 +17,7 @@ La escena entera corre en un solo Newton: la cuerda con su nudo, la cumbrera has
 - Con lo que conteste Gabriel, corrige el diseño y programa. Parte de los prototipos (`conjunto.py`, `campo.py`, `bajar.py`, `peinar.py`): cada número de aquí sale de ellos.
 - El reparto con T21e está en `tasks/t/t21e.md`, G. Lo que pide ahí (una sola suma de bloques para la tela y para los cuerpos) es `Conjunto`: los cuerpos serían otra pieza.
 - No cambies `contacto.py`, `integrador.py`, `varilla.py` ni `usar.py`: no hace falta (ver «Qué huellas cambia»).
-- La turbulencia y el acople se prueban también con OpenSimplex, libuipc y Newton (`tasks/t/librerias.md`). Esta sesión no los probó: lo leyó al terminar.
+- Faltan las pruebas de libuipc, Newton y OpenSimplex que `tasks/t/librerias.md` (30 nov) le da a esta sesión: no se hicieron, porque se leyeron al poner la rama al día, con el diseño terminado. Lo de aquí es la vara para compararlas. La turbulencia sale de una suma de modos con su espectro, así que no necesita una librería de ruido.
 
 ## Qué falta
 
@@ -81,7 +81,7 @@ Medido en los cuadros guardados (`medir_hoy.py`, `medir_hoy2.py`, `donde_hoy.py`
 
 | Camino | ¿Estable? | Costo | Error |
 |---|---|---|---|
-| **El mismo Newton** | Sí: 3,5 iteraciones por subpaso, sin fallas | 1,0 s por cuadro, la escena entera | — |
+| **El mismo Newton** | Sí: de 3,5 a 4,5 iteraciones por subpaso, sin fallas | 1,0 s por cuadro, la escena entera | — |
 | En pasadas, con las piezas de hoy: la tela con la cuerda quieta, y la cuerda con la fuerza de la tela | Con 1 pasada tiembla (14 600 d/s²); con 2 se va en 7 subpasos; con 20 y relajación 0,1 converge | 7,3 s por subpaso: unas 100 veces más | 0,4 N al converger |
 | Primero el toldo sin el nudo, y después el nudo solo, movido por él | Sí | 0,9 y 0,25 s por cuadro | La tensión, 54 N de error medio (de 210); el nudo, hasta 0,7 d. El nudo cede, y el toldo sin él no lo sabe |
 
@@ -121,7 +121,7 @@ La cuerda pesa 0,1 kg y la lona 1,35: por eso las pasadas se van (la masa agrega
 - `Practica` gana `cuerdas` (la cumbrera y las de los lados en cada cuadro) y los nodos de los dos prusiks. `prueba_falla.guardar` y `cargar` las llevan.
 - `video.CODIGO_PRACTICA` gana los dos módulos nuevos.
 
-**Lo de la utilería** (T22c): `preparar_cuadros` dibuja la cumbrera y los lados desde `cuerdas`; el tensor gira alrededor del árbol B para seguirla (hoy está quieto, y en las previas se ve un quiebre de 3 a 4 d donde empieza); las anclas, a 63 y 50 d.
+**Lo de la utilería** (T22c): `preparar_cuadros` dibuja la cumbrera y los lados desde `cuerdas`; el tensor gira alrededor del árbol B para seguirla (hoy está quieto, y en las previas se ve un quiebre de 3 a 4 d donde empieza); las anclas de los lados, a unos 94 d en el poste y 87 en el árbol C.
 
 ### Las pruebas
 
@@ -137,8 +137,9 @@ Cada fenómeno, contra su fórmula. Las que pasan al repositorio son estas misma
 | Una membrana tensa, con 0, 0,15 y 0,30 m de aire | 6,51, 4,50 y 3,65 Hz | 6,43, 4,44 y 3,59 |
 | El campo: intensidad, pendiente del espectro, y cuánto tarda en viajar 2 m | 0,183, 0,146 y 0,105; −1,81; 0,50 s | 0,18, 0,14 y 0,10; −1,67; 0,50 |
 | Sin viento, la escena vuelve al reposo | La energía cinética baja de 4,5 a 0,01 N·d en 9 s; la lona queda a 2 d de donde empezó y la cumbrera a 0,5 (el roce) | — |
-| La misma corrida dos veces (la escena entera, 1,5 s) | Igual bit a bit | — |
-| La lona no se atraviesa, y la cuerda no se asoma por encima de la lona ya suavizada | 0 cuadros; lo peor, 0,62 d del eje (se asoma a 0,5) | — |
+| La misma corrida dos veces (la escena entera con la lona de 28 celdas, 1,5 s) | Igual bit a bit, con uno o con varios hilos de BLAS | — |
+| La lona y la cumbrera no se atraviesan, ni en un cuadro ni de uno al siguiente (`atraviesa.py`) | 0 veces; lo menos, 0,527 d entre la lona y el eje | 0,5 |
+| La cuerda no se asoma por encima de la lona ya suavizada por el render (`asoma.py`) | 0 cuadros; lo menos, 0,62 d | 0,5 |
 
 ### Lo que cuesta
 
@@ -164,23 +165,23 @@ Comprobado con una copia del repositorio (`huellas2.py`); T21e encontró lo mism
 
 ### Las escenas con viento de los 36
 
-De la tabla de T22a y la de `tasks/t/practica.md`. «Con lo mismo»: sale con `Campo`, `Lona` y `Conjunto` como están.
+De la tabla de T22a y la de `tasks/t/practica.md`. «Con lo mismo»: sale con `Campo`, `Lona` y `Conjunto` como están. Con * van los que ya nombran el viento en su escena; en los demás, el motor puede tirar sin que la voz lo diga.
 
 | Corrida | Nudos | Qué mueve el viento | ¿Sale con lo mismo? |
 |---|---|---|---|
-| **El toldo** (comedor) | As de guía | La lona, la cumbrera y el nudo | Sí: es esta |
+| **El toldo** (comedor) | As de guía* | La lona, la cumbrera y el nudo | Sí: es esta |
 | | Tensor, prusik, pescador doble, vuelta de escota, simple | Lo mismo: el tirón del toldo llega a su nudo (B, el anillo, la cuerda del árbol C, la del poste) | Sí: la misma corrida mueve cada nudo aparte (0,25 s por cuadro). La escota y el prusik piden dos grosores (`ContactoCompuesto`) |
 | | Ocho doble | El farol que se mece bajo la cumbrera | Falta un cuerpo rígido colgado (los cuerpos de T21e) |
 | | Refuerzo de cabo | Solo la lona de fondo | Sí |
-| **La tienda** | Pescador, media llave y dos cotes, tensor ajustable, liberación rápida | La pared de la tienda tira del viento | Sí la lona y los vientos; faltan los palos (rígidos) y una corrida de la tienda entera |
+| **La tienda** | Pescador*, media llave y dos cotes*, tensor ajustable*, liberación rápida | La pared de la tienda tira del viento | Sí la lona y los vientos; faltan los palos (rígidos) y una corrida de la tienda entera |
 | | Presilla de alondra | La linterna que se mece | Falta el cuerpo colgado |
 | | Cabeza de turco, ballestrinque | La pañoleta; la cuerda del perímetro | Sí, de fondo: no tira del nudo |
-| **La bandera** (asta) | Nudo aguja, vuelta de cornamusa | La bandera tira de la driza y gira con el destorcedor | Sí: probado (`otra-bandera.mp4`, 0,14 s por cuadro). El destorcedor pide una unión que gira |
-| | Amarre redondo | La bandera mueve el asta | Sí, con el palo como una varilla de madera |
+| **La bandera** (asta) | Nudo aguja*, vuelta de cornamusa* | La bandera tira de la driza y gira con el destorcedor | Sí: probado (`otra-bandera.mp4`, 0,15 s por cuadro). El destorcedor pide una unión que gira |
+| | Amarre redondo* | La bandera mueve el asta | Sí, con el palo como una varilla de madera |
 | | Ocho | La driza suelta, de fondo | Sí |
-| **El tendedero** (árboles) | Margarita, mariposa alpina | La ropa y lo colgado tiran de la cuerda | Sí: probado (`otra-tendedero.mp4`, 0,06 s por cuadro). La taza y el farol piden el cuerpo colgado |
+| **El tendedero** (árboles) | Margarita, mariposa alpina* | La ropa y lo colgado tiran de la cuerda | Sí: probado (`otra-tendedero.mp4`, 0,06 s por cuadro). La taza y el farol piden el cuerpo colgado |
 | | Puño de mono | La cuerda que cuelga de la rama | Sí, de fondo: el arrastre en la cuerda |
-| **La lona de la leña** | Fugitivo | La lona se levanta y tira de la cuerda | Sí, con el contacto de la lona con los troncos (`ContactoTela` con sólidos) |
+| **La lona de la leña** | Fugitivo* | La lona se levanta y tira de la cuerda | Sí, con el contacto de la lona con los troncos (`ContactoTela` con sólidos) |
 
 Son **cinco corridas** para 18 nudos en los que el viento tira del nudo, más 5 en que solo mueve el fondo. Los otros 13 no llevan viento (la cocina, el fogón, el arroyo, el almacén y los troncos de la leña).
 
