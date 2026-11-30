@@ -71,6 +71,8 @@ ATAR_PLANTILLA = 4.5    # s: en una plantilla, el nudo entero con el error, en c
 REHACER = (4.5, 7.0)    # s: y el bien hecho, que se rehace, entre estos dos, para terminar con su frase
 PESO_SERIE = 4.0        # al rehacerlo, los pasos en que se tira fuerte (las series) van esto más despacio
 VEL_CUERPO_CORTO = 4.0  # s: un uso con cuerpos que dura menos que esto va a velocidad real, para que se vea
+ANTES_DE_MOVER = 0.6    # s: con cuerpos, un uso se ve desde esto antes de que se muevan, y su cláusula empieza con ellos
+MUEVE_CUERPO = 1.0      # d: lo que se corre una esquina del cuerpo cuando ya se ve que se mueve
 POLAR_TABLA = 1.0       # rad: un uso con la tabla se mira más de lado, para que se note si sube derecha o se inclina
 CALLA_QUIETA = 2.0      # s: lo menos que se queda el paso correcto, con la ✓, de un error que se ve quieto
 CERCA_POSTE = 11.0      # d: en un uso, la cámara encuadra la cuerda a menos de esto del poste
@@ -210,13 +212,32 @@ def frases(L) -> list:
     su pedazo de audio y sus palabras con los tiempos desde su comienzo. Se corta en el medio del
     silencio entre una frase y la siguiente. Así el video pone cada frase sobre lo que dice (los
     errores, T22b). Con una sola frase, la locución tal cual."""
+    return _cortar(L, {i for i, p in enumerate(L.palabras) if p.texto.rstrip().endswith((".", "?", "!"))})
+
+
+def _en_tres(fr: list) -> list:
+    """Las frases de un error de dos, en tres: la primera también dice qué pasa («…: no las abraza, y la
+    tabla se voltea.»), y se corta en sus dos puntos o, sin ellos, en su última coma. Así lo que pasa espera
+    a que se vea. Si no tiene dónde, tal cual."""
+    if len(fr) != 2:
+        return fr
+    ps = fr[0].palabras
+    for signo in (":", ","):
+        cortes = [i for i, p in enumerate(ps[:-1]) if p.texto.rstrip().endswith(signo)]
+        if cortes:
+            return [*_cortar(fr[0], {cortes[-1]}), fr[1]]
+    return fr
+
+
+def _cortar(L, finales: set) -> list:
+    """Una locución cortada después de cada palabra de `finales` (su número), en el medio del silencio."""
     from dataclasses import replace
 
     from .voz import SR
     grupos, actual = [], []
-    for p in L.palabras:
+    for i, p in enumerate(L.palabras):
         actual.append(p)
-        if p.texto.rstrip().endswith((".", "?", "!")):
+        if i in finales:
             grupos.append(actual)
             actual = []
     if actual:
@@ -1068,6 +1089,26 @@ def _vel_uso(err, piezas: tuple, fps_motor: float = 60.0) -> float:
     return 1.0 if dura < VEL_CUERPO_CORTO and any(movs.get(p) for p in piezas) else VEL_FALLA
 
 
+def _desde_que_se_mueve(spec, err, pieza: str, vU: float, fps_motor: float = 60.0) -> float:
+    """El cuadro del motor desde el que se ve un uso: con cuerpos, ANTES_DE_MOVER s antes de que alguno se
+    mueva. Mientras las manos recogen la cuerda floja (3 s en la eslinga con el error) no pasa nada, y la voz
+    ya dijo qué pasa. Si no se mueve en toda la pieza (un amarre bien hecho), como en la falla."""
+    movs = getattr(err, "movimientos", None) or {}
+    if not movs.get(pieza):
+        return 0.0
+    from .cuerpos_video import esquinas
+    k = None
+    for nombre, M in movs[pieza].items():
+        P0 = esquinas(spec, M[0], nombre)
+        lejos = [np.linalg.norm(esquinas(spec, m, nombre) - P0, axis=1).max() for m in M]
+        mueve = np.flatnonzero(np.asarray(lejos) > MUEVE_CUERPO)
+        if len(mueve):
+            k = int(mueve[0]) if k is None else min(k, int(mueve[0]))
+    if k is None:
+        return _desde_que_se_mueve(spec, err, "mal", vU, fps_motor) if pieza != "mal" else 0.0
+    return max(0.0, k - ANTES_DE_MOVER * fps_motor * vU)
+
+
 def _se_rehace(spec) -> bool:
     """Si el error no se corrige sino que se rehace: un amarre flojo (T21e, `tasks/t/amarre-flojo.md`)."""
     return getattr(spec, "plantilla", None) is not None
@@ -1099,22 +1140,24 @@ def _horario_errores(spec, err, tramos, L, t0: float, fps_motor: float = 60.0) -
     - «correcto»: con la tercera frase, el error vuelve atrás («deshaz la gaza») y se ata el paso
       correcto, que se queda con la ✓;
     - «bien»: el nudo bien hecho aguanta el mismo uso.
-    Si la voz tiene dos frases, la primera dice también lo que pasa: después de su última coma («y la
-    tabla se voltea») empieza el uso, y el atado se acelera (VEL_ERROR como mucho) para llegar con ella.
+    Si la voz tiene dos frases, la primera dice también lo que pasa, y se corta ahí (`_en_tres`); el atado se
+    acelera (VEL_ERROR como mucho) para durar lo que dura decirlo, y la cámara rápida, TERMINAR_MIN s.
     En una plantilla (un amarre flojo, `_se_rehace`), el nudo entero se ata mal en cámara rápida y la ✗ va al
     terminarlo; y no hay vuelta atrás: con la tercera frase se corta al bien hecho, que se rehace acelerado
     hasta el apretado (`_rehacer`)."""
     fr = frases(L)
+    junta = len(fr) == 2
+    fr = _en_tres(fr)
     rehecho = _se_rehace(spec)
     correcto = _rehacer(spec, tramos) if rehecho else next(x for x in tramos if x.n == spec.error.paso
                                                            and x.modo != "apretar")
     nE, nT = len(err.error) - 1, len(err.terminar) - 1
     vU = _vel_uso(err, ("mal", "bien"), fps_motor)
+    q0 = {p: _desde_que_se_mueve(spec, err, p, vU, fps_motor) for p in ("mal", "bien")}
+    # Con cuerpos, el uso se ve un poco antes de su cláusula, que empieza cuando se mueven.
+    ad = ANTES_DE_MOVER if (getattr(err, "movimientos", None) or {}).get("mal") else 0.0
     v = t0 + VOZ_CAPITULO
     tA = max(t0 + CORTE + 0.3, v - 0.5)
-    # Lo que se dice antes del uso, y la cláusula con que empieza: la segunda frase o, si son dos, la primera.
-    junta = len(fr) == 2
-    off = _ultima_clausula(fr[0] if junta else fr[1]) if len(fr) >= 2 else 0.0
     fin_voz = v + _fin_palabras(fr[0])
     vA, dB = 1.0, TERMINAR_RAPIDO
     if rehecho:
@@ -1126,32 +1169,26 @@ def _horario_errores(spec, err, tramos, L, t0: float, fps_motor: float = 60.0) -
         tC = max(tX + 0.6, fin_voz + 0.2)
     else:
         if junta:
-            # Que el uso caiga con su cláusula: el atado y el terminado, más rápidos si hace falta.
-            justo = (v + off - tA - 0.6 - TERMINAR_MIN) * fps_motor
-            vA = float(np.clip(nE / max(justo, 1e-9) if justo > 0 else VEL_ERROR, 1.0, VEL_ERROR))
-            dB = float(np.clip(v + off - (tA + nE / fps_motor / vA + 0.6), TERMINAR_MIN, TERMINAR_RAPIDO))
+            vA = float(np.clip(nE / fps_motor / max(fin_voz - tA, 1e-9), 1.0, VEL_ERROR))
+            dB = TERMINAR_MIN
         dA = nE / fps_motor / vA
-        tB = tA + dA + 0.6 if junta else max(tA + dA + 0.6, fin_voz + 0.2)
+        tB = max(tA + dA + 0.6, fin_voz + 0.2)
         tX = tA + dA
         tC = tB + dB
     salida = [(v, fr[0])]
-    if junta:
-        # Si ni así llega, la voz espera.
-        v = max(v, tC - off)
-        tC = max(tC, v + off)
-        salida, fin_voz = [(v, fr[0])], v + _fin_palabras(fr[0])
-    elif len(fr) >= 2:
-        tS2 = max(fin_voz + 0.5, tC - off)
-        tC = max(tC, tS2 + off)
+    if len(fr) >= 2:
+        off = _ultima_clausula(fr[1])
+        tS2 = max(fin_voz + 0.5, tC + ad - off)
+        tC = max(tC, tS2 + off - ad)
         salida.append((tS2, fr[1]))
         fin_voz = tS2 + _fin_palabras(fr[1])
     if not rehecho:
         dB = tC - tB
-    dC = (len(err.mal) - 1) / fps_motor / vU
+    dC = (len(err.mal) - 1 - q0["mal"]) / fps_motor / vU
     tD = max(tC + dC + PAUSA_FALLA, fin_voz + 0.3)
     tD0 = tD + 0.3
     tE = tD0 if rehecho else tD0 + nE / fps_motor / VEL_VUELTA
-    for k, f in enumerate(fr[1:] if junta else fr[2:]):
+    for k, f in enumerate(fr[2:]):
         t_f = tD + 0.2 if k == 0 else fin_voz + 0.4
         salida.append((t_f, f))
         fin_voz = t_f + _fin_palabras(f)
@@ -1162,7 +1199,7 @@ def _horario_errores(spec, err, tramos, L, t0: float, fps_motor: float = 60.0) -
         sE = float(np.clip(T_correcto / max(1.5, fin_voz + 0.2 - tE), *VEL_CORRECTO))
         dE = T_correcto / sE
     tF = max(tE + dE + PAUSA_CORRECTO, fin_voz + 0.3)
-    fin = tF + (len(err.bien) - 1) / fps_motor / vU + PAUSA_BIEN
+    fin = tF + (len(err.bien) - 1 - q0["bien"]) / fps_motor / vU + PAUSA_BIEN
     tarjetas = [{"tipo": "error", "desde": round(tX - 0.4, 3), "hasta": round(tD - 0.15, 3),
                  "titulo": spec.error.titulo},
                 {"tipo": "error", "si": True, "desde": round(tE + dE - 0.2, 3), "hasta": round(fin - 0.3, 3),
@@ -1170,7 +1207,7 @@ def _horario_errores(spec, err, tramos, L, t0: float, fps_motor: float = 60.0) -
     return {"frases": salida, "tarjetas": tarjetas, "fin": fin, "ultima_voz": fin_voz,
             "planos": [("error", t0 + CORTE), ("mal", tC), ("correcto", tD), ("bien", tF)],
             "tA": tA, "dA": dA, "vA": vA, "tB": tB, "dB": dB, "tC": tC, "tD0": tD0, "tE": tE, "sE": sE, "dE": dE,
-            "tF": tF, "vU": vU, "correcto": correcto, "rehecho": rehecho}
+            "tF": tF, "vU": vU, "q0": q0, "correcto": correcto, "rehecho": rehecho}
 
 
 # --------------------------------------------------------------------------
@@ -1229,7 +1266,8 @@ def _otros_errores(spec, err, claves: list, voces: dict, variante, tt: float, ul
             tt = fin
             continue
         if modo == "falla":
-            hz = _horario_otra(o, err.otras[que], voces[clave], tt, _vel_uso(err, (que,)))
+            vU = _vel_uso(err, (que,))
+            hz = _horario_otra(o, err.otras[que], voces[clave], tt, vU, _desde_que_se_mueve(spec, err, que, vU))
             horarios[clave] = {**hz, "pieza": que}
             planos.append((tt, "anima", {"clave": clave, **_con_que_se_usa(spec, err, que)}))
         else:
@@ -1243,14 +1281,14 @@ def _otros_errores(spec, err, claves: list, voces: dict, variante, tt: float, ul
             "fin": tt, "ultima_voz": ultima}
 
 
-def _horario_otra(o, X: list, L, t0: float, vU: float = VEL_FALLA, fps_motor: float = 60.0) -> dict:
-    """«Otro error» con su falla: el uso empieza con lo que dice que pasa («la tabla se inclina…») y la
-    última frase, lo que hay que hacer, va cuando ya se vio."""
+def _horario_otra(o, X: list, L, t0: float, vU: float = VEL_FALLA, q0: float = 0.0, fps_motor: float = 60.0) -> dict:
+    """«Otro error» con su falla, desde su cuadro q0: lo que se usa se mueve con lo que dice que pasa («la
+    tabla se inclina…») y la última frase, lo que hay que hacer, va cuando ya se vio."""
     fr = frases(L)
     v = t0 + 0.35
     salida, fin_voz = [(v, fr[0])], v + _fin_palabras(fr[0])
-    tM = max(t0 + 0.5, v + _despues_de_dos_puntos(fr[0]) - 0.1)
-    dM = (len(X) - 1) / fps_motor / vU
+    tM = max(t0 + 0.5, v + _despues_de_dos_puntos(fr[0]) - ANTES_DE_MOVER)
+    dM = (len(X) - 1 - q0) / fps_motor / vU
     for k, f in enumerate(fr[1:]):
         t_f = fin_voz + 0.4
         if k == len(fr) - 2:
@@ -1260,7 +1298,7 @@ def _horario_otra(o, X: list, L, t0: float, vU: float = VEL_FALLA, fps_motor: fl
     fin = max(tM + dM + PAUSA_BIEN, fin_voz + 0.8)
     tarjetas = [{"tipo": "error", "mono": "Otro error", "desde": round(t0 + 0.1, 3), "hasta": round(fin - 0.2, 3),
                  "titulo": o.titulo}]
-    return {"frases": salida, "tarjetas": tarjetas, "fin": fin, "ultima_voz": fin_voz, "tM": tM, "vU": vU}
+    return {"frases": salida, "tarjetas": tarjetas, "fin": fin, "ultima_voz": fin_voz, "tM": tM, "vU": vU, "q0": q0}
 
 
 def _horario_otra_quieta(o, correcto: str, L, t0: float) -> dict:
@@ -1457,7 +1495,8 @@ def _cuadros_errores(clave: str, a: int, b: int, fps: int, hz: dict, err, modelo
         visible, cuerpos = None, None
         if clave in usos or "pieza" in hz:
             pieza, desde = usos[clave] if clave in usos else (hz["pieza"], hz["tM"])
-            q = max(0.0, (tau - desde) * fm * hz.get("vU", VEL_FALLA))
+            q0 = hz["q0"][pieza] if isinstance(hz["q0"], dict) else hz["q0"]
+            q = q0 + max(0.0, (tau - desde) * fm * hz["vU"])
             X, fase, res, parte = _en(_piezas_de(err, pieza), q), "usar", None, "uso"
             cuerpos = matrices(movs.get(pieza), q)
         elif clave == "error" and rehecho:
