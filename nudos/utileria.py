@@ -1146,21 +1146,28 @@ def _suave(x: float) -> float:
     return x * x * (3 - 2 * x)
 
 
-def prusik_en_cumbrera(C: np.ndarray, i: int, hacia_x: float, ojal: dict | None = None, pasa: float = 1.0) -> list[tuple]:
-    """El prusik de una esquina del toldo sobre la cumbrera C (una polilínea por su eje), en su punto i,
-    mirando hacia su ojal (hacia_x, ±1), con su anillo: colgado si `ojal` es None (o `pasa` es 0), o pasado
+def punto_en(C: np.ndarray, i: float) -> np.ndarray:
+    """El punto de la polilínea C en el índice i, con decimales."""
+    j = min(max(int(i), 0), len(C) - 2)
+    return C[j] + (i - j) * (C[j + 1] - C[j])
+
+
+def prusik_en_cumbrera(C: np.ndarray, i: float, hacia_x: float, ojal: dict | None = None, pasa: float = 1.0) -> list[tuple]:
+    """El prusik de una esquina del toldo sobre la cumbrera C (una polilínea por su eje), en su punto i (con
+    decimales: redondeado, de un cuadro al siguiente daría saltos de medio paso de C), mirando hacia su ojal (hacia_x, ±1), con su anillo: colgado si `ojal` es None (o `pasa` es 0), o pasado
     por el ojal ({"pos", "nor", "borde"}: `borde(lado)` da el punto del borde de ese lado y su normal). Con
     `pasa` entre 0 y 1 va de colgar al ojal, como lo llevaría una mano: mientras el prusik gira media vuelta,
     sale por el lado de +y y sube hacia el ojal (LLEVAR_ANILLO), y al final pasa por él. Da las cuerdas de
     cordino, cada una con cuántas puntas llevan cinta: el anillo, cerrado, ninguna, y las dos mitades del
     pescador doble, una."""
-    i = min(max(int(i), 1), len(C) - 2)
-    t = _unitario(C[i + 1] - C[i - 1])
+    i = min(max(float(i), 1.0), len(C) - 2.0)
+    O = punto_en(C, i)
+    t = _unitario(punto_en(C, i + 1) - punto_en(C, i - 1))
     if t[0] * hacia_x < 0:
         t = -t
     v = 0.0 if ojal is None else _suave(pasa / LLEVAR_ANILLO)
     fi = math.pi * v                             # el prusik gira: sus tramos salen de abajo y terminan arriba
-    pr = prusik_apretado(C[i], t, (0.0, math.sin(fi), -math.cos(fi)))
+    pr = prusik_apretado(O, t, (0.0, math.sin(fi), -math.cos(fi)))
     if ojal is None or pasa <= 0.0:
         cola, a, d = _anillo_tendido(pr)
     else:
@@ -1441,9 +1448,9 @@ class Cumbrera:
         flojo = (comba - COMBA_TENSA) / (COMBA_FLOJA - COMBA_TENSA)
         return tramo_quieto(X, punta, comba, MANGO_FLOJA * flojo, llega=self.tensor.centro - punta)
 
-    def en(self, k: int) -> tuple[np.ndarray, np.ndarray | None, int]:
+    def en(self, k: int) -> tuple[np.ndarray, np.ndarray | None, float]:
         """La cumbrera en el cuadro k, hacia dónde mira el tensor (None, quieto) y en qué punto de ella va el
-        prusik de B."""
+        prusik de B (su índice, con decimales)."""
         if self.desde is not None and k >= self.desde:
             P, punta, b = self._del_motor(k)
         elif self.desde is not None:
@@ -1458,8 +1465,8 @@ class Cumbrera:
         if b is None:                                # sin la cumbrera del motor: por la esquina de la lona
             tela = (self.ap.get("deformables") or {}).get("toldo")
             x = float(tela["pos"][-1][tela["ojales"][2][0]][0]) if tela is not None else 260.0
-            return P, punta, int(np.argmin(np.abs(P[:, 0] - (x + PRUSIK_DIST))))
-        return P, punta, int(round(b * (len(P) - 1)))
+            return P, punta, float(np.argmin(np.abs(P[:, 0] - (x + PRUSIK_DIST))))
+        return P, punta, b * (len(P) - 1)
 
 
 def ojal_de(P: np.ndarray, indices) -> tuple[np.ndarray, np.ndarray]:
