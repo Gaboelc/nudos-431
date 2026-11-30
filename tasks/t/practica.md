@@ -12,7 +12,7 @@ No eligió «más tiempo a velocidad real» ni una duración mínima: la escena 
 
 ## Estado
 
-Lo mío está terminado y sin integrar, en la rama `claude/mas-presencia-codigo`: el código, los textos y el ensayo de la integración. No se dibujó ni se generó nada: ni motor, ni Blender, ni voz. Todo lo que Gabriel tenía que aprobar está aprobado.
+Todo está unido en `claude/integracion`, en línea sobre `main` (30 nov): T21e y el amarre flojo, «más presencia», la cocina, los errores con cuerpos, el viento, su utilería y el color con el ambiente. Falta que entre el campamento aclarado (`claude/campamento-y-materiales`). Lo que sigue, con sus tiempos, en «Para la próxima sesión».
 
 **Hecho:**
 - **El diseño,** aprobado el 29 nov con las siete recomendaciones («Sí a todo y me encantó la idea del viento, quiero meterle esfuerzo a eso en el motor, que quede muy bien»).
@@ -20,44 +20,52 @@ Lo mío está terminado y sin integrar, en la rama `claude/mas-presencia-codigo`
 - **Los planos** de «En la práctica» y los del reel (`nudos/planos.py`), puestos en el montaje. La huella de `video.practica` lleva solo la escena, así que un cambio de texto ya no vuelve a atarla.
 - **El reel** lleva `por-que` si sin ella no llega a 45 s. Si ni con ella llega, el último plano, el del uso, sigue callado hasta 45 s, y el cierre cae en el pulso de la canción. Con las voces estimadas, hoy le toca solo al simple (44,5 s). Lo deciden las voces de verdad.
 - **El sonido:** el crujido de la cuerda en lo que va a velocidad real, y la madera de lo que se apoya («Me gustó el sonido 2», 30 nov), en el cuadro en que cada cosa toca.
-- **Los 33 textos,** aprobados el 30 nov en tres tandas («Sí, con las dos frases», «Sí, con la frase» y «Sí, con la frase»). Son 160 ideas. Están solo en este archivo: pasan a las especificaciones al integrar. En el constrictor, el saco sube tomado de la tela («Sí, de la tela»).
-- **El paso a las especificaciones** (`scripts/voz_por_ideas.py`): sin `--escribir` dice 33, también sobre las especificaciones de T21e.
+- **Los 33 textos,** aprobados el 30 nov en tres tandas («Sí, con las dos frases», «Sí, con la frase» y «Sí, con la frase»). Son 160 ideas, y ya están en sus especificaciones: `voz_por_ideas.py` dijo 33, se corrió una vez con `--escribir`, dijo 0 y se borró con su prueba. Solo cambió `video.aplicacion.voz`, y cada frase es la de este archivo. En el constrictor, el saco sube tomado de la tela («Sí, de la tela»).
 - **El ensayo de la integración** con T21e (29bc2b8) y la cocina de T22c: «El ensayo de la integración», más abajo.
 
 **Espera a los demás:**
-- **Al motor (T21e):** nada. La repisa y las ollas de la mesa, una tras otra en 7,2 s, ya están en su rama (29bc2b8) y calzan con los planos: en el ensayo, el amarre y la repisa no tienen ningún plano pendiente.
-- **Al viento:** en el as de guía, la fase «viento» con la cuerda que se mueve y 15 s o más. Mientras tanto van como pendientes el nudo en el viento y de lejos. Su sonido en la lona espera a esos cuadros, con su página de escucha.
-- **A T22c:** la repisa y la olla grande ya están, en `claude/t22c-cocina`. Quedan las escenas de los 33.
+- **Al sonido del viento en la lona:** su página de escucha, con los cuadros del viento, que ya están.
+- **A T22c:** las escenas de los 33.
 - **A Gabriel, con cuerda:** once frases «por confirmar», en «Qué espera a Gabriel». No detienen nada.
 
 ## Para la próxima sesión
 
-**El orden exacto al integrar.** Todo entra junto (Gabriel, 29 nov: «No, todo junto»), en una sola corrida. No empieces hasta que T21e, el amarre flojo y el viento estén terminados y aprobados, y T22c tenga su línea de `LUGAR_DE`.
-1. **Antes de tocar nada,** con `main` como está: `python -m nudos referencia <carpeta>`, para comparar después.
-2. **Las ramas,** cada una con su rebase sobre la anterior: T21e con el amarre flojo, el viento, `claude/t22c-cocina` y al final `claude/mas-presencia-codigo`. La mía no tiene commits de unión, y su rebase pasa limpio salvo `nudos/video.py`. Sin force push: el rebase se hace en una copia local y llega a `main` por avance directo.
-3. **Los choques,** como en «El ensayo de la integración»: `nudos/video.py` (el único que git ve), la entrada v1.16 de `docs/formato-spec.md` y una prueba de `tests/test_practica.py`.
-4. **Las pruebas livianas:** `tests/test_spec.py`, `test_guion.py`, `test_planos.py`, `test_montaje.py`, `test_apoyo.py`, `test_voz_por_ideas.py`, `test_video.py`, `test_falla.py`, `test_repisa.py` y los tres de los amarres. Espera unos segundos después de unir ramas: si un archivo cambió con el proceso ya en marcha, `test_cache.py` falla sin que haya nada malo.
-5. **Los textos:** `python scripts/voz_por_ideas.py` (tiene que decir 33) y después, una sola vez, con `--escribir`. Vuelve a correrlo sin nada: tiene que decir 0. Va después de T21e, porque los dos tocan las cuatro especificaciones de los amarres.
-6. **Borra** `scripts/voz_por_ideas.py` y `tests/test_voz_por_ideas.py`: ya no sirven.
-7. **Construye los 36 una sola vez** (`referencia` y `comparar`). Se espera que el `modelo.json` cambie solo en los cuatro amarres, por su error nuevo. Si cambia otro, detente.
-8. **La suite entera,** una vez, y `main`.
-9. **El motor:** el atado y los errores de los pilotos, y «En la práctica» del as de guía, la mesa y la repisa. Con la tarjeta, la voz (T23): 14 locuciones de los pilotos; las 160 de los 33 se generan con cada tanda de T19.
-10. **La previa de los tres pilotos** (T22b). Antes, mira unos cuadros clave de cada toma: los encuadres se eligieron con un dibujo de líneas, no con Blender. Una toma se corrige en `planos.TOMAS`, sin volver a atar nada.
+**Lo que sigue a la integración, en orden.** `claude/integracion` está en línea sobre `origin/main` (dd420b9), sin uniones; la pasa a `main` la gestora.
+
+| | Qué | Cuánto | Con qué |
+|---|---|---|---|
+| 1 | Que entre `claude/campamento-y-materiales`, con sus commits encima (hoy se une sin choques) | minutos | nada |
+| 2 | Los cuadros clave que faltan por confirmar en Blender (11 fijos y 2 clips, y los del pasto y la tabla de librerías) | 15 min | la tarjeta |
+| 3 | `referencia` y `comparar` de los 36: el `modelo.json` cambia solo en los cuatro amarres, por su error nuevo | la corre T21e | el procesador |
+| 4 | La suite entera, una vez y sola en la máquina; y a `main` por avance directo | la corre la gestora | el procesador |
+| 5 | Copiar las piezas a `D:\nudos\cuadros` (abajo) | 5 min | nada |
+| 6 | «En la práctica» de la mesa y de la repisa, atadas otra vez: su huella cambió con `utileria.py` | 8 min y 1 min | el procesador |
+| 7 | `python -m nudos --motor girar amarre-tripode`, para su ficha | unos 5 min | el procesador |
+| 8 | La voz de los pilotos: 19 locuciones que no están en el caché (5 del as de guía, 8 del amarre y 6 de la eslinga, contando las del reel) | unos 30 min | la tarjeta |
+| 9 | `python -m nudos calidad` de los tres, con las voces de verdad. El reel del amarre da 59,1 s con las estimadas: si pasa de 60, se decide ahí | minutos | el procesador |
+| 10 | La previa y el reel de los tres: unos 7100 cuadros el as de guía, 8000 el amarre y 6800 la eslinga | unas 2 h 30, 2 h 30 y 2 h | la tarjeta (y un proceso, preparando mallas) |
+| 11 | El sonido del viento en la lona: su página de escucha | 30 min | nada |
+
+Los tiempos del 8 y del 10 son estimados: con las voces estimadas y lo que tardó cada cuadro en los cuadros clave (0,6 s en el estudio y unos 2 en «En la práctica», en 960 × 540, más 1,7 s de preparación en el toldo).
+
+**Las piezas ya atadas,** comprobadas con el código de la integración (`NUDOS_MOTOR=1`): `video` las toma como guardadas.
+- **El atado y los errores** de los tres: `D:\nudos\ensayo-t21e\cuadros\<slug>\atado.*` y `errores.*`, a `D:\nudos\cuadros\<slug>\`. La huella del atado, `c5136b35a48689c9`. El error del amarre arma una pose con el motor para comprobarse: tarda 4 min con la máquina cargada, cada vez.
+- **El toldo:** `D:\nudos\viento\desde-cero\as-de-guia\practica`, entera, a `D:\nudos\cuadros\as-de-guia\practica`. Su huella, 0d140a34c8d20115; no lleva la utilería, así que el campamento no la cambia.
+- Lo que ya está en `D:\nudos\cuadros\<slug>\` es de antes: se renombra, no se borra, hasta que Gabriel diga.
 
 **Lo que conviene saber:**
 - La v1.16 es una sola: de aquí es lo de `Video` y `Aplicacion`, y de T21e, lo del error y los `otros`.
+- **Cuatro pruebas dibujan con Blender** y usan la tarjeta: una de `tests/test_utileria.py` (si están las descargas, `NUDOS_RECURSOS`), dos de `tests/test_aspecto.py` y una de `tests/test_blender.py`.
 - Los planos de los 33 no están escritos: se escriben en `planos.PLANOS` y `planos.REEL` al diseñar cada lugar (T22c), con lo que dice cada tanda en «Los planos». Hasta entonces van con un solo plano y toda su voz. El último plano de cada lista de `REEL` es el del uso, porque es el que se alarga.
 - Si la carga entra **después** de que la cosa se apoya, el plano tiene que seguir hasta la fase en que termina de entrar. En la repisa es «quieta» (0,4 s para el peso de la última): con «olla-3» como final, ese peso no entraba nunca. Al programar las ollas de la mesa, lo mismo.
 - Al corregir una frase, cuida los «la», «lo», «uno» y «otro» que quedan lejos de lo que nombran (lo que Gabriel cambió en la primera tanda), las palabras que se repiten hasta cansar (en la segunda) y las frases al revés (en la tercera). Para comprobarla sin tocar la especificación, se le pone la lista de ideas a sus datos en memoria y se llama a `guion.problemas`.
 
 ## Qué falta
 
-1. Integrar, en el orden de arriba.
-2. La voz (T23): 17 locuciones de los pilotos, 14 nuevas, y las 160 de los 33, con T19.
-3. Los cuadros del motor: el viento (`tasks/t/viento.md`). Los de las ollas y la repisa, en la corrida que junta todo.
-4. El sonido del viento en la lona: su página de escucha espera al viento del motor.
-5. La previa de los tres pilotos, en la corrida que junta todo lo que vuelve a dibujar «En la práctica» (`tasks/t/t22b.md`).
-6. Los planos de los 33, al diseñar cada lugar.
+1. Lo que sigue a la integración, arriba.
+2. La voz (T23) de los 33: 160 locuciones, con T19.
+3. El sonido del viento en la lona: su página de escucha.
+4. Los planos de los 33, al diseñar cada lugar.
 
 ## Qué espera a Gabriel
 
