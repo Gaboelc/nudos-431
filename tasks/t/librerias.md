@@ -8,7 +8,7 @@ Ninguna entra al proyecto con la prueba: lo que se baja va en D:, en entornos ap
 
 ## Estado
 
-**La página de LUTs está lista y espera a Gabriel** (30 nov). Lo demás, sin empezar. Lo que decidió Gabriel el 30 nov, y quién prueba cada cosa:
+**Las páginas de LUTs, de n8ao y de los sonidos están listas y esperan a Gabriel** (30 nov). Falta la de los materiales y el pasto, que espera ventana de Blender. Lo que decidió Gabriel el 30 nov, y quién prueba cada cosa:
 
 | Qué | Para qué | Licencia | Lo que se baja | Quién |
 |---|---|---|---|---|
@@ -26,22 +26,24 @@ Ninguna entra al proyecto con la prueba: lo que se baja va en D:, en entornos ap
 
 ## Para la próxima sesión
 
-- Los LUTs esperan a Gabriel: `revision/librerias/lut.html` (a ciegas) y `lut-con-nombre.html` (después de elegir), en el worktree `librerias-b072fd`. Sigue n8ao.
+- Esperan a Gabriel, en `revision/librerias/` del worktree `librerias-b072fd`: `lut.html` (a ciegas; `lut-con-nombre.html`, después de elegir), `n8ao.html` y `sonidos.html` (a ciegas, con los nombres al final). La de los sonidos no se manda ni se publica: lleva grabaciones de Sonniss. Sigue la 3.
 - Empieza por lo que no usa la tarjeta: los LUTs y n8ao. Lo que dibuja en Blender (ambientCG, physically-based y los nodos) se prepara y espera una ventana.
 - Cada prueba termina en algo que Gabriel mire u oiga, con lo de hoy al lado y a ciegas cuando sea de gusto.
 
 ## Qué falta
 
 1. La página de LUTs: lista, espera a Gabriel.
-2. n8ao en el visor.
+2. n8ao en el visor: la página está lista, espera a Gabriel.
 3. physically-based y ambientCG, con los nodos de Blender, en unos cuadros.
-4. Los sonidos de Sonniss, cuando Gabriel los baje.
+4. Los sonidos de Sonniss: la página está lista, espera a Gabriel.
 5. Lo de la sesión del viento está en `tasks/t/viento.md`.
 
 ## Qué espera a Gabriel
 
 - **LUTs:** qué letra le gusta más para todo el video, o «ninguna» o «da igual» (`lut.html`, a ciegas). Recomendación: ninguna, y aclarar el campamento con la exposición, porque ninguna arregla el corte y él ya eligió el color de la mesa, de los palos y de las lonas con AgX (`docs/decisiones.md`, «Video»: «Prefiero aclarar el campamento y ver cómo se ve», y los palos gris oscuro). Si le gusta una, va en la composición y no vuelve a dibujar nada.
-- Elegir lo demás, cuando estén las páginas.
+- **n8ao:** el 1, el 2, el 3 o «da igual» (`n8ao.html`, a ciegas). Recomendación: si le gusta el que es n8ao, que entre; si no nota la diferencia, quedarse como está. Pesa 110 KB más en un visor que se abre con un QR, y `docs/decisiones.md` dice que de las mejoras del render «solo entra lo que se nota» («Fichas y texto»).
+- **Sonidos:** un número y más bajo o más alto, o «sin ambiente», y cuáles de los sueltos sirven (`sonidos.html`). Sin recomendación de cuál: «Elige por oído» (`docs/decisiones.md`, «Voz y sonido»).
+- Elegir los materiales y el pasto, cuando esté la página.
 
 ## Archivos y órdenes
 
@@ -49,6 +51,8 @@ Ninguna entra al proyecto con la prueba: lo que se baja va en D:, en entornos ap
 - El color: `nudos/aspecto.py` (`VISTA`), `nudos/armado.py` (la composición) y `nudos/tarjetas.py`.
 - El visor: `sitio/fisico.js`, `sitio/visor.js` y `sitio/vendor/` (three.js 0.160.0).
 - Los LUTs: `D:\nudos\librerias\lut` (1,7 GB): `venv` (Python 3.12 y spectral_film_lut 0.19.2), `pip-cache` (252 MB, se puede borrar), `cubos` (los .cube de 65³), `guiones`, `trabajo` y `clave.json` (qué es cada letra). En orden, con el Python de `venv`: `generar.py` (los .cube), `cartas.py` (lo medido), y `pagina.py`; con el venv de A:, `hoy.py` (comprueba que la composición es la de la previa), `componer.py` y `corte.py`. Con `OPENBLAS_NUM_THREADS=1` y `NUMBA_NUM_THREADS=2`: unos 5 min en total, sin tarjeta.
+- n8ao: `D:\nudos\librerias\n8ao`: `paquete` (el de npm, comprobado con su hash), `sitio-hoy` y `sitio-n8ao` (copias de `build/sitio`), `pruebas` y `clave.json`. En orden, con el venv de A: `pruebas/armar.py`, `final.py` (imágenes y tiempos) y `pagina.py`.
+- Los sonidos: `D:\nudos\librerias\sonidos`: `medir.py`, `mezclar.py`, `sueltos.py`, `pagina.py` y `clave.json`. Leen `D:\nudos\sonidos\Sonniss`; `SONNISS` da otra ruta. El 30 nov ya estaban ahí y no en A:.
 - La utilería: `nudos/utileria.py`, `render/blender/utileria.py` y `config/recursos.yaml`.
 
 ## Diseño
@@ -66,9 +70,25 @@ Si una entrara:
 - **Cuesta:** 0,12 s por cuadro de 4K en un proceso, una o dos horas en los 36. Entra un .cube: 7,7 MB con 65 pasos por lado, 1 MB con 33.
 - **Licencia:** spectral_film_lut es MIT (mirado el archivo). El .cube lo generamos nosotros. Kodak, Fuji y los demás son marcas: en el repositorio y en los videos, un nombre propio. PyQt6 (GPL) se queda en el entorno de la prueba.
 
-### 2 a 4
+### 2. n8ao
+
+- **Funciona con three.js 0.160.0 y sin `postprocessing`.** El paquete pide `three >= 0.137`; de `postprocessing` importa una sola clase (`Pass`), para `N8AOPostPass`, que aquí no se usa. En `dist/N8AO.js` se cambian tres líneas: las rutas de three.js y de `Pass.js`, y esa clase por una vacía. Edge no da errores; da un aviso del compilador (X3595).
+- **La licencia es CC0 1.0:** el archivo `LICENSE` del paquete es su texto entero. El «ISC» está solo en `package.json`.
+- **Cómo va:** `N8AOPass` reemplaza a `RenderPass` y a `GTAOPass`; dibuja él mismo la escena, con su MSAA en 4, y después va el `OutputPass` de hoy con su alfa. `gammaCorrection` apagado.
+- **Tres opciones en la página,** a ciegas: la de hoy; n8ao en calidad media con `aoRadius` 1,2 e `intensity` 3; y el GTAO de hoy más fuerte (`radius` 2, `scale` 2,2, `distanceExponent` 1), para saber si hacía falta una librería. Con los ajustes de T24 el GTAO casi no se nota.
+- **Si entrara:** `sitio/fisico.js`, `sitio/vendor/n8ao/` y `LEEME.txt`, y volver a publicar los visores. No toca la huella de los modelos, de las fichas ni del video. Se le pueden quitar los modelos neuronales y el ruido que no use, para que pese menos: no se probó.
+
+### 3. Los materiales y el pasto
 
 Los propone la sesión cuando llegue a ellos.
+
+### 4. Los sonidos
+
+- **El ambiente** va desde el corte al campamento hasta el final de «En la práctica», sumado al sonido ya mezclado de la previa. Entra en 0,35 s y sale en 0,8; mientras habla la voz baja 6 dB, con los tiempos de la música (`mezcla.ANTES`, `SOSTEN` y `RAMPA`). Cinco versiones: sin ambiente, viento en los árboles, viento en el pasto con pájaros, bosque con grillos, y el viento con los pájaros; cada una a −30 y a −24 LUFS.
+- **Los pedazos** se eligen por medidas (el más parejo, sin subidas de 100 a 350 Hz, de 350 a 1500 ni de 1500 a 8000). La sesión no oye: si hay un carro o un avión, lo dice Gabriel.
+- **Los sueltos:** la fogata (dos grabaciones y un pedazo más fuerte), el fogón que se apaga con agua, la orilla del lago, los dos del mosquetón, la bolsa de lona y los dos de tela.
+- **Si entrara:** una pista más en `nudos/mezcla.py`, agachada bajo la voz, y los WAV elegidos fuera de git, como `recursos/`, con su huella. Cambia la mezcla, no los cuadros.
+- **Licencia:** nada pasó por un modelo; ni un archivo va a git, al sitio ni a una página publicada. `sonidos.html` queda solo en `revision/`.
 
 ## Lo medido
 
@@ -79,6 +99,23 @@ Los propone la sesión cuando llegue a ellos.
 - **Aclarar el campamento con la misma inversa,** sin película y sin volver a dibujar: con +0,5 pasos, −29 y −48; con +0,75, −23 y −44; con +1, −18 y −39. Los cuadros están en `lut-con-nombre.html`. Sirve para `tasks/t/campamento.md`.
 - **El tramo resaltado en gris** (paso 6 del as de guía): hoy, ámbar 73, cuerda 28 y mesa 128. Del ámbar a la cuerda, 45 hoy y de 38 (Kodachrome) a 47 (la escaneada y el cine); del ámbar a la mesa, 55 hoy y de 47 (la escaneada) a 68 (Kodachrome). Se distingue en todas.
 - **Los colores** (ΔE 2000 contra hoy): el azul, de 2 (Portra) a 10 (Kodachrome); el ámbar, de 2 (la escaneada) a 7 (Portra); el granate, de 3 (Pro 400H) a 10 (Kodachrome). Ningún par que haya que distinguir baja de 9; el granate y la cinta de la punta pasan de 17 a 9 en Portra, a 9,6 en Pro 400H y a 10,5 en la escaneada.
+
+**n8ao (30 nov).** Edge con la RTX 4070 y D3D11, con un Blender de otra sesión abierto; la mediana de siete rondas intercaladas, esperando a la tarjeta en cada cuadro.
+
+| | 1800 × 1280 px, amarre (as de guía) | 780 × 780 px | Oscurece más de 8 de 255: amarre (as de guía) |
+|---|---|---|---|
+| Sin oclusión | 1,1 ms (0,9) | 0,8 ms (0,7) | |
+| El GTAO de hoy | 3,0 ms (2,9) | 1,4 ms (1,3) | 2,5 % (1,2) |
+| n8ao, media | 3,3 ms (3,1) | 1,6 ms (1,4) | 11,8 % (8,3) |
+| n8ao, media neuronal | 3,7 ms (3,6) | 1,5 ms (1,4) | 10,7 % (8,6) |
+| El GTAO más fuerte | 5,3 ms (5,2) | 1,7 ms (1,6) | 7,6 % (4,6) |
+
+- Pesa 122 KB comprimido (301 KB sin comprimir), contra 14 KB de `GTAOPass` y los suyos. three.js pesa 167 KB.
+- Sin tarjeta (SwiftShader, 780 × 780, el amarre): 184 ms sin postprocesado y más de 400 con cualquiera. Todos pasan de los 90 ms de `LENTO`, así que el visor se queda sin oclusión, como hoy. No se midió en un teléfono de verdad.
+- El GTAO más fuerte ensucia el borde de la cuerda con puntos; n8ao no.
+- El amarre de `build/sitio` es del 28 de noviembre. Solo sirve para comparar la sombra.
+
+**Los sonidos, medidos (30 nov).** En esos pedazos la previa da −13,4 LUFS con voz y −16,5 sin ella. El ambiente a −24 LUFS queda de 16 a 17 dB bajo la voz, y de 14 a 24 entre 300 Hz y 4 kHz (el viento en los árboles y la mezcla, de 14 a 15: los que rozan el límite de 15 de la música). A −30, 22 a 23 y 20 a 30. El pico de la mezcla sube como mucho 0,8 dB.
 
 **Los sonidos de Sonniss** los bajó Gabriel el 30 nov, a `sonido/Sonniss/` de A: (347 WAV, 7,5 GB). Está dentro del repositorio, que es público: va excluida en `.git/info/exclude`. La licencia (`License - GDC Game Audio.pdf`, ahí mismo) deja usarlos y modificarlos en videos, también comerciales, sin dar crédito; no deja venderlos tal como vienen, no da permiso de redistribuirlos y prohíbe usarlos para entrenar o desarrollar inteligencia artificial. No se pasan por ningún modelo.
 
