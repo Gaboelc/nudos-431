@@ -170,7 +170,8 @@ REEL: dict[str, tuple[tuple[Plano, ...], tuple[Plano, ...]]] = {
     "mesa-de-campamento": (
         (Plano("prueba", (Voz("para"),), (Motor("ollas", 1.0, espera=0.1, sigue=True),), ((0.0, "carga"),), minimo=3.0,
                sigue=True, pide="ollas"),
-         Plano("lejos", (), (), ((0.0, "cocina"),), silencio=_USO_REEL, aleja=ALEJA_PLANO, pide="ollas")),
+         # Hasta 2 s después de que se apoya la olla grande, la última (a los 7,3 s).
+         Plano("lejos", (), (), ((0.0, "cocina"),), minimo=6.4, silencio=_USO_REEL, aleja=ALEJA_PLANO, pide="ollas")),
         (Plano("prueba", (Voz("para"),), (Motor("ollas", 1.0, espera=0.1),), ((0.0, "carga"),), minimo=3.0, pide="ollas"),
          Plano("por-que", (Voz("por-que"),),
                (Motor("paso 4", 3.0, a="paso 5", con=("por-que", 0, 1)),
