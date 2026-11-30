@@ -107,7 +107,7 @@ T21e (30 nov) midió en la pieza de `main` (a5b960e, huella 0d140a34c8d20115) 5 
 
 En el reel no cae ninguno (muestra del 3508 al 3903). Con la variante que lleva «por-que» tampoco: muestra «tensar la cumbrera», que termina en el 2428.
 
-**El que sí se ve** (154,10 s, plano «toldo»): el plano espera 0,2 s en el último cuadro de «tensar» (2428) y después pasa de golpe al 2638. Como «quitar el apoyo» no se muestra, en un cuadro la punta del chicote cuelga de repente: **86 px** (los nodos 1280 a 1302, de 60 a 86 px; el resto de la cuerda, de 4 a 5). El nudo está en el cuadro y nada lo tapa. Con los tres pilotos revisados, solo pasa ahí.
+**El que sí se ve** (154,10 s, plano «toldo»): el plano espera 0,2 s en el último cuadro de «tensar» (2428) y después pasa de golpe al 2638. Como «quitar el apoyo» no se muestra, en un cuadro la punta del chicote cuelga de repente: **86 px** (los nodos 1280 a 1302, de 60 a 86 px; el resto de la cuerda, 5 px o menos). El nudo está en el cuadro y nada lo tapa. Con los tres pilotos revisados, solo pasa ahí.
 
 - **Se quita sin volver a atar** con una línea en `planos.py`: en el plano «toldo», `Motor("quitar el apoyo", 1.0, fin=True, espera=0.0)` antes de «colocar el toldo», para que espere en el cuadro 2638. Probado en memoria (`D:\nudos\viento\codigo\brincos10.py`): el mayor salto de velocidad del plano baja de 85,6 a 2,9 px por cuadro, la duración no cambia, y solo se dibujan otra vez los 12 cuadros de la espera. Hace falta cambiar una prueba: `test_planos.py` pide que «quitar el apoyo» no esté en los segmentos; aquí estaría con un solo cuadro.
 - Con `espera=0.0` en «colocar el toldo» también se quita, pero el plano dura menos y el video pierde 0,6 s.
