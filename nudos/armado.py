@@ -590,10 +590,11 @@ def _codificar_tramo(args_cuadros: list, tam, fps: int, salida: Path, procesos: 
     from collections import deque
     from concurrent.futures import ProcessPoolExecutor
 
-    from .video import COLOR
+    from .video import COLOR, ETIQUETAS
     tmp = salida.with_suffix(".tmp.mkv")
     orden = ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{tam[0]}x{tam[1]}",
-             "-r", str(fps), "-i", "-", "-an", "-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p",
+             "-r", str(fps), "-i", "-", "-an",
+             "-vf", f"scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,{ETIQUETAS}",
              "-c:v", "ffv1", "-level", "3", "-g", "1", "-slices", "12", "-slicecrc", "0", *COLOR, str(tmp)]
     with tempfile.TemporaryDirectory(prefix="nudos-tramo-") as carpeta:
         args = iter([(*a, str(Path(carpeta) / f"c{k:06d}.rgb")) for k, a in enumerate(args_cuadros)])
@@ -626,13 +627,14 @@ def _codificar_video(archivos: list, formato: str, tam, fps: int, salida: Path, 
     """El video de los intermedios `archivos`, uno detrás del otro, con los ajustes del formato. Codifica los que ya
     están y espera los que faltan, así que al terminar de dibujar falta poco. Los mismos cuadros que uniéndolos
     (con un solo hilo, x264 da el mismo archivo). False si se cortó: `cortado()` dice cuándo."""
-    from .video import COLOR, _codificar
+    from .video import COLOR, ETIQUETAS, _codificar
     # Con menos prioridad: que no le quite el procesador a Blender ni a las mallas.
     baja = {"creationflags": getattr(subprocess, "BELOW_NORMAL_PRIORITY_CLASS", 0)}
     crudo = ["-f", "rawvideo", "-pix_fmt", "yuv420p"]
     proc = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", *crudo, "-s", f"{tam[0]}x{tam[1]}", "-r", str(fps),
-                             "-colorspace", "bt709", "-color_range", "tv", "-i", "-", "-an", "-pix_fmt", "yuv420p",
-                             *_codificar(formato), *COLOR, "-r", str(fps), "-movflags", "+faststart", str(salida)],
+                             "-colorspace", "bt709", "-color_range", "tv", "-i", "-", "-an", "-vf", ETIQUETAS,
+                             "-pix_fmt", "yuv420p", *_codificar(formato), *COLOR, "-r", str(fps), "-movflags", "+faststart",
+                             str(salida)],
                             stdin=subprocess.PIPE, **baja)
     entero = False
     try:
@@ -1071,7 +1073,7 @@ def visor(origen: Path, salida: Path, desde: float, hasta: float, tope: float | 
     """El capítulo del paso a paso del video en 4K, para el visor: 1920 × 1080 a FPS_VISOR cuadros
     por segundo, en dos pasadas para que quepa en `tope` MB sin perder detalle, con su audio (que
     entra y sale en medio segundo). Da los MB."""
-    from .video import COLOR, TOPE_VISOR, VideoError
+    from .video import COLOR, ETIQUETAS, TOPE_VISOR, VideoError
     tope = TOPE_VISOR if tope is None else tope
     dura = max(1.0, hasta - desde)
     kbps_audio = 128
@@ -1082,7 +1084,7 @@ def visor(origen: Path, salida: Path, desde: float, hasta: float, tope: float | 
     with tempfile.TemporaryDirectory(prefix="nudos-visor-") as carpeta:
         log = str(Path(carpeta) / "pasada")
         comun = ["-ss", f"{desde:.3f}", "-to", f"{hasta:.3f}", "-i", str(origen),
-                 "-vf", f"scale=1920:1080:flags=lanczos,fps={FPS_VISOR}", "-c:v", "libx264", "-preset", "slow",
+                 "-vf", f"scale=1920:1080:flags=lanczos,fps={FPS_VISOR},{ETIQUETAS}", "-c:v", "libx264", "-preset", "slow",
                  "-profile:v", "high", "-level", "4.2", "-b:v", f"{kbps}k", "-maxrate", f"{int(kbps * 1.8)}k",
                  "-bufsize", f"{int(kbps * 3)}k", "-g", str(2 * FPS_VISOR), "-pix_fmt", "yuv420p", *COLOR,
                  "-passlogfile", log]
