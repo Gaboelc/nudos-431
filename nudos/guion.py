@@ -380,9 +380,10 @@ def problemas(spec) -> list[str]:
         out.append("falta «video.verificacion»: lo que se revisa al final, con la voz")
     if spec.error is not None and not spec.error.voz:
         out.append("falta la «voz» del error")
-    if spec.error is not None and not spec.error.falla:
+    if spec.error is not None and not spec.error.falla and spec.error.uso != "ninguno":
         out.append("falta la «falla» del error: lo que pasa en el video cuando el nudo se usa con él")
-    sin_falla = [o.titulo for o in (spec.error.otros if spec.error is not None else ()) if not o.falla]
+    sin_falla = [o.titulo for o in (spec.error.otros if spec.error is not None else ())
+                 if not o.falla and o.uso != "ninguno"]
     if sin_falla:
         out.append("falta la «falla» de: " + ", ".join(sin_falla))
     if v.aplicacion is None:

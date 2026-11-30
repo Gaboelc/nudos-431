@@ -102,3 +102,50 @@ def test_lo_que_pasa_por_debajo_no_sube_contra_lo_de_encima(eslinga):
     con = levantada(tab, K, 0.6, np.ones(len(seg)), resto)
     d_con, _ = arbol.query(con.P)
     assert np.all(d_con >= np.minimum(d0, 0.95) - 0.05)
+
+
+@pytest.fixture(scope="module")
+def con_error(eslinga):
+    """Las poses del error de la eslinga (el seno por debajo de la 1 y la 3) y de su terminado."""
+    from nudos.animar import pasos_con_error, pose_error, poses_con_error
+    modelo, _, tab = eslinga
+    A, E = pose_error(modelo)
+    pasos = pasos_con_error(modelo.spec)
+    return modelo, A, poses_con_error(modelo, pasos), tab
+
+
+def test_el_terminado_con_el_error_tiene_su_trazado(con_error):
+    """El paso 4 con el error va con el trazado de la especificación: conserva los cruces del error, con
+    el mismo encima o debajo, y la cuerda del video."""
+    from nudos.cruces import encima, etiqueta
+    modelo, A, (E, T), _ = con_error
+    assert T.n == 4 and len(T.X) == len(E.X) and T.paso is modelo.spec.error.terminado[0]
+    de = lambda sec: {(etiqueta(t), i) for t in sec for i in [encima(t)]}   # noqa: E731
+    assert de(T.esperada) == de(E.esperada) and len(T.esperada) == 10
+    assert np.allclose(np.linalg.norm(np.diff(T.X, axis=0), axis=1), T.h, rtol=0.02)
+
+
+def test_el_seno_sale_por_debajo(con_error):
+    """La guía del error alza la 1 y la 3, desliza el seno por debajo, pegado a la tabla, y baja todo; y
+    la del terminado es la del paso 4. Ninguna junta dos tramos ni atraviesa el tablón."""
+    _, A, (E, T), tab = con_error
+    for P, Q, receta, nombres in ((A, E, "debajo", ["alzar", "tirar", "bajar"]),
+                                  (E, T, "entrar", ["pasar", "deslizar", "apretar"])):
+        plan = planear(P, Q, tab)
+        assert plan.receta == receta and plan.nombres == nombres
+        tr = tramo(P, Q, tab)
+        assert np.array_equal(tr.guia[0].G, P.X) and np.array_equal(tr.guia[-1].G, Q.X)
+        r = revisar(tr.guia, tab, Q.h)
+        assert r["entra"] <= PENETRA + BLANDO and r["baja"] <= 0.03, r
+        assert r["cerca"] >= 0.85, r
+        assert r["tramo"][0] >= 0.6 and r["tramo"][1] <= 1.05, r
+    from nudos.fisica.atar import FPS
+    G = np.array([g.G for g in tramo(A, E, tab).guia])
+    a = np.linalg.norm(G[2:] - 2 * G[1:-1] + G[:-2], axis=2) * FPS * FPS
+    assert a.max() < 300, float(a.max())
+
+
+def test_el_paso_bien_hecho_sigue_saliendo_por_encima(eslinga):
+    """Los pasos de la ficha no usan la receta nueva."""
+    _, PV, tab = eslinga
+    assert planear(PV[1], PV[2], tab).receta == "salir"
