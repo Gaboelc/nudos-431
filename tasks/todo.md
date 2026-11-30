@@ -65,37 +65,15 @@ El orden lo eligió Gabriel el 23 nov: primero las dos pruebas de concepto, en r
       - [x] Punto de control: Gabriel aprobó la previa y la prueba en 4K (27 nov). Antes pidió que la cuerda de más no subiera en diagonal en el paso 3 y que la cola no se enrollara en el paso 5, y le encantó el paso 4, con la cámara que se aleja y la gaza que se recoge
     - [x] T21d El amarre cuadrado con largo fijo (27 y 28 nov): la madeja no pasa por debajo del palo de abajo, que descansa sobre la cuerda en la mesa, así que la cuerda sale de la mano (Gabriel, 27 nov). La mano la tiende quieta donde la dibuja el paso, lo que falta espera sin verse donde va a quedar, y la cuerda tiene siempre 2314 nodos. La previa dura 50 s, sin brincos, picos ni temblores y con el largo a 0,36 %, y la prueba de 10 s en 4K es del paso 4, las dos con EEVEE. Las fichas no cambian. El detalle está en «Cómo se hizo T21d» del plan
       - [x] Punto de control: Gabriel aprobó T21d (28 nov) y pidió los amarres tallados, como su foto (en T15e)
-    - [ ] T21e El error, la falla y la aplicación, con los tres pilotos (L; el diseño, en el plan)
-      - [x] El diseño en el plan, con las pruebas del motor que lo deciden: el as de guía al revés se deshace alrededor de un poste y el bien hecho aguanta; el amarre con los ahorcados por encima resiste el doble que el bien hecho con cualquier tensión u holgura, así que su falla va con el plan B; la eslinga terminada con el error necesita su trazado (28 nov)
-      - [x] Punto de control: Gabriel aprobó el diseño (28 nov), con la primera tanda en el as de guía
-      - [x] La primera tanda, el as de guía entero (Gabriel, 28 nov: primero con él): su error y su vuelta atrás, su terminado con el error, su falla con el poste y su aplicación (el toldo), con `prueba-falla`. En `main` desde el 28 nov, con la suite entera (1069 pruebas)
-        - [x] El motor los arma sin fallas, brincos, picos ni temblores: el bien hecho aguanta y el del error se deshace (28 nov; el detalle, en el plan)
-        - [x] Las previas del error, del terminado con el error y del uso con el error y bien hecho, y la suite entera (986 pruebas) (28 nov)
-        - [x] La previa del toldo (28 nov)
-        - [x] `referencia` antes y después con `comparar` (28 nov): los 36 `modelo.json` iguales byte a byte, y las imágenes también (las del amarre cuadrado, impresas otra vez con los dos códigos)
-      - [x] Punto de control: Gabriel aprobó las previas del as de guía (28 nov)
-      - [ ] La segunda tanda, los cuerpos: la eslinga (con sus fotos: su terminado con el error, sus tres fallas y la repisa) y el amarre tallado (T15e, en `main` desde el 28 nov: su error, sus dos fallas y la mesa)
-        - [x] Volver a medir el giro del palo con el amarre tallado (28 nov): el error queda flojo (no se puede apretar sin que se le corran los ahorcados) y resiste 3 veces menos hasta los 3°, pero a los 8° casi alcanza al bien hecho. La prueba de Gabriel con cuerda real decide entre la física y el plan B (en el plan)
-        - [ ] El paso 7 del terminado con el error del as de guía dio un brinco en una corrida (388 d/s² en la punta) y ninguno en otra: el motor no da lo mismo dos veces en los tramos largos
-        - [x] «En la práctica» como la pidió Gabriel (28 nov, por T22b): el as de guía atado alrededor de un árbol y el toldo colocado en su cabo (con su diseño, que Gabriel aprueba antes), y la mesa del campamento armada, con el amarre de una pata a velocidad normal y los demás en cámara rápida (con el amarre tallado)
-          - [x] El diseño en el plan (28 nov), con las medidas de la utilería (T22c): el as de guía en el comedor, atado en el aire junto al tronco sobre un apoyo que no se ve, en la cumbrera, con el toldo como tela del motor; la mesa, con los costados amarrados acostados en el suelo, la pata explicada como en el video y lo demás con movimientos rígidos
-          - [x] Punto de control: Gabriel aprobó el diseño de «En la práctica» (28 nov), con el as de guía en la cumbrera
-          - [x] El as de guía en el árbol: el paso de rodear el tronco, las poses con la gaza alrededor del tronco, el apoyo que no se ve, el tramo de la cumbrera con su prusik y el toldo como tela del motor (`nudos/fisica/tela.py`); en `main` el 29 nov
-            - [x] Las fichas y las poses con la gaza alrededor del tronco, el apoyo, el ancla del firme y rodear el tronco (`nudos/practica.py`, `tests/test_practica.py`)
-            - [x] El toldo: doblado en la tierra, levantado, extendido sobre la cumbrera y tenso (probado sobre una cumbrera quieta)
-            - [x] La escena entera con el motor y su previa (`prueba-falla`): sin fallas, brincos, picos ni temblores (29 nov)
-            - [x] Punto de control: Gabriel aprobó la previa del as de guía en el árbol (29 nov: «I like it»)
-          - [x] La mesa: la pata explicada como en el video y lo demás en cámara rápida, con movimientos rígidos; en `main` el 29 nov
-            - [x] La pata explicada con el motor, las juntas y los movimientos de los palos, el tablero y las ollas (29 nov)
-            - [x] Punto de control: Gabriel aprobó la previa de la mesa (29 nov: «I approve it»), con los amarres del segundo costado y de cada travesaño corto a la vez y las ollas fuera de la pila de tablas
-        - [x] Antes, el paso a paso de la eslinga con el largo fijo: la cuerda del video mide lo que pide el paso 3 (131,8 d) y el 4 dibuja 115,4, así que al terminar sobran 16,4 d de cola que el apretado del video no sabe llevar. Se arregla en el motor, solo en el modo «atar» (Gabriel, 28 nov: «En el motor»; la ficha, publicada, no cambia); en `main` el 29 nov
-          - [x] La cuerda alcanza para la punta de la ficha, los cruces van en el mapa del tablón y la cola no necesita apretado (28 nov)
-          - [x] Guiar la cuerda por el tablón, en su mapa (`nudos/guia_mapa.py`, 29 nov): los tres pasos sin fallas ni brincos, picos o temblores
-          - [x] Punto de control: Gabriel aprobó la previa de la eslinga (29 nov: «I approve it»)
-          - [x] Avisarle a T22b (29 nov): la eslinga ya se ata; falta que `video.atar` deje pasar la cola cuando el apretado no se mueve (`animar.apretado_quieto`), que es suyo
-        - [ ] La repisa de la eslinga (su «En la práctica», en la cocina de T22c)
-          - [x] El diseño en el plan (29 nov): la tabla ya colgada, las anclas que tiran con el peso de la tabla y de las ollas, y la otra eslinga girada media vuelta
-          - [ ] Punto de control: Gabriel aprueba el diseño de la repisa
+    - [ ] T21e El error, la falla y la aplicación, con los tres pilotos (L; el diseño y el apunte para la próxima sesión, en el plan; lo cerrado, en el historial)
+      - [x] Hecho y en `main`, aprobado por Gabriel (28 y 29 nov): el as de guía entero (su error, su terminado con el error, su falla con el poste y «En la práctica» en el árbol con el toldo), la mesa del amarre cuadrado y el paso a paso de la eslinga con el largo fijo, en el mapa del tablón
+      - [ ] La repisa de la eslinga (su «En la práctica», en la cocina de T22c)
+        - [x] El diseño en el plan (29 nov): la tabla ya colgada, las anclas que tiran con el peso de la tabla y de las ollas, y la otra eslinga girada media vuelta
+        - [ ] Punto de control: Gabriel aprueba el diseño de la repisa, con sus tres decisiones
+      - [ ] El error de la eslinga: el trazado de su terminado con el error (`error.terminado`), que espera la foto de Gabriel
+      - [ ] Los cuerpos (`nudos/fisica/cuerpos.py`): las tres fallas de la eslinga y las dos del amarre
+      - [ ] El error del amarre tallado y sus fallas: esperan la prueba de Gabriel con cuerda real, que decide entre la física y el plan B
+      - [ ] El paso 7 del terminado con el error del as de guía dio un brinco en una corrida (388 d/s² en la punta) y ninguno en otra: el motor no da lo mismo dos veces en los tramos largos
       - [ ] Punto de control: Gabriel revisa las previas de la eslinga y del amarre
   - [ ] T22 El video completo: capítulos, guion, cámara, tarjetas, errores, aplicación y reel (L)
     - [x] Borrador del guion hablado de los dos pilotos (`config/guion/`) y su prueba (`prueba-guion`), a pedido de Gabriel, para que la voz suene natural (27 nov)
