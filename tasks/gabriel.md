@@ -4,9 +4,12 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-1. **Las mejoras 15 a 22,** del motor, el render y la voz (`tasks/t/librerias.md`): ¿cuáles entran?
-   - Recomendación: la 15, la 16, la 19, la 20, la 21 y la 22. La 20 y la 21, con una comparación a ciegas antes (de las mejoras del render «solo entra lo que se nota en el papel»: se decidió para la ficha, aquí se aplica al video). La 17 y la 18, no por ahora. Y sacar la matriz de banda, y PyPardiso solo en el toldo, porque al atar resolver es el 4 % del tiempo.
-   - Destraba: la 19 conviene antes de la previa.
+1. **La matriz de banda y PyPardiso:** ¿sale la matriz de banda, y PyPardiso se prueba solo en el toldo?
+   - Recomendación: sí. Al atar, resolver el sistema es el 4 % del tiempo (medido, 30 nov). Cambia lo que aprobaste el 30 nov («adaptemos todos los que se puedan» y «probar SnapPy y PyPardiso después de integrar»), por eso se te pregunta.
+   - Destraba: nada; ahorra trabajo.
+2. **Las descargas** de las mejoras aprobadas, 15,6 MB en total: pytest-testmon 2.4.1 (0,03 MB, MIT) con coverage 7.18.0 (0,23 MB, Apache-2.0) y py-spy 0.4.4 (1,95 MB, MIT), al venv; y, para después de los pilotos, embreex 4.4.0.post1 (13,4 MB, BSD). Todas de PyPI. Y axe-core 4.14.1 (MPL-2.0, un archivo de menos de 1 MB, de jsDelivr).
+   - Recomendación: sí a todas. Solo completan lo que aprobaste.
+   - Destraba: la 5, la 6, la 9 y la 13.
 
 ## Cuando estén
 

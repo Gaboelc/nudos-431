@@ -281,7 +281,9 @@ Con el perfilador de Python, un proceso y otras corridas al lado: los primeros 2
 - **Las cuentas de la varilla por bloques, sin `einsum`:** el Hessiano pasa de 6,4 a 2,2 ms con 550 nodos. Da lo mismo a 1e-16, no bit a bit.
 - **Los contactos se buscan 2820 veces para 1199 iteraciones:** al aceptar un paso se calculan y en la iteración siguiente se vuelven a calcular en el mismo lugar.
 
-## Las ocho mejoras del motor, el render y la voz (propuestas el 30 nov; ninguna aprobada)
+## Las ocho mejoras del motor, el render y la voz (propuestas el 30 nov)
+
+**Aprobadas (Gabriel, 30 nov, «Sí, las seis»): la 15, la 16, la 19, la 20, la 21 y la 22.** La 22 ya existía: `voz` y `montaje` revisan cada locución con Qwen3-ASR (`voz.transcribir`, `revisar`). No hay que bajar nada. La 17 y la 18 no entran.
 
 - **Motor** (15 a 18 cambian la huella de los 36: después de los pilotos en 4K y antes de los otros 33). **15:** la varilla por bloques, código propio (estimado, 24 % menos). **16:** no buscar dos veces los mismos contactos (estimado, 6 % menos; con las mismas entradas, el mismo resultado). **17:** empezar cada subpaso desde donde iba la cuerda (sin medir). **18:** compilar la varilla con Numba (BSD; sin medir).
 - **Render.** **19:** medir un cuadro de 4K por fases: la malla, Blender y el PNG (10 min de tarjeta); desde EEVEE no se ha medido. **20:** aplicar el color antes de pasar a 8 bits (medido en un degradado de cielo: el rojo pasa de 86 a 110 niveles y su salto mayor, de 3 a 1). **21:** entregar a YouTube en 10 bits (HEVC o AV1, ya en ffmpeg); hoy va H.264 de 8 bits a 68 Mb/s.
