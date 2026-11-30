@@ -149,6 +149,21 @@ segmentos:
     tablon: [[-5, -240], [-5, -260], [-5, -280], [-5, -300], [-5, -320], [-5, -340],
              [-5, -360], [-5, -380], [-5, -400], [-5, -420], [-5, -440], [-5, -460]]
 
+  # El terminado con el error (error.terminado, solo para el video): el seno pasa por la punta y se
+  # desliza por debajo hasta las vueltas, pero sigue por debajo de la 1 y la 3, contra la cara de
+  # arriba: los mismos cuatro cruces del error (2 a 5). Los ángulos siguen sin saltos.
+  rama-a-e:
+    tablon: [[-8, -310], [-7.9, -318], [-7.5, -325], [-6.8, -329], [-6, -330.5], [-5, -330],
+             [-4.2, -326], [-3.7, -318], [-3.5, -308]]
+  anillo-e:
+    tablon: [[-3.5, -290], [-3.5, -270], [-3.5, -250], [-3.5, -230], [-3.5, -210], [-3.5, -190],
+             [-3.5, -170], [-3.5, -150], [-3.5, -130], [-3.5, -110], [-3.5, -90], [-3.5, -70]]
+  rama-b-e:
+    tablon: [[-3.5, -52], [-3.7, -42], [-4.2, -34], [-5, -30], [-6, -29.5], [-6.8, -31],
+             [-7.5, -35], [-7.9, -42], [-8, -50]]
+  baja-2-e:
+    tablon: [[-8, -65], [-8.2, -80], [-8.3, -100], [-8.4, -120]]
+
 pasos:
   - titulo: Da dos vueltas y media
     texto: >-
@@ -211,21 +226,24 @@ error:
   falla: >-
     Se tira de los dos extremos hacia arriba: el seno no abraza la 1 y la 3, y la tabla gira
     y se voltea. Después, la eslinga bien hecha la sube horizontal.
+  # Cómo lo usa el motor en la falla (T21e): la otra punta de la tabla descansa en la mesa y dos manos
+  # tiran del firme y del chicote hacia arriba.
+  uso: subir-la-tabla
+  terminado:
+    - paso: 4
+      trazado: [firme-b, vuelta-1b, abajo-1b, sube-2, rama-a-e, anillo-e, rama-b-e, baja-2-e,
+                abajo-2d, vuelta-3d, chicote]
+      secuencia: "2O 5O 1O 2U 3U 4U 5U 1U 3O 4O"
+      resaltar: {desde: "rama-a-e[0]", hasta: "rama-b-e[-1]"}
   otros:
-    - titulo: Las vueltas lejos de la punta
-      texto: >-
-        Si quedan separadas o lejos de la punta, el tablón se inclina. Júntalas a menos de
-        un palmo de la punta.
-      voz: >-
-        Si las vueltas quedan separadas o lejos de la punta, la tabla se inclina:
-        júntalas a menos de un palmo de la punta.
-      falla: >-
-        Con las vueltas lejos de la punta, al subirla la tabla queda inclinada.
     - titulo: Una sola eslinga
       texto: >-
-        El tablón se voltea. Ata una en cada punta, a la misma altura.
-      voz: >-
-        Y con una sola eslinga, la tabla se voltea. Ata una en cada punta, a la misma
+        El tablón se inclina y queda colgando de esa punta. Ata una en cada punta, a la misma
         altura.
+      voz: >-
+        Otro error es usar una sola eslinga: la tabla se inclina, y queda colgando de esa punta.
+        Ata una en cada punta, a la misma altura.
       falla: >-
-        Con una sola eslinga, al subirla la tabla gira y se voltea.
+        Con una sola eslinga, al subirla la tabla se inclina hasta quedar colgando de esa punta.
+      uso: levantar-de-una-punta
+      cambio: sola
