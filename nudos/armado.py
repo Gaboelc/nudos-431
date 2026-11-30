@@ -627,6 +627,12 @@ class _Visto:
         self.X, self.fase, self.camara = X, fase, camara
 
 
+def _paso_cuerda(X) -> float:
+    """La distancia entre los nodos de la cuerda: la de «En la práctica» no es la de la ficha."""
+    d = np.linalg.norm(np.diff(np.asarray(X, float), axis=0), axis=1)
+    return float(np.median(d)) if len(d) else 0.2
+
+
 def pista(modelo, mo, mallas, aviso=print):
     """La pista del video (`mezcla.pista`): todas las voces, las tarjetas, el golpe, el foley del
     motor en el paso a paso, los soplidos de la cámara en cada plano y la canción del nudo, con
@@ -661,6 +667,16 @@ def pista(modelo, mo, mallas, aviso=print):
                         s.t += j / mo.fps
                         nuevos.append(s)
                 j = k
+        elif p.tipo == "practica":
+            # El crujido y el roce de la carga, en lo que va a velocidad real (el nudo que se tensa, el
+            # viento): la cámara rápida sería un chorro de roces. La cuerda cruje como al apretarla.
+            from .planos import para_oir
+            for a, b in p.real or []:
+                oidos = [para_oir(mo.practica, c.practica, c.camara) for c in mo.cuadros[a:b]]
+                vs = [_Visto(X, "apretar", cam) for X, cam in oidos]
+                for s in FO.del_motor(vs, mo.fps, _paso_cuerda(vs[0].X), ()):
+                    s.t += (a - p.desde) / mo.fps
+                    nuevos.append(s)
         for s in nuevos:
             s.t += p.desde / mo.fps
         sonidos += nuevos
@@ -706,7 +722,7 @@ def hacer(modelo, previa: bool = False, solo: str | None = None, aviso=print, es
                "errores": "animados" if err is not None else "hueco",
                "practica": "con la utilería" if pr is not None else "hueco"}
     partes = G.revisado(modelo.spec)
-    reel = G.reel(modelo.spec)
+    reel = G.reel(modelo.spec, por_que=True)   # «por-que» la usa el reel que sin ella no llega a 45 s
     if estimadas:
         voces_video, voces_reel = MO.voces_estimadas(partes), MO.voces_estimadas(reel)
     else:
@@ -718,7 +734,7 @@ def hacer(modelo, previa: bool = False, solo: str | None = None, aviso=print, es
     mallas = mallas_anfitrion(modelo)
     for formato, vertical in formatos:
         t1 = time.time()
-        mo = (MO.montar_reel(modelo, tramos, formato, voces_reel, errores=err) if vertical
+        mo = (MO.montar_reel(modelo, tramos, formato, voces_reel, errores=err, practica=pr) if vertical
               else MO.montar(modelo, tramos, formato, voces_video, partes, errores=err, practica=pr))
         salida = dest / NOMBRES[formato].format(slug=slug)
         inf = armar(modelo, mo, salida, mallas, aviso)

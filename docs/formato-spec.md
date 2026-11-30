@@ -1,6 +1,6 @@
-# Formato de especificación de nudo (v1.15)
+# Formato de especificación de nudo (v1.16)
 
-Cada nudo es un archivo `specs/<slug>.yaml`. Es la fuente de verdad: los modelos 3D, las imágenes y la ficha se generan desde aquí. Esta es la versión 1.14 del formato. Cómo puede cambiar desde aquí, y qué parte es todavía provisional, está al final, en «Versiones».
+Cada nudo es un archivo `specs/<slug>.yaml`. Es la fuente de verdad: los modelos 3D, las imágenes y la ficha se generan desde aquí. Esta es la versión 1.16 del formato. Cómo puede cambiar desde aquí, y qué parte es todavía provisional, está al final, en «Versiones».
 
 Los ejemplos son los nudos publicados: `specs/as-de-guia.yaml`, el más completo, con una cuerda sobre la mesa; `specs/ballestrinque.yaml`, sobre un poste; `specs/vuelta-de-escota.yaml`, con dos cuerdas, y `specs/amarre-cuadrado.yaml`, con una plantilla.
 
@@ -615,9 +615,18 @@ video:
   aplicacion:
     escena: toldo
     titulo: El cabo de un toldo
-    voz: >-
-      En el campamento, el as de guía sirve para tender un toldo. La gaza rodea el árbol, y
-      aunque el viento tire del cabo, no se cierra ni se corre.
+    voz:
+      - idea: para
+        dice: En el campamento, el as de guía sirve para tender un toldo.
+      - idea: hace
+        dice: >-
+          La gaza rodea el árbol, y el firme cruza hasta el otro: es la cuerda que sostiene la lona.
+      - idea: por-que
+        dice: >-
+          Al tensarla, la gaza pequeña se cierra sobre el chicote: entre más tira el firme, más lo
+          aprieta. …
+      - idea: uso
+        dice: Ahora sopla el viento. Aunque tire del cabo, la gaza no se cierra ni se corre.
   seguridad: >-
     Un aviso importante: …
   cierre: >-
@@ -630,10 +639,25 @@ video:
 | `apertura` | Lo primero que dice: el nombre del nudo y para qué sirve, y lo que vas a aprender («en siete pasos, y al final, cómo revisar que quedó bien»). |
 | `materiales` | Opcional. Lo que dice sobre los materiales; la tarjeta muestra el `materiales` de la ficha. Sin él, el capítulo no va. |
 | `verificacion` | Lo que se revisa al final, en orden. Cada cosa lleva `voz`; `mira`, dónde mira la cámara (un segmento, un punto como `chicote-baja[-1]` o, en un nudo de plantilla, un hito como `vueltas`; sin él, el nudo entero); `lado`, `delante` (sin él) o `detras` (el nudo se voltea o, con anfitrión, la cámara da la vuelta), y `etiqueta`, el texto corto que va junto a la ✓, de 32 letras o menos. |
-| `aplicacion` | El nudo en uso: `escena`, una de las que arma el video (`guion.ESCENAS`: `toldo`, `mesa-de-campamento`, `repisa-colgante`…), `titulo`, el de su tarjeta, y `voz`. Sigue la postura de seguridad (D1): solo los amarres sostienen personas. |
+| `aplicacion` | El nudo en uso: `escena`, una de las que arma el video (`guion.ESCENAS`: `toldo`, `mesa-de-campamento`, `repisa-colgante`…), `titulo`, el de su tarjeta, y `voz`, la lista de lo que dice, idea por idea (ver «La voz de «En la práctica»»). Sigue la postura de seguridad (D1): solo los amarres sostienen personas. |
 | `seguridad` | Lo que dice sobre seguridad. Si la ficha tiene `seguridad`, va y dice todo lo que dice ella. Un nudo sin `seguridad` lo puede llevar igual, sacado de sus precauciones, como el amarre cuadrado. |
 | `cierre` | Lo último que dice. Termina con el nudo que sigue, sacado de las alternativas, para la pantalla final de YouTube. |
 | `reel` | Opcional. `gancho` y `cierre` del reel vertical, si no son la primera frase de la apertura (hasta los dos puntos) y la primera del cierre. |
+
+### La voz de «En la práctica»
+
+`video.aplicacion.voz` es la lista de lo que dice la voz, en orden (v1.16; Gabriel la aprobó el 29 de noviembre de 2026, con más presencia para «En la práctica»). Cada elemento lleva su `idea` y lo que `dice`, y es una locución: el montaje la pone en su plano. Las ideas van en este orden, sin repetir ninguna:
+
+| Idea | Qué dice |
+|---|---|
+| `para` | Obligatoria. Dónde y para qué sirve, en una sola oración que se entiende sola: es la que dice el reel. |
+| `hace` | Obligatoria. Qué une, sostiene, rodea o traba el nudo en esa construcción. |
+| `por-que` | Obligatoria. Por qué funciona: qué parte de la cuerda aprieta a cuál y qué impide, con las palabras de los pasos. |
+| `arma` | Opcional. Cómo se llega del nudo a la construcción. |
+| `uso` | Obligatoria. La carga que entra y lo que no pasa. |
+| `cierre` | Opcional. Lo que se gana al desarmar, u otro uso de los que dice su ficha. |
+
+`voz` puede ser también un solo texto, como antes: son los nudos cuyo texto por ideas todavía no se escribe. La regla entera, con los planos, está en `tasks/t/practica.md`.
 
 Todo lo que dice la voz va en tuteo, es propio y no usa términos de sección, como la ficha. Además sigue el estilo del guion hablado que aprobó Gabriel (el plan, T22a): sin comparaciones («como un…»), sin diminutivos ni «así» y sin puntos suspensivos. Cada instrucción dice lo mismo que la ficha: los «por encima» y «por debajo» no cambian. `python -m nudos guion <slug>` arma la hoja de revisión del guion y dice qué falta; el video no se arma si falta algo. `voz` y `video` no entran al `modelo.json` ni a la ficha.
 
@@ -699,7 +723,7 @@ En el puño de mono, sin anfitrión, hay tres zonas. Las vueltas se buscan en el
 
 ## Versiones
 
-Este es el formato v1.15. La versión 1 se congeló el 11 de noviembre de 2026, en el Punto de control B del plan, con los cuatro nudos publicados del piloto: el as de guía, el ballestrinque, la vuelta de escota y el amarre cuadrado. Desde entonces cambia solo de dos maneras:
+Este es el formato v1.16. La versión 1 se congeló el 11 de noviembre de 2026, en el Punto de control B del plan, con los cuatro nudos publicados del piloto: el as de guía, el ballestrinque, la vuelta de escota y el amarre cuadrado. Desde entonces cambia solo de dos maneras:
 
 - **Un cambio compatible** agrega algo que ninguna especificación usa todavía: un tipo de anfitrión, una plantilla, una variante de error, un campo opcional o un valor nuevo de un campo. Toda especificación anterior se carga igual y da el mismo `modelo.json`, byte a byte. No lleva migración: la versión sube a 1.1, 1.2…, y el cambio se anota abajo, en el registro.
 - **Un cambio incompatible** cambia algo que ya existe: el nombre, los valores, las unidades o el significado de un campo. También lo es quitar algo o volver obligatorio un campo opcional. La versión sube a 2, y el cambio lleva un script de migración en `scripts/` que reescribe todas las especificaciones de `specs/` en el mismo commit. Después de migrar, los nudos publicados dan el mismo `modelo.json`, byte a byte.
@@ -738,6 +762,7 @@ Fuera del formato, la hoja de revisión (`python -m nudos hoja` y `revision`) di
 - **v1.10** (23 de noviembre de 2026): `dos_firmes` en una cuerda de un nudo de varias, para el cordino del prusik, que no lleva «Chicote» en el tramo que va al pescador doble. Es un cambio compatible: sin él, todo sigue igual, y los demás nudos dan el mismo `modelo.json` y las mismas imágenes.
 - **v1.14** (27 de noviembre de 2026; Gabriel la aprobó el 28 nov, con el diseño de T22a): `voz` en cada paso, en el error y en cada uno de `otros`, `falla` en el error y en cada uno de `otros` (28 nov), y el bloque `video`, con lo que dice la voz en el video (T22). Pasó ahí el guion hablado de los pilotos, que estaba en `config/guion/`. Es un cambio compatible: son campos opcionales que no entran al `modelo.json`, así que todos los nudos dan el mismo `modelo.json` y las mismas imágenes.
 - **v1.15** (28 de noviembre de 2026; Gabriel la aprobó con el diseño de T21e): `uso` en el error y en cada uno de `otros`, y `cambio` en los de `otros`, para que el motor anime la falla (T21e). Es un cambio compatible: son campos opcionales que no entran al `modelo.json`.
+- **v1.16** (29 de noviembre de 2026; Gabriel la aprobó con el diseño de «En la práctica» con más presencia): `video.aplicacion.voz` puede ser la lista de las ideas que dice la voz, cada una con `idea` y `dice`. Es un cambio compatible: un texto solo se carga igual, y el bloque `video` no entra al `modelo.json`.
 - **v1.13** (23 de noviembre de 2026): el anfitrión `barril`, una cubeta parada con los bordes redondeados, y sus segmentos `{barril: …}` por el costado y `{tapa: …}` por la tapa, para la eslinga de barril (fase 4, tanda 5). Es un cambio compatible.
 - **v1.12** (23 de noviembre de 2026): el anfitrión `cornamusa`, una barra con dos cuernos sobre un pie, y sus segmentos `{cornamusa: …}`, para la vuelta de cornamusa (fase 4, tanda 5). Es un cambio compatible.
 - **v1.11** (23 de noviembre de 2026): el anfitrión `tablon`, una tabla con los cantos redondeados, y sus segmentos `{tablon: …}`, para la eslinga de andamio (fase 4, tanda 5). Es un cambio compatible: ninguna especificación anterior lo usa, y los nudos hechos dan el mismo `modelo.json` y las mismas imágenes.
