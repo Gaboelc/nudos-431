@@ -6,22 +6,22 @@ Suavizar los cortes entre el estudio y el campamento. El campamento está a la s
 
 ## Estado
 
-**Los doce cuadros en Blender están listos y esperan a Gabriel** (30 nov): `D:\nudos\librerias\paginas\campamento-blender.html`, con lo que eligió, «0.75 y mesa 0.5» (`docs/decisiones.md`), y el color A. Cada uno al lado del de hoy y del de la página. No hay código todavía. La primera pasada, sin Blender, quedó en `campamento.html`.
+**Aprobado y programado** (30 nov). Gabriel vio los doce cuadros (`D:\nudos\librerias\paginas\campamento-blender.html`): «Sí a las tres». El código está en la rama `claude/campamento-y-materiales`, sobre `claude/t22c-viento` (5fd1abf), sin integrar: la misma rama que el pasto y la tabla (`tasks/t/librerias.md`). Falta verlo en Blender, con la tarjeta.
 
 ## Para la próxima sesión
 
-- Con el visto bueno de Gabriel, el código: la exposición por escena («Diseño»). No se vuelve a dibujar un video entero para esto.
-- Va en la corrida de «más presencia», T21e y el viento: es la que vuelve a dibujar «En la práctica».
+- **En Blender, cuando «más presencia» suelte la tarjeta:** los doce cuadros otra vez, con la exposición del código y no con la del guion (`doce.py` la pone a mano), y comparados con `D:\nudos\librerias\campamento\blender\`. Tienen que ser iguales, salvo el pasto.
+- Se integra con la corrida de «más presencia», T21e y el viento: es la que vuelve a dibujar «En la práctica».
 - Las previas del 29 de noviembre del amarre tienen la falla de la tierra que se daba sombra a sí misma, ya arreglada en `main`: en la mesa, el código de hoy sale hasta 10 de brillo más claro que ellas (de cerca, 45 a 50; al salir, 55 a 65), sin aclarar nada. Lo que se mida contra esas previas lleva esa diferencia.
 
 ## Qué falta
 
-1. Que Gabriel vea los doce cuadros.
-2. Con su visto bueno: el cambio en el código. Va en la misma corrida que todo lo demás que vuelve a dibujar «En la práctica» (`tasks/t/t22b.md`).
+1. Los cuadros de Blender con el código.
+2. Integrar, con la suite entera en su ventana.
 
 ## Qué espera a Gabriel
 
-Ver `campamento-blender.html` y decir si se queda así. Recomendación: sí. Blender da lo mismo que la página donde lo eligió (`docs/decisiones.md`, «Video»: «0.75 y mesa 0.5»), no se quema nada y no aparece ruido. Lo único que no mejora es el corte de «En la práctica» a la seguridad del as de guía, que pasa de +34 a +38.
+Nada: lo ve en la próxima previa.
 
 ## Archivos y órdenes
 
@@ -97,3 +97,16 @@ Al entrar a «En la práctica», el brillo medio baja de unos 112 a 70 u 80, y a
 - **Se lee mejor:** la caja del nudo del árbol, de contraste 14,3 a 16,4 y de 45 % a 7 % casi negro; el amarre de la pata, de 23,2 a 27,3 y de 36 % a 23 %.
 - **El color:** la lona, de claridad 59,7 a 70,5 y de croma 21,0 a 17,5; el palo de cerca, de 44 a 56 (en el estudio, 46).
 - **Lo que tardó:** en 1080p y 32 muestras, 0,9 a 5,5 s por cuadro de «En la práctica» y 8 a 10 s los de la mesa, con el arranque de Blender; armar cada lugar, de 2 a 5 s. Con aclarado o sin él, igual.
+
+**El código (30 nov),** en `claude/campamento-y-materiales`: `AJUSTES_ESCENA["campamento"]` en `nudos/aspecto.py` lleva `"exposicion": 0.5` (la mesa) y `"exposicion_practica": 0.75`, y `main()` de `render/blender/utileria.py` pone la segunda. `calibrar` ya apagaba la exposición y la devolvía: una prueba lo comprueba con un `bpy` de mentira, y otra, que `main` pone 0,75 en «En la práctica» y 0,5 si la llave no está. El estudio sigue en 0.
+
+Las huellas, con `NUDOS_MOTOR=1`:
+
+| | Antes | Ahora |
+|---|---|---|
+| `codigo_atar` (motor) | c5136b35a48689c9 | c5136b35a48689c9 |
+| `codigo_practica` (motor de «En la práctica») | cc8e3e3de21d6bc8 | cc8e3e3de21d6bc8 |
+| `CODIGO_TOLDO` y `CODIGO_FALLAS` (motor) | 4f55e0a5b79ac306 y 3b1c37d3397fcb26 | iguales |
+| `CODIGO_RENDER` y el aspecto del estudio | 2fd6536140372806 y bfc69e8bd85cf7f8 | iguales |
+| `armado.CODIGO_PRACTICA` (el dibujo de «En la práctica») | a5cb1c4fd5a75a72 | 7c155c848644dbd4 |
+| El aspecto del campamento (la mesa: la apertura, la seguridad y el cierre) | a378d2eae38f4b1d | 8320d2f3bc7f6ed2 |
