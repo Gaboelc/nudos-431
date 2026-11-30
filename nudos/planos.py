@@ -453,11 +453,12 @@ TOMAS = {
         "junta-hueco": {"junta": (0.0, 0.0, 2.5), "dist": 58.0, "elev": 20.0, "giro": 48.0, "alto": 1.25},
         "costado": {"mira": (-8.0, 0.0, 44.0), "pos": (-205.0, 215.0, 118.0), "alto": 1.7},
         "mesa": {"mira": (90.0, 0.0, 40.0), "pos": (-160.0, -619.0, 302.0), "alto": 1.5},
-        # Con el sol detrás y por la esquina de la pata 3, entre la mesa y la repisa (y = 235).
-        "carga": {"mira": (-47.0, 24.0, 91.0), "pos": (-91.0, 115.0, 104.0), "alto": 1.6},
+        # Con el sol detrás y por la esquina de la pata 3, entre la mesa y la repisa (y = 235). Cabe la olla
+        # grande entera, que con su tapa llega a z = 141.
+        "carga": {"mira": (-38.0, 24.0, 96.0), "pos": (-98.0, 118.0, 102.0), "alto": 1.6},
         "debajo": {"mira": (-62.0, 46.0, 88.0), "pos": (-90.0, 110.0, 77.0), "alto": 1.4},
         "debajo-cerca": {"mira": (-63.0, 46.0, 88.0), "pos": (-88.0, 103.0, 79.0), "alto": 1.4},
-        "esquina": {"mira": (-46.0, 24.0, 91.0), "pos": (-102.0, 124.0, 108.0), "alto": 1.3},
+        "esquina": {"mira": (-40.0, 24.0, 95.0), "pos": (-107.0, 130.0, 106.0), "alto": 1.3},
         "cocina": {"mira": (-6.0, 24.0, 66.0), "pos": (-325.0, 275.0, 168.0), "alto": 1.6},
         # La repisa: en la punta derecha, donde el firme sube por delante (−y) y el chicote por detrás.
         # `tabla`: desde el centro de la tabla colgada, que T22c baja a 48 cm del palo; `palo`, desde el suyo.
@@ -469,7 +470,8 @@ TOMAS = {
         "arriba": {"palo": (54.0, 0.0, -9.0), "pos": (100.0, 70.0, -31.0), "alto": 1.25},
         "punta": {"tabla": (53.0, 0.0, 12.0), "pos": (108.0, -42.0, 22.0), "alto": 1.25},
         "repisa-media": {"tabla": (4.0, 0.0, 16.0), "pos": (42.0, -165.0, 30.0), "alto": 2.4},
-        "cocina-repisa": {"tabla": (0.0, -20.0, 2.0), "pos": (-120.0, -340.0, 62.0), "alto": 1.6},
+        # Por encima de la mesa, que queda debajo del cuadro con sus ollas.
+        "cocina-repisa": {"tabla": (0.0, 0.0, 36.0), "pos": (-120.0, -345.0, 64.0), "alto": 1.6},
     },
 }
 

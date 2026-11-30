@@ -91,8 +91,10 @@ BAJAR, ENTRE = 90, 24      # cuadros de 60 por segundo: 1,5 y 0,4 s
 
 
 def _cocina_con_la_grande():
+    """La cocina con la olla grande de T22c (en `claude/t22c-cocina`; hasta que entre, puesta aquí)."""
     l = U.lugar("cocina")
-    l.objetos.append(U.olla("olla-4", (-2.0, -34.0, l.objeto("olla-1").datos["en"][2]), 25.0, 26.0))
+    if all(o.nombre != "olla-4" for o in l.objetos):
+        l.objetos.append(U.olla("olla-4", (8.0, -30.0, l.objeto("olla-1").datos["en"][2]), 25.0, 49.6))
     return l
 
 
