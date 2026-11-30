@@ -8,7 +8,7 @@ Reemplaza lo que decidió esa misma noche, unas horas antes: que la ficha no cam
 
 ## Estado
 
-El diseño está escrito (29 nov, de noche, por la sesión de T21e, sin código) y espera a Gabriel. Hoy:
+El diseño está escrito (29 nov, de noche, por la sesión de T21e, sin código), y Gabriel lo aprobó esa noche: «Sí, todo». Hoy:
 - el cuadrado y el diagonal tienen `ahorcados-por-fuera` como error con imagen, y «La cuerda floja mientras atas» en `otros`;
 - el redondo y el trípode tienen `sin-ahorcados`, y no tienen el error de la cuerda floja.
 
@@ -28,7 +28,7 @@ El diseño está escrito (29 nov, de noche, por la sesión de T21e, sin código)
 
 ## Qué espera a Gabriel
 
-Aprobar el diseño, cuando esté.
+Ver el antes y el después de las cuatro fichas, en color y en gris, y decir si quiere repetir el filtro 1. Si con los palos a escuadra no se entiende que el amarre está flojo, se gira el palo en la imagen. Publicar, con su permiso.
 
 ## Archivos y órdenes
 
@@ -39,7 +39,7 @@ Aprobar el diseño, cuando esté.
 
 ## Diseño
 
-Propuesta de la sesión de T21e (29 nov, de noche), sin correr el motor ni Blender. Espera a Gabriel.
+Propuesta de la sesión de T21e (29 nov, de noche), sin correr el motor ni Blender. Aprobada el mismo día.
 
 **1. Qué es la variante `floja`.** La misma cuerda del método, con los mismos cruces y en el mismo orden, dada sin tirar: cada vuelta pasa separada de los palos, las vueltas van más separadas entre sí y los ahorcados quedan abiertos, colgando hacia afuera. Sale de las fotos del amarre cuadrado de Gabriel: las vueltas a 1,2 a 1,4 d una de otra (bien hechas, a 1,1), los ahorcados a 2,7 a 3,8 d del palo en el medio de cada costado, y los dos ballestrinques a unos 5,2 d de la cruz (bien hechos, a 4). En la variante, el de cierre va a 5,2; el de inicio, como en el bien hecho, porque el paso 1 es el mismo.
 - **Se ve desde la primera vuelta** (`vuelta-1` en las cuatro plantillas): el ballestrinque o la vuelta de braza del comienzo van iguales, y por eso el error y el bien hecho comparten el paso 1.

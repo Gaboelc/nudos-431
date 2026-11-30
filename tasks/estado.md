@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 29 nov de 2026, 23:40. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 29 nov de 2026, 23:55. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. El motor (T21e), la utilería (T22c) y el video (T22b) tienen hecho el as de guía, y falta la eslinga y el amarre; todo lo aprobado está en `main`.
 
@@ -30,11 +30,11 @@ Al 29 nov de 2026, 23:40. Lo edita solo la gestora, y al cerrar lo pone al día,
 
 | Frente | Archivo | Sesión | Lo que lo bloquea |
 |---|---|---|---|
-| El motor: la repisa, el error de la eslinga y los cuerpos | `tasks/t/t21e.md` | Pesada, abierta: empieza por el diseño, sin correr el motor | Que Gabriel apruebe su diseño |
-| El amarre flojo, el error más común de los cuatro amarres | `tasks/t/amarre-flojo.md` | En la sesión de T21e | Su diseño, y que Gabriel lo apruebe |
+| El motor: la repisa, el error de la eslinga y los cuerpos | `tasks/t/t21e.md` | Abierta: programa, sin corridas largas | El motor, que hoy usa el viento. A `main` entra en una sola corrida |
+| El amarre flojo, el error más común de los cuatro amarres | `tasks/t/amarre-flojo.md` | En la sesión de T21e, después del error de la eslinga | Después, que Gabriel vea el antes y el después de las fichas |
 | «En la práctica» con más presencia: el código de la voz por ideas y los planos | `tasks/t/practica.md` | Liviana, abierta | Nada; a `main` entra junto con T21e, el viento y el amarre flojo |
 | El viento en el motor | `tasks/t/viento.md` | Abierta: usa el motor mientras T21e solo diseña | Que Gabriel vea las pruebas y apruebe el diseño |
-| El campamento aclarado: los cuadros | `tasks/t/campamento.md` | Poco render, por abrir | Se abre cuando T21e se detenga con su diseño: usa la tarjeta |
+| El campamento aclarado: los cuadros | `tasks/t/campamento.md` | Poco render, por abrir | Se abre cuando el viento suelte la tarjeta |
 | El video completo | `tasks/t/t22b.md` | — | Espera a los tres de arriba |
 | La utilería | `tasks/t/t22c.md` | — | Espera la repisa de T21e |
 | Los 36 a la vez | `tasks/t/t19.md` | — | Espera a los pilotos en 4K |
@@ -47,7 +47,7 @@ Al 29 nov de 2026, 23:40. Lo edita solo la gestora, y al cerrar lo pone al día,
 |---|---|---|---|
 | «En la práctica» con más presencia | El código de la voz por ideas y los planos, sin dibujar | Liviana | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
 | El viento en el motor | El diseño, con pruebas que se ven, y se detiene | Pesada por ahora | local_2c11faa2-a1b5-4667-94e6-8d0828f0c815 |
-| T21e: la repisa, el error de la eslinga y los cuerpos | Primero el diseño, sin correr el motor, y se detiene | Pesada, pero ahora solo diseña | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
+| T21e: la repisa, el error de la eslinga y los cuerpos | Programa lo aprobado, sin corridas largas del motor | Espera la máquina | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
 
 La gestora: la que abrió Gabriel el 29 nov, 22:30.
 
@@ -55,7 +55,7 @@ La gestora: la que abrió Gabriel el 29 nov, 22:30.
 
 1. Cambiar la ubicación de los worktrees a `D:\nudos\worktrees` (Settings → Claude Code).
 
-Cuando estén: el diseño de T21e, el del amarre flojo, las pruebas del viento y los cuadros del campamento aclarado. La fila entera está en `tasks/gabriel.md`.
+Cuando estén: las pruebas del viento, las fichas que cambian (antes y después), las previas de T21e y los cuadros del campamento aclarado. La fila entera está en `tasks/gabriel.md`.
 
 ## La mudanza a D:
 

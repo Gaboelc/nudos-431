@@ -12,8 +12,8 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 - Las pruebas del viento (`tasks/t/viento.md`): verlas y aprobar el diseño.
 - Los dos sonidos de «En la práctica», por oído, y los 33 textos por tandas (`tasks/t/practica.md`).
 - Los cuadros del campamento aclarado, antes y después (`tasks/t/campamento.md`): decidir. Destraba volver a dibujar «En la práctica».
-- El diseño de T21e: la repisa con su as de guía, el error de la eslinga y qué se hace con `lejos`.
-- El diseño del amarre flojo en los cuatro amarres (`tasks/t/amarre-flojo.md`), y después, el antes y el después de sus cuatro fichas.
+- El antes y el después de las fichas que cambian (los cuatro amarres y la eslinga de andamio), en color y en gris, y después, tu permiso para publicar (`tasks/t/amarre-flojo.md` y `tasks/t/t21e.md`).
+- Las previas de T21e: la repisa, el error y las fallas de la eslinga, y la falla del amarre flojo.
 - La previa entera de los tres pilotos, y después, los tres en 4K y en vertical.
 
 ## Puede esperar
