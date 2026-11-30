@@ -62,7 +62,7 @@ class Falso:
         return self.lote["trabajos"] if "trabajos" in self.lote else self.lote["lugares"][0]["cuadros"]["trabajos"]
 
     def _esperar(self, ruta):
-        while not os.path.exists(ruta):
+        while not self.todos.seg.se_lee(ruta):
             if self.matado:
                 raise RuntimeError("cortado")
             time.sleep(0.005)
@@ -383,8 +383,8 @@ def test_cuantos_blender(monkeypatch):
     libre = {"mb": 11000}
     monkeypatch.setattr(A, "_memoria_libre", lambda: libre["mb"])
     k4, previa, reel = (V.FORMATOS[f]["tam"] for f in ("horizontal", "previa", "vertical"))
-    # En 4K, dos en «En la práctica» y uno en lo demás; en lo chico, dos.
-    assert [A.cuantos_blender(p, t, 500) for p in (True, False) for t in (k4, previa, reel)] == [2, 2, 2, 1, 2, 2]
+    # Dos en «En la práctica» y, en la previa, en todo.
+    assert [A.cuantos_blender(p, t, 500) for p in (True, False) for t in (k4, previa, reel)] == [2, 2, 2, 1, 2, 1]
     # Con pocos cuadros, uno.
     assert A.cuantos_blender(True, k4, A.MINIMO_DOS - 1) == 1 and A.cuantos_blender(True, k4, A.MINIMO_DOS) == 2
     # Y si no cabe en la tarjeta, también.
@@ -926,6 +926,22 @@ def test_los_trabajos_de_un_lote_pueden_venir_en_tandas(seg, tmp_path):
     seg.ESPERA_MALLA = 0.05
     with pytest.raises(RuntimeError, match="no llegó"):
         seg.Trabajos([{"tanda": str(r), "cuantos": 1}])[0]
+
+
+def test_una_tanda_recien_renombrada_se_espera_hasta_que_se_deja_leer(seg, tmp_path, monkeypatch):
+    """En Windows, un archivo recién renombrado puede no dejarse abrir por un momento (el antivirus, o el mismo cambio de
+    nombre): está, pero todavía no se puede leer."""
+    r, veces, abre = tmp_path / "a.json", [], open
+    r.write_text("[]", encoding="utf-8")
+
+    def a_la_tercera(ruta, *a, **k):
+        veces.append(ruta)
+        if len(veces) < 3:
+            raise PermissionError(13, "Permission denied", str(ruta))
+        return abre(ruta, *a, **k)
+    monkeypatch.setattr(seg, "open", a_la_tercera, raising=False)
+    seg.esperar(str(r))
+    assert len(veces) == 3 and not seg.se_lee(str(tmp_path / "no.json"))
 
 
 def test_el_guion_de_la_practica_lee_las_tandas():

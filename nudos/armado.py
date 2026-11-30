@@ -50,15 +50,15 @@ EN_VUELO = 2              # cuadros compuestos por proceso que esperan a ffmpeg
 EXT = ".tif"              # los cuadros, sin comprimir: los mismos píxeles que un PNG, en la mitad de tiempo
 ESPERA = 0.3              # s entre dos miradas a si ya están los cuadros de un tramo
 GUARDA = ("previa", "previa-vertical")   # los formatos cuyos cuadros se guardan al terminar
-# «En la práctica», en 4K: las mallas de un cuadro del toldo son 66 MB y tardan 1,1 s en un proceso (30 nov).
-TANDA = 16                # cuadros seguidos que prepara cada tarea, y los que le tocan a cada Blender
-ADELANTE_PRACTICA = 48    # los que se preparan sin dibujar, como mucho: con la tanda en curso, unos 4 GB
-PREPARAN = 4              # procesos que los preparan
+# «En la práctica»: las mallas de un cuadro del toldo son 66 MB y tardan de 1 a 2 s en un proceso (30 nov).
+TANDA = 8                 # cuadros seguidos que prepara cada tarea, y los que le tocan a cada Blender
+ADELANTE_PRACTICA = 48    # los que se preparan sin dibujar, como mucho, por Blender: con la tanda en curso, unos 4 GB
 # Varios Blender a la vez (NUDOS_BLENDERS dice cuántos, y con 1 va uno solo). Dos sirven donde la tarjeta espera al
-# procesador: en «En la práctica» y en lo chico. En 4K, el estudio y la mesa la ocupan entera con uno.
-CUADRO_CHICO = 1920 * 1080    # px: hasta aquí, dos también en el estudio y la mesa
+# procesador: en «En la práctica» (en 4K, 1,47 s por cuadro contra 1,67) y en la previa (en el estudio, 0,23 contra 0,28).
+# En 4K y en el reel, el estudio y la mesa ocupan la tarjeta con uno, y dos tardan lo mismo. Medido el 30 nov.
+CUADRO_CHICO = 960 * 540  # px: hasta aquí, dos también en el estudio y la mesa
 MINIMO_DOS = 64           # cuadros: con menos, abrir otro Blender tarda más que lo que ahorra
-MEMORIA = (4500, 2500)    # MB libres de la tarjeta que pide cada uno: en 4K y en lo chico
+MEMORIA = (4500, 3000)    # MB libres de la tarjeta que pide cada uno: en lo grande (usó 3 850) y en la previa (2 400)
 
 
 class ArmadoError(RuntimeError):
@@ -460,7 +460,7 @@ def _dibujar_practica(modelo, mo, rr, falta, aviso=print) -> None:
     """Los cuadros de «En la práctica» que faltan, con render/blender/utileria.py (T22c): el lugar se arma una vez
     (`utileria.preparar`, sin lo que mueve el motor) y en cada cuadro cambian la cuerda, la cumbrera quieta, el toldo
     con sus ojales y las cuerdas de sus esquinas (`utileria.preparar_cuadros`), con la cámara del video. Mientras
-    Blender dibuja, PREPARAN procesos arman las mallas por tandas, a lo más ADELANTE_PRACTICA cuadros por delante, y
+    Blender dibuja, varios procesos arman las mallas por tandas, a lo más ADELANTE_PRACTICA cuadros por delante, y
     cada tanda se borra al terminar de dibujarla. Lo que se prepara va en NUDOS_CUADROS."""
     from concurrent.futures import ProcessPoolExecutor
 
@@ -490,8 +490,8 @@ def _dibujar_practica(modelo, mo, rr, falta, aviso=print) -> None:
     motor, muestras = motor_y_muestras(MOTOR_VIDEO)
     ajustes = dict(AJUSTES_MOTOR[motor])
     ajustes["muestras"] = F["muestras"] or muestras
-    with ProcessPoolExecutor(max(1, min(PREPARAN, _procesos())), mp_context=_Contexto(),
-                             initializer=_iniciar_practica, initargs=(mo.practica, l.clave)) as pool:
+    with ProcessPoolExecutor(_procesos(), mp_context=_Contexto(), initializer=_iniciar_practica,
+                             initargs=(mo.practica, l.clave)) as pool:
         def abrir(parte, nombre, grupo):
             carpeta = trabajo / nombre
             carpeta.mkdir(parents=True)
