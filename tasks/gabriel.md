@@ -4,7 +4,9 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-Nada por ahora.
+1. **El campamento aclarado:** abre `D:\nudos\librerias\paginas\campamento.html` y di un nivel: como está, +0,5, +0,75, +1 o por separado («En la práctica» +1,5 y la mesa +0,5).
+   - Recomendación: por separado, pero más suave: «En la práctica» +1 y la mesa +0,5 (no tiene botón en la página; el salto mayor baja de 56 a 38). Con +1,5 los palos al sol quedan casi blancos, y los elegiste gris oscuro (28 nov). La sesión recomienda por separado tal cual, que baja el salto mayor a 32.
+   - Destraba: doce cuadros de confirmación en Blender y el cambio en el código, que va en la corrida que vuelve a dibujar «En la práctica».
 
 ## Cuando estén
 
@@ -12,7 +14,6 @@ Nada por ahora.
 - Probar con cuerda las once frases por confirmar de las tres tandas: la vuelta de cornamusa, el adujado, el puño de mono, la cabeza de turco, el simple, el ocho, el ocho doble, el as de guía español, el arnés de hombre, el rizo y la presilla de alondra (`tasks/t/practica.md`). No detienen nada todavía.
 - El sonido del viento en la lona, por oído, cuando esté el viento del motor (`tasks/t/practica.md`).
 - La página de los materiales y el pasto, cuando haya ventana de Blender (`tasks/t/librerias.md`).
-- Los cuadros del campamento aclarado, antes y después (`tasks/t/campamento.md`): decidir. Destraba volver a dibujar «En la práctica».
 - El antes y el después de las fichas que cambian (los cuatro amarres y la eslinga de andamio), en color y en gris, y después, tu permiso para publicar (`tasks/t/amarre-flojo.md` y `tasks/t/t21e.md`).
 - Las previas de T21e: la repisa, el error y las fallas de la eslinga, y la falla del amarre flojo.
 - La previa entera de los tres pilotos, y después, los tres en 4K y en vertical.
