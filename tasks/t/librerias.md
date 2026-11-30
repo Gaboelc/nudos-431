@@ -34,7 +34,7 @@ Sin empezar. Lo que decidió Gabriel el 30 nov, y quién prueba cada cosa:
 1. La página de LUTs.
 2. n8ao en el visor.
 3. physically-based y ambientCG, con los nodos de Blender, en unos cuadros.
-4. Los sonidos de Sonniss, cuando Gabriel los baje.
+4. Los sonidos de Sonniss, que ya están (ver «Lo medido»).
 5. Lo de la sesión del viento está en `tasks/t/viento.md`.
 
 ## Qué espera a Gabriel
@@ -54,6 +54,6 @@ Lo propone la sesión.
 
 ## Lo medido
 
-**Los sonidos de Sonniss** los bajó Gabriel el 30 nov, a `sonido/Sonniss/` de A: (347 WAV, 7,5 GB). Está dentro del repositorio, que es público: va excluida en `.git/info/exclude`. La licencia (`License - GDC Game Audio.pdf`, ahí mismo) deja usarlos y modificarlos en videos, también comerciales, sin dar crédito; no deja venderlos tal como vienen, no da permiso de redistribuirlos y prohíbe usarlos para entrenar o desarrollar inteligencia artificial. No se pasan por ningún modelo.
+**Los sonidos de Sonniss** los bajó Gabriel el 30 nov. Están en `D:\nudos\sonidos\Sonniss` (347 WAV, 7,5 GB), fuera del repositorio, que es público. La licencia (`License - GDC Game Audio.pdf`, ahí mismo) deja usarlos y modificarlos en videos, también comerciales, sin dar crédito; no deja venderlos tal como vienen, no da permiso de redistribuirlos y prohíbe usarlos para entrenar o desarrollar inteligencia artificial. No se pasan por ningún modelo.
 
 La lista de Sonniss (347 sonidos, 122 colecciones), leída el 30 nov: sirven unos 10 o 12. Viento en árboles y en pasto, pájaros de bosque, fogata (3), agua de lago, mosquetón con cuerda de escalar (2), una bolsa de lona y movimiento de tela (2). No trae lona batiendo con el viento ni cuerda que cruje.

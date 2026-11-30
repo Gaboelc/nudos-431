@@ -57,9 +57,7 @@ La gestora: la que abrió Gabriel el 29 nov, 22:30.
 
 ## La fila de Gabriel (los primeros)
 
-1. Los sonidos de Sonniss: ¿se quedan en `sonido/Sonniss/`, dentro del repositorio, o se mueven a D:?
-
-Cuando estén: las pruebas del viento, las páginas de las librerías, las fichas que cambian (antes y después), las previas de T21e y los cuadros del campamento aclarado. La fila entera está en `tasks/gabriel.md`.
+Nada por ahora. Cuando estén: las pruebas del viento, las páginas de las librerías, las fichas que cambian (antes y después), las previas de T21e y los cuadros del campamento aclarado. La fila entera está en `tasks/gabriel.md`.
 
 ## La mudanza a D:
 
