@@ -717,6 +717,15 @@ class Practica:
                 "escena": escena, "deformables": self.deformables, "cuerdas": self.cuerdas}
 
 
+def cuerda_en(ap: dict, nombre: str, k: int) -> np.ndarray | None:
+    """Los puntos de una de las demás cuerdas de la escena (`Practica.cuerdas`) en el cuadro k, o None si
+    el motor todavía no la mueve. `ap` es la pieza, como la da `prueba_falla.cargar`."""
+    c = (ap.get("cuerdas") or {}).get(nombre)
+    if c is None or k < int(c["desde"]):
+        return None
+    return np.asarray(c["pos"][k - int(c["desde"])], float)
+
+
 def _juntar(X, fases, fallas, medidas):
     """Lo que agrega cada fase a la escena: sus cuadros (el primero es el último de antes)."""
     def agregar(nombre, cuadros, fallas_, medidas_):

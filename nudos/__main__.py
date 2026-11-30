@@ -458,6 +458,10 @@ def _calidad(slugs) -> int:
               f"  el paso a paso con la voz: {pv['segundos']} s, aceleración p99 {pv['aceleracion']['p99']} y máx "
               f"{pv['aceleracion']['max']} d/s²; {pv['brincos']} brincos, {pv['picos']} picos, "
               f"{pv['temblores']} temblores")
+        if v.get("practica"):
+            todo = {"la cuerda": v["practica"], **v["practica_otras"]}
+            print("  «En la práctica»: " + "; ".join(f"{n}, {q['picos']} picos y {q['temblores']} temblores"
+                                                    for n, q in todo.items()))
     print(f"Medidas en {destino.relative_to(RAIZ)}")
     return 0
 
@@ -518,6 +522,8 @@ def _prueba_falla(slugs, video: bool, solo_video: bool = False) -> int:
             fallas += len(p["fallas"])
             print(f"{slug}, {nombre}: {p['cuadros']} cuadros, {len(p['fallas'])} fallas, "
                   f"{q.get('brincos')} brincos, {q.get('picos')} picos y {q.get('temblores')} temblores")
+            for n, q in (p.get("calidad_otras") or {}).items():
+                print(f"  {n}: {q['picos']} picos y {q['temblores']} temblores")
             for f in p["fallas"][:5]:
                 print(f"  - {f}")
     print(f"Prueba de la falla en {DESTINO.relative_to(RAIZ)}, con {fallas} fallas")
