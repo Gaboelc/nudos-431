@@ -670,6 +670,8 @@ def pista(modelo, mo, mallas, aviso=print):
         elif p.tipo == "practica":
             # El crujido y el roce de la carga, en lo que va a velocidad real (el nudo que se tensa, el
             # viento): la cámara rápida sería un chorro de roces. La cuerda cruje como al apretarla.
+            from . import utileria as U
+            from .apoyo import sonidos as apoyos
             from .planos import para_oir
             for a, b in p.real or []:
                 oidos = [para_oir(mo.practica, c.practica, c.camara) for c in mo.cuadros[a:b]]
@@ -677,6 +679,8 @@ def pista(modelo, mo, mallas, aviso=print):
                 for s in FO.del_motor(vs, mo.fps, _paso_cuerda(vs[0].X), ()):
                     s.t += (a - p.desde) / mo.fps
                     nuevos.append(s)
+            # Y lo que se apoya (las ollas en la mesa, las tazas y la olla en la repisa), cuando toca.
+            nuevos += apoyos(mo.cuadros, mo.fps, p, mo.practica, U.lugar(U.LUGAR_DE[modelo.spec.slug]))
         for s in nuevos:
             s.t += p.desde / mo.fps
         sonidos += nuevos
