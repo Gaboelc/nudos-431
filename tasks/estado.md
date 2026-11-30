@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 30 nov de 2026, 4:26. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 30 nov de 2026, 4:37. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. El motor (T21e), la utilería (T22c) y el video (T22b) tienen hecho el as de guía, y falta la eslinga y el amarre; todo lo aprobado está en `main`.
 
@@ -37,8 +37,8 @@ T21e, el amarre flojo, «más presencia» y el viento entran a `main` en una sol
 | «En la práctica» con más presencia | `tasks/t/practica.md` | Terminada, en `claude/mas-presencia-codigo` (1a6ce35), con el orden para integrar | La integración, junto con T21e, el viento y el amarre flojo |
 | El viento en el motor | `tasks/t/viento.md` | Diseño aprobado (30 nov); programa, sin corridas largas | El motor, que hoy usa T21e. La comparación con las tres librerías, también |
 | El color del video y el ambiente | `tasks/t/librerias.md` | Terminado, en `claude/color-y-ambiente` (ada207c) | La integración. Gabriel los confirma en la previa |
-| Pruebas de librerías: los materiales y el pasto | `tasks/t/librerias.md` | En la tarjeta desde las 3:50 | Nada |
-| El campamento aclarado: los cuadros | `tasks/t/campamento.md` | Nivel elegido (+0,75 y +0,5); los doce cuadros, en la tarjeta | Que Gabriel vea los doce cuadros. Después, el código |
+| Pruebas de librerías: los materiales y el pasto | `tasks/t/librerias.md` | La página, lista | Que Gabriel elija por partes |
+| El campamento aclarado: los cuadros | `tasks/t/campamento.md` | Los doce cuadros en Blender, listos | Que Gabriel los vea. Después, el código |
 | El video completo: los errores con sus cuerpos | `tasks/t/t22b.md` (punto 2) | Terminado, en `claude/t22b-errores` (09b1b8e), con el corte al tocar la mesa | Su previa, que va en la integración |
 | La utilería: la repisa y la mesa en la cocina | `tasks/t/t22c.md` | Terminada, dentro de `claude/t22b-errores`, sin dibujar | La integración |
 | La utilería del viento: la cumbrera, los lados, el tensor y las anclas | `tasks/t/t22c.md` | En la sesión de «más presencia», sin tarjeta | Nada |
@@ -48,20 +48,23 @@ T21e, el amarre flojo, «más presencia» y el viento entran a `main` en una sol
 
 ## Las sesiones vivas
 
-Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la vez; la suite, el 4K y la que use las dos cosas van solas (`docs/decisiones.md`). **La cola:** en la tarjeta, librerías (ahora: los materiales y el pasto) y las cinco fichas de T21e (20 min); en el procesador, el motor del viento (ahora) y la `referencia` de T21e. La comparación de las tres librerías va sola.
+Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la vez; la suite, el 4K y la que use las dos cosas van solas (`docs/decisiones.md`). **La cola:** en la tarjeta, las cinco fichas de T21e (ahora); en el procesador, el motor del viento (ahora) y la `referencia` de T21e. La comparación de las tres librerías va sola.
 
 | Sesión | Qué hace | Tipo | Id |
 |---|---|---|---|
 | «En la práctica» con más presencia | La utilería del viento y los planos que faltaban del as de guía, en `claude/t22c-viento` | Liviana | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
-| Pruebas de librerías | Los doce cuadros del campamento, y los materiales y el pasto | Pesada, en la tarjeta | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
+| Pruebas de librerías | Entregó los doce cuadros del campamento y la página de los materiales | Quieta | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
 | El viento en el motor | Programa, y tiene el procesador desde las 3:01 | Pesada, en el procesador | local_2c11faa2-a1b5-4667-94e6-8d0828f0c815 |
-| T21e: la repisa, el error de la eslinga y los cuerpos | Corre `girar`; después espera la tarjeta para las fichas (20 min) y el procesador para `referencia` | Liviana por ahora | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
+| T21e: la repisa, el error de la eslinga y los cuerpos | Saca las cinco fichas desde las 4:32 (20 min) | Pesada, en la tarjeta | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
 
 La gestora: la que abrió Gabriel el 29 nov, 22:30.
 
 ## La fila de Gabriel (los primeros)
 
-Nada por ahora. Cuando estén: los doce cuadros del campamento, los materiales y el pasto, las cinco fichas otra vez (con la pregunta del filtro 1), el motor del viento y la comparación con las tres librerías. La fila entera está en `tasks/gabriel.md`.
+1. Los doce cuadros del campamento: ¿se queda así?
+2. Los materiales y el pasto, por partes.
+
+Cuando estén: las cinco fichas otra vez (con la pregunta del filtro 1), el motor del viento y la comparación con las tres librerías. La fila entera está en `tasks/gabriel.md`.
 
 ## La mudanza a D:
 

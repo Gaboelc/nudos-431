@@ -4,16 +4,19 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-Nada por ahora.
+1. **Los doce cuadros del campamento** a +0,75 y la mesa +0,5, en Blender: abre `D:\nudos\librerias\paginas\campamento-blender.html` y di si se queda así.
+   - Recomendación: sí. Blender da lo mismo que la página donde elegiste («0.75 y mesa 0.5», 30 nov); el salto mayor baja de 56 a 42 y no se quema nada. Un corte empeora un poco: de «En la práctica» a la seguridad del as de guía, de +34 a +38.
+   - Destraba: el cambio en el código, que no vuelve a atar nada.
+2. **Los materiales y el pasto:** abre `D:\nudos\librerias\paginas\materiales.html` y di de cada parte si entra, si no o «da igual».
+   - Recomendación: entran el pasto y las hojas, y la tabla; no entran la corteza, el latón ni el peltre; las piedras y la tierra, da igual (lo que casi no se ve, mejor afuera: «solo entra lo que se nota», 10 nov). El pasto cuesta un 6 % más de dibujo en 4K.
+   - Destraba: qué se agrega a «En la práctica» en la corrida que ya la vuelve a dibujar.
 
 ## Cuando estén
 
 - La comparación del viento con libuipc, Newton y OpenSimplex (`tasks/t/viento.md`).
 - Probar con cuerda las once frases por confirmar de las tres tandas: la vuelta de cornamusa, el adujado, el puño de mono, la cabeza de turco, el simple, el ocho, el ocho doble, el as de guía español, el arnés de hombre, el rizo y la presilla de alondra (`tasks/t/practica.md`). No detienen nada todavía.
 - El sonido del viento en la lona, por oído, cuando esté el viento del motor (`tasks/t/practica.md`).
-- La página de los materiales y el pasto, cuando haya ventana de Blender (`tasks/t/librerias.md`).
 - El antes y el después de las fichas que cambian (los cuatro amarres y la eslinga de andamio), en color y en gris, y después, tu permiso para publicar (`tasks/t/amarre-flojo.md` y `tasks/t/t21e.md`).
-- Los doce cuadros del campamento a +0,75 y +0,5, en Blender (`tasks/t/campamento.md`).
 - La previa entera de los tres pilotos, y después, los tres en 4K y en vertical.
 
 ## Puede esperar

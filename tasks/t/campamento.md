@@ -6,28 +6,28 @@ Suavizar los cortes entre el estudio y el campamento. El campamento está a la s
 
 ## Estado
 
-**La primera pasada está lista y espera a Gabriel** (30 nov): `D:\nudos\librerias\paginas\campamento.html`, sin Blender ni tarjeta, con los cuadros de las previas del 29 de noviembre y el color A puesto. Muestra hoy, +0,5, +0,75, +1 y una quinta opción que salió al medir: **por separado**, «En la práctica» con +1,5 y la mesa (la apertura, la seguridad y el cierre) con +0,5. No hay código todavía.
+**Los doce cuadros en Blender están listos y esperan a Gabriel** (30 nov): `D:\nudos\librerias\paginas\campamento-blender.html`, con lo que eligió, «0.75 y mesa 0.5» (`docs/decisiones.md`), y el color A. Cada uno al lado del de hoy y del de la página. No hay código todavía. La primera pasada, sin Blender, quedó en `campamento.html`.
 
 ## Para la próxima sesión
 
-- Con lo que elija Gabriel: los cuadros de confirmación en Blender («Diseño», abajo) y, con su visto bueno, el código. No se vuelve a dibujar un video entero para esto.
-- Va entre corridas del motor o cuando la sesión pesada esté libre, porque usa la tarjeta.
-- Aclarar el campamento cambia también «En la práctica» del as de guía, que ya estaba aprobada: los cuadros clave tienen que mostrar los dos, el as de guía y la mesa, y el corte con el estudio. Gabriel decide viendo el antes y el después.
+- Con el visto bueno de Gabriel, el código: la exposición por escena («Diseño»). No se vuelve a dibujar un video entero para esto.
+- Va en la corrida de «más presencia», T21e y el viento: es la que vuelve a dibujar «En la práctica».
+- Las previas del 29 de noviembre del amarre tienen la falla de la tierra que se daba sombra a sí misma, ya arreglada en `main`: en la mesa, el código de hoy sale hasta 10 de brillo más claro que ellas (de cerca, 45 a 50; al salir, 55 a 65), sin aclarar nada. Lo que se mida contra esas previas lleva esa diferencia.
 
 ## Qué falta
 
-1. Que Gabriel elija el nivel en la página.
-1b. Los doce cuadros de confirmación en Blender, con ese nivel.
-2. Con el visto bueno de Gabriel: el cambio en el código. Va en la misma corrida que todo lo demás que vuelve a dibujar «En la práctica» (`tasks/t/t22b.md`).
+1. Que Gabriel vea los doce cuadros.
+2. Con su visto bueno: el cambio en el código. Va en la misma corrida que todo lo demás que vuelve a dibujar «En la práctica» (`tasks/t/t22b.md`).
 
 ## Qué espera a Gabriel
 
-Elegir en `campamento.html`: hoy, +0,5, +0,75, +1 o por separado. Recomendación: por separado (+1,5 en «En la práctica» y +0,5 en la mesa), porque es la única que baja los seis cortes sin empeorar ninguno y la que mejor deja ver el nudo. Se basa en lo que pidió: «Prefiero aclarar el campamento y ver cómo se ve» (`docs/decisiones.md`, «Video»). Lo que pierde: los palos al sol quedan más claros que el gris oscuro que eligió (claridad 66; en el estudio, 46) y la lona pierde color. Si eso le molesta, +1 y +0,5.
+Ver `campamento-blender.html` y decir si se queda así. Recomendación: sí. Blender da lo mismo que la página donde lo eligió (`docs/decisiones.md`, «Video»: «0.75 y mesa 0.5»), no se quema nada y no aparece ruido. Lo único que no mejora es el corte de «En la práctica» a la seguridad del as de guía, que pasa de +34 a +38.
 
 ## Archivos y órdenes
 
 - `render/blender/utileria.py` (`tierra()`, el sol del lugar), `render/blender/aspecto.py` (`mundo_campamento`) y `nudos/aspecto.py`.
 - La primera pasada: `D:\nudos\librerias\campamento`: `cubos.py` (deshacer AgX, la exposición y el color A, en un solo cubo), `hallar.py` (qué PNG es cada cuadro), `componer_todo.py`, `clips.py`, `clips2.py`, `medir_c.py`, `rejilla2.py` (todas las combinaciones) y `pagina.py`. Un proceso, un hilo y prioridad baja. Usa los cuadros de `D:\nudos\cuadros`, sin tocarlos.
+- Los doce cuadros: en la misma carpeta, `reconstruir.py` (el montaje del 29 de noviembre desde lo guardado, con el motor, la voz y el reconocimiento de voz bloqueados: da los mismos PNG y los mismos cortes), `doce.py` (los 24 cuadros, en 2,5 min con la tarjeta), `medir_b.py` y `pagina_b.py`. Los PNG y `medido.json`, en `blender\`.
 - `python -m nudos prueba-utileria [lugar ...] [--aplicacion <carpeta>]`: los cuadros clave de cada lugar, con `NUDOS_RECURSOS` en un worktree.
 
 ## Diseño
@@ -49,7 +49,7 @@ Aclarar el campamento es subir su luz sin que parezca otro lugar. La otra salida
 - **Cuándo:** en la corrida que ya vuelve a dibujar «En la práctica» (más presencia, T21e y el viento). Aparte, costaría los 684 cuadros de «En la práctica» de cada previa y los de la mesa. Antes de T19, porque en 4K los cuadros se borran al componer.
 - **El viento:** los cuadros que aprobó (`D:\nudos\previas\viento`) son con la luz de hoy. Al aclarar cambia solo su luz.
 
-**Los cuadros de Blender para confirmarlo:** doce, en 1920 × 1080 y 32 muestras, con el nivel que elija y con el color A después. Del as de guía y del amarre: el primero de «En la práctica» después del corte, de cerca, de lejos y el último antes de la seguridad (8); y la apertura y la seguridad de cada uno (4). Son dos lugares que se arman en unos 9 s cada uno, y de 1 a 2 s por cuadro: unos 2 min. Salen de los lotes rescatados de T22c, como los de la prueba 3 de librerías, así que caben en su ventana de 45 min. Lo que hay que mirar: que el ruido de los árboles del fondo no se note y que coincidan con los de la página.
+**Los cuadros de Blender para confirmarlo:** doce, en 1920 × 1080 y 32 muestras, con el color A después. Del as de guía y del amarre: el primero de «En la práctica», de cerca, de lejos y el último antes de la seguridad, a +0,75 (8); y la apertura y la seguridad, a +0,5 (4). Cada uno, también sin aclarar, para medir.
 
 ## Lo medido
 
@@ -77,3 +77,23 @@ Al entrar a «En la práctica», el brillo medio baja de unos 112 a 70 u 80, y a
 - **Las sombras:** casi negro, el toldo de lejos del 40 % al 26 % con +1 y al 19 % con +1,5; la mesa de lejos, del 11 % al 3 % y al 2 %.
 - **El ruido y los escalones** de los 8 bits: el grano fino de los árboles del fondo, 2,4 hoy, 3,9 con +1 y 4,7 con +1,5; el escalón más grande, 1,25, 1,58 y 1,87 niveles.
 - **La apertura del as de guía,** con +1, queda en su último medio segundo más clara que el estudio que sigue (126 contra 121).
+
+**Los doce cuadros en Blender, con +0,75 y la mesa +0,5, y el color A (30 nov).** El brillo medio, con tarjetas, a los dos lados de cada corte. La página de la primera pasada no tenía esta combinación, así que su columna se compuso otra vez:
+
+| Corte | Hoy | La página | Blender |
+|---|---|---|---|
+| As de guía: del estudio a «En la práctica» | 110 → 70 (−40) | −23 | 110 → 86 (−24) |
+| As de guía: de «En la práctica» a la seguridad | 59 → 93 (+34) | +37 | 69 → 107 (+38) |
+| As de guía: de la apertura al estudio | 90 → 121 (+31) | +16 | 105 → 121 (+16) |
+| Amarre: del estudio a «En la práctica» | 114 → 58 (−56) | −43 | 114 → 72 (−42) |
+| Amarre: de «En la práctica» a la seguridad | 55 → 82 (+27) | +31 | 79 → 94 (+15) |
+| Amarre: de la apertura al estudio | 61 → 101 (+41) | +32 | 69 → 101 (+32) |
+| El mayor / los seis sumados | 56 / 228 | 43 / 182 | 42 / 166 |
+
+- **Coinciden con la composición.** El PNG de hoy aclarado después, contra el dibujado con la exposición: 0,7 a 1,1 de 255 de media, de 2 a 7 en el 99 % y menos de 0,6 de brillo. La exposición en Blender y en la composición dan lo mismo.
+- **La salida del amarre** baja a +15, y en la página era +31: es la falla de la tierra de las previas, que ya no está (de 55 a 65 sin aclarar nada, y 79 con +0,75).
+- **El ruido de los árboles del fondo** en 1080p: 1,01 hoy, 1,44 aclarado después y 1,44 en Blender; la tierra en sombra, 1,21, 1,75 y 1,74. Es el detalle de la foto, que se ve más: con 32 muestras no aparece ruido. El recorte al 100 % está en la página.
+- **No se quema nada:** 0,02 % como mucho con un canal en 250 o más (la seguridad del as de guía).
+- **Se lee mejor:** la caja del nudo del árbol, de contraste 14,3 a 16,4 y de 45 % a 7 % casi negro; el amarre de la pata, de 23,2 a 27,3 y de 36 % a 23 %.
+- **El color:** la lona, de claridad 59,7 a 70,5 y de croma 21,0 a 17,5; el palo de cerca, de 44 a 56 (en el estudio, 46).
+- **Lo que tardó:** en 1080p y 32 muestras, 0,9 a 5,5 s por cuadro de «En la práctica» y 8 a 10 s los de la mesa, con el arranque de Blender; armar cada lugar, de 2 a 5 s. Con aclarado o sin él, igual.

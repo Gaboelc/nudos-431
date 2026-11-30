@@ -12,7 +12,7 @@ Ninguna entra al proyecto con la prueba: lo que se baja va en D:, en entornos ap
 
 - **El color y el ambiente están programados,** en la rama `claude/color-y-ambiente` (ada207c, sobre `claude/mas-presencia-codigo`, 1a6ce35), con sus pruebas, sin integrar. Falta que Gabriel los vea y oiga en la próxima previa.
 - **Las tres del viento** (libuipc, Newton con Warp y OpenSimplex) están bajadas en `D:\nudos\viento\paquetes` desde el 30 nov: 13 archivos, 232,8 MB, con la huella de PyPI comprobada. Gabriel: «apruebo la descarga de las 3 librerias». De libuipc no se bajó `huggingface_hub`, que solo usa en `uipc/assets` y en sus medidas de velocidad.
-- **Los materiales y el pasto** están preparados, sin dibujar. Las siete descargas de ambientCG (133,8 MB) están en `D:\nudos\librerias\ambientcg` desde el 30 nov (Gabriel: «Sí, los siete»; las bajó la gestora con `bajar.py`), con su huella en `huellas.json`, comprobada. Espera una ventana de Blender de 45 min, después del viento y del motor de T21e, para correr las seis variantes.
+- **Los materiales y el pasto están dibujados y esperan a Gabriel** (30 nov): `D:\nudos\librerias\paginas\materiales.html`, sin ciegas, con nueve cuadros, hoy y con cada parte (el pasto y las hojas, las piedras, la corteza, la tabla, la tierra removida, el latón y el peltre) y las seis variantes del plan, con la luz de hoy y con +0,75, todo con el color A, y un clip de movimiento. Las siete descargas de ambientCG (133,8 MB) están en `D:\nudos\librerias\ambientcg`, con su huella en `huellas.json`.
 
 Lo que decidió Gabriel el 30 nov, y quién prueba cada cosa:
 
@@ -33,21 +33,21 @@ Lo que decidió Gabriel el 30 nov, y quién prueba cada cosa:
 ## Para la próxima sesión
 
 - El color y el ambiente se integran en la corrida de «más presencia», T21e y el viento. Esta rama de documentos (`claude/librerias-b072fd`) no tiene ese código: los guiones que lo importan (`codigo.py`, `comparar.py`) se corren con `claude/color-y-ambiente` puesta en el worktree.
-- Sigue la 3 (los materiales y el pasto), cuando la gestora dé la ventana, que va después del viento y del motor de T21e: `correr.sh rapido hoy,medidos,fotos,esparcido,esparcido-fotos,todo`, después `entero` y `4k`, y `pagina.py`. No se baja nada más.
+- De la 3, lo que elija Gabriel se programa en `render/blender/utileria.py`, en la corrida que ya vuelve a dibujar «En la práctica» («Lo medido», 3). Para volver a dibujar la prueba: `correr.sh rapido|entero|4k [variantes] [exposiciones]`, `clip.py` y `pagina2.py <el .cube del color A>`.
 - Cada prueba termina en algo que Gabriel mire u oiga, con lo de hoy al lado y a ciegas cuando sea de gusto.
 
 ## Qué falta
 
 1. LUTs: elegida la A y programada (`nudos/color.py`). Falta integrarla y verla en la previa.
 2. n8ao: no entra. El visor no cambia.
-3. physically-based y ambientCG, con los nodos de Blender, en unos cuadros: los guiones están listos en `D:\nudos\librerias\materiales`; las descargas están; faltan la ventana y la página.
+3. physically-based y ambientCG, con los nodos de Blender: los cuadros y la página están. Falta que Gabriel elija, por partes.
 4. Los sonidos de Sonniss: elegido el ambiente 5, «más bajo», y programado (`nudos/ambiente.py`). Falta integrarlo y oírlo en la previa. Los sueltos se ponen cuando se hagan sus lugares (abajo, en «Diseño», 4).
 5. Lo de la sesión del viento está en `tasks/t/viento.md`.
 
 ## Qué espera a Gabriel
 
 - **En la próxima previa:** confirmar el color y el ambiente («que sea sutil»). `NUDOS_COLOR=no` y `NUDOS_AMBIENTE=no` los apagan, para comparar.
-- Elegir los materiales y el pasto, cuando esté la página.
+- Elegir los materiales y el pasto, por partes, en `materiales.html`. Recomendación: entran **el pasto y las hojas** (es lo único que cambia de verdad, y las hojas de hoy son formas oscuras y planas) y **la tabla**; no entran la corteza (el poste pierde los pedazos pelados), el latón ni el peltre (no se distinguen); las piedras y la tierra, da igual. Se basa en lo que pidió: «prueba con ambient CG, prueba con Physically-based» (`docs/decisiones.md`), y en que todo eso se vuelve a dibujar de todos modos en la misma corrida.
 
 ## Archivos y órdenes
 
@@ -58,7 +58,7 @@ Lo que decidió Gabriel el 30 nov, y quién prueba cada cosa:
 - Los LUTs: `D:\nudos\librerias\lut` (1,7 GB): `venv` (Python 3.12 y spectral_film_lut 0.19.2), `pip-cache` (252 MB, se puede borrar), `cubos` (los .cube de 65³), `guiones`, `trabajo` y `clave.json` (qué es cada letra). En orden, con el Python de `venv`: `generar.py` (los .cube), `cartas.py` (lo medido), y `pagina.py`; con el venv de A:, `hoy.py` (comprueba que la composición es la de la previa), `componer.py` y `corte.py`. Con `OPENBLAS_NUM_THREADS=1` y `NUMBA_NUM_THREADS=2`: unos 5 min en total, sin tarjeta.
 - n8ao: `D:\nudos\librerias\n8ao`: `paquete` (el de npm, comprobado con su hash), `sitio-hoy` y `sitio-n8ao` (copias de `build/sitio`), `pruebas` y `clave.json`. En orden, con el venv de A: `pruebas/armar.py`, `final.py` (imágenes y tiempos) y `pagina.py`.
 - Los sonidos: `D:\nudos\librerias\sonidos`: `medir.py`, `mezclar.py`, `sueltos.py`, `pagina.py` y `clave.json`. Leen `D:\nudos\sonidos\Sonniss`; `SONNISS` da otra ruta.
-- Los materiales y el pasto: `D:\nudos\librerias\materiales`: `lotes.py` (arma `trabajo/lote.json` desde `D:\nudos\rescate\utileria`, sin motor), `esparce.py` (dónde va cada copia, en numpy), `blender_prueba.py` (las seis variantes), `correr.sh rapido|entero|4k [variantes]`, `bajar.py --si <nombres>` (ambientCG, solo con el sí de Gabriel), `probar_sin_blender.py` y `pagina.py`. Lo de physically-based, en `D:\nudos\librerias\physically-based`.
+- Los materiales y el pasto: `D:\nudos\librerias\materiales`: `lotes.py` (arma `trabajo/lote.json` desde `D:\nudos\rescate\utileria`, sin motor; `partes.py` le sumó el pie del poste y las tazas), `esparce.py` (dónde va cada copia, en numpy), `blender_prueba.py` (las trece variantes, `--expo` y `--k4`), `correr.sh rapido|entero|4k [variantes] [exposiciones]`, `clip.py` y `clips_pag.py` (el movimiento), `pagina2.py` y `texto.html` (la página), `bajar.py --si <nombres>` y `probar_sin_blender.py`. Los cuadros, en `trabajo/cuadros` y `trabajo/4k`. Lo de physically-based, en `D:\nudos\librerias\physically-based`.
 - La utilería: `nudos/utileria.py`, `render/blender/utileria.py` y `config/recursos.yaml`.
 
 ## Diseño
@@ -197,3 +197,25 @@ Si el sí a las descargas tarda, la mitad se puede hacer antes (`hoy,medidos,esp
 **Los sonidos de Sonniss** los bajó Gabriel el 30 nov. Están en `D:\nudos\sonidos\Sonniss` (347 WAV, 7,5 GB), fuera del repositorio, que es público. La licencia (`License - GDC Game Audio.pdf`, ahí mismo) deja usarlos y modificarlos en videos, también comerciales, sin dar crédito; no deja venderlos tal como vienen, no da permiso de redistribuirlos y prohíbe usarlos para entrenar o desarrollar inteligencia artificial. No se pasan por ningún modelo.
 
 La lista de Sonniss (347 sonidos, 122 colecciones), leída el 30 nov: sirven unos 10 o 12. Viento en árboles y en pasto, pájaros de bosque, fogata (3), agua de lago, mosquetón con cuerda de escalar (2), una bolsa de lona y movimiento de tela (2). No trae lona batiendo con el viento ni cuerda que cruje.
+
+### 3. Los materiales y el pasto, en Blender (30 nov)
+
+Con los lotes rescatados del comedor (toldo, árbol, esquina y ojal) y de la cocina (mesa armada, repisa, junta suelta, pie del poste y tazas), sin motor. «Cambia» es la parte del cuadro que se mueve más de 8 de 255, con +0,75 y el color A. El tiempo en 4K es de cada cuadro, con 32 muestras: el menor de cuatro dibujos en dos corridas, una al derecho y otra al revés, sin el primero. Es el menor y no el promedio porque durante las dos T21e corría pruebas en el procesador (de 4:13 a 4:16 y de 4:20 a 4:24). Las diferencias de 0,05 s o menos son ruido.
+
+| Parte | Donde más cambia | Los nueve cuadros, en promedio | 4K, más por cuadro (toldo / mesa) | Baja |
+|---|---|---|---|---|
+| El pasto y las hojas (Foliage001 y 002, LeafSet013) | 43,5 % (la junta) | 14,3 % | +0,13 / +0,12 s | 14,0 MB |
+| Las piedras (Rock061) | 0,6 % | 0,1 % | ruido (−0,01 / +0,05) | 7,2 MB |
+| La corteza del poste (Bark014) | 5,7 % (el pie) | 1,1 % | ruido (−0,01 / +0,01) | 10,7 MB |
+| La tabla (Wood096) | 2,9 % (las tazas) | 0,4 % | ruido (0,00 / +0,02) | 8,7 MB |
+| La tierra removida (Ground103) | 1,6 % | 0,2 % | ruido (0,00 / 0,00) | 11,0 MB |
+| El latón / el peltre (physically-based) | 0,4 % / 0,3 % | 0,0 % | ruido | nada |
+| Pasto, hojas y piedras, sin bajar nada | 42,6 % | 13,6 % | +0,08 / +0,11 | nada |
+| Pasto, hojas y piedras, con las fotos | 43,6 % | 14,4 % | +0,17 / +0,13 | 21,2 MB |
+| Todo junto | 47,1 % | 15,9 % | +0,16 / +0,12 | 51,6 MB |
+
+- **Hoy en 4K:** 1,9 s el toldo y 2,15 s la mesa por cuadro; armar el lugar, 4,1 y 1,8 s (con el pasto, hasta 0,3 s más). La memoria de la tarjeta llegó a 6,3 GB de 12, con el escritorio usando 1,7: sobra.
+- **Al mirar los primeros cuadros se corrigió:** el pasto salía casi negro a contraluz (ahora su normal va hacia arriba, así que se ilumina como la tierra donde crece y toma su tono); las briznas medían hasta 16 cm y tapaban el palo de abajo (ahora, menos de 10); la corteza tiraba a azul y naranja y la tabla, a rosado con el color A. Son cambios de la prueba, no del código.
+- **El pasto oscurece el suelo de cerca** (la junta, −7 de 255; el pie del poste, −6; los demás, 1,5 como mucho) y algunas briznas tapan un pedazo del palo de abajo. Hoy está espeso solo a 1 m de cada punto de `hierba`; aquí va por todo el lugar, ralo y en manchas.
+- **No titila más que hoy:** en un movimiento de cámara de 1,5 s a 720p, la segunda diferencia en el tiempo es 15,8 de 255 en la junta (hoy, 20,3) y 7,0 en el toldo (hoy, 6,9). No se midió en 4K ni con el viento: las briznas no se mueven, igual que las de hoy.
+- **La huella, en todas:** la del dibujo de «En la práctica» (`armado.CODIGO_PRACTICA`: `render/blender/utileria.py`). El pasto y las piedras suman un archivo nuevo con los puntos, que tiene que entrar en esa lista, y las fotos van a `recursos/` y a `config/recursos.yaml`. **No se vuelve a atar nada:** `nudos/utileria.py`, que está en la huella del motor, no se toca. La apertura, la seguridad, el cierre, el estudio, las fichas y el visor no cambian.
