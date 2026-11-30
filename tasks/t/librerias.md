@@ -13,7 +13,7 @@ Ninguna entra al proyecto con la prueba: lo que se baja va en D:, en entornos ap
 - **El color y el ambiente están programados,** en la rama `claude/color-y-ambiente` (ada207c, sobre `claude/mas-presencia-codigo`, 1a6ce35), con sus pruebas, sin integrar. Falta que Gabriel los vea y oiga en la próxima previa.
 - **Las tres del viento** (libuipc, Newton con Warp y OpenSimplex) están bajadas en `D:\nudos\viento\paquetes` desde el 30 nov: 13 archivos, 232,8 MB, con la huella de PyPI comprobada. Gabriel: «apruebo la descarga de las 3 librerias». De libuipc no se bajó `huggingface_hub`, que solo usa en `uipc/assets` y en sus medidas de velocidad.
 - **Los materiales y el pasto: aprobados, programados y vistos en Blender** (30 nov). Gabriel: «Sí a las tres», y alrededor de las juntas, «El más suave». Entran el pasto y las hojas, con las fotos, y la tabla; quedan afuera la corteza, la tierra removida, las piedras, el latón y el peltre. El código está en `claude/campamento-y-materiales` (4412444), listo para entrar a `claude/integracion`. La página: `D:\nudos\librerias\paginas\materiales-codigo.html`.
-- **La mejora 19, medida, y sus seis ahorros, programados y comprobados en Blender** (30 nov): en `claude/render-rapido` (acabce5), sin integrar. La previa del as de guía pasa de 1 h 44 a unos 25 min. Las dos últimas secciones.
+- **La mejora 19, medida, y sus seis ahorros, programados y comprobados en Blender** (30 nov): en `main` (86d4221). La previa del as de guía pasa de 1 h 44 a unos 25 min. Las dos últimas secciones.
 
 Lo que decidió Gabriel el 30 nov, y quién prueba cada cosa:
 

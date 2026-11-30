@@ -4,12 +4,15 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-1. **Los núcleos rápidos** (lo encontró librerías): Windows pone nuestros procesos en los núcleos lentos. Preparar un cuadro del toldo baja de 1,85 a 0,93 s pidiendo los rápidos. ¿Se programa, y cuándo?
-   - Recomendación: medirlo ahora en el motor y la suite (sin cambiar código), y programarlo después de la previa, comprobando que el motor da lo mismo bit a bit. No hay una decisión tuya sobre esto.
-   - Destraba: atar, construir y la suite, quizás a la mitad del tiempo (sin medir en el motor).
+1. **La previa de los tres pilotos, con sus reels:** ¿los tres seguidos, o uno primero? Todo está listo y en `main`.
+   - Recomendación: los tres seguidos, empezando por el as de guía, y te muestro cada uno apenas salga. Con los ahorros son unas 2 horas en total (estimado), así que ya no hace falta elegir uno. Si el primero sale mal, se detiene ahí.
+   - Destraba: el punto de control de la fase 5.
 2. **Las etiquetas de color del video:** el video de hoy sale sin decir su curva ni sus primarios de color. ¿Se agregan antes de la previa?
    - Recomendación: sí. Son dos opciones de ffmpeg, no cambian un píxel y evitan que un reproductor lo muestre con otro color. No hay una decisión tuya sobre esto.
    - Destraba: que la previa se vea igual en todas partes.
+3. **Los núcleos rápidos** (lo encontró librerías): Windows pone nuestros procesos en los núcleos lentos. Preparar un cuadro del toldo baja de 1,85 a 0,93 s pidiendo los rápidos. ¿Se programa, y cuándo?
+   - Recomendación: medirlo ahora en el motor y la suite (sin cambiar código), y programarlo después de la previa, comprobando que el motor da lo mismo bit a bit. No hay una decisión tuya sobre esto.
+   - Destraba: atar, construir y la suite, quizás a la mitad del tiempo (sin medir en el motor).
 
 ## Cuando estén
 
