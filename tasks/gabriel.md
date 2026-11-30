@@ -4,9 +4,21 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-1. **El campamento aclarado:** abre `D:\nudos\librerias\paginas\campamento.html` y di un nivel: como está, +0,5, +0,75, +1 o por separado («En la práctica» +1,5 y la mesa +0,5).
-   - Recomendación: por separado, pero más suave: «En la práctica» +1 y la mesa +0,5 (no tiene botón en la página; el salto mayor baja de 56 a 38). Con +1,5 los palos al sol quedan casi blancos, y los elegiste gris oscuro (28 nov). La sesión recomienda por separado tal cual, que baja el salto mayor a 32.
-   - Destraba: doce cuadros de confirmación en Blender y el cambio en el código, que va en la corrida que vuelve a dibujar «En la práctica».
+Las piezas de T21e (30 nov), en `D:\nudos\previas\t21e`: la eslinga (`eslinga-de-andamio/`, y `eslinga-con-el-error.png`) y el amarre (`amarre-cuadrado/`).
+
+1. **Las piezas:** ¿están bien la repisa, las fallas de la eslinga, el amarre flojo y la mesa con sus ollas?
+   - Recomendación: sí. Cumplen lo que viste con cuerda (la eslinga con el error gira y se zafa; con una sola, se inclina; el amarre flojo gira y se corre).
+   - Destraba: la integración.
+2. **La eslinga con el error:** ¿el video corta cuando la tabla toca la mesa? Cae de canto y se queda parada. Y ¿se cambia «se voltea» por «gira y se zafa»? Ficha: «…no las abraza y el tablón gira y se zafa. Pásalo por encima de las dos.» Voz: «…no las abraza, y la tabla gira y se zafa. Pásalo por encima de las dos.»
+   - Recomendación: sí a las dos («Giró y se zafó», 29 nov). Cortar no cambia código.
+3. **La repisa, en dos maneras:** como está, la tabla baja 0,9 d en total con las cosas; apretada antes con 40 N queda más prolija y baja 0,23.
+   - Recomendación: como está («En todas, el nudo trabaja», 27 nov).
+4. **Los textos más cortos** del diagonal y el redondo, para que quepan (la voz no cambia):
+   - Diagonal, «Empezar con un ballestrinque en un solo palo»: «No junta los dos palos: si entre ellos queda un hueco, el amarre no aprieta. Empieza con la vuelta de braza alrededor de los dos y tira del firme.»
+   - Redondo, «Sin ahorcados»: «Nada aprieta las vueltas y los palos se corren. Antes de cerrar, pasa los ahorcados entre los dos palos, alrededor de las vueltas.»
+   - Recomendación: sí a los dos.
+5. **El amarre bien hecho:** ¿desde dónde se mide? Desde que se empuja gira 2,5° y se corre 0,02 d; desde el principio, 1,7° y 0,18 d (topes aprobados: 3° y 0,2 d).
+   - Recomendación: desde que se empuja, con los mismos topes («menos de 3° y 0,2 d», en el diseño que aprobaste el 29).
 
 ## Cuando estén
 
@@ -15,7 +27,8 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 - El sonido del viento en la lona, por oído, cuando esté el viento del motor (`tasks/t/practica.md`).
 - La página de los materiales y el pasto, cuando haya ventana de Blender (`tasks/t/librerias.md`).
 - El antes y el después de las fichas que cambian (los cuatro amarres y la eslinga de andamio), en color y en gris, y después, tu permiso para publicar (`tasks/t/amarre-flojo.md` y `tasks/t/t21e.md`).
-- Las previas de T21e: la repisa, el error y las fallas de la eslinga, y la falla del amarre flojo.
+- La foto del trípode flojo, con el palo girado (`tasks/t/amarre-flojo.md`).
+- Los doce cuadros del campamento a +0,75 y +0,5, en Blender (`tasks/t/campamento.md`).
 - La previa entera de los tres pilotos, y después, los tres en 4K y en vertical.
 
 ## Puede esperar
