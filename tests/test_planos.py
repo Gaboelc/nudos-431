@@ -526,14 +526,13 @@ def test_cambiar_la_voz_no_vuelve_a_atar_en_la_practica(tmp_path, monkeypatch):
     poses = [SimpleNamespace(puntos=np.ones((3, 3)))]
     monkeypatch.setenv("NUDOS_CUADROS", str(tmp_path))
     monkeypatch.setattr("nudos.animar.poses_atado", lambda modelo: poses)
-    monkeypatch.setattr(V, "codigo_practica", lambda: "codigo")
+    monkeypatch.setattr(V, "codigo_practica", lambda escena=None: "codigo")
     monkeypatch.setattr(U, "cargar_aplicacion", lambda carpeta: {"cuadros": 1})
     spec = cargar("as-de-guia")
     d = tmp_path / "as-de-guia" / "practica"
     d.mkdir(parents=True)
     (d / "cuadros.npz").write_bytes(b"")
-    huella = V._huella(poses[0].puntos, "toldo", "codigo", V._codigo(*V.CODIGO_TOLDO))
-    (d / "huella.txt").write_text(huella, encoding="utf-8")
+    (d / "huella.txt").write_text(V._huella(poses[0].puntos, "toldo", "codigo"), encoding="utf-8")
 
     def con(**cambia):
         ap = replace(spec.video.aplicacion, **cambia)
