@@ -1149,9 +1149,48 @@ La cámara (las paradas y la aceleración) es de T22.
   - Decidir si se suavizan los cortes entre el estudio y el campamento. El campamento está a la sombra de los árboles: al entrar a «En la práctica», el brillo medio baja de unos 112 a 70 u 80, y al volver al estudio sube a más de 90. Se puede aclarar el campamento o poner un fundido corto en esos cortes.
   - Comprobar con cuerda real la falla de cada error de los tres pilotos (en la lista).
 
-#### T22c: La utilería de «En la práctica» (diseño del 28 nov; Gabriel lo aprobó ese día)
+#### T22c: La utilería de «En la práctica» (diseño del 28 nov, aprobado por Gabriel ese día; en curso)
 
-**De dónde sale.** Al ver las previas de T22b (28 nov), Gabriel pidió que el as de guía se monte en un árbol y se coloque el toldo, y que el amarre cuadrado arme una mesa, con una pata explicada y el resto en cámara rápida. Preguntó también si no habría que diseñar muchos modelos, como el toldo o el árbol: sí hacen falta, y nadie los tenía asignados. T21e anima la cuerda con su utilería en el motor, donde son sólidos simples, y T22b la monta en el video. Este diseño dice cómo se ve cada objeto de los 9 lugares, cómo se hace, su escala, su forma para el motor y el orden. No hay código: Gabriel lo aprueba antes. La página de prueba de los pilotos está abajo.
+**En qué quedó (29 nov, al cerrar la sesión de T22c).** Gabriel pidió cerrar las sesiones: aquí va lo que la próxima necesita para seguir. Lo hecho (el diseño, las cinco descargas de los pilotos, la base, el comedor del as de guía y la mesa del amarre cuadrado con los cuadros del motor, y el tensor y los prusiks del comedor) está en `main`; su «Cómo se hizo» está en el historial («T22c: lo hecho hasta el 29 nov»).
+- **Los archivos:**
+  - `nudos/utileria.py`, en numpy y sin Blender:
+    - el catálogo y sus constructores, y los lugares (`comedor()` y `cocina()`);
+    - las formas de choque para el motor (`Choque`, `Lugar.choques()`), el tronco (`Tronco`) y el toldo quieto;
+    - las copias apretadas con el motor (`apretado`), el tensor (`tensor_en_arbol`) y los prusiks (`prusik_en_cumbrera`);
+    - las mallas (`preparar`) y, con los cuadros del motor, `cargar_aplicacion`, `cuadros_clave` y `preparar_cuadros`.
+  - `render/blender/utileria.py`: `armar` arma el lugar en una escena vacía, y `cuadros` dibuja los cuadros del motor.
+  - `tests/test_utileria.py`: 19 pruebas, en unos 20 s.
+- **La orden:** `python -m nudos prueba-utileria [lugar ...] [--rapido] [--aplicacion <carpeta>]` (su entrada está en `docs/comandos.md`):
+  - sin `--aplicacion`, las tomas de cada lugar, en `build/utileria/prueba.pdf`;
+  - con `--aplicacion` y la carpeta de `prueba-falla` de un nudo, sus cuadros clave en su lugar, en `build/utileria/<slug>/prueba.pdf`. Hoy hay dos: `build/falla/as-de-guia` y `build/falla/amarre-cuadrado`, en el worktree de T21e;
+  - en un worktree, con `NUDOS_RECURSOS` (las descargas están en A:) y `NUDOS_CHROME` (Edge).
+- **Las descargas:**
+  - las cinco de los pilotos (`bark_bluegum`, `book_pattern`, `leafy_grass`, `grass_bermuda_01` y `pot_enamel_01`) se bajaron con permiso de Gabriel el 28 nov;
+  - están en `recursos/` de A: (fuera de git) y en `config/recursos.yaml`, con su fuente, su licencia y su huella, y `preparar` las comprueba antes de llamar a Blender;
+  - las de los demás lugares («Las descargas», abajo) se le piden a Gabriel antes de bajarlas.
+- **Fuera de git, y no se borran:** los nudos apretados con el motor de `build/utileria/apretados/` (el amarre cuadrado, el tensor, el prusik y el pescador doble; de 1,5 a 7 minutos cada uno la primera vez). Están también en esa carpeta de A:.
+- **Cada lugar:**
+  - **El comedor.** Hecho: el as de guía en el árbol A, con los cuadros de T21e:
+    - la cuerda del motor, la cumbrera quieta hasta el tensor de B, la lona que se mueve con sus ojales y las cuerdas de las esquinas;
+    - el tensor en B, que está 75 cm más allá que en el diseño (los árboles, a 6,25 m);
+    - los dos prusiks, con su anillo, que cuelga y después pasa por el ojal con una presilla de alondra.
+    Faltan sus otras siete escenas: las del tensor, el prusik y el pescador doble, y las demás de «Los lugares».
+  - **La cocina.** Hecha: la mesa del amarre cuadrado en la cámara rápida (las 8 juntas y los movimientos de cada palo, tabla y olla). La repisa de la eslinga de andamio espera a T21e, que arma su «En la práctica» con dos eslingas y avisa al empezar, para acordar las juntas. El balde en el poste y el saco, sin empezar.
+  - **Los demás lugares** (la tienda, el fogón, el asta, la leña, los árboles, el arroyo y el almacén): sin empezar. Su diseño está en «Los lugares».
+- **Lo que espera a Gabriel:**
+  - ver otra vez la previa del as de guía, cuando T22b la vuelva a dibujar: la que aprobó el 29 nov no tenía el árbol B corrido, el tensor ni los prusiks;
+  - las descargas de los demás lugares, antes de bajarlas;
+  - al modelar la pañoleta, qué emblema va: el bordado (la flor de lis con el 431) o el logo del libro.
+- **Las decisiones de Gabriel que valen para lo que falta** (28 y 29 nov):
+  - la medida de la escena en los nueve nudos que la piden («Los anfitriones», abajo);
+  - la bandera de Costa Rica, la civil, sin el escudo;
+  - la pañoleta escaneada (`entradas/_utileria/panoleta-431.jpg`, fuera de git): roja (175, 29, 32), con un ribete azul (33, 65, 129);
+  - el toldo arena (172, 152, 112), la tienda caqui y la lona de la leña café;
+  - los árboles del comedor a 6,25 m, y cada prusik a 25 cm de su esquina.
+- **Para T22b:** el video ya dibuja «En la práctica» con la utilería (`armado._dibujar_practica` llama a `preparar` y a `preparar_cuadros`). Con el tensor y los prusiks, cada cuadro tarda unos 0,2 s más en prepararse. Falta:
+  - que el anillo del prusik no pase de colgar al ojal de un cuadro al siguiente, como hoy, cuando el ojal llega a 3 d de la cumbrera;
+  - que las demás escenas del campamento (la apertura y el cierre) llamen a `utileria.armar` con el sol del lugar, en vez de `mesa_madera` y `mundo_campamento` de `render/blender/aspecto.py`.
+- **La rama:** todo está en `main`; en la rama `claude/suspicious-jemison-a1a102` no queda nada más.
 
 **Las bases.**
 - **La escala.** La escena va en diámetros de la cuerda (1 d = 8 mm): 1 cm son 1,25 d y 1 m son 125 d. Un árbol de 12 m mide 1500 d, y la toma de lejos de un lugar queda a unos 600 d del nudo.
@@ -1337,11 +1376,6 @@ La cámara (las paradas y la aceleración) es de T22.
   - Cajas de madera y herramientas.
   - El foco va en la cuerda adujada de un gancho, que cae a la tierra.
 
-**El as de guía: dos maneras de «montarlo en un árbol y colocar el toldo».** Las dos caben en el comedor:
-- **(a) La cumbrera (la que propongo):** el as de guía ata la cumbrera al árbol A, y después el toldo se coloca sobre ella y se tensa. Es el orden que dijo Gabriel (primero el nudo en el árbol, después el toldo) y el uso clásico: la cumbrera, con el as de guía en un árbol y el tensor en el otro. A T21e le pide que la tela se apoye en la cuerda.
-- **(b) La esquina** (como lo entendió T21e): el as de guía ata al árbol la cuerda de una esquina del toldo, y el toldo se coloca al tensarla, colgado de la punta del cabo. Le pide menos al motor. Con (b), la esquina va a un árbol de 20 cm y la vuelta de escota pasa a la otra esquina.
-- En las dos, la gaza rodea un tronco de 20 cm, y la voz cambia «poste» por «árbol».
-
 **Los anfitriones de la ficha y los de la escena.** En 27 de los 36, la escena tiene la misma medida que la ficha, o el nudo no lleva anfitrión, así que el nudo apretado de la ficha se coloca tal cual. En nueve, la escena pide otra cosa:
 
 | Nudo | En la ficha | En la escena | Qué hace falta |
@@ -1392,149 +1426,6 @@ Recomiendo la medida de la escena en todos: con la de la ficha se ven falsos.
 **Lo que cuesta.**
 - **El render:** con la utilería, un cuadro del campamento cuesta más que hoy (3,3 s en 4K con EEVEE): unos 5 s, por medir. Llevan utilería la aplicación (unos 12 s) y quizás el cierre, que hoy es la mesa en el campamento y decide T22b. Son de 1 a 2 h más por nudo, y unos 2 días más para los 36.
 - **El trabajo:** la base y los pilotos son una tarea L, con el modelo grande, porque es diseño. Los demás lugares son de S a M cada uno, y pueden ir en paralelo, en sus worktrees, uno por lugar.
-
-**La página de prueba de los pilotos** (28 nov), en `revision/utileria/prueba.pdf` del worktree (fuera de git): seis tomas en 1920 × 1080, con EEVEE a 32 muestras y el aspecto del campamento del video.
-- **Lo que muestra:** el comedor de lejos (los árboles A y B, la cumbrera y el toldo en rombo sobre ella, con su esquina a un poste), el árbol A de cerca y la esquina del toldo con su ojal; la cocina de lejos (la mesa con sus 8 amarres y la repisa), una junta de la mesa de cerca y la repisa de cerca.
-- **Las juntas de la mesa** llevan la copia del amarre cuadrado tallado, del último cuadro de su video, girada a cada junta: se ven como el nudo de verdad.
-- **Lo provisional:** va sin descargas, así que la corteza, las ollas, las tazas y el detalle de la tierra están en código. El as de guía en el árbol y las eslingas en la repisa los pone T21e; en la prueba, la cuerda solo da una vuelta al tronco y pasa por debajo de la tabla.
-- **El toldo** se relajó una vez con resortes en numpy, empezando como un techo de dos aguas sobre la cumbrera: si empieza por debajo, cuelga como una hamaca.
-- **Lo que cuesta:** cada toma tardó un segundo, con la tarjeta libre.
-- **El script** (`preparar.py`, `blender_utileria.py` y `pagina.py`) está en `revision/utileria/proto/` y en la carpeta de notas de la sesión. Es un prototipo fuera del repositorio: `prueba-utileria` llega con T22c.
-
-**El comedor otra vez** (28 nov). T21e le mostró a Gabriel la toma del comedor de lejos, y él dijo que «la calidad y textura de los árboles y de la lona está muy de baja calidad». La página «antes y ahora», con las tres tomas del comedor, está en `revision/utileria/v2/prueba.pdf` del worktree (fuera de git; el script, `pagina_comedor.py`, junto al prototipo).
-- **Lo que estaba mal:**
-  - las esquinas de los lados del toldo estaban a 1,5 m de la cumbrera, y a la tela le sobraban 40 cm: colgaba como una vela;
-  - los troncos eran cilindros rectos, con una veta gris estirada y borrosa;
-  - la lona era lisa y de un solo color, sin dobladillo ni costuras.
-- **Lo que cambió, sin descargas:**
-  - las esquinas, a 1,9 m (240 d): la lona queda tensa, en rombo;
-  - el tronco, apenas inclinado y curvo, no es redondo y se abre en raíces al pie. En la franja del nudo sigue siendo el cilindro del motor (±0,3 d). Lleva tiras de corteza que cuelgan, lejos del nudo, y otras caídas al pie;
-  - la corteza en código, como la del eucalipto blanco: placas de borde roto (crema, gris, gris azulado y pardo claro), el labio de las que se pelan, vetas, motas de líquen, restos de corteza vieja y, abajo, la corteza vieja agrietada;
-  - la lona: el dobladillo con sus dos costuras, los refuerzos de las esquinas y de los ojales del medio, la costura del medio, arrugas que salen de cada ojal, los dobleces de cuando estuvo guardada, la cara de arriba gastada, tierra cerca de las esquinas de los lados y la luz que pasa por la tela. La malla es de 31 × 31, como la de T21e, suavizada en el render;
-  - los ojales, de latón, con el cañón y una arandela de cada lado.
-- **Con las texturas** (28 nov, con permiso de Gabriel): la página es ahora `revision/utileria/v3/prueba.pdf`, con las tres tomas «antes y ahora» y los colores de la lona.
-  - **La corteza** es la foto de `bark_bluegum`, un 70 % más clara y menos saturada, para que se parezca a los árboles del fondo. Va en la uv del tronco: u da la vuelta de 0 a 1 (en las caras que cierran el anillo, la columna 0 va con u = 1, sin costura), y v es la altura medida en vueltas. Así cada tronco lleva la foto a su escala (en el de 20 cm, a un tercio). Se toma dos veces, corrida, y se mezcla con un ruido grande, para que no se note que se repite; el relieve va con su mapa de normales y su altura, solo en el sombreado.
-  - **La lona** lleva el relieve y la aspereza de `book_pattern`, diez cuadros por lado (cada uno de 30 cm), debajo del relieve en código. A un metro casi no se ve, como en una lona de verdad.
-- **Lo que se aprendió:**
-  - El tejido de la lona en código, como relieve de 1 mm, hacía moiré de lejos. Va mejor en una textura de imagen, que el render filtra según la distancia (con el filtrado anisótropo en 16).
-  - **Para T22b:** en una tela lisa, la penumbra ancha del sol (la sombra de un tronco a 2 m) sale en escalones con las 32 muestras del video. Más rayos y pasos de sombra, el filtro del sol o el «overblur» no lo arreglan, y sin el «jitter» la sombra sale dura y dentada. Con 128 muestras sale lisa, pero el cuadro tarda 2,5 veces más.
-
-**Con las cinco descargas** (28 nov, noche). La página de los pilotos con todo lo que cambió, «antes y ahora» en las seis tomas y los colores de la lona, está en `revision/utileria/v4/prueba.pdf` del worktree (fuera de git; el script, `pagina_pilotos.py`, junto al prototipo).
-- **La tierra de cerca** es la foto de `leafy_grass` (un cuadro de 2 m), tomada dos veces (la segunda girada y corrida) y mezclada con un ruido grande.
-  - Va dividida por su color medio en lineal (0,32; 0,24; 0,11) y multiplica el color del HDRI proyectado, con un 85 % de contraste: el color lo sigue dando el HDRI y la foto pone el detalle.
-  - De lejos, la foto filtrada tiende a su media y el detalle se apaga solo. Su relieve va con el mapa de normales y la altura, y la tierra necesita uv para el mapa de normales.
-- **Las matas** son las 21 de `grass_bermuda_01` (de 5 a 15 cm), en una sola malla: unas 3800 matas y 170 000 vértices por lugar, a escala de 0,45 a 0,8, en 1,4 m alrededor de cada foco y más ralas hacia afuera.
-  - El glTF trae el color sobre fondo negro y sin canal alfa (Poly Haven da el alfa aparte), así que el alfa sale del mismo color, con el render «Dithered» y con sombras transparentes.
-  - Van un 30 % más claras, como el pasto del HDRI al sol.
-- **Las ollas** son el modelo `pot_enamel_01`: cuerpo de 18 cm con tapa, peltre café con llamas naranja y blanco por dentro. Se escala a cada olla (su radio entre 11,25 d) y se gira al azar. Las tazas siguen en código.
-- **Lo que cuesta:** de uno a dos segundos y medio por cuadro de 1080p con EEVEE a 32 muestras.
-
-**Lo que decidió Gabriel en el punto de control (28 nov):**
-1. El diseño: el catálogo, la tierra, las tres maneras de hacer cada objeto y el orden. **Aprobado el 28 nov** («Sí, lo apruebo»), con la página de los pilotos, cuando ya estaba todo cambiado: había pedido «primero terminemos de cambiar todo y luego lo apruebo».
-2. El as de guía: **decidido el 28 nov,** la cumbrera (a). T21e lo anotó en su plan (commit 0afeeb7).
-3. Los nueve nudos cuya escena pide otra medida que su ficha: **decidido el 28 nov,** la medida de la escena en los nueve, como se propuso («Como lo propusiste está perfecto»).
-4. Las descargas de los pilotos: **las cinco, bajadas el 28 nov.**
-5. La bandera del asta: **decidido el 28 nov,** la de Costa Rica (la civil, con sus cinco franjas y sin el escudo).
-6. La pañoleta del grupo: **la escaneó Gabriel el 28 nov** (`entradas/_utileria/panoleta-431.jpg`, fuera de git).
-   - Es roja, con un ribete azul de unos 2 cm y, en la punta de atrás, un cuadro blanco con el emblema bordado del grupo.
-   - Los colores del escaneo (sRGB) son el rojo (175, 29, 32), el azul (33, 65, 129) y el blanco.
-   - El emblema bordado (la flor de lis azul con el 431) no es el logo del libro (`libro/logo-431.svg`). Cuál va se decide al modelar la pañoleta (en la tienda), y la imagen escaneada no se copia: es entrada.
-7. Los colores de las lonas: **los dejó a mi criterio** (28 nov). Se probaron cuatro en el toldo (verde oliva, arena, terracota y azul).
-   - Va el toldo **arena** (172, 152, 112), la lona cruda: es el que mejor se lee contra el pasto y los árboles, se ve natural, y la cuerda oscura del video resalta sobre él. La verde oliva se perdía en el pasto, la terracota se veía menos natural y la azul, de plástico.
-   - La tienda sigue caqui y la lona de la leña, café.
-
-**La base** (28 nov, noche): el código de la utilería, hecho desde el prototipo.
-- **`nudos/utileria.py`** (numpy, sin Blender):
-  - el catálogo (`TIPOS`) y sus constructores (`arbol`, `palo`, `poste`, `tabla`, `olla`, `taza` y `ojal`): cada objeto con su nombre, sus datos en d y, si lo toca la cuerda, su forma de choque;
-  - las formas de choque como datos (`Choque`: cilindro, revolución, toro, barrido y extrusión), con `Choque.solido(adentro)`, que da el `Solido` del motor metido `adentro` d (el toro y el barrido, con su malla propia), y `Lugar.choques()`, las de un lugar por nombre, para T21e;
-  - los lugares de los pilotos (`comedor` y `cocina`), con el foco de sus escenas, dónde van las matas, la toma de referencia que fija el sol del lugar y las tomas de la prueba. La mesa lleva los nombres y el orden de T21e (de `pata-1` a `travesano-corto-2`);
-  - el tronco (`Tronco`): en la franja del nudo (±15 d) es justo el cilindro del motor, con el eje vertical por su pie. Fuera de ella vuelven de a poco la inclinación, la curva, lo disparejo y las raíces. Lo usa Blender, y la suite comprueba la franja;
-  - el toldo quieto (`toldo`, la relajación en numpy, que con `bincount` tarda 2 s y no 20) y la uv de sus ojales (`uv_ojales`, como los pone T21e);
-  - `apretado(slug)`: el nudo apretado de la ficha, construido con el motor y guardado en `build/utileria/apretados/` con una huella de la especificación y del código. El amarre cuadrado tarda unos 2 min la primera vez. El `modelo.json` de `build/` puede ser viejo: el de A: (24 nov) tenía 2314 nodos, y el de hoy, con el tallado, 2169;
-  - `preparar(lugar, carpeta)`: comprueba las cinco descargas (`recurso`, que dice de dónde bajar la que falte), hace las mallas de numpy (las cuerdas con la trenza, la lona y las copias) y da el lugar para Blender, con el aspecto del campamento con el sol del lugar (`aspecto_de`).
-- **`render/blender/utileria.py`**: `armar(escena, a, lugar, carpeta)` arma el lugar en una escena vacía: el mundo del campamento, la tierra calibrada con `leafy_grass`, los objetos, las cuerdas de utilería, las matas y las hojas. Los palos llevan el `material_rollizo` gris de los palos del video. `main()` dibuja las tomas de la prueba.
-- **`python -m nudos prueba-utileria [lugar ...] [--rapido]`** arma la página en `build/utileria/prueba.pdf` (está en CLAUDE.md).
-- **Las pruebas** (`tests/test_utileria.py`, 10, en 26 s):
-  - el catálogo y los nombres de la mesa;
-  - las juntas, solo con giros;
-  - el tronco en la franja del nudo;
-  - el toldo tenso sobre la cumbrera;
-  - los ojales y las formas de choque;
-  - con Blender, el comedor armado.
-- **Para T22b:** en las escenas del campamento, el video llama `utileria.armar` en vez de `mesa_madera` y `mundo_campamento`, con el aspecto del lugar (su `hdri_giro`), así que el sol queda igual en todas las escenas del lugar. `carpeta` es donde se escribe un momento el cuadro de la calibración.
-- **Lo que cuesta:**
-  - las mallas, 11 s con la copia ya guardada;
-  - en Blender, el comedor se arma en 10 s y la cocina en 4;
-  - cada toma de 1080p con EEVEE a 32 muestras, de 1 a 2,5 s.
-
-**El comedor con los cuadros del motor** (29 nov, el primer piloto): el as de guía en el árbol que entregó T21e (3549 cuadros, la pieza «aplicacion» de su `prueba-falla`), dibujado con la utilería.
-- **Cómo se arma:**
-  - `python -m nudos prueba-utileria --aplicacion <carpeta>` (la de `prueba-falla`, `build/falla/as-de-guia`) dibuja sus ocho cuadros clave en `build/utileria/as-de-guia/prueba.pdf`: el final de rodear el tronco, el paso 4, el nudo atado, la cumbrera tensa, el toldo a medio colocar y tenso, el nudo con el toldo puesto y el viento;
-  - el lugar se arma una vez sin lo que mueve el motor (`preparar(..., dinamico=True)`), y Blender (`cuadros`) cambia en cada cuadro la cuerda, la cumbrera quieta, los vértices de la lona (con la cumbrera como pliegue), sus ojales y las cuerdas de sus esquinas.
-- **La cumbrera quieta** sigue a la cuerda del motor desde su nodo 0 hasta el árbol B (`tramo_quieto`):
-  - empieza 0,4 d adentro de su punta, para que no se vea la unión;
-  - mientras se ata el nudo, sigue la dirección de esa punta 6 d, para que no se vea un quiebre donde la sostiene la mano. La punta sube hasta 70°, así que seguirla un tercio del largo levantaba la cuerda en el aire;
-  - tensa, va recta, y queda por debajo de la lona;
-  - cuelga 25 d mientras se ata y queda tensa (1,5 d) al final de «tensar la cumbrera» (`comba_cumbrera`).
-- **Las cuerdas de las esquinas de los lados** salen de los ojales 1 y 3 desde «tensar el toldo».
-- **Lo que mostró:**
-  - **la lona de T21e no descansaba sobre la cumbrera entre su nodo 0 y B:** con el toldo tenso, la fila de la cumbrera bajaba hasta z = 227, 10 d por debajo de la cuerda, y la cuerda se veía por encima de la tela.
-    - La fila del doblez, un vértice cada 19 d, resbalaba por el costado de la cuerda antes de que se tensaran los lados.
-    - T21e la apoyó en la cumbrera como en un riel (`tela.Riel`, su commit bba1864): ahora queda de 0,65 a 0,96 d sobre el eje de la cuerda en todo el tramo, y centrada a 0,16 d como mucho, también con el viento.
-    - Con la cumbrera quieta recta, la tela queda al menos 0,93 d sobre su eje, y la cuerda ya no se ve;
-  - la lona doblada en la tierra queda bien (dos capas a 0,3 d), pero su borde se ve ondulado al suavizarla. Es menor y es del render.
-- **Lo que faltaba del comedor del as de guía:** los prusiks de la cumbrera y el tensor en B. La ficha dibuja el prusik sin anfitrión, con las puntas del cordino saliendo 25 diámetros hacia un lado, y el ojal 0 va 1,2 d sobre la cuerda: una copia tiesa atravesaría la lona. Los dos están hechos (abajo).
-
-**El tensor en B y los prusiks** (29 nov). Gabriel decidió dos cosas:
-- **B se corre 75 cm:** los árboles quedan a 6,25 m (A en x = −344 y B en x = 437,25).
-  - Entre la esquina del toldo (x = 260) y la corteza de B quedaban 50 cm, y el tensor iba a 60 cm del tronco: el nudo quedaba sobre el toldo.
-  - T21e no cambia nada, porque esa punta de la cumbrera es de la utilería.
-- **Cada prusik va a 25 cm de su esquina, hacia el árbol, y su anillo pasa por el ojal con una presilla de alondra** (no con un mosquetón).
-  - A 30 cm, el de A tocaría el as de guía, que termina en x = −304.
-  - En el as de guía los dibuja la utilería: la tela de T21e sigue sujeta a su nodo 316.
-
-**El tensor, hecho** (`tensor_en_arbol`, con la toma `comedor-tensor` de cerca):
-- Es el apretado de su ficha con el motor, con el fondo del seno que hace de polea a 60 cm del tronco y el firme a la altura de la cumbrera.
-- Lo que en la ficha va al poste es el mismo trazado con el radio del árbol:
-  - la cuerda baja del nudo, rodea el tronco por detrás y sube por el seno;
-  - vuelve a bajar, da vuelta y media al tronco y el chicote cuelga pegado a la corteza (35 d).
-- Se corta donde la cuerda de la ficha pasa por y = 7,5 (a esa distancia del poste): baja al poste, sube por el seno, vuelve a bajar y sube el chicote.
-- La cumbrera llega derecha a su firme (`punta_tensor`):
-  - la cumbrera quieta sigue en el tensor, con una sola malla;
-  - con los cuadros del motor, la de cada cuadro llega sin cinta en esa punta, y el tensor va aparte, quieto.
-- Las pruebas usan un tensor con la misma forma, sin el motor: construirlo tarda de 1,5 a 7 minutos.
-
-**Los prusiks, hechos** (`prusik_en_cumbrera`, con la toma `comedor-prusik`; en el as de guía, al final de «tensar la cumbrera» y en el último cuadro):
-- **El prusik apretado** (`prusik_apretado`):
-  - El apretado de su ficha está suelto a propósito, con las vueltas a 9 d para que se lean: a 2/3 mediría 26 cm. Por eso se arma apretado con el mismo trazado:
-    - tres vueltas arriba y tres abajo de los tramos, una el espejo de la otra, lado a lado (unos 4 cm);
-    - la gaza del lado de los tramos, y los tramos por encima de ella.
-  - El cordino es de 5,3 mm (`CORDINO`), claro con hilo rojo (`real-claro`).
-- **El anillo,** cerrado con un pescador doble (dos barriles de dos vueltas, cada uno con su punta):
-  - cuelga del prusik (24 d) hasta que el ojal llega a la cumbrera;
-  - desde ahí, los dos tramos doblan juntos hacia el ojal, como una cinta, y van apoyados en la cumbrera hasta la punta de la tela;
-  - pasa por el ojal con una presilla de alondra: la vuelta del anillo baja por el ojal, pasa bajo la tela hasta el borde del lado al que doblan los tramos, lo rodea y vuelve encima;
-  - donde va el pescador doble, su tramo se aparta del otro y de la cumbrera.
-- **Dónde va:**
-  - en el as de guía, el de A va en la cuerda del motor, `PRUSIK_DIST` más allá del nodo 316 de T21e (unos 156 nodos), y el de B, en la cumbrera quieta. La tela de T21e no cambia: su ojal 0 sigue sujeto al nodo 316;
-  - en el comedor quieto, los ojales de las esquinas de la cumbrera van sobre ella. La malla quieta, de 12,5 d, los hundía.
-- Las pruebas comprueban que el anillo no se atraviesa, ni atraviesa la cumbrera ni el aro del ojal, y que pasa por el agujero.
-- **Lo que falta:** en el video, el anillo pasa de colgar a estar en el ojal de un cuadro al otro, cuando el ojal llega a 3 d de la cumbrera. Las escenas del prusik y del pescador doble, que arma el motor, dirán cómo se pasa.
-
-**La mesa con los cuadros del motor** (29 nov, el segundo piloto): la mesa del amarre cuadrado en la cámara rápida, como la entregó T21e (4789 cuadros de la escena, la pieza «aplicacion» de su `prueba-falla` en `build/falla/amarre-cuadrado`). Desde el 29 nov, como lo pidió Gabriel, los dos amarres del segundo costado se atan a la vez, y también los dos de cada travesaño corto (antes eran 5878 cuadros). Los cuadros clave salen de las fases, así que bastó volver a dibujarlos.
-- **Lo que trae:**
-  - `X`: los cuadros del amarre de la pata explicada en el marco de la ficha (2179), con `visible`, hasta dónde sale la cuerda de la mano;
-  - `juntas`: las 8, en el orden de `cocina()`, cada una con su matriz en cada cuadro de la escena y el cuadro de `X` que muestra (−1 antes de atarse);
-  - `movimientos`: la matriz de cada palo, tabla, olla y taza sobre su lugar (la identidad al final).
-  - Las lee `prueba_falla.cargar`, el lector de T21e, en `main` desde el 29 nov (7caa2c0). `cargar_aplicacion` ya no las lee por su cuenta.
-- **Cómo se dibuja** (`prueba-utileria --aplicacion build/falla/amarre-cuadrado`, en `build/utileria/amarre-cuadrado/`):
-  - cada objeto se mueve con su matriz desde su lugar. `armar` recuerda los objetos de Blender de cada nombre del catálogo, porque una olla es su cuerpo y su tapa;
-  - cada junta muestra su cuadro del amarre, cortado donde sale de la mano con `animar.cuerda_visible` (como en el video, con la cinta solo en la punta de partida hasta que sale entera), con su matriz. La malla de cada cuadro del amarre se arma una sola vez;
-  - sin las copias quietas del amarre, que en la escena las da el motor.
-- **Los nueve cuadros clave:**
-  - de cerca: la pata explicada atándose y atada, y la otra pata en la cámara rápida. Cada toma de cerca dice qué junta mira; si no, miraba la que empezaba a atarse;
-  - de lejos: un costado parado, el otro atado acostado 260 d más allá, los dos parados, los travesaños cortos, el tablero que se pone y la mesa armada con las ollas.
-- **Lo que falta:** la repisa con sus eslingas, cuando T21e la entregue (en la escena de la mesa, la repisa no se mueve).
 
 #### Los repositorios sugeridos: qué se usa y por qué
 
