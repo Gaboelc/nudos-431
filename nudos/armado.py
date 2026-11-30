@@ -7,7 +7,8 @@ ffmpeg por tramos.
 2. **Los cuadros quietos** (lo que necesitas, la seguridad, la pantalla final y los huecos): un render
    cada uno, en Blender, un poco más grande que el cuadro, porque la composición los acerca.
 3. **Los cuadros que se mueven,** una llamada a Blender por cada tramo seguido de una misma escena
-   (el estudio o el campamento), con la escena armada una vez, como en T18.
+   (el estudio o el campamento), con la escena armada una vez, como en T18, o dos a la vez que se
+   reparten los cuadros (`cuantos_blender`).
 4. **El armado por tramos:** mientras Blender dibuja, otro hilo compone cada tramo de TRAMO s en
    cuanto tiene sus cuadros (el color del video, la viñeta y el grano de T20b, el vidrio desenfocado
    bajo cada tarjeta y las tarjetas encima), lo codifica en un intermedio sin pérdida (FFV1) y borra los cuadros que
@@ -47,9 +48,14 @@ EN_VUELO = 2              # cuadros compuestos por proceso que esperan a ffmpeg
 ESPERA = 0.3              # s entre dos miradas a si ya están los cuadros de un tramo
 GUARDA = ("previa", "previa-vertical")   # los formatos cuyos cuadros se guardan al terminar
 # «En la práctica», en 4K: las mallas de un cuadro del toldo son 66 MB y tardan 1,1 s en un proceso (30 nov).
-TANDA = 16                # cuadros seguidos que prepara cada tarea
+TANDA = 16                # cuadros seguidos que prepara cada tarea, y los que le tocan a cada Blender
 ADELANTE_PRACTICA = 48    # los que se preparan sin dibujar, como mucho: con la tanda en curso, unos 4 GB
 PREPARAN = 4              # procesos que los preparan
+# Varios Blender a la vez (NUDOS_BLENDERS dice cuántos, y con 1 va uno solo). Dos sirven donde la tarjeta espera al
+# procesador: en «En la práctica» y en lo chico. En 4K, el estudio y la mesa la ocupan entera con uno.
+CUADRO_CHICO = 1920 * 1080    # px: hasta aquí, dos también en el estudio y la mesa
+MINIMO_DOS = 64           # cuadros: con menos, abrir otro Blender tarda más que lo que ahorra
+MEMORIA = (4500, 2500)    # MB libres de la tarjeta que pide cada uno: en 4K y en lo chico
 
 
 class ArmadoError(RuntimeError):
@@ -191,6 +197,10 @@ class _Blender:
                                       "--python", str(guion), "--", "--lote", str(lote)], stdout=subprocess.PIPE,
                                      stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
 
+    @property
+    def termino(self) -> bool:
+        return self.listos == len(self.rutas)
+
     def lugar(self, k: int, adelante: int) -> bool:
         """Espera a que el cuadro k esté a menos de `adelante` del que se dibuja. False si Blender ya terminó."""
         with self.hay_lugar:
@@ -261,126 +271,133 @@ class _Grupo:
         except BaseException as e:  # noqa: BLE001
             self.fallo(e)
 
-    def dibujar(self, pendientes: list, abrir) -> None:
-        """Dibuja los `pendientes`. `abrir(parte, nombre, grupo)` abre un Blender con su parte y da (el _Blender, lo
-        que le va dando las mallas)."""
+    def _correr(self, pares: list) -> None:
+        self.abiertos = [b for b, _ in pares]
+        hilos = [threading.Thread(target=self._cuidado, args=(f, *a), daemon=True)
+                 for b, dar in pares for f, a in ((dar, (b,)), (b.leer, (self.contar,)))]
+        for h in hilos:
+            h.start()
+        for h in hilos:
+            h.join()
+
+    def dibujar(self, pendientes: list, abrir, cuantos: int = 1) -> None:
+        """Dibuja los `pendientes` con `cuantos` Blender a la vez, que se los reparten por tandas. `abrir(parte, nombre,
+        grupo)` abre uno con su parte y da (el _Blender, lo que le va dando las mallas). Si uno se cae, los demás siguen,
+        y lo que le faltaba se vuelve a dibujar una vez, con uno solo."""
         from .blender import BlenderError
         from .video import VideoError
-        b, dar = abrir(pendientes, "b0", self)
-        self.abiertos = [b]
-        hilos = [threading.Thread(target=self._cuidado, args=(f, *a), daemon=True)
-                 for f, a in ((dar, (b,)), (b.leer, (self.contar,)))]
-        try:
-            for h in hilos:
-                h.start()
-            for h in hilos:
-                h.join()
-        except BaseException:
-            b.proc.kill()
-            raise
-        if self.errores:
-            raise VideoError(f"{self.nombre}: no se pudo preparar o guardar un cuadro: {self.errores[0]}") from self.errores[0]
-        if b.codigo != 0 or b.listos < len(pendientes):
-            raise BlenderError(f"Blender no pudo dibujar {self.nombre} (código {b.codigo}):\n" + "\n".join(b.cola))
+        partes = _repartir(list(pendientes), cuantos)
+        for vuelta in range(2):
+            self.abiertos = []
+            try:
+                pares = []
+                for k, p in enumerate(partes):
+                    pares.append(abrir(p, f"b{vuelta}{k}", self))
+                    self.abiertos.append(pares[-1][0])
+                self._correr(pares)
+            except BaseException:
+                for b in self.abiertos:
+                    b.proc.kill()
+                raise
+            if self.errores:
+                raise VideoError(f"{self.nombre}: no se pudo preparar o guardar un cuadro: {self.errores[0]}") from self.errores[0]
+            caidos = [(b, p) for (b, _), p in zip(pares, partes) if not b.termino]
+            if not caidos:
+                return
+            b = caidos[0][0]
+            falta = [x for c, p in caidos for x in p[c.listos:]]
+            # Si no dibujó ninguno, otra vez daría lo mismo.
+            if vuelta or not any(c.listos for c, _ in pares):
+                raise BlenderError(f"Blender no pudo dibujar {self.nombre} (código {b.codigo}):\n" + "\n".join(b.cola))
+            self.aviso(f"  {self.nombre}: un Blender se cayó (código {b.codigo}); los {len(falta)} cuadros que le faltaban "
+                       f"se vuelven a dibujar")
+            partes = [falta]
 
 
-def _lote(info: dict, tam, fps: int, muestras, trabajos: list, tmp: Path, mallas) -> Path:
-    esc = tmp / "escena.json"
-    esc.write_text(json.dumps({"mallas": mallas, "mesa": info["mesa"], "fondo": info["fondo"], "luz": info["luz"]}),
-                   encoding="utf-8")
+def _repartir(lista: list, n: int) -> list[list]:
+    """La lista en n partes (o menos, si no alcanza), por tandas seguidas de TANDA: así van todas al mismo paso."""
+    partes = [[x for i, x in enumerate(lista) if i // TANDA % max(1, n) == k] for k in range(max(1, n))]
+    return [p for p in partes if p]
+
+
+def _memoria_libre() -> int:
+    """Los MB libres de la tarjeta, o 0 si no se sabe."""
+    try:
+        r = subprocess.run(["nvidia-smi", "--query-gpu=memory.free", "--format=csv,noheader,nounits"],
+                           capture_output=True, text=True, timeout=30)
+        return int(r.stdout.split()[0])
+    except (OSError, ValueError, IndexError, subprocess.SubprocessError):
+        return 0
+
+
+def cuantos_blender(practica: bool, tam, n: int) -> int:
+    """Cuántos Blender a la vez dibujan n cuadros de `tam` píxeles, de «En la práctica» o del estudio y la mesa."""
+    pedido = os.environ.get("NUDOS_BLENDERS", "").strip()
+    if pedido:
+        if not pedido.isdigit() or int(pedido) < 1:
+            raise ArmadoError(f"NUDOS_BLENDERS tiene que ser un número entero, no «{pedido}».")
+        return int(pedido)
+    chico = tam[0] * tam[1] <= CUADRO_CHICO
+    if n < MINIMO_DOS or not (practica or chico):
+        return 1
+    return 2 if _memoria_libre() >= 2 * MEMORIA[chico] else 1
+
+
+def _lote(info: dict, tam, fps: int, muestras, trabajos: list, ruta: Path, escena: Path) -> Path:
     from .video import CYCLES
     ajustes = {**info["ajustes"], "umbral": CYCLES["umbral_adaptativo"]}
     if muestras:
         ajustes["muestras"] = muestras
-    lote = tmp / "lote.json"
-    lote.write_text(json.dumps({"ancho": tam[0], "alto": tam[1], "fps": fps, "motor": info["motor"], "ajustes": ajustes,
-                                "aspecto": info["aspecto"], "escena": str(esc),
+    ruta.write_text(json.dumps({"ancho": tam[0], "alto": tam[1], "fps": fps, "motor": info["motor"], "ajustes": ajustes,
+                                "aspecto": info["aspecto"], "escena": str(escena),
                                 "cuerdas": [{"estilo": info["estilo"], "resaltado": info["resaltado"]}],
                                 "desenfoque": True, "obturador": 0.5, "trabajos": trabajos}), encoding="utf-8")
-    return lote
+    return ruta
 
 
 def blender(pendientes: list, info: dict, tam, fps: int, muestras, h: float, dos: bool, mallas, aviso=print,
-            nombre: str = "") -> None:
-    """Dibuja con una sola llamada a Blender los `pendientes`: (ruta, cuadro, lista, j, foco), con la
-    velocidad de cada nodo sacada de la lista de su plano. Mientras Blender dibuja, varios procesos
-    preparan las mallas, a lo más ADELANTE cuadros por delante, como `video.dibujar`."""
+            nombre: str = "", cuantos: int = 1) -> None:
+    """Dibuja con `cuantos` Blender a la vez los `pendientes`: (ruta, cuadro, lista, j, foco), con la
+    velocidad de cada nodo sacada de la lista de su plano. Mientras dibujan, varios procesos
+    preparan las mallas, a lo más ADELANTE cuadros por delante de cada uno, como `video.dibujar`."""
     from concurrent.futures import ProcessPoolExecutor
 
     from . import blender as B
     from .prueba_atar import _tramos
-    from .video import (ADELANTE, AVISO_CADA, RENDER_VIDEO, VideoError, _datos_camara, _iniciar_mallas,
-                        _preparar_malla, _procesos, _reemplazar, velocidad_vista, visto)
+    from .video import (ADELANTE, RENDER_VIDEO, _datos_camara, _iniciar_mallas, _preparar_malla, _procesos,
+                        velocidad_vista, visto)
     if not pendientes:
         return
-    t0 = time.time()
-    estado = {"listos": 0}
-    errores: list = []
     with tempfile.TemporaryDirectory(prefix="nudos-armado-") as tmp:
         tmp = Path(tmp)
-        trabajos = [{"cuerdas": [{"malla": str(tmp / f"c{k:05d}.npz")}], "camara": _datos_camara(c.camara),
-                     "foco": foco, "salida": str(Path(ruta).with_suffix(".tmp.png")),
-                     # En una falla con cuerpos, dónde va cada uno.
-                     "cuerpos": {n: np.asarray(M, float).tolist() for n, M in (c.cuerpos or {}).items()}}
-                    for k, (ruta, c, lista, j, foco) in enumerate(pendientes)]
-        lote = _lote(info, tam, fps, muestras, trabajos, tmp, mallas)
-        orden = [B.ejecutable(), "--background", "--factory-startup", "--python-exit-code", "1",
-                 "--python", str(RENDER_VIDEO), "--", "--lote", str(lote)]
-        proc = subprocess.Popen(orden, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
-                                encoding="utf-8", errors="replace")
-        hay_lugar = threading.Condition()
-
-        def revisar(f):
-            if f.exception() is not None:
-                errores.append(f.exception())
-                proc.kill()
-
-        def dar_mallas(pool):
-            for k, (ruta, c, lista, j, foco) in enumerate(pendientes):
-                with hay_lugar:
-                    hay_lugar.wait_for(lambda: k < estado["listos"] + ADELANTE or bool(errores)
-                                       or proc.poll() is not None)
-                if errores or proc.poll() is not None:
-                    return
-                X, s = visto(c, h)
-                vel = velocidad_vista(lista, j, fps, h) if lista is not None else np.zeros_like(X)
-                f = pool.submit(_preparar_malla, np.asarray(X, np.float32), _tramos(len(X), h, c.resaltado, dos),
-                                trabajos[k]["cuerdas"][0]["malla"], h, vel, info["estilo"],
-                                None if c.visible is None else s, c.cuerpos)
-                f.add_done_callback(revisar)
-
-        cola: list[str] = []
+        esc = tmp / "escena.json"
+        esc.write_text(json.dumps({"mallas": mallas, "mesa": info["mesa"], "fondo": info["fondo"], "luz": info["luz"]}),
+                       encoding="utf-8")
         with ProcessPoolExecutor(_procesos(), mp_context=_Contexto(), initializer=_iniciar_mallas,
-                                 initargs=(str(tmp / "escena.json"), B.APLASTAR)) as pool:
-            hilo = threading.Thread(target=dar_mallas, args=(pool,), daemon=True)
-            hilo.start()
-            try:
-                for linea in proc.stdout:
-                    cola = (cola + [linea.rstrip()])[-25:]
-                    if not linea.startswith("listo:"):
-                        continue
-                    k = int(linea.split()[1])
-                    ruta = Path(pendientes[k][0])
-                    _reemplazar(ruta.with_suffix(".tmp.png"), ruta)
+                                 initargs=(str(esc), B.APLASTAR)) as pool:
+            def abrir(parte, cual, grupo):
+                trabajos = [{"cuerdas": [{"malla": str(tmp / f"{cual}-{k:05d}.npz")}], "camara": _datos_camara(c.camara),
+                             "foco": foco, "salida": str(_escribe(ruta)),
+                             # En una falla con cuerpos, dónde va cada uno.
+                             "cuerpos": {n: np.asarray(M, float).tolist() for n, M in (c.cuerpos or {}).items()}}
+                            for k, (ruta, c, lista, j, foco) in enumerate(parte)]
+                lote = _lote(info, tam, fps, muestras, trabajos, tmp / f"{cual}.json", esc)
+
+                def soltar(k):
                     Path(trabajos[k]["cuerdas"][0]["malla"]).unlink(missing_ok=True)
-                    with hay_lugar:
-                        estado["listos"] = k + 1
-                        hay_lugar.notify_all()
-                    n = estado["listos"]
-                    if n % AVISO_CADA == 0 or n == len(pendientes):
-                        seg = time.time() - t0
-                        falta = seg / n * (len(pendientes) - n)
-                        aviso(f"  {nombre}: {n}/{len(pendientes)} cuadros ({100 * n / len(pendientes):.0f} %), "
-                              f"{seg / n:.1f} s cada uno, faltan {int(falta // 3600)} h {int(falta % 3600 // 60)} min")
-            finally:
-                codigo = proc.wait()
-                with hay_lugar:
-                    hay_lugar.notify_all()
-                hilo.join()
-    if errores:
-        raise VideoError(f"no se pudo preparar la malla de un cuadro: {errores[0]}")
-    if codigo != 0 or estado["listos"] < len(pendientes):
-        raise B.BlenderError(f"Blender no pudo dibujar {nombre} (código {codigo}):\n" + "\n".join(cola))
+
+                def dar(b):
+                    for k, (ruta, c, lista, j, foco) in enumerate(parte):
+                        if not b.lugar(k, ADELANTE):
+                            return
+                        X, s = visto(c, h)
+                        vel = velocidad_vista(lista, j, fps, h) if lista is not None else np.zeros_like(X)
+                        f = pool.submit(_preparar_malla, np.asarray(X, np.float32), _tramos(len(X), h, c.resaltado, dos),
+                                        trabajos[k]["cuerdas"][0]["malla"], h, vel, info["estilo"],
+                                        None if c.visible is None else s, c.cuerpos)
+                        f.add_done_callback(grupo.al_terminar())
+                return _Blender(RENDER_VIDEO, lote, [p[0] for p in parte], soltar), dar
+            _Grupo(aviso, nombre, len(pendientes)).dibujar(pendientes, abrir, cuantos)
 
 
 # --------------------------------------------------------------------------
@@ -493,7 +510,8 @@ def _dibujar_practica(modelo, mo, rr, falta, aviso=print) -> None:
                     f.add_done_callback(grupo.al_terminar(
                         lambda hechos, t=t, i=i: _dar_tanda(t, hechos, carpeta / f"{i:05d}.json")))
             return _Blender(U.RENDER_UTILERIA, lote, [r for r, _ in parte], soltar), dar
-        _Grupo(aviso, f"{slug}, {mo.formato}, En la práctica", len(pend)).dibujar(pend, abrir)
+        _Grupo(aviso, f"{slug}, {mo.formato}, En la práctica", len(pend)).dibujar(
+            pend, abrir, cuantos_blender(True, F["tam"], len(pend)))
     shutil.rmtree(trabajo, ignore_errors=True)
 
 
@@ -771,7 +789,8 @@ def _dibujar_lo_que_falta(modelo, mo, mallas, rr, quietos, escenas, falta, aviso
             return
         blender(pend, escenas[escena], F["tam"], F["fps"], F["muestras"], mo.h, dos,
                 mallas_de(mallas, planos[0]), aviso,
-                f"{modelo.spec.slug}, {mo.formato}, {escena} ({', '.join(dict.fromkeys(p.capitulo for p in planos))})")
+                f"{modelo.spec.slug}, {mo.formato}, {escena} ({', '.join(dict.fromkeys(p.capitulo for p in planos))})",
+                cuantos_blender(False, F["tam"], len(pend)))
     if estado.get("error") is None:
         _dibujar_practica(modelo, mo, rr, falta, aviso)
 
