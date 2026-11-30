@@ -146,6 +146,26 @@ def test_el_amarre_apretado_va_tenso(amarre):
     assert np.allclose(F.tensos(lejos, cruz, 100.0), 0.2) and np.allclose(F.tensos(junto, cruz, 0.0), 0.2)
 
 
+def test_el_empujon_se_mide_desde_que_empieza():
+    """Lo que la cuerda se acomoda antes de empujar no cuenta; lo que vuelve al soltar, sí."""
+    n, k = 157, int(round(F.EMPUJA[0] * 60))
+
+    def matrices(giros, corre):
+        Ms = np.repeat(np.eye(4)[None], n, axis=0)
+        g = np.radians(giros)
+        Ms[:, 0, 0] = Ms[:, 1, 1] = np.cos(g)
+        Ms[:, 1, 0], Ms[:, 0, 1] = np.sin(g), -np.sin(g)
+        Ms[:, 1, 3] = corre
+        return list(Ms)
+    g, c = np.full(n, -0.8), np.full(n, -0.17)      # se acomodó antes de empujar, y de ahí
+    g[:k], c[:k] = np.linspace(0, -0.8, k), np.linspace(0, -0.17, k)
+    g[k:] = -0.8 + 2.5 * np.sin(np.linspace(0, math.pi, n - k))       # gira 2,5° y vuelve
+    c[k:] = -0.17 + 0.02 * np.sin(np.linspace(0, math.pi, n - k))
+    m = F.medidas_del_empuje(matrices(g, c))
+    assert m == {"gira_max": 2.5, "corre_max": 0.02, "gira": 0.0, "corre": 0.0}
+    assert m["gira_max"] < F.BIEN_GIRA and m["corre_max"] < F.BIEN_CORRE
+
+
 def test_el_palo_de_arriba_gira_y_corre(amarre):
     """El palo pesa lo suyo, y solo gira alrededor del eje vertical y se corre a lo largo del de abajo. La
     malla llega hasta donde llega la cuerda."""

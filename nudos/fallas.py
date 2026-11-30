@@ -60,7 +60,7 @@ TOTAL_EMPUJE = 2.6              # s
 MALLA_PALO = 32.0               # d: el largo de la malla del palo, alrededor del cruce
 FUERZA_CONTACTO = 30.0          # N: lo más que se espera en un contacto, para la barrera
 FLOJO_GIRA, FLOJO_CORRE = 12.0, 0.5   # grados y d: lo menos que gira y se corre el flojo
-BIEN_GIRA, BIEN_CORRE = 3.0, 0.2      # y lo más que se mueve el bien hecho
+BIEN_GIRA, BIEN_CORRE = 3.0, 0.2      # y lo más que se mueve el bien hecho, desde que se empuja (Gabriel, 30 nov)
 TENSION_AMARRE = 98.0           # N: la de las vueltas del amarre tallado (medida el 28 nov, tasks/t/t21e.md)
 ATADO_CERCA, ATADO_HASTA = 2.0, 12.0  # d: lo atado es lo que está a menos de esto de la madera y del cruce
 
@@ -228,6 +228,17 @@ def tensos(X, cruz, tension: float) -> np.ndarray:
     return L / (1.0 + tension * atado / CUERDA_8MM.EA)
 
 
+def medidas_del_empuje(matrices) -> dict:
+    """Lo que gira (grados) y se corre (d) el palo, lo más y al final, desde que la mano empieza a
+    empujar. Antes la cuerda se acomoda, porque la pose no trae su tensión, y eso no es del empujón."""
+    k = min(len(matrices) - 1, int(round(EMPUJA[0] * FPS)))
+    M = np.asarray(matrices, float)[k:]
+    gira, corre = np.degrees(np.arctan2(M[:, 1, 0], M[:, 0, 0])), M[:, 1, 3]
+    gira, corre = gira - gira[0], corre - corre[0]
+    return {"gira_max": round(float(np.abs(gira).max()), 1), "corre_max": round(float(np.abs(corre).max()), 2),
+            "gira": round(float(gira[-1]), 1), "corre": round(float(corre[-1]), 2)}
+
+
 def empujar(X, anfitrion, tension: float = 0.0, maximo: float = TOTAL_EMPUJE, registro=None) -> Usado:
     """Una mano empuja de lado la punta del palo de arriba del amarre X (en el marco de la ficha), con
     FUERZA_EMPUJE como mucho; después lo suelta. Lo atado va con esa `tension`: un amarre flojo, sin
@@ -246,10 +257,7 @@ def empujar(X, anfitrion, tension: float = 0.0, maximo: float = TOTAL_EMPUJE, re
     m = mover(X, [c], round(maximo * FPS), manos=manos, quietos=[abajo], mesa=0.0, fuerza=FUERZA_CONTACTO,
               eps_roce=EPS_ROCE, largos=tensos(X, cruz, tension), registro=registro, arranca=ARRANCA)
     fallas = comprobar(m, [c], [abajo], mesa=0.0)
-    giros = [math.degrees(math.atan2(M[1, 0], M[0, 0])) for M in m.matrices[0]]
-    corre = [float(M[1, 3]) for M in m.matrices[0]]
-    medidas = {"gira_max": round(max(map(abs, giros)), 1), "corre_max": round(max(map(abs, corre)), 2),
-               "gira": round(giros[-1], 1), "corre": round(corre[-1], 2)}
+    medidas = medidas_del_empuje(m.matrices[0])
     q = lambda s: min(len(m.X) - 1, int(round(s * FPS)))   # noqa: E731
     fases = {"quieto": (0, q(EMPUJA[0])), "empujar": (q(EMPUJA[0]), q(EMPUJA[1])), "soltar": (q(EMPUJA[1]), len(m.X) - 1)}
     return _usado(m, c, "palo-arriba", fases, medidas, fallas)
