@@ -6,17 +6,17 @@ Suavizar los cortes entre el estudio y el campamento. El campamento está a la s
 
 ## Estado
 
-**Aprobado y programado** (30 nov). Gabriel vio los doce cuadros (`D:\nudos\librerias\paginas\campamento-blender.html`): «Sí a las tres». El código está en la rama `claude/campamento-y-materiales`, sobre `claude/t22c-viento` (5fd1abf), sin integrar: la misma rama que el pasto y la tabla (`tasks/t/librerias.md`). Falta verlo en Blender, con la tarjeta.
+**Aprobado, programado y visto en Blender** (30 nov). Gabriel: «Sí a las tres». El código está en `claude/campamento-y-materiales` (6ecdc16), sobre `claude/t22c-viento` (al día con 836c36c, en 48ea2ea), sin integrar: la misma rama que el pasto y la tabla (`tasks/t/librerias.md`). Los cuadros con el código, al lado de los aprobados: `D:\nudos\librerias\paginas\materiales-codigo.html`.
 
 ## Para la próxima sesión
 
-- **En Blender, cuando «más presencia» suelte la tarjeta:** los doce cuadros otra vez, con la exposición del código y no con la del guion (`doce.py` la pone a mano), y comparados con `D:\nudos\librerias\campamento\blender\`. Tienen que ser iguales, salvo el pasto.
+- **Los doce cuadros con el código, hechos:** la mesa (los cuatro de la apertura y la seguridad) sale igual a la aprobada, 0,00 de 255; «En la práctica» difiere solo en el pasto y las hojas (de 1,0 a 14,9 de media).
 - Se integra con la corrida de «más presencia», T21e y el viento: es la que vuelve a dibujar «En la práctica».
 - Las previas del 29 de noviembre del amarre tienen la falla de la tierra que se daba sombra a sí misma, ya arreglada en `main`: en la mesa, el código de hoy sale hasta 10 de brillo más claro que ellas (de cerca, 45 a 50; al salir, 55 a 65), sin aclarar nada. Lo que se mida contra esas previas lleva esa diferencia.
 
 ## Qué falta
 
-1. Los cuadros de Blender con el código.
+1. Decidir el pasto alrededor de la junta (`tasks/t/librerias.md`).
 2. Integrar, con la suite entera en su ventana.
 
 ## Qué espera a Gabriel
@@ -108,5 +108,5 @@ Las huellas, con `NUDOS_MOTOR=1`:
 | `codigo_practica` (motor de «En la práctica») | cc8e3e3de21d6bc8 | cc8e3e3de21d6bc8 |
 | `CODIGO_TOLDO` y `CODIGO_FALLAS` (motor) | 4f55e0a5b79ac306 y 3b1c37d3397fcb26 | iguales |
 | `CODIGO_RENDER` y el aspecto del estudio | 2fd6536140372806 y bfc69e8bd85cf7f8 | iguales |
-| `armado.CODIGO_PRACTICA` (el dibujo de «En la práctica») | a5cb1c4fd5a75a72 | 7c155c848644dbd4 |
+| `armado.CODIGO_PRACTICA` (el dibujo de «En la práctica») | a5cb1c4fd5a75a72 | 7719021e28e9d0c3 (con «más presencia» unida, 21e6f86ab5e04a03) |
 | El aspecto del campamento (la mesa: la apertura, la seguridad y el cierre) | a378d2eae38f4b1d | 8320d2f3bc7f6ed2 |

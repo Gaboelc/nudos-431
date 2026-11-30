@@ -4,7 +4,9 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-Nada por ahora.
+1. **El pasto alrededor de las juntas:** mira `D:\nudos\librerias\paginas\junta-cuatro.png` (o `materiales-codigo.html`) y di cuál se queda, el del código o el más suave.
+   - Recomendación: el más suave. Es el que más se parece a lo que aprobaste (30 nov: «Sí a las tres»); el del código deja casi pelado el primer plano de la pata. Ninguna brizna tapa el nudo en ninguno de los dos. Cuesta 0,2 s más por cuadro de la pata en 4K.
+   - Destraba: que el pasto y la tabla entren a la integración.
 
 ## Cuando estén
 
