@@ -4,7 +4,9 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-Nada por ahora.
+1. **Las mejoras 15 a 22,** del motor, el render y la voz (`tasks/t/librerias.md`): ¿cuáles entran?
+   - Recomendación: la 15, la 16, la 19, la 20, la 21 y la 22. La 20 y la 21, con una comparación a ciegas antes («solo entra lo que se nota», 10 nov). La 17 y la 18, no por ahora. Y sacar la matriz de banda, y PyPardiso solo en el toldo, porque al atar resolver es el 4 % del tiempo.
+   - Destraba: la 19 conviene antes de la previa.
 
 ## Cuando estén
 

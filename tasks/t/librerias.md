@@ -263,3 +263,26 @@ Las pidió Gabriel: «esas son todas las librerias que nos serían utiles? Piens
 - **B. Después de los pilotos:** (7) casos al azar para el motor, con hypothesis (MPL-2); (8) errores puestos a propósito, con cosmic-ray (MIT); (9) que nada tape el nudo en cada toma, con embreex (BSD); (10) capturar las manos de Gabriel atando, con MediaPipe (Apache-2.0); (11) corrector de español, con LanguageTool (LGPL-2.1; pide Java, que no está instalado).
 - **C. El sitio:** (12) el nudo en realidad aumentada, con model-viewer (Apache-2.0); (13) accesibilidad, con axe-core (MPL-2).
 - **D. Fase 6, con la imprenta:** (14) prueba de color en CMYK, con littlecms2 (ya en Pillow) y pikepdf (MPL-2).
+
+## En qué se va el tiempo del motor (medido, 30 nov)
+
+Con el perfilador de Python, un proceso y otras corridas al lado: los primeros 210 subpasos del as de guía (550 nodos, 1199 iteraciones de Newton, 107 s). Los guiones: `perfil2.py` y `rapida.py`, de la gestora; nada entró al repositorio.
+
+| Qué | s | % |
+|---|---|---|
+| La varilla (`varilla.py`): flexión 19,6 y memoria 19,1; de ahí, `einsum` es 28,3 | 41,7 | 39 |
+| La barrera (`contacto.py`); de ahí, buscar los contactos (`ipctk.build`) es 14,4 | 37,1 | 35 |
+| El roce | 6,4 | 6 |
+| Resolver el sistema (SuperLU) | 4,8 | 4 |
+| La CCD | 4,6 | 4 |
+| Lo demás (armar y sumar las matrices) | 12 | 11 |
+
+- **PyPardiso y la matriz de banda casi no ayudan al atar:** resolver es el 4 %. Donde pueden servir es en el toldo, con la lona de 2025 vértices.
+- **Las cuentas de la varilla por bloques, sin `einsum`:** el Hessiano pasa de 6,4 a 2,2 ms con 550 nodos. Da lo mismo a 1e-16, no bit a bit.
+- **Los contactos se buscan 2820 veces para 1199 iteraciones:** al aceptar un paso se calculan y en la iteración siguiente se vuelven a calcular en el mismo lugar.
+
+## Las ocho mejoras del motor, el render y la voz (propuestas el 30 nov; ninguna aprobada)
+
+- **Motor** (15 a 18 cambian la huella de los 36: después de los pilotos en 4K y antes de los otros 33). **15:** la varilla por bloques, código propio (estimado, 24 % menos). **16:** no buscar dos veces los mismos contactos (estimado, 6 % menos; con las mismas entradas, el mismo resultado). **17:** empezar cada subpaso desde donde iba la cuerda (sin medir). **18:** compilar la varilla con Numba (BSD; sin medir).
+- **Render.** **19:** medir un cuadro de 4K por fases: la malla, Blender y el PNG (10 min de tarjeta); desde EEVEE no se ha medido. **20:** aplicar el color antes de pasar a 8 bits (medido en un degradado de cielo: el rojo pasa de 86 a 110 niveles y su salto mayor, de 3 a 1). **21:** entregar a YouTube en 10 bits (HEVC o AV1, ya en ffmpeg); hoy va H.264 de 8 bits a 68 Mb/s.
+- **Voz. 22:** oír cada locución con un reconocedor local (faster-whisper, MIT) y comparar lo que dice con el guion. El alineador de hoy supone que el texto es el correcto.
