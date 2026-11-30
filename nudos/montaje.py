@@ -78,6 +78,7 @@ MUEVE_CUERPO = 1.0      # d: lo que se corre una esquina del cuerpo cuando ya se
 CAE = 3.0               # d: lo que tiene que haber subido la punta para que bajar hasta la mesa sea caerse
 VEL_ESPERA = 1.2        # entre que termina de girar y cae: más rápido, la cuerda que se acomoda da un brinco
 ANTES_DE_TOCAR = 0.05   # s entre que termina la cláusula («se zafa», con la cuerda que sale) y el golpe
+FPS_GRUESO = 30         # cuadros por segundo del formato más grueso (la previa): el golpe cae en uno de sus cuadros
 ANTES_DE_CAER = 8       # cuadros del motor antes de que caiga, ya a velocidad real: ahí la cuerda empieza a salir
 FUERA_CAIDA = ("la cuerda que sale de la punta de la tabla, suelta de golpe, pasa de verdad el umbral de brinco, "
                "y va a velocidad real (Gabriel, 30 nov)")   # por qué ese rato no entra en la cuenta de la calidad
@@ -1261,7 +1262,12 @@ def _horario_errores(spec, err, tramos, L, t0: float, fps_motor: float = 60.0) -
     if not rehecho:
         dB = tC - tB
     dC = reloj["mal"].dura
-    tD = max(tC + dC, fin_voz + 0.05) if reloj["mal"].cae else max(tC + dC + PAUSA_FALLA, fin_voz + 0.3)
+    if reloj["mal"].cae:
+        # El plano termina en el cuadro siguiente al del golpe, que así es su último cuadro en todos los formatos:
+        # si terminara en el golpe, el último sería el de antes.
+        tD = (math.ceil(max(tC + dC, fin_voz) * FPS_GRUESO - 1e-6) + 1) / FPS_GRUESO
+    else:
+        tD = max(tC + dC + PAUSA_FALLA, fin_voz + 0.3)
     tD0 = tD + 0.3
     tE = tD0 if rehecho else tD0 + nE / fps_motor / VEL_VUELTA
     for k, f in enumerate(fr[2:]):
