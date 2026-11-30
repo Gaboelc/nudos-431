@@ -4,12 +4,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-1. **El viento:** ver las previas en `D:\nudos\previas\viento` (`antes-y-ahora-nudo.mp4`, `-lona`, `-lejos` y `secuencia.mp4`) y contestar cinco cosas. La recomendación es sí a las cinco (`tasks/t/viento.md`, «Qué espera a Gabriel»).
-   - ¿Va este viento? ¿Sopla lo justo (4 m/s, con ráfagas de 7,5)? ¿Una mano tira del chicote antes de tensar la cumbrera? ¿La cumbrera se hunde unos 12 cm, tensada con 140 N? ¿Las cuerdas de los lados bajan a 75 cm en el poste y a 70 en el árbol C?
-   - Destraba: que el viento se programe, y con él la integración de todo lo demás.
-2. **Las descargas de las tres librerías del viento,** de PyPI: `pyuipc` 0.0.30 (65,5 MB, y unos 21 de sus dependencias), `newton` 1.8.0 (8,6 MB) con `warp-lang` 1.19.0 (135 MB), y `opensimplex` 0.4.5.1 (0,27 MB). Unos 230 MB, en entornos aparte en D:.
-   - Recomendación: sí. Aprobaste las tres pruebas el 30 nov (Newton, «Sí, junto con libuipc»). Se comparan con la misma escena, y D11 no cambia con la prueba.
-   - Destraba: la comparación, que espera también a que T21e suelte el motor.
+Nada por ahora.
 
 ## Cuando estén
 

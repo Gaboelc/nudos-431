@@ -142,8 +142,14 @@ Gabriel lo revisó el 29: «el documento está bien». Lo que se agrega después
   - con el seno por debajo: «Giró y se zafó». Las tres fotos `seno-por-debajo` muestran la bien hecha, y Gabriel lo confirmó: «Las fotos son de otra». La que giró y se zafó sí tenía el error, así que su falla queda comprobada, y el trazado de `error.terminado` sale de la ficha;
   - «Sola falla, lejos no»: con una sola eslinga la tabla «Se inclinó», así que el texto que dice que se voltea se corrige. `lejos` sale de la ficha, de la voz y del video: «Sí, todo».
 - **El viento (29):** «me encantó la idea del viento, quiero meterle esfuerzo a eso en el motor, que quede muy bien». Tiene su propia tarea (`tasks/t/viento.md`). Entra a `main` en una sola corrida con T21e, el amarre flojo y «más presencia», aunque los haga esperar: se le propuso separarlo, y eligió «No, todo junto» (29).
+- **El diseño del viento (30),** al ver las previas: «Apruebo el viento con sus 5 recomendaciones» (`tasks/t/viento.md`):
+  - va este viento, con la cuerda, la lona y la cumbrera en un solo Newton;
+  - sopla a 4 m/s, con ráfagas de hasta 7,5;
+  - una mano tira del chicote antes de tensar la cumbrera, 2 s más en cámara rápida;
+  - la cumbrera se hunde unos 12 cm, tensada con 140 N en vez de 100;
+  - las cuerdas de los lados llegan a unos 75 cm de la tierra en el poste y a 70 en el árbol C (cambia dos medidas del diseño de T22c, del 28).
 - **El paso a paso de la eslinga** se arregla en el motor, sin tocar la especificación (28).
-- **Las librerías que se prueban (30):** libuipc y Newton en el viento (Newton «Sí, junto con libuipc»), OpenSimplex en vez de FastNoiseLite, LUTs con spectral_film_lut, ambientCG, physically-based, n8ao, y Sonniss, que baja él. Esparcir, «Con nodos de Blender», sin OpenScatter. Son pruebas, en entornos aparte: lo que entre lo decide después. D11 sigue vigente para el motor; Warp se usa solo en la prueba (`tasks/t/librerias.md`).
+- **Las librerías que se prueban (30):** libuipc y Newton en el viento (Newton «Sí, junto con libuipc»), OpenSimplex en vez de FastNoiseLite, LUTs con spectral_film_lut, ambientCG, physically-based, n8ao, y Sonniss, que baja él. Esparcir, «Con nodos de Blender», sin OpenScatter. Son pruebas, en entornos aparte: lo que entre lo decide después. Las descargas de las tres del viento: «apruebo la descarga de las 3 librerias» (30). D11 sigue vigente para el motor; Warp se usa solo en la prueba (`tasks/t/librerias.md`).
 - **El orden de la fase 5** (23): las pruebas de concepto, la implementación con los pilotos y, al final, los 36 a la vez, sin tandas.
 
 ## Cómo se trabaja

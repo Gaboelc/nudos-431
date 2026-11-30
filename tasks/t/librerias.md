@@ -11,6 +11,7 @@ Ninguna entra al proyecto con la prueba: lo que se baja va en D:, en entornos ap
 **Gabriel eligió el 30 nov:** «Con los luts, elijo A y con N8ao elijo 1. Sonidos: Para el ruido ambiente me gustó 5 pero que sea sutil. La fogata me gustó la Otra fogata, de noche y con el resto cualquiera». Entran el color A y el ambiente 5; n8ao no entra.
 
 - **El color y el ambiente están programados,** en la rama `claude/color-y-ambiente` (ada207c, sobre `claude/mas-presencia-codigo`, 1a6ce35), con sus pruebas, sin integrar. Falta que Gabriel los vea y oiga en la próxima previa.
+- **Las tres del viento** (libuipc, Newton con Warp y OpenSimplex) están bajadas en `D:\nudos\viento\paquetes` desde el 30 nov: 13 archivos, 232,8 MB, con la huella de PyPI comprobada. Gabriel: «apruebo la descarga de las 3 librerias». De libuipc no se bajó `huggingface_hub`, que solo usa en `uipc/assets` y en sus medidas de velocidad.
 - **Los materiales y el pasto** están preparados, sin dibujar. Las siete descargas de ambientCG (133,8 MB) están en `D:\nudos\librerias\ambientcg` desde el 30 nov (Gabriel: «Sí, los siete»; las bajó la gestora con `bajar.py`), con su huella en `huellas.json`, comprobada. Espera una ventana de Blender de 45 min, después del viento y del motor de T21e, para correr las seis variantes.
 
 Lo que decidió Gabriel el 30 nov, y quién prueba cada cosa:
