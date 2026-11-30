@@ -25,9 +25,18 @@ ESPERA_MALLA = 900.0   # s: lo más que se espera la malla de un cuadro
 POR_RENDER = 240       # cuadros de cada render animado
 
 
+def se_lee(ruta: str) -> bool:
+    """Si el archivo ya está y se puede abrir: en Windows, recién renombrado, puede no dejarse por un momento."""
+    try:
+        with open(ruta, "rb"):
+            return True
+    except (FileNotFoundError, PermissionError):
+        return False
+
+
 def esperar(ruta: str) -> None:
     t0 = time.time()
-    while not os.path.exists(ruta):
+    while not se_lee(ruta):
         if time.time() - t0 > ESPERA_MALLA:
             raise RuntimeError(f"no llegó la malla {ruta}")
         time.sleep(0.02)
