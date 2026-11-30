@@ -1,11 +1,11 @@
 # Dónde estamos
 
-Al 30 nov de 2026, 8:39. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 30 nov de 2026, 8:44. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
-**En una línea:** fase 5, los videos de los tres pilotos. Todo lo de los pilotos está en `main` desde el 30 nov: los errores y sus fallas, «En la práctica» con más presencia, el viento y su sonido, la cocina, el color, la luz y el pasto. Faltan las últimas piezas del motor, la voz y la previa de los tres.
+**En una línea:** fase 5, los videos de los tres pilotos. Todo lo de los pilotos está en `main` desde el 30 nov: los errores y sus fallas, «En la práctica» con más presencia, el viento y su sonido, la cocina, el color, la luz y el pasto. Las piezas del motor están completas; faltan la voz y la previa de los tres.
 
 - **`main`:** la integración entera (a5b960e, 30 nov, 8:20), 86 commits en línea. La suite, sola en la máquina: 1541 pasan y una fallaba, la huella fija del amarre cuadrado, porque cambió el error aprobado; se actualizó y pasa. Los siete pasos de los cuatro amarres dan la misma huella que antes. `comparar`: 32 de 36 nudos iguales, y los cuatro amarres distintos solo en el error.
-- **El sitio:** publicado desde b954e11 (`gh-pages` 1d24562), con los 36 nudos. Desde entonces cambian cinco fichas: los cuatro amarres y la eslinga. Se publican con el permiso de Gabriel («Sí, publica», 30 nov), cuando el procesador esté libre.
+- **El sitio:** publicado desde b42d621 (`gh-pages` bfcf3d3, 30 nov, 8:41), con los 36 nudos; las 36 direcciones responden. Solo cambió el visor (`recursos/escena.js`, el palo girado): el sitio no lleva el error ni los textos de la ficha, así que los cambios de las cinco fichas no se ven en línea. Esas fichas son PDF y salen al imprimir la edición.
 - **Las piezas:** el atado y los errores de los tres y el toldo con viento están en `D:\nudos\cuadros`; lo de antes quedó al lado con `-hasta-30nov`. La huella del atado, c5136b35a48689c9, también en A: (tenía nueve archivos con CRLF, y la huella salía otra).
 
 ## Las fases
@@ -31,7 +31,7 @@ Es una estimación de la gestora por el trabajo que pide cada parte, no una medi
 | El filtro 2, con alguien que nunca ató el nudo | 4 | 3 | 3 | 1 de 36; en pausa |
 | Las fichas en Blender, el motor, el aspecto, el sonido y el visor | 5 | 14 | 100 | T14 a T18, T20, T23 y T24 |
 | El motor al atar, con el largo fijo | 5 | 6 | 100 | T21a a T21d |
-| Los tres pilotos: errores, fallas, «En la práctica», viento, lugares y color | 5 | 10 | 94 | En `main`; faltan la mesa y la repisa otra vez, y la voz |
+| Los tres pilotos: errores, fallas, «En la práctica», viento, lugares y color | 5 | 10 | 96 | En `main`, y todas las piezas atadas; falta la voz |
 | La previa y el 4K de los tres pilotos | 5 | 3 | 10 | Las previas del 29 nov; faltan las nuevas y el 4K |
 | Los lugares y los planos de los otros 33 | 5 | 8 | 15 | Los 33 textos, aprobados |
 | Los 36 videos (T19) | 5 | 7 | 0 | Espera a los pilotos en 4K |
@@ -43,7 +43,7 @@ Es una estimación de la gestora por el trabajo que pide cada parte, no una medi
 
 **La previa entera de los tres pilotos (T22b).** Para pasarlo, Gabriel tiene que ver las tres previas y aprobarlas, en `D:\nudos\previas\`. Ahí confirma también el color A, el ambiente, el viento en la lona y el crujido de la cuerda fuera del viento. Para llegar, en orden:
 1. Hecho (30 nov): la integración, en `main`.
-2. La mesa, la repisa y la pose del trípode, otra vez (14 min de procesador). Lo demás ya está copiado.
+2. Hecho (30 nov): las piezas de los tres, atadas y guardadas. El video no vuelve a atar nada.
 3. La voz de los pilotos: 19 locuciones (30 min de tarjeta).
 4. Antes de la previa, medir un cuadro de 4K por fases (20 min de tarjeta). Después, la previa y el reel de los tres (unas 7 horas de tarjeta, estimadas). Puede ir primero uno.
 
@@ -54,7 +54,7 @@ T21e, el amarre flojo, «más presencia», el viento, el color y el campamento e
 | Frente | Archivo | Sesión | Lo que lo bloquea |
 |---|---|---|---|
 | El motor: la repisa, el error de la eslinga y los cuerpos | `tasks/t/t21e.md` | En `main` | Atar otra vez la mesa y la repisa; la previa |
-| El amarre flojo, el error más común de los cuatro amarres | `tasks/t/amarre-flojo.md` | En `main`, con las cinco fichas aprobadas | Publicarlas, ya con permiso. Antes de T19, el flojo del diagonal, el redondo y el trípode con cuerda |
+| El amarre flojo, el error más común de los cuatro amarres | `tasks/t/amarre-flojo.md` | En `main`, con las cinco fichas aprobadas; el sitio, publicado (no lleva el error) | Antes de T19, el flojo del diagonal, el redondo y el trípode con cuerda |
 | «En la práctica» con más presencia | `tasks/t/practica.md` | En `main`. Los 20 cuadros y los 3 clips, aprobados | La voz y la previa |
 | El viento en el motor | `tasks/t/viento.md` | En `main`, con su sonido («El 2») | La previa. La comparación con las tres librerías, sola en la máquina |
 | El color del video, el ambiente, el campamento aclarado, el pasto y la tabla | `tasks/t/librerias.md`, `tasks/t/campamento.md` | En `main` | Gabriel los confirma en la previa |
@@ -73,8 +73,8 @@ Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la v
 |---|---|---|---|
 | «En la práctica» con más presencia | Entregó los 20 cuadros, los 3 clips y la corrección de la orilla de la lona (2f81bb8); su último push es e8d286b | Quieta | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
 | Pruebas de librerías | Mide un cuadro de 4K por fases, desde las 8:22 (20 min) | Pesada, en la tarjeta | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
-| El viento en el motor | Entregó el sonido del viento en la lona | Quieta | local_2c11faa2-a1b5-4667-94e6-8d0828f0c815 |
-| T21e: la repisa, el error de la eslinga y los cuerpos | Ata otra vez la mesa y la repisa, desde las 8:22 | Pesada, en el procesador | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
+| El viento en el motor | Mira si se ven los cinco brincos del toldo | Liviana | local_2c11faa2-a1b5-4667-94e6-8d0828f0c815 |
+| T21e: la repisa, el error de la eslinga y los cuerpos | Entregó la mesa y la repisa (0 fallas) y la comprobación de las piezas | Quieta | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
 
 La gestora: la que abrió Gabriel el 29 nov, 22:30.
 
