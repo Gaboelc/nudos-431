@@ -9,6 +9,10 @@ chicote), armada una sola vez. En cada cuadro cambian solo la malla de cada cuer
 foco, y Cycles guarda la escena entre un cuadro y el siguiente (`use_persistent_data`), así que no
 vuelve a subir las texturas ni el anfitrión a la tarjeta.
 
+En una falla con cuerpos que se mueven (la tabla de la eslinga, el palo del amarre; nudos/fallas.py), las
+mallas del anfitrión son las de los cuerpos (nudos/cuerpos_video.py) y cada cuadro trae la matriz de cada
+uno. Van sin desenfoque: lo más rápido que se mueve uno es 10 d/s, menos de 0,1 d con el obturador abierto.
+
 El desenfoque de movimiento sale de la velocidad de cada vértice, que trae la malla (el atributo
 «velocidad»), con el modificador de Geometry Nodes de `aspecto.mover_por_velocidad`.
 
@@ -27,6 +31,7 @@ import sys
 import time
 
 import bpy
+from mathutils import Matrix
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import aspecto as asp  # noqa: E402
@@ -77,6 +82,10 @@ def main():
     if motor == "BLENDER_EEVEE":
         escena.eevee.motion_blur_steps = 1
     cuerdas = [None] * len(materiales)    # los objetos: los mismos en todos los cuadros, con otra malla
+    cuerpos: dict = {}                    # los de cada cuerpo que se mueve, por su nombre
+    for ob in bpy.data.objects:
+        if "cuerpo" in ob:
+            cuerpos.setdefault(ob["cuerpo"], []).append(ob)
     for k, t in enumerate(lote["trabajos"]):
         inicio = time.time()
         for j, c in enumerate(t["cuerdas"]):
@@ -84,6 +93,9 @@ def main():
             cuerdas[j] = asp.poner_cuerda(f"cuerda-{j}", c["malla"], materiales[j], True, cuerdas[j])
             if desenfoque:
                 asp.con_desenfoque(cuerdas[j])
+        for nombre, M in (t.get("cuerpos") or {}).items():
+            for ob in cuerpos[nombre]:
+                ob.matrix_world = Matrix(M)
         asp.camara(escena, t["camara"], t.get("foco"), a.get("fstop"))
         escena.render.filepath = t["salida"]
         bpy.ops.render.render(write_still=True)
