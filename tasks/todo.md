@@ -89,26 +89,19 @@ El orden lo eligió Gabriel el 23 nov: primero las dos pruebas de concepto, en r
       - [x] Gabriel eligió la paleta «Huetares», la del logo del grupo, y no quiso el logo en la esquina (28 nov)
       - [x] Gabriel aprobó el guion del as de guía (28 nov)
       - [x] El cuadro quieto va en lo que necesitas, la seguridad y la pantalla final; los errores llevan una animación de lo que pasa cuando el nudo se hace mal (`falla`, Gabriel, 28 nov)
-    - [ ] T22b La implementación y la previa entera de los tres pilotos; punto de control
-      - [x] La primera parte (28 nov): los capítulos con el tiempo que marca la voz, la cámara continua (cero paradas), las tarjetas dibujadas por Edge con el vidrio desenfocado, el reel con los subtítulos quemados, el `.srt`, los capítulos para YouTube, la pista de `mezcla.pista()` y el armado por tramos, con los cuadros en D:. Los errores y la aplicación son huecos con su tarjeta y su voz, hasta T21e. El detalle está en «Cómo se hizo la primera parte de T22b» del plan
-      - [x] Las previas enteras del as de guía y del amarre cuadrado, con la voz, la música y las tarjetas, en `build/videos/<slug>/` del worktree (28 nov). Al verlas se arreglaron la memoria de los procesos, el volteo de la revisión y el cierre
-      - [ ] Punto de control: Gabriel ve la previa entera del as de guía y del amarre cuadrado
-        - [x] Una cámara más quieta (Gabriel, 28 nov: «la cámara se mueve demasiado»), con las dos previas otra vez
-        - [x] Los palos del video, de rollizo pelado y gris oscuro, elegidos por Gabriel (28 nov): uno paralelo a las tablas parecía transparente
-        - [x] Los ahorcados del amarre cuadrado, apilados y por encima del firme (Gabriel, 28 nov): en la plantilla, y en `main` con la página y el filtro 1 de los pasos 4 a 7 y del terminado, aprobados por Gabriel el mismo día. El detalle está en «Cómo se hicieron los ahorcados del amarre cuadrado, por encima del firme y apilados» del historial; lo que quedó justo para T21e, en el resumen de T15 del plan
-        - [x] El firme pegado al palo de abajo, sin zigzag con el motor, y el apretado del video sin brincos (29 nov): Gabriel aprobó la página de los pasos 2 a 4 con el motor el mismo día, sin volver a atarlo (no cambia ningún cruce), y está en `main`. El detalle está en «El 29 de noviembre, al atar el video otra vez» del historial
-        - [ ] La previa del amarre otra vez, con los ahorcados nuevos
-        - [ ] El sitio con la ficha nueva del amarre cuadrado, si Gabriel lo pide (el amarre está en `publicados.txt`)
-      - [ ] La eslinga de andamio no se ata con el largo fijo: su cuerda mide lo que pide el paso 3 (131,8 d), el paso 4 dibuja 115,4, y los 16,4 d de cola de más del último paso no los sabe llevar el apretado del video. Gabriel decidió que se arregla en el motor (28 nov), sin tocar la especificación: lo hace T21e en su tanda de la eslinga, y su previa espera ese aviso
-      - [ ] La segunda parte, con lo que deja T21e: los errores (el error, su falla y el paso correcto que aguanta) y la aplicación con su utilería, en sus huecos
-        - [x] El capítulo de errores del as de guía con el error atado (28 nov): el error con la ✗, el nudo terminado con él en cámara rápida, la falla con el poste, la vuelta atrás, el paso correcto con la ✓ y el bien hecho que aguanta, con la voz partida por frases; en el reel, el error y el paso correcto. El detalle, en el plan
-        - [x] Punto de control: Gabriel vio la previa del as de guía con el capítulo de errores y la aprobó (29 nov)
-        - [ ] Los errores del amarre y los demás errores (`otros`), cuando T21e los entregue; hoy van con su hueco
-        - [ ] La aplicación como la imagina Gabriel (28 nov, al ver las previas): en el as de guía, el nudo se monta en un árbol y se coloca el toldo; en el amarre cuadrado, se arma una mesa, con una pata explicada y el resto en cámara rápida. La animación es de T21e (avisada el 28 nov); la cámara rápida, el horario con la voz y la cámara, del montaje de T22b
-          - [x] El as de guía en el árbol con el toldo (29 nov), con la animación de T21e y la utilería de T22c. El detalle, en el plan
-          - [x] Punto de control: Gabriel vio la previa del as de guía con «En la práctica» y la aprobó (29 nov)
-          - [ ] La aplicación en el reel (hoy, su hueco) y la mesa del amarre, cuando T21e la entregue
-        - [x] El as de guía ata la cumbrera del toldo a un árbol (diseño aprobado el 28 nov, en T21e): su voz dice ahora «La gaza rodea el árbol», y no «el poste» (Gabriel, 28 nov)
+    - [ ] T22b La implementación y la previa entera de los tres pilotos; punto de control (el apunte para la próxima sesión, en el plan; lo cerrado, en el historial)
+      - [x] Hecho y en `main`, aprobado por Gabriel (28 y 29 nov): los capítulos con el tiempo que marca la voz, la cámara continua y más quieta, las tarjetas de Edge, el reel, el `.srt`, los capítulos para YouTube, la pista y el armado por tramos; los palos de rollizo gris oscuro; el capítulo de errores del as de guía con el error atado, y «En la práctica» del as de guía con el árbol y el toldo
+      - [ ] En la rama `claude/amazing-sammet-1fc865`, sin integrar: «En la práctica» del amarre cuadrado (la mesa que se arma) y el atado de la eslinga en el video (`video.atar` deja pasar su cola de más)
+        - [ ] Punto de control: Gabriel aprueba la previa del amarre, con la mesa y los ahorcados nuevos (mandada el 29 nov)
+        - [ ] Punto de control: Gabriel aprueba la previa de la eslinga, con sus errores y su aplicación en hueco (29 nov)
+        - [ ] La suite entera y la rama a `main`
+      - [ ] El cambio de luz de la mesa que vio Gabriel (29 nov): la tierra del campamento se sombrea a sí misma en algunos cuadros. El arreglo, probado: la tierra sin proyectar sombra (`visible_shadow` en `render/blender/utileria.py`, de T22c), y después «En la práctica» de los dos pilotos otra vez (el detalle, en el plan)
+      - [ ] Gabriel decide si se suavizan los cortes entre el estudio y el campamento, que está a la sombra de los árboles (aclararlo o un fundido corto)
+      - [ ] El sitio con la ficha nueva del amarre cuadrado, si Gabriel lo pide (el amarre está en `publicados.txt`)
+      - [ ] Los errores del amarre, de la eslinga y los demás errores (`otros`), cuando T21e los entregue; hoy van con su hueco
+      - [ ] La repisa de la eslinga en «En la práctica», cuando T21e la entregue y T22c la dibuje; hoy, su hueco
+      - [ ] La aplicación en el reel; hoy, su hueco
+      - [ ] «En la práctica» del as de guía otra vez, con las copias del prusik y del tensor de T22c, cuando estén
       - [ ] Gabriel comprueba con cuerda real la falla de cada error de los tres pilotos, antes de dibujarla
     - [ ] T22c La utilería de «En la práctica» de los 36 nudos: cómo se ve cada objeto de los 9 lugares, cómo se hace (en código en Blender, o con una textura o un modelo CC0 de Poly Haven), su escala, su forma para el motor de T21e y el orden (L, con el modelo grande; el diseño, en el plan)
       - [x] El diseño en el plan (28 nov): la tierra con el suelo del HDRI proyectado, el catálogo de los 9 lugares con el foco de cada escena, las formas de choque, los nueve nudos cuya escena pide otra medida que su ficha, las descargas y el orden, con la página de prueba de los pilotos
