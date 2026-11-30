@@ -154,12 +154,10 @@ def piezas(modelo, aviso=print) -> dict[str, dict]:
         aviso(f"  {spec.slug}, aplicación: la mesa en {ap.cuadros} cuadros, {len(ap.fallas)} fallas, "
               f"{time.time() - t:.0f} s")
     elif isinstance(ap, Practica):
-        # «En la práctica» (nudos/practica.py): la cuerda simulada, el toldo en cada cuadro, el nodo
-        # del prusik y hacia dónde sigue la cumbrera desde el nodo 0 (la cuerda quieta de T22c).
+        # «En la práctica» (nudos/practica.py y nudos/toldo.py): la cuerda simulada, el toldo en cada cuadro,
+        # la cumbrera y las cuerdas de los lados desde que el motor las mueve, y los nodos de los prusiks.
         out["aplicacion"] = _pieza(ap.X, ap.fases, ap.fallas, ap.medidas, solido=ap.solido,
-                                   extra={"hacia": [float(v) for v in ap.hacia], "prusik": ap.prusik,
-                                          "nodos": len(ap.X[0]), "escena": spec.video.aplicacion.escena,
-                                          "deformables": ap.deformables})
+                                   extra=ap.extra(spec.video.aplicacion.escena))
         aviso(f"  {spec.slug}, aplicación: {len(ap.X)} cuadros, {len(ap.fallas)} fallas, {time.time() - t:.0f} s")
     else:
         out["aplicacion"] = _pieza(ap.usado.X, ap.usado.fases, ap.usado.fallas, ap.usado.medidas,
@@ -172,11 +170,20 @@ def piezas(modelo, aviso=print) -> dict[str, dict]:
 
 
 def _con_calidad(out: dict[str, dict]) -> dict[str, dict]:
-    """Las piezas con lo que mide `fisica.calidad` de cada una."""
+    """Las piezas con lo que mide `fisica.calidad` de cada una: su cuerda y, si las lleva, sus telas y sus
+    demás cuerdas. Una tela que bate acelera más que un brinco, así que en ellas valen los picos y los
+    temblores (`tasks/t/viento.md`)."""
     from .fisica.calidad import medir
     for nombre, p in out.items():
         q = medir(p["X"], 60)
         p["calidad"] = {k: q[k] for k in ("brincos", "picos", "temblores", "largo", "aceleracion")}
+        otras = {n: t["pos"] for n, t in (p.get("deformables") or {}).items()}
+        otras |= {n: c["pos"] for n, c in (p.get("cuerdas") or {}).items()}
+        if otras:
+            p["calidad_otras"] = {}
+            for n, pos in otras.items():
+                q = medir(np.asarray(pos, float), 60)
+                p["calidad_otras"][n] = {k: q[k] for k in ("picos", "temblores", "aceleracion")}
         if nombre == "error":
             q = medir(p["X"][::-1], 60)
             p["calidad_al_reves"] = {k: q[k] for k in ("brincos", "picos", "temblores")}
@@ -186,13 +193,17 @@ def _con_calidad(out: dict[str, dict]) -> dict[str, dict]:
 def guardar(slug: str, ps: dict, destino: Path = DESTINO) -> Path:
     """Los cuadros de cada pieza en cuadros.npz (`<pieza>-<cuadro>`) y lo demás en cuadros.json. Las
     telas de una pieza (`deformables`, en «En la práctica») van en el npz como `<pieza>-<tela>-pos`
-    (cuadros, v, 3), y su malla (`idx`, `uv` y `ojales`) en el json."""
+    (cuadros, v, 3), y su malla (`idx`, `uv` y `ojales`) en el json. Sus demás cuerdas (`cuerdas`: la
+    cumbrera y las de los lados) van en el npz como `<pieza>-cuerda-<nombre>` (cuadros − desde, n, 3), y
+    desde qué cuadro están, en el json."""
     d = destino / slug
     d.mkdir(parents=True, exist_ok=True)
     datos = {f"{n}-{i:05d}": np.asarray(x, np.float32) for n, p in ps.items() for i, x in enumerate(p["X"])}
     for n, p in ps.items():
         for nombre, t in (p.get("deformables") or {}).items():
             datos[f"{n}-{nombre}-pos"] = np.asarray(t["pos"], np.float32)
+        for nombre, c in (p.get("cuerdas") or {}).items():
+            datos[f"{n}-cuerda-{nombre}"] = np.asarray(c["pos"], np.float32)
         for k, j in enumerate(p.get("juntas") or []):
             datos[f"{n}-junta-{k}-matriz"] = np.asarray(j["matriz"], np.float32)
             datos[f"{n}-junta-{k}-atado"] = np.asarray(j["atado"], np.int32)
@@ -201,7 +212,8 @@ def guardar(slug: str, ps: dict, destino: Path = DESTINO) -> Path:
     np.savez_compressed(d / "cuadros.npz", **datos)
     info = {}
     for n, p in ps.items():
-        q = {k: v for k, v in p.items() if k not in ("X", "deformables", "juntas", "movimientos")} | {"cuadros": len(p["X"])}
+        q = {k: v for k, v in p.items() if k not in ("X", "deformables", "cuerdas", "juntas", "movimientos")}
+        q["cuadros"] = len(p["X"])
         if p.get("juntas"):
             q["juntas"] = [j["nombre"] for j in p["juntas"]]
         if p.get("movimientos"):
@@ -210,6 +222,8 @@ def guardar(slug: str, ps: dict, destino: Path = DESTINO) -> Path:
             q["deformables"] = {nombre: {"idx": np.asarray(t["idx"]).tolist(), "uv": np.asarray(t["uv"]).tolist(),
                                          "ojales": [list(map(int, o)) for o in t["ojales"]]}
                                 for nombre, t in p["deformables"].items()}
+        if p.get("cuerdas"):
+            q["cuerdas"] = {nombre: {"desde": int(c["desde"])} for nombre, c in p["cuerdas"].items()}
         info[n] = q
     (d / "cuadros.json").write_text(json.dumps(info, indent=1, ensure_ascii=False, default=str), encoding="utf-8")
     return d
@@ -218,7 +232,7 @@ def guardar(slug: str, ps: dict, destino: Path = DESTINO) -> Path:
 def cargar(slug: str, destino: Path = DESTINO) -> dict[str, dict]:
     """Las piezas de `guardar`, con los cuadros de vuelta en `X` y las telas en `deformables`, en el
     formato acordado con T22b (`idx` (m, 3) int32, `uv` (v, 2) float32, `pos` (cuadros, v, 3)
-    float32 y `ojales`)."""
+    float32 y `ojales`), y sus demás cuerdas en `cuerdas` (`desde` y `pos` (cuadros − desde, n, 3))."""
     d = destino / slug
     info = json.loads((d / "cuadros.json").read_text(encoding="utf-8"))
     with np.load(d / "cuadros.npz") as z:
@@ -228,6 +242,8 @@ def cargar(slug: str, destino: Path = DESTINO) -> dict[str, dict]:
                 t["idx"] = np.asarray(t["idx"], np.int32)
                 t["uv"] = np.asarray(t["uv"], np.float32)
                 t["pos"] = z[f"{n}-{nombre}-pos"]
+            for nombre, c in (p.get("cuerdas") or {}).items():
+                c["pos"] = z[f"{n}-cuerda-{nombre}"]
             if p.get("juntas"):
                 p["juntas"] = [{"nombre": nombre, "matriz": z[f"{n}-junta-{k}-matriz"],
                                 "atado": z[f"{n}-junta-{k}-atado"]} for k, nombre in enumerate(p["juntas"])]
@@ -323,20 +339,24 @@ def previa(modelo, nombre: str, p: dict, destino: Path, aviso=print) -> Path:
 # --------------------------------------------------------------------------
 PREVIA_PRACTICA = {"ancho": 960, "alto": 540, "fps": 30, "muestras": 16}
 ATAR_RAPIDO = 2        # el atado va a esta velocidad en la previa
+VIENTO_CERCA = (3.3, 8.9)   # s: lo que se mira el nudo de cerca con el viento, desde que empieza
 CAMBIO_CAMARA = 0.0    # s: lo que tarda la cámara en ir del nudo al toldo, y de vuelta (0: un corte;
                        # al ir de una a otra, la cámara pasaba por el toldo)
 
 
 def _camaras_practica(p: dict, orden: list[int], fps: int) -> np.ndarray:
     """De dónde mira la cámara y a qué en cada cuadro de la previa: de cerca al nudo y al tronco
-    mientras se ata, se tensa la cumbrera y se quita el apoyo; de lejos al toldo mientras se coloca,
-    se tensa y sopla el viento, con un paso suave de una a otra."""
+    mientras se ata, se peina, se tensa la cumbrera y se quita el apoyo; de lejos al toldo mientras se
+    coloca, se tensa y sopla el viento, y otra vez al nudo en el medio del viento (VIENTO_CERCA), con un
+    paso suave de una a otra."""
     from .practica import ARBOL_A, CUMBRERA_Z, TRONCO_Y
     a_nudo = np.array([ARBOL_A[0] + TRONCO_Y * 0.6, 0.0, CUMBRERA_Z])
     cerca = np.concatenate([a_nudo + np.array([22.0, -72.0, 88.0]), a_nudo])
     lejos = np.concatenate([np.array([-260.0, -1150.0, 430.0]), np.array([0.0, 0.0, 150.0])])
     f = p["fases"]
-    tramos_lejos = [(f["colocar el toldo"][0], f["quitar el apoyo"][0]), (f["viento"][0], len(p["X"]))]
+    v0 = f["viento"][0]
+    tramos_lejos = [(f["colocar el toldo"][0], v0 + int(60 * VIENTO_CERCA[0])),
+                    (v0 + int(60 * VIENTO_CERCA[1]), len(p["X"]))]
     paso = max(CAMBIO_CAMARA * 60, 1e-9)
 
     def peso(i):
@@ -363,29 +383,36 @@ def _orden_practica(p: dict, fps: int) -> list[int]:
 
 def previa_practica(p: dict, destino: Path, nombre: str = "aplicacion", aviso=print) -> Path:
     """La previa de «En la práctica» (render/blender/previa_practica.py), con el toldo: la cuerda,
-    el toldo, los troncos y el poste, con una cámara que va del nudo al toldo."""
+    la cumbrera, el toldo, las cuerdas de los lados, los troncos y el poste, con una cámara que va del
+    nudo al toldo."""
     from . import RAIZ, blender
-    from .practica import ARBOL_A, ARBOL_B, CUMBRERA_Z, RADIO_A
+    from .practica import ARBOL_A, ARBOL_B, CUMBRERA_Z, RADIO_A, RADIO_B
+    from .toldo import ARBOL_C, RADIO_C
     C = PREVIA_PRACTICA
     orden = _orden_practica(p, C["fps"])
     t = p["deformables"]["toldo"]
-    oj = [o[0] for o in t["ojales"]]
-    desde_lados = p["fases"]["tensar el toldo"][0]
-    lados = np.full((len(orden), 2, 3), np.nan, np.float32)
-    for k, i in enumerate(orden):
-        if i >= desde_lados:
-            lados[k] = np.asarray(t["pos"][i], float)[[oj[1], oj[3]]]
+
+    def en_cada(cuerda):
+        """Los puntos de la cuerda en cada cuadro de la previa, con NaN mientras el motor no la mueve."""
+        pos, desde = np.asarray(cuerda["pos"], np.float32), int(cuerda["desde"])
+        out = np.full((len(orden), *pos.shape[1:]), np.nan, np.float32)
+        for k, i in enumerate(orden):
+            if i >= desde:
+                out[k] = pos[i - desde]
+        return out
+
     salida = destino / f"{nombre}.mp4"
     destino.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="nudos-practica-") as tmp:
         tmp = Path(tmp)
         np.savez(tmp / "datos.npz", cuerda=np.asarray([p["X"][i] for i in orden], np.float32),
                  tela=np.asarray(t["pos"], np.float32)[orden], idx=np.asarray(t["idx"], np.int32),
-                 camara=_camaras_practica(p, orden, C["fps"]).astype(np.float32), lados=lados)
-        lote = {"datos": str(tmp / "datos.npz"), "b": [ARBOL_B[0], ARBOL_B[1], CUMBRERA_Z],
-                "poste_c": [[0.0, -430.0, 150.0], [30.0, 470.0, 170.0]],
-                "troncos": [[ARBOL_A[0], ARBOL_A[1], RADIO_A, 1200.0], [ARBOL_B[0], ARBOL_B[1], 21.9, 1200.0],
-                            [30.0, 470.0 + 15.0, 15.0, 1200.0], [0.0, -430.0 - 4.4, 4.4, 190.0]],
+                 camara=_camaras_practica(p, orden, C["fps"]).astype(np.float32),
+                 **{f"mas-{n}": en_cada(c) for n, c in p["cuerdas"].items()})
+        lote = {"datos": str(tmp / "datos.npz"), "b": [ARBOL_B[0] - RADIO_B, ARBOL_B[1], CUMBRERA_Z],
+                "cuerdas": sorted(p["cuerdas"]),
+                "troncos": [[ARBOL_A[0], ARBOL_A[1], RADIO_A, 1200.0], [ARBOL_B[0], ARBOL_B[1], RADIO_B, 1200.0],
+                            [float(ARBOL_C[0]), float(ARBOL_C[1]), RADIO_C, 1200.0], [0.0, -430.0, 4.375, 150.0]],
                 "ancho": C["ancho"], "alto": C["alto"], "muestras": C["muestras"], "salida": str(tmp)}
         (tmp / "lote.json").write_text(json.dumps(lote), encoding="utf-8")
         orden_b = [blender.ejecutable(), "--background", "--factory-startup", "--python-exit-code", "1",
