@@ -84,6 +84,8 @@ Gabriel lo revisó el 29: «el documento está bien». Lo que se agrega después
     - **Cuesta de 2,6 a 3,8 días más de render** para los 36, sobre unos 14: pasa de las dos semanas del 26, y lo aprobó sabiéndolo.
 - **Las previas de T22b (29):** la del amarre con la mesa no está aprobada. «el de la eslinga está bien».
 - **Los cortes entre el estudio y el campamento (29):** «Prefiero aclarar el campamento y ver cómo se ve». Primero unos cuadros clave, antes y después, sin volver a dibujar un video entero. Cambia también «En la práctica» del as de guía, que ya estaba aprobada: Gabriel decide viendo el antes y el después.
+- **El color del video (30):** «Con los luts, elijo A», a ciegas entre seis. Es Portra 400 en papel Endura, y va en la composición, sobre los cuadros ya dibujados. Se recomendaba ninguna. Con ella el corte al campamento baja un poco más que hoy (−40 y −61 de brillo; hoy, −39 y −56), así que el campamento aclarado se elige con la A puesta. En el repositorio y en los videos lleva un nombre propio.
+- **La sombra entre las cuerdas del visor (30):** «con N8ao elijo 1», a ciegas entre tres. Es la de hoy: n8ao no entra y el visor no cambia.
 - **Lo que puede esperar (29):** «está bien». La previa del as de guía, la utilería y lo pendiente de antes se quedan como están.
 - **La cola de T19** la corre Gabriel, de noche y en 4K a 60 fps, sin reescalar: una sola orden que se puede retomar (25).
 
@@ -105,6 +107,8 @@ Gabriel lo revisó el 29: «el documento está bien». Lo que se agrega después
 - **El motivo** de la serie va en celesta. Nada de campanas ni de timbres metálicos al empezar, ni la kalimba (26).
 - **Sin tics de los cruces** (26). El clic de la tarjeta, el golpe y el roce granular están aprobados (26).
 - **Lo que se apoya** en «En la práctica» (la olla o la taza en la madera) suena a madera: «Me gustó el sonido 2» (30), a ciegas entre cuatro. Es `madera`, la que solo lleva el golpe de la madera, sin peltre ni segundo toque.
+- **El ambiente de «En la práctica» (30),** a ciegas entre cinco: «Para el ruido ambiente me gustó 5 pero que sea sutil». Es el bosque con grillos y pájaros, en «más bajo» (−30 LUFS), y baja con la voz. Lo confirma en la próxima previa.
+- **El fogón (30):** «La fogata me gustó la Otra fogata, de noche y con el resto cualquiera». De los demás sueltos (el fogón que se apaga, el lago, el mosquetón, la bolsa y la tela) sirve cualquiera.
 - **Elige por oído,** en una página de escucha con opciones (26).
 
 ## Utilería y lugares

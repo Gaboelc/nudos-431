@@ -8,7 +8,7 @@ Ninguna entra al proyecto con la prueba: lo que se baja va en D:, en entornos ap
 
 ## Estado
 
-**Las páginas de LUTs, de n8ao y de los sonidos están listas y esperan a Gabriel** (30 nov). Falta la de los materiales y el pasto, que espera ventana de Blender. Lo que decidió Gabriel el 30 nov, y quién prueba cada cosa:
+**Las páginas de LUTs, de n8ao y de los sonidos están listas y esperan a Gabriel** (30 nov). La de los materiales y el pasto está preparada, sin dibujar: espera el sí de Gabriel a las descargas de ambientCG (133,8 MB) y una ventana de Blender de 45 min. Lo que decidió Gabriel el 30 nov, y quién prueba cada cosa:
 
 | Qué | Para qué | Licencia | Lo que se baja | Quién |
 |---|---|---|---|---|
@@ -34,7 +34,7 @@ Ninguna entra al proyecto con la prueba: lo que se baja va en D:, en entornos ap
 
 1. La página de LUTs: lista, espera a Gabriel.
 2. n8ao en el visor: la página está lista, espera a Gabriel.
-3. physically-based y ambientCG, con los nodos de Blender, en unos cuadros.
+3. physically-based y ambientCG, con los nodos de Blender, en unos cuadros: los guiones están listos en `D:\nudos\librerias\materiales`; faltan el sí a las descargas, la ventana y la página.
 4. Los sonidos de Sonniss: la página está lista, espera a Gabriel.
 5. Lo de la sesión del viento está en `tasks/t/viento.md`.
 
@@ -43,6 +43,7 @@ Ninguna entra al proyecto con la prueba: lo que se baja va en D:, en entornos ap
 - **LUTs:** qué letra le gusta más para todo el video, o «ninguna» o «da igual» (`lut.html`, a ciegas). Recomendación: ninguna, y aclarar el campamento con la exposición, porque ninguna arregla el corte y él ya eligió el color de la mesa, de los palos y de las lonas con AgX (`docs/decisiones.md`, «Video»: «Prefiero aclarar el campamento y ver cómo se ve», y los palos gris oscuro). Si le gusta una, va en la composición y no vuelve a dibujar nada.
 - **n8ao:** el 1, el 2, el 3 o «da igual» (`n8ao.html`, a ciegas). Recomendación: si le gusta el que es n8ao, que entre; si no nota la diferencia, quedarse como está. Pesa 110 KB más en un visor que se abre con un QR, y `docs/decisiones.md` dice que de las mejoras del render «solo entra lo que se nota» («Fichas y texto»).
 - **Sonidos:** un número y más bajo o más alto, o «sin ambiente», y cuáles de los sueltos sirven (`sonidos.html`). Sin recomendación de cuál: «Elige por oído» (`docs/decisiones.md`, «Voz y sonido»).
+- **ambientCG:** el sí a siete descargas, 133,8 MB en total (la tabla está en «Diseño», 3). Recomendación: las siete; y si prefiere menos, las tres del pasto y las hojas (27 MB), que son las que más cuadro ocupan. `docs/decisiones.md`, «Utilería y lugares»: cada descarga se le pide antes, y por la calidad van texturas de verdad.
 - Elegir los materiales y el pasto, cuando esté la página.
 
 ## Archivos y órdenes
@@ -53,6 +54,7 @@ Ninguna entra al proyecto con la prueba: lo que se baja va en D:, en entornos ap
 - Los LUTs: `D:\nudos\librerias\lut` (1,7 GB): `venv` (Python 3.12 y spectral_film_lut 0.19.2), `pip-cache` (252 MB, se puede borrar), `cubos` (los .cube de 65³), `guiones`, `trabajo` y `clave.json` (qué es cada letra). En orden, con el Python de `venv`: `generar.py` (los .cube), `cartas.py` (lo medido), y `pagina.py`; con el venv de A:, `hoy.py` (comprueba que la composición es la de la previa), `componer.py` y `corte.py`. Con `OPENBLAS_NUM_THREADS=1` y `NUMBA_NUM_THREADS=2`: unos 5 min en total, sin tarjeta.
 - n8ao: `D:\nudos\librerias\n8ao`: `paquete` (el de npm, comprobado con su hash), `sitio-hoy` y `sitio-n8ao` (copias de `build/sitio`), `pruebas` y `clave.json`. En orden, con el venv de A: `pruebas/armar.py`, `final.py` (imágenes y tiempos) y `pagina.py`.
 - Los sonidos: `D:\nudos\librerias\sonidos`: `medir.py`, `mezclar.py`, `sueltos.py`, `pagina.py` y `clave.json`. Leen `D:\nudos\sonidos\Sonniss`; `SONNISS` da otra ruta.
+- Los materiales y el pasto: `D:\nudos\librerias\materiales`: `lotes.py` (arma `trabajo/lote.json` desde `D:\nudos\rescate\utileria`, sin motor), `esparce.py` (dónde va cada copia, en numpy), `blender_prueba.py` (las seis variantes), `correr.sh rapido|entero|4k [variantes]`, `bajar.py --si <nombres>` (ambientCG, solo con el sí de Gabriel), `probar_sin_blender.py` y `pagina.py`. Lo de physically-based, en `D:\nudos\librerias\physically-based`.
 - La utilería: `nudos/utileria.py`, `render/blender/utileria.py` y `config/recursos.yaml`.
 
 ## Diseño
@@ -80,7 +82,51 @@ Si una entrara:
 
 ### 3. Los materiales y el pasto
 
-Los propone la sesión cuando llegue a ellos.
+**Qué se vio peor,** en los cuadros de T22c: el pasto, que se acaba a 1,4 m de cada foco y de ahí en adelante es foto estirada; las hojas secas, que son tiras planas; el poste con su corteza en manchas; la tabla de la repisa, y la tierra removida al pie de los postes.
+
+**ambientCG** (CC0 1.0, en 2K JPG). Ninguno está en `recursos/`, que solo tiene cosas de Poly Haven. Nada se bajó.
+
+| Archivo | Para qué | Lugar | Pesa | Enlace |
+|---|---|---|---|---|
+| `Foliage001_2K-JPG.zip` | briznas de pasto | el comedor y la cocina | 12,2 MB | https://ambientcg.com/a/Foliage001 |
+| `Foliage002_2K-JPG.zip` | espigas, entre el pasto | los dos | 9,2 MB | https://ambientcg.com/a/Foliage002 |
+| `LeafSet013_2K-JPG.zip` | hojas angostas, teñidas de secas | los dos | 5,6 MB | https://ambientcg.com/a/LeafSet013 |
+| `Rock061_2K-JPG.zip` | la piedra de las piedritas | los dos | 23,6 MB | https://ambientcg.com/a/Rock061 |
+| `Bark014_2K-JPG.zip` | la corteza de los postes | los dos | 29,8 MB | https://ambientcg.com/a/Bark014 |
+| `Ground103_2K-JPG.zip` | la tierra removida al pie de los postes | los dos | 33,8 MB | https://ambientcg.com/a/Ground103 |
+| `Wood096_2K-JPG.zip` | la tabla de la repisa | la cocina | 19,6 MB | https://ambientcg.com/a/Wood096 |
+
+- Son 133,8 MB para bajar; en disco, hasta el doble, porque se guardan el zip y los mapas que se usan. El pasto y las hojas son 27,0.
+- **Sin HDRI:** la luz es la de hoy, y cambiar el HDRI cambia todo lo que ya aprobó. El campamento aclarado va en su tarea.
+- **Lo que ya hay** y se sigue usando: `bark_bluegum` (los árboles), `leafy_grass` (la tierra), `grass_bermuda_01` (las matas), `book_pattern` (la lona) y `pot_enamel_01` (las ollas). De las descargas pensadas para los demás lugares (T22c), `rock_moss_set_01` y `bark_brown_02` podrían sobrar si estas gustan.
+- El color de `LeafSet013` y la dirección de la veta de `Wood096` se ajustan al verlos: la miniatura no alcanza para saberlo.
+
+**physically-based** (CC0, `materials.json`, 69 KB, 86 materiales). Sirve poco: no tiene madera, pasto, tela, tierra, corteza, piedra ni nailon.
+
+| Nuestro | Hoy | Medido | Qué cambia |
+|---|---|---|---|
+| El latón de los ojales | de (150, 120, 70) a (206, 176, 112), sin tinte de borde | (245, 228, 174), borde (0,995, 0,974, 0,747) | refleja 2,4 veces más que el medio de hoy, y 1,7 más que su parte clara; la aspereza baja de 0,26–0,51 a 0,22–0,42. La de la tabla es 0, un espejo: no sirve para un ojal usado |
+| El peltre de las tazas | (236, 234, 228), aspereza 0,16 y un barniz de 0,4 encima | porcelana (224, 224, 221), IOR 1,5 | un 10 % más oscuro, sin el barniz de más, y la aspereza a 0,10 |
+| El plástico del balde | el IOR por omisión, 1,5 | 1,492 (PP) | nada que se vea |
+| El acero de la anilla y del gancho (todavía no están en la utilería) | — | inoxidable (214, 209, 203), borde (0,804, 0,791, 0,714); hierro (192, 190, 187); aluminio (245, 246, 246) | para cuando se hagan |
+| El fogón, el agua y el vidrio (tampoco) | — | carbón (39, 39, 39) con aspereza 0,9; agua, IOR 1,3325; vidrio, IOR 1,52 | para cuando se hagan |
+
+Los colores van en sRGB. Entran en la prueba los dos primeros. Los de las fichas (`render/blender/escena.py`) no se tocan.
+
+**Esparcir con los nodos de geometría.** El lugar, el giro, el tamaño y la plantilla de cada copia salen de numpy con una semilla fija (`esparce.py`), y los nodos ponen una copia en cada punto, sin repetir mallas: el mismo pasto en todos los cuadros y en todas las llamadas a Blender.
+- El comedor, hasta 5,6 m: 8113 matas (hoy 2820), 1150 hojas (hoy, 962) y 583 piedritas. La cocina, hasta 3,6 m: 4683, 376 y 219. Cerca del foco, igual de espeso que hoy; más allá, ralo y en manchas; las hojas, más al pie de los árboles. Nada cae sobre los troncos ni los postes.
+- Cada mata toma el tono de la tierra del HDRI en su punto, con la calibración de `tierra`, para que no se vea pegada.
+- Va en dos versiones: sin bajar nada (las matas y las hojas de hoy, y piedras hechas en código) y con los atlas de ambientCG.
+
+**Los cuadros:** siete, en 1920 × 1080 y 32 muestras: el comedor de lejos, el árbol A, una esquina de la lona y el ojal; la mesa armada, la repisa y una junta. Seis variantes: hoy, los valores medidos, las fotos, lo esparcido sin bajar nada, lo esparcido con ambientCG y todo junto. Son 42 cuadros. Salen de los lotes rescatados de T22c, con los palos grises y el código de hoy: no corre el motor.
+
+**La ventana: 45 min** con la tarjeta, unos 5 GB. Calculado con lo que tardó T22c (8,6 s en armar el comedor y de 1,0 a 2,2 s por cuadro de 1080p), sin medir todavía:
+1. `correr.sh rapido` (640 × 360, 8 muestras), para arreglar lo que falle: unos 4 min cada vez. Es donde se va el tiempo, porque el guion no se ha corrido nunca dentro de Blender.
+2. `correr.sh entero`: unos 7 min las seis variantes, y 3 las tres que no piden descargas (hoy, medidos y esparcido).
+3. `correr.sh 4k`, un cuadro por lugar y variante, para saber cuánto más cuesta el video: unos 4 min.
+Si el sí a las descargas tarda, la mitad se puede hacer antes (`hoy,medidos,esparcido`).
+
+**Si algo entrara:** cambia `render/blender/utileria.py`, que está en la huella de «En la práctica» (`armado.CODIGO_PRACTICA`): los tres pilotos vuelven a dibujar esa parte, así que conviene que vaya en la misma corrida que lo demás que la cambia. Lo de ambientCG entra a `recursos/` y a `config/recursos.yaml`, como lo de Poly Haven.
 
 ### 4. Los sonidos
 

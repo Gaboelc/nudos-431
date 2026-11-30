@@ -1,12 +1,12 @@
 # Dónde estamos
 
-Al 30 nov de 2026, 1:25. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 30 nov de 2026, 1:39. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. El motor (T21e), la utilería (T22c) y el video (T22b) tienen hecho el as de guía, y falta la eslinga y el amarre; todo lo aprobado está en `main`.
 
 - **`main`:** T22b integrada el 29 nov (cc842eb), con la suite entera pasando (1148 pruebas, en 2 min 59 s), y los archivos de `tasks/` separados encima.
 - **El sitio:** publicado desde b954e11 (`gh-pages` 1d24562), con los 36 nudos. Desde entonces no cambió nada que mueva las fichas.
-- **Por integrar, todo junto:** `claude/mas-presencia-codigo` (1eb4fcb), y las ramas de T21e y del viento, que siguen.
+- **Por integrar, todo junto,** en este orden: `claude/t21e-codigo` (29bc2b8), la del viento, `claude/mas-presencia-codigo` (1a6ce35), `claude/t22c-cocina` (fadd0ef) y las dos que se abrieron el 30 (los errores en el video, y el color con el ambiente).
 
 ## Las fases
 
@@ -32,14 +32,15 @@ T21e, el amarre flojo, «más presencia» y el viento entran a `main` en una sol
 
 | Frente | Archivo | Sesión | Lo que lo bloquea |
 |---|---|---|---|
-| El motor: la repisa, el error de la eslinga y los cuerpos | `tasks/t/t21e.md` | Abierta: programa, sin corridas largas | El motor, que hoy usa el viento. A `main` entra en una sola corrida |
-| El amarre flojo, el error más común de los cuatro amarres | `tasks/t/amarre-flojo.md` | En la sesión de T21e, después del error de la eslinga | Después, que Gabriel vea el antes y el después de las fichas |
-| «En la práctica» con más presencia | `tasks/t/practica.md` | Terminada, en `claude/mas-presencia-codigo` (1eb4fcb), con el orden para integrar | La integración, junto con T21e, el viento y el amarre flojo |
+| El motor: la repisa, el error de la eslinga y los cuerpos | `tasks/t/t21e.md` | Programado entero, en `claude/t21e-codigo` (29bc2b8) | La ventana del motor (unos 75 min) y después la de Blender, cuando el viento suelte la máquina. A `main` entra en una sola corrida |
+| El amarre flojo, el error más común de los cuatro amarres | `tasks/t/amarre-flojo.md` | Programado en la sesión de T21e; falta atarlo | La misma ventana. Después, que Gabriel vea el antes y el después de las fichas |
+| «En la práctica» con más presencia | `tasks/t/practica.md` | Terminada, en `claude/mas-presencia-codigo` (1a6ce35), con el orden para integrar | La integración, junto con T21e, el viento y el amarre flojo |
 | El viento en el motor | `tasks/t/viento.md` | Abierta: usa el motor mientras T21e solo diseña | Que Gabriel vea las pruebas y apruebe el diseño |
-| Pruebas de librerías | `tasks/t/librerias.md` | Liviana: las páginas de LUTs, n8ao y sonidos, listas | Que Gabriel elija; los materiales y el pasto esperan una ventana de la tarjeta |
+| El color del video y el ambiente | `tasks/t/librerias.md` | En la sesión de librerías, sin tarjeta | Nada |
+| Pruebas de librerías: los materiales y el pasto | `tasks/t/librerias.md` | Preparada, sin Blender | Las descargas de ambientCG y una ventana de Blender de 45 min |
 | El campamento aclarado: los cuadros | `tasks/t/campamento.md` | Poco render, por abrir | Se abre cuando el viento suelte la tarjeta |
-| El video completo | `tasks/t/t22b.md` | — | Espera a los tres de arriba |
-| La utilería: la repisa y la mesa en la cocina | `tasks/t/t22c.md` | En la sesión de «más presencia» | Nada |
+| El video completo: los errores con sus cuerpos | `tasks/t/t22b.md` (punto 2) | En la sesión de «más presencia», sin tarjeta | La previa espera a los de arriba |
+| La utilería: la repisa y la mesa en la cocina | `tasks/t/t22c.md` | Terminada, en `claude/t22c-cocina` (fadd0ef), sin dibujar | La integración, después de T21e |
 | Los 36 a la vez | `tasks/t/t19.md` | — | Espera a los pilotos en 4K |
 | La cabeza de turco | `tasks/t/t8.md` | — | Gabriel la deja para el final |
 | El libro | `tasks/t/fase-6.md` | — | Espera a la fase 5 |
@@ -48,20 +49,20 @@ T21e, el amarre flojo, «más presencia» y el viento entran a `main` en una sol
 
 | Sesión | Qué hace | Tipo | Id |
 |---|---|---|---|
-| «En la práctica» con más presencia | Terminó lo suyo (1eb4fcb); sigue la repisa y la mesa en la cocina de T22c, sin tarjeta | Liviana | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
-| Pruebas de librerías | Entregó tres páginas; prepara los materiales y el pasto, sin Blender | Liviana (la tercera, con permiso del 30 nov) | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
+| «En la práctica» con más presencia | Terminó la cocina de T22c (fadd0ef); sigue con los errores de T21e en el video, sin tarjeta | Liviana | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
+| Pruebas de librerías | Programa el color A y el ambiente, sin tarjeta; los materiales esperan ventana | Liviana (la tercera, con permiso del 30 nov) | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
 | El viento en el motor | El diseño, con pruebas que se ven, y se detiene | Pesada por ahora | local_2c11faa2-a1b5-4667-94e6-8d0828f0c815 |
-| T21e: la repisa, el error de la eslinga y los cuerpos | Programa lo aprobado, sin corridas largas del motor | Espera la máquina | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
+| T21e: la repisa, el error de la eslinga y los cuerpos | Terminó el código (29bc2b8); espera la ventana del motor | Espera la máquina | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
 
 La gestora: la que abrió Gabriel el 29 nov, 22:30.
 
 ## La fila de Gabriel (los primeros)
 
-1. El color del video: una letra, «ninguna» o «da igual» (`lut.html`).
-2. La sombra entre las cuerdas del visor: 1, 2, 3 o «da igual» (`n8ao.html`).
-3. El ambiente del campamento: un número, o «sin ambiente» (`sonidos.html`).
+1. Las siete descargas de ambientCG (133,8 MB).
+2. Tres comienzos de la voz (diagonal, redondo y trípode).
+3. Si la repisa sale de fondo en la escena de la mesa.
 
-Las tres páginas están en `D:\nudos\librerias\paginas` y no detienen a nadie. La fila entera está en `tasks/gabriel.md`.
+Ninguna detiene a una sesión. La fila entera está en `tasks/gabriel.md`.
 
 ## La mudanza a D:
 
