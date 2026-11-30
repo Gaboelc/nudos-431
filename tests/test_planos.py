@@ -384,6 +384,8 @@ def test_de_lejos_la_repisa_se_ve_entera_y_sin_la_mesa():
         assert dentro(p), p
     mesa = _aro(0.0) + _aro(36.6) + [(8.0, -30.0, 140.9)] + [(x, y, 102.0) for x in (-69, 69) for y in (-44, 44)]
     mesa += [(x, y, 92.0) for x in (-60, 60) for y in (-58, 58)] + [(x, y, 110.0) for x, y in ((-28, -2), (24, 12))]
+    # También las asas de la grande, hacia 105° (T22c), a 36,5 d de su centro.
+    mesa += [(8.0 + s * 37.0 * np.cos(np.radians(105)), -30.0 + s * 37.0 * np.sin(np.radians(105)), z) for s in (-1, 1) for z in (115.0, 125.0)]
     assert not any(dentro(p) for p in mesa)
 
 
