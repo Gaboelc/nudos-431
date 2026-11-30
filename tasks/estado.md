@@ -51,13 +51,11 @@ La gestora: la que abrió Gabriel el 29 nov, 22:30.
 
 ## La fila de Gabriel (los primeros)
 
-1. Cambiar la ubicación de los worktrees a `D:
-udos\worktrees` (Settings → Claude Code).
+1. Cambiar la ubicación de los worktrees a `D:\nudos\worktrees` (Settings → Claude Code).
 2. Mirar si Google Drive está encendido: sin él, `entradas/` no se respalda.
 
 Cuando estén: el diseño de «más presencia», el de T21e, el del amarre flojo y los cuadros del campamento aclarado. La fila entera está en `tasks/gabriel.md`.
 
 ## La mudanza a D:
 
-`build/` ya está en `D:
-udosuild`, con un enlace en A:. El venv se mueve cuando las sesiones se detengan. `.git`, `entradas/`, `recursos/` y `revision/` se quedan en A: (`docs/entorno.md`, «Google Drive»).
+`build/` ya está en `D:\nudos\build`, con un enlace en A:. El venv se mueve cuando las sesiones se detengan. `.git`, `entradas/`, `recursos/` y `revision/` se quedan en A: (`docs/entorno.md`, «Google Drive»).

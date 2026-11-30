@@ -4,8 +4,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-1. **Cambiar dónde crea la app los worktrees:** en la app, Settings → Claude Code, la ubicación de los worktrees, a `D:
-udos\worktrees`. La gestora no puede cambiarlo.
+1. **Cambiar dónde crea la app los worktrees:** en la app, Settings → Claude Code, la ubicación de los worktrees, a `D:\nudos\worktrees`. La gestora no puede cambiarlo.
    - Destraba: que las sesiones nuevas trabajen fuera de Drive. Las que ya corren se quedan donde están hasta que se archiven.
 2. **Mirar si Google Drive está encendido:** la gestora no lo vio corriendo el 29 nov, 23:18. Mientras esté apagado, `entradas/` (las fotos y la muestra de la voz) no se respalda.
 
