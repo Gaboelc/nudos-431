@@ -6,7 +6,7 @@ Al 30 nov de 2026, 1:40. Lo edita solo la gestora, y al cerrar lo pone al día, 
 
 - **`main`:** T22b integrada el 29 nov (cc842eb), con la suite entera pasando (1148 pruebas, en 2 min 59 s), y los archivos de `tasks/` separados encima.
 - **El sitio:** publicado desde b954e11 (`gh-pages` 1d24562), con los 36 nudos. Desde entonces no cambió nada que mueva las fichas.
-- **Por integrar, todo junto,** en este orden: `claude/t21e-codigo` (29bc2b8), la del viento, `claude/mas-presencia-codigo` (1a6ce35), `claude/t22c-cocina` (fadd0ef) y las dos que se abrieron el 30 (los errores en el video, y el color con el ambiente).
+- **Por integrar, todo junto,** en este orden: `claude/t21e-codigo` (9e17ec5), la del viento, `claude/mas-presencia-codigo` (1a6ce35), `claude/t22c-cocina` (fadd0ef) y las dos que se abrieron el 30 (los errores en el video, y el color con el ambiente).
 
 ## Las fases
 
@@ -32,7 +32,7 @@ T21e, el amarre flojo, «más presencia» y el viento entran a `main` en una sol
 
 | Frente | Archivo | Sesión | Lo que lo bloquea |
 |---|---|---|---|
-| El motor: la repisa, el error de la eslinga y los cuerpos | `tasks/t/t21e.md` | Programado entero, en `claude/t21e-codigo` (29bc2b8) | La ventana del motor (unos 75 min) y después la de Blender, cuando el viento suelte la máquina. A `main` entra en una sola corrida |
+| El motor: la repisa, el error de la eslinga y los cuerpos | `tasks/t/t21e.md` | Programado entero, en `claude/t21e-codigo` (9e17ec5) | La ventana del motor (unos 75 min) y después la de Blender, cuando el viento suelte la máquina. A `main` entra en una sola corrida |
 | El amarre flojo, el error más común de los cuatro amarres | `tasks/t/amarre-flojo.md` | Programado en la sesión de T21e; falta atarlo | La misma ventana. Después, que Gabriel vea el antes y el después de las fichas |
 | «En la práctica» con más presencia | `tasks/t/practica.md` | Terminada, en `claude/mas-presencia-codigo` (1a6ce35), con el orden para integrar | La integración, junto con T21e, el viento y el amarre flojo |
 | El viento en el motor | `tasks/t/viento.md` | Abierta: usa el motor mientras T21e solo diseña | Que Gabriel vea las pruebas y apruebe el diseño |
@@ -52,7 +52,7 @@ T21e, el amarre flojo, «más presencia» y el viento entran a `main` en una sol
 | «En la práctica» con más presencia | Terminó la cocina de T22c (fadd0ef); sigue con los errores de T21e en el video, sin tarjeta | Liviana | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
 | Pruebas de librerías | Programa el color A y el ambiente, sin tarjeta; los materiales esperan ventana | Liviana (la tercera, con permiso del 30 nov) | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
 | El viento en el motor | El diseño, con pruebas que se ven, y se detiene | Pesada por ahora | local_2c11faa2-a1b5-4667-94e6-8d0828f0c815 |
-| T21e: la repisa, el error de la eslinga y los cuerpos | Terminó el código (29bc2b8); espera la ventana del motor | Espera la máquina | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
+| T21e: la repisa, el error de la eslinga y los cuerpos | Terminó el código (9e17ec5); espera la ventana del motor | Espera la máquina | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
 
 La gestora: la que abrió Gabriel el 29 nov, 22:30.
 
