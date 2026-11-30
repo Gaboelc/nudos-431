@@ -204,6 +204,7 @@ def test_la_olla_grande_va_de_ultima():
     from types import SimpleNamespace
     cocina = U.lugar("cocina")
     grande = U.olla("olla-grande", (0.0, -10.0, 93.75), 25.0, 24.0)
-    k = next(i for i, o in enumerate(cocina.objetos) if o.nombre == "olla-1")
-    otra = SimpleNamespace(objetos=[*cocina.objetos[:k], grande, *cocina.objetos[k:]])
+    objetos = [o for o in cocina.objetos if o.nombre != "olla-4"]     # la de la cocina, si ya la trae
+    k = next(i for i, o in enumerate(objetos) if o.nombre == "olla-1")
+    otra = SimpleNamespace(objetos=[*objetos[:k], grande, *objetos[k:]])
     assert P.cosas_de_la_mesa(otra) == ["olla-1", "olla-2", "taza-1", "olla-grande"]
