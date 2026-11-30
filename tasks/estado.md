@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 30 nov de 2026, 1:00. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 30 nov de 2026, 1:05. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. El motor (T21e), la utilería (T22c) y el video (T22b) tienen hecho el as de guía, y falta la eslinga y el amarre; todo lo aprobado está en `main`.
 
@@ -36,7 +36,7 @@ T21e, el amarre flojo, «más presencia» y el viento entran a `main` en una sol
 | El amarre flojo, el error más común de los cuatro amarres | `tasks/t/amarre-flojo.md` | En la sesión de T21e, después del error de la eslinga | Después, que Gabriel vea el antes y el después de las fichas |
 | «En la práctica» con más presencia | `tasks/t/practica.md` | Liviana, abierta. El código está en `claude/mas-presencia-codigo` (bff3231), revisado | Nada; a `main` entra junto con T21e, el viento y el amarre flojo |
 | El viento en el motor | `tasks/t/viento.md` | Abierta: usa el motor mientras T21e solo diseña | Que Gabriel vea las pruebas y apruebe el diseño |
-| Pruebas de librerías | `tasks/t/librerias.md` | Liviana, abierta | Nada; lo de Blender espera una ventana de la tarjeta, y Sonniss, a que Gabriel lo baje |
+| Pruebas de librerías | `tasks/t/librerias.md` | Liviana, abierta | Nada; lo de Blender espera una ventana de la tarjeta, y los sonidos de Sonniss ya están |
 | El campamento aclarado: los cuadros | `tasks/t/campamento.md` | Poco render, por abrir | Se abre cuando el viento suelte la tarjeta |
 | El video completo | `tasks/t/t22b.md` | — | Espera a los tres de arriba |
 | La utilería | `tasks/t/t22c.md` | — | Espera la repisa de T21e |
@@ -57,7 +57,7 @@ La gestora: la que abrió Gabriel el 29 nov, 22:30.
 
 ## La fila de Gabriel (los primeros)
 
-1. Bajar el paquete de Sonniss (7,47 GB) a `D:\nudos\sonidos`, y aceptar su licencia.
+1. Los sonidos de Sonniss: ¿se quedan en `sonido/Sonniss/`, dentro del repositorio, o se mueven a D:?
 
 Cuando estén: las pruebas del viento, las páginas de las librerías, las fichas que cambian (antes y después), las previas de T21e y los cuadros del campamento aclarado. La fila entera está en `tasks/gabriel.md`.
 

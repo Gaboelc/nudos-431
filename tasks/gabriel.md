@@ -4,9 +4,8 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-1. **Bajar el paquete de Sonniss** (GDC 2026, 7,47 GB, de sonniss.com) a `D:\nudos\sonidos`, y aceptar su licencia.
-   - Dónde: `tasks/t/librerias.md`.
-   - Destraba: la página de sonidos grabados (el ambiente del campamento, el fogón y el mosquetón). No detiene nada más.
+1. **Los sonidos de Sonniss:** ¿se quedan en `sonido/Sonniss/`, o se mueven a D:? Se recomienda moverlos, porque esa carpeta está dentro del repositorio público. Y ¿se borra la copia a medias que dejó la gestora en `D:\nudos\sonidos\sonniss-gdc-2026` (2,6 GB)?
+   - Destraba: nada. Hoy git ya la ignora en esta computadora.
 
 ## Cuando estén
 

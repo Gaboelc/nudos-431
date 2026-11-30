@@ -39,7 +39,6 @@ Sin empezar. Lo que decidió Gabriel el 30 nov, y quién prueba cada cosa:
 
 ## Qué espera a Gabriel
 
-- Bajar el paquete de Sonniss (GDC 2026, 7,47 GB) a `D:\nudos\sonidos`, y aceptar su licencia.
 - Elegir, cuando estén las páginas.
 
 ## Archivos y órdenes
@@ -54,5 +53,7 @@ Sin empezar. Lo que decidió Gabriel el 30 nov, y quién prueba cada cosa:
 Lo propone la sesión.
 
 ## Lo medido
+
+**Los sonidos de Sonniss** los bajó Gabriel el 30 nov, a `sonido/Sonniss/` de A: (347 WAV, 7,5 GB). Está dentro del repositorio, que es público: va excluida en `.git/info/exclude`. La licencia (`License - GDC Game Audio.pdf`, ahí mismo) deja usarlos y modificarlos en videos, también comerciales, sin dar crédito; no deja venderlos tal como vienen, no da permiso de redistribuirlos y prohíbe usarlos para entrenar o desarrollar inteligencia artificial. No se pasan por ningún modelo.
 
 La lista de Sonniss (347 sonidos, 122 colecciones), leída el 30 nov: sirven unos 10 o 12. Viento en árboles y en pasto, pájaros de bosque, fogata (3), agua de lago, mosquetón con cuerda de escalar (2), una bolsa de lona y movimiento de tela (2). No trae lona batiendo con el viento ni cuerda que cruje.
