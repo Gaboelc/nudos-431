@@ -96,7 +96,7 @@ Si una entrara:
 | `Ground103_2K-JPG.zip` | la tierra removida al pie de los postes | los dos | 33,8 MB | https://ambientcg.com/a/Ground103 |
 | `Wood096_2K-JPG.zip` | la tabla de la repisa | la cocina | 19,6 MB | https://ambientcg.com/a/Wood096 |
 
-- Son 133,8 MB (140 con los mapas ya sacados, en disco). El pasto y las hojas son 27,0.
+- Son 133,8 MB para bajar; en disco, hasta el doble, porque se guardan el zip y los mapas que se usan. El pasto y las hojas son 27,0.
 - **Sin HDRI:** la luz es la de hoy, y cambiar el HDRI cambia todo lo que ya aprobó. El campamento aclarado va en su tarea.
 - **Lo que ya hay** y se sigue usando: `bark_bluegum` (los árboles), `leafy_grass` (la tierra), `grass_bermuda_01` (las matas), `book_pattern` (la lona) y `pot_enamel_01` (las ollas). De las descargas pensadas para los demás lugares (T22c), `rock_moss_set_01` y `bark_brown_02` podrían sobrar si estas gustan.
 - El color de `LeafSet013` y la dirección de la veta de `Wood096` se ajustan al verlos: la miniatura no alcanza para saberlo.
