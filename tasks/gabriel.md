@@ -4,9 +4,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-1. **La cámara lenta de la eslinga:** al zafarse la cuerda, la tabla cae en 0,17 s y no se alcanza a ver. Desde poco antes hasta el golpe va a 0,4 veces (unos 0,7 s). El video no tenía cámara lenta. ¿Se queda?
-   - Recomendación: sí, y lo confirmas en la previa. No hay una decisión tuya sobre la cámara lenta; lo más cercano es lo que dijiste de «En la práctica»: «pasa muy rápido, me gustaría que dure un poco más» (29 nov). Es un número, y cambiarlo no vuelve a atar nada.
-   - Destraba: nada. Se ve en la previa de la eslinga.
+Nada por ahora.
 
 ## Cuando estén
 

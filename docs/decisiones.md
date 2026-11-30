@@ -146,6 +146,7 @@ Gabriel lo revisó el 29: «el documento está bien». Lo que se agrega después
   - con el seno por debajo: «Giró y se zafó». Las tres fotos `seno-por-debajo` muestran la bien hecha, y Gabriel lo confirmó: «Las fotos son de otra». La que giró y se zafó sí tenía el error, así que su falla queda comprobada, y el trazado de `error.terminado` sale de la ficha;
   - las piezas de T21e, vistas en sus previas, están bien: la repisa, las fallas de la eslinga, el amarre flojo y la mesa con sus ollas. «Sí a las seis» (30);
   - en la ficha y en la voz, «gira y se zafa» en vez de «se voltea», y el video corta cuando la tabla toca la mesa: «Sí a las seis» (30);
+  - la caída, al zafarse la cuerda, va sin cámara lenta: «No, a velocidad real» (30). Se recomendaba a 0,4 veces;
   - la repisa va como está, con la cuerda que trabaja (la tabla baja 0,9 d), y no apretada antes con 40 N: «Sí a las seis» (30);
   - «Sola falla, lejos no»: con una sola eslinga la tabla «Se inclinó», así que el texto que dice que se voltea se corrige. `lejos` sale de la ficha, de la voz y del video: «Sí, todo».
 - **El viento (29):** «me encantó la idea del viento, quiero meterle esfuerzo a eso en el motor, que quede muy bien». Tiene su propia tarea (`tasks/t/viento.md`). Entra a `main` en una sola corrida con T21e, el amarre flojo y «más presencia», aunque los haga esperar: se le propuso separarlo, y eligió «No, todo junto» (29).

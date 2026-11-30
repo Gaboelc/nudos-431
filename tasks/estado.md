@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 30 nov de 2026, 4:14. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 30 nov de 2026, 4:21. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. El motor (T21e), la utilería (T22c) y el video (T22b) tienen hecho el as de guía, y falta la eslinga y el amarre; todo lo aprobado está en `main`.
 
@@ -61,9 +61,7 @@ La gestora: la que abrió Gabriel el 29 nov, 22:30.
 
 ## La fila de Gabriel (los primeros)
 
-1. La cámara lenta de la eslinga al zafarse: ¿se queda?
-
-Cuando estén: los doce cuadros del campamento, los materiales y el pasto, las cinco fichas otra vez (con la pregunta del filtro 1), el motor del viento y la comparación con las tres librerías. La fila entera está en `tasks/gabriel.md`.
+Nada por ahora. Cuando estén: los doce cuadros del campamento, los materiales y el pasto, las cinco fichas otra vez (con la pregunta del filtro 1), el motor del viento y la comparación con las tres librerías. La fila entera está en `tasks/gabriel.md`.
 
 ## La mudanza a D:
 
