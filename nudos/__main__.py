@@ -458,6 +458,11 @@ def _calidad(slugs) -> int:
               f"  el paso a paso con la voz: {pv['segundos']} s, aceleración p99 {pv['aceleracion']['p99']} y máx "
               f"{pv['aceleracion']['max']} d/s²; {pv['brincos']} brincos, {pv['picos']} picos, "
               f"{pv['temblores']} temblores")
+        for e in (v.get("errores") or {}).values():
+            if e.get("fuera"):
+                f = e["fuera"]
+                print(f"  fuera de la cuenta, desde los {f['desde']} s ({f['cuadros']} cuadros): {f['brincos']} brincos, "
+                      f"aceleración máx {f['aceleracion']['max']} d/s². Es {f['razon']}")
     print(f"Medidas en {destino.relative_to(RAIZ)}")
     return 0
 
