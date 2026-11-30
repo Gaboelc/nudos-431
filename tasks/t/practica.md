@@ -716,9 +716,9 @@ Once nudos: los tres que unen dos puntas (el rizo, el pescador y el pescador dob
 - **La prueba que se ve:** la linterna queda colgando de los dos extremos y el cordón se tensa (de medio plano, 3 s), y la presilla no baja por el palo (de cerca, 4 s, y 2 a 3 s sin voz). Sin viento. Tiran los dos extremos a la vez: su ficha dice que si tira solo el firme, se puede correr.
 - **De dónde sale el porqué:** las dos vueltas, el firme y el chicote juntos por el medio, y que al tirar de los dos a la vez aprietan, de su `verificacion`.
 
-### La tercera tanda de los 33 (borrador, espera a Gabriel)
+### La tercera tanda de los 33 (aprobada el 30 nov)
 
-Los once que quedaban, y con ellos se acaban los textos: los cuatro del comedor, la tienda y el asta que se tensan (el prusik, el tensor, el tensor ajustable y la vuelta de cornamusa), la eslinga de barril, los amarres redondo, diagonal y trípode, el refuerzo de cabo, el adujado y el puño de mono. Ninguna especificación cambió.
+Los once que quedaban, y con ellos se acaban los textos: los cuatro del comedor, la tienda y el asta que se tensan (el prusik, el tensor, el tensor ajustable y la vuelta de cornamusa), la eslinga de barril, los amarres redondo, diagonal y trípode, el refuerzo de cabo, el adujado y el puño de mono. Gabriel la aprobó con una frase cambiada («Sí, con la frase»): `hace` del prusik, que iba al revés («…y de los tramos del anillo tira la esquina»). Los textos están solo aquí, como los de las otras dos.
 - **Lo aprobado sigue,** palabra por palabra. El tensor ajustable y la vuelta de cornamusa son los dos ejemplos de la regla, aprobados con el diseño (29 nov): van tal cual, y no hay nada que revisar en ellos.
 - **Los tres amarres** explican qué aprieta (los ahorcados, sobre las vueltas) y que la cuerda va tensa, que es lo que falta en su nuevo error, el amarre flojo (T21e). En el trípode, las vueltas van firmes, sin exagerar, para que se pueda abrir. Podrían nombrar a la gente, pero ninguno lo necesita, y ninguno la muestra.
 - **Leídos de corrido,** por los «la», «lo», «uno» y «otro» que quedan lejos, y por las palabras que se repiten: en ninguna idea una misma palabra suena más de dos veces (se contó).
@@ -734,12 +734,12 @@ Los once que quedaban, y con ellos se acaban los textos: los cuatro del comedor,
 
 #### 1. Prusik, en el comedor (`esquina-en-la-cumbrera`), con viento
 
-«La esquina del toldo». La voz dura 34,1 s, y la escena, unos 43. El reel, unos 55 s, con el porqué.
+«La esquina del toldo». La voz dura 34,2 s, y la escena, unos 43. El reel, unos 55 s, con el porqué.
 
 | Idea | Lo que dice | Dura |
 |---|---|---|
 | para | «El prusik se corre por la cuerda cuando está suelto, y con carga se aprieta y no se mueve: con él ajustas la esquina del toldo en la cumbrera.» | 7,9 s |
-| hace | «El anillo de cordino agarra la cumbrera, que es más gruesa, y de los tramos del anillo tira la esquina.» | 6,3 s |
+| hace | «El anillo de cordino agarra la cumbrera, que es más gruesa, y la esquina tira de los dos tramos del anillo.» | 6,4 s |
 | por qué | «El cordino abraza la cumbrera con tres vueltas arriba y tres abajo, y los tramos salen del medio. Al tirar de los tramos, las vueltas se aprietan contra la cuerda, y el nudo no se corre.» | 9,8 s |
 | uso | «Sopla el viento, la esquina del toldo tira del anillo, y el prusik no se mueve de su lugar.» | 5,6 s |
 | cierre | «Para cambiarlo de lugar, quítale la carga y vuelve a correrlo.» | 4,3 s |
