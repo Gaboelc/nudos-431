@@ -53,9 +53,24 @@ video:
   aplicacion:
     escena: cuerda-en-el-gancho
     titulo: La cuerda del almacén
-    voz: >-
-      Con el adujado guardas la cuerda sin que se enrede, y cuando la necesitas, la sueltas
-      rápido.
+    voz:
+      - idea: para
+        dice: >-
+          Con el adujado guardas la cuerda sin que se enrede, y cuando la necesitas, la sueltas
+          rápido.
+      - idea: hace
+        dice: >-
+          La cuerda queda recogida, apretada por la mitad y lista para colgar del gancho.
+      - idea: por-que
+        dice: >-
+          Cada seno tuerce un poco la cuerda. Por eso van alternados, uno por encima del extremo y
+          el siguiente por debajo: lo que tuerce el primero, lo quita el segundo.
+      - idea: uso
+        dice: >-
+          Sacas el seno de la punta, deshaces las vueltas, y la cuerda cae y sale sin enredarse.
+      - idea: cierre
+        dice: >-
+          Guárdala seca: si está mojada, déjala secar suelta.
   cierre: >-
     Ya sabes hacer el adujado. Y si la punta de tu cuerda se deshilacha, el que sigue es el
     refuerzo de cabo.

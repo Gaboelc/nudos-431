@@ -70,9 +70,23 @@ video:
   aplicacion:
     escena: viento-roto
     titulo: Un viento roto
-    voz: >-
-      Si se rompe un viento de la tienda de campaña, unes las dos partes con un pescador. En
-      cuerdas delgadas o resbalosas, donde un rizo se soltaría, el pescador aguanta.
+    voz:
+      - idea: para
+        dice: >-
+          Si se rompe un viento de la tienda de campaña, unes las dos partes con un pescador.
+      - idea: hace
+        dice: >-
+          Cada parte lleva un nudo simple que abraza a la otra parte, y los dos nudos quedan juntos.
+      - idea: por-que
+        dice: >-
+          Al tirar de los dos firmes, los nudos se corren hasta toparse y se traban. Con los nudos
+          trabados, las cuerdas ya no se separan.
+      - idea: uso
+        dice: >-
+          Llega una ráfaga, la tienda tira de la cuerda, y la unión no se suelta.
+      - idea: cierre
+        dice: >-
+          En cuerdas delgadas o resbalosas, donde un rizo se soltaría, el pescador aguanta.
   # La ficha no tiene «seguridad»: va su precaución sobre las cuerdas resbalosas, como en el amarre cuadrado.
   seguridad: >-
     Un cuidado: con cuerdas muy resbalosas, como las de nailon liso, el pescador se puede

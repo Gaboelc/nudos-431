@@ -60,9 +60,25 @@ video:
   aplicacion:
     escena: rama-alta
     titulo: Por encima de una rama
-    voz: >-
-      El peso del puño de mono lleva la cuerda más lejos: con él la lanzas por encima de una
-      rama alta.
+    voz:
+      - idea: para
+        dice: >-
+          El peso del puño de mono lleva la cuerda más lejos: con él la lanzas por encima de una
+          rama alta.
+      - idea: hace
+        dice: >-
+          El puño va en la punta de la cuerda, y al lanzarlo, la cuerda sale detrás.
+      - idea: por-que
+        dice: >-
+          Son tres juegos de vueltas, que se sujetan entre ellos. Se aprietan de a poco, desde el
+          centro hasta el firme, y el puño queda redondo y duro, con algo de peso.
+      - idea: uso
+        dice: >-
+          El puño pasa por encima de la rama, baja del otro lado con su propio peso, y la cuerda
+          queda colgada.
+      - idea: cierre
+        dice: >-
+          Un cuidado: no le metas una piedra ni nada pesado.
   # La ficha no tiene «seguridad»: van sus precauciones sobre lanzarlo, como en el amarre cuadrado.
   seguridad: >-
     Un cuidado: no le metas una piedra ni nada pesado para lanzarlo más lejos, porque un puño

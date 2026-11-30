@@ -69,9 +69,25 @@ video:
   aplicacion:
     escena: tripode-del-fogon
     titulo: El trípode del fogón
-    voz: >-
-      Con el amarre trípode unes tres palos por una punta y los paras abiertos: es la base de un
-      fogón, y de arriba puedes colgar la olla.
+    voz:
+      - idea: para
+        dice: >-
+          Con el amarre trípode unes tres palos por una punta y los paras abiertos: es la base de un
+          fogón, y de arriba puedes colgar la olla.
+      - idea: hace
+        dice: >-
+          El amarre sujeta los tres palos por arriba y deja que las patas se abran abajo.
+      - idea: por-que
+        dice: >-
+          Las vueltas van firmes, sin exagerar, para que el trípode se pueda abrir. Lo que aprieta
+          son los ahorcados, en cada hueco entre dos palos: si tiras fuerte al ahorcar, las patas no
+          resbalan.
+      - idea: uso
+        dice: >-
+          La olla se llena, el peso empuja las patas hacia afuera, y el amarre no cede.
+      - idea: cierre
+        dice: >-
+          Con las patas abiertas, el trípode se para solo.
   # La ficha no tiene «seguridad»: van sus dos primeras precauciones, como en el amarre cuadrado.
   seguridad: >-
     Antes de cargarlo, o de subirte a lo que sostiene, revisa el amarre, y que las patas apoyen

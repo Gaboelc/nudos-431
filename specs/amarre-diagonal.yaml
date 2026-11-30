@@ -78,9 +78,26 @@ video:
     titulo: Las patas de la mesa
     # La de «En la práctica», en dos oraciones y con el amarre primero: el reel dice solo la primera,
     # y con la frase entera duraba unos 65 s. Gabriel aprobó el cambio el 28 nov.
-    voz: >-
-      Las diagonales que refuerzan las patas de la mesa se unen con un amarre diagonal. No se
-      cruzan en ángulo recto, y tienden a separarse.
+    voz:
+      - idea: para
+        dice: >-
+          Las diagonales que refuerzan las patas de la mesa se unen con un amarre diagonal.
+      - idea: hace
+        dice: >-
+          No se cruzan en ángulo recto, y tienden a separarse. El amarre mantiene juntos los dos
+          palos.
+      - idea: por-que
+        dice: >-
+          La vuelta de braza del principio junta los palos, aunque haya un hueco. La cuerda rodea el
+          cruce en los dos sentidos, y los ahorcados aprietan todo: con la cuerda bien tensa, los
+          palos no se abren.
+      - idea: uso
+        dice: >-
+          Ahora la mesa se carga con ollas. El peso empuja las diagonales a separarse, y el cruce no
+          se mueve.
+      - idea: cierre
+        dice: >-
+          Para probar el amarre, empuja un palo: no se corre ni gira.
   # La ficha no tiene «seguridad»: van sus dos primeras precauciones, como en el amarre cuadrado.
   seguridad: >-
     Antes de subirte a una construcción, revisa cada amarre: si alguno se mueve, gira o tiene la

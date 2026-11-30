@@ -62,9 +62,25 @@ video:
   aplicacion:
     escena: saco-de-arroz
     titulo: La boca de un saco
-    voz: >-
-      El constrictor aprieta y no suelta: con él cierras la boca de un saco, y aunque lo
-      levantes, no se abre.
+    voz:
+      - idea: para
+        dice: >-
+          El constrictor aprieta y no suelta: con él cierras la boca de un saco, y aunque lo
+          levantes, no se abre.
+      - idea: hace
+        dice: >-
+          La cuerda da dos vueltas a la boca del saco y junta toda la tela.
+      - idea: por-que
+        dice: >-
+          La diagonal cruza por encima de los dos extremos, y el chicote pasa por debajo de la
+          diagonal y también del firme. Al tirar de los dos extremos, el nudo aprieta la tela y no
+          se corre.
+      - idea: uso
+        dice: >-
+          El saco se levanta del suelo, el peso tira de la tela, y la boca sigue cerrada.
+      - idea: cierre
+        dice: >-
+          Apretado, cuesta mucho desatarlo: a veces hay que cortarlo.
   # La ficha no tiene «seguridad»: van sus precauciones sobre las cargas y el corte, como en el amarre cuadrado.
   seguridad: >-
     Un cuidado: el constrictor no sirve para colgar ni para arrastrar cargas, porque es para

@@ -69,10 +69,24 @@ video:
   aplicacion:
     escena: viento-a-la-anilla
     titulo: El viento en la anilla
-    voz: >-
-      En la tienda de campaña, el viento se ancla a la anilla con un nudo de liberación rápida,
-      y en la estaca se tensa con un tensor ajustable. Al desarmar la tienda, un tirón del
-      chicote y se suelta al instante.
+    voz:
+      - idea: para
+        dice: >-
+          En la tienda de campaña, el viento se ancla a la anilla con un nudo de liberación rápida,
+          y en la estaca se tensa con un tensor ajustable.
+      - idea: hace
+        dice: >-
+          El nudo sujeta la cuerda a la anilla, y el chicote queda suelto, del lado contrario.
+      - idea: por-que
+        dice: >-
+          El lazo va por encima del firme y el seno por debajo, atrapado entre el lazo y el firme.
+          Al tirar del firme, el lazo se cierra sobre el seno, y el nudo no se corre.
+      - idea: uso
+        dice: >-
+          Llega una ráfaga, la tienda tira de la cuerda, y el nudo aguanta.
+      - idea: cierre
+        dice: >-
+          Al desarmar la tienda, un tirón del chicote y se suelta al instante.
   seguridad: >-
     Un aviso importante: no lo uses nunca para sostener a una persona. Está hecho para soltarse
     con un tirón, y basta con agarrar el chicote por error para que se suelte. Deja el chicote

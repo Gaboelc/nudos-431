@@ -66,9 +66,22 @@ video:
   aplicacion:
     escena: destorcedor-de-la-bandera
     titulo: El destorcedor de la bandera
-    voz: >-
-      Con un nudo aguja atas la driza al destorcedor de la bandera: con el viento la bandera
-      gira, y la driza no se tuerce.
+    voz:
+      - idea: para
+        dice: >-
+          Con un nudo aguja atas la driza al destorcedor de la bandera: con el viento la bandera
+          gira, y la driza no se tuerce.
+      - idea: hace
+        dice: >-
+          La driza pasa por el ojo del destorcedor y vuelve, y el nudo une los dos tramos.
+      - idea: por-que
+        dice: >-
+          El chicote da dos vueltas al firme, y una vuelta y media al tramo que vuelve del
+          destorcedor. Al tirar del firme, todas esas vueltas se aprietan, y no se corren.
+      - idea: uso
+        dice: >-
+          La bandera sube, el viento la hace girar, y el destorcedor gira con la bandera. El nudo no
+          se corre.
   # La ficha no tiene «seguridad»: van sus precauciones sobre el chicote y los anzuelos, como en el amarre cuadrado.
   seguridad: >-
     Un cuidado: al cortar el chicote, deja unos milímetros, porque si lo cortas al ras, el nudo
