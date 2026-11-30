@@ -13,7 +13,7 @@ No eligió «más tiempo a velocidad real» ni una duración mínima: la escena 
 ## Estado
 
 El diseño está aprobado (29 nov, con las siete recomendaciones: «Sí a todo y me encantó la idea del viento, quiero meterle esfuerzo a eso en el motor, que quede muy bien»), y el código está en la rama `claude/mas-presencia-codigo`, sin integrar. No se dibujó ni se generó nada: ni motor, ni Blender, ni voz.
-- **Hecho:** el formato v1.16 (la voz por ideas), `video.aplicacion` de los tres pilotos con el texto aprobado, los planos de «En la práctica» y los del reel (`nudos/planos.py`), el crujido de la cuerda en lo que va a velocidad real, la huella de `video.practica` con solo la escena, la página de escucha de lo que se apoya (`revision/apoyo/`, en el worktree), que espera a que Gabriel elija, y la primera tanda de los 33 textos, en borrador, que espera a que la revise. El viento es de su propia tarea (`tasks/t/viento.md`).
+- **Hecho:** el formato v1.16 (la voz por ideas), `video.aplicacion` de los tres pilotos con el texto aprobado, los planos de «En la práctica» y los del reel (`nudos/planos.py`), el crujido de la cuerda en lo que va a velocidad real, la huella de `video.practica` con solo la escena, el sonido de lo que se apoya, que Gabriel eligió el 30 nov («Me gustó el sonido 2»: la madera), en el cuadro en que cada cosa toca, y la primera tanda de los 33 textos, en borrador, que espera a que la revise. El viento es de su propia tarea (`tasks/t/viento.md`).
 - **Lo que queda marcado como pendiente en el video,** hasta que el motor lo tenga: en el as de guía, los planos del nudo en el viento y de lejos; en el amarre, la carga, la junta cargada y de lejos; la repisa entera va con su hueco. Se arman solos en cuanto estén los cuadros.
 - **No se integra solo:** `nudos/spec.py` está en la huella de los modelos, así que los 36 se vuelven a construir. Entra junto con T21e, el viento y el amarre flojo.
 
@@ -30,13 +30,12 @@ El diseño está aprobado (29 nov, con las siete recomendaciones: «Sí a todo y
 1. Integrar la rama, con T21e, el viento y el amarre flojo.
 2. La voz (T23): 17 locuciones, 14 nuevas.
 3. Los cuadros del motor: el viento (`tasks/t/viento.md`), las ollas y la repisa (`tasks/t/t21e.md`). De la utilería (T22c): la olla grande, la tabla más abajo y `LUGAR_DE` de la eslinga.
-4. Los dos sonidos. El de lo que se apoya: la página está hecha; cuando Gabriel elija, el montaje lo pone en el cuadro en que cada cosa llega. El del viento en la lona: su página espera al viento del motor.
+4. El sonido del viento en la lona: su página de escucha espera al viento del motor. El de lo que se apoya está hecho.
 5. La previa de los tres pilotos, en la corrida que junta todo lo que vuelve a dibujar «En la práctica» (`tasks/t/t22b.md`).
 6. Los 33 textos por ideas, por tandas, y sus planos al diseñar cada lugar. La primera tanda está escrita, como borrador en este archivo («La primera tanda de los 33»): once nudos. Cuando Gabriel la apruebe, sus textos pasan a las especificaciones. Quedan 22: los de plantilla (los tres amarres, el refuerzo, el adujado y el puño de mono), los que se atan a un palo o a una argolla y los de dos cuerdas.
 
 ## Qué espera a Gabriel
 
-- Elegir por oído el sonido de lo que se apoya, en `revision/apoyo/index.html`: el número, o «ninguno».
 - Revisar la primera tanda de los 33 textos, en «La primera tanda de los 33», y probar con cuerda las seis frases «por confirmar». Faltan dos tandas o tres.
 
 Las siete preguntas del diseño, contestadas el 29 nov («Sí a todo»), están en `docs/decisiones.md` («Más presencia, en los 36 nudos»).
@@ -45,9 +44,9 @@ Las siete preguntas del diseño, contestadas el 29 nov («Sí a todo»), están 
 
 - **El formato y el guion:** `nudos/spec.py` (`IDEAS`, `Idea`, `_voz_aplicacion`), `nudos/guion.py` (`partes`, `idea`, `reel`, `lleva_por_que`, `problemas`, `MARGEN_IDEA`, `MARGEN_REEL`), `docs/formato-spec.md` («La voz de «En la práctica»») y `specs/<slug>.yaml`.
 - **Los planos:** `nudos/planos.py` (`PLANOS`, `REEL`, `TOMAS`, `horario`, `metas`, `cuadros`, `para_oir`). `nudos/montaje.py` los pone en el video y en el reel (`_planos_practica`, `_aplicacion_reel`), y `nudos/armado.py` les pone el sonido (`pista`).
-- **El sonido de lo que se apoya:** `nudos/apoyo.py` (`MANERAS`, `apoyar`, `prueba_apoyo`).
+- **El sonido de lo que se apoya:** `nudos/apoyo.py` (`madera`, `apoyar`, `llegadas`, `sonidos`); `armado.pista` lo pone en el video y en el reel.
 - **Las pruebas:** `tests/test_planos.py`, `tests/test_guion.py`, `tests/test_montaje.py` y `tests/test_apoyo.py`. Ninguna usa el motor, Blender ni la voz.
-- `python -m nudos guion <slug> [--oir]` y `python -m nudos calidad <slug>`, que mide también la cámara de «En la práctica» si sus cuadros están guardados. `python -m nudos prueba-apoyo` arma la página de escucha (medio minuto, sin la tarjeta; con `NUDOS_ENTRADAS`, la voz de una frase que ya está en el caché).
+- `python -m nudos guion <slug> [--oir]` y `python -m nudos calidad <slug>`, que mide también la cámara de «En la práctica» si sus cuadros están guardados.
 - **Para mirar los encuadres sin Blender:** `revision/encuadres/` del worktree tiene los del amarre y la eslinga, en líneas.
 - Las previas del 29 nov, en `D:\nudos\previas\29-nov\`. Los cuadros del motor, en `D:\nudos\cuadros\<slug>\practica\`.
 
@@ -57,6 +56,7 @@ Las siete preguntas del diseño, contestadas el 29 nov («Sí a todo»), están 
   - mesa: «la otra pata», «parar el costado», de «el otro costado» a «tablero» (seguidas) y «ollas»; y los pasos 2 a 7 y «apretar» del amarre;
   - repisa: «colgada», «taza-2», «taza-3» y «olla-3» (seguidas: de «taza-2» a «olla-3» va a velocidad real).
 - **Cuándo un plano deja de estar pendiente** (`planos.falta`): el viento, cuando la cuerda (`X`) se mueve más de 0,05 d en la fase «viento» y la fase dura lo que sus tres planos (unos 13 s; con 15 alcanza); las ollas, cuando la fase «ollas» dura 3 s o más.
+- **Lo que se apoya** (`apoyo.llegadas`): suena cada olla y cada taza que esté en `movimientos` (su matriz en cada cuadro, sobre su lugar en la utilería), en el primer cuadro en que le faltan 0,3 d o menos por tocar. Se mide contra su soporte: si la tabla de la repisa está en `movimientos`, se descuenta lo que baja. No hace falta ninguna fase ni ningún nombre nuevo: la olla grande suena sola cuando T22c la ponga en la cocina (de 20 d de radio o más suena a la grande).
 - **El sonido:** en lo que va a velocidad real, el foley oye `X` (en la mesa y la repisa, en el marco de la ficha, con la matriz de `juntas[0]`). Si el viento mueve la cuerda sobre sí misma, cruje solo.
 - **La huella de `video.practica`** lleva `ap.escena` en vez de toda la aplicación (una línea de `nudos/video.py`). T21e toca esa función para buscar `nudos/repisa.py`: no chocan, pero son líneas vecinas.
 - **`nudos/spec.py`:** solo `_CAMPOS_APLICACION` (debajo, `IDEAS`), `Idea`, `Aplicacion`, `_video` y `_voz_aplicacion`, como en el reparto de T21e (G). La v1.16 de `docs/formato-spec.md` ya tiene su entrada: T21e le agrega lo suyo.
@@ -197,22 +197,13 @@ Los tiempos salen de las voces estimadas; con las de verdad, el horario se corre
 
 ### Los dos sonidos: la página de escucha
 
-Los dos se sintetizan en el procesador con numpy y scipy, sin grabaciones, sin descargas y sin la tarjeta, con las piezas de `nudos/audio.py` y `nudos/foley.py`, y con semilla fija. La de lo que se apoya está hecha; la del viento en la lona, diseñada.
+Los dos se sintetizan en el procesador con numpy y scipy, sin grabaciones, sin descargas y sin la tarjeta, con las piezas de `nudos/audio.py` y `nudos/foley.py`, y con semilla fija.
 
-**La página** (`python -m nudos prueba-apoyo`, en `revision/apoyo/`): un solo archivo, con todo adentro. Los cuatro sonidos van sin nombre y en otro orden (`clave.json` dice cuál es cuál), como cuando Gabriel eligió a ciegas. Cada uno lleva un botón por tamaño (la olla de 40 cm, la de 20 y la taza), y la mesa y la repisa con la música del nudo y con la voz encima. La escena es un dibujo de líneas con la cámara del plano, y cada cosa suena cuando le faltan 0,3 d por bajar. La voz es una frase que ya estaba en el caché. La música y la voz van a su nivel de verdad, y las escenas, todas a la misma ganancia: si se nivelaran una por una, sin voz todo sonaría más fuerte que en el video.
-
-**1. Lo que se apoya** (las ollas y las tazas en la madera).
-- **Cuándo suena:** en el cuadro en que cada cosa llega a su lugar, que sale de `movimientos` (la altura deja de bajar). El montaje lo pone como un evento `apoya`, con su lugar en el cuadro y su tamaño: la olla de 40 cm, la de 20 y la taza.
-- **Cómo se hace:** un golpe corto de ruido (de 2 a 5 ms) que excita unos resonadores (`audio._resonador`), cada uno con su nota y lo que tarda en apagarse. Más grande, más grave y más largo.
-- **Nivel:** −14 dBFS la olla grande, −16 la mediana y −18,5 la taza. Con los del diseño (−18, −21 y −26), la taza quedaba 13 dB por debajo de la música y casi no se oía. Con estos, las ollas quedan parejas con la música en el golpe, y la taza, 6 dB más abajo; bajo la voz, la música baja y el golpe queda de 9 a 19 dB por encima de ella.
-- **Los candidatos:**
-  1. **Madera.** Solo el palo que recibe el golpe: 170 a 240 Hz de cuerpo y 400 a 900 de madera, apagado en unos 60 ms. Es el «tac» de la cuerda, más grande. Nada metálico.
-  2. **Madera y peltre.** El 1, con tres notas del peltre (620, 1480 y 2350 Hz) 12 dB más abajo y apagadas en 70 ms: se oye de qué es la olla, sin que timbre.
-  3. **En dos toques.** El 2, con un segundo golpe más suave (−10 dB) de 60 a 90 ms después: primero se apoya un borde y después el otro.
-  4. **El golpe aprobado, más bajo.** El golpe del cierre (`audio.golpe`), más corto, con la nota según el tamaño y 3 dB por debajo de los otros.
-  - Medido: lo agudo (de 1,2 kHz para arriba) se apaga en menos de 0,16 s en todos, y cada sonido entero, en menos de 0,45.
-  - No va ninguno que timbre: lo metálico largo se parece a una campana, y Gabriel no las quiere al empezar el video («Voz y sonido», 26 nov).
-- **Recomiendo el 3:** es el que más dice que la cosa pesa.
+**1. Lo que se apoya** (las ollas y las tazas en la madera). **Gabriel eligió la madera** (30 nov, 0:12, a ciegas, entre cuatro): «Me gustó el sonido 2».
+- **Cómo es:** solo la madera que recibe el golpe, como el «tac» de la cuerda, más grande: un golpe corto de ruido (3 ms) que excita cinco resonadores (de 176 a 1820 Hz, apagados en 20 a 110 ms) sobre un grave que dice cuánto pesa. Más grande es más grave, más largo y más fuerte. Nada timbra: de 1,2 kHz para arriba, todo se apaga en menos de 50 ms.
+- **El nivel** es el de la página que oyó: −14 dBFS la olla grande, −16 la mediana y −18,5 la taza. Con los del diseño (−18, −21 y −26), la taza quedaba 13 dB por debajo de la música y casi no se oía. Con estos, las ollas quedan parejas con la música en el golpe, y la taza, 6 dB más abajo; bajo la voz, la música baja y el golpe queda de 9 a 19 dB por encima de ella.
+- **Cuándo suena:** en el primer cuadro del video en que se ve que la cosa ya toca, y del lado en que se ve, en la mesa y en la repisa, en el video y en el reel. Solo en lo que va a velocidad real. En un plano pendiente no suena: con los cuadros de hoy, la carga de la mesa va muda hasta que T21e entregue las ollas una tras otra.
+- **Lo que no quedó:** las otras tres maneras (con el peltre, en dos toques y el golpe del cierre), la página y su orden `prueba-apoyo` salieron del código. Están en el commit 5d81ba4, y la página que oyó Gabriel, en `revision/apoyo/` de A:. El sonido del video es, muestra por muestra, el de esa página.
 
 **2. El viento en la lona** (el toldo del as de guía, y después los demás lugares con viento).
 - **De dónde sale:** de los cuadros del motor, no de una grabación. La rapidez media de la lona (`deformables`) da la fuerza del aire, y la aceleración de cada vértice, los golpes del borde: suena cuando se ve.
