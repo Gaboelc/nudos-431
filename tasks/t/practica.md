@@ -30,11 +30,11 @@ Todo está unido en `claude/integracion`, en línea sobre `main` (30 nov): T21e 
 
 ## Para la próxima sesión
 
-**Lo que sigue a la integración, en orden.** `claude/integracion` está en línea sobre `origin/main` (dd420b9), sin uniones; la pasa a `main` la gestora.
+**Lo que sigue a la integración, en orden.** `claude/integracion` está en línea sobre `origin/main` en dd420b9, sin uniones; la pasa a `main` la gestora. Si `main` avanzó, se le hace un rebase en una copia local: probado sobre 095d3e1, pasa limpio y solo trae lo de `main`.
 
 | | Qué | Cuánto | Con qué |
 |---|---|---|---|
-| 1 | Que entre `claude/campamento-y-materiales`, con sus commits encima (hoy se une sin choques) | minutos | nada |
+| 1 | Que entre `claude/campamento-y-materiales`: sus commits propios, encima (hoy, 9c66d7e, 304ddc1 y 6ecdc16). Probado: chocan solo en `config/recursos.yaml`, donde van las dos partes, y la huella del atado no cambia | minutos | nada |
 | 2 | Los cuadros clave que faltan por confirmar en Blender (11 fijos y 2 clips, y los del pasto y la tabla de librerías) | 15 min | la tarjeta |
 | 3 | `referencia` y `comparar` de los 36: el `modelo.json` cambia solo en los cuatro amarres, por su error nuevo | la corre T21e | el procesador |
 | 4 | La suite entera, una vez y sola en la máquina; y a `main` por avance directo | la corre la gestora | el procesador |
