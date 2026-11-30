@@ -11,7 +11,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
    - Dónde: `tasks/t/t21e.md`, al final de «La repisa de la eslinga».
    - Destraba: el diseño de la repisa (T21e).
 3. **Revisar `docs/decisiones.md`:** que cada decisión diga lo que decidiste.
-   - Destraba: que la gestora conteste las preguntas de las sesiones citándolo, y que se abran las sesiones que siguen.
+   - Destraba: que las recomendaciones de la gestora se apoyen en lo que de verdad decidiste, y que se abran las sesiones que siguen.
 4. **Lo que está repetido entre `CLAUDE.md` y la memoria** (`MEMORY.md`): qué se quita de la memoria.
    - Dónde: la propuesta, abajo, en «Lo repetido en la memoria».
 

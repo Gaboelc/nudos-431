@@ -2,7 +2,9 @@
 
 Cada decisión que sigue vigente, con su fecha y con sus palabras si las hay («…»). Lo edita solo la gestora. Si una decisión cambia, aquí queda la nueva; la historia está en `tasks/historial/`. Las fechas son de noviembre de 2026.
 
-**Falta que Gabriel revise este archivo.** Hasta entonces, la gestora no contesta preguntas de las sesiones citándolo.
+**Para qué sirve:** la gestora no contesta preguntas citándolo. Siempre le pregunta a Gabriel, con una recomendación basada en lo que dice aquí (Gabriel, 29).
+
+**Falta que Gabriel revise este archivo.** Hasta entonces, la recomendación lo aclara.
 
 ## Seguridad
 
@@ -144,7 +146,7 @@ Cada decisión que sigue vigente, con su fecha y con sus palabras si las hay («
   - además de ella, como mucho 1 sesión pesada y 2 livianas a la vez;
   - con más de 5 pendientes de Gabriel en su fila, no abre nada nuevo y se lo dice;
   - un parte al abrir cada sesión gestora, una línea cuando una sesión lo espera, y otra cuando se cierra un frente o pasa un punto de control;
-  - contesta las preguntas de las sesiones citando este archivo, después de que Gabriel lo revise; todo lo nuevo se lo trae en una línea, con su recomendación;
+  - no contesta las preguntas de las sesiones: siempre se las trae en una línea, con una recomendación basada en este archivo. «siempre preguntame pero dame una recomendación basada en ese documento»;
   - los puntos de control se le presentan como «para pasarlo, tienes que ver o hacer X, aquí»;
   - antes de mandar a dibujar algo que cambia una huella, junta los demás cambios que vuelven a dibujar lo mismo.
 - **El tablero** es una página privada en Claude, que se vuelve a publicar cada vez que cambia `tasks/estado.md` (29).
