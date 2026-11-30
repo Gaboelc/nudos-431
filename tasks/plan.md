@@ -1192,7 +1192,7 @@ La cámara (las paradas y la aceleración) es de T22.
   - la pañoleta escaneada (`entradas/_utileria/panoleta-431.jpg`, fuera de git): roja (175, 29, 32), con un ribete azul (33, 65, 129);
   - el toldo arena (172, 152, 112), la tienda caqui y la lona de la leña café;
   - los árboles del comedor a 6,25 m, y cada prusik a 25 cm de su esquina.
-- **Para T22b:** el video ya dibuja «En la práctica» con la utilería (`armado._dibujar_practica` llama a `preparar` y a `preparar_cuadros`). Con el tensor y los prusiks, cada cuadro tarda unos 0,2 s más en prepararse. Falta:
+- **Para T22b:** el video ya dibuja «En la práctica» con la utilería (`armado._dibujar_practica` llama a `preparar` y a `preparar_cuadros`). Con el tensor y los prusiks, cada cuadro tarda unos 0,2 s más en prepararse. Con ellos entró también el arreglo que encontró T22b el 29 nov, con permiso de Gabriel: la tierra ya no se da sombra a sí misma (`visible_shadow = False` en `tierra()`), y en la mesa el brillo ya no salta de 64 a 43 según dónde quedan los palos. Falta:
   - que el anillo del prusik no pase de colgar al ojal de un cuadro al siguiente, como hoy, cuando el ojal llega a 3 d de la cumbrera;
   - que las demás escenas del campamento (la apertura y el cierre) llamen a `utileria.armar` con el sol del lugar, en vez de `mesa_madera` y `mundo_campamento` de `render/blender/aspecto.py`.
 - **La rama:** todo está en `main`; en la rama `claude/suspicious-jemison-a1a102` no queda nada más.

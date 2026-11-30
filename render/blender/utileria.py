@@ -679,6 +679,10 @@ def tierra(escena, a, sol, carpeta):
     q = L / 250
     ob = objeto("tierra", malla("tierra", [(-L, -L, 0), (L, -L, 0), (L, L, 0), (-L, L, 0)], [(0, 1, 2, 3)],
                                 uv=[(-q, -q), (q, -q), (q, q), (-q, q)]), [m])
+    # Sin sombra propia: con ella, el plano de 800 000 d se sombreaba a sí mismo en algunos cuadros, según
+    # dónde quedaban los palos que se mueven (en la mesa, el brillo saltaba de 64 a 43 y las hojas brillaban
+    # como puntos blancos; lo encontró T22b el 29 nov). Nada queda debajo de la tierra que pueda tapar.
+    ob.visible_shadow = False
     luz = calibrar(escena, ob, sol, carpeta)
     factor.default_value = (*[float(1.0 / max(x, 1e-6)) for x in luz], 1.0)
     print(f"tierra: E/π medido {luz.round(4)}, con el HDRI {(E / math.pi).round(4)}", flush=True)
