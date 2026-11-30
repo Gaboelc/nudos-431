@@ -18,7 +18,9 @@ Gabriel aprobó el diseño el 29 nov, de noche: «Sí, todo». El código está 
 - Lo que sigue pide una ventana: el antes y el después de las cuatro fichas (en color y en gris, un PDF por grupo, en `revision/`), y atar el cuadrado flojo con su falla (`prueba-falla amarre-cuadrado`, `tasks/t/t21e.md`).
 - Si con los palos a escuadra no se entiende que está flojo, se gira el palo en la imagen (Gabriel, 29 nov).
 - **El diagonal y el redondo no caben** (30 nov): a cada uno le sobra un renglón en la página 2 (15 px). `ficha` lo dice y no los saca. Con un texto más corto en uno de sus «otro error» caben; las propuestas, palabra por palabra, en el mensaje a la gestora. El texto lo aprueba Gabriel.
-- **En el trípode casi no se distingue el flojo del bien hecho,** y en gris menos. Se prueban dos maneras, para que Gabriel elija (30 nov: «Sí, las dos»): abrir más los ahorcados y girar el palo.
+- **En el trípode casi no se distingue el flojo del bien hecho,** y en gris menos. Las dos maneras que pidió Gabriel (30 nov: «Sí, las dos») están en `D:/nudos/previas/t21e/tripode/tripode.pdf`, al tamaño de la ficha, en color y en gris, para que elija. Sin subir: el código está en la copia `t21e-tripode` y en `D:/nudos/ensayo-t21e` (`tripode2.py`, `tripode3.py`, `girar.py`, `hoja_tripode.py`).
+  - **A, los ahorcados más abiertos, y B, además las vueltas separadas:** abrirlos parejo pierde cruces (de 48 a 47 o 45); arquearlos solo en el medio los conserva, pero se ven con joroba, dibujados. Tocan `floja.py`, que está en el cierre de `construir` y de `animar`: se pierden los 36 modelos, el atado y los errores de los tres pilotos.
+  - **C, el palo girado:** el palo de adelante se abre 7,5° empujando su punta con 20 N (el motor, 6 a 8 min con la máquina ocupada), y los ahorcados se arquean solos. Conserva los 48 cruces y la secuencia declarada hasta los 7,5°; a los 8,3° la comprobación ya no la reconoce, porque el mapa supone los palos paralelos. Nada se atraviesa. Se puede hacer sin tocar el cierre: como imagen de la ficha, en `imprimir` (que no está en él), con la pose guardada. El visor y el `modelo.json` quedan con el flojo de hoy.
 
 ## Qué falta
 
