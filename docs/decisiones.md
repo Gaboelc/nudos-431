@@ -84,7 +84,7 @@ Gabriel lo revisó el 29: «el documento está bien». Lo que se agrega después
     - **Cuesta de 2,6 a 3,8 días más de render** para los 36, sobre unos 14: pasa de las dos semanas del 26, y lo aprobó sabiéndolo.
 - **Las previas de T22b (29):** la del amarre con la mesa no está aprobada. «el de la eslinga está bien».
 - **Los cortes entre el estudio y el campamento (29):** «Prefiero aclarar el campamento y ver cómo se ve». Primero unos cuadros clave, antes y después, sin volver a dibujar un video entero. Cambia también «En la práctica» del as de guía, que ya estaba aprobada: Gabriel decide viendo el antes y el después.
-- **El color del video (30):** «Con los luts, elijo A», a ciegas entre seis. Es Portra 400 en papel Endura, y va en la composición, sobre los cuadros ya dibujados. Se recomendaba ninguna. Con ella el corte al campamento baja un poco más que hoy (−40 y −61 de brillo; hoy, −39 y −56), así que el campamento aclarado se elige con la A puesta. En el repositorio y en los videos lleva un nombre propio.
+- **El color del video (30):** «Con los luts, elijo A», a ciegas entre seis. Es Portra 400 en papel Endura, y va en la composición, sobre los cuadros ya dibujados. Se recomendaba ninguna. Con ella el corte al campamento baja un poco más que hoy (−40 y −61 de brillo; hoy, −39 y −56), así que el campamento aclarado se elige con la A puesta. En el repositorio lleva un nombre propio, «tarde». En 4K, cambiarlo después de T19 vuelve a dibujar, porque sus cuadros se borran al componer.
 - **La sombra entre las cuerdas del visor (30):** «con N8ao elijo 1», a ciegas entre tres. Es la de hoy: n8ao no entra y el visor no cambia.
 - **Lo que puede esperar (29):** «está bien». La previa del as de guía, la utilería y lo pendiente de antes se quedan como están.
 - **La cola de T19** la corre Gabriel, de noche y en 4K a 60 fps, sin reescalar: una sola orden que se puede retomar (25).
@@ -142,8 +142,14 @@ Gabriel lo revisó el 29: «el documento está bien». Lo que se agrega después
   - con el seno por debajo: «Giró y se zafó». Las tres fotos `seno-por-debajo` muestran la bien hecha, y Gabriel lo confirmó: «Las fotos son de otra». La que giró y se zafó sí tenía el error, así que su falla queda comprobada, y el trazado de `error.terminado` sale de la ficha;
   - «Sola falla, lejos no»: con una sola eslinga la tabla «Se inclinó», así que el texto que dice que se voltea se corrige. `lejos` sale de la ficha, de la voz y del video: «Sí, todo».
 - **El viento (29):** «me encantó la idea del viento, quiero meterle esfuerzo a eso en el motor, que quede muy bien». Tiene su propia tarea (`tasks/t/viento.md`). Entra a `main` en una sola corrida con T21e, el amarre flojo y «más presencia», aunque los haga esperar: se le propuso separarlo, y eligió «No, todo junto» (29).
+- **El diseño del viento (30),** al ver las previas: «Apruebo el viento con sus 5 recomendaciones» (`tasks/t/viento.md`):
+  - va este viento, con la cuerda, la lona y la cumbrera en un solo Newton;
+  - sopla a 4 m/s, con ráfagas de hasta 7,5;
+  - una mano tira del chicote antes de tensar la cumbrera, 2 s más en cámara rápida;
+  - la cumbrera se hunde unos 12 cm, tensada con 140 N en vez de 100;
+  - las cuerdas de los lados llegan a unos 75 cm de la tierra en el poste y a 70 en el árbol C (cambia dos medidas del diseño de T22c, del 28).
 - **El paso a paso de la eslinga** se arregla en el motor, sin tocar la especificación (28).
-- **Las librerías que se prueban (30):** libuipc y Newton en el viento (Newton «Sí, junto con libuipc»), OpenSimplex en vez de FastNoiseLite, LUTs con spectral_film_lut, ambientCG, physically-based, n8ao, y Sonniss, que baja él. Esparcir, «Con nodos de Blender», sin OpenScatter. Son pruebas, en entornos aparte: lo que entre lo decide después. D11 sigue vigente para el motor; Warp se usa solo en la prueba (`tasks/t/librerias.md`).
+- **Las librerías que se prueban (30):** libuipc y Newton en el viento (Newton «Sí, junto con libuipc»), OpenSimplex en vez de FastNoiseLite, LUTs con spectral_film_lut, ambientCG, physically-based, n8ao, y Sonniss, que baja él. Esparcir, «Con nodos de Blender», sin OpenScatter. Son pruebas, en entornos aparte: lo que entre lo decide después. Las descargas de las tres del viento: «apruebo la descarga de las 3 librerias» (30). D11 sigue vigente para el motor; Warp se usa solo en la prueba (`tasks/t/librerias.md`).
 - **El orden de la fase 5** (23): las pruebas de concepto, la implementación con los pilotos y, al final, los 36 a la vez, sin tandas.
 
 ## Cómo se trabaja

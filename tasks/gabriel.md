@@ -8,7 +8,7 @@ Nada por ahora.
 
 ## Cuando estén
 
-- Las pruebas del viento (`tasks/t/viento.md`): verlas y aprobar el diseño.
+- La comparación del viento con libuipc, Newton y OpenSimplex (`tasks/t/viento.md`).
 - Probar con cuerda las once frases por confirmar de las tres tandas: la vuelta de cornamusa, el adujado, el puño de mono, la cabeza de turco, el simple, el ocho, el ocho doble, el as de guía español, el arnés de hombre, el rizo y la presilla de alondra (`tasks/t/practica.md`). No detienen nada todavía.
 - El sonido del viento en la lona, por oído, cuando esté el viento del motor (`tasks/t/practica.md`).
 - La página de los materiales y el pasto, cuando haya ventana de Blender (`tasks/t/librerias.md`).
