@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 29 nov de 2026, noche. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 29 nov de 2026, 23:00. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. El motor (T21e), la utilería (T22c) y el video (T22b) tienen hecho el as de guía, y falta la eslinga y el amarre; todo lo aprobado está en `main`.
 
@@ -30,9 +30,9 @@ Al 29 nov de 2026, noche. Lo edita solo la gestora, y al cerrar lo pone al día,
 
 | Frente | Archivo | Sesión | Lo que lo bloquea |
 |---|---|---|---|
-| El motor: la repisa, el error de la eslinga y los cuerpos | `tasks/t/t21e.md` | Pesada, por abrir | Que Gabriel revise `docs/decisiones.md`. La falla del amarre espera la prueba con la cuerda floja |
-| «En la práctica» con más presencia: el diseño | `tasks/t/practica.md` | Liviana, por abrir | Que Gabriel revise `docs/decisiones.md` |
-| El campamento aclarado: los cuadros | `tasks/t/campamento.md` | Poco render, por abrir | Va entre corridas del motor |
+| El motor: la repisa, el error de la eslinga y los cuerpos | `tasks/t/t21e.md` | Pesada, abierta: empieza por el diseño, sin correr el motor | Que Gabriel apruebe su diseño. La falla del amarre espera la prueba con la cuerda floja |
+| «En la práctica» con más presencia: el diseño | `tasks/t/practica.md` | Liviana, abierta | Que Gabriel apruebe el diseño |
+| El campamento aclarado: los cuadros | `tasks/t/campamento.md` | Poco render, por abrir | Se abre cuando T21e se detenga con su diseño: usa la tarjeta |
 | El video completo | `tasks/t/t22b.md` | — | Espera a los tres de arriba |
 | La utilería | `tasks/t/t22c.md` | — | Espera la repisa de T21e |
 | Los 36 a la vez | `tasks/t/t19.md` | — | Espera a los pilotos en 4K |
@@ -41,13 +41,15 @@ Al 29 nov de 2026, noche. Lo edita solo la gestora, y al cerrar lo pone al día,
 
 ## Las sesiones vivas
 
-Ninguna de trabajo. La gestora: la que abrió Gabriel el 29 nov, 22:30.
+| Sesión | Qué hace | Tipo | Id |
+|---|---|---|---|
+| «En la práctica» con más presencia | El diseño del guion y los planos, y se detiene | Liviana | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
+| T21e: la repisa, el error de la eslinga y los cuerpos | Primero el diseño, sin correr el motor, y se detiene | Pesada | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
+
+La gestora: la que abrió Gabriel el 29 nov, 22:30.
 
 ## La fila de Gabriel (los primeros)
 
 1. Atar el amarre cuadrado con la cuerda floja: ¿el palo se corre o gira? (`tasks/t/t21e.md`, el punto 7)
-2. De dónde llegan las tazas y la olla de la repisa. Se recomienda que bajen de arriba, una tras otra.
-3. Revisar `docs/decisiones.md`.
-4. Decir qué se quita de la memoria (`tasks/gabriel.md`, «Lo repetido en la memoria»).
 
-La fila entera está en `tasks/gabriel.md`.
+Cuando estén: el diseño de «más presencia», el de T21e y los cuadros del campamento aclarado. La fila entera está en `tasks/gabriel.md`.
