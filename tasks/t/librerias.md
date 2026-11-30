@@ -292,3 +292,11 @@ Con el perfilador de Python, un proceso y otras corridas al lado: los primeros 2
 ## Lo bajado para las mejoras (30 nov, «Sí, bájalos»)
 
 Los cinco archivos, comprobados con su sha256 (PyPI y jsDelivr), en `D:\nudos\librerias\paquetes-30nov` y `D:\nudos\librerias\axe-core-4.14.1`, fuera de git. **En el venv de A:** pytest-testmon 2.4.1, coverage 7.18.0 y py-spy 0.4.4 (`venv-antes.txt` tiene lo que había); la huella del atado no cambió. **Sin instalar:** embreex 4.4.0.post1, hasta después de los pilotos, y axe-core 4.14.1, un archivo suelto que se le da a Edge y no va al sitio. testmon se enciende solo con `--testmon`, y deja `.testmondata` en la raíz: hay que ponerlo en `.gitignore` antes de usarlo. Falta agregarlos a `pyproject.toml` (`[dev]`) al programar la 5 y la 6.
+
+## Las tres skills de Blender que encontró Gabriel (30 nov, leídas sin instalar)
+
+- **ra100/blender-claude-plugin** (la de mcpmarket; MIT, 31 archivos, abril de 2026): referencia de la API de Blender 5.x y 5.1. La mejor de las tres, pero de EEVEE solo trae tres ajustes, que ya usamos. Deja una idea para la 20: guardar el cuadro en EXR de medio punto con DWAA o HTJ2K en lugar de un PNG de 16 bits (sin probar en 5.2).
+- **arjun988/blender-skills** (MIT, 94 skills, noviembre de 2026): para juegos y estilos. Su página de EEVEE es de antes de la 4.2 (bloom, reflejos y sombras de contacto que ya no existen). Deja una idea: revisar que los bordes no queden tangentes en el cuadro.
+- **kevinbadi/blender-skills** (sin licencia, abril de 2026): videos de productos, con Meshy (sube las fotos a un servicio de pago) y Mixamo. Sin licencia no se copia nada.
+- Las tres piden un servidor MCP que corre Python dentro de un Blender abierto. Lo nuestro es con guiones y sin interfaz, para que se repita igual. Recomendación: no instalar ninguna.
+- **Mejora 23 (propuesta):** que en los cuadros quietos del paso a paso ningún borde de la cuerda quede tangente a otro borde, porque ahí no se lee el cruce. Código propio, con la geometría que ya hay.
