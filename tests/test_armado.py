@@ -421,6 +421,196 @@ def test_cada_escena_pide_los_suyos(monkeypatch):
     assert len(dados[0][2]) == 0 and dados[1][2] == (2,)
 
 
+# --------------------------------------------------------------------------
+# C: la tarjeta no espera ni a Edge ni a x264
+# --------------------------------------------------------------------------
+con_ffmpeg = pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="necesita ffmpeg")
+
+
+def codigo(archivo: Path) -> str:
+    """La huella de lo que hay adentro de un mp4, sin el envase."""
+    import subprocess
+    return subprocess.run(["ffmpeg", "-loglevel", "error", "-i", str(archivo), "-c", "copy", "-f", "md5", "-"],
+                          capture_output=True, text=True, check=True).stdout
+
+
+@pytest.fixture
+def video(tmp_path, monkeypatch):
+    """Un video de mentira de 64 × 36 con sus cuadros, sus tarjetas y sus tramos de 10 cuadros; `pasa` es lo que fue pasando."""
+    pasa = []
+    n = 34
+    monkeypatch.setitem(V.FORMATOS, "horizontal", {**V.FORMATOS["previa"]})
+    for f in ("previa", "horizontal"):
+        monkeypatch.setitem(V.FORMATOS, f, {**V.FORMATOS[f], "tam": (64, 36)})
+    monkeypatch.setattr(A, "TRAMO", 10 / 30)
+    monkeypatch.setattr(A, "ESPERA", 0.01)
+    monkeypatch.setenv("NUDOS_PROCESOS", "2")
+    monkeypatch.setenv("NUDOS_COLOR", "no")
+    rr = [tmp_path / "c" / f"r-{i // 2:03d}.tif" for i in range(n)]     # cada cuadro se usa dos veces
+    monkeypatch.setattr(A, "_carpetas", lambda s, f: (tmp_path / "c", tmp_path / "c" / "t", tmp_path / "c" / "v"))
+    monkeypatch.setattr(A, "rutas", lambda *a: (rr, {}, {}))
+    monkeypatch.setattr("nudos.tarjetas.huella_video", lambda *a: "h")
+
+    def tarjetas(*a, **k):
+        pasa.append("tarjetas")
+        (tmp_path / "c" / "t" / "indice.json").write_text(json.dumps({"huella": "h", "cuadros": {str(i): None for i in range(n)}}))
+        return {i: None for i in range(n)}
+    monkeypatch.setattr("nudos.tarjetas.dibujar_video", tarjetas)
+
+    def dibujar(modelo, mo, mallas, rr_, quietos, escenas, falta, aviso, estado, cada=lambda r: None):
+        from PIL import Image
+        pasa.append("dibuja")
+        azar = np.random.default_rng(5)
+        for r in dict.fromkeys(rr_):
+            im = Image.fromarray(azar.integers(0, 255, (36, 64, 3), np.uint8))
+            if r in falta:
+                im.save(A._escribe(r))
+                A._escribe(r).replace(r)
+                cada(r)
+        pasa.append("dibujado")
+    monkeypatch.setattr(A, "_dibujar_lo_que_falta", dibujar)
+    modelo = SimpleNamespace(spec=SimpleNamespace(slug="x"))
+
+    def armar(formato="previa"):
+        mo = SimpleNamespace(formato=formato, cuadros=[SimpleNamespace(zoom=1.0, quieto=None)] * n, duracion=n / 30, tarjetas=[])
+        return A.armar(modelo, mo, tmp_path / "sale" / "x.mp4", [], aviso=lambda *_: None)
+    return SimpleNamespace(armar=armar, pasa=pasa, rr=rr, n=n, base=tmp_path, dibujar=dibujar)
+
+
+@con_ffmpeg
+def test_el_video_es_el_mismo_que_uniendo_los_tramos(video, tmp_path):
+    import subprocess
+    video.armar()
+    tramos = sorted((tmp_path / "c" / "v").glob("t*.mkv"))
+    assert len(tramos) == 4 and not (tmp_path / "sale" / "x.tmp.mp4").exists()
+    (tmp_path / "lista.txt").write_text("".join(f"file '{r.as_posix()}'\n" for r in tramos), encoding="utf-8")
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(tmp_path / "lista.txt"), "-an",
+                    "-pix_fmt", "yuv420p", *V._codificar("previa"), *V.COLOR, "-r", "30", "-movflags", "+faststart",
+                    str(tmp_path / "antes.mp4")], check=True)
+    x = tmp_path / "sale" / "x.mp4"
+    assert codigo(x) == codigo(tmp_path / "antes.mp4") and V.cuadros_del_video(x) == video.n
+    for campo in ("color_range", "color_space", "color_transfer", "color_primaries", "pix_fmt", "r_frame_rate", "time_base"):
+        pide = lambda f: subprocess.run(["ffprobe", "-v", "error", "-show_entries", f"stream={campo}", str(f)],   # noqa: E731
+                                        capture_output=True, text=True).stdout
+        assert pide(x) == pide(tmp_path / "antes.mp4"), campo
+    # Ya armado: no se vuelve a codificar ni a dibujar nada.
+    antes = x.stat().st_mtime_ns
+    inf = video.armar()
+    assert x.stat().st_mtime_ns == antes and inf["tramos_hechos"] == inf["tramos"] == 4 and video.pasa.count("tarjetas") == 2
+
+
+@con_ffmpeg
+def test_blender_no_espera_a_las_tarjetas(video, monkeypatch):
+    """Sin nada hecho, Blender empieza con Edge todavía dibujando: las tarjetas esperan a un cuadro ya dibujado."""
+    empezo, original = threading.Event(), __import__("nudos.tarjetas", fromlist=["x"]).dibujar_video
+
+    def lentas(*a, **k):
+        assert empezo.wait(20), "Blender está esperando a las tarjetas"
+        return original(*a, **k)
+    monkeypatch.setattr("nudos.tarjetas.dibujar_video", lentas)
+    monkeypatch.setattr(A, "_dibujar_lo_que_falta", partial(video.dibujar, cada=lambda r: empezo.set()))
+    inf = video.armar()
+    assert inf["tramos_hechos"] == 0 and (video.base / "sale" / "x.mp4").exists()
+
+
+@con_ffmpeg
+def test_en_4k_con_tramos_hechos_las_tarjetas_van_antes(video):
+    """Sus cuadros ya se borraron: sin las tarjetas no se sabe cuáles sirven, y se volverían a dibujar."""
+    (video.base / "c" / "v").mkdir(parents=True)
+    (video.base / "c" / "v" / "t0000-otro.mkv").write_bytes(b"x")
+    video.armar("horizontal")
+    assert video.pasa[:2] == ["tarjetas", "dibuja"]
+
+
+@con_ffmpeg
+def test_en_4k_se_borra_lo_mismo_y_al_mismo_tiempo(video, monkeypatch):
+    """Los cuadros de un tramo armado se borran mientras se dibujan los demás, y al final, la carpeta entera; en la previa, nada."""
+    vistos = []
+
+    def cada(r):
+        time.sleep(0.15)
+        vistos.append(sum(x.exists() for x in dict.fromkeys(video.rr)))
+    monkeypatch.setattr(A, "_dibujar_lo_que_falta", partial(video.dibujar, cada=cada))
+    video.armar("horizontal")
+    assert max(vistos) < 17 and not (video.base / "c").exists() and (video.base / "sale" / "x.mp4").exists()
+    video.armar("previa")
+    assert all(r.exists() for r in video.rr) and len(list((video.base / "c" / "v").glob("t*.mkv"))) == 4
+
+
+@con_ffmpeg
+def test_x264_codifica_mientras_se_dibuja(video, monkeypatch):
+    """Cuando se dibuja el último cuadro, los primeros tramos ya pasaron por x264."""
+    leidos, original = [], A.subprocess.Popen
+
+    class Mira(original):
+        def __init__(self, orden, **k):
+            if "-nostdin" in orden and orden[-1] == "-":
+                leidos.append(Path(orden[orden.index("-i") + 1]).name[:5])
+            super().__init__(orden, **k)
+
+    def cada(r):
+        if r == video.rr[-1]:
+            t0 = time.time()
+            while len(leidos) < 2 and time.time() - t0 < 30:
+                time.sleep(0.02)
+            video.pasa.append(list(leidos))
+    monkeypatch.setattr(A.subprocess, "Popen", Mira)
+    monkeypatch.setattr(A, "_dibujar_lo_que_falta", partial(video.dibujar, cada=cada))
+    video.armar()
+    antes = next(x for x in video.pasa if isinstance(x, list))
+    assert antes[:2] == ["t0000", "t0001"] and leidos == ["t0000", "t0001", "t0002", "t0003"]
+
+
+@con_ffmpeg
+def test_si_se_corta_el_dibujo_no_queda_un_video_a_medias(video, monkeypatch):
+    abiertos, original = [], A.subprocess.Popen
+
+    class Guarda(original):
+        def __init__(self, *a, **k):
+            super().__init__(*a, **k)
+            abiertos.append(self)
+
+    class Corte(Exception):
+        pass
+
+    def cada(r):
+        if r == video.rr[24]:
+            raise Corte
+    monkeypatch.setattr(A.subprocess, "Popen", Guarda)
+    monkeypatch.setattr(A, "_dibujar_lo_que_falta", partial(video.dibujar, cada=cada))
+    with pytest.raises(Corte):
+        video.armar()
+    assert not list((video.base / "sale").glob("*")) if (video.base / "sale").exists() else True
+    assert all(p.poll() is not None for p in abiertos if "-nostdin" in p.args or "rawvideo" in p.args and p.args[-1].endswith(".tmp.mp4"))
+    # Al volver a correrla, sale entero.
+    monkeypatch.setattr(A, "_dibujar_lo_que_falta", video.dibujar)
+    video.armar()
+    assert V.cuadros_del_video(video.base / "sale" / "x.mp4") == video.n
+
+
+@con_ffmpeg
+@pytest.mark.parametrize("que", ["tarjetas", "x264"])
+def test_si_falla_edge_o_x264_se_sabe(video, monkeypatch, que):
+    if que == "tarjetas":
+        def mal(*a, **k):
+            raise RuntimeError("sin Edge")
+        monkeypatch.setattr("nudos.tarjetas.dibujar_video", mal)
+    else:
+        monkeypatch.setattr(V, "_codificar", lambda f: ["-c:v", "no-existe"])
+    with pytest.raises(A.ArmadoError, match="sin Edge" if que == "tarjetas" else "ffmpeg"):
+        video.armar()
+    assert not (video.base / "sale" / "x.mp4").exists() and not (video.base / "sale" / "x.tmp.mp4").exists()
+
+
+def test_las_tarjetas_guardadas(tmp_path):
+    from nudos import tarjetas as T
+    assert T.guardadas("h", tmp_path) is None
+    (tmp_path / "indice.json").write_text(json.dumps({"huella": "h", "cuadros": {"0": None, "7": [1, 2, None]}}))
+    assert T.guardadas("h", tmp_path) == {0: None, 7: [1, 2, None]} and T.guardadas("otra", tmp_path) is None
+    (tmp_path / "indice.json").write_text("{")
+    assert T.guardadas("h", tmp_path) is None
+
+
 def test_los_trabajos_de_un_lote_pueden_venir_en_tandas(seg, tmp_path):
     r = tmp_path / "00001.json"
     T = seg.Trabajos([{"k": 0}, {"tanda": str(r), "cuantos": 2}, {"k": 3}])

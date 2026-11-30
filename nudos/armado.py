@@ -3,7 +3,8 @@ ffmpeg por tramos.
 
 `armar(modelo, montaje, salida)` hace, en orden:
 
-1. **Las tarjetas** de todo el video, dibujadas por Edge cuadro por cuadro (`tarjetas.dibujar_video`).
+1. **Las tarjetas** de todo el video, dibujadas por Edge cuadro por cuadro (`tarjetas.dibujar_video`),
+   mientras Blender ya dibuja, si todavía no hay ningún tramo.
 2. **Los cuadros quietos** (lo que necesitas, la seguridad, la pantalla final y los huecos): un render
    cada uno, en Blender, un poco más grande que el cuadro, porque la composición los acerca.
 3. **Los cuadros que se mueven,** una llamada a Blender por cada tramo seguido de una misma escena
@@ -14,7 +15,8 @@ ffmpeg por tramos.
    bajo cada tarjeta y las tarjetas encima), lo codifica en un intermedio sin pérdida (FFV1) y borra los cuadros que
    ya no usa ningún tramo que falte. Un video de 3 min en 4K son unos 350 GB de cuadros, y así en
    D: nunca hay más que unos pocos tramos.
-5. **El video:** los intermedios, uno detrás del otro, codificados con los ajustes del formato.
+5. **El video:** los intermedios, uno detrás del otro, codificados con los ajustes del formato. Va
+   codificando los que ya están mientras se dibujan los demás.
 
 Todo se retoma: un tramo con su intermedio (la huella de sus cuadros, sus tarjetas y cómo se
 compone) no se vuelve a componer, y sus cuadros no se vuelven a dibujar.
@@ -616,6 +618,47 @@ def _codificar_tramo(args_cuadros: list, tam, fps: int, salida: Path, procesos: 
     tmp.replace(salida)
 
 
+def _codificar_video(archivos: list, formato: str, tam, fps: int, salida: Path, cortado) -> bool:
+    """El video de los intermedios `archivos`, uno detrás del otro, con los ajustes del formato. Codifica los que ya
+    están y espera los que faltan, así que al terminar de dibujar falta poco. Los mismos cuadros que uniéndolos
+    (con un solo hilo, x264 da el mismo archivo). False si se cortó: `cortado()` dice cuándo."""
+    from .video import COLOR, _codificar
+    # Con menos prioridad: que no le quite el procesador a Blender ni a las mallas.
+    baja = {"creationflags": getattr(subprocess, "BELOW_NORMAL_PRIORITY_CLASS", 0)}
+    crudo = ["-f", "rawvideo", "-pix_fmt", "yuv420p"]
+    proc = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", *crudo, "-s", f"{tam[0]}x{tam[1]}", "-r", str(fps),
+                             "-colorspace", "bt709", "-color_range", "tv", "-i", "-", "-an", "-pix_fmt", "yuv420p",
+                             *_codificar(formato), *COLOR, "-r", str(fps), "-movflags", "+faststart", str(salida)],
+                            stdin=subprocess.PIPE, **baja)
+    entero = False
+    try:
+        for r in archivos:
+            while not r.exists():
+                if cortado():
+                    return False
+                time.sleep(ESPERA)
+            with subprocess.Popen(["ffmpeg", "-nostdin", "-loglevel", "error", "-i", str(r), "-an", *crudo, "-"],
+                                  stdout=subprocess.PIPE, **baja) as lee:
+                while trozo := lee.stdout.read(1 << 22):
+                    if cortado():
+                        return False
+                    proc.stdin.write(trozo)
+            if lee.returncode != 0:
+                raise ArmadoError(f"ffmpeg no pudo leer {r.name}")
+        proc.stdin.close()
+        entero = proc.wait() == 0
+        if not entero:
+            raise ArmadoError(f"ffmpeg no pudo codificar {salida.name}")
+        return True
+    except OSError as e:
+        raise ArmadoError(f"ffmpeg no pudo codificar {salida.name}: {e}") from e
+    finally:
+        if not entero:
+            proc.kill()
+            proc.wait()
+            salida.unlink(missing_ok=True)
+
+
 # --------------------------------------------------------------------------
 # El video
 # --------------------------------------------------------------------------
@@ -640,10 +683,20 @@ def armar(modelo, mo, salida: Path, mallas, aviso=print) -> dict:
         c.mkdir(parents=True, exist_ok=True)
     informe = {"cuadros": len(mo.cuadros), "segundos": round(mo.duracion, 2)}
     t0 = time.time()
-    # 1. Las tarjetas.
-    tarj = T.dibujar_video(mo.tarjetas, css_f, F["css"], tam, fps, len(mo.cuadros), c_tarjetas,
-                           procesos=max(1, min(4, _procesos() // 2)), aviso=aviso)
-    informe["tarjetas_s"] = round(time.time() - t0, 1)
+    # 1. Las tarjetas. Si todavía no están, Edge las dibuja mientras Blender dibuja los cuadros; pero si ya hay tramos,
+    # antes: sin ellas no se sabe cuáles sirven, y en 4K los cuadros de un tramo hecho ya se borraron.
+    h_tarj = T.huella_video(mo.tarjetas, css_f, tam, fps, len(mo.cuadros))
+    tarj = T.guardadas(h_tarj, c_tarjetas) or {}
+    a_la_vez = not tarj and (mo.formato in GUARDA or not any(c_tramos.glob("t*.mkv")))
+
+    def poner_tarjetas():
+        tt = time.time()
+        tarj.update(T.dibujar_video(mo.tarjetas, css_f, F["css"], tam, fps, len(mo.cuadros), c_tarjetas,
+                                    procesos=max(1, min(4, _procesos() // 2)), aviso=aviso))
+        informe["tarjetas_s"] = round(time.time() - tt, 1)
+
+    if not a_la_vez:
+        poner_tarjetas()
     # 2. Las rutas y los tramos.
     rr, quietos, escenas = rutas(modelo, mo, mallas, carpeta)
     radio = DESENFOQUE_VIDRIO * tam[0] / F["css"][0]
@@ -662,13 +715,20 @@ def armar(modelo, mo, salida: Path, mallas, aviso=print) -> dict:
     def huella_tramo(a, b):
         return _huella([rr[i].name for i in range(a, b)], [round(mo.cuadros[i].zoom, 6) for i in range(a, b)],
                        [tarj.get(i) for i in range(a, b)], ARMADO, color.huella(), radio, SATURA_VIDRIO, list(tam), fps,
-                       T.huella_video(mo.tarjetas, css_f, tam, fps, n))
+                       h_tarj)
 
-    huellas = [huella_tramo(a, b) for a, b in tramos]
-    archivos = [c_tramos / f"t{k:04d}-{h}.mkv" for k, h in enumerate(huellas)]
-    faltan = [k for k, r in enumerate(archivos) if not r.exists()]
+    huellas: list = []
+    archivos: list = []
+
+    def nombrar_tramos():
+        huellas.extend(huella_tramo(a, b) for a, b in tramos)
+        archivos.extend(c_tramos / f"t{k:04d}-{h}.mkv" for k, h in enumerate(huellas))
+        informe["tramos_hechos"] = sum(r.exists() for r in archivos)
+
+    if not a_la_vez:
+        nombrar_tramos()
+    faltan = [k for k in range(len(tramos)) if a_la_vez or not archivos[k].exists()]
     informe["tramos"] = len(tramos)
-    informe["tramos_hechos"] = len(tramos) - len(faltan)
     usados_por: dict = {}
     for k in faltan:
         a, b = tramos[k]
@@ -678,11 +738,33 @@ def armar(modelo, mo, salida: Path, mallas, aviso=print) -> dict:
     falta_render = {r for r in usados_por if not (r.exists() and r.stat().st_size > 0)}
     aviso(f"  {slug}, {mo.formato}: {n} cuadros en {len(tramos)} tramos, faltan {len(faltan)} tramos y "
           f"{len(falta_render)} cuadros por dibujar")
-    # 4. El hilo que arma los tramos en cuanto tienen sus cuadros.
+    # 4. El hilo que arma los tramos en cuanto tienen sus cuadros, y 5, el que codifica el video con los que ya están.
     estado = {"error": None, "hecho": 0}
+    tmp = salida.with_suffix(".tmp.mp4")
+    ruta_sello = salida.with_suffix(".imagen.json")
+
+    def sello():
+        return _huella(huellas, _codificar(mo.formato), COLOR)
+
+    def codificar():
+        try:
+            if salida.exists() and _leer(ruta_sello).get("imagen") == sello():
+                aviso(f"  {salida.name}: ya está armado")
+                return
+            salida.parent.mkdir(parents=True, exist_ok=True)
+            if _codificar_video(archivos, mo.formato, tam, fps, tmp, lambda: estado["error"] is not None):
+                estado["codificado"] = True
+        except Exception as e:  # noqa: BLE001 (se informa en el hilo principal)
+            estado["error"] = estado["error"] or e
+
+    hilo_video = threading.Thread(target=codificar, daemon=True)
 
     def armar_tramos():
         try:
+            if a_la_vez:
+                poner_tarjetas()
+                nombrar_tramos()
+            hilo_video.start()
             for k in faltan:
                 a, b = tramos[k]
                 necesarios = {rr[i] for i in range(a, b)}
@@ -690,7 +772,8 @@ def armar(modelo, mo, salida: Path, mallas, aviso=print) -> dict:
                     if estado["error"] is not None:
                         return
                     time.sleep(ESPERA)
-                _codificar_tramo([args_de(i) for i in range(a, b)], tam, fps, archivos[k], max(1, _procesos() // 2))
+                if not archivos[k].exists():
+                    _codificar_tramo([args_de(i) for i in range(a, b)], tam, fps, archivos[k], max(1, _procesos() // 2))
                 estado["hecho"] += 1
                 # Los cuadros que ya no usa ningún tramo que falte, fuera (en 4K pesan 33 MB cada uno).
                 if mo.formato not in GUARDA:
@@ -699,40 +782,29 @@ def armar(modelo, mo, salida: Path, mallas, aviso=print) -> dict:
                         if not usados_por[r]:
                             r.unlink(missing_ok=True)
         except Exception as e:  # noqa: BLE001 (se informa en el hilo principal)
-            estado["error"] = e
+            estado["error"] = estado["error"] or e
 
     hilo = threading.Thread(target=armar_tramos, daemon=True)
     hilo.start()
     t1 = time.time()
     try:
         _dibujar_lo_que_falta(modelo, mo, mallas, rr, quietos, escenas, falta_render, aviso, estado)
-    except Exception:
+    except BaseException:
         estado["error"] = estado["error"] or RuntimeError("se cortó el dibujo")
         raise
     finally:
+        # Con un error, el que codifica lo ve y se corta; hay que esperarlo: si no, sigue con su ffmpeg abierto.
         hilo.join() if estado["error"] is None else None
+        hilo_video.join() if hilo_video.ident is not None else None
     if estado["error"] is not None:
-        raise ArmadoError(f"no se pudo armar un tramo: {estado['error']}")
+        raise ArmadoError(f"no se pudo armar el video: {estado['error']}")
     informe["render_s"] = round(time.time() - t1, 1)
-    # 5. El video: los intermedios uno detrás del otro, con los ajustes del formato.
-    sello = _huella(huellas, _codificar(mo.formato), COLOR)
-    ruta_sello = salida.with_suffix(".imagen.json")
-    if salida.exists() and _leer(ruta_sello).get("imagen") == sello:
-        aviso(f"  {salida.name}: ya está armado")
-    else:
-        salida.parent.mkdir(parents=True, exist_ok=True)
-        lista = c_tramos / "lista.txt"
-        lista.write_text("".join(f"file '{r.as_posix()}'\n" for r in archivos), encoding="utf-8")
-        tmp = salida.with_suffix(".tmp.mp4")
-        orden = ["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(lista), "-an",
-                 "-pix_fmt", "yuv420p", *_codificar(mo.formato), *COLOR, "-r", str(fps), "-movflags", "+faststart",
-                 str(tmp)]
-        subprocess.run(orden, check=True)
+    if estado.get("codificado"):
         tmp.replace(salida)
-        ruta_sello.write_text(json.dumps({"imagen": sello, "cuadros": n,
+        ruta_sello.write_text(json.dumps({"imagen": sello(), "cuadros": n,
                                           "fecha": datetime.datetime.now().isoformat(timespec="seconds")}),
                               encoding="utf-8")
-    informe["imagen"] = sello
+    informe["imagen"] = sello()
     if mo.formato not in GUARDA:
         shutil.rmtree(carpeta, ignore_errors=True)
     informe["minutos"] = round((time.time() - t0) / 60, 1)

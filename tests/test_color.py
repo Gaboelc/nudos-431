@@ -168,6 +168,7 @@ def test_la_huella_de_un_tramo_lleva_el_color(tmp_path, monkeypatch):
         raise Alto
     monkeypatch.setattr(armado, "_carpetas", lambda s, f: (tmp_path, tmp_path / "t", tmp_path / "v"))
     monkeypatch.setattr("nudos.tarjetas.dibujar_video", lambda *a, **k: {})
+    monkeypatch.setattr("nudos.tarjetas.guardadas", lambda *a: {0: None})
     monkeypatch.setattr("nudos.tarjetas.huella_video", lambda *a, **k: "x")
     monkeypatch.setattr(armado, "rutas", lambda *a: ([tmp_path / "r.png"], {}, {}))
     monkeypatch.setattr(armado, "_dibujar_lo_que_falta", corta)
