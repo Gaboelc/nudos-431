@@ -669,10 +669,11 @@ def _oida(v, c) -> tuple:
 def pista(modelo, mo, mallas, aviso=print):
     """La pista del video (`mezcla.pista`): todas las voces, las tarjetas, el golpe, el foley del
     motor en el paso a paso, los soplidos de la cámara en cada plano, la canción del nudo, con sus
-    capítulos ya en el pulso, y el ambiente del campamento en «En la práctica»."""
+    capítulos ya en el pulso, y en «En la práctica», el ambiente del campamento y el viento en la lona."""
     from . import foley as FO
     from . import mezcla as MZ
     from . import musica as M
+    from . import rafagas as RF
     from .montaje import equivalente
     from .video import visto
     sonidos = []
@@ -714,9 +715,12 @@ def pista(modelo, mo, mallas, aviso=print):
             for a, b in p.real or []:
                 oidos = [para_oir(mo.practica, c.practica, c.camara) for c in mo.cuadros[a:b]]
                 vs = [_Visto(X, "apretar", cam) for X, cam in oidos]
+                # En el viento la cuerda no suena: rozaba y crujía sin parar (Gabriel, 30 nov).
+                calla = RF.CALLA if RF.sopla(mo.practica, [c.practica for c in mo.cuadros[a:b]]) else ()
                 for s in FO.del_motor(vs, mo.fps, _paso_cuerda(vs[0].X), ()):
-                    s.t += (a - p.desde) / mo.fps
-                    nuevos.append(s)
+                    if s.tipo not in calla:
+                        s.t += (a - p.desde) / mo.fps
+                        nuevos.append(s)
             # Y lo que se apoya (las ollas en la mesa, las tazas y la olla en la repisa), cuando toca.
             nuevos += apoyos(mo.cuadros, mo.fps, p, mo.practica, U.lugar(U.LUGAR_DE[modelo.spec.slug]))
         for s in nuevos:
@@ -726,7 +730,8 @@ def pista(modelo, mo, mallas, aviso=print):
     # Las voces estimadas (`montaje.Estimada`) no tienen audio: el video sale sin voz.
     dichos = [MZ.Dicho(d.t, d.locucion) for d in mo.dichos if getattr(d.locucion, "audio", None) is not None]
     return MZ.pista(mo.duracion, capitulos=capitulos, golpe=mo.golpe, slug=modelo.spec.slug,
-                    dichos=dichos, eventos=mo.eventos, sonidos=sonidos, ambiente=tramos_de_practica(mo), aviso=aviso)
+                    dichos=dichos, eventos=mo.eventos, sonidos=sonidos, ambiente=tramos_de_practica(mo),
+                    viento=RF.tramos(mo), aviso=aviso)
 
 
 def tramos_de_practica(mo) -> list[tuple[float, float]]:
@@ -788,7 +793,8 @@ def hacer(modelo, previa: bool = False, solo: str | None = None, aviso=print, es
         p = pista(modelo, mo, mallas, aviso)
         MZ.pegar(salida, p)
         inf.update({"ruta": str(salida), "mb": round(salida.stat().st_size / 1e6, 1), "lufs": round(p.lufs, 2),
-                    "pico_dbtp": round(p.pico, 2), "ambiente": p.ambiente, "capitulos": [(c, round(a, 2), round(b, 2)) for c, a, b in mo.capitulos],
+                    "pico_dbtp": round(p.pico, 2), "ambiente": p.ambiente, "viento": p.viento,
+                    "capitulos": [(c, round(a, 2), round(b, 2)) for c, a, b in mo.capitulos],
                     "camara": {k: v for k, v in MO.camara_por_plano(mo).items() if k != "planos"},
                     "minutos": round((time.time() - t1) / 60, 1)})
         if not vertical:

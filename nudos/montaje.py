@@ -156,6 +156,7 @@ class Plano:
     real: list | None = None       # en «practica», los tramos de cuadros en que el motor va a velocidad real
     cuerpos: bool = False          # la utilería son los cuerpos que se mueven, en lugar del anfitrión
     suelta: int | None = None      # el cuadro desde el que una cuerda se suelta de golpe: no cuenta en la calidad
+    clave: str = ""                # en «practica», la de su plano (nudos/planos.py)
 
 
 @dataclass
@@ -934,7 +935,7 @@ def montar(modelo, tramos, formato: str, voces: dict, partes=None, errores=None,
             cuadros[pt["a"] + j] = c
         planos.append(Plano(pt["capitulo"], pt["escena"], pt["tipo"], pt["a"], pt["b"], pt.get("pendiente"),
                             pt.get("utileria"), pt.get("real"), pt.get("cuerpos", False),
-                            None if pt.get("suelta") is None else int(pt["suelta"] * fps)))
+                            None if pt.get("suelta") is None else int(pt["suelta"] * fps), pt.get("clave") or ""))
 
     def de(tipo):
         return next(p for p in planos_t if p["tipo"] == tipo)
@@ -2096,7 +2097,7 @@ def montar_reel(modelo, tramos, formato: str, voces: dict, errores=None, practic
             c.escena, c.capitulo = pt["escena"], pt["capitulo"]
             cuadros[pt["a"] + j] = c
         planos.append(Plano(pt["capitulo"], pt["escena"], pt["tipo"], pt["a"], pt["b"], pt.get("pendiente"),
-                            real=pt.get("real")))
+                            real=pt.get("real"), clave=pt.get("clave") or ""))
 
     pp = next(p for p in planos_t if p["tipo"] == "pasos")
     lista = []
