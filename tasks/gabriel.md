@@ -4,14 +4,19 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-1. **Bajar el paquete de Sonniss** (GDC 2026, 7,47 GB, de sonniss.com) a `D:\nudos\sonidos`, y aceptar su licencia.
+1. **Leer la segunda tanda de textos de «En la práctica»** (11 nudos) y aprobarla o cambiarla. Se recomienda aprobarla con una frase cambiada en el fugitivo.
+   - Dónde: `revision/practica/tanda-2.html`, en A: (fuera de git).
+   - Destraba: la tercera y última tanda.
+2. **El saco del constrictor:** ¿sube tomado de la tela, por encima del nudo, y no colgado de la cuerda? Se recomienda que sí: su ficha dice que no sirve para colgar cargas.
+   - Destraba: su escena y su utilería.
+3. **Bajar el paquete de Sonniss** (GDC 2026, 7,47 GB, de sonniss.com) a `D:\nudos\sonidos`, y aceptar su licencia.
    - Dónde: `tasks/t/librerias.md`.
    - Destraba: la página de sonidos grabados (el ambiente del campamento, el fogón y el mosquetón). No detiene nada más.
 
 ## Cuando estén
 
 - Las pruebas del viento (`tasks/t/viento.md`): verlas y aprobar el diseño.
-- Probar con cuerda las seis frases por confirmar de la primera tanda: la cabeza de turco, el simple, el ocho, el ocho doble, el as de guía español y el arnés de hombre (`tasks/t/practica.md`). No detienen nada todavía.
+- Probar con cuerda las ocho frases por confirmar de las dos tandas: la cabeza de turco, el simple, el ocho, el ocho doble, el as de guía español, el arnés de hombre, el rizo y la presilla de alondra (`tasks/t/practica.md`). No detienen nada todavía.
 - El sonido del viento en la lona, por oído, cuando esté el viento del motor, y los 33 textos por tandas (`tasks/t/practica.md`).
 - Las páginas de las librerías: los LUTs, n8ao, los materiales y los nodos de Blender (`tasks/t/librerias.md`).
 - Los cuadros del campamento aclarado, antes y después (`tasks/t/campamento.md`): decidir. Destraba volver a dibujar «En la práctica».
