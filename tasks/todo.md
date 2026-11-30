@@ -26,6 +26,7 @@ Una línea por tarea: su estado y su archivo. El detalle va en cada archivo, y e
 - [ ] «En la práctica» con más presencia, en los 36. Diseño aprobado (29 nov); sigue el código y la voz de los pilotos: `tasks/t/practica.md`
 - [ ] El viento en el motor, empezando por el toldo del as de guía: `tasks/t/viento.md`
 - [ ] El amarre flojo, el error más común de los cuatro amarres, en la ficha y en el video. Diseño aprobado (29 nov): `tasks/t/amarre-flojo.md`
+- [ ] Pruebas de librerías (LUTs, n8ao, ambientCG, physically-based, los nodos de Blender y Sonniss; libuipc, Newton y OpenSimplex, en el viento): `tasks/t/librerias.md`
 - [ ] El campamento aclarado: los cuadros clave, sin empezar: `tasks/t/campamento.md`
 - [ ] T24, lo opcional: los pasos animados en el visor, si Gabriel lo quiere: `tasks/t/t24.md`
 - [ ] T19 Todos los nudos a la vez, y el punto de control de la fase 5: `tasks/t/t19.md`

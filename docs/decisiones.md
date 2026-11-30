@@ -97,6 +97,7 @@ Gabriel lo revisó el 29: «el documento está bien». Lo que se agrega después
   - sin tono de youtuber: la apertura va directa, con el nombre del nudo y para qué sirve;
   - que no suene hecho por IA: el anuncio del paso varía, sin listas recitadas, sin titubeos ni puntos suspensivos;
   - pensado para atraer vistas en YouTube: el nombre al empezar, una promesa que se cumple y el siguiente nudo en el cierre.
+- **La primera tanda de «En la práctica»** (30), once nudos: «Sí, con las dos frases». En el ballestrinque, «Atas la cuerda en la primera, la tensas hasta la segunda y la atas otra vez, hasta cerrar la vuelta.»; en la vuelta de escota, «Aunque una cuerda sea más gruesa que la otra, la unión aguanta.» Seis frases quedan por confirmar con cuerda.
 - **Los guiones de los 36** están revisados por Gabriel, tanda por tanda (28). El amarre diagonal lleva su aplicación en dos oraciones, para que el reel quepa en 60 s (28).
 - **La música** la compone Claude en código, con cinco canciones repartidas entre los 36 (26). ACE-Step se borró (26).
 - **El motivo** de la serie va en celesta. Nada de campanas ni de timbres metálicos al empezar, ni la kalimba (26).
@@ -133,6 +134,7 @@ Gabriel lo revisó el 29: «el documento está bien». Lo que se agrega después
   - «Sola falla, lejos no»: con una sola eslinga la tabla «Se inclinó», así que el texto que dice que se voltea se corrige. `lejos` sale de la ficha, de la voz y del video: «Sí, todo».
 - **El viento (29):** «me encantó la idea del viento, quiero meterle esfuerzo a eso en el motor, que quede muy bien». Tiene su propia tarea (`tasks/t/viento.md`). Entra a `main` en una sola corrida con T21e, el amarre flojo y «más presencia», aunque los haga esperar: se le propuso separarlo, y eligió «No, todo junto» (29).
 - **El paso a paso de la eslinga** se arregla en el motor, sin tocar la especificación (28).
+- **Las librerías que se prueban (30):** libuipc y Newton en el viento (Newton «Sí, junto con libuipc»), OpenSimplex en vez de FastNoiseLite, LUTs con spectral_film_lut, ambientCG, physically-based, n8ao, y Sonniss, que baja él. Esparcir, «Con nodos de Blender», sin OpenScatter. Son pruebas, en entornos aparte: lo que entre lo decide después. D11 sigue vigente para el motor; Warp se usa solo en la prueba (`tasks/t/librerias.md`).
 - **El orden de la fase 5** (23): las pruebas de concepto, la implementación con los pilotos y, al final, los 36 a la vez, sin tandas.
 
 ## Cómo se trabaja
@@ -148,6 +150,7 @@ Gabriel lo revisó el 29: «el documento está bien». Lo que se agrega después
   - integra y archiva sola lo que Gabriel ya aprobó, y abre sesiones de trabajo cuando un frente se destraba, solo para lo que ya está en el plan y aprobado, nunca para alcance nuevo;
   - publicar y borrar siempre se los pide;
   - además de ella, como mucho 1 sesión pesada y 2 livianas a la vez;
+  - el 30 permitió una liviana más, solo para las pruebas de librerías: «Sí, una más»;
   - con más de 5 pendientes de Gabriel en su fila, no abre nada nuevo y se lo dice;
   - siempre le avisa y le muestra lo que manda una sesión: «quiero que siempre me notifiques y muestres cuando alguna sesion manda algo»;
   - un parte al abrir cada sesión gestora, una línea cuando una sesión lo espera, y otra cuando se cierra un frente o pasa un punto de control;
