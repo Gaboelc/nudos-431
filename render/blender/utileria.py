@@ -938,10 +938,12 @@ def tabla(o, a):
 
 def olla(o, a):
     """Una olla de peltre: el modelo `pot_enamel_01` (cuerpo de 18 cm, con tapa), a la escala de su
-    radio y girada al azar."""
+    radio y girada al azar o, si lo dice, su `giro`. El azar se gasta igual: si no, cambiaría el de lo que
+    viene después."""
     x, y, z = o["en"]
     esc = o["r"] / OLLA_R * 125.0
-    giro = Matrix.Rotation(S.rng.uniform(0, 2 * math.pi), 4, "Z")
+    azar = S.rng.uniform(0, 2 * math.pi)
+    giro = Matrix.Rotation(o.get("giro", azar), 4, "Z")
     ob = None
     for src in modelo(OLLA).values():
         ob = src.copy()
