@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 30 nov de 2026, 3:47. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 30 nov de 2026, 3:49. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. El motor (T21e), la utilería (T22c) y el video (T22b) tienen hecho el as de guía, y falta la eslinga y el amarre; todo lo aprobado está en `main`.
 
@@ -32,7 +32,7 @@ T21e, el amarre flojo, «más presencia» y el viento entran a `main` en una sol
 
 | Frente | Archivo | Sesión | Lo que lo bloquea |
 |---|---|---|---|
-| El motor: la repisa, el error de la eslinga y los cuerpos | `tasks/t/t21e.md` | Las piezas y sus previas, entregadas (d0f67e4) | Que Gabriel las vea y conteste. Falta `referencia`, que pide el procesador |
+| El motor: la repisa, el error de la eslinga y los cuerpos | `tasks/t/t21e.md` | Las piezas y sus previas, entregadas (f1420ad) | Que Gabriel las vea y conteste. Falta `referencia`, que pide el procesador |
 | El amarre flojo, el error más común de los cuatro amarres | `tasks/t/amarre-flojo.md` | Las fichas, y la foto del trípode en curso | Dos textos más cortos, que Gabriel elija la foto del trípode, y después publicar |
 | «En la práctica» con más presencia | `tasks/t/practica.md` | Terminada, en `claude/mas-presencia-codigo` (1a6ce35), con el orden para integrar | La integración, junto con T21e, el viento y el amarre flojo |
 | El viento en el motor | `tasks/t/viento.md` | Diseño aprobado (30 nov); programa, sin corridas largas | El motor, que hoy usa T21e. La comparación con las tres librerías, también |
@@ -65,8 +65,9 @@ La gestora: la que abrió Gabriel el 29 nov, 22:30.
 3. La repisa, en dos maneras.
 4. Los textos más cortos del diagonal y el redondo.
 5. Desde dónde se mide el amarre bien hecho.
+6. La foto del trípode flojo: A, B, C o como hoy.
 
-La fila entera está en `tasks/gabriel.md`. Con cinco, la gestora no abre nada nuevo hasta que conteste.
+La fila entera está en `tasks/gabriel.md`. Con seis, la gestora no abre nada nuevo hasta que conteste.
 
 ## La mudanza a D:
 
