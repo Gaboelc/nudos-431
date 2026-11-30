@@ -28,7 +28,7 @@ import shutil
 import tempfile
 import threading
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from PIL import Image, ImageOps
@@ -99,6 +99,7 @@ class Imagen:
     # paso o con un sello. Ahí no se ponen los nombres.
     reservado_mm: tuple[float, float] = (0.0, 0.0)
     mejoras: tuple[str, ...] = MEJORAS_ACTIVAS   # de MEJORAS
+    falta: str = ""      # lo que hace falta antes de dibujarla, y cómo se saca (nudos/girado.py)
 
     def __post_init__(self):
         if set(self.mejoras) - set(MEJORAS):
@@ -156,11 +157,27 @@ def imagenes(modelo: Modelo) -> list[Imagen]:
         firmes = nombres(modelo, chicote=False)
         out.append(Imagen("error-correcto", f"Paso {e.paso}, bien", par, 1, VISTA_PASOS, True,
                           firmes, ESQUINA_SELLO))
-        out.append(Imagen("error", f"Error: {e.titulo}", par, 2, VISTA_PASOS, True,
-                          firmes, ESQUINA_SELLO))
+        out.append(_imagen_error(modelo, par, firmes))
     if TERMINADO_APRETADO and modelo.apretado is not None:
         return out + terminado(modelo, modelo.apretado, modelo.reverso_apretado)
     return out + terminado(modelo, modelo.pasos[-1], modelo.reverso)
+
+
+def _imagen_error(modelo: Modelo, par: dict, firmes: tuple[str, ...]) -> Imagen:
+    """La del error, con la escena que comparte con el paso bien hecho. En los nudos de `girado.GIRADOS`
+    (el trípode), con el palo girado y la cuerda de su pose guardada; si no está, la imagen dice qué falta,
+    y no se dibuja con la de los palos en su lugar."""
+    from . import girado
+    img = Imagen("error", f"Error: {modelo.spec.error.titulo}", par, 2, VISTA_PASOS, True, firmes, ESQUINA_SELLO)
+    if not girado.lleva(modelo.spec):
+        return img
+    try:
+        pose = girado.leer(modelo)
+    except girado.GiradoError as e:
+        return replace(img, falta=f"{modelo.spec.slug}: {e}")
+    if pose is None:
+        return replace(img, falta=girado.falta(modelo.spec))
+    return replace(img, escena=girado.escena(modelo, par, pose))
 
 
 def terminado(modelo: Modelo, final, reverso, prefijo: str = "terminado") -> list[Imagen]:
@@ -234,9 +251,17 @@ def imprimir(modelo: Modelo, destino: Path, extra: list[Imagen] | None = None) -
     return dibujar(imagenes(modelo) + (extra or []), destino)
 
 
+def _completas(lista: list[Imagen]) -> None:
+    """Que a ninguna le falte nada de lo que se saca aparte, como la pose del palo girado."""
+    faltan = [img.falta for img in lista if img.falta]
+    if faltan:
+        raise ImpresionError("\n".join(faltan))
+
+
 def dibujar(lista: list[Imagen], destino: Path, render: str | None = None) -> list[Path]:
     """Dibuja cada imagen en destino/<nombre>.png, al tamaño de CELDA_MM y a PPP, con Blender o
-    con three.js (`render`; por omisión, render_activo())."""
+    con three.js (`render`; por omisión, render_activo()). Si a alguna le falta algo, no dibuja ninguna."""
+    _completas(lista)
     if (render or render_activo()) == "blender":
         return dibujar_blender(lista, destino)
     destino.mkdir(parents=True, exist_ok=True)
@@ -258,6 +283,7 @@ def dibujar_blender(lista: list[Imagen], destino: Path, aplastar: bool | None = 
     """Como dibujar, con Blender: Edge arma cada escena y la exporta, con una captura de solo los
     nombres; Blender las dibuja todas en una corrida y aquí se componen sobre blanco."""
     from . import blender
+    _completas(lista)
     aplastar = blender.APLASTAR if aplastar is None else aplastar
     destino.mkdir(parents=True, exist_ok=True)
     ancho, alto = px(CELDA_MM[0]), px(CELDA_MM[1])
