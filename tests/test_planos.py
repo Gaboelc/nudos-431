@@ -224,14 +224,23 @@ def test_cada_plano_nombra_tomas_de_su_lugar():
         assert all(p.camara for p in planos) and all(p.pide in (None, *PL.PIDE) for p in planos)
 
 
-@pytest.mark.parametrize("slug,lugar", [("as-de-guia", "comedor"), ("amarre-cuadrado", "cocina"),
-                                        ("eslinga-de-andamio", "cocina")])
-def test_la_camara_no_se_para_ni_da_tirones(slug, lugar):
+def _lugar(clave: str, tabla: float | None = None):
+    """Un lugar de la utilería; con `tabla`, la de la repisa a esa altura (T22c la baja a 116)."""
+    l = U.lugar(clave)
+    if tabla is not None:
+        l.objeto("tabla-repisa").datos["centro"] = [0.0, 235.0, tabla]
+    return l
+
+
+@pytest.mark.parametrize("slug,lugar,tabla", [("as-de-guia", "comedor", None), ("amarre-cuadrado", "cocina", None),
+                                              ("eslinga-de-andamio", "cocina", 131.0),
+                                              ("eslinga-de-andamio", "cocina", 116.0)])
+def test_la_camara_no_se_para_ni_da_tirones(slug, lugar, tabla):
     from nudos.fisica.calidad import medir
     ap = AP[slug]()
     hp = _horario(slug, ap)
     fps, asp = 30, 16 / 9
-    camaras = PL.tomas(U.lugar(lugar), ap, asp)
+    camaras = PL.tomas(_lugar(lugar, tabla), ap, asp)
     for e in hp.planos:
         taus = np.arange(int(round(e.desde * fps)), int(round(e.hasta * fps))) / fps
         cams = K.ruta(PL.metas(e, camaras, taus, fps, asp), fps).camaras()
@@ -253,14 +262,41 @@ def test_en_el_vertical_la_toma_se_aleja_y_lo_que_mira_sube_al_medio_de_su_area(
 
 
 def test_las_tomas_de_la_repisa_siguen_a_la_tabla():
-    # T21e la baja de 35 a 48 cm bajo el palo: el encuadre va con ella.
-    l = U.lugar("cocina")
-    antes = PL.tomas(l, None, 16 / 9)["punta"]
-    o = l.objeto("tabla-repisa")
-    o.datos["centro"] = [0.0, 235.0, 116.0]
-    despues = PL.tomas(l, None, 16 / 9)["punta"]
-    assert np.subtract(antes["pos"], despues["pos"]) == pytest.approx([0, 0, 15]) == np.subtract(
-        antes["target"], despues["target"])
+    # T22c la baja de 35 a 48 cm bajo el palo: el encuadre va con ella. El de arriba, con el palo.
+    antes, despues = (PL.tomas(_lugar("cocina", z), None, 16 / 9) for z in (131.0, 116.0))
+    for nombre, t in PL.TOMAS["cocina"].items():
+        if "pos" not in t or not {"tabla", "palo"} & set(t):
+            continue
+        baja = 15.0 if "tabla" in t else 0.0
+        for k in ("pos", "target"):
+            assert np.subtract(antes[nombre][k], despues[nombre][k]) == pytest.approx([0, 0, baja], abs=1e-9), nombre
+
+
+def test_el_plano_de_la_eslinga_sube_por_la_cuerda_cuando_la_voz_lo_dice():
+    # «Como en mis fotos» (29 nov): un as de guía une los extremos a 16 d de la tabla, de ahí sube una sola
+    # cuerda y arriba hay otro, pegado al palo.
+    hp = _horario("eslinga-de-andamio", _repisa())
+    e = _plano(hp, "eslinga")
+    (tv, abajo), (t2, arriba) = e.camara[-2:]
+    assert (abajo, arriba) == ("atras", "arriba") and t2 == pytest.approx(tv + PL.ABRIR) and e.hasta >= t2 - 1e-3
+    assert tv >= _palabra(hp, "De ahí,") - 1e-3
+    assert [x for x, _ in e.camara] == sorted(x for x, _ in e.camara)
+    l = _lugar("cocina", 116.0)
+    cams = PL.tomas(l, None, 16 / 9)
+    palo, tabla = l.objeto("palo-repisa").datos["a"][2], 116.0
+    x, y = 54.0, 235.0
+    ve = lambda toma, z: 0 < MO._proyectar(cams[toma], np.array([x, y, z]), (1920, 1080))[1] < 1080   # noqa: E731
+    # Cada toma ve su as de guía, y la de abajo, también la eslinga.
+    assert ve("atras", tabla + 16) and ve("atras", tabla) and ve("delante", tabla + 16) and ve("punta", tabla + 16)
+    assert ve("arriba", palo) and ve("arriba", palo - 10) and not ve("arriba", tabla)
+
+
+def test_la_repisa_se_ve_por_su_punta_derecha():
+    # En la izquierda va la misma eslinga girada media vuelta: ahí el firme sube por detrás.
+    for nombre in ("repisa-cerca", "delante", "adentro", "atras", "arriba", "punta"):
+        assert PL.TOMAS["cocina"][nombre].get("tabla", PL.TOMAS["cocina"][nombre].get("palo"))[0] > 0, nombre
+    # «Por delante» es −y: la toma de delante está de ese lado, y la de atrás, del otro.
+    assert PL.TOMAS["cocina"]["delante"]["pos"][1] < 0 < PL.TOMAS["cocina"]["atras"]["pos"][1]
 
 
 # --------------------------------------------------------------------------

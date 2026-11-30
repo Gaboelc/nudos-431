@@ -20,6 +20,7 @@ El diseño está aprobado (29 nov, con las siete recomendaciones: «Sí a todo y
 ## Para la próxima sesión
 
 - La voz de la eslinga ya dice lo que Gabriel decidió el 29 nov con T21e («se unen con un as de guía. De ahí, la cuerda sube al palo»): es lo único que cambió del texto aprobado.
+- Los textos de los errores de la eslinga (con una sola, la tabla «Se inclinó»; `lejos` sale de `otros`) los cambia T21e. La v1.16 es una sola: aquí va lo de `Video` y `Aplicacion`, y T21e pone lo del error y los `otros` en su rama; al integrar se juntan.
 - El código espera del motor, con estos nombres: en el as de guía, la fase «viento», con la cuerda que se mueve y 15 s o más; en la mesa, la fase «ollas» de 3 s o más (hoy 1,5); en la repisa, las fases «colgada», «taza-2», «taza-3» y «olla-3». Está también en la nota `practica-lo-que-lee-el-codigo.md` de la carpeta compartida.
 - Los encuadres se eligieron con un dibujo de líneas en el procesador (la cuerda, los palos, la lona), no con Blender: al dibujar la previa, míralos primero en unos cuadros clave. Si hay que corregir una toma, va en `planos.TOMAS`: no vuelve a atar nada.
 - Los 33 se escriben después, por tandas, con «La regla para los 36».
@@ -151,16 +152,16 @@ La primera frase es la aprobada, y la segunda idea, la que Gabriel decidió con 
 
 | Plano | Cuándo | Lo que se ve | Lo que mueve el motor, y a qué velocidad |
 |---|---|---|---|
-| 1. La repisa | 0,3–9,2 | La tabla ya colgada, vacía, entre los dos postes; la cámara se acerca a su punta izquierda. | Un cuadro quieto |
-| 2. La eslinga | 9,2–18,5 | De cerca: la cámara va del frente (el firme) a la parte de atrás (el chicote) y sube con los dos extremos hasta el as de guía y el palo. | El mismo cuadro quieto |
-| 3. Desde la punta | 18,5–27,5 | A lo largo de la tabla, desde su punta: el seno, y los dos extremos que suben, uno por cada lado. | El mismo cuadro quieto |
+| 1. La repisa | 0,3–9,2 | La tabla ya colgada, vacía, entre los dos postes; la cámara se acerca a su punta derecha. | Un cuadro quieto |
+| 2. La eslinga | 9,2–18,5 | De cerca: la cámara va del frente (el firme) a la parte de atrás (el chicote), por dentro. Con «De ahí, la cuerda sube al palo», sube del as de guía que une los extremos, por la cuerda, hasta el de arriba y el palo. | El mismo cuadro quieto |
+| 3. Desde la punta | 18,5–27,5 | A lo largo de la tabla, desde su punta derecha: el seno, y los dos extremos que suben, uno por cada lado, hasta su as de guía. | El mismo cuadro quieto |
 | 4. La carga | 27,5–33,6 | De medio plano: bajan de arriba, una tras otra, las dos tazas y la olla. La tabla se asienta y sigue horizontal. | A 1 vez |
 | 5. La eslinga cargada | 33,6–36,1 | La eslinga de cerca, con los extremos tensos. Sin voz. | Quieto: solo se mueve la cámara |
 | 6. De lejos | 36,1–41,8 | La cámara se aleja hasta la repisa cargada, con la cocina alrededor. | Quieto: solo se mueve la cámara |
 
 **Cómo quedó con T21e** (su diseño, aprobado el 29 nov, en `tasks/t/t21e.md`, A):
 - los planos 1 a 3 y el 5 van en la punta derecha, donde el firme sube por delante y el chicote por detrás: la otra eslinga es la misma, girada media vuelta;
-- los extremos se unen con un as de guía cerca de la tabla, sube una sola cuerda y arriba hay otro as de guía con su gaza alrededor del palo, los dos en pose fija. La tabla baja a 48 cm del palo: las tomas la siguen;
+- los extremos se unen con un as de guía cerca de la tabla, sube una sola cuerda y arriba hay otro as de guía con su gaza alrededor del palo, los dos en pose fija («Como en mis fotos»). La tabla baja de 35 a 48 cm del palo (lo pone T22c): las tomas la siguen, y la de arriba sigue al palo;
 - una fase por cada cosa que se apoya, de 1,5 s y con 0,4 s entre una y otra. Las tazas y la olla bajan por delante del palo;
 - cuánto baja la tabla se sabe al correrlo; por eso la voz dice que las eslingas se tensan y la tabla sigue horizontal, y no que baja.
 
@@ -172,10 +173,10 @@ Los tiempos salen de las voces estimadas; con las de verdad, el horario se corre
 |---|---|---|---|
 | As de guía | 43,7 s | 41,4 s | la aplicación, 6,7 s |
 | Amarre cuadrado | 53,7 s | 51,6 s | 7,4 s |
-| Eslinga de andamio | 41,8 s | 41,5 s | 10,9 s, y con el porqué unos 23 |
+| Eslinga de andamio | 41,8 s | 42,7 s | 10,9 s, y con el porqué unos 23 |
 
-- Un plano no termina antes que su voz ni que su movimiento, y el diseño contaba cada locución con su silencio del final: por eso es un poco menos.
-- **La cámara:** cero paradas en los tres, y como mucho 64 d/s² (la eslinga, al pasar de un lado al otro de la tabla; la apertura de la cumbrera, que ya se aprobó, hace 50).
+- Un plano no termina antes que su voz ni que su movimiento, y el diseño contaba cada locución con su silencio del final: por eso es un poco menos. La eslinga dura un poco más, por la frase nueva y la cámara que sube con ella.
+- **La cámara:** cero paradas en los tres, y como mucho 50 d/s² (la apertura de la cumbrera, que ya se aprobó, hacía 71). La eslinga, 41, también con la tabla a 48 cm del palo.
 - **En el as de guía,** la cámara no se abre a la cumbrera hasta que el nudo está atado, aunque la voz ya diga «y el firme cruza».
 - **El crujido:** al tensar la cumbrera suena el crujido que ya se aprobó, con su roce, en lo que va a velocidad real. En la mesa, los amarres no crujen: giran enteros con su costado y nada se desliza.
 - **El reel decide el porqué con las voces de verdad** (`montaje._aplicacion_reel`), no con el estimado.
