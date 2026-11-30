@@ -204,7 +204,7 @@ Los dos se sintetizan en el procesador con numpy y scipy, sin grabaciones, sin d
 **1. Lo que se apoya** (las ollas y las tazas en la madera).
 - **Cuándo suena:** en el cuadro en que cada cosa llega a su lugar, que sale de `movimientos` (la altura deja de bajar). El montaje lo pone como un evento `apoya`, con su lugar en el cuadro y su tamaño: la olla de 40 cm, la de 20 y la taza.
 - **Cómo se hace:** un golpe corto de ruido (de 2 a 5 ms) que excita unos resonadores (`audio._resonador`), cada uno con su nota y lo que tarda en apagarse. Más grande, más grave y más largo.
-- **Nivel:** −14 dBFS la olla grande, −16 la mediana y −18,5 la taza. Con los del diseño (−18, −21 y −26), la taza quedaba 13 dB por debajo de la música y casi no se oía. Con estos, las ollas quedan parejas con la música en el golpe, y la taza, 6 dB más abajo; bajo la voz, la música baja y el golpe queda de 10 a 18 dB por encima de ella.
+- **Nivel:** −14 dBFS la olla grande, −16 la mediana y −18,5 la taza. Con los del diseño (−18, −21 y −26), la taza quedaba 13 dB por debajo de la música y casi no se oía. Con estos, las ollas quedan parejas con la música en el golpe, y la taza, 6 dB más abajo; bajo la voz, la música baja y el golpe queda de 9 a 19 dB por encima de ella.
 - **Los candidatos:**
   1. **Madera.** Solo el palo que recibe el golpe: 170 a 240 Hz de cuerpo y 400 a 900 de madera, apagado en unos 60 ms. Es el «tac» de la cuerda, más grande. Nada metálico.
   2. **Madera y peltre.** El 1, con tres notas del peltre (620, 1480 y 2350 Hz) 12 dB más abajo y apagadas en 70 ms: se oye de qué es la olla, sin que timbre.
