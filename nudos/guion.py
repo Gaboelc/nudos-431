@@ -508,7 +508,12 @@ def con_tiempos(spec, medidas=None) -> tuple[list[Parte], float]:
 
 
 def reel_con_tiempos(spec, medidas=None) -> list[Parte]:
+    """El reel con lo que dura cada parte. Si ni con «por-que» llega a REEL[0] s, el uso se alarga hasta
+    ahí, sin voz, como en el montaje (`montaje._aplicacion_reel`)."""
     lista = medir(reel(spec), medidas)
+    usos = [p for p in lista if p.capitulo == "aplicacion"]
+    if usos:
+        usos[-1].margen += max(0.0, REEL[0] - sum(p.dura for p in lista))
     linea(lista, final=0.0)
     return lista
 

@@ -1493,10 +1493,13 @@ REEL_GANCHO = 1.0              # después del gancho
 REEL_VOZ_CIERRE = 1.1          # la voz del cierre, después de su corte (0,8 s después del golpe)
 
 
-def _aplicacion_reel(spec, practica, voces: dict, rl: dict, t0: float, resto: float):
+def _aplicacion_reel(spec, practica, voces: dict, rl: dict, t0: float, resto: float, pulso: float):
     """La aplicación del reel puesta en el tiempo, desde t0: con `para` (o la primera frase) sobre la prueba
-    y, si sin «por-que» el reel entero no llega a 45 s y con ella no pasa de 60, también con ella. `resto` es
-    lo que dura el cierre, que va después."""
+    y, si sin «por-que» el reel entero no llega a 45 s y con ella no pasa de 60, también con ella. Si ni con
+    ella llega, el último plano, que muestra el uso, sigue callado hasta que el reel dure 45. `resto` es lo
+    que dura el cierre, que va después y empieza en el `pulso` de la canción."""
+    from dataclasses import replace
+
     from . import guion as G
     from . import planos as PL
     escena = spec.video.aplicacion.escena
@@ -1514,11 +1517,20 @@ def _aplicacion_reel(spec, practica, voces: dict, rl: dict, t0: float, resto: fl
         hp.frases = [(a, clave.get(c, c), L) for a, c, L in hp.frases]
         return hp
 
-    hp = armar(sin, ideas)
+    def dura(hp_):
+        return (_pulso(hp_.fin, pulso, hp_.ultima_voz + 0.2) if resto else hp_.fin) + resto
+
+    planos, hp = sin, armar(sin, ideas)
     if "aplicacion-por-que" in voces and "aplicacion-por-que" in rl:
-        hp2 = armar(con, {**ideas, "por-que": voces["aplicacion-por-que"]})
-        if G.lleva_por_que(hp.fin + resto, hp2.fin + resto):
-            hp = hp2
+        con_ella = {**ideas, "por-que": voces["aplicacion-por-que"]}
+        hp2 = armar(con, con_ella)
+        if G.lleva_por_que(dura(hp), dura(hp2)):
+            planos, hp, ideas = con, hp2, con_ella
+    if dura(hp) < G.REEL[0] - 1e-6:
+        fin = G.REEL[0] - resto
+        if resto:
+            fin = math.ceil(fin / pulso - 1e-9) * pulso
+        hp = armar((*planos[:-1], replace(planos[-1], minimo=fin - hp.planos[-1].desde)), ideas)
     return hp
 
 
@@ -1528,7 +1540,8 @@ def montar_reel(modelo, tramos, formato: str, voces: dict, errores=None, practic
     `errores`, el error atado y el paso correcto; sin él, un hueco), la aplicación (la primera frase
     sobre la prueba y de lejos, con `practica`, o un hueco) y el cierre, con los subtítulos palabra por
     palabra quemados entre el 65 % y el 75 % del alto. Con la voz por ideas, lleva también «por-que» si
-    sin ella no llega a 45 s (`guion.lleva_por_que`), con lo que duran las voces de verdad."""
+    sin ella no llega a 45 s (`guion.lleva_por_que`), con lo que duran las voces de verdad; si ni con ella
+    llega, el uso se alarga."""
     from . import guion as G
     from . import planos as PL
     from . import tarjetas as T
@@ -1628,7 +1641,7 @@ def montar_reel(modelo, tramos, formato: str, voces: dict, errores=None, practic
         t0 = _pulso(t, pulso, ultima + 0.2)
         caps.append(["aplicacion", t0])
         resto = (REEL_VOZ_CIERRE + float(voces["cierre"].segundos) + REEL_FIN) if "cierre" in rl else 0.0
-        hp = _aplicacion_reel(spec, practica, voces, rl, t0, resto)
+        hp = _aplicacion_reel(spec, practica, voces, rl, t0, resto, pulso)
         dichos += [Dicho(tt_, clave_, "aplicacion", L) for tt_, clave_, L in hp.frases]
         t, ultima = hp.fin, hp.ultima_voz
         if practica is not None:
