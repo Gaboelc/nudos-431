@@ -73,6 +73,14 @@ PESO_SERIE = 4.0        # al rehacerlo, los pasos en que se tira fuerte (las ser
 VEL_CUERPO_CORTO = 4.0  # s: un uso con cuerpos que dura menos que esto va a velocidad real, para que se vea
 ANTES_DE_MOVER = 0.6    # s: con cuerpos, un uso se ve desde esto antes de que se muevan, y su cláusula empieza con ellos
 MUEVE_CUERPO = 1.0      # d: lo que se corre una esquina del cuerpo cuando ya se ve que se mueve
+# Una tabla que se zafa y cae (Gabriel, 30 nov: el video corta cuando toca la mesa): la caída va despacio,
+# para que se vea que la cuerda salió.
+CAE = 3.0               # d: lo que tiene que haber subido la punta para que bajar hasta la mesa sea caerse
+VEL_ESPERA = 1.2        # entre que termina de girar y cae: más rápido, la cuerda que se acomoda da un brinco
+VEL_CAIDA = 0.4         # la caída dura 0,17 s
+ANTES_DE_TOCAR = 0.25   # s entre que termina la cláusula y el golpe
+ANTES_DE_CAER = 8       # cuadros del motor antes de que caiga, ya despacio
+SUAVIZA_VEL = 25        # cuadros del motor en que se pasa de una velocidad a otra
 POLAR_TABLA = 1.0       # rad: un uso con la tabla se mira más de lado, para que se note si sube derecha o se inclina
 CALLA_QUIETA = 2.0      # s: lo menos que se queda el paso correcto, con la ✓, de un error que se ve quieto
 CERCA_POSTE = 11.0      # d: en un uso, la cámara encuadra la cuerda a menos de esto del poste
@@ -1089,6 +1097,58 @@ def _vel_uso(err, piezas: tuple, fps_motor: float = 60.0) -> float:
     return 1.0 if dura < VEL_CUERPO_CORTO and any(movs.get(p) for p in piezas) else VEL_FALLA
 
 
+@dataclass(frozen=True)
+class Reloj:
+    """Qué cuadro del motor se ve en cada instante de un uso: `ts`, los segundos desde el corte, y `ks`, los
+    cuadros. `cae`: si termina con algo que cae, cuando toca la mesa."""
+    ts: np.ndarray
+    ks: np.ndarray
+    cae: bool = False
+
+    @property
+    def dura(self) -> float:
+        return float(self.ts[-1])
+
+    def q(self, t: float) -> float:
+        return float(np.interp(t, self.ts, self.ks))
+
+
+def _caida(spec, movs: dict | None) -> tuple[int, int, int] | None:
+    """Los cuadros de una tabla que se zafa y cae: cuándo termina de girar, cuándo empieza a caer y cuándo su
+    punta toca la mesa. None si nada cae (el palo de un amarre, una tabla que queda arriba)."""
+    from .cuerpos_video import CERCA_PUNTA, esquinas
+    for nombre, Ms in (movs or {}).items():
+        z = np.array([esquinas(spec, M, nombre, CERCA_PUNTA)[:, 2].min() for M in Ms])
+        alto = int(np.argmax(z))
+        abajo = np.flatnonzero(z[alto:] <= z[0] + 0.3)
+        if z[alto] - z[0] < CAE or not len(abajo):
+            continue
+        toca = alto + int(abajo[0])
+        cae = int(np.flatnonzero(z[:toca] >= z[0] + 0.9 * (z[alto] - z[0]))[-1])
+        R0 = np.asarray(Ms[0], float)[:3, :3]
+        giro = np.array([np.arccos(np.clip((np.trace(np.asarray(M, float)[:3, :3] @ R0.T) - 1) / 2, -1, 1))
+                         for M in Ms[:cae + 1]])
+        return int(np.flatnonzero(giro >= 0.97 * giro.max())[0]), cae, toca
+    return None
+
+
+def _reloj_del_uso(spec, err, pieza: str, vU: float, fps_motor: float = 60.0) -> Reloj:
+    """El reloj de un uso: parejo, a vU, desde un poco antes de que algo se mueva (`_desde_que_se_mueve`)
+    hasta el final. Si algo cae (`_caida`), la espera de antes va a VEL_ESPERA y la caída, a VEL_CAIDA, y el
+    uso termina cuando toca la mesa."""
+    q0, fin = _desde_que_se_mueve(spec, err, pieza, vU, fps_motor), len(_piezas_de(err, pieza)) - 1
+    caida = _caida(spec, (getattr(err, "movimientos", None) or {}).get(pieza))
+    if caida is None:
+        return Reloj(np.array([0.0, (fin - q0) / fps_motor / vU]), np.array([q0, float(fin)]))
+    gira, cae, toca = caida
+    ks = np.append(np.arange(q0, toca), float(toca))
+    # El cambio de velocidad termina antes de que la cuerda salga: de golpe, sería un brinco de toda la cuerda.
+    v = np.where(ks > cae - ANTES_DE_CAER - SUAVIZA_VEL // 2, VEL_CAIDA, np.where(ks > gira, VEL_ESPERA, vU))
+    v = np.convolve(np.pad(v, SUAVIZA_VEL // 2, mode="edge"), np.ones(SUAVIZA_VEL) / SUAVIZA_VEL, mode="valid")
+    ts = np.concatenate([[0.0], np.cumsum(np.diff(ks) / fps_motor / v[1:])])
+    return Reloj(ts, ks, True)
+
+
 def _desde_que_se_mueve(spec, err, pieza: str, vU: float, fps_motor: float = 60.0) -> float:
     """El cuadro del motor desde el que se ve un uso: con cuerpos, ANTES_DE_MOVER s antes de que alguno se
     mueva. Mientras las manos recogen la cuerda floja (3 s en la eslinga con el error) no pasa nada, y la voz
@@ -1153,9 +1213,12 @@ def _horario_errores(spec, err, tramos, L, t0: float, fps_motor: float = 60.0) -
                                                            and x.modo != "apretar")
     nE, nT = len(err.error) - 1, len(err.terminar) - 1
     vU = _vel_uso(err, ("mal", "bien"), fps_motor)
-    q0 = {p: _desde_que_se_mueve(spec, err, p, vU, fps_motor) for p in ("mal", "bien")}
-    # Con cuerpos, el uso se ve un poco antes de su cláusula, que empieza cuando se mueven.
+    reloj = {p: _reloj_del_uso(spec, err, p, vU, fps_motor) for p in ("mal", "bien")}
+    # Con cuerpos, el uso se ve un poco antes de su cláusula, que empieza cuando se mueven; si algo cae, la
+    # cláusula termina cuando toca la mesa («la tabla gira y se zafa»).
     ad = ANTES_DE_MOVER if (getattr(err, "movimientos", None) or {}).get("mal") else 0.0
+    if reloj["mal"].cae and len(fr) >= 2:
+        ad = max(0.0, reloj["mal"].dura - ANTES_DE_TOCAR - (_fin_palabras(fr[1]) - _ultima_clausula(fr[1])))
     v = t0 + VOZ_CAPITULO
     tA = max(t0 + CORTE + 0.3, v - 0.5)
     fin_voz = v + _fin_palabras(fr[0])
@@ -1184,8 +1247,8 @@ def _horario_errores(spec, err, tramos, L, t0: float, fps_motor: float = 60.0) -
         fin_voz = tS2 + _fin_palabras(fr[1])
     if not rehecho:
         dB = tC - tB
-    dC = (len(err.mal) - 1 - q0["mal"]) / fps_motor / vU
-    tD = max(tC + dC + PAUSA_FALLA, fin_voz + 0.3)
+    dC = reloj["mal"].dura
+    tD = max(tC + dC, fin_voz + 0.05) if reloj["mal"].cae else max(tC + dC + PAUSA_FALLA, fin_voz + 0.3)
     tD0 = tD + 0.3
     tE = tD0 if rehecho else tD0 + nE / fps_motor / VEL_VUELTA
     for k, f in enumerate(fr[2:]):
@@ -1199,7 +1262,7 @@ def _horario_errores(spec, err, tramos, L, t0: float, fps_motor: float = 60.0) -
         sE = float(np.clip(T_correcto / max(1.5, fin_voz + 0.2 - tE), *VEL_CORRECTO))
         dE = T_correcto / sE
     tF = max(tE + dE + PAUSA_CORRECTO, fin_voz + 0.3)
-    fin = tF + (len(err.bien) - 1 - q0["bien"]) / fps_motor / vU + PAUSA_BIEN
+    fin = tF + reloj["bien"].dura + PAUSA_BIEN
     tarjetas = [{"tipo": "error", "desde": round(tX - 0.4, 3), "hasta": round(tD - 0.15, 3),
                  "titulo": spec.error.titulo},
                 {"tipo": "error", "si": True, "desde": round(tE + dE - 0.2, 3), "hasta": round(fin - 0.3, 3),
@@ -1207,7 +1270,7 @@ def _horario_errores(spec, err, tramos, L, t0: float, fps_motor: float = 60.0) -
     return {"frases": salida, "tarjetas": tarjetas, "fin": fin, "ultima_voz": fin_voz,
             "planos": [("error", t0 + CORTE), ("mal", tC), ("correcto", tD), ("bien", tF)],
             "tA": tA, "dA": dA, "vA": vA, "tB": tB, "dB": dB, "tC": tC, "tD0": tD0, "tE": tE, "sE": sE, "dE": dE,
-            "tF": tF, "vU": vU, "q0": q0, "correcto": correcto, "rehecho": rehecho}
+            "tF": tF, "vU": vU, "reloj": reloj, "correcto": correcto, "rehecho": rehecho}
 
 
 # --------------------------------------------------------------------------
@@ -1266,8 +1329,7 @@ def _otros_errores(spec, err, claves: list, voces: dict, variante, tt: float, ul
             tt = fin
             continue
         if modo == "falla":
-            vU = _vel_uso(err, (que,))
-            hz = _horario_otra(o, err.otras[que], voces[clave], tt, vU, _desde_que_se_mueve(spec, err, que, vU))
+            hz = _horario_otra(o, _reloj_del_uso(spec, err, que, _vel_uso(err, (que,))), voces[clave], tt)
             horarios[clave] = {**hz, "pieza": que}
             planos.append((tt, "anima", {"clave": clave, **_con_que_se_usa(spec, err, que)}))
         else:
@@ -1281,14 +1343,14 @@ def _otros_errores(spec, err, claves: list, voces: dict, variante, tt: float, ul
             "fin": tt, "ultima_voz": ultima}
 
 
-def _horario_otra(o, X: list, L, t0: float, vU: float = VEL_FALLA, q0: float = 0.0, fps_motor: float = 60.0) -> dict:
-    """«Otro error» con su falla, desde su cuadro q0: lo que se usa se mueve con lo que dice que pasa («la
-    tabla se inclina…») y la última frase, lo que hay que hacer, va cuando ya se vio."""
+def _horario_otra(o, reloj: Reloj, L, t0: float) -> dict:
+    """«Otro error» con su falla: lo que se usa se mueve con lo que dice que pasa («la tabla se inclina…») y
+    la última frase, lo que hay que hacer, va cuando ya se vio."""
     fr = frases(L)
     v = t0 + 0.35
     salida, fin_voz = [(v, fr[0])], v + _fin_palabras(fr[0])
     tM = max(t0 + 0.5, v + _despues_de_dos_puntos(fr[0]) - ANTES_DE_MOVER)
-    dM = (len(X) - 1 - q0) / fps_motor / vU
+    dM = reloj.dura
     for k, f in enumerate(fr[1:]):
         t_f = fin_voz + 0.4
         if k == len(fr) - 2:
@@ -1298,7 +1360,7 @@ def _horario_otra(o, X: list, L, t0: float, vU: float = VEL_FALLA, q0: float = 0
     fin = max(tM + dM + PAUSA_BIEN, fin_voz + 0.8)
     tarjetas = [{"tipo": "error", "mono": "Otro error", "desde": round(t0 + 0.1, 3), "hasta": round(fin - 0.2, 3),
                  "titulo": o.titulo}]
-    return {"frases": salida, "tarjetas": tarjetas, "fin": fin, "ultima_voz": fin_voz, "tM": tM, "vU": vU, "q0": q0}
+    return {"frases": salida, "tarjetas": tarjetas, "fin": fin, "ultima_voz": fin_voz, "tM": tM, "reloj": reloj}
 
 
 def _horario_otra_quieta(o, correcto: str, L, t0: float) -> dict:
@@ -1495,8 +1557,7 @@ def _cuadros_errores(clave: str, a: int, b: int, fps: int, hz: dict, err, modelo
         visible, cuerpos = None, None
         if clave in usos or "pieza" in hz:
             pieza, desde = usos[clave] if clave in usos else (hz["pieza"], hz["tM"])
-            q0 = hz["q0"][pieza] if isinstance(hz["q0"], dict) else hz["q0"]
-            q = q0 + max(0.0, (tau - desde) * fm * hz["vU"])
+            q = (hz["reloj"][pieza] if clave in usos else hz["reloj"]).q(max(0.0, tau - desde))
             X, fase, res, parte = _en(_piezas_de(err, pieza), q), "usar", None, "uso"
             cuerpos = matrices(movs.get(pieza), q)
         elif clave == "error" and rehecho:
