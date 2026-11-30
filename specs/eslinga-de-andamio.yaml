@@ -234,15 +234,15 @@ error:
   invierte: [2, 3, 4, 5]
   titulo: El seno por debajo
   texto: >-
-    El seno pasó por debajo de la 1 y la 3: no las abraza y el tablón se voltea.
+    El seno pasó por debajo de la 1 y la 3: no las abraza, y el tablón gira y se zafa.
     Pásalo por encima de las dos.
   voz: >-
     El error más común es pasar el seno por debajo de la uno y la tres: no las abraza, y la
-    tabla se voltea. Pásalo por encima de las dos.
+    tabla gira y se zafa. Pásalo por encima de las dos.
   # Lo que se ve en el video (T22): la eslinga con el error y lo que le pasa al usarla.
   falla: >-
     Se tira de los dos extremos hacia arriba: el seno no abraza la 1 y la 3, y la tabla gira
-    y se voltea. Después, la eslinga bien hecha la sube horizontal.
+    y la cuerda se zafa. Después, la eslinga bien hecha la sube horizontal.
   # Cómo lo usa el motor en la falla (T21e): la otra punta de la tabla descansa en la mesa y dos manos
   # tiran del firme y del chicote hacia arriba.
   uso: subir-la-tabla
