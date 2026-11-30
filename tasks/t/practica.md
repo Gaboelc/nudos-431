@@ -12,37 +12,67 @@ No eligió «más tiempo a velocidad real» ni una duración mínima: la escena 
 
 ## Estado
 
-El diseño está aprobado (29 nov, con las siete recomendaciones: «Sí a todo y me encantó la idea del viento, quiero meterle esfuerzo a eso en el motor, que quede muy bien»), y el código está en la rama `claude/mas-presencia-codigo`, sin integrar. No se dibujó ni se generó nada: ni motor, ni Blender, ni voz.
-- **Hecho:** el formato v1.16 (la voz por ideas), `video.aplicacion` de los tres pilotos con el texto aprobado, los planos de «En la práctica» y los del reel (`nudos/planos.py`), el crujido de la cuerda en lo que va a velocidad real, la huella de `video.practica` con solo la escena, el sonido de lo que se apoya, que Gabriel eligió el 30 nov («Me gustó el sonido 2»: la madera), en el cuadro en que cada cosa toca, la primera tanda de los 33 textos, aprobada el 30 nov («Sí, con las dos frases»), la segunda, aprobada el mismo día («Sí, con la frase»), y la tercera y última, en borrador, que espera a que la revise. El viento es de su propia tarea (`tasks/t/viento.md`).
-- **Lo que queda marcado como pendiente en el video,** hasta que el motor lo tenga: en el as de guía, los planos del nudo en el viento y de lejos; en el amarre, la carga, la junta cargada y de lejos; la repisa entera va con su hueco. Se arman solos en cuanto estén los cuadros.
-- **No se integra solo:** `nudos/spec.py` está en la huella de los modelos, así que los 36 se vuelven a construir. Entra junto con T21e, el viento y el amarre flojo.
+Lo mío está terminado y sin integrar, en la rama `claude/mas-presencia-codigo`: el código, los textos y el ensayo de la integración. No se dibujó ni se generó nada: ni motor, ni Blender, ni voz. Todo lo que Gabriel tenía que aprobar está aprobado.
+
+**Hecho:**
+- **El diseño,** aprobado el 29 nov con las siete recomendaciones («Sí a todo y me encantó la idea del viento, quiero meterle esfuerzo a eso en el motor, que quede muy bien»).
+- **El formato v1.16** (la voz por ideas) y `video.aplicacion` de los tres pilotos con el texto aprobado.
+- **Los planos** de «En la práctica» y los del reel (`nudos/planos.py`), puestos en el montaje. La huella de `video.practica` lleva solo la escena, así que un cambio de texto ya no vuelve a atarla.
+- **El reel** lleva `por-que` si sin ella no llega a 45 s. Si ni con ella llega, el último plano, el del uso, sigue callado hasta 45 s, y el cierre cae en el pulso de la canción. Con las voces estimadas, hoy le toca solo al simple (44,5 s). Lo deciden las voces de verdad.
+- **El sonido:** el crujido de la cuerda en lo que va a velocidad real, y la madera de lo que se apoya («Me gustó el sonido 2», 30 nov), en el cuadro en que cada cosa toca.
+- **Los 33 textos,** aprobados el 30 nov en tres tandas («Sí, con las dos frases», «Sí, con la frase» y «Sí, con la frase»). Son 160 ideas. Están solo en este archivo: pasan a las especificaciones al integrar. En el constrictor, el saco sube tomado de la tela («Sí, de la tela»).
+- **El paso a las especificaciones** (`scripts/voz_por_ideas.py`): sin `--escribir` dice 33, también sobre las especificaciones de T21e.
+- **El ensayo de la integración** con T21e (584fded): «El ensayo de la integración», más abajo.
+
+**Espera a los demás:**
+- **Al motor (T21e):** la repisa ya está en su rama y calza con los planos. Falta que las ollas de la mesa bajen una tras otra, en una fase «ollas» de 3 s o más (hoy 1,5). Mientras tanto, en el amarre van marcados como pendientes la carga, la junta cargada y de lejos.
+- **Al viento:** en el as de guía, la fase «viento» con la cuerda que se mueve y 15 s o más. Mientras tanto van como pendientes el nudo en el viento y de lejos. Su sonido en la lona espera a esos cuadros, con su página de escucha.
+- **A T22c:** `LUGAR_DE["eslinga-de-andamio"] = "cocina"` (sin eso la repisa va con su hueco aunque el motor la tenga), la olla grande y la tabla más abajo, y las escenas de los 33.
+- **A Gabriel, con cuerda:** once frases «por confirmar», en «Qué espera a Gabriel». No detienen nada.
 
 ## Para la próxima sesión
 
-- La voz de la eslinga ya dice lo que Gabriel decidió el 29 nov con T21e («se unen con un as de guía. De ahí, la cuerda sube al palo»): es lo único que cambió del texto aprobado.
-- Los textos de los errores de la eslinga (con una sola, la tabla «Se inclinó»; `lejos` sale de `otros`) los cambia T21e. La v1.16 es una sola: aquí va lo de `Video` y `Aplicacion`, y T21e pone lo del error y los `otros` en su rama; al integrar se juntan.
-- El código espera del motor, con estos nombres: en el as de guía, la fase «viento», con la cuerda que se mueve y 15 s o más; en la mesa, la fase «ollas» de 3 s o más (hoy 1,5); en la repisa, las fases «colgada», «taza-2», «taza-3» y «olla-3». Lo entero está en «Lo que el código espera del motor».
-- Los encuadres se eligieron con un dibujo de líneas en el procesador (la cuerda, los palos, la lona), no con Blender: al dibujar la previa, míralos primero en unos cuadros clave. Si hay que corregir una toma, va en `planos.TOMAS`: no vuelve a atar nada.
-- Los 33 se escriben por tandas, con «La regla para los 36». Las dos primeras están aprobadas y la tercera, la última, espera a Gabriel. Al corregir una frase, cuida los «la», «lo», «uno» y «otro» que quedan lejos de lo que nombran (lo que Gabriel cambió en la primera) y las palabras que se repiten hasta cansar (lo que cambió en la segunda).
-- **Al integrar,** las tandas aprobadas pasan a las especificaciones con `python scripts/voz_por_ideas.py --escribir`, una sola vez y todas juntas, porque cada especificación que cambia vuelve a construir su modelo. Lee las tablas de este archivo (solo las tandas que dicen «aprobada» en su título), comprueba cada guion entero y no toca nada más que `video.aplicacion.voz`. Sin `--escribir`, solo dice qué cambiaría.
-- Para comprobar una tanda sin tocar las especificaciones, se le pone la lista de ideas a los datos de la especificación en memoria y se llama a `guion.problemas`.
+**El orden exacto al integrar.** Todo entra junto (Gabriel, 29 nov: «No, todo junto»), en una sola corrida. No empieces hasta que T21e, el amarre flojo y el viento estén terminados y aprobados, y T22c tenga su línea de `LUGAR_DE`.
+1. **Antes de tocar nada,** con `main` como está: `python -m nudos referencia <carpeta>`, para comparar después.
+2. **Las ramas,** cada una con su rebase sobre la anterior: T21e con el amarre flojo, el viento, y al final `claude/mas-presencia-codigo`. La mía no tiene commits de unión, y su rebase pasa limpio salvo `nudos/video.py`. Sin force push: el rebase se hace en una copia local y llega a `main` por avance directo.
+3. **Los choques,** como en «El ensayo de la integración»: `nudos/video.py` (el único que git ve), la entrada v1.16 de `docs/formato-spec.md` y una prueba de `tests/test_guion.py`.
+4. **Las pruebas livianas:** `tests/test_spec.py`, `test_guion.py`, `test_planos.py`, `test_montaje.py`, `test_apoyo.py`, `test_voz_por_ideas.py`, `test_video.py`, `test_falla.py`, `test_repisa.py` y los tres de los amarres. Espera unos segundos después de unir ramas: si un archivo cambió con el proceso ya en marcha, `test_cache.py` falla sin que haya nada malo.
+5. **Los textos:** `python scripts/voz_por_ideas.py` (tiene que decir 33) y después, una sola vez, con `--escribir`. Vuelve a correrlo sin nada: tiene que decir 0. Va después de T21e, porque los dos tocan las cuatro especificaciones de los amarres.
+6. **Borra** `scripts/voz_por_ideas.py` y `tests/test_voz_por_ideas.py`: ya no sirven.
+7. **Construye los 36 una sola vez** (`referencia` y `comparar`). Se espera que el `modelo.json` cambie solo en los cuatro amarres, por su error nuevo. Si cambia otro, detente.
+8. **La suite entera,** una vez, y `main`.
+9. **El motor:** el atado y los errores de los pilotos, y «En la práctica» del as de guía, la mesa y la repisa. Con la tarjeta, la voz (T23): 14 locuciones de los pilotos; las 160 de los 33 se generan con cada tanda de T19.
+10. **La previa de los tres pilotos** (T22b). Antes, mira unos cuadros clave de cada toma: los encuadres se eligieron con un dibujo de líneas, no con Blender. Una toma se corrige en `planos.TOMAS`, sin volver a atar nada.
+
+**Lo que conviene saber:**
+- La v1.16 es una sola: de aquí es lo de `Video` y `Aplicacion`, y de T21e, lo del error y los `otros`.
+- Los planos de los 33 no están escritos: se escriben en `planos.PLANOS` y `planos.REEL` al diseñar cada lugar (T22c), con lo que dice cada tanda en «Los planos». Hasta entonces van con un solo plano y toda su voz. El último plano de cada lista de `REEL` es el del uso, porque es el que se alarga.
+- Si la carga entra **después** de que la cosa se apoya, el plano tiene que seguir hasta la fase en que termina de entrar. En la repisa es «quieta» (0,4 s para el peso de la última): con «olla-3» como final, ese peso no entraba nunca. Al programar las ollas de la mesa, lo mismo.
+- Al corregir una frase, cuida los «la», «lo», «uno» y «otro» que quedan lejos de lo que nombran (lo que Gabriel cambió en la primera tanda), las palabras que se repiten hasta cansar (en la segunda) y las frases al revés (en la tercera). Para comprobarla sin tocar la especificación, se le pone la lista de ideas a sus datos en memoria y se llama a `guion.problemas`.
 
 ## Qué falta
 
-1. Integrar la rama, con T21e, el viento y el amarre flojo.
-2. La voz (T23): 17 locuciones, 14 nuevas.
-3. Los cuadros del motor: el viento (`tasks/t/viento.md`), las ollas y la repisa (`tasks/t/t21e.md`). De la utilería (T22c): la olla grande, la tabla más abajo y `LUGAR_DE` de la eslinga.
-4. El sonido del viento en la lona: su página de escucha espera al viento del motor. El de lo que se apoya está hecho.
+1. Integrar, en el orden de arriba.
+2. La voz (T23): 17 locuciones de los pilotos, 14 nuevas, y las 160 de los 33, con T19.
+3. Los cuadros del motor: el viento (`tasks/t/viento.md`) y las ollas (`tasks/t/t21e.md`). De la utilería (T22c): la olla grande, la tabla más abajo y `LUGAR_DE` de la eslinga.
+4. El sonido del viento en la lona: su página de escucha espera al viento del motor.
 5. La previa de los tres pilotos, en la corrida que junta todo lo que vuelve a dibujar «En la práctica» (`tasks/t/t22b.md`).
-6. Los 33 textos por ideas: los 33 están escritos. La primera y la segunda tanda están aprobadas, y la tercera, en borrador. Quedan sus planos, al diseñar cada lugar, y pasarlos a las especificaciones al integrar.
-7. En el reel, alargar el uso cuando ni con el porqué llega a 45 s (hoy, solo el simple).
+6. Los planos de los 33, al diseñar cada lugar.
 
 ## Qué espera a Gabriel
 
-- Revisar la tercera tanda de los 33 textos, en «La tercera tanda de los 33»: son nueve nudos, porque el tensor ajustable y la vuelta de cornamusa ya están aprobados.
-- Probar con cuerda las frases «por confirmar» de las tres tandas. No detienen nada.
-
-Las siete preguntas del diseño, contestadas el 29 nov («Sí a todo»), están en `docs/decisiones.md` («Más presencia, en los 36 nudos»).
+Probar con cuerda once frases. No detienen nada: si una no se cumple, se cambia la frase.
+1. **Cabeza de turco:** «Cada pasada sujeta a la que cruza, y el anillo no se abre», y que suelto no baja por las puntas («ahí se queda»).
+2. **Simple:** «la vuelta se cierra sobre el chicote: queda más gruesa que el ojal» (el ojal mide 1,6 cm por dentro, con cuerda de 8 mm).
+3. **Ocho:** «Con el tirón, los dos lazos se aprietan juntos».
+4. **Ocho doble:** «el peso tira de los dos lados, y el nudo se aprieta».
+5. **As de guía español:** «Entre más tiran los firmes, más se aprietan los lazos».
+6. **Arnés de hombre:** «Al tirar de la gaza, quedan apretadas ahí».
+7. **Rizo:** «Cuando la colchoneta empuja, las dos U se cierran».
+8. **Presilla de alondra:** con la linterna colgada de un palo parado, «la presilla no se corre».
+9. **Vuelta de cornamusa:** «al cote del final le llega muy poca fuerza».
+10. **Adujado:** «lo que tuerce el primero, lo quita el segundo».
+11. **Puño de mono:** «que se sujetan entre ellos».
 
 ## Archivos y órdenes
 
@@ -58,11 +88,11 @@ Las siete preguntas del diseño, contestadas el 29 nov («Sí a todo»), están 
 - **Las fases** (`ap["fases"]`; en la mesa, también `medidas["pasos_amarre"]`):
   - as de guía: «rodear el tronco», «paso 2» a «paso 7», «tensar la cumbrera», «colocar el toldo», «tensar el toldo», «quitar el apoyo» y «viento»;
   - mesa: «la otra pata», «parar el costado», de «el otro costado» a «tablero» (seguidas) y «ollas»; y los pasos 2 a 7 y «apretar» del amarre;
-  - repisa: «colgada», «taza-2», «taza-3» y «olla-3» (seguidas: de «taza-2» a «olla-3» va a velocidad real).
+  - repisa: «colgada», «taza-2», «taza-3», «olla-3» y «quieta» (seguidas: de «taza-2» a «quieta» va a velocidad real, porque el peso de la última cosa entra en «quieta»). Es lo que da `repisa.tiempos` de T21e.
 - **Cuándo un plano deja de estar pendiente** (`planos.falta`): el viento, cuando la cuerda (`X`) se mueve más de 0,05 d en la fase «viento» y la fase dura lo que sus tres planos (unos 13 s; con 15 alcanza); las ollas, cuando la fase «ollas» dura 3 s o más.
 - **Lo que se apoya** (`apoyo.llegadas`): suena cada olla y cada taza que esté en `movimientos` (su matriz en cada cuadro, sobre su lugar en la utilería), en el primer cuadro en que le faltan 0,3 d o menos por tocar. Se mide contra su soporte: si la tabla de la repisa está en `movimientos`, se descuenta lo que baja. No hace falta ninguna fase ni ningún nombre nuevo: la olla grande suena sola cuando T22c la ponga en la cocina (de 20 d de radio o más suena a la grande).
 - **El sonido:** en lo que va a velocidad real, el foley oye `X` (en la mesa y la repisa, en el marco de la ficha, con la matriz de `juntas[0]`). Si el viento mueve la cuerda sobre sí misma, cruje solo.
-- **La huella de `video.practica`** lleva `ap.escena` en vez de toda la aplicación (una línea de `nudos/video.py`). T21e toca esa función para buscar `nudos/repisa.py`: no chocan, pero son líneas vecinas.
+- **La huella de `video.practica`** lleva `ap.escena` en vez de toda la aplicación (una línea de `nudos/video.py`). T21e toca esa función para buscar `nudos/repisa.py`, en la misma línea: es el único choque que git ve («El ensayo de la integración»).
 - **`nudos/spec.py`:** solo `_CAMPOS_APLICACION` (debajo, `IDEAS`), `Idea`, `Aplicacion`, `_video` y `_voz_aplicacion`, como en el reparto de T21e (G). La v1.16 de `docs/formato-spec.md` ya tiene su entrada: T21e le agrega lo suyo.
 - **Para T22c:** las tomas de la repisa siguen a `tabla-repisa` (su `centro`) y a `palo-repisa`, así que bajar la tabla no las rompe. Faltan `LUGAR_DE["eslinga-de-andamio"] = "cocina"` y la olla grande; en el plano de la carga, su lugar se ve bien hacia el medio de la mesa y la pata 4 (en la página va en (−2, −34)). De la mesa no hace falta quitar nada en la escena de la repisa: la cámara sube más abajo que el palo, y la mesa queda fuera del cuadro.
 
@@ -76,6 +106,25 @@ Las siete preguntas del diseño, contestadas el 29 nov («Sí a todo»), están 
 | Los cuadros dibujados de «En la práctica» | Su huella y la cámara de los planos | El capítulo entero de los tres pilotos y la aplicación del reel |
 
 `nudos/planos.py`, `nudos/montaje.py`, `nudos/guion.py`, `nudos/armado.py` y `nudos/apoyo.py` no están en ninguna de esas huellas: corregir un plano o una toma solo vuelve a dibujar los cuadros que cambian.
+
+**El ensayo de la integración** (30 nov), con `main` (532f02a) y `claude/t21e-codigo` (584fded), en la rama local `claude/mas-presencia-ensayo` (f786a73; no se sube ni se integra, y T21e sigue moviéndose). Pasan 402 pruebas de 13 archivos, más las nueve de `test_falla.py` y `test_repisa.py` que no usan el motor. No corrieron las que construyen modelos ni las del motor.
+- **Lo que choca en git,** solo una línea de `nudos/video.py`, en `practica`: la huella. Se queda con las dos cosas:
+
+  ```python
+  huella = _huella(*[p.puntos for p in P], ap.escena, codigo_practica(),
+                   *([_codigo("nudos/repisa.py")] if repisa else []))
+  ```
+- **Lo que git no ve y hay que arreglar:**
+  - `tests/test_guion.py`, `test_cada_error_lleva_su_falla`: exige la falla de todos los errores y usa el título viejo del amarre. Ya falla en la rama de T21e. Se arregla con `o.falla or o.uso == "ninguno"`, quitando el `uso` en vez de la `falla` del primero de `otros`, y con «Los ahorcados por encima del palo de arriba».
+  - `docs/formato-spec.md`: la entrada v1.16 solo decía lo de la voz. Se le agrega lo de T21e: `error.terminado`, los usos `empujar`, `levantar-de-una-punta` y `ninguno`, `variante` en `otros` y la variante `floja`, que tampoco estaba en la fila de `variante`.
+  - `error.terminado` dice v1.15 en el formato y en dos comentarios de `nudos/spec.py`, pero la v1.15 se aprobó el 28 nov sin él: es de la v1.16.
+- **Lo que arreglé en mi rama al ensayar:** los planos de la repisa terminaban en «olla-3», y el peso de la última cosa entra después, en «quieta»: nunca se habría visto. Ahora siguen hasta ahí, y el plano del reel dura 8,1 s en vez de 6, para que todo quede quieto 2 s.
+- **Lo que calza sin tocar nada:** las fases de `repisa.tiempos`, sus movimientos y las tres llegadas del sonido; la voz de los pilotos; y `voz_por_ideas.py` sobre las cuatro especificaciones que cambia T21e.
+- **Lo que queda raro, y es de T21e o de T22b:**
+  - el formato nombra `nudos/fallas.py`, que todavía no existe, y `cambio: lejos` ya no lo usa nadie;
+  - `empujar` reemplaza a `empujar-el-palo` y `correr-el-palo`: quitar un valor es un cambio incompatible según el propio formato, pero ninguna especificación llegó a usarlos. Conviene decirlo en la entrada (en el ensayo está dicho);
+  - el montaje todavía no arma `uso: ninguno` ni la `variante` de `otros` (la ✗ quieta): los errores de los amarres y de la eslinga siguen con su hueco, porque `video.USOS_DEL_MOTOR` solo tiene `tirar-del-firme`;
+  - la fase «ollas» sigue en 1,5 s.
 
 ## Diseño
 
@@ -344,7 +393,7 @@ Once nudos: el ballestrinque, la vuelta de escota, la cabeza de turco y los ocho
 - **El porqué sale de la ficha.** Lo que la ficha no dice va marcado «por confirmar»: son seis frases, que Gabriel prueba con cuerda. No detienen nada.
 - **El viento:** lo llevan la vuelta de escota, el simple y la mariposa alpina, y se dice en su prueba. La margarita y el ballestrinque van sin viento a propósito, porque sus fichas dicen que se sueltan si la cuerda se sacude o cambia de dirección.
 - **Comprobado:** los once pasan `estilo_del_guion`, los términos de sección y `guion.problemas` enteros, con sus ideas puestas en memoria. La duración es la estimada (`guion.estimar`); la escena dura unos 9 s más que su voz, como en los pilotos.
-- **El reel:** llevan `por-que`, porque sin ella no llegan a 45 s, la vuelta de escota, el simple, el ocho y el ocho doble. El simple queda en unos 44 s aun con ella: al montarlo se le alarga el uso hasta llegar a 45 (todavía no está en el código).
+- **El reel:** llevan `por-que`, porque sin ella no llegan a 45 s, la vuelta de escota, el simple, el ocho y el ocho doble. El simple queda en unos 44 s aun con ella: se le alarga el uso hasta llegar a 45 (`montaje._aplicacion_reel`).
 
 **Por confirmar, con cuerda:**
 - **Cabeza de turco:** «Cada pasada sujeta a la que cruza, y el anillo no se abre», y que suelto no baja por las puntas («ahí se queda»): la ficha solo dice que, flojo, se corre solo.
