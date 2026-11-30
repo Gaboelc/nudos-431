@@ -215,8 +215,13 @@ def tabla(nombre: str, centro, largo: float, ancho: float, grueso: float) -> Obj
                                        "w0": -largo / 2, "w1": largo / 2}))
 
 
-def olla(nombre: str, en, r: float, alto: float) -> Objeto:
-    return Objeto(nombre, "olla", {"en": [float(v) for v in en], "r": float(r), "alto": float(alto)})
+def olla(nombre: str, en, r: float, alto: float, giro: float | None = None) -> Objeto:
+    """Una olla de peltre de radio r en el punto `en` de donde se apoya. Con `giro` (en grados desde x),
+    hacia dónde van sus asas, que salen 0,46 r del cuerpo; sin él, al azar."""
+    datos = {"en": [float(v) for v in en], "r": float(r), "alto": float(alto)}
+    if giro is not None:
+        datos["giro"] = math.radians(giro)
+    return Objeto(nombre, "olla", datos)
 
 
 def taza(nombre: str, en, r: float = 4.2) -> Objeto:
@@ -271,6 +276,8 @@ class Lugar:
     lona: dict | None = None        # el toldo quieto: sus esquinas y su cumbrera (`toldo`)
     copias: list = field(default_factory=list)   # [(nombre, slug, estilo, [matrices 4×4])]
     tierra: dict = field(default_factory=lambda: {"cerca": 700.0})
+    # Lo que solo sale en la escena de un nudo, porque su cuerda la trae el motor: {nombre: slug}.
+    solo: dict = field(default_factory=dict)
 
     def objeto(self, nombre: str) -> Objeto:
         return next(o for o in self.objetos if o.nombre == nombre)
@@ -592,10 +599,15 @@ def _tensor_comedor(l: Lugar, aviso=print) -> np.ndarray:
     return tensor_en_arbol(Tronco(B.datos), B.datos["nudo"], (-1.0, 0.0), aviso)
 
 
+COLGADA = 48 * CM        # d: de la tabla de la repisa a su palo: caben los dos as de guía (T21e)
+
+
 def cocina() -> Lugar:
     """La cocina: la mesa de palos de 1,2 × 0,8 m y 75 cm de alto, con un amarre cuadrado en cada una de
-    sus 8 juntas (copias del apretado de la ficha), el tablero y las ollas; y la repisa de la eslinga
-    de andamio: dos postes de 8 cm, el palo a 1,4 m y la tabla de la ficha colgada."""
+    sus 8 juntas (copias del apretado de la ficha), el tablero, las ollas y la olla grande; y la repisa
+    de la eslinga de andamio: dos postes de 8 cm, el palo a 1,4 m y la tabla de la ficha, 48 cm más
+    abajo. La cuerda de la repisa la trae el motor, con sus dos as de guía (Gabriel, 29 nov: «Como en mis
+    fotos»), así que la tabla y lo que lleva encima solo salen en su escena."""
     from .anfitrion import Cruz
     from .spec import cargar
     cruz = Cruz(cargar("amarre-cuadrado").anfitrion)
@@ -614,7 +626,8 @@ def cocina() -> Lugar:
     zt = largo_h + r + 1.875
     for k, x in enumerate(np.arange(-58.5, 58.6, 3.9)):
         objetos.append(palo(f"tablero-{k + 1}", (float(x), -58.0, zt), (float(x), 58.0, zt), 1.875))
-    ry, zp, zb_tabla = 235.0, 176.0, 131.0
+    ry, zp = 235.0, 176.0
+    zb_tabla = zp - COLGADA
     objetos += [
         palo("palo-repisa", (-108.0, ry, zp), (108.0, ry, zp), 2.5),
         poste("poste-repisa-1", (-87.5, ry), 5.0, 180.0),
@@ -626,35 +639,33 @@ def cocina() -> Lugar:
         taza("taza-2", (-30.0, ry, zb_tabla + 1.5)),
         taza("taza-3", (-14.0, ry, zb_tabla + 1.5)),
         olla("olla-3", (22.0, ry, zb_tabla + 1.5), 7.0, 8.0),
+        # La olla grande, de 40 cm, la última que se apoya en la mesa (`tasks/t/practica.md`). Va en el hueco
+        # que dejan las otras, hacia el medio de la mesa y la pata 2, y sus asas, en el de en medio.
+        olla("olla-4", (8.0, -30.0, zt + 1.875), 25.0, 49.6, giro=105.0),
     ]
-    cuerdas = []
-    for k, x in enumerate((-54.0, 54.0)):
-        frente, atras = ry - 6.6, ry + 6.6
-        P = np.vstack([recta((x - 9, ry - 2.6, zp - 0.5), (x, frente, zb_tabla + 2), n=80),
-                       [(x, frente, zb_tabla - 2.2), (x, ry, zb_tabla - 2.2), (x, atras, zb_tabla - 2.2)],
-                       recta((x, atras, zb_tabla + 2), (x + 9, ry + 2.6, zp - 0.5), n=80)])
-        cuerdas.append(Cuerda(f"repisa-{k + 1}", P))
     return Lugar(
-        "cocina", "La cocina", objetos, cuerdas,
-        focos={"amarre-cuadrado": [-69.0, -44.0 - sep, largo_h], "eslinga-de-andamio": [-54.0, ry, zb_tabla]},
+        "cocina", "La cocina", objetos, [],
+        focos={"amarre-cuadrado": [-69.0, -44.0 - sep, largo_h], "eslinga-de-andamio": [56.0, ry, zb_tabla]},
         hierba=[(-69.0, -44.0), (0.0, 235.0), (-40.0, 0.0)],
         referencia={"pos": (-300.0, -470.0, 230.0), "mira": (0.0, 80.0, 85.0)},
         tomas=[
             Toma("cocina-lejos", "La cocina, de lejos",
                  "La mesa de palos (1,2 × 0,8 m y 75 cm de alto), con un amarre cuadrado en cada una de sus 8 juntas, "
-                 "las ollas de peltre y la repisa: dos postes de 8 cm, el palo a 1,4 m y la tabla colgada.",
+                 "las ollas de peltre (la grande, de 40 cm) y la repisa: dos postes de 8 cm, el palo a 1,4 m y la "
+                 "tabla, 48 cm más abajo.",
                  camara={"pos": (-300.0, -470.0, 230.0), "mira": (0.0, 80.0, 85.0)}, fov=38.0),
             Toma("cocina-junta", "Una junta de la mesa, de cerca",
                  "La copia del amarre cuadrado apretado con el motor, girada a cada junta y nunca en espejo: el "
                  "motor ata una y repite sus cuadros en las demás.",
                  cerca={"mira": (-69.0, -49.0, 82.0), "dist": 85.0, "elev": 18.0, "giro": 30.0}, fov=34.0),
             Toma("cocina-repisa", "La repisa, de cerca",
-                 "La tabla de la ficha de la eslinga de andamio (9,6 × 2,4 cm), con las ollas y las tazas. La "
-                 "cuerda solo pasa por debajo de la tabla: la eslinga la pone T21e.",
-                 cerca={"mira": (-48.0, 235.0, 138.0), "dist": 150.0, "elev": 16.0, "giro": -35.0}),
+                 "La tabla de la ficha de la eslinga de andamio (9,6 × 2,4 cm), con las ollas y las tazas, en su "
+                 "lugar y sin cuerda: las dos eslingas, con sus as de guía, las trae el motor.",
+                 cerca={"mira": (8.0, 235.0, 142.0), "dist": 230.0, "elev": 8.0, "giro": -45.0}),
         ],
         copias=[("amarres", "amarre-cuadrado", "real", [M_.tolist() for M_ in juntas])],
-        tierra={"cerca": 450.0})
+        tierra={"cerca": 450.0},
+        solo={n: "eslinga-de-andamio" for n in ("tabla-repisa", "taza-2", "taza-3", "olla-3")})
 
 
 LUGARES = {"comedor": comedor, "cocina": cocina}
@@ -1130,12 +1141,13 @@ def catmull_rom_puntos(Q) -> np.ndarray:
     return np.asarray(D, float)
 
 
-def preparar(l: Lugar, carpeta: Path, aviso=print, dinamico: bool = False) -> dict:
+def preparar(l: Lugar, carpeta: Path, aviso=print, dinamico: bool = False, slug: str | None = None) -> dict:
     """El lugar como lo lee render/blender/utileria.py (`armar`): sus objetos, las mallas que salen de
     numpy en `carpeta` (las cuerdas de utilería, la lona quieta y las copias de los nudos), el aspecto
     con el sol del lugar, dónde van las matas y la carpeta de recursos/. Con `dinamico`, sin lo que
     mueve el motor (la lona con sus ojales y sus cuerdas, y las cuerdas provisionales): eso va con los
-    cuadros (`preparar_cuadros`)."""
+    cuadros (`preparar_cuadros`). `slug` es el nudo de esos cuadros: de las copias faltan solo las suyas,
+    que las trae el motor, y de los objetos, los que son de la escena de otro (`Lugar.solo`)."""
     from .blender import guardar_trenza, malla_trenza
     from .prueba_atar import _tramos
     from .recursos import carpeta as carpeta_recursos, recurso, registro
@@ -1145,7 +1157,8 @@ def preparar(l: Lugar, carpeta: Path, aviso=print, dinamico: bool = False) -> di
         if clave.startswith(("texturas/", "modelos/")):
             recurso(clave)
     carpeta.mkdir(parents=True, exist_ok=True)
-    objetos = [o.para_blender() for o in l.objetos]
+    de_otro = lambda nombre: dinamico and slug is not None and l.solo.get(nombre, slug) != slug   # noqa: E731
+    objetos = [o.para_blender() for o in l.objetos if not de_otro(o.nombre)]
     lista = [c for c in l.cuerdas if not (dinamico and c.provisional)]
     extra = []        # las mallas que no salen de una `Cuerda`: el tensor y el cordino de los prusiks
     if l.lona is not None and not dinamico:
@@ -1172,8 +1185,10 @@ def preparar(l: Lugar, carpeta: Path, aviso=print, dinamico: bool = False) -> di
             lista = [Cuerda(c.nombre, np.vstack([c.puntos, tensor[1:]]), c.grosor, c.estilo, c.provisional)
                      if c.nombre == "cumbrera" else c for c in lista]
     cuerdas = [malla_cuerda(c.nombre, c.puntos, carpeta, c.grosor, c.estilo) for c in lista] + extra
-    for nombre, slug, estilo, matrices in ([] if dinamico else l.copias):
-        X, h = apretado(slug, aviso=aviso)
+    for nombre, copia, estilo, matrices in l.copias:
+        if dinamico and slug in (None, copia):
+            continue
+        X, h = apretado(copia, aviso=aviso)
         m = malla_trenza(X, tramos=_tramos(len(X), h, None, True), sub=4, lados=72, mosaico=ESTILOS[estilo].mosaico)
         ruta = carpeta / f"{nombre}.npz"
         guardar_trenza(m, ruta)
@@ -1186,7 +1201,8 @@ def preparar(l: Lugar, carpeta: Path, aviso=print, dinamico: bool = False) -> di
 # --------------------------------------------------------------------------
 # Con los cuadros del motor: la aplicación de un nudo en su lugar
 # --------------------------------------------------------------------------
-LUGAR_DE = {"as-de-guia": "comedor", "amarre-cuadrado": "cocina"}   # el lugar de la aplicación (pilotos)
+# El lugar de la aplicación de cada nudo (los pilotos).
+LUGAR_DE = {"as-de-guia": "comedor", "amarre-cuadrado": "cocina", "eslinga-de-andamio": "cocina"}
 COMBA_FLOJA = 25.0       # d: lo que cuelga la cumbrera hasta B mientras se ata el nudo
 COMBA_TENSA = 1.5        # d: y ya tensa
 
@@ -1195,9 +1211,9 @@ def cargar_aplicacion(carpeta: Path, nombre: str = "aplicacion") -> dict:
     """Lo que entrega el motor (T21e) de la aplicación de un nudo en su lugar, como lo guarda
     `prueba-falla` en `carpeta` (build/falla/<slug>): la cuerda en cada cuadro (`X`, en el mundo, en d,
     a 60 por segundo), las fases, `hacia`, el nodo del prusik y `deformables`, con la posición de sus
-    vértices en cada cuadro (`pos`). En la mesa, también `juntas` (su matriz y su cuadro de `X` en cada
-    cuadro de la escena) y `movimientos` (la matriz de cada objeto). Lo lee `prueba_falla.cargar`, el
-    lector de T21e: así el formato se lee en un solo lugar."""
+    vértices en cada cuadro (`pos`). En la mesa y la repisa, también `juntas` (su matriz y su cuadro de
+    `X` en cada cuadro de la escena) y `movimientos` (la matriz de cada objeto). Lo lee
+    `prueba_falla.cargar`, el lector de T21e: así el formato se lee en un solo lugar."""
     from .prueba_falla import cargar
     carpeta = Path(carpeta)
     return cargar(carpeta.name, carpeta.parent)[nombre]
@@ -1262,6 +1278,18 @@ def cuadros_clave(ap: dict) -> list[tuple[int, str, str]]:
                  ((f["tablero"][0] + f["tablero"][1]) // 2, "mesa", "Se pone el tablero"),
                  (n - 1, "mesa", "La mesa armada, con las ollas")]
         return [(min(k, n - 1), t, titulo) for k, t, titulo in lista]
+    if "colgada" in f:            # la repisa de la eslinga de andamio
+        lista = [(f["colgada"][1], "repisa", "La repisa colgada y vacía"),
+                 (f["colgada"][1], "eslinga", "La eslinga, por delante"),
+                 (f["colgada"][1], "eslinga-atras", "La eslinga, por detrás"),
+                 (f["colgada"][1], "guia-abajo", "El as de guía que une los dos extremos"),
+                 (f["colgada"][1], "guia-arriba", "El as de guía de arriba, alrededor del palo"),
+                 (f["taza-2"][1], "repisa", "La primera taza"),
+                 (f["taza-3"][1], "repisa", "La segunda taza"),
+                 ((f["olla-3"][0] + f["olla-3"][1]) // 2, "repisa", "La olla baja"),
+                 (f["quieta"][1], "repisa", "La repisa cargada, horizontal"),
+                 (f["quieta"][1], "eslinga", "La eslinga, con toda la carga")]
+        return [(min(k, n - 1), t, titulo) for k, t, titulo in lista]
     fin = ap["cuadros"] - 1
     lista = [(f["rodear el tronco"][1], "nudo", "Rodeó el tronco"),
              (f["paso 4"][1], "nudo", "El paso 4"),
@@ -1296,6 +1324,16 @@ TOMAS_APLICACION = {
         "junta": Toma("junta", "", "", cerca={"mira": (0.0, 0.0, 0.0), "dist": 95.0, "elev": 28.0, "giro": 30.0},
                       fov=34.0),
         "mesa": Toma("mesa", "", "", camara={"pos": (-120.0, -520.0, 260.0), "mira": (90.0, 0.0, 40.0)}, fov=40.0),
+        # La repisa, desde delante, y su punta derecha, donde va el foco: la eslinga por delante (−y, por donde
+        # sube el firme) y por detrás, el as de guía que une los extremos y el que rodea el palo.
+        "repisa": Toma("repisa", "", "", camara={"pos": (90.0, 5.0, 156.0), "mira": (2.0, 235.0, 152.0)}, fov=34.0),
+        "eslinga": Toma("eslinga", "", "", camara={"pos": (78.0, 170.0, 140.0), "mira": (55.0, 235.0, 122.0)}, fov=34.0),
+        "eslinga-atras": Toma("eslinga-atras", "", "", camara={"pos": (110.0, 276.0, 138.0), "mira": (55.0, 235.0, 123.0)},
+                              fov=34.0),
+        "guia-abajo": Toma("guia-abajo", "", "", camara={"pos": (96.0, 202.0, 146.0), "mira": (56.0, 235.0, 134.5)},
+                           fov=34.0),
+        "guia-arriba": Toma("guia-arriba", "", "", camara={"pos": (100.0, 305.0, 158.0), "mira": (56.0, 235.0, 169.0)},
+                            fov=34.0),
     },
 }
 
@@ -1319,9 +1357,11 @@ def _junta_activa(ap: dict, k: int, ventana: int = 30):
 
 
 def _preparar_cuadros_mesa(l: Lugar, ap: dict, cuadros, carpeta: Path) -> dict:
-    """Los cuadros de la mesa en la cámara rápida (T21e): la matriz de cada objeto que se mueve y, en
-    cada una de las 8 juntas, el cuadro del amarre de la pata explicada que le toca (cortado donde sale
-    de la mano, `visible`) con su matriz. La malla de cada cuadro del amarre se arma una sola vez."""
+    """Los cuadros de la mesa en la cámara rápida y de la repisa (T21e): la matriz de cada objeto que se
+    mueve y, en cada junta, su matriz y el cuadro de la cuerda que le toca. En la mesa son 8, con el amarre
+    de la pata explicada (cortado donde sale de la mano, `visible`); en la repisa, las dos eslingas, con la
+    cuerda entera, que trae dentro sus dos as de guía. La malla de cada cuadro de la cuerda se arma una
+    sola vez."""
     from .animar import cuerda_visible
     from .blender import guardar_trenza, malla_trenza
     from .prueba_atar import _tramos
@@ -1336,7 +1376,7 @@ def _preparar_cuadros_mesa(l: Lugar, ap: dict, cuadros, carpeta: Path) -> dict:
             Xv, _ = cuerda_visible(Xi, h, None if vis is None else vis[i])
             tramos = _tramos(len(Xv), h, None, True) if len(Xv) >= len(Xi) else _tramos_mano(len(Xv), h)
             m = malla_trenza(Xv, tramos=tramos, sub=3, lados=64, mosaico=ESTILOS["real"].mosaico)
-            ruta = carpeta / f"amarre-{i:05d}.npz"
+            ruta = carpeta / f"junta-{i:05d}.npz"
             guardar_trenza(m, ruta)
             mallas[i] = str(ruta)
         return mallas[i]
@@ -1362,8 +1402,8 @@ def preparar_cuadros(l: Lugar, ap: dict, cuadros, carpeta: Path) -> dict:
     """Lo que cambia en cada cuadro de la aplicación, para render/blender/utileria.py (`cuadros`): la
     cuerda del motor, la cumbrera quieta que sigue de su nodo 0 hacia el árbol B (floja mientras se ata,
     tensa después), la lona del motor con sus ojales y, desde que se tensa el toldo, las cuerdas de las
-    esquinas de los lados. `cuadros`: [(cuadro, toma, título)]. La mesa del amarre cuadrado, con
-    sus juntas y sus movimientos, va en `_preparar_cuadros_mesa`."""
+    esquinas de los lados. `cuadros`: [(cuadro, toma, título)]. La mesa del amarre cuadrado y la repisa
+    de la eslinga, con sus juntas y sus movimientos, van en `_preparar_cuadros_mesa`."""
     if ap.get("juntas"):
         carpeta.mkdir(parents=True, exist_ok=True)
         return _preparar_cuadros_mesa(l, ap, cuadros, carpeta)
@@ -1478,7 +1518,7 @@ def prueba_aplicacion(carpeta_motor: Path, slug: str | None = None, destino: Pat
     t0 = time.time()
     ap = cargar_aplicacion(Path(carpeta_motor))
     claves = cuadros_clave(ap)
-    datos = preparar(l, destino / "mallas", aviso, dinamico=True)
+    datos = preparar(l, destino / "mallas", aviso, dinamico=True, slug=slug)
     cuad = preparar_cuadros(l, ap, claves, destino / "cuadros")
     tomas = TOMAS_APLICACION[l.clave]
     vistos = set()

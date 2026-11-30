@@ -301,7 +301,7 @@ def _dibujar_practica(modelo, mo, rr, falta, aviso=print) -> None:
     trabajo = carpeta_cuadros(slug) / f"practica-{mo.formato}"
     shutil.rmtree(trabajo, ignore_errors=True)
     l = U.lugar(U.LUGAR_DE[slug])
-    datos = U.preparar(l, trabajo / "mallas", aviso, dinamico=True)
+    datos = U.preparar(l, trabajo / "mallas", aviso, dinamico=True, slug=slug)
     cuad = U.preparar_cuadros(l, mo.practica, [(c.practica, "", "") for _, c in pend], trabajo / "cuadros")
     for t, (ruta, c) in zip(cuad["trabajos"], pend):
         t["camara"] = {"pos": [float(x) for x in c.camara["pos"]], "mira": [float(x) for x in c.camara["target"]],

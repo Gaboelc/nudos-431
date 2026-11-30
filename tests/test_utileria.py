@@ -292,6 +292,180 @@ def test_la_mesa_del_motor_se_carga_con_sus_juntas_y_movimientos(tmp_path):
     assert u._tramos_mano(16, 0.2) == [[0, 4, 2], [4, 15, 0]]
 
 
+# --- La repisa y la olla grande, en la cocina -----------------------------------------------------------
+
+def test_la_tabla_cuelga_48_cm_bajo_su_palo_y_sin_cuerda_de_utileria(lugares):
+    l = lugares["cocina"]
+    tabla, palo = l.objeto("tabla-repisa").datos, l.objeto("palo-repisa").datos
+    assert palo["a"][2] - tabla["centro"][2] == pytest.approx(48 * u.CM) and tabla["centro"][2] == pytest.approx(116.0)
+    # Su cuerda, con los dos as de guía, la trae el motor: la utilería no dibuja ninguna.
+    assert l.cuerdas == []
+    for n in ("taza-2", "taza-3", "olla-3"):
+        x, y, z = l.objeto(n).datos["en"]
+        assert z == pytest.approx(tabla["centro"][2] + tabla["grueso"] / 2)
+        assert abs(x) < tabla["largo"] / 2 and y == tabla["centro"][1]
+    # El foco, en la eslinga de la punta derecha.
+    x, y, z = l.focos["eslinga-de-andamio"]
+    assert 0 < tabla["largo"] / 2 - x < 10 and (y, z) == (tabla["centro"][1], tabla["centro"][2])
+
+
+def test_cada_piloto_tiene_su_lugar_y_su_foco():
+    assert set(u.LUGAR_DE) == {"as-de-guia", "amarre-cuadrado", "eslinga-de-andamio"}
+    for slug, clave in u.LUGAR_DE.items():
+        assert slug in u.lugar(clave).focos and clave in u.TOMAS_APLICACION
+
+
+ASA = 0.13146506 / 0.09023721     # lo que salen las asas del modelo, en radios de su cuerpo (pot_enamel_01)
+
+
+def test_la_olla_grande_cabe_en_la_mesa_sin_tocar_nada(lugares):
+    l = lugares["cocina"]
+    g = l.objeto("olla-4").datos
+    assert 2 * g["r"] == pytest.approx(40 * u.CM)
+    assert g["alto"] == pytest.approx(g["r"] * 0.17840639 / 0.09023721, abs=0.2)     # con su tapa
+    assert g["en"][2] == l.objeto("olla-1").datos["en"][2]
+    # Entera sobre las tablas.
+    tablas = [o.datos for o in l.objetos if o.nombre.startswith("tablero-")]
+    x, y = g["en"][:2]
+    assert min(t["a"][0] for t in tablas) <= x - g["r"] and x + g["r"] <= max(t["a"][0] for t in tablas)
+    assert min(t["a"][1] for t in tablas) <= y - g["r"] and y + g["r"] <= max(t["b"][1] for t in tablas)
+    # Ni su cuerpo ni sus asas llegan a las otras, aunque el azar les ponga las suyas de ese lado.
+    asas = [np.array([x, y]) + s * k * np.array([math.cos(g["giro"]), math.sin(g["giro"])])
+            for s in (-1, 1) for k in np.linspace(g["r"], ASA * g["r"], 5)]
+    for n in ("olla-1", "olla-2", "taza-1"):
+        o = l.objeto(n).datos
+        alcance = ASA * o["r"] if n != "taza-1" else o["r"] + 1.6 + 2.6 + 0.45      # el asa de la taza
+        c = np.array(o["en"][:2])
+        assert np.linalg.norm(c - [x, y]) > g["r"] + alcance + 1.0, n
+        assert min(np.linalg.norm(c - p) for p in asas) > alcance + 4.0, n
+    # Y va de última, para no cambiar el azar de las demás.
+    assert [o.nombre for o in l.objetos if o.tipo == "olla"] == ["olla-1", "olla-2", "olla-3", "olla-4"]
+    assert all("giro" not in l.objeto(n).datos for n in ("olla-1", "olla-2", "olla-3"))
+
+
+def test_cada_escena_de_la_cocina_lleva_lo_suyo(tmp_path, monkeypatch):
+    from nudos import recursos
+    pedidos = []
+
+    def apretado(slug, **kw):
+        pedidos.append(slug)
+        return np.column_stack([np.arange(30) * 0.2, np.zeros(30), np.zeros(30)]), 0.2
+
+    monkeypatch.setattr(u, "apretado", apretado)
+    monkeypatch.setattr(u, "aspecto_de", lambda l: {})
+    monkeypatch.setattr(recursos, "registro", lambda: {})
+
+    def nombres(**kw):
+        return [o["nombre"] for o in u.preparar(u.lugar("cocina"), tmp_path, **kw)["objetos"]]
+
+    repisa = {"tabla-repisa", "taza-2", "taza-3", "olla-3"}
+    # Quieta, todo. En la mesa, sin sus amarres (los trae el motor) ni lo que colgaría sin cuerda, pero con
+    # los postes y el palo. En la repisa, con la mesa entera y sus amarres quietos.
+    quieta = nombres()
+    assert repisa | {"amarres", "olla-4"} <= set(quieta) and pedidos == ["amarre-cuadrado"]
+    mesa = nombres(dinamico=True, slug="amarre-cuadrado")
+    assert not (repisa | {"amarres"}) & set(mesa) and {"poste-repisa-1", "palo-repisa", "olla-4"} <= set(mesa)
+    assert pedidos == ["amarre-cuadrado"]
+    assert nombres(dinamico=True, slug="eslinga-de-andamio") == quieta
+    # Sin decir de quién son los cuadros, como antes: sin copias y con todos los objetos.
+    assert nombres(dinamico=True) == [n for n in quieta if n != "amarres"]
+
+
+def _repisa(carpeta, n: int = 40) -> dict:
+    """Lo que entrega el motor de la repisa (T21e, nudos/repisa.py), en chico: la cuerda de una eslinga en
+    el marco de su ficha, con su as de guía de abajo y el de arriba dentro de ella, las dos eslingas, una
+    media vuelta de la otra, y lo que se mueve."""
+    d = u.lugar("cocina").objeto("tabla-repisa").datos
+    fases = {"colgada": [0, 5], "taza-2": [5, 12], "taza-3": [14, 21], "olla-3": [23, 30], "quieta": [30, n - 1]}
+    nombres = ["tabla-repisa", "taza-2", "taza-3", "olla-3"]
+    info = {"aplicacion": {"cuadros": n, "cuadros_escena": n, "fases": fases, "visible": None,
+                           "juntas": ["eslinga-derecha", "eslinga-izquierda"], "movimientos": nombres}}
+    (carpeta / "cuadros.json").write_text(__import__("json").dumps(info), encoding="utf-8")
+    # Del palo a la tabla (el chicote de arriba), por debajo de ella y de vuelta al as de guía de abajo.
+    P = u.remuestrear([(-6.5, 2.6, 55.0), (-6.5, 0.0, 63.0), (-6.5, 0.0, 20.0), (-6.5, -6.6, 1.0), (-6.5, -6.6, -2.0),
+                       (-6.5, 6.6, -2.0), (-6.5, 6.6, 1.0), (-6.5, 0.0, 20.0), (-6.5, 1.5, 12.0)], 0.2)
+    arr = {f"aplicacion-{i:05d}": (P + [0.0, 0.0, 0.01 * i]).astype(np.float32) for i in range(n)}
+    for k, (s, giro) in enumerate(((1, 0.0), (-1, math.pi))):
+        M = np.eye(4)
+        M[:2, :2] = [[math.cos(giro), -math.sin(giro)], [math.sin(giro), math.cos(giro)]]
+        M[:3, 3] = np.asarray(d["centro"]) + [s * d["largo"] / 2, 0.0, 0.0]
+        arr[f"aplicacion-junta-{k}-matriz"] = np.repeat(M[None], n, axis=0)
+        arr[f"aplicacion-junta-{k}-atado"] = np.arange(n, dtype=np.int32)
+    for nombre in nombres:
+        M = np.repeat(np.eye(4)[None], n, axis=0)
+        if nombre != "tabla-repisa":
+            M[:, 2, 3] = np.clip((fases[nombre][1] - np.arange(n)) / 7.0, 0, 1) * 170.0
+        arr[f"aplicacion-mov-{nombre}"] = M
+    np.savez(carpeta / "cuadros.npz", **arr)
+    return u.cargar_aplicacion(carpeta)
+
+
+def test_los_cuadros_de_la_repisa_llevan_sus_dos_eslingas_enteras(tmp_path):
+    ap = _repisa(tmp_path)
+    claves = u.cuadros_clave(ap)
+    assert {t for _, t, _ in claves} == {"repisa", "eslinga", "eslinga-atras", "guia-abajo", "guia-arriba"}
+    assert {t for _, t, _ in claves} <= set(u.TOMAS_APLICACION["cocina"])
+    assert [k for k, _, _ in claves] == sorted(k for k, _, _ in claves) and claves[0][0] == 5 and claves[-1][0] == 39
+    # Las cosas van llegando, una por una.
+    for k, t, titulo in claves:
+        arriba = {n for n in ("taza-2", "taza-3", "olla-3") if ap["movimientos"][n][k][2, 3] > 1.0}
+        assert len(arriba) == {"La primera taza": 2, "La segunda taza": 1, "La olla baja": 1}.get(titulo, 0 if k > 30 else 3)
+    cuad = u.preparar_cuadros(u.lugar("cocina"), ap, claves, tmp_path / "cuadros")
+    assert cuad["toldo"] is None and len(cuad["trabajos"]) == len(claves)
+    for t, (k, toma, _) in zip(cuad["trabajos"], claves):
+        # La utilería no pone ninguna cuerda suya: las dos eslingas son del motor, con la misma malla girada.
+        assert t["toma"] == toma and t["cuerdas"] == [] and "mira" not in t
+        der, izq = t["juntas"]
+        assert der["malla"] == izq["malla"] and np.allclose(np.linalg.det(np.array(der["matriz"])[:3, :3]), 1.0)
+        assert np.allclose(np.array(izq["matriz"])[:3, :3], np.diag([-1.0, -1.0, 1.0]), atol=1e-9)
+        assert set(t["movimientos"]) == {"tabla-repisa", "taza-2", "taza-3", "olla-3"}
+        # La cuerda entera, de la punta de un chicote a la del otro.
+        X = ap["X"][k]
+        with np.load(der["malla"]) as z:
+            V = max((z[c] for c in z.files if z[c].ndim == 2 and z[c].shape[1] == 3 and z[c].dtype.kind == "f"), key=len)
+        assert np.allclose(V.min(axis=0), X.min(axis=0) - 0.5, atol=0.15)
+        assert np.allclose(V.max(axis=0), X.max(axis=0) + 0.5, atol=0.15)
+    # Cada cuadro de la cuerda se arma una sola vez.
+    assert len(list((tmp_path / "cuadros").glob("*.npz"))) == len({k for k, _, _ in claves})
+
+
+def _en_cuadro(camara: dict, P, asp: float = 16 / 9, margen: float = 0.0) -> np.ndarray:
+    """Cuáles de los puntos P se ven en la toma, a `margen` (de 0 a 1) de los bordes o más."""
+    pos, mira = np.asarray(camara["pos"], float), np.asarray(camara["mira"], float)
+    f = (mira - pos) / np.linalg.norm(mira - pos)
+    der = np.cross(f, [0.0, 0.0, 1.0])
+    der /= np.linalg.norm(der)
+    d = np.atleast_2d(np.asarray(P, float)) - pos
+    z, k = d @ f, 1 / math.tan(math.radians(camara["fov"]) / 2)
+    x, y = d @ der * k / z / asp, d @ np.cross(der, f) * k / z
+    return (z > 0) & (np.abs(x) < 1 - margen) & (np.abs(y) < 1 - margen)
+
+
+def test_cada_toma_de_la_repisa_ve_lo_suyo(lugares):
+    l = lugares["cocina"]
+    t, o = u.TOMAS_APLICACION["cocina"], l.objeto("tabla-repisa").datos
+    c = {n: u.camara_de(l, t[n]) for n in ("repisa", "eslinga", "eslinga-atras", "guia-abajo", "guia-arriba")}
+    (_, y, z), medio = o["centro"], o["largo"] / 2
+    x, palo = l.focos["eslinga-de-andamio"][0], l.objeto("palo-repisa").datos["a"][2]
+    eslinga = [(x, y - 6.6, z - 2), (x, y + 6.6, z - 2), (x, y, z + 2)]
+    abajo, arriba = [(x, y, z + 16), (x, y, z + 22)], [(x, y, palo + 3), (x, y, palo - 11)]
+    # La repisa, entera: la tabla, el palo, los postes y la cosa que baja por encima del palo.
+    entera = [(-medio, y, z), (medio, y, z), (-87.5, y, palo), (87.5, y, palo), (22.0, y - 20, palo + 25)]
+    assert _en_cuadro(c["repisa"], entera, margen=0.04).all()
+    for n in ("eslinga", "eslinga-atras"):
+        assert _en_cuadro(c[n], eslinga + abajo, margen=0.05).all(), n
+    assert _en_cuadro(c["guia-abajo"], abajo, margen=0.2).all()
+    assert _en_cuadro(c["guia-arriba"], arriba, margen=0.2).all()
+    # Por delante es −y, por donde sube el firme: las tomas de delante están de ese lado, y las de atrás, del otro.
+    assert all(c[n]["pos"][1] < y for n in ("repisa", "eslinga", "guia-abajo"))
+    assert all(c[n]["pos"][1] > y for n in ("eslinga-atras", "guia-arriba"))
+    # Ninguna cámara está dentro de la mesa ni de un poste.
+    for n, k in c.items():
+        px, py, pz = k["pos"]
+        assert not (abs(px) < 100 and abs(py) < 70 and pz < 145), n
+        assert all(math.hypot(px - s * 87.5, py - y) > 15 for s in (-1, 1)), n
+
+
 def test_los_ojales_van_donde_los_pone_el_motor():
     e = u.OJAL_BORDE / 375.0
     uv = u.uv_ojales(375.0)
