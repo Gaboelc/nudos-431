@@ -91,6 +91,7 @@ def piezas(modelo, aviso=print) -> dict[str, dict]:
     falla todavía esperan (T21e, segunda tanda): va la aplicación sola."""
     from .practica import Mesa, Practica, aplicacion
     from .fisica.calidad import medir
+    from .repisa import PRACTICAS as REPISA
     spec = modelo.spec
     if spec.plantilla is not None:
         aviso(f"  {spec.slug}: el error y su falla de una plantilla todavía esperan; va la aplicación")
@@ -98,7 +99,8 @@ def piezas(modelo, aviso=print) -> dict[str, dict]:
     else:
         out = _piezas_del_error(modelo, aviso)
     t = time.time()
-    ap = aplicacion(spec, modelo)
+    escena = spec.video.aplicacion.escena if spec.video.aplicacion is not None else None
+    ap = REPISA[escena](spec, modelo, aviso) if escena in REPISA else aplicacion(spec, modelo)
     if isinstance(ap, Mesa):
         # La mesa del amarre cuadrado: los cuadros del amarre de la pata explicada (en el marco de la
         # ficha), cada junta con su matriz y el cuadro del amarre que muestra, y el movimiento de cada
@@ -409,6 +411,104 @@ def previa_mesa(p: dict, destino: Path, nombre: str = "aplicacion", aviso=print)
     return salida
 
 
+def previa_escena(cuerdas, objetos, camara, destino: Path, nombre: str, aviso=print) -> Path:
+    """Una previa con cuerdas y cuerpos que se mueven (render/blender/previa_escena.py), para revisar el
+    movimiento: `cuerdas` son (cuadros (T, N, 3), el cuadro que muestra en cada uno (F,) y su matriz
+    (F, 4, 4)); `objetos`, cilindros {a, b, r} o cajas {centro, medio}, con su `color` y su `matriz`
+    (F, 4, 4); y `camara` (F, 6), de dónde mira y a qué."""
+    from . import RAIZ, blender
+    C = PREVIA_PRACTICA
+    F = len(camara)
+    salida = destino / f"{nombre}.mp4"
+    destino.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="nudos-escena-") as tmp:
+        tmp = Path(tmp)
+        datos = {"camara": np.asarray(camara, np.float32)}
+        for k, (X, cual, M) in enumerate(cuerdas):
+            datos[f"cuerda-{k}"] = np.asarray(X, np.float32)
+            datos[f"cual-{k}"] = np.asarray(cual, np.int32)
+            datos[f"matriz-{k}"] = np.asarray(M, np.float32)
+        for k, o in enumerate(objetos):
+            datos[f"objeto-{k}"] = np.asarray(o["matriz"], np.float32)
+        np.savez(tmp / "datos.npz", **datos)
+        lote = {"datos": str(tmp / "datos.npz"), "cuerdas": len(cuerdas),
+                "objetos": [{k: v for k, v in o.items() if k != "matriz"} for o in objetos],
+                "ancho": C["ancho"], "alto": C["alto"], "muestras": C["muestras"], "salida": str(tmp)}
+        (tmp / "lote.json").write_text(json.dumps(lote), encoding="utf-8")
+        orden_b = [blender.ejecutable(), "--background", "--factory-startup", "--python-exit-code", "1",
+                   "--python", str(RAIZ / "render" / "blender" / "previa_escena.py"), "--", "--lote",
+                   str(tmp / "lote.json")]
+        proc = subprocess.Popen(orden_b, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                                encoding="utf-8", errors="replace")
+        cola = []
+        for linea in proc.stdout:
+            cola = (cola + [linea.rstrip()])[-20:]
+            if linea.startswith("listo:") and int(linea.split()[1]) % 300 == 0:
+                aviso(f"    previa {nombre}: cuadro {linea.split()[1]} de {F}")
+        if proc.wait() != 0:
+            raise RuntimeError("Blender no pudo dibujar la previa:\n" + "\n".join(cola))
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(C["fps"]), "-i",
+                        str(tmp / "f%05d.png"), "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18",
+                        "-movflags", "+faststart", str(salida)], check=True)
+    return salida
+
+
+PELTRE, MADERA, TABLA = (0.25, 0.32, 0.42), (0.57, 0.55, 0.51), (0.66, 0.52, 0.36)
+
+
+def objetos_previa(lugar, nombres, movimientos: dict, orden) -> list[dict]:
+    """Los objetos de un lugar de la utilería, con su movimiento en cada cuadro de `orden`, como los
+    dibuja `previa_escena`: los palos y los postes, las tablas y las ollas y tazas."""
+    quieto = np.repeat(np.eye(4)[None], len(orden), axis=0)
+    out = []
+    for n in nombres:
+        o = lugar.objeto(n)
+        d = o.datos
+        M = np.asarray(movimientos[n])[orden] if n in movimientos else quieto
+        if o.tipo == "palo":
+            f = {"tipo": "cilindro", "a": d["a"], "b": d["b"], "r": d["r"], "color": MADERA}
+        elif o.tipo == "poste":
+            f = {"tipo": "cilindro", "a": [*d["en"], 0.0], "b": [*d["en"], d["alto"]], "r": d["r"], "color": MADERA}
+        elif o.tipo == "tabla":
+            f = {"tipo": "caja", "centro": d["centro"], "medio": [d["largo"] / 2, d["ancho"] / 2, d["grueso"] / 2],
+                 "color": TABLA}
+        else:
+            en = d["en"]
+            f = {"tipo": "cilindro", "a": en, "b": [en[0], en[1], en[2] + d.get("alto", 10.0)], "r": d["r"],
+                 "color": PELTRE}
+        out.append({**f, "matriz": M})
+    return out
+
+
+def previa_repisa(p: dict, destino: Path, nombre: str = "aplicacion", aviso=print) -> Path:
+    """La previa de la repisa de la eslinga (nudos/repisa.py), a su velocidad: la eslinga de la punta
+    derecha de cerca mientras la tabla está vacía, la carga de medio plano y, al final, la eslinga
+    cargada otra vez de cerca."""
+    from .utileria import lugar
+    paso = 60 // PREVIA_PRACTICA["fps"]
+    F = int(p["cuadros_escena"])
+    orden = list(range(0, F, paso))
+    cocina = lugar("cocina")
+    nombres = ["palo-repisa", "poste-repisa-1", "poste-repisa-2", *sorted(p["movimientos"])]
+    objetos = objetos_previa(cocina, nombres, p["movimientos"], orden)
+    cuerdas = [(p["X"], np.asarray(j["atado"])[orden], np.asarray(j["matriz"])[orden]) for j in p["juntas"]]
+    M0 = np.asarray(p["juntas"][0]["matriz"][-1], float)
+    foco = M0[:3, 3] + np.array([-5.7, 0.0, 10.0])
+    tabla = np.asarray(cocina.objeto("tabla-repisa").datos["centro"], float)
+    cerca = np.concatenate([foco + np.array([34.0, -62.0, 22.0]), foco])
+    media = np.concatenate([tabla + np.array([60.0, -190.0, 60.0]), tabla + np.array([0.0, 0.0, 14.0])])
+    a, b = p["fases"]["colgada"][1], p["fases"]["olla-3"][1]
+    cam = []
+    for i in orden:
+        u = min(max((i - 0.5 * a) / (0.5 * a), 0.0), 1.0)
+        u = u * u * (3 - 2 * u)
+        w = min(max((i - b - 24) / 60.0, 0.0), 1.0)
+        w = w * w * (3 - 2 * w)
+        c = cerca + u * (media - cerca)
+        cam.append(c + w * (cerca - c))
+    return previa_escena(cuerdas, objetos, np.array(cam), destino, nombre, aviso)
+
+
 # --------------------------------------------------------------------------
 # La prueba
 # --------------------------------------------------------------------------
@@ -449,7 +549,9 @@ def prueba(slugs=PILOTOS, destino: Path = DESTINO, video: bool = True, solo_vide
         if video:
             for n, p in ps.items():
                 t = time.time()
-                if p.get("juntas"):
+                if p.get("juntas") and "tabla-repisa" in p["movimientos"]:
+                    ruta = previa_repisa(p, destino / slug, n, aviso)
+                elif p.get("juntas"):
                     ruta = previa_mesa(p, destino / slug, n, aviso)
                 elif p.get("deformables"):
                     ruta = previa_practica(p, destino / slug, n, aviso)
