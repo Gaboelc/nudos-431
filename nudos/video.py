@@ -199,9 +199,9 @@ def atar(modelo, rehacer: bool = False) -> tuple[list[Tramo], str]:
 # --------------------------------------------------------------------------
 # El error con imagen, atado y usado (T21e), guardado
 # --------------------------------------------------------------------------
-# Los usos que el motor ya arma (nudos/fisica/usar.py: usar_error). Con otro, el video deja el hueco del
-# error sin gastar los minutos de atarlo: la segunda tanda de T21e agrega los suyos.
-USOS_DEL_MOTOR = ("tirar-del-firme",)
+# Los usos que el motor ya arma (nudos/fisica/usar.py: usar_error; con cuerpos que se mueven,
+# nudos/fallas.py). Con otro, el video deja el hueco del error sin gastar los minutos de atarlo.
+USOS_DEL_MOTOR = ("tirar-del-firme", "subir-la-tabla", "empujar")
 
 
 @dataclass
@@ -234,9 +234,9 @@ def errores(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = Fa
     """El error con imagen atado y usado con el motor (`animar_error`, `terminar_con_error` y `falla`
     de nudos/animar.py, de T21e), desde lo guardado si la huella coincide: la de las poses, el error y
     el código del atado (codigo_atar(), que tiene también fisica/usar.py, las manos y los sólidos).
-    None si el nudo no tiene error con imagen o si el motor todavía no lo arma (una plantilla, o un
-    `uso` que no está en USOS_DEL_MOTOR): el video deja su hueco. Atarlo toma unos 20 min en el as
-    de guía; con `solo_guardado`, None si no está guardado (lo que mide `calidad` sin atar)."""
+    None si el nudo no tiene error con imagen o si el motor todavía no lo arma (un `uso` que no está en
+    USOS_DEL_MOTOR): el video deja su hueco. Atarlo toma unos 20 min en el as de guía; con
+    `solo_guardado`, None si no está guardado (lo que mide `calidad` sin atar)."""
     from . import fallas as con_cuerpos
     from .animar import (animar_error, falla, pasos_con_error, pose_error, poses_atado, poses_con_error,
                          terminar_con_error)
@@ -401,6 +401,8 @@ class Cuadro:
     # En «En la práctica» (T22b), el cuadro del motor que muestra: la cuerda, el toldo y lo demás de la
     # utilería los dibuja render/blender/utileria.py (T22c) con los datos de `video.practica`.
     practica: int | None = None
+    # En una falla con cuerpos (nudos/fallas.py), dónde está cada uno: nombre → su matriz (4, 4).
+    cuerpos: dict | None = None
 
 
 def _es_serie(spec, n: int) -> bool:
@@ -990,13 +992,16 @@ def _procesos() -> int:
 # Lo que cada proceso de las mallas carga una vez: las mallas del anfitrión y sus muestras.
 _MALLAS = None
 _SOLIDOS = None
+_CUERPOS: list = []
 
 
 def _iniciar_mallas(escena: str, aplastar: bool) -> None:
-    global _MALLAS, _SOLIDOS
+    global _MALLAS, _SOLIDOS, _CUERPOS
     from . import blender
     _MALLAS = json.loads(Path(escena).read_text(encoding="utf-8"))["mallas"]
     _SOLIDOS = blender._muestras_solidos(_MALLAS) if aplastar else None
+    # El cuerpo de cada sólido, en el mismo orden (None si no se mueve).
+    _CUERPOS = [m.get("cuerpo") for m in _MALLAS if m["rol"] in blender.SOLIDOS]
 
 
 PUNTA = (1.5, 25.0)   # d y grados: el largo de la punta que se suaviza, y el codo desde el que se suaviza
@@ -1027,11 +1032,14 @@ def punta_suave(X, h: float, largo: float = PUNTA[0], umbral: float = PUNTA[1]) 
     return out
 
 
-def _preparar_malla(X, tramos, ruta: str, h: float, velocidad=None, estilo: str = "real", s=None) -> None:
+def _preparar_malla(X, tramos, ruta: str, h: float, velocidad=None, estilo: str = "real", s=None,
+                    cuerpos: dict | None = None) -> None:
     """La malla de la cuerda de un cuadro, con la trenza en la geometría (T20b) y la velocidad de
     cada vértice, en un npz que Blender espera: se escribe con otro nombre y se renombra, para
-    que Blender nunca lea uno a medias. `s` es el σ de cada punto (por omisión, j·h)."""
+    que Blender nunca lea uno a medias. `s` es el σ de cada punto (por omisión, j·h). Con `cuerpos`, los
+    sólidos que se mueven van donde están en el cuadro."""
     from . import blender
+    from .cuerpos_video import solidos_movidos
     from .trenza import ESTILOS
     X = punta_suave(np.asarray(X, float), h)
     # La trenza sale de la coordenada de material (T21): el nodo j es siempre el punto σ = j·h
@@ -1039,7 +1047,8 @@ def _preparar_malla(X, tramos, ruta: str, h: float, velocidad=None, estilo: str 
     # la punta que sale de la mano va en su σ, entre dos nodos.
     s = np.arange(len(X)) * h if s is None else np.asarray(s, float)
     m = blender.malla_trenza(X, tramos=tramos, mosaico=ESTILOS[estilo].mosaico, otras=[(X, s, 0.5, True)],
-                             solidos=_SOLIDOS, velocidad=velocidad, s=s)
+                             solidos=_SOLIDOS if _SOLIDOS is None else solidos_movidos(_SOLIDOS, _CUERPOS, cuerpos),
+                             velocidad=velocidad, s=s)
     tmp = ruta + ".tmp.npz"
     blender.guardar_trenza(m, tmp)
     os.replace(tmp, ruta)

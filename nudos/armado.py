@@ -103,6 +103,20 @@ def _nombres(p) -> tuple:
     return tuple(sorted(m.get("nombre", "") for m in (p.utileria or [])))
 
 
+def mallas_de(mallas, p) -> list:
+    """Las mallas con que se dibuja un plano: las del anfitrión y las de su utilería; en una falla con
+    cuerpos que se mueven, solo las de los cuerpos, que van en el lugar del anfitrión."""
+    return list(p.utileria or []) if p.cuerpos else list(mallas) + list(p.utileria or [])
+
+
+def _base_cuadro(base: str, c) -> str:
+    """La base de la huella de un cuadro: la de su plano y, con cuerpos que se mueven, dónde están."""
+    from .video import _huella
+    if not c.cuerpos:
+        return base
+    return _huella(base, {n: np.round(np.asarray(M, float), 5).tolist() for n, M in sorted(c.cuerpos.items())})
+
+
 def _base_plano(escenas: dict, p) -> str:
     """La base de la huella de los cuadros de un plano: la de su escena y, si tiene utilería, sus
     nombres (el mismo cuadro con el poste y sin él no comparten render)."""
@@ -137,7 +151,7 @@ def rutas(modelo, mo, mallas, carpeta: Path) -> tuple[list, dict, dict]:
         base = _base_plano(escenas, p)
         for j, c in enumerate(lista):
             vel = velocidad_vista(lista, j, F["fps"], mo.h)
-            out[p.desde + j] = carpeta / f"r-{_clave(c, mo.h, dos, mo.formato, base, fs[j], vel)}.png"
+            out[p.desde + j] = carpeta / f"r-{_clave(c, mo.h, dos, mo.formato, _base_cuadro(base, c), fs[j], vel)}.png"
     quietos = {}
     for clave, q in mo.quietos.items():
         escala = math.ceil(q.zoom * 20 - 1e-9) / 20
@@ -189,7 +203,9 @@ def blender(pendientes: list, info: dict, tam, fps: int, muestras, h: float, dos
     with tempfile.TemporaryDirectory(prefix="nudos-armado-") as tmp:
         tmp = Path(tmp)
         trabajos = [{"cuerdas": [{"malla": str(tmp / f"c{k:05d}.npz")}], "camara": _datos_camara(c.camara),
-                     "foco": foco, "salida": str(Path(ruta).with_suffix(".tmp.png"))}
+                     "foco": foco, "salida": str(Path(ruta).with_suffix(".tmp.png")),
+                     # En una falla con cuerpos, dónde va cada uno.
+                     "cuerpos": {n: np.asarray(M, float).tolist() for n, M in (c.cuerpos or {}).items()}}
                     for k, (ruta, c, lista, j, foco) in enumerate(pendientes)]
         lote = _lote(info, tam, fps, muestras, trabajos, tmp, mallas)
         orden = [B.ejecutable(), "--background", "--factory-startup", "--python-exit-code", "1",
@@ -214,7 +230,7 @@ def blender(pendientes: list, info: dict, tam, fps: int, muestras, h: float, dos
                 vel = velocidad_vista(lista, j, fps, h) if lista is not None else np.zeros_like(X)
                 f = pool.submit(_preparar_malla, np.asarray(X, np.float32), _tramos(len(X), h, c.resaltado, dos),
                                 trabajos[k]["cuerdas"][0]["malla"], h, vel, info["estilo"],
-                                None if c.visible is None else s)
+                                None if c.visible is None else s, c.cuerpos)
                 f.add_done_callback(revisar)
 
         cola: list[str] = []
@@ -610,7 +626,7 @@ def _dibujar_lo_que_falta(modelo, mo, mallas, rr, quietos, escenas, falta, aviso
         if estado.get("error") is not None:
             return
         blender(pend, escenas[escena], F["tam"], F["fps"], F["muestras"], mo.h, dos,
-                list(mallas) + list(planos[0].utileria or []), aviso,
+                mallas_de(mallas, planos[0]), aviso,
                 f"{modelo.spec.slug}, {mo.formato}, {escena} ({', '.join(dict.fromkeys(p.capitulo for p in planos))})")
     if estado.get("error") is None:
         _dibujar_practica(modelo, mo, rr, falta, aviso)
@@ -633,6 +649,13 @@ def _paso_cuerda(X) -> float:
     return float(np.median(d)) if len(d) else 0.2
 
 
+def _para_oir(mallas, p, c) -> list:
+    """Las mallas contra las que se oye la cuerda de un plano: las suyas o, con un cuerpo que se mueve, solo
+    las de ese cuerpo, en cuyo marco se la oye."""
+    suyas = mallas_de(mallas, p)
+    return [m for m in suyas if m.get("cuerpo") in c.cuerpos] if p.cuerpos and c.cuerpos else suyas
+
+
 def pista(modelo, mo, mallas, aviso=print):
     """La pista del video (`mezcla.pista`): todas las voces, las tarjetas, el golpe, el foley del
     motor en el paso a paso, los soplidos de la cámara en cada plano y la canción del nudo, con
@@ -640,6 +663,7 @@ def pista(modelo, mo, mallas, aviso=print):
     from . import foley as FO
     from . import mezcla as MZ
     from . import musica as M
+    from .cuerpos_video import en_su_marco
     from .montaje import equivalente
     from .video import visto
     sonidos = []
@@ -663,7 +687,13 @@ def pista(modelo, mo, mallas, aviso=print):
                 while k < len(vistos) and vistos[k].fase != "terminar":
                     k += 1
                 if k - j >= 3:
-                    for s in FO.del_motor(vistos[j:k], mo.fps, mo.h, list(mallas) + list(p.utileria or [])):
+                    vs = vistos[j:k]
+                    if p.cuerpos:
+                        # Con un cuerpo que se mueve, la cuerda se oye en su marco, sobre su madera.
+                        marcos = [en_su_marco(v.X, v.camara, c.cuerpos) if c.cuerpos else (v.X, v.camara)
+                                  for v, c in zip(vs, lista[j:k])]
+                        vs = [_Visto(X, v.fase, cam) for v, (X, cam) in zip(vs, marcos)]
+                    for s in FO.del_motor(vs, mo.fps, mo.h, _para_oir(mallas, p, lista[j])):
                         s.t += j / mo.fps
                         nuevos.append(s)
                 j = k
