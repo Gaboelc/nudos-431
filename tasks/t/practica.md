@@ -13,7 +13,7 @@ No eligió «más tiempo a velocidad real» ni una duración mínima: la escena 
 ## Estado
 
 El diseño está aprobado (29 nov, con las siete recomendaciones: «Sí a todo y me encantó la idea del viento, quiero meterle esfuerzo a eso en el motor, que quede muy bien»), y el código está en la rama `claude/mas-presencia-codigo`, sin integrar. No se dibujó ni se generó nada: ni motor, ni Blender, ni voz.
-- **Hecho:** el formato v1.16 (la voz por ideas), `video.aplicacion` de los tres pilotos con el texto aprobado, los planos de «En la práctica» y los del reel (`nudos/planos.py`), el crujido de la cuerda en lo que va a velocidad real, la huella de `video.practica` con solo la escena, y la página de escucha de lo que se apoya (`revision/apoyo/`, en el worktree), que espera a que Gabriel elija. El viento es de su propia tarea (`tasks/t/viento.md`).
+- **Hecho:** el formato v1.16 (la voz por ideas), `video.aplicacion` de los tres pilotos con el texto aprobado, los planos de «En la práctica» y los del reel (`nudos/planos.py`), el crujido de la cuerda en lo que va a velocidad real, la huella de `video.practica` con solo la escena, la página de escucha de lo que se apoya (`revision/apoyo/`, en el worktree), que espera a que Gabriel elija, y la primera tanda de los 33 textos, en borrador, que espera a que la revise. El viento es de su propia tarea (`tasks/t/viento.md`).
 - **Lo que queda marcado como pendiente en el video,** hasta que el motor lo tenga: en el as de guía, los planos del nudo en el viento y de lejos; en el amarre, la carga, la junta cargada y de lejos; la repisa entera va con su hueco. Se arman solos en cuanto estén los cuadros.
 - **No se integra solo:** `nudos/spec.py` está en la huella de los modelos, así que los 36 se vuelven a construir. Entra junto con T21e, el viento y el amarre flojo.
 
@@ -23,7 +23,7 @@ El diseño está aprobado (29 nov, con las siete recomendaciones: «Sí a todo y
 - Los textos de los errores de la eslinga (con una sola, la tabla «Se inclinó»; `lejos` sale de `otros`) los cambia T21e. La v1.16 es una sola: aquí va lo de `Video` y `Aplicacion`, y T21e pone lo del error y los `otros` en su rama; al integrar se juntan.
 - El código espera del motor, con estos nombres: en el as de guía, la fase «viento», con la cuerda que se mueve y 15 s o más; en la mesa, la fase «ollas» de 3 s o más (hoy 1,5); en la repisa, las fases «colgada», «taza-2», «taza-3» y «olla-3». Lo entero está en «Lo que el código espera del motor».
 - Los encuadres se eligieron con un dibujo de líneas en el procesador (la cuerda, los palos, la lona), no con Blender: al dibujar la previa, míralos primero en unos cuadros clave. Si hay que corregir una toma, va en `planos.TOMAS`: no vuelve a atar nada.
-- Los 33 se escriben después, por tandas, con «La regla para los 36».
+- Los 33 se escriben por tandas, con «La regla para los 36»; la primera está escrita y espera a Gabriel. Los textos no entran a las especificaciones hasta que los apruebe. Para comprobar una tanda sin tocarlas, se le pone la lista de ideas a los datos de la especificación en memoria y se llama a `guion.problemas`.
 
 ## Qué falta
 
@@ -32,12 +32,12 @@ El diseño está aprobado (29 nov, con las siete recomendaciones: «Sí a todo y
 3. Los cuadros del motor: el viento (`tasks/t/viento.md`), las ollas y la repisa (`tasks/t/t21e.md`). De la utilería (T22c): la olla grande, la tabla más abajo y `LUGAR_DE` de la eslinga.
 4. Los dos sonidos. El de lo que se apoya: la página está hecha; cuando Gabriel elija, el montaje lo pone en el cuadro en que cada cosa llega. El del viento en la lona: su página espera al viento del motor.
 5. La previa de los tres pilotos, en la corrida que junta todo lo que vuelve a dibujar «En la práctica» (`tasks/t/t22b.md`).
-6. Los 33 textos por ideas, por tandas, y sus planos al diseñar cada lugar. La primera tanda es lo que sigue, como borrador en este archivo: el ballestrinque, la vuelta de escota, la cabeza de turco y los ocho libres de una cuerda.
+6. Los 33 textos por ideas, por tandas, y sus planos al diseñar cada lugar. La primera tanda está escrita, como borrador en este archivo («La primera tanda de los 33»): once nudos. Cuando Gabriel la apruebe, sus textos pasan a las especificaciones. Quedan 22: los de plantilla (los tres amarres, el refuerzo, el adujado y el puño de mono), los que se atan a un palo o a una argolla y los de dos cuerdas.
 
 ## Qué espera a Gabriel
 
 - Elegir por oído el sonido de lo que se apoya, en `revision/apoyo/index.html`: el número, o «ninguno».
-- Revisar los 33 textos por tandas.
+- Revisar la primera tanda de los 33 textos, en «La primera tanda de los 33», y probar con cuerda las seis frases «por confirmar». Faltan dos tandas o tres.
 
 Las siete preguntas del diseño, contestadas el 29 nov («Sí a todo»), están en `docs/decisiones.md` («Más presencia, en los 36 nudos»).
 
@@ -341,6 +341,200 @@ La cámara nunca se queda quieta (`camara.deriva`), aunque el motor lo esté.
 | cierre | «Para bajarla, sacas el cote y las diagonales, y la driza queda libre.» | 4,8 s |
 
 `para` es la voz aprobada. Los planos: el nudo (la bandera sube en cámara rápida y la vuelta queda hecha), por qué (la cornamusa más cerca; la driza tira, a 1 vez), la prueba (la bandera en el viento de medio plano, 3 s, y la cornamusa de cerca, 4 s y 2 más sin voz) y de lejos (la vuelta se suelta, la bandera baja y la cámara se aleja). Es de los que se sueltan: primero aguanta. «Le llega muy poca fuerza» no sale de su ficha: va «por confirmar» con cuerda.
+
+### La primera tanda de los 33 (borrador, espera a Gabriel)
+
+Once nudos: el ballestrinque, la vuelta de escota, la cabeza de turco y los ocho libres de una cuerda. Solo están aquí: no se tocó ninguna especificación, porque cada una que cambia vuelve a construir su modelo.
+- **Lo aprobado sigue:** cada oración que Gabriel ya había aprobado está tal cual. La primera es `para`, la del reel, y las demás pasaron a `hace` o a `cierre`.
+- **El porqué sale de la ficha.** Lo que la ficha no dice va marcado «por confirmar»: son seis frases, para probar con cuerda (abajo, en cada nudo).
+- **El viento:** lo llevan la vuelta de escota, el simple y la mariposa alpina, y se dice en su prueba. La margarita y el ballestrinque van sin viento a propósito, porque sus fichas dicen que se sueltan si la cuerda se sacude o cambia de dirección.
+- **Comprobado:** los once pasan `estilo_del_guion`, los términos de sección y `guion.problemas` enteros, con sus ideas puestas en memoria. La duración es la estimada (`guion.estimar`); la escena dura unos 9 s más que su voz, como en los pilotos.
+- **El reel:** llevan `por-que`, porque sin ella no llegan a 45 s, la vuelta de escota, el simple, el ocho y el ocho doble. El simple queda en unos 44 s aun con ella: al montarlo se le alarga el uso hasta llegar a 45.
+
+**Por confirmar, con cuerda:**
+- **Cabeza de turco:** «Cada pasada sujeta a la que cruza, y el anillo no se abre», y que suelto no baja por las puntas («ahí se queda»): la ficha solo dice que, flojo, se corre solo.
+- **Nudo simple:** «la vuelta se cierra sobre el chicote» y «queda más gruesa que el ojal»: la ficha dice que por un agujero ancho se puede pasar. El ojal del toldo mide 1,6 cm por dentro (T22c), con cuerda de 8 mm.
+- **Ocho:** «Con el tirón, los dos lazos se aprietan juntos».
+- **Ocho doble:** «el peso tira de los dos lados, y el nudo se aprieta»: la ficha dice que no se corre.
+- **As de guía español:** «Entre más tiran los firmes, más se aprietan los lazos».
+- **Arnés de hombre:** «Al tirar de la gaza, quedan apretadas ahí».
+
+#### 1. Ballestrinque, en la tienda (`perimetro-de-estacas`)
+
+«El perímetro del campamento». La voz dura 36,2 s, y la escena, unos 45. El reel, unos 47 s.
+
+| Idea | Lo que dice | Dura |
+|---|---|---|
+| para | «Con ballestrinques se arma el perímetro del campamento alrededor de la tienda de campaña, uno en cada estaca.» | 6,6 s |
+| hace | «Cada uno sujeta la cuerda a su estaca, y la cuerda sigue hasta la siguiente.» | 5,1 s |
+| por qué | «La diagonal pasa por encima de los dos tramos, que salen por debajo, uno hacia cada lado. Al tirar, las vueltas aprietan la estaca, y el nudo no se corre.» | 8,9 s |
+| arma | «La atas en la primera, la tensas hasta la segunda y la atas otra vez, hasta cerrar la vuelta.» | 5,8 s |
+| uso | «Ahora la cuerda se tensa hacia la estaca que sigue, y el nudo se queda en su lugar.» | 5,4 s |
+| cierre | «Se hace rápido, y si hace falta correrlo, se afloja fácil.» | 4,4 s |
+
+- **Los planos.** 1, nudo: la estaca de cerca; el ballestrinque se ata en cámara rápida y la cuerda queda floja hacia la siguiente. 2, por qué: más cerca y de frente, la diagonal con los dos tramos por debajo; la cuerda tira a velocidad real y las vueltas aprietan la estaca. 3, construcción: de medio plano, las estacas que siguen, cada una con su copia, en cámara rápida. 4, prueba. 5, de lejos: la cámara sigue la cuerda hasta el perímetro entero, con la tienda en medio.
+- **La prueba que se ve:** la cuerda se tensa hacia la estaca siguiente (de medio plano) y el nudo no se corre por la estaca (de cerca, con 2 a 3 s sin voz). Tira siempre hacia el mismo lado y sin viento: su ficha dice que se puede correr y soltar si la carga cambia de dirección.
+- **De dónde sale el porqué:** la diagonal, los dos tramos que salen por debajo hacia lados opuestos y las vueltas que aprietan son de su `verificacion`. La voz dice «los dos tramos», y no el firme y el chicote, porque en el perímetro la cuerda sigue hacia los dos lados.
+
+#### 2. Vuelta de escota, en el comedor (`cuerda-del-toldo`), con viento
+
+«Una cuerda que no alcanza». La voz dura 29,0 s, y la escena, unos 38. El reel, unos 52 s, con el porqué.
+
+| Idea | Lo que dice | Dura |
+|---|---|---|
+| para | «Cuando la cuerda del toldo no alcanza, le unes un cordel con una vuelta de escota.» | 5,1 s |
+| hace | «La cuerda gruesa hace el seno y el cordel lo rodea. La lona tira de una, y el árbol sostiene el otro.» | 6,6 s |
+| por qué | «El chicote del cordel queda entre el seno y su propio tramo. Cuando las dos cuerdas tiran, el nudo se aprieta y lo traba ahí: por eso no se desliza.» | 8,6 s |
+| uso | «Sopla el viento, la lona tira de la cuerda, y la unión no se suelta.» | 4,6 s |
+| cierre | «Aunque uno sea más grueso que el otro, la unión aguanta.» | 4,1 s |
+
+- **Los planos.** 1, nudo: la unión de cerca, entre la esquina del toldo y el árbol C; el cordel se ata al seno de la gruesa en cámara rápida. 2, por qué: más cerca, el chicote del cordel entre el seno y su propio tramo; las dos cuerdas se tensan a velocidad real. No lleva construcción. 4, prueba. 5, de lejos: la cámara sigue el cordel hasta el árbol, con el toldo armado.
+- **La prueba que se ve:** con viento del motor. La lona tira en ráfagas (de medio plano, 3 s) y la unión no se desliza (de cerca, 4 s, y 2 a 3 s sin voz). Las ráfagas suben y bajan la tensión, pero la cuerda nunca queda floja: su ficha dice que se puede aflojar si queda suelta o se sacude.
+- **De dónde sale el porqué:** el seno de la gruesa, el cordel que lo rodea, el chicote apretado entre el seno y su tramo, y que al tirar no se desliza, de su `verificacion`; «lo traba ahí», de su error.
+
+#### 3. Cabeza de turco, en la tienda (`anillo-de-panoleta`)
+
+«El anillo de la pañoleta». La voz dura 29,3 s, y la escena, unos 38. El reel, unos 47 s.
+
+| Idea | Lo que dice | Dura |
+|---|---|---|
+| para | «La cabeza de turco es el anillo de la pañoleta: pasas las dos puntas por dentro y lo subes hasta donde quieras.» | 6,6 s |
+| hace | «El anillo mantiene juntas las dos puntas, a la altura donde lo dejas.» | 4,6 s |
+| por qué | «La cuerda va tejida, una vez por encima y la siguiente por debajo, y todo el nudo va doble. Cada pasada sujeta a la que cruza, y el anillo no se abre.» (por confirmar) | 9,2 s |
+| uso | «Lo subes por las dos puntas, lo sueltas, y ahí se queda.» | 3,9 s |
+| cierre | «Si queda flojo, se corre solo: ajústalo otra vez, siguiendo la cuerda.» | 4,9 s |
+
+- **Los planos.** 1, nudo: la pañoleta colgada del gancho, con el anillo abajo en las dos puntas. 2, por qué: el anillo muy de cerca, con la cámara que da la vuelta despacio para que se vea el tejido doble; no se mueve nada. No lleva construcción. 4, prueba: el anillo sube por las dos puntas a velocidad real y se queda. 5, de lejos: la pañoleta entera en el palo de la entrada.
+- **La prueba que se ve:** su oficio: no lleva carga. Sube (de medio plano), se suelta y no baja (de cerca, 2 a 3 s sin voz). Sin viento.
+- **De dónde sale el porqué:** el tejido alternado y que va doble, de su `verificacion`; el cierre, de sus cuidados. Espera a T8: si el anillo cambia, se revisa.
+
+#### 4. Nudo simple, en el comedor (`ojal-del-toldo`), con viento
+
+«El tope en el ojal». La voz dura 26,7 s, y la escena, unos 36. El reel, unos 44 s, con el porqué.
+
+| Idea | Lo que dice | Dura |
+|---|---|---|
+| para | «Con un nudo simple en la punta, la cuerda ya no se sale del ojal.» | 4,3 s |
+| hace | «Es un tope: la cuerda corre por el ojal hasta que el nudo llega a la lona.» | 5,0 s |
+| por qué | «El nudo es una sola vuelta, con el chicote atravesado. Tira del firme, y la vuelta se cierra sobre el chicote: queda más gruesa que el ojal.» (por confirmar) | 8,4 s |
+| uso | «Sopla el viento, el toldo tira de la cuerda, y el nudo se traba contra el ojal.» | 5,1 s |
+| cierre | «Es el tope más chico, y queda justo contra la lona.» | 3,8 s |
+
+- **Los planos.** 1, nudo: la punta de la cuerda en el ojal de la esquina del poste; el nudo se hace en cámara rápida y queda separado de la lona. 2, por qué: más cerca, el firme tira a velocidad real y la vuelta se cierra sobre el chicote. No lleva construcción. 4, prueba: la cuerda corre por el ojal y el nudo topa. 5, de lejos: la esquina del toldo y su poste.
+- **La prueba que se ve:** con viento del motor. El toldo tira, la cuerda corre por el ojal (de medio plano) y el nudo se traba contra él (de cerca, 2 a 3 s sin voz); las ráfagas siguientes lo aprietan contra la lona y no pasa.
+- **De dónde sale el porqué:** una sola vuelta con el chicote atravesándola y que al tirar se aprieta, de su `verificacion`; que es un tope chico y hay que ver que quede atascado, de sus cuidados.
+
+#### 5. Ocho, en el asta (`driza-en-la-roldana`)
+
+«El tope de la driza». La voz dura 28,4 s, y la escena, unos 37. El reel, unos 45 s, con el porqué.
+
+| Idea | Lo que dice | Dura |
+|---|---|---|
+| para | «El ocho en la punta de la driza no la deja escapar por la roldana del asta.» | 4,9 s |
+| hace | «Es un tope: la driza corre por la roldana, y el nudo no cabe.» | 4,6 s |
+| por qué | «Tiene dos lazos, uno junto al otro, y la cuerda pasa una vez por encima y una por debajo. Con el tirón, los dos lazos se aprietan juntos.» (por confirmar) | 8,1 s |
+| uso | «La driza se suelta y corre hacia arriba. El ocho sube con ella, llega a la roldana, y de ahí no pasa.» | 6,7 s |
+| cierre | «Es más grueso que el nudo simple, y después se desata fácil.» | 4,1 s |
+
+- **Los planos.** 1, nudo: el ocho en la punta de la driza, abajo, junto al asta, atado en cámara rápida. 2, por qué: más cerca, se tira del firme y del chicote a velocidad real, hasta que se forma el 8. No lleva construcción. 4, prueba: la driza corre hacia arriba a velocidad real, la cámara sube con el nudo y llega a la roldana cuando se traba. 5, de lejos: el asta entera.
+- **La prueba que se ve:** la driza se suelta y corre; el ocho llega a la roldana y no pasa (de cerca, 2 a 3 s sin voz, con un segundo tirón). Sin viento: aquí la carga es la driza que corre.
+- **De dónde sale el porqué:** los dos lazos juntos y la cuerda que alterna, de su `verificacion`; que es más grueso que el simple, de sus usos. La abertura de la roldana (1,2 cm) y el ocho (unos 2,5 cm), de T22c.
+
+#### 6. Ocho doble, en el comedor (`farol-del-comedor`)
+
+«El farol del comedor». La voz dura 30,9 s, y la escena, unos 40. El reel, unos 50 s, con el porqué.
+
+| Idea | Lo que dice | Dura |
+|---|---|---|
+| para | «Con un ocho doble cuelgas el farol del comedor de un mosquetón.» | 4,1 s |
+| hace | «El nudo hace una gaza fija en la punta de la cuerda, y en ella se engancha el mosquetón.» | 5,7 s |
+| por qué | «Todo el nudo va con la cuerda doble, las dos juntas y sin cruzarse. El firme y el chicote salen por un lado, y la gaza por el otro: el peso tira de los dos lados, y el nudo se aprieta.» (por confirmar) | 10,4 s |
+| uso | «Ahora cuelga el farol. La cuerda se tensa, el farol se mece, y la gaza no cambia de tamaño.» | 6,0 s |
+| cierre | «La gaza no se corre, aguanta el peso y se revisa fácil a la vista.» | 4,7 s |
+
+- **Los planos.** 1, nudo: la punta del cordel que baja de la cumbrera; el ocho doble se ata en cámara rápida y el mosquetón se engancha en la gaza. 2, por qué: más cerca, el peso entra a velocidad real y el nudo se aprieta. No lleva construcción. 4, prueba: el farol baja hasta el mosquetón y queda colgando. 5, de lejos: el farol sobre la mesa, bajo el toldo.
+- **La prueba que se ve:** el farol cuelga, el cordel se tensa y se mece (de medio plano), y la gaza no cambia de tamaño (de cerca, 2 a 3 s sin voz). Si el motor da el viento del comedor, el farol se mece con él; si no, con el vaivén de haberlo colgado.
+- **De dónde sale el porqué:** la cuerda doble sin cruzarse, el firme y el chicote por un lado y la gaza por el otro, y que no se corre, de su `verificacion`.
+
+#### 7. As de guía español, en la leña (`tronco-levantado`)
+
+«Un tronco con dos gazas». La voz dura 27,3 s, y la escena, unos 36. El reel, unos 56 s.
+
+| Idea | Lo que dice | Dura |
+|---|---|---|
+| para | «Con las dos gazas del as de guía español levantas un tronco, una gaza en cada punta: sube horizontal y las gazas no se cierran.» | 7,4 s |
+| hace | «Cada gaza sostiene una punta, y las dos cargan por igual. Los dos firmes tiran juntos hacia arriba.» | 6,1 s |
+| por qué | «Junto al nudo, cada gaza pasa por un lazo pequeño que la abraza. Entre más tiran los firmes, más se aprietan los lazos, y ninguna gaza se corre.» (por confirmar) | 8,4 s |
+| uso | «La cuerda se tensa, el tronco se levanta del suelo, y las dos gazas siguen del mismo tamaño.» | 5,5 s |
+
+- **Los planos.** 1, nudo: el nudo de cerca, en cámara rápida, con una gaza en cada punta del tronco acostado. 2, por qué: más cerca, los firmes tiran a velocidad real y cada lazo pequeño abraza su gaza. No lleva construcción. 4, prueba: el tronco se levanta del suelo. 5, de lejos: el tronco colgado de la rama, horizontal.
+- **La prueba que se ve:** el tronco sube (de medio plano) y las dos gazas no se cierran ni se corren (de cerca, 2 a 3 s sin voz, con el tronco quieto en el aire). Con un objeto y nadie debajo. Sin viento. Sus dos gazas cargan por igual, porque si carga una sola la cuerda se corre hacia ella.
+- **De dónde sale el porqué:** el lazo pequeño que abraza cada gaza y que no se cierran ni se corren, de su `verificacion`; que carguen por igual, de sus cuidados. Son cuatro ideas: no lleva cierre.
+
+#### 8. Mariposa alpina, en los árboles (`tendedero-de-argollas`), con viento
+
+«Argollas en el tendedero». La voz dura 38,0 s, y la escena, unos 47. El reel, unos 55 s.
+
+| Idea | Lo que dice | Dura |
+|---|---|---|
+| para | «En la cuerda del tendedero, cada mariposa alpina hace una argolla fija para colgar cosas, y aguanta aunque tire para cualquier lado.» | 7,9 s |
+| hace | «La gaza sale en medio de la cuerda, sin usar las puntas, y de ella cuelgas la bolsa, la taza o el farol.» | 6,3 s |
+| por qué | «Los dos firmes salen del nudo hacia lados opuestos, y la gaza, entre ellos. Si tiras de los dos a la vez, el nudo se aprieta, y la gaza no se cierra ni se corre.» | 9,0 s |
+| arma | «Haces una donde vas a colgar cada cosa, del tamaño que necesitas, y después tensas la cuerda.» | 5,8 s |
+| uso | «La cuerda baja con el peso, el viento mueve lo que cuelga, y las argollas no se corren.» | 5,2 s |
+| cierre | «Y aunque haya aguantado mucho, se desata fácil.» | 3,8 s |
+
+- **Los planos.** 1, nudo: una mariposa de cerca, en la cuerda todavía floja, atada en cámara rápida. 2, por qué: más cerca, los dos firmes se tensan a velocidad real y la gaza queda entre ellos. 3, construcción: de medio plano, las otras a lo largo de la cuerda y el tendedero que se tensa, en cámara rápida. 4, prueba. 5, de lejos: la cámara recorre el tendedero.
+- **La prueba que se ve:** con viento del motor. Se cuelgan la bolsa, la taza y el farol, la cuerda baja con el peso (de medio plano), el viento mueve lo que cuelga, y la gaza no se cierra ni se corre (de cerca, 2 a 3 s sin voz). Aquí el viento sí puede tirar hacia los dos lados: su ficha dice que aguanta un tirón hacia cualquiera de los firmes.
+- **De dónde sale el porqué:** los firmes hacia lados opuestos con la gaza entre ellos, y que no se cierra ni se corre, de su `verificacion`; que al tirar queda firme, del paso 7; «cada una del tamaño que necesitas» antes de tensar, de sus cuidados.
+
+#### 9. Margarita, en los árboles (`tendedero-largo`)
+
+«Un tendedero que quedó largo». La voz dura 29,7 s, y la escena, unos 39. El reel, unos 52 s.
+
+| Idea | Lo que dice | Dura |
+|---|---|---|
+| para | «Si el tendedero quedó largo y no alcanzas sus puntas, lo acortas en medio con una margarita, y vuelve a quedar tenso.» | 7,0 s |
+| hace | «La cuerda va doblada en tres, y lo que sobra queda en medio, sin cortarla.» | 4,7 s |
+| por qué | «En cada punta hay un seno, y el firme de ese lado le hace una vuelta. Cuando los dos firmes tiran, las vueltas se aprietan sobre los senos, y nada se corre.» | 8,8 s |
+| uso | «La cuerda se tensa, cuelgas la ropa, y la margarita no se mueve.» | 4,4 s |
+| cierre | «Aguanta mientras la cuerda esté tensa: en cuanto la aflojas, se deshace.» | 4,9 s |
+
+- **Los planos.** 1, nudo: el medio del tendedero flojo, con la margarita que se hace en cámara rápida. 2, por qué: más cerca, en una punta; los dos firmes tiran a velocidad real y la vuelta se aprieta sobre el seno. No lleva construcción. 4, prueba: el tendedero tenso y la ropa que se cuelga. 5, de lejos: el tendedero entero, con la ropa.
+- **La prueba que se ve:** la cuerda se tensa y se cuelga la ropa, prenda por prenda (de medio plano), y la margarita no se corre (de cerca, 2 a 3 s sin voz). Sin viento, y la ropa no se mece: su ficha dice que si la cuerda se afloja o se sacude, se deshace sola.
+- **De dónde sale el porqué:** todo el porqué, de su `verificacion`; el cierre, de sus usos y sus cuidados.
+
+#### 10. Arnés de hombre, en la leña (`tronco-entre-varios`)
+
+«Un tronco entre varios». La voz dura 33,7 s, y la escena, unos 43. El reel, unos 49 s.
+
+| Idea | Lo que dice | Dura |
+|---|---|---|
+| para | «Para arrastrar un tronco entre varios, haces una gaza de arnés de hombre para cada uno, a lo largo de la misma cuerda: cada gaza es un asa para tirar.» | 8,8 s |
+| hace | «Cada gaza sale hacia un costado, y la cuerda sigue entera hasta el tronco.» | 5,0 s |
+| por qué | «Las dos patas de la gaza pasan por encima de la vuelta y por debajo del otro firme. Al tirar de la gaza, quedan apretadas ahí, y no se cierra ni se corre.» (por confirmar) | 8,8 s |
+| uso | «Las tres gazas tiran a la vez, el tronco avanza por la tierra, y ninguna se corre.» | 5,1 s |
+| cierre | «Aguanta mientras la gaza tira: si la sueltas y la cuerda sigue tirando, el nudo se puede correr.» | 5,9 s |
+
+- **Los planos.** 1, nudo: una gaza de cerca, atada en cámara rápida. 2, por qué: más cerca, la gaza tira hacia su costado a velocidad real y sus patas quedan apretadas. 3, construcción: no lleva idea «arma»; las otras dos gazas se ven hechas al abrir el plano. 4, prueba: las tres tiran a la vez hacia fuera del cuadro. 5, de lejos: la cámara acompaña al tronco.
+- **La prueba que se ve:** el tronco se arrastra por la tierra (de medio plano) y la gaza no se cierra ni se corre (de cerca, 2 a 3 s sin voz). Con el tronco y sin personas: las gazas tiran hacia fuera del cuadro. Mientras dura, la gaza nunca deja de tirar. Sin viento.
+- **De dónde sale el porqué:** las patas por encima de la vuelta y por debajo del otro firme, y que no se cierra ni se corre, de su `verificacion`; el cierre, de sus cuidados y su seguridad.
+
+#### 11. Silla de bombero, en la leña (`tronco-disparejo`)
+
+«Un tronco disparejo». La voz dura 30,5 s, y la escena, unos 39. El reel, unos 54 s.
+
+| Idea | Lo que dice | Dura |
+|---|---|---|
+| para | «Con la silla de bombero arrastras un tronco con una gaza en cada punta.» | 4,7 s |
+| hace | «Antes de trabarlas, ajustas cada gaza a su grosor. La más grande va en la punta más gruesa.» | 5,7 s |
+| por qué | «Cada gaza pasa por un cote, hecho con el firme de su lado. Un lado del cote va por encima de las dos patas y el otro por debajo: cerrado contra el nudo, no las deja correrse.» | 10,0 s |
+| uso | «La cuerda se tensa, el tronco se arrastra parejo, y cada gaza conserva su tamaño.» | 5,4 s |
+| cierre | «Con los cotes cerrados ya no se ajustan: el tamaño lo decides antes.» | 4,8 s |
+
+- **Los planos.** 1, nudo: el nudo de cerca, en cámara rápida; las gazas se ajustan, una más grande y otra más chica, a las dos puntas del tronco. 2, por qué: más cerca, en un cote, que se cierra contra el nudo a velocidad real. No lleva construcción. 4, prueba: el tronco se arrastra. 5, de lejos: la cámara acompaña al tronco.
+- **La prueba que se ve:** la cuerda se tensa, el tronco se arrastra parejo (de medio plano) y los cotes no dejan que las gazas se corran (de cerca, 2 a 3 s sin voz). Con un objeto y sin personas. Sin viento.
+- **De dónde sale el porqué:** el cote de cada lado, por encima y por debajo de las dos patas, de su `verificacion`; que traba la gaza para que no se corra, de sus usos; el cierre, de sus cuidados.
 
 ### Lo que cuesta
 
