@@ -427,7 +427,10 @@ def test_donde_el_pasto_queda_corto_va_mas_tupido(plantillas, monkeypatch):
     d = G.lejos_de_la_junta("cocina", *p["pos"][n:, :2].T)
     alto = (p["tam"] * altos[p["cual"]])[n:]
     assert len(d) > 400 and 0.0 < d.min() and (d < 40).sum() > 250
-    assert np.median(alto) < 6.0 and alto.min() > 0.69 and (p["tam"][n:] < 0.8).all()
+    assert np.median(alto) < 6.0 and alto.min() > 0.69
+    # Solo donde el pasto no puede crecer entero.
+    M = np.array([G.medidas(V) for V, _ in plantillas])[p["cual"][n:]]
+    assert (G.limite("cocina", *p["pos"][n:, :2].T, M[:, 0], M[:, 1]) < 0.8).all()
     monkeypatch.undo()
     assert G.ACOSTADAS.get("comedor") is None
 
