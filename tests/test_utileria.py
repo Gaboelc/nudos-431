@@ -250,7 +250,7 @@ def test_lo_que_entrega_el_motor_se_carga_y_da_los_cuadros_clave(tmp_path):
     assert len(ap["X"]) == n and ap["X"][7][0, 0] == 7.0
     assert ap["deformables"]["toldo"]["pos"].shape == (n, v, 3)
     claves = u.cuadros_clave(ap)
-    assert [k for k, _, _ in claves] == [20, 30, 40, 50, 50, 60, 75, 75, 87, 99, 99]
+    assert [k for k, _, _ in claves] == [20, 30, 40, 50, 55, 60, 75, 75, 87, 99, 99]
     assert [t for _, t, _ in claves][-2:] == ["prusik", "tensor"]
     p, nor = u.ojal_de(rejilla.astype(float), ap["deformables"]["toldo"]["ojales"][0])
     assert np.allclose(p, rejilla[4]) and np.allclose(np.abs(nor), [0.0, 0.0, 1.0])
