@@ -7,10 +7,12 @@ en z = 0. La misma semilla da siempre lo mismo.
 
 - **El pasto** va espeso a 1 m de cada punto de `hierba` de su lugar, y por todo lo demás, ralo y en manchas.
 - **Las hojas secas** van por todo el lugar, y más al pie de los árboles.
-- **Nada tapa el nudo.** La primera junta de la mesa se ata acostada en la tierra, y la cámara la mira desde 1 m y
-  a 20° del suelo: una mata de 10 cm delante la tapa. Alrededor de cada junta acostada (`ACOSTADAS`) el pasto crece
-  solo hasta donde no llega a la línea de la cámara (`limite`), y ahí no hay hojas. Se comprueba con cada cámara de
-  `planos.TOMAS` en tests/test_pasto.py.
+- **Nada tapa el nudo.** Las juntas de los costados de la mesa se atan acostadas en la tierra, y la cámara mira la
+  primera desde 50 cm y a 20° del suelo: una mata de 10 cm delante la tapa. Entre cada junta y las cámaras que la miran
+  (`ACOSTADAS`) el pasto crece solo hasta donde no la tapa (`limite`), y ahí va más tupido y bajo (`_cortas`), para que
+  el suelo no se vea pelado (Gabriel, 30 nov: «El más suave»). En lo demás crece entero. Se comprueba con las cámaras
+  del video, de planos.py, en tests/test_pasto.py: si una toma cambia y una brizna tapa, la prueba falla, y hay que
+  poner aquí la cámara nueva.
 
 Este archivo está en la huella del dibujo (`armado.CODIGO_PRACTICA`) y no en la del motor: cambiarlo vuelve a
 dibujar «En la práctica» y no ata nada.
@@ -23,18 +25,27 @@ import numpy as np
 
 SEMILLA = 431
 TOPE = 20.0              # d: ninguna mata pasa de 16 cm, en ningún lado
-CAMARA = math.radians(13.0)   # cuánto sube, desde el pie de una junta acostada, la línea a la cámara más baja (la de planos.py, 14°)
 MINIMA = 0.18            # una mata más chica que esto de su plantilla no se pone
 HOJA = 10.0              # d: ninguna hoja seca a menos de esto de una junta acostada: mide 9 d del centro a la punta
 AL_LADO = 1.0            # d: lo que se aparta el pasto de un palo acostado
 AL_BORDE = 5.0           # d: y del borde de la lona doblada y de la pila, que es más ancho que una brizna que se inclina
 
-# Las juntas que se atan en la tierra, en planta: su lugar (el de `practica.armar_mesa` en el primer cuadro) y las
-# bolas que las cubren con su amarre y sus puntas: (x, y, radio). Van escritas porque Blender no lee las
-# especificaciones; las pruebas las comparan con las del motor.
-ACOSTADAS = {"cocina": ((-69.0, 47.0), (69.0, 47.0), (191.0, -47.0), (329.0, -47.0))}
-CUBRE = {1.0: ((2.0, -2.0, 12.0), (17.0, 0.0, 11.0), (6.0, -17.0, 12.0)),
-         -1.0: ((-2.0, 2.0, 12.0), (-17.0, 0.0, 11.0), (-6.0, 17.0, 12.0))}
+# Las juntas que se atan en la tierra: su lugar en planta (el de `practica.armar_mesa` en el primer cuadro) y desde
+# dónde las mira la cámara mientras están acostadas. CUBRE son las bolas, en planta, que cubren su cuerda en todos los
+# pasos y sus dos palos; las del otro costado van giradas media vuelta. Van escritas porque Blender no lee las
+# especificaciones: las pruebas las comparan con las del motor, y lo que tapan, con las cámaras de planos.py.
+# De «junta» a «junta-cerca», con lo que deriva; «junta-hueco», al empezar y al terminar, y la misma en el reel.
+_PATA = tuple((-127.9 + u * 16.9, 86.2 - u * 5.5, 39.6 - u * 6.5) for u in (0.0, 0.25, 0.5, 0.75, 1.0))
+_POR_QUE = ((-121.5, 61.7, 22.3), (-121.6, 59.3, 22.3), (-134.6, 65.3, 23.7), (-134.7, 62.4, 23.7))
+_COSTADO = ((-205.0, 215.0, 118.0), (-213.0, 208.0, 118.0))
+_MESA = ((-365.0, 275.0, 205.0), (-385.0, 274.0, 208.0), (-400.0, 274.0, 212.0))
+ACOSTADAS = {"cocina": ((-69.0, 47.0, _PATA + _POR_QUE + _COSTADO), (69.0, 47.0, _COSTADO),
+                        (191.0, -47.0, _MESA), (329.0, -47.0, _MESA))}
+RADIO = 6.0              # d: el de las bolas
+HOLGURA = 1.5            # d: lo que el pasillo a la cámara es más ancho de cada lado: ella deriva un poco
+CORTAS, TUPIDO, BAJA = 70.0, 0.13, 0.7   # hasta dónde van las matas cortas (d), cuántas (por d²) y la más baja (d)
+CUBRE = ((0.0, 0.0), (0.0, -9.0), (7.5, -1.0), (-0.5, 4.5), (-7.5, -1.0), (16.0, -5.0), (11.5, -16.0), (1.5, 8.0), (21.0, -5.0),
+         (8.5, -10.5), (11.5, -21.0), (1.5, -2.0), (8.5, 0.0), (-12.0, -3.0), (-3.0, 10.5), (-7.5, 0.0))
 # Lo que espera en la tierra antes de que el motor lo lleve a su lugar. Los palos (los dos costados y los travesaños
 # cortos): de dónde a dónde, en planta, y su radio. Y los pedazos de suelo que tapa lo demás, convexos y en contra del
 # reloj: la lona doblada (un triángulo) y la pila del tablero. Sin esto, el pasto atravesaba la lona.
@@ -56,31 +67,43 @@ HOJAS = 18               # plantillas de hoja seca
 # --------------------------------------------------------------------------
 # Lo que se despeja para que se vea el nudo
 # --------------------------------------------------------------------------
-def _bolas(clave: str) -> list[tuple[float, float, float]]:
-    """Las bolas, en planta, que cubren las juntas acostadas de un lugar. Las del otro costado van giradas media
-    vuelta: sus puntas salen para el otro lado."""
-    return [(x + dx, y + dy, r) for x, y in ACOSTADAS.get(clave, ())
-            for dx, dy, r in CUBRE[1.0 if y > 0 else -1.0]]
+def _bolas(clave: str) -> list[tuple]:
+    """Las bolas, en planta, que cubren las juntas acostadas de un lugar, y las cámaras que las miran: (x, y, cámaras)."""
+    return [(x + (dx if y > 0 else -dx), y + (dy if y > 0 else -dy), camaras)
+            for x, y, camaras in ACOSTADAS.get(clave, ()) for dx, dy in CUBRE]
 
 
 def lejos_de_la_junta(clave: str, x, y) -> np.ndarray:
-    """La distancia en planta de cada punto a la junta acostada más cercana de su lugar (negativa adentro)."""
+    """La distancia en planta de cada punto a la cuerda acostada más cercana de su lugar (negativa adentro)."""
     x, y = np.asarray(x, float), np.asarray(y, float)
     d = np.full(x.shape, 1e9)
-    for cx, cy, r in _bolas(clave):
-        d = np.minimum(d, np.hypot(x - cx, y - cy) - r)
+    for cx, cy, _ in _bolas(clave):
+        d = np.minimum(d, np.hypot(x - cx, y - cy) - RADIO)
     return d
 
 
 def limite(clave: str, x, y, alto, alcance) -> np.ndarray:
     """Lo más grande que puede ser una mata en cada punto, en veces su plantilla (de `alto` d de alto y que llega a
-    `alcance` d de su pie): que ninguna de sus briznas, inclinada hasta INCLINA, pase de la línea que sube de la
-    junta acostada más cercana con el ángulo de la cámara más baja, ni de TOPE."""
-    alto = np.asarray(alto, float)
-    llega = np.asarray(alcance, float) + 2 * INCLINA * alto
-    k = math.tan(CAMARA)
-    d = lejos_de_la_junta(clave, x, y)
-    return np.minimum(np.maximum(d, 0.0) * k / (alto + k * llega), TOPE / alto)
+    `alcance` d de su pie), para que ninguna de sus briznas, inclinada hasta INCLINA, pase por delante de una junta
+    acostada. Para cada bola y cada cámara basta con una de estas cosas: que no pase de la línea que sube del pie de la
+    bola a la cámara, que no llegue de lado al pasillo que va de la bola a la cámara (que se angosta hacia ella) o que
+    quede detrás. En lo demás, el pasto crece entero."""
+    x, y, alto = np.asarray(x, float), np.asarray(y, float), np.asarray(alto, float)
+    llega = np.maximum(np.asarray(alcance, float) + 2 * INCLINA * alto, 1e-3)
+    t = np.broadcast_to(TOPE / alto, np.broadcast_shapes(x.shape, alto.shape)).copy()
+    for bx, by, camaras in _bolas(clave):
+        vx, vy = x - bx, y - by
+        # Detrás: el pie no llega a la bola.
+        atras = (np.hypot(vx, vy) - RADIO) / llega
+        for cx, cy, cz in camaras:
+            ux, uy = cx - bx, cy - by
+            L = math.hypot(ux, uy)
+            a, lado = (vx * ux + vy * uy) / L, np.abs(vx * uy - vy * ux) / L
+            k = cz / (L - RADIO)
+            sube = np.maximum(a - RADIO, 0.0) * k / (alto + k * llega)
+            fuera = (lado - RADIO * np.clip(1 - a / L, 0.0, 1.0) - HOLGURA) / (llega * (1 + RADIO / L))
+            t = np.minimum(t, np.maximum(np.maximum(sube, fuera), np.where(a < 0.0, atras, 0.0)))
+    return np.maximum(t, 0.0)
 
 
 def tapado(clave: str, x, y, margen: float = AL_LADO) -> np.ndarray:
@@ -164,7 +187,27 @@ def pasto(clave: str, hierba, R: float, excluir, pesos, medidas, cerca: float = 
     M = np.asarray(medidas, float)[cual]
     tam = np.minimum(tam, limite(clave, x, y, M[:, 0], M[:, 1]))
     ok = (azar < np.maximum(foco, lejos * borde * manchas)) & libres(x, y, excluir) & ~tapado(clave, x, y)
-    return _puntos(ok & (tam > MINIMA), x, y, np.zeros(n), giro, tam, cual)
+    matas = _puntos(ok & (tam > MINIMA), x, y, np.zeros(n), giro, tam, cual)
+    for k, (cx, cy, _) in enumerate(ACOSTADAS.get(clave, ())):
+        c = _cortas(clave, cx, cy, excluir, medidas, np.random.default_rng((SEMILLA, 5, k)))
+        matas = {q: np.concatenate([matas[q], c[q]]) for q in matas}
+    return matas
+
+
+def _cortas(clave: str, cx: float, cy: float, excluir, medidas, rng) -> dict:
+    """Las matas cortas de alrededor de una junta acostada: donde el pasto no puede crecer entero, va más tupido y con
+    las plantillas más bajas, hasta CORTAS d de ella, cada vez más ralo."""
+    M = np.asarray(medidas, float)
+    bajas = np.where(M[:, 0] <= np.percentile(M[:, 0], 45))[0]
+    n = int(TUPIDO * math.pi * CORTAS ** 2)
+    x, y = disco(n, CORTAS, rng)
+    x, y, d = x + cx, y + cy, np.hypot(x, y)
+    azar, giro, chico = rng.uniform(0, 1, n), _giros(n, rng, INCLINA), rng.uniform(0.35, 0.8, n)
+    cual = bajas[rng.integers(0, len(bajas), n)]
+    lim = limite(clave, x, y, M[cual, 0], M[cual, 1])
+    ok = (azar < 1 - suave(d, 0.4 * CORTAS, CORTAS)) & (lim < 0.8) & libres(x, y, excluir) & ~tapado(clave, x, y)
+    tam = np.minimum(chico, lim)
+    return _puntos(ok & (tam * M[cual, 0] > BAJA), x, y, np.zeros(n), giro, tam, cual)
 
 
 def hojas(clave: str, R: float, arboles, excluir, n_plantillas: int, dens: float = 1 / 900, junto: float = 1 / 130) -> dict:
