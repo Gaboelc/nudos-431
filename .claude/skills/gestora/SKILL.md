@@ -76,7 +76,7 @@ Siempre con el permiso de Gabriel, y solo con `scripts/publicar.sh`:
 
 Archivas sola lo que ya está aprobado e integrado; lo demás, cuando Gabriel lo pide:
 1. Comprueba que el worktree no tenga nada sin commit y que la rama esté en `main` o subida.
-2. Archivar borra la carpeta del worktree, también lo que está fuera de git (`revision/`, `build/`). Con `git status --porcelain --ignored`, mira qué no está en A:. Lo chico se copia a `revision/` de A:; lo grande, a `D:/nudos/rescate/<sesión>/`. Dile a Gabriel dónde quedó.
+2. Archivar borra la carpeta del worktree, también lo que está fuera de git (`revision/`, `build/`). La app reusa la carpeta de una sesión archivada para otra nueva, con otro nombre de rama: mira `git worktree list` antes de decir que un worktree sobra, y puede tener trabajo de varias sesiones. Con `git status --porcelain --ignored`, mira qué no está en A:. Lo chico se copia a `revision/` de A:; lo grande, a `D:/nudos/rescate/<sesión>/`. Dile a Gabriel dónde quedó.
 3. `archive_session` pide dos llamadas: el hook cambia la entrada, y la segunda va con la entrada que devuelve.
 4. Una sesión con algo vivo (una tarea de fondo, un mensaje en cola) no se deja archivar: se reintenta después, o Gabriel la archiva desde la barra lateral.
 
