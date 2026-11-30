@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 30 nov de 2026, 3:03. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 30 nov de 2026, 3:08. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. El motor (T21e), la utilería (T22c) y el video (T22b) tienen hecho el as de guía, y falta la eslinga y el amarre; todo lo aprobado está en `main`.
 
@@ -38,7 +38,7 @@ T21e, el amarre flojo, «más presencia» y el viento entran a `main` en una sol
 | El viento en el motor | `tasks/t/viento.md` | Diseño aprobado (30 nov); programa, sin corridas largas | El motor, que hoy usa T21e. La comparación con las tres librerías, también |
 | El color del video y el ambiente | `tasks/t/librerias.md` | Terminado, en `claude/color-y-ambiente` (ada207c) | La integración. Gabriel los confirma en la previa |
 | Pruebas de librerías: los materiales y el pasto | `tasks/t/librerias.md` | Preparada, sin Blender; las siete descargas, en D: (30 nov) | Una ventana de Blender de 45 min |
-| El campamento aclarado: los cuadros | `tasks/t/campamento.md` | En la sesión de librerías, la primera pasada, sin tarjeta | Los cuadros en Blender esperan la tarjeta |
+| El campamento aclarado: los cuadros | `tasks/t/campamento.md` | La página, lista | Que Gabriel elija el nivel. Después, doce cuadros en Blender y el código |
 | El video completo: los errores con sus cuerpos | `tasks/t/t22b.md` (punto 2) | Terminado, en `claude/t22b-errores` (c67d24c), sin cuadros de verdad | Las piezas del motor de T21e, y después su previa |
 | La utilería: la repisa y la mesa en la cocina | `tasks/t/t22c.md` | Terminada, en `claude/t22c-cocina` (fadd0ef), sin dibujar | La integración, después de T21e |
 | Los 36 a la vez | `tasks/t/t19.md` | — | Espera a los pilotos en 4K |
@@ -52,7 +52,7 @@ Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la v
 | Sesión | Qué hace | Tipo | Id |
 |---|---|---|---|
 | «En la práctica» con más presencia | Trae 873c269 a `claude/t22b-errores` y mira sus planos con las piezas de verdad | Liviana | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
-| Pruebas de librerías | El campamento aclarado, primera pasada sin tarjeta; después, los materiales y el pasto | Liviana (la tercera, con permiso del 30 nov) | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
+| Pruebas de librerías | Entregó la página del campamento; espera la ventana de la tarjeta para los materiales, el pasto y los doce cuadros | Quieta | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
 | El viento en el motor | Programa, y tiene el procesador desde las 3:01 | Pesada, en el procesador | local_2c11faa2-a1b5-4667-94e6-8d0828f0c815 |
 | T21e: la repisa, el error de la eslinga y los cuerpos | Revisa las piezas y las fichas, y dibuja las previas | Pesada, en la tarjeta | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
 
@@ -60,7 +60,9 @@ La gestora: la que abrió Gabriel el 29 nov, 22:30.
 
 ## La fila de Gabriel (los primeros)
 
-Nada por ahora. Cuando estén: las previas de T21e, las fichas que cambian (antes y después), la comparación del viento con las tres librerías, la página de los materiales y el pasto, y los cuadros del campamento aclarado. La fila entera está en `tasks/gabriel.md`.
+1. El campamento aclarado: un nivel (`D:\nudos\librerias\paginas\campamento.html`).
+
+La fila entera está en `tasks/gabriel.md`.
 
 ## La mudanza a D:
 
