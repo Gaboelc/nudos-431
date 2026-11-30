@@ -1224,18 +1224,21 @@ def _iniciar_armar(titulos: dict) -> None:
 
 
 def _componer(args) -> str:
-    """El cuadro del video: el render con la viñeta y el grano de T20b (un grano distinto en
-    cada cuadro, con la semilla de su número) y el título encima con su fundido. Lo escribe en
+    """El cuadro del video: el render con el color del video (nudos/color.py), la viñeta y el grano de
+    T20b (un grano distinto en cada cuadro, con la semilla de su número) y el título encima con su
+    fundido. Lo escribe en
     RGB crudo en `crudo` y da esa ruta: un cuadro de 4K son 25 MB, y mandarlos de vuelta por la
     tubería del proceso hacía fallar a Windows («recursos insuficientes», T20b)."""
     global _ULTIMO
+    from . import color
     from .aspecto import posproceso_video
     ruta, titulo, alfa, indice, crudo = args
-    if _ULTIMO[0] != ruta:
+    clave = (ruta, color.huella())
+    if _ULTIMO[0] != clave:
         with Image.open(ruta) as im:
             fondo = Image.new("RGBA", im.size, (255, 255, 255, 255))
             fondo.alpha_composite(im.convert("RGBA"))
-        _ULTIMO = (ruta, fondo.convert("RGB"))
+        _ULTIMO = (clave, color.revelar(fondo.convert("RGB")))
     im = posproceso_video(_ULTIMO[1], indice).convert("RGBA")
     t = _TITULOS.get(titulo)
     if t is not None and alfa > 0:
@@ -1380,12 +1383,13 @@ ARMADO = "2"   # súbela si cambia cómo se arma un video desde sus cuadros (com
 
 def firma_imagen(rutas: list[Path], cuadros: list[Cuadro], tits: dict, formato: str) -> str:
     """Lo que decide la imagen de un video: sus cuadros (la ruta de cada render lleva la huella
-    de lo que muestra y de cómo se dibujó), sus títulos con su fundido y cómo se arma. No el
-    código de este módulo: con los cuadros ya borrados, cambiarlo obligaría a dibujar todo otra
+    de lo que muestra y de cómo se dibujó), sus títulos con su fundido, cómo se arma y el color. No
+    el código de este módulo: con los cuadros ya borrados, cambiarlo obligaría a dibujar todo otra
     vez, unas 5 horas por nudo en 4K."""
+    from . import color
     return _huella([r.name for r in rutas], [(c.titulo, round(c.alfa, 3)) for c in cuadros],
                    [np.asarray(tits[(formato, k)]).sum() for k in sorted(k for f, k in tits if f == formato)],
-                   ARMADO, _codificar(formato), COLOR)
+                   ARMADO, color.huella(), _codificar(formato), COLOR)
 
 
 def _leer(ruta: Path) -> dict:

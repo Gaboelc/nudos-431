@@ -9,8 +9,8 @@ ffmpeg por tramos.
 3. **Los cuadros que se mueven,** una llamada a Blender por cada tramo seguido de una misma escena
    (el estudio o el campamento), con la escena armada una vez, como en T18.
 4. **El armado por tramos:** mientras Blender dibuja, otro hilo compone cada tramo de TRAMO s en
-   cuanto tiene sus cuadros (la viñeta y el grano de T20b, el vidrio desenfocado bajo cada tarjeta
-   y las tarjetas encima), lo codifica en un intermedio sin pérdida (FFV1) y borra los cuadros que
+   cuanto tiene sus cuadros (el color del video, la viñeta y el grano de T20b, el vidrio desenfocado
+   bajo cada tarjeta y las tarjetas encima), lo codifica en un intermedio sin pérdida (FFV1) y borra los cuadros que
    ya no usa ningún tramo que falte. Un video de 3 min en 4K son unos 350 GB de cuadros, y así en
    D: nunca hay más que unos pocos tramos.
 5. **El video:** los intermedios, uno detrás del otro, codificados con los ajustes del formato.
@@ -392,14 +392,17 @@ def vidrio(im: Image.Image, mascara: Image.Image, pos, radio: float) -> Image.Im
 
 
 def _componer(args) -> str:
-    """Un cuadro del video: el render (acercado, si es quieto) con la viñeta y el grano de T20b, el
-    vidrio desenfocado bajo las tarjetas y las tarjetas encima. Lo escribe en RGB crudo en `crudo`."""
+    """Un cuadro del video: el render (acercado, si es quieto) con el color del video (nudos/color.py), la
+    viñeta y el grano de T20b, el vidrio desenfocado bajo las tarjetas y las tarjetas encima, que no
+    llevan el color. Lo escribe en RGB crudo en `crudo`."""
     global _ULTIMO
+    from . import color
     from .aspecto import posproceso_video
     ruta, zoom, escala, indice, tarjeta, mascara, radio, tam, crudo = args
-    if _ULTIMO[0] != ruta:
+    clave = (ruta, color.huella())
+    if _ULTIMO[0] != clave:
         with Image.open(ruta) as im:
-            _ULTIMO = (ruta, im.convert("RGB"))
+            _ULTIMO = (clave, color.revelar(im.convert("RGB")))
     base = _ULTIMO[1]
     if escala is not None:
         base = recorte(base, zoom, escala, tam)
@@ -467,6 +470,7 @@ def _carpetas(slug: str, formato: str) -> tuple[Path, Path, Path]:
 def armar(modelo, mo, salida: Path, mallas, aviso=print) -> dict:
     """Arma el video del montaje `mo` en `salida` (sin audio): tarjetas, renders, tramos y el
     video. Da un informe con los tiempos."""
+    from . import color
     from . import tarjetas as T
     from .video import FORMATOS, _codificar, _huella, _procesos, COLOR
     slug = modelo.spec.slug
@@ -499,7 +503,7 @@ def armar(modelo, mo, salida: Path, mallas, aviso=print) -> dict:
 
     def huella_tramo(a, b):
         return _huella([rr[i].name for i in range(a, b)], [round(mo.cuadros[i].zoom, 6) for i in range(a, b)],
-                       [tarj.get(i) for i in range(a, b)], ARMADO, radio, SATURA_VIDRIO, list(tam), fps,
+                       [tarj.get(i) for i in range(a, b)], ARMADO, color.huella(), radio, SATURA_VIDRIO, list(tam), fps,
                        T.huella_video(mo.tarjetas, css_f, tam, fps, n))
 
     huellas = [huella_tramo(a, b) for a, b in tramos]
@@ -664,8 +668,8 @@ def _oida(v, c) -> tuple:
 
 def pista(modelo, mo, mallas, aviso=print):
     """La pista del video (`mezcla.pista`): todas las voces, las tarjetas, el golpe, el foley del
-    motor en el paso a paso, los soplidos de la cámara en cada plano y la canción del nudo, con
-    sus capítulos ya en el pulso."""
+    motor en el paso a paso, los soplidos de la cámara en cada plano, la canción del nudo, con sus
+    capítulos ya en el pulso, y el ambiente del campamento en «En la práctica»."""
     from . import foley as FO
     from . import mezcla as MZ
     from . import musica as M
@@ -722,7 +726,12 @@ def pista(modelo, mo, mallas, aviso=print):
     # Las voces estimadas (`montaje.Estimada`) no tienen audio: el video sale sin voz.
     dichos = [MZ.Dicho(d.t, d.locucion) for d in mo.dichos if getattr(d.locucion, "audio", None) is not None]
     return MZ.pista(mo.duracion, capitulos=capitulos, golpe=mo.golpe, slug=modelo.spec.slug,
-                    dichos=dichos, eventos=mo.eventos, sonidos=sonidos, aviso=aviso)
+                    dichos=dichos, eventos=mo.eventos, sonidos=sonidos, ambiente=tramos_de_practica(mo), aviso=aviso)
+
+
+def tramos_de_practica(mo) -> list[tuple[float, float]]:
+    """Los tramos (s) de «En la práctica» con su escena dibujada (no su hueco): los que llevan el ambiente."""
+    return [(p.desde / mo.fps, p.hasta / mo.fps) for p in mo.planos if p.tipo == "practica"]
 
 
 # --------------------------------------------------------------------------
@@ -779,7 +788,7 @@ def hacer(modelo, previa: bool = False, solo: str | None = None, aviso=print, es
         p = pista(modelo, mo, mallas, aviso)
         MZ.pegar(salida, p)
         inf.update({"ruta": str(salida), "mb": round(salida.stat().st_size / 1e6, 1), "lufs": round(p.lufs, 2),
-                    "pico_dbtp": round(p.pico, 2), "capitulos": [(c, round(a, 2), round(b, 2)) for c, a, b in mo.capitulos],
+                    "pico_dbtp": round(p.pico, 2), "ambiente": p.ambiente, "capitulos": [(c, round(a, 2), round(b, 2)) for c, a, b in mo.capitulos],
                     "camara": {k: v for k, v in MO.camara_por_plano(mo).items() if k != "planos"},
                     "minutos": round((time.time() - t1) / 60, 1)})
         if not vertical:

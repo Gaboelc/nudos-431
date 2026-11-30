@@ -12,6 +12,7 @@ que usa T22: da la pista de un video, lista para el AAC.
 - **Los efectos y el foley** (nudos/foley.py: las tarjetas, el golpe, el roce, los tacs, el
   crujido y los soplidos) van cada uno donde se ve en el cuadro, en una sala chica:
   reverberación por convolución con una respuesta sintetizada (`sala_chica`).
+- **El ambiente** (nudos/ambiente.py): el bosque de «En la práctica», muy bajo, solo en esa escena.
 - **El máster:** todo junto a OBJETIVO LUFS con el pico real en TECHO dBTP (BS.1770, con
   nudos/sonoridad.py), medio dB bajo el −1 que se pide porque el AAC sube los picos, y un ruido a
   −80 dB para que el AAC de ffmpeg no se corte en los silencios. `pegar()` lo pone en un video en
@@ -190,13 +191,15 @@ class Dicho:
 @dataclass
 class Pista:
     audio: np.ndarray                 # (n, 2) float32 a SR, a OBJETIVO LUFS y con el pico en TECHO dBTP
-    buses: dict                       # «voz», «musica», «efectos», «foley»: (n, 2) antes del máster
+    buses: dict                       # «voz», «musica», «efectos», «foley» y, si lo hay, «ambiente»: (n, 2)
+                                      # antes del máster
     lufs: float
     pico: float                       # dBTP
     ganancia: float                   # dB del máster
     sonidos: list = field(default_factory=list)
     musica: object = None             # la Musica, con sus capítulos ya en el pulso
     frases: list = field(default_factory=list)   # (inicio, fin) en s de cada frase de la voz
+    ambiente: str = ""                # «puesto», «apagado» o por qué falta; «» si ninguna escena lo lleva
 
     @property
     def segundos(self) -> float:
@@ -204,7 +207,7 @@ class Pista:
 
 
 def pista(duracion: float, *, capitulos=None, golpe: float | None = None, slug: str | None = None,
-          cancion=None, musica=None, dichos=(), eventos=(), sonidos=(), instrumentos=None,
+          cancion=None, musica=None, dichos=(), eventos=(), sonidos=(), ambiente=(), instrumentos=None,
           aviso=print) -> Pista:
     """La pista estéreo de un video de `duracion` s.
 
@@ -214,6 +217,8 @@ def pista(duracion: float, *, capitulos=None, golpe: float | None = None, slug: 
     - `dichos`: las locuciones y cuándo empieza cada una (`Dicho`).
     - `eventos`: las tarjetas y el golpe (`foley.Evento`).
     - `sonidos`: los del motor y la cámara (`foley.del_motor`, `foley.de_la_camara`).
+    - `ambiente`: los tramos (inicio, fin), en s, que llevan el ambiente del campamento (nudos/ambiente.py).
+      Sin su archivo, la pista sale sin él y `aviso` lo dice.
     """
     from . import foley as F
     from . import sonoridad as so
@@ -254,6 +259,9 @@ def pista(duracion: float, *, capitulos=None, golpe: float | None = None, slug: 
         seco, envio = colocados.get(bus, (np.zeros((n, 2)), np.zeros((n, 2))))
         buses[bus] = _con_sala(seco, envio, ir)
     x = sum(buses.values())
+    ambiente_puesto = _poner_ambiente(buses, x, voz, ambiente, aviso)
+    if "ambiente" in buses:
+        x = x + buses["ambiente"]
     # El máster: la sonoridad, el pico real y, si el limitador le quitó, una vuelta más.
     actual = so.lufs(x, SR)
     ganancia = OBJETIVO - actual if np.isfinite(actual) else 0.0
@@ -267,7 +275,29 @@ def pista(duracion: float, *, capitulos=None, golpe: float | None = None, slug: 
     hab = habla(voz, SR) if np.abs(voz).max() > 0 else np.zeros(0, bool)
     return Pista(y.astype(np.float32), {k: v.astype(np.float32) for k, v in buses.items()},
                  so.lufs(y, SR), so.pico_real(y, SR), float(ganancia), todos, musica,
-                 [(a * 0.01, b * 0.01) for a, b in frases(hab)])
+                 [(a * 0.01, b * 0.01) for a, b in frases(hab)], ambiente_puesto)
+
+
+def _poner_ambiente(buses: dict, x, voz, tramos, aviso) -> str:
+    """Pone en `buses` el ambiente de los `tramos`, al nivel que le toca en el máster: lo que suena sin
+    él, `x`, va a OBJETIVO, y él a `ambiente.NIVEL`. Da qué pasó (`Pista.ambiente`)."""
+    from . import ambiente as AM
+    from . import sonoridad as so
+    from .recursos import RecursoError
+    if not AM.juntar(tramos):
+        return ""
+    if not AM.puesto():
+        return "apagado"
+    try:
+        amb = AM.pista(len(x), tramos, voz)
+    except RecursoError as e:
+        aviso(f"  el video va sin el ambiente de «En la práctica»: {e}")
+        return f"falta: {e}"
+    actual = so.lufs(x, SR)
+    if np.isfinite(actual):
+        amb = amb * 10 ** ((actual - OBJETIVO) / 20)
+    buses["ambiente"] = amb
+    return "puesto"
 
 
 def pista_de_cuadros(cuadros, fps: float, h: float, mallas=(), *, formato: str = "horizontal",
