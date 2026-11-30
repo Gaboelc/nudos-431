@@ -1,0 +1,53 @@
+# Dónde estamos
+
+Al 29 nov de 2026, noche. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+
+**En una línea:** fase 5, los videos de los tres pilotos. El motor (T21e), la utilería (T22c) y el video (T22b) tienen hecho el as de guía, y falta la eslinga y el amarre; todo lo aprobado está en `main`.
+
+- **`main`:** T22b integrada el 29 nov (cc842eb), con la suite entera pasando (1148 pruebas, en 2 min 59 s), y los archivos de `tasks/` separados encima.
+- **El sitio:** publicado desde b954e11 (`gh-pages` 1d24562), con los 36 nudos. Desde entonces no cambió nada que mueva las fichas.
+- **Nada por integrar:** no hay ramas con trabajo fuera de `main`, salvo las `poc/*`, que nunca entran.
+
+## Las fases
+
+| Fase | Qué es | Estado |
+|---|---|---|
+| 1 | El as de guía de principio a fin | Cerrada |
+| 2 | Un piloto por tipo de nudo | Cerrada (T8 sigue abierta) |
+| 3 | El paso de IA y la operación | Cerrada |
+| 4 | Los 30 nudos restantes | Los 36 en el sitio; falta el anillo de la cabeza de turco (T8, para el final) |
+| 5 | Blender, el motor de física y los videos | En curso |
+| 6 | El libro y la primera edición | Espera a la fase 5 |
+
+## El próximo punto de control
+
+**La previa entera de los tres pilotos (T22b).** Para pasarlo, Gabriel tiene que ver las tres previas y aprobarlas, en `D:\nudos\previas\`. La del as de guía y la de la eslinga ya las vio; la del amarre no está aprobada. Para llegar, en orden:
+1. Gabriel aprueba el diseño de «En la práctica» con más presencia y ve los cuadros del campamento aclarado.
+2. El motor entrega la repisa, el error de la eslinga y la falla del amarre (T21e), y la utilería los viste (T22c).
+3. Una sola corrida vuelve a dibujar «En la práctica» de los pilotos con todo lo que la cambia.
+
+## Los frentes abiertos
+
+| Frente | Archivo | Sesión | Lo que lo bloquea |
+|---|---|---|---|
+| El motor: la repisa, el error de la eslinga y los cuerpos | `tasks/t/t21e.md` | Pesada, por abrir | Que Gabriel revise `docs/decisiones.md`. La falla del amarre espera la prueba con la cuerda floja |
+| «En la práctica» con más presencia: el diseño | `tasks/t/practica.md` | Liviana, por abrir | Que Gabriel revise `docs/decisiones.md` |
+| El campamento aclarado: los cuadros | `tasks/t/campamento.md` | Poco render, por abrir | Va entre corridas del motor |
+| El video completo | `tasks/t/t22b.md` | — | Espera a los tres de arriba |
+| La utilería | `tasks/t/t22c.md` | — | Espera la repisa de T21e |
+| Los 36 a la vez | `tasks/t/t19.md` | — | Espera a los pilotos en 4K |
+| La cabeza de turco | `tasks/t/t8.md` | — | Gabriel la deja para el final |
+| El libro | `tasks/t/fase-6.md` | — | Espera a la fase 5 |
+
+## Las sesiones vivas
+
+Ninguna de trabajo. La gestora: la que abrió Gabriel el 29 nov, 22:30.
+
+## La fila de Gabriel (los primeros)
+
+1. Atar el amarre cuadrado con la cuerda floja: ¿el palo se corre o gira? (`tasks/t/t21e.md`, el punto 7)
+2. De dónde llegan las tazas y la olla de la repisa. Se recomienda que bajen de arriba, una tras otra.
+3. Revisar `docs/decisiones.md`.
+4. Decir qué se quita de la memoria (`tasks/gabriel.md`, «Lo repetido en la memoria»).
+
+La fila entera está en `tasks/gabriel.md`.
