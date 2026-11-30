@@ -4,15 +4,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-Los cuadros clave de «En la práctica» y de los errores (30 nov): abre `D:\nudos\previas\cuadros-clave\index.html` (66 imágenes y 4 clips). El pasto nuevo y la tabla nueva todavía no van.
-
-1. **El prusik con su anillo** cuelga delante del nudo mientras se ata y se tensa. ¿Aparecen con el corte al toldo?
-   - Recomendación: sí. Ahí el que se tiene que leer es el as de guía («En todas, el nudo trabaja», 27 nov).
-2. **La lona:** la puntita se para derecha más allá del ojal, y las arrugas de la esquina parecen rayas pintadas, de cerca. ¿Se corrige la puntita al dibujar y se bajan las arrugas a la mitad?
-   - Recomendación: sí a las dos («la calidad y textura de los árboles y de la lona está muy de baja calidad», 28 nov). No se vuelve a correr el viento.
-3. **La repisa** ahora se ve con la mesa al lado, porque las tomas pasaron al lado del sol (antes la cuerda salía negra). ¿Está bien?
-   - Recomendación: sí. No hay una decisión tuya de esto.
-   - Destraban: la previa de los tres pilotos.
+Nada por ahora.
 
 ## Cuando estén
 
