@@ -70,9 +70,21 @@ video:
   aplicacion:
     escena: colchoneta-enrollada
     titulo: La colchoneta enrollada
-    voz: >-
-      Con un rizo atas la colchoneta enrollada. Queda apretada, el nudo es plano y no molesta, y
-      después se desata fácil.
+    voz:
+      - idea: para
+        dice: >-
+          Con un rizo atas la colchoneta enrollada.
+      - idea: hace
+        dice: >-
+          Queda apretada, el nudo es plano y no molesta, y después se desata fácil. El rizo une las
+          dos puntas de una misma cuerda.
+      - idea: por-que
+        dice: >-
+          Cada punta forma una U que abraza los dos tramos de la otra punta, y sale junto a su
+          propio firme. Cuando la colchoneta empuja, las dos U se cierran, y el nudo no se suelta.
+      - idea: uso
+        dice: >-
+          Ahora la colchoneta empuja para desenrollarse. La cuerda se tensa, y el nudo sigue plano.
   # La ficha no tiene «seguridad»: va su primera precaución, como en el amarre cuadrado.
   seguridad: >-
     Un cuidado: no uses el rizo para unir dos cuerdas que van a cargar. Si tiras fuerte, o la

@@ -74,9 +74,29 @@ video:
   aplicacion:
     escena: tendedero-de-argollas
     titulo: Argollas en el tendedero
-    voz: >-
-      En la cuerda del tendedero, cada mariposa alpina hace una argolla fija para colgar cosas,
-      y aguanta aunque tire para cualquier lado.
+    voz:
+      - idea: para
+        dice: >-
+          En la cuerda del tendedero, cada mariposa alpina hace una argolla fija para colgar cosas,
+          y aguanta aunque tire para cualquier lado.
+      - idea: hace
+        dice: >-
+          La gaza sale en medio de la cuerda, sin usar las puntas, y de ella cuelgas la bolsa, la
+          taza o el farol.
+      - idea: por-que
+        dice: >-
+          Los dos firmes salen del nudo hacia lados opuestos, y la gaza, entre ellos. Si tiras de
+          los dos a la vez, el nudo se aprieta, y la gaza no se cierra ni se corre.
+      - idea: arma
+        dice: >-
+          Haces una donde vas a colgar cada cosa, del tamaño que necesitas, y después tensas la
+          cuerda.
+      - idea: uso
+        dice: >-
+          La cuerda baja con el peso, el viento mueve lo que cuelga, y las argollas no se corren.
+      - idea: cierre
+        dice: >-
+          Y aunque haya aguantado mucho, se desata fácil.
   seguridad: >-
     Un aviso importante: en escalada y en rescate, este nudo se usa para que una persona se
     enganche en medio de una cuerda, pero aquí es solo para que lo sepas. En el grupo no lo uses

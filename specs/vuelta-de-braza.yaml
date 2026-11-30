@@ -68,9 +68,22 @@ video:
   aplicacion:
     escena: atado-de-lena
     titulo: Un atado de leña
-    voz: >-
-      Con una vuelta de braza levantas un atado de leña: mientras tiras, aguanta, y cuando dejas
-      de tirar, se deshace casi sola.
+    voz:
+      - idea: para
+        dice: >-
+          Con una vuelta de braza levantas un atado de leña: mientras tiras, aguanta, y cuando dejas
+          de tirar, se deshace casi sola.
+      - idea: hace
+        dice: >-
+          La cuerda rodea el atado, y el firme levanta toda la leña.
+      - idea: por-que
+        dice: >-
+          El chicote rodea el firme y después se enrolla tres veces en su propio tramo. Al tirar del
+          firme, la vuelta se cierra sobre la leña, y el chicote queda apretado contra los palos.
+      - idea: uso
+        dice: >-
+          El firme se tensa, el atado sube, y el nudo no se corre. Cuando el atado vuelve al suelo,
+          la cuerda se afloja y la vuelta se deshace.
   # La ficha no tiene «seguridad»: va su primera precaución, como en el amarre cuadrado.
   seguridad: >-
     Un cuidado: la vuelta de braza solo aguanta mientras el firme tira. Si la cuerda se afloja,

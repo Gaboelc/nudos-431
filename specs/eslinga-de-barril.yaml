@@ -61,9 +61,26 @@ video:
   aplicacion:
     escena: balde-del-arroyo
     titulo: Agua del arroyo
-    voz: >-
-      La eslinga de barril sube un balde lleno de agua sin inclinarlo: aunque esté abierto, no
-      se derrama.
+    voz:
+      - idea: para
+        dice: >-
+          La eslinga de barril sube un balde lleno de agua sin inclinarlo: aunque esté abierto, no
+          se derrama.
+      - idea: hace
+        dice: >-
+          La cuerda sostiene el balde por debajo y lo abraza por el costado.
+      - idea: por-que
+        dice: >-
+          La cuerda pasa por el centro de la base, y el anillo abraza el costado por encima de la
+          mitad. A cada lado, el extremo que sube queda enganchado con el anillo: por eso el balde
+          no se voltea.
+      - idea: uso
+        dice: >-
+          La cuerda se tensa desde el puente, el balde se despega del suelo, y el agua no se
+          derrama.
+      - idea: cierre
+        dice: >-
+          Levanta despacio y parejo, sin tirones.
   # La ficha no tiene «seguridad»: van sus precauciones sobre la carga, como en el amarre cuadrado.
   seguridad: >-
     Un cuidado: nadie se pone debajo de la carga. Levanta despacio y parejo, sin tirones, y

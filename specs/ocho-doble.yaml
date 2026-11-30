@@ -75,9 +75,25 @@ video:
   aplicacion:
     escena: farol-del-comedor
     titulo: El farol del comedor
-    voz: >-
-      Con un ocho doble cuelgas el farol del comedor de un mosquetón. La gaza no se corre,
-      aguanta el peso y se revisa fácil a la vista.
+    voz:
+      - idea: para
+        dice: >-
+          Con un ocho doble cuelgas el farol del comedor de un mosquetón.
+      - idea: hace
+        dice: >-
+          El nudo hace una gaza fija en la punta de la cuerda, y en ella se engancha el mosquetón.
+      - idea: por-que
+        dice: >-
+          Todo el nudo va con la cuerda doble, las dos juntas y sin cruzarse. El firme y el chicote
+          salen por un lado, y la gaza por el otro: el peso tira de los dos lados, y el nudo se
+          aprieta.
+      - idea: uso
+        dice: >-
+          Ahora cuelga el farol. La cuerda se tensa, el farol se mece, y la gaza no cambia de
+          tamaño.
+      - idea: cierre
+        dice: >-
+          La gaza no se corre, aguanta el peso y se revisa fácil a la vista.
   seguridad: >-
     Un aviso importante: en escalada y en rescate, este nudo se usa para asegurar a personas,
     pero aquí es solo para que lo sepas. En el grupo no lo uses para sostener, subir ni bajar a

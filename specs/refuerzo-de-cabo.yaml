@@ -60,9 +60,22 @@ video:
   aplicacion:
     escena: punta-por-el-ojal
     titulo: Una punta que no se deshilacha
-    voz: >-
-      Con el refuerzo de cabo, la punta de la cuerda no se deshilacha, aunque pase muchas veces
-      por el ojal. Sirve en las cuerdas que no se pueden fundir, las de algodón.
+    voz:
+      - idea: para
+        dice: >-
+          Con el refuerzo de cabo, la punta de la cuerda no se deshilacha, aunque pase muchas veces
+          por el ojal.
+      - idea: hace
+        dice: >-
+          Sirve en las cuerdas que no se pueden fundir, las de algodón. Un cordel delgado aprieta la
+          punta, y las hebras no se abren.
+      - idea: por-que
+        dice: >-
+          El cordel va enrollado y apretado, una vuelta junto a otra, y sus dos puntas quedan
+          escondidas debajo. Ahí las sujeta el mismo cordel, y el refuerzo no se corre.
+      - idea: uso
+        dice: >-
+          La punta pasa por el ojal, una y otra vez, y no se abre ninguna hebra.
   # La ficha no tiene «seguridad»: van sus precauciones sobre las vueltas, como en el amarre cuadrado.
   seguridad: >-
     Un cuidado: si una vuelta se corta o se engancha, el refuerzo se suelta entero. Revisa las

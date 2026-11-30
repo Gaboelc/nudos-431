@@ -61,9 +61,24 @@ video:
   aplicacion:
     escena: driza-en-la-cornamusa
     titulo: La driza de la bandera
-    voz: >-
-      La driza que sube la bandera se asegura en la cornamusa del asta: aguanta los tirones del
-      viento, y se suelta en un momento, aunque esté tensa.
+    voz:
+      - idea: para
+        dice: >-
+          La driza que sube la bandera se asegura en la cornamusa del asta: aguanta los tirones del
+          viento, y se suelta en un momento, aunque esté tensa.
+      - idea: hace
+        dice: >-
+          La cornamusa sostiene la driza, y la driza sostiene la bandera en lo alto.
+      - idea: por-que
+        dice: >-
+          La cuerda pasa bajo los dos cuernos y se cruza por encima. En cada pasada roza contra la
+          cornamusa, y al cote del final le llega muy poca fuerza.
+      - idea: uso
+        dice: >-
+          Sopla el viento, la bandera tira de la driza, y la vuelta no se corre.
+      - idea: cierre
+        dice: >-
+          Para bajarla, sacas el cote y las diagonales, y la driza queda libre.
   # La ficha no tiene «seguridad»: va su primera precaución, como en el amarre cuadrado.
   seguridad: >-
     Un cuidado: con la cuerda tensa, no pongas los dedos entre la cuerda y la cornamusa, porque

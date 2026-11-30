@@ -70,9 +70,25 @@ video:
   aplicacion:
     escena: tronco-entre-varios
     titulo: Un tronco entre varios
-    voz: >-
-      Para arrastrar un tronco entre varios, haces una gaza de arnés de hombre para cada uno, a
-      lo largo de la misma cuerda: cada gaza es un asa para tirar.
+    voz:
+      - idea: para
+        dice: >-
+          Para arrastrar un tronco entre varios, haces una gaza de arnés de hombre para cada uno, a
+          lo largo de la misma cuerda: cada gaza es un asa para tirar.
+      - idea: hace
+        dice: >-
+          Cada gaza sale hacia un costado, y la cuerda sigue entera hasta el tronco.
+      - idea: por-que
+        dice: >-
+          Las dos patas de la gaza pasan por encima de la vuelta y por debajo del otro firme. Al
+          tirar de la gaza, quedan apretadas ahí, y no se cierra ni se corre.
+      - idea: uso
+        dice: >-
+          Las tres gazas tiran a la vez, el tronco avanza por la tierra, y ninguna se corre.
+      - idea: cierre
+        dice: >-
+          Aguanta mientras la gaza tira: si la sueltas y la cuerda sigue tirando, el nudo se puede
+          correr.
   seguridad: >-
     Un aviso importante: aunque se llama arnés, no es para sostener a una persona, porque si la
     gaza deja de tirar, el nudo se corre. En el grupo no lo uses para sostener, subir ni bajar a

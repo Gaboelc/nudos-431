@@ -55,9 +55,27 @@ video:
   aplicacion:
     escena: esquina-en-la-cumbrera
     titulo: La esquina del toldo
-    voz: >-
-      El prusik se corre por la cuerda cuando está suelto, y con carga se aprieta y no se mueve:
-      con él ajustas la esquina del toldo en la cumbrera.
+    voz:
+      - idea: para
+        dice: >-
+          El prusik se corre por la cuerda cuando está suelto, y con carga se aprieta y no se mueve:
+          con él ajustas la esquina del toldo en la cumbrera.
+      - idea: hace
+        dice: >-
+          El anillo de cordino agarra la cumbrera, que es más gruesa, y la esquina tira de los dos
+          tramos del anillo.
+      - idea: por-que
+        dice: >-
+          El cordino abraza la cumbrera con tres vueltas arriba y tres abajo, y los tramos salen del
+          medio. Al tirar de los tramos, las vueltas se aprietan contra la cuerda, y el nudo no se
+          corre.
+      - idea: uso
+        dice: >-
+          Sopla el viento, la esquina del toldo tira del anillo, y el prusik no se mueve de su
+          lugar.
+      - idea: cierre
+        dice: >-
+          Para cambiarlo de lugar, quítale la carga y vuelve a correrlo.
   seguridad: >-
     Un aviso importante: en escalada y en rescate, este nudo se usa para subir por una cuerda o
     frenar una caída, pero aquí es solo para que lo sepas. En el grupo no lo uses para sostener,

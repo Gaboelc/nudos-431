@@ -71,9 +71,22 @@ video:
   aplicacion:
     escena: lona-de-la-lena
     titulo: La lona de la leña
-    voz: >-
-      El fugitivo deja algo amarrado por un rato: aunque la cuerda tire, con un tirón del
-      chicote se suelta.
+    voz:
+      - idea: para
+        dice: >-
+          El fugitivo deja algo amarrado por un rato: aunque la cuerda tire, con un tirón del
+          chicote se suelta.
+      - idea: hace
+        dice: >-
+          Aquí amarra al poste la cuerda de la lona que cubre la leña.
+      - idea: por-que
+        dice: >-
+          Un seno rodea el poste. Por dentro pasa el seno del firme, y por dentro de ese, el del
+          chicote: cuando el firme tira, lo aprieta.
+      - idea: uso
+        dice: >-
+          El viento levanta la lona, la cuerda tira, y el nudo aguanta. Ahora, un tirón del chicote:
+          el nudo se suelta entero, aunque la lona siga tirando.
   # La ficha no tiene «seguridad»: van sus precauciones sobre el chicote, como en el amarre cuadrado.
   seguridad: >-
     Un cuidado: un tirón del chicote lo deshace, también uno sin querer: un animal que lo

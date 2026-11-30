@@ -67,9 +67,24 @@ video:
   aplicacion:
     escena: asta-de-dos-palos
     titulo: El asta de la bandera
-    voz: >-
-      Con amarres redondos unes dos palos a lo largo para alargarlos: con ellos se arma el asta
-      de la bandera, y los palos no se corren.
+    voz:
+      - idea: para
+        dice: >-
+          Con amarres redondos unes dos palos a lo largo para alargarlos: con ellos se arma el asta
+          de la bandera, y los palos no se corren.
+      - idea: hace
+        dice: >-
+          Van dos amarres, separados, en el tramo donde los palos quedan lado a lado.
+      - idea: por-que
+        dice: >-
+          Las vueltas rodean los dos palos, y los ahorcados, por el medio, aprietan las vueltas. Con
+          la cuerda tensa de principio a fin no quedan huecos, y la madera no resbala.
+      - idea: uso
+        dice: >-
+          La bandera sube, el viento mueve el asta, y los palos siguen en su lugar.
+      - idea: cierre
+        dice: >-
+          Para probar el amarre, tira de un palo a lo largo: no se corre.
   # La ficha no tiene «seguridad»: van sus dos primeras precauciones, como en el amarre cuadrado.
   seguridad: >-
     Antes de subirte a una construcción, revisa cada amarre: si alguno se mueve, gira o tiene la

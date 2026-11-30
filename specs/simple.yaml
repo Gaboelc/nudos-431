@@ -54,9 +54,23 @@ video:
   aplicacion:
     escena: ojal-del-toldo
     titulo: El tope en el ojal
-    voz: >-
-      Con un nudo simple en la punta, la cuerda ya no se sale del ojal. Es el tope más chico, y
-      queda justo contra la lona.
+    voz:
+      - idea: para
+        dice: >-
+          Con un nudo simple en la punta, la cuerda ya no se sale del ojal.
+      - idea: hace
+        dice: >-
+          Es un tope: la cuerda corre por el ojal hasta que el nudo llega a la lona.
+      - idea: por-que
+        dice: >-
+          El nudo es una sola vuelta, con el chicote atravesado. Tira del firme, y la vuelta se
+          cierra sobre el chicote: queda más gruesa que el ojal.
+      - idea: uso
+        dice: >-
+          Sopla el viento, el toldo tira de la cuerda, y el nudo se traba contra el ojal.
+      - idea: cierre
+        dice: >-
+          Es el tope más chico, y queda justo contra la lona.
   # La ficha no tiene «seguridad»: va su precaución sobre el agujero ancho, como en el amarre cuadrado.
   seguridad: >-
     Un cuidado: el nudo simple es un tope chico, y por un agujero ancho se puede pasar. Revisa

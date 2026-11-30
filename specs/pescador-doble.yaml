@@ -74,9 +74,23 @@ video:
   aplicacion:
     escena: anillo-del-prusik
     titulo: El anillo del prusik
-    voz: >-
-      Con un pescador doble cierras un cordino en anillo, firme aunque sea resbaloso. Ese anillo
-      es el que se usa en el prusik.
+    voz:
+      - idea: para
+        dice: >-
+          Con un pescador doble cierras un cordino en anillo, firme aunque sea resbaloso.
+      - idea: hace
+        dice: >-
+          Ese anillo es el que se usa en el prusik. El nudo une las dos puntas del mismo cordino.
+      - idea: por-que
+        dice: >-
+          Cada punta da dos vueltas alrededor de los dos tramos del cordino, y su chicote pasa por
+          dentro de esas vueltas. Al tirar del anillo, los dos nudos se juntan y se traban.
+      - idea: uso
+        dice: >-
+          Sopla el viento, la esquina del toldo tira del anillo, y los dos nudos siguen juntos.
+      - idea: cierre
+        dice: >-
+          Es un nudo para dejarlo hecho: apretado, a veces no se puede desatar.
   seguridad: >-
     Un aviso importante: en escalada y en rescate, este nudo se usa para unir cuerdas que
     sostienen a una persona, pero aquí es solo para que lo sepas. En el grupo no lo uses para
