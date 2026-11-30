@@ -200,21 +200,21 @@ La lista de Sonniss (347 sonidos, 122 colecciones), leída el 30 nov: sirven uno
 
 ### 3. Los materiales y el pasto, en Blender (30 nov)
 
-Con los lotes rescatados del comedor (toldo, árbol, esquina y ojal) y de la cocina (mesa armada, repisa, junta suelta, pie del poste y tazas), sin motor. «Cambia» es la parte del cuadro que se mueve más de 8 de 255, con +0,75 y el color A. El tiempo en 4K es de cada cuadro, con 32 muestras: el promedio de cuatro dibujos en dos corridas, una al derecho y otra al revés, sin el primero. Las diferencias de menos de 0,1 s son ruido.
+Con los lotes rescatados del comedor (toldo, árbol, esquina y ojal) y de la cocina (mesa armada, repisa, junta suelta, pie del poste y tazas), sin motor. «Cambia» es la parte del cuadro que se mueve más de 8 de 255, con +0,75 y el color A. El tiempo en 4K es de cada cuadro, con 32 muestras: el menor de cuatro dibujos en dos corridas, una al derecho y otra al revés, sin el primero. Es el menor y no el promedio porque durante las dos T21e corría pruebas en el procesador (de 4:13 a 4:16 y de 4:20 a 4:24). Las diferencias de 0,05 s o menos son ruido.
 
 | Parte | Donde más cambia | Los nueve cuadros, en promedio | 4K, más por cuadro (toldo / mesa) | Baja |
 |---|---|---|---|---|
-| El pasto y las hojas (Foliage001 y 002, LeafSet013) | 43,5 % (la junta) | 14,3 % | +0,08 / +0,07 s | 14,0 MB |
-| Las piedras (Rock061) | 0,6 % | 0,1 % | −0,03 / −0,02 | 7,2 MB |
-| La corteza del poste (Bark014) | 5,7 % (el pie) | 1,1 % | −0,03 / +0,07 | 10,7 MB |
-| La tabla (Wood096) | 2,9 % (las tazas) | 0,4 % | −0,05 / −0,03 | 8,7 MB |
-| La tierra removida (Ground103) | 1,6 % | 0,2 % | −0,06 / −0,04 | 11,0 MB |
+| El pasto y las hojas (Foliage001 y 002, LeafSet013) | 43,5 % (la junta) | 14,3 % | +0,13 / +0,12 s | 14,0 MB |
+| Las piedras (Rock061) | 0,6 % | 0,1 % | ruido (−0,01 / +0,05) | 7,2 MB |
+| La corteza del poste (Bark014) | 5,7 % (el pie) | 1,1 % | ruido (−0,01 / +0,01) | 10,7 MB |
+| La tabla (Wood096) | 2,9 % (las tazas) | 0,4 % | ruido (0,00 / +0,02) | 8,7 MB |
+| La tierra removida (Ground103) | 1,6 % | 0,2 % | ruido (0,00 / 0,00) | 11,0 MB |
 | El latón / el peltre (physically-based) | 0,4 % / 0,3 % | 0,0 % | ruido | nada |
-| Pasto, hojas y piedras, sin bajar nada | 42,6 % | 13,6 % | +0,05 / +0,05 | nada |
-| Pasto, hojas y piedras, con las fotos | 43,6 % | 14,4 % | +0,15 / +0,08 | 21,2 MB |
-| Todo junto | 47,1 % | 15,9 % | +0,10 / +0,07 | 51,6 MB |
+| Pasto, hojas y piedras, sin bajar nada | 42,6 % | 13,6 % | +0,08 / +0,11 | nada |
+| Pasto, hojas y piedras, con las fotos | 43,6 % | 14,4 % | +0,17 / +0,13 | 21,2 MB |
+| Todo junto | 47,1 % | 15,9 % | +0,16 / +0,12 | 51,6 MB |
 
-- **Hoy en 4K:** 2,0 s el toldo y 2,25 s la mesa por cuadro; armar el lugar, 4,1 y 1,8 s (con el pasto, hasta 0,3 s más). La memoria de la tarjeta llegó a 6,3 GB de 12, con el escritorio usando 1,7: sobra.
+- **Hoy en 4K:** 1,9 s el toldo y 2,15 s la mesa por cuadro; armar el lugar, 4,1 y 1,8 s (con el pasto, hasta 0,3 s más). La memoria de la tarjeta llegó a 6,3 GB de 12, con el escritorio usando 1,7: sobra.
 - **Al mirar los primeros cuadros se corrigió:** el pasto salía casi negro a contraluz (ahora su normal va hacia arriba, así que se ilumina como la tierra donde crece y toma su tono); las briznas medían hasta 16 cm y tapaban el palo de abajo (ahora, menos de 10); la corteza tiraba a azul y naranja y la tabla, a rosado con el color A. Son cambios de la prueba, no del código.
 - **El pasto oscurece el suelo de cerca** (la junta, −7 de 255; el pie del poste, −6; los demás, 1,5 como mucho) y algunas briznas tapan un pedazo del palo de abajo. Hoy está espeso solo a 1 m de cada punto de `hierba`; aquí va por todo el lugar, ralo y en manchas.
 - **No titila más que hoy:** en un movimiento de cámara de 1,5 s a 720p, la segunda diferencia en el tiempo es 15,8 de 255 en la junta (hoy, 20,3) y 7,0 en el toldo (hoy, 6,9). No se midió en 4K ni con el viento: las briznas no se mueven, igual que las de hoy.
