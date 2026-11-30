@@ -142,8 +142,9 @@ def test_el_as_de_guia_ata_en_camara_rapida_y_la_prueba_va_a_velocidad_real():
     assert peinar[3] == 2.0 and t > _plano(hp, "tensar").desde
     assert s["tensar la cumbrera"][0] == pytest.approx(t + PL.dura(peinar))
     assert s["tensar la cumbrera"][0] + PL.dura(s["tensar la cumbrera"][1]) < _palabra(hp, "Por eso la gaza")
-    # El apoyo se quita apenas tensa, sin que se mire.
-    assert "quitar el apoyo" not in s
+    # El apoyo se quita apenas tensa, sin que se mire: el plano del toldo lo espera en su último cuadro.
+    t, apoyo = s["quitar el apoyo"]
+    assert apoyo[1:3] == (2638, 2638) and t == pytest.approx(_plano(hp, "toldo").desde)
     # El viento empieza con su plano y sigue en los dos que vienen, sin volver a empezar.
     assert s["viento"][0] == pytest.approx(_plano(hp, "lona").desde)
     k = [PL.motor_en(hp.segmentos, e.desde + 0.5)[0] for e in hp.planos[3:]]
@@ -245,6 +246,46 @@ def test_cada_instante_muestra_su_cuadro_del_motor():
     for cuadro in (100, 160, 220, 300, 345, 450, 590):
         assert PL.motor_en(segs, PL.cuando(segs, cuadro) + 1e-6)[0] == pytest.approx(cuadro, abs=1)
     assert PL.cuando(segs, 250) is None
+
+
+def _del_motor(slug: str, planos, t0: float, fps: int) -> list:
+    """Los planos de un piloto puestos en el video a `fps` desde `t0`, con los del video o los del reel: por cada
+    uno, su nombre, los cuadros del motor que muestra y lo más que puede avanzar de un cuadro del video al otro."""
+    spec, ap = cargar(slug), AP[slug]()
+    escena = spec.video.aplicacion.escena
+    ideas = _ideas(slug) if planos is None else {i: L for i, L in _ideas(slug).items() if i in ("para", "por-que")}
+    hp = PL.horario(escena, ap, ideas, t0, planos=planos)
+    out = []
+    for e in hp.planos:
+        a, b = int(round(e.desde * fps)), int(round(e.hasta * fps))
+        ks = [c.practica for c in PL.cuadros(e, a, b, fps, hp, ap, spec, 16 / 9)]
+        corre = [s[3] * (1 + MO.LENTO_PUNTAS if s[4] else 1) for t, s in hp.segmentos if t < e.hasta and t + PL.dura(s) > e.desde]
+        out.append((e.clave, ks, max(corre, default=0.0) * 60 / fps + 1))
+    return out
+
+
+@pytest.mark.parametrize("slug", PILOTOS)
+@pytest.mark.parametrize("variante", ["video", "reel", "reel con por-que"])
+@pytest.mark.parametrize("fps", [30, 60])
+def test_dentro_de_un_plano_el_motor_no_salta_cuadros(slug, variante, fps):
+    """La frontera entre dos fases de un plano: el motor no pasa de golpe a otro cuadro (lo que no muestra no se
+    ve, pero lo de antes y lo de después sí, sin un corte que lo tape), ni vuelve atrás. Un plano que espera antes
+    de moverse muestra el cuadro con que empieza lo suyo, no el último de lo que se vio antes. Y el primer cuadro
+    del plano es del plano, caiga donde caiga el corte."""
+    escena = cargar(slug).video.aplicacion.escena
+    planos = {"video": None, "reel": PL.REEL[escena][0], "reel con por-que": PL.REEL[escena][1]}[variante]
+    for corrido in (0.0, 0.3, 0.45, 0.7):
+        for clave, ks, tope in _del_motor(slug, planos, 100.0 + corrido / fps, fps):
+            d = np.diff(ks)
+            malos = np.flatnonzero((d < 0) | (d > tope))
+            assert not len(malos), (slug, variante, clave, [(int(j), ks[j], ks[j + 1]) for j in malos[:3]], f"no más de {tope:.0f}")
+
+
+def test_todas_las_escenas_con_planos_tienen_su_prueba():
+    """Una escena nueva (de los otros 33) necesita las fases de su motor en AP: sin ellas, nadie mira sus
+    fronteras."""
+    con = {cargar(s).video.aplicacion.escena for s in PILOTOS}
+    assert con == set(PL.PLANOS) == set(PL.REEL), "agrega a AP y a PILOTOS las fases de las escenas nuevas"
 
 
 def test_lo_que_el_motor_todavia_no_tiene_queda_marcado():
