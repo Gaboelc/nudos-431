@@ -169,6 +169,7 @@ Gabriel lo revisó el 29: «el documento está bien». Lo que se agrega después
 - **Los ahorros del render y el chicote (30):** vista la medida de un cuadro de 4K por fases, «Se programan a A, B, C, D, E y E y sí se arregla el chicote que cae». La gestora leyó la segunda E como F: los seis ahorros, antes de la previa (`tasks/t/librerias.md`, «Un cuadro de 4K por fases»). El chicote que caía de golpe en el plano «toldo» (154 s) se arregla en `planos.py`, sin volver a atar; el brinco del cuadro 2046 se queda.
 - **La previa de los tres pilotos (30),** con los ahorros en `main` y los tres seguidos en lugar de uno primero: «Sí, los tres».
 - **Las etiquetas de color del video (30):** que el mp4 diga bt709 también en la curva y los primarios, sin cambiar un píxel: «Sí, agrégalas».
+- **Los núcleos rápidos (30):** medirlos en el motor al terminar la previa, sin cambiar código: «Sí, se miden». Programarlo se pregunta con la medida.
 - **Buscar antes de escribir (30):** una regla en `CLAUDE.md`, con la idea de Ponytail, que no se instala: «Sí, agrégala».
 - **El orden de la fase 5** (23): las pruebas de concepto, la implementación con los pilotos y, al final, los 36 a la vez, sin tandas.
 

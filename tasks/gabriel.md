@@ -4,9 +4,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-1. **Los núcleos rápidos** (lo encontró librerías): Windows pone nuestros procesos en los núcleos lentos. Preparar un cuadro del toldo baja de 1,85 a 0,93 s pidiendo los rápidos. ¿Se programa, y cuándo?
-   - Recomendación: medirlo ahora en el motor y la suite (sin cambiar código), y programarlo después de la previa, comprobando que el motor da lo mismo bit a bit. No hay una decisión tuya sobre esto.
-   - Destraba: atar, construir y la suite, quizás a la mitad del tiempo (sin medir en el motor).
+Nada por ahora.
 
 ## Cuando estén
 
