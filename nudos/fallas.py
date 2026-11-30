@@ -179,7 +179,7 @@ def subir_la_tabla(X, anfitrion, sube: float = SUBE, maximo: float = MAXIMO, reg
 def falla_de_la_eslinga(bien, mal, anfitrion) -> tuple[Usado, Usado]:
     """`subir-la-tabla` con la eslinga bien hecha y con el error: (bien, mal)."""
     ub, um = subir_la_tabla(bien, anfitrion), subir_la_tabla(mal, anfitrion)
-    if ub.medidas["termina"] != "arriba" or ub.medidas["gira_max"] > GIRA_POCO + 2:
+    if ub.medidas["termina"] != "arriba" or ub.medidas["gira_max"] > GIRA_POCO:
         ub.fallas.append(f"bien hecha, la eslinga no sube la tabla sin que gire ({ub.medidas})")
     if um.medidas["gira_max"] < GIRA_MUCHO and um.medidas["termina"] != "suelta":
         um.fallas.append(f"con el error, la tabla sube igual: la falla no se ve ({um.medidas})")
