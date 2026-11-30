@@ -95,7 +95,7 @@ El orden lo eligió Gabriel el 23 nov: primero las dos pruebas de concepto, en r
         - [ ] Punto de control: Gabriel aprueba la previa del amarre, con la mesa y los ahorcados nuevos (mandada el 29 nov)
         - [ ] Punto de control: Gabriel aprueba la previa de la eslinga, con sus errores y su aplicación en hueco (29 nov)
         - [ ] La suite entera y la rama a `main`
-      - [ ] El cambio de luz de la mesa que vio Gabriel (29 nov): la tierra del campamento se sombrea a sí misma en algunos cuadros. El arreglo, probado: la tierra sin proyectar sombra (`visible_shadow` en `render/blender/utileria.py`, de T22c), y después «En la práctica» de los dos pilotos otra vez (el detalle, en el plan)
+      - [ ] El cambio de luz de la mesa que vio Gabriel (29 nov): la tierra del campamento se sombrea a sí misma en algunos cuadros. El arreglo, la tierra sin proyectar sombra (`visible_shadow` en `render/blender/utileria.py`), ya está en `main` (T22c, 29 nov, con el tensor y los prusiks): falta «En la práctica» de los dos pilotos otra vez (el detalle, en el plan)
       - [ ] Gabriel decide si se suavizan los cortes entre el estudio y el campamento, que está a la sombra de los árboles (aclararlo o un fundido corto)
       - [ ] El sitio con la ficha nueva del amarre cuadrado, si Gabriel lo pide (el amarre está en `publicados.txt`)
       - [ ] Los errores del amarre, de la eslinga y los demás errores (`otros`), cuando T21e los entregue; hoy van con su hueco
