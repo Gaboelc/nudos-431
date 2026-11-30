@@ -253,7 +253,9 @@ Con los lotes rescatados del comedor (toldo, árbol, esquina y ojal) y de la coc
 - **Pruebas:** 26 en `tests/test_pasto.py`, con y sin los recursos. Las 27 mutaciones probadas las detecta alguna; la de las matas cortas pidió una comprobación más (4412444).
 - **Los cuadros para confirmarlo en Blender, con los once de «más presencia»:** del amarre, `pata-1`, `pata-2`, `por-que-1`, `por-que-2`, `costado-1` y `mesa-1` (los que cambian con la versión suave); del as de guía, `atar-2` (la lona doblada en el suelo, el defecto que se arregló) y de la eslinga, `carga-2` (la tabla). Y el reel: un cuadro vertical de `por-que`. El clip: el plano de la pata, de `pata-1` a `pata-2`, 60 cuadros a 30 por segundo, 1280 × 720 y 32 muestras. Son 9 cuadros en 1080p (unos 3 s cada uno) y 1,5 min de clip.
 
-## Las catorce mejoras (propuestas el 30 nov; ninguna está aprobada ni probada)
+## Las catorce mejoras (propuestas el 30 nov)
+
+**Aprobadas (Gabriel, 30 nov): la 3, la 4, la 5, la 6, la 9 y la 13.** «Del A agreguemos 3, 4, 5, 6. Del B 9 y del C 13». La 3, 4, 5 y 6, después de integrar; la 9, después de los pilotos; la 13, cuando haya ventana. Las demás no entran, y ninguna está probada.
 
 Las pidió Gabriel: «esas son todas las librerias que nos serían utiles? Piensa en posibles mejoras para el proyecto y librerías y bibliotecas». Versión y licencia, miradas en PyPI o en su repositorio el 30 nov. Cada descarga se le pide.
 

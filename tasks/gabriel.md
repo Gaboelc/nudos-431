@@ -4,9 +4,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-1. **Las mejoras del grupo A,** para después de integrar (`tasks/t/librerias.md`, «Las catorce mejoras»): ¿todas o cuáles?
-   - Recomendación: las seis. Ninguna cambia cómo se ve un nudo. No hay una decisión tuya sobre esto.
-   - Destraba: nada de lo que está en curso. Las descargas se piden aparte.
+Nada por ahora.
 
 ## Cuando estén
 
