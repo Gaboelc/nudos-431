@@ -25,6 +25,8 @@ COLOR_TESTA = "#9c7650"      # la de la tabla en render/escena.js
 CURVA = 12                   # tramos de cada canto redondo de la tabla
 PARTE_PALO = 0.75            # del largo de un palo, lo que encuadra un uso: sus puntas igual se ven
 CERCA_PUNTA = 32.0           # d: de la tabla, lo que encuadra un uso que se mira en su punta
+SIN_CUERDA = 0.99            # d: lo que baja una tabla que se zafa para apoyarse en la mesa (T21e: en el motor sus
+                             # esquinas descansan a la altura de la ficha, con lugar para la cuerda por debajo)
 
 
 # --------------------------------------------------------------------------
@@ -128,6 +130,19 @@ def matrices(movimientos: dict | None, q: float) -> dict | None:
         j = min(int(x), max(len(M) - 2, 0))
         out[nombre] = M[j] if len(M) == 1 else M[j] + (x - j) * (M[j + 1] - M[j])
     return out
+
+
+def al_zafarse(spec, X, M, cae: int, toca: int) -> np.ndarray:
+    """Las matrices M de una tabla que se zafa, como se ven: desde que la cuerda X ya no la abraza
+    (`fallas.ZAFADA`, a partir del cuadro `cae`) baja SIN_CUERDA, de a poco hasta el golpe (`toca`), y se queda
+    ahí. Sin eso, al caer quedaba a 8 mm de la mesa, con su sombra por debajo (T21e, 30 nov)."""
+    from . import fallas
+    M = np.array(M, float)
+    tab = fallas.tabla(spec.anfitrion).tab
+    sale = next((j for j in range(cae, toca) if abs(fallas.abraza(X[j], M[j], tab)) < fallas.ZAFADA), None)
+    if sale is not None:
+        M[:, 2, 3] -= SIN_CUERDA * np.clip((np.arange(len(M)) - sale) / (toca - sale), 0.0, 1.0)
+    return M
 
 
 def solidos_movidos(solidos: list, nombres: list, cuerpos: dict | None) -> list:
