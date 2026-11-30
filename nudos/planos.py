@@ -113,8 +113,10 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
         # La mano tira del chicote (peinar) en cámara rápida, y la cumbrera se tensa a su velocidad.
         Plano("tensar", (Voz("por-que"),), (Motor("peinar", 2.0), Motor("tensar la cumbrera", 1.0)),
               ((0.0, "nudo-cerca"), (0.5, "nudo-cerca"), (0.95, "gaza")), minimo=4.8, cola=0.4),
+        # «Quitar el apoyo» no se ve, pero el plano espera en su último cuadro, con el chicote ya colgando.
         Plano("toldo", (Voz("arma"),),
-              (Motor("colocar el toldo", 2.5, espera=0.2), Motor("tensar el toldo", 2.0, espera=0.0)),
+              (Motor("quitar el apoyo", 1.0, fin=True, espera=0.0), Motor("colocar el toldo", 2.5, espera=0.2),
+               Motor("tensar el toldo", 2.0, espera=0.0)),
               ((0.0, "toldo"),), minimo=6.4, aleja=ALEJA_PLANO),
         # El viento sopla 15 s, con una o dos ráfagas para cada plano (`toldo.RACHAS`).
         Plano("lona", (Voz("uso"),), _VIENTO, ((0.0, "lona"),), minimo=3.3, sigue=True, aleja=ALEJA_PLANO),
@@ -166,7 +168,9 @@ REEL: dict[str, tuple[tuple[Plano, ...], tuple[Plano, ...]]] = {
         (Plano("prueba", (Voz("para"),), _VIENTO, ((0.0, "nudo-viento"),), minimo=3.0, sigue=True, pide="viento"),
          Plano("lejos", (), (), ((0.0, "toldo"),), silencio=_USO_REEL, aleja=ALEJA_PLANO, pide="viento")),
         (Plano("prueba", (Voz("para"),), _VIENTO, ((0.0, "nudo-viento"),), minimo=3.0, pide="viento"),
-         Plano("por-que", (Voz("por-que"),), (Motor("tensar la cumbrera", 1.0),), ((0.0, "nudo-cerca"),), minimo=4.8),
+         # Viene del viento: espera con el nudo ya peinado, que es como empieza a tensar.
+         Plano("por-que", (Voz("por-que"),), (Motor("peinar", 1.0, fin=True, espera=0.0), Motor("tensar la cumbrera", 1.0)),
+               ((0.0, "nudo-cerca"),), minimo=4.8),
          Plano("lejos", (), (Motor("viento", 1.0, espera=0.0, sigue=True),), ((0.0, "toldo"),), silencio=_USO_REEL,
                aleja=ALEJA_PLANO, pide="viento")),
     ),
@@ -177,7 +181,7 @@ REEL: dict[str, tuple[tuple[Plano, ...], tuple[Plano, ...]]] = {
          Plano("lejos", (), (), ((0.0, "cocina"),), minimo=6.4, silencio=_USO_REEL, aleja=ALEJA_PLANO, pide="ollas")),
         (Plano("prueba", (Voz("para"),), (Motor("ollas", 1.0, espera=0.1),), ((0.0, "carga"),), minimo=3.0, pide="ollas"),
          Plano("por-que", (Voz("por-que"),),
-               (Motor("paso 4", 3.0, a="paso 5", con=("por-que", 0, 1)),
+               (Motor("paso 3", 1.0, fin=True, espera=0.0), Motor("paso 4", 3.0, a="paso 5", con=("por-que", 0, 1)),
                 Motor("paso 6", 2.5, a="apretar", con=("por-que", 1, 0), espera=0.0)), ((0.0, "junta-hueco"),), minimo=8.5),
          Plano("lejos", (), (Motor("ollas", 1.0, fin=True, espera=0.0),), ((0.0, "cocina"),),
                silencio=_USO_REEL, aleja=ALEJA_PLANO, pide="ollas")),
@@ -606,7 +610,9 @@ def cuadros(e: EnTiempo, a: int, b: int, fps: int, hp: Horario, ap: dict, spec, 
     taus = np.arange(a, b) / fps
     lista = []
     for tau in taus:
-        k, fase_ = motor_en(hp.segmentos, tau)
+        # El corte cae entre dos cuadros del video: el primero del plano puede ser un poco antes que él, y
+        # mostraría el motor del plano anterior. `e.desde` va redondeado a 0,1 ms; los pedazos del motor, no.
+        k, fase_ = motor_en(hp.segmentos, max(tau, e.desde + 1e-4))
         lista.append(Cuadro(cuerda_de(ap, k), total + 1, fase_, None, 0, practica=k))
     cams = K.ruta(metas(e, camaras, taus, fps, asp), fps).camaras()
     nombres = [n for _, n in e.camara] or [next(iter(camaras))]
