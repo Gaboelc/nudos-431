@@ -242,11 +242,12 @@ export function nombresDe(modelo) {
 }
 
 /* La caja que se encuadra: la parte de la cuerda que queda dentro del encuadre de la
-   especificación, en todos los pasos, con un margen. Sin encuadre, toda la cuerda. */
+   especificación, en todos los pasos, con un margen. Sin encuadre, toda la cuerda. Con «encuadra»
+   (nudos/girado.py), la de esos pasos en lugar de los que se dibujan. */
 function cajaDeEncuadre(modelo) {
   const e = modelo.encuadre;
   let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
-  for (const s of modelo.pasos) {
+  for (const s of modelo.encuadra || modelo.pasos) {
     for (const c of cuerdasDe(modelo, s)) {
       for (let k = 0; k < c.p.length; k += 3) {
         const x = c.p[k], y = c.p[k + 1];
@@ -268,7 +269,7 @@ function altoDeEncuadre(modelo, B) {
   const puno = !a && modelo.dos_remates;
   if (!a && !modelo.cuerdas && !puno) return ALTO;
   let alto = ALTO;
-  for (const s of modelo.pasos) {
+  for (const s of modelo.encuadra || modelo.pasos) {
     for (const c of cuerdasDe(modelo, s)) {
       const r = RADIO * c.grosor;
       for (let k = 0; k < c.p.length; k += 3) {
@@ -377,17 +378,18 @@ export function crearEscena(contenedor, modelo, { interactiva = true, movimiento
   // three.js va a lo largo de y. El destorcedor, de metal, y la estaca van más abajo.
   const a = modelo.anfitrion;
   const madera = () => rol(new THREE.MeshStandardMaterial({ color: 0xc8a27a, roughness: 0.62, metalness: 0 }), "madera");
-  const palo = (largo, x, y, z, aLoLargoDeX) => {
+  // «giro», en radianes, es lo que un palo a lo largo de x gira alrededor de la vertical (nudos/girado.py).
+  const palo = (largo, x, y, z, aLoLargoDeX, giro = 0) => {
     const geo = new THREE.CylinderGeometry(a.radio, a.radio, largo, 64, 1, false);
     const mat = madera();
     const m = new THREE.Mesh(geo, mat);
-    if (aLoLargoDeX) m.rotation.z = Math.PI / 2;
+    if (aLoLargoDeX) m.rotation.z = Math.PI / 2 + giro;
     m.position.set(x, y, z);
     m.castShadow = true; m.receiveShadow = true;
     scene.add(m);
     // El eje, para la sombra de contacto.
-    const h = largo / 2;
-    ejesPalos.push(aLoLargoDeX ? { a: [x - h, y, z], b: [x + h, y, z], radio: a.radio }
+    const h = largo / 2, hx = h * Math.cos(giro), hy = h * Math.sin(giro);
+    ejesPalos.push(aLoLargoDeX ? { a: [x - hx, y - hy, z], b: [x + hx, y + hy, z], radio: a.radio }
       : { a: [x, y - h, z], b: [x, y + h, z], radio: a.radio });
   };
   const ejesPalos = [];
@@ -402,7 +404,10 @@ export function crearEscena(contenedor, modelo, { interactiva = true, movimiento
   }
   // Los palos paralelos del amarre redondo y el trípode: acostados a lo largo de x, uno junto
   // al otro, con los ejes en las «y» y a la altura «z».
-  if (a && a.tipo === "palos") for (const y of a.y) palo(a.largo, 0, y, a.z, true);
+  if (a && a.tipo === "palos") a.y.forEach((y, k) => {
+    const g = (a.giros || [])[k] || { angulo: 0, x: 0, y: 0 };
+    palo(a.largo, g.x, y + g.y, a.z, true, g.angulo);
+  });
   // El cabo del refuerzo de cabo: es un sólido, pero se dibuja como una cuerda gruesa, crema
   // y con la misma trenza que las cuerdas, a lo largo de x desde -largo hasta la punta
   // cortada en x = 0, con el eje a la altura «z». Los dos cortes son discos del tono oscuro

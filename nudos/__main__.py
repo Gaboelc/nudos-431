@@ -62,6 +62,10 @@ def main(argv=None) -> int:
     i.add_argument("slug")
     f = ordenes.add_parser("ficha", help="ficha impresa en PDF: pliego de dos páginas con QR")
     f.add_argument("slug")
+    gi = ordenes.add_parser("girar", help="la pose del error con un palo girado que lleva la ficha del trípode "
+                                          "(nudos/girado.py), con la física; la ficha la pide si no está. Con el "
+                                          "motor: «python -m nudos --motor girar amarre-tripode»")
+    gi.add_argument("slug")
     r = ordenes.add_parser("revision", help="hoja de revisión privada de un borrador, con la "
                                             "fuente junto a cada paso (en revision/<slug>/)")
     r.add_argument("slug")
@@ -195,6 +199,8 @@ def main(argv=None) -> int:
             return _imprimir(args.slug)
         if args.orden == "ficha":
             return _ficha(args.slug)
+        if args.orden == "girar":
+            return _girar(args.slug)
         if args.orden == "mejoras":
             return _mejoras()
         if args.orden == "prueba-motor":
@@ -286,6 +292,16 @@ def _ficha(slug: str) -> int:
         print(e, file=sys.stderr)
         return 1
     print(f"Ficha en {destino.relative_to(RAIZ)} · QR a {url_visor(slug)}")
+    return 0
+
+
+def _girar(slug: str) -> int:
+    from .girado import GiradoError, hacer
+    try:
+        hacer(construir(cargar(slug)))
+    except GiradoError as e:
+        print(e, file=sys.stderr)
+        return 1
     return 0
 
 
@@ -452,6 +468,11 @@ def _calidad(slugs) -> int:
               f"  cámara: {c['paradas']} paradas, quieta el {c['quietos']:.0%} del tiempo, "
               f"aceleración máx {c['aceleracion']['max']} d/s²")
         v = m["completo"]
+        for e in (v.get("errores") or {}).values():
+            if e.get("fuera"):
+                f = e["fuera"]
+                print(f"  fuera de la cuenta, desde los {f['desde']} s ({f['cuadros']} cuadros): {f['brincos']} brincos, "
+                      f"aceleración máx {f['aceleracion']['max']} d/s². Es {f['razon']}")
         cv, pv = v["camara"], v["pasos"]
         print(f"  el video completo (T22b): {v['segundos']} s; cámara: {cv['paradas']} paradas, quieta el "
               f"{cv['quietos']:.0%} del tiempo, aceleración máx {cv['aceleracion_max']} d/s²\n"

@@ -45,6 +45,18 @@ def _ejes(u) -> tuple[np.ndarray, np.ndarray]:
     return v, np.cross(u, v)
 
 
+def _faja(n: int) -> list[tuple]:
+    """Los triángulos de la faja entre el contorno de los vértices 0 a n−1 y el de los n a 2n−1. Los dos de cada
+    gajo empiezan por su lado corto: `blender._muestras_solidos` reparte los puntos a lo largo de los dos lados
+    que salen del primer vértice, y con los dos a lo largo, la tabla de 1 m daba 41 millones de puntos (92 s por
+    cuadro) en vez de medio millón (0,5 s)."""
+    F = []
+    for i in range(n):
+        j = (i + 1) % n
+        F += [(i, j, n + j), (n + j, n + i, i)]
+    return F
+
+
 def cilindro(nombre: str, a, b, r: float, lados: int = 64) -> dict:
     """Un palo: un cilindro de a a b, con sus dos tapas."""
     a, b = np.asarray(a, float), np.asarray(b, float)
@@ -54,10 +66,9 @@ def cilindro(nombre: str, a, b, r: float, lados: int = 64) -> dict:
     n = np.outer(np.cos(t), v) + np.outer(np.sin(t), w)
     P = np.vstack([a + r * n, b + r * n, a + r * n, b + r * n, [a, b]])
     N = np.vstack([n, n, np.tile(-u, (lados, 1)), np.tile(u, (lados, 1)), [-u, u]])
-    F = []
+    F = _faja(lados)
     for i in range(lados):
         j = (i + 1) % lados
-        F += [(i, j, lados + j), (i, lados + j, lados + i)]
         F += [(2 * lados + j, 2 * lados + i, 4 * lados), (3 * lados + i, 3 * lados + j, 4 * lados + 1)]
     return _malla(nombre, P, N, F)
 
@@ -78,11 +89,7 @@ def tabla(nombre: str, tab, largo: float) -> list[dict]:
     borde = np.column_stack([np.zeros(n), Y, np.asarray(Z) + tab.zc])
     nor = np.column_stack([np.zeros(n), NY, NZ])
     atras = np.array([-float(largo), 0.0, 0.0])
-    F = []
-    for i in range(n):
-        j = (i + 1) % n
-        F += [(i, j, n + j), (i, n + j, n + i)]
-    costado = _malla(nombre, np.vstack([atras + borde, borde]), np.vstack([nor, nor]), F)
+    costado = _malla(nombre, np.vstack([atras + borde, borde]), np.vstack([nor, nor]), _faja(n))
     ex, medio = np.array([1.0, 0.0, 0.0]), np.array([[0.0, 0.0, tab.zc]])
     P = np.vstack([borde, medio, atras + borde, atras + medio])
     N = np.vstack([np.tile(ex, (n + 1, 1)), np.tile(-ex, (n + 1, 1))])
