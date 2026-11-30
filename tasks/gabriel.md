@@ -4,15 +4,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-1. **Los doce cuadros del campamento** a +0,75 y la mesa +0,5, en Blender: abre `D:\nudos\librerias\paginas\campamento-blender.html` y di si se queda así.
-   - Recomendación: sí. Blender da lo mismo que la página donde elegiste («0.75 y mesa 0.5», 30 nov); el salto mayor baja de 56 a 42 y no se quema nada. Un corte empeora un poco: de «En la práctica» a la seguridad del as de guía, de +34 a +38.
-   - Destraba: el cambio en el código, que no vuelve a atar nada.
-2. **Los materiales y el pasto:** abre `D:\nudos\librerias\paginas\materiales.html` y di de cada parte si entra, si no o «da igual».
-   - Recomendación: entran el pasto y las hojas, y la tabla; no entran la corteza, el latón ni el peltre; las piedras y la tierra, da igual (lo que casi no se ve, mejor afuera: «solo entra lo que se nota», 10 nov). El pasto cuesta un 6 % más de dibujo en 4K.
-   - Destraba: qué se agrega a «En la práctica» en la corrida que ya la vuelve a dibujar.
-3. **Las cinco fichas** (los cuatro amarres y la eslinga), antes y ahora, en color y en gris: `D:\nudos\previas\t21e\fichas-finales\amarres.pdf` y `eslinga.pdf`. ¿Las apruebas, y quieres repetir el filtro 1?
-   - Recomendación: aprobarlas sin volver a atar. Los pasos y el terminado no cambian, solo el error (para eso decidiste, el 29 nov, aprobar viendo el antes y el después). El flojo del cuadrado lo comprobaste con cuerda; el del diagonal, el redondo y el trípode se comprueba antes de T19.
-   - Destraba: que las cinco entren con la integración. Publicarlas se te pide aparte, después.
+Nada por ahora.
 
 ## Cuando estén
 
