@@ -41,7 +41,6 @@ El diseño está aprobado (29 nov, con las siete recomendaciones: «Sí a todo y
 
 - Revisar la tercera tanda de los 33 textos, en «La tercera tanda de los 33»: son nueve nudos, porque el tensor ajustable y la vuelta de cornamusa ya están aprobados.
 - Probar con cuerda las frases «por confirmar» de las tres tandas. No detienen nada.
-- En el constrictor, ¿el saco sube tomado de la tela, por encima del nudo, y no colgado de la cuerda? Recomiendo que sí: su ficha dice que no sirve para colgar ni arrastrar cargas, y la especificación es la fuente de verdad. T22c lo tenía colgado del palo de la repisa; la escena aprobada (27 nov) solo dice que el saco se levanta y el peso tira de la boca.
 
 Las siete preguntas del diseño, contestadas el 29 nov («Sí a todo»), están en `docs/decisiones.md` («Más presencia, en los 36 nudos»).
 
@@ -271,7 +270,7 @@ La cámara nunca se queda quieta (`camara.deriva`), aunque el motor lo esté.
 
 **Lo que se tiene que ver,** según lo que hace el nudo:
 - **Tensa o amarra** (vientos, cabos, drizas, tendederos): la carga tira y afloja, y el nudo no se corre. Si hay viento, el motor mueve la cuerda, no solo la tela.
-- **Cuelga o levanta** (farol, balde, saco, tabla, tronco): el peso llega a la vista, la cuerda se tensa y todo queda quieto 2 s o más.
+- **Cuelga o levanta** (farol, balde, saco, tabla, tronco): el peso llega a la vista, la cuerda se tensa y todo queda quieto 2 s o más. El saco del constrictor sube tomado de la tela, no de la cuerda (30 nov).
 - **Une o hace de tope:** la carga tira, y la unión o el tope se traba a la vista.
 - **Arma palos:** la carga pasa de un palo al otro por el amarre, y la cámara lo muestra de cerca y por debajo.
 - **Se suelta** (el fugitivo, el de liberación rápida, la vuelta de braza, la cornamusa): primero aguanta y después se suelta, en ese orden y a velocidad real.
@@ -682,7 +681,7 @@ Once nudos: los tres que unen dos puntas (el rizo, el pescador y el pescador dob
 | cierre | «Apretado, cuesta mucho desatarlo: a veces hay que cortarlo.» | 4,5 s |
 
 - **Los planos.** 1, nudo: la boca del saco, recogida; el constrictor se ata en cámara rápida. 2, por qué: más cerca, se tira de los dos extremos a velocidad real: la diagonal los aprieta y la tela se cierra. No lleva construcción. 4, prueba. 5, de lejos: la cocina.
-- **La prueba que se ve:** el saco se levanta del suelo y el peso tira de la tela (de medio plano, 3 s), y la boca sigue cerrada (de cerca, 4 s, y 2 a 3 s sin voz). El saco sube tomado de la tela, por encima del nudo, como si lo levantara una mano que no se ve, y no colgado de la cuerda: su ficha dice que no sirve para colgar ni arrastrar cargas (la pregunta está en «Qué espera a Gabriel»). Sin viento.
+- **La prueba que se ve:** el saco se levanta del suelo y el peso tira de la tela (de medio plano, 3 s), y la boca sigue cerrada (de cerca, 4 s, y 2 a 3 s sin voz). El saco sube tomado de la tela, por encima del nudo, como si lo levantara una mano que no se ve, y no colgado de la cuerda: su ficha dice que no sirve para colgar ni arrastrar cargas. Lo decidió Gabriel el 30 nov («Sí, de la tela»). Sin viento.
 - **De dónde sale el porqué:** la diagonal por encima de los dos extremos, el chicote por debajo de la diagonal y del firme, y que al tirar de los dos no se corre, de su `verificacion`; el cierre, de sus cuidados. La ficha dice que muerde el palo; aquí es la tela recogida, que también es algo redondo.
 
 #### 10. Nudo de liberación rápida, en la tienda (`viento-a-la-anilla`), con viento
