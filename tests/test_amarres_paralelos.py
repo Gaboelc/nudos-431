@@ -279,6 +279,21 @@ def test_los_cruces_coinciden_con_el_metodo(modelo):
     assert e.secuencia == e.esperada == numerada(la_cuerda(tipo, "sin-ahorcados").secuencias["cierre-1"])
 
 
+def test_el_amarre_flojo_se_construye(modelo):
+    """El error más común (Gabriel, 29 nov): la cuerda del bien hecho con holgura, con los mismos cruces,
+    dentro de los límites y más larga."""
+    from nudos.plantillas.pasos import construir_variante, geometria
+    tipo, m = modelo
+    bien = m.pasos[4]
+    r = construir_variante("floja", 5, geometria(m.spec), "ahorcados", PASOS[tipo][3])
+    assert r.fallas == []
+    assert r.secuencia == r.esperada == bien.secuencia
+    assert len(r.puntos) * r.h > 1.05 * len(bien.puntos) * bien.h
+    # El comienzo, hasta el final del ballestrinque, es el mismo paso.
+    uno = construir_variante("floja", 1, geometria(m.spec), "inicio", None)
+    assert np.allclose(uno.puntos, m.pasos[0].puntos)
+
+
 def test_cada_paso_resalta_lo_que_agrega(modelo):
     _, m = modelo
     previo = 0.0
