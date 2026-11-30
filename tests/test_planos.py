@@ -46,10 +46,11 @@ def _mesa(ollas: float = 1.5) -> dict:
 
 
 def _repisa() -> dict:
-    """Las que va a dar la repisa (`tasks/t/t21e.md`, A): la tabla ya colgada y cada cosa en su fase."""
-    f = {"colgada": [0, 30], "taza-2": [30, 120], "taza-3": [144, 234], "olla-3": [258, 348], "quieta": [348, 408]}
-    J = {"nombre": "eslinga-1", "matriz": np.repeat(np.eye(4)[None], 409, axis=0), "atado": np.arange(409)}
-    return {"fases": f, "X": [np.zeros((4, 3))] * 409, "juntas": [J], "cuadros_escena": 409}
+    """Las de la repisa (nudos/repisa.py, `tiempos`): la tabla ya colgada, cada cosa en su fase y el final,
+    en el que entra el peso de la última (en 0,4 s) y todo queda quieto."""
+    f = {"colgada": [0, 60], "taza-2": [60, 150], "taza-3": [174, 264], "olla-3": [288, 378], "quieta": [378, 552]}
+    J = {"nombre": "eslinga-1", "matriz": np.repeat(np.eye(4)[None], 553, axis=0), "atado": np.arange(553)}
+    return {"fases": f, "X": [np.zeros((4, 3))] * 553, "juntas": [J], "cuadros_escena": 553}
 
 
 AP = {"as-de-guia": lambda: _arbol(20.0, True), "amarre-cuadrado": lambda: _mesa(7.2), "eslinga-de-andamio": _repisa}
@@ -101,10 +102,10 @@ def test_los_planos_van_uno_detras_del_otro_y_no_cortan_lo_que_se_mueve(slug, cu
     assert hp.planos[0].desde == pytest.approx(CORTE)
     assert all(a.hasta == pytest.approx(b.desde) and a.hasta > a.desde for a, b in zip(hp.planos, hp.planos[1:]))
     assert hp.planos[-1].hasta == pytest.approx(hp.fin)
-    # Cada fase termina en su plano; solo el viento sigue en el plano siguiente.
+    # Cada fase termina en su plano; solo el viento y la carga de la repisa siguen en el plano siguiente.
     for t, s in hp.segmentos:
         e = next(e for e in hp.planos if e.desde - 1e-6 <= t < e.hasta)
-        assert s[0] == "viento" or t + PL.dura(s) <= e.hasta + 1e-6, s
+        assert s[0] in ("viento", "taza-2") or t + PL.dura(s) <= e.hasta + 1e-6, s
 
 
 @pytest.mark.parametrize("slug", PILOTOS)
@@ -173,10 +174,25 @@ def test_en_la_repisa_la_tabla_empieza_colgada_y_la_carga_va_a_velocidad_real():
     hp = _horario("eslinga-de-andamio", AP["eslinga-de-andamio"]())
     for clave in ("repisa", "eslinga", "punta"):
         e = _plano(hp, clave)
-        assert {PL.motor_en(hp.segmentos, t)[0] for t in np.linspace(e.desde + 0.4, e.hasta - 0.01, 9)} == {30}
+        assert {PL.motor_en(hp.segmentos, t)[0] for t in np.linspace(e.desde + 0.4, e.hasta - 0.01, 9)} == {60}
     (t, s), = [(t, x) for t, x in hp.segmentos if x[0] == "taza-2"]
-    assert s[1:4] == (30, 348, 1.0) and t == pytest.approx(_plano(hp, "carga").desde + PL.MOVER_PLANO)
-    assert hp.real == [(pytest.approx(t), pytest.approx(t + 318 / 60))]
+    assert s[1:4] == (60, 552, 1.0) and t == pytest.approx(_plano(hp, "carga").desde + PL.MOVER_PLANO)
+    assert hp.real == [(pytest.approx(t), pytest.approx(t + 492 / 60))]
+
+
+def _entra_todo_el_peso(hp: PL.Horario) -> float:
+    """Cuándo termina de entrar el peso de la última cosa que se apoya en la repisa."""
+    return PL.cuando(hp.segmentos, _repisa()["fases"]["olla-3"][1]) + 0.4
+
+
+def test_en_la_repisa_se_ve_entrar_el_peso_de_la_ultima_cosa_y_que_aguanta():
+    # El motor se queda en el último cuadro del segmento: si terminara con «olla-3», ese peso no entraría nunca.
+    hp = _horario("eslinga-de-andamio", AP["eslinga-de-andamio"]())
+    t = _entra_todo_el_peso(hp)
+    assert t <= _plano(hp, "carga").hasta and _plano(hp, "eslinga-cargada").hasta >= t + 2.0
+    for t0 in (10.0, 35.0):        # en el reel, con «por-que» y sin ella
+        hp = _reel("eslinga-de-andamio", AP["eslinga-de-andamio"](), 5.0, t0=t0 + 10.0)
+        assert hp.fin >= _entra_todo_el_peso(hp) + 2.0
 
 
 def test_cada_instante_muestra_su_cuadro_del_motor():
