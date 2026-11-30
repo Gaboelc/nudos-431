@@ -48,7 +48,7 @@ El tiempo del 6 es estimado: con lo que tardó cada cuadro en los cuadros clave 
 
 **La voz de los pilotos** (30 nov, 8:46 a 8:56, en la tarjeta): las 19 locuciones que faltaban, con `montaje.voces(..., revisar=True)`. Están en el caché de la voz y, para oírlas, en `D:\nudos\previas\voz-pilotos\index.html` (los guiones, al lado).
 - **18 se entienden,** 17 en la primera toma. «Qué hace» de la eslinga se repitió dos veces («un as» salía «una as», y «al palo», «el palo») y queda la tercera.
-- **Una no,** en ninguna de sus tres tomas: «qué hace» del amarre, «Cada amarre sujeta un travesaño a su pata, para que no se corra ni gire.» El reconocimiento oyó «sujetaba un», «Cada marré sujeto a un» y «sujetado a un». Queda la primera, y el texto no se tocó: lo decide Gabriel.
+- **Una no,** en ninguna de sus tres tomas: «qué hace» del amarre, «Cada amarre sujeta un travesaño a su pata, para que no se corra ni gire.» El reconocimiento oyó «sujetaba un», «Cada marré sujeto a un» y «sujetado a un». Queda la primera, sin tocar el texto (Gabriel, 30 nov: «Sí, la primera»).
 - **De las que ya estaban,** una tampoco se entiende, y es de antes: «Por detrás, el chicote rodea el firme» (`revisa-3` del as de guía; oyó «rodea al firme» en las tres).
 - **Lo que duran con ellas:** el as de guía, 214,1 s y su reel, 48,4; el amarre, 247,7 y 56,2; la eslinga, 201,4 y 50,2. Ningún reel pasa de 60 s, y ninguno lleva «por-que».
 - **`calidad`:** en los tres, cero paradas de la cámara y cero brincos, picos y temblores en el paso a paso y en «En la práctica». En los errores de la eslinga siguen los de antes: 2 brincos al atar el error, 8 en la vuelta atrás y el paso correcto, y la caída, que va fuera de la cuenta (`tasks/t/t22b.md`).
