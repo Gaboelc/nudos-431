@@ -263,7 +263,7 @@ class Error:
     falla: str | None = None           # lo que pasa en el video cuando el nudo con el error se usa
     uso: str | None = None             # cómo se usa en su falla (uno de USOS)
     # Los pasos que siguen al del error, con el error, cuando no alcanza con los mismos cruces al revés
-    # (v1.15): cada uno, con su trazado y su secuencia. No entran al modelo.json.
+    # (v1.16): cada uno, con su trazado y su secuencia. No entran al modelo.json.
     terminado: tuple[Paso, ...] = ()
 
 
@@ -759,7 +759,7 @@ def _error(datos, pasos: tuple[Paso, ...], plantilla, falla, segmentos=None, cue
 
 
 def _terminado_error(datos, n: int, pasos, plantilla, segmentos, cuerdas, barril: bool, falla) -> tuple:
-    """Los pasos que siguen al del error, con el error (`error.terminado`, v1.15): una lista con todos,
+    """Los pasos que siguen al del error, con el error (`error.terminado`, v1.16): una lista con todos,
     cada uno con su `paso`, su `trazado` y su `secuencia`, y el título y el texto del paso bien hecho. Una
     etiqueta que ya está en el paso del error conserva su encima o debajo."""
     if datos is None:

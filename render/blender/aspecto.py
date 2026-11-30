@@ -618,7 +618,10 @@ def anfitrion(i, m, aspecto_nuevo, palo=None, textura="anillos"):
     else:
         mat = material_palo(f"palo-{i}", c, eje)
     malla.materials.append(mat)
-    return objeto(malla.name, malla)
+    ob = objeto(malla.name, malla)
+    if m.get("cuerpo"):
+        ob["cuerpo"] = m["cuerpo"]      # se mueve con la matriz de cada cuadro (render/blender/video.py)
+    return ob
 
 
 CUADRO = 100            # el cuadro de la escena en que se dibuja todo (el desenfoque mira ±¼)

@@ -1,0 +1,167 @@
+"""Los cuerpos que se mueven en las fallas del video (T21e y T22b): la tabla de la eslinga y los palos del
+amarre, como los dibuja Blender.
+
+En una falla con cuerpos (nudos/fallas.py), el anfitrión de la ficha no se dibuja: en su lugar van los
+cuerpos, cada uno con su malla en el marco de la ficha y, en cada cuadro, con la matriz que le dio el motor
+(`Cuadro.cuerpos`). La malla es la misma del anfitrión en render/escena.js (el rollizo, y la tabla con sus
+cantos redondos y sus testas más oscuras), para que al cortar de un plano a otro no cambie; la tabla es la
+entera, de 1 m, y no la de la ficha. Es lo mismo que hace la previa de T21e (`prueba_falla.previa_escena`),
+con la madera del video.
+
+- `mallas`: las de los cuerpos de una especificación.
+- `matrices`: dónde está cada cuerpo en un cuadro con decimales del motor.
+- `solidos_movidos`: la superficie de cada cuerpo donde está en el cuadro, para aplastar contra ella la
+  cuerda apoyada.
+- `esquinas`: lo que ocupa un cuerpo, para encuadrarlo.
+- `en_su_marco`: la cuerda y la cámara en el marco del cuerpo que se mueve, como las oye el foley.
+"""
+from __future__ import annotations
+
+import math
+
+import numpy as np
+
+COLOR_TESTA = "#9c7650"      # la de la tabla en render/escena.js
+CURVA = 12                   # tramos de cada canto redondo de la tabla
+PARTE_PALO = 0.75            # del largo de un palo, lo que encuadra un uso: sus puntas igual se ven
+CERCA_PUNTA = 32.0           # d: de la tabla, lo que encuadra un uso que se mira en su punta
+
+
+# --------------------------------------------------------------------------
+# Las mallas
+# --------------------------------------------------------------------------
+def _malla(nombre: str, P, N, F, rol: str = "madera") -> dict:
+    from .fisica.usar import COLOR_MADERA
+    return {"nombre": nombre, "cuerpo": nombre, "rol": rol, "color": COLOR_MADERA if rol == "madera" else COLOR_TESTA,
+            "rugosidad": 0.62 if rol == "madera" else 0.85, "metal": 0.0, "pos": np.asarray(P, float).ravel().tolist(),
+            "nor": np.asarray(N, float).ravel().tolist(), "idx": np.asarray(F, int).ravel().tolist()}
+
+
+def _ejes(u) -> tuple[np.ndarray, np.ndarray]:
+    """Dos ejes unitarios perpendiculares a u, que con él forman un triedro derecho: (v, w), con u = v × w."""
+    u = np.asarray(u, float)
+    v = np.cross([0.0, 0.0, 1.0] if abs(u[2]) < 0.9 else [1.0, 0.0, 0.0], u)
+    v /= np.linalg.norm(v)
+    return v, np.cross(u, v)
+
+
+def cilindro(nombre: str, a, b, r: float, lados: int = 64) -> dict:
+    """Un palo: un cilindro de a a b, con sus dos tapas."""
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    u = (b - a) / np.linalg.norm(b - a)
+    v, w = _ejes(u)
+    t = np.linspace(0, 2 * math.pi, lados, endpoint=False)
+    n = np.outer(np.cos(t), v) + np.outer(np.sin(t), w)
+    P = np.vstack([a + r * n, b + r * n, a + r * n, b + r * n, [a, b]])
+    N = np.vstack([n, n, np.tile(-u, (lados, 1)), np.tile(u, (lados, 1)), [-u, u]])
+    F = []
+    for i in range(lados):
+        j = (i + 1) % lados
+        F += [(i, j, lados + j), (i, lados + j, lados + i)]
+        F += [(2 * lados + j, 2 * lados + i, 4 * lados), (3 * lados + i, 3 * lados + j, 4 * lados + 1)]
+    return _malla(nombre, P, N, F)
+
+
+def tabla(nombre: str, tab, largo: float) -> list[dict]:
+    """La tabla entera: el perfil del tablón de la ficha, con los cantos redondos, de x = −largo a x = 0, y
+    sus dos testas."""
+    from .anfitrion import CANTO
+    # El perfil, en (y, z), dando la vuelta de y a z: cada canto, con su normal.
+    Y, Z, NY, NZ = [], [], [], []
+    for cy, cz, t0 in ((tab.ay, -tab.az, -0.5), (tab.ay, tab.az, 0.0), (-tab.ay, tab.az, 0.5), (-tab.ay, -tab.az, 1.0)):
+        for t in (t0 + 0.5 * np.arange(CURVA + 1) / CURVA) * math.pi:
+            Y.append(cy + CANTO * math.cos(t))
+            Z.append(cz + CANTO * math.sin(t))
+            NY.append(math.cos(t))
+            NZ.append(math.sin(t))
+    n = len(Y)
+    borde = np.column_stack([np.zeros(n), Y, np.asarray(Z) + tab.zc])
+    nor = np.column_stack([np.zeros(n), NY, NZ])
+    atras = np.array([-float(largo), 0.0, 0.0])
+    F = []
+    for i in range(n):
+        j = (i + 1) % n
+        F += [(i, j, n + j), (i, n + j, n + i)]
+    costado = _malla(nombre, np.vstack([atras + borde, borde]), np.vstack([nor, nor]), F)
+    ex, medio = np.array([1.0, 0.0, 0.0]), np.array([[0.0, 0.0, tab.zc]])
+    P = np.vstack([borde, medio, atras + borde, atras + medio])
+    N = np.vstack([np.tile(ex, (n + 1, 1)), np.tile(-ex, (n + 1, 1))])
+    F = []
+    for i in range(n):
+        j = (i + 1) % n
+        F += [(i, j, n), (n + 1 + j, n + 1 + i, 2 * n + 1)]
+    return [costado, _malla(nombre, P, N, F, "testa")]
+
+
+def mallas(spec) -> list[dict]:
+    """Las mallas de los cuerpos de las fallas de una especificación, en el marco de la ficha: los de
+    `fallas.cuerpos_de`, cada una con el nombre del `cuerpo` que es."""
+    from . import fallas
+    out = []
+    for c in fallas.cuerpos_de(spec):
+        if "r" in c:
+            out.append(cilindro(c["nombre"], c["a"], c["b"], c["r"]))
+        else:
+            out += tabla(c["nombre"], fallas.tabla(spec.anfitrion).tab, 2 * c["medio"][0])
+    return out
+
+
+# --------------------------------------------------------------------------
+# Dónde están
+# --------------------------------------------------------------------------
+def matrices(movimientos: dict | None, q: float) -> dict | None:
+    """La matriz de cada cuerpo en el cuadro q (con decimales) del motor, entre dos cuadros en línea recta,
+    como la cuerda; antes y después, quieto. None si no se mueve nada."""
+    if not movimientos:
+        return None
+    out = {}
+    for nombre, M in movimientos.items():
+        M = np.asarray(M, float)
+        x = float(np.clip(q, 0.0, len(M) - 1))
+        j = min(int(x), max(len(M) - 2, 0))
+        out[nombre] = M[j] if len(M) == 1 else M[j] + (x - j) * (M[j + 1] - M[j])
+    return out
+
+
+def solidos_movidos(solidos: list, nombres: list, cuerpos: dict | None) -> list:
+    """Las muestras de cada sólido (`blender._muestras_solidos`) donde está su cuerpo en el cuadro; las de
+    un sólido que no se mueve, tal cual."""
+    if not cuerpos:
+        return solidos
+    out = []
+    for (P, N), nombre in zip(solidos, nombres):
+        M = cuerpos.get(nombre)
+        if M is not None:
+            R, t = np.asarray(M, float)[:3, :3], np.asarray(M, float)[:3, 3]
+            P, N = P @ R.T + t, N @ R.T
+        out.append((P, N))
+    return out
+
+
+def esquinas(spec, M: np.ndarray | None = None, nombre: str | None = None, cerca: float | None = None,
+             parte: float = 1.0) -> np.ndarray:
+    """Lo que ocupa un cuerpo con la matriz M: las ocho esquinas de una tabla (con `cerca`, solo las de ese
+    tramo de su punta) o las dos puntas de un palo, con su radio (con `parte`, las de esa parte de su largo)."""
+    from . import fallas
+    c = next(x for x in fallas.cuerpos_de(spec) if nombre in (None, x["nombre"]))
+    if "r" in c:
+        a, b = np.asarray(c["a"], float), np.asarray(c["b"], float)
+        a, b = (a + b) / 2 + (a - b) / 2 * parte, (a + b) / 2 + (b - a) / 2 * parte
+        v, w = _ejes((b - a) / np.linalg.norm(b - a))
+        P = np.array([p + s * c["r"] * e for p in (a, b) for e in (v, w) for s in (-1, 1)])
+    else:
+        (x, y, z), (mx, my, mz) = c["centro"], c["medio"]
+        x0 = max(x - mx, x + mx - cerca) if cerca else x - mx
+        P = np.array([(a, y + s * my, z + t * mz) for a in (x0, x + mx) for s in (-1, 1) for t in (-1, 1)])
+    if M is not None:
+        M = np.asarray(M, float)
+        P = P @ M[:3, :3].T + M[:3, 3]
+    return P
+
+
+def en_su_marco(X, camara: dict, cuerpos: dict) -> tuple[np.ndarray, dict]:
+    """La cuerda y la cámara en el marco del cuerpo que se mueve: si la cuerda va con él, no se desliza
+    sobre su madera."""
+    M = np.asarray(next(iter(cuerpos.values())), float)
+    local = lambda p: (np.asarray(p, float) - M[:3, 3]) @ M[:3, :3]   # noqa: E731
+    return local(X), {**camara, "pos": local(camara["pos"]), "target": local(camara["target"])}
