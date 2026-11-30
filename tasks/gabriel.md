@@ -4,9 +4,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-1. **El saco del constrictor:** ¿sube tomado de la tela, por encima del nudo, y no colgado de la cuerda? Se recomienda que sí: su ficha dice que no sirve para colgar cargas.
-   - Destraba: su escena y su utilería.
-2. **Bajar el paquete de Sonniss** (GDC 2026, 7,47 GB, de sonniss.com) a `D:\nudos\sonidos`, y aceptar su licencia.
+1. **Bajar el paquete de Sonniss** (GDC 2026, 7,47 GB, de sonniss.com) a `D:\nudos\sonidos`, y aceptar su licencia.
    - Dónde: `tasks/t/librerias.md`.
    - Destraba: la página de sonidos grabados (el ambiente del campamento, el fogón y el mosquetón). No detiene nada más.
 

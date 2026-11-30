@@ -57,8 +57,7 @@ La gestora: la que abrió Gabriel el 29 nov, 22:30.
 
 ## La fila de Gabriel (los primeros)
 
-1. El saco del constrictor: ¿sube tomado de la tela?
-2. Bajar el paquete de Sonniss (7,47 GB) a `D:\nudos\sonidos`, y aceptar su licencia.
+1. Bajar el paquete de Sonniss (7,47 GB) a `D:\nudos\sonidos`, y aceptar su licencia.
 
 Cuando estén: las pruebas del viento, las páginas de las librerías, las fichas que cambian (antes y después), las previas de T21e y los cuadros del campamento aclarado. La fila entera está en `tasks/gabriel.md`.
 
