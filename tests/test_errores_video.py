@@ -53,6 +53,63 @@ def test_las_mallas_son_las_del_anfitrion_y_miran_hacia_afuera(slug, nombres):
         assert {"rol", "color", "rugosidad", "metal"} <= set(m) and m["rol"] in ("madera", "testa")
 
 
+def _mallas_de_antes(m: dict) -> set:
+    """Los triángulos de un cuerpo como se armaban antes: los dos de cada gajo de su faja, desde el mismo
+    vértice, y las tapas. Cada uno empieza por su vértice menor, sin cambiar hacia dónde mira."""
+    n = len(m["pos"]) // 3
+    if m["rol"] == "testa":
+        return None
+    lados = n // 2 if n % 4 == 0 else (n - 2) // 4
+    F = []
+    for i in range(lados):
+        j = (i + 1) % lados
+        F += [(i, j, lados + j), (i, lados + j, lados + i)]
+        if n % 4:
+            F += [(2 * lados + j, 2 * lados + i, 4 * lados), (3 * lados + i, 3 * lados + j, 4 * lados + 1)]
+    return {_desde_el_menor(t) for t in F}
+
+
+def _desde_el_menor(t) -> tuple:
+    k = int(np.argmin(t))
+    return tuple(int(v) for v in (*t[k:], *t[:k]))
+
+
+@pytest.mark.parametrize("slug", [ESLINGA, AMARRE])
+def test_la_forma_de_los_cuerpos_es_la_misma_de_antes(slug):
+    """Cambió solo por qué vértice empieza cada triángulo: los vértices, las normales y las caras, no."""
+    for m in CV.mallas(cargar(slug)):
+        antes = _mallas_de_antes(m)
+        if antes is None:
+            continue
+        caras = [tuple(t) for t in np.reshape(m["idx"], (-1, 3))]
+        assert {_desde_el_menor(t) for t in caras} == antes and len(caras) == len(antes)
+        # Y cada cara mira hacia donde sus normales.
+        P, N = np.reshape(m["pos"], (-1, 3)), np.reshape(m["nor"], (-1, 3))
+        a, b, c = (P[[t[k] for t in caras]] for k in range(3))
+        n = np.cross(b - a, c - a)
+        assert (np.einsum("ij,ij->i", n, N[[t[0] for t in caras]] + N[[t[1] for t in caras]]) > 0).all()
+
+
+@pytest.mark.parametrize("slug,limite", [(ESLINGA, 600_000), (AMARRE, 600_000)])
+def test_los_puntos_de_un_cuerpo_alcanzan_y_no_sobran(slug, limite):
+    """Los de la tabla de 1 m eran 41 millones: 92 s por cuadro. Siguen cubriendo la superficie cada PASO."""
+    from scipy.spatial import cKDTree
+
+    from nudos.blender import PASO_ANFITRION, SOLIDOS, _muestras_solidos
+    ms = [m for m in CV.mallas(cargar(slug)) if m["rol"] in SOLIDOS]
+    r = np.random.default_rng(4)
+    for m, (P, N) in zip(ms, _muestras_solidos(ms), strict=True):
+        assert len(P) < limite and np.allclose(np.linalg.norm(N, axis=1), 1.0)
+        V, F = np.reshape(m["pos"], (-1, 3)), np.reshape(m["idx"], (-1, 3))
+        # Puntos al azar de la superficie, en sus caras: cada uno tiene una muestra al lado.
+        area = np.linalg.norm(np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]), axis=1)
+        k = r.choice(len(F), 4000, p=area / area.sum())
+        u, v = r.random(4000), r.random(4000)
+        u, v = np.where(u + v > 1, 1 - u, u), np.where(u + v > 1, 1 - v, v)
+        Q = V[F[k, 0]] + u[:, None] * (V[F[k, 1]] - V[F[k, 0]]) + v[:, None] * (V[F[k, 2]] - V[F[k, 0]])
+        assert cKDTree(P).query(Q)[0].max() < PASO_ANFITRION
+
+
 def test_los_palos_y_la_tabla_miden_lo_que_mide_la_falla():
     cruz, abajo_arriba = F.cuerpos_de(cargar(AMARRE)), CV.mallas(cargar(AMARRE))
     for c, m in zip(cruz, abajo_arriba):
@@ -329,15 +386,11 @@ def test_el_corte_cae_cuando_la_tabla_toca_la_mesa():
     hz = MO._horario_errores(spec, err, _tramos(spec), _voz(spec.error.voz), 100.0)
     planos, r = dict(hz["planos"]), hz["reloj"]["mal"]
     assert r.cae and r.q(r.dura) == toca and not hz["reloj"]["bien"].cae
-    # El plano termina ahí, sin pausa, y el último cuadro es el del golpe: la tabla nunca se ve quieta de canto.
-    assert planos["correcto"] == pytest.approx(hz["tC"] + r.dura)
-    a, b = _rango(hz, "mal")
-    L = _cuadros(ESLINGA, err, hz, "mal", a, b)
-    quietos = [c for c in L if np.allclose(c.cuerpos["tablon"], err.movimientos["mal"]["tablon"][-1], atol=1e-6)]
-    assert len(quietos) <= 1
+    # El plano termina ahí, sin pausa.
+    assert hz["tC"] + r.dura < planos["correcto"] <= hz["tC"] + r.dura + 2 / 30 + 1e-9
     # La cláusula termina cuando toca: «gira» cae con el giro y «se zafa», con la cuerda que sale.
     t2, f2 = hz["frases"][1]
-    assert f2.texto == "no las abraza, y la tabla gira y se zafa." and t2 + MO._fin_palabras(f2) == pytest.approx(planos["correcto"] - MO.ANTES_DE_TOCAR)
+    assert f2.texto == "no las abraza, y la tabla gira y se zafa." and t2 + MO._fin_palabras(f2) == pytest.approx(hz["tC"] + r.dura - MO.ANTES_DE_TOCAR)
     en = lambda q: hz["tC"] + float(np.interp(q, r.ks, r.ts))   # noqa: E731
     palabra = {p.texto.strip(",."): t2 + p.inicio for p in f2.palabras}
     assert en(170 + 180 - 125) < palabra["gira"] < en(cae) and palabra["zafa"] > en(gira)
@@ -361,6 +414,27 @@ def test_el_corte_cae_cuando_la_tabla_toca_la_mesa():
 
 
 CAE_MIN = 3.0
+
+
+def test_el_ultimo_cuadro_de_la_falla_es_el_del_golpe(monkeypatch):
+    """A 30 y a 60, empiece donde empiece: antes, el último cuadro era el anterior al golpe, con la tabla todavía
+    en el aire. Y no se queda en el golpe: tres cuadros a 60, como mucho (0,05 s)."""
+    spec, err = cargar(ESLINGA), _que_se_zafa()
+    _, _, toca = MO._caida(spec, err.movimientos["mal"])
+    z = lambda M: CV.esquinas(spec, M, "tablon", CV.CERCA_PUNTA)[:, 2].min()   # noqa: E731
+    assert z(err.movimientos["mal"]["tablon"][toca]) <= z(err.movimientos["mal"]["tablon"][0]) + 0.3
+    # El reloj de cada uso no depende de cuándo empieza: se arma una vez.
+    relojes = {p: MO._reloj_del_uso(spec, err, p, MO.VEL_FALLA) for p in ("mal", "bien")}
+    monkeypatch.setattr(MO, "_reloj_del_uso", lambda s, e, p, vU, f=60.0: relojes[p])
+    tramos, voz = _tramos(spec), _voz(spec.error.voz)
+    for t0 in (100.0, 100.007, 100.013, 100.021, 100.029, 63.4567):
+        hz = MO._horario_errores(spec, err, tramos, voz, t0)
+        planos = dict(hz["planos"])
+        for fps in (30, 60):
+            a, b = int(round(planos["mal"] * fps)), int(round(planos["correcto"] * fps))     # como los pone el montaje
+            q = [relojes["mal"].q(max(0.0, (a + j) / fps - hz["tC"])) for j in range(b - a)]
+            assert q[-1] == toca, (t0, fps)
+            assert 1 <= sum(x == toca for x in q) <= max(1, fps // 20), (t0, fps)
 
 
 def test_ninguna_falla_lleva_camara_lenta():
