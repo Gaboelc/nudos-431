@@ -13,6 +13,7 @@ Ninguna entra al proyecto con la prueba: lo que se baja va en D:, en entornos ap
 - **El color y el ambiente están programados,** en la rama `claude/color-y-ambiente` (ada207c, sobre `claude/mas-presencia-codigo`, 1a6ce35), con sus pruebas, sin integrar. Falta que Gabriel los vea y oiga en la próxima previa.
 - **Las tres del viento** (libuipc, Newton con Warp y OpenSimplex) están bajadas en `D:\nudos\viento\paquetes` desde el 30 nov: 13 archivos, 232,8 MB, con la huella de PyPI comprobada. Gabriel: «apruebo la descarga de las 3 librerias». De libuipc no se bajó `huggingface_hub`, que solo usa en `uipc/assets` y en sus medidas de velocidad.
 - **Los materiales y el pasto: aprobados, programados y vistos en Blender** (30 nov). Gabriel: «Sí a las tres», y alrededor de las juntas, «El más suave». Entran el pasto y las hojas, con las fotos, y la tabla; quedan afuera la corteza, la tierra removida, las piedras, el latón y el peltre. El código está en `claude/campamento-y-materiales` (4412444), listo para entrar a `claude/integracion`. La página: `D:\nudos\librerias\paginas\materiales-codigo.html`.
+- **La mejora 19, medida** (30 nov): un cuadro de 4K por fases, en la última sección. Propone seis ahorros que no cambian la imagen; no hay código.
 
 Lo que decidió Gabriel el 30 nov, y quién prueba cada cosa:
 
@@ -286,7 +287,7 @@ Con el perfilador de Python, un proceso y otras corridas al lado: los primeros 2
 **Aprobadas (Gabriel, 30 nov, «Sí, las seis»): la 15, la 16, la 19, la 20, la 21 y la 22.** La 22 ya existía: `voz` y `montaje` revisan cada locución con Qwen3-ASR (`voz.transcribir`, `revisar`). No hay que bajar nada. La 17 y la 18 no entran. La matriz de banda tampoco, y PyPardiso se prueba solo en el toldo («Sí, así», 30 nov).
 
 - **Motor** (15 a 18 cambian la huella de los 36: después de los pilotos en 4K y antes de los otros 33). **15:** la varilla por bloques, código propio (estimado, 24 % menos). **16:** no buscar dos veces los mismos contactos (estimado, 6 % menos; con las mismas entradas, el mismo resultado). **17:** empezar cada subpaso desde donde iba la cuerda (sin medir). **18:** compilar la varilla con Numba (BSD; sin medir).
-- **Render.** **19:** medir un cuadro de 4K por fases: la malla, Blender y el PNG (10 min de tarjeta); desde EEVEE no se ha medido. **20:** aplicar el color antes de pasar a 8 bits (medido en un degradado de cielo: el rojo pasa de 86 a 110 niveles y su salto mayor, de 3 a 1). **21:** entregar a YouTube en 10 bits (HEVC o AV1, ya en ffmpeg); hoy va H.264 de 8 bits a 68 Mb/s.
+- **Render.** **19:** medir un cuadro de 4K por fases: la malla, Blender y el PNG. **Hecha** (abajo, «Un cuadro de 4K por fases»). **20:** aplicar el color antes de pasar a 8 bits (medido en un degradado de cielo: el rojo pasa de 86 a 110 niveles y su salto mayor, de 3 a 1). **21:** entregar a YouTube en 10 bits (HEVC o AV1, ya en ffmpeg); hoy va H.264 de 8 bits a 68 Mb/s.
 - **Voz. 22:** oír cada locución con un reconocedor local (faster-whisper, MIT) y comparar lo que dice con el guion. El alineador de hoy supone que el texto es el correcto.
 
 ## Lo bajado para las mejoras (30 nov, «Sí, bájalos»)
@@ -304,3 +305,53 @@ Los cinco archivos, comprobados con su sha256 (PyPI y jsDelivr), en `D:\nudos\li
 ## Ponytail (30 nov, leída sin instalar)
 
 dietrichgebert/ponytail 5.3.3 (MIT): no es de Blender; es una manera de programar (el cambio más chico que hace la tarea entera, reusar antes de escribir, una prueba por cada cosa riesgosa), con `/ponytail-review` y `/ponytail-audit`. Como plugin trae tres ganchos con Node, en cada sesión, en cada subagente y en cada mensaje, y un CSV con el costo de cada turno (el envío a una dirección está apagado por omisión). Sus números los midió el autor, con una aplicación web. Recomendación: no instalarla. Lo mismo lo hacen `/code-review` y `/simplify`, que ya están, y borrar o juntar código del motor cambia la huella de los 36: una revisión así va después de los pilotos en 4K, con la 15 y la 16. Su regla de una línea por comentario choca con nuestros comentarios, que llevan lo medido.
+
+## Un cuadro de 4K por fases (la mejora 19, medida el 30 nov, 8:24 a 8:44)
+
+Con el código de `main` (a5b960e), sin cambiarlo, y las piezas de `D:\nudos\cuadros`: 20 cuadros seguidos del paso 4 del as de guía (el estudio) y 20 del viento en el toldo, en 3840 × 2160 y 32 muestras, con 4 procesos para las mallas. El montaje va con voces estimadas, porque las de «En la práctica» cambiaron y no están en el caché. Guiones y registros: `D:\nudos\librerias\cuadro-4k\` (`medir.py` es el reloj dentro de Blender; `real.py`, las dos corridas con el código tal cual; `seccion.md`, esto).
+
+| Segundos por cuadro | Estudio | Toldo |
+|---|---|---|
+| Preparar la malla en Python, un proceso | 0,35 (265 mil vértices, 26,5 MB) | 1,09 (11 cuerdas, 755 mil vértices, 66,5 MB) |
+| Esperarla | 0 (va 48 cuadros adelante) | los 1,09 enteros: se preparan todos antes de abrir Blender, uno por uno |
+| Leer el npz y ponerla en Blender | 0,01 + 0,16 | 0,04 + 0,45 |
+| Dibujar: lo que no depende del tamaño (evaluar la escena y subirla a la tarjeta) | 0,20 | 1,04 |
+| Dibujar: los píxeles, con las 32 muestras | 1,72 | 0,89 |
+| Escribir el PNG | 0,23 (sin comprimir, 25 MB) | 0,5 (comprimido, 10 MB) |
+| **Un cuadro, con el código tal cual** | **2,33** | **3,1, y 1,09 de preparación** |
+| Componerlo, un proceso: leer el PNG, color, viñeta y grano, vidrio y tarjeta, escribir | 0,06 + 0,10 + 0,40 + 0,05 + 0,03 = 0,64 | 0,12 + 0,10 + 0,40 + 0 + 0,03 = 0,65 |
+| Componer y FFV1, 4 procesos (a la vez que se dibuja) | 0,26 | 0,28 |
+| Dibujar la tarjeta en Edge, un proceso (antes de dibujar) | 0,21 | — |
+| Codificar el final, 4 hilos (al terminar) | 0,22 | 0,21 |
+
+- **La tarjeta ociosa** (nvidia-smi cada segundo, bajo el 5 %): en el estudio, el 22 % del rato con los cuadros en marcha y el 33 % con el arranque; en el toldo, el 56 % y el 71 %. Uso medio, 70 y 36 %. Memoria, 4,0 y 5,6 GB.
+- **En qué se va:** el estudio, en dibujar los píxeles, y eso no se puede bajar sin cambiar la imagen. El toldo, en todo lo demás: de los 4,2 s por cuadro, los píxeles son 0,9.
+- **«Ni un píxel» no se puede comprobar bit a bit:** EEVEE no da lo mismo dos veces. Dos corridas de hoy difieren en 1 de 255 en el 0,07 % de los píxeles del estudio y el 0,08 % del toldo. Las formas de abajo difieren de la de hoy en lo mismo: entre 0,06 y 0,09 %, nunca más de 1. El PNG sin comprimir, BMP, TGA y TIFF sí dan los mismos píxeles, exactos.
+- **La preparación llena el disco:** preparar los 2628 cuadros de «En la práctica» del as de guía en 4K deja 175 GB en D: antes de dibujar el primero (unos 87 en la previa). En D: hay 485 GB libres.
+
+**Lo que se puede ahorrar** (el código no está escrito; lo medido es con los guiones):
+
+| | Qué | Estudio | Toldo | Dónde, y qué huella cambia |
+|---|---|---|---|---|
+| A | Preparar «En la práctica» mientras Blender dibuja, en 4 procesos por tandas. Medido: 0,27 s por cuadro, y 244 de 244 archivos idénticos bit a bit | — | −1,09 | Solo `armado.py`: ninguna |
+| B | Dos Blender a la vez | 2,31 → 2,13 | 3,05 → 1,75 | Solo `armado.py`: ninguna. 9,2 GB de los 12 en el toldo |
+| C | No hacer esperar a la tarjeta por Edge antes ni por x264 después (que se encadenen con el nudo siguiente) | 1 h por nudo, calculada | | `armado.py` y la cola: ninguna |
+| D | TIFF sin comprimir en lugar de PNG: 0,12 s, y se lee igual de rápido | −0,11 | −0,4 | `render/blender/`: la de los dos |
+| E | Mover los vértices en lugar de cambiar la malla, cuando las caras son las mismas (en 10 u 11 de las 11 cuerdas) | −0,13 | −0,33 | `render/blender/`: la de los dos |
+| F | Un solo render animado en lugar de uno por cuadro: la escena no se evalúa entera cada vez | −0,06 | −0,6 | `render/blender/`: la de los dos |
+| | **E y F juntos, sin D, con PNG sin comprimir (medido)** | **2,12** | **1,71; con dos Blender, 1,49** | |
+
+- **No sirven:** `use_persistent_data` (igual), quitar el desenfoque (igual), dos Blender en el estudio con E y F (2,28 contra 2,12: peor que uno solo, porque la tarjeta ya es el límite).
+- **Mallas repetidas:** de los 8461 cuadros del estudio y la mesa, 3206 mallas son distintas (en la órbita y en el cierre, una sola); de los 2628 del toldo, 2076. Con E, no volver a ponerlas es casi gratis.
+
+**Cuánto baja** (calculado con lo medido; la mesa al sol no se midió y se cuenta como el estudio):
+
+| | Hoy | A, B y C | Las seis |
+|---|---|---|---|
+| El 4K del as de guía (11 092 cuadros distintos, sin el reel) | 9,5 h | 6,3 h (−34 %) | 5,8 h (−39 %) |
+| Los 36, si todos fueran como él, sin los reels | 14,3 días | 9,4 | 8,7 |
+| Su previa en 960 × 540 (no medida: sale de dibujar a 77 × 43) | cerca de 1 h 30 | cerca de 40 min | cerca de 25 min |
+
+El estudio casi no baja (de 2,33 a 2,0 s); «En la práctica», de 4,2 a 1,45. Las cuentas viejas (3,4 s por cuadro y 14 días con los reels) salían de 8 mil cuadros por video: con más presencia son 11 mil.
+
+**Recomendación:** A, B y C primero, porque solo tocan `nudos/armado.py` y no cambian ninguna huella: entran en cualquier momento, también antes de la previa, y A evita los 175 GB. D, E y F cambian la huella de todos los cuadros: antes de la próxima previa, que igual los dibuja de nuevo, o nunca. La 20 (el color antes de 8 bits) se cruza con D: si los cuadros pasan a EXR de media precisión (0,04 s en escribir, 50 MB), D sobra; que se decidan juntas.
