@@ -115,9 +115,11 @@ def test_sin_los_cuadros_del_motor_los_tiempos_son_casi_los_mismos(slug):
 
 
 def test_un_nudo_sin_sus_ideas_lleva_toda_su_voz_en_un_solo_plano():
-    # Los 33, hasta su tanda: su texto va entero, y su escena todavía no tiene planos.
+    # Un nudo con un solo texto, de los que esperan su tanda: va entero, y su escena no tiene planos.
     spec = cargar("ballestrinque")
-    assert not spec.video.aplicacion.ideas
+    texto = "Con ballestrinques se arma el perímetro. Se hace rápido."
+    ap = replace(spec.video.aplicacion, voz=texto, ideas=())
+    spec = replace(spec, video=replace(spec.video, aplicacion=ap))
     ideas = PL.ideas_de(MO.voces_estimadas(G.partes(spec)))
     hp = PL.horario(spec.video.aplicacion.escena, None, ideas, CORTE)
     (e,), ((t, clave, L),) = hp.planos, hp.frases
