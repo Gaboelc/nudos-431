@@ -4,14 +4,13 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-1. **Bajar el paquete de Sonniss** (GDC 2026, 7,47 GB, de sonniss.com) a `D:\nudos\sonidos`, y aceptar su licencia.
-   - Dónde: `tasks/t/librerias.md`.
-   - Destraba: la página de sonidos grabados (el ambiente del campamento, el fogón y el mosquetón). No detiene nada más.
+1. **Los sonidos de Sonniss:** ¿se quedan en `sonido/Sonniss/`, o se mueven a D:? Se recomienda moverlos, porque esa carpeta está dentro del repositorio público. Y ¿se borra la copia a medias que dejó la gestora en `D:\nudos\sonidos\sonniss-gdc-2026` (2,6 GB)?
+   - Destraba: nada. Hoy git ya la ignora en esta computadora.
 
 ## Cuando estén
 
 - Las pruebas del viento (`tasks/t/viento.md`): verlas y aprobar el diseño.
-- Probar con cuerda las seis frases por confirmar de la primera tanda: la cabeza de turco, el simple, el ocho, el ocho doble, el as de guía español y el arnés de hombre (`tasks/t/practica.md`). No detienen nada todavía.
+- Probar con cuerda las once frases por confirmar de las tres tandas: la vuelta de cornamusa, el adujado, el puño de mono, la cabeza de turco, el simple, el ocho, el ocho doble, el as de guía español, el arnés de hombre, el rizo y la presilla de alondra (`tasks/t/practica.md`). No detienen nada todavía.
 - El sonido del viento en la lona, por oído, cuando esté el viento del motor, y los 33 textos por tandas (`tasks/t/practica.md`).
 - Las páginas de las librerías: los LUTs, n8ao, los materiales y los nodos de Blender (`tasks/t/librerias.md`).
 - Los cuadros del campamento aclarado, antes y después (`tasks/t/campamento.md`): decidir. Destraba volver a dibujar «En la práctica».
