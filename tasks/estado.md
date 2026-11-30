@@ -1,11 +1,11 @@
 # Dónde estamos
 
-Al 30 nov de 2026, 8:25. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 30 nov de 2026, 8:27. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Todo lo de los pilotos está en `main` desde el 30 nov: los errores y sus fallas, «En la práctica» con más presencia, el viento y su sonido, la cocina, el color, la luz y el pasto. Faltan las últimas piezas del motor, la voz y la previa de los tres.
 
 - **`main`:** la integración entera (a5b960e, 30 nov, 8:20), 86 commits en línea. La suite, sola en la máquina: 1541 pasan y una fallaba, la huella fija del amarre cuadrado, porque cambió el error aprobado; se actualizó y pasa. Los siete pasos de los cuatro amarres dan la misma huella que antes. `comparar`: 32 de 36 nudos iguales, y los cuatro amarres distintos solo en el error.
-- **El sitio:** publicado desde b954e11 (`gh-pages` 1d24562), con los 36 nudos. Desde entonces cambian cinco fichas: los cuatro amarres y la eslinga. Publicarlas pide el permiso de Gabriel.
+- **El sitio:** publicado desde b954e11 (`gh-pages` 1d24562), con los 36 nudos. Desde entonces cambian cinco fichas: los cuatro amarres y la eslinga. Se publican con el permiso de Gabriel («Sí, publica», 30 nov), cuando el procesador esté libre.
 - **Las piezas:** el atado y los errores de los tres y el toldo con viento están en `D:\nudos\cuadros`; lo de antes quedó al lado con `-hasta-30nov`. La huella del atado, c5136b35a48689c9, también en A: (tenía nueve archivos con CRLF, y la huella salía otra).
 
 ## Las fases
@@ -54,7 +54,7 @@ T21e, el amarre flojo, «más presencia», el viento, el color y el campamento e
 | Frente | Archivo | Sesión | Lo que lo bloquea |
 |---|---|---|---|
 | El motor: la repisa, el error de la eslinga y los cuerpos | `tasks/t/t21e.md` | En `main` | Atar otra vez la mesa y la repisa; la previa |
-| El amarre flojo, el error más común de los cuatro amarres | `tasks/t/amarre-flojo.md` | En `main`, con las cinco fichas aprobadas | El permiso para publicarlas. Antes de T19, el flojo del diagonal, el redondo y el trípode con cuerda |
+| El amarre flojo, el error más común de los cuatro amarres | `tasks/t/amarre-flojo.md` | En `main`, con las cinco fichas aprobadas | Publicarlas, ya con permiso. Antes de T19, el flojo del diagonal, el redondo y el trípode con cuerda |
 | «En la práctica» con más presencia | `tasks/t/practica.md` | En `main`. Los 20 cuadros y los 3 clips, aprobados | La voz y la previa |
 | El viento en el motor | `tasks/t/viento.md` | En `main`, con su sonido («El 2») | La previa. La comparación con las tres librerías, sola en la máquina |
 | El color del video, el ambiente, el campamento aclarado, el pasto y la tabla | `tasks/t/librerias.md`, `tasks/t/campamento.md` | En `main` | Gabriel los confirma en la previa |
@@ -80,9 +80,8 @@ La gestora: la que abrió Gabriel el 29 nov, 22:30.
 
 ## La fila de Gabriel (los primeros)
 
-1. Publicar las cinco fichas: los cuatro amarres y la eslinga.
-2. Las descargas de las mejoras aprobadas (16,3 MB).
-3. La matriz de banda y PyPardiso: ¿sale la banda, y PyPardiso solo en el toldo?
+1. Las descargas de las mejoras aprobadas (16,3 MB).
+2. La matriz de banda y PyPardiso: ¿sale la banda, y PyPardiso solo en el toldo?
 
 Cuando estén: la previa de los tres pilotos y la comparación con las tres librerías. La fila entera está en `tasks/gabriel.md`.
 
