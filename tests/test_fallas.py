@@ -35,7 +35,8 @@ def test_la_tabla_pesa_lo_suyo_y_se_apoya_en_sus_esquinas(eslinga):
     """La tabla entera (1 m de pino de 9,6 × 2,4 cm) pesa 1,15 kg y descansa a la altura de la ficha."""
     c = F.tabla(eslinga.anfitrion)
     assert c.peso == pytest.approx(1.15 * 9.81, rel=0.01)
-    assert c.suelo == pytest.approx(c.tab.zc - c.tab.grueso / 2) and len(c.apoyos) == 4
+    assert c.suelo == pytest.approx(c.tab.zc - c.tab.grueso / 2) and len(c.apoyos) == 8
+    assert sorted(set(c.apoyos[:, 2])) == pytest.approx([c.suelo, c.suelo + c.tab.grueso])
     assert c.apoyos[:, 0].min() == -F.LARGO_TABLA and c.apoyos[:, 0].max() == 0.0
     assert c.solido.V[:, 0].min() < -F.LARGO_TABLA + 1 and abs(c.solido.V[:, 0].max()) < 1
 
@@ -62,6 +63,7 @@ def test_las_manos_toman_los_dos_extremos():
     assert len(a.nodos) == len(b.nodos) == F.TOMA
     assert X[a.nodos, 1].min() == pytest.approx(-F.A_LOS_LADOS) and X[b.nodos, 1].max() == pytest.approx(F.A_LOS_LADOS)
     assert a.direccion[2] > 0.95 and a.direccion[1] > 0 > b.direccion[1]
+    assert all(np.allclose(m.direccion, [0, 0, 1]) for m in F.manos_de_la_tabla(X, 100.0, 0.0))
 
 
 def test_cuando_paran_las_manos_de_la_tabla(eslinga, monkeypatch):
@@ -69,8 +71,8 @@ def test_cuando_paran_las_manos_de_la_tabla(eslinga, monkeypatch):
     arriba pero girando, siguen."""
     X = np.column_stack([np.zeros(161), np.linspace(-20, 20, 161), np.full(161, 0.5)])
 
-    def corre(camino):
-        def mover(x0, cuerpos, cuadros, frenar, parar, **kw):
+    def corre(camino, **kw):
+        def mover(x0, cuerpos, cuadros, frenar, parar, **_):
             m = Movido([x0], [[np.eye(4)]], [[]])
             c, frena = SimpleNamespace(matriz=np.eye(4)), False
             for i in range(1, cuadros + 1):
@@ -83,7 +85,7 @@ def test_cuando_paran_las_manos_de_la_tabla(eslinga, monkeypatch):
             return m
         monkeypatch.setattr(F, "mover", mover)
         monkeypatch.setattr(F, "comprobar", lambda *a, **k: [])
-        return F.subir_la_tabla(X, eslinga.anfitrion)
+        return F.subir_la_tabla(X, eslinga.anfitrion, **kw)
 
     def sube(i, g=0.0):
         return _en((-F.LARGO_TABLA, 0, 1.0), (0, -math.radians(0.03 * i), 0)) @ _en((0, 0, 2.5), (math.radians(g), 0, 0))
@@ -93,6 +95,9 @@ def test_cuando_paran_las_manos_de_la_tabla(eslinga, monkeypatch):
     assert len(u.movimientos["tablon"]) == len(u.X) == u.fases["arriba"][1] + 1
     u = corre(lambda i: sube(i, 0.5 * i))
     assert u.medidas["termina"] == "volteada" and u.medidas["gira_max"] >= F.VOLTEA
+    # Con una sola eslinga, el giro no cuenta: las manos paran donde la tabla llega.
+    u = corre(lambda i: sube(i, 20.0), sube=30.0, derecha=F.VOLTEA)
+    assert u.medidas["termina"] == "arriba" and 30.0 <= u.medidas["sube"] < 31.0
 
 
 def _usado(**medidas):
@@ -113,10 +118,25 @@ def test_la_falla_de_la_eslinga_tiene_que_verse(monkeypatch):
 def test_la_falla_del_amarre_tiene_que_verse(monkeypatch):
     casos = {"b": dict(gira_max=1.2, corre_max=0.1), "m": dict(gira_max=19.0, corre_max=1.4),
              "poco": dict(gira_max=8.0, corre_max=1.4), "quieto": dict(gira_max=19.0, corre_max=0.1)}
-    monkeypatch.setattr(F, "empujar", lambda X, anf: _usado(**casos[X]))
+    tensiones = []
+    monkeypatch.setattr(F, "empujar", lambda X, anf, tension=0.0: tensiones.append(tension) or _usado(**casos[X]))
     for bien, mal, fallas in (("b", "m", 0), ("b", "poco", 1), ("b", "quieto", 1), ("m", "m", 1)):
         ub, um = F.falla_del_amarre(bien, mal, None)
         assert len(ub.fallas) + len(um.fallas) == fallas, (bien, mal)
+    assert tensiones[:2] == [F.TENSION_AMARRE, 0.0]       # el bien hecho va tenso; el flojo, no
+
+
+def test_el_amarre_apretado_va_tenso(amarre):
+    """Lo atado, más corto que como está, con su tensión; lo que está lejos de la madera o del cruce, igual."""
+    from nudos.fisica.materiales import CUERDA_8MM
+    cruz = Cruz(amarre.anfitrion)
+    x = np.arange(-20.0, 20.01, 0.2)
+    junto = np.column_stack([x, np.full(len(x), cruz.radio + 0.5), np.full(len(x), cruz.zt)])
+    lejos = junto + [0.0, 6.0, 30.0]
+    L = F.tensos(junto, cruz, 100.0)
+    cerca = np.abs(x[:-1] + 0.1) < 11.0
+    assert np.allclose(L[cerca], 0.2 / (1 + 100.0 / CUERDA_8MM.EA)) and np.allclose(L[np.abs(x[:-1]) > 13], 0.2)
+    assert np.allclose(F.tensos(lejos, cruz, 100.0), 0.2) and np.allclose(F.tensos(junto, cruz, 0.0), 0.2)
 
 
 def test_el_palo_de_arriba_gira_y_corre(amarre):
@@ -152,8 +172,10 @@ def test_que_se_usa_en_cada_falla(amarre, eslinga, monkeypatch):
     monkeypatch.setattr("nudos.animar.poses_atado", lambda modelo: [pose])
     visto = {}
     monkeypatch.setitem(F.USOS, "empujar", lambda b, m, anf: visto.update(bien=b, mal=m, anf=anf))
-    F.falla(amarre, None, X, visible=10.0)
+    F.falla(amarre, SimpleNamespace(apretado=None), X, visible=10.0)
     assert len(visto["bien"]) == 101 and len(visto["mal"]) == 51 and visto["anf"] is amarre.anfitrion
+    # El amarre bien hecho es el apretado de la ficha.
+    assert np.allclose(F.bien_hecho(amarre, SimpleNamespace(apretado=SimpleNamespace(puntos=X[:7]))), X[:7])
     monkeypatch.setattr(F, "levantar_de_una_punta", lambda X, anf: len(X))
     assert F.otros(eslinga, None) == {"sola": 101}
     assert F.otros(amarre, None) == {}

@@ -208,3 +208,26 @@ def test_los_candidatos_dan_los_mismos_contactos():
             libre = ipctk.compute_collision_free_stepsize(m.malla, W, otro, min_distance=m.dmin, broad_phase=m._bp,
                                                           narrow_phase_ccd=m._ccd)
             assert m.libre(W, otro) == pytest.approx(min(1.0, libre), abs=1e-9)
+
+
+def test_el_comienzo_va_frenado():
+    """Al empezar, la cuerda y los cuerpos van frenados y se sueltan de a poco: una cuerda que sale de una
+    pose sin su tensión no brinca en el primer cuadro, y después cae como siempre."""
+    from nudos.fisica import cuerpos as C
+    assert C.soltado(0.0, 0.3) == 1.0 and C.soltado(0.3, 0.3) == C.soltado(9.0, 0.3) == C.soltado(0.0, 0.0) == 0.0
+    c = _palo(corre=[(0, 0, 1)], gira=[], freno=0.0)
+    c.arranca = C.ARRANCA
+    c.empezar(1 / 120)
+    antes = c.C[0, 0]
+    c.terminar(np.zeros(1), C.ARRANCA)
+    c.empezar(1 / 120)
+    assert antes == pytest.approx(C.FRENO_ARRANCA * 120) and c.C[0, 0] == 0.0
+    # Una cuerda con una punta corrida de donde iría: sin el freno se acomoda en un cuadro.
+    x = _cuerda(np.array([[50.0, 0, 0], [60.0, 0, 0]]))
+    x[:, 2] += 0.3 * np.exp(-((x[:, 0] - 55.0) / 0.6) ** 2)
+
+    def primera(arranca):
+        m = mover(x, [_palo()], 4, mesa=-400.0, fuerza=1.0, memoria=False, arranca=arranca)
+        X = np.array(m.X)
+        return np.linalg.norm(X[2] - 2 * X[1] + X[0], axis=1).max() * 3600
+    assert primera(C.ARRANCA) < 0.5 * primera(0.0)
