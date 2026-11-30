@@ -25,7 +25,7 @@ import numpy as np
 from .fisica import solidos as _solidos
 from .fisica.atar import FPS
 from .fisica.contacto import DHAT, DMIN, EPS_ROCE, cilindro
-from .fisica.cuerpos import Cuerpo, Empuje, comprobar, inercia_caja, inercia_cilindro, mover
+from .fisica.cuerpos import ARRANCA, Cuerpo, Empuje, comprobar, inercia_caja, inercia_cilindro, mover
 from .fisica.integrador import GRAVEDAD
 from .fisica.usar import Mano, Usado
 
@@ -37,10 +37,11 @@ ADENTRO = DMIN + DHAT / 2 - 0.5 # d: lo que la malla de un sólido va por dentro
 LARGO_TABLA = 125.0             # d: la tabla entera, de 1 m
 TOMA = 3                        # nodos que toma cada mano
 A_LOS_LADOS = 15.5              # d: dónde toma la mano cada extremo, desde el medio de la tabla
-ADENTRO_Y = 0.22                # las manos van hacia arriba y un poco hacia adentro
+ADENTRO_Y = 0.22                # las manos van hacia arriba y un poco hacia adentro; con una sola eslinga, que
+                                # sube 60 d, derecho: si no, se cruzarían
 VEL_SUBIR = 10.0                # d/s
 FUERZA_SUBIR = 20.0             # N, cada mano
-SUBE = 9.0                      # d: lo que sube la punta de la tabla con la eslinga bien hecha
+SUBE = 12.0                     # d: lo que sube la punta de la tabla con la eslinga bien hecha
 SUBE_SOLA = 60.0                # d: y con una sola, hasta levantarla (28° de inclinación)
 QUIETO = 1.0                    # s que se mira después
 MAXIMO, MAXIMO_SOLA = 10.0, 14.0    # s
@@ -59,6 +60,8 @@ MALLA_PALO = 32.0               # d: el largo de la malla del palo, alrededor de
 FUERZA_CONTACTO = 30.0          # N: lo más que se espera en un contacto, para la barrera
 FLOJO_GIRA, FLOJO_CORRE = 12.0, 0.5   # grados y d: lo menos que gira y se corre el flojo
 BIEN_GIRA, BIEN_CORRE = 3.0, 0.2      # y lo más que se mueve el bien hecho
+TENSION_AMARRE = 98.0           # N: la de las vueltas del amarre tallado (medida el 28 nov, tasks/t/t21e.md)
+ATADO_CERCA, ATADO_HASTA = 2.0, 12.0  # d: lo atado es lo que está a menos de esto de la madera y del cruce
 
 
 def _peso(volumen_d3: float) -> float:
@@ -70,7 +73,7 @@ def _peso(volumen_d3: float) -> float:
 # --------------------------------------------------------------------------
 def tabla(anfitrion, largo: float = LARGO_TABLA) -> Cuerpo:
     """La tabla entera, con la punta en x = 0 como en la ficha: suelta, con su peso, apoyada por sus
-    esquinas de abajo a la altura de la ficha (la cuerda pasa por debajo). La mesa es la de la cuerda."""
+    esquinas a la altura de la ficha (la cuerda pasa por debajo). La mesa es la de la cuerda."""
     from .anfitrion import Tablon
     tab = Tablon(replace(anfitrion, largo=largo))
     malla, = _solidos.mallas(tab, ADENTRO)
@@ -78,7 +81,9 @@ def tabla(anfitrion, largo: float = LARGO_TABLA) -> Cuerpo:
     peso = _peso(float(np.prod(lados)))
     g = GRAVEDAD / D
     abajo = tab.zc - tab.grueso / 2
-    esquinas = [(x, y, abajo) for x in (-largo, 0.0) for y in (-tab.ancho / 2, tab.ancho / 2)]
+    # Las ocho: con el error se voltea, y cae sobre la otra cara.
+    esquinas = [(x, y, z) for x in (-largo, 0.0) for y in (-tab.ancho / 2, tab.ancho / 2)
+                for z in (abajo, abajo + tab.grueso)]
     c = Cuerpo(malla, peso, inercia_caja(peso / g, lados), (-largo / 2, 0.0, tab.zc), apoyos=esquinas, suelo=abajo)
     c.tab = tab
     return c
@@ -99,15 +104,15 @@ def postura(M, largo: float = LARGO_TABLA) -> tuple[float, float, float]:
     return float((R @ punta + np.asarray(M, float)[:3, 3])[2] - punta[2]), inclina, gira
 
 
-def manos_de_la_tabla(X, recorrido: float) -> list[Mano]:
+def manos_de_la_tabla(X, recorrido: float, adentro: float = ADENTRO_Y) -> list[Mano]:
     """Las dos manos: toman el firme y el chicote a A_LOS_LADOS del medio de la tabla (lo que sobra
-    cuelga de la mano) y van hacia arriba y un poco hacia adentro."""
+    cuelga de la mano) y van hacia arriba y, `adentro` por cada d que suben, hacia el medio."""
     X = np.asarray(X, float)
     out = []
     for orden, s in ((range(len(X)), -1.0), (range(len(X) - 1, -1, -1), 1.0)):
         k = next(i for i in orden if abs(X[i, 1]) <= A_LOS_LADOS)
         nodos = np.arange(k, k + TOMA) if s < 0 else np.arange(k - TOMA + 1, k + 1)
-        d = np.array([0.0, -s * ADENTRO_Y, 1.0])
+        d = np.array([0.0, -s * adentro, 1.0])
         out.append(Mano(nodos, d, VEL_SUBIR, FUERZA_SUBIR, recorrido))
     return out
 
@@ -135,17 +140,19 @@ def _usado(m, cuerpo, nombre: str, fases: dict, medidas: dict, fallas, utileria=
                  {nombre: np.array(m.matrices[0])})
 
 
-def subir_la_tabla(X, anfitrion, sube: float = SUBE, maximo: float = MAXIMO, registro=None) -> Usado:
+def subir_la_tabla(X, anfitrion, sube: float = SUBE, maximo: float = MAXIMO, derecha: float = GIRA_POCO,
+                   adentro: float = ADENTRO_Y, registro=None) -> Usado:
     """Las dos manos suben la punta de la tabla con la eslinga X (en el marco de la ficha, sobre la
-    mesa), hasta que la punta sube `sube` derecha, la tabla se voltea, la cuerda sale o pasan `maximo` s."""
+    mesa), hasta que la punta sube `sube` sin girar más de `derecha` grados, la tabla se voltea, la
+    cuerda sale o pasan `maximo` s."""
     X = np.asarray(X, float)
     c = tabla(anfitrion)
-    manos = manos_de_la_tabla(X, 400.0)
+    manos = manos_de_la_tabla(X, 400.0, adentro)
     estado = {"frena": None, "suelta": None, "termina": "tiempo"}
 
     def frenar(i, x, cs):
         alto, _, gira = postura(cs[0].matriz)
-        if abs(gira) >= VOLTEA or (alto >= sube and abs(gira) <= GIRA_POCO):
+        if abs(gira) >= VOLTEA or (alto >= sube and abs(gira) <= derecha):
             estado["frena"] = i
             estado["termina"] = "volteada" if abs(gira) >= VOLTEA else "arriba"
             return True
@@ -161,7 +168,7 @@ def subir_la_tabla(X, anfitrion, sube: float = SUBE, maximo: float = MAXIMO, reg
         return False
 
     m = mover(X, [c], round(maximo * FPS), manos=manos, mesa=0.0, fuerza=FUERZA_SUBIR, registro=registro,
-              frenar=frenar, parar=parar)
+              frenar=frenar, parar=parar, arranca=ARRANCA)
     fallas = comprobar(m, [c], mesa=0.0)
     alto, inclina, gira = postura(m.matrices[0][-1])
     v0, v1 = abraza(X, np.eye(4), c.tab), abraza(m.X[-1], m.matrices[0][-1], c.tab)
@@ -188,7 +195,7 @@ def falla_de_la_eslinga(bien, mal, anfitrion) -> tuple[Usado, Usado]:
 
 def levantar_de_una_punta(bien, anfitrion) -> Usado:
     """Con una sola eslinga, las manos levantan la tabla: se inclina hasta colgar de esa punta."""
-    u = subir_la_tabla(bien, anfitrion, sube=SUBE_SOLA, maximo=MAXIMO_SOLA)
+    u = subir_la_tabla(bien, anfitrion, sube=SUBE_SOLA, maximo=MAXIMO_SOLA, derecha=VOLTEA, adentro=0.0)
     if u.medidas["inclina"] < INCLINA:
         u.fallas.append(f"con una sola eslinga, la tabla no se inclina ({u.medidas})")
     return u
@@ -209,9 +216,22 @@ def palo_de_arriba(cruz, empujes=(), largo: float | None = None) -> Cuerpo:
                   corre=[(0.0, 1.0, 0.0)], gira=[(0.0, 0.0, 1.0)], empujes=empujes, freno=0.05)
 
 
-def empujar(X, anfitrion, maximo: float = TOTAL_EMPUJE, registro=None) -> Usado:
+def tensos(X, cruz, tension: float) -> np.ndarray:
+    """Los largos de reposo de la cuerda de un amarre apretado: lo atado (lo que está junto a la madera,
+    cerca del cruce), más corto que como está, con esa tensión. El apretado de la ficha no la lleva."""
+    from .fisica.materiales import CUERDA_8MM
+    X = np.asarray(X, float)
+    L = np.linalg.norm(np.diff(X, axis=0), axis=1)
+    m = (X[1:] + X[:-1]) / 2
+    a_madera = np.minimum(np.hypot(m[:, 1], m[:, 2] - cruz.zt), np.hypot(m[:, 0], m[:, 2] - cruz.zb)) - cruz.radio
+    atado = (a_madera < ATADO_CERCA) & (np.hypot(m[:, 0], m[:, 1]) < ATADO_HASTA)
+    return L / (1.0 + tension * atado / CUERDA_8MM.EA)
+
+
+def empujar(X, anfitrion, tension: float = 0.0, maximo: float = TOTAL_EMPUJE, registro=None) -> Usado:
     """Una mano empuja de lado la punta del palo de arriba del amarre X (en el marco de la ficha), con
-    FUERZA_EMPUJE como mucho; después lo suelta."""
+    FUERZA_EMPUJE como mucho; después lo suelta. Lo atado va con esa `tension`: un amarre flojo, sin
+    ninguna."""
     from .anfitrion import Cruz
     X = np.asarray(X, float)
     cruz = Cruz(anfitrion)
@@ -224,7 +244,7 @@ def empujar(X, anfitrion, maximo: float = TOTAL_EMPUJE, registro=None) -> Usado:
     # Las dos puntas de la cuerda quedan donde están: el chicote del comienzo y el del final.
     manos = [Mano(np.arange(2), (0, 0, 1), 0.0, 1e4, 0.0), Mano(np.arange(n - 2, n), (0, 0, 1), 0.0, 1e4, 0.0)]
     m = mover(X, [c], round(maximo * FPS), manos=manos, quietos=[abajo], mesa=0.0, fuerza=FUERZA_CONTACTO,
-              eps_roce=EPS_ROCE, registro=registro)
+              eps_roce=EPS_ROCE, largos=tensos(X, cruz, tension), registro=registro, arranca=ARRANCA)
     fallas = comprobar(m, [c], [abajo], mesa=0.0)
     giros = [math.degrees(math.atan2(M[1, 0], M[0, 0])) for M in m.matrices[0]]
     corre = [float(M[1, 3]) for M in m.matrices[0]]
@@ -237,7 +257,7 @@ def empujar(X, anfitrion, maximo: float = TOTAL_EMPUJE, registro=None) -> Usado:
 
 def falla_del_amarre(bien, flojo, anfitrion) -> tuple[Usado, Usado]:
     """`empujar` con el amarre bien hecho y con el flojo: (bien, flojo)."""
-    ub, um = empujar(bien, anfitrion), empujar(flojo, anfitrion)
+    ub, um = empujar(bien, anfitrion, tension=TENSION_AMARRE), empujar(flojo, anfitrion)
     if ub.medidas["gira_max"] > BIEN_GIRA or ub.medidas["corre_max"] > BIEN_CORRE:
         ub.fallas.append(f"bien hecho, el palo se mueve con el empujón ({ub.medidas})")
     if um.medidas["gira_max"] < FLOJO_GIRA or um.medidas["corre_max"] < FLOJO_CORRE:
@@ -249,12 +269,21 @@ def falla_del_amarre(bien, flojo, anfitrion) -> tuple[Usado, Usado]:
 USOS = {"subir-la-tabla": falla_de_la_eslinga, "empujar": falla_del_amarre}
 
 
+def bien_hecho(spec, modelo) -> np.ndarray:
+    """La cuerda del nudo bien hecho, como se usa en su falla."""
+    from .animar import cuerda_visible, poses_atado
+    if spec.error.uso == "empujar" and modelo.apretado is not None:
+        return np.asarray(modelo.apretado.puntos, float)
+    pose = poses_atado(modelo)[-1]
+    return cuerda_visible(pose.X, pose.h, getattr(pose, "visible", None))[0]
+
+
 def falla(spec, modelo, terminado, visible=None) -> tuple[Usado, Usado]:
     """El uso del error de la especificación con cuerpos que se mueven: (bien, mal), con el nudo bien
-    hecho (la última pose del video) y con el terminado con el error (el último cuadro de su atado)."""
-    from .animar import cuerda_visible, poses_atado
-    bien = poses_atado(modelo)[-1]
-    X = cuerda_visible(bien.X, bien.h, getattr(bien, "visible", None))[0]
+    hecho (la última pose del video; en un amarre, el apretado de la ficha) y con el terminado con el
+    error (el último cuadro de su atado)."""
+    from .animar import cuerda_visible
+    X = bien_hecho(spec, modelo)
     mal = np.asarray(terminado, float)
     if visible is not None:
         mal = cuerda_visible(mal, float(np.linalg.norm(np.diff(mal, axis=0), axis=1).mean()), visible)[0]
