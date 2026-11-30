@@ -436,9 +436,10 @@ def _calidad(slugs) -> int:
         m = calidad(modelos[slug])
         # El video completo (T22b): la cámara de cada plano y el paso a paso al tiempo de la voz.
         from .montaje import calidad as calidad_completo
-        from .video import atar, errores
+        from .video import atar, errores, practica
         m["completo"] = calidad_completo(modelos[slug], atar(modelos[slug])[0],
-                                         errores=errores(modelos[slug], solo_guardado=True))
+                                         errores=errores(modelos[slug], solo_guardado=True),
+                                         practica=practica(modelos[slug], solo_guardado=True))
         (destino / f"{slug}.json").write_text(json.dumps(m, indent=1, ensure_ascii=False, default=float),
                                              encoding="utf-8")
         r, c = m["resaltado"], m["camara"]
