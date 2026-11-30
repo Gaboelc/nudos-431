@@ -291,6 +291,56 @@ def test_el_plano_de_la_eslinga_sube_por_la_cuerda_cuando_la_voz_lo_dice():
     assert ve("arriba", palo) and ve("arriba", palo - 10) and not ve("arriba", tabla)
 
 
+def test_al_subir_por_la_cuerda_la_mesa_no_tapa_los_as_de_guia():
+    # La mesa del amarre está detrás (y de −68 a 68): se ve por debajo de cada as de guía, o no se ve.
+    l = _lugar("cocina", 116.0)
+    cams = PL.tomas(l, None, 16 / 9)
+    y = lambda toma, p: MO._proyectar(cams[toma], np.array(p, float), (1920, 1080))[1]   # noqa: E731
+    alto_mesa = max([o.datos["en"][2] + o.datos.get("alto", 9.0) for o in l.objetos
+                     if o.nombre in ("olla-1", "olla-2", "taza-1")] + [120.0])   # la olla grande, unos 26 d
+    for toma, z in (("atras", 116 + 16 - 4), ("arriba", 176 - 12)):
+        for x in (-98.0, 0.0, 98.0):
+            for yy in (-58.0, 58.0):
+                assert y(toma, (x, yy, alto_mesa)) > y(toma, (54.0, 235.0, z)), toma
+    # Arriba, la mesa ya está fuera del cuadro: detrás de la cuerda que sube no hay nada.
+    assert min(y("arriba", (x, yy, alto_mesa)) for x in (-98.0, 0.0, 98.0) for yy in (-58.0, 58.0)) > 1080
+
+
+def test_en_la_carga_el_amarre_es_lo_mas_grande_y_su_pata_no_tapa_las_ollas():
+    l = U.lugar("cocina")
+    cams = PL.tomas(l, None, 16 / 9)
+    cam = cams["carga"]
+    dist = lambda p, c=cam: float(np.linalg.norm(np.subtract(p, c["pos"])))   # noqa: E731
+    juntas = [(x, y, z) for x in (-69.0, 69.0) for y in (-44.0, 44.0) for z in (87.5, 60.0)]
+    primera, segunda = sorted(juntas, key=dist)[:2]
+    assert primera == (-69.0, 44.0, 87.5)
+    otra = min((j for j in juntas if j[:2] != primera[:2]), key=dist)
+    assert dist(otra) > 1.7 * dist(primera)
+    u = lambda p: MO._proyectar(cam, np.array(p, float), (1920, 1080))   # noqa: E731
+    assert 0 < u(primera)[0] < 1920 and 0 < u(primera)[1] < 1080
+    # La pata (radio 2,5) y cada cosa, en el ancho del cuadro: no se cruzan.
+    k = 1080 / 2 / np.tan(np.radians(cam["fov"]) / 2)
+    pata, rp = u((-69.0, 44.0, 98.0))[0], 2.5 * k / dist((-69.0, 44.0, 98.0))
+    for n in ("olla-1", "olla-2", "taza-1"):
+        o = l.objeto(n)
+        p = np.add(o.datos["en"], [0, 0, 5.0])
+        assert 0 < u(p)[1] < 1080 and abs(u(p)[0] - pata) > rp + o.datos["r"] * k / dist(p), n
+
+
+def test_la_junta_cargada_se_ve_por_debajo_de_las_tablas_y_entera():
+    cams = PL.tomas(U.lugar("cocina"), None, 16 / 9)
+    for toma in ("debajo", "debajo-cerca"):
+        c = cams[toma]
+        # La cámara está más abajo que el tablero (z = 92) y del lado de afuera del travesaño (y = 49).
+        assert c["pos"][2] < 90 and c["pos"][1] > 90
+        # Y mira casi de lado: desde más abajo, las tablas llenan el cuadro y cortan el amarre.
+        baja = (c["target"][2] - c["pos"][2]) / np.hypot(*np.subtract(c["target"], c["pos"])[:2])
+        assert 0 < np.degrees(np.arctan(baja)) < 12
+        ys = [MO._proyectar(c, np.array([-69.0, 47.0, z]), (1920, 1080)) for z in (74.0, 100.0)]
+        assert all(0.1 * 1920 < x < 0.9 * 1920 and 0.05 * 1080 < y < 0.95 * 1080 for x, y in ys)
+        assert abs(ys[0][1] - ys[1][1]) > 0.45 * 1080      # el amarre (unos 26 d) llena la mitad del alto
+
+
 def test_la_repisa_se_ve_por_su_punta_derecha():
     # En la izquierda va la misma eslinga girada media vuelta: ahí el firme sube por detrás.
     for nombre in ("repisa-cerca", "delante", "adentro", "atras", "arriba", "punta"):

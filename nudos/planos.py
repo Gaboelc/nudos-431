@@ -452,10 +452,10 @@ TOMAS = {
         "costado": {"mira": (-8.0, 0.0, 44.0), "pos": (-205.0, 215.0, 118.0), "alto": 1.7},
         "mesa": {"mira": (90.0, 0.0, 40.0), "pos": (-160.0, -619.0, 302.0), "alto": 1.5},
         # Con el sol detrás y por la esquina de la pata 3, entre la mesa y la repisa (y = 235).
-        "carga": {"mira": (-34.0, 12.0, 96.0), "pos": (-146.0, 152.0, 128.0), "alto": 1.6},
-        "debajo": {"mira": (-67.0, 42.0, 86.0), "pos": (-118.0, 112.0, 58.0), "alto": 1.25},
-        "debajo-cerca": {"mira": (-67.0, 42.0, 88.0), "pos": (-110.0, 100.0, 62.0), "alto": 1.25},
-        "esquina": {"mira": (-55.0, 30.0, 92.0), "pos": (-140.0, 138.0, 124.0), "alto": 1.3},
+        "carga": {"mira": (-47.0, 24.0, 91.0), "pos": (-91.0, 115.0, 104.0), "alto": 1.6},
+        "debajo": {"mira": (-62.0, 46.0, 88.0), "pos": (-90.0, 110.0, 77.0), "alto": 1.4},
+        "debajo-cerca": {"mira": (-63.0, 46.0, 88.0), "pos": (-88.0, 103.0, 79.0), "alto": 1.4},
+        "esquina": {"mira": (-46.0, 24.0, 91.0), "pos": (-102.0, 124.0, 108.0), "alto": 1.3},
         "cocina": {"mira": (-6.0, 24.0, 66.0), "pos": (-325.0, 275.0, 168.0), "alto": 1.6},
         # La repisa: en la punta derecha, donde el firme sube por delante (−y) y el chicote por detrás.
         # `tabla`: desde el centro de la tabla colgada, que T22c baja a 48 cm del palo; `palo`, desde el suyo.
@@ -463,8 +463,8 @@ TOMAS = {
         "repisa-cerca": {"tabla": (30.0, 0.0, 18.0), "pos": (95.0, -125.0, 26.0), "alto": 1.9},
         "delante": {"tabla": (52.0, 0.0, 9.0), "pos": (70.0, -68.0, 22.0), "alto": 1.25},
         "adentro": {"tabla": (54.0, 0.0, 9.0), "pos": (-14.0, -6.0, 24.0), "alto": 1.25},
-        "atras": {"tabla": (52.0, 0.0, 10.0), "pos": (66.0, 68.0, 22.0), "alto": 1.25},
-        "arriba": {"palo": (54.0, 0.0, -8.0), "pos": (104.0, 66.0, -2.0), "alto": 1.25},
+        "atras": {"tabla": (52.0, 0.0, 10.0), "pos": (66.0, 70.0, 3.0), "alto": 1.25},
+        "arriba": {"palo": (54.0, 0.0, -9.0), "pos": (100.0, 70.0, -31.0), "alto": 1.25},
         "punta": {"tabla": (53.0, 0.0, 12.0), "pos": (108.0, -42.0, 22.0), "alto": 1.25},
         "repisa-media": {"tabla": (4.0, 0.0, 16.0), "pos": (42.0, -165.0, 30.0), "alto": 2.4},
         "cocina-repisa": {"tabla": (0.0, -20.0, 2.0), "pos": (-120.0, -340.0, 62.0), "alto": 1.6},

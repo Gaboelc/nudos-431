@@ -13,7 +13,7 @@ No eligió «más tiempo a velocidad real» ni una duración mínima: la escena 
 ## Estado
 
 El diseño está aprobado (29 nov, con las siete recomendaciones: «Sí a todo y me encantó la idea del viento, quiero meterle esfuerzo a eso en el motor, que quede muy bien»), y el código está en la rama `claude/mas-presencia-codigo`, sin integrar. No se dibujó ni se generó nada: ni motor, ni Blender, ni voz.
-- **Hecho:** el formato v1.16 (la voz por ideas), `video.aplicacion` de los tres pilotos con el texto aprobado, los planos de «En la práctica» y los del reel (`nudos/planos.py`), el crujido de la cuerda en lo que va a velocidad real, la huella de `video.practica` con solo la escena y el diseño de la página de escucha. El viento es de su propia tarea (`tasks/t/viento.md`).
+- **Hecho:** el formato v1.16 (la voz por ideas), `video.aplicacion` de los tres pilotos con el texto aprobado, los planos de «En la práctica» y los del reel (`nudos/planos.py`), el crujido de la cuerda en lo que va a velocidad real, la huella de `video.practica` con solo la escena, y la página de escucha de lo que se apoya (`revision/apoyo/`, en el worktree), que espera a que Gabriel elija. El viento es de su propia tarea (`tasks/t/viento.md`).
 - **Lo que queda marcado como pendiente en el video,** hasta que el motor lo tenga: en el as de guía, los planos del nudo en el viento y de lejos; en el amarre, la carga, la junta cargada y de lejos; la repisa entera va con su hueco. Se arman solos en cuanto estén los cuadros.
 - **No se integra solo:** `nudos/spec.py` está en la huella de los modelos, así que los 36 se vuelven a construir. Entra junto con T21e, el viento y el amarre flojo.
 
@@ -21,7 +21,7 @@ El diseño está aprobado (29 nov, con las siete recomendaciones: «Sí a todo y
 
 - La voz de la eslinga ya dice lo que Gabriel decidió el 29 nov con T21e («se unen con un as de guía. De ahí, la cuerda sube al palo»): es lo único que cambió del texto aprobado.
 - Los textos de los errores de la eslinga (con una sola, la tabla «Se inclinó»; `lejos` sale de `otros`) los cambia T21e. La v1.16 es una sola: aquí va lo de `Video` y `Aplicacion`, y T21e pone lo del error y los `otros` en su rama; al integrar se juntan.
-- El código espera del motor, con estos nombres: en el as de guía, la fase «viento», con la cuerda que se mueve y 15 s o más; en la mesa, la fase «ollas» de 3 s o más (hoy 1,5); en la repisa, las fases «colgada», «taza-2», «taza-3» y «olla-3». Está también en la nota `practica-lo-que-lee-el-codigo.md` de la carpeta compartida.
+- El código espera del motor, con estos nombres: en el as de guía, la fase «viento», con la cuerda que se mueve y 15 s o más; en la mesa, la fase «ollas» de 3 s o más (hoy 1,5); en la repisa, las fases «colgada», «taza-2», «taza-3» y «olla-3». Lo entero está en «Lo que el código espera del motor».
 - Los encuadres se eligieron con un dibujo de líneas en el procesador (la cuerda, los palos, la lona), no con Blender: al dibujar la previa, míralos primero en unos cuadros clave. Si hay que corregir una toma, va en `planos.TOMAS`: no vuelve a atar nada.
 - Los 33 se escriben después, por tandas, con «La regla para los 36».
 
@@ -30,13 +30,13 @@ El diseño está aprobado (29 nov, con las siete recomendaciones: «Sí a todo y
 1. Integrar la rama, con T21e, el viento y el amarre flojo.
 2. La voz (T23): 17 locuciones, 14 nuevas.
 3. Los cuadros del motor: el viento (`tasks/t/viento.md`), las ollas y la repisa (`tasks/t/t21e.md`). De la utilería (T22c): la olla grande, la tabla más abajo y `LUGAR_DE` de la eslinga.
-4. La página de escucha de los dos sonidos: hacerla (está diseñada en «Los dos sonidos») y que Gabriel elija.
+4. Los dos sonidos. El de lo que se apoya: la página está hecha; cuando Gabriel elija, el montaje lo pone en el cuadro en que cada cosa llega. El del viento en la lona: su página espera al viento del motor.
 5. La previa de los tres pilotos, en la corrida que junta todo lo que vuelve a dibujar «En la práctica» (`tasks/t/t22b.md`).
-6. Los 33 textos por ideas, por tandas, y sus planos al diseñar cada lugar.
+6. Los 33 textos por ideas, por tandas, y sus planos al diseñar cada lugar. La primera tanda es lo que sigue, como borrador en este archivo: el ballestrinque, la vuelta de escota, la cabeza de turco y los ocho libres de una cuerda.
 
 ## Qué espera a Gabriel
 
-- Elegir por oído los dos sonidos, cuando esté la página.
+- Elegir por oído el sonido de lo que se apoya, en `revision/apoyo/index.html`: el número, o «ninguno».
 - Revisar los 33 textos por tandas.
 
 Las siete preguntas del diseño, contestadas el 29 nov («Sí a todo»), están en `docs/decisiones.md` («Más presencia, en los 36 nudos»).
@@ -45,9 +45,22 @@ Las siete preguntas del diseño, contestadas el 29 nov («Sí a todo»), están 
 
 - **El formato y el guion:** `nudos/spec.py` (`IDEAS`, `Idea`, `_voz_aplicacion`), `nudos/guion.py` (`partes`, `idea`, `reel`, `lleva_por_que`, `problemas`, `MARGEN_IDEA`, `MARGEN_REEL`), `docs/formato-spec.md` («La voz de «En la práctica»») y `specs/<slug>.yaml`.
 - **Los planos:** `nudos/planos.py` (`PLANOS`, `REEL`, `TOMAS`, `horario`, `metas`, `cuadros`, `para_oir`). `nudos/montaje.py` los pone en el video y en el reel (`_planos_practica`, `_aplicacion_reel`), y `nudos/armado.py` les pone el sonido (`pista`).
-- **Las pruebas:** `tests/test_planos.py`, `tests/test_guion.py` y `tests/test_montaje.py`. Ninguna usa el motor, Blender ni la voz.
-- `python -m nudos guion <slug> [--oir]` y `python -m nudos calidad <slug>`, que mide también la cámara de «En la práctica» si sus cuadros están guardados.
+- **El sonido de lo que se apoya:** `nudos/apoyo.py` (`MANERAS`, `apoyar`, `prueba_apoyo`).
+- **Las pruebas:** `tests/test_planos.py`, `tests/test_guion.py`, `tests/test_montaje.py` y `tests/test_apoyo.py`. Ninguna usa el motor, Blender ni la voz.
+- `python -m nudos guion <slug> [--oir]` y `python -m nudos calidad <slug>`, que mide también la cámara de «En la práctica» si sus cuadros están guardados. `python -m nudos prueba-apoyo` arma la página de escucha (medio minuto, sin la tarjeta; con `NUDOS_ENTRADAS`, la voz de una frase que ya está en el caché).
+- **Para mirar los encuadres sin Blender:** `revision/encuadres/` del worktree tiene los del amarre y la eslinga, en líneas.
 - Las previas del 29 nov, en `D:\nudos\previas\29-nov\`. Los cuadros del motor, en `D:\nudos\cuadros\<slug>\practica\`.
+
+**Lo que el código espera del motor** (para T21e, el viento y T22c). Si un nombre cambia, se cambia en `planos.PLANOS`:
+- **Las fases** (`ap["fases"]`; en la mesa, también `medidas["pasos_amarre"]`):
+  - as de guía: «rodear el tronco», «paso 2» a «paso 7», «tensar la cumbrera», «colocar el toldo», «tensar el toldo», «quitar el apoyo» y «viento»;
+  - mesa: «la otra pata», «parar el costado», de «el otro costado» a «tablero» (seguidas) y «ollas»; y los pasos 2 a 7 y «apretar» del amarre;
+  - repisa: «colgada», «taza-2», «taza-3» y «olla-3» (seguidas: de «taza-2» a «olla-3» va a velocidad real).
+- **Cuándo un plano deja de estar pendiente** (`planos.falta`): el viento, cuando la cuerda (`X`) se mueve más de 0,05 d en la fase «viento» y la fase dura lo que sus tres planos (unos 13 s; con 15 alcanza); las ollas, cuando la fase «ollas» dura 3 s o más.
+- **El sonido:** en lo que va a velocidad real, el foley oye `X` (en la mesa y la repisa, en el marco de la ficha, con la matriz de `juntas[0]`). Si el viento mueve la cuerda sobre sí misma, cruje solo.
+- **La huella de `video.practica`** lleva `ap.escena` en vez de toda la aplicación (una línea de `nudos/video.py`). T21e toca esa función para buscar `nudos/repisa.py`: no chocan, pero son líneas vecinas.
+- **`nudos/spec.py`:** solo `_CAMPOS_APLICACION` (debajo, `IDEAS`), `Idea`, `Aplicacion`, `_video` y `_voz_aplicacion`, como en el reparto de T21e (G). La v1.16 de `docs/formato-spec.md` ya tiene su entrada: T21e le agrega lo suyo.
+- **Para T22c:** las tomas de la repisa siguen a `tabla-repisa` (su `centro`) y a `palo-repisa`, así que bajar la tabla no las rompe. Faltan `LUGAR_DE["eslinga-de-andamio"] = "cocina"` y la olla grande; en el plano de la carga, su lugar se ve bien hacia el medio de la mesa y la pata 4 (en la página va en (−2, −34)). De la mesa no hace falta quitar nada en la escena de la repisa: la cámara sube más abajo que el palo, y la mesa queda fuera del cuadro.
 
 **Las huellas que cambian al integrar:**
 
@@ -58,7 +71,7 @@ Las siete preguntas del diseño, contestadas el 29 nov («Sí a todo»), están 
 | «En la práctica» | Lleva la del atado, y además pasa a llevar solo la escena | El as de guía (51 min) y la mesa (8). Desde ahí, un cambio de texto ya no la vuelve a atar |
 | Los cuadros dibujados de «En la práctica» | Su huella y la cámara de los planos | El capítulo entero de los tres pilotos y la aplicación del reel |
 
-`nudos/planos.py`, `nudos/montaje.py`, `nudos/guion.py` y `nudos/armado.py` no están en ninguna de esas huellas: corregir un plano o una toma solo vuelve a dibujar los cuadros que cambian.
+`nudos/planos.py`, `nudos/montaje.py`, `nudos/guion.py`, `nudos/armado.py` y `nudos/apoyo.py` no están en ninguna de esas huellas: corregir un plano o una toma solo vuelve a dibujar los cuadros que cambian.
 
 ## Diseño
 
@@ -125,8 +138,8 @@ La primera frase y el cierre son los que ya estaban aprobados, sin cambios. Es u
 | 2. Por qué | 12,1–22,3 | La misma junta, de frente al hueco entre los palos. Con «y los ahorcados» empiezan los ahorcados; con «Con los palos apretados», el cierre y el apretado. | Los ahorcados (pasos 4 y 5), a 3 veces; el cierre y el apretado, a 2,5 |
 | 3. El costado | 22,3–27,5 | De medio plano: se ata la otra pata y el costado se para. Es la primera vez que los amarres cargan. Empieza «Los dos costados se amarran». | La otra pata, al doble; pararse, a 1 vez |
 | 4. La mesa | 27,5–34,6 | La mesa entera, como hoy: el otro costado, los travesaños cortos y el tablero. «Encima va el tablero» se dice cuando llega el tablero. | 5 veces, como hoy |
-| 5. La carga | 34,6–42,4 | A la altura del tablero, con el amarre de una esquina en primer plano: las ollas bajan una tras otra y se apoyan. | A 1 vez |
-| 6. La junta cargada | 42,4–44,9 | Por debajo del tablero: el travesaño, la pata y su amarre, con la carga encima, quietos. Sin voz. | Quieto: solo se mueve la cámara |
+| 5. La carga | 34,6–42,4 | A la altura del tablero, con el amarre de una esquina en primer plano, a la derecha: las ollas bajan una tras otra a su lado y se apoyan. | A 1 vez |
+| 6. La junta cargada | 42,4–44,9 | Casi de lado, apenas por debajo del tablero: el amarre llena la mitad del alto, con el travesaño que carga las tablas y la pata, quietos. Sin voz. | Quieto: solo se mueve la cámara |
 | 7. De lejos | 44,9–53,7 | La cámara se aleja desde la junta hasta la mesa en el campamento. | Quieto: solo se mueve la cámara |
 
 **Con lo guardado** salen los planos 1 a 4: las fases de cada paso están en `medidas.pasos_amarre`. **Cuadros nuevos:** el 5, el 6 y el 7.
@@ -184,19 +197,20 @@ Los tiempos salen de las voces estimadas; con las de verdad, el horario se corre
 
 ### Los dos sonidos: la página de escucha
 
-Solo el diseño y los candidatos: no se hizo ni se generó nada. Los dos se sintetizan en el procesador con numpy y scipy, sin grabaciones, sin descargas y sin la tarjeta, con las piezas de `nudos/audio.py` y `nudos/foley.py`, y con semilla fija.
+Los dos se sintetizan en el procesador con numpy y scipy, sin grabaciones, sin descargas y sin la tarjeta, con las piezas de `nudos/audio.py` y `nudos/foley.py`, y con semilla fija. La de lo que se apoya está hecha; la del viento en la lona, diseñada.
 
-**La página:** `build/sonido/practica/index.html`, con una orden nueva (`prueba-practica-sonido`). Los candidatos van sin nombre (1, 2, 3…), como cuando Gabriel eligió a ciegas, cada uno en tres pistas: solo, con la música del nudo, y con la música y una locución que ya está en el caché, al nivel de la mezcla de verdad (`mezcla.pista`). Abajo, una casilla para decir «ninguno». La clave de cuál es cuál va en un archivo aparte.
+**La página** (`python -m nudos prueba-apoyo`, en `revision/apoyo/`): un solo archivo, con todo adentro. Los cuatro sonidos van sin nombre y en otro orden (`clave.json` dice cuál es cuál), como cuando Gabriel eligió a ciegas. Cada uno lleva un botón por tamaño (la olla de 40 cm, la de 20 y la taza), y la mesa y la repisa con la música del nudo y con la voz encima. La escena es un dibujo de líneas con la cámara del plano, y cada cosa suena cuando le faltan 0,3 d por bajar. La voz es una frase que ya estaba en el caché. La música y la voz van a su nivel de verdad, y las escenas, todas a la misma ganancia: si se nivelaran una por una, sin voz todo sonaría más fuerte que en el video.
 
 **1. Lo que se apoya** (las ollas y las tazas en la madera).
 - **Cuándo suena:** en el cuadro en que cada cosa llega a su lugar, que sale de `movimientos` (la altura deja de bajar). El montaje lo pone como un evento `apoya`, con su lugar en el cuadro y su tamaño: la olla de 40 cm, la de 20 y la taza.
 - **Cómo se hace:** un golpe corto de ruido (de 2 a 5 ms) que excita unos resonadores (`audio._resonador`), cada uno con su nota y lo que tarda en apagarse. Más grande, más grave y más largo.
-- **Nivel:** unos −18 dBFS la olla grande, −21 la mediana y −26 la taza, en el bus del foley, que ya baja con la voz.
+- **Nivel:** −14 dBFS la olla grande, −16 la mediana y −18,5 la taza. Con los del diseño (−18, −21 y −26), la taza quedaba 13 dB por debajo de la música y casi no se oía. Con estos, las ollas quedan parejas con la música en el golpe, y la taza, 6 dB más abajo; bajo la voz, la música baja y el golpe queda de 10 a 18 dB por encima de ella.
 - **Los candidatos:**
   1. **Madera.** Solo el palo que recibe el golpe: 170 a 240 Hz de cuerpo y 400 a 900 de madera, apagado en unos 60 ms. Es el «tac» de la cuerda, más grande. Nada metálico.
   2. **Madera y peltre.** El 1, con tres notas del peltre (620, 1480 y 2350 Hz) 12 dB más abajo y apagadas en 70 ms: se oye de qué es la olla, sin que timbre.
   3. **En dos toques.** El 2, con un segundo golpe más suave (−10 dB) de 60 a 90 ms después: primero se apoya un borde y después el otro.
-  4. **El golpe aprobado, más bajo.** El golpe del cierre (`audio.golpe`), más corto y 9 dB más abajo.
+  4. **El golpe aprobado, más bajo.** El golpe del cierre (`audio.golpe`), más corto, con la nota según el tamaño y 3 dB por debajo de los otros.
+  - Medido: lo agudo (de 1,2 kHz para arriba) se apaga en menos de 0,16 s en todos, y cada sonido entero, en menos de 0,45.
   - No va ninguno que timbre: lo metálico largo se parece a una campana, y Gabriel no las quiere al empezar el video («Voz y sonido», 26 nov).
 - **Recomiendo el 3:** es el que más dice que la cosa pesa.
 
