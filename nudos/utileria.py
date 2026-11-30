@@ -1272,7 +1272,11 @@ def anillo_pasa(ap: dict, k: int) -> float:
 def prusiks_cuadro(ap: dict, k: int, X: np.ndarray, cumbrera: tuple) -> list[tuple]:
     """Las cuerdas de cordino de los prusiks de las esquinas de la cumbrera en el cuadro k: [(nombre, cuerdas)].
     El de A va en su nodo de la cuerda del motor y el de B, en el suyo de la cumbrera (`cumbrera`: su polilínea
-    y su punto). El anillo cuelga hasta que la esquina de la lona llega a la cumbrera (`anillo_pasa`)."""
+    y su punto). El anillo cuelga hasta que la esquina de la lona llega a la cumbrera (`anillo_pasa`). Los dos
+    aparecen con el corte al toldo: antes, el anillo colgaba delante del nudo mientras se ataba y se tensaba
+    (Gabriel, 30 nov: «Sí a las tres»)."""
+    if k < ap["fases"].get("colocar el toldo", [0])[0]:
+        return []
     tela = (ap.get("deformables") or {}).get("toldo")
     h = float(np.mean(np.linalg.norm(np.diff(X, axis=0), axis=1)))
     a = (ap.get("prusiks") or {}).get("a")
@@ -1282,7 +1286,7 @@ def prusiks_cuadro(ap: dict, k: int, X: np.ndarray, cumbrera: tuple) -> list[tup
     for j, C, i, esquina, hacia_x in ((0, X, a, (0.0, 0.0), 1.0), (2, *cumbrera, (1.0, 1.0), -1.0)):
         ojal_ = None
         if tela is not None and pasa > 0.0:
-            P, uv = np.asarray(tela["pos"][k], float), np.asarray(tela["uv"], float)
+            P, uv = lona_en(ap, k), np.asarray(tela["uv"], float)
             G, N = ojal_de(P, tela["ojales"][j])
             ou = uv[tela["ojales"][j][0]]
             ojal_ = {"pos": G, "nor": N, "borde": lambda lado, P=P, uv=uv, ou=ou, esquina=esquina:
@@ -1477,6 +1481,48 @@ def ojal_de(P: np.ndarray, indices) -> tuple[np.ndarray, np.ndarray]:
     return P[v], nor / max(np.linalg.norm(nor), 1e-12)
 
 
+BORDE_LISO = 8                # celdas desde el ojal de una esquina: hasta ahí se endereza la franja del borde
+
+
+def lona_en(ap: dict, k: int) -> np.ndarray:
+    """La lona en el cuadro k, como se dibuja: la del motor, con sus cuatro puntitas (lo que queda más allá del
+    ojal de cada esquina) derechas. En el motor, el anillo y las cuerdas tiran solo del vértice del ojal, y la
+    puntita, que nada sostiene, se para: el suavizado del render apartaba la tela del ojal hasta 1,5 d, y el aro
+    se veía suelto (Gabriel, 30 nov: «Sí a las tres»). Aquí sigue el plano de la tela hacia afuera, y la franja
+    del borde, que se paraba con ella, se endereza de a poco."""
+    tela = ap["deformables"]["toldo"]
+    P = np.array(tela["pos"][k], float)
+    n = int(round(math.sqrt(len(P))))
+    if n * n != len(P) or n < 2 * BORDE_LISO:
+        return P
+    G = P.reshape(n, n, 3)                           # G[j, i]: i a lo largo de u, j a lo largo de v
+    uv = np.asarray(tela["uv"], float).reshape(n, n, 2)
+    b = float(uv[1, 1, 0]) * _lado_de(tela)          # d: del ojal a cada borde
+    for ci, cj in ((0, 0), (n - 1, 0), (n - 1, n - 1), (0, n - 1)):
+        si, sj = (1 if ci == 0 else -1), (1 if cj == 0 else -1)
+
+        def p(i, j, ci=ci, cj=cj, si=si, sj=sj):
+            return cj + sj * j, ci + si * i
+        v = G[p(1, 1)]
+        r = _unitario(G[p(2, 2)] - v)                # hacia adentro, por la diagonal (en dos esquinas, la cumbrera)
+        u, w = _unitario(G[p(2, 1)] - v), _unitario(G[p(1, 2)] - v)
+        # Los dos bordes, por su segunda fila hacia afuera; cada vez menos, hasta BORDE_LISO celdas.
+        for a in range(2, BORDE_LISO + 1):
+            f = 1.0 - _suave((a - 1) / BORDE_LISO)
+            for x, y, z in ((p(a, 0), p(a, 1), p(a, 2)), (p(0, a), p(1, a), p(2, a))):
+                G[x] += f * (G[y] + b * _unitario(G[y] - G[z]) - G[x])
+        G[p(1, 0)] = v + b * (u - math.sqrt(2) * r)
+        G[p(0, 1)] = v + b * (w - math.sqrt(2) * r)
+        G[p(0, 0)] = v - b * math.sqrt(2) * r
+    return P
+
+
+def _lado_de(tela: dict) -> float:
+    """El lado de la lona (d), por lo que mide el ojal de una esquina a su borde (OJAL_BORDE)."""
+    u = np.asarray(tela["uv"], float)[tela["ojales"][0][0]]
+    return OJAL_BORDE / float(min(u[0], 1 - u[0]))
+
+
 def cuadros_clave(ap: dict) -> list[tuple[int, str, str]]:
     """Los cuadros de la página de prueba de la aplicación: (cuadro, toma, título), al final de cada
     fase que se ve, y uno a la mitad de «colocar el toldo» y del viento."""
@@ -1512,7 +1558,7 @@ def cuadros_clave(ap: dict) -> list[tuple[int, str, str]]:
              (f["paso 4"][1], "nudo", "El paso 4"),
              (f["paso 7"][1], "nudo", "El as de guía atado"),
              (f["tensar la cumbrera"][1], "cumbrera", "La cumbrera tensa"),
-             (f["tensar la cumbrera"][1], "prusik", "El anillo cuelga del prusik, a 25 cm de la esquina"),
+             (f["colocar el toldo"][0], "prusik", "El anillo cuelga del prusik, a 25 cm de la esquina"),
              ((f["colocar el toldo"][0] + f["colocar el toldo"][1]) // 2, "toldo", "Se coloca el toldo"),
              (f["tensar el toldo"][1], "toldo", "El toldo tenso"),
              (f["tensar el toldo"][1], "nudo", "El nudo aguanta el toldo"),
@@ -1668,7 +1714,7 @@ def preparar_cuadros(l: Lugar, ap: dict, cuadros, carpeta: Path) -> dict:
             cuerdas += _mallas_prusik(nombre, cordino, carpeta, f"-{k:05d}")
         trabajo = {"k": k, "toma": toma, "titulo": titulo, "cuerdas": cuerdas}
         if tela is not None:
-            Pk = tela["pos"][k].astype(float)
+            Pk = lona_en(ap, k)
             r_pos = carpeta / f"toldo-{k:05d}.npy"
             np.save(r_pos, Pk.astype(np.float32))
             ojales = [ojal_de(Pk, ind) for ind in tela["ojales"]]
