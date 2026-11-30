@@ -13,7 +13,7 @@ Ninguna entra al proyecto con la prueba: lo que se baja va en D:, en entornos ap
 - **El color y el ambiente están programados,** en la rama `claude/color-y-ambiente` (ada207c, sobre `claude/mas-presencia-codigo`, 1a6ce35), con sus pruebas, sin integrar. Falta que Gabriel los vea y oiga en la próxima previa.
 - **Las tres del viento** (libuipc, Newton con Warp y OpenSimplex) están bajadas en `D:\nudos\viento\paquetes` desde el 30 nov: 13 archivos, 232,8 MB, con la huella de PyPI comprobada. Gabriel: «apruebo la descarga de las 3 librerias». De libuipc no se bajó `huggingface_hub`, que solo usa en `uipc/assets` y en sus medidas de velocidad.
 - **Los materiales y el pasto: aprobados, programados y vistos en Blender** (30 nov). Gabriel: «Sí a las tres», y alrededor de las juntas, «El más suave». Entran el pasto y las hojas, con las fotos, y la tabla; quedan afuera la corteza, la tierra removida, las piedras, el latón y el peltre. El código está en `claude/campamento-y-materiales` (4412444), listo para entrar a `claude/integracion`. La página: `D:\nudos\librerias\paginas\materiales-codigo.html`.
-- **La mejora 19, medida** (30 nov): un cuadro de 4K por fases, en la última sección. Propone seis ahorros que no cambian la imagen; no hay código.
+- **La mejora 19, medida, y sus seis ahorros, programados y comprobados en Blender** (30 nov): en `claude/render-rapido` (acabce5), sin integrar. La previa del as de guía pasa de 1 h 44 a unos 25 min. Las dos últimas secciones.
 
 Lo que decidió Gabriel el 30 nov, y quién prueba cada cosa:
 
@@ -355,3 +355,48 @@ Con el código de `main` (a5b960e), sin cambiarlo, y las piezas de `D:\nudos\cua
 El estudio casi no baja (de 2,33 a 2,0 s); «En la práctica», de 4,2 a 1,45. Las cuentas viejas (3,4 s por cuadro y 14 días con los reels) salían de 8 mil cuadros por video: con más presencia son 11 mil.
 
 **Recomendación:** A, B y C primero, porque solo tocan `nudos/armado.py` y no cambian ninguna huella: entran en cualquier momento, también antes de la previa, y A evita los 175 GB. D, E y F cambian la huella de todos los cuadros: antes de la próxima previa, que igual los dibuja de nuevo, o nunca. La 20 (el color antes de 8 bits) se cruza con D: si los cuadros pasan a EXR de media precisión (0,04 s en escribir, 50 MB), D sobra; que se decidan juntas.
+
+## Los seis ahorros, programados (30 nov)
+
+Gabriel: «Se programan a A, B, C, D, E y E» (la segunda E es la F). **Rama `claude/render-rapido`** (sobre `main` 3bf1579): ee55587 (A), e5cdb62 (B), 1024577 (C), 0c3ff4b (D, E y F), 359a1eb, 9c7ae3d, 502d7e7 y acabce5. Archivos: `nudos/armado.py`, `render/blender/seguidos.py` (nuevo), `render/blender/video.py`, `render/blender/utileria.py`, `nudos/tarjetas.py`, una lista de `nudos/video.py`, `docs/comandos.md`, `tests/test_armado.py` (nuevo) y una línea de dos pruebas.
+
+- **A.** Las mallas de «En la práctica» se preparan por tandas de 8 cuadros en todos los procesos del video, mientras Blender dibuja (`armado._dibujar_practica`). A lo más hay 48 cuadros sin dibujar por Blender, unos 4 GB, y cada tanda se borra al dibujarla: los 175 GB ya no existen. **Corrección:** dije que A solo tocaba `armado.py`; también toca `render/blender/utileria.py`, porque Blender tiene que esperar las tandas.
+- **B.** Dos Blender a la vez que se reparten los cuadros por tandas (`armado.cuantos_blender`): en «En la práctica» y, en la previa, en todo, si caben en la memoria de la tarjeta y hay 64 cuadros o más. `NUDOS_BLENDERS` dice cuántos. Si uno se cae, el otro sigue y lo que le faltaba se vuelve a dibujar una vez, con uno solo; si no dibujó ninguno, no se insiste. Cada cuadro se escribe con otro nombre y se renombra.
+- **C.** Edge dibuja las tarjetas mientras Blender empieza, si todavía no hay tramos (en 4K con tramos hechos, antes, como hoy). x264 va codificando por una tubería los tramos que ya están, con menos prioridad. Con un hilo da el mismo archivo, byte por byte, que uniendo los tramos; con varios, x264 tampoco repite consigo mismo.
+- **D, E y F,** en `seguidos.py`: los cuadros en TIFF sin comprimir, la malla que solo mueve sus vértices si tiene las mismas caras, y un solo render animado. Si algo falla en medio del render, Blender se cierra: se traga las fallas de sus `handlers` y seguiría con la escena del cuadro anterior.
+- **`escena.py` y `aspecto.py` no se tocaron:** las fichas no se mueven y la referencia no se repite. **Huellas iguales:** `codigo_atar` c5136b35a48689c9, `codigo_practica` 7a957d68bd73fa3d, la del toldo 09a2cbea37e93424 y `CODIGO_FALLAS` 3b1c37d3397fcb26. Cambian, como se esperaba, las de los cuadros: `CODIGO_RENDER` (784847186008a486) y `armado.CODIGO_PRACTICA` (a03ef79245d70074). Une sin conflictos con `main` y con `claude/viento-chicote`.
+
+**La imagen, contra `main`** (166 cuadros en la previa, de los tres pilotos: el paso a paso, los errores, las fallas con cuerpos, la mesa al sol, el toldo, las cuerdas que aparecen, las juntas y la repisa; y 60 en 4K). EEVEE no repite, así que se compara con lo que difieren dos corridas de `main`:
+
+| | `main` contra la rama | `main` contra `main` |
+|---|---|---|
+| Estudio, previa / 4K | 0,18 / 0,07 % | 0,19 / 0,07 % |
+| Mesa al sol, previa / 4K | 0,38 / 0,43 % | 0,46 / 0,42 % |
+| Toldo en el viento, previa / 4K | 0,28 / 0,08 % | 0,32 / 0,08 % |
+| El toldo cuando aparecen sus cuerdas | 0,25 %, un píxel con 2 | 0,25 %, un píxel con 2 |
+| Las juntas del amarre | 0,48 %, hasta 3 | 0,51 %, hasta 3 |
+
+Son los píxeles distintos, casi todos en 1 de 255. El tope de 0,1 % valía solo para el estudio y el toldo en 4K: la mesa y la previa ya pasan de ahí entre dos corridas de hoy.
+
+**Cuánto tarda** (as de guía, 30 nov, 9:45 a 10:21, nadie más en la tarjeta; segundos por cuadro, ya andando):
+
+| | `main` | Rama, un Blender | Rama, dos |
+|---|---|---|---|
+| 4K, estudio | 2,37 | **2,13** | (2,28, medido en la mañana) |
+| 4K, mesa al sol | 1,85 | **1,57** | 1,56 |
+| 4K, toldo | 3,12, y 1,95 de preparación | 1,67 | **1,47** |
+| Previa, estudio | 0,42 | 0,28 | **0,23** |
+| Previa, mesa al sol | 0,38 | 0,22 | **0,17** |
+| Previa, toldo | 1,54, y 1,95 de preparación | 0,56 | **0,36** |
+| 1080 × 1920, estudio / toldo | — | **0,78** / 0,78 | 0,78 / **0,58** |
+
+Con las voces de verdad (12 848 cuadros en 4K, 6 424 en la previa): **la previa del as de guía pasa de 1 h 44 a unos 25 min,** y su 4K, sin el reel, de 9,7 a 5,6 h (calculado con lo medido; sin las tarjetas ni la voz en la previa). Los 36, si todos fueran como él: de 14,5 a 8,4 días. La memoria de la tarjeta: dos en 4K, 8,9 GB de los 12 (con el escritorio); en la previa, 5,9. La tarjeta ociosa en el toldo de 4K, 9 % del rato.
+
+**Los cuadros del chicote** (con `claude/viento-chicote` en una copia local): 4 antes y 4 ahora en `D:\nudos\previas\chicote\`, en 1080p y con el color, y un acercamiento. En la espera de «ahora» ya cuelgan también los dos anillos de prusik, que antes aparecían de golpe.
+
+**Pruebas:** 54 en `tests/test_armado.py` (las mallas en paralelo, bit a bit; el video entero, el mismo que uniendo los tramos; las caídas; lo que se borra en 4K), y 411 con las vecinas. De 82 errores puestos a propósito, 68 los veía alguna prueba y los otros 14 pidieron pruebas nuevas: hoy se ven los 82. La suite la corre la gestora. Los guiones: `D:\nudos\librerias\render-rapido\` (`medir2.py`, `comparar.py`, `ventana1.sh`, `ventana3.sh`, `mut.py`).
+
+**Lo que encontré aparte** (no toqué nada):
+- **Windows pone nuestros procesos en los núcleos lentos.** La i7-14700KF tiene 8 rápidos y 12 lentos, y a un programa sin ventana le da los lentos: preparar un cuadro del toldo tarda 1,85 s; pidiendo la calidad de servicio alta (`SetProcessInformation`, sin la reducción de velocidad) o los núcleos rápidos, 0,93. Pasa con todo lo que corre desde la app: el motor, la suite y las mallas, quizá también Blender. Es una llamada al arrancar cada proceso. Está medido solo en las mallas; falta ver el motor y comprobar que da lo mismo bit a bit en los dos tipos de núcleo.
+- **El video de hoy sale sin `color_transfer` ni `color_primaries`** (ffprobe dice «unknown»): los intermedios FFV1 no los llevan y el codificador toma los del cuadro, no los de `COLOR`. Se dejó igual. Ponerlos es agregar dos opciones a la entrada.
+- **En el amarre, E casi no ayuda en el paso a paso** (0,61 contra 0,63 s): la cuerda que sale de la mano cambia de caras en cada cuadro.
