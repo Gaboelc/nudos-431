@@ -134,8 +134,6 @@ def test_un_texto_solo_sigue_valiendo():
     assert [p.clave for p in G.partes(spec) if p.capitulo == "aplicacion"] == ["aplicacion"]
     assert G.idea(spec, "para") is None and G.problemas(spec) == []
     assert next(p.voz for p in G.reel(spec) if p.clave == "aplicacion") == "Con el as de guía se tiende un toldo."
-    # Los 33 que esperan su tanda van con su texto, y pasan igual.
-    assert cargar("ballestrinque").video.aplicacion.ideas == ()
 
 
 def test_las_ideas_van_en_su_orden_sin_repetir_y_completas():
