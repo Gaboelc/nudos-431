@@ -30,10 +30,9 @@ Todo está unido en `claude/integracion`, en línea sobre `main` (30 nov): T21e 
 
 ## Para la próxima sesión
 
-**Lo que sigue a la integración, en orden.** `claude/integracion` está en línea sobre `origin/main` en dd420b9, sin uniones; la pasa a `main` la gestora. Si `main` avanzó, se le hace un rebase en una copia local: probado sobre 095d3e1, pasa limpio y solo trae lo de `main`. El campamento son sus cinco commits propios (9c66d7e, 304ddc1, 6ecdc16, 0ddf820 y 4412444); en `config/recursos.yaml` van las dos partes.
+**Lo que sigue a la integración, en orden.** `claude/integracion` está en línea sobre `origin/main` en dd420b9, sin uniones; la pasa a `main` la gestora. Si `main` avanzó, se le hace un rebase en una copia local: probado sobre 7ad6791, choca solo `tasks/t/viento.md`, donde vale el de `main` (`git checkout --ours`, que en un rebase es él), y lo demás pasa limpio. El campamento son sus cinco commits propios (9c66d7e, 304ddc1, 6ecdc16, 0ddf820 y 4412444); en `config/recursos.yaml` van las dos partes.
 
-**Los cuadros que confirman** (30 nov, 7:20 a 7:38): los 11 cuadros y 2 clips, los nueve de librerías y su clip de la pata, dibujados con el código de la integración y con el color A, en `D:
-udos\previas\cuadros-clave-2\index.html` (todos en una imagen, `hoja.jpg`; los guiones, al lado). Ningún encuadre cambió. Se corrigió la orilla de la lona, que la cuerda atravesaba con el viento (`tasks/t/t22c.md`). Lo que tardó, con 32 muestras: en 1920 × 1080, 2,0 s por cuadro en el toldo y 1,2 en la mesa; en 1280 × 720, 1,8 y 0,5 (en el estudio, 0,7); más 10 a 25 s de armar el lugar. Blender usó hasta 3,9 GB de memoria, y la tarjeta, 4,0 de 12.
+**Los cuadros que confirman** (30 nov, 7:20 a 7:38): los 11 cuadros y 2 clips, los nueve de librerías y su clip de la pata, dibujados con el código de la integración y con el color A, en `D:\nudos\previas\cuadros-clave-2\index.html` (todos en una imagen, `hoja.jpg`; los guiones, al lado). Ningún encuadre cambió. Se corrigió la orilla de la lona, que la cuerda atravesaba con el viento (`tasks/t/t22c.md`). Lo que tardó, con 32 muestras: en 1920 × 1080, 2,0 s por cuadro en el toldo y 1,2 en la mesa; en 1280 × 720, 1,8 y 0,5 (en el estudio, 0,7); más 10 a 25 s de armar el lugar. Blender usó hasta 3,9 GB de memoria, y la tarjeta, 4,0 de 12.
 
 | | Qué | Cuánto | Con qué |
 |---|---|---|---|
