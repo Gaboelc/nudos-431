@@ -4,7 +4,12 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-Nada por ahora.
+1. **El viento en la lona, como queda:** abre `D:\nudos\viento\paginas\viento-el-4.html` y di si es el 2 (sin la cuerda) o el 3 (sin el crujido, con el roce de la cuerda).
+   - Recomendación: el 2. Dijiste «el sonido del crujir de las cuerdas no, muy alto y continuo» (30 nov), y lo continuo era el roce: el 85 % del rato. El crujido sonaba el 4 %.
+   - Destraba: que entre a la integración.
+2. **Las mejoras del grupo A,** para después de integrar (`tasks/t/librerias.md`, «Las catorce mejoras»): ¿todas o cuáles?
+   - Recomendación: las seis. Ninguna cambia cómo se ve un nudo. No hay una decisión tuya sobre esto.
+   - Destraba: nada de lo que está en curso. Las descargas se piden aparte.
 
 ## Cuando estén
 

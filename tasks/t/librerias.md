@@ -252,3 +252,12 @@ Con los lotes rescatados del comedor (toldo, árbol, esquina y ojal) y de la coc
 - **Una medida que no era:** a 700 d, con 540 px de alto, un píxel mide 0,8 d y una brizna al lado del nudo parecía taparlo (1 punto de la mesa en un cuadro). A 2160 px, 0 en los 71 cuadros. La prueba de la mesa va a 2160.
 - **Pruebas:** 26 en `tests/test_pasto.py`, con y sin los recursos. Las 27 mutaciones probadas las detecta alguna; la de las matas cortas pidió una comprobación más (4412444).
 - **Los cuadros para confirmarlo en Blender, con los once de «más presencia»:** del amarre, `pata-1`, `pata-2`, `por-que-1`, `por-que-2`, `costado-1` y `mesa-1` (los que cambian con la versión suave); del as de guía, `atar-2` (la lona doblada en el suelo, el defecto que se arregló) y de la eslinga, `carga-2` (la tabla). Y el reel: un cuadro vertical de `por-que`. El clip: el plano de la pata, de `pata-1` a `pata-2`, 60 cuadros a 30 por segundo, 1280 × 720 y 32 muestras. Son 9 cuadros en 1080p (unos 3 s cada uno) y 1,5 min de clip.
+
+## Las catorce mejoras (propuestas el 30 nov; ninguna está aprobada ni probada)
+
+Las pidió Gabriel: «esas son todas las librerias que nos serían utiles? Piensa en posibles mejoras para el proyecto y librerías y bibliotecas». Versión y licencia, miradas en PyPI o en su repositorio el 30 nov. Cada descarga se le pide.
+
+- **A. Después de integrar:** (1) respaldo cifrado fuera de la computadora, con restic (BSD): dónde, lo decide Gabriel; (2) revisar cada video con ffmpeg, ya instalado (`blackdetect`, `freezedetect`, `photosensitivity`, `signalstats`); (3) una prueba propia del estilo de los textos (diminutivos, «así», términos de sección, oraciones largas); (4) los colores para daltónicos, con las matrices de daltonlens (MIT) adaptadas; (5) medir en qué se va el tiempo del motor, con py-spy (MIT), antes de PyPardiso; (6) correr solo las pruebas afectadas, con pytest-testmon (MIT).
+- **B. Después de los pilotos:** (7) casos al azar para el motor, con hypothesis (MPL-2); (8) errores puestos a propósito, con cosmic-ray (MIT); (9) que nada tape el nudo en cada toma, con embreex (BSD); (10) capturar las manos de Gabriel atando, con MediaPipe (Apache-2.0); (11) corrector de español, con LanguageTool (LGPL-2.1; pide Java, que no está instalado).
+- **C. El sitio:** (12) el nudo en realidad aumentada, con model-viewer (Apache-2.0); (13) accesibilidad, con axe-core (MPL-2).
+- **D. Fase 6, con la imprenta:** (14) prueba de color en CMYK, con littlecms2 (ya en Pillow) y pikepdf (MPL-2).
