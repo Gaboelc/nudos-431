@@ -98,6 +98,7 @@ Gabriel lo revisó el 29: «el documento está bien». Lo que se agrega después
   - que no suene hecho por IA: el anuncio del paso varía, sin listas recitadas, sin titubeos ni puntos suspensivos;
   - pensado para atraer vistas en YouTube: el nombre al empezar, una promesa que se cumple y el siguiente nudo en el cierre.
 - **La primera tanda de «En la práctica»** (30), once nudos: «Sí, con las dos frases». En el ballestrinque, «Atas la cuerda en la primera, la tensas hasta la segunda y la atas otra vez, hasta cerrar la vuelta.»; en la vuelta de escota, «Aunque una cuerda sea más gruesa que la otra, la unión aguanta.» Seis frases quedan por confirmar con cuerda.
+- **La segunda tanda** (30), once nudos: «Sí, con la frase». En el fugitivo, «Un seno rodea el poste. Por dentro pasa el seno del firme, y por dentro de ese, el del chicote: cuando el firme tira, lo aprieta.» Dos frases quedan por confirmar con cuerda (el rizo y la presilla de alondra).
 - **Los guiones de los 36** están revisados por Gabriel, tanda por tanda (28). El amarre diagonal lleva su aplicación en dos oraciones, para que el reel quepa en 60 s (28).
 - **La música** la compone Claude en código, con cinco canciones repartidas entre los 36 (26). ACE-Step se borró (26).
 - **El motivo** de la serie va en celesta. Nada de campanas ni de timbres metálicos al empezar, ni la kalimba (26).

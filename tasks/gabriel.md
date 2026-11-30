@@ -4,12 +4,9 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-1. **Leer la segunda tanda de textos de «En la práctica»** (11 nudos) y aprobarla o cambiarla. Se recomienda aprobarla con una frase cambiada en el fugitivo.
-   - Dónde: `revision/practica/tanda-2.html`, en A: (fuera de git).
-   - Destraba: la tercera y última tanda.
-2. **El saco del constrictor:** ¿sube tomado de la tela, por encima del nudo, y no colgado de la cuerda? Se recomienda que sí: su ficha dice que no sirve para colgar cargas.
+1. **El saco del constrictor:** ¿sube tomado de la tela, por encima del nudo, y no colgado de la cuerda? Se recomienda que sí: su ficha dice que no sirve para colgar cargas.
    - Destraba: su escena y su utilería.
-3. **Bajar el paquete de Sonniss** (GDC 2026, 7,47 GB, de sonniss.com) a `D:\nudos\sonidos`, y aceptar su licencia.
+2. **Bajar el paquete de Sonniss** (GDC 2026, 7,47 GB, de sonniss.com) a `D:\nudos\sonidos`, y aceptar su licencia.
    - Dónde: `tasks/t/librerias.md`.
    - Destraba: la página de sonidos grabados (el ambiente del campamento, el fogón y el mosquetón). No detiene nada más.
 
