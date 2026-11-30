@@ -52,9 +52,12 @@ def _pieza(X, fases, fallas, medidas, resaltado=None, solido=None, manos=None, e
 
 def _piezas_del_error(modelo, aviso=print) -> dict[str, dict]:
     """El error, el nudo terminado con el error y el uso con el error y bien hecho."""
+    from . import fallas as con_cuerpos
     from .animar import (animar_error, falla, pasos_con_error, pose_error, poses_con_error,
                          terminar_con_error)
     spec = modelo.spec
+    if spec.plantilla is not None:
+        return _piezas_de_variante(modelo, aviso)
     out = {}
     t = time.time()
     A, B = pose_error(modelo)
@@ -75,6 +78,9 @@ def _piezas_del_error(modelo, aviso=print) -> dict[str, dict]:
     out["terminar"] = _pieza(X, fases, fallas, {"pasos": [tr.medidas for tr in tramos]}, PE[-1].resaltado,
                              extra={"tramo": [list(PE[0].tramo_ficha()), list(PE[-1].tramo_ficha())]})
     aviso(f"  {spec.slug}, terminado con el error: {len(X)} cuadros, {len(fallas)} fallas, {time.time() - t:.0f} s")
+    if spec.error.uso in con_cuerpos.USOS:
+        out |= _fallas_con_cuerpos(modelo, X[-1], None, aviso)
+        return out
     t = time.time()
     bien, mal = falla(spec, modelo, terminado=X[-1])
     for nombre, u in (("falla-bien", bien), ("falla-mal", mal)):
@@ -85,21 +91,58 @@ def _piezas_del_error(modelo, aviso=print) -> dict[str, dict]:
     return out
 
 
+def _fallas_con_cuerpos(modelo, terminado, visible, aviso=print) -> dict[str, dict]:
+    """Las fallas con cuerpos que se mueven (nudos/fallas.py): la del error, y las de los otros errores."""
+    from . import fallas as F
+    spec = modelo.spec
+    out = {}
+    t = time.time()
+    bien, mal = F.falla(spec, modelo, terminado, visible)
+    for nombre, u in (("falla-bien", bien), ("falla-mal", mal),
+                      *((f"falla-{k}", u) for k, u in F.otros(spec, modelo).items())):
+        out[nombre] = _pieza(u.X, u.fases, u.fallas, u.medidas, manos=u.manos, extra={"movimientos": u.movimientos})
+        aviso(f"  {spec.slug}, {nombre}: {len(u.X)} cuadros, {len(u.fallas)} fallas, {u.medidas}")
+    aviso(f"  {spec.slug}, las fallas en {time.time() - t:.0f} s")
+    return out
+
+
+def _piezas_de_variante(modelo, aviso=print) -> dict[str, dict]:
+    """El error de una plantilla (su variante), atado con el motor desde la última pose igual hasta la
+    del error, el nudo terminado con él y sus fallas."""
+    from . import fallas as F
+    from .animar import _atar_plantilla, juntar_tramos, poses_de_variante, primer_paso_de
+    spec = modelo.spec
+    e = spec.error
+    if e is None or e.variante is None:
+        return {}
+    out = {}
+    t = time.time()
+    P = poses_de_variante(modelo)
+    tramos = _atar_plantilla(spec, P[primer_paso_de(spec, e.variante) - 2:])
+    k = e.paso - primer_paso_de(spec, e.variante) + 1
+    for nombre, trs, pose in (("error", tramos[:k], P[e.paso - 1]), ("terminar", tramos[k:], P[-1])):
+        if trs:
+            a = juntar_tramos(trs)
+            out[nombre] = _pieza(a.X, a.fases, a.fallas, a.medidas, pose.resaltado, extra={"visible": a.visible})
+            aviso(f"  {spec.slug}, {nombre}: {len(a.X)} cuadros, {len(a.fallas)} fallas")
+    aviso(f"  {spec.slug}, el error atado en {time.time() - t:.0f} s")
+    if e.uso in F.USOS:
+        ultimo = out["terminar" if "terminar" in out else "error"]
+        out |= _fallas_con_cuerpos(modelo, ultimo["X"][-1], ultimo["visible"][-1], aviso)
+    return out
+
+
 def piezas(modelo, aviso=print) -> dict[str, dict]:
     """El error, el nudo terminado con el error, el uso con el error y bien hecho, y la aplicación
-    de un nudo construido con el motor. En una plantilla, como el amarre cuadrado, el error y su
-    falla todavía esperan (T21e, segunda tanda): va la aplicación sola."""
+    de un nudo construido con el motor."""
     from .practica import Mesa, Practica, aplicacion
-    from .fisica.calidad import medir
     from .repisa import PRACTICAS as REPISA
     spec = modelo.spec
-    if spec.plantilla is not None:
-        aviso(f"  {spec.slug}: el error y su falla de una plantilla todavía esperan; va la aplicación")
-        out = {}
-    else:
-        out = _piezas_del_error(modelo, aviso)
+    out = _piezas_del_error(modelo, aviso)
+    if spec.video is None or spec.video.aplicacion is None:
+        return _con_calidad(out)
     t = time.time()
-    escena = spec.video.aplicacion.escena if spec.video.aplicacion is not None else None
+    escena = spec.video.aplicacion.escena
     ap = REPISA[escena](spec, modelo, aviso) if escena in REPISA else aplicacion(spec, modelo)
     if isinstance(ap, Mesa):
         # La mesa del amarre cuadrado: los cuadros del amarre de la pata explicada (en el marco de la
@@ -125,6 +168,12 @@ def piezas(modelo, aviso=print) -> dict[str, dict]:
                                           "alargado": ap.alargado, "escena": spec.video.aplicacion.escena})
         aviso(f"  {spec.slug}, aplicación: {ap.usado.medidas['termina']}, abraza {ap.abraza}, "
               f"{time.time() - t:.0f} s")
+    return _con_calidad(out)
+
+
+def _con_calidad(out: dict[str, dict]) -> dict[str, dict]:
+    """Las piezas con lo que mide `fisica.calidad` de cada una."""
+    from .fisica.calidad import medir
     for nombre, p in out.items():
         q = medir(p["X"], 60)
         p["calidad"] = {k: q[k] for k in ("brincos", "picos", "temblores", "largo", "aceleracion")}
@@ -222,6 +271,9 @@ def _puntos_a_encuadrar(modelo, nombre: str, p: dict) -> np.ndarray:
     e = modelo.spec.error
     if nombre == "error" and e is not None and e.encuadre is not None:
         return np.array([[x, y, z] for x in e.encuadre.x for y in e.encuadre.y for z in (0.0, 2.0)])
+    if modelo.spec.plantilla is not None:
+        fin = np.asarray(Xs[-1], float)
+        return fin[np.linalg.norm(fin[:, :2], axis=1) < CERCA_POSTE]
     a, b = p["tramo"][-1]
     h = modelo.pasos[-1].h
     fin = np.asarray(Xs[-1], float)
@@ -252,8 +304,9 @@ def previa(modelo, nombre: str, p: dict, destino: Path, aviso=print) -> Path:
     mallas = p.get("utileria") or []
     res = tuple(p["resaltado"]) if p.get("resaltado") else None
     orden = _secuencia(nombre, p, fps)
-    cuadros = [Cuadro(np.asarray(p["X"][i], float), 1, "usar", res, 0, camara=camara, foco=foco)
-               for i in orden]
+    vis = p.get("visible")
+    cuadros = [Cuadro(np.asarray(p["X"][i], float), 1, "usar", res, 0, camara=camara, foco=foco,
+                      visible=None if vis is None else vis[i]) for i in orden]
     rutas = dibujar(modelo, cuadros, "previa", mallas, aviso=aviso)
     salida = destino / f"{nombre}.mp4"
     with tempfile.TemporaryDirectory(prefix="nudos-falla-") as tmp:
@@ -509,6 +562,28 @@ def previa_repisa(p: dict, destino: Path, nombre: str = "aplicacion", aviso=prin
     return previa_escena(cuerdas, objetos, np.array(cam), destino, nombre, aviso)
 
 
+def previa_falla(spec, p: dict, destino: Path, nombre: str, aviso=print) -> Path:
+    """La previa de una falla con cuerpos (nudos/fallas.py), a su velocidad y con una pausa al final: de
+    cerca, el nudo; en la de la tabla que se levanta de una punta, la tabla entera."""
+    from . import fallas as F
+    orden = _secuencia(nombre, p, PREVIA_PRACTICA["fps"])
+    quieto = np.repeat(np.eye(4)[None], len(orden), axis=0)
+    objetos = []
+    for c in F.cuerpos_de(spec):
+        M = np.asarray(p["movimientos"][c["nombre"]])[orden] if c["nombre"] in p["movimientos"] else quieto
+        tipo = {"tipo": "caja", "color": TABLA} if "medio" in c else {"tipo": "cilindro", "color": MADERA}
+        objetos.append({**{k: v for k, v in c.items() if k != "nombre"}, **tipo, "matriz": M})
+    if spec.anfitrion.tipo == "cruz":
+        foco, desde = np.array([0.0, 0.0, 6.0]), np.array([16.0, -46.0, 44.0])
+    elif nombre in ("falla-bien", "falla-mal"):
+        foco, desde = np.array([-10.0, 0.0, 10.0]), np.array([42.0, -74.0, 30.0])
+    else:
+        foco, desde = np.array([-58.0, 0.0, 22.0]), np.array([40.0, -230.0, 60.0])
+    camara = np.repeat(np.concatenate([foco + desde, foco])[None], len(orden), axis=0)
+    X = np.asarray([p["X"][i] for i in orden], np.float32)
+    return previa_escena([(X, np.arange(len(orden)), quieto)], objetos, camara, destino, nombre, aviso)
+
+
 # --------------------------------------------------------------------------
 # La prueba
 # --------------------------------------------------------------------------
@@ -553,6 +628,8 @@ def prueba(slugs=PILOTOS, destino: Path = DESTINO, video: bool = True, solo_vide
                     ruta = previa_repisa(p, destino / slug, n, aviso)
                 elif p.get("juntas"):
                     ruta = previa_mesa(p, destino / slug, n, aviso)
+                elif p.get("movimientos"):
+                    ruta = previa_falla(m.spec, p, destino / slug, n, aviso)
                 elif p.get("deformables"):
                     ruta = previa_practica(p, destino / slug, n, aviso)
                 else:
