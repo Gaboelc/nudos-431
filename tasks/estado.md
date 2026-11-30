@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 30 nov de 2026, 17:04. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 30 nov de 2026, 17:39. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Todo lo de los pilotos está en `main` desde el 30 nov: los errores y sus fallas, «En la práctica» con más presencia, el viento y su sonido, la cocina, el color, la luz y el pasto. Las piezas del motor y la voz están completas; falta la previa de los tres.
 
@@ -72,7 +72,7 @@ Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la v
 | Sesión | Qué hace | Tipo | Id |
 |---|---|---|---|
 | «En la práctica» con más presencia | La previa y el reel de los tres pilotos, seguidos, desde las 17:04 | Pesada, sola en la máquina | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
-| Pruebas de librerías | Sus seis ahorros están en `main`; espera lo de los núcleos rápidos | Quieta | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
+| Pruebas de librerías | Las etiquetas de color del video (`claude/etiquetas-color`) | Liviana | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
 | El viento en el motor | El chicote está en `main`; espera la comparación con las tres librerías | Quieta | local_2c11faa2-a1b5-4667-94e6-8d0828f0c815 |
 | T21e: la repisa, el error de la eslinga y los cuerpos | Entregó la mesa y la repisa (0 fallas) y la comprobación de las piezas | Quieta | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
 
@@ -80,8 +80,7 @@ La gestora: la que abrió Gabriel el 29 nov, 22:30.
 
 ## La fila de Gabriel (los primeros)
 
-1. Las etiquetas de color del video: ¿se agregan?
-2. Los núcleos rápidos: ¿se miden y se programan?
+1. Los núcleos rápidos: ¿se miden y se programan?
 
 Cuando estén: la previa de los tres pilotos y la comparación con las tres librerías. La fila entera está en `tasks/gabriel.md`.
 
