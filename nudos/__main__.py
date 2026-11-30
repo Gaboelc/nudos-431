@@ -468,6 +468,11 @@ def _calidad(slugs) -> int:
               f"  cámara: {c['paradas']} paradas, quieta el {c['quietos']:.0%} del tiempo, "
               f"aceleración máx {c['aceleracion']['max']} d/s²")
         v = m["completo"]
+        for e in (v.get("errores") or {}).values():
+            if e.get("fuera"):
+                f = e["fuera"]
+                print(f"  fuera de la cuenta, desde los {f['desde']} s ({f['cuadros']} cuadros): {f['brincos']} brincos, "
+                      f"aceleración máx {f['aceleracion']['max']} d/s². Es {f['razon']}")
         cv, pv = v["camara"], v["pasos"]
         print(f"  el video completo (T22b): {v['segundos']} s; cámara: {cv['paradas']} paradas, quieta el "
               f"{cv['quietos']:.0%} del tiempo, aceleración máx {cv['aceleracion_max']} d/s²\n"
@@ -478,11 +483,6 @@ def _calidad(slugs) -> int:
             todo = {"la cuerda": v["practica"], **v["practica_otras"]}
             print("  «En la práctica»: " + "; ".join(f"{n}, {q['picos']} picos y {q['temblores']} temblores"
                                                     for n, q in todo.items()))
-        for e in (v.get("errores") or {}).values():
-            if e.get("fuera"):
-                f = e["fuera"]
-                print(f"  fuera de la cuenta, desde los {f['desde']} s ({f['cuadros']} cuadros): {f['brincos']} brincos, "
-                      f"aceleración máx {f['aceleracion']['max']} d/s². Es {f['razon']}")
     print(f"Medidas en {destino.relative_to(RAIZ)}")
     return 0
 
