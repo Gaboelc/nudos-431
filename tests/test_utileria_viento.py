@@ -183,7 +183,7 @@ def test_desde_que_el_motor_la_mueve_la_cumbrera_es_la_suya(comedor):
         assert np.linalg.norm(P[0] - ap["X"][k][0]) == pytest.approx(0.4, abs=0.02)   # empieza adentro de la cuerda
         assert np.allclose(P[-1], punta) and np.linalg.norm(punta - T.centro) == pytest.approx(T.largo)
         assert _angulo(P[-1] - P[-4], T.centro - punta) < 1.5                         # sin quiebre con el tensor
-        assert np.linalg.norm(P[b] - motor[NODO_B]) < 0.5                             # y el prusik, en su nodo
+        assert np.linalg.norm(u.punto_en(P, b) - motor[NODO_B]) < 0.05                # y el prusik, en su nodo
 
 
 def test_antes_del_motor_la_cumbrera_va_como_siempre_y_el_paso_no_se_nota(comedor):
@@ -197,7 +197,7 @@ def test_antes_del_motor_la_cumbrera_va_como_siempre_y_el_paso_no_se_nota(comedo
     antes = None
     for k in range(18, DESDE + 4):
         P, punta, b = C.en(k)
-        ahora = np.vstack([_parejos(P), T.cuerda(punta)[:700:20], P[b][None]])
+        ahora = np.vstack([_parejos(P), T.cuerda(punta)[:700:20], u.punto_en(P, b)[None]])
         if antes is not None:
             assert np.linalg.norm(ahora - antes, axis=1).max() < 2.0, k
         if k in (DESDE - 1, DESDE):                                                   # y al pasar al motor, ni eso
@@ -212,7 +212,7 @@ def test_sin_la_cumbrera_del_motor_todo_queda_como_hoy(comedor):
     for k in (0, 100, FIN):
         P, punta, b = C.en(k)
         assert punta is None and np.allclose(P[-1], T.punta)
-        assert P[b][0] == pytest.approx(ESQUINA + u.PRUSIK_DIST, abs=0.5)
+        assert u.punto_en(P, b)[0] == pytest.approx(ESQUINA + u.PRUSIK_DIST, abs=0.5)
 
 
 # --- Los prusiks y su anillo ----------------------------------------------------------------------------
@@ -226,7 +226,7 @@ def test_cada_prusik_va_en_su_nodo(comedor, k):
     ap = _ap()
     ap["prusiks"]["a"] += 7                 # no donde caería por la distancia: en el nodo que dice el motor
     c, P, b = _prusiks(comedor, ap, k)
-    for nombre, nodo in (("prusik-0", ap["X"][k][ap["prusiks"]["a"]]), ("prusik-2", P[b])):
+    for nombre, nodo in (("prusik-0", ap["X"][k][ap["prusiks"]["a"]]), ("prusik-2", u.punto_en(P, b))):
         vueltas = c[nombre][0][0][28:300]   # las vueltas, alrededor de la cuerda
         assert abs(float(vueltas[:, 0].min() + vueltas[:, 0].max()) / 2 - nodo[0]) < 0.6, nombre
         assert np.linalg.norm(vueltas - nodo, axis=1).max() < 4.0
@@ -238,7 +238,18 @@ def test_antes_del_motor_el_prusik_de_b_va_en_el_mismo_punto_de_la_cuerda(comedo
     motor = cuerda_en(ap, "cumbrera", DESDE)[:NODO_B + 1]
     C = u.Cumbrera(comedor, ap, u._tensor_comedor(comedor))
     P, _, b = C.en(DESDE - 1)
-    assert largo(P[:b + 1]) - 0.4 == pytest.approx(largo(motor), abs=1.0)
+    assert largo(P[:int(b) + 1]) + (b - int(b)) * 0.4 - 0.4 == pytest.approx(largo(motor), abs=1.0)
+
+
+def test_el_prusik_de_b_se_mueve_como_su_nodo_sin_saltos(comedor):
+    # Con su punto redondeado al paso de la cumbrera (0,4 d), daba un salto de 0,4 d de un cuadro al siguiente.
+    ap = _ap()
+    C = u.Cumbrera(comedor, ap, u._tensor_comedor(comedor))
+    P = np.array([u.punto_en(*C.en(k)[::2]) for k in range(VIENTO, VIENTO + 40)])
+    nodo = np.array([cuerda_en(ap, "cumbrera", k)[NODO_B] for k in range(VIENTO, VIENTO + 40)])
+    d2 = lambda Q: np.linalg.norm(np.diff(Q, 2, axis=0), axis=1).max()   # noqa: E731
+    assert d2(P) < d2(nodo) + 0.02
+    assert np.allclose(u.punto_en(np.eye(3), 1.25), [0.0, 0.75, 0.25]) and np.allclose(u.punto_en(np.eye(3), 2.0), [0, 0, 1])
 
 
 def test_el_anillo_llega_con_la_esquina_y_no_vuelve_a_colgar():
