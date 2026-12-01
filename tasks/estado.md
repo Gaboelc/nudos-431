@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 30 nov de 2026, 20:54. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 30 nov de 2026, 21:08. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Todo lo de los pilotos está en `main` desde el 30 nov: los errores y sus fallas, «En la práctica» con más presencia, el viento y su sonido, la cocina, el color, la luz y el pasto. Las piezas del motor y la voz están completas; falta la previa de los tres.
 
@@ -56,7 +56,7 @@ T21e, el amarre flojo, «más presencia», el viento, el color y el campamento e
 | El amarre flojo, y los ahorcados uno encima del otro | `tasks/t/amarre-flojo.md` | El flojo, en `main`. Los ahorcados, con el diseño aprobado (30 nov): los programa T21e | Las dos fallas del flojo, el filtro 1 de los pasos 4 a 7 y el terminado, y atar otra vez solo el amarre |
 | «En la práctica» con más presencia | `tasks/t/practica.md` | En `main`. Los 20 cuadros, los 3 clips y las 19 voces, aprobados | La previa |
 | El viento en el motor | `tasks/t/viento.md` | En `main`, con su sonido, y confirmado en la previa. El firme en una sola curva (la A), programado en `claude/viento-firme-codigo` (8c5bbbd): no vuelve a atar | Integrarlo con el suelo y dibujar otra vez «atar» y «tensar» (658 cuadros). La comparación con las tres librerías, sola en la máquina |
-| El color del video, el ambiente, el campamento aclarado, el pasto y la tabla | `tasks/t/librerias.md`, `tasks/t/campamento.md` | En `main`, y confirmados en las previas del as de guía y de la eslinga | La tierra en pedazos y las previas a 32 muestras, aprobadas: se programan. Dibujar otra vez «En la práctica» de los tres |
+| El color del video, el ambiente, el campamento aclarado, el pasto y la tabla | `tasks/t/librerias.md`, `tasks/t/campamento.md` | En `main`, y confirmados en las previas del as de guía y de la eslinga | La tierra en pedazos y las previas a 32 muestras, programadas: se integran con el firme, la eslinga y las etiquetas. Dibujar otra vez «En la práctica» de los tres |
 | El video completo: los errores con sus cuerpos | `tasks/t/t22b.md` (punto 2) | En `main` | La previa |
 | La utilería: la repisa, la mesa y el viento | `tasks/t/t22c.md` | En `main` | La previa |
 | Las mejoras aprobadas (3, 4, 5, 6, 9, 13, 15, 16, 19, 20 y 21) | `tasks/t/librerias.md` | La 19 se mide ahora; las demás, en su momento | Nada. Todo bajado. La 9, la 15 y la 16, después de los pilotos en 4K |
@@ -66,12 +66,12 @@ T21e, el amarre flojo, «más presencia», el viento, el color y el campamento e
 
 ## Las sesiones vivas
 
-Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la vez; la suite, el 4K y la que use las dos cosas van solas (`docs/decisiones.md`). **La cola:** en el procesador, los ahorcados (T21e). La tarjeta está libre: sigue la ficha del amarre con su locución (T21e). Después, solas: la suite con las etiquetas de color y lo que esté listo, los núcleos rápidos y la comparación de las tres librerías.
+Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la vez; la suite, el 4K y la que use las dos cosas van solas (`docs/decisiones.md`). **La cola:** la suite sola, con el firme, el suelo, la eslinga y las etiquetas, cuando T21e termine la medición que corre. Después, en el procesador, los ahorcados (T21e), y en la tarjeta, «En la práctica» de los tres y la ficha del amarre con su locución. Después, solas: la suite con las etiquetas de color y lo que esté listo, los núcleos rápidos y la comparación de las tres librerías.
 
 | Sesión | Qué hace | Tipo | Id |
 |---|---|---|---|
 | «En la práctica» con más presencia | Las dos de la eslinga, la A, listas para integrar (`claude/eslinga-correcciones`). Programa las tres del amarre, sin dibujar | Liviana | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
-| Pruebas de librerías | Programa la tierra en pedazos y las previas de «En la práctica» a 32 muestras («Sí, los dos») | Liviana | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
+| Pruebas de librerías | El suelo, programado (`claude/suelo`, 61043fb) | Quieta | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
 | El viento en el motor | Entregó el firme en una sola curva, la A (8c5bbbd) | Quieta | local_2c11faa2-a1b5-4667-94e6-8d0828f0c815 |
 | T21e: la repisa, el error de la eslinga y los cuerpos | Programa los ahorcados uno encima del otro y mide las dos fallas. Después, los núcleos rápidos | En el procesador | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
 | T8: el anillo de la cabeza de turco | El filtro 1, registrado (651581d). La rama espera a los pilotos en 4K | Quieta | local_c2de7ba4-81be-4f9d-9e5c-13ca39d8efab |
