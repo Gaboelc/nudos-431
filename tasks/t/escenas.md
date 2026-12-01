@@ -2,7 +2,7 @@
 
 Gabriel, 1 dic: «Estaba revisando las escenas, y no me gusta como se ve el suelo, cesped, arboles y postes, se siguen viendo muy planos, parecen como si fueran del GTA San Andreas. Me gustaría conseguir texturas modelos mejores».
 
-**Estado:** aprobada la prueba con las dos versiones. Gabriel, 1 dic: «Las dos». La hace «Pruebas de librerías», en `claude/escenas`; desde aquí, este archivo lo edita esa sesión. El diagnóstico y la propuesta son de la gestora, leídos en el código y en las previas, sin medir en Blender. Lo de Poly Haven y las ocho de Megascans están bajados, y los dos primeros cuadros, dibujados en sus ocho variantes («Los dos primeros cuadros»). Gabriel, 1 dic, en esta sesión: «En el arbol me gustó el A, en la pata me gustó la A con los palos de la B». Como en el árbol las dos son iguales, sigue una sola versión: **la A con los palos de Megascans** (`A-palos`). Los seis cuadros, los clips, el 4K y el de Cycles están hechos («La ventana del 1 dic»). Esperan a Gabriel el parpadeo de la previa, el poste y el óvalo.
+**Estado:** aprobada la prueba con las dos versiones. Gabriel, 1 dic: «Las dos». La hace «Pruebas de librerías», en `claude/escenas`; desde aquí, este archivo lo edita esa sesión. El diagnóstico y la propuesta son de la gestora, leídos en el código y en las previas, sin medir en Blender. Lo de Poly Haven y las ocho de Megascans están bajados, y los dos primeros cuadros, dibujados en sus ocho variantes («Los dos primeros cuadros»). Gabriel, 1 dic, en esta sesión: «En el arbol me gustó el A, en la pata me gustó la A con los palos de la B». Como en el árbol las dos son iguales, sigue una sola versión: **la A con los palos de Megascans** (`A-palos`). Los seis cuadros, los clips, el 4K y el de Cycles están hechos («La ventana del 1 dic»), y el as de guía, vuelto a dibujar con la cuerda como la lee el video («La cuerda corregida»). Gabriel aprobó que entre, con el óvalo y las previas a 64 muestras; el poste en gris lo ve antes.
 
 ## Por qué se ve plano
 
@@ -192,10 +192,10 @@ La elegida es `A-palos`, con lo decidido: sin grietas, la punta gris y, en los s
 
 | Nudo | Cuadros | Hoy | La elegida | Suma | Memoria, hoy | Memoria, la elegida |
 |---|---|---|---|---|---|---|
-| As de guía, 4K | 2592 | 91 min | 126 min | +35 | 4,0 GB | 8,5 GB |
+| As de guía, 4K | 2592 | 90 min | 130 min | +40 | 4,0 GB | 8,6 GB |
 | Amarre, 4K | 3092 | 106 | 138 | +32 | 4,0 | 7,6 |
 | Eslinga, 4K | 2528 | 83 | 104 | +21 | 3,6 | 7,1 |
-| As de guía, reel (1080 × 1920) | 432 | 9 | 12 | +4 | 2,8 | 7,2 |
+| As de guía, reel (1080 × 1920) | 432 | 9 | 15 | +6 | 2,9 | 7,3 |
 | Amarre, reel | 548 | 9 | 14 | +5 | 2,8 | 6,4 |
 | Eslinga, reel | 622 | 8 | 15 | +7 | 2,5 | 5,9 |
 
@@ -251,6 +251,26 @@ En la repisa baja un poco la separación (el fondo se oscurece detrás de una cu
 **El óvalo** (`escenas-ovalo.jpg`): con unas hojas y ramitas a ras. Se llena la mitad que la cuerda no pisa, y el suelo sigue en 0 donde pisa. La cuerda se lee igual (20,1 contra 20,2). Los terrones van de 1 a 2 mm: más grandes parecían piedras, y las piedras las dejó afuera el 30.
 
 **Los arbustos** de la cocina salieron: todos quedaban detrás de una junta o de una eslinga. En el comedor quedan los que no caen detrás de la cuerda del árbol.
+
+### La cuerda corregida
+
+**La pieza se lee siempre como la lee el video.** Los guiones la leían cruda (`utileria.cargar_aplicacion`), y ahí la cuerda del as de guía es la de antes de «La A» del firme. `video.practica` le pasa `firme.en_una_curva`: en los cuadros 4050, 4110 y 4169 se mueven 382 de 1303 nodos, hasta 24 d, y cambian los cuadros del motor 0 a 2427 de 4409. Ahora los guiones la leen todos con `formas.pieza`, que da lo mismo que `video.practica` (comparado nodo por nodo, con la cumbrera). **Ningún guion la lee cruda;** el que no pueda llamar a `video.practica` le pasa `firme.en_una_curva`. En el foley es al revés, a propósito: oye la cuerda del motor (`planos.cuerda_de`). La cámara y las juntas no cambian, y los demás nudos tampoco.
+
+Vuelto a dibujar: el cuadro del árbol, los planos del as de guía y las dos mitades del clip (`escenas-arbol-cuerda.jpg`, `clip-arbol.mp4`, `escenas-seis.jpg` y `escenas-planos.jpg`).
+
+**Lo que dependía de por dónde pasa la cuerda:**
+
+- **El arbusto de −12° del comedor salió.** Con la cuerda corregida quedaba a 22 px de 1080 del firme en «atar», y detrás de la cumbrera en «tensar» (15 de 56 cuadros) y de las cuerdas del toldo en «lejos», «lona», «toldo» y el reel. Lo dice `detras.py`, que proyecta cada arbusto y cada cuerda en todas las cámaras del video y del reel. Los otros dos no quedan nunca a menos de 33 px de 1080 de una cuerda.
+- **Nada la tapa:** con la máscara de la cuerda en 117 cuadros de los seis planos (`vigilar.py`), 0,00 % en «atar» y «tensar»; en los demás, 0,05 % a lo más (el césped al pie de una estaca).
+- **La lectura no cambia:** árbol, 20,5 → 27,4 (antes 20,4 → 27,4), y el borde que cuesta ver, 22,8 → 16,9 % (antes 23,0 → 16,8). El comedor, 44,7 → 53,7 y 6,4 → 1,9 % (antes 53,8 y 1,7).
+- **El parpadeo, a 32:** hoy 0,69 y la elegida 1,62 (antes 0,68 y 1,65). **El salto, a 32:** hoy 0,0226 y la elegida hasta 0,0264 (antes 0,0268).
+- **A 64 muestras, lo que eligió Gabriel para las previas, pasa todo:** árbol, nivel 1,05 y salto 0,0177 (el peor de ocho trozos); pata, 1,35 y 0,0075; repisa, sin cámara quieta (mediana 3,1; a 32, 3,5). **El límite del salto (0,02) se queda como está:** la previa aprobada lo pasa (0,0239) porque va a 32.
+
+**El reel del as de guía, de lejos, estaba mal y no lo había mirado:** lo usé solo para medir. Su cámara va a 14 m del centro, fuera del tazón (de 13), y se veía la pared por afuera en lugar del toldo. Ahora el tazón va 950 d más atrás de ese lado (`formas.ATRAS`: entero hasta ±12° y nada desde ±50°); ninguna otra cámara mira hacia ahí, comprobado con rayos en todos los planos. En ese suelo la foto de 16K se veía estirada en rayas, y ahí va la de 4K (`escenas-reel-lejos.jpg`). `comprobar.py suelos` comprueba ahora que toda cámara, del video y del reel, quede adentro del tazón.
+
+**Los tiempos del as de guía** se volvieron a medir: +40 min en 4K y +6 en el reel (antes +35 y +4, con el «lejos» del reel mal). La diferencia es césped que crece detrás de la cámara; en el código se siembra solo lo que alguna ve.
+
+**El poste escaneado en gris** (`A-palos-poste-gris`; `escenas-poste-grande.jpg` y `escenas-poste.jpg`, con el de hoy y el de sauce). Sale del mismo gris claro que los palos. Con él la lectura no cambia en ningún cuadro (árbol 27,4; repisa 17,4; comedor 53,7).
 
 ### Lo que queda para meterlo en el código
 

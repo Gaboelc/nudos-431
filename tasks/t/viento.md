@@ -20,7 +20,7 @@ La utilería la dibuja la sesión de «más presencia» (`claude/t22c-viento`). 
 - **No se tocó** `acoplado.py`, `cuerpos.py` ni `fallas.py` (la huella de los errores con cuerpos), ni nada del cierre de `nudos.animar`: `video.codigo_atar()` con `NUDOS_MOTOR=1` sigue empezando con `c5136b35a48689c9`. No cambies ninguno.
 - **Para probar una fase sin atar el nudo** (16 min): `D:\nudos\viento\codigo\corre_toldo.py` parte del nudo atado guardado, corre las fases que le pidas (`--fases peinar,tensar,…`) y guarda el estado de cada una; `mirar_fases.py` dice dónde están los brincos, y `dibujo.py` dibuja una hoja o un video por CPU.
 - **Las piezas, en el formato nuevo:** la atada desde cero (arriba; `desde_cero.py`) y la armada por partes, en `D:\nudos\viento\cuadros\as-de-guia\practica` (los pasos guardados, más la escena nueva; `juntar.py`). `comparar_piezas.py` y `cuanto_difieren.py` las ponen una al lado de la otra.
-- **Las librerías:** Gabriel aprobó la descarga, y están en `D:\nudos\viento\paquetes`, sin instalar. La comparación va sola en la máquina, cuando avise la gestora. El nudo se queda en nuestro motor, y D11 sigue vigente.
+- **Las librerías:** instaladas sin red en `D:\nudos\viento\comparacion\entorno` (1 dic). La comparación está lista y sin correr: va sola en la máquina, cuando avise la gestora (abajo, en «La comparación con las tres librerías»). El nudo se queda en nuestro motor, D11 sigue vigente y nada de ahí entra a `main`.
 
 ## Qué falta
 
@@ -28,7 +28,7 @@ La utilería la dibuja la sesión de «más presencia» (`claude/t22c-viento`). 
 2. Hecho: el código, con sus pruebas (30 nov). Va a `main` junto con T21e, el amarre flojo y «más presencia» (Gabriel, 29 nov: «No, todo junto»).
 3. **Lo que le toca a la utilería,** en «Lo que entrega `Practica`»: lo hace la sesión de «más presencia» (`claude/t22c-viento`).
 4. Hecho: el as de guía con su viento nuevo, atado desde cero (30 nov). Falta en la previa entera.
-5. La comparación con libuipc, Newton y OpenSimplex: la misma escena (una lona de 3 × 3 m sobre una cuerda tensa), con lo que mueve, la energía, si se atraviesa, si se repite, el tiempo y la memoria.
+5. La comparación con libuipc, Newton y OpenSimplex: la misma escena (una lona de 3 × 3 m sobre una cuerda tensa), con lo que mueve, la energía, si se atraviesa, si se repite, el tiempo y la memoria. **Lista (1 dic), sin correr:** espera la ventana.
 6. Hecho: el sonido del viento en la lona, elegido y programado (30 nov), en `main` con la integración. Gabriel oyó el clip: «El 2».
 7. Hecho: el firme en una sola curva («La A», 30 nov), en `claude/viento-firme-codigo`. Falta integrarlo y dibujar otra vez «atar» y «tensar» en la previa (658 cuadros). El vaivén (A+) no va por ahora.
 
@@ -214,6 +214,104 @@ La curva de A, simulada aparte: solo el firme, de la mano al árbol B (unos 150 
 - **El reel:** no muestra ningún cuadro del 90 al 2428 (empieza en el viento, 3508), así que no hay nada raro ahí. La variante con «por-que» muestra «tensar la cumbrera» de cerca: A la arregla también.
 - **El amarre y la eslinga:** no hay nada parecido. En el amarre, la cuerda termina en el aire cerca de la junta, en la mano que la enrolla (es como se ve en todos los pasos); en la eslinga, cuelga de la tabla y del palo, con el firme y el chicote a menos de 10 d de la tabla. Ninguna va a un punto lejano que no se ve.
 - **Los guiones:** `D:\nudos\viento\codigo\firme1.py` (las medidas de hoy), `firme2.py` (las cámaras de la previa), `firme_lib.py` y `firme_lib3.py` (la curva), `firme3.py` y `firme4.py` (la varilla en reposo), `firme5.py` a `firme9.py` (el nudo, el largo, la calidad), `firme_foto*.py` y `firme_clip.py` (los montajes) y `firme_hoja.py` (la hoja). El montaje de la curva se guarda en `firme7.npz`.
+
+## La comparación con las tres librerías (lista el 1 dic; sin correr)
+
+Gabriel (1 dic): «Agenda la comparacion de El viento y medir los nucleos rapídos de T21e». Va sola en la máquina, después de la suite de `claude/amarre-cuatro` y de los núcleos rápidos. Es una prueba aparte: todo está en `D:\nudos\viento\comparacion` y nada entra a `main`.
+
+### Lo instalado
+
+- **Alcanza, sin red:** `pip install --no-index --find-links D:\nudos\viento\paquetes newton opensimplex` y, aparte y con `--no-deps`, `pyuipc` (pide `huggingface_hub`, que no se bajó ni se baja: solo lo usa en `uipc/assets`). 25 s. El entorno, `D:\nudos\viento\comparacion\entorno`, pesa 555 MB.
+- **El Python es el 3.14.3 de la máquina** (`C:\Users\gabri\AppData\Local\Python\pythoncore-3.14-64`, el mismo del venv de A:), con `--system-site-packages`: de ahí salen numpy 2.4.4, packaging, pillow y typing_extensions, que no están entre los 13 archivos. No falta ningún paquete ni ningún Python. matplotlib, polyscope y sus siete acompañantes no hacen falta y no se instalaron. El venv de A: no se tocó.
+- **Las tres se importan** (3 s, en un proceso, sin la tarjeta). libuipc trae su código para la RTX 4070 y pide el controlador 528.33 o más; hay 617.42. Warp compila sus núcleos en `D:\nudos\viento\comparacion\warp-cache`, no en %LOCALAPPDATA%, que la app virtualiza.
+
+### La escena, la misma para los tres (`armar.py` → `escena.npz`)
+
+- **La cuerda:** 6 m de la de 8 mm entre dos puntos quietos a 1,9 m, con 140 N, en 120 tramos de 5 cm (EA 20 000 N, EI 5·10⁻⁴ N·m², 20,4 g/m).
+- **La lona:** 3 × 3 m, 42 × 42 celdas de 7 cm (1849 vértices), con la diagonal sobre la cuerda y doblada en V. E = 6250 N/m y G = 625 N/m, 1,35 kg y, como masa pareja sin peso, la capa de aire de 0,3 m (0,48 kg/m² en total). Las dos esquinas de la cuerda van a ella con un anillo (250 N/d, 30 N) y las otras dos, a un ancla quieta (100 N/d, 26 N).
+- **El contacto:** la lona con la cuerda, a 0,5 d de su eje y con roce 0,6; la lona no choca consigo misma (en nuestro motor tampoco).
+- **Los tiempos:** 4 s para asentarse con freno, 1 s de calma, 15 s del viento del toldo (el mismo campo, la misma semilla y las cinco ráfagas) y 4 s de calma: 24 s.
+- **Lo que se simplifica para que los tres puedan:** los resortes empujan como tiran (en el toldo, 0,3 veces), no hay dobladillo, la capa de aire va pareja en las tres direcciones (en el toldo, en la normal) y el nudo no está. Los números de «nuestro» en esta escena no son los del toldo.
+- **Cómo va en cada uno:** nuestro, con `Conjunto` tal cual (BDF2 a 1/120, el aire implícito). libuipc, con la tela de Baraff y Witkin, la cuerda de Hooke con flexión, sus costuras como resortes con largo y BDF2 a 1/120, que lo tiene; el aire, explícito (dt·a/m = 0,06). Newton, con `SolverVBD`: los mismos resortes que nuestra lona, la cuerda como partículas y el contacto de la tela consigo misma con su recorte, que no deja atravesarse; el aire, explícito a 1/120. La amortiguación interna (10 ms la lona y 3 ms la cuerda) va en el nuestro y en Newton; libuipc no tiene, y se calma con su paso del tiempo y con el aire.
+
+### Las seis medidas (`medir.py`)
+
+1. **Lo que mueve:** lo que se mueve la lona en promedio, los modos para el 99 %, cuánto hay sobre 1 Hz, cuánto baja y va de lado la cuerda, su tensión, la de los anillos y la de los lados; y contra el nuestro, la correlación en el medio de cada mitad y la forma media.
+2. **La energía:** la cuerda sola, pulsada (su frecuencia y lo que le queda en cada vaivén, contra la fórmula, 6,93 Hz); lo quieta que queda en calma; y al parar el viento, que no suba y cuánto queda. También los picos y los temblores de `calidad`.
+3. **Si se atraviesa:** cada dos cuadros, la distancia menor del eje de la cuerda a la lona y si en algún lado la cuerda quedó por encima; y si la lona se cruza consigo misma (`ipctk`). Con el viento del toldo y con uno 1,5 veces más fuerte.
+4. **Si se repite:** los primeros 8 s, otra vez, bit a bit y cuánto difieren. Newton, también en su modo que se repite.
+5. **El tiempo:** lo que tarda en arrancar, por cuadro y en total, y cuánto de eso es el aire.
+6. **La memoria:** la del proceso y lo que suma en la tarjeta.
+
+**OpenSimplex** (`turbulencia.py`, solo procesador): la turbulencia sola contra la nuestra, en las mismas cajas: la intensidad de cada componente, la pendiente del espectro, la divergencia, lo que tarda en viajar 2 m, los milisegundos por paso en los puntos de la escena y si se repite. En dos versiones, con las tres componentes sueltas y como rotacional de un potencial.
+
+### Qué haría valer la pena cambiar algo (escrito antes de medir; `criterios.json`)
+
+Lo que está en juego es si la lona y la cumbrera de las demás escenas con viento (5 corridas, 18 nudos) las mueve una librería en la tarjeta, con el nudo en nuestro motor (D11); si la turbulencia cambia; y si hay algo que corregir en lo nuestro. El toldo del as de guía, aprobado, no se toca salga lo que salga.
+
+**1. Una librería vale la pena solo si cumple todo esto:**
+
+| Criterio | Cuánto | Por qué |
+|---|---|---|
+| No atraviesa | 0 cuadros con la cuerda por encima y 0 a menos de 0,45 d, con el viento del toldo y con el fuerte | Es lo que hoy se garantiza |
+| La cuerda vibra como debe | Frecuencia a ±4 % y 0,90 o más por vaivén, al paso con que corre la lona | La nuestra: 6,67 Hz (−3,8 %, lo que se atrasa BDF2 a 1/120) y 0,94. Con 0,36 (Euler) la cumbrera no se mueve |
+| La energía no sube sin viento | No sube más del 2 % de la cinética que había, y a los 4 s queda el 10 % o menos | Una lona que se mueve sola no sirve |
+| Queda quieta en calma | Nada a más de 2 d/s (1,6 cm/s) | Se ve temblar |
+| Sin picos ni temblores | 0 y 0 | Lo que pide `calidad` |
+| Se mueve como la nuestra | La lona, ±25 %; la tensión, ±5 %; la correlación, 0,80 o más | Si se mueve menos, es que amortigua de más |
+| Se repite | Bit a bit | Las piezas y sus pruebas dependen de eso |
+| Es cinco veces más rápida | El total, con el arranque | Cada corrida se hace una vez: las cinco son unos 80 min de procesador. Menos de una hora de ahorro no paga una dependencia en la tarjeta, que es de Blender |
+| Cabe al lado de lo demás | 4 GB o menos en la tarjeta y 8 de memoria | Una previa llega a usar 6,7 GB de los 12, y deja 3,7 GB libres de memoria |
+
+Si las cumple todas, lo que se propone es **una segunda prueba,** en una escena nueva (la bandera o el tendedero) con un nudo guardado; no meterla. **Si falla una de calidad, no, por rápida que sea; si solo falla la velocidad o la memoria, tampoco.**
+
+**2. OpenSimplex reemplaza la turbulencia solo si** es mejor en algo y peor en nada: pendiente entre −1,4 y −2,0, intensidades a ±10 % de lo pedido, divergencia no mayor que la nuestra, 2 m en 0,50 s ±10 %, no más milisegundos por paso, y que se repita y dé cualquier cuadro por separado.
+
+**3. Lo nuestro se revisa si** las dos librerías coinciden entre sí (a 10 %) y la nuestra se aparta más del 25 % en lo que mueve o en las fuerzas, o si la nuestra falla alguno de los criterios de calidad. Entonces se le dice a Gabriel antes de tocar nada.
+
+**4. No se buscan parámetros.** Cada librería corre con los de la lista y cuenta la que cumpla. Un error del guion se corrige (hasta 30 min en total, y se anota); si una no corre, el resultado es «no se pudo medir».
+
+**Lo que ya se sabía al escribirlo** (probado en chico, en el procesador, un proceso): la cuerda sola en Newton necesita 1200 pasos por segundo y 20 iteraciones para dar 6,89 Hz (y deja 0,89 por vaivén, así que con ese paso ya no pasa el 0,90; con 2400 da 6,93 Hz y 0,945); con 600 y 10 da 4,7 Hz, y hecha de cápsulas (`add_rod`), 1,2 Hz. Y el comienzo de la lona, asentándose y sin viento, en los dos que corren sin tarjeta (2 s el nuestro y 0,75 Newton): las mitades bajan igual (a 0,75 s, 165,4 d y 164,4). De libuipc no se vio ningún número: arma la escena y pasa su comprobación con el motor «none», pero no dio un paso.
+
+### Las corridas: cuánto, qué usa la tarjeta, qué se corta y si sigue
+
+`python correr.py` las hace en orden, una a la vez, y salta las hechas. Los tiempos son estimados (nuestro: 0,27 a 0,30 s por cuadro medidos al asentar; de libuipc no hay dato, y el de Newton en la tarjeta se calcula de sus lanzamientos).
+
+| Corrida | Tarjeta | Estimado | Límite | ¿Se corta? | ¿Sigue donde iba? |
+|---|---|---|---|---|---|
+| OpenSimplex contra nuestro campo | no | 6 min | 10 | no | no (es corta) |
+| Nuestro: la cuerda, la lona (24 s) y otra vez (8 s) | no | 1 s, 7 a 14 y 3 a 5 min | 3, 30 y 12 | no | sí, al segundo |
+| Nuestro, con el viento fuerte (14 s) | no | 4 a 8 min | 20 | sí | sí |
+| libuipc: la cuerda, a 120 y a 480 | sí | 1 min cada una | 5 y 8 | no | no |
+| libuipc: la cuerda con Euler, como viene | sí | 1 min | 5 | sí | no |
+| Newton: la cuerda, a 1200 y a 2400 | sí | 3 min (compila) y 1 | 12 y 8 | no | no |
+| libuipc: la lona, 24 s | sí | 3 a 15 min | 40 | no | sí, al segundo |
+| libuipc: la lona, con el ajuste con que viene | sí | 2 a 8 min | 30 | sí | sí |
+| Newton: la lona, 24 s (1200 × 20) | sí | 4 a 12 min | 40 | no | sí, al segundo |
+| Newton: la lona, a 2400 | sí | 8 a 24 min | 60 | sí | sí |
+| Otra vez, 8 s: libuipc, Newton, y dos en su modo que se repite | sí | 1 a 5, 1 a 4 y 2 de 2 a 6 min | 15, 12, 15 y 15 | no | sí, pero cortada no vale para «si se repite» |
+| Con el viento fuerte: libuipc y Newton | sí | 2 a 9 y 2 a 7 min | 30 y 20 | sí | sí |
+| `medir.py` | no | 8 min | — | no | no |
+
+- **En total:** de 1 h 10 a 3 h; lo más probable, 1 h 50. Sin lo que se corta (`--menos fuerte,omision,2400,bdf1`), 1 h 10. La suma de los límites es 6 h 30, y 3 h 37 sin lo que se corta: si algo se va, su límite lo para. Con `--tope 120` no empieza ninguna más después de 2 h.
+- **Cada corrida lleva su límite** de tiempo, 8 GB de memoria y 10,5 de los 12 GB de la tarjeta entera: si los pasa, la mata y sigue con la otra, y queda anotado en `resultados\tabla.json`. Probado con corridas de mentira.
+- **Antes de cada una y cada 20 s** mira si Gabriel usa la máquina: un python que no sea del libro, VideoFrames o un juego (por su carpeta); `hermes_cli` y el fondo de pantalla animado (wallpaper_engine, que está en la carpeta de Steam) no cuentan. Es lo de `libre.ps1` y `suyos.ps1` de las previas, con los juegos. Antes de empezar mira también que no haya otra corrida del libro ni Blender, que la tarjeta tenga 3,5 GB o menos y esté quieta. Si aparece Gabriel, para y sale con 4; la lona sigue en el último segundo guardado.
+- **Lo nuestro corre con una copia del código** (`D:\nudos\viento\comparacion\arbol`, `git archive` de e0fe958): no depende de en qué rama esté un worktree.
+- **Si algo falla en la ventana,** lo primero de la tarjeta es corto (la cuerda en libuipc): ahí se ve si libuipc anda.
+
+### Las licencias
+
+Las tres son las dichas: libuipc, Newton y Warp, Apache-2.0; OpenSimplex, MIT. **Lo que no es Apache ni MIT:**
+- **Warp** lleva adentro, con licencia propia de NVIDIA, el runtime de CUDA, NVRTC y libmathdx; LLVM, Apache-2.0 con su excepción; y unas pocas funciones en CC0. El gato de ejemplo es CC BY 4.0.
+- **libuipc** lleva adentro el runtime de CUDA (NVIDIA), un archivo bajo MPL-2.0 (sacado de Eigen) y, en DLL, hwloc, urdfdom y console_bridge, que son BSD.
+- **Newton** trae modelos y texturas CC BY 4.0 y la letra Inter (OFL), que no se usan.
+- **numpy** es BSD-3, y pillow, matplotlib, contourpy, cycler, kiwisolver y typing_extensions son BSD, PSF o parecidas.
+
+Nada de esto estorba para una prueba aparte. Si algo entrara al proyecto, lo de NVIDIA se mira antes.
+
+### Los guiones (`D:\nudos\viento\comparacion`)
+
+`armar.py` (la escena), `comun.py` (los tiempos, el aire y cómo se guarda), `con_nuestro.py`, `con_uipc.py` y `con_newton.py` (la escena en cada motor), `turbulencia.py`, `correr.py` (el corredor), `medir.py` y `criterios.json`. Para probarlos: `importa.py`, `falsos.py` (corridas de mentira para `medir.py`), `prueba_correr.py` y `prueba_uipc.py`. Lo que sale, en `resultados\` (hoy vacía).
 
 ## Las previas
 
