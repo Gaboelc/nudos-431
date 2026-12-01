@@ -4,7 +4,15 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-Nada por ahora.
+1. **El filtro 1 del anillo de la cabeza de turco:** imprime `D:\nudos\previas\t8\ficha-cabeza-de-turco.pdf` y, con un cordón de 3 a 4 mm y 1 m de largo y una pañoleta, ¿te salen los seis pasos, hasta pasar las dos puntas de la pañoleta por el anillo? Al subir el centro, mira que lo que se ve en el paso 5 quede por fuera y los senos de adentro arriba, que las cuerdas vayan de a dos y que los extremos se puedan esconder por dentro.
+   - No hay recomendación: lo dice el cordón. Es la regla de antes de publicar (filtro 1).
+   - Destraba: la fase 4, que se cierra cuando el anillo entre a `main` y al sitio.
+2. **Un texto de su voz,** en «En la práctica»: hoy dice «La cuerda va tejida, una vez por encima y la siguiente por debajo, y todo el nudo va doble». ¿Pasa a «La cuerda va tejida, por encima de un par y por debajo del siguiente, y todo el nudo va doble»?
+   - Recomendación: sí. Es lo mismo que aprobaste para «Revisa tu nudo» («Sí, todo», 30 nov). No sale en la ficha.
+   - Destraba: la voz de la cabeza de turco, con los 36.
+3. **La sombra del anillo:** en sus tres imágenes de la ficha llega hasta el borde del cuadro. ¿Se deja así o se aleja un poco el encuadre?
+   - Recomendación: dejarla. No estorba para atarlo, y alejar el encuadre achica el anillo. No hay decisión tuya sobre esto.
+   - Destraba: cerrar la ficha.
 
 Aparte, la previa del amarre espera a los ahorcados, uno encima del otro, y a que el suelo, la tierra removida y el pasto no se muevan ni parpadeen.
 
