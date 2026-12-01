@@ -10,7 +10,7 @@ Una línea por tarea: su estado y su archivo. El detalle va en cada archivo, y e
 ## Fases 1 a 4
 
 - [x] T1 a T7c, T9 y T10, con sus puntos de control: `tasks/historial/`
-- [x] Las tandas 1 a 5: los 36 nudos en el sitio y en `cuerda-ok`; a todos les falta el filtro 2, en pausa
+- [x] Las tandas 1 a 5: los 36 nudos en el sitio, con el filtro 1 (el filtro 2 se eliminó el 30 nov)
 - [ ] T8 La cabeza de turco: falta el paso del anillo, en marcha desde el 30 nov; entra a `main` después de los pilotos en 4K: `tasks/t/t8.md`
 
 ## Fase 5: Blender, el motor y los videos

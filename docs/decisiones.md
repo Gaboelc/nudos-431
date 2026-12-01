@@ -57,7 +57,7 @@ Gabriel lo revisó el 29: «el documento está bien». Lo que se agrega después
 - **Todas las fichas se rehacen** con el render nuevo, también las aprobadas y publicadas (23). La sección aplastada queda activa (25). La trenza nueva del video no entra a las fichas: T20c no se hace (26).
 - **El grupo** se llama «Grupo Guías y Scouts Huetares 431». El nombre completo y el logo van en la ficha, en la apertura y en el cierre del video; el sitio y el README dicen también el nombre completo (28).
 - **«Tienda de campaña»** en vez de «carpa», también en las fichas (27).
-- **El filtro 2** está en pausa desde el 9: «todavía no voy a reactivar el filtro 2» (29). Los nudos avanzan con el filtro 1, y ninguno llega a `publicado` sin el 2.
+- **El filtro 2 no existe más (30):** «Mejor eliminemos del todo el filtro 2 del proyecto». Estaba en pausa desde el 9 («todavía no voy a reactivar el filtro 2», 29). Un nudo queda terminado con el filtro 1 y su página en el sitio, y pasa a `publicado`. El código, las especificaciones y el formato se cambian con T8, porque mueven la huella del atado; hasta entonces `python -m nudos estado` lo sigue mencionando. El criterio de éxito del libro no cambia.
 - **El filtro 1 sin cambio de cruces:** si la forma cambia y ningún cruce cambia, Gabriel aprueba viendo el antes y el después, y se le pregunta si quiere volver a atar (29).
 
 ## Video

@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 30 nov de 2026, 18:00. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 30 nov de 2026, 18:06. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Todo lo de los pilotos está en `main` desde el 30 nov: los errores y sus fallas, «En la práctica» con más presencia, el viento y su sonido, la cocina, el color, la luz y el pasto. Las piezas del motor y la voz están completas; falta la previa de los tres.
 
@@ -15,7 +15,7 @@ Al 30 nov de 2026, 18:00. Lo edita solo la gestora, y al cerrar lo pone al día,
 | 1 | El as de guía de principio a fin | Cerrada |
 | 2 | Un piloto por tipo de nudo | Cerrada (T8 sigue abierta) |
 | 3 | El paso de IA y la operación | Cerrada |
-| 4 | Los 30 nudos restantes | Los 36 en el sitio; falta el anillo de la cabeza de turco (T8, en marcha) y decidir el filtro 2 |
+| 4 | Los 30 nudos restantes | Los 36 en el sitio; falta el anillo de la cabeza de turco (T8, en marcha) |
 | 5 | Blender, el motor de física y los videos | En curso |
 | 6 | El libro y la primera edición | Espera a la fase 5 |
 
@@ -27,14 +27,13 @@ Es una estimación de la gestora por el trabajo que pide cada parte, no una medi
 |---|---|---|---|---|
 | El as de guía de principio a fin, los pilotos, el paso de IA y la operación | 1 a 3 | 14 | 100 | Cerradas |
 | Los 36 nudos modelados, con el filtro 1 y en el sitio | 4 | 16 | 100 | 36 de 36 |
-| El anillo de la cabeza de turco (T8) | 4 | 1 | 50 | Falta un paso; Gabriel lo deja para el final |
-| El filtro 2, con alguien que nunca ató el nudo | 4 | 3 | 3 | 1 de 36; en pausa |
+| El anillo de la cabeza de turco (T8) | 4 | 2 | 25 | En marcha desde el 30 nov |
 | Las fichas en Blender, el motor, el aspecto, el sonido y el visor | 5 | 14 | 100 | T14 a T18, T20, T23 y T24 |
 | El motor al atar, con el largo fijo | 5 | 6 | 100 | T21a a T21d |
 | Los tres pilotos: errores, fallas, «En la práctica», viento, lugares y color | 5 | 10 | 100 | En `main`, con las piezas y la voz, aprobadas |
 | La previa y el 4K de los tres pilotos | 5 | 3 | 30 | La del as de guía, aprobada menos un fragmento; corren el amarre y la eslinga; falta el 4K |
 | Los lugares y los planos de los otros 33 | 5 | 8 | 15 | Los 33 textos, aprobados |
-| Los 36 videos (T19) | 5 | 7 | 0 | Espera a los pilotos en 4K |
+| Los 36 videos (T19) | 5 | 9 | 0 | Espera a los pilotos en 4K |
 | El material inicial del libro (T11) | 6 | 4 | 0 | Espera a la fase 5 |
 | Los anexos de la Wak y de la Tropa (T12) | 6 | 5 | 0 | Espera a la fase 5 |
 | La edición 1 y la imprenta (T13) | 6 | 9 | 0 | Espera a la fase 5 |
@@ -81,7 +80,7 @@ La gestora: la que abrió Gabriel el 29 nov, 22:30.
 
 ## La fila de Gabriel (los primeros)
 
-1. El filtro 2, para cerrar la fase 4: ¿pasa a la fase 6, uno por tipo, o los 35 ahora?
+Nada por ahora.
 
 Cuando estén: la previa de los tres pilotos y la comparación con las tres librerías. La fila entera está en `tasks/gabriel.md`.
 

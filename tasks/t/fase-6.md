@@ -39,11 +39,9 @@ Los de cada tarea, abajo. La orden: `python -m nudos libro`.
 
 **Criterios de aceptación:**
 - [ ] Todo término del vocabulario controlado que aparece en las fichas está en el glosario, según una prueba automática.
-- [ ] Un probador del filtro 2 usa "cómo leer una ficha" sin ayuda.
 
 **Verificación:**
 - [ ] `pytest tests/test_glosario.py`
-- [ ] Manual: incluir "cómo leer una ficha" en la siguiente prueba del filtro 2.
 
 **Dependencias:** D1 y al menos la tanda 1
 

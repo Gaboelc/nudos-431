@@ -4,9 +4,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-1. **El filtro 2, para cerrar la fase 4:** a 35 nudos les falta que alguien que nunca los ha hecho los ate solo con la ficha impresa. Está en pausa («todavía no voy a reactivar el filtro 2», 29 nov). ¿Pasa a la fase 6, se hace uno por tipo, o los 35 ahora?
-   - Recomendación: pasarlo a la fase 6, como condición para imprimir la edición, y la fase 4 se cierra con el anillo de la cabeza de turco. Respeta tu pausa, y las fichas que se prueban son las que se imprimen. La definición no cambia: un nudo sin filtro 2 no llega a `publicado`.
-   - Destraba: cerrar la fase 4.
+Nada por ahora.
 
 ## Cuando estén
 
@@ -26,5 +24,4 @@ Gabriel (29 nov): «está bien».
 - **Si el visor anima los pasos en 3D** (`tasks/t/t24.md`).
 - **Antes de T19** (`tasks/t/t19.md`): qué pasa con `relajar()`, el reel del tensor ajustable, los dos errores que no fallan al usarlos y la falla con cuerda real de cada error de los 33.
 - **D3 y D8, y D7** (`tasks/t/fase-6.md`).
-- **El filtro 2,** en pausa desde el 9 nov: «todavía no voy a reactivar el filtro 2» (29 nov).
 - **Una limpieza opcional:** los worktrees de las sesiones archivadas (`main-ref` y `render-t22b`, en la carpeta temporal; los de `.claude/worktrees` no: la app los reusó el 29 nov para «más presencia», T21e y el viento), la carpeta vacía `.claude/worktrees/agent-a921c4dcccf93da88`, y en GitHub las ramas que ya están enteras en `main`: `claude/t21e-error-aplicacion-e7b22b`, `claude/competent-mestorf-950e81` y `claude/charming-engelbart-a77e97`. La rama remota `claude/amazing-sammet-1fc865` quedó con los commits de antes del rebase, con el mismo contenido que `main` (comprobado archivo por archivo). Las `poc/*` no están en `main`.

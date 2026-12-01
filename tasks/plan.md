@@ -58,7 +58,7 @@ Un solo libro de nudos para la Wak y la Tropa del Grupo 431, impreso por edicion
    - Una skill de Claude, `nudo-nuevo`, contiene el procedimiento. Vive en el repositorio, en `.claude/skills/nudo-nuevo/`, y Claude Code la carga en cada sesión que trabaja en él.
    - Se trabaja desde la pestaña Code de la app de Claude.
    - Los subagentes en paralelo entran solo en la fase 4.
-9. **Cada nudo tiene estado y registro de pruebas, sin nombres.** El estado avanza así: `borrador → modelado → cuerda-ok → novato-ok → publicado`. Cada filtro se registra con fecha, rol del probador y un código anónimo, nunca con su nombre.
+9. **Cada nudo tiene estado y registro de pruebas, sin nombres.** El estado avanza así: `borrador → modelado → cuerda-ok → publicado`. El filtro 1 se registra con su fecha. El filtro 2 se eliminó el 30 de noviembre de 2026 (`docs/decisiones.md`).
 10. **Las fuentes nunca entran al repositorio publicado.** La carpeta `entradas/` queda fuera de git, y el sitio y el libro se construyen solo desde las especificaciones.
 
 La 5 cambió con D10 (24 nov): las imágenes de las fichas y los videos los dibuja Blender, y el visor sigue en three.js (`docs/decisiones.md`).
@@ -156,8 +156,6 @@ D5 entorno ──► T1 spec v0 + generador libre (as de guía)
 - [ ] Están completas las imágenes de impresión, el visor en su URL permanente y la ficha PDF.
 - [ ] La ficha está en tuteo, con texto propio y sin términos de ninguna sección.
 - [ ] **Filtro 1:** tú lo ataste paso a paso con cuerda real siguiendo la ficha impresa. Queda registrada la fecha.
-- [ ] **Filtro 2:** alguien que nunca lo había hecho lo ató solo con la ficha impresa. Quedan registrados la fecha, el rol y el código del probador. Si falla, se corrige la ficha y se repite con otra persona.
-  - **En pausa desde el 9 de noviembre de 2026, por decisión de Gabriel.** Los nudos avanzan con el filtro 1. Mientras tanto esta definición no cambia: un nudo sin filtro 2 no llega a `publicado`. Propuesta pendiente de confirmar: retomarlo al menos una vez por tipo de nudo antes de su tanda (el ballestrinque por los nudos con anfitrión y la vuelta de escota por los de dos cuerdas), porque un problema de diseño de la ficha que solo ve un principiante se repetiría en todas.
 - [ ] El estado queda en `publicado`.
 
 ### Cómo entra un nudo nuevo
@@ -177,7 +175,7 @@ Las páginas de `_manual-tropa/` sirven de entrada adicional para los nudos que 
 | 1 | El as de guía de principio a fin (T1 a T4) | Cerrada | Cumplido (puntos de control 1 y A) |
 | 2 | Un piloto por tipo de nudo (T5 a T7c) | Cerrada; T8 sigue abierta | Cumplido (puntos de control 2 y B) |
 | 3 | El paso de IA y la operación (T9 y T10) | Cerrada | Cumplido (punto de control C) |
-| 4 | Los 30 nudos restantes, en cinco tandas | Los 36 en el sitio, en `cuerda-ok`; falta el anillo de la cabeza de turco (T8) | Cumplido, tanda por tanda |
+| 4 | Los 30 nudos restantes, en cinco tandas | Los 36 en el sitio; falta el anillo de la cabeza de turco (T8). El filtro 2 se eliminó (30 nov) | Cumplido, tanda por tanda |
 | 5 | Blender, el motor de física y los videos (T14 a T24) | En curso: T21e, T22b y T22c con los tres pilotos | Todos los nudos calculados con el motor, todas las fichas rehechas en Blender y un video por nudo en el visor (T19) |
 | 6 | El libro y la primera edición (T11 a T13) | Espera a que cierre la fase 5 | La edición 1 impresa, y todos sus QR responden |
 
@@ -193,7 +191,6 @@ Dentro de la fase 5, en orden: T21e entrega al motor lo que falta de los tres pi
 | Material de las fuentes se filtra al libro o al sitio | Alto | `entradas/` fuera de git; el sitio y el libro se construyen solo desde las especificaciones; revisión de que el texto es propio |
 | Contenido de seguridad mal planteado en nudos usados con personas | Alto | Resolver D1 antes de escribir esas fichas |
 | El puño de mono y la cabeza de turco son demasiado complejos | Medio | Plantillas con medidas; si fallan, pasan a una edición posterior sin bloquear la primera |
-| Hay pocos probadores novatos, porque cada prueba gasta un probador por nudo | Medio | Repartir nudos entre Wak, Tropa y gente de fuera; registrar por código qué nudos conoce cada probador |
 | Solo tú haces el filtro 1 y se vuelve un cuello de botella | Medio | Sesiones de atado por tandas; otro dirigente con experiencia también puede hacer el filtro 1 |
 | El formato de especificación cambia después de modelar muchos nudos | Medio | Formato congelado en el Punto de control B; cualquier cambio posterior lleva un script de migración |
 | Aparecen términos de una sola sección en las fichas | Medio | Prueba automática de vocabulario por sección; esos términos solo van en los anexos |
