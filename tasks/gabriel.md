@@ -4,8 +4,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-1. **Los ahorcados del amarre cuadrado, uno encima del otro:** en `D:
-udos\previashorcados\index.html`, con tus fotos al lado. ¿Se programa así, con el texto del paso 5 («Da más ahorcados por el mismo camino, cada uno encima del anterior…») y su voz («Dos ahorcados más, por el mismo camino, cada uno encima del anterior…»)?
+1. **Los ahorcados del amarre cuadrado, uno encima del otro:** en `D:\nudos\previas\ahorcados\index.html`, con tus fotos al lado. ¿Se programa así, con el texto del paso 5 («Da más ahorcados por el mismo camino, cada uno encima del anterior…») y su voz («Dos ahorcados más, por el mismo camino, cada uno encima del anterior…»)?
    - Recomendación: sí. Es lo que pediste en la previa (30 nov) y coincide con tus fotos: suben, con el último arriba, y caben por los cuatro lados. No cambia ningún cruce. Después pide el filtro 1 de los pasos 4 a 7 y del terminado. Falta probar las dos fallas del amarre flojo, que pueden pedir un ajuste.
    - Destraba: la previa del amarre y los pilotos en 4K.
 2. **Las dos correcciones de la eslinga,** que ya está aprobada: en el cierre del reel la eslinga queda detrás de la tabla, y en «Una sola eslinga» (1:52 a 2:04) la mancha de luz no alcanza la tabla de 1 m. ¿Se corrigen antes del 4K?
@@ -30,6 +29,6 @@ Gabriel (29 nov): «está bien».
 - **Los números ABOK** por confirmar: el simple (46), el arnés de hombre (153), la silla de bombero (1100), el rizo (1402), el pescador (1414), el pescador doble (294), el constrictor (la sesión puso 1249 y la fuente dice 1188), el adujado (3089) y los amarres redondo y trípode, que quedaron sin número.
 - **El paso de preparar del ocho** (abierto desde la tanda 1).
 - **Si el visor anima los pasos en 3D** (`tasks/t/t24.md`).
-- **Antes de T19** (`tasks/t/t19.md`): qué pasa con `relajar()`, el reel del tensor ajustable, los dos errores que no fallan al usarlos y la falla con cuerda real de cada error de los 33.
+- **Antes de T19** (`tasks/t/t19.md`): si los ahorcados del diagonal también van uno encima del otro, como los del cuadrado (hoy van uno por fuera del otro, y así lo dice su texto); qué pasa con `relajar()`, el reel del tensor ajustable, los dos errores que no fallan al usarlos y la falla con cuerda real de cada error de los 33.
 - **D3 y D8, y D7** (`tasks/t/fase-6.md`).
 - **Una limpieza opcional:** los worktrees de las sesiones archivadas (`main-ref` y `render-t22b`, en la carpeta temporal; los de `.claude/worktrees` no: la app los reusó el 29 nov para «más presencia», T21e y el viento), la carpeta vacía `.claude/worktrees/agent-a921c4dcccf93da88`, y en GitHub las ramas que ya están enteras en `main`: `claude/t21e-error-aplicacion-e7b22b`, `claude/competent-mestorf-950e81` y `claude/charming-engelbart-a77e97`. La rama remota `claude/amazing-sammet-1fc865` quedó con los commits de antes del rebase, con el mismo contenido que `main` (comprobado archivo por archivo). Las `poc/*` no están en `main`.
