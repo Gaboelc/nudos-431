@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 30 nov de 2026, 23:52. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 1 dic de 2026, 1:08. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Todo lo de los pilotos está en `main` desde el 30 nov: los errores y sus fallas, «En la práctica» con más presencia, el viento y su sonido, la cocina, el color, la luz y el pasto. Las piezas del motor y la voz están completas; falta la previa de los tres.
 
@@ -66,14 +66,14 @@ T21e, el amarre flojo, «más presencia», el viento, el color y el campamento e
 
 ## Las sesiones vivas
 
-Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la vez; la suite, el 4K y la que use las dos cosas van solas (`docs/decisiones.md`). **La cola:** en el procesador, los 22 modelos que faltan (T21e). Después, según la tarjeta (un programa de Gabriel la usa a ratos y va primero): `referencia` y `comparar`, la suite con los ahorcados y las correcciones del amarre, `main`, el sellado y las piezas, y las previas del amarre y la eslinga.
+Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la vez; la suite, el 4K y la que use las dos cosas van solas (`docs/decisiones.md`). **La cola:** en el procesador, los 22 modelos (T21e). Los ahorcados y las correcciones del amarre ya están juntos sobre `main` (`gestora/integra3`, huella del atado 5b988b600b8b2c9c, la que esperaba T21e), sin probar todavía. Después, si la tarjeta está libre (los programas de Gabriel van primero): `referencia` y `comparar`, la suite, `main`, el sellado y las piezas, y las previas del amarre y la eslinga.
 
 | Sesión | Qué hace | Tipo | Id |
 |---|---|---|---|
-| «En la práctica» con más presencia | Dibujó la previa del as de guía otra vez (16 min, sin fallas) y la revisa. Las correcciones del amarre, programadas (`claude/amarre-correcciones`, 4298823) | Liviana | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
+| «En la práctica» con más presencia | La previa del as de guía, aprobada. Tiene preparadas, sin lanzar, las del amarre y la eslinga: esperan el commit | Quieta | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
 | Pruebas de librerías | El suelo, programado (`claude/suelo`, 61043fb) | Quieta | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
 | El viento en el motor | Entregó el firme en una sola curva, la A (8c5bbbd) | Quieta | local_2c11faa2-a1b5-4667-94e6-8d0828f0c815 |
-| T21e: la repisa, el error de la eslinga y los cuerpos | El amarre, la mesa, el error y el trípode girado, atados en la copia, sin fallas. Construye los 36 modelos (de hora y media a dos horas, se puede parar entre nudos) | En el procesador | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
+| T21e: la repisa, el error de la eslinga y los cuerpos | El amarre, la mesa, el error y el trípode girado, atados en la copia, sin fallas. Construye los modelos que faltan: 15 de 22 a la 1:05, sin fallas | En el procesador, hasta cerca de la 1:50 | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
 | T8: el anillo de la cabeza de turco | El filtro 1, registrado (651581d). La rama espera a los pilotos en 4K | Quieta | local_c2de7ba4-81be-4f9d-9e5c-13ca39d8efab |
 
 La gestora: la que abrió Gabriel el 29 nov, 22:30.
