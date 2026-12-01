@@ -42,7 +42,7 @@ Un proceso, en un núcleo rápido, con el código de `main` (0c119e6). El as de 
 - **24. El Hessiano, solo si hace falta.** En cada subpaso, la última vuelta de Newton lo calcula y lo tira, porque ya convergió: es el 19 % de los que se calculan. Con la energía y el gradiente primero, ahorra del 11 al 16 % y da lo mismo bit a bit. Vale también para asentar los 36 modelos (el mismo `newton`) y, con su cambio aparte, para el toldo (`conjunto.py`, sin medir).
 - **25. Buscar los cruces solo entre tramos cuyas cajas se tocan.** `cruces_2d` mira todos los pares: 96 ms por forma en promedio (550, 1303 y 2128 nodos). Barriendo por x y en el mismo orden, 0,44 ms: 220 veces menos, y el mismo resultado exacto en 51 de 51 formas. En el paso 3 buscar cruces era 1,7 de 14,6 s.
 - **26. Los candidatos de contacto guardados al atar,** como ya hace `acoplado.MallaAcoplada`: la búsqueda gruesa, 54 veces en vez de 1300, y cambia en 4e-15 d. Con ella, la 16 casi no agrega nada.
-- **27. Newton termina en 1e-4 N,** no en 1e-6: del 10 al 13 % menos de vueltas. No es bit a bit. Entra solo si `referencia` y `comparar` dan los 36 iguales a la vista.
+- **27. Newton termina en 1e-4 N,** no en 1e-6: del 12 al 16 % menos de vueltas. No es bit a bit. Entra solo si `referencia` y `comparar` dan los 36 iguales a la vista.
 - **Los núcleos rápidos:** de 2,4 a 2,9 veces entre lo que tardó de verdad y lo de hoy en un núcleo rápido. Cuenta también lo que corría al lado, así que es un tope; lo mide T21e.
 - **Todo junto:** el atado del as de guía, de 13 min (la suma de sus pasos, un proceso) a cerca de 2 y medio, calculado con los pasos 3 y 4. Los pasos ya van en procesos aparte (`procesos.mapa`).
 
