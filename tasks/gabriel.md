@@ -8,6 +8,9 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
    - Recomendación: la A. Se ve como lo haría una persona, no se vuelve a atar nada, y el nudo, el viento y la lona que aprobaste quedan iguales («Sí, aprueba la previa menos ese fragmento», 30 nov). La B cuesta 56 min de motor y la C cambia la huella de los 36; las tres dan la misma forma quieta.
    - Lo que queda: cerca del nudo se ve un pico suave, donde la mano sostiene la cuerda, y la curva no se mece. El vaivén se puede agregar después con unos minutos de motor.
    - Destraba: la previa del as de guía entera.
+2. **La ondulación del anillo:** abre `D:\nudos\previas\t8\ondulacion-del-anillo.png` y elige la 1 (radio 4), la 2 (4,5) o la 3 (5).
+   - Recomendación: la 1. El temblor baja a la cuarta parte y las dos pasadas van pegadas, con el anillo del mismo tamaño (2,8 cm de hueco con cordón de 4 mm) y 75 cm de cuerda, que caben en el «alrededor de 1 m» de la ficha. La 2 y la 3 ganan poco y agrandan el hueco. Contesta lo que preguntaste: «se podría reducir esa ondulación?» (30 nov).
+   - Destraba: programar el anillo.
 
 ## Cuando estén
 
