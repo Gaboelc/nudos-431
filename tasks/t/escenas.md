@@ -137,7 +137,7 @@ Las hojas están en `D:\nudos\escenas\ver`: `escenas-arbol.jpg` y `escenas-pata.
 | 8. La B | 3,0 | 9,6 | 4,2 | 10,4 |
 | 9. La A con los palos de la B | (la A) | | 3,7 | 9,3 |
 
-La memoria es la de toda la tarjeta, de 12 GB, con los 0,9 que usa Windows. En una práctica de 1546 cuadros (la del amarre) la A suma unos 11 minutos en 4K; la B, 62. La novena suma 50, y casi todo son las 31 tablas de la mesa, a 180 mil triángulos cada una: se pueden bajar.
+La memoria es la de toda la tarjeta, de 12 GB, con los 0,9 que usa Windows. **La cuenta de lo que suma cada una estaba mal y se quita:** usaba 1546 cuadros, los de la previa a 30 por segundo, y el 4K va a 60 (3092 el amarre, 2592 el as de guía y 2528 la eslinga). Las cifras (11, 62 y 50 minutos) eran la mitad. Además, hoy el 4K dibuja con dos Blender a la vez (`armado.cuantos_blender`, `MEMORIA` = 4500 MB cada uno), y con 7,7 a 9,3 GB cabe uno. Se mide en la ventana, plano por plano (`planos.py`), y la cuenta se pone aquí. En la novena, casi todo lo que suma son las 31 tablas de la mesa.
 
 **Cuánto se lee el nudo** (`leer.py`, con la cuerda dibujada aparte como máscara): la separación es la diferencia de color entre la cuerda y lo que tiene pegado, en su borde.
 
@@ -166,11 +166,21 @@ La 4 da lo mismo que hoy. En la A, dos arbustos quedan detrás de la cuerda del 
 
 ### Lo que sigue
 
-Listo y sin correr (`todo.sh`): `lotes2` y `mega2` (un proceso, y Blender solo en el procesador), `seis` (el comedor, la mesa y la repisa, y de nuevo el árbol y la pata, en 1080 y 4K) y `clips` (4 s a 30 cuadros por segundo del árbol, la pata y la repisa: 720 cuadros). Cambia dos cosas: las 31 tablas de la mesa usan una versión liviana de los palos (de 180 a unos 20 mil triángulos cada una), y los arbustos del árbol salen de detrás de la cuerda. El cierre queda para después: es otro lugar (`campamento`) y ahí solo cambiaba el fondo, que está desenfocado.
+Gabriel, 1 dic (a la gestora): «Con respecto a lo abierto en el artefacto, está bien». Queda decidido: **la grieta** no se ve en ningún plano; **la punta,** en el gris de los costados, con un cuadro en el otro tono al lado; **la corteza del poste y su pie,** en los seis cuadros, y ahí decide; **el óvalo** de debajo del nudo, una propuesta en un cuadro antes y después.
 
-`escenas-reabre.jpg` muestra lo que reabre decisiones (el poste y su pie, la punta y la grieta): se lo pregunté a Gabriel.
+Escrito y sin correr, porque «más presencia» va sola (`todo.sh`; `lotes2`, `mega2` y `planos` son un proceso, sin Blender):
 
-**Si entra al proyecto,** los palos de Megascans no van a git ni se bajan solos: cada computadora los necesita en `recursos/`, bajados por Gabriel con su cuenta. Los términos completos de Fab siguen sin leer, y hay que leerlos antes de publicar un video con ellos.
+- **Sin grietas** (`lisos.py`): los dos palos se desenrollan, y cada grieta, agujero o astilla se llena con lo que hay al lado, en el mismo lugar a lo largo. Salen una foto desenrollada y un mapa de alturas, y con ellos cada palo, tabla y poste es una malla pareja (`megascans.palo_liso`). Además de la grieta, quita lo que hacía pesadas las tablas, y ya no hace falta la versión liviana que se iba a hacer con Blender. Las rajas de las puntas también se fueron. Sin ninguna red: es copiar y fundir. `comprobar.py grietas` mira los mapas y cada malla.
+- **La punta:** `A-palos` la lleva gris; `A-palos-clara`, como la vio Gabriel.
+- **El poste:** la corteza (`postes`) y el pie (`pie`) son piezas aparte. `A-palos-poste-hoy` quita las dos y `A-palos-pie-hoy`, solo el pie.
+- **El óvalo** (`apoyo.py`, `A-palos-ovalo`): en la junta de cerca, lo que se apoya deja de ser el círculo entero y pasa a ser lo que la cuerda pisa de verdad en todos los cuadros del motor; ahí el suelo sigue en z = 0. Lo demás se hunde como el resto del suelo y se llena con terrones, ramitas y hojas chicas, todo por debajo de z = 0, y con césped corto. Lo que está debajo de z = 0 no puede tapar lo que está encima desde ninguna cámara. `comprobar.py ovalo` lo mira, con las briznas.
+- **La lectura en la mesa y la repisa** (`leer.py`): la caja sale de la máscara de la cuerda.
+- **El 4K** (`planos.py`): el cuadro de en medio de los planos de la práctica de los tres pilotos, en 4K y en 1080 × 1920 (con las cámaras del reel), «hoy» y la elegida; y en los dos planos más pesados, sin la foto de 16K, con las fotos a la mitad, con las dos cosas y sin plantas, y con las tablas finas, para ver si caben dos Blender.
+- **Los clips** y el cuadro en Cycles.
+
+El cierre queda para después: es otro lugar (`campamento`) y ahí solo cambiaba el fondo, que está desenfocado.
+
+**Si entra al proyecto,** los palos de Megascans no van a git ni se bajan solos: cada computadora los necesita en `recursos/`, bajados por Gabriel con su cuenta. La gestora leyó la licencia de Fab entera (1 dic, en `docs/decisiones.md`): los videos y las imágenes dibujadas se reparten libremente; los archivos no, ni una hoja con la textura entera; nada de redes sobre esas texturas sin avisar. El 1 dic, para encontrar las grietas, miré una imagen en gris de los dos palos desenrollados: no salió de la carpeta de trabajo y no se repite.
 
 **Falta:** el parpadeo del césped y de las hojas en movimiento (los clips), los otros cuatro cuadros y el de Cycles.
 
