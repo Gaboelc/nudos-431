@@ -17,7 +17,8 @@ import sys
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
-# La cabeza de turco gana un paso, el anillo, y su filtro 1 se repite antes de pasar a `publicado`.
+# Al migrar, la cabeza de turco ganaba un paso, el anillo, y le faltaba repetir el filtro 1. Lo pasó el
+# mismo 30 de noviembre, y su especificación pasó a `publicado` aparte.
 PENDIENTES = ("cabeza-de-turco",)
 COMENTARIO = "# El filtro 1: Gabriel ata cada paso con cuerda real, con la ficha impresa.\n"
 _COMENTARIOS = (
