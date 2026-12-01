@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 30 nov de 2026, 21:23. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 30 nov de 2026, 21:27. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Todo lo de los pilotos está en `main` desde el 30 nov: los errores y sus fallas, «En la práctica» con más presencia, el viento y su sonido, la cocina, el color, la luz y el pasto. Las piezas del motor y la voz están completas; falta la previa de los tres.
 
@@ -66,11 +66,11 @@ T21e, el amarre flojo, «más presencia», el viento, el color y el campamento e
 
 ## Las sesiones vivas
 
-Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la vez; la suite, el 4K y la que use las dos cosas van solas (`docs/decisiones.md`). **La cola:** en el procesador, los otros amarres con el motor y el sellado en la copia (T21e). En la tarjeta, las 13 muestras del amarre («más presencia»). Después, sola, la previa del as de guía otra vez. Después, el atado del amarre, la mesa, los 36 modelos y `referencia` (T21e), la suite, y las previas del amarre y la eslinga.
+Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la vez; la suite, el 4K y la que use las dos cosas van solas (`docs/decisiones.md`). **La cola:** en el procesador, los otros amarres con el motor y el sellado en la copia (T21e). Después, sola, la previa del as de guía otra vez. Después, el atado del amarre, la mesa, los 36 modelos y `referencia` (T21e), la suite, y las previas del amarre y la eslinga.
 
 | Sesión | Qué hace | Tipo | Id |
 |---|---|---|---|
-| «En la práctica» con más presencia | Dibuja las 13 muestras de las tres correcciones del amarre. Después, la previa del as de guía otra vez, sola | En la tarjeta | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
+| «En la práctica» con más presencia | Entregó las muestras del amarre (`claude/amarre-correcciones`). Prepara la previa del as de guía otra vez, sin lanzarla | Liviana | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
 | Pruebas de librerías | El suelo, programado (`claude/suelo`, 61043fb) | Quieta | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
 | El viento en el motor | Entregó el firme en una sola curva, la A (8c5bbbd) | Quieta | local_2c11faa2-a1b5-4667-94e6-8d0828f0c815 |
 | T21e: la repisa, el error de la eslinga y los cuerpos | Compara con el motor los otros amarres y sella en la copia | En el procesador | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
@@ -80,7 +80,9 @@ La gestora: la que abrió Gabriel el 29 nov, 22:30.
 
 ## La fila de Gabriel (los primeros)
 
-Nada por ahora.
+1. El contraluz del amarre: A o B.
+2. El título del reel y la tarjeta «Correcto».
+3. El cierre del reel del amarre.
 
 Cuando estén: la previa de los tres pilotos y la comparación con las tres librerías. La fila entera está en `tasks/gabriel.md`.
 

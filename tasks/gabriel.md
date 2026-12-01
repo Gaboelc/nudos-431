@@ -4,7 +4,15 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-Nada por ahora.
+1. **El contraluz del amarre,** en la seguridad y el cierre del video: `D:\nudos\previas\amarre-correcciones\hoja-contraluz.jpg`. A, el sol de lado; B, casi de frente.
+   - Recomendación: B. El amarre se lee en las dos, pero en la A el fondo del cierre queda casi negro, y tú pediste aclarar el campamento («Prefiero aclarar el campamento y ver cómo se ve», 29 nov).
+   - Destraba: dibujar otra vez el amarre.
+2. **El título del reel y la tarjeta «Correcto»:** `hoja-titulo.jpg` y `hoja-correcto.jpg`, en la misma carpeta. ¿Se quedan así?
+   - Recomendación: sí. El título ya no tapa el amarre, del mismo tamaño, y la tarjeta dice «Mantén la cuerda tensa» («Sí, las tres», 30 nov).
+   - Destraba: lo mismo.
+3. **El cierre del reel del amarre** también va a contraluz, y la dirección del visor le tapa la parte de arriba. ¿Se corrige con lo mismo?
+   - Recomendación: sí. Es lo mismo que elegiste para la eslinga («A en las dos», 30 nov), y el amarre se dibuja otra vez de todos modos. No hay decisión tuya sobre este.
+   - Destraba: lo mismo.
 
 Aparte, la previa del amarre espera a los ahorcados, uno encima del otro, y a que el suelo, la tierra removida y el pasto no se muevan ni parpadeen.
 
@@ -12,7 +20,6 @@ Aparte, la previa del amarre espera a los ahorcados, uno encima del otro, y a qu
 
 - La comparación del viento con libuipc, Newton y OpenSimplex (`tasks/t/viento.md`).
 - Probar con cuerda las once frases por confirmar de las tres tandas: la vuelta de cornamusa, el adujado, el puño de mono, la cabeza de turco, el simple, el ocho, el ocho doble, el as de guía español, el arnés de hombre, el rizo y la presilla de alondra (`tasks/t/practica.md`). No detienen nada todavía.
-- Las muestras de las tres correcciones del amarre (el contraluz, el título del reel y la tarjeta «Correcto»).
 - La previa del amarre otra vez, y el fragmento del as de guía (2:10 a 2:26) con el firme corregido. La de la eslinga, aprobada el 30 nov. Después, los tres en 4K y en vertical.
 
 ## Puede esperar
