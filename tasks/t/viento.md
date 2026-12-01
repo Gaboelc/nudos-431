@@ -127,6 +127,49 @@ En el reel no cae ninguno (muestra del 3508 al 3903). Con la variante que lleva 
 
 **Para comprobar:** `D:\nudos\viento\codigo\brincos1.py` (la medida), `brincos2.py` (en qué plano cae), `brincos3.py` a `brincos9.py` (píxeles, qué tapa, los saltos en toda la escena y los cuadros) y `b_peinar.png`, `b_salto.png`, `b_lona.png` y `b_suelta.png`. Todo por CPU, en un proceso, sin Blender ni motor.
 
+## El firme en una sola curva (diseño, 30 nov)
+
+**Lo que dijo Gabriel** (al ver la previa del as de guía): «En esa escena ya cuerda se ve rara, no se ve natural, tidi ki denpas está super bien». Es el plano «atar», con la cámara «cumbrera» (2:20), y «tensar» de cerca: el firme sale del árbol B en una curva, sube a una esquina en el aire (el nodo 0, donde termina lo simulado, quieto en x = −217 y a la altura de la cumbrera), baja a una bolsa, vuelve a subir a otra esquina (el borde del apoyo, x = −282) y llega al nudo.
+
+**La hoja para mostrarle** (la gestora se la enseña antes de programar): `D:\nudos\viento\firme\firme.html` (un archivo; no se publica): hoy y A en 2:10, 2:15, 2:20, 2:23 y 2:26 sobre los cuadros de la previa, los dos planos en movimiento y las tres opciones de lado. Todo hecho por procesador, en un proceso, con las cámaras exactas de la previa (el montaje de hoy con las voces del caché da los mismos cuadros del motor que `previa.planos.json`, en los seis planos).
+
+**De dónde sale el zigzag.** El motor mueve 260 d de cuerda: 78 d (al final) a 201 d (al empezar) cuelgan entre dos puntos a 65 d, el ancla y el borde del apoyo, y por eso hay una bolsa. Lo demás, hasta el árbol B, se dibuja con otra curva (`utileria.Cumbrera`). Una persona no hace eso: el firme cuelga en una sola curva, del árbol B a la mano.
+
+**Gabriel ya aprobó la previa del as de guía menos este fragmento** (el viento, la lona, el ambiente, el color y el pasto): por eso A es la que pesa menos, porque no toca nada de lo aprobado.
+
+### A. Una sola curva, sin volver a atar (recomendada)
+
+Se dibuja el firme, desde donde entra al apoyo (la mano, a 33 d del nudo) hasta el árbol B, como una catenaria: con la cuerda que hay (lo que cuelga más lo que se dibuja hoy), un arco de 9 d de radio en la mano y el tensor de B girado para seguirla.
+
+- **Se parece a lo que haría la cuerda de verdad:** la curva está a menos de 0,2 d (0,9 d en el primer cuadro) de la que da la varilla del motor en reposo, con la rigidez y el peso de la cuerda de 8 mm. Es la misma forma que darían B y C quietos.
+- **Se ve bien en «atar» y en «tensar»:** en 2:20, una curva floja que cuelga 63 d (0,5 m) y llega al nudo; en 2:10, cuelga 203 d (1,6 m, a 27 cm del pasto) y sube a 92 d mientras la punta rodea el tronco; en 2:23 se levanta al tensar, sin esquinas, y en 2:26 es una recta.
+- **Qué queda raro:** (1) la mano no se ve, pero la cuerda baja de ella de a poco, sin esquina: 8° al salir y 19° a 10 d (de 20 a 48° al comienzo); hoy baja 20 a 29° (70 a 78° al comienzo) y en el nodo 0 hace una esquina de 58° (88° al comienzo, 38° al tensar); (2) de 2:10 a 2:13 el tensor de B se inclina de 48 a 25° hacia abajo (la cámara de ese momento no mira a B), y en 2:20 queda a 17°; (3) la curva no se mece: se mueve despacio, sin el vaivén de una cuerda de verdad. Si hace falta, A+ (abajo).
+- **Comprobado** (prototipo en `D:\nudos\viento\codigo\firme_lib3.py`, cuadro a cuadro del motor, del 90 al 2428): el nudo y todo lo que ya entró al apoyo no cambia (0,0 d): en los siete pasos, la secuencia de la ficha sale igual a la declarada (los nodos de la ficha son del 400 en adelante, y la mano está en el 386); no atraviesa nada (la cuerda que cuelga queda a 3,7 d o más de lo demás, hoy 3,9; a 50 d del árbol A y a 34 d del pasto); la cuerda mide lo mismo (−0,56 a +0,19 d de unos 790); y `calidad` da lo mismo que hoy: 0 brincos (aparte del 2046, que ya estaba), 0 picos y 0 temblores, con la aceleración máxima de 185 d/s² en lo que se dibuja. Sin las señales alisadas ni el empalme en la mano, daba 112 brincos: son parte del diseño, no un adorno.
+- **Cómo se programa:** un módulo nuevo, `nudos/firme.py` (unas 120 líneas), que al leer la pieza cambia los nodos que cuelgan y pone la cumbrera en `cuerdas` desde el cuadro 90, con los mismos 165 puntos que da el motor desde el 2429 (el prusik de B es un índice de ellos, y los prusiks no se dibujan antes de «colocar el toldo»). La utilería ya sabe dibujarla y girar el tensor, así que ni `utileria.py` ni `armado.py` se tocan. La pieza guardada no cambia: la huella de atado es la misma.
+- **Lo que cuesta:** nada de motor. Se dibujan otra vez los cuadros de «atar» y «tensar» del as de guía: 1329 en 4K (662 y 667) y 658 en la previa; si la huella de la pieza pasa a llevar la de `firme.py`, los 2628 del 4K y los 1314 de la previa.
+
+### B. Volver a atar, con la mano junto al nudo
+
+El ancla deja de estar quieta: va sobre la curva larga, a la distancia que le toca, y la mano (el borde del apoyo) sostiene el firme. El motor mueve lo que cuelga cerca (los 78 a 201 d) y lo demás se sigue dibujando, sobre la misma curva, sin esquina en el nodo 0. Al tensar, la mano del nodo 0 sigue la curva que sube.
+
+- **Desde qué fase:** desde el principio («colgar»), porque el ancla manda en todo el atado. **Cuánto:** 56 min (39 el nudo y 16 el toldo). **Qué cambia:** todo, los 4409 cuadros. El nudo quedaría con los mismos cruces, pero no idéntico nodo a nodo; el viento y la lona empiezan de otro estado y salen parecidos, no iguales: habría que volver a comprobar cruces, fallas y calidad, y mirar el viento otra vez.
+- **Riesgo:** el atado se guía con las manos del ancla quieta; una que se mueve puede darle fallas. No se sabe hasta atarlo.
+- **Qué da de más que A:** el vaivén de los 80 a 200 d de cuerda junto a la mano. La curva de B hasta el árbol sigue siendo dibujada.
+
+### C. Todo en el motor hasta el árbol B
+
+El motor mueve toda la cuerda (unos 530 d más) mientras se ata. `fisica/atar.py` está en el cierre de `nudos.animar`: tocarlo cambia la huella de atado de los 36 nudos (muchas horas de motor). Sin tocarlo habría que rehacer el atado con el `Conjunto` de la lona: otro código, otra comprobación. Da lo mismo que A en la forma y que B en el vaivén, pero con toda la cuerda. **No vale la pena.**
+
+### A+. A con vaivén, si hace falta
+
+La curva de A, simulada aparte: solo el firme, de la mano al árbol B (unos 150 nodos gruesos, sin contacto), movida por la cuerda que el nudo consume en la pieza guardada. El nudo no la siente (tira con 1 a 2 N). Serían de 5 a 10 min de motor, una vez, sin tocar la pieza ni su huella: se guarda con su propia huella y `firme.py` la lee en lugar de la catenaria. Se decide mirando A.
+
+### Lo demás
+
+- **El reel:** no muestra ningún cuadro del 90 al 2428 (empieza en el viento, 3508), así que no hay nada raro ahí. La variante con «por-que» muestra «tensar la cumbrera» de cerca: A la arregla también.
+- **El amarre y la eslinga:** no hay nada parecido. En el amarre, la cuerda termina en el aire cerca de la junta, en la mano que la enrolla (es como se ve en todos los pasos); en la eslinga, cuelga de la tabla y del palo, con el firme y el chicote a menos de 10 d de la tabla. Ninguna va a un punto lejano que no se ve.
+- **Los guiones:** `D:\nudos\viento\codigo\firme1.py` (las medidas de hoy), `firme2.py` (las cámaras de la previa), `firme_lib.py` y `firme_lib3.py` (la curva), `firme3.py` y `firme4.py` (la varilla en reposo), `firme5.py` a `firme9.py` (el nudo, el largo, la calidad), `firme_foto*.py` y `firme_clip.py` (los montajes) y `firme_hoja.py` (la hoja). El montaje de la curva se guarda en `firme7.npz`.
+
 ## Las previas
 
 En `D:\nudos\previas\viento\`, en 960 × 540, con la utilería y el material del video, a velocidad real. Las de hoy duran los 6 s de viento que hay; las nuevas, 15. La cámara hace lo mismo en las dos.
