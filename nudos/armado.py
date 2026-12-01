@@ -140,10 +140,10 @@ def _base_plano(escenas: dict, p) -> str:
 
 
 def _luz(spec, escenas: dict, p, lista: list) -> dict | None:
-    """La luz de un plano, o None si es la de su escena. La del estudio va alrededor del nudo; en otro error con
-    cuerpos se ve la tabla entera, de 1 m, y la mancha no la alcanzaba (Gabriel, 30 nov): es la misma luz, desde el
-    mismo lado, abierta lo justo para que le llegue a todo lo que se mueve en el plano."""
-    if not p.cuerpos or not p.clave.startswith("otro-"):
+    """La luz de un plano, o None si es la de su escena. La del estudio va alrededor del nudo; en una falla con
+    cuerpos se ve la tabla entera, de 1 m, y la mancha no la alcanzaba (Gabriel, 30 nov y «Sí, la misma luz», 1 dic): es
+    la misma luz, desde el mismo lado, abierta lo justo para que le llegue a todo lo que se mueve en el plano."""
+    if not p.cuerpos:
         return None
     from .cuerpos_video import esquinas
     luz = escenas[p.escena]["luz"]
