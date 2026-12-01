@@ -115,9 +115,13 @@ En la rama `claude/ahorcados`, sin integrar. Gabriel: «Sí, prográmalo», con 
   - el error, 2 min 31 s: las poses del flojo se volvieron a construir y son las mismas, byte a byte, así que se guardó con los tramos y las dos fallas ya hechos. 1584 + 439 cuadros y 157 + 157 de las fallas, huella 9703f77941cbab4f;
   - la mesa, 13 s más (la pata es el mismo atado): 2134 cuadros de la pata y 5208 de la escena, huella 2065101e7421a319.
 - **El trípode girado** (`girar amarre-tripode`): 3 min 45 s, los mismos 7,5° en 56 cuadros. Queda en el caché de los modelos.
-- **Los 36 modelos con el motor:** corren uno tras otro (`modelos.py` y `modelos.log`); cada nudo queda en el caché apenas sale, así que se puede parar (el archivo `D:/nudos/ahorcados/PARA`) y seguir.
+- **Los 36 modelos con el motor, en el caché, sin fallas** (`modelos.py`; un proceso, en dos tandas): 42 min (`modelos-1.log`) y 1 h 37 min (`modelos.log`, 22 nudos, los más largos el prusik, 12 min 25 s, y el rizo, 7 min 45 s). En la primera, la eslinga de barril sola tardó 22 min 15 s.
+- **`referencia` y `comparar`, listas, sin correr:** `bash D:/nudos/ahorcados/ref.sh`, con la tarjeta (28 min la última vez, 8 procesos). El «antes» es la referencia del 30 nov (`D:/nudos/referencia-30nov/despues`, 913ad66): desde entonces no cambió nada de su cierre. Deja `ref.log` y `comparar.log`.
+- **Con `gestora/integra3` (61e5998), solo leyendo** (`int3.log` y `poner-int3.log`): es esta rama más las correcciones del amarre, y de código cambia solo `nudos/montaje.py`. Los cierres de `referencia`, `imprimir`, `exportar`, `ficha`, `prueba_blender`, `girado`, `construir` y `animar` son los de esta rama, así que los 36 modelos y la referencia valen igual. Con su código, las seis huellas selladas se toman sin atar y `poner.py` pasa en seco.
+- **Los cuadros que dibujó la previa del as de guía** (30 nov, 23:49) llevan los nombres que espera `renombrar.py`, también con el código de integra3: 1296 de 1296 en la previa y 198 de 198 en el reel. Sin `--oir` el reel pide 216, porque la primera toma de «aplicación» dura 3,92 s; al oírla, el video eligió la segunda, de 3,6 s. Por eso va con `--oir`.
+- **`poner.py` y `renombrar.py` fijan ahora un proceso:** sin `NUDOS_PROCESOS=1` en la consola, `poner.py` abría otros procesos que volvían a correr el guion y fallaba. No había escrito nada. `sellar.py` ya lo fijaba. Las copias de la carpeta de notas están al día.
 - **Cuando entre a `main`,** en este orden, con nada que dibuje ni ate: `sellar.py <raíz de main> D:/nudos/cuadros` (solo comprueba), lo mismo con `--aplicar`, `poner.py <raíz de main> D:/nudos/cuadros --aplicar` (las piezas nuevas del amarre; lo que hay queda al lado, con `-antes-de-los-ahorcados`), y `renombrar.py <raíz de main> D:/nudos/cuadros --oir --aplicar`.
-- **Falta:** terminar los 36 modelos, y `referencia` y `comparar`, con la tarjeta.
+- **Falta:** `referencia` y `comparar`, con la tarjeta, y la suite; después, lo de «Cuando entre a `main`».
 
 ## Los ahorcados, uno encima del otro (30 nov): el diseño
 
