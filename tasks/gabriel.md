@@ -5,10 +5,9 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 ## Ahora
 
 1. **Más rápido, el motor y el render** (`tasks/t/velocidad.md`, con lo medido):
-   - a) ¿Se programan de la 24 a la 27 con la 15 y la 16, en la sesión de T8? Recomendación: sí. El motor queda 2,3 veces más rápido (medido en dos pasos enteros), y la 24 y la 25 dan lo mismo bit a bit. La 27, solo si `comparar` da los 36 iguales. Entran después del 4K, como la 15 y la 16 («Sí, las seis», 30 nov).
-   - b) ¿Se mide en la tarjeta qué cuesta cada ajuste de EEVEE en el estudio (la 28), antes del 4K? Recomendación: sí, 40 min. El estudio es el 70 % del 4K y sus ajustes nunca se midieron de a uno. Lo que cambie la imagen lo eliges a ciegas; reabre solo lo que elijas de «EEVEE a 32 muestras» (27 nov).
-   - c) ¿De la 29 a la 33 (las previas y la cola), antes de los otros 33 nudos? Recomendación: sí. El 4K no cambia. No hay una decisión tuya sobre esto.
-   - d) ¿En dos grupos? Primero T8 con la 16, la 24 y la 25, que no cambian ningún resultado y dejan sellar los pilotos (15 min); después la 15, la 26 y la 27, en otro commit. Recomendación: sí; si no, corregir un piloto después del 4K pide volver a atar (2 h 40). Cabe en «después de los pilotos en 4K y antes de los otros 33» (30 nov).
+   - a) ¿Se mide en la tarjeta qué cuesta cada ajuste de EEVEE en el estudio (la 28), antes del 4K? Recomendación: sí, 40 min. El estudio es el 70 % del 4K y sus ajustes nunca se midieron de a uno. Lo que cambie la imagen lo eliges a ciegas; reabre solo lo que elijas de «EEVEE a 32 muestras» (27 nov).
+   - b) ¿De la 29 a la 33 (las previas y la cola), antes de los otros 33 nudos? Recomendación: sí. El 4K no cambia. No hay una decisión tuya sobre esto.
+   - c) ¿En dos grupos? Primero T8 con la 16, la 24 y la 25, que no cambian ningún resultado y dejan sellar los pilotos (15 min); después la 15, la 26 y la 27, en otro commit. Recomendación: sí; si no, corregir un piloto después del 4K pide volver a atar (2 h 40). Cabe en «después de los pilotos en 4K y antes de los otros 33» (30 nov).
    - Destraba: qué entra con T8, y si la 28 tiene ventana antes del 4K.
 
 ## Cuando estén
