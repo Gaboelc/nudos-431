@@ -71,7 +71,7 @@ Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la v
 
 | Sesión | Qué hace | Tipo | Id |
 |---|---|---|---|
-| «En la práctica» con más presencia | Las cuatro correcciones del amarre, en `claude/amarre-cuatro`. Las dos previas, listas | El código, ya; la tarjeta, después de las escenas | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
+| «En la práctica» con más presencia | Las cuatro correcciones del amarre y la luz de la falla y «Bien» de la eslinga, en `claude/amarre-cuatro`. Las dos previas, listas | El código, ya; la tarjeta, después de las escenas | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
 | Pruebas de librerías | Los dos primeros cuadros de la prueba de las escenas | La tarjeta (desde las 5:10) | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
 | El viento en el motor | Entregó el firme en una sola curva, la A (8c5bbbd) | Quieta | local_2c11faa2-a1b5-4667-94e6-8d0828f0c815 |
 | T21e: la repisa, el error de la eslinga y los cuerpos | Los ahorcados, en `main`, sellados y con las piezas puestas | Quieta | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
@@ -84,7 +84,6 @@ La gestora: la que abrió Gabriel el 29 nov, 22:30.
 1. La previa del amarre cuadrado: ¿pasa?
 2. Los ahorcados del error «por encima del palo de arriba»: ¿se quedan uno al lado del otro?
 3. La previa de la eslinga: ¿pasa?
-4. La misma luz en la falla y en «Bien» de la eslinga: ¿se pone?
 
 Cuando estén: la previa de los tres pilotos y la comparación con las tres librerías. La fila entera está en `tasks/gabriel.md`.
 
