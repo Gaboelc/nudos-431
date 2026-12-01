@@ -1,5 +1,5 @@
-"""La tierra de «En la práctica» en pedazos (render/blender/utileria.py) y sus muestras. Sin Blender: con un bpy de mentira, y
-haciendo en 32 bits las cuentas de la tarjeta."""
+"""La tierra de «En la práctica» (nudos/escenas.py y render/blender/utileria.py) y sus muestras. Sin Blender: con un bpy de
+mentira, y haciendo en 32 bits las cuentas de la tarjeta."""
 import math
 from types import SimpleNamespace
 from unittest.mock import MagicMock
@@ -7,7 +7,7 @@ from unittest.mock import MagicMock
 import numpy as np
 import pytest
 
-from nudos import armado as A, aspecto, planos as PL, utileria as U, video as V
+from nudos import armado as A, aspecto, cache, escenas as E, planos as PL, utileria as U, video as V
 from test_armado import modulo
 
 W, H = V.FORMATOS["previa"]["tam"]
@@ -23,55 +23,77 @@ def ut(monkeypatch):
     return modulo("utileria", monkeypatch)
 
 
+@pytest.fixture(scope="module")
+def suelos():
+    """El suelo de cada lugar, con un relieve de mentira."""
+    r = np.random.default_rng(1).uniform(0, 1, (64, 64)).astype(np.float32)
+    return {clave: E.suelo(clave, [o.para_blender() for o in U.lugar(clave).objetos], r) for clave in PL.TOMAS}
+
+
+def _en_planta(d):
+    """El suelo visto desde arriba, hasta donde puede estar una cámara y 900 d más."""
+    V_ = d["V"] * [1.0, 1.0, 0.0]
+    return V_, d["F"][(np.hypot(*V_[d["F"][:, 0], :2].T) < 2700.0)]
+
+
 # --------------------------------------------------------------------------
 # La forma
 # --------------------------------------------------------------------------
-def test_los_pedazos_son_el_mismo_plano(ut):
-    """Chatos, mirando arriba, sin huecos ni encimarse, hasta el mismo horizonte; y la foto, en su lugar."""
-    Vt, F, uv = ut.en_pedazos()
-    L = 400000.0
-    assert not Vt[:, 2].any() and np.abs(Vt).max() == L and {tuple(v) for v in Vt[:, :2]} >= {(-L, -L), (L, -L), (L, L), (-L, L)}
+@pytest.mark.parametrize("clave", sorted(PL.TOMAS))
+def test_el_suelo_no_tiene_huecos_ni_se_encima(suelos, clave):
+    """Mirando arriba, cada lado de adentro en dos caras, al revés en cada una (sin costuras por donde se vea el cielo), y la
+    foto del detalle en su lugar."""
+    d = suelos[clave]
+    Vt, F = d["V"], d["F"]
     P = Vt[F][..., :2]
     a, b = P[:, 2] - P[:, 0], P[:, 3] - P[:, 1]
-    area = 0.5 * (a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0])
-    assert area.min() > 0 and math.isclose(area.sum(), (2 * L) ** 2, rel_tol=1e-12)
-    # Cada lado de adentro, en dos pedazos, al revés en cada uno: sin costuras por donde se vea el cielo.
-    lados = {}
-    for f in F:
-        for p, q in zip(f, np.roll(f, -1)):
-            assert (p, q) not in lados
-            lados[p, q] = 1
-    solos = [(p, q) for p, q in lados if (q, p) not in lados]
-    assert all(np.abs(Vt[p, k]) == L and Vt[p, k] == Vt[q, k] for p, q in solos for k in [int(Vt[p, 1] == Vt[q, 1])])
-    assert np.array_equal(uv, Vt[:, :2] / 250.0)
-    assert len(Vt) < 15000
+    assert (a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0]).min() > 0
+    lados = np.vstack([np.column_stack([F[:, k], F[:, (k + 1) % 4]]) for k in range(4)])
+    n = len(Vt)
+    ida, vuelta = lados[:, 0].astype(np.int64) * n + lados[:, 1], lados[:, 1].astype(np.int64) * n + lados[:, 0]
+    assert len(np.unique(ida)) == len(ida)
+    # Los que no tienen del otro lado a nadie son los del borde de afuera, que tapa el fondo.
+    solos = lados[~np.isin(ida, vuelta)]
+    r = np.hypot(*Vt[solos.ravel(), :2].T) - E.atras(clave, *Vt[solos.ravel(), :2].T)
+    assert r.min() >= E.JUNTA - 1e-6 and E.JUNTA_ATRAS > 25.0
+    assert np.array_equal(d["uv"], Vt[:, :2] / 250.0)
+    assert len(Vt) < 450_000
 
 
-def test_los_pedazos_chicos_llegan_hasta_donde_se_ve_de_cerca(ut):
-    x = np.unique(ut.en_pedazos()[0][:, 0])
-    cerca = x[np.abs(x) <= 1000.0]
-    assert np.allclose(np.diff(cerca), 25.0) and cerca[0] == -1000.0 and cerca[-1] == 1000.0
-    # De ahí en adelante crecen, y ninguno es más grande que lo que lo separa del centro.
-    f = x[x >= 1000.0]
-    assert np.all(np.diff(f) <= 0.61 * f[:-1]) and np.array_equal(x, -x[::-1])
+@pytest.mark.parametrize("clave", sorted(PL.TOMAS))
+def test_los_pedazos_chicos_llegan_hasta_donde_se_ve_de_cerca(suelos, clave):
+    x = np.unique(suelos[clave]["V"][:, 0])
+    assert np.diff(x[np.abs(x) <= 340.0]).max() <= 3.0 + 1e-6 and np.diff(x[np.abs(x) <= 750.0]).max() <= 10.0 + 1e-6
+    assert np.diff(x).max() <= 25.0 + 1e-6
+    fx, _, paso = E.FINOS[clave]
+    assert np.diff(x[(x >= fx[0]) & (x <= fx[1])]).max() <= paso + 1e-3
 
 
-def test_la_tierra_se_arma_con_los_pedazos(ut, monkeypatch):
-    hechas = []
+def test_la_tierra_se_arma_con_el_suelo_y_el_fondo(ut, monkeypatch):
+    hechas, objetos = [], {}
     monkeypatch.setattr(ut, "malla", lambda nombre, *a, **k: hechas.append((nombre, *a)) or MagicMock())
+    monkeypatch.setattr(ut, "objeto", lambda nombre, m, mats=(): objetos.setdefault(nombre, SimpleNamespace(mats=mats)))
     monkeypatch.setattr(ut, "principled", lambda n: (MagicMock(), MagicMock(), MagicMock()))
     for n, f in (("irradiancia", lambda i: np.ones(3)), ("textura", MagicMock()), ("media_lineal", lambda i: np.ones(3)),
-                 ("calibrar", lambda *a: np.ones(3)), ("coords", lambda *a: (MagicMock(), MagicMock())), ("brillo", MagicMock()),
+                 ("calibrar", lambda *a: np.ones(3) * 0.5), ("coords", lambda *a: (MagicMock(), MagicMock())), ("cielo", MagicMock()),
                  ("suave", MagicMock()), ("ruido_n", MagicMock()), ("vector", MagicMock()), ("salida_de", MagicMock()),
-                 ("rojo", MagicMock()), ("normales", MagicMock()), ("relieve", MagicMock()), ("mezclar", MagicMock()),
-                 ("multiplicar", MagicMock()), ("doble", MagicMock())):
+                 ("rojo", MagicMock()), ("normales", MagicMock()), ("relieve", MagicMock()), ("mezclar", MagicMock()), ("atributo", MagicMock()),
+                 ("multiplicar", MagicMock()), ("doble", MagicMock()), ("foto_del_suelo", lambda *a: (MagicMock(), MagicMock())),
+                 ("escribir", MagicMock()), ("alto_del_suelo", lambda: np.full((8, 8), 0.5, np.float32))):
         monkeypatch.setattr(ut, n, f)
-    ut.bpy.data.images = [SimpleNamespace(filepath="cielo.hdr", size=(2, 1))]
-    ob = ut.tierra(MagicMock(), {}, (1.0, 0.0), "x")
-    (nombre, Vt, F, uv), = hechas
-    E = ut.en_pedazos()
-    assert nombre == "tierra" and np.array_equal(Vt, E[0]) and np.array_equal(F, E[1]) and np.array_equal(uv, E[2])
+    l = U.lugar("comedor")
+    lugar = {"clave": "comedor", "sol": (1.0, 0.0), "objetos": [o.para_blender() for o in l.objetos]}
+    ob = ut.tierra(MagicMock(), {}, lugar, "x")
+    assert [h[0] for h in hechas] == ["tierra", "fondo"] and ob is objetos["tierra"]
+    d = E.suelo("comedor", lugar["objetos"], np.full((8, 8), 0.5, np.float32))
+    assert np.array_equal(hechas[0][1], d["V"]) and np.array_equal(hechas[0][2], d["F"])
+    assert np.array_equal(hechas[1][1], E.fondo("comedor")[0])
+    # Ni el suelo ni el fondo dan sombra, y el fondo tampoco luz: la luz sigue siendo la del cielo.
     assert ob.visible_shadow is False
+    assert not any(getattr(objetos["fondo"], k) for k in ("visible_shadow", "visible_diffuse", "visible_glossy", "visible_transmission"))
+    assert objetos["tierra"].mats == objetos["fondo"].mats
+    # Lo que crece toma la misma calibración.
+    assert ut.S.mat["factor del suelo"] == (2.0, 2.0, 2.0)
 
 
 # --------------------------------------------------------------------------
@@ -167,19 +189,19 @@ def un_cuadrado():
 
 
 @pytest.mark.parametrize("camaras", [POR_QUE, PATA])
-def test_la_foto_no_salta(ut, camaras):
-    """Con los vértices a 400 000 d saltaba de 0,1 a 0,5 px entre dos cuadros (medido en la previa); en pedazos, menos de TOPE."""
-    Vt, F, _ = ut.en_pedazos()
+def test_la_foto_no_salta(suelos, camaras):
+    """Con los vértices a 400 000 d saltaba de 0,1 a 0,5 px entre dos cuadros (medido en la previa); con los del tazón, menos de
+    TOPE."""
     assert salto(*un_cuadrado(), camaras) > 0.1
-    assert salto(Vt, F, camaras) < TOPE
+    assert salto(*_en_planta(suelos["cocina"]), camaras) < TOPE
 
 
 @pytest.mark.parametrize("clave", sorted(PL.TOMAS))
 @pytest.mark.parametrize("asp", [16 / 9, 9 / 16])
-def test_no_salta_en_ninguna_toma(ut, clave, asp):
+def test_no_salta_en_ninguna_toma(suelos, clave, asp):
     """En todas las tomas de «En la práctica», del video y del reel, con la cámara moviéndose como en un plano casi quieto. Una
     escena nueva con la cámara en otro lugar pasa por aquí."""
-    Vt, F, _ = ut.en_pedazos()
+    Vt, F = _en_planta(suelos[clave])
     for nombre, c in PL.tomas(U.lugar(clave), None, asp, None).items():
         p, m = np.asarray(c["pos"]), np.asarray(c["target"])
         lado = np.cross(m - p, [0.0, 0.0, 1.0])
@@ -194,22 +216,31 @@ def _mo(formato):
     return SimpleNamespace(formato=formato, practica={"huella": "h"})
 
 
-def test_la_practica_va_con_las_muestras_del_4k_en_todos_los_formatos(monkeypatch):
-    assert A._muestras_practica() == 32 == aspecto.motor_y_muestras(aspecto.MOTOR_VIDEO)[1]
+def test_la_practica_va_a_64_en_las_previas_y_a_32_en_lo_que_se_publica(monkeypatch):
+    """Gabriel, 1 dic: las previas de «En la práctica», a 64; el 4K y el reel, a las del motor del video."""
+    assert aspecto.motor_y_muestras(aspecto.MOTOR_VIDEO)[1] == 32
+    assert {f: A._muestras_practica(f) for f in V.FORMATOS} == {"horizontal": 32, "vertical": 32, "previa": 64, "previa-vertical": 64}
     antes = {f: A._base_practica(_mo(f)) for f in V.FORMATOS}
     assert len(set(antes.values())) == len(antes)
     # Las del formato son de los demás capítulos: no están en la huella de estos cuadros.
     for f in V.FORMATOS:
         monkeypatch.setitem(V.FORMATOS, f, {**V.FORMATOS[f], "muestras": 3})
     assert {f: A._base_practica(_mo(f)) for f in V.FORMATOS} == antes
-    # Las del motor del video, sí.
-    monkeypatch.setattr(aspecto, "MOTOR_VIDEO", "BLENDER_EEVEE:64")
-    assert A._muestras_practica() == 64 and all(A._base_practica(_mo(f)) != antes[f] for f in V.FORMATOS)
+    # Las suyas, sí: un cuadro de la previa dibujado a 32 no se confunde con uno a 64, y el 4K no se entera.
+    monkeypatch.setattr(A, "MUESTRAS_PREVIA", 32)
+    ahora = {f: A._base_practica(_mo(f)) for f in V.FORMATOS}
+    assert {f for f in V.FORMATOS if ahora[f] != antes[f]} == {"previa", "previa-vertical"}
+    monkeypatch.setattr(aspecto, "MOTOR_VIDEO", "BLENDER_EEVEE:16")
+    assert {f for f in V.FORMATOS if A._base_practica(_mo(f)) != ahora[f]} == {"horizontal", "vertical"}
 
 
 def test_los_demas_capitulos_siguen_con_las_suyas():
-    """En las previas, a 16, y en el 4K, a las del motor; y la tierra no está en la huella de sus cuadros."""
+    """En las previas, a 16, y en el 4K, a las del motor. Y nada de lo de «En la práctica» está en la huella de sus cuadros ni
+    en la del motor: cambiar las escenas no dibuja ningún otro capítulo ni ata nada."""
     assert {f: V.FORMATOS[f]["muestras"] for f in V.FORMATOS} == {"horizontal": None, "vertical": None, "previa": 16, "previa-vertical": 16}
-    assert "render/blender/utileria.py" in A.CODIGO_PRACTICA and "render/blender/utileria.py" not in V.CODIGO_RENDER
-    for lista in (V.CODIGO_FALLAS, V.CODIGO_PRACTICA, V.CODIGO_TOLDO):
-        assert "render/blender/utileria.py" not in lista and "nudos/armado.py" not in lista
+    escenas = {"render/blender/utileria.py", "nudos/escenas.py"}
+    assert escenas <= set(A.CODIGO_PRACTICA)
+    for lista in (V.CODIGO_RENDER, V.CODIGO_FALLAS, V.CODIGO_PRACTICA, V.CODIGO_TOLDO):
+        assert not (escenas | {"nudos/armado.py", "nudos/recursos.py"}) & set(lista)
+    for modulo_ in ("nudos.animar", "nudos.construir", "nudos.girado"):
+        assert not {"nudos.escenas", "nudos.recursos", "nudos.armado"} & set(cache.cierre(modulo_))

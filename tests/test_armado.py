@@ -190,8 +190,8 @@ def test_la_practica_se_prepara_mientras_se_dibuja_y_da_los_mismos_cuadros(pract
     assert vistos == list(range(n)) and all(r.read_bytes() for r in rr)
     (b,) = todos.abiertos
     assert (b.lote["ancho"], b.lote["alto"]) == V.FORMATOS["previa"]["tam"]
-    # Las muestras del 4K, también en la previa.
-    assert b.lote["motor"] == "BLENDER_EEVEE" and b.lote["ajustes"] == {**AJUSTES_MOTOR["BLENDER_EEVEE"], "muestras": 32}
+    # En la previa, con las suyas: más que las 32 del 4K.
+    assert b.lote["motor"] == "BLENDER_EEVEE" and b.lote["ajustes"] == {**AJUSTES_MOTOR["BLENDER_EEVEE"], "muestras": 64}
     # Al terminar no queda nada preparado, ni un cuadro con otro nombre.
     assert not (V.carpeta_cuadros("eslinga-de-andamio") / "practica-previa").exists()
     assert sorted(p.name for p in (tmp_path / "sale").iterdir()) == [r.name for r in rr]
@@ -428,18 +428,18 @@ def test_cuantos_blender(monkeypatch):
     libre = {"mb": 11000}
     monkeypatch.setattr(A, "_memoria_libre", lambda: libre["mb"])
     k4, previa, reel = (V.FORMATOS[f]["tam"] for f in ("horizontal", "previa", "vertical"))
-    # Dos en «En la práctica» y, en la previa, en todo.
-    assert [A.cuantos_blender(p, t, 500) for p in (True, False) for t in (k4, previa, reel)] == [2, 2, 2, 1, 2, 1]
+    # Dos en la previa del estudio y la mesa. En «En la práctica», siempre uno, aunque la tarjeta esté libre.
+    assert [A.cuantos_blender(p, t, 500) for p in (True, False) for t in (k4, previa, reel)] == [1, 1, 1, 1, 2, 1]
     # Con pocos cuadros, uno.
-    assert A.cuantos_blender(True, k4, A.MINIMO_DOS - 1) == 1 and A.cuantos_blender(True, k4, A.MINIMO_DOS) == 2
+    assert A.cuantos_blender(False, previa, A.MINIMO_DOS - 1) == 1 and A.cuantos_blender(False, previa, A.MINIMO_DOS) == 2
     # Y si no cabe en la tarjeta, también.
-    libre["mb"] = 2 * A.MEMORIA[0] - 1
-    assert A.cuantos_blender(True, k4, 500) == 1 and A.cuantos_blender(True, previa, 500) == 2
-    libre["mb"] = 2 * A.MEMORIA[1] - 1
-    assert A.cuantos_blender(True, previa, 500) == 1
+    libre["mb"] = 2 * A.MEMORIA
+    assert A.cuantos_blender(False, previa, 500) == 2
+    libre["mb"] -= 1
+    assert A.cuantos_blender(False, previa, 500) == 1
     monkeypatch.setenv("NUDOS_BLENDERS", "1")
     libre["mb"] = 11000
-    assert A.cuantos_blender(True, k4, 500) == 1
+    assert A.cuantos_blender(False, previa, 500) == 1
     monkeypatch.setenv("NUDOS_BLENDERS", "3")
     assert A.cuantos_blender(False, k4, 5) == 3
     for malo in ("0", "dos", "-1"):
