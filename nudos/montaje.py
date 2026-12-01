@@ -103,6 +103,14 @@ PESO_MANO = {"libre": 0.15, "plantilla": 0.07}   # cuánto mira la cámara a la 
 ACERCA_CRUCE = 0.07     # lo que se acerca a un cruce nuevo (en el logaritmo de la distancia)
 LIMITE_MANO = 0.3       # lo más que se corre el blanco hacia la mano, en fracción del medio alto
 GIRO_ENTRE_PASOS = math.radians(60)   # en una plantilla, lo más que cambia el ángulo de la cámara de un paso al siguiente
+# Las cámaras de un paso que no se eligen solas, por la plantilla y el hito al que llega (Gabriel, 1 dic: «Sí, las cuatro»).
+# `sin_giro`: se queda con el ángulo del paso anterior. `llega`: termina mirando desde ahí (en grados: el giro desde la vista
+# 3d y el ángulo desde la vertical), bajo, para que se cuenten los ahorcados, que van uno encima del otro; baja desde esa
+# parte del movimiento (`desde`) y el paso siguiente sale de ahí.
+TOMAS_ELEGIDAS = {"amarre-cuadrado": {"ahorcado-1": {"sin_giro": True}, "ahorcados": {"llega": (-135, 64), "desde": 0.5}}}
+# Dónde va la ✓ de una cosa de la revisión: en la última vuelta, donde pasa por encima del palo de arriba, y no en la mitad
+# de su tramo, que cae por debajo, en la esquina de los ahorcados.
+MARCA_ARRIBA = {"amarre-cuadrado": ("vueltas",)}
 POLAR_REVISA = 0.42     # el plano cenital de la revisión, desde la vertical (unos 24°)
 SEMIANCHO_REVISA = 4.5  # d: lo más cerca que encuadra la revisión
 POLAR_APERTURA = 1.2     # la apertura, el cierre y los quietos del campamento, bajos: se ven los árboles (T20a)
@@ -114,6 +122,8 @@ AREA_CIERRE = (0.30, 0.70, 0.92, 0.95)
 AREA_CIERRE_VERTICAL = (0.08, 0.47, 0.92, 0.63)
 AREA_CIERRE_TABLA = (0.08, 0.50, 0.92, 0.66)   # la de la eslinga: su nombre va en dos renglones y la dirección llega al 51 %
 AREA_CIERRE_AMARRE = (0.08, 0.53, 0.92, 0.67)  # la de los amarres, por lo mismo: los palos quedan debajo de la dirección
+FIN_DIRECCION = 0.516   # del alto: hasta donde llega la dirección del visor en el cierre del reel, con un poco de aire
+AREA_CIERRE_CRUZ = (0.08, 0.505, 0.92, 0.622)  # con los palos cruzados, uno viene hacia la cámara: así cabe sobre el subtítulo (1 dic)
 AREA_APERTURA_AMARRE = (0.05, 0.30, 0.95, 0.64)   # en el reel: su nombre va en dos renglones y llega al 28,6 % del alto
 SOL_AMARRE = math.radians(37)   # lo que se aparta el sol de la cámara en la seguridad y el cierre de un amarre: casi de frente
 GIRO_CIERRE = 0.1       # rad que gira la cámara alrededor del nudo en el cierre
@@ -379,15 +389,16 @@ def _voltear(X: np.ndarray, centro: np.ndarray, u: float, alto: float) -> np.nda
     return out
 
 
-def _toma_mas_cerca(toma_en, az0: float, pasos: int = 4, sol: float | None = None) -> dict:
+def _toma_mas_cerca(toma_en, az0: float, pasos: int = 4, sol: float | None = None, sirve=None) -> dict:
     """De las tomas cada 22,5° alrededor de az0 (hasta 90° a cada lado), la más cercana: la que ve
     el nudo más grande en su área. En la franja baja del cierre, visto de punta, el nudo se veía
     diminuto (28 nov). Con `sol` (su azimut), de las de toda la vuelta que lo tienen casi de frente (a SOL_AMARRE, con
-    media toma de más): a 90° de cada lado no siempre hay una."""
+    media toma de más): a 90° de cada lado no siempre hay una. Con `sirve`, de las que sirven, si hay."""
     azs = [az0 + k * math.pi / 8 for k in (range(-pasos, pasos + 1) if sol is None else range(16))]
     if sol is not None:
         azs = [az for az in azs if abs(math.remainder(sol - az, 2 * math.pi)) < SOL_AMARRE + math.pi / 16]
-    return min([toma_en(az) for az in azs], key=lambda c: K.angulos(c)[0])
+    todas = [toma_en(az) for az in azs]
+    return min([c for c in todas if sirve is None or sirve(c)] or todas, key=lambda c: K.angulos(c)[0])
 
 
 def _amarre(spec) -> bool:
@@ -423,11 +434,26 @@ def _tabla_delante(spec, camara: dict, nudo) -> bool:
     return (x + a.largo > -x) == (camara["pos"][0] < x)
 
 
+def _palos_bajo_la_direccion(spec, camara: dict) -> bool:
+    """Si los palos cruzados de un amarre quedan enteros debajo de la dirección del visor, en el cierre del reel."""
+    from .anfitrion import solido
+    s = solido(spec.anfitrion)
+    f = np.linspace(0, 2 * math.pi, 12, endpoint=False)
+    c, z = s.radio * np.cos(f), s.radio * np.sin(f)
+    puntas = [np.column_stack(q) for k in (-s.largo / 2, s.largo / 2)
+              for q in ((c, 0 * f + k, s.zb + z), (0 * f + k, c, s.zt + z))]
+    return min(_proyectar(camara, q, (1, 1))[1] for q in np.vstack(puntas)) > FIN_DIRECCION
+
+
 def _toma_cierre_vertical(spec, toma_en, az0: float, nudo, sol: float | None = None) -> dict:
     """La toma del cierre del reel: la más cercana (`toma_en` la da por su azimut y su área). Si desde ahí la tabla
     tapa la eslinga, la del lado de su punta, como en el video, y debajo de la dirección (Gabriel, 30 nov). Con el
-    sol de un amarre, la que lo tiene casi de frente, también debajo de la dirección («Sí, corrígelo», 30 nov)."""
+    sol de un amarre, la que lo tiene casi de frente, también debajo de la dirección («Sí, corrígelo», 30 nov) y encima
+    del subtítulo («Sí, las cuatro», 1 dic)."""
     if sol is not None:
+        if spec.anfitrion.tipo == "cruz":
+            return _toma_mas_cerca(lambda az: toma_en(az, AREA_CIERRE_CRUZ), az0, sol=sol,
+                                   sirve=lambda c: _palos_bajo_la_direccion(spec, c))
         return _toma_mas_cerca(lambda az: toma_en(az, AREA_CIERRE_AMARRE), az0, sol=sol)
     c = _toma_mas_cerca(lambda az: toma_en(az, AREA_CIERRE_VERTICAL), az0)
     if _tabla_delante(spec, c, nudo):
@@ -542,9 +568,27 @@ def _region_hito(spec, P: dict, hito: str) -> tuple[float, float] | None:
     return min(desde), max(hasta)
 
 
+def _marca_arriba(spec, mira: str | None) -> bool:
+    """Si la ✓ de lo que mira esta cosa de la revisión va donde la cuerda pasa por encima (`MARCA_ARRIBA`)."""
+    return spec.plantilla is not None and mira in MARCA_ARRIBA.get(spec.plantilla.tipo, ())
+
+
+def _ultima_por_encima(z: np.ndarray) -> int:
+    """El nodo de en medio de la última pasada por encima del palo, entre las alturas de un tramo."""
+    arriba = np.flatnonzero(z > z.max() - 0.25)           # d: lo de arriba de cada pasada
+    pasadas = np.split(arriba, np.flatnonzero(np.diff(arriba) > 1) + 1)
+    return int(pasadas[-1][len(pasadas[-1]) // 2])
+
+
 # --------------------------------------------------------------------------
 # El paso a paso
 # --------------------------------------------------------------------------
+def _elegidas(spec) -> dict[int, dict]:
+    """Lo que no se elige solo de la cámara de cada paso (`TOMAS_ELEGIDAS`), por su número."""
+    por_hito = TOMAS_ELEGIDAS.get(spec.plantilla.tipo, {}) if spec.plantilla is not None else {}
+    return {p.n: por_hito[p.hasta] for p in spec.pasos if p.hasta in por_hito}
+
+
 @dataclass
 class _Paso:
     n: int
@@ -660,9 +704,11 @@ def metas_pasos(modelo, pasos: list[_Paso], P: dict, ts: dict, cuadros: list, fp
     B, D, PO, AZ = np.zeros((n_cuadros, 3)), np.zeros(n_cuadros), np.zeros(n_cuadros), np.zeros(n_cuadros)
     quieto = np.zeros(n_cuadros, bool)
     comp = {n: (_componentes(a), _componentes(b)) for n, (a, b) in ts.items()}
+    desde = {n: e.get("desde", 0.0) for n, e in _elegidas(modelo.spec).items()}
 
     def mezcla(n, u):
         (b0, d0, p0, a0), (b1, d1, p1, a1) = comp[n]
+        u = max(0.0, (u - desde.get(n, 0.0)) / (1.0 - desde.get(n, 0.0)))
         u = u * u * (3 - 2 * u)
         da = (a1 - a0 + math.pi) % (2 * math.pi) - math.pi
         return b0 + u * (b1 - b0), math.exp(math.log(d0) + u * (math.log(d1) - math.log(d0))), p0 + u * (p1 - p0), a0 + u * da
@@ -805,7 +851,7 @@ def montar(modelo, tramos, formato: str, voces: dict, partes=None, errores=None,
     nudo_f = _nudo(P, X_f, h, modelo)
     centro_f = np.array([*((nudo_f[:, :2].min(axis=0) + nudo_f[:, :2].max(axis=0)) / 2), 0.8])
     sim, _ = simulacion(modelo, tramos)
-    ts, az_libre = tomas(modelo, sim, formato, continuo=GIRO_ENTRE_PASOS)
+    ts, az_libre = tomas(modelo, sim, formato, continuo=GIRO_ENTRE_PASOS, elegidas=_elegidas(spec))
 
     tarjetas, dichos, eventos, caps = [], [], [], []
     planos_t: list[dict] = []     # cada plano, con su comienzo en s
@@ -1834,7 +1880,8 @@ def _cuadros_revision(modelo, revisiones, X_f, vis_f, nudo_f, h, pt, fps, cam_pr
             X = lista[j].X
             if ij is not None:
                 seg = X[ij[0]:ij[1] + 1]
-                p = seg[len(seg) // 2] + np.array([0.0, 0.0, 0.5])
+                k = _ultima_por_encima(seg[:, 2]) if _marca_arriba(modelo.spec, r["revisa"].mira) else len(seg) // 2
+                p = seg[k] + np.array([0.0, 0.0, 0.5])
             else:
                 p = nudo_en(lado_en(t_desde + j / fps)).mean(axis=0) + np.array([0.0, 0.0, 0.5])
             x, y = _proyectar(lista[j].camara, p, (W, H))
@@ -2030,7 +2077,7 @@ def montar_reel(modelo, tramos, formato: str, voces: dict, errores=None, practic
     nudo_f = _nudo(P, X_f, h, modelo)
     centro_f = np.array([*((nudo_f[:, :2].min(axis=0) + nudo_f[:, :2].max(axis=0)) / 2), 0.8])
     sim, _ = simulacion(modelo, tramos)
-    ts, az_libre = tomas(modelo, sim, formato, continuo=GIRO_ENTRE_PASOS)
+    ts, az_libre = tomas(modelo, sim, formato, continuo=GIRO_ENTRE_PASOS, elegidas=_elegidas(spec))
     from .musica import cancion_de
     pulso = cancion_de(spec.slug).pulso
     tarjetas, dichos, eventos, caps, planos_t = [], [], [], [], []
