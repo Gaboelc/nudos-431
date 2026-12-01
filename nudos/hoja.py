@@ -16,6 +16,9 @@ la cabeza de turco no se dibuja: para eso está el tubo desenrollado.
 El adujado, sin anfitrión, lleva además la aduja vista desde abajo (desde_abajo()): desde arriba
 no se ve la cara de abajo de las vueltas ni del seno que la rodea.
 
+El paso del anillo (nudos/anillo.py) va parado y con su propio encuadre, y la hoja lleva además el
+anillo visto por detrás y desenrollado (del_anillo()).
+
 En el puño de mono, que no tiene anfitrión, la vista desde arriba no muestra la mitad de las
 vueltas: la hoja lleva además el puño desenrollado (mapa_puno()), mirado desde su centro.
 """
@@ -67,7 +70,8 @@ def hoja(datos: dict, vista: str = "arriba", anfitrion: dict | None = None,
                        else altura if altura is not None else _altura(datos, x0, x1, y0, y1)])
     cuadros = []
     for p in datos["pasos"]:
-        im = Image.fromarray(_cuadro(_cuerdas(datos, p), angulo, ANCHO, alto, ppd, centro,
+        ppd_p, centro_p = _cuadro_del_anillo(p, alto) if p.get("anillo") else (ppd, centro)
+        im = Image.fromarray(_cuadro(_cuerdas(datos, p), angulo, ANCHO, alto, ppd_p, centro_p,
                                      solido=solido))
         ImageDraw.Draw(im).text((12, 10), f"Paso {p['n']}", fill=(30, 30, 30))
         cuadros.append(im)
@@ -82,7 +86,7 @@ def _altura(datos: dict, x0: float, x1: float, y0: float, y1: float) -> float:
     """Altura de la cuerda dentro del encuadre, en la mediana de todos los pasos. La vista
     inclinada se centra ahí: un nudo sobre el poste queda muy por encima de la mesa y, con la
     cámara centrada en z = 0, saldría del cuadro."""
-    X = np.vstack([np.asarray(p["puntos"], float) for p in datos["pasos"]])
+    X = np.vstack([np.asarray(p["puntos"], float) for p in _planos(datos)])
     dentro = (X[:, 0] >= x0) & (X[:, 0] <= x1) & (X[:, 1] >= y0) & (X[:, 1] <= y1)
     return float(np.median(X[dentro, 2])) if dentro.any() else 0.0
 
@@ -104,11 +108,41 @@ def desde_abajo(datos: dict) -> dict:
     return out
 
 
+def _planos(datos: dict) -> list[dict]:
+    """Los pasos que van sobre la mesa: el del anillo lleva su propio encuadre. Si no hay otros, él."""
+    return [p for p in datos["pasos"] if not p.get("anillo")] or datos["pasos"]
+
+
+def _cuadro_del_anillo(p: dict, alto: int) -> tuple[float, np.ndarray]:
+    """Los píxeles por diámetro y el centro del cuadro del anillo, que se ve entero."""
+    X = np.asarray(p["puntos"], float)
+    borde = float(np.hypot(X[:, 0], X[:, 1]).max()) + R + MARGEN_AUTO / 2
+    return min(ANCHO, alto) / (2 * borde), np.array([0.0, 0.0, float(X[:, 2].max()) / 2])
+
+
+def del_anillo(datos: dict, vista: str) -> Image.Image | None:
+    """El anillo por detrás, girado media vuelta alrededor de su eje (anillo.girado()), y al lado,
+    desenrollado y visto desde fuera, con cada cruce. None si ningún paso es un anillo."""
+    from .anillo import Anillo
+    p = next((p for p in datos["pasos"] if p.get("anillo")), None)
+    if p is None:
+        return None
+    detras = hoja({**datos, "pasos": [{**p, "puntos": [[-x, -y, z] for x, y, z in p["puntos"]]}]}, vista)
+    detras = detras.crop((0, 0, ANCHO, detras.height))
+    ImageDraw.Draw(detras).text((ANCHO - 110, 10), "Del otro lado", fill=(30, 30, 30))
+    plano = mapa({**datos, "pasos": [p]}, Anillo(**p["anillo"]))
+    plano = plano.crop((0, 0, plano.width // COLUMNAS_MAPA, plano.height))
+    out = Image.new("RGB", (ANCHO + plano.width, max(detras.height, plano.height)), "white")
+    out.paste(detras, (0, 0))
+    out.paste(plano, (ANCHO, 0))
+    return out
+
+
 def _encuadre(datos: dict) -> tuple[float, float, float, float]:
     if datos.get("encuadre"):
         (x0, x1), (y0, y1) = datos["encuadre"]["x"], datos["encuadre"]["y"]
         return x0, x1, y0, y1
-    todos = np.vstack([np.asarray(p["puntos"], float)[:, :2] for p in datos["pasos"]])
+    todos = np.vstack([np.asarray(p["puntos"], float)[:, :2] for p in _planos(datos)])
     (x0, y0), (x1, y1) = todos.min(0) - MARGEN_AUTO, todos.max(0) + MARGEN_AUTO
     return float(x0), float(x1), float(y0), float(y1)
 
@@ -433,7 +467,7 @@ CORTE_CABO = 230.0     # dónde da la vuelta el mapa del cabo, en grados: atrás
 
 
 def mapa(datos: dict, tubo, senos: int | None = None) -> Image.Image:
-    """El tubo o el cabo desenrollado (_mapa_tubo), o el costado del barril (_mapa_barril)."""
+    """El tubo, el cabo o el anillo desenrollado (_mapa_tubo), o el costado del barril (_mapa_barril)."""
     if hasattr(tubo, "ztapa"):
         return _mapa_barril(datos, tubo)
     return _mapa_tubo(datos, tubo, senos)
@@ -506,12 +540,19 @@ def _mapa_tubo(datos: dict, tubo, senos: int | None = None) -> Image.Image:
     Sin `senos`, `tubo` es el cabo del refuerzo (Cabo): alrededor del cabo hacia la derecha,
     con el ángulo creciendo hacia quien ata, y el mapa da la vuelta atrás y abajo (CORTE_CABO),
     donde no hay cruces. Sus cruces se guardan en la mesa, así que cada etiqueta va en el punto
-    de la cuerda más cercano a ese lugar."""
+    de la cuerda más cercano a ese lugar.
+
+    El anillo (nudos/anillo.py, Anillo) va igual, visto desde fuera: alrededor hacia la derecha, con el
+    frente en el medio, y la altura hacia arriba. Sus cruces se guardan en el plano del paso anterior."""
+    from .anillo import Anillo
     C = 2 * math.pi * tubo.rb
-    cabo = senos is None
-    corte = math.radians(CORTE_CABO) * tubo.rb if cabo else C / (4 * senos)
+    anillo = isinstance(tubo, Anillo)
+    cabo = senos is None and not anillo
+    corte = C / 4 if anillo else math.radians(CORTE_CABO) * tubo.rb if cabo else C / (4 * senos)
 
     def sobre(x, r):
+        if anillo:
+            return np.ones(len(x), bool)
         dentro = (x > -tubo.largo) & (x < 0.0) if cabo else np.abs(x) < tubo.largo / 2
         return (r < tubo.rb + 1.8) & dentro
 
@@ -529,7 +570,7 @@ def _mapa_tubo(datos: dict, tubo, senos: int | None = None) -> Image.Image:
         d = ImageDraw.Draw(im)
         X = np.asarray(p["puntos"], float)
         x, th, r = tubo.cilindricas(X)
-        if cabo:
+        if cabo or anillo:
             u = (th * tubo.rb - corte) % C + corte
         else:
             u = ((math.radians(p.get("giro") or 0.0) - np.unwrap(th)) * tubo.rb - corte) % C + corte
@@ -558,10 +599,14 @@ def _mapa_tubo(datos: dict, tubo, senos: int | None = None) -> Image.Image:
                 d2 = np.where(en_tubo, (X[:, 0] - cx) ** 2 + (X[:, 1] - cu) ** 2, np.inf)
                 i = int(d2.argmin())
                 cx, cu = x[i], u[i]
+            elif anillo:
+                cx, th_c = tubo.en_el_anillo(cx, cu)
+                cu = (th_c * tubo.rb - corte) % C + corte
             a, b = px(cu, cx)
             d.rectangle([a - 9, b - 7, a + 9, b + 7], fill=(255, 255, 255), outline=(60, 60, 60))
             d.text((a - 6 if len(et) > 1 else a - 3, b - 6), et, fill=(150, 20, 20))
-        titulo = "cabo desenrollado, desde atrás" if cabo else "tubo desenrollado, desde el seno A"
+        titulo = ("anillo desenrollado, desde fuera, el frente en el medio" if anillo else
+                  "cabo desenrollado, desde atrás" if cabo else "tubo desenrollado, desde el seno A")
         d.text((10, 8), f"Paso {p['n']} · {titulo}", fill=(30, 30, 30))
         cuadros.append(im)
     return _juntar(cuadros, W, H)

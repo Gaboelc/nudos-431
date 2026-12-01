@@ -1372,6 +1372,9 @@ def poses_video(modelo, deposito: float = DEPOSITO_FINAL) -> list[PoseVideo]:
     spec = modelo.spec
     if spec.plantilla is not None:
         raise ValueError("una plantilla ata con `poses_plantilla` (T21d)")
+    if spec.en_anillo:
+        raise TrazadoError(f"{spec.slug}: el último paso es un anillo (nudos/anillo.py), y el video todavía "
+                           "no sabe pasar del nudo plano al anillo.")
     P = modelo.pasos
     h = float(P[-1].h)
     L = [(len(r.puntos) - 1) * float(r.h) for r in P]

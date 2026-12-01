@@ -16,7 +16,7 @@ from .diagnostico import ampliar, diagnostico, leer_pasos
 from .estado import nudos, probadores, tabla
 from .exportar import SitioError, construir_sitio
 from .ficha import FichaError, ficha, url_visor
-from .hoja import ANCHO, desde_abajo, hoja, mapa, mapa_puno
+from .hoja import ANCHO, del_anillo, desde_abajo, hoja, mapa, mapa_puno
 from .plantillas.puno import PunoDeMono
 from .imprimir import (CELDA_MM, PPP, ImpresionError, extra_prueba, imprimir, pagina_prueba,
                        px)
@@ -725,6 +725,9 @@ def _hoja(slug: str, vista: str, pasos: str = "") -> int:
     elif isinstance(spec.plantilla, PunoDeMono):
         # El puño de mono, desenrollado y mirado desde su centro, con cada cruce de las vueltas.
         abajo = mapa_del_puno_de_mono(datos, spec)
+    elif spec.en_anillo:
+        # El anillo, además, por detrás y desenrollado.
+        abajo = del_anillo(datos, vista)
     if abajo is not None:
         junta = Image.new("RGB", (max(imagen.width, abajo.width), imagen.height + abajo.height), "white")
         junta.paste(imagen, (0, 0))
