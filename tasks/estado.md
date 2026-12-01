@@ -27,7 +27,7 @@ Es una estimación de la gestora por el trabajo que pide cada parte, no una medi
 |---|---|---|---|---|
 | El as de guía de principio a fin, los pilotos, el paso de IA y la operación | 1 a 3 | 14 | 100 | Cerradas |
 | Los 36 nudos modelados, con el filtro 1 y en el sitio | 4 | 16 | 100 | 36 de 36 |
-| El anillo de la cabeza de turco (T8) | 4 | 2 | 25 | En marcha desde el 30 nov |
+| El anillo de la cabeza de turco (T8) | 4 | 2 | 50 | Los pasos 1 a 5, hechos; el anillo, en marcha desde el 30 nov |
 | Las fichas en Blender, el motor, el aspecto, el sonido y el visor | 5 | 14 | 100 | T14 a T18, T20, T23 y T24 |
 | El motor al atar, con el largo fijo | 5 | 6 | 100 | T21a a T21d |
 | Los tres pilotos: errores, fallas, «En la práctica», viento, lugares y color | 5 | 10 | 100 | En `main`, con las piezas y la voz, aprobadas |
