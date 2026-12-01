@@ -4,7 +4,9 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-Nada por ahora.
+1. **Cómo se para el anillo de la cabeza de turco:** abre `D:\nudos\previas\t8\formas-del-anillo.png`. A, el centro sube (metes los dedos por debajo del centro y lo levantas); o B, el mismo anillo de cabeza.
+   - Recomendación: A. Nada se voltea, y lo que ves en el paso 5 sigue por fuera. Lo que decía el diseño que aprobaste el 23 nov (los senos de adentro abajo y los de afuera arriba) da el nudo en espejo: no se puede hacer levantando el nudo de la mesa. La gestora lo comprobó con una cuenta aparte.
+   - Destraba: programar el anillo, lo único que le falta a la fase 4.
 
 ## Cuando estén
 
