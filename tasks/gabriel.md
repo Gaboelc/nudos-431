@@ -4,7 +4,9 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-Nada por ahora.
+1. **La previa del amarre cuadrado,** video y reel: en `D:\nudos\previas\30-nov\amarre-cuadrado`. ¿Se aprueba, o qué cambia?
+   - Recomendación: aprobarla si te gusta en movimiento, y corregir dos cosas que se ven: en la seguridad y el cierre el amarre va a contraluz y queda casi negro (ya estaba en la del 29 nov), y en la apertura del reel el título tapa la mitad de arriba del amarre. Las dos son de luz y de encuadre, sin volver a atar. Mira también la tarjeta «Correcto» del amarre flojo, que dice «Completa los tres ahorcados».
+   - Destraba: los pilotos en 4K.
 
 ## Cuando estén
 
