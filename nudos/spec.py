@@ -33,6 +33,8 @@ _CAMPOS = {"slug", "nombre", "otros_nombres", "familia", "abok", "usos", "materi
 _CAMPOS_ALTERNATIVA = {"nudo", "cuando"}
 _CAMPOS_PASO = {"titulo", "texto", "voz", "trazado", "secuencia", "resaltar"}
 _CAMPOS_PASO_PLANTILLA = {"titulo", "texto", "voz", "hasta"}
+# El último paso de un nudo que termina en un anillo (v1.17): no lleva trazado, es el paso anterior.
+_CAMPOS_PASO_ANILLO = {"titulo", "texto", "voz", "anillo"}
 _CAMPOS_ERROR = {"paso", "invierte", "variante", "titulo", "texto", "voz", "falla", "uso", "encuadre",
                  "otros", "terminado"}
 _CAMPOS_TERMINADO_ERROR = {"paso", "trazado", "secuencia", "resaltar"}
@@ -53,7 +55,7 @@ IDEAS = ("para", "hace", "por-que", "arma", "uso", "cierre")
 IDEAS_OBLIGATORIAS = ("para", "hace", "por-que", "uso")
 _CAMPOS_REEL = {"gancho", "cierre"}
 LADOS = ("delante", "detras")
-_CAMPOS_TERMINADO = {"encuadre"}
+_CAMPOS_TERMINADO = {"encuadre", "apretar"}
 _CAMPOS_FILTRO = {"filtro", "fecha", "resultado", "rol", "codigo", "ficha"}
 # Campos de cada tipo de anfitrión, además de «tipo»; todos son medidas en diámetros.
 _MEDIDAS_ANFITRION = {"poste": ("radio", "desde", "hasta"), "cruz": ("radio", "largo"),
@@ -99,6 +101,8 @@ BASE_BARRIL = 1.0
 # Los anfitriones con los que todo el nudo va sobre la mesa: se construye, se voltea y se
 # aprieta como un nudo libre, y el anfitrión solo empuja la cuerda (nudos/anfitrion.py).
 EN_LA_MESA = ("destorcedor", "estaca")
+# El radio más chico de un anillo, en diámetros: con menos, la cuerda de adentro se dobla demasiado.
+RADIO_MIN_ANILLO = 1.5
 # El radio que acepta el cabo, en diámetros de cordel: con menos, el cordel no lo rodea bien;
 # con más, el cordel se ve muy delgado en la ficha.
 RADIO_CABO = (1.5, 8.0)
@@ -137,6 +141,9 @@ class Paso:
     hasta: str | None = None
     # Lo que dice la voz en el video (T22): el mismo paso, dicho como lo diría quien enseña.
     voz: str | None = None
+    # El último paso de un nudo que termina en un anillo: el radio del eje de la cuerda de adentro.
+    # Sus puntos y su secuencia son los del paso anterior, y nudos/anillo.py lo enrolla.
+    anillo: float | None = None
 
 
 @dataclass(frozen=True)
@@ -318,8 +325,10 @@ class Video:
 
 @dataclass(frozen=True)
 class Terminado:
-    """Cómo se muestra el nudo terminado (el último paso), por delante y por detrás."""
+    """Cómo se muestra el nudo terminado (el último paso), por delante y por detrás. Sin `apretar`,
+    es el último paso tal cual (nudos/apretar.py no se usa)."""
     encuadre: Encuadre | None = None
+    apretar: bool = True
 
 
 @dataclass(frozen=True)
@@ -376,6 +385,11 @@ class Spec:
     # (nudos/cache.py). La pone desde_datos; dataclasses.replace() la pierde, porque no sabe si
     # cambió algo que importa, y entonces la especificación no usa el caché.
     huella: str | None = field(default=None, init=False, compare=False, repr=False)
+
+    @property
+    def en_anillo(self) -> bool:
+        """Si el nudo termina en un anillo: su último paso es el anterior enrollado."""
+        return bool(self.pasos) and self.pasos[-1].anillo is not None
 
 
 def huella_datos(datos) -> str | None:
@@ -465,8 +479,13 @@ def desde_datos(datos, origen: str = "especificación") -> Spec:
         segmentos = _segmentos(datos.get("segmentos"), anfitrion, falla)
         duenos: dict[str, tuple[int, int]] = {}
         barril = anfitrion is not None and anfitrion.tipo == "barril"
-        pasos = tuple(_paso(i + 1, p, segmentos, cuerdas, duenos, falla, barril)
-                      for i, p in enumerate(pasos))
+        hechos: list[Paso] = []
+        for n, p in enumerate(pasos, 1):
+            if isinstance(p, dict) and "anillo" in p:
+                hechos.append(_paso_anillo(n, p, hechos, len(pasos), falla))
+            else:
+                hechos.append(_paso(n, p, segmentos, cuerdas, duenos, falla, barril))
+        pasos = tuple(hechos)
     else:
         if "segmentos" in datos:
             raise falla("un nudo de plantilla no lleva «segmentos»: la plantilla calcula la cuerda")
@@ -496,6 +515,8 @@ def desde_datos(datos, origen: str = "especificación") -> Spec:
         dos_firmes=_dos_firmes(datos.get("dos_firmes"), cuerdas, plantilla, falla),
         video=_video(datos.get("video"), segmentos, plantilla, falla),
     )
+    if spec.en_anillo:
+        _comprobar_anillo(spec, falla)
     if plantilla is not None:
         spec = _con_medidas(spec, plantilla.medidas(), falla)
     object.__setattr__(spec, "huella", huella)
@@ -927,7 +948,11 @@ def _terminado(datos, falla) -> Terminado:
     sobran = set(datos) - _CAMPOS_TERMINADO
     if sobran:
         raise falla(f"terminado: campos desconocidos: {', '.join(sorted(sobran))}")
-    return Terminado(encuadre=_encuadre(datos.get("encuadre"), lambda m: falla(f"terminado: {m}")))
+    apretar = datos.get("apretar", True)
+    if not isinstance(apretar, bool):
+        raise falla("terminado: «apretar» es true o false")
+    return Terminado(encuadre=_encuadre(datos.get("encuadre"), lambda m: falla(f"terminado: {m}")),
+                     apretar=apretar)
 
 
 def _texto(datos: dict, clave: str, falla) -> str:
@@ -1227,6 +1252,43 @@ def _paso(n: int, datos, segmentos: dict[str, Segmento], cuerdas: tuple[Cuerda, 
         pasadas=tuple(len(sec) for sec in leidas.values()) if cuerdas else None,
         voz=_voz(datos, "voz", pf),
     )
+
+
+def _paso_anillo(n: int, datos: dict, antes: list[Paso], total: int, falla) -> Paso:
+    """El último paso de un nudo que termina en un anillo (v1.17): el paso anterior, con sus puntos y
+    su secuencia, enrollado con el radio que dice `anillo` (nudos/anillo.py)."""
+    def pf(msg: str) -> SpecError:
+        return falla(f"paso {n}: {msg}")
+
+    ajenos = sorted(set(datos) & {"trazado", "secuencia", "resaltar"})
+    if ajenos:
+        raise pf(f"el paso del anillo no lleva «{ajenos[0]}»: es el paso anterior, enrollado")
+    sobran = set(datos) - _CAMPOS_PASO_ANILLO
+    if sobran:
+        raise pf(f"campos desconocidos: {', '.join(sorted(sobran))}")
+    if n != total or n == 1:
+        raise pf("el anillo es el último paso, y enrolla el anterior")
+    a = datos["anillo"]
+    radio = a.get("radio") if isinstance(a, dict) and set(a) == {"radio"} else None
+    if not isinstance(radio, (int, float)) or isinstance(radio, bool) or radio < RADIO_MIN_ANILLO:
+        raise pf("«anillo» lleva su radio, el del eje de la cuerda de adentro, en diámetros: "
+                 f"{{radio: 4}}. Es de al menos {RADIO_MIN_ANILLO:g}")
+    return replace(antes[-1], n=n, titulo=_texto(datos, "titulo", pf), texto=_texto(datos, "texto", pf),
+                   resaltar=None, voz=_voz(datos, "voz", pf), anillo=float(radio))
+
+
+def _comprobar_anillo(spec: Spec, falla) -> None:
+    """Lo que no puede llevar un nudo que termina en un anillo."""
+    if spec.anfitrion is not None or spec.cuerdas or spec.dos_firmes:
+        raise falla("un nudo que termina en un anillo es de una sola cuerda con chicote, libre sobre la "
+                    "mesa: no lleva «anfitrion», «cuerdas» ni «dos_firmes»")
+    if spec.terminado.apretar:
+        raise falla("un anillo no se aprieta: «terminado» lleva «apretar: false»")
+    if spec.terminado.encuadre is not None:
+        raise falla("terminado: el anillo se encuadra entero, sin «encuadre»")
+    if spec.error is not None and (spec.error.paso == len(spec.pasos) or spec.error.terminado):
+        raise falla("error: el anillo no puede llevar el error, ni «terminado»: el paso del error es uno "
+                    "de los que van sobre la mesa")
 
 
 def _por_cuerda(valor, campo: str, nombres: list[str], pf) -> list:

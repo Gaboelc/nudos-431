@@ -1,6 +1,6 @@
-# Formato de especificación de nudo (v1.16)
+# Formato de especificación de nudo (v1.17)
 
-Cada nudo es un archivo `specs/<slug>.yaml`. Es la fuente de verdad: los modelos 3D, las imágenes y la ficha se generan desde aquí. Esta es la versión 1.16 del formato. Cómo puede cambiar desde aquí, y qué parte es todavía provisional, está al final, en «Versiones».
+Cada nudo es un archivo `specs/<slug>.yaml`. Es la fuente de verdad: los modelos 3D, las imágenes y la ficha se generan desde aquí. Esta es la versión 1.17 del formato. Cómo puede cambiar desde aquí, y qué parte es todavía provisional, está al final, en «Versiones».
 
 Los ejemplos son los nudos publicados: `specs/as-de-guia.yaml`, el más completo, con una cuerda sobre la mesa; `specs/ballestrinque.yaml`, sobre un poste; `specs/vuelta-de-escota.yaml`, con dos cuerdas, y `specs/amarre-cuadrado.yaml`, con una plantilla.
 
@@ -521,9 +521,20 @@ Lo que hace la plantilla (`nudos/plantillas/puno.py`; ver «El puño de mono» e
 | `trazado` | Segmentos o tramos en el orden de la cuerda. Cada segmento aparece una sola vez. Con varias cuerdas, un mapa por cuerda (ver arriba). |
 | `secuencia` | La secuencia de cruces (ver abajo). Si el paso no tiene cruces, se escribe `""`. Con varias cuerdas, un mapa por cuerda. |
 | `resaltar` | Opcional. Con `desde` y `hasta` marca el tramo que se mueve en este paso. |
+| `anillo` | Solo en el último paso de un nudo que termina en un anillo, en lugar de `trazado`, `secuencia` y `resaltar`: `{radio: 4}` (ver «El anillo»). |
 | `hasta` | Solo en un nudo de plantilla, en lugar de `trazado`, `secuencia` y `resaltar`: hasta dónde llega el paso (ver arriba). El tramo que se mueve es lo que agrega el paso. |
 
 En un nudo de plantilla, el paso lleva `titulo`, `texto`, `voz` y `hasta`.
+
+### El anillo
+
+El último paso de un nudo libre puede enrollar el anterior en un anillo parado sobre la mesa, como la cabeza de turco (`nudos/anillo.py`). Lleva `titulo`, `texto`, `voz` y `anillo`, con el `radio` del eje de la cuerda de adentro, en diámetros (1,5 o más): el hueco mide 2 × radio − 1. No tiene trazado ni secuencia propios: son los del paso anterior, que tiene que rodear el centro de la mesa, x = y = 0.
+
+- **Cómo se enrolla.** Cada punto pasa de su distancia al centro a una altura, y conserva su ángulo. El centro sube, como si metieras los dedos por debajo: los senos de adentro quedan arriba, los de afuera abajo y lo que iba encima en la mesa, por fuera. Los cruces son los mismos, con sus etiquetas y su secuencia.
+- **La cuerda se alisa** con rigidez, y las pasadas que en el plano van una junto a otra se juntan hasta tocarse. No usa `relajar()`, que aquí dejaría un escalón en cada cruce. Con el motor sale igual: el anillo no se asienta.
+- **Los extremos** salen cortados a 1,5 diámetros de su último cruce, y los dos llevan remate. En las imágenes solo lleva nombre el extremo que se ve.
+- **No se voltea ni se aprieta:** `terminado` lleva `apretar: false`, y por detrás es el mismo anillo girado media vuelta alrededor de su eje, con la misma secuencia. Se mira como los pasos y se encuadra entero y aparte de ellos, así que `terminado` no lleva `encuadre`.
+- Es de una sola cuerda con chicote, sin anfitrión ni plantilla. El error común va en uno de los pasos planos.
 
 ## Secuencia de cruces
 
@@ -581,18 +592,20 @@ Sobre el tubo, por delante es el remate, girado como ese paso, y por detrás el 
 | Campo | Qué es |
 |---|---|
 | `encuadre` | Opcional. Zona que se muestra del nudo terminado, por delante. Por detrás se usa la misma zona volteada. |
+| `apretar` | Opcional. `false`: el nudo terminado no se aprieta, y sus dos vistas son el último paso y su reverso tal cual (ver «El nudo apretado»). Un anillo lo lleva siempre. Sin él, `true`. |
 
 ### El nudo apretado
 
-Cada tramo del último paso conserva el largo que le dio el trazado, así que el nudo queda flojo, como cuando se termina de pasar la cuerda y todavía no se tira de ella. Además del último paso, al construir sale el nudo terminado apretado (`nudos/apretar.py`), una geometría aparte solo para sus dos vistas. Los pasos no cambian. No hace falta ningún campo: qué se aprieta lo deciden los cruces del último paso y el tipo de nudo, y las medidas están en el código.
+Cada tramo del último paso conserva el largo que le dio el trazado, así que el nudo queda flojo, como cuando se termina de pasar la cuerda y todavía no se tira de ella. Además del último paso, al construir sale el nudo terminado apretado (`nudos/apretar.py`), una geometría aparte solo para sus dos vistas. Los pasos no cambian. No hace falta ningún campo, salvo `apretar: false` para que no se apriete: qué se aprieta lo deciden los cruces del último paso y el tipo de nudo, y las medidas están en el código.
 
 - **Cómo sale.** La cuerda se acorta dentro del nudo, como si se tirara de sus cabos, y después de cada poco se deshacen los choques, así que ningún tramo atraviesa a otro y ningún cruce cambia. Se acorta lo que está a menos de 6 diámetros, sobre la mesa, de algún cruce del último paso. El chicote después de su último cruce no se acorta: el nudo lo arrastra. El resto, como el firme o la gaza grande del as de guía, se queda donde está, como si lo sostuvieras con las manos. Con cuerdas de distinto grosor solo se acorta la más delgada: la gruesa, que es más rígida, conserva su forma y la delgada se ajusta alrededor.
 - **Mientras se aprieta, los tramos chocan a 1,12 veces la suma de sus radios.** Una cuerda que abraza a otra del mismo grosor se dobla con radio 1, así que un nudo apretado del todo quedaría al borde del límite de curvatura. Con esa holgura las vueltas quedan con radio de 0,9 o más; en una cuerda de 8 mm es 1 mm de luz.
 - **Se aprieta por rondas, 30 como máximo, y cada una se comprueba como un paso:** la secuencia del último paso y los mismos límites (con un anfitrión, también la penetración). El apretado es la ronda más apretada que los cumple. Si ninguna los cumple, es el último paso tal cual, así que el apretado nunca agrega fallas.
 - **Por detrás** es el nudo por detrás de siempre, el último paso volteado y relajado, apretado igual y con la secuencia invertida. Sobre el poste no hay reverso: se mira el mismo nudo apretado desde el otro lado.
+- **Con `apretar: false` no se aprieta:** `apretado` y `reverso_apretado` van en `null`, y el terminado es el último paso.
 - **Un nudo de plantilla no se aprieta,** porque su plantilla ya traza la cuerda tensa. El amarre terminado sigue siendo el último paso y su volteo rígido.
 
-`modelo.json` lleva los dos aparte, en `apretado` y `reverso_apretado` (`null` donde no hay). Las dos vistas del terminado en la ficha salen del apretado (`TERMINADO_APRETADO` en `nudos/imprimir.py`): Gabriel lo eligió el 11 de noviembre de 2026 con la página de prueba, `build/mejoras/apretado.pdf` de `python -m nudos mejoras`, que compara el terminado sin apretar, a medias y apretado. Si un nudo futuro no debiera apretarse, el campo se agrega con ese nudo.
+`modelo.json` lleva los dos aparte, en `apretado` y `reverso_apretado` (`null` donde no hay). Las dos vistas del terminado en la ficha salen del apretado (`TERMINADO_APRETADO` en `nudos/imprimir.py`): Gabriel lo eligió el 11 de noviembre de 2026 con la página de prueba, `build/mejoras/apretado.pdf` de `python -m nudos mejoras`, que compara el terminado sin apretar, a medias y apretado.
 
 ## Video
 
@@ -710,7 +723,8 @@ Cada nudo avanza así: `borrador → modelado → cuerda-ok → novato-ok → pu
 5. El error común y el nudo terminado por detrás se construyen como un paso más y cumplen los mismos límites. Además:
    - la secuencia del error, después de relajar, difiere de la del paso correcto exactamente en los cruces de `invierte`; en un nudo de plantilla, es la que la plantilla escribe para la variante;
    - la secuencia del nudo por detrás es la del último paso con todos los cruces al revés. El amarre volteado con sus palos no se construye otra vez: es un giro rígido del último paso.
-6. El nudo terminado apretado, por delante y por detrás, tiene la secuencia del último paso (por detrás, invertida) y cumple los mismos límites. Lo garantiza cómo se elige: entre las rondas que los cumplen (ver «El nudo apretado»).
+6. En un anillo, cada cruce gira hacia el mismo lado que en el paso anterior. Con los senos de adentro abajo saldría el nudo en espejo, que tiene la misma secuencia y cumple los demás límites.
+7. El nudo terminado apretado, por delante y por detrás, tiene la secuencia del último paso (por detrás, invertida) y cumple los mismos límites. Lo garantiza cómo se elige: entre las rondas que los cumplen (ver «El nudo apretado»).
 
 **Dónde se buscan los cruces.** Sobre la mesa, en la proyección vista desde arriba: encima es lo más alto. En el adujado también, aunque la aduja sea de varias capas: la plantilla la traza como una banda plana. Con el destorcedor y la estaca también, porque la cuerda no sale de la mesa. Con varias cuerdas, se buscan dentro de cada una y entre ellas, nunca en el salto entre el final de una cuerda y el comienzo de la siguiente. Sobre el poste, en su superficie desenrollada (x y el arco alrededor del eje, comparando cada par en la vuelta más cercana): encima es lo más lejos del eje. Sobre el tubo y el cabo, igual, en la superficie desenrollada del cilindro. Sobre el tablón, igual, en su superficie desenrollada (x y el largo a lo largo del contorno), donde encima es lo más lejos de la superficie del tablón. Un tramo cuenta como «sobre el poste» si sale de un segmento sobre el poste. Los cruces entre un tramo del poste y uno de la mesa no se buscan; ahí solo se comprueba la separación. Sobre la cornamusa se buscan todos desde arriba (ver «Anfitrión»). Sobre el barril hay tres zonas: el costado, en su superficie desenrollada (la altura y el arco alrededor del eje), donde encima es lo más lejos de su superficie, y la tapa y la mesa, cada una desde arriba. Entre una zona y otra, y donde la cuerda rodea un borde, no se buscan.
 
@@ -720,11 +734,13 @@ Sobre el tubo de la cabeza de turco es igual: hay dos zonas, el tubo, con la par
 
 En el puño de mono, sin anfitrión, hay tres zonas. Las vueltas se buscan en el puño desenrollado: cada punto se mira desde el centro del puño, y su dirección se proyecta desde la esquina opuesta al polo (proyección estereográfica). El polo va por dos esquinas opuestas del puño por donde no pasa nada, así que el mapa no tiene costura. Encima es lo más lejos del centro. El nudo simple, dentro del puño, se busca mirándolo desde su cara de arriba, y la mesa, desde arriba, como siempre. Lo que va de una zona a otra, como el chicote que entra al centro o lo que sale del puño y cae, no entra en ningún mapa. Cada cruce de las vueltas guarda su lugar en la cara del puño más cercana, en diámetros, y los del nudo simple, en el marco del nudo, así que un cruce queda en el mismo lugar en los dedos y con el puño apretado.
 
+En un anillo se buscan en su superficie desenrollada, la de un cilindro parado con el eje en x = y = 0 (la altura y el arco alrededor), donde encima es lo más lejos del eje. Cada uno guarda su lugar en el plano del paso anterior: así se ve si alguno se corrió de donde estaba, como entre dos pasos cualquiera.
+
 **Lo que no se comprueba es si la secuencia corresponde al nudo correcto.** Un cruce mal leído que se repite igual en todos los pasos pasa todas las pruebas. Para eso está el filtro 1: atar cada paso con cuerda real antes de publicar.
 
 ## Versiones
 
-Este es el formato v1.16. La versión 1 se congeló el 11 de noviembre de 2026, en el Punto de control B del plan, con los cuatro nudos publicados del piloto: el as de guía, el ballestrinque, la vuelta de escota y el amarre cuadrado. Desde entonces cambia solo de dos maneras:
+Este es el formato v1.17. La versión 1 se congeló el 11 de noviembre de 2026, en el Punto de control B del plan, con los cuatro nudos publicados del piloto: el as de guía, el ballestrinque, la vuelta de escota y el amarre cuadrado. Desde entonces cambia solo de dos maneras:
 
 - **Un cambio compatible** agrega algo que ninguna especificación usa todavía: un tipo de anfitrión, una plantilla, una variante de error, un campo opcional o un valor nuevo de un campo. Toda especificación anterior se carga igual y da el mismo `modelo.json`, byte a byte. No lleva migración: la versión sube a 1.1, 1.2…, y el cambio se anota abajo, en el registro.
 - **Un cambio incompatible** cambia algo que ya existe: el nombre, los valores, las unidades o el significado de un campo. También lo es quitar algo o volver obligatorio un campo opcional. La versión sube a 2, y el cambio lleva un script de migración en `scripts/` que reescribe todas las especificaciones de `specs/` en el mismo commit. Después de migrar, los nudos publicados dan el mismo `modelo.json`, byte a byte.
@@ -746,7 +762,7 @@ Son cambios compatibles que ya se conocen:
 - Varias cuerdas sobre un anfitrión, y cruces entre un tramo sobre un anfitrión y uno sobre la mesa.
 - Nudos que se voltean sobre la mesa: voltear invierte todos los cruces, y hoy eso obligaría a usar etiquetas nuevas.
 
-Fuera del formato, la hoja de revisión (`python -m nudos hoja` y `revision`) dibuja la cuerda y el anfitrión: el destorcedor en gris; la estaca, el poste, la cruz, los palos paralelos y el tablón color madera, el barril amarillo, y el cabo color crema. El poste, los palos, el cabo y el tablón se cortan en el encuadre, más un margen. Del tablón dibuja además, en `revision`, el nudo apretado volteado con él, que muestra la cara de abajo. Del tubo de la cabeza de turco y del cabo del refuerzo dibuja además su superficie desenrollada, con cada cruce, del barril, su costado desenrollado, del adujado, la aduja vista desde abajo, y del puño de mono, el puño desenrollado mirado desde su centro. La vista inclinada se centra a la altura de la cuerda, la misma en todos los pasos, para que un nudo sobre el poste no salga del cuadro.
+Fuera del formato, la hoja de revisión (`python -m nudos hoja` y `revision`) dibuja la cuerda y el anfitrión: el destorcedor en gris; la estaca, el poste, la cruz, los palos paralelos y el tablón color madera, el barril amarillo, y el cabo color crema. El poste, los palos, el cabo y el tablón se cortan en el encuadre, más un margen. Del tablón dibuja además, en `revision`, el nudo apretado volteado con él, que muestra la cara de abajo. El anillo va en su propio encuadre, y además por detrás y desenrollado, visto desde fuera, con cada cruce. Del tubo de la cabeza de turco y del cabo del refuerzo dibuja además su superficie desenrollada, con cada cruce, del barril, su costado desenrollado, del adujado, la aduja vista desde abajo, y del puño de mono, el puño desenrollado mirado desde su centro. La vista inclinada se centra a la altura de la cuerda, la misma en todos los pasos, para que un nudo sobre el poste no salga del cuadro.
 
 ### Registro
 
@@ -764,6 +780,7 @@ Fuera del formato, la hoja de revisión (`python -m nudos hoja` y `revision`) di
 - **v1.14** (27 de noviembre de 2026; Gabriel la aprobó el 28 nov, con el diseño de T22a): `voz` en cada paso, en el error y en cada uno de `otros`, `falla` en el error y en cada uno de `otros` (28 nov), y el bloque `video`, con lo que dice la voz en el video (T22). Pasó ahí el guion hablado de los pilotos, que estaba en `config/guion/`. Es un cambio compatible: son campos opcionales que no entran al `modelo.json`, así que todos los nudos dan el mismo `modelo.json` y las mismas imágenes.
 - **v1.15** (28 de noviembre de 2026; Gabriel la aprobó con el diseño de T21e): `uso` en el error y en cada uno de `otros`, y `cambio` en los de `otros`, para que el motor anime la falla (T21e). Es un cambio compatible: son campos opcionales que no entran al `modelo.json`.
 - **v1.16** (29 de noviembre de 2026; Gabriel la aprobó con el diseño de «En la práctica» con más presencia): `video.aplicacion.voz` puede ser la lista de las ideas que dice la voz, cada una con `idea` y `dice`. Y, de T21e y el amarre flojo: `error.terminado`; los usos `empujar`, `levantar-de-una-punta` y `ninguno`; `variante` en cada uno de `otros`, y la variante `floja` de los cuatro amarres. `empujar` reemplaza a `empujar-el-palo` y `correr-el-palo`, que ninguna especificación llegó a usar. Es un cambio compatible: un texto solo se carga igual, y ninguno de estos campos entra al `modelo.json`. El de un amarre cambia porque cambia su error, no por el formato.
+- **v1.17** (30 de noviembre de 2026, con el diseño del código de T8): `anillo` en el último paso, que enrolla el anterior en un anillo parado, y `apretar` en `terminado`, para la cabeza de turco. Es un cambio compatible: ninguna especificación anterior los usa, y los demás nudos dan el mismo `modelo.json` y las mismas imágenes.
 - **v1.13** (23 de noviembre de 2026): el anfitrión `barril`, una cubeta parada con los bordes redondeados, y sus segmentos `{barril: …}` por el costado y `{tapa: …}` por la tapa, para la eslinga de barril (fase 4, tanda 5). Es un cambio compatible.
 - **v1.12** (23 de noviembre de 2026): el anfitrión `cornamusa`, una barra con dos cuernos sobre un pie, y sus segmentos `{cornamusa: …}`, para la vuelta de cornamusa (fase 4, tanda 5). Es un cambio compatible.
 - **v1.11** (23 de noviembre de 2026): el anfitrión `tablon`, una tabla con los cantos redondeados, y sus segmentos `{tablon: …}`, para la eslinga de andamio (fase 4, tanda 5). Es un cambio compatible: ninguna especificación anterior lo usa, y los nudos hechos dan el mismo `modelo.json` y las mismas imágenes.

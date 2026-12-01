@@ -21,7 +21,7 @@ import yaml
 from . import RAIZ
 from .anfitrion import solido
 from .construir import Modelo, _resultado_json, datos_json
-from .hoja import ANCHO, _altura, _encuadre, hoja, mapa as desenrollado
+from .hoja import ANCHO, _altura, _encuadre, del_anillo, hoja, mapa as desenrollado
 from .libre import LIMITES, Resultado
 
 DESTINO = RAIZ / "revision"   # fuera de git (.gitignore)
@@ -83,6 +83,12 @@ def revision(modelo: Modelo, destino: Path | None = None, entradas: Path | None 
             im.save(destino / archivo)
             celdas.append(f'<figure><img src="{archivo}" alt=""><figcaption>'
                           f'{"Desde arriba" if vista == "arriba" else f"A {vista}°"}</figcaption></figure>')
+        if dibujo.get("anillo"):
+            # El anillo, además, por detrás y desenrollado.
+            archivo = f"{nombre}-detras.png"
+            del_anillo({**base, "pasos": [dibujo]}, VISTAS[1]).save(destino / archivo)
+            celdas.append(f'<figure><img class="ancha" src="{archivo}" alt=""><figcaption>Por detrás, a '
+                          f'{VISTAS[1]}°, y desenrollado, visto desde fuera</figcaption></figure>')
         return "".join(celdas)
 
     def de_la_fuente(imagenes: list[str]) -> str:
@@ -118,6 +124,10 @@ def revision(modelo: Modelo, destino: Path | None = None, entradas: Path | None 
             f'<p>{html.escape(e.texto)}</p>{duda("error")}<div class="fila"><div class="fuente">'
             f'{de_la_fuente(mapa["error"])}</div><div class="render">{dibujos(datos["error"], "error")}</div></div>'
             f'{secuencias(modelo.error, del_error)}</section>')
+    if modelo.spec.en_anillo and modelo.pasos:
+        bloques.append(
+            '<section><h2>Nudo terminado</h2><p>Por delante es el último paso, y por detrás, el mismo anillo '
+            'girado media vuelta: no se voltea, no se aprieta y su secuencia es la misma.</p></section>')
     if modelo.reverso is not None:
         # Por detrás: el último paso volteado, con todos los cruces al revés.
         volteada = tuple(t[:-1] + {"O": "U", "U": "O"}[t[-1]] for t in modelo.spec.pasos[-1].secuencia)
@@ -214,6 +224,7 @@ h1 {{ margin-bottom: 4px; }} h2 {{ margin-top: 32px; }}
 .fila {{ display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-start; }}
 .fuente, .render {{ display: flex; gap: 8px; flex-wrap: wrap; }}
 figure {{ margin: 0; }} figure img {{ max-width: 360px; max-height: 300px; border: 1px solid #ccc; }}
+figure img.ancha {{ max-width: 1100px; max-height: 420px; }}
 figcaption {{ font-size: 12px; color: #666; }}
 table {{ border-collapse: collapse; margin-top: 8px; font-family: ui-monospace, monospace; }}
 th, td {{ border: 1px solid #ccc; padding: 4px 8px; text-align: left; }}

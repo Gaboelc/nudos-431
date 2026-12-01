@@ -205,6 +205,12 @@ def modelo_eslinga_de_andamio():
 
 
 @pytest.fixture(scope="session")
+def modelo_cabeza_de_turco():
+    """La cabeza de turco, que termina en un anillo, construida una sola vez."""
+    return _MODELOS["cabeza-de-turco"]
+
+
+@pytest.fixture(scope="session")
 def modelo_amarre_cuadrado():
     """El amarre cuadrado, la primera plantilla, construido una sola vez."""
     return _MODELOS["amarre-cuadrado"]

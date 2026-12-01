@@ -25,11 +25,11 @@ class Modelo:
     fallas: list[str]
     error: Resultado | None = None     # el error común, si la especificación lo declara
     # El último paso volteado: el nudo terminado por detrás (sin anfitrión, o con el
-    # destorcedor o la estaca).
+    # destorcedor o la estaca). None en un anillo, que por detrás es el mismo girado.
     reverso: Resultado | None = None
     # El nudo terminado apretado (nudos/apretar.py), por delante y por detrás. Si no se pudo
-    # apretar, es el último paso o el reverso tal cual. None en un nudo de plantilla; por
-    # detrás, también sobre un poste.
+    # apretar, es el último paso o el reverso tal cual. None en un nudo de plantilla o con
+    # «apretar: false», como un anillo; por detrás, también sobre un poste.
     apretado: Resultado | None = None
     reverso_apretado: Resultado | None = None
 
@@ -73,11 +73,15 @@ def _construir(spec: Spec) -> Modelo:
     # «detras» de render/escena.js). Con el destorcedor o la estaca, todo el nudo va sobre la
     # mesa y se voltea como sin anfitrión.
     reverso, f_rev, f_delante, f_detras = None, [], None, None
+    # Un anillo no se voltea: por detrás es el mismo girado media vuelta (nudos/anillo.py), y tampoco se
+    # aprieta, como cualquier nudo con «apretar: false».
     if final is not None:
-        f_delante = ex.submit(en_otro_proceso, apretado_delante, spec, final)
-        if spec.anfitrion is None or spec.anfitrion.en_la_mesa:
+        if spec.terminado.apretar:
+            f_delante = ex.submit(en_otro_proceso, apretado_delante, spec, final)
+        if (spec.anfitrion is None or spec.anfitrion.en_la_mesa) and not spec.en_anillo:
             reverso, f_rev = ex.submit(construir_reverso, spec, final).result()
-            f_detras = ex.submit(en_otro_proceso, apretado_detras, spec, reverso)
+            if spec.terminado.apretar:
+                f_detras = ex.submit(en_otro_proceso, apretado_detras, spec, reverso)
     resultados = []
     for f in f_pasos:
         try:
@@ -96,7 +100,7 @@ def _construir(spec: Spec) -> Modelo:
     fallas.extend(f_rev)
     delante = detras = None
     if final is not None:
-        delante = de_otro_proceso(f_delante.result(), final)
+        delante = None if f_delante is None else de_otro_proceso(f_delante.result(), final)
         detras = None if f_detras is None else de_otro_proceso(f_detras.result(), reverso)
         # Si no se pudo apretar, es el mismo resultado, y sus fallas ya están contadas.
         for r, base, cual in ((delante, final, "Nudo terminado apretado"),
@@ -205,4 +209,6 @@ def _resultado_json(r: Resultado) -> dict:
         datos["tramos"] = [list(t) for t in r.reparto.tramos]
     if r.giro is not None:
         datos["giro"] = round(r.giro, 4)   # la cabeza de turco: cuánto está girado el nudo
+    if r.anillo is not None:
+        datos["anillo"] = r.anillo.datos()
     return datos
