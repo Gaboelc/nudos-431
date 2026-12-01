@@ -4,8 +4,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-1. **Más rápido: de la 29 a la 33** (las previas y la cola; `tasks/t/velocidad.md`), ¿antes de los otros 33 nudos? Recomendación: sí. El 4K no cambia. No hay una decisión tuya sobre esto.
-   - Destraba: las previas de los otros 33, en menos tiempo.
+Nada por ahora.
 
 ## Cuando estén
 

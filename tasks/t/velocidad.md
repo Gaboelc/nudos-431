@@ -6,7 +6,7 @@ Que atar y dibujar los 36 nudos tarde menos, sin que se vea distinto. Gabriel (1
 
 ## Estado
 
-Buscado y medido en parte por la gestora (1 dic). Lo de antes está en `tasks/t/librerias.md`: los seis ahorros del render (hechos), en qué se va el tiempo del motor, y la 15 y la 16 (aprobadas). Las nuevas van de la 24 a la 33. La 24, 25, 26 y 27, aprobadas («Sí, las cuatro», 1 dic): las programa la sesión de T8. La 28, aprobada para medir antes del 4K («Sí, mídelos», 1 dic): la prepara la sesión de «más presencia». Las demás esperan a Gabriel.
+Buscado y medido en parte por la gestora (1 dic). Lo de antes está en `tasks/t/librerias.md`: los seis ahorros del render (hechos), en qué se va el tiempo del motor, y la 15 y la 16 (aprobadas). Las nuevas van de la 24 a la 33. La 24, 25, 26 y 27, aprobadas («Sí, las cuatro», 1 dic): las programa la sesión de T8. La 28, aprobada para medir antes del 4K («Sí, mídelos», 1 dic): la prepara la sesión de «más presencia». De la 29 a la 33, aprobadas («Sí, las cinco», 1 dic): después de los pilotos en 4K y antes de los otros 33; la 29 en el reel se le muestra antes.
 
 ## Para la próxima sesión
 
@@ -20,7 +20,7 @@ Buscado y medido en parte por la gestora (1 dic). Lo de antes está en `tasks/t/
 
 ## Qué espera a Gabriel
 
-Está en `tasks/gabriel.md`: si de la 29 a la 33 van antes de los otros 33 nudos.
+Nada por ahora: lo decidido está en «Estado».
 
 ## Archivos y órdenes
 
