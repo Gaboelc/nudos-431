@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 1 dic de 2026, 15:41. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 1 dic de 2026, 15:46. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Todo lo de los pilotos está en `main` desde el 30 nov: los errores y sus fallas, «En la práctica» con más presencia, el viento y su sonido, la cocina, el color, la luz y el pasto. Las piezas del motor, la voz y la previa de los tres están completas y aprobadas (1 dic); faltan las escenas más reales y el 4K.
 
@@ -61,7 +61,7 @@ T21e, el amarre flojo, «más presencia», el viento, el color y el campamento e
 | Las escenas del campamento, más reales | `tasks/t/escenas.md` | La A con los palos de Megascans entra al proyecto («Sí, entra», 1 dic). El clip del árbol salió con la cuerda de antes de la corrección del firme: se dibuja de nuevo | El clip del árbol y el poste en gris; después, las siete cosas en el código |
 | El video completo: los errores con sus cuerpos | `tasks/t/t22b.md` (punto 2) | En `main`. La previa, aprobada (1 dic) | El 4K |
 | La utilería: la repisa, la mesa y el viento | `tasks/t/t22c.md` | En `main`. La previa, aprobada (1 dic) | Las escenas |
-| Las mejoras aprobadas (3, 4, 5, 6, 9, 13, 15, 16, 19, 20 y 21) | `tasks/t/librerias.md` | La 19 se mide ahora; las demás, en su momento | Nada. Todo bajado. La 9, la 15 y la 16, después de los pilotos en 4K |
+| Las mejoras aprobadas (3, 4, 5, 6, 9, 13, 15, 16, 19, 20 y 21) | `tasks/t/librerias.md` | La 19, hecha (30 nov). La 15 y la 16 las programa la sesión de T8; las demás, en su momento | Nada. Todo bajado. La 9, la 15 y la 16 entran después de los pilotos en 4K |
 | Los 36 a la vez | `tasks/t/t19.md` | — | Espera a los pilotos en 4K |
 | La cabeza de turco: el anillo (T8) | `tasks/t/t8.md` | Programado, con la ficha y el filtro 1 aprobado, en `claude/t8-anillo-0fda7b` | Entra a `main` después de los pilotos en 4K, con la 15 y la 16, porque mueve la huella del atado. Faltan `referencia` y la suite |
 | El libro | `tasks/t/fase-6.md` | — | Espera a la fase 5 |
@@ -76,7 +76,7 @@ Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la v
 | Pruebas de librerías | El clip del árbol con la cuerda corregida y el poste en gris; después, las escenas en el código | La tarjeta (desde las 15:19) | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
 | El viento en el motor | Deja listos los guiones de la comparación con las tres librerías, sin correrla | En marcha (desde las 15:41) | local_2c11faa2-a1b5-4667-94e6-8d0828f0c815 |
 | T21e: la repisa, el error de la eslinga y los cuerpos | Deja lista la medida de los núcleos rápidos, sin correrla | En marcha (desde las 15:41) | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
-| T8: el anillo de la cabeza de turco | El filtro 1, registrado (651581d). La rama espera a los pilotos en 4K | Quieta | local_c2de7ba4-81be-4f9d-9e5c-13ca39d8efab |
+| T8: el anillo de la cabeza de turco | Ensaya su entrada sobre `main` y después programa la 15 y la 16, que entran con ella; sin atar, sin Blender | En marcha (desde las 15:46) | local_c2de7ba4-81be-4f9d-9e5c-13ca39d8efab |
 
 La gestora: la que abrió Gabriel el 29 nov, 22:30.
 
