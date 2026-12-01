@@ -20,7 +20,7 @@ Buscado y medido en parte por la gestora (1 dic). Lo de antes está en `tasks/t/
 
 ## Qué espera a Gabriel
 
-Está en `tasks/gabriel.md`: si se mide la 28 antes del 4K, si de la 29 a la 33 van antes de los otros 33 nudos, y si la entrada con T8 va en dos grupos.
+Está en `tasks/gabriel.md`: si se mide la 28 antes del 4K, si de la 29 a la 33 van antes de los otros 33 nudos.
 
 ## Archivos y órdenes
 
