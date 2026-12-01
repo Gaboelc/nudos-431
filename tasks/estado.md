@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 1 dic de 2026, 15:35. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 1 dic de 2026, 15:41. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Todo lo de los pilotos está en `main` desde el 30 nov: los errores y sus fallas, «En la práctica» con más presencia, el viento y su sonido, la cocina, el color, la luz y el pasto. Las piezas del motor, la voz y la previa de los tres están completas y aprobadas (1 dic); faltan las escenas más reales y el 4K.
 
@@ -68,14 +68,14 @@ T21e, el amarre flojo, «más presencia», el viento, el color y el campamento e
 
 ## Las sesiones vivas
 
-Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la vez; la suite, el 4K y la que use las dos cosas van solas (`docs/decisiones.md`). **La cola:** en la tarjeta, el clip del árbol y el poste en gris. Después, con la máquina sola, la suite de `claude/amarre-cuatro` con la luz C, y a `main`. Después, medir los núcleos rápidos en el motor («Sí, se miden», 30 nov; T21e, unas 2 h, sola). El 4K de los pilotos espera las escenas en el código. Los programas de Gabriel van primero.
+Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la vez; la suite, el 4K y la que use las dos cosas van solas (`docs/decisiones.md`). **La cola,** en orden: (1) en la tarjeta, el clip del árbol y el poste en gris; (2) la suite de `claude/amarre-cuatro` con la luz C, sola, y a `main`; (3) los núcleos rápidos en el motor (T21e), solos, unas 2 h; (4) la comparación del viento con libuipc, Newton y OpenSimplex, sola («Agenda la comparacion de El viento y medir los nucleos rapídos de T21e», 1 dic); (5) las pruebas y los cuadros de las escenas en el código. El 4K de los pilotos espera las escenas. Los programas de Gabriel van primero.
 
 | Sesión | Qué hace | Tipo | Id |
 |---|---|---|---|
 | «En la práctica» con más presencia | La luz C de la eslinga en `claude/amarre-cuatro`, sobre `main`, sin Blender | En marcha (desde las 15:34) | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
 | Pruebas de librerías | El clip del árbol con la cuerda corregida y el poste en gris; después, las escenas en el código | La tarjeta (desde las 15:19) | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
-| El viento en el motor | Entregó el firme en una sola curva, la A (8c5bbbd) | Quieta | local_2c11faa2-a1b5-4667-94e6-8d0828f0c815 |
-| T21e: la repisa, el error de la eslinga y los cuerpos | Los ahorcados, en `main`, sellados y con las piezas puestas | Quieta | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
+| El viento en el motor | Deja listos los guiones de la comparación con las tres librerías, sin correrla | En marcha (desde las 15:41) | local_2c11faa2-a1b5-4667-94e6-8d0828f0c815 |
+| T21e: la repisa, el error de la eslinga y los cuerpos | Deja lista la medida de los núcleos rápidos, sin correrla | En marcha (desde las 15:41) | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
 | T8: el anillo de la cabeza de turco | El filtro 1, registrado (651581d). La rama espera a los pilotos en 4K | Quieta | local_c2de7ba4-81be-4f9d-9e5c-13ca39d8efab |
 
 La gestora: la que abrió Gabriel el 29 nov, 22:30.

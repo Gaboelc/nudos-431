@@ -8,7 +8,8 @@ Nada por ahora.
 
 ## Cuando estén
 
-- La comparación del viento con libuipc, Newton y OpenSimplex (`tasks/t/viento.md`).
+- La medida de los núcleos rápidos en el motor, con la pregunta de si se programan (`tasks/t/t21e.md`). Agendada (1 dic).
+- La comparación del viento con libuipc, Newton y OpenSimplex (`tasks/t/viento.md`). Agendada, después de los núcleos (1 dic).
 - Probar con cuerda las once frases por confirmar de las tres tandas: la vuelta de cornamusa, el adujado, el puño de mono, la cabeza de turco, el simple, el ocho, el ocho doble, el as de guía español, el arnés de hombre, el rizo y la presilla de alondra (`tasks/t/practica.md`). No detienen nada todavía.
 - El clip del árbol con la cuerda corregida y el poste en gris en un cuadro, al lado del de hoy y del de sauce («Primero lo veo», 1 dic). Recomendación: el gris.
 - Las escenas en el código, vistas en cuadros antes de entrar a `main`.
