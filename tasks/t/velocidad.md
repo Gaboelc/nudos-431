@@ -1,0 +1,72 @@
+# Más rápido: el motor y el render
+
+## Objetivo
+
+Que atar y dibujar los 36 nudos tarde menos, sin que se vea distinto. Gabriel (1 dic): «no hay más formas de optimizar el motor o los renders para que corran más rápido?».
+
+## Estado
+
+Buscado y medido en parte por la gestora (1 dic). Lo de antes está en `tasks/t/librerias.md`: los seis ahorros del render (hechos), en qué se va el tiempo del motor, y la 15 y la 16 (aprobadas). Las nuevas van de la 24 a la 33. **Ninguna está programada y Gabriel no ha decidido.**
+
+## Para la próxima sesión
+
+- Los guiones y los registros: `D:\nudos\velocidad\` (`motor_ideas2.py`, `paso_entero.py`, `cruces_rapidos.py` y `mallas_tiempo.py`). Son parches en memoria: no tocan el repositorio ni escriben en `D:\nudos\cuadros`. Se corren con `PYTHONPATH` a la raíz del repositorio.
+- El reloj solo sirve con el proceso fijado a un núcleo rápido (los guiones lo hacen) y con las variantes intercaladas: sin eso, la misma cuenta dio 14,0 y 9,0 s.
+
+## Qué falta
+
+1. Lo que decida Gabriel (abajo).
+2. Los núcleos rápidos (T21e, agendado), también para el proceso de Blender.
+
+## Qué espera a Gabriel
+
+Está en `tasks/gabriel.md`: si se programan de la 24 a la 27 con la 15 y la 16, si se mide la 28 antes del 4K, y si de la 29 a la 33 van antes de los otros 33 nudos.
+
+## Archivos y órdenes
+
+`nudos/fisica/integrador.py` (24 y 27), `nudos/cruces.py` (25), `nudos/fisica/contacto.py` (26), `nudos/fisica/conjunto.py` (24 en el toldo), `render/blender/aspecto.py` (28), `nudos/blender.py` (29 y 30), `nudos/tarjetas.py` (31), `nudos/video.py` (32) y la cola de T19 (33).
+
+## El motor, medido (1 dic)
+
+Un proceso, en un núcleo rápido, con el código de `main` (0c119e6). El as de guía, pasos enteros, de principio a fin:
+
+| | Paso 3 | Paso 4 | ¿Da lo mismo? |
+|---|---|---|---|
+| Cuando se ató de verdad (`atado.json`) | 44,3 s | 226,0 s | |
+| Hoy, en un núcleo rápido | 15,2 | 93,3 | bit a bit (los mismos 658 y 5119 Newton) |
+| Con la 24 y la 25 | 11,2 (1,35 veces) | 79,6 (1,17) | **bit a bit**, en todos los cuadros |
+| Con la 15 sola | 11,8 (1,28) | 62,7 (1,49) | a 3e-13 d |
+| Con la 15, 24, 25 y 26 | 8,1 (1,88) | 48,5 (1,92) | a 4e-13 d, sin fallas |
+| Y con la 27 | 6,4 (2,36) | 41,4 (2,25) | a 2,8e-6 d (22 millonésimas de milímetro), sin fallas |
+
+- **24. El Hessiano, solo si hace falta.** En cada subpaso, la última vuelta de Newton lo calcula y lo tira, porque ya convergió: es el 19 % de los que se calculan. Con la energía y el gradiente primero, ahorra del 11 al 16 % y da lo mismo bit a bit. Vale también para asentar los 36 modelos (el mismo `newton`) y, con su cambio aparte, para el toldo (`conjunto.py`, sin medir).
+- **25. Buscar los cruces solo entre tramos cuyas cajas se tocan.** `cruces_2d` mira todos los pares: 96 ms por forma en promedio (550, 1303 y 2128 nodos). Barriendo por x y en el mismo orden, 0,44 ms: 220 veces menos, y el mismo resultado exacto en 51 de 51 formas. En el paso 3 buscar cruces era 1,7 de 14,6 s.
+- **26. Los candidatos de contacto guardados al atar,** como ya hace `acoplado.MallaAcoplada`: la búsqueda gruesa, 54 veces en vez de 1300, y cambia en 4e-15 d. Con ella, la 16 casi no agrega nada.
+- **27. Newton termina en 1e-4 N,** no en 1e-6: del 10 al 13 % menos de vueltas. No es bit a bit. Entra solo si `referencia` y `comparar` dan los 36 iguales a la vista.
+- **Los núcleos rápidos:** de 2,4 a 2,9 veces entre lo que tardó de verdad y lo de hoy en un núcleo rápido. Cuenta también lo que corría al lado, así que es un tope; lo mide T21e.
+- **Todo junto:** el atado del as de guía, de 13 min (la suma de sus pasos, un proceso) a cerca de 2 y medio, calculado con los pasos 3 y 4. Los pasos ya van en procesos aparte (`procesos.mapa`).
+
+## El render: dónde está el tiempo
+
+El 4K del as de guía, 5,6 h sin el reel y sin las escenas nuevas: el estudio, 6 644 cuadros a 2,13 s, 3,9 h (el 70 %); «En la práctica», 1,1 h; la mesa al sol, 0,6. Con las escenas nuevas, 6,3 h; los 36, si todos fueran como él, unos 9,5 días. **El render es casi todo lo que falta:** el motor, en un proceso, es cerca de un día.
+
+- **28. Qué cuesta cada ajuste de EEVEE en 4K, en el estudio. No está medido.** Lo que se sabe: el tiempo crece derecho con las muestras (en 4K, 64 cuestan el doble que 32), así que casi todo va por muestra; y el estudio cuesta 2,13 s contra 1,57 de la mesa al sol, que tiene una luz en vez de tres y no tiene barniz. Nuestros ajustes son más caros que los de Blender por omisión: los reflejos trazados a resolución entera (por omisión, la mitad), 2 rayos de sombra (1), 8 pasos (6) y rugosidad hasta 0,6 (0,5), y Blender corre con OpenGL (también trae Vulkan). Las pruebas del parpadeo (30 nov) los quitaron de a uno, pero en la previa y en el campamento, donde casi no pesan.
+  - La medida: diez cuadros de 4K del paso 4 y diez del amarre, con cada ajuste y con Vulkan: unos 40 min de tarjeta, sola. Lo que cambie la imagen, a ciegas para Gabriel. «Sin temblor» en las sombras ya se vio: salen duras y dentadas (T22c).
+  - Cada 10 % que baje el estudio son unos 24 min por nudo y 14 h en los 36.
+  - La tarjeta llega a su tope de potencia (200 W) en el estudio, y no se puede subir.
+- **Blender en los núcleos rápidos** (con T21e): de los 2,13 s, unos 0,4 son del procesador (poner la malla, evaluar la escena y escribir el TIFF), con la tarjeta esperando.
+
+## Las previas y la cola
+
+- **29. La malla según el tamaño del cuadro,** en las previas y el reel: hoy lleva 480 vértices por nodo en todos los formatos, y en 960 × 540 miden menos de un píxel. Con 3 anillos y 48 lados son 3,3 veces menos, y armarla baja de 0,81 a 0,38 s en el amarre (1,02 millones de vértices). Cambia la previa en menos de un píxel; el 4K queda igual. Sin medir en Blender.
+- **30. Armar la malla sin numpy anillo por anillo:** la mitad del tiempo es `varilla.transportar` (0,19 de 0,37 s con el perfilador). El mismo resultado, o a 1e-15. En un núcleo rápido armarla tarda la mitad que en uno lento (0,21 contra 0,43 s).
+- **31. Las tarjetas repetidas:** en la previa del as de guía Edge dibuja 4757 y solo 2181 son distintas; en el amarre, 5580 y 2274. Con las mismas imágenes, entre 2 y 6 min menos de Edge por previa, y deja libre el procesador.
+- **32. La pose del error, guardada:** `video.errores` la arma con el motor cada vez, aunque la pieza ya esté atada (en el amarre, 4 min por orden con la máquina cargada). Da lo mismo.
+- **33. La cola de los 33, encadenada:** mientras la tarjeta dibuja un nudo, el procesador ata, arma las mallas y dibuja las tarjetas del siguiente. Va en T19.
+
+## Lo que no se recomienda
+
+- **30 cuadros por segundo o dibujar más chico y agrandar:** Gabriel decidió «en 4K a 60 fps, sin reescalar» (25 nov).
+- **Menos muestras en todo:** con 16 se ve ruido y las escenas pasan el límite del parpadeo. En el estudio, 24 se puede probar a ciegas dentro de la 28.
+- **Alquilar una tarjeta en internet:** cuesta plata y hay que subir los modelos y las texturas afuera (Megascans no se reparte).
+- **Numba, PyPardiso al atar o el motor en la tarjeta:** D11 sigue vigente; la comparación del viento dice si vale la pena mirarlo.

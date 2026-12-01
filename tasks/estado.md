@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 1 dic de 2026, 15:46. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 1 dic de 2026, 16:15. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Todo lo de los pilotos está en `main` desde el 30 nov: los errores y sus fallas, «En la práctica» con más presencia, el viento y su sonido, la cocina, el color, la luz y el pasto. Las piezas del motor, la voz y la previa de los tres están completas y aprobadas (1 dic); faltan las escenas más reales y el 4K.
 
@@ -62,6 +62,7 @@ T21e, el amarre flojo, «más presencia», el viento, el color y el campamento e
 | El video completo: los errores con sus cuerpos | `tasks/t/t22b.md` (punto 2) | En `main`. La previa, aprobada (1 dic) | El 4K |
 | La utilería: la repisa, la mesa y el viento | `tasks/t/t22c.md` | En `main`. La previa, aprobada (1 dic) | Las escenas |
 | Las mejoras aprobadas (3, 4, 5, 6, 9, 13, 15, 16, 19, 20 y 21) | `tasks/t/librerias.md` | La 19, hecha (30 nov). La 15 y la 16 las programa la sesión de T8; las demás, en su momento | Nada. Todo bajado. La 9, la 15 y la 16 entran después de los pilotos en 4K |
+| Más rápido, el motor y el render | `tasks/t/velocidad.md` | Buscado y medido en parte (1 dic): el motor, 2,3 veces; el render, sin medir | Que Gabriel decida |
 | Los 36 a la vez | `tasks/t/t19.md` | — | Espera a los pilotos en 4K |
 | La cabeza de turco: el anillo (T8) | `tasks/t/t8.md` | Programado, con la ficha y el filtro 1 aprobado, en `claude/t8-anillo-0fda7b` | Entra a `main` después de los pilotos en 4K, con la 15 y la 16, porque mueve la huella del atado. Faltan `referencia` y la suite |
 | El libro | `tasks/t/fase-6.md` | — | Espera a la fase 5 |
@@ -82,7 +83,7 @@ La gestora: la que abrió Gabriel el 29 nov, 22:30.
 
 ## La fila de Gabriel (los primeros)
 
-Nada por ahora.
+1. Más rápido, el motor y el render: si se programan de la 24 a la 27, si se mide la 28 antes del 4K y si de la 29 a la 33 van antes de los otros 33.
 
 Cuando estén: el clip del árbol con el poste en gris, las escenas en el código y la comparación con las tres librerías. La fila entera está en `tasks/gabriel.md`.
 

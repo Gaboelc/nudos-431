@@ -28,6 +28,7 @@ Una línea por tarea: su estado y su archivo. El detalle va en cada archivo, y e
 - [ ] El amarre flojo, el error más común de los cuatro amarres, en la ficha y en el video. En `main` (30 nov); el sitio se publicó (no lleva el error); falta el flojo con cuerda, antes de T19: `tasks/t/amarre-flojo.md`
 - [ ] Pruebas de librerías (LUTs, n8ao, ambientCG, physically-based, los nodos de Blender y Sonniss; libuipc, Newton y OpenSimplex, en el viento): `tasks/t/librerias.md`
 - [ ] El campamento aclarado: los cuadros clave, sin empezar: `tasks/t/campamento.md`
+- [ ] Más rápido, el motor y el render (de la 24 a la 33): buscado y medido en parte (1 dic); falta que Gabriel decida: `tasks/t/velocidad.md`
 - [ ] T24, lo opcional: los pasos animados en el visor, si Gabriel lo quiere: `tasks/t/t24.md`
 - [ ] T19 Todos los nudos a la vez, y el punto de control de la fase 5: `tasks/t/t19.md`
 - [ ] Abierto de T15, sin tarea: en el amarre redondo y el trípode, los ahorcados se ven como grapas sobre una banda plana: `tasks/historial/plan.md`
