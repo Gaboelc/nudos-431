@@ -430,12 +430,19 @@ CODIGO_PRACTICA = ("render/blender/utileria.py", "render/blender/seguidos.py", "
                    "nudos/trenza.py", "nudos/aspecto.py")
 
 
+def _muestras_practica() -> int:
+    """Las de «En la práctica», también en las previas: las del 4K. El pasto es más fino que un píxel, y con las 16 de las
+    previas Gabriel veía parpadear lo que en el video no parpadea (30 nov)."""
+    from .aspecto import MOTOR_VIDEO, motor_y_muestras
+    return motor_y_muestras(MOTOR_VIDEO)[1]
+
+
 def _base_practica(mo) -> str:
     """La base de la huella de los cuadros de «En la práctica»: el código que los dibuja, el formato y
     la huella de los cuadros del motor (`video.practica`)."""
     from .video import FORMATOS, _codigo, _huella
     F = FORMATOS[mo.formato]
-    return _huella("practica", _codigo(*CODIGO_PRACTICA), mo.formato, F["tam"], F["muestras"],
+    return _huella("practica", _codigo(*CODIGO_PRACTICA), mo.formato, F["tam"], _muestras_practica(),
                    (mo.practica or {}).get("huella"))
 
 
@@ -503,9 +510,8 @@ def _dibujar_practica(modelo, mo, rr, falta, aviso=print) -> None:
     datos["tomas"] = []
     # Sin cuadros, lo que no cambia entre ellos: la lona.
     datos["cuadros"] = U.preparar_cuadros(l, mo.practica, [], trabajo / "cuadros")
-    motor, muestras = motor_y_muestras(MOTOR_VIDEO)
-    ajustes = dict(AJUSTES_MOTOR[motor])
-    ajustes["muestras"] = F["muestras"] or muestras
+    motor, _ = motor_y_muestras(MOTOR_VIDEO)
+    ajustes = {**AJUSTES_MOTOR[motor], "muestras": _muestras_practica()}
     with ProcessPoolExecutor(_procesos(), mp_context=_Contexto(), initializer=_iniciar_practica,
                              initargs=(mo.practica, l.clave)) as pool:
         def abrir(parte, nombre, grupo):

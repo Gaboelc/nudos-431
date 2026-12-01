@@ -16,6 +16,7 @@ import numpy as np
 import pytest
 
 from nudos import RAIZ, armado as A, utileria as U, video as V
+from nudos.aspecto import AJUSTES_MOTOR, MOTOR_VIDEO
 from nudos.blender import BlenderError
 from test_utileria import _repisa
 from test_utileria_viento import DESDE, FIN, VIENTO, _ap, comedor  # noqa: F401 (el fixture)
@@ -188,7 +189,9 @@ def test_la_practica_se_prepara_mientras_se_dibuja_y_da_los_mismos_cuadros(pract
     A._dibujar_practica(modelo, mo, rr, set(rr), lambda *_: None)
     assert vistos == list(range(n)) and all(r.read_bytes() for r in rr)
     (b,) = todos.abiertos
-    assert (b.lote["ancho"], b.lote["alto"]) == V.FORMATOS["previa"]["tam"] and b.lote["ajustes"]["muestras"] == 16
+    assert (b.lote["ancho"], b.lote["alto"]) == V.FORMATOS["previa"]["tam"]
+    # Las muestras del 4K, también en la previa.
+    assert b.lote["motor"] == "BLENDER_EEVEE" and b.lote["ajustes"] == {**AJUSTES_MOTOR["BLENDER_EEVEE"], "muestras": 32}
     # Al terminar no queda nada preparado, ni un cuadro con otro nombre.
     assert not (V.carpeta_cuadros("eslinga-de-andamio") / "practica-previa").exists()
     assert sorted(p.name for p in (tmp_path / "sale").iterdir()) == [r.name for r in rr]
