@@ -10,12 +10,19 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 2. **Los ahorcados del error «Los ahorcados por encima del palo de arriba»** (2:29) siguen uno al lado del otro. ¿Se quedan?
    - Recomendación: sí, se quedan. No hay una decisión sobre esto; la del 28 nov es de los ahorcados bien hechos. Ese error enseña por dónde pasan, y cambiarlos toca la forma y su imagen en la ficha.
 
+3. **La previa de la eslinga,** en `D:\nudos\previas\1-dic\eslinga-de-andamio` (`eslinga-de-andamio-previa.mp4`, 3:21, y `eslinga-de-andamio-previa-vertical.mp4`, 50 s). ¿Pasa?
+   - Recomendación: sí. La aprobaste el 30 nov y solo cambió lo que pediste: la luz de «Una sola eslinga» (1:51), el cierre del reel por la punta (0:43), la mesa al fondo y el suelo (2:03 a 2:45).
+   - Destraba: el punto de control de la eslinga. El 4K sigue esperando las escenas.
+4. **La luz en la falla (1:35) y en «Bien» (1:48) de la eslinga:** al pasar a «Una sola eslinga» el fondo se aclara de golpe. ¿Se les pone la misma luz?
+   - Recomendación: sí, con la A que elegiste el 30 nov, y vista antes en dos cuadros.
+   - Destraba: que los tres planos se vean iguales en el 4K.
+
 ## Cuando estén
 
 - Los cuadros y los clips de las cuatro correcciones del amarre.
 - La comparación del viento con libuipc, Newton y OpenSimplex (`tasks/t/viento.md`).
 - Probar con cuerda las once frases por confirmar de las tres tandas: la vuelta de cornamusa, el adujado, el puño de mono, la cabeza de turco, el simple, el ocho, el ocho doble, el as de guía español, el arnés de hombre, el rizo y la presilla de alondra (`tasks/t/practica.md`). No detienen nada todavía.
-- La previa de la eslinga (aprobada el 30 nov) con sus dos correcciones, el suelo y la mesa nueva al fondo, y los dos primeros cuadros de la prueba de las escenas. Después, los tres en 4K y en vertical.
+- Los dos primeros cuadros de la prueba de las escenas. Después, los tres pilotos en 4K y en vertical.
 
 ## Puede esperar
 
