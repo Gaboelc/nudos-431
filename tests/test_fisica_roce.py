@@ -113,6 +113,104 @@ def test_dar_pasos_dos_veces_da_lo_mismo():
     assert correr().tobytes() == correr().tobytes()
 
 
+# --- La 16: los mismos contactos no se buscan dos veces ---
+
+class _SiempreBusca(MallaContacto):
+    """El contacto de antes de la 16: cada vez busca los pares de nuevo."""
+
+    def colisiones(self, x):
+        col = ipctk.NormalCollisions()
+        col.build(self.malla, self.V(x), self.dhat, self.dmin, self._bp)
+        return col
+
+
+def _choque(clase, pasos=8):
+    """Una cuerda que cae sobre otra y la empuja, con roce: todo lo que pasa, byte a byte."""
+    n = 21
+    a, b = recta(n, 0.2, (-2, 0, 0), (1, 0, 0)), recta(n, 0.2, (0, -2, 1.2), (0, 1, 0))
+    X = np.vstack([a, b])
+    m = clase(X, nodos_por_cuerda=[n, n], altura_mesa=-0.5)
+    s = Sistema([Varilla.desde_forma(a), Varilla.desde_forma(b)], m, kappa=rigidez_barrera(0.01))
+    v = np.zeros_like(X)
+    v[n:, 2] = -100.0
+    todo = []
+    for _ in range(pasos):
+        p = s.paso(X, v, 1 / 60)
+        X, v = p.x, p.v
+        todo.append((X.tobytes(), v.tobytes(), p.iteraciones, p.fuerza, p.convergio))
+    return todo
+
+
+def _cruzadas():
+    """Dos cuerdas que se cruzan a 1 diámetro, dentro de la franja de la barrera."""
+    return np.vstack([recta(21, 0.2, (-2.05, 0, 0.5), (1, 0, 0)), recta(21, 0.2, (0, -2.05, 1.5), (0, 1, 0))])
+
+
+def _contar(monkeypatch):
+    """Las posiciones en que ipctk busca contactos, en orden."""
+    vistas = []
+
+    class Contadas(ipctk.NormalCollisions):
+        def build(self, malla, V, *resto):
+            vistas.append(np.asarray(V).tobytes())
+            super().build(malla, V, *resto)
+
+    monkeypatch.setattr("nudos.fisica.contacto.ipctk.NormalCollisions", Contadas)
+    return vistas
+
+
+def test_no_buscar_dos_veces_da_lo_mismo_bit_a_bit():
+    con = _choque(MallaContacto)
+    assert con == _choque(_SiempreBusca)
+    assert max(it for _, _, it, _, _ in con) > 5       # hubo choque y vueltas de Newton
+
+
+def test_los_contactos_de_una_posicion_se_buscan_una_sola_vez(monkeypatch):
+    vistas = _contar(monkeypatch)
+    _choque(MallaContacto)
+    ahora = len(vistas)
+    # Nunca la misma posición dos veces seguidas: ni al aceptar un paso de Newton ni al pasar de un
+    # subpaso al siguiente, que son las que se repetían.
+    assert all(a != b for a, b in zip(vistas, vistas[1:])) and ahora > 20
+    vistas.clear()
+    _choque(_SiempreBusca)
+    assert len(vistas) > 1.8 * ahora
+
+
+def test_los_contactos_guardados_son_los_de_esa_posicion(monkeypatch):
+    X = _cruzadas()
+    vistas = _contar(monkeypatch)
+    m = MallaContacto(X, nodos_por_cuerda=[21, 21])
+    cerca = m.barrera(X, 1.0)
+    lejos = X.copy()
+    lejos[21:, 2] += 1.0
+    assert m.barrera(lejos, 1.0, 0) == 0.0 < cerca[0]            # otra posición, otros contactos
+    assert m.barrera(X, 1.0)[0] == cerca[0] and len(vistas) == 3   # y de vuelta
+    m.barrera(X.ravel(), 1.0, 0)                                  # la misma, aplanada o copiada
+    m.distancia_minima(X.copy())
+    m.roce_retrasado(X, 1.0)
+    assert len(vistas) == 3
+    # Lo que cuenta es lo que vale x, no el arreglo: si se cambia ahí mismo, se busca otra vez.
+    Y = X.copy()
+    m.barrera(Y, 1.0, 0)
+    Y[21:, 2] += 1.0
+    assert m.barrera(Y, 1.0, 0) == 0.0 and len(vistas) == 4
+    # Y cuenta bit a bit: el corrimiento más chico ya es otra posición.
+    Z = X.copy()
+    Z[0, 0] = np.nextafter(Z[0, 0], 1.0)
+    m.barrera(X, 1.0, 0)
+    m.barrera(Z, 1.0, 0)
+    assert len(vistas) == 6
+
+
+def test_cada_malla_guarda_los_suyos():
+    X = _cruzadas()
+    una = MallaContacto(X, nodos_por_cuerda=[21, 21])
+    otra = MallaContacto(X, nodos_por_cuerda=[21, 21], dhat=0.02)
+    assert una.barrera(X, 1.0, 0) > 0.0 == otra.barrera(X, 1.0, 0)
+    assert una.barrera(X, 1.0, 0) == _SiempreBusca(X, nodos_por_cuerda=[21, 21]).barrera(X, 1.0, 0)
+
+
 # --- El cabrestante (Euler-Eytelwein) ---
 
 def cuerda_sobre_palo(R, h, colgado):

@@ -171,16 +171,23 @@ class MallaContacto:
             filtro = filtro & ipctk.make_vertex_patches_filter(todos)
         self.malla.can_collide = filtro
         self._bp, self._ccd = ipctk.LBVH(), ipctk.AdditiveCCD()
+        self._donde, self._col = None, None      # la última posición en que se buscaron contactos
 
     def V(self, x) -> np.ndarray:
         """Los vértices de toda la malla con la cuerda en `x`, como los pide ipctk."""
         return np.asfortranarray(np.vstack([np.asarray(x, float).reshape(self.N, 3), self.V_fijos]))
 
     def colisiones(self, x) -> ipctk.NormalCollisions:
-        """Los pares dentro de la franja de la barrera (a menos de dmin + dhat)."""
-        col = ipctk.NormalCollisions()
-        col.build(self.malla, self.V(x), self.dhat, self.dmin, self._bp)
-        return col
+        """Los pares dentro de la franja de la barrera (a menos de dmin + dhat). Los de la última posición
+        se guardan (la 16): Newton los pide al probar un punto y otra vez, en la vuelta siguiente, con su
+        Hessiano, y el roce de un subpaso los pide donde terminó el anterior. Son los mismos, y buscarlos
+        es de lo que más tarda. Solo con x igual byte a byte, así que da lo mismo bit a bit."""
+        donde = np.asarray(x, float).tobytes()
+        if donde != self._donde:
+            self._col = ipctk.NormalCollisions()
+            self._col.build(self.malla, self.V(x), self.dhat, self.dmin, self._bp)
+            self._donde = donde
+        return self._col
 
     def distancia_minima(self, x) -> float:
         """La menor distancia entre ejes (o a la malla de un palo o de la mesa) de los pares que
