@@ -4,14 +4,22 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-Nada por ahora.
+1. **Las escenas: ¿qué versión sigue a los seis cuadros y los tres clips?** Las hojas, en `D:\nudos\escenas\ver` (`escenas-arbol-grandes.jpg` y `escenas-pata-grandes.jpg`).
+   - Recomendación: la A, sin la foto de 16K. En la pata es donde más cambia lo que pediste el 1 dic (suelo, césped y palos), suma unos 11 min por práctica en 4K (la B, unos 62) y el nudo se lee igual o mejor. El 16K casi no se nota.
+   - Destraba: los seis cuadros y los clips (hora y media de tarjeta, calculada), y después el 4K.
+2. **Los palos de Megascans, con la grieta volteada hacia donde no se ve,** en un cuadro más de la pata. ¿Se prueban?
+   - Recomendación: sí. Son los más reales y son grises, como pediste (28 nov). Con la grieta a la vista no: tu texto de seguridad del amarre dice «Que no estén podridos ni rajados».
+   - Destraba: saber si entran con la A. Las tablas de la mesa quedarían con los palos de la A, que es lo que hace lenta a la novena.
+3. **Lo que la A reabre:** la corteza del poste y la tierra removida (afuera el 30 nov), y las puntas aserradas, amarillentas («ningún café», 28 nov).
+   - Recomendación: las puntas, en el gris de los costados, por esa decisión. La corteza y el pie del poste, verlos en los seis cuadros y decidir ahí; cada uno se quita sin tocar lo demás.
+
 
 ## Cuando estén
 
 - Los cuadros y los clips de las cuatro correcciones del amarre, y los dos cuadros de la luz de la eslinga.
 - La comparación del viento con libuipc, Newton y OpenSimplex (`tasks/t/viento.md`).
 - Probar con cuerda las once frases por confirmar de las tres tandas: la vuelta de cornamusa, el adujado, el puño de mono, la cabeza de turco, el simple, el ocho, el ocho doble, el as de guía español, el arnés de hombre, el rizo y la presilla de alondra (`tasks/t/practica.md`). No detienen nada todavía.
-- Los dos primeros cuadros de la prueba de las escenas. Después, los tres pilotos en 4K y en vertical.
+- Los seis cuadros y los tres clips de las escenas. Después, los tres pilotos en 4K y en vertical.
 
 ## Puede esperar
 

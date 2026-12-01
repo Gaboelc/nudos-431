@@ -2,7 +2,7 @@
 
 Gabriel, 1 dic: «Estaba revisando las escenas, y no me gusta como se ve el suelo, cesped, arboles y postes, se siguen viendo muy planos, parecen como si fueran del GTA San Andreas. Me gustaría conseguir texturas modelos mejores».
 
-**Estado:** aprobada la prueba con las dos versiones. Gabriel, 1 dic: «Las dos». La hace «Pruebas de librerías», en `claude/escenas`; desde aquí, este archivo lo edita esa sesión. El diagnóstico y la propuesta son de la gestora, leídos en el código y en las previas, sin medir en Blender. Lo de Poly Haven y las ocho de Megascans están bajados, y los guiones de los dos primeros cuadros, listos para correr («Los guiones»). Falta la ventana: nada de la prueba se dibujó todavía.
+**Estado:** aprobada la prueba con las dos versiones. Gabriel, 1 dic: «Las dos». La hace «Pruebas de librerías», en `claude/escenas`; desde aquí, este archivo lo edita esa sesión. El diagnóstico y la propuesta son de la gestora, leídos en el código y en las previas, sin medir en Blender. Lo de Poly Haven y las ocho de Megascans están bajados, y los dos primeros cuadros, dibujados en sus ocho variantes («Los dos primeros cuadros»). Espera lo que elija Gabriel antes de seguir con los seis cuadros y los clips.
 
 ## Por qué se ve plano
 
@@ -118,6 +118,53 @@ En `D:\nudos\escenas\guiones`, con una copia del código de `main` (7156832) en 
 **El lente, corregido:** en las tomas cercanas no hay nada que abrir. A f/11 y 55 cm, lo que está 5 cm detrás del nudo ya se desenfoca 2 px de 4K, y el fondo, 24. Solo vale para las tomas de lejos (el comedor, la mesa y la repisa), y `abertura` la calcula para cada una.
 
 **Las ocho de Megascans,** abiertas en `D:\nudos\escenas\trabajo\megascans`, cada una en su carpeta y sin mover los zip: 317 MB el haya (2,0 millones de triángulos, 8K), 261 la vara (1,0), 291 el pino (1,0), 44 las hojas, 38 el kikuyo, 22 y 19 las matas, y 11 la foto de césped. De los pastos salen las matas pieza por pieza (78 verdes, 8 secas y 75 de kikuyo, de unos 250 triángulos), así cada una pasa por `limite` y `tapado`; de las hojas, 30 sueltas. El haya, más gruesa que nuestros troncos, va en pedazos en espejo, uno encima del otro: si se nota, se dice al mostrarla.
+
+## Los dos primeros cuadros (1 dic)
+
+Las hojas están en `D:\nudos\escenas\ver`: `escenas-arbol.jpg` y `escenas-pata.jpg` (una fila por variante, con los recortes al 100 %), y las que terminan en `-grandes`, con las que cuentan a 1920 × 1080. A las ocho variantes se suma una novena en la pata: la A con los palos de la B. Todo con el color del video, en 1080 y 32 muestras.
+
+**El control:** «hoy» es lo de hoy. La pata es idéntica al cuadro 5180 que guardó la previa del 1 dic, píxel por píxel, y el árbol solo cambia en un chicote y en 3 niveles de 255 sobre una sombra. La cámara y el momento de la pata salen ya de la previa del 1 dic (k 735, el mismo).
+
+| Variante | Árbol, 4K: s por cuadro | Tarjeta | Pata, 4K: s por cuadro | Tarjeta |
+|---|---|---|---|---|
+| 1. Hoy | 1,9 | 4,7 GB | 1,8 | 4,1 GB |
+| 2. Solo el tazón | 2,1 | 4,8 | 1,9 | 4,2 |
+| 3. Solo la tierra sin velo | 1,9 | 4,7 | 1,7 | 4,1 |
+| 4. Solo la corteza a su medida | 1,9 | 4,7 | 1,8 | 4,1 |
+| 5. Las tres, sin bajar nada | 2,0 | 4,8 | 1,8 | 4,2 |
+| 6. Las tres y la foto de 16K | 2,0 | 6,1 | 1,9 | 5,6 |
+| 7. La A | 2,4 | 9,1 | 2,2 | 7,7 |
+| 8. La B | 3,0 | 9,6 | 4,2 | 10,4 |
+| 9. La A con los palos de la B | (la A) | | 3,7 | 9,3 |
+
+La memoria es la de toda la tarjeta, de 12 GB, con los 0,9 que usa Windows. En una práctica de 1546 cuadros (la del amarre) la A suma unos 11 minutos en 4K; la B, 62. La novena suma 50, y casi todo son las 31 tablas de la mesa, a 180 mil triángulos cada una: se pueden bajar.
+
+**Cuánto se lee el nudo** (`leer.py`, con la cuerda dibujada aparte como máscara): la separación es la diferencia de color entre la cuerda y lo que tiene pegado, en su borde.
+
+| | Separación | Borde que cuesta ver (menos de 8) | Cuerda que tapa algo |
+|---|---|---|---|
+| Árbol: hoy | 20,4 | 23,0 % | |
+| Árbol: solo el tazón | 21,4 | 18,5 % | 0 |
+| Árbol: las que no llevan velo (3, 5, 6, 7 y 8) | 27,4 | 16,4 a 17,0 % | 0,01 % |
+| Pata: hoy | 18,2 | 18,5 % | |
+| Pata: la A | 18,0 | 19,2 % | 0,02 % |
+| Pata: la B y la novena | 20,3 | 18,0 % | 0,4 % |
+
+La 4 da lo mismo que hoy. En la A, dos arbustos quedan detrás de la cuerda del árbol: se corren antes de seguir. El nudo se lee igual en la pata y mejor en el árbol: sin el velo gris, el fondo se oscurece y la cuerda se separa más. Lo que se tapa en la B es 1 píxel en el contorno de los palos, no césped. La cuerda en sí no cambia (la misma desviación y lo mismo de negro en todas). Al poner a propósito el fondo del color de la cuerda, la separación cae a 15,1 y 11,3 y el borde que cuesta ver sube a 32 y 26 %: la medida lo nota.
+
+**Lo que se aprendió:**
+- **El velo** lo hacen dos cosas: el reflejo rasante del suelo (`esp0`) y que el paso a la foto empieza muy lejos (`lejos10`). Detrás del nudo, L* baja de 15,5 a 8,2. `gris` y `relieve` casi no mueven nada: se pueden sacar.
+- **La foto de 16K** casi no se nota en estos dos cuadros (el detalle en 4K sube de 1,08 a 1,11 en el árbol y de 2,88 a 3,02 en la pata) y pesa 1,4 GB de tarjeta. El fondo está desenfocado. Se puede dejar afuera.
+- **La corteza a su medida** con la foto de hoy se ve más borrosa en 4K que la de hoy achicada (1,24 contra 1,06 de detalle); con la de 8K y el relieve (la A), 1,19 y se ve mejor. Los dos lugares de la foto se corrieron para que a la altura del nudo queden las placas y no lo liso.
+- **El suelo de hoy** usa el detalle de `leafy_grass` en 2K (8 px por d): la A lo pasa a 4K.
+- **El haya** es lisa y verdosa, y se ve más plana que el eucalipto. **Las matas de Megascans** casi no cambian el césped y casi doblan el tiempo. **Los palos de Megascans** son lo mejor de la B, con una grieta larga y negra que pasa por debajo de la cuerda.
+- **La zona donde se ata** sigue siendo la foto: es donde las reglas no dejan crecer nada y el suelo está en z = 0 (`ACOSTADAS`). El césped llega hasta su borde y se apaga de a poco; una alfombra corta, que se cuenta desde el suelo hundido, llena lo demás. Comprobado otra vez en numpy: 0 vértices por delante de una junta.
+
+**Errores corregidos al correr:** `tapado` recibe un solo margen (se le pasaba uno por mata); `tasklist` no responde en UTF-8 y `correr.py` no arrancaba; el corrimiento de la corteza no llegaba al material; y el suelo, al empezar a hundirse a 1 d, dejaba de ser 0 debajo de lo que se apoya (lo encontró `comprobar.py`; quedó en 1,5 a 9 d).
+
+**Decisiones de Gabriel que la A reabre, y hay que decírselo:** la corteza del poste (el poste lleva `bark_willow_02`) y la tierra removida (el pie del poste lleva la foto del lugar), que dejó afuera el 30; y «ningún café» en los palos (28): los costados siguen en su gris, pero las puntas aserradas son claras y amarillentas. Las piedras no están en ninguna. Las tres se pueden quitar sin tocar lo demás.
+
+**Falta:** el parpadeo del césped y de las hojas en movimiento (los clips), los otros cuatro cuadros y el de Cycles.
 
 ## Lo que se bajaría para la A
 
