@@ -4,11 +4,11 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-1. **Las dos correcciones de la eslinga,** que ya está aprobada: en el cierre del reel la eslinga queda detrás de la tabla, y en «Una sola eslinga» (1:52 a 2:04) la mancha de luz no alcanza la tabla de 1 m. ¿Se corrigen antes del 4K?
-   - Recomendación: sí. Son de la cámara y de la luz, no mueven la cuerda ni vuelven a atar, y el 4K se dibuja una sola vez. No hay decisión tuya sobre estas dos.
-   - Destraba: el 4K de la eslinga.
+1. **Las tres correcciones del amarre cuadrado** que señaló la gestora en su previa, además de los ahorcados y el suelo: el contraluz de la seguridad y el cierre, el título que tapa el amarre en la apertura del reel, y la tarjeta «Correcto» del amarre flojo, que dice «Completa los tres ahorcados», aunque el flojo también los tiene completos. ¿Se corrigen antes de volver a dibujarlo?
+   - Recomendación: sí. El amarre se dibuja otra vez de todos modos por los ahorcados y el suelo, y «más presencia» ya va a tocar la cámara y la luz de la eslinga. Para la tarjeta, «Tira fuerte en cada ahorcado», que es lo que dice el paso 5 aprobado hoy. No hay decisión tuya sobre estas tres.
+   - Destraba: dibujar el amarre una sola vez.
 
-Aparte, la previa del amarre espera a los ahorcados, uno encima del otro, y a que el suelo, la tierra removida y el pasto no se muevan ni parpadeen; con ella, el contraluz de la seguridad y el cierre, el título que tapa el amarre en el reel y la tarjeta «Correcto» del amarre flojo.
+Aparte, la previa del amarre espera a los ahorcados, uno encima del otro, y a que el suelo, la tierra removida y el pasto no se muevan ni parpadeen.
 
 ## Cuando estén
 
