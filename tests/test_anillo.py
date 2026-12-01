@@ -102,6 +102,17 @@ def test_un_nudo_de_plantilla_no_lleva_anillo():
         desde_datos(d)
 
 
+def test_la_revision_dice_lo_que_hace_la_cuerda(spec):
+    """«Pasa por encima de un par y por debajo del siguiente»: con el nudo doble, la secuencia va de a dos."""
+    lados = "".join(t[-1] for t in spec.pasos[4].secuencia)
+    assert lados == "UUOO" * 16
+    assert any("por encima de un par y por debajo del siguiente" in v for v in spec.verificacion)
+    assert any("cuatro senos en cada borde" in v for v in spec.verificacion)
+    voces = [r.voz for r in spec.video.verificacion]
+    assert any("por encima de un par" in v for v in voces) and any("cuatro en cada borde" in v for v in voces)
+    assert not any("por fuera y cuatro por dentro" in t for t in (*spec.verificacion, *voces))
+
+
 def test_el_error_con_imagen_y_los_otros_siguen_como_estaban(spec):
     assert spec.error.paso == 2 and spec.error.invierte == ("3", "4")
     assert [o.titulo for o in spec.error.otros] == ["Empezar a tejer por encima", "Cruzar la primera pasada",
