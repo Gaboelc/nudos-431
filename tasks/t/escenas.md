@@ -2,7 +2,7 @@
 
 Gabriel, 1 dic: «Estaba revisando las escenas, y no me gusta como se ve el suelo, cesped, arboles y postes, se siguen viendo muy planos, parecen como si fueran del GTA San Andreas. Me gustaría conseguir texturas modelos mejores».
 
-**Estado:** aprobada la prueba con las dos versiones. Gabriel, 1 dic: «Las dos». La hace «Pruebas de librerías», en `claude/escenas`; desde aquí, este archivo lo edita esa sesión. El diagnóstico y la propuesta son de la gestora, leídos en el código y en las previas, sin medir en Blender. Lo de Poly Haven y las ocho de Megascans están bajados, y los dos primeros cuadros, dibujados en sus ocho variantes («Los dos primeros cuadros»). Gabriel, 1 dic, en esta sesión: «En el arbol me gustó el A, en la pata me gustó la A con los palos de la B». Como en el árbol las dos son iguales, sigue una sola versión: **la A con los palos de Megascans** (`A-palos`). Siguen los demás cuadros y los clips, en «hoy» y en la elegida, cuando haya ventana («Lo que sigue»).
+**Estado:** aprobada la prueba con las dos versiones. Gabriel, 1 dic: «Las dos». La hace «Pruebas de librerías», en `claude/escenas`; desde aquí, este archivo lo edita esa sesión. El diagnóstico y la propuesta son de la gestora, leídos en el código y en las previas, sin medir en Blender. Lo de Poly Haven y las ocho de Megascans están bajados, y los dos primeros cuadros, dibujados en sus ocho variantes («Los dos primeros cuadros»). Gabriel, 1 dic, en esta sesión: «En el arbol me gustó el A, en la pata me gustó la A con los palos de la B». Como en el árbol las dos son iguales, sigue una sola versión: **la A con los palos de Megascans** (`A-palos`). Los seis cuadros, los clips, el 4K y el de Cycles están hechos («La ventana del 1 dic»). Esperan a Gabriel el parpadeo de la previa, el poste y el óvalo.
 
 ## Por qué se ve plano
 
@@ -137,7 +137,7 @@ Las hojas están en `D:\nudos\escenas\ver`: `escenas-arbol.jpg` y `escenas-pata.
 | 8. La B | 3,0 | 9,6 | 4,2 | 10,4 |
 | 9. La A con los palos de la B | (la A) | | 3,7 | 9,3 |
 
-La memoria es la de toda la tarjeta, de 12 GB, con los 0,9 que usa Windows. **La cuenta de lo que suma cada una estaba mal y se quita:** usaba 1546 cuadros, los de la previa a 30 por segundo, y el 4K va a 60 (3092 el amarre, 2592 el as de guía y 2528 la eslinga). Las cifras (11, 62 y 50 minutos) eran la mitad. Además, hoy el 4K dibuja con dos Blender a la vez (`armado.cuantos_blender`, `MEMORIA` = 4500 MB cada uno), y con 7,7 a 9,3 GB cabe uno. Se mide en la ventana, plano por plano (`planos.py`), y la cuenta se pone aquí. En la novena, casi todo lo que suma son las 31 tablas de la mesa.
+La memoria es la de toda la tarjeta, de 12 GB, con los 0,9 que usa Windows. **La cuenta de lo que suma cada una estaba mal y se quita:** usaba 1546 cuadros, los de la previa a 30 por segundo, y el 4K va a 60 (3092 el amarre, 2592 el as de guía y 2528 la eslinga). Las cifras (11, 62 y 50 minutos) eran la mitad. Además, hoy el 4K dibuja con dos Blender a la vez (`armado.cuantos_blender`, `MEMORIA` = 4500 MB cada uno), y con 7,7 a 9,3 GB cabe uno. Lo medido, plano por plano, está en «La ventana del 1 dic».
 
 **Cuánto se lee el nudo** (`leer.py`, con la cuerda dibujada aparte como máscara): la separación es la diferencia de color entre la cuerda y lo que tiene pegado, en su borde.
 
@@ -168,7 +168,7 @@ La 4 da lo mismo que hoy. En la A, dos arbustos quedan detrás de la cuerda del 
 
 Gabriel, 1 dic (a la gestora): «Con respecto a lo abierto en el artefacto, está bien». Queda decidido: **la grieta** no se ve en ningún plano; **la punta,** en el gris de los costados, con un cuadro en el otro tono al lado; **la corteza del poste y su pie,** en los seis cuadros, y ahí decide; **el óvalo** de debajo del nudo, una propuesta en un cuadro antes y después.
 
-Escrito y sin correr, porque «más presencia» va sola (`todo.sh`; `lotes2`, `mega2` y `planos` son un proceso, sin Blender):
+Lo que se escribió para la ventana:
 
 - **Sin grietas** (`lisos.py`): los dos palos se desenrollan, y cada grieta, agujero o astilla se llena con lo que hay al lado, en el mismo lugar a lo largo. Salen una foto desenrollada y un mapa de alturas, y con ellos cada palo, tabla y poste es una malla pareja (`megascans.palo_liso`). Además de la grieta, quita lo que hacía pesadas las tablas, y ya no hace falta la versión liviana que se iba a hacer con Blender. Las rajas de las puntas también se fueron. Sin ninguna red: es copiar y fundir. `comprobar.py grietas` mira los mapas y cada malla.
 - **La punta:** `A-palos` la lleva gris; `A-palos-clara`, como la vio Gabriel.
@@ -183,6 +183,84 @@ El cierre queda para después: es otro lugar (`campamento`) y ahí solo cambiaba
 **Si entra al proyecto,** los palos de Megascans no van a git ni se bajan solos: cada computadora los necesita en `recursos/`, bajados por Gabriel con su cuenta. La gestora leyó la licencia de Fab entera (1 dic, en `docs/decisiones.md`): los videos y las imágenes dibujadas se reparten libremente; los archivos no, ni una hoja con la textura entera; nada de redes sobre esas texturas sin avisar. El 1 dic, para encontrar las grietas, miré una imagen en gris de los dos palos desenrollados: no salió de la carpeta de trabajo y no se repite.
 
 **Falta:** el parpadeo del césped y de las hojas en movimiento (los clips), los otros cuatro cuadros y el de Cycles.
+
+## La ventana del 1 dic
+
+La elegida es `A-palos`, con lo decidido: sin grietas, la punta gris y, en los seis cuadros, la corteza y el pie del poste. Los archivos están en `D:\nudos\escenas\ver`: `escenas-seis.jpg` (hoy y la elegida), `escenas-planos.jpg` (un cuadro de los 19 planos de la práctica), `escenas-poste.jpg`, `escenas-punta.jpg`, `escenas-ovalo.jpg`, `escenas-cycles.jpg`, los clips `clip-pata.mp4`, `clip-arbol.mp4` y `clip-repisa.mp4` (4 s de hoy y 4 s de la elegida, 1080p, sin sonido) y `pata-parpadeo-previa.mp4`. El cierre queda afuera (es `campamento`); en su lugar va la eslinga de cerca.
+
+**El 4K, medido** en el cuadro de en medio de cada plano de la práctica, con un Blender solo y a 60 cuadros por segundo (`planos.py tabla`). La memoria es la de ese Blender, sin el escritorio (1,0 a 1,5 GB):
+
+| Nudo | Cuadros | Hoy | La elegida | Suma | Memoria, hoy | Memoria, la elegida |
+|---|---|---|---|---|---|---|
+| As de guía, 4K | 2592 | 91 min | 126 min | +35 | 4,0 GB | 8,5 GB |
+| Amarre, 4K | 3092 | 106 | 138 | +32 | 4,0 | 7,6 |
+| Eslinga, 4K | 2528 | 83 | 104 | +21 | 3,6 | 7,1 |
+| As de guía, reel (1080 × 1920) | 432 | 9 | 12 | +4 | 2,8 | 7,2 |
+| Amarre, reel | 548 | 9 | 14 | +5 | 2,8 | 6,4 |
+| Eslinga, reel | 622 | 8 | 15 | +7 | 2,5 | 5,9 |
+
+Son de 1,2 a 2,4 s por cuadro hoy y de 2,0 a 3,2 la elegida. «Hoy» va con un Blender; el programa usa dos, y por eso lo de verdad tarda algo menos. Armar cada escena pasa de 5 a 7 s a 9 o 10.
+
+**Las 31 tablas:** con la malla pareja, 2,81 s en la mesa; con la fina, 3,47 (y 0,5 GB más). Van las parejas.
+
+**¿Caben dos Blender?** Cada cosa sola, en los dos planos más pesados (el comedor de lejos y la mesa):
+
+| | Comedor de lejos | Mesa |
+|---|---|---|
+| Hoy | 2,12 s, 4,0 GB | 1,90 s, 3,8 GB |
+| La elegida | 3,03 s, 8,3 GB | 2,81 s, 7,2 GB |
+| Sin la foto de 16K | 2,96 s, 7,0 GB | 2,69 s, 5,8 GB |
+| Las fotos a la mitad (la corteza de 8K a 4K, las plantas de 4K a 2K) | 2,95 s, 6,8 GB | 2,76 s, 6,6 GB |
+| Las dos cosas y sin plantas | 2,91 s, 5,2 GB | 2,60 s, 5,0 GB |
+
+Solo la última deja caber dos, y justo: 10,4 GB más el escritorio, de 12. Lo que se pierde a la vista está en el comedor de lejos: sin los 16K, el detalle del cuadro baja de 5,39 a 4,49 (hoy, 5,04) y el 1 % de los píxeles cambia más de 25 niveles. En el árbol casi no se nota (1,18 a 1,15 sin los 16K; 1,11 la última; hoy, 1,24). **Se recomienda un Blender solo y la foto de 16K:** en los planos de lejos es lo que da el fondo. Corrige lo que dije antes («se puede dejar afuera»), que salía de los dos primeros cuadros, donde el fondo está desenfocado. `MEMORIA` de `armado.py` tiene que pasar de 4500 a unos 8800 MB en lo grande.
+
+**El parpadeo** (`parpadeo.py`, con la medida y los límites de `limite.py`: nivel ≤ 1,7 con la cámara quieta y salto ≤ 0,02), en el tamaño de la previa:
+
+| | Nivel quieta | Salto |
+|---|---|---|
+| Pata, hoy | 1,16 | 0,007 |
+| Pata, la elegida a 32 muestras | **2,04** | 0,010 |
+| Pata, la elegida a 64 | 1,35 | |
+| Árbol, hoy | 0,68 | 0,022 |
+| Árbol, la elegida | 1,65 | 0,024 |
+| Repisa, hoy y la elegida | la cámara no se queda quieta (mediana 2,1 y 3,5) | |
+
+En 4K (clip de 13 cuadros, llevado a 960) pasa todo: pata 0,49 hoy y 0,77 la elegida; árbol 0,33 y 0,50; salto, de 0,002 a 0,006. **La causa,** sacando una cosa por vez: las briznas finas, que a 960 × 540 miden menos de un píxel (sin césped, 1,17), y algo el relieve del suelo (0,2). No influyen la foto de 16K, las plantas, lo caído ni el lente. Probado para bajarlo: 64 muestras (1,25 en el clip corto); briznas un 40 % más anchas y un tercio menos, con la normal más hacia arriba y menos contraste (1,53, pero el césped se ve más oscuro); sin sombra de las briznas (1,70, y se ve más plano). Espera a Gabriel.
+
+**El salto del árbol no es del clip:** la previa aprobada del as de guía, con sus cuadros guardados, da 0,0227 en ese trozo y hasta 0,0239 en «atar» entero; el clip de «hoy», 0,0225; la elegida, hasta 0,0268 (0,024 donde la cámara va quieta). Ya pasaba del límite.
+
+**La lectura:**
+
+| | Separación, hoy | La elegida | Borde que cuesta ver, hoy | La elegida |
+|---|---|---|---|---|
+| Árbol | 20,4 | 27,4 | 23,0 % | 16,8 % |
+| Pata | 18,2 | 20,2 | 18,5 | 17,3 |
+| Mesa | 20,2 | 21,5 | 13,1 | 12,1 |
+| Repisa | 18,7 | 17,4 | 22,0 | 21,9 |
+| Comedor | 44,7 | 53,8 | 6,4 | 1,7 |
+
+En la repisa baja un poco la separación (el fondo se oscurece detrás de una cuerda que está a contraluz) y el borde que cuesta ver queda igual. Nada tapa la cuerda: en la pata y la mesa es 1 píxel en el contorno de los palos, y en el comedor, el desenfoque del lente más abierto.
+
+**Cycles,** la pata en 1080p con 256 muestras: 13,4 s contra 1,3 de EEVEE. Se ven casi iguales; Cycles da sombras más hondas debajo de los palos. No hace falta.
+
+**Los palos:** ninguna grieta en los mapas (lo más hundido, 94 % del radio) ni en ninguna malla; el brillo donde había grieta es el de al lado. En el pino quedan rayas finas en el color (10 % contra 4,6 % en lo demás). En la primera corrida quedó una rendija oscura en el canto de las puntas, porque la tapa no calzaba con el costado: corregida (los 19 planos de `escenas-planos.jpg` son de antes de corregirla).
+
+**El poste, para que Gabriel decida** (`escenas-poste.jpg`): la corteza de sauce se ve muy real, pero con surcos hondos y pedazos claros levantados. De cerca, en la eslinga, se puede leer como un poste rajado o podrido, y choca con el texto de seguridad («Que no estén podridos ni rajados»). Se dibujaron además el de hoy y uno con el palo escaneado sin grietas (`A-palos-poste-liso`; sale claro y cálido, y se puede llevar al gris de los palos). El pie no se distingue en ninguno.
+
+**El óvalo** (`escenas-ovalo.jpg`): con unas hojas y ramitas a ras. Se llena la mitad que la cuerda no pisa, y el suelo sigue en 0 donde pisa. La cuerda se lee igual (20,1 contra 20,2). Los terrones van de 1 a 2 mm: más grandes parecían piedras, y las piedras las dejó afuera el 30.
+
+**Los arbustos** de la cocina salieron: todos quedaban detrás de una junta o de una eslinga. En el comedor quedan los que no caen detrás de la cuerda del árbol.
+
+### Lo que queda para meterlo en el código
+
+1. **Los recursos:** de los 21 de Poly Haven se usan 9 (`je_gray_02` en 16K, `leafy_grass` en 4K, `bark_bluegum` en 8K, `celandine_01`, `dandelion_01`, `grass_medium_01`, `bark_debris_01`, `dry_branches_medium_01` y `shrub_02`), y `bark_willow_02` si queda la corteza del poste. Van a `config/recursos.yaml`. De Megascans, los dos palos desenrollados (`lisos.py`) y las hojas si queda el óvalo: a `recursos/`, fuera de git, con un error claro si faltan, porque nadie más los puede bajar.
+2. **Las mallas** (suelo, fondo, troncos, palos, postes, césped, óvalo) se hacen en numpy antes de abrir Blender, en `utileria.preparar`, con su clave de caché. Un césped por lugar con las cámaras de todos sus planos, las del reel también: hoy es uno por toma. Los cuadros de campamento cambian de nombre y se dibujan de nuevo.
+3. **Lo de Blender,** en `render/blender/utileria.py`: el tazón, la tierra sin velo (`esp0` y `lejos10`; `gris` y `relieve` se sacan, no hacen nada), la corteza, la madera, el césped, lo caído y las plantas. El anisotrópico a 16 va en la preferencia.
+4. **`armado.MEMORIA`** y los dos Blender, como está arriba.
+5. **Las pruebas:** lo de `comprobar.py` (radios, suelo en 0, briznas y juntas, grietas, óvalo), con sus errores a propósito, y que las cámaras y las bolas sigan siendo las de `pasto.py`.
+6. **La previa a 64 o las briznas,** según responda Gabriel, y el límite del salto, que la previa aprobada ya pasa.
+7. **El cierre, la apertura, los materiales y la seguridad** son de `campamento`, con otra luz y otra mesa: no se tocaron.
 
 ## Lo que se bajaría para la A
 
