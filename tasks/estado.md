@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 1 dic de 2026, 16:42. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 1 dic de 2026, 16:44. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Todo lo de los pilotos está en `main` desde el 30 nov: los errores y sus fallas, «En la práctica» con más presencia, el viento y su sonido, la cocina, el color, la luz y el pasto. Las piezas del motor, la voz y la previa de los tres están completas y aprobadas (1 dic); faltan las escenas más reales y el 4K.
 
@@ -69,14 +69,14 @@ T21e, el amarre flojo, «más presencia», el viento, el color y el campamento e
 
 ## Las sesiones vivas
 
-Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la vez; la suite, el 4K y la que use las dos cosas van solas (`docs/decisiones.md`). **La cola:** hasta las 22:00, las escenas en el código (la tarjeta y una corrida en el procesador) y T8 con un proceso. Desde las 22:04, solas y en orden: los núcleos rápidos en el motor (T21e), la 28 («Sí, mídelos», 1 dic; más presencia, 40 min) y la comparación del viento («Agenda la comparacion de El viento y medir los nucleos rapídos de T21e», 1 dic). El 4K de los pilotos espera las escenas. Los programas de Gabriel van primero.
+Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la vez; la suite, el 4K y la que use las dos cosas van solas (`docs/decisiones.md`). **La cola:** Gabriel salió (16:44) y la máquina queda sola: las medidas se adelantan. En orden, solas: los núcleos rápidos (T21e, cerca de las 17:00, 1 h 53), la 28 («Sí, mídelos»; más presencia, 40 min) y la comparación del viento (1 h 50). Entre una y otra, un rato de pruebas para las escenas y T8, que mientras solo escriben. El 4K de los pilotos espera las escenas. Los programas de Gabriel van primero.
 
 | Sesión | Qué hace | Tipo | Id |
 |---|---|---|---|
 | «En la práctica» con más presencia | Prepara la medida de los ajustes de EEVEE en 4K (la 28), sin correrla | En marcha (desde las 16:41) | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
 | Pruebas de librerías | Las escenas en el código (`claude/escenas-codigo`) | En marcha (desde las 16:24); la tarjeta, hasta las 22:00 | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
-| El viento en el motor | La comparación con las tres librerías, lista (1 h 50, calculado) | Quieta; su ventana, esta noche | local_2c11faa2-a1b5-4667-94e6-8d0828f0c815 |
-| T21e: la repisa, el error de la eslinga y los cuerpos | La medida de los núcleos rápidos, lista (ffeff2a): 1 h 44 y 9 min con Blender | Quieta; su ventana, a las 22:04 | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
+| El viento en el motor | La comparación con las tres librerías, lista (1 h 50, calculado) | Quieta; su ventana, la tercera | local_2c11faa2-a1b5-4667-94e6-8d0828f0c815 |
+| T21e: la repisa, el error de la eslinga y los cuerpos | La medida de los núcleos rápidos, lista (ffeff2a): 1 h 44 y 9 min con Blender | Espera su ventana, cerca de las 17:00 | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
 | T8: el anillo de la cabeza de turco | La 16, la 24 y la 25, y después la 15, la 26 y la 27, en commits separados (`claude/motor-15-16`) | En marcha (desde las 16:24), un proceso | local_c2de7ba4-81be-4f9d-9e5c-13ca39d8efab |
 
 La gestora: la que abrió Gabriel el 29 nov, 22:30.
