@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 1 dic de 2026, 1:46. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 1 dic de 2026, 2:37. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Todo lo de los pilotos está en `main` desde el 30 nov: los errores y sus fallas, «En la práctica» con más presencia, el viento y su sonido, la cocina, el color, la luz y el pasto. Las piezas del motor y la voz están completas; falta la previa de los tres.
 
@@ -66,7 +66,7 @@ T21e, el amarre flojo, «más presencia», el viento, el color y el campamento e
 
 ## Las sesiones vivas
 
-Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la vez; la suite, el 4K y la que use las dos cosas van solas (`docs/decisiones.md`). **La cola:** la tarjeta la usa un programa de Gabriel (VideoFrames), que va primero. Cuando quede libre: `referencia` y `comparar` (`D:\nudos\ahorcados\ref.sh`), la suite con los ahorcados y las correcciones del amarre (`gestora/integra3`), `main`, el sellado y las piezas, y las previas del amarre y la eslinga.
+Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la vez; la suite, el 4K y la que use las dos cosas van solas (`docs/decisiones.md`). **La cola:** `referencia` y `comparar`, hechas: 35 nudos iguales y solo cambia el amarre cuadrado. Corre la suite con los ahorcados y las correcciones del amarre (`gestora/integra3`). Después, `main`, el sellado y las piezas, y las previas del amarre y la eslinga, para revisar la cuerda; el 4K espera las escenas (`tasks/t/escenas.md`).
 
 | Sesión | Qué hace | Tipo | Id |
 |---|---|---|---|
@@ -80,7 +80,7 @@ La gestora: la que abrió Gabriel el 29 nov, 22:30.
 
 ## La fila de Gabriel (los primeros)
 
-Nada por ahora.
+1. Las escenas del campamento: ¿la prueba con las dos versiones, o solo la A?
 
 Cuando estén: la previa de los tres pilotos y la comparación con las tres librerías. La fila entera está en `tasks/gabriel.md`.
 

@@ -125,6 +125,7 @@ Gabriel lo revisó el 29: «el documento está bien». Lo que se agrega después
 
 - **El diseño de T22c** está aprobado: el catálogo, la tierra, las tres maneras de hacer cada objeto y el orden. «Sí, lo apruebo» (28).
 - **La medida de la escena** en los nueve nudos que la piden: «Como lo propusiste está perfecto» (28).
+- **Las escenas, planas (1 dic):** «no me gusta como se ve el suelo, cesped, arboles y postes, se siguen viendo muy planos, parecen como si fueran del GTA San Andreas. Me gustaría conseguir texturas modelos mejores». La propuesta, en `tasks/t/escenas.md`; el 4K espera a que se decida.
 - **La calidad:** al ver el comedor de lejos, «la calidad y textura de los árboles y de la lona está muy de baja calidad» (28). Por eso la corteza y las lonas llevan texturas de verdad.
 - **Cada descarga** se le pide antes de bajarla. Las cinco de los pilotos se bajaron con su permiso (28). Las de los demás lugares, todavía no. Para la prueba de los materiales y el pasto (30), las siete de ambientCG (CC0, 133,8 MB): «Sí, los siete». Van en D:, y si entran al proyecto se decide al ver la prueba.
 - **Los materiales y el pasto (30),** por partes: entran el pasto y las hojas, con las fotos de ambientCG, y la tabla de la repisa. Quedan afuera la corteza del poste, la tierra removida, las piedras, el latón y el peltre. «Sí a las tres». Alrededor de los nudos que se atan en el suelo va la versión más suave, que acorta el pasto solo entre la cuerda y la cámara: «El más suave» (30).
