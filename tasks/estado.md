@@ -74,7 +74,7 @@ Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la v
 | Pruebas de librerías | Programa la tierra en pedazos y las previas de «En la práctica» a 32 muestras («Sí, los dos») | Liviana | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
 | El viento en el motor | Entregó el firme en una sola curva, la A (8c5bbbd) | Quieta | local_2c11faa2-a1b5-4667-94e6-8d0828f0c815 |
 | T21e: la repisa, el error de la eslinga y los cuerpos | Programa los ahorcados uno encima del otro y mide las dos fallas. Después, los núcleos rápidos | En el procesador | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
-| T8: el anillo de la cabeza de turco | El filtro 1, aprobado: lo registra | Liviana | local_c2de7ba4-81be-4f9d-9e5c-13ca39d8efab |
+| T8: el anillo de la cabeza de turco | El filtro 1, registrado (651581d). La rama espera a los pilotos en 4K | Quieta | local_c2de7ba4-81be-4f9d-9e5c-13ca39d8efab |
 
 La gestora: la que abrió Gabriel el 29 nov, 22:30.
 
