@@ -335,6 +335,7 @@ def practica(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = F
     no tiene «En la práctica» con la utilería (practica.PRACTICAS y utileria.LUGAR_DE): el video deja
     el hueco. Atarla toma cerca de una hora en el as de guía; con `solo_guardado`, None si no está
     guardada."""
+    from . import firme
     from . import practica as PR
     from . import prueba_falla as PF
     from . import repisa as RP
@@ -355,7 +356,7 @@ def practica(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = F
     ruta_huella = carpeta / "huella.txt"
     if not rehacer and ruta_huella.exists() and ruta_huella.read_text(encoding="utf-8").strip() == huella \
             and (carpeta / "cuadros.npz").exists():
-        return {**U.cargar_aplicacion(carpeta), "huella": huella}
+        return firme.en_una_curva({**U.cargar_aplicacion(carpeta), "huella": huella})
     if solo_guardado:
         return None
     t = time.time()
@@ -375,7 +376,7 @@ def practica(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = F
     ruta_huella.write_text(huella, encoding="utf-8")
     aviso(f"  {spec.slug}: «En la práctica» atada en {(time.time() - t) / 60:.0f} min, "
           f"{getattr(p, 'cuadros', len(p.X))} cuadros")
-    return {**U.cargar_aplicacion(carpeta), "huella": huella}
+    return firme.en_una_curva({**U.cargar_aplicacion(carpeta), "huella": huella})
 
 
 # --------------------------------------------------------------------------
