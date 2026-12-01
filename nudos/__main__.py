@@ -13,7 +13,7 @@ from . import BUILD, RAIZ
 from .anfitrion import Tubo, solido
 from .construir import construir, guardar
 from .diagnostico import ampliar, diagnostico, leer_pasos
-from .estado import nudos, probadores, tabla
+from .estado import nudos, tabla
 from .exportar import SitioError, construir_sitio
 from .ficha import FichaError, ficha, url_visor
 from .hoja import ANCHO, del_anillo, desde_abajo, hoja, mapa, mapa_puno
@@ -641,11 +641,6 @@ def _revision(slug: str) -> int:
 def _estado() -> int:
     lista = nudos()
     print(tabla(lista))
-    codigos = probadores()
-    if codigos:
-        print("\nProbadores del filtro 2, con los nudos que ya conocen")
-        for codigo, (rol, slugs) in codigos.items():
-            print(f"  {codigo} ({rol}): {', '.join(slugs)}")
     malos = [n.slug for n in lista if n.problemas]
     if malos:
         print(f"\nEstos nudos dicen un estado que no tienen (!!): {', '.join(malos)}", file=sys.stderr)
