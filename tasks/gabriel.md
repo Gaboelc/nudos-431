@@ -4,15 +4,12 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-1. **Las escenas: ¿qué versión sigue a los seis cuadros y los tres clips?** Las hojas, en `D:\nudos\escenas\ver` (`escenas-arbol-grandes.jpg` y `escenas-pata-grandes.jpg`).
-   - Recomendación: la A, sin la foto de 16K. En la pata es donde más cambia lo que pediste el 1 dic (suelo, césped y palos), suma unos 11 min por práctica en 4K (la B, unos 62) y el nudo se lee igual o mejor. El 16K casi no se nota.
-   - Destraba: los seis cuadros y los clips (hora y media de tarjeta, calculada), y después el 4K.
-2. **Los palos de Megascans, con la grieta volteada hacia donde no se ve,** en un cuadro más de la pata. ¿Se prueban?
-   - Recomendación: sí. Son los más reales y son grises, como pediste (28 nov). Con la grieta a la vista no: tu texto de seguridad del amarre dice «Que no estén podridos ni rajados».
-   - Destraba: saber si entran con la A. Las tablas de la mesa quedarían con los palos de la A, que es lo que hace lenta a la novena.
-3. **Lo que la A reabre:** la corteza del poste y la tierra removida (afuera el 30 nov), y las puntas aserradas, amarillentas («ningún café», 28 nov).
-   - Recomendación: las puntas, en el gris de los costados, por esa decisión. La corteza y el pie del poste, verlos en los seis cuadros y decidir ahí; cada uno se quita sin tocar lo demás.
-
+1. **Lo que reabre la A con los palos de Megascans** (`D:\nudos\escenas\ver\escenas-reabre.jpg`), antes de dibujar los seis cuadros y los clips:
+   - a) La grieta negra de los palos. Recomendación: volteada o rellena, que no se vea en ningún plano; tu texto de seguridad del amarre dice «Que no estén podridos ni rajados».
+   - b) La punta aserrada, amarillenta. Recomendación: en el gris de los costados, por tu «ningún café» (28 nov).
+   - c) La corteza del poste y su pie, sin la tierra removida (las dejaste afuera el 30 nov). Recomendación: que queden en los seis cuadros y decides ahí; el poste de hoy se ve pintado al lado del tronco nuevo.
+   - d) El óvalo plano debajo del nudo. Recomendación: que propongan hojas y tierra a ras, sin tapar la cuerda. No hay una decisión sobre esto.
+   - Destraba: los seis cuadros y los tres clips (unos 40 min de tarjeta, calculado).
 
 ## Cuando estén
 
