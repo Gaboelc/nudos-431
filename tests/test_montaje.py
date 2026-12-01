@@ -468,7 +468,7 @@ def test_el_cierre_de_un_amarre_va_del_lado_del_sol(az_base):
     de_siempre = MO._toma_mas_cerca(cerca, az0)
     assert _de_lado(de_siempre, sol) > 130
     for slug in AMARRES:
-        c = MO._toma_mas_cerca(cerca, az0, sol=MO._sol(cargar(slug), az_base))
+        c = MO._toma_mas_cerca(cerca, az0, sol=MO._sol(cargar(slug), az_base - MO.GIRO_APERTURA / 2))
         # Casi de frente, y girando mientras se aleja, también.
         assert _de_lado(c, sol) < 49 and _de_lado(c, sol - MO.GIRO_CIERRE) < 55
         # De las que lo tienen casi de frente, la más cercana.
@@ -476,13 +476,13 @@ def test_el_cierre_de_un_amarre_va_del_lado_del_sol(az_base):
                                                              if _de_lado(cerca(az0 + k * math.pi / 8), sol) < 48.25))
         # El azimut del sol vale con cualquier vuelta de más.
         for v in (-1, 1):
-            otra = MO._toma_mas_cerca(cerca, az0, sol=MO._sol(cargar(slug), az_base) + 2 * math.pi * v)
+            otra = MO._toma_mas_cerca(cerca, az0, sol=MO._sol(cargar(slug), az_base - MO.GIRO_APERTURA / 2) + 2 * math.pi * v)
             assert np.allclose(otra["pos"], c["pos"])
         # Y es una de las tomas de siempre, a 22,5° una de otra.
         k = (K.angulos(c)[2] - az0) / (math.pi / 8)
         assert abs(math.remainder(k, 1.0)) < 1e-6 or abs(math.remainder(k - 2 * math.pi / (math.pi / 8), 1.0)) < 1e-6
     for slug in LOS_DEMAS:
-        assert MO._sol(cargar(slug), az_base) is None
+        assert MO._sol(cargar(slug), az_base - MO.GIRO_APERTURA / 2) is None
         assert np.array_equal(MO._toma_mas_cerca(cerca, az0, sol=None)["pos"], de_siempre["pos"])
     # Siempre hay una, esté donde esté el sol: se busca en toda la vuelta.
     for s in np.linspace(-math.pi, math.pi, 41):
@@ -492,7 +492,7 @@ def test_el_cierre_de_un_amarre_va_del_lado_del_sol(az_base):
 def test_el_sol_del_montaje_es_el_del_aspecto():
     from nudos.spec import cargar
     for az_base in (-2.0, 0.0, 1.3):
-        sol = MO._sol(cargar("amarre-cuadrado"), az_base)
+        sol = MO._sol(cargar("amarre-cuadrado"), az_base - MO.GIRO_APERTURA / 2)
         assert math.remainder(sol - _sol_de(az_base), 2 * math.pi) == pytest.approx(0.0, abs=1e-9)
 
 
@@ -522,7 +522,54 @@ def test_la_apertura_del_reel_de_un_amarre_lleva_su_area_y_la_de_los_demas_la_de
     assert "AREA_APERTURA_AMARRE if _amarre(spec) else area" in codigo
     assert "AREA_APERTURA_AMARRE" not in inspect.getsource(MO.montar)
     # Y en el video, el cierre mira dónde está el sol.
-    assert "az_base + GIRO_APERTURA, sol=_sol(spec, az_base))" in inspect.getsource(MO.montar)
+    assert "az_base + GIRO_APERTURA, sol=_sol(spec, az_base - GIRO_APERTURA / 2))" in inspect.getsource(MO.montar)
+    # Y en el reel, que empieza la apertura 0,2 antes: el sol va con su primera cámara.
+    assert "toma_nudo(X_f, POLAR_APERTURA, az_base - 0.2, AREA_APERTURA_AMARRE" in codigo
+    assert "az_base - 0.2, nudo_f, _sol(spec, az_base - 0.2))" in codigo
+
+
+def _amarre_con_sus_palos():
+    """El amarre cuadrado terminado, como en la ficha (la cuerda, de −6,7 a 12,3 y de −18,2 a 7,3), y las puntas de sus
+    dos palos, de 40 d: el de abajo a lo largo de y, y el de arriba a lo largo de x."""
+    t = np.linspace(0, 2 * math.pi, 24)
+    cuerda = np.vstack([np.column_stack([6.0 * np.cos(t), 6.0 * np.sin(t), z + 0 * t]) for z in (0.5, 6.0, 12.5)]
+                       + [[[-6.7, 0.0, 3.0], [12.3, 2.0, 9.0], [0.0, -18.2, 1.0], [2.0, 7.3, 8.0]]])
+    palos = np.array([(2.5 * math.cos(a), y, 3.5 + 2.5 * math.sin(a)) for a in t for y in (-20, 20)]
+                     + [(x, 2.5 * math.cos(a), 8.5 + 2.5 * math.sin(a)) for a in t for x in (-20, 20)])
+    return cuerda, palos
+
+
+@pytest.mark.parametrize("slug", AMARRES)
+def test_en_el_cierre_del_reel_el_amarre_va_al_sol_y_debajo_de_la_direccion(slug):
+    """Gabriel, 30 nov: «Sí, corrígelo». La dirección del visor llega al 51,4 % del alto (con el nombre en dos
+    renglones) y los subtítulos empiezan en el 65 %."""
+    from nudos.spec import cargar
+    spec, (cuerda, palos) = cargar(slug), _amarre_con_sus_palos()
+    toma = _toma_vertical(cuerda)
+    az_base = math.radians(-84.0)                  # el del amarre cuadrado
+    sol = MO._sol(spec, az_base - 0.2)
+    c = MO._toma_cierre_vertical(spec, toma, az_base - 0.2, cuerda, sol)
+    assert _de_lado(c, sol) < 48.3
+    x = np.array([MO._proyectar(c, p, (1080, 1920)) for p in np.vstack([cuerda, palos])]) / [1080, 1920]
+    assert x[:, 1].min() > 0.516 and x[:, 1].max() < 0.66 and x[:, 0].min() > 0.05 and x[:, 0].max() < 0.95
+    # Con la de siempre, la dirección le tapaba la parte de arriba, y quedaba a contraluz.
+    antes = MO._toma_cierre_vertical(spec, toma, az_base - 0.2, cuerda)
+    y = np.array([MO._proyectar(antes, p, (1080, 1920)) for p in np.vstack([cuerda, palos])])[:, 1] / 1920
+    assert y.min() < 0.50
+    # Es la más cercana de las que tienen el sol casi de frente.
+    azs = [az_base - 0.2 + k * math.pi / 8 for k in range(16)]
+    al_sol = [toma(az, MO.AREA_CIERRE_AMARRE) for az in azs if abs(math.degrees(math.remainder(sol - az, 2 * math.pi))) < 48.25]
+    assert K.angulos(c)[0] == pytest.approx(min(K.angulos(q)[0] for q in al_sol))
+
+
+def test_el_cierre_del_reel_de_la_eslinga_no_cambia_con_el_del_amarre():
+    from nudos.spec import cargar
+    spec, nudo = cargar("eslinga-de-andamio"), _eslinga_en_su_tabla()
+    toma = _toma_vertical(nudo)
+    assert MO._sol(spec, 0.4) is None
+    for az0 in (-1.1, 1.6):
+        assert np.array_equal(MO._toma_cierre_vertical(spec, toma, az0, nudo, MO._sol(spec, az0))["pos"],
+                              MO._toma_cierre_vertical(spec, toma, az0, nudo)["pos"])
 
 
 @pytest.mark.parametrize("slug", AMARRES)

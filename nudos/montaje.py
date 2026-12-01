@@ -113,6 +113,7 @@ AREA_APERTURA = (0.32, 0.06, 0.95, 0.70)   # el nudo, lejos de la tarjeta del no
 AREA_CIERRE = (0.30, 0.70, 0.92, 0.95)
 AREA_CIERRE_VERTICAL = (0.08, 0.47, 0.92, 0.63)
 AREA_CIERRE_TABLA = (0.08, 0.50, 0.92, 0.66)   # la de la eslinga: su nombre va en dos renglones y la dirección llega al 51 %
+AREA_CIERRE_AMARRE = (0.08, 0.53, 0.92, 0.67)  # la de los amarres, por lo mismo: los palos quedan debajo de la dirección
 AREA_APERTURA_AMARRE = (0.05, 0.30, 0.95, 0.64)   # en el reel: su nombre va en dos renglones y llega al 28,6 % del alto
 SOL_AMARRE = math.radians(37)   # lo que se aparta el sol de la cámara en la seguridad y el cierre de un amarre: casi de frente
 GIRO_CIERRE = 0.1       # rad que gira la cámara alrededor del nudo en el cierre
@@ -394,12 +395,12 @@ def _amarre(spec) -> bool:
     return spec.anfitrion is not None and spec.anfitrion.tipo in ("cruz", "palos")
 
 
-def _sol(spec, az_base: float) -> float | None:
+def _sol(spec, az_apertura: float) -> float | None:
     """El azimut del sol del campamento en el video, si hay que mirar el nudo del lado del sol: en los amarres, que
     son altos y a contraluz se veían casi negros (Gabriel, 30 nov: «B, casi de frente»). El sol va atrás a la izquierda de la primera
-    cámara de la apertura (`aspecto.SOL_CAMPAMENTO`)."""
+    cámara de la apertura (`aspecto.SOL_CAMPAMENTO`), que mira desde `az_apertura`."""
     from .aspecto import SOL_CAMPAMENTO
-    return az_base - GIRO_APERTURA / 2 + math.radians(SOL_CAMPAMENTO) if _amarre(spec) else None
+    return az_apertura + math.radians(SOL_CAMPAMENTO) if _amarre(spec) else None
 
 
 # La tarjeta «Correcto» de un error que no está en un solo paso, por su variante: el título de su paso no dice qué
@@ -422,9 +423,12 @@ def _tabla_delante(spec, camara: dict, nudo) -> bool:
     return (x + a.largo > -x) == (camara["pos"][0] < x)
 
 
-def _toma_cierre_vertical(spec, toma_en, az0: float, nudo) -> dict:
+def _toma_cierre_vertical(spec, toma_en, az0: float, nudo, sol: float | None = None) -> dict:
     """La toma del cierre del reel: la más cercana (`toma_en` la da por su azimut y su área). Si desde ahí la tabla
-    tapa la eslinga, la del lado de su punta, como en el video, y debajo de la dirección (Gabriel, 30 nov)."""
+    tapa la eslinga, la del lado de su punta, como en el video, y debajo de la dirección (Gabriel, 30 nov). Con el
+    sol de un amarre, la que lo tiene casi de frente, también debajo de la dirección («Sí, corrígelo», 30 nov)."""
+    if sol is not None:
+        return _toma_mas_cerca(lambda az: toma_en(az, AREA_CIERRE_AMARRE), az0, sol=sol)
     c = _toma_mas_cerca(lambda az: toma_en(az, AREA_CIERRE_VERTICAL), az0)
     if _tabla_delante(spec, c, nudo):
         c = _toma_mas_cerca(lambda az: toma_en(az, AREA_CIERRE_TABLA), az0 + math.pi)
@@ -1035,7 +1039,7 @@ def montar(modelo, tramos, formato: str, voces: dict, partes=None, errores=None,
             # El nudo, abajo y quieto en su lugar del cuadro: la cámara gira alrededor de él y
             # retrocede por la recta que la une con él (antes, el nombre lo tapaba, 28 nov).
             c0 = _toma_mas_cerca(lambda az_: toma_nudo(X_f, POLAR_APERTURA - 0.08, az_, AREA_CIERRE, 6.0, nudo_f),
-                                 az_base + GIRO_APERTURA, sol=_sol(spec, az_base))
+                                 az_base + GIRO_APERTURA, sol=_sol(spec, az_base - GIRO_APERTURA / 2))
             b, dd, po, az = _componentes(c0)
             metas = K.Metas(np.tile(b, (n, 1)), np.full(n, dd), np.full(n, po), np.full(n, az), fov, asp)
             K.girar_alrededor(metas, centro_f, GIRO_CIERRE)
@@ -1098,7 +1102,7 @@ def _quieto(clave, modelo, P, X_f, vis_f, nudo_f, centro_f, camaras_de, n, fps, 
         return Quieto(X_f, _ancho(c, Z), "campamento", None, vis_f, centro_f, Z), zooms
     if clave == "seguridad" or clave == "aplicacion":
         lejos = 2.1 if clave == "seguridad" else 1.5
-        sol = _sol(modelo.spec, az_base) if clave == "seguridad" else None
+        sol = _sol(modelo.spec, az_base - GIRO_APERTURA / 2) if clave == "seguridad" else None
         az0 = az_base + (0.9 if clave == "seguridad" else -0.6) if sol is None else sol + SOL_AMARRE
         c0 = toma_nudo(X_f, POLAR_APERTURA, az0, area, 6.0, nudo_f)
         b, dd, po, az = _componentes(c0)
@@ -2179,7 +2183,7 @@ def montar_reel(modelo, tramos, formato: str, voces: dict, errores=None, practic
         if pt["tipo"] == "cierre":
             # Como en el video: el nudo, quieto en su lugar, entre el nombre y los subtítulos.
             c0 = _toma_cierre_vertical(spec, lambda az_, area_: toma_nudo(X_f, POLAR_APERTURA, az_, area_, 5.0, nudo_f),
-                                       az_base - 0.2, nudo_f)
+                                       az_base - 0.2, nudo_f, _sol(spec, az_base - 0.2))
             b, dd, po, az = _componentes(c0)
             metas = K.Metas(np.tile(b, (n, 1)), np.full(n, dd), np.full(n, po), np.full(n, az), fov, asp)
             K.girar_alrededor(metas, centro_f, GIRO_CIERRE)
