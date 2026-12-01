@@ -251,9 +251,10 @@ def diagnostico(spec: Spec, pasos: list[int], todo: bool = False, ruta: Path | N
     for paso, futuro in zip(elegidos, futuros):
         X0, h0, ctrl_s, rep0 = trazado(spec, paso)
         cruces = len(paso.secuencia) // 2
-        out.append(f"Paso {paso.n}: {len(paso.puntos)} puntos de control, "
-                   f"{cruces} cruce{'' if cruces == 1 else 's'}")
-        if en_la_mesa:
+        # El anillo es el paso anterior enrollado y cortado: no tiene puntos de control suyos.
+        de_que = ("el anillo" if paso.anillo is not None else f"{len(paso.puntos)} puntos de control")
+        out.append(f"Paso {paso.n}: {de_que}, {cruces} cruce{'' if cruces == 1 else 's'}")
+        if en_la_mesa and paso.anillo is None:
             out += lineas_trazado(X0, h0, rep0 or Reparto.una(len(X0)),
                                   Nombres(X0, h0, ctrl_s, nombres.get(paso.n)))
         try:

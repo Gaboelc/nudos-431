@@ -82,7 +82,10 @@ def datos_escena(modelo: Modelo, e: Encuadre | None, resultados: list[Resultado]
     («dos_remates»). Ver _paso_de_plantilla.
 
     En un nudo en medio de la cuerda («dos_firmes»), la cuerda termina en otro firme, que
-    también lleva «Firme», y ningún extremo lleva «Chicote»."""
+    también lleva «Firme», y ningún extremo lleva «Chicote».
+
+    El paso del anillo (nudos/anillo.py) va «parado»: la escena lo encuadra entero y aparte de los
+    demás, y sus dos extremos, que están cortados, llevan remate."""
     s = modelo.spec
     mueve = cuerda_que_se_mueve(modelo.pasos)
     pasos = []
@@ -92,6 +95,8 @@ def datos_escena(modelo: Modelo, e: Encuadre | None, resultados: list[Resultado]
             continue
         if r.reparto is None:
             pasos.append({"n": r.n, "hl": _resaltado(r, 0, len(r.puntos) - 1), "p": _puntos(r.puntos)})
+            if r.anillo is not None:
+                pasos[-1]["parado"] = True
             continue
         cuerdas = [{"p": _puntos(r.puntos[i0:i1 + 1]), "hl": _resaltado(r, i0, i1)}
                    for i0, i1 in r.reparto.tramos]

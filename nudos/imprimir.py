@@ -35,6 +35,7 @@ from PIL import Image, ImageOps
 
 from . import RAIZ
 from .anfitrion import Cabo, Cruz, Palos, Tablon, Tubo
+from .anillo import extremos_a_la_vista, girado as anillo_girado
 from .construir import Modelo
 from .exportar import ESCENA, SITIO, cuerda_chicote, cuerda_que_se_mueve, datos_escena
 from .spec import Encuadre
@@ -44,6 +45,7 @@ PPP = 300
 # (libro/ficha.css). Si cambia, cambia también allí.
 CELDA_MM = (58.0, 64.0)
 VISTA_PASOS = "3d"         # la vista de quien ata sentado a la mesa
+POLAR_PASOS, AZ_PASOS = 0.68, -0.32   # la cámara de esa vista (render/escena.js, VISTAS)
 VISTA_TERMINADO = "arriba"
 # Sobre un poste el nudo no se voltea: se mira por delante y desde el otro lado. Sobre la
 # cruz de un amarre o los palos paralelos se voltea con los palos y se mira, las dos veces,
@@ -138,13 +140,19 @@ def nombres(modelo: Modelo, chicote: bool = True) -> tuple[str, ...]:
     return firmes + (("chicote",) if chicote else ())
 
 
+def _del_anillo(r) -> tuple[str, ...]:
+    """Los nombres de una imagen del anillo: los de los extremos que se ven."""
+    ven = extremos_a_la_vista(r, POLAR_PASOS, AZ_PASOS)
+    return tuple(n for n, ve in zip(("firme", "chicote"), ven) if ve)
+
+
 def imagenes(modelo: Modelo) -> list[Imagen]:
     """Las imágenes de la ficha de un nudo."""
     s = modelo.spec
     todos = nombres(modelo)
     pasos = datos_escena(modelo, s.encuadre, modelo.pasos)
-    out = [Imagen(f"paso-{r.n}", f"Paso {r.n}", pasos, i + 1, VISTA_PASOS, True, todos,
-                  reservado_mm=ESQUINA_PASO)
+    out = [Imagen(f"paso-{r.n}", f"Paso {r.n}", pasos, i + 1, VISTA_PASOS, True,
+                  todos if r.anillo is None else _del_anillo(r), reservado_mm=ESQUINA_PASO)
            for i, r in enumerate(modelo.pasos)]
     if modelo.error is not None:
         e = s.error
@@ -185,11 +193,18 @@ def terminado(modelo: Modelo, final, reverso, prefijo: str = "terminado") -> lis
     poste no hay reverso (se mira `final` desde el otro lado), sobre la cruz, los palos
     paralelos o el tablón se voltea `final` con ellos y sobre el tubo o el cabo se gira `final`
     media vuelta con él. Con el destorcedor o la estaca se mira como sin anfitrión: el reverso es
-    el nudo volteado con él. Se llaman <prefijo>-frente y <prefijo>-reverso."""
+    el nudo volteado con él. Un anillo se gira media vuelta. Se llaman <prefijo>-frente y
+    <prefijo>-reverso."""
     s = modelo.spec
     todos = nombres(modelo)
     enc = s.terminado.encuadre or s.encuadre
     frente, atras = f"{prefijo}-frente", f"{prefijo}-reverso"
+    if s.en_anillo:
+        # El anillo se mira como los pasos, parado: por detrás, el mismo girado media vuelta.
+        return [Imagen(nombre, titulo, datos_escena(modelo, None, [r]), 1, VISTA_PASOS, False,
+                       _del_anillo(r), reservado_mm=ESQUINA_SELLO)
+                for nombre, titulo, r in ((frente, "Terminado, por delante", final),
+                                          (atras, "Terminado, por detrás", anillo_girado(final)))]
     if s.anfitrion is not None and s.anfitrion.tipo == "tubo":
         # La cabeza de turco se mira como los pasos: por delante, el remate; por detrás, el tubo
         # y el nudo girados media vuelta alrededor del eje, como se gira el tubo en la mano.

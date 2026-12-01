@@ -219,7 +219,7 @@ function cuerdasDe(modelo, paso) {
     const dos = !!modelo.dos_firmes;
     return [{ p: paso.p, hl: paso.hl, grosor: 1, color: "azul", clave: "firme", chicote: !dos,
               claveFin: dos ? "otro-firme" : null, nombres: paso.nombres,
-              remateInicio: !!modelo.dos_remates }];
+              remateInicio: !!modelo.dos_remates || !!paso.parado }];
   }
   return modelo.cuerdas.map((c, k) => ({
     p: paso.cuerdas[k].p, hl: paso.cuerdas[k].hl, grosor: c.grosor, color: c.color,
@@ -243,11 +243,13 @@ export function nombresDe(modelo) {
 
 /* La caja que se encuadra: la parte de la cuerda que queda dentro del encuadre de la
    especificación, en todos los pasos, con un margen. Sin encuadre, toda la cuerda. Con «encuadra»
-   (nudos/girado.py), la de esos pasos en lugar de los que se dibujan. */
-function cajaDeEncuadre(modelo) {
-  const e = modelo.encuadre;
+   (nudos/girado.py), la de esos pasos en lugar de los que se dibujan. El paso del anillo, «parado»
+   (nudos/anillo.py), se encuadra entero y aparte de los demás. */
+const deEncuadre = (modelo, parado) => (modelo.encuadra || modelo.pasos).filter((s) => !!s.parado === parado);
+function cajaDeEncuadre(modelo, parado) {
+  const e = parado ? null : modelo.encuadre;
   let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
-  for (const s of modelo.encuadra || modelo.pasos) {
+  for (const s of deEncuadre(modelo, parado)) {
     for (const c of cuerdasDe(modelo, s)) {
       for (let k = 0; k < c.p.length; k += 3) {
         const x = c.p[k], y = c.p[k + 1];
@@ -262,14 +264,14 @@ function cajaDeEncuadre(modelo) {
 /* El alto que se encuadra. Con una cuerda y sin anfitrión es ALTO, una cuerda sobre otra.
    Con un anfitrión o con varias cuerdas (una gruesa sube más), el de la cuerda dentro de
    la caja y el del anfitrión. */
-function altoDeEncuadre(modelo, B) {
+function altoDeEncuadre(modelo, B, parado) {
   const a = modelo.anfitrion;
   // El puño de mono no tiene anfitrión, pero es alto y se ata en dos dedos: se encuadra entero.
   const dedos = modelo.pasos.filter((s) => s.dedos).map((s) => s.dedos);
   const puno = !a && modelo.dos_remates;
-  if (!a && !modelo.cuerdas && !puno) return ALTO;
+  if (!a && !modelo.cuerdas && !puno && !parado) return ALTO;
   let alto = ALTO;
-  for (const s of modelo.encuadra || modelo.pasos) {
+  for (const s of deEncuadre(modelo, parado)) {
     for (const c of cuerdasDe(modelo, s)) {
       const r = RADIO * c.grosor;
       for (let k = 0; k < c.p.length; k += 3) {
@@ -318,11 +320,14 @@ export function crearEscena(contenedor, modelo, { interactiva = true, movimiento
   // la escena de siempre, que es la de las imágenes de impresión.
   if (fisico) fisico.preparar(renderer, scene, camera);
 
-  const B = cajaDeEncuadre(modelo);
+  // El encuadre que está puesto: el de los pasos sobre la mesa o el del anillo, «parado». Cambia al
+  // mostrar un paso del otro tipo (encuadrar).
+  let parado = modelo.pasos.every((s) => s.parado);
+  const B = cajaDeEncuadre(modelo, parado);
   const cx = (B.x0 + B.x1) / 2, cy = (B.y0 + B.y1) / 2;
-  const esquinas = [];
-  const altoFit = altoDeEncuadre(modelo, B);
-  for (const x of [B.x0, B.x1]) for (const y of [B.y0, B.y1]) for (const z of [0, altoFit]) esquinas.push(new THREE.Vector3(x, y, z));
+  const esquinasDe = (caja, alto) => [caja.x0, caja.x1].flatMap((x) => [caja.y0, caja.y1].flatMap((y) =>
+    [0, alto].map((z) => new THREE.Vector3(x, y, z))));
+  const esquinas = esquinasDe(B, altoDeEncuadre(modelo, B, parado));
   // La estaca es alta: no sube toda la caja, como el destorcedor, sino que se encuadra su tapa,
   // para que se vea entera sin achicar el nudo.
   const est = modelo.anfitrion;
@@ -338,7 +343,17 @@ export function crearEscena(contenedor, modelo, { interactiva = true, movimiento
   const e = modelo.encuadre;
   const interior = e ? { x0: e.x[0] + 1, x1: e.x[1] - 1, y0: e.y[0] + 1, y1: e.y[1] - 1 }
     : { x0: B.x0 + 2, x1: B.x1 - 2, y0: B.y0 + 2, y1: B.y1 - 2 };
-  const dentro = (p) => p.x >= interior.x0 && p.x <= interior.x1 && p.y >= interior.y0 && p.y <= interior.y1;
+  // El anillo se ve entero: «Firme» va en su extremo.
+  const dentro = (p) => parado || (p.x >= interior.x0 && p.x <= interior.x1 && p.y >= interior.y0 && p.y <= interior.y1);
+  const encuadres = new Map([[parado, [...esquinas]]]);
+  function encuadrar(otro) {
+    if (!encuadres.has(otro)) {
+      const caja = cajaDeEncuadre(modelo, otro);
+      encuadres.set(otro, esquinasDe(caja, altoDeEncuadre(modelo, caja, otro)));
+    }
+    parado = otro;
+    esquinas.splice(0, esquinas.length, ...encuadres.get(otro));
+  }
 
   // Luces
   scene.add(new THREE.HemisphereLight(0xf4f7ff, 0x8a8f99, fisico ? fisico.luz.cielo : 1.5));
@@ -687,6 +702,8 @@ export function crearEscena(contenedor, modelo, { interactiva = true, movimiento
 
   function mostrarPaso(n) {
     const paso = modelo.pasos[n - 1];
+    const cambia = !!paso.parado !== parado;
+    if (cambia) encuadrar(!!paso.parado);
     if (!construidos.has(n)) construidos.set(n, construirPaso(paso));
     const c = construidos.get(n);
     if (activo) scene.remove(activo.grupo);
@@ -704,6 +721,7 @@ export function crearEscena(contenedor, modelo, { interactiva = true, movimiento
       m.remate.map.repeat.set(t.L / (0.5 * t.grosor), 1);
     }
     colocarNombres();
+    if (cambia) vista(vistaActual);   // el anillo se encuadra aparte
     pedirCuadro();
   }
 
