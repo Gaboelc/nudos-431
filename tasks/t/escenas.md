@@ -2,7 +2,7 @@
 
 Gabriel, 1 dic: «Estaba revisando las escenas, y no me gusta como se ve el suelo, cesped, arboles y postes, se siguen viendo muy planos, parecen como si fueran del GTA San Andreas. Me gustaría conseguir texturas modelos mejores».
 
-**Estado:** aprobada la prueba con las dos versiones. Gabriel, 1 dic: «Las dos». La hace «Pruebas de librerías», en `claude/escenas`; desde aquí, este archivo lo edita esa sesión. El diagnóstico y la propuesta son de la gestora, leídos en el código y en las previas, sin medir en Blender. Lo de Poly Haven está bajado y la lista de Megascans, abajo. Falta la tarjeta para los dos primeros cuadros.
+**Estado:** aprobada la prueba con las dos versiones. Gabriel, 1 dic: «Las dos». La hace «Pruebas de librerías», en `claude/escenas`; desde aquí, este archivo lo edita esa sesión. El diagnóstico y la propuesta son de la gestora, leídos en el código y en las previas, sin medir en Blender. Lo de Poly Haven y las ocho de Megascans están bajados, y los guiones de los dos primeros cuadros, listos para correr («Los guiones»). Falta la ventana: nada de la prueba se dibujó todavía.
 
 ## Por qué se ve plano
 
@@ -86,11 +86,38 @@ En los seis: el tazón, la tierra sin velo y con su color, el HDRI de 16K, el c�
 - **El parpadeo** de las hojas de los árboles, que sí van recortadas. Se mide con `limite.py`; si pasan el límite, salen.
 - **La memoria y la carga:** el HDRI de 16K ocupa unos 1,1 GB de la tarjeta y 2 GB de memoria por cada Blender (calculado). Si molesta, se recorta a la franja que se ve.
 - **`jacaranda_tree` no cabe:** mide 24 m de ancho y tiene 3,9 millones de triángulos. Queda de fondo o no entra. `dead_tree_trunk_02` es un tronco caído de 4 m y `root_cluster_01`, raíces en tierra roja: las raíces al pie las modelo con la misma corteza.
-- **Faltan 11 archivos:** los glTF de las plantas y los árboles no traen la opacidad, y en siete no se puede sacar del color (tienen el fondo pintado). Son los mapas de opacidad de esos mismos recursos, 9,27 MB (abajo).
 - **En los 21 no hay madera para los palos.** Uso `Wood096`, que ya está en el proyecto.
 - El 30 nov Gabriel dejó afuera la corteza del poste, la tierra removida y las piedras. Las dos primeras vuelven aquí con otro material, y hay que decírselo al mostrárselas.
 
 **La tarjeta, calculado y sin medir:** los dos primeros cuadros, una hora en dos ventanas de 30 min (la mayor parte se va en ajustar). Los seis de hoy y de la A, con los tres clips de 4 s a 30 cuadros por segundo (720 cuadros de 1080p), las medidas en 4K y el de Cycles, otra hora y media. La B, una hora más, cuando estén las descargas. Todo con un Blender solo. En el procesador, un proceso: unos 10 min para preparar los seis lotes con las piezas de `D:\nudos\cuadros`, sin motor.
+
+## Los guiones (1 dic), listos para correr
+
+En `D:\nudos\escenas\guiones`, con una copia del código de `main` (7156832) en `D:\nudos\escenas\arbol`, sin tocarla. `todo.sh` los corre en orden, y cada paso puede ir solo:
+
+| Paso | Qué usa | Qué hace | Cuánto (calculado) |
+|---|---|---|---|
+| `todo.sh lotes` | un proceso | Prepara el árbol (cuadro 4110 de la previa del 1 dic) y la pata (5180 de la del 30 nov) con las piezas de `D:\nudos\cuadros`, sin motor, y hace las mallas de la A | 10 min |
+| `todo.sh mega` | un proceso, y Blender solo en el procesador (2 hilos) | Baja a 4K las fotos de los tres escaneados, les quita triángulos (el haya, de 2 a 0,4 millones; los palos, de 1 a 0,14 y 0,2) y los lleva al radio del motor | 10 min |
+| `todo.sh ensayo` | la tarjeta | Las ocho variantes en 960 × 540, para encontrar lo que no arma | 10 min por vuelta |
+| `todo.sh cuadros` | la tarjeta | Las ocho en 1920 × 1080 y 32 muestras | 10 min |
+| `todo.sh hojas` | un proceso | El color del video, las hojas con cada variante al lado de «hoy» y cuánto se lee el nudo en su caja | 1 min |
+
+**Las ocho variantes:** hoy; solo el tazón; solo la tierra sin velo; solo la corteza a su medida; las tres juntas, sin descargas; las tres con la foto de 16K; la A entera; y la B. La tierra sin velo son cuatro piezas (`esp0`, `gris`, `lejos10` y `relieve`) que se pueden dibujar sueltas, para saber cuál es la causa.
+
+**Cómo está hecho:** `dibujar.py` llama a `utileria.py` y cambia lo que devuelve (la malla, el material o la foto), así «hoy» es lo de hoy. La tierra se calibra con su plano de siempre y después se le cambia la malla: la luz no debería moverse. La luz sigue saliendo del HDRI de 4K, y el de 16K es solo lo que se ve.
+
+**Lo que no se puede mover, comprobado en numpy** (`comprobar.py` y `probar_b.py`, sin Blender; con los errores puestos a propósito del césped, falla):
+- El radio de los troncos (de 45 d para arriba), los palos y los postes nunca pasa del motor, en la A y en la B. Donde va la cuerda, la corteza se hunde en promedio 0,08 d (0,6 mm) y del 98 al 100 % de los pedazos de 1 cm tienen una cresta a menos de 1 mm. Las raíces salen hacia afuera solo por debajo de 45 d, donde no llega ninguna cuerda.
+- El suelo nunca pasa de z = 0, y es 0 debajo de los palos, las juntas, la lona y los pies; afuera baja hasta 3,5 d (2,8 cm).
+- El césped de la A: 4,1 millones de vértices y 2,3 de triángulos en la pata (unos 180 MB). Ninguna brizna tapa una junta desde ninguna de sus cámaras; 1,5 de cada diez mil vértices quedan metidos en un palo.
+- Las costuras de la corteza y de la madera no se ven en la malla: el salto en la vuelta es menor que entre vecinos.
+
+**Lo que no está comprobado:** nada del lado de Blender (los materiales, los nodos, la importación de las plantas), la vista final ni el tiempo. Los valores del césped (color, cuánto pesa la foto, largo) y del zócalo son de partida y se ajustan mirando.
+
+**El lente, corregido:** en las tomas cercanas no hay nada que abrir. A f/11 y 55 cm, lo que está 5 cm detrás del nudo ya se desenfoca 2 px de 4K, y el fondo, 24. Solo vale para las tomas de lejos (el comedor, la mesa y la repisa), y `abertura` la calcula para cada una.
+
+**Las ocho de Megascans,** abiertas en `D:\nudos\escenas\trabajo\megascans`, cada una en su carpeta y sin mover los zip: 317 MB el haya (2,0 millones de triángulos, 8K), 261 la vara (1,0), 291 el pino (1,0), 44 las hojas, 38 el kikuyo, 22 y 19 las matas, y 11 la foto de césped. De los pastos salen las matas pieza por pieza (78 verdes, 8 secas y 75 de kikuyo, de unos 250 triángulos), así cada una pasa por `limite` y `tapado`; de las hojas, 30 sueltas. El haya, más gruesa que nuestros troncos, va en pedazos en espejo, uno encima del otro: si se nota, se dice al mostrarla.
 
 ## Lo que se bajaría para la A
 
@@ -108,7 +135,7 @@ Poly Haven, CC0. Tamaños pedidos a su catálogo el 1 dic, en MB.
 
 **Bajado el 1 dic** con `D:\nudos\escenas\guiones\bajar.py`: los 21, 124 archivos y 1 560,5 MB, con el tamaño y el md5 de su catálogo comprobados uno por uno. La dirección de cada archivo, en `D:\nudos\escenas\descargas\descargas.json`.
 
-**Lo que falta pedir (9,27 MB, CC0, de los mismos recursos):** los mapas de opacidad, en PNG: `grass_medium_01_alpha_4k` 3,29 MB, `grass_medium_02_alpha_4k` 0,90, `celandine_01_alpha_4k` 1,39, `dandelion_01_alpha_2k` 0,30, `shrub_02_alpha_4k` 0,39, `shrub_04_alpha_4k` 0,21, `fern_02_alpha_4k` 0,47, `moss_01_alpha_4k` 0,31, `jacaranda_tree_leaves_alpha_2k` 1,25, `tree_small_02_leaves_alpha_2k` 0,64 e `island_tree_01_leaves_alpha_2k` 0,14. Sin ellos salen de la prueba `celandine_01`, `dandelion_01`, los dos `shrub`, `fern_02`, `tree_small_02` y parte de `grass_medium_01`.
+**Los 11 mapas de opacidad** (9,27 MB, CC0, de los mismos recursos), bajados el 1 dic con permiso de Gabriel («Sí, los 11») y comprobados igual (`bajar_alfas.py`): `grass_medium_01` y `_02`, `celandine_01`, `dandelion_01`, `shrub_02` y `_04`, `fern_02`, `moss_01`, `jacaranda_tree`, `tree_small_02` e `island_tree_01`. En total, 135 archivos y 1 569,8 MB.
 
 ## La lista corta de Megascans (la B)
 
