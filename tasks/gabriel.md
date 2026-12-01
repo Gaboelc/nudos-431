@@ -4,9 +4,9 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-1. **La previa de la eslinga de andamio,** video y reel: en `D:\nudos\previas\30-nov\eslinga-de-andamio`. ¿Se aprueba, o qué cambia?
-   - Recomendación: aprobarla si te gusta en movimiento, y corregir tres cosas que se ven: en el cierre del reel la eslinga queda detrás de la tabla, la mancha de luz no alcanza la tabla de 1 m en «Una sola eslinga» (1:52 a 2:04) y el suelo, que es el mismo del amarre. Mira también los 10,7 s sin voz de 1:41 a 1:52.
-   - Destraba: los pilotos en 4K.
+1. **Las dos correcciones de la eslinga,** que ya está aprobada: en el cierre del reel la eslinga queda detrás de la tabla, y en «Una sola eslinga» (1:52 a 2:04) la mancha de luz no alcanza la tabla de 1 m. ¿Se corrigen antes del 4K?
+   - Recomendación: sí. Son de la cámara y de la luz, no mueven la cuerda ni vuelven a atar, y el 4K se dibuja una sola vez. No hay decisión tuya sobre estas dos.
+   - Destraba: el 4K de la eslinga.
 
 Aparte, la previa del amarre espera a los ahorcados, uno encima del otro, y a que el suelo, la tierra removida y el pasto no se muevan ni parpadeen; con ella, el contraluz de la seguridad y el cierre, el título que tapa el amarre en el reel y la tarjeta «Correcto» del amarre flojo.
 
@@ -14,7 +14,7 @@ Aparte, la previa del amarre espera a los ahorcados, uno encima del otro, y a qu
 
 - La comparación del viento con libuipc, Newton y OpenSimplex (`tasks/t/viento.md`).
 - Probar con cuerda las once frases por confirmar de las tres tandas: la vuelta de cornamusa, el adujado, el puño de mono, la cabeza de turco, el simple, el ocho, el ocho doble, el as de guía español, el arnés de hombre, el rizo y la presilla de alondra (`tasks/t/practica.md`). No detienen nada todavía.
-- La previa del amarre y de la eslinga. La del as de guía, aprobada el 30 nov menos el firme al atar (2:10 a 2:26), que se corrige y la ves otra vez. Después, los tres en 4K y en vertical.
+- La previa del amarre otra vez, y el fragmento del as de guía (2:10 a 2:26) con el firme corregido. La de la eslinga, aprobada el 30 nov. Después, los tres en 4K y en vertical.
 
 ## Puede esperar
 

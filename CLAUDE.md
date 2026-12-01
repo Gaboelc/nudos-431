@@ -35,6 +35,7 @@ Desde la raíz, con `.venv/Scripts/python` (en un worktree, el de A:, desde la r
 - De los probadores se registran solo el rol y un código anónimo, nunca nombres.
 - Una URL con un QR impreso no cambia nunca (`publicados.txt`): `https://gaboelc.github.io/nudos-431/<slug>/`. Ni el usuario de GitHub ni el repositorio se renombran.
 - Antes de escribir código nuevo, busca con `grep` si ya existe algo que lo haga. Haz el cambio más chico que cumple la tarea entera, con sus pruebas.
+- Ponytail no se usa en este proyecto: ni el plugin, ni sus skills, ni su modo. Está apagado en `.claude/settings.json`.
 - Publicar, borrar y cada descarga nueva se le piden a Gabriel. Se publica solo con `scripts/publicar.sh`.
 
 ## Cómo se trabaja con sesiones
