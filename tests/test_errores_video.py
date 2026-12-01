@@ -794,6 +794,146 @@ def test_dos_cuadros_con_el_cuerpo_en_otro_lugar_no_comparten_render():
     assert len({"b", g(0.0), g(1.0), g(2.0)}) == 4 and g(1.0) == g(1.0)
 
 
+LUZ = {"centro": [-5.1, 1.8], "escala": 25.8, "az": -0.39, "extension": 17.8}       # la del estudio, en la eslinga
+
+
+def _lo_que_llega(luz: dict, P, N):
+    """Cuánta luz llega a cada punto de normal N con las tres del estudio (`aspecto.luces_estudio`, sin sombras),
+    sobre la que da en su centro."""
+    def total(P, N):
+        E = np.zeros(len(P))
+        s, az = luz["escala"], luz["az"]
+        for phi, elev, dist, irr, tx, ty in LUCES:
+            phi, elev = np.radians(phi), np.radians(elev)
+            d = np.array([np.sin(az + phi) * np.cos(elev), -np.cos(az + phi) * np.cos(elev), np.sin(elev)])
+            pos, u = np.array([*luz["centro"], 1.0]) + d * dist * s, np.cross(-d, [0.0, 0.0, 1.0])
+            u /= np.linalg.norm(u)
+            v = np.cross(u, -d)
+            for a in (-0.4, -0.2, 0.0, 0.2, 0.4):
+                for b in (-0.4, -0.2, 0.0, 0.2, 0.4):
+                    w = pos + a * tx * s * u + b * ty * s * v - P
+                    r = np.linalg.norm(w, axis=1)
+                    E += irr * (dist * s) ** 2 * np.maximum(w @ d, 0) * np.maximum((w * N).sum(1), 0) / r ** 4 / 25
+        return E
+    arriba = np.array([[0.0, 0.0, 1.0]])
+    return total(np.asarray(P, float), np.asarray(N, float)) / total(np.array([[*luz["centro"], 1.0]]), arriba)[0]
+
+
+# phi, elevación, distancia, irradiancia y los dos lados de cada una, en escalas.
+LUCES = ((-118, 40, 4.2, 3.4, 2.6, 1.6), (165, 24, 3.2, 2.2, 0.6, 0.6), (65, 28, 3.8, 0.55, 2.4, 2.4))
+
+
+def test_las_luces_de_esta_prueba_son_las_del_estudio():
+    codigo = (AR.Path(AR.__file__).parents[1] / "render/blender/aspecto.py").read_text(encoding="utf-8")
+    codigo = codigo[codigo.index("def luces_estudio("):codigo.index("def mundo_campamento(")]
+    for phi, elev, dist, irr, tx, ty in LUCES:
+        for trozo in (f"direccion(az, math.radians({phi}), math.radians({elev})), {dist} * s, {irr} * k,", f"{tx} * s, {ty} * s,"):
+            assert trozo in codigo, trozo
+
+
+def _otro_con_tabla():
+    """Un plano de otro error con la tabla de 1 m, y sus cuadros: como en el motor, la punta sube 64 d y la otra,
+    apoyada, se corre 16 hacia ella."""
+    cuadros = []
+    for u in np.linspace(0.0, 1.0, 20):
+        a = np.radians(30.8 * u)
+        M = np.eye(4)
+        M[:3, :3] = [[np.cos(a), 0.0, -np.sin(a)], [0.0, 1.0, 0.0], [np.sin(a), 0.0, np.cos(a)]]
+        M[:3, 3] = np.array([-125.0 + 16.0 * u, 0.0, 4.0]) - M[:3, :3] @ [-125.0, 0.0, 4.0]
+        cuadros.append(V.Cuadro(_cuerda(), 1, "usar", None, cuerpos={"tablon": M}))
+    plano = MO.Plano("errores", "estudio", "anima", 0, len(cuadros), utileria=CV.mallas(cargar(ESLINGA)), cuerpos=True, clave="otro-1")
+    return plano, cuadros
+
+
+def test_la_luz_de_una_sola_eslinga_alcanza_la_tabla_entera():
+    """Gabriel, 30 nov: la mancha no llegaba a la tabla de 1 m. Es la misma luz, del mismo lado, abierta."""
+    plano, cuadros = _otro_con_tabla()
+    luz = AR._luz(cargar(ESLINGA), {"estudio": {"luz": LUZ}}, plano, cuadros)
+    assert {k: luz[k] for k in ("centro", "az", "extension")} == {k: LUZ[k] for k in ("centro", "az", "extension")}
+    assert luz["escala"] > LUZ["escala"]
+    largo = np.column_stack([np.linspace(0.0, -125.0, 11), np.zeros(11), np.full(11, 4.0), np.ones(11)])
+    antes, ahora = [], []
+    for c in cuadros:
+        M = c.cuerpos["tablon"]
+        P, N = (largo @ M.T)[:, :3], np.tile(M[:3, 2], (11, 1))
+        antes.append(_lo_que_llega(LUZ, P, N))
+        ahora.append(_lo_que_llega(luz, P, N))
+    assert np.min(antes) < 0.3 and np.min(ahora) > 0.65
+    # Donde la luz ya llegaba bien, cambia poco: no se quema ni se apaga.
+    assert np.max(ahora) < 1.25 and np.abs(np.array(ahora) - antes)[:, :3].max() < 0.4
+
+
+def test_los_demas_planos_llevan_la_luz_de_su_escena():
+    plano, cuadros = _otro_con_tabla()
+    spec, escenas = cargar(ESLINGA), {"estudio": {"luz": LUZ}}
+    for clave in ("mal", "bien", "error", "correcto", ""):
+        assert AR._luz(spec, escenas, replace(plano, clave=clave), cuadros) is None
+    assert AR._luz(spec, escenas, replace(plano, cuerpos=False), cuadros) is None
+    # Si ya la alcanza, también.
+    assert AR._luz(spec, {"estudio": {"luz": {**LUZ, "escala": 90.0}}}, plano, cuadros) is None
+    # No toca la de la escena.
+    AR._luz(spec, escenas, plano, cuadros)
+    assert escenas == {"estudio": {"luz": LUZ}} and LUZ["escala"] == 25.8
+
+
+def _montaje_de_dos(monkeypatch):
+    """«Bien» y «otro-1», seguidos y con la misma tabla, y un plano quieto al final que no es de cuerpos."""
+    plano, cuadros = _otro_con_tabla()
+    n = len(cuadros)
+    for c in cuadros:
+        c.escena, c.camara = "estudio", V.toma(_cuerda(), 0.7, 0.0, 16 / 9)
+    planos = [replace(plano, clave="bien"), replace(plano, desde=n, hasta=2 * n),
+              MO.Plano("pasos", "estudio", "pasos", 2 * n, 3 * n)]
+    sueltos = [replace(c, cuerpos=None) for c in cuadros]
+    mo = SimpleNamespace(formato="previa", planos=planos, cuadros=[*cuadros, *cuadros, *sueltos], quietos={}, h=0.2)
+    info = {"estudio": {"luz": LUZ, "base": "b"}}
+    monkeypatch.setattr(AR, "info_escena", lambda *a: dict(info["estudio"]))
+    monkeypatch.setattr("nudos.aspecto.focos", lambda lista, fps: [1.0] * len(lista))
+    return SimpleNamespace(spec=cargar(ESLINGA)), mo, info, n
+
+
+def test_la_luz_abierta_cambia_la_clave_de_su_plano_y_de_ninguno_mas(monkeypatch):
+    modelo, mo, _, n = _montaje_de_dos(monkeypatch)
+    con, _, escenas = AR.rutas(modelo, mo, [], AR.Path("x"))
+    # La de los demás es la de siempre: la base de su plano, sin nada de la luz.
+    for k in (0, 2):
+        i = mo.planos[k].desde
+        c, lista = mo.cuadros[i], mo.cuadros[i:i + n]
+        base = AR._base_cuadro(AR._base_plano(escenas, mo.planos[k]), c)
+        assert con[i].stem == "r-" + V._clave(c, mo.h, False, "previa", base, 1.0, V.velocidad_vista(lista, 0, 30, mo.h))
+    monkeypatch.setattr(AR, "_luz", lambda *a: None)
+    sin, _, _ = AR.rutas(modelo, mo, [], AR.Path("x"))
+    assert con[:n] == sin[:n] and con[2 * n:] == sin[2 * n:]
+    assert not set(con[n:2 * n]) & set(sin[n:2 * n])
+    # Sin la luz, los dos planos, que aquí son iguales, comparten sus renders; con ella, no.
+    assert sin[:n] == sin[n:2 * n] and not set(con[:n]) & set(con[n:2 * n])
+    # Y otra escala es otra clave.
+    monkeypatch.undo()
+    modelo, mo, _, n = _montaje_de_dos(monkeypatch)
+    monkeypatch.setattr(AR, "ALCANCE_LUZ", 2.0)
+    assert not set(AR.rutas(modelo, mo, [], AR.Path("x"))[0][n:2 * n]) & set(con[n:2 * n])
+
+
+def test_cada_plano_se_dibuja_con_su_luz(monkeypatch):
+    modelo, mo, info, n = _montaje_de_dos(monkeypatch)
+    rr, quietos, escenas = AR.rutas(modelo, mo, [], AR.Path("x"))
+    dados = []
+    monkeypatch.setattr(AR, "cuantos_blender", lambda *a: 1)
+    monkeypatch.setattr(AR, "blender", lambda pend, i, *a: dados.append(([p[0] for p in pend], i["luz"])))
+    monkeypatch.setattr(AR, "_dibujar_practica", lambda *a: None)
+    modelo.spec = replace(modelo.spec)
+    AR._dibujar_lo_que_falta(modelo, mo, [], rr, quietos, escenas, set(rr), lambda *_: None, {"error": None})
+    assert [luz["escala"] for _, luz in dados][0] == LUZ["escala"] == dados[2][1]["escala"]
+    assert dados[1][1] == AR._luz(modelo.spec, escenas, mo.planos[1], mo.cuadros[n:2 * n]) and dados[1][1]["escala"] > 40
+    assert [set(r) for r, _ in dados] == [set(rr[:n]), set(rr[n:2 * n]), set(rr[2 * n:])]
+    assert escenas["estudio"]["luz"] == LUZ
+    # Dos planos seguidos con la misma luz siguen yendo en un solo lote.
+    monkeypatch.setattr(AR, "_luz", lambda *a: None)
+    dados.clear()
+    AR._dibujar_lo_que_falta(modelo, mo, [], rr, quietos, escenas, set(rr), lambda *_: None, {"error": None})
+    assert len(dados) == 2
+
+
 def test_el_cuadro_que_se_manda_a_blender_lleva_sus_cuerpos(monkeypatch, tmp_path):
     """Lo que recibe Blender y quien prepara las mallas: la matriz de cada cuerpo en cada cuadro."""
     import io
