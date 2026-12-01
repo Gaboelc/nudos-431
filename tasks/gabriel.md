@@ -4,9 +4,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-1. **La sombra del anillo:** en sus tres imágenes de la ficha llega hasta el borde del cuadro. ¿Se deja así o se aleja un poco el encuadre?
-   - Recomendación: dejarla. No estorba para atarlo, y alejar el encuadre achica el anillo. No hay decisión tuya sobre esto.
-   - Destraba: cerrar la ficha.
+Nada por ahora.
 
 Aparte, la previa del amarre espera a los ahorcados, uno encima del otro, y a que el suelo, la tierra removida y el pasto no se muevan ni parpadeen.
 
