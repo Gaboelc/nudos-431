@@ -2,7 +2,7 @@
 
 Gabriel, 1 dic: «Estaba revisando las escenas, y no me gusta como se ve el suelo, cesped, arboles y postes, se siguen viendo muy planos, parecen como si fueran del GTA San Andreas. Me gustaría conseguir texturas modelos mejores».
 
-**Estado:** aprobada la prueba con las dos versiones. Gabriel, 1 dic: «Las dos». La hace «Pruebas de librerías», en `claude/escenas`; desde aquí, este archivo lo edita esa sesión. El diagnóstico y la propuesta son de la gestora, leídos en el código y en las previas, sin medir en Blender. Lo de Poly Haven y las ocho de Megascans están bajados, y los dos primeros cuadros, dibujados en sus ocho variantes («Los dos primeros cuadros»). Espera lo que elija Gabriel antes de seguir con los seis cuadros y los clips.
+**Estado:** aprobada la prueba con las dos versiones. Gabriel, 1 dic: «Las dos». La hace «Pruebas de librerías», en `claude/escenas`; desde aquí, este archivo lo edita esa sesión. El diagnóstico y la propuesta son de la gestora, leídos en el código y en las previas, sin medir en Blender. Lo de Poly Haven y las ocho de Megascans están bajados, y los dos primeros cuadros, dibujados en sus ocho variantes («Los dos primeros cuadros»). Gabriel, 1 dic, en esta sesión: «En el arbol me gustó el A, en la pata me gustó la A con los palos de la B». Como en el árbol las dos son iguales, sigue una sola versión: **la A con los palos de Megascans** (`A-palos`). Siguen los demás cuadros y los clips, en «hoy» y en la elegida, cuando haya ventana («Lo que sigue»).
 
 ## Por qué se ve plano
 
@@ -163,6 +163,14 @@ La 4 da lo mismo que hoy. En la A, dos arbustos quedan detrás de la cuerda del 
 **Errores corregidos al correr:** `tapado` recibe un solo margen (se le pasaba uno por mata); `tasklist` no responde en UTF-8 y `correr.py` no arrancaba; el corrimiento de la corteza no llegaba al material; y el suelo, al empezar a hundirse a 1 d, dejaba de ser 0 debajo de lo que se apoya (lo encontró `comprobar.py`; quedó en 1,5 a 9 d).
 
 **Decisiones de Gabriel que la A reabre, y hay que decírselo:** la corteza del poste (el poste lleva `bark_willow_02`) y la tierra removida (el pie del poste lleva la foto del lugar), que dejó afuera el 30; y «ningún café» en los palos (28): los costados siguen en su gris, pero las puntas aserradas son claras y amarillentas. Las piedras no están en ninguna. Las tres se pueden quitar sin tocar lo demás.
+
+### Lo que sigue
+
+Listo y sin correr (`todo.sh`): `lotes2` y `mega2` (un proceso, y Blender solo en el procesador), `seis` (el comedor, la mesa y la repisa, y de nuevo el árbol y la pata, en 1080 y 4K) y `clips` (4 s a 30 cuadros por segundo del árbol, la pata y la repisa: 720 cuadros). Cambia dos cosas: las 31 tablas de la mesa usan una versión liviana de los palos (de 180 a unos 20 mil triángulos cada una), y los arbustos del árbol salen de detrás de la cuerda. El cierre queda para después: es otro lugar (`campamento`) y ahí solo cambiaba el fondo, que está desenfocado.
+
+`escenas-reabre.jpg` muestra lo que reabre decisiones (el poste y su pie, la punta y la grieta): se lo pregunté a Gabriel.
+
+**Si entra al proyecto,** los palos de Megascans no van a git ni se bajan solos: cada computadora los necesita en `recursos/`, bajados por Gabriel con su cuenta. Los términos completos de Fab siguen sin leer, y hay que leerlos antes de publicar un video con ellos.
 
 **Falta:** el parpadeo del césped y de las hojas en movimiento (los clips), los otros cuatro cuadros y el de Cycles.
 
