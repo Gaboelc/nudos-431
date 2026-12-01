@@ -535,7 +535,7 @@ def test_en_la_practica_va_con_su_exposicion(blender, tmp_path, monkeypatch):
 
 
 def test_la_calibracion_de_la_tierra_apaga_la_exposicion_y_la_devuelve(blender, tmp_path):
-    escena, ob, en = MagicMock(), MagicMock(), []
+    escena, en = MagicMock(), []
     escena.view_settings.exposure = 0.75
     escena.view_settings.view_transform = "AgX"
 
@@ -546,8 +546,7 @@ def test_la_calibracion_de_la_tierra_apaga_la_exposicion_y_la_devuelve(blender, 
     img = blender.bpy.data.images.load.return_value
     img.size = (48, 27)
     img.pixels.foreach_get = lambda px: px.fill(0.5)
-    ob.data.materials = [object()]
     blender.principled = lambda nombre: (MagicMock(), MagicMock(), MagicMock())
-    medio = blender.calibrar(escena, ob, (1.0, 0.0), str(tmp_path))
+    medio = blender.calibrar(escena, (1.0, 0.0), str(tmp_path))
     assert np.allclose(medio, 0.5) and en == [(0.0, "Standard")]
     assert escena.view_settings.exposure == 0.75 and escena.view_settings.view_transform == "AgX"

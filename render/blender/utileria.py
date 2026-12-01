@@ -708,7 +708,8 @@ def altura(clave, lado=2048):
         px = np.empty(w * h * img.channels, np.float32)
         img.pixels.foreach_get(px)
         S.alturas[clave] = formas.altura(px.reshape(h, w, img.channels)[::-1, :, 0], lado)
-        img.buffers_free()
+        if not img.users:            # ningún material la usa: no se queda en la memoria
+            bpy.data.images.remove(img)
     return S.alturas[clave]
 
 

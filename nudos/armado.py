@@ -56,11 +56,12 @@ GUARDA = ("previa", "previa-vertical")   # los formatos cuyos cuadros se guardan
 TANDA = 8                 # cuadros seguidos que prepara cada tarea, y los que le tocan a cada Blender
 ADELANTE_PRACTICA = 48    # los que se preparan sin dibujar, como mucho, por Blender: con la tanda en curso, unos 4 GB
 # Varios Blender a la vez (NUDOS_BLENDERS dice cuántos, y con 1 va uno solo). Dos sirven donde la tarjeta espera al
-# procesador: en «En la práctica» (en 4K, 1,47 s por cuadro contra 1,67) y en la previa (en el estudio, 0,23 contra 0,28).
-# En 4K y en el reel, el estudio y la mesa ocupan la tarjeta con uno, y dos tardan lo mismo. Medido el 30 nov.
-CUADRO_CHICO = 960 * 540  # px: hasta aquí, dos también en el estudio y la mesa
+# procesador: en la previa del estudio y la mesa (0,23 s por cuadro contra 0,28). En 4K y en el reel la ocupan con uno, y dos
+# tardan lo mismo. Medido el 30 nov. «En la práctica» va siempre con uno: con las escenas del 1 dic ocupa 6,6 GB de la
+# tarjeta en 4K y compromete 16,5 de la memoria, y dos no caben en ninguna de las dos.
+CUADRO_CHICO = 960 * 540  # px: hasta aquí, dos
 MINIMO_DOS = 64           # cuadros: con menos, abrir otro Blender tarda más que lo que ahorra
-MEMORIA = (4500, 3000)    # MB libres de la tarjeta que pide cada uno: en lo grande (usó 3 850) y en la previa (2 400)
+MEMORIA = 3000            # MB libres de la tarjeta que pide cada uno (usó 2 400)
 
 
 class ArmadoError(RuntimeError):
@@ -361,10 +362,9 @@ def cuantos_blender(practica: bool, tam, n: int) -> int:
         if not pedido.isdigit() or int(pedido) < 1:
             raise ArmadoError(f"NUDOS_BLENDERS tiene que ser un número entero, no «{pedido}».")
         return int(pedido)
-    chico = tam[0] * tam[1] <= CUADRO_CHICO
-    if n < MINIMO_DOS or not (practica or chico):
+    if practica or n < MINIMO_DOS or tam[0] * tam[1] > CUADRO_CHICO:
         return 1
-    return 2 if _memoria_libre() >= 2 * MEMORIA[chico] else 1
+    return 2 if _memoria_libre() >= 2 * MEMORIA else 1
 
 
 def _lote(info: dict, tam, fps: int, muestras, trabajos: list, ruta: Path, escena: Path) -> Path:
@@ -428,15 +428,17 @@ def blender(pendientes: list, info: dict, tam, fps: int, muestras, h: float, dos
 # «En la práctica»: el lugar de la utilería (T22c) con los cuadros del motor (T21e)
 # --------------------------------------------------------------------------
 CODIGO_PRACTICA = ("render/blender/utileria.py", "render/blender/seguidos.py", "render/blender/aspecto.py",
-                   "render/blender/escena.py", "nudos/utileria.py", "nudos/pasto.py", "nudos/blender.py",
+                   "render/blender/escena.py", "nudos/utileria.py", "nudos/pasto.py", "nudos/escenas.py", "nudos/blender.py",
                    "nudos/trenza.py", "nudos/aspecto.py")
+MUESTRAS_PREVIA = 64      # las de «En la práctica» en la previa y su reel (Gabriel, 1 dic)
 
 
-def _muestras_practica() -> int:
-    """Las de «En la práctica», también en las previas: las del 4K. El pasto es más fino que un píxel, y con las 16 de las
-    previas Gabriel veía parpadear lo que en el video no parpadea (30 nov)."""
+def _muestras_practica(formato: str) -> int:
+    """Las de «En la práctica»: las del motor del video y, en las previas, MUESTRAS_PREVIA. El césped es más fino que un
+    píxel de la previa, y con las 16 de los demás capítulos Gabriel veía parpadear lo que en el video no parpadea (30 nov).
+    Con las 32 del video, la pata pasa del límite (2,0 de 255 contra 1,7), y con 64 queda en 1,3."""
     from .aspecto import MOTOR_VIDEO, motor_y_muestras
-    return motor_y_muestras(MOTOR_VIDEO)[1]
+    return MUESTRAS_PREVIA if formato.startswith("previa") else motor_y_muestras(MOTOR_VIDEO)[1]
 
 
 def _base_practica(mo) -> str:
@@ -444,7 +446,7 @@ def _base_practica(mo) -> str:
     la huella de los cuadros del motor (`video.practica`)."""
     from .video import FORMATOS, _codigo, _huella
     F = FORMATOS[mo.formato]
-    return _huella("practica", _codigo(*CODIGO_PRACTICA), mo.formato, F["tam"], _muestras_practica(),
+    return _huella("practica", _codigo(*CODIGO_PRACTICA), mo.formato, F["tam"], _muestras_practica(mo.formato),
                    (mo.practica or {}).get("huella"))
 
 
@@ -513,7 +515,7 @@ def _dibujar_practica(modelo, mo, rr, falta, aviso=print) -> None:
     # Sin cuadros, lo que no cambia entre ellos: la lona.
     datos["cuadros"] = U.preparar_cuadros(l, mo.practica, [], trabajo / "cuadros")
     motor, _ = motor_y_muestras(MOTOR_VIDEO)
-    ajustes = {**AJUSTES_MOTOR[motor], "muestras": _muestras_practica()}
+    ajustes = {**AJUSTES_MOTOR[motor], "muestras": _muestras_practica(mo.formato)}
     with ProcessPoolExecutor(_procesos(), mp_context=_Contexto(), initializer=_iniciar_practica,
                              initargs=(mo.practica, l.clave)) as pool:
         def abrir(parte, nombre, grupo):
