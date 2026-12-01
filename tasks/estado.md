@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 30 nov de 2026, 20:45. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 30 nov de 2026, 20:46. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Todo lo de los pilotos está en `main` desde el 30 nov: los errores y sus fallas, «En la práctica» con más presencia, el viento y su sonido, la cocina, el color, la luz y el pasto. Las piezas del motor y la voz están completas; falta la previa de los tres.
 
@@ -27,7 +27,7 @@ Es una estimación de la gestora por el trabajo que pide cada parte, no una medi
 |---|---|---|---|---|
 | El as de guía de principio a fin, los pilotos, el paso de IA y la operación | 1 a 3 | 14 | 100 | Cerradas |
 | Los 36 nudos modelados, con el filtro 1 y en el sitio | 4 | 16 | 100 | 36 de 36 |
-| El anillo de la cabeza de turco (T8) | 4 | 2 | 85 | La ficha con Blender, lista; faltan el filtro 1 y entrar a `main` |
+| El anillo de la cabeza de turco (T8) | 4 | 2 | 95 | El filtro 1, aprobado; falta entrar a `main` y al sitio, después de los pilotos en 4K |
 | Las fichas en Blender, el motor, el aspecto, el sonido y el visor | 5 | 14 | 100 | T14 a T18, T20, T23 y T24 |
 | El motor al atar, con el largo fijo | 5 | 6 | 100 | T21a a T21d |
 | Los tres pilotos: errores, fallas, «En la práctica», viento, lugares y color | 5 | 10 | 100 | En `main`, con las piezas y la voz, aprobadas |
@@ -61,7 +61,7 @@ T21e, el amarre flojo, «más presencia», el viento, el color y el campamento e
 | La utilería: la repisa, la mesa y el viento | `tasks/t/t22c.md` | En `main` | La previa |
 | Las mejoras aprobadas (3, 4, 5, 6, 9, 13, 15, 16, 19, 20 y 21) | `tasks/t/librerias.md` | La 19 se mide ahora; las demás, en su momento | Nada. Todo bajado. La 9, la 15 y la 16, después de los pilotos en 4K |
 | Los 36 a la vez | `tasks/t/t19.md` | — | Espera a los pilotos en 4K |
-| La cabeza de turco: el anillo (T8) | `tasks/t/t8.md` | Se programa desde el 30 nov, en su worktree | Entra a `main` después de los pilotos en 4K, con la 15 y la 16, porque mueve la huella del atado. El filtro 1 del anillo |
+| La cabeza de turco: el anillo (T8) | `tasks/t/t8.md` | Programado, con la ficha y el filtro 1 aprobado, en `claude/t8-anillo-0fda7b` | Entra a `main` después de los pilotos en 4K, con la 15 y la 16, porque mueve la huella del atado. Faltan `referencia` y la suite |
 | El libro | `tasks/t/fase-6.md` | — | Espera a la fase 5 |
 
 ## Las sesiones vivas
@@ -74,15 +74,14 @@ Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la v
 | Pruebas de librerías | Programa la tierra en pedazos y las previas de «En la práctica» a 32 muestras («Sí, los dos») | Liviana | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
 | El viento en el motor | Entregó el firme en una sola curva, la A (8c5bbbd) | Quieta | local_2c11faa2-a1b5-4667-94e6-8d0828f0c815 |
 | T21e: la repisa, el error de la eslinga y los cuerpos | Programa los ahorcados uno encima del otro y mide las dos fallas. Después, los núcleos rápidos | En el procesador | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
-| T8: el anillo de la cabeza de turco | Entregó la ficha con Blender (519c634); espera el filtro 1 | Quieta | local_c2de7ba4-81be-4f9d-9e5c-13ca39d8efab |
+| T8: el anillo de la cabeza de turco | El filtro 1, aprobado: lo registra | Liviana | local_c2de7ba4-81be-4f9d-9e5c-13ca39d8efab |
 
 La gestora: la que abrió Gabriel el 29 nov, 22:30.
 
 ## La fila de Gabriel (los primeros)
 
-1. El filtro 1 del anillo de la cabeza de turco, con cordón y pañoleta.
-2. Un texto de su voz en «En la práctica».
-3. La sombra del anillo en la ficha.
+1. Un texto de la voz de la cabeza de turco, en «En la práctica».
+2. La sombra del anillo en la ficha.
 
 Cuando estén: la previa de los tres pilotos y la comparación con las tres librerías. La fila entera está en `tasks/gabriel.md`.
 
