@@ -4,7 +4,12 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-Nada por ahora.
+1. **Los 11 mapas de opacidad de las plantas y los árboles** (Poly Haven, CC0, 9,27 MB; la lista, en `tasks/t/escenas.md`): los modelos bajados no los traen. ¿Se bajan?
+   - Recomendación: sí. Son de los mismos recursos que aprobaste con «Las dos» (1 dic); sin ellos salen de la prueba seis plantas y árboles.
+   - Destraba: los primeros cuadros de la A completos.
+2. **Megascans, con tu cuenta de Epic:** las ocho primeras de la lista de `tasks/t/escenas.md` (unos 900 MB, gratis, licencia estándar), en glTF y en 4K o «High», a `D:\nudos\escenas\descargas\megascans`, sin descomprimir.
+   - Recomendación: con esas ocho se ve si vale la pena; las otras seis, solo si la B gana.
+   - Destraba: la versión B.
 
 Aparte, la previa del amarre espera a los ahorcados, uno encima del otro, y a que el suelo, la tierra removida y el pasto no se muevan ni parpadeen.
 

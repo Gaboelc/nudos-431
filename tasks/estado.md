@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 1 dic de 2026, 2:51. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 1 dic de 2026, 3:10. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Todo lo de los pilotos está en `main` desde el 30 nov: los errores y sus fallas, «En la práctica» con más presencia, el viento y su sonido, la cocina, el color, la luz y el pasto. Las piezas del motor y la voz están completas; falta la previa de los tres.
 
@@ -57,7 +57,7 @@ T21e, el amarre flojo, «más presencia», el viento, el color y el campamento e
 | «En la práctica» con más presencia | `tasks/t/practica.md` | En `main`. Los 20 cuadros, los 3 clips y las 19 voces, aprobados | La previa |
 | El viento en el motor | `tasks/t/viento.md` | En `main`, con su sonido y el firme en una sola curva (la A), aprobado en el as de guía | La comparación con las tres librerías, sola en la máquina |
 | El color del video, el ambiente, el campamento aclarado, el pasto, la tabla y el suelo | `tasks/t/librerias.md`, `tasks/t/campamento.md` | En `main`, con la tierra en pedazos y las previas a 32 muestras | Dibujar otra vez «En la práctica» de los tres, y mirar la luz en el primer cuadro |
-| Las escenas del campamento, más reales | `tasks/t/escenas.md` | Aprobada la prueba con las dos versiones («Las dos», 1 dic) | Bajar lo de Poly Haven, la lista de Megascans y los cuadros, cuando haya tarjeta. El 4K espera |
+| Las escenas del campamento, más reales | `tasks/t/escenas.md` | Lo de Poly Haven, bajado y comprobado (124 archivos, 1 560,5 MB); la lista de Megascans y el plan, en `claude/escenas` (801db79). El fondo en tazón endereza los troncos, que hoy se ven acostados | Los 11 mapas, la tarjeta para los dos primeros cuadros de la A, y Megascans para la B |
 | El video completo: los errores con sus cuerpos | `tasks/t/t22b.md` (punto 2) | En `main` | La previa |
 | La utilería: la repisa, la mesa y el viento | `tasks/t/t22c.md` | En `main` | La previa |
 | Las mejoras aprobadas (3, 4, 5, 6, 9, 13, 15, 16, 19, 20 y 21) | `tasks/t/librerias.md` | La 19 se mide ahora; las demás, en su momento | Nada. Todo bajado. La 9, la 15 y la 16, después de los pilotos en 4K |
@@ -67,21 +67,22 @@ T21e, el amarre flojo, «más presencia», el viento, el color y el campamento e
 
 ## Las sesiones vivas
 
-Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la vez; la suite, el 4K y la que use las dos cosas van solas (`docs/decisiones.md`). **La cola:** el sellado de las piezas y las nuevas del amarre (corren), y después las previas del amarre y de la eslinga, cada una sola. La prueba de las escenas baja y prepara mientras tanto, sin tarjeta, y dibuja después de las previas. El 4K de los pilotos espera las escenas. Los programas de Gabriel van primero.
+Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la vez; la suite, el 4K y la que use las dos cosas van solas (`docs/decisiones.md`). **La cola:** las previas del amarre y de la eslinga, cada una sola. Después, los dos primeros cuadros de la prueba de las escenas (una hora de tarjeta, calculada). El 4K de los pilotos espera las escenas. Los programas de Gabriel van primero.
 
 | Sesión | Qué hace | Tipo | Id |
 |---|---|---|---|
-| «En la práctica» con más presencia | La previa del as de guía, aprobada. Tiene preparadas, sin lanzar, las del amarre y la eslinga: esperan el commit | Quieta | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
-| Pruebas de librerías | El suelo, programado (`claude/suelo`, 61043fb) | Quieta | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
+| «En la práctica» con más presencia | Las previas del amarre y de la eslinga, sobre b8300e3 | Sola en la máquina | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
+| Pruebas de librerías | La prueba de las escenas: escribe los guiones (`claude/escenas`, 801db79) | Sin tarjeta hasta que pasen las previas | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
 | El viento en el motor | Entregó el firme en una sola curva, la A (8c5bbbd) | Quieta | local_2c11faa2-a1b5-4667-94e6-8d0828f0c815 |
-| T21e: la repisa, el error de la eslinga y los cuerpos | Los 36 modelos con los ahorcados, en el caché, sin fallas. Las piezas nuevas pasan en seco, también con las correcciones del amarre (`claude/ahorcados`, 2a74c4e) | Quieta | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
+| T21e: la repisa, el error de la eslinga y los cuerpos | Los ahorcados, en `main`, sellados y con las piezas puestas | Quieta | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
 | T8: el anillo de la cabeza de turco | El filtro 1, registrado (651581d). La rama espera a los pilotos en 4K | Quieta | local_c2de7ba4-81be-4f9d-9e5c-13ca39d8efab |
 
 La gestora: la que abrió Gabriel el 29 nov, 22:30.
 
 ## La fila de Gabriel (los primeros)
 
-Nada por ahora.
+1. Los 11 mapas de opacidad de Poly Haven (9,27 MB): ¿se bajan?
+2. Megascans: bajar las ocho primeras con su cuenta de Epic.
 
 Cuando estén: la previa de los tres pilotos y la comparación con las tres librerías. La fila entera está en `tasks/gabriel.md`.
 
