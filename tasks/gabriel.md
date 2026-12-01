@@ -4,9 +4,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-1. **La tarjeta para la previa del as de guía:** tu VideoFrames arranca y para, y con los dos a la vez alguno se queda sin memoria. ¿Lo detienes unos 40 minutos, o la previa espera a que termine?
-   - Recomendación: que espere, si lo tuyo termina esta noche; T21e sigue en el procesador mientras tanto. No hay decisión tuya sobre repartir la tarjeta con tus otros proyectos.
-   - Destraba: ver el as de guía con el firme y el suelo nuevos.
+Nada por ahora.
 
 Aparte, la previa del amarre espera a los ahorcados, uno encima del otro, y a que el suelo, la tierra removida y el pasto no se muevan ni parpadeen.
 
