@@ -29,8 +29,8 @@ materiales: >-
   Un cordón de 3 a 4 mm de grosor y alrededor de 1 m de largo.
 verificacion:
   - Todo el nudo va doble, con las dos cuerdas juntas y sin cruzarse entre ellas.
-  - Si recorres cualquier cuerda, pasa una vez por encima y la siguiente por debajo, siempre alternando.
-  - Tiene cuatro senos por fuera y cuatro por dentro, parecidos entre sí.
+  - Si recorres cualquier cuerda, pasa por encima de un par y por debajo del siguiente, siempre alternando.
+  - Tiene cuatro senos en cada borde, parecidos entre sí.
 precauciones:
   - Si queda flojo, se corre solo. Ajústalo otra vez siguiendo la cuerda.
   - Si sellas las puntas con fuego, ten cuidado. El nylon derretido quema.
@@ -53,11 +53,11 @@ video:
   verificacion:
     - voz: Para revisarla, mira que todo el nudo vaya doble, con las dos cuerdas juntas y sin cruzarse.
       etiqueta: Todo va doble
-    - voz: Recorre cualquier cuerda. Pasa una vez por encima y la siguiente por debajo, siempre alternando.
+    - voz: Recorre cualquier cuerda. Pasa por encima de un par y por debajo del siguiente, siempre alternando.
       mira: teje
       etiqueta: Siempre alternando
-    - voz: Y cuenta los senos. Tiene cuatro por fuera y cuatro por dentro, parecidos entre sí.
-      etiqueta: Cuatro senos afuera y adentro
+    - voz: Y cuenta los senos. Tiene cuatro en cada borde, parecidos entre sí.
+      etiqueta: Cuatro senos en cada borde
   aplicacion:
     escena: anillo-de-panoleta
     titulo: El anillo de la pañoleta
