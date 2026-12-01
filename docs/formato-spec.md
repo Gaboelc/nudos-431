@@ -1,6 +1,6 @@
 # Formato de especificación de nudo (v2)
 
-Cada nudo es un archivo `specs/<slug>.yaml`. Es la fuente de verdad: los modelos 3D, las imágenes y la ficha se generan desde aquí. Esta es la versión 2 del formato. Cómo puede cambiar desde aquí, y qué parte es todavía provisional, está al final, en «Versiones».
+Cada nudo es un archivo `specs/<slug>.yaml`. Es la fuente de verdad: los modelos 3D, las imágenes y la ficha se generan desde aquí. Esta es la versión 2 del formato. Cómo puede cambiar desde aquí, está al final, en «Versiones».
 
 Los ejemplos son los nudos publicados: `specs/as-de-guia.yaml`, el más completo, con una cuerda sobre la mesa; `specs/ballestrinque.yaml`, sobre un poste; `specs/vuelta-de-escota.yaml`, con dos cuerdas, y `specs/amarre-cuadrado.yaml`, con una plantilla.
 
@@ -59,11 +59,11 @@ Los índices se cuentan sobre el segmento tal como está definido. Dos puntos se
 
 ## Anfitrión
 
-Algunos nudos se atan alrededor de un objeto rígido. Por ahora son el poste, la cruz de los amarres, los palos paralelos, el tubo de la cabeza de turco, el cabo del refuerzo de cabo, el destorcedor, la estaca, el tablón, la cornamusa y el barril; los demás (argolla, cuerda anfitriona) se agregan con el primer nudo que los necesite.
+Algunos nudos se atan alrededor de un objeto rígido. Por ahora son el poste, la cruz de los amarres, los palos paralelos, el cabo del refuerzo de cabo, el destorcedor, la estaca, el tablón, la cornamusa y el barril; los demás (argolla, cuerda anfitriona) se agregan con el primer nudo que los necesite.
 
 | Campo | Qué es |
 |---|---|
-| `tipo` | `poste`, `cruz`, `palos`, `tubo`, `cabo`, `destorcedor`, `estaca`, `tablon`, `cornamusa` o `barril`. |
+| `tipo` | `poste`, `cruz`, `palos`, `cabo`, `destorcedor`, `estaca`, `tablon`, `cornamusa` o `barril`. |
 | `radio` | Radio del poste, en diámetros de cuerda. Un palo de escoba con una cuerda de 8 mm da alrededor de 1,5. |
 | `desde`, `hasta` | Dónde empieza y termina el poste a lo largo de x. |
 
@@ -93,16 +93,6 @@ anfitrion: {tipo: palos, cantidad: 2, radio: 2.5, largo: 30}
 Van a lo largo de x, uno junto al otro a lo largo de y y simétricos alrededor de y = 0, con un hueco de 1,1 diámetros entre sus caras: por ahí bajan los ahorcados, que en la cuerda real apartan los palos lo mismo. El de delante es el de y negativa, hacia quien ata. Sus ejes quedan a la altura `radio + 2,1`: por debajo del hueco pasan dos capas de cuerda, la vuelta y el ahorcado que la rodea, con algo de holgura. Así ninguna cuerda baja de la mesa, pero los palos quedan un poco sobre ella en todos los pasos.
 
 El poste es horizontal y va a lo largo de x, con el eje en y = 0. Se apoya sobre la cuerda que pasa por debajo, así que su eje queda a la altura `radio + 1`.
-
-El tubo es un cilindro alrededor del que se teje la cabeza de turco. Solo se usa con una `plantilla`. Es provisional, como la plantilla de la cabeza de turco (ver «Versiones»).
-
-| Campo | Qué es |
-|---|---|
-| `tipo` | `tubo`. |
-| `radio` | Radio del tubo, en diámetros de cuerda. Con un cordón de 4 mm, un radio de 4 es un tubo de 3,2 cm. |
-| `largo` | Largo del tubo. Está centrado en x = 0. |
-
-Es horizontal y va a lo largo de x, con el eje en y = 0, como el poste, pero el nudo lo rodea entero y se apoya sobre él: debajo de cada cruce hay dos capas de cuerda, así que su eje queda a la altura `radio + 2`. Se gira en la mano: en cada paso, el nudo se gira alrededor del eje para que lo que agrega el paso quede de frente.
 
 Un segmento sobre el poste se escribe `{poste: [[x, ángulo], ...]}`. `x` es la posición a lo largo del eje y `ángulo`, en grados, el giro alrededor del eje: 0 arriba, 90 hacia quien ata, 180 abajo y 270 atrás. El ángulo no vuelve a 0: una vuelta por encima del poste que empieza al frente va, por ejemplo, de 90 a -270, y la siguiente sigue bajando. Así el sentido de cada vuelta queda escrito en los números. No hay capas: qué tramo queda encima en cada cruce lo dice la secuencia, igual que sobre la mesa.
 
@@ -198,7 +188,7 @@ El cabo es la punta de una cuerda gruesa, para el refuerzo de cabo: la cuerda de
 anfitrion: {tipo: cabo, radio: 3, largo: 30}
 ```
 
-Es un sólido, un cilindro horizontal a lo largo de x con el eje en y = 0, como el poste y el tubo, pero se dibuja como una cuerda gruesa, crema y con la trenza de las cuerdas. La punta, cortada, está en x = 0, a la derecha, y el cabo sigue hacia x negativo hasta `-largo`. Se apoya en la mesa sobre las vueltas del cordel, así que su eje queda a la altura `radio + 1`, como el del poste. Más allá de la punta el cordel puede pasar libre, por delante del corte. Alrededor del eje, un ángulo se mide como sobre el poste: 0 arriba, 90 hacia quien ata. En la hoja de revisión es color crema y va además desenrollado, como el tubo.
+Es un sólido, un cilindro horizontal a lo largo de x con el eje en y = 0, como el poste, pero se dibuja como una cuerda gruesa, crema y con la trenza de las cuerdas. La punta, cortada, está en x = 0, a la derecha, y el cabo sigue hacia x negativo hasta `-largo`. Se apoya en la mesa sobre las vueltas del cordel, así que su eje queda a la altura `radio + 1`, como el del poste. Más allá de la punta el cordel puede pasar libre, por delante del corte. Alrededor del eje, un ángulo se mide como sobre el poste: 0 arriba, 90 hacia quien ata. En la hoja de revisión es color crema y va además desenrollado, como el tubo.
 
 ## En medio de la cuerda
 
@@ -250,7 +240,7 @@ Aquí la delgada cruza una vez por encima de la gruesa. El ejemplo no es de ning
 
 Algunos nudos no se dibujan punto por punto: se generan a partir de unas pocas medidas, como los amarres. Un nudo así lleva `plantilla` y no lleva `segmentos`; sus pasos no llevan `trazado`, `secuencia` ni `resaltar`, sino `hasta`, que dice hasta dónde llega cada uno. La plantilla calcula la cuerda entera y cada paso es su comienzo hasta ese punto, así que cambiar una medida, por ejemplo de 3 a 4 vueltas, regenera todos los pasos.
 
-Hay ocho: el amarre cuadrado y el amarre diagonal, sobre una `cruz`; el amarre redondo y el trípode, sobre los `palos` paralelos; la cabeza de turco, sobre un `tubo`; el refuerzo de cabo, sobre un `cabo`; el adujado, sin anfitrión, libre sobre la mesa, y el puño de mono, sin anfitrión. Una plantilla sin anfitrión no lleva `anfitrion`: si lo lleva, es un error al cargar. En el refuerzo de cabo, el seno y el tirar cambian el principio de la cuerda, que es el extremo corto, así que ahí cada paso no es el comienzo de una sola cuerda: la plantilla da la cuerda de cada paso entera, y dice qué tramo se resalta. En el adujado, igual, porque juntar la aduja cambia el principio de la cuerda, y en el puño de mono también, porque meter el nudo y apretar cambian el puño entero.
+Hay siete: el amarre cuadrado y el amarre diagonal, sobre una `cruz`; el amarre redondo y el trípode, sobre los `palos` paralelos; el refuerzo de cabo, sobre un `cabo`; el adujado, sin anfitrión, libre sobre la mesa, y el puño de mono, sin anfitrión. Una plantilla sin anfitrión no lleva `anfitrion`: si lo lleva, es un error al cargar. En el refuerzo de cabo, el seno y el tirar cambian el principio de la cuerda, que es el extremo corto, así que ahí cada paso no es el comienzo de una sola cuerda: la plantilla da la cuerda de cada paso entera, y dice qué tramo se resalta. En el adujado, igual, porque juntar la aduja cambia el principio de la cuerda, y en el puño de mono también, porque meter el nudo y apretar cambian el puño entero.
 
 ### Amarre cuadrado
 
@@ -367,49 +357,6 @@ pasos:
 ```
 
 En el hueco de delante, cada ahorcado pasa además por encima de la cuerda que va de la última vuelta al hueco de atrás. Con `n` vueltas y `m` ahorcados por hueco son `m × (4n − 1) + 4` cruces, 50 con 6 y 2. La ficha muestra el trípode cerrado, sobre la mesa, como se ata; cómo se abren las patas va en el texto.
-
-### Cabeza de turco (provisional)
-
-Esta plantilla y su anfitrión, el tubo, no entran todavía en v1 y pueden cambiar cuando se retome el nudo (ver «Versiones»).
-
-```yaml
-anfitrion: {tipo: tubo, radio: 4, largo: 24}
-plantilla:
-  tipo: cabeza-de-turco
-  cabos: 3
-  senos: 4
-  pasadas: 2
-pasos:
-  - {titulo: Da la primera vuelta, texto: …, hasta: vuelta-1}
-  - {titulo: Cruza por encima, texto: …, hasta: vuelta-2}
-  - {titulo: Empieza a tejer, texto: …, hasta: vuelta-3-mitad}
-  - {titulo: Termina de tejer, texto: …, hasta: vueltas}
-  - {titulo: Sigue el mismo camino, texto: …, hasta: pasadas}
-  - {titulo: Esconde los chicotes, texto: …, hasta: remate}
-```
-
-| Campo | Qué es |
-|---|---|
-| `tipo` | `cabeza-de-turco`. |
-| `cabos` | Vueltas que da la cuerda al tubo, de 2 a 5. |
-| `senos` | Senos que hace en cada borde del nudo, de 2 a 7. No puede tener un divisor común con `cabos` aparte del 1: si lo tiene, salen dos o más cuerdas cerradas y no un nudo de una sola cuerda. Con 3 cabos no se puede hacer con 3 ni con 6 senos. |
-| `pasadas` | Veces que la cuerda recorre el mismo camino, de 1 a 3. Cada pasada más va junto a la primera, siempre del mismo lado. |
-
-El método es tejer vuelta por vuelta: cada vuelta pasa por encima o por debajo de lo que ya está, como queda en el nudo terminado, así que entre un paso y otro ningún cruce cambia. Con 3 cabos, la primera vuelta no cruza nada, la segunda cruza la primera siempre por encima y la tercera teje por debajo, por encima, por debajo… hasta llegar junto al comienzo. Cada pasada más sigue el mismo camino, y al final los dos extremos se esconden bajo la banda de al lado. Con otro número de cabos se teje igual, pero la segunda vuelta ya no va toda por encima. Se cruza `senos × (cabos − 1) × pasadas²` veces, más los cruces del remate.
-
-`hasta` puede ser, en este orden: `vuelta-1-mitad`, `vuelta-1`, … `vuelta-<cabos>-mitad`, `vuelta-<cabos>` (la primera pasada, por medias vueltas), `pasada-2-mitad`, `pasada-2`, … `pasada-<pasadas>` y `remate` (los dos extremos escondidos). `vueltas` es lo mismo que la última vuelta y `pasadas` que la última pasada; con una sola pasada, `pasadas` es lo mismo que `vueltas`. Cada paso llega más lejos que el anterior y el último llega a `remate`.
-
-En todo el texto del nudo, `{cabos}`, `{senos}` y `{pasadas}` se reemplazan por el número en letras («tres», y «una» pasada). Cambiar una medida regenera la cuerda, los cruces, los pasos y las imágenes, pero el texto puede tener que cambiar: «cruza por encima tres veces» depende de los senos.
-
-Ningún paso tiene firme: el extremo corto se sujeta contra el tubo y se trabaja con la parte larga, que lleva «Chicote» en su punta en todos los pasos. Los dos extremos llevan remate.
-
-Lo que hace la plantilla con esas medidas (`nudos/plantillas/cabeza_turco.py`; ver «Cómo se hizo la geometría» de T8 en `tasks/historial.md`):
-
-- **La onda.** El ancho de la onda depende del ángulo con que las cuerdas cruzan la dirección en que se rodea el tubo. La plantilla elige el menor entre 45° y 70°, de 5 en 5, con el que la cuerda ideal (las pasadas cerradas, sin los extremos) queda a 1 diámetro de las demás y con un radio de curvatura de al menos 1,2. Si no cabe con ninguno, ningún paso se construye y la falla dice el radio mínimo del tubo para esas medidas.
-- **Los extremos** salen por un mismo seno de un borde, el seno A. El extremo corto llega desde fuera del nudo, a lo largo del tubo, y entra a la primera pasada a media diagonal del brazo que sale de A, lejos de los cruces. Al volver a A, después de su último cruce, cada pasada se corre a la siguiente por dentro del seno, sobre el ápice, antes de llegar a donde entra el extremo corto, así que no lo cruza. La última pasada termina, en el paso de `pasadas`, a media diagonal antes de su último cruce.
-- **El remate** agrega dos cosas: el chicote pasa por su último cruce, por donde le toca, y termina justo después; y el extremo corto, en vez de colgar, vuelve por encima del ápice de A y se mete por debajo de la banda que baja del seno vecino, antes del último cruce. Esa banda va levantada desde el principio, así que el extremo corto es lo único que cambia en el remate. Son las pasadas por cruces del chicote y uno más por cada pasada de esa banda.
-- **Cada paso se gira** alrededor del eje para que lo que agrega, o su última media vuelta si es más largo, quede de frente a la cámara de los pasos (40° desde arriba hacia quien ata). En el remate queda de frente lo que se esconde. `modelo.json` guarda el giro de cada paso (`giro`, en grados).
-- **Lo que cae a la mesa.** En cada paso antes del remate, el extremo corto cuelga desde fuera del nudo: si sale por la mitad de arriba del tubo, lo rodea por un costado y cae a la mesa; si sale por la de abajo, sigue a lo largo del tubo mientras baja. El resto de la cuerda se aleja del tubo siguiendo la cuerda, lo rodea por fuera hacia atrás, en el sentido en que se teje, y cae detrás del tubo.
 
 ### Refuerzo de cabo
 
@@ -565,7 +512,7 @@ En un nudo de plantilla, el error no son cruces al revés sino una variante del 
 | `falla` | Para el video. Lo que pasa cuando el nudo terminado con el error se usa: se tira del firme, se empuja el palo o se sube la carga, y falla. El video lo muestra animado antes del paso correcto, que aguanta lo mismo. Se comprueba con cuerda real. |
 | `uso` | Para el video (T21e). Cómo se usa el nudo terminado en su falla, el mismo uso con el error y bien hecho. Es un nombre de una lista que crece con los nudos: `tirar-del-firme` (un poste parado pasa por la gaza y una mano tira del firme, alejándose de él), `empujar` (una mano empuja la punta del palo de arriba de un amarre, que gira alrededor del cruce y se corre a lo largo del de abajo), `subir-la-tabla` (dos manos tiran hacia arriba de las dos puntas de una eslinga), `levantar-de-una-punta` (lo mismo, hasta levantar la tabla con una sola eslinga) y `ninguno` (v1.16: el error no lleva escena de falla: se ve, se marca con la ✗ y va el paso correcto). Las fuerzas y las velocidades de cada uso van en `nudos/fisica/usar.py` y `nudos/fallas.py`. Sin `uso`, el motor no anima la falla. |
 | `terminado` | Para el video (T21e, v1.16), en un nudo con segmentos. El nudo terminado con el error, cuando no alcanza con los mismos cruces al revés en los pasos que siguen. Es una lista con todos los pasos que siguen al del error, cada uno con `paso`, su `trazado`, su `secuencia` y, si quiere, `resaltar`. Una etiqueta que ya está en el error conserva su encima o debajo. No entra al `modelo.json`. |
-| `variante` | Solo en un nudo de plantilla, en lugar de `invierte`: el error del método que la plantilla sabe construir. Los cuatro amarres tienen `floja` (v1.16: todo lo atado con holgura, con los mismos cruces), que se ve desde `vuelta-1`. El amarre cuadrado y el diagonal tienen `ahorcados-por-fuera` (por encima del palo de arriba, en lugar de entre los palos), que se ve desde `ahorcado-1`. Sus ahorcados cruzan las mismas esquinas que los bien hechos, porque por donde pasan el palo de arriba no cruzan nada; lo que cambia es por qué lado del palo pasan. La cabeza de turco de 3 cabos tiene `empieza-por-encima`: en la tercera vuelta, la cuerda empieza a tejer por encima en vez de por debajo y sigue alternando, así que todos los cruces de esa vuelta quedan al revés. Se ve desde `vuelta-3-mitad`. Con otro número de cabos no hay variante. El amarre redondo y el trípode tienen `sin-ahorcados`: después de las vueltas, la cuerda va directo al ballestrinque de cierre. Se ve desde `cierre-1`; hasta las vueltas es la misma cuerda, y en el error los hitos de los ahorcados son lo mismo que la última vuelta. El refuerzo de cabo tiene `por-fuera-del-seno`: el chicote pasa por encima de la curva del seno en vez de por dentro, así que el seno sale sin arrastrarlo. Se ve desde `por-el-seno` y solo en ese paso. El adujado tiene `sin-alternar`: todos los senos se cierran por encima del extremo, así que el cruce del segundo queda al revés. Se ve desde `seno-2` y solo en los pasos de los senos. El puño de mono tiene `tercero-por-fuera`: el tercer juego pasa por fuera del primero, alrededor de todo el puño, en vez de por dentro, así que sus 2n² cruces con el primero quedan al revés. Se ve desde `vuelta-3-1` y solo en el tercer juego, sin los dedos. |
+| `variante` | Solo en un nudo de plantilla, en lugar de `invierte`: el error del método que la plantilla sabe construir. Los cuatro amarres tienen `floja` (v1.16: todo lo atado con holgura, con los mismos cruces), que se ve desde `vuelta-1`. El amarre cuadrado y el diagonal tienen `ahorcados-por-fuera` (por encima del palo de arriba, en lugar de entre los palos), que se ve desde `ahorcado-1`. Sus ahorcados cruzan las mismas esquinas que los bien hechos, porque por donde pasan el palo de arriba no cruzan nada; lo que cambia es por qué lado del palo pasan. El amarre redondo y el trípode tienen `sin-ahorcados`: después de las vueltas, la cuerda va directo al ballestrinque de cierre. Se ve desde `cierre-1`; hasta las vueltas es la misma cuerda, y en el error los hitos de los ahorcados son lo mismo que la última vuelta. El refuerzo de cabo tiene `por-fuera-del-seno`: el chicote pasa por encima de la curva del seno en vez de por dentro, así que el seno sale sin arrastrarlo. Se ve desde `por-el-seno` y solo en ese paso. El adujado tiene `sin-alternar`: todos los senos se cierran por encima del extremo, así que el cruce del segundo queda al revés. Se ve desde `seno-2` y solo en los pasos de los senos. El puño de mono tiene `tercero-por-fuera`: el tercer juego pasa por fuera del primero, alrededor de todo el puño, en vez de por dentro, así que sus 2n² cruces con el primero quedan al revés. Se ve desde `vuelta-3-1` y solo en el tercer juego, sin los dedos. |
 | `encuadre` | Opcional. Zona que se muestra del error y del paso correcto, como el `encuadre` del nudo. Conviene acercarse al cruce. |
 | `otros` | Opcional. Errores comunes que no se ven en una imagen, como no mantener la cuerda tensa. Es una lista; cada uno lleva `titulo`, `texto` y, para el video, `voz`, `falla`, `uso`, `cambio` y, en un nudo de plantilla, `variante` (v1.16: la variante del método que se ve quieta, con la ✗). `cambio` dice qué cambia del nudo bien hecho para mostrar la falla: `floja` (lo atado con holgura), `lejos` (el nudo corrido a lo largo del anfitrión, lejos de la punta) o `sola` (sin el nudo de la otra punta). En la ficha van debajo del error con imagen, como «Otro error común»; en el video, solo los que tienen `voz`, con su tarjeta y su falla animada. |
 
@@ -586,8 +533,6 @@ Sobre el cabo es igual: por delante, el refuerzo cortado, y por detrás el cabo 
 El adujado, sin anfitrión, se voltea como una página, como los nudos libres, pero sin asentarse otra vez: es un giro rígido, porque su plantilla no relaja la cuerda. Todos los cruces quedan al revés.
 
 En el puño de mono, que no tiene anfitrión, el nudo tampoco se voltea como un nudo libre: sus cruces se miden desde el centro del puño, así que voltearlo como una página, con media vuelta alrededor del eje y, es un giro rígido y la secuencia no cambia. El puño se apoya en lo más bajo, y el firme sale de él hacia afuera y cae a la mesa hacia atrás. Por delante y por detrás se mira como los pasos. La ficha dice la frase de los nudos sin anfitrión: «Por detrás es como lo ves si lo volteas como la página de un libro».
-
-Sobre el tubo, por delante es el remate, girado como ese paso, y por detrás el tubo y el nudo girados media vuelta alrededor del eje, como se gira el tubo en la mano. Es un giro rígido: la secuencia no cambia y no se relaja otra vez. Entre las dos vistas se ve el nudo entero, también la parte que en la vista de los pasos queda contra la mesa. Por delante y por detrás se mira como los pasos.
 
 | Campo | Qué es |
 |---|---|
@@ -722,11 +667,9 @@ Cada nudo avanza así: `borrador → modelado → cuerda-ok → publicado`. El e
 6. En un anillo, cada cruce gira hacia el mismo lado que en el paso anterior. Con los senos de adentro abajo saldría el nudo en espejo, que tiene la misma secuencia y cumple los demás límites.
 7. El nudo terminado apretado, por delante y por detrás, tiene la secuencia del último paso (por detrás, invertida) y cumple los mismos límites. Lo garantiza cómo se elige: entre las rondas que los cumplen (ver «El nudo apretado»).
 
-**Dónde se buscan los cruces.** Sobre la mesa, en la proyección vista desde arriba: encima es lo más alto. En el adujado también, aunque la aduja sea de varias capas: la plantilla la traza como una banda plana. Con el destorcedor y la estaca también, porque la cuerda no sale de la mesa. Con varias cuerdas, se buscan dentro de cada una y entre ellas, nunca en el salto entre el final de una cuerda y el comienzo de la siguiente. Sobre el poste, en su superficie desenrollada (x y el arco alrededor del eje, comparando cada par en la vuelta más cercana): encima es lo más lejos del eje. Sobre el tubo y el cabo, igual, en la superficie desenrollada del cilindro. Sobre el tablón, igual, en su superficie desenrollada (x y el largo a lo largo del contorno), donde encima es lo más lejos de la superficie del tablón. Un tramo cuenta como «sobre el poste» si sale de un segmento sobre el poste. Los cruces entre un tramo del poste y uno de la mesa no se buscan; ahí solo se comprueba la separación. Sobre la cornamusa se buscan todos desde arriba (ver «Anfitrión»). Sobre el barril hay tres zonas: el costado, en su superficie desenrollada (la altura y el arco alrededor del eje), donde encima es lo más lejos de su superficie, y la tapa y la mesa, cada una desde arriba. Entre una zona y otra, y donde la cuerda rodea un borde, no se buscan.
+**Dónde se buscan los cruces.** Sobre la mesa, en la proyección vista desde arriba: encima es lo más alto. En el adujado también, aunque la aduja sea de varias capas: la plantilla la traza como una banda plana. Con el destorcedor y la estaca también, porque la cuerda no sale de la mesa. Con varias cuerdas, se buscan dentro de cada una y entre ellas, nunca en el salto entre el final de una cuerda y el comienzo de la siguiente. Sobre el poste, en su superficie desenrollada (x y el arco alrededor del eje, comparando cada par en la vuelta más cercana): encima es lo más lejos del eje. Sobre el cabo, igual, en la superficie desenrollada del cilindro. Sobre el tablón, igual, en su superficie desenrollada (x y el largo a lo largo del contorno), donde encima es lo más lejos de la superficie del tablón. Un tramo cuenta como «sobre el poste» si sale de un segmento sobre el poste. Los cruces entre un tramo del poste y uno de la mesa no se buscan; ahí solo se comprueba la separación. Sobre la cornamusa se buscan todos desde arriba (ver «Anfitrión»). Sobre el barril hay tres zonas: el costado, en su superficie desenrollada (la altura y el arco alrededor del eje), donde encima es lo más lejos de su superficie, y la tapa y la mesa, cada una desde arriba. Entre una zona y otra, y donde la cuerda rodea un borde, no se buscan.
 
 Sobre los palos paralelos hay una zona por palo, otra por cada hueco entre dos palos, los costados de los ahorcados y la mesa. En cada palo los cruces se buscan en su superficie desenrollada, como en el poste: ahí van los ballestrinques y los arcos de las vueltas. En cada hueco, en la superficie de un cilindro acostado a lo largo de y, con el eje en el medio de las vueltas (x = 0) a la altura de los ejes de los palos, como la cintura de la cruz acostada: ahí van las rectas de las vueltas que pasan de un palo al otro por encima y por debajo del hueco, y las partes de los ahorcados que pasan sobre y bajo ellas. Encima es lo más lejos del eje. Donde los ahorcados bajan por el hueco, uno junto a otro a lo largo de x, no se buscan cruces: es una zona sin mapa, y ahí solo se comprueba la separación.
-
-Sobre el tubo de la cabeza de turco es igual: hay dos zonas, el tubo, con la parte tejida, y la mesa, con el extremo corto que cuelga y el resto hasta que llegan al nudo. Los cruces del tubo se buscan en su superficie desenrollada, y cada uno guarda su lugar en el mapa del nudo (a lo largo del tubo y alrededor, desde el seno A) y no en la mesa: como el nudo se gira entre pasos, en la mesa un mismo cruce se movería. Alrededor del tubo, ese lugar da la vuelta a mitad de camino entre dos cruces, donde no hay ninguno. Dos pasadas de una misma cuerda a menos de 3 diámetros a lo largo de ella no cuentan como cruce: ahí la cuerda no puede volver sobre sí misma, y vista desde arriba, donde cae casi vertical al costado del tubo, se pliega sobre sí misma al relajar.
 
 En el puño de mono, sin anfitrión, hay tres zonas. Las vueltas se buscan en el puño desenrollado: cada punto se mira desde el centro del puño, y su dirección se proyecta desde la esquina opuesta al polo (proyección estereográfica). El polo va por dos esquinas opuestas del puño por donde no pasa nada, así que el mapa no tiene costura. Encima es lo más lejos del centro. El nudo simple, dentro del puño, se busca mirándolo desde su cara de arriba, y la mesa, desde arriba, como siempre. Lo que va de una zona a otra, como el chicote que entra al centro o lo que sale del puño y cae, no entra en ningún mapa. Cada cruce de las vueltas guarda su lugar en la cara del puño más cercana, en diámetros, y los del nudo simple, en el marco del nudo, así que un cruce queda en el mismo lugar en los dedos y con el puño apretado.
 
@@ -745,10 +688,6 @@ Las especificaciones no llevan número de versión: todas viven en este reposito
 
 El formato es lo que se escribe en la especificación. Cómo se construye el nudo a partir de ella puede mejorar sin cambiar la versión, como las mejoras del render (T7b) o el nudo apretado (T7c). Pero si cambian los pasos de un nudo publicado, es decir, su cuerda o sus cruces, su filtro 1 ya no vale y hay que repetirlo.
 
-### Lo provisional
-
-La cabeza de turco no entra en v1: el anfitrión `tubo`, la plantilla `cabeza-de-turco` con su variante `empieza-por-encima`, y lo que dicen del tubo «Nudo terminado» y «Dónde se buscan los cruces». Gabriel la dejó para el final del plan el 11 de noviembre de 2026, y puede cambiar cuando se retome. Hasta que se publique, cambia sin migración, porque solo la usa su especificación. Al publicarla entra al formato como un cambio compatible.
-
 ### Lo que se agregará
 
 Son cambios compatibles que ya se conocen:
@@ -758,7 +697,7 @@ Son cambios compatibles que ya se conocen:
 - Varias cuerdas sobre un anfitrión, y cruces entre un tramo sobre un anfitrión y uno sobre la mesa.
 - Nudos que se voltean sobre la mesa: voltear invierte todos los cruces, y hoy eso obligaría a usar etiquetas nuevas.
 
-Fuera del formato, la hoja de revisión (`python -m nudos hoja` y `revision`) dibuja la cuerda y el anfitrión: el destorcedor en gris; la estaca, el poste, la cruz, los palos paralelos y el tablón color madera, el barril amarillo, y el cabo color crema. El poste, los palos, el cabo y el tablón se cortan en el encuadre, más un margen. Del tablón dibuja además, en `revision`, el nudo apretado volteado con él, que muestra la cara de abajo. El anillo va en su propio encuadre, y además por detrás y desenrollado, visto desde fuera, con cada cruce. Del tubo de la cabeza de turco y del cabo del refuerzo dibuja además su superficie desenrollada, con cada cruce, del barril, su costado desenrollado, del adujado, la aduja vista desde abajo, y del puño de mono, el puño desenrollado mirado desde su centro. La vista inclinada se centra a la altura de la cuerda, la misma en todos los pasos, para que un nudo sobre el poste no salga del cuadro.
+Fuera del formato, la hoja de revisión (`python -m nudos hoja` y `revision`) dibuja la cuerda y el anfitrión: el destorcedor en gris; la estaca, el poste, la cruz, los palos paralelos y el tablón color madera, el barril amarillo, y el cabo color crema. El poste, los palos, el cabo y el tablón se cortan en el encuadre, más un margen. Del tablón dibuja además, en `revision`, el nudo apretado volteado con él, que muestra la cara de abajo. El anillo va en su propio encuadre, y además por detrás y desenrollado, visto desde fuera, con cada cruce. Del cabo del refuerzo dibuja además su superficie desenrollada, con cada cruce, del barril, su costado desenrollado, del adujado, la aduja vista desde abajo, y del puño de mono, el puño desenrollado mirado desde su centro. La vista inclinada se centra a la altura de la cuerda, la misma en todos los pasos, para que un nudo sobre el poste no salga del cuadro.
 
 ### Registro
 
@@ -778,6 +717,7 @@ Fuera del formato, la hoja de revisión (`python -m nudos hoja` y `revision`) di
 - **v1.16** (29 de noviembre de 2026; Gabriel la aprobó con el diseño de «En la práctica» con más presencia): `video.aplicacion.voz` puede ser la lista de las ideas que dice la voz, cada una con `idea` y `dice`. Y, de T21e y el amarre flojo: `error.terminado`; los usos `empujar`, `levantar-de-una-punta` y `ninguno`; `variante` en cada uno de `otros`, y la variante `floja` de los cuatro amarres. `empujar` reemplaza a `empujar-el-palo` y `correr-el-palo`, que ninguna especificación llegó a usar. Es un cambio compatible: un texto solo se carga igual, y ninguno de estos campos entra al `modelo.json`. El de un amarre cambia porque cambia su error, no por el formato.
 - **v1.17** (30 de noviembre de 2026, con el diseño del código de T8): `anillo` en el último paso, que enrolla el anterior en un anillo parado, y `apretar` en `terminado`, para la cabeza de turco. Es un cambio compatible: ninguna especificación anterior los usa, y los demás nudos dan el mismo `modelo.json` y las mismas imágenes.
 - **v2** (30 de noviembre de 2026): se elimina el filtro 2 («Mejor eliminemos del todo el filtro 2 del proyecto», Gabriel): el valor 2 de `filtro`, sus campos `rol` y `codigo` y el estado `novato-ok`. Es un cambio incompatible, con su migración en `scripts/migrar_v2.py`. Ninguno de esos campos entra al `modelo.json`, así que los nudos dan el mismo. Los nudos con el filtro 1 y su visor en el sitio pasan a `publicado`, menos la cabeza de turco, que gana el anillo y repite el filtro 1.
+- **El borrado de lo provisional** (30 de noviembre de 2026): salen la plantilla `cabeza-de-turco`, con su variante `empieza-por-encima`, y el anfitrión `tubo`, que nunca entraron a v1 y que ninguna especificación usa: la cabeza de turco se ata plana y termina en un anillo (v1.17). No lleva migración.
 - **v1.13** (23 de noviembre de 2026): el anfitrión `barril`, una cubeta parada con los bordes redondeados, y sus segmentos `{barril: …}` por el costado y `{tapa: …}` por la tapa, para la eslinga de barril (fase 4, tanda 5). Es un cambio compatible.
 - **v1.12** (23 de noviembre de 2026): el anfitrión `cornamusa`, una barra con dos cuernos sobre un pie, y sus segmentos `{cornamusa: …}`, para la vuelta de cornamusa (fase 4, tanda 5). Es un cambio compatible.
 - **v1.11** (23 de noviembre de 2026): el anfitrión `tablon`, una tabla con los cantos redondeados, y sus segmentos `{tablon: …}`, para la eslinga de andamio (fase 4, tanda 5). Es un cambio compatible: ninguna especificación anterior lo usa, y los nudos hechos dan el mismo `modelo.json` y las mismas imágenes.

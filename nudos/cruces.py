@@ -147,6 +147,47 @@ def cruces_2d(P, validos, h, periodo=None) -> list[tuple[float, float, float, tu
     return out
 
 
+def cruces_del_mapa(Q, h: float, periodo: float, validos=None):
+    """Como nudos.cruces.cruces_2d, para una polilínea larga del mapa, (x, u) con u periódico:
+    solo compara los segmentos que están cerca, con un árbol, en vez de todos con todos."""
+    from scipy.spatial import cKDTree
+    n = len(Q) - 1
+    validos = np.ones(n, bool) if validos is None else validos
+    A, B = Q[:-1], Q[1:]
+    medio = (A + B) / 2
+    x0 = float(medio[:, 0].min()) - 1.0
+    caja = [float(medio[:, 0].max()) - x0 + 10.0, periodo]
+    datos = np.column_stack([medio[:, 0] - x0, np.mod(medio[:, 1], periodo)])
+    largo = float(np.linalg.norm(B - A, axis=1).max())
+    pares = cKDTree(datos, boxsize=caja).query_pairs(largo * 1.01 + 1e-9, output_type="ndarray")
+    if not len(pares):
+        return []
+    i, j = np.minimum(pares[:, 0], pares[:, 1]), np.maximum(pares[:, 0], pares[:, 1])
+    ok = (j - i >= 2) & validos[i] & validos[j]
+    i, j = i[ok], j[ok]
+    Ai, Bi, Aj, Bj = A[i], B[i], A[j].copy(), B[j].copy()
+    corr = np.round(((Aj[:, 1] + Bj[:, 1]) - (Ai[:, 1] + Bi[:, 1])) / 2 / periodo) * periodo
+    Aj[:, 1] -= corr
+    Bj[:, 1] -= corr
+    rr, ss, qp = Bi - Ai, Bj - Aj, Aj - Ai
+    rxs = rr[:, 0] * ss[:, 1] - rr[:, 1] * ss[:, 0]
+    nz = np.abs(rxs) > 1e-12
+    t = np.full(len(i), -1.0)
+    v = np.full(len(i), -1.0)
+    t[nz] = (qp[nz, 0] * ss[nz, 1] - qp[nz, 1] * ss[nz, 0]) / rxs[nz]
+    v[nz] = (qp[nz, 0] * rr[nz, 1] - qp[nz, 1] * rr[nz, 0]) / rxs[nz]
+    hit = nz & (t >= 0) & (t < 1) & (v >= 0) & (v < 1)
+    out = []
+    for k in np.nonzero(hit)[0][np.argsort((i + t)[hit])]:
+        sa, sb = (i[k] + t[k]) * h, (j[k] + v[k]) * h
+        if any(abs(a - sa) < 0.3 and abs(b - sb) < 0.3 for a, b, _, _ in out):
+            continue
+        seno = abs(rxs[k]) / (np.linalg.norm(rr[k]) * np.linalg.norm(ss[k]))
+        p = Ai[k] + t[k] * rr[k]
+        out.append((float(sa), float(sb), float(seno), (float(p[0]), float(p[1]))))
+    return out
+
+
 def ocurrencias(cruces: list[Cruce]) -> list[tuple[float, int, int]]:
     occ = ([(c.sa, k, 0) for k, c in enumerate(cruces)] +
            [(c.sb, k, 1) for k, c in enumerate(cruces)])
