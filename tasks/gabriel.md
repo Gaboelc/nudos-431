@@ -16,8 +16,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 
 3. **Las previas de «En la práctica» con el césped nuevo:** en 960 × 540 las briznas miden menos de un píxel y la pata pasa el límite del parpadeo (2,04 de 1,7). En 4K no (0,77; hoy, 0,49).
-   - A: las previas de esa parte a 64 muestras (1,35 en el clip entero; unos 8 min más por nudo). El 4K sigue en 32. El clip: `D:
-udos\escenaser\pata-parpadeo-previa.mp4`.
+   - A: las previas de esa parte a 64 muestras (1,35 en el clip entero; unos 8 min más por nudo). El 4K sigue en 32. El clip: `D:\nudos\escenas\ver\pata-parpadeo-previa.mp4`.
    - B: briznas más anchas y menos: pasa por poco (1,66) y se ve distinto de lo que elegiste.
    - C: dejarlo; solo la previa parpadea.
    - Recomendación: la A. No cambia lo que elegiste y el 4K queda como está. Reabre «las previas a 32 muestras, como el 4K» (30 nov).
