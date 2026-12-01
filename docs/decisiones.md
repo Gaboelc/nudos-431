@@ -184,6 +184,7 @@ Gabriel lo revisó el 29: «el documento está bien». Lo que se agrega después
 - **La previa de la eslinga de andamio (30),** video y reel: «Apruebo el previe de la eslinga». El suelo, que es el mismo del amarre, se corrige igual. El cierre del reel (la eslinga queda detrás de la tabla) y la luz que no alcanza la tabla en «Una sola eslinga» se corrigen antes del 4K: «Sí, las dos» (30). Vistas las muestras: «A en las dos» (30). El cierre, por la punta de la tabla, como en el video; la luz, la misma mancha abierta lo justo.
 - **Buscar antes de escribir (30):** una regla en `CLAUDE.md`, con la idea de Ponytail, que no se instala: «Sí, agrégala».
 - **Sin Ponytail (30):** «quiero que para este proyecto, no se use ponytail en lo absoluto». El plugin queda apagado en `.claude/settings.json`, solo para este proyecto. La regla de buscar antes de escribir se queda: es del proyecto y no usa el plugin.
+- **Los otros plugins (1 dic):** `data`, `taste-skill`, `agent-skills` y el de Cowork, que la app sincroniza con otro nombre (`@synced`) y por eso seguían activos: «Sí, apágalos también». Solo en este proyecto, en `.claude/settings.json`.
 - **El orden de la fase 5** (23): las pruebas de concepto, la implementación con los pilotos y, al final, los 36 a la vez, sin tandas.
 
 ## Cómo se trabaja

@@ -4,6 +4,10 @@
     "taste-skill@taste-skill": false,
     "cowork-plugin-management@knowledge-work-plugins": false,
     "agent-skills@agent-skills": false,
+    "data@synced": false,
+    "taste-skill@synced": false,
+    "cowork-plugin-management@synced": false,
+    "agent-skills@synced": false,
     "ponytail@ponytail": false
   }
 }
