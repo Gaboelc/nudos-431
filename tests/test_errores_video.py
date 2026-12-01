@@ -881,13 +881,42 @@ def test_los_demas_planos_llevan_la_luz_de_su_escena():
 
 
 def test_la_falla_y_el_bien_hecho_llevan_la_misma_luz_que_una_sola_eslinga():
-    """Gabriel, 1 dic: «Sí, la misma luz». El fondo no salta en el corte a «Una sola eslinga»."""
+    """Gabriel, 1 dic: «Sí, la misma luz» y «La C», las tres a 70, aunque lo que se mueve no llegue igual de lejos."""
     plano, cuadros = _otro_con_tabla()
     spec, escenas = cargar(ESLINGA), {"estudio": {"luz": LUZ}}
     otra = AR._luz(spec, escenas, plano, cuadros)
-    assert otra["escala"] > 40
+    assert otra == {**LUZ, "escala": 70.0}
     for clave in ("mal", "bien"):
         assert AR._luz(spec, escenas, replace(plano, clave=clave), cuadros) == otra
+        assert AR._luz(spec, escenas, replace(plano, clave=clave), cuadros[-1:]) == otra
+    # La de la escena no se abre si ya alcanza, aunque sea más chica que 70.
+    assert AR._luz(spec, {"estudio": {"luz": {**LUZ, "escala": 50.0}}}, plano, cuadros) is None
+
+
+def test_el_fondo_no_salta_en_el_corte_a_una_sola_eslinga():
+    """Los puntos de la mesa que se ven arriba, a la izquierda, en el centro y a la derecha: en el último cuadro de
+    «Bien» y en el primero de «Una sola eslinga», que se ve de más lejos (1 dic, del montaje de la previa)."""
+    bien, sola = (np.column_stack([np.array(p, float), np.zeros(3)]) for p in (
+        [(-50, 116), (19, 89), (88, 62)], [(-130, 258), (16, 197), (163, 136)]))
+    arriba = np.tile([0.0, 0.0, 1.0], (3, 1))
+
+    def queda(luz):
+        """Lo que queda de la luz de un cuadro en el otro: la menor de las tres."""
+        return (_lo_que_llega(luz, sola, arriba) / _lo_que_llega(luz, bien, arriba)).min()
+    plano, cuadros = _otro_con_tabla()
+    assert queda(AR._luz(cargar(ESLINGA), {"estudio": {"luz": LUZ}}, plano, cuadros)) > 0.5
+    assert queda({**LUZ, "escala": 41.45}) < 0.05      # con la de antes, abierta lo justo, saltaba
+
+
+def test_si_lo_que_se_mueve_no_cabe_la_luz_se_abre_mas():
+    plano, cuadros = _otro_con_tabla()
+    M = np.eye(4)
+    M[0, 3] = -150.0
+    lejos = [replace(c, cuerpos={"tablon": M @ c.cuerpos["tablon"]}) for c in cuadros]
+    luz = AR._luz(cargar(ESLINGA), {"estudio": {"luz": LUZ}}, plano, lejos)
+    P = np.vstack([CV.esquinas(cargar(ESLINGA), c.cuerpos["tablon"], "tablon") for c in lejos])
+    assert luz["escala"] > 80
+    assert np.hypot(*(P[:, :2] - LUZ["centro"]).T).max() == pytest.approx(luz["escala"] * AR.ALCANCE_LUZ, abs=0.02)
 
 
 def test_la_luz_de_un_amarre_no_cambia():
@@ -932,7 +961,7 @@ def test_la_luz_abierta_cambia_la_clave_de_su_plano_y_de_ninguno_mas(monkeypatch
     # Y otra escala es otra clave.
     monkeypatch.undo()
     modelo, mo, _, n = _montaje_de_dos(monkeypatch)
-    monkeypatch.setattr(AR, "ALCANCE_LUZ", 2.0)
+    monkeypatch.setattr(AR, "LUZ_ABIERTA", 60.0)
     assert not set(AR.rutas(modelo, mo, [], AR.Path("x"))[0][n:2 * n]) & set(con[n:2 * n])
 
 

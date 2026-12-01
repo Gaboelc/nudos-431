@@ -45,6 +45,7 @@ from .procesos import _Contexto
 TRAMO = 10.0             # s: cada tramo se compone y se codifica aparte
 ARMADO = "1"              # súbela si cambia cómo se compone un cuadro
 ALCANCE_LUZ = 2.9         # escalas de la luz del estudio hasta donde llega bien: en la tabla, el 80 % de la de su centro
+LUZ_ABIERTA = 70.0        # la escala con que se abre, elegida por Gabriel en un cuadro («La C», 1 dic): alcanza también el fondo
 DESENFOQUE_VIDRIO = 22.0  # px de CSS: el desenfoque del vidrio (el backdrop-filter de tarjetas.css)
 SATURA_VIDRIO = 1.5
 EN_VUELO = 2              # cuadros compuestos por proceso que esperan a ffmpeg
@@ -142,14 +143,15 @@ def _base_plano(escenas: dict, p) -> str:
 def _luz(spec, escenas: dict, p, lista: list) -> dict | None:
     """La luz de un plano, o None si es la de su escena. La del estudio va alrededor del nudo; en una falla con
     cuerpos se ve la tabla entera, de 1 m, y la mancha no la alcanzaba (Gabriel, 30 nov y «Sí, la misma luz», 1 dic): es
-    la misma luz, desde el mismo lado, abierta lo justo para que le llegue a todo lo que se mueve en el plano."""
+    la misma luz, desde el mismo lado, abierta. Va igual de abierta en todos los planos, para que el fondo no salte de
+    uno al otro, y más si lo que se mueve no cabe."""
     if not p.cuerpos:
         return None
     from .cuerpos_video import esquinas
     luz = escenas[p.escena]["luz"]
     P = np.vstack([esquinas(spec, M, n) for c in lista for n, M in c.cuerpos.items()])
     escala = float(np.hypot(*(P[:, :2] - luz["centro"]).T).max()) / ALCANCE_LUZ
-    return None if escala <= luz["escala"] else {**luz, "escala": round(escala, 2)}
+    return None if escala <= luz["escala"] else {**luz, "escala": max(round(escala, 2), LUZ_ABIERTA)}
 
 
 def rutas(modelo, mo, mallas, carpeta: Path) -> tuple[list, dict, dict]:
