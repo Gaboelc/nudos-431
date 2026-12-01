@@ -41,10 +41,31 @@ Todo está unido en `claude/integracion`, en línea sobre `main` (30 nov): T21e 
 | 3 | Copiar las piezas a `D:\nudos\cuadros` (abajo) | 5 min | nada |
 | 4 | «En la práctica» de la mesa y de la repisa, atadas otra vez: su huella cambió con `utileria.py` | 8 min y 1 min | el procesador |
 | 5 | `python -m nudos --motor girar amarre-tripode`, para su ficha | unos 5 min | el procesador |
-| 6 | La previa y el reel de los tres: unos 7100 cuadros el as de guía, 8000 el amarre y 6800 la eslinga (con las voces de verdad, de un 3 a un 5 % menos) | unas 2 h 30, 2 h 30 y 2 h | la tarjeta (y un proceso, preparando mallas) |
-| 7 | El sonido del viento en la lona: su página de escucha | 30 min | nada |
+| 6 | El sonido del viento en la lona: su página de escucha | 30 min | nada |
 
-El tiempo del 6 es estimado: con lo que tardó cada cuadro en los cuadros clave (0,6 s en el estudio y unos 2 en «En la práctica», en 960 × 540, más 1,7 s de preparación en el toldo).
+**La previa y el reel de los tres** (30 nov, 17:07 a 20:07, la máquina entera, con `main` en 64f9658): en `D:\nudos\previas\30-nov\<slug>\`, con sus hojas de cuadros, su `informe.json` y su `revision.json`; lo que Gabriel va a mirar, con su segundo, en `mirar.md`, y los guiones, al lado. No se ató ni se generó nada, y no hubo fallas.
+
+| | As de guía | Amarre cuadrado | Eslinga |
+|---|---|---|---|
+| El video y el reel duran | 214,1 y 48,4 s | 247,7 y 56,2 s | 201,4 y 50,1 s |
+| Sonoridad (LUFS) y pico (dBTP) | −14,3 y −14,5; −1,6 | −14,4 y −14,5; −1,6 | −14,2 y −14,2; −1,6 |
+| Ambiente, viento y color | puestos | puestos (sin viento) | puestos (sin viento) |
+| VMAF del video: media y peor segundo | 96,1 y 93,5 | 96,0 y 93,6 | 96,2 y 93,2 |
+| VMAF del reel | 96,4 y 94,1 | 96,5 y 93,6 | 95,9 y 92,9 |
+| Dibujar: el video y el reel (min) | 21,7 y 7,0 | 51,9 y 14,7 | 42,4 y 13,7 |
+| De eso, los cuadros quietos (min) | 1,2 | 7,2 | 4,7 |
+| De eso, «En la práctica» (min) | 6,2 y 1,6 | 7,7 y 1,1 | 7,4 y 1,9 |
+| Las tarjetas, a la vez (min) | 4,7 y 1,2 | 10,7 y 2,7 | 8,4 y 1,6 |
+| Componer, a la vez (min) | 2,4 y 0,6 | 4,0 y 0,8 | 2,7 y 0,8 |
+| La pista (min) | 0,8 y 0,2 | 2,4 y 0,3 | 2,4 y 2,0 |
+| El reconocimiento de las voces (min) | 1,8 | 2,8 | 2,8 |
+| La orden entera (min) | 32,1 | 74,8 | 64,0 |
+
+- **x264 va a la vez que todo:** después del último tramo le falta 1 s o menos. El as de guía se calculó en 25 min de dibujo y fueron 28,7, el video y el reel.
+- **Lo que frena al amarre y a la eslinga es el procesador:** en los cuadros quietos la tarjeta va del 0 al 7 %. Mientras tanto, Edge dibuja las tarjetas con tres procesos que gastan unos 10 núcleos (medido en la eslinga, a los 7 min).
+- **VMAF** se mide por el número de cuadro (`setpts=N`): por los tiempos, el mkv redondea al milisegundo, uno de cada tres cuadros se compara con el de al lado, y da 90,5 y 63,9 en vez de 96,1 y 93,5. Es el modelo de 1080p, en 960 × 540.
+- **La memoria:** hasta 8,8 GB los Blender, y 3,7 GB libres de RAM en el peor momento. De la tarjeta, 6,7 GB, en las voces. Los cuadros de los tres son 30,6 GB en D:.
+- **Se vio, y es de antes:** en la seguridad y el cierre del amarre el nudo va a contraluz; en la apertura de su reel el título lo tapa a medias; los últimos 11 s de los tres videos van en silencio. La voz calla 10,7 s seguidos en los errores de la eslinga (9,5 en su reel).
 
 **La voz de los pilotos** (30 nov, 8:46 a 8:56, en la tarjeta): las 19 locuciones que faltaban, con `montaje.voces(..., revisar=True)`. Están en el caché de la voz y, para oírlas, en `D:\nudos\previas\voz-pilotos\index.html` (los guiones, al lado).
 - **18 se entienden,** 17 en la primera toma. «Qué hace» de la eslinga se repitió dos veces («un as» salía «una as», y «al palo», «el palo») y queda la tercera.
