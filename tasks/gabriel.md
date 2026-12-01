@@ -13,19 +13,17 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
    - Recomendación: la C, las tres con la mancha más abierta; casi no salta. Cambia «Una sola eslinga», que aprobaste el 30 nov y el 1 dic.
    - La B deja «Una sola eslinga» como está y salta menos que la rama.
    - Destraba: los tres planos en el 4K.
-
-
-3. **Las escenas, con los seis cuadros y los tres clips** (`D:\nudos\escenas\ver`: `escenas-seis.jpg`, `escenas-planos.jpg` y los `clip-*.mp4`):
-   - a) ¿Entra al proyecto la A con los palos de Megascans? Recomendación: sí, con la foto de 16K y un Blender solo. Se lee mejor el nudo en cuatro de los cinco planos medidos, y responde a tu «muy planos» (1 dic). Suma de 21 a 35 min de 4K por nudo, más unos 9 por perder el segundo Blender. Los planos de lejos quedan más oscuros que hoy.
-   - b) El poste (`escenas-poste.jpg`). Recomendación: el palo escaneado sin grietas, llevado al gris de los palos y visto antes en un cuadro. La corteza de sauce se puede leer como rajada, y tu texto dice «Que no estén podridos ni rajados»; y en los palos, «ningún café» (28 nov).
-   - c) El óvalo (`escenas-ovalo.jpg`). Recomendación: sí, con hojas y ramitas a ras; la cuerda se lee igual.
-   - d) Las previas de esa parte: en 960 × 540 el césped nuevo pasa el límite del parpadeo (2,04 de 1,7; en 4K no). A, a 64 muestras (1,35; unos 8 min más por nudo); B, briznas más anchas y menos (1,66, y se ve distinto); C, dejarlo. El clip: `pata-parpadeo-previa.mp4`. Recomendación: la A. Reabre «las previas a 32 muestras, como el 4K» (30 nov).
-   - Destraba: meterlas en el código, dibujar otra vez el campamento de los tres y el 4K.
+3. **Los tres detalles de las escenas** (entran al proyecto: «Sí, entra», 1 dic), en `D:\nudos\escenas\ver`:
+   - a) El poste (`escenas-poste.jpg`). Recomendación: el palo escaneado sin grietas, llevado al gris de los palos y visto antes en un cuadro. La corteza de sauce se puede leer como rajada, y tu texto dice «Que no estén podridos ni rajados»; y en los palos, «ningún café» (28 nov).
+   - b) El óvalo (`escenas-ovalo.jpg`). Recomendación: sí, con hojas y ramitas a ras; la cuerda se lee igual. No hay una decisión tuya sobre esto.
+   - c) Las previas de esa parte: en 960 × 540 el césped nuevo pasa el límite del parpadeo (2,04 de 1,7; en 4K no). A, a 64 muestras (1,35; unos 8 min más por nudo); B, briznas más anchas y menos (1,66, y se ve distinto); C, dejarlo. El clip: `pata-parpadeo-previa.mp4`. Recomendación: la A. Reabre «las previas a 32 muestras, como el 4K» (30 nov).
+   - Destraba: cerrar las escenas en el código, dibujar otra vez el campamento de los tres y el 4K.
 
 ## Cuando estén
 
 - La comparación del viento con libuipc, Newton y OpenSimplex (`tasks/t/viento.md`).
 - Probar con cuerda las once frases por confirmar de las tres tandas: la vuelta de cornamusa, el adujado, el puño de mono, la cabeza de turco, el simple, el ocho, el ocho doble, el as de guía español, el arnés de hombre, el rizo y la presilla de alondra (`tasks/t/practica.md`). No detienen nada todavía.
+- El clip del árbol con la cuerda corregida (`firme-tres.jpg` muestra las dos), y el poste en gris en un cuadro.
 - Los tres pilotos en 4K y en vertical.
 
 ## Puede esperar
