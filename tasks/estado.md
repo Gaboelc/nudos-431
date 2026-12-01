@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 1 dic de 2026, 4:46. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 1 dic de 2026, 5:09. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Todo lo de los pilotos está en `main` desde el 30 nov: los errores y sus fallas, «En la práctica» con más presencia, el viento y su sonido, la cocina, el color, la luz y el pasto. Las piezas del motor y la voz están completas; falta la previa de los tres.
 
@@ -53,7 +53,7 @@ T21e, el amarre flojo, «más presencia», el viento, el color y el campamento e
 | Frente | Archivo | Sesión | Lo que lo bloquea |
 |---|---|---|---|
 | El motor: la repisa, el error de la eslinga y los cuerpos | `tasks/t/t21e.md` | En `main` | Atar otra vez la mesa y la repisa; la previa |
-| El amarre flojo, y los ahorcados uno encima del otro | `tasks/t/amarre-flojo.md` | En `main` (d2b9a70), sellado y con las piezas puestas. La previa, dibujada el 1 dic | Que Gabriel vea la previa y las cuatro correcciones |
+| El amarre flojo, y los ahorcados uno encima del otro | `tasks/t/amarre-flojo.md` | En `main` (d2b9a70), sellado y con las piezas puestas. La previa, dibujada el 1 dic | Las cuatro correcciones («Sí, las cuatro», 1 dic), y que Gabriel vea la previa |
 | «En la práctica» con más presencia | `tasks/t/practica.md` | En `main`. Los 20 cuadros, los 3 clips y las 19 voces, aprobados. La previa del amarre, lista (1 dic, 4:29) | La previa de la eslinga |
 | El viento en el motor | `tasks/t/viento.md` | En `main`, con su sonido y el firme en una sola curva (la A), aprobado en el as de guía | La comparación con las tres librerías, sola en la máquina |
 | El color del video, el ambiente, el campamento aclarado, el pasto, la tabla y el suelo | `tasks/t/librerias.md`, `tasks/t/campamento.md` | En `main`, con la tierra en pedazos y las previas a 32 muestras | Dibujar otra vez «En la práctica» de los tres, y mirar la luz en el primer cuadro |
@@ -82,8 +82,7 @@ La gestora: la que abrió Gabriel el 29 nov, 22:30.
 ## La fila de Gabriel (los primeros)
 
 1. La previa del amarre cuadrado: ¿pasa?
-2. Cuatro correcciones del amarre: la cámara del paso 5, la marca de las vueltas, el giro del paso 4 y el subtítulo del reel.
-3. Los ahorcados del error «por encima del palo de arriba»: ¿se quedan uno al lado del otro?
+2. Los ahorcados del error «por encima del palo de arriba»: ¿se quedan uno al lado del otro?
 
 Cuando estén: la previa de los tres pilotos y la comparación con las tres librerías. La fila entera está en `tasks/gabriel.md`.
 
