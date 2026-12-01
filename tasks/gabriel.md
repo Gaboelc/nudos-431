@@ -15,18 +15,18 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
    - Destraba: los tres planos en el 4K.
 
 
-3. **Las previas de «En la práctica» con el césped nuevo:** en 960 × 540 las briznas miden menos de un píxel y la pata pasa el límite del parpadeo (2,04 de 1,7). En 4K no (0,77; hoy, 0,49).
-   - A: las previas de esa parte a 64 muestras (1,35 en el clip entero; unos 8 min más por nudo). El 4K sigue en 32. El clip: `D:\nudos\escenas\ver\pata-parpadeo-previa.mp4`.
-   - B: briznas más anchas y menos: pasa por poco (1,66) y se ve distinto de lo que elegiste.
-   - C: dejarlo; solo la previa parpadea.
-   - Recomendación: la A. No cambia lo que elegiste y el 4K queda como está. Reabre «las previas a 32 muestras, como el 4K» (30 nov).
-   - Destraba: cómo se dibujan las previas cuando las escenas entren al proyecto.
+3. **Las escenas, con los seis cuadros y los tres clips** (`D:\nudos\escenas\ver`: `escenas-seis.jpg`, `escenas-planos.jpg` y los `clip-*.mp4`):
+   - a) ¿Entra al proyecto la A con los palos de Megascans? Recomendación: sí, con la foto de 16K y un Blender solo. Se lee mejor el nudo en cuatro de los cinco planos medidos, y responde a tu «muy planos» (1 dic). Suma de 21 a 35 min de 4K por nudo, más unos 9 por perder el segundo Blender. Los planos de lejos quedan más oscuros que hoy.
+   - b) El poste (`escenas-poste.jpg`). Recomendación: el palo escaneado sin grietas, llevado al gris de los palos y visto antes en un cuadro. La corteza de sauce se puede leer como rajada, y tu texto dice «Que no estén podridos ni rajados»; y en los palos, «ningún café» (28 nov).
+   - c) El óvalo (`escenas-ovalo.jpg`). Recomendación: sí, con hojas y ramitas a ras; la cuerda se lee igual.
+   - d) Las previas de esa parte: en 960 × 540 el césped nuevo pasa el límite del parpadeo (2,04 de 1,7; en 4K no). A, a 64 muestras (1,35; unos 8 min más por nudo); B, briznas más anchas y menos (1,66, y se ve distinto); C, dejarlo. El clip: `pata-parpadeo-previa.mp4`. Recomendación: la A. Reabre «las previas a 32 muestras, como el 4K» (30 nov).
+   - Destraba: meterlas en el código, dibujar otra vez el campamento de los tres y el 4K.
 
 ## Cuando estén
 
 - La comparación del viento con libuipc, Newton y OpenSimplex (`tasks/t/viento.md`).
 - Probar con cuerda las once frases por confirmar de las tres tandas: la vuelta de cornamusa, el adujado, el puño de mono, la cabeza de turco, el simple, el ocho, el ocho doble, el as de guía español, el arnés de hombre, el rizo y la presilla de alondra (`tasks/t/practica.md`). No detienen nada todavía.
-- Los seis cuadros y los tres clips de las escenas. Después, los tres pilotos en 4K y en vertical.
+- Los tres pilotos en 4K y en vertical.
 
 ## Puede esperar
 
