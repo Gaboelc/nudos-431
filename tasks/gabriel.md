@@ -10,8 +10,6 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
    - c) ¿De la 29 a la 33 (las previas y la cola), antes de los otros 33 nudos? Recomendación: sí. El 4K no cambia. No hay una decisión tuya sobre esto.
    - d) ¿En dos grupos? Primero T8 con la 16, la 24 y la 25, que no cambian ningún resultado y dejan sellar los pilotos (15 min); después la 15, la 26 y la 27, en otro commit. Recomendación: sí; si no, corregir un piloto después del 4K pide volver a atar (2 h 40). Cabe en «después de los pilotos en 4K y antes de los otros 33» (30 nov).
    - Destraba: qué entra con T8, y si la 28 tiene ventana antes del 4K.
-2. **El poste de las escenas** (`D:\nudos\escenas\ver\escenas-poste-grande.jpg` y `escenas-poste.jpg`). Recomendación: el gris, un tono más oscuro. Al sol queda casi blanco, y en el árbol la estaca clara cae detrás de la cuerda. La medida dice que la lectura no cambia. No hay una decisión tuya sobre el tono; en los palos, «ningún café» (28 nov).
-   - Destraba: cerrar las escenas en el código.
 
 ## Cuando estén
 

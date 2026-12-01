@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 1 dic de 2026, 16:27. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 1 dic de 2026, 16:38. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Todo lo de los pilotos está en `main` desde el 30 nov: los errores y sus fallas, «En la práctica» con más presencia, el viento y su sonido, la cocina, el color, la luz y el pasto. Las piezas del motor, la voz y la previa de los tres están completas y aprobadas (1 dic); faltan las escenas más reales y el 4K.
 
@@ -58,7 +58,7 @@ T21e, el amarre flojo, «más presencia», el viento, el color y el campamento e
 | «En la práctica» con más presencia | `tasks/t/practica.md` | En `main`. La previa de los tres, aprobada (1 dic) | Las escenas y el 4K |
 | El viento en el motor | `tasks/t/viento.md` | En `main`, con su sonido y el firme en una sola curva (la A). La comparación con las tres librerías, lista y sin correr (5675590) | La ventana de esta noche |
 | El color del video, el ambiente, el campamento aclarado, el pasto, la tabla y el suelo | `tasks/t/librerias.md`, `tasks/t/campamento.md` | En `main`, con la tierra en pedazos y las previas a 32 muestras. «En la práctica» de los tres, aprobada | Las escenas |
-| Las escenas del campamento, más reales | `tasks/t/escenas.md` | Aprobadas («Sí, entra», 1 dic). El clip del árbol, con la cuerda corregida; el poste en gris, dibujado. En el código desde las 16:24. Falta el suelo de adelante del reel de lejos y la memoria: con su Blender abierto quedaron 691 MB por comprometer | El código y sus cuadros; el tono del poste, Gabriel |
+| Las escenas del campamento, más reales | `tasks/t/escenas.md` | Aprobadas («Sí, entra», 1 dic). El clip del árbol, con la cuerda corregida; el poste en gris, dibujado. En el código desde las 16:24. Falta el suelo de adelante del reel de lejos y la memoria: con su Blender abierto quedaron 691 MB por comprometer | El código y sus cuadros. El poste, la corteza de sauce («Sí, la de sauce», 1 dic) |
 | El video completo: los errores con sus cuerpos | `tasks/t/t22b.md` (punto 2) | En `main`. La previa, aprobada (1 dic) | El 4K |
 | La utilería: la repisa, la mesa y el viento | `tasks/t/t22c.md` | En `main`. La previa, aprobada (1 dic) | Las escenas |
 | Las mejoras aprobadas (3, 4, 5, 6, 9, 13, 15, 16, 19, 20 y 21) | `tasks/t/librerias.md` | La 19, hecha (30 nov). La 15 y la 16 las programa la sesión de T8; las demás, en su momento | Nada. Todo bajado. La 9, la 15 y la 16 entran después de los pilotos en 4K |
@@ -83,8 +83,7 @@ La gestora: la que abrió Gabriel el 29 nov, 22:30.
 
 ## La fila de Gabriel (los primeros)
 
-1. El poste de las escenas: ¿el gris, un tono más oscuro?
-2. Más rápido, el motor y el render: las tres preguntas, y si T8 entra en dos grupos.
+1. Más rápido, el motor y el render: las tres preguntas, y si T8 entra en dos grupos.
 
 Cuando estén: las escenas en el código, los núcleos rápidos y la comparación con las tres librerías. La fila entera está en `tasks/gabriel.md`.
 
