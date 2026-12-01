@@ -7,9 +7,6 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 1. **El título del reel y la tarjeta «Correcto»:** `hoja-titulo.jpg` y `hoja-correcto.jpg`, en la misma carpeta. ¿Se quedan así?
    - Recomendación: sí. El título ya no tapa el amarre, del mismo tamaño, y la tarjeta dice «Mantén la cuerda tensa» («Sí, las tres», 30 nov).
    - Destraba: lo mismo.
-2. **El cierre del reel del amarre** también va a contraluz, y la dirección del visor le tapa la parte de arriba. ¿Se corrige con lo mismo?
-   - Recomendación: sí. Es lo mismo que elegiste para la eslinga («A en las dos», 30 nov), y el amarre se dibuja otra vez de todos modos. No hay decisión tuya sobre este.
-   - Destraba: lo mismo.
 
 Aparte, la previa del amarre espera a los ahorcados, uno encima del otro, y a que el suelo, la tierra removida y el pasto no se muevan ni parpadeen.
 
