@@ -4,7 +4,9 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-Nada por ahora.
+1. **La tarjeta para la previa del as de guía:** tu VideoFrames arranca y para, y con los dos a la vez alguno se queda sin memoria. ¿Lo detienes unos 40 minutos, o la previa espera a que termine?
+   - Recomendación: que espere, si lo tuyo termina esta noche; T21e sigue en el procesador mientras tanto. No hay decisión tuya sobre repartir la tarjeta con tus otros proyectos.
+   - Destraba: ver el as de guía con el firme y el suelo nuevos.
 
 Aparte, la previa del amarre espera a los ahorcados, uno encima del otro, y a que el suelo, la tierra removida y el pasto no se muevan ni parpadeen.
 
@@ -26,4 +28,5 @@ Gabriel (29 nov): «está bien».
 - **Si el visor anima los pasos en 3D** (`tasks/t/t24.md`).
 - **Antes de T19** (`tasks/t/t19.md`): si los ahorcados del diagonal también van uno encima del otro, como los del cuadrado (hoy van uno por fuera del otro, y así lo dice su texto); qué pasa con `relajar()`, el reel del tensor ajustable, los dos errores que no fallan al usarlos y la falla con cuerda real de cada error de los 33.
 - **D3 y D8, y D7** (`tasks/t/fase-6.md`).
+- **Ramas que no se borran:** `claude/ahorcados` y `claude/t8-anillo-0fda7b`, en GitHub: sus commits 2e88d85 y 519c634 son las fichas del filtro 1 que nombran dos especificaciones.
 - **Una limpieza opcional:** los worktrees de las sesiones archivadas (`main-ref` y `render-t22b`, en la carpeta temporal; los de `.claude/worktrees` no: la app los reusó el 29 nov para «más presencia», T21e y el viento), la carpeta vacía `.claude/worktrees/agent-a921c4dcccf93da88`, y en GitHub las ramas que ya están enteras en `main`: `claude/t21e-error-aplicacion-e7b22b`, `claude/competent-mestorf-950e81` y `claude/charming-engelbart-a77e97`. La rama remota `claude/amazing-sammet-1fc865` quedó con los commits de antes del rebase, con el mismo contenido que `main` (comprobado archivo por archivo). Las `poc/*` no están en `main`.
