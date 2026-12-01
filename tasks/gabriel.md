@@ -5,7 +5,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 ## Ahora
 
 1. **Las tres correcciones del amarre cuadrado** que señaló la gestora en su previa, además de los ahorcados y el suelo: el contraluz de la seguridad y el cierre, el título que tapa el amarre en la apertura del reel, y la tarjeta «Correcto» del amarre flojo, que dice «Completa los tres ahorcados», aunque el flojo también los tiene completos. ¿Se corrigen antes de volver a dibujarlo?
-   - Recomendación: sí. El amarre se dibuja otra vez de todos modos por los ahorcados y el suelo, y «más presencia» ya va a tocar la cámara y la luz de la eslinga. Para la tarjeta, «Tira fuerte en cada ahorcado», que es lo que dice el paso 5 aprobado hoy. No hay decisión tuya sobre estas tres.
+   - Recomendación: sí. El amarre se dibuja otra vez de todos modos por los ahorcados y el suelo, y «más presencia» ya va a tocar la cámara y la luz de la eslinga. Para la tarjeta, «Mantén la cuerda tensa»: el texto que aprobaste del error dice «Mantenla tensa de principio a fin». Hoy toma el título del paso 5, y vale para los cuatro amarres. No hay decisión tuya sobre estas tres.
    - Destraba: dibujar el amarre una sola vez.
 
 Aparte, la previa del amarre espera a los ahorcados, uno encima del otro, y a que el suelo, la tierra removida y el pasto no se muevan ni parpadeen.
