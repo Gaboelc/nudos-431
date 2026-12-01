@@ -4,9 +4,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-1. **La locución del paso 5 del amarre:** `D:\nudos\previas\ahorcados\voz\paso-5.m4a`, 7,7 s. ¿Se queda?
-   - Recomendación: sí, si te suena bien. Salió a la primera, sin titubeos, y el reconocimiento de voz la dio por buena; el texto es el que aprobaste («Sí, prográmalo», 30 nov).
-   - Destraba: la previa del amarre.
+Nada por ahora.
 
 Aparte, la previa del amarre espera a los ahorcados, uno encima del otro, y a que el suelo, la tierra removida y el pasto no se muevan ni parpadeen.
 
