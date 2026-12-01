@@ -4,7 +4,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-Nada por ahora. La previa del amarre espera a los ahorcados, uno encima del otro; con ella, el contraluz de la seguridad y el cierre, el título que tapa el amarre en el reel y la tarjeta «Correcto» del amarre flojo.
+Nada por ahora. La previa del amarre espera a los ahorcados, uno encima del otro, y a que el suelo, la tierra removida y el pasto no se muevan ni parpadeen; con ella, el contraluz de la seguridad y el cierre, el título que tapa el amarre en el reel y la tarjeta «Correcto» del amarre flojo.
 
 ## Cuando estén
 
