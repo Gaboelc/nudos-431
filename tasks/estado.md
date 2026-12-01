@@ -31,7 +31,7 @@ Es una estimación de la gestora por el trabajo que pide cada parte, no una medi
 | Las fichas en Blender, el motor, el aspecto, el sonido y el visor | 5 | 14 | 100 | T14 a T18, T20, T23 y T24 |
 | El motor al atar, con el largo fijo | 5 | 6 | 100 | T21a a T21d |
 | Los tres pilotos: errores, fallas, «En la práctica», viento, lugares y color | 5 | 10 | 100 | En `main`, con las piezas y la voz, aprobadas |
-| La previa y el 4K de los tres pilotos | 5 | 3 | 30 | La del as de guía, aprobada menos un fragmento; corren el amarre y la eslinga; falta el 4K |
+| La previa y el 4K de los tres pilotos | 5 | 3 | 40 | Las tres previas, dibujadas; la del as de guía, aprobada menos el firme; el amarre y la eslinga, con correcciones; falta el 4K |
 | Los lugares y los planos de los otros 33 | 5 | 8 | 15 | Los 33 textos, aprobados |
 | Los 36 videos (T19) | 5 | 9 | 0 | Espera a los pilotos en 4K |
 | El material inicial del libro (T11) | 6 | 4 | 0 | Espera a la fase 5 |
@@ -70,8 +70,8 @@ Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la v
 
 | Sesión | Qué hace | Tipo | Id |
 |---|---|---|---|
-| «En la práctica» con más presencia | La previa y el reel de los tres pilotos, seguidos, desde las 17:04 | Pesada, sola en la máquina | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
-| Pruebas de librerías | Encontró por qué el suelo se mueve (el plano de 400 000 d salta por la precisión de la tarjeta); las pruebas en la tarjeta, 20 min, en cuanto termine la eslinga | Quieta | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
+| «En la práctica» con más presencia | Las tres previas están dibujadas (20:03); revisa la eslinga | Liviana | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
+| Pruebas de librerías | Prueba en la tarjeta la tierra en pedazos, desde las 20:06 (20 a 30 min) | Pesada, en la tarjeta | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
 | El viento en el motor | Programa el firme en una sola curva, la A (`claude/viento-firme-codigo`) | Liviana | local_2c11faa2-a1b5-4667-94e6-8d0828f0c815 |
 | T21e: la repisa, el error de la eslinga y los cuerpos | Diseña los ahorcados del amarre cuadrado uno encima del otro (lo señaló Gabriel en la previa). Después, los núcleos rápidos | Liviana | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
 | T8: el anillo de la cabeza de turco | El anillo y sus textos, aprobados; hace el borrado y prepara la ficha con Blender y el filtro 1 | Liviana; espera la tarjeta | local_c2de7ba4-81be-4f9d-9e5c-13ca39d8efab |
@@ -80,7 +80,7 @@ La gestora: la que abrió Gabriel el 29 nov, 22:30.
 
 ## La fila de Gabriel (los primeros)
 
-Nada por ahora.
+1. La previa de la eslinga de andamio.
 
 Cuando estén: la previa de los tres pilotos y la comparación con las tres librerías. La fila entera está en `tasks/gabriel.md`.
 

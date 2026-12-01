@@ -4,7 +4,11 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-Nada por ahora. La previa del amarre espera a los ahorcados, uno encima del otro, y a que el suelo, la tierra removida y el pasto no se muevan ni parpadeen; con ella, el contraluz de la seguridad y el cierre, el título que tapa el amarre en el reel y la tarjeta «Correcto» del amarre flojo.
+1. **La previa de la eslinga de andamio,** video y reel: en `D:\nudos\previas\30-nov\eslinga-de-andamio`. ¿Se aprueba, o qué cambia?
+   - Recomendación: aprobarla si te gusta en movimiento, y corregir tres cosas que se ven: en el cierre del reel la eslinga queda detrás de la tabla, la mancha de luz no alcanza la tabla de 1 m en «Una sola eslinga» (1:52 a 2:04) y el suelo, que es el mismo del amarre. Mira también los 10,7 s sin voz de 1:41 a 1:52.
+   - Destraba: los pilotos en 4K.
+
+Aparte, la previa del amarre espera a los ahorcados, uno encima del otro, y a que el suelo, la tierra removida y el pasto no se muevan ni parpadeen; con ella, el contraluz de la seguridad y el cierre, el título que tapa el amarre en el reel y la tarjeta «Correcto» del amarre flojo.
 
 ## Cuando estén
 
