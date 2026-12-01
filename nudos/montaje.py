@@ -112,6 +112,7 @@ AREA_APERTURA = (0.32, 0.06, 0.95, 0.70)   # el nudo, lejos de la tarjeta del no
 # los elementos de YouTube la derecha (T22a). En el reel, entre el nombre y los subtítulos.
 AREA_CIERRE = (0.30, 0.70, 0.92, 0.95)
 AREA_CIERRE_VERTICAL = (0.08, 0.47, 0.92, 0.63)
+AREA_CIERRE_TABLA = (0.08, 0.50, 0.92, 0.66)   # la de la eslinga: su nombre va en dos renglones y la dirección llega al 51 %
 GIRO_CIERRE = 0.1       # rad que gira la cámara alrededor del nudo en el cierre
 TASA_CIERRE = 0.04      # por segundo, en el logaritmo de la distancia: el alejamiento del cierre
 TASA_FINAL = 0.03       # y el de la pantalla final, quieta, hecho en la composición
@@ -381,6 +382,25 @@ def _toma_mas_cerca(toma_en, az0: float, pasos: int = 4) -> dict:
     diminuto (28 nov)."""
     tomas_ = [toma_en(az0 + k * math.pi / 8) for k in range(-pasos, pasos + 1)]
     return min(tomas_, key=lambda c: K.angulos(c)[0])
+
+
+def _tabla_delante(spec, camara: dict, nudo) -> bool:
+    """Si la tabla de la eslinga queda entre la cámara y el nudo: si, desde él, sale más hacia la cámara que al otro
+    lado."""
+    a = spec.anfitrion
+    if a is None or a.tipo != "tablon":
+        return False
+    x = (nudo[:, 0].min() + nudo[:, 0].max()) / 2         # la tabla va a lo largo de x, de -largo a su punta, en 0
+    return (x + a.largo > -x) == (camara["pos"][0] < x)
+
+
+def _toma_cierre_vertical(spec, toma_en, az0: float, nudo) -> dict:
+    """La toma del cierre del reel: la más cercana (`toma_en` la da por su azimut y su área). Si desde ahí la tabla
+    tapa la eslinga, la del lado de su punta, como en el video, y debajo de la dirección (Gabriel, 30 nov)."""
+    c = _toma_mas_cerca(lambda az: toma_en(az, AREA_CIERRE_VERTICAL), az0)
+    if _tabla_delante(spec, c, nudo):
+        c = _toma_mas_cerca(lambda az: toma_en(az, AREA_CIERRE_TABLA), az0 + math.pi)
+    return c
 
 
 def _giro_volteo(u: float) -> float:
@@ -2128,8 +2148,8 @@ def montar_reel(modelo, tramos, formato: str, voces: dict, errores=None, practic
             metas = K.orbita(b, dd, po, az, 0.35, n, fov, asp)
         if pt["tipo"] == "cierre":
             # Como en el video: el nudo, quieto en su lugar, entre el nombre y los subtítulos.
-            c0 = _toma_mas_cerca(lambda az_: toma_nudo(X_f, POLAR_APERTURA, az_, AREA_CIERRE_VERTICAL, 5.0, nudo_f),
-                                 az_base - 0.2)
+            c0 = _toma_cierre_vertical(spec, lambda az_, area_: toma_nudo(X_f, POLAR_APERTURA, az_, area_, 5.0, nudo_f),
+                                       az_base - 0.2, nudo_f)
             b, dd, po, az = _componentes(c0)
             metas = K.Metas(np.tile(b, (n, 1)), np.full(n, dd), np.full(n, po), np.full(n, az), fov, asp)
             K.girar_alrededor(metas, centro_f, GIRO_CIERRE)

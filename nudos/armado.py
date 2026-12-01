@@ -44,6 +44,7 @@ from .procesos import _Contexto
 
 TRAMO = 10.0             # s: cada tramo se compone y se codifica aparte
 ARMADO = "1"              # súbela si cambia cómo se compone un cuadro
+ALCANCE_LUZ = 2.9         # escalas de la luz del estudio hasta donde llega bien: en la tabla, el 80 % de la de su centro
 DESENFOQUE_VIDRIO = 22.0  # px de CSS: el desenfoque del vidrio (el backdrop-filter de tarjetas.css)
 SATURA_VIDRIO = 1.5
 EN_VUELO = 2              # cuadros compuestos por proceso que esperan a ffmpeg
@@ -138,6 +139,19 @@ def _base_plano(escenas: dict, p) -> str:
     return base if not p.utileria else _huella(base, list(_nombres(p)))
 
 
+def _luz(spec, escenas: dict, p, lista: list) -> dict | None:
+    """La luz de un plano, o None si es la de su escena. La del estudio va alrededor del nudo; en otro error con
+    cuerpos se ve la tabla entera, de 1 m, y la mancha no la alcanzaba (Gabriel, 30 nov): es la misma luz, desde el
+    mismo lado, abierta lo justo para que le llegue a todo lo que se mueve en el plano."""
+    if not p.cuerpos or not p.clave.startswith("otro-"):
+        return None
+    from .cuerpos_video import esquinas
+    luz = escenas[p.escena]["luz"]
+    P = np.vstack([esquinas(spec, M, n) for c in lista for n, M in c.cuerpos.items()])
+    escala = float(np.hypot(*(P[:, :2] - luz["centro"]).T).max()) / ALCANCE_LUZ
+    return None if escala <= luz["escala"] else {**luz, "escala": round(escala, 2)}
+
+
 def rutas(modelo, mo, mallas, carpeta: Path) -> tuple[list, dict, dict]:
     """La ruta del render de cada cuadro (las de un cuadro quieto, la de su render), por cuadro; el
     render de cada cuadro quieto, con su lote, y la información de cada escena. Cuadros iguales
@@ -162,6 +176,8 @@ def rutas(modelo, mo, mallas, carpeta: Path) -> tuple[list, dict, dict]:
             continue
         fs = focos(lista, F["fps"])
         base = _base_plano(escenas, p)
+        luz = _luz(modelo.spec, escenas, p, lista)
+        base = base if luz is None else _huella(base, luz)
         for j, c in enumerate(lista):
             vel = velocidad_vista(lista, j, F["fps"], mo.h)
             out[p.desde + j] = carpeta / f"r-{_clave(c, mo.h, dos, mo.formato, _base_cuadro(base, c), fs[j], vel)}{EXT}"
@@ -848,18 +864,19 @@ def _dibujar_lo_que_falta(modelo, mo, mallas, rr, quietos, escenas, falta, aviso
                                    visible=q["quieto"].visible), None, 0, q["foco"]) for q in lista]
         blender(pend, escenas[escena], tam, F["fps"], F["muestras"], mo.h, dos, mallas, aviso,
                 f"{modelo.spec.slug}, {mo.formato}, cuadros quietos ({escena})")
-    # Los que se mueven, por tramos seguidos de la misma escena y la misma utilería.
+    # Los que se mueven, por tramos seguidos de la misma escena, la misma utilería y la misma luz.
     from .aspecto import focos
     corridas: list = []
     for p in mo.planos:
         lista = mo.cuadros[p.desde:p.hasta]
         if not lista or lista[0].quieto is not None or p.tipo == "practica":
             continue
-        if corridas and corridas[-1][0] == (p.escena, _nombres(p)):
+        luz = _luz(modelo.spec, escenas, p, lista)
+        if corridas and corridas[-1][0] == (p.escena, _nombres(p), luz):
             corridas[-1][1].append(p)
         else:
-            corridas.append(((p.escena, _nombres(p)), [p]))
-    for (escena, _), planos in corridas:
+            corridas.append(((p.escena, _nombres(p), luz), [p]))
+    for (escena, _, luz), planos in corridas:
         pend, vistos = [], set()
         for p in planos:
             lista = mo.cuadros[p.desde:p.hasta]
@@ -871,7 +888,8 @@ def _dibujar_lo_que_falta(modelo, mo, mallas, rr, quietos, escenas, falta, aviso
                     pend.append((r, c, lista, j, fs[j]))
         if estado.get("error") is not None:
             return
-        blender(pend, escenas[escena], F["tam"], F["fps"], F["muestras"], mo.h, dos,
+        info = escenas[escena] if luz is None else {**escenas[escena], "luz": luz}
+        blender(pend, info, F["tam"], F["fps"], F["muestras"], mo.h, dos,
                 mallas_de(mallas, planos[0]), aviso,
                 f"{modelo.spec.slug}, {mo.formato}, {escena} ({', '.join(dict.fromkeys(p.capitulo for p in planos))})",
                 cuantos_blender(False, F["tam"], len(pend)))
