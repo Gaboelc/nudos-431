@@ -1,15 +1,14 @@
 """Los pasos de un nudo de plantilla: cada uno es el comienzo de la cuerda entera.
 
-La plantilla calcula una sola vez la cuerda entera (nudos/plantillas/amarre.py y
-nudos/plantillas/cabeza_turco.py). Cada paso toma su comienzo, hasta el hito que dice `hasta`,
+La plantilla calcula una sola vez la cuerda entera (como nudos/plantillas/amarre.py). Cada paso toma su comienzo, hasta el hito que dice `hasta`,
 y le agrega lo que sale del nudo y cae a la mesa. Así un cruce es el mismo en todos los pasos
-y conserva su etiqueta. Aquí se construye cada paso igual en las dos plantillas; lo propio de
+y conserva su etiqueta. Aquí se construye cada paso igual en todas las plantillas; lo propio de
 cada una lo da su geometría (geometria()): el sólido del anfitrión, la cuerda y cómo buscar
 sus cruces.
 
 1. Una curva suave pasa por los puntos de control del paso y se muestrea cada H. Cada punto
    conserva la zona del tramo de donde viene: en el amarre, el palo de abajo, el de arriba, la
-   cintura entre los dos o la mesa; en la cabeza de turco, el tubo o la mesa.
+   cintura entre los dos o la mesa; en el refuerzo, el cabo o la mesa.
 2. Los cruces se buscan zona por zona, cada una en su mapa: la superficie desenrollada de su
    cilindro, donde encima es lo más lejos del eje, y en la mesa la proyección de siempre. Entre
    zonas no se buscan; ahí la comprobación es solo de separación.
@@ -26,7 +25,7 @@ import math
 
 import numpy as np
 
-from ..anfitrion import PASADAS_LARGO, PENETRACION_MAX, Cabo, Cruz, Palos, Tubo
+from ..anfitrion import PASADAS_LARGO, PENETRACION_MAX, Cabo, Cruz, Palos
 from ..cruces import Cruce, cruces_2d, emparejar
 from ..libre import (R, Resultado, TrazadoError, _resultado, asentar_o_relajar, catmull_rom, relajar,
                      remuestrear)
@@ -35,7 +34,6 @@ from ..spec import Spec
 from .amarre import AmarreCuadrado, cuerda
 from .amarre_diagonal import AmarreDiagonal, cuerda as cuerda_diagonal
 from .paralelos import _Paralelos
-from .puno import PunoDeMono
 from .refuerzo import RefuerzoDeCabo
 from .trazo import ABAJO, ARRIBA, CINTURA, MESA, TrazoDePaso
 
@@ -53,9 +51,7 @@ def geometria(spec: Spec):
         return _AmarreParalelo(spec)
     if isinstance(spec.plantilla, RefuerzoDeCabo):
         return _Refuerzo(spec)
-    if isinstance(spec.plantilla, PunoDeMono):
-        return _Puno(spec)
-    return _CabezaDeTurco(spec)
+    return _Puno(spec)
 
 
 class _Amarre:
@@ -113,7 +109,7 @@ class _CuerdaDeAmarre:
 
 class _Refuerzo:
     """El refuerzo de cabo sobre la punta del cabo. La plantilla da la cuerda de cada hito
-    entera (nudos/plantillas/refuerzo.py); los cruces se buscan como en el tubo, en la
+    entera (nudos/plantillas/refuerzo.py); los cruces se buscan en la
     superficie desenrollada del cabo, y en la mesa."""
     penetracion = ("penetracion_cabo", "en el cabo")
 
@@ -174,24 +170,6 @@ class _Puno:
     def buscar(self, X, h, zonas, trazo: TrazoDePaso):
         from .puno import buscar as en_el_puno
         return en_el_puno(X, h, zonas, trazo.marco["centro"], trazo.marco["nudo"])
-
-
-class _CabezaDeTurco:
-    """La cabeza de turco sobre el tubo. El ángulo de la onda se elige una vez para el nudo."""
-    penetracion = ("penetracion_tubo", "en el tubo")
-
-    def __init__(self, spec: Spec):
-        from .cabeza_turco import elegir_angulo
-        self.plantilla, self.solido = spec.plantilla, Tubo(spec.anfitrion)
-        self.angulo = elegir_angulo(spec.plantilla, spec.anfitrion.radio)
-
-    def cuerda(self, variante: str | None = None):
-        from .cabeza_turco import Cuerda
-        return Cuerda(self.plantilla, self.solido, self.angulo, variante)
-
-    def buscar(self, X, h, zonas, trazo: TrazoDePaso):
-        from .cabeza_turco import buscar_en_el_tubo
-        return buscar_en_el_tubo(X, h, zonas, self.solido, trazo.giro, self.plantilla.senos)
 
 
 def construir_pasos(spec: Spec, ex=None) -> tuple[list[Resultado], list[str], list[tuple[int, tuple[str, ...]]]]:

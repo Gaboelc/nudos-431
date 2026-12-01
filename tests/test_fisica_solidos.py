@@ -8,7 +8,7 @@ from nudos.anfitrion import solido
 from nudos.fisica.asentar import HOLGURA_CORNAMUSA, HOLGURA_SOLIDO, solidos
 from nudos.fisica.contacto import DHAT, DMIN
 from nudos.plantillas.puno import _dedos
-from nudos.spec import Anfitrion, cargar
+from nudos.spec import cargar
 
 # La cuerda que toca la madera queda a dmin + dhat/2 + la holgura de la malla (T15d); en la
 # cornamusa, sin holgura (antes de T19).
@@ -68,8 +68,6 @@ def _tocando(anfitrion, caja, n=150, semilla=0):
 
 
 def _anfitrion(slug):
-    if slug == "tubo":   # la cabeza de turco publicada es un nudo libre; el tubo es de su plantilla
-        return solido(Anfitrion(tipo="tubo", radio=3.0, largo=12.0))
     return solido(cargar(slug).anfitrion)
 
 
@@ -79,7 +77,6 @@ CASOS = {
     "amarre-cuadrado": ((-3, -3, 0), (3, 3, 13)),       # la cruz
     "amarre-redondo": ((-15, -8, 0), (15, 8, 8)),       # dos palos
     "amarre-tripode": ((-15, -12, 0), (15, 12, 8)),     # tres palos
-    "tubo": ((-5, -6, 0), (5, 6, 10)),                  # el de la cabeza de turco
     "refuerzo-de-cabo": ((-25, -4, 0), (-3, 4, 8)),     # el cabo
     "eslinga-de-andamio": ((-25, -7, 0), (-3, 7, 5)),   # el tablón
     "vuelta-de-cornamusa": ((-9, -3, 0.6), (9, 3, 5)),  # la cornamusa

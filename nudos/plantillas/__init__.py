@@ -36,12 +36,11 @@ especificación no lleva `anfitrion`.
 from .adujado import Adujado
 from .amarre import AmarreCuadrado
 from .amarre_diagonal import AmarreDiagonal
-from .cabeza_turco import CabezaDeTurco
 from .paralelos import AmarreRedondo, AmarreTripode
 from .puno import PunoDeMono
 from .refuerzo import RefuerzoDeCabo
 
 TIPOS = {"adujado": Adujado, "amarre-cuadrado": AmarreCuadrado, "amarre-diagonal": AmarreDiagonal,
          "amarre-redondo": AmarreRedondo, "amarre-tripode": AmarreTripode,
-         "cabeza-de-turco": CabezaDeTurco, "puno-de-mono": PunoDeMono,
+         "puno-de-mono": PunoDeMono,
          "refuerzo-de-cabo": RefuerzoDeCabo}

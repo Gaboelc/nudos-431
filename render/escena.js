@@ -280,7 +280,7 @@ function altoDeEncuadre(modelo, B, parado) {
       }
     }
   }
-  if (a && (a.tipo === "poste" || a.tipo === "tubo" || a.tipo === "palos" || a.tipo === "cabo" || a.tipo === "cornamusa")) alto = Math.max(alto, a.z + a.radio);
+  if (a && (a.tipo === "poste" || a.tipo === "palos" || a.tipo === "cabo" || a.tipo === "cornamusa")) alto = Math.max(alto, a.z + a.radio);
   if (a && a.tipo === "cruz") alto = Math.max(alto, Math.max(a.z_abajo, a.z_arriba) + a.radio);
   if (a && a.tipo === "destorcedor") alto = Math.max(alto, a.alto);
   if (a && a.tipo === "tablon") alto = Math.max(alto, a.z + a.grueso / 2);
@@ -389,7 +389,7 @@ export function crearEscena(contenedor, modelo, { interactiva = true, movimiento
   scene.add(mesa);
 
   // El anfitrión (nudos/anfitrion.py), de madera: un poste horizontal a lo largo de x, la
-  // cruz de los amarres, los palos paralelos o el tubo de la cabeza de turco, centrado en x = 0. El cilindro de
+  // cruz de los amarres o los palos paralelos, centrados en x = 0. El cilindro de
   // three.js va a lo largo de y. El destorcedor, de metal, y la estaca van más abajo.
   const a = modelo.anfitrion;
   const madera = () => rol(new THREE.MeshStandardMaterial({ color: 0xc8a27a, roughness: 0.62, metalness: 0 }), "madera");
@@ -409,7 +409,6 @@ export function crearEscena(contenedor, modelo, { interactiva = true, movimiento
   };
   const ejesPalos = [];
   if (a && a.tipo === "poste") palo(a.hasta - a.desde, (a.desde + a.hasta) / 2, a.y, a.z, true);
-  if (a && a.tipo === "tubo") palo(a.largo, 0, 0, a.z, true);
   // La cruz: el palo de abajo va a lo largo de y y el de arriba a lo largo de x, cruzados en
   // x = y = 0, con los ejes a las alturas «z_abajo» y «z_arriba». En el amarre volteado
   // (el nudo terminado por detrás), el de abajo queda encima.
