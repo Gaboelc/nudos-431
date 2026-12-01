@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 1 dic de 2026, 16:24. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 1 dic de 2026, 16:27. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Todo lo de los pilotos está en `main` desde el 30 nov: los errores y sus fallas, «En la práctica» con más presencia, el viento y su sonido, la cocina, el color, la luz y el pasto. Las piezas del motor, la voz y la previa de los tres están completas y aprobadas (1 dic); faltan las escenas más reales y el 4K.
 
@@ -41,7 +41,7 @@ Es una estimación de la gestora por el trabajo que pide cada parte, no una medi
 ## El próximo punto de control
 
 **Los tres pilotos en 4K y en vertical (T22b).** El anterior, la previa entera de los tres, pasó el 1 dic: las tres están aprobadas. Para llegar, en orden:
-1. Las cuatro correcciones del amarre y la luz C de la eslinga: en `main` (cc79b5a). Falta ver el último cuadro de «Una sola eslinga» con esa luz.
+1. Las cuatro correcciones del amarre y la luz C de la eslinga: en `main` (cc79b5a). El último cuadro de «Una sola eslinga», visto: sin borde en las esquinas. El corte a «En la práctica» salta 77 niveles (antes 44): se mira con las escenas nuevas.
 2. Las escenas: aprobadas (1 dic); falta meterlas en el código y dibujar otra vez el campamento de los tres.
 3. La falla del as de guía con la gaza al revés, con cuerda real: «Ya la probe con la gaza al revez y pasa igual que al vídeo» (1 dic). Con esa quedan comprobadas las fallas de los tres pilotos.
 4. Las mejoras 20 y 21 a ciegas, y la 13 cuando haya ventana.
@@ -73,7 +73,7 @@ Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la v
 
 | Sesión | Qué hace | Tipo | Id |
 |---|---|---|---|
-| «En la práctica» con más presencia | El último cuadro de «Una sola eslinga» con la luz C | La tarjeta, unos minutos (desde las 16:24) | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
+| «En la práctica» con más presencia | Entregó el último cuadro de «Una sola eslinga» con la luz C (7cdf0cc) | Quieta | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
 | Pruebas de librerías | Las escenas en el código (`claude/escenas-codigo`) | En marcha (desde las 16:24); la tarjeta, hasta las 22:00 | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
 | El viento en el motor | La comparación con las tres librerías, lista (1 h 50, calculado) | Quieta; su ventana, esta noche | local_2c11faa2-a1b5-4667-94e6-8d0828f0c815 |
 | T21e: la repisa, el error de la eslinga y los cuerpos | La medida de los núcleos rápidos, lista (ffeff2a): 1 h 44 y 9 min con Blender | Quieta; su ventana, a las 22:04 | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
