@@ -419,6 +419,130 @@ def test_el_cierre_del_reel_de_los_demas_no_cambia(slug):
 
 
 # --------------------------------------------------------------------------
+# Los amarres (Gabriel, 30 nov): el contraluz, el título de la apertura del reel y la tarjeta «Correcto»
+# --------------------------------------------------------------------------
+AMARRES = ("amarre-cuadrado", "amarre-diagonal", "amarre-redondo", "amarre-tripode")
+LOS_DEMAS = ("as-de-guia", "eslinga-de-andamio", "ballestrinque", "adujado", "puno-de-mono", "refuerzo-de-cabo")
+
+
+def _sol_de(az_base: float) -> float:
+    """El azimut del sol en el video: atrás a la izquierda de la primera cámara de la apertura, como lo pone
+    `aspecto.ajustes_aspecto` con el HDRI."""
+    from nudos import aspecto
+    az = az_base - MO.GIRO_APERTURA / 2
+    phi = math.radians(aspecto.SOL_CAMPAMENTO)
+    d = math.cos(phi) * np.array([math.sin(az), -math.cos(az)]) + math.sin(phi) * np.array([math.cos(az), math.sin(az)])
+    return math.atan2(d[0], -d[1])
+
+
+def _de_lado(camara: dict, sol: float) -> float:
+    """Cuánto se aparta el sol de la cámara, en grados: 0, de frente al nudo; 180, a contraluz."""
+    return abs(math.degrees(math.remainder(sol - K.angulos(camara)[2], 2 * math.pi)))
+
+
+@pytest.mark.parametrize("slug", AMARRES + LOS_DEMAS)
+@pytest.mark.parametrize("az_base", [-1.97, -0.56, 0.0, 2.4])
+def test_la_seguridad_de_un_amarre_va_del_lado_del_sol(slug, az_base):
+    from types import SimpleNamespace as S
+
+    from nudos.spec import cargar
+    nudo = _eslinga_en_su_tabla()
+    toma = lambda X, polar, az, area, semi=6.0, pts=None: _toma_vertical(nudo)(az, area) | {"az": az}   # noqa: E731
+    for clave in ("seguridad", "aplicacion"):
+        q, _ = MO._quieto(clave, S(spec=cargar(slug)), {}, nudo, None, nudo, np.zeros(3), {}, 60, FPS, 16 / 9, (0.1, 0.1, 0.9, 0.9),
+                          30.0, az_base, toma)
+        lado = _de_lado(q.camara, _sol_de(az_base))
+        if slug in AMARRES and clave == "seguridad":
+            assert lado == pytest.approx(67.0, abs=0.5)
+        else:                                     # los demás, como siempre
+            assert K.angulos(q.camara)[2] == pytest.approx(math.remainder(az_base + (0.9 if clave == "seguridad" else -0.6), 2 * math.pi))
+
+
+@pytest.mark.parametrize("az_base", [-1.97, -0.56, 0.0, 2.4])
+def test_el_cierre_de_un_amarre_va_del_lado_del_sol(az_base):
+    from nudos.spec import cargar
+    sol, az0 = _sol_de(az_base), az_base + MO.GIRO_APERTURA
+    # La más cercana, por su azimut: aquí, la que cae más a contraluz.
+    cerca = lambda az: {"pos": np.array([math.sin(az), -math.cos(az), 0.5]) * (100.0 - 40.0 * math.cos(az - sol - math.pi)),   # noqa: E731
+                        "target": np.zeros(3)}
+    de_siempre = MO._toma_mas_cerca(cerca, az0)
+    assert _de_lado(de_siempre, sol) > 130
+    for slug in AMARRES:
+        c = MO._toma_mas_cerca(cerca, az0, sol=MO._sol(cargar(slug), az_base))
+        # Girando mientras se aleja, sigue sin pasar de lado.
+        assert _de_lado(c, sol) < 80 and _de_lado(c, sol - MO.GIRO_CIERRE) < 90
+        # El azimut del sol vale con cualquier vuelta de más.
+        for v in (-1, 1):
+            otra = MO._toma_mas_cerca(cerca, az0, sol=MO._sol(cargar(slug), az_base) + 2 * math.pi * v)
+            assert np.allclose(otra["pos"], c["pos"])
+        # Y es una de las tomas de siempre, a 22,5° una de otra.
+        k = (K.angulos(c)[2] - az0) / (math.pi / 8)
+        assert abs(math.remainder(k, 1.0)) < 1e-6 or abs(math.remainder(k - 2 * math.pi / (math.pi / 8), 1.0)) < 1e-6
+    for slug in LOS_DEMAS:
+        assert MO._sol(cargar(slug), az_base) is None
+        assert np.array_equal(MO._toma_mas_cerca(cerca, az0, sol=None)["pos"], de_siempre["pos"])
+    # Si ninguna toma lo tiene de lado, queda la de siempre.
+    assert np.array_equal(MO._toma_mas_cerca(cerca, az0, pasos=1, sol=az0 + math.pi)["pos"], MO._toma_mas_cerca(cerca, az0, pasos=1)["pos"])
+
+
+def test_el_sol_del_montaje_es_el_del_aspecto():
+    from nudos.spec import cargar
+    for az_base in (-2.0, 0.0, 1.3):
+        sol = MO._sol(cargar("amarre-cuadrado"), az_base)
+        assert math.remainder(sol - _sol_de(az_base), 2 * math.pi) == pytest.approx(0.0, abs=1e-9)
+
+
+def test_solo_los_amarres_son_amarres():
+    from nudos.spec import cargar
+    assert all(MO._amarre(cargar(s)) for s in AMARRES) and not any(MO._amarre(cargar(s)) for s in LOS_DEMAS)
+
+
+def test_en_la_apertura_del_reel_el_amarre_queda_debajo_de_su_nombre():
+    """Su nombre va en dos renglones: la tarjeta va del 12 al 28,6 % del alto, y los subtítulos empiezan en el 65 %."""
+    from nudos.video import FORMATOS, toma
+    # Un amarre: alto y casi tan largo como ancho.
+    t = np.linspace(0, 2 * math.pi, 60)
+    X = np.vstack([np.column_stack([9 * np.cos(t), 9 * np.sin(t), z + 0 * t]) for z in (0.5, 6.0, 12.0)])
+    top = {}
+    for nombre, area in (("antes", FORMATOS["vertical"]["area"]), ("ahora", MO.AREA_APERTURA_AMARRE)):
+        c = toma(MO._con_minimo(X, 5.0), MO.POLAR_APERTURA, 0.4, 9 / 16, area, 30.0)
+        y = np.array([MO._proyectar(c, p, (1080, 1920)) for p in X])[:, 1] / 1920
+        top[nombre] = (y.min(), y.max(), np.ptp(y))
+    assert top["ahora"][0] > 0.295 and top["ahora"][1] < 0.645
+    assert top["antes"][0] < top["ahora"][0] - 0.02 and top["ahora"][2] > 0.8 * top["antes"][2]
+
+
+def test_la_apertura_del_reel_de_un_amarre_lleva_su_area_y_la_de_los_demas_la_del_formato():
+    import inspect
+    codigo = inspect.getsource(MO.montar_reel)
+    assert "AREA_APERTURA_AMARRE if _amarre(spec) else area" in codigo
+    assert "AREA_APERTURA_AMARRE" not in inspect.getsource(MO.montar)
+    # Y en el video, el cierre mira dónde está el sol.
+    assert "az_base + GIRO_APERTURA, sol=_sol(spec, az_base))" in inspect.getsource(MO.montar)
+
+
+@pytest.mark.parametrize("slug", AMARRES)
+def test_la_tarjeta_correcto_del_amarre_flojo_dice_que_hacer(slug):
+    from nudos.spec import cargar
+    spec = cargar(slug)
+    assert MO._correcto(spec) == "Mantén la cuerda tensa" and spec.pasos[spec.error.paso - 1].titulo != MO._correcto(spec)
+
+
+@pytest.mark.parametrize("slug", LOS_DEMAS)
+def test_la_tarjeta_correcto_de_los_demas_es_el_titulo_de_su_paso(slug):
+    from nudos.spec import cargar
+    spec = cargar(slug)
+    if spec.error is not None and spec.error.paso:
+        assert MO._correcto(spec) == spec.pasos[spec.error.paso - 1].titulo
+
+
+def test_toda_tarjeta_correcto_del_error_pasa_por_ahi():
+    import inspect
+    codigo = inspect.getsource(MO)
+    assert codigo.count('"titulo": _correcto(spec)}') == 4 and "spec.pasos[spec.error.paso - 1].titulo}" not in codigo
+
+
+# --------------------------------------------------------------------------
 # El error con imagen (T22b, segunda parte)
 # --------------------------------------------------------------------------
 _VOZ_ERROR = ("El error más común está en el segundo paso: la gaza al revés. Con la gaza al revés, el "
@@ -461,6 +585,7 @@ def test_la_voz_se_parte_en_frases_en_medio_de_sus_silencios():
 class _Error:
     paso: int = 2
     titulo: str = "La gaza al revés"
+    variante: str | None = None
     encuadre: object = None
     otros: tuple = ()
 

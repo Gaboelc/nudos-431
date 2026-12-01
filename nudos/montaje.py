@@ -113,6 +113,8 @@ AREA_APERTURA = (0.32, 0.06, 0.95, 0.70)   # el nudo, lejos de la tarjeta del no
 AREA_CIERRE = (0.30, 0.70, 0.92, 0.95)
 AREA_CIERRE_VERTICAL = (0.08, 0.47, 0.92, 0.63)
 AREA_CIERRE_TABLA = (0.08, 0.50, 0.92, 0.66)   # la de la eslinga: su nombre va en dos renglones y la dirección llega al 51 %
+AREA_APERTURA_AMARRE = (0.05, 0.30, 0.95, 0.64)   # en el reel: su nombre va en dos renglones y llega al 28,6 % del alto
+SOL_DE_LADO = math.radians(67)   # cuánto se aparta el sol de la cámara en la seguridad y el cierre de un amarre
 GIRO_CIERRE = 0.1       # rad que gira la cámara alrededor del nudo en el cierre
 TASA_CIERRE = 0.04      # por segundo, en el logaritmo de la distancia: el alejamiento del cierre
 TASA_FINAL = 0.03       # y el de la pantalla final, quieta, hecho en la composición
@@ -376,12 +378,37 @@ def _voltear(X: np.ndarray, centro: np.ndarray, u: float, alto: float) -> np.nda
     return out
 
 
-def _toma_mas_cerca(toma_en, az0: float, pasos: int = 4) -> dict:
+def _toma_mas_cerca(toma_en, az0: float, pasos: int = 4, sol: float | None = None) -> dict:
     """De las tomas cada 22,5° alrededor de az0 (hasta 90° a cada lado), la más cercana: la que ve
     el nudo más grande en su área. En la franja baja del cierre, visto de punta, el nudo se veía
-    diminuto (28 nov)."""
-    tomas_ = [toma_en(az0 + k * math.pi / 8) for k in range(-pasos, pasos + 1)]
-    return min(tomas_, key=lambda c: K.angulos(c)[0])
+    diminuto (28 nov). Con `sol` (su azimut), de las que no lo tienen más atrás que de lado, si hay alguna."""
+    azs = [az0 + k * math.pi / 8 for k in range(-pasos, pasos + 1)]
+    if sol is not None:
+        azs = [az for az in azs if abs(math.remainder(sol - az, 2 * math.pi)) < SOL_DE_LADO + math.pi / 16] or azs
+    return min([toma_en(az) for az in azs], key=lambda c: K.angulos(c)[0])
+
+
+def _amarre(spec) -> bool:
+    """Si es un amarre: su anfitrión son los palos que junta."""
+    return spec.anfitrion is not None and spec.anfitrion.tipo in ("cruz", "palos")
+
+
+def _sol(spec, az_base: float) -> float | None:
+    """El azimut del sol del campamento en el video, si hay que mirar el nudo del lado del sol: en los amarres, que
+    son altos y a contraluz se veían casi negros (Gabriel, 30 nov). El sol va atrás a la izquierda de la primera
+    cámara de la apertura (`aspecto.SOL_CAMPAMENTO`)."""
+    from .aspecto import SOL_CAMPAMENTO
+    return az_base - GIRO_APERTURA / 2 + math.radians(SOL_CAMPAMENTO) if _amarre(spec) else None
+
+
+# La tarjeta «Correcto» de un error que no está en un solo paso, por su variante: el título de su paso no dice qué
+# hacer (Gabriel, 30 nov). Va aquí y no en la especificación, que cambia la huella de lo que ata el motor.
+CORRECTO = {"floja": "Mantén la cuerda tensa"}
+
+
+def _correcto(spec) -> str:
+    """Lo que dice la tarjeta «Correcto» del error de un nudo: lo de su variante o el título de su paso."""
+    return CORRECTO.get(spec.error.variante) or spec.pasos[spec.error.paso - 1].titulo
 
 
 def _tabla_delante(spec, camara: dict, nudo) -> bool:
@@ -890,7 +917,7 @@ def montar(modelo, tramos, formato: str, voces: dict, partes=None, errores=None,
         plano("errores", "estudio", "quieto", t0 + CORTE, clave="error", pendiente=PENDIENTE["errores"])
         tc = d.fin + 0.8
         tarjeta({"tipo": "error", "si": True, "desde": round(tc, 3), "hasta": round(tc + 2.6, 3),
-                 "titulo": spec.pasos[spec.error.paso - 1].titulo})
+                 "titulo": _correcto(spec)})
         plano("errores", "estudio", "quieto", tc - 0.1, clave="correcto", pendiente=PENDIENTE["errores"])
         tt, ultima = tc + 2.9, d.fin
         tarjetas.append({"tipo": "pendiente", "desde": round(t0 + CORTE, 3), "hasta": round(tt - 0.2, 3),
@@ -1007,7 +1034,7 @@ def montar(modelo, tramos, formato: str, voces: dict, partes=None, errores=None,
             # El nudo, abajo y quieto en su lugar del cuadro: la cámara gira alrededor de él y
             # retrocede por la recta que la une con él (antes, el nombre lo tapaba, 28 nov).
             c0 = _toma_mas_cerca(lambda az_: toma_nudo(X_f, POLAR_APERTURA - 0.08, az_, AREA_CIERRE, 6.0, nudo_f),
-                                 az_base + GIRO_APERTURA)
+                                 az_base + GIRO_APERTURA, sol=_sol(spec, az_base))
             b, dd, po, az = _componentes(c0)
             metas = K.Metas(np.tile(b, (n, 1)), np.full(n, dd), np.full(n, po), np.full(n, az), fov, asp)
             K.girar_alrededor(metas, centro_f, GIRO_CIERRE)
@@ -1070,7 +1097,9 @@ def _quieto(clave, modelo, P, X_f, vis_f, nudo_f, centro_f, camaras_de, n, fps, 
         return Quieto(X_f, _ancho(c, Z), "campamento", None, vis_f, centro_f, Z), zooms
     if clave == "seguridad" or clave == "aplicacion":
         lejos = 2.1 if clave == "seguridad" else 1.5
-        c0 = toma_nudo(X_f, POLAR_APERTURA, az_base + (0.9 if clave == "seguridad" else -0.6), area, 6.0, nudo_f)
+        sol = _sol(modelo.spec, az_base) if clave == "seguridad" else None
+        az0 = az_base + (0.9 if clave == "seguridad" else -0.6) if sol is None else sol + SOL_DE_LADO
+        c0 = toma_nudo(X_f, POLAR_APERTURA, az0, area, 6.0, nudo_f)
         b, dd, po, az = _componentes(c0)
         cam = {**c0, "pos": b + dd * lejos * K.direccion(po, az)}
         Z = float(sube[-1])
@@ -1308,7 +1337,7 @@ def _horario_errores(spec, err, tramos, L, t0: float, fps_motor: float = 60.0) -
     tarjetas = [{"tipo": "error", "desde": round(tX - 0.4, 3), "hasta": round(tD - 0.15, 3),
                  "titulo": spec.error.titulo},
                 {"tipo": "error", "si": True, "desde": round(tE + dE - 0.2, 3), "hasta": round(fin - 0.3, 3),
-                 "titulo": spec.pasos[spec.error.paso - 1].titulo}]
+                 "titulo": _correcto(spec)}]
     return {"frases": salida, "tarjetas": tarjetas, "fin": fin, "ultima_voz": fin_voz,
             "planos": [("error", t0 + CORTE), ("mal", tC), ("correcto", tD), ("bien", tF)],
             "tA": tA, "dA": dA, "vA": vA, "tB": tB, "dB": dB, "tC": tC, "tD0": tD0, "tE": tE, "sE": sE, "dE": dE,
@@ -1469,7 +1498,7 @@ def _horario_errores_reel(spec, err, tramos, L, t0: float, fps_motor: float = 60
     tarjetas = [{"tipo": "error", "desde": round(tX - 0.4, 3), "hasta": round(tD - 0.1, 3),
                  "titulo": spec.error.titulo},
                 {"tipo": "error", "si": True, "desde": round(tE + dE - 0.2, 3), "hasta": round(fin - 0.15, 3),
-                 "titulo": spec.pasos[spec.error.paso - 1].titulo}]
+                 "titulo": _correcto(spec)}]
     return {"voz": voz, "tarjetas": tarjetas, "fin": fin, "planos": [("error", t0), ("correcto", tD)],
             "tA": tA, "dA": dA, "vA": vA, "tB": tB, "dB": dB, "tD0": tD0, "vD": REEL_VEL_VUELTA,
             "tE": tE, "sE": sE, "dE": dE, "correcto": correcto, "rehecho": rehecho}
@@ -2064,7 +2093,7 @@ def montar_reel(modelo, tramos, formato: str, voces: dict, errores=None, practic
         plano("errores", "estudio", "quieto", t0, clave="error", pendiente=PENDIENTE["errores"])
         tc = d.fin + 0.6
         tarjetas.append({"tipo": "error", "si": True, "desde": round(tc, 3), "hasta": round(tc + 1.8, 3),
-                         "titulo": spec.pasos[spec.error.paso - 1].titulo})
+                         "titulo": _correcto(spec)})
         eventos.append(Evento("tarjeta", round(tc + CLIC, 4), X_TARJETA_VERTICAL))
         plano("errores", "estudio", "quieto", tc - 0.1, clave="correcto", pendiente=PENDIENTE["errores"])
         tarjetas.append({"tipo": "pendiente", "desde": round(t0, 3), "hasta": round(tc + 1.9, 3),
@@ -2143,7 +2172,7 @@ def montar_reel(modelo, tramos, formato: str, voces: dict, errores=None, practic
         if n <= 0 or pt["tipo"] == "pasos":
             continue
         if pt["tipo"] == "orbita":
-            c0 = toma_nudo(X_f, POLAR_APERTURA, az_base - 0.2, area, 5.0, nudo_f)
+            c0 = toma_nudo(X_f, POLAR_APERTURA, az_base - 0.2, AREA_APERTURA_AMARRE if _amarre(spec) else area, 5.0, nudo_f)
             b, dd, po, az = _componentes(c0)
             metas = K.orbita(b, dd, po, az, 0.35, n, fov, asp)
         if pt["tipo"] == "cierre":

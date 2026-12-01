@@ -310,6 +310,8 @@ def test_el_amarre_flojo_se_ata_en_una_sola_camara_rapida_y_se_rehace():
     fines = MO._tiempo_rehacer(hz["correcto"])
     assert fines[-1] == pytest.approx(1.0) and np.all(np.diff(fines) > 0)
     assert ok["si"] and ok["desde"] == pytest.approx(hz["tE"] + hz["dE"] - 0.2, abs=1e-3) and ok["hasta"] < hz["fin"]
+    # El amarre flojo no está en un solo paso: su tarjeta «Correcto» dice qué hacer (Gabriel, 30 nov).
+    assert ok["titulo"] == "Mantén la cuerda tensa"
 
 
 def _con_espera(err, pieza: str, nombre: str, espera: int) -> None:
@@ -562,6 +564,9 @@ def test_el_reel_del_amarre_cabe_y_no_vuelve_atras():
     # La eslinga, como el as de guía.
     e = MO._horario_errores_reel(cargar(ESLINGA), _eslinga(), _tramos(cargar(ESLINGA)), L, 50.0)
     assert not e["rehecho"] and e["tE"] > e["tD0"] and e["vA"] == MO.REEL_VEL_ERROR
+    assert [x["titulo"] for x in hz["tarjetas"]] == [spec.error.titulo, "Mantén la cuerda tensa"]
+    eslinga = cargar(ESLINGA)
+    assert e["tarjetas"][1]["titulo"] == eslinga.pasos[eslinga.error.paso - 1].titulo
 
 
 # --------------------------------------------------------------------------
