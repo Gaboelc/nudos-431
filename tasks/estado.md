@@ -69,7 +69,7 @@ T21e, el amarre flojo, «más presencia», el viento, el color y el campamento e
 
 ## Las sesiones vivas
 
-Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la vez; la suite, el 4K y la que use las dos cosas van solas (`docs/decisiones.md`). **La cola:** Gabriel salió (16:44) y la máquina queda sola: las medidas se adelantan. En orden, solas: los núcleos rápidos (T21e, cerca de las 17:00, 1 h 53), la 28 («Sí, mídelos»; más presencia, 40 min) y la comparación del viento (1 h 50). Entre una y otra, un rato de pruebas para las escenas y T8, que mientras solo escriben. El 4K de los pilotos espera las escenas. Los programas de Gabriel van primero.
+Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la vez; la suite, el 4K y la que use las dos cosas van solas (`docs/decisiones.md`). **La cola:** Gabriel salió (16:44) y la máquina queda sola. Los núcleos rápidos, medidos (sin las mallas que faltaban: «Sí, sáltalas»). Ahora, a la vez, las pruebas y los cuadros de las escenas (la tarjeta) y las de T8 y la 28 (el procesador). Después, solas: la memoria del 4K con las escenas (10 min), la 28 (38 min), la medida de T8 (30 min) y la comparación del viento (1 h 50). El 4K de los pilotos espera las escenas. Los programas de Gabriel van primero.
 
 | Sesión | Qué hace | Tipo | Id |
 |---|---|---|---|
