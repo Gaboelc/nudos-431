@@ -4,13 +4,16 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-1. **El filtro 1 del anillo de la cabeza de turco:** imprime `D:\nudos\previas\t8\ficha-cabeza-de-turco.pdf` y, con un cordón de 3 a 4 mm y 1 m de largo y una pañoleta, ¿te salen los seis pasos, hasta pasar las dos puntas de la pañoleta por el anillo? Al subir el centro, mira que lo que se ve en el paso 5 quede por fuera y los senos de adentro arriba, que las cuerdas vayan de a dos y que los extremos se puedan esconder por dentro.
+1. **El suelo que se mueve:** los clips de antes y ahora, uno al lado del otro, en `D:\nudos\previas\suelo` (`lado-a-lado-…`). Son dos cambios: la tierra en pedazos, que quita el movimiento, los saltos y las rayas, y las previas de «En la práctica» a 32 muestras, para que el pasto brille menos y veas lo que va a salir en 4K. ¿Se programan?
+   - Recomendación: los dos. La tierra en pedazos no cuesta tiempo ni cambia el aspecto, y las 32 muestras suman 2 o 3 minutos por previa (calculado). Lo pediste en la previa del amarre (30 nov). Se dibuja otra vez «En la práctica» de los tres, sin volver a atar; también la del as de guía aprobado, donde la lona desaparece en 9 cuadros (2:19 a 2:20) y vuelve.
+   - Destraba: dibujar otra vez los tres pilotos, con el firme y las correcciones.
+2. **El filtro 1 del anillo de la cabeza de turco:** imprime `D:\nudos\previas\t8\ficha-cabeza-de-turco.pdf` y, con un cordón de 3 a 4 mm y 1 m de largo y una pañoleta, ¿te salen los seis pasos, hasta pasar las dos puntas de la pañoleta por el anillo? Al subir el centro, mira que lo que se ve en el paso 5 quede por fuera y los senos de adentro arriba, que las cuerdas vayan de a dos y que los extremos se puedan esconder por dentro.
    - No hay recomendación: lo dice el cordón. Es la regla de antes de publicar (filtro 1).
    - Destraba: la fase 4, que se cierra cuando el anillo entre a `main` y al sitio.
-2. **Un texto de su voz,** en «En la práctica»: hoy dice «La cuerda va tejida, una vez por encima y la siguiente por debajo, y todo el nudo va doble». ¿Pasa a «La cuerda va tejida, por encima de un par y por debajo del siguiente, y todo el nudo va doble»?
+3. **Un texto de su voz,** en «En la práctica»: hoy dice «La cuerda va tejida, una vez por encima y la siguiente por debajo, y todo el nudo va doble». ¿Pasa a «La cuerda va tejida, por encima de un par y por debajo del siguiente, y todo el nudo va doble»?
    - Recomendación: sí. Es lo mismo que aprobaste para «Revisa tu nudo» («Sí, todo», 30 nov). No sale en la ficha.
    - Destraba: la voz de la cabeza de turco, con los 36.
-3. **La sombra del anillo:** en sus tres imágenes de la ficha llega hasta el borde del cuadro. ¿Se deja así o se aleja un poco el encuadre?
+4. **La sombra del anillo:** en sus tres imágenes de la ficha llega hasta el borde del cuadro. ¿Se deja así o se aleja un poco el encuadre?
    - Recomendación: dejarla. No estorba para atarlo, y alejar el encuadre achica el anillo. No hay decisión tuya sobre esto.
    - Destraba: cerrar la ficha.
 
