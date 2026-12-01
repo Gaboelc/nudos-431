@@ -4,10 +4,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-1. **El filtro 1 del amarre cuadrado,** con los ahorcados uno encima del otro: la ficha, en `D:\nudos\previas\ahorcados\ficha\amarre-cuadrado.pdf`. Con cuerda real, ata los pasos 4 a 7 y mira el terminado por delante y por detrás: ¿el primer ahorcado pasa por debajo del palo de arriba y por encima del de abajo y del firme, el segundo y el tercero quedan encima del anterior por los cuatro lados, y todo queda como en la ficha?
-   - No hay recomendación: lo dice la cuerda. Los cruces y los pasos 1 y 2 no cambiaron; el 3, solo en el final de la última vuelta.
-   - Destraba: atar el amarre para el video, su previa y el 4K.
-2. **La locución del paso 5:** `D:\nudos\previas\ahorcados\voz\paso-5.m4a`, 7,7 s. ¿Se queda?
+1. **La locución del paso 5 del amarre:** `D:\nudos\previas\ahorcados\voz\paso-5.m4a`, 7,7 s. ¿Se queda?
    - Recomendación: sí, si te suena bien. Salió a la primera, sin titubeos, y el reconocimiento de voz la dio por buena; el texto es el que aprobaste («Sí, prográmalo», 30 nov).
    - Destraba: la previa del amarre.
 
