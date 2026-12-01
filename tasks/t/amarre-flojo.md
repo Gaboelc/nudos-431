@@ -93,9 +93,25 @@ En la rama `claude/ahorcados`, sin integrar. Gabriel: «Sí, prográmalo», con 
 - **Con el motor:** el modelo, sin fallas. Los pasos 1 y 2 son los de hoy, byte a byte. Los trazados del error por fuera y de los otros tres amarres, también.
 - **Las dos fallas del flojo, sin ajustar nada:** con el empujón, el bien hecho gira 0,8° y se corre 0,03 d (hoy, 2,5° y 0,02; el límite, 3° y 0,2). El flojo gira 24,2° y se corre 2,92 d (hoy, 22,4° y 3,01; tiene que pasar de 12° y 0,5). 157 cuadros cada una, sin brincos, picos ni temblores. Sus seis tramos (pasos 2 a 7) se atan sin fallas. La forma es la definitiva: se puede hacer el filtro 1.
 - **Guardado** en `D:/nudos/ahorcados/flojo-*.pkl` (los tramos y las dos fallas), sin tocar `D:/nudos/cuadros`.
-- **Las pruebas:** `test_amarre_cuadrado.py`, 78, con dos nuevas (uno encima del otro por los cuatro lados; los primeros pasos y el error no se mueven) y la de las alturas, con rectos y en escalera. La huella de `test_apretar.py` cambia a propósito.
-- **El filtro 1** de los pasos 4 a 7 y el terminado, con la ficha de Blender (2e88d85): «Sí, pasa» (30 nov). Está en la especificación. La locución del paso 5, hecha (`D:/nudos/previas/ahorcados/voz/paso-5.m4a`, 7,7 s, sin titubeos): falta que Gabriel la oiga.
-- **Falta:** comparar con el motor los otros tres amarres y el error por fuera (`D:/nudos/ahorcados/compara.py`); el sellado en la copia (`sellar.py`, con las piezas copiadas en `D:/nudos/ahorcados/cuadros-sello/`); y después el atado, la mesa, los 36 modelos y `referencia`.
+- **Las pruebas:** `test_amarre_cuadrado.py`, 78, con dos nuevas (uno encima del otro por los cuatro lados; los primeros pasos y el error no se mueven) y la de las alturas, con rectos y en escalera. La huella de `test_apretar.py` cambia a propósito. Con `main` adentro, 251 pruebas más pasan: `test_apretar`, `test_spec`, `test_estado`, `test_guion`, `test_plantilla_largo_fijo`, `test_fallas`, `test_prueba_tallado` y `test_largo_fijo`. Los 36 modelos sin motor quedaron en el caché (28 min con un proceso): la suite ya los encuentra.
+- **El filtro 1** de los pasos 4 a 7 y el terminado, con la ficha de Blender (2e88d85): «Sí, pasa» (30 nov). Está en la especificación. La locución del paso 5: «La voz, sí» (30 nov); es la que está en el caché de la voz.
+- **Sobre `main`** (f13d359 y 3d88333), con un merge, para no mover 2e88d85 ni usar force push: `main` puede avanzar directo. El cierre de `nudos.animar`, `nudos.construir` y `nudos.girado` cambia solo en `plantillas/amarre.py`, contra a5b960e; `codigo_atar` pasa de c5136b35a48689c9 a 5b988b600b8b2c9c.
+- **Con el motor, contra a5b960e** (`D:/nudos/ahorcados/compara.log`): los siete pasos, el apretado y el error del diagonal, el redondo y el trípode, iguales byte a byte, y también el error por fuera. En el cuadrado, los pasos 1 y 2 son iguales, y los demás tienen la misma secuencia.
+- **El sellado, comprobado en una copia** (`D:/nudos/ahorcados/sellar.py` y `sellar.log`; 7 min, un proceso): reconstruidos sin caché, el as de guía y la eslinga dan las seis huellas escritas; hasta el primer subpaso del motor no corre ninguna función de `amarre.py`; se cambian solo las seis huellas, los `.npz` quedan con el mismo SHA-256, y el video toma las seis piezas sin atar nada:
+
+  | Archivo (en `NUDOS_CUADROS`) | De | A |
+  |---|---|---|
+  | `as-de-guia/atado.json` | 62c5cd9aa3fa01d1 | 3cfa83a9216ef9a5 |
+  | `as-de-guia/errores.json` | 1f8b0b3872e7b903 | e154380ad10d24b9 |
+  | `as-de-guia/practica/huella.txt` | 0d140a34c8d20115 | 2377c18f02294582 |
+  | `eslinga-de-andamio/atado.json` | 33ce655061aea295 | 070ac5522216ebf3 |
+  | `eslinga-de-andamio/errores.json` | 4243ba980d9292be | ab141508821460e1 |
+  | `eslinga-de-andamio/practica/huella.txt` | 9ef3b3e3e81a6ebb | dd5905037cc51752 |
+
+  Las huellas valen mientras el cierre del atado no cambie en nada más: el guion lo vuelve a comprobar todo antes de escribir, y deja una copia `-antes-de-sellar`.
+- **Los cuadros de «En la práctica» del as de guía** (`D:/nudos/ahorcados/renombrar.py`): después de sellar, cada cuadro dibujado se enlaza con su nombre nuevo, en la previa, el reel y, si los hay, el 4K. No borra ni copia nada. Simulado en la copia: 1296 y 216 cuadros, y al video no le falta ninguno. Con la tarjeta libre lleva `--oir`, que elige las tomas de la voz como el video. Los tramos ya compuestos se componen otra vez (procesador), porque su nombre lleva el de sus cuadros. Los de la eslinga no se enlazan: en su cocina se ve la mesa con el amarre nuevo.
+- **Cuando entre a `main`,** en este orden y con nada que dibuje: `sellar.py <raíz de main> D:/nudos/cuadros` (solo comprueba), lo mismo con `--aplicar`, y `renombrar.py <raíz de main> D:/nudos/cuadros --oir --aplicar`.
+- **Falta:** el atado, los errores (con los tramos y las fallas ya hechos), la mesa, los 36 modelos, `referencia` y `girar amarre-tripode`.
 
 ## Los ahorcados, uno encima del otro (30 nov): el diseño
 
