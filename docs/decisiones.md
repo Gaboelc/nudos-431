@@ -204,6 +204,7 @@ Gabriel lo revisó el 29: «el documento está bien». Lo que se agrega después
   - el 30 permitió una liviana más, solo para las pruebas de librerías: «Sí, una más»;
   - con más de 5 pendientes de Gabriel en su fila, no abre nada nuevo y se lo dice;
   - siempre le avisa y le muestra lo que manda una sesión: «quiero que siempre me notifiques y muestres cuando alguna sesion manda algo»;
+  - le muestra una sola cosa por decidir en cada mensaje: «hay, muchos cambios a la vez, muestrame uno a la vez y te voy respondiendo» (1 dic);
   - un parte al abrir cada sesión gestora, una línea cuando una sesión lo espera, y otra cuando se cierra un frente o pasa un punto de control;
   - no contesta las preguntas de las sesiones: siempre se las trae en una línea, con una recomendación basada en este archivo. «siempre preguntame pero dame una recomendación basada en ese documento»;
   - los puntos de control se le presentan como «para pasarlo, tienes que ver o hacer X, aquí»;
