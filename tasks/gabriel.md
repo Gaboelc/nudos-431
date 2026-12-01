@@ -4,9 +4,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-1. **El as de guía otra vez,** video y reel: en `D:\nudos\previas\1-dic\as-de-guia`. El firme va en una sola curva (2:10 a 2:26), el suelo no salta, la lona ya no desaparece (2:19 a 2:20) y «En la práctica» va a 32 muestras. Lo demás es lo que ya aprobaste. ¿Se aprueba entero?
-   - Recomendación: sí, si el firme te convence en movimiento. Es la A que elegiste (30 nov). De 2:09 a 2:12 queda un pico corto junto a la mano, que es la cuerda del motor y no se tocó.
-   - Destraba: el 4K del as de guía.
+Nada por ahora.
 
 Aparte, la previa del amarre espera a los ahorcados, uno encima del otro, y a que el suelo, la tierra removida y el pasto no se muevan ni parpadeen.
 

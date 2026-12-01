@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 30 nov de 2026, 23:51. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 30 nov de 2026, 23:52. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Todo lo de los pilotos está en `main` desde el 30 nov: los errores y sus fallas, «En la práctica» con más presencia, el viento y su sonido, la cocina, el color, la luz y el pasto. Las piezas del motor y la voz están completas; falta la previa de los tres.
 
@@ -31,7 +31,7 @@ Es una estimación de la gestora por el trabajo que pide cada parte, no una medi
 | Las fichas en Blender, el motor, el aspecto, el sonido y el visor | 5 | 14 | 100 | T14 a T18, T20, T23 y T24 |
 | El motor al atar, con el largo fijo | 5 | 6 | 100 | T21a a T21d |
 | Los tres pilotos: errores, fallas, «En la práctica», viento, lugares y color | 5 | 10 | 100 | En `main`, con las piezas y la voz, aprobadas |
-| La previa y el 4K de los tres pilotos | 5 | 3 | 60 | El as de guía, dibujado otra vez con el firme y el suelo; la eslinga, aprobada, y el amarre se dibujan otra vez; falta el 4K |
+| La previa y el 4K de los tres pilotos | 5 | 3 | 70 | El as de guía, aprobado entero; la eslinga, aprobada, y el amarre se dibujan otra vez; falta el 4K |
 | Los lugares y los planos de los otros 33 | 5 | 8 | 15 | Los 33 textos, aprobados |
 | Los 36 videos (T19) | 5 | 9 | 0 | Espera a los pilotos en 4K |
 | El material inicial del libro (T11) | 6 | 4 | 0 | Espera a la fase 5 |
@@ -40,7 +40,7 @@ Es una estimación de la gestora por el trabajo que pide cada parte, no una medi
 
 ## El próximo punto de control
 
-**La previa entera de los tres pilotos (T22b).** Para pasarlo, Gabriel tiene que ver las tres previas y aprobarlas, en `D:\nudos\previas\30-nov`. La de la eslinga está aprobada; la del as de guía, menos el firme al atar (2:10 a 2:26), que se corrige; la del amarre espera los ahorcados y el suelo. Para llegar, en orden:
+**La previa entera de los tres pilotos (T22b).** Para pasarlo, Gabriel tiene que ver las tres previas y aprobarlas, en `D:\nudos\previas\30-nov`. La del as de guía está aprobada entera, y la de la eslinga también (se dibuja otra vez con sus correcciones); la del amarre espera los ahorcados y el suelo. Para llegar, en orden:
 1. Hecho (30 nov): la integración, en `main`.
 2. Hecho (30 nov): las piezas de los tres, atadas y guardadas. El video no vuelve a atar nada.
 3. Hecho (30 nov): la voz de los pilotos, 19 locuciones en 10 min de tarjeta. Los reels dan 48,4, 56,2 y 50,2 s; ninguno pasa de 60. Gabriel las oyó: «Sí, todas».
@@ -55,7 +55,7 @@ T21e, el amarre flojo, «más presencia», el viento, el color y el campamento e
 | El motor: la repisa, el error de la eslinga y los cuerpos | `tasks/t/t21e.md` | En `main` | Atar otra vez la mesa y la repisa; la previa |
 | El amarre flojo, y los ahorcados uno encima del otro | `tasks/t/amarre-flojo.md` | Los ahorcados, en `claude/ahorcados` (a93dac2), con las dos fallas, el filtro 1, los otros amarres con el motor y el sellado en la copia | Atar el amarre y la mesa (corren en la copia), la suite y entrar a `main` con las correcciones del montaje |
 | «En la práctica» con más presencia | `tasks/t/practica.md` | En `main`. Los 20 cuadros, los 3 clips y las 19 voces, aprobados | La previa |
-| El viento en el motor | `tasks/t/viento.md` | En `main`, con su sonido, y el firme en una sola curva (la A), ya dibujado en el as de guía | Que Gabriel lo apruebe. La comparación con las tres librerías, sola en la máquina |
+| El viento en el motor | `tasks/t/viento.md` | En `main`, con su sonido y el firme en una sola curva (la A), aprobado en el as de guía | La comparación con las tres librerías, sola en la máquina |
 | El color del video, el ambiente, el campamento aclarado, el pasto, la tabla y el suelo | `tasks/t/librerias.md`, `tasks/t/campamento.md` | En `main`, con la tierra en pedazos y las previas a 32 muestras | Dibujar otra vez «En la práctica» de los tres, y mirar la luz en el primer cuadro |
 | El video completo: los errores con sus cuerpos | `tasks/t/t22b.md` (punto 2) | En `main` | La previa |
 | La utilería: la repisa, la mesa y el viento | `tasks/t/t22c.md` | En `main` | La previa |
@@ -80,7 +80,7 @@ La gestora: la que abrió Gabriel el 29 nov, 22:30.
 
 ## La fila de Gabriel (los primeros)
 
-1. El as de guía otra vez: el firme en una curva y el suelo.
+Nada por ahora.
 
 Cuando estén: la previa de los tres pilotos y la comparación con las tres librerías. La fila entera está en `tasks/gabriel.md`.
 
