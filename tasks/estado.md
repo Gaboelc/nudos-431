@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 30 nov de 2026, 22:01. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 30 nov de 2026, 22:28. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Todo lo de los pilotos está en `main` desde el 30 nov: los errores y sus fallas, «En la práctica» con más presencia, el viento y su sonido, la cocina, el color, la luz y el pasto. Las piezas del motor y la voz están completas; falta la previa de los tres.
 
@@ -53,7 +53,7 @@ T21e, el amarre flojo, «más presencia», el viento, el color y el campamento e
 | Frente | Archivo | Sesión | Lo que lo bloquea |
 |---|---|---|---|
 | El motor: la repisa, el error de la eslinga y los cuerpos | `tasks/t/t21e.md` | En `main` | Atar otra vez la mesa y la repisa; la previa |
-| El amarre flojo, y los ahorcados uno encima del otro | `tasks/t/amarre-flojo.md` | Los ahorcados, programados en `claude/ahorcados` (2e88d85), con las dos fallas y el filtro 1, aprobado | Los otros amarres con el motor, el sellado, la suite y atar otra vez solo el amarre |
+| El amarre flojo, y los ahorcados uno encima del otro | `tasks/t/amarre-flojo.md` | Los ahorcados, en `claude/ahorcados` (a93dac2), con las dos fallas, el filtro 1, los otros amarres con el motor y el sellado en la copia | Atar el amarre y la mesa (corren en la copia), la suite y entrar a `main` con las correcciones del montaje |
 | «En la práctica» con más presencia | `tasks/t/practica.md` | En `main`. Los 20 cuadros, los 3 clips y las 19 voces, aprobados | La previa |
 | El viento en el motor | `tasks/t/viento.md` | En `main`, con su sonido, y el firme en una sola curva (la A) | Dibujar otra vez el as de guía. La comparación con las tres librerías, sola en la máquina |
 | El color del video, el ambiente, el campamento aclarado, el pasto, la tabla y el suelo | `tasks/t/librerias.md`, `tasks/t/campamento.md` | En `main`, con la tierra en pedazos y las previas a 32 muestras | Dibujar otra vez «En la práctica» de los tres, y mirar la luz en el primer cuadro |
@@ -66,14 +66,14 @@ T21e, el amarre flojo, «más presencia», el viento, el color y el campamento e
 
 ## Las sesiones vivas
 
-Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la vez; la suite, el 4K y la que use las dos cosas van solas (`docs/decisiones.md`). **La cola:** en el procesador, los otros amarres con el motor y el sellado en la copia (T21e). Después, sola, la previa del as de guía otra vez. Después, el atado del amarre, la mesa, los 36 modelos y `referencia` (T21e), la suite, y las previas del amarre y la eslinga.
+Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la vez; la suite, el 4K y la que use las dos cosas van solas (`docs/decisiones.md`). **La cola:** en el procesador, el atado del amarre y la mesa en la copia, y los 36 modelos (T21e). La previa del as de guía, preparada, espera la tarjeta (un programa de Gabriel la ocupa desde las 22:22) y va sola. Después, la suite con los ahorcados y las correcciones del amarre, el sellado, `referencia`, y las previas del amarre y la eslinga.
 
 | Sesión | Qué hace | Tipo | Id |
 |---|---|---|---|
 | «En la práctica» con más presencia | Las correcciones del amarre, programadas (`claude/amarre-correcciones`, 4298823). La previa del as de guía, preparada: espera la máquina | Quieta | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
 | Pruebas de librerías | El suelo, programado (`claude/suelo`, 61043fb) | Quieta | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
 | El viento en el motor | Entregó el firme en una sola curva, la A (8c5bbbd) | Quieta | local_2c11faa2-a1b5-4667-94e6-8d0828f0c815 |
-| T21e: la repisa, el error de la eslinga y los cuerpos | Compara con el motor los otros amarres y sella en la copia | En el procesador | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
+| T21e: la repisa, el error de la eslinga y los cuerpos | Los otros amarres, iguales byte a byte, y el sellado, comprobado en la copia. Ata el amarre y la mesa en la copia; después, los 36 modelos | En el procesador | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
 | T8: el anillo de la cabeza de turco | El filtro 1, registrado (651581d). La rama espera a los pilotos en 4K | Quieta | local_c2de7ba4-81be-4f9d-9e5c-13ca39d8efab |
 
 La gestora: la que abrió Gabriel el 29 nov, 22:30.
