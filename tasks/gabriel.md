@@ -4,9 +4,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-1. **El cierre del reel del amarre, corregido:** `D:\nudos\previas\amarre-correcciones\hoja-cierre-reel.jpg`. El amarre queda al sol y debajo de la dirección; los palos ocupan una cuarta parte menos del ancho, y detrás va solo el pasto, sin los árboles. ¿Se queda?
-   - Recomendación: sí. Se lee y nada lo tapa, que es lo que pediste («Sí, corrígelo», 30 nov); es el mismo encuadre que elegiste para la eslinga.
-   - Destraba: integrar las correcciones del amarre.
+Nada por ahora.
 
 Aparte, la previa del amarre espera a los ahorcados, uno encima del otro, y a que el suelo, la tierra removida y el pasto no se muevan ni parpadeen.
 
