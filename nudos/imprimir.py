@@ -34,7 +34,7 @@ from pathlib import Path
 from PIL import Image, ImageOps
 
 from . import RAIZ
-from .anfitrion import Cabo, Cruz, Palos, Tablon, Tubo
+from .anfitrion import Cabo, Cruz, Palos, Tablon
 from .anillo import extremos_a_la_vista, girado as anillo_girado
 from .construir import Modelo
 from .exportar import ESCENA, SITIO, cuerda_chicote, cuerda_que_se_mueve, datos_escena
@@ -119,7 +119,7 @@ def espejo(e: Encuadre | None) -> Encuadre | None:
 
 
 def girado_y(e: Encuadre | None) -> Encuadre | None:
-    """El encuadre del nudo girado media vuelta alrededor del eje del tubo, a lo largo de x."""
+    """El encuadre del nudo girado media vuelta alrededor del eje del cabo, a lo largo de x."""
     return None if e is None else Encuadre(e.x, (-e.y[1], -e.y[0]))
 
 
@@ -191,7 +191,7 @@ def _imagen_error(modelo: Modelo, par: dict, firmes: tuple[str, ...]) -> Imagen:
 def terminado(modelo: Modelo, final, reverso, prefijo: str = "terminado") -> list[Imagen]:
     """Las dos vistas del nudo terminado: `final` por delante y `reverso` por detrás. Sobre un
     poste no hay reverso (se mira `final` desde el otro lado), sobre la cruz, los palos
-    paralelos o el tablón se voltea `final` con ellos y sobre el tubo o el cabo se gira `final`
+    paralelos o el tablón se voltea `final` con ellos y sobre el cabo se gira `final`
     media vuelta con él. Con el destorcedor o la estaca se mira como sin anfitrión: el reverso es
     el nudo volteado con él. Un anillo se gira media vuelta. Se llaman <prefijo>-frente y
     <prefijo>-reverso."""
@@ -205,14 +205,6 @@ def terminado(modelo: Modelo, final, reverso, prefijo: str = "terminado") -> lis
                        _del_anillo(r), reservado_mm=ESQUINA_SELLO)
                 for nombre, titulo, r in ((frente, "Terminado, por delante", final),
                                           (atras, "Terminado, por detrás", anillo_girado(final)))]
-    if s.anfitrion is not None and s.anfitrion.tipo == "tubo":
-        # La cabeza de turco se mira como los pasos: por delante, el remate; por detrás, el tubo
-        # y el nudo girados media vuelta alrededor del eje, como se gira el tubo en la mano.
-        girado = Tubo(s.anfitrion).voltear(final)
-        return [Imagen(frente, "Terminado, por delante", datos_escena(modelo, enc, [final]), 1,
-                       VISTA_PASOS, False, todos, reservado_mm=ESQUINA_SELLO),
-                Imagen(atras, "Terminado, por detrás", datos_escena(modelo, girado_y(enc), [girado]),
-                       1, VISTA_PASOS, False, todos, reservado_mm=ESQUINA_SELLO)]
     if s.anfitrion is not None and s.anfitrion.tipo == "cabo":
         # El refuerzo se mira como los pasos: por detrás, el cabo y el cordel girados media
         # vuelta alrededor del eje, como se gira el cabo en la mano, y apoyados en la mesa.

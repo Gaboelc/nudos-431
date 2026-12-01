@@ -57,7 +57,7 @@ _CAMPOS_TERMINADO = {"encuadre", "apretar"}
 _CAMPOS_FILTRO = {"filtro", "fecha", "resultado", "ficha"}
 # Campos de cada tipo de anfitrión, además de «tipo»; todos son medidas en diámetros.
 _MEDIDAS_ANFITRION = {"poste": ("radio", "desde", "hasta"), "cruz": ("radio", "largo"),
-                      "tubo": ("radio", "largo"), "cabo": ("radio", "largo"),
+                      "cabo": ("radio", "largo"),
                       "destorcedor": ("radio", "alto"), "estaca": ("radio", "alto"),
                       "palos": ("cantidad", "radio", "largo"),
                       "tablon": ("ancho", "grueso", "largo"),
@@ -65,10 +65,10 @@ _MEDIDAS_ANFITRION = {"poste": ("radio", "desde", "hasta"), "cruz": ("radio", "l
                       "barril": ("radio", "alto")}
 TIPOS_ANFITRION = tuple(_MEDIDAS_ANFITRION)
 # Los anfitriones que solo se usan con una plantilla, con la plantilla de ejemplo.
-_SOLO_CON_PLANTILLA = {"cruz": "amarre-cuadrado", "tubo": "cabeza-de-turco",
+_SOLO_CON_PLANTILLA = {"cruz": "amarre-cuadrado",
                        "cabo": "refuerzo-de-cabo", "palos": "amarre-redondo"}
 # Cómo se nombra el anfitrión en los mensajes.
-_DEL_ANFITRION = {"poste": "del poste", "cruz": "de los palos", "tubo": "del tubo", "cabo": "del cabo",
+_DEL_ANFITRION = {"poste": "del poste", "cruz": "de los palos", "cabo": "del cabo",
                   "destorcedor": "del destorcedor", "estaca": "de la estaca",
                   "palos": "de los palos", "tablon": "del tablón",
                   "cornamusa": "de la cornamusa", "barril": "del barril"}
@@ -170,10 +170,6 @@ class Anfitrion:
     con el eje a la altura radio + 1, como el poste. El de arriba va a lo largo de x y se
     apoya sobre el de abajo. Cada palo mide `largo` y está centrado en el cruce.
 
-    Tubo: un cilindro horizontal a lo largo de x, centrado en x = 0 y con el eje en y = 0,
-    para la cabeza de turco. El nudo lo rodea entero y se apoya sobre él: debajo de cada
-    cruce hay dos capas de cuerda, así que el eje queda a la altura radio + 2. Mide `largo`.
-
     Destorcedor: el ojo de un destorcedor de pesca, un cilindro corto parado sobre la mesa,
     con el eje vertical en x = y = 0 y `alto` desde la mesa. La cuerda le da la vuelta a ras
     de la mesa y nunca pasa por encima, así que todo el nudo va sobre la mesa (EN_LA_MESA).
@@ -213,7 +209,7 @@ class Anfitrion:
     radio: float | None = None   # todos menos el tablón
     desde: float | None = None   # poste: extremos a lo largo de x
     hasta: float | None = None
-    largo: float | None = None   # cruz y palos: largo de cada palo; tubo: su largo
+    largo: float | None = None   # cruz y palos: largo de cada palo
     alto: float | None = None    # destorcedor, estaca y barril: su alto
     # Cruz: cuántas capas de cuerda pasan bajo el palo de abajo, donde se cruzan. No se
     # escribe en la especificación: lo dice la plantilla (CAPAS_DEBAJO), al cargarla.
@@ -983,8 +979,6 @@ def _anfitrion(datos, falla) -> Anfitrion | None:
         raise af("«desde» va antes que «hasta»")
     if tipo in ("cruz", "palos") and numeros["largo"] <= 2 * numeros["radio"]:
         raise af("«largo» es el largo de cada palo; tiene que ser mayor que su grosor")
-    if tipo == "tubo" and numeros["largo"] <= 2 * numeros["radio"]:
-        raise af("«largo» es el largo del tubo; tiene que ser mayor que su grosor")
     if tipo == "cabo" and not RADIO_CABO[0] <= numeros["radio"] <= RADIO_CABO[1]:
         raise af(f"el radio del cabo va de {RADIO_CABO[0]:g} a {RADIO_CABO[1]:g} diámetros de cordel")
     if tipo == "cabo" and numeros["largo"] <= 2 * numeros["radio"]:

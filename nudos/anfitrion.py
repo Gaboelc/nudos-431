@@ -1,7 +1,6 @@
 """Nudos sobre un anfitrión rígido: el poste, un cilindro horizontal, la cruz, los dos
-palos del amarre cuadrado, los palos paralelos del redondo y el trípode, el tubo de la cabeza
-de turco, el tablón, la cornamusa, el barril, y el destorcedor y la estaca, dos cilindros
-parados sobre la mesa. Los pasos sobre la cruz, los palos y el tubo los construye su
+palos del amarre cuadrado, los palos paralelos del redondo y el trípode, el tablón, la cornamusa, el barril, y el destorcedor y la estaca, dos cilindros
+parados sobre la mesa. Los pasos sobre la cruz y los palos los construye su
 plantilla (nudos/plantillas/pasos.py), y los del destorcedor y la estaca, el generador libre
 (nudos/libre.py), porque todo el nudo va sobre la mesa; aquí están solo como sólidos. El
 tablón, la cornamusa y el barril van por el camino del poste, con lo que depende de su forma
@@ -240,62 +239,6 @@ class Palos:
                            cruces={et: (-x, y) for et, (x, y) in r.cruces.items()},
                            medidas={**r.medidas, "altura_max": float(Y[:, 2].max())})
         return volteado, {**self.datos(), "z": alto - self.zc}
-
-
-class Tubo:
-    """El tubo de la cabeza de turco: un cilindro horizontal a lo largo de x, centrado en x = 0
-    y con el eje en y = 0. El nudo lo rodea entero y se apoya sobre él: debajo de cada cruce
-    hay dos capas de cuerda, así que su eje queda a la altura radio + 2.
-
-    Alrededor del eje, un ángulo se mide como sobre el poste: 0 arriba, 90 hacia quien ata,
-    180 abajo y 270 (o −90) atrás."""
-
-    def __init__(self, a: Anfitrion):
-        self.radio, self.largo = a.radio, a.largo
-        self.zc = a.radio + 4 * R    # altura del eje: dos diámetros de cuerda sobre la mesa
-        self.rb = a.radio + R        # distancia al eje del eje de una cuerda que toca el tubo
-
-    def punto(self, x, grados, r=None) -> np.ndarray:
-        """De [x, ángulo] alrededor del tubo a [x, y, z]."""
-        th = np.radians(grados)
-        r = self.rb if r is None else r
-        return np.stack([np.asarray(x, float) + 0 * th, -r * np.sin(th), self.zc + r * np.cos(th)], axis=-1)
-
-    def cilindricas(self, X) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-        """x, ángulo en radianes (entre -π y π) y distancia al eje."""
-        dy, dz = X[:, 1], X[:, 2] - self.zc
-        return X[:, 0], np.arctan2(-dy, dz), np.hypot(dy, dz)
-
-    def empujar(self, X, libre) -> None:
-        """Saca del tubo los puntos que entraron, en dirección radial."""
-        dy, dz = X[:, 1], X[:, 2] - self.zc
-        d = np.hypot(dy, dz)
-        m = libre & (d < self.rb) & (np.abs(X[:, 0]) < self.largo / 2)
-        if m.any():
-            k = self.rb / np.maximum(d[m], 1e-9)
-            X[m, 1] = dy[m] * k
-            X[m, 2] = self.zc + dz[m] * k
-
-    def penetracion(self, X) -> float:
-        """Cuánto entra la cuerda en el tubo (0 si no entra)."""
-        x, _, r = self.cilindricas(X)
-        m = np.abs(x) < self.largo / 2
-        return float(max(0.0, (self.rb - r[m]).max())) if m.any() else 0.0
-
-    def datos(self) -> dict:
-        """Lo que necesita render/escena.js para dibujarlo."""
-        return {"tipo": "tubo", "radio": self.radio, "largo": self.largo, "z": self.zc}
-
-    def voltear(self, r: Resultado) -> Resultado:
-        """El nudo terminado, visto por detrás: el tubo y el nudo girados media vuelta
-        alrededor del eje, como se gira el tubo en la mano. Es un giro rígido: la cuerda no se
-        relaja otra vez, y como los cruces se miden respecto al tubo, la secuencia no cambia.
-        Cada cruce guarda su lugar en el mapa del nudo, que no cambia al girarlo."""
-        X = r.puntos
-        Y = np.column_stack([X[:, 0], -X[:, 1], 2 * self.zc - X[:, 2]])
-        giro = None if r.giro is None else r.giro + 180.0
-        return replace(r, puntos=Y, resaltado=None, giro=giro,
-                       medidas={**r.medidas, "altura_max": float(Y[:, 2].max())})
 
 
 class Cabo:
@@ -1004,9 +947,9 @@ class Estaca(Parado):
     MEDIDA = ("penetracion_estaca", "en la estaca")
 
 
-def solido(a: Anfitrion) -> Poste | Cruz | Palos | Tubo | Cabo | Tablon | Cornamusa | Barril | Parado:
+def solido(a: Anfitrion) -> Poste | Cruz | Palos | Cabo | Tablon | Cornamusa | Barril | Parado:
     """El anfitrión de la especificación como sólido."""
-    return {"cruz": Cruz, "palos": Palos, "tubo": Tubo, "cabo": Cabo, "destorcedor": Destorcedor,
+    return {"cruz": Cruz, "palos": Palos, "cabo": Cabo, "destorcedor": Destorcedor,
             "estaca": Estaca, "tablon": Tablon, "cornamusa": Cornamusa,
             "barril": Barril}.get(a.tipo, Poste)(a)
 

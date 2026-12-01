@@ -490,7 +490,7 @@ class Cuerda:
 
     def _cruces(self, Q, pieza, piezas) -> list[dict]:
         """Los cruces de la cuerda en el mapa, con la pieza de encima y su etiqueta."""
-        from .cabeza_turco import cruces_del_mapa
+        from ..cruces import cruces_del_mapa
         out = []
         for sa, sb, seno, p in cruces_del_mapa(Q, PASO_MAPA, self.C):
             ia, ib = int(round(sa / PASO_MAPA)), int(round(sb / PASO_MAPA))

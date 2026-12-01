@@ -102,6 +102,30 @@ def test_un_nudo_de_plantilla_no_lleva_anillo():
         desde_datos(d)
 
 
+def test_la_plantilla_y_el_tubo_ya_no_existen():
+    """La versión sobre el tubo se borró con el anillo (Gabriel, 23 nov de 2026, la sexta decisión)."""
+    from nudos.plantillas import TIPOS
+    from nudos.spec import TIPOS_ANFITRION
+    assert "tubo" not in TIPOS_ANFITRION and SLUG not in TIPOS
+    with pytest.raises(SpecError, match="«tipo» es uno de"):
+        desde_datos(datos(anfitrion={"tipo": "tubo", "radio": 4, "largo": 24}))
+    d = datos(plantilla={"tipo": SLUG, "cabos": 3, "senos": 4, "pasadas": 2})
+    with pytest.raises(SpecError, match="«tipo» es uno de"):
+        desde_datos(d)
+
+
+def test_los_cruces_de_un_mapa_largo_son_los_de_comparar_todos_con_todos():
+    """cruces_del_mapa, que usa el refuerzo de cabo, busca con un árbol lo mismo que cruces_2d."""
+    from nudos.cruces import cruces_2d, cruces_del_mapa
+    t = np.linspace(0, 60, 1500)
+    Q = np.column_stack([3 * np.cos(4 * t / 3), t])
+    h, periodo = 0.2, 2 * np.pi
+    lento = cruces_2d(Q, np.ones(len(Q) - 1, bool), h, periodo=periodo)
+    rapido = cruces_del_mapa(Q, h, periodo)
+    assert len(rapido) == len(lento) > 20
+    assert np.allclose(sorted((a, b) for a, b, _, _ in rapido), sorted((a, b) for a, b, _, _ in lento))
+
+
 def test_la_revision_dice_lo_que_hace_la_cuerda(spec):
     """«Pasa por encima de un par y por debajo del siguiente»: con el nudo doble, la secuencia va de a dos."""
     lados = "".join(t[-1] for t in spec.pasos[4].secuencia)

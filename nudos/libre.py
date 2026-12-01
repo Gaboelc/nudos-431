@@ -120,8 +120,7 @@ class Resultado:
     medidas: dict[str, float]
     fallas: list[str] = field(default_factory=list)
     reparto: Reparto | None = None          # con varias cuerdas, de cuál es cada punto
-    # Sobre el tubo de la cabeza de turco, cuánto está girado el nudo en este paso, en grados
-    # (nudos/plantillas/cabeza_turco.py). Ahí los cruces van en el mapa del nudo, no en la mesa.
+    # Cuánto está girado el nudo en este paso, en grados, si su plantilla lo gira (hoy, ninguna).
     giro: float | None = None
     # En el último paso de un nudo que termina en un anillo, su superficie (nudos/anillo.py). Ahí los
     # cruces van en el plano del paso anterior, no en la mesa.
