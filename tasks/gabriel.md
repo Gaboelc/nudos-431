@@ -14,7 +14,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
    - La B deja «Una sola eslinga» como está y salta menos que la rama.
    - Destraba: los tres planos en el 4K.
 3. **Los tres detalles de las escenas** (entran al proyecto: «Sí, entra», 1 dic), en `D:\nudos\escenas\ver`:
-   - a) El poste (`escenas-poste.jpg`). Recomendación: el palo escaneado sin grietas, llevado al gris de los palos y visto antes en un cuadro. La corteza de sauce se puede leer como rajada, y tu texto dice «Que no estén podridos ni rajados»; y en los palos, «ningún café» (28 nov).
+   - a) El poste (`escenas-poste.jpg`): «Primero lo veo» (1 dic); espera el cuadro en gris. Recomendación: el palo escaneado sin grietas, llevado al gris de los palos y visto antes en un cuadro. La corteza de sauce se puede leer como rajada, y tu texto dice «Que no estén podridos ni rajados»; y en los palos, «ningún café» (28 nov).
    - b) El óvalo (`escenas-ovalo.jpg`). Recomendación: sí, con hojas y ramitas a ras; la cuerda se lee igual. No hay una decisión tuya sobre esto.
    - c) Las previas de esa parte: en 960 × 540 el césped nuevo pasa el límite del parpadeo (2,04 de 1,7; en 4K no). A, a 64 muestras (1,35; unos 8 min más por nudo); B, briznas más anchas y menos (1,66, y se ve distinto); C, dejarlo. El clip: `pata-parpadeo-previa.mp4`. Recomendación: la A. Reabre «las previas a 32 muestras, como el 4K» (30 nov).
    - Destraba: cerrar las escenas en el código, dibujar otra vez el campamento de los tres y el 4K.
