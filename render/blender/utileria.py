@@ -48,6 +48,8 @@ from nudos.utileria import Tronco, cumbrera_como_arista  # noqa: E402
 
 CAPTURA = 212.5          # d: la altura desde donde se tomó el HDRI del campamento (1,7 m)
 LEJOS = (3000.0, 6000.0)  # d: de 25 a 50 m, la tierra pasa de la de luz a la del HDRI tal cual
+PEDAZO, CERCA = 25.0, 1000.0       # d: de qué tamaño son los pedazos de la tierra, y hasta dónde van de ese tamaño
+HORIZONTE, CRECE = 400000.0, 1.6   # d: hasta dónde llega, y cuánto crecen de CERCA en adelante
 CORTEZA = "texturas/bark_bluegum/bark_bluegum_{}_4k.jpg"
 TEJIDO = "texturas/book_pattern/book_pattern_{}_2k.jpg"
 SUELO = "texturas/leafy_grass/leafy_grass_{}_2k.jpg"
@@ -639,6 +641,22 @@ def calibrar(escena, ob, sol, carpeta):
     return medio
 
 
+def en_pedazos():
+    """La tierra, en pedazos de PEDAZO d hasta CERCA y cada vez más grandes hasta HORIZONTE: los vértices, las caras y la
+    uv. En un solo cuadrado, con los vértices a 400 000 d, los 32 bits de la tarjeta no alcanzan: el plano caía en otro
+    lugar en cada cuadro, la foto se corría hasta medio píxel, y las hojas, la tierra removida y la lona doblada
+    aparecían y desaparecían (Gabriel, 30 nov: «se mueven y parpadean»)."""
+    x = list(np.arange(0.0, CERCA + 1e-6, PEDAZO))
+    while x[-1] < HORIZONTE:
+        x.append(min(HORIZONTE, x[-1] * CRECE))
+    x = np.array([-v for v in x[:0:-1]] + x)
+    n = len(x)
+    X, Y = np.meshgrid(x, x, indexing="ij")
+    V = np.stack([X.ravel(), Y.ravel(), np.zeros(n * n)], axis=1)
+    a = np.arange(n * n).reshape(n, n)[:-1, :-1].ravel()
+    return V, np.stack([a, a + n, a + n + 1, a + 1], axis=1), V[:, :2] / 250.0
+
+
 def tierra(escena, a, sol, carpeta):
     """La tierra: el suelo del HDRI proyectado desde CAPTURA, con la luz calibrada y el detalle de
     `leafy_grass` (dividido por su color medio, tomado dos veces para que no se repita), y más allá de
@@ -689,11 +707,9 @@ def tierra(escena, a, sol, carpeta):
     nn.l.new(bsdf.outputs["BSDF"], mz.inputs[1])
     nn.l.new(emi.outputs["Emission"], mz.inputs[2])
     nn.l.new(mz.outputs[0], salida_de(m).inputs["Surface"])
-    L = 400000.0
-    q = L / 250
-    ob = objeto("tierra", malla("tierra", [(-L, -L, 0), (L, -L, 0), (L, L, 0), (-L, L, 0)], [(0, 1, 2, 3)],
-                                uv=[(-q, -q), (q, -q), (q, q), (-q, q)]), [m])
-    # Sin sombra propia: con ella, el plano de 800 000 d se sombreaba a sí mismo en algunos cuadros, según
+    V, F, uv = en_pedazos()
+    ob = objeto("tierra", malla("tierra", V, F, uv), [m])
+    # Sin sombra propia: con ella, la tierra se sombreaba a sí misma en algunos cuadros, según
     # dónde quedaban los palos que se mueven (en la mesa, el brillo saltaba de 64 a 43 y las hojas brillaban
     # como puntos blancos; lo encontró T22b el 29 nov). Nada queda debajo de la tierra que pueda tapar.
     ob.visible_shadow = False
