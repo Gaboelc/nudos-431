@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 1 dic de 2026, 6:33. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 1 dic de 2026, 7:14. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Todo lo de los pilotos está en `main` desde el 30 nov: los errores y sus fallas, «En la práctica» con más presencia, el viento y su sonido, la cocina, el color, la luz y el pasto. Las piezas del motor, la voz y la previa de los tres están completas y aprobadas (1 dic); faltan las escenas más reales y el 4K.
 
@@ -84,6 +84,7 @@ La gestora: la que abrió Gabriel el 29 nov, 22:30.
 
 1. Las cuatro correcciones del amarre, vistas en hojas y clips: ¿se quedan?
 2. La luz de la eslinga: ¿la C?
+3. Las previas de «En la práctica» con el césped nuevo: ¿a 64 muestras?
 
 Cuando estén: la previa de los tres pilotos y la comparación con las tres librerías. La fila entera está en `tasks/gabriel.md`.
 

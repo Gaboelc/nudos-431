@@ -15,6 +15,13 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
    - Destraba: los tres planos en el 4K.
 
 
+3. **Las previas de «En la práctica» con el césped nuevo:** en 960 × 540 las briznas miden menos de un píxel y la pata pasa el límite del parpadeo (2,04 de 1,7). En 4K no (0,77; hoy, 0,49).
+   - A: las previas de esa parte a 64 muestras (1,25 en un clip corto; unos 8 min más por nudo). El 4K sigue en 32.
+   - B: briznas más anchas y menos: pasa por poco (1,66) y se ve distinto de lo que elegiste.
+   - C: dejarlo; solo la previa parpadea.
+   - Recomendación: la A. No cambia lo que elegiste y el 4K queda como está. Reabre «las previas a 32 muestras, como el 4K» (30 nov).
+   - Destraba: cómo se dibujan las previas cuando las escenas entren al proyecto.
+
 ## Cuando estén
 
 - La comparación del viento con libuipc, Newton y OpenSimplex (`tasks/t/viento.md`).
