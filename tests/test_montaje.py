@@ -529,37 +529,49 @@ def test_la_apertura_del_reel_de_un_amarre_lleva_su_area_y_la_de_los_demas_la_de
 
 
 def _amarre_con_sus_palos():
-    """El amarre cuadrado terminado, como en la ficha (la cuerda, de −6,7 a 12,3 y de −18,2 a 7,3), y las puntas de sus
-    dos palos, de 40 d: el de abajo a lo largo de y, y el de arriba a lo largo de x."""
+    """El amarre cuadrado terminado, como queda en el video (la cuerda, de −5,8 a 10,3 y de −13,5 a 6,3), y las puntas de
+    sus dos palos, de 40 d: el de abajo a lo largo de y, y el de arriba a lo largo de x."""
     t = np.linspace(0, 2 * math.pi, 24)
-    cuerda = np.vstack([np.column_stack([6.0 * np.cos(t), 6.0 * np.sin(t), z + 0 * t]) for z in (0.5, 6.0, 12.5)]
-                       + [[[-6.7, 0.0, 3.0], [12.3, 2.0, 9.0], [0.0, -18.2, 1.0], [2.0, 7.3, 8.0]]])
+    # Por encima, las vueltas van de lado a lado del palo de arriba; por debajo, del de abajo; y en medio, los ahorcados.
+    cuerda = np.vstack([np.column_stack([rx * np.cos(t), ry * np.sin(t), z + 0 * t])
+                        for z, rx, ry in ((0.5, 1.5, 5.5), (6.0, 5.8, 5.8), (11.5, 5.5, 1.5))]
+                       + [[[-5.8, 1.0, 5.6], [10.3, -1.8, 6.1], [10.3, -13.5, 1.5], [1.7, 6.3, 8.4]]])
     palos = np.array([(2.5 * math.cos(a), y, 3.5 + 2.5 * math.sin(a)) for a in t for y in (-20, 20)]
                      + [(x, 2.5 * math.cos(a), 8.5 + 2.5 * math.sin(a)) for a in t for x in (-20, 20)])
     return cuerda, palos
 
 
-@pytest.mark.parametrize("slug", AMARRES)
-def test_en_el_cierre_del_reel_el_amarre_va_al_sol_y_debajo_de_la_direccion(slug):
+def test_en_el_cierre_del_reel_el_amarre_va_al_sol_entre_la_direccion_y_el_subtitulo():
     """Gabriel, 30 nov: «Sí, corrígelo». La dirección del visor llega al 51,4 % del alto (con el nombre en dos
-    renglones) y los subtítulos empiezan en el 65 %."""
+    renglones) y los subtítulos empiezan en el 65,1 %: el amarre, con sus palos, cabe entero entre los dos (1 dic).
+    Cuando empieza el subtítulo, 1,4 s después del corte, ya se alejó un 5 %."""
     from nudos.spec import cargar
-    spec, (cuerda, palos) = cargar(slug), _amarre_con_sus_palos()
+    spec, (cuerda, palos) = cargar("amarre-cuadrado"), _amarre_con_sus_palos()
     toma = _toma_vertical(cuerda)
     az_base = math.radians(-84.0)                  # el del amarre cuadrado
     sol = MO._sol(spec, az_base - 0.2)
     c = MO._toma_cierre_vertical(spec, toma, az_base - 0.2, cuerda, sol)
     assert _de_lado(c, sol) < 48.3
     x = np.array([MO._proyectar(c, p, (1080, 1920)) for p in np.vstack([cuerda, palos])]) / [1080, 1920]
-    assert x[:, 1].min() > 0.516 and x[:, 1].max() < 0.66 and x[:, 0].min() > 0.05 and x[:, 0].max() < 0.95
+    assert x[:, 1].min() > 0.516 and x[:, 1].max() < 0.653 and x[:, 0].min() > 0.05 and x[:, 0].max() < 0.95
     # Con la de siempre, la dirección le tapaba la parte de arriba, y quedaba a contraluz.
     antes = MO._toma_cierre_vertical(spec, toma, az_base - 0.2, cuerda)
     y = np.array([MO._proyectar(antes, p, (1080, 1920)) for p in np.vstack([cuerda, palos])])[:, 1] / 1920
     assert y.min() < 0.50
-    # Es la más cercana de las que tienen el sol casi de frente.
+    # Es la más cercana de las que tienen el sol casi de frente y los palos debajo de la dirección.
     azs = [az_base - 0.2 + k * math.pi / 8 for k in range(16)]
-    al_sol = [toma(az, MO.AREA_CIERRE_AMARRE) for az in azs if abs(math.degrees(math.remainder(sol - az, 2 * math.pi))) < 48.25]
-    assert K.angulos(c)[0] == pytest.approx(min(K.angulos(q)[0] for q in al_sol))
+    al_sol = [toma(az, MO.AREA_CIERRE_CRUZ) for az in azs if abs(math.degrees(math.remainder(sol - az, 2 * math.pi))) < 48.25]
+    fuera = [q for q in al_sol if min(MO._proyectar(q, p, (1, 1))[1] for p in palos) <= 0.516]
+    assert 0 < len(fuera) < len(al_sol) and all(not MO._palos_bajo_la_direccion(spec, q) for q in fuera)
+    assert K.angulos(c)[0] == pytest.approx(min(K.angulos(q)[0] for q in al_sol if MO._palos_bajo_la_direccion(spec, q)))
+
+
+@pytest.mark.parametrize("slug", AMARRES)
+def test_el_cierre_de_los_palos_juntos_no_cambia_con_el_de_los_cruzados(slug):
+    from nudos.spec import cargar
+    areas, toma = [], _toma_vertical(_amarre_con_sus_palos()[0])
+    MO._toma_cierre_vertical(cargar(slug), lambda az, area: areas.append(area) or toma(az, area), 0.3, None, 0.4)
+    assert set(areas) == {MO.AREA_CIERRE_AMARRE if slug in ("amarre-redondo", "amarre-tripode") else MO.AREA_CIERRE_CRUZ}
 
 
 def test_el_cierre_del_reel_de_la_eslinga_no_cambia_con_el_del_amarre():
@@ -591,6 +603,126 @@ def test_toda_tarjeta_correcto_del_error_pasa_por_ahi():
     import inspect
     codigo = inspect.getsource(MO)
     assert codigo.count('"titulo": _correcto(spec)}') == 4 and "spec.pasos[spec.error.paso - 1].titulo}" not in codigo
+
+
+# --------------------------------------------------------------------------
+# Las cámaras que no se eligen solas y la ✓ de las vueltas (Gabriel, 1 dic)
+# --------------------------------------------------------------------------
+def _todas() -> list[str]:
+    from nudos import SPECS
+    return sorted(p.stem for p in SPECS.glob("*.yaml"))
+
+
+def test_solo_el_amarre_cuadrado_lleva_tomas_elegidas():
+    from nudos.spec import cargar
+    assert {s: MO._elegidas(cargar(s)) for s in _todas() if MO._elegidas(cargar(s))} == {
+        "amarre-cuadrado": {4: {"sin_giro": True}, 5: {"llega": (-135, 64), "desde": 0.5}}}
+    pasos = cargar("amarre-cuadrado").pasos
+    assert [pasos[n - 1].titulo for n in (4, 5)] == ["Da el primer ahorcado", "Completa los tres ahorcados"]
+
+
+# El giro que menos tapa la cuerda en cada paso, en el amarre cuadrado (en grados, desde la vista 3d).
+_MENOS_TAPA = {2: -90, 3: -90, 4: -30, 5: -90, 6: -150, 7: -150}
+
+
+@pytest.fixture
+def tomas_amarre(monkeypatch):
+    """`video.tomas` con el amarre cuadrado y una cuerda de mentira: en cada paso, el giro de _MENOS_TAPA es el que menos tapa."""
+    from types import SimpleNamespace
+
+    from nudos import animar, prueba_atar
+    from nudos import video as V
+    from nudos.spec import cargar
+    t = np.linspace(0, 2 * math.pi, 80)
+    P = {n: SimpleNamespace(n=n, resaltado=None, visible=None,
+                            puntos=np.column_stack([6 * np.cos(t), 6 * np.sin(t), 4 + n + 3 * np.sin(3 * t)])) for n in range(1, 8)}
+    monkeypatch.setattr(animar, "poses_atado", lambda m: list(P.values()))
+    monkeypatch.setattr(animar, "de_plantilla", lambda spec, n: (n, None))
+    monkeypatch.setattr(prueba_atar, "_tapado", lambda c, nueva, n: abs(math.remainder(
+        K.angulos(c)[2] - V.AZ - math.radians(_MENOS_TAPA[n]), 2 * math.pi)))
+    modelo = SimpleNamespace(spec=cargar("amarre-cuadrado"), pasos=[SimpleNamespace(h=0.2)])
+    sim = [V.Cuadro(P[n].puntos, n, "recta", None) for n in range(2, 8) for _ in range(12)]
+    return (lambda formato, elegidas: V.tomas(modelo, sim, formato, continuo=MO.GIRO_ENTRE_PASOS, elegidas=elegidas)[0]), modelo
+
+
+def _mira(c):
+    """El giro desde la vista 3d y el ángulo desde la vertical de una cámara, en grados."""
+    from nudos.video import AZ
+    _, polar, az = K.angulos(c)
+    return round(math.degrees(math.remainder(az - AZ, 2 * math.pi))), round(math.degrees(polar))
+
+
+@pytest.mark.parametrize("formato", ["previa", "previa-vertical", "horizontal", "vertical"])
+def test_la_camara_no_gira_en_el_paso_4_y_baja_al_final_del_5(tomas_amarre, formato):
+    tomas, modelo = tomas_amarre
+    solas, ts = tomas(formato, None), tomas(formato, MO._elegidas(modelo.spec))
+    assert [_mira(solas[n][0]) for n in (3, 4, 5, 6)] == [(-94, 39), (-34, 39), (-94, 39), (-154, 39)]
+    # El 4, con el ángulo del 3 y del 5: entre ellos la cámara no da la vuelta y regresa.
+    assert [_mira(c) for n in (3, 4) for c in ts[n]] == [(-94, 39), (-86, 39)] * 2
+    # El 5 empieza igual y termina bajo, y el 6 sale de ahí: entre los dos no se mueve.
+    assert [_mira(c) for c in ts[5]] == [(-94, 39), (-135, 64)]
+    assert ts[6][0] is ts[5][1] and np.array_equal(ts[6][1]["pos"], solas[6][1]["pos"])
+    # Todo lo demás, como se elige solo.
+    for n in (2, 3, 7):
+        assert all(np.array_equal(a["pos"], b["pos"]) and np.array_equal(a["target"], b["target"]) for a, b in zip(ts[n], solas[n]))
+
+
+def _metas_de_un_paso(slug):
+    """El ángulo desde la vertical de las metas de un paso 5 que se mueve de 1 a 11 s, y sus dos tomas."""
+    from types import SimpleNamespace
+
+    from nudos import video as V
+    from nudos.spec import cargar
+    t = np.linspace(0, 2 * math.pi, 80)
+    X = np.column_stack([6 * np.cos(t), 6 * np.sin(t), 4 + np.sin(3 * t)])
+    P = {n: SimpleNamespace(n=n, resaltado=None, visible=None, puntos=X) for n in (4, 5)}
+    ts = {5: (V.toma(X, 0.68, -1.6, 16 / 9), V.toma(X, 1.1, -2.6, 16 / 9))}
+    paso = MO._Paso(5, 0.0, 10.0, 13.0, cuadros=[(X, None, "recta", None, False)] * 101, m0=1.0, m1=11.0, s=6.0)
+    lista = [V.Cuadro(X, 5, "recta", None) for _ in range(390)]
+    m = MO.metas_pasos(SimpleNamespace(spec=cargar(slug)), [paso], P, ts, lista, 30, 0.0, 0.2)
+    return m.polar, ts[5]
+
+
+def test_la_camara_baja_en_la_segunda_mitad_del_paso():
+    polar, tomas_ = _metas_de_un_paso("amarre-cuadrado")
+    sin_elegir, _ = _metas_de_un_paso("amarre-diagonal")
+    a, b = (K.angulos(c)[1] for c in tomas_)
+    # Hasta la mitad del movimiento (a los 6 s), como al empezar; al terminar ya está abajo, y ahí se queda.
+    assert np.allclose(polar[:180], a) and a < polar[225] < polar[290] < b
+    assert polar[329] == pytest.approx(b, abs=0.01) and np.allclose(polar[331:], b)
+    # Sin nada elegido, va bajando en todo el paso.
+    assert sin_elegir[120] > a + 0.05 and np.allclose(sin_elegir[331:], b)
+
+
+def test_solo_las_vueltas_del_amarre_cuadrado_llevan_la_marca_por_encima():
+    from nudos.spec import cargar
+    assert [(s, r.mira) for s in _todas() for r in cargar(s).video.verificacion if MO._marca_arriba(cargar(s), r.mira)] == [
+        ("amarre-cuadrado", "vueltas")]
+
+
+@pytest.mark.parametrize("mira", ["vueltas", "ahorcados"])
+def test_la_marca_de_las_vueltas_va_en_la_ultima_por_encima_del_palo(mira):
+    from types import SimpleNamespace
+
+    from nudos import video as V
+    from nudos.spec import cargar
+    # Tres vueltas alrededor de un palo a lo largo de x, cada una más lejos; la cuerda empieza y termina por debajo.
+    f = np.linspace(-math.pi, 5 * math.pi, 600)
+    X = np.column_stack([-3.0 - f / (2 * math.pi), 3 * np.sin(f), 8.5 + 3 * np.cos(f)])
+    h = 0.1
+    r = {"revisa": SimpleNamespace(mira=mira), "voz": 1.0, "fin": 2.0, "volteo": None, "lado": "delante",
+         "region": (0.0, 599 * h), "tarjeta": {"desde": 0.75, "hasta": 2.9}}
+    cam = V.toma(X, 0.68, -0.3, 16 / 9)
+    lista, _ = MO._cuadros_revision(SimpleNamespace(spec=cargar("amarre-cuadrado")), [r], X, None, X, h, {"a": 0, "b": 90}, 30,
+                                    cam, 16 / 9, V.FORMATOS["previa"]["area"], 30.0, 7, 1920, 1080, [])
+    i = int(np.argmin(np.linalg.norm(X - [-5.0, 0.0, 11.5], axis=1)))      # la de arriba de la tercera
+    p = X[{"vueltas": i, "ahorcados": 300}[mira]] + [0, 0, 0.5]
+    for t, x, y in r["tarjeta"]["ruta"]:
+        c = lista[round(t * 30)]
+        assert (x, y) == pytest.approx(MO._proyectar(c.camara, p, (1920, 1080)), abs=12.0)
+        assert np.linalg.norm(c.foco - p) < 0.15
+    # En una sola pasada, la de en medio de lo de arriba.
+    assert MO._ultima_por_encima(np.array([0.0, 1.0, 2.0, 2.1, 2.0, 1.0])) == 3
 
 
 # --------------------------------------------------------------------------
