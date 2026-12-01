@@ -53,7 +53,7 @@ T21e, el amarre flojo, «más presencia», el viento, el color y el campamento e
 | Frente | Archivo | Sesión | Lo que lo bloquea |
 |---|---|---|---|
 | El motor: la repisa, el error de la eslinga y los cuerpos | `tasks/t/t21e.md` | En `main` | Atar otra vez la mesa y la repisa; la previa |
-| El amarre flojo, y los ahorcados uno encima del otro | `tasks/t/amarre-flojo.md` | El flojo, en `main`. Los ahorcados van en escalera y no apilados, como decidió Gabriel el 28: se rediseñan | El diseño. Mueve la plantilla y pide atar el amarre otra vez y su filtro 1 |
+| El amarre flojo, y los ahorcados uno encima del otro | `tasks/t/amarre-flojo.md` | El flojo, en `main`. Los ahorcados van en escalera y no apilados, como decidió Gabriel el 28: el diseño está entregado, con los tres uno encima del otro | Que Gabriel lo apruebe. Mueve la plantilla y pide atar el amarre otra vez y su filtro 1 |
 | «En la práctica» con más presencia | `tasks/t/practica.md` | En `main`. Los 20 cuadros, los 3 clips y las 19 voces, aprobados | La previa |
 | El viento en el motor | `tasks/t/viento.md` | En `main`, con su sonido, y confirmado en la previa | El firme al atar (2:10 a 2:26), que se ve poco natural. La comparación con las tres librerías, sola en la máquina |
 | El color del video, el ambiente, el campamento aclarado, el pasto y la tabla | `tasks/t/librerias.md`, `tasks/t/campamento.md` | En `main`, y confirmados en las previas del as de guía y de la eslinga | El suelo, la tierra y el pasto, que se mueven en el amarre |
