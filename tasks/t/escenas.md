@@ -260,7 +260,7 @@ Vuelto a dibujar: el cuadro del árbol, los planos del as de guía y las dos mit
 
 **Lo que dependía de por dónde pasa la cuerda:**
 
-- **El arbusto de −12° del comedor salió.** Quedaba detrás del firme en «atar», de la cumbrera en «tensar» (15 de 56 cuadros) y de las cuerdas del toldo en «lejos», «lona» y «toldo», y en el reel. Lo dice `detras.py`, que proyecta cada arbusto y cada cuerda en todas las cámaras del video y del reel. Los otros dos no quedan nunca a menos de 33 px de 1080 de una cuerda.
+- **El arbusto de −12° del comedor salió.** Con la cuerda corregida quedaba a 22 px de 1080 del firme en «atar», y detrás de la cumbrera en «tensar» (15 de 56 cuadros) y de las cuerdas del toldo en «lejos», «lona», «toldo» y el reel. Lo dice `detras.py`, que proyecta cada arbusto y cada cuerda en todas las cámaras del video y del reel. Los otros dos no quedan nunca a menos de 33 px de 1080 de una cuerda.
 - **Nada la tapa:** con la máscara de la cuerda en 117 cuadros de los seis planos (`vigilar.py`), 0,00 % en «atar» y «tensar»; en los demás, 0,05 % a lo más (el césped al pie de una estaca).
 - **La lectura no cambia:** árbol, 20,5 → 27,4 (antes 20,4 → 27,4), y el borde que cuesta ver, 22,8 → 16,9 % (antes 23,0 → 16,8). El comedor, 44,7 → 53,7 y 6,4 → 1,9 % (antes 53,8 y 1,7).
 - **El parpadeo, a 32:** hoy 0,69 y la elegida 1,62 (antes 0,68 y 1,65). **El salto, a 32:** hoy 0,0226 y la elegida hasta 0,0264 (antes 0,0268).
