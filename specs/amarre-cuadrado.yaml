@@ -124,6 +124,10 @@ filtros:
     fecha: 2026-11-28
     resultado: aprobado
     ficha: 3bf6c30
+  - filtro: 1     # los ahorcados uno encima del otro por los cuatro lados: pasos 4 a 7 y el terminado
+    fecha: 2026-11-30
+    resultado: aprobado
+    ficha: 2e88d85
 
 anfitrion:
   tipo: cruz

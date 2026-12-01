@@ -190,7 +190,7 @@ HUELLAS = {
     # aprobó las cinco fichas viendo el antes y el ahora, sin volver a atar («Sí a las tres»).
     # Ese día, al ver la previa, los ahorcados pasaron a ir uno encima del otro por los cuatro lados
     # («Sí, prográmalo»): cambian los pasos 3 a 7 y el error; los cruces y los pasos 1 y 2, no. El
-    # filtro 1 de los pasos 4 a 7 y el terminado se repite.
+    # filtro 1 de los pasos 4 a 7 y el terminado se repitió ese día: «Sí, pasa».
     "modelo_amarre_cuadrado": "af128dbdc7cfffa96194d456973bf259cf9c04ca05041d799cf1927e4c770725",
 }
 
