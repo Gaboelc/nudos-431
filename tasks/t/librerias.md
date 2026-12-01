@@ -417,3 +417,36 @@ ffmpeg -nostdin -y -loglevel error -i paso.mp4 -map 0 -c copy -movflags +faststa
 ```
 
   Comprobado con copias de las seis previas del 29 nov (21 248 cuadros): los mismos cuadros y tiempos (framemd5), el mismo sonido, la misma duración, las etiquetas puestas, `colr` y 19 bytes de más. El guion, que trabaja sobre una copia: `python D:/nudos/librerias/etiquetas/comprobar.py <mp4>`.
+
+## El suelo que se mueve y parpadea (30 nov, medido con los cuadros guardados; falta la tarjeta)
+
+Gabriel, del amarre: «el suelo, la tierra removida y el pasto se mueven y parpadean». Guiones en `D:\nudos\librerias\parpadeo\`. Sin código: es la causa, con medidas, y lo que se va a probar.
+
+**El número** (`medida.py`). La tierra es el plano z = 0 y se sabe la cámara de cada cuadro, así que lo que se mueve la tierra de un cuadro a otro es exacto. A cada cuadro se le restan el anterior y el siguiente, llevados a él: lo que queda no es de la cámara. `nivel` es eso, en niveles de 255 del brillo (la mediana de los pedazos de 24 px del suelo); un ruido parejo de desviación s da s. El grano que se pone al componer es de 1 a 2.
+
+| Plano | Nivel | La cámara mueve el suelo, px por cuadro |
+|---|---|---|
+| As de guía (aprobado): atar, quieta / tensar, quieta / toldo / lejos, moviéndose | 0,8 a 0,9 / 0,7 a 1,0 / 1,7 a 2,0 / 1,7 a 3,3 | 0,14 / 0,15 / 0,13 / 0,1 a 0,7 |
+| El mismo as de guía el 29 nov (sin el pasto ni las hojas de hoy): atar / toldo | 0,3 a 0,4 / 0,4 a 0,7 | 0,14 |
+| Amarre: pata / por qué / costado / mesa / carga / lejos | 1,3 a 2,9 / 1,6 a 2,0 / 1,0 a 1,8 / 1,4 a 1,7 / 0,6 / 1,7 a 3,1 | 0,05 a 0,4 / 0,07 / 0,05 / 0,1 / 0,13 / 0,2 a 1,9 |
+
+El amarre no parpadea más que el as de guía por este número, y los dos parpadean de 2 a 4 veces más que el 29 nov. Lo que cambia es que en el amarre la cámara está cerca del suelo, y ahí se ve **moverse**.
+
+**Lo que se encontró: la tierra entera salta en cada cuadro.** Es un solo cuadrado con sus cuatro vértices a 400 000 d (`render/blender/utileria.py`, `tierra`). La tarjeta cuenta en 32 bits, y a esa distancia el paso entre dos números es de 0,03 d: con cada posición de la cámara, el plano cae un poco más acá o más allá y un poco más arriba o más abajo. Las pruebas:
+
+- **La foto del suelo se corre toda junta,** hasta ±0,5 px de un cuadro a otro (`corre.py`, «por qué», a 45 d: 0,54, −0,15, 0,04, −0,30, −0,01, −0,43, −0,08 px…), con la cámara moviéndose 0,07 px. Los palos no se mueven nada (en el mapa de `mapa.py` salen negros). A 45 d son 0,025 d, del tamaño de ese paso. A más de 100 d ya no se nota de lado.
+- **También sube y baja:** la tierra removida del poste, que es un cono muy tendido que se mete en el suelo, cambia de tamaño de un cuadro a otro (`tiras.png`): el borde se corre unos 3 d, o sea que el plano se mueve cerca de 0,3 d de alto a 450 d de la cámara (a ojo, en seis cuadros). Lo que está a esa altura (las hojas tiradas, el pie de las matas) aparecería y desaparecería con él.
+- **Todo cambia a la vez** (`juntos.py`): en cada pedazo de 96 px, una sola cosa que sube y baja explica del 23 al 39 % de lo que cambia (el ruido daría el 9), y es la misma en el pedazo de al lado (0,97 a 0,99 de parecido; al azar, 0,23). Un ruido de muestreo no hace eso, pero deja sin explicar más de la mitad.
+- **Hecho en la computadora** (`precision.py`), con los vértices a 400 000 d da de 0,27 a 0,48 px de temblor en los mismos puntos, y a 20 000 d, 0,04. No simula la tarjeta entera, así que no sirve para la altura.
+
+**Cuánto explica, y lo que no está probado.** Quitando de cada pedazo su corrimiento de lado (`parte.py`), el nivel cerca de la cámara (hasta 60 d) baja de 1,8 a 1,2 en «por qué» y de 3,6 a 3,4 en «pata»; más allá de 100 d, entre 0 y 2 %. O sea: el salto de lado explica que el suelo se vea **moverse** de cerca, y poco del parpadeo. Que el resto (el del pasto, sobre todo) sea la altura del plano es lo más probable por lo de arriba, pero con los cuadros guardados no se puede separar del ruido de EEVEE (sombras con temblor, la transparencia de las hojas, la GI), que con 16 muestras también está. Lo dice la prueba «suelo» en la tarjeta.
+
+**Lo que no es:** ni el render animado ni los dos Blender (con los cuadros guardados de la prueba del render, 0,764 con un render por cuadro, 0,763 con el animado y 0,762 con dos Blender), ni el pasto que se corre (los pedazos a más de 100 d no se corren, 0,01 px). La foto más fina que un píxel es poco probable en lo quieto: con la cámara a 0,07 px por cuadro cambiaría poco de uno a otro, y cambia como ruido nuevo (−0,6 de correlación). Con la cámara en movimiento sí puede pesar. Que la tierra y el suelo se peleen sí es: es el mismo salto.
+
+**En 4K no se va solo.** El salto es de la escena, no del píxel: los mismos 0,025 d son 2 px de 4K. Con los cuadros guardados del viento del as de guía (4K, 32 muestras), vistos al tamaño de la previa y cada 1/30 s, el nivel es 0,44 contra 0,76: el 57 %.
+
+**Cómo se quita (por probar en la tarjeta):** la misma tierra en pedazos: celdas de 25 d hasta 1000 d, y de ahí cada vez más grandes hasta 400 000. Son 11 mil vértices; no debería costar nada ni cambiar el aspecto, porque el plano es el mismo. Es un cambio solo en `tierra`, que mueve la huella de los cuadros de «En la práctica» (los de los tres pilotos se dibujan otra vez) y ninguna del motor. Lo que quede después se prueba encima, una por una y con su costo: más muestras (32, 64, 128), el recorte en lugar de la transparencia con ruido, las sombras (sin temblor, rayos, pasos, sol duro, filtro, resolución, sin la del pasto), los reflejos y la GI, el enfoque, el filtro del píxel, la tierra removida sin detalle fino, el relieve que se apaga lejos y el plano cercano de la cámara. El filtro temporal al componer, solo si nada alcanza.
+
+**Los guiones, listos:** `preparar.py` (ya corrido: nueve tomas, cinco del amarre, dos del as de guía y dos de la eslinga), `probar.py` (dentro de Blender, sin tocar el código), `medir_prueba.py` (el nivel, lo que cuesta cada una por cuadro y cuánto se aparta del aspecto de hoy) y `ventana.sh`. Unos 20 min de tarjeta. La repisa de la eslinga, cuando esté dibujada.
+
+**El límite para los otros 33,** por fijar con la tarjeta: dos números por plano, el nivel del suelo y el salto de la foto (px). Hoy el salto es de 0,3 a 0,5 px de cerca y debería quedar en menos de 0,05.
