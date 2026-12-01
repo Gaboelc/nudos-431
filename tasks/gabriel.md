@@ -4,9 +4,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-1. **Megascans, con tu cuenta de Epic:** las ocho primeras de la lista de `tasks/t/escenas.md` (unos 900 MB, gratis, licencia estándar), en glTF y en 4K o «High», a `D:\nudos\escenas\descargas\megascans`, sin descomprimir.
-   - Recomendación: con esas ocho se ve si vale la pena; las otras seis, solo si la B gana.
-   - Destraba: la versión B.
+Nada por ahora.
 
 Aparte, la previa del amarre espera a los ahorcados, uno encima del otro, y a que el suelo, la tierra removida y el pasto no se muevan ni parpadeen.
 
