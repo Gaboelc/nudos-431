@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 1 dic de 2026, 16:40. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 1 dic de 2026, 16:41. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Todo lo de los pilotos está en `main` desde el 30 nov: los errores y sus fallas, «En la práctica» con más presencia, el viento y su sonido, la cocina, el color, la luz y el pasto. Las piezas del motor, la voz y la previa de los tres están completas y aprobadas (1 dic); faltan las escenas más reales y el 4K.
 
@@ -69,11 +69,11 @@ T21e, el amarre flojo, «más presencia», el viento, el color y el campamento e
 
 ## Las sesiones vivas
 
-Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la vez; la suite, el 4K y la que use las dos cosas van solas (`docs/decisiones.md`). **La cola:** hasta las 22:00, las escenas en el código (la tarjeta y una corrida en el procesador) y T8 con un proceso. Desde las 22:04, solas y en orden: los núcleos rápidos en el motor (T21e) y la comparación del viento («Agenda la comparacion de El viento y medir los nucleos rapídos de T21e», 1 dic). El 4K de los pilotos espera las escenas. Los programas de Gabriel van primero.
+Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la vez; la suite, el 4K y la que use las dos cosas van solas (`docs/decisiones.md`). **La cola:** hasta las 22:00, las escenas en el código (la tarjeta y una corrida en el procesador) y T8 con un proceso. Desde las 22:04, solas y en orden: los núcleos rápidos en el motor (T21e), la 28 («Sí, mídelos», 1 dic; más presencia, 40 min) y la comparación del viento («Agenda la comparacion de El viento y medir los nucleos rapídos de T21e», 1 dic). El 4K de los pilotos espera las escenas. Los programas de Gabriel van primero.
 
 | Sesión | Qué hace | Tipo | Id |
 |---|---|---|---|
-| «En la práctica» con más presencia | Entregó el último cuadro de «Una sola eslinga» con la luz C (7cdf0cc) | Quieta | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
+| «En la práctica» con más presencia | Prepara la medida de los ajustes de EEVEE en 4K (la 28), sin correrla | En marcha (desde las 16:41) | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
 | Pruebas de librerías | Las escenas en el código (`claude/escenas-codigo`) | En marcha (desde las 16:24); la tarjeta, hasta las 22:00 | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
 | El viento en el motor | La comparación con las tres librerías, lista (1 h 50, calculado) | Quieta; su ventana, esta noche | local_2c11faa2-a1b5-4667-94e6-8d0828f0c815 |
 | T21e: la repisa, el error de la eslinga y los cuerpos | La medida de los núcleos rápidos, lista (ffeff2a): 1 h 44 y 9 min con Blender | Quieta; su ventana, a las 22:04 | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
@@ -83,7 +83,7 @@ La gestora: la que abrió Gabriel el 29 nov, 22:30.
 
 ## La fila de Gabriel (los primeros)
 
-1. Más rápido, de a una: si se mide la 28 antes del 4K y si de la 29 a la 33 van antes de los otros 33.
+1. Más rápido: si de la 29 a la 33 van antes de los otros 33.
 
 Cuando estén: las escenas en el código, los núcleos rápidos y la comparación con las tres librerías. La fila entera está en `tasks/gabriel.md`.
 

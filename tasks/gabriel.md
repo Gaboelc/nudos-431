@@ -4,13 +4,12 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-1. **Más rápido, el motor y el render** (`tasks/t/velocidad.md`, con lo medido):
-   - a) ¿Se mide en la tarjeta qué cuesta cada ajuste de EEVEE en el estudio (la 28), antes del 4K? Recomendación: sí, 40 min. El estudio es el 70 % del 4K y sus ajustes nunca se midieron de a uno. Lo que cambie la imagen lo eliges a ciegas; reabre solo lo que elijas de «EEVEE a 32 muestras» (27 nov).
-   - b) ¿De la 29 a la 33 (las previas y la cola), antes de los otros 33 nudos? Recomendación: sí. El 4K no cambia. No hay una decisión tuya sobre esto.
-   - Destraba: si la 28 tiene ventana antes del 4K.
+1. **Más rápido: de la 29 a la 33** (las previas y la cola; `tasks/t/velocidad.md`), ¿antes de los otros 33 nudos? Recomendación: sí. El 4K no cambia. No hay una decisión tuya sobre esto.
+   - Destraba: las previas de los otros 33, en menos tiempo.
 
 ## Cuando estén
 
+- La medida de los ajustes de Blender en 4K (la 28), con la prueba a ciegas de lo que cambie la imagen. Esta noche.
 - La medida de los núcleos rápidos en el motor, con la pregunta de si se programan (`tasks/t/t21e.md`). Agendada (1 dic).
 - La comparación del viento con libuipc, Newton y OpenSimplex (`tasks/t/viento.md`). Agendada, después de los núcleos (1 dic).
 - Probar con cuerda las once frases por confirmar de las tres tandas: la vuelta de cornamusa, el adujado, el puño de mono, la cabeza de turco, el simple, el ocho, el ocho doble, el as de guía español, el arnés de hombre, el rizo y la presilla de alondra (`tasks/t/practica.md`). No detienen nada todavía.
