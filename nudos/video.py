@@ -644,11 +644,13 @@ def _con_minimo(pts: np.ndarray) -> np.ndarray:
     return np.vstack([pts, caja])
 
 
-def tomas(modelo, sim: list[Cuadro], formato: str, continuo: float | None = None) -> tuple[dict, float]:
+def tomas(modelo, sim: list[Cuadro], formato: str, continuo: float | None = None,
+          elegidas: dict | None = None) -> tuple[dict, float]:
     """La toma de cada paso animado (al empezar, al terminar) en el formato, y el ángulo
     alrededor de la mesa de un nudo libre. En una plantilla, cada paso elige el ángulo que menos
     tapa la cuerda nueva; con `continuo` (rad, T22b), solo entre los que quedan a esa distancia del
-    paso anterior, para que la cámara no dé media vuelta alrededor del nudo entre dos pasos."""
+    paso anterior, para que la cámara no dé media vuelta alrededor del nudo entre dos pasos.
+    `elegidas` da, por paso, lo que no se elige solo (`montaje.TOMAS_ELEGIDAS`)."""
     from .animar import cuerda_visible, de_plantilla, poses_atado
     from .prueba_atar import _tapado
     F = FORMATOS[formato]
@@ -720,6 +722,8 @@ def tomas(modelo, sim: list[Cuadro], formato: str, continuo: float | None = None
             else:
                 pasos_ = int(math.floor(continuo / math.radians(30) + 1e-9))
                 candidatos = [(previo + math.radians(30 * j), abs(j)) for j in range(-pasos_, pasos_ + 1)]
+            if previo is not None and (elegidas or {}).get(n, {}).get("sin_giro"):
+                candidatos = [(previo, 0)]
             for cand, lejos in candidatos:
                 c = toma(pts, POLAR, cand, asp, area)
                 clave = (round(_tapado(c, nueva, solido), 2), lejos)
@@ -729,6 +733,13 @@ def tomas(modelo, sim: list[Cuadro], formato: str, continuo: float | None = None
             if n not in P:      # el apretado mira como el último paso
                 az = out[max(out)][2] if out else az
         out[n] = (toma(pts, POLAR, az - GIRO / 2, asp, area), toma(pts, POLAR, az + GIRO / 2, asp, area), az)
+    for n, e in (elegidas or {}).items():
+        if "llega" in e and n in out:
+            giro, polar = map(math.radians, e["llega"])
+            c = toma(pts_de[n], polar, AZ + giro, asp, area)
+            out[n] = (out[n][0], c, out[n][2])
+            if n + 1 in out:       # el siguiente sale de ahí: entre los dos, la cámara no se mueve
+                out[n + 1] = (c, *out[n + 1][1:])
     return {n: v[:2] for n, v in out.items()}, az_libre
 
 
