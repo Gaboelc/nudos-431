@@ -1,6 +1,6 @@
-# Formato de especificación de nudo (v1.17)
+# Formato de especificación de nudo (v2)
 
-Cada nudo es un archivo `specs/<slug>.yaml`. Es la fuente de verdad: los modelos 3D, las imágenes y la ficha se generan desde aquí. Esta es la versión 1.17 del formato. Cómo puede cambiar desde aquí, y qué parte es todavía provisional, está al final, en «Versiones».
+Cada nudo es un archivo `specs/<slug>.yaml`. Es la fuente de verdad: los modelos 3D, las imágenes y la ficha se generan desde aquí. Esta es la versión 2 del formato. Cómo puede cambiar desde aquí, y qué parte es todavía provisional, está al final, en «Versiones».
 
 Los ejemplos son los nudos publicados: `specs/as-de-guia.yaml`, el más completo, con una cuerda sobre la mesa; `specs/ballestrinque.yaml`, sobre un poste; `specs/vuelta-de-escota.yaml`, con dos cuerdas, y `specs/amarre-cuadrado.yaml`, con una plantilla.
 
@@ -34,8 +34,8 @@ Los ejemplos son los nudos publicados: `specs/as-de-guia.yaml`, el más completo
 | `pasos` | sí | Lista de pasos en orden. |
 | `error` | no | El error más común (ver abajo). La ficha lo necesita, así que todo nudo publicado lo lleva. |
 | `terminado` | no | Cómo se muestra el nudo terminado (ver abajo). |
-| `filtros` | no | Registro de los dos filtros humanos (ver abajo). |
-| `estado` | no | Estado de producción: `borrador`, `modelado`, `cuerda-ok`, `novato-ok` o `publicado` (ver abajo). Sin él, `borrador`. |
+| `filtros` | no | Registro del filtro 1, la prueba con cuerda real (ver abajo). |
+| `estado` | no | Estado de producción: `borrador`, `modelado`, `cuerda-ok` o `publicado` (ver abajo). Sin él, `borrador`. |
 | `video` | para el video | Lo que dice la voz en el video del nudo fuera de los pasos y los errores (ver «Video», abajo). |
 
 Los campos desconocidos producen un error, así que un error de tipeo se detecta al cargar.
@@ -677,37 +677,33 @@ Todo lo que dice la voz va en tuteo, es propio y no usa términos de sección, c
 
 ## Filtros
 
-Cada vez que se prueba la ficha impresa se agrega una entrada, también si no pasa. El filtro 1 es Gabriel atando cada paso con cuerda real; el filtro 2 es alguien que nunca ha hecho el nudo y lo ata solo con la ficha.
+Cada vez que se prueba la ficha impresa se agrega una entrada, también si no pasa. El filtro 1 es Gabriel atando cada paso con cuerda real.
 
 | Campo | Qué es |
 |---|---|
-| `filtro` | 1 o 2. |
+| `filtro` | 1. |
 | `fecha` | Día de la prueba, como `2026-11-07`. |
 | `resultado` | `aprobado` o `no aprobado`. |
-| `rol` | En el filtro 2, el rol del probador, por ejemplo «dirigente». Es obligatorio. |
-| `codigo` | En el filtro 2, un código anónimo como `P01`. Es obligatorio. La tabla que une códigos con personas vive fuera del repositorio. |
 | `ficha` | Opcional. El commit de la ficha que se probó, para saber si un cambio posterior obliga a repetir la prueba. |
 
-Del probador nunca se guarda el nombre: un campo `nombre` es un campo desconocido, y el código solo acepta letras mayúsculas seguidas de números. El rol describe a la persona sin nombrarla, como «joven de la Wak» o «dirigente».
+De quien prueba no se guarda nada más: un campo `nombre`, `rol` o `codigo` es un campo desconocido. El filtro 2, en que alguien que nunca había hecho el nudo lo ataba solo con la ficha, se eliminó el 30 de noviembre de 2026 (v2).
 
 ## Estado
 
-Cada nudo avanza así: `borrador → modelado → cuerda-ok → novato-ok → publicado`. El estado lo escribe quien trabaja el nudo, y `python -m nudos estado` y las pruebas comprueban que no diga más de lo que muestran los hechos. Cada estado pide lo del anterior y algo más:
+Cada nudo avanza así: `borrador → modelado → cuerda-ok → publicado`. El estado lo escribe quien trabaja el nudo, y `python -m nudos estado` y las pruebas comprueban que no diga más de lo que muestran los hechos. Cada estado pide lo del anterior y algo más:
 
 | Estado | Qué tiene el nudo |
 |---|---|
 | `borrador` | La especificación. Es el estado de un borrador recién escrito y el de una especificación sin `estado`. Pasa a `modelado` cuando Gabriel revisa el borrador, y `python -m nudos estado` lo dice cuando ya tiene todo el texto. |
 | `modelado` | Construye todos sus pasos sin fallas y tiene lo que la ficha necesita de la especificación: `usos`, `materiales`, `verificacion`, `precauciones`, `alternativas` y `error`. |
 | `cuerda-ok` | El último filtro 1 registrado está aprobado. |
-| `novato-ok` | El último filtro 2 registrado está aprobado. |
 | `publicado` | Está en `publicados.txt`, así que su visor está en el sitio. |
 
-- Vale el último registro de cada filtro: si una prueba no pasa, se corrige la ficha y se repite.
-- Un mismo código hace una sola vez el filtro 2 de un nudo: si no pasa, se repite con otra persona.
-- Estar en `publicados.txt` no basta para estar en `publicado`. El ballestrinque, la vuelta de escota y el amarre cuadrado tienen su visor en el sitio y siguen en `cuerda-ok`, porque el filtro 2 está en pausa desde el 9 de noviembre de 2026.
+- Vale el último registro del filtro 1: si la prueba no pasa, se corrige la ficha y se repite.
+- Estar en `publicados.txt` no basta para estar en `publicado`: hace falta el filtro 1 de la ficha que está en el sitio.
 - Los 36 nudos de la edición 1 están en `config/edicion-1.yaml`, por tanda, con el slug que tiene o tendrá su especificación. Cada especificación de `specs/` tiene que estar en esa lista.
 
-`python -m nudos estado` muestra los 36 nudos con su estado y lo que les falta para el siguiente, y los códigos del filtro 2 con los nudos que ya probó cada uno, para no repetir un probador en un nudo que ya conoce. Falla si algún nudo dice un estado que no tiene. Que el nudo construya sin fallas no lo comprueba esa orden, porque construir todos tarda minutos: lo comprueban las pruebas (`tests/test_estado.py`).
+`python -m nudos estado` muestra los 36 nudos con su estado y lo que les falta para el siguiente. Falla si algún nudo dice un estado que no tiene. Que el nudo construya sin fallas no lo comprueba esa orden, porque construir todos tarda minutos: lo comprueban las pruebas (`tests/test_estado.py`).
 
 ## Qué se comprueba al construir
 
@@ -740,7 +736,7 @@ En un anillo se buscan en su superficie desenrollada, la de un cilindro parado c
 
 ## Versiones
 
-Este es el formato v1.17. La versión 1 se congeló el 11 de noviembre de 2026, en el Punto de control B del plan, con los cuatro nudos publicados del piloto: el as de guía, el ballestrinque, la vuelta de escota y el amarre cuadrado. Desde entonces cambia solo de dos maneras:
+Este es el formato v2. La versión 1 se congeló el 11 de noviembre de 2026, en el Punto de control B del plan, con los cuatro nudos publicados del piloto: el as de guía, el ballestrinque, la vuelta de escota y el amarre cuadrado. Desde entonces cambia solo de dos maneras:
 
 - **Un cambio compatible** agrega algo que ninguna especificación usa todavía: un tipo de anfitrión, una plantilla, una variante de error, un campo opcional o un valor nuevo de un campo. Toda especificación anterior se carga igual y da el mismo `modelo.json`, byte a byte. No lleva migración: la versión sube a 1.1, 1.2…, y el cambio se anota abajo, en el registro.
 - **Un cambio incompatible** cambia algo que ya existe: el nombre, los valores, las unidades o el significado de un campo. También lo es quitar algo o volver obligatorio un campo opcional. La versión sube a 2, y el cambio lleva un script de migración en `scripts/` que reescribe todas las especificaciones de `specs/` en el mismo commit. Después de migrar, los nudos publicados dan el mismo `modelo.json`, byte a byte.
@@ -781,6 +777,7 @@ Fuera del formato, la hoja de revisión (`python -m nudos hoja` y `revision`) di
 - **v1.15** (28 de noviembre de 2026; Gabriel la aprobó con el diseño de T21e): `uso` en el error y en cada uno de `otros`, y `cambio` en los de `otros`, para que el motor anime la falla (T21e). Es un cambio compatible: son campos opcionales que no entran al `modelo.json`.
 - **v1.16** (29 de noviembre de 2026; Gabriel la aprobó con el diseño de «En la práctica» con más presencia): `video.aplicacion.voz` puede ser la lista de las ideas que dice la voz, cada una con `idea` y `dice`. Y, de T21e y el amarre flojo: `error.terminado`; los usos `empujar`, `levantar-de-una-punta` y `ninguno`; `variante` en cada uno de `otros`, y la variante `floja` de los cuatro amarres. `empujar` reemplaza a `empujar-el-palo` y `correr-el-palo`, que ninguna especificación llegó a usar. Es un cambio compatible: un texto solo se carga igual, y ninguno de estos campos entra al `modelo.json`. El de un amarre cambia porque cambia su error, no por el formato.
 - **v1.17** (30 de noviembre de 2026, con el diseño del código de T8): `anillo` en el último paso, que enrolla el anterior en un anillo parado, y `apretar` en `terminado`, para la cabeza de turco. Es un cambio compatible: ninguna especificación anterior los usa, y los demás nudos dan el mismo `modelo.json` y las mismas imágenes.
+- **v2** (30 de noviembre de 2026): se elimina el filtro 2 («Mejor eliminemos del todo el filtro 2 del proyecto», Gabriel): el valor 2 de `filtro`, sus campos `rol` y `codigo` y el estado `novato-ok`. Es un cambio incompatible, con su migración en `scripts/migrar_v2.py`. Ninguno de esos campos entra al `modelo.json`, así que los nudos dan el mismo. Los nudos con el filtro 1 y su visor en el sitio pasan a `publicado`, menos la cabeza de turco, que gana el anillo y repite el filtro 1.
 - **v1.13** (23 de noviembre de 2026): el anfitrión `barril`, una cubeta parada con los bordes redondeados, y sus segmentos `{barril: …}` por el costado y `{tapa: …}` por la tapa, para la eslinga de barril (fase 4, tanda 5). Es un cambio compatible.
 - **v1.12** (23 de noviembre de 2026): el anfitrión `cornamusa`, una barra con dos cuernos sobre un pie, y sus segmentos `{cornamusa: …}`, para la vuelta de cornamusa (fase 4, tanda 5). Es un cambio compatible.
 - **v1.11** (23 de noviembre de 2026): el anfitrión `tablon`, una tabla con los cantos redondeados, y sus segmentos `{tablon: …}`, para la eslinga de andamio (fase 4, tanda 5). Es un cambio compatible: ninguna especificación anterior lo usa, y los nudos hechos dan el mismo `modelo.json` y las mismas imágenes.

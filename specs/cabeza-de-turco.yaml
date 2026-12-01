@@ -90,7 +90,7 @@ video:
 # Gabriel aprobó el borrador de los pasos 1 a 5 el 23 nov de 2026.
 estado: cuerda-ok
 
-# Los filtros humanos. El filtro 2 está en pausa desde el 9 de noviembre de 2026.
+# El filtro 1: Gabriel ata cada paso con cuerda real, con la ficha impresa.
 filtros:
   - filtro: 1
     fecha: 2026-11-23
