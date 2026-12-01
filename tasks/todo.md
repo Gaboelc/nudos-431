@@ -19,12 +19,12 @@ Una línea por tarea: su estado y su archivo. El detalle va en cada archivo, y e
 - [x] T18 Videos: lo que quedó pasó a T22: `tasks/historial/t18.md`
 - [x] T20 El aspecto, T23 El sonido y T24 El visor: `tasks/historial/`
 - [x] T21a a T21d El motor al atar, con el largo fijo: `tasks/historial/t21.md`
-- [ ] T21e El error, la falla y la aplicación. En `main` (30 nov); falta atar otra vez la mesa y la repisa, y la previa: `tasks/t/t21e.md`
+- [ ] T21e El error, la falla y la aplicación. En `main` (30 nov); la previa, aprobada (1 dic). Se cierra con el 4K: `tasks/t/t21e.md`
 - [x] T22a El diseño del video y «En la práctica» de los 36: `tasks/historial/t22a.md`
 - [ ] T22b El video completo de los tres pilotos: `tasks/t/t22b.md`
 - [ ] T22c La utilería de «En la práctica»: `tasks/t/t22c.md`
-- [ ] «En la práctica» con más presencia, en los 36. El diseño, el código, los 33 textos y los cuadros de los pilotos, aprobados y en `main` (30 nov); faltan la voz y la previa: `tasks/t/practica.md`
-- [ ] El viento en el motor, empezando por el toldo del as de guía. En `main` (30 nov), con su sonido; faltan la previa y la comparación con las tres librerías: `tasks/t/viento.md`
+- [ ] «En la práctica» con más presencia, en los 36. El diseño, el código, los 33 textos y los cuadros de los pilotos, aprobados y en `main` (30 nov); la voz y la previa, aprobadas (1 dic): `tasks/t/practica.md`
+- [ ] El viento en el motor, empezando por el toldo del as de guía. En `main` (30 nov), con su sonido; la previa, aprobada; falta la comparación con las tres librerías: `tasks/t/viento.md`
 - [ ] El amarre flojo, el error más común de los cuatro amarres, en la ficha y en el video. En `main` (30 nov); el sitio se publicó (no lleva el error); falta el flojo con cuerda, antes de T19: `tasks/t/amarre-flojo.md`
 - [ ] Pruebas de librerías (LUTs, n8ao, ambientCG, physically-based, los nodos de Blender y Sonniss; libuipc, Newton y OpenSimplex, en el viento): `tasks/t/librerias.md`
 - [ ] El campamento aclarado: los cuadros clave, sin empezar: `tasks/t/campamento.md`

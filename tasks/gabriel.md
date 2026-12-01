@@ -4,15 +4,8 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-1. **La previa del amarre cuadrado,** en `D:\nudos\previas\1-dic\amarre-cuadrado` (`amarre-cuadrado-previa.mp4`, 4:07, y `amarre-cuadrado-previa-vertical.mp4`, 55 s). ¿Pasa, con las cuatro correcciones del 1 dic?
-   - Recomendación: sí. Los ahorcados van uno encima del otro en todos los pasos, el suelo pasa el límite en los seis planos donde se ve, y están el contraluz B, la tarjeta y el título del reel (30 nov).
-   - Destraba: el punto de control del amarre. El 4K sigue esperando las escenas.
-2. **Los ahorcados del error «Los ahorcados por encima del palo de arriba»** (2:29) siguen uno al lado del otro. ¿Se quedan?
-   - Recomendación: sí, se quedan. No hay una decisión sobre esto; la del 28 nov es de los ahorcados bien hechos. Ese error enseña por dónde pasan, y cambiarlos toca la forma y su imagen en la ficha.
+Nada por ahora.
 
-3. **La previa de la eslinga,** en `D:\nudos\previas\1-dic\eslinga-de-andamio` (`eslinga-de-andamio-previa.mp4`, 3:21, y `eslinga-de-andamio-previa-vertical.mp4`, 50 s). ¿Pasa?
-   - Recomendación: sí. La aprobaste el 30 nov y solo cambió lo que pediste: la luz de «Una sola eslinga» (1:51), el cierre del reel por la punta (0:43), la mesa al fondo y el suelo (2:03 a 2:45).
-   - Destraba: el punto de control de la eslinga. El 4K sigue esperando las escenas.
 ## Cuando estén
 
 - Los cuadros y los clips de las cuatro correcciones del amarre, y los dos cuadros de la luz de la eslinga.
