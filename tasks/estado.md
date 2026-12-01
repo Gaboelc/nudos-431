@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 1 dic de 2026, 15:19. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 1 dic de 2026, 15:34. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Todo lo de los pilotos está en `main` desde el 30 nov: los errores y sus fallas, «En la práctica» con más presencia, el viento y su sonido, la cocina, el color, la luz y el pasto. Las piezas del motor, la voz y la previa de los tres están completas y aprobadas (1 dic); faltan las escenas más reales y el 4K.
 
@@ -41,7 +41,7 @@ Es una estimación de la gestora por el trabajo que pide cada parte, no una medi
 ## El próximo punto de control
 
 **Los tres pilotos en 4K y en vertical (T22b).** El anterior, la previa entera de los tres, pasó el 1 dic: las tres están aprobadas. Para llegar, en orden:
-1. Las cuatro correcciones del amarre y la luz de la eslinga, vistas en cuadros y clips.
+1. Las cuatro correcciones del amarre y la luz C de la eslinga: aprobadas (1 dic); falta la suite y entrar a `main`.
 2. Las escenas: aprobadas (1 dic); falta meterlas en el código y dibujar otra vez el campamento de los tres.
 3. La falla del as de guía con la gaza al revés, con cuerda real (Gabriel).
 4. Las mejoras 20 y 21 a ciegas, y la 13 cuando haya ventana.
@@ -54,7 +54,7 @@ T21e, el amarre flojo, «más presencia», el viento, el color y el campamento e
 | Frente | Archivo | Sesión | Lo que lo bloquea |
 |---|---|---|---|
 | El motor: la repisa, el error de la eslinga y los cuerpos | `tasks/t/t21e.md` | En `main`, con la mesa y la repisa atadas. La previa, aprobada (1 dic) | El 4K |
-| El amarre flojo, y los ahorcados uno encima del otro | `tasks/t/amarre-flojo.md` | En `main` (d2b9a70). La previa, aprobada (1 dic). Las cuatro correcciones, dibujadas, en `claude/amarre-cuatro` (a9d4b65) | Que Gabriel las vea; después, la suite |
+| El amarre flojo, y los ahorcados uno encima del otro | `tasks/t/amarre-flojo.md` | En `main` (d2b9a70). La previa, aprobada. Las cuatro correcciones, aprobadas («sí las cuartro», 1 dic), en `claude/amarre-cuatro` | La luz C de la eslinga en esa rama; después, la suite y a `main` |
 | «En la práctica» con más presencia | `tasks/t/practica.md` | En `main`. La previa de los tres, aprobada (1 dic) | Las escenas y el 4K |
 | El viento en el motor | `tasks/t/viento.md` | En `main`, con su sonido y el firme en una sola curva (la A), aprobado en el as de guía | La comparación con las tres librerías, sola en la máquina |
 | El color del video, el ambiente, el campamento aclarado, el pasto, la tabla y el suelo | `tasks/t/librerias.md`, `tasks/t/campamento.md` | En `main`, con la tierra en pedazos y las previas a 32 muestras. «En la práctica» de los tres, aprobada | Las escenas |
@@ -68,11 +68,11 @@ T21e, el amarre flojo, «más presencia», el viento, el color y el campamento e
 
 ## Las sesiones vivas
 
-Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la vez; la suite, el 4K y la que use las dos cosas van solas (`docs/decisiones.md`). **La cola:** en la tarjeta, el clip del árbol y el poste en gris. Cuando Gabriel apruebe las cuatro correcciones y la luz, la suite de `claude/amarre-cuatro`, sola. El 4K de los pilotos espera las escenas en el código. Los programas de Gabriel van primero.
+Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la vez; la suite, el 4K y la que use las dos cosas van solas (`docs/decisiones.md`). **La cola:** en la tarjeta, el clip del árbol y el poste en gris. Después, con la máquina sola, la suite de `claude/amarre-cuatro` con la luz C, y a `main`. El 4K de los pilotos espera las escenas en el código. Los programas de Gabriel van primero.
 
 | Sesión | Qué hace | Tipo | Id |
 |---|---|---|---|
-| «En la práctica» con más presencia | Entregó las muestras de las cuatro correcciones y de la luz, en `claude/amarre-cuatro` (a9d4b65) | Quieta | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
+| «En la práctica» con más presencia | La luz C de la eslinga en `claude/amarre-cuatro`, sobre `main`, sin Blender | En marcha (desde las 15:34) | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
 | Pruebas de librerías | El clip del árbol con la cuerda corregida y el poste en gris; después, las escenas en el código | La tarjeta (desde las 15:19) | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
 | El viento en el motor | Entregó el firme en una sola curva, la A (8c5bbbd) | Quieta | local_2c11faa2-a1b5-4667-94e6-8d0828f0c815 |
 | T21e: la repisa, el error de la eslinga y los cuerpos | Los ahorcados, en `main`, sellados y con las piezas puestas | Quieta | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
@@ -82,11 +82,9 @@ La gestora: la que abrió Gabriel el 29 nov, 22:30.
 
 ## La fila de Gabriel (los primeros)
 
-1. Las cuatro correcciones del amarre, vistas en hojas y clips: ¿se quedan?
-2. La luz de la eslinga: ¿la C?
-3. Los tres detalles de las escenas: el poste, el óvalo y las previas a 64 muestras.
+Nada por ahora.
 
-Cuando estén: la previa de los tres pilotos y la comparación con las tres librerías. La fila entera está en `tasks/gabriel.md`.
+Cuando estén: el clip del árbol con el poste en gris, las escenas en el código y la comparación con las tres librerías. La fila entera está en `tasks/gabriel.md`.
 
 ## La mudanza a D:
 

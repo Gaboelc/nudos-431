@@ -4,26 +4,14 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-1. **Las cuatro correcciones del amarre,** en `D:\nudos\previas\amarre-cuatro` (hojas y clips). ¿Se quedan?
-   - Recomendación: sí, las cuatro. Los tres ahorcados se cuentan, la marca cae en las vueltas, la cámara del paso 4 gira 4 °/s (antes, 26 y 34) y el subtítulo ya no pasa por el amarre.
-   - El costo, en el paso 4: la punta queda tapada el 58 % del tiempo (antes, 28). Recomendación: dejarla fija; el ahorcado se sigue mejor por los dos lados, y es la más quieta («la cámara, más quieta y sin paradas en seco», 28 nov).
-   - El cierre del reel del amarre diagonal cambia igual, porque comparte la regla (`hoja-4-diagonal.jpg`).
-   - Destraba: la suite y entrar a `main`.
-2. **La luz de la eslinga** (`hoja-5-luz-salidas.jpg`): con la misma luz, el corte a «Una sola eslinga» salta más que antes, porque ahí la cámara está lejos y se ve el borde de la mancha.
-   - Recomendación: la C, las tres con la mancha más abierta; casi no salta. Cambia «Una sola eslinga», que aprobaste el 30 nov y el 1 dic.
-   - La B deja «Una sola eslinga» como está y salta menos que la rama.
-   - Destraba: los tres planos en el 4K.
-3. **Los tres detalles de las escenas** (entran al proyecto: «Sí, entra», 1 dic), en `D:\nudos\escenas\ver`:
-   - a) El poste (`escenas-poste.jpg`): «Primero lo veo» (1 dic); espera el cuadro en gris. Recomendación: el palo escaneado sin grietas, llevado al gris de los palos y visto antes en un cuadro. La corteza de sauce se puede leer como rajada, y tu texto dice «Que no estén podridos ni rajados»; y en los palos, «ningún café» (28 nov).
-   - b) El óvalo (`escenas-ovalo.jpg`). Recomendación: sí, con hojas y ramitas a ras; la cuerda se lee igual. No hay una decisión tuya sobre esto.
-   - c) Las previas de esa parte: en 960 × 540 el césped nuevo pasa el límite del parpadeo (2,04 de 1,7; en 4K no). A, a 64 muestras (1,35; unos 8 min más por nudo); B, briznas más anchas y menos (1,66, y se ve distinto); C, dejarlo. El clip: `pata-parpadeo-previa.mp4`. Recomendación: la A. Reabre «las previas a 32 muestras, como el 4K» (30 nov).
-   - Destraba: cerrar las escenas en el código, dibujar otra vez el campamento de los tres y el 4K.
+Nada por ahora.
 
 ## Cuando estén
 
 - La comparación del viento con libuipc, Newton y OpenSimplex (`tasks/t/viento.md`).
 - Probar con cuerda las once frases por confirmar de las tres tandas: la vuelta de cornamusa, el adujado, el puño de mono, la cabeza de turco, el simple, el ocho, el ocho doble, el as de guía español, el arnés de hombre, el rizo y la presilla de alondra (`tasks/t/practica.md`). No detienen nada todavía.
-- El clip del árbol con la cuerda corregida (`firme-tres.jpg` muestra las dos), y el poste en gris en un cuadro.
+- El clip del árbol con la cuerda corregida y el poste en gris en un cuadro, al lado del de hoy y del de sauce («Primero lo veo», 1 dic). Recomendación: el gris.
+- Las escenas en el código, vistas en cuadros antes de entrar a `main`.
 - Los tres pilotos en 4K y en vertical.
 
 ## Puede esperar
