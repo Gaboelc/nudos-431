@@ -4,7 +4,12 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-Nada por ahora.
+1. **El filtro 1 del amarre cuadrado,** con los ahorcados uno encima del otro: la ficha, en `D:\nudos\previas\ahorcados\ficha\amarre-cuadrado.pdf`. Con cuerda real, ata los pasos 4 a 7 y mira el terminado por delante y por detrás: ¿el primer ahorcado pasa por debajo del palo de arriba y por encima del de abajo y del firme, el segundo y el tercero quedan encima del anterior por los cuatro lados, y todo queda como en la ficha?
+   - No hay recomendación: lo dice la cuerda. Los cruces y los pasos 1 y 2 no cambiaron; el 3, solo en el final de la última vuelta.
+   - Destraba: atar el amarre para el video, su previa y el 4K.
+2. **La locución del paso 5:** `D:\nudos\previas\ahorcados\voz\paso-5.m4a`, 7,7 s. ¿Se queda?
+   - Recomendación: sí, si te suena bien. Salió a la primera, sin titubeos, y el reconocimiento de voz la dio por buena; el texto es el que aprobaste («Sí, prográmalo», 30 nov).
+   - Destraba: la previa del amarre.
 
 Aparte, la previa del amarre espera a los ahorcados, uno encima del otro, y a que el suelo, la tierra removida y el pasto no se muevan ni parpadeen.
 
@@ -12,7 +17,7 @@ Aparte, la previa del amarre espera a los ahorcados, uno encima del otro, y a qu
 
 - La comparación del viento con libuipc, Newton y OpenSimplex (`tasks/t/viento.md`).
 - Probar con cuerda las once frases por confirmar de las tres tandas: la vuelta de cornamusa, el adujado, el puño de mono, la cabeza de turco, el simple, el ocho, el ocho doble, el as de guía español, el arnés de hombre, el rizo y la presilla de alondra (`tasks/t/practica.md`). No detienen nada todavía.
-- El filtro 1 del amarre cuadrado con los ahorcados uno encima del otro (los pasos 4 a 7 y el terminado), y su locución del paso 5.
+- Las muestras de las tres correcciones del amarre (el contraluz, el título del reel y la tarjeta «Correcto»).
 - La previa del amarre otra vez, y el fragmento del as de guía (2:10 a 2:26) con el firme corregido. La de la eslinga, aprobada el 30 nov. Después, los tres en 4K y en vertical.
 
 ## Puede esperar
