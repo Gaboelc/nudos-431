@@ -135,6 +135,10 @@ def test_la_revision_dice_lo_que_hace_la_cuerda(spec):
     voces = [r.voz for r in spec.video.verificacion]
     assert any("por encima de un par" in v for v in voces) and any("cuatro en cada borde" in v for v in voces)
     assert not any("por fuera y cuatro por dentro" in t for t in (*spec.verificacion, *voces))
+    por_que = next(i.dice for i in spec.video.aplicacion.ideas if i.idea == "por-que")
+    assert "La cuerda va tejida, por encima de un par y por debajo del siguiente, y todo el nudo va doble." in por_que
+    # Con una sola pasada (el paso 3) sí va de a una: ahí, la voz y el texto dicen «por debajo y por encima».
+    assert "una vez por encima" not in " ".join((*spec.verificacion, *voces, spec.video.aplicacion.voz))
 
 
 def test_el_error_con_imagen_y_los_otros_siguen_como_estaban(spec):
