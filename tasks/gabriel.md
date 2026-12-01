@@ -4,13 +4,10 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-1. **El contraluz del amarre,** en la seguridad y el cierre del video: `D:\nudos\previas\amarre-correcciones\hoja-contraluz.jpg`. A, el sol de lado; B, casi de frente.
-   - Recomendación: B. El amarre se lee en las dos, pero en la A el fondo del cierre queda casi negro, y tú pediste aclarar el campamento («Prefiero aclarar el campamento y ver cómo se ve», 29 nov).
-   - Destraba: dibujar otra vez el amarre.
-2. **El título del reel y la tarjeta «Correcto»:** `hoja-titulo.jpg` y `hoja-correcto.jpg`, en la misma carpeta. ¿Se quedan así?
+1. **El título del reel y la tarjeta «Correcto»:** `hoja-titulo.jpg` y `hoja-correcto.jpg`, en la misma carpeta. ¿Se quedan así?
    - Recomendación: sí. El título ya no tapa el amarre, del mismo tamaño, y la tarjeta dice «Mantén la cuerda tensa» («Sí, las tres», 30 nov).
    - Destraba: lo mismo.
-3. **El cierre del reel del amarre** también va a contraluz, y la dirección del visor le tapa la parte de arriba. ¿Se corrige con lo mismo?
+2. **El cierre del reel del amarre** también va a contraluz, y la dirección del visor le tapa la parte de arriba. ¿Se corrige con lo mismo?
    - Recomendación: sí. Es lo mismo que elegiste para la eslinga («A en las dos», 30 nov), y el amarre se dibuja otra vez de todos modos. No hay decisión tuya sobre este.
    - Destraba: lo mismo.
 
