@@ -37,8 +37,9 @@ def recurso(nombre: str, comprobar: bool = False) -> Path:
         raise RecursoError(f"{nombre} no está en {REGISTRO.name}")
     ruta = carpeta() / nombre
     if not ruta.exists():
-        raise RecursoError(f"Falta {ruta}: bájalo de {datos['url']} ({datos['licencia']}, "
-                           f"{datos['bytes'] / 1e6:.1f} MB) o define NUDOS_RECURSOS.")
+        # Lo que no se puede bajar (Megascans) dice de quién es y dónde está.
+        de = datos.get("falta") or f"bájalo de {datos['url']} ({datos['licencia']}, {datos['bytes'] / 1e6:.1f} MB)"
+        raise RecursoError(f"Falta {ruta}: {de} o define NUDOS_RECURSOS.")
     if ruta.stat().st_size != datos["bytes"]:
         raise RecursoError(f"{ruta} no mide {datos['bytes']} bytes, como dice el registro.")
     if comprobar and hashlib.sha256(ruta.read_bytes()).hexdigest() != datos["sha256"]:

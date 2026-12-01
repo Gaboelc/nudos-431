@@ -476,3 +476,638 @@ texturas/Wood096/Wood096_2K-JPG_Displacement.jpg:
   sha256: 2c38f61a64e418a131b5275219d9a04fcaea4b0154384bc3f75d8e2fb9f8fc45
   bajado: 2026-11-30
   uso: la tabla de la repisa; viene en el zip, de 19620619 bytes y sha256 2082aa6b88ed87e3d056970249e0bb2785e76e80e680f4f9351385969fed7d9d
+
+# Las escenas de «En la práctica» (Gabriel, 1 dic: «Sí, entra»). De Poly Haven, con permiso de Gabriel del 1 dic («Las dos»).
+
+texturas/je_gray_02/je_gray_02_16k.hdr:
+  nombre: J&E Gray 02 (el HDRI)
+  autor: Greg Zaal
+  fuente: https://polyhaven.com/a/je_gray_02
+  url: https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/16k%2B/je_gray_02_16k.hdr
+  licencia: CC0
+  bytes: 424798606
+  sha256: b74509c4857b858923395678733f66443eb017752bd09680a6897fb0340b41cb
+  bajado: 2026-12-01
+  uso: la foto del campamento en 16K, para el suelo y el fondo de «En la práctica» (Gabriel, 1 dic); la luz sigue saliendo de la de 4K
+
+texturas/bark_bluegum/bark_bluegum_arm_8k.jpg:
+  nombre: Bark Blue gum (la oclusión, la aspereza y el metal)
+  autor: Dimitrios Savva
+  fuente: https://polyhaven.com/a/bark_bluegum
+  url: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/8k/bark_bluegum/bark_bluegum_arm_8k.jpg
+  licencia: CC0
+  bytes: 28736473
+  sha256: 7bfefcb464a065104b72fe92686672721778c9425489942fd9cd3f0ac4b5ed8e
+  bajado: 2026-12-01
+  uso: la corteza de los troncos de «En la práctica», de cerca; el cuadro mide 1,82 m
+
+texturas/bark_bluegum/bark_bluegum_diff_8k.jpg:
+  nombre: Bark Blue gum (el color)
+  autor: Dimitrios Savva
+  fuente: https://polyhaven.com/a/bark_bluegum
+  url: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/8k/bark_bluegum/bark_bluegum_diff_8k.jpg
+  licencia: CC0
+  bytes: 46277889
+  sha256: 3913ffaef78089ec438c0f3bb4e49c7cd6d170657de9eacd5f39faacbb22eb9d
+  bajado: 2026-12-01
+  uso: la corteza de los troncos de «En la práctica», de cerca; el cuadro mide 1,82 m
+
+texturas/bark_bluegum/bark_bluegum_nor_gl_8k.jpg:
+  nombre: Bark Blue gum (el relieve)
+  autor: Dimitrios Savva
+  fuente: https://polyhaven.com/a/bark_bluegum
+  url: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/8k/bark_bluegum/bark_bluegum_nor_gl_8k.jpg
+  licencia: CC0
+  bytes: 76163811
+  sha256: fa11e5b1de2699ad38edf56902074f0f9d7676919e0dbc11ed93d2f9ab02c366
+  bajado: 2026-12-01
+  uso: la corteza de los troncos de «En la práctica», de cerca; el cuadro mide 1,82 m
+
+texturas/bark_willow_02/bark_willow_02_arm_4k.jpg:
+  nombre: Bark Willow 02 (la oclusión, la aspereza y el metal)
+  autor: Charlotte Baglioni
+  fuente: https://polyhaven.com/a/bark_willow_02
+  url: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/bark_willow_02/bark_willow_02_arm_4k.jpg
+  licencia: CC0
+  bytes: 13668825
+  sha256: 00d6f97991b12cd145d42e51768365d84ccd4bf8050b4bd40b9a0b8c3cae7df1
+  bajado: 2026-12-01
+  uso: "la corteza de los postes de «En la práctica» (Gabriel, 1 dic: «Sí, la de sauce»); el cuadro mide 2,2 m"
+
+texturas/bark_willow_02/bark_willow_02_diff_4k.jpg:
+  nombre: Bark Willow 02 (el color)
+  autor: Charlotte Baglioni
+  fuente: https://polyhaven.com/a/bark_willow_02
+  url: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/bark_willow_02/bark_willow_02_diff_4k.jpg
+  licencia: CC0
+  bytes: 16154740
+  sha256: c43752aedf4d10fb55479223d4935368c407af8834a7450c52a6dba13308ef8e
+  bajado: 2026-12-01
+  uso: "la corteza de los postes de «En la práctica» (Gabriel, 1 dic: «Sí, la de sauce»); el cuadro mide 2,2 m"
+
+texturas/bark_willow_02/bark_willow_02_disp_4k.png:
+  nombre: Bark Willow 02 (la altura)
+  autor: Charlotte Baglioni
+  fuente: https://polyhaven.com/a/bark_willow_02
+  url: https://dl.polyhaven.org/file/ph-assets/Textures/png/4k/bark_willow_02/bark_willow_02_disp_4k.png
+  licencia: CC0
+  bytes: 24859530
+  sha256: 79847086a3264db530805aaddc2a47199070464208818fc4cd7d4eaf98a5b15c
+  bajado: 2026-12-01
+  uso: "la corteza de los postes de «En la práctica» (Gabriel, 1 dic: «Sí, la de sauce»); el cuadro mide 2,2 m"
+
+texturas/bark_willow_02/bark_willow_02_nor_gl_4k.jpg:
+  nombre: Bark Willow 02 (el relieve)
+  autor: Charlotte Baglioni
+  fuente: https://polyhaven.com/a/bark_willow_02
+  url: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/bark_willow_02/bark_willow_02_nor_gl_4k.jpg
+  licencia: CC0
+  bytes: 18403595
+  sha256: 61ba79159ee88883bbd005d1d44217df2a25fc5f99afbd8e14f70be29c8080f8
+  bajado: 2026-12-01
+  uso: "la corteza de los postes de «En la práctica» (Gabriel, 1 dic: «Sí, la de sauce»); el cuadro mide 2,2 m"
+
+texturas/leafy_grass/leafy_grass_diff_4k.jpg:
+  nombre: Leafy Grass (el color)
+  autor: Charlotte Baglioni
+  fuente: https://polyhaven.com/a/leafy_grass
+  url: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/leafy_grass/leafy_grass_diff_4k.jpg
+  licencia: CC0
+  bytes: 18554565
+  sha256: 0e57a28949211e2f4a728b094598a4470cce25bc07e138b9bae295f97c5d67f1
+  bajado: 2026-12-01
+  uso: la tierra de cerca de «En la práctica» y su relieve; el cuadro mide 2 m
+
+texturas/leafy_grass/leafy_grass_nor_gl_4k.jpg:
+  nombre: Leafy Grass (el relieve)
+  autor: Charlotte Baglioni
+  fuente: https://polyhaven.com/a/leafy_grass
+  url: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/leafy_grass/leafy_grass_nor_gl_4k.jpg
+  licencia: CC0
+  bytes: 23240822
+  sha256: c496fed0def70f9ad1238d93851709f36ca644b705a94eb3b7b50ad6805298fc
+  bajado: 2026-12-01
+  uso: la tierra de cerca de «En la práctica» y su relieve; el cuadro mide 2 m
+
+modelos/celandine_01/celandine_01.bin:
+  nombre: Celandine 01 (la malla del modelo)
+  autor: Rob Tuytel y Rico Cilliers
+  fuente: https://polyhaven.com/a/celandine_01
+  url: https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/celandine_01/celandine_01.bin
+  licencia: CC0
+  bytes: 325768
+  sha256: 7d2c6d2cc44da3a0c08e0fea725af42becdcbb06635d968f42892a1a3dfae7d6
+  bajado: 2026-12-01
+  uso: las plantas de «En la práctica»
+
+modelos/celandine_01/celandine_01_4k.gltf:
+  nombre: Celandine 01 (el modelo, glTF)
+  autor: Rob Tuytel y Rico Cilliers
+  fuente: https://polyhaven.com/a/celandine_01
+  url: https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/celandine_01/celandine_01_4k.gltf
+  licencia: CC0
+  bytes: 8770
+  sha256: 074ea39c6e92551d7918d64e4b821f02fc59137af5b8025ed424f73b0e8afd37
+  bajado: 2026-12-01
+  uso: las plantas de «En la práctica»
+
+modelos/celandine_01/textures/celandine_01_alpha_4k.png:
+  nombre: Celandine 01 (la opacidad)
+  autor: Rob Tuytel y Rico Cilliers
+  fuente: https://polyhaven.com/a/celandine_01
+  url: https://dl.polyhaven.org/file/ph-assets/Models/png/4k/celandine_01/celandine_01_alpha_4k.png
+  licencia: CC0
+  bytes: 1386295
+  sha256: c850033fbb2d572507f11325baf225fb411737e55a6ba7e25625b94882857f64
+  bajado: 2026-12-01
+  uso: las plantas de «En la práctica»
+
+modelos/celandine_01/textures/celandine_01_arm_4k.jpg:
+  nombre: Celandine 01 (la oclusión, la aspereza y el metal)
+  autor: Rob Tuytel y Rico Cilliers
+  fuente: https://polyhaven.com/a/celandine_01
+  url: https://dl.polyhaven.org/file/ph-assets/Models/jpg/4k/celandine_01/celandine_01_arm_4k.jpg
+  licencia: CC0
+  bytes: 4070527
+  sha256: 97f60b36f2e533f2d38dcb06c0a43ca2d42081a1cc769bdc3b7b099680e6c1f5
+  bajado: 2026-12-01
+  uso: las plantas de «En la práctica»
+
+modelos/celandine_01/textures/celandine_01_diff_4k.jpg:
+  nombre: Celandine 01 (el color)
+  autor: Rob Tuytel y Rico Cilliers
+  fuente: https://polyhaven.com/a/celandine_01
+  url: https://dl.polyhaven.org/file/ph-assets/Models/jpg/4k/celandine_01/celandine_01_diff_4k.jpg
+  licencia: CC0
+  bytes: 4032321
+  sha256: 68d63aecbaa3b7eb1d2a50c8ba78e3b323cbbb66d85e3a0b7f9ce27d3612dff0
+  bajado: 2026-12-01
+  uso: las plantas de «En la práctica»
+
+modelos/celandine_01/textures/celandine_01_nor_gl_4k.jpg:
+  nombre: Celandine 01 (el relieve)
+  autor: Rob Tuytel y Rico Cilliers
+  fuente: https://polyhaven.com/a/celandine_01
+  url: https://dl.polyhaven.org/file/ph-assets/Models/jpg/4k/celandine_01/celandine_01_nor_gl_4k.jpg
+  licencia: CC0
+  bytes: 4185522
+  sha256: b2d494bc91ddd8e13574f05fe8fd563fba1a05f727d7e9c9917ec45d34856336
+  bajado: 2026-12-01
+  uso: las plantas de «En la práctica»
+
+modelos/dandelion_01/dandelion_01.bin:
+  nombre: Dandelion 01 (la malla del modelo)
+  autor: Rob Tuytel y Rico Cilliers
+  fuente: https://polyhaven.com/a/dandelion_01
+  url: https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/dandelion_01/dandelion_01.bin
+  licencia: CC0
+  bytes: 1676648
+  sha256: ccff5a564f56a69374c09c25ae86c3684c46329309b4eef4569255b1ad54bdd0
+  bajado: 2026-12-01
+  uso: las plantas de «En la práctica»
+
+modelos/dandelion_01/dandelion_01_2k.gltf:
+  nombre: Dandelion 01 (el modelo, glTF)
+  autor: Rob Tuytel y Rico Cilliers
+  fuente: https://polyhaven.com/a/dandelion_01
+  url: https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/dandelion_01/dandelion_01_2k.gltf
+  licencia: CC0
+  bytes: 8915
+  sha256: 06f560226c9a54fa29c60cb7cb3f6b508c07f5787ceaf0ab9146da291d00ed57
+  bajado: 2026-12-01
+  uso: las plantas de «En la práctica»
+
+modelos/dandelion_01/textures/dandelion_01_alpha_2k.png:
+  nombre: Dandelion 01 (la opacidad)
+  autor: Rob Tuytel y Rico Cilliers
+  fuente: https://polyhaven.com/a/dandelion_01
+  url: https://dl.polyhaven.org/file/ph-assets/Models/png/2k/dandelion_01/dandelion_01_alpha_2k.png
+  licencia: CC0
+  bytes: 295015
+  sha256: e38b2012cf9ab473ccbafb23fbc7a2667ecb0aa1cbc7b5de4b85f721a3ec0c2e
+  bajado: 2026-12-01
+  uso: las plantas de «En la práctica»
+
+modelos/dandelion_01/textures/dandelion_01_arm_2k.jpg:
+  nombre: Dandelion 01 (la oclusión, la aspereza y el metal)
+  autor: Rob Tuytel y Rico Cilliers
+  fuente: https://polyhaven.com/a/dandelion_01
+  url: https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/dandelion_01/dandelion_01_arm_2k.jpg
+  licencia: CC0
+  bytes: 1499438
+  sha256: 3bee6803f9b0775901524da1a7feb711c0857c0305eef4cd2d721ae3d3e50a60
+  bajado: 2026-12-01
+  uso: las plantas de «En la práctica»
+
+modelos/dandelion_01/textures/dandelion_01_diff_2k.jpg:
+  nombre: Dandelion 01 (el color)
+  autor: Rob Tuytel y Rico Cilliers
+  fuente: https://polyhaven.com/a/dandelion_01
+  url: https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/dandelion_01/dandelion_01_diff_2k.jpg
+  licencia: CC0
+  bytes: 1466191
+  sha256: 565a926562a7a2e7b4af99b85da2a7aabff70d7e2238511245a601901fab182f
+  bajado: 2026-12-01
+  uso: las plantas de «En la práctica»
+
+modelos/dandelion_01/textures/dandelion_01_nor_gl_2k.jpg:
+  nombre: Dandelion 01 (el relieve)
+  autor: Rob Tuytel y Rico Cilliers
+  fuente: https://polyhaven.com/a/dandelion_01
+  url: https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/dandelion_01/dandelion_01_nor_gl_2k.jpg
+  licencia: CC0
+  bytes: 1684671
+  sha256: d709fa1f58abc1d3e6c3b5b023122a06bf10f7b3e32f6ea547dd7e2e1c155f96
+  bajado: 2026-12-01
+  uso: las plantas de «En la práctica»
+
+modelos/grass_medium_01/grass_medium_01.bin:
+  nombre: Grass Medium 01 (la malla del modelo)
+  autor: Rob Tuytel y Rico Cilliers
+  fuente: https://polyhaven.com/a/grass_medium_01
+  url: https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/grass_medium_01/grass_medium_01.bin
+  licencia: CC0
+  bytes: 1006632
+  sha256: f4587cabdb96a2e96d8be644923dc954a248edfaaa717a0ff224cacb898bee1f
+  bajado: 2026-12-01
+  uso: el pasto alto de «En la práctica»
+
+modelos/grass_medium_01/grass_medium_01_4k.gltf:
+  nombre: Grass Medium 01 (el modelo, glTF)
+  autor: Rob Tuytel y Rico Cilliers
+  fuente: https://polyhaven.com/a/grass_medium_01
+  url: https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/grass_medium_01/grass_medium_01_4k.gltf
+  licencia: CC0
+  bytes: 27110
+  sha256: dae3df5024a4d9e91b2d33fceab035d637b06660b5c0109c89cbfea707ee375f
+  bajado: 2026-12-01
+  uso: el pasto alto de «En la práctica»
+
+modelos/grass_medium_01/textures/grass_medium_01_alpha_4k.png:
+  nombre: Grass Medium 01 (la opacidad)
+  autor: Rob Tuytel y Rico Cilliers
+  fuente: https://polyhaven.com/a/grass_medium_01
+  url: https://dl.polyhaven.org/file/ph-assets/Models/png/4k/grass_medium_01/grass_medium_01_alpha_4k.png
+  licencia: CC0
+  bytes: 3285653
+  sha256: edc5063c8431ba01d456220feedfe04527ae350e3618f69bb306cde04aea6b79
+  bajado: 2026-12-01
+  uso: el pasto alto de «En la práctica»
+
+modelos/grass_medium_01/textures/grass_medium_01_arm_4k.jpg:
+  nombre: Grass Medium 01 (la oclusión, la aspereza y el metal)
+  autor: Rob Tuytel y Rico Cilliers
+  fuente: https://polyhaven.com/a/grass_medium_01
+  url: https://dl.polyhaven.org/file/ph-assets/Models/jpg/4k/grass_medium_01/grass_medium_01_arm_4k.jpg
+  licencia: CC0
+  bytes: 7482258
+  sha256: dbd3159795534ad228a85850951ae5ca45dc70f29c4b47244e2c18d9dfe81ad0
+  bajado: 2026-12-01
+  uso: el pasto alto de «En la práctica»
+
+modelos/grass_medium_01/textures/grass_medium_01_diff_4k.jpg:
+  nombre: Grass Medium 01 (el color)
+  autor: Rob Tuytel y Rico Cilliers
+  fuente: https://polyhaven.com/a/grass_medium_01
+  url: https://dl.polyhaven.org/file/ph-assets/Models/jpg/4k/grass_medium_01/grass_medium_01_diff_4k.jpg
+  licencia: CC0
+  bytes: 3505106
+  sha256: c15c8876a5e2bbee3b2af2d0ad9a0b1db1fb215870e525b56b41a2c82370ab8b
+  bajado: 2026-12-01
+  uso: el pasto alto de «En la práctica»
+
+modelos/grass_medium_01/textures/grass_medium_01_nor_gl_4k.jpg:
+  nombre: Grass Medium 01 (el relieve)
+  autor: Rob Tuytel y Rico Cilliers
+  fuente: https://polyhaven.com/a/grass_medium_01
+  url: https://dl.polyhaven.org/file/ph-assets/Models/jpg/4k/grass_medium_01/grass_medium_01_nor_gl_4k.jpg
+  licencia: CC0
+  bytes: 13029348
+  sha256: fc89808178d9119d61916c1815caa94a7f0f7690c881be665e11282fd7c86007
+  bajado: 2026-12-01
+  uso: el pasto alto de «En la práctica»
+
+modelos/shrub_02/shrub_02.bin:
+  nombre: Shrub 02 (la malla del modelo)
+  autor: Rico Cilliers
+  fuente: https://polyhaven.com/a/shrub_02
+  url: https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/shrub_02/shrub_02.bin
+  licencia: CC0
+  bytes: 758692
+  sha256: 5c1b79da1cfdbac90599542ccd1f75ba433a3a4d356b1ea03655adb39b0e2c96
+  bajado: 2026-12-01
+  uso: los arbustos de media distancia del comedor
+
+modelos/shrub_02/shrub_02_4k.gltf:
+  nombre: Shrub 02 (el modelo, glTF)
+  autor: Rico Cilliers
+  fuente: https://polyhaven.com/a/shrub_02
+  url: https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/shrub_02/shrub_02_4k.gltf
+  licencia: CC0
+  bytes: 8083
+  sha256: 2ee6eddd85e14e5105553e9930605db634c8c3d60bbbe54be1b10346ef0d0a69
+  bajado: 2026-12-01
+  uso: los arbustos de media distancia del comedor
+
+modelos/shrub_02/textures/shrub_02_alpha_4k.png:
+  nombre: Shrub 02 (la opacidad)
+  autor: Rico Cilliers
+  fuente: https://polyhaven.com/a/shrub_02
+  url: https://dl.polyhaven.org/file/ph-assets/Models/png/4k/shrub_02/shrub_02_alpha_4k.png
+  licencia: CC0
+  bytes: 390468
+  sha256: 5588e0a716c34bd390acd2af62b955a963770bd9096e2a64e9cfbb00cb4096f1
+  bajado: 2026-12-01
+  uso: los arbustos de media distancia del comedor
+
+modelos/shrub_02/textures/shrub_02_arm_4k.jpg:
+  nombre: Shrub 02 (la oclusión, la aspereza y el metal)
+  autor: Rico Cilliers
+  fuente: https://polyhaven.com/a/shrub_02
+  url: https://dl.polyhaven.org/file/ph-assets/Models/jpg/4k/shrub_02/shrub_02_arm_4k.jpg
+  licencia: CC0
+  bytes: 3544064
+  sha256: bb728f8edb948ca515266b5d99de393f2c63ded68d616b4c521155203d6b8fa1
+  bajado: 2026-12-01
+  uso: los arbustos de media distancia del comedor
+
+modelos/shrub_02/textures/shrub_02_diff_4k.jpg:
+  nombre: Shrub 02 (el color)
+  autor: Rico Cilliers
+  fuente: https://polyhaven.com/a/shrub_02
+  url: https://dl.polyhaven.org/file/ph-assets/Models/jpg/4k/shrub_02/shrub_02_diff_4k.jpg
+  licencia: CC0
+  bytes: 4283120
+  sha256: 4b2b0ab0f5c760c7e58086c2f79ef09c58b295d4b988e8c685fdc4638d2bf94b
+  bajado: 2026-12-01
+  uso: los arbustos de media distancia del comedor
+
+modelos/shrub_02/textures/shrub_02_nor_gl_4k.jpg:
+  nombre: Shrub 02 (el relieve)
+  autor: Rico Cilliers
+  fuente: https://polyhaven.com/a/shrub_02
+  url: https://dl.polyhaven.org/file/ph-assets/Models/jpg/4k/shrub_02/shrub_02_nor_gl_4k.jpg
+  licencia: CC0
+  bytes: 5504410
+  sha256: b0c25bddf4fab38561fec40ff09f3ae853869b8da1f834bb5656c7697656d898
+  bajado: 2026-12-01
+  uso: los arbustos de media distancia del comedor
+
+modelos/bark_debris_01/bark_debris_01.bin:
+  nombre: Bark Debris 01 (la malla del modelo)
+  autor: Greg Zaal y Jenelle van Heerden
+  fuente: https://polyhaven.com/a/bark_debris_01
+  url: https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/bark_debris_01/bark_debris_01.bin
+  licencia: CC0
+  bytes: 4869268
+  sha256: c22b98d6c42741cf9002b237c386d62e10fb90ce11210d974ae179bba9490a17
+  bajado: 2026-12-01
+  uso: las cortezas caídas de «En la práctica»
+
+modelos/bark_debris_01/bark_debris_01_2k.gltf:
+  nombre: Bark Debris 01 (el modelo, glTF)
+  autor: Greg Zaal y Jenelle van Heerden
+  fuente: https://polyhaven.com/a/bark_debris_01
+  url: https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/bark_debris_01/bark_debris_01_2k.gltf
+  licencia: CC0
+  bytes: 7646
+  sha256: c2c414e9e7753f27cefae9b7c4836ff5ffd1d878cd0230fc6555175d11945ac5
+  bajado: 2026-12-01
+  uso: las cortezas caídas de «En la práctica»
+
+modelos/bark_debris_01/textures/bark_debris_01_arm_2k.jpg:
+  nombre: Bark Debris 01 (la oclusión, la aspereza y el metal)
+  autor: Greg Zaal y Jenelle van Heerden
+  fuente: https://polyhaven.com/a/bark_debris_01
+  url: https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/bark_debris_01/bark_debris_01_arm_2k.jpg
+  licencia: CC0
+  bytes: 3592125
+  sha256: 8e95b2e46ddd4cb86db2a780fe52d469f257d1300e65a9679feb3513c8fe29c8
+  bajado: 2026-12-01
+  uso: las cortezas caídas de «En la práctica»
+
+modelos/bark_debris_01/textures/bark_debris_01_diff_2k.jpg:
+  nombre: Bark Debris 01 (el color)
+  autor: Greg Zaal y Jenelle van Heerden
+  fuente: https://polyhaven.com/a/bark_debris_01
+  url: https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/bark_debris_01/bark_debris_01_diff_2k.jpg
+  licencia: CC0
+  bytes: 3606750
+  sha256: 3b76826f9e544bdbeab91512d8342973e344e42e15cc5a8d4e33accaf02ef3f6
+  bajado: 2026-12-01
+  uso: las cortezas caídas de «En la práctica»
+
+modelos/bark_debris_01/textures/bark_debris_01_nor_gl_2k.jpg:
+  nombre: Bark Debris 01 (el relieve)
+  autor: Greg Zaal y Jenelle van Heerden
+  fuente: https://polyhaven.com/a/bark_debris_01
+  url: https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/bark_debris_01/bark_debris_01_nor_gl_2k.jpg
+  licencia: CC0
+  bytes: 4595313
+  sha256: 548cdd16ab944d31c35e3c1e83c4a5f4ae5acf44cb3a4064267dee0766e5f53f
+  bajado: 2026-12-01
+  uso: las cortezas caídas de «En la práctica»
+
+modelos/dry_branches_medium_01/dry_branches_medium_01.bin:
+  nombre: Dry Branches Medium 01 (la malla del modelo)
+  autor: Rico Cilliers
+  fuente: https://polyhaven.com/a/dry_branches_medium_01
+  url: https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/dry_branches_medium_01/dry_branches_medium_01.bin
+  licencia: CC0
+  bytes: 465172
+  sha256: 969da1e8cbb2d8201e7fa0fc0dac5b19ef354b32c3d8c62dd9faa7cb3833d8ca
+  bajado: 2026-12-01
+  uso: las ramas caídas de «En la práctica»
+
+modelos/dry_branches_medium_01/dry_branches_medium_01_2k.gltf:
+  nombre: Dry Branches Medium 01 (el modelo, glTF)
+  autor: Rico Cilliers
+  fuente: https://polyhaven.com/a/dry_branches_medium_01
+  url: https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/dry_branches_medium_01/dry_branches_medium_01_2k.gltf
+  licencia: CC0
+  bytes: 5844
+  sha256: 95d29c7dc5cf55b6b06ac0999ffc6773d4929ac3a77d0e9c8e2e2dcfa68894df
+  bajado: 2026-12-01
+  uso: las ramas caídas de «En la práctica»
+
+modelos/dry_branches_medium_01/textures/dry_branches_medium_01_arm_2k.jpg:
+  nombre: Dry Branches Medium 01 (la oclusión, la aspereza y el metal)
+  autor: Rico Cilliers
+  fuente: https://polyhaven.com/a/dry_branches_medium_01
+  url: https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/dry_branches_medium_01/dry_branches_medium_01_arm_2k.jpg
+  licencia: CC0
+  bytes: 2959483
+  sha256: 53cf4afec248f49ccea0a49975ec9ba0a91bae2124adc802fd80568e17019751
+  bajado: 2026-12-01
+  uso: las ramas caídas de «En la práctica»
+
+modelos/dry_branches_medium_01/textures/dry_branches_medium_01_diff_2k.jpg:
+  nombre: Dry Branches Medium 01 (el color)
+  autor: Rico Cilliers
+  fuente: https://polyhaven.com/a/dry_branches_medium_01
+  url: https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/dry_branches_medium_01/dry_branches_medium_01_diff_2k.jpg
+  licencia: CC0
+  bytes: 2815859
+  sha256: dcabdd1c0c4d801f5c0ce6376f42daba2a632a5433ea679d38bf4e44e5b4ead2
+  bajado: 2026-12-01
+  uso: las ramas caídas de «En la práctica»
+
+modelos/dry_branches_medium_01/textures/dry_branches_medium_01_nor_gl_2k.jpg:
+  nombre: Dry Branches Medium 01 (el relieve)
+  autor: Rico Cilliers
+  fuente: https://polyhaven.com/a/dry_branches_medium_01
+  url: https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/dry_branches_medium_01/dry_branches_medium_01_nor_gl_2k.jpg
+  licencia: CC0
+  bytes: 4559165
+  sha256: 62c2352a8b194889cb6a9430e74fff044a6fa0b34c579d8d5be1b3fd539b7f14
+  bajado: 2026-12-01
+  uso: las ramas caídas de «En la práctica»
+
+# De Megascans, con la licencia estándar de Fab (leída el 1 dic): los videos y las imágenes dibujadas se publican sin pedir nada, y
+# los archivos no se reparten. No entran a git, al sitio, al visor ni a ninguna página, no se mezclan con nada GPL o CC BY-SA y no
+# sirven para entrenar IA. Los zip los bajó Gabriel con su cuenta y se guardan: la descarga futura no está garantizada. Estos salen
+# de ellos: los palos, desenrollados y con sus grietas rellenas; las hojas, separadas una por una.
+
+texturas/megascans/vara-liso.npz:
+  nombre: Megascans, el palo «Military Trenches Equipment Stick Wood S 01» (su forma, en numpy)
+  autor: Quixel
+  fuente: https://www.fab.com/listings/949c42e3-5127-43dc-8fb9-fda0b7354234
+  url: https://www.fab.com/listings/949c42e3-5127-43dc-8fb9-fda0b7354234
+  licencia: "Fab, estándar: no se reparte"
+  bytes: 1362672
+  sha256: db827f49b7ef813b3d34590bc491b1098cd37d90a5a419fc2884dedda69a4d2b
+  bajado: 2026-12-01
+  falta: "es de Megascans (xflicih) y no se reparte: solo lo tiene Gabriel, en recursos/ de la carpeta del libro"
+  uso: los palos de «En la práctica»
+
+texturas/megascans/vara-liso_B.jpg:
+  nombre: Megascans, el palo «Military Trenches Equipment Stick Wood S 01» (el color)
+  autor: Quixel
+  fuente: https://www.fab.com/listings/949c42e3-5127-43dc-8fb9-fda0b7354234
+  url: https://www.fab.com/listings/949c42e3-5127-43dc-8fb9-fda0b7354234
+  licencia: "Fab, estándar: no se reparte"
+  bytes: 2282140
+  sha256: 988b23e6dcb6660c2e145a8bd15c2d489bcc230c202d459bb690012453059b17
+  bajado: 2026-12-01
+  falta: "es de Megascans (xflicih) y no se reparte: solo lo tiene Gabriel, en recursos/ de la carpeta del libro"
+  uso: los palos de «En la práctica»
+
+texturas/megascans/vara-liso_N.jpg:
+  nombre: Megascans, el palo «Military Trenches Equipment Stick Wood S 01» (el relieve)
+  autor: Quixel
+  fuente: https://www.fab.com/listings/949c42e3-5127-43dc-8fb9-fda0b7354234
+  url: https://www.fab.com/listings/949c42e3-5127-43dc-8fb9-fda0b7354234
+  licencia: "Fab, estándar: no se reparte"
+  bytes: 1731633
+  sha256: 1350f491b4b81d17f0b44bfff66fcbf3637740719775d9bc68ffb24ce1b7bd10
+  bajado: 2026-12-01
+  falta: "es de Megascans (xflicih) y no se reparte: solo lo tiene Gabriel, en recursos/ de la carpeta del libro"
+  uso: los palos de «En la práctica»
+
+texturas/megascans/vara-liso_ORM.jpg:
+  nombre: Megascans, el palo «Military Trenches Equipment Stick Wood S 01» (la sombra, la aspereza y el metal)
+  autor: Quixel
+  fuente: https://www.fab.com/listings/949c42e3-5127-43dc-8fb9-fda0b7354234
+  url: https://www.fab.com/listings/949c42e3-5127-43dc-8fb9-fda0b7354234
+  licencia: "Fab, estándar: no se reparte"
+  bytes: 762124
+  sha256: dea71bfd36b11fe9e6a7fa9ef5b993d5dd824d398c57c8795408aadd009016fc
+  bajado: 2026-12-01
+  falta: "es de Megascans (xflicih) y no se reparte: solo lo tiene Gabriel, en recursos/ de la carpeta del libro"
+  uso: los palos de «En la práctica»
+
+texturas/megascans/pino-liso.npz:
+  nombre: Megascans, el palo «Historic Medieval Farm Stick Pine Barked 04» (su forma, en numpy)
+  autor: Quixel
+  fuente: https://www.fab.com/listings/22e0e87d-6fc9-4393-8c30-3a9a01fe3c10
+  url: https://www.fab.com/listings/22e0e87d-6fc9-4393-8c30-3a9a01fe3c10
+  licencia: "Fab, estándar: no se reparte"
+  bytes: 2355440
+  sha256: e9626e403a5a57773936dc09a4ce9271d4616520dd0ff725a477389ec6ac6d43
+  bajado: 2026-12-01
+  falta: "es de Megascans (xedhfbs) y no se reparte: solo lo tiene Gabriel, en recursos/ de la carpeta del libro"
+  uso: los palos de «En la práctica»
+
+texturas/megascans/pino-liso_B.jpg:
+  nombre: Megascans, el palo «Historic Medieval Farm Stick Pine Barked 04» (el color)
+  autor: Quixel
+  fuente: https://www.fab.com/listings/22e0e87d-6fc9-4393-8c30-3a9a01fe3c10
+  url: https://www.fab.com/listings/22e0e87d-6fc9-4393-8c30-3a9a01fe3c10
+  licencia: "Fab, estándar: no se reparte"
+  bytes: 3017005
+  sha256: 61a7c323188fe3d369b9fe4fc3245f8f5d1c2fe1b3afa58cd96361fb33a37c94
+  bajado: 2026-12-01
+  falta: "es de Megascans (xedhfbs) y no se reparte: solo lo tiene Gabriel, en recursos/ de la carpeta del libro"
+  uso: los palos de «En la práctica»
+
+texturas/megascans/pino-liso_N.jpg:
+  nombre: Megascans, el palo «Historic Medieval Farm Stick Pine Barked 04» (el relieve)
+  autor: Quixel
+  fuente: https://www.fab.com/listings/22e0e87d-6fc9-4393-8c30-3a9a01fe3c10
+  url: https://www.fab.com/listings/22e0e87d-6fc9-4393-8c30-3a9a01fe3c10
+  licencia: "Fab, estándar: no se reparte"
+  bytes: 2442309
+  sha256: 6c7097052f8e07a344832d8616a24522d0e8565c2a2080f6153f2c99fb6d91bb
+  bajado: 2026-12-01
+  falta: "es de Megascans (xedhfbs) y no se reparte: solo lo tiene Gabriel, en recursos/ de la carpeta del libro"
+  uso: los palos de «En la práctica»
+
+texturas/megascans/pino-liso_ORM.jpg:
+  nombre: Megascans, el palo «Historic Medieval Farm Stick Pine Barked 04» (la sombra, la aspereza y el metal)
+  autor: Quixel
+  fuente: https://www.fab.com/listings/22e0e87d-6fc9-4393-8c30-3a9a01fe3c10
+  url: https://www.fab.com/listings/22e0e87d-6fc9-4393-8c30-3a9a01fe3c10
+  licencia: "Fab, estándar: no se reparte"
+  bytes: 1081086
+  sha256: 445bc2e4f2c4aef014d9ed8fee24c8eb29165df8c93da17dee32687d5fc58b62
+  bajado: 2026-12-01
+  falta: "es de Megascans (xedhfbs) y no se reparte: solo lo tiene Gabriel, en recursos/ de la carpeta del libro"
+  uso: los palos de «En la práctica»
+
+texturas/megascans/hojas.npz:
+  nombre: Megascans, las hojas secas «Dead Leaves» (su forma, en numpy)
+  autor: Quixel
+  fuente: https://www.fab.com/listings/1b8a6ba2-0883-468c-8bdf-b46b93babe59
+  url: https://www.fab.com/listings/1b8a6ba2-0883-468c-8bdf-b46b93babe59
+  licencia: "Fab, estándar: no se reparte"
+  bytes: 200606
+  sha256: 4f5ba8dee85fc9debcb839dd8d4b701641b9f3c0a7d878fde5c8cf93c3e1a8a0
+  bajado: 2026-12-01
+  falta: "es de Megascans (rbtpo) y no se reparte: solo lo tiene Gabriel, en recursos/ de la carpeta del libro"
+  uso: las hojas a ras del óvalo de debajo del nudo acostado
+
+texturas/megascans/hojas_B-O.png:
+  nombre: Megascans, las hojas secas «Dead Leaves» (el color y la opacidad)
+  autor: Quixel
+  fuente: https://www.fab.com/listings/1b8a6ba2-0883-468c-8bdf-b46b93babe59
+  url: https://www.fab.com/listings/1b8a6ba2-0883-468c-8bdf-b46b93babe59
+  licencia: "Fab, estándar: no se reparte"
+  bytes: 11845926
+  sha256: 342ed0aa23bbca5c69914f950e4f0cea1e139e2054a9bbaea02cb44bbcd34739
+  bajado: 2026-12-01
+  falta: "es de Megascans (rbtpo) y no se reparte: solo lo tiene Gabriel, en recursos/ de la carpeta del libro"
+  uso: las hojas a ras del óvalo de debajo del nudo acostado
+
+texturas/megascans/hojas_ORT.png:
+  nombre: Megascans, las hojas secas «Dead Leaves» (la sombra, la aspereza y la luz que pasa)
+  autor: Quixel
+  fuente: https://www.fab.com/listings/1b8a6ba2-0883-468c-8bdf-b46b93babe59
+  url: https://www.fab.com/listings/1b8a6ba2-0883-468c-8bdf-b46b93babe59
+  licencia: "Fab, estándar: no se reparte"
+  bytes: 7489693
+  sha256: 36f8aaf08baef7eb9354bc1e2ff1f13db409c67799c2a6cfa36540b855bc7c68
+  bajado: 2026-12-01
+  falta: "es de Megascans (rbtpo) y no se reparte: solo lo tiene Gabriel, en recursos/ de la carpeta del libro"
+  uso: las hojas a ras del óvalo de debajo del nudo acostado
+
+texturas/megascans/hojas_N.png:
+  nombre: Megascans, las hojas secas «Dead Leaves» (el relieve)
+  autor: Quixel
+  fuente: https://www.fab.com/listings/1b8a6ba2-0883-468c-8bdf-b46b93babe59
+  url: https://www.fab.com/listings/1b8a6ba2-0883-468c-8bdf-b46b93babe59
+  licencia: "Fab, estándar: no se reparte"
+  bytes: 12540330
+  sha256: 6523dd991e94ba3d1e442aeca3fbe688128133917fa9486a75961ad5c556c63b
+  bajado: 2026-12-01
+  falta: "es de Megascans (rbtpo) y no se reparte: solo lo tiene Gabriel, en recursos/ de la carpeta del libro"
+  uso: las hojas a ras del óvalo de debajo del nudo acostado
