@@ -1,10 +1,10 @@
 # Dónde estamos
 
-Al 1 dic de 2026, 2:37. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 1 dic de 2026, 2:51. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Todo lo de los pilotos está en `main` desde el 30 nov: los errores y sus fallas, «En la práctica» con más presencia, el viento y su sonido, la cocina, el color, la luz y el pasto. Las piezas del motor y la voz están completas; falta la previa de los tres.
 
-- **`main`:** f13d359 (30 nov, 21:23): el firme del as de guía en una sola curva, la tierra en pedazos y las previas de «En la práctica» a 32 muestras, las dos correcciones de la eslinga y las etiquetas de color, sobre los seis ahorros (86d4221). La suite, sola en la máquina: 1665 pasan en 4 min 42 s. La huella del atado sigue en c5136b35a48689c9: no se vuelve a atar nada. Lo dibujado, solo muestras: falta dibujar otra vez «En la práctica».
+- **`main`:** d2b9a70 (1 dic, 2:43): los ahorcados del amarre cuadrado, uno encima del otro, y las correcciones del amarre (el contraluz, el título y el cierre del reel, y la tarjeta «Correcto»), sobre f13d359. La suite, sola en la máquina: 1734 pasan en 6 min 39 s. Con `referencia` y `comparar`, 35 nudos iguales y solo cambia el amarre cuadrado. La huella del atado pasó de c5136b35a48689c9 a 5b988b600b8b2c9c, la misma en A:.
 - **El sitio:** publicado desde b42d621 (`gh-pages` bfcf3d3, 30 nov, 8:41), con los 36 nudos; las 36 direcciones responden. Solo cambió el visor (`recursos/escena.js`, el palo girado): el sitio no lleva el error ni los textos de la ficha, así que los cambios de las cinco fichas no se ven en línea. Esas fichas son PDF y salen al imprimir la edición.
 - **Las piezas:** el atado y los errores de los tres y el toldo con viento están en `D:\nudos\cuadros`; lo de antes quedó al lado con `-hasta-30nov`. La huella del atado, c5136b35a48689c9, también en A: (tenía nueve archivos con CRLF, y la huella salía otra).
 
@@ -57,6 +57,7 @@ T21e, el amarre flojo, «más presencia», el viento, el color y el campamento e
 | «En la práctica» con más presencia | `tasks/t/practica.md` | En `main`. Los 20 cuadros, los 3 clips y las 19 voces, aprobados | La previa |
 | El viento en el motor | `tasks/t/viento.md` | En `main`, con su sonido y el firme en una sola curva (la A), aprobado en el as de guía | La comparación con las tres librerías, sola en la máquina |
 | El color del video, el ambiente, el campamento aclarado, el pasto, la tabla y el suelo | `tasks/t/librerias.md`, `tasks/t/campamento.md` | En `main`, con la tierra en pedazos y las previas a 32 muestras | Dibujar otra vez «En la práctica» de los tres, y mirar la luz en el primer cuadro |
+| Las escenas del campamento, más reales | `tasks/t/escenas.md` | Aprobada la prueba con las dos versiones («Las dos», 1 dic) | Bajar lo de Poly Haven, la lista de Megascans y los cuadros, cuando haya tarjeta. El 4K espera |
 | El video completo: los errores con sus cuerpos | `tasks/t/t22b.md` (punto 2) | En `main` | La previa |
 | La utilería: la repisa, la mesa y el viento | `tasks/t/t22c.md` | En `main` | La previa |
 | Las mejoras aprobadas (3, 4, 5, 6, 9, 13, 15, 16, 19, 20 y 21) | `tasks/t/librerias.md` | La 19 se mide ahora; las demás, en su momento | Nada. Todo bajado. La 9, la 15 y la 16, después de los pilotos en 4K |
@@ -66,7 +67,7 @@ T21e, el amarre flojo, «más presencia», el viento, el color y el campamento e
 
 ## Las sesiones vivas
 
-Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la vez; la suite, el 4K y la que use las dos cosas van solas (`docs/decisiones.md`). **La cola:** `referencia` y `comparar`, hechas: 35 nudos iguales y solo cambia el amarre cuadrado. Corre la suite con los ahorcados y las correcciones del amarre (`gestora/integra3`). Después, `main`, el sellado y las piezas, y las previas del amarre y la eslinga, para revisar la cuerda; el 4K espera las escenas (`tasks/t/escenas.md`).
+Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la vez; la suite, el 4K y la que use las dos cosas van solas (`docs/decisiones.md`). **La cola:** el sellado de las piezas y las nuevas del amarre (corren), y después las previas del amarre y de la eslinga, cada una sola. La prueba de las escenas baja y prepara mientras tanto, sin tarjeta, y dibuja después de las previas. El 4K de los pilotos espera las escenas. Los programas de Gabriel van primero.
 
 | Sesión | Qué hace | Tipo | Id |
 |---|---|---|---|
@@ -80,7 +81,7 @@ La gestora: la que abrió Gabriel el 29 nov, 22:30.
 
 ## La fila de Gabriel (los primeros)
 
-1. Las escenas del campamento: ¿la prueba con las dos versiones, o solo la A?
+Nada por ahora.
 
 Cuando estén: la previa de los tres pilotos y la comparación con las tres librerías. La fila entera está en `tasks/gabriel.md`.
 

@@ -4,10 +4,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-1. **Las escenas del campamento, más reales** (`tasks/t/escenas.md`): una prueba de seis cuadros y tres clips en dos versiones, al lado de lo de hoy. ¿Se arma con las dos, o solo con la A?
-   - La A usa solo Poly Haven (CC0, sin cuenta): son 21 descargas, 1,6 GB. Tu sí a la prueba vale como permiso para esas. La B suma Megascans de Fab, gratis desde el 5 nov, y necesita que entres con tu cuenta de Epic; cada descarga se te pide con su nombre y su tamaño.
-   - Recomendación: las dos. Es como se decidieron los materiales y el pasto (30 nov): viendo los cuadros al lado. El 4K espera.
-   - Destraba: el 4K de los tres pilotos, y «En la práctica» de los otros 33.
+Nada por ahora.
 
 Aparte, la previa del amarre espera a los ahorcados, uno encima del otro, y a que el suelo, la tierra removida y el pasto no se muevan ni parpadeen.
 
