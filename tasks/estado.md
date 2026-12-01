@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 30 nov de 2026, 23:02. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 30 nov de 2026, 23:51. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Todo lo de los pilotos está en `main` desde el 30 nov: los errores y sus fallas, «En la práctica» con más presencia, el viento y su sonido, la cocina, el color, la luz y el pasto. Las piezas del motor y la voz están completas; falta la previa de los tres.
 
@@ -31,7 +31,7 @@ Es una estimación de la gestora por el trabajo que pide cada parte, no una medi
 | Las fichas en Blender, el motor, el aspecto, el sonido y el visor | 5 | 14 | 100 | T14 a T18, T20, T23 y T24 |
 | El motor al atar, con el largo fijo | 5 | 6 | 100 | T21a a T21d |
 | Los tres pilotos: errores, fallas, «En la práctica», viento, lugares y color | 5 | 10 | 100 | En `main`, con las piezas y la voz, aprobadas |
-| La previa y el 4K de los tres pilotos | 5 | 3 | 50 | Las tres previas, dibujadas. La eslinga, aprobada; el as de guía, aprobado menos el firme; el amarre, con correcciones; falta el 4K |
+| La previa y el 4K de los tres pilotos | 5 | 3 | 60 | El as de guía, dibujado otra vez con el firme y el suelo; la eslinga, aprobada, y el amarre se dibujan otra vez; falta el 4K |
 | Los lugares y los planos de los otros 33 | 5 | 8 | 15 | Los 33 textos, aprobados |
 | Los 36 videos (T19) | 5 | 9 | 0 | Espera a los pilotos en 4K |
 | El material inicial del libro (T11) | 6 | 4 | 0 | Espera a la fase 5 |
@@ -55,7 +55,7 @@ T21e, el amarre flojo, «más presencia», el viento, el color y el campamento e
 | El motor: la repisa, el error de la eslinga y los cuerpos | `tasks/t/t21e.md` | En `main` | Atar otra vez la mesa y la repisa; la previa |
 | El amarre flojo, y los ahorcados uno encima del otro | `tasks/t/amarre-flojo.md` | Los ahorcados, en `claude/ahorcados` (a93dac2), con las dos fallas, el filtro 1, los otros amarres con el motor y el sellado en la copia | Atar el amarre y la mesa (corren en la copia), la suite y entrar a `main` con las correcciones del montaje |
 | «En la práctica» con más presencia | `tasks/t/practica.md` | En `main`. Los 20 cuadros, los 3 clips y las 19 voces, aprobados | La previa |
-| El viento en el motor | `tasks/t/viento.md` | En `main`, con su sonido, y el firme en una sola curva (la A) | Dibujar otra vez el as de guía. La comparación con las tres librerías, sola en la máquina |
+| El viento en el motor | `tasks/t/viento.md` | En `main`, con su sonido, y el firme en una sola curva (la A), ya dibujado en el as de guía | Que Gabriel lo apruebe. La comparación con las tres librerías, sola en la máquina |
 | El color del video, el ambiente, el campamento aclarado, el pasto, la tabla y el suelo | `tasks/t/librerias.md`, `tasks/t/campamento.md` | En `main`, con la tierra en pedazos y las previas a 32 muestras | Dibujar otra vez «En la práctica» de los tres, y mirar la luz en el primer cuadro |
 | El video completo: los errores con sus cuerpos | `tasks/t/t22b.md` (punto 2) | En `main` | La previa |
 | La utilería: la repisa, la mesa y el viento | `tasks/t/t22c.md` | En `main` | La previa |
@@ -66,11 +66,11 @@ T21e, el amarre flojo, «más presencia», el viento, el color y el campamento e
 
 ## Las sesiones vivas
 
-Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la vez; la suite, el 4K y la que use las dos cosas van solas (`docs/decisiones.md`). **La cola:** en el procesador, el atado del amarre y la mesa en la copia, y los 36 modelos (T21e). La previa del as de guía, preparada, espera la tarjeta (un programa de Gabriel la ocupa desde las 22:22) y va sola. Después, la suite con los ahorcados y las correcciones del amarre, el sellado, `referencia`, y las previas del amarre y la eslinga.
+Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la vez; la suite, el 4K y la que use las dos cosas van solas (`docs/decisiones.md`). **La cola:** en el procesador, los 22 modelos que faltan (T21e). Después, según la tarjeta (un programa de Gabriel la usa a ratos y va primero): `referencia` y `comparar`, la suite con los ahorcados y las correcciones del amarre, `main`, el sellado y las piezas, y las previas del amarre y la eslinga.
 
 | Sesión | Qué hace | Tipo | Id |
 |---|---|---|---|
-| «En la práctica» con más presencia | Las correcciones del amarre, programadas (`claude/amarre-correcciones`, 4298823). La previa del as de guía, preparada: espera la máquina | Quieta | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
+| «En la práctica» con más presencia | Dibujó la previa del as de guía otra vez (16 min, sin fallas) y la revisa. Las correcciones del amarre, programadas (`claude/amarre-correcciones`, 4298823) | Liviana | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
 | Pruebas de librerías | El suelo, programado (`claude/suelo`, 61043fb) | Quieta | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
 | El viento en el motor | Entregó el firme en una sola curva, la A (8c5bbbd) | Quieta | local_2c11faa2-a1b5-4667-94e6-8d0828f0c815 |
 | T21e: la repisa, el error de la eslinga y los cuerpos | El amarre, la mesa, el error y el trípode girado, atados en la copia, sin fallas. Construye los 36 modelos (de hora y media a dos horas, se puede parar entre nudos) | En el procesador | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
@@ -80,7 +80,7 @@ La gestora: la que abrió Gabriel el 29 nov, 22:30.
 
 ## La fila de Gabriel (los primeros)
 
-Nada por ahora.
+1. El as de guía otra vez: el firme en una curva y el suelo.
 
 Cuando estén: la previa de los tres pilotos y la comparación con las tres librerías. La fila entera está en `tasks/gabriel.md`.
 

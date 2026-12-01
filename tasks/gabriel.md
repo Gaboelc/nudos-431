@@ -4,7 +4,9 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-Nada por ahora.
+1. **El as de guía otra vez,** video y reel: en `D:\nudos\previas\1-dic\as-de-guia`. El firme va en una sola curva (2:10 a 2:26), el suelo no salta, la lona ya no desaparece (2:19 a 2:20) y «En la práctica» va a 32 muestras. Lo demás es lo que ya aprobaste. ¿Se aprueba entero?
+   - Recomendación: sí, si el firme te convence en movimiento. Es la A que elegiste (30 nov). De 2:09 a 2:12 queda un pico corto junto a la mano, que es la cuerda del motor y no se tocó.
+   - Destraba: el 4K del as de guía.
 
 Aparte, la previa del amarre espera a los ahorcados, uno encima del otro, y a que el suelo, la tierra removida y el pasto no se muevan ni parpadeen.
 
@@ -12,7 +14,7 @@ Aparte, la previa del amarre espera a los ahorcados, uno encima del otro, y a qu
 
 - La comparación del viento con libuipc, Newton y OpenSimplex (`tasks/t/viento.md`).
 - Probar con cuerda las once frases por confirmar de las tres tandas: la vuelta de cornamusa, el adujado, el puño de mono, la cabeza de turco, el simple, el ocho, el ocho doble, el as de guía español, el arnés de hombre, el rizo y la presilla de alondra (`tasks/t/practica.md`). No detienen nada todavía.
-- La previa del amarre otra vez, y el fragmento del as de guía (2:10 a 2:26) con el firme corregido. La de la eslinga, aprobada el 30 nov. Después, los tres en 4K y en vertical.
+- La previa del amarre otra vez, y la eslinga (aprobada el 30 nov) con sus dos correcciones, el suelo y la mesa nueva al fondo. Después, los tres en 4K y en vertical.
 
 ## Puede esperar
 
