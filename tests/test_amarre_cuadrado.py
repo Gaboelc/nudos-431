@@ -268,30 +268,33 @@ def test_la_secuencia_del_metodo(vueltas, ahorcados):
     assert len(c.secuencias["ahorcado-1"]) // 2 == 4 * vueltas + 2
 
 
-@pytest.mark.parametrize("ahorcados, apilados", [(2, True), (3, True), (5, True), (6, False)])
-def test_los_ahorcados_van_apilados_si_caben(ahorcados, apilados):
+@pytest.mark.parametrize("ahorcados, rectos, apilados",
+                         [(2, True, True), (3, True, True), (3, False, True), (5, False, True), (6, False, False)])
+def test_los_ahorcados_van_apilados_si_caben(ahorcados, rectos, apilados):
     """En el amarre bien hecho, cada ahorcado va encima del anterior, no a su lado (Gabriel, 28
-    nov, como el 24 nov): APILA más alto sobre el palo de abajo y APILA_ARRIBA bajo el de
-    arriba, donde el último pasa pegado al palo. Cada uno es más alto que el anterior en todos
-    los ángulos, así que en la cintura no se cruzan. Si no caben (con seis, el último pasaría
-    sobre el palo de abajo más alto que el de arriba), van en banda, uno junto al otro y solo
-    DZ_BANDA más alto. El error y el amarre diagonal no van apilados ni en banda."""
-    from nudos.plantillas.amarre import (APILA, APILA_ARRIBA, BAJO_BANDA, DZ_BANDA,
+    nov, como el 24 nov): APILA más alto sobre el palo de abajo y, bajo el de arriba, APILA_ARRIBA
+    si van rectos o ESCALON si van en escalera; ahí, el último pasa pegado al palo. Cada uno es
+    más alto que el anterior en todos los ángulos, así que en la cintura no se cruzan. Si no caben
+    (con seis, el último pasaría sobre el palo de abajo más alto que el de arriba), van en banda,
+    uno junto al otro y solo DZ_BANDA más alto. El error y el amarre diagonal no van apilados ni
+    en banda."""
+    from nudos.plantillas.amarre import (APILA, APILA_ARRIBA, BAJO_BANDA, DZ_BANDA, ESCALON,
                                          alturas_de_ahorcados)
     c = Cruz(CRUZ)
-    alto = alturas_de_ahorcados(ahorcados, False, c, apilados=True)
-    assert alto.apilados == apilados and alto.banda != apilados
+    alto = alturas_de_ahorcados(ahorcados, False, c, apilados=True, rectos=rectos)
+    assert alto.apilados == apilados and alto.banda != apilados and alto.rectos == rectos
+    arriba = APILA_ARRIBA if rectos else ESCALON
     if apilados:
         assert alto(2, np.pi / 2) - alto(1, np.pi / 2) == pytest.approx(APILA)
-        assert alto(2, 0.0) - alto(1, 0.0) == pytest.approx(APILA_ARRIBA)
+        assert alto(2, 0.0) - alto(1, 0.0) == pytest.approx(arriba)
     for a in np.linspace(-np.pi, np.pi, 13):
         sube = alto(2, a) - alto(1, a)   # no se cruzan en la cintura
-        assert sube >= APILA_ARRIBA - 1e-9 if apilados else sube == pytest.approx(DZ_BANDA)
+        assert sube >= arriba - 1e-9 if apilados else sube == pytest.approx(DZ_BANDA)
     assert alto(ahorcados, 0.0) == pytest.approx(c.zt - c.rb - BAJO_BANDA)
     assert alto(1, 0.0) >= 1.0   # el primero no toca la mesa
     for otro in (alturas_de_ahorcados(ahorcados, True, c, apilados=True),
                  alturas_de_ahorcados(ahorcados, False, c)):
-        assert not otro.apilados and not otro.banda
+        assert not otro.apilados and not otro.banda and not otro.rectos
 
 
 @pytest.mark.parametrize("variante", [None, POR_FUERA])
@@ -300,8 +303,9 @@ def test_los_ahorcados_atrapan_el_firme_y_van_uno_encima_del_otro(variante):
     los ahorcados pasan por encima de él, al menos un diámetro más lejos del eje del palo
     (Gabriel, 28 nov, al ver el video), también en el error. En el bien hecho, detrás, donde no
     hay firme, cada ahorcado pasa sobre el palo encima del anterior: APILA más lejos del eje que
-    el anterior y al menos CORRE más afuera a lo largo del palo, no a su lado."""
-    from nudos.plantillas.amarre import APILA, ASENTADO, CORRE, cuerda_y_medidas
+    el anterior y al menos CORRE más afuera a lo largo del palo, no a su lado; delante, sobre el
+    firme, al menos CORRE_FIRME."""
+    from nudos.plantillas.amarre import APILA, ASENTADO, CORRE, CORRE_FIRME, cuerda_y_medidas
     spec = desde_datos(datos())
     cruz = Cruz(spec.anfitrion)
     c, c1, pasos = cuerda_y_medidas(spec.plantilla, cruz, variante)
@@ -326,7 +330,70 @@ def test_los_ahorcados_atrapan_el_firme_y_van_uno_encima_del_otro(variante):
             assert radio[suyo & arriba & detras].max() == pytest.approx(cruz.rb + APILA * (j - 1), abs=0.05)
     if variante is None:
         for a, b in zip(pasos, pasos[1:]):
-            assert b["det"] - a["det"] >= CORRE - 1e-6 and b["del"] - a["del"] >= CORRE - 1e-6
+            assert b["det"] - a["det"] >= CORRE - 1e-6 and b["del"] - a["del"] >= CORRE_FIRME - 1e-6
+
+
+def pasadas(X):
+    """Por cada lado, dónde pasa cada ahorcado sobre el palo de abajo (detrás y delante) o bajo el de
+    arriba (a la derecha y a la izquierda): su distancia al eje del cruce y su altura, en el orden de
+    la cuerda."""
+    out = {}
+    for lado, eje, signo, z0, z1 in (("det", 1, 1, 6.0, 11.0), ("del", 1, -1, 6.0, 11.0),
+                                     ("der", 0, 1, 1.5, 6.0), ("izq", 0, -1, 1.5, 6.0)):
+        o, v = 1 - eje, []
+        for i in np.flatnonzero((X[:-1, o] < 0) != (X[1:, o] < 0)):
+            d = X[i + 1] - X[i]
+            if abs(d[o]) > 0.5 * np.linalg.norm(d):      # lo cruza de lado a lado: ni el firme ni las vueltas
+                Q = X[i] - X[i, o] / d[o] * d
+                if 0 < signo * Q[eje] < 9.5 and z0 < Q[2] < z1:
+                    v.append((signo * Q[eje], Q[2]))
+        out[lado] = v[:3]
+    return out
+
+
+def uno_encima_del_otro(X, afuera, arriba):
+    for lado, v in pasadas(np.asarray(X, float)).items():
+        assert len(v) == 3, lado
+        for a, b in zip(v, v[1:]):
+            assert abs(b[0] - a[0]) <= afuera and b[1] - a[1] >= arriba, (lado, v)
+
+
+@pytest.mark.parametrize("vueltas", [2, 3, 4])
+def test_los_ahorcados_van_uno_encima_del_otro_por_los_cuatro_lados(vueltas, monkeypatch):
+    """Gabriel, 30 nov, al ver la previa: «me parece que habíamos quedado en que era una sobre otra».
+    Por los cuatro lados, cada ahorcado pasa encima del anterior y casi sin correrse hacia afuera. Con
+    ellos en escalera, como iban, no: delante, los dos primeros quedaban a la misma altura, uno al
+    lado del otro."""
+    from nudos.plantillas import amarre
+    def ahorcados():
+        c = la_cuerda(vueltas=vueltas)
+        return c.puntos[c.hitos[c.alias["vueltas"]]:]
+    uno_encima_del_otro(ahorcados(), afuera=0.65, arriba=0.85)
+    monkeypatch.setattr(amarre, "RECTOS", 0)
+    v = pasadas(ahorcados())["del"]
+    assert v[1][1] - v[0][1] < 0.1 and v[1][0] - v[0][0] > 1.0
+
+
+def test_apilarlos_no_mueve_los_primeros_pasos_ni_el_error(monkeypatch):
+    """El ballestrinque de inicio y las vueltas no dependen de cómo van apilados los ahorcados: los
+    pasos 1 y 2 y el error son los mismos, byte a byte, que con ellos en escalera. El 3 cambia solo
+    donde la última vuelta deja el palo de abajo."""
+    from nudos.plantillas import amarre
+    ahora, error = la_cuerda(), la_cuerda(POR_FUERA)
+    monkeypatch.setattr(amarre, "RECTOS", 0)
+    antes, error_antes = la_cuerda(), la_cuerda(POR_FUERA)
+    assert np.array_equal(error.puntos, error_antes.puntos) and np.array_equal(error.zonas, error_antes.zonas)
+    assert all(np.array_equal(error.restos[k], error_antes.restos[k]) for k in error.restos)
+    for k in ("inicio-1", "inicio", "vuelta-1", "vuelta-2"):
+        assert ahora.hitos[k] == antes.hitos[k] and np.array_equal(ahora.restos[k], antes.restos[k]), k
+    assert ahora.secuencias == antes.secuencias      # los cruces, los mismos y en el mismo orden
+    i = iguales_hasta(ahora, antes)
+    assert 0 < ahora.hitos["vuelta-3"] - i < 25 and ahora.puntos[i, 2] < 3.5   # ya por debajo del palo de abajo
+
+
+def iguales_hasta(a, b):
+    n = min(len(a.puntos), len(b.puntos))
+    return int((np.abs(a.puntos[:n] - b.puntos[:n]).max(axis=1) > 0).argmax())
 
 
 def _radios(P):
@@ -375,7 +442,7 @@ def test_el_amarre_va_tallado():
     """Tallado, como la foto de Gabriel (T15e): delante, las vueltas pasan bajo el palo de abajo
     tan pegadas al cruce como detrás; el ballestrinque de inicio queda separado del palo de
     arriba, más allá de donde los ahorcados cruzan el palo de abajo, y los ahorcados pasan por
-    los palos pegados al anterior: al menos CORRE y menos de un diámetro y medio más afuera."""
+    los palos encima del anterior: al menos CORRE y menos de 0,55 diámetros más afuera."""
     from nudos.plantillas.amarre import CARRIL, CORRE, SEPARA_INICIO, cuerda_y_medidas
     spec = desde_datos(datos())
     cruz = Cruz(spec.anfitrion)
@@ -388,7 +455,7 @@ def test_el_amarre_va_tallado():
     assert c1 - cruz.radio - 0.5 >= SEPARA_INICIO
     assert c1 >= max(p["del"] for p in pasos) + CARRIL
     for lado in ("der", "det", "izq", "del"):
-        assert all(CORRE - 1e-6 <= b[lado] - a[lado] < 1.5 for a, b in zip(pasos, pasos[1:])), lado
+        assert all(CORRE - 1e-6 <= b[lado] - a[lado] < 0.55 for a, b in zip(pasos, pasos[1:])), lado
 
 
 def test_los_hitos_avanzan_por_la_misma_cuerda():
@@ -444,10 +511,12 @@ def test_el_error_cruza_las_mismas_esquinas(vueltas, ahorcados):
 
 
 def test_el_error_es_el_mismo_amarre_hasta_las_vueltas():
+    """Hasta donde la última vuelta deja el palo de abajo: el bien hecho lo deja antes, para empezar
+    más bajo el primer ahorcado."""
     bien, mal = la_cuerda(), la_cuerda(POR_FUERA)
-    i = bien.hitos["vuelta-3"]
-    assert mal.hitos["vuelta-3"] == i
-    assert np.array_equal(mal.puntos[:i + 1], bien.puntos[:i + 1])
+    assert mal.hitos["vuelta-2"] == bien.hitos["vuelta-2"]
+    i = iguales_hasta(bien, mal)
+    assert 0 < bien.hitos["vuelta-3"] - i < 25 and bien.puntos[i, 2] < 3.5
 
 
 def test_una_variante_que_la_plantilla_no_sabe_construir():

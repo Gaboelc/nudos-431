@@ -190,10 +190,10 @@ pasos:
 
   - titulo: Completa los {ahorcados} ahorcados
     texto: >-
-      Da más ahorcados por el mismo camino, cada uno por fuera del anterior, hasta tener
+      Da más ahorcados por el mismo camino, cada uno encima del anterior, hasta tener
       {ahorcados}. Tira fuerte en cada uno.
     voz: >-
-      Dos ahorcados más, por el mismo camino, cada uno por fuera del anterior. Con tres
+      Dos ahorcados más, por el mismo camino, cada uno encima del anterior. Con tres
       bien apretados, el cruce ya no se mueve.
     hasta: ahorcados
 
