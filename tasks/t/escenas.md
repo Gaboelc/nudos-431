@@ -145,12 +145,12 @@ La memoria es la de toda la tarjeta, de 12 GB, con los 0,9 que usa Windows. En u
 |---|---|---|---|
 | Árbol: hoy | 20,4 | 23,0 % | |
 | Árbol: solo el tazón | 21,4 | 18,5 % | 0 |
-| Árbol: de la 3 en adelante, sin velo | 27,4 | 16,4 a 17,0 % | 0,01 % |
+| Árbol: las que no llevan velo (3, 5, 6, 7 y 8) | 27,4 | 16,4 a 17,0 % | 0,01 % |
 | Pata: hoy | 18,2 | 18,5 % | |
 | Pata: la A | 18,0 | 19,2 % | 0,02 % |
 | Pata: la B y la novena | 20,3 | 18,0 % | 0,4 % |
 
-El nudo se lee igual en la pata y mejor en el árbol: sin el velo gris, el fondo se oscurece y la cuerda se separa más. Lo que se tapa en la B es 1 píxel en el contorno de los palos, no césped. La cuerda en sí no cambia (la misma desviación y lo mismo de negro en todas). Al poner a propósito el fondo del color de la cuerda, la separación cae a 15,1 y 11,3 y el borde que cuesta ver sube a 32 y 26 %: la medida lo nota.
+La 4 da lo mismo que hoy. En la A, dos arbustos quedan detrás de la cuerda del árbol: se corren antes de seguir. El nudo se lee igual en la pata y mejor en el árbol: sin el velo gris, el fondo se oscurece y la cuerda se separa más. Lo que se tapa en la B es 1 píxel en el contorno de los palos, no césped. La cuerda en sí no cambia (la misma desviación y lo mismo de negro en todas). Al poner a propósito el fondo del color de la cuerda, la separación cae a 15,1 y 11,3 y el borde que cuesta ver sube a 32 y 26 %: la medida lo nota.
 
 **Lo que se aprendió:**
 - **El velo** lo hacen dos cosas: el reflejo rasante del suelo (`esp0`) y que el paso a la foto empieza muy lejos (`lejos10`). Detrás del nudo, L* baja de 15,5 a 8,2. `gris` y `relieve` casi no mueven nada: se pueden sacar.
