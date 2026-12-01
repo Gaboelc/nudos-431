@@ -1,10 +1,10 @@
 # Dónde estamos
 
-Al 30 nov de 2026, 20:20. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 30 nov de 2026, 21:23. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Todo lo de los pilotos está en `main` desde el 30 nov: los errores y sus fallas, «En la práctica» con más presencia, el viento y su sonido, la cocina, el color, la luz y el pasto. Las piezas del motor y la voz están completas; falta la previa de los tres.
 
-- **`main`:** la integración entera (a5b960e, 8:20) y, encima, los seis ahorros del render y el chicote (86d4221, 30 nov, 10:57). La suite, sola en la máquina: 1615 pasan en 7 min 15 s. Las huellas del atado (c5136b35a48689c9), de «En la práctica» y de los 36 modelos, iguales; los cuadros, los mismos que antes (266 comparados).
+- **`main`:** f13d359 (30 nov, 21:23): el firme del as de guía en una sola curva, la tierra en pedazos y las previas de «En la práctica» a 32 muestras, las dos correcciones de la eslinga y las etiquetas de color, sobre los seis ahorros (86d4221). La suite, sola en la máquina: 1665 pasan en 4 min 42 s. La huella del atado sigue en c5136b35a48689c9: no se vuelve a atar nada. Lo dibujado, solo muestras: falta dibujar otra vez «En la práctica».
 - **El sitio:** publicado desde b42d621 (`gh-pages` bfcf3d3, 30 nov, 8:41), con los 36 nudos; las 36 direcciones responden. Solo cambió el visor (`recursos/escena.js`, el palo girado): el sitio no lleva el error ni los textos de la ficha, así que los cambios de las cinco fichas no se ven en línea. Esas fichas son PDF y salen al imprimir la edición.
 - **Las piezas:** el atado y los errores de los tres y el toldo con viento están en `D:\nudos\cuadros`; lo de antes quedó al lado con `-hasta-30nov`. La huella del atado, c5136b35a48689c9, también en A: (tenía nueve archivos con CRLF, y la huella salía otra).
 
@@ -27,7 +27,7 @@ Es una estimación de la gestora por el trabajo que pide cada parte, no una medi
 |---|---|---|---|---|
 | El as de guía de principio a fin, los pilotos, el paso de IA y la operación | 1 a 3 | 14 | 100 | Cerradas |
 | Los 36 nudos modelados, con el filtro 1 y en el sitio | 4 | 16 | 100 | 36 de 36 |
-| El anillo de la cabeza de turco (T8) | 4 | 2 | 75 | Programado en su rama; faltan la ficha, el filtro 1 y entrar a `main` |
+| El anillo de la cabeza de turco (T8) | 4 | 2 | 95 | El filtro 1, aprobado; falta entrar a `main` y al sitio, después de los pilotos en 4K |
 | Las fichas en Blender, el motor, el aspecto, el sonido y el visor | 5 | 14 | 100 | T14 a T18, T20, T23 y T24 |
 | El motor al atar, con el largo fijo | 5 | 6 | 100 | T21a a T21d |
 | Los tres pilotos: errores, fallas, «En la práctica», viento, lugares y color | 5 | 10 | 100 | En `main`, con las piezas y la voz, aprobadas |
@@ -53,34 +53,34 @@ T21e, el amarre flojo, «más presencia», el viento, el color y el campamento e
 | Frente | Archivo | Sesión | Lo que lo bloquea |
 |---|---|---|---|
 | El motor: la repisa, el error de la eslinga y los cuerpos | `tasks/t/t21e.md` | En `main` | Atar otra vez la mesa y la repisa; la previa |
-| El amarre flojo, y los ahorcados uno encima del otro | `tasks/t/amarre-flojo.md` | El flojo, en `main`. Los ahorcados, con el diseño aprobado (30 nov): los programa T21e | Las dos fallas del flojo, el filtro 1 de los pasos 4 a 7 y el terminado, y atar otra vez solo el amarre |
+| El amarre flojo, y los ahorcados uno encima del otro | `tasks/t/amarre-flojo.md` | Los ahorcados, programados en `claude/ahorcados` (2e88d85), con las dos fallas y el filtro 1, aprobado | Los otros amarres con el motor, el sellado, la suite y atar otra vez solo el amarre |
 | «En la práctica» con más presencia | `tasks/t/practica.md` | En `main`. Los 20 cuadros, los 3 clips y las 19 voces, aprobados | La previa |
-| El viento en el motor | `tasks/t/viento.md` | En `main`, con su sonido, y confirmado en la previa | El firme al atar (2:10 a 2:26), que se ve poco natural. La comparación con las tres librerías, sola en la máquina |
-| El color del video, el ambiente, el campamento aclarado, el pasto y la tabla | `tasks/t/librerias.md`, `tasks/t/campamento.md` | En `main`, y confirmados en las previas del as de guía y de la eslinga | El suelo, la tierra y el pasto, que se mueven en el amarre |
+| El viento en el motor | `tasks/t/viento.md` | En `main`, con su sonido, y el firme en una sola curva (la A) | Dibujar otra vez el as de guía. La comparación con las tres librerías, sola en la máquina |
+| El color del video, el ambiente, el campamento aclarado, el pasto, la tabla y el suelo | `tasks/t/librerias.md`, `tasks/t/campamento.md` | En `main`, con la tierra en pedazos y las previas a 32 muestras | Dibujar otra vez «En la práctica» de los tres, y mirar la luz en el primer cuadro |
 | El video completo: los errores con sus cuerpos | `tasks/t/t22b.md` (punto 2) | En `main` | La previa |
 | La utilería: la repisa, la mesa y el viento | `tasks/t/t22c.md` | En `main` | La previa |
 | Las mejoras aprobadas (3, 4, 5, 6, 9, 13, 15, 16, 19, 20 y 21) | `tasks/t/librerias.md` | La 19 se mide ahora; las demás, en su momento | Nada. Todo bajado. La 9, la 15 y la 16, después de los pilotos en 4K |
 | Los 36 a la vez | `tasks/t/t19.md` | — | Espera a los pilotos en 4K |
-| La cabeza de turco: el anillo (T8) | `tasks/t/t8.md` | Se programa desde el 30 nov, en su worktree | Entra a `main` después de los pilotos en 4K, con la 15 y la 16, porque mueve la huella del atado. El filtro 1 del anillo |
+| La cabeza de turco: el anillo (T8) | `tasks/t/t8.md` | Programado, con la ficha y el filtro 1 aprobado, en `claude/t8-anillo-0fda7b` | Entra a `main` después de los pilotos en 4K, con la 15 y la 16, porque mueve la huella del atado. Faltan `referencia` y la suite |
 | El libro | `tasks/t/fase-6.md` | — | Espera a la fase 5 |
 
 ## Las sesiones vivas
 
-Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la vez; la suite, el 4K y la que use las dos cosas van solas (`docs/decisiones.md`). **La cola:** en el procesador, los ahorcados (T21e). En la tarjeta, las pruebas del suelo (librerías) y después las fichas del anillo (T8) y del amarre (T21e). Después, solas: la suite con las etiquetas de color y lo que esté listo, los núcleos rápidos y la comparación de las tres librerías.
+Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la vez; la suite, el 4K y la que use las dos cosas van solas (`docs/decisiones.md`). **La cola:** en el procesador, los otros amarres con el motor y el sellado en la copia (T21e). En la tarjeta, las 13 muestras del amarre («más presencia»). Después, sola, la previa del as de guía otra vez. Después, el atado del amarre, la mesa, los 36 modelos y `referencia` (T21e), la suite, y las previas del amarre y la eslinga.
 
 | Sesión | Qué hace | Tipo | Id |
 |---|---|---|---|
-| «En la práctica» con más presencia | Entregó las tres previas, con los tiempos y `mirar.md` | Quieta | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
-| Pruebas de librerías | Prueba en la tarjeta la tierra en pedazos, desde las 20:06 (20 a 30 min) | Pesada, en la tarjeta | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
-| El viento en el motor | Programa el firme en una sola curva, la A (`claude/viento-firme-codigo`) | Liviana | local_2c11faa2-a1b5-4667-94e6-8d0828f0c815 |
-| T21e: la repisa, el error de la eslinga y los cuerpos | Programa los ahorcados uno encima del otro y mide las dos fallas. Después, los núcleos rápidos | Liviana; después, la ventana del procesador | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
-| T8: el anillo de la cabeza de turco | El anillo y sus textos, aprobados; hace el borrado y prepara la ficha con Blender y el filtro 1 | Liviana; espera la tarjeta | local_c2de7ba4-81be-4f9d-9e5c-13ca39d8efab |
+| «En la práctica» con más presencia | Dibuja las 13 muestras de las tres correcciones del amarre. Después, la previa del as de guía otra vez, sola | En la tarjeta | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
+| Pruebas de librerías | El suelo, programado (`claude/suelo`, 61043fb) | Quieta | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
+| El viento en el motor | Entregó el firme en una sola curva, la A (8c5bbbd) | Quieta | local_2c11faa2-a1b5-4667-94e6-8d0828f0c815 |
+| T21e: la repisa, el error de la eslinga y los cuerpos | Compara con el motor los otros amarres y sella en la copia | En el procesador | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
+| T8: el anillo de la cabeza de turco | El filtro 1, registrado (651581d). La rama espera a los pilotos en 4K | Quieta | local_c2de7ba4-81be-4f9d-9e5c-13ca39d8efab |
 
 La gestora: la que abrió Gabriel el 29 nov, 22:30.
 
 ## La fila de Gabriel (los primeros)
 
-1. Las dos correcciones de la eslinga, ya aprobada: el cierre del reel y la luz.
+Nada por ahora.
 
 Cuando estén: la previa de los tres pilotos y la comparación con las tres librerías. La fila entera está en `tasks/gabriel.md`.
 

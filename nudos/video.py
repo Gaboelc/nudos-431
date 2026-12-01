@@ -335,6 +335,7 @@ def practica(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = F
     no tiene «En la práctica» con la utilería (practica.PRACTICAS y utileria.LUGAR_DE): el video deja
     el hueco. Atarla toma cerca de una hora en el as de guía; con `solo_guardado`, None si no está
     guardada."""
+    from . import firme
     from . import practica as PR
     from . import prueba_falla as PF
     from . import repisa as RP
@@ -355,7 +356,7 @@ def practica(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = F
     ruta_huella = carpeta / "huella.txt"
     if not rehacer and ruta_huella.exists() and ruta_huella.read_text(encoding="utf-8").strip() == huella \
             and (carpeta / "cuadros.npz").exists():
-        return {**U.cargar_aplicacion(carpeta), "huella": huella}
+        return firme.en_una_curva({**U.cargar_aplicacion(carpeta), "huella": huella})
     if solo_guardado:
         return None
     t = time.time()
@@ -375,7 +376,7 @@ def practica(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = F
     ruta_huella.write_text(huella, encoding="utf-8")
     aviso(f"  {spec.slug}: «En la práctica» atada en {(time.time() - t) / 60:.0f} min, "
           f"{getattr(p, 'cuadros', len(p.X))} cuadros")
-    return {**U.cargar_aplicacion(carpeta), "huella": huella}
+    return firme.en_una_curva({**U.cargar_aplicacion(carpeta), "huella": huella})
 
 
 # --------------------------------------------------------------------------
@@ -1200,6 +1201,9 @@ def _reemplazar(origen: Path, destino: Path, intentos: int = 50) -> None:
 
 
 COLOR = ["-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv"]
+# El codificador toma las etiquetas de los cuadros y no las de COLOR, así que se las pone el último filtro. No cambia ningún
+# píxel, y no va en el sello de los videos: los que ya están no se vuelven a codificar.
+ETIQUETAS = "setparams=range=tv:colorspace=bt709:color_primaries=bt709:color_trc=bt709"
 
 
 def _codificar(formato: str) -> list[str]:
@@ -1260,7 +1264,7 @@ def armar(cuadros: list[Cuadro], rutas: list[Path], tits: dict, formato: str, sa
     tmp = salida.with_suffix(".tmp.mp4")
     orden = ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
              "-s", f"{ancho}x{alto}", "-r", str(F["fps"]), "-i", "-", "-an",
-             "-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p",
+             "-vf", f"scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,{ETIQUETAS}",
              *_codificar(formato), *COLOR, "-r", str(F["fps"]), "-movflags", "+faststart", str(tmp)]
     with tempfile.TemporaryDirectory(prefix="nudos-titulos-") as carpeta:
         rutas_tit = {}
@@ -1311,7 +1315,7 @@ def visor(origen: Path, salida: Path) -> float:
     TOPE_VISOR MB. Da los MB."""
     tmp = salida.with_suffix(".tmp.mp4")
     orden = ["ffmpeg", "-nostdin", "-y", "-loglevel", "error", "-i", str(origen), "-c:a", "copy",
-             "-vf", "scale=1920:1080:flags=lanczos", "-c:v", "libx264", "-preset", "slow",
+             "-vf", f"scale=1920:1080:flags=lanczos,{ETIQUETAS}", "-c:v", "libx264", "-preset", "slow",
              "-profile:v", "high", "-level", "4.2", "-crf", "20", "-maxrate", "4M", "-bufsize", "8M",
              "-g", "60", "-pix_fmt", "yuv420p", *COLOR, "-movflags", "+faststart", str(tmp)]
     subprocess.run(orden, check=True)

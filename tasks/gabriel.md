@@ -4,17 +4,15 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-1. **Las dos correcciones de la eslinga,** que ya está aprobada: en el cierre del reel la eslinga queda detrás de la tabla, y en «Una sola eslinga» (1:52 a 2:04) la mancha de luz no alcanza la tabla de 1 m. ¿Se corrigen antes del 4K?
-   - Recomendación: sí. Son de la cámara y de la luz, no mueven la cuerda ni vuelven a atar, y el 4K se dibuja una sola vez. No hay decisión tuya sobre estas dos.
-   - Destraba: el 4K de la eslinga.
+Nada por ahora.
 
-Aparte, la previa del amarre espera a los ahorcados, uno encima del otro, y a que el suelo, la tierra removida y el pasto no se muevan ni parpadeen; con ella, el contraluz de la seguridad y el cierre, el título que tapa el amarre en el reel y la tarjeta «Correcto» del amarre flojo.
+Aparte, la previa del amarre espera a los ahorcados, uno encima del otro, y a que el suelo, la tierra removida y el pasto no se muevan ni parpadeen.
 
 ## Cuando estén
 
 - La comparación del viento con libuipc, Newton y OpenSimplex (`tasks/t/viento.md`).
 - Probar con cuerda las once frases por confirmar de las tres tandas: la vuelta de cornamusa, el adujado, el puño de mono, la cabeza de turco, el simple, el ocho, el ocho doble, el as de guía español, el arnés de hombre, el rizo y la presilla de alondra (`tasks/t/practica.md`). No detienen nada todavía.
-- El filtro 1 del amarre cuadrado con los ahorcados uno encima del otro (los pasos 4 a 7 y el terminado), y su locución del paso 5.
+- Las muestras de las tres correcciones del amarre (el contraluz, el título del reel y la tarjeta «Correcto»).
 - La previa del amarre otra vez, y el fragmento del as de guía (2:10 a 2:26) con el firme corregido. La de la eslinga, aprobada el 30 nov. Después, los tres en 4K y en vertical.
 
 ## Puede esperar

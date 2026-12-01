@@ -362,6 +362,63 @@ def test_en_el_cierre_el_nudo_no_se_mueve_del_cuadro_mientras_la_camara_gira_y_s
 
 
 # --------------------------------------------------------------------------
+# El cierre del reel (la eslinga de andamio, Gabriel 30 nov)
+# --------------------------------------------------------------------------
+def _eslinga_en_su_tabla():
+    """Lo que ocupa la eslinga terminada en la ficha: tres pasadas a lo ancho de la tabla, cerca de su punta (x = 0),
+    con el firme y el chicote a los lados. La tabla sigue hacia −x."""
+    y = np.linspace(-13.6, 16.2, 40)
+    return np.vstack([np.column_stack([np.full_like(y, x), y, np.where(np.abs(y) < 6, 4.5, 0.5)]) for x in (-9.2, -6.0, -3.5)])
+
+
+def _toma_vertical(nudo):
+    from nudos.video import toma
+    return lambda az, area: toma(MO._con_minimo(nudo, 5.0), MO.POLAR_APERTURA, az, 9 / 16, area, 30.0)
+
+
+def test_el_cierre_del_reel_mira_la_eslinga_por_la_punta_de_la_tabla():
+    """Desde el otro lado la tapaba la tabla, que sale 21 d hacia la cámara, y la dirección del visor."""
+    from nudos.spec import cargar
+    spec, nudo = cargar("eslinga-de-andamio"), _eslinga_en_su_tabla()
+    toma = _toma_vertical(nudo)
+    for az0 in np.radians([-64.0, -120.0, -86.0, 94.0, 60.0, 130.0]):
+        c = MO._toma_cierre_vertical(spec, toma, az0, nudo)
+        assert not MO._tabla_delante(spec, c, nudo) and c["pos"][0] > 0.0
+        if math.sin(az0) > 0:                  # ya la veía por la punta: queda la de siempre
+            assert np.allclose(c["pos"], MO._toma_mas_cerca(lambda az: toma(az, MO.AREA_CIERRE_VERTICAL), az0)["pos"])
+            continue
+        x = np.array([MO._proyectar(c, p, (1080, 1920)) for p in nudo]) / [1080, 1920]
+        # Entera en el cuadro, debajo de la dirección (que con el nombre en dos renglones llega al 51,4 %) y encima
+        # de los subtítulos (65 %); y del tamaño de antes.
+        assert x[:, 0].min() > 0.08 and x[:, 0].max() < 0.92 and 0.52 < x[:, 1].min() and x[:, 1].max() < 0.645
+        assert np.ptp(x[:, 0]) > 0.7
+
+
+def test_la_tabla_queda_delante_solo_desde_el_lado_en_que_sigue():
+    from types import SimpleNamespace as S
+    nudo = _eslinga_en_su_tabla()
+    tabla = S(anfitrion=S(tipo="tablon", largo=30.0))
+    desde = lambda x: {"pos": np.array([x, 5.0, 40.0])}   # noqa: E731
+    assert MO._tabla_delante(tabla, desde(-100.0), nudo) and not MO._tabla_delante(tabla, desde(100.0), nudo)
+    # Con el nudo más cerca de la otra punta, al revés.
+    otra = nudo - [20.0, 0.0, 0.0]
+    assert MO._tabla_delante(tabla, desde(100.0), otra) and not MO._tabla_delante(tabla, desde(-100.0), otra)
+    # Sin anfitrión, o con los palos del amarre, nunca.
+    for a in (None, S(tipo="cruz", largo=30.0), S(tipo="poste", largo=30.0)):
+        assert not any(MO._tabla_delante(S(anfitrion=a), desde(x), nudo) for x in (-100.0, 100.0))
+
+
+@pytest.mark.parametrize("slug", ["as-de-guia", "amarre-cuadrado", "ballestrinque", "eslinga-de-barril"])
+def test_el_cierre_del_reel_de_los_demas_no_cambia(slug):
+    from nudos.spec import cargar
+    nudo = _eslinga_en_su_tabla()
+    toma = _toma_vertical(nudo)
+    for az0 in (-1.1, 0.3, 2.0):
+        c = MO._toma_cierre_vertical(cargar(slug), toma, az0, nudo)
+        assert np.array_equal(c["pos"], MO._toma_mas_cerca(lambda az: toma(az, MO.AREA_CIERRE_VERTICAL), az0)["pos"])
+
+
+# --------------------------------------------------------------------------
 # El error con imagen (T22b, segunda parte)
 # --------------------------------------------------------------------------
 _VOZ_ERROR = ("El error más común está en el segundo paso: la gaza al revés. Con la gaza al revés, el "

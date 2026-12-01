@@ -582,10 +582,12 @@ def metas(e: EnTiempo, camaras: dict, taus: np.ndarray, fps: float, asp: float) 
 
 
 def cuerda_de(ap: dict, k: int) -> np.ndarray:
-    """La cuerda de un cuadro de la escena: la del motor, en el mundo, o, en la mesa y la repisa, la de su
-    primera junta, en el marco de la ficha."""
+    """La cuerda de un cuadro de la escena, como se oye: la del motor, en el mundo, o, en la mesa y la repisa, la de
+    su primera junta, en el marco de la ficha. La que se dibuja puede ser otra: el firme en una sola curva
+    (nudos/firme.py)."""
+    from . import firme
     if not ap.get("juntas"):
-        return np.asarray(ap["X"][k], float)
+        return firme.del_motor(ap, k)
     return np.asarray(ap["X"][max(int(ap["juntas"][0]["atado"][k]), 0)], float)
 
 
@@ -603,6 +605,7 @@ def para_oir(ap: dict, k: int, camara: dict) -> tuple[np.ndarray, dict]:
 
 def cuadros(e: EnTiempo, a: int, b: int, fps: int, hp: Horario, ap: dict, spec, asp: float, area=None) -> list:
     """Los cuadros de un plano, con su cámara y, en `practica`, el cuadro de la escena que muestra."""
+    from . import firme
     from . import utileria as U
     from .video import Cuadro
     camaras = tomas(U.lugar(U.LUGAR_DE[spec.slug]), ap, asp, area)
@@ -618,6 +621,6 @@ def cuadros(e: EnTiempo, a: int, b: int, fps: int, hp: Horario, ap: dict, spec, 
     nombres = [n for _, n in e.camara] or [next(iter(camaras))]
     foco = np.asarray(camaras[nombres[0]]["target"], float)
     for c, cam in zip(lista, cams):
-        c.camara = cam
+        c.camara = firme.marcar(ap, c.practica, cam)
         c.foco = foco
     return lista

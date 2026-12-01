@@ -16,6 +16,7 @@ import numpy as np
 import pytest
 
 from nudos import RAIZ, armado as A, utileria as U, video as V
+from nudos.aspecto import AJUSTES_MOTOR, MOTOR_VIDEO
 from nudos.blender import BlenderError
 from test_utileria import _repisa
 from test_utileria_viento import DESDE, FIN, VIENTO, _ap, comedor  # noqa: F401 (el fixture)
@@ -188,7 +189,9 @@ def test_la_practica_se_prepara_mientras_se_dibuja_y_da_los_mismos_cuadros(pract
     A._dibujar_practica(modelo, mo, rr, set(rr), lambda *_: None)
     assert vistos == list(range(n)) and all(r.read_bytes() for r in rr)
     (b,) = todos.abiertos
-    assert (b.lote["ancho"], b.lote["alto"]) == V.FORMATOS["previa"]["tam"] and b.lote["ajustes"]["muestras"] == 16
+    assert (b.lote["ancho"], b.lote["alto"]) == V.FORMATOS["previa"]["tam"]
+    # Las muestras del 4K, también en la previa.
+    assert b.lote["motor"] == "BLENDER_EEVEE" and b.lote["ajustes"] == {**AJUSTES_MOTOR["BLENDER_EEVEE"], "muestras": 32}
     # Al terminar no queda nada preparado, ni un cuadro con otro nombre.
     assert not (V.carpeta_cuadros("eslinga-de-andamio") / "practica-previa").exists()
     assert sorted(p.name for p in (tmp_path / "sale").iterdir()) == [r.name for r in rr]
@@ -543,7 +546,7 @@ def test_el_video_es_el_mismo_que_uniendo_los_tramos(video, tmp_path):
                     str(tmp_path / "antes.mp4")], check=True)
     x = tmp_path / "sale" / "x.mp4"
     assert codigo(x) == codigo(tmp_path / "antes.mp4") and V.cuadros_del_video(x) == video.n
-    for campo in ("color_range", "color_space", "color_transfer", "color_primaries", "pix_fmt", "r_frame_rate", "time_base"):
+    for campo in ("color_range", "color_space", "pix_fmt", "r_frame_rate", "time_base"):
         pide = lambda f: subprocess.run(["ffprobe", "-v", "error", "-show_entries", f"stream={campo}", str(f)],   # noqa: E731
                                         capture_output=True, text=True).stdout
         assert pide(x) == pide(tmp_path / "antes.mp4"), campo
@@ -702,6 +705,97 @@ def test_si_falla_edge_o_x264_se_sabe(video, monkeypatch, que):
     with pytest.raises(A.ArmadoError, match="sin Edge" if que == "tarjetas" else "ffmpeg"):
         video.armar()
     assert not (video.base / "sale" / "x.mp4").exists() and not (video.base / "sale" / "x.tmp.mp4").exists()
+
+
+# --------------------------------------------------------------------------
+# Las etiquetas de color: bt709 en los tres campos, en todo lo que se codifica
+# --------------------------------------------------------------------------
+BT709 = {"color_range": "tv", "color_space": "bt709", "color_transfer": "bt709", "color_primaries": "bt709"}
+
+
+def ffmpeg(*a) -> str:
+    import subprocess
+    return subprocess.run(["ffmpeg", "-nostdin", "-y", "-loglevel", "error", *map(str, a)], capture_output=True, text=True, check=True).stdout
+
+
+def etiquetas(f: Path) -> dict:
+    import subprocess
+    r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=" + ",".join(BT709), "-of", "json",
+                        str(f)], capture_output=True, text=True, check=True)
+    return json.loads(r.stdout)["streams"][0]
+
+
+def pixeles(f: Path) -> list:
+    return [x for x in ffmpeg("-i", f, "-map", "0:v", "-f", "framemd5", "-").splitlines() if x[:1].isdigit()]
+
+
+def sin_etiquetas(f: Path, *codec) -> Path:
+    """Un video como los que ya estaban hechos: con la matriz y el rango, sin la curva ni los primarios."""
+    ffmpeg("-f", "lavfi", "-i", "testsrc=s=64x36:r=30:d=0.5", "-f", "lavfi", "-i", "anoisesrc=d=0.5:r=48000", *codec, "-vf",
+           "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p", f)
+    assert etiquetas(f) == {"color_range": "tv", "color_space": "bt709"}
+    return f
+
+
+@con_ffmpeg
+def test_los_intermedios_llevan_las_etiquetas(video):
+    video.armar("previa")
+    tramos = sorted((video.base / "c" / "v").glob("t*.mkv"))
+    assert len(tramos) == 4 and all(etiquetas(t) == BT709 for t in tramos)
+
+
+@con_ffmpeg
+@pytest.mark.parametrize("formato", sorted(V.FORMATOS))
+def test_cada_video_lleva_las_etiquetas_tambien_con_intermedios_de_antes(tmp_path, formato):
+    """Los que ya estaban en el disco no las traen, y no se rehacen: las pone el codificador. La pista se pega sin perderlas."""
+    from nudos import audio
+    tramos = [sin_etiquetas(tmp_path / f"t{k}.mkv", "-c:v", "ffv1", "-an") for k in range(2)]
+    x = tmp_path / "x.mp4"
+    assert A._codificar_video(tramos, formato, (64, 36), 30, x, lambda: False)
+    assert etiquetas(x) == BT709 and b"colrnclx" + bytes([0, 1, 0, 1, 0, 1, 0]) in x.read_bytes()
+    audio.pegar(x, np.zeros((audio.SR, 2)))
+    assert etiquetas(x) == BT709
+
+
+@con_ffmpeg
+def test_la_copia_del_visor_lleva_las_etiquetas(tmp_path):
+    """La de ahora y la de T18, también desde un 4K que no las trae."""
+    origen = sin_etiquetas(tmp_path / "4k.mp4", "-c:v", "libx264", "-c:a", "aac")
+    A.visor(origen, tmp_path / "visor.mp4", 0.0, 0.5, tope=2.0)
+    V.visor(origen, tmp_path / "visor-t18.mp4")
+    assert etiquetas(tmp_path / "visor.mp4") == etiquetas(tmp_path / "visor-t18.mp4") == BT709
+
+
+@con_ffmpeg
+def test_los_videos_de_pasos_llevan_las_etiquetas(tmp_path, monkeypatch):
+    from PIL import Image
+    monkeypatch.setenv("NUDOS_PROCESOS", "1")
+    monkeypatch.setitem(V.FORMATOS, "previa", {**V.FORMATOS["previa"], "tam": (64, 36)})
+    Image.new("RGB", (64, 36), (90, 60, 30)).save(tmp_path / "r.png")
+    V.armar([V.Cuadro(np.zeros((4, 3)), 1, "pausa", None)] * 3, [tmp_path / "r.png"] * 3, {}, "previa", tmp_path / "x.mp4")
+    assert etiquetas(tmp_path / "x.mp4") == BT709
+
+
+@con_ffmpeg
+def test_las_etiquetas_no_cambian_un_pixel(tmp_path, monkeypatch):
+    """Con ellas y sin ellas, los mismos cuadros: en el intermedio y en el video."""
+    crudo = tmp_path / "a.rgb"
+    crudo.write_bytes(np.random.default_rng(4).integers(0, 255, (9, 36, 64, 3), np.uint8).tobytes())
+    entra = ["-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "64x36", "-r", "30", "-i", crudo]
+    vf = "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p"
+    ffmpeg(*entra, "-vf", vf, "-c:v", "ffv1", tmp_path / "sin.mkv")
+    ffmpeg(*entra, "-vf", f"{vf},{V.ETIQUETAS}", "-c:v", "ffv1", tmp_path / "con.mkv")
+    assert len(pixeles(tmp_path / "con.mkv")) == 9 and pixeles(tmp_path / "con.mkv") == pixeles(tmp_path / "sin.mkv")
+    A._codificar_video([tmp_path / "con.mkv"], "previa", (64, 36), 30, tmp_path / "con.mp4", lambda: False)
+    monkeypatch.setattr(V, "ETIQUETAS", "null")
+    A._codificar_video([tmp_path / "sin.mkv"], "previa", (64, 36), 30, tmp_path / "sin.mp4", lambda: False)
+    assert etiquetas(tmp_path / "sin.mp4") != BT709 and pixeles(tmp_path / "con.mp4") == pixeles(tmp_path / "sin.mp4")
+
+
+def test_las_etiquetas_no_mueven_el_sello_de_ningun_video():
+    """COLOR está en el sello de cada mp4 y en la firma de los de T18: si cambia, se vuelven a codificar los que ya están."""
+    assert V.COLOR == ["-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv"]
+    assert A.ARMADO == "1" and V.ARMADO == "2"
 
 
 def test_las_tarjetas_guardadas(tmp_path):
