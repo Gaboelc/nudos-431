@@ -114,7 +114,7 @@ AREA_CIERRE = (0.30, 0.70, 0.92, 0.95)
 AREA_CIERRE_VERTICAL = (0.08, 0.47, 0.92, 0.63)
 AREA_CIERRE_TABLA = (0.08, 0.50, 0.92, 0.66)   # la de la eslinga: su nombre va en dos renglones y la dirección llega al 51 %
 AREA_APERTURA_AMARRE = (0.05, 0.30, 0.95, 0.64)   # en el reel: su nombre va en dos renglones y llega al 28,6 % del alto
-SOL_DE_LADO = math.radians(67)   # cuánto se aparta el sol de la cámara en la seguridad y el cierre de un amarre
+SOL_AMARRE = math.radians(37)   # lo que se aparta el sol de la cámara en la seguridad y el cierre de un amarre: casi de frente
 GIRO_CIERRE = 0.1       # rad que gira la cámara alrededor del nudo en el cierre
 TASA_CIERRE = 0.04      # por segundo, en el logaritmo de la distancia: el alejamiento del cierre
 TASA_FINAL = 0.03       # y el de la pantalla final, quieta, hecho en la composición
@@ -381,10 +381,11 @@ def _voltear(X: np.ndarray, centro: np.ndarray, u: float, alto: float) -> np.nda
 def _toma_mas_cerca(toma_en, az0: float, pasos: int = 4, sol: float | None = None) -> dict:
     """De las tomas cada 22,5° alrededor de az0 (hasta 90° a cada lado), la más cercana: la que ve
     el nudo más grande en su área. En la franja baja del cierre, visto de punta, el nudo se veía
-    diminuto (28 nov). Con `sol` (su azimut), de las que no lo tienen más atrás que de lado, si hay alguna."""
-    azs = [az0 + k * math.pi / 8 for k in range(-pasos, pasos + 1)]
+    diminuto (28 nov). Con `sol` (su azimut), de las de toda la vuelta que lo tienen casi de frente (a SOL_AMARRE, con
+    media toma de más): a 90° de cada lado no siempre hay una."""
+    azs = [az0 + k * math.pi / 8 for k in (range(-pasos, pasos + 1) if sol is None else range(16))]
     if sol is not None:
-        azs = [az for az in azs if abs(math.remainder(sol - az, 2 * math.pi)) < SOL_DE_LADO + math.pi / 16] or azs
+        azs = [az for az in azs if abs(math.remainder(sol - az, 2 * math.pi)) < SOL_AMARRE + math.pi / 16]
     return min([toma_en(az) for az in azs], key=lambda c: K.angulos(c)[0])
 
 
@@ -395,7 +396,7 @@ def _amarre(spec) -> bool:
 
 def _sol(spec, az_base: float) -> float | None:
     """El azimut del sol del campamento en el video, si hay que mirar el nudo del lado del sol: en los amarres, que
-    son altos y a contraluz se veían casi negros (Gabriel, 30 nov). El sol va atrás a la izquierda de la primera
+    son altos y a contraluz se veían casi negros (Gabriel, 30 nov: «B, casi de frente»). El sol va atrás a la izquierda de la primera
     cámara de la apertura (`aspecto.SOL_CAMPAMENTO`)."""
     from .aspecto import SOL_CAMPAMENTO
     return az_base - GIRO_APERTURA / 2 + math.radians(SOL_CAMPAMENTO) if _amarre(spec) else None
@@ -1098,7 +1099,7 @@ def _quieto(clave, modelo, P, X_f, vis_f, nudo_f, centro_f, camaras_de, n, fps, 
     if clave == "seguridad" or clave == "aplicacion":
         lejos = 2.1 if clave == "seguridad" else 1.5
         sol = _sol(modelo.spec, az_base) if clave == "seguridad" else None
-        az0 = az_base + (0.9 if clave == "seguridad" else -0.6) if sol is None else sol + SOL_DE_LADO
+        az0 = az_base + (0.9 if clave == "seguridad" else -0.6) if sol is None else sol + SOL_AMARRE
         c0 = toma_nudo(X_f, POLAR_APERTURA, az0, area, 6.0, nudo_f)
         b, dd, po, az = _componentes(c0)
         cam = {**c0, "pos": b + dd * lejos * K.direccion(po, az)}
