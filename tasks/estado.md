@@ -6,7 +6,7 @@ Al 1 dic de 2026, 15:35. Lo edita solo la gestora, y al cerrar lo pone al día, 
 
 - **`main`:** d2b9a70 (1 dic, 2:43): los ahorcados del amarre cuadrado, uno encima del otro, y las correcciones del amarre (el contraluz, el título y el cierre del reel, y la tarjeta «Correcto»), sobre f13d359. La suite, sola en la máquina: 1734 pasan en 6 min 39 s. Con `referencia` y `comparar`, 35 nudos iguales y solo cambia el amarre cuadrado. La huella del atado pasó de c5136b35a48689c9 a 5b988b600b8b2c9c, la misma en A:.
 - **El sitio:** publicado desde b42d621 (`gh-pages` bfcf3d3, 30 nov, 8:41), con los 36 nudos; las 36 direcciones responden. Solo cambió el visor (`recursos/escena.js`, el palo girado): el sitio no lleva el error ni los textos de la ficha, así que los cambios de las cinco fichas no se ven en línea. Esas fichas son PDF y salen al imprimir la edición.
-- **Las piezas:** el atado y los errores de los tres y el toldo con viento están en `D:\nudos\cuadros`; lo de antes quedó al lado con `-hasta-30nov`. La huella del atado, c5136b35a48689c9, también en A: (tenía nueve archivos con CRLF, y la huella salía otra).
+- **Las piezas:** el atado y los errores de los tres y el toldo con viento están en `D:\nudos\cuadros`; lo de antes quedó al lado con `-hasta-30nov`. La huella del atado, 5b988b600b8b2c9c (calculada en A: el 1 dic).
 
 ## Las fases
 
@@ -68,7 +68,7 @@ T21e, el amarre flojo, «más presencia», el viento, el color y el campamento e
 
 ## Las sesiones vivas
 
-Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la vez; la suite, el 4K y la que use las dos cosas van solas (`docs/decisiones.md`). **La cola:** en la tarjeta, el clip del árbol y el poste en gris. Después, con la máquina sola, la suite de `claude/amarre-cuatro` con la luz C, y a `main`. El 4K de los pilotos espera las escenas en el código. Los programas de Gabriel van primero.
+Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la vez; la suite, el 4K y la que use las dos cosas van solas (`docs/decisiones.md`). **La cola:** en la tarjeta, el clip del árbol y el poste en gris. Después, con la máquina sola, la suite de `claude/amarre-cuatro` con la luz C, y a `main`. Después, medir los núcleos rápidos en el motor («Sí, se miden», 30 nov; T21e, unas 2 h, sola). El 4K de los pilotos espera las escenas en el código. Los programas de Gabriel van primero.
 
 | Sesión | Qué hace | Tipo | Id |
 |---|---|---|---|
