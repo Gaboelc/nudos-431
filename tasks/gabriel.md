@@ -4,11 +4,19 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-Nada por ahora.
+1. **Las cuatro correcciones del amarre,** en `D:\nudos\previas\amarre-cuatro` (hojas y clips). ¿Se quedan?
+   - Recomendación: sí, las cuatro. Los tres ahorcados se cuentan, la marca cae en las vueltas, la cámara del paso 4 gira 4 °/s (antes, 26 y 34) y el subtítulo ya no pasa por el amarre.
+   - El costo, en el paso 4: la punta queda tapada el 58 % del tiempo (antes, 28). Recomendación: dejarla fija; el ahorcado se sigue mejor por los dos lados, y es la más quieta («la cámara, más quieta y sin paradas en seco», 28 nov).
+   - El cierre del reel del amarre diagonal cambia igual, porque comparte la regla (`hoja-4-diagonal.jpg`).
+   - Destraba: la suite y entrar a `main`.
+2. **La luz de la eslinga** (`hoja-5-luz-salidas.jpg`): con la misma luz, el corte a «Una sola eslinga» salta más que antes, porque ahí la cámara está lejos y se ve el borde de la mancha.
+   - Recomendación: la C, las tres con la mancha más abierta; casi no salta. Cambia «Una sola eslinga», que aprobaste el 30 nov y el 1 dic.
+   - La B deja «Una sola eslinga» como está y salta menos que la rama.
+   - Destraba: los tres planos en el 4K.
+
 
 ## Cuando estén
 
-- Los cuadros y los clips de las cuatro correcciones del amarre, y los dos cuadros de la luz de la eslinga.
 - La comparación del viento con libuipc, Newton y OpenSimplex (`tasks/t/viento.md`).
 - Probar con cuerda las once frases por confirmar de las tres tandas: la vuelta de cornamusa, el adujado, el puño de mono, la cabeza de turco, el simple, el ocho, el ocho doble, el as de guía español, el arnés de hombre, el rizo y la presilla de alondra (`tasks/t/practica.md`). No detienen nada todavía.
 - Los seis cuadros y los tres clips de las escenas. Después, los tres pilotos en 4K y en vertical.

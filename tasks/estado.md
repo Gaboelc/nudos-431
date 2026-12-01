@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 1 dic de 2026, 6:14. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 1 dic de 2026, 6:33. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Todo lo de los pilotos está en `main` desde el 30 nov: los errores y sus fallas, «En la práctica» con más presencia, el viento y su sonido, la cocina, el color, la luz y el pasto. Las piezas del motor, la voz y la previa de los tres están completas y aprobadas (1 dic); faltan las escenas más reales y el 4K.
 
@@ -54,7 +54,7 @@ T21e, el amarre flojo, «más presencia», el viento, el color y el campamento e
 | Frente | Archivo | Sesión | Lo que lo bloquea |
 |---|---|---|---|
 | El motor: la repisa, el error de la eslinga y los cuerpos | `tasks/t/t21e.md` | En `main`, con la mesa y la repisa atadas. La previa, aprobada (1 dic) | El 4K |
-| El amarre flojo, y los ahorcados uno encima del otro | `tasks/t/amarre-flojo.md` | En `main` (d2b9a70). La previa, aprobada (1 dic) | Las cuatro correcciones, en `claude/amarre-cuatro` |
+| El amarre flojo, y los ahorcados uno encima del otro | `tasks/t/amarre-flojo.md` | En `main` (d2b9a70). La previa, aprobada (1 dic). Las cuatro correcciones, dibujadas, en `claude/amarre-cuatro` (a9d4b65) | Que Gabriel las vea; después, la suite |
 | «En la práctica» con más presencia | `tasks/t/practica.md` | En `main`. La previa de los tres, aprobada (1 dic) | Las escenas y el 4K |
 | El viento en el motor | `tasks/t/viento.md` | En `main`, con su sonido y el firme en una sola curva (la A), aprobado en el as de guía | La comparación con las tres librerías, sola en la máquina |
 | El color del video, el ambiente, el campamento aclarado, el pasto, la tabla y el suelo | `tasks/t/librerias.md`, `tasks/t/campamento.md` | En `main`, con la tierra en pedazos y las previas a 32 muestras. «En la práctica» de los tres, aprobada | Las escenas |
@@ -68,12 +68,12 @@ T21e, el amarre flojo, «más presencia», el viento, el color y el campamento e
 
 ## Las sesiones vivas
 
-Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la vez; la suite, el 4K y la que use las dos cosas van solas (`docs/decisiones.md`). **La cola:** los cuadros y clips de las cuatro correcciones del amarre y de la luz de la eslinga, cuando esté el código. Después, los seis cuadros y los clips de las escenas. El 4K de los pilotos espera las escenas. Los programas de Gabriel van primero.
+Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la vez; la suite, el 4K y la que use las dos cosas van solas (`docs/decisiones.md`). **La cola:** los seis cuadros y los tres clips de las escenas (40 min de tarjeta, calculado). Después, la suite de `claude/amarre-cuatro`, sola, cuando Gabriel lo apruebe. El 4K de los pilotos espera las escenas. Los programas de Gabriel van primero.
 
 | Sesión | Qué hace | Tipo | Id |
 |---|---|---|---|
-| «En la práctica» con más presencia | Las cuatro correcciones del amarre y la luz de la falla y «Bien» de la eslinga, en `claude/amarre-cuatro` | El código, ya; la tarjeta, después de las escenas | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
-| Pruebas de librerías | Prepara los seis cuadros y los clips de las escenas (87d8b38) | Un proceso (lotes2 y mega2), sin tarjeta | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
+| «En la práctica» con más presencia | Entregó las muestras de las cuatro correcciones y de la luz, en `claude/amarre-cuatro` (a9d4b65) | Quieta | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
+| Pruebas de librerías | Los seis cuadros y los tres clips de las escenas, con la A y los palos de Megascans | La tarjeta (desde las 6:32) | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
 | El viento en el motor | Entregó el firme en una sola curva, la A (8c5bbbd) | Quieta | local_2c11faa2-a1b5-4667-94e6-8d0828f0c815 |
 | T21e: la repisa, el error de la eslinga y los cuerpos | Los ahorcados, en `main`, sellados y con las piezas puestas | Quieta | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
 | T8: el anillo de la cabeza de turco | El filtro 1, registrado (651581d). La rama espera a los pilotos en 4K | Quieta | local_c2de7ba4-81be-4f9d-9e5c-13ca39d8efab |
@@ -82,7 +82,8 @@ La gestora: la que abrió Gabriel el 29 nov, 22:30.
 
 ## La fila de Gabriel (los primeros)
 
-Nada por ahora.
+1. Las cuatro correcciones del amarre, vistas en hojas y clips: ¿se quedan?
+2. La luz de la eslinga: ¿la C?
 
 Cuando estén: la previa de los tres pilotos y la comparación con las tres librerías. La fila entera está en `tasks/gabriel.md`.
 
