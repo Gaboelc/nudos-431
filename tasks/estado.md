@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 1 dic de 2026, 6:08. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 1 dic de 2026, 6:14. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Todo lo de los pilotos está en `main` desde el 30 nov: los errores y sus fallas, «En la práctica» con más presencia, el viento y su sonido, la cocina, el color, la luz y el pasto. Las piezas del motor, la voz y la previa de los tres están completas y aprobadas (1 dic); faltan las escenas más reales y el 4K.
 
@@ -58,7 +58,7 @@ T21e, el amarre flojo, «más presencia», el viento, el color y el campamento e
 | «En la práctica» con más presencia | `tasks/t/practica.md` | En `main`. La previa de los tres, aprobada (1 dic) | Las escenas y el 4K |
 | El viento en el motor | `tasks/t/viento.md` | En `main`, con su sonido y el firme en una sola curva (la A), aprobado en el as de guía | La comparación con las tres librerías, sola en la máquina |
 | El color del video, el ambiente, el campamento aclarado, el pasto, la tabla y el suelo | `tasks/t/librerias.md`, `tasks/t/campamento.md` | En `main`, con la tierra en pedazos y las previas a 32 muestras. «En la práctica» de los tres, aprobada | Las escenas |
-| Las escenas del campamento, más reales | `tasks/t/escenas.md` | Elegida la A con los palos de Megascans (1 dic), con la licencia de Fab leída. Los demás cuadros y los clips, escritos (87d8b38) | Cuatro detalles de Gabriel y la tarjeta |
+| Las escenas del campamento, más reales | `tasks/t/escenas.md` | Elegida la A con los palos de Megascans, con sus cuatro detalles (1 dic) y la licencia de Fab leída. Suma unos 30 min de 4K por nudo (calculado), con un solo Blender; al entrar al código hay que corregir `MEMORIA`, en `nudos/armado.py` | La tarjeta para los seis cuadros y los tres clips |
 | El video completo: los errores con sus cuerpos | `tasks/t/t22b.md` (punto 2) | En `main`. La previa, aprobada (1 dic) | El 4K |
 | La utilería: la repisa, la mesa y el viento | `tasks/t/t22c.md` | En `main`. La previa, aprobada (1 dic) | Las escenas |
 | Las mejoras aprobadas (3, 4, 5, 6, 9, 13, 15, 16, 19, 20 y 21) | `tasks/t/librerias.md` | La 19 se mide ahora; las demás, en su momento | Nada. Todo bajado. La 9, la 15 y la 16, después de los pilotos en 4K |
@@ -82,7 +82,7 @@ La gestora: la que abrió Gabriel el 29 nov, 22:30.
 
 ## La fila de Gabriel (los primeros)
 
-1. Lo que reabre la A con los palos de Megascans: la grieta, la punta, el poste con su pie y el óvalo debajo del nudo.
+Nada por ahora.
 
 Cuando estén: la previa de los tres pilotos y la comparación con las tres librerías. La fila entera está en `tasks/gabriel.md`.
 

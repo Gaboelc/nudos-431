@@ -4,12 +4,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-1. **Lo que reabre la A con los palos de Megascans** (`D:\nudos\escenas\ver\escenas-reabre.jpg`), antes de dibujar los seis cuadros y los clips:
-   - a) La grieta negra de los palos. Recomendación: volteada o rellena, que no se vea en ningún plano; tu texto de seguridad del amarre dice «Que no estén podridos ni rajados».
-   - b) La punta aserrada, amarillenta. Recomendación: en el gris de los costados, por tu «ningún café» (28 nov).
-   - c) La corteza del poste y su pie, sin la tierra removida (las dejaste afuera el 30 nov). Recomendación: que queden en los seis cuadros y decides ahí; el poste de hoy se ve pintado al lado del tronco nuevo.
-   - d) El óvalo plano debajo del nudo. Recomendación: que propongan hojas y tierra a ras, sin tapar la cuerda. No hay una decisión sobre esto.
-   - Destraba: los seis cuadros y los tres clips (unos 40 min de tarjeta, calculado).
+Nada por ahora.
 
 ## Cuando estén
 
