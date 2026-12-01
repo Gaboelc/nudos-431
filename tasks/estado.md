@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 30 nov de 2026, 17:58. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 30 nov de 2026, 18:00. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Todo lo de los pilotos está en `main` desde el 30 nov: los errores y sus fallas, «En la práctica» con más presencia, el viento y su sonido, la cocina, el color, la luz y el pasto. Las piezas del motor y la voz están completas; falta la previa de los tres.
 
@@ -15,7 +15,7 @@ Al 30 nov de 2026, 17:58. Lo edita solo la gestora, y al cerrar lo pone al día,
 | 1 | El as de guía de principio a fin | Cerrada |
 | 2 | Un piloto por tipo de nudo | Cerrada (T8 sigue abierta) |
 | 3 | El paso de IA y la operación | Cerrada |
-| 4 | Los 30 nudos restantes | Los 36 en el sitio; falta el anillo de la cabeza de turco (T8, para el final) |
+| 4 | Los 30 nudos restantes | Los 36 en el sitio; falta el anillo de la cabeza de turco (T8, en marcha) y decidir el filtro 2 |
 | 5 | Blender, el motor de física y los videos | En curso |
 | 6 | El libro y la primera edición | Espera a la fase 5 |
 
@@ -62,7 +62,7 @@ T21e, el amarre flojo, «más presencia», el viento, el color y el campamento e
 | La utilería: la repisa, la mesa y el viento | `tasks/t/t22c.md` | En `main` | La previa |
 | Las mejoras aprobadas (3, 4, 5, 6, 9, 13, 15, 16, 19, 20 y 21) | `tasks/t/librerias.md` | La 19 se mide ahora; las demás, en su momento | Nada. Todo bajado. La 9, la 15 y la 16, después de los pilotos en 4K |
 | Los 36 a la vez | `tasks/t/t19.md` | — | Espera a los pilotos en 4K |
-| La cabeza de turco | `tasks/t/t8.md` | — | Gabriel la deja para el final |
+| La cabeza de turco: el anillo (T8) | `tasks/t/t8.md` | Se programa desde el 30 nov, en su worktree | Entra a `main` después de los pilotos en 4K, con la 15 y la 16, porque mueve la huella del atado. El filtro 1 del anillo |
 | El libro | `tasks/t/fase-6.md` | — | Espera a la fase 5 |
 
 ## Las sesiones vivas
@@ -75,12 +75,13 @@ Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la v
 | Pruebas de librerías | Entregó las etiquetas de color (`claude/etiquetas-color`, b3cccec); entran con una suite, después de la previa | Quieta | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
 | El viento en el motor | Diseña cómo se ve natural el firme al atar en «En la práctica» del as de guía (lo señaló Gabriel en la previa) | Liviana | local_2c11faa2-a1b5-4667-94e6-8d0828f0c815 |
 | T21e: la repisa, el error de la eslinga y los cuerpos | Los guiones de los núcleos rápidos están listos; se corren después de la previa (unas 2 h, en partes) | Quieta | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
+| T8: el anillo de la cabeza de turco | Lee el diseño y prepara el del código | Liviana | local_c2de7ba4-81be-4f9d-9e5c-13ca39d8efab |
 
 La gestora: la que abrió Gabriel el 29 nov, 22:30.
 
 ## La fila de Gabriel (los primeros)
 
-Nada por ahora.
+1. El filtro 2, para cerrar la fase 4: ¿pasa a la fase 6, uno por tipo, o los 35 ahora?
 
 Cuando estén: la previa de los tres pilotos y la comparación con las tres librerías. La fila entera está en `tasks/gabriel.md`.
 

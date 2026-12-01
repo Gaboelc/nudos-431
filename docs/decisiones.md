@@ -46,7 +46,7 @@ Gabriel lo revisó el 29: «el documento está bien». Lo que se agrega después
 - **El cordino del prusik** va sin «Chicote», porque es un anillo (23).
 - **Las dos eslingas** llevan «Firme» y «Chicote», y el as de guía que une sus extremos no se dibuja: el último paso remite a su ficha. «Eslinga de barril» es la del manual, con el ABOK 2176. El barril va como cubeta amarilla: «¿puedes hacerlo más estilo cubeta?» (23).
 - **La vuelta de cornamusa** va con dos diagonales antes del cote (23).
-- **La cabeza de turco** (23), que Gabriel deja para el final del plan:
+- **La cabeza de turco** (23), que Gabriel dejaba para el final del plan. El 30: «Perfecto, quiero terminar lo que falta de la fase 4». El anillo se programa ya, y entra a `main` después de los pilotos en 4K, porque mueve la huella del atado:
   1. El método es el plano, con estos 6 pasos y estos cruces (los de `tasks/t/t8.md`).
   2. El último paso es el anillo en 3D, con el código nuevo.
   3. El anillo va solo, parado en la mesa, sin el tubo.
