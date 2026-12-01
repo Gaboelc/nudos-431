@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 1 dic de 2026, 3:37. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 1 dic de 2026, 4:46. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Todo lo de los pilotos está en `main` desde el 30 nov: los errores y sus fallas, «En la práctica» con más presencia, el viento y su sonido, la cocina, el color, la luz y el pasto. Las piezas del motor y la voz están completas; falta la previa de los tres.
 
@@ -40,7 +40,7 @@ Es una estimación de la gestora por el trabajo que pide cada parte, no una medi
 
 ## El próximo punto de control
 
-**La previa entera de los tres pilotos (T22b).** Para pasarlo, Gabriel tiene que ver las tres previas y aprobarlas, en `D:\nudos\previas\30-nov`. La del as de guía está aprobada entera, y la de la eslinga también (se dibuja otra vez con sus correcciones); la del amarre espera los ahorcados y el suelo. Para llegar, en orden:
+**La previa entera de los tres pilotos (T22b).** Para pasarlo, Gabriel tiene que ver las tres previas y aprobarlas, en `D:\nudos\previas\30-nov`. La del as de guía está aprobada entera, y la de la eslinga también (se dibuja otra vez con sus correcciones); la del amarre, con los ahorcados y el suelo corregidos, está en `D:\nudos\previas\1-dic` y espera que Gabriel la vea. Para llegar, en orden:
 1. Hecho (30 nov): la integración, en `main`.
 2. Hecho (30 nov): las piezas de los tres, atadas y guardadas. El video no vuelve a atar nada.
 3. Hecho (30 nov): la voz de los pilotos, 19 locuciones en 10 min de tarjeta. Los reels dan 48,4, 56,2 y 50,2 s; ninguno pasa de 60. Gabriel las oyó: «Sí, todas».
@@ -53,8 +53,8 @@ T21e, el amarre flojo, «más presencia», el viento, el color y el campamento e
 | Frente | Archivo | Sesión | Lo que lo bloquea |
 |---|---|---|---|
 | El motor: la repisa, el error de la eslinga y los cuerpos | `tasks/t/t21e.md` | En `main` | Atar otra vez la mesa y la repisa; la previa |
-| El amarre flojo, y los ahorcados uno encima del otro | `tasks/t/amarre-flojo.md` | Los ahorcados, en `claude/ahorcados` (a93dac2), con las dos fallas, el filtro 1, los otros amarres con el motor y el sellado en la copia | Atar el amarre y la mesa (corren en la copia), la suite y entrar a `main` con las correcciones del montaje |
-| «En la práctica» con más presencia | `tasks/t/practica.md` | En `main`. Los 20 cuadros, los 3 clips y las 19 voces, aprobados | La previa |
+| El amarre flojo, y los ahorcados uno encima del otro | `tasks/t/amarre-flojo.md` | En `main` (d2b9a70), sellado y con las piezas puestas. La previa, dibujada el 1 dic | Que Gabriel vea la previa y las cuatro correcciones |
+| «En la práctica» con más presencia | `tasks/t/practica.md` | En `main`. Los 20 cuadros, los 3 clips y las 19 voces, aprobados. La previa del amarre, lista (1 dic, 4:29) | La previa de la eslinga |
 | El viento en el motor | `tasks/t/viento.md` | En `main`, con su sonido y el firme en una sola curva (la A), aprobado en el as de guía | La comparación con las tres librerías, sola en la máquina |
 | El color del video, el ambiente, el campamento aclarado, el pasto, la tabla y el suelo | `tasks/t/librerias.md`, `tasks/t/campamento.md` | En `main`, con la tierra en pedazos y las previas a 32 muestras | Dibujar otra vez «En la práctica» de los tres, y mirar la luz en el primer cuadro |
 | Las escenas del campamento, más reales | `tasks/t/escenas.md` | Lo de Poly Haven, bajado y comprobado (124 archivos, 1 560,5 MB); la lista de Megascans y el plan, en `claude/escenas` (801db79). El fondo en tazón endereza los troncos, que hoy se ven acostados | La tarjeta para los dos primeros cuadros. Las ocho de Megascans, bajadas por Gabriel |
@@ -67,11 +67,11 @@ T21e, el amarre flojo, «más presencia», el viento, el color y el campamento e
 
 ## Las sesiones vivas
 
-Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la vez; la suite, el 4K y la que use las dos cosas van solas (`docs/decisiones.md`). **La cola:** las previas del amarre y de la eslinga, cada una sola. Después, los dos primeros cuadros de la prueba de las escenas (una hora de tarjeta, calculada). El 4K de los pilotos espera las escenas. Los programas de Gabriel van primero.
+Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la vez; la suite, el 4K y la que use las dos cosas van solas (`docs/decisiones.md`). **La cola:** la previa de la eslinga, sola. Después, los dos primeros cuadros de la prueba de las escenas (una hora de tarjeta, calculada). El 4K de los pilotos espera las escenas. Los programas de Gabriel van primero.
 
 | Sesión | Qué hace | Tipo | Id |
 |---|---|---|---|
-| «En la práctica» con más presencia | Las previas del amarre y de la eslinga, sobre b8300e3 | Sola en la máquina | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
+| «En la práctica» con más presencia | La previa del amarre, lista; la de la eslinga, dibujándose, sobre b8300e3 | Sola en la máquina | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
 | Pruebas de librerías | Los guiones de los dos primeros cuadros, listos en la A y en la B (`claude/escenas`, e8c6a4a); nada dibujado | Quieta, espera la tarjeta | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
 | El viento en el motor | Entregó el firme en una sola curva, la A (8c5bbbd) | Quieta | local_2c11faa2-a1b5-4667-94e6-8d0828f0c815 |
 | T21e: la repisa, el error de la eslinga y los cuerpos | Los ahorcados, en `main`, sellados y con las piezas puestas | Quieta | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
@@ -81,7 +81,9 @@ La gestora: la que abrió Gabriel el 29 nov, 22:30.
 
 ## La fila de Gabriel (los primeros)
 
-Nada por ahora.
+1. La previa del amarre cuadrado: ¿pasa?
+2. Cuatro correcciones del amarre: la cámara del paso 5, la marca de las vueltas, el giro del paso 4 y el subtítulo del reel.
+3. Los ahorcados del error «por encima del palo de arriba»: ¿se quedan uno al lado del otro?
 
 Cuando estén: la previa de los tres pilotos y la comparación con las tres librerías. La fila entera está en `tasks/gabriel.md`.
 

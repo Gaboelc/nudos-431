@@ -4,15 +4,23 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-Nada por ahora.
-
-Aparte, la previa del amarre espera a los ahorcados, uno encima del otro, y a que el suelo, la tierra removida y el pasto no se muevan ni parpadeen.
+1. **La previa del amarre cuadrado,** en `D:\nudos\previas\1-dic\amarre-cuadrado` (`amarre-cuadrado-previa.mp4`, 4:07, y `amarre-cuadrado-previa-vertical.mp4`, 55 s). ¿Pasa, con las correcciones del punto 2?
+   - Recomendación: sí. Los ahorcados van uno encima del otro en todos los pasos, el suelo pasa el límite en los seis planos donde se ve, y están el contraluz B, la tarjeta y el título del reel (30 nov).
+   - Destraba: el punto de control del amarre. El 4K sigue esperando las escenas.
+2. **Cuatro correcciones del amarre:**
+   - a) El final del paso 5 (1:19): desde arriba no se cuentan los tres ahorcados. Recomendación: sí, bajar la cámara, en el video y en el reel; la voz dice «Con tres bien apretados» y tienen que verse los tres.
+   - b) La marca «Vueltas sin montarse» (1:44) cae en los ahorcados. Recomendación: sí, ponerla en las vueltas. No hay una decisión sobre esto.
+   - c) El giro de unos 40° en un segundo al entrar y al salir del paso 4 (1:00 y 1:11). Recomendación: sí, fijarlo; «la cámara, más quieta y sin paradas en seco» (28 nov).
+   - d) El subtítulo del cierre del reel (0:52), encima del amarre. Recomendación: sí, bajarlo; el 30 nov pediste lo mismo con el título de la apertura.
+   - Se te muestran en cuadros y clips, sin repetir la previa entera.
+3. **Los ahorcados del error «Los ahorcados por encima del palo de arriba»** (2:29) siguen uno al lado del otro. ¿Se quedan?
+   - Recomendación: sí, se quedan. No hay una decisión sobre esto; la del 28 nov es de los ahorcados bien hechos. Ese error enseña por dónde pasan, y cambiarlos toca la forma y su imagen en la ficha.
 
 ## Cuando estén
 
 - La comparación del viento con libuipc, Newton y OpenSimplex (`tasks/t/viento.md`).
 - Probar con cuerda las once frases por confirmar de las tres tandas: la vuelta de cornamusa, el adujado, el puño de mono, la cabeza de turco, el simple, el ocho, el ocho doble, el as de guía español, el arnés de hombre, el rizo y la presilla de alondra (`tasks/t/practica.md`). No detienen nada todavía.
-- La previa del amarre otra vez, y la eslinga (aprobada el 30 nov) con sus dos correcciones, el suelo y la mesa nueva al fondo. Después, los tres en 4K y en vertical.
+- La previa de la eslinga (aprobada el 30 nov) con sus dos correcciones, el suelo y la mesa nueva al fondo, y los dos primeros cuadros de la prueba de las escenas. Después, los tres en 4K y en vertical.
 
 ## Puede esperar
 
