@@ -486,3 +486,26 @@ El amarre no parpadea más que el as de guía por este número, y los dos parpad
 **El límite para los otros 33,** por plano: el **salto de la foto** por debajo de 0,02 px de la previa (hoy, de cerca, 0,1; con la tierra en pedazos, 0,01), y el **nivel** con la cámara casi quieta (menos de 0,2 px por cuadro) por debajo de 1,7 en la previa, que es el del toldo del as de guía que aprobó, y de 1,0 en 4K al tamaño de la previa. Con la cámara moviéndose el nivel no sirve para comparar: sin pasto «lejos» ya da 1,97, que es interpolar la foto. Además, **ningún cuadro a más de 2,2 veces la mediana de su plano**: es lo que encontró las rayas. Los tres planos de la eslinga con la cámara casi quieta, en la previa aprobada: 0,9 a 1,4 (repisa, 1,4 a 3,0).
 
 **Los clips** (`D:\nudos\previas\suelo\`), con el color, la viñeta y el grano, 60 cuadros a 30: «por qué» y «mesa» casi quietas y «lejos» moviéndose, antes y ahora, en 1280 × 720 y 32 muestras; y «por qué» en 960 × 540 y 16, antes, ahora y ahora con 32. En «lejos» antes se ven las rayas. La cuerda va quieta en todos (un cuadro del motor), y lo demás es igual.
+
+### Programado (30 nov)
+
+Gabriel: «Sí, los dos». **Rama `claude/suelo`** (sobre `main` d86cf47): `render/blender/utileria.py` (`en_pedazos`, y `tierra` la usa), `nudos/armado.py` (`_muestras_practica`), `tests/test_suelo.py` (nuevo), dos líneas de `tests/test_armado.py`, la ayuda de `--previa` y `docs/comandos.md`. Sin Blender: **falta verla dibujada**. La única diferencia con lo probado en la tarjeta es que la luz de la tierra se calibra ya con los pedazos (en la prueba se calibró con el cuadrado y se cambió después).
+
+- **Huellas iguales a `main`:** `codigo_atar` c5136b35a48689c9, `codigo_practica` 7a957d68bd73fa3d, la del toldo 09a2cbea37e93424, `CODIGO_FALLAS` 3b1c37d3397fcb26 y `CODIGO_RENDER` 784847186008a486. Cambia solo `armado.CODIGO_PRACTICA` (a03ef79245d70074 → 73ea05abb5983685).
+- **Los cuadros que se dibujan otra vez** (los nombres con el código de antes y con este, en los tres pilotos y los cuatro formatos): todos los de «En la práctica» y ninguno más; ni un cuadro del paso a paso, de los errores, de la apertura ni quieto cambia de nombre.
+
+| | Previa | Previa del reel | 4K | Reel |
+|---|---|---|---|---|
+| As de guía | 1296 | 216 | 2592 | 432 |
+| Amarre cuadrado | 1565 | 274 | 3131 | 548 |
+| Eslinga de andamio | 1264 | 311 | 2527 | 623 |
+
+- **Con el firme y la eslinga:** `claude/viento-firme-codigo` y `claude/eslinga-correcciones` se unen con esta sin conflictos, de a dos y las tres. En las tres juntas (copia local, sin subir) pasan 264 pruebas (`test_suelo`, `test_armado`, `test_firme`, `test_planos`, `test_errores_video`, `test_montaje`) y las huellas son las de arriba. El firme marca los cuadros que cambia en la cámara; como con la tierra se dibujan todos, con las tres juntas se dibuja una sola vez. Lo de la eslinga son cuadros de otros capítulos.
+- **Pruebas:** 11 en `tests/test_suelo.py`. Hacen en 32 bits las cuentas de la tarjeta: con el cuadrado de 400 000 d la foto salta más de 0,1 px, y en pedazos, menos de 0,02, en todas las tomas de «En la práctica», del video y del reel. **Una escena nueva de los otros 33 pasa por ahí,** sin Blender. De 19 errores puestos a propósito se ven los 19. Pasan 202 con las vecinas.
+- **Lo que cuesta:** los pedazos, nada. Las 32 muestras, de 0,10 a 0,21 s por cuadro de la previa con un Blender: 2 a 3 min por previa con dos, calculado.
+
+**El guion del límite:** `python D:/nudos/librerias/suelo/limite.py <slug> <árbol que la dibujó> <carpeta de la previa>`. Lee los cuadros guardados, sin los objetos del lugar, y da por plano el nivel con la cámara quieta, el salto y los picos; sale con 1 si hay algo que mirar. Con las previas del 30 nov (la tierra de antes): as de guía 104 s, amarre 190 s y eslinga 91 s, un proceso. Ningún plano con suelo pasa, y encuentra las rayas del amarre (212,33 y 212,47 s). El nivel del as de guía aprobado da 1,8 en el toldo y 2,2 en la lona (la lona mueve su sombra sobre el suelo, y el guion no la quita): el límite de 1,7 hay que confirmarlo con las previas nuevas.
+
+**Ponerlo en `calidad`: no conviene ahí.** `calidad` mide sin dibujar, y el nivel y los picos necesitan los cuadros. El salto ya lo cuida `test_suelo.py` sin costo. Lo que sí se puede, sin programar:
+- Una orden aparte después de la previa (`python -m nudos suelo <slug>`): unas 140 líneas y 80 de pruebas, de 1,5 a 3 min por previa, ninguna huella.
+- En el 4K, los cuadros se borran al componer cada tramo: habría que medir de a tres seguidos, cada 2 s, en `armar_tramos`, antes de borrarlos. Unas 30 líneas en `armado.py` y cerca de 30 s por nudo (estimado, no medido).
