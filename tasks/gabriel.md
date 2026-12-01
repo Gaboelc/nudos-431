@@ -18,7 +18,6 @@ Nada por ahora.
 
 Gabriel (29 nov): «está bien».
 
-- **Antes de los pilotos en 4K:** comprobar con cuerda real la falla del as de guía con la gaza al revés (`tasks/t/t21e.md`, el punto 7).
 - **La utilería** (`tasks/t/t22c.md`): las descargas de los demás lugares, y el emblema de la pañoleta (el bordado, la flor de lis con el 431, o el logo del libro).
 - **El texto de las fichas** de T5 (el ballestrinque), T6 (la vuelta de escota) y T6b (los tres nudos de T6b): revisarlo.
 - **Los números ABOK** por confirmar: el simple (46), el arnés de hombre (153), la silla de bombero (1100), el rizo (1402), el pescador (1414), el pescador doble (294), el constrictor (la sesión puso 1249 y la fuente dice 1188), el adujado (3089) y los amarres redondo y trípode, que quedaron sin número.

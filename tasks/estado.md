@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 1 dic de 2026, 15:34. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 1 dic de 2026, 15:35. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Todo lo de los pilotos está en `main` desde el 30 nov: los errores y sus fallas, «En la práctica» con más presencia, el viento y su sonido, la cocina, el color, la luz y el pasto. Las piezas del motor, la voz y la previa de los tres están completas y aprobadas (1 dic); faltan las escenas más reales y el 4K.
 
@@ -43,7 +43,7 @@ Es una estimación de la gestora por el trabajo que pide cada parte, no una medi
 **Los tres pilotos en 4K y en vertical (T22b).** El anterior, la previa entera de los tres, pasó el 1 dic: las tres están aprobadas. Para llegar, en orden:
 1. Las cuatro correcciones del amarre y la luz C de la eslinga: aprobadas (1 dic); falta la suite y entrar a `main`.
 2. Las escenas: aprobadas (1 dic); falta meterlas en el código y dibujar otra vez el campamento de los tres.
-3. La falla del as de guía con la gaza al revés, con cuerda real (Gabriel).
+3. La falla del as de guía con la gaza al revés, con cuerda real: «Ya la probe con la gaza al revez y pasa igual que al vídeo» (1 dic). Con esa quedan comprobadas las fallas de los tres pilotos.
 4. Las mejoras 20 y 21 a ciegas, y la 13 cuando haya ventana.
 5. El 4K, de noche y solo en la máquina.
 

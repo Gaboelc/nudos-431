@@ -18,7 +18,7 @@ Gabriel lo revisó el 29: «el documento está bien». Lo que se agrega después
   - Esta postura va en el material inicial (T11) y en la sección de seguridad de cada ficha que la necesite.
 - **La eslinga de andamio** no se usa como andamio ni como columpio, y su ficha lo dice (23).
 - **En los videos,** las aplicaciones son con objetos. Si la ficha tiene sección de seguridad, entra también al video (26).
-- **Las fallas:** el video no muestra una falla que no pasa. Gabriel comprueba cada una con cuerda real antes de dibujarla, como el filtro 1 (28).
+- **Las fallas:** el video no muestra una falla que no pasa. Gabriel comprueba cada una con cuerda real antes de dibujarla, como el filtro 1 (28). La del as de guía con la gaza al revés, con cuerda real: «Ya la probe con la gaza al revez y pasa igual que al vídeo» (1 dic).
 - **Privacidad:** de los probadores se registran solo el rol y un código anónimo, nunca nombres.
 
 ## Fichas y texto
