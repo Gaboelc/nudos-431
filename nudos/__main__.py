@@ -133,7 +133,7 @@ def main(argv=None) -> int:
     vd.add_argument("slugs", nargs="*", help="los nudos, en cola, uno tras otro")
     vd.add_argument("--todos", action="store_true", help="todos los nudos de modelado o más")
     vd.add_argument("--previa", action="store_true",
-                    help="el nudo entero en 960 × 540, 30 fps y 16 muestras, para revisar")
+                    help="el nudo entero en 960 × 540, 30 fps y 16 muestras («En la práctica», 32), para revisar")
     vd.add_argument("--solo", choices=("horizontal", "vertical"), help="solo ese formato")
     vd.add_argument("--estimadas", action="store_true",
                     help="sin generar las voces: el video con lo que durarían, mudo, para revisar los tiempos")
