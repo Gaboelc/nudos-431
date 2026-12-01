@@ -110,8 +110,14 @@ En la rama `claude/ahorcados`, sin integrar. Gabriel: «Sí, prográmalo», con 
 
   Las huellas valen mientras el cierre del atado no cambie en nada más: el guion lo vuelve a comprobar todo antes de escribir, y deja una copia `-antes-de-sellar`.
 - **Los cuadros de «En la práctica» del as de guía** (`D:/nudos/ahorcados/renombrar.py`): después de sellar, cada cuadro dibujado se enlaza con su nombre nuevo, en la previa, el reel y, si los hay, el 4K. No borra ni copia nada. Simulado en la copia: 1296 y 216 cuadros, y al video no le falta ninguno. Con la tarjeta libre lleva `--oir`, que elige las tomas de la voz como el video. Los tramos ya compuestos se componen otra vez (procesador), porque su nombre lleva el de sus cuadros. Los de la eslinga no se enlazan: en su cocina se ve la mesa con el amarre nuevo.
-- **Cuando entre a `main`,** en este orden y con nada que dibuje: `sellar.py <raíz de main> D:/nudos/cuadros` (solo comprueba), lo mismo con `--aplicar`, y `renombrar.py <raíz de main> D:/nudos/cuadros --oir --aplicar`.
-- **Falta:** el atado, los errores (con los tramos y las fallas ya hechos), la mesa, los 36 modelos, `referencia` y `girar amarre-tripode`.
+- **Las piezas nuevas del amarre,** en una copia (`D:/nudos/ahorcados/cuadros-nuevas/amarre-cuadrado/`, con `piezas.py` y `piezas.log`; un proceso, con la tarjeta ocupada por otro programa). Todo sin fallas:
+  - el atado, 14 min 34 s (tramos 2 a 7: 145, 100, 86, 162, 120 y 130 s; el apretado, 130 s): 7 tramos y 2140 cuadros, huella 1c1c0aebe35226a2;
+  - el error, 2 min 31 s: las poses del flojo se volvieron a construir y son las mismas, byte a byte, así que se guardó con los tramos y las dos fallas ya hechos. 1584 + 439 cuadros y 157 + 157 de las fallas, huella 9703f77941cbab4f;
+  - la mesa, 13 s más (la pata es el mismo atado): 2134 cuadros de la pata y 5208 de la escena, huella 2065101e7421a319.
+- **El trípode girado** (`girar amarre-tripode`): 3 min 45 s, los mismos 7,5° en 56 cuadros. Queda en el caché de los modelos.
+- **Los 36 modelos con el motor:** corren uno tras otro (`modelos.py` y `modelos.log`); cada nudo queda en el caché apenas sale, así que se puede parar (el archivo `D:/nudos/ahorcados/PARA`) y seguir.
+- **Cuando entre a `main`,** en este orden, con nada que dibuje ni ate: `sellar.py <raíz de main> D:/nudos/cuadros` (solo comprueba), lo mismo con `--aplicar`, `poner.py <raíz de main> D:/nudos/cuadros --aplicar` (las piezas nuevas del amarre; lo que hay queda al lado, con `-antes-de-los-ahorcados`), y `renombrar.py <raíz de main> D:/nudos/cuadros --oir --aplicar`.
+- **Falta:** terminar los 36 modelos, y `referencia` y `comparar`, con la tarjeta.
 
 ## Los ahorcados, uno encima del otro (30 nov): el diseño
 
