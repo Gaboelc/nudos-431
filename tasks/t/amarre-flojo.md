@@ -93,7 +93,7 @@ En la rama `claude/ahorcados`, sin integrar. Gabriel: «Sí, prográmalo», con 
 - **Con el motor:** el modelo, sin fallas. Los pasos 1 y 2 son los de hoy, byte a byte. Los trazados del error por fuera y de los otros tres amarres, también.
 - **Las dos fallas del flojo, sin ajustar nada:** con el empujón, el bien hecho gira 0,8° y se corre 0,03 d (hoy, 2,5° y 0,02; el límite, 3° y 0,2). El flojo gira 24,2° y se corre 2,92 d (hoy, 22,4° y 3,01; tiene que pasar de 12° y 0,5). 157 cuadros cada una, sin brincos, picos ni temblores. Sus seis tramos (pasos 2 a 7) se atan sin fallas. La forma es la definitiva: se puede hacer el filtro 1.
 - **Guardado** en `D:/nudos/ahorcados/flojo-*.pkl` (los tramos y las dos fallas), sin tocar `D:/nudos/cuadros`.
-- **Las pruebas:** `test_amarre_cuadrado.py`, 78, con tres nuevas: uno encima del otro por los cuatro lados, los primeros pasos y el error no se mueven, y el paso de rectos a escalera. La huella de `test_apretar.py` cambia a propósito.
+- **Las pruebas:** `test_amarre_cuadrado.py`, 78, con dos nuevas (uno encima del otro por los cuatro lados; los primeros pasos y el error no se mueven) y la de las alturas, con rectos y en escalera. La huella de `test_apretar.py` cambia a propósito.
 - **Falta:** comparar con el motor los otros tres amarres y el error por fuera (`D:/nudos/ahorcados/compara.py`); el sellado en la copia (`sellar.py`, con las piezas copiadas en `D:/nudos/ahorcados/cuadros-sello/`); la ficha con Blender y la locución, cuando haya tarjeta; y después el atado, la mesa, los 36 modelos y `referencia`.
 
 ## Los ahorcados, uno encima del otro (30 nov): el diseño
