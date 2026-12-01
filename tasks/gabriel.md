@@ -4,13 +4,10 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-1. **Las dos correcciones de la eslinga, con opciones:** `hoja-cierre.jpg` y `hoja-luz.jpg`, en `D:\nudos\previas\eslinga-correcciones`. El cierre del reel: A, por la punta de la tabla, como en el video; B, lo mismo girado 22,5°. La luz de «Una sola eslinga»: A, la misma mancha abierta lo justo; B, todo el cuadro claro.
-   - Recomendación: A en las dos. En el cierre, la eslinga se ve más grande y entera, con sus dos cuerdas; en la luz, es la que menos cambia lo que aprobaste hoy («Apruebo el previe de la eslinga»). El fondo del cierre va a cambiar un poco con el suelo nuevo.
-   - Destraba: dibujar otra vez la eslinga.
-2. **Un texto de la voz de la cabeza de turco,** en «En la práctica»: hoy dice «La cuerda va tejida, una vez por encima y la siguiente por debajo, y todo el nudo va doble». ¿Pasa a «La cuerda va tejida, por encima de un par y por debajo del siguiente, y todo el nudo va doble»?
+1. **Un texto de la voz de la cabeza de turco,** en «En la práctica»: hoy dice «La cuerda va tejida, una vez por encima y la siguiente por debajo, y todo el nudo va doble». ¿Pasa a «La cuerda va tejida, por encima de un par y por debajo del siguiente, y todo el nudo va doble»?
    - Recomendación: sí. Es lo mismo que aprobaste para «Revisa tu nudo» («Sí, todo», 30 nov). No sale en la ficha.
    - Destraba: la voz de la cabeza de turco, con los 36.
-3. **La sombra del anillo:** en sus tres imágenes de la ficha llega hasta el borde del cuadro. ¿Se deja así o se aleja un poco el encuadre?
+2. **La sombra del anillo:** en sus tres imágenes de la ficha llega hasta el borde del cuadro. ¿Se deja así o se aleja un poco el encuadre?
    - Recomendación: dejarla. No estorba para atarlo, y alejar el encuadre achica el anillo. No hay decisión tuya sobre esto.
    - Destraba: cerrar la ficha.
 
