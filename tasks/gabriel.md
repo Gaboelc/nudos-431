@@ -4,7 +4,12 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-Nada por ahora. La previa del amarre espera a los ahorcados, uno encima del otro, y a que el suelo, la tierra removida y el pasto no se muevan ni parpadeen; con ella, el contraluz de la seguridad y el cierre, el título que tapa el amarre en el reel y la tarjeta «Correcto» del amarre flojo.
+1. **El anillo de la cabeza de turco:** abre `D:\nudos\previas\t8\paso-6-y-terminado.png` y las dos páginas de la ficha (`ficha-previa-pagina-1.png` y `-2.png`). ¿Se aprueban la forma y el texto del paso 6?
+   - Recomendación: sí. Es «La 1» que elegiste, con los 32 cruces en su orden y girando como en el paso 5, y la ficha cabe en sus dos páginas.
+   - Dos textos de «Revisa tu nudo» que el anillo deja raros, con su propuesta: «Tiene cuatro senos en cada borde, parecidos entre sí.» y «Si recorres cualquier cuerda, pasa por encima de un par y por debajo del siguiente, siempre alternando.» Recomendación: las dos.
+   - Destraba: la ficha con Blender y el filtro 1, que es lo último de la fase 4.
+
+Aparte, la previa del amarre espera a los ahorcados, uno encima del otro, y a que el suelo, la tierra removida y el pasto no se muevan ni parpadeen; con ella, el contraluz de la seguridad y el cierre, el título que tapa el amarre en el reel y la tarjeta «Correcto» del amarre flojo.
 
 ## Cuando estén
 
