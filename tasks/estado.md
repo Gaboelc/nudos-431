@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 30 nov de 2026, 20:28. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 30 nov de 2026, 20:32. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Todo lo de los pilotos está en `main` desde el 30 nov: los errores y sus fallas, «En la práctica» con más presencia, el viento y su sonido, la cocina, el color, la luz y el pasto. Las piezas del motor y la voz están completas; falta la previa de los tres.
 
@@ -66,15 +66,15 @@ T21e, el amarre flojo, «más presencia», el viento, el color y el campamento e
 
 ## Las sesiones vivas
 
-Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la vez; la suite, el 4K y la que use las dos cosas van solas (`docs/decisiones.md`). **La cola:** en el procesador, los ahorcados (T21e). En la tarjeta, las pruebas del suelo (librerías) y después las fichas del anillo (T8) y del amarre (T21e). Después, solas: la suite con las etiquetas de color y lo que esté listo, los núcleos rápidos y la comparación de las tres librerías.
+Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la vez; la suite, el 4K y la que use las dos cosas van solas (`docs/decisiones.md`). **La cola:** en el procesador, los ahorcados (T21e). En la tarjeta, la ficha del anillo (T8, desde las 20:33), después la del amarre con su locución (T21e) y los cuadros de muestra de las cinco correcciones («más presencia»). Después, solas: la suite con las etiquetas de color y lo que esté listo, los núcleos rápidos y la comparación de las tres librerías.
 
 | Sesión | Qué hace | Tipo | Id |
 |---|---|---|---|
 | «En la práctica» con más presencia | Corrige el cierre del reel y la luz de la eslinga, y el contraluz, el título del reel y la tarjeta «Correcto» del amarre, sin Blender hasta tener la tarjeta | Liviana | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
-| Pruebas de librerías | Prueba en la tarjeta la tierra en pedazos, desde las 20:06 (20 a 30 min) | Pesada, en la tarjeta | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
+| Pruebas de librerías | Soltó la tarjeta (20:32): la tierra en pedazos quita el movimiento del suelo. Arma los clips en `D:\nudos\previas\suelo` | Liviana | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
 | El viento en el motor | Entregó el firme en una sola curva, la A (8c5bbbd) | Quieta | local_2c11faa2-a1b5-4667-94e6-8d0828f0c815 |
-| T21e: la repisa, el error de la eslinga y los cuerpos | Programa los ahorcados uno encima del otro y mide las dos fallas. Después, los núcleos rápidos | Liviana; después, la ventana del procesador | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
-| T8: el anillo de la cabeza de turco | El anillo y sus textos, aprobados; hace el borrado y prepara la ficha con Blender y el filtro 1 | Liviana; espera la tarjeta | local_c2de7ba4-81be-4f9d-9e5c-13ca39d8efab |
+| T21e: la repisa, el error de la eslinga y los cuerpos | Programa los ahorcados uno encima del otro y mide las dos fallas. Después, los núcleos rápidos | En el procesador | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
+| T8: el anillo de la cabeza de turco | El borrado, hecho. Dibuja la ficha con Blender, para el filtro 1 | En la tarjeta | local_c2de7ba4-81be-4f9d-9e5c-13ca39d8efab |
 
 La gestora: la que abrió Gabriel el 29 nov, 22:30.
 
