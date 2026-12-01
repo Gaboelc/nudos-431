@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 30 nov de 2026, 20:05. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 30 nov de 2026, 20:11. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Todo lo de los pilotos está en `main` desde el 30 nov: los errores y sus fallas, «En la práctica» con más presencia, el viento y su sonido, la cocina, el color, la luz y el pasto. Las piezas del motor y la voz están completas; falta la previa de los tres.
 
@@ -66,11 +66,11 @@ T21e, el amarre flojo, «más presencia», el viento, el color y el campamento e
 
 ## Las sesiones vivas
 
-Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la vez; la suite, el 4K y la que use las dos cosas van solas (`docs/decisiones.md`). **La cola:** la previa de los tres, sola. Después, los núcleos rápidos en el motor y la comparación de las tres librerías, sola.
+Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la vez; la suite, el 4K y la que use las dos cosas van solas (`docs/decisiones.md`). **La cola:** en la tarjeta, las pruebas del suelo (librerías) y después la ficha del anillo (T8). Después, solas: la suite con las etiquetas de color y lo que esté listo, los núcleos rápidos y la comparación de las tres librerías.
 
 | Sesión | Qué hace | Tipo | Id |
 |---|---|---|---|
-| «En la práctica» con más presencia | Las tres previas están dibujadas (20:03); revisa la eslinga | Liviana | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
+| «En la práctica» con más presencia | Entregó las tres previas, con los tiempos y `mirar.md` | Quieta | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
 | Pruebas de librerías | Prueba en la tarjeta la tierra en pedazos, desde las 20:06 (20 a 30 min) | Pesada, en la tarjeta | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
 | El viento en el motor | Programa el firme en una sola curva, la A (`claude/viento-firme-codigo`) | Liviana | local_2c11faa2-a1b5-4667-94e6-8d0828f0c815 |
 | T21e: la repisa, el error de la eslinga y los cuerpos | Diseña los ahorcados del amarre cuadrado uno encima del otro (lo señaló Gabriel en la previa). Después, los núcleos rápidos | Liviana | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
