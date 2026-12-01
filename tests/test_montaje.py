@@ -453,7 +453,7 @@ def test_la_seguridad_de_un_amarre_va_del_lado_del_sol(slug, az_base):
                           30.0, az_base, toma)
         lado = _de_lado(q.camara, _sol_de(az_base))
         if slug in AMARRES and clave == "seguridad":
-            assert lado == pytest.approx(67.0, abs=0.5)
+            assert lado == pytest.approx(37.0, abs=0.5)
         else:                                     # los demás, como siempre
             assert K.angulos(q.camara)[2] == pytest.approx(math.remainder(az_base + (0.9 if clave == "seguridad" else -0.6), 2 * math.pi))
 
@@ -469,8 +469,11 @@ def test_el_cierre_de_un_amarre_va_del_lado_del_sol(az_base):
     assert _de_lado(de_siempre, sol) > 130
     for slug in AMARRES:
         c = MO._toma_mas_cerca(cerca, az0, sol=MO._sol(cargar(slug), az_base))
-        # Girando mientras se aleja, sigue sin pasar de lado.
-        assert _de_lado(c, sol) < 80 and _de_lado(c, sol - MO.GIRO_CIERRE) < 90
+        # Casi de frente, y girando mientras se aleja, también.
+        assert _de_lado(c, sol) < 49 and _de_lado(c, sol - MO.GIRO_CIERRE) < 55
+        # De las que lo tienen casi de frente, la más cercana.
+        assert np.linalg.norm(c["pos"]) == pytest.approx(min(np.linalg.norm(cerca(az0 + k * math.pi / 8)["pos"]) for k in range(16)
+                                                             if _de_lado(cerca(az0 + k * math.pi / 8), sol) < 48.25))
         # El azimut del sol vale con cualquier vuelta de más.
         for v in (-1, 1):
             otra = MO._toma_mas_cerca(cerca, az0, sol=MO._sol(cargar(slug), az_base) + 2 * math.pi * v)
@@ -481,8 +484,9 @@ def test_el_cierre_de_un_amarre_va_del_lado_del_sol(az_base):
     for slug in LOS_DEMAS:
         assert MO._sol(cargar(slug), az_base) is None
         assert np.array_equal(MO._toma_mas_cerca(cerca, az0, sol=None)["pos"], de_siempre["pos"])
-    # Si ninguna toma lo tiene de lado, queda la de siempre.
-    assert np.array_equal(MO._toma_mas_cerca(cerca, az0, pasos=1, sol=az0 + math.pi)["pos"], MO._toma_mas_cerca(cerca, az0, pasos=1)["pos"])
+    # Siempre hay una, esté donde esté el sol: se busca en toda la vuelta.
+    for s in np.linspace(-math.pi, math.pi, 41):
+        assert _de_lado(MO._toma_mas_cerca(cerca, az0, sol=s), s) < 49
 
 
 def test_el_sol_del_montaje_es_el_del_aspecto():
