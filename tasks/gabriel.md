@@ -4,10 +4,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-1. **El firme al atar, en una sola curva** (2:10 a 2:30 del as de guía): abre `D:\nudos\viento\firme\firme.html` y di si va la A, la B o la C.
-   - Recomendación: la A. Se ve como lo haría una persona, no se vuelve a atar nada, y el nudo, el viento y la lona que aprobaste quedan iguales («Sí, aprueba la previa menos ese fragmento», 30 nov). La B cuesta 56 min de motor y la C cambia la huella de los 36; las tres dan la misma forma quieta.
-   - Lo que queda: cerca del nudo se ve un pico suave, donde la mano sostiene la cuerda, y la curva no se mece. El vaivén se puede agregar después con unos minutos de motor.
-   - Destraba: la previa del as de guía entera.
+Nada por ahora.
 
 ## Cuando estén
 
