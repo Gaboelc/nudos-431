@@ -20,11 +20,9 @@ from .plantillas import TIPOS as TIPOS_PLANTILLA
 _NOMBRE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 _REF = re.compile(r"^([a-z0-9]+(?:-[a-z0-9]+)*)(?:\[([^\]]*)\])?$")
 DISTANCIA_MIN = 0.05   # entre puntos de control seguidos, en diámetros
-# Código anónimo de un probador: letras y números, como P01. Así no cabe un nombre.
-_CODIGO = re.compile(r"^[A-Z]{1,3}[0-9]{2,3}$")
 RESULTADOS = ("aprobado", "no aprobado")
 # Estado de producción, en el orden en que avanza (nudos/estado.py).
-ESTADOS = ("borrador", "modelado", "cuerda-ok", "novato-ok", "publicado")
+ESTADOS = ("borrador", "modelado", "cuerda-ok", "publicado")
 
 _CAMPOS = {"slug", "nombre", "otros_nombres", "familia", "abok", "usos", "materiales",
            "verificacion", "precauciones", "alternativas", "seguridad", "encuadre", "anfitrion",
@@ -56,7 +54,7 @@ IDEAS_OBLIGATORIAS = ("para", "hace", "por-que", "uso")
 _CAMPOS_REEL = {"gancho", "cierre"}
 LADOS = ("delante", "detras")
 _CAMPOS_TERMINADO = {"encuadre", "apretar"}
-_CAMPOS_FILTRO = {"filtro", "fecha", "resultado", "rol", "codigo", "ficha"}
+_CAMPOS_FILTRO = {"filtro", "fecha", "resultado", "ficha"}
 # Campos de cada tipo de anfitrión, además de «tipo»; todos son medidas en diámetros.
 _MEDIDAS_ANFITRION = {"poste": ("radio", "desde", "hasta"), "cruz": ("radio", "largo"),
                       "tubo": ("radio", "largo"), "cabo": ("radio", "largo"),
@@ -333,14 +331,10 @@ class Terminado:
 
 @dataclass(frozen=True)
 class Filtro:
-    """Una prueba humana de la ficha impresa.
-    Filtro 1: Gabriel ata cada paso con cuerda real. Filtro 2: alguien que nunca ha hecho
-    el nudo lo ata solo con la ficha. Del probador solo se guardan el rol y un código."""
+    """Una prueba humana de la ficha impresa. El filtro 1: Gabriel ata cada paso con cuerda real."""
     filtro: int
     fecha: dt.date
     resultado: str               # «aprobado» o «no aprobado»
-    rol: str | None = None       # obligatorio en el filtro 2
-    codigo: str | None = None    # obligatorio en el filtro 2
     ficha: str | None = None     # commit de la ficha que se probó
 
 
@@ -660,23 +654,17 @@ def _filtros(datos, falla) -> tuple[Filtro, ...]:
         if sobran:
             raise ff(f"campos desconocidos: {', '.join(sorted(sobran))}")
         n = f.get("filtro")
-        if n not in (1, 2) or isinstance(n, bool):
-            raise ff("«filtro» es 1 o 2")
+        if n != 1 or isinstance(n, bool):
+            raise ff("«filtro» es 1: Gabriel ata cada paso con cuerda real")
         fecha = f.get("fecha")
         if not isinstance(fecha, dt.date) or isinstance(fecha, dt.datetime):
             raise ff("«fecha» va como AAAA-MM-DD")
         if f.get("resultado") not in RESULTADOS:
             raise ff(f"«resultado» es {' o '.join(RESULTADOS)}")
-        rol = _texto_opcional(f, "rol", ff)
-        codigo = f.get("codigo")
-        if codigo is not None and (not isinstance(codigo, str) or not _CODIGO.match(codigo)):
-            raise ff("«codigo» es un código anónimo como P01, nunca un nombre")
-        if n == 2 and (rol is None or codigo is None):
-            raise ff("en el filtro 2 van el rol y el código del probador")
         ficha = f.get("ficha")
         if ficha is not None and (not isinstance(ficha, str) or not re.fullmatch(r"[0-9a-f]{7,40}", ficha)):
             raise ff("«ficha» es el commit de la ficha que se probó, por ejemplo e1dbffd")
-        out.append(Filtro(n, fecha, f["resultado"], rol, codigo, ficha))
+        out.append(Filtro(n, fecha, f["resultado"], ficha))
     return tuple(out)
 
 

@@ -1,7 +1,7 @@
 """Estado de producción de los nudos de la edición 1.
 
 Cada especificación declara su `estado` (docs/formato-spec.md), que avanza así:
-borrador → modelado → cuerda-ok → novato-ok → publicado. Aquí se comprueba que el estado
+borrador → modelado → cuerda-ok → publicado. Aquí se comprueba que el estado
 declarado no diga más de lo que muestran los hechos, y se arma la tabla de
 `python -m nudos estado`, con lo que le falta a cada nudo para el estado siguiente.
 
@@ -52,7 +52,6 @@ def faltan_para(spec: Spec, estado: str, publicados: list[str]) -> list[str]:
         "borrador": lambda: [],
         "modelado": lambda: [f"le falta a la ficha: {', '.join(f)}" for f in [faltan_textos(spec)] if f],
         "cuerda-ok": lambda: _filtro(spec, 1),
-        "novato-ok": lambda: _filtro(spec, 2),
         "publicado": lambda: [] if spec.slug in publicados else ["no está en publicados.txt"],
     }
     faltan: list[str] = []
@@ -80,11 +79,6 @@ def nudo(slug: str, tanda: str, publicados: list[str]) -> Nudo:
     problemas = []
     if ESTADOS.index(spec.estado) > ESTADOS.index(alcanzado):
         problemas.append(f"dice «{spec.estado}», pero " + "; ".join(faltan_para(spec, spec.estado, publicados)))
-    repetidos = sorted({f.codigo for f in spec.filtros if f.filtro == 2
-                        and sum(g.filtro == 2 and g.codigo == f.codigo for g in spec.filtros) > 1})
-    if repetidos:
-        problemas.append(f"{', '.join(repetidos)} hizo más de una vez el filtro 2: si no pasa, "
-                         "se repite con otra persona")
     siguiente = ESTADOS.index(spec.estado) + 1
     bloquea = () if siguiente == len(ESTADOS) or problemas else tuple(
         f for f in faltan_para(spec, ESTADOS[siguiente], publicados)
@@ -100,19 +94,6 @@ def nudos(publicados: list[str] | None = None, edicion: dict[str, list[str]] | N
     publicados = leer_publicados() if publicados is None else publicados
     edicion = leer_edicion() if edicion is None else edicion
     return [nudo(slug, tanda, publicados) for tanda, slugs in edicion.items() for slug in slugs]
-
-
-def probadores() -> dict[str, tuple[str, list[str]]]:
-    """Qué nudos probó cada código en el filtro 2, para no repetirlo en uno que ya conoce:
-    {código: (rol, [slug, ...])}."""
-    out: dict[str, tuple[str, list[str]]] = {}
-    for ruta in sorted(SPECS.glob("*.yaml")):
-        for f in cargar(ruta).filtros:
-            if f.filtro == 2:
-                rol, slugs = out.setdefault(f.codigo, (f.rol, []))
-                if ruta.stem not in slugs:
-                    slugs.append(ruta.stem)
-    return dict(sorted(out.items()))
 
 
 def tabla(lista: list[Nudo]) -> str:

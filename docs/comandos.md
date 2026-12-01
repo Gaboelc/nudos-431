@@ -14,7 +14,7 @@ Se corren desde la raíz del repositorio, con Python 3.11 o más reciente; en es
 - `python -m nudos ampliar <imagen> --zona x0,y0,x1,y1`: copia ampliada de una zona de una imagen de la fuente, con cuadrícula, en `revision/_ampliadas/` (fuera de git).
 - `python -m nudos revision <slug>`: construye el nudo y arma en `revision/<slug>/` (fuera de git) la hoja de revisión privada de un borrador, con las imágenes de la fuente junto a cada paso y la secuencia declarada al lado de la medida. En un worktree, `NUDOS_ENTRADAS` dice dónde están las entradas.
 - `/nudo-nuevo <slug>`: la skill de `.claude/skills/nudo-nuevo/` escribe el borrador de un nudo nuevo desde sus entradas y arma su hoja de revisión. El borrador queda en `borrador` hasta que Gabriel lo revisa.
-- `python -m nudos estado`: muestra el estado de producción de los 36 nudos de la edición 1 (`config/edicion-1.yaml`), con lo que le falta a cada uno para el siguiente, y los códigos de los probadores con los nudos que ya conocen. Falla si algún nudo dice un estado que no tiene. Cuando un nudo avanza, actualiza su `estado` en la especificación.
+- `python -m nudos estado`: muestra el estado de producción de los 36 nudos de la edición 1 (`config/edicion-1.yaml`), con lo que le falta a cada uno para el siguiente. Falla si algún nudo dice un estado que no tiene. Cuando un nudo avanza, actualiza su `estado` en la especificación.
 
 ## Las fichas y el sitio
 
