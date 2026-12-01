@@ -70,3 +70,30 @@ El 4K del as de guía, 5,6 h sin el reel y sin las escenas nuevas: el estudio, 6
 - **Menos muestras en todo:** con 16 se ve ruido y las escenas pasan el límite del parpadeo. En el estudio, 24 se puede probar a ciegas dentro de la 28.
 - **Alquilar una tarjeta en internet:** cuesta plata y hay que subir los modelos y las texturas afuera (Megascans no se reparte).
 - **Numba, PyPardiso al atar o el motor en la tarjeta:** D11 sigue vigente; la comparación del viento dice si vale la pena mirarlo.
+
+## La medida de la 28, lista para correr (1 dic)
+
+Sin correr: los guiones y los datos, en `D:\nudos\velocidad\eevee\`, con el código de `main` congelado en `arbol\` (17146b6). No toca el repositorio ni escribe en `D:\nudos\cuadros`: lee el atado y las voces, y escribe en esa carpeta y, al final, los recortes en `D:\nudos\previas\ajustes-eevee`.
+
+**En orden,** desde `guiones\` y con `. ./entorno.sh`:
+1. `preparar.py amarre eslinga`: los datos que faltan (los del as de guía y la mesa están, y los tres montajes). De 1 a 2 min de procesador; abre unos segundos un Edge sin ventana, que dibuja por software (`prueba_atar.mallas_anfitrion`).
+2. `probar.py`: las pruebas, con un Blender de mentira, 40 s. `probar.py muta`: los errores a propósito.
+3. `correr.py prueba`: unos 2 min de tarjeta. Pone y quita los 18 ajustes en Blender, dibuja dos cuadros de seis de ellos y dos con Vulkan, en `sal-prueba`.
+4. `correr.py plan`: qué falta y cuánto tarda. `correr.py todo --tope 60`: la medida.
+5. Con la tarjeta ya libre, `medir.py todo` y `ciegas.py`: unos 10 min de un proceso.
+
+**Qué mide:**
+- **Cuatro tomas** en 4K, 60 por segundo y 32 muestras, ocho cuadros seguidos de cada una, de los que no cuentan los tres primeros: el paso 4 del as de guía, el 5 del amarre, el 3 de la eslinga y la órbita de la apertura del as de guía (la mesa al sol). `dentro.py` corre `render/blender/video.py` tal cual y, en el lugar de dibujar el lote una vez, lo dibuja con `seguidos.dibujar` una vez por ajuste.
+- **18 ajustes,** de a uno (15 en la mesa, que no tiene las luces del estudio ni barniz): el trazado a la mitad y apagado; rugosidad 0,5; el denoise sin la parte bilateral, sin la temporal y apagado; la GI apagada y a un cuarto; un rayo de sombra; seis pasos; el temblor de la ventana, el contraluz, el relleno y el sol; el barniz en 0; el enfoque sin temblor; 24 muestras, y 16 de referencia. La base, al principio, en medio y al final. Un ajuste que ya estaba así, o que Blender no deja cambiar, se anota como fallo: no da «no ahorra» de mentira.
+- **Vulkan:** la base en las cuatro tomas, con `--gpu-backend vulkan`. Son Blender distintos, así que es lo menos fino. Si Blender no pudo y volvió a OpenGL, no se anota.
+- **La combinación** se escoge sola, sin la tarjeta (1,5 min): de cada grupo, el que más ahorra de los que ahorran más que el ruido (y al menos 1 %) y casi no cambian en ninguna toma, o sea, en todo el cuadro y en la cuerda con su sombra, media de 0,5 niveles o menos y percentil 99,9 de 8 o menos. El grano del video tiene 1,9 de desviación y 6,3 en ese percentil. Los dos números son míos. Va con OpenGL y, si Vulkan ahorra 5 % o más, también con Vulkan.
+- **De cada uno:** segundos por cuadro, contra la base de ese momento (en línea recta entre las del mismo Blender); la memoria, con nvidia-smi cada medio segundo (incluye lo de antes: Blender no la suelta entre un ajuste y otro); lo que se aparta de la base contra lo que se apartan las bases entre sí, en todo y en la cuerda con su sombra (la máscara sale de la cuerda proyectada y de las luces); y el parpadeo, a 1080: en la mesa quitando el movimiento de la cámara (`parpadeo/medida.py`), y en la cuerda sin quitar nada, así que ahí solo sirve contra la base.
+- **A ciegas** (`ciegas.py`): de lo que ahorra 5 % o más en el estudio y cambia por encima del ruido, el recorte de 960 × 720 a tamaño real donde más se aparta, con el color del video, y dos pares de control (la base contra la base). Los nombres no dicen nada (`prueba-01-a.png`…) y la clave queda en `D:\nudos\velocidad\eevee\clave-ciegas.json`, que no se abre hasta que Gabriel conteste.
+
+**Cuánto tarda, calculado:** 38 min de tarjeta. As de guía, amarre y eslinga, 7,1 cada uno; la mesa, 4,8; Vulkan, 4,6; la combinación, 6,0 y 1,5 para escogerla. Con tope de 60 min no empieza otra corrida.
+
+**Qué se puede cortar,** en este orden: la eslinga (`--sin eslinga`, 10 min con lo suyo de Vulkan y la combinación), la mesa (`--sin mesa`, 7), Vulkan y la combinación. Con el as de guía solo ya hay una respuesta; con el amarre se sabe si vale en otro nudo.
+
+**Cortar y seguir:** crear el archivo `PARA` en esa carpeta la corta en menos de un segundo. Cada ajuste queda anotado apenas termina; al volver a correr sigue en el que falta, con otra base antes. Un Blender a la vez, y mira si hay un programa de Gabriel u otra corrida antes y durante (`nucleos/mira.py`): si aparece, lo cierra, espera a que la máquina lleve un minuto libre y repite solo el ajuste que quedó a medias. Si Blender se cae dos veces en el mismo, lo salta y lo dice.
+
+**Probado, sin la tarjeta:** con un Blender de mentira, 17 pruebas pasan, y de 35 errores a propósito se corrieron 26, todos cazados. Las máscaras se miraron encima de un cuadro de verdad de la eslinga. Los nombres de los ajustes están en los paneles de Blender 5.2. Falta, para los minutos antes de la ventana: los otros errores, dos pruebas nuevas que no se han corrido (lo que se salta y lo que revisa la prueba), el paso 1 y el paso 3. `dentro.py` no se ha corrido nunca dentro de Blender.
