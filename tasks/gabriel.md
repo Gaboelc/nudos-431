@@ -4,10 +4,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-1. **Un texto de la voz de la cabeza de turco,** en «En la práctica»: hoy dice «La cuerda va tejida, una vez por encima y la siguiente por debajo, y todo el nudo va doble». ¿Pasa a «La cuerda va tejida, por encima de un par y por debajo del siguiente, y todo el nudo va doble»?
-   - Recomendación: sí. Es lo mismo que aprobaste para «Revisa tu nudo» («Sí, todo», 30 nov). No sale en la ficha.
-   - Destraba: la voz de la cabeza de turco, con los 36.
-2. **La sombra del anillo:** en sus tres imágenes de la ficha llega hasta el borde del cuadro. ¿Se deja así o se aleja un poco el encuadre?
+1. **La sombra del anillo:** en sus tres imágenes de la ficha llega hasta el borde del cuadro. ¿Se deja así o se aleja un poco el encuadre?
    - Recomendación: dejarla. No estorba para atarlo, y alejar el encuadre achica el anillo. No hay decisión tuya sobre esto.
    - Destraba: cerrar la ficha.
 
