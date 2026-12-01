@@ -4,7 +4,11 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-1. **Las dos correcciones de la eslinga,** que ya está aprobada: en el cierre del reel la eslinga queda detrás de la tabla, y en «Una sola eslinga» (1:52 a 2:04) la mancha de luz no alcanza la tabla de 1 m. ¿Se corrigen antes del 4K?
+1. **Los ahorcados del amarre cuadrado, uno encima del otro:** en `D:
+udos\previashorcados\index.html`, con tus fotos al lado. ¿Se programa así, con el texto del paso 5 («Da más ahorcados por el mismo camino, cada uno encima del anterior…») y su voz («Dos ahorcados más, por el mismo camino, cada uno encima del anterior…»)?
+   - Recomendación: sí. Es lo que pediste en la previa (30 nov) y coincide con tus fotos: suben, con el último arriba, y caben por los cuatro lados. No cambia ningún cruce. Después pide el filtro 1 de los pasos 4 a 7 y del terminado. Falta probar las dos fallas del amarre flojo, que pueden pedir un ajuste.
+   - Destraba: la previa del amarre y los pilotos en 4K.
+2. **Las dos correcciones de la eslinga,** que ya está aprobada: en el cierre del reel la eslinga queda detrás de la tabla, y en «Una sola eslinga» (1:52 a 2:04) la mancha de luz no alcanza la tabla de 1 m. ¿Se corrigen antes del 4K?
    - Recomendación: sí. Son de la cámara y de la luz, no mueven la cuerda ni vuelven a atar, y el 4K se dibuja una sola vez. No hay decisión tuya sobre estas dos.
    - Destraba: el 4K de la eslinga.
 

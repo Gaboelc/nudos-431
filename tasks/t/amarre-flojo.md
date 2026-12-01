@@ -20,12 +20,15 @@ Gabriel aprobó el diseño el 29 nov, de noche: «Sí, todo». Está en `main` (
 
 ## Qué falta
 
+0. Los ahorcados del amarre cuadrado, uno encima del otro: el diseño está abajo («Los ahorcados, uno encima del otro»), con las imágenes en `D:/nudos/previas/ahorcados/index.html`. Va antes que la voz y la previa.
 1. La voz de los cuatro otra vez, y el capítulo de errores del video («más presencia»).
 2. Publicar el sitio, con el permiso de Gabriel.
 
 ## Qué espera a Gabriel
 
-Nada por ahora. Aprobó las cinco fichas sin volver a atar, y el diagonal como está (30 nov: «Sí a las tres»). Publicar se le pide aparte, después de integrar.
+Los ahorcados uno encima del otro: si la propuesta es como los ata él, el texto del paso 5, y si los del diagonal van igual (30 nov).
+
+Aprobó las cinco fichas sin volver a atar, y el diagonal como está (30 nov: «Sí a las tres»). Publicar se le pide aparte, después de integrar.
 
 ## Archivos y órdenes
 
@@ -81,6 +84,85 @@ Propuesta de la sesión de T21e (29 nov, de noche), sin correr el motor ni Blend
 - El motor: unos 13 min para atar el cuadrado flojo, y de 5 a 10 para las dos fallas.
 - La voz: cuatro locuciones nuevas y, en el error de hoy, cuatro más con otro comienzo.
 - Publicar las cuatro fichas, con su permiso, al final.
+
+## Los ahorcados, uno encima del otro (30 nov): el diseño
+
+Sin programar. Gabriel, al ver la previa: «En el vídeo sigue diciendo que el ahorcado va uno junto al otro y en el vídeo se muestra eso, me parece que habíamos quedado en que era una sobre otra, no?». Probado con el motor en una copia (`D:/nudos/ahorcados/codigo`, a5b960e; un proceso, sin Blender). Las imágenes, en `D:/nudos/previas/ahorcados/` (`index.html`, con sus fotos: local, no se publica ni entra a git).
+
+**En corto.** Sí caben los tres, uno encima del otro por los cuatro lados, con las mismas 40 etiquetas en el mismo orden y sin fallas en los pasos 2 a 7, el apretado y el flojo, y el video los ata sin fallas. Del primero al último hay hoy 1,8 d hacia afuera detrás y 2,1 delante; quedan 0,45 y 0,73. Es lo que se ve en la foto 1: del lado del ballestrinque de inicio (delante) asoman dos, y del otro, solo el último. Cambia solo el amarre cuadrado, desde el final del paso 3. Los pasos 1 y 2, los otros 35 nudos y el error de los ahorcados por fuera no se mueven.
+
+**1. Hasta dónde se apilan.** De un ahorcado al siguiente, con el motor, en diámetros (afuera / arriba):
+
+| Paso 7 | Hoy, 1 a 2 | Hoy, 2 a 3 | Propuesta, 1 a 2 | Propuesta, 2 a 3 |
+|---|---|---|---|---|
+| Detrás, sobre el palo de abajo | 0,86 / 1,07 | 0,92 / 1,05 | 0,22 / 1,07 | 0,23 / 1,24 |
+| Delante, sobre el firme | 1,22 / 0,08 | 0,84 / 1,00 | 0,46 / 0,98 | 0,27 / 1,12 |
+| A la derecha, bajo el de arriba | 0,88 / 0,70 | 0,98 / 0,65 | 0,34 / 1,22 | 0,41 / 1,10 |
+| A la izquierda, bajo el de arriba | 1,00 / 0,63 | 0,86 / 0,76 | 0,41 / 1,15 | 0,42 / 1,07 |
+| **Apretado** | | | | |
+| Detrás | 0,78 / 0,85 | 0,76 / 0,97 | 0,25 / 1,06 | 0,21 / 1,16 |
+| Delante | 1,09 / −0,06 | 0,72 / 0,77 | 0,62 / 0,86 | 0,18 / 1,05 |
+| A la derecha | 1,01 / 1,06 | 0,93 / 0,55 | 0,76 / 1,49 | 0,44 / 1,04 |
+| A la izquierda | 0,91 / 0,62 | 0,88 / 0,58 | 0,38 / 1,09 | 0,45 / 0,96 |
+
+En las cuatro esquinas, de 0,1 a 0,5 afuera y de 1,0 a 1,25 arriba (hoy, 0,6 y 0,95). En el apretado, a la derecha, el primero todavía viene subiendo de la última vuelta: por eso queda más lejos del segundo.
+
+- **Por qué no quedaron encima el 28.** Tres causas, medidas. (a) `junto_a` compara cada ahorcado con los de antes por su altura nominal, 0,4 d más baja que la que llevan sobre el palo: aunque `CORRE` fuera 0, lo aparta 0,87. (b) Delante, el firme sube al primero 1,08 d, y el segundo no lo cuenta: va a su misma altura, al lado. (c) Bajo el palo de arriba van a 0,7 d de alto, así que tienen que correrse.
+- **Lo que se cambia, todo en `nudos/plantillas/amarre.py`:** lo que ya pasó sobre el palo de abajo o bajo el de arriba no estorba al que va encima, que lo monta (`monta`, que ya existe); `APILA_ARRIBA` de 0,7 a 1,1; `CORRE` de 0,9 a 0,2 (0,3 delante); la última vuelta deja el palo de abajo a −50° y no a 0°; detrás y a los lados, las pasadas van en el mapa de la cintura; y el ballestrinque de inicio se queda donde está (c1 = 10,0022).
+- **Hacia arriba, con el último arriba.** Sobre el palo de abajo, el primero va pegado al palo; bajo el de arriba, el último. Hacia abajo, el primero quedaría en el aire sobre el palo de abajo, a 2,2 d, y los demás escondidos debajo: lo contrario de sus fotos. Con el primero pegado a los dos palos y los demás hacia afuera, cada ahorcado cruzaría a los anteriores cuatro veces por vuelta, y no serían 40 cruces.
+- **El hueco entre los palos no limita:** bajo el de arriba hay 5,5 d hasta la mesa, y sobre el de abajo, otros 5 hasta lo alto del de arriba.
+- **El límite era la cuenta de los cruces.** Encimados, en el mapa del palo dos ahorcados casi coinciden y el motor los mueve 0,1 o 0,2 d: en la primera prueba salió un cruce de más en los pasos 5 y 6. En el mapa de la cintura van a 1,1 de altura uno de otro y no se tocan. Delante no se puede, porque ahí el cruce es con el firme: por eso 0,3.
+- **El otro límite era la salida de la última vuelta** (la arruga del 24 nov): dejando el palo de abajo a −50°, por abajo y en diagonal, el radio de la salida pasa de 0,40 (y 0,59 hoy) a más de 1, y la arruga desaparece.
+- **El motor los deja ahí.** En los cuatro cortes se mueven menos de 0,15 d. Cruces: 2, 2, 14, 38, 39 y 40 en los pasos 2 a 7, y 40 en el apretado. Radio mínimo: 0,95, 1,01, 0,93 y 0,96 en los pasos 4 a 7, y 0,96 en el apretado (el límite es 0,9; hoy, 0,94). Separación mínima: 1,04. El chicote del apretado se alarga 13,4 d (hoy, 18,4).
+- **El video lo ata** (`animar`, en la copia): los tramos de los pasos 3 a 7 y el apretado, sin fallas, sin esperas y con el largo a menos de 0,4 %.
+- **Con cuántos cabe:** con dos y con tres, con 2, 3 y 4 vueltas. Con cuatro, con 3 y 4 vueltas se traza, pero más apretado (0,85 antes del motor), y con 2 vueltas o con cinco ahorcados sale algún cruce de más. De cuatro en adelante se dejan como hoy: el libro lleva tres.
+- **Lo que se pierde:** en el paso 4, solo, el primero pasa 2,2 d por debajo del palo de arriba (hoy, 1,4), para dejar lugar a los otros dos. No se ve desde arriba ni en la cámara de la ficha (`paso-4.png`).
+
+**2. El flojo, el otro error, la pata y el diagonal.**
+- **El flojo** sale de la misma cuerda y queda apilado solo, sin tocar `floja.py`: 38 y 40 cruces en los pasos 5 y 7, sin fallas, y 13 % más largo. Detrás, 0,22 y 0,55 afuera; delante, 0,60 y 0,33. Los huecos se ven contra los palos y las vueltas (1,8 d); entre un ahorcado y otro, desde arriba, ya no (`flojo.png`). Su falla hay que volver a medirla: el bien hecho tiene que girar menos de 3° y correrse menos de 0,2 d, y el flojo, más de 12° y 0,5 d. Es lo que no se probó.
+- **El otro error (por fuera):** su trazado sale igual byte a byte, porque lleva sus propias alturas y el ballestrinque no se mueve.
+- **La pata de «En la práctica»** usa las poses del video: sale sola al volver a atarla. Las copias de la mesa salen del apretado.
+- **El diagonal: no los lleva igual.** Van en una banda plana, uno por fuera del otro: 1,0 a 1,1 afuera y 0,35 a 0,45 arriba, y sobre el palo de abajo el primero y el segundo, a la misma altura (`diagonal.png`). Su texto también dice «cada uno por fuera del anterior». De sus fuentes: el manual lo dibuja con las vueltas entrecruzadas, y en las fotos de Animated Knots no se distingue si van encima o al lado. No hay fotos de Gabriel. Las mismas fuentes dibujan el cuadrado uno al lado del otro, y Gabriel lo corrigió con su cuerda: hay que preguntarle. Si también van encima, es otra tarea: su trazado no puede bajar al primero, porque cruzaría la vuelta de braza fuera del mapa (T15e). Con esto sale igual byte a byte, como el redondo y el trípode.
+
+**3. Los dibujos,** en `D:/nudos/previas/ahorcados/`: `index.html` con sus fotos al lado; `cortes.png` (los tres en corte, por los cuatro lados), `paso-4.png` a `paso-7.png` y `apretado.png` (hoy y la propuesta, desde arriba, de frente, de lado y como en la ficha; un color por ahorcado), `flojo.png` y `diagonal.png`. Son las formas del motor, dibujadas sin Blender.
+
+**4. El texto del paso 5.**
+- Ficha: «Da más ahorcados por el mismo camino, cada uno encima del anterior, hasta tener {ahorcados}. Tira fuerte en cada uno.»
+- Voz: «Dos ahorcados más, por el mismo camino, cada uno encima del anterior. Con tres bien apretados, el cruce ya no se mueve.» Es una locución.
+- Es verdad por los cuatro lados: cada uno pasa más alto que el anterior, también bajo el palo de arriba. Los demás textos no dicen cómo van. Es más corto que el de hoy, así que cabe donde está.
+
+**5. Lo que cuesta y las huellas.**
+- **Programarlo: S** (medio día). Unas 40 líneas en `amarre.py` y cuatro pruebas que cambian en `test_amarre_cuadrado.py` (las que piden `CORRE` y `APILA_ARRIBA`), más las huellas de `test_apretar.py`. Pruebas nuevas: cada uno encima del anterior por los cuatro lados (menos de 0,5 d afuera y al menos 0,95 arriba), y los pasos 1 y 2 y el error por fuera, iguales byte a byte.
+- **Lo que se mueve:** `codigo_atar`, la de «En la práctica» y la de `girar` cambian para todos, porque la plantilla está en su cierre. De los puntos cambian solo los del amarre cuadrado.
+
+| Qué | Cuánto | ¿Hace falta? |
+|---|---|---|
+| Amarre: el atado | 7 min | sí |
+| Amarre: el flojo (poses y tramos) | 5 min | sí |
+| Amarre: sus dos fallas | 21 y 12 min | sí |
+| Amarre: la mesa | 7 min | sí |
+| Amarre: la ficha, con Blender | 2 min | sí |
+| Amarre: sus cuadros del video, desde el paso 3, el error y la mesa | tarjeta | sí |
+| La voz del paso 5 | una locución | sí |
+| La cocina de la eslinga (la mesa del fondo lleva el amarre) | tarjeta | sí |
+| El trípode girado | 5 min | sí (o sellarlo) |
+| Los 36 modelos, para `comparar` | 25 a 31 min | sí |
+| `referencia` | 24 a 28 min de tarjeta | sí |
+| As de guía: atado, errores y toldo | 5 + 8 min, y más de una hora | no, si se sellan |
+| Eslinga: atado, errores y repisa | 5 + 16 + 7 min | no, si se sellan |
+
+  Sin contar la tarjeta, cerca de una hora de motor para el amarre (un proceso) y media para los 36; el sellado ahorra unas dos horas.
+- **Sellar el as de guía, la eslinga y el toldo: sí se puede, y la mitad ya está comprobada.** Con el código de a5b960e, en un proceso:
+  - reconstruidos los dos sin caché, sus poses, su apretado y su error dan las huellas guardadas: 6 de 6 (`atado`, `errores` y `practica`). Los puntos son los mismos, byte a byte;
+  - anotando cada función que corre (`sys.monitoring`, `D:/nudos/ahorcados/veneno3.py` y `veneno3.log`), en la construcción entera, las poses, el atado, el apretado, el error, el terminado con él y «En la práctica» de los dos, hasta el primer subpaso del motor de cada una, no corre ninguna de `amarre.py`: solo las seis clases que se definen al importarlo. De control, con el amarre cuadrado corren 66;
+  - fuera de `nudos/plantillas/` nadie importa nada de `amarre.py`, y en `animar.py` todo lo de plantillas va detrás de `spec.plantilla is not None`. Los dos tienen `plantilla: None`. Del primer subpaso en adelante el motor trabaja con las poses; eso no se siguió corriendo (sería volver a atar).
+  - **Cómo se sella:** (1) `git diff a5b960e` sobre el cierre de `nudos.animar`: solo `plantillas/amarre.py`; si hay otro archivo, no se sella. (2) Con el código nuevo, construir los dos sin caché y comprobar que, con el `codigo_atar` viejo, dan la huella guardada. (3) La misma anotación, con el código nuevo. (4) Guardar una copia de `atado.json`, `errores.json` y `practica/huella.txt` y cambiar solo la huella por la nueva. (5) Leer las seis piezas con `solo_guardado` y comparar los cuadros con la copia. Son unos 10 min de un proceso, sin atar nada. Los `.npz` no se tocan.
+  - **Los cuadros dibujados:** los del atado y los del error van por sus puntos y se quedan. Los de «En la práctica» llevan la huella de la pieza en el nombre (`armado._base_practica`): los del as de guía se renombran con la clave nueva, y no se vuelve a dibujar nada de lo aprobado. Los de la eslinga se dejan caer: en su cocina se ve la mesa con el amarre nuevo.
+- **Qué fichas cambian:** solo la del amarre cuadrado, en las imágenes de los pasos 3 a 7, el terminado y el error, y su visor. Los pasos 1 y 2 salen iguales byte a byte (comprobado con el motor el 2; el 1, en el trazado). El 3 cambia solo en el final de la última vuelta, por donde la cuerda sale a la mesa.
+- **El filtro 1:** sí, los pasos 4 a 7 y el terminado, como el 24 y el 28 de noviembre: Gabriel los ata con cuerda real. Las etiquetas y la secuencia de los cruces no cambian en ningún paso. El as de guía y las otras fichas no lo piden. Publicar la ficha y el visor, con su permiso.
+- **Orden, si Gabriel aprueba:** programar en la rama; construir el amarre; las pruebas; el antes y el ahora con Blender (la ficha) para el filtro 1; después atar, la falla (aquí puede haber que ajustar), la mesa, `referencia` y `comparar`; sellar; y la previa otra vez.
+
+**Lo que no se probó:** las dos fallas del flojo, su atado y la mesa, ni con Blender ni la suite. La copia es de prueba: al programarlo se escribe limpio, y las cifras pueden moverse un poco.
 
 ## La aprobación
 
