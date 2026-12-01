@@ -871,9 +871,8 @@ def test_la_luz_de_una_sola_eslinga_alcanza_la_tabla_entera():
 def test_los_demas_planos_llevan_la_luz_de_su_escena():
     plano, cuadros = _otro_con_tabla()
     spec, escenas = cargar(ESLINGA), {"estudio": {"luz": LUZ}}
-    for clave in ("mal", "bien", "error", "correcto", ""):
-        assert AR._luz(spec, escenas, replace(plano, clave=clave), cuadros) is None
-    assert AR._luz(spec, escenas, replace(plano, cuerpos=False), cuadros) is None
+    for clave in ("mal", "bien", "error", "correcto", "otro-1", ""):
+        assert AR._luz(spec, escenas, replace(plano, clave=clave, cuerpos=False), cuadros) is None
     # Si ya la alcanza, también.
     assert AR._luz(spec, {"estudio": {"luz": {**LUZ, "escala": 90.0}}}, plano, cuadros) is None
     # No toca la de la escena.
@@ -881,13 +880,31 @@ def test_los_demas_planos_llevan_la_luz_de_su_escena():
     assert escenas == {"estudio": {"luz": LUZ}} and LUZ["escala"] == 25.8
 
 
+def test_la_falla_y_el_bien_hecho_llevan_la_misma_luz_que_una_sola_eslinga():
+    """Gabriel, 1 dic: «Sí, la misma luz». El fondo no salta en el corte a «Una sola eslinga»."""
+    plano, cuadros = _otro_con_tabla()
+    spec, escenas = cargar(ESLINGA), {"estudio": {"luz": LUZ}}
+    otra = AR._luz(spec, escenas, plano, cuadros)
+    assert otra["escala"] > 40
+    for clave in ("mal", "bien"):
+        assert AR._luz(spec, escenas, replace(plano, clave=clave), cuadros) == otra
+
+
+def test_la_luz_de_un_amarre_no_cambia():
+    """Sus palos, de 40 d, ya quedan dentro de la mancha, también cuando giran."""
+    escenas = {"estudio": {"luz": {"centro": [-0.5, -0.2], "escala": 17.93, "az": -1.8, "extension": 12.0}}}
+    cuadros = [V.Cuadro(_cuerda(), 1, "usar", None, cuerpos={"palo-arriba": _giro((0, 0, 1), a)}) for a in (0.0, 0.3, 0.6)]
+    plano = MO.Plano("errores", "estudio", "anima", 0, 3, cuerpos=True, clave="mal")
+    assert AR._luz(cargar("amarre-cuadrado"), escenas, plano, cuadros) is None
+
+
 def _montaje_de_dos(monkeypatch):
-    """«Bien» y «otro-1», seguidos y con la misma tabla, y un plano quieto al final que no es de cuerpos."""
+    """Un plano sin cuerpos que se mueven y «otro-1», seguidos, y un plano quieto al final que tampoco es de cuerpos."""
     plano, cuadros = _otro_con_tabla()
     n = len(cuadros)
     for c in cuadros:
         c.escena, c.camara = "estudio", V.toma(_cuerda(), 0.7, 0.0, 16 / 9)
-    planos = [replace(plano, clave="bien"), replace(plano, desde=n, hasta=2 * n),
+    planos = [replace(plano, clave="correcto", cuerpos=False), replace(plano, desde=n, hasta=2 * n),
               MO.Plano("pasos", "estudio", "pasos", 2 * n, 3 * n)]
     sueltos = [replace(c, cuerpos=None) for c in cuadros]
     mo = SimpleNamespace(formato="previa", planos=planos, cuadros=[*cuadros, *cuadros, *sueltos], quietos={}, h=0.2)
