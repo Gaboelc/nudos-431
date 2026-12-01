@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 30 nov de 2026, 20:20. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 30 nov de 2026, 20:22. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Todo lo de los pilotos está en `main` desde el 30 nov: los errores y sus fallas, «En la práctica» con más presencia, el viento y su sonido, la cocina, el color, la luz y el pasto. Las piezas del motor y la voz están completas; falta la previa de los tres.
 
@@ -55,7 +55,7 @@ T21e, el amarre flojo, «más presencia», el viento, el color y el campamento e
 | El motor: la repisa, el error de la eslinga y los cuerpos | `tasks/t/t21e.md` | En `main` | Atar otra vez la mesa y la repisa; la previa |
 | El amarre flojo, y los ahorcados uno encima del otro | `tasks/t/amarre-flojo.md` | El flojo, en `main`. Los ahorcados, con el diseño aprobado (30 nov): los programa T21e | Las dos fallas del flojo, el filtro 1 de los pasos 4 a 7 y el terminado, y atar otra vez solo el amarre |
 | «En la práctica» con más presencia | `tasks/t/practica.md` | En `main`. Los 20 cuadros, los 3 clips y las 19 voces, aprobados | La previa |
-| El viento en el motor | `tasks/t/viento.md` | En `main`, con su sonido, y confirmado en la previa | El firme al atar (2:10 a 2:26), que se ve poco natural. La comparación con las tres librerías, sola en la máquina |
+| El viento en el motor | `tasks/t/viento.md` | En `main`, con su sonido, y confirmado en la previa. El firme en una sola curva (la A), programado en `claude/viento-firme-codigo` (8c5bbbd): no vuelve a atar | Integrarlo con el suelo y dibujar otra vez «atar» y «tensar» (658 cuadros). La comparación con las tres librerías, sola en la máquina |
 | El color del video, el ambiente, el campamento aclarado, el pasto y la tabla | `tasks/t/librerias.md`, `tasks/t/campamento.md` | En `main`, y confirmados en las previas del as de guía y de la eslinga | El suelo, la tierra y el pasto, que se mueven en el amarre |
 | El video completo: los errores con sus cuerpos | `tasks/t/t22b.md` (punto 2) | En `main` | La previa |
 | La utilería: la repisa, la mesa y el viento | `tasks/t/t22c.md` | En `main` | La previa |
@@ -72,7 +72,7 @@ Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la v
 |---|---|---|---|
 | «En la práctica» con más presencia | Entregó las tres previas, con los tiempos y `mirar.md` | Quieta | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
 | Pruebas de librerías | Prueba en la tarjeta la tierra en pedazos, desde las 20:06 (20 a 30 min) | Pesada, en la tarjeta | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
-| El viento en el motor | Programa el firme en una sola curva, la A (`claude/viento-firme-codigo`) | Liviana | local_2c11faa2-a1b5-4667-94e6-8d0828f0c815 |
+| El viento en el motor | Entregó el firme en una sola curva, la A (8c5bbbd) | Quieta | local_2c11faa2-a1b5-4667-94e6-8d0828f0c815 |
 | T21e: la repisa, el error de la eslinga y los cuerpos | Programa los ahorcados uno encima del otro y mide las dos fallas. Después, los núcleos rápidos | Liviana; después, la ventana del procesador | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
 | T8: el anillo de la cabeza de turco | El anillo y sus textos, aprobados; hace el borrado y prepara la ficha con Blender y el filtro 1 | Liviana; espera la tarjeta | local_c2de7ba4-81be-4f9d-9e5c-13ca39d8efab |
 
