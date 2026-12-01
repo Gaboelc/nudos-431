@@ -188,7 +188,10 @@ HUELLAS = {
     # día sin volver a atarlo; el último filtro 1 es el del 28, de los pasos 4 a 7 y del terminado.
     # El 30 cambió solo el error (los ahorcados flojos): los siete pasos son los mismos, y Gabriel
     # aprobó las cinco fichas viendo el antes y el ahora, sin volver a atar («Sí a las tres»).
-    "modelo_amarre_cuadrado": "042a5dfdc045a9da0ec842f29fadf1fdae868b6f4b4227bcfd63168796dc5d38",
+    # Ese día, al ver la previa, los ahorcados pasaron a ir uno encima del otro por los cuatro lados
+    # («Sí, prográmalo»): cambian los pasos 3 a 7 y el error; los cruces y los pasos 1 y 2, no. El
+    # filtro 1 de los pasos 4 a 7 y el terminado se repite.
+    "modelo_amarre_cuadrado": "af128dbdc7cfffa96194d456973bf259cf9c04ca05041d799cf1927e4c770725",
 }
 
 

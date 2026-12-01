@@ -116,8 +116,12 @@ FUERA = 1.0             # en el error, cuánto por fuera del palo de arriba empi
 ABRE_FUERA = 0.5        # en el error, cuánto más lejos que el anterior empieza a subirlo cada ahorcado
 BAJA_ERROR = 0.8        # en el error de respaldo, cuánto más bajos van los ahorcados junto al palo de abajo
 APILA = 1.1             # apilados, cuánto más alto que el anterior va cada ahorcado sobre el palo de abajo
-APILA_ARRIBA = 0.7      # apilados, lo mismo bajo el palo de arriba, donde además van CORRE más afuera
-CORRE = 0.9             # apilados, cuánto más afuera que el anterior pasa cada uno por los palos, como mínimo
+RECTOS = 3              # hasta cuántos ahorcados van rectos, uno encima del otro; con más, apilados en escalera
+APILA_ARRIBA = 1.1      # rectos, lo mismo que APILA bajo el palo de arriba
+CORRE = 0.2             # rectos, cuánto más afuera que el anterior pasa cada uno por los palos, como mínimo
+CORRE_FIRME = 0.3       # y delante, sobre el firme: con menos, en el mapa del palo casi coincidirían
+SALE = -50.0            # rectos, dónde deja el palo de abajo la última vuelta (grados; en escalera, en 0)
+ESCALON, ESCALON_FUERA = 0.7, 0.9   # en escalera, lo que APILA_ARRIBA y CORRE son para los rectos
 DZ_BANDA = 0.45         # en banda (si no caben apilados), cuánto más alto que el anterior va cada ahorcado
 BAJO_BANDA = 0.05       # apilados o en banda, cuánto por debajo del palo de arriba pasa el último
 SUBE_DESDE, SUBE_HASTA = -75.0, -20.0   # apilados o en banda, dónde sube cada uno al siguiente (grados)
@@ -366,16 +370,20 @@ def cuerda_y_medidas(p: AmarreCuadrado, cruz, variante: str | None = None):
             break
     else:
         raise ValueError("los ahorcados no caben entre el palo de arriba y el ballestrinque de inicio")
-    c, pasos = _cuerda(p, cruz, variante, c1, respaldo[variante])
+    # Se midió con los ahorcados en escalera, que llegan más lejos que rectos: así el ballestrinque, los
+    # primeros pasos y el error no dependen de cómo van apilados.
+    rectos = variante is None and not respaldo[variante] and p.ahorcados <= RECTOS
+    c, pasos = _cuerda(p, cruz, variante, c1, respaldo[variante], rectos)
     return c, c1, pasos
 
 
 def _cuerda(p: AmarreCuadrado, cruz, variante: str | None, c1: float,
-            respaldo: bool = False) -> tuple[Cuerda, list[dict]]:
+            respaldo: bool = False, rectos: bool = False) -> tuple[Cuerda, list[dict]]:
     """La cuerda del amarre con la primera vuelta del ballestrinque de inicio a c1 del eje del
     palo de arriba, y por dónde pasa cada ahorcado por los palos. Con `respaldo`, los ahorcados
     van como en el amarre tallado (T15e): en el bien hecho, en banda, y en el error, BAJA_ERROR
-    más bajos junto al palo de abajo, así que llegan a él por sus costados."""
+    más bajos junto al palo de abajo, así que llegan a él por sus costados. Con `rectos`, los
+    ahorcados van uno encima del otro (alturas_de_ahorcados)."""
     from .trazo import ABAJO, ARRIBA, CINTURA, Trazo
     por_fuera = variante == "ahorcados-por-fuera"
     n, m = p.vueltas, p.ahorcados
@@ -418,7 +426,11 @@ def _cuerda(p: AmarreCuadrado, cruz, variante: str | None, c1: float,
 
     # --- Alturas de los ahorcados: en el bien hecho, apilados (o en banda, si no caben) ---
     alto = alturas_de_ahorcados(m, por_fuera, cruz, apilados=not respaldo, banda=respaldo,
-                                baja=BAJA_ERROR if respaldo else 0.0)
+                                baja=BAJA_ERROR if respaldo else 0.0, rectos=rectos)
+    # Rectos, el primero pasa tan bajo que la última vuelta no puede terminar de subir el costado
+    # del palo de abajo: lo deja antes, en diagonal hacia él. Si no, la cuerda se arruga en ese hito
+    # (el 24 nov, con radio 0,4).
+    sale = math.radians(SALE) if alto.rectos else 0.0
 
     t = Trazo()
 
@@ -497,7 +509,7 @@ def _cuerda(p: AmarreCuadrado, cruz, variante: str | None, c1: float,
         t.puntos(e2.puntos(), CINTURA)
         t.puntos(pal.arco_arriba(-A[k], e2.a, e3.a, +1), ARRIBA)      # por encima, de atrás a delante
         t.puntos(e3.puntos(), CINTURA)
-        sale_b = esq[k, 4].b if k < n else 0.0
+        sale_b = esq[k, 4].b if k < n else sale
         t.puntos(pal.arco_abajo(-B[k], e3.b, sale_b, +1), ABAJO)      # por debajo, de izquierda a derecha
         t.marcar(f"vuelta-{k}")
         esquinas += [(e1, e1.puntos()), (e2, e2.puntos()), (e3, e3.puntos())]
@@ -506,8 +518,9 @@ def _cuerda(p: AmarreCuadrado, cruz, variante: str | None, c1: float,
             esquinas.append((esq[k, 4], esq[k, 4].puntos()))
 
     # --- Ahorcados y ballestrinque de cierre ---
-    # El último tramo de la última vuelta sube por el costado del palo de abajo, pegado al cruce,
-    # y va a pasar bajo el palo de arriba, donde empieza el primer ahorcado.
+    # El último tramo de la última vuelta sube por el costado del palo de abajo, pegado al cruce
+    # (rectos, lo deja antes de llegar al costado), y va a pasar bajo el palo de arriba, donde
+    # empieza el primer ahorcado.
     def salida(planos, pasa_ar, punto):
         zj = alto(1, 0.0)
         E0 = np.array([planos["der"], -pasa_ar(zj, 1), zj])
@@ -517,7 +530,8 @@ def _cuerda(p: AmarreCuadrado, cruz, variante: str | None, c1: float,
             # del palo de arriba.
             E0 = punto(planos["der"], -pasa_ar(zj, 1), 0)
             llega_e0 = _unit(pal.arriba(E0[0], _tangente(pal.centro_ar, rb, E0[[1, 2]], -1)) - E0)
-        t.puntos(_hermite(t.fin, E0, sube_z, llega_e0), ABAJO)
+        sale_t = pal.hacia_abajo(sale, +1) if alto.rectos else sube_z
+        t.puntos(_hermite(t.fin, E0, sale_t, llega_e0), ABAJO)
 
     cierre_min = cruz.radio + R_CUERDA + SEPARA_CIERRE + CARRIL
     pasos = ahorcados_y_cierre(t, pal, m, por_fuera, alto, esquinas, {"der": A[n], "izq": A[n]},
@@ -568,7 +582,7 @@ def _asentado() -> float:
 
 
 def alturas_de_ahorcados(m: int, por_fuera: bool, cruz, apilados: bool = False,
-                         banda: bool = False, baja: float = 0.0):
+                         banda: bool = False, baja: float = 0.0, rectos: bool = False):
     """La altura del ahorcado j en el ángulo ang alrededor del cruce, alto(j, ang).
 
     Cada ahorcado pasa bajo el palo de arriba cerca de su cara de abajo y sobre el de abajo
@@ -581,11 +595,12 @@ def alturas_de_ahorcados(m: int, por_fuera: bool, cruz, apilados: bool = False,
     Con `apilados` (el amarre cuadrado bien hecho), cada ahorcado va encima del anterior, no a
     su lado: sobre el palo de abajo, el primero va pegado al palo y cada uno APILA más arriba,
     sobre el anterior (ahorcados_y_cierre lo hace pasar sobre el palo con ese radio); bajo el
-    de arriba, el último va pegado al palo y los anteriores escalonados, APILA_ARRIBA más
-    abajo y CORRE más adentro cada uno: si fueran uno bajo otro, el primero empezaría por
-    debajo de donde termina la última vuelta, y la cuerda se arrugaría ahí (el 24 nov). Si no
-    caben (bajo el palo de arriba, el primero tocaría la mesa, o sobre el de abajo, el último
-    iría más alto que el palo de arriba), van en banda.
+    de arriba, el último va pegado al palo y los anteriores, más abajo. Con `rectos` (hasta
+    RECTOS), van uno encima del otro también ahí: cada uno, APILA_ARRIBA más abajo que el
+    siguiente (Gabriel, 30 nov, al ver la previa: «una sobre otra»). Si no, en escalera: ESCALON
+    más abajo y ESCALON_FUERA más adentro cada uno. Si no caben (bajo el palo de arriba, el
+    primero tocaría la mesa, o sobre el de abajo, el último iría más alto que el palo de arriba),
+    van en banda.
 
     Con `banda`, los ahorcados van uno junto al otro, en una banda pegada a las esquinas: cada
     uno por fuera del anterior (ahorcados_y_cierre) y solo DZ_BANDA más alto, lo justo para que
@@ -599,12 +614,12 @@ def alturas_de_ahorcados(m: int, por_fuera: bool, cruz, apilados: bool = False,
     rb, zb, zt = cruz.rb, cruz.zb, cruz.zt
 
     def apilado(j, ang):
-        bajo = zt - rb - BAJO_BANDA - APILA_ARRIBA * (m - j)
+        bajo = zt - rb - BAJO_BANDA - (APILA_ARRIBA if rectos else ESCALON) * (m - j)
         alto_ = zb + rb - 0.4 + APILA * (j - 1)
         return bajo + (alto_ - bajo) * math.sin(ang) ** 2
 
     if apilados and not por_fuera and apilado(1, 0.0) >= 1.0 and apilado(m, math.pi / 2) <= zt + rb:
-        apilado.apilados, apilado.banda = True, False
+        apilado.apilados, apilado.banda, apilado.rectos = True, False, rectos
         return apilado
 
     def en_banda(j, ang):
@@ -613,14 +628,14 @@ def alturas_de_ahorcados(m: int, por_fuera: bool, cruz, apilados: bool = False,
         return bajo + (alto_ - bajo) * math.sin(ang) ** 2
 
     if (banda or apilados) and not por_fuera:
-        en_banda.apilados, en_banda.banda = False, True
+        en_banda.apilados, en_banda.banda, en_banda.rectos = False, True, False
         return en_banda
 
     def alto(j, ang):
         u = (m - j if por_fuera else j - 1) / (m - 1)
         bajo, alto_ = zt - rb - 0.9 + 0.8 * u, zb + rb - 0.4 - baja + 0.8 * u
         return bajo + (alto_ - bajo) * math.sin(ang) ** 2
-    alto.apilados, alto.banda = False, False
+    alto.apilados, alto.banda, alto.rectos = False, False, False
     return alto
 
 
@@ -644,7 +659,11 @@ def ahorcados_y_cierre(t, pal: _Palos, m: int, por_fuera: bool, alto, esquinas, 
 
     Con `junto` (el amarre cuadrado tallado), los ahorcados pasan por los palos lo más cerca
     del cruce que dejan las esquinas y los anteriores (junto_a); apilados o en banda
-    (alturas_de_ahorcados), cada uno pegado al anterior, y apilados, al menos CORRE más afuera.
+    (alturas_de_ahorcados), cada uno pegado al anterior, y en escalera, al menos ESCALON_FUERA más
+    afuera. Rectos, cada uno monta al anterior: lo que ya pasó por un palo no lo aparta, y va solo
+    CORRE más afuera (CORRE_FIRME delante). Detrás y a los lados, esas pasadas van en el mapa de
+    la cintura, donde cada una es más alta que la anterior: en el del palo casi coincidirían y
+    saldrían cruces de más. Delante van en el del palo, porque ahí cruzan al firme.
     Las primeras `ignorar` piezas de `t` no estorban a los ahorcados en la cintura: el
     ballestrinque de inicio, más allá de donde pasan, y su firme, debajo de ellos. `piso_del` es
     lo más cerca del cruce que pueden pasar sobre el palo de abajo por delante, y `cierre_min`,
@@ -658,6 +677,18 @@ def ahorcados_y_cierre(t, pal: _Palos, m: int, por_fuera: bool, alto, esquinas, 
     # último cuadrante, sube a la altura del siguiente. Ahí j es una función del ángulo.
     apilados = getattr(alto, "apilados", False) and not por_fuera
     banda = (getattr(alto, "banda", False) or apilados) and not por_fuera
+    rectos = getattr(alto, "rectos", False)
+    montados: set[int] = set()   # rectos, las piezas de los ahorcados que ya pasaron por un palo
+
+    def corre(nombre):
+        """Apilados, cuánto más afuera que el anterior pasa cada uno por un palo, como mínimo."""
+        return (CORRE_FIRME if nombre == "del" else CORRE) if rectos else ESCALON_FUERA
+
+    def monta_desde(n):
+        """Rectos, las piezas desde la n son una pasada por un palo: las que siguen la montan."""
+        if rectos:
+            montados.update(range(n, len(t.piezas)))
+
     nivel = lambda j, a: j(a) if callable(j) else j
     # Apilados, cada uno pasa sobre el palo de abajo encima del anterior, APILA más lejos del eje.
     radio_ab = lambda j: rb + APILA * (j - 1) if apilados else rb
@@ -667,7 +698,8 @@ def ahorcados_y_cierre(t, pal: _Palos, m: int, por_fuera: bool, alto, esquinas, 
         """Lo que tiene que dejar por fuera un ahorcado en un cuadrante: los puntos de la cuerda
         trazada (menos el tramo que acaba de hacer) que quedan a su altura, cada uno con el
         radio que tiene que dejarle."""
-        P = np.vstack([_densa(x.puntos) if x.recta else x.puntos for x in t.piezas[ignorar:]])
+        P = np.vstack([_densa(x.puntos) if x.recta else x.puntos
+                       for k, x in enumerate(t.piezas) if k >= ignorar and k not in montados])
         s = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))])
         P = P[s <= s[-1] - 3.5]
         if len(extra):
@@ -809,7 +841,9 @@ def ahorcados_y_cierre(t, pal: _Palos, m: int, por_fuera: bool, alto, esquinas, 
         """Del final hasta S pasando por el palo de arriba, en el plano x = X: por debajo, en el
         amarre bien hecho, o por encima, en el error. `sentido` es el del bien hecho."""
         if not por_fuera:
-            t.rodear(pal.centro_ar, Plano(0, X), S, sentido, ARRIBA, ARRIBA, rb)
+            n, zona = len(t.piezas), CINTURA if rectos else ARRIBA
+            t.rodear(pal.centro_ar, Plano(0, X), S, sentido, zona, zona, rb)
+            monta_desde(n)
             return
         # Por encima se gira al revés: sube en diagonal hasta una cara del palo, pasa por arriba
         # y baja en diagonal por la otra. Lo que sube y baja va en la cintura, como el resto del
@@ -835,10 +869,10 @@ def ahorcados_y_cierre(t, pal: _Palos, m: int, por_fuera: bool, alto, esquinas, 
         """Por dónde pasa el ahorcado j por un palo. Fuera de la banda, cada uno pasa un
         diámetro más afuera que el anterior (en el error, por encima del palo de arriba,
         SEPARA_ENCIMA); en banda, junto al anterior y a las esquinas, a su altura, y apilado,
-        además, al menos CORRE más afuera que el anterior: si no, en el mapa del palo casi
-        coincidirían y saldrían cruces de más (el 24 nov)."""
+        además, al menos corre() más afuera que el anterior: si no, en el mapa del palo
+        casi coincidirían y saldrían cruces de más (el 24 nov)."""
         if banda:
-            minimo = pasos[-1][nombre] + CORRE if apilados and pasos else 0.0
+            minimo = pasos[-1][nombre] + corre(nombre) if apilados and pasos else 0.0
             return junto_a(j, nombre, desde=t.fin, minimo=minimo)
         return planos[nombre] + (j - 1) * (paso_ar if nombre in ("der", "izq") else PASO_VUELTAS)
 
@@ -913,16 +947,19 @@ def ahorcados_y_cierre(t, pal: _Palos, m: int, por_fuera: bool, alto, esquinas, 
         eso: delante, el firme del ballestrinque de inicio y los ahorcados anteriores quedan
         debajo de él."""
         plano = Plano(1, Y)
+        n, zona = len(t.piezas), CINTURA if rectos and Y > 0 else ABAJO
         if bulto is None:
-            t.rodear(pal.centro_ab, plano, Q, sentido, ABAJO, ABAJO, r)
+            t.rodear(pal.centro_ab, plano, Q, sentido, zona, zona, r)
+            monta_desde(n)
             return
         camino = np.array([plano(*q) for q in _por_fuera(plano.de(t.fin), plano.de(Q), sentido,
                                                            pal.centro_ab, r, *bulto)])
         if len(camino) > 2:
-            t.ir(camino[1], ABAJO)
+            t.ir(camino[1], zona)
         if len(camino) > 3:
-            t.puntos(_por_pasos(camino[1:-1]), ABAJO)
-        t.ir(Q, ABAJO)
+            t.puntos(_por_pasos(camino[1:-1]), zona)
+        t.ir(Q, zona)
+        monta_desde(n)
 
     pasos = []
     x_sig = planos["der"]
@@ -973,7 +1010,7 @@ def ahorcados_y_cierre(t, pal: _Palos, m: int, por_fuera: bool, alto, esquinas, 
                 u = min(1.0, max(0.0, (a - d0) / (d1 - d0)))
                 return j + u * u * (3 - 2 * u)
             if j < m:
-                x_sig = junto_a(j + 1, "der", desde=t.fin, minimo=Xr + CORRE if apilados else 0.0)
+                x_sig = junto_a(j + 1, "der", desde=t.fin, minimo=Xr + corre("der") if apilados else 0.0)
             else:
                 x_sig = max(Xr + PASO_VUELTAS + CARRIL, encima["der"] + 2 * CARRIL, cierre_min)
                 muro = np.linspace(-rb, 0.0, 12)
