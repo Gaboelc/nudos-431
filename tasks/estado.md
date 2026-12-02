@@ -69,7 +69,6 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 | El motor en dos grupos, y T8 a `main` | después | T8 | 4 |
 | Las previas y la cola (29, 31, 32 y 33) | después | T21e y T8 | 1,5 |
 | Los otros 33 nudos (T19) | después | Todas | 190 |
-| Fase 6: el material inicial (T11), programado; espera que Gabriel lo revise | ahora | Gabriel | 0 |
 | Fase 6: T11, T12 y la cursiva B, aprobados por Gabriel (2 dic) | hecho | Gabriel | 0 |
 | Fase 6: la página 79 en PDF, lista; Gabriel se la manda a la dirigencia | ahora | Gabriel | 0 |
 | Fase 6: la portada con el as de guía más grande, dibujada (16 s); falta que Gabriel la vea | ahora | Gabriel | 0 |
