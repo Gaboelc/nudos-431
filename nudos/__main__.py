@@ -64,8 +64,9 @@ def main(argv=None) -> int:
     f.add_argument("slug")
     ordenes.add_parser("libro", help="el libro impreso en PDF; hoy, el material inicial (portada, "
                                      "seguridad, índice, cómo leer una ficha y glosario) y los anexos, en build/libro/")
-    ordenes.add_parser("portada", help="dibuja con Blender la imagen de la portada del libro: el as de guía "
-                                       "terminado al doble de una celda, en build/as-de-guia/impresion/portada.png")
+    po = ordenes.add_parser("portada", help="dibuja con Blender la cuerda de la portada del libro (la D2): los "
+                                            "distintivos de las cuatro secciones, en build/libro/portada/")
+    po.add_argument("--prueba", action="store_true", help="solo el recorte de un cruce y un nudo, al tamaño real")
     gi = ordenes.add_parser("girar", help="la pose del error con un palo girado que lleva la ficha del trípode "
                                           "(nudos/girado.py), con la física; la ficha la pide si no está. Con el "
                                           "motor: «python -m nudos --motor girar amarre-tripode»")
@@ -206,7 +207,7 @@ def main(argv=None) -> int:
         if args.orden == "libro":
             return _libro()
         if args.orden == "portada":
-            return _portada()
+            return _portada(args.prueba)
         if args.orden == "girar":
             return _girar(args.slug)
         if args.orden == "mejoras":
@@ -316,15 +317,14 @@ def _libro() -> int:
     return 0
 
 
-def _portada() -> int:
-    from .blender import BlenderError
-    from .libro import LibroError, portada
+def _portada(prueba: bool) -> int:
+    from .portada import PortadaError, dibujar
     try:
-        destino = portada()
-    except (LibroError, ImpresionError, BlenderError) as e:
+        destino = dibujar(prueba=prueba)
+    except PortadaError as e:
         print(e, file=sys.stderr)
         return 1
-    print(f"Portada en {destino.relative_to(RAIZ)}")
+    print(f"Cuerda de la portada en {destino.relative_to(RAIZ)}")
     return 0
 
 
