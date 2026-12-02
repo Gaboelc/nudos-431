@@ -26,7 +26,7 @@ Todo está unido en `claude/integracion`, en línea sobre `main` (30 nov): T21e 
 **Espera a los demás:**
 - **Al sonido del viento en la lona:** su página de escucha, con los cuadros del viento, que ya están.
 - **A T22c:** las escenas de los 33.
-- **A Gabriel, con cuerda:** once frases «por confirmar», en «Qué espera a Gabriel». No detienen nada.
+- **A Gabriel:** nada. Aprobó las once frases «por confirmar» («Apruebo las once fases», 2 dic): quedan como están.
 
 ## Para la próxima sesión
 
@@ -97,7 +97,7 @@ Todo está unido en `claude/integracion`, en línea sobre `main` (30 nov): T21e 
 
 ## Qué espera a Gabriel
 
-Probar con cuerda once frases. No detienen nada: si una no se cumple, se cambia la frase.
+Nada: cerrada. Gabriel aprobó las once frases el 2 dic («Apruebo las once fases») y quedan como están:
 1. **Cabeza de turco:** «Cada pasada sujeta a la que cruza, y el anillo no se abre», y que suelto no baja por las puntas («ahí se queda»).
 2. **Simple:** «la vuelta se cierra sobre el chicote: queda más gruesa que el ojal» (el ojal mide 1,6 cm por dentro, con cuerda de 8 mm).
 3. **Ocho:** «Con el tirón, los dos lazos se aprietan juntos».
