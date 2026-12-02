@@ -475,7 +475,7 @@ def test_cada_escena_pide_los_suyos(monkeypatch):
     """`_dibujar_lo_que_falta`: los cuadros quietos, con uno; los que se mueven, con los que diga `cuantos_blender`."""
     pedidos, dados = [], []
     monkeypatch.setattr(A, "cuantos_blender", lambda *a: pedidos.append(a) or 2)
-    monkeypatch.setattr(A, "blender", lambda pend, info, tam, *a: dados.append((len(pend), tam, a[7:])))
+    monkeypatch.setattr(A, "blender", lambda pend, info, tam, *a, **k: dados.append((len(pend), tam, a[7:])))
     monkeypatch.setattr(A, "_dibujar_practica", lambda *a: None)
     monkeypatch.setattr("nudos.aspecto.focos", lambda lista, fps: [1.0] * len(lista))
     c = V.Cuadro(np.zeros((4, 3)), 1, "pausa", None, camara={})

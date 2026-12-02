@@ -434,7 +434,7 @@ def blender(pendientes: list, info: dict, tam, fps: int, muestras, h: float, dos
                         vel = velocidad_vista(lista, j, fps, h) if lista is not None else np.zeros_like(X)
                         f = pool.submit(_preparar_malla, np.asarray(X, np.float32), _tramos(len(X), h, c.resaltado, dos),
                                         trabajos[k]["cuerdas"][0]["malla"], h, vel, info["estilo"],
-                                        None if c.visible is None else s, c.cuerpos, trenza)
+                                        None if c.visible is None else s, c.cuerpos, *(() if trenza is None else (trenza,)))
                         f.add_done_callback(grupo.al_terminar())
                 return _Blender(RENDER_VIDEO, lote, [p[0] for p in parte], soltar), dar
             _Grupo(aviso, nombre, len(pendientes)).dibujar(pendientes, abrir, cuantos)
