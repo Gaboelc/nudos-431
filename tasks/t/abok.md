@@ -93,3 +93,18 @@ Lo comprobé en memoria, sin tocar ningún archivo, con el código de este árbo
 ## Aplicado (2 dic, con el sí de Gabriel a los ocho cambios claros)
 
 Solo la línea `abok:` de ocho (520), pescador-doble (1415), cabeza-de-turco (1305), refuerzo-de-cabo (3442), amarre-redondo (2102, línea nueva), amarre-tripode (2105, línea nueva) y tensor-ajustable (1800, línea nueva); prusik sin la línea. Quedan sin tocar las seis dudas (fugitivo, presilla de alondra, vuelta de cornamusa, nudo de liberación rápida, nudo aguja, eslinga de andamio) y los comentarios «sin confirmar». `tests/test_spec.py`, `test_ficha.py` y `test_sitio.py`: 93 pasan. `codigo_atar` con `NUDOS_MOTOR=1`: 5b988b600b8b2c9c. Sin el número, la ficha (`ficha.py`) y la página del visor (`exportar.py`) omiten la fila «ABOK» (`if s.abok is not None`); no se construyó la ficha de prusik, por orden de la gestora, así que eso se comprobó en el código y en las pruebas, no a ojo.
+
+## Las seis dudas, resueltas por Gabriel (2 dic)
+
+| Nudo | Decisión | Estado |
+|---|---|---|
+| fugitivo | 1810 (409 → 1810, sin su comentario «De info.txt, sin confirmar») | aplicado |
+| presilla-de-alondra | 1802 | aplicado |
+| nudo-aguja | 302 (Gabriel lo eligió aunque el dibujo del libro no es igual; ver la sección 5) | aplicado |
+| vuelta-de-cornamusa | sin número | sin línea `abok:`, no hay nada que hacer |
+| nudo-de-liberacion-rapida | sin número | sin línea `abok:`, no hay nada que hacer |
+| eslinga-de-andamio | sin número | **pendiente, después del 4K** |
+
+### Último paso, después del 4K (un commit aparte, cuando la gestora lo diga)
+
+Quitar la línea `abok: 1120` de `specs/eslinga-de-andamio.yaml` (línea 9; no tiene comentario encima que quitar). Es un piloto y va al 4K: cambiar la especificación cambia `spec.huella`, y su modelo guardado se reconstruiría una vez (el atado y el video no cambian; sección 6). Sin la línea, la ficha y el visor omiten la fila «ABOK». Después: las mismas pruebas (spec, ficha y sitio), `codigo_atar` con `NUDOS_MOTOR=1` en 5b988b600b8b2c9c, y regenerar su ficha, sitio y `modelo.json`.
