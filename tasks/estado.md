@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 2 dic de 2026, 2:18. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 2 dic de 2026, 2:31. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Las escenas más reales, las cuatro correcciones del amarre, la luz C de la eslinga, y Vulkan con los cinco ajustes (la 28) y la 30 ya están en `main`. Antes del 4K faltan la previa de «En la práctica» de los tres con todo lo nuevo y las mejoras 20 y 21 a ciegas.
 
@@ -64,7 +64,7 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 | Fase 6: las preguntas de Gabriel, contestadas | hecho | Gabriel | 0 |
 | Vulkan y la 30: la suite sola y a `main` | hecho | Gestora | 0 |
 | Las mejoras 20 y 21, a ciegas | sigue | Una sesión, y Gabriel mira | 1,5 |
-| La previa de «En la práctica» de los tres, en marcha desde las 23:12 | ahora | Gestora, sola | 2,5 |
+| La previa de los tres, con todo lo nuevo: hecha (23:12 a 2:30, sin fallas); falta que Gabriel la mire | ahora | Gabriel | 0 |
 | Los tres pilotos en 4K | sigue | De noche, sola | 15 |
 | El motor en dos grupos, y T8 a `main` | después | T8 | 4 |
 | Las previas y la cola (29, 31, 32 y 33) | después | T21e y T8 | 1,5 |
@@ -93,7 +93,7 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 
 ## Las sesiones vivas
 
-Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la vez; la suite, el 4K y la que use las dos cosas van solas (`docs/decisiones.md`). **La cola:** desde las 23:12, la previa de los tres, sola en la máquina (2 a 3 h; cerrados el fondo animado y Spotify). La fase 6 abre Edge por ratos. El 4K, de noche. Los programas de Gabriel van primero.
+Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la vez; la suite, el 4K y la que use las dos cosas van solas (`docs/decisiones.md`). **La cola:** la previa de los tres terminó a las 2:30 (3 h 18 min, sin fallas). Ahora, la portada de la fase 6 (1 min de tarjeta); después, la suite sola para subir la fase 6 a `main`. El 4K, cuando Gabriel apruebe la previa y la 20 y la 21. Los programas de Gabriel van primero.
 
 | Sesión | Qué hace | Tipo | Id |
 |---|---|---|---|
