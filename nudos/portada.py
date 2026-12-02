@@ -46,6 +46,11 @@ PUNTAS_JUNTAS = 14     # px: un trazo con sus puntas así de cerca es cerrado
 DOBLADA = 1.12         # diámetros entre la cuerda y su doblez, donde vuelve junto a la línea
 PESO_DOBLADA = 0.35     # cuánto cuesta cada mm de cuerda doblada frente a entrar más arriba
 BLENDER = RAIZ / "render" / "blender" / "portada.py"
+# La luz del lugar (Gabriel, 2 dic: «La B, la luz»): la mesa devuelve el azul de la portada a la
+# cuerda, el cielo se tiñe de ese azul y la clave baja frente al relleno, para que los cabos tengan
+# menos contraste y la cuerda parezca apoyada en el papel. Energías como en render/blender/portada.py.
+FONDO = "#07346b"
+AMBIENTE = {"fondo": FONDO, "tinte": 0.72, "cielo": 1.25, "clave": 12.5, "relleno": 11.0}
 
 
 class PortadaError(Exception):
@@ -675,7 +680,7 @@ def preparar(carpeta: Path, prueba: bool = False, kit: Path = KIT, d: float = GR
         vertices += len(V)
     x, y, w, h = (float(v) for v in region)
     lote = {"region": [x, y, w, h], "ancho": round(w / 25.4 * ppp), "alto": round(h / 25.4 * ppp),
-            "muestras": muestras, "grosor": d, "tramos": trabajos,
+            "muestras": muestras, "grosor": d, "tramos": trabajos, "ambiente": AMBIENTE,
             "salida": str(carpeta / ("prueba-cuerda.png" if prueba else "portada-cuerda.png")),
             "vertices": vertices, "preparar_s": round(time.time() - inicio, 1)}
     (carpeta / "lote.json").write_text(json.dumps(lote), encoding="utf-8")
