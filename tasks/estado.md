@@ -58,7 +58,7 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 | La previa de los tres, con todo lo nuevo (23:12 a 2:30), vista por Gabriel | hecho | Gestora | 0 |
 | Fase 6 a `main`: T11, T12 y la cursiva (4c7564b; 1911 pruebas, solas) | hecho | «Fase 6» y gestora | 0 |
 | Los números ABOK: todo decidido por Gabriel | hecho | «ABOK» y Gabriel | 0 |
-| Los números de las vueltas de la eslinga: listos (`claude/cierre-y-vueltas`, c3354c5), para Gabriel | ahora | Gabriel | 0 |
+| Los números de las vueltas de la eslinga: aprobados (c3354c5); entran a `main` con el cierre | hecho | Gabriel | 0 |
 | El cierre centrado del amarre y la eslinga: tres opciones (A, B y C), para Gabriel | ahora | Gabriel | 0 |
 | La portada D2: la punta de la Tropa y tres variantes para integrar más la cuerda | ahora | «Fase 6» | 1 |
 | El audio: medir cómo suena y buscar cómo mejorarlo | ahora | Pruebas de librerías | 3 |
