@@ -1269,6 +1269,9 @@ def test_el_audio_se_vuelve_a_pegar_aunque_la_imagen_ya_este_armada(tmp_path, mo
     from nudos import mezcla as MZ
     from nudos import montaje as MO
     from nudos import prueba_atar
+    # hacer() pone NUDOS_MOTOR=1 en el entorno: así vuelve a como estaba al terminar, y las pruebas que siguen en el
+    # mismo proceso no construyen con el motor.
+    monkeypatch.setenv("NUDOS_MOTOR", "1")
     monkeypatch.setattr(V, "atar", lambda m: ([], None))
     monkeypatch.setattr(V, "errores", lambda m, aviso=None: None)
     monkeypatch.setattr(V, "practica", lambda m, aviso=None: None)
