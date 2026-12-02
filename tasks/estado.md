@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 1 dic de 2026, 21:40. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 1 dic de 2026, 21:41. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Las escenas más reales, las cuatro correcciones del amarre y la luz C de la eslinga ya están en `main`. Antes del 4K faltan Vulkan con los cinco ajustes (la 28) y la 30, la previa de «En la práctica» de los tres con todo lo nuevo, y las mejoras 20 y 21 a ciegas.
 
@@ -58,7 +58,7 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después.
 | Las mediciones: motor, Blender, núcleos y viento | hecho | T8, «más presencia», T21e, viento |
 | Vulkan con los cinco ajustes (28) | ahora | «Más presencia» |
 | La 30, el marco rápido, lista en su rama | ahora | T21e |
-| La hoja de la malla liviana (29) | ahora | T21e |
+| La malla liviana (29): solo en la previa | hecho | Gabriel decidió |
 | La prueba que fallaba en la cola (31 y 33) | ahora | T8 |
 | La suite sola y a `main` | sigue | Gestora |
 | Las mejoras 20 y 21, a ciegas | sigue | Gabriel |
@@ -76,7 +76,7 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después.
 | El amarre flojo, y los ahorcados uno encima del otro | `tasks/t/amarre-flojo.md` | En `main`, con las cuatro correcciones y la luz C (cc79b5a). La previa, aprobada | El 4K |
 | «En la práctica» con más presencia | `tasks/t/practica.md` | En `main`. La previa de los tres, aprobada (1 dic) | La previa con todo lo nuevo y el 4K |
 | Las escenas del campamento, más reales | `tasks/t/escenas.md` | En `main` (96b06c3), con la corteza de sauce, el óvalo y las previas a 64. La memoria del 4K, medida: con x264 a 8 hilos quedan unos 7 GB | La previa de los tres y el 4K |
-| Más rápido, el motor y el render | `tasks/t/velocidad.md` | Todo decidido (1 dic). La 28 (Vulkan y cinco ajustes) y la 30, antes del 4K; el motor (15, 16, 24 a 27), en dos grupos después; la 29 espera que Gabriel vea su hoja; 31 y 33, «como están»; los núcleos rápidos, no | Vulkan y la 30 en `main` |
+| Más rápido, el motor y el render | `tasks/t/velocidad.md` | Todo decidido (1 dic). La 28 (Vulkan y cinco ajustes) y la 30, antes del 4K; el motor (15, 16, 24 a 27), en dos grupos después; la 29, solo en la previa; 31 y 33, «como están»; los núcleos rápidos, no | Vulkan y la 30 en `main` |
 | El video completo: los errores con sus cuerpos | `tasks/t/t22b.md` (punto 2) | En `main`. La previa, aprobada (1 dic) | El 4K |
 | La utilería: la repisa, la mesa y el viento | `tasks/t/t22c.md` | En `main`. La previa, aprobada (1 dic) | El 4K |
 | El color del video, el ambiente, el pasto, la tabla y el suelo | `tasks/t/librerias.md`, `tasks/t/campamento.md` | En `main`. Quedan las mejoras 20 y 21 a ciegas, y la 13 | La prueba a ciegas de la 20 y la 21 |
@@ -101,7 +101,7 @@ La gestora: la que abrió Gabriel el 29 nov, 22:30.
 
 ## La fila de Gabriel (los primeros)
 
-1. La 29, la malla liviana de la previa: cuando esté su hoja.
+Nada por ahora.
 
 Cuando estén: las mejoras 20 y 21 a ciegas, y la previa de los tres con todo lo nuevo. La fila entera está en `tasks/gabriel.md`.
 

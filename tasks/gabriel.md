@@ -4,8 +4,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-De a una («muestrame uno a la vez», 1 dic):
-1. La 29, la malla liviana en la previa y su reel: Blender va 24 % más rápido ahí, pero cambia el 0,89 % de los píxeles, hasta 52 niveles. Verla en la previa antes de decidir. El 4K no cambia.
+Nada por ahora.
 
 ## Cuando estén
 
