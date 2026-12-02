@@ -233,4 +233,4 @@ Gabriel lo revisó el 29: «el documento está bien». Lo que se agrega después
 - **Solo con su permiso,** y solo con `scripts/publicar.sh`, desde un `main` limpio y subido.
 - **Dónde y cuándo se publican los videos en redes** lo decide Gabriel (24).
 - **El formato v1** de la especificación está congelado desde el 11; un cambio compatible sube la versión menor, y uno incompatible lleva su script de migración.
-- **Ponytail, de prueba:** «Quiero hacer una prueba, activa ponytail en lite para el proyecto» (2 dic). Prendido en  con ; antes, apagado: «quiero que para este proyecto, no se use ponytail en lo absoluto» (30 nov).
+- **Ponytail, de prueba:** «Quiero hacer una prueba, activa ponytail en lite para el proyecto» (2 dic). Prendido en `.claude/settings.json` con `PONYTAIL_DEFAULT_MODE=lite`; antes, apagado: «quiero que para este proyecto, no se use ponytail en lo absoluto» (30 nov).
