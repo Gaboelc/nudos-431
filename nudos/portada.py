@@ -339,17 +339,24 @@ def tramos(kit: Path = KIT, d: float = GROSOR) -> list[Tramo]:
         piezas = [remuestrear(a_mm(o.puntos), R * 0.25) for o in resto]
         pedazos[n] = []
         for k2, (o, P) in enumerate(zip(resto, piezas)):
-            otros = [mm] + [q for j, q in enumerate(piezas) if j != k2]
-            pedazos[n].append((_meter(P, o.metidas, otros, d), o.metidas))
+            # Dentro del distintivo no se ve ninguna punta: un pedazo con sus dos puntas juntas se
+            # cierra en un lazo, y si no, cada punta se mete bajo la línea más cercana.
+            if np.hypot(*(P[0] - P[-1])) < 1.5 * d:
+                P = remuestrear(np.vstack([P, P[:1]]), R * 0.25)
+                P = np.vstack([P, P[1:6]])            # un poco más, para que el cierre no deje costura
+            else:
+                otros = [mm] + [q for j, q in enumerate(piezas) if j != k2]
+                P = _meter(P, (True, True), otros, d)
+            pedazos[n].append((P, (True, True)))
         x += anchos[n] + HUECO
     izq, der = rizo(d)
     abajo = Y0 + ALTO + COLGADO
     out, desde_nudo = [], None
     for k, n in enumerate(ORDEN):
-        for P, metidas in pedazos[n]:
+        for P, _ in pedazos[n]:
             P3 = np.column_stack([P, np.full(len(P), R)])
-            # Una punta metida no se ve: no se deshilacha. Una punta de verdad del dibujo, sí.
-            out.append(Tramo(COLORES[n], P3, (not metidas[0], not metidas[1]), np.zeros(len(P3), bool),
+            # Sus puntas no se ven (van metidas o cerradas): no se deshilachan.
+            out.append(Tramo(COLORES[n], P3, (False, False), np.zeros(len(P3), bool),
                              np.zeros(len(P3), bool)))
         mm = principal[n]
         e, f = mm[0], mm[-1]
@@ -390,7 +397,7 @@ def tramos(kit: Path = KIT, d: float = GROSOR) -> list[Tramo]:
 
 
 def _meter(P: np.ndarray, metidas: tuple[bool, bool], otros: list[np.ndarray], d: float) -> np.ndarray:
-    """Cada punta metida, alargada hasta el eje de la línea contra la que termina (y un poco más),
+    """Cada punta metida, alargada hasta justo antes del eje de la línea contra la que termina,
     para que quede tapada por ella y no asome cortada."""
     otros = np.concatenate(otros)
     paso = np.linalg.norm(P[1] - P[0]) if len(P) > 1 else d * 0.1
@@ -400,7 +407,9 @@ def _meter(P: np.ndarray, metidas: tuple[bool, bool], otros: list[np.ndarray], d
         v = q - punta
         largo = np.linalg.norm(v)
         v = v / largo if largo > 0.2 * d else rumbo
-        n = max(1, int((largo + 0.15 * d) / paso))
+        # Hasta justo antes del eje de la otra línea: la punta queda debajo de ella, sin asomar
+        # del otro lado.
+        n = max(1, int(max(largo - 0.05 * d, 0.3 * d) / paso))
         return punta + v * paso * np.arange(1, n + 1)[:, None]
     if metidas[0]:
         r = P[0] - P[min(6, len(P) - 1)]
