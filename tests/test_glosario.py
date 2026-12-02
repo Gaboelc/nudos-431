@@ -99,3 +99,18 @@ def test_el_indice_alfabetico_lleva_los_otros_nombres(libro):
     assert escota.otros_nombres
     for otro in escota.otros_nombres:
         assert f"{otro[:1].upper() + otro[1:]}</span>, mira Vuelta de escota" in html
+
+
+# Las definiciones que nombran un nudo de la edición a propósito, como ejemplo.
+NUDOS_NOMBRADOS = {("cordino", "Prusik"), ("remate", "Simple")}
+
+
+def test_ninguna_definicion_usa_el_nombre_de_un_nudo_como_palabra_comun(glosario, libro):
+    # «Rizo», «ocho», «margarita» o «tensor» son nombres de nudos: una definición que los usa
+    # como palabra común confunde (Gabriel, 2 dic: «coca» decía «un rizo»; ahora, «un lazo»).
+    import re
+    from nudos.libro import normal
+    nombres = {n for s in libro for n in (s.nombre, *s.otros_nombres)}
+    usados = {(e.termino, n) for e in glosario for n in nombres
+              if re.search(rf"(?<!\w){re.escape(normal(n))}(?!\w)", normal(e.definicion))}
+    assert usados <= NUDOS_NOMBRADOS, f"Definiciones con el nombre de un nudo: {sorted(usados - NUDOS_NOMBRADOS)}"
