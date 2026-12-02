@@ -970,7 +970,7 @@ def test_cada_plano_se_dibuja_con_su_luz(monkeypatch):
     rr, quietos, escenas = AR.rutas(modelo, mo, [], AR.Path("x"))
     dados = []
     monkeypatch.setattr(AR, "cuantos_blender", lambda *a: 1)
-    monkeypatch.setattr(AR, "blender", lambda pend, i, *a: dados.append(([p[0] for p in pend], i["luz"])))
+    monkeypatch.setattr(AR, "blender", lambda pend, i, *a, **k: dados.append(([p[0] for p in pend], i["luz"])))
     monkeypatch.setattr(AR, "_dibujar_practica", lambda *a: None)
     modelo.spec = replace(modelo.spec)
     AR._dibujar_lo_que_falta(modelo, mo, [], rr, quietos, escenas, set(rr), lambda *_: None, {"error": None})
