@@ -143,6 +143,13 @@ SOL_AMARRE = math.radians(37)   # lo que se aparta el sol de la cámara en la se
 GIRO_CIERRE = 0.1       # rad que gira la cámara alrededor del nudo en el cierre
 TASA_CIERRE = 0.04      # por segundo, en el logaritmo de la distancia: el alejamiento del cierre
 TASA_FINAL = 0.03       # y el de la pantalla final, quieta, hecho en la composición
+# El final del video (Gabriel, 2 dic: «me gusta como está centrada la tabla y el nudo del as de guía, pero del amarre
+# cuadrado y el andamio no»; eligió la C): en los últimos PANTALLA_FINAL s, la cámara se mueve hasta dejar la mesa como en
+# el as de guía. AREA_FINAL es la caja de su mesa (x0, y0, x1, y1) en el último cuadro de su previa del 1 dic.
+AREA_FINAL = (0.25, 0.582, 0.819, 1.009)
+FIN_NOMBRE_CIERRE = 0.66   # del alto: hasta donde llega la dirección del cierre del video, con un poco de aire
+IGUAL_FINAL = 0.03         # si el final quieto ya deja la mesa así, se queda como está (el as de guía, a 0,022)
+MUEVE_FINAL = 6.0          # s que tarda la cámara en llegar; después sigue alejándose despacio (TASA_FINAL)
 ACERCA_QUIETO = 0.06    # lo que se acerca un cuadro quieto (en el logaritmo)
 X_TARJETA = -0.35       # dónde suena una tarjeta del horizontal (de −1 a 1)
 X_TARJETA_VERTICAL = 0.0
@@ -176,7 +183,7 @@ class Plano:
     """Un tramo seguido de cuadros con la misma escena: [desde, hasta) en cuadros del video."""
     capitulo: str
     escena: str
-    tipo: str               # «orbita», «pasos», «revisa», «quieto», «cierre», «anima» (el error, T22b)
+    tipo: str               # «orbita», «pasos», «revisa», «quieto», «cierre», «final», «anima» (el error, T22b)
     desde: int
     hasta: int
     pendiente: str | None = None
@@ -1251,6 +1258,14 @@ def montar(modelo, tramos, formato: str, voces: dict, partes=None, errores=None,
         if n <= 0:
             continue
         clave = pt["clave"]
+        if clave == "final":
+            camaras = _camaras_del_final(camaras_de["cierre"], _mesa_del_final(spec, X_f),
+                                         np.vstack([X_f, _anfitrion_puntos(spec)]), n, fps)
+            if camaras is not None:
+                pt["tipo"] = "final"
+                poner(pt, [Cuadro(X_f, total + 1, "pausa", None, 0, camara=cam, foco=centro_f, visible=vis_f)
+                           for cam in camaras])
+                continue
         quieto, zooms = _quieto(clave, modelo, P, X_f, vis_f, nudo_f, centro_f, camaras_de, n, fps, asp,
                                 area, fov, az_base, toma_nudo, otros["poses"])
         quietos[clave] = quieto
@@ -1264,6 +1279,120 @@ def montar(modelo, tramos, formato: str, voces: dict, partes=None, errores=None,
     tarjetas.sort(key=lambda d: d["desde"])
     return Montaje(spec.slug, formato, fps, cuadros, planos, tarjetas, dichos, eventos, capitulos, golpe,
                    quietos, pasos_t, h, practica if horario_practica is not None else None)
+
+
+def _anfitrion_puntos(spec) -> np.ndarray:
+    """Hasta dónde llega el anfitrión (de sus datos, `anfitrion.solido`): en la cruz, las puntas de los dos palos; en los
+    demás, las esquinas de su caja, en la mesa y a su altura. Sin anfitrión, ninguno."""
+    if spec.anfitrion is None:
+        return np.zeros((0, 3))
+    from .anfitrion import solido
+    d = solido(spec.anfitrion).datos()
+    r = float(d.get("radio", 0.0))
+    uno = (-1.0, 1.0)
+    if d["tipo"] == "cruz":
+        # El de abajo va a lo largo de y y el de arriba, a lo largo de x: el corte de cada uno en sus dos puntas. Con las
+        # esquinas de su caja, el amarre quedaba más alto en el cuadro de lo que llegan los palos.
+        m = d["largo"] / 2
+        return np.array([[a * r, b * m, d["z_abajo"] + c * r] for a in uno for b in uno for c in uno]
+                        + [[b * m, a * r, d["z_arriba"] + c * r] for a in uno for b in uno for c in uno], float)
+    if "desde" in d:
+        xs = (d["desde"], d["hasta"])
+    elif d["tipo"] == "cabo":
+        xs = (-d["largo"], 0.0)            # la punta en x = 0 y el cabo hacia -x
+    elif "largo" in d:
+        xs = (-d["largo"] / 2, d["largo"] / 2)
+    else:
+        xs = (-r, r)
+    y = np.atleast_1d(np.asarray(d.get("y", 0.0), float))
+    ancho = float(d.get("ancho", 2 * r)) / 2
+    ys = (float(y.min()) - ancho, float(y.max()) + ancho)
+    if "alto" in d:
+        zt = float(d["alto"])
+    else:
+        zt = max(float(d.get(k, 0.0)) for k in ("z", "z_abajo", "z_arriba")) + (float(d["grueso"]) / 2 if "grueso" in d else r)
+    return np.array([[x, y_, z] for z in (0.0, zt) for x in xs for y_ in ys], float)
+
+
+def _mesa_del_final(spec, X) -> np.ndarray:
+    """Las cuatro esquinas de la mesa del campamento, como la arma `aspecto.escenario_video`: cubre la cuerda y el
+    anfitrión, con su margen."""
+    from .aspecto import _escenario
+    X = np.asarray(X, float)
+    m = _escenario(np.vstack([X[::3], X[-1:], _anfitrion_puntos(spec)]), X, 0.0)["mesa"]
+    (cx, cy), (sx, sy) = m["centro"], m["semi"]
+    return np.array([[cx + i * sx, cy + j * sy, 0.0] for i in (-1, 1) for j in (-1, 1)], float)
+
+
+def _caja_en(c: dict, P) -> np.ndarray:
+    """La caja (x0, y0, x1, y1) de unos puntos en el cuadro, en fracciones."""
+    uv = np.array([_proyectar(c, p, (1, 1)) for p in P])
+    return np.array([*uv.min(axis=0), *uv.max(axis=0)])
+
+
+def _toma_final(po: float, az: float, c: dict, mesa, alto) -> dict:
+    """La cámara del último cuadro del video, desde el ángulo `po` y el acimut `az`: la mesa entera en AREA_FINAL, del
+    tamaño que cabe y centrada. Si lo más alto de `alto` (la cuerda y su anfitrión) quedara debajo de la dirección
+    (FIN_NOMBRE_CIERRE), más chica, con la misma base y el mismo centro de lado a lado."""
+    from .video import toma
+
+    def en(area):
+        # `video.toma` encuadra la caja de los puntos de la mesa a 1 d de alto y, con la mesa grande, la dejaba un 1,4 %
+        # más abajo: se corrige con lo que mide.
+        meta, tam = (np.add(area[:2], area[2:]) / 2, np.subtract(area[2:], area[:2]))
+        cen, lado = meta.copy(), tam.copy()
+        for _ in range(8):
+            cf = toma(mesa, po, az, c["aspecto"], (*(cen - lado / 2), *(cen + lado / 2)), c["fov"])
+            f = _caja_en(cf, mesa)
+            fc, ft = (f[:2] + f[2:]) / 2, f[2:] - f[:2]
+            k = float(np.min(tam / ft))
+            if abs(k - 1.0) < 1e-3 and np.abs(fc - meta).max() < 1e-3:
+                break
+            cen, lado = cen + (meta - fc) * lado / ft, lado * k
+        return cf
+
+    def con(e):
+        return en((cx - e * ancho / 2, y1 - e * alto_, cx + e * ancho / 2, y1))
+
+    cf = en(AREA_FINAL)
+    x0, y0, x1, y1 = _caja_en(cf, mesa)
+    cx, ancho, alto_ = (x0 + x1) / 2, x1 - x0, y1 - y0
+    if float(_caja_en(cf, alto)[1]) >= FIN_NOMBRE_CIERRE:
+        return cf
+    # Lo más grande que deja lo más alto justo debajo de la dirección.
+    a, b = 0.2, 1.0
+    for _ in range(14):
+        e = (a + b) / 2
+        if float(_caja_en(con(e), alto)[1]) >= FIN_NOMBRE_CIERRE:
+            a = e
+        else:
+            b = e
+    return con(a)
+
+
+def _camaras_del_final(cierre: list, mesa, alto, n: int, fps: float) -> list | None:
+    """Las cámaras del plano final (Gabriel, 2 dic, «La C»): la cámara sale con la velocidad con que termina el cierre
+    y en MUEVE_FINAL s llega a dejar la mesa como en el as de guía (`_toma_final`, donde habría girado el cierre en ese
+    tiempo); después sigue alejándose despacio (TASA_FINAL), con el centro de la mesa quieto en el cuadro, para no
+    pararse, y llega a esa toma en el último cuadro. None si el final quieto (`_quieto`) ya la deja así: el as de guía."""
+    c1, c0 = cierre[-1], cierre[-2]
+    k1, k0 = (np.array([*b, math.log(d), po, az]) for b, d, po, az in map(_componentes, (c1, c0)))
+    k0[5] = k1[5] + (k0[5] - k1[5] + math.pi) % (2 * math.pi) - math.pi
+    v = (k1 - k0) * fps
+    po, az = k1[4] + v[4] * MUEVE_FINAL, k1[5] + v[5] * MUEVE_FINAL
+    meta = _toma_final(po, az, c1, mesa, alto)
+    hoy = _caja_en(_ancho(c1, math.exp(TASA_FINAL * n / fps)), mesa)
+    if np.abs(hoy - _caja_en(meta, mesa)).max() < IGUAL_FINAL:
+        return None
+    t = np.arange(1, n + 1) / fps                            # el primero, un cuadro después del último del cierre
+    p = np.array([*np.asarray(mesa, float)[:, :2].mean(axis=0), 0.0])
+    s = np.exp(TASA_FINAL * (t - t[-1])) - 1.0                # el alejamiento que deja p en su lugar (`camara.retroceder`)
+    blanco = np.asarray(meta["target"], float) + s[:, None] * (np.asarray(meta["pos"], float) - p)
+    llega = np.column_stack([blanco, np.full((n, 3), [math.log(meta["d"]), po, az])])
+    u = np.clip(t / MUEVE_FINAL, 0.0, 1.0)
+    w = (u ** 3 * (10 - 15 * u + 6 * u * u))[:, None]       # sale y llega sin tirón
+    k = (1 - w) * (k1 + v * t[:, None]) + w * llega
+    return K.Ruta(k[:, :3], np.exp(k[:, 3]), k[:, 4], k[:, 5], c1["fov"], c1["aspecto"]).camaras()
 
 
 def _quieto(clave, modelo, P, X_f, vis_f, nudo_f, centro_f, camaras_de, n, fps, asp, area, fov, az_base, toma_nudo,
