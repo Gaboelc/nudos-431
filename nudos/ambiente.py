@@ -32,6 +32,9 @@ CRUCE = 2.0        # s que se cruzan dos repeticiones, si la escena dura más
 GRAVES = 250.0     # Hz: de ahí para abajo, nada
 GRILLOS, MENOS = 5500.0, 0.8     # de 5,5 kHz para arriba queda el 20 % (14 dB menos): los grillos taladran
 JUNTOS = 0.05      # s: dos planos más cerca que esto son el mismo tramo
+RAMPA = 0.20       # s: las rampas al bajar y subir bajo la voz (también las del viento, nudos/rafagas.py). La
+                   # música las tiene más lentas desde el 2 dic (`mezcla.RAMPA`, 0,6); aquí, con 0,6, el ambiente
+                   # bajaría solo 4,4 dB de los 6 al empezar cada frase (medido en el as de guía): se queda en 0,2
 
 
 def puesto() -> bool:
@@ -110,8 +113,8 @@ def juntar(tramos) -> list[tuple[float, float]]:
 
 def bajo_la_voz(voz: np.ndarray, n: int) -> np.ndarray:
     """La ganancia, muestra por muestra: BAJA dB menos en cada frase, desde ANTES antes hasta SOSTEN
-    después, con las rampas de la música (RAMPA)."""
-    from .mezcla import ANTES, RAMPA, SOSTEN, frases, habla
+    después, con rampas de RAMPA s."""
+    from .mezcla import ANTES, SOSTEN, frases, habla
     hop = 0.01
     g = np.zeros(int(np.ceil(n / SR / hop)) + 1)
     if np.abs(voz).max(initial=0.0) > 0:
