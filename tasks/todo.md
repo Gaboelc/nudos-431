@@ -5,7 +5,7 @@ Una línea por tarea: su estado y su archivo. El detalle va en cada archivo, y e
 ## Decisiones previas
 
 - [x] D1, D2, D4, D5, D9, D10 y D11, en `docs/decisiones.md`
-- [ ] D3 (la leyenda ✓, + y ★, antes de T12), D7 y D8 (la imprenta, antes de T13): `tasks/t/fase-6.md`
+- [ ] D3 (los símbolos, quitados el 1 dic; faltan las listas de cada sección y quién valora), D7 y D8 (la imprenta, antes de T13): `tasks/t/fase-6.md`
 
 ## Fases 1 a 4
 
