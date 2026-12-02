@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 2 dic de 2026, 4:00. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 2 dic de 2026, 4:01. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Las escenas más reales, las cuatro correcciones del amarre, la luz C de la eslinga, y Vulkan con los cinco ajustes (la 28) y la 30 ya están en `main`. Antes del 4K faltan la previa de «En la práctica» de los tres con todo lo nuevo y las mejoras 20 y 21 a ciegas.
 
@@ -64,7 +64,7 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 | Fase 6: buscar librerías para el libro, y la propuesta | hecho | «Fase 6» | 0 |
 | Fase 6: las preguntas de Gabriel, contestadas | hecho | Gabriel | 0 |
 | Vulkan y la 30: la suite sola y a `main` | hecho | Gestora | 0 |
-| Las mejoras 20 y 21, a ciegas | sigue | Una sesión, y Gabriel mira | 1,5 |
+| Las mejoras 20 y 21, a ciegas: los pares, con los cuadros de la previa (solo procesador) | ahora | Pruebas de librerías, y Gabriel mira | 1,5 |
 | La previa de los tres, con todo lo nuevo: hecha (23:12 a 2:30) y vista por Gabriel | hecho | Gestora | 0 |
 | Antes del 4K: el cierre centrado del amarre y la eslinga, y los números de las vueltas de la eslinga | ahora | «Más presencia» | 2 |
 | El audio: medir cómo suena y buscar cómo mejorarlo | ahora | Pruebas de librerías | 3 |
