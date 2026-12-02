@@ -1330,11 +1330,18 @@ def _caja_en(c: dict, P) -> np.ndarray:
     return np.array([*uv.min(axis=0), *uv.max(axis=0)])
 
 
-def _toma_final(po: float, az: float, c: dict, mesa, alto) -> dict:
+def _toma_final(po: float, az: float, c: dict, mesa, alto, junto: float = 1.0) -> dict:
     """La cámara del último cuadro del video, desde el ángulo `po` y el acimut `az`: la mesa entera en AREA_FINAL, del
     tamaño que cabe y centrada. Si lo más alto de `alto` (la cuerda y su anfitrión) quedara debajo de la dirección
-    (FIN_NOMBRE_CIERRE), más chica, con la misma base y el mismo centro de lado a lado."""
+    (FIN_NOMBRE_CIERRE), más chica, con la misma base y el mismo centro de lado a lado. Eso se mira donde más cerca está la
+    cámara: al llegar, `junto` veces su distancia del centro de la mesa (después se aleja, `_camaras_del_final`)."""
     from .video import toma
+    centro = np.array([*np.asarray(mesa, float)[:, :2].mean(axis=0), 0.0])
+
+    def arriba(cf):
+        d = (np.asarray(cf["pos"], float) - centro) * (junto - 1.0)
+        return float(_caja_en({**cf, "pos": np.asarray(cf["pos"], float) + d, "target": np.asarray(cf["target"], float) + d},
+                              alto)[1])
 
     def en(area):
         # `video.toma` encuadra la caja de los puntos de la mesa a 1 d de alto y, con la mesa grande, la dejaba un 1,4 %
@@ -1357,13 +1364,13 @@ def _toma_final(po: float, az: float, c: dict, mesa, alto) -> dict:
     cf = en(AREA_FINAL)
     x0, y0, x1, y1 = _caja_en(cf, mesa)
     cx, ancho, alto_ = (x0 + x1) / 2, x1 - x0, y1 - y0
-    if float(_caja_en(cf, alto)[1]) >= FIN_NOMBRE_CIERRE:
+    if arriba(cf) >= FIN_NOMBRE_CIERRE:
         return cf
     # Lo más grande que deja lo más alto justo debajo de la dirección.
     a, b = 0.2, 1.0
     for _ in range(14):
         e = (a + b) / 2
-        if float(_caja_en(con(e), alto)[1]) >= FIN_NOMBRE_CIERRE:
+        if arriba(con(e)) >= FIN_NOMBRE_CIERRE:
             a = e
         else:
             b = e
@@ -1380,7 +1387,7 @@ def _camaras_del_final(cierre: list, mesa, alto, n: int, fps: float) -> list | N
     k0[5] = k1[5] + (k0[5] - k1[5] + math.pi) % (2 * math.pi) - math.pi
     v = (k1 - k0) * fps
     po, az = k1[4] + v[4] * MUEVE_FINAL, k1[5] + v[5] * MUEVE_FINAL
-    meta = _toma_final(po, az, c1, mesa, alto)
+    meta = _toma_final(po, az, c1, mesa, alto, math.exp(-TASA_FINAL * (n / fps - MUEVE_FINAL)))
     hoy = _caja_en(_ancho(c1, math.exp(TASA_FINAL * n / fps)), mesa)
     if np.abs(hoy - _caja_en(meta, mesa)).max() < IGUAL_FINAL:
         return None

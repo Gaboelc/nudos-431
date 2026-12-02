@@ -1039,6 +1039,8 @@ def test_el_final_deja_la_mesa_centrada_como_en_el_as_de_guia(fps):
     assert np.diff(d) * fps == pytest.approx(np.full(len(d) - 1, MO.TASA_FINAL), abs=1e-6)
     donde = np.array([MO._proyectar(c, p, (1, 1)) for c in cams[j0:]])
     assert np.ptp(donde, axis=0).max() < 1e-6
+    # Lo más alto no llega debajo de la dirección en ningún cuadro, tampoco al llegar, que es lo más cerca.
+    assert min(MO._caja_en(c, X[:40])[1] for c in cams[j0:]) > MO.FIN_NOMBRE_CIERRE
     # Antes de llegar, sí se mueve hacia allá: a la mitad, la mesa todavía no está en su lugar.
     assert np.abs(MO._caja_en(cams[j0 // 2], mesa) - MO._caja_en(cams[j0], mesa)).max() > 0.05
 
@@ -1054,10 +1056,12 @@ def test_el_final_sale_con_la_velocidad_del_cierre_y_nunca_se_para(fps, az0):
     j = len(cierre) - 1                     # del último del cierre al primero del final
     assert np.linalg.norm(v[j] - v[j - 1]) < 0.02 * np.linalg.norm(v[j - 1])
     assert K.paradas(P, fps) == 0
-    # Sin tirones: lo más que acelera es poco más que lo justo para recorrer el camino en MUEVE_FINAL s.
+    # Sin tirones: la aceleración no salta de un cuadro al otro, y lo más que acelera no pasa mucho de lo de un movimiento
+    # suave de punta a punta en MUEVE_FINAL s (5,8 veces el camino entre el tiempo al cuadrado).
     a = np.linalg.norm(np.diff(v[j - 1:], axis=0), axis=1) * fps
     camino = np.linalg.norm(P[j + int(MO.MUEVE_FINAL * fps)] - P[j])
-    assert a.max() < 8 * camino / MO.MUEVE_FINAL ** 2
+    assert a.max() < 10 * camino / MO.MUEVE_FINAL ** 2
+    assert np.abs(np.diff(a)).max() < 0.1 * a.max()
     # Sigue girando para el mismo lado que el cierre y deja de girar al llegar: nunca se devuelve.
     az = np.unwrap([K.angulos(c)[2] for c in cierre + cams])
     assert (np.diff(az) > -1e-9).all() and az[-1] - az[len(cierre) - 1] > 0.01
@@ -1090,6 +1094,12 @@ def test_el_final_achica_la_mesa_si_lo_mas_alto_quedaria_debajo_de_la_direccion(
     assert MO._caja_en(chica, X)[1] == pytest.approx(MO.FIN_NOMBRE_CIERRE, abs=0.003)
     assert e1[3] == pytest.approx(e0[3], abs=0.01) and (e1[0] + e1[2]) / 2 == pytest.approx((e0[0] + e0[2]) / 2, abs=0.01)
     assert e1[2] - e1[0] < 0.9 * (e0[2] - e0[0])
+    # En el final, desde que llega la cámara, que es cuando está más cerca, hasta el último cuadro: en la primera muestra
+    # (2 dic), medido solo en el último, el palo tocaba la dirección a los 6 s.
+    cierre = _cierre_de_prueba(cuerda)
+    cams = MO._camaras_del_final(cierre, mesa, X, 300, 30)
+    arriba = [MO._caja_en(q, X)[1] for q in cams[int(MO.MUEVE_FINAL * 30) - 1:]]
+    assert min(arriba) == pytest.approx(MO.FIN_NOMBRE_CIERRE, abs=0.003) and arriba[0] == min(arriba)
 
 
 def test_el_final_que_ya_deja_la_mesa_asi_sigue_quieto():
