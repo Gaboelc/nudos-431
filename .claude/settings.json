@@ -8,6 +8,9 @@
     "taste-skill@synced": false,
     "cowork-plugin-management@synced": false,
     "agent-skills@synced": false,
-    "ponytail@ponytail": false
+    "ponytail@ponytail": true
+  },
+  "env": {
+    "PONYTAIL_DEFAULT_MODE": "lite"
   }
 }
