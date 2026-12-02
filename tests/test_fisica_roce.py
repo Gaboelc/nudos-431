@@ -7,7 +7,9 @@ import math
 import ipctk
 import numpy as np
 import pytest
+import scipy.sparse as sp
 
+from nudos.fisica import integrador
 from nudos.fisica.contacto import (DHAT, DMIN, FUERZA_MEDIA_FRANJA, MallaContacto, Solido,
                                    cilindro, rigidez_barrera)
 from nudos.fisica.integrador import Sistema
@@ -209,6 +211,139 @@ def test_cada_malla_guarda_los_suyos():
     otra = MallaContacto(X, nodos_por_cuerda=[21, 21], dhat=0.02)
     assert una.barrera(X, 1.0, 0) > 0.0 == otra.barrera(X, 1.0, 0)
     assert una.barrera(X, 1.0, 0) == _SiempreBusca(X, nodos_por_cuerda=[21, 21]).barrera(X, 1.0, 0)
+
+
+# --- La 24: el Hessiano, solo si hace falta ---
+
+def _mismas(a, b) -> bool:
+    """Dos matrices dispersas, iguales bit a bit."""
+    a, b = a.tocsr(), b.tocsr()
+    return (a.indptr.tobytes(), a.indices.tobytes(), a.data.tobytes()) == (b.indptr.tobytes(), b.indices.tobytes(),
+                                                                           b.data.tobytes())
+
+
+def test_con_orden_1_lo_tercero_da_el_hessiano():
+    X = _cruzadas()
+    m = MallaContacto(X, nodos_por_cuerda=[21, 21], altura_mesa=0.0)
+    roce = m.roce_retrasado(X, 1.0)
+    assert len(roce) > 0
+    y = (X + [0.004, 0.002, 0.001] * np.r_[np.zeros(21), np.ones(21)][:, None]).ravel()
+    V, clamp = m.V(y), ipctk.PSDProjectionMethod.CLAMP
+    de_ipctk = (ipctk.BarrierPotential(m.dhat, 1.0).hessian(m.colisiones(y), m.malla, V, project_hessian_to_psd=clamp),
+                roce.potencial.hessian(roce.colisiones, m.malla, np.asfortranarray(V - m.V(X)), project_hessian_to_psd=clamp))
+    for f, directo in zip((lambda o: m.barrera(y, 1.0, o), lambda o: roce.evaluar(y, o)), de_ipctk):
+        (E, g, H), (E1, g1, hessiano) = f(2), f(1)
+        directo = sp.csr_matrix(directo)[:126, :126]
+        directo.sort_indices()
+        assert _mismas(H, directo)
+        assert E == E1 == f(0) and g.tobytes() == g1.tobytes()
+        # También si, entre una cosa y la otra, la malla buscó los contactos de otra posición.
+        m.barrera(X + 0.5, 1.0, 0)
+        assert _mismas(hessiano(), H) and H.nnz > 0
+
+
+def test_newton_pide_el_hessiano_solo_si_hace_falta():
+    """Con E = (x² − 1)²/4, que cerca de 0 se curva hacia abajo: ahí pide también el proyectado, y donde ya
+    llegó, ninguno."""
+    pedidos, vistos = [], []
+
+    def evaluar(x, orden):
+        E = float(np.sum((x ** 2 - 1) ** 2)) / 4
+        if orden == 0:
+            return E
+        assert orden == 1
+        vistos.append(x.tobytes())
+
+        def hessiano(proyectar):
+            pedidos.append((x.tobytes(), proyectar))
+            d = 3 * x ** 2 - 1
+            return sp.diags(np.maximum(d, 0.5) if proyectar else d, format="csr")
+        return E, x ** 3 - x, hessiano
+
+    r = integrador.newton(evaluar, np.array([0.1, 0.1, 0.1]))
+    assert r.convergio and np.allclose(r.x, 1.0, atol=1e-9) and r.fuerza < 1e-9
+    assert [p for p in pedidos if p[0] == vistos[0]] == [(vistos[0], False), (vistos[0], True)]
+    assert [x for x, proyectar in pedidos if not proyectar] == vistos[:-1]      # uno por vuelta, y al llegar ninguno
+    assert len(vistos) == r.iteraciones + 1
+    assert vistos[-1] == r.x.tobytes() and all(x != vistos[-1] for x, _ in pedidos)
+
+
+def test_newton_sin_la_funcion_lo_pide_con_orden_2():
+    pedidos = []
+
+    def evaluar(x, orden, proyectar=False):
+        E = float(np.sum((x ** 2 - 1) ** 2)) / 4
+        if orden == 2:
+            pedidos.append(proyectar)
+        d = 3 * x ** 2 - 1
+        return E if orden == 0 else (E, x ** 3 - x, None if orden == 1 else
+                                     sp.diags(np.maximum(d, 0.5) if proyectar else d, format="csr"))
+    r = integrador.newton(evaluar, np.array([0.1, 0.1, 0.1]))
+    assert r.convergio and pedidos[:2] == [False, True] and pedidos.count(False) == r.iteraciones
+
+
+@pytest.mark.parametrize("dt, rayleigh, resortes", [(1 / 60, 0.0, False), (1 / 60, 0.01, True), (None, 0.0, True)])
+def test_el_paso_da_la_energia_de_antes_bit_a_bit(monkeypatch, dt, rayleigh, resortes):
+    """Lo que `Sistema.paso` le da a Newton, contra la cuenta de antes de la 24, que hacía todo junto."""
+    X = _cruzadas()
+    n = len(X)
+    m = MallaContacto(X, nodos_por_cuerda=[21, 21], altura_mesa=0.0)
+    rng = np.random.default_rng(24)
+    s = Sistema([Varilla.desde_forma(X[:21]), Varilla.desde_forma(X[21:], curvatura=np.zeros((19, 3)))], m, kappa=0.7,
+                fuerzas=rng.normal(0, 0.1, (n, 3)), resortes=(np.full(n, 3.0), X + 0.01) if resortes else None)
+    v = rng.normal(0, 0.5, (n, 3))
+    dadas = []
+    monkeypatch.setattr(integrador, "newton", lambda f, x0, **k: dadas.append(f) or integrador.Resultado(x0, 0, 0.0, True))
+    s.paso(X, v, dt, viscosidad=0.2, rayleigh=rayleigh)
+    evaluar, = dadas
+    roce = m.roce_retrasado(X, 0.7)
+    x0 = X.ravel()
+    if dt is None:
+        A, meta = np.full(3 * n, 2.0), x0
+    else:
+        A = np.repeat(s.masa, 3) / dt ** 2 + np.repeat(np.full(n, 0.2), 3) / dt
+        meta = (X + dt * v * (s.masa / (s.masa + 0.2 * dt))[:, None]).ravel()
+    D = None
+    if rayleigh:
+        D = (rayleigh / dt) * sp.block_diag([w.evaluar(x0[3 * a:3 * a + 63], 2, True)[2]
+                                             for w, a in zip(s.varillas, (0, 21))], format="csr")
+
+    def antes(y, proyectar):
+        d = y - meta
+        inercia = 0.5 * float(np.sum(A * d * d))
+        E, g, H = s.elastica(y, 2, proyectar)
+        g, H = g + A * d, H + sp.diags(A, format="csr")
+        if D is not None:
+            e = y - x0
+            De = D @ e
+            inercia += 0.5 * float(e @ De)
+            g, H = g + De, H + D
+        E += inercia
+        for parte in (m.barrera(y, 0.7), roce.evaluar(y)):
+            E, g, H = E + parte[0], g + parte[1], H + parte[2]
+        return E, g, H
+
+    for k in (0.0, 1.0):
+        y = x0 + k * 1e-3 * rng.normal(size=3 * n)
+        E, g, hessiano = evaluar(y, 1)
+        for proyectar in (False, True):
+            Ea, ga, Ha = antes(y, proyectar)
+            assert E == Ea and g.tobytes() == ga.tobytes() and _mismas(hessiano(proyectar), Ha)
+        assert evaluar(y, 0) == pytest.approx(E, rel=1e-12)
+
+
+def test_el_hessiano_se_calcula_una_vez_por_vuelta(monkeypatch):
+    """Ninguno en la última, que ya convergió: antes de la 24, uno más por subpaso."""
+    cuenta = [0, 0]
+    hoy = Sistema.elastica
+
+    def contada(self, x, orden=2, proyectar=False):
+        cuenta[proyectar] += orden == 2
+        return hoy(self, x, orden, proyectar)
+    monkeypatch.setattr(Sistema, "elastica", contada)
+    todo = _choque(MallaContacto)
+    assert all(convergio for *_, convergio in todo)
+    assert cuenta[0] == sum(it for _, _, it, _, _ in todo) > 20
 
 
 # --- El cabrestante (Euler-Eytelwein) ---

@@ -351,3 +351,78 @@ def test_con_un_cuerpo_da_lo_mismo_que_la_suma_de_bloques():
         c.paso(1 / 120)
     assert np.abs(c.x - x).max() < 1e-3 and np.abs(B.p - A.p).max() < 1e-3
     assert np.abs(A.p).max() > 1e-3 and B.t == pytest.approx(6 / 120)
+
+
+# --------------------------------------------------------------------------
+# La 24: el Hessiano, solo si hace falta
+# --------------------------------------------------------------------------
+def _cuerda_con_palo():
+    """La cuerda en U que sostiene un palo, de la prueba de arriba, con una unión y con su contacto."""
+    r, g = 2.0, C.G
+    a = np.linspace(math.pi, 2 * math.pi, 40)
+    P = np.vstack([[0.0, -(r + 0.55), 6.0], np.column_stack([np.zeros(40), (r + 0.55) * np.cos(a), (r + 0.55) * np.sin(a)]),
+                   [0.0, r + 0.55, 6.0]])
+    s = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))])
+    u = np.linspace(0, s[-1], int(round(s[-1] / 0.3)) + 1)
+    X = np.column_stack([np.interp(u, s, P[:, j]) for j in range(3)])
+    n = len(X)
+    palo = Cuerpo(cilindro((0, 0, 0), (1, 0, 0), r - 0.5, 20.0, lados=48, anillos=9), 4.0,
+                  inercia_cilindro(4.0 / g, r, 20.0, 0), (0, 0, 0))
+    cuerda = C.PiezaCuerda(Varilla(np.linalg.norm(np.diff(X, axis=0), axis=1), CUERDA_8MM), rayleigh=0.003)
+    c = C.Conjunto([(cuerda, X)], fijos=[0, n - 1], rho=0.0, bloques=[palo],
+                   uniones=[C.Union(n // 2, -1, k=20.0, L=0.1, ancla=X[n // 2] - [0.3, 0.0, 0.0])])
+    c.contactos = [C.ContactoCuerda(X, np.arange(n), bloques=[palo], kappa=rigidez_barrera(3.0))]
+    return c, X, palo
+
+
+def test_el_hessiano_del_conjunto_es_la_suma_de_sus_partes(monkeypatch):
+    """Lo que resuelve la primera vuelta de Newton, contra la cuenta de antes de la 24, que hacía todo
+    junto: la misma matriz y la misma fuerza, bit a bit."""
+    import scipy.sparse as sp
+    c, X, palo = _cuerda_con_palo()
+    n3, dt, hoy, vistos = X.size, 1 / 120, C.resolver, []
+    monkeypatch.setattr(C, "resolver", lambda H, b: vistos.append((H.tocsr().copy(), b.copy())) or hoy(H, b))
+    c.paso(dt)
+    c2, _, _ = _cuerda_con_palo()
+    palo2 = c2.bloques[0]
+    palo2.empezar(dt)
+    total = n3 + palo2.n
+    q = {id(palo2): np.zeros(palo2.n)}
+    M = np.zeros((len(X), 3, 3))
+    M[:, np.arange(3), np.arange(3)] += c2.masa[:, None]
+    Hq = sp.bsr_matrix((M / dt ** 2 + np.zeros_like(M), np.arange(len(X)), np.arange(len(X) + 1)), shape=(n3, n3)).tocsr()
+    Hq = Hq + sp.block_diag([c2.piezas[0].freno(X.ravel()) / dt], format="csr")
+    Ee, ge, He = c2._propia(X.ravel(), 2, False)
+    Eb, gb, Hb = palo2.propia(q[id(palo2)], 2, False)
+    g = np.concatenate([0.0 + ge, gb])
+    H = sp.block_diag([He + Hq, sp.csr_matrix(Hb)], format="csr")
+    k = c2.contactos[0]
+    V = k.V(X, q)
+    roce = k.malla.roce_desde(k.V(X), k.kappa, k.eps)
+    assert roce is not None
+    for _, gc, Hc in (k.malla.barrera_en(V, k.kappa), roce(V)):
+        P = k.lleva(len(X), {id(palo2): n3}, total, q)
+        g = g + P @ gc
+        H = H + (P @ Hc @ P.T).tocsr()
+    dof = np.setdiff1d(np.arange(total), [0, 1, 2, n3 - 3, n3 - 2, n3 - 1])
+    H, (Hv, b) = H[dof][:, dof].tocsr(), vistos[0]
+    assert b.tobytes() == (-g[dof]).tobytes()
+    assert Hv.data.tobytes() == H.data.tobytes() and Hv.indices.tobytes() == H.indices.tobytes()
+
+
+def test_el_conjunto_calcula_el_hessiano_una_vez_por_vuelta(monkeypatch):
+    """Ninguno en la última vuelta, si ya convergió: antes de la 24, uno más. Y con orden 1, `_propia` da
+    lo mismo que con orden 2."""
+    c, X, _ = _cuerda_con_palo()
+    hoy, cuenta = C.Conjunto._propia, [0, 0]
+    E, g, _ = hoy(c, X.ravel(), 2, False)
+    E1, g1, nada = hoy(c, X.ravel(), 1, False)
+    assert E == E1 and g.tobytes() == g1.tobytes() and nada is None
+
+    def contada(self, x, orden, proyectar):
+        cuenta[proyectar] += orden == 2
+        return hoy(self, x, orden, proyectar)
+    monkeypatch.setattr(C.Conjunto, "_propia", contada)
+    for _ in range(5):
+        c.paso(1 / 120)
+    assert c.sin_converger == c.partidos == 0 and cuenta[0] == c.newton > 10

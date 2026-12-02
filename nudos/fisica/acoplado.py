@@ -31,7 +31,7 @@ import ipctk
 import numpy as np
 import scipy.sparse as sp
 
-from .contacto import EPS_ROCE, MallaContacto
+from .contacto import EPS_ROCE, MallaContacto, si_hace_falta
 from .integrador import Paso, Sistema, newton
 
 AIRE = 0.06      # d: los candidatos de contacto valen mientras ningún vértice se mueva más que esto
@@ -89,17 +89,16 @@ class MallaAcoplada(MallaContacto):
             self.malla, V0, V1, min_distance=dmin, broad_phase=self._bp, narrow_phase_ccd=self._ccd))
 
     def barrera_en(self, V, kappa: float, orden: int = 2):
-        """La barrera sobre todos los vértices: energía, gradiente y Hessiano proyectado."""
+        """La barrera sobre todos los vértices: energía, gradiente y Hessiano proyectado (con `orden=1`,
+        la función que lo da)."""
         col = self.pares(V)
         B = ipctk.BarrierPotential(self.dhat, kappa)
         E = float(B(col, self.malla, V))
         if orden == 0:
             return E
         g = np.asarray(B.gradient(col, self.malla, V))
-        if orden == 1:
-            return E, g, None
-        return E, g, sp.csr_matrix(B.hessian(col, self.malla, V,
-                                             project_hessian_to_psd=ipctk.PSDProjectionMethod.CLAMP))
+        return E, g, si_hace_falta(orden, lambda: sp.csr_matrix(B.hessian(
+            col, self.malla, V, project_hessian_to_psd=ipctk.PSDProjectionMethod.CLAMP)))
 
     def roce_desde(self, V0, kappa: float, eps: float):
         """El roce «retrasado» de un paso que sale de V0 (como MallaContacto.roce_retrasado): una función
@@ -117,10 +116,8 @@ class MallaAcoplada(MallaContacto):
             if orden == 0:
                 return E
             g = np.asarray(P.gradient(tc, self.malla, U))
-            if orden == 1:
-                return E, g, None
-            return E, g, sp.csr_matrix(P.hessian(tc, self.malla, U,
-                                                 project_hessian_to_psd=ipctk.PSDProjectionMethod.CLAMP))
+            return E, g, si_hace_falta(orden, lambda: sp.csr_matrix(P.hessian(
+                tc, self.malla, U, project_hessian_to_psd=ipctk.PSDProjectionMethod.CLAMP)))
         return evaluar
 
 
@@ -180,7 +177,7 @@ class SistemaAcoplado:
         roce = m.roce_desde(V0, self.kappa, self.eps) if self.roce else None
         nq = self.cortes[-1]
 
-        def evaluar(y, orden, proyectar=False):
+        def evaluar(y, orden):
             xq, qs = self._partes(y)
             d = xq - meta
             E = 0.5 * float(np.sum(A * d * d))
@@ -194,26 +191,33 @@ class SistemaAcoplado:
                 E += sum(b.propia(q, 0) for b, q in zip(self.bloques, qs))
                 E += m.barrera_en(V, self.kappa, 0)
                 return E + (roce(V, 0) if roce is not None else 0.0)
-            Ee, ge, He = c.elastica(xq, 2, proyectar)
+            Ee, ge, _ = c.elastica(xq, 1)
             gx = ge + A * d
-            Hx = He + sp.diags(A, format="csr")
             if D is not None:
                 gx = gx + De
-                Hx = Hx + D
             E += Ee
-            gs, Hs = [gx], [Hx]
+            gs = [gx]
             for b, q in zip(self.bloques, qs):
-                Eb, gb, Hb = b.propia(q, 2, proyectar)
+                Eb, gb, _ = b.propia(q, 1)
                 E += Eb
                 gs.append(gb)
-                Hs.append(sp.csr_matrix(Hb))
-            g, H = np.concatenate(gs), sp.block_diag(Hs, format="csr")
+            g = np.concatenate(gs)
             P = self._lleva(qs)
-            for parte in (m.barrera_en(V, self.kappa), *((roce(V),) if roce is not None else ())):
+            partes = [m.barrera_en(V, self.kappa, 1), *((roce(V, 1),) if roce is not None else ())]
+            for parte in partes:
                 E += parte[0]
                 g = g + P.T @ parte[1]
-                H = H + P.T @ parte[2] @ P
-            return E, g, sp.csr_matrix(H)
+
+            def hessiano(proyectar):
+                Hx = c.elastica(xq, 2, proyectar)[2] + sp.diags(A, format="csr")
+                if D is not None:
+                    Hx = Hx + D
+                Hs = [sp.csr_matrix(b.propia(q, 2, proyectar)[2]) for b, q in zip(self.bloques, qs)]
+                H = sp.block_diag([Hx, *Hs], format="csr")
+                for parte in partes:
+                    H = H + P.T @ parte[2]() @ P
+                return sp.csr_matrix(H)
+            return E, g, hessiano
 
         def paso_maximo(y, p):
             # Entre dos iteraciones cada vértice va en línea recta: el bloque que gira se limita él mismo.
