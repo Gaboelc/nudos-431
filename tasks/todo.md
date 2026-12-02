@@ -24,7 +24,7 @@ Una línea por tarea: su estado y su archivo. El detalle va en cada archivo, y e
 - [ ] T22b El video completo de los tres pilotos: `tasks/t/t22b.md`
 - [ ] T22c La utilería de «En la práctica»: `tasks/t/t22c.md`
 - [ ] «En la práctica» con más presencia, en los 36. El diseño, el código, los 33 textos y los cuadros de los pilotos, aprobados y en `main` (30 nov); la voz y la previa, aprobadas (1 dic): `tasks/t/practica.md`
-- [ ] El viento en el motor, empezando por el toldo del as de guía. En `main` (30 nov), con su sonido; la previa, aprobada; falta la comparación con las tres librerías: `tasks/t/viento.md`
+- [x] El viento en el motor: en `main`, con su sonido, aprobado; la comparación con las tres librerías, hecha (1 dic): ninguna vale la pena: `tasks/t/viento.md`
 - [ ] El amarre flojo, el error más común de los cuatro amarres, en la ficha y en el video. En `main` (30 nov); el sitio se publicó (no lleva el error); falta el flojo con cuerda, antes de T19: `tasks/t/amarre-flojo.md`
 - [ ] Pruebas de librerías (LUTs, n8ao, ambientCG, physically-based, los nodos de Blender y Sonniss; libuipc, Newton y OpenSimplex, en el viento): `tasks/t/librerias.md`
 - [ ] El campamento aclarado: los cuadros clave, sin empezar: `tasks/t/campamento.md`
