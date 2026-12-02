@@ -8,7 +8,7 @@ Gabriel (29 nov): «Sí, que espere toda la fase 5». Reabierto el 1 dic: T11 y 
 
 ## Estado
 
-Sin empezar.
+La búsqueda de librerías está hecha y la propuesta, abajo («La búsqueda de librerías y la propuesta»). Espera las preguntas a Gabriel; T11 no empieza sin su sí.
 
 ## Para la próxima sesión
 
@@ -94,3 +94,82 @@ Los de cada tarea, abajo. La orden: `python -m nudos libro`.
 ## Lo medido
 
 Nada todavía.
+
+## La búsqueda de librerías y la propuesta (1 dic)
+
+Antes de empezar T11, como pidió Gabriel el 1 dic. No se bajó ni se instaló nada. Versiones y licencias, vistas en PyPI, npm o la página de cada una el 1 dic. Las pruebas, solo con lo instalado (Edge 158, Playwright 1.65, Pillow 13 con littlecms 2.19, segno 1.6.6); los guiones quedaron fuera del repositorio, en el scratchpad de la sesión.
+
+### Cómo se arma hoy
+
+- Cada ficha es un pliego fijo de 2 páginas carta: `nudos/ficha.py` llena `libro/ficha.html` y `libro/ficha.css`, Edge la abre con Playwright, comprueba que nada se desborde y la imprime con `page.pdf`. El QR sale vectorial con segno.
+- El PDF de Edge (Skia, m158) lleva las fuentes incrustadas y las 11 imágenes en sRGB con su perfil (`/ICCBased`, ninguna `/DeviceRGB`). No lleva etiquetas de accesibilidad, marcadores ni cajas de corte. La ficha del as de guía pesa 3,4 MB: el libro, unos 125 MB.
+- `python -m nudos libro` todavía no existe.
+
+### Lo medido con lo instalado
+
+| Prueba | Resultado |
+|---|---|
+| **Partición de palabras en español** con `hyphens: auto` y `lang="es"` | Edge sin interfaz, con el perfil vacío de Playwright, **no parte** (13 líneas igual). Con el diccionario que Edge ya bajó solo al perfil de Gabriel (`%LOCALAPPDATA%\Microsoft\Edge\User Data\hyphen-data\120.0.6050.0\hyph-es.hyb`, la carpeta entera 1,8 MB) copiado a un perfil propio, **sí parte**, y bien: «perpen-dicularmente», «ex-traordinariamente», «particio-narse». Una columna de 32 mm justificada baja de 13 a 12 líneas y los ríos blancos desaparecen. |
+| **PDF etiquetado y con marcadores** (`page.pdf(tagged=True, outline=True)`, desde Playwright 1.42) | Con Edge 158 salen `/StructTreeRoot`, `/MarkInfo`, `/Lang`, las etiquetas `H1`, `H2` y `P`, y los marcadores (`/Outlines`) desde los títulos. Gratis, sin nada nuevo. |
+| **Cajas de página CSS** (`@page { @top-center {…} }`) | Edge 158 las acepta. `target-counter()` lo acepta `CSS.supports`, pero no comprobé que imprima el número: no hace falta (abajo). |
+| **La cursiva** de «También se llama…» | El libro carga Literata solo en 400 y 600 normales: la cursiva es **inventada por el navegador** (inclinada a la fuerza), no la de Literata. |
+| **Prueba de color en CMYK** (mejora 14) con littlecms de Pillow y el perfil SWOP que trae Windows (`RSWOP.icm`, no es el de la imprenta) | Funciona sin red. En las imágenes del as de guía, la diferencia mediana es ΔE 1 a 2; el 1 % peor (las sombras más oscuras y el ámbar más saturado) llega a ΔE 24 a 29. El ámbar `#d1801a` cambia ΔE 10 y la tinta `#16202f` ΔE 14. Con el perfil de la imprenta los números serán otros: es D8. |
+
+### Qué recomiendo usar
+
+- **Seguir con Edge y Playwright** (decisión de arquitectura 6). Las fichas son pliegos fijos y ya se comprueban con Edge; el material inicial y los anexos son pocas páginas. Como cada ficha mide exactamente 2 páginas, los números de página del índice se **calculan en Python** (portada + material inicial + 2 por ficha, en el orden de la edición) y una prueba compara la cuenta con las páginas del PDF. No hace falta un paginador.
+- **Imprimir con `tagged=True` y `outline=True`:** el PDF sale accesible y con marcadores por nudo, sin bajar nada. Va también en las fichas sueltas (no cambia un píxel).
+- **pikepdf 10.18.3** (MPL-2.0, 3,9 MB la rueda de Windows para Python 3.12/3.13, PyPI; ya aprobada como la mejora 14, falta pedir la descarga): unir el libro si se imprime por partes, poner título, idioma y metadatos, las etiquetas de página (la portada sin número), y después, con D8, las cajas de corte (`TrimBox`, `BleedBox`) y el `OutputIntent` con el perfil de la imprenta. Las pruebas la usan para revisar el PDF: que todas las fuentes estén incrustadas y sean las del libro (ninguna de Windows), que las imágenes estén a 300 ppp, que tenga etiquetas, idioma y un marcador por nudo.
+- **La partición de palabras de Edge**, con su propio diccionario: `python -m nudos libro` copia `hyph-es.hyb` del perfil de Edge a un perfil temporal y abre Edge con él (`launch_persistent_context`, sin `--disable-component-update`). No se baja nada ni entra a git. Solo en el texto corrido (material inicial y anexos); las fichas, como están (pregunta 3). Si Edge cambia el diccionario, `python -m nudos libro` avisa.
+- **littlecms de Pillow** para la prueba de color en CMYK (mejora 14), ya instalada. Con el perfil que dé la imprenta (D8).
+- **segno 1.6.6** (BSD, marzo de 2025) para los QR: sigue siendo la última. Nada que cambiar.
+- **Literata cursiva 400** de Fontsource (`@fontsource/literata`, OFL, la misma fuente de las otras cuatro caras; un archivo `literata-latin-400-italic.woff2` de decenas de KB) para que la cursiva sea la verdadera. Cambia un renglón de cada ficha que tenga «También se llama»: se aprueba viendo el antes y el después.
+- **Sin librerías para el glosario y el índice:** son unas decenas de términos y 36 nudos. El glosario va en `libro/glosario.yaml` con las formas de cada término (gaza, gazas; cote, cotes); el índice se ordena en Python con la ñ después de la n. PyICU o un lematizador como Snowball pesan más de lo que ahorran y lematizan de más.
+- **Los símbolos ✓, + y ★ del anexo de la Tropa, dibujados en SVG** en la plantilla, no como letras: Literata no los tiene y Edge metería una fuente de Windows.
+
+### Qué no recomiendo y por qué
+
+| Herramienta | Versión y licencia | Por qué no |
+|---|---|---|
+| **Paged.js** | 0.4.3, MIT (npm; la última es de 2023 y su mantenimiento figura inactivo) | Resuelve paginar texto que corre (encabezados, notas, `target-counter`). Aquí las páginas son fijas y Edge ya tiene las cajas de página. Agrega un paso que puede romper el desborde que hoy se comprueba. |
+| **WeasyPrint** | 70.0, BSD (PyPI, 8 sep 2026) | Es la única que hace PDF/X-1a, X-3, X-4 y CMYK de verdad (desde la v67) y PDF/UA. Pero en Windows pide Pango por MSYS2 (o su ejecutable, que los antivirus marcan como virus, según su propia página), su motor de rejilla CSS no es el de Edge, y las 36 fichas habría que volver a cuadrarlas. **Queda como plan B de T13** si la imprenta exige PDF/X-1a en CMYK (D8). |
+| **Typst** | 0.15.1 (17 jul 2026), Apache-2.0 | Muy bueno (PDF/A, PDF/UA-1, partición en español), pero no usa HTML ni CSS: habría que reescribir la ficha y su comprobación, y no hace PDF/X. |
+| **Vivliostyle** | CLI 10.5.0, AGPL-3.0 | La licencia AGPL no entra. |
+| **Prince** | 495 USD por computadora, licencia privativa | Cuesta y es privativo; no resuelve nada que Edge no haga aquí. |
+| **Pyphen** | 0.19.0 (30 nov 2026), GPL-2+ o LGPL-2.1+ o MPL-1.1 | Partiría las palabras metiendo guiones invisibles en el HTML. El diccionario de Edge ya está en la máquina y parte bien; Pyphen queda solo si el de Edge dejara de estar. |
+| **pypdf** | 7.2.0, BSD-3 | Hace lo mismo que pikepdf para esto, y pikepdf ya está aprobada. |
+| **veraPDF** | sin versión en su página; pide Java, que no está | Valida PDF/A y PDF/UA, pero no PDF/X. Java pesa cientos de MB para una revisión por edición. Las pruebas propias con pikepdf cubren lo que importa aquí; si Gabriel quiere una revisión externa, PAC (gratis para Windows, privativo) se usa una vez a mano. |
+| **Ghostscript** para pasar el PDF a CMYK | AGPL-3.0 | La licencia no entra en lo que se reparte. Si la imprenta pide CMYK, WeasyPrint o la imprenta misma. |
+
+### Qué habría que bajar (cada descarga la pide la gestora)
+
+| Qué | Tamaño | Licencia | De dónde |
+|---|---|---|---|
+| pikepdf 10.18.3 | 3,9 MB | MPL-2.0 | PyPI, al venv (`pip install pikepdf`) |
+| Literata cursiva 400, subconjunto latino | decenas de KB | OFL-1.1 | npm `@fontsource/literata`, como las otras cuatro caras, a `sitio/vendor/fuentes/` |
+
+El diccionario de partición ya está en la máquina (lo bajó Edge). Los perfiles de la imprenta llegan con D8.
+
+### El plan de T11 con esto
+
+1. **`nudos/libro.py` y `python -m nudos libro`:** arma `build/libro/libro.html` con el material inicial y, en T13, las fichas en el orden de `config/edicion-1.yaml`; una sola corrida de Edge con `tagged` y `outline`, la comprobación de desbordes de `ficha.py` en cada página, y la cuenta de páginas contra el índice. Reutiliza `rellenar`, `chrome()` y la comprobación de términos de sección (que ahora mira todo menos los anexos).
+2. **`libro/inicio.html` y un `libro/base.css`** con las variables y las fuentes que hoy están en `ficha.css`, para que el material inicial y las fichas compartan la misma tipografía. Las páginas: portada (logo, nombre del libro y del grupo, edición), «Cómo leer una ficha» (la primera página de una ficha real en pequeño, con llamadas numeradas a cada parte), seguridad (D1 entera, con el 9-1-1, que solo va aquí), glosario e índice por familia y alfabético, con los otros nombres de cada nudo.
+3. **`libro/glosario.yaml`:** cada término con su definición propia, sus formas y, si lo tiene, el nombre que lleva en las imágenes (Firme, Chicote, Gaza). Es el vocabulario controlado.
+4. **`tests/test_glosario.py`:** lee el texto de las 36 especificaciones (usos, materiales, pasos, error, verificación, precauciones, alternativas, seguridad) y los nombres de las cuerdas, y comprueba que cada término del vocabulario que aparece tiene su entrada, que ninguna entrada sobra, y que los nombres de las imágenes están todos. También, con pikepdf, lo del PDF de arriba.
+5. **El tiempo de máquina:** Edge sin interfaz y sin Blender; las fichas, con las imágenes que haya en `build/`. Nada pesado.
+
+### El plan de T12 con esto
+
+1. **`secciones` en la especificación** (cambio compatible, la versión menor siguiente del formato): en qué progresión de cada sección está el nudo y quién lo valora. Sin el campo, el nudo no va en ningún anexo; los nudos publicados dan el mismo `modelo.json`.
+2. **`nudos/anexos.py` y `libro/anexos.html`:** un anexo de la Wak (U-suré y Sênuk) y uno de la Tropa (con la leyenda de D3), cada uno con su lista, la página de la ficha y quién lo valora. Los símbolos, en SVG.
+3. **`tests/test_anexos.py`:** cada nudo de cada lista está en su anexo; los términos de sección aparecen solo en las páginas de los anexos (la prueba de `config/terminos_seccion.txt`, por página).
+
+### Las preguntas para Gabriel, de a una
+
+1. **Las herramientas:** seguir con Edge y Playwright, más pikepdf, el PDF etiquetado con marcadores y la partición de Edge, sin Paged.js, WeasyPrint ni Typst. *Recomendación: sí.* Es lo que dice la decisión de arquitectura 6, no cambia ninguna ficha aprobada, y WeasyPrint queda de plan B para la imprenta (D8).
+2. **Las dos descargas:** pikepdf (3,9 MB, MPL-2.0, ya aprobada como la mejora 14) y la cursiva de Literata (decenas de KB, OFL). *Recomendación: sí a las dos;* la cursiva se aprueba después viendo el antes y el después de una ficha, como el filtro 1 sin cambio de cruces (29 nov).
+3. **La partición de palabras:** solo en el material inicial y los anexos, no en las fichas. *Recomendación: solo ahí.* Las fichas están aprobadas y justas («las fichas están justas», `ficha.css`); partir palabras movería renglones en las 36.
+4. **D3, antes de T12:** qué significan ✓, + y ★ en las páginas de la Tropa, si son material oficial de la AGSCR, y de dónde salen las listas de la Wak (U-suré y Sênuk) y de la Tropa con quién valora cada nudo. *Recomendación:* si son oficiales, el anexo usa los mismos símbolos con una leyenda escrita por nosotros; si no lo son o no se sabe, el anexo dice lo mismo con palabras propias y sin los símbolos, porque las fuentes son entrada, nunca contenido.
+5. **D7:** si la dirigencia de la Tropa revisa su anexo y ayuda a conseguir probadores. *Recomendación: sí a revisar el anexo,* que es suyo; de los probadores, solo rol y código.
+
+D8 (la imprenta) sigue para T13: con el perfil y el formato que pidan, se decide entre el PDF en sRGB con `OutputIntent` (lo que sale hoy, cerca de PDF/X-4) y el plan B de WeasyPrint.
