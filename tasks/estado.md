@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 2 dic de 2026, 2:32. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 2 dic de 2026, 2:38. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Las escenas más reales, las cuatro correcciones del amarre, la luz C de la eslinga, y Vulkan con los cinco ajustes (la 28) y la 30 ya están en `main`. Antes del 4K faltan la previa de «En la práctica» de los tres con todo lo nuevo y las mejoras 20 y 21 a ciegas.
 
@@ -73,7 +73,7 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 | Fase 6: T11, T12 y la cursiva B, aprobados por Gabriel (2 dic) | hecho | Gabriel | 0 |
 | Fase 6: la página 79 en PDF, lista; Gabriel se la manda a la dirigencia | ahora | Gabriel | 0 |
 | Fase 6: la portada con el as de guía más grande, dibujada (16 s); falta que Gabriel la vea | ahora | Gabriel | 0 |
-| Fase 6: la suite sola y a `main` (T11, T12, la cursiva y la portada) | ahora | Gestora, sola | 0,2 |
+| Fase 6 a `main`: T11, T12, la cursiva y la portada (4c7564b; 1911 pruebas, solas) | hecho | Gestora | 0 |
 
 ## Los frentes abiertos
 
@@ -90,18 +90,18 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 | La cabeza de turco: el anillo (T8) | `tasks/t/t8.md` | Su entrada, ensayada en `claude/t8-sobre-main`; el sello del primer grupo, ensayado en una copia | Entra a `main` después de los pilotos en 4K, en dos grupos («Sí, dos grupos», 1 dic) |
 | El viento en el motor | `tasks/t/viento.md` | Cerrado. En `main`, con su sonido y el firme en una sola curva (la A). La comparación, hecha: ninguna librería vale la pena («Sí, como está», 1 dic) | Nada |
 | Los 36 a la vez | `tasks/t/t19.md` | — | Espera a los pilotos en 4K |
-| El libro | `tasks/t/fase-6.md` | T11 y T12 se adelantan (1 dic): primero, la búsqueda de librerías | La propuesta, para Gabriel; T13 espera a T19 |
+| El libro | `tasks/t/fase-6.md` | T11 y T12, en `main` (4c7564b), aprobados; la portada, por ver | T13 espera a T19 y a D8 (la imprenta) |
 
 ## Las sesiones vivas
 
-Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la vez; la suite, el 4K y la que use las dos cosas van solas (`docs/decisiones.md`). **La cola:** la previa de los tres terminó a las 2:30 (3 h 18 min, sin fallas); la portada, dibujada. Ahora, la suite sola con la fase 6. El 4K, cuando Gabriel apruebe la previa y la 20 y la 21. Los programas de Gabriel van primero.
+Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la vez; la suite, el 4K y la que use las dos cosas van solas (`docs/decisiones.md`). **La cola:** la previa de los tres terminó a las 2:30 (3 h 18 min, sin fallas); la portada, dibujada. La fase 6, en `main` (4c7564b). La máquina, libre. El 4K, cuando Gabriel apruebe la previa y la 20 y la 21. Los programas de Gabriel van primero.
 
 | Sesión | Qué hace | Tipo | Id |
 |---|---|---|---|
 | «En la práctica» con más presencia | Entregó Vulkan con los cinco ajustes y la medida del cielo, en `main` (864a8c5) | Quieta | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
 | T21e: la repisa, el error de la eslinga y los cuerpos | Entregó la 30 sola, en `main` (864a8c5), y la 29 y la 32 (`claude/previas-29-30-32-sobre-main`; la 29, solo en la previa) | Quieta | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
 | T8: el anillo de la cabeza de turco | Entregó la 31 y la 33 arregladas (`claude/cola-31-33-main`); el motor en dos grupos (`claude/motor-15-16`) | Quieta | local_c2de7ba4-81be-4f9d-9e5c-13ca39d8efab |
-| Fase 6: librerías del libro, y después T11 y T12 | Entregó T11, la cursiva B (81079c9) y T12 (428b6a1); espera los puntos de control | Quieta | local_f2dbb069-2a1f-48ec-abef-f467b58bafaa |
+| Fase 6: librerías del libro, y después T11 y T12 | T11, T12, la cursiva y la portada, en `main` (4c7564b); espera que Gabriel vea la portada | Quieta | local_f2dbb069-2a1f-48ec-abef-f467b58bafaa |
 | Pruebas de librerías | Entregó las escenas en el código, ya en `main` | Quieta | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
 | El viento en el motor | Entregó la comparación (59f4252); nada pendiente | Quieta | local_2c11faa2-a1b5-4667-94e6-8d0828f0c815 |
 
