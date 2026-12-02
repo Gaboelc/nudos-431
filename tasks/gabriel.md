@@ -4,7 +4,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-**Los números ABOK**, de a una (`tasks/t/abok.md` en `claude/dreamy-sutherland-d5725d`): los ocho cambios claros, aprobados («Sí, aplícalos»); faltan las seis dudas, de a una.
+**Los números ABOK**, de a una (`tasks/t/abok.md` en `claude/dreamy-sutherland-d5725d`): los ocho cambios claros, aprobados («Sí, aplícalos»); de las seis dudas, el fugitivo (1810); faltan presilla de alondra, vuelta de cornamusa, nudo de liberación rápida, nudo aguja y eslinga de andamio.
 
 **La portada:** se inclina por la D (la cuerda que dibuja los distintivos de las secciones), con una cuerda más delgada; la fase 6 prepara la tercera ronda.
 
