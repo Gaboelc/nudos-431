@@ -1704,6 +1704,7 @@ def test_la_cola_anota_lo_de_siempre_y_deja_el_avance_terminado(tmp_path, monkey
     monkeypatch.setenv("NUDOS_MOTOR", "1")
     monkeypatch.setattr(V, "carpeta_videos", lambda slug=None: tmp_path)
     monkeypatch.setattr(V, "preparar", lambda slug: SimpleNamespace(slug=slug))
+    monkeypatch.setattr(V, "adelantar", lambda slug: True)      # la 33: sin el otro proceso
 
     def video(modelo, previa, solo, aviso, estimadas):
         aviso(f"  {modelo.slug}: un hecho")

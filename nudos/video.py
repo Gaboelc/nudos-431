@@ -37,6 +37,7 @@ import math
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 import time
 from dataclasses import dataclass, field
@@ -1671,15 +1672,16 @@ def cola(slugs: list[str], previa: bool = False, solo: str | None = None, estima
 
     anotar(f"\n{datetime.datetime.now():%Y-%m-%d %H:%M}: cola de {len(slugs)} nudos: {' '.join(slugs)}")
     malos = 0
-    # Mientras Blender dibuja un nudo (la tarjeta), el siguiente se construye y se ata con el
-    # motor (el procesador): en la cola de los 36 nudos son de 5 a 25 minutos menos por nudo.
+    # Mientras Blender dibuja un nudo (la tarjeta), el siguiente se construye y se ata con el motor (el procesador),
+    # con su error y su «En la práctica» (la 33): en otro proceso (`adelantar`), y el nudo, cuando le toca, sale de
+    # lo guardado. El primero, sin nada que dibujar al lado, se prepara aquí, con todos los procesos.
     from concurrent.futures import ThreadPoolExecutor
     adelante = ThreadPoolExecutor(1)
     futuros = {}
 
     def pedir(i):
         if i < len(slugs) and slugs[i] not in futuros:
-            futuros[slugs[i]] = adelante.submit(preparar, slugs[i])
+            futuros[slugs[i]] = adelante.submit(preparar if i == 0 else adelantar, slugs[i])
 
     pedir(0)
     try:
@@ -1687,7 +1689,8 @@ def cola(slugs: list[str], previa: bool = False, solo: str | None = None, estima
             t0 = time.time()
             av.marcar("nudo", i=i)
             try:
-                modelo = futuros.pop(slug).result()
+                hecho = futuros.pop(slug).result()
+                modelo = hecho if i == 0 else preparar(slug)
                 pedir(i + 1)
                 inf = video(modelo, previa=previa, solo=solo, aviso=av, estimadas=estimadas)
                 hechos = ", ".join(f"{k} {v['segundos']} s" for k, v in inf.items()
@@ -1716,3 +1719,65 @@ def preparar(slug: str):
     if not modelo.fallas:
         atar(modelo)
     return modelo
+
+
+# La 33: lo que se adelanta del nudo siguiente mientras se dibuja otro. Va con poca memoria: con las escenas, Blender deja
+# 2,9 GB libres, y x264 a 8 hilos unos 7 (librerías y escenas, 1 dic). Un proceso del motor lleva la pieza entera, 1,25 GB.
+ADELANTE_PROCESOS = 1
+ADELANTE_MEMORIA = 2500       # MB libres (y sin comprometer) para empezar cada parte
+ADELANTE_ESPERA = 30.0        # s entre dos miradas a la memoria
+DEBAJO_DE_LO_NORMAL = 0x4000  # la prioridad del proceso en Windows (BELOW_NORMAL_PRIORITY_CLASS): Blender y x264 van antes
+
+
+def memoria_libre() -> int:
+    """Los MB que se pueden pedir sin que falte: los libres de la memoria y los que quedan sin comprometer, lo menor.
+    Si no se sabe (fuera de Windows), muchos."""
+    import ctypes
+
+    class Estado(ctypes.Structure):
+        _fields_ = [("largo", ctypes.c_ulong), ("carga", ctypes.c_ulong), ("total", ctypes.c_ulonglong),
+                    ("libre", ctypes.c_ulonglong), ("total_comprometible", ctypes.c_ulonglong),
+                    ("comprometible", ctypes.c_ulonglong), ("total_virtual", ctypes.c_ulonglong),
+                    ("virtual", ctypes.c_ulonglong), ("extendida", ctypes.c_ulonglong)]
+    try:
+        e = Estado()
+        e.largo = ctypes.sizeof(Estado)
+        if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(e)):
+            return int(min(e.libre, e.comprometible) // 2 ** 20)
+    except (AttributeError, OSError):
+        pass
+    return 1 << 30
+
+
+def esperar_memoria(mb: int = ADELANTE_MEMORIA, espera: float = ADELANTE_ESPERA) -> float:
+    """Espera a que haya `mb` MB libres. Da los segundos que esperó."""
+    t = time.time()
+    while memoria_libre() < mb:
+        time.sleep(espera)
+    return time.time() - t
+
+
+def adelantar(slug: str) -> bool:
+    """Construye y ata el nudo en otro proceso, con ADELANTE_PROCESOS procesos del motor y debajo de la prioridad
+    normal, y le ata su error y su «En la práctica» (`_adelantar_aqui`): todo queda guardado. Da si salió; si no, lo
+    que falte lo hará la cola cuando le toque el nudo, como antes, y su falla saldrá ahí."""
+    r = subprocess.run([sys.executable, "-c", f"from nudos.video import _adelantar_aqui; _adelantar_aqui({slug!r})"],
+                       cwd=RAIZ, env={**os.environ, "NUDOS_PROCESOS": str(ADELANTE_PROCESOS), "NUDOS_MOTOR": "1"},
+                       creationflags=DEBAJO_DE_LO_NORMAL if os.name == "nt" else 0, capture_output=True, text=True,
+                       encoding="utf-8", errors="replace")
+    if r.returncode:
+        print(f"  {slug}: no se pudo adelantar; se hace cuando le toque ({(r.stderr or r.stdout).strip()[-300:]})",
+              flush=True)
+    return r.returncode == 0
+
+
+def _adelantar_aqui(slug: str) -> None:
+    """Lo que hace `adelantar` en su proceso: cada parte, cuando hay memoria. Un nudo con fallas se deja: la cola las
+    dirá cuando le toque."""
+    esperar_memoria()
+    modelo = construir([slug])[slug]
+    if modelo.fallas:
+        return
+    for parte in (atar, errores, practica):
+        esperar_memoria()
+        parte(modelo)
