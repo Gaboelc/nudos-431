@@ -4,14 +4,13 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-Al volver, de a una («muestrame uno a la vez», 1 dic):
-udos\previasjustes-eevee`.
-3. Los núcleos rápidos: si se programa (`claude/nucleos-medidos`). Recomendación: no, con la máquina sola no gana nada.
-4. La comparación del viento (terminó, 1 dic): ninguna de las tres librerías vale la pena; el motor queda como está y D11 sigue. Un aviso del criterio 3: en la escena simplificada, nuestra lona tiene 4 picos y 6 temblores y le queda el 10,03 % de la energía (el límite era 10); en el toldo aprobado, 0 y 0. Recomendación: no tocar nada.
-5. La 33: las tarjetas del nudo siguiente no se adelantan, porque piden las voces, que se revisan cada vez con Qwen3-ASR. Ya se dibujan mientras Blender empieza. Adelantarlas pide guardar esa revisión. Recomendación: dejarlo así.
-7. La 31: la tarjeta copiada es byte a byte la que dibuja Edge; la forma del vidrio copiada queda a 1 nivel de la que dibujaría en ese cuadro (Edge tampoco repite sus imágenes de una corrida a otra). Hacer el vidrio exacto ahorra menos. Recomendación: dejarlo así.
-8. La 29, la malla liviana en la previa y su reel: Blender va 24 % más rápido ahí, pero cambia el 0,89 % de los píxeles, hasta 52 niveles. Verla en la previa antes de decidir. El 4K no cambia.
-6. La 30 (armar la malla más rápido) cambia la clave de todos los cuadros del video, aunque la imagen sale igual. Si entra después del 4K de los pilotos, volver a correr un piloto lo dibuja entero otra vez. Recomendación: que entre antes del 4K, junto con las escenas, que ya cambian claves. Aprobaste la 29 a la 33 «después de los pilotos en 4K» (1 dic): esto adelanta solo la 30.
+De a una («muestrame uno a la vez», 1 dic):
+1. Los núcleos rápidos: si se programa (`claude/nucleos-medidos`). Recomendación: no; con la máquina sola no gana nada.
+2. La comparación del viento (terminó, 1 dic): ninguna de las tres librerías vale la pena; el motor queda como está y D11 sigue. Un aviso del criterio 3: en la escena simplificada, nuestra lona tiene 4 picos y 6 temblores y le queda el 10,03 % de la energía (el límite era 10); en el toldo aprobado, 0 y 0. Recomendación: no tocar nada.
+3. La 30 (armar la malla más rápido) da lo mismo bit a bit, pero cambia la clave de todos los cuadros del video. Recomendación: que entre antes del 4K, junto con la combinación de la 28, que también las cambia. Aprobaste la 29 a la 33 «después de los pilotos en 4K» (1 dic): esto adelanta solo la 30.
+4. La 29, la malla liviana en la previa y su reel: Blender va 24 % más rápido ahí, pero cambia el 0,89 % de los píxeles, hasta 52 niveles. Verla en la previa antes de decidir. El 4K no cambia.
+5. La 31: la tarjeta copiada es byte a byte la que dibuja Edge; la forma del vidrio copiada queda a 1 nivel. Recomendación: dejarlo así.
+6. La 33: las tarjetas del nudo siguiente no se adelantan, porque piden las voces, que se revisan cada vez. Recomendación: dejarlo así.
 
 ## Cuando estén
 
