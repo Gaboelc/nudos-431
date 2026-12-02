@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 1 dic de 2026, 21:58. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 1 dic de 2026, 22:15. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Las escenas más reales, las cuatro correcciones del amarre y la luz C de la eslinga ya están en `main`. Antes del 4K faltan Vulkan con los cinco ajustes (la 28) y la 30, la previa de «En la práctica» de los tres con todo lo nuevo, y las mejoras 20 y 21 a ciegas.
 
@@ -59,9 +59,10 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 | La malla liviana (29): solo en la previa | hecho | Gabriel decidió | 0 |
 | La prueba que fallaba en la cola (31 y 33) | hecho | T8 | 0 |
 | Vulkan con los cinco ajustes (28): programado y aprobado, también en «En la práctica» | hecho | «Más presencia» | 0 |
-| La memoria: la foto del cielo más chica, medida | ahora | «Más presencia» | 0,5 |
+| La memoria: la foto del cielo, medida: nada baja sin que se vea | hecho | «Más presencia» | 0 |
 | La 30, el marco rápido, lista en su rama | hecho | T21e | 0 |
-| Fase 6: buscar librerías para el libro, y la propuesta | ahora | «Fase 6» | 1,5 |
+| Fase 6: buscar librerías para el libro, y la propuesta | hecho | «Fase 6» | 0 |
+| Fase 6: cinco preguntas para Gabriel, de a una | ahora | Gabriel | 0 |
 | La suite sola y a `main` | sigue | Gestora | 0,3 |
 | Las mejoras 20 y 21, a ciegas | sigue | Una sesión, y Gabriel mira | 1,5 |
 | La previa de «En la práctica» de los tres | sigue | Gestora, sola | 2,5 |
@@ -94,10 +95,10 @@ Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la v
 
 | Sesión | Qué hace | Tipo | Id |
 |---|---|---|---|
-| «En la práctica» con más presencia | Programa la combinación de la 28 con Vulkan y mide la memoria con las escenas | En marcha (desde las 21:28) | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
+| «En la práctica» con más presencia | Entregó Vulkan con los cinco ajustes (`claude/eevee-rapido`) y la medida del cielo | Quieta | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
 | T21e: la repisa, el error de la eslinga y los cuerpos | Entregó la 30 sola (`claude/marco-rapido`) y la 29 y la 32 (`claude/previas-29-30-32-sobre-main`; la 29, solo en la previa) | Quieta | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
 | T8: el anillo de la cabeza de turco | Entregó la 31 y la 33 arregladas (`claude/cola-31-33-main`); el motor en dos grupos (`claude/motor-15-16`) | Quieta | local_c2de7ba4-81be-4f9d-9e5c-13ca39d8efab |
-| Fase 6: librerías del libro, y después T11 y T12 | Busca librerías para el libro y arma la propuesta, sin bajar nada | En marcha | local_f2dbb069-2a1f-48ec-abef-f467b58bafaa |
+| Fase 6: librerías del libro, y después T11 y T12 | Entregó la búsqueda y la propuesta (215edcd); esperan cinco preguntas | Quieta | local_f2dbb069-2a1f-48ec-abef-f467b58bafaa |
 | Pruebas de librerías | Entregó las escenas en el código, ya en `main` | Quieta | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
 | El viento en el motor | Entregó la comparación (59f4252); nada pendiente | Quieta | local_2c11faa2-a1b5-4667-94e6-8d0828f0c815 |
 

@@ -4,7 +4,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-Nada por ahora.
+De a una: las cinco preguntas de la fase 6 (`tasks/t/fase-6.md`, «La búsqueda de librerías y la propuesta»): las herramientas, las dos descargas, la partición de palabras, D3 y D7.
 
 ## Cuando estén
 
