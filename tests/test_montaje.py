@@ -521,8 +521,12 @@ def test_la_apertura_del_reel_de_un_amarre_lleva_su_area_y_la_de_los_demas_la_de
     codigo = inspect.getsource(MO.montar_reel)
     assert "AREA_APERTURA_AMARRE if _amarre(spec) else area" in codigo
     assert "AREA_APERTURA_AMARRE" not in inspect.getsource(MO.montar)
-    # Y en el video, el cierre mira dónde está el sol.
-    assert "az_base + GIRO_APERTURA, sol=_sol(spec, az_base - GIRO_APERTURA / 2))" in inspect.getsource(MO.montar)
+    # Y en el video, el cierre mira dónde está el sol: en un amarre, para el lado; en los demás, para desempatar (2 dic).
+    video = inspect.getsource(MO.montar)
+    assert "az_base + GIRO_APERTURA, sol=_sol(spec, az_base - GIRO_APERTURA / 2)," in video
+    assert "luz=_sol_campamento(az_base - GIRO_APERTURA / 2))" in video
+    # Y, como en el reel, nunca con la tabla de la eslinga delante del nudo.
+    assert "sirve=lambda c: not _tabla_delante(spec, c, nudo_f)," in video
     # Y en el reel, que empieza la apertura 0,2 antes: el sol va con su primera cámara.
     assert "toma_nudo(X_f, POLAR_APERTURA, az_base - 0.2, AREA_APERTURA_AMARRE" in codigo
     assert "az_base - 0.2, nudo_f, _sol(spec, az_base - 0.2))" in codigo
@@ -1138,3 +1142,58 @@ def test_la_cruz_llega_hasta_las_puntas_de_sus_palos_y_los_demas_hasta_su_caja()
     e = MO._anfitrion_puntos(cargar("eslinga-de-andamio"))      # la tabla: de −30 a 0, 12 de ancho y 3 de grueso en z = 2,5
     assert e.min(axis=0) == pytest.approx([-30.0, -6.0, 0.0]) and e.max(axis=0) == pytest.approx([0.0, 6.0, 4.0])
     assert len(MO._anfitrion_puntos(cargar("as-de-guia"))) == 0
+
+
+# --------------------------------------------------------------------------
+# El empate de las tomas del cierre (Gabriel, 2 dic: «Sí, arréglalo»)
+# --------------------------------------------------------------------------
+def _tomas_a(distancias: dict, az0: float):
+    """Una toma por acimut, a la distancia de su número desde az0 (de −4 a 4; las demás, a 100)."""
+    def toma_en(az):
+        d = distancias.get(round((az - az0) / (math.pi / 8)), 100.0)
+        return {"pos": d * K.direccion(1.0, az), "target": np.zeros(3), "fov": 30.0, "aspecto": 16 / 9}
+    return toma_en
+
+
+def _az(c):
+    return K.angulos(c)[2]
+
+
+def test_dos_tomas_que_empatan_eligen_la_del_sol_mas_de_frente():
+    az0 = 0.3
+    empate = _tomas_a({-4: 84.2, 4: 84.1}, az0)
+    izq, der = az0 - math.pi / 2, az0 + math.pi / 2
+    # Sin la luz, como siempre: la más cercana, aunque sea por 0,1 %.
+    assert _az(MO._toma_mas_cerca(empate, az0)) == pytest.approx(der)
+    # Con la luz, de las que empatan, la que tiene el sol más de frente: de un lado o del otro.
+    assert _az(MO._toma_mas_cerca(empate, az0, luz=izq - 0.5)) == pytest.approx(izq)
+    assert _az(MO._toma_mas_cerca(empate, az0, luz=der + 0.5)) == pytest.approx(der)
+    # Si no empatan, la más cercana, venga de donde venga el sol: a un 1 % ya no es un empate.
+    for k in (1 + 2 * MO.EMPATE_TOMA, 1.01):
+        lejos = _tomas_a({-4: 84.1 * k, 4: 84.1}, az0)
+        assert _az(MO._toma_mas_cerca(lejos, az0, luz=izq)) == pytest.approx(der)
+
+
+def test_en_el_cierre_del_as_de_guia_la_previa_y_el_4k_eligen_el_mismo_lado():
+    """Las de punta del as de guía empataban (84,1 y 84,2), y una diferencia de 0,01° en el paso a paso elegía la otra en el
+    4K: ahora los dos eligen la del sol más de frente, que es la de la previa que aprobó Gabriel (−95°)."""
+    from nudos.spec import cargar as cargar_spec
+    for az_base_g, d in ((-22.44, {-4: 84.1, 4: 84.2}), (-22.45, {-4: 84.2, 4: 84.1})):
+        az_base = math.radians(az_base_g)
+        az0 = az_base + MO.GIRO_APERTURA
+        c = MO._toma_mas_cerca(_tomas_a(d, az0), az0, luz=MO._sol_campamento(az_base - MO.GIRO_APERTURA / 2))
+        assert math.degrees(_az(c)) == pytest.approx(math.degrees(az0) - 90.0, abs=1e-6)
+        assert math.degrees(az0) - 90.0 == pytest.approx(-95.25, abs=0.1)
+    # En la eslinga empatan igual (93,6 y 93,6), pero desde el lado del sol la tabla tapa el nudo: gana la del lado de su
+    # punta, la de la previa.
+    spec = cargar_spec("eslinga-de-andamio")
+    nudo = _eslinga_en_su_tabla()
+    for d in ({-4: 93.6, 4: 93.62}, {-4: 93.62, 4: 93.6}):
+        az_base = math.radians(-22.44)
+        az0 = az_base + MO.GIRO_APERTURA
+        c = MO._toma_mas_cerca(_tomas_a(d, az0), az0, sirve=lambda c: not MO._tabla_delante(spec, c, nudo),
+                               luz=MO._sol_campamento(az_base - MO.GIRO_APERTURA / 2))
+        assert math.degrees(_az(c)) == pytest.approx(math.degrees(az0) + 90.0, abs=1e-6) and c["pos"][0] > 0
+    # El sol de los amarres es el mismo.
+    from nudos.spec import cargar
+    assert MO._sol(cargar("amarre-cuadrado"), 0.4) == MO._sol_campamento(0.4) and MO._sol(cargar("as-de-guia"), 0.4) is None

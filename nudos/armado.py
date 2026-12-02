@@ -97,7 +97,18 @@ def info_escena(modelo, mo, escena: str, mallas) -> dict:
     # nudo entre el 22 % y el 62 % del alto, y con la gaza grande del as de guía la cámara quedaba
     # fuera del fondo, que por fuera es negro.
     f = esc["fondo"]
-    pos = np.array([np.asarray(c.camara["pos"], float) for c in cuadros[::5]] + [np.asarray(c0["pos"], float)])
+    # La cámara del final del video, que se mueve (Gabriel, 2 dic, la C), cuenta como la del último cuadro del cierre,
+    # que era la suya cuando el final era quieto: el fondo no se dibuja en el campamento, y así la huella de la escena no
+    # cambia y no se dibuja otra vez lo demás.
+    fin = next((p for p in getattr(mo, "planos", []) if p.tipo == "final" and p.escena == escena), None)
+
+    def donde(i):
+        if fin is not None and fin.desde <= i < fin.hasta:
+            i = fin.desde - 1
+        return np.asarray(mo.cuadros[i].camara["pos"], float)
+
+    idx = [i for i, c in enumerate(mo.cuadros) if c.escena == escena]
+    pos = np.array([donde(i) for i in idx[::5]] + [np.asarray(c0["pos"], float)])
     lejos = float(np.max(np.hypot(pos[:, 0] - f["centro"][0], pos[:, 1] - f["centro"][1])))
     f["radio"] = float(max(f["radio"], lejos + 20.0 - f["curva"]))
     f["alto"] = float(max(f["alto"], float(pos[:, 2].max()) + 40.0))

@@ -1252,6 +1252,36 @@ def test_la_gpu_y_la_combinacion_cambian_la_clave_de_todos_los_cuadros_del_video
     assert Path(VV.__file__).read_text(encoding="utf-8").count("_aspecto_video(modelo, cuadros, mallas), GPU_VIDEO)") == 1
 
 
+def test_el_fondo_no_cuenta_la_camara_del_final_que_se_mueve(monkeypatch):
+    """La C (Gabriel, 2 dic): la cámara del final se aleja más que la del cierre. En el campamento el fondo no se dibuja, y
+    cuenta como cuando el final era quieto, con la cámara del último cuadro del cierre: la huella de la escena no cambia."""
+    import nudos.aspecto as AS
+    from nudos import montaje as MO
+    monkeypatch.setattr(AS, "lote_video", lambda escena, az: {"motor": "m", "ajustes": {}, "aspecto": {}})
+    x = np.linspace(0, 12, 61)
+    X = np.column_stack([x, 0 * x, 0 * x])
+
+    def cam(d, fov=30.0):
+        return {"pos": np.array([6.0, -d, 0.6 * d]), "target": np.array([6.0, 0.0, 0.0]), "fov": fov, "aspecto": 16 / 9}
+
+    def montaje(final, tipo, otra=None):
+        cs = [cam(90.0 + j) for j in range(20)] + final       # el cierre ya agranda el fondo: cuenta cuál es la cámara
+        if otra is not None:
+            cs[5] = otra
+        cuadros = [V.Cuadro(X, 1, "pausa", None, camara=c, escena="campamento") for c in cs]
+        planos = [MO.Plano("cierre", "campamento", "cierre", 0, 20), MO.Plano("cierre", "campamento", tipo, 20, 50)]
+        return SimpleNamespace(formato="previa", cuadros=cuadros, planos=planos)
+
+    modelo = SimpleNamespace(spec=SimpleNamespace(cuerdas=[]))
+    sigue = [cam(109.0 + 4 * j) for j in range(1, 31)]                 # la C: se aleja hasta 229
+    quieto, movido = montaje([cam(109.0, 40.0)] * 30, "quieto"), montaje(sigue, "final")  # hoy: el último del cierre, abierto
+    a, b = (A.info_escena(modelo, m, "campamento", []) for m in (quieto, movido))
+    assert a["fondo"] == b["fondo"] and a["base"] == b["base"]
+    # Contándola, sí cambiaba; y el fondo sigue encerrando las demás cámaras de la escena.
+    assert A.info_escena(modelo, montaje(sigue, "quieto"), "campamento", [])["fondo"]["radio"] > a["fondo"]["radio"]
+    assert A.info_escena(modelo, montaje(sigue, "final", otra=cam(300.0)), "campamento", [])["fondo"]["radio"] > a["fondo"]["radio"]
+
+
 def test_el_motor_no_cambia_de_huella():
     """Lo que cambia en la 28 no está en el cierre del atado (codigo_atar, 5b988b600b8b2c9c el 1 dic): nada se ata otra vez."""
     from nudos import cache
