@@ -88,11 +88,50 @@ class MallaCuerda:
     aplastado: np.ndarray   # (n,) cuánto se acortó el radio más corto de cada anillo, de 0 a 1
 
 
-def _marcos(P: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """d1 y d2 en cada punto del eje: el marco sin torsión del motor (`marco_paralelo`, que
-    empieza lo más cerca de +z), llevado de los tramos a los puntos."""
+def _marco_rapido(P) -> tuple[np.ndarray, np.ndarray]:
+    """t y d1 de cada tramo, como `varilla.marco_paralelo`, con el transporte paralelo en floats de Python (la mejora 30, 1 dic):
+    en un vector de 3, numpy tarda más en armarlo que en la cuenta, y era la mitad del tiempo de la malla. Las mismas cuentas
+    en el mismo orden: da lo mismo bit a bit (tests/test_aspecto.py), y 36 veces más rápido en una cuerda como la del amarre
+    (0,010 contra 0,365 s, 1 dic). El primer tramo sale de `marco_paralelo` tal cual."""
+    import math
+
     from .fisica.varilla import marco_paralelo
-    t_seg, d1_seg, _ = marco_paralelo(P)
+    X = np.asarray(P, float)
+    d = np.diff(X, axis=0)
+    t = d / np.linalg.norm(d, axis=1)[:, None]
+    d1 = np.empty_like(t)
+    d1[0] = marco_paralelo(X[:2])[1][0]
+    vx, vy, vz = d1[0].tolist()
+    T = t.tolist()
+    raiz = math.sqrt
+    for i in range(1, len(T)):
+        ax, ay, az = T[i - 1]
+        bx, by, bz = T[i]
+        # varilla.transportar(t[i - 1], t[i], v)
+        cx, cy, cz = ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx
+        s = raiz(cx * cx + cy * cy + cz * cz)
+        c = ax * bx + ay * by + az * bz
+        if not s < 1e-15:
+            kx, ky, kz = cx / s, cy / s, cz / s
+            kv = kx * vx + ky * vy + kz * vz
+            vx, vy, vz = (vx * c + (ky * vz - kz * vy) * s + kx * kv * (1 - c),
+                          vy * c + (kz * vx - kx * vz) * s + ky * kv * (1 - c),
+                          vz * c + (kx * vy - ky * vx) * s + kz * kv * (1 - c))
+        # v -= t[i] * (v · t[i]); d1[i] = v / |v|
+        vt = vx * bx + vy * by + vz * bz
+        vx, vy, vz = vx - bx * vt, vy - by * vt, vz - bz * vt
+        largo = raiz(vx * vx + vy * vy + vz * vz)
+        vx, vy, vz = vx / largo, vy / largo, vz / largo
+        d1[i] = (vx, vy, vz)
+    return t, d1
+
+
+def _marcos(P: np.ndarray, rapido: bool = False) -> tuple[np.ndarray, np.ndarray]:
+    """d1 y d2 en cada punto del eje: el marco sin torsión del motor (`marco_paralelo`, que
+    empieza lo más cerca de +z), llevado de los tramos a los puntos. Con `rapido`, `_marco_rapido`: lo usa la trenza del
+    video; las fichas (`malla_cuerda`) siguen con el del motor, tal cual."""
+    from .fisica.varilla import marco_paralelo
+    t_seg, d1_seg = _marco_rapido(P) if rapido else marco_paralelo(P)[:2]
     T = np.empty_like(P)
     T[0], T[-1] = t_seg[0], t_seg[-1]
     T[1:-1] = t_seg[:-1] + t_seg[1:]
@@ -357,7 +396,7 @@ def malla_trenza(X, radio: float = 0.5, grosor: float = 1.0, tramos=None, s=None
     k = np.minimum(np.arange(nd) // sub, n - 2)
     f = (np.arange(nd) - k * sub) / sub
     sd = s[k] + f * (s[k + 1] - s[k])
-    D1, D2 = _marcos(P)
+    D1, D2 = _marcos(P, rapido=True)
     T = np.cross(D1, D2)
     ang = 2 * np.pi * np.arange(lados) / lados
     c, sn = np.cos(ang)[None, :, None], np.sin(ang)[None, :, None]
