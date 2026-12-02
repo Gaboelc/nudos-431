@@ -46,11 +46,6 @@ PUNTAS_JUNTAS = 14     # px: un trazo con sus puntas así de cerca es cerrado
 DOBLADA = 1.12         # diámetros entre la cuerda y su doblez, donde vuelve junto a la línea
 PESO_DOBLADA = 0.35     # cuánto cuesta cada mm de cuerda doblada frente a entrar más arriba
 BLENDER = RAIZ / "render" / "blender" / "portada.py"
-# La luz del lugar (Gabriel, 2 dic: «La B, la luz»): la mesa devuelve el azul de la portada a la
-# cuerda, el cielo se tiñe de ese azul y la clave baja frente al relleno, para que los cabos tengan
-# menos contraste y la cuerda parezca apoyada en el papel. Energías como en render/blender/portada.py.
-FONDO = "#07346b"
-AMBIENTE = {"fondo": FONDO, "tinte": 0.72, "cielo": 1.25, "clave": 12.5, "relleno": 11.0}
 
 
 class PortadaError(Exception):
@@ -680,15 +675,70 @@ def preparar(carpeta: Path, prueba: bool = False, kit: Path = KIT, d: float = GR
         vertices += len(V)
     x, y, w, h = (float(v) for v in region)
     lote = {"region": [x, y, w, h], "ancho": round(w / 25.4 * ppp), "alto": round(h / 25.4 * ppp),
-            "muestras": muestras, "grosor": d, "tramos": trabajos, "ambiente": AMBIENTE,
-            "salida": str(carpeta / ("prueba-cuerda.png" if prueba else "portada-cuerda.png")),
+            "muestras": muestras, "grosor": d, "tramos": trabajos,
+            "salida": str(carpeta / ("prueba-render.png" if prueba else "portada-render.png")),
+            "final": str(carpeta / ("prueba-cuerda.png" if prueba else "portada-cuerda.png")),
             "vertices": vertices, "preparar_s": round(time.time() - inicio, 1)}
     (carpeta / "lote.json").write_text(json.dumps(lote), encoding="utf-8")
     return lote
 
 
+# --------------------------------------------------------------------------
+# La luz del lugar
+# --------------------------------------------------------------------------
+# Gabriel, 2 dic: la cuerda resaltaba mucho; eligió «La B, la luz» y, entre la B hecha en Blender y
+# la del boceto, «Me gusta más como se ve en el boceto». Es esta: sobre el render de siempre, menos
+# contraste entre los cabos, un tinte del azul del fondo, más fuerte en lo oscuro, y la sombra en
+# azul oscuro. Las medidas van en mm de la página, para que dé lo mismo a cualquier ppp.
+CONTRASTE = 0.7                     # lo que queda del contraste de cada cabo frente a su vecindad
+VECINDAD_MM = 1.52                  # el ancho de esa vecindad
+CELESTE = (70, 110, 170)            # el azul que la cuerda toma del lugar
+TINTE = (0.14, 0.16)                # cuánto: lo mínimo en lo claro y lo que se suma en lo oscuro
+NAVY = (2, 22, 52)                  # el color de la sombra
+SOMBRA = (0.6, 1.0, 1.4, 0.3)       # la sombra suave que se suma: corrida x, y, radio (mm) y opacidad
+SOMBRA_RENDER = 0.8                 # lo que queda de la sombra de Blender
+BORDE_MM = 0.12                     # el suavizado del borde de la cuerda
+
+
+def luz_del_lugar(rgba: np.ndarray, ppp: int = PPP) -> np.ndarray:
+    """La cuerda de Blender (RGBA de 0 a 1: la cuerda opaca y su sombra translúcida) con la luz
+    del lugar, en RGBA, para ponerla sobre el azul de la portada como se puso en el boceto."""
+    from PIL import ImageFilter
+    from scipy import ndimage
+    mm = ppp / 25.4
+    rgb, alfa = rgba[..., :3], rgba[..., 3]
+    cuerda = alfa > 0.85
+    a = np.asarray(Image.fromarray((cuerda * 255).astype(np.uint8))
+                   .filter(ImageFilter.GaussianBlur(BORDE_MM * mm))).astype(np.float32) / 255
+    # Menos contraste entre los cabos, y el tinte del lugar, más en lo oscuro.
+    vecindad = max(1, round(VECINDAD_MM * mm))
+    local = np.stack([ndimage.uniform_filter(rgb[..., i], size=vecindad) for i in range(3)], -1)
+    plano = local + (rgb - local) * CONTRASTE
+    lum = (0.2126 * plano[..., 0] + 0.7152 * plano[..., 1] + 0.0722 * plano[..., 2])[..., None]
+    k = TINTE[0] + TINTE[1] * (1 - lum)
+    luz = plano * (1 - k) + np.array(CELESTE) / 255 * k
+    # La sombra: la de Blender, un poco más suave, y otra ancha y corrida, en azul oscuro.
+    dx, dy, radio, opacidad = SOMBRA
+    m = Image.fromarray((cuerda * 255).astype(np.uint8))
+    m = m.transform(m.size, Image.AFFINE, (1, 0, -dx * mm, 0, 1, -dy * mm)).filter(ImageFilter.GaussianBlur(radio * mm))
+    s = np.maximum(np.where(cuerda, 0, alfa) * SOMBRA_RENDER, np.asarray(m).astype(np.float32) / 255 * opacidad)
+    # Una sola capa: la sombra debajo y la cuerda encima.
+    total = a + s * (1 - a)
+    color = (luz * a[..., None] + np.array(NAVY) / 255 * (s * (1 - a))[..., None]) / np.maximum(total, 1e-6)[..., None]
+    return np.concatenate([np.clip(color, 0, 1), total[..., None]], -1)
+
+
+def tenir(render: Path, final: Path, ppp: int = PPP) -> Path:
+    """Escribe en «final» el render con la luz del lugar."""
+    rgba = np.asarray(Image.open(render).convert("RGBA")).astype(np.float32) / 255
+    out = luz_del_lugar(rgba, ppp)
+    Image.fromarray((out * 255 + 0.5).astype(np.uint8), "RGBA").save(final, dpi=(ppp, ppp))
+    return final
+
+
 def dibujar(carpeta: Path = BUILD / "libro" / "portada", prueba: bool = False, muestras: int = 256) -> Path:
-    """Arma la geometría y la dibuja con Blender. Devuelve el PNG (RGBA, la cuerda y su sombra)."""
+    """Arma la geometría, la dibuja con Blender y le pone la luz del lugar. Devuelve el PNG final
+    (RGBA, la cuerda y su sombra); el render tal cual queda al lado."""
     import subprocess
     from .blender import ejecutable
     lote = preparar(carpeta, prueba, muestras=muestras)
@@ -699,4 +749,4 @@ def dibujar(carpeta: Path = BUILD / "libro" / "portada", prueba: bool = False, m
     if r.returncode != 0 or not salida.exists():
         cola = "\n".join((r.stdout + r.stderr).splitlines()[-25:])
         raise PortadaError(f"Blender no pudo dibujar la portada (código {r.returncode}):\n{cola}")
-    return salida
+    return tenir(salida, Path(lote["final"]))

@@ -302,7 +302,7 @@ def cuerda_de_portada(carpeta: Path = PORTADA) -> tuple[Path, list[float]]:
         raise LibroError(f"Falta la cuerda de la portada ({png}). Dibújala con: python -m nudos portada")
     import json
     datos = json.loads(lote.read_text(encoding="utf-8"))
-    if Path(datos.get("salida", "")).name != png.name:
+    if Path(datos.get("final", "")).name != png.name:
         raise LibroError("La última corrida de la portada fue la prueba chica. Dibuja la entera con: "
                          "python -m nudos portada")
     with Image.open(png) as im:

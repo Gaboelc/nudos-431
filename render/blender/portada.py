@@ -68,30 +68,19 @@ def tramo(k, datos):
     return ob
 
 
-def mesa(fondo_hex=None):
-    """La mesa solo recibe sombras (el PNG sale transparente), pero con el azul de la portada, si
-    se pide, devuelve esa luz a la cuerda: el rebote del papel, más fuerte en su cara de abajo
-    (Gabriel, 2 dic: «La B, la luz»)."""
+def mesa():
     bpy.ops.mesh.primitive_plane_add(size=2000, location=(108, -140, 0))
     ob = bpy.context.active_object
     ob.name = "mesa"
     ob.is_shadow_catcher = True
-    if fondo_hex:
-        m, n, _ = material("papel")
-        bsdf = n.get("Principled BSDF")
-        bsdf.inputs["Base Color"].default_value = (*hex_lineal(fondo_hex), 1)
-        bsdf.inputs["Roughness"].default_value = 0.95
-        ob.data.materials.append(m)
 
 
-def luces(cx, cy, escala, ambiente=None):
+def luces(cx, cy, escala):
     # La misma luz que llega a la mesa en las fichas (escena.py: la energía sobre la distancia al
     # cuadrado), con la clave más baja y más chica, para que marque el relieve.
     k = escala ** 2
-    # Con el ambiente del lugar, la clave baja y el relleno sube: menos contraste entre los cabos.
-    clave, relleno = (24, 10.6) if ambiente is None else (ambiente["clave"], ambiente["relleno"])
-    luz("clave", (cx - 0.9 * escala, cy + 1.0 * escala, 1.25 * escala), (cx, cy, 0), clave * k, 0.7 * escala)
-    luz("relleno", (cx + 1.2 * escala, cy - 1.3 * escala, 0.9 * escala), (cx, cy, 0), relleno * k, 1.2 * escala)
+    luz("clave", (cx - 0.9 * escala, cy + 1.0 * escala, 1.25 * escala), (cx, cy, 0), 24 * k, 0.7 * escala)
+    luz("relleno", (cx + 1.2 * escala, cy - 1.3 * escala, 0.9 * escala), (cx, cy, 0), 10.6 * k, 1.2 * escala)
     mundo = bpy.data.worlds.new("cielo")
     bpy.context.scene.world = mundo
     try:
@@ -99,14 +88,8 @@ def luces(cx, cy, escala, ambiente=None):
     except AttributeError:
         pass
     fondo = mundo.node_tree.nodes.get("Background") or mundo.node_tree.nodes.new("ShaderNodeBackground")
-    if ambiente is None:
-        fondo.inputs["Color"].default_value = (*lineal((236, 241, 250)), 1)
-        fondo.inputs["Strength"].default_value = 0.55
-    else:
-        # El cielo, mezcla del blanco de siempre y del azul del fondo: la luz del lugar.
-        c = np.array(lineal((236, 241, 250))) * (1 - ambiente["tinte"]) + np.array(hex_lineal(ambiente["fondo"])) * ambiente["tinte"]
-        fondo.inputs["Color"].default_value = (*c, 1)
-        fondo.inputs["Strength"].default_value = ambiente["cielo"]
+    fondo.inputs["Color"].default_value = (*lineal((236, 241, 250)), 1)
+    fondo.inputs["Strength"].default_value = 0.55
 
 
 def camara(escena, x, y, w, h):
@@ -136,10 +119,9 @@ def main():
     vaciar()
     for k, t in enumerate(lote["tramos"]):
         tramo(k, t)
-    ambiente = lote.get("ambiente")
-    mesa(ambiente and ambiente["fondo"])
+    mesa()
     x, y, w, h = lote["region"]
-    luces(x + w / 2, -(y + h / 2), max(w, h, 60), ambiente)
+    luces(x + w / 2, -(y + h / 2), max(w, h, 60))
     camara(escena, x, y, w, h)
     escena.render.filepath = lote["salida"]
     bpy.ops.render.render(write_still=True)

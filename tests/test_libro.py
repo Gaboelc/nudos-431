@@ -26,7 +26,7 @@ def cuerda_de_relleno(carpeta, region=(0.0, 132.0, 205.0, 82.0)):
     ancho, alto = round(region[2] / 25.4 * 300), round(region[3] / 25.4 * 300)
     Image.new("RGBA", (ancho, alto), (0, 0, 0, 0)).save(carpeta / "portada-cuerda.png")
     (carpeta / "lote.json").write_text(json.dumps({"region": list(region), "ancho": ancho, "alto": alto,
-                                                   "salida": str(carpeta / "portada-cuerda.png")}), encoding="utf-8")
+                                                   "final": str(carpeta / "portada-cuerda.png")}), encoding="utf-8")
     return carpeta
 
 
@@ -114,7 +114,7 @@ def test_sin_la_cuerda_de_la_portada_el_libro_dice_como_dibujarla(tmp_path):
     import json
     carpeta = cuerda_de_relleno(tmp_path / "portada")
     lote = json.loads((carpeta / "lote.json").read_text(encoding="utf-8"))
-    lote["salida"] = str(carpeta / "prueba-cuerda.png")
+    lote["final"] = str(carpeta / "prueba-cuerda.png")
     (carpeta / "lote.json").write_text(json.dumps(lote), encoding="utf-8")
     with pytest.raises(LibroError, match="prueba chica"):
         libro(tmp_path / "libro", tmp_path, carpeta)
