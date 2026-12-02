@@ -41,11 +41,13 @@ def newton(evaluar: Callable, x0, fijos=None, tol_fuerza: float = 1e-9, max_iter
            paso_maximo: Callable | None = None) -> Resultado:
     """Minimiza la energía de `evaluar` desde x0.
 
-    `evaluar(x, orden, proyectar)` da la energía con `orden=0` y (energía, gradiente, Hessiano
-    disperso) con `orden=2`, todo sobre x aplanado (3N,); con `proyectar`, el Hessiano viene
-    semidefinido positivo. `fijos` son los nodos que no se mueven. `paso_maximo(x, p)`, si está,
-    da la fracción de 0 a 1 del paso p que se puede dar (la CCD de T15d). Termina cuando ninguna
-    componente del gradiente libre pasa `tol_fuerza`.
+    `evaluar(x, orden)` da la energía con `orden=0` y (energía, gradiente, hessiano) con `orden=1`,
+    todo sobre x aplanado (3N,). `hessiano(proyectar)` es la función que da el Hessiano disperso en
+    x, o None si se pide con `evaluar(x, 2, proyectar)[2]`; con `proyectar`, semidefinido positivo.
+    Se pide solo si hace falta (la 24): cuando la fuerza ya es chica, ahí se termina sin él.
+    `fijos` son los nodos que no se mueven. `paso_maximo(x, p)`, si está, da la fracción de 0 a 1 del
+    paso p que se puede dar (la CCD de T15d). Termina cuando ninguna componente del gradiente libre
+    pasa `tol_fuerza`.
 
     Cada iteración prueba primero el Hessiano exacto, y el proyectado solo si el exacto no da
     una dirección en que la energía baje. Proyectar siempre la flexión, bloque por bloque, deja
@@ -61,17 +63,17 @@ def newton(evaluar: Callable, x0, fijos=None, tol_fuerza: float = 1e-9, max_iter
     dof = np.flatnonzero(libre)
     fuerza = math.inf
     for it in range(max_iter):
-        E, g, H = evaluar(x, 2, False)
+        E, g, hessiano = evaluar(x, 1)
         gl = g[dof]
         fuerza = float(np.max(np.abs(gl))) if len(gl) else 0.0
         if fuerza < tol_fuerza:
             return Resultado(x.reshape(forma), it, fuerza, True)
+        hessiano = hessiano or (lambda proyectar: evaluar(x, 2, proyectar)[2])
         p = np.zeros_like(x)
-        p[dof] = _resolver(H[dof][:, dof].tocsc(), -gl)
+        p[dof] = _resolver(hessiano(False)[dof][:, dof].tocsc(), -gl)
         pendiente = float(gl @ p[dof])
         if not pendiente < 0:          # el exacto no baja: el proyectado
-            H = evaluar(x, 2, True)[2]
-            p[dof] = _resolver(H[dof][:, dof].tocsc(), -gl)
+            p[dof] = _resolver(hessiano(True)[dof][:, dof].tocsc(), -gl)
             pendiente = float(gl @ p[dof])
         if not pendiente < 0:          # tampoco (un modo sin rigidez): el gradiente
             p[dof] = -gl
@@ -206,7 +208,7 @@ class Sistema:
         if roce is not None and len(roce) == 0:
             roce = None
 
-        def evaluar(y, orden, proyectar=False):
+        def evaluar(y, orden):
             d = y - meta
             inercia = 0.5 * float(np.sum(A * d * d))
             if D is not None:
@@ -220,18 +222,27 @@ class Sistema:
                 if roce is not None:
                     E += roce.evaluar(y, 0)
                 return E
-            E, g, H = self.elastica(y, 2, proyectar)
+            E, g, _ = self.elastica(y, 1)
             E += inercia
             g = g + A * d
-            H = H + sp.diags(A, format="csr")
             if D is not None:
                 g = g + De
-                H = H + D
-            for parte in ((m.barrera(y, self.kappa),) if m is not None else ()) +                     ((roce.evaluar(y),) if roce is not None else ()):
+            partes = [m.barrera(y, self.kappa, 1)] if m is not None else []
+            if roce is not None:
+                partes.append(roce.evaluar(y, 1))
+            for parte in partes:
                 E += parte[0]
                 g = g + parte[1]
-                H = H + parte[2]
-            return E, g, H
+
+            def hessiano(proyectar):
+                H = self.elastica(y, 2, proyectar)[2]
+                H = H + sp.diags(A, format="csr")
+                if D is not None:
+                    H = H + D
+                for parte in partes:
+                    H = H + parte[2]()
+                return H
+            return E, g, hessiano
 
         paso_maximo = None
         if m is not None:

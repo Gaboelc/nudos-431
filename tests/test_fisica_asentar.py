@@ -70,6 +70,44 @@ def test_el_contacto_compuesto_da_lo_que_dice_su_gradiente():
     assert H.shape == (x.size, x.size)
 
 
+def test_el_contacto_compuesto_suma_sus_mallas_una_por_una():
+    """La barrera y el roce compuestos, contra la suma de antes de la 24, bit a bit; con orden 1, lo
+    tercero es la función que da el Hessiano."""
+    import scipy.sparse as sp
+    a = cuerda_recta((-3, 0, 0.75), (3, 0, 0.75), h=0.5)
+    b = cuerda_recta((0.02, -3, 0.5), (0.02, 3, 0.5), h=0.5)
+    X = np.vstack([a, b])
+    X[:len(a), 2] = 0.5 + 1.27
+    c = contacto(X, np.array([0, len(a), len(a) + len(b)]), [1.5, 1.0])
+    roce = c.roce_retrasado(X, 1.0)
+    y = (X + [0.003, 0.002, -0.001] * np.r_[np.zeros(len(a)), np.ones(len(b))][:, None]).ravel()
+    partes = [(malla.barrera, (1.0,), nodos, gl, P) for malla, nodos, gl, P in c.partes]
+    partes_roce = [(r.evaluar, (), nodos, gl, P) for r, nodos, gl, P in roce.partes if len(r)]
+    assert len(partes) == 3 and len(partes_roce) >= 2
+    for f, de in ((lambda o: c.barrera(y, 1.0, o), partes), (lambda o: roce.evaluar(y, o), partes_roce)):
+        E, E0, g, H = 0.0, 0.0, np.zeros(y.size), sp.csr_matrix((y.size, y.size))
+        for parte, otros, nodos, gl, P in de:
+            r = parte(c._sub(y, nodos), *otros, 2)
+            E0 += parte(c._sub(y, nodos), *otros, 0)
+            E += r[0]
+            g[gl] += r[1]
+            H = H + (P.T @ r[2] @ P).tocsr()
+        H.sort_indices()
+        E1, g1, hessiano = f(1)
+        E2, g2, H2 = f(2)
+        assert f(0) == E0 and E1 == E2 == E > 0 and g.tobytes() == g1.tobytes() == g2.tobytes()
+        for h in (hessiano(), H2):
+            assert h.data.tobytes() == H.data.tobytes() and h.indices.tobytes() == H.indices.tobytes()
+
+
+def test_las_energias_se_suman_de_a_una():
+    """El `sum` de Python suma los flotantes con corrección desde la 3.12: daría otra cosa."""
+    from nudos.fisica.contacto import _juntar
+    partes = [(e, None, None) for e in (1e16, 1.0, -1e16)]
+    assert _juntar(3, partes, 0) == 0.0
+    assert _juntar(3, [((e, np.zeros(3), None), slice(None), None) for e, _, _ in partes], 1)[0] == 0.0
+
+
 def test_con_un_grosor_el_contacto_es_una_malla():
     X = cuerda_recta((-3, 0, 0.5), (3, 0, 0.5))
     assert isinstance(contacto(X, np.array([0, len(X)]), [1.0]), MallaContacto)

@@ -210,6 +210,71 @@ def test_los_candidatos_dan_los_mismos_contactos():
             assert m.libre(W, otro) == pytest.approx(min(1.0, libre), abs=1e-9)
 
 
+def test_el_paso_acoplado_da_la_energia_de_antes_bit_a_bit(monkeypatch):
+    """Lo que `SistemaAcoplado.paso` le da a Newton, contra la cuenta de antes de la 24, que hacía todo
+    junto; y el Hessiano se calcula una vez por vuelta, ninguno en la última."""
+    import scipy.sparse as sp
+
+    from nudos.fisica import acoplado
+    r, k, dt = 2.0, 3.0, 1 / 120
+    x = _cuerda(np.array([[0.0, -6, r + 0.52], [0.0, 6, r + 0.52]]))
+    c = _palo(radio=r)
+    m = malla_acoplada(x, [c], mesa=-10.0)
+    var = Varilla(np.linalg.norm(np.diff(x, axis=0), axis=1), material_de(1.0), curvatura=Varilla.curvatura_de(x))
+    cuerda = Sistema([var], None, kappa=k)
+    s = SistemaAcoplado(cuerda, m, kappa=k)
+    dadas, hoy = [], acoplado.newton
+    monkeypatch.setattr(acoplado, "newton", lambda f, y0, **kw: dadas.append((f, y0)) or hoy(f, y0, **kw))
+    cuenta = [0, 0]
+    elastica = Sistema.elastica
+
+    def contada(self, y, orden=2, proyectar=False):
+        cuenta[proyectar] += orden == 2
+        return elastica(self, y, orden, proyectar)
+    monkeypatch.setattr(Sistema, "elastica", contada)
+    rng = np.random.default_rng(24)
+    v = rng.normal(0, 0.3, x.shape)
+    p = s.paso(x, v, dt, viscosidad=0.2, rayleigh=0.003)
+    assert p.convergio and cuenta[0] == p.iteraciones > 1
+    (evaluar, y0), = dadas
+    # Las cuentas de antes, con un cuerpo igual puesto donde el paso empezó.
+    otro = _palo(radio=r)
+    otro.empezar(dt)
+    s.bloques[:] = m.bloques[:] = [otro]
+    nx, masa = 3 * len(x), cuerda.masa
+    A = np.repeat(masa, 3) / dt ** 2 + np.repeat(np.full(len(x), 0.2), 3) / dt
+    meta = (x + dt * v * (masa / (masa + 0.2 * dt))[:, None]).ravel()
+    D = (0.003 / dt) * sp.block_diag([var.evaluar(x.ravel(), 2, True)[2]], format="csr")
+    V0 = s.vertices(y0)
+    roce = m.roce_desde(V0, k, s.eps)
+    assert roce is not None
+    for paso in (0.0, 1e-3):
+        y = y0 + paso * rng.normal(size=len(y0))
+        xq, q = y[:nx], y[nx:]
+        E, g, hessiano = evaluar(y, 1)
+        for proyectar in (False, True):
+            d, e = xq - meta, xq - x.ravel()
+            De = D @ e
+            Ea = 0.5 * float(np.sum(A * d * d))
+            Ea += 0.5 * float(e @ De)
+            V = s.vertices(y)
+            Ee, ge, He = cuerda.elastica(xq, 2, proyectar)
+            gx = ge + A * d + De
+            Hx = He + sp.diags(A, format="csr") + D
+            Ea += Ee
+            Eb, gb, Hb = otro.propia(q, 2, proyectar)
+            Ea += Eb
+            ga, Ha = np.concatenate([gx, gb]), sp.block_diag([Hx, sp.csr_matrix(Hb)], format="csr")
+            P = s._lleva([q])
+            for parte in (m.barrera_en(V, k), roce(V)):
+                Ea += parte[0]
+                ga = ga + P.T @ parte[1]
+                Ha = Ha + P.T @ parte[2] @ P
+            Ha, H = sp.csr_matrix(Ha), hessiano(proyectar)
+            assert E == Ea and g.tobytes() == ga.tobytes()
+            assert H.data.tobytes() == Ha.data.tobytes() and H.indices.tobytes() == Ha.indices.tobytes()
+
+
 def test_el_comienzo_va_frenado():
     """Al empezar, la cuerda y los cuerpos van frenados y se sueltan de a poco: una cuerda que sale de una
     pose sin su tensión no brinca en el primer cuadro, y después cae como siempre."""
