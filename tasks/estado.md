@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 2 dic de 2026, 4:37. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 2 dic de 2026, 4:40. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. La previa de los tres con todo lo nuevo pasó (2 dic); antes del 4K faltan el cierre centrado del amarre y la eslinga, los números de las vueltas de la eslinga, y las mejoras 20 y 21 a ciegas. En paralelo: la portada del libro (la D2) y la investigación del audio.
 
@@ -43,7 +43,7 @@ Es una estimación de la gestora por el trabajo que pide cada parte, no una medi
 
 **Los tres pilotos en 4K y en vertical (T22b).** La previa de los tres con todo lo nuevo pasó el 2 dic, con dos correcciones. Para llegar, en orden:
 1. El cierre centrado del amarre y de la eslinga, y los números 1, 2 y 3 sobre las vueltas de la eslinga («Más presencia»).
-2. Las mejoras 20 y 21, a ciegas: el color antes de los 8 bits y el video en 10 bits (librerías prepara los pares con los cuadros de la previa).
+2. Las mejoras 20 y 21: vistas a ciegas, no se aplican (2 dic).
 3. El 4K, de noche y solo en la máquina: los tres, unas 15 h.
 
 ## El flujo
@@ -62,7 +62,7 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 | El cierre centrado del amarre y la eslinga: la C, en programación | ahora | «Más presencia» | 1 |
 | La portada D2: la Tropa, arreglada; la B (la luz del lugar), en Blender | ahora | «Fase 6» | 0,5 |
 | El audio: medir cómo suena y buscar cómo mejorarlo | ahora | Pruebas de librerías | 3 |
-| Las mejoras 20 y 21: diez pares a ciegas listos (D:/nudos/previas/render-20-21); Gabriel los mira | ahora | Gabriel | 0 |
+| Las mejoras 20 y 21, a ciegas: Gabriel no vio diferencia en ninguno de los diez pares; no se aplican | hecho | Gabriel | 0 |
 | Los once números ABOK, en `main` (290caa5; 1911 pruebas, solas) | hecho | Gestora | 0 |
 | Los tres pilotos en 4K | sigue | De noche, sola | 15 |
 | La eslinga sin número ABOK | después | «ABOK» | 0,1 |

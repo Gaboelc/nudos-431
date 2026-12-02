@@ -7,7 +7,6 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 De a una, cuando lleguen:
 - **La portada D2 entera** (la prueba, aprobada: «Sí, la entera»): la fase 6 la dibuja en Blender.
 - **El cierre centrado** del amarre cuadrado y de la eslinga, y **los números 1, 2 y 3** sobre las vueltas de la eslinga: «Más presencia», con sus cuadros antes y después.
-- **Las mejoras 20 y 21, a ciegas** (el color antes de los 8 bits y el video en 10 bits): librerías prepara los pares con los cuadros de la previa.
 - **La propuesta del audio**, numerada, de librerías.
 
 Para hacer él, sin prisa:
