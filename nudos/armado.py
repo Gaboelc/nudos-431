@@ -60,11 +60,12 @@ ADELANTE_PRACTICA = 48    # los que se preparan sin dibujar, como mucho, por Ble
 PROCESOS_PRACTICA = 2
 # Varios Blender a la vez (NUDOS_BLENDERS dice cuántos, y con 1 va uno solo). Dos sirven donde la tarjeta espera al
 # procesador: en la previa del estudio y la mesa (0,23 s por cuadro contra 0,28). En 4K y en el reel la ocupan con uno, y dos
-# tardan lo mismo. Medido el 30 nov. «En la práctica» va siempre con uno: con las escenas del 1 dic ocupa 6,6 GB de la
-# tarjeta en 4K y compromete 16,5 de la memoria, y dos no caben en ninguna de las dos.
+# tardan lo mismo. Medido el 30 nov. «En la práctica» va siempre con uno: con las escenas del 1 dic ocupa en 4K 6,6 GB de la
+# tarjeta con OpenGL (de 8,9 a 10,0 con Vulkan) y compromete 16,5 de la memoria, y dos no caben en ninguna de las dos.
 CUADRO_CHICO = 960 * 540  # px: hasta aquí, dos
 MINIMO_DOS = 64           # cuadros: con menos, abrir otro Blender tarda más que lo que ahorra
-MEMORIA = 3000            # MB libres de la tarjeta que pide cada uno (usó 2 400)
+MEMORIA = 5000            # MB libres de la tarjeta que pide cada uno: con Vulkan, 2 814 en la previa del as de guía (con OpenGL, 1 353;
+                          # el más pesado con OpenGL usó 2 400). En 4K, «En la práctica» pide de 8,9 a 10,0 GB: va sola (1 dic)
 
 
 class ArmadoError(RuntimeError):
@@ -80,7 +81,7 @@ def info_escena(modelo, mo, escena: str, mallas) -> dict:
     cuerda de todos los cuadros de esa escena, y la base de la huella de sus cuadros."""
     from . import blender
     from .aspecto import VIDEO, escenario_video, estilo_video, inclinacion_fondo, lote_video
-    from .video import CODIGO_RENDER, CYCLES, FORMATOS, PUNTA, _codigo, _huella
+    from .video import CODIGO_RENDER, CYCLES, FORMATOS, GPU_VIDEO, PUNTA, _codigo, _huella
     cuadros = [c for c in mo.cuadros if c.escena == escena]
     if not cuadros:
         return {}
@@ -103,7 +104,7 @@ def info_escena(modelo, mo, escena: str, mallas) -> dict:
     F = FORMATOS[mo.formato]
     info = {**lote, **esc, "estilo": estilo_video(color), "resaltado": VIDEO[escena].resaltado, "escena": escena}
     info["base"] = _huella(mallas, F["muestras"], F["tam"], _codigo(*CODIGO_RENDER), blender.APLASTAR, CYCLES, PUNTA,
-                           "tapas", "sigma", {k: v for k, v in info.items() if k != "base"}, "T22b")
+                           "tapas", "sigma", {k: v for k, v in info.items() if k != "base"}, "T22b", GPU_VIDEO)
     return info
 
 
@@ -213,14 +214,13 @@ class _Blender:
     """Una llamada a Blender que dibuja `rutas`, en ese orden. `soltar(k)` borra lo que se preparó para el cuadro k, ya
     dibujado."""
 
-    def __init__(self, guion, lote: Path, rutas: list, soltar):
-        from . import blender as B
+    def __init__(self, guion, lote: Path, rutas: list, soltar, gpu: str):
+        from .video import orden_blender
         self.rutas, self.soltar = rutas, soltar
         self.listos, self.codigo, self.cola = 0, None, []
         self.hay_lugar = threading.Condition()
-        self.proc = subprocess.Popen([B.ejecutable(), "--background", "--factory-startup", "--python-exit-code", "1",
-                                      "--python", str(guion), "--", "--lote", str(lote)], stdout=subprocess.PIPE,
-                                     stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
+        self.proc = subprocess.Popen(orden_blender(guion, lote, gpu), stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                     text=True, encoding="utf-8", errors="replace")
 
     @property
     def termino(self) -> bool:
@@ -391,7 +391,7 @@ def blender(pendientes: list, info: dict, tam, fps: int, muestras, h: float, dos
 
     from . import blender as B
     from .prueba_atar import _tramos
-    from .video import (ADELANTE, RENDER_VIDEO, _datos_camara, _iniciar_mallas, _preparar_malla, _procesos,
+    from .video import (ADELANTE, GPU_VIDEO, RENDER_VIDEO, _datos_camara, _iniciar_mallas, _preparar_malla, _procesos,
                         velocidad_vista, visto)
     if not pendientes:
         return
@@ -423,7 +423,7 @@ def blender(pendientes: list, info: dict, tam, fps: int, muestras, h: float, dos
                                         trabajos[k]["cuerdas"][0]["malla"], h, vel, info["estilo"],
                                         None if c.visible is None else s, c.cuerpos)
                         f.add_done_callback(grupo.al_terminar())
-                return _Blender(RENDER_VIDEO, lote, [p[0] for p in parte], soltar), dar
+                return _Blender(RENDER_VIDEO, lote, [p[0] for p in parte], soltar, GPU_VIDEO), dar
             _Grupo(aviso, nombre, len(pendientes)).dibujar(pendientes, abrir, cuantos)
 
 
@@ -434,6 +434,7 @@ CODIGO_PRACTICA = ("render/blender/utileria.py", "render/blender/seguidos.py", "
                    "render/blender/escena.py", "nudos/utileria.py", "nudos/pasto.py", "nudos/escenas.py", "nudos/blender.py",
                    "nudos/trenza.py", "nudos/aspecto.py")
 MUESTRAS_PREVIA = 64      # las de «En la práctica» en la previa y su reel (Gabriel, 1 dic)
+GPU_PRACTICA = "vulkan"   # con qué dibuja Blender «En la práctica» (video.GPU_VIDEO): medido el 1 dic, ver MEMORIA
 
 
 def _muestras_practica(formato: str) -> int:
@@ -450,7 +451,7 @@ def _base_practica(mo) -> str:
     from .video import FORMATOS, _codigo, _huella
     F = FORMATOS[mo.formato]
     return _huella("practica", _codigo(*CODIGO_PRACTICA), mo.formato, F["tam"], _muestras_practica(mo.formato),
-                   (mo.practica or {}).get("huella"))
+                   (mo.practica or {}).get("huella"), GPU_PRACTICA)
 
 
 def _clave_practica(c, base: str) -> str:
@@ -544,7 +545,7 @@ def _dibujar_practica(modelo, mo, rr, falta, aviso=print) -> None:
                                     str(carpeta / f"{i:05d}"))
                     f.add_done_callback(grupo.al_terminar(
                         lambda hechos, t=t, i=i: _dar_tanda(t, hechos, carpeta / f"{i:05d}.json")))
-            return _Blender(U.RENDER_UTILERIA, lote, [r for r, _ in parte], soltar), dar
+            return _Blender(U.RENDER_UTILERIA, lote, [r for r, _ in parte], soltar, GPU_PRACTICA), dar
         _Grupo(aviso, f"{slug}, {mo.formato}, En la práctica", len(pend)).dibujar(
             pend, abrir, cuantos_blender(True, F["tam"], len(pend)))
     shutil.rmtree(trabajo, ignore_errors=True)

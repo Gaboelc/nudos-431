@@ -345,7 +345,7 @@ AJUSTES_MOTOR = {
     # Cycles: como el video de T18 (umbral adaptativo 0,03, el denoiser en la tarjeta), con más
     # muestras por la profundidad de campo.
     "CYCLES": {"muestras": 64, "umbral": 0.03},
-    "BLENDER_EEVEE": {"muestras": 64, "rayos_sombra": 2},
+    "BLENDER_EEVEE": {"muestras": 64, "rayos_sombra": 1},       # un rayo: la mejora 28 (render/blender/aspecto.py, `motor`)
 }
 
 

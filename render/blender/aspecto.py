@@ -134,15 +134,20 @@ def motor(escena, nombre, aj):
     ee.taa_render_samples = int(aj.get("muestras", 64))
     ee.use_raytracing = True
     ee.ray_tracing_method = aj.get("trazado", "SCREEN")
+    # La mejora 28 (Gabriel: «Sí, prográmala», 1 dic): el trazado a la mitad, el denoise sin su parte bilateral, la GI a
+    # un cuarto, un rayo de sombra y seis pasos. En 4K, del 17 al 23 % menos por cuadro, y a ciegas no se vio diferencia
+    # en ninguno de los 29 pares (tasks/t/velocidad.md).
     o = ee.ray_tracing_options
-    o.resolution_scale = "1"
+    o.resolution_scale = "2"
     o.trace_max_roughness = 0.6
     o.use_denoise = True
+    o.denoise_bilateral = False
     ee.use_fast_gi = True
     ee.fast_gi_method = "GLOBAL_ILLUMINATION"
+    ee.fast_gi_resolution = "4"
     ee.use_shadows = True
-    ee.shadow_ray_count = int(aj.get("rayos_sombra", 2))
-    ee.shadow_step_count = 8
+    ee.shadow_ray_count = int(aj.get("rayos_sombra", 1))
+    ee.shadow_step_count = 6
     ee.shadow_resolution_scale = 1.0
     ee.use_bokeh_jittered = True
     ee.bokeh_max_size = 100
