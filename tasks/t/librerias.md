@@ -13,6 +13,7 @@ Ninguna entra al proyecto con la prueba: lo que se baja va en D:, en entornos ap
 - **El color y el ambiente están programados,** en la rama `claude/color-y-ambiente` (ada207c, sobre `claude/mas-presencia-codigo`, 1a6ce35), con sus pruebas, sin integrar. Falta que Gabriel los vea y oiga en la próxima previa.
 - **Las tres del viento** (libuipc, Newton con Warp y OpenSimplex) están bajadas en `D:\nudos\viento\paquetes` desde el 30 nov: 13 archivos, 232,8 MB, con la huella de PyPI comprobada. Gabriel: «apruebo la descarga de las 3 librerias». De libuipc no se bajó `huggingface_hub`, que solo usa en `uipc/assets` y en sus medidas de velocidad.
 - **Los materiales y el pasto: aprobados, programados y vistos en Blender** (30 nov). Gabriel: «Sí a las tres», y alrededor de las juntas, «El más suave». Entran el pasto y las hojas, con las fotos, y la tabla; quedan afuera la corteza, la tierra removida, las piedras, el latón y el peltre. El código está en `claude/campamento-y-materiales` (4412444), listo para entrar a `claude/integracion`. La página: `D:\nudos\librerias\paginas\materiales-codigo.html`.
+- **El audio, medido** (2 dic, abajo en «El audio»): la mezcla está bien en sonoridad, pico, AAC y cortes. Lo que se puede mejorar va en seis pares a ciegas (`D:\nudos\audio\pares`), para que Gabriel los oiga de a uno; nada se bajó.
 - **La mejora 19, medida, y sus seis ahorros, programados y comprobados en Blender** (30 nov): en `main` (86d4221). La previa del as de guía pasa de 1 h 44 a unos 25 min. Las dos últimas secciones.
 
 Lo que decidió Gabriel el 30 nov, y quién prueba cada cosa:
@@ -51,6 +52,8 @@ Lo que decidió Gabriel el 30 nov, y quién prueba cada cosa:
 9. **Lógica para adaptar** (Gabriel, 30 nov: «adaptemos todos los que se puedan»), después de integrar: el reconocedor de nudos por sus cruces (la idea de pyknotid, MIT) y FLIP (BSD-3) para `comparar`. El ordenamiento de la matriz (la banda) salió el 30 nov («Sí, así»): al atar, resolver es el 4 % del tiempo. Los invariantes más finos de Regina y las uniones de puntas de Topoly, escritos desde sus artículos, sin su código.
 
 ## Qué espera a Gabriel
+
+- **El audio:** oír los seis pares a ciegas de `D:\nudos\audio\pares`, de a uno, y decir de cada uno cuál prefiere o si no nota diferencia. La propuesta está en «El audio».
 
 - **En la próxima previa:** confirmar el color y el ambiente («que sea sutil»). `NUDOS_COLOR=no` y `NUDOS_AMBIENTE=no` los apagan, para comparar.
 - Los materiales y el pasto: nada. Los confirma en los cuadros de la integración y en la próxima previa.
@@ -509,3 +512,84 @@ Gabriel: «Sí, los dos». **Rama `claude/suelo`** (sobre `main` d86cf47): `rend
 **Ponerlo en `calidad`: no conviene ahí.** `calidad` mide sin dibujar, y el nivel y los picos necesitan los cuadros. El salto ya lo cuida `test_suelo.py` sin costo. Lo que sí se puede, sin programar:
 - Una orden aparte después de la previa (`python -m nudos suelo <slug>`): unas 140 líneas y 80 de pruebas, de 1,5 a 3 min por previa, ninguna huella.
 - En el 4K, los cuadros se borran al componer cada tramo: habría que medir de a tres seguidos, cada 2 s, en `armar_tramos`, antes de borrarlos. Unas 30 líneas en `armado.py` y cerca de 30 s por nudo (estimado, no medido).
+
+## El audio (2 dic)
+
+Gabriel (2 dic): «También hemos dejado muy de lado el audio. Realiza una investigación similar a la que hicimos para las mejoras del campamento y render pero con el audio, a ver si hay alguna manera de hacerlo mejor o que se escuche mejor». Medido en las tres previas nuevas (`build/videos/<slug>/<slug>-previa.mp4` y `-previa-vertical.mp4`), solo con el procesador: nada se bajó, no se usó la tarjeta y no se generó ninguna voz.
+
+### Cómo se midió
+
+- **El video entero:** `ebur128` de ffmpeg y `nudos/sonoridad.py`, por capítulo, con voz y sin ella, y en cada corte.
+- **Cada capa por separado:** la voz, la música, los efectos, el foley, el ambiente y el viento, rearmados con el código de `main` desde el caché (el modelo, el atado y las tomas de voz que se usaron, elegidas por su duración en `<slug>-previa.montaje.json`). La mezcla rearmada difiere de la del video entre −28,6 y −32,5 dB, que es lo que agrega el AAC: son las mismas. En el reel del as de guía da −1,8 dB, porque el montaje no anota qué toma usó cada locución del reel; ese reel queda fuera de lo que sigue.
+- **El teléfono:** sin nada debajo de 300 Hz ni arriba de 8 kHz, y en mono.
+- **La voz hablada media:** el reparto del espectro de Byrne y otros (1994), hombres, en tercios de octava contra el de 500 Hz.
+
+### Cómo suena hoy
+
+| | As de guía | Amarre cuadrado | Eslinga | Reel del amarre | Reel de la eslinga |
+|---|---|---|---|---|---|
+| Sonoridad del video (LUFS) | −14,3 | −14,4 | −14,2 | −14,5 | −14,2 |
+| Pico real antes del AAC (dBTP) | −1,6 | −1,6 | −1,6 | −1,6 | −1,6 |
+| La voz sobre la música, mediana (LU) | 23,1 | 22,4 | 22,2 | 21,6 | 21,5 |
+| La voz sobre lo demás en el teléfono, el 5 % peor (LU) | 7,6 | 11,5 | **2,6** | 11,8 | **1,9** |
+| Las eses, el 1 % más fuerte (dB sobre la voz) | 12,5 | 11,5 | 12,0 | **18,1** | 12,4 |
+| El ruido entre palabras (dB) | −58,9 | −60,1 | −59,0 | −56,4 | −57,2 |
+
+- **La sonoridad está donde la pide YouTube.** YouTube baja a unos −14 LUFS lo que pasa de ahí (lo dicen las mediciones de otros: YouTube no lo publica) y pide AAC-LC a 48 kHz, 384 kbps en estéreo ([su ayuda](https://support.google.com/youtube/answer/1722171)). Los videos quedan entre −14,2 y −14,5, con el pico real en −1,4 a −1,5 dBTP después del AAC y un rango de 3,7 a 5,4 LU, que es lo normal en un video hablado. Las dos a cinco décimas que faltan para −14 se las quita el limitador; no se oyen. Ningún capítulo pasa de −11,4 LUFS en 3 s.
+- **El AAC a 256 kbps no pierde nada:** ida y vuelta, cada banda queda a 0,1 dB o menos. A 384 kbps no se gana nada medible. El que baja YouTube (unos 128 kbps) quita 3,8 dB arriba de 16 kHz, donde la voz ya no tiene nada.
+- **En mono** (el altavoz de muchos teléfonos), la voz, la música, el foley y los efectos bajan lo mismo, y el ambiente, 2 dB más, porque es ancho. Nada se cancela: la correlación entre los dos canales va de 0,97 a 0,99.
+- **Los cortes:** los saltos de más de 3 LU entre planos son la voz que entra justo en el corte y, al pasar al cierre, la música que vuelve a subir después de la locución larga de seguridad (de +8 a +13,7 LU). Ningún clic, y el cierre llega a lo mismo que los demás capítulos (de −12,3 a −12,8 LUFS en 3 s). No hay nada que arreglar.
+- **La voz:** cada locución está a −16,1 a −16,3 LUFS, y entre palabras queda a −59 dB: está limpia. Las eses son las de Gabriel: en sus grabaciones de `entradas/_voz/grabaciones` el 1 % más fuerte da de 11,5 a 12,4 dB, igual que el clon; `gabriel-estudio.wav` da 22,8. El reel del amarre tiene una toma con más eses (18,1).
+- **El color de la voz:** tiene un abultamiento alrededor de 500 Hz (250 Hz y 1 kHz quedan de 2,6 a 5,3 dB bajo la voz media) y 4 a 6 dB menos arriba de 4 kHz. Sus grabaciones tienen el mismo abultamiento: es su voz. Lo que el clon sí pierde es el aire de `gabriel-estudio.wav`: de 8 a 11 kHz queda 5,5 dB más abajo que esa grabación (contra lo de 200 Hz a 4 kHz).
+- **La música baja mucho y seguido.** La regla de `mezcla.py` (`SEPARACION` 15 + `MARGEN` 1 bajo la voz, contra la música más fuerte de cada frase) la deja a 22 o 23 LU bajo la voz mientras hablo: baja 16,5 dB en cada frase (15,5 en la eslinga) y vuelve a subir unas 7 veces por minuto. Un artículo que aparece en las búsquedas da 10 LU entre un comentario y la música; no confirmé que venga de la EBU. Entre frases la música queda a 6 LU bajo la voz, como se diseñó.
+- **El roce de la cuerda tapa la voz en la eslinga.** En el teléfono, el foley llega a 2 LU de la voz en 11,8 de los 96,5 s con voz (en los pasos y los errores: de 42 a 58 s y de 88 a 101 s); en el as de guía, 2,6 s de 102. El foley de la eslinga es el más fuerte de los tres (−23,7 LUFS, contra −27,1 y −29,6).
+
+### Las variantes, medidas
+
+Cada una cambia una sola cosa de la mezcla de hoy, y se compara a la misma sonoridad. En el as de guía y, la de la cuerda, en la eslinga.
+
+| Variante | Qué cambia | Lo medido |
+|---|---|---|
+| `foley-bajo-voz` | El roce y el crujido bajan mientras hablo, hasta quedar 10 LU bajo cada frase (`ganancia_bajo_voz`, la misma de la música) | Eslinga, la voz sobre lo demás en el teléfono, el 5 % peor: de 2,6 a **10,6 LU**. Lo demás, igual |
+| `musica-10` | `SEPARACION` de 15 a 10 | La música baja 11,5 dB en cada frase en lugar de 16,5 (eslinga: 10,5 en lugar de 15,5) y queda a 18 LU bajo la voz en lugar de 23 (el 5 % más cerca, a 14 en lugar de 19) |
+| `sin-eses` | Un de-esser propio, de banda partida (`eses.py`): donde lo de 5 a 10 kHz pasa a lo de 200 Hz a 4 kHz por más de 3 dB, baja lo de arriba de 4,5 kHz, hasta 6 dB | El 1 % de eses más fuertes, de 12,5 a **7,4 dB**; la más fuerte, 5,3 dB menos; el 90 % no cambia. En el reel del amarre, de 18,1 a 12,7. A cambio, la voz media pierde 2,7 dB en 8 kHz |
+| `voz-pareja` | Un compresor suave (2:1 desde −24 dB, ataque de 10 ms) | Lo fuerte contra lo débil dentro de cada locución, de 11,1 a 8,9 LU; lo de 4 a 8 kHz (las consonantes) sube de 2,6 a 3,7 dB. No arregla lo de la cuerda (2,8) |
+| `rampa-lenta` | La música baja y sube en 0,6 s en lugar de 0,2 (`RAMPA`) | Sube y baja 5,6 veces por minuto en lugar de 7,3; baja lo mismo. `RAMPA` también da las rampas del ambiente y del viento |
+| `voz-aire` | La voz con 3 dB más arriba de 6 kHz | En 8 kHz, de −4,5 a −2,6 dB, hacia `gabriel-estudio.wav`; las eses suben de 12,5 a 13,9 |
+| `voz-clara` | La voz con 3 dB menos alrededor de 500 Hz | El reparto queda a 2 dB de la voz media, pero en el teléfono la voz pierde 0,6 LU sobre la música y se aleja de su voz. **No va a los pares** |
+
+**El deesser de ffmpeg no sirve:** con `i=0.5` el 1 % más fuerte pasa de 12,5 a 12,2 dB, y con `i=1` no cambia nada. Por eso el de-esser es propio, con scipy, en unas 25 líneas.
+
+### Lo que se buscó y no hace falta
+
+Versión y licencia, miradas en su repositorio, en PyPI o en Hugging Face el 2 dic. Nada se bajó.
+
+- **Limpiar la voz:** DeepFilterNet3 (MIT o Apache-2.0, unos 8 MB, a 48 kHz), Resemble Enhance (MIT; el tamaño no lo confirmé) y MossFormer2_SE_48K de ClearerVoice-Studio (Apache-2.0). La voz ya está a −59 dB de ruido, y Sidon ya la restaura: no ganan nada.
+- **La sonoridad:** el `loudnorm` de ffmpeg en dos pasadas y pyloudnorm 0.2.0 (MIT) hacen lo que ya hace `nudos/sonoridad.py` (BS.1770, a −14 LUFS y −1,5 dBTP). `loudnorm` puede pasar a modo dinámico y cambiar la forma de la mezcla.
+- **Los efectos:** pedalboard es GPL-3.0, y lo que haría se hace con scipy. noisereduce: no confirmé su licencia, y no hay ruido que quitar.
+- **El modelo de voz:** Qwen3-TTS sigue en la versión del 22 de enero de 2026 (Apache-2.0), y Sidon, en la 0.1. Hay otros que clonan en español (Chatterbox, MIT; IndexTTS 2.5 y CosyVoice2, sin licencia confirmada), pero cambiar de modelo cambia la voz de Gabriel, pide la tarjeta y una descarga, y no hay nada medido que lo justifique.
+- **La sala, la separación y el AAC:** la voz ya va un 3 % a la sala chica; separar no hace falta, porque las capas existen por separado; y el AAC a 256 kbps queda igual.
+
+### Los pares a ciegas
+
+En `D:\nudos\audio\pares\` (fuera de git; llevan su voz clonada y el ambiente de Sonniss, y no van a ninguna página): seis carpetas con `A.m4a` y `B.m4a`, el mismo trozo de 19 a 26 s, uno con la mezcla de hoy y otro con un cambio, sorteados, a la misma sonoridad y en AAC a 256 kbps como el video. `LEEME.txt` dice qué escuchar en cada uno. La clave está aparte, en `D:\nudos\audio\clave-de-los-pares.json`, y no se mira hasta que Gabriel elija. Conviene oírlos en el teléfono.
+
+### La propuesta (para Gabriel, de a una)
+
+1. **El roce de la cuerda, bajo la voz** (par `1-cuerda`). Lo recomiendo: es lo único que tapa la voz, y en el teléfono pasa de 2,6 a 10,6 LU. Unas 5 líneas en `mezcla.pista` y su prueba; no toca el motor.
+2. **La música más presente** (par `2-musica`): baja 11,5 dB en cada frase en lugar de 16,5. De gusto; lo recomiendo si al oírlo no tapa la voz. Una constante.
+3. **Las eses** (par `3-eses`). Lo recomiendo, sobre todo por los reels, que se oyen en el teléfono: baja el 1 % más fuerte en 5 dB sin tocar el resto. Unas 25 líneas en `mezcla.py` y su prueba.
+4. **La voz más pareja** (par `4-pareja`): el final de cada frase se oye más. De gusto. Unas 20 líneas.
+5. **La subida más lenta** (par `5-subida`): la música sube y baja menos seguido. De gusto; si entra la 2, cuenta menos. Una constante.
+6. **El aire de la voz** (par `6-aire`): más cerca de su grabación de estudio, con más eses. De gusto; si entra, va con la 3.
+7. **Lo que no cambia:** la sonoridad, el pico, el AAC a 256 kbps, los cortes, el mono, los modelos de limpieza, `loudnorm`, pyloudnorm, pedalboard y el modelo de voz. Está medido y está bien.
+
+Las que entren se programan juntas, con un par final de la mezcla de hoy contra la nueva. Cambian el audio de todos los videos, no las imágenes: las previas se rearman con la mezcla nueva.
+
+### Archivos y órdenes del audio
+
+En `D:\nudos\audio\guiones`, con el venv de A: y `PYTHONUTF8=1`, solo el procesador. Leen el caché de la app (`%LOCALAPPDATA%` virtualizado: la ruta está en `pistas.py`) y bloquean el motor, Blender, la voz y el reconocedor.
+- `medir.py`: cada previa entera (ffmpeg `ebur128` y lo propio), en `medidas/hoy.json`.
+- `pistas.py [slug ...]`: cada capa por separado, en `pistas/<slug>-<formato>/` (WAV de 32 bits y `pista.json`). Unos 2 min por nudo.
+- `analizar.py [carpeta ...]`: lo de arriba, en `medidas/pistas.json`. `sib.py`, `ltass.py` y `agudos.py`: lo mismo de una grabación suelta, que no sale de la máquina. `aac.py`: el AAC.
+- `variantes.py <slug> [variante ...]`: cada variante, medida, en `variantes/<slug>/`. `eses.py`: el de-esser. `pares.py`: los pares.
