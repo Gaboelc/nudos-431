@@ -73,11 +73,11 @@ El 4K del as de guía, 5,6 h sin el reel y sin las escenas nuevas: el estudio, 6
 
 ## La medida de la 28, lista para correr (1 dic)
 
-Sin correr: los guiones y los datos, en `D:\nudos\velocidad\eevee\`, con el código de `main` congelado en `arbol\` (17146b6). No toca el repositorio ni escribe en `D:\nudos\cuadros`: lee el atado y las voces, y escribe en esa carpeta y, al final, los recortes en `D:\nudos\previas\ajustes-eevee`.
+Sin correr: los guiones y los datos, en `D:\nudos\velocidad\eevee\`, con el código de `main` congelado en `arbol\` (17146b6: `nudos`, `render`, `specs`, `config`, `sitio` y `libro`). No toca el repositorio ni escribe en `D:\nudos\cuadros`: lee el atado y las voces, y escribe en esa carpeta y, al final, los recortes en `D:\nudos\previas\ajustes-eevee`.
 
 **En orden,** desde `guiones\` y con `. ./entorno.sh`:
-1. `preparar.py amarre eslinga`: los datos que faltan (los del as de guía y la mesa están, y los tres montajes). De 1 a 2 min de procesador; abre unos segundos un Edge sin ventana, que dibuja por software (`prueba_atar.mallas_anfitrion`).
-2. `probar.py`: las pruebas, con un Blender de mentira, 40 s. `probar.py muta`: los errores a propósito.
+1. `preparar.py`: los datos de las cuatro tomas. Ya están (1 dic, 17:40); se vuelve a correr solo si cambia el código congelado. En el amarre y la eslinga abre unos segundos un Edge sin ventana, que dibuja por software (`prueba_atar.mallas_anfitrion`).
+2. `probar.py`: las pruebas, con un Blender de mentira, 1 min. `probar.py muta`: los errores a propósito, 16 min.
 3. `correr.py prueba`: unos 2 min de tarjeta. Pone y quita los 18 ajustes en Blender, dibuja dos cuadros de seis de ellos y dos con Vulkan, en `sal-prueba`.
 4. `correr.py plan`: qué falta y cuánto tarda. `correr.py todo --tope 60`: la medida.
 5. Con la tarjeta ya libre, `medir.py todo` y `ciegas.py`: unos 10 min de un proceso.
@@ -96,4 +96,4 @@ Sin correr: los guiones y los datos, en `D:\nudos\velocidad\eevee\`, con el cód
 
 **Cortar y seguir:** crear el archivo `PARA` en esa carpeta la corta en menos de un segundo. Cada ajuste queda anotado apenas termina; al volver a correr sigue en el que falta, con otra base antes. Un Blender a la vez, y mira si hay un programa de Gabriel u otra corrida antes y durante (`nucleos/mira.py`): si aparece, lo cierra, espera a que la máquina lleve un minuto libre y repite solo el ajuste que quedó a medias. Si Blender se cae dos veces en el mismo, lo salta y lo dice.
 
-**Probado, sin la tarjeta:** con un Blender de mentira, 17 pruebas pasan, y de los errores a propósito se corrieron 26, todos cazados. Las máscaras se miraron encima de un cuadro de verdad de la eslinga. Los nombres de los ajustes están en los paneles de Blender 5.2. Después cambié lo que pasa cuando Blender se cae (antes se perdía el resto de la toma). Eso no se ha corrido: dos pruebas nuevas, una cambiada y 13 errores a propósito. Falta, para los minutos antes de la ventana: eso, el paso 1 y el paso 3. `dentro.py` no se ha corrido nunca dentro de Blender.
+**Probado, sin la tarjeta:** con un Blender de mentira, pasan 20 pruebas. Se notan 38 de los 39 errores a propósito; el que queda (quitar el aviso de «se pasó la hora») da lo mismo, porque la vuelta siguiente lo ataja. Tres errores se escapaban en la primera vuelta y por ellos se reforzaron tres pruebas: que `PARA` corte en medio de un ajuste y no al terminarlo, que con `PARA` puesto no empiece, y que si Gabriel abre un programa dos veces en el mismo ajuste no se lo salte como si fallara. Las máscaras se miraron encima de un cuadro de verdad de la eslinga. Los nombres de los ajustes están en los paneles de Blender 5.2. Los datos de las cuatro tomas están (el amarre, 1432 nodos y 69 MB por malla). Falta el paso 3, cuando la tarjeta quede libre: `dentro.py` no se ha corrido nunca dentro de Blender.
