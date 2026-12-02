@@ -5,10 +5,9 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 ## Ahora
 
 De a una («muestrame uno a la vez», 1 dic):
-1. La 30 (armar la malla más rápido) da lo mismo bit a bit, pero cambia la clave de todos los cuadros del video. Recomendación: que entre antes del 4K, junto con la combinación de la 28, que también las cambia. Aprobaste la 29 a la 33 «después de los pilotos en 4K» (1 dic): esto adelanta solo la 30.
-2. La 29, la malla liviana en la previa y su reel: Blender va 24 % más rápido ahí, pero cambia el 0,89 % de los píxeles, hasta 52 niveles. Verla en la previa antes de decidir. El 4K no cambia.
-3. La 31: la tarjeta copiada es byte a byte la que dibuja Edge; la forma del vidrio copiada queda a 1 nivel. Recomendación: dejarlo así.
-4. La 33: las tarjetas del nudo siguiente no se adelantan, porque piden las voces, que se revisan cada vez. Recomendación: dejarlo así.
+1. La 29, la malla liviana en la previa y su reel: Blender va 24 % más rápido ahí, pero cambia el 0,89 % de los píxeles, hasta 52 niveles. Verla en la previa antes de decidir. El 4K no cambia.
+2. La 31: la tarjeta copiada es byte a byte la que dibuja Edge; la forma del vidrio copiada queda a 1 nivel. Recomendación: dejarlo así.
+3. La 33: las tarjetas del nudo siguiente no se adelantan, porque piden las voces, que se revisan cada vez. Recomendación: dejarlo así.
 
 ## Cuando estén
 
