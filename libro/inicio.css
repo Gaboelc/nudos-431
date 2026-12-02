@@ -22,16 +22,23 @@ h2, h3 {
 .entrada { font-size: 11pt; line-height: 1.4; max-width: 150mm; }
 strong { font-weight: 600; }
 
-/* Portada */
-.portada { align-items: flex-start; padding-top: 22mm; gap: 0; }
-.portada .logo-grande { height: 28mm; width: auto; }
-.portada .grupo { margin-top: 8mm; font: 500 9pt/1.2 var(--mono); text-transform: uppercase; letter-spacing: 0.14em; color: var(--muted); }
-.portada h1 { margin: 3mm 0 0; font: 800 72pt/0.86 var(--display); text-transform: uppercase; letter-spacing: 0.005em; }
-.portada .bajada { margin-top: 6mm; max-width: 120mm; font-size: 13pt; line-height: 1.35; }
-/* El as de guía terminado, al doble de una celda (nudos/libro.py, PORTADA_MM). */
-.portada .nudo { margin-top: 10mm; width: 116mm; height: 128mm; border: 0.2mm solid var(--line); border-radius: 1mm; overflow: hidden; }
-.portada .nudo img { display: block; width: 100%; height: 100%; }
-.portada .edicion { margin-top: auto; font: 500 8pt/1 var(--mono); text-transform: uppercase; letter-spacing: 0.14em; color: var(--accent-ink); }
+/* Portada (Gabriel, 2 dic: la D2): el azul, el amarillo y el verde del logo, la flor de lis
+   grande detrás y la cuerda de los distintivos (nudos/portada.py) en su lugar de la página. */
+.portada { display: block; padding: 0; background: #07346b; color: #fff; }
+/* La flor de lis sale del borde a propósito: va en un fondo que la recorta, para que no cuente
+   como desborde de la página. */
+.portada .fondo { position: absolute; inset: 0; overflow: hidden; }
+.portada .flor { position: absolute; right: -40mm; top: 18mm; height: 210mm; opacity: .13; }
+.portada .cuerda { position: absolute; z-index: 2; }
+.portada .arriba { position: absolute; left: 16mm; top: 22mm; width: 150mm; z-index: 3; }
+.portada .grupo { font: 500 8.6pt/1.2 var(--mono); text-transform: uppercase; letter-spacing: 0.14em; color: #fac635; }
+.portada h1 { margin: 6mm 0 0; font: 800 96pt/0.84 var(--display); text-transform: uppercase; letter-spacing: 0.005em; color: #fac635; }
+.portada .bajada { margin-top: 7mm; max-width: 100mm; font-size: 13pt; line-height: 1.35; color: #fff; }
+.portada .banda { position: absolute; left: 0; right: 0; bottom: 0; height: 30mm; background: #0f4b25; display: flex;
+  align-items: center; gap: 5mm; padding: 0 16mm 0 19mm; z-index: 4; }
+.portada .banda .logo { height: 20mm; width: auto; }
+.portada .banda .grupo { color: #fff; }
+.portada .edicion { margin-left: auto; font: 500 8pt/1 var(--mono); text-transform: uppercase; letter-spacing: 0.14em; color: #fac635; }
 
 /* Seguridad */
 .reglas { margin: 0; padding: 0; list-style: none; max-width: 160mm; }
