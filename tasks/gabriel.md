@@ -4,7 +4,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-Nada de la fase 6 por ahora: las preguntas, contestadas el 1 dic (`docs/decisiones.md`). La sesión de la fase 6 hace T11 y T12. **La cursiva:** la hoja del antes y el después (la vuelta de escota; A, la inclinada por el navegador; B, la de Literata, que no mueve ningún renglón), para que Gabriel elija.
+Nada de la fase 6 por ahora: las preguntas, contestadas el 1 dic (`docs/decisiones.md`). La sesión de la fase 6 hace T11 y T12. La cursiva de Literata, elegida («La B»).
 
 ## Cuando estén
 
