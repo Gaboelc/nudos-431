@@ -133,6 +133,8 @@ Gabriel eligió la cursiva verdadera de Literata: «La B». Su `@font-face` va e
 
 ### El punto de control de T11
 
+**Pregunta 1, contestada (2 dic):** el material inicial, «Sí, con ese cambio»: «Coca» dice «Un lazo que se forma…» y no «Un rizo…», porque rizo es el nombre de un nudo. Una prueba nueva de `tests/test_glosario.py` falla si una definición usa el nombre de un nudo de la edición; las dos que lo nombran a propósito (el prusik en «cordino» y el nudo simple en «remate») van en una lista aparte.
+
 Para pasarlo, Gabriel mira `revision/t11/inicio.pdf` (las 5 páginas, también en PNG). En el «Cómo leer» y la portada van las imágenes del as de guía del 25 nov que había en `build/`; en el libro de verdad van las de ese momento. Las preguntas, de a una:
 
 1. **El material inicial como está:** las 5 páginas, el texto de la seguridad, las llamadas y el glosario. *Recomendación: sí,* o las correcciones que vea en el papel.
