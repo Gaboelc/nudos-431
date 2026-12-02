@@ -105,6 +105,12 @@
 .t-revisa .etiqueta { margin-left: 18px; padding: 14px 26px; font-weight: 600; font-size: 36px; white-space: nowrap; border-radius: 20px;
                       transform-origin: left center; }
 
+/* El número de una vuelta, junto a ella: su centro, en su punto (tarjetas.js, RADIO_NUMERO). */
+.t-vuelta { width: 68px; height: 68px; border-radius: 50%; display: grid; place-items: center; box-sizing: border-box;
+            background: var(--acento); color: var(--acento-tinta); border: 4px solid #fff; box-shadow: 0 6px 16px var(--sombra);
+            font-family: "Big Shoulders Display", sans-serif; font-weight: 800; font-size: 44px; line-height: 1;
+            transform-origin: center; }
+
 /* El error común y el correcto. */
 .t-error { left: 96px; bottom: 76px; padding: 26px 42px 26px 26px; display: flex; gap: 28px; align-items: center; }
 .t-error .mono { font-size: 22px; }
