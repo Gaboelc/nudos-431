@@ -46,6 +46,9 @@ ENDEREZAR = 0.5       # s: lo que tarda la cuerda suelta (T21) en olvidar la for
                       # soltarse
 RAYLEIGH = 0.03       # s: con largo fijo (T21), la cuerda tarda esto en cambiar de forma: lo suelto
                       # que se zafa de otro tramo se reacomoda en unos cuadros, no en uno
+# N: al atar, Newton termina cuando ninguna fuerza pasa esto (la 27). Es una millonésima de lo que tira la
+# mano, y con 1e-6 daba más vueltas para que la cuerda quedara en el mismo lugar, a millonésimas de diámetro.
+TOL_ATAR = 1e-4
 
 
 @dataclass
@@ -205,7 +208,7 @@ def seguir(x0, guia, solido=None, material=None, resorte: float = RESORTE,
 
         def armar(metas, var=var, k=k, manos=manos):
             return Sistema([var], malla, fijos=manos, kappa=kappa, roce=True,
-                           resortes=(k, metas), tol_fuerza=1e-6)
+                           resortes=(k, metas), tol_fuerza=TOL_ATAR)
 
         def metas_en(t, todas=todas, G0=G0, g=g):
             metas = g.G.copy()
@@ -371,7 +374,7 @@ def encajar(x, B, solido=None, material=None, cuadros: int = 24, resorte_max: fl
         if a < 1.0:
             y[manos] = x[manos] + HOLGURA_MANO * a * (B[manos] - x[manos])
         sis = Sistema([var], malla, fijos=manos, kappa=kappa, roce=False,
-                      resortes=(np.full(len(x), k), B), tol_fuerza=1e-6)
+                      resortes=(np.full(len(x), k), B), tol_fuerza=TOL_ATAR)
         x = sis.paso(y, amortiguacion=2.0).x
         out.append(x.copy())
     return out, float(np.max(np.linalg.norm(x - B, axis=1)))
