@@ -406,19 +406,44 @@ def _redondear(caja, paso: int, css) -> tuple[int, int, int, int]:
     return x0, y0, x1, y1
 
 
-def _trozo_video(args) -> dict:
+# La 31: si la página quedó igual que en el cuadro anterior, la imagen también, y se copia en vez de pedírsela a
+# Edge (en la previa del as de guía, Edge dibujaba 4757 cuadros y solo 2181 eran distintos). Todo lo que pinta
+# tarjetas.js queda en el DOM: estilos, clases, textos y el tamaño de los canvas. Lo único que no es el fondo de
+# lygia de los capítulos, que se mueve con t: con un canvas a la vista, cada cuadro es otro. Va aparte de la
+# página (PAGINA_VIDEO), que está en la huella de las tarjetas y de los tramos.
+IGUAL_AL_ANTERIOR = """(t) => {
+  const esc = document.getElementById("e");
+  const vivo = [...esc.querySelectorAll("canvas")].some((c) => {
+    if (getComputedStyle(c).visibility !== "visible") return false;
+    for (let x = c; x && x !== esc; x = x.parentElement) {
+      const cs = getComputedStyle(x);
+      if (cs.display === "none" || parseFloat(cs.opacity) === 0) return false;
+    }
+    return true;
+  });
+  const clave = esc.outerHTML + (vivo ? "|" + t : "");
+  const igual = clave === window.claveAnterior;
+  window.claveAnterior = clave;
+  return igual;
+}"""
+
+
+def _trozo_video(args) -> tuple[dict, int]:
     """Dibuja en un Edge propio los cuadros (i, t) de un trozo y da, por cuadro, dónde va lo que
-    se ve y el vidrio (en px del cuadro), o None si no se ve nada."""
+    se ve y el vidrio (en px del cuadro), o None si no se ve nada; y cuántos se copiaron del cuadro
+    anterior, que se veía igual (IGUAL_AL_ANTERIOR). Con un sexto argumento falso, no copia ninguno."""
     import io
     import math
+    import shutil
 
     from PIL import Image
 
     from .imprimir import chrome
-    ruta, cuadros, css, escala, carpeta = args
+    ruta, cuadros, css, escala, carpeta, *resto = args
+    reusar = resto[0] if resto else True
     carpeta = Path(carpeta)
     paso = max(1, int(math.ceil(1 / escala - 1e-9)))
-    out = {}
+    out, previo, copiados = {}, None, 0
     with chrome() as nav:
         ctx = nav.new_context(viewport={"width": css[0], "height": css[1]}, device_scale_factor=escala,
                               color_scheme="light")
@@ -428,9 +453,18 @@ def _trozo_video(args) -> dict:
             pag.evaluate("() => window.listo")
             for i, t in cuadros:
                 caja = pag.evaluate("(t) => window.cuadro(t)", t)
+                igual = reusar and pag.evaluate(IGUAL_AL_ANTERIOR, t)
                 if caja is None:
-                    out[i] = None
+                    out[i], previo = None, None
                     continue
+                if igual and previo is not None:
+                    shutil.copyfile(carpeta / f"t{previo:06d}.png", carpeta / f"t{i:06d}.png")
+                    if out[previo][2] is not None:
+                        shutil.copyfile(carpeta / f"v{previo:06d}.png", carpeta / f"v{i:06d}.png")
+                    out[i], previo = list(out[previo]), i
+                    copiados += 1
+                    continue
+                previo = i
                 x0, y0, x1, y1 = _redondear(caja, paso, css)
                 png = pag.screenshot(type="png", omit_background=True,
                                      clip={"x": x0, "y": y0, "width": x1 - x0, "height": y1 - y0})
@@ -447,7 +481,7 @@ def _trozo_video(args) -> dict:
                 out[i] = [round(x0 * escala), round(y0 * escala), vid]
         finally:
             ctx.close()
-    return out
+    return out, copiados
 
 
 def guardadas(huella: str, carpeta: Path) -> dict | None:
@@ -482,11 +516,14 @@ def dibujar_video(tarjetas: list[dict], formato_css: str, css, tam, fps: int, n:
     largo = max(1, -(-n // max(1, procesos)))
     trozos = [[(i, round(i / fps, 6)) for i in range(a, min(n, a + largo))] for a in range(0, n, largo)]
     cuadros: dict = {}
+    copiados = 0
     from .procesos import _Contexto
     with ProcessPoolExecutor(len(trozos), mp_context=_Contexto()) as pool:
-        for parte in pool.map(_trozo_video, [(str(ruta), tr, list(css), escala, str(carpeta)) for tr in trozos]):
+        for parte, k in pool.map(_trozo_video, [(str(ruta), tr, list(css), escala, str(carpeta)) for tr in trozos]):
             cuadros.update(parte)
+            copiados += k
     indice.write_text(json.dumps({"huella": huella, "cuadros": {str(k): v for k, v in sorted(cuadros.items())}}),
                       encoding="utf-8")
-    aviso(f"  tarjetas: {n} cuadros en {time.time() - t0:.0f} s, {sum(v is not None for v in cuadros.values())} con algo")
+    aviso(f"  tarjetas: {n} cuadros en {time.time() - t0:.0f} s, {sum(v is not None for v in cuadros.values())} con algo, "
+          f"{copiados} copiados del anterior")
     return cuadros
