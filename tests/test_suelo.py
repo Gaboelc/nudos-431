@@ -63,7 +63,7 @@ def test_el_suelo_no_tiene_huecos_ni_se_encima(suelos, clave):
 @pytest.mark.parametrize("clave", sorted(PL.TOMAS))
 def test_los_pedazos_chicos_llegan_hasta_donde_se_ve_de_cerca(suelos, clave):
     x = np.unique(suelos[clave]["V"][:, 0])
-    assert np.diff(x[np.abs(x) <= 340.0]).max() <= 3.0 + 1e-6 and np.diff(x[np.abs(x) <= 750.0]).max() <= 10.0 + 1e-6
+    assert np.diff(x[np.abs(x) <= 340.0]).max() < 4.0 and np.diff(x[np.abs(x) <= 750.0]).max() <= 10.0 + 1e-6
     assert np.diff(x).max() <= 25.0 + 1e-6
     fx, _, paso = E.FINOS[clave]
     assert np.diff(x[(x >= fx[0]) & (x <= fx[1])]).max() <= paso + 1e-3

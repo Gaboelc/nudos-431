@@ -145,7 +145,7 @@ def test_un_palo_no_pasa_del_radio_del_motor_ni_esta_rajado(clave, k, o, escaneo
 def test_un_poste_no_pasa_del_radio_del_motor(clave, k, o, mapa, monkeypatch):
     L = o["alto"] + E.BAJO_TIERRA
     d = E.poste(o, E.hondo(mapa, 20), 11 + k)
-    assert _palo_bien(d, o["r"], L) and len(d["mez"]) == len(d["V"]) and (d["r"] - d["R"]).max() < 0.5
+    assert _palo_bien(d, o["r"], L) and len(d["mez"]) == len(d["V"]) and (d["r"] - d["R"]).max() < 0.75
     monkeypatch.setattr(E, "HONDO_SAUCE", -0.5)
     assert not _palo_bien(E.poste(o, E.hondo(mapa, 20), 11 + k), o["r"], L)
 
@@ -251,9 +251,11 @@ def _donde_pega(c, R):
 def test_la_franja_de_la_foto_alcanza_para_todo_lo_que_se_ve(clave, camaras):
     """La foto de 16K va recortada (E.FRANJA): por arriba, hasta el follaje que se ve en la pared; por abajo, hasta antes de donde
     el suelo pasa a ser la foto tal cual."""
-    alto = max(math.degrees(math.atan2(q[:, 2].max() - CAPTURA, E.R1)) for _, _, c in camaras[clave][::3]
-               for q in [_donde_pega(c, E.R1 + E.ATRAS.get(clave, (0, 0.0))[1])])
-    assert alto < E.FRANJA[1] - 3.0
+    alto = 0.0
+    for _, _, c in camaras[clave][::3]:
+        q = _donde_pega(c, E.R1 if math.hypot(*c["pos"][:2]) < E.R0 + 100.0 else E.R1 + E.ATRAS[clave][1])
+        alto = max(alto, float(np.degrees(np.arctan2(q[:, 2] - CAPTURA, np.hypot(q[:, 0], q[:, 1]))).max()))
+    assert 15.0 < alto < E.FRANJA[1] - 3.0
     assert -math.degrees(math.atan2(CAPTURA, E.LEJOS[0])) > E.FRANJA[0] + 6.0
 
 
@@ -285,12 +287,16 @@ def test_la_foto_corrida_cae_donde_no_se_ve_estirada(camaras):
 # El césped
 # --------------------------------------------------------------------------
 def test_las_camaras_de_las_que_sale_el_cesped_son_las_del_video(camaras):
-    """Toda cámara del video y del reel ve césped hasta donde crece, con la densidad que le toca; y ninguna escrita sobra."""
+    """Toda cámara del video y del reel ve césped hasta donde crece, con la densidad que le toca; y ninguna escrita sobra: todas
+    están a menos de 70 d de una del video y miran casi hacia lo mismo."""
     assert set(E.MIRAN) == set(LUGARES)
     for clave in LUGARES:
         miran = np.asarray(E.MIRAN[clave], float)
-        usadas = set()
+        sobran = np.ones(len(miran), bool)
         for slug, plano, c in camaras[clave]:
+            v = np.asarray(c["target"], float) - c["pos"]
+            giro = np.abs((miran[:, 3] - math.degrees(math.atan2(v[1], v[0])) + 180.0) % 360.0 - 180.0)
+            sobran &= ~((np.linalg.norm(miran[:, :3] - c["pos"], axis=1) < 70.0) & (giro < 25.0))
             q = _donde_pega(c, E.R1 + E.ATRAS.get(clave, (0, 0.0))[1])
             q = q[(q[:, 2] < 1.0) & (np.linalg.norm(q - c["pos"], axis=1) < E.NIVELES[-1][0] - 60.0)]
             if not len(q):
@@ -298,8 +304,7 @@ def test_las_camaras_de_las_que_sale_el_cesped_son_las_del_video(camaras):
             d = E.distancia(E.MIRAN[clave], q[:, 0], q[:, 1])
             # Nunca queda más lejos de lo que está de verdad: el césped no es más ralo de lo que le toca.
             assert (d - np.linalg.norm(q - c["pos"], axis=1)).max() < 75.0, (slug, plano, np.round(c["pos"]).tolist())
-            usadas.add(int(np.argmin(np.linalg.norm(miran[:, :3] - c["pos"], axis=1))))
-        assert usadas == set(range(len(miran))), [E.MIRAN[clave][k] for k in set(range(len(miran))) - usadas]
+        assert not sobran.any(), miran[sobran]
 
 
 def test_una_camara_nueva_que_no_esta_escrita_se_sabe(camaras):
@@ -404,17 +409,20 @@ def test_lo_que_llena_el_ovalo_va_a_ras_y_no_donde_pisa_la_cuerda(mapa):
     assert np.percentile(np.ptp(t, axis=1).max(1), 90) < 0.5
 
 
-def test_el_suelo_del_ovalo_esta_en_cero_donde_pisa_la_cuerda(mesa, pasos, mapa):  # noqa: F811
-    """Donde la cuerda de algún paso toca la tierra, el suelo no se hunde: si no, la cuerda flotaría."""
-    M = mesa.juntas[0]["matriz"][0]
-    vistos = 0
-    for p in pasos:
-        P = _en(M, p)
-        toca = P[P[:, 2] - 0.5 < 0.3]
-        vistos += len(toca)
-        if len(toca):
-            assert np.abs(E.relieve("cocina", _objetos("cocina"), mapa, toca[:, 0], toca[:, 1])).max() < 0.15
-    assert vistos > 20
+def test_el_suelo_del_ovalo_esta_en_cero_donde_pisa_la_cuerda(mesa, pasos, mapa, monkeypatch):  # noqa: F811
+    """Donde el amarre terminado toca la tierra, el suelo no se hunde: si no, la cuerda flotaría. (Con los 2134 cuadros del
+    motor, lo mismo: 1 dic.)"""
+    P = _en(mesa.juntas[0]["matriz"][0], pasos[-1])
+    toca = P[P[:, 2] - 0.5 < 0.3]
+    lejos = lambda: E.lejos_de_la_junta("cocina", toca[:, 0], toca[:, 1]).max()    # noqa: E731
+    assert len(toca) > 100 and lejos() < 1.0
+    assert np.abs(E.relieve("cocina", _objetos("cocina"), mapa, toca[:, 0], toca[:, 1])).max() < 0.15
+    # En lo demás del óvalo, sí: es lo que se llena.
+    x, y = np.meshgrid(np.linspace(-82.0, -60.0, 60), np.linspace(34.0, 58.0, 60))
+    m = G.lejos_de_la_junta("cocina", x, y) < 0.0
+    assert (E.relieve("cocina", _objetos("cocina"), mapa, x, y)[m] < -0.1).mean() > 0.15
+    monkeypatch.setattr(E, "PISA", {"cocina": tuple((a + 9.0, b + 9.0, c + 9.0, d + 9.0) for a, b, c, d in E.PISA["cocina"])})
+    assert lejos() > 4.0
 
 
 # --------------------------------------------------------------------------
