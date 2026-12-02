@@ -367,22 +367,13 @@ def fuentes_pdf(pdf) -> set[tuple[str, bool]]:
     return out
 
 
-def libro(carpeta: Path = BUILD / "libro", impresion: Path = BUILD / EJEMPLO / "impresion") -> tuple[Path, str]:
-    """Escribe carpeta/inicio.pdf (y su HTML, para revisarlo). «impresion» es la carpeta de las
-    imágenes del nudo de ejemplo. Da la ruta y la versión del diccionario de partición que usó."""
-    carpeta.mkdir(parents=True, exist_ok=True)
-    specs = nudos_del_libro()
-    with edge_con_particion() as (ctx, version):
-        ejemplo = capturar_ejemplo(ctx, carpeta, impresion)
-        documento = html_inicio(specs, ejemplo, impresion.as_uri())
-        encontrados = terminos_encontrados(texto_visible(documento))
-        if encontrados:
-            raise LibroError("El material inicial usa términos propios de una sección, que solo "
-                             "van en los anexos: " + ", ".join(encontrados))
-        origen = carpeta / "inicio.html"
-        origen.write_text(documento, encoding="utf-8")
-        destino = carpeta / "inicio.pdf"
-        pagina = ctx.new_page()
+def _imprimir(ctx, documento: str, origen: Path, paginas_esperadas: int, que: str) -> Path:
+    """Escribe el HTML, comprueba que todo cargó y cabe, imprime el PDF etiquetado y con
+    marcadores junto al HTML, y lo revisa. «que» nombra la parte del libro en los errores."""
+    origen.write_text(documento, encoding="utf-8")
+    destino = origen.with_suffix(".pdf")
+    pagina = ctx.new_page()
+    try:
         pagina.goto(origen.as_uri(), wait_until="load")
         pagina.evaluate("document.fonts.ready.then(() => true)")
         estado = pagina.evaluate("""() => ({
@@ -394,11 +385,66 @@ def libro(carpeta: Path = BUILD / "libro", impresion: Path = BUILD / EJEMPLO / "
             raise LibroError("Faltan imágenes: " + ", ".join(estado["sinCargar"]))
         if estado["desbordes"]:
             raise LibroError("El contenido no cabe en la página "
-                             + " y ".join(map(str, estado["desbordes"])) + " del material inicial.")
+                             + " y ".join(map(str, estado["desbordes"])) + f" de {que}.")
         pagina.pdf(path=str(destino), prefer_css_page_size=True, print_background=True,
                    tagged=True, outline=True)
+    finally:
         pagina.close()
-    problemas = revisar_pdf(destino, len(PAGINAS_INICIO))
+    problemas = revisar_pdf(destino, paginas_esperadas)
     if problemas:
-        raise LibroError("El PDF del libro no está bien: " + "; ".join(problemas) + ".")
-    return destino, version
+        raise LibroError(f"El PDF de {que} no está bien: " + "; ".join(problemas) + ".")
+    return destino
+
+
+def primera_pagina_anexos(specs: list[Spec]) -> int:
+    """Los anexos van después de las fichas."""
+    return len(PAGINAS_INICIO) + 2 * len(specs) + 1
+
+
+def html_anexos(specs: list[Spec], secciones) -> str:
+    """Los anexos en HTML: una página por sección, con el folio que le toca en el libro."""
+    from .anexos import html_seccion
+    pags = paginas(specs)
+    por_slug = {s.slug: s for s in specs}
+    logo = "data:image/svg+xml;base64," + base64.b64encode((LIBRO / "logo-431.svg").read_bytes()).decode("ascii")
+    grupo = (f'<span class="grupo-pie"><img class="logo" src="{logo}" alt=""><span>Grupo Guías y '
+             'Scouts Huetares 431 · Libro de nudos</span></span>')
+    hojas = []
+    for k, sec in enumerate(secciones):
+        folio = primera_pagina_anexos(specs) + k
+        lado = "izq" if folio % 2 == 0 else "der"
+        pie = (f'<span class="folio">{folio}</span>{grupo}' if lado == "izq"
+               else f'{grupo}<span class="folio">{folio}</span>')
+        hojas.append(f'<section class="pagina {lado} texto anexo" id="anexo-{sec.clave}">\n'
+                     f'{html_seccion(sec, por_slug, pags)}\n<footer class="pie">{pie}</footer>\n</section>')
+    css = "\n".join((LIBRO / n).read_text(encoding="utf-8") for n in ("base.css", "inicio.css", "anexos.css"))
+    plantilla = (LIBRO / "anexos.html").read_text(encoding="utf-8").replace("{{css}}", css)
+    return rellenar(plantilla, {"fuentes": (SITIO / "vendor" / "fuentes").as_uri(),
+                                "paginas": "\n".join(hojas)})
+
+
+def libro(carpeta: Path = BUILD / "libro", impresion: Path = BUILD / EJEMPLO / "impresion") -> tuple[list[Path], str]:
+    """Escribe en «carpeta» el material inicial (inicio.pdf) y los anexos (anexos.pdf), cada uno
+    con su HTML para revisarlo. «impresion» es la carpeta de las imágenes del nudo de ejemplo. Da
+    las rutas y la versión del diccionario de partición que usó."""
+    from .anexos import comprobar_terminos, leer_secciones
+    carpeta.mkdir(parents=True, exist_ok=True)
+    specs = nudos_del_libro()
+    secciones = leer_secciones(slugs={s.slug for s in specs})
+    with edge_con_particion() as (ctx, version):
+        ejemplo = capturar_ejemplo(ctx, carpeta, impresion)
+        documento = html_inicio(specs, ejemplo, impresion.as_uri())
+        encontrados = terminos_encontrados(texto_visible(documento))
+        if encontrados:
+            raise LibroError("El material inicial usa términos propios de una sección, que solo "
+                             "van en los anexos: " + ", ".join(encontrados))
+        inicio = _imprimir(ctx, documento, carpeta / "inicio.html", len(PAGINAS_INICIO),
+                           "el material inicial")
+        documento = html_anexos(specs, secciones)
+        for sec, hoja in zip(secciones, documento.split('<section class="pagina')[1:]):
+            ajenos = comprobar_terminos(sec, hoja)
+            if ajenos:
+                raise LibroError(f"El anexo de {sec.titulo.lower()} usa términos de otra sección: "
+                                 + ", ".join(ajenos))
+        anexos = _imprimir(ctx, documento, carpeta / "anexos.html", len(secciones), "los anexos")
+    return [inicio, anexos], version

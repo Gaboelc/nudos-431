@@ -27,14 +27,14 @@ def armado(edge, tmp_path_factory):
     impresion.mkdir()
     for img in imagenes(construir(cargar(EJEMPLO))):
         Image.new("RGB", (px(CELDA_MM[0]), px(CELDA_MM[1])), "white").save(impresion / f"{img.nombre}.png")
-    destino, version = libro(carpeta / "libro", impresion)
-    return destino, version
+    return libro(carpeta / "libro", impresion)
 
 
-def test_el_material_inicial_pasa_sus_comprobaciones(armado):
-    destino, version = armado
-    assert destino.exists() and version
-    assert revisar_pdf(destino, len(PAGINAS_INICIO)) == []
+def test_el_material_inicial_y_los_anexos_pasan_sus_comprobaciones(armado):
+    (inicio, anexos), version = armado
+    assert version
+    assert revisar_pdf(inicio, len(PAGINAS_INICIO)) == []
+    assert revisar_pdf(anexos, 2) == []   # la Wak y la Tropa
 
 
 def test_la_revision_del_pdf_encuentra_una_letra_inventada_y_las_paginas_que_faltan(edge, tmp_path):

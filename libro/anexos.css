@@ -1,0 +1,21 @@
+/* Los anexos del libro (T12): una página por sección, con el material inicial (libro/inicio.css)
+   de base. */
+.anexo { gap: 4.5mm; }
+.anexo .valoran { padding: 2.2mm 3mm; border-left: 1mm solid var(--accent); max-width: 160mm; }
+.tipos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4mm; margin: 0; }
+.tipos dt { font: 500 7.4pt/1.2 var(--mono); text-transform: uppercase; letter-spacing: 0.1em; color: var(--accent-ink); }
+.tipos dd { margin: 0.6mm 0 0; }
+.etapas { columns: 2; column-gap: 9mm; }
+.etapa { break-inside: avoid; margin-bottom: 5mm; }
+.etapa h2 { margin-bottom: 1.2mm; }
+.etapa h3 { margin: 2mm 0 0.6mm; color: var(--muted); }
+.anexo table { width: 100%; border-collapse: collapse; font-size: 9pt; line-height: 1.3; }
+.anexo th { padding: 0 0 1mm; text-align: left; font: 400 6.4pt/1.2 var(--mono); text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+.anexo td { padding: 1mm 0; border-top: 0.2mm solid var(--line); vertical-align: baseline; }
+.anexo td.tipo { padding-left: 2mm; white-space: nowrap; font: 400 7.6pt/1.3 var(--mono); }
+.anexo .p { width: 12mm; text-align: right; font: 500 8pt/1.3 var(--mono); }
+.anexo .llama { font-style: italic; color: var(--muted); }
+.anexo .nota { color: var(--muted); }
+.anexo table { table-layout: fixed; }
+.anexo th.p { font: 400 6.4pt/1.2 var(--mono); }
+.anexo th.tipo, .anexo td.tipo { width: 27mm; }

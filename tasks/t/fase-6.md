@@ -17,7 +17,7 @@ Si Gabriel aprueba el punto de control de T11, sigue T12 en esta misma sesión: 
 ## Qué falta
 
 - [ ] T11 Material inicial: portada, "cómo leer una ficha", glosario, seguridad e índice (S, depende de D1 y la tanda 1) (1 dic: programado; espera el punto de control)
-- [ ] T12 Anexos de la Wak y de la Tropa (S, depende de D3 y T11)
+- [ ] T12 Anexos de la Wak y de la Tropa (S, depende de D3 y T11) (1 dic: programado; espera su punto de control)
 - [ ] T13 Edición 1: PDF completo, colofón, registro de cambios, etiqueta en git e impresión (S, depende de la fase 4, la fase 5 (T19), T11 y T12)
 - [ ] Punto de control final: edición 1 impresa y todos sus QR responden
 
@@ -106,6 +106,23 @@ Con las respuestas de Gabriel del 1 dic. Nada pesado: Edge por ratos, sin Blende
 - **El glosario:** `config/vocabulario.txt` es el vocabulario controlado (las palabras de cuerda y sus formas) y `libro/glosario.yaml`, las 23 definiciones, propias. La prueba encontró al empezar tres palabras que las fichas usan y faltaban: coca (adujado), cuerno (vuelta de cornamusa) y mosquetón (ocho doble y mariposa alpina). Ya están. «Mena» va aunque ninguna ficha la usa, porque T11 la nombra.
 - **Pruebas:** `tests/test_glosario.py` (14, sin Edge) y `tests/test_libro.py` (3, con Edge: el material inicial pasa sus comprobaciones; la revisión encuentra una letra inventada y las páginas que faltan; el texto parte palabras en español). Con las de la ficha, el sitio y el estado: 135 pasan. La suite entera, la da la gestora.
 - **pikepdf** entró a `pyproject.toml`, y la cursiva, a `sitio/vendor/fuentes/` y `sitio/vendor/LEEME.txt`. Las fichas no la usan todavía. `docs/comandos.md` no menciona `libro` todavía: lo edita la gestora.
+
+## T12: lo hecho (1 dic)
+
+Con D3 («Quitarlos»), las Brújulas confirmadas, las listas de la Wak y quién valora (1 dic). Mientras Gabriel revisaba T11. Nada pesado: Edge por ratos.
+
+- **Los datos van en `config/secciones.yaml`, no en las especificaciones** (pregunta 1, abajo): la Wak con U-suré (13 nudos y 4 amarres, en el orden de Gabriel) y Sênuk (la cabeza de turco, «para la pañoleta»); la Tropa con las cuatro Brújulas y el tipo de cada nudo (básico, optativo o para dominar; Bronce no los separa). Cada nudo va con su slug, y si la sección lo nombra distinto, con ese nombre: «leñador», «vuelta de escota simple», «as de guía simple». Quién valora y la leyenda, con palabras propias. Sin ✓, + ni ★.
+- **`nudos/anexos.py`, `libro/anexos.html` y `libro/anexos.css`:** una página por sección, con la tabla de cada etapa y la página de cada ficha. `python -m nudos libro` arma también `build/libro/anexos.pdf`, en la misma corrida de Edge, con las mismas comprobaciones que el material inicial. Van después de las 36 fichas: la Wak en la página 78 (izquierda) y la Tropa en la 79.
+- **Los términos de sección, por anexo:** el de la Wak no puede usar los de la Tropa ni los de otras secciones, y al revés (los grupos salen de los comentarios de `config/terminos_seccion.txt`). «Brújula» y «Brújulas» entran a los términos de la Tropa, para que ninguna ficha las nombre; ninguna lo hace.
+- **Pruebas:** `tests/test_anexos.py` (10). Copia a mano las listas de Gabriel y las Brújulas confirmadas y las compara con el archivo; comprueba que cada nudo está en su anexo con su página y quién valora, que no van los símbolos, que cada anexo usa solo sus términos (y que sí usa los suyos), que un slug ajeno a la edición no entra y que un texto con coma sin comillas no pasa (pasó al escribirlo: «si quieres.» se perdía). `tests/test_libro.py` revisa también el PDF de los anexos. Con las de ficha, glosario, sitio y estado: 146 pasan.
+
+### El punto de control de T12
+
+Gabriel mira `revision/t12/anexos.pdf` (las dos páginas, también en PNG). Las preguntas, de a una:
+
+1. **Dónde van los datos de los anexos:** el plan decía un campo `secciones` en cada especificación. Pero eso cambia `nudos/spec.py`, que entra en la huella del caché, y los datos de unos 25 nudos: los 36 modelos pierden el caché y se recalculan con el motor. *Recomendación: `config/secciones.yaml`,* como está. Se lee como las listas que dio Gabriel y no toca ningún modelo ni el formato.
+2. **Los dos anexos como están:** los textos de quién valora y de cada tipo, y los nombres de la sección entre paréntesis. *Recomendación: sí,* o las correcciones que vea en el papel.
+3. **D7:** la dirigencia de la Tropa revisa su anexo («Solo el anexo»). *Recomendación:* mandarle la página 79 en PDF cuando Gabriel la apruebe.
 
 ### La cursiva en las fichas (1 dic)
 

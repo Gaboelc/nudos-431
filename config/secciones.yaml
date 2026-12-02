@@ -1,0 +1,96 @@
+# Los anexos del libro (T12): qué nudos aprende cada sección, en qué etapa y quién los valora.
+# Es el único lugar del repositorio donde van los nombres propios de cada sección, que no entran a
+# las fichas (config/terminos_seccion.txt). El texto es propio: las Brújulas y las listas son
+# entrada, nunca contenido.
+#
+# Cada nudo va con el slug de su especificación; «llama» es el nombre con que lo nombra la
+# sección, si no es el de la ficha, y «nota», lo que se agrega junto al nombre. En la Tropa,
+# «tipo» es básico, optativo o dominar.
+#
+# La Wak: las listas de Gabriel (1 dic de 2026); valoran los dirigentes y el Consejo de Wak
+# («ambos»). La Tropa: las cuatro Brújulas, leídas por la gestora y confirmadas por Gabriel el
+# 1 dic («Sí, está bien»; la tabla, en entradas/_brujulas-tropa/LEEME.md). Un nudo sin símbolo
+# propio va con el del encabezado de su sección; la Brújula de Bronce no los separa por tipo. Los
+# símbolos ✓, + y ★ no van en el libro: «Quitarlos».
+wak:
+  titulo: La Wak
+  intro: >-
+    Los nudos que se aprenden en la Wak, por etapa, con la página de su ficha.
+  valoran: >-
+    Los valoran los dirigentes y el Consejo de Wak.
+  etapas:
+    - nombre: U-suré
+      grupos:
+        - nombre: Nudos
+          nudos:
+            - {slug: simple}
+            - {slug: ocho}
+            - {slug: rizo}
+            - {slug: ballestrinque}
+            - {slug: vuelta-de-escota}
+            - {slug: as-de-guia}
+            - {slug: margarita}
+            - {slug: vuelta-de-braza, llama: leñador}
+            - {slug: arnes-de-hombre}
+            - {slug: pescador}
+            - {slug: media-llave-y-dos-cotes}
+            - {slug: fugitivo}
+            - {slug: tensor}
+        - nombre: Amarres
+          nudos:
+            - {slug: amarre-cuadrado}
+            - {slug: amarre-redondo}
+            - {slug: amarre-diagonal}
+            - {slug: amarre-tripode}
+    - nombre: Sênuk
+      grupos:
+        - nudos:
+            - {slug: cabeza-de-turco, nota: para la pañoleta}
+tropa:
+  titulo: La Tropa
+  intro: >-
+    Los nudos de cada Brújula, con la página de su ficha. Cada Brújula, desde la de Plata, separa
+    sus nudos en tres tipos; la de Bronce no los separa.
+  valoran: >-
+    Cuando aprendes un nudo, se lo muestras a tu Guía de Patrulla y lo atas frente a tu
+    patrulla; mejor todavía si se lo enseñas a alguien que recién llega. Si eres Guía de Patrulla,
+    lo atas con tu dirigente presente.
+  tipos:
+    basico: {nombre: Básico, texto: "Hay que aprenderlo."}
+    optativo: {nombre: Optativo, texto: "Se suma a los básicos, si quieres."}
+    dominar: {nombre: Para dominar, texto: "Para quien quiere llegar más lejos en el tema."}
+  etapas:
+    - nombre: Brújula de Bronce
+      grupos:
+        - nudos:
+            - {slug: rizo}
+            - {slug: arnes-de-hombre}
+            - {slug: vuelta-de-escota, llama: vuelta de escota simple}
+            - {slug: media-llave-y-dos-cotes}
+            - {slug: pescador}
+            - {slug: margarita}
+            - {slug: as-de-guia, llama: as de guía simple}
+    - nombre: Brújula de Plata
+      grupos:
+        - nudos:
+            - {slug: vuelta-de-braza, tipo: optativo}
+            - {slug: silla-de-bombero, tipo: optativo}
+            - {slug: ballestrinque, tipo: basico}
+            - {slug: ballestrinque-doble, tipo: optativo}
+    - nombre: Brújula de Oro
+      grupos:
+        - nudos:
+            - {slug: presilla-de-alondra, tipo: optativo}
+            - {slug: eslinga-de-barril, tipo: dominar}
+            - {slug: eslinga-de-andamio, tipo: dominar}
+            - {slug: nudo-aguja, tipo: optativo}
+            - {slug: refuerzo-de-cabo, tipo: dominar}
+            - {slug: cabeza-de-turco, tipo: optativo}
+    - nombre: Brújula de Platino
+      grupos:
+        - nombre: Amarres
+          nudos:
+            - {slug: amarre-cuadrado, tipo: basico}
+            - {slug: amarre-diagonal, tipo: basico}
+            - {slug: amarre-redondo, tipo: basico}
+            - {slug: amarre-tripode, tipo: optativo}

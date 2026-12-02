@@ -16,6 +16,8 @@ Tropa
 patrulla
 patrullas
 Consejo de Tropa
+Brújula
+Brújulas
 
 # Otras secciones
 Manada
