@@ -13,6 +13,9 @@ from nudos import video as V
 
 def _cola(monkeypatch, tmp_path, slugs=("a", "b", "c"), adelanta=True, falla=()):
     monkeypatch.setenv("NUDOS_VIDEOS", str(tmp_path))
+    # La cola pone NUDOS_MOTOR=1 en el entorno del proceso, como la orden `video`: así, al terminar la prueba, vuelve
+    # a como estaba. Si no, las pruebas que siguen en el mismo proceso construyen y aprietan con el motor.
+    monkeypatch.setenv("NUDOS_MOTOR", "1")
     pasa, candado = [], threading.Lock()
 
     def anotar(*x):
@@ -121,3 +124,12 @@ def test_la_memoria_libre_es_la_de_la_computadora():
     assert ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(e))
     libre = V.memoria_libre()
     assert 0 < libre <= min(e.b, e.d) // 2 ** 20 * 1.2 + 500 and libre < e.a // 2 ** 20
+
+
+def test_la_cola_no_deja_el_motor_puesto_para_las_pruebas_que_siguen(monkeypatch, tmp_path):
+    """La cola pone NUDOS_MOTOR=1 (la orden `video` lo necesita); en estas pruebas, la fixture lo devuelve."""
+    monkeypatch.delenv("NUDOS_MOTOR", raising=False)
+    with monkeypatch.context() as m:
+        _cola(m, tmp_path, slugs=("a",))
+        assert os.environ["NUDOS_MOTOR"] == "1"
+    assert "NUDOS_MOTOR" not in os.environ
