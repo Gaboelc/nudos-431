@@ -131,3 +131,17 @@ def test_si_el_texto_no_cabe_la_ficha_falla(modelo_as_de_guia, carpeta):
     s = replace(modelo_as_de_guia.spec, seguridad=largo)
     with pytest.raises(FichaError, match="no cabe en la página 2"):
         ficha(replace(modelo_as_de_guia, spec=s), carpeta)
+
+
+def test_la_cursiva_es_la_de_literata_y_no_una_inventada(modelo_as_de_guia, carpeta):
+    # «También se llama…» va en cursiva. Sin la cara cursiva cargada, Edge inclina la normal y en
+    # el PDF queda como Literata-Regular o como una letra Type3: Gabriel eligió la verdadera
+    # (1 dic, «La B»).
+    import pikepdf
+    from nudos.libro import fuentes_pdf
+    s = replace(modelo_as_de_guia.spec, otros_nombres=("nudo de bolina",))
+    destino = ficha(replace(modelo_as_de_guia, spec=s), carpeta)
+    with pikepdf.open(destino) as pdf:
+        nombres = {n.split("+")[-1] for n, _ in fuentes_pdf(pdf)}
+    assert "Literata-Italic" in nombres
+    assert not any(n.startswith("Type3") for n in nombres)
