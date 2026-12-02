@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 2 dic de 2026, 4:16. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 2 dic de 2026, 4:34. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. La previa de los tres con todo lo nuevo pasó (2 dic); antes del 4K faltan el cierre centrado del amarre y la eslinga, los números de las vueltas de la eslinga, y las mejoras 20 y 21 a ciegas. En paralelo: la portada del libro (la D2) y la investigación del audio.
 
@@ -63,7 +63,7 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 | La portada D2: la punta de la Tropa y tres variantes para integrar más la cuerda | ahora | «Fase 6» | 1 |
 | El audio: medir cómo suena y buscar cómo mejorarlo | ahora | Pruebas de librerías | 3 |
 | Las mejoras 20 y 21, a ciegas: los pares, con los cuadros de la previa | ahora | Pruebas de librerías, y Gabriel mira | 1,5 |
-| Los once números ABOK a `main`, con la suite sola | sigue | Gestora | 0,2 |
+| Los once números ABOK, en `main` (290caa5; 1911 pruebas, solas) | hecho | Gestora | 0 |
 | Los tres pilotos en 4K | sigue | De noche, sola | 15 |
 | La eslinga sin número ABOK | después | «ABOK» | 0,1 |
 | El motor en dos grupos, y T8 a `main` | después | T8 | 4 |
@@ -87,18 +87,18 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 | El viento en el motor | `tasks/t/viento.md` | Cerrado. En `main`, con su sonido y el firme en una sola curva (la A). La comparación, hecha: ninguna librería vale la pena («Sí, como está», 1 dic) | Nada |
 | Los 36 a la vez | `tasks/t/t19.md` | — | Espera a los pilotos en 4K |
 | El libro | `tasks/t/fase-6.md` | T11 y T12, en `main` (4c7564b), aprobados; la portada D2, en Blender; la página 79, aprobada por la dirigencia de la Tropa (2 dic) | T13 espera a T19 y a D8 (la imprenta) |
-| Las referencias ABOK | `tasks/t/abok.md` (en su rama) | Todo decidido (2 dic): once cambios listos (774be1f); la eslinga, después del 4K | La suite sola |
+| Las referencias ABOK | `tasks/t/abok.md` | En `main` (290caa5): los once cambios; la eslinga, sin número, después del 4K | El 4K |
 
 ## Las sesiones vivas
 
-Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la vez; la suite, el 4K y la que use las dos cosas van solas (`docs/decisiones.md`). **La cola:** la tarjeta, de a un Blender: las previas cortas de «Más presencia» y la portada de la fase 6 (un minuto). El procesador, con prioridad baja: el audio y los pares de la 20 y la 21. La suite con ABOK, cuando la máquina quede sola. El 4K, cuando estén las correcciones y la 20 y la 21.
+Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la vez; la suite, el 4K y la que use las dos cosas van solas (`docs/decisiones.md`). **La cola:** la tarjeta, de a un Blender: las previas cortas de «Más presencia» y la portada de la fase 6 (un minuto). El procesador, con prioridad baja: el audio y los pares de la 20 y la 21. El 4K, cuando estén las correcciones y la 20 y la 21.
 
 | Sesión | Qué hace | Tipo | Id |
 |---|---|---|---|
 | «En la práctica» con más presencia | Entregó los números de la eslinga (c3354c5) y tres opciones para el cierre; espera a Gabriel | Quieta | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
 | Fase 6: librerías del libro, y después T11 y T12 | T11, T12 y la cursiva, en `main`; dibuja la portada D2 entera | En marcha | local_f2dbb069-2a1f-48ec-abef-f467b58bafaa |
 | Pruebas de librerías | Investiga el audio y prepara los pares de la 20 y la 21 | En marcha | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
-| Los números ABOK | Once cambios listos en `claude/dreamy-sutherland-d5725d` (774be1f); la eslinga, después del 4K | Quieta | local_ec0620e3-cd93-442a-b5b5-0ba953bdece8 |
+| Los números ABOK | Los once cambios, en `main` (290caa5); la eslinga, después del 4K | Quieta | local_ec0620e3-cd93-442a-b5b5-0ba953bdece8 |
 | T21e: la repisa, el error de la eslinga y los cuerpos | Entregó la 29 y la 32 (`claude/previas-29-30-32-sobre-main`; la 29, solo en la previa) | Quieta | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
 | T8: el anillo de la cabeza de turco | Entregó la 31 y la 33 (`claude/cola-31-33-main`) y el motor en dos grupos (`claude/motor-15-16`) | Quieta | local_c2de7ba4-81be-4f9d-9e5c-13ca39d8efab |
 | El viento en el motor | Cerrado; nada pendiente | Quieta | local_2c11faa2-a1b5-4667-94e6-8d0828f0c815 |
