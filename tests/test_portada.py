@@ -131,3 +131,11 @@ def test_los_tramos_van_en_los_colores_de_las_secciones_y_atados_con_rizos(kit):
     assert len(principales) == 4
     assert sum(t.fijo[0] for t in principales) == 3     # tres empiezan en un rizo
     assert sum(t.fijo[-1] for t in principales) == 3    # y tres terminan en uno
+
+
+def test_dentro_de_los_distintivos_ninguna_punta_se_deshilacha(kit):
+    # Gabriel, 2 dic: una punta abierta en medio de la Tropa parecía cuerda reventada. Solo se
+    # deshilachan las colas de los rizos y la punta del final.
+    trs = pt.tramos(kit)
+    assert not any(any(t.puntas) for t in trs if not t.fijo.any())
+    assert sum(t.puntas[0] + t.puntas[1] for t in trs) == 3 * 2 + 1
