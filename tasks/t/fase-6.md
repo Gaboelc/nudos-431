@@ -12,7 +12,7 @@ Gabriel contestó las cinco preguntas el 1 dic (en `docs/decisiones.md`, «La fa
 
 ## Para la próxima sesión
 
-Si Gabriel aprueba el punto de control de T11, sigue T12 en esta misma sesión: el campo `secciones` (formato v1.x), `nudos/anexos.py`, `libro/anexos.html` y `tests/test_anexos.py`, con la lectura de las Brújulas de `entradas/_brujulas-tropa/LEEME.md` y las listas de la Wak de `docs/decisiones.md`, sin los símbolos ✓, + ni ★ («Quitarlos»).
+Si Gabriel aprueba el punto de control de T11, sigue T12 en esta misma sesión: `config/secciones.yaml` (no el campo `secciones` de la especificación: «Sí, archivo aparte», 2 dic), `nudos/anexos.py`, `libro/anexos.html` y `tests/test_anexos.py`, con la lectura de las Brújulas de `entradas/_brujulas-tropa/LEEME.md` y las listas de la Wak de `docs/decisiones.md`, sin los símbolos ✓, + ni ★ («Quitarlos»).
 
 ## Qué falta
 
@@ -50,7 +50,7 @@ Los de cada tarea, abajo. La orden: `python -m nudos libro` (hoy arma `build/lib
 
 #### T12: Anexos por sección
 
-**Descripción:** generar los anexos de la Wak (U-suré y Sênuk) y de la Tropa (según D3) desde el campo `secciones` de cada especificación.
+**Descripción:** generar los anexos de la Wak (U-suré y Sênuk) y de la Tropa (según D3) desde `config/secciones.yaml`. El campo `secciones` del formato no se usa: Gabriel, 2 dic, «Sí, archivo aparte», porque cambiar `nudos/spec.py` haría perder el caché de los 36 modelos y volver a atar los pilotos.
 
 **Criterios de aceptación:**
 - [ ] Cada nudo del PPP y de la lista de la Tropa aparece en su anexo, junto con quién lo valora.
@@ -121,6 +121,8 @@ Con D3 («Quitarlos»), las Brújulas confirmadas, las listas de la Wak y quién
 ### El punto de control de T12
 
 Gabriel mira `revision/t12/anexos.pdf` (las dos páginas, también en PNG). Las preguntas, de a una:
+
+**Pregunta 1, contestada (2 dic):** los datos, en `config/secciones.yaml` y no en cada especificación: «Sí, archivo aparte». El campo `secciones` del formato no se usa.
 
 1. **Dónde van los datos de los anexos:** el plan decía un campo `secciones` en cada especificación. Pero eso cambia `nudos/spec.py`, que entra en la huella del caché, y los datos de unos 25 nudos: los 36 modelos pierden el caché y se recalculan con el motor. *Recomendación: `config/secciones.yaml`,* como está. Se lee como las listas que dio Gabriel y no toca ningún modelo ni el formato.
 2. **Los dos anexos como están:** los textos de quién valora y de cada tipo, y los nombres de la sección entre paréntesis. *Recomendación: sí,* o las correcciones que vea en el papel.
@@ -215,7 +217,7 @@ El diccionario de partición ya está en la máquina (lo bajó Edge). Los perfil
 
 ### El plan de T12 con esto
 
-1. **`secciones` en la especificación** (cambio compatible, la versión menor siguiente del formato): en qué progresión de cada sección está el nudo y quién lo valora. Sin el campo, el nudo no va en ningún anexo; los nudos publicados dan el mismo `modelo.json`.
+1. ~~**`secciones` en la especificación**~~ No se usa: los datos van en `config/secciones.yaml` («Sí, archivo aparte», 2 dic).
 2. **`nudos/anexos.py` y `libro/anexos.html`:** un anexo de la Wak (U-suré y Sênuk) y uno de la Tropa (con la leyenda de D3), cada uno con su lista, la página de la ficha y quién lo valora. Los símbolos, en SVG.
 3. **`tests/test_anexos.py`:** cada nudo de cada lista está en su anexo; los términos de sección aparecen solo en las páginas de los anexos (la prueba de `config/terminos_seccion.txt`, por página).
 
