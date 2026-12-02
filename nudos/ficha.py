@@ -157,7 +157,7 @@ def html_ficha(modelo: Modelo, imagenes: str = "impresion") -> str:
                  "Ves la cuerda sobre la mesa, como la verías desde tu silla.")
     url = url_visor(s.slug)
     logo = "data:image/svg+xml;base64," + base64.b64encode((LIBRO / "logo-431.svg").read_bytes()).decode("ascii")
-    css = (LIBRO / "ficha.css").read_text(encoding="utf-8")
+    css = "\n".join((LIBRO / n).read_text(encoding="utf-8") for n in ("base.css", "ficha.css"))
     plantilla = (LIBRO / "ficha.html").read_text(encoding="utf-8").replace("{{css}}", css)
     return rellenar(plantilla, {
         "fuentes": (SITIO / "vendor" / "fuentes").as_uri(),

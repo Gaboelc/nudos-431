@@ -62,6 +62,8 @@ def main(argv=None) -> int:
     i.add_argument("slug")
     f = ordenes.add_parser("ficha", help="ficha impresa en PDF: pliego de dos páginas con QR")
     f.add_argument("slug")
+    ordenes.add_parser("libro", help="el libro impreso en PDF; hoy, el material inicial (portada, "
+                                     "seguridad, índice, cómo leer una ficha y glosario), en build/libro/")
     gi = ordenes.add_parser("girar", help="la pose del error con un palo girado que lleva la ficha del trípode "
                                           "(nudos/girado.py), con la física; la ficha la pide si no está. Con el "
                                           "motor: «python -m nudos --motor girar amarre-tripode»")
@@ -199,6 +201,8 @@ def main(argv=None) -> int:
             return _imprimir(args.slug)
         if args.orden == "ficha":
             return _ficha(args.slug)
+        if args.orden == "libro":
+            return _libro()
         if args.orden == "girar":
             return _girar(args.slug)
         if args.orden == "mejoras":
@@ -292,6 +296,18 @@ def _ficha(slug: str) -> int:
         print(e, file=sys.stderr)
         return 1
     print(f"Ficha en {destino.relative_to(RAIZ)} · QR a {url_visor(slug)}")
+    return 0
+
+
+def _libro() -> int:
+    from .libro import LibroError, libro
+    try:
+        destino, version = libro()
+    except LibroError as e:
+        print(e, file=sys.stderr)
+        return 1
+    print(f"Material inicial en {destino.relative_to(RAIZ)} · partición de palabras con el "
+          f"diccionario de Edge {version}")
     return 0
 
 

@@ -1,0 +1,95 @@
+/* El material inicial del libro (T11): portada, seguridad, índice, «Cómo leer una ficha» y
+   glosario. Las fuentes, los colores y el papel están en libro/base.css. Las páginas izquierdas
+   llevan el resorte a la derecha y las derechas a la izquierda, con 19 mm de ese lado (D2). El
+   texto corrido parte palabras (Gabriel, 1 dic: «Sí, solo ahí»). */
+@font-face { font-family: "Literata"; font-weight: 400; font-style: italic; src: url("{{fuentes}}/literata-latin-400-italic.woff2") format("woff2"); }
+
+.pagina {
+  position: relative; width: 216mm; height: 279mm; overflow: hidden;
+  display: flex; flex-direction: column; gap: 5mm;
+  padding: 14mm 12mm 10mm;
+  break-after: page;
+}
+.pagina:last-child { break-after: auto; }
+.izq { padding-right: 19mm; }   /* resorte */
+.der { padding-left: 19mm; }    /* resorte */
+
+.texto { font-size: 9.6pt; line-height: 1.4; hyphens: auto; hyphenate-limit-chars: 7 3 3; }
+.texto h1 { margin: 0; font: 800 34pt/0.9 var(--display); text-transform: uppercase; letter-spacing: 0.005em; }
+h2, h3 {
+  margin: 0 0 1.5mm; font: 500 7.4pt/1.2 var(--mono); text-transform: uppercase;
+  letter-spacing: 0.1em; color: var(--accent-ink); hyphens: manual;
+}
+.entrada { font-size: 11pt; line-height: 1.4; max-width: 150mm; }
+strong { font-weight: 600; }
+
+/* Portada */
+.portada { align-items: flex-start; padding-top: 30mm; gap: 0; }
+.portada .logo-grande { height: 34mm; width: auto; }
+.portada .grupo { margin-top: 8mm; font: 500 9pt/1.2 var(--mono); text-transform: uppercase; letter-spacing: 0.14em; color: var(--muted); }
+.portada h1 { margin: 3mm 0 0; font: 800 72pt/0.86 var(--display); text-transform: uppercase; letter-spacing: 0.005em; }
+.portada .bajada { margin-top: 6mm; max-width: 120mm; font-size: 13pt; line-height: 1.35; }
+.portada .nudo { margin-top: 12mm; width: var(--celda); height: var(--alto); border: 0.2mm solid var(--line); border-radius: 1mm; overflow: hidden; }
+.portada .nudo img { display: block; width: 100%; height: 100%; }
+.portada .edicion { margin-top: auto; font: 500 8pt/1 var(--mono); text-transform: uppercase; letter-spacing: 0.14em; color: var(--accent-ink); }
+
+/* Seguridad */
+.reglas { margin: 0; padding: 0; list-style: none; max-width: 160mm; }
+.reglas li { position: relative; margin: 0 0 3.5mm; padding-left: 7mm; }
+.reglas li::before {
+  content: ""; position: absolute; left: 0; top: 1.6mm; width: 3mm; height: 3mm;
+  border-radius: 50%; background: var(--accent);
+}
+.emergencia { padding: 3mm 4mm; border-left: 1mm solid var(--mal); max-width: 160mm; }
+.emergencia h2 { color: var(--mal); }
+.emergencia p { font-size: 11pt; }
+
+/* Índice */
+.columnas { display: grid; grid-template-columns: 1fr 1fr; gap: 9mm; }
+.indice ul { margin: 0 0 3mm; padding: 0; list-style: none; }
+.indice li { display: flex; align-items: baseline; gap: 1.5mm; font-size: 8.8pt; line-height: 1.38; }
+.indice .n { hyphens: manual; }
+.indice .otro { font-style: italic; }
+.indice .puntos { flex: 1; border-bottom: 0.25mm dotted var(--line); transform: translateY(-0.8mm); }
+.indice .p { font: 500 8pt/1 var(--mono); }
+.indice h3 { margin: 2mm 0 0.8mm; color: var(--muted); }
+
+/* Cómo leer una ficha */
+.como-leer { gap: 4mm; }
+.pliego { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+.mini { position: relative; border: 0.2mm solid var(--line); }
+.mini img { display: block; width: 100%; }
+.llamada {
+  position: absolute; transform: translate(-45%, -45%);
+  width: 5mm; height: 5mm; border-radius: 50%; background: var(--accent); color: #fff;
+  font: 500 7pt/5mm var(--mono); text-align: center; box-shadow: 0 0 0 0.5mm #fff;
+}
+/* A media altura de un borde, el número queda afuera del elemento, sin tapar su texto. */
+.llamada.en-izq-medio { transform: translate(-115%, -50%); }
+.llamada.en-der-medio { transform: translate(15%, -50%); }
+.partes { margin: 0; padding: 0; list-style: none; columns: 2; column-gap: 7mm; font-size: 8.8pt; line-height: 1.35; }
+.partes li { break-inside: avoid; position: relative; margin: 0 0 1.8mm; padding-left: 6.5mm; }
+.partes .num {
+  position: absolute; left: 0; top: 0.2mm; width: 4.4mm; height: 4.4mm; border-radius: 50%;
+  background: var(--accent); color: #fff; font: 500 6.4pt/4.4mm var(--mono); text-align: center;
+}
+.imagenes ul { margin: 0; padding: 0 0 0 4mm; font-size: 8.8pt; line-height: 1.35; }
+.imagenes li { margin: 0 0 1.4mm; }
+.imagenes li::marker { color: var(--accent-ink); }
+
+/* Glosario */
+.glosario dl { margin: 0; columns: 2; column-gap: 9mm; }
+.glosario .termino { break-inside: avoid; margin: 0 0 2.6mm; }
+.glosario dt { font-weight: 600; font-size: 10.4pt; hyphens: manual; }
+.glosario dd { margin: 0.3mm 0 0; }
+.glosario .etiqueta { display: block; margin-top: 0.4mm; font: 400 6.6pt/1.3 var(--mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+
+/* Pie: el folio va hacia afuera, lejos del resorte. */
+.pie {
+  margin-top: auto; display: flex; justify-content: space-between; align-items: center; gap: 6mm;
+  font: 400 6pt/1 var(--mono); text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted);
+  hyphens: manual;
+}
+.pie .folio { font: 500 8pt/1 var(--mono); color: var(--ink); }
+.pie .grupo-pie { position: relative; padding-left: 8.4mm; }
+.pie .logo { position: absolute; left: 0; top: 50%; height: 6.8mm; width: auto; transform: translateY(-50%); }

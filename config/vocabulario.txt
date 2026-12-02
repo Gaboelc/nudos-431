@@ -1,0 +1,36 @@
+# El vocabulario controlado de las fichas: las palabras de cuerda que alguien que nunca ha hecho
+# un nudo puede no conocer. Si una aparece en el texto de alguna ficha, el glosario
+# (libro/glosario.yaml) la explica; lo comprueba tests/test_glosario.py.
+# Una por línea: el término y sus otras formas, separados por «|». No importan las mayúsculas ni
+# las tildes, y se busca la palabra completa. «#» empieza un comentario. Los nombres de los nudos
+# no van aquí: cada uno tiene su ficha.
+
+# Las partes de la cuerda
+firme | firmes
+chicote | chicotes
+seno | senos
+lazo | lazos
+gaza | gazas
+tramo | tramos
+cabo | cabos
+mena
+coca | cocas
+
+# Lo que se hace con ella
+vuelta | vueltas
+cote | cotes
+ahorcado | ahorcados
+cruce | cruces
+remate | remates
+tope | topes
+amarre | amarres
+aduja | adujas | adujar
+falcaceado | falcaceada | falcacear
+
+# Cuerdas y piezas
+cordino | cordinos
+driza | drizas
+cornamusa | cornamusas
+cuerno | cuernos
+destorcedor | destorcedores
+mosquetón | mosquetones

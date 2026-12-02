@@ -32,3 +32,6 @@ lygia/LICENCIA.txt es el texto de la Prosperity (LICENSE.md del repositorio).
 @fontsource/big-shoulders-display@5.3.0, @fontsource/ibm-plex-mono@5.3.0 y
 @fontsource/literata@5.3.0 (SIL Open Font License 1.1, fuentes/LICENCIA-*.txt)
   fuentes/*-latin-<peso>-normal.woff2, sin cambios
+  fuentes/literata-latin-400-italic.woff2, de @fontsource/literata@5.3.0, sin cambios (bajada el
+                              1 de diciembre de 2026 para la fase 6; la usa el libro y, cuando
+                              Gabriel la apruebe, «También se llama» de las fichas)
