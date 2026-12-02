@@ -54,6 +54,7 @@ Lo que decidió Gabriel el 30 nov, y quién prueba cada cosa:
 ## Qué espera a Gabriel
 
 - **El audio:** oír los seis pares a ciegas de `D:\nudos\audio\pares`, de a uno, y decir de cada uno cuál prefiere o si no nota diferencia. La propuesta está en «El audio».
+- **Las mejoras 20 y 21:** mirar los diez pares de `D:\nudos\previas\render-20-21` y decir de cada uno si ve diferencia y, si la ve, cuál prefiere. Lo medido está en «Las mejoras 20 y 21, a ciegas».
 
 - **En la próxima previa:** confirmar el color y el ambiente («que sea sutil»). `NUDOS_COLOR=no` y `NUDOS_AMBIENTE=no` los apagan, para comparar.
 - Los materiales y el pasto: nada. Los confirma en los cuadros de la integración y en la próxima previa.
@@ -593,3 +594,50 @@ En `D:\nudos\audio\guiones`, con el venv de A: y `PYTHONUTF8=1`, solo el procesa
 - `pistas.py [slug ...]`: cada capa por separado, en `pistas/<slug>-<formato>/` (WAV de 32 bits y `pista.json`). Unos 2 min por nudo.
 - `analizar.py [carpeta ...]`: lo de arriba, en `medidas/pistas.json`. `sib.py`, `ltass.py` y `agudos.py`: lo mismo de una grabación suelta, que no sale de la máquina. `aac.py`: el AAC.
 - `variantes.py <slug> [variante ...]`: cada variante, medida, en `variantes/<slug>/`. `eses.py`: el de-esser. `pares.py`: los pares.
+
+## Las mejoras 20 y 21, a ciegas (2 dic)
+
+La gestora (2 dic): la prueba a ciegas de la 20 (el color antes de pasar a 8 bits) y la 21 (entregar a YouTube en 10 bits), que Gabriel tiene que ver antes del 4K, con los cuadros guardados, sin dibujar nada, solo con el procesador.
+
+### Con qué se pudo
+
+- **Los cuadros de la previa están en 8 bits:** Blender los guarda así, después de su AgX y con su tramado (`dither_intensity` 1). La 20 necesita el cuadro antes de los 8 bits. El único guardado así es uno del estudio en 4K (el paso 4 del as de guía, en EXR de media precisión, de la mejora 19: `D:\nudos\librerias\cuadro-4k\sal-r-est1-0`). La 20 se prueba solo ahí. Para probarla en el campamento habría que dibujar unos cinco cuadros en EXR (unos minutos de tarjeta); no se hizo.
+- **El AgX de Blender, en numpy** (`agx.py`, desde `config.ocio` y `AgX_Base_sRGB.cube` de Blender 5.2): sobre el EXR da el PNG de Blender con 0,0 niveles de diferencia media y 0,36 en valor absoluto, que es su tramado.
+- **La 21** se prueba en el estudio en 4K y en el campamento, con los cuadros de la previa de anoche (960 × 540): 30 cuadros seguidos, compuestos como hoy, en H.264 de 8 bits y en HEVC (x265) de 10 bits, al mismo peso por píxel que los 68 Mb/s del 4K.
+- **Lo que ve quien mira en YouTube:** según su ayuda, YouTube lleva los videos SDR a BT.709 de 8 bits ([su ayuda](https://support.google.com/youtube/answer/1722171)). Se simuló con VP9 de 8 bits a 18 Mb/s en 4K (1,1 en la previa). Es una aproximación: el codificador de YouTube no se conoce.
+- **La medida:** el error de bandas, en niveles (RMS): cuánto se aparta lo suave de la imagen (desenfocada 3 px, sin el grano) de la ideal, toda en coma flotante y sin redondear. Menos de un nivel no se ve.
+
+### Lo medido
+
+| Estudio en 4K | El video (68 Mb/s) | Después de YouTube | MB por segundo |
+|---|---|---|---|
+| Hoy (H.264 de 8 bits) | 0,58 | 0,68 | 11,6 |
+| La 20 | 0,50 | 0,65 | 11,5 |
+| La 21 (HEVC de 10 bits) | 0,61 | 0,73 | 8,2 |
+| Las dos | **0,32** | 0,56 | 8,3 |
+
+Antes de codificar, el cuadro compuesto de hoy se aparta 0,13 niveles, y el de la 20, 0,03: el tramado de Blender y el grano del video ya tapan casi todo.
+
+| Campamento (previa) | Hoy | La 21 | Hoy, después de YouTube | La 21, después de YouTube |
+|---|---|---|---|---|
+| El cielo (as de guía, 2:23) | 0,68 | 0,53 | 0,91 | 0,91 |
+| La lona (2:39) | 0,76 | 0,49 | 0,86 | 0,89 |
+| Las sombras en el pasto (2:42) | 0,78 | 0,59 | 0,95 | 0,93 |
+| El cielo del cierre (amarre, 3:17) | 0,74 | 0,57 | 0,87 | 0,87 |
+
+- **En el video que subimos no hay bandas,** en ninguna de las cuatro: el fondo del estudio, con el contraste por diez, es grano parejo. La 21 sola no mejora el estudio, porque el cuadro ya llega en 8 bits; las dos juntas sí, pero por debajo de un nivel.
+- **Las bandas aparecen después de YouTube, en las cuatro por igual:** al recodificar se pierde el grano, y lo que queda se escalona. Ni la 20 ni la 21 lo evitan: después de YouTube, la 21 sola da lo mismo que hoy, y las dos juntas bajan de 0,68 a 0,56.
+
+### Los pares
+
+En `D:\nudos\previas\render-20-21`, como los de la 28: `prueba-01-a.png` y `-b.png` a tamaño real (960 × 720 del 4K, o el cuadro entero de la previa), `prueba-01-los-dos.png`, `hoja.jpg` con todos y `LEEME.txt`. Son diez: dos de la 20, tres de la 21 (uno en el estudio y dos en el campamento), uno de las dos, uno de las dos después de YouTube y uno de la 21 después de YouTube; y dos de control, iguales. En `videos/`, los clips de dos pares, con la misma letra; el códec se ve en las propiedades del archivo, así que esos se miran sin abrirlas. La clave, aparte: `D:\nudos\render2021\clave-ciegas.json`, que no se abre hasta que Gabriel conteste. Llevan texturas del campamento: no van a ninguna página.
+
+**El reproductor:** esta pantalla trabaja en 8 bits por canal (Windows da 32 bits por píxel en la RTX 4070). El Reproductor multimedia de Windows, con las extensiones HEVC 2.5.48 y AV1 2.0.35 instaladas, abre los clips de 10 bits, pero los muestra en 8. Por eso cada lado de los pares está decodificado a 16 bits y llevado a 8 con el mismo ruido, como lo hace mpv en una pantalla de 8 bits (mpv no está instalado). Para ver 10 bits de verdad harían falta un monitor y el panel de NVIDIA en 10 bits por canal; no lo comprobé.
+
+### La recomendación
+
+Ninguna de las dos antes del 4K, salvo que Gabriel vea la diferencia en los pares. En el video que subimos no hay bandas que quitar, y lo que ve quien mira en YouTube lo decide la recodificación de YouTube, en 8 bits y sin el grano. La 20 pide guardar cada cuadro en EXR (unos 50 MB por cuadro de 4K y 0,04 s en escribirlo, medido en la 19), componer en coma flotante y volver a dibujar todos los cuadros; la 21 solo cambia el codificador final. Si las bandas de YouTube preocupan, lo que podría cambiarlas es el grano (uno que sobreviva a la recodificación), no la 20 ni la 21; eso sería otra prueba.
+
+### Archivos y órdenes
+
+En `D:\nudos\render2021\guiones`, con el venv de A:, `PYTHONUTF8=1` y prioridad baja; solo el procesador. `agx.py` (el AgX y un lector de EXR sin comprimir), `cadena.py` (hoy, la 20, la 21, el «reproductor» y la medida), `cuadros.py <slug>` (qué cuadro guardado va en cada momento, desde el montaje del caché), `hoja_cuadros.py`, `estudio.py` (unos 5 min), `campamento.py` (medio minuto) y `pares.py`.
