@@ -1155,3 +1155,69 @@ def test_el_guion_de_la_practica_lee_las_tandas():
     texto = (RAIZ / "render" / "blender" / "utileria.py").read_text(encoding="utf-8")
     assert 'seg.Trabajos(c["trabajos"])' in texto
     assert "render/blender/seguidos.py" in V.CODIGO_RENDER and "render/blender/seguidos.py" in A.CODIGO_PRACTICA
+
+
+
+
+# --------------------------------------------------------------------------
+# La malla según el tamaño del cuadro (la mejora 29)
+# --------------------------------------------------------------------------
+def test_la_previa_lleva_la_malla_chica_y_lo_demas_la_de_siempre():
+    from nudos import blender as B
+    assert A.TRENZA == {"previa": (3, 48), "previa-vertical": (3, 48)}
+    assert set(A.TRENZA) <= set(V.FORMATOS)
+    assert "horizontal" not in A.TRENZA and "vertical" not in A.TRENZA
+    assert (B.TRENZA_SUB, B.TRENZA_LADOS) == (5, 96)
+
+
+@pytest.mark.parametrize("trenza,sub,lados", [(None, 5, 96), ((3, 48), 3, 48)])
+def test_las_mallas_del_estudio_van_con_la_trenza_que_se_pide(estudio, blenders, tmp_path, trenza, sub, lados):
+    from nudos import blender as B
+    hacer, _ = estudio
+    pend = hacer(3)
+    blenders(guarda_mallas(tmp_path / "mallas"))
+    info = {"mesa": {}, "fondo": {}, "luz": {}, "ajustes": {}, "motor": "BLENDER_EEVEE", "aspecto": {}, "estilo": "real",
+            "resaltado": "real-ambar"}
+    A.blender(pend, info, (64, 36), 60, 8, 0.2, True, [], lambda *_: None, "prueba", 1, trenza=trenza)
+    n = len(pend[0][1].X)
+    nd = (n - 1) * sub + 1
+    anillos, _ = B.TAPA_TRENZA
+    for f in sorted((tmp_path / "mallas").iterdir()):
+        with np.load(f) as z:
+            assert z["vertices"].shape == (nd * lados + 2 * anillos * lados, 3), f.name
+
+
+def test_la_huella_de_la_previa_cambia_y_la_del_4k_no():
+    from nudos import blender as B
+    from nudos.video import CODIGO_RENDER, CYCLES, FORMATOS, PUNTA, _codigo, _huella
+    info = {"estilo": "real", "escena": "estudio", "base": "no cuenta"}
+    mallas = [{"rol": "madera", "pos": [0.0, 1.0]}]
+
+    def antes(formato):
+        F = FORMATOS[formato]
+        return _huella(mallas, F["muestras"], F["tam"], _codigo(*CODIGO_RENDER), B.APLASTAR, CYCLES, PUNTA, "tapas", "sigma",
+                       {k: v for k, v in info.items() if k != "base"}, "T22b")
+    for formato in FORMATOS:
+        assert (A._base(formato, mallas, info) == antes(formato)) == (formato not in A.TRENZA), formato
+
+
+@pytest.mark.parametrize("formato,trenza", [("previa", (3, 48)), ("previa-vertical", (3, 48)), ("horizontal", None),
+                                            ("vertical", None)])
+def test_los_quietos_y_los_que_se_mueven_piden_la_trenza_de_su_formato(formato, trenza, monkeypatch):
+    pedidas = []
+    monkeypatch.setattr(A, "blender", lambda *a, **k: pedidas.append(k.get("trenza", "falta")))
+    monkeypatch.setattr(A, "_dibujar_practica", lambda *a, **k: None)
+    x = np.linspace(0, 12, 61)
+    cam = V.toma(np.column_stack([x, 0 * x, 0 * x]), 0.7, 0.0, 16 / 9)
+    X = np.column_stack([x, 0 * x, 0 * x])
+    cuadros = [V.Cuadro(X, 1, "pasar", None, camara=cam) for _ in range(2)]
+    plano = SimpleNamespace(tipo="pasos", desde=0, hasta=2, escena="estudio", utileria=None, cuerpos=False, clave="",
+                            capitulo="pasos")
+    mo = SimpleNamespace(formato=formato, planos=[plano], cuadros=cuadros, h=0.2)
+    quieto = SimpleNamespace(escena="estudio", X=X, resaltado=None, camara=cam, visible=None)
+    quietos = {"q": {"ruta": Path("q.tif"), "quieto": quieto, "escala": 1.0, "foco": 1.0}}
+    rr = [Path("a.tif"), Path("b.tif")]
+    escenas = {"estudio": {"base": "b", "luz": {}}}
+    modelo = SimpleNamespace(spec=SimpleNamespace(slug="x", plantilla=None))
+    A._dibujar_lo_que_falta(modelo, mo, [], rr, quietos, escenas, {Path("q.tif"), *rr}, lambda *_: None, {})
+    assert pedidas == [trenza, trenza]

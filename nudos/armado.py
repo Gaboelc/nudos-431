@@ -62,6 +62,11 @@ PROCESOS_PRACTICA = 2
 # procesador: en la previa del estudio y la mesa (0,23 s por cuadro contra 0,28). En 4K y en el reel la ocupan con uno, y dos
 # tardan lo mismo. Medido el 30 nov. «En la práctica» va siempre con uno: con las escenas del 1 dic ocupa 6,6 GB de la
 # tarjeta en 4K y compromete 16,5 de la memoria, y dos no caben en ninguna de las dos.
+# La malla de la cuerda en las previas y su reel (la mejora 29, 1 dic): en 960 × 540, de un vértice al siguiente de un
+# anillo de 96 lados hay menos de un píxel, y lo mismo de un anillo al siguiente con 5 por tramo. Con 3 y 48 la malla es
+# 3,3 veces más chica y se arma en la mitad del tiempo. El 4K y el reel de 1080 × 1920 siguen con la de siempre
+# (blender.TRENZA_SUB y TRENZA_LADOS), y la huella de sus cuadros no cambia (`_base`).
+TRENZA = {"previa": (3, 48), "previa-vertical": (3, 48)}
 CUADRO_CHICO = 960 * 540  # px: hasta aquí, dos
 MINIMO_DOS = 64           # cuadros: con menos, abrir otro Blender tarda más que lo que ahorra
 MEMORIA = 3000            # MB libres de la tarjeta que pide cada uno (usó 2 400)
@@ -78,9 +83,7 @@ def info_escena(modelo, mo, escena: str, mallas) -> dict:
     """El lote de render/blender/video.py de una escena del video: el motor, el aspecto (con el
     HDRI bajado para que la cámara baja vea los árboles), la mesa, el fondo y la luz, que cubren la
     cuerda de todos los cuadros de esa escena, y la base de la huella de sus cuadros."""
-    from . import blender
     from .aspecto import VIDEO, escenario_video, estilo_video, inclinacion_fondo, lote_video
-    from .video import CODIGO_RENDER, CYCLES, FORMATOS, PUNTA, _codigo, _huella
     cuadros = [c for c in mo.cuadros if c.escena == escena]
     if not cuadros:
         return {}
@@ -100,11 +103,20 @@ def info_escena(modelo, mo, escena: str, mallas) -> dict:
     lejos = float(np.max(np.hypot(pos[:, 0] - f["centro"][0], pos[:, 1] - f["centro"][1])))
     f["radio"] = float(max(f["radio"], lejos + 20.0 - f["curva"]))
     f["alto"] = float(max(f["alto"], float(pos[:, 2].max()) + 40.0))
-    F = FORMATOS[mo.formato]
     info = {**lote, **esc, "estilo": estilo_video(color), "resaltado": VIDEO[escena].resaltado, "escena": escena}
-    info["base"] = _huella(mallas, F["muestras"], F["tam"], _codigo(*CODIGO_RENDER), blender.APLASTAR, CYCLES, PUNTA,
-                           "tapas", "sigma", {k: v for k, v in info.items() if k != "base"}, "T22b")
+    info["base"] = _base(mo.formato, mallas, info)
     return info
+
+
+def _base(formato: str, mallas, info: dict) -> str:
+    """La base de la huella de los cuadros de una escena. Con la malla chica de las previas (TRENZA) lleva también la malla;
+    en los demás formatos, la de antes."""
+    from . import blender
+    from .video import CODIGO_RENDER, CYCLES, FORMATOS, PUNTA, _codigo, _huella
+    F = FORMATOS[formato]
+    extra = [("trenza", list(TRENZA[formato]))] if formato in TRENZA else []
+    return _huella(mallas, F["muestras"], F["tam"], _codigo(*CODIGO_RENDER), blender.APLASTAR, CYCLES, PUNTA,
+                   "tapas", "sigma", {k: v for k, v in info.items() if k != "base"}, "T22b", *extra)
 
 
 def utileria(mo, escena: str | None = None) -> list:
@@ -383,10 +395,11 @@ def _lote(info: dict, tam, fps: int, muestras, trabajos: list, ruta: Path, escen
 
 
 def blender(pendientes: list, info: dict, tam, fps: int, muestras, h: float, dos: bool, mallas, aviso=print,
-            nombre: str = "", cuantos: int = 1) -> None:
+            nombre: str = "", cuantos: int = 1, trenza: tuple[int, int] | None = None) -> None:
     """Dibuja con `cuantos` Blender a la vez los `pendientes`: (ruta, cuadro, lista, j, foco), con la
     velocidad de cada nodo sacada de la lista de su plano. Mientras dibujan, varios procesos
-    preparan las mallas, a lo más ADELANTE cuadros por delante de cada uno, como `video.dibujar`."""
+    preparan las mallas, a lo más ADELANTE cuadros por delante de cada uno, como `video.dibujar`. `trenza`: la malla de
+    la cuerda (`TRENZA`; None, la de siempre)."""
     from concurrent.futures import ProcessPoolExecutor
 
     from . import blender as B
@@ -421,7 +434,7 @@ def blender(pendientes: list, info: dict, tam, fps: int, muestras, h: float, dos
                         vel = velocidad_vista(lista, j, fps, h) if lista is not None else np.zeros_like(X)
                         f = pool.submit(_preparar_malla, np.asarray(X, np.float32), _tramos(len(X), h, c.resaltado, dos),
                                         trabajos[k]["cuerdas"][0]["malla"], h, vel, info["estilo"],
-                                        None if c.visible is None else s, c.cuerpos)
+                                        None if c.visible is None else s, c.cuerpos, trenza)
                         f.add_done_callback(grupo.al_terminar())
                 return _Blender(RENDER_VIDEO, lote, [p[0] for p in parte], soltar), dar
             _Grupo(aviso, nombre, len(pendientes)).dibujar(pendientes, abrir, cuantos)
@@ -878,7 +891,7 @@ def _dibujar_lo_que_falta(modelo, mo, mallas, rr, quietos, escenas, falta, aviso
         pend = [(q["ruta"], Cuadro(q["quieto"].X, 0, "pausa", q["quieto"].resaltado, camara=q["quieto"].camara,
                                    visible=q["quieto"].visible), None, 0, q["foco"]) for q in lista]
         blender(pend, escenas[escena], tam, F["fps"], F["muestras"], mo.h, dos, mallas, aviso,
-                f"{modelo.spec.slug}, {mo.formato}, cuadros quietos ({escena})")
+                f"{modelo.spec.slug}, {mo.formato}, cuadros quietos ({escena})", trenza=TRENZA.get(mo.formato))
     # Los que se mueven, por tramos seguidos de la misma escena, la misma utilería y la misma luz.
     from .aspecto import focos
     corridas: list = []
@@ -907,7 +920,7 @@ def _dibujar_lo_que_falta(modelo, mo, mallas, rr, quietos, escenas, falta, aviso
         blender(pend, info, F["tam"], F["fps"], F["muestras"], mo.h, dos,
                 mallas_de(mallas, planos[0]), aviso,
                 f"{modelo.spec.slug}, {mo.formato}, {escena} ({', '.join(dict.fromkeys(p.capitulo for p in planos))})",
-                cuantos_blender(False, F["tam"], len(pend)))
+                cuantos_blender(False, F["tam"], len(pend)), trenza=TRENZA.get(mo.formato))
     if estado.get("error") is None:
         _dibujar_practica(modelo, mo, rr, falta, aviso)
 

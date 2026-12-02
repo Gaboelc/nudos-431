@@ -367,3 +367,77 @@ def test_armar_pasa_los_cuadros_por_archivos_y_en_orden(tmp_path):
     n = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-count_frames", "-show_entries",
                         "stream=nb_read_frames", "-of", "csv=p=0", str(salida)], capture_output=True, text=True)
     assert n.stdout.strip() == "5"
+
+
+
+
+# --- El marco de la trenza, con floats de Python (la mejora 30) ------------
+
+def _curvas_de_prueba():
+    """Curvas que ponen a prueba el transporte paralelo: una cuerda suave, una hélice apretada, una que vuelve sobre sí
+    misma (t1 = −t0, donde la rotación no es única) y una recta (s = 0)."""
+    rng = np.random.default_rng(31)
+    t = np.linspace(0, 6 * math.pi, 1500)
+    helice = np.c_[np.cos(t), np.sin(t), 0.2 * t]
+    vuelve = np.r_[np.c_[np.linspace(0, 5, 26), np.zeros(26), np.zeros(26)],
+                   np.c_[np.linspace(4.8, 0, 25), np.zeros(25), np.zeros(25)]]
+    recta = np.c_[np.zeros(40), np.zeros(40), np.linspace(0, 8, 40)]
+    ruido = np.cumsum(rng.normal(0, 0.2, (3000, 3)), axis=0)
+    return {"cuerda": blender.curva_densa(_cuerda(), 5), "helice": helice, "vuelve": vuelve, "recta": recta, "ruido": ruido}
+
+
+@pytest.mark.parametrize("nombre", ["cuerda", "helice", "vuelve", "recta", "ruido"])
+def test_el_marco_rapido_es_el_del_motor(nombre):
+    from nudos.fisica.varilla import marco_paralelo
+    P = _curvas_de_prueba()[nombre]
+    t0, d0, _ = marco_paralelo(P)
+    t1, d1 = blender._marco_rapido(P)
+    assert np.array_equal(t0, t1)
+    # Las mismas cuentas en el mismo orden: solo np.dot y np.linalg.norm pueden sumar en otro orden.
+    assert np.abs(d1 - d0).max() <= 1e-13
+    assert np.allclose(np.linalg.norm(d1, axis=1), 1, atol=1e-14)
+    assert np.abs(np.einsum("ij,ij->i", d1, t1)).max() <= 1e-14
+
+
+def test_la_trenza_da_la_misma_malla_con_el_marco_rapido(monkeypatch):
+    X = _cuerda()
+    s = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(X, axis=0), axis=1))])
+    rapida = blender.malla_trenza(X, otras=[(X, s, 0.5, True)], velocidad=np.ones_like(X), s=s)
+    from nudos.fisica.varilla import marco_paralelo
+    monkeypatch.setattr(blender, "_marco_rapido", lambda P: marco_paralelo(P)[:2])
+    antes = blender.malla_trenza(X, otras=[(X, s, 0.5, True)], velocidad=np.ones_like(X), s=s)
+    assert np.abs(rapida.vertices - antes.vertices).max() <= 1e-12
+    for campo in ("fibra_a", "fibra_b", "aplastado"):       # salen del marco: a 1e-12
+        assert np.abs(getattr(rapida, campo) - getattr(antes, campo)).max() <= 1e-12, campo
+    for campo in ("caras", "uv", "material", "velocidad"):
+        assert np.array_equal(getattr(rapida, campo), getattr(antes, campo)), campo
+
+
+def test_la_trenza_usa_el_marco_rapido(monkeypatch):
+    usado = []
+    de_verdad = blender._marco_rapido
+    monkeypatch.setattr(blender, "_marco_rapido", lambda P: usado.append(len(P)) or de_verdad(P))
+    blender.malla_trenza(_cuerda(21), sub=3, lados=8)
+    assert usado == [61]
+
+
+def test_las_fichas_siguen_con_el_marco_del_motor(monkeypatch):
+    def no(P):
+        raise AssertionError("la ficha no usa el marco rápido")
+    monkeypatch.setattr(blender, "_marco_rapido", no)
+    X = _cuerda(31)
+    e = {"cuerdas": [{"espina": X.ravel().tolist(), "radio": 0.5, "grosor": 1.0, "tramos": [[0, 30, 0]]}], "mallas": []}
+    m = blender.malla_cuerda(0, e, aplastar=False)
+    assert len(m.vertices) == 31 * blender.LADOS
+
+
+def test_el_marco_rapido_tarda_menos():
+    import time
+    P = blender.curva_densa(_cuerda(500), 5)
+    from nudos.fisica.varilla import marco_paralelo
+    t = time.perf_counter()
+    marco_paralelo(P)
+    antes = time.perf_counter() - t
+    t = time.perf_counter()
+    blender._marco_rapido(P)
+    assert time.perf_counter() - t < antes / 2
