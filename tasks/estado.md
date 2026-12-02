@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 1 dic de 2026, 23:10. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 1 dic de 2026, 23:12. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Las escenas más reales, las cuatro correcciones del amarre, la luz C de la eslinga, y Vulkan con los cinco ajustes (la 28) y la 30 ya están en `main`. Antes del 4K faltan la previa de «En la práctica» de los tres con todo lo nuevo y las mejoras 20 y 21 a ciegas.
 
@@ -64,7 +64,7 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 | Fase 6: las preguntas de Gabriel, contestadas | hecho | Gabriel | 0 |
 | Vulkan y la 30: la suite sola y a `main` | hecho | Gestora | 0 |
 | Las mejoras 20 y 21, a ciegas | sigue | Una sesión, y Gabriel mira | 1,5 |
-| La previa de «En la práctica» de los tres | sigue | Gestora, sola | 2,5 |
+| La previa de «En la práctica» de los tres, en marcha desde las 23:12 | ahora | Gestora, sola | 2,5 |
 | Los tres pilotos en 4K | sigue | De noche, sola | 15 |
 | El motor en dos grupos, y T8 a `main` | después | T8 | 4 |
 | Las previas y la cola (29, 31, 32 y 33) | después | T21e y T8 | 1,5 |
@@ -90,7 +90,7 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 
 ## Las sesiones vivas
 
-Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la vez; la suite, el 4K y la que use las dos cosas van solas (`docs/decisiones.md`). **La cola:** la máquina, libre. Sigue, sola: la previa de «En la práctica» de los tres (2 a 3 h). El 4K, de noche. Los programas de Gabriel van primero.
+Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la vez; la suite, el 4K y la que use las dos cosas van solas (`docs/decisiones.md`). **La cola:** desde las 23:12, la previa de los tres, sola en la máquina (2 a 3 h; cerrados el fondo animado y Spotify). La fase 6 abre Edge por ratos. El 4K, de noche. Los programas de Gabriel van primero.
 
 | Sesión | Qué hace | Tipo | Id |
 |---|---|---|---|
