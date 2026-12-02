@@ -6,8 +6,6 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 De a una («muestrame uno a la vez», 1 dic):
 1. La 29, la malla liviana en la previa y su reel: Blender va 24 % más rápido ahí, pero cambia el 0,89 % de los píxeles, hasta 52 niveles. Verla en la previa antes de decidir. El 4K no cambia.
-2. La 31: la tarjeta copiada es byte a byte la que dibuja Edge; la forma del vidrio copiada queda a 1 nivel. Recomendación: dejarlo así.
-3. La 33: las tarjetas del nudo siguiente no se adelantan, porque piden las voces, que se revisan cada vez. Recomendación: dejarlo así.
 
 ## Cuando estén
 
