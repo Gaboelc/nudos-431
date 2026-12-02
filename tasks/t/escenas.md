@@ -272,15 +272,45 @@ Vuelto a dibujar: el cuadro del árbol, los planos del as de guía y las dos mit
 
 **El poste escaneado en gris** (`A-palos-poste-gris`; `escenas-poste-grande.jpg` y `escenas-poste.jpg`, con el de hoy y el de sauce). Sale del mismo gris claro que los palos. Con él la lectura no cambia en ningún cuadro (árbol 27,4; repisa 17,4; comedor 53,7).
 
-### Lo que queda para meterlo en el código
+## El código (`claude/escenas-codigo`, 1 dic)
 
-1. **Los recursos:** de los 21 de Poly Haven se usan 9 (`je_gray_02` en 16K, `leafy_grass` en 4K, `bark_bluegum` en 8K, `celandine_01`, `dandelion_01`, `grass_medium_01`, `bark_debris_01`, `dry_branches_medium_01` y `shrub_02`), y `bark_willow_02` si queda la corteza del poste. Van a `config/recursos.yaml`. De Megascans, los dos palos desenrollados (`lisos.py`) y las hojas si queda el óvalo: a `recursos/`, fuera de git, con un error claro si faltan, porque nadie más los puede bajar.
-2. **Las mallas** (suelo, fondo, troncos, palos, postes, césped, óvalo) se hacen en numpy antes de abrir Blender, en `utileria.preparar`, con su clave de caché. Un césped por lugar con las cámaras de todos sus planos, las del reel también: hoy es uno por toma. Los cuadros de campamento cambian de nombre y se dibujan de nuevo.
-3. **Lo de Blender,** en `render/blender/utileria.py`: el tazón, la tierra sin velo (`esp0` y `lejos10`; `gris` y `relieve` se sacan, no hacen nada), la corteza, la madera, el césped, lo caído y las plantas. El anisotrópico a 16 va en la preferencia.
-4. **`armado.MEMORIA`** y los dos Blender, como está arriba.
-5. **Las pruebas:** lo de `comprobar.py` (radios, suelo en 0, briznas y juntas, grietas, óvalo), con sus errores a propósito, y que las cámaras y las bolas sigan siendo las de `pasto.py`.
-6. **La previa a 64 o las briznas,** según responda Gabriel, y el límite del salto, que la previa aprobada ya pasa.
-7. **El cierre, la apertura, los materiales y la seguridad** son de `campamento`, con otra luz y otra mesa: no se tocaron.
+Gabriel, 1 dic: «Sí, entra»; el poste, «Sí, la de sauce»; el óvalo y las previas a 64, «Acepto tu recomendación».
+
+**Dónde está cada cosa.**
+- `nudos/escenas.py`: las formas, solo numpy (sin scipy, que Blender no tiene): el tazón con el suelo y su relieve, el fondo, el césped, los troncos, los palos escaneados, los postes de sauce, el óvalo, dónde van las plantas, lo caído y los arbustos, y la abertura del lente. Como `pasto.py`, lo llama Blender y lo comprueban las pruebas. Está en `armado.CODIGO_PRACTICA` y en ninguna huella del motor.
+- `render/blender/utileria.py`: los materiales y el armado. La tierra, el césped, las plantas y los arbustos, la corteza de 8K, los palos escaneados con la punta en gris, la corteza de sauce y la foto del lugar en 16K.
+- `nudos/utileria.py` **no se tocó:** está en la huella de «En la práctica» de la mesa y la repisa, y tocarlo las volvía a atar. Por eso las mallas se arman dentro de Blender y no en `utileria.preparar`. Armar un lugar tarda unos 20 s, casi todo en cargar las fotos: no hace falta caché.
+- `armado.py`: `nudos/escenas.py` en `CODIGO_PRACTICA`; `MUESTRAS_PREVIA = 64` para la previa y su reel (el 4K y el reel, a las del motor; la clave lleva las muestras); `MEMORIA` y `cuantos_blender`: «En la práctica» va siempre con un Blender (dos no caben), y la previa del estudio conserva el segundo.
+- `config/recursos.yaml`: 56 entradas nuevas, de Poly Haven (CC0) y de Megascans (`texturas/megascans/`, licencia de Fab: «no se reparte»). Si falta uno de Megascans, el error dice de quién es (`falta`). Los archivos no están en A: todavía: hay que copiar 830 MB de `D:\nudos\escenas\recursos` a `recursos/` al integrar.
+- `tests/test_escenas.py`: lo de `comprobar.py`, cada cosa con su error a propósito. Los radios del motor; el suelo en 0 donde se apoya algo; las briznas y las juntas; las grietas; el óvalo; toda cámara adentro del tazón; la franja de la foto; las cámaras escritas (`MIRAN`) contra las del video; el arbusto detrás de la cumbrera; y que lo de Megascans no esté en git, en el sitio ni en `libro/`.
+
+**Lo que cambió al pasarlo al código.**
+- **El césped crece solo donde lo ve alguna de las cámaras escritas en `MIRAN`.** Hay 14 en el comedor y 32 en la cocina, a 45 d y 12° unas de otras; la prueba las compara con las del video y del reel. Un césped por lugar, de 2,7 a 3,8 millones de triángulos, contra los 3 a 5 de la prueba.
+- **La memoria.** La foto de 16K va recortada a la franja que se ve (de −30° a 40°); abajo, cerca, la de 4K, y no se nota (`escenas-codigo-*`). Las opacidades de 16 bits pasan a 8, las fotos de las plantas a 2K y la de sombra de la corteza a 4K. Un Blender en 4K pasa de +21,5 a +17,5 GB comprometidos (hoy, +9,8 con uno). Lo de la tarjeta, de 8,3 a 6,6 GB (hoy, 3,8).
+- **El reel de lejos:** la cámara va a 14 m del centro. El tazón va 950 d más atrás de ese lado (`ATRAS`), y ahí el suelo se pinta con otro pedazo de la foto, corrido hacia el centro (`CORRIDA`), sin rayas.
+- **Cada palo** sale de su lugar en la lista de objetos, como en la prueba: lo que una escena no lleva va después de los palos y los postes.
+- **El lente** se abre poco a poco con el foco: f/11 de cerca y f/2,8 desde 10 m, como los cuadros de la prueba.
+
+**Medido con el código** (la tarjeta, sola; el procesador, con T8 y «más presencia» al lado, así que los tiempos son aproximados):
+- **Los planos** (`escenas-codigo-<nudo>-h.jpg` y `escenas-codigo-reels.jpg`, hoy, lo aprobado y el código): iguales a lo aprobado, salvo el azar de qué brizna, hoja o rama cae dónde. En el reel de lejos, el suelo ya no se ve barrido (`escenas-reel-lejos.jpg`, con la zona de los subtítulos).
+- **El tiempo por cuadro en 4K,** del cuadro de en medio de cada plano: de 1,8 a 2,9 s (la prueba, de 2,6 a 3,6; hoy, de 2,0 a 2,2). En el reel, de 0,8 a 1,4.
+- **Nada tapa la cuerda:** máscaras de 131 cuadros de los tres pilotos, hoy contra el código. En el as de guía y la eslinga, 0,00 a 0,05 %; en la pata y «por qué», 0,6 %, que es 1 px en el contorno de los palos (la cuerda pasa por detrás).
+- **La lectura,** hoy → el código (lo aprobado): árbol, separación 20,5 → 27,4 (27,4) y borde que cuesta ver 22,8 → 18,7 % (16,9); comedor, 44,7 → 47,0 (53,7) y 6,4 → 2,4 % (1,9); pata, 18,2 → 19,4 (20,2); mesa, 20,2 → 21,5 (21,5); repisa, 18,7 → 17,5 (17,4).
+- **El parpadeo, en la previa a 64:** pata, nivel 1,32 y salto 0,0081; árbol, 1,06 y 0,0173. Pasa todo. El límite del salto (0,02) no hace falta moverlo.
+- **El brillo en los cortes,** en la previa compuesta (color, viñeta y grano), estudio → «En la práctica»:
+
+| Corte | Estudio | Hoy | El código, a 0,75 | Salto hoy | Salto con el código | Exposición para saltar lo de hoy |
+|---|---|---|---|---|---|---|
+| As de guía, 2:09, entra | 111 | 76 | 78 | −35 | −33 | 0,75 (salta menos) |
+| As de guía, 2:53, sale a la seguridad | 89 | 52 | 49 | −38 | −41 | 0,95 |
+| Amarre, 2:44, entra | 119 | 60 | 59 | −59 | −60 | 0,81 |
+| Amarre, 3:36, sale | 58 | 52 | 49 | −6 | −10 | 0,94 |
+| Eslinga, 2:04, entra | 119 | 61 | 54 | −58 | −65 | 1,12 |
+| Eslinga, 2:46, sale | 85 | 59 | 51 | −26 | −34 | 1,16 |
+
+Son con la luz de la previa del 1 dic, no con la C. Lo de la seguridad sale de la previa, corregido por lo que difiere de lo compuesto. Para que ningún corte salte más que hoy, `exposicion_practica` tendría que pasar de 0,75 a unos 1,15. Con 1,05, el amarre salta lo de hoy y la eslinga, 6 niveles más. No se cambió.
+
+**Lo que falta:** medir la memoria del 4K entero (`pedazo.py`, sola en la máquina) y, según dé, bajar los procesos de las mallas de «En la práctica» de 8 a 3: cada uno carga la pieza entera. Copiar los recursos a A:. La suite entera.
 
 ## Lo que se bajaría para la A
 
