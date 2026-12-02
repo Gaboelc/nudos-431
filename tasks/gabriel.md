@@ -4,7 +4,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-De a una: las preguntas de la fase 6 (`tasks/t/fase-6.md`, «La búsqueda de librerías y la propuesta»). Contestadas las herramientas («Sí, así»), las descargas («Sí, las dos»), la partición («Sí, solo ahí») y los símbolos de D3 («Quitarlos»); llegaron las cuatro Brújulas de la Tropa (`entradas/_brujulas-tropa/LEEME.md`): su lectura, confirmada («Sí, está bien»); las listas de la Wak, dadas por Gabriel (U-suré, 13 nudos y 4 amarres; Sênuk, la cabeza de turco); en la Wak valoran los dirigentes y el Consejo de Wak («ambos»); falta D7.
+Nada de la fase 6 por ahora: las preguntas, contestadas el 1 dic (`docs/decisiones.md`). La sesión de la fase 6 hace T11 y T12; la cursiva se le muestra con su antes y después.
 
 ## Cuando estén
 
