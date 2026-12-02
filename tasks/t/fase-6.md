@@ -4,7 +4,7 @@
 
 Va después de la fase 5 (Gabriel, 23 nov): las fichas del libro salen con la cuerda del motor y con el render de Blender.
 
-Gabriel (29 nov): «Sí, que espere toda la fase 5». Las tres tareas no empiezan hasta cerrar la fase 5.
+Gabriel (29 nov): «Sí, que espere toda la fase 5». Reabierto el 1 dic: T11 y T12 se adelantan, con una búsqueda de librerías antes de empezar («Sí, adelanta, pero antes de empezar, nuevamente investiga si existen librerias o bibliotecas para hacer esto mejor, con mayor calidad y más eficiente»). T13 sigue esperando a T19.
 
 ## Estado
 

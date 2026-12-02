@@ -219,7 +219,7 @@ Gabriel lo revisó el 29: «el documento está bien». Lo que se agrega después
 - **Los archivos se separan por el ritmo con que cambian:** el plan, las tareas, las decisiones, el estado y el historial (29).
 - **La memoria** del proyecto no repite lo que ya está en git o en la skill `/gestora`: «Acepto tu recomendacion» (29).
 - **Los idiomas:** las sesiones escriben siempre en español (29).
-- **La fase 6** espera: «Sí, que espere toda la fase 5» (29). La fase 5 va antes del libro (23).
+- **La fase 6** espera: «Sí, que espere toda la fase 5» (29). La fase 5 va antes del libro (23). Reabierto el 1 dic: se adelanta lo que no depende de los videos (T11 y T12; T13 sigue esperando a T19): «Sí, adelanta, pero antes de empezar, nuevamente investiga si existen librerias o bibliotecas para hacer esto mejor, con mayor calidad y más eficiente» (1 dic).
 
 ## Publicar
 
