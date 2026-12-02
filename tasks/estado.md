@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 1 dic de 2026, 21:28. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 1 dic de 2026, 21:36. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Todo lo de los pilotos está en `main` desde el 30 nov: los errores y sus fallas, «En la práctica» con más presencia, el viento y su sonido, la cocina, el color, la luz y el pasto. Las piezas del motor, la voz y la previa de los tres están completas y aprobadas (1 dic); faltan las escenas más reales y el 4K.
 
@@ -56,7 +56,7 @@ T21e, el amarre flojo, «más presencia», el viento, el color y el campamento e
 | El motor: la repisa, el error de la eslinga y los cuerpos | `tasks/t/t21e.md` | En `main`, con la mesa y la repisa atadas. La previa, aprobada (1 dic) | El 4K |
 | El amarre flojo, y los ahorcados uno encima del otro | `tasks/t/amarre-flojo.md` | En `main`, con las cuatro correcciones y la luz C (cc79b5a). La previa, aprobada | El 4K |
 | «En la práctica» con más presencia | `tasks/t/practica.md` | En `main`. La previa de los tres, aprobada (1 dic) | Las escenas y el 4K |
-| El viento en el motor | `tasks/t/viento.md` | En `main`, con su sonido y el firme en una sola curva (la A). La comparación con las tres librerías, lista y sin correr (5675590) | La ventana de esta noche |
+| El viento en el motor | `tasks/t/viento.md` | Cerrado. En `main`, con su sonido y el firme en una sola curva (la A). La comparación con las tres librerías, hecha (1 dic): ninguna vale la pena, y queda como está («Sí, como está») | Nada |
 | El color del video, el ambiente, el campamento aclarado, el pasto, la tabla y el suelo | `tasks/t/librerias.md`, `tasks/t/campamento.md` | En `main`, con la tierra en pedazos y las previas a 32 muestras. «En la práctica» de los tres, aprobada | Las escenas |
 | Las escenas del campamento, más reales | `tasks/t/escenas.md` | En `main` (96b06c3), con la corteza de sauce, el óvalo y las previas a 64. La memoria del 4K, medida: con x264 a 8 hilos quedan unos 7 GB | El campamento de los tres, dibujado otra vez, y el 4K |
 | El video completo: los errores con sus cuerpos | `tasks/t/t22b.md` (punto 2) | En `main`. La previa, aprobada (1 dic) | El 4K |
@@ -75,7 +75,7 @@ Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la v
 |---|---|---|---|
 | «En la práctica» con más presencia | Programa la combinación de la 28 con Vulkan, y mide la memoria con las escenas | En marcha (desde las 21:28) | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
 | Pruebas de librerías | Las escenas en el código (`claude/escenas-codigo`) | En marcha (desde las 16:24); la tarjeta, hasta las 22:00 | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
-| El viento en el motor | La comparación con las tres librerías, lista (1 h 50, calculado) | Quieta; su ventana, la tercera | local_2c11faa2-a1b5-4667-94e6-8d0828f0c815 |
+| El viento en el motor | Entregó la comparación (59f4252); nada pendiente | Quieta | local_2c11faa2-a1b5-4667-94e6-8d0828f0c815 |
 | T21e: la repisa, el error de la eslinga y los cuerpos | La medida de los núcleos rápidos, lista (ffeff2a): 1 h 44 y 9 min con Blender | Espera su ventana, cerca de las 17:00 | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
 | T8: el anillo de la cabeza de turco | La 16, la 24 y la 25, y después la 15, la 26 y la 27, en commits separados (`claude/motor-15-16`) | En marcha (desde las 16:24), un proceso | local_c2de7ba4-81be-4f9d-9e5c-13ca39d8efab |
 
