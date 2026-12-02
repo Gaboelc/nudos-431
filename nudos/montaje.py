@@ -111,6 +111,20 @@ TOMAS_ELEGIDAS = {"amarre-cuadrado": {"ahorcado-1": {"sin_giro": True}, "ahorcad
 # Dónde va la ✓ de una cosa de la revisión: en la última vuelta, donde pasa por encima del palo de arriba, y no en la mitad
 # de su tramo, que cae por debajo, en la esquina de los ahorcados.
 MARCA_ARRIBA = {"amarre-cuadrado": ("vueltas",)}
+# Los números de las vueltas, encima de cada una en el paso a paso (Gabriel, 2 dic: «en el andamio, estaría bueno que
+# arriba de cada vuelta saliera un número para saber de cuál se está hablando»): en cada paso, el segmento de cada número.
+# Van aquí y no en la especificación, que está en la huella del atado. La 2 se hace seno en el paso 3.
+NUMEROS = {"eslinga-de-andamio": {
+    1: {"1": "vuelta-1", "2": "arriba-2", "3": "vuelta-3"},
+    2: {"1": "vuelta-1b", "2": "arriba-2", "3": "vuelta-3"},
+    3: {"1": "vuelta-1b", "2": "seno-mesa", "3": "vuelta-3"},
+    4: {"1": "vuelta-1b", "2": "anillo", "3": "vuelta-3d"}}}
+NUMERO_DICHO = {"1": "uno", "2": "dos", "3": "tres"}   # sale cuando la voz lo nombra, no antes de que esté la vuelta
+ALTO_NUMERO = 1.2       # d sobre lo más alto de su vuelta
+RADIO_NUMERO = 34.0     # px de CSS: el del círculo (render/tarjetas/tarjetas.js, RADIO_NUMERO)
+AIRE_NUMERO = 8.0       # px de CSS entre el círculo y la cuerda
+SUAVE_NUMERO = 0.3      # s: su lugar, promediado, para que no salte de un nodo a otro
+NUMERO_TRAS = 0.6       # s después de que empieza el paso a paso, si el primer paso no se mueve
 POLAR_REVISA = 0.42     # el plano cenital de la revisión, desde la vertical (unos 24°)
 SEMIANCHO_REVISA = 4.5  # d: lo más cerca que encuadra la revisión
 POLAR_APERTURA = 1.2     # la apertura, el cierre y los quietos del campamento, bajos: se ven los árboles (T20a)
@@ -461,6 +475,126 @@ def _toma_cierre_vertical(spec, toma_en, az0: float, nudo, sol: float | None = N
     return c
 
 
+def _movimientos(lista: list) -> dict:
+    """De cada paso, el primer y el último cuadro de `lista` en que se mueve la cuerda."""
+    out: dict = {}
+    for j in range(1, len(lista)):
+        X, Y = np.asarray(lista[j].X, float), np.asarray(lista[j - 1].X, float)
+        if lista[j].paso == lista[j - 1].paso and X.shape == Y.shape and np.abs(X - Y).max() > 1e-4:
+            j0, _ = out.get(lista[j].paso, (j - 1, j))
+            out[lista[j].paso] = (j0, j)
+    return out
+
+
+def _en_el_cuadro(c: dict, P, css) -> tuple[np.ndarray, np.ndarray]:
+    """Dónde caen muchos puntos en el cuadro (px de CSS) y cuántos px mide ahí un diámetro de cuerda."""
+    from .video import _mirar
+    M = _mirar(np.asarray(c["pos"], float), np.asarray(c["target"], float))
+    q = (np.asarray(P, float) - M[:3, 3]) @ M[:3, :3]
+    th = math.tan(math.radians(c["fov"]) / 2)
+    z = np.maximum(-q[:, 2], 1e-6)
+    w, h = css
+    uv = np.column_stack([w / 2 + q[:, 0] / (z * th * c["aspecto"]) * w / 2, h / 2 - q[:, 1] / (z * th) * h / 2])
+    return uv, h / 2 / (z * th)
+
+
+def _numeros(modelo, P: dict, lista: list, a: int, fps: float, css, dichos: list) -> list[dict]:
+    """Las tarjetas de los números de las vueltas (NUMEROS) en el paso a paso, cuyos cuadros son `lista`, desde el
+    cuadro `a` del video. Cada número sale cuando termina de moverse el primer paso, o después, cuando la voz dice «la
+    uno», «la dos» o «la tres», y sigue a su vuelta hasta que termina el paso a paso. Mientras un paso se mueve, su tramo
+    de la cuerda pasa del del paso anterior al suyo. El número va arriba de su vuelta: más allá de la punta de lo más
+    alto de ella que queda más arriba en el cuadro, siguiendo la vuelta; si ahí tapa la cuerda u otro número, en el lugar
+    de alrededor que menos los tapa, y cambia de lugar despacio."""
+    por_paso = NUMEROS.get(modelo.spec.slug)
+    if not por_paso:
+        return []
+    h = modelo.pasos[-1].h
+    tramos = {n: {k: _region_en_paso(modelo, P, n, nombre) for k, nombre in m.items()} for n, m in por_paso.items()}
+    mov = _movimientos(lista)
+    n1 = min(por_paso)
+    hecho = (a + mov[n1][1]) / fps if n1 in mov else a / fps + NUMERO_TRAS     # si no se mueve, cuando ya entró su tarjeta
+    voz = next((d for d in dichos if d.clave == f"paso-{n1}"), None)
+    palabras = [(w.strip(".,;:").lower(), t0) for w, t0, _ in (palabras_de(voz) if voz is not None else [])]
+    claves = sorted({k for m in por_paso.values() for k in m}, key=int)
+    desde, anclas = {}, {}
+    for k in claves:
+        # «Pase tres veces por arriba: la uno, la dos y la tres»: el «tres» de antes no es la vuelta 3.
+        dicho = [t0 for (w0, _), (w, t0) in zip(palabras, palabras[1:]) if w0 == "la" and w == NUMERO_DICHO.get(k)]
+        desde[k] = max(hecho, dicho[0]) if dicho else hecho + 0.3 * (int(k) - 1)
+        js, pts = [], []
+        for j, c in enumerate(lista):
+            if (a + j) / fps < desde[k] - SUAVE_NUMERO:
+                continue
+            n = min(max(c.paso, n1), max(por_paso))
+            r1, r0 = tramos.get(n, {}).get(k), tramos.get(n - 1, {}).get(k)
+            if r1 is None:
+                break
+            if r0 is not None and n in mov:
+                j0, j1 = mov[n]
+                u = float(np.clip((j - j0) / max(j1 - j0, 1), 0.0, 1.0))
+                r1 = (r0[0] + u * (r1[0] - r0[0]), r0[1] + u * (r1[1] - r0[1]))
+            X = np.asarray(c.X, float)
+            i0, i1 = (int(np.clip(round(x / h), 0, len(X) - 1)) for x in sorted(r1))
+            tramo = X[i0:i1 + 1]
+            arriba = tramo[tramo[:, 2] >= tramo[:, 2].max() - 0.3]           # lo más alto de la vuelta, de punta a punta
+            js.append(j)
+            pts.append(np.concatenate([arriba[0], arriba[-1]]))
+        if js:
+            anclas[k] = (js, _promedio(np.asarray(pts, float), max(1, int(round(SUAVE_NUMERO * fps)))))
+    # El lado de cada número, cuadro por cuadro: de 12 direcciones alrededor de su punto, la de menos encimado.
+    lados = np.array([[math.sin(t), -math.cos(t)] for t in np.radians(np.arange(0, 360, 30))])
+    lugar: dict = {k: {} for k in anclas}
+    antes: dict = {}
+    for j, c in enumerate(lista):
+        vivos = [k for k in claves if k in anclas and j in anclas[k][0]]
+        if not vivos:
+            continue
+        uv, px = _en_el_cuadro(c.camara, np.asarray(c.X, float), css)
+        puestos = []
+        for k in vivos:
+            js, Q = anclas[k]
+            q = Q[js.index(j)].reshape(2, 3) + [0.0, 0.0, ALTO_NUMERO]
+            (pa, pb), (ra, rb) = _en_el_cuadro(c.camara, q, css)
+            (p0, r0, otra) = (pa, ra, pb) if pa[1] <= pb[1] else (pb, rb, pa)      # la punta que queda más arriba
+            sigue = (p0 - otra) / max(float(np.linalg.norm(p0 - otra)), 1e-6)
+            cerca = RADIO_NUMERO + AIRE_NUMERO + 0.6 * r0
+            mejor = None
+            for lejos in (1.0, 1.7, 2.5):           # junto a la vuelta y, si no cabe, un poco más allá
+                for v in lados:
+                    d = v * cerca * lejos
+                    centro = p0 + d
+                    tapa = np.maximum(0.0, RADIO_NUMERO + AIRE_NUMERO + 0.5 * px - np.linalg.norm(uv - centro, axis=1)).sum()
+                    tapa += sum(1e4 * max(0.0, 2 * RADIO_NUMERO + AIRE_NUMERO - float(np.linalg.norm(centro - o))) for o in puestos)
+                    costo = (tapa + 30.0 * (1.0 - float(v @ sigue)) + 40.0 * (lejos - 1.0)
+                             + (0.0 if antes.get(k) is None else 0.5 * float(np.linalg.norm(d - antes[k]))))
+                    if mejor is None or costo < mejor[0]:
+                        mejor = (costo, d, centro)
+            antes[k] = mejor[1]
+            puestos.append(mejor[2])
+            lugar[k][j] = (p0, mejor[1])
+    out = []
+    w = max(1, int(round(SUAVE_NUMERO * fps)))
+    for k in claves:
+        if k not in anclas or not lugar[k]:
+            continue
+        js = sorted(lugar[k])
+        p0 = np.array([lugar[k][j][0] for j in js])
+        off = _promedio(np.array([lugar[k][j][1] for j in js]), w)
+        centro = p0 + off
+        ruta = [[round((a + j) / fps, 4), round(float(x), 1), round(float(y), 1)] for j, (x, y) in zip(js, centro)]   # el centro del círculo
+        out.append({"tipo": "vuelta", "numero": k, "desde": round(desde[k], 3), "hasta": round(ruta[-1][0], 3),
+                    "x": ruta[0][1], "y": ruta[0][2], "ruta": ruta})
+    return out
+
+
+def _promedio(Q: np.ndarray, w: int) -> np.ndarray:
+    """El promedio móvil de w filas de Q, con los bordes repetidos."""
+    if w <= 1 or len(Q) < 2:
+        return Q
+    return np.column_stack([np.convolve(np.pad(Q[:, i], (w // 2, w - 1 - w // 2), mode="edge"), np.ones(w) / w, mode="valid")
+                            for i in range(Q.shape[1])])
+
+
 def _giro_volteo(u: float) -> float:
     """El ángulo del nudo cuando lleva u del volteo: arranca y llega despacio."""
     return math.pi * u * u * (3 - 2 * u)
@@ -511,9 +645,14 @@ def region_mira(modelo, P: dict, mira: str | None) -> tuple[float, float] | None
     if mira is None:
         return None
     spec = modelo.spec
-    ultimo = max(n for n in P if n <= len(spec.pasos))
     if spec.plantilla is not None:
         return _region_hito(spec, P, mira)
+    return _region_en_paso(modelo, P, max(n for n in P if n <= len(spec.pasos)), mira)
+
+
+def _region_en_paso(modelo, P: dict, ultimo: int, mira: str) -> tuple[float, float] | None:
+    """Lo mismo en la pose del paso `ultimo`, en un nudo sin plantilla. None si ese paso no tiene el segmento."""
+    spec = modelo.spec
     from .spec import _ref
     nombre, sel = _ref(mira, MontajeError)
     partes = _partes_del_trazado(spec.slug, ultimo)
@@ -1051,6 +1190,7 @@ def montar(modelo, tramos, formato: str, voces: dict, partes=None, errores=None,
         c.camara = cam
     camaras_de["pasos"] = camaras
     poner(pp, lista)
+    tarjetas.extend(_numeros(modelo, P, lista, pp["a"], fps, (W, H), dichos))
 
     az_base = K.angulos(camaras[0])[2]
     fov = camaras[0]["fov"]
@@ -2212,6 +2352,7 @@ def montar_reel(modelo, tramos, formato: str, voces: dict, errores=None, practic
         c.camara = cam
     camaras_de["pasos"] = camaras
     poner(pp, lista)
+    tarjetas.extend(_numeros(modelo, P, lista, pp["a"], fps, (W, H), dichos))
     az_base = K.angulos(camaras[0])[2]
     fov = camaras[0]["fov"]
 

@@ -6,7 +6,7 @@
    Edge una vez por cada cuadro del video, sobre fondo transparente.
 
    Cada tarjeta es {tipo, desde, hasta, ...}: «nombre», «materiales», «paso», «capitulo»,
-   «revisa» (la ✓ junto a lo que se revisa), «error» (la ✗ o, con si: true, la ✓ del correcto),
+   «revisa» (la ✓ junto a lo que se revisa), «vuelta» (el número encima de una vuelta), «error» (la ✗ o, con si: true, la ✓ del correcto),
    «seguridad», «cierre» y «subtitulos» (el reel, palabra por palabra). Entran con un rebote suave
    (un resorte con un 5 % de sobrepaso) y salen rápido. El fondo de las tarjetas de capítulo es
    ruido simplex de lygia (generative/snoise.glsl, MIT), en WebGL.
@@ -285,6 +285,23 @@ void main() {
       const e = resorte(m.a - 0.3, 2.0, 0.7);
       et.style.opacity = fuera((m.a - 0.3) / 0.2).toFixed(3);
       et.style.transform = `translateX(${(-24 * (1 - e)).toFixed(2)}px) scale(${(0.9 + 0.1 * e).toFixed(4)})`;
+    },
+  };
+
+  // El número de una vuelta (la eslinga de andamio, 2 dic): un círculo junto a su vuelta, que la sigue (d.ruta, como la
+  // ✓). El punto es su centro; montaje.py lo elige donde no tapa la cuerda.
+  const RADIO_NUMERO = 34;
+  TIPOS.vuelta = {
+    crear: (d) => nodo(`<div class="t t-vuelta"><span>${esc(d.numero)}</span></div>`),
+    pintar(el, d, t) {
+      const m = momento(t, d.desde, d.hasta);
+      if (!m) { el.style.opacity = 0; el.style.visibility = "hidden"; return; }
+      const [, x, y] = d.ruta && d.ruta.length ? enRuta(d.ruta, t) : [t, d.x, d.y];
+      el.style.left = `${(x - RADIO_NUMERO).toFixed(1)}px`;
+      el.style.top = `${(y - RADIO_NUMERO).toFixed(1)}px`;
+      el.style.visibility = "visible";
+      el.style.opacity = (fuera(m.a / 0.16) * (1 - m.s)).toFixed(3);
+      el.style.transform = `scale(${(0.6 + 0.4 * m.e).toFixed(4)})`;
     },
   };
 

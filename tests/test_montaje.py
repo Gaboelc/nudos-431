@@ -844,3 +844,144 @@ def test_la_clausula_despues_de_una_coma():
     ps = L.palabras
     assert MO._clausula(L, 1) == ps[5].inicio and MO._clausula(L, 2) == ps[12].inicio
     assert MO._clausula(L, 3) == ps[0].inicio
+
+
+# --------------------------------------------------------------------------
+# Los números de las vueltas de la eslinga (Gabriel, 2 dic)
+# --------------------------------------------------------------------------
+def _tres_pasadas(corre: float = 0.0):
+    """Tres vueltas a una tabla de 12 de ancho (y de -6 a 6) y 4 de alto, a lo largo de y, como las de la eslinga: en x = -11
+    (corrida `corre`), -8 y -5. Cada una sube, pasa por arriba (z = 4,5) y baja. El firme llega por delante a la 1 y el chicote sale por detrás de
+    la 3, justo donde iría su número si no mirara la cuerda. Da la cuerda y, de cada vuelta, sus nodos de arriba."""
+    pts, arriba = [np.column_stack([np.full(40, -11.0 + corre), np.linspace(-26.0, -6.6, 40), np.full(40, 0.5)])], {}
+    for k, x in enumerate((-11.0 + corre, -8.0, -5.0), 1):
+        sube = np.column_stack([np.full(20, x), np.full(20, -6.5), np.linspace(0.5, 4.5, 20)])
+        top = np.column_stack([np.full(60, x), np.linspace(-6.0, 6.0, 60), np.full(60, 4.5)])
+        baja = np.column_stack([np.full(20, x), np.full(20, 6.5), np.linspace(4.5, 0.5, 20)])
+        i0 = sum(len(q) for q in pts) + 20
+        pts += [sube, top, baja]
+        arriba[str(k)] = (i0, i0 + 59)
+    pts.append(np.column_stack([np.full(40, -5.0), np.linspace(6.6, 26.0, 40), np.linspace(0.6, 6.0, 40)]))
+    return np.vstack(pts), arriba
+
+
+def _dicho_con(clave, t, palabras):
+    from types import SimpleNamespace
+    voz = SimpleNamespace(palabras=[SimpleNamespace(texto=w, inicio=0.2 * i, fin=0.2 * i + 0.18) for i, w in enumerate(palabras)], segundos=0.2 * len(palabras))
+    return MO.Dicho(t, clave, "pasos", voz)
+
+
+def _numeros_de_prueba(monkeypatch, palabras, slug="eslinga-de-andamio", lejos=False, corre_tramo=0):
+    """Los números de las tres vueltas: con la cámara cerca, como el paso a paso, o `lejos`, con la cuerda entera. Con
+    `corre_tramo`, en el paso 2 el tramo de la 1 son esos nodos más allá (como de vuelta-1 a vuelta-1b)."""
+    from types import SimpleNamespace
+
+    from nudos import video as V
+    h = 0.1
+    X0, arriba = _tres_pasadas()
+    k_de = {"vuelta-1": "1", "vuelta-1b": "1", "arriba-2": "2", "seno-mesa": "2", "anillo": "2", "vuelta-3": "3", "vuelta-3d": "3"}
+    monkeypatch.setattr(MO, "_region_en_paso", lambda modelo, P, n, nombre: tuple(
+        (x + (corre_tramo if nombre == "vuelta-1b" else 0)) * h for x in arriba[k_de[nombre]]))
+    cam = V.toma(X0 if lejos else np.vstack([X0[i0:i1 + 1] for i0, i1 in arriba.values()]), 0.75, 0.35, 16 / 9)
+    lista = []
+    for j in range(150):
+        # El paso 1, quieto; el 2 corre la vuelta 1 hacia la 2 (de 0 a 1,5) y se queda; el 3, quieto.
+        n = 1 if j < 40 else 2 if j < 100 else 3
+        corre = 0.0 if j < 50 else min(1.5, 1.5 * (j - 50) / 30)
+        lista.append(V.Cuadro(_tres_pasadas(corre)[0], n, "pasar", None, camara=cam))
+    modelo = SimpleNamespace(spec=SimpleNamespace(slug=slug), pasos=[SimpleNamespace(h=h)])
+    a, fps = 300, 30
+    dichos = [_dicho_con("paso-1", a / fps + 0.2, palabras)]
+    return MO._numeros(modelo, {}, lista, a, fps, (1920, 1080), dichos), lista, a, fps
+
+
+def test_los_numeros_salen_cuando_la_voz_los_nombra_y_siguen_hasta_el_final():
+    """«...pase tres veces por arriba: la uno, la dos y la tres»: el «tres» de antes no cuenta."""
+    import pytest as _pt
+    mp = _pt.MonkeyPatch()
+    try:
+        palabras = ["Da", "vueltas", "hasta", "que", "pase", "tres", "veces", "por", "arriba:", "la", "uno,", "la", "dos", "y", "la", "tres,"]
+        t, lista, a, fps = _numeros_de_prueba(mp, palabras)
+    finally:
+        mp.undo()
+    assert [d["numero"] for d in t] == ["1", "2", "3"] and all(d["tipo"] == "vuelta" for d in t)
+    voz = a / fps + 0.2
+    assert [d["desde"] for d in t] == [round(voz + 0.2 * i, 3) for i in (10, 12, 15)]
+    fin = (a + len(lista) - 1) / fps
+    assert all(d["hasta"] == pytest.approx(fin, abs=1e-3) and d["ruta"][-1][0] == pytest.approx(fin, abs=1e-3) for d in t)
+    # Cada uno empieza un poco antes de salir (para el promedio) y no antes.
+    assert all(d["ruta"][0][0] >= d["desde"] - MO.SUAVE_NUMERO - 1e-6 for d in t)
+
+
+def test_sin_la_voz_salen_uno_tras_otro_al_empezar_el_paso_a_paso(monkeypatch):
+    """En el reel, la voz del paso es su título: «Da dos vueltas y media». Ese «dos» no es la vuelta 2."""
+    t, lista, a, fps = _numeros_de_prueba(monkeypatch, ["Da", "dos", "vueltas", "y", "media."])
+    assert [d["desde"] for d in t] == [round(a / fps + MO.NUMERO_TRAS + 0.3 * i, 3) for i in range(3)]
+
+
+def test_solo_la_eslinga_de_andamio_lleva_numeros(monkeypatch):
+    from nudos.spec import cargar
+    assert set(MO.NUMEROS) == {"eslinga-de-andamio"}
+    assert _numeros_de_prueba(monkeypatch, ["la", "uno"], slug="as-de-guia")[0] == []
+    # Los segmentos de cada paso existen en la eslinga: si alguno cambia de nombre, se nota.
+    spec = cargar("eslinga-de-andamio")
+    for n, m in MO.NUMEROS["eslinga-de-andamio"].items():
+        assert set(m.values()) <= {u for u, _ in MO._partes_del_trazado(spec.slug, n)}, (n, m)
+
+
+@pytest.mark.parametrize("lejos", [False, True])
+def test_los_numeros_no_tapan_la_cuerda_ni_se_tapan_entre_ellos_y_siguen_a_su_vuelta(monkeypatch, lejos):
+    """De cerca, cada uno, junto a su vuelta; de lejos, donde las vueltas quedan casi a un círculo de distancia, al menos sin tapar
+    la cuerda ni a los otros."""
+    t, lista, a, fps = _numeros_de_prueba(monkeypatch, ["la", "uno", "la", "dos", "la", "tres"], lejos=lejos)
+    por_t = {d["numero"]: {round(r[0], 4): (r[1], r[2]) for r in d["ruta"]} for d in t}
+    vistos = 0
+    for j, c in enumerate(lista):
+        tau = round((a + j) / fps, 4)
+        centros = {k: np.array(v[tau]) for k, v in por_t.items() if tau in v and tau >= next(d["desde"] for d in t if d["numero"] == k)}
+        if len(centros) < 3:
+            continue
+        vistos += 1
+        uv, px = MO._en_el_cuadro(c.camara, np.asarray(c.X, float), (1920, 1080))
+        _, arriba = _tres_pasadas(0.0)
+        for k, p in centros.items():
+            # Ni encima de la cuerda (con su grosor) …
+            assert (np.linalg.norm(uv - p, axis=1) - 0.5 * px).min() > MO.RADIO_NUMERO - 1.0, (j, k)
+            # … y más cerca de su vuelta que de las otras.
+            d = {q: np.linalg.norm(uv[i0:i1 + 1] - p, axis=1).min() for q, (i0, i1) in arriba.items()}
+            assert lejos or min(d, key=d.get) == k, (j, k, d)
+        for k1 in centros:
+            for k2 in centros:
+                if k1 < k2:
+                    assert np.linalg.norm(centros[k1] - centros[k2]) >= 2 * MO.RADIO_NUMERO - 1.0, (j, k1, k2)
+    assert vistos > 60
+    if lejos:
+        return
+    # El 1 sigue a su vuelta, que el paso 2 corre: se mueve en el cuadro; el 3, cuya vuelta no se mueve, casi no.
+    r1, r3 = (np.array([[x, y] for _, x, y in d["ruta"]]) for d in (t[0], t[2]))
+    assert np.ptp(r1[:, 0]) > 10 and np.ptp(r3[:, 0]) < np.ptp(r1[:, 0]) / 2
+
+
+def test_entre_un_paso_y_otro_el_numero_pasa_de_un_tramo_al_otro_con_el_movimiento(monkeypatch):
+    """De vuelta-1 a vuelta-1b el tramo de la 1 cambia: el número no salta al empezar el paso, se corre mientras la cuerda se mueve."""
+    t, lista, a, fps = _numeros_de_prueba(monkeypatch, ["la", "uno", "la", "dos", "la", "tres"], corre_tramo=-20)
+    r1 = np.array([[x, y] for _, x, y in t[0]["ruta"]])
+    pasos = np.linalg.norm(np.diff(r1, axis=0), axis=1)
+    assert np.linalg.norm(r1[-1] - r1[0]) > 30 and pasos.max() < np.linalg.norm(r1[-1] - r1[0]) / 15
+
+
+
+def test_el_video_y_el_reel_ponen_los_numeros_y_la_tarjeta_los_dibuja():
+    import inspect
+    import re
+
+    from nudos import RAIZ
+    assert inspect.getsource(MO.montar).count("_numeros(") == 1 and inspect.getsource(MO.montar_reel).count("_numeros(") == 1
+    js = (RAIZ / "render/tarjetas/tarjetas.js").read_text(encoding="utf-8")
+    css = (RAIZ / "render/tarjetas/tarjetas.css").read_text(encoding="utf-8")
+    assert "TIPOS.vuelta = {" in js and ".t-vuelta {" in css
+    # La ruta da el centro del círculo.
+    assert "el.style.left = `${(x - RADIO_NUMERO).toFixed(1)}px`;" in js and "el.style.top = `${(y - RADIO_NUMERO).toFixed(1)}px`;" in js
+    # El mismo radio en los dos lados: montaje.py elige el lugar del círculo y tarjetas.js lo dibuja.
+    assert float(re.search(r"const RADIO_NUMERO = ([\d.]+);", js).group(1)) == MO.RADIO_NUMERO
+    assert re.search(r"\.t-vuelta \{ width: (\d+)px; height: (\d+)px;", css).groups() == (str(int(2 * MO.RADIO_NUMERO)),) * 2
