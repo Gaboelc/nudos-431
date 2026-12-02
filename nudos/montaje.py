@@ -141,6 +141,11 @@ AREA_CIERRE_CRUZ = (0.08, 0.505, 0.92, 0.622)  # con los palos cruzados, uno vie
 AREA_APERTURA_AMARRE = (0.05, 0.30, 0.95, 0.64)   # en el reel: su nombre va en dos renglones y llega al 28,6 % del alto
 SOL_AMARRE = math.radians(37)   # lo que se aparta el sol de la cámara en la seguridad y el cierre de un amarre: casi de frente
 GIRO_CIERRE = 0.1       # rad que gira la cámara alrededor del nudo en el cierre
+# Dos tomas del cierre a menos de esto de la misma distancia empatan, y gana la que tiene el sol más de frente (Gabriel, 2
+# dic: «Sí, arréglalo»). En el as de guía, las de punta, a 90° de cada lado, quedaban a 84,1 y 84,2, y una diferencia de
+# 0,01° en el paso a paso hacía que el 4K eligiera la del otro lado que la previa. En la eslinga empataban igual, y desde
+# el lado del sol la tabla tapaba el nudo: esas no sirven, como en el reel (`_tabla_delante`).
+EMPATE_TOMA = 0.005
 TASA_CIERRE = 0.04      # por segundo, en el logaritmo de la distancia: el alejamiento del cierre
 TASA_FINAL = 0.03       # y el de la pantalla final, quieta, hecho en la composición
 # El final del video (Gabriel, 2 dic: «me gusta como está centrada la tabla y el nudo del as de guía, pero del amarre
@@ -410,16 +415,23 @@ def _voltear(X: np.ndarray, centro: np.ndarray, u: float, alto: float) -> np.nda
     return out
 
 
-def _toma_mas_cerca(toma_en, az0: float, pasos: int = 4, sol: float | None = None, sirve=None) -> dict:
+def _toma_mas_cerca(toma_en, az0: float, pasos: int = 4, sol: float | None = None, sirve=None,
+                    luz: float | None = None) -> dict:
     """De las tomas cada 22,5° alrededor de az0 (hasta 90° a cada lado), la más cercana: la que ve
     el nudo más grande en su área. En la franja baja del cierre, visto de punta, el nudo se veía
     diminuto (28 nov). Con `sol` (su azimut), de las de toda la vuelta que lo tienen casi de frente (a SOL_AMARRE, con
-    media toma de más): a 90° de cada lado no siempre hay una. Con `sirve`, de las que sirven, si hay."""
+    media toma de más): a 90° de cada lado no siempre hay una. Con `sirve`, de las que sirven, si hay. Con `luz` (el
+    azimut del sol), de las que empatan (EMPATE_TOMA), la que lo tiene más de frente."""
     azs = [az0 + k * math.pi / 8 for k in (range(-pasos, pasos + 1) if sol is None else range(16))]
     if sol is not None:
         azs = [az for az in azs if abs(math.remainder(sol - az, 2 * math.pi)) < SOL_AMARRE + math.pi / 16]
-    todas = [toma_en(az) for az in azs]
-    return min([c for c in todas if sirve is None or sirve(c)] or todas, key=lambda c: K.angulos(c)[0])
+    todas = [(az, toma_en(az)) for az in azs]
+    validas = [t for t in todas if sirve is None or sirve(t[1])] or todas
+    if luz is None:
+        return min(validas, key=lambda t: K.angulos(t[1])[0])[1]
+    cerca = min(K.angulos(c)[0] for _, c in validas)
+    empatan = [t for t in validas if K.angulos(t[1])[0] <= cerca * (1 + EMPATE_TOMA)]
+    return min(empatan, key=lambda t: abs(math.remainder(luz - t[0], 2 * math.pi)))[1]
 
 
 def _amarre(spec) -> bool:
@@ -429,10 +441,15 @@ def _amarre(spec) -> bool:
 
 def _sol(spec, az_apertura: float) -> float | None:
     """El azimut del sol del campamento en el video, si hay que mirar el nudo del lado del sol: en los amarres, que
-    son altos y a contraluz se veían casi negros (Gabriel, 30 nov: «B, casi de frente»). El sol va atrás a la izquierda de la primera
-    cámara de la apertura (`aspecto.SOL_CAMPAMENTO`), que mira desde `az_apertura`."""
+    son altos y a contraluz se veían casi negros (Gabriel, 30 nov: «B, casi de frente»)."""
+    return _sol_campamento(az_apertura) if _amarre(spec) else None
+
+
+def _sol_campamento(az_apertura: float) -> float:
+    """El azimut del sol del campamento en el video: atrás a la izquierda de la primera cámara de la apertura
+    (`aspecto.SOL_CAMPAMENTO`), que mira desde `az_apertura`."""
     from .aspecto import SOL_CAMPAMENTO
-    return az_apertura + math.radians(SOL_CAMPAMENTO) if _amarre(spec) else None
+    return az_apertura + math.radians(SOL_CAMPAMENTO)
 
 
 # La tarjeta «Correcto» de un error que no está en un solo paso, por su variante: el título de su paso no dice qué
@@ -1232,7 +1249,9 @@ def montar(modelo, tramos, formato: str, voces: dict, partes=None, errores=None,
             # El nudo, abajo y quieto en su lugar del cuadro: la cámara gira alrededor de él y
             # retrocede por la recta que la une con él (antes, el nombre lo tapaba, 28 nov).
             c0 = _toma_mas_cerca(lambda az_: toma_nudo(X_f, POLAR_APERTURA - 0.08, az_, AREA_CIERRE, 6.0, nudo_f),
-                                 az_base + GIRO_APERTURA, sol=_sol(spec, az_base - GIRO_APERTURA / 2))
+                                 az_base + GIRO_APERTURA, sol=_sol(spec, az_base - GIRO_APERTURA / 2),
+                                 sirve=lambda c: not _tabla_delante(spec, c, nudo_f),
+                                 luz=_sol_campamento(az_base - GIRO_APERTURA / 2))
             b, dd, po, az = _componentes(c0)
             metas = K.Metas(np.tile(b, (n, 1)), np.full(n, dd), np.full(n, po), np.full(n, az), fov, asp)
             K.girar_alrededor(metas, centro_f, GIRO_CIERRE)
