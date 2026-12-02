@@ -341,7 +341,8 @@ def pose_error_guardada(modelo) -> tuple[np.ndarray, list | None] | None:
         _, E = pose_error(modelo)
     except TrazadoError:
         return None
-    puntos, resaltado = np.asarray(E.puntos), None if E.resaltado is None else list(E.resaltado)
+    r = getattr(E, "resaltado", None)       # una pose de mentira, en las pruebas, puede no traerlo
+    puntos, resaltado = np.asarray(E.puntos), None if r is None else list(r)
     if h is not None:
         ruta.parent.mkdir(parents=True, exist_ok=True)
         tmp = ruta.with_name("pose-error.tmp.npz")
