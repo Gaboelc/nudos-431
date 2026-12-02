@@ -11,6 +11,7 @@ udos\previasjustes-eevee`.
 3. Los núcleos rápidos: si se programa (`claude/nucleos-medidos`). Recomendación: no, con la máquina sola no gana nada.
 4. La comparación del viento, si termina.
 5. La 33: las tarjetas del nudo siguiente no se adelantan, porque piden las voces, que se revisan cada vez con Qwen3-ASR. Ya se dibujan mientras Blender empieza. Adelantarlas pide guardar esa revisión. Recomendación: dejarlo así.
+6. La 30 (armar la malla más rápido) cambia la clave de todos los cuadros del video, aunque la imagen sale igual. Si entra después del 4K de los pilotos, volver a correr un piloto lo dibuja entero otra vez. Recomendación: que entre antes del 4K, junto con las escenas, que ya cambian claves. Aprobaste la 29 a la 33 «después de los pilotos en 4K» (1 dic): esto adelanta solo la 30.
 
 ## Cuando estén
 
