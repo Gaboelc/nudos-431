@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 2 dic de 2026, 3:29. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 2 dic de 2026, 3:31. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Las escenas más reales, las cuatro correcciones del amarre, la luz C de la eslinga, y Vulkan con los cinco ajustes (la 28) y la 30 ya están en `main`. Antes del 4K faltan la previa de «En la práctica» de los tres con todo lo nuevo y las mejoras 20 y 21 a ciegas.
 
@@ -52,7 +52,7 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 
 | Paso | Estado | Quién | Falta |
 |---|---|---|---|
-| Las escenas del campamento, en `main` | hecho | Los números ABOK | Entregó la tabla (`tasks/t/abok.md`, 849d357 en `claude/dreamy-sutherland-d5725d`), sin tocar las fichas | Quieta | local_ec0620e3-cd93-442a-b5b5-0ba953bdece8 |
+| Las escenas del campamento, en `main` | hecho | Los números ABOK | Aplica los ocho cambios claros, solo la línea `abok:` («Sí, aplícalos») | En marcha | local_ec0620e3-cd93-442a-b5b5-0ba953bdece8 |
 | Pruebas de librerías | Investiga el audio: mide las previas y busca librerías y técnicas (2 dic) | En marcha | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
 | Las cuatro del amarre y la luz C, en `main` | hecho | «Más presencia» | 0 |
 | Las mediciones: motor, Blender, núcleos y viento | hecho | T8, «más presencia», T21e, viento | 0 |
@@ -68,7 +68,7 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 | La previa de los tres, con todo lo nuevo: hecha (23:12 a 2:30) y vista por Gabriel | hecho | Gestora | 0 |
 | Antes del 4K: el cierre centrado del amarre y la eslinga, y los números de las vueltas de la eslinga | ahora | «Más presencia» | 2 |
 | El audio: medir cómo suena y buscar cómo mejorarlo | ahora | Pruebas de librerías | 3 |
-| Los números ABOK, revisados (849d357): 22 coinciden; 8 cambios claros y 6 dudas, para Gabriel | ahora | Gabriel | 0 |
+| Los números ABOK: los ocho cambios claros, aprobados, se aplican; faltan las seis dudas | ahora | «ABOK» y Gabriel | 0,5 |
 | Los tres pilotos en 4K | sigue | De noche, sola | 15 |
 | El motor en dos grupos, y T8 a `main` | después | T8 | 4 |
 | Las previas y la cola (29, 31, 32 y 33) | después | T21e y T8 | 1,5 |
