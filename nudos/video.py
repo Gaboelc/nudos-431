@@ -238,20 +238,14 @@ def errores(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = Fa
     USOS_DEL_MOTOR): el video deja su hueco. Atarlo toma unos 20 min en el as de guía; con
     `solo_guardado`, None si no está guardado (lo que mide `calidad` sin atar)."""
     from . import fallas as con_cuerpos
-    from .animar import (animar_error, falla, pasos_con_error, pose_error, poses_atado, poses_con_error,
-                         terminar_con_error)
-    from .libre import TrazadoError
+    from .animar import animar_error, falla, pasos_con_error, terminar_con_error
     spec = modelo.spec
     if spec.error is None or spec.error.uso not in USOS_DEL_MOTOR:
         return None
-    try:
-        _, E = pose_error(modelo)
-    except TrazadoError:
+    hr = huella_errores(modelo)
+    if hr is None:
         return None
-    P = poses_atado(modelo)
-    huella = _huella(*[p.puntos for p in P], E.puntos, str(spec.error), codigo_atar())
-    if spec.error.uso in con_cuerpos.USOS:
-        huella = _huella(huella, _codigo(*CODIGO_FALLAS))
+    huella, resaltado = hr
     dest = carpeta_cuadros(spec.slug)
     ruta_npz, ruta_json = dest / "errores.npz", dest / "errores.json"
     piezas = ("error", "terminar", "mal", "bien")
@@ -296,13 +290,64 @@ def errores(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = Fa
     medidas = {"mal": mal.medidas, "bien": bien.medidas, "segundos": round(time.time() - t, 1)}
     info = {"huella": huella, "cuadros": {n: len(X[n]) for n in X}, "visible": visible,
             "movimientos": {n: sorted(cs) for n, cs in mov.items()},
-            "resaltado": None if E.resaltado is None else list(E.resaltado),
+            "resaltado": resaltado,
             "utileria": list(bien.utileria), "solido": None if bien.solido is None else bien.solido.datos(),
             "medidas": medidas}
     ruta_json.write_text(json.dumps(info, indent=1, ensure_ascii=False, default=str), encoding="utf-8")
     aviso(f"  {spec.slug}: el error atado en {medidas['segundos'] / 60:.0f} min "
           f"(bien: {bien.medidas.get('termina')}; mal: {mal.medidas.get('termina')})")
     return errores(modelo, aviso=aviso)
+
+
+def huella_errores(modelo) -> tuple[str, list | None] | None:
+    """La huella del error atado de `errores` y el resaltado de su pose: la de las poses, la del error (`pose_error`), su
+    texto y el código del atado. None si el error no se puede trazar."""
+    from . import fallas as con_cuerpos
+    from .animar import poses_atado
+    pe = pose_error_guardada(modelo)
+    if pe is None:
+        return None
+    puntos, resaltado = pe
+    spec = modelo.spec
+    huella = _huella(*[p.puntos for p in poses_atado(modelo)], puntos, str(spec.error), codigo_atar())
+    if spec.error.uso in con_cuerpos.USOS:
+        huella = _huella(huella, _codigo(*CODIGO_FALLAS))
+    return huella, resaltado
+
+
+def pose_error_guardada(modelo) -> tuple[np.ndarray, list | None] | None:
+    """Los puntos y el resaltado de la pose del error (`animar.pose_error`), que van en la huella de `errores`. En una
+    plantilla los arma el motor con la variante (4 min en el amarre), y antes se armaban en cada orden aunque el error ya
+    estuviera atado (la mejora 32, 1 dic). Se guardan junto al error, con la huella de lo que los arma: la clave del
+    modelo (`cache.clave`: la especificación, el código de construir, las versiones y las variables) y el código del
+    atado. Dan los mismos bytes que `pose_error`, así que la huella del error no cambia. Con NUDOS_SIN_CACHE, o si la
+    especificación no tiene clave, se arman cada vez. None si el error no se puede trazar."""
+    import zipfile
+
+    from .animar import pose_error
+    from .libre import TrazadoError
+    spec = modelo.spec
+    k = cache.clave(spec)
+    h = None if k is None else _huella("pose-error", k, codigo_atar())
+    ruta = carpeta_cuadros(spec.slug) / "pose-error.npz"
+    if h is not None and ruta.exists():
+        try:
+            with np.load(ruta) as z:
+                if str(z["huella"]) == h:
+                    return z["puntos"], json.loads(str(z["resaltado"]))
+        except (OSError, ValueError, KeyError, EOFError, zipfile.BadZipFile):
+            pass                 # dañado o a medias: se arma otra vez
+    try:
+        _, E = pose_error(modelo)
+    except TrazadoError:
+        return None
+    puntos, resaltado = np.asarray(E.puntos), None if E.resaltado is None else list(E.resaltado)
+    if h is not None:
+        ruta.parent.mkdir(parents=True, exist_ok=True)
+        tmp = ruta.with_name("pose-error.tmp.npz")
+        np.savez(tmp, huella=np.array(h), puntos=puntos, resaltado=np.array(json.dumps(resaltado, default=str)))
+        os.replace(tmp, ruta)
+    return puntos, resaltado
 
 
 # --------------------------------------------------------------------------
@@ -1054,11 +1099,12 @@ def punta_suave(X, h: float, largo: float = PUNTA[0], umbral: float = PUNTA[1]) 
 
 
 def _preparar_malla(X, tramos, ruta: str, h: float, velocidad=None, estilo: str = "real", s=None,
-                    cuerpos: dict | None = None) -> None:
+                    cuerpos: dict | None = None, trenza: tuple[int, int] | None = None) -> None:
     """La malla de la cuerda de un cuadro, con la trenza en la geometría (T20b) y la velocidad de
     cada vértice, en un npz que Blender espera: se escribe con otro nombre y se renombra, para
     que Blender nunca lea uno a medias. `s` es el σ de cada punto (por omisión, j·h). Con `cuerpos`, los
-    sólidos que se mueven van donde están en el cuadro."""
+    sólidos que se mueven van donde están en el cuadro. `trenza`: los anillos por tramo y los lados de cada anillo (por
+    omisión, los de siempre: `armado.TRENZA` los baja en las previas)."""
     from . import blender
     from .cuerpos_video import solidos_movidos
     from .trenza import ESTILOS
@@ -1069,7 +1115,8 @@ def _preparar_malla(X, tramos, ruta: str, h: float, velocidad=None, estilo: str 
     s = np.arange(len(X)) * h if s is None else np.asarray(s, float)
     m = blender.malla_trenza(X, tramos=tramos, mosaico=ESTILOS[estilo].mosaico, otras=[(X, s, 0.5, True)],
                              solidos=_SOLIDOS if _SOLIDOS is None else solidos_movidos(_SOLIDOS, _CUERPOS, cuerpos),
-                             velocidad=velocidad, s=s)
+                             velocidad=velocidad, s=s,
+                             **({} if trenza is None else {"sub": trenza[0], "lados": trenza[1]}))
     tmp = ruta + ".tmp.npz"
     blender.guardar_trenza(m, tmp)
     os.replace(tmp, ruta)
