@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 2 dic de 2026, 2:38. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 2 dic de 2026, 2:52. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Las escenas más reales, las cuatro correcciones del amarre, la luz C de la eslinga, y Vulkan con los cinco ajustes (la 28) y la 30 ya están en `main`. Antes del 4K faltan la previa de «En la práctica» de los tres con todo lo nuevo y las mejoras 20 y 21 a ciegas.
 
@@ -52,7 +52,7 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 
 | Paso | Estado | Quién | Falta |
 |---|---|---|---|
-| Las escenas del campamento, en `main` | hecho | Pruebas de librerías | 0 |
+| Las escenas del campamento, en `main` | hecho | Pruebas de librerías | Investiga el audio: mide las previas y busca librerías y técnicas (2 dic) | En marcha | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
 | Las cuatro del amarre y la luz C, en `main` | hecho | «Más presencia» | 0 |
 | Las mediciones: motor, Blender, núcleos y viento | hecho | T8, «más presencia», T21e, viento | 0 |
 | La malla liviana (29): solo en la previa | hecho | Gabriel decidió | 0 |
@@ -64,7 +64,9 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 | Fase 6: las preguntas de Gabriel, contestadas | hecho | Gabriel | 0 |
 | Vulkan y la 30: la suite sola y a `main` | hecho | Gestora | 0 |
 | Las mejoras 20 y 21, a ciegas | sigue | Una sesión, y Gabriel mira | 1,5 |
-| La previa de los tres, con todo lo nuevo: hecha (23:12 a 2:30, sin fallas); falta que Gabriel la mire | ahora | Gabriel | 0 |
+| La previa de los tres, con todo lo nuevo: hecha (23:12 a 2:30) y vista por Gabriel | hecho | Gestora | 0 |
+| Antes del 4K: el cierre centrado del amarre y la eslinga, y los números de las vueltas de la eslinga | ahora | «Más presencia» | 2 |
+| El audio: medir cómo suena y buscar cómo mejorarlo | ahora | Pruebas de librerías | 3 |
 | Los tres pilotos en 4K | sigue | De noche, sola | 15 |
 | El motor en dos grupos, y T8 a `main` | después | T8 | 4 |
 | Las previas y la cola (29, 31, 32 y 33) | después | T21e y T8 | 1,5 |
@@ -80,7 +82,7 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 |---|---|---|---|
 | El motor: la repisa, el error de la eslinga y los cuerpos | `tasks/t/t21e.md` | En `main`, con la mesa y la repisa atadas. La previa, aprobada (1 dic) | El 4K |
 | El amarre flojo, y los ahorcados uno encima del otro | `tasks/t/amarre-flojo.md` | En `main`, con las cuatro correcciones y la luz C (cc79b5a). La previa, aprobada | El 4K |
-| «En la práctica» con más presencia | `tasks/t/practica.md` | En `main`, con Vulkan y los cinco ajustes (864a8c5). La previa de los tres, aprobada (1 dic) | La previa con todo lo nuevo y el 4K |
+| «En la práctica» con más presencia | Centra el cierre del amarre y la eslinga, y numera las vueltas de la eslinga (2 dic) | En marcha | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
 | Las escenas del campamento, más reales | `tasks/t/escenas.md` | En `main` (96b06c3), con la corteza de sauce, el óvalo y las previas a 64. La memoria del 4K, medida: con x264 a 8 hilos quedan unos 7 GB | La previa de los tres y el 4K |
 | Más rápido, el motor y el render | `tasks/t/velocidad.md` | Todo decidido (1 dic). La 28 (Vulkan y cinco ajustes) y la 30, antes del 4K; el motor (15, 16, 24 a 27), en dos grupos después; la 29, solo en la previa; 31 y 33, «como están»; los núcleos rápidos, no. La 28 y la 30, en `main` (864a8c5) | La 20 y la 21 a ciegas; el motor, después del 4K |
 | El video completo: los errores con sus cuerpos | `tasks/t/t22b.md` (punto 2) | En `main`. La previa, aprobada (1 dic) | El 4K |
@@ -93,7 +95,7 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 
 ## Las sesiones vivas
 
-Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la vez; la suite, el 4K y la que use las dos cosas van solas (`docs/decisiones.md`). **La cola:** la previa de los tres terminó a las 2:30 (3 h 18 min, sin fallas); la portada, dibujada. La fase 6, en `main` (4c7564b). La máquina, libre. El 4K, cuando Gabriel apruebe la previa y la 20 y la 21. Los programas de Gabriel van primero.
+Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la vez; la suite, el 4K y la que use las dos cosas van solas (`docs/decisiones.md`). **La cola:** la tarjeta, a ratos para las previas cortas de «Más presencia» (el cierre y los números); el procesador, para las medidas del audio. El 4K, cuando estén esas correcciones y la 20 y la 21.
 
 | Sesión | Qué hace | Tipo | Id |
 |---|---|---|---|
