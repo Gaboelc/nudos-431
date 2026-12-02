@@ -1,10 +1,10 @@
 # Dónde estamos
 
-Al 2 dic de 2026, 4:05. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 2 dic de 2026, 4:07. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. La previa de los tres con todo lo nuevo pasó (2 dic); antes del 4K faltan el cierre centrado del amarre y la eslinga, los números de las vueltas de la eslinga, y las mejoras 20 y 21 a ciegas. En paralelo: la portada del libro (la D2) y la investigación del audio.
 
-- **`main`:** 4c7564b y lo que sigue, solo notas (2 dic, 2:40): la fase 6 (T11, el material inicial; T12, los anexos; la cursiva de Literata; `python -m nudos libro`) sobre Vulkan y la 30 (864a8c5). La suite, sola: 1911 pasan en 5 min 28 s. La huella del atado, con el motor (`NUDOS_MOTOR=1`), sigue en 5b988b600b8b2c9c, y los atados guardados de los tres valen. Ponytail, prendido en lite de prueba (`.claude/settings.json`, c2387f6).
+- **`main`:** 4c7564b y lo que sigue, solo notas (2 dic, 2:40): la fase 6 (T11, el material inicial; T12, los anexos; la cursiva de Literata; `python -m nudos libro`) sobre Vulkan y la 30 (864a8c5). La suite, sola: 1911 pasan en 5 min 28 s. La huella del atado, con el motor (`NUDOS_MOTOR=1`), sigue en 5b988b600b8b2c9c, y los atados guardados de los tres valen. Ponytail, apagado otra vez en el proyecto (la prueba en lite del 2 dic terminó).
 - **El sitio:** publicado desde b42d621 (`gh-pages` bfcf3d3, 30 nov, 8:41), con los 36 nudos; las 36 direcciones responden. Solo cambió el visor (`recursos/escena.js`, el palo girado): el sitio no lleva el error ni los textos de la ficha, así que los cambios de las cinco fichas no se ven en línea. Esas fichas son PDF y salen al imprimir la edición.
 - **Las piezas:** el atado y los errores de los tres y el toldo con viento están en `D:\nudos\cuadros`; lo de antes quedó al lado con `-hasta-30nov`. La huella del atado, 5b988b600b8b2c9c (calculada en A: el 1 dic).
 - **Medido el 1 dic, con la máquina sola:** el motor con las seis mejoras ata 2,4 veces más rápido (T8, código de verdad); la 28, de 22 a 32 % menos en el estudio, sin diferencia a ciegas en 29 pares; los núcleos rápidos no ganan nada (no se programan); el viento: ninguna de las tres librerías vale la pena.
