@@ -70,3 +70,23 @@ El 4K del as de guía, 5,6 h sin el reel y sin las escenas nuevas: el estudio, 6
 - **Menos muestras en todo:** con 16 se ve ruido y las escenas pasan el límite del parpadeo. En el estudio, 24 se puede probar a ciegas dentro de la 28.
 - **Alquilar una tarjeta en internet:** cuesta plata y hay que subir los modelos y las texturas afuera (Megascans no se reparte).
 - **Numba, PyPardiso al atar o el motor en la tarjeta:** D11 sigue vigente; la comparación del viento dice si vale la pena mirarlo.
+
+## La 28, programada (1 dic, en `claude/eevee-rapido`)
+
+Gabriel: «Ninguno» (a ciegas, no vio diferencia en los 29 pares) y «Sí, prográmala» (1 dic).
+- **La combinación,** en `render/blender/aspecto.motor`: el trazado a la mitad, el denoise sin la parte bilateral, la GI a un cuarto, un rayo de sombra (también en `aspecto.AJUSTES_MOTOR`) y seis pasos. Las 32 muestras, como estaban.
+- **Vulkan,** con `video.orden_blender` (`--gpu-backend`): el estudio y la mesa al sol (`video.GPU_VIDEO`), «En la práctica» (`armado.GPU_PRACTICA`) y los videos de los pasos solos (`video.dibujar`). Las fichas (Cycles, `blender.renderizar`) se abren como siempre. La GPU va en la base de la huella de cada cuadro.
+- **La huella:** cambian todos los cuadros del video (el código de `render/blender/aspecto.py` y la GPU). La del atado sigue en `5b988b600b8b2c9c`: nada de lo que cambia está en su cierre.
+- **La memoria, con Vulkan** (`D:\nudos\velocidad\eevee\rapido`, `guiones/rapido.py`). Es la de Blender, sin el escritorio:
+
+| | OpenGL | Vulkan | Con el escritorio, Vulkan |
+|---|---|---|---|
+| «En la práctica», el árbol, 4K | 6,2 GB | 9,6 a 10,0 | 10,6 a 11,2 de 12 |
+| «En la práctica», la pata, 4K | 5,8 | 8,9 a 9,2 | 10,0 a 10,4 |
+| La previa del estudio (as de guía, paso 4) | 1,4 | 2,8 | |
+| El estudio y la mesa al sol, 4K, un cuadro | 2,8 a 2,9 | 2,9 a 3,3 | |
+
+  No pasa de 10,5 GB, así que «En la práctica» va con Vulkan, pero queda poco margen. `armado.MEMORIA` pasa de 3 000 a 5 000 MB: un Blender de la previa con Vulkan, 2 814, más lo que pesa de más la escena más pesada.
+- **La velocidad en «En la práctica»,** que no se había medido: el árbol, de 1,41 a 1,16 s por cuadro con Vulkan (los dos con la combinación); la pata, de 1,59 a 1,48. La primera vez la pata salió despareja (de 1,5 a 2,3 s) mientras Vulkan compilaba sus shaders; la segunda, pareja.
+- **La imagen,** un cuadro de cada toma antes (main, a058349, OpenGL) y después, en `D:\nudos\previas\eevee-rapido\hoja-antes-despues.jpg`. En el estudio y la mesa al sol, el después es el de la prueba que vio Gabriel: contra la combinación con Vulkan de la medida, media de 0,001 a 0,003 y percentil 99,9 de 0 a 1, que es el ruido. **«En la práctica» no estuvo en la prueba a ciegas:** el árbol cambia poco (media 0,19, percentil 99,9 de 6, el mismo brillo), pero en la pata el pasto queda un nivel más oscuro (brillo de 64,5 a 63,5; media 1,5, percentil 99,9 de 20). Es la combinación (con OpenGL, 1,1) más Vulkan (0,7). A la vista casi no se nota; está en la hoja para que lo vea Gabriel.
+- **Las pruebas:** siete nuevas en `tests/test_armado.py`, y los 21 errores a propósito se notan. Pasan 390 más las nuevas, en ocho módulos, sin Blender. La suite entera, la gestora.
