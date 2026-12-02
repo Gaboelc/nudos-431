@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 2 dic de 2026, 4:15. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 2 dic de 2026, 4:16. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. La previa de los tres con todo lo nuevo pasó (2 dic); antes del 4K faltan el cierre centrado del amarre y la eslinga, los números de las vueltas de la eslinga, y las mejoras 20 y 21 a ciegas. En paralelo: la portada del libro (la D2) y la investigación del audio.
 
@@ -58,7 +58,8 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 | La previa de los tres, con todo lo nuevo (23:12 a 2:30), vista por Gabriel | hecho | Gestora | 0 |
 | Fase 6 a `main`: T11, T12 y la cursiva (4c7564b; 1911 pruebas, solas) | hecho | «Fase 6» y gestora | 0 |
 | Los números ABOK: todo decidido por Gabriel | hecho | «ABOK» y Gabriel | 0 |
-| El cierre centrado del amarre y la eslinga, y los números de las vueltas | ahora | «Más presencia» | 2 |
+| Los números de las vueltas de la eslinga: listos (`claude/cierre-y-vueltas`, c3354c5), para Gabriel | ahora | Gabriel | 0 |
+| El cierre centrado del amarre y la eslinga: tres opciones (A, B y C), para Gabriel | ahora | Gabriel | 0 |
 | La portada D2: la punta de la Tropa y tres variantes para integrar más la cuerda | ahora | «Fase 6» | 1 |
 | El audio: medir cómo suena y buscar cómo mejorarlo | ahora | Pruebas de librerías | 3 |
 | Las mejoras 20 y 21, a ciegas: los pares, con los cuadros de la previa | ahora | Pruebas de librerías, y Gabriel mira | 1,5 |
@@ -94,7 +95,7 @@ Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la v
 
 | Sesión | Qué hace | Tipo | Id |
 |---|---|---|---|
-| «En la práctica» con más presencia | Centra el cierre del amarre y la eslinga, y numera las vueltas de la eslinga (2 dic) | En marcha | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
+| «En la práctica» con más presencia | Entregó los números de la eslinga (c3354c5) y tres opciones para el cierre; espera a Gabriel | Quieta | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
 | Fase 6: librerías del libro, y después T11 y T12 | T11, T12 y la cursiva, en `main`; dibuja la portada D2 entera | En marcha | local_f2dbb069-2a1f-48ec-abef-f467b58bafaa |
 | Pruebas de librerías | Investiga el audio y prepara los pares de la 20 y la 21 | En marcha | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
 | Los números ABOK | Once cambios listos en `claude/dreamy-sutherland-d5725d` (774be1f); la eslinga, después del 4K | Quieta | local_ec0620e3-cd93-442a-b5b5-0ba953bdece8 |
