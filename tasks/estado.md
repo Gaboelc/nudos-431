@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 2 dic de 2026, 4:55. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 2 dic de 2026, 4:58. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. La previa de los tres pasó (2 dic); antes del 4K faltan el cierre C del amarre y la eslinga (los números de la eslinga, aprobados) y los dos cambios del audio. La 20 y la 21 no van. La portada del libro, lista; los números ABOK, en `main`.
 
@@ -66,7 +66,8 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 | El cierre, los números, el audio y la portada: la suite sola y a `main` | sigue | Gestora | 0,3 |
 | Las mejoras 20 y 21, a ciegas: Gabriel no vio diferencia en ninguno de los diez pares; no se aplican | hecho | Gabriel | 0 |
 | Los once números ABOK, en `main` (290caa5; 1911 pruebas, solas) | hecho | Gestora | 0 |
-| Los tres pilotos en 4K | sigue | De noche, sola | 15 |
+| El as de guía en 4K: puede ir ya (no lo cambian el cierre C ni el audio); lo corre Gabriel cuando quiera | sigue | Gabriel, sola | 5 |
+| El amarre y la eslinga en 4K, después del cierre C | sigue | De noche, sola | 10 |
 | La eslinga sin número ABOK | después | «ABOK» | 0,1 |
 | El motor en dos grupos, y T8 a `main` | después | T8 | 4 |
 | Las previas y la cola (29, 31, 32 y 33) | después | T21e y T8 | 1,5 |
