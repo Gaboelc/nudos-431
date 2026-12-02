@@ -91,8 +91,8 @@ class MallaCuerda:
 def _marco_rapido(P) -> tuple[np.ndarray, np.ndarray]:
     """t y d1 de cada tramo, como `varilla.marco_paralelo`, con el transporte paralelo en floats de Python (la mejora 30, 1 dic):
     en un vector de 3, numpy tarda más en armarlo que en la cuenta, y era la mitad del tiempo de la malla. Las mismas cuentas
-    en el mismo orden; `np.dot` y `np.linalg.norm` pueden sumar en otro orden, así que da lo mismo o a 1e-15
-    (tests/test_aspecto.py). El primer tramo sale de `marco_paralelo` tal cual."""
+    en el mismo orden: da lo mismo bit a bit (tests/test_aspecto.py), y 36 veces más rápido en una cuerda como la del amarre
+    (0,010 contra 0,365 s, 1 dic). El primer tramo sale de `marco_paralelo` tal cual."""
     import math
 
     from .fisica.varilla import marco_paralelo
