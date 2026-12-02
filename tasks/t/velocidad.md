@@ -90,3 +90,21 @@ Gabriel: «Ninguno» (a ciegas, no vio diferencia en los 29 pares) y «Sí, prog
 - **La velocidad en «En la práctica»,** que no se había medido: el árbol, de 1,41 a 1,16 s por cuadro con Vulkan (los dos con la combinación); la pata, de 1,59 a 1,48. La primera vez la pata salió despareja (de 1,5 a 2,3 s) mientras Vulkan compilaba sus shaders; la segunda, pareja.
 - **La imagen,** un cuadro de cada toma antes (main, a058349, OpenGL) y después, en `D:\nudos\previas\eevee-rapido\hoja-antes-despues.jpg`. En el estudio y la mesa al sol, el después es el de la prueba que vio Gabriel: contra la combinación con Vulkan de la medida, media de 0,001 a 0,003 y percentil 99,9 de 0 a 1, que es el ruido. **«En la práctica» no estuvo en la prueba a ciegas:** el árbol cambia poco (media 0,19, percentil 99,9 de 6, el mismo brillo), pero en la pata el pasto queda un nivel más oscuro (brillo de 64,5 a 63,5; media 1,5, percentil 99,9 de 20). Es la combinación (con OpenGL, 1,1) más Vulkan (0,7). A la vista casi no se nota; está en la hoja para que lo vea Gabriel.
 - **Las pruebas:** siete nuevas en `tests/test_armado.py`, y los 21 errores a propósito se notan. Pasan 390 más las nuevas, en ocho módulos, sin Blender. La suite entera, la gestora.
+
+**La foto del cielo y las texturas grandes,** medidas (Gabriel: «Sí, que lo mida», 1 dic). Nada programado. «En la práctica», 4K, con Vulkan y el código de esta rama, 12 cuadros del árbol y 12 de la pata por variante, sin tocar el repositorio (`guiones/cielo.py` y `cielo_dentro.py`, en `D:\nudos\velocidad\eevee`). La memoria es la de Blender, sin el escritorio (de 1,1 a 1,2 GB); la diferencia, contra «hoy» en los mismos cuadros, en niveles de 255, en todo el cuadro y en su franja de arriba (el fondo):
+
+| Variante | Árbol | Pata | Árbol: media y 99,9 % (arriba) | Pata |
+|---|---|---|---|---|
+| Hoy | 9,47 GB | 8,94 | | |
+| Hoy, otra vez (el ruido) | 9,42 | 9,20 | 0,001 y 1 (0,001 y 0) | 0,002 y 1 |
+| La foto de 16K en media precisión | 9,60 | 7,53 | 0,001 y 1 | 0,003 y 1 |
+| La foto del fondo a 8K (solo de referencia) | 8,35 | 8,37 | 0,09 y 2 (0,11 y 3) | 0,002 y 1 |
+| La corteza del eucalipto a 4K | 8,74 | 7,53 | 0,22 y 4 (0,27 y 5) | 0,002 y 1 |
+| El límite de textura en 8192 | 8,72 | 8,31 | 0,09 y 2 (0,11 y 3) | 0,002 y 1 |
+| El límite de textura en 4096 | 8,14 | 8,10 | 0,48 y 8 (0,68 y 11) | 0,04 y 2 |
+
+- **La foto de 16K ya va en media precisión:** Blender carga así las imágenes de coma flotante, y la franja también. Esa variante no cambia nada.
+- **La memoria varía de una corrida a otra,** más en la pata: con lo mismo, de 7,5 a 9,2 GB. En el árbol, de 9,4 a 9,6. Así, solo una diferencia de más de 1 GB dice algo.
+- **Todas las imágenes juntas son unos 2 GB** de los 9,5 que pide Blender en el árbol (la franja de 16K, 0,4 GB; la corteza de 8K, 0,5). Lo demás es la escena: el pasto, los árboles, las sombras y los búferes de Vulkan en 4K.
+- **Lo que baja, cambia lo que se ve:** la foto del fondo a 8K (−1,1 GB en el árbol) y el límite en 8192, que hace lo mismo porque la franja mide 16 384 de ancho, ablandan el fondo. Gabriel eligió la de 16K («los 16K sí valen en el comedor de lejos»), y el plano de lejos, donde más se nota, no se midió. La corteza a 4K (−0,7 GB) se ve de cerca en el árbol, junto a la cuerda, y queda más blanda. El límite en 4096 (−1,3 GB) cambia el fondo de árboles y cielo. Los recortes, en `D:\nudos\previas\eevee-rapido\cielo-recortes.jpg`.
+- **El tiempo no cambia:** de 1,15 a 1,17 s por cuadro en el árbol y de 1,43 a 1,48 en la pata, en todas.
