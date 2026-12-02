@@ -11,7 +11,8 @@ que usa T22: da la pista de un video, lista para el AAC.
   de corto plazo de la norma.
 - **Los efectos y el foley** (nudos/foley.py: las tarjetas, el golpe, el roce, los tacs, el
   crujido y los soplidos) van cada uno donde se ve en el cuadro, en una sala chica:
-  reverberación por convolución con una respuesta sintetizada (`sala_chica`).
+  reverberación por convolución con una respuesta sintetizada (`sala_chica`). El foley baja como
+  la música mientras habla la voz, hasta quedar SEPARACION_FOLEY dB bajo cada frase.
 - **El ambiente** (nudos/ambiente.py): el bosque de «En la práctica», muy bajo, solo en esa escena.
 - **El viento en la lona** (nudos/rafagas.py): las ráfagas y el roce de la lona, muy bajos, solo en los
   planos con viento.
@@ -35,7 +36,10 @@ SEPARACION = 15.0       # dB: la música, por lo menos esto debajo de la voz mie
 MARGEN = 1.0            # dB de más, para que la medida no quede justo en el límite
 ANTES = 0.15            # s: la música empieza a bajar antes de que entre la voz
 SOSTEN = 0.45           # s: no vuelve a subir entre palabras ni en pausas más cortas que esto
-RAMPA = 0.20            # s: lo que tarda en bajar o subir
+RAMPA = 0.60            # s: lo que tarda en bajar o subir. Era 0,2: Gabriel eligió a ciegas la subida más lenta
+                        # (2 dic, «B»), que sube y baja 5,6 veces por minuto en lugar de 7,3
+SEPARACION_FOLEY = 10.0  # dB: el roce, el crujido y los tacs, por lo menos esto debajo de la voz mientras habla. En
+                        # el teléfono el roce de la eslinga llegaba a 2 LU de la voz (Gabriel, 2 dic, a ciegas: «B»)
 
 NIVEL_VOZ = -16.0       # LUFS de cada locución, antes del máster
 NIVEL_MUSICA = -22.0    # LUFS de la música sola, antes del máster: 6 LU bajo la voz entre frases
@@ -262,6 +266,9 @@ def pista(duracion: float, *, capitulos=None, golpe: float | None = None, slug: 
     for bus in ("efectos", "foley"):
         seco, envio = colocados.get(bus, (np.zeros((n, 2)), np.zeros((n, 2))))
         buses[bus] = _con_sala(seco, envio, ir)
+    # El foley baja bajo la voz como la música, con su sala: que la cuerda no tape lo que se dice.
+    if np.abs(voz).max() > 0 and np.abs(buses["foley"]).max() > 0:
+        buses["foley"] = buses["foley"] * ganancia_bajo_voz(voz, buses["foley"], SR, SEPARACION_FOLEY)[:, None]
     x = sum(buses.values())
     # Lo que va debajo de todo: el ambiente y el viento en la lona, al nivel que les toca en el máster.
     puesto = {}

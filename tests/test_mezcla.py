@@ -78,6 +78,28 @@ def test_la_musica_queda_15_db_bajo_la_voz(pista_sintetica):
     assert m_sola.max() > so.lufs(p.buses["voz"], SR) - MZ.SEPARACION
 
 
+def test_el_foley_queda_10_db_bajo_la_voz():
+    """El roce, el crujido y los tacs bajan mientras habla la voz, como la música, hasta quedar SEPARACION_FOLEY
+    bajo cada frase (Gabriel, 2 dic: en la eslinga el roce llegaba a 2 LU de la voz en el teléfono). Lejos de la voz,
+    el foley queda como estaba."""
+    ruido = np.random.default_rng(2).standard_normal(14 * SR) * 0.08
+    roce = F.Sonido(0.0, ruido, 0.0, F.SALA["roce"], "foley", "roce")
+    locs = V.locuciones(["Pasa el chicote por la gaza, por debajo.", "Revisa este cruce: al revés no sale."],
+                        V.Voz("prueba", proveedor="falso"), proveedor=V.Falso(), aviso=callar, alineador=False)
+    con = MZ.pista(14.0, dichos=[MZ.Dicho(2.0, locs[0]), MZ.Dicho(8.0, locs[1])], sonidos=[roce], aviso=callar)
+    sin = MZ.pista(14.0, sonidos=[roce], aviso=callar)
+    assert len(con.frases) == 2
+    for a, b in con.frases:
+        i, j = int(a * SR), int(b * SR)
+        v = so.lufs(con.buses["voz"][i:j], SR)
+        _, f = so.corto(con.buses["foley"][i:j], SR, ventana=0.4, salto=0.05)
+        _, f_antes = so.corto(sin.buses["foley"][i:j], SR, ventana=0.4, salto=0.05)
+        assert v - f.max() >= MZ.SEPARACION_FOLEY, (a, b, v, f.max())
+        assert v - f_antes.max() < MZ.SEPARACION_FOLEY      # sin bajar, la tapaba
+    lejos = slice(0, int(0.5 * SR))
+    assert np.allclose(con.buses["foley"][lejos], sin.buses["foley"][lejos])
+
+
 def _ataque(x, t, ventana=0.1):
     """Dónde empieza el golpe más fuerte entre 2 y 6 kHz cerca de t: el primer instante en que
     la envolvente pasa la mitad de su máximo, en ±ventana s (filtrado sin desfase)."""

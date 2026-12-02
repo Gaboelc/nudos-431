@@ -121,6 +121,16 @@ def test_baja_mientras_habla_la_voz():
     assert abs(nivel(y, 2.0, 5.0) - nivel(y, 12.0, 17.0)) < 0.7
 
 
+def test_cuando_entra_la_voz_ya_bajo_del_todo():
+    """Las rampas del ambiente (y del viento) son las de antes, de 0,2 s: con las de la música, de 0,6, al
+    empezar cada frase bajaría solo 4,4 dB de los 6."""
+    n = 20 * SR
+    g_db = 20 * np.log10(AM.bajo_la_voz(habla_en(n, (6.0, 10.0)), n))
+    assert AM.RAMPA < MZ.RAMPA
+    assert g_db[int(6.0 * SR):int(9.9 * SR)].max() <= -(AM.BAJA - 0.1)
+    assert g_db[int(5.0 * SR)] > -0.1 and g_db[int(11.0 * SR)] > -0.1
+
+
 def test_una_escena_larga_lleva_la_grabacion_repetida():
     n = 70 * SR
     y = AM.pista(n, [(0.0, 70.0)], np.zeros(n))

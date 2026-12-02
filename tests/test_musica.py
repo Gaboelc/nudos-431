@@ -277,3 +277,22 @@ def test_la_musica_baja_15_db_mientras_hay_voz():
     assert np.allclose(g[:int(1.0 * SR)], 1.0) and np.allclose(g[-int(1.0 * SR):], 1.0)
     x = mezcla.bajo_la_voz(musica, voz, SR)
     assert x.shape == (n, 2)
+
+
+def test_la_musica_vuelve_a_subir_despacio():
+    """Al terminar una frase, la música sube en RAMPA s (0,6 desde el 2 dic: Gabriel eligió a ciegas la subida
+    más lenta), en dB y pareja: del 10 al 90 % en 0,8 RAMPA."""
+    rng = np.random.default_rng(3)
+    n = int(10.0 * SR)
+    musica = rng.standard_normal((n, 2)) * 0.05
+    voz = np.zeros(n)
+    i, j = int(2.0 * SR), int(5.0 * SR)
+    voz[i:j] = 0.3 * np.sin(2 * np.pi * 180 * np.arange(j - i) / SR)
+    db = 20 * np.log10(mezcla.ganancia_bajo_voz(voz, musica, SR))
+    hondo = db.min()
+    assert hondo < -10
+    tras = db[j:]
+    t10 = np.argmax(tras > 0.9 * hondo) / SR
+    t90 = np.argmax(tras > 0.1 * hondo) / SR
+    assert mezcla.RAMPA == pytest.approx(0.6)
+    assert t90 - t10 == pytest.approx(0.8 * mezcla.RAMPA, abs=0.03)
