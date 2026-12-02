@@ -124,6 +124,8 @@ Gabriel mira `revision/t12/anexos.pdf` (las dos páginas, también en PNG). Las 
 
 **Pregunta 1, contestada (2 dic):** los datos, en `config/secciones.yaml` y no en cada especificación: «Sí, archivo aparte». El campo `secciones` del formato no se usa.
 
+**Pregunta 2, contestada (2 dic):** los dos anexos, «Sí, como están». Sin cambios.
+
 1. **Dónde van los datos de los anexos:** el plan decía un campo `secciones` en cada especificación. Pero eso cambia `nudos/spec.py`, que entra en la huella del caché, y los datos de unos 25 nudos: los 36 modelos pierden el caché y se recalculan con el motor. *Recomendación: `config/secciones.yaml`,* como está. Se lee como las listas que dio Gabriel y no toca ningún modelo ni el formato.
 2. **Los dos anexos como están:** los textos de quién valora y de cada tipo, y los nombres de la sección entre paréntesis. *Recomendación: sí,* o las correcciones que vea en el papel.
 3. **D7:** la dirigencia de la Tropa revisa su anexo («Solo el anexo»). *Recomendación:* mandarle la página 79 en PDF cuando Gabriel la apruebe.
