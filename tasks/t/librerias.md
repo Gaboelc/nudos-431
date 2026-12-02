@@ -13,6 +13,7 @@ Ninguna entra al proyecto con la prueba: lo que se baja va en D:, en entornos ap
 - **El color y el ambiente están programados,** en la rama `claude/color-y-ambiente` (ada207c, sobre `claude/mas-presencia-codigo`, 1a6ce35), con sus pruebas, sin integrar. Falta que Gabriel los vea y oiga en la próxima previa.
 - **Las tres del viento** (libuipc, Newton con Warp y OpenSimplex) están bajadas en `D:\nudos\viento\paquetes` desde el 30 nov: 13 archivos, 232,8 MB, con la huella de PyPI comprobada. Gabriel: «apruebo la descarga de las 3 librerias». De libuipc no se bajó `huggingface_hub`, que solo usa en `uipc/assets` y en sus medidas de velocidad.
 - **Los materiales y el pasto: aprobados, programados y vistos en Blender** (30 nov). Gabriel: «Sí a las tres», y alrededor de las juntas, «El más suave». Entran el pasto y las hojas, con las fotos, y la tabla; quedan afuera la corteza, la tierra removida, las piedras, el latón y el peltre. El código está en `claude/campamento-y-materiales` (4412444), listo para entrar a `claude/integracion`. La página: `D:\nudos\librerias\paginas\materiales-codigo.html`.
+- **Las mejoras 20 y 21, a ciegas** (2 dic): Gabriel no vio diferencia en ninguno de los diez pares («Ninguno»). No se aplican antes del 4K.
 - **El audio, medido** (2 dic, abajo en «El audio»): la mezcla está bien en sonoridad, pico, AAC y cortes. Lo que se puede mejorar va en seis pares a ciegas (`D:\nudos\audio\pares`), para que Gabriel los oiga de a uno; nada se bajó.
 - **La mejora 19, medida, y sus seis ahorros, programados y comprobados en Blender** (30 nov): en `main` (86d4221). La previa del as de guía pasa de 1 h 44 a unos 25 min. Las dos últimas secciones.
 
@@ -54,7 +55,6 @@ Lo que decidió Gabriel el 30 nov, y quién prueba cada cosa:
 ## Qué espera a Gabriel
 
 - **El audio:** oír los seis pares a ciegas de `D:\nudos\audio\pares`, de a uno, y decir de cada uno cuál prefiere o si no nota diferencia. La propuesta está en «El audio».
-- **Las mejoras 20 y 21:** mirar los diez pares de `D:\nudos\previas\render-20-21` y decir de cada uno si ve diferencia y, si la ve, cuál prefiere. Lo medido está en «Las mejoras 20 y 21, a ciegas».
 
 - **En la próxima previa:** confirmar el color y el ambiente («que sea sutil»). `NUDOS_COLOR=no` y `NUDOS_AMBIENTE=no` los apagan, para comparar.
 - Los materiales y el pasto: nada. Los confirma en los cuadros de la integración y en la próxima previa.
@@ -634,9 +634,28 @@ En `D:\nudos\previas\render-20-21`, como los de la 28: `prueba-01-a.png` y `-b.p
 
 **El reproductor:** esta pantalla trabaja en 8 bits por canal (Windows da 32 bits por píxel en la RTX 4070). El Reproductor multimedia de Windows, con las extensiones HEVC 2.5.48 y AV1 2.0.35 instaladas, abre los clips de 10 bits, pero los muestra en 8. Por eso cada lado de los pares está decodificado a 16 bits y llevado a 8 con el mismo ruido, como lo hace mpv en una pantalla de 8 bits (mpv no está instalado). Para ver 10 bits de verdad harían falta un monitor y el panel de NVIDIA en 10 bits por canal; no lo comprobé.
 
+### Lo que vio Gabriel (2 dic)
+
+**«Ninguno»:** no vio diferencia en ninguno de los diez pares. Ni la 20 ni la 21 se aplican antes del 4K. La clave, abierta después de su respuesta:
+
+| Prueba | Qué era | Dónde | Hoy | Con el cambio |
+|---|---|---|---|---|
+| 01 | La 20 y la 21 | Estudio, el piso abajo a la derecha (4K) | B | A |
+| 02 | La 21, después de YouTube | Campamento, el cielo del cierre (amarre, 3:17) | A | B |
+| 03 | Control | Campamento, las sombras en el pasto (as de guía, 2:42) | A y B | — |
+| 04 | La 20 | Estudio, la sombra de la cuerda en la mesa (4K) | B | A |
+| 05 | La 21 | Campamento, el cielo detrás de los árboles (as de guía, 2:23) | A | B |
+| 06 | La 20 y la 21, después de YouTube | Estudio, el fondo a la izquierda (4K) | B | A |
+| 07 | La 20 | Estudio, el fondo a la izquierda (4K) | A | B |
+| 08 | La 21 | Estudio, el fondo arriba a la derecha (4K) | A | B |
+| 09 | Control | Estudio, el piso abajo a la derecha (4K) | A y B | — |
+| 10 | La 21 | Campamento, la lona (as de guía, 2:39) | A | B |
+
+Lo que no se vio es lo que dice lo medido: todo queda por debajo de un nivel. Los clips de `videos/` son los de las pruebas 01 y 05.
+
 ### La recomendación
 
-Ninguna de las dos antes del 4K, salvo que Gabriel vea la diferencia en los pares. En el video que subimos no hay bandas que quitar, y lo que ve quien mira en YouTube lo decide la recodificación de YouTube, en 8 bits y sin el grano. La 20 pide guardar cada cuadro en EXR (unos 50 MB por cuadro de 4K y 0,04 s en escribirlo, medido en la 19), componer en coma flotante y volver a dibujar todos los cuadros; la 21 solo cambia el codificador final. Si las bandas de YouTube preocupan, lo que podría cambiarlas es el grano (uno que sobreviva a la recodificación), no la 20 ni la 21; eso sería otra prueba.
+Ninguna de las dos antes del 4K, salvo que Gabriel vea la diferencia en los pares (no la vio). En el video que subimos no hay bandas que quitar, y lo que ve quien mira en YouTube lo decide la recodificación de YouTube, en 8 bits y sin el grano. La 20 pide guardar cada cuadro en EXR (unos 50 MB por cuadro de 4K y 0,04 s en escribirlo, medido en la 19), componer en coma flotante y volver a dibujar todos los cuadros; la 21 solo cambia el codificador final. Si las bandas de YouTube preocupan, lo que podría cambiarlas es el grano (uno que sobreviva a la recodificación), no la 20 ni la 21; eso sería otra prueba.
 
 ### Archivos y órdenes
 
