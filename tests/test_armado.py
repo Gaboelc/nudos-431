@@ -668,6 +668,16 @@ def test_sin_el_indice_de_las_tarjetas_no_se_rehace_un_tramo_hecho(video, monkey
     assert inf["tramos_hechos"] == 4 and {r: r.stat().st_mtime_ns for r in (video.base / "c" / "v").glob("t*.mkv")} == tramos
 
 
+def test_x264_va_con_pocos_hilos_en_lo_que_se_publica():
+    """En el 4K y en el reel, con HILOS_X264: con los de siempre comprometía 7,6 GB. Las previas siguen como estaban, así que su
+    sello no cambia y ninguna se vuelve a codificar."""
+    for f in ("horizontal", "vertical"):
+        a = V._codificar(f)
+        assert a[a.index("-threads") + 1] == str(V.HILOS_X264) == "8"
+    for f in ("previa", "previa-vertical"):
+        assert V._codificar(f) == ["-c:v", "libx264", "-preset", "medium", "-crf", "20"]
+
+
 @con_ffmpeg
 def test_si_se_corta_x264_deja_de_codificar_y_no_queda_nada(video):
     """Aunque ya estén todos los tramos, y también si el archivo de una corrida anterior quedó a medias."""

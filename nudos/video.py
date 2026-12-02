@@ -1217,13 +1217,19 @@ COLOR = ["-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt7
 ETIQUETAS = "setparams=range=tv:colorspace=bt709:color_primaries=bt709:color_trc=bt709"
 
 
+# Los hilos de x264 en el 4K y en el reel. Con los de siempre (uno y medio por núcleo), el 4K comprometía 7,6 GB mientras
+# Blender dibujaba, y la computadora se quedaba sin margen. Con 8 compromete 3,4 y codifica a 18 cuadros por segundo, de
+# sobra, porque Blender da uno cada 2 s. El VMAF, el mismo: 98,866 contra 98,864, en 10 s del as de guía (1 dic).
+HILOS_X264 = 8
+
+
 def _codificar(formato: str) -> list[str]:
     if formato == "horizontal":
         return ["-c:v", "libx264", "-preset", "slow", "-profile:v", "high", "-level", "5.2",
-                "-b:v", "68M", "-maxrate", "68M", "-bufsize", "136M", "-g", "30", "-bf", "2"]
+                "-b:v", "68M", "-maxrate", "68M", "-bufsize", "136M", "-g", "30", "-bf", "2", "-threads", str(HILOS_X264)]
     if formato == "vertical":
         return ["-c:v", "libx264", "-preset", "slow", "-profile:v", "high", "-level", "4.2",
-                "-b:v", "20M", "-maxrate", "25M", "-bufsize", "40M", "-g", "30", "-bf", "2"]
+                "-b:v", "20M", "-maxrate", "25M", "-bufsize", "40M", "-g", "30", "-bf", "2", "-threads", str(HILOS_X264)]
     return ["-c:v", "libx264", "-preset", "medium", "-crf", "20"]
 
 
