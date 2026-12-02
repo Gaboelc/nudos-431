@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 2 dic de 2026, 4:07. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 2 dic de 2026, 4:13. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. La previa de los tres con todo lo nuevo pasó (2 dic); antes del 4K faltan el cierre centrado del amarre y la eslinga, los números de las vueltas de la eslinga, y las mejoras 20 y 21 a ciegas. En paralelo: la portada del libro (la D2) y la investigación del audio.
 
@@ -85,7 +85,7 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 | La cabeza de turco: el anillo (T8) | `tasks/t/t8.md` | Su entrada, ensayada en `claude/t8-sobre-main`; el sello del primer grupo, ensayado en una copia | Entra a `main` después de los pilotos en 4K, en dos grupos («Sí, dos grupos», 1 dic) |
 | El viento en el motor | `tasks/t/viento.md` | Cerrado. En `main`, con su sonido y el firme en una sola curva (la A). La comparación, hecha: ninguna librería vale la pena («Sí, como está», 1 dic) | Nada |
 | Los 36 a la vez | `tasks/t/t19.md` | — | Espera a los pilotos en 4K |
-| El libro | `tasks/t/fase-6.md` | T11 y T12, en `main` (4c7564b), aprobados; la portada D2, en Blender; la página 79, para la dirigencia | T13 espera a T19 y a D8 (la imprenta) |
+| El libro | `tasks/t/fase-6.md` | T11 y T12, en `main` (4c7564b), aprobados; la portada D2, en Blender; la página 79, aprobada por la dirigencia de la Tropa (2 dic) | T13 espera a T19 y a D8 (la imprenta) |
 | Las referencias ABOK | `tasks/t/abok.md` (en su rama) | Todo decidido (2 dic): once cambios listos (774be1f); la eslinga, después del 4K | La suite sola |
 
 ## Las sesiones vivas
@@ -106,7 +106,7 @@ La gestora: la que abrió Gabriel el 29 nov, 22:30.
 
 ## La fila de Gabriel (los primeros)
 
-De a una, cuando lleguen: la portada D2 entera; el cierre centrado y los números de la eslinga; los pares a ciegas de la 20 y la 21; la propuesta del audio. Sin prisa: mandarle la página 79 a la dirigencia de la Tropa, preguntarle a la imprenta (D8), las once frases con cuerda y las fallas con cuerda. La fila entera está en `tasks/gabriel.md`.
+De a una, cuando lleguen: la portada D2 entera; el cierre centrado y los números de la eslinga; los pares a ciegas de la 20 y la 21; la propuesta del audio. Sin prisa: preguntarle a la imprenta (D8), las once frases con cuerda y las fallas con cuerda. La fila entera está en `tasks/gabriel.md`.
 
 ## La mudanza a D:
 

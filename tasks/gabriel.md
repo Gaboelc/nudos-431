@@ -11,7 +11,6 @@ De a una, cuando lleguen:
 - **La propuesta del audio**, numerada, de librerías.
 
 Para hacer él, sin prisa:
-- Mandarle a la dirigencia de la Tropa la página 79 (`anexo-tropa-para-revision.pdf`, en las notas de la gestora) y traer lo que respondan (D7).
 - Preguntarle a la imprenta el sangrado, el perfil de color y el formato del archivo (D8, antes de T13).
 
 ## Cuando estén
