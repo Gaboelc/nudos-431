@@ -5,7 +5,6 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 ## Ahora
 
 Al volver, de a una («muestrame uno a la vez», 1 dic):
-2. La prueba a ciegas de los ajustes de Blender (la 28): 29 pares en `D:
 udos\previasjustes-eevee`.
 3. Los núcleos rápidos: si se programa (`claude/nucleos-medidos`). Recomendación: no, con la máquina sola no gana nada.
 4. La comparación del viento (terminó, 1 dic): ninguna de las tres librerías vale la pena; el motor queda como está y D11 sigue. Un aviso del criterio 3: en la escena simplificada, nuestra lona tiene 4 picos y 6 temblores y le queda el 10,03 % de la energía (el límite era 10); en el toldo aprobado, 0 y 0. Recomendación: no tocar nada.
