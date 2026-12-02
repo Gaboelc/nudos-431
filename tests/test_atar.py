@@ -112,3 +112,48 @@ def test_recoger_no_empuja_la_cuerda(gancho):
     assert largo < 1.6 * h
     # Medido también en los cuadros en que se quita un nodo.
     assert a.medidas["salto_max"] <= SALTO
+
+
+def test_al_atar_newton_termina_en_1e_4_y_solo_ahi(gancho, monkeypatch):
+    """La 27: la tolerancia de `seguir` y de `encajar`; lo demás del motor sigue con la suya."""
+    import inspect
+
+    from nudos import repisa
+    from nudos.fisica import acoplado, asentar, atar, conjunto, cuerpos, integrador, usar
+    dadas = []
+
+    class Vista(atar.Sistema):
+        def __init__(self, *a, **k):
+            super().__init__(*a, **k)
+            dadas.append(self.tol_fuerza)
+    monkeypatch.setattr(atar, "Sistema", Vista)
+    A, B, h, resaltado = gancho[True]
+    tr = tramo(2, A, B, h, resaltado)
+    c = seguir(tr.x0, tr.guia[:3])
+    assert len(dadas) >= 4
+    atar.encajar(c.X[-1], c.X[-1], cuadros=2)
+    assert set(dadas) == {atar.TOL_ATAR} == {1e-4} and atar.TOL_ATAR < 1e-3 * atar.RESORTE
+    por_omision = lambda f: inspect.signature(f).parameters["tol_fuerza"].default   # noqa: E731
+    assert por_omision(integrador.Sistema) == 1e-7 and por_omision(acoplado.SistemaAcoplado) == 1e-5
+    assert por_omision(integrador.newton) == 1e-9
+    assert usar.TOL_USO == 1e-5 and conjunto.TOL == 2e-5
+    for m in (asentar, usar, cuerpos, conjunto, acoplado, integrador, repisa):
+        assert not hasattr(m, "TOL_ATAR") and "TOL_ATAR" not in inspect.getsource(m)
+
+
+@pytest.mark.parametrize("ida", [True, False])
+def test_con_la_tolerancia_de_atar_la_cuerda_queda_donde_quedaba(gancho, monkeypatch, ida):
+    """Atar (y desatar) el gancho con 1e-4 N y con 1e-6 N, como antes de la 27: los mismos cuadros, sin
+    fallas, y la cuerda a menos de una diezmilésima de diámetro (un micrón, en la de 8 mm)."""
+    from nudos.fisica import atar
+    A, B, h, resaltado = gancho[True]
+
+    def correr():
+        return animar_tramo(2, A, B, h, resaltado) if ida else animar_tramo(2, B, A, h, None)
+    hoy = correr()
+    monkeypatch.setattr(atar, "TOL_ATAR", 1e-6)
+    antes = correr()
+    assert hoy.fallas == antes.fallas == [] and hoy.fases == antes.fases
+    assert len(hoy.X) == len(antes.X) and hoy.partido == antes.partido and hoy.quitado == antes.quitado
+    assert 0 < max(float(np.abs(a - b).max()) for a, b in zip(hoy.X, antes.X)) < 1e-4
+    assert hoy.medidas["newton"] < antes.medidas["newton"]
