@@ -23,12 +23,13 @@ h2, h3 {
 strong { font-weight: 600; }
 
 /* Portada */
-.portada { align-items: flex-start; padding-top: 30mm; gap: 0; }
-.portada .logo-grande { height: 34mm; width: auto; }
+.portada { align-items: flex-start; padding-top: 22mm; gap: 0; }
+.portada .logo-grande { height: 28mm; width: auto; }
 .portada .grupo { margin-top: 8mm; font: 500 9pt/1.2 var(--mono); text-transform: uppercase; letter-spacing: 0.14em; color: var(--muted); }
 .portada h1 { margin: 3mm 0 0; font: 800 72pt/0.86 var(--display); text-transform: uppercase; letter-spacing: 0.005em; }
 .portada .bajada { margin-top: 6mm; max-width: 120mm; font-size: 13pt; line-height: 1.35; }
-.portada .nudo { margin-top: 12mm; width: var(--celda); height: var(--alto); border: 0.2mm solid var(--line); border-radius: 1mm; overflow: hidden; }
+/* El as de guía terminado, al doble de una celda (nudos/libro.py, PORTADA_MM). */
+.portada .nudo { margin-top: 10mm; width: 116mm; height: 128mm; border: 0.2mm solid var(--line); border-radius: 1mm; overflow: hidden; }
 .portada .nudo img { display: block; width: 100%; height: 100%; }
 .portada .edicion { margin-top: auto; font: 500 8pt/1 var(--mono); text-transform: uppercase; letter-spacing: 0.14em; color: var(--accent-ink); }
 
