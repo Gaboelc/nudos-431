@@ -128,6 +128,34 @@ def fases(L: list[str], pct: dict[int, float]) -> str:
     return f'<ol class="cuerda">{"".join(o)}</ol>'
 
 
+ETAPAS = {"hecho": "Hecho", "ahora": "Ahora", "sigue": "Sigue", "después": "Después"}
+
+
+def flujo(E: dict) -> str:
+    """El diagrama animado: los pasos en una cuerda que corre de lo hecho a lo que sigue, y debajo, cada sesión
+    con su luz (encendida si trabaja). Sale de «El flujo» y de «Las sesiones vivas» de estado.md."""
+    filas = [[c.strip() for c in l.strip().strip("|").split("|")] for l in E.get("El flujo", []) if l.startswith("|")][2:]
+    if not filas:
+        return ""
+    cols = []
+    for etapa, nombre in ETAPAS.items():
+        pasos = [f for f in filas if f[1].lower() == etapa]
+        if not pasos:
+            continue
+        li = "".join(f'<li class="paso {etapa}"><span class="nudo" aria-hidden="true"></span><div>'
+                     f'<b>{en_linea(f[0])}</b><span class="quien">{en_linea(f[2])}</span></div></li>' for f in pasos)
+        cols.append(f'<div class="etapa {etapa}"><h3><span class="marca" aria-hidden="true"></span>{nombre} '
+                    f'<small>{len(pasos)}</small></h3><ol>{li}</ol></div>')
+    ses = [[c.strip() for c in l.strip().strip("|").split("|")] for l in E.get("Las sesiones vivas", []) if l.startswith("|")][2:]
+    luces = "".join(f'<li class="{"viva" if s[2].lower().startswith("en marcha") else "quieta"}">'
+                    f'<span class="luz" aria-hidden="true"></span><b>{en_linea(s[0])}</b>'
+                    f'<span>{en_linea(s[1])}</span><em>{en_linea(s[2])}</em></li>' for s in ses)
+    return (f'<section class="flujo"><h2>El flujo de trabajo</h2>'
+            f'<p class="nota">La cuerda corre de lo hecho a lo que sigue; los nudos amarillos son lo que se hace ahora.</p>'
+            f'<div class="rio">{"".join(cols)}</div>'
+            f'<h3 class="ses">Las sesiones</h3><ul class="luces">{luces}</ul></section>')
+
+
 def pagina() -> str:
     E, G = secciones(RAIZ / "tasks/estado.md"), secciones(RAIZ / "tasks/gabriel.md")
     intro = [l for l in E[""] if l.strip()]
@@ -211,6 +239,50 @@ th {{ text-align:left; font:500 .8rem var(--mono); color:var(--suave); padding:.
 td {{ padding:.6rem 1rem .6rem 0; border-bottom:1px solid var(--raya); vertical-align:top }}
 td:first-child {{ font-weight:600 }}
 td .ruta {{ white-space:nowrap }}
+.flujo .nota {{ color:var(--suave); font-size:.92rem }}
+.rio {{ display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); position:relative; padding-top:.3rem }}
+.rio::before {{ content:""; position:absolute; left:0; right:0; top:2.15rem; height:8px; border-radius:4px;
+  background:repeating-linear-gradient(60deg, var(--cuerda-1) 0 5px, var(--cuerda-2) 5px 8px); background-size:28px 8px;
+  animation:corre 1.6s linear infinite }}
+@keyframes corre {{ to {{ background-position:28px 0 }} }}
+.etapa {{ position:relative; padding-right:1.1rem; min-width:0 }}
+.etapa h3 {{ margin:0 0 1.2rem; font:700 1.15rem var(--titulo); display:flex; align-items:center; gap:.5rem }}
+.etapa h3 small {{ font:500 .8rem var(--mono); color:var(--suave) }}
+.marca {{ width:22px; height:22px; border-radius:50%; border:4px solid var(--suave); background:var(--fondo); position:relative; z-index:1 }}
+.etapa.hecho .marca {{ background:var(--verde); border-color:var(--verde) }}
+.etapa.ahora .marca {{ background:var(--amarillo); border-color:var(--amarillo); animation:late 1.4s ease-in-out infinite }}
+.etapa.sigue .marca {{ border-color:var(--azul) }}
+.etapa.después .marca {{ border-style:dashed }}
+@keyframes late {{ 0%, 100% {{ box-shadow:0 0 0 0 color-mix(in srgb, var(--amarillo) 70%, transparent) }}
+  50% {{ box-shadow:0 0 0 9px color-mix(in srgb, var(--amarillo) 0%, transparent) }} }}
+.etapa ol {{ list-style:none; padding:0; gap:.8rem }}
+.paso {{ display:grid; grid-template-columns:14px minmax(0, 1fr); gap:.55rem; align-items:start; max-width:none }}
+.paso .nudo {{ width:14px; height:14px; border-width:3px; margin:.3rem 0 0 }}
+.paso.hecho .nudo {{ background:var(--verde); border-color:var(--verde) }}
+.paso.ahora .nudo {{ background:var(--amarillo); border-color:var(--amarillo); animation:late 1.4s ease-in-out infinite }}
+.paso.sigue .nudo {{ border-color:var(--azul) }}
+.paso.después .nudo {{ border-style:dashed }}
+.paso b {{ display:block; font-weight:600; font-size:.95rem; line-height:1.3 }}
+.paso.hecho b {{ color:var(--suave); font-weight:400 }}
+.quien {{ display:block; font:400 .78rem/1.35 var(--mono); color:var(--suave); margin-top:.15rem }}
+.ses {{ margin-top:2rem }}
+.luces {{ list-style:none; padding:0; display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap:.6rem }}
+.luces li {{ display:grid; grid-template-columns:12px minmax(0, 1fr); column-gap:.6rem; row-gap:.1rem; padding:.7rem .8rem;
+  background:var(--hoja); border:1px solid var(--raya); max-width:none }}
+.luces .luz {{ grid-row:span 3; width:12px; height:12px; border-radius:50%; background:var(--raya); margin-top:.35rem }}
+.luces .viva .luz {{ background:var(--amarillo); animation:late 1.4s ease-in-out infinite }}
+.luces b {{ font-size:.95rem }}
+.luces span {{ font-size:.86rem; line-height:1.35 }}
+.luces em {{ font:normal 400 .76rem var(--mono); color:var(--suave) }}
+@media (prefers-reduced-motion: reduce) {{ .rio::before, .marca, .nudo, .luz {{ animation:none !important }} }}
+@media (max-width:820px) {{
+  .rio {{ grid-template-columns:minmax(0, 1fr); gap:1.4rem; padding-left:1.6rem }}
+  .rio::before {{ left:6px; right:auto; top:.6rem; bottom:.6rem; width:8px; height:auto;
+    background:repeating-linear-gradient(150deg, var(--cuerda-1) 0 5px, var(--cuerda-2) 5px 8px); background-size:8px 28px; animation-name:baja }}
+  @keyframes baja {{ to {{ background-position:0 28px }} }}
+  .etapa .marca {{ margin-left:-1.85rem }}
+  .etapa h3 {{ margin-bottom:.6rem }}
+}}
 @media (max-width:820px) {{
   .dos {{ grid-template-columns:minmax(0, 1fr) }}
   .cuerda {{ grid-template-columns:minmax(0, 1fr); gap:1rem }}
@@ -237,10 +309,11 @@ td .ruta {{ white-space:nowrap }}
 <section class="punto"><h2>El próximo punto de control</h2>
 {bloques(E["El próximo punto de control"])}</section>
 </div>
+{flujo(E)}
 <section><h2>Las seis fases</h2>{fases(E["Las fases"], pct)}</section>
 <section><h2>Los frentes</h2>{bloques(E["Los frentes abiertos"])}</section>
 <div class="dos">
-<section><h2>Las sesiones vivas</h2>{bloques(E["Las sesiones vivas"])}</section>
+<section><h2>La cola de la máquina</h2>{bloques([l for l in E["Las sesiones vivas"] if not l.startswith("|")])}</section>
 <section><h2>Lo que está en main</h2>{bloques(notas)}</section>
 </div>
 <section><h2>Lo demás de tu fila</h2>{cuando}

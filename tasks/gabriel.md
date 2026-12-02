@@ -9,14 +9,10 @@ De a una («muestrame uno a la vez», 1 dic):
 
 ## Cuando estén
 
-- La medida de los ajustes de Blender en 4K (la 28), con la prueba a ciegas de lo que cambie la imagen. Esta noche.
-- La medida de los núcleos rápidos en el motor, con la pregunta de si se programan (`tasks/t/t21e.md`). Agendada (1 dic).
-- La comparación del viento con libuipc, Newton y OpenSimplex (`tasks/t/viento.md`). Agendada, después de los núcleos (1 dic).
-- Probar con cuerda las once frases por confirmar de las tres tandas: la vuelta de cornamusa, el adujado, el puño de mono, la cabeza de turco, el simple, el ocho, el ocho doble, el as de guía español, el arnés de hombre, el rizo y la presilla de alondra (`tasks/t/practica.md`). No detienen nada todavía.
-- El suelo de adelante del reel de lejos, corregido.
-- El corte de «Una sola eslinga» a «En la práctica»: con la luz C el brillo salta 77 niveles (antes 44; el amarre, 51, y el as de guía, 24). Se mide con las escenas nuevas, que de lejos van más oscuras, y ahí se te pregunta. Roza «0.75 y mesa 0.5» (30 nov), que era para que ese corte saltara menos.
-- Las escenas en el código, vistas en cuadros antes de entrar a `main`.
+- Las mejoras 20 y 21, a ciegas: el color antes de los 8 bits y el video en 10 bits.
+- La previa de «En la práctica» de los tres, con las escenas, Vulkan y las 64 muestras; con ella, el corte de «Una sola eslinga» al campo (77 niveles con la luz C).
 - Los tres pilotos en 4K y en vertical.
+- Probar con cuerda las once frases por confirmar de las tres tandas: la vuelta de cornamusa, el adujado, el puño de mono, la cabeza de turco, el simple, el ocho, el ocho doble, el as de guía español, el arnés de hombre, el rizo y la presilla de alondra (`tasks/t/practica.md`). No detienen nada todavía.
 
 ## Puede esperar
 
