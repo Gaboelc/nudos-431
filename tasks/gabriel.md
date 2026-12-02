@@ -4,7 +4,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-De a una: las preguntas de la fase 6 (`tasks/t/fase-6.md`, «La búsqueda de librerías y la propuesta»). Contestadas las herramientas («Sí, así»), las descargas («Sí, las dos»), la partición («Sí, solo ahí») y los símbolos de D3 («Quitarlos»); faltan de dónde salen las listas de cada sección (D3) y D7.
+De a una: las preguntas de la fase 6 (`tasks/t/fase-6.md`, «La búsqueda de librerías y la propuesta»). Contestadas las herramientas («Sí, así»), las descargas («Sí, las dos»), la partición («Sí, solo ahí») y los símbolos de D3 («Quitarlos»); llegaron las cuatro Brújulas de la Tropa (`entradas/_brujulas-tropa/LEEME.md`): falta que Gabriel confirme cómo leyó la gestora el símbolo de cada nudo, las listas de la Wak (U-suré y Sênuk) y D7.
 
 ## Cuando estén
 
