@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 2 dic de 2026, 1:30. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 2 dic de 2026, 2:00. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Las escenas más reales, las cuatro correcciones del amarre, la luz C de la eslinga, y Vulkan con los cinco ajustes (la 28) y la 30 ya están en `main`. Antes del 4K faltan la previa de «En la práctica» de los tres con todo lo nuevo y las mejoras 20 y 21 a ciegas.
 
@@ -71,6 +71,7 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 | Los otros 33 nudos (T19) | después | Todas | 190 |
 | Fase 6: el material inicial (T11), programado; espera que Gabriel lo revise | ahora | Gabriel | 0 |
 | Fase 6: los anexos (T12) y la cursiva B, programados; esperan que Gabriel los revise | ahora | Gabriel | 0 |
+| Fase 6: la portada con el as de guía más grande (Blender, en una ventana de la tarjeta) | sigue | «Fase 6» | 1 |
 
 ## Los frentes abiertos
 
