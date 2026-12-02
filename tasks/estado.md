@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 2 dic de 2026, 4:35. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 2 dic de 2026, 4:37. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. La previa de los tres con todo lo nuevo pasó (2 dic); antes del 4K faltan el cierre centrado del amarre y la eslinga, los números de las vueltas de la eslinga, y las mejoras 20 y 21 a ciegas. En paralelo: la portada del libro (la D2) y la investigación del audio.
 
@@ -60,7 +60,7 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 | Los números ABOK: todo decidido por Gabriel | hecho | «ABOK» y Gabriel | 0 |
 | Los números de las vueltas de la eslinga: aprobados (c3354c5); entran a `main` con el cierre | hecho | Gabriel | 0 |
 | El cierre centrado del amarre y la eslinga: la C, en programación | ahora | «Más presencia» | 1 |
-| La portada D2: la punta de la Tropa y tres variantes para integrar más la cuerda | ahora | «Fase 6» | 1 |
+| La portada D2: la Tropa, arreglada; la B (la luz del lugar), en Blender | ahora | «Fase 6» | 0,5 |
 | El audio: medir cómo suena y buscar cómo mejorarlo | ahora | Pruebas de librerías | 3 |
 | Las mejoras 20 y 21, a ciegas: los pares, con los cuadros de la previa | ahora | Pruebas de librerías, y Gabriel mira | 1,5 |
 | Los once números ABOK, en `main` (290caa5; 1911 pruebas, solas) | hecho | Gestora | 0 |
