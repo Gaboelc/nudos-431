@@ -10,6 +10,7 @@ Al volver, de a una («muestrame uno a la vez», 1 dic):
 udos\previasjustes-eevee`.
 3. Los núcleos rápidos: si se programa (`claude/nucleos-medidos`). Recomendación: no, con la máquina sola no gana nada.
 4. La comparación del viento, si termina.
+5. La 33: las tarjetas del nudo siguiente no se adelantan, porque piden las voces, que se revisan cada vez con Qwen3-ASR. Ya se dibujan mientras Blender empieza. Adelantarlas pide guardar esa revisión. Recomendación: dejarlo así.
 
 ## Cuando estén
 
