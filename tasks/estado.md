@@ -49,24 +49,24 @@ Es una estimación de la gestora por el trabajo que pide cada parte, no una medi
 
 ## El flujo
 
-Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después.
+Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. «Falta» son horas de máquina o de trabajo, estimadas por la gestora con lo medido; no cuentan lo que Gabriel tarde en mirar. El 4K se cuenta con lo de hoy (as de guía 6,3 h con las escenas) menos lo que ahorra la 28.
 
-| Paso | Estado | Quién |
-|---|---|---|
-| Las escenas del campamento, en `main` | hecho | Pruebas de librerías |
-| Las cuatro del amarre y la luz C, en `main` | hecho | «Más presencia» |
-| Las mediciones: motor, Blender, núcleos y viento | hecho | T8, «más presencia», T21e, viento |
-| Vulkan con los cinco ajustes (28) | ahora | «Más presencia» |
-| La 30, el marco rápido, lista en su rama | ahora | T21e |
-| La malla liviana (29): solo en la previa | hecho | Gabriel decidió |
-| La prueba que fallaba en la cola (31 y 33) | ahora | T8 |
-| La suite sola y a `main` | sigue | Gestora |
-| Las mejoras 20 y 21, a ciegas | sigue | Gabriel |
-| La previa de «En la práctica» de los tres | sigue | Gestora, 2 a 3 h sola |
-| Los tres pilotos en 4K | sigue | De noche, sola |
-| El motor en dos grupos, y T8 a `main` | después | T8 |
-| Las previas y la cola (29, 31, 32 y 33) | después | T21e y T8 |
-| Los otros 33 nudos (T19) | después | Todas |
+| Paso | Estado | Quién | Falta |
+|---|---|---|---|
+| Las escenas del campamento, en `main` | hecho | Pruebas de librerías | 0 |
+| Las cuatro del amarre y la luz C, en `main` | hecho | «Más presencia» | 0 |
+| Las mediciones: motor, Blender, núcleos y viento | hecho | T8, «más presencia», T21e, viento | 0 |
+| La malla liviana (29): solo en la previa | hecho | Gabriel decidió | 0 |
+| La prueba que fallaba en la cola (31 y 33) | hecho | T8 | 0 |
+| Vulkan con los cinco ajustes (28) | ahora | «Más presencia» | 1 |
+| La 30, el marco rápido, lista en su rama | hecho | T21e | 0 |
+| La suite sola y a `main` | sigue | Gestora | 0,3 |
+| Las mejoras 20 y 21, a ciegas | sigue | Una sesión, y Gabriel mira | 1,5 |
+| La previa de «En la práctica» de los tres | sigue | Gestora, sola | 2,5 |
+| Los tres pilotos en 4K | sigue | De noche, sola | 15 |
+| El motor en dos grupos, y T8 a `main` | después | T8 | 4 |
+| Las previas y la cola (29, 31, 32 y 33) | después | T21e y T8 | 1,5 |
+| Los otros 33 nudos (T19) | después | Todas | 190 |
 
 ## Los frentes abiertos
 

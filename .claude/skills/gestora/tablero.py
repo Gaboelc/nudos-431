@@ -137,13 +137,39 @@ def flujo(E: dict) -> str:
     filas = [[c.strip() for c in l.strip().strip("|").split("|")] for l in E.get("El flujo", []) if l.startswith("|")][2:]
     if not filas:
         return ""
+    def horas(f):
+        try:
+            return float(f[3].replace(",", ".")) if len(f) > 3 else 0.0
+        except ValueError:
+            return 0.0
+
+    def cuanto(h):
+        if h <= 0:
+            return ""
+        if h < 1:
+            return f"{round(h * 60):d} min"
+        if h < 48:
+            return f"{h:.1f} h".replace(".0 h", " h").replace(".", ",")
+        return f"{h / 24:.0f} días"
+    hechos = sum(1 for f in filas if f[1].lower() == "hecho")
+    pct = 100 * hechos / len(filas)
+    al_4k = sum(horas(f) for f in filas if f[1].lower() in ("ahora", "sigue"))
+    todo = sum(horas(f) for f in filas if f[1].lower() != "hecho")
+    resumen = (f'<div class="cuenta"><p class="cifra"><b>{pct:.0f} %</b> <span>{hechos} de {len(filas)} pasos hechos</span></p>'
+               f'<div class="llena" role="progressbar" aria-label="Pasos hechos" aria-valuemin="0" aria-valuemax="100" '
+               f'aria-valuenow="{pct:.0f}"><span style="width:{pct:.1f}%"></span></div>'
+               f'<dl><div><dt>Hasta los pilotos en 4K</dt><dd>unas {cuanto(al_4k)}</dd></div>'
+               f'<div><dt>Hasta terminar los 36 videos</dt><dd>unos {cuanto(todo)}</dd></div></dl>'
+               f'<p class="nota">Horas de máquina y de trabajo, estimadas con lo medido; no cuentan lo que tardes en mirar ni las noches '
+               f'en que la máquina no corre.</p></div>')
     cols = []
     for etapa, nombre in ETAPAS.items():
         pasos = [f for f in filas if f[1].lower() == etapa]
         if not pasos:
             continue
         li = "".join(f'<li class="paso {etapa}"><span class="nudo" aria-hidden="true"></span><div>'
-                     f'<b>{en_linea(f[0])}</b><span class="quien">{en_linea(f[2])}</span></div></li>' for f in pasos)
+                     f'<b>{en_linea(f[0])}</b><span class="quien">{en_linea(f[2])}'
+                     f'{" · " + cuanto(horas(f)) if horas(f) > 0 else ""}</span></div></li>' for f in pasos)
         cols.append(f'<div class="etapa {etapa}"><h3><span class="marca" aria-hidden="true"></span>{nombre} '
                     f'<small>{len(pasos)}</small></h3><ol>{li}</ol></div>')
     ses = [[c.strip() for c in l.strip().strip("|").split("|")] for l in E.get("Las sesiones vivas", []) if l.startswith("|")][2:]
@@ -152,6 +178,7 @@ def flujo(E: dict) -> str:
                     f'<span>{en_linea(s[1])}</span><em>{en_linea(s[2])}</em></li>' for s in ses)
     return (f'<section class="flujo"><h2>El flujo de trabajo</h2>'
             f'<p class="nota">La cuerda corre de lo hecho a lo que sigue; los nudos amarillos son lo que se hace ahora.</p>'
+            f'{resumen}'
             f'<div class="rio">{"".join(cols)}</div>'
             f'<h3 class="ses">Las sesiones</h3><ul class="luces">{luces}</ul></section>')
 
@@ -240,6 +267,11 @@ td {{ padding:.6rem 1rem .6rem 0; border-bottom:1px solid var(--raya); vertical-
 td:first-child {{ font-weight:600 }}
 td .ruta {{ white-space:nowrap }}
 .flujo .nota {{ color:var(--suave); font-size:.92rem }}
+.cuenta {{ display:grid; gap:.5rem; margin:.4rem 0 1.6rem }}
+.cuenta .cifra b {{ font-size:clamp(2rem, 6vw, 2.8rem) }}
+.cuenta dl {{ display:flex; flex-wrap:wrap; gap:.6rem 2.4rem; margin:.3rem 0 0 }}
+.cuenta dt {{ font:500 .78rem var(--mono); color:var(--suave) }}
+.cuenta dd {{ margin:0; font:700 1.5rem var(--titulo); font-variant-numeric:tabular-nums }}
 .rio {{ display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); position:relative; padding-top:.3rem }}
 .rio::before {{ content:""; position:absolute; left:0; right:0; top:2.15rem; height:8px; border-radius:4px;
   background:repeating-linear-gradient(60deg, var(--cuerda-1) 0 5px, var(--cuerda-2) 5px 8px); background-size:28px 8px;
