@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 1 dic de 2026, 21:54. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 1 dic de 2026, 21:56. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Las escenas más reales, las cuatro correcciones del amarre y la luz C de la eslinga ya están en `main`. Antes del 4K faltan Vulkan con los cinco ajustes (la 28) y la 30, la previa de «En la práctica» de los tres con todo lo nuevo, y las mejoras 20 y 21 a ciegas.
 
@@ -58,7 +58,7 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 | Las mediciones: motor, Blender, núcleos y viento | hecho | T8, «más presencia», T21e, viento | 0 |
 | La malla liviana (29): solo en la previa | hecho | Gabriel decidió | 0 |
 | La prueba que fallaba en la cola (31 y 33) | hecho | T8 | 0 |
-| Vulkan con los cinco ajustes (28): entra en la memoria, justo (10,6 a 11,2 GB de 12) | ahora | «Más presencia» | 1 |
+| Vulkan con los cinco ajustes (28): programado (`claude/eevee-rapido`); falta que Gabriel vea «En la práctica» | ahora | «Más presencia» | 0,2 |
 | La memoria: la foto del cielo más chica, medida | ahora | «Más presencia» | 0,5 |
 | La 30, el marco rápido, lista en su rama | hecho | T21e | 0 |
 | Fase 6: buscar librerías para el libro, y la propuesta | ahora | «Fase 6» | 1,5 |
