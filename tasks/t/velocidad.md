@@ -6,7 +6,7 @@ Que atar y dibujar los 36 nudos tarde menos, sin que se vea distinto. Gabriel (1
 
 ## Estado
 
-Buscado y medido en parte por la gestora (1 dic). Lo de antes está en `tasks/t/librerias.md`: los seis ahorros del render (hechos), en qué se va el tiempo del motor, y la 15 y la 16 (aprobadas). Las nuevas van de la 24 a la 33. La 24, 25, 26 y 27, aprobadas («Sí, las cuatro», 1 dic): las programa la sesión de T8. La 28, medida: con Vulkan y cinco ajustes, de 22 a 32 % menos en el estudio. Gabriel no vio diferencia en ninguno de los 29 pares y aprobó programarla («Sí, prográmala», 1 dic): la programa «más presencia». De la 29 a la 33, aprobadas («Sí, las cinco», 1 dic): después de los pilotos en 4K y antes de los otros 33; la 29 en el reel se le muestra antes. Se escriben ya («Si, que escriban», 1 dic): la 29, 30 y 32, T21e (`claude/previas-29-30-32`); la 31 y la 33, T8 (`claude/cola-31-33`), sobre las escenas en el código.
+Buscado y medido en parte por la gestora (1 dic). Lo de antes está en `tasks/t/librerias.md`: los seis ahorros del render (hechos), en qué se va el tiempo del motor, y la 15 y la 16 (aprobadas). Las nuevas van de la 24 a la 33. La 24, 25, 26 y 27, aprobadas («Sí, las cuatro», 1 dic): las programa la sesión de T8. La 28, medida: con Vulkan y cinco ajustes, de 22 a 32 % menos en el estudio. Gabriel no vio diferencia en ninguno de los 29 pares y aprobó programarla («Sí, prográmala», 1 dic), también en «En la práctica» («Sí, pasa», 1 dic): en `main` (864a8c5), con la 30 («Sí, antes del 4K»). La foto del cielo, medida: lo que baja la memoria ablanda el fondo, y no se hace. De la 29 a la 33, aprobadas («Sí, las cinco», 1 dic): después de los pilotos en 4K y antes de los otros 33; la 29, solo en la previa. Escritas: la 29 y la 32, T21e (`claude/previas-29-30-32-sobre-main`); la 31 y la 33, T8 (`claude/cola-31-33-main`). Los núcleos rápidos no ganan nada con la máquina sola («No, déjalo»).
 
 ## Para la próxima sesión
 
@@ -15,8 +15,8 @@ Buscado y medido en parte por la gestora (1 dic). Lo de antes está en `tasks/t/
 
 ## Qué falta
 
-1. Lo que decida Gabriel (abajo).
-2. Los núcleos rápidos (T21e, agendado), también para el proceso de Blender.
+1. La 20 y la 21, a ciegas, antes del 4K.
+2. Después del 4K: el motor en dos grupos (T8), la 29 y la 32, y la 31 y la 33.
 
 ## Qué espera a Gabriel
 
@@ -71,6 +71,72 @@ El 4K del as de guía, 5,6 h sin el reel y sin las escenas nuevas: el estudio, 6
 - **Alquilar una tarjeta en internet:** cuesta plata y hay que subir los modelos y las texturas afuera (Megascans no se reparte).
 - **Numba, PyPardiso al atar o el motor en la tarjeta:** D11 sigue vigente; la comparación del viento dice si vale la pena mirarlo.
 
+## La medida de la 28, lista para correr (1 dic)
+
+Sin correr: los guiones y los datos, en `D:\nudos\velocidad\eevee\`, con el código de `main` congelado en `arbol\` (17146b6: `nudos`, `render`, `specs`, `config`, `sitio` y `libro`). No toca el repositorio ni escribe en `D:\nudos\cuadros`: lee el atado y las voces, y escribe en esa carpeta y, al final, los recortes en `D:\nudos\previas\ajustes-eevee`.
+
+**En orden,** desde `guiones\` y con `. ./entorno.sh`:
+1. `preparar.py`: los datos de las cuatro tomas. Ya están (1 dic, 17:40); se vuelve a correr solo si cambia el código congelado. En el amarre y la eslinga abre unos segundos un Edge sin ventana, que dibuja por software (`prueba_atar.mallas_anfitrion`).
+2. `probar.py`: las pruebas, con un Blender de mentira, 1 min. `probar.py muta`: los errores a propósito, 16 min.
+3. `correr.py prueba`: unos 2 min de tarjeta. Pone y quita los 18 ajustes en Blender, dibuja dos cuadros de seis de ellos y dos con Vulkan, en `sal-prueba`.
+4. `correr.py plan`: qué falta y cuánto tarda. `correr.py todo --tope 60`: la medida.
+5. Con la tarjeta ya libre, `medir.py todo` y `ciegas.py`: unos 10 min de un proceso.
+
+**Qué mide:**
+- **Cuatro tomas** en 4K, 60 por segundo y 32 muestras, ocho cuadros seguidos de cada una, de los que no cuentan los tres primeros: el paso 4 del as de guía, el 5 del amarre, el 3 de la eslinga y la órbita de la apertura del as de guía (la mesa al sol). `dentro.py` corre `render/blender/video.py` tal cual y, en el lugar de dibujar el lote una vez, lo dibuja con `seguidos.dibujar` una vez por ajuste.
+- **18 ajustes,** de a uno (17 en el estudio y 14 en la mesa, que no tiene las luces del estudio ni barniz): el trazado a la mitad y apagado; rugosidad 0,5; el denoise sin la parte bilateral, sin la temporal y apagado; la GI apagada y a un cuarto; un rayo de sombra; seis pasos; el temblor de la ventana, el contraluz, el relleno y el sol; el barniz en 0; el enfoque sin temblor; 24 muestras, y 16 de referencia. La base, al principio, en medio y al final. Un ajuste que ya estaba así, o que Blender no deja cambiar, se anota como fallo: no da «no ahorra» de mentira.
+- **Vulkan:** la base en las cuatro tomas, con `--gpu-backend vulkan`. Son Blender distintos, así que es lo menos fino. Si Blender no pudo y volvió a OpenGL, no se anota.
+- **La combinación** se escoge sola, sin la tarjeta (1,5 min): de cada grupo, el que más ahorra de los que ahorran más que el ruido (y al menos 1 %) y casi no cambian en ninguna toma, o sea, en todo el cuadro y en la cuerda con su sombra, media de 0,5 niveles o menos y percentil 99,9 de 8 o menos. El grano del video tiene 1,9 de desviación y 6,3 en ese percentil. Los dos números son míos. Va con OpenGL y, si Vulkan ahorra 5 % o más, también con Vulkan.
+- **De cada uno:** segundos por cuadro, contra la base de ese momento (en línea recta entre las del mismo Blender); la memoria, con nvidia-smi cada medio segundo (incluye lo de antes: Blender no la suelta entre un ajuste y otro); lo que se aparta de la base contra lo que se apartan las bases entre sí, en todo y en la cuerda con su sombra (la máscara sale de la cuerda proyectada y de las luces); y el parpadeo, a 1080: en la mesa quitando el movimiento de la cámara (`parpadeo/medida.py`), y en la cuerda sin quitar nada, así que ahí solo sirve contra la base.
+- **A ciegas** (`ciegas.py`): de lo que ahorra 5 % o más en el estudio y cambia por encima del ruido, el recorte de 960 × 720 a tamaño real donde más se aparta, con el color del video, y dos pares de control (la base contra la base). Los nombres no dicen nada (`prueba-01-a.png`…) y la clave queda en `D:\nudos\velocidad\eevee\clave-ciegas.json`, que no se abre hasta que Gabriel conteste.
+
+**Cuánto tarda, calculado:** 38 min de tarjeta. As de guía, amarre y eslinga, 7,1 cada uno; la mesa, 4,8; Vulkan, 4,6; la combinación, 6,0 y 1,5 para escogerla. Con tope de 60 min no empieza otra corrida.
+
+**Qué se puede cortar,** en este orden: la eslinga (`--sin eslinga`, 10 min con lo suyo de Vulkan y la combinación), la mesa (`--sin mesa`, 7), Vulkan y la combinación. Con el as de guía solo ya hay una respuesta; con el amarre se sabe si vale en otro nudo.
+
+**Cortar y seguir:** crear el archivo `PARA` en esa carpeta la corta en menos de un segundo. Cada ajuste queda anotado apenas termina; al volver a correr sigue en el que falta, con otra base antes. Un Blender a la vez, y mira si hay un programa de Gabriel u otra corrida antes y durante (`nucleos/mira.py`): si aparece, lo cierra, espera a que la máquina lleve un minuto libre y repite solo el ajuste que quedó a medias. Si Blender se cae dos veces en el mismo, lo salta y lo dice.
+
+**Probado, sin la tarjeta:** con un Blender de mentira, pasan 20 pruebas. Se notan 38 de los 39 errores a propósito; el que queda (quitar el aviso de «se pasó la hora») da lo mismo, porque la vuelta siguiente lo ataja. Tres errores se escapaban en la primera vuelta y por ellos se reforzaron tres pruebas: que `PARA` corte en medio de un ajuste y no al terminarlo, que con `PARA` puesto no empiece, y que si Gabriel abre un programa dos veces en el mismo ajuste no se lo salte como si fallara. Las máscaras se miraron encima de un cuadro de verdad de la eslinga. Los nombres de los ajustes están en los paneles de Blender 5.2. Los datos de las cuatro tomas están (el amarre, 1432 nodos y 69 MB por malla). **En Blender** (`correr.py prueba`, 1 dic, 18:08 a 18:09, 1 min de tarjeta): pone y quita los 17 ajustes del estudio y los 14 de la mesa sin fallos, dibuja con OpenGL la base y seis ajustes, y la base con Vulkan (Blender dice VULKAN, en la RTX 4070). Los cuadros se ven bien (`prueba-cuadros.jpg`) y la máscara cae en la cuerda y su sombra (`prueba-mascara.jpg`). Dos cuadros por corrida no son una medida, pero ya se ve que el barniz en 0 cambia la mesa entera (media 0,52, percentil 99,9 de 13), que el trazado a la mitad casi no cambia nada (0,007 y 1), y que con Vulkan un cuadro tardó 1,82 s contra 2,06.
+
+## La 28, medida (1 dic, 18:30 a 19:08)
+
+Con el código de `main` (17146b6), en la tarjeta sola, con 37,8 min de reloj. Las tablas enteras están en `D:\nudos\velocidad\eevee\tabla.md` (y `medidas.json`), y el registro, en `todo.log`. En el procesador corría la orden del sello de T8, un proceso de un núcleo. Como cada ajuste va contra la base del mismo Blender, repetida, alcanza: las bases se apartan entre 0,4 y 1,9 % en tiempo. A las 18:31 librerías corrió un VMAF de 25 núcleos: la medida se cortó, esperó 1,7 min y siguió sola. «Sin trazado» del as de guía, que terminó justo cuando empezaba el VMAF, se volvió a medir en otro Blender.
+
+**Segundos por cuadro de la base** (4K, 32 muestras): as de guía 2,02; amarre 2,79; eslinga 2,26; la mesa al sol 1,50.
+
+**Lo que ahorra cada ajuste,** de a uno, y lo que cambia la imagen. Primero, el as de guía, el amarre y la eslinga; después, la mesa. La diferencia es contra la base, en niveles de 255, en la cuerda con su sombra: la media y el percentil 99,9. Entre dos corridas de la base, 0,001 y 1.
+
+| Ajuste | Ahorra en el estudio | En la mesa | Cuerda y sombra |
+|---|---|---|---|
+| Vulkan en vez de OpenGL | 10 %, 13 %, 7 % | 19 % | 0,05 a 0,13 y 4 a 5 (la mesa, 0,28 y 9) |
+| **La combinación** (los cinco de abajo con ✓) | **23 %, 19 %, 23 %** | **17 %** | 0,37 a 0,43 y 6 a 7 |
+| **La combinación con Vulkan, contra OpenGL** | **32 %, 22 %, 27 %** | **33 %** | |
+| Sin trazado | 24 %, 24 %, 21 % | 31 % | 0,3 a 0,7 y 19 a 22 |
+| El enfoque sin temblor | 11 %, 10 %, 10 % | 10 % | 0,5 a 0,7 y 6 a 18 |
+| La mesa sin barniz | 10 %, 7 %, 11 % | — | la mesa entera: media 0,5 a 0,9, 9 a 17 % de los píxeles a más de 2 niveles |
+| ✓ Un rayo de sombra | 10 %, 7 %, 8 % | 2 % | 0,2 y 4 |
+| Sin denoise | 9 %, 10 %, 9 % | 8 % | 0,2 a 0,3 y 10 a 11 |
+| ✓ El trazado a la mitad | 6,5 %, 4,5 %, 6,5 % | 8 % | 0,03 a 0,08 y 2 a 3 |
+| ✓ La GI a un cuarto | 5 %, 3 %, 4 % | 5 % | 0,01 a 0,03 y 1 |
+| ✓ Seis pasos de sombra | 5 %, 3 %, 4 % | 1 % | 0,2 a 0,3 y 5 a 6 |
+| El denoise sin la parte temporal | 4 %, 5 %, 4 % | 4 % | 0,1 a 0,2 y 7 a 8 |
+| ✓ El denoise sin la parte bilateral | 2 %, 2 %, 1 % | 1 % | 0,01 y 1 |
+| El temblor de las sombras, apagado (de a una luz) | 0 a 1,5 % | 0,5 % | hasta 5 y 64: sombras duras, como en T22c |
+| Rugosidad 0,5 | 0 % | **19 %** | la mesa: 0,10 y 1 |
+| 24 muestras | 0 % | 0 % | **idéntico a 32** |
+| 16 muestras (solo de referencia) | 39 %, 38 %, 40 % | 36 % | 0,9 y 10 a 12 (la mesa, 15) |
+| Sin la GI rápida | cuesta: 15 %, 5 %, 12 % | 7 % | |
+
+- **24 muestras dan exactamente lo mismo que 32**, en tiempo y en píxeles. Lo más probable, sin mirarlo en Blender: con el enfoque con temblor, EEVEE redondea las muestras hacia arriba hasta completar los anillos del desenfoque, así que 24 y 32 terminan en el mismo número, y 16 en uno más chico. Lo apoya que «el enfoque sin temblor» ahorre 10 %: ahí no hay redondeo. O sea: hoy el 4K dibuja más de 32 muestras.
+- **La combinación** se escogió sola (`medir.py elegir`): de cada grupo, el que más ahorra entre los que casi no cambian la imagen (media de 0,5 o menos y percentil 99,9 de 8 o menos). Quedaron el trazado a la mitad, el denoise sin la parte bilateral, la GI a un cuarto, un rayo de sombra y seis pasos. Donde más cambia es en el amarre: el 2,2 % de los píxeles a más de 2 niveles, por el rayo y los pasos de sombra. El parpadeo casi no se mueve: en la mesa, de 0,201 a 0,204; en la cuerda, 2 % más en el amarre y nada en las otras.
+- **Vulkan ocupa más memoria de la tarjeta:** de 4,9 a 6,8 GB contra 3,6 a 4,1 con OpenGL. Con dos Blender a la vez no cabría, y toca lo que librerías va a cambiar en `armado.MEMORIA`.
+- **Rugosidad 0,5 solo sirve en la mesa al sol:** 19 % menos y la imagen casi igual (media 0,06). En el estudio no ahorra nada. Sin medir en «En la práctica».
+- **Lo que ahorraría,** si todo entrara: en el as de guía, el estudio pasaría de 3,9 h a unas 2,7, y la mesa al sol de 0,6 a 0,4 h. Son unas 1,4 h menos por nudo como él, y del orden de 45 h en los 36.
+
+**A ciegas,** en `D:\nudos\previas\ajustes-eevee`: 29 pares, `prueba-01-a.png` y `-b.png` a tamaño real (960 × 720 del 4K, con el color del video), y `prueba-01-los-dos.png` con los dos lados. Van todos los ajustes que ahorran 5 % o más en el estudio y cambian la imagen más que el ruido: sin trazado, el enfoque sin temblor, sin barniz, un rayo de sombra, sin denoise y el trazado a la mitad; la combinación con OpenGL y con Vulkan, y Vulkan solo. Cada uno en las tres tomas del estudio, más dos pares de control, base contra base. La clave está en `D:\nudos\velocidad\eevee\clave-ciegas.json`; no se abre hasta que Gabriel conteste. Para cada par se pregunta si ve la diferencia y, si la ve, cuál le gusta más.
+
+**Nada está programado.** Si Gabriel acepta la combinación y Vulkan, cambian `render/blender/aspecto.motor` y la orden con que se abre Blender. Eso mueve la huella de todos los cuadros del video: el 4K de los pilotos todavía no está dibujado, pero las previas guardadas tendrían otra clave si el cambio les llega también a ellas.
+
 ## La 28, programada (1 dic, en `claude/eevee-rapido`)
 
 Gabriel: «Ninguno» (a ciegas, no vio diferencia en los 29 pares) y «Sí, prográmala» (1 dic).
@@ -90,3 +156,21 @@ Gabriel: «Ninguno» (a ciegas, no vio diferencia en los 29 pares) y «Sí, prog
 - **La velocidad en «En la práctica»,** que no se había medido: el árbol, de 1,41 a 1,16 s por cuadro con Vulkan (los dos con la combinación); la pata, de 1,59 a 1,48. La primera vez la pata salió despareja (de 1,5 a 2,3 s) mientras Vulkan compilaba sus shaders; la segunda, pareja.
 - **La imagen,** un cuadro de cada toma antes (main, a058349, OpenGL) y después, en `D:\nudos\previas\eevee-rapido\hoja-antes-despues.jpg`. En el estudio y la mesa al sol, el después es el de la prueba que vio Gabriel: contra la combinación con Vulkan de la medida, media de 0,001 a 0,003 y percentil 99,9 de 0 a 1, que es el ruido. **«En la práctica» no estuvo en la prueba a ciegas:** el árbol cambia poco (media 0,19, percentil 99,9 de 6, el mismo brillo), pero en la pata el pasto queda un nivel más oscuro (brillo de 64,5 a 63,5; media 1,5, percentil 99,9 de 20). Es la combinación (con OpenGL, 1,1) más Vulkan (0,7). A la vista casi no se nota; está en la hoja para que lo vea Gabriel.
 - **Las pruebas:** siete nuevas en `tests/test_armado.py`, y los 21 errores a propósito se notan. Pasan 390 más las nuevas, en ocho módulos, sin Blender. La suite entera, la gestora.
+
+**La foto del cielo y las texturas grandes,** medidas (Gabriel: «Sí, que lo mida», 1 dic). Nada programado. «En la práctica», 4K, con Vulkan y el código de esta rama, 12 cuadros del árbol y 12 de la pata por variante, sin tocar el repositorio (`guiones/cielo.py` y `cielo_dentro.py`, en `D:\nudos\velocidad\eevee`). La memoria es la de Blender, sin el escritorio (de 1,1 a 1,2 GB); la diferencia, contra «hoy» en los mismos cuadros, en niveles de 255, en todo el cuadro y en su franja de arriba (el fondo):
+
+| Variante | Árbol | Pata | Árbol: media y 99,9 % (arriba) | Pata |
+|---|---|---|---|---|
+| Hoy | 9,47 GB | 8,94 | | |
+| Hoy, otra vez (el ruido) | 9,42 | 9,20 | 0,001 y 1 (0,001 y 0) | 0,002 y 1 |
+| La foto de 16K en media precisión | 9,60 | 7,53 | 0,001 y 1 | 0,003 y 1 |
+| La foto del fondo a 8K (solo de referencia) | 8,35 | 8,37 | 0,09 y 2 (0,11 y 3) | 0,002 y 1 |
+| La corteza del eucalipto a 4K | 8,74 | 7,53 | 0,22 y 4 (0,27 y 5) | 0,002 y 1 |
+| El límite de textura en 8192 | 8,72 | 8,31 | 0,09 y 2 (0,11 y 3) | 0,002 y 1 |
+| El límite de textura en 4096 | 8,14 | 8,10 | 0,48 y 8 (0,68 y 11) | 0,04 y 2 |
+
+- **La foto de 16K ya va en media precisión:** Blender carga así las imágenes de coma flotante, y la franja también. Esa variante no cambia nada.
+- **La memoria varía de una corrida a otra,** más en la pata: con lo mismo, de 7,5 a 9,2 GB. En el árbol, de 9,4 a 9,6. Así, solo una diferencia de más de 1 GB dice algo.
+- **Todas las imágenes juntas son unos 2 GB** de los 9,5 que pide Blender en el árbol (la franja de 16K, 0,4 GB; la corteza de 8K, 0,5). Lo demás es la escena: el pasto, los árboles, las sombras y los búferes de Vulkan en 4K.
+- **Lo que baja, cambia lo que se ve:** la foto del fondo a 8K (−1,1 GB en el árbol) y el límite en 8192, que hace lo mismo porque la franja mide 16 384 de ancho, ablandan el fondo. Gabriel eligió la de 16K («los 16K sí valen en el comedor de lejos»), y el plano de lejos, donde más se nota, no se midió. La corteza a 4K (−0,7 GB) se ve de cerca en el árbol, junto a la cuerda, y queda más blanda. El límite en 4096 (−1,3 GB) cambia el fondo de árboles y cielo. Los recortes, en `D:\nudos\previas\eevee-rapido\cielo-recortes.jpg`.
+- **El tiempo no cambia:** de 1,15 a 1,17 s por cuadro en el árbol y de 1,43 a 1,48 en la pata, en todas.
