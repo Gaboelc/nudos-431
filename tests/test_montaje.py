@@ -985,3 +985,146 @@ def test_el_video_y_el_reel_ponen_los_numeros_y_la_tarjeta_los_dibuja():
     # El mismo radio en los dos lados: montaje.py elige el lugar del círculo y tarjetas.js lo dibuja.
     assert float(re.search(r"const RADIO_NUMERO = ([\d.]+);", js).group(1)) == MO.RADIO_NUMERO
     assert re.search(r"\.t-vuelta \{ width: (\d+)px; height: (\d+)px;", css).groups() == (str(int(2 * MO.RADIO_NUMERO)),) * 2
+
+
+# --------------------------------------------------------------------------
+# El final del video (Gabriel, 2 dic, «La C»): la mesa, como en el as de guía
+# --------------------------------------------------------------------------
+def _cierre_de_prueba(X, fps=30, segundos=9.7, az0=-1.6):
+    """Un cierre como el del video: desde una toma del nudo, abajo en el cuadro, la cámara gira y se aleja alrededor de
+    él. Da sus cámaras."""
+    from nudos.video import toma
+    p = X.mean(axis=0)
+    c0 = toma(MO._con_minimo(X, 6.0), MO.POLAR_APERTURA - 0.08, az0, 16 / 9, MO.AREA_CIERRE, 30.0)
+    b, dd, po, az = MO._componentes(c0)
+    n = int(segundos * fps)
+    metas = K.Metas(np.tile(b, (n, 1)), np.full(n, dd), np.full(n, po), np.full(n, az), 30.0, 16 / 9)
+    K.girar_alrededor(metas, p, MO.GIRO_CIERRE)
+    K.retroceder(metas, p, MO.TASA_CIERRE, fps)
+    return K.ruta(metas, fps).camaras()
+
+
+def _sin_anfitrion():
+    from types import SimpleNamespace
+    return SimpleNamespace(anfitrion=None)
+
+
+def _un_nudo_en_la_mesa():
+    """Un nudo chico con sus dos puntas largas sobre la mesa, que llegan a −22 y a 18."""
+    t = np.linspace(0, 2 * math.pi, 40)
+    return np.vstack([np.column_stack([3 * np.cos(t), 2 * np.sin(t), 1.5 + 0.5 * np.sin(2 * t)]),
+                      np.column_stack([np.linspace(-22, -3, 30), np.full(30, -1.0), np.full(30, 0.5)]),
+                      np.column_stack([np.linspace(3, 18, 30), np.full(30, 1.5), np.full(30, 0.5)])])
+
+
+@pytest.mark.parametrize("fps", [30, 60])
+def test_el_final_deja_la_mesa_centrada_como_en_el_as_de_guia(fps):
+    X = _un_nudo_en_la_mesa()
+    cierre = _cierre_de_prueba(X, fps)
+    mesa = MO._mesa_del_final(_sin_anfitrion(), X)
+    n = int(MO.PANTALLA_FINAL * fps)
+    cams = MO._camaras_del_final(cierre, mesa, X[:40], n, fps)     # lo más alto, el nudo: queda debajo de la dirección
+    assert cams is not None and len(cams) == n
+    assert MO._caja_en(cams[-1], X[:40])[1] > MO.FIN_NOMBRE_CIERRE
+    # En el último cuadro, la mesa entera en AREA_FINAL: del tamaño que cabe y centrada en ella.
+    x0, y0, x1, y1 = MO._caja_en(cams[-1], mesa)
+    a0, b0, a1, b1 = MO.AREA_FINAL
+    assert x0 > a0 - 0.005 and y0 > b0 - 0.005 and x1 < a1 + 0.005 and y1 < b1 + 0.005
+    assert ((x0 + x1) / 2, (y0 + y1) / 2) == pytest.approx(((a0 + a1) / 2, (b0 + b1) / 2), abs=0.01)
+    assert max((x1 - x0) / (a1 - a0), (y1 - y0) / (b1 - b0)) == pytest.approx(1.0, abs=0.02)
+    # Llega en MUEVE_FINAL s; desde ahí se aleja parejo, TASA_FINAL por segundo, con el centro de la mesa quieto en el cuadro.
+    p = np.array([*mesa[:, :2].mean(axis=0), 0.0])
+    j0 = int(MO.MUEVE_FINAL * fps)
+    d = [math.log(np.linalg.norm(np.asarray(c["pos"]) - p)) for c in cams[j0:]]
+    assert np.diff(d) * fps == pytest.approx(np.full(len(d) - 1, MO.TASA_FINAL), abs=1e-6)
+    donde = np.array([MO._proyectar(c, p, (1, 1)) for c in cams[j0:]])
+    assert np.ptp(donde, axis=0).max() < 1e-6
+    # Antes de llegar, sí se mueve hacia allá: a la mitad, la mesa todavía no está en su lugar.
+    assert np.abs(MO._caja_en(cams[j0 // 2], mesa) - MO._caja_en(cams[j0], mesa)).max() > 0.05
+
+
+@pytest.mark.parametrize("fps,az0", [(30, -1.6), (60, -1.6), (30, 3.1)])
+def test_el_final_sale_con_la_velocidad_del_cierre_y_nunca_se_para(fps, az0):
+    """Con az0 = 3,1, el cierre pasa por ±180° de acimut."""
+    X = _un_nudo_en_la_mesa()
+    cierre = _cierre_de_prueba(X, fps, az0=az0)
+    cams = MO._camaras_del_final(cierre, MO._mesa_del_final(_sin_anfitrion(), X), X, int(MO.PANTALLA_FINAL * fps), fps)
+    P = np.array([c["pos"] for c in cierre] + [c["pos"] for c in cams], float)
+    v = np.diff(P, axis=0) * fps
+    j = len(cierre) - 1                     # del último del cierre al primero del final
+    assert np.linalg.norm(v[j] - v[j - 1]) < 0.02 * np.linalg.norm(v[j - 1])
+    assert K.paradas(P, fps) == 0
+    # Sin tirones: lo más que acelera es poco más que lo justo para recorrer el camino en MUEVE_FINAL s.
+    a = np.linalg.norm(np.diff(v[j - 1:], axis=0), axis=1) * fps
+    camino = np.linalg.norm(P[j + int(MO.MUEVE_FINAL * fps)] - P[j])
+    assert a.max() < 8 * camino / MO.MUEVE_FINAL ** 2
+    # Sigue girando para el mismo lado que el cierre y deja de girar al llegar: nunca se devuelve.
+    az = np.unwrap([K.angulos(c)[2] for c in cierre + cams])
+    assert (np.diff(az) > -1e-9).all() and az[-1] - az[len(cierre) - 1] > 0.01
+
+
+def test_el_final_no_da_la_vuelta_si_el_cierre_termina_pasando_por_180_grados():
+    """El acimut salta de π a −π entre los dos últimos cuadros del cierre: el final sigue girando lo mismo, sin dar la vuelta."""
+    from nudos.video import toma
+    X = _un_nudo_en_la_mesa()
+    mesa = MO._mesa_del_final(_sin_anfitrion(), X)
+    cierre = [toma(mesa, 1.0, math.pi + d, 16 / 9, (0.1, 0.4, 0.9, 0.9), 30.0) for d in (-0.001, 0.001)]
+    assert K.angulos(cierre[0])[2] > 3.1 and K.angulos(cierre[1])[2] < -3.1
+    cams = MO._camaras_del_final(cierre, mesa, X[:40], 300, 30)
+    az = np.unwrap([K.angulos(c)[2] for c in cierre + cams])
+    assert az[-1] - az[1] == pytest.approx(0.002 * 30 * MO.MUEVE_FINAL, rel=0.05)
+
+
+def test_el_final_achica_la_mesa_si_lo_mas_alto_quedaria_debajo_de_la_direccion():
+    """El amarre (Gabriel, 2 dic): el palo del fondo no se mete debajo de la dirección. Con la misma base y el mismo
+    centro de lado a lado, lo más grande que lo deja justo debajo."""
+    cuerda, palos = _amarre_con_sus_palos()
+    X = np.vstack([cuerda, palos])
+    c = _cierre_de_prueba(cuerda)[-1]
+    _, _, po, az = MO._componentes(c)
+    mesa = MO._mesa_del_final(_sin_anfitrion(), X)
+    entera = MO._toma_final(po, az, c, mesa, mesa.mean(axis=0, keepdims=True))      # nada llega arriba: no se achica
+    chica = MO._toma_final(po, az, c, mesa, X)
+    e0, e1 = MO._caja_en(entera, mesa), MO._caja_en(chica, mesa)
+    assert MO._caja_en(entera, X)[1] < MO.FIN_NOMBRE_CIERRE - 0.05      # sin achicarla, los palos llegarían arriba
+    assert MO._caja_en(chica, X)[1] == pytest.approx(MO.FIN_NOMBRE_CIERRE, abs=0.003)
+    assert e1[3] == pytest.approx(e0[3], abs=0.01) and (e1[0] + e1[2]) / 2 == pytest.approx((e0[0] + e0[2]) / 2, abs=0.01)
+    assert e1[2] - e1[0] < 0.9 * (e0[2] - e0[0])
+
+
+def test_el_final_que_ya_deja_la_mesa_asi_sigue_quieto():
+    """El as de guía (Gabriel, 2 dic: «me gusta como está centrada la tabla y el nudo del as de guía»): su final quieto, que
+    abre el render en la composición, ya la deja así, y se queda como está."""
+    from nudos.video import toma
+    X = _un_nudo_en_la_mesa()
+    mesa = MO._mesa_del_final(_sin_anfitrion(), X)
+    fps, n = 30, 300
+    Z = math.exp(MO.TASA_FINAL * n / fps)
+    _, _, po, az = MO._componentes(_cierre_de_prueba(X)[-1])
+    # El último cuadro del cierre, quieto, que abierto Z veces deja la mesa en AREA_FINAL.
+    ultima = MO._ancho(toma(mesa, po, az, 16 / 9, MO.AREA_FINAL, 30.0), 1 / Z)
+    assert MO._camaras_del_final([ultima, ultima], mesa, X, n, fps) is None
+    # Corrida un poco hacia arriba, ya no: se mueve.
+    corrida = {**ultima, "target": np.asarray(ultima["target"]) + [0.0, 0.0, 6.0],
+               "pos": np.asarray(ultima["pos"]) + [0.0, 0.0, 6.0]}
+    assert MO._camaras_del_final([corrida, corrida], mesa, X, n, fps) is not None
+
+
+def test_la_cruz_llega_hasta_las_puntas_de_sus_palos_y_los_demas_hasta_su_caja():
+    from nudos.anfitrion import solido
+    from nudos.spec import cargar
+    s = cargar("amarre-cuadrado")
+    P = MO._anfitrion_puntos(s)
+    m, r = s.anfitrion.largo / 2, s.anfitrion.radio
+    # Las puntas: x e y llegan a ±largo/2, pero nunca las dos a la vez (en las esquinas de la caja no hay palo).
+    assert np.abs(P[:, 0]).max() == pytest.approx(m) and np.abs(P[:, 1]).max() == pytest.approx(m)
+    assert (np.minimum(np.abs(P[:, 0]), np.abs(P[:, 1])) <= r + 1e-9).all()
+    assert P[:, 2].max() == pytest.approx(solido(s.anfitrion).datos()["z_arriba"] + r)
+    # La mesa del final cubre los palos enteros, con su margen, como la del video (`aspecto.escenario_video`): los del
+    # diagonal, de 44 d, la sacan de su mínimo de 30.
+    d = cargar("amarre-diagonal")
+    mesa = MO._mesa_del_final(d, np.zeros((5, 3)))
+    assert np.abs(mesa[:, :2]).min(axis=0) == pytest.approx([d.anfitrion.largo / 2 + 10.0] * 2)
+    e = MO._anfitrion_puntos(cargar("eslinga-de-andamio"))      # la tabla: de −30 a 0, 12 de ancho y 3 de grueso en z = 2,5
+    assert e.min(axis=0) == pytest.approx([-30.0, -6.0, 0.0]) and e.max(axis=0) == pytest.approx([0.0, 6.0, 4.0])
+    assert len(MO._anfitrion_puntos(cargar("as-de-guia"))) == 0
