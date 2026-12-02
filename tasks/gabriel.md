@@ -4,10 +4,11 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-De a una, cuando lleguen:
+- **Lanzar el 4K de los tres pilotos**, de noche y solo en la máquina (unas 15 h): la orden se la dio la gestora el 2 dic. Antes, cerrar el fondo animado y Spotify.
 
 Para hacer él, sin prisa:
-- Preguntarle a la imprenta el sangrado, el perfil de color y el formato del archivo (D8, antes de T13).
+- Preguntarle a la imprenta el sangrado, el perfil de color y el formato del archivo (D8, antes de T13): el mensaje y dos PDF de muestra, en `D:
+udos\imprenta`.
 
 ## Cuando estén
 
