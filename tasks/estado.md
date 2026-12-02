@@ -62,7 +62,7 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 | El cierre centrado del amarre y la eslinga: la C, en programación | ahora | «Más presencia» | 1 |
 | La portada D2: la Tropa, arreglada; la B (la luz del lugar), en Blender | ahora | «Fase 6» | 0,5 |
 | El audio: medir cómo suena y buscar cómo mejorarlo | ahora | Pruebas de librerías | 3 |
-| Las mejoras 20 y 21, a ciegas: los pares, con los cuadros de la previa | ahora | Pruebas de librerías, y Gabriel mira | 1,5 |
+| Las mejoras 20 y 21: diez pares a ciegas listos (D:/nudos/previas/render-20-21); Gabriel los mira | ahora | Gabriel | 0 |
 | Los once números ABOK, en `main` (290caa5; 1911 pruebas, solas) | hecho | Gestora | 0 |
 | Los tres pilotos en 4K | sigue | De noche, sola | 15 |
 | La eslinga sin número ABOK | después | «ABOK» | 0,1 |
