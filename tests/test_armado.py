@@ -214,6 +214,18 @@ def test_lo_que_se_prepara_sin_dibujar_tiene_tope(practica, blenders, monkeypatc
     assert len(tandas) == 48 and 1 <= max(tandas) <= 3
 
 
+def test_las_mallas_de_la_practica_van_con_pocos_procesos(practica, blenders, monkeypatch):
+    """Cada proceso lleva la pieza entera del motor: con todos los núcleos, el 4K del as de guía se quedó sin memoria."""
+    monkeypatch.delenv("NUDOS_PROCESOS", raising=False)
+    import concurrent.futures as cf
+    pedidos, real = [], cf.ProcessPoolExecutor
+    monkeypatch.setattr(cf, "ProcessPoolExecutor", lambda n, **k: pedidos.append(n) or real(n, **k))
+    modelo, mo, rr = practica(A.TANDA + 2)
+    blenders(lambda b, k, t: True)
+    A._dibujar_practica(modelo, mo, rr, set(rr), lambda *_: None)
+    assert pedidos == [min(A.PROCESOS_PRACTICA, V._procesos())] and A.PROCESOS_PRACTICA <= 2
+
+
 def test_blender_nunca_lee_una_tanda_a_medias(tmp_path, monkeypatch):
     """La tanda aparece entera: se escribe con otro nombre y se renombra."""
     ruta, escritos = tmp_path / "00000.json", []

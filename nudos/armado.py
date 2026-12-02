@@ -55,6 +55,9 @@ GUARDA = ("previa", "previa-vertical")   # los formatos cuyos cuadros se guardan
 # «En la práctica»: las mallas de un cuadro del toldo son 66 MB y tardan de 1 a 2 s en un proceso (30 nov).
 TANDA = 8                 # cuadros seguidos que prepara cada tarea, y los que le tocan a cada Blender
 ADELANTE_PRACTICA = 48    # los que se preparan sin dibujar, como mucho, por Blender: con la tanda en curso, unos 4 GB
+# Los procesos que preparan esas mallas. Cada uno lleva la pieza entera del motor: con 8, el as de guía comprometió 10 GB en
+# 2 s y se quedó sin memoria (1 dic). Con 2, el Blender nunca espera: le toma 2 s cada cuadro en 4K.
+PROCESOS_PRACTICA = 2
 # Varios Blender a la vez (NUDOS_BLENDERS dice cuántos, y con 1 va uno solo). Dos sirven donde la tarjeta espera al
 # procesador: en la previa del estudio y la mesa (0,23 s por cuadro contra 0,28). En 4K y en el reel la ocupan con uno, y dos
 # tardan lo mismo. Medido el 30 nov. «En la práctica» va siempre con uno: con las escenas del 1 dic ocupa 6,6 GB de la
@@ -516,7 +519,7 @@ def _dibujar_practica(modelo, mo, rr, falta, aviso=print) -> None:
     datos["cuadros"] = U.preparar_cuadros(l, mo.practica, [], trabajo / "cuadros")
     motor, _ = motor_y_muestras(MOTOR_VIDEO)
     ajustes = {**AJUSTES_MOTOR[motor], "muestras": _muestras_practica(mo.formato)}
-    with ProcessPoolExecutor(_procesos(), mp_context=_Contexto(), initializer=_iniciar_practica,
+    with ProcessPoolExecutor(min(_procesos(), PROCESOS_PRACTICA), mp_context=_Contexto(), initializer=_iniciar_practica,
                              initargs=(mo.practica, l.clave)) as pool:
         def abrir(parte, nombre, grupo):
             carpeta = trabajo / nombre
