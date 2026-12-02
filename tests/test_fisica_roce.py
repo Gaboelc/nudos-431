@@ -10,7 +10,7 @@ import pytest
 import scipy.sparse as sp
 
 from nudos.fisica import integrador
-from nudos.fisica.contacto import (DHAT, DMIN, FUERZA_MEDIA_FRANJA, MallaContacto, Solido,
+from nudos.fisica.contacto import (AIRE, DHAT, DMIN, FUERZA_MEDIA_FRANJA, MallaContacto, Solido,
                                    cilindro, rigidez_barrera)
 from nudos.fisica.integrador import Sistema
 from nudos.fisica.materiales import CUERDA_8MM, GRAVEDAD
@@ -121,12 +121,10 @@ class _SiempreBusca(MallaContacto):
     """El contacto de antes de la 16: cada vez busca los pares de nuevo."""
 
     def colisiones(self, x):
-        col = ipctk.NormalCollisions()
-        col.build(self.malla, self.V(x), self.dhat, self.dmin, self._bp)
-        return col
+        return self.pares(self.V(x))
 
 
-def _choque(clase, pasos=8):
+def _choque(clase, pasos=8, rapidez=100.0, dt=1 / 60):
     """Una cuerda que cae sobre otra y la empuja, con roce: todo lo que pasa, byte a byte."""
     n = 21
     a, b = recta(n, 0.2, (-2, 0, 0), (1, 0, 0)), recta(n, 0.2, (0, -2, 1.2), (0, 1, 0))
@@ -134,10 +132,10 @@ def _choque(clase, pasos=8):
     m = clase(X, nodos_por_cuerda=[n, n], altura_mesa=-0.5)
     s = Sistema([Varilla.desde_forma(a), Varilla.desde_forma(b)], m, kappa=rigidez_barrera(0.01))
     v = np.zeros_like(X)
-    v[n:, 2] = -100.0
+    v[n:, 2] = -rapidez
     todo = []
     for _ in range(pasos):
-        p = s.paso(X, v, 1 / 60)
+        p = s.paso(X, v, dt)
         X, v = p.x, p.v
         todo.append((X.tobytes(), v.tobytes(), p.iteraciones, p.fuerza, p.convergio))
     return todo
@@ -153,9 +151,9 @@ def _contar(monkeypatch):
     vistas = []
 
     class Contadas(ipctk.NormalCollisions):
-        def build(self, malla, V, *resto):
+        def build(self, candidatos, malla, V, *resto):
             vistas.append(np.asarray(V).tobytes())
-            super().build(malla, V, *resto)
+            super().build(candidatos, malla, V, *resto)
 
     monkeypatch.setattr("nudos.fisica.contacto.ipctk.NormalCollisions", Contadas)
     return vistas
@@ -210,6 +208,10 @@ def test_cada_malla_guarda_los_suyos():
     una = MallaContacto(X, nodos_por_cuerda=[21, 21])
     otra = MallaContacto(X, nodos_por_cuerda=[21, 21], dhat=0.02)
     assert una.barrera(X, 1.0, 0) > 0.0 == otra.barrera(X, 1.0, 0)
+    # También los candidatos: otra malla que busca los suyos no cambia los de esta.
+    cerca, lejos = X + 1e-3 * np.r_[np.ones(21), np.zeros(21)][:, None], X + 5.0 * np.r_[np.zeros(21), np.ones(21)][:, None]
+    E = MallaContacto(X, nodos_por_cuerda=[21, 21]).barrera(cerca, 1.0, 0)
+    assert otra.barrera(lejos, 1.0, 0) == 0.0 < una.barrera(cerca, 1.0, 0) == pytest.approx(E, rel=1e-12)
     assert una.barrera(X, 1.0, 0) == _SiempreBusca(X, nodos_por_cuerda=[21, 21]).barrera(X, 1.0, 0)
 
 
@@ -344,6 +346,118 @@ def test_el_hessiano_se_calcula_una_vez_por_vuelta(monkeypatch):
     todo = _choque(MallaContacto)
     assert all(convergio for *_, convergio in todo)
     assert cuenta[0] == sum(it for _, _, it, _, _ in todo) > 20
+
+
+# --- La 26: los candidatos de contacto, guardados ---
+
+def _hechos_de_nuevo(m, V):
+    """Los contactos como se buscaban antes de la 26: todos, cada vez."""
+    col = ipctk.NormalCollisions()
+    col.build(m.malla, V, m.dhat, m.dmin, m._bp)
+    return col
+
+
+def _libre_de_antes(m, V0, V1, dmin):
+    return min(1.0, ipctk.compute_collision_free_stepsize(m.malla, V0, V1, min_distance=dmin, broad_phase=m._bp,
+                                                          narrow_phase_ccd=m._ccd))
+
+
+@pytest.mark.parametrize("grosor", [1.0, 1.5])
+def test_los_candidatos_guardados_dan_los_mismos_contactos(grosor):
+    """Los contactos y el paso libre, aunque la cuerda se haya movido desde la búsqueda; también con la
+    distancia de `atar`, 0,95 dmin."""
+    rng = np.random.default_rng(26)
+    X = _cruzadas()
+    X[21:, 2] -= 0.03                                           # cerca de dmin: cada distancia da otro paso libre
+    X *= grosor
+    m = MallaContacto(X, nodos_por_cuerda=[21, 21], altura_mesa=0.0, dmin=DMIN * grosor, dhat=DHAT * grosor,
+                      vecinos=1.5 * grosor, radio_cuerda=grosor / 2)
+    B, topes, buscas = ipctk.BarrierPotential(m.dhat, 1.0), set(), []
+    for k in range(8):
+        W = X + rng.normal(size=X.shape) * 0.003 * k / 8
+        V = m.V(W)
+        mio, de_nuevo = m.colisiones(W), _hechos_de_nuevo(m, V)
+        assert len(mio) == len(de_nuevo) > 0
+        assert B(mio, m.malla, V) == pytest.approx(B(de_nuevo, m.malla, V), rel=1e-12)
+        for baja in (0.01, 0.03, 0.2, 3.0):
+            Z = W.copy()
+            Z[21:, 2] -= baja * grosor
+            for dmin in (None, 0.95 * m.dmin, 0.5 * m.dmin):
+                t = m.paso_libre(W, Z, dmin)
+                assert t == pytest.approx(_libre_de_antes(m, V, m.V(Z), m.dmin if dmin is None else dmin), abs=1e-9)
+                topes.add((baja, dmin, t < 1.0))
+        buscas.append(m._desde.tobytes())
+    assert {(0.03, None, True), (0.03, 0.95 * m.dmin, False)} <= topes
+    assert len(set(buscas)) == 1                               # todo con los candidatos de la primera búsqueda
+
+
+def test_los_candidatos_se_buscan_cuando_algo_se_movio_mas_que_el_aire():
+    """La cuerda que baja de a poco desde donde ni siquiera era candidata: cuenta desde dónde se buscó, no
+    desde la última vez que se miró. Y mientras no se mueve más que eso, no se busca."""
+    buscas = []
+
+    class Contados(ipctk.Candidates):
+        def build(self, malla, V, *resto):
+            buscas.append(V.copy())
+            super().build(malla, V, *resto)
+    X = _cruzadas()
+    X[21:, 2] += 0.6
+    m = MallaContacto(X, nodos_por_cuerda=[21, 21])
+    m._cand = Contados()
+    hay = []
+    for k in range(61):
+        Y = X.copy()
+        Y[21:, 2] -= 0.01 * k
+        hay.append(len(m.colisiones(Y)))
+        assert hay[-1] == len(_hechos_de_nuevo(m, m.V(Y)))
+    assert hay[0] == 0 < hay[-1]
+    assert 15 <= len(buscas) <= 21                             # 0,6 d, de a AIRE/√3 = 0,0346
+    # Otra malla, aunque sea de la misma cuerda, busca los suyos.
+    otra = MallaContacto(X, nodos_por_cuerda=[21, 21])
+    assert len(otra.colisiones(Y)) == hay[-1] and len(buscas) <= 21
+
+
+def test_un_paso_que_se_sale_de_los_candidatos_se_mira_entero():
+    """Los dos extremos de un paso tienen que estar cerca de donde se buscó: con uno solo, un par que no era
+    candidato puede chocar en el camino. Y con una distancia que los candidatos no alcanzan, tampoco sirven.
+    (Todo a lo largo de z: en diagonal, las cajas alcanzan más lejos que eso.)"""
+    s = np.linspace(-2, 2, 21)
+    baja = AIRE / math.sqrt(3) * 0.99
+    alcanza = DMIN + DHAT + 2 * AIRE
+
+    def cruzadas(separa):
+        X = np.vstack([np.column_stack([s, 0 * s, 0 * s]), np.column_stack([0 * s, s, 0 * s + separa])])
+        m = MallaContacto(X, nodos_por_cuerda=[21, 21])
+        assert len(m.colisiones(X)) == 0 and len(m._cand) == 0
+        return m, [m.V(X + k * np.r_[np.ones(21), -np.ones(21)][:, None] * [0, 0, baja]) for k in (0, 1, 2)]
+    m, V = cruzadas(alcanza + 0.002)
+    dmin = alcanza + 0.002 - 3.9 * baja                         # se llega casi al final del segundo paso
+    assert m.dmin < dmin <= m.dmin + m.dhat
+    assert m.libre(V[0], V[1], dmin) == 1.0 and np.array_equal(m._desde, V[0])
+    t = _libre_de_antes(m, V[1], V[2], dmin)
+    assert m.libre(V[1], V[2], dmin) == pytest.approx(t, abs=1e-9) and t < 1.0
+    m, V = cruzadas(alcanza + 0.3)
+    dmin = alcanza + 0.3 - 1.9 * baja
+    t = _libre_de_antes(m, V[0], V[1], dmin)
+    assert m.libre(V[0], V[1], dmin) == pytest.approx(t, abs=1e-9) and t < 1.0
+
+
+def test_con_los_candidatos_da_lo_mismo_salvo_el_redondeo(monkeypatch):
+    """Una cuerda que cae sobre otra, con los candidatos guardados y buscándolos cada vez (sin aire): las
+    mismas vueltas de Newton y la misma cuerda. En el choque de la 16, que es violento (384 vueltas en un
+    subpaso), cambia lo que deja la tolerancia de Newton: 5e-6 d."""
+    con, fuerte = _choque(MallaContacto, 16, 20.0, 1 / 240), _choque(MallaContacto)
+    monkeypatch.setattr("nudos.fisica.contacto.AIRE", 0.0)
+    sin, fuerte_sin = _choque(MallaContacto, 16, 20.0, 1 / 240), _choque(MallaContacto)
+    aparta = lambda a, b: max(float(np.abs(np.frombuffer(p[0]) - np.frombuffer(q[0])).max()) for p, q in zip(a, b))   # noqa: E731
+    assert [(it, ok) for _, _, it, _, ok in con] == [(it, ok) for _, _, it, _, ok in sin]
+    assert aparta(con, sin) < 1e-12 and aparta(fuerte, fuerte_sin) < 1e-4
+
+
+def test_los_candidatos_estan_en_un_solo_lugar():
+    from nudos.fisica.acoplado import MallaAcoplada
+    for n in ("_candidatos", "pares", "libre", "colisiones", "paso_libre"):
+        assert getattr(MallaAcoplada, n) is getattr(MallaContacto, n)
 
 
 # --- El cabrestante (Euler-Eytelwein) ---
