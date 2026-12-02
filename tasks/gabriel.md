@@ -4,7 +4,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-Nada de la fase 6 por ahora: las preguntas, contestadas el 1 dic (`docs/decisiones.md`). La sesión de la fase 6 hace T11 y T12. La cursiva de Literata, elegida («La B»).
+Nada de la fase 6 por ahora: las preguntas, contestadas el 1 dic (`docs/decisiones.md`). La sesión de la fase 6 hace T11 y T12. La cursiva de Literata, elegida («La B»). **El punto de control de T11**, de a una: el material inicial (5 páginas: portada, seguridad, índice, cómo leer una ficha y glosario; `claude/fase6-libro-f8540c`, b2aaa64), con cuatro preguntas en `tasks/t/fase-6.md`: el material como está, las fichas por familia, el número de página en el pie de las fichas (en T13) y la portada.
 
 ## Cuando estén
 
