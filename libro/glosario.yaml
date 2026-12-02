@@ -1,0 +1,85 @@
+# El glosario del libro (T11). Cada término es uno de config/vocabulario.txt; sus otras formas
+# están allí. «etiqueta» es el nombre que lleva en las imágenes de las fichas, si lo lleva.
+# El texto es propio, en tuteo y sin términos de una sección. Va en orden alfabético.
+- termino: ahorcado
+  definicion: >-
+    En un amarre, cada vuelta que pasa entre los palos y rodea a las otras vueltas. Las aprieta
+    contra los palos para que no se corran.
+- termino: aduja
+  definicion: >-
+    La cuerda recogida en vueltas iguales, para guardarla o llevarla sin que se enrede.
+    Adujar es recogerla así.
+- termino: amarre
+  definicion: >-
+    La unión de dos o tres palos con una cuerda. Con los amarres se arman mesas, torres y
+    puentes.
+- termino: cabo
+  definicion: >-
+    Otra manera de decir cuerda, sobre todo en los barcos.
+- termino: chicote
+  etiqueta: Chicote
+  definicion: >-
+    La punta de la cuerda con la que atas: la que pasas por encima, por debajo y por dentro.
+- termino: coca
+  definicion: >-
+    Un rizo que se forma solo cuando la cuerda está torcida. Si no la destuerces, la coca se
+    aprieta y la cuerda se enreda o se daña.
+- termino: cordino
+  definicion: >-
+    Una cuerda más delgada que la principal, que se ata alrededor de ella, como en el prusik.
+- termino: cornamusa
+  definicion: >-
+    Una pieza con dos brazos, los cuernos, donde se asegura una cuerda, como en el mástil de
+    una bandera o en un bote.
+- termino: cote
+  definicion: >-
+    Una vuelta alrededor del firme o de un objeto, con el chicote metido por dentro de esa
+    misma vuelta.
+- termino: cruce
+  definicion: >-
+    Un lugar donde un tramo de cuerda pasa sobre otro. En cada cruce importa cuál va encima y
+    cuál debajo: si cambia, el nudo es otro.
+- termino: cuerno
+  definicion: >-
+    Cada uno de los dos brazos de una cornamusa.
+- termino: destorcedor
+  definicion: >-
+    Una pieza de pesca que gira sobre sí misma, para que el sedal no se tuerza.
+- termino: driza
+  definicion: >-
+    La cuerda que sube y baja una bandera o una vela.
+- termino: firme
+  etiqueta: Firme
+  definicion: >-
+    La parte larga de la cuerda, la que no mueves al atar. Sale del nudo hacia la carga o
+    hacia el resto de la cuerda.
+- termino: gaza
+  definicion: >-
+    El aro que deja un nudo en la cuerda, al final o en medio, para meter algo o colgarlo.
+- termino: lazo
+  definicion: >-
+    La cuerda doblada en un círculo que se cruza consigo misma.
+- termino: mena
+  definicion: >-
+    El grosor de una cuerda, que se mide por su diámetro en milímetros.
+- termino: mosquetón
+  definicion: >-
+    Un aro de metal que se abre por un lado con un cierre de resorte, para enganchar una cuerda.
+- termino: remate
+  definicion: >-
+    Lo que se hace al final para que el nudo no se deshaga, como un cote o un nudo simple con
+    el chicote.
+- termino: seno
+  definicion: >-
+    La cuerda doblada en forma de U, sin cruzarse.
+- termino: tope
+  definicion: >-
+    Un nudo que engruesa la cuerda para que no se salga de un agujero, de una argolla o de una
+    polea.
+- termino: tramo
+  definicion: >-
+    Un pedazo de la cuerda entre dos puntos del nudo.
+- termino: vuelta
+  definicion: >-
+    La cuerda rodeando un objeto u otra cuerda. Con media vuelta la rodeas a medias; con una
+    vuelta completa, la cuerda vuelve al lado de donde salió.

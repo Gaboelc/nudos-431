@@ -8,28 +8,28 @@ Gabriel (29 nov): «Sí, que espere toda la fase 5». Reabierto el 1 dic: T11 y 
 
 ## Estado
 
-La búsqueda de librerías está hecha y la propuesta, abajo («La búsqueda de librerías y la propuesta»). Espera las preguntas a Gabriel; T11 no empieza sin su sí.
+Gabriel contestó las cinco preguntas el 1 dic (en `docs/decisiones.md`, «La fase 6»). **T11 está programada y espera su punto de control** (abajo, «T11: lo hecho»). Esperan también la hoja de la cursiva y, después de T11, T12.
 
 ## Para la próxima sesión
 
-No se abre hasta el punto de control de la fase 5.
+Si Gabriel aprueba el punto de control de T11, sigue T12 en esta misma sesión: el campo `secciones` (formato v1.x), `nudos/anexos.py`, `libro/anexos.html` y `tests/test_anexos.py`, con la lectura de las Brújulas de `entradas/_brujulas-tropa/LEEME.md` y las listas de la Wak de `docs/decisiones.md`, sin los símbolos ✓, + ni ★ («Quitarlos»).
 
 ## Qué falta
 
-- [ ] T11 Material inicial: portada, "cómo leer una ficha", glosario, seguridad e índice (S, depende de D1 y la tanda 1)
+- [ ] T11 Material inicial: portada, "cómo leer una ficha", glosario, seguridad e índice (S, depende de D1 y la tanda 1) (1 dic: programado; espera el punto de control)
 - [ ] T12 Anexos de la Wak y de la Tropa (S, depende de D3 y T11)
 - [ ] T13 Edición 1: PDF completo, colofón, registro de cambios, etiqueta en git e impresión (S, depende de la fase 4, la fase 5 (T19), T11 y T12)
 - [ ] Punto de control final: edición 1 impresa y todos sus QR responden
 
 ## Qué espera a Gabriel
 
-- **D3 Leyenda de los símbolos ✓, + y ★** de las páginas de la Tropa, y confirmación de que son material oficial de la AGSCR. Se resuelve antes de T12.
+- **El punto de control de T11** (abajo, «T11: lo hecho»).
+- **La cursiva de Literata en las fichas:** la hoja del antes y el después, `revision/cursiva/vuelta-de-escota.png`.
 - **D8 Especificaciones de la imprenta:** sangrado, perfil de color y formato del archivo. Se resuelve antes de T13.
-- **D7:** si la dirigencia de la Tropa participa en la revisión de su anexo y en conseguir probadores.
 
 ## Archivos y órdenes
 
-Los de cada tarea, abajo. La orden: `python -m nudos libro`.
+Los de cada tarea, abajo. La orden: `python -m nudos libro` (hoy arma `build/libro/inicio.pdf`, el material inicial). Necesita Edge y el diccionario de partición que Edge baja solo a su perfil, y las imágenes del as de guía en `build/as-de-guia/impresion` (`python -m nudos imprimir as-de-guia`). Las pruebas: `tests/test_glosario.py` y `tests/test_libro.py`.
 
 ## Diseño
 
@@ -94,6 +94,28 @@ Los de cada tarea, abajo. La orden: `python -m nudos libro`.
 ## Lo medido
 
 Nada todavía.
+
+## T11: lo hecho (1 dic)
+
+Con las respuestas de Gabriel del 1 dic. Nada pesado: Edge por ratos, sin Blender.
+
+- **`python -m nudos libro`** (`nudos/libro.py`) arma `build/libro/inicio.pdf`, 5 páginas: portada, seguridad, índice, «Cómo leer una ficha» y glosario. Son impares a propósito: así cada ficha empieza en una página izquierda y su pliego se ve entero con el libro abierto. Una sola corrida de Edge, con un perfil propio que tiene el diccionario de español de Edge (hoy el `120.0.6050.0`; la orden dice cuál usó), y `page.pdf(tagged=True, outline=True)`.
+- **Antes de dar el PDF por bueno, comprueba** que nada se desborda, que cargaron todas las imágenes, que no hay términos de sección, y con pikepdf: las 5 páginas, etiquetas, idioma `es`, marcadores, y solo las fuentes del libro, incrustadas. La revisión encontró de entrada una letra inventada por Edge (el número de las llamadas pedía IBM Plex Mono en 600, que no está cargada): ahora va en 500, y la prueba la detecta.
+- **`libro/base.css`:** las fuentes, los colores y el papel, que antes estaban al principio de `ficha.css`. La ficha los toma de ahí. Comprobado con la vuelta de escota, las dos páginas antes y después: **iguales píxel por píxel**.
+- **`libro/inicio.html` y `libro/inicio.css`:** el texto corrido parte palabras (solo ahí) y usa la cursiva verdadera de Literata. La seguridad es D1 entera, con el 9-1-1 en un recuadro. «Cómo leer una ficha» muestra el pliego del as de guía a la mitad, capturado a 300 ppp con el código de hoy, con 10 llamadas numeradas que se ubican solas sobre cada parte, la explicación de cada una y cómo se leen las imágenes (encima y debajo, Firme y Chicote).
+- **El índice:** por familia y de la A a la Z, con los otros nombres («Vuelta del tirón, mira Fugitivo»), con la ñ después de la n. Las páginas se calculan: el material inicial y después 2 por ficha, en el orden del libro, que es **por familia** (de tope, de unión, de ligadura, gazas, de acortamiento, de sujeción, amarres, decorativos y cuidado de la cuerda) y, dentro de cada una, el de `config/edicion-1.yaml`.
+- **El glosario:** `config/vocabulario.txt` es el vocabulario controlado (las palabras de cuerda y sus formas) y `libro/glosario.yaml`, las 23 definiciones, propias. La prueba encontró al empezar tres palabras que las fichas usan y faltaban: coca (adujado), cuerno (vuelta de cornamusa) y mosquetón (ocho doble y mariposa alpina). Ya están. «Mena» va aunque ninguna ficha la usa, porque T11 la nombra.
+- **Pruebas:** `tests/test_glosario.py` (14, sin Edge) y `tests/test_libro.py` (3, con Edge: el material inicial pasa sus comprobaciones; la revisión encuentra una letra inventada y las páginas que faltan; el texto parte palabras en español). Con las de la ficha, el sitio y el estado: 135 pasan. La suite entera, la da la gestora.
+- **pikepdf** entró a `pyproject.toml`, y la cursiva, a `sitio/vendor/fuentes/` y `sitio/vendor/LEEME.txt`. Las fichas no la usan todavía. `docs/comandos.md` no menciona `libro` todavía: lo edita la gestora.
+
+### El punto de control de T11
+
+Para pasarlo, Gabriel mira `revision/t11/inicio.pdf` (las 5 páginas, también en PNG). En el «Cómo leer» y la portada van las imágenes del as de guía del 25 nov que había en `build/`; en el libro de verdad van las de ese momento. Las preguntas, de a una:
+
+1. **El material inicial como está:** las 5 páginas, el texto de la seguridad, las llamadas y el glosario. *Recomendación: sí,* o las correcciones que vea en el papel.
+2. **El orden de las fichas, por familia** (arriba). *Recomendación: sí.* Es el índice por familia que pide T11, y empieza por los nudos más sencillos.
+3. **El número de página en las fichas:** el índice dice en qué página está cada nudo, pero las fichas no llevan número de página: su pie dice «1 de 2» y «2 de 2». *Recomendación:* en el libro, el pie de cada ficha lleva el número de página en la esquina de afuera, lejos del resorte; la ficha suelta queda como está. Se programa en T13, al juntar las fichas.
+4. **La portada:** el logo, el título, «36 nudos, paso a paso…» y el as de guía terminado en el tamaño de una celda, porque la imagen está a 300 ppp en ese tamaño. *Recomendación: así para la edición 1;* una imagen más grande pediría dibujarla aparte en Blender.
 
 ## La búsqueda de librerías y la propuesta (1 dic)
 
