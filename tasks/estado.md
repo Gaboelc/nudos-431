@@ -2,9 +2,9 @@
 
 Al 2 dic de 2026, 4:55. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
-**En una línea:** fase 5, los videos de los tres pilotos. La previa de los tres con todo lo nuevo pasó (2 dic); antes del 4K faltan el cierre centrado del amarre y la eslinga, los números de las vueltas de la eslinga, y las mejoras 20 y 21 a ciegas. En paralelo: la portada del libro (la D2) y la investigación del audio.
+**En una línea:** fase 5, los videos de los tres pilotos. La previa de los tres pasó (2 dic); antes del 4K faltan el cierre C del amarre y la eslinga (los números de la eslinga, aprobados) y los dos cambios del audio. La 20 y la 21 no van. La portada del libro, lista; los números ABOK, en `main`.
 
-- **`main`:** 4c7564b y lo que sigue, solo notas (2 dic, 2:40): la fase 6 (T11, el material inicial; T12, los anexos; la cursiva de Literata; `python -m nudos libro`) sobre Vulkan y la 30 (864a8c5). La suite, sola: 1911 pasan en 5 min 28 s. La huella del atado, con el motor (`NUDOS_MOTOR=1`), sigue en 5b988b600b8b2c9c, y los atados guardados de los tres valen. Ponytail, apagado otra vez en el proyecto (la prueba en lite del 2 dic terminó).
+- **`main`:** 290caa5 y lo que sigue, solo notas (2 dic, 4:35): los números ABOK (once cambios) sobre la fase 6 (4c7564b: T11, T12, la cursiva y `python -m nudos libro`) y Vulkan con la 30 (864a8c5). La suite, sola: 1911 pasan. La huella del atado, con el motor (`NUDOS_MOTOR=1`), sigue en 5b988b600b8b2c9c. Ponytail, apagado.
 - **El sitio:** publicado desde b42d621 (`gh-pages` bfcf3d3, 30 nov, 8:41), con los 36 nudos; las 36 direcciones responden. Solo cambió el visor (`recursos/escena.js`, el palo girado): el sitio no lleva el error ni los textos de la ficha, así que los cambios de las cinco fichas no se ven en línea. Esas fichas son PDF y salen al imprimir la edición.
 - **Las piezas:** el atado y los errores de los tres y el toldo con viento están en `D:\nudos\cuadros`; lo de antes quedó al lado con `-hasta-30nov`. La huella del atado, 5b988b600b8b2c9c (calculada en A: el 1 dic).
 - **Medido el 1 dic, con la máquina sola:** el motor con las seis mejoras ata 2,4 veces más rápido (T8, código de verdad); la 28, de 22 a 32 % menos en el estudio, sin diferencia a ciegas en 29 pares; los núcleos rápidos no ganan nada (no se programan); el viento: ninguna de las tres librerías vale la pena.
@@ -41,10 +41,11 @@ Es una estimación de la gestora por el trabajo que pide cada parte, no una medi
 
 ## El próximo punto de control
 
-**Los tres pilotos en 4K y en vertical (T22b).** La previa de los tres con todo lo nuevo pasó el 2 dic, con dos correcciones. Para llegar, en orden:
-1. El cierre centrado del amarre y de la eslinga, y los números 1, 2 y 3 sobre las vueltas de la eslinga («Más presencia»).
-2. Las mejoras 20 y 21: vistas a ciegas, no se aplican (2 dic).
-3. El 4K, de noche y solo en la máquina: los tres, unas 15 h.
+**Los tres pilotos en 4K y en vertical (T22b).** La previa de los tres pasó el 2 dic. Para llegar, en orden:
+1. El cierre C del amarre cuadrado y de la eslinga («Más presencia»), con los números de la eslinga ya aprobados.
+2. Los dos cambios del audio (el roce de la cuerda bajo la voz y la subida lenta de la música; librerías), con un par final.
+3. La suite sola y todo a `main` (el cierre, los números, el audio y la portada).
+4. El 4K, de noche y solo en la máquina: los tres, unas 15 h.
 
 ## El flujo
 
@@ -60,8 +61,9 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 | Los números ABOK: todo decidido por Gabriel | hecho | «ABOK» y Gabriel | 0 |
 | Los números de las vueltas de la eslinga: aprobados (c3354c5); entran a `main` con el cierre | hecho | Gabriel | 0 |
 | El cierre centrado del amarre y la eslinga: la C, en programación | ahora | «Más presencia» | 1 |
-| La portada D2: la final, igual al boceto (88c1e74); a `main` con la suite | ahora | Gestora | 0,2 |
+| La portada D2: la final, igual al boceto (88c1e74) | hecho | «Fase 6» y Gabriel | 0 |
 | El audio: decidido a ciegas; entran el roce de la cuerda bajo la voz y la subida más lenta de la música | ahora | Pruebas de librerías | 1 |
+| El cierre, los números, el audio y la portada: la suite sola y a `main` | sigue | Gestora | 0,3 |
 | Las mejoras 20 y 21, a ciegas: Gabriel no vio diferencia en ninguno de los diez pares; no se aplican | hecho | Gabriel | 0 |
 | Los once números ABOK, en `main` (290caa5; 1911 pruebas, solas) | hecho | Gestora | 0 |
 | Los tres pilotos en 4K | sigue | De noche, sola | 15 |
@@ -91,7 +93,7 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 
 ## Las sesiones vivas
 
-Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la vez; la suite, el 4K y la que use las dos cosas van solas (`docs/decisiones.md`). **La cola:** la tarjeta, de a un Blender: las previas cortas de «Más presencia» y la portada de la fase 6 (un minuto). El procesador, con prioridad baja: el audio y los pares de la 20 y la 21. El 4K, cuando estén las correcciones y la 20 y la 21.
+Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la vez; la suite, el 4K y la que use las dos cosas van solas (`docs/decisiones.md`). **La cola:** la tarjeta, para las muestras del cierre de «Más presencia» (un Blender a la vez). El procesador, con prioridad baja: el audio de librerías. Después, la suite sola con todo, y el 4K de noche.
 
 | Sesión | Qué hace | Tipo | Id |
 |---|---|---|---|
@@ -107,7 +109,7 @@ La gestora: la que abrió Gabriel el 29 nov, 22:30.
 
 ## La fila de Gabriel (los primeros)
 
-De a una, cuando lleguen: la portada D2 entera; el cierre centrado y los números de la eslinga; los pares a ciegas de la 20 y la 21; la propuesta del audio. Sin prisa: preguntarle a la imprenta (D8), las once frases con cuerda y las fallas con cuerda. La fila entera está en `tasks/gabriel.md`.
+De a una, cuando lleguen: el cierre C del amarre y la eslinga, antes y después; el par final del audio. Sin prisa: preguntarle a la imprenta (D8), las once frases con cuerda y las fallas con cuerda. La fila entera está en `tasks/gabriel.md`.
 
 ## La mudanza a D:
 
