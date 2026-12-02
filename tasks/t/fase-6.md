@@ -70,6 +70,8 @@ Los de cada tarea, abajo. La orden: `python -m nudos libro` (hoy arma `build/lib
 
 **Descripción:** generar el PDF completo con un colofón que indique número de edición y fecha, el registro de cambios y el sitio publicado. Marcar la versión con la etiqueta `edicion-1` en git e imprimir.
 
+**El número de página en las fichas (Gabriel, 2 dic: «Sí, en T13»):** al juntar las fichas en el libro, el pie de cada una lleva su número de página en la esquina de afuera, lejos del resorte (en la página izquierda, a la izquierda; en la derecha, a la derecha), el que calcula `libro.paginas`. La ficha suelta (`python -m nudos ficha`) queda como está, con «1 de 2» y «2 de 2». Una prueba compara el número impreso de cada ficha con el que da el índice.
+
 **Criterios de aceptación:**
 - [ ] Un solo comando construye el libro completo desde un clon limpio.
 - [ ] Los 36 nudos están en `publicado` y todos sus QR responden.
@@ -136,6 +138,8 @@ Gabriel eligió la cursiva verdadera de Literata: «La B». Su `@font-face` va e
 **Pregunta 1, contestada (2 dic):** el material inicial, «Sí, con ese cambio»: «Coca» dice «Un lazo que se forma…» y no «Un rizo…», porque rizo es el nombre de un nudo. Una prueba nueva de `tests/test_glosario.py` falla si una definición usa el nombre de un nudo de la edición; las dos que lo nombran a propósito (el prusik en «cordino» y el nudo simple en «remate») van en una lista aparte.
 
 **Pregunta 2, contestada (2 dic):** las fichas, ordenadas por familia en el libro, como el índice: «Sí, por familia». No cambia nada.
+
+**Pregunta 3, contestada (2 dic):** el número de página en el pie de las fichas del libro, en la esquina de afuera, sin tocar la ficha suelta: «Sí, en T13». Anotado en T13.
 
 Para pasarlo, Gabriel mira `revision/t11/inicio.pdf` (las 5 páginas, también en PNG). En el «Cómo leer» y la portada van las imágenes del as de guía del 25 nov que había en `build/`; en el libro de verdad van las de ese momento. Las preguntas, de a una:
 
