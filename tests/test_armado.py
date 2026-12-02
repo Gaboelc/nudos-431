@@ -48,6 +48,7 @@ class Blenders:
     def __call__(self, orden, **kw):
         with self.candado:
             b = Falso(self, Path(orden[orden.index("--lote") + 1]), len(self.abiertos))
+            b.orden = list(orden)
             self.abiertos.append(b)
         return b
 
@@ -1155,3 +1156,107 @@ def test_el_guion_de_la_practica_lee_las_tandas():
     texto = (RAIZ / "render" / "blender" / "utileria.py").read_text(encoding="utf-8")
     assert 'seg.Trabajos(c["trabajos"])' in texto
     assert "render/blender/seguidos.py" in V.CODIGO_RENDER and "render/blender/seguidos.py" in A.CODIGO_PRACTICA
+
+
+# --------------------------------------------------------------------------
+# La mejora 28: la combinación de EEVEE y Vulkan (Gabriel: «Sí, prográmala», 1 dic)
+# --------------------------------------------------------------------------
+def test_el_video_se_abre_con_vulkan(estudio, practica, blenders, monkeypatch):
+    hacer, correr = estudio
+    todos = blenders()
+    correr(hacer(3), 1)
+    modelo, mo, rr = practica(4)
+    A._dibujar_practica(modelo, mo, rr, set(rr), lambda *_: None)
+    # Cada uno con la suya: si «En la práctica» no cupiera con Vulkan, iría con OpenGL y el estudio no.
+    monkeypatch.setattr(A, "GPU_PRACTICA", "opengl")
+    for r in rr:
+        r.unlink()
+    A._dibujar_practica(modelo, mo, rr, set(rr), lambda *_: None)
+    estudio_, practica_, practica_gl = todos.abiertos
+    for b, gpu in ((estudio_, "vulkan"), (practica_, "vulkan"), (practica_gl, "opengl")):
+        assert b.orden[1:5] == ["--gpu-backend", gpu, "--background", "--factory-startup"], b.orden
+    assert V.GPU_VIDEO == "vulkan"
+    assert Path(estudio_.orden[estudio_.orden.index("--python") + 1]) == V.RENDER_VIDEO
+    assert Path(practica_.orden[practica_.orden.index("--python") + 1]) == U.RENDER_UTILERIA
+    assert V.orden_blender("g.py", "l.json", "opengl")[1:3] == ["--gpu-backend", "opengl"]
+    # Los videos de los pasos solos (video.dibujar) abren Blender con la misma orden.
+    assert "subprocess.Popen(orden_blender(RENDER_VIDEO, lote)" in Path(V.__file__).read_text(encoding="utf-8")
+
+
+def test_dos_blender_en_la_previa_solo_si_cabe_vulkan():
+    """Con Vulkan, un Blender de la previa del as de guía ocupó 2 814 MB de la tarjeta (con OpenGL, 1 353), y la escena más
+    pesada pedía con OpenGL 2 400: MEMORIA tiene que cubrir eso con Vulkan."""
+    assert A.MEMORIA >= 2814 + (2400 - 1353)
+
+
+def test_las_fichas_se_abren_como_siempre(monkeypatch, tmp_path):
+    """Las imágenes de las fichas (Cycles, render/blender/escena.py) no cambian: ni la GPU ni el guion."""
+    from nudos import blender
+    vistas = []
+
+    def run(orden, **k):
+        vistas.append(orden)
+        for t in json.loads(Path(orden[orden.index("--lote") + 1]).read_text(encoding="utf-8"))["trabajos"]:
+            Path(t["salida"]).write_bytes(b"x")
+        return SimpleNamespace(returncode=0, stdout="", stderr="")
+    monkeypatch.setattr(blender.subprocess, "run", run)
+    monkeypatch.setattr(blender, "ejecutable", lambda: "blender")
+    blender.renderizar([{"salida": str(tmp_path / "a.png")}], 10, 10)
+    assert vistas == [["blender", "--background", "--factory-startup", "--python-exit-code", "1", "--python",
+                       str(blender.ESCENA_BLENDER), "--", "--lote", vistas[0][-1]]]
+
+
+def _escena_falsa():
+    ee = SimpleNamespace(ray_tracing_options=SimpleNamespace())
+    return SimpleNamespace(eevee=ee, render=SimpleNamespace(), cycles=SimpleNamespace())
+
+
+def test_la_combinacion_de_eevee(monkeypatch):
+    """Lo que se eligió en la 28: el trazado a la mitad, el denoise sin la parte bilateral, la GI a un cuarto, un rayo de
+    sombra y seis pasos. Lo demás, como estaba: las 32 muestras del video, la rugosidad y el enfoque con temblor."""
+    asp = modulo("aspecto", monkeypatch)
+    e = _escena_falsa()
+    motor, muestras = (MOTOR_VIDEO.split(":")[0], int(MOTOR_VIDEO.split(":")[1]))
+    assert asp.motor(e, motor, {**AJUSTES_MOTOR[motor], "muestras": muestras}) == "GPU"
+    ee, o = e.eevee, e.eevee.ray_tracing_options
+    assert (o.resolution_scale, o.use_denoise, o.denoise_bilateral, ee.fast_gi_resolution, ee.shadow_ray_count, ee.shadow_step_count) ==         ("2", True, False, "4", 1, 6)
+    assert (ee.taa_render_samples, o.trace_max_roughness, ee.use_raytracing, ee.use_fast_gi, ee.use_bokeh_jittered) == (32, 0.6, True, True, True)
+    assert not hasattr(o, "denoise_temporal") and not hasattr(o, "denoise_spatial")      # quedan como vienen: encendidas
+    # Sin los ajustes del video, también un rayo.
+    asp.motor(e, "BLENDER_EEVEE", {})
+    assert ee.shadow_ray_count == 1 and ee.taa_render_samples == 64
+
+
+def test_la_gpu_y_la_combinacion_cambian_la_clave_de_todos_los_cuadros_del_video(monkeypatch):
+    """El 4K de los pilotos no está dibujado: está bien que todo se dibuje otra vez."""
+    import nudos.video as VV
+    mo = SimpleNamespace(formato="horizontal", practica={"huella": "h"})
+    antes = A._base_practica(mo)
+    monkeypatch.setattr(A, "GPU_PRACTICA", "opengl")
+    assert A._base_practica(mo) != antes
+    monkeypatch.undo()
+    # El estudio y la mesa al sol: la GPU va en la base de la escena, y el motor de render/blender/aspecto.py, en su código.
+    assert "render/blender/aspecto.py" in V.CODIGO_RENDER and "render/blender/aspecto.py" in A.CODIGO_PRACTICA
+    x = np.linspace(0, 12, 61)
+    X = np.column_stack([x, 0 * x, 0 * x])
+    cam = V.toma(X, 0.7, 0.0, 16 / 9)
+    # La mesa al sol (campamento) pasa por el mismo código, pero pide su HDRI de recursos/: aquí, solo el estudio.
+    mo = SimpleNamespace(formato="horizontal", cuadros=[V.Cuadro(X, 1, "pasar", None, camara=cam)])
+    modelo = SimpleNamespace(spec=SimpleNamespace(cuerdas=[]))
+    antes = {e: A.info_escena(modelo, mo, e, [])["base"] for e in ("estudio",)}
+    monkeypatch.setattr(VV, "GPU_VIDEO", "opengl")
+    assert all(A.info_escena(modelo, mo, e, [])["base"] != antes[e] for e in antes)
+    monkeypatch.undo()
+    assert {e: A.info_escena(modelo, mo, e, [])["base"] for e in antes} == antes
+    # Y en los videos de los pasos solos (video.dibujar), lo mismo.
+    assert Path(VV.__file__).read_text(encoding="utf-8").count("_aspecto_video(modelo, cuadros, mallas), GPU_VIDEO)") == 1
+
+
+def test_el_motor_no_cambia_de_huella():
+    """Lo que cambia en la 28 no está en el cierre del atado (codigo_atar, 5b988b600b8b2c9c el 1 dic): nada se ata otra vez."""
+    from nudos import cache
+    cierre = {Path(r).resolve() for r in cache.cierre("nudos.animar").values()}
+    for f in ("nudos/aspecto.py", "nudos/armado.py", "nudos/video.py", "nudos/blender.py"):
+        assert (RAIZ / f).resolve() not in cierre, f
+    assert all("render" not in Path(r).parts for r in cierre)
+

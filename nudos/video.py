@@ -968,7 +968,7 @@ def rutas_de(modelo, cuadros: list[Cuadro], formato: str, mallas) -> list[Path]:
     dos = modelo.spec.plantilla is not None
     dest = carpeta_cuadros(modelo.spec.slug) / formato
     base = _huella(mallas, F["muestras"], F["tam"], _codigo(*CODIGO_RENDER), blender.APLASTAR, CYCLES,
-                   PUNTA, "tapas", "sigma", _aspecto_video(modelo, cuadros, mallas))
+                   PUNTA, "tapas", "sigma", _aspecto_video(modelo, cuadros, mallas), GPU_VIDEO)
     fs = focos(cuadros, F["fps"])
     return [dest / f"r-{_clave(c, h, dos, formato, base, fs[i], velocidad_vista(cuadros, i, F['fps'], h))}.png"
             for i, c in enumerate(cuadros)]
@@ -992,7 +992,18 @@ def _az_de(cuadros: list[Cuadro]) -> float:
 
 
 RENDER_VIDEO = RAIZ / "render" / "blender" / "video.py"
+# Con qué dibuja Blender el video (la mejora 28; Gabriel: «Sí, prográmala», 1 dic): con Vulkan, del 7 al 19 % menos por
+# cuadro que con OpenGL, y a ciegas no se vio diferencia. Ocupa más tarjeta (armado.MEMORIA). Va en la huella de cada
+# cuadro. Las fichas (render/blender/escena.py, con Cycles) se abren como siempre.
+GPU_VIDEO = "vulkan"
 ADELANTE = 48              # mallas que se preparan por delante de Blender, como mucho
+
+
+def orden_blender(guion, lote, gpu: str = GPU_VIDEO) -> list[str]:
+    """La orden que abre Blender sin ventana para dibujar el `lote` con el `guion`, con la GPU `gpu` (vulkan u opengl)."""
+    from . import blender
+    return [blender.ejecutable(), "--gpu-backend", gpu, "--background", "--factory-startup", "--python-exit-code", "1",
+            "--python", str(guion), "--", "--lote", str(lote)]
 # Lo que cambia cómo dibuja Cycles en el video (render/blender/video.py; Gabriel, 26 nov): el
 # cuadro entero de una vez y el muestreo adaptativo más permisivo (Blender trae 0,01). Va en la
 # huella de cada cuadro.
@@ -1131,9 +1142,7 @@ def dibujar(modelo, cuadros: list[Cuadro], formato: str, mallas, aviso=print, so
                                     "cuerdas": [{"estilo": aspecto["estilo"], "resaltado": aspecto["resaltado"]}],
                                     "desenfoque": True, "obturador": 0.5, "trabajos": trabajos}),
                         encoding="utf-8")
-        orden = [blender.ejecutable(), "--background", "--factory-startup", "--python-exit-code", "1",
-                 "--python", str(RENDER_VIDEO), "--", "--lote", str(lote)]
-        proc = subprocess.Popen(orden, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+        proc = subprocess.Popen(orden_blender(RENDER_VIDEO, lote), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                                 encoding="utf-8", errors="replace")
         hay_lugar = threading.Condition()
 
