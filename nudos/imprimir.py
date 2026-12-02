@@ -279,14 +279,17 @@ def dibujar(lista: list[Imagen], destino: Path, render: str | None = None) -> li
     return rutas
 
 
-def dibujar_blender(lista: list[Imagen], destino: Path, aplastar: bool | None = None) -> list[Path]:
+def dibujar_blender(lista: list[Imagen], destino: Path, aplastar: bool | None = None,
+                    mm: tuple[float, float] = CELDA_MM) -> list[Path]:
     """Como dibujar, con Blender: Edge arma cada escena y la exporta, con una captura de solo los
-    nombres; Blender las dibuja todas en una corrida y aquí se componen sobre blanco."""
+    nombres; Blender las dibuja todas en una corrida y aquí se componen sobre blanco. «mm» es el
+    tamaño impreso, a PPP: por omisión, una celda de la ficha; la portada del libro va más grande
+    con el mismo encuadre (nudos/libro.py, PORTADA_MM)."""
     from . import blender
     _completas(lista)
     aplastar = blender.APLASTAR if aplastar is None else aplastar
     destino.mkdir(parents=True, exist_ok=True)
-    ancho, alto = px(CELDA_MM[0]), px(CELDA_MM[1])
+    ancho, alto = px(mm[0]), px(mm[1])
     rutas, nombres, trabajos = [], [], []
     with tempfile.TemporaryDirectory(prefix="nudos-blender-") as tmp:
         tmp = Path(tmp)

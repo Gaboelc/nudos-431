@@ -26,10 +26,12 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import yaml
+from PIL import Image
 
 from . import BUILD, RAIZ
 from .estado import leer_edicion
 from .exportar import SITIO, rellenar
+from .imprimir import Imagen, imagenes, px
 from .ficha import LIBRO, POR_DETRAS, html_ficha, terminos_encontrados, texto_visible
 from .spec import Spec, cargar
 
@@ -38,6 +40,11 @@ GLOSARIO = LIBRO / "glosario.yaml"
 EDICION = "Edición 1"
 # El nudo que se usa de ejemplo en la portada y en «Cómo leer una ficha».
 EJEMPLO = "as-de-guia"
+# La imagen de la portada: el nudo de ejemplo terminado, como en su ficha, pero al doble de una
+# celda (CELDA_MM, 58 × 64 mm), con el mismo encuadre y sin los nombres. Gabriel, 2 dic: «Imagen
+# más grande». Se dibuja aparte, con Blender: python -m nudos portada.
+PORTADA_MM = (116.0, 128.0)
+PORTADA = "portada"
 # El orden de las fichas en el libro: por familia, de la más sencilla a la que pide más; dentro
 # de cada familia, el orden de config/edicion-1.yaml.
 FAMILIAS = ("De tope", "De unión", "De ligadura", "Gazas", "De acortamiento", "De sujeción",
@@ -228,7 +235,7 @@ def html_inicio(specs: list[Spec], ejemplo: dict, imagenes_ejemplo: str) -> str:
         "fuentes": (SITIO / "vendor" / "fuentes").as_uri(),
         "logo": logo,
         "edicion": esc(EDICION),
-        "portada": f"{imagenes_ejemplo}/terminado-frente.png",
+        "portada": f"{imagenes_ejemplo}/{PORTADA}.png",
         "nudos": str(len(specs)),
         "indice_familias": indice_por_familia(specs, pags),
         "indice_az": indice_alfabetico(specs, pags),
@@ -283,6 +290,27 @@ def edge_con_particion():
             yield ctx, datos.name
         finally:
             ctx.close()
+
+
+# --------------------------------------------------------------------------
+# La portada
+# --------------------------------------------------------------------------
+def imagen_portada(modelo) -> Imagen:
+    """El nudo terminado por delante, como en la ficha, sin nombres ni esquina reservada. Con el
+    mismo encuadre: PORTADA_MM tiene la proporción de una celda."""
+    from dataclasses import replace
+    frente = next(img for img in imagenes(modelo) if img.nombre == "terminado-frente")
+    return replace(frente, nombre=PORTADA, titulo="Portada", nombres=(), reservado_mm=(0.0, 0.0))
+
+
+def portada(impresion: Path = BUILD / EJEMPLO / "impresion") -> Path:
+    """Dibuja con Blender impresion/portada.png, a PORTADA_MM y 300 ppp."""
+    from .construir import construir
+    from .imprimir import dibujar_blender
+    modelo = construir(cargar(EJEMPLO))
+    if modelo.fallas:
+        raise LibroError(f"{EJEMPLO} tiene fallas; no se dibuja la portada.")
+    return dibujar_blender([imagen_portada(modelo)], impresion, mm=PORTADA_MM)[0]
 
 
 # --------------------------------------------------------------------------
@@ -428,6 +456,15 @@ def libro(carpeta: Path = BUILD / "libro", impresion: Path = BUILD / EJEMPLO / "
     con su HTML para revisarlo. «impresion» es la carpeta de las imágenes del nudo de ejemplo. Da
     las rutas y la versión del diccionario de partición que usó."""
     from .anexos import comprobar_terminos, leer_secciones
+    portada_png = impresion / f"{PORTADA}.png"
+    if not portada_png.exists():
+        raise LibroError(f"Falta la imagen de la portada ({portada_png}). Dibújala con: "
+                         "python -m nudos portada")
+    with Image.open(portada_png) as im:
+        if im.size != (px(PORTADA_MM[0]), px(PORTADA_MM[1])):
+            raise LibroError(f"La imagen de la portada mide {im.size[0]} × {im.size[1]} px y debe "
+                             f"medir {px(PORTADA_MM[0])} × {px(PORTADA_MM[1])} (300 ppp). Vuelve a "
+                             "dibujarla con: python -m nudos portada")
     carpeta.mkdir(parents=True, exist_ok=True)
     specs = nudos_del_libro()
     secciones = leer_secciones(slugs={s.slug for s in specs})
