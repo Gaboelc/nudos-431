@@ -70,7 +70,8 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 | Las previas y la cola (29, 31, 32 y 33) | después | T21e y T8 | 1,5 |
 | Los otros 33 nudos (T19) | después | Todas | 190 |
 | Fase 6: el material inicial (T11), programado; espera que Gabriel lo revise | ahora | Gabriel | 0 |
-| Fase 6: los anexos (T12) y la cursiva B, programados; esperan que Gabriel los revise | ahora | Gabriel | 0 |
+| Fase 6: T11, T12 y la cursiva B, aprobados por Gabriel (2 dic) | hecho | Gabriel | 0 |
+| Fase 6: la página 79 en PDF, para la dirigencia de la Tropa | ahora | «Fase 6» | 0,2 |
 | Fase 6: la portada con el as de guía más grande (Blender, en una ventana de la tarjeta) | sigue | «Fase 6» | 1 |
 
 ## Los frentes abiertos
