@@ -4,7 +4,12 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-Nada por ahora.
+Al volver, de a una («muestrame uno a la vez», 1 dic):
+1. Los cuadros de las escenas en el código (`claude/escenas-codigo`): los planos, el reel de lejos y los cortes de luz. Recomendación: que entren.
+2. La prueba a ciegas de los ajustes de Blender (la 28): 29 pares en `D:
+udos\previasjustes-eevee`.
+3. Los núcleos rápidos: si se programa (`claude/nucleos-medidos`). Recomendación: no, con la máquina sola no gana nada.
+4. La comparación del viento, si termina.
 
 ## Cuando estén
 
