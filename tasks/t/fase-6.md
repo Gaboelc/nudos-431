@@ -24,7 +24,7 @@ Si Gabriel aprueba el punto de control de T11, sigue T12 en esta misma sesión: 
 ## Qué espera a Gabriel
 
 - **El punto de control de T11** (abajo, «T11: lo hecho»).
-- **La cursiva de Literata en las fichas:** la hoja del antes y el después, `revision/cursiva/vuelta-de-escota.png`.
+- **La comparación de la cursiva en las fichas,** cuando la gestora dé la ventana (abajo, «La cursiva en las fichas»).
 - **D8 Especificaciones de la imprenta:** sangrado, perfil de color y formato del archivo. Se resuelve antes de T13.
 
 ## Archivos y órdenes
@@ -107,6 +107,13 @@ Con las respuestas de Gabriel del 1 dic. Nada pesado: Edge por ratos, sin Blende
 - **El glosario:** `config/vocabulario.txt` es el vocabulario controlado (las palabras de cuerda y sus formas) y `libro/glosario.yaml`, las 23 definiciones, propias. La prueba encontró al empezar tres palabras que las fichas usan y faltaban: coca (adujado), cuerno (vuelta de cornamusa) y mosquetón (ocho doble y mariposa alpina). Ya están. «Mena» va aunque ninguna ficha la usa, porque T11 la nombra.
 - **Pruebas:** `tests/test_glosario.py` (14, sin Edge) y `tests/test_libro.py` (3, con Edge: el material inicial pasa sus comprobaciones; la revisión encuentra una letra inventada y las páginas que faltan; el texto parte palabras en español). Con las de la ficha, el sitio y el estado: 135 pasan. La suite entera, la da la gestora.
 - **pikepdf** entró a `pyproject.toml`, y la cursiva, a `sitio/vendor/fuentes/` y `sitio/vendor/LEEME.txt`. Las fichas no la usan todavía. `docs/comandos.md` no menciona `libro` todavía: lo edita la gestora.
+
+### La cursiva en las fichas (1 dic)
+
+Gabriel eligió la cursiva verdadera de Literata: «La B». Su `@font-face` va en `libro/base.css`, así que la cargan la ficha y el material inicial; el sitio y los videos no usan cursiva. La prueba nueva de `tests/test_ficha.py` arma una ficha con «También se llama» y falla si el PDF no lleva `Literata-Italic` o si lleva una letra Type3; sin la cursiva, falla.
+
+- **Cambian 4 fichas,** las que tienen otros nombres: fugitivo, pescador, vuelta de braza y vuelta de escota. En la vuelta de escota la cursiva ocupa un poco menos de ancho y no mueve ningún renglón.
+- **La comparación** no es la de `referencia` y `comparar`, que comparan `modelo.json` y las imágenes, y la cursiva solo cambia el CSS de la ficha. Es un guion liviano, solo Edge, que arma las 36 fichas antes y después y dice qué caja cambió en cada página y si cae dentro de «También se llama…». Está fuera del repositorio, en las notas de la sesión gestora (`fase6-comparar-cursiva.py`), y espera la ventana de la gestora.
 
 ### El punto de control de T11
 

@@ -2,7 +2,6 @@
    glosario. Las fuentes, los colores y el papel están en libro/base.css. Las páginas izquierdas
    llevan el resorte a la derecha y las derechas a la izquierda, con 19 mm de ese lado (D2). El
    texto corrido parte palabras (Gabriel, 1 dic: «Sí, solo ahí»). */
-@font-face { font-family: "Literata"; font-weight: 400; font-style: italic; src: url("{{fuentes}}/literata-latin-400-italic.woff2") format("woff2"); }
 
 .pagina {
   position: relative; width: 216mm; height: 279mm; overflow: hidden;
