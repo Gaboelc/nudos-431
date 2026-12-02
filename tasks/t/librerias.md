@@ -14,7 +14,7 @@ Ninguna entra al proyecto con la prueba: lo que se baja va en D:, en entornos ap
 - **Las tres del viento** (libuipc, Newton con Warp y OpenSimplex) están bajadas en `D:\nudos\viento\paquetes` desde el 30 nov: 13 archivos, 232,8 MB, con la huella de PyPI comprobada. Gabriel: «apruebo la descarga de las 3 librerias». De libuipc no se bajó `huggingface_hub`, que solo usa en `uipc/assets` y en sus medidas de velocidad.
 - **Los materiales y el pasto: aprobados, programados y vistos en Blender** (30 nov). Gabriel: «Sí a las tres», y alrededor de las juntas, «El más suave». Entran el pasto y las hojas, con las fotos, y la tabla; quedan afuera la corteza, la tierra removida, las piedras, el latón y el peltre. El código está en `claude/campamento-y-materiales` (4412444), listo para entrar a `claude/integracion`. La página: `D:\nudos\librerias\paginas\materiales-codigo.html`.
 - **Las mejoras 20 y 21, a ciegas** (2 dic): Gabriel no vio diferencia en ninguno de los diez pares («Ninguno»). No se aplican antes del 4K.
-- **El audio, medido** (2 dic, abajo en «El audio»): la mezcla está bien en sonoridad, pico, AAC y cortes. Lo que se puede mejorar va en seis pares a ciegas (`D:\nudos\audio\pares`), para que Gabriel los oiga de a uno; nada se bajó.
+- **El audio, medido** (2 dic, abajo en «El audio»): la mezcla está bien en sonoridad, pico, AAC y cortes. De los seis pares a ciegas, Gabriel eligió el roce de la cuerda bajo la voz y la subida más lenta de la música. Están programados en `claude/audio-mezcla`, sobre `main`, con sus pruebas, y el par final espera en `D:\nudos\audio\par-final`.
 - **La mejora 19, medida, y sus seis ahorros, programados y comprobados en Blender** (30 nov): en `main` (86d4221). La previa del as de guía pasa de 1 h 44 a unos 25 min. Las dos últimas secciones.
 
 Lo que decidió Gabriel el 30 nov, y quién prueba cada cosa:
@@ -54,7 +54,7 @@ Lo que decidió Gabriel el 30 nov, y quién prueba cada cosa:
 
 ## Qué espera a Gabriel
 
-- **El audio:** oír los seis pares a ciegas de `D:\nudos\audio\pares`, de a uno, y decir de cada uno cuál prefiere o si no nota diferencia. La propuesta está en «El audio».
+- **El audio:** oír el par final de `D:\nudos\audio\par-final` (un trozo de cada piloto, la mezcla de hoy contra la nueva) y decir de cada uno cuál prefiere o si no nota diferencia. Lo programado está en «El audio», «Programado».
 
 - **En la próxima previa:** confirmar el color y el ambiente («que sea sutil»). `NUDOS_COLOR=no` y `NUDOS_AMBIENTE=no` los apagan, para comparar.
 - Los materiales y el pasto: nada. Los confirma en los cuadros de la integración y en la próxima previa.
@@ -586,6 +586,49 @@ En `D:\nudos\audio\pares\` (fuera de git; llevan su voz clonada y el ambiente de
 7. **Lo que no cambia:** la sonoridad, el pico, el AAC a 256 kbps, los cortes, el mono, los modelos de limpieza, `loudnorm`, pyloudnorm, pedalboard y el modelo de voz. Está medido y está bien.
 
 Las que entren se programan juntas, con un par final de la mezcla de hoy contra la nueva. Cambian el audio de todos los videos, no las imágenes: las previas se rearman con la mezcla nueva.
+
+### Lo que eligió Gabriel (2 dic, a ciegas)
+
+La gestora abrió la clave después de las seis respuestas. **Entran la 1 y la 5;** las demás no.
+
+| Par | Lo que dijo | Era | Entra |
+|---|---|---|---|
+| `1-cuerda` | «B» | El cambio | Sí |
+| `2-musica` | «No noto diferencia» | — | No |
+| `3-eses` | «La B» | La de hoy | No |
+| `4-pareja` | «La B» | La de hoy | No |
+| `5-subida` | «B» | El cambio | Sí |
+| `6-aire` | «Si me gusto este arreglo», y después «B» | La de hoy | No |
+
+### Programado (2 dic)
+
+En `claude/audio-mezcla`, sobre `main`:
+- **El roce, el crujido y los tacs, bajo la voz** (`mezcla.pista`): el bus del foley, con su sala, baja con `ganancia_bajo_voz`, como la música, hasta quedar `SEPARACION_FOLEY` (10 dB) bajo cada frase. Sin voz no cambia nada.
+- **La música sube en 0,6 s** (`mezcla.RAMPA`, antes 0,2).
+- **El ambiente y el viento, como estaban:** tomaban la rampa de la música. Con 0,6, el ambiente bajaría solo 4,4 dB de los 6 al empezar cada frase (medido en las pistas del as de guía), porque su rampa va centrada en el borde de la frase: sonaría 1,5 dB más fuerte justo cuando entra la voz. Por eso tienen la suya, `ambiente.RAMPA` = 0,2, que también usa `rafagas.py`.
+- **Las pruebas:** `test_el_foley_queda_10_db_bajo_la_voz` (`test_mezcla.py`), `test_la_musica_vuelve_a_subir_despacio` (`test_musica.py`) y `test_cuando_entra_la_voz_ya_bajo_del_todo` (`test_ambiente.py`). Con `test_mezcla`, `test_musica`, `test_ambiente`, `test_rafagas` y `test_audio`, pasan 91. Cada una de las tres falla si se deshace su cambio. La suite entera la corre la gestora.
+- **El 4K ya armado se queda con la imagen:** `python -m nudos video` (`armado.hacer`) se salta la imagen si su sello no cambió (los tramos FFV1 se guardan), y en cada corrida rehace la pista con el código de hoy y la pega. Basta con volver a correrla: no se dibuja nada. La firma que mira solo `nudos/audio.py` es la de `video_pasos` (los videos de T18), que no se usa aquí. Lo asegura `test_el_audio_se_vuelve_a_pegar_aunque_la_imagen_ya_este_armada` (`test_armado.py`), que falla si alguien pone una puerta antes de `MZ.pegar`. Al volver a correrla también se rehace la copia del visor.
+- **La música, más baja:** con la subida lenta no alcanza a volver entre frases cercanas. En el trozo del par 5 (as de guía, de 40,5 a 66,5 s) queda a −26,9 LUFS en lugar de −20,8, y en todo el video, 3,4 LU más abajo; en el cierre, donde suena sola, casi igual (−14,1 en lugar de −13,7). Es lo que se oyó en el par 5, que Gabriel eligió. Bajo la voz queda igual: 23 LU de mediana.
+
+### Medido con el código nuevo (2 dic)
+
+Las pistas de los tres pilotos, rearmadas con `claude/audio-mezcla` desde el caché, sin dibujar (`pistas.py` con `PISTAS_SALE=D:/nudos/audio/pistas-nuevas`), contra las de `main`. Cada capa, en la mezcla, con la ganancia del máster:
+
+| | As de guía | Eslinga | Amarre |
+|---|---|---|---|
+| El video (LUFS) | −14,34 → −14,31 | −14,24 → −14,24 | −14,36 → −14,29 |
+| El foley (LUFS) | −23,3 → −26,2 | −20,2 → −24,9 | −26,0 → −29,4 |
+| La voz sobre lo demás en el teléfono, el 5 % peor (LU) | 7,6 → **13,3** | 2,6 → **10,7** | 11,5 → **13,6** |
+| La música (LUFS) | −20,8 → −24,2 | −22,4 → −25,3 | −23,1 → −26,3 |
+| La voz sobre la música, mediana (LU) | 23,1 → 23,1 | 22,2 → 22,3 | 22,4 → 22,4 |
+| El ambiente (LUFS) | −32,68 → −32,74 | −33,77 → −33,78 | −33,10 → −33,19 |
+| El viento (LUFS) | −31,27 → −31,26 | — | — |
+
+El ambiente y el viento no cambian (menos de una décima); el pico sigue en −1,6 dBTP antes del AAC.
+
+### El par final
+
+En `D:\nudos\audio\par-final\` (fuera de git, como los otros): tres carpetas con `A.m4a` y `B.m4a`, un trozo de cada piloto con la mezcla de `main` y con la nueva, a la misma sonoridad y en AAC a 256 kbps: el as de guía de 140 a 165 s («En la práctica», con el ambiente, el viento y la cuerda), la eslinga de 41 a 60 s y el amarre de 79 a 99 s. `LEEME.txt` dice qué escuchar. La clave, aparte: `D:\nudos\audio\clave-par-final.json`. Lo arma `par_final.py`.
 
 ### Archivos y órdenes del audio
 
