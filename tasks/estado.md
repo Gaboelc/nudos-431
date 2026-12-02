@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 2 dic de 2026, 4:58. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 2 dic de 2026, 5:38. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. La previa de los tres pasó (2 dic); antes del 4K faltan el cierre C del amarre y la eslinga (los números de la eslinga, aprobados) y los dos cambios del audio. La 20 y la 21 no van. La portada del libro, lista; los números ABOK, en `main`.
 
@@ -43,7 +43,7 @@ Es una estimación de la gestora por el trabajo que pide cada parte, no una medi
 
 **Los tres pilotos en 4K y en vertical (T22b).** La previa de los tres pasó el 2 dic. Para llegar, en orden:
 1. El cierre C del amarre cuadrado y de la eslinga («Más presencia»), con los números de la eslinga ya aprobados.
-2. Los dos cambios del audio (el roce de la cuerda bajo la voz y la subida lenta de la música; librerías), con un par final.
+2. Los dos cambios del audio, programados; entran a `main` con la portada.
 3. La suite sola y todo a `main` (el cierre, los números, el audio y la portada).
 4. El 4K, de noche y solo en la máquina: los tres, unas 15 h.
 
@@ -62,8 +62,9 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 | Los números de las vueltas de la eslinga: aprobados (c3354c5); entran a `main` con el cierre | hecho | Gabriel | 0 |
 | El cierre centrado del amarre y la eslinga: la C, en programación | ahora | «Más presencia» | 1 |
 | La portada D2: la final, igual al boceto (88c1e74) | hecho | «Fase 6» y Gabriel | 0 |
-| El audio: decidido a ciegas; entran el roce de la cuerda bajo la voz y la subida más lenta de la música | ahora | Pruebas de librerías | 1 |
-| El cierre, los números, el audio y la portada: la suite sola y a `main` | sigue | Gestora | 0,3 |
+| El audio: los dos cambios, programados (9bc0e41); entran sin el par final («de una, sin los pares») | hecho | Pruebas de librerías y Gabriel | 0 |
+| La portada y el audio: juntos en `gestora/int`; la suite, cuando la máquina quede sola | ahora | Gestora | 0,3 |
+| El cierre C y los números: la suite sola y a `main` | sigue | Gestora | 0,2 |
 | Las mejoras 20 y 21, a ciegas: Gabriel no vio diferencia en ninguno de los diez pares; no se aplican | hecho | Gabriel | 0 |
 | Los once números ABOK, en `main` (290caa5; 1911 pruebas, solas) | hecho | Gestora | 0 |
 | El as de guía en 4K: puede ir ya (no lo cambian el cierre C ni el audio); lo corre Gabriel cuando quiera | sigue | Gabriel, sola | 5 |
@@ -100,7 +101,7 @@ Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la v
 |---|---|---|---|
 | «En la práctica» con más presencia | Programa el cierre C (los números, aprobados, en c3354c5) | En marcha | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
 | Fase 6: librerías del libro, y después T11 y T12 | T11, T12 y la cursiva, en `main`; la portada final, lista (88c1e74) | Quieta | local_f2dbb069-2a1f-48ec-abef-f467b58bafaa |
-| Pruebas de librerías | Programa los dos cambios del audio (el roce bajo la voz y la subida lenta); la 20 y la 21, vistas: no van | En marcha | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
+| Pruebas de librerías | Entregó los dos cambios del audio (`claude/audio-mezcla`, 9bc0e41) | Quieta | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
 | Los números ABOK | Los once cambios, en `main` (290caa5); la eslinga, después del 4K | Quieta | local_ec0620e3-cd93-442a-b5b5-0ba953bdece8 |
 | T21e: la repisa, el error de la eslinga y los cuerpos | Entregó la 29 y la 32 (`claude/previas-29-30-32-sobre-main`; la 29, solo en la previa) | Quieta | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
 | T8: el anillo de la cabeza de turco | Entregó la 31 y la 33 (`claude/cola-31-33-main`) y el motor en dos grupos (`claude/motor-15-16`) | Quieta | local_c2de7ba4-81be-4f9d-9e5c-13ca39d8efab |

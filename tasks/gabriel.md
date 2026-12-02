@@ -6,7 +6,6 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 De a una, cuando lleguen:
 - **El cierre C** del amarre cuadrado y de la eslinga: «Más presencia» lo programa y trae sus cuadros antes y después.
-- **El audio con los dos cambios:** un par final de la mezcla de hoy contra la nueva, cuando librerías los programe.
 
 Para hacer él, sin prisa:
 - Preguntarle a la imprenta el sangrado, el perfil de color y el formato del archivo (D8, antes de T13).
