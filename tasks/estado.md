@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 1 dic de 2026, 23:07. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 1 dic de 2026, 23:09. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Las escenas más reales, las cuatro correcciones del amarre, la luz C de la eslinga, y Vulkan con los cinco ajustes (la 28) y la 30 ya están en `main`. Antes del 4K faltan la previa de «En la práctica» de los tres con todo lo nuevo y las mejoras 20 y 21 a ciegas.
 
@@ -61,7 +61,7 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 | La memoria: la foto del cielo, medida: nada baja sin que se vea | hecho | «Más presencia» | 0 |
 | La 30, el marco rápido, lista en su rama | hecho | T21e | 0 |
 | Fase 6: buscar librerías para el libro, y la propuesta | hecho | «Fase 6» | 0 |
-| Fase 6: cinco preguntas para Gabriel, de a una (contestadas cuatro; llegaron las Brújulas de la Tropa; su lectura, confirmada; las listas de la Wak, dadas; faltan quién valora en la Wak y D7) | ahora | Gabriel | 0 |
+| Fase 6: cinco preguntas para Gabriel, de a una (contestadas cuatro; llegaron las Brújulas de la Tropa; su lectura, confirmada; las listas de la Wak y quién valora, dados; falta D7) | ahora | Gabriel | 0 |
 | Vulkan y la 30: la suite sola y a `main` | hecho | Gestora | 0 |
 | Las mejoras 20 y 21, a ciegas | sigue | Una sesión, y Gabriel mira | 1,5 |
 | La previa de «En la práctica» de los tres | sigue | Gestora, sola | 2,5 |
@@ -97,7 +97,7 @@ Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la v
 | «En la práctica» con más presencia | Entregó Vulkan con los cinco ajustes y la medida del cielo, en `main` (864a8c5) | Quieta | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
 | T21e: la repisa, el error de la eslinga y los cuerpos | Entregó la 30 sola, en `main` (864a8c5), y la 29 y la 32 (`claude/previas-29-30-32-sobre-main`; la 29, solo en la previa) | Quieta | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
 | T8: el anillo de la cabeza de turco | Entregó la 31 y la 33 arregladas (`claude/cola-31-33-main`); el motor en dos grupos (`claude/motor-15-16`) | Quieta | local_c2de7ba4-81be-4f9d-9e5c-13ca39d8efab |
-| Fase 6: librerías del libro, y después T11 y T12 | Entregó la búsqueda y la propuesta (215edcd); de las cinco preguntas, contestadas las herramientas, las descargas (ya bajadas), la partición y los símbolos (quitados); llegaron las Brújulas de la Tropa; su lectura, confirmada; las listas de la Wak, dadas; faltan quién valora en la Wak y D7 | Quieta | local_f2dbb069-2a1f-48ec-abef-f467b58bafaa |
+| Fase 6: librerías del libro, y después T11 y T12 | Entregó la búsqueda y la propuesta (215edcd); de las cinco preguntas, contestadas las herramientas, las descargas (ya bajadas), la partición y los símbolos (quitados); llegaron las Brújulas de la Tropa; su lectura, confirmada; las listas de la Wak y quién valora, dados; falta D7 | Quieta | local_f2dbb069-2a1f-48ec-abef-f467b58bafaa |
 | Pruebas de librerías | Entregó las escenas en el código, ya en `main` | Quieta | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
 | El viento en el motor | Entregó la comparación (59f4252); nada pendiente | Quieta | local_2c11faa2-a1b5-4667-94e6-8d0828f0c815 |
 
