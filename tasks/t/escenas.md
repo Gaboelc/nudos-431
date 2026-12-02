@@ -310,7 +310,20 @@ Gabriel, 1 dic: «Sí, entra»; el poste, «Sí, la de sauce»; el óvalo y las 
 
 Son con la luz de la previa del 1 dic, no con la C. Lo de la seguridad sale de la previa, corregido por lo que difiere de lo compuesto. Para que ningún corte salte más que hoy, `exposicion_practica` tendría que pasar de 0,75 a unos 1,15. Con 1,05, el amarre salta lo de hoy y la eslinga, 6 niveles más. No se cambió.
 
-**Lo que falta:** medir la memoria del 4K entero (`pedazo.py`, sola en la máquina) y, según dé, bajar los procesos de las mallas de «En la práctica» de 8 a 3: cada uno carga la pieza entera. Copiar los recursos a A:. La suite entera.
+**La memoria del 4K entero** (`guiones/pedazo.py`). Es el programa de verdad (`armado.armar`) con un pedazo del as de guía: 24 cuadros de cada uno de sus seis planos de «En la práctica», en 4K. Van Edge y sus tarjetas, los procesos de las mallas, los de componer, el intermedio y x264. La máquina estaba sola, salvo T8 con un proceso, que comprometió de 0,2 a 0,3 GB (está en la base y no cambió). Lo comprometido por toda la computadora, con 22,0 GB de base y el límite en 42,8:
+
+| | Lo más, todo junto | Blender | x264 (el video) | Mallas y composición | Edge |
+|---|---|---|---|---|---|
+| Hoy, con dos Blender | +20,9 (el límite se estiró a 44,4) | 21,7, los dos | 7,5 | 1,1 | 0,7 |
+| Con las escenas, un Blender | +17,9 (quedan 2,9) | 18,3 | 7,5 | 1,1 | 0,8 |
+
+- **Con 8 procesos para las mallas** (sin `NUDOS_PROCESOS`, como viene), hoy y con las escenas, la máquina se queda sin memoria a los 30 s. Cada proceso carga la pieza entera del motor, y los ocho juntos comprometen 10 GB en 2 s. Ahora «En la práctica» va con dos (`armado.PROCESOS_PRACTICA`): el Blender nunca los espera. Sin `NUDOS_PROCESOS` el pedazo ya no se cae (+17,9).
+- **No quedan 6 GB.** En el pedazo x264 codifica al final, pero en un video entero codifica mientras Blender dibuja: los dos juntos son 18,3 + 7,5, y el límite tiene que estirarse (hoy, 21,7 + 7,5). **Lo que más bajaría es x264:** con `-threads 8` compromete 2,8 GB en lugar de 7,1 y codifica a 27 cuadros por segundo, de sobra, porque Blender da uno cada 2 s. Está en `video._codificar`, que no es de esta tarea: cambia el archivo del video (no la imagen) y va en su sello, así que los videos hechos se vuelven a codificar.
+- **El tiempo,** en el pedazo: 2,2 s por cuadro con las escenas, contra 1,3 hoy, que va con dos Blender. Los 2592 cuadros de «En la práctica» del as de guía en 4K serían 95 min, contra 56.
+
+**Los recursos** ya están en `recursos/` de A: (56 archivos, 830 MB). Se copiaron de `D:\nudos\escenas\recursos` solo los que faltaban, y cada uno, comprobado con su sha256; no se reemplazó nada.
+
+**Lo que falta:** la suite entera.
 
 ## Lo que se bajaría para la A
 
