@@ -1260,3 +1260,40 @@ def test_el_motor_no_cambia_de_huella():
         assert (RAIZ / f).resolve() not in cierre, f
     assert all("render" not in Path(r).parts for r in cierre)
 
+
+def test_el_audio_se_vuelve_a_pegar_aunque_la_imagen_ya_este_armada(tmp_path, monkeypatch):
+    """`python -m nudos video` (armado.hacer) arma la imagen, que se salta si ya está, y en cada corrida vuelve a hacer la
+    pista con el código de hoy (nudos/mezcla.py, foley.py, musica.py, ambiente.py y rafagas.py) y la pega: un cambio de la
+    mezcla llega al video sin dibujar nada. No hay firma del audio que lo salte (la de `video_pasos` es de los videos de T18)."""
+    from nudos import guion as G
+    from nudos import mezcla as MZ
+    from nudos import montaje as MO
+    from nudos import prueba_atar
+    monkeypatch.setattr(V, "atar", lambda m: ([], None))
+    monkeypatch.setattr(V, "errores", lambda m, aviso=None: None)
+    monkeypatch.setattr(V, "practica", lambda m, aviso=None: None)
+    monkeypatch.setattr(V, "carpeta_videos", lambda slug=None: tmp_path)
+    monkeypatch.setattr(G, "revisado", lambda spec: [])
+    monkeypatch.setattr(G, "reel", lambda spec, por_que=False: [])
+    monkeypatch.setattr(MO, "voces", lambda partes, aviso=None: {})
+    mo = SimpleNamespace(capitulos=[("apertura", 0.0, 1.0)], pasos=[], golpe=None, dichos=[], planos=[])
+    monkeypatch.setattr(MO, "montar", lambda *a, **k: mo)
+    monkeypatch.setattr(MO, "montar_reel", lambda *a, **k: mo)
+    monkeypatch.setattr(MO, "camara_por_plano", lambda mo: {})
+    monkeypatch.setattr(MO, "srt", lambda dichos: "")
+    monkeypatch.setattr(MO, "youtube", lambda mo, spec: "")
+    monkeypatch.setattr(prueba_atar, "mallas_anfitrion", lambda m: [])
+    dibujos, pistas, pegados = [], [], []
+    monkeypatch.setattr(A, "armar", lambda modelo, mo, salida, mallas, aviso: (dibujos.append(salida), {"segundos": 1.0})[1])
+    monkeypatch.setattr(A, "pista", lambda modelo, mo, mallas, aviso: (pistas.append(1), SimpleNamespace(
+        lufs=-14.0, pico=-1.5, ambiente="", viento=""))[1])
+
+    def pegar(salida, p):
+        pegados.append(salida)
+        Path(salida).write_bytes(b"video")
+    monkeypatch.setattr(MZ, "pegar", pegar)
+    modelo = SimpleNamespace(spec=SimpleNamespace(slug="as-de-guia"), fallas=[])
+    for _ in range(2):
+        A.hacer(modelo, previa=True, aviso=lambda *_: None)
+    assert len(pistas) == len(pegados) == 4 and len(set(pegados)) == 2
+
