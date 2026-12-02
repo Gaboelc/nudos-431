@@ -13,7 +13,6 @@ Para hacer él, sin prisa:
 ## Cuando estén
 
 - Los tres pilotos en 4K y en vertical.
-- Probar con cuerda las once frases por confirmar de las tres tandas: la vuelta de cornamusa, el adujado, el puño de mono, la cabeza de turco, el simple, el ocho, el ocho doble, el as de guía español, el arnés de hombre, el rizo y la presilla de alondra (`tasks/t/practica.md`). No detienen nada todavía.
 
 ## Puede esperar
 
