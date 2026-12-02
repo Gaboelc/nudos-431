@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 1 dic de 2026, 21:41. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 1 dic de 2026, 21:50. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Las escenas más reales, las cuatro correcciones del amarre y la luz C de la eslinga ya están en `main`. Antes del 4K faltan Vulkan con los cinco ajustes (la 28) y la 30, la previa de «En la práctica» de los tres con todo lo nuevo, y las mejoras 20 y 21 a ciegas.
 
@@ -18,7 +18,7 @@ Al 1 dic de 2026, 21:41. Lo edita solo la gestora, y al cerrar lo pone al día, 
 | 3 | El paso de IA y la operación | Cerrada |
 | 4 | Los 30 nudos restantes | Los 36 en el sitio; falta el anillo de la cabeza de turco (T8), que entra después del 4K |
 | 5 | Blender, el motor de física y los videos | En curso |
-| 6 | El libro y la primera edición | Espera a la fase 5 |
+| 6 | El libro y la primera edición | T11 y T12, adelantados; T13 espera a la fase 5 |
 
 ## El avance
 
@@ -58,8 +58,9 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 | Las mediciones: motor, Blender, núcleos y viento | hecho | T8, «más presencia», T21e, viento | 0 |
 | La malla liviana (29): solo en la previa | hecho | Gabriel decidió | 0 |
 | La prueba que fallaba en la cola (31 y 33) | hecho | T8 | 0 |
-| Vulkan con los cinco ajustes (28) | ahora | «Más presencia» | 1 |
+| Vulkan con los cinco ajustes (28): entra en la memoria, justo (10,6 a 11,2 GB de 12) | ahora | «Más presencia» | 1 |
 | La 30, el marco rápido, lista en su rama | hecho | T21e | 0 |
+| Fase 6: buscar librerías para el libro, y la propuesta | ahora | «Fase 6» | 1,5 |
 | La suite sola y a `main` | sigue | Gestora | 0,3 |
 | Las mejoras 20 y 21, a ciegas | sigue | Una sesión, y Gabriel mira | 1,5 |
 | La previa de «En la práctica» de los tres | sigue | Gestora, sola | 2,5 |
@@ -67,6 +68,7 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 | El motor en dos grupos, y T8 a `main` | después | T8 | 4 |
 | Las previas y la cola (29, 31, 32 y 33) | después | T21e y T8 | 1,5 |
 | Los otros 33 nudos (T19) | después | Todas | 190 |
+| Fase 6: el material inicial y los anexos (T11 y T12) | después | «Fase 6» | 6 |
 
 ## Los frentes abiertos
 
@@ -83,7 +85,7 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 | La cabeza de turco: el anillo (T8) | `tasks/t/t8.md` | Su entrada, ensayada en `claude/t8-sobre-main`; el sello del primer grupo, ensayado en una copia | Entra a `main` después de los pilotos en 4K, en dos grupos («Sí, dos grupos», 1 dic) |
 | El viento en el motor | `tasks/t/viento.md` | Cerrado. En `main`, con su sonido y el firme en una sola curva (la A). La comparación, hecha: ninguna librería vale la pena («Sí, como está», 1 dic) | Nada |
 | Los 36 a la vez | `tasks/t/t19.md` | — | Espera a los pilotos en 4K |
-| El libro | `tasks/t/fase-6.md` | — | Espera a la fase 5 |
+| El libro | `tasks/t/fase-6.md` | T11 y T12 se adelantan (1 dic): primero, la búsqueda de librerías | La propuesta, para Gabriel; T13 espera a T19 |
 
 ## Las sesiones vivas
 
@@ -92,8 +94,9 @@ Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la v
 | Sesión | Qué hace | Tipo | Id |
 |---|---|---|---|
 | «En la práctica» con más presencia | Programa la combinación de la 28 con Vulkan y mide la memoria con las escenas | En marcha (desde las 21:28) | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
-| T21e: la repisa, el error de la eslinga y los cuerpos | La 30 sola, lista (`claude/marco-rapido`, 6f16045); ahora la hoja de la malla liviana (29) | En marcha | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
-| T8: el anillo de la cabeza de turco | Arregla la prueba de la cola que dejaba `NUDOS_MOTOR` puesto (`claude/cola-31-33`) | En marcha | local_c2de7ba4-81be-4f9d-9e5c-13ca39d8efab |
+| T21e: la repisa, el error de la eslinga y los cuerpos | Entregó la 30 sola (`claude/marco-rapido`) y la 29 y la 32 (`claude/previas-29-30-32-sobre-main`; la 29, solo en la previa) | Quieta | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
+| T8: el anillo de la cabeza de turco | Entregó la 31 y la 33 arregladas (`claude/cola-31-33-main`); el motor en dos grupos (`claude/motor-15-16`) | Quieta | local_c2de7ba4-81be-4f9d-9e5c-13ca39d8efab |
+| Fase 6: librerías del libro, y después T11 y T12 | Busca librerías para el libro y arma la propuesta, sin bajar nada | En marcha | local_f2dbb069-2a1f-48ec-abef-f467b58bafaa |
 | Pruebas de librerías | Entregó las escenas en el código, ya en `main` | Quieta | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
 | El viento en el motor | Entregó la comparación (59f4252); nada pendiente | Quieta | local_2c11faa2-a1b5-4667-94e6-8d0828f0c815 |
 
