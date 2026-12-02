@@ -63,7 +63,7 @@ def main(argv=None) -> int:
     f = ordenes.add_parser("ficha", help="ficha impresa en PDF: pliego de dos páginas con QR")
     f.add_argument("slug")
     ordenes.add_parser("libro", help="el libro impreso en PDF; hoy, el material inicial (portada, "
-                                     "seguridad, índice, cómo leer una ficha y glosario), en build/libro/")
+                                     "seguridad, índice, cómo leer una ficha y glosario) y los anexos, en build/libro/")
     gi = ordenes.add_parser("girar", help="la pose del error con un palo girado que lleva la ficha del trípode "
                                           "(nudos/girado.py), con la física; la ficha la pide si no está. Con el "
                                           "motor: «python -m nudos --motor girar amarre-tripode»")
@@ -300,14 +300,15 @@ def _ficha(slug: str) -> int:
 
 
 def _libro() -> int:
+    from .anexos import AnexoError
     from .libro import LibroError, libro
     try:
-        destino, version = libro()
-    except LibroError as e:
+        destinos, version = libro()
+    except (LibroError, AnexoError) as e:
         print(e, file=sys.stderr)
         return 1
-    print(f"Material inicial en {destino.relative_to(RAIZ)} · partición de palabras con el "
-          f"diccionario de Edge {version}")
+    print(" · ".join(str(d.relative_to(RAIZ)) for d in destinos)
+          + f" · partición de palabras con el diccionario de Edge {version}")
     return 0
 
 
