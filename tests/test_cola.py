@@ -76,6 +76,7 @@ def test_el_adelanto_va_en_otro_proceso_con_poco(monkeypatch, capsys):
         pedidos.append((cmd, k))
         return types.SimpleNamespace(returncode=len(pedidos) - 1, stdout="", stderr="no hubo memoria")
     monkeypatch.setattr(V.subprocess, "run", run)
+    monkeypatch.setenv("NUDOS_PROCESOS", "8")            # el de la computadora no cuenta: el adelanto va con uno
     assert V.adelantar("as-de-guia") is True
     assert V.adelantar("as-de-guia") is False and "no se pudo adelantar" in capsys.readouterr().out
     cmd, k = pedidos[0]
