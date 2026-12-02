@@ -1105,7 +1105,7 @@ def _preparar_malla(X, tramos, ruta: str, h: float, velocidad=None, estilo: str 
     cada vértice, en un npz que Blender espera: se escribe con otro nombre y se renombra, para
     que Blender nunca lea uno a medias. `s` es el σ de cada punto (por omisión, j·h). Con `cuerpos`, los
     sólidos que se mueven van donde están en el cuadro. `trenza`: los anillos por tramo y los lados de cada anillo (por
-    omisión, los de siempre: `armado.TRENZA` los baja en las previas)."""
+    omisión, los de siempre: `armado.TRENZA` los baja en la previa)."""
     from . import blender
     from .cuerpos_video import solidos_movidos
     from .trenza import ESTILOS

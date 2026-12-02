@@ -62,11 +62,12 @@ PROCESOS_PRACTICA = 2
 # procesador: en la previa del estudio y la mesa (0,23 s por cuadro contra 0,28). En 4K y en el reel la ocupan con uno, y dos
 # tardan lo mismo. Medido el 30 nov. «En la práctica» va siempre con uno: con las escenas del 1 dic ocupa 6,6 GB de la
 # tarjeta en 4K y compromete 16,5 de la memoria, y dos no caben en ninguna de las dos.
-# La malla de la cuerda en las previas y su reel (la mejora 29, 1 dic): en 960 × 540, de un vértice al siguiente de un
-# anillo de 96 lados hay menos de un píxel, y lo mismo de un anillo al siguiente con 5 por tramo. Con 3 y 48 la malla es
-# 3,3 veces más chica y se arma en la mitad del tiempo. El 4K y el reel de 1080 × 1920 siguen con la de siempre
+# La malla de la cuerda en la previa de 960 × 540 (la mejora 29, 1 dic): de un vértice al siguiente de un anillo de 96 lados
+# hay menos de un píxel, y lo mismo de un anillo al siguiente con 5 por tramo. Con 3 y 48 la malla es 3,3 veces más chica y
+# Blender dibuja un 24 % más rápido; cambia el 1 % de los píxeles, en la cuerda, y ampliada se ve la trenza más blanda.
+# Gabriel la vio y dijo «Solo en la previa» (1 dic): la previa vertical, el 4K y el reel siguen con la de siempre
 # (blender.TRENZA_SUB y TRENZA_LADOS), y la huella de sus cuadros no cambia (`_base`).
-TRENZA = {"previa": (3, 48), "previa-vertical": (3, 48)}
+TRENZA = {"previa": (3, 48)}
 CUADRO_CHICO = 960 * 540  # px: hasta aquí, dos
 MINIMO_DOS = 64           # cuadros: con menos, abrir otro Blender tarda más que lo que ahorra
 MEMORIA = 3000            # MB libres de la tarjeta que pide cada uno (usó 2 400)
@@ -109,7 +110,7 @@ def info_escena(modelo, mo, escena: str, mallas) -> dict:
 
 
 def _base(formato: str, mallas, info: dict) -> str:
-    """La base de la huella de los cuadros de una escena. Con la malla chica de las previas (TRENZA) lleva también la malla;
+    """La base de la huella de los cuadros de una escena. Con la malla chica de la previa (TRENZA) lleva también la malla;
     en los demás formatos, la de antes."""
     from . import blender
     from .video import CODIGO_RENDER, CYCLES, FORMATOS, PUNTA, _codigo, _huella

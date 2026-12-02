@@ -1164,9 +1164,9 @@ def test_el_guion_de_la_practica_lee_las_tandas():
 # --------------------------------------------------------------------------
 def test_la_previa_lleva_la_malla_chica_y_lo_demas_la_de_siempre():
     from nudos import blender as B
-    assert A.TRENZA == {"previa": (3, 48), "previa-vertical": (3, 48)}
+    # Gabriel, 1 dic: «Solo en la previa». La previa vertical, el 4K y el reel, con la de siempre.
+    assert A.TRENZA == {"previa": (3, 48)}
     assert set(A.TRENZA) <= set(V.FORMATOS)
-    assert "horizontal" not in A.TRENZA and "vertical" not in A.TRENZA
     assert (B.TRENZA_SUB, B.TRENZA_LADOS) == (5, 96)
 
 
@@ -1201,7 +1201,7 @@ def test_la_huella_de_la_previa_cambia_y_la_del_4k_no():
         assert (A._base(formato, mallas, info) == antes(formato)) == (formato not in A.TRENZA), formato
 
 
-@pytest.mark.parametrize("formato,trenza", [("previa", (3, 48)), ("previa-vertical", (3, 48)), ("horizontal", None),
+@pytest.mark.parametrize("formato,trenza", [("previa", (3, 48)), ("previa-vertical", None), ("horizontal", None),
                                             ("vertical", None)])
 def test_los_quietos_y_los_que_se_mueven_piden_la_trenza_de_su_formato(formato, trenza, monkeypatch):
     pedidas = []
