@@ -108,7 +108,7 @@ Con el código de `main` (17146b6), en la tarjeta sola, con 37,8 min de reloj. L
 
 | Ajuste | Ahorra en el estudio | En la mesa | Cuerda y sombra |
 |---|---|---|---|
-| Vulkan en vez de OpenGL | 10 %, 13 %, 7 % | 19 % | 0,05 a 0,13 y 4 (la mesa, 0,28 y 9) |
+| Vulkan en vez de OpenGL | 10 %, 13 %, 7 % | 19 % | 0,05 a 0,13 y 4 a 5 (la mesa, 0,28 y 9) |
 | **La combinación** (los cinco de abajo con ✓) | **23 %, 19 %, 23 %** | **17 %** | 0,37 a 0,43 y 6 a 7 |
 | **La combinación con Vulkan, contra OpenGL** | **32 %, 22 %, 27 %** | **33 %** | |
 | Sin trazado | 24 %, 24 %, 21 % | 31 % | 0,3 a 0,7 y 19 a 22 |
@@ -116,7 +116,7 @@ Con el código de `main` (17146b6), en la tarjeta sola, con 37,8 min de reloj. L
 | La mesa sin barniz | 10 %, 7 %, 11 % | — | la mesa entera: media 0,5 a 0,9, 9 a 17 % de los píxeles a más de 2 niveles |
 | ✓ Un rayo de sombra | 10 %, 7 %, 8 % | 2 % | 0,2 y 4 |
 | Sin denoise | 9 %, 10 %, 9 % | 8 % | 0,2 a 0,3 y 10 a 11 |
-| ✓ El trazado a la mitad | 7 %, 5 %, 7 % | 8 % | 0,03 a 0,08 y 2 a 3 |
+| ✓ El trazado a la mitad | 6,5 %, 4,5 %, 6,5 % | 8 % | 0,03 a 0,08 y 2 a 3 |
 | ✓ La GI a un cuarto | 5 %, 3 %, 4 % | 5 % | 0,01 a 0,03 y 1 |
 | ✓ Seis pasos de sombra | 5 %, 3 %, 4 % | 1 % | 0,2 a 0,3 y 5 a 6 |
 | El denoise sin la parte temporal | 4 %, 5 %, 4 % | 4 % | 0,1 a 0,2 y 7 a 8 |
@@ -124,7 +124,7 @@ Con el código de `main` (17146b6), en la tarjeta sola, con 37,8 min de reloj. L
 | El temblor de las sombras, apagado (de a una luz) | 0 a 1,5 % | 0,5 % | hasta 5 y 64: sombras duras, como en T22c |
 | Rugosidad 0,5 | 0 % | **19 %** | la mesa: 0,10 y 1 |
 | 24 muestras | 0 % | 0 % | **idéntico a 32** |
-| 16 muestras (solo de referencia) | 39 %, 38 %, 40 % | 36 % | 0,9 y 10 a 15 |
+| 16 muestras (solo de referencia) | 39 %, 38 %, 40 % | 36 % | 0,9 y 10 a 12 (la mesa, 15) |
 | Sin la GI rápida | cuesta: 15 %, 5 %, 12 % | 7 % | |
 
 - **24 muestras dan exactamente lo mismo que 32**, en tiempo y en píxeles. Lo más probable, sin mirarlo en Blender: con el enfoque con temblor, EEVEE redondea las muestras hacia arriba hasta completar los anillos del desenfoque, así que 24 y 32 terminan en el mismo número, y 16 en uno más chico. Lo apoya que «el enfoque sin temblor» ahorre 10 %: ahí no hay redondeo. O sea: hoy el 4K dibuja más de 32 muestras.
