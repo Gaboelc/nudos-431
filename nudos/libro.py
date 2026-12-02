@@ -31,7 +31,6 @@ from PIL import Image
 from . import BUILD, RAIZ
 from .estado import leer_edicion
 from .exportar import SITIO, rellenar
-from .imprimir import Imagen, imagenes, px
 from .ficha import LIBRO, POR_DETRAS, html_ficha, terminos_encontrados, texto_visible
 from .spec import Spec, cargar
 
@@ -40,11 +39,9 @@ GLOSARIO = LIBRO / "glosario.yaml"
 EDICION = "Edición 1"
 # El nudo que se usa de ejemplo en la portada y en «Cómo leer una ficha».
 EJEMPLO = "as-de-guia"
-# La imagen de la portada: el nudo de ejemplo terminado, como en su ficha, pero al doble de una
-# celda (CELDA_MM, 58 × 64 mm), con el mismo encuadre y sin los nombres. Gabriel, 2 dic: «Imagen
-# más grande». Se dibuja aparte, con Blender: python -m nudos portada.
-PORTADA_MM = (116.0, 128.0)
-PORTADA = "portada"
+# La portada (Gabriel, 2 dic: la D2): la cuerda que dibuja los distintivos de las secciones, que
+# dibuja Blender aparte (python -m nudos portada, nudos/portada.py) y aquí se pone sobre el azul.
+PORTADA = BUILD / "libro" / "portada"
 # El orden de las fichas en el libro: por familia, de la más sencilla a la que pide más; dentro
 # de cada familia, el orden de config/edicion-1.yaml.
 FAMILIAS = ("De tope", "De unión", "De ligadura", "Gazas", "De acortamiento", "De sujeción",
@@ -209,10 +206,11 @@ def html_glosario(entradas: list[Entrada]) -> str:
     return "\n".join(out)
 
 
-def html_inicio(specs: list[Spec], ejemplo: dict, imagenes_ejemplo: str) -> str:
+def html_inicio(specs: list[Spec], ejemplo: dict, imagenes_ejemplo: str, portada=None) -> str:
     """El material inicial en HTML. «ejemplo» trae las capturas del pliego del nudo de ejemplo
     ({"paginas": [ruta, ruta], "partes": [(x, y) o None, …]}, en fracciones de la página), y
-    «imagenes_ejemplo», la carpeta de sus imágenes de impresión."""
+    «imagenes_ejemplo», la carpeta de sus imágenes de impresión. «portada»: el PNG de la cuerda
+    de la portada y su región en mm."""
     esc = html.escape
     pags = paginas(specs)
     ej = next((s for s in specs if s.slug == EJEMPLO), None) or cargar(EJEMPLO)
@@ -235,7 +233,8 @@ def html_inicio(specs: list[Spec], ejemplo: dict, imagenes_ejemplo: str) -> str:
         "fuentes": (SITIO / "vendor" / "fuentes").as_uri(),
         "logo": logo,
         "edicion": esc(EDICION),
-        "portada": f"{imagenes_ejemplo}/{PORTADA}.png",
+        "cuerda": Path(portada[0]).as_uri(),
+        "cuerda_pos": "left: {:.2f}mm; top: {:.2f}mm; width: {:.2f}mm; height: {:.2f}mm".format(*portada[1]),
         "nudos": str(len(specs)),
         "indice_familias": indice_por_familia(specs, pags),
         "indice_az": indice_alfabetico(specs, pags),
@@ -295,22 +294,22 @@ def edge_con_particion():
 # --------------------------------------------------------------------------
 # La portada
 # --------------------------------------------------------------------------
-def imagen_portada(modelo) -> Imagen:
-    """El nudo terminado por delante, como en la ficha, sin nombres ni esquina reservada. Con el
-    mismo encuadre: PORTADA_MM tiene la proporción de una celda."""
-    from dataclasses import replace
-    frente = next(img for img in imagenes(modelo) if img.nombre == "terminado-frente")
-    return replace(frente, nombre=PORTADA, titulo="Portada", nombres=(), reservado_mm=(0.0, 0.0))
-
-
-def portada(impresion: Path = BUILD / EJEMPLO / "impresion") -> Path:
-    """Dibuja con Blender impresion/portada.png, a PORTADA_MM y 300 ppp."""
-    from .construir import construir
-    from .imprimir import dibujar_blender
-    modelo = construir(cargar(EJEMPLO))
-    if modelo.fallas:
-        raise LibroError(f"{EJEMPLO} tiene fallas; no se dibuja la portada.")
-    return dibujar_blender([imagen_portada(modelo)], impresion, mm=PORTADA_MM)[0]
+def cuerda_de_portada(carpeta: Path = PORTADA) -> tuple[Path, list[float]]:
+    """El PNG de la cuerda de la portada y la región de la página que ocupa (x, y, ancho y alto,
+    en mm), del lote con que la dibujó Blender."""
+    png, lote = carpeta / "portada-cuerda.png", carpeta / "lote.json"
+    if not png.exists() or not lote.exists():
+        raise LibroError(f"Falta la cuerda de la portada ({png}). Dibújala con: python -m nudos portada")
+    import json
+    datos = json.loads(lote.read_text(encoding="utf-8"))
+    if Path(datos.get("salida", "")).name != png.name:
+        raise LibroError("La última corrida de la portada fue la prueba chica. Dibuja la entera con: "
+                         "python -m nudos portada")
+    with Image.open(png) as im:
+        if im.size != (datos["ancho"], datos["alto"]):
+            raise LibroError(f"La cuerda de la portada no mide lo que dice su lote. Vuelve a dibujarla con: "
+                             "python -m nudos portada")
+    return png, datos["region"]
 
 
 # --------------------------------------------------------------------------
@@ -451,26 +450,19 @@ def html_anexos(specs: list[Spec], secciones) -> str:
                                 "paginas": "\n".join(hojas)})
 
 
-def libro(carpeta: Path = BUILD / "libro", impresion: Path = BUILD / EJEMPLO / "impresion") -> tuple[list[Path], str]:
+def libro(carpeta: Path = BUILD / "libro", impresion: Path = BUILD / EJEMPLO / "impresion",
+          portada: Path = PORTADA) -> tuple[list[Path], str]:
     """Escribe en «carpeta» el material inicial (inicio.pdf) y los anexos (anexos.pdf), cada uno
     con su HTML para revisarlo. «impresion» es la carpeta de las imágenes del nudo de ejemplo. Da
     las rutas y la versión del diccionario de partición que usó."""
     from .anexos import comprobar_terminos, leer_secciones
-    portada_png = impresion / f"{PORTADA}.png"
-    if not portada_png.exists():
-        raise LibroError(f"Falta la imagen de la portada ({portada_png}). Dibújala con: "
-                         "python -m nudos portada")
-    with Image.open(portada_png) as im:
-        if im.size != (px(PORTADA_MM[0]), px(PORTADA_MM[1])):
-            raise LibroError(f"La imagen de la portada mide {im.size[0]} × {im.size[1]} px y debe "
-                             f"medir {px(PORTADA_MM[0])} × {px(PORTADA_MM[1])} (300 ppp). Vuelve a "
-                             "dibujarla con: python -m nudos portada")
+    cuerda = cuerda_de_portada(portada)
     carpeta.mkdir(parents=True, exist_ok=True)
     specs = nudos_del_libro()
     secciones = leer_secciones(slugs={s.slug for s in specs})
     with edge_con_particion() as (ctx, version):
         ejemplo = capturar_ejemplo(ctx, carpeta, impresion)
-        documento = html_inicio(specs, ejemplo, impresion.as_uri())
+        documento = html_inicio(specs, ejemplo, impresion.as_uri(), cuerda)
         encontrados = terminos_encontrados(texto_visible(documento))
         if encontrados:
             raise LibroError("El material inicial usa términos propios de una sección, que solo "

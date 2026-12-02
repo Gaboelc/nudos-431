@@ -157,7 +157,10 @@ Gabriel eligió la cursiva verdadera de Literata: «La B». Su `@font-face` va e
 - Blender: Cycles, la mesa solo recibe sombras (el PNG sale transparente, para ponerlo sobre el azul), cámara ortográfica desde arriba, la luz de las fichas un poco más rasante.
 - La prueba chica: un recorte de 46 × 54 mm (543 × 638 px a 300 ppp) con la parte baja de la Manada, sus cruces y el primer rizo. Preparar la malla tarda 4 s (480 mil vértices); falta la ventana de la tarjeta.
 - Falta, para la portada entera: en la Tropa y el Wak la cuerda entra y sale por puntas que quedan adentro del dibujo, y la unión lo cruza por debajo; se puede hacer que vuelva doblada junto a la línea.
-- Pruebas: `tests/test_portada.py` (10, sin Blender). Ni `imprimir.py` ni `blender.py` entran en los cierres del atado ni de los modelos.
+- Pruebas: `tests/test_portada.py` (10, sin Blender).
+- **La prueba chica (2 dic):** 10 s en total. Gabriel: «Sí, la entera».
+- **La portada entera (2 dic):** con dos arreglos. Las puntas metidas llegan hasta el eje de la línea contra la que terminan. La cuerda principal de cada distintivo es el trazo que llega más cerca de las esquinas de abajo, y si sus puntas quedan adentro, la cuerda vuelve doblada junto a la línea; si el doblez fuera largo (más de un 20 % del trazo), la unión llega a la punta por debajo del dibujo, como el tallo del Wak. La franja: 205 × 82 mm, 2420 × 968 px a 300 ppp, 1,65 millones de vértices; 28 s en total con Blender. La portada de `libro/inicio.html` pasa a la D2 (el azul, la flor de lis detrás recortada, el título amarillo, la cuerda en su región y la banda verde); la imagen del as de guía al doble de una celda ya no se usa y su código salió.
+- Queda por mirar: alguna punta metida todavía asoma apenas (al final de la «S» de la Manada). Ni `imprimir.py` ni `blender.py` entran en los cierres del atado ni de los modelos.
 
 Para pasarlo, Gabriel mira `revision/t11/inicio.pdf` (las 5 páginas, también en PNG). En el «Cómo leer» y la portada van las imágenes del as de guía del 25 nov que había en `build/`; en el libro de verdad van las de ese momento. Las preguntas, de a una:
 

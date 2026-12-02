@@ -6,8 +6,7 @@ from PIL import Image
 
 from nudos.construir import construir
 from nudos.imprimir import CELDA_MM, imagenes, px
-from nudos.libro import (EJEMPLO, PAGINAS_INICIO, PORTADA, PORTADA_MM, LibroError,
-                         edge_con_particion, imagen_portada, libro, revisar_pdf)
+from nudos.libro import EJEMPLO, PAGINAS_INICIO, LibroError, edge_con_particion, libro, revisar_pdf
 from nudos.spec import cargar
 
 
@@ -20,6 +19,17 @@ def edge():
         pytest.skip(str(e))
 
 
+def cuerda_de_relleno(carpeta, region=(0.0, 132.0, 205.0, 82.0)):
+    """La cuerda de la portada, de relleno: un PNG transparente del tamaño de su región y su lote."""
+    import json
+    carpeta.mkdir(parents=True, exist_ok=True)
+    ancho, alto = round(region[2] / 25.4 * 300), round(region[3] / 25.4 * 300)
+    Image.new("RGBA", (ancho, alto), (0, 0, 0, 0)).save(carpeta / "portada-cuerda.png")
+    (carpeta / "lote.json").write_text(json.dumps({"region": list(region), "ancho": ancho, "alto": alto,
+                                                   "salida": str(carpeta / "portada-cuerda.png")}), encoding="utf-8")
+    return carpeta
+
+
 @pytest.fixture(scope="module")
 def armado(edge, tmp_path_factory):
     carpeta = tmp_path_factory.mktemp("libro")
@@ -27,8 +37,7 @@ def armado(edge, tmp_path_factory):
     impresion.mkdir()
     for img in imagenes(construir(cargar(EJEMPLO))):
         Image.new("RGB", (px(CELDA_MM[0]), px(CELDA_MM[1])), "white").save(impresion / f"{img.nombre}.png")
-    Image.new("RGB", (px(PORTADA_MM[0]), px(PORTADA_MM[1])), "white").save(impresion / f"{PORTADA}.png")
-    return libro(carpeta / "libro", impresion)
+    return libro(carpeta / "libro", impresion, cuerda_de_relleno(carpeta / "portada"))
 
 
 def test_el_material_inicial_y_los_anexos_pasan_sus_comprobaciones(armado):
@@ -70,22 +79,8 @@ def test_el_texto_corrido_parte_palabras_en_espanol(edge, tmp_path):
 
 
 # --------------------------------------------------------------------------
-# La portada (Gabriel, 2 dic: «Imagen más grande»). Sin Blender: se mira lo que se le pide.
+# Dibujar con Blender a otro tamaño que la celda (sin Blender: se mira lo que se le pide).
 # --------------------------------------------------------------------------
-def test_la_portada_es_el_doble_de_una_celda_con_su_proporcion():
-    assert PORTADA_MM == (2 * CELDA_MM[0], 2 * CELDA_MM[1])
-    assert (px(PORTADA_MM[0]), px(PORTADA_MM[1])) == (1370, 1512)   # 300 ppp
-
-
-def test_la_imagen_de_la_portada_es_el_terminado_de_la_ficha_sin_nombres():
-    modelo = construir(cargar(EJEMPLO))
-    frente = next(i for i in imagenes(modelo) if i.nombre == "terminado-frente")
-    img = imagen_portada(modelo)
-    assert img.nombre == PORTADA and img.nombres == () and img.reservado_mm == (0.0, 0.0)
-    assert (img.escena, img.indice, img.vista, img.resaltar) == (frente.escena, frente.indice,
-                                                                 frente.vista, frente.resaltar)
-
-
 def test_dibujar_blender_dibuja_al_tamano_pedido(monkeypatch, tmp_path):
     from contextlib import contextmanager
     from nudos import blender, imprimir
@@ -102,20 +97,24 @@ def test_dibujar_blender_dibuja_al_tamano_pedido(monkeypatch, tmp_path):
     monkeypatch.setattr(blender, "preparar", lambda escena, tmp, clave, aplastar: {})
     monkeypatch.setattr(blender, "renderizar", lambda trabajos, ancho, alto: pedidos.append(("blender", ancho, alto)))
     monkeypatch.setattr(blender, "componer", lambda render, nombres, ancho, alto: Image.new("RGB", (ancho, alto), "white"))
-    img = imagen_portada(construir(cargar(EJEMPLO)))
-    ruta = imprimir.dibujar_blender([img], tmp_path, mm=PORTADA_MM)[0]
+    img = next(i for i in imagenes(construir(cargar(EJEMPLO))) if i.nombre == "terminado-frente")
+    ruta = imprimir.dibujar_blender([img], tmp_path, mm=(116.0, 128.0))[0]
     assert pedidos == [("exportar", 1370, 1512), ("blender", 1370, 1512)]
     with Image.open(ruta) as im:
         assert im.size == (1370, 1512) and round(im.info["dpi"][0]) == 300
-    # Sin «mm», una celda, como siempre.
     pedidos.clear()
     imprimir.dibujar_blender([img], tmp_path)
     assert pedidos[-1] == ("blender", px(CELDA_MM[0]), px(CELDA_MM[1]))
 
 
-def test_sin_la_imagen_de_la_portada_el_libro_dice_como_dibujarla(tmp_path):
+def test_sin_la_cuerda_de_la_portada_el_libro_dice_como_dibujarla(tmp_path):
     with pytest.raises(LibroError, match="python -m nudos portada"):
-        libro(tmp_path / "libro", tmp_path)
-    Image.new("RGB", (100, 100), "white").save(tmp_path / f"{PORTADA}.png")
-    with pytest.raises(LibroError, match="1370 × 1512"):
-        libro(tmp_path / "libro", tmp_path)
+        libro(tmp_path / "libro", tmp_path, tmp_path / "portada")
+    # Si lo último que se dibujó fue la prueba chica, tampoco.
+    import json
+    carpeta = cuerda_de_relleno(tmp_path / "portada")
+    lote = json.loads((carpeta / "lote.json").read_text(encoding="utf-8"))
+    lote["salida"] = str(carpeta / "prueba-cuerda.png")
+    (carpeta / "lote.json").write_text(json.dumps(lote), encoding="utf-8")
+    with pytest.raises(LibroError, match="prueba chica"):
+        libro(tmp_path / "libro", tmp_path, carpeta)

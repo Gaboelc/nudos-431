@@ -43,7 +43,8 @@ DESHILACHADO = 2.4    # diámetros que se abre cada punta suelta
 PPP = 300
 MINIMO_TRAZO = 30      # px del ícono: los lacitos más cortos son del adelgazamiento
 PUNTAS_JUNTAS = 14     # px: un trazo con sus puntas así de cerca es cerrado
-METIDA = 1.1           # diámetros que sigue una punta metida, por debajo de la otra línea
+DOBLADA = 1.12         # diámetros entre la cuerda y su doblez, donde vuelve junto a la línea
+PESO_DOBLADA = 0.35     # cuánto cuesta cada mm de cuerda doblada frente a entrar más arriba
 BLENDER = RAIZ / "render" / "blender" / "portada.py"
 
 
@@ -306,10 +307,19 @@ def tramos(kit: Path = KIT, d: float = GROSOR) -> list[Tramo]:
         x0, y0, x1, y1 = cajas[n]
         esc = ALTO / (y1 - y0)
         a_mm = lambda q: np.column_stack([x + (q[:, 0] - x0) * esc, Y0 + (q[:, 1] - y0) * esc])
-        tz, resto = dibujos[n][0], dibujos[n][1:]
-        mm = a_mm(tz.puntos)
-        bx0, by1 = mm[:, 0].min(), mm[:, 1].max()
+        # La cuerda principal es el trazo que llega más cerca de las dos esquinas de abajo del
+        # distintivo: por ahí entra y sale sin cruzar el dibujo. Los demás van como pedazos.
+        todo = np.concatenate([a_mm(o.puntos) for o in dibujos[n]])
+        bx0, bx1, by1 = todo[:, 0].min(), todo[:, 0].max(), todo[:, 1].max()
         lejania = lambda q: (q[0] - bx0) + 1.4 * (by1 - q[1])
+        lejania_der = lambda q: (bx1 - q[0]) + 1.4 * (by1 - q[1])
+        def puntaje(o):
+            q = a_mm(o.puntos)
+            return min(lejania(v) for v in q) + min(lejania_der(v) for v in q)
+        k_principal = min(range(len(dibujos[n])), key=lambda k: puntaje(dibujos[n][k]))
+        tz = dibujos[n][k_principal]
+        resto = [o for k, o in enumerate(dibujos[n]) if k != k_principal]
+        mm = a_mm(tz.puntos)
         if tz.cerrado:
             mm = remuestrear(np.vstack([mm, mm[:1]]), R * 0.25)
             # Entra y sale por el punto más cerca de la esquina de abajo a la izquierda, en el
@@ -322,15 +332,21 @@ def tramos(kit: Path = KIT, d: float = GROSOR) -> list[Tramo]:
             mm = remuestrear(mm, R * 0.25)
             if lejania(mm[-1]) < lejania(mm[0]):
                 mm = mm[::-1]
+            # Las puntas del trazo quedan adentro del dibujo: la cuerda entra por el borde de abajo
+            # y va doblada junto a la línea hasta la punta, y al terminar vuelve doblada al borde.
+            mm = _doblada(mm, lejania, lejania_der, DOBLADA * d)
         principal[n] = mm
-        pedazos[n] = [(remuestrear(a_mm(o.puntos), R * 0.25), o.metidas) for o in resto]
+        piezas = [remuestrear(a_mm(o.puntos), R * 0.25) for o in resto]
+        pedazos[n] = []
+        for k2, (o, P) in enumerate(zip(resto, piezas)):
+            otros = [mm] + [q for j, q in enumerate(piezas) if j != k2]
+            pedazos[n].append((_meter(P, o.metidas, otros, d), o.metidas))
         x += anchos[n] + HUECO
     izq, der = rizo(d)
     abajo = Y0 + ALTO + COLGADO
     out, desde_nudo = [], None
     for k, n in enumerate(ORDEN):
         for P, metidas in pedazos[n]:
-            P = _alargar(P, metidas, METIDA * d)
             P3 = np.column_stack([P, np.full(len(P), R)])
             # Una punta metida no se ve: no se deshilacha. Una punta de verdad del dibujo, sí.
             out.append(Tramo(COLORES[n], P3, (not metidas[0], not metidas[1]), np.zeros(len(P3), bool),
@@ -373,19 +389,71 @@ def tramos(kit: Path = KIT, d: float = GROSOR) -> list[Tramo]:
     return out
 
 
-def _alargar(P: np.ndarray, metidas: tuple[bool, bool], largo: float) -> np.ndarray:
-    """Las puntas metidas, alargadas en su dirección, para que pasen por debajo de la otra línea."""
-    paso = np.linalg.norm(P[1] - P[0]) if len(P) > 1 else largo
-    n = max(1, int(largo / max(paso, 1e-6)))
+def _meter(P: np.ndarray, metidas: tuple[bool, bool], otros: list[np.ndarray], d: float) -> np.ndarray:
+    """Cada punta metida, alargada hasta el eje de la línea contra la que termina (y un poco más),
+    para que quede tapada por ella y no asome cortada."""
+    otros = np.concatenate(otros)
+    paso = np.linalg.norm(P[1] - P[0]) if len(P) > 1 else d * 0.1
+    def hasta(punta, rumbo):
+        dist = np.hypot(otros[:, 0] - punta[0], otros[:, 1] - punta[1])
+        q = otros[int(np.argmin(dist))]
+        v = q - punta
+        largo = np.linalg.norm(v)
+        v = v / largo if largo > 0.2 * d else rumbo
+        n = max(1, int((largo + 0.15 * d) / paso))
+        return punta + v * paso * np.arange(1, n + 1)[:, None]
     if metidas[0]:
         r = P[0] - P[min(6, len(P) - 1)]
-        r /= np.linalg.norm(r) + 1e-9
-        P = np.vstack([P[0] + r * paso * np.arange(n, 0, -1)[:, None], P])
+        P = np.vstack([hasta(P[0], r / (np.linalg.norm(r) + 1e-9))[::-1], P])
     if metidas[1]:
         r = P[-1] - P[max(0, len(P) - 7)]
-        r /= np.linalg.norm(r) + 1e-9
-        P = np.vstack([P, P[-1] + r * paso * np.arange(1, n + 1)[:, None]])
+        P = np.vstack([P, hasta(P[-1], r / (np.linalg.norm(r) + 1e-9))])
     return P
+
+
+def _doblada(mm: np.ndarray, lejania, lejania_der, sep: float, peso: float = PESO_DOBLADA,
+             maximo: float = 0.2) -> np.ndarray:
+    """Un trazo abierto con sus puntas adentro del dibujo, con la cuerda doblada: entra por el
+    punto del trazo cerca de la esquina de abajo a la izquierda, va junto a la línea hasta la
+    primera punta, recorre el trazo y, desde la otra punta, vuelve junto a la línea hasta el punto
+    cerca de la esquina de abajo a la derecha. «sep»: entre los ejes de la cuerda y su doblez."""
+    s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(mm, axis=0), axis=1))]
+    i1 = int(np.argmin([lejania(q) + peso * s[i] for i, q in enumerate(mm)]))
+    i2 = int(np.argmin([lejania_der(q) + peso * (s[-1] - s[i]) for i, q in enumerate(mm)]))
+    # Doblada solo si el doblez es corto: si no, se vería medio dibujo doble, y es mejor que la
+    # unión llegue a la punta por debajo del dibujo.
+    if s[i1] > maximo * s[-1]:
+        i1 = 0
+    if s[-1] - s[i2] > maximo * s[-1]:
+        i2 = len(mm) - 1
+    centro = mm.mean(0)
+    def junto(tramo):
+        """El tramo, corrido «sep» hacia afuera del dibujo, del lado que más se aleja del centro."""
+        if len(tramo) < 2:
+            return tramo
+        tg = np.gradient(tramo, axis=0)
+        tg /= np.linalg.norm(tg, axis=1, keepdims=True) + 1e-9
+        nor = np.column_stack([-tg[:, 1], tg[:, 0]])
+        a, b = tramo + sep * nor, tramo - sep * nor
+        return a if np.mean(np.hypot(*(a - centro).T)) > np.mean(np.hypot(*(b - centro).T)) else b
+    if i1 == 0 and i2 == len(mm) - 1:
+        return mm
+    entrada = junto(mm[: i1 + 1])[::-1]          # del borde hasta la primera punta
+    salida = junto(mm[i2:])[::-1]                # de la otra punta de vuelta al borde
+    # Las vueltas en las puntas: un medio giro que une la cuerda con su doblez.
+    def vuelta(p, q):
+        m = (p + q) / 2
+        v = q - p
+        n = np.array([v[1], -v[0]]) / (np.linalg.norm(v) + 1e-9)
+        t = np.linspace(0, np.pi, 12)[1:-1, None]
+        return m - v / 2 * np.cos(t) + n * np.linalg.norm(v) / 2 * np.sin(t)
+    partes = []
+    if i1 > 0:
+        partes += [entrada, vuelta(entrada[-1], mm[0])]
+    partes.append(mm)
+    if i2 < len(mm) - 1:
+        partes += [vuelta(mm[-1], salida[0]), salida]
+    return np.vstack(partes)
 
 
 # --------------------------------------------------------------------------
