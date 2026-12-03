@@ -524,6 +524,7 @@ def video(tmp_path, monkeypatch):
     monkeypatch.setenv("NUDOS_PROCESOS", "2")
     monkeypatch.setenv("NUDOS_COLOR", "no")
     rr = [tmp_path / "c" / f"r-{i // 2:03d}.tif" for i in range(n)]     # cada cuadro se usa dos veces
+    zoom = [1.0] * n
     monkeypatch.setattr(A, "_carpetas", lambda s, f: (tmp_path / "c", tmp_path / "c" / "t", tmp_path / "c" / "v"))
     monkeypatch.setattr(A, "rutas", lambda *a: (rr, {}, {}))
     monkeypatch.setattr("nudos.tarjetas.huella_video", lambda *a: "h")
@@ -549,9 +550,10 @@ def video(tmp_path, monkeypatch):
     modelo = SimpleNamespace(spec=SimpleNamespace(slug="x"))
 
     def armar(formato="previa"):
-        mo = SimpleNamespace(formato=formato, cuadros=[SimpleNamespace(zoom=1.0, quieto=None)] * n, duracion=n / 30, tarjetas=[])
+        mo = SimpleNamespace(formato=formato, cuadros=[SimpleNamespace(zoom=z, quieto=None) for z in zoom], duracion=n / 30,
+                             tarjetas=[])
         return A.armar(modelo, mo, tmp_path / "sale" / "x.mp4", [], aviso=lambda *_: None)
-    return SimpleNamespace(armar=armar, pasa=pasa, rr=rr, n=n, base=tmp_path, dibujar=dibujar)
+    return SimpleNamespace(armar=armar, pasa=pasa, rr=rr, n=n, base=tmp_path, dibujar=dibujar, zoom=zoom)
 
 
 @con_ffmpeg
@@ -570,10 +572,10 @@ def test_el_video_es_el_mismo_que_uniendo_los_tramos(video, tmp_path):
         pide = lambda f: subprocess.run(["ffprobe", "-v", "error", "-show_entries", f"stream={campo}", str(f)],   # noqa: E731
                                         capture_output=True, text=True).stdout
         assert pide(x) == pide(tmp_path / "antes.mp4"), campo
-    # Ya armado: no se vuelve a codificar ni a dibujar nada.
+    # Ya armado: no se vuelve a codificar ni a dibujar nada, y no se abre Edge.
     antes = x.stat().st_mtime_ns
     inf = video.armar()
-    assert x.stat().st_mtime_ns == antes and inf["tramos_hechos"] == inf["tramos"] == 4 and video.pasa.count("tarjetas") == 2
+    assert x.stat().st_mtime_ns == antes and inf["tramos"] == 4 and video.pasa.count("tarjetas") == video.pasa.count("dibuja") == 1
 
 
 @con_ffmpeg
@@ -672,8 +674,81 @@ def test_sin_el_indice_de_las_tarjetas_no_se_rehace_un_tramo_hecho(video, monkey
     video.armar()
     tramos = {r: r.stat().st_mtime_ns for r in (video.base / "c" / "v").glob("t*.mkv")}
     (video.base / "c" / "t" / "indice.json").unlink()
+    (video.base / "sale" / "x.mp4").unlink()       # con el video hecho, ni se miran los tramos
     inf = video.armar()
     assert inf["tramos_hechos"] == 4 and {r: r.stat().st_mtime_ns for r in (video.base / "c" / "v").glob("t*.mkv")} == tramos
+
+
+@con_ffmpeg
+@pytest.mark.parametrize("formato", ["horizontal", "previa"])
+def test_un_video_al_dia_no_abre_ni_edge_ni_blender(video, formato):
+    """En 4K y en el reel, las tarjetas se borran al terminar, y para llegar a «ya está armado» se volvía a dibujar todo (el
+    as de guía en 4K, unas 5 h, el 3 dic). Lo que entra va en el sello, y se mira antes de dibujar."""
+    video.armar(formato)
+    x = video.base / "sale" / "x.mp4"
+    sello, antes = x.with_suffix(".imagen.json").read_text(encoding="utf-8"), x.stat().st_mtime_ns
+    if formato == "horizontal":      # lo que dejó una corrida cortada
+        (video.base / "c" / "v").mkdir(parents=True)
+        (video.base / "c" / "v" / "t0000-otro.mkv").write_bytes(b"x")
+    video.pasa.clear()
+    inf = video.armar(formato)
+    assert video.pasa == [], "se abrió Edge o Blender"
+    assert x.stat().st_mtime_ns == antes and x.with_suffix(".imagen.json").read_text(encoding="utf-8") == sello
+    assert inf["imagen"] == json.loads(sello)["imagen"] and inf["tramos"] == 4
+    # En 4K, la carpeta se borra como al terminar; en la previa, sus cuadros se guardan.
+    assert (video.base / "c").exists() == (formato == "previa")
+
+
+# Cada cosa que entra en el sello, cambiada sola: el video se vuelve a dibujar.
+CAMBIOS = {
+    "un cuadro": lambda v, mp: v.rr.__setitem__(5, v.rr[5].with_name("r-otro.tif")),
+    "un zoom": lambda v, mp: v.zoom.__setitem__(7, 1.5),
+    "las tarjetas": lambda v, mp: mp.setattr("nudos.tarjetas.huella_video", lambda *a: "otra"),
+    "ARMADO": lambda v, mp: mp.setattr(A, "ARMADO", "otro"),
+    "el color": lambda v, mp: mp.setattr("nudos.color.huella", lambda: "otro color"),
+    # Con el CSS a la mitad, el vidrio no cambia.
+    "el tamaño": lambda v, mp: mp.setitem(V.FORMATOS, "horizontal",
+                                          {**V.FORMATOS["horizontal"], "tam": (32, 18), "css": (960, 540)}),
+    # Con TRAMO a la mitad, los tramos no cambian.
+    "los fps": lambda v, mp: (mp.setitem(V.FORMATOS, "horizontal", {**V.FORMATOS["horizontal"], "fps": 60}),
+                              mp.setattr(A, "TRAMO", 10 / 60)),
+    "los tramos": lambda v, mp: mp.setattr(A, "TRAMO", 20 / 30),
+    "el vidrio": lambda v, mp: mp.setattr(A, "DESENFOQUE_VIDRIO", 11.0),
+    "la saturación": lambda v, mp: mp.setattr(A, "SATURA_VIDRIO", 2.0),
+    "x264": lambda v, mp: mp.setattr(V, "_codificar", lambda f: ["-c:v", "libx264", "-preset", "fast", "-crf", "20"]),
+    "sin el video": lambda v, mp: (v.base / "sale" / "x.mp4").unlink(),
+}
+
+
+@con_ffmpeg
+@pytest.mark.parametrize("cambio", list(CAMBIOS))
+def test_si_cambia_lo_que_entra_se_vuelve_a_dibujar(video, monkeypatch, cambio):
+    video.armar("horizontal")
+    video.pasa.clear()
+    CAMBIOS[cambio](video, monkeypatch)
+    video.armar("horizontal")
+    assert "tarjetas" in video.pasa and "dibuja" in video.pasa, f"{cambio}: no se volvió a dibujar"
+    assert V.cuadros_del_video(video.base / "sale" / "x.mp4") == video.n
+
+
+@con_ffmpeg
+def test_un_sello_de_antes_sin_lo_que_entra_no_se_da_por_bueno(video):
+    """Como los del as de guía (2 dic): se dibuja todo otra vez, como antes. Con la imagen comprobada, no se vuelve a
+    codificar, y el sello recibe lo que entra, con su fecha: la vez siguiente ya no se dibuja nada."""
+    video.armar("horizontal")
+    x, s = video.base / "sale" / "x.mp4", video.base / "sale" / "x.imagen.json"
+    viejo = {**{k: v for k, v in json.loads(s.read_text(encoding="utf-8")).items() if k != "entrada"},
+             "fecha": "2026-12-02T20:47:50"}
+    s.write_text(json.dumps(viejo), encoding="utf-8")
+    antes = x.stat().st_mtime_ns
+    video.pasa.clear()
+    video.armar("horizontal")
+    assert "tarjetas" in video.pasa and "dibuja" in video.pasa and x.stat().st_mtime_ns == antes
+    nuevo = json.loads(s.read_text(encoding="utf-8"))
+    assert {k: v for k, v in nuevo.items() if k != "entrada"} == viejo and nuevo["entrada"]
+    video.pasa.clear()
+    video.armar("horizontal")
+    assert video.pasa == [] and x.stat().st_mtime_ns == antes
 
 
 def test_x264_va_con_pocos_hilos_en_lo_que_se_publica():

@@ -19,7 +19,8 @@ ffmpeg por tramos.
    codificando los que ya están mientras se dibujan los demás.
 
 Todo se retoma: un tramo con su intermedio (la huella de sus cuadros, sus tarjetas y cómo se
-compone) no se vuelve a componer, y sus cuadros no se vuelven a dibujar.
+compone) no se vuelve a componer, y sus cuadros no se vuelven a dibujar. Y un video que ya está con
+lo mismo que entra (su sello, `<video>.imagen.json`) no abre ni Edge ni Blender.
 """
 from __future__ import annotations
 
@@ -730,7 +731,8 @@ def _carpetas(slug: str, formato: str) -> tuple[Path, Path, Path]:
 
 def armar(modelo, mo, salida: Path, mallas, aviso=print) -> dict:
     """Arma el video del montaje `mo` en `salida` (sin audio): tarjetas, renders, tramos y el
-    video. Da un informe con los tiempos."""
+    video. Da un informe con los tiempos. Si `salida` ya está con lo mismo que entra (la «entrada» de su sello), no
+    dibuja nada."""
     from . import color
     from . import tarjetas as T
     from .video import FORMATOS, _codificar, _huella, _procesos, COLOR
@@ -739,13 +741,34 @@ def armar(modelo, mo, salida: Path, mallas, aviso=print) -> dict:
     tam, fps = F["tam"], F["fps"]
     css_f = "vertical" if F["css"][0] < F["css"][1] else "horizontal"
     carpeta, c_tarjetas, c_tramos = _carpetas(slug, mo.formato)
-    for c in (carpeta, c_tarjetas, c_tramos):
-        c.mkdir(parents=True, exist_ok=True)
     informe = {"cuadros": len(mo.cuadros), "segundos": round(mo.duracion, 2)}
     t0 = time.time()
+    h_tarj = T.huella_video(mo.tarjetas, css_f, tam, fps, len(mo.cuadros))
+    # 0. Las rutas y los tramos, y si el video ya está con lo mismo que entra (la «entrada» de su sello): lo que decide el
+    # sello de la imagen (`sello`), con la huella de las tarjetas en lugar de dónde va cada una, que se sabe al dibujarlas
+    # (la misma huella, el mismo lugar, como en `tarjetas.guardadas`). En 4K y en el reel la carpeta de las tarjetas se
+    # borra al terminar, y sin esto Edge y Blender volvían a dibujar todo para llegar a «ya está armado» (el as de guía
+    # en 4K, unas 5 h, el 3 dic).
+    rr, quietos, escenas = rutas(modelo, mo, mallas, carpeta)
+    radio = DESENFOQUE_VIDRIO * tam[0] / F["css"][0]
+    n = len(mo.cuadros)
+    largo = max(1, int(round(TRAMO * fps)))
+    tramos = [(a, min(n, a + largo)) for a in range(0, n, largo)]
+    informe["tramos"] = len(tramos)
+    ruta_sello = salida.with_suffix(".imagen.json")
+    hecho = _leer(ruta_sello)
+    entrada = _huella([r.name for r in rr], [round(c.zoom, 6) for c in mo.cuadros], largo, ARMADO, color.huella(), radio,
+                      SATURA_VIDRIO, list(tam), fps, h_tarj, _codificar(mo.formato), COLOR)
+    if salida.exists() and hecho.get("entrada") == entrada:
+        aviso(f"  {salida.name}: ya está armado con lo mismo que entra; no se dibuja nada")
+        if mo.formato not in GUARDA:
+            shutil.rmtree(carpeta, ignore_errors=True)     # lo que dejó una corrida cortada, como al terminar
+        informe.update(imagen=hecho.get("imagen"), minutos=round((time.time() - t0) / 60, 1))
+        return informe
+    for c in (carpeta, c_tarjetas, c_tramos):
+        c.mkdir(parents=True, exist_ok=True)
     # 1. Las tarjetas. Si todavía no están, Edge las dibuja mientras Blender dibuja los cuadros; pero si ya hay tramos,
     # antes: sin ellas no se sabe cuáles sirven, y en 4K los cuadros de un tramo hecho ya se borraron.
-    h_tarj = T.huella_video(mo.tarjetas, css_f, tam, fps, len(mo.cuadros))
     tarj = T.guardadas(h_tarj, c_tarjetas) or {}
     a_la_vez = not tarj and (mo.formato in GUARDA or not any(c_tramos.glob("t*.mkv")))
 
@@ -757,13 +780,8 @@ def armar(modelo, mo, salida: Path, mallas, aviso=print) -> dict:
 
     if not a_la_vez:
         poner_tarjetas()
-    # 2. Las rutas y los tramos.
-    rr, quietos, escenas = rutas(modelo, mo, mallas, carpeta)
-    radio = DESENFOQUE_VIDRIO * tam[0] / F["css"][0]
-    n = len(mo.cuadros)
-    largo = max(1, int(round(TRAMO * fps)))
-    tramos = [(a, min(n, a + largo)) for a in range(0, n, largo)]
 
+    # 2. Los tramos.
     def args_de(i):
         c = mo.cuadros[i]
         e = tarj.get(i)
@@ -788,7 +806,6 @@ def armar(modelo, mo, salida: Path, mallas, aviso=print) -> dict:
     if not a_la_vez:
         nombrar_tramos()
     faltan = [k for k in range(len(tramos)) if a_la_vez or not archivos[k].exists()]
-    informe["tramos"] = len(tramos)
     usados_por: dict = {}
     for k in faltan:
         a, b = tramos[k]
@@ -801,15 +818,15 @@ def armar(modelo, mo, salida: Path, mallas, aviso=print) -> dict:
     # 4. El hilo que arma los tramos en cuanto tienen sus cuadros, y 5, el que codifica el video con los que ya están.
     estado = {"error": None, "hecho": 0}
     tmp = salida.with_suffix(".tmp.mp4")
-    ruta_sello = salida.with_suffix(".imagen.json")
 
     def sello():
         return _huella(huellas, _codificar(mo.formato), COLOR)
 
     def codificar():
         try:
-            if salida.exists() and _leer(ruta_sello).get("imagen") == sello():
+            if salida.exists() and hecho.get("imagen") == sello():
                 aviso(f"  {salida.name}: ya está armado")
+                estado["ya"] = True
                 return
             salida.parent.mkdir(parents=True, exist_ok=True)
             if _codificar_video(archivos, mo.formato, tam, fps, tmp, lambda: estado["error"] is not None):
@@ -865,9 +882,11 @@ def armar(modelo, mo, salida: Path, mallas, aviso=print) -> dict:
     informe["render_s"] = round(time.time() - t1, 1)
     if estado.get("codificado"):
         tmp.replace(salida)
-        ruta_sello.write_text(json.dumps({"imagen": sello(), "cuadros": n,
-                                          "fecha": datetime.datetime.now().isoformat(timespec="seconds")}),
-                              encoding="utf-8")
+        hecho = {"imagen": sello(), "cuadros": n, "fecha": datetime.datetime.now().isoformat(timespec="seconds")}
+    if estado.get("codificado") or estado.get("ya"):
+        # Con lo que entra, la próxima vez se sabe sin dibujar. Uno sellado antes de que el sello lo trajera lo recibe
+        # aquí, con su imagen ya comprobada, y con su fecha.
+        ruta_sello.write_text(json.dumps({**hecho, "entrada": entrada}), encoding="utf-8")
     informe["imagen"] = sello()
     if mo.formato not in GUARDA:
         shutil.rmtree(carpeta, ignore_errors=True)
