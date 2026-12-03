@@ -72,8 +72,7 @@ El 4K del as de guía, 5,6 h sin el reel y sin las escenas nuevas: el estudio, 6
 
 ## La 34, medida (3 dic, 2:42 a 2:59)
 
-Rama `claude/dos-blender-estudio`. `armado.cuantos_blender` da dos Blender en el estudio y la mesa también en 4K y en el reel, si caben 2 × `MEMORIA_GRANDE` (5200 MB) en la tarjeta; «En la práctica» sigue con uno. No toca `CODIGO_RENDER` ni las rutas de los cuadros. Medido con 60 cuadros seguidos del amarre cuadrado, con la máquina sola (`D:
-udoselocidad\dos-blender\`, `medir.py` y `resumen.json`):
+Rama `claude/dos-blender-estudio`. `armado.cuantos_blender` da dos Blender en el estudio y la mesa también en 4K y en el reel, si caben 2 × `MEMORIA_GRANDE` (5200 MB) en la tarjeta; «En la práctica» sigue con uno. No toca `CODIGO_RENDER` ni las rutas de los cuadros. Medido con 60 cuadros seguidos del amarre cuadrado, con la máquina sola (`D:\nudos\velocidad\dos-blender\`: `medir.py`, `resumen.json` y `pixeles.json`):
 
 | Toma | Uno | Dos | Ahorra | Tarjeta: pico con uno y con dos | En 0 % con uno y con dos |
 |---|---|---|---|---|---|
