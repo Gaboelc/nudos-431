@@ -1,10 +1,10 @@
 # Dónde estamos
 
-Al 3 dic de 2026, 2:39. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 3 dic de 2026, 3:15. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Todo lo de antes del 4K está en `main` (adee2d5): la previa aprobada, el cierre C, los números de la eslinga, los dos cambios del audio y la portada. Sigue el 4K de los tres, de noche, que lanza Gabriel.
 
-- **`main`:** adee2d5 (2 dic, 7:15): el cierre C con el empate del as de guía en 4K y los números de la eslinga, sobre el audio (el roce bajo la voz y la subida lenta) y la portada final (a747fee), y los números ABOK (290caa5). La suite, sola: 1947 pasan. La huella del atado, con el motor (`NUDOS_MOTOR=1`), sigue en 5b988b600b8b2c9c. Ponytail, apagado.
+- **`main`:** 43f5a7c (3 dic, 3:15): la mejora 34 (dos Blender en el estudio y la mesa del 4K y del reel: −20 % el estudio, −25 % la mesa, −24 % el reel, medido con la máquina sola), sobre el cierre C (adee2d5), el audio y la portada (a747fee). La suite, sola: 1948 pasan. **La huella del atado cambió a dd2f087ef728eee3 por Windows, no por el código:** el reinicio de Windows Update del 2 dic subió la compilación de 26200 a 26300, y la huella la incluye (`cache._plataforma`). Los tres pilotos ya se volvieron a atar con ella (2 dic, de 17:05 a 21:19) y valen. Ponytail, apagado.
 - **El sitio:** publicado desde b42d621 (`gh-pages` bfcf3d3, 30 nov, 8:41), con los 36 nudos; las 36 direcciones responden. Solo cambió el visor (`recursos/escena.js`, el palo girado): el sitio no lleva el error ni los textos de la ficha, así que los cambios de las cinco fichas no se ven en línea. Esas fichas son PDF y salen al imprimir la edición.
 - **Las piezas:** el atado y los errores de los tres y el toldo con viento están en `D:\nudos\cuadros`; lo de antes quedó al lado con `-hasta-30nov`. La huella del atado, 5b988b600b8b2c9c (calculada en A: el 1 dic).
 - **Medido el 1 dic, con la máquina sola:** el motor con las seis mejoras ata 2,4 veces más rápido (T8, código de verdad); la 28, de 22 a 32 % menos en el estudio, sin diferencia a ciegas en 29 pares; los núcleos rápidos no ganan nada (no se programan); el viento: ninguna de las tres librerías vale la pena.
@@ -49,7 +49,7 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 
 | Paso | Estado | Quién | Falta |
 |---|---|---|---|
-| Las escenas del campamento, en `main` | hecho | Pruebas de librerías | Arma el plan de los lugares de T19, sin bajar nada | En marcha | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
+| Las escenas del campamento, en `main` | hecho | Pruebas de librerías | Entregó el plan de los lugares de T19 (`claude/lugares-t19`); espera las descargas | Quieta | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
 | Las cuatro del amarre y la luz C, en `main` | hecho | «Más presencia» | 0 |
 | Vulkan con los cinco ajustes (28) y la 30, en `main` | hecho | «Más presencia», T21e y gestora | 0 |
 | La previa de los tres, con todo lo nuevo (23:12 a 2:30), vista por Gabriel | hecho | Gestora | 0 |
@@ -62,9 +62,9 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 | La portada y el audio, en `main` (a747fee; 1928 pruebas, solas) | hecho | Gestora | 0 |
 | Las mejoras 20 y 21, a ciegas: Gabriel no vio diferencia en ninguno de los diez pares; no se aplican | hecho | Gabriel | 0 |
 | Los once números ABOK, en `main` (290caa5; 1911 pruebas, solas) | hecho | Gestora | 0 |
-| Los tres pilotos en 4K: el as de guía, listo; el amarre, 13 tramos guardados; se corta la cola para la 34 y se vuelve a lanzar después | sigue | Gabriel, sola | 9 |
-| 34. Dos Blender en el estudio del 4K: «Más presencia» la programa; la medida, con la máquina sola | ahora | «Más presencia» | 1,5 |
-| T19: el plan de los lugares de «En la práctica» de los 33 (tienda, comedor, cocina, leña, asta, árboles, fogón, arroyo y almacén) | ahora | Pruebas de librerías | 3 |
+| Los tres pilotos en 4K: el as de guía, listo; el amarre (13 tramos guardados) y la eslinga, con dos Blender; Gabriel vuelve a lanzar la cola | ahora | Gabriel, sola | 8 |
+| 34. Dos Blender en el estudio, la mesa y el reel: en `main` (43f5a7c; −20 a −25 %) | hecho | «Más presencia» y gestora | 0 |
+| T19: el plan de los lugares, listo (`claude/lugares-t19`, c609ca4): nueve lugares, unos 12 días de sesión y 10 descargas CC0 (123 MB) para Gabriel, de a una | ahora | Gabriel | 0 |
 | La eslinga sin número ABOK | después | «ABOK» | 0,1 |
 | El motor en dos grupos, y T8 a `main` | después | T8 | 4 |
 | Las previas y la cola (29, 31, 32 y 33) | después | T21e y T8 | 1,5 |
@@ -77,7 +77,7 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 |---|---|---|---|
 | El motor: la repisa, el error de la eslinga y los cuerpos | `tasks/t/t21e.md` | En `main`, con la mesa y la repisa atadas. La previa, aprobada (1 dic) | El 4K |
 | El amarre flojo, y los ahorcados uno encima del otro | `tasks/t/amarre-flojo.md` | En `main`, con las cuatro correcciones y la luz C (cc79b5a). La previa, aprobada | El 4K |
-| «En la práctica» con más presencia | Programa la mejora 34: dos Blender en el estudio del 4K | En marcha | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
+| «En la práctica» con más presencia | Entregó la 34, en `main` (43f5a7c) | Quieta | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
 | Las escenas del campamento, más reales | `tasks/t/escenas.md` | En `main` (96b06c3), con la corteza de sauce, el óvalo y las previas a 64. La memoria del 4K, medida: con x264 a 8 hilos quedan unos 7 GB | La previa de los tres y el 4K |
 | Más rápido, el motor y el render | `tasks/t/velocidad.md` | Todo decidido (1 dic). La 28 (Vulkan y cinco ajustes) y la 30, antes del 4K; el motor (15, 16, 24 a 27), en dos grupos después; la 29, solo en la previa; 31 y 33, «como están»; los núcleos rápidos, no. La 28 y la 30, en `main` (864a8c5) | La 20 y la 21 a ciegas; el motor, después del 4K |
 | El video completo: los errores con sus cuerpos | `tasks/t/t22b.md` (punto 2) | En `main`. La previa, aprobada (1 dic) | El 4K |
@@ -91,7 +91,7 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 
 ## Las sesiones vivas
 
-Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la vez; la suite, el 4K y la que use las dos cosas van solas (`docs/decisiones.md`). **La cola:** la cola del 4K, cortada por Gabriel (el as de guía listo; el amarre con 13 tramos guardados). Ahora, sola: la medida de la 34 de «Más presencia». Después, la suite y main, y se vuelve a lanzar la cola, que sigue en el tramo 14 del amarre.
+Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la vez; la suite, el 4K y la que use las dos cosas van solas (`docs/decisiones.md`). **La cola:** Gabriel vuelve a lanzar la cola del 4K, ya con dos Blender: el amarre sigue en el tramo 14 y después la eslinga, unas 8 h. Mientras corre, ninguna sesión abre Blender ni corre la suite. Ojo con Windows Update: un reinicio corta la cola y una compilación nueva de Windows cambia la huella del atado (se vuelve a atar todo).
 
 | Sesión | Qué hace | Tipo | Id |
 |---|---|---|---|
