@@ -970,7 +970,7 @@ def test_cada_plano_se_dibuja_con_su_luz(monkeypatch):
     rr, quietos, escenas = AR.rutas(modelo, mo, [], AR.Path("x"))
     dados = []
     monkeypatch.setattr(AR, "cuantos_blender", lambda *a: 1)
-    monkeypatch.setattr(AR, "blender", lambda pend, i, *a: dados.append(([p[0] for p in pend], i["luz"])))
+    monkeypatch.setattr(AR, "blender", lambda pend, i, *a, **k: dados.append(([p[0] for p in pend], i["luz"])))
     monkeypatch.setattr(AR, "_dibujar_practica", lambda *a: None)
     modelo.spec = replace(modelo.spec)
     AR._dibujar_lo_que_falta(modelo, mo, [], rr, quietos, escenas, set(rr), lambda *_: None, {"error": None})
@@ -1078,3 +1078,102 @@ def test_lo_que_se_oye_de_una_falla_es_la_cuerda_contra_su_cuerpo():
     assert np.allclose(AR._oida(v, c)[0], _cuerda()) and AR._oida(v, replace(c, cuerpos=None))[0] is v.X
     quieto = MO.Plano("errores", "estudio", "anima", 0, 10)
     assert AR._para_oir([{"rol": "madera"}], quieto, replace(c, cuerpos=None)) == [{"rol": "madera"}]
+
+
+
+
+# --------------------------------------------------------------------------
+# La pose del error, guardada (la mejora 32)
+# --------------------------------------------------------------------------
+@pytest.fixture
+def pose_contada(tmp_path, monkeypatch):
+    """`pose_error` de verdad, contando cuántas veces se arma, con los cuadros en una carpeta aparte y el caché encendido
+    (conftest lo apaga en las pruebas que parchan)."""
+    from nudos import animar as AN
+    monkeypatch.setenv("NUDOS_CUADROS", str(tmp_path))
+    monkeypatch.delenv("NUDOS_SIN_CACHE", raising=False)
+    de_verdad, veces = AN.pose_error, []
+
+    def contada(modelo):
+        veces.append(modelo.spec.slug)
+        return de_verdad(modelo)
+    monkeypatch.setattr(AN, "pose_error", contada)
+    return veces, de_verdad
+
+
+def test_la_pose_del_error_se_guarda_y_no_se_arma_otra_vez(pose_contada, modelo_as_de_guia, tmp_path):
+    veces, de_verdad = pose_contada
+    _, E = de_verdad(modelo_as_de_guia)
+    a = V.pose_error_guardada(modelo_as_de_guia)
+    assert veces == ["as-de-guia"] and (tmp_path / "as-de-guia" / "pose-error.npz").exists()
+    b = V.pose_error_guardada(modelo_as_de_guia)
+    assert veces == ["as-de-guia"]
+    # Los mismos bytes que pose_error: la huella del error no cambia.
+    for puntos, resaltado in (a, b):
+        assert np.ascontiguousarray(puntos, np.float64).tobytes() == np.ascontiguousarray(E.puntos, np.float64).tobytes()
+        assert resaltado == (None if E.resaltado is None else json.loads(json.dumps(list(E.resaltado), default=str)))
+
+
+def test_la_huella_del_error_es_la_de_antes(pose_contada, modelo_as_de_guia):
+    from nudos.animar import poses_atado
+    _, de_verdad = pose_contada
+    m = modelo_as_de_guia
+    _, E = de_verdad(m)
+    antes = V._huella(*[p.puntos for p in poses_atado(m)], E.puntos, str(m.spec.error), V.codigo_atar())
+    if m.spec.error.uso in F.USOS:
+        antes = V._huella(antes, V._codigo(*V.CODIGO_FALLAS))
+    for _ in range(2):          # armada y guardada
+        assert V.huella_errores(m)[0] == antes
+
+
+def test_con_otro_codigo_del_atado_se_arma_otra_vez(pose_contada, modelo_as_de_guia, monkeypatch):
+    veces, _ = pose_contada
+    V.pose_error_guardada(modelo_as_de_guia)
+    monkeypatch.setattr(V, "codigo_atar", lambda: "otro")
+    V.pose_error_guardada(modelo_as_de_guia)
+    V.pose_error_guardada(modelo_as_de_guia)
+    assert len(veces) == 2
+
+
+def test_un_archivo_danado_se_arma_otra_vez(pose_contada, modelo_as_de_guia, tmp_path):
+    veces, _ = pose_contada
+    ruta = tmp_path / "as-de-guia" / "pose-error.npz"
+    ruta.parent.mkdir(parents=True)
+    ruta.write_bytes(b"a medias")
+    a = V.pose_error_guardada(modelo_as_de_guia)
+    assert len(veces) == 1 and a is not None
+    V.pose_error_guardada(modelo_as_de_guia)
+    assert len(veces) == 1
+
+
+def test_sin_el_cache_ni_lee_ni_escribe(pose_contada, modelo_as_de_guia, tmp_path, monkeypatch):
+    veces, _ = pose_contada
+    monkeypatch.setenv("NUDOS_SIN_CACHE", "1")
+    V.pose_error_guardada(modelo_as_de_guia)
+    V.pose_error_guardada(modelo_as_de_guia)
+    assert len(veces) == 2 and not (tmp_path / "as-de-guia" / "pose-error.npz").exists()
+
+
+def test_si_el_error_no_se_traza_no_se_guarda_nada(pose_contada, modelo_as_de_guia, tmp_path, monkeypatch):
+    from nudos import animar as AN
+    from nudos.libre import TrazadoError
+
+    def no(modelo):
+        raise TrazadoError("no se traza")
+    monkeypatch.setattr(AN, "pose_error", no)
+    assert V.pose_error_guardada(modelo_as_de_guia) is None
+    assert V.huella_errores(modelo_as_de_guia) is None
+    assert not (tmp_path / "as-de-guia" / "pose-error.npz").exists()
+
+
+def test_errores_toma_lo_guardado_sin_armar_la_pose(pose_contada, modelo_as_de_guia, tmp_path):
+    """Un error guardado con la huella de antes se lee sin armar la pose otra vez."""
+    veces, _ = pose_contada
+    huella, resaltado = V.huella_errores(modelo_as_de_guia)
+    d = tmp_path / "as-de-guia"
+    X = np.zeros((4, 3), np.float32)
+    np.savez_compressed(d / "errores.npz", **{f"{n}0": X for n in ("error", "terminar", "mal", "bien")})
+    (d / "errores.json").write_text(json.dumps({"huella": huella, "cuadros": {n: 1 for n in ("error", "terminar", "mal", "bien")},
+                                                "resaltado": resaltado, "utileria": [], "solido": None}), encoding="utf-8")
+    e = V.errores(modelo_as_de_guia, solo_guardado=True)
+    assert e is not None and len(e.error) == 1 and veces == ["as-de-guia"]
