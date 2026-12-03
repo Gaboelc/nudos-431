@@ -3,7 +3,7 @@ su lugar, con los hechos escritos arriba; fuera de ella (redirigido a un archivo
 y nunca un código de control. Lo mismo queda en NUDOS_VIDEOS/avance.json, para la gestora.
 
     [nudo 1 de 2] amarre-cuadrado · 4K · En la práctica
-      cuadros 9 840 de 15 000 (66 %) · tramo 17 de 25 · 2,1 s por cuadro
+      cuadros 9 840 de 15 000 (65,60 %) · tramo 17 de 25 · 2,1 s por cuadro
       este nudo termina hacia las 8:40 · la cola, hacia las 13:30 (estimada)
 
 El `Avance` es el `aviso` que la cola le pasa a `armado.hacer`: lo que se le dice es un hecho, y las marcas
@@ -83,6 +83,11 @@ def decimal(x: float) -> str:
     return f"{x:.1f}".replace(".", ",")
 
 
+def porcentaje(hechos: int, total: int) -> float:
+    """Con dos decimales (Gabriel, 3 dic), hacia abajo: 100,00 solo cuando está todo."""
+    return 10000 * min(hechos, total) // total / 100 if total else 100.0
+
+
 def duracion(s: float) -> str:
     s = max(0, int(round(s)))
     if s < 60:
@@ -143,6 +148,7 @@ class Avance:
                 self._pintar(forzar=True)
             else:
                 self._escribir(f"{texto}\n")
+                self._pintar(forzar=True)       # fuera de una terminal no saca otra línea: solo reescribe el archivo
 
     # -- las marcas ----------------------------------------------------------------------------------------------------
     def marcar(self, que: str, **d) -> None:
@@ -314,7 +320,8 @@ class Avance:
         if d is not None:
             total, hechos = sum(d["total"].values()), sum(d["hechos"].values())
             if total:
-                partes.append(f"cuadros {numero(min(hechos, total))} de {numero(total)} ({100 * min(hechos, total) // total} %)")
+                partes.append(f"cuadros {numero(min(hechos, total))} de {numero(total)} "
+                              f"({porcentaje(hechos, total):.2f} %)".replace(".", ","))
             else:
                 partes.append("nada que dibujar")
             partes.append(f"tramo {min(d['tramos_hechos'] + 1, d['tramos'])} de {d['tramos']}")
@@ -372,7 +379,9 @@ class Avance:
                 "formato": self.formato, "formato_nombre": FORMATO.get(self.formato, self.formato),
                 "seccion": None if self.formato is None else self._que(),
                 "cuadros": None if d is None else {"hechos": min(sum(d["hechos"].values()), sum(d["total"].values())),
-                                                   "total": sum(d["total"].values())},
+                                                   "total": sum(d["total"].values()),
+                                                   "porcentaje": porcentaje(sum(d["hechos"].values()),
+                                                                            sum(d["total"].values()))},
                 "tramos": None if d is None else {"hechos": d["tramos_hechos"], "total": d["tramos"]},
                 "segundos_por_cuadro": None if self._vivo() is None else round(self._vivo(), 2),
                 "seccion_cuadros": None if s is None else {"hechos": s["hechos"], "total": s["total"]},
