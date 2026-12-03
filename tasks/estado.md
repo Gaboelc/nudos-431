@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 2 dic de 2026, 17:00. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 3 dic de 2026, 2:31. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Todo lo de antes del 4K está en `main` (adee2d5): la previa aprobada, el cierre C, los números de la eslinga, los dos cambios del audio y la portada. Sigue el 4K de los tres, de noche, que lanza Gabriel.
 
@@ -62,7 +62,8 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 | La portada y el audio, en `main` (a747fee; 1928 pruebas, solas) | hecho | Gestora | 0 |
 | Las mejoras 20 y 21, a ciegas: Gabriel no vio diferencia en ninguno de los diez pares; no se aplican | hecho | Gabriel | 0 |
 | Los once números ABOK, en `main` (290caa5; 1911 pruebas, solas) | hecho | Gestora | 0 |
-| Los tres pilotos en 4K: Gabriel la lanzó a las 8:21; Windows Update reinició la PC a las 9:59, con el as de guía a medias. Se vuelve a lanzar y sigue donde quedó | ahora | Gabriel, sola | 14 |
+| Los tres pilotos en 4K: el as de guía, listo (21:17); el amarre, por la mitad (2,0 s por cuadro); la eslinga, después | ahora | Sola | 11 |
+| 34. Dos Blender en el estudio del 4K (la tarjeta espera un tercio del tiempo): medir cuando termine el 4K | después | Gestora y una sesión | 1 |
 | La eslinga sin número ABOK | después | «ABOK» | 0,1 |
 | El motor en dos grupos, y T8 a `main` | después | T8 | 4 |
 | Las previas y la cola (29, 31, 32 y 33) | después | T21e y T8 | 1,5 |

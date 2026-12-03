@@ -64,6 +64,12 @@ El 4K del as de guía, 5,6 h sin el reel y sin las escenas nuevas: el estudio, 6
 - **32. La pose del error, guardada:** `video.errores` la arma con el motor cada vez, aunque la pieza ya esté atada (en el amarre, 4 min por orden con la máquina cargada). Da lo mismo.
 - **33. La cola de los 33, encadenada:** mientras la tarjeta dibuja un nudo, el procesador ata, arma las mallas y dibuja las tarjetas del siguiente. Va en T19.
 
+## Lo medido en el 4K de verdad (3 dic)
+
+- **El as de guía, en 4K:** de 17:02 a 21:17 después del reinicio de Windows Update (4 h 15), más 1 h 36 antes del corte (8:21 a 9:57). El horizontal terminó a las 20:49 y el reel tardó 28 min.
+- **El amarre cuadrado, en 4K:** cada tramo de 10 s (600 cuadros) tarda de 18 a 26 min, unos 2,0 s por cuadro; son unos 25 tramos.
+- **34. La tarjeta espera al procesador un tercio del tiempo.** Con `nvidia-smi` cada medio segundo, mientras dibuja el amarre: unos 2 s al 97 % y después de 1 a 1,5 s en 0 %, cuadro tras cuadro (10 de 30 muestras en 0 % y 4 a medias). En ese hueco Blender pone la malla, evalúa la escena y escribe el TIFF de 25 MB. Usa de 4,7 a 5,7 GB de 12. Hoy el estudio y la mesa del 4K van con un solo Blender (`armado.cuantos_blender`: un cuadro mayor que `CUADRO_CHICO` da 1); con dos, uno dibuja mientras el otro prepara, y los cuadros salen iguales. Podría bajar de un 25 a un 35 % el estudio, que es el 70 % del video. Sin medir: hace falta la máquina sola, unos 20 min de tarjeta. `NUDOS_BLENDERS=2` no sirve tal cual: también pondría dos en «En la práctica», que con las escenas usa casi toda la tarjeta.
+
 ## Lo que no se recomienda
 
 - **30 cuadros por segundo o dibujar más chico y agrandar:** Gabriel decidió «en 4K a 60 fps, sin reescalar» (25 nov).
