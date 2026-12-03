@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 3 dic de 2026, 16:51. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 3 dic de 2026, 17:21. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Todo lo de antes del 4K está en `main` (adee2d5): la previa aprobada, el cierre C, los números de la eslinga, los dos cambios del audio y la portada. Sigue el 4K de los tres, de noche, que lanza Gabriel.
 
@@ -72,7 +72,7 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 | La 29 (solo en la previa), la 31, la 32 y la 33, en `main` (7a72a39 y 0add508; 2000 pruebas, solas; las claves de los cuadros no cambian). Falta verlas con un nudo de verdad | hecho | T21e, T8 y gestora | 0 |
 | El porcentaje del avance con dos decimales, en `main` (693b685) | hecho | «El avance del render…» y gestora | 0 |
 | El sello del 4K y el avance en una línea, en `main` (228477c; 1974 pruebas, solas; una prueba de `test_color` necesitaba `planos` en su montaje de mentira). Falta ver el avance en una terminal con un video de verdad | hecho | Gestora | 0 |
-| Medir sin trazado, el enfoque sin temblor y 24 muestras para los otros 33 (aprobado, 3 dic): la tarjeta sola, pares a ciegas y el parpadeo | después | Por asignar | 1,5 |
+| Medir sin trazado, el enfoque sin temblor y 24 muestras para los otros 33 (aprobado, 3 dic): «Más presencia» prepara los guiones sin correrlos («Sí, que la prepare»); corre con la tarjeta sola después de la ventana de T8, con pares a ciegas y el parpadeo | ahora | «Más presencia» | 1,5 |
 | Los otros 33 nudos (T19) | después | Todas | 160 |
 | El libro: la edición 1 (T13) | después | «Fase 6» | 9 |
 
@@ -82,7 +82,7 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 |---|---|---|---|
 | El motor: la repisa, el error de la eslinga y los cuerpos | `tasks/t/t21e.md` | En `main`, con la mesa y la repisa atadas. La previa, aprobada (1 dic) | El 4K |
 | El amarre flojo, y los ahorcados uno encima del otro | `tasks/t/amarre-flojo.md` | En `main`, con las cuatro correcciones y la luz C (cc79b5a). La previa, aprobada | El 4K |
-| «En la práctica» con más presencia | Entregó la 34, en `main` (43f5a7c) | Quieta | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
+| «En la práctica» con más presencia | `tasks/t/practica.md` | En `main`, con las dos correcciones y la 34 (43f5a7c). La previa de los tres, aprobada (2 dic) | El 4K |
 | Las escenas del campamento, más reales | `tasks/t/escenas.md` | En `main` (96b06c3), con la corteza de sauce, el óvalo y las previas a 64. La memoria del 4K, medida: con x264 a 8 hilos quedan unos 7 GB | La previa de los tres y el 4K |
 | Más rápido, el motor y el render | `tasks/t/velocidad.md` | Todo decidido (1 dic). La 28 (Vulkan y cinco ajustes) y la 30, antes del 4K; el motor (15, 16, 24 a 27), en dos grupos después; la 29, solo en la previa; 31 y 33, «como están»; los núcleos rápidos, no. La 28 y la 30, en `main` (864a8c5) | El motor, después del 4K. Con dos Blender la tarjeta es el límite: medir sin trazado, el enfoque sin temblor y 24 muestras para los otros 33, después del 4K («Sí, después del 4K», 3 dic) |
 | El video completo: los errores con sus cuerpos | `tasks/t/t22b.md` (punto 2) | En `main`. La previa, aprobada (1 dic) | El 4K |
@@ -100,7 +100,7 @@ Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la v
 
 | Sesión | Qué hace | Tipo | Id |
 |---|---|---|---|
-| «En la práctica» con más presencia | Entregó la 34 (dos Blender en el estudio, la mesa y el reel), en `main` (43f5a7c) | Quieta | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
+| «En la práctica» con más presencia | Prepara la medida de los tres ajustes en su worktree, sin correrla | Trabajando | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
 | Fase 6: librerías del libro, y después T11 y T12 | T11, T12, la cursiva y la portada final, en `main` | Quieta | local_f2dbb069-2a1f-48ec-abef-f467b58bafaa |
 | Pruebas de librerías | Entregó el plan de los lugares de T19 (`claude/lugares-t19`, c609ca4), en pausa («Paremos eso») | Quieta | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
 | Los números ABOK | La eslinga sin número, en `main` (2e4173e); nada pendiente | Quieta | local_ec0620e3-cd93-442a-b5b5-0ba953bdece8 |
