@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 3 dic de 2026, 3:22. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 3 dic de 2026, 3:57. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Todo lo de antes del 4K está en `main` (adee2d5): la previa aprobada, el cierre C, los números de la eslinga, los dos cambios del audio y la portada. Sigue el 4K de los tres, de noche, que lanza Gabriel.
 
@@ -41,7 +41,7 @@ Es una estimación de la gestora por el trabajo que pide cada parte, no una medi
 
 ## El próximo punto de control
 
-**Los tres pilotos en 4K y en vertical (T22b).** Todo lo de antes está en `main` (2 dic). Falta solo correrlo: los tres en cola, unas 15 h, de noche y solos en la máquina (la orden se la dio la gestora a Gabriel).
+**Los tres pilotos en 4K y en vertical (T22b).** Todo lo de antes está en `main`. El as de guía está hecho; faltan el amarre (desde el tramo 15) y la eslinga, unas 8 h con dos Blender, solos en la máquina (los corre Gabriel, 3 dic).
 
 ## El flujo
 
@@ -49,7 +49,7 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 
 | Paso | Estado | Quién | Falta |
 |---|---|---|---|
-| Las escenas del campamento, en `main` | hecho | Pruebas de librerías | Entregó el plan de los lugares de T19 (`claude/lugares-t19`), en pausa | Quieta | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
+| Las escenas del campamento, en `main` | hecho | Pruebas de librerías | 0 |
 | Las cuatro del amarre y la luz C, en `main` | hecho | «Más presencia» | 0 |
 | Vulkan con los cinco ajustes (28) y la 30, en `main` | hecho | «Más presencia», T21e y gestora | 0 |
 | La previa de los tres, con todo lo nuevo (23:12 a 2:30), vista por Gabriel | hecho | Gestora | 0 |
@@ -62,9 +62,10 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 | La portada y el audio, en `main` (a747fee; 1928 pruebas, solas) | hecho | Gestora | 0 |
 | Las mejoras 20 y 21, a ciegas: Gabriel no vio diferencia en ninguno de los diez pares; no se aplican | hecho | Gabriel | 0 |
 | Los once números ABOK, en `main` (290caa5; 1911 pruebas, solas) | hecho | Gestora | 0 |
-| Los tres pilotos en 4K: el as de guía, listo; el amarre (13 tramos guardados) y la eslinga, con dos Blender; los corre Gabriel (3 dic) | ahora | Gabriel, sola | 8 |
+| Los tres pilotos en 4K: el as de guía, listo; el amarre (14 tramos guardados) y la eslinga, con dos Blender; los corre Gabriel. La cola de las 3:25 volvió a dibujar el as de guía entero: se corta y se relanza sin él (3 dic) | ahora | Gabriel, sola | 8 |
 | 34. Dos Blender en el estudio, la mesa y el reel: en `main` (43f5a7c; −20 a −25 %) | hecho | «Más presencia» y gestora | 0 |
 | T19: el plan de los lugares, listo (`claude/lugares-t19`, c609ca4), en pausa por Gabriel («Paremos eso»); ninguna descarga hecha | después | Gabriel | 0 |
+| Que un 4K ya hecho no se vuelva a dibujar al relanzar la cola: propuesto (tarjeta «sello-4k»), antes de la cola de los 33 | después | Sesión nueva | 1 |
 | La eslinga sin número ABOK | después | «ABOK» | 0,1 |
 | El motor en dos grupos, y T8 a `main` | después | T8 | 4 |
 | Las previas y la cola (29, 31, 32 y 33) | después | T21e y T8 | 1,5 |
@@ -79,7 +80,7 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 | El amarre flojo, y los ahorcados uno encima del otro | `tasks/t/amarre-flojo.md` | En `main`, con las cuatro correcciones y la luz C (cc79b5a). La previa, aprobada | El 4K |
 | «En la práctica» con más presencia | Entregó la 34, en `main` (43f5a7c) | Quieta | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
 | Las escenas del campamento, más reales | `tasks/t/escenas.md` | En `main` (96b06c3), con la corteza de sauce, el óvalo y las previas a 64. La memoria del 4K, medida: con x264 a 8 hilos quedan unos 7 GB | La previa de los tres y el 4K |
-| Más rápido, el motor y el render | `tasks/t/velocidad.md` | Todo decidido (1 dic). La 28 (Vulkan y cinco ajustes) y la 30, antes del 4K; el motor (15, 16, 24 a 27), en dos grupos después; la 29, solo en la previa; 31 y 33, «como están»; los núcleos rápidos, no. La 28 y la 30, en `main` (864a8c5) | La 20 y la 21 a ciegas; el motor, después del 4K |
+| Más rápido, el motor y el render | `tasks/t/velocidad.md` | Todo decidido (1 dic). La 28 (Vulkan y cinco ajustes) y la 30, antes del 4K; el motor (15, 16, 24 a 27), en dos grupos después; la 29, solo en la previa; 31 y 33, «como están»; los núcleos rápidos, no. La 28 y la 30, en `main` (864a8c5) | El motor, después del 4K. Con dos Blender la tarjeta es el límite: para los otros 33, preguntarle por sin trazado y el enfoque sin temblor |
 | El video completo: los errores con sus cuerpos | `tasks/t/t22b.md` (punto 2) | En `main`. La previa, aprobada (1 dic) | El 4K |
 | La utilería: la repisa, la mesa y el viento | `tasks/t/t22c.md` | En `main`. La previa, aprobada (1 dic) | El 4K |
 | El color del video, el ambiente, el pasto, la tabla y el suelo | `tasks/t/librerias.md`, `tasks/t/campamento.md` | En `main`. Quedan las mejoras 20 y 21 a ciegas, y la 13 | La prueba a ciegas de la 20 y la 21 |
@@ -91,13 +92,13 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 
 ## Las sesiones vivas
 
-Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la vez; la suite, el 4K y la que use las dos cosas van solas (`docs/decisiones.md`). **La cola:** Gabriel corre él la cola del 4K, ya con dos Blender (el amarre desde el tramo 14 y después la eslinga, unas 8 h), con Claude cerrado (3 dic). Todas las sesiones, quietas; ninguna abre Blender ni corre la suite hasta que vuelva. Ojo con Windows Update: un reinicio corta la cola y una compilación nueva de Windows cambia la huella del atado.
+Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la vez; la suite, el 4K y la que use las dos cosas van solas (`docs/decisiones.md`). **La cola:** la que Gabriel lanzó a las 3:25 con los tres volvió a dibujar entero el as de guía, que ya estaba hecho: en 4K, `armado.armar` borra los tramos al terminar y la corrida siguiente redibuja todo antes de mirar el sello (unas 5 h de tarjeta de más). La gestora le recomendó cortarla y relanzarla solo con el amarre (desde el tramo 15; hay 14 guardados) y la eslinga, unas 8 h con dos Blender, con Claude cerrado (3 dic). Quedan unos 30 GB de cuadros sueltos del as de guía en `D:/nudos/cuadros/as-de-guia/completo-horizontal`: borrarlos se le pregunta a Gabriel. Con dos Blender la tarjeta va al 85 % y a 180 de sus 200 W. Todas las sesiones, quietas; ninguna abre Blender ni corre la suite hasta que vuelva. Ojo con Windows Update: un reinicio corta la cola y una compilación nueva de Windows cambia la huella del atado.
 
 | Sesión | Qué hace | Tipo | Id |
 |---|---|---|---|
-| «En la práctica» con más presencia | Entregó el cierre C, el empate y los números, en `main` (adee2d5) | Quieta | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
+| «En la práctica» con más presencia | Entregó la 34 (dos Blender en el estudio, la mesa y el reel), en `main` (43f5a7c) | Quieta | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
 | Fase 6: librerías del libro, y después T11 y T12 | T11, T12, la cursiva y la portada final, en `main` | Quieta | local_f2dbb069-2a1f-48ec-abef-f467b58bafaa |
-| Pruebas de librerías | Entregó los dos cambios del audio (`claude/audio-mezcla`, 9bc0e41) | Quieta | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
+| Pruebas de librerías | Entregó el plan de los lugares de T19 (`claude/lugares-t19`, c609ca4), en pausa («Paremos eso») | Quieta | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
 | Los números ABOK | Los once cambios, en `main` (290caa5); la eslinga, después del 4K | Quieta | local_ec0620e3-cd93-442a-b5b5-0ba953bdece8 |
 | T21e: la repisa, el error de la eslinga y los cuerpos | Entregó la 29 y la 32 (`claude/previas-29-30-32-sobre-main`; la 29, solo en la previa) | Quieta | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
 | T8: el anillo de la cabeza de turco | Entregó la 31 y la 33 (`claude/cola-31-33-main`) y el motor en dos grupos (`claude/motor-15-16`) | Quieta | local_c2de7ba4-81be-4f9d-9e5c-13ca39d8efab |
@@ -107,7 +108,7 @@ La gestora: la que abrió Gabriel el 29 nov, 22:30.
 
 ## La fila de Gabriel (los primeros)
 
-Correr el 4K de los tres pilotos (el amarre desde el tramo 14 y la eslinga, unas 8 h) y mirarlo. En pausa: las descargas de los lugares de T19. Sin prisa: preguntarle a la imprenta (D8) y las fallas con cuerda. La fila entera está en `tasks/gabriel.md`.
+Cortar la cola de las 3:25, que volvió a dibujar el as de guía, y relanzarla solo con el amarre y la eslinga (unas 8 h); después, mirarlos. En pausa: las descargas de los lugares de T19. Sin prisa: preguntarle a la imprenta (D8) y las fallas con cuerda. La fila entera está en `tasks/gabriel.md`.
 
 ## La mudanza a D:
 

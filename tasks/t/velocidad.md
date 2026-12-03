@@ -15,12 +15,11 @@ Buscado y medido en parte por la gestora (1 dic). Lo de antes está en `tasks/t/
 
 ## Qué falta
 
-1. La 20 y la 21, a ciegas, antes del 4K.
-2. Después del 4K: el motor en dos grupos (T8), la 29 y la 32, y la 31 y la 33.
+1. Después del 4K: el motor en dos grupos (T8), la 29 y la 32, y la 31 y la 33. (La 20 y la 21: Gabriel no vio diferencia a ciegas y no se aplican.)
 
 ## Qué espera a Gabriel
 
-Nada por ahora: lo decidido está en «Estado».
+Después del 4K: si se miden sin trazado y el enfoque sin temblor para los otros 33 (ver «Con dos Blender, en el 4K de verdad»). Lo demás está decidido en «Estado».
 
 ## Archivos y órdenes
 
@@ -83,6 +82,10 @@ Rama `claude/dos-blender-estudio`. `armado.cuantos_blender` da dos Blender en el
 - **Los cuadros salen como con uno.** Nunca son iguales bit a bit: el TIFF lleva la hora en que se escribió (etiqueta 306). En los píxeles, dos corridas con uno se apartan lo mismo que una con uno y otra con dos: el 99,6 % de los píxeles iguales en el estudio (como mucho 5 niveles, en uno de cada millón) y el 99,2 % en la mesa (como mucho 2). Es la tarjeta de una corrida a otra. Las rutas no cambian, así que los tramos que ya están se usan.
 - **La memoria:** la tarjeta en reposo usa unos 943 de 12 282 MB. Solo, un Blender llega a 6 045 en la mesa; con dos, cada uno usa menos: 10 397 entre los dos en la mesa y 9 531 en el estudio. La RAM libre no bajó de 13,3 GB.
 - **El control:** el estudio y la mesa con uno, otra vez: 2,14 y 1,24 s por cuadro.
+
+## Con dos Blender, en el 4K de verdad (3 dic, 3:50)
+
+Con `nvidia-smi` cada medio segundo, 30 s, mientras la cola dibujaba el as de guía en 4K: la tarjeta al 85 % en promedio, ninguna muestra en 0 % (14 de 60 a medias), 180 W en promedio y 197 de pico, con el tope en 200 W (`power.max_limit`: no se puede subir), y hasta 9,3 GB de 12. El procesador, al 20 %. **Ahora la tarjeta es el límite:** lo que queda es que cada cuadro le cueste menos. De lo medido en la 28, dos ajustes que Gabriel no distinguió a ciegas y que no entraron porque cambian los números más que el umbral: sin trazado (de 21 a 24 % menos en el estudio y 31 % en la mesa) y el enfoque sin temblor (10 %; con temblor, EEVEE dibuja más de 32 muestras). Tocan `render/blender/aspecto.py`, así que mueven las claves de todos los cuadros: solo para los otros 33, medidos encima de la 28 y la 34, después del 4K.
 
 ## Lo que no se recomienda
 
