@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 3 dic de 2026, 3:15. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 3 dic de 2026, 3:22. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Todo lo de antes del 4K está en `main` (adee2d5): la previa aprobada, el cierre C, los números de la eslinga, los dos cambios del audio y la portada. Sigue el 4K de los tres, de noche, que lanza Gabriel.
 
@@ -49,7 +49,7 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 
 | Paso | Estado | Quién | Falta |
 |---|---|---|---|
-| Las escenas del campamento, en `main` | hecho | Pruebas de librerías | Entregó el plan de los lugares de T19 (`claude/lugares-t19`); espera las descargas | Quieta | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
+| Las escenas del campamento, en `main` | hecho | Pruebas de librerías | Entregó el plan de los lugares de T19 (`claude/lugares-t19`), en pausa | Quieta | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
 | Las cuatro del amarre y la luz C, en `main` | hecho | «Más presencia» | 0 |
 | Vulkan con los cinco ajustes (28) y la 30, en `main` | hecho | «Más presencia», T21e y gestora | 0 |
 | La previa de los tres, con todo lo nuevo (23:12 a 2:30), vista por Gabriel | hecho | Gestora | 0 |
@@ -62,9 +62,9 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 | La portada y el audio, en `main` (a747fee; 1928 pruebas, solas) | hecho | Gestora | 0 |
 | Las mejoras 20 y 21, a ciegas: Gabriel no vio diferencia en ninguno de los diez pares; no se aplican | hecho | Gabriel | 0 |
 | Los once números ABOK, en `main` (290caa5; 1911 pruebas, solas) | hecho | Gestora | 0 |
-| Los tres pilotos en 4K: el as de guía, listo; el amarre (13 tramos guardados) y la eslinga, con dos Blender; Gabriel vuelve a lanzar la cola | ahora | Gabriel, sola | 8 |
+| Los tres pilotos en 4K: el as de guía, listo; el amarre (13 tramos guardados) y la eslinga, con dos Blender; los corre Gabriel (3 dic) | ahora | Gabriel, sola | 8 |
 | 34. Dos Blender en el estudio, la mesa y el reel: en `main` (43f5a7c; −20 a −25 %) | hecho | «Más presencia» y gestora | 0 |
-| T19: el plan de los lugares, listo (`claude/lugares-t19`, c609ca4): nueve lugares, unos 12 días de sesión y 10 descargas CC0 (123 MB) para Gabriel, de a una | ahora | Gabriel | 0 |
+| T19: el plan de los lugares, listo (`claude/lugares-t19`, c609ca4), en pausa por Gabriel («Paremos eso»); ninguna descarga hecha | después | Gabriel | 0 |
 | La eslinga sin número ABOK | después | «ABOK» | 0,1 |
 | El motor en dos grupos, y T8 a `main` | después | T8 | 4 |
 | Las previas y la cola (29, 31, 32 y 33) | después | T21e y T8 | 1,5 |
@@ -91,7 +91,7 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 
 ## Las sesiones vivas
 
-Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la vez; la suite, el 4K y la que use las dos cosas van solas (`docs/decisiones.md`). **La cola:** Gabriel vuelve a lanzar la cola del 4K, ya con dos Blender: el amarre sigue en el tramo 14 y después la eslinga, unas 8 h. Mientras corre, ninguna sesión abre Blender ni corre la suite. Ojo con Windows Update: un reinicio corta la cola y una compilación nueva de Windows cambia la huella del atado (se vuelve a atar todo).
+Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la vez; la suite, el 4K y la que use las dos cosas van solas (`docs/decisiones.md`). **La cola:** Gabriel corre él la cola del 4K, ya con dos Blender (el amarre desde el tramo 14 y después la eslinga, unas 8 h), con Claude cerrado (3 dic). Todas las sesiones, quietas; ninguna abre Blender ni corre la suite hasta que vuelva. Ojo con Windows Update: un reinicio corta la cola y una compilación nueva de Windows cambia la huella del atado.
 
 | Sesión | Qué hace | Tipo | Id |
 |---|---|---|---|
@@ -107,7 +107,7 @@ La gestora: la que abrió Gabriel el 29 nov, 22:30.
 
 ## La fila de Gabriel (los primeros)
 
-Lanzar el 4K de los tres pilotos, de noche (unas 15 h, solo en la máquina) y mirarlo. Sin prisa: preguntarle a la imprenta (D8) y las fallas con cuerda. La fila entera está en `tasks/gabriel.md`.
+Correr el 4K de los tres pilotos (el amarre desde el tramo 14 y la eslinga, unas 8 h) y mirarlo. En pausa: las descargas de los lugares de T19. Sin prisa: preguntarle a la imprenta (D8) y las fallas con cuerda. La fila entera está en `tasks/gabriel.md`.
 
 ## La mudanza a D:
 

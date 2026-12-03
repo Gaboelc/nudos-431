@@ -4,7 +4,9 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-- **Lanzar el 4K de los tres pilotos**, de noche y solo en la máquina (unas 15 h): la orden se la dio la gestora el 2 dic. Antes, cerrar el fondo animado y Spotify.
+- **Correr el 4K de los tres pilotos** con la orden de siempre: el as de guía ya está; el amarre sigue en el tramo 14 y después la eslinga, unas 8 h, ya con dos Blender. Antes, pausar Windows Update y cerrar el fondo animado y Spotify.
+
+En pausa (3 dic, «Paremos eso»): las descargas de los lugares de T19 (el plan, en `claude/lugares-t19`).
 
 Para hacer él, sin prisa:
 - Preguntarle a la imprenta el sangrado, el perfil de color y el formato del archivo (D8, antes de T13): el mensaje y dos PDF de muestra, en `D:/nudos/imprenta`.
