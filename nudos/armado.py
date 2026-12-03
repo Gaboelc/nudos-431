@@ -59,13 +59,21 @@ ADELANTE_PRACTICA = 48    # los que se preparan sin dibujar, como mucho, por Ble
 # 2 s y se quedó sin memoria (1 dic). Con 2, el Blender nunca espera: le toma 2 s cada cuadro en 4K.
 PROCESOS_PRACTICA = 2
 # Varios Blender a la vez (NUDOS_BLENDERS dice cuántos, y con 1 va uno solo). Dos sirven donde la tarjeta espera al
-# procesador: en la previa del estudio y la mesa (0,23 s por cuadro contra 0,28). En 4K y en el reel la ocupan con uno, y dos
-# tardan lo mismo. Medido el 30 nov. «En la práctica» va siempre con uno: con las escenas del 1 dic ocupa en 4K 6,6 GB de la
-# tarjeta con OpenGL (de 8,9 a 10,0 con Vulkan) y compromete 16,5 de la memoria, y dos no caben en ninguna de las dos.
-CUADRO_CHICO = 960 * 540  # px: hasta aquí, dos
+# procesador, en el estudio y la mesa: en la previa, 0,23 s por cuadro contra 0,28 (30 nov). En 4K, con OpenGL, uno la
+# ocupaba entera (30 nov); con Vulkan y los ajustes de la 28, la tarjeta pasaba de 1 a 1,5 s de cada cuadro en 0 % mientras
+# Blender ponía la malla y escribía el TIFF (3 dic, mejora 34), y con dos uno dibuja mientras el otro prepara: medido el
+# 3 dic con 60 cuadros seguidos del amarre cuadrado, el estudio en 4K pasa de 2,16 a 1,72 s por cuadro, la mesa de 1,23 a
+# 0,92 y el estudio del reel de 1,16 a 0,88. Los cuadros salen como con uno: dos corridas con uno se apartan lo mismo
+# (el 99,6 % de los píxeles iguales; nunca son iguales bit a bit, porque el TIFF lleva la hora). «En la
+# práctica» va siempre con uno: con las escenas del 1 dic ocupa en 4K 6,6 GB de la tarjeta con OpenGL (de 8,9 a 10,0 con
+# Vulkan) y compromete 16,5 de la memoria, y dos no caben en ninguna de las dos.
+CUADRO_CHICO = 960 * 540  # px: hasta aquí, cada Blender pide MEMORIA; más grande, MEMORIA_GRANDE
 MINIMO_DOS = 64           # cuadros: con menos, abrir otro Blender tarda más que lo que ahorra
 MEMORIA = 5000            # MB libres de la tarjeta que pide cada uno: con Vulkan, 2 814 en la previa del as de guía (con OpenGL, 1 353;
                           # el más pesado con OpenGL usó 2 400). En 4K, «En la práctica» pide de 8,9 a 10,0 GB: va sola (1 dic)
+MEMORIA_GRANDE = 5200     # MB libres que pide cada uno en 4K y en el reel: con dos, la mesa del amarre en 4K usó 10 397 más
+                          # que la tarjeta en reposo (el estudio, 9 531; el reel, 6 796). Solo, uno llega a 6 045, pero dos
+                          # caben: el pico fue 11 339 de 12 282 (3 dic)
 
 
 class ArmadoError(RuntimeError):
@@ -376,9 +384,10 @@ def cuantos_blender(practica: bool, tam, n: int) -> int:
         if not pedido.isdigit() or int(pedido) < 1:
             raise ArmadoError(f"NUDOS_BLENDERS tiene que ser un número entero, no «{pedido}».")
         return int(pedido)
-    if practica or n < MINIMO_DOS or tam[0] * tam[1] > CUADRO_CHICO:
+    if practica or n < MINIMO_DOS:
         return 1
-    return 2 if _memoria_libre() >= 2 * MEMORIA else 1
+    pide = MEMORIA if tam[0] * tam[1] <= CUADRO_CHICO else MEMORIA_GRANDE
+    return 2 if _memoria_libre() >= 2 * pide else 1
 
 
 def _lote(info: dict, tam, fps: int, muestras, trabajos: list, ruta: Path, escena: Path) -> Path:

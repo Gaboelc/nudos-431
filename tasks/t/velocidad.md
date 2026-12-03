@@ -70,6 +70,21 @@ El 4K del as de guía, 5,6 h sin el reel y sin las escenas nuevas: el estudio, 6
 - **El amarre cuadrado, en 4K:** cada tramo de 10 s (600 cuadros) tarda de 18 a 26 min, unos 2,0 s por cuadro; son unos 25 tramos.
 - **34. La tarjeta espera al procesador un tercio del tiempo.** Con `nvidia-smi` cada medio segundo, mientras dibuja el amarre: unos 2 s al 97 % y después de 1 a 1,5 s en 0 %, cuadro tras cuadro (10 de 30 muestras en 0 % y 4 a medias). En ese hueco Blender pone la malla, evalúa la escena y escribe el TIFF de 25 MB. Usa de 4,7 a 5,7 GB de 12. Hoy el estudio y la mesa del 4K van con un solo Blender (`armado.cuantos_blender`: un cuadro mayor que `CUADRO_CHICO` da 1); con dos, uno dibuja mientras el otro prepara, y los cuadros salen iguales. Podría bajar de un 25 a un 35 % el estudio, que es el 70 % del video. Sin medir: hace falta la máquina sola, unos 20 min de tarjeta. `NUDOS_BLENDERS=2` no sirve tal cual: también pondría dos en «En la práctica», que con las escenas usa casi toda la tarjeta.
 
+## La 34, medida (3 dic, 2:42 a 2:59)
+
+Rama `claude/dos-blender-estudio`. `armado.cuantos_blender` da dos Blender en el estudio y la mesa también en 4K y en el reel, si caben 2 × `MEMORIA_GRANDE` (5200 MB) en la tarjeta; «En la práctica» sigue con uno. No toca `CODIGO_RENDER` ni las rutas de los cuadros. Medido con 60 cuadros seguidos del amarre cuadrado, con la máquina sola (`D:
+udoselocidad\dos-blender\`, `medir.py` y `resumen.json`):
+
+| Toma | Uno | Dos | Ahorra | Tarjeta: pico con uno y con dos | En 0 % con uno y con dos |
+|---|---|---|---|---|---|
+| Estudio, 4K | 2,16 s | 1,72 s | 20 % | 6 675 y 10 474 MB | 20 % y 6 % |
+| Mesa, 4K | 1,23 s | 0,92 s | 25 % | 6 995 y 11 339 MB | 13 % y 3 % |
+| Estudio del reel | 1,16 s | 0,88 s | 24 % | 4 331 y 7 544 MB | 35 % y 24 % |
+
+- **Los cuadros salen como con uno.** Nunca son iguales bit a bit: el TIFF lleva la hora en que se escribió (etiqueta 306). En los píxeles, dos corridas con uno se apartan lo mismo que una con uno y otra con dos: el 99,6 % de los píxeles iguales en el estudio (como mucho 5 niveles, en uno de cada millón) y el 99,2 % en la mesa (como mucho 2). Es la tarjeta de una corrida a otra. Las rutas no cambian, así que los tramos que ya están se usan.
+- **La memoria:** la tarjeta en reposo usa unos 943 de 12 282 MB. Solo, un Blender llega a 6 045 en la mesa; con dos, cada uno usa menos: 10 397 entre los dos en la mesa y 9 531 en el estudio. La RAM libre no bajó de 13,3 GB.
+- **El control:** el estudio y la mesa con uno, otra vez: 2,14 y 1,24 s por cuadro.
+
 ## Lo que no se recomienda
 
 - **30 cuadros por segundo o dibujar más chico y agrandar:** Gabriel decidió «en 4K a 60 fps, sin reescalar» (25 nov).
