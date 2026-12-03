@@ -172,7 +172,8 @@ def test_la_huella_de_un_tramo_lleva_el_color(tmp_path, monkeypatch):
     monkeypatch.setattr("nudos.tarjetas.huella_video", lambda *a, **k: "x")
     monkeypatch.setattr(armado, "rutas", lambda *a: ([tmp_path / "r.png"], {}, {}))
     monkeypatch.setattr(armado, "_dibujar_lo_que_falta", corta)
-    mo = SimpleNamespace(formato="previa", cuadros=[SimpleNamespace(zoom=1.0, quieto=None)], duracion=1.0, tarjetas=[])
+    mo = SimpleNamespace(formato="previa", cuadros=[SimpleNamespace(zoom=1.0, quieto=None)], duracion=1.0, tarjetas=[],
+                         planos=[])
     modelo = SimpleNamespace(spec=SimpleNamespace(slug="x"))
     for clave in ("si", "no"):
         monkeypatch.setenv("NUDOS_COLOR", clave)
