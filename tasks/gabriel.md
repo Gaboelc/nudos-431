@@ -4,7 +4,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-- **Decidir el orden de lo de después de los pilotos** (aprobados el 3 dic: «Ya los ví, está bien»).
+- Nada por ahora: lo de después de los pilotos ya está en marcha, en el orden que aprobó (3 dic).
 
 En pausa (3 dic, «Paremos eso»): las descargas de los lugares de T19 (el plan, en `claude/lugares-t19`).
 

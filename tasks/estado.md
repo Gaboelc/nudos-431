@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 3 dic de 2026, 15:23. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 3 dic de 2026, 15:31. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Todo lo de antes del 4K está en `main` (adee2d5): la previa aprobada, el cierre C, los números de la eslinga, los dos cambios del audio y la portada. Sigue el 4K de los tres, de noche, que lanza Gabriel.
 
@@ -41,7 +41,7 @@ Es una estimación de la gestora por el trabajo que pide cada parte, no una medi
 
 ## El próximo punto de control
 
-**Lo de después de los pilotos.** Los tres pilotos en 4K, aprobados por Gabriel («Ya los ví, está bien», 3 dic). Antes de la cola de los otros 33 faltan: la eslinga sin número ABOK; las previas y la cola (29, 31, 32 y 33), puestas al día sobre el sello y el avance; T8 y el motor en dos grupos; y la medida de los tres ajustes, con la tarjeta sola. El orden se le pregunta a Gabriel.
+**Lo de después de los pilotos.** Los tres pilotos en 4K, aprobados por Gabriel («Ya los ví, está bien», 3 dic). Antes de la cola de los otros 33 faltan: la eslinga sin número ABOK; las previas y la cola (29, 31, 32 y 33), puestas al día sobre el sello y el avance; T8 y el motor en dos grupos; y la medida de los tres ajustes, con la tarjeta sola. En ese orden («Sï, en el orden que me dijiste», 3 dic).
 
 ## El flujo
 
@@ -67,9 +67,10 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 | 34. Dos Blender en el estudio, la mesa y el reel: en `main` (43f5a7c; −20 a −25 %) | hecho | «Más presencia» y gestora | 0 |
 | T19: el plan de los lugares, listo (`claude/lugares-t19`, c609ca4), en pausa por Gabriel («Paremos eso»); ninguna descarga hecha | después | Gabriel | 0 |
 | Que un 4K ya hecho no se vuelva a dibujar, y los seis videos de los pilotos, comprobados con Edge sin Blender: en `main` con el avance (228477c) | hecho | «Que un 4K ya hecho…» y gestora | 0 |
-| La eslinga sin número ABOK | después | «ABOK» | 0,1 |
+| La eslinga sin número ABOK (pedida el 3 dic; dice si toca el video de la eslinga) | ahora | «ABOK» | 0,1 |
 | El motor en dos grupos, y T8 a `main` | después | T8 | 4 |
-| Las previas y la cola (29, 31, 32 y 33) | después | T21e y T8 | 1,5 |
+| Las previas y la cola: la 29 y la 32, al día sobre `main` (T21e, pedidas el 3 dic); después la 31 y la 33 (T8), que también tocan `nudos/video.py` | ahora | T21e y T8 | 1,5 |
+| El porcentaje del avance con dos decimales (Gabriel, 3 dic) | ahora | «El avance del render…» | 0,2 |
 | El sello del 4K y el avance en una línea, en `main` (228477c; 1974 pruebas, solas; una prueba de `test_color` necesitaba `planos` en su montaje de mentira). Falta ver el avance en una terminal con un video de verdad | hecho | Gestora | 0 |
 | Medir sin trazado, el enfoque sin temblor y 24 muestras para los otros 33 (aprobado, 3 dic): la tarjeta sola, pares a ciegas y el parpadeo | después | Por asignar | 1,5 |
 | Los otros 33 nudos (T19) | después | Todas | 160 |
@@ -102,12 +103,12 @@ Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la v
 | «En la práctica» con más presencia | Entregó la 34 (dos Blender en el estudio, la mesa y el reel), en `main` (43f5a7c) | Quieta | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
 | Fase 6: librerías del libro, y después T11 y T12 | T11, T12, la cursiva y la portada final, en `main` | Quieta | local_f2dbb069-2a1f-48ec-abef-f467b58bafaa |
 | Pruebas de librerías | Entregó el plan de los lugares de T19 (`claude/lugares-t19`, c609ca4), en pausa («Paremos eso») | Quieta | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
-| Los números ABOK | Los once cambios, en `main` (290caa5); la eslinga, después del 4K | Quieta | local_ec0620e3-cd93-442a-b5b5-0ba953bdece8 |
-| T21e: la repisa, el error de la eslinga y los cuerpos | Entregó la 29 y la 32 (`claude/previas-29-30-32-sobre-main`; la 29, solo en la previa) | Quieta | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
+| Los números ABOK | La eslinga sin número, pedida el 3 dic; los once cambios, en `main` (290caa5) | Trabajando | local_ec0620e3-cd93-442a-b5b5-0ba953bdece8 |
+| T21e: la repisa, el error de la eslinga y los cuerpos | Pone al día la 29 y la 32 sobre `main`, en una rama nueva (pedido el 3 dic) | Trabajando | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
 | T8: el anillo de la cabeza de turco | Entregó la 31 y la 33 (`claude/cola-31-33-main`) y el motor en dos grupos (`claude/motor-15-16`) | Quieta | local_c2de7ba4-81be-4f9d-9e5c-13ca39d8efab |
 | El viento en el motor | Cerrado; nada pendiente | Quieta | local_2c11faa2-a1b5-4667-94e6-8d0828f0c815 |
 | Que un 4K ya hecho no se vuelva a dibujar | En `main` (228477c); nada pendiente | Quieta | local_0ce6cabf-79f9-42d5-a6ed-f4d0ceb106d7 |
-| El avance del render, en una línea con la hora de fin | En `main` (228477c); falta verlo en una terminal con un video de verdad | Quieta | local_b95350a4-1f9d-45ad-9b3f-f4527a5dce13 |
+| El avance del render, en una línea con la hora de fin | En `main` (228477c); ahora, el porcentaje con dos decimales | Trabajando | local_b95350a4-1f9d-45ad-9b3f-f4527a5dce13 |
 
 La gestora: la que abrió Gabriel el 29 nov, 22:30.
 
