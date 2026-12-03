@@ -4,7 +4,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-- **Mirar el 4K del amarre y la eslinga** cuando termine: corre desde las 3:59 (3 dic), unas 8 h, con dos Blender. Mientras, Windows Update en pausa y la máquina sola.
+- **Mirar los tres pilotos en 4K y sus reels:** listos el 3 dic a las 12:21, sin fallas, en `build/videos/<slug>/` (`<slug>-4k.mp4` y `<slug>-vertical.mp4`).
 
 En pausa (3 dic, «Paremos eso»): las descargas de los lugares de T19 (el plan, en `claude/lugares-t19`).
 

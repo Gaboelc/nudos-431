@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 3 dic de 2026, 6:26. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 3 dic de 2026, 15:02. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Todo lo de antes del 4K está en `main` (adee2d5): la previa aprobada, el cierre C, los números de la eslinga, los dos cambios del audio y la portada. Sigue el 4K de los tres, de noche, que lanza Gabriel.
 
@@ -41,7 +41,7 @@ Es una estimación de la gestora por el trabajo que pide cada parte, no una medi
 
 ## El próximo punto de control
 
-**Los tres pilotos en 4K y en vertical (T22b).** Todo lo de antes está en `main`. El as de guía está hecho; faltan el amarre (desde el tramo 15) y la eslinga, unas 8 h con dos Blender desde las 3:59, solos en la máquina (los corre Gabriel, 3 dic).
+**Los tres pilotos en 4K y en vertical (T22b).** Dibujados: el as de guía el 2 dic; el amarre y la eslinga el 3 dic, de 3:59 a 12:21, sin fallas. Falta que Gabriel los mire.
 
 ## El flujo
 
@@ -62,14 +62,15 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 | La portada y el audio, en `main` (a747fee; 1928 pruebas, solas) | hecho | Gestora | 0 |
 | Las mejoras 20 y 21, a ciegas: Gabriel no vio diferencia en ninguno de los diez pares; no se aplican | hecho | Gabriel | 0 |
 | Los once números ABOK, en `main` (290caa5; 1911 pruebas, solas) | hecho | Gestora | 0 |
-| Los tres pilotos en 4K: el as de guía, listo; el amarre (desde el tramo 15) y la eslinga, con dos Blender, desde las 3:59 (Gabriel cortó la cola que volvía a dibujar el as de guía, 3 dic) | ahora | Gabriel, sola | 8 |
+| Los tres pilotos en 4K, con su reel y su copia del visor: listos (el amarre a las 7:06 y la eslinga a las 12:21 del 3 dic, sin fallas; los nueve archivos, con su duración) | hecho | Gabriel, sola | 0 |
+| Gabriel mira los tres pilotos en 4K y sus reels | ahora | Gabriel | 0 |
 | 34. Dos Blender en el estudio, la mesa y el reel: en `main` (43f5a7c; −20 a −25 %) | hecho | «Más presencia» y gestora | 0 |
 | T19: el plan de los lugares, listo (`claude/lugares-t19`, c609ca4), en pausa por Gabriel («Paremos eso»); ninguna descarga hecha | después | Gabriel | 0 |
-| Que un 4K ya hecho no se vuelva a dibujar al relanzar la cola, y los seis videos de los pilotos, comprobados con Edge sin Blender («Sí, que lo haga», 3 dic): entregado (`claude/competent-yonath-4c7908`, de6d547; las 91 pruebas de `test_armado.py` pasan, también con la gestora); entra a `main` después del 4K | después | Gestora | 0,5 |
+| Que un 4K ya hecho no se vuelva a dibujar al relanzar la cola, y los seis videos de los pilotos, comprobados con Edge sin Blender («Sí, que lo haga», 3 dic): entregado (`claude/competent-yonath-4c7908`, de6d547; las 91 pruebas de `test_armado.py` pasan, también con la gestora); entra a `main` ya sin el 4K corriendo | sigue | Gestora | 0,5 |
 | La eslinga sin número ABOK | después | «ABOK» | 0,1 |
 | El motor en dos grupos, y T8 a `main` | después | T8 | 4 |
 | Las previas y la cola (29, 31, 32 y 33) | después | T21e y T8 | 1,5 |
-| El avance del render en una línea, con la hora de fin del nudo y de la cola, y en `avance.json` («Sí, así», 3 dic): entregado (`claude/funny-feynman-babcd6`, b0309e2, encima del sello; 115 pruebas de `test_armado` y `test_video` pasan, también con la gestora; las claves no cambian); entra a `main` con el sello después del 4K. Falta verlo en una terminal con un video de verdad | después | Gestora | 0,5 |
+| El avance del render en una línea, con la hora de fin del nudo y de la cola, y en `avance.json` («Sí, así», 3 dic): entregado (`claude/funny-feynman-babcd6`, b0309e2, encima del sello; 115 pruebas de `test_armado` y `test_video` pasan, también con la gestora; las claves no cambian); entra a `main` con el sello, ya sin el 4K corriendo. Falta verlo en una terminal con un video de verdad | sigue | Gestora | 0,5 |
 | Medir sin trazado, el enfoque sin temblor y 24 muestras para los otros 33 (aprobado, 3 dic): la tarjeta sola, pares a ciegas y el parpadeo | después | Por asignar | 1,5 |
 | Los otros 33 nudos (T19) | después | Todas | 160 |
 | El libro: la edición 1 (T13) | después | «Fase 6» | 9 |
@@ -94,7 +95,7 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 
 ## Las sesiones vivas
 
-Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la vez; la suite, el 4K y la que use las dos cosas van solas (`docs/decisiones.md`). **La cola:** la que Gabriel lanzó a las 3:25 con los tres volvió a dibujar entero el as de guía, que ya estaba hecho: en 4K, `armado.armar` borra los tramos al terminar y la corrida siguiente redibuja todo antes de mirar el sello. Gabriel la cortó y la relanzó a las 3:59 solo con el amarre (desde el tramo 15; hay 14 guardados) y la eslinga, unas 8 h con dos Blender (3 dic). Los 21 GB de cuadros sueltos del as de guía, borrados («borra lo que dijiste»). Con dos Blender la tarjeta va al 85 % y a 180 de sus 200 W. La sesión «Que un 4K ya hecho no se vuelva a dibujar» entregó el arreglo en su rama, sin tocar A:; la gestora lo integra cuando termine el 4K. Queda en `%TEMP%` una carpeta `nudos-armado-3bo2b42d` (1,2 GB) del corte del 2 dic: borrarla se le pregunta a Gabriel. Todas las sesiones, quietas; ninguna abre Blender ni corre la suite hasta que vuelva. Ojo con Windows Update: un reinicio corta la cola y una compilación nueva de Windows cambia la huella del atado.
+Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la vez; la suite, el 4K y la que use las dos cosas van solas (`docs/decisiones.md`). **La cola:** terminada (3 dic, 12:21, sin fallas): el amarre en 187 min y la eslinga en 315, con dos Blender. La de las 3:25 había vuelto a dibujar entero el as de guía, que ya estaba hecho; Gabriel la cortó y la relanzó a las 3:59 sin él, y sus 21 GB sueltos se borraron. A las 14:00 la PC se apagó de golpe (Kernel-Power 41, sin pantalla azul ni botón; no fue Windows Update: la compilación sigue en 26300 y no entró ningún parche), con la cola ya terminada; no se perdió nada. El sello del 4K y el avance en una línea esperan en sus ramas para entrar juntos a `main`, con la suite sola. Queda en `%TEMP%` una carpeta `nudos-armado-3bo2b42d` (1,2 GB) del corte del 2 dic: borrarla se le pregunta a Gabriel. Ojo con Windows Update: un reinicio corta la cola y una compilación nueva de Windows cambia la huella del atado.
 
 | Sesión | Qué hace | Tipo | Id |
 |---|---|---|---|
