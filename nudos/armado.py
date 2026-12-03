@@ -732,7 +732,8 @@ def _carpetas(slug: str, formato: str) -> tuple[Path, Path, Path]:
 def armar(modelo, mo, salida: Path, mallas, aviso=print) -> dict:
     """Arma el video del montaje `mo` en `salida` (sin audio): tarjetas, renders, tramos y el
     video. Da un informe con los tiempos. Si `salida` ya está con lo mismo que entra (la «entrada» de su sello), no
-    dibuja nada."""
+    dibuja nada. Con un sello de antes, sin «entrada», dibuja las tarjetas y comprueba la imagen: si es la del sello, le
+    agrega lo que entra sin abrir Blender."""
     from . import color
     from . import tarjetas as T
     from .video import FORMATOS, _codificar, _huella, _procesos, COLOR
@@ -768,9 +769,11 @@ def armar(modelo, mo, salida: Path, mallas, aviso=print) -> dict:
     for c in (carpeta, c_tarjetas, c_tramos):
         c.mkdir(parents=True, exist_ok=True)
     # 1. Las tarjetas. Si todavía no están, Edge las dibuja mientras Blender dibuja los cuadros; pero si ya hay tramos,
-    # antes: sin ellas no se sabe cuáles sirven, y en 4K los cuadros de un tramo hecho ya se borraron.
+    # antes: sin ellas no se sabe cuáles sirven, y en 4K los cuadros de un tramo hecho ya se borraron. Con un sello de
+    # antes, sin lo que entra (los de los pilotos, 2 y 3 dic), también antes: con ellas se comprueba su imagen sin Blender.
+    viejo = salida.exists() and "imagen" in hecho and "entrada" not in hecho
     tarj = T.guardadas(h_tarj, c_tarjetas) or {}
-    a_la_vez = not tarj and (mo.formato in GUARDA or not any(c_tramos.glob("t*.mkv")))
+    a_la_vez = not tarj and not viejo and (mo.formato in GUARDA or not any(c_tramos.glob("t*.mkv")))
 
     def poner_tarjetas():
         tt = time.time()
@@ -803,8 +806,19 @@ def armar(modelo, mo, salida: Path, mallas, aviso=print) -> dict:
         archivos.extend(c_tramos / f"t{k:04d}-{h}.mkv" for k, h in enumerate(huellas))
         informe["tramos_hechos"] = sum(r.exists() for r in archivos)
 
+    def sello():
+        return _huella(huellas, _codificar(mo.formato), COLOR)
+
     if not a_la_vez:
         nombrar_tramos()
+    if viejo and hecho["imagen"] == sello():
+        # No es a ciegas: es la comprobación de `codificar`, hecha antes de Blender y no después (Gabriel, 3 dic).
+        aviso(f"  {salida.name}: ya está armado, con la imagen de su sello; se le agrega lo que entra, sin abrir Blender")
+        ruta_sello.write_text(json.dumps({**hecho, "entrada": entrada}), encoding="utf-8")
+        if mo.formato not in GUARDA:
+            shutil.rmtree(carpeta, ignore_errors=True)
+        informe.update(imagen=hecho["imagen"], minutos=round((time.time() - t0) / 60, 1))
+        return informe
     faltan = [k for k in range(len(tramos)) if a_la_vez or not archivos[k].exists()]
     usados_por: dict = {}
     for k in faltan:
@@ -818,9 +832,6 @@ def armar(modelo, mo, salida: Path, mallas, aviso=print) -> dict:
     # 4. El hilo que arma los tramos en cuanto tienen sus cuadros, y 5, el que codifica el video con los que ya están.
     estado = {"error": None, "hecho": 0}
     tmp = salida.with_suffix(".tmp.mp4")
-
-    def sello():
-        return _huella(huellas, _codificar(mo.formato), COLOR)
 
     def codificar():
         try:

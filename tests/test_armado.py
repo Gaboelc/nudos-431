@@ -681,7 +681,7 @@ def test_sin_el_indice_de_las_tarjetas_no_se_rehace_un_tramo_hecho(video, monkey
 
 @con_ffmpeg
 @pytest.mark.parametrize("formato", ["horizontal", "previa"])
-def test_un_video_al_dia_no_abre_ni_edge_ni_blender(video, formato):
+def test_un_video_al_dia_no_se_vuelve_a_dibujar(video, formato):
     """En 4K y en el reel, las tarjetas se borran al terminar, y para llegar a «ya está armado» se volvía a dibujar todo (el
     as de guía en 4K, unas 5 h, el 3 dic). Lo que entra va en el sello, y se mira antes de dibujar."""
     video.armar(formato)
@@ -732,23 +732,53 @@ def test_si_cambia_lo_que_entra_se_vuelve_a_dibujar(video, monkeypatch, cambio):
 
 
 @con_ffmpeg
-def test_un_sello_de_antes_sin_lo_que_entra_no_se_da_por_bueno(video):
-    """Como los del as de guía (2 dic): se dibuja todo otra vez, como antes. Con la imagen comprobada, no se vuelve a
-    codificar, y el sello recibe lo que entra, con su fecha: la vez siguiente ya no se dibuja nada."""
+@pytest.mark.parametrize("igual", [True, False], ids=["la misma imagen", "otra imagen"])
+def test_un_sello_de_antes_se_comprueba_solo_con_las_tarjetas(video, igual):
+    """Como los de los pilotos (2 y 3 dic), sin lo que entra: no se dan por buenos a ciegas. Edge dibuja las tarjetas y con
+    ellas se calcula el sello de la imagen, antes de Blender. Si es el guardado, el sello recibe lo que entra, con su fecha,
+    y no se abre Blender (Gabriel, 3 dic: «Sí, que lo haga»); si no, se dibuja como hoy, con las tarjetas antes."""
     video.armar("horizontal")
     x, s = video.base / "sale" / "x.mp4", video.base / "sale" / "x.imagen.json"
     viejo = {**{k: v for k, v in json.loads(s.read_text(encoding="utf-8")).items() if k != "entrada"},
              "fecha": "2026-12-02T20:47:50"}
+    if not igual:
+        viejo["imagen"] = "0123456789abcdef"
     s.write_text(json.dumps(viejo), encoding="utf-8")
     antes = x.stat().st_mtime_ns
     video.pasa.clear()
     video.armar("horizontal")
-    assert "tarjetas" in video.pasa and "dibuja" in video.pasa and x.stat().st_mtime_ns == antes
     nuevo = json.loads(s.read_text(encoding="utf-8"))
-    assert {k: v for k, v in nuevo.items() if k != "entrada"} == viejo and nuevo["entrada"]
+    if igual:
+        assert video.pasa == ["tarjetas"], "no se comprobó con las tarjetas, o se abrió Blender"
+        assert x.stat().st_mtime_ns == antes and {k: v for k, v in nuevo.items() if k != "entrada"} == viejo
+    else:
+        assert video.pasa[:2] == ["tarjetas", "dibuja"], "se dio por bueno sin la misma imagen"
+        assert x.stat().st_mtime_ns != antes and nuevo["imagen"] != viejo["imagen"] and nuevo["fecha"] != viejo["fecha"]
+    assert nuevo["entrada"] and not (video.base / "c").exists()
+    # La vez siguiente, ni Edge.
     video.pasa.clear()
     video.armar("horizontal")
-    assert video.pasa == [] and x.stat().st_mtime_ns == antes
+    assert video.pasa == []
+
+
+@con_ffmpeg
+def test_con_otra_entrada_y_la_misma_imagen_se_sella_sin_codificar(video):
+    """Si cambia cómo se calcula lo que entra y no la imagen: se dibuja como hoy, pero el video no se codifica otra vez, y
+    el sello recibe la entrada de ahora, con su fecha. Si no, se dibujaría en cada corrida."""
+    video.armar("horizontal")
+    x, s = video.base / "sale" / "x.mp4", video.base / "sale" / "x.imagen.json"
+    otro = {**json.loads(s.read_text(encoding="utf-8")), "entrada": "de otro código", "fecha": "2026-12-02T20:47:50"}
+    s.write_text(json.dumps(otro), encoding="utf-8")
+    antes = x.stat().st_mtime_ns
+    video.pasa.clear()
+    video.armar("horizontal")
+    nuevo = json.loads(s.read_text(encoding="utf-8"))
+    assert "dibuja" in video.pasa and x.stat().st_mtime_ns == antes
+    assert nuevo["entrada"] != otro["entrada"], "el sello se quedó con la entrada de antes: se dibujaría en cada corrida"
+    assert {k: v for k, v in nuevo.items() if k != "entrada"} == {k: v for k, v in otro.items() if k != "entrada"}
+    video.pasa.clear()
+    video.armar("horizontal")
+    assert video.pasa == []
 
 
 def test_x264_va_con_pocos_hilos_en_lo_que_se_publica():
