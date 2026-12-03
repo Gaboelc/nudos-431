@@ -1681,7 +1681,8 @@ def cola(slugs: list[str], previa: bool = False, solo: str | None = None, estima
 
     def pedir(i):
         if i < len(slugs) and slugs[i] not in futuros:
-            futuros[slugs[i]] = adelante.submit(preparar if i == 0 else adelantar, slugs[i])
+            futuros[slugs[i]] = (adelante.submit(preparar, slugs[i]) if i == 0 else
+                                 adelante.submit(adelantar, slugs[i], aviso=av))
 
     pedir(0)
     try:
@@ -1757,17 +1758,19 @@ def esperar_memoria(mb: int = ADELANTE_MEMORIA, espera: float = ADELANTE_ESPERA)
     return time.time() - t
 
 
-def adelantar(slug: str) -> bool:
+def adelantar(slug: str, aviso=print) -> bool:
     """Construye y ata el nudo en otro proceso, con ADELANTE_PROCESOS procesos del motor y debajo de la prioridad
     normal, y le ata su error y su «En la práctica» (`_adelantar_aqui`): todo queda guardado. Da si salió; si no, lo
-    que falte lo hará la cola cuando le toque el nudo, como antes, y su falla saldrá ahí."""
+    que falte lo hará la cola cuando le toque el nudo, como antes, y su falla saldrá ahí. Lo que escribe el otro
+    proceso se guarda y no sale: en la cola, el `aviso` es el avance (nudos/avance.py), que es el único que escribe en
+    la terminal y en avance.json, y lo único que se le dice es que no se pudo."""
     r = subprocess.run([sys.executable, "-c", f"from nudos.video import _adelantar_aqui; _adelantar_aqui({slug!r})"],
                        cwd=RAIZ, env={**os.environ, "NUDOS_PROCESOS": str(ADELANTE_PROCESOS), "NUDOS_MOTOR": "1"},
                        creationflags=DEBAJO_DE_LO_NORMAL if os.name == "nt" else 0, capture_output=True, text=True,
                        encoding="utf-8", errors="replace")
     if r.returncode:
-        print(f"  {slug}: no se pudo adelantar; se hace cuando le toque ({(r.stderr or r.stdout).strip()[-300:]})",
-              flush=True)
+        por = (r.stderr or r.stdout).strip()[-300:].replace("\n", " | ")
+        aviso(f"  {slug}: no se pudo adelantar; se hace cuando le toque ({por})")
     return r.returncode == 0
 
 
