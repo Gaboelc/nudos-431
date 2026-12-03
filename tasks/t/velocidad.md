@@ -87,10 +87,15 @@ Rama `claude/dos-blender-estudio`. `armado.cuantos_blender` da dos Blender en el
 
 Con `nvidia-smi` cada medio segundo, 30 s, mientras la cola dibujaba el as de guía en 4K: la tarjeta al 85 % en promedio, ninguna muestra en 0 % (14 de 60 a medias), 180 W en promedio y 197 de pico, con el tope en 200 W (`power.max_limit`: no se puede subir), y hasta 9,3 GB de 12. El procesador, al 20 %. **Ahora la tarjeta es el límite:** lo que queda es que cada cuadro le cueste menos. De lo medido en la 28, dos ajustes que Gabriel no distinguió a ciegas y que no entraron porque cambian los números más que el umbral: sin trazado (de 21 a 24 % menos en el estudio y 31 % en la mesa) y el enfoque sin temblor (10 %; con temblor, EEVEE dibuja más de 32 muestras). Tocan `render/blender/aspecto.py`, así que mueven las claves de todos los cuadros: solo para los otros 33, medidos encima de la 28 y la 34, después del 4K.
 
+- **Sin cambiar lo que se ve queda poco:** el 15 % de huecos de la tarjeta no lo llena un tercer Blender (con dos ya llega a 11,3 de 12 GB en la mesa); la 32 ahorra unos 4 min por nudo antes de abrir Blender, y la 31 le quita trabajo a Edge mientras Blender dibuja. La rugosidad 0,5 baja 19 % la mesa al sol con la imagen casi igual (media 0,06), pero es un 2 % del video y también toca `aspecto.py`.
+- **Cambiando lo que se ve, para los otros 33:** sin trazado, el enfoque sin temblor y, ya sin temblor, 24 muestras (sin medir: con temblor daban lo mismo que 32 por el redondeo). Calculado, sin medirlos juntos: de un 25 a un 40 % menos en el estudio y la mesa, y los otros 33 de unas 160 h de tarjeta a unas 110 o 120. Se miden en la tarjeta sola (unos 40 min), con pares a ciegas y el parpadeo, antes de decidir.
+- **Lo que lo bajaría a la mitad ya está descartado:** 30 cuadros por segundo o dibujar más chico y agrandar (Gabriel, 25 nov). Más tarjeta cuesta plata; alquilarla no sirve porque Megascans no sale de la máquina.
+
 ## Lo que no se recomienda
 
 - **30 cuadros por segundo o dibujar más chico y agrandar:** Gabriel decidió «en 4K a 60 fps, sin reescalar» (25 nov).
 - **Menos muestras en todo:** con 16 se ve ruido y las escenas pasan el límite del parpadeo. En el estudio, 24 se puede probar a ciegas dentro de la 28.
+- **Bajarle el voltaje a la tarjeta para que rinda más dentro de sus 200 W:** unos pocos por ciento, con un programa aparte (una descarga) y el riesgo de que Blender se caiga a media cola.
 - **Alquilar una tarjeta en internet:** cuesta plata y hay que subir los modelos y las texturas afuera (Megascans no se reparte).
 - **Numba, PyPardiso al atar o el motor en la tarjeta:** D11 sigue vigente; la comparación del viento dice si vale la pena mirarlo.
 

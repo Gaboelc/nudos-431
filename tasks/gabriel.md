@@ -4,7 +4,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-- **Cortar la cola de las 3:25 y relanzarla sin el as de guía** (3 dic): estaba dibujando otra vez el as de guía, que ya está hecho. Ctrl+C en su ventana y, en la misma carpeta, `python -m nudos video amarre-cuadrado eslinga-de-andamio` (el amarre sigue en el tramo 15 y después la eslinga, unas 8 h, con dos Blender). Antes, pausar Windows Update y cerrar el fondo animado y Spotify.
+- **Mirar el 4K del amarre y la eslinga** cuando termine: corre desde las 3:59 (3 dic), unas 8 h, con dos Blender. Mientras, Windows Update en pausa y la máquina sola.
 
 En pausa (3 dic, «Paremos eso»): las descargas de los lugares de T19 (el plan, en `claude/lugares-t19`).
 
