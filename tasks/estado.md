@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 3 dic de 2026, 2:37. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 3 dic de 2026, 2:39. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Todo lo de antes del 4K está en `main` (adee2d5): la previa aprobada, el cierre C, los números de la eslinga, los dos cambios del audio y la portada. Sigue el 4K de los tres, de noche, que lanza Gabriel.
 
@@ -91,7 +91,7 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 
 ## Las sesiones vivas
 
-Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la vez; la suite, el 4K y la que use las dos cosas van solas (`docs/decisiones.md`). **La cola:** Gabriel corta la cola del 4K (el as de guía listo; el amarre con 13 tramos guardados). Con la máquina sola, la medida de la 34 (unos 30 min), la suite y `main`; después se vuelve a lanzar la cola, que sigue en el tramo 14 del amarre.
+Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la vez; la suite, el 4K y la que use las dos cosas van solas (`docs/decisiones.md`). **La cola:** la cola del 4K, cortada por Gabriel (el as de guía listo; el amarre con 13 tramos guardados). Ahora, sola: la medida de la 34 de «Más presencia». Después, la suite y main, y se vuelve a lanzar la cola, que sigue en el tramo 14 del amarre.
 
 | Sesión | Qué hace | Tipo | Id |
 |---|---|---|---|
