@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 3 dic de 2026, 4:04. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 3 dic de 2026, 4:23. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Todo lo de antes del 4K está en `main` (adee2d5): la previa aprobada, el cierre C, los números de la eslinga, los dos cambios del audio y la portada. Sigue el 4K de los tres, de noche, que lanza Gabriel.
 
@@ -65,7 +65,7 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 | Los tres pilotos en 4K: el as de guía, listo; el amarre (desde el tramo 15) y la eslinga, con dos Blender, desde las 3:59 (Gabriel cortó la cola que volvía a dibujar el as de guía, 3 dic) | ahora | Gabriel, sola | 8 |
 | 34. Dos Blender en el estudio, la mesa y el reel: en `main` (43f5a7c; −20 a −25 %) | hecho | «Más presencia» y gestora | 0 |
 | T19: el plan de los lugares, listo (`claude/lugares-t19`, c609ca4), en pausa por Gabriel («Paremos eso»); ninguna descarga hecha | después | Gabriel | 0 |
-| Que un 4K ya hecho no se vuelva a dibujar al relanzar la cola: en su worktree, sin tocar A:; entra a `main` después del 4K y antes de la cola de los 33 | ahora | «Que un 4K ya hecho…» | 1 |
+| Que un 4K ya hecho no se vuelva a dibujar al relanzar la cola: entregado (`claude/competent-yonath-4c7908`, 7b7d2fe; 73 pruebas sin Blender, también con la gestora); entra a `main` después del 4K. Los seis videos de los pilotos tienen sello viejo y se redibujarían una vez: la sesión propone sellarlos solo con Edge, por preguntarle a Gabriel | después | «Que un 4K ya hecho…» y gestora | 0,5 |
 | La eslinga sin número ABOK | después | «ABOK» | 0,1 |
 | El motor en dos grupos, y T8 a `main` | después | T8 | 4 |
 | Las previas y la cola (29, 31, 32 y 33) | después | T21e y T8 | 1,5 |
@@ -92,7 +92,7 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 
 ## Las sesiones vivas
 
-Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la vez; la suite, el 4K y la que use las dos cosas van solas (`docs/decisiones.md`). **La cola:** la que Gabriel lanzó a las 3:25 con los tres volvió a dibujar entero el as de guía, que ya estaba hecho: en 4K, `armado.armar` borra los tramos al terminar y la corrida siguiente redibuja todo antes de mirar el sello. Gabriel la cortó y la relanzó a las 3:59 solo con el amarre (desde el tramo 15; hay 14 guardados) y la eslinga, unas 8 h con dos Blender (3 dic). Los 21 GB de cuadros sueltos del as de guía, borrados («borra lo que dijiste»). Con dos Blender la tarjeta va al 85 % y a 180 de sus 200 W. La sesión «Que un 4K ya hecho no se vuelva a dibujar» trabaja en su worktree sin tocar A:, sin la suite ni Blender; la gestora la integra cuando termine el 4K. Queda en `%TEMP%` una carpeta `nudos-armado-3bo2b42d` (1,2 GB) del corte del 2 dic: borrarla se le pregunta a Gabriel. Todas las sesiones, quietas; ninguna abre Blender ni corre la suite hasta que vuelva. Ojo con Windows Update: un reinicio corta la cola y una compilación nueva de Windows cambia la huella del atado.
+Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la vez; la suite, el 4K y la que use las dos cosas van solas (`docs/decisiones.md`). **La cola:** la que Gabriel lanzó a las 3:25 con los tres volvió a dibujar entero el as de guía, que ya estaba hecho: en 4K, `armado.armar` borra los tramos al terminar y la corrida siguiente redibuja todo antes de mirar el sello. Gabriel la cortó y la relanzó a las 3:59 solo con el amarre (desde el tramo 15; hay 14 guardados) y la eslinga, unas 8 h con dos Blender (3 dic). Los 21 GB de cuadros sueltos del as de guía, borrados («borra lo que dijiste»). Con dos Blender la tarjeta va al 85 % y a 180 de sus 200 W. La sesión «Que un 4K ya hecho no se vuelva a dibujar» entregó el arreglo en su rama, sin tocar A:; la gestora lo integra cuando termine el 4K. Queda en `%TEMP%` una carpeta `nudos-armado-3bo2b42d` (1,2 GB) del corte del 2 dic: borrarla se le pregunta a Gabriel. Todas las sesiones, quietas; ninguna abre Blender ni corre la suite hasta que vuelva. Ojo con Windows Update: un reinicio corta la cola y una compilación nueva de Windows cambia la huella del atado.
 
 | Sesión | Qué hace | Tipo | Id |
 |---|---|---|---|
@@ -103,7 +103,7 @@ Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la v
 | T21e: la repisa, el error de la eslinga y los cuerpos | Entregó la 29 y la 32 (`claude/previas-29-30-32-sobre-main`; la 29, solo en la previa) | Quieta | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
 | T8: el anillo de la cabeza de turco | Entregó la 31 y la 33 (`claude/cola-31-33-main`) y el motor en dos grupos (`claude/motor-15-16`) | Quieta | local_c2de7ba4-81be-4f9d-9e5c-13ca39d8efab |
 | El viento en el motor | Cerrado; nada pendiente | Quieta | local_2c11faa2-a1b5-4667-94e6-8d0828f0c815 |
-| Que un 4K ya hecho no se vuelva a dibujar | Que relanzar la cola no redibuje un video hecho (`armado.armar`); en su worktree, no integra | Trabajando | local_0ce6cabf-79f9-42d5-a6ed-f4d0ceb106d7 |
+| Que un 4K ya hecho no se vuelva a dibujar | Entregó el arreglo (`claude/competent-yonath-4c7908`, 7b7d2fe), sin integrar; pregunta si sella los seis videos de los pilotos solo con Edge | Quieta | local_0ce6cabf-79f9-42d5-a6ed-f4d0ceb106d7 |
 
 La gestora: la que abrió Gabriel el 29 nov, 22:30.
 
