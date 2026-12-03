@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 3 dic de 2026, 15:02. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 3 dic de 2026, 15:18. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Todo lo de antes del 4K está en `main` (adee2d5): la previa aprobada, el cierre C, los números de la eslinga, los dos cambios del audio y la portada. Sigue el 4K de los tres, de noche, que lanza Gabriel.
 
@@ -66,11 +66,11 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 | Gabriel mira los tres pilotos en 4K y sus reels | ahora | Gabriel | 0 |
 | 34. Dos Blender en el estudio, la mesa y el reel: en `main` (43f5a7c; −20 a −25 %) | hecho | «Más presencia» y gestora | 0 |
 | T19: el plan de los lugares, listo (`claude/lugares-t19`, c609ca4), en pausa por Gabriel («Paremos eso»); ninguna descarga hecha | después | Gabriel | 0 |
-| Que un 4K ya hecho no se vuelva a dibujar al relanzar la cola, y los seis videos de los pilotos, comprobados con Edge sin Blender («Sí, que lo haga», 3 dic): entregado (`claude/competent-yonath-4c7908`, de6d547; las 91 pruebas de `test_armado.py` pasan, también con la gestora); entra a `main` ya sin el 4K corriendo | sigue | Gestora | 0,5 |
+| Que un 4K ya hecho no se vuelva a dibujar, y los seis videos de los pilotos, comprobados con Edge sin Blender: en `main` con el avance (228477c) | hecho | «Que un 4K ya hecho…» y gestora | 0 |
 | La eslinga sin número ABOK | después | «ABOK» | 0,1 |
 | El motor en dos grupos, y T8 a `main` | después | T8 | 4 |
 | Las previas y la cola (29, 31, 32 y 33) | después | T21e y T8 | 1,5 |
-| El avance del render en una línea, con la hora de fin del nudo y de la cola, y en `avance.json` («Sí, así», 3 dic): entregado (`claude/funny-feynman-babcd6`, b0309e2, encima del sello; 115 pruebas de `test_armado` y `test_video` pasan, también con la gestora; las claves no cambian); entra a `main` con el sello, ya sin el 4K corriendo. Falta verlo en una terminal con un video de verdad | sigue | Gestora | 0,5 |
+| El sello del 4K y el avance en una línea, en `main` (228477c; 1974 pruebas, solas; una prueba de `test_color` necesitaba `planos` en su montaje de mentira). Falta ver el avance en una terminal con un video de verdad | hecho | Gestora | 0 |
 | Medir sin trazado, el enfoque sin temblor y 24 muestras para los otros 33 (aprobado, 3 dic): la tarjeta sola, pares a ciegas y el parpadeo | después | Por asignar | 1,5 |
 | Los otros 33 nudos (T19) | después | Todas | 160 |
 | El libro: la edición 1 (T13) | después | «Fase 6» | 9 |
@@ -95,7 +95,7 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 
 ## Las sesiones vivas
 
-Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la vez; la suite, el 4K y la que use las dos cosas van solas (`docs/decisiones.md`). **La cola:** terminada (3 dic, 12:21, sin fallas): el amarre en 187 min y la eslinga en 315, con dos Blender. La de las 3:25 había vuelto a dibujar entero el as de guía, que ya estaba hecho; Gabriel la cortó y la relanzó a las 3:59 sin él, y sus 21 GB sueltos se borraron. A las 14:00 la PC se apagó de golpe (Kernel-Power 41, sin pantalla azul ni botón; no fue Windows Update: la compilación sigue en 26300 y no entró ningún parche), con la cola ya terminada; no se perdió nada. El sello del 4K y el avance en una línea esperan en sus ramas para entrar juntos a `main`, con la suite sola. Queda en `%TEMP%` una carpeta `nudos-armado-3bo2b42d` (1,2 GB) del corte del 2 dic: borrarla se le pregunta a Gabriel. Ojo con Windows Update: un reinicio corta la cola y una compilación nueva de Windows cambia la huella del atado.
+Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la vez; la suite, el 4K y la que use las dos cosas van solas (`docs/decisiones.md`). **La cola:** terminada (3 dic, 12:21, sin fallas): el amarre en 187 min y la eslinga en 315, con dos Blender. La de las 3:25 había vuelto a dibujar entero el as de guía, que ya estaba hecho; Gabriel la cortó y la relanzó a las 3:59 sin él, y sus 21 GB sueltos se borraron. A las 14:00 la PC se apagó de golpe (Kernel-Power 41, sin pantalla azul ni botón; no fue Windows Update: la compilación sigue en 26300 y no entró ningún parche), con la cola ya terminada; no se perdió nada. El sello del 4K y el avance en una línea, en `main` (228477c, 3 dic). Queda en `%TEMP%` una carpeta `nudos-armado-3bo2b42d` (1,2 GB) del corte del 2 dic: borrarla se le pregunta a Gabriel. Ojo con Windows Update: un reinicio corta la cola y una compilación nueva de Windows cambia la huella del atado.
 
 | Sesión | Qué hace | Tipo | Id |
 |---|---|---|---|
@@ -106,8 +106,8 @@ Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la v
 | T21e: la repisa, el error de la eslinga y los cuerpos | Entregó la 29 y la 32 (`claude/previas-29-30-32-sobre-main`; la 29, solo en la previa) | Quieta | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
 | T8: el anillo de la cabeza de turco | Entregó la 31 y la 33 (`claude/cola-31-33-main`) y el motor en dos grupos (`claude/motor-15-16`) | Quieta | local_c2de7ba4-81be-4f9d-9e5c-13ca39d8efab |
 | El viento en el motor | Cerrado; nada pendiente | Quieta | local_2c11faa2-a1b5-4667-94e6-8d0828f0c815 |
-| Que un 4K ya hecho no se vuelva a dibujar | Entregó el arreglo y el sellado con Edge (`claude/competent-yonath-4c7908`, de6d547), sin integrar; la gestora integra después del 4K | Quieta | local_0ce6cabf-79f9-42d5-a6ed-f4d0ceb106d7 |
-| El avance del render, en una línea con la hora de fin | Entregó la línea fija y `avance.json` (`claude/funny-feynman-babcd6`, b0309e2), sin integrar; la gestora integra después del 4K | Quieta | local_b95350a4-1f9d-45ad-9b3f-f4527a5dce13 |
+| Que un 4K ya hecho no se vuelva a dibujar | En `main` (228477c); nada pendiente | Quieta | local_0ce6cabf-79f9-42d5-a6ed-f4d0ceb106d7 |
+| El avance del render, en una línea con la hora de fin | En `main` (228477c); falta verlo en una terminal con un video de verdad | Quieta | local_b95350a4-1f9d-45ad-9b3f-f4527a5dce13 |
 
 La gestora: la que abrió Gabriel el 29 nov, 22:30.
 
