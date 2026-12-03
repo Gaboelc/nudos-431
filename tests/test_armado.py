@@ -438,20 +438,27 @@ def test_la_practica_tambien_va_con_dos(practica, blenders, monkeypatch, tmp_pat
 
 def test_cuantos_blender(monkeypatch):
     monkeypatch.delenv("NUDOS_BLENDERS", raising=False)
-    libre = {"mb": 11000}
+    libre = {"mb": 2 * max(A.MEMORIA, A.MEMORIA_GRANDE)}
     monkeypatch.setattr(A, "_memoria_libre", lambda: libre["mb"])
     k4, previa, reel = (V.FORMATOS[f]["tam"] for f in ("horizontal", "previa", "vertical"))
-    # Dos en la previa del estudio y la mesa. En «En la práctica», siempre uno, aunque la tarjeta esté libre.
-    assert [A.cuantos_blender(p, t, 500) for p in (True, False) for t in (k4, previa, reel)] == [1, 1, 1, 1, 2, 1]
+    # Dos en el estudio y la mesa, también en 4K (mejora 34, 3 dic). En «En la práctica», siempre uno, aunque la tarjeta
+    # esté libre.
+    assert [A.cuantos_blender(p, t, 500) for p in (True, False) for t in (k4, previa, reel)] == [1, 1, 1, 2, 2, 2]
     # Con pocos cuadros, uno.
     assert A.cuantos_blender(False, previa, A.MINIMO_DOS - 1) == 1 and A.cuantos_blender(False, previa, A.MINIMO_DOS) == 2
-    # Y si no cabe en la tarjeta, también.
+    assert A.cuantos_blender(False, k4, A.MINIMO_DOS - 1) == 1 and A.cuantos_blender(False, k4, A.MINIMO_DOS) == 2
+    # Y si no caben en la tarjeta, también: cada uno pide lo suyo, según el tamaño del cuadro.
+    for tam, pide in ((previa, A.MEMORIA), (k4, A.MEMORIA_GRANDE), (reel, A.MEMORIA_GRANDE)):
+        libre["mb"] = 2 * pide
+        assert A.cuantos_blender(False, tam, 500) == 2
+        libre["mb"] -= 1
+        assert A.cuantos_blender(False, tam, 500) == 1
+    # El 4K pide más que la previa: con lo justo para dos de la previa, en 4K va uno.
+    assert A.MEMORIA_GRANDE > A.MEMORIA
     libre["mb"] = 2 * A.MEMORIA
-    assert A.cuantos_blender(False, previa, 500) == 2
-    libre["mb"] -= 1
-    assert A.cuantos_blender(False, previa, 500) == 1
+    assert A.cuantos_blender(False, previa, 500) == 2 and A.cuantos_blender(False, k4, 500) == 1
     monkeypatch.setenv("NUDOS_BLENDERS", "1")
-    libre["mb"] = 11000
+    libre["mb"] = 2 * max(A.MEMORIA, A.MEMORIA_GRANDE)
     assert A.cuantos_blender(False, previa, 500) == 1
     monkeypatch.setenv("NUDOS_BLENDERS", "3")
     assert A.cuantos_blender(False, k4, 5) == 3
@@ -1181,6 +1188,13 @@ def test_el_video_se_abre_con_vulkan(estudio, practica, blenders, monkeypatch):
     assert V.orden_blender("g.py", "l.json", "opengl")[1:3] == ["--gpu-backend", "opengl"]
     # Los videos de los pasos solos (video.dibujar) abren Blender con la misma orden.
     assert "subprocess.Popen(orden_blender(RENDER_VIDEO, lote)" in Path(V.__file__).read_text(encoding="utf-8")
+
+
+def test_dos_blender_en_4k_caben_en_la_tarjeta_en_reposo():
+    """La mejora 34, medida el 3 dic en la RTX 4070 (12 282 MB, 943 en reposo): con dos Blender, la mesa del amarre en 4K
+    usó 10 397 MB más que en reposo, y el estudio, 9 531. MEMORIA_GRANDE cubre la mesa, y con la tarjeta en reposo van dos."""
+    assert 2 * A.MEMORIA_GRANDE >= 10397 >= 9531
+    assert 2 * A.MEMORIA_GRANDE <= 12282 - 943
 
 
 def test_dos_blender_en_la_previa_solo_si_cabe_vulkan():
