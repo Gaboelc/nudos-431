@@ -1612,8 +1612,12 @@ def cola(slugs: list[str], previa: bool = False, solo: str | None = None, estima
     registro = carpeta_videos() / "cola.txt"
     registro.parent.mkdir(parents=True, exist_ok=True)
 
+    # En una terminal, el avance se reescribe en su lugar; los hechos quedan arriba (nudos/avance.py).
+    from .avance import Avance
+    av = Avance(slugs, registro.parent)
+
     def anotar(texto):
-        print(texto, flush=True)
+        av(texto)
         with registro.open("a", encoding="utf-8") as f:
             f.write(texto + "\n")
 
@@ -1630,23 +1634,30 @@ def cola(slugs: list[str], previa: bool = False, solo: str | None = None, estima
             futuros[slugs[i]] = adelante.submit(preparar, slugs[i])
 
     pedir(0)
-    for i, slug in enumerate(slugs):
-        t0 = time.time()
-        try:
-            modelo = futuros.pop(slug).result()
+    try:
+        for i, slug in enumerate(slugs):
+            t0 = time.time()
+            av.marcar("nudo", i=i)
+            try:
+                modelo = futuros.pop(slug).result()
+                pedir(i + 1)
+                inf = video(modelo, previa=previa, solo=solo, aviso=av, estimadas=estimadas)
+                hechos = ", ".join(f"{k} {v['segundos']} s" for k, v in inf.items()
+                                   if isinstance(v, dict) and "segundos" in v)
+                av.marcar("nudo_listo", ok=True)
+                anotar(f"{datetime.datetime.now():%H:%M} {slug}: listo en {(time.time() - t0) / 60:.0f} min ({hechos})")
+            except Exception as e:      # la cola sigue con el siguiente nudo
+                malos += 1
+                av.marcar("nudo_listo", ok=False)
+                anotar(f"{datetime.datetime.now():%H:%M} {slug}: FALLÓ en {(time.time() - t0) / 60:.0f} min: "
+                       + str(e).replace("\n", " | "))
             pedir(i + 1)
-            inf = video(modelo, previa=previa, solo=solo, aviso=lambda t: print(t, flush=True),
-                        estimadas=estimadas)
-            hechos = ", ".join(f"{k} {v['segundos']} s" for k, v in inf.items()
-                               if isinstance(v, dict) and "segundos" in v)
-            anotar(f"{datetime.datetime.now():%H:%M} {slug}: listo en {(time.time() - t0) / 60:.0f} min ({hechos})")
-        except Exception as e:      # la cola sigue con el siguiente nudo
-            malos += 1
-            anotar(f"{datetime.datetime.now():%H:%M} {slug}: FALLÓ en {(time.time() - t0) / 60:.0f} min: "
-                   + str(e).replace("\n", " | "))
-        pedir(i + 1)
-    adelante.shutdown()
-    anotar(f"{datetime.datetime.now():%Y-%m-%d %H:%M}: cola terminada, {malos} con fallas")
+        adelante.shutdown()
+        av.marcar("fin")
+        anotar(f"{datetime.datetime.now():%Y-%m-%d %H:%M}: cola terminada, {malos} con fallas")
+    finally:
+        if not av.terminado:
+            av.marcar("fin", cortada=True)
     return malos
 
 

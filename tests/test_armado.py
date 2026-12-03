@@ -1,8 +1,11 @@
 """Cómo se dibuja el video (nudos/armado.py): las mallas de «En la práctica» que se preparan mientras Blender dibuja.
 Sin Blender: uno de mentira que lee su lote, espera sus mallas y escribe cuadros."""
+import datetime
 import importlib.util
+import io
 import json
 import os
+import re
 import shutil
 import sys
 import threading
@@ -15,7 +18,7 @@ from unittest.mock import MagicMock
 import numpy as np
 import pytest
 
-from nudos import RAIZ, armado as A, utileria as U, video as V
+from nudos import RAIZ, armado as A, avance as AV, utileria as U, video as V
 from nudos.aspecto import AJUSTES_MOTOR, MOTOR_VIDEO
 from nudos.blender import BlenderError
 from test_utileria import _repisa
@@ -549,10 +552,10 @@ def video(tmp_path, monkeypatch):
     monkeypatch.setattr(A, "_dibujar_lo_que_falta", dibujar)
     modelo = SimpleNamespace(spec=SimpleNamespace(slug="x"))
 
-    def armar(formato="previa"):
+    def armar(formato="previa", aviso=lambda *_: None, planos=()):
         mo = SimpleNamespace(formato=formato, cuadros=[SimpleNamespace(zoom=z, quieto=None) for z in zoom], duracion=n / 30,
-                             tarjetas=[])
-        return A.armar(modelo, mo, tmp_path / "sale" / "x.mp4", [], aviso=lambda *_: None)
+                             tarjetas=[], planos=list(planos))
+        return A.armar(modelo, mo, tmp_path / "sale" / "x.mp4", [], aviso=aviso)
     return SimpleNamespace(armar=armar, pasa=pasa, rr=rr, n=n, base=tmp_path, dibujar=dibujar, zoom=zoom)
 
 
@@ -1449,3 +1452,261 @@ def test_el_audio_se_vuelve_a_pegar_aunque_la_imagen_ya_este_armada(tmp_path, mo
         A.hacer(modelo, previa=True, aviso=lambda *_: None)
     assert len(pistas) == len(pegados) == 4 and len(set(pegados)) == 2
 
+
+
+# --------------------------------------------------------------------------
+# E: el avance de la cola (nudos/avance.py)
+# --------------------------------------------------------------------------
+class Reloj:
+    """Un reloj de mentira: empieza el 3 dic de 2026 a las 6:00 y avanza cuando se le dice."""
+
+    def __init__(self):
+        self.t = datetime.datetime(2026, 12, 3, 6, 0).timestamp()
+
+    def __call__(self):
+        return self.t
+
+
+def pantalla(texto: str) -> list[str]:
+    """Lo que queda en una terminal después de escribirle `texto`: entiende subir n líneas (ESC [ n F) y borrar de ahí
+    hasta el final (ESC [ J). Lo demás se escribe tal cual."""
+    lineas, y = [""], 0
+    for trozo in re.split(r"(\x1b\[\d*F|\x1b\[J|\n)", texto):
+        if trozo == "\n":
+            y += 1
+            if y == len(lineas):
+                lineas.append("")
+        elif re.fullmatch(r"\x1b\[\d*F", trozo):
+            y = max(0, y - int(trozo[2:-1] or 1))
+        elif trozo == "\x1b[J":
+            del lineas[y + 1:]
+            lineas[y] = ""
+        else:
+            lineas[y] += trozo
+    return lineas[:-1] if lineas[-1] == "" else lineas
+
+
+@pytest.fixture
+def avance(tmp_path):
+    def hacer(slugs=("amarre-cuadrado", "eslinga-de-andamio"), terminal=True):
+        reloj, salida = Reloj(), io.StringIO()
+        return AV.Avance(list(slugs), tmp_path, salida=salida, terminal=terminal, reloj=reloj), reloj, salida
+    return hacer
+
+
+def empezar(av, formatos=("horizontal",), i=0):
+    av.marcar("nudo", i=i)
+    av.marcar("formatos", lista=list(formatos))
+    av.marcar("formato", formato=formatos[0])
+
+
+def cuadros(av, reloj, n, seg):
+    for _ in range(n):
+        reloj.t += seg
+        av.marcar("cuadro")
+
+
+def test_en_una_terminal_el_avance_se_reescribe_en_su_lugar_y_los_hechos_quedan_arriba(avance):
+    av, reloj, salida = avance()
+    empezar(av)
+    av("  amarre-cuadrado: atando el error con el motor")
+    av.marcar("dibujo", cuadros={"estudio": 100}, tramos=4, hechos=1)
+    av.marcar("seccion", nombre="amarre-cuadrado, horizontal, estudio (paso a paso)", tipo="estudio", total=100)
+    cuadros(av, reloj, 30, 20.0)
+    av.marcar("tramo", k=1)
+    cuadros(av, reloj, 30, 20.0)
+    assert pantalla(salida.getvalue()) == [
+        "  amarre-cuadrado: atando el error con el motor",
+        "  amarre-cuadrado, 4K: tramo 2 de 4 listo",
+        "[nudo 1 de 2] amarre-cuadrado · 4K · estudio (paso a paso)",
+        "  cuadros 60 de 100 (60 %) · tramo 3 de 4 · 20,0 s por cuadro",
+        # A las 6:20, faltan 40 cuadros a 20 s (6:33:20, medida); el nudo que sigue, lo mismo que este (estimada).
+        "  este nudo termina hacia las 6:35 · la cola, hacia las 7:05 (estimada)"]
+    # Al terminar la cola, el bloque se borra: quedan solo los hechos.
+    av.marcar("fin")
+    assert pantalla(salida.getvalue()) == ["  amarre-cuadrado: atando el error con el motor",
+                                           "  amarre-cuadrado, 4K: tramo 2 de 4 listo"]
+
+
+def test_en_una_terminal_no_se_redibuja_mas_de_una_vez_por_segundo(avance, monkeypatch):
+    monkeypatch.setattr(AV.shutil, "get_terminal_size", lambda: os.terminal_size((40, 20)))
+    av, reloj, salida = avance()
+    empezar(av)
+    av.marcar("dibujo", cuadros={"estudio": 1000}, tramos=4, hechos=0)
+    av.marcar("seccion", nombre="estudio", tipo="estudio", total=1000)
+    antes = salida.getvalue().count("\x1b[J")
+    cuadros(av, reloj, 1000, 0.01)       # 10 s
+    assert 8 <= salida.getvalue().count("\x1b[J") - antes <= 11
+    # Una línea más ancha que la terminal se corta: si no, daría dos y el bloque ya no se borraría entero.
+    assert all(len(l) <= 39 for l in pantalla(salida.getvalue()))
+
+
+def test_fuera_de_una_terminal_salen_pocas_lineas_y_ningun_codigo(avance):
+    av, reloj, salida = avance(terminal=False)
+    empezar(av)
+    av.marcar("dibujo", cuadros={"estudio": 600}, tramos=6, hechos=0)
+    av.marcar("seccion", nombre="amarre-cuadrado, horizontal, estudio (paso a paso)", tipo="estudio", total=600)
+    for k in range(6):
+        cuadros(av, reloj, 100, 2.0)
+        av.marcar("tramo", k=k)
+    av.marcar("seccion_lista")
+    texto = salida.getvalue()
+    assert "\x1b" not in texto and "\r" not in texto
+    lineas = texto.splitlines()
+    avances = [l for l in lineas if l.startswith("[nudo")]
+    assert 19 <= len(avances) <= 22, "una por minuto en 20 min"
+    assert [l for l in lineas if not l.startswith("[nudo")] == [
+        *(f"  amarre-cuadrado, 4K: tramo {k} de 6 listo" for k in range(1, 7)),
+        "  amarre-cuadrado, 4K, estudio (paso a paso): 600 cuadros en 20 min (2,0 s por cuadro)"]
+    assert avances[-1] == ("[nudo 1 de 2] amarre-cuadrado · 4K · estudio (paso a paso) · cuadros 600 de 600 (100 %) · "
+                           "tramo 6 de 6 · 2,0 s por cuadro · este nudo termina hacia las 6:20 · la cola, hacia las 6:40 "
+                           "(estimada)")
+
+
+def test_la_hora_de_fin_sale_de_lo_medido_y_lo_que_no_se_midio_se_dice_estimado(avance):
+    av, reloj, _ = avance(("amarre-cuadrado",))
+    empezar(av, ("horizontal", "vertical"))
+    assert av.bloque()[2] == "  todavía no hay con qué calcular cuándo termina"
+    av.marcar("dibujo", cuadros={"estudio": 100, "practica": 50}, tramos=5, hechos=0)
+    av.marcar("seccion", nombre="estudio", tipo="estudio", total=100)
+    cuadros(av, reloj, 50, 2.0)
+    # El estudio, a lo medido; «En la práctica», que no arrancó, al mismo paso (estimada); del reel no hay nada: no hay
+    # hora del nudo.
+    f = av.fines()
+    assert f["formato"] == reloj.t + 50 * 2 + 50 * 2 and f["formato_estimada"]
+    assert f["nudo"] is None and f["sin_medir"] == ["vertical"]
+    assert av.bloque()[2] == "  el 4K termina hacia las 6:05 (estimada) · el reel, todavía sin medir"
+    cuadros(av, reloj, 50, 2.0)
+    av.marcar("seccion_lista")
+    av.marcar("seccion", nombre="En la práctica", tipo="practica", total=50)
+    cuadros(av, reloj, 10, 6.0)
+    # Ya todo a lo medido: se corrige sola, y ya no es estimada.
+    f = av.fines()
+    assert f["formato"] == reloj.t + 40 * 6 and not f["formato_estimada"]
+    cuadros(av, reloj, 40, 6.0)
+    av.marcar("seccion_lista")
+    reloj.t += 700           # el video, el audio y el visor: con los 500 s de dibujo, 20 min
+    av.marcar("formato_listo")
+    av.marcar("formato", formato="vertical")
+    av.marcar("dibujo", cuadros={"estudio": 30}, tramos=1, hechos=0)
+    av.marcar("seccion", nombre="estudio", tipo="estudio", total=30)
+    cuadros(av, reloj, 30, 1.0)
+    av.marcar("seccion_lista")
+    av.marcar("formato_listo")
+    av.marcar("nudo_listo", ok=True)
+    av.marcar("fin")
+    medidas = json.loads(av.ruta.read_text(encoding="utf-8"))["medidas"]
+    assert medidas["cuadro"] == {"horizontal/estudio": [2.0], "horizontal/practica": [6.0], "vertical/estudio": [1.0]}
+    assert medidas["formato"] == {"horizontal": [20.0], "vertical": [0.5]} and medidas["nudo"] == {"horizontal+vertical": [20.5]}
+    # La corrida siguiente estima desde el principio con lo de esta, y lo dice.
+    otro, reloj, _ = avance(("amarre-cuadrado", "eslinga-de-andamio", "as-de-guia"))
+    otro.marcar("nudo", i=0)
+    otro.marcar("formatos", lista=["horizontal", "vertical"])
+    f = otro.fines()
+    assert (f["nudo"], f["cola"]) == (reloj.t + 20.5 * 60, reloj.t + 3 * 20.5 * 60) and f["nudo_estimada"] and f["cola_estimada"]
+    # Un formato que no dibujó nada (ya estaba armado) no cuenta como medida.
+    otro.marcar("formato", formato="horizontal")
+    otro.marcar("dibujo", cuadros={}, tramos=25, hechos=25)
+    reloj.t += 60
+    otro.marcar("formato_listo")
+    assert otro.medidas["formato"]["horizontal"] == [20.0]
+
+
+def test_el_archivo_tiene_lo_mismo_que_la_linea_y_nunca_queda_a_medias(avance, monkeypatch):
+    av, reloj, _ = avance()
+    empezar(av)
+    av.marcar("dibujo", cuadros={"estudio": 80, "practica": 20}, tramos=4, hechos=1)
+    av.marcar("seccion", nombre="amarre-cuadrado, horizontal, En la práctica", tipo="practica", total=20)
+    cuadros(av, reloj, 10, 3.0)
+    av("  un hecho")
+    d = json.loads(av.ruta.read_text(encoding="utf-8"))
+    assert {k: d[k] for k in ("nudo", "nudo_n", "nudos", "formato", "formato_nombre", "seccion", "cuadros", "tramos",
+                              "segundos_por_cuadro", "terminado", "ultimo_hecho")} == {
+        "nudo": "amarre-cuadrado", "nudo_n": 1, "nudos": 2, "formato": "horizontal", "formato_nombre": "4K",
+        "seccion": "En la práctica", "cuadros": {"hechos": 10, "total": 100}, "tramos": {"hechos": 1, "total": 4},
+        "segundos_por_cuadro": 3.0, "terminado": False, "ultimo_hecho": "un hecho"}
+    assert d["linea"] == av.linea() and d["actualizado"] == "2026-12-03T06:00:30"
+    assert d["fin_formato"] and d["fin_formato_estimada"] and d["fin_nudo"] == d["fin_formato"]
+    assert [p.name for p in av.ruta.parent.iterdir()] == ["avance.json"]
+    # Si alguien lo tiene abierto justo al reemplazarlo, se queda el de antes, entero, y el video sigue.
+    antes = av.ruta.read_text(encoding="utf-8")
+
+    def ocupado(*a):
+        raise PermissionError("abierto")
+    monkeypatch.setattr(AV.os, "replace", ocupado)
+    monkeypatch.setattr(AV.time, "sleep", lambda s: None)
+    av("  otro hecho")
+    assert av.ruta.read_text(encoding="utf-8") == antes and [p.name for p in av.ruta.parent.iterdir()] == ["avance.json"]
+
+
+def test_las_horas_se_dicen_como_las_diria_gabriel():
+    ahora = datetime.datetime(2026, 12, 3, 6, 0).timestamp()
+    en = lambda **k: (datetime.datetime(2026, 12, 3, 6, 0) + datetime.timedelta(**k)).timestamp()   # noqa: E731
+    assert AV.hora(en(minutes=41), ahora) == "hacia las 6:40"
+    assert AV.hora(en(hours=7, minutes=13), ahora) == "hacia las 13:10"
+    assert AV.hora(en(hours=19, minutes=12), ahora) == "mañana hacia la 1:00"
+    assert AV.hora(en(days=2, hours=3, minutes=20), ahora) == "el sábado 5 hacia las 9:30"
+    assert (AV.numero(15000), AV.decimal(2.14), AV.duracion(3900)) == ("15 000", "2,1", "1 h 5 min")
+
+
+@con_ffmpeg
+def test_el_armado_le_dice_al_avance_lo_que_falta_por_tipo_y_cada_tramo(video, avance):
+    av, reloj, salida = avance(("x",), terminal=False)
+    empezar(av, ("previa",))
+    # Los cuadros 20 a 33 son de «En la práctica»: r-010 a r-016.
+    video.armar("previa", aviso=av, planos=[SimpleNamespace(tipo="practica", desde=20, hasta=34)])
+    assert av.dibujo["total"] == {"estudio": 10, "practica": 7} and av.dibujo["tramos_hechos"] == 4
+    assert [l for l in salida.getvalue().splitlines() if "tramo" in l and "listo" in l] == [
+        f"  x, previa: tramo {k} de 4 listo" for k in range(1, 5)]
+    # Ya armado: nada que dibujar.
+    video.armar("previa", aviso=av)
+    assert av.bloque()[1] == "  nada que dibujar · tramo 4 de 4"
+
+
+def test_los_cuadros_se_cuentan_en_el_avance_y_se_dibuja_lo_mismo(estudio, blenders, avance):
+    hacer, correr = estudio
+    pend = hacer(2 * A.TANDA + 7)
+    avisos = []
+    con_print = blenders()
+    correr(pend, 2, avisos.append)
+    antes = sorted((t["salida"], json.dumps(t["camara"]), t["foco"]) for b in con_print.abiertos for t in b.trabajos)
+    for p in pend:
+        p[0].unlink()
+    av, reloj, salida = avance(("x",), terminal=False)
+    empezar(av, ("previa",))
+    con_avance = blenders()
+    correr(pend, 2, av)
+    assert sorted((t["salida"], json.dumps(t["camara"]), t["foco"]) for b in con_avance.abiertos for t in b.trabajos) == antes
+    # Con print, como antes: una línea cada AVISO_CADA cuadros. Con el avance, la sección cuenta y al final se dice.
+    assert sum("/23 cuadros (" in a for a in avisos) == 3
+    assert [l for l in salida.getvalue().splitlines() if not l.startswith("[")] == [
+        "  x, previa, prueba: 23 cuadros en 0 s (0,0 s por cuadro)"]
+
+
+def test_la_cola_anota_lo_de_siempre_y_deja_el_avance_terminado(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("NUDOS_MOTOR", "1")
+    monkeypatch.setattr(V, "carpeta_videos", lambda slug=None: tmp_path)
+    monkeypatch.setattr(V, "preparar", lambda slug: SimpleNamespace(slug=slug))
+
+    def video(modelo, previa, solo, aviso, estimadas):
+        aviso(f"  {modelo.slug}: un hecho")
+        if modelo.slug == "malo":
+            raise V.VideoError("se cayó\nBlender")
+        return {"horizontal": {"segundos": 1.0}}
+    monkeypatch.setattr(V, "video", video)
+    assert V.cola(["bueno", "malo"]) == 1
+    fuera = capsys.readouterr().out
+    assert "\x1b" not in fuera and "  bueno: un hecho" in fuera
+    anotado = (tmp_path / "cola.txt").read_text(encoding="utf-8").splitlines()
+    assert anotado[1].endswith("cola de 2 nudos: bueno malo") and "bueno: listo en 0 min (horizontal 1.0 s)" in anotado[2]
+    assert "malo: FALLÓ en 0 min: se cayó | Blender" in anotado[3] and anotado[4].endswith("cola terminada, 1 con fallas")
+    d = json.loads((tmp_path / "avance.json").read_text(encoding="utf-8"))
+    assert d["terminado"] and not d["cortada"] and d["linea"] == ""
+
+    def cortado(*a, **k):
+        raise KeyboardInterrupt
+    monkeypatch.setattr(V, "video", cortado)
+    with pytest.raises(KeyboardInterrupt):
+        V.cola(["bueno"])
+    d = json.loads((tmp_path / "avance.json").read_text(encoding="utf-8"))
+    assert d["terminado"] and d["cortada"]
