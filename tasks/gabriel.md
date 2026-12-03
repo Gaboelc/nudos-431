@@ -6,8 +6,6 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 - **Mirar el 4K del amarre y la eslinga** cuando termine: corre desde las 3:59 (3 dic), unas 8 h, con dos Blender. Mientras, Windows Update en pausa y la máquina sola.
 
-Por decidir (3 dic): si la sesión del sello sella los seis videos de los pilotos solo con Edge (unos 24 min de Edge por 4K, contra unas 4 h de Blender por nudo si se redibujan; la gestora recomienda que sí).
-
 En pausa (3 dic, «Paremos eso»): las descargas de los lugares de T19 (el plan, en `claude/lugares-t19`).
 
 Para hacer él, sin prisa:
