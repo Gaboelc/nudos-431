@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 3 dic de 2026, 15:33. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 3 dic de 2026, 15:35. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Todo lo de antes del 4K está en `main` (adee2d5): la previa aprobada, el cierre C, los números de la eslinga, los dos cambios del audio y la portada. Sigue el 4K de los tres, de noche, que lanza Gabriel.
 
@@ -70,7 +70,7 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 | La eslinga sin número ABOK: entregada (`claude/abok-eslinga`, fa9baf2; quita `abok: 1120`; 128 pruebas). El video no cambia: solo la ficha, el visor y `modelo.json`. Entra a `main` con la 29, la 32 y los decimales, en una sola suite | sigue | Gestora | 0,1 |
 | El motor en dos grupos, y T8 a `main` | después | T8 | 4 |
 | Las previas y la cola: la 29 y la 32, al día sobre `main` (T21e, pedidas el 3 dic); después la 31 y la 33 (T8), que también tocan `nudos/video.py` | ahora | T21e y T8 | 1,5 |
-| El porcentaje del avance con dos decimales (Gabriel, 3 dic) | ahora | «El avance del render…» | 0,2 |
+| El porcentaje del avance con dos decimales (Gabriel, 3 dic): entregado (`claude/avance-decimales`, bf6a865; 116 pruebas; de paso, cada hecho reescribe `avance.json` también fuera de una terminal). Entra con la eslinga y la 29 y la 32, en una sola suite | sigue | Gestora | 0,1 |
 | El sello del 4K y el avance en una línea, en `main` (228477c; 1974 pruebas, solas; una prueba de `test_color` necesitaba `planos` en su montaje de mentira). Falta ver el avance en una terminal con un video de verdad | hecho | Gestora | 0 |
 | Medir sin trazado, el enfoque sin temblor y 24 muestras para los otros 33 (aprobado, 3 dic): la tarjeta sola, pares a ciegas y el parpadeo | después | Por asignar | 1,5 |
 | Los otros 33 nudos (T19) | después | Todas | 160 |
@@ -108,7 +108,7 @@ Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la v
 | T8: el anillo de la cabeza de turco | Entregó la 31 y la 33 (`claude/cola-31-33-main`) y el motor en dos grupos (`claude/motor-15-16`) | Quieta | local_c2de7ba4-81be-4f9d-9e5c-13ca39d8efab |
 | El viento en el motor | Cerrado; nada pendiente | Quieta | local_2c11faa2-a1b5-4667-94e6-8d0828f0c815 |
 | Que un 4K ya hecho no se vuelva a dibujar | En `main` (228477c); nada pendiente | Quieta | local_0ce6cabf-79f9-42d5-a6ed-f4d0ceb106d7 |
-| El avance del render, en una línea con la hora de fin | En `main` (228477c); ahora, el porcentaje con dos decimales | Trabajando | local_b95350a4-1f9d-45ad-9b3f-f4527a5dce13 |
+| El avance del render, en una línea con la hora de fin | En `main` (228477c); entregó los dos decimales (`claude/avance-decimales`, bf6a865), sin integrar | Quieta | local_b95350a4-1f9d-45ad-9b3f-f4527a5dce13 |
 
 La gestora: la que abrió Gabriel el 29 nov, 22:30.
 
