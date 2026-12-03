@@ -367,3 +367,125 @@ Leída en fab.com el 1 dic, sin iniciar sesión: las 14 son de Quixel Megascans 
 | | **En total** | | | | **1 913** |
 
 **No encontré corteza ni tronco de eucalipto blanco** en Megascans («eucalyptus bark» no da ninguno en la primera página): lo más parecido son el haya (6) y el abedul (9). Los términos de la licencia estándar de Fab no los leí enteros: la ficha da el nombre y un enlace.
+
+## Los lugares de T19 (3 dic)
+
+Gabriel pidió adelantar «T19 si es posible» (3 dic), y lo que no depende del 4K de los pilotos son los lugares de «En la práctica» de los 33 nudos que faltan. Esto es el plan, sin Blender ni descargas. El diseño de cada lugar ya está aprobado desde el 28 nov (`tasks/t/t22c.md`, «Los lugares», y la tabla de `tasks/historial/t22a.md`): aquí va lo que existe, lo que falta, lo que se bajaría y en qué orden.
+
+### Lo que ya existe y sirve para todos
+
+- **La tierra, el tazón y lo que crece** (`nudos/escenas.py`, `nudos/pasto.py`): la foto del HDRI J&E Gray 02 en 16K sobre el suelo, el relieve, el césped brizna por brizna, las matas, las plantas, los arbustos, las hojas y las ramitas. Cada lugar nuevo necesita sus datos en `escenas.py`: desde dónde lo miran las cámaras (`MIRAN`, que salen de sus planos), si alguna se aleja más que el tazón (`ATRAS`, `CORRIDA`), dónde va el pasto fino (`FINOS`) y dónde los arbustos (`ARBUSTOS`). Más el giro del sol del lugar (T22c).
+- **Los objetos en código** (`nudos/utileria.py` y `render/blender/utileria.py`): el árbol (el eucalipto con `bark_bluegum`), el palo (el rollizo de los palos escaneados de Megascans), el poste (con la corteza de sauce), la tabla, la olla (`pot_enamel_01`) y la taza de peltre, la lona (`book_pattern`, del color que se le dé), el ojal de latón, las cuerdas de utilería (rectas o catenarias, con la trenza) y las copias quietas del nudo apretado de cada ficha.
+- **Lo que mueve el motor hoy:** la tela del toldo con el viento (`nudos/toldo.py`), los palos rígidos de la mesa y la tabla de la repisa con su carga. Lo demás de los 33 está por hacer en T21e (abajo, «Lo que mueve el motor»).
+- **Solo están programados el comedor y la cocina** (`utileria.LUGARES`). Los otros siete lugares no existen en código.
+
+### Lugar por lugar
+
+**Comedor** (7 nudos: ocho doble, pescador doble, prusik, refuerzo de cabo, simple, tensor y vuelta de escota).
+- **Se reusa:** los árboles A, B y C, la cumbrera, el toldo con sus ojales, el poste, los dos prusiks quietos con su anillo y su presilla, y el tensor en el árbol B (`tensor_en_arbol`). Las cámaras y el tazón del comedor ya están en `escenas.py`.
+- **Falta, en código:** la mesa de palos bajo el toldo (la de la cocina, más chica, con sus copias del amarre cuadrado), el cordel del farol con el ocho doble y el mosquetón (un barrido de aluminio), la cuerda gruesa de 12 mm de la esquina al árbol C con el cordel de 8 mm de la vuelta de escota, y la cuerda de algodón con su refuerzo en el ojal de en medio del borde.
+- **Falta bajar:** el farol (`Lantern_01`) y, para vestir la mesa, un termo.
+- **El motor:** el farol que se mece colgado del mosquetón (un cuerpo rígido), el prusik que se corre sin carga y se traba con ella, el anillo del pescador doble con la esquina que tira, el simple que corre por el ojal y se traba (el ojal es un toro), la unión de dos cuerdas de distinto grosor, y el tensor que tira de la cumbrera. El refuerzo de cabo no lleva carga: no necesita el motor.
+
+**Tienda** (8 nudos: ballestrinque, cabeza de turco, media llave y dos cotes, nudo de liberación rápida, pescador, presilla de alondra, rizo y tensor ajustable).
+- **Se reusa:** el árbol (uno de 20 cm, a 2 m de la tienda), las estacas y los palos (el palo, más delgado), la lona con otro color (caqui) y las copias de los nudos.
+- **Falta, en código, casi todo:** la tienda canadiense (2,2 × 1,8 m y 1,5 m de alto, con paredes de 30 cm, la cumbrera de lona y la puerta recogida), sus dos palos, los ocho vientos con su anilla (un toro de alambre de 4 mm en una cinta cosida) y su estaca, cada uno con las copias del nudo de liberación rápida y del tensor ajustable; el perímetro de 8 estacas con su cuerda y un ballestrinque en cada una; el gancho del palo de la entrada; la pañoleta (una tela quieta, con los colores que escaneó Gabriel); la mochila y la colchoneta enrollada.
+- **Falta bajar:** la linterna de 6 V (`pastic_torch_6v`, así se llama en Poly Haven).
+- **El motor:** el anfitrión nuevo de la anilla (r 0,25 d, más delgado que cualquier poste de las fichas), los vientos que tiran con las ráfagas, el pescador que une las dos partes del viento roto, la colchoneta que empuja el rizo, la linterna que cuelga de la presilla y el nudo de liberación rápida que se suelta de un tirón. **La cabeza de turco espera a T8** (el paso del anillo): su escena va al final.
+
+**Cocina** (3 nudos: amarre diagonal, ballestrinque doble y constrictor).
+- **Se reusa:** la mesa, la repisa con sus postes, las ollas y las tazas.
+- **Falta, en código:** las dos diagonales de 4,8 cm en un lado largo de la mesa, con la copia del amarre diagonal; el balde de plástico con su asa de alambre; el saco de manta (30 × 45 cm), con la textura del tejido.
+- **Falta bajar:** la manta del saco (`hessian_230`); para vestir, un bidón de agua y una tabla de picar.
+- **El motor:** las diagonales que tienden a separarse con la mesa cargada, el balde que se llena y tira a lo largo del poste, y el saco que sube tomado de la tela (Gabriel, 30 nov), con la boca cerrada por el constrictor.
+
+**Leña** (5 nudos: arnés de hombre, as de guía español, fugitivo, silla de bombero y vuelta de braza). Lugar nuevo.
+- **Se reusa:** el poste, la lona (café), un árbol con su rama a 3 m y las copias.
+- **Falta, en código:** la pila de leña partida bajo la lona, con las tres piedras en las esquinas; los troncos con corteza (uno de 10 cm, uno de 15 y el disparejo, de 12 a 7 cm), con las testas con anillos (la madera `Wood096` ya está); el atado de leña menuda.
+- **Falta bajar:** la corteza de los troncos (`bark_brown_02`, en 4K por las tomas de cerca), las piedras (`rock_moss_set_01`), el tocón (`tree_stump_01`) y el hacha (`hatchet`).
+- **El motor:** el tronco que sube colgado de las dos gazas, los dos que se arrastran por la tierra (con el roce de la tierra, que T21e todavía no decidió), el atado que sube y se suelta al aflojar, y la lona que el viento levanta hasta que el fugitivo se suelta de un tirón (otra tela del motor, como el toldo).
+
+**Asta** (4 nudos: amarre redondo, nudo aguja, ocho y vuelta de cornamusa). Lugar nuevo.
+- **Se reusa:** los palos, las estacas y las copias (los dos amarres redondos y los tensores ajustables de sus tres vientos).
+- **Falta, en código:** el asta de dos palos de 3 m traslapados (5,4 m), la roldana en su caja con el cáncamo, la cornamusa y el destorcedor de sus fichas, la driza, y la bandera de Costa Rica, la civil (Gabriel, 28 nov), con la onda del viento.
+- **Falta bajar:** nada.
+- **El motor:** la driza que corre por la roldana hasta que el ocho se traba, el destorcedor que gira con la bandera, los palos del asta que el viento mueve sin correrse, y la vuelta de cornamusa que aguanta y después se suelta.
+
+**Árboles** (3 nudos: margarita, mariposa alpina y puño de mono). Lugar nuevo.
+- **Se reusa:** los árboles, la taza y las copias.
+- **Falta, en código:** la copa de hojas en tarjetas (solo aquí: en los otros lugares el tronco sale del cuadro), la rama de 10 cm a 3,5 m, el tendedero, la ropa con sus prensas (camisa, toalla, medias y pañoleta: telas quietas con la onda del viento) y la bolsa de tela con su gancho.
+- **Falta bajar:** nada más que el farol del comedor (`Lantern_01`), que se cuelga también aquí.
+- **El motor:** la cuerda del tendedero que baja con varias cargas a la vez y se mueve con el viento, la margarita que se aprieta al tensarlo, y **el puño de mono que vuela por encima de la rama, la escena más difícil para el motor** (T22a ya prevé la salida: si no sale, el puño va de tirador en una cuerda de campana).
+
+**Fogón** (1 nudo: amarre trípode). Lugar nuevo.
+- **Se reusa:** los palos, la olla y las copias.
+- **Falta, en código:** el trípode de tres palos de 1,8 m, la cadena con el gancho, la leña cruzada, las brasas y las llamas (tarjetas con un ruido que cambia con el tiempo), y los tres troncos para sentarse.
+- **Falta bajar:** el fogón de piedras (`stone_fire_pit`) y las piedras (`rock_moss_set_01`, la de la leña).
+- **El motor:** la olla que se llena y abre las patas, que el amarre sostiene.
+
+**Arroyo** (1 nudo: eslinga de barril). Lugar nuevo.
+- **Se reusa:** los palos y el balde de la cocina.
+- **Falta, en código:** el cauce (1,5 m de ancho y 40 cm de hondo), el agua que corre (una superficie con una onda que avanza, transparente y con reflejos), las orillas, y el puente de dos palos con su piso atado y su baranda. El cauce baja del suelo hacia adentro, como pide `escenas.py`, y el motor no entra en él: el balde está en la orilla.
+- **Falta bajar:** el lecho del arroyo (`river_small_rocks`) y las piedras (`rock_moss_set_01`).
+- **El motor:** el balde lleno que sube parado desde la orilla hasta el puente.
+
+**Almacén** (1 nudo: adujado). Lugar nuevo.
+- **Se reusa:** los postes, los palos, la lona (un toldo chico, quieto) y las copias del adujado, de colores.
+- **Falta, en código:** el perchero (una viga de 6 cm entre dos postes, a 1,8 m) con sus cinco ganchos.
+- **Falta bajar:** las cajas (`wooden_crate_02`).
+- **El motor:** la cuerda adujada que cae del gancho y se desenrolla en la tierra sin enredarse.
+
+### Lo que se bajaría
+
+Todo es de Poly Haven, CC0: se puede usar en el video, en el sitio y en el visor sin pedir nada a nadie. Las medidas son las del 2K, con todos sus mapas, salvo la corteza, en 4K. Están en el catálogo y los tamaños son los de su API pública (`api.polyhaven.com/files/<nombre>`), mirados el 3 dic; no se bajó nada. Cada una se le pide a Gabriel de a una, y queda en `config/recursos.yaml` con su huella, como las de los pilotos.
+
+| # | Qué | Nombre en Poly Haven | Para qué lugar | MB |
+|---|---|---|---|---|
+| 1 | El farol | `Lantern_01` | comedor y árboles | 3,0 |
+| 2 | La linterna de 6 V | `pastic_torch_6v` | tienda | 5,4 |
+| 3 | La manta del saco | `hessian_230` (textura) | cocina | 20,2 |
+| 4 | La corteza de los troncos, en 4K | `bark_brown_02` (textura) | leña (y los troncos del fogón) | 36,5 |
+| 5 | Las piedras | `rock_moss_set_01` | leña, fogón y arroyo | 3,3 |
+| 6 | El tocón | `tree_stump_01` | leña | 11,4 |
+| 7 | El hacha | `hatchet` | leña | 7,0 |
+| 8 | El fogón de piedras | `stone_fire_pit` | fogón | 9,6 |
+| 9 | El lecho del arroyo | `river_small_rocks` (textura) | arroyo | 18,2 |
+| 10 | Las cajas | `wooden_crate_02` | almacén | 8,2 |
+| | **Lo necesario** | | | **122,8** |
+| 11 | Un termo | `modified_thermos` (o `plastic_thermos`, 5,4) | comedor, para vestir | 7,1 |
+| 12 | Un bidón de agua | `plastic_jerrycan` | cocina, para vestir | 9,2 |
+| 13 | Una tabla de picar | `wooden_cutting_board` | cocina, para vestir | 8,1 |
+| 14 | Un banquito plegable | `folding_wooden_stool` | fogón o comedor, para vestir | 8,1 |
+| | **Con lo de vestir** | | | **155,3** |
+
+- **Las texturas pesan menos de lo que dice la tabla:** la tabla cuenta seis mapas (el color, el relieve, la aspereza, el ARM, la altura y la oclusión), y se usan cuatro.
+- **Megascans: nada.** Lo que no está en Poly Haven va en código: la tienda, la mochila, la colchoneta, la bandera, la ropa, el agua y la leña partida. Si la pila de leña en código no convence al verla, Megascans tiene leña escaneada. Iría con sus reglas: nada al repositorio, al sitio ni al visor. Se buscaría entonces.
+- **Ya no hace falta** el `eucalyptus_bark` del diseño viejo: los árboles llevan `bark_bluegum`, ya bajada.
+
+### Lo que mueve el motor, en resumen
+
+Casi todas las escenas son el nudo apretado de la ficha puesto con un giro y sus puntas llevadas a sus anclas (T21e). Piden algo nuevo:
+- **Un anfitrión nuevo:** la anilla de la tienda (r 0,25 d), para el nudo de liberación rápida.
+- **Telas:** la lona de la leña (el fugitivo), además del toldo que ya existe. Lo demás que se mueve con el viento (la bandera, la ropa, la tienda de lejos, el fuego, el agua) va con una onda en el tiempo, sin física.
+- **Cuerdas con carga que cambia:** los vientos de la tienda con las ráfagas, el tendedero con varias cargas, el balde y la olla que se llenan, la driza que corre.
+- **Los que se sueltan** (el fugitivo, el de liberación rápida, la vuelta de braza y la cornamusa), **la aduja que cae** y **el puño de mono que vuela:** el último es el más difícil.
+- **El roce de la tierra,** para los troncos que se arrastran: T21e todavía no lo decidió (hoy es el de la madera).
+
+### El orden
+
+| # | Lugar | Nudos | Por qué en este lugar de la fila | Utilería y escena (sesión) | Lo que baja |
+|---|---|---|---|---|---|
+| 1 | Comedor | 7 | Casi todo existe: es lo más barato por nudo, y prueba que las escenas de un lugar comparten su utilería | medio día | 1 |
+| 2 | Cocina | 3 | Lo mismo: la mesa y la repisa ya están, faltan tres objetos | medio día | 3 |
+| 3 | Tienda | 8 | La que más nudos tiene y la que más falta. Conviene que T21e empiece la anilla mientras se arman el comedor y la cocina | dos días y medio | 2 |
+| 4 | Leña | 5 | Cinco nudos; la lona del fugitivo es la otra tela del motor | dos días | 4 a 7 |
+| 5 | Asta | 4 | Todo en código, sin descargas | un día y medio | — |
+| 6 | Árboles | 3 | La copa es nueva, y el puño de mono es lo más difícil: va cuando lo demás ya está | un día y medio | 1 (el del comedor) |
+| 7 | Fogón | 1 | Un solo nudo, con el modelo del fogón; las llamas son nuevas | un día | 5 y 8 |
+| 8 | Almacén | 1 | Un solo nudo, y casi todo se reusa | medio día | 10 |
+| 9 | Arroyo | 1 | Un solo nudo con lo más nuevo para él: el cauce, el agua y el puente | dos días | 5 y 9 |
+
+- **En total:** unos 12 días de sesión para la utilería y las escenas de los nueve lugares, sin el motor. Por lugar es lo que estimó T22c (de S a M), más el día de las escenas más reales de cada lugar nuevo. La tarjeta solo hace falta para la página de prueba de cada lugar: unos minutos por lugar, con un Blender (los cuadros clave del 30 nov: de 1,2 a 2 s por cuadro en 1080 con 32 muestras, más 10 a 25 s de armar el lugar).
+- **El motor de cada escena** (T21e) va aparte y es lo que más cuesta: no lo estimo aquí.
+- **En paralelo:** T22c dijo que los lugares pueden ir en paralelo, uno por worktree. Hoy chocarían: todos tocan `nudos/utileria.py`, `render/blender/utileria.py` y `nudos/escenas.py`. Si se quiere en paralelo, conviene antes pasar cada lugar a su propio archivo (`nudos/lugares/<lugar>.py`), con lo que comparten en los de hoy; es un cambio de unas horas, sin cambiar ninguna huella del motor, y las pruebas de la utilería lo comprueban.
+- **Alternativa:** la tienda primero, porque es la que más nudos tiene. Recomiendo el comedor y la cocina antes: en un día dejan diez nudos con su lugar, y dan tiempo para que el motor empiece la anilla.
