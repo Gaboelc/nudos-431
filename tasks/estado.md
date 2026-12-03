@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 3 dic de 2026, 4:46. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 3 dic de 2026, 6:10. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Todo lo de antes del 4K está en `main` (adee2d5): la previa aprobada, el cierre C, los números de la eslinga, los dos cambios del audio y la portada. Sigue el 4K de los tres, de noche, que lanza Gabriel.
 
@@ -69,6 +69,7 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 | La eslinga sin número ABOK | después | «ABOK» | 0,1 |
 | El motor en dos grupos, y T8 a `main` | después | T8 | 4 |
 | Las previas y la cola (29, 31, 32 y 33) | después | T21e y T8 | 1,5 |
+| El avance del render en una línea, con la hora de fin del nudo y de la cola, y en un archivo («Sí, así», 3 dic): en su worktree, encima de la rama del sello; entra a `main` con ella después del 4K | ahora | «El avance del render…» | 1 |
 | Medir sin trazado, el enfoque sin temblor y 24 muestras para los otros 33 (aprobado, 3 dic): la tarjeta sola, pares a ciegas y el parpadeo | después | Por asignar | 1,5 |
 | Los otros 33 nudos (T19) | después | Todas | 160 |
 | El libro: la edición 1 (T13) | después | «Fase 6» | 9 |
@@ -105,6 +106,7 @@ Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la v
 | T8: el anillo de la cabeza de turco | Entregó la 31 y la 33 (`claude/cola-31-33-main`) y el motor en dos grupos (`claude/motor-15-16`) | Quieta | local_c2de7ba4-81be-4f9d-9e5c-13ca39d8efab |
 | El viento en el motor | Cerrado; nada pendiente | Quieta | local_2c11faa2-a1b5-4667-94e6-8d0828f0c815 |
 | Que un 4K ya hecho no se vuelva a dibujar | Entregó el arreglo y el sellado con Edge (`claude/competent-yonath-4c7908`, de6d547), sin integrar; la gestora integra después del 4K | Quieta | local_0ce6cabf-79f9-42d5-a6ed-f4d0ceb106d7 |
+| El avance del render, en una línea con la hora de fin | Programa la línea fija y el archivo de avance, encima de la rama del sello; no toca A: ni integra | Trabajando | local_b95350a4-1f9d-45ad-9b3f-f4527a5dce13 |
 
 La gestora: la que abrió Gabriel el 29 nov, 22:30.
 
