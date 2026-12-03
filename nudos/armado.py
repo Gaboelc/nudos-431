@@ -41,6 +41,7 @@ from PIL import Image, ImageEnhance, ImageFilter
 # Los procesos de las mallas y de la composición arrancan con un hilo de OpenBLAS, como los de
 # construir: si no, cada uno compromete 1,5 GB al importar numpy, y con otras sesiones
 # corriendo la previa del as de guía se quedó sin memoria a la mitad (28 nov).
+from . import avance as AV
 from .procesos import _Contexto
 
 TRAMO = 10.0             # s: cada tramo se compone y se codifica aparte
@@ -281,16 +282,20 @@ class _Blender:
 class _Grupo:
     """Los Blender que dibujan los cuadros de un tramo del video, y los procesos que les preparan las mallas."""
 
-    def __init__(self, aviso, nombre: str, total: int):
+    def __init__(self, aviso, nombre: str, total: int, tipo: str = "estudio"):
         self.aviso, self.nombre, self.total = aviso, nombre, total
         self.errores, self.abiertos, self.listos, self.t0 = [], [], 0, time.time()
         self.candado = threading.Lock()
+        AV.marcar(aviso, "seccion", nombre=nombre, tipo=tipo, total=total)
 
     def contar(self) -> None:
         from .video import AVISO_CADA
         with self.candado:
             self.listos += 1
             n, seg = self.listos, (time.time() - self.t0) / self.listos
+        # Con el avance de la cola (nudos/avance.py), el bloque que se reescribe; con otro aviso, una línea cada tanto.
+        if AV.marcar(self.aviso, "cuadro"):
+            return
         if n % AVISO_CADA == 0 or n == self.total:
             falta = seg * (self.total - n)
             self.aviso(f"  {self.nombre}: {n}/{self.total} cuadros ({100 * n / self.total:.0f} %), {seg:.1f} s cada uno, "
@@ -351,6 +356,7 @@ class _Grupo:
                 raise VideoError(f"{self.nombre}: no se pudo preparar o guardar un cuadro: {self.errores[0]}") from self.errores[0]
             caidos = [(b, p) for (b, _), p in zip(pares, partes) if not b.termino]
             if not caidos:
+                AV.marcar(self.aviso, "seccion_lista")
                 return
             b = caidos[0][0]
             falta = [x for c, p in caidos for x in p[c.listos:]]
@@ -567,7 +573,7 @@ def _dibujar_practica(modelo, mo, rr, falta, aviso=print) -> None:
                     f.add_done_callback(grupo.al_terminar(
                         lambda hechos, t=t, i=i: _dar_tanda(t, hechos, carpeta / f"{i:05d}.json")))
             return _Blender(U.RENDER_UTILERIA, lote, [r for r, _ in parte], soltar, GPU_PRACTICA), dar
-        _Grupo(aviso, f"{slug}, {mo.formato}, En la práctica", len(pend)).dibujar(
+        _Grupo(aviso, f"{slug}, {mo.formato}, En la práctica", len(pend), "practica").dibujar(
             pend, abrir, cuantos_blender(True, F["tam"], len(pend)))
     shutil.rmtree(trabajo, ignore_errors=True)
 
@@ -761,6 +767,7 @@ def armar(modelo, mo, salida: Path, mallas, aviso=print) -> dict:
     entrada = _huella([r.name for r in rr], [round(c.zoom, 6) for c in mo.cuadros], largo, ARMADO, color.huella(), radio,
                       SATURA_VIDRIO, list(tam), fps, h_tarj, _codificar(mo.formato), COLOR)
     if salida.exists() and hecho.get("entrada") == entrada:
+        AV.marcar(aviso, "dibujo", cuadros={}, tramos=len(tramos), hechos=len(tramos))
         aviso(f"  {salida.name}: ya está armado con lo mismo que entra; no se dibuja nada")
         if mo.formato not in GUARDA:
             shutil.rmtree(carpeta, ignore_errors=True)     # lo que dejó una corrida cortada, como al terminar
@@ -813,6 +820,7 @@ def armar(modelo, mo, salida: Path, mallas, aviso=print) -> dict:
         nombrar_tramos()
     if viejo and hecho["imagen"] == sello():
         # No es a ciegas: es la comprobación de `codificar`, hecha antes de Blender y no después (Gabriel, 3 dic).
+        AV.marcar(aviso, "dibujo", cuadros={}, tramos=len(tramos), hechos=len(tramos))
         aviso(f"  {salida.name}: ya está armado, con la imagen de su sello; se le agrega lo que entra, sin abrir Blender")
         ruta_sello.write_text(json.dumps({**hecho, "entrada": entrada}), encoding="utf-8")
         if mo.formato not in GUARDA:
@@ -827,6 +835,9 @@ def armar(modelo, mo, salida: Path, mallas, aviso=print) -> dict:
             usados_por.setdefault(rr[i], set()).add(k)
     # 3. Lo que falta dibujar: solo lo de los tramos que faltan.
     falta_render = {r for r in usados_por if not (r.exists() and r.stat().st_size > 0)}
+    de_practica = {rr[i] for p in mo.planos if p.tipo == "practica" for i in range(p.desde, p.hasta)} & falta_render
+    AV.marcar(aviso, "dibujo", cuadros={"estudio": len(falta_render) - len(de_practica), "practica": len(de_practica)},
+              tramos=len(tramos), hechos=len(tramos) - len(faltan))
     aviso(f"  {slug}, {mo.formato}: {n} cuadros en {len(tramos)} tramos, faltan {len(faltan)} tramos y "
           f"{len(falta_render)} cuadros por dibujar")
     # 4. El hilo que arma los tramos en cuanto tienen sus cuadros, y 5, el que codifica el video con los que ya están.
@@ -865,6 +876,7 @@ def armar(modelo, mo, salida: Path, mallas, aviso=print) -> dict:
                 if not archivos[k].exists():
                     _codificar_tramo([args_de(i) for i in range(a, b)], tam, fps, archivos[k], max(1, _procesos() // 2))
                 estado["hecho"] += 1
+                AV.marcar(aviso, "tramo", k=k)
                 # Los cuadros que ya no usa ningún tramo que falte, fuera (en 4K pesan 33 MB cada uno).
                 if mo.formato not in GUARDA:
                     for r in necesarios:
@@ -1088,6 +1100,9 @@ def hacer(modelo, previa: bool = False, solo: str | None = None, aviso=print, es
     os.environ["NUDOS_MOTOR"] = "1"
     if modelo.fallas:
         raise VideoError(f"{slug}: el nudo tiene fallas con el motor:\n  " + "\n  ".join(modelo.fallas))
+    formatos = [("previa", False), ("previa-vertical", True)] if previa else [
+        (f, f == "vertical") for f in ("horizontal", "vertical") if solo in (None, f)]
+    AV.marcar(aviso, "formatos", lista=[f for f, _ in formatos])
     t0 = time.time()
     tramos, _ = atar(modelo)
     fallas = [f for t in tramos for f in t.fallas]
@@ -1106,13 +1121,12 @@ def hacer(modelo, previa: bool = False, solo: str | None = None, aviso=print, es
         voces_video, voces_reel = MO.voces_estimadas(partes), MO.voces_estimadas(reel)
     else:
         voces_video, voces_reel = MO.voces(partes, aviso), MO.voces(reel, aviso)
-    formatos = [("previa", False), ("previa-vertical", True)] if previa else [
-        (f, f == "vertical") for f in ("horizontal", "vertical") if solo in (None, f)]
     dest = carpeta_videos(slug)
     dest.mkdir(parents=True, exist_ok=True)
     mallas = mallas_anfitrion(modelo)
     for formato, vertical in formatos:
         t1 = time.time()
+        AV.marcar(aviso, "formato", formato=formato)
         mo = (MO.montar_reel(modelo, tramos, formato, voces_reel, errores=err, practica=pr) if vertical
               else MO.montar(modelo, tramos, formato, voces_video, partes, errores=err, practica=pr))
         salida = dest / NOMBRES[formato].format(slug=slug)
@@ -1142,6 +1156,7 @@ def hacer(modelo, previa: bool = False, solo: str | None = None, aviso=print, es
             al_repositorio(slug, v, mb)
         informe[formato] = inf
         aviso(f"  {salida}: {inf['segundos']} s, {inf['mb']} MB, en {inf['minutos']} min")
+        AV.marcar(aviso, "formato_listo")
     return informe
 
 
