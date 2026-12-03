@@ -16,10 +16,11 @@ Buscado y medido en parte por la gestora (1 dic). Lo de antes está en `tasks/t/
 ## Qué falta
 
 1. Después del 4K: el motor en dos grupos (T8), la 29 y la 32, y la 31 y la 33. (La 20 y la 21: Gabriel no vio diferencia a ciegas y no se aplican.)
+2. Después del 4K, con la tarjeta sola: medir sin trazado, el enfoque sin temblor y, ya sin temblor, 24 muestras, encima de la 28 y la 34, con pares a ciegas y el parpadeo, para los otros 33 («Sí, después del 4K», 3 dic). Los guiones de la 28 están en `D:\nudos\velocidad\eevee\`.
 
 ## Qué espera a Gabriel
 
-Después del 4K: si se miden sin trazado y el enfoque sin temblor para los otros 33 (ver «Con dos Blender, en el 4K de verdad»). Lo demás está decidido en «Estado».
+Nada por ahora: la medida de los tres ajustes, aprobada («Sí, después del 4K», 3 dic). Lo demás está decidido en «Estado».
 
 ## Archivos y órdenes
 
