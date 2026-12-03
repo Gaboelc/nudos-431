@@ -1519,7 +1519,7 @@ def test_en_una_terminal_el_avance_se_reescribe_en_su_lugar_y_los_hechos_quedan_
         "  amarre-cuadrado: atando el error con el motor",
         "  amarre-cuadrado, 4K: tramo 2 de 4 listo",
         "[nudo 1 de 2] amarre-cuadrado · 4K · estudio (paso a paso)",
-        "  cuadros 60 de 100 (60 %) · tramo 3 de 4 · 20,0 s por cuadro",
+        "  cuadros 60 de 100 (60,00 %) · tramo 3 de 4 · 20,0 s por cuadro",
         # A las 6:20, faltan 40 cuadros a 20 s (6:33:20, medida); el nudo que sigue, lo mismo que este (estimada).
         "  este nudo termina hacia las 6:35 · la cola, hacia las 7:05 (estimada)"]
     # Al terminar la cola, el bloque se borra: quedan solo los hechos.
@@ -1558,7 +1558,7 @@ def test_fuera_de_una_terminal_salen_pocas_lineas_y_ningun_codigo(avance):
     assert [l for l in lineas if not l.startswith("[nudo")] == [
         *(f"  amarre-cuadrado, 4K: tramo {k} de 6 listo" for k in range(1, 7)),
         "  amarre-cuadrado, 4K, estudio (paso a paso): 600 cuadros en 20 min (2,0 s por cuadro)"]
-    assert avances[-1] == ("[nudo 1 de 2] amarre-cuadrado · 4K · estudio (paso a paso) · cuadros 600 de 600 (100 %) · "
+    assert avances[-1] == ("[nudo 1 de 2] amarre-cuadrado · 4K · estudio (paso a paso) · cuadros 600 de 600 (100,00 %) · "
                            "tramo 6 de 6 · 2,0 s por cuadro · este nudo termina hacia las 6:20 · la cola, hacia las 6:40 "
                            "(estimada)")
 
@@ -1623,7 +1623,7 @@ def test_el_archivo_tiene_lo_mismo_que_la_linea_y_nunca_queda_a_medias(avance, m
     assert {k: d[k] for k in ("nudo", "nudo_n", "nudos", "formato", "formato_nombre", "seccion", "cuadros", "tramos",
                               "segundos_por_cuadro", "terminado", "ultimo_hecho")} == {
         "nudo": "amarre-cuadrado", "nudo_n": 1, "nudos": 2, "formato": "horizontal", "formato_nombre": "4K",
-        "seccion": "En la práctica", "cuadros": {"hechos": 10, "total": 100}, "tramos": {"hechos": 1, "total": 4},
+        "seccion": "En la práctica", "cuadros": {"hechos": 10, "total": 100, "porcentaje": 10.0}, "tramos": {"hechos": 1, "total": 4},
         "segundos_por_cuadro": 3.0, "terminado": False, "ultimo_hecho": "un hecho"}
     assert d["linea"] == av.linea() and d["actualizado"] == "2026-12-03T06:00:30"
     assert d["fin_formato"] and d["fin_formato_estimada"] and d["fin_nudo"] == d["fin_formato"]
@@ -1647,6 +1647,23 @@ def test_las_horas_se_dicen_como_las_diria_gabriel():
     assert AV.hora(en(hours=19, minutes=12), ahora) == "mañana hacia la 1:00"
     assert AV.hora(en(days=2, hours=3, minutes=20), ahora) == "el sábado 5 hacia las 9:30"
     assert (AV.numero(15000), AV.decimal(2.14), AV.duracion(3900)) == ("15 000", "2,1", "1 h 5 min")
+
+
+def test_el_porcentaje_va_con_dos_decimales_en_la_linea_y_en_el_archivo(avance):
+    """Gabriel, 3 dic: «con 2 decimales está bien». Hacia abajo: a un cuadro del final no dice 100,00."""
+    av, reloj, salida = avance(terminal=False)
+    empezar(av)
+    av.marcar("dibujo", cuadros={"estudio": 15000}, tramos=25, hechos=16)
+    av.marcar("seccion", nombre="En la práctica", tipo="practica", total=15000)
+    cuadros(av, reloj, 9840, 0.01)
+    av("  un hecho")                      # el archivo se reescribe con cada hecho
+    assert "cuadros 9 840 de 15 000 (65,60 %)" in av.bloque()[1] and "(65,60 %)" in av.linea()
+    assert json.loads(av.ruta.read_text(encoding="utf-8"))["cuadros"]["porcentaje"] == 65.6
+    cuadros(av, reloj, 5159, 0.0)
+    assert "(99,99 %)" in av.bloque()[1]
+    cuadros(av, reloj, 1, 0.0)
+    assert "(100,00 %)" in av.bloque()[1] and av.datos()["cuadros"]["porcentaje"] == 100.0
+    assert (AV.porcentaje(1, 3), AV.porcentaje(2, 3), AV.porcentaje(0, 0)) == (33.33, 66.66, 100.0)
 
 
 @con_ffmpeg
