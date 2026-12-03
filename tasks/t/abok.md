@@ -103,8 +103,17 @@ Solo la línea `abok:` de ocho (520), pescador-doble (1415), cabeza-de-turco (13
 | nudo-aguja | 302 (Gabriel lo eligió aunque el dibujo del libro no es igual; ver la sección 5) | aplicado |
 | vuelta-de-cornamusa | sin número | sin línea `abok:`, no hay nada que hacer |
 | nudo-de-liberacion-rapida | sin número | sin línea `abok:`, no hay nada que hacer |
-| eslinga-de-andamio | sin número | **pendiente, después del 4K** |
+| eslinga-de-andamio | sin número | aplicado (3 dic, rama `claude/abok-eslinga`) |
 
-### Último paso, después del 4K (un commit aparte, cuando la gestora lo diga)
+### La eslinga, después del 4K (3 dic)
 
-Quitar la línea `abok: 1120` de `specs/eslinga-de-andamio.yaml` (línea 9; no tiene comentario encima que quitar). Es un piloto y va al 4K: cambiar la especificación cambia `spec.huella`, y su modelo guardado se reconstruiría una vez (el atado y el video no cambian; sección 6). Sin la línea, la ficha y el visor omiten la fila «ABOK». Después: las mismas pruebas (spec, ficha y sitio), `codigo_atar` con `NUDOS_MOTOR=1` en 5b988b600b8b2c9c, y regenerar su ficha, sitio y `modelo.json`.
+Se quitó la línea `abok: 1120` de `specs/eslinga-de-andamio.yaml`; es lo único que cambia en la especificación.
+
+**El video no cambia (tarjetas, voz, subtítulos ni música): no hay que redibujar nada.** Comprobado con el `main` del 4K (8595118):
+
+- De los campos de la especificación solo cambia `abok`. El único código que lo lee es `ficha.py`, `exportar.py` (el visor), `construir.py` (`modelo.json`) y `guion.py` (la hoja del guion); ni `montaje.py` ni `tarjetas.py` ni `armado.py` lo tocan.
+- `guion.partes` y `guion.reel` dan la misma voz; la única diferencia es el dato `abok` de la tarjeta de la apertura en la hoja del guion, que no va a los cuadros.
+- Ningún `.srt`, `.txt` ni `.json` del video hecho menciona el número.
+- No se rearmó el montaje ni se construyó el modelo: esto sale del código y del guion, no de una corrida del video.
+
+**Lo que sí cuesta:** `cache.clave` del modelo cambia, así que la siguiente orden que lo necesite (también una de video) lo construye otra vez, una vez. La huella del atado en ese `main` es dd2f087ef728eee3 (la de `tasks/estado.md`), y el cambio no la toca. Falta regenerar su ficha, su sitio y su `modelo.json`.
