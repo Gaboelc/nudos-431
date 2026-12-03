@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 3 dic de 2026, 15:18. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 3 dic de 2026, 15:23. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Todo lo de antes del 4K está en `main` (adee2d5): la previa aprobada, el cierre C, los números de la eslinga, los dos cambios del audio y la portada. Sigue el 4K de los tres, de noche, que lanza Gabriel.
 
@@ -28,20 +28,20 @@ Es una estimación de la gestora por el trabajo que pide cada parte, no una medi
 |---|---|---|---|---|
 | El as de guía de principio a fin, los pilotos, el paso de IA y la operación | 1 a 3 | 14 | 100 | Cerradas |
 | Los 36 nudos modelados, con el filtro 1 y en el sitio | 4 | 16 | 100 | 36 de 36 |
-| El anillo de la cabeza de turco (T8) | 4 | 2 | 95 | El filtro 1, aprobado; su entrada, ensayada; falta entrar a `main` y al sitio, después de los pilotos en 4K |
+| El anillo de la cabeza de turco (T8) | 4 | 2 | 95 | El filtro 1, aprobado; su entrada, ensayada; falta entrar a `main` y al sitio; los pilotos ya están aprobados (3 dic) |
 | Las fichas en Blender, el motor, el aspecto, el sonido y el visor | 5 | 14 | 100 | T14 a T18, T20, T23 y T24 |
 | El motor al atar, con el largo fijo | 5 | 6 | 100 | T21a a T21d |
 | Los tres pilotos: errores, fallas, «En la práctica», viento, lugares y color | 5 | 10 | 100 | En `main`, con las piezas, la voz y las escenas nuevas, aprobadas |
 | La previa y el 4K de los tres pilotos | 5 | 3 | 85 | Las previas, aprobadas; las escenas y las correcciones, en `main`; faltan la previa con todo lo nuevo y el 4K |
 | Los lugares y los planos de los otros 33 | 5 | 8 | 15 | Los 33 textos, aprobados |
-| Los 36 videos (T19) | 5 | 9 | 0 | Espera a los pilotos en 4K |
+| Los 36 videos (T19) | 5 | 9 | 0 | Los pilotos, aprobados (3 dic); espera lo de después de los pilotos |
 | El material inicial del libro (T11) | 6 | 4 | 0 | Espera a la fase 5 |
 | Los anexos de la Wak y de la Tropa (T12) | 6 | 5 | 0 | Espera a la fase 5 |
 | La edición 1 y la imprenta (T13) | 6 | 9 | 0 | Espera a la fase 5 |
 
 ## El próximo punto de control
 
-**Los tres pilotos en 4K y en vertical (T22b).** Dibujados: el as de guía el 2 dic; el amarre y la eslinga el 3 dic, de 3:59 a 12:21, sin fallas. Falta que Gabriel los mire.
+**Lo de después de los pilotos.** Los tres pilotos en 4K, aprobados por Gabriel («Ya los ví, está bien», 3 dic). Antes de la cola de los otros 33 faltan: la eslinga sin número ABOK; las previas y la cola (29, 31, 32 y 33), puestas al día sobre el sello y el avance; T8 y el motor en dos grupos; y la medida de los tres ajustes, con la tarjeta sola. El orden se le pregunta a Gabriel.
 
 ## El flujo
 
@@ -63,7 +63,7 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 | Las mejoras 20 y 21, a ciegas: Gabriel no vio diferencia en ninguno de los diez pares; no se aplican | hecho | Gabriel | 0 |
 | Los once números ABOK, en `main` (290caa5; 1911 pruebas, solas) | hecho | Gestora | 0 |
 | Los tres pilotos en 4K, con su reel y su copia del visor: listos (el amarre a las 7:06 y la eslinga a las 12:21 del 3 dic, sin fallas; los nueve archivos, con su duración) | hecho | Gabriel, sola | 0 |
-| Gabriel mira los tres pilotos en 4K y sus reels | ahora | Gabriel | 0 |
+| Gabriel mira los tres pilotos en 4K y sus reels: «Ya los ví, está bien» (3 dic) | hecho | Gabriel | 0 |
 | 34. Dos Blender en el estudio, la mesa y el reel: en `main` (43f5a7c; −20 a −25 %) | hecho | «Más presencia» y gestora | 0 |
 | T19: el plan de los lugares, listo (`claude/lugares-t19`, c609ca4), en pausa por Gabriel («Paremos eso»); ninguna descarga hecha | después | Gabriel | 0 |
 | Que un 4K ya hecho no se vuelva a dibujar, y los seis videos de los pilotos, comprobados con Edge sin Blender: en `main` con el avance (228477c) | hecho | «Que un 4K ya hecho…» y gestora | 0 |
@@ -89,7 +89,7 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 | El color del video, el ambiente, el pasto, la tabla y el suelo | `tasks/t/librerias.md`, `tasks/t/campamento.md` | En `main`. Quedan las mejoras 20 y 21 a ciegas, y la 13 | La prueba a ciegas de la 20 y la 21 |
 | La cabeza de turco: el anillo (T8) | `tasks/t/t8.md` | Su entrada, ensayada en `claude/t8-sobre-main`; el sello del primer grupo, ensayado en una copia | Entra a `main` después de los pilotos en 4K, en dos grupos («Sí, dos grupos», 1 dic) |
 | El viento en el motor | `tasks/t/viento.md` | Cerrado. En `main`, con su sonido y el firme en una sola curva (la A). La comparación, hecha: ninguna librería vale la pena («Sí, como está», 1 dic) | Nada |
-| Los 36 a la vez | `tasks/t/t19.md` | — | Espera a los pilotos en 4K |
+| Los 36 a la vez | `tasks/t/t19.md` | — | Los pilotos, aprobados (3 dic); espera lo de después de los pilotos |
 | El libro | `tasks/t/fase-6.md` | T11 y T12, en `main` (4c7564b), aprobados; la portada D2, en Blender; la página 79, aprobada por la dirigencia de la Tropa (2 dic) | T13 espera a T19 y a D8 (la imprenta) |
 | Las referencias ABOK | `tasks/t/abok.md` | En `main` (290caa5): los once cambios; la eslinga, sin número, después del 4K | El 4K |
 
