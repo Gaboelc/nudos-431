@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 3 dic de 2026, 15:31. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 3 dic de 2026, 15:33. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Todo lo de antes del 4K está en `main` (adee2d5): la previa aprobada, el cierre C, los números de la eslinga, los dos cambios del audio y la portada. Sigue el 4K de los tres, de noche, que lanza Gabriel.
 
@@ -67,7 +67,7 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 | 34. Dos Blender en el estudio, la mesa y el reel: en `main` (43f5a7c; −20 a −25 %) | hecho | «Más presencia» y gestora | 0 |
 | T19: el plan de los lugares, listo (`claude/lugares-t19`, c609ca4), en pausa por Gabriel («Paremos eso»); ninguna descarga hecha | después | Gabriel | 0 |
 | Que un 4K ya hecho no se vuelva a dibujar, y los seis videos de los pilotos, comprobados con Edge sin Blender: en `main` con el avance (228477c) | hecho | «Que un 4K ya hecho…» y gestora | 0 |
-| La eslinga sin número ABOK (pedida el 3 dic; dice si toca el video de la eslinga) | ahora | «ABOK» | 0,1 |
+| La eslinga sin número ABOK: entregada (`claude/abok-eslinga`, fa9baf2; quita `abok: 1120`; 128 pruebas). El video no cambia: solo la ficha, el visor y `modelo.json`. Entra a `main` con la 29, la 32 y los decimales, en una sola suite | sigue | Gestora | 0,1 |
 | El motor en dos grupos, y T8 a `main` | después | T8 | 4 |
 | Las previas y la cola: la 29 y la 32, al día sobre `main` (T21e, pedidas el 3 dic); después la 31 y la 33 (T8), que también tocan `nudos/video.py` | ahora | T21e y T8 | 1,5 |
 | El porcentaje del avance con dos decimales (Gabriel, 3 dic) | ahora | «El avance del render…» | 0,2 |
@@ -103,7 +103,7 @@ Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la v
 | «En la práctica» con más presencia | Entregó la 34 (dos Blender en el estudio, la mesa y el reel), en `main` (43f5a7c) | Quieta | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
 | Fase 6: librerías del libro, y después T11 y T12 | T11, T12, la cursiva y la portada final, en `main` | Quieta | local_f2dbb069-2a1f-48ec-abef-f467b58bafaa |
 | Pruebas de librerías | Entregó el plan de los lugares de T19 (`claude/lugares-t19`, c609ca4), en pausa («Paremos eso») | Quieta | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
-| Los números ABOK | La eslinga sin número, pedida el 3 dic; los once cambios, en `main` (290caa5) | Trabajando | local_ec0620e3-cd93-442a-b5b5-0ba953bdece8 |
+| Los números ABOK | Entregó la eslinga sin número (`claude/abok-eslinga`, fa9baf2), sin integrar | Quieta | local_ec0620e3-cd93-442a-b5b5-0ba953bdece8 |
 | T21e: la repisa, el error de la eslinga y los cuerpos | Pone al día la 29 y la 32 sobre `main`, en una rama nueva (pedido el 3 dic) | Trabajando | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
 | T8: el anillo de la cabeza de turco | Entregó la 31 y la 33 (`claude/cola-31-33-main`) y el motor en dos grupos (`claude/motor-15-16`) | Quieta | local_c2de7ba4-81be-4f9d-9e5c-13ca39d8efab |
 | El viento en el motor | Cerrado; nada pendiente | Quieta | local_2c11faa2-a1b5-4667-94e6-8d0828f0c815 |
