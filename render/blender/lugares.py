@@ -31,7 +31,7 @@ from nudos.utileria import _base, _tubo  # noqa: E402
 HESSIAN = "texturas/hessian_230/hessian_230_{}_2k.jpg"
 HESSIAN_LADO = 33.6           # d: lo que mide un cuadro de la foto de la manta (27 cm)
 TEJIDO_LADO = 37.5            # d: lo que mide un cuadro de la foto del tejido de la lona, `book_pattern` (30 cm)
-PISO = (84, 82, 66)           # el piso cosido de la tienda, de lona engomada más oscura
+PISO = (92, 84, 60)           # el piso cosido de la tienda, de lona engomada más oscura
 CINTA = (96, 88, 64)          # las cintas de las anillas
 CORDON = (196, 186, 156)      # las amarras de las hojas de la puerta
 

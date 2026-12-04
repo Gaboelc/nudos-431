@@ -117,9 +117,8 @@ def preparado(tmp_path, monkeypatch):
 
     def copia(nombre, X, h, carpeta, estilo, M, remates=True):
         copias[nombre] = SimpleNamespace(X=np.asarray(X, float), M=np.asarray(M, float), remates=remates)
-        matrices = M if isinstance(M, list) else [M]
         return {"nombre": nombre, "tipo": "copias", "malla": "", "estilo": estilo,
-                "matrices": [np.asarray(m).tolist() for m in matrices]}
+                "matrices": np.asarray(M, float).reshape(-1, 4, 4).tolist()}
 
     monkeypatch.setattr(U, "apretado", _apretado)
     monkeypatch.setattr(U, "aspecto_de", lambda l: {})
@@ -638,6 +637,16 @@ def test_el_giro_nunca_es_un_espejo():
         assert np.allclose(L.giro_que_lleva(A, A @ R0.T), R0, atol=1e-9)
         # Aunque lo que se pide sea un espejo, sale un giro.
         assert np.linalg.det(L.giro_que_lleva(A, -A)) == pytest.approx(1.0)
+
+
+def test_una_copia_lleva_una_matriz_o_varias(tmp_path, monkeypatch):
+    from nudos import blender as B
+    monkeypatch.setattr(B, "guardar_trenza", lambda m, ruta: None)
+    X, h = _ocho_doble()
+    M = np.eye(4)
+    for dada, cuantas in ((M, 1), (M.tolist(), 1), ([M, 2 * M], 2), (np.stack([M, M, M]), 3)):
+        o = L._copia("c", X, h, tmp_path, "real", dada)
+        assert np.asarray(o["matrices"]).shape == (cuantas, 4, 4)
 
 
 def test_el_nucleo_y_el_recorte_de_una_copia():
