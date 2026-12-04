@@ -132,6 +132,10 @@ def main(argv=None) -> int:
     pu.add_argument("--aplicacion", metavar="CARPETA",
                     help="con los cuadros del motor de la aplicación de un nudo (la carpeta de prueba-falla, "
                          "build/falla/<slug>): sus cuadros clave en su lugar, en build/utileria/<slug>/")
+    pl = ordenes.add_parser("prueba-lugares", help="la página de prueba de los lugares de T19 (los de los pilotos con "
+                                                   "lo de las escenas de los demás nudos), en build/lugares/prueba.pdf")
+    pl.add_argument("lugares", nargs="*", help="los lugares (por omisión, el comedor y la cocina)")
+    pl.add_argument("--rapido", action="store_true", help="8 muestras y 640 × 360, para probar")
     vd = ordenes.add_parser("video", help="el video completo de cada nudo (T22b): el horizontal en 4K con "
                                           "sus capítulos, voz, música y tarjetas, su copia del visor, el reel "
                                           "vertical, los subtítulos y los capítulos para YouTube, con el motor")
@@ -225,6 +229,8 @@ def main(argv=None) -> int:
             return _prueba_falla(args.slugs, not args.sin_video, args.solo_video)
         if args.orden == "prueba-utileria":
             return _prueba_utileria(args.lugares, args.rapido, args.aplicacion)
+        if args.orden == "prueba-lugares":
+            return _prueba_lugares(args.lugares, args.rapido)
         if args.orden == "video":
             if args.prueba:
                 return _video_prueba(args.slugs)
@@ -555,6 +561,21 @@ def _prueba_utileria(lugares, rapido: bool = False, aplicacion: str | None = Non
         print(e, file=sys.stderr)
         return 1
     print(f"Página de prueba de la utilería en {ruta.relative_to(RAIZ)}")
+    return 0
+
+
+def _prueba_lugares(lugares, rapido: bool = False) -> int:
+    """La página de prueba de los lugares de T19, en build/lugares/prueba.pdf."""
+    from .lugares import CLAVES, prueba
+    from .recursos import RecursoError
+    from .utileria import UtileriaError
+    sys.stdout.reconfigure(line_buffering=True)
+    try:
+        ruta = prueba(tuple(lugares) or CLAVES, rapido=rapido)
+    except (ImpresionError, RecursoError, UtileriaError) as e:
+        print(e, file=sys.stderr)
+        return 1
+    print(f"Página de prueba de los lugares en {ruta.relative_to(RAIZ)}")
     return 0
 
 
