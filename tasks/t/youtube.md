@@ -17,7 +17,7 @@ Que cada video largo y cada short de los 36 nudos salga a YouTube con lo que má
 - Gabriel aprobó la prueba A/B del as de guía (3 dic): «Sí, esas tres» (los tres títulos y las miniaturas A, B y C de «El as de guía»).
 - Gabriel decidió el inglés (3 dic): «Sí, probar primero». Él oye la vista previa del doblaje automático del as de guía; si no le sirve, van el título, la descripción y los subtítulos en inglés, ya preparados en `D:/nudos/youtube/as-de-guia/` (`ingles.md` y `as-de-guia.en.srt`: texto propio, con el glosario fijo para los 36).
 - **Recordatorio, a las 3 o 4 semanas de subido el as de guía (hacia el 24 al 31 dic):** mirar en Analytics las vistas y el tiempo de reproducción por idioma de audio y por país, y con eso decidir si se hace (a), la pista en inglés con su voz, para los 36.
-- Gabriel decidió el cierre del reel (3 dic): «No, como está». El reel no cambia; al largo lo lleva el «video relacionado».
+- El cierre del reel: el 3 dic, «No, como está»; el 4 dic lo cambió: «a partir de ahora, hagamos que los reels terminen incitando a ir al video principal como decian las recomendaciones». La frase de la gestora («El paso a paso completo, con cómo revisar que quedó bien, está en el video largo.») no la aceptó: «Otra fase, indicale que investigue que frase podría obtener más vistas en el vídeo». Investigado abajo («La frase del cierre del reel»): tres candidatas y una recomendación, mandadas a la gestora. Va solo en los reels de los 33 que faltan; lo programa «Más presencia» cuando Gabriel elija.
 - Gabriel pidió estudiar la promoción pagada («Sí, que lo estudie», 3 dic): estudiada abajo («La promoción pagada»), solo estudio, sin crear ni pagar nada. Recomendación mandada a la gestora.
 - Lo que sigue: aplicar la guía corta a cada nudo que se suba, el recordatorio de arriba y, si Gabriel lo aprueba, la primera promoción de prueba.
 
@@ -111,12 +111,57 @@ Gabriel abrió «Promocionar» con el as de guía y el short: crecimiento del p�
 
 
 
+## La frase del cierre del reel (4 dic)
+
+**Lo que se pide:** que el reel termine llevando al video largo, con la frase que más vistas le dé. El reel sale también en Instagram (sin video relacionado), dura de 45 a 60 s y hoy cierra con «Ya sabes hacer el <nudo>.» y la tarjeta con el nombre y la dirección del visor.
+
+### Lo que tiene fuente con números
+
+- **No hay ningún dato público de cuánto convierte el video relacionado** ni de qué frase convierte más. YouTube no publica cifras; los blogs dan desde 0,05 % hasta un «5 % sano», sin método ([Subscribr](https://subscribr.ai/youtube-strategy/drive-traffic-shorts-to-long-videos), [Fluxnote](https://fluxnote.io/guides/call-to-action-youtube-shorts)). Nadie puede prometer una frase ganadora con datos de Shorts.
+- **Dónde va el llamado en un video de menos de un minuto:** Wistia analizó más de 36 000 llamados en los videos que aloja (2024): en los de menos de un minuto convierten más **en el primer cuarto**, y el promedio es de un 16 %. En su estudio anterior (481 514 llamados), a mitad del video, 16,95 %; al final, 10,98 % ([Wistia](https://wistia.com/learn/marketing/using-video-ctas), [Wistia](https://wistia.com/learn/marketing/how-compelling-copy-can-transform-a-cta)). Son videos de empresas con un botón que pausa el video, no Shorts; pero dice algo cierto: al final queda menos gente para oír el llamado.
+- **Lo negativo atrae clics:** en 12 448 pruebas al azar de titulares de Upworthy (2013 a 2015, 205 millones de impresiones), cada palabra negativa subió los clics un 2,3 % ([Robertson et al., Nature Human Behaviour, 2023](https://www.nature.com/articles/s41562-023-01538-4)). Es de titulares de noticias, no de Shorts.
+
+### Lo oficial, sin números
+
+- La guía de YouTube del video relacionado ([blog, 14 jul 2026](https://blog.youtube/creator-and-artist-stories/youtube-related-videos-traffic-guide/)): (1) el llamado, **dicho y en pantalla, en los últimos 5 s**; (2) que el short señale el enlace (abajo) o muestre la miniatura del largo; (3) «no hacen clic porque el enlace existe, sino porque esperan un valor inmediato»: hay que prometer algo concreto; (4) **que el largo cumpla esa promesa en sus primeros 5 a 10 s**; (5) que el short tenga sentido solo; (6) hay gente que solo ve Shorts y nunca va a ir. Su ejemplo de frase: «el desglose paso a paso completo, en el enlace de aquí».
+
+### Lo que se observó (sin números que lo prueben)
+
+- **Los 36 largos abren con la misma promesa:** «Te lo enseño en N pasos, y al final, cómo revisar que quedó bien» (los amarres: «la prueba para saber si aguanta»). Un llamado que prometa la revisión se cumple en los primeros 12 s del largo, como pide YouTube. Y **el reel no muestra la revisión**: es lo único del largo que el short no da.
+- Los shorts de nudos con millones de vistas en español (NONO RANCH: 7,9 M y 5,3 M) duran de 9 a 30 s, sin voz y sin llamado: son otra cosa que nuestro reel de 45 a 60 s con voz, y no sirven de modelo para el cierre.
+- En los shorts de tutoriales en español, el que manda al largo lo llama **«video completo»** («Video completo 👆», «Comenta por el vídeo COMPLETO»). «Video largo» es palabra de quien hace videos, no de quien los ve.
+- No se pudieron leer los subtítulos de otros shorts (YouTube no los da sin sesión), así que no hay transcripciones de ejemplos.
+
+### Lo que es teoría u opinión
+
+- **La brecha de curiosidad** (Loewenstein, 1994): la curiosidad nace de un hueco entre lo que uno sabe y lo que quiere saber. Una pregunta que el short abre y el largo cierra la aprovecha. «Ya sabes hacer el <nudo>» hace lo contrario: le dice al que mira que ya no le falta nada, justo antes de pedirle que vaya a ver más. Y viendo un reel a doble velocidad, casi nadie aprende a atarlo. Es teoría, sin datos de Shorts.
+- Que el llamado sea corto para que no se vayan antes de que termine: opinión común, sin datos.
+- Que «suscríbete» o «dale like» sumen: no se encontró nada que lo respalde para este fin; quedan fuera.
+
+### Tres frases candidatas
+
+Cada una **reemplaza «Ya sabes hacer el <nudo>.» en el reel** (el largo la conserva) y dice «video completo», que sirve en YouTube y en Instagram. En pantalla va el texto encima de la tarjeta del cierre, con una flecha hacia abajo a la izquierda: en YouTube queda sobre el enlace del video relacionado, y en Instagram sobre el texto del reel, donde va «Video completo en YouTube». Empieza donde hoy empieza el cierre, después del uso de «En la práctica», y dura lo que la voz más 1,5 s (unos 6 s: los «últimos 5 s» de YouTube). Las duraciones son las del estimador de la voz (`guion.estimar`).
+
+| | Lo que se dice | En pantalla | Dura | Fuente |
+|---|---|---|---|---|
+| **1. La revisión** (recomendada) | «¿Cómo sabes si te quedó bien? Te lo enseño en el video completo.» En los amarres: «¿Cómo sabes si aguanta? La prueba está en el video completo.» | **¿QUEDÓ BIEN?** / Video completo ↓ (amarres: **¿AGUANTA?**) | 4,6 s | Guía de YouTube (valor concreto, cumplido en los primeros 5 a 10 s del largo); el reel no muestra la revisión; brecha de curiosidad (teoría). |
+| 2. Paso por paso | «Si lo viste muy rápido, en el video completo va paso por paso.» | **PASO POR PASO** / Video completo ↓ | 4,5 s | El ejemplo de la guía de YouTube («paso a paso completo»): del truco rápido al tutorial a fondo. Es honesta (el reel va a doble velocidad), pero solo promete más lento: es menos concreta. |
+| 3. El error | «Y lo que pasa cuando queda mal está en el video completo.» | **SI QUEDA MAL** / Video completo ↓ | 4,1 s | Lo negativo atrae clics (Upworthy, 12 448 pruebas, +2,3 % por palabra negativa, en titulares). Pero el reel ya nombra el error, y el largo no lo promete al empezar: llega en el 1:43, no en los primeros 10 s. |
+
+**Recomendación: la 1.** Es la única que promete algo que el reel no da y que el largo cumple en su primera oración, como pide YouTube. Abre una pregunta en vez de cerrarla, sirve en las dos plataformas y va con la miniatura C de la prueba A/B («¿QUEDÓ BIEN?»): si esa gana, el short y el largo dicen lo mismo. Suena a Gabriel: una pregunta llana y una instrucción, sin «así», sin comparaciones, sin «suscríbete» y sin «link en la bio».
+
+**Lo que cabe:** reemplazar el cierre suma unos 1,8 s. De los 33 reels que faltan, el más largo estimado queda en 58,3 s (la eslinga de barril) y ninguno pasa de 60. Para «Más presencia»: con el cierre más largo, `lleva_por_que` puede dejar sin «por-que» a los reels más cortos (el simple, el ocho); hay que revisarlo al programarlo.
+
+**Cómo se mide:** los tres pilotos quedan con el cierre de hoy y los 33 llevan el nuevo. Comparar, en cada largo, qué parte de sus vistas le llega desde su short (Analytics del largo › Fuentes de tráfico), con el mismo tiempo de publicado. No es una prueba a ciegas, pero es lo que se puede medir. Si más adelante se quiere probar el llamado más temprano (Wistia: el primer cuarto en videos cortos), se prueba en unos pocos reels y se compara igual.
+
+## Guía corta para los otros 35
+
 1. **Antes de subir:** el largo primero; el short después, con su video relacionado. Funciones avanzadas activas y la revisión manual del doblaje marcada (una vez por canal).
 2. **Título:** «<Nudo>: cómo hacer el nudo paso a paso» (unos 60 caracteres como máximo; el nombre al principio; nada de «rescate», «escalada» ni sostener personas; sin «4K»).
 3. **Prueba A/B (Título y miniatura), tres promesas distintas:** (1) el nombre y «paso a paso»; (2) para qué sirve, con el nudo trabajando en su escena de «En la práctica» (lo que hace: «no se corre», «aguanta», «se suelta de un tirón»); (3) mal contra bien con el error con imagen, «¿QUEDÓ BIEN?». Cuadros del propio 4K con ffmpeg, la plantilla de `D:/nudos/youtube/as-de-guia/miniatura*.html`, la paleta «huetares», 3840 × 2160 con Edge sin ventana. No cambiar el título ni la miniatura mientras dura la prueba (hasta 2 semanas).
 4. **Descripción:** la primera oración dice qué hace el nudo y qué trae el video (pasos, cómo revisar, el error); los otros nombres del nudo; los capítulos de `<slug>-youtube.txt`; el enlace al visor; «El que sigue» con su enlace; la línea de seguridad si la ficha tiene sección de seguridad; el grupo; `#nudos #campismo #scouts`.
 5. **Etiquetas:** el nombre con y sin tilde, sus otros nombres en español, el nombre en inglés, «nudos», «nudos para campismo», «nudos scout», «nudos paso a paso». Si el nudo es náutico, «nudos marineros».
 6. **Campos fijos:** público: «No, no es para niños» (Gabriel, 3 dic); uso de IA: No; idioma: Español (Latinoamérica); categoría: Instructivos y estilo; subtítulos: `<slug>.srt`; playlists: «Nudos paso a paso · Grupo 431» y la de su familia; pantalla final: el siguiente nudo, la playlist y suscribirse, a la derecha (el logo y el enlace van a la izquierda); una tarjeta en «Lo que sigue» al siguiente nudo.
-7. **Short:** «Cómo hacer el <nudo> en N pasos»; el reel va como está, sin llamado dicho (Gabriel, 3 dic), y al largo lo lleva el «video relacionado»; dos líneas de descripción que mandan a ese video; el cuadro del cierre como miniatura; sin prueba A/B (no existe en Shorts).
+7. **Short:** «Cómo hacer el <nudo> en N pasos»; el reel termina llevando al video completo (Gabriel, 4 dic; la frase, la que elija de «La frase del cierre del reel»; los tres pilotos quedan como están), y en YouTube al largo lo lleva el «video relacionado»; en Instagram, el texto del reel dice «Video completo en YouTube»; dos líneas de descripción que mandan a ese video; el cuadro del cierre como miniatura; sin prueba A/B (no existe en Shorts).
 8. **Inglés:** por ahora, «probar primero» (Gabriel, 3 dic). En cada nudo, oír la vista previa del doblaje automático; si no sirve, cargar el título, la descripción y los subtítulos en inglés, escritos por la sesión con el glosario de `D:/nudos/youtube/as-de-guia/ingles.md` (`<slug>.en.srt`, con los mismos tiempos que `<slug>.srt`). Hacia el 24 al 31 dic, con las vistas por idioma y por país, se decide si se hace la pista con su voz.
 9. **Medir:** a las dos semanas, el resultado de la prueba A/B (Analytics › Alcance) y, en el short, cuántos van al video relacionado. Anotar aquí qué promesa gana: si una gana siempre, en los siguientes se prueba otra cosa contra ella.
