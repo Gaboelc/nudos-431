@@ -322,9 +322,8 @@ def _copia(nombre: str, X, h: float, carpeta: Path, estilo: str, M, remates: boo
     m = malla_trenza(X, tramos=tramos, sub=4, lados=72, mosaico=ESTILOS[estilo].mosaico)
     ruta = carpeta / f"{nombre}.npz"
     guardar_trenza(m, ruta)
-    matrices = M if isinstance(M, list) else [M]
     return {"nombre": nombre, "tipo": "copias", "malla": str(ruta), "estilo": estilo,
-            "matrices": [np.asarray(m_, float).tolist() for m_ in matrices]}
+            "matrices": np.asarray(M, float).reshape(-1, 4, 4).tolist()}
 
 
 def _ojal(datos: dict, k: int) -> tuple[np.ndarray, np.ndarray]:
@@ -479,8 +478,8 @@ def _poner_presilla(nombre: str, slug: str, p: dict, l: Lugar, datos: dict, carp
     W = cordon_bajo_la_barra(l.objeto(p["linterna"]).datos)
     mejor = None
     for V in (W, W[::-1]):
-        baja = _tramo(Y[-1], _hacia(Y, -4, -1), V[0], _hacia(V, 0, 3), 0.0, 80)
-        sube = _tramo(V[-1], _hacia(V, -4, -1), Y[0], _hacia(Y, 0, 3), 0.0, 80)
+        baja = _tramo(Y[-1], _hacia(Y, -4, -1), V[0], _hacia(V, 0, 3), 0.0, 80, mano=3.0)
+        sube = _tramo(V[-1], _hacia(V, -4, -1), Y[0], _hacia(Y, 0, 3), 0.0, 80, mano=3.0)
         aparte = float(np.linalg.norm(baja[16:-16, None] - sube[None, 16:-16], axis=-1).min())
         if mejor is None or aparte > mejor[0]:
             mejor = (aparte, _unir(Y, baja, V, sube))
@@ -678,6 +677,8 @@ PERIMETRO = 2.5 * U.M         # el perímetro, a 2,5 m de la tienda
 PERIMETRO_ALTO = 40 * U.CM    # su cuerda, a 40 cm
 ESTACA_PERIMETRO = (62.5, 25.0)   # sus estacas: 50 cm afuera
 PERIMETRO_COMBA = 6.0         # lo que cuelga su cuerda entre dos estacas
+PERIMETRO_ENTRA = 5.0         # del centro de cada ballestrinque a donde se recortan sus puntas: el firme de la ficha
+                              # va a lo largo del poste, y en la estaca quedaría parado
 VIENTO_ROTO = "viento-alero-2"    # el viento que se rompió y está unido con el pescador: el del medio del costado −y
 PRESILLA_ALTO = 1.1 * U.M     # la presilla de alondra de la linterna, en el palo de la entrada, a 1,1 m (T22c)
 CORDON_CAE = 22.0             # de la presilla a la barra del asa de la linterna (18 cm)
@@ -832,9 +833,17 @@ def _linea(a, b, n: int = 40) -> np.ndarray:
     return np.linspace(np.asarray(a, float), np.asarray(b, float), n)
 
 
-def _tramo(p0, t0, p3, t3, comba: float = 0.0, n: int = 120) -> np.ndarray:
-    """De p0 a p3 como `utileria._bezier`, y además con una comba hacia abajo en el medio."""
-    P = U._bezier(p0, t0, p3, t3, n)
+def _tramo(p0, t0, p3, t3, comba: float = 0.0, n: int = 120, mano: float | None = None) -> np.ndarray:
+    """De p0 a p3 como `utileria._bezier`, y además con una comba hacia abajo en el medio. Con `mano`, las asas de la
+    curva miden a lo más eso (d): la cuerda dobla enseguida y sigue derecha, como una tensa."""
+    if mano is None:
+        P = U._bezier(p0, t0, p3, t3, n)
+    else:
+        p0, p3 = np.asarray(p0, float), np.asarray(p3, float)
+        m = min(float(np.linalg.norm(p3 - p0)) / 3, mano)
+        p1, p2 = p0 + m * np.asarray(t0, float), p3 - m * np.asarray(t3, float)
+        s = np.linspace(0, 1, n)[:, None]
+        P = (1 - s) ** 3 * p0 + 3 * (1 - s) ** 2 * s * p1 + 3 * (1 - s) * s ** 2 * p2 + s ** 3 * p3
     s = np.linspace(0, 1, n)
     P[:, 2] -= 4 * comba * s * (1 - s)
     return P
@@ -1009,12 +1018,13 @@ def _poner_vientos(nombre: str, slug: str, p: dict, l: Lugar, datos: dict, carpe
 
 def _poner_perimetro(nombre: str, slug: str, p: dict, l: Lugar, datos: dict, carpeta: Path, aviso) -> None:
     """La cuerda del perímetro a PERIMETRO_ALTO, con la copia del ballestrinque apretado de la ficha en cada estaca: el
-    poste de la ficha es la estaca, y la copia gira alrededor de ella para que sus dos puntas vayan hacia las estacas
-    de al lado. Entre dos copias, la cuerda cuelga un poco."""
+    poste de la ficha es la estaca, y la copia, sin lo que sobra de sus puntas, gira alrededor de ella para que sus dos
+    puntas vayan hacia las estacas de al lado. Entre dos copias, la cuerda dobla enseguida y cuelga un poco."""
     from .anfitrion import Poste
     from .spec import cargar
     X, h = U.apretado(slug, aviso=aviso)
     zc = Poste(cargar(slug).anfitrion).zc
+    X = recortar(X, nucleo(X), PERIMETRO_ENTRA)
     sale = [U._unitario(X[0] - X[min(6, len(X) - 1)]), U._unitario(X[-1] - X[max(len(X) - 7, 0)])]
     ang = [math.atan2(s[2], s[1]) for s in sale]
     pies = [np.asarray(l.objeto(n).datos["pie"], float) for n in p["estacas"]]
@@ -1039,7 +1049,7 @@ def _poner_perimetro(nombre: str, slug: str, p: dict, l: Lugar, datos: dict, car
     datos["objetos"].append(_copia(f"{nombre}-nudos", X, h, carpeta, PERIMETRO_ESTILO, matrices, remates=False))
     for k in range(n):
         (p0, t0), (p3, t3) = puntas[k]["despues"], puntas[(k + 1) % n]["antes"]
-        P = _tramo(p0, t0, p3, -t3, PERIMETRO_COMBA, 400)
+        P = _tramo(p0, t0, p3, -t3, PERIMETRO_COMBA, 400, mano=4.0)
         datos["cuerdas"].append(U.malla_cuerda(f"{nombre}-{k + 1}", P, carpeta, 1.0, PERIMETRO_ESTILO,
                                                h=min(h, U.H_CUERDA), remates=0, lados=32, sub=2))
 
