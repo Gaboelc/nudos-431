@@ -1,15 +1,15 @@
-"""Los objetos nuevos de los lugares de T19 en Blender 5.2 (nudos/lugares.py): el farol, el mosquetón, el balde, su asa
-y el saco. El lugar lo arma render/blender/utileria.py, que aquí se importa como módulo: se le agregan estos tipos a
-`CONSTRUYE` y se usa su `main`, que dibuja las tomas de la página de prueba (`python -m nudos prueba-lugares`):
+"""Los objetos nuevos de los lugares de T19 en Blender 5.2 (nudos/lugares.py): el farol, el mosquetón, el balde, su asa,
+el saco y los modelos que visten el lugar (el termo, el bidón, la tabla de picar). El lugar lo arma
+render/blender/utileria.py, que aquí se importa como módulo: se le agregan estos tipos a `CONSTRUYE` y se usa su
+`main`, que dibuja las tomas de la página de prueba (`python -m nudos prueba-lugares`):
 
     blender --background --factory-startup --python render/blender/lugares.py -- --lote <lote.json>
 
 Va aparte porque render/blender/utileria.py está en la huella de «En la práctica» de los pilotos (nudos/lugares.py
 dice por qué). Todo va en d (1 d = 8 mm), con la tierra en z = 0.
 
-El farol es una forma provisional, hecha en código: el pie y la tapa pintados, el vidrio, la reja y el asa. Cuando se
-baje el modelo `Lantern_01`, entra en su lugar. La tela del saco es, por ahora, el tejido de la lona (`book_pattern`)
-del color de la manta, hasta que se baje `hessian_230`.
+El farol, el termo, el bidón y la tabla de picar son modelos de Poly Haven, a su tamaño, con sus materiales; la tela
+del saco es la foto de la manta `hessian_230`. Todos son CC0 y están en config/recursos.yaml (Gabriel, 3 dic).
 """
 from __future__ import annotations
 
@@ -23,23 +23,13 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import utileria as U  # noqa: E402  (render/blender/utileria.py: el lugar, los materiales y las mallas)
 from nudos.utileria import _tubo  # noqa: E402
 
-MANTA = (184, 162, 122)       # el color de la manta cruda
+HESSIAN = "texturas/hessian_230/hessian_230_{}_2k.jpg"
+HESSIAN_LADO = 33.6           # d: lo que mide un cuadro de la foto de la manta (27 cm)
 
 
 # --------------------------------------------------------------------------
 # Materiales
 # --------------------------------------------------------------------------
-def material_pintura(nombre, rgb, rugos=0.42):
-    """Lata pintada, con la pintura apenas despareja."""
-    m, nn, bsdf = U.principled(nombre)
-    tc, _ = U.coords(nn, "Object")
-    f = U.ruido_n(nn, tc.outputs["Object"], 0.35, 4.0, 0.6)
-    nn.l.new(U.brillo(nn, U.lin(rgb), nn.math("ADD", 0.86, nn.math("MULTIPLY", f, 0.28))), bsdf.inputs["Base Color"])
-    bsdf.inputs["Roughness"].default_value = rugos
-    bsdf.inputs["Metallic"].default_value = 0.25
-    return m
-
-
 def material_metal(nombre, rgb, rugos):
     """Metal sin pintar (el aluminio del mosquetón, el acero de las asas), con el brillo un poco disparejo."""
     m, nn, bsdf = U.principled(nombre)
@@ -48,18 +38,6 @@ def material_metal(nombre, rgb, rugos):
     bsdf.inputs["Base Color"].default_value = U.c4(U.lin(rgb))
     bsdf.inputs["Metallic"].default_value = 1.0
     nn.l.new(nn.math("ADD", rugos - 0.06, nn.math("MULTIPLY", f, 0.12)), bsdf.inputs["Roughness"])
-    return m
-
-
-def material_vidrio(nombre):
-    """El vidrio del farol: casi transparente y con reflejos."""
-    m, nn, bsdf = U.principled(nombre)
-    bsdf.inputs["Base Color"].default_value = (0.92, 0.93, 0.9, 1.0)
-    bsdf.inputs["Roughness"].default_value = 0.05
-    bsdf.inputs["IOR"].default_value = 1.5
-    bsdf.inputs["Alpha"].default_value = 0.22
-    if hasattr(m, "surface_render_method"):
-        m.surface_render_method = "BLENDED"
     return m
 
 
@@ -74,17 +52,17 @@ def material_plastico(nombre, rgb):
     return m
 
 
-def material_manta(nombre, rgb=MANTA, repite=2.0):
-    """La manta del saco: el tejido fotografiado de la lona (`book_pattern`) con el color de la manta cruda. La uv va en
-    vueltas alrededor y a lo largo del perfil, `repite` veces el cuadro de 30 cm por unidad."""
+def material_manta(nombre, vueltas=2.0, largo=75.0 / HESSIAN_LADO):
+    """La manta del saco: la foto de `hessian_230`, con su color, su relieve y lo áspero. La uv va en vueltas alrededor
+    (`vueltas` cuadros por vuelta, entero para que no se note la costura) y a lo largo del perfil, 75 d por unidad."""
     m, nn, bsdf = U.principled(nombre)
     _, sep = U.coords(nn, "UV")
-    vt = U.vector(nn, nn.math("MULTIPLY", sep.outputs["X"], repite), nn.math("MULTIPLY", sep.outputs["Y"], repite), 0.0)
-    nor, alt = (U.imagen(nn, U.textura(U.TEJIDO.format(k), True), vt).outputs["Color"] for k in ("nor_gl", "disp"))
-    f = U.ruido_n(nn, vt, 2.5, 4.0, 0.55)
-    nn.l.new(U.brillo(nn, U.lin(rgb), nn.math("ADD", 0.8, nn.math("MULTIPLY", f, 0.32))), bsdf.inputs["Base Color"])
-    bsdf.inputs["Roughness"].default_value = 0.9
-    U.relieve(nn, bsdf, U.rojo(nn, alt), 0.6, 0.05, U.normales(nn, nor, 1.4))
+    vt = U.vector(nn, nn.math("MULTIPLY", sep.outputs["X"], vueltas), nn.math("MULTIPLY", sep.outputs["Y"], largo), 0.0)
+    color = U.imagen(nn, U.textura(HESSIAN.format("diff")), vt).outputs["Color"]
+    nor, rugos = (U.imagen(nn, U.textura(HESSIAN.format(k), True), vt).outputs["Color"] for k in ("nor_gl", "rough"))
+    nn.l.new(color, bsdf.inputs["Base Color"])
+    nn.l.new(U.rojo(nn, rugos), bsdf.inputs["Roughness"])
+    nn.l.new(U.normales(nn, nor), bsdf.inputs["Normal"])
     return m
 
 
@@ -108,29 +86,30 @@ def revolucion(nombre, perfil, centro, materiales, lados=48):
 # --------------------------------------------------------------------------
 # Los objetos
 # --------------------------------------------------------------------------
+def poner_modelo(clave, en, giro):
+    """Un modelo de recursos/ a su tamaño (el glTF va en metros), con el pie en `en` y girado `giro` grados alrededor de
+    la vertical, como las ollas de render/blender/utileria.py. El que está en la tierra aparta el pasto de su caja."""
+    T = U.Matrix.Translation(U.Vector(en)) @ U.Matrix.Rotation(math.radians(giro), 4, "Z") @ U.Matrix.Scale(125.0, 4)
+    obs = []
+    for src in U.modelo(clave).values():
+        ob = src.copy()
+        U.bpy.context.scene.collection.objects.link(ob)
+        ob.matrix_world = T @ src.matrix_world
+        obs.append(ob)
+    if en[2] < 5.0:
+        esquinas = [ob.matrix_world @ U.Vector(c) for ob in obs for c in ob.bound_box]
+        U.S.excluir.append((en[0], en[1], max(math.hypot(q.x - en[0], q.y - en[1]) for q in esquinas) + 1.0))
+    return obs[-1]
+
+
 def farol(o, a):
-    """El farol, provisional: el pie, el vidrio con su reja de cuatro alambres, la tapa con la chimenea y el asa, que
-    gira en los costados de la tapa (los datos de nudos/lugares.py: `pie`, `r` y los puntos del asa)."""
+    """El farol: el modelo Lantern_01, con el pie en `pie` y su asa (en el plano de su x) hacia `giro`."""
     x, y, _ = o["asa"]
-    z0, R = o["pie"], o["r"]
-    pintura = U.mat("farol-pintura", lambda: material_pintura("farol-pintura", (46, 74, 56)))
-    acero = U.mat("acero", lambda: material_metal("acero", (128, 128, 124), 0.42))
-    vidrio = U.mat("vidrio", lambda: material_vidrio("vidrio"))
-    centro = (x, y, z0)
-    ob = revolucion(o["nombre"], [(0.01, 0.0), (R, 0.0), (R, 2.4), (R - 0.7, 3.2), (5.4, 3.2), (5.4, 3.6)], centro,
-                    [pintura])
-    revolucion(o["nombre"] + "-vidrio", [(5.2, 3.0), (5.9, 8.0), (6.2, 12.0), (5.9, 16.5), (5.2, 21.0)], centro,
-               [vidrio])
-    revolucion(o["nombre"] + "-tapa", [(5.4, 20.8), (6.6, 21.4), (6.6, 22.6), (4.0, 26.5), (2.2, 27.5), (2.2, 29.6),
-                                       (2.6, 30.0), (0.01, 30.0)], centro, [pintura])
-    for k in range(4):
-        q = math.pi / 4 + k * math.pi / 2
-        zz = np.linspace(3.2, 21.0, 9)
-        rr = 6.35 + 0.45 * np.sin(np.pi * (zz - 3.2) / 17.8)
-        P = np.column_stack([x + rr * math.cos(q), y + rr * math.sin(q), z0 + zz])
-        tubo(f"{o['nombre']}-reja-{k}", P, 0.18, [acero], lados=8)
-    tubo(o["nombre"] + "-asa", o["asa_puntos"], o["r_asa"], [acero], lados=10)
-    return ob
+    return poner_modelo(o["modelo"], (x, y, o["pie"]), o["giro"])
+
+
+def modelo(o, a):
+    return poner_modelo(o["modelo"], tuple(o["en"]), o["giro"])
 
 
 def mosqueton(o, a):
@@ -158,6 +137,7 @@ def balde(o, a):
         oreja = U.objeto(f"{o['nombre']}-oreja-{'ab'[s > 0]}", U.malla("oreja", V, F, uv), [plastico])
         eje = U.Vector(tuple(s * h))
         oreja.matrix_world = U.Matrix.Translation(U.Vector(tuple(c))) @ U.Vector((0, 0, 1)).rotation_difference(eje).to_matrix().to_4x4()
+    U.S.excluir.append((x, y, max(p[0] for p in o["perfil"]) + 1.0))
     return ob
 
 
@@ -187,10 +167,11 @@ def saco(o, a):
     F = U.rejilla(len(P), lados)
     uvl = U.uv_vuelta(F, lados, np.array([u for u, _ in uv]), np.array([v for _, v in uv]))
     manta = U.mat("manta", lambda: material_manta("manta"))
+    U.S.excluir.append((x, y, 1.1 * P[:, 0].max() + 1.0))
     return U.objeto(o["nombre"], U.malla(o["nombre"], np.array(V), F, uvl), [manta])
 
 
-U.CONSTRUYE.update({"farol": farol, "mosqueton": mosqueton, "asa": asa, "balde": balde, "saco": saco})
+U.CONSTRUYE.update({"farol": farol, "modelo": modelo, "mosqueton": mosqueton, "asa": asa, "balde": balde, "saco": saco})
 
 
 if __name__ == "__main__":

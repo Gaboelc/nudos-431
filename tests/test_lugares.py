@@ -113,6 +113,22 @@ def _entre_segmentos(a, b, c, d, n=400):
     return min(_distancia_a_segmento(p, c, d) for p in P)
 
 
+def _caja_en_planta(o):
+    """Las cuatro esquinas de la caja de un modelo en planta, ya girado y en su lugar."""
+    (x0, x1), (y0, y1), _ = L.CAJAS[o.datos["modelo"]]
+    g = math.radians(o.datos["giro"])
+    R = np.array([[math.cos(g), -math.sin(g)], [math.sin(g), math.cos(g)]])
+    return np.array([[x0, y0], [x1, y0], [x1, y1], [x0, y1]]) @ R.T + o.datos["en"][:2]
+
+
+def _fuera_de_la_caja(p, E):
+    """Lo que hay de p a la caja E (sus esquinas en orden): 0 si cae adentro."""
+    p = np.asarray(p, float)[:2]
+    lados = [(E[k], E[(k + 1) % 4]) for k in range(4)]
+    adentro = all((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) >= 0 for a, b in lados)
+    return 0.0 if adentro else min(_distancia_a_segmento(p, a, b) for a, b in lados)
+
+
 # --------------------------------------------------------------------------
 # Lo de los pilotos no cambia
 # --------------------------------------------------------------------------
@@ -166,7 +182,7 @@ def test_el_farol_cuelga_del_mosqueton_sobre_la_mesa(lugares):
     asa = np.asarray(f.datos["asa"])
     abajo = P[np.argmin(P[:, 2])]
     # El asa toca la barra por dentro, por debajo de ella, y va de través al mosquetón.
-    assert np.linalg.norm(asa - abajo) == pytest.approx(L.MOSQ_R + L.ASA_R, abs=1e-6)
+    assert np.linalg.norm(asa - abajo) == pytest.approx(L.MOSQ_R + L.FAROL_ALAMBRE, abs=1e-6)
     assert (f.datos["giro"] - m.datos["giro"]) % 180 == pytest.approx(90.0)
     # El mosquetón mide 10 × 6 cm por fuera.
     assert np.ptp(P[:, 2]) + 2 * L.MOSQ_R == pytest.approx(L.MOSQ_ALTO)
@@ -310,6 +326,35 @@ def test_el_constrictor_rodea_la_boca_del_saco_mirando_al_sol(lugares):
     assert np.allclose((M[:3, :3] @ [0, -1, 0])[:2], sol)
 
 
+def test_los_modelos_se_apoyan_donde_van_sin_tocar_nada(lugares):
+    comedor, cocina = lugares["comedor"], lugares["cocina"]
+    termo, tabla, bidon = comedor.objeto("termo"), cocina.objeto("tabla-de-picar"), cocina.objeto("bidon")
+    assert comedor.objeto("farol").datos["modelo"] == L.LANTERN
+    for o in (termo, tabla, bidon):
+        assert o.choque is None
+    for clave in L.CAJAS:
+        assert clave in recursos.registro()
+    # El termo y la tabla, en el tablero de su mesa y adentro de él, lejos de lo que ya está encima (las asas de las
+    # ollas salen hasta un tercio de su radio).
+    for l, o, encima in ((comedor, termo, ("taza-1", "taza-2", "taza-3")),
+                         (cocina, tabla, ("olla-1", "olla-2", "olla-4", "taza-1"))):
+        tablas = [x.datos for x in l.objetos if x.nombre.startswith("tablero-")]
+        assert o.datos["en"][2] == pytest.approx(tablas[0]["a"][2] + tablas[0]["r"])
+        E = _caja_en_planta(o)
+        assert E[:, 0].min() > min(t["a"][0] for t in tablas) and E[:, 0].max() < max(t["a"][0] for t in tablas)
+        assert E[:, 1].min() > tablas[0]["a"][1] and E[:, 1].max() < tablas[0]["b"][1]
+        for n in encima:
+            x = l.objeto(n).datos
+            assert _fuera_de_la_caja(x["en"], E) > (x["r"] * 1.35 if x["r"] > 5 else x["r"] + 5.0)
+    # El bidón, en la tierra junto al balde, sin tocarlo, ni al saco ni a los postes de la repisa.
+    assert bidon.datos["en"][2] <= 0
+    E = _caja_en_planta(bidon)
+    for n in ("balde", "saco", "poste-repisa-1", "poste-repisa-2"):
+        x = cocina.objeto(n).datos
+        r = {"balde": 18.2, "saco": 12.6 * 1.1}.get(n) or x["r"]
+        assert _fuera_de_la_caja(x["en"], E) > r
+
+
 def test_las_copias_de_la_cocina_se_ponen_al_prepararla(preparado):
     l, datos, _, copias = preparado("cocina")
     assert {"diagonal", "constrictor"} <= set(copias)
@@ -319,7 +364,7 @@ def test_las_copias_de_la_cocina_se_ponen_al_prepararla(preparado):
     assert len(c) < len(X) and np.linalg.norm(c - [0, 0, 2.5], axis=1).max() < 9.0 + 0.3
     assert np.allclose(copias["diagonal"].M, next(p for n, s, p in l.nudos if s == "amarre-diagonal")["matriz"])
     nombres = {o["nombre"] for o in datos["objetos"]}
-    assert {"balde", "balde-asa", "saco", "diagonal-1", "diagonal-2"} <= nombres
+    assert {"balde", "balde-asa", "saco", "diagonal-1", "diagonal-2", "tabla-de-picar", "bidon"} <= nombres
 
 
 # --------------------------------------------------------------------------

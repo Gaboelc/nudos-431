@@ -496,25 +496,37 @@ Gabriel, 3 dic: «Sí, comedor y cocina». Rama `claude/lugares-t19`, con `main`
 
 **Dónde está.**
 - `nudos/lugares.py`: arma cada lugar sobre el de su piloto (`utileria.comedor()` y `utileria.cocina()`). Agrega lo nuevo después de lo que ya había, así cada palo conserva su escaneado. Pone las copias que dependen de algo que sale al prepararlo (`Lugar.nudos`: la gaza, los firmes, los ojales del toldo).
-- `render/blender/lugares.py`: el farol, el mosquetón, el balde, su asa y el saco. Importa `render/blender/utileria.py`, le agrega estos tipos y dibuja con su `main`.
+- `render/blender/lugares.py`: el farol, el mosquetón, el balde, su asa, el saco y los modelos que visten el lugar. Importa `render/blender/utileria.py`, le agrega estos tipos y dibuja con su `main`.
 - `python -m nudos prueba-lugares [lugar ...]`: la página de prueba, en `build/lugares/prueba.pdf` (en `docs/comandos.md`).
-- `tests/test_lugares.py`: 14 pruebas, una con Blender. Usan nudos de mentira con la forma de los de las fichas, para no correr el motor.
+- `tests/test_lugares.py`: 15 pruebas, una con Blender. Usan nudos de mentira con la forma de los de las fichas, para no correr el motor.
 
 **Por qué en archivos aparte.** `nudos/utileria.py`, `render/blender/utileria.py` y `nudos/escenas.py` están en la huella de «En la práctica» de los tres pilotos (`armado.CODIGO_PRACTICA`; `nudos/utileria.py`, también en `video.CODIGO_PRACTICA`). Tocarlos, en los 12 días de lugares, volvía a atar la mesa y la repisa con el motor, y a dibujar «En la práctica» de los tres pilotos en cada corrida, también en el 4K. Así no se tocó ninguno: las escenas de los pilotos siguen igual, sin nada de esto, y una prueba lo comprueba. Es también el paso a archivos propios que hacía falta para trabajar en paralelo. Cuando una escena de T19 se dibuje en el video, su huella tendrá que llevar `nudos/lugares.py` y `render/blender/lugares.py`.
 
 **El comedor.**
-- **La mesa**, centrada bajo la cumbrera: la de la cocina, más chica y más baja. Las patas van en (±56, ±38), los travesaños a 60 y 40 cm, y queda de 0,9 × 0,6 m y 65 cm de alto. Lleva un amarre cuadrado en cada junta (las copias de siempre) y tres tazas. Es más baja para que el farol quede a 14 cm del tablero.
-- **El farol**, sobre el medio de la mesa. El cordel da vuelta y media a la cumbrera y baja derecho hasta la copia del ocho doble, que queda cerca de 1,2 m. La gaza va abajo, en el plano que atraviesa la barra del mosquetón (aluminio, 10 × 6 cm), y del mosquetón cuelga el asa del farol, de través. El farol es una forma en código: pie y tapa pintados, el vidrio, una reja de cuatro alambres y el asa, de 24 cm sin el asa. El modelo `Lantern_01` entra cuando se baje: Gabriel ya lo aprobó, y espero el aviso de la gestora para bajarlo.
+- **La mesa**, centrada bajo la cumbrera: la de la cocina, más chica y más baja. Las patas van en (±56, ±38), los travesaños a 60 y 40 cm, y queda de 0,9 × 0,6 m y 65 cm de alto. Lleva un amarre cuadrado en cada junta (las copias de siempre), tres tazas y el termo. Es más baja para que el farol quede a 11 cm del tablero.
+- **El farol**, sobre el medio de la mesa. El cordel da vuelta y media a la cumbrera y baja derecho hasta la copia del ocho doble, que queda cerca de 1,2 m. La gaza va abajo, en el plano que atraviesa la barra del mosquetón (aluminio, 10 × 6 cm), y del mosquetón cuelga el asa del farol, de través. El farol es el modelo `Lantern_01`, de 29 cm con el asa. Su asa está en el plano de la x del modelo (lo medí en su malla: un alambre de 1,3 mm en un arco de 4,1 cm), y ese arco es el que choca.
 - **La vuelta de escota.** La cuerda de 12 mm sale del ojal 3, la esquina del árbol C, y llega a la unión, a medio camino y 4 d bajo la recta. Ahí hace el seno de la copia. El cordel de 8 mm sale de la unión y le da una vuelta al árbol C. Reemplazan a la cuerda gruesa entera de hoy (`viento-arbol`). La cara del nudo queda de lado, para que se vea desde las cámaras que miran de través.
 - **La cuerda de algodón** (12 mm) va en el ojal 7, en medio del borde de la esquina de C a la de A, del lado del sol. Le da una vuelta a una estaca de 2,4 cm, 80 d hacia afuera. Sube por debajo de la lona, pasa por el ojal y cuelga del otro lado del borde, con la copia del refuerzo en la punta. Esa copia va a escala 0,25: el cabo de la ficha (r 3, en cordeles de 2 mm) es la punta de esta cuerda. La estaca es un palo de la utilería; las de cabeza aplastada llegan con la tienda.
 
 **La cocina.**
 - **Las diagonales** van en el lado corto de las patas 1 y 3, no en un lado largo como decía T22c. Se cruzan en ángulo recto, como los palos de la ficha, porque la copia del amarre diagonal es la de la ficha, a 90°. En un lado largo (1,2 × 0,75 m) se cruzarían a unos 60° y la copia no calzaría. Van por dentro de las patas: la primera las toca, y la segunda se apoya en ella, a 2 r. Bajan hasta enterrarse junto a una pata, y arriba terminan antes de los amarres de los travesaños largos. La copia es la de hoy, con los ahorcados en banda; los apilados van en T19. **Esto es para que Gabriel lo vea en la página:** si prefiere el lado largo, la copia tendría que salir del motor y no de la ficha.
 - **El balde** (plástico, 28 × 26 cm, con el asa caída hacia un lado) está parado junto al poste de la repisa, no colgado. La copia del ballestrinque doble no puede ser la de su ficha: su poste es de 2,4 cm y el de la repisa, de 8. Colgado lo pone el motor, en su escena.
-- **El saco** de manta, lleno y parado, con la boca fruncida del grosor del poste de la ficha del constrictor (r 1,5 d), y la copia del constrictor alrededor. Su firme largo va recortado, y el lado de quien ata mira al sol. La tela es el tejido de la lona del color de la manta, hasta que se baje `hessian_230` (aprobada; espero el aviso).
-- El balde y el saco van 2 d hundidos, porque el relieve no se aplana bajo ellos. Para aplanarlo habría que tocar `nudos/escenas.py`, que está en la huella de los pilotos.
+- **El saco** de manta, lleno y parado, con la boca fruncida del grosor del poste de la ficha del constrictor (r 1,5 d), y la copia del constrictor alrededor. Su firme largo va recortado, y el lado de quien ata mira al sol. La tela es la foto de la manta `hessian_230`, dos cuadros por vuelta (unos 27 cm cada uno).
+- **La tabla de picar**, en la mesa, en el hueco que dejan las ollas. **El bidón**, en la tierra, entre el balde y el saco.
+- El balde, el bidón y el saco van 2 d hundidos, porque el relieve no se aplana bajo ellos, y apartan el pasto de su pie. Para aplanarlo habría que tocar `nudos/escenas.py`, que está en la huella de los pilotos.
+
+**Los modelos de Poly Haven (3 dic).** Gabriel aprobó cinco descargas, de a una: el farol («Sí, bájalo»), la manta del saco («Sí, bájala») y el termo, el bidón y la tabla de picar («Sí, los tres»). Son CC0, en 2K y solo con los mapas que usan. Van en `recursos/`, fuera de git, y cada archivo tiene su entrada y su huella en `config/recursos.yaml`. Comprobé el tamaño, el md5 de Poly Haven y el sha256 de cada uno.
+
+| Recurso | Carpeta | Pesa |
+|---|---|---|
+| El farol (`Lantern_01`) | `modelos/Lantern_01/` | 3,04 MB |
+| El termo (`modified_thermos`) | `modelos/modified_thermos/` | 7,15 MB |
+| El bidón (`plastic_jerrycan`) | `modelos/plastic_jerrycan/` | 9,17 MB |
+| La tabla de picar (`wooden_cutting_board`) | `modelos/wooden_cutting_board/` | 8,08 MB |
+| La manta (`hessian_230`: color, normales y aspereza) | `texturas/hessian_230/` | 11,34 MB |
+
+En código van con su tamaño real y su caja, medida en el glTF (`lugares.CAJAS`). El termo mide 31 cm y la tabla de picar 45 × 25 cm. El bidón mide 32 cm de alto. Ninguno de estos modelos choca: no los toca ninguna cuerda. Una prueba comprueba que cada uno se apoya donde va sin tocar lo que hay alrededor.
 
 **Lo que falta.**
 - Correr `tests/test_lugares.py` y la página de prueba del comedor y la cocina, cuando haya máquina (`prueba-lugares`, con un Blender). La primera vez, el motor construye las copias del ocho doble, la vuelta de escota, el refuerzo, el amarre diagonal y el constrictor.
-- Bajar el farol y la manta cuando la gestora avise, y cambiar la forma provisional y la tela.
-- En las escenas de T19 del comedor faltan dos copias quietas. Una es el as de guía del árbol A: hoy la cumbrera quieta solo le da una vuelta, y sale del último cuadro del piloto, no de la ficha. La otra es el simple en el ojal del poste. Un termo para vestir la mesa, si Gabriel lo aprueba.
+- En las escenas de T19 del comedor faltan dos copias quietas. Una es el as de guía del árbol A: hoy la cumbrera quieta solo le da una vuelta, y sale del último cuadro del piloto, no de la ficha. La otra es el simple en el ojal del poste.
