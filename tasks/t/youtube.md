@@ -14,7 +14,8 @@ Que cada video largo y cada short de los 36 nudos salga a YouTube con lo que má
 
 - 3 dic: los tres puntos de control, mandados a la gestora. 1: la investigación («Lo que se encontró»). 2: los campos y las tres miniaturas del as de guía (`D:/nudos/youtube/as-de-guia/campos-youtube.md`, `as-de-guia-miniatura-{a,b,c}.png`, `prueba-ab-comparar.jpg`, fuera de git). 3: el inglés («El inglés», abajo), con recomendación.
 - Gabriel decidió el público (3 dic): «Sí, «No es para niños»», en todos los videos y shorts; la prueba A/B sigue en pie.
-- Espera a Gabriel: las tres variantes de la prueba A/B, la propuesta del llamado al final del reel y el camino del inglés.
+- Gabriel aprobó la prueba A/B del as de guía (3 dic): «Sí, esas tres» (los tres títulos y las miniaturas A, B y C de «El as de guía»).
+- Espera a Gabriel: la propuesta del llamado al final del reel y el camino del inglés.
 
 ## Lo que se encontró (3 dic)
 
