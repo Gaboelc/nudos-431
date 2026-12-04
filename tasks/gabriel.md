@@ -4,7 +4,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-- Nada por ahora: el grupo 2 del motor, decidido (la punta de la eslinga y las piezas, 3 dic); espera su suite.
+- Los videos de los tres pilotos en el visor: publicar el anillo (aprobado, 3 dic) los sube también por primera vez, porque `videos/` (57 MB, las copias en 1080 de los 4K aprobados) entra a `main` (decidido el 25 nov).
 
 Los lugares de T19, retomados (3 dic): cada descarga se le pide de a una (Poly Haven, CC0). El farol, la manta del saco, el termo, el bidón y la tabla de picar, aprobados (3 dic); las de los lugares que siguen (la tienda, la leña, el asta…), cuando lleguen.
 
