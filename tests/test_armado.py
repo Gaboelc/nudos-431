@@ -30,12 +30,12 @@ def modulo(nombre: str, monkeypatch):
     for n in ("bpy", "mathutils"):
         monkeypatch.setitem(sys.modules, n, MagicMock())
     monkeypatch.setattr(sys, "path", [str(RAIZ / "render" / "blender"), *sys.path])
-    for n in ("aspecto", "escena", "seguidos"):
+    for n in ("aspecto", "escena", "seguidos", "video"):
         monkeypatch.delitem(sys.modules, n, raising=False)
     s = importlib.util.spec_from_file_location(f"{nombre}_de_prueba", RAIZ / "render" / "blender" / f"{nombre}.py")
     m = importlib.util.module_from_spec(s)
     s.loader.exec_module(m)
-    for n in ("aspecto", "escena", "seguidos"):
+    for n in ("aspecto", "escena", "seguidos", "video"):
         monkeypatch.delitem(sys.modules, n, raising=False)
     return m
 
@@ -1300,8 +1300,10 @@ def test_el_video_se_abre_con_vulkan(estudio, practica, blenders, monkeypatch):
 
 def test_dos_blender_en_4k_caben_en_la_tarjeta_en_reposo():
     """La mejora 34, medida el 3 dic en la RTX 4070 (12 282 MB, 943 en reposo): con dos Blender, la mesa del amarre en 4K
-    usó 10 397 MB más que en reposo, y el estudio, 9 531. MEMORIA_GRANDE cubre la mesa, y con la tarjeta en reposo van dos."""
-    assert 2 * A.MEMORIA_GRANDE >= 10397 >= 9531
+    usó 10 397 MB más que en reposo, y el estudio, 9 531. En la medida de los tres ajustes (3 dic, 802 en reposo), el estudio
+    del amarre llegó a 10 802 con los ajustes de main, y lo más fue 10 954, en la mesa del as de guía con un ajuste cambiado.
+    MEMORIA_GRANDE (Gabriel: «Sí, a 5500», 3 dic) cubre todo eso, y con la tarjeta en reposo van dos."""
+    assert 2 * A.MEMORIA_GRANDE >= 10954 >= 10802 >= 10397 >= 9531
     assert 2 * A.MEMORIA_GRANDE <= 12282 - 943
 
 
@@ -1364,7 +1366,7 @@ def test_la_gpu_y_la_combinacion_cambian_la_clave_de_todos_los_cuadros_del_video
     cam = V.toma(X, 0.7, 0.0, 16 / 9)
     # La mesa al sol (campamento) pasa por el mismo código, pero pide su HDRI de recursos/: aquí, solo el estudio.
     mo = SimpleNamespace(formato="horizontal", cuadros=[V.Cuadro(X, 1, "pasar", None, camara=cam)])
-    modelo = SimpleNamespace(spec=SimpleNamespace(cuerdas=[]))
+    modelo = SimpleNamespace(spec=SimpleNamespace(slug="ocho", cuerdas=[]))
     antes = {e: A.info_escena(modelo, mo, e, [])["base"] for e in ("estudio",)}
     monkeypatch.setattr(VV, "GPU_VIDEO", "opengl")
     assert all(A.info_escena(modelo, mo, e, [])["base"] != antes[e] for e in antes)
@@ -1372,6 +1374,85 @@ def test_la_gpu_y_la_combinacion_cambian_la_clave_de_todos_los_cuadros_del_video
     assert {e: A.info_escena(modelo, mo, e, [])["base"] for e in antes} == antes
     # Y en los videos de los pasos solos (video.dibujar), lo mismo.
     assert Path(VV.__file__).read_text(encoding="utf-8").count("_aspecto_video(modelo, cuadros, mallas), GPU_VIDEO)") == 1
+
+
+# --------------------------------------------------------------------------
+# Los tres ajustes en los 33 (Gabriel: «Sí, los tres», 3 dic)
+# --------------------------------------------------------------------------
+def test_el_guion_de_los_tres_ajustes_los_pone_sobre_los_de_la_28(monkeypatch):
+    """Sin trazado y el enfoque sin temblor los pone render/blender/video_ajustes.py; las 24 muestras, el `aspecto.motor` de
+    siempre. Lo demás de la 28 queda igual, y sin los ajustes en el lote dibuja como video.py."""
+    aj = modulo("video_ajustes", monkeypatch)
+    assert aj.video.asp is aj.asp and aj.asp.motor is aj.motor      # video.main llama a este
+    motor, muestras = (MOTOR_VIDEO.split(":")[0], int(MOTOR_VIDEO.split(":")[1]))
+    for extra, quedan in (({}, (32, True, True)), ({"sin_trazado": True}, (32, False, True)),
+                          ({"sin_temblor": True}, (32, True, False)), (A.TRES_AJUSTES, (24, False, False))):
+        e = _escena_falsa()
+        assert aj.asp.motor(e, motor, {**AJUSTES_MOTOR[motor], "muestras": muestras, **extra}) == "GPU"
+        ee, o = e.eevee, e.eevee.ray_tracing_options
+        assert (ee.taa_render_samples, ee.use_raytracing, ee.use_bokeh_jittered) == quedan, extra
+        assert (o.resolution_scale, o.use_denoise, o.denoise_bilateral, ee.fast_gi_resolution, ee.shadow_ray_count,
+                ee.shadow_step_count, o.trace_max_roughness, ee.use_fast_gi) == ("2", True, False, "4", 1, 6, 0.6, True)
+
+
+def test_los_tres_ajustes_van_en_el_4k_y_el_reel_de_los_33_y_no_en_los_pilotos(monkeypatch):
+    """Los tres pilotos ya están hechos y no se rehacen: la base de sus cuadros es la de antes, y así su sello sigue valiendo.
+    La de los 33 en 4K y en el reel lleva los ajustes y el código de video_ajustes.py, que no está en CODIGO_RENDER: si
+    cambia, cambia solo la suya. Las previas, como antes."""
+    from nudos import blender as B
+    from nudos.aspecto import lote_video
+    from nudos.video import CODIGO_RENDER, CYCLES, FORMATOS, GPU_VIDEO, PUNTA, _codigo, _huella
+    assert A.GUION_AJUSTES not in CODIGO_RENDER and A.GUION_AJUSTES not in A.CODIGO_PRACTICA
+    x = np.linspace(0, 12, 61)
+    X = np.column_stack([x, 0 * x, 0 * x])
+    cam = V.toma(X, 0.7, 0.0, 16 / 9)
+
+    def info(slug, formato):
+        mo = SimpleNamespace(formato=formato, cuadros=[V.Cuadro(X, 1, "pasar", None, camara=cam)])
+        return A.info_escena(SimpleNamespace(spec=SimpleNamespace(slug=slug, cuerdas=[])), mo, "estudio", [])
+
+    def antes(formato, i):
+        # La de main antes de los tres ajustes: la de los cuadros del 4K y del reel de los pilotos.
+        F, extra = FORMATOS[formato], [("trenza", list(A.TRENZA[formato]))] if formato in A.TRENZA else []
+        return _huella([], F["muestras"], F["tam"], _codigo(*CODIGO_RENDER), B.APLASTAR, CYCLES, PUNTA, "tapas", "sigma",
+                       {k: v for k, v in i.items() if k != "base"}, "T22b", GPU_VIDEO, *extra)
+    bases = {}
+    for formato in FORMATOS:
+        for slug in ("ocho", *A.PILOTOS_HECHOS):
+            i = bases[slug, formato] = info(slug, formato)
+            con = formato in ("horizontal", "vertical") and slug == "ocho"
+            assert i["ajustes"] == {**lote_video("estudio")["ajustes"], **(A.TRES_AJUSTES if con else {})}, (slug, formato)
+            assert A.guion(i) == (RAIZ / A.GUION_AJUSTES if con else V.RENDER_VIDEO)
+            sin = {**i, "ajustes": lote_video("estudio")["ajustes"]}
+            assert (i["base"] == antes(formato, i)) == (not con) and (i["base"] == antes(formato, sin)) == (not con)
+    assert bases["ocho", "horizontal"]["ajustes"]["muestras"] == 24 and lote_video("estudio")["ajustes"]["muestras"] == 32
+    # Cualquiera de los dos que solo pone video_ajustes.py pide ese guion; las muestras solas, no.
+    for aj, con in (({"sin_trazado": True}, True), ({"sin_temblor": True}, True), ({"muestras": 24}, False), ({}, False)):
+        assert A.guion({"ajustes": aj}) == (RAIZ / A.GUION_AJUSTES if con else V.RENDER_VIDEO), aj
+    # El código de video_ajustes.py va solo en la base de los 33.
+    codigo = V._codigo
+    monkeypatch.setattr(V, "_codigo", lambda *r: b"otro" if r == (A.GUION_AJUSTES,) else codigo(*r))
+    for (slug, formato), i in bases.items():
+        assert (info(slug, formato)["base"] == i["base"]) == (slug != "ocho" or formato not in A.FORMATOS_AJUSTES)
+
+
+def test_los_33_se_dibujan_con_el_guion_de_los_tres_ajustes(estudio, blenders):
+    """El nombre no dice «blender»: con -k "not blender" (sin abrir Blender) también corre, con los Blender de mentira."""
+    hacer, _ = estudio
+    todos = blenders()
+    info = {"mesa": {}, "fondo": {}, "luz": {}, "motor": "BLENDER_EEVEE", "aspecto": {}, "estilo": "real",
+            "resaltado": "real-ambar"}
+    for ajustes in ({"muestras": 32, "rayos_sombra": 1}, {"muestras": 32, "rayos_sombra": 1, **A.TRES_AJUSTES}):
+        pend = hacer(2)
+        A.blender(pend, {**info, "ajustes": ajustes}, (64, 36), 60, None, 0.2, True, [], lambda *_: None, "prueba", 1)
+        assert all(p[0].exists() for p in pend)
+        for p in pend:
+            p[0].unlink()
+    piloto, otro = todos.abiertos
+    assert Path(piloto.orden[piloto.orden.index("--python") + 1]) == V.RENDER_VIDEO
+    assert Path(otro.orden[otro.orden.index("--python") + 1]) == RAIZ / A.GUION_AJUSTES
+    assert piloto.lote["ajustes"] == {"muestras": 32, "rayos_sombra": 1, "umbral": V.CYCLES["umbral_adaptativo"]}
+    assert otro.lote["ajustes"] == {**piloto.lote["ajustes"], **A.TRES_AJUSTES}
 
 
 def test_el_fondo_no_cuenta_la_camara_del_final_que_se_mueve(monkeypatch):
