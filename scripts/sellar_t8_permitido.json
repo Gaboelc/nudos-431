@@ -1,0 +1,107 @@
+{
+ "nudos.anfitrion": [
+  "Tubo",
+  "Tubo.__init__",
+  "Tubo.cilindricas",
+  "Tubo.datos",
+  "Tubo.empujar",
+  "Tubo.penetracion",
+  "Tubo.punto",
+  "Tubo.voltear",
+  "solido"
+ ],
+ "nudos.anillo": [
+  "*"
+ ],
+ "nudos.animar": [
+  "poses_video"
+ ],
+ "nudos.construir": [
+  "_construir",
+  "_resultado_json"
+ ],
+ "nudos.cruces": [
+  "=LARGO_CAJA",
+  "_cajas_que_se_tocan",
+  "cruces_2d",
+  "cruces_del_mapa"
+ ],
+ "nudos.diagnostico": [
+  "diagnostico"
+ ],
+ "nudos.fisica.acoplado": [
+  "=EPS_ROCE,MallaContacto",
+  "=EPS_ROCE,MallaContacto,si_hace_falta",
+  "MallaAcoplada.barrera_en",
+  "MallaAcoplada.roce_desde",
+  "SistemaAcoplado.paso"
+ ],
+ "nudos.fisica.conjunto": [
+  "Conjunto._newton",
+  "Conjunto._propia"
+ ],
+ "nudos.fisica.contacto": [
+  "ContactoCompuesto.barrera",
+  "MallaContacto.__init__",
+  "MallaContacto.barrera",
+  "MallaContacto.colisiones",
+  "Roce.evaluar",
+  "RoceCompuesto.evaluar",
+  "_juntar",
+  "si_hace_falta"
+ ],
+ "nudos.fisica.integrador": [
+  "Sistema.paso",
+  "newton"
+ ],
+ "nudos.fisica.solidos": [
+  "mallas"
+ ],
+ "nudos.libre": [
+  "Resultado.=anillo",
+  "construir_paso"
+ ],
+ "nudos.plantillas": [
+  "=CabezaDeTurco",
+  "=TIPOS"
+ ],
+ "nudos.plantillas.cabeza_turco": [
+  "*"
+ ],
+ "nudos.plantillas.pasos": [
+  "=Cabo,Cruz,PASADAS_LARGO,PENETRACION_MAX,Palos",
+  "=Cabo,Cruz,PASADAS_LARGO,PENETRACION_MAX,Palos,Tubo",
+  "=PunoDeMono",
+  "_CabezaDeTurco",
+  "_CabezaDeTurco.=penetracion",
+  "_CabezaDeTurco.__init__",
+  "_CabezaDeTurco.buscar",
+  "_CabezaDeTurco.cuerda",
+  "geometria"
+ ],
+ "nudos.plantillas.refuerzo": [
+  "Cuerda._cruces"
+ ],
+ "nudos.spec": [
+  "=ESTADOS",
+  "=RADIO_MIN_ANILLO",
+  "=_CAMPOS_FILTRO",
+  "=_CAMPOS_PASO_ANILLO",
+  "=_CAMPOS_TERMINADO",
+  "=_CODIGO",
+  "=_DEL_ANFITRION",
+  "=_MEDIDAS_ANFITRION",
+  "=_SOLO_CON_PLANTILLA",
+  "Filtro.=codigo",
+  "Filtro.=rol",
+  "Paso.=anillo",
+  "Spec.en_anillo",
+  "Terminado.=apretar",
+  "_anfitrion",
+  "_comprobar_anillo",
+  "_filtros",
+  "_paso_anillo",
+  "_terminado",
+  "desde_datos"
+ ]
+}
