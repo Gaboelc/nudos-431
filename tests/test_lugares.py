@@ -86,12 +86,22 @@ def _ballestrinque():
     return np.vstack([_linea((-2, -15, zc), (-2, -2, zc), 40)[:-1], vueltas, _linea((2, 2, zc), (2, 15, zc), 40)[1:]]), 0.25
 
 
+def _presilla():
+    """La presilla de alondra en el poste de la ficha (a lo largo de x, con el eje en zc): las dos patas salen por -y."""
+    from nudos.anfitrion import Poste
+    from nudos.spec import cargar
+    zc = Poste(cargar("presilla-de-alondra").anfitrion).zc
+    a = np.linspace(math.pi, 3 * math.pi, 120)
+    vuelta = np.column_stack([np.linspace(1.0, -2.9, 120), 2.0 * np.cos(a), zc + 2.0 * np.sin(a)])
+    return np.vstack([_linea((1, -12, zc), (1, -2, zc), 40)[:-1], vuelta, _linea((-2.9, -2, zc), (-2.9, -10, zc), 40)[1:]]), 0.25
+
+
 def _apretado(slug, cuerdas=False, **kw):
     if slug in ("vuelta-de-escota", "pescador"):
         X, h, cu = (_escota if slug == "vuelta-de-escota" else _pescador)()
         return (X, h, cu) if cuerdas else (X, h)
     X, h = {"ocho-doble": _ocho_doble, "refuerzo-de-cabo": _refuerzo, "constrictor": _constrictor,
-            "tensor-ajustable": _tensor, "ballestrinque": _ballestrinque}.get(
+            "tensor-ajustable": _tensor, "ballestrinque": _ballestrinque, "presilla-de-alondra": _presilla}.get(
         slug, lambda: (np.column_stack([np.arange(30) * 0.2, np.zeros(30), np.zeros(30)]), 0.2))()
     return (X, h, np.zeros(len(X), int)) if cuerdas else (X, h)
 
@@ -439,7 +449,7 @@ def test_la_tienda_sus_palos_sus_anillas_y_sus_estacas(lugares):
     assert set(l.focos) == {"ballestrinque", "cabeza-de-turco", "rizo", "pescador", "media-llave-y-dos-cotes",
                             "nudo-de-liberacion-rapida", "tensor-ajustable", "presilla-de-alondra"}
     assert all(len(f) == 3 for f in l.focos.values())
-    assert len(l.tomas) == 7 and all(t.nombre.startswith("lugares-tienda") for t in l.tomas)
+    assert len(l.tomas) == 8 and all(t.nombre.startswith("lugares-tienda") for t in l.tomas)
     # Los dos palos, parados adentro, salen por encima de la cumbrera.
     for n in ("palo-adelante", "palo-atras"):
         a, b = (np.asarray(l.objeto(n).datos[k], float) for k in "ab")
@@ -522,6 +532,48 @@ def test_los_vientos_de_la_tienda_se_ponen_al_prepararla(preparado):
     # La lona va a su archivo, para Blender.
     t = next(o for o in datos["objetos"] if o["tipo"] == "tienda")
     assert set(np.load(t["malla"]).files) >= {"vertices", "caras", "uv", "material", "rollos", "rollo_r", "amarras"}
+
+
+def test_la_linterna_cuelga_bajo_el_cordon_apoyada_en_el_palo(lugares):
+    l = lugares["tienda"]
+    o = l.objeto("linterna")
+    d = o.datos
+    assert d["modelo"] == L.LINTERNA and L.LINTERNA in recursos.registro() and o.choque is None
+    R = L._giro_de_modelo(d["giro"], d["inclina"])
+    assert np.allclose(R @ R.T, np.eye(3)) and np.linalg.det(R) == pytest.approx(1.0)
+    en = np.asarray(d["en"])
+    # Su masa queda bajo donde la toma el cordón, que pasa por debajo de la barra del asa, con el foco hacia abajo.
+    masa = R @ L.LINTERNA_MASA + en
+    ax, az, zb = L.LINTERNA_BARRA
+    arriba = R @ [0.0, L.LINTERNA_CUELGA, zb + az] + en
+    assert np.allclose(masa[:2], arriba[:2], atol=1e-9) and masa[2] < arriba[2]
+    assert (R @ [0.0, -1.0, 0.0])[2] < 0
+    W = L.cordon_bajo_la_barra(d)
+    centro = R @ [0.0, L.LINTERNA_CUELGA, zb] + en
+    assert np.linalg.norm(W - centro, axis=1).min() == pytest.approx(az + 0.5)
+    assert W[len(W) // 2, 2] < centro[2] - az
+    # Cuelga CORDON_CAE bajo la presilla y se apoya en el palo de la entrada, sin entrar en él.
+    assert centro[2] == pytest.approx(L.PRESILLA_ALTO - L.CORDON_CAE)
+    palo = l.objeto("palo-adelante").datos
+    caja = np.array([[x, y, z] for x in L.LINTERNA_CAJA[0] for y in L.LINTERNA_CAJA[1] for z in L.LINTERNA_CAJA[2]])
+    assert (caja @ R.T + en)[:, 0].min() - (palo["a"][0] + palo["r"]) == pytest.approx(0.3)
+
+
+def test_la_presilla_de_alondra_cuelga_la_linterna_del_palo(preparado):
+    l, _, cuerdas, _ = preparado("tienda")
+    c = cuerdas["presilla"]
+    assert c.remates == 0 and c.estilo == L.CORDON_ESTILO
+    P = c.P
+    # Un anillo cerrado, sin saltos, que rodea el palo a la altura de la presilla sin entrar en él.
+    assert np.linalg.norm(P[0] - P[-1]) < 1e-9 and np.linalg.norm(np.diff(P, axis=0), axis=1).max() < 1.0
+    palo = l.objeto("palo-adelante").datos
+    lejos = np.hypot(P[:, 0] - palo["a"][0], P[:, 1] - palo["a"][1])
+    assert lejos.min() >= palo["r"] + 0.5 - 1e-6
+    assert np.abs(P[lejos < palo["r"] + 1.0, 2] - L.PRESILLA_ALTO).max() < 6
+    # Y pasa por debajo de la barra del asa de la linterna.
+    for w in L.cordon_bajo_la_barra(l.objeto("linterna").datos):
+        assert np.linalg.norm(P - w, axis=1).min() < 1e-9
+    assert np.linalg.norm(np.asarray(l.focos["presilla-de-alondra"])[:2] - palo["a"][:2]) < 3
 
 
 def test_el_perimetro_lleva_el_ballestrinque_en_cada_estaca(preparado):

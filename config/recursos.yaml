@@ -1364,3 +1364,58 @@ texturas/hessian_230/hessian_230_rough_2k.jpg:
   sha256: 6c5be8aff1a36df639bf690e5acdc9116d12389614fb0db26a75ea31b65dd597
   bajado: 2026-12-03
   uso: la manta del saco de la cocina de T19 (el del constrictor), con su color y su tejido
+
+modelos/pastic_torch_6v/pastic_torch_6v_2k.gltf:
+  nombre: Plastic Torch 6V (el modelo, glTF)
+  autor: James Cocks
+  fuente: https://polyhaven.com/a/pastic_torch_6v
+  url: https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/pastic_torch_6v/pastic_torch_6v_2k.gltf
+  licencia: CC0
+  bytes: 4703
+  sha256: 0832ba8fd5da0b233d8d605de2376a4c567f3fe2242d64595f248ebf6e4cb5bd
+  bajado: 2026-12-04
+  uso: la linterna de 6 V de la tienda de T19, colgada de la presilla de alondra en el palo de la entrada
+
+modelos/pastic_torch_6v/textures/pastic_torch_6v_nor_gl_2k.jpg:
+  nombre: Plastic Torch 6V (textura del modelo, el relieve)
+  autor: James Cocks
+  fuente: https://polyhaven.com/a/pastic_torch_6v
+  url: https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/pastic_torch_6v/pastic_torch_6v_nor_gl_2k.jpg
+  licencia: CC0
+  bytes: 1604208
+  sha256: 4b6dd609e0c1bc651aa943152dc056e33a3bcae3d3824b7b05e5fd9a76eaf677
+  bajado: 2026-12-04
+  uso: la linterna de 6 V de la tienda de T19, colgada de la presilla de alondra en el palo de la entrada
+
+modelos/pastic_torch_6v/textures/pastic_torch_6v_diff_2k.jpg:
+  nombre: Plastic Torch 6V (textura del modelo, el color)
+  autor: James Cocks
+  fuente: https://polyhaven.com/a/pastic_torch_6v
+  url: https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/pastic_torch_6v/pastic_torch_6v_diff_2k.jpg
+  licencia: CC0
+  bytes: 1302221
+  sha256: ad780901795c74e0049567d16aaa30d5593a53da61b5bff725834d2ffbcc52ee
+  bajado: 2026-12-04
+  uso: la linterna de 6 V de la tienda de T19, colgada de la presilla de alondra en el palo de la entrada
+
+modelos/pastic_torch_6v/textures/pastic_torch_6v_arm_2k.jpg:
+  nombre: Plastic Torch 6V (textura del modelo, la oclusión, la aspereza y el metal)
+  autor: James Cocks
+  fuente: https://polyhaven.com/a/pastic_torch_6v
+  url: https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/pastic_torch_6v/pastic_torch_6v_arm_2k.jpg
+  licencia: CC0
+  bytes: 2328180
+  sha256: 72d7ba97582162637e09df9eb90e23a1f31e2b9b733d9ea5a8ebc6b952f619d0
+  bajado: 2026-12-04
+  uso: la linterna de 6 V de la tienda de T19, colgada de la presilla de alondra en el palo de la entrada
+
+modelos/pastic_torch_6v/pastic_torch_6v.bin:
+  nombre: Plastic Torch 6V (el modelo, la malla)
+  autor: James Cocks
+  fuente: https://polyhaven.com/a/pastic_torch_6v
+  url: https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/pastic_torch_6v/pastic_torch_6v.bin
+  licencia: CC0
+  bytes: 132068
+  sha256: 4a70945de436359d6bf4e6a0f16760c1f0260490d4f477559e024eb3e1beace5
+  bajado: 2026-12-04
+  uso: la linterna de 6 V de la tienda de T19, colgada de la presilla de alondra en el palo de la entrada
