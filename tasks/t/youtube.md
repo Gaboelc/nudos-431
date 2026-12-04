@@ -17,7 +17,8 @@ Que cada video largo y cada short de los 36 nudos salga a YouTube con lo que má
 - Gabriel aprobó la prueba A/B del as de guía (3 dic): «Sí, esas tres» (los tres títulos y las miniaturas A, B y C de «El as de guía»).
 - Gabriel decidió el inglés (3 dic): «Sí, probar primero». Él oye la vista previa del doblaje automático del as de guía; si no le sirve, van el título, la descripción y los subtítulos en inglés, ya preparados en `D:/nudos/youtube/as-de-guia/` (`ingles.md` y `as-de-guia.en.srt`: texto propio, con el glosario fijo para los 36).
 - **Recordatorio, a las 3 o 4 semanas de subido el as de guía (hacia el 24 al 31 dic):** mirar en Analytics las vistas y el tiempo de reproducción por idioma de audio y por país, y con eso decidir si se hace (a), la pista en inglés con su voz, para los 36.
-- Espera a Gabriel: la propuesta del llamado al final del reel.
+- Gabriel decidió el cierre del reel (3 dic): «No, como está». El reel no cambia; al largo lo lleva el «video relacionado».
+- No queda nada pendiente de Gabriel. Lo que sigue es aplicar la guía corta a cada nudo que se suba, y el recordatorio de arriba.
 
 ## Lo que se encontró (3 dic)
 
@@ -63,8 +64,6 @@ Todo lo de cada campo, para copiar, está en `D:/nudos/youtube/as-de-guia/campos
 
 Se ven a tamaño de búsqueda (360 × 202) y se leen las tres. Los HTML (`miniatura-b.html`, `miniatura-c.html`) y sus fondos quedan en la misma carpeta para repetirlas en otro nudo.
 
-**Propuesta para el guion (no se tocó):** el reel cierra con «Ya sabes hacer el as de guía», sin llamado. La guía de YouTube pide, en los últimos 5 s del short, decir y mostrar que el paso a paso completo está en el enlace. Una frase propia posible: «El paso a paso completo, con cómo revisarlo, está en el video del enlace.» Cambia el reel de los 33 y es decisión de Gabriel.
-
 ## El inglés (punto de control 3)
 
 **¿Lo tiene su canal?** Según la ayuda de hoy (13338784), el audio en varios idiomas ya no se abre de a poco: lo tiene cualquier canal con **funciones avanzadas**. Se comprueba en Studio › Idiomas › un video › «Agregar idioma»: si junto a «Doblaje» aparece «Agregar», lo tiene. El doblaje automático, en Configuración › Canal › Configuración avanzada («Permitir el doblaje automático»).
@@ -87,11 +86,12 @@ Se ven a tamaño de búsqueda (360 × 202) y se leen las tres. Los HTML (`miniat
 
 ## Guía corta para los otros 35
 
-1. **Antes de subir:** el largo primero, el short después, con su video relacionado. Funciones avanzadas activas y la revisión manual del doblaje marcada (una vez por canal).
+1. **Antes de subir:** el largo primero; el short después, con su video relacionado. Funciones avanzadas activas y la revisión manual del doblaje marcada (una vez por canal).
 2. **Título:** «<Nudo>: cómo hacer el nudo paso a paso» (unos 60 caracteres como máximo; el nombre al principio; nada de «rescate», «escalada» ni sostener personas; sin «4K»).
 3. **Prueba A/B (Título y miniatura), tres promesas distintas:** (1) el nombre y «paso a paso»; (2) para qué sirve, con el nudo trabajando en su escena de «En la práctica» (lo que hace: «no se corre», «aguanta», «se suelta de un tirón»); (3) mal contra bien con el error con imagen, «¿QUEDÓ BIEN?». Cuadros del propio 4K con ffmpeg, la plantilla de `D:/nudos/youtube/as-de-guia/miniatura*.html`, la paleta «huetares», 3840 × 2160 con Edge sin ventana. No cambiar el título ni la miniatura mientras dura la prueba (hasta 2 semanas).
 4. **Descripción:** la primera oración dice qué hace el nudo y qué trae el video (pasos, cómo revisar, el error); los otros nombres del nudo; los capítulos de `<slug>-youtube.txt`; el enlace al visor; «El que sigue» con su enlace; la línea de seguridad si la ficha tiene sección de seguridad; el grupo; `#nudos #campismo #scouts`.
 5. **Etiquetas:** el nombre con y sin tilde, sus otros nombres en español, el nombre en inglés, «nudos», «nudos para campismo», «nudos scout», «nudos paso a paso». Si el nudo es náutico, «nudos marineros».
 6. **Campos fijos:** público: «No, no es para niños» (Gabriel, 3 dic); uso de IA: No; idioma: Español (Latinoamérica); categoría: Instructivos y estilo; subtítulos: `<slug>.srt`; playlists: «Nudos paso a paso · Grupo 431» y la de su familia; pantalla final: el siguiente nudo, la playlist y suscribirse, a la derecha (el logo y el enlace van a la izquierda); una tarjeta en «Lo que sigue» al siguiente nudo.
-7. **Short:** «Cómo hacer el <nudo> en N pasos»; dos líneas de descripción que mandan al video relacionado; el cuadro del cierre como miniatura.
-8. **Medir:** a las dos semanas, el resultado de la prueba A/B (Analytics › Alcance) y, en el short, cuántos van al video relacionado. Anotar aquí qué promesa gana: si una gana siempre, en los siguientes se prueba otra cosa contra ella.
+7. **Short:** «Cómo hacer el <nudo> en N pasos»; el reel va como está, sin llamado dicho (Gabriel, 3 dic), y al largo lo lleva el «video relacionado»; dos líneas de descripción que mandan a ese video; el cuadro del cierre como miniatura; sin prueba A/B (no existe en Shorts).
+8. **Inglés:** por ahora, «probar primero» (Gabriel, 3 dic). En cada nudo, oír la vista previa del doblaje automático; si no sirve, cargar el título, la descripción y los subtítulos en inglés, escritos por la sesión con el glosario de `D:/nudos/youtube/as-de-guia/ingles.md` (`<slug>.en.srt`, con los mismos tiempos que `<slug>.srt`). Hacia el 24 al 31 dic, con las vistas por idioma y por país, se decide si se hace la pista con su voz.
+9. **Medir:** a las dos semanas, el resultado de la prueba A/B (Analytics › Alcance) y, en el short, cuántos van al video relacionado. Anotar aquí qué promesa gana: si una gana siempre, en los siguientes se prueba otra cosa contra ella.
