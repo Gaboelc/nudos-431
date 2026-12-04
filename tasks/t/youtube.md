@@ -12,7 +12,8 @@ Que cada video largo y cada short de los 36 nudos salga a YouTube con lo que má
 
 ## Estado
 
-- 3 dic: investigación hecha (abajo, «Lo que se encontró»); punto de control 1 mandado a la gestora. Sigue el as de guía (punto de control 2).
+- 3 dic: los tres puntos de control, mandados a la gestora. 1: la investigación («Lo que se encontró»). 2: los campos y las tres miniaturas del as de guía (`D:/nudos/youtube/as-de-guia/campos-youtube.md`, `as-de-guia-miniatura-{a,b,c}.png`, `prueba-ab-comparar.jpg`, fuera de git). 3: el inglés («El inglés», abajo), con recomendación.
+- Espera a Gabriel: la casilla de «creado para niños» (decisión legal suya), las tres variantes de la prueba A/B, la propuesta del llamado al final del reel y el camino del inglés.
 
 ## Lo que se encontró (3 dic)
 
@@ -45,3 +46,48 @@ Leído en la ayuda de YouTube y su blog oficial (en el navegador: las páginas d
 - Los Shorts del as de guía en inglés pasan del millón (1,1 a 2,1 M) con títulos de dos o tres palabras.
 - Las recopilaciones («Los 8 nudos básicos scout», «8 nudos que todo scout debe saber», 7 min) juntan de 63 k a 122 k.
 - La búsqueda exacta «nudo as de guía», sin sesión, pidió confirmar la edad; «como hacer el nudo as de guia» no. Es una observación, no un dato: conviene que el título lleve «cómo hacer» o «paso a paso».
+
+## El as de guía (punto de control 2)
+
+Todo lo de cada campo, para copiar, está en `D:/nudos/youtube/as-de-guia/campos-youtube.md` (fuera de git, junto a las miniaturas). Las miniaturas, en 3840 × 2160, con cuadros del 4K (ffmpeg), la letra Big Shoulders Display 800 de `sitio/vendor/fuentes/`, la paleta «huetares» y Edge sin ventana (`--headless --force-device-scale-factor=3 --window-size=1280,720 --screenshot=…`):
+
+| | Título | Miniatura | Promesa |
+|---|---|---|---|
+| 1 | As de guía: cómo hacer el nudo paso a paso | A: el nudo terminado en la mesa del campamento, «AS DE GUÍA / PASO A PASO» (la de la gestora) | lo que se busca |
+| 2 | Una gaza que no se corre: cómo hacer el nudo as de guía | B: el nudo en el árbol, en tensión (cuadro de 2:30), «NO SE CORRE / AS DE GUÍA» | para qué sirve |
+| 3 | Cómo hacer el nudo as de guía y revisar que quedó bien | C: mal (el error terminado, 1:53, con tinte rojo y ✗) contra bien (el nudo terminado, 0:13, ✓), «¿QUEDÓ BIEN?» | la revisión y el error, que nadie más trae |
+
+Se ven a tamaño de búsqueda (360 × 202) y se leen las tres. Los HTML (`miniatura-b.html`, `miniatura-c.html`) y sus fondos quedan en la misma carpeta para repetirlas en otro nudo.
+
+**Propuesta para el guion (no se tocó):** el reel cierra con «Ya sabes hacer el as de guía», sin llamado. La guía de YouTube pide, en los últimos 5 s del short, decir y mostrar que el paso a paso completo está en el enlace. Una frase propia posible: «El paso a paso completo, con cómo revisarlo, está en el video del enlace.» Cambia el reel de los 33 y es decisión de Gabriel.
+
+## El inglés (punto de control 3)
+
+**¿Lo tiene su canal?** Según la ayuda de hoy (13338784), el audio en varios idiomas ya no se abre de a poco: lo tiene cualquier canal con **funciones avanzadas**. Se comprueba en Studio › Idiomas › un video › «Agregar idioma»: si junto a «Doblaje» aparece «Agregar», lo tiene. El doblaje automático, en Configuración › Canal › Configuración avanzada («Permitir el doblaje automático»).
+
+**¿Cuánto suma?** El único dato con fuente es de YouTube: en promedio, quienes suben pistas en otros idiomas sacan más del 25 % de su tiempo de reproducción de vistas en el idioma que no es el original (15 % en la prueba de 2023); es un promedio de canales, sin método publicado. La demanda en inglés es mucho más grande (los shorts del *bowline* pasan del millón; un largo, 15 M), pero también la competencia, y los videos en inglés ya salen en las búsquedas en español con el título traducido. YouTube recomienda pocos idiomas a fondo, y un solo video con sus pistas mejor que un canal o un video aparte por idioma.
+
+**Lo que dice el código** (`nudos/armado.py`): las tarjetas se componen aparte, encima de los cuadros de Blender (`_componer`), pero en 4K los cuadros y los tramos sin pérdida **se borran al terminar** (solo se guardan los de las previas, `GUARDA`). Y el tiempo de cada capítulo lo marca la voz en español: otra voz con otra duración mueve la cámara y los cortes. Las voces están fijas en español (`nudos/voz.py`, `"idioma": "Spanish"`), y el texto de las tarjetas sale de la especificación, que hoy no tiene inglés.
+
+| | Qué es | Qué pide del proyecto | Máquina | Gabriel | Lo bueno y lo malo |
+|---|---|---|---|---|---|
+| (a) Pista de audio en inglés | El mismo video, con las tarjetas en español y la voz de Gabriel clonada en inglés (Qwen3-TTS es local; nada sale de la máquina). Título, descripción, miniatura y subtítulos en inglés | Código: textos en inglés en la especificación (sube la versión menor del formato), la voz en inglés con su revisión por reconocimiento, y la mezcla exportada como pista sola del largo del video. Cada frase en inglés tiene que caber en el hueco de la española (suele ser más corta) | Sin Blender. La voz en la tarjeta gráfica, unos minutos por nudo, y la mezcla en el procesador: horas en total para los 36, en las pausas del render | Leer o hacer revisar el inglés de 36 guiones (unos 15 min por nudo) y oír cada pista | El que suma el 25 % de YouTube; las tarjetas quedan en español. El reel no sirve en inglés: lleva los subtítulos en español quemados |
+| (b) Video aparte en inglés | Otro video, con las tarjetas y la voz en inglés | Lo de (a) más las tarjetas en inglés. Y **volver a dibujar todo**: en 4K los cuadros ya se borraron, y con otra voz cambia el tiempo. En los 33 que faltan podría componerse dos veces antes de borrar los cuadros, pero solo si la voz inglesa entra en el tiempo de la española | Unas 12 h de Blender por nudo en 4K: otras dos semanas de la tarjeta para los 36 (los 3 pilotos, enteros otra vez). Componer dos veces los 33: horas de procesador por nudo | Revisar las tarjetas y la voz en inglés, y subir y llevar 72 videos | Lo más completo, pero divide las vistas entre dos videos, cuesta el doble de render y YouTube recomienda lo contrario |
+| (c) Solo subtítulos en inglés | El video de hoy, con subtítulos y título y descripción en inglés | Un .srt en inglés a partir del español (texto propio, traducido por la sesión) | Nada | Revisar el inglés y subirlo: unos 10 min por nudo | Lo más barato. El título y la descripción traducidos hacen que lo encuentren en inglés, pero quien no lee español escucha español: se van antes |
+| (d) Doblaje automático de YouTube | YouTube genera la pista en inglés (voz «expresiva», no la suya) | Nada | Nada | Oír la vista previa y publicarla o no (con la revisión manual marcada) | Gratis y, según YouTube, «pura ganancia»; pero la traducción es a máquina («chicote», «firme», «gaza») y la voz no es la de Gabriel |
+
+**Recomendación:** no gastar render en el inglés antes de saber si hay demanda.
+1. Ya: marcar la revisión manual del doblaje automático (para que nada salga solo) y, en el as de guía, oír la vista previa del doblaje en inglés. Si los términos están bien y a Gabriel no le molesta la voz, publicarlo solo ahí, como prueba gratis. Si no, (c) en el as de guía: título, descripción y subtítulos en inglés.
+2. A las 3 o 4 semanas, mirar en Analytics las vistas por idioma de audio y por país.
+3. Si hay demanda, (a) con su voz para los 36 (una tarea de código con el modelo grande, más los guiones en inglés por tandas, como los de «En la práctica»), con la miniatura en inglés por idioma. (b) no, salvo que Gabriel quiera un canal en inglés aparte: duplica el render y divide las vistas.
+
+## Guía corta para los otros 35
+
+1. **Antes de subir:** el largo primero, el short después, con su video relacionado. Funciones avanzadas activas y la revisión manual del doblaje marcada (una vez por canal).
+2. **Título:** «<Nudo>: cómo hacer el nudo paso a paso» (unos 60 caracteres como máximo; el nombre al principio; nada de «rescate», «escalada» ni sostener personas; sin «4K»).
+3. **Prueba A/B (Título y miniatura), tres promesas distintas:** (1) el nombre y «paso a paso»; (2) para qué sirve, con el nudo trabajando en su escena de «En la práctica» (lo que hace: «no se corre», «aguanta», «se suelta de un tirón»); (3) mal contra bien con el error con imagen, «¿QUEDÓ BIEN?». Cuadros del propio 4K con ffmpeg, la plantilla de `D:/nudos/youtube/as-de-guia/miniatura*.html`, la paleta «huetares», 3840 × 2160 con Edge sin ventana. No cambiar el título ni la miniatura mientras dura la prueba (hasta 2 semanas).
+4. **Descripción:** la primera oración dice qué hace el nudo y qué trae el video (pasos, cómo revisar, el error); los otros nombres del nudo; los capítulos de `<slug>-youtube.txt`; el enlace al visor; «El que sigue» con su enlace; la línea de seguridad si la ficha tiene sección de seguridad; el grupo; `#nudos #campismo #scouts`.
+5. **Etiquetas:** el nombre con y sin tilde, sus otros nombres en español, el nombre en inglés, «nudos», «nudos para campismo», «nudos scout», «nudos paso a paso». Si el nudo es náutico, «nudos marineros».
+6. **Campos fijos:** público según decida Gabriel (con «Sí, es para niños» no hay prueba A/B ni pantalla final); uso de IA: No; idioma: Español (Latinoamérica); categoría: Instructivos y estilo; subtítulos: `<slug>.srt`; playlists: «Nudos paso a paso · Grupo 431» y la de su familia; pantalla final: el siguiente nudo, la playlist y suscribirse, a la derecha (el logo y el enlace van a la izquierda); una tarjeta en «Lo que sigue» al siguiente nudo.
+7. **Short:** «Cómo hacer el <nudo> en N pasos»; dos líneas de descripción que mandan al video relacionado; el cuadro del cierre como miniatura.
+8. **Medir:** a las dos semanas, el resultado de la prueba A/B (Analytics › Alcance) y, en el short, cuántos van al video relacionado. Anotar aquí qué promesa gana: si una gana siempre, en los siguientes se prueba otra cosa contra ella.
