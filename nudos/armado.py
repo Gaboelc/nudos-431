@@ -238,7 +238,7 @@ def rutas(modelo, mo, mallas, carpeta: Path) -> tuple[list, dict, dict]:
         if not lista or lista[0].quieto is not None:
             continue
         if p.tipo == "practica":
-            base = _base_practica(mo)
+            base = _base_practica(mo, modelo.spec.slug)
             for j, c in enumerate(lista):
                 out[p.desde + j] = carpeta / f"p-{_clave_practica(c, base)}{EXT}"
             continue
@@ -502,6 +502,17 @@ CODIGO_PRACTICA = ("render/blender/utileria.py", "render/blender/seguidos.py", "
                    "nudos/trenza.py", "nudos/aspecto.py")
 MUESTRAS_PREVIA = 64      # las de «En la práctica» en la previa y su reel (Gabriel, 1 dic)
 GPU_PRACTICA = "vulkan"   # con qué dibuja Blender «En la práctica» (video.GPU_VIDEO): medido el 1 dic, ver MEMORIA
+# «En la práctica» de los 33, en el 4K y el reel: el enfoque sin temblor y 24 muestras, y el trazado de rayos se queda
+# (Gabriel, «Todos menos el del trazado», 4 dic). Medido el 4 dic: los dos juntos, del 21 al 22 % menos de render, y el
+# parpadeo del pasto no sube; a ciegas, Gabriel eligió 3 veces el ajuste, 1 la base y 8 sin diferencia (tasks/t/velocidad.md).
+# Los dibuja GUION_UTILERIA_AJUSTES; los tres pilotos y las previas, como antes, con la misma huella en sus cuadros.
+AJUSTES_PRACTICA = {"muestras": 24, "sin_temblor": True}
+GUION_UTILERIA_AJUSTES = "render/blender/utileria_ajustes.py"
+
+
+def _ajustes_practica(slug: str, formato: str) -> dict:
+    """Los ajustes de «En la práctica» de un nudo en un formato: AJUSTES_PRACTICA en el 4K y el reel de los 33; si no, ninguno."""
+    return dict(AJUSTES_PRACTICA) if formato in FORMATOS_AJUSTES and slug not in PILOTOS_HECHOS else {}
 
 
 def _muestras_practica(formato: str) -> int:
@@ -512,13 +523,16 @@ def _muestras_practica(formato: str) -> int:
     return MUESTRAS_PREVIA if formato.startswith("previa") else motor_y_muestras(MOTOR_VIDEO)[1]
 
 
-def _base_practica(mo) -> str:
+def _base_practica(mo, slug: str) -> str:
     """La base de la huella de los cuadros de «En la práctica»: el código que los dibuja, el formato y
-    la huella de los cuadros del motor (`video.practica`)."""
+    la huella de los cuadros del motor (`video.practica`). Con los ajustes (`_ajustes_practica`), también ellos y el
+    código que los pone; sin ellos, la de antes."""
     from .video import FORMATOS, _codigo, _huella
     F = FORMATOS[mo.formato]
+    aj = _ajustes_practica(slug, mo.formato)
+    extra = [aj, _codigo(GUION_UTILERIA_AJUSTES, GUION_AJUSTES)] if aj else []
     return _huella("practica", _codigo(*CODIGO_PRACTICA), mo.formato, F["tam"], _muestras_practica(mo.formato),
-                   (mo.practica or {}).get("huella"), GPU_PRACTICA)
+                   (mo.practica or {}).get("huella"), GPU_PRACTICA, *extra)
 
 
 def _clave_practica(c, base: str) -> str:
@@ -564,7 +578,7 @@ def _dibujar_practica(modelo, mo, rr, falta, aviso=print) -> None:
 
     from . import utileria as U
     from .aspecto import AJUSTES_MOTOR, MOTOR_VIDEO, motor_y_muestras
-    from .video import FORMATOS, _procesos, carpeta_cuadros
+    from .video import FORMATOS, RAIZ, _procesos, carpeta_cuadros
     F = FORMATOS[mo.formato]
     pend, vistos = [], set()
     for p in mo.planos:
@@ -586,7 +600,9 @@ def _dibujar_practica(modelo, mo, rr, falta, aviso=print) -> None:
     # Sin cuadros, lo que no cambia entre ellos: la lona.
     datos["cuadros"] = U.preparar_cuadros(l, mo.practica, [], trabajo / "cuadros")
     motor, _ = motor_y_muestras(MOTOR_VIDEO)
-    ajustes = {**AJUSTES_MOTOR[motor], "muestras": _muestras_practica(mo.formato)}
+    aj = _ajustes_practica(slug, mo.formato)
+    ajustes = {**AJUSTES_MOTOR[motor], "muestras": _muestras_practica(mo.formato), **aj}
+    guion_blender = RAIZ / GUION_UTILERIA_AJUSTES if aj else U.RENDER_UTILERIA
     with ProcessPoolExecutor(min(_procesos(), PROCESOS_PRACTICA), mp_context=_Contexto(), initializer=_iniciar_practica,
                              initargs=(mo.practica, l.clave)) as pool:
         def abrir(parte, nombre, grupo):
@@ -612,7 +628,7 @@ def _dibujar_practica(modelo, mo, rr, falta, aviso=print) -> None:
                                     str(carpeta / f"{i:05d}"))
                     f.add_done_callback(grupo.al_terminar(
                         lambda hechos, t=t, i=i: _dar_tanda(t, hechos, carpeta / f"{i:05d}.json")))
-            return _Blender(U.RENDER_UTILERIA, lote, [r for r, _ in parte], soltar, GPU_PRACTICA), dar
+            return _Blender(guion_blender, lote, [r for r, _ in parte], soltar, GPU_PRACTICA), dar
         _Grupo(aviso, f"{slug}, {mo.formato}, En la práctica", len(pend), "practica").dibujar(
             pend, abrir, cuantos_blender(True, F["tam"], len(pend)))
     shutil.rmtree(trabajo, ignore_errors=True)

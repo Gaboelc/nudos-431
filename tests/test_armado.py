@@ -1355,9 +1355,9 @@ def test_la_gpu_y_la_combinacion_cambian_la_clave_de_todos_los_cuadros_del_video
     """El 4K de los pilotos no está dibujado: está bien que todo se dibuje otra vez."""
     import nudos.video as VV
     mo = SimpleNamespace(formato="horizontal", practica={"huella": "h"})
-    antes = A._base_practica(mo)
+    antes = A._base_practica(mo, "as-de-guia")
     monkeypatch.setattr(A, "GPU_PRACTICA", "opengl")
-    assert A._base_practica(mo) != antes
+    assert A._base_practica(mo, "as-de-guia") != antes
     monkeypatch.undo()
     # El estudio y la mesa al sol: la GPU va en la base de la escena, y el motor de render/blender/aspecto.py, en su código.
     assert "render/blender/aspecto.py" in V.CODIGO_RENDER and "render/blender/aspecto.py" in A.CODIGO_PRACTICA
@@ -1453,6 +1453,88 @@ def test_los_33_se_dibujan_con_el_guion_de_los_tres_ajustes(estudio, blenders):
     assert Path(otro.orden[otro.orden.index("--python") + 1]) == RAIZ / A.GUION_AJUSTES
     assert piloto.lote["ajustes"] == {"muestras": 32, "rayos_sombra": 1, "umbral": V.CYCLES["umbral_adaptativo"]}
     assert otro.lote["ajustes"] == {**piloto.lote["ajustes"], **A.TRES_AJUSTES}
+
+
+# --------------------------------------------------------------------------
+# «En la práctica» de los 33: todos menos el del trazado (Gabriel, 4 dic)
+# --------------------------------------------------------------------------
+def test_la_practica_con_ajustes_va_sin_temblor_y_a_24_y_con_el_trazado(monkeypatch):
+    """render/blender/utileria_ajustes.py corre utileria.py con el `motor` de video_ajustes.py: con los ajustes de «En la
+    práctica», el enfoque sin temblor y 24 muestras, y el trazado de rayos sigue prendido (`use_raytracing`). Sin ellos, como
+    utileria.py."""
+    antes = {n: sys.modules.get(n) for n in ("utileria", "video_ajustes")}
+    for n in antes:
+        sys.modules.pop(n, None)
+    try:
+        ua = modulo("utileria_ajustes", monkeypatch)
+    finally:
+        for n, m in antes.items():
+            sys.modules.pop(n, None) if m is None else sys.modules.__setitem__(n, m)
+    assert ua.utileria.asp is ua.video_ajustes.asp and ua.utileria.asp.motor is ua.video_ajustes.motor
+    assert A.AJUSTES_PRACTICA == {"muestras": 24, "sin_temblor": True}               # «Todos menos el del trazado»
+    motor, muestras = (MOTOR_VIDEO.split(":")[0], int(MOTOR_VIDEO.split(":")[1]))
+    for extra, quedan in (({}, (32, True, True)), (A.AJUSTES_PRACTICA, (24, True, False))):
+        e = _escena_falsa()
+        ua.utileria.asp.motor(e, motor, {**AJUSTES_MOTOR[motor], "muestras": muestras, **extra})
+        assert (e.eevee.taa_render_samples, e.eevee.use_raytracing, e.eevee.use_bokeh_jittered) == quedan, extra
+    texto = (RAIZ / A.GUION_UTILERIA_AJUSTES).read_text(encoding="utf-8")
+    assert "utileria.main()" in texto
+
+
+def test_los_ajustes_de_la_practica_van_en_el_4k_y_el_reel_de_los_33_y_no_en_los_pilotos(monkeypatch):
+    """Los tres pilotos ya están hechos y no se rehacen: la base de los cuadros de su «En la práctica» es la de antes, bit a
+    bit, y así no se vuelven a dibujar. La de los 33 en 4K y en el reel lleva los ajustes y el código de utileria_ajustes.py
+    y video_ajustes.py, que no están en CODIGO_PRACTICA: si cambian, cambia solo la suya. Las previas, como antes."""
+    from nudos.video import CODIGO_RENDER, FORMATOS, _codigo, _huella
+    for g in (A.GUION_UTILERIA_AJUSTES, A.GUION_AJUSTES):
+        assert g not in A.CODIGO_PRACTICA and g not in CODIGO_RENDER
+    mo = {f: SimpleNamespace(formato=f, practica={"huella": "h"}) for f in FORMATOS}
+
+    def antes(f):
+        # La de main antes de los ajustes: la de los cuadros de «En la práctica» de los pilotos.
+        return _huella("practica", _codigo(*A.CODIGO_PRACTICA), f, FORMATOS[f]["tam"], A._muestras_practica(f), "h",
+                       A.GPU_PRACTICA)
+    bases = {}
+    for f in FORMATOS:
+        for slug in ("ocho", *A.PILOTOS_HECHOS):
+            con = f in ("horizontal", "vertical") and slug == "ocho"
+            assert A._ajustes_practica(slug, f) == (A.AJUSTES_PRACTICA if con else {}), (slug, f)
+            bases[slug, f] = A._base_practica(mo[f], slug)
+            assert (bases[slug, f] == antes(f)) == (not con), (slug, f)
+    assert "sin_trazado" not in A._ajustes_practica("ocho", "horizontal")
+    # La clave de cada cuadro usa la base de su nudo.
+    import inspect
+    assert inspect.getsource(A.rutas).count("base = _base_practica(mo, modelo.spec.slug)") == 1
+    # El código de los dos guiones va solo en la base de los 33.
+    codigo = V._codigo
+    monkeypatch.setattr(V, "_codigo", lambda *r: b"otro" if r == (A.GUION_UTILERIA_AJUSTES, A.GUION_AJUSTES) else codigo(*r))
+    for (slug, f), b in bases.items():
+        assert (A._base_practica(mo[f], slug) == b) == (slug != "ocho" or f not in A.FORMATOS_AJUSTES), (slug, f)
+    # Y los ajustes mismos: con otras muestras, se vuelven a dibujar solo los cuadros de los 33.
+    monkeypatch.setattr(V, "_codigo", codigo)
+    monkeypatch.setattr(A, "AJUSTES_PRACTICA", {**A.AJUSTES_PRACTICA, "muestras": 20})
+    for (slug, f), b in bases.items():
+        assert (A._base_practica(mo[f], slug) == b) == (slug != "ocho" or f not in A.FORMATOS_AJUSTES), (slug, f)
+
+
+def test_la_practica_de_los_33_se_dibuja_con_su_guion_y_sus_ajustes(practica, blenders, monkeypatch):
+    """El nombre no dice «blender»: con -k "not blender" (sin abrir Blender) también corre, con los Blender de mentira. En el
+    4K, la de un piloto con utileria.py y sus 32 muestras; la de uno de los 33, con utileria_ajustes.py, a 24 y sin temblor."""
+    todos = blenders()
+    monkeypatch.setitem(U.LUGAR_DE, "ocho", U.LUGAR_DE["eslinga-de-andamio"])
+    for slug in ("eslinga-de-andamio", "ocho"):
+        modelo, mo, rr = practica(4)
+        modelo.spec.slug, mo.formato = slug, "horizontal"
+        A._dibujar_practica(modelo, mo, rr, set(rr), lambda *_: None)
+        assert all(r.exists() for r in rr)
+        for r in rr:
+            r.unlink()
+    piloto, otro = todos.abiertos
+    assert Path(piloto.orden[piloto.orden.index("--python") + 1]) == U.RENDER_UTILERIA
+    assert Path(otro.orden[otro.orden.index("--python") + 1]) == RAIZ / A.GUION_UTILERIA_AJUSTES
+    motor = MOTOR_VIDEO.split(":")[0]
+    assert piloto.lote["ajustes"] == {**AJUSTES_MOTOR[motor], "muestras": 32}
+    assert otro.lote["ajustes"] == {**AJUSTES_MOTOR[motor], "muestras": 24, "sin_temblor": True}
 
 
 def test_el_fondo_no_cuenta_la_camara_del_final_que_se_mueve(monkeypatch):

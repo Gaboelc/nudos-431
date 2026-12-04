@@ -16,16 +16,16 @@ Buscado y medido en parte por la gestora (1 dic). Lo de antes está en `tasks/t/
 ## Qué falta
 
 1. Después del 4K: el motor en dos grupos (T8), la 29 y la 32, y la 31 y la 33. (La 20 y la 21: Gabriel no vio diferencia a ciegas y no se aplican.)
-2. Después del 4K, con la tarjeta sola: medir sin trazado, el enfoque sin temblor y, ya sin temblor, 24 muestras, encima de la 28 y la 34, con pares a ciegas y el parpadeo, para los otros 33 («Sí, después del 4K», 3 dic; «Sí, que la prepare», 3 dic). Medida el 3 dic: «Los tres ajustes, medidos». Gabriel: «Sí, los tres» (3 dic). Programados en `claude/tres-ajustes-33` («Los tres ajustes, programados»): falta integrarlos. En «En la práctica», Gabriel: «Sí, medirlos» (3 dic). Medida el 4 dic con el grupo 2 («En la práctica» con los tres ajustes, medida»): con los tres juntos ahorra del 27 al 35 % y no sube el parpadeo. Faltan los 14 pares a ciegas de Gabriel y, si los aprueba, programarlo.
+2. Después del 4K, con la tarjeta sola: medir sin trazado, el enfoque sin temblor y, ya sin temblor, 24 muestras, encima de la 28 y la 34, con pares a ciegas y el parpadeo, para los otros 33 («Sí, después del 4K», 3 dic; «Sí, que la prepare», 3 dic). Medida el 3 dic: «Los tres ajustes, medidos». Gabriel: «Sí, los tres» (3 dic). Programados en `claude/tres-ajustes-33` («Los tres ajustes, programados»): falta integrarlos. En «En la práctica», Gabriel: «Sí, medirlos» (3 dic). Medida el 4 dic con el grupo 2 («En la práctica» con los tres ajustes, medida»): con los tres juntos ahorra del 27 al 35 % y no sube el parpadeo. Gabriel, después de los 14 pares a ciegas: «Todos menos el del trazado» (4 dic). Programado en `claude/tres-practica` («En la práctica» con dos ajustes, programada»): falta su suite entera e integrarlo.
 3. La memoria con dos Blender en 4K pasa de 2 × `MEMORIA_GRANDE` en el amarre («Los tres ajustes, medidos»). Gabriel: «Sí, a 5500» (3 dic): `MEMORIA_GRANDE` pasa de 5200 a 5500, en `claude/tres-ajustes-33`.
 
 ## Qué espera a Gabriel
 
-Los 14 pares a ciegas de «En la práctica» con los tres ajustes, en `D:\nudos\previas\tres-practica`: en cada uno, cuál se ve mejor o si son iguales. Con eso decide si los tres ajustes llegan también a «En la práctica». Lo demás está decidido en «Estado».
+Nada de código. Cuándo borrar lo de la medida de «En la práctica» (12 GB en `D:\nudos\velocidad\tres-practica\sal\`, y lo demás de esa carpeta) lo decide Gabriel. Lo demás está decidido en «Estado».
 
 ## Archivos y órdenes
 
-`nudos/fisica/integrador.py` (24 y 27), `nudos/cruces.py` (25), `nudos/fisica/contacto.py` (26), `nudos/fisica/conjunto.py` (24 en el toldo), `render/blender/aspecto.py` (28), `nudos/blender.py` (29 y 30), `nudos/tarjetas.py` (31), `nudos/video.py` (32), la cola de T19 (33), y `nudos/armado.py` con `render/blender/video_ajustes.py` (los tres ajustes).
+`nudos/fisica/integrador.py` (24 y 27), `nudos/cruces.py` (25), `nudos/fisica/contacto.py` (26), `nudos/fisica/conjunto.py` (24 en el toldo), `render/blender/aspecto.py` (28), `nudos/blender.py` (29 y 30), `nudos/tarjetas.py` (31), `nudos/video.py` (32), la cola de T19 (33), y `nudos/armado.py` con `render/blender/video_ajustes.py` (los tres ajustes) y `render/blender/utileria_ajustes.py` (los dos de «En la práctica»).
 
 ## El motor, medido (1 dic)
 
@@ -168,6 +168,25 @@ Gabriel: «Sí, los tres» (3 dic). Sobre `main` (88a5a3a), con T8 y el grupo 1 
 - **`MEMORIA_GRANDE`, de 5200 a 5500** (Gabriel: «Sí, a 5500», 3 dic), en la misma rama: dos piden 11 000 MB, más que lo más que hubo en la medida (10 954 sobre el reposo), y caben con la tarjeta en reposo (11 339 libres con 943 en uso). Los cuadros de 4 a 13 s de la mesa del amarre pueden seguir: para eso habría que dibujarla con un Blender, y sería otro cambio.
 - **Nada corrió en la tarjeta.** Que Blender 5.2 pone esos dos ajustes así ya se vio en la medida: `dentro.py` los ponía y los leía en cada corrida. Lo que no corrió nunca en un Blender de verdad es el guion: que importe `video.py` y cambie su `asp.motor`. Las pruebas lo cargan con un `bpy` de mentira.
 - **Las pruebas:** tres nuevas en `tests/test_armado.py`: el guion pone los dos ajustes, cada uno por su lado, y deja lo demás de la 28; los ajustes van en el 4K y el reel de los 33 y no en los pilotos ni en las previas, con la base de antes bit a bit donde no van; y Blender se abre con el guion que toca. La de la memoria, con los números nuevos. Los 17 errores a propósito sobre el código nuevo se notan (dos sobrevivían hasta que las pruebas pusieron cada ajuste solo). Pasan los cuatro módulos que lo tocan (`test_armado`, `test_video`, `test_color` y `test_suelo`) con `-k "not blender"`, en un proceso. La suite entera, la gestora.
+
+## «En la práctica» con dos ajustes, programada (4 dic, en `claude/tres-practica`)
+
+Gabriel vio los 14 pares a ciegas. En los 12 de verdad eligió 3 veces el ajuste, 1 la base y 8 sin diferencia; en los dos de control, una vez «No veo diferencia» y otra «B». Su decisión: «Todos menos el del trazado» (4 dic). «El del trazado» es el trazado de rayos de EEVEE (`use_raytracing`), que se queda prendido. Sobre `main` 994f874, con el grupo 2 del motor.
+- **Qué cambia:** «En la práctica» del 4K y el reel de los 33 se dibuja con el enfoque sin temblor y 24 muestras (`armado.AJUSTES_PRACTICA`). Medido, ahorra del 20,7 al 21,9 % («Sin temblor y 24 muestras» en la tabla de abajo). Las 24 muestras van en «muestras» del lote, que `aspecto.motor` ya lee. El enfoque sin temblor lo pone un guion nuevo, `render/blender/utileria_ajustes.py`: es `utileria.py` con el `aspecto.motor` de `video_ajustes.py`, el de los tres ajustes del estudio, que ya lee «sin_temblor». `armado._dibujar_practica` abre ese guion cuando `armado._ajustes_practica` da ajustes.
+- **Dónde no cambia:** en los tres pilotos (`PILOTOS_HECHOS`) y en las previas (fuera de `FORMATOS_AJUSTES`), que siguen con `utileria.py` y 32 o 64 muestras.
+- **Las claves de los cuadros:** `CODIGO_PRACTICA` no cambia. La base de «En la práctica» (`armado._base_practica`, que ahora recibe el nudo) lleva, solo en el 4K y el reel de los 33, los ajustes y el código de `utileria_ajustes.py` y `video_ajustes.py`: si cambian, se vuelven a dibujar solo esos cuadros. En los pilotos y las previas, la base es la de antes, bit a bit. Los 33 todavía no tienen cuadros de «En la práctica» en 4K ni en el reel, así que no se pierde nada.
+- **Los pilotos, en seco** (4 dic, 03:58 a 04:01, sin Blender, Edge, motor ni tarjeta). El sello de un video (`armado.armar`) sale de los nombres de sus cuadros. Se armaron los montajes de los seis videos de los pilotos (el 4K y el reel), con sus piezas del grupo 2 y la voz del caché, como en la comprobación de las tarjetas. Luego se sacaron los nombres de todos sus cuadros (`armado.rutas`), los cuadros quietos y la base de «En la práctica», con `main` 994f874 y con la rama:
+  - **Son iguales en los 49 111 cuadros**, 9816 de ellos de «En la práctica», y la rama no les da ajustes.
+  - **El control:** en la rama, con los ajustes prendidos también en los pilotos, cambian justo los cuadros de «En la práctica», todos y solo esos, y los quietos no.
+
+  Guion y registro: `D:\nudos\velocidad\tres-practica\seco\` (`rutas_pilotos.py`, `correr.sh`, `correr.log`).
+- **Nada corrió en la tarjeta.** Que Blender 5.2 pone el enfoque sin temblor y 24 muestras en «En la práctica» se vio en la medida. Lo que no corrió nunca en un Blender de verdad es el guion: que importe `utileria.py` y `video_ajustes.py`, y que `utileria.main` llame al `motor` de este. Las pruebas lo cargan con un `bpy` de mentira.
+- **Las pruebas:** tres nuevas en `tests/test_armado.py`:
+  - el guion pone sin temblor y 24 muestras y deja el trazado, y sin ajustes deja lo de antes;
+  - los ajustes van en el 4K y el reel de los 33 y no en los pilotos ni en las previas, con la base de antes bit a bit donde no van; si cambian los ajustes o el código de los dos guiones, cambia solo la base de los 33;
+  - Blender se abre con el guion y el lote que tocan, en un piloto y en uno de los 33.
+
+  Las de `tests/test_suelo.py` le dan el nudo a la base. Se notan los 14 errores a propósito sobre el código nuevo; uno, quitar los ajustes de la base, sobrevivía hasta que la prueba los cambió. Pasan `test_armado` y `test_suelo` con `-k "not blender"`. La suite entera, la gestora.
 
 ## «En la práctica» con los tres ajustes, medida (4 dic, 00:34 a 01:18)
 
