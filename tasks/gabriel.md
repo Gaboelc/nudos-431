@@ -4,7 +4,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-- **YouTube, el as de guía** (`tasks/t/youtube.md`; los campos en `D:/nudos/youtube/as-de-guia/campos-youtube.md`), una cosa a la vez (la prueba A/B, aprobada el 3 dic): (2) el camino del inglés (la recomendación: oír el doblaje automático en el as de guía y, si hay demanda en 3 o 4 semanas, la pista con su voz para los 36); (3) que el reel cierre diciendo que el paso a paso completo está en el video relacionado (cambia el guion de los 33).
+- **YouTube, el as de guía** (`tasks/t/youtube.md`; los campos en `D:/nudos/youtube/as-de-guia/campos-youtube.md`), una cosa a la vez (la prueba A/B y el inglés, decididos el 3 dic; él oye el doblaje automático del as de guía): (3) que el reel cierre diciendo que el paso a paso completo está en el video relacionado (cambia el guion de los 33).
 
 En pausa (3 dic, «Paremos eso»): las descargas de los lugares de T19 (el plan, en `claude/lugares-t19`).
 
