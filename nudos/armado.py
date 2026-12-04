@@ -73,8 +73,10 @@ CUADRO_CHICO = 960 * 540  # px: hasta aquí, cada Blender pide MEMORIA; más gra
 MINIMO_DOS = 64           # cuadros: con menos, abrir otro Blender tarda más que lo que ahorra
 MEMORIA = 5000            # MB libres de la tarjeta que pide cada uno: con Vulkan, 2 814 en la previa del as de guía (con OpenGL, 1 353;
                           # el más pesado con OpenGL usó 2 400). En 4K, «En la práctica» pide de 8,9 a 10,0 GB: va sola (1 dic)
-MEMORIA_GRANDE = 5200     # MB libres que pide cada uno en 4K y en el reel: con dos, la mesa del amarre en 4K usó 10 397 más
-                          # que la tarjeta en reposo (el estudio, 9 531; el reel, 6 796). Solo, uno llega a 6 045, pero dos
+MEMORIA_GRANDE = 5500     # MB libres que pide cada uno en 4K y en el reel (Gabriel: «Sí, a 5500», 3 dic): con dos, la mesa
+                          # del amarre en 4K usó 10 397 más que la tarjeta en reposo en la 34 (el estudio, 9 531; el reel,
+                          # 6 796), y en la medida de los tres ajustes, el estudio del amarre 10 802 con los de main y lo
+                          # más, 10 954, la mesa del as de guía con un ajuste cambiado. Solo, uno llega a 6 045, pero dos
                           # caben: el pico fue 11 339 de 12 282 (3 dic)
 # La malla de la cuerda en la previa de 960 × 540 (la mejora 29, 1 dic): de un vértice al siguiente de un anillo de 96 lados
 # hay menos de un píxel, y lo mismo de un anillo al siguiente con 5 por tramo. Con 3 y 48 la malla es 3,3 veces más chica y
@@ -82,6 +84,15 @@ MEMORIA_GRANDE = 5200     # MB libres que pide cada uno en 4K y en el reel: con 
 # Gabriel la vio y dijo «Solo en la previa» (1 dic): la previa vertical, el 4K y el reel siguen con la de siempre
 # (blender.TRENZA_SUB y TRENZA_LADOS), y la huella de sus cuadros no cambia (`_base`).
 TRENZA = {"previa": (3, 48)}
+# Los tres ajustes de la medida del 3 dic (Gabriel, «Sí, los tres»): sin trazado de rayos, el enfoque sin temblor y 24
+# muestras, en el 4K y el reel del estudio y la mesa: de 36 a 39 % menos de render en las tomas limpias, y a ciegas Gabriel
+# nunca eligió la base (tasks/t/velocidad.md). Los dibuja GUION_AJUSTES, que es render/blender/video.py con los dos que
+# `aspecto.motor` no lee: render/blender/aspecto.py no cambia, y los tres pilotos, ya hechos y que no se rehacen, siguen
+# con los de antes, con la misma huella en sus cuadros y con su sello.
+TRES_AJUSTES = {"muestras": 24, "sin_trazado": True, "sin_temblor": True}
+FORMATOS_AJUSTES = ("horizontal", "vertical")
+PILOTOS_HECHOS = ("as-de-guia", "eslinga-de-andamio", "amarre-cuadrado")
+GUION_AJUSTES = "render/blender/video_ajustes.py"
 
 
 class ArmadoError(RuntimeError):
@@ -103,6 +114,8 @@ def info_escena(modelo, mo, escena: str, mallas) -> dict:
     d = np.asarray(c0["pos"], float) - np.asarray(c0["target"], float)
     az = float(math.atan2(d[0], -d[1]))
     lote = lote_video(escena, az)
+    if mo.formato in FORMATOS_AJUSTES and modelo.spec.slug not in PILOTOS_HECHOS:
+        lote["ajustes"].update(TRES_AJUSTES)
     if escena == "campamento":
         lote["aspecto"]["hdri_inclinacion"] = inclinacion_fondo(c0)
     color = modelo.spec.cuerdas[0].color if modelo.spec.cuerdas else "azul"
@@ -132,14 +145,28 @@ def info_escena(modelo, mo, escena: str, mallas) -> dict:
 
 
 def _base(formato: str, mallas, info: dict) -> str:
-    """La base de la huella de los cuadros de una escena. Con la malla chica de la previa (TRENZA) lleva también la malla;
-    en los demás formatos, la de antes."""
+    """La base de la huella de los cuadros de una escena. Con la malla chica de la previa (TRENZA) lleva también la malla,
+    y con los tres ajustes (TRES_AJUSTES, que van en `info`), el código que los pone; sin ellos, la de antes."""
     from . import blender
     from .video import CODIGO_RENDER, CYCLES, FORMATOS, GPU_VIDEO, PUNTA, _codigo, _huella
     F = FORMATOS[formato]
     extra = [("trenza", list(TRENZA[formato]))] if formato in TRENZA else []
+    if _con_ajustes(info):
+        extra.append(_codigo(GUION_AJUSTES))
     return _huella(mallas, F["muestras"], F["tam"], _codigo(*CODIGO_RENDER), blender.APLASTAR, CYCLES, PUNTA,
                    "tapas", "sigma", {k: v for k, v in info.items() if k != "base"}, "T22b", GPU_VIDEO, *extra)
+
+
+def _con_ajustes(info: dict) -> bool:
+    """Si los cuadros de una escena llevan los dos de TRES_AJUSTES que solo pone GUION_AJUSTES."""
+    return bool({"sin_trazado", "sin_temblor"} & info.get("ajustes", {}).keys())
+
+
+def guion(info: dict) -> Path:
+    """El guion de Blender que dibuja los cuadros de una escena: render/blender/video.py o, con los tres ajustes,
+    GUION_AJUSTES."""
+    from .video import RAIZ, RENDER_VIDEO
+    return RAIZ / GUION_AJUSTES if _con_ajustes(info) else RENDER_VIDEO
 
 
 def utileria(mo, escena: str | None = None) -> list:
@@ -432,8 +459,7 @@ def blender(pendientes: list, info: dict, tam, fps: int, muestras, h: float, dos
 
     from . import blender as B
     from .prueba_atar import _tramos
-    from .video import (ADELANTE, GPU_VIDEO, RENDER_VIDEO, _datos_camara, _iniciar_mallas, _preparar_malla, _procesos,
-                        velocidad_vista, visto)
+    from .video import ADELANTE, GPU_VIDEO, _datos_camara, _iniciar_mallas, _preparar_malla, _procesos, velocidad_vista, visto
     if not pendientes:
         return
     with tempfile.TemporaryDirectory(prefix="nudos-armado-") as tmp:
@@ -464,7 +490,7 @@ def blender(pendientes: list, info: dict, tam, fps: int, muestras, h: float, dos
                                         trabajos[k]["cuerdas"][0]["malla"], h, vel, info["estilo"],
                                         None if c.visible is None else s, c.cuerpos, *(() if trenza is None else (trenza,)))
                         f.add_done_callback(grupo.al_terminar())
-                return _Blender(RENDER_VIDEO, lote, [p[0] for p in parte], soltar, GPU_VIDEO), dar
+                return _Blender(guion(info), lote, [p[0] for p in parte], soltar, GPU_VIDEO), dar
             _Grupo(aviso, nombre, len(pendientes)).dibujar(pendientes, abrir, cuantos)
 
 
