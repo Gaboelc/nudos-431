@@ -324,7 +324,12 @@ def maqueta(slug: str = "as-de-guia", fondo=None, fondo_vertical=None) -> Path:
 # Edge dibuja cada cuadro con el mismo tarjetas.js de la maqueta (`pintar(t)`), sobre fondo
 # transparente, y recorta lo que se ve. Aparte, la forma del vidrio sola, en blanco: con ella,
 # Pillow desenfoca el cuadro de atrás (nudos/armado.py), porque Edge no ve el video.
-VERSION_VIDEO = "1"        # súbela si cambia cómo se dibujan las tarjetas del video
+VERSION_VIDEO = "2"        # súbela si cambia cómo se dibujan las tarjetas del video (la 2: sin rasterizar en la GPU)
+# Sin rasterizar en la GPU, solo aquí (Gabriel, «Sí, así», 4 dic): así Edge dibuja siempre igual la misma página. Con la
+# GPU, una tarjeta quieta sale en dos versiones que se turnan al azar, y dos Edge pueden quedarse cada uno con una distinta
+# (hasta 36 niveles en unos 200 px de los bordes); el fondo de lygia de los capítulos sale distinto en cada corrida. Además
+# tarda un 13 % menos.
+RASTER_VIDEO = ("--disable-gpu-rasterization",)
 MARGEN_CAJA = 64           # px de CSS alrededor de lo que se ve: las sombras de las tarjetas
 
 PAGINA_VIDEO = """<!doctype html><html><head><meta charset="utf-8"><style>
@@ -450,12 +455,16 @@ IGUAL_AL_ANTERIOR = """(t) => {
   window.claveAnterior = clave;
   return igual;
 }"""
+# Pero no a ciegas (Gabriel, «Sí, así», 4 dic): Edge a veces dibuja un cuadro suelto de una tarjeta quieta unos niveles
+# distinto, en cualquier cuadro (en test_tarjetas, hasta 2,8 sobre blanco en unos 6000 px). Se copia solo cuando Edge ya
+# dibujó la página repetida dos veces seguidas con los mismos bytes, para que un cuadro suelto no quede en todo el tramo.
 
 
-def _trozo_video(args) -> tuple[dict, int]:
+def _trozo_video(args) -> tuple[dict, list[int]]:
     """Dibuja en un Edge propio los cuadros (i, t) de un trozo y da, por cuadro, dónde va lo que
-    se ve y el vidrio (en px del cuadro), o None si no se ve nada; y cuántos se copiaron del cuadro
-    anterior, que se veía igual (IGUAL_AL_ANTERIOR). Con un sexto argumento falso, no copia ninguno."""
+    se ve y el vidrio (en px del cuadro), o None si no se ve nada; y cuáles se copiaron del cuadro
+    anterior: los que se veían igual (IGUAL_AL_ANTERIOR) después de que Edge dibujó la página repetida
+    dos veces seguidas con los mismos bytes. Con un sexto argumento falso, no copia ninguno."""
     import io
     import math
     import shutil
@@ -467,8 +476,9 @@ def _trozo_video(args) -> tuple[dict, int]:
     reusar = resto[0] if resto else True
     carpeta = Path(carpeta)
     paso = max(1, int(math.ceil(1 / escala - 1e-9)))
-    out, previo, copiados = {}, None, 0
-    with chrome() as nav:
+    # anterior: lo que Edge dibujó en el cuadro de antes; segura: Edge dibujó la página repetida igual dos veces seguidas.
+    out, previo, copiados, anterior, segura = {}, None, [], None, False
+    with chrome(RASTER_VIDEO) as nav:
         ctx = nav.new_context(viewport={"width": css[0], "height": css[1]}, device_scale_factor=escala,
                               color_scheme="light")
         try:
@@ -479,20 +489,21 @@ def _trozo_video(args) -> tuple[dict, int]:
                 caja = pag.evaluate("(t) => window.cuadro(t)", t)
                 igual = reusar and pag.evaluate(IGUAL_AL_ANTERIOR, t)
                 if caja is None:
-                    out[i], previo = None, None
+                    out[i], previo, anterior, segura = None, None, None, False
                     continue
-                if igual and previo is not None:
+                if igual and segura and previo is not None:
                     shutil.copyfile(carpeta / f"t{previo:06d}.png", carpeta / f"t{i:06d}.png")
                     if out[previo][2] is not None:
                         shutil.copyfile(carpeta / f"v{previo:06d}.png", carpeta / f"v{i:06d}.png")
                     out[i], previo = list(out[previo]), i
-                    copiados += 1
+                    copiados.append(i)
                     continue
                 previo = i
                 x0, y0, x1, y1 = _redondear(caja, paso, css)
                 png = pag.screenshot(type="png", omit_background=True,
                                      clip={"x": x0, "y": y0, "width": x1 - x0, "height": y1 - y0})
                 (carpeta / f"t{i:06d}.png").write_bytes(png)
+                segura, anterior = bool(igual) and png == anterior, png
                 v = pag.evaluate("() => window.vidrio(true)")
                 vid = None
                 if v is not None:
@@ -545,7 +556,7 @@ def dibujar_video(tarjetas: list[dict], formato_css: str, css, tam, fps: int, n:
     with ProcessPoolExecutor(len(trozos), mp_context=_Contexto()) as pool:
         for parte, k in pool.map(_trozo_video, [(str(ruta), tr, list(css), escala, str(carpeta)) for tr in trozos]):
             cuadros.update(parte)
-            copiados += k
+            copiados += len(k)
     indice.write_text(json.dumps({"huella": huella, "cuadros": {str(k): v for k, v in sorted(cuadros.items())}}),
                       encoding="utf-8")
     aviso(f"  tarjetas: {n} cuadros en {time.time() - t0:.0f} s, {sum(v is not None for v in cuadros.values())} con algo, "
