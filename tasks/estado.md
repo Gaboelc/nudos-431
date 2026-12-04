@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 3 dic de 2026, 22:45. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 3 dic de 2026, 22:52. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Todo lo de antes del 4K está en `main` (adee2d5): la previa aprobada, el cierre C, los números de la eslinga, los dos cambios del audio y la portada. Sigue el 4K de los tres, de noche, que lanza Gabriel.
 
@@ -100,7 +100,7 @@ Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la v
 
 | Sesión | Qué hace | Tipo | Id |
 |---|---|---|---|
-| «En la práctica» con más presencia | Prueba los tres ajustes en un Blender de verdad; después, la medida de «En la práctica» | Trabajando | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
+| «En la práctica» con más presencia | Programa el reel con la frase que nombra el nudo; después, la medida de «En la práctica» (espera la ventana) | Trabajando | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
 | Fase 6: librerías del libro, y después T11 y T12 | T11, T12, la cursiva y la portada final, en `main` | Quieta | local_f2dbb069-2a1f-48ec-abef-f467b58bafaa |
 | Pruebas de librerías | Entregó el plan de los lugares de T19 (`claude/lugares-t19`, c609ca4), en pausa («Paremos eso») | Quieta | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
 | Los números ABOK | La eslinga sin número, en `main` (2e4173e); nada pendiente | Quieta | local_ec0620e3-cd93-442a-b5b5-0ba953bdece8 |
