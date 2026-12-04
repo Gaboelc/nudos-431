@@ -1,6 +1,6 @@
 """Los objetos nuevos de los lugares de T19 en Blender 5.2 (nudos/lugares.py): el farol, el mosquetón, el balde, su asa,
 el saco, los modelos que visten el lugar (el termo, el bidón, la tabla de picar, la linterna), la tienda canadiense,
-las estacas y las anillas de los vientos. El lugar lo arma render/blender/utileria.py, que aquí se importa como módulo: se le agregan estos
+las estacas y las anillas de los vientos, y la leña (la rama, los troncos, el atado, la pila y su lona). El lugar lo arma render/blender/utileria.py, que aquí se importa como módulo: se le agregan estos
 tipos a `CONSTRUYE` y se usa su `main`, que dibuja las tomas de la página de prueba (`python -m nudos prueba-lugares`):
 
     blender --background --factory-startup --python render/blender/lugares.py -- --lote <lote.json>
@@ -12,7 +12,8 @@ d (1 d = 8 mm), con la tierra en z = 0.
 
 El farol, el termo, el bidón, la tabla de picar y la linterna son modelos de Poly Haven, a su tamaño, con sus
 materiales; la tela del saco es la foto de la manta `hessian_230`. Todos son CC0 y están en config/recursos.yaml
-(Gabriel, 3 y 4 dic).
+(Gabriel, 3 y 4 dic). La leña usa lo que ya está: la corteza de sauce de los postes, la de las ramas del eucalipto, el
+pino de la tabla para lo partido y las puntas de los palos para las testas.
 """
 from __future__ import annotations
 
@@ -34,6 +35,7 @@ TEJIDO_LADO = 37.5            # d: lo que mide un cuadro de la foto del tejido d
 PISO = (92, 84, 60)           # el piso cosido de la tienda, de lona engomada más oscura
 CINTA = (96, 88, 64)          # las cintas de las anillas
 CORDON = (196, 186, 156)      # las amarras de las hojas de la puerta
+PARTIDA = (196, 160, 112)     # la madera recién partida de la leña, más clara y cálida que la tabla
 
 
 # --------------------------------------------------------------------------
@@ -121,6 +123,40 @@ def material_cordon(nombre, rgb):
     nn.l.new(U.brillo(nn, U.lin(rgb), nn.math("ADD", 0.85, nn.math("MULTIPLY", f, 0.3))), bsdf.inputs["Base Color"])
     bsdf.inputs["Roughness"].default_value = 0.9
     U.relieve(nn, bsdf, f, 0.4, 0.1)
+    return m
+
+
+def material_corteza_pila(nombre):
+    """La corteza de sauce de los postes (`bark_willow_02`) en los pedazos de la pila de leña, con la uv en d."""
+    m, nn, bsdf = U.principled(nombre)
+    _, sep = U.coords(nn, "UV")
+    lado = U.formas.SAUCE_LADO
+    vec = U.vector(nn, nn.math("DIVIDE", sep.outputs["X"], lado), nn.math("DIVIDE", sep.outputs["Y"], lado), 0.0)
+    diff, nor, arm = (U.imagen(nn, U.textura(U.SAUCE.format(q, "jpg"), q != "diff"), vec).outputs["Color"]
+                      for q in ("diff", "nor_gl", "arm"))
+    sc = nn.nuevo("ShaderNodeSeparateColor")
+    nn.l.new(arm, sc.inputs[0])
+    nn.l.new(U.brillo(nn, diff, nn.math("ADD", 0.3, nn.math("MULTIPLY", sc.outputs["Red"], 0.65))), bsdf.inputs["Base Color"])
+    nn.l.new(sc.outputs["Green"], bsdf.inputs["Roughness"])
+    bsdf.inputs["Specular IOR Level"].default_value = 0.3
+    nn.l.new(U.normales(nn, nor, 0.8), bsdf.inputs["Normal"])
+    return m
+
+
+def material_partida(nombre):
+    """Las caras partidas de la leña: el pino fotografiado de la tabla (`Wood096`, un cuadro de 50 cm) con la veta a lo
+    largo del pedazo (la v de la uv, en d), más claro y más áspero que la tabla aserrada."""
+    m, nn, bsdf = U.principled(nombre)
+    _, sep = U.coords(nn, "UV")
+    vec = U.vector(nn, nn.math("DIVIDE", sep.outputs["X"], 62.5), nn.math("DIVIDE", sep.outputs["Y"], 62.5), 0.0)
+    hsv = nn.nuevo("ShaderNodeHueSaturation")
+    hsv.inputs["Value"].default_value = 0.8
+    nn.l.new(U.ambientcg(nn, "Wood096", "Color", vec), hsv.inputs["Color"])
+    nn.l.new(U.mezclar(nn, 0.3, hsv.outputs["Color"], U.lin(PARTIDA)), bsdf.inputs["Base Color"])
+    rugos = U.rojo(nn, U.ambientcg(nn, "Wood096", "Roughness", vec))
+    nn.l.new(nn.math("ADD", 0.3, nn.math("MULTIPLY", rugos, 0.7)), bsdf.inputs["Roughness"])
+    bsdf.inputs["Specular IOR Level"].default_value = 0.3
+    U.relieve(nn, bsdf, U.rojo(nn, U.ambientcg(nn, "Wood096", "Displacement", vec)), 0.5, 0.1)
     return m
 
 
@@ -321,8 +357,99 @@ def anilla(o, a):
     return ob
 
 
+# --- La leña
+def con_corteza(nombre, r0, r1, largo, semilla, lados=180, paso=0.45, tuerce=0.0):
+    """Un tronco con la corteza de sauce de los postes (`bark_willow_02`; Gabriel, 1 dic) y sus dos testas aserradas, de
+    largo `largo` en z local, del radio r0 en la base al r1 en la punta: la malla de los postes (nudos/escenas.py),
+    adelgazada si es disparejo y apenas curva con `tuerce` (d, en el medio). Nunca pasa de su radio, el del choque."""
+    hondo = U.mat("hondo del sauce", lambda: U.formas.hondo(U.altura(U.SAUCE.format("disp", "png")), 38))
+    r = max(r0, r1)
+    d = U.formas.poste({"r": r, "alto": largo - U.formas.BAJO_TIERRA}, hondo, semilla, paso, lados)
+    V = d["V"].copy()
+    V[:, :2] *= ((r0 + (r1 - r0) * V[:, 2] / largo) / r)[:, None]
+    V[:, 0] += tuerce * np.sin(math.pi * np.clip(V[:, 2] / largo, 0.0, 1.0))
+    me = U.malla(nombre, V, d["F"], d["uv"])
+    U.escribir(me, d, ("mez",))
+    ob = U.objeto(nombre, me, [U.mat("sauce", lambda: U.material_sauce("sauce")),
+                               U.mat("punta", lambda: U.material_punta("punta"))])
+    me.polygons.foreach_set("material_index", d["punta"])
+    ob["vuelta"] = 2 * math.pi * r / U.formas.SAUCE_LADO
+    return ob
+
+
+def tronco(o, a):
+    """Un tronco acostado en la tierra (o disparejo), con la corteza de sauce y sus testas."""
+    A_, B_ = np.asarray(o["a"], float), np.asarray(o["b"], float)
+    ob = con_corteza(o["nombre"], o["r"][0], o["r"][1], float(np.linalg.norm(B_ - A_)), 30 + o["semilla"])
+    return U.parar(ob, A_, B_)
+
+
+def rama(o, a):
+    """La rama que sale del tronco del árbol: un tubo que se adelgaza, con la corteza de las ramas del eucalipto y la
+    punta cerrada. Empieza en el eje del tronco, donde queda tapada."""
+    A_, B_ = np.asarray(o["a"], float), np.asarray(o["b"], float)
+    L = float(np.linalg.norm(B_ - A_))
+    w = (B_ - A_) / L
+    r0, r1 = o["r"]
+    s = np.r_[np.linspace(0.0, L, 90), L + 0.8, L + 1.4]
+    rad = np.r_[np.interp(s[:-2], [0.0, o["sale"], L], [r0, r0, r1]), 0.6 * r1, 0.05]
+    lados = 32
+    aa = np.linspace(0, 2 * math.pi, lados, endpoint=False)
+    u1 = np.cross(w, [0.0, 0.0, 1.0])
+    u1 /= np.linalg.norm(u1)
+    u2 = np.cross(w, u1)
+    V = (A_ + s[:, None, None] * w + rad[:, None, None] * (np.cos(aa)[None, :, None] * u1 + np.sin(aa)[None, :, None] * u2))
+    F = U.rejilla(len(s), lados)
+    uv = U.uv_vuelta(F, lados, np.tile(aa / (2 * math.pi), len(s)), np.repeat(s / (2 * math.pi * r0), lados))
+    ob = U.objeto(o["nombre"], U.malla(o["nombre"], V.reshape(-1, 3), F, uv),
+                  [U.mat("corteza-rama", lambda: U.material_corteza("corteza-rama", False))])
+    ob["vuelta"] = 2 * math.pi * r0 / U.formas.CORTEZA_LADO
+    return ob
+
+
+def atado(o, a):
+    """El atado de leña menuda: cada palito con la corteza de sauce, un poco más largo o más corto y apenas torcido."""
+    A_, B_ = np.asarray(o["a"], float), np.asarray(o["b"], float)
+    L = float(np.linalg.norm(B_ - A_))
+    w = (B_ - A_) / L
+    h = np.cross([0.0, 0.0, 1.0], w)
+    h /= np.linalg.norm(h)
+    n = np.cross(w, h)
+    c = (A_ + B_) / 2
+    primero = None
+    for k, p in enumerate(o["palitos"]):
+        largo = L + p["antes"] + p["despues"]
+        ob = con_corteza(f"{o['nombre']}-{k}", p["r"], 0.9 * p["r"], largo, 60 + 31 * o["semilla"] + k, 48, 1.0,
+                         p["tuerce"])
+        eje = c + p["u"] * h + p["v"] * n
+        U.parar(ob, eje - (L / 2 + p["antes"]) * w, eje + (L / 2 + p["despues"]) * w)
+        primero = ob if primero is None else primero
+    return primero
+
+
+def pila(o, a):
+    """La pila de leña partida de nudos/lugares.py: la corteza, lo partido y las testas, cada uno con su material."""
+    z = np.load(o["malla"])
+    me = U.malla(o["nombre"], z["vertices"], z["caras"], z["uv"])
+    ob = U.objeto(o["nombre"], me, [U.mat("corteza-pila", lambda: material_corteza_pila("corteza-pila")),
+                                    U.mat("partida", lambda: material_partida("partida")),
+                                    U.mat("punta", lambda: U.material_punta("punta"))])
+    me.polygons.foreach_set("material_index", z["material"].astype(np.int32))
+    return ob
+
+
+def lona_pila(o, a):
+    """La lona café sobre la pila, quieta como la dejó nudos/lugares.py, con la tela de la tienda. Las piedras que la
+    aprietan vienen con su descarga."""
+    z = np.load(o["malla"])
+    color = tuple(o["color"])
+    lona = U.mat(f"tienda-{color}", lambda: material_tienda(f"tienda-{color}", color))
+    return U.objeto(o["nombre"], U.malla(o["nombre"], z["vertices"], z["caras"], z["uv"]), [lona])
+
+
 U.CONSTRUYE.update({"farol": farol, "modelo": modelo, "mosqueton": mosqueton, "asa": asa, "balde": balde, "saco": saco,
-                    "tienda": tienda, "estaca": estaca, "anilla": anilla})
+                    "tienda": tienda, "estaca": estaca, "anilla": anilla, "tronco": tronco, "rama": rama,
+                    "atado": atado, "pila": pila, "lona-pila": lona_pila})
 
 
 def escenas_del_lote():

@@ -96,12 +96,89 @@ def _presilla():
     return np.vstack([_linea((1, -12, zc), (1, -2, zc), 40)[:-1], vuelta, _linea((-2.9, -2, zc), (-2.9, -10, zc), 40)[1:]]), 0.25
 
 
+def _gaza(c, r, z=1.0):
+    """Una gaza plana que sale del nudo (en el origen), rodea el punto c a r d y vuelve."""
+    c = np.asarray(c, float)
+    u = c / np.linalg.norm(c)
+    v = np.array([-u[1], u[0]])
+    a = math.degrees(math.atan2(v[1], v[0]))
+    return np.vstack([_linea([*(2.5 * u + 1.2 * v), z], [*(c + r * v), z], 30)[:-1], _arco(c, r, a, a - 180, 60, z)[:-1],
+                      _linea([*(c - r * v), z], [*(2.5 * u - 1.2 * v), z], 30)])
+
+
+def _con_dos_gazas(g1, g2, z=1.0):
+    """Un nudo plano en el origen con dos gazas (cada una, su centro y su radio) y las dos puntas hacia -y: la forma del
+    as de guía español y de la silla de bombero de las fichas."""
+    t = np.linspace(0, 4 * math.pi, 100)
+    nudo = np.column_stack([np.cos(t), np.sin(t), np.full(100, z)])
+    G1, G2 = _gaza(*g1, z), _gaza(*g2, z)
+    return np.vstack([_linea((-1, -26, z), (-1, -1.2, z), 70), nudo, _linea(nudo[-1], G1[0], 8)[1:-1], G1,
+                      _linea(G1[-1], G2[0], 12)[1:-1], G2, _linea(G2[-1], (1, -1.2, z), 8)[1:-1],
+                      _linea((1, -1.2, z), (1, -26, z), 70)]), 0.25
+
+
+def _espanol():
+    return _con_dos_gazas(((10, 8), 4.0), ((-10, 9), 4.0))
+
+
+def _silla():
+    """La gaza grande hacia -x de la ficha, que en el tronco queda del lado de la punta delgada: así se ve que va a la
+    gruesa por su largo y no por cercanía."""
+    return _con_dos_gazas(((-12, 4), 5.5), ((8, 6), 2.8))
+
+
+def _en_su_poste(slug):
+    from nudos.anfitrion import Poste
+    from nudos.spec import cargar
+    return Poste(cargar(slug).anfitrion).zc
+
+
+def _braza():
+    """La vuelta de braza en el poste de la ficha (a lo largo de x, con el eje en zc): el firme llega por encima, a lo
+    largo del poste, da dos vueltas y el chicote sigue."""
+    zc = _en_su_poste("vuelta-de-braza")
+    t = np.linspace(0, 4 * math.pi, 140)
+    vueltas = np.column_stack([-3 + 6 * t / t[-1], 5.0 * np.sin(t), zc + 5.0 * np.cos(t)])
+    return np.vstack([_linea((-22, 0, zc + 5), (-3, 0, zc + 5), 60)[:-1], vueltas,
+                      _linea((3, 0, zc + 5), (12, 0, zc + 5), 30)[1:]]), 0.25
+
+
+def _fugitivo():
+    """El fugitivo en el poste de la ficha (a lo largo de x, con el eje en zc): dos vueltas, y las dos puntas por -y."""
+    zc = _en_su_poste("fugitivo")
+    t = np.linspace(0, 4 * math.pi, 140)
+    vueltas = np.column_stack([-1.5 + 3 * t / t[-1], -5.0 * np.cos(t), zc - 5.0 * np.sin(t)])
+    return np.vstack([_linea((-1.5, -24, zc), (-1.5, -5, zc), 60)[:-1], vueltas,
+                      _linea((1.5, -5, zc), (1.5, -14, zc), 30)[1:]]), 0.25
+
+
+def _arnes():
+    """El arnés de hombre acostado en la mesa: la cuerda llega por +x, hace su lazo en el origen y sigue hacia -y."""
+    t = np.linspace(0, 2 * math.pi, 80)
+    lazo = np.column_stack([2.0 * np.cos(t), 2.0 * np.sin(t), np.full(80, 1.0)])
+    return np.vstack([_linea((20, 0, 0.5), (2, 0, 1.0), 60)[:-1], lazo, _linea((2, 0, 1.0), (-4, -12, 0.5), 40)[1:]]), 0.25
+
+
+_LONA_REAL = L.lona_sobre_la_pila
+_LONAS = {}
+
+
+def _lona_una_vez(pila_, esquina, **kw):
+    """La lona de la pila, que tarda unos segundos, una sola vez por archivo."""
+    clave = (tuple(pila_["centro"]), tuple(pila_["medidas"]), tuple(esquina), tuple(sorted(kw.items())))
+    if clave not in _LONAS:
+        _LONAS[clave] = _LONA_REAL(pila_, esquina, **kw)
+    return _LONAS[clave]
+
+
 def _apretado(slug, cuerdas=False, **kw):
     if slug in ("vuelta-de-escota", "pescador"):
         X, h, cu = (_escota if slug == "vuelta-de-escota" else _pescador)()
         return (X, h, cu) if cuerdas else (X, h)
     X, h = {"ocho-doble": _ocho_doble, "refuerzo-de-cabo": _refuerzo, "constrictor": _constrictor,
-            "tensor-ajustable": _tensor, "ballestrinque": _ballestrinque, "presilla-de-alondra": _presilla}.get(
+            "tensor-ajustable": _tensor, "ballestrinque": _ballestrinque, "presilla-de-alondra": _presilla,
+            "as-de-guia-espanol": _espanol, "silla-de-bombero": _silla, "vuelta-de-braza": _braza,
+            "fugitivo": _fugitivo, "arnes-de-hombre": _arnes}.get(
         slug, lambda: (np.column_stack([np.arange(30) * 0.2, np.zeros(30), np.zeros(30)]), 0.2))()
     return (X, h, np.zeros(len(X), int)) if cuerdas else (X, h)
 
@@ -126,6 +203,7 @@ def preparado(tmp_path, monkeypatch):
     monkeypatch.setattr(U, "_tensor_comedor", lambda l, aviso=print: SimpleNamespace(
         cuerda=lambda: np.array([[300.0, 0.0, 236.0], [310.0, 0.0, 236.0]])))
     monkeypatch.setattr(L, "_copia", copia)
+    monkeypatch.setattr(L, "lona_sobre_la_pila", _lona_una_vez)
     monkeypatch.setattr(recursos, "registro", lambda: {})
 
     def preparar(clave):
@@ -619,6 +697,262 @@ def test_la_tienda_trae_sus_escenas_sin_tocar_las_tablas(lugares):
     # Las tablas de los pilotos no cambian: se llenan en Blender, desde el lote.
     assert all("tienda" not in T for T in (E.MIRAN, E.FINOS, E.ARBUSTOS, P.TAPADO))
     assert L.escenas_de(lugares["comedor"]) == {} == L.escenas_de(lugares["cocina"])
+
+
+# --------------------------------------------------------------------------
+# La leña
+# --------------------------------------------------------------------------
+LENA_CUERDAS = ("espanol", "braza", "arnes", "silla", "fugitivo")
+
+
+def _eje(o):
+    """El eje de un tronco, del atado o de la rama (desde la corteza del árbol), y su radio en cada punta."""
+    d = o.datos
+    a, b = np.asarray(d["a"], float), np.asarray(d["b"], float)
+    if o.tipo == "rama":
+        a = a + d["sale"] * (b - a) / np.linalg.norm(b - a)
+    r = d["r"] if np.ndim(d["r"]) else [d["r"], d["r"]]
+    return a, b, float(r[0]), float(r[1])
+
+
+def _sobre_el_eje(P, o):
+    """De cada punto de P: dónde cae a lo largo del eje de `o` (de 0 a 1; afuera, las testas son planas), lo que lo separa
+    del eje menos el radio ahí y el ángulo alrededor del eje."""
+    a, b, r0, r1 = _eje(o)
+    w = b - a
+    t = (P - a) @ w / (w @ w)
+    q = P - a - t[:, None] * w
+    e = w / np.linalg.norm(w)
+    h = np.cross([0.0, 0.0, 1.0], e)
+    h /= np.linalg.norm(h)
+    return t, np.linalg.norm(q, axis=1) - (r0 + (r1 - r0) * t), np.arctan2(q @ np.cross(e, h), q @ h)
+
+
+def _vueltas_en(P, o, s, ancho=2.5):
+    """Cuánto rodea la cuerda P el tronco `o` (en vueltas) a `s` d de su punta `a`, pegada a la corteza."""
+    t, fuera, ang = _sobre_el_eje(P, o)
+    a, b, _, _ = _eje(o)
+    cerca = (np.abs(t * np.linalg.norm(b - a) - s) < ancho) & (np.abs(fuera - 0.5) < 0.3)
+    return np.abs(np.diff(np.unwrap(ang[cerca]))).sum() / (2 * math.pi) if cerca.sum() > 2 else 0.0
+
+
+def test_la_lena_sus_objetos_en_la_tierra_sin_tocarse(lugares):
+    from nudos.anfitrion import Poste
+    from nudos.spec import cargar
+    l = lugares["lena"]
+    assert all(o.tipo in L.TIPOS for o in l.objetos) and len({o.nombre for o in l.objetos}) == len(l.objetos)
+    assert {n for n, _, _ in l.nudos} == set(LENA_CUERDAS)
+    assert {s for _, s, _ in l.nudos} <= set(l.focos) and all(len(f) == 3 for f in l.focos.values())
+    assert len(l.tomas) == 8 and all(t.nombre.startswith("lugares-lena") for t in l.tomas)
+    # El poste del fugitivo y el atado de la vuelta de braza son los postes de sus fichas.
+    assert l.objeto("poste").datos["r"] == pytest.approx(Poste(cargar("fugitivo").anfitrion).radio)
+    assert l.objeto("atado").datos["r"] == pytest.approx(Poste(cargar("vuelta-de-braza").anfitrion).radio)
+    # Los troncos y el atado, acostados en la tierra (alzados, a lo más, lo que mide la cuerda que pasa por debajo).
+    for o in l.objetos:
+        if o.tipo in ("tronco", "atado"):
+            a, b, r0, r1 = _eje(o)
+            assert 0.0 <= a[2] - r0 <= 1.2 * L.ALZA + 1e-9 and 0.0 <= b[2] - r1 <= 1.2 * L.ALZA + 1e-9
+    # La rama sale del tronco del árbol a 3 m; las cuerdas la cruzan arriba del tronco de 10 cm y del atado.
+    rama = l.objeto("rama").datos
+    assert rama["a"][2] == pytest.approx(L.RAMA_ALTO) and rama["b"][2] > rama["a"][2]
+    for nombre, s in (("tronco-10", L.CUELGA["espanol"]), ("atado", L.CUELGA["braza"])):
+        C = L.en_la_rama(rama, s)[0]
+        a, b, _, _ = _eje(l.objeto(nombre))
+        assert np.linalg.norm((a + b)[:2] / 2 - C[:2]) < 1e-6
+    # Nada se encima en planta: los troncos, el atado, la pila con su lona, el poste y el árbol.
+    planta = [(o.nombre, *_eje(o)[:2], max(_eje(o)[2:])) for o in l.objetos if o.tipo in ("tronco", "atado")]
+    planta += [(o.nombre, np.r_[o.datos["en"], 0.0], np.r_[o.datos["en"], 1.0], o.datos["r"])
+               for o in l.objetos if o.tipo in ("poste", "arbol")]
+    en_planta = lambda a, b: np.linspace(a * [1, 1, 0], b * [1, 1, 0], 60)                   # noqa: E731
+    for i, (n1, a1, b1, r1) in enumerate(planta):
+        for n2, a2, b2, r2 in planta[i + 1:]:
+            lejos = np.linalg.norm(en_planta(a1, b1)[:, None] - en_planta(a2, b2)[None], axis=2).min()
+            assert lejos > r1 + r2 + 10, (n1, n2)
+    (cx, cy), (Lp, Ap, _) = L.PILA_CENTRO, L.PILA
+    for n, a, b, r in planta:
+        for q in np.linspace(a, b, 20):
+            assert max(abs(q[0] - cx) - Lp / 2 - 35, abs(q[1] - cy) - Ap / 2 - 60) > r, n
+
+
+def test_la_pila_de_lena_y_su_lona_con_su_peso():
+    pila = L.pila("pila", L.PILA_CENTRO, L.PILA).datos
+    Lp, Ap, H = pila["medidas"]
+    (cx, cy) = pila["centro"]
+    m = L.malla_pila(pila)
+    V, F = m["V"], m["F"]
+    assert F.max() < len(V) and len(m["uv"]) == len(V) and len(m["material"]) == len(F)
+    assert set(np.unique(m["material"])) == {0, 1, 2}
+    # Llena el alto, sin salir de su caja más de lo que sobresale cada pedazo (las testas, 3 d).
+    assert H - 1.0 < V[:, 2].max() <= H and V[:, 2].min() >= 0.0
+    assert np.abs(V[:, 0] - cx).max() <= Lp / 2 + 1e-6 and np.abs(V[:, 1] - cy).max() <= Ap / 2 + 3.0 + 1e-6
+    esquina = [cx + Lp / 2 + L.ESQUINA_SALE[0], cy + Ap / 2 + L.ESQUINA_SALE[1], L.ESQUINA_SALE[2]]
+    lona = _lona_una_vez(pila, esquina)
+    P = lona["V"]
+    nx, ny = 41, 31
+    G = P.reshape(nx, ny, 3)
+    W, D = L.LONA_PILA
+    # Casi no se estira, no entra en la pila ni en la tierra, y la cuarta esquina llega a donde la tira el fugitivo.
+    du = np.linalg.norm(np.diff(G, axis=0), axis=2) / (W / (nx - 1))
+    dv = np.linalg.norm(np.diff(G, axis=1), axis=2) / (D / (ny - 1))
+    assert max(du.max(), dv.max()) < 1.15 and np.median(np.r_[du.ravel(), dv.ravel()]) < 1.03
+    dentro = (np.abs(P[:, 0] - cx) < Lp / 2) & (np.abs(P[:, 1] - cy) < Ap / 2) & (P[:, 2] < H)
+    assert not dentro.any() and P[:, 2].min() >= 0.4
+    assert np.allclose(G[-1, -1], esquina)
+    # Las tres piedras van arriba de la pila, cerca de sus esquinas, y la lona pasa por debajo de ellas.
+    for piedra in lona["piedras"]:
+        assert abs(abs(piedra[0] - cx) - (Lp / 2 - L.PIEDRA_ADENTRO)) < 4 and abs(abs(piedra[1] - cy) - (Ap / 2 - L.PIEDRA_ADENTRO)) < 4
+        assert np.linalg.norm(P - piedra, axis=1).min() < 1e-6
+    # Lo de los costados cuelga: por los largos sobresale 56 d, y por los cortos, 31.
+    assert G[:, 0, 2].max() < H - 40 and G[0, :, 2].max() < H - 15
+
+
+def test_las_cuerdas_de_la_lena_no_entran_en_nada(preparado):
+    l, datos, cuerdas, _ = preparado("lena")
+    assert {c["nombre"] for c in datos["cuerdas"]} == set(LENA_CUERDAS)
+    for nombre in LENA_CUERDAS:
+        c = cuerdas[nombre]
+        P = c.P
+        assert c.estilo == L.LENA_ESTILO and np.linalg.norm(np.diff(P, axis=0), axis=1).max() < 5.0, nombre
+        assert P[:, 2].min() >= 0.5 - 1e-6, nombre
+        for o in l.objetos:
+            if o.tipo in ("tronco", "atado", "rama"):
+                t, fuera, _ = _sobre_el_eje(P, o)
+                adentro = (t >= 0) & (t <= 1)
+                assert fuera[adentro].min(initial=9.0) >= 0.5 - 0.02, (nombre, o.nombre)
+            elif o.tipo == "poste":
+                lejos = np.hypot(P[:, 0] - o.datos["en"][0], P[:, 1] - o.datos["en"][1])
+                assert lejos[P[:, 2] < o.datos["alto"]].min(initial=9.0) >= o.datos["r"] + 0.5 - 0.02, nombre
+        (cx, cy), (Lp, Ap, H) = L.PILA_CENTRO, L.PILA
+        assert not ((np.abs(P[:, 0] - cx) < Lp / 2) & (np.abs(P[:, 1] - cy) < Ap / 2) & (P[:, 2] < H)).any(), nombre
+    # La pila y su lona, guardadas para Blender, con las piedras.
+    ob = {o["nombre"]: o for o in datos["objetos"]}
+    for nombre in ("pila", "lona-pila"):
+        with np.load(ob[nombre]["malla"]) as z:
+            assert {"vertices", "caras", "uv"} <= set(z.files)
+    assert len(ob["lona-pila"]["piedras"]) == 3
+
+
+def test_las_dos_cuerdas_pasan_por_encima_de_la_rama(preparado):
+    l, _, cuerdas, _ = preparado("lena")
+    rama = l.objeto("rama").datos
+    for nombre, cuelga in (("espanol", L.CUELGA["espanol"]), ("braza", L.CUELGA["braza"])):
+        P = cuerdas[nombre].P
+        C, r, _ = L.en_la_rama(rama, cuelga)
+        # Arriba, encima de la rama, pegada a ella.
+        k = int(np.argmax(P[:, 2]))
+        assert np.linalg.norm(P[k] - C) == pytest.approx(r + 0.5, abs=0.05) and P[k, 2] > C[2]
+        # El otro lado baja en diagonal y llega a la tierra lejos de lo que está atado; la punta queda en la tierra.
+        fin = P[0]
+        assert fin[2] == pytest.approx(0.5) and np.linalg.norm(fin[:2] - C[:2]) > L.TIRA_LEJOS
+        baja = P[: k][P[: k, 2] > 30.0]
+        assert np.linalg.norm(baja[:, :2] - C[:2], axis=1).max() > 0.6 * L.TIRA_LEJOS
+
+
+def test_el_espanol_y_la_silla_rodean_su_tronco_con_las_gazas(preparado, monkeypatch):
+    gazas = []
+    real = L.gaza_en_tronco
+
+    def gaza(d, s, p_sale, t_sale, p_entra, t_entra):
+        gazas.append((d["r"], s, np.asarray(p_sale, float)))
+        return real(d, s, p_sale, t_sale, p_entra, t_entra)
+    monkeypatch.setattr(L, "gaza_en_tronco", gaza)
+    l, _, cuerdas, _ = preparado("lena")
+    for nombre, tronco in (("espanol", "tronco-10"), ("silla", "tronco-disparejo")):
+        o = l.objeto(tronco)
+        a, b, _, _ = _eje(o)
+        largo = float(np.linalg.norm(b - a))
+        P = cuerdas[nombre].P
+        for s in (12.0, largo - 12.0):
+            assert _vueltas_en(P, o, s) > 0.9, (nombre, s)
+        # El nudo, arriba del medio del tronco y pegado a él.
+        t, fuera, ang = _sobre_el_eje(P, o)
+        medio = np.abs(t - 0.5) < 0.06
+        assert fuera[medio].min() == pytest.approx(0.5, abs=0.05)
+        foco = np.asarray(l.focos[{"espanol": "as-de-guia-espanol", "silla": "silla-de-bombero"}[nombre]])
+        assert np.linalg.norm(foco[:2] - ((a + b) / 2)[:2]) < 6 and foco[2] > ((a + b) / 2)[2]
+    # La silla: la gaza grande va en la punta gruesa, aunque en la ficha quede del lado de la delgada.
+    X, _ = _silla()
+    c = L.nucleo(X)
+    partes = [(i0, i1) for i0, i1, tipo in L.partes_de(X, c, L.NUDO_R) if tipo == "gaza"]
+    largos = [np.linalg.norm(np.diff(X[i0:i1 + 1], axis=0), axis=1).sum() for i0, i1 in partes]
+    assert len(partes) == 2 and largos[0] > largos[1]
+    silla = [g for g in gazas if np.ndim(g[0]) and g[0][0] != g[0][1]]
+    assert [s for _, s, _ in silla] == [12.0, pytest.approx(largo - 12.0)]
+    # Los dos chicotes bajan por el costado del tronco y siguen por la tierra hacia donde se tira.
+    P = cuerdas["silla"].P
+    tira = np.asarray(L.SILLA_TIRA[0])
+    for punta in (P[0], P[-1]):
+        assert punta[2] == pytest.approx(0.5) and (punta[:2] - ((a + b) / 2)[:2]) @ tira[:2] > L.SILLA_TIRA[1]
+
+
+def test_la_vuelta_de_braza_va_en_el_atado_y_el_fugitivo_en_el_poste(preparado):
+    l, _, cuerdas, _ = preparado("lena")
+    atado = l.objeto("atado")
+    a, b, _, _ = _eje(atado)
+    P = cuerdas["braza"].P
+    assert _vueltas_en(P, atado, float(np.linalg.norm(b - a)) / 2 + 5.0, 6.0) > 1.5
+    # El fugitivo: sus vueltas en el poste, a su alto; el firme llega a la cuarta esquina de la lona y el chicote cuelga.
+    po = l.objeto("poste").datos
+    P = cuerdas["fugitivo"].P
+    lejos = np.hypot(P[:, 0] - po["en"][0], P[:, 1] - po["en"][1])
+    pegada = lejos < po["r"] + 0.7
+    assert pegada.sum() > 50 and np.abs(P[pegada, 2] - L.FUGITIVO_ALTO).max() < 6
+    esquina = [p for n, _, p in l.nudos if n == "fugitivo"][0]["esquina"]
+    assert np.allclose(P[0], esquina)
+    assert np.allclose(l.objeto("lona-pila").datos["esquina"], esquina)
+    assert P[-1, 2] < L.FUGITIVO_ALTO - 12
+
+
+def test_los_arneses_de_hombre_en_la_cuerda_del_tronco(preparado):
+    l, _, cuerdas, _ = preparado("lena")
+    tr = l.objeto("tronco-15")
+    P = cuerdas["arnes"].P
+    # La cuerda sale de la vuelta en el tronco, cerca de su punta, y corre por la tierra.
+    assert _vueltas_en(P, tr, L.ARNES_VUELTA + 1.3, 3.0) > 1.8
+    a, b, _, _ = _eje(tr)
+    w = -(b - a) * [1, 1, 0] / np.linalg.norm((b - a) * [1, 1, 0])
+    afuera = (P[:, :2] - a[:2]) @ w[:2] > 25.0
+    assert P[afuera, 2].max() < 3.0
+    # Pasa por las tres copias, cada una en su lugar, y la primera es el foco de su escena.
+    for k, dist in enumerate(L.ARNESES):
+        donde = a * [1, 1, 0] + dist * w
+        assert np.linalg.norm(P[:, :2] - donde[:2], axis=1).min() < 3.0
+    assert np.linalg.norm(np.asarray(l.focos["arnes-de-hombre"])[:2] - (a + L.ARNESES[0] * w)[:2]) < 3.0
+
+
+def test_la_lena_trae_sus_escenas_sin_tocar_las_tablas(lugares):
+    import json
+    from nudos import escenas as E, pasto as P
+    l = lugares["lena"]
+    e = L.escenas_de(l)
+    json.dumps(e)
+    assert set(e["formas"]) == {"MIRAN", "FINOS", "ARBUSTOS"} and set(e["donde"]) == {"TAPADO", "PALOS"}
+    assert len(e["formas"]["MIRAN"]) == len(l.tomas)
+    (Q,) = e["donde"]["TAPADO"]
+    (_, _), (Lp, Ap, _) = L.PILA_CENTRO, L.PILA
+    area = sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(Q, Q[1:] + Q[:1])) / 2
+    assert area == pytest.approx((Lp + 2 * L.LONA_CAE) * (Ap + 2 * L.LONA_CAE))
+    palos = {tuple(np.round(a, 6)) for a, _, _ in e["donde"]["PALOS"]}
+    assert len(palos) == 4
+    assert all("lena" not in T for T in (E.MIRAN, E.FINOS, E.ARBUSTOS, P.TAPADO, P.PALOS))
+
+
+def test_sobre_el_lomo_y_por_la_corteza():
+    # Una copia acostada sobre un tronco parejo no se inclina; sobre uno disparejo sigue su lomo.
+    parejo = L.tronco("t", (0.0, 0.0), 6.0, 100.0, 0.0, 1).datos
+    M = L._plano(0.0, [0, 0, 0], [0, 0, 13])
+    assert np.allclose(L.sobre_el_lomo(M, parejo, [0, 0, 13]), M)
+    disparejo = L.tronco("t", (0.0, 0.0), (8.0, 4.0), 100.0, 0.0, 1).datos
+    N = L.sobre_el_lomo(M, disparejo, [0, 0, 13])
+    _rigida(N)
+    lomo = np.subtract(disparejo["b"], disparejo["a"]) + [0.0, 0.0, -4.0]
+    assert N[:3, 0] @ lomo / np.linalg.norm(lomo) == pytest.approx(1.0)
+    assert np.allclose(N @ [0, 0, 0, 1], [0, 0, 13, 1])
+    # Por la corteza: de arriba al costado, sin acercarse al eje más que el radio pedido.
+    eje, w = np.zeros(3), np.array([1.0, 0.0, 0.0])
+    A = L.por_la_corteza(eje, w, 6.5, [3.0, 0.0, 7.0], [0.0, 1.0, 0.0])
+    assert np.allclose(A[0], [3.0, 0.0, 7.0]) and np.allclose(A[-1], [3.0, 6.5, 0.0])
+    assert np.hypot(A[:, 1], A[:, 2]).min() >= 6.5 - 1e-9
 
 
 # --------------------------------------------------------------------------
