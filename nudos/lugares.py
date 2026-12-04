@@ -49,8 +49,8 @@ Z = np.array([0.0, 0.0, 1.0])
 TIPOS = {
     **U.TIPOS,
     "farol": "farol de 29 cm colgado de su asa: el modelo Lantern_01; el asa, un barrido",
-    "modelo": "un modelo de Poly Haven a su tamaño, apoyado donde va: lo que viste el lugar (el termo, el bidón, la tabla "
-              "de picar), sin choque",
+    "modelo": "un modelo de Poly Haven a su tamaño, apoyado o colgado donde va: lo que viste el lugar (el termo, el "
+              "bidón, la tabla de picar) y la linterna de la tienda, sin choque",
     "mosqueton": "mosquetón de aluminio de 10 × 6 cm: un barrido cerrado",
     "balde": "balde de plástico de 28 cm de ancho y 26 de alto: una revolución",
     "asa": "asa de alambre de acero (la del balde): un barrido",
@@ -137,10 +137,52 @@ def farol(nombre: str, asa, giro: float = 0.0) -> Objeto:
                   Choque("barrido", {"puntos": P.tolist(), "radio": FAROL_ALAMBRE}, metal=True))
 
 
-def modelo(nombre: str, clave: str, en, giro: float = 0.0) -> Objeto:
-    """Un modelo de Poly Haven (`clave`, de config/recursos.yaml) a su tamaño, con el pie en `en` y girado `giro`
-    grados alrededor de la vertical: lo que viste un lugar y no toca ninguna cuerda."""
-    return Objeto(nombre, "modelo", {"modelo": clave, "en": [float(v) for v in en], "giro": float(giro)})
+def modelo(nombre: str, clave: str, en, giro: float = 0.0, inclina: float = 0.0) -> Objeto:
+    """Un modelo de Poly Haven (`clave`, de config/recursos.yaml) a su tamaño, con su origen en `en`, inclinado `inclina`
+    grados alrededor de su x y girado `giro` grados alrededor de la vertical: lo que viste un lugar y no toca ninguna
+    cuerda."""
+    return Objeto(nombre, "modelo", {"modelo": clave, "en": [float(v) for v in en], "giro": float(giro),
+                                     "inclina": float(inclina)})
+
+
+# La linterna de 6 V (`pastic_torch_6v`, CC0; Gabriel, 4 dic), medida en su malla, en d alrededor de su origen, que está
+# en su centro: el foco mira hacia -y, y el asa va arriba, a lo largo de y. La barra del asa va de y -3 a 8; abajo le
+# queda un hueco de 4,8 d. La masa, la de un sólido lleno.
+LINTERNA = "modelos/pastic_torch_6v/pastic_torch_6v_2k.gltf"
+LINTERNA_CAJA = ((-8.6, 8.6), (-16.1, 11.9), (-8.8, 8.9))
+LINTERNA_BARRA = (1.78, 0.6, 8.3)     # d: la mitad del ancho y del alto de la barra, y la altura de su centro
+LINTERNA_MASA = (0.0, -5.3, -0.73)
+LINTERNA_CUELGA = -2.0                # y: donde la toma el cordón, en la punta de adelante de la barra, la más cerca de
+                                      # la masa
+
+
+def linterna(nombre: str, barra, giro: float = 0.0) -> Objeto:
+    """La linterna colgada del cordón que rodea la barra de su asa en LINTERNA_CUELGA: `barra` es ahí el centro de la
+    barra, en el lugar. Se inclina hasta que su masa queda bajo el cordón, con el foco hacia abajo, y su y va hacia
+    `giro` (grados desde y). No choca: colgarla la pone el motor."""
+    ax, az, zb = LINTERNA_BARRA
+    dy, dz = LINTERNA_MASA[1] - LINTERNA_CUELGA, LINTERNA_MASA[2] - (zb + az)
+    inclina = math.degrees(math.atan(dy / dz))
+    centro = np.array([0.0, LINTERNA_CUELGA, zb])
+    en = np.asarray(barra, float) - _giro_de_modelo(giro, inclina) @ centro
+    return modelo(nombre, LINTERNA, en, giro, inclina)
+
+
+def _giro_de_modelo(giro: float, inclina: float) -> np.ndarray:
+    """El giro de un modelo puesto con `modelo`: primero `inclina` alrededor de su x y después `giro` alrededor de z."""
+    g, i = math.radians(giro), math.radians(inclina)
+    Rz = np.array([[math.cos(g), -math.sin(g), 0.0], [math.sin(g), math.cos(g), 0.0], [0.0, 0.0, 1.0]])
+    Rx = np.array([[1.0, 0.0, 0.0], [0.0, math.cos(i), -math.sin(i)], [0.0, math.sin(i), math.cos(i)]])
+    return Rz @ Rx
+
+
+def cordon_bajo_la_barra(d: dict, n: int = 25) -> np.ndarray:
+    """La línea del centro de un cordón (de 1 d) que pasa por debajo de la barra del asa de la linterna `d` (sus datos)
+    en LINTERNA_CUELGA: de su lado +x a su lado -x, en el lugar."""
+    ax, az, zb = LINTERNA_BARRA
+    f = np.linspace(0.0, math.pi, n)
+    P = np.column_stack([(ax + 0.5) * np.cos(f), np.full(n, LINTERNA_CUELGA), zb - (az + 0.5) * np.sin(f)])
+    return P @ _giro_de_modelo(d["giro"], d["inclina"]).T + np.asarray(d["en"], float)
 
 
 
@@ -415,6 +457,37 @@ def _mirar(l: Lugar, nombre: str, mira) -> None:
                for t in l.tomas]
 
 
+# --- La presilla de alondra de la linterna (la tienda)
+PRESILLA_ENTRA = 6.0   # d: del centro de la presilla a donde se recortan sus patas
+
+
+def _poner_presilla(nombre: str, slug: str, p: dict, l: Lugar, datos: dict, carpeta: Path, aviso) -> None:
+    """La copia de la presilla de alondra apretada de la ficha en el palo `p["palo"]`, a `p["alto"]`: el poste de la
+    ficha es el palo, sus patas salen hacia +x y su cara mira hacia -y, a las cámaras. Sus dos patas bajan a la barra del
+    asa de la linterna y pasan por debajo: el cordón es un anillo cerrado. Las patas van por el lado en que se separan
+    más."""
+    from .anfitrion import Poste
+    from .spec import cargar
+    X, h = U.apretado(slug, aviso=aviso)
+    zc = Poste(cargar(slug).anfitrion).zc
+    c = nucleo(X)
+    X = recortar(X, c, PRESILLA_ENTRA)
+    palo = l.objeto(p["palo"]).datos
+    R = np.column_stack([Z, [-1.0, 0.0, 0.0], [0.0, -1.0, 0.0]])
+    t = np.array([palo["a"][0], palo["a"][1], p["alto"]]) - zc * R[:, 2]
+    Y = X @ R.T + t
+    W = cordon_bajo_la_barra(l.objeto(p["linterna"]).datos)
+    mejor = None
+    for V in (W, W[::-1]):
+        baja = _tramo(Y[-1], _hacia(Y, -4, -1), V[0], _hacia(V, 0, 3), 0.0, 80)
+        sube = _tramo(V[-1], _hacia(V, -4, -1), Y[0], _hacia(Y, 0, 3), 0.0, 80)
+        aparte = float(np.linalg.norm(baja[16:-16, None] - sube[None, 16:-16], axis=-1).min())
+        if mejor is None or aparte > mejor[0]:
+            mejor = (aparte, _unir(Y, baja, V, sube))
+    l.focos["presilla-de-alondra"] = (R @ c + t).tolist()
+    datos["cuerdas"].append(U.malla_cuerda(nombre, mejor[1], carpeta, 1.0, p["estilo"], h=min(h, U.H_CUERDA), remates=0))
+
+
 # --- Las copias que no se unen con nada
 def _poner_copia(nombre: str, slug: str, p: dict, l: Lugar, datos: dict, carpeta: Path, aviso) -> None:
     """Una copia con su matriz; con `recorte`, sin lo que sobra de sus puntas más allá de ese radio de `centro` (en el
@@ -606,6 +679,9 @@ PERIMETRO_ALTO = 40 * U.CM    # su cuerda, a 40 cm
 ESTACA_PERIMETRO = (62.5, 25.0)   # sus estacas: 50 cm afuera
 PERIMETRO_COMBA = 6.0         # lo que cuelga su cuerda entre dos estacas
 VIENTO_ROTO = "viento-alero-2"    # el viento que se rompió y está unido con el pescador: el del medio del costado −y
+PRESILLA_ALTO = 1.1 * U.M     # la presilla de alondra de la linterna, en el palo de la entrada, a 1,1 m (T22c)
+CORDON_CAE = 22.0             # de la presilla a la barra del asa de la linterna (18 cm)
+CORDON_ESTILO = "azul"        # el cordón de la linterna
 
 
 def _cumbrera_z(x):
@@ -769,8 +845,8 @@ def tienda() -> Lugar:
     con su anilla (el nudo de liberación rápida va cuando el motor tenga la anilla de anfitrión) y su estaca con la
     copia del tensor ajustable, salvo el de atrás del palo, que va al árbol (la media llave y dos cotes, a 1 m), y el
     roto, unido con la copia del pescador; el perímetro de 8 estacas a 2,5 m, con su cuerda a 40 cm y la copia del
-    ballestrinque en cada una. Lo de la entrada (el gancho con la pañoleta, la presilla de alondra con la linterna, la
-    mochila y la colchoneta) viene después."""
+    ballestrinque en cada una; en el palo de la entrada, la linterna de 6 V colgada de la presilla de alondra. Lo demás
+    de la entrada (el gancho con la pañoleta, la mochila y la colchoneta) viene después."""
     L, A = TIENDA_L, TIENDA_A
     xp = L / 2 - PALO_TIENDA_R - 0.6
     objetos = [Objeto("tienda", "tienda", {"color": list(CAQUI)}),
@@ -806,12 +882,17 @@ def tienda() -> Lugar:
     esquinas = [(-px, -py), (0.0, -py), (px, -py), (px, 0.0), (px, py), (0.0, py), (-px, py), (-px, 0.0)]
     for k, (x, y) in enumerate(esquinas, 1):
         objetos.append(estaca(f"perimetro-{k}", (x, y, 0.0), (x, y, 0.0), 0.0, *ESTACA_PERIMETRO))
+    # La linterna, del lado de afuera del palo de la entrada, bajo la presilla: se apoya en el palo.
+    barra = np.array([xp + PALO_TIENDA_R - LINTERNA_CAJA[0][0] + 0.3, 0.0, PRESILLA_ALTO - CORDON_CAE])
+    objetos.append(linterna("linterna", barra))
     l = Lugar("tienda", "La tienda", objetos, [], focos={}, hierba=[], referencia={}, tomas=[])
     an = {o.nombre: o.datos for o in objetos if o.tipo == "anilla"}
     et = {o.nombre: o.datos for o in objetos if o.tipo == "estaca"}
     roto_a, roto_e = an["anilla-alero-2"]["centro"], et["estaca-2"]["b"]
     l.nudos = [("vientos", "tensor-ajustable", {"vientos": datos_vientos}),
-               ("perimetro", "ballestrinque", {"estacas": [f"perimetro-{k}" for k in range(1, 9)]})]
+               ("perimetro", "ballestrinque", {"estacas": [f"perimetro-{k}" for k in range(1, 9)]}),
+               ("presilla", "presilla-de-alondra", {"palo": "palo-adelante", "alto": PRESILLA_ALTO, "linterna": "linterna",
+                                                    "estilo": CORDON_ESTILO})]
     junto = np.array([xp + PALO_TIENDA_R + 2.0, 0.0, 0.0])
     l.focos = {"ballestrinque": [0.0, -py, PERIMETRO_ALTO],
                "cabeza-de-turco": (junto + [0.0, 0.0, 1.3 * U.M - 30.0]).tolist(),
@@ -820,7 +901,7 @@ def tienda() -> Lugar:
                "media-llave-y-dos-cotes": tronco.tolist(),
                "nudo-de-liberacion-rapida": an["anilla-alero-1"]["centro"],
                "tensor-ajustable": (np.asarray(et["estaca-1"]["pie"]) + [0.0, 0.0, 5.0]).tolist(),
-               "presilla-de-alondra": (junto + [0.0, 0.0, 1.1 * U.M]).tolist()}
+               "presilla-de-alondra": [xp, 0.0, PRESILLA_ALTO]}
     l.hierba = [ARBOL_TIENDA, (0.0, -py), tuple(et["estaca-1"]["pie"][:2]), (L / 2 + 60.0, 0.0)]
     l.referencia = {"pos": (760.0, -700.0, 240.0), "mira": (-20.0, 0.0, 80.0)}
     C1, G1 = np.asarray(an["anilla-alero-1"]["centro"]), np.asarray(et["estaca-1"]["pie"])
@@ -831,9 +912,14 @@ def tienda() -> Lugar:
              "sus ocho vientos; el árbol de atrás y el perímetro de 8 estacas a 2,5 m, con su cuerda a 40 cm.",
              camara=dict(l.referencia), fov=42.0),
         Toma("lugares-tienda-entrada", "La entrada",
-             "La boca de la puerta, con las dos hojas enrolladas y atadas, el palo de la entrada y su viento hasta la "
-             "estaca. El gancho, la pañoleta, la linterna, la mochila y la colchoneta vienen después.",
+             "La boca de la puerta, con las dos hojas enrolladas y atadas, el palo de la entrada con la linterna "
+             "colgada y su viento hasta la estaca. El gancho, la pañoleta, la mochila y la colchoneta vienen después.",
              camara={"pos": (470.0, -150.0, 120.0), "mira": (L / 2, 0.0, 85.0)}, fov=40.0),
+        Toma("lugares-tienda-linterna", "La linterna, colgada de la presilla de alondra",
+             "En el palo de la entrada, a 1,1 m, la copia de la presilla de alondra apretada de la ficha. Su cordón azul "
+             "es un anillo: baja y pasa por debajo de la barra del asa de la linterna de 6 V, que se apoya en el palo.",
+             camara={"pos": tuple(barra + [-2.0, 0.0, 4.0] + 85.0 * U._unitario([0.75, -1.0, 0.2])),
+                     "mira": tuple(barra + [-2.0, 0.0, 4.0])}, fov=34.0),
         Toma("lugares-tienda-anilla", "La anilla de un alero, de cerca",
              "La cinta cosida en la esquina del alero y su anilla de alambre de 4 mm. El viento pasa por ella y vuelve "
              "junto a sí mismo: es provisional, hasta que el motor ate el nudo de liberación rápida en la anilla.",
@@ -995,7 +1081,8 @@ def escenas_de(l: Lugar) -> dict:
 
 LUGARES = {"comedor": comedor, "cocina": cocina, "tienda": tienda}
 
-PONER.update({"tensor-ajustable": _poner_vientos, "ballestrinque": _poner_perimetro})
+PONER.update({"tensor-ajustable": _poner_vientos, "ballestrinque": _poner_perimetro,
+              "presilla-de-alondra": _poner_presilla})
 
 
 def lugar(clave: str) -> Lugar:

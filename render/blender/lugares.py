@@ -1,6 +1,6 @@
 """Los objetos nuevos de los lugares de T19 en Blender 5.2 (nudos/lugares.py): el farol, el mosquetón, el balde, su asa,
-el saco, los modelos que visten el lugar (el termo, el bidón, la tabla de picar), la tienda canadiense, las estacas y las
-anillas de los vientos. El lugar lo arma render/blender/utileria.py, que aquí se importa como módulo: se le agregan estos
+el saco, los modelos que visten el lugar (el termo, el bidón, la tabla de picar, la linterna), la tienda canadiense,
+las estacas y las anillas de los vientos. El lugar lo arma render/blender/utileria.py, que aquí se importa como módulo: se le agregan estos
 tipos a `CONSTRUYE` y se usa su `main`, que dibuja las tomas de la página de prueba (`python -m nudos prueba-lugares`):
 
     blender --background --factory-startup --python render/blender/lugares.py -- --lote <lote.json>
@@ -10,8 +10,9 @@ dice por qué). Por lo mismo, lo que un lugar nuevo necesita en nudos/escenas.py
 fino, lo que tapa la tienda) viene en el lote y se pone en esas tablas antes de armarlo (`escenas_del_lote`). Todo va en
 d (1 d = 8 mm), con la tierra en z = 0.
 
-El farol, el termo, el bidón y la tabla de picar son modelos de Poly Haven, a su tamaño, con sus materiales; la tela
-del saco es la foto de la manta `hessian_230`. Todos son CC0 y están en config/recursos.yaml (Gabriel, 3 dic).
+El farol, el termo, el bidón, la tabla de picar y la linterna son modelos de Poly Haven, a su tamaño, con sus
+materiales; la tela del saco es la foto de la manta `hessian_230`. Todos son CC0 y están en config/recursos.yaml
+(Gabriel, 3 y 4 dic).
 """
 from __future__ import annotations
 
@@ -165,10 +166,12 @@ def revolucion(nombre, perfil, centro, materiales, lados=48):
 # --------------------------------------------------------------------------
 # Los objetos
 # --------------------------------------------------------------------------
-def poner_modelo(clave, en, giro):
-    """Un modelo de recursos/ a su tamaño (el glTF va en metros), con el pie en `en` y girado `giro` grados alrededor de
-    la vertical, como las ollas de render/blender/utileria.py. El que está en la tierra aparta el pasto de su caja."""
-    T = U.Matrix.Translation(U.Vector(en)) @ U.Matrix.Rotation(math.radians(giro), 4, "Z") @ U.Matrix.Scale(125.0, 4)
+def poner_modelo(clave, en, giro, inclina=0.0):
+    """Un modelo de recursos/ a su tamaño (el glTF va en metros), con su origen en `en`, inclinado `inclina` grados
+    alrededor de su x y girado `giro` grados alrededor de la vertical (nudos/lugares.py, `modelo`), como las ollas de
+    render/blender/utileria.py. El que está en la tierra aparta el pasto de su caja."""
+    T = (U.Matrix.Translation(U.Vector(en)) @ U.Matrix.Rotation(math.radians(giro), 4, "Z")
+         @ U.Matrix.Rotation(math.radians(inclina), 4, "X") @ U.Matrix.Scale(125.0, 4))
     obs = []
     for src in U.modelo(clave).values():
         ob = src.copy()
@@ -188,7 +191,7 @@ def farol(o, a):
 
 
 def modelo(o, a):
-    return poner_modelo(o["modelo"], tuple(o["en"]), o["giro"])
+    return poner_modelo(o["modelo"], tuple(o["en"]), o["giro"], o.get("inclina", 0.0))
 
 
 def mosqueton(o, a):
