@@ -254,6 +254,10 @@ def test_la_cuerda_de_algodon_pasa_por_el_ojal_con_el_refuerzo_en_la_punta(prepa
     _rigida(r.M, s)
     assert np.allclose(r.M[:3, :3] @ [0, 0, 4.0] + r.M[:3, 3], punta)
     assert np.allclose(r.M[:3, :3] @ [1, 0, 0] / s, [0, 0, -1], atol=1e-6)
+    # El foco y la toma de cerca van a la punta del toldo relajado, no a la del toldo de las esquinas.
+    assert np.allclose(l.focos["refuerzo-de-cabo"], punta)
+    t = next(t for t in l.tomas if t.nombre == "lugares-comedor-algodon")
+    assert np.allclose(t.cerca["mira"], (G + punta) / 2)
 
 
 # --------------------------------------------------------------------------
