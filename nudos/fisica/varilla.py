@@ -141,9 +141,7 @@ class Varilla:
             return 0.0, np.zeros((self.N, 3)), np.zeros((0, 9, 9))
         e = X[1:-1] - X[:-2]
         f = X[2:] - X[1:-1]
-        p = np.einsum("ij,ij->i", e, e)
-        q = np.einsum("ij,ij->i", f, f)
-        r = np.einsum("ij,ij->i", e, f)
+        p, q, r = _punto(e, e), _punto(f, f), _punto(e, f)
         sq = np.sqrt(p * q)
         w = r / sq                       # el coseno del ángulo entre los tramos
         c = self.k_doblar
@@ -153,44 +151,33 @@ class Varilla:
         # c·|κb|² = 4c·tan²(φ/2) = 4c·(1 − w)/(1 + w), pero con el producto cruz: 1 − w pierde
         # casi todas sus cifras cuando los tramos van casi derechos, y Newton dejaría de bajar.
         cruz = np.cross(e, f)
-        E = float(np.sum(4 * c * np.einsum("ij,ij->i", cruz, cruz) / (sq + r) ** 2))
+        E = float(np.sum(4 * c * _punto(cruz, cruz) / (sq + r) ** 2))
         if orden == 0:
             return E, None, None
         # E = G(w(p, q, r)), con p = |e|², q = |f|², r = e·f.
         G1 = -8 * c / uno ** 2
-        wu = np.stack([-w / (2 * p), -w / (2 * q), 1 / sq], axis=1)            # (n, 3)
-        Eu = G1[:, None] * wu
-        J = np.zeros((len(c), 3, 6))
-        J[:, 0, :3] = 2 * e
-        J[:, 1, 3:] = 2 * f
-        J[:, 2, :3] = f
-        J[:, 2, 3:] = e
-        gef = np.einsum("nki,nk->ni", J, Eu)                                    # (n, 6)
-        g = np.zeros((self.N, 3))
-        g[:-2] -= gef[:, :3]
-        g[1:-1] += gef[:, :3] - gef[:, 3:]
-        g[2:] += gef[:, 3:]
+        wp, wq, wr = -w / (2 * p), -w / (2 * q), 1 / sq
+        Ep, Eq, Er = G1 * wp, G1 * wq, G1 * wr
+        ge = (2 * Ep)[:, None] * e + Er[:, None] * f
+        gf = (2 * Eq)[:, None] * f + Er[:, None] * e
+        g = _de_los_tramos(ge, gf, self.N)
         if orden == 1:
             return E, g, None
         G2 = 16 * c / uno ** 3
-        wuu = np.zeros((len(c), 3, 3))
-        wuu[:, 0, 0] = 3 * w / (4 * p * p)
-        wuu[:, 1, 1] = 3 * w / (4 * q * q)
-        wuu[:, 0, 1] = wuu[:, 1, 0] = w / (4 * p * q)
-        wuu[:, 0, 2] = wuu[:, 2, 0] = -1 / (2 * p * sq)
-        wuu[:, 1, 2] = wuu[:, 2, 1] = -1 / (2 * q * sq)
-        Euu = G2[:, None, None] * wu[:, :, None] * wu[:, None, :] + G1[:, None, None] * wuu
-        H = np.einsum("nki,nkl,nlj->nij", J, Euu, J)
-        H[:, :3, :3] += 2 * Eu[:, 0, None, None] * _I3
-        H[:, 3:, 3:] += 2 * Eu[:, 1, None, None] * _I3
-        H[:, :3, 3:] += Eu[:, 2, None, None] * _I3
-        H[:, 3:, :3] += Eu[:, 2, None, None] * _I3
-        # De (e, f) a los nodos: e = x₁ − x₀, f = x₂ − x₁.
-        M = np.zeros((6, 9))
-        M[:3, :3], M[:3, 3:6] = -_I3, _I3
-        M[3:, 3:6], M[3:, 6:] = -_I3, _I3
-        B = np.einsum("ki,nkl,lj->nij", M, H, M)
-        B = 0.5 * (B + np.swapaxes(B, 1, 2))     # simétrico bit a bit
+        Epp = G2 * wp * wp + G1 * (3 * w / (4 * p * p))
+        Eqq = G2 * wq * wq + G1 * (3 * w / (4 * q * q))
+        Err = G2 * wr * wr
+        Epq = G2 * wp * wq + G1 * (w / (4 * p * q))
+        Epr = G2 * wp * wr - G1 / (2 * p * sq)
+        Eqr = G2 * wq * wr - G1 / (2 * q * sq)
+        # El Hessiano respecto de (e, f), por bloques de 3 × 3: ∂p = 2e, ∂q = 2f y ∂r = (f, e).
+        ee, ff, ef = _por(e, e), _por(f, f), _por(e, f)
+        fe = _traspuesta(ef)
+        suma = ef + fe
+        Hee = _t(4 * Epp) * ee + _t(2 * Epr) * suma + _t(Err) * ff + _t(2 * Ep) * _I3
+        Hff = _t(4 * Eqq) * ff + _t(2 * Eqr) * suma + _t(Err) * ee + _t(2 * Eq) * _I3
+        Hef = _t(4 * Epq) * ef + _t(2 * Epr) * ee + _t(2 * Eqr) * ff + _t(Err) * fe + _t(Er) * _I3
+        B = _a_los_nodos(Hee, Hef, Hff)
         if proyectar:
             B = proyectar_psd(B)
         return E, g, B
@@ -205,55 +192,40 @@ class Varilla:
         a, c = self.curvatura, self.k_doblar
         e = X[1:-1] - X[:-2]
         f = X[2:] - X[1:-1]
-        p = np.einsum("ij,ij->i", e, e)
-        q = np.einsum("ij,ij->i", f, f)
-        r = np.einsum("ij,ij->i", e, f)
+        p, q, r = _punto(e, e), _punto(f, f), _punto(e, f)
         sq = np.sqrt(p * q)
         D = sq + r
         if np.any(D <= 0):
             return math.inf, None, None
-        n = np.einsum("ij,ij->i", a, np.cross(e, f))
+        n = _punto(a, np.cross(e, f))
         # φ = κb₀·κb = 2n/D, y la energía es c|κb₀|² − 2c·φ.
-        E = float(np.sum(c * (np.einsum("ij,ij->i", a, a) - 4 * n / D)))
+        E = float(np.sum(c * (_punto(a, a) - 4 * n / D)))
         if orden == 0:
             return E, None, None
-        nd = np.concatenate([np.cross(f, a), np.cross(a, e)], axis=1)              # ∂n, (m, 6)
+        ne, nf = np.cross(f, a), np.cross(a, e)                                    # ∂n
         rqp, rpq = np.sqrt(q / p), np.sqrt(p / q)
-        dd = np.concatenate([rqp[:, None] * e + f, rpq[:, None] * f + e], axis=1)  # ∂D
+        de, df = rqp[:, None] * e + f, rpq[:, None] * f + e                        # ∂D
         w = -2 * c                                                                 # E = w·φ + …
-        gphi = 2 * (nd * D[:, None] - n[:, None] * dd) / (D ** 2)[:, None]
-        gef = w[:, None] * gphi
-        g = np.zeros((self.N, 3))
-        g[:-2] -= gef[:, :3]
-        g[1:-1] += gef[:, :3] - gef[:, 3:]
-        g[2:] += gef[:, 3:]
+        # ∂φ = 2 (∂n·D − n·∂D)/D².
+        kn, kd = 2 * w / D, -2 * w * n / D ** 2
+        g = _de_los_tramos(kn[:, None] * ne + kd[:, None] * de, kn[:, None] * nf + kd[:, None] * df, self.N)
         if orden == 1:
             return E, g, None
-        m = len(c)
-        # ∂²n: solo los bloques cruzados, ∓[a]×.
-        ax = np.zeros((m, 3, 3))
+        # ∂²n: solo el bloque cruzado, −[a]×.
+        ax = np.zeros((len(c), 3, 3))
         ax[:, 0, 1], ax[:, 0, 2], ax[:, 1, 2] = -a[:, 2], a[:, 1], -a[:, 0]
         ax[:, 1, 0], ax[:, 2, 0], ax[:, 2, 1] = a[:, 2], -a[:, 1], a[:, 0]
-        nn = np.zeros((m, 6, 6))
-        nn[:, :3, 3:] = -ax
-        nn[:, 3:, :3] = ax
-        # ∂²D.
-        DD = np.zeros((m, 6, 6))
-        DD[:, :3, :3] = rqp[:, None, None] * (_I3 - e[:, :, None] * e[:, None, :] / p[:, None, None])
-        DD[:, 3:, 3:] = rpq[:, None, None] * (_I3 - f[:, :, None] * f[:, None, :] / q[:, None, None])
-        DD[:, :3, 3:] = _I3 + e[:, :, None] * f[:, None, :] / sq[:, None, None]
-        DD[:, 3:, :3] = _I3 + f[:, :, None] * e[:, None, :] / sq[:, None, None]
-        cruzado = nd[:, :, None] * dd[:, None, :]
-        H = 2 * (nn / D[:, None, None]
-                 - (cruzado + np.swapaxes(cruzado, 1, 2)) / (D ** 2)[:, None, None]
-                 - n[:, None, None] * DD / (D ** 2)[:, None, None]
-                 + 2 * n[:, None, None] * dd[:, :, None] * dd[:, None, :] / (D ** 3)[:, None, None])
-        H *= w[:, None, None]
-        M = np.zeros((6, 9))
-        M[:3, :3], M[:3, 3:6] = -_I3, _I3
-        M[3:, 3:6], M[3:, 6:] = -_I3, _I3
-        B = np.einsum("ki,nkl,lj->nij", M, H, M)
-        return E, g, 0.5 * (B + np.swapaxes(B, 1, 2))
+        # ∂²φ = 2 [∂²n/D − (∂n ∂Dᵀ + ∂D ∂nᵀ)/D² − n·∂²D/D² + 2n·∂D ∂Dᵀ/D³], con
+        # ∂²D = √(q/p) (I − e eᵀ/p), √(p/q) (I − f fᵀ/q) y, cruzado, I + e fᵀ/√(pq).
+        kx, kk = _t(2 * w / D ** 2), _t(4 * w * n / D ** 3)
+        ee, ff = _por(ne, de), _por(nf, df)
+        Hee = (kk * _por(de, de) - kx * (ee + _traspuesta(ee))
+               + _t(kd * rqp) * (_I3 - _por(e, e) / _t(p)))
+        Hff = (kk * _por(df, df) - kx * (ff + _traspuesta(ff))
+               + _t(kd * rpq) * (_I3 - _por(f, f) / _t(q)))
+        Hef = (kk * _por(de, df) - kx * (_por(ne, df) + _por(de, nf))
+               + _t(kd) * (_I3 + _por(e, f) / _t(sq)) - _t(kn) * ax)
+        return E, g, _a_los_nodos(Hee, Hef, Hff)
 
     def peso(self, x, orden: int = 2):
         X = _forma(x, self.N)
@@ -309,6 +281,53 @@ def proyectar_psd(B: np.ndarray) -> np.ndarray:
         return B
     lam = np.maximum(lam, 0.0)
     return np.einsum("nik,nk,njk->nij", V, lam, V)
+
+
+# --- Las cuentas por bloques (la 15): una operación de numpy por bloque de 3 × 3, sin einsum. ---
+
+def _punto(a, b) -> np.ndarray:
+    """El producto escalar de cada fila de a y b (n, 3)."""
+    return a[:, 0] * b[:, 0] + a[:, 1] * b[:, 1] + a[:, 2] * b[:, 2]
+
+
+def _por(a, b) -> np.ndarray:
+    """a bᵀ de cada fila: (n, 3, 3)."""
+    return a[:, :, None] * b[:, None, :]
+
+
+def _t(a) -> np.ndarray:
+    """Un número por fila, para multiplicar bloques."""
+    return a[:, None, None]
+
+
+def _traspuesta(A) -> np.ndarray:
+    return np.swapaxes(A, 1, 2)
+
+
+def _de_los_tramos(ge, gf, N: int) -> np.ndarray:
+    """El gradiente en los nodos (N, 3) desde el de cada par de tramos: e = x₁ − x₀, f = x₂ − x₁."""
+    g = np.zeros((N, 3))
+    g[:-2] -= ge
+    g[1:-1] += ge - gf
+    g[2:] += gf
+    return g
+
+
+def _a_los_nodos(ee, ef, ff) -> np.ndarray:
+    """El Hessiano en los tres nodos (n, 9, 9) desde el de (e, f), por bloques: Mᵀ H M, con
+    e = x₁ − x₀ y f = x₂ − x₁. Con ee y ff simétricos bit a bit, sale simétrico bit a bit."""
+    fe = _traspuesta(ef)
+    B = np.empty((len(ee), 9, 9))
+    B[:, :3, :3] = ee
+    B[:, 6:, 6:] = ff
+    B[:, 3:6, 3:6] = ee - (ef + fe) + ff
+    B[:, :3, 3:6] = ef - ee
+    B[:, 3:6, :3] = fe - ee
+    B[:, 3:6, 6:] = ef - ff
+    B[:, 6:, 3:6] = fe - ff
+    B[:, :3, 6:] = -ef
+    B[:, 6:, :3] = -fe
+    return B
 
 
 def _forma(x, N: int) -> np.ndarray:

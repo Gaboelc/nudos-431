@@ -51,6 +51,7 @@ DMIN = 0.95    # la distancia mínima entre ejes: la cuerda se comprime hasta un
 DHAT = 0.1     # la barrera actúa entre DMIN y DMIN + DHAT
 VECINOS = 1.5  # dos nodos a menos de esto a lo largo de la cuerda no chocan
 LADOS = 64     # los lados de la malla de un palo
+AIRE = 0.06    # d: los candidatos de contacto valen mientras ningún vértice se mueva más que esto
 EPS_ROCE = 1e-3  # diámetros por paso: debajo de esto, el roce es estático (suavizado)
 
 
@@ -172,6 +173,7 @@ class MallaContacto:
         self.malla.can_collide = filtro
         self._bp, self._ccd = ipctk.LBVH(), ipctk.AdditiveCCD()
         self._donde, self._col = None, None      # la última posición en que se buscaron contactos
+        self._cand, self._desde = ipctk.Candidates(), None      # los candidatos (la 26) y dónde se buscaron
 
     def V(self, x) -> np.ndarray:
         """Los vértices de toda la malla con la cuerda en `x`, como los pide ipctk."""
@@ -184,10 +186,34 @@ class MallaContacto:
         es de lo que más tarda. Solo con x igual byte a byte, así que da lo mismo bit a bit."""
         donde = np.asarray(x, float).tobytes()
         if donde != self._donde:
-            self._col = ipctk.NormalCollisions()
-            self._col.build(self.malla, self.V(x), self.dhat, self.dmin, self._bp)
-            self._donde = donde
+            self._col, self._donde = self.pares(self.V(x)), donde
         return self._col
+
+    def _candidatos(self, V) -> ipctk.Candidates:
+        """Los pares que se pueden tocar con los vértices en V: los de la última búsqueda, si desde ella
+        ninguno se movió más que AIRE. Dan los mismos contactos y el mismo paso libre que buscarlos cada
+        vez, que es lo que más tarda. Salen en otro orden, así que las sumas cambian en el redondeo."""
+        if self._desde is None or float(np.abs(V - self._desde).max()) > AIRE / math.sqrt(3):
+            self._cand.build(self.malla, V, (self.dmin + self.dhat) / 2 + AIRE, self._bp)
+            self._desde = V.copy()
+        return self._cand
+
+    def pares(self, V) -> ipctk.NormalCollisions:
+        """Los pares dentro de la franja con los vértices en V."""
+        col = ipctk.NormalCollisions()
+        col.build(self._candidatos(V), self.malla, V, self.dhat, self.dmin)
+        return col
+
+    def libre(self, V0, V1, dmin=None) -> float:
+        """`paso_libre`, con los vértices. Con los candidatos guardados si los dos extremos están cerca de
+        donde se buscaron, y si alcanzan: tienen los pares que pueden llegar a dmin + dhat, no más lejos."""
+        dmin = self.dmin if dmin is None else dmin
+        if dmin <= self.dmin + self.dhat and float(np.abs(V1 - V0).max()) <= AIRE / math.sqrt(3):
+            c = self._candidatos(V0)
+            if float(np.abs(V1 - self._desde).max()) <= AIRE / math.sqrt(3):
+                return min(1.0, c.compute_collision_free_stepsize(self.malla, V0, V1, dmin, self._ccd))
+        return min(1.0, ipctk.compute_collision_free_stepsize(
+            self.malla, V0, V1, min_distance=dmin, broad_phase=self._bp, narrow_phase_ccd=self._ccd))
 
     def distancia_minima(self, x) -> float:
         """La menor distancia entre ejes (o a la malla de un palo o de la mesa) de los pares que
@@ -206,9 +232,7 @@ class MallaContacto:
     def paso_libre(self, x0, x1, dmin: float | None = None) -> float:
         """La fracción de 0 a 1 del paso de x0 a x1 que se puede dar sin que ningún par se
         acerque a menos de dmin (o de la que se dé) en el camino (la CCD)."""
-        return min(1.0, ipctk.compute_collision_free_stepsize(
-            self.malla, self.V(x0), self.V(x1), min_distance=self.dmin if dmin is None else dmin,
-            broad_phase=self._bp, narrow_phase_ccd=self._ccd))
+        return self.libre(self.V(x0), self.V(x1), dmin)
 
     # --- La barrera y el roce (T15c) ---
 

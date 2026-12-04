@@ -211,6 +211,111 @@ def test_el_marco_paralelo_en_una_helice():
     assert angulo(len(T) - 1) - angulo(0) == pytest.approx(-2 * math.pi * c / math.hypot(R, c), rel=2e-3)
 
 
+# --- La 15: las cuentas por bloques ---
+
+M_NODOS = np.block([[-np.eye(3), np.eye(3), np.zeros((3, 3))], [np.zeros((3, 3)), -np.eye(3), np.eye(3)]])
+
+
+def _tramos(v, X):
+    e, f = X[1:-1] - X[:-2], X[2:] - X[1:-1]
+    p, q, r = (np.sum(a * b, axis=1) for a, b in ((e, e), (f, f), (e, f)))
+    return e, f, p, q, r, np.sqrt(p * q)
+
+
+def _en_los_nodos(gef, H):
+    g = np.zeros((len(gef) + 2, 3))
+    for k in range(3):
+        g[k:len(gef) + k] += (gef @ M_NODOS[:, 3 * k:3 * k + 3])
+    B = np.einsum("ki,nkl,lj->nij", M_NODOS, H, M_NODOS)
+    return g, 0.5 * (B + np.swapaxes(B, 1, 2))
+
+
+def flexion_de_antes(v, X):
+    """El gradiente y el Hessiano de la flexión como se calculaban antes de la 15: JᵀHJ con einsum."""
+    e, f, p, q, r, sq = _tramos(v, X)
+    w, c = r / sq, v.k_doblar
+    wu = np.stack([-w / (2 * p), -w / (2 * q), 1 / sq], axis=1)
+    G1, G2 = -8 * c / (1 + w) ** 2, 16 * c / (1 + w) ** 3
+    J = np.zeros((len(c), 3, 6))
+    J[:, 0, :3], J[:, 1, 3:], J[:, 2, :3], J[:, 2, 3:] = 2 * e, 2 * f, f, e
+    wuu = np.zeros((len(c), 3, 3))
+    wuu[:, 0, 0], wuu[:, 1, 1] = 3 * w / (4 * p * p), 3 * w / (4 * q * q)
+    wuu[:, 0, 1] = wuu[:, 1, 0] = w / (4 * p * q)
+    wuu[:, 0, 2] = wuu[:, 2, 0] = -1 / (2 * p * sq)
+    wuu[:, 1, 2] = wuu[:, 2, 1] = -1 / (2 * q * sq)
+    Eu = G1[:, None] * wu
+    Euu = G2[:, None, None] * wu[:, :, None] * wu[:, None, :] + G1[:, None, None] * wuu
+    H = np.einsum("nki,nkl,nlj->nij", J, Euu, J)
+    for a, b, k, cuanto in ((0, 0, 0, 2), (3, 3, 1, 2), (0, 3, 2, 1), (3, 0, 2, 1)):
+        H[:, a:a + 3, b:b + 3] += cuanto * Eu[:, k, None, None] * np.eye(3)
+    return _en_los_nodos(np.einsum("nki,nk->ni", J, Eu), H)
+
+
+def memoria_de_antes(v, X):
+    """Lo mismo, de la memoria."""
+    e, f, p, q, r, sq = _tramos(v, X)
+    a, D, w = v.curvatura, sq + r, -2 * v.k_doblar
+    n = np.sum(a * np.cross(e, f), axis=1)
+    nd = np.concatenate([np.cross(f, a), np.cross(a, e)], axis=1)
+    rqp, rpq = np.sqrt(q / p), np.sqrt(p / q)
+    dd = np.concatenate([rqp[:, None] * e + f, rpq[:, None] * f + e], axis=1)
+    nn, DD = np.zeros((len(a), 6, 6)), np.zeros((len(a), 6, 6))
+    for i, (x, y, z) in enumerate(a):
+        ax = np.array([[0, -z, y], [z, 0, -x], [-y, x, 0]])
+        nn[i, :3, 3:], nn[i, 3:, :3] = -ax, ax
+        DD[i, :3, :3] = rqp[i] * (np.eye(3) - np.outer(e[i], e[i]) / p[i])
+        DD[i, 3:, 3:] = rpq[i] * (np.eye(3) - np.outer(f[i], f[i]) / q[i])
+        DD[i, :3, 3:] = np.eye(3) + np.outer(e[i], f[i]) / sq[i]
+        DD[i, 3:, :3] = DD[i, :3, 3:].T
+    cruz = nd[:, :, None] * dd[:, None, :]
+    D_, n_ = D[:, None, None], n[:, None, None]
+    H = 2 * w[:, None, None] * (nn / D_ - (cruz + np.swapaxes(cruz, 1, 2)) / D_ ** 2 - n_ * DD / D_ ** 2
+                                + 2 * n_ * dd[:, :, None] * dd[:, None, :] / D_ ** 3)
+    return _en_los_nodos((2 * w / D ** 2)[:, None] * (nd * D[:, None] - n[:, None] * dd), H)
+
+
+def formas_de_cuerda():
+    rng = np.random.default_rng(15)
+    t = np.linspace(0, 110, 550)
+    yield "hélice", np.column_stack([4 * np.cos(t / 4), 4 * np.sin(t / 4), 0.5 + 0.06 * t]) + rng.normal(0, 4e-3, (550, 3))
+    yield "casi recta", np.column_stack([t, 1e-7 * np.sin(t), 0 * t + 0.5])
+    yield "recta", np.column_stack([t, 0 * t, 0 * t + 0.5])
+    yield "torcida", curva_al_azar(60, 4)
+    s = np.linspace(0, 6, 60)
+    yield "radio 0,9", np.column_stack([0.9 * np.cos(s), 0.9 * np.sin(s), 0.02 * s])
+    l = np.cumsum(rng.uniform(0.02, 0.6, 80))
+    yield "despareja", np.column_stack([l, np.sin(l), np.cos(l / 2)])
+
+
+@pytest.mark.parametrize("nombre, X", list(formas_de_cuerda()), ids=lambda a: a if isinstance(a, str) else "")
+def test_por_bloques_da_lo_mismo_que_antes(nombre, X):
+    """La 15 hace las mismas cuentas en otro orden: lo mismo, salvo el redondeo."""
+    rng = np.random.default_rng(16)
+    K = Varilla.curvatura_de(X) * 0.7 + rng.normal(0, 0.02, (len(X) - 2, 3))
+    v = Varilla(np.linalg.norm(np.diff(X, axis=0), axis=1) * 1.01, curvatura=K)
+    # En «torcida» hay un pliegue de casi media vuelta, donde 1 + cos φ pierde cifras en las dos cuentas.
+    tope = 1e-12 if nombre == "torcida" else 5e-15
+    for parte, antes in ((v.flexion, flexion_de_antes), (v.memoria, memoria_de_antes)):
+        E, g, B = parte(X.ravel())
+        ga, Ba = antes(v, X)
+        assert np.abs(g - ga).max() <= 5e-15 * np.abs(ga).max()
+        assert np.abs(B - Ba).max() <= tope * np.abs(Ba).max()
+        assert np.array_equal(B, np.swapaxes(B, 1, 2))          # simétrico bit a bit, cada bloque
+        # Con cada orden, los mismos números.
+        assert parte(X.ravel(), 0)[0] == E
+        E1, g1, _ = parte(X.ravel(), 1)
+        assert E1 == E and g1.tobytes() == g.tobytes()
+
+
+@pytest.mark.parametrize("memoria", [False, True])
+def test_el_hessiano_entero_es_simetrico_bit_a_bit(memoria):
+    X = curva_al_azar(40, 5)
+    v = Varilla(np.linalg.norm(np.diff(X, axis=0), axis=1) * 1.02,
+                curvatura=Varilla.curvatura_de(X) * 0.5 if memoria else None)
+    H = v.evaluar(X.ravel())[2].toarray()
+    assert np.array_equal(H, H.T)
+
+
 # --- La memoria (T15d) ---
 
 @pytest.mark.parametrize("semilla", [1, 2])

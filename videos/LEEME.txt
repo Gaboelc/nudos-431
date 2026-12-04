@@ -1,0 +1,7 @@
+Los videos del visor (T18), uno por nudo: la copia en 1920 × 1080 del video en 4K
+que arma `python -m nudos video <slug>`. `python -m nudos sitio` los copia a
+<slug>/video.mp4 de los nudos publicados. No se editan a mano.
+
+amarre-cuadrado  2026-12-03  código 784259b  18.8 MB
+as-de-guia  2026-12-02  código daa8684  19.0 MB
+eslinga-de-andamio  2026-12-03  código 6a1bc32  18.9 MB
