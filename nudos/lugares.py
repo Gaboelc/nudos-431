@@ -1,5 +1,6 @@
 """Los lugares de T19 (tasks/t/escenas.md, «Los lugares de T19»): los de los pilotos con lo que les falta para las
-escenas de los demás nudos. Por ahora, el comedor y la cocina (Gabriel, 3 dic: «Sí, comedor y cocina»).
+escenas de los demás nudos (el comedor y la cocina; Gabriel, 3 dic: «Sí, comedor y cocina») y los nuevos, la tienda
+(aprobada el 4 dic) y la leña.
 
 Va aparte de nudos/utileria.py a propósito. Ese archivo, render/blender/utileria.py y nudos/escenas.py están en la
 huella de «En la práctica» de los tres pilotos (`armado.CODIGO_PRACTICA` y `video.CODIGO_PRACTICA`): tocarlos vuelve a
@@ -42,7 +43,7 @@ from .utileria import Choque, Objeto, Toma, palo, taza
 
 DESTINO = BUILD / "lugares"
 RENDER_LUGARES = RAIZ / "render" / "blender" / "lugares.py"
-CLAVES = ("comedor", "cocina", "tienda")
+CLAVES = ("comedor", "cocina", "tienda", "lena")
 Z = np.array([0.0, 0.0, 1.0])
 
 # Lo que se agrega al catálogo de utileria.TIPOS (la tabla de T22c).
@@ -59,6 +60,13 @@ TIPOS = {
               "sin choque",
     "estaca": "estaca de 2,4 cm clavada, inclinada contra lo que tira de ella, con la cabeza aplastada: un cilindro",
     "anilla": "anilla de alambre de acero de 4 mm (3 cm por fuera) en una cinta cosida: un toro",
+    "rama": "rama de un árbol, que sale del tronco y se adelgaza, con la corteza del árbol: una revolución",
+    "tronco": "tronco con corteza acostado en la tierra, con las testas aserradas (o disparejo, más delgado en una "
+              "punta): una revolución",
+    "atado": "atado de leña menuda: palitos con corteza de 1,5 a 2,1 cm, juntos; un cilindro",
+    "pila": "pila de leña partida: mitades y cuartos de troncos en hileras, con corteza, caras partidas y testas; una "
+            "extrusión (su caja)",
+    "lona-pila": "lona café de 2 × 1,5 m sobre la pila de leña, que cae con su peso: una malla de numpy, sin choque",
 }
 
 
@@ -1065,6 +1073,668 @@ def _guardar_tienda(o: dict, carpeta: Path) -> None:
     o["malla"] = str(ruta)
 
 
+# --------------------------------------------------------------------------
+# La leña (T22c, «Leña»: 5 escenas)
+# --------------------------------------------------------------------------
+# La pila de leña partida bajo su lona café, con la cuarta esquina en el poste del fugitivo; el árbol con su rama a 3 m,
+# por donde pasan la cuerda del as de guía español (al tronco de 10 cm) y la de la vuelta de braza (al atado); el tronco
+# de 15 cm con la cuerda de los tres arneses de hombre, y el disparejo con la silla de bombero. Todo en d.
+PILA_CENTRO, PILA = (-220.0, -40.0), (187.5, 75.0, 100.0)   # la pila: 1,5 × 0,6 × 0,8 m, lo largo a lo largo de x
+LONA_PILA = (250.0, 187.5)        # la lona de 2 × 1,5 m, lo largo a lo largo de la pila
+CAFE = (112, 82, 54)
+PIEDRA_ADENTRO = 14.0             # de las esquinas de arriba de la pila a donde las piedras aprietan la lona
+POSTE_LENA = ((-50.0, 95.0), 4.5, 150.0)   # el poste de la cuarta esquina: 7,2 cm (el de la ficha del fugitivo), 1,2 m
+FUGITIVO_ALTO = 70.0              # el fugitivo, en el poste
+ESQUINA_SALE = (22.0, 30.0, 52.0)  # la cuarta esquina de la lona, tirada: lo que sale en x y en y de la pila, y su alto
+ARBOL_LENA, ARBOL_LENA_R = (270.0, 140.0), 22.0
+RAMA_ALTO, RAMA_LARGO, RAMA_R, RAMA_SUBE = 3 * U.M, 330.0, (5.5, 2.0), 8.0   # la rama sale hacia -x, subiendo
+CUELGA = {"espanol": 120.0, "braza": 200.0}    # de la corteza del árbol a donde pasa cada cuerda, a lo largo de la rama
+TRONCO_10 = (6.25, 137.5)         # el tronco del as de guía español: 10 cm, 1,1 m
+TRONCO_15 = (9.4, 125.0)          # el del arnés de hombre: 15 cm, 1 m
+TRONCO_DISPAREJO = ((7.5, 4.4), 125.0)   # el de la silla de bombero: de 12 cm a 7, 1 m
+ATADO = (4.5, 52.5)               # el atado de leña menuda: 7,2 cm (el poste de la ficha de la vuelta de braza), 42 cm
+TRONCO_15_EN, TRONCO_DISPAREJO_EN = (130.0, -110.0), (-190.0, 250.0)
+LENA_ESTILO = "real"              # las cuerdas de la leña
+ALZA = 1.0                        # lo que se alza la punta de un tronco que tiene una vuelta o una gaza: la cuerda de 8 mm
+TIRA_LEJOS = 110.0                # de debajo de la rama a donde llega a la tierra el otro lado de cada cuerda
+
+
+def rama(nombre: str, arbol: Objeto, alto: float, largo: float, r, sube: float, hacia: float) -> Objeto:
+    """Una rama que sale del tronco del árbol a la altura `alto` hacia `hacia` (grados desde x), subiendo `sube` grados:
+    de `a`, en el eje del tronco, a `b`, con el radio de r[0] (donde sale de la corteza) a r[1] (la punta). Choca una
+    revolución."""
+    T = U.Tronco(arbol.datos)
+    cx, cy = (float(v) for v in T.eje(alto))
+    g, s = math.radians(hacia), math.radians(sube)
+    u = np.array([math.cos(g) * math.cos(s), math.sin(g) * math.cos(s), math.sin(s)])
+    a = np.array([cx, cy, alto])
+    sale = float(arbol.datos["r"])
+    b = a + (sale + largo) * u
+    perfil = [[float(r[0]), sale], [float(r[1]), sale + largo]]
+    return Objeto(nombre, "rama", {"a": a.tolist(), "b": b.tolist(), "r": [float(r[0]), float(r[1])], "sale": sale},
+                  Choque("revolucion", {"perfil": perfil, "origen": a.tolist(), "eje": u.tolist()}))
+
+
+def en_la_rama(d: dict, s: float) -> tuple[np.ndarray, float, np.ndarray]:
+    """El punto del eje de la rama `d` a `s` d de la corteza del árbol, su radio ahí y su eje (unitario)."""
+    a, b = np.asarray(d["a"], float), np.asarray(d["b"], float)
+    u = U._unitario(b - a)
+    L = float(np.linalg.norm(b - a)) - d["sale"]
+    t = min(max(s / L, 0.0), 1.0)
+    return a + (d["sale"] + s) * u, d["r"][0] + (d["r"][1] - d["r"][0]) * t, u
+
+
+def tronco(nombre: str, centro, r, largo: float, hacia: float, semilla: int, alza=(0.0, 0.0)) -> Objeto:
+    """Un tronco con corteza acostado en la tierra, con su centro en `centro` (en planta) y a lo largo de `hacia` (grados
+    desde x): de radio r[0] en `a` a r[1] en `b` (uno disparejo), con las testas aserradas. `alza`: lo que queda alzada
+    cada punta, apoyada en la cuerda que pasa por debajo. Choca una revolución."""
+    r0, r1 = (float(r), float(r)) if np.isscalar(r) else (float(r[0]), float(r[1]))
+    g = math.radians(hacia)
+    w = np.array([math.cos(g), math.sin(g), 0.0])
+    c = np.array([centro[0], centro[1], 0.0])
+    a, b = c - largo / 2 * w + [0.0, 0.0, r0 + alza[0]], c + largo / 2 * w + [0.0, 0.0, r1 + alza[1]]
+    u = U._unitario(b - a)
+    return Objeto(nombre, "tronco", {"a": a.tolist(), "b": b.tolist(), "r": [r0, r1], "semilla": int(semilla)},
+                  Choque("revolucion", {"perfil": [[r0, 0.0], [r1, float(np.linalg.norm(b - a))]], "origen": a.tolist(),
+                                        "eje": u.tolist()}))
+
+
+def en_el_tronco(d: dict, s: float) -> tuple[np.ndarray, float, np.ndarray]:
+    """El punto del eje del tronco `d` a `s` d de su punta `a`, su radio ahí y su eje (unitario)."""
+    a, b = np.asarray(d["a"], float), np.asarray(d["b"], float)
+    L = float(np.linalg.norm(b - a))
+    t = min(max(s / L, 0.0), 1.0)
+    return a + t * (b - a), d["r"][0] + (d["r"][1] - d["r"][0]) * t, (b - a) / L
+
+
+def atado(nombre: str, centro, r: float, largo: float, hacia: float, semilla: int, alza: float = 0.0) -> Objeto:
+    """El atado de leña menuda acostado: palitos con corteza de 1,5 a 2,1 cm, juntos en un cilindro de radio r (el que
+    choca), cada uno un poco más largo o más corto y apenas torcido. `alza`, como en `tronco`."""
+    rng = np.random.default_rng((431, 61, semilla))
+    g = math.radians(hacia)
+    w = np.array([math.cos(g), math.sin(g), 0.0])
+    c = np.array([centro[0], centro[1], r + alza])
+    palitos = [(0.0, 0.0, rng.uniform(1.0, 1.3))]
+    for k, (n, rad) in enumerate(((6, 2.15), (11, 3.45))):
+        for j in range(n):
+            q = 2 * math.pi * (j + rng.uniform(-0.12, 0.12) + 0.5 * k) / n
+            palitos.append((rad * math.cos(q), rad * math.sin(q), rng.uniform(0.95, 1.1 if k else 1.25)))
+    datos = [{"u": float(x), "v": float(y), "r": float(rr), "antes": float(rng.uniform(-3.0, 4.0)),
+              "despues": float(rng.uniform(-3.0, 4.0)), "tuerce": float(rng.uniform(-0.6, 0.6))}
+             for x, y, rr in palitos]
+    a, b = c - largo / 2 * w, c + largo / 2 * w
+    return Objeto(nombre, "atado", {"a": a.tolist(), "b": b.tolist(), "r": float(r), "palitos": datos,
+                                    "semilla": int(semilla)},
+                  Choque("cilindro", {"centro": c.tolist(), "eje": w.tolist(), "radio": float(r), "largo": float(largo)}))
+
+
+def pila(nombre: str, centro, medidas, semilla: int = 5) -> Objeto:
+    """La pila de leña partida: hileras de mitades y cuartos de troncos de 13 a 20 cm, acostados de través (a lo largo
+    de y), cada uno con su corteza, sus caras partidas y sus testas. Choca su caja."""
+    L, A, H = medidas
+    cx, cy = centro
+    return Objeto(nombre, "pila", {"centro": [float(cx), float(cy)], "medidas": [L, A, H], "semilla": int(semilla)},
+                  Choque("extrusion", {"contorno": [[-L / 2, 0.0], [L / 2, 0.0], [L / 2, H], [-L / 2, H]],
+                                       "origen": [float(cx), float(cy), 0.0], "eje_u": [1.0, 0.0, 0.0],
+                                       "eje_v": [0.0, 0.0, 1.0], "eje_w": [0.0, 1.0, 0.0], "w0": -A / 2, "w1": A / 2}))
+
+
+def malla_pila(d: dict, arco_n: int = 13) -> dict:
+    """La malla de la pila `d`: cada pedazo es un sector de un círculo (la mitad o un cuarto de un tronco) extruido a lo
+    largo de y. `material`: 0 la corteza, 1 lo partido, 2 las testas. La corteza es una tira con sus vértices
+    compartidos (se ve redonda); lo partido y las testas, caras aparte (con canto). La uv va en d: alrededor y a lo largo
+    en los costados, y desde la médula, sobre el diámetro, en las testas (como las puntas de los palos)."""
+    L, A, H = d["medidas"]
+    cx, cy = d["centro"]
+    rng = np.random.default_rng((431, 71, d["semilla"]))
+    V, F, uv, mat = [], [], [], []
+
+    def caras(puntos, coords, quads, m):
+        base = sum(len(v) for v in V)
+        V.append(np.asarray(puntos, float))
+        uv.append(np.asarray(coords, float))
+        F.append(np.asarray(quads, int) + base)
+        mat.extend([m] * len(quads))
+
+    # Las hileras, de 14 a 19 d, llevadas a que llenen el alto entero: la lona se apoya en la de arriba.
+    altos = []
+    while sum(altos) < H - 8.0:
+        altos.append(rng.uniform(14.0, 19.0))
+    altos = np.asarray(altos) * H / sum(altos)
+    z = 0.0
+    for alto in altos:
+        x = -L / 2
+        while x < L / 2 - 6.0:
+            ancho = min(rng.uniform(15.0, 22.0), L / 2 - x)
+            R = rng.uniform(0.95, 1.1) * max(ancho, alto) / (2 if rng.uniform() < 0.5 else 1.35)
+            abre = math.pi / 2 if R > 0.75 * max(ancho, alto) else math.pi
+            q = rng.uniform(0, 2 * math.pi) + np.linspace(0, abre, arco_n)
+            seccion = np.vstack([[0.0, 0.0], np.column_stack([np.cos(q), np.sin(q)]) * R])
+            seccion -= (seccion.min(0) + seccion.max(0)) / 2
+            seccion *= min(ancho / np.ptp(seccion[:, 0]), alto / np.ptp(seccion[:, 1]), 1.0) * 0.97
+            seccion += [x + ancho / 2, z + alto / 2]
+            y0, y1 = cy - A / 2 - rng.uniform(-2.0, 3.0), cy + A / 2 + rng.uniform(-2.0, 3.0)
+            arco = seccion[1:]
+            s = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(arco, axis=0), axis=1))]
+            # La corteza: la tira del arco, de y0 a y1.
+            k = np.arange(len(arco) - 1)
+            caras([[cx + a[0], yy, a[1]] for yy in (y0, y1) for a in arco], [[si, yy] for yy in (y0, y1) for si in s],
+                  np.stack([k, k + 1, k + 1 + len(arco), k + len(arco)], -1), 0)
+            # Lo partido: las dos caras de la médula al arco.
+            for a_, b_ in ((seccion[0], arco[0]), (arco[-1], seccion[0])):
+                lado = float(np.linalg.norm(b_ - a_))
+                caras([[cx + a_[0], y0, a_[1]], [cx + b_[0], y0, b_[1]], [cx + b_[0], y1, b_[1]], [cx + a_[0], y1, a_[1]]],
+                      [[0.0, y0], [lado, y0], [lado, y1], [0.0, y1]], [[0, 1, 2, 3]], 1)
+            # Las testas: un abanico desde el centro del pedazo, en cuadriláteros con un lado de largo cero.
+            centro_, pm, n = seccion.mean(0), seccion[0], len(seccion)
+            for yy, adelante in ((y0, True), (y1, False)):
+                pts, cs, qs = [], [], []
+                for i_ in range(n):
+                    p_, s_ = seccion[i_], seccion[(i_ + 1) % n]
+                    tri = [centro_, p_, s_, s_] if adelante else [centro_, s_, p_, p_]
+                    qs.append([len(pts), len(pts) + 1, len(pts) + 2, len(pts) + 3])
+                    pts += [[cx + t_[0], yy, t_[1]] for t_ in tri]
+                    cs += [(t_ - pm) / (2 * R) for t_ in tri]
+                caras(pts, cs, qs, 2)
+            x += ancho
+        z += alto
+    return {"V": np.vstack(V), "F": np.vstack(F), "uv": np.vstack(uv), "material": np.array(mat, np.int32)}
+
+
+def _resortes(nx: int, ny: int) -> list:
+    """Los resortes de una tela de nx × ny vértices (los estructurales, los de cizalla y los de doblez), en grupos
+    donde ningún vértice está dos veces: cada grupo se resuelve entero de una vez. [(I, J, rigidez)]."""
+    idx = np.arange(nx * ny).reshape(nx, ny)
+    fila, col = np.meshgrid(np.arange(nx), np.arange(ny), indexing="ij")
+    grupos = []
+    for a, b, clave, k in ((idx[:-1, :], idx[1:, :], fila[:-1, :] % 2, 1.0),
+                           (idx[:, :-1], idx[:, 1:], col[:, :-1] % 2, 1.0),
+                           (idx[:-1, :-1], idx[1:, 1:], fila[:-1, :-1] % 2, 1.0),
+                           (idx[1:, :-1], idx[:-1, 1:], fila[:-1, 1:] % 2, 1.0),
+                           (idx[:-2, :], idx[2:, :], (fila[:-2, :] % 4) // 2, 0.3),
+                           (idx[:, :-2], idx[:, 2:], (col[:, :-2] % 4) // 2, 0.3)):
+        for g in (0, 1):
+            m = clave == g
+            grupos.append((a[m], b[m], k))
+    return grupos
+
+
+ASIENTA = 150          # los últimos pasos de la lona, quieta
+CANTO = 2.5            # d: lo redondo de los cantos de la caja de la pila, para la lona: con filo, la estiraba
+
+
+def _fuera_de_la_caja(P: np.ndarray, caja: tuple, mover) -> None:
+    """Saca de la caja de cantos redondos `caja` (centro, mitades, radio del canto) los puntos de P que se pueden
+    `mover`, por la normal de su superficie."""
+    c, mitad, r = caja
+    d = P - c
+    s = np.where(d < 0, -1.0, 1.0)
+    q = np.abs(d) - (mitad - r)
+    fuera = np.maximum(q, 0.0)
+    nf = np.linalg.norm(fuera, axis=1)
+    dist = nf + np.minimum(q.max(1), 0.0) - r
+    malo = (dist < 0) & mover
+    if not malo.any():
+        return
+    g = fuera / np.maximum(nf, 1e-9)[:, None]
+    hondo = nf <= 1e-9
+    g[hondo] = 0.0
+    g[hondo, q[hondo].argmax(1)] = 1.0
+    P[malo] -= (dist[malo, None] * s[malo]) * g[malo]
+
+
+def lona_sobre_la_pila(pila_: dict, esquina, pasos: int = 650, n: tuple = (41, 31), vueltas: int = 8) -> dict:
+    """La lona quieta sobre la pila: una tela de LONA_PILA con resortes, que cae con su peso (numpy), apretada contra lo
+    de arriba de la pila por las tres piedras, con la cuarta esquina tirada a `esquina` y sin entrar en la pila ni en la
+    tierra. Da los vértices, los cuadriláteros, la uv (en d) y dónde van las piedras."""
+    L, A, H = pila_["medidas"]
+    cx, cy = pila_["centro"]
+    nx, ny = n
+    W, D = LONA_PILA
+    u, v = np.meshgrid(np.linspace(-W / 2, W / 2, nx), np.linspace(-D / 2, D / 2, ny), indexing="ij")
+    P = np.stack([cx + u, cy + v, np.full(u.shape, H + 1.0)], -1).reshape(-1, 3)
+    uv = np.stack([u + W / 2, v + D / 2], -1).reshape(-1, 2)
+    idx = np.arange(nx * ny).reshape(nx, ny)
+    grupos = [(I, J, k, np.linalg.norm(P[I] - P[J], axis=1)) for I, J, k in _resortes(nx, ny)]
+    # Cada piedra, en el vértice de la tela más cerca de donde va: así no la estira.
+    cerca = [int(np.argmin(np.hypot(P[:, 0] - cx - sx * (L / 2 - PIEDRA_ADENTRO), P[:, 1] - cy - sy * (A / 2 - PIEDRA_ADENTRO))))
+             for sx, sy in ((-1, -1), (-1, 1), (1, -1))]
+    piedras = [np.array([P[k, 0], P[k, 1], H + 0.6]) for k in cerca]
+    fijos = dict(zip(cerca, piedras))
+    fijos[int(idx[-1, -1])] = np.asarray(esquina, float)
+    fi = np.array(list(fijos))
+    fp = np.array([fijos[k] for k in fi])
+    libre = np.ones(len(P))
+    libre[fi] = 0.0
+    caja = (np.array([cx, cy, H / 2]), np.array([L / 2, A / 2, H / 2]) + 0.8, CANTO)
+    inicio = P[fi].copy()
+    antes = P.copy()
+    g = np.array([0.0, 0.0, -0.2])
+    for paso in range(pasos):
+        # Al final, quieta, con poco peso y mucho freno: así los resortes le devuelven su largo.
+        quieta = paso >= pasos - ASIENTA
+        Pn = P + (0.5 if quieta else 0.96) * (P - antes) + (0.1 if quieta else 1.0) * g * libre[:, None]
+        antes, P = P, Pn
+        P[fi] = inicio + min(1.0, (paso + 1) / 80) * (fp - inicio)
+        for _ in range(vueltas):
+            for I, J, k, largo in grupos:
+                d = P[J] - P[I]
+                dist = np.maximum(np.linalg.norm(d, axis=1), 1e-9)
+                wi, wj = libre[I], libre[J]
+                s = k * (dist - largo) / dist / np.maximum(wi + wj, 1e-9)
+                P[I] += (s * wi)[:, None] * d
+                P[J] -= (s * wj)[:, None] * d
+            _fuera_de_la_caja(P, caja, libre > 0)
+            P[:, 2] = np.maximum(P[:, 2], 0.4)
+    a = idx[:-1, :-1].ravel()
+    F = np.stack([a, a + ny, a + ny + 1, a + 1], -1)
+    return {"V": P, "F": F, "uv": uv, "piedras": [p.tolist() for p in piedras]}
+
+
+# --- Las cuerdas de la leña
+def sobre_la_rama(d: dict, s: float, P0, t0, cola: float = 45.0, lejos: float = TIRA_LEJOS) -> np.ndarray:
+    """Una cuerda que sube de P0 (saliendo hacia t0), pasa por encima de la rama `d` a `s` d de la corteza del árbol y
+    baja del otro lado, tensa y en diagonal, hasta la tierra a `lejos` d de debajo de la rama (así no cae sobre lo que
+    está atado), donde sigue `cola` d. Va de P0 a la punta que queda en la tierra."""
+    C, r, u = en_la_rama(d, s)
+    P0 = np.asarray(P0, float)
+    h = U._unitario(np.cross(Z, u))
+    h = -h if (P0 - C) @ h > 0 else h            # P0 queda del lado de -h
+    n = U._unitario(np.cross(u, h))
+    n = -n if n[2] < 0 else n
+    f = np.linspace(0.0, math.pi, 31)[:, None]
+    arriba = C + (r + 0.5) * (-np.cos(f) * h + np.sin(f) * n)
+    sube = _tramo(P0, U._unitario(t0), arriba[0], n, 0.0, 160, mano=25.0)
+    suelo = C * [1.0, 1.0, 0.0] + lejos * h + [0.0, 0.0, 0.5]
+    baja = U._unitario(suelo - arriba[-1])
+    # Lo último de la diagonal se curva hacia la tierra y sigue por ella.
+    antes = suelo - 10.0 * baja
+    fin = suelo + cola * h
+    return _unir(sube, arriba, _linea(arriba[-1], antes, 160), _tramo(antes, baja, suelo + 6.0 * h, h, 0.0, 30, mano=4.0),
+                 _linea(suelo + 6.0 * h, fin, 40))
+
+
+def vuelta_en_tronco(d: dict, s: float, vueltas: float = 2.0, paso: float = 1.2, n: int = 140) -> np.ndarray:
+    """Vueltas de una cuerda (de 1 d) alrededor del tronco acostado `d`, a `s` d de su punta `a`: empieza arriba y
+    avanza `paso` d por vuelta hacia `b`. Es provisional, como `utileria.vuelta`: la cambia la copia de su nudo."""
+    _, _, w = en_el_tronco(d, s)
+    h = U._unitario(np.cross(Z, w))
+    arriba_ = np.cross(w, h)
+    th = np.linspace(0.0, 2 * math.pi * vueltas, n)
+    # Cada punto, con el eje y el radio de donde va: en un tronco disparejo, el eje baja y se adelgaza.
+    C, r = (np.array(v) for v in zip(*[en_el_tronco(d, s + q / (2 * math.pi) * paso)[:2] for q in th]))
+    return C + (r + 0.5)[:, None] * (np.cos(math.pi / 2 + th)[:, None] * h + np.sin(math.pi / 2 + th)[:, None] * arriba_)
+
+
+def gaza_en_tronco(d: dict, s: float, p_sale, t_sale, p_entra, t_entra) -> np.ndarray:
+    """Una gaza que sale del nudo en `p_sale` (hacia `t_sale`), le da una vuelta al tronco acostado `d` a `s` d de su
+    punta `a` y vuelve al nudo en `p_entra` (entrando hacia `t_entra`): la gaza de la ficha, agrandada hasta que rodea el
+    tronco. Es provisional: así la deja el motor cuando la agranda (T21e)."""
+    anillo = vuelta_en_tronco(d, s - 0.6, 1.0, 1.2, 72)
+    t0, t1 = _hacia(anillo, 0, 2), _hacia(anillo, -3, -1)
+    return _unir(_tramo(p_sale, t_sale, anillo[0], t0, 0.0, 60, mano=8.0), anillo,
+                 _tramo(anillo[-1], t1, p_entra, t_entra, 0.0, 60, mano=8.0))
+
+
+def partes_de(X, c, R: float, minimo: float = 12.0) -> list:
+    """La cuerda de una copia partida en lo de adentro de la esfera de radio R alrededor de c (el nudo, con las salidas
+    cortas) y lo de afuera: las «gaza» salen y vuelven, y las «punta» son el principio y el fin. [(i0, i1, tipo)]."""
+    X = np.asarray(X, float)
+    fuera = np.linalg.norm(X - c, axis=1) >= R
+    partes, i = [], 0
+    while i < len(X):
+        j = i
+        while j + 1 < len(X) and fuera[j + 1] == fuera[i]:
+            j += 1
+        largo = float(np.linalg.norm(np.diff(X[i:j + 1], axis=0), axis=1).sum())
+        tipo = ("punta" if i == 0 or j == len(X) - 1 else "gaza" if largo > minimo else "nudo") if fuera[i] else "nudo"
+        if partes and tipo == "nudo" and partes[-1][2] == "nudo":
+            partes[-1][1] = j
+        else:
+            partes.append([i, j, tipo])
+        i = j + 1
+    return partes
+
+
+def _plano(giro: float, de, a) -> np.ndarray:
+    """La matriz que acuesta la ficha en la tierra: gira `giro` grados alrededor de z y lleva el punto `de` (en la
+    ficha) a `a`."""
+    g = math.radians(giro)
+    R = np.array([[math.cos(g), -math.sin(g), 0.0], [math.sin(g), math.cos(g), 0.0], [0.0, 0.0, 1.0]])
+    return _matriz(R, np.asarray(a, float) - R @ np.asarray(de, float))
+
+
+def sobre_el_lomo(M: np.ndarray, d: dict, a) -> np.ndarray:
+    """La matriz M de una copia acostada sobre el tronco `d`, inclinada alrededor del punto `a` para que siga el lomo
+    del tronco (lo de más arriba de su corteza), que baja si es disparejo o si una punta está alzada."""
+    A_, B_ = np.asarray(d["a"], float), np.asarray(d["b"], float)
+    e = U._unitario(B_ - A_)
+    n = U._unitario(Z - (Z @ e) * e)
+    lomo = U._unitario(B_ + d["r"][1] * n - A_ - d["r"][0] * n)
+    plano_ = U._unitario(lomo * [1.0, 1.0, 0.0])
+    k = np.cross(plano_, lomo)
+    s, c = float(np.linalg.norm(k)), float(plano_ @ lomo)
+    if s < 1e-9:
+        return M
+    k = k / s
+    K = np.array([[0.0, -k[2], k[1]], [k[2], 0.0, -k[0]], [-k[1], k[0], 0.0]])
+    R = np.eye(3) + s * K + (1 - c) * K @ K
+    a = np.asarray(a, float)
+    return _matriz(R @ M[:3, :3], R @ (M[:3, 3] - a) + a)
+
+
+def _con_gazas(nombre: str, slug: str, X, h: float, M, troncos: list, puntas, carpeta: Path, estilo: str,
+               por_largo: bool = False) -> dict:
+    """La copia de un nudo con gazas puesta con la matriz M, con cada gaza agrandada alrededor de su tronco
+    (`troncos`: [(datos, s)]: cada gaza va al que le queda más cerca o, con `por_largo`, la más larga al primero) y
+    cada punta cambiada por `puntas[k](p, t)`, que da la cuerda desde ese punto del nudo (k = 0 la primera, 1 la
+    última)."""
+    X = np.asarray(X, float)
+    c = nucleo(X)
+    R_, t = M[:3, :3], M[:3, 3]
+    Y = X @ R_.T + t
+    partes = partes_de(X, c, NUDO_R)
+    destinos = list(troncos)
+    gazas = [(i0, i1) for i0, i1, tipo in partes if tipo == "gaza"]
+    largo = {g: float(np.linalg.norm(np.diff(X[g[0]:g[1] + 1], axis=0), axis=1).sum()) for g in gazas}
+    de_cada = {g: destinos[k] for k, g in enumerate(sorted(gazas, key=lambda g: -largo[g]))} if por_largo else {}
+    tramos = []
+    for i0, i1, tipo in partes:
+        if tipo == "nudo":
+            tramos.append(Y[i0:i1 + 1])
+        elif tipo == "gaza":
+            if por_largo:
+                d, s = de_cada[(i0, i1)]
+            else:
+                medio = Y[i0:i1 + 1].mean(0)
+                k = min(range(len(destinos)), key=lambda k: np.linalg.norm(en_el_tronco(*destinos[k])[0] - medio))
+                d, s = destinos.pop(k)
+            tramos.append(gaza_en_tronco(d, s, Y[i0 - 1], _hacia(Y, i0 - 3, i0 - 1), Y[i1 + 1], _hacia(Y, i1 + 1, i1 + 3))[1:-1])
+        elif i0 == 0:
+            tramos.append(puntas[0](Y[i1 + 1], _hacia(Y, i1 + 3, i1 + 1))[::-1][:-1])
+        else:
+            tramos.append(puntas[1](Y[i0 - 1], _hacia(Y, i0 - 3, i0 - 1))[1:])
+    return _malla(nombre, _unir(*tramos), carpeta, 1.0, estilo, h)
+
+
+NUDO_R = 5.0           # d: la esfera del nudo de una copia con gazas; lo de afuera son sus gazas y sus puntas
+CHICOTE = 4.0          # d: lo que queda de una punta corta, afuera de esa esfera
+
+
+def _corta(p, t) -> np.ndarray:
+    return _linea(p, np.asarray(p, float) + CHICOTE * np.asarray(t, float), 12)
+
+
+def _poner_espanol(nombre: str, slug: str, p: dict, l: Lugar, datos: dict, carpeta: Path, aviso) -> None:
+    """El as de guía español en el tronco de 10 cm: el nudo arriba del medio del tronco, sus dos gazas agrandadas
+    alrededor de sus dos puntas, el firme a la rama y del otro lado a la tierra, y el chicote corto."""
+    X, h = U.apretado(slug, aviso=aviso)
+    X = _firme_primero(X)
+    tr = l.objeto(p["tronco"]).datos
+    c = nucleo(X)
+    C, r, w = en_el_tronco(tr, float(np.linalg.norm(np.subtract(tr["b"], tr["a"]))) / 2)
+    giro = math.degrees(math.atan2(w[1], w[0]))
+    sobre = C + [0.0, 0.0, r + 0.5 + c[2] - X[:, 2].min()]
+    M = sobre_el_lomo(_plano(giro, c, sobre), tr, sobre)
+    L_ = float(np.linalg.norm(np.subtract(tr["b"], tr["a"])))
+    rama_ = l.objeto(p["rama"]).datos
+    puntas = [lambda q, t: sobre_la_rama(rama_, p["cuelga"], q, t), _corta]
+    datos["cuerdas"].append(_con_gazas(nombre, slug, X, h, M, [(tr, 12.0), (tr, L_ - 12.0)], puntas, carpeta,
+                                       LENA_ESTILO))
+    l.focos[slug] = (M[:3, :3] @ c + M[:3, 3]).tolist()
+
+
+def _poner_silla(nombre: str, slug: str, p: dict, l: Lugar, datos: dict, carpeta: Path, aviso) -> None:
+    """La silla de bombero en el tronco disparejo: el nudo arriba del medio, la gaza grande en la punta gruesa y la
+    chica en la delgada, y los dos chicotes largos por la tierra, hacia donde se tira."""
+    X, h = U.apretado(slug, aviso=aviso)
+    tr = l.objeto(p["tronco"]).datos
+    c = nucleo(X)
+    L_ = float(np.linalg.norm(np.subtract(tr["b"], tr["a"])))
+    C, r, w = en_el_tronco(tr, L_ / 2)
+    # Las puntas de la ficha salen hacia -y: en la tierra, hacia `p["tira"]`, de través al tronco.
+    tira = np.asarray(p["tira"], float)
+    giro = math.degrees(math.atan2(tira[0], -tira[1]))
+    sobre = C + [0.0, 0.0, r + 0.5 + c[2] - X[:, 2].min()]
+    M = sobre_el_lomo(_plano(giro, c, sobre), tr, sobre)
+
+    def larga(q, t):
+        # Baja por el costado del tronco en arco, pegada a la corteza, y sigue por la tierra hacia donde se tira.
+        q = np.asarray(q, float)
+        s = float(np.clip((q - tr["a"]) @ w, 0.0, L_))
+        eje, rq, _ = en_el_tronco(tr, s)
+        eje = eje + ((q - eje) @ w) * w
+        arco = por_la_corteza(eje, w, rq + 0.6, q, tira)
+        lado = arco[-1]
+        suelo = lado * [1.0, 1.0, 0.0] + 14.0 * tira + [0.0, 0.0, 0.5]
+        fin = suelo + p["largo"] * tira
+        # La bajada, con el brazo de la curva no más largo que lo que hay hasta la tierra: así no se mete en ella.
+        baja = _tramo(lado, -Z, suelo, tira, 0.0, 40, mano=float(np.clip(lado[2] - 0.5, 1.0, 6.0)))
+        return _unir(arco, baja, _linea(suelo, fin, 120))
+    # La gaza grande, en la punta gruesa (`a`), y la chica en la delgada.
+    datos["cuerdas"].append(_con_gazas(nombre, slug, X, h, M, [(tr, 12.0), (tr, L_ - 12.0)], [larga, larga], carpeta,
+                                       LENA_ESTILO, por_largo=True))
+    l.focos[slug] = (M[:3, :3] @ c + M[:3, 3]).tolist()
+
+
+def _poner_braza(nombre: str, slug: str, p: dict, l: Lugar, datos: dict, carpeta: Path, aviso) -> None:
+    """La vuelta de braza en el atado: el poste de la ficha es el atado, acostado, y el firme sube a la rama y baja del
+    otro lado. El firme se corta donde deja de tocar el atado."""
+    from .anfitrion import Poste
+    from .spec import cargar
+    X, h = U.apretado(slug, aviso=aviso)
+    zc = Poste(cargar(slug).anfitrion).zc
+    X = _firme_primero(X)
+    toca = np.hypot(X[:, 1], X[:, 2] - zc) < ATADO[0] + 1.5
+    X = X[int(np.argmax(toca)):]
+    at = l.objeto(p["atado"]).datos
+    a, b = np.asarray(at["a"], float), np.asarray(at["b"], float)
+    w = U._unitario(b - a)
+    medio = (X[:, 0].min() + X[:, 0].max()) / 2
+    M = _plano(math.degrees(math.atan2(w[1], w[0])), [medio, 0.0, zc], (a + b) / 2)
+    Y = X @ M[:3, :3].T + M[:3, 3]
+    rama_ = l.objeto(p["rama"]).datos
+    firme = sobre_la_rama(rama_, p["cuelga"], Y[0], _hacia(Y, 3, 0))[::-1]
+    datos["cuerdas"].append(_malla(nombre, _unir(firme, Y), carpeta, 1.0, LENA_ESTILO, h))
+    l.focos[slug] = (M[:3, :3] @ nucleo(X) + M[:3, 3]).tolist()
+
+
+def _poner_fugitivo(nombre: str, slug: str, p: dict, l: Lugar, datos: dict, carpeta: Path, aviso) -> None:
+    """El fugitivo en el poste de la lona: el poste de la ficha es el poste, parado, y las puntas de la ficha (hacia -y)
+    van hacia la esquina de la lona. El firme llega a la esquina; el chicote, corto, cuelga."""
+    from .anfitrion import Poste
+    from .spec import cargar
+    X, h = U.apretado(slug, aviso=aviso)
+    zc = Poste(cargar(slug).anfitrion).zc
+    X = recortar(X, nucleo(X), PRESILLA_ENTRA)
+    po = l.objeto(p["poste"]).datos
+    T = np.asarray(p["esquina"], float)
+    w = U._unitario((T - [po["en"][0], po["en"][1], 0.0]) * [1.0, 1.0, 0.0])
+    R = np.column_stack([Z, -w, np.cross(Z, -w)])
+    t = np.array([po["en"][0], po["en"][1], p["alto"]]) - zc * R[:, 2]
+    Y = X @ R.T + t
+    firme = _tramo(T, U._unitario(Y[0] - T), Y[0], _hacia(Y, 0, 3), 2.0, 160, mano=10.0)
+    cuelga = _tramo(Y[-1], _hacia(Y, -4, -1), Y[-1] - 18.0 * Z + 2.0 * w, -Z, 0.0, 40, mano=4.0)
+    datos["cuerdas"].append(_malla(nombre, _unir(firme, Y, cuelga), carpeta, 1.0, LENA_ESTILO, h))
+    l.focos[slug] = (R @ nucleo(X) + t).tolist()
+
+
+def por_la_corteza(eje, w, radio: float, q, hacia, n: int = 40) -> np.ndarray:
+    """De q, arriba de un tronco acostado, a su costado del lado de `hacia` (de través a su eje w, que pasa por `eje`),
+    en arco alrededor del eje y llegando a `radio` de él: así una cuerda baja pegada a la corteza sin cortarla."""
+    q, eje, w, hacia = (np.asarray(v, float) for v in (q, eje, w, hacia))
+    u = U._unitario(hacia - (hacia @ w) * w)
+    arriba_ = np.cross(w, u)
+    arriba_ = arriba_ if arriba_[2] > 0 else -arriba_
+    v = q - eje
+    r0 = float(np.hypot(v @ u, v @ arriba_))
+    a0 = math.atan2(v @ arriba_, v @ u)
+    f = np.linspace(0.0, 1.0, n)[:, None]
+    ang, rad = a0 * (1 - f), r0 + (radio - r0) * f
+    return eje + (v @ w) * w + rad * (np.cos(ang) * u + np.sin(ang) * arriba_)
+
+
+def en_la_tierra(v) -> np.ndarray:
+    """La dirección v, horizontal."""
+    return U._unitario(np.asarray(v, float) * [1.0, 1.0, 0.0])
+
+
+def _girar_en_la_tierra(sale0, sale1, hacia0, hacia1) -> tuple[float, bool]:
+    """El giro (grados, alrededor de z) que deja las dos puntas de una copia acostada, que salen hacia sale0 y sale1,
+    lo más cerca de hacia0 y hacia1, o al revés (entonces, True)."""
+    ang = lambda v: math.atan2(v[1], v[0])                          # noqa: E731
+    mejor = None
+    for cambia in (False, True):
+        q0, q1 = (hacia1, hacia0) if cambia else (hacia0, hacia1)
+        dif = np.array([ang(q0) - ang(sale0), ang(q1) - ang(sale1)])
+        phi = math.atan2(np.sin(dif).sum(), np.cos(dif).sum())
+        error = float(np.sum(1 - np.cos(dif - phi)))
+        if mejor is None or error < mejor[0]:
+            mejor = (error, math.degrees(phi), cambia)
+    return mejor[1], mejor[2]
+
+
+def _poner_arnes(nombre: str, slug: str, p: dict, l: Lugar, datos: dict, carpeta: Path, aviso) -> None:
+    """La cuerda de los tres arneses de hombre, acostada en la tierra: sale del tronco de 15 cm, que rodea dos veces cerca
+    de su punta (la vuelta de braza va cuando el tronco tenga su copia: su ficha es en un poste de 7,2 cm), y pasa por
+    las tres copias, cada una girada para que sus puntas sigan la cuerda."""
+    X, h = U.apretado(slug, aviso=aviso)
+    tr = l.objeto(p["tronco"]).datos
+    c = nucleo(X)
+    sale0, sale1 = U._unitario(X[0] - X[6]), U._unitario(X[-1] - X[-7])
+    w = -U._unitario(np.subtract(tr["b"], tr["a"]) * [1.0, 1.0, 0.0])     # de la punta `a` hacia afuera
+    giro, cambia = _girar_en_la_tierra(sale0, sale1, -w, w)
+    vuelta_ = vuelta_en_tronco(tr, ARNES_VUELTA, 2.25)[::-1]
+    # De la vuelta, por el lomo del tronco hasta su punta, y de ahí, pasada la testa, a la tierra.
+    C0, r0, eje = en_el_tronco(tr, 0.0)
+    arriba_ = U._unitario(Z - (Z @ eje) * eje)
+    canto = C0 + (r0 + 0.5) * arriba_
+    suelo = canto * [1.0, 1.0, 0.0] + 18.0 * w + [0.0, 0.0, 0.5]
+    tramos = [vuelta_, _linea(vuelta_[-1], canto, 40), _tramo(canto, -eje, suelo, w, 0.0, 40, mano=6.0)]
+    fin = suelo
+    t_fin = w
+    base = np.asarray(tr["a"], float) * [1.0, 1.0, 0.0]
+    focos = []
+    for k, dist in enumerate(p["arneses"]):
+        M = _plano(giro, c, base + dist * w + [0.0, 0.0, c[2]])
+        Y = X @ M[:3, :3].T + M[:3, 3]
+        Y = Y[::-1] if cambia else Y
+        # Entre las copias, por la tierra: las tangentes, horizontales, para que la curva no se meta en ella.
+        tramos += [_tramo(fin, t_fin, Y[0], en_la_tierra(_hacia(Y, 0, 3)), 0.0, 120, mano=10.0), Y]
+        fin, t_fin = Y[-1], en_la_tierra(_hacia(Y, -4, -1))
+        focos.append((M[:3, :3] @ c + M[:3, 3]).tolist())
+    cola = fin * [1.0, 1.0, 0.0] + 40.0 * w + [0.0, 0.0, 0.5]
+    tramos.append(_tramo(fin, t_fin, cola, w, 0.0, 60, mano=8.0))
+    datos["cuerdas"].append(_malla(nombre, _unir(*tramos), carpeta, 1.0, LENA_ESTILO, h))
+    l.focos[slug] = focos[0]
+
+
+ARNESES = (110.0, 210.0, 310.0)   # de la punta del tronco de 15 cm a cada arnés, por la tierra
+ARNES_VUELTA = 15.0               # de esa punta a la vuelta de la cuerda en el tronco
+SILLA_TIRA = ((0.0, 1.0, 0.0), 150.0)   # hacia dónde van los dos chicotes de la silla de bombero, y cuánto
+FINOS_LENA = ((-360.0, 300.0), (-200.0, 300.0), 2.0)   # nudos/escenas.py: el suelo fino, lo de las tomas de cerca
+LONA_CAE = 4.0                    # lo que la lona sale de la pila cuando cuelga: ahí tampoco crece el pasto
+
+
+def lena() -> Lugar:
+    """La leña: la pila de leña partida (1,5 × 0,6 × 0,8 m) bajo su lona café de 2 × 1,5 m, con piedras en tres
+    esquinas y la cuarta en el poste de 7,2 cm con el fugitivo; el árbol con su rama a 3 m, por donde pasan la cuerda
+    del as de guía español (al tronco de 10 cm) y la de la vuelta de braza (al atado de leña menuda); el tronco de 15 cm
+    con la cuerda de los tres arneses de hombre, y el disparejo (de 12 cm a 7) con la silla de bombero. Las gazas se
+    agrandan alrededor de los troncos. Las piedras, el tocón y el hacha vienen con sus descargas."""
+    arbol_ = U.arbol("arbol", ARBOL_LENA, ARBOL_LENA_R, 11)
+    rama_ = rama("rama", arbol_, RAMA_ALTO, RAMA_LARGO, RAMA_R, RAMA_SUBE, 180.0)
+    Ce = en_la_rama(rama_.datos, CUELGA["espanol"])[0]
+    Cb = en_la_rama(rama_.datos, CUELGA["braza"])[0]
+    (px, py), pr, palto = POSTE_LENA
+    pila_ = pila("pila", PILA_CENTRO, PILA)
+    L, A, H = PILA
+    esquina = [PILA_CENTRO[0] + L / 2 + ESQUINA_SALE[0], PILA_CENTRO[1] + A / 2 + ESQUINA_SALE[1], ESQUINA_SALE[2]]
+    objetos = [arbol_, rama_, U.poste("poste", (px, py), pr, palto), pila_,
+               Objeto("lona-pila", "lona-pila", {"color": list(CAFE), "esquina": esquina,
+                                                "pila": {"centro": list(PILA_CENTRO), "medidas": list(PILA)}}),
+               tronco("tronco-10", Ce[:2], TRONCO_10[0], TRONCO_10[1], 90.0, 3, (ALZA, ALZA)),
+               # Alzado solo en la punta de la vuelta, lo justo para que la vuelta entera quede sobre la cuerda.
+               tronco("tronco-15", TRONCO_15_EN, TRONCO_15[0], TRONCO_15[1], 90.0, 4,
+                      (ALZA * TRONCO_15[1] / (TRONCO_15[1] - ARNES_VUELTA - 3.0), 0.0)),
+               tronco("tronco-disparejo", TRONCO_DISPAREJO_EN, TRONCO_DISPAREJO[0], TRONCO_DISPAREJO[1], 0.0, 5,
+                      (ALZA, ALZA)),
+               atado("atado", Cb[:2], ATADO[0], ATADO[1], 90.0, 6, ALZA)]
+    l = Lugar("lena", "La leña", objetos, [], focos={}, hierba=[], referencia={}, tomas=[])
+    l.nudos = [("espanol", "as-de-guia-espanol", {"tronco": "tronco-10", "rama": "rama", "cuelga": CUELGA["espanol"]}),
+               ("braza", "vuelta-de-braza", {"atado": "atado", "rama": "rama", "cuelga": CUELGA["braza"]}),
+               ("arnes", "arnes-de-hombre", {"tronco": "tronco-15", "arneses": list(ARNESES)}),
+               ("silla", "silla-de-bombero", {"tronco": "tronco-disparejo", "tira": list(SILLA_TIRA[0]),
+                                               "largo": SILLA_TIRA[1]}),
+               ("fugitivo", "fugitivo", {"poste": "poste", "esquina": esquina, "alto": FUGITIVO_ALTO})]
+    t10, t15, td = (l.objeto(n).datos for n in ("tronco-10", "tronco-15", "tronco-disparejo"))
+    medio = lambda d: ((np.asarray(d["a"]) + np.asarray(d["b"])) / 2).tolist()          # noqa: E731
+    arnes1 = (np.asarray(t15["a"]) * [1.0, 1.0, 0.0] + [0.0, -ARNESES[0], 1.5]).tolist()
+    l.focos = {"as-de-guia-espanol": (np.asarray(medio(t10)) + [0.0, 0.0, 2 * TRONCO_10[0]]).tolist(),
+               "vuelta-de-braza": medio(l.objeto("atado").datos),
+               "arnes-de-hombre": arnes1,
+               "silla-de-bombero": (np.asarray(medio(td)) + [0.0, 0.0, 12.0]).tolist(),
+               "fugitivo": [px, py, FUGITIVO_ALTO]}
+    l.hierba = [(-40.0, 200.0), (210.0, -20.0), (-330.0, 160.0), (40.0, -330.0), (300.0, 300.0)]
+    l.referencia = {"pos": (620.0, -560.0, 260.0), "mira": (-30.0, 40.0, 90.0)}
+    l.tomas = [
+        Toma("lugares-lena", "La leña, de lejos",
+             "La pila de leña partida bajo su lona café, con la cuarta esquina en el poste; el árbol con su rama a 3 m y "
+             "las dos cuerdas que pasan por ella; los tres troncos y el atado. Las piedras de la lona, el tocón y el "
+             "hacha vienen con sus descargas.", camara=dict(l.referencia), fov=46.0),
+        Toma("lugares-lena-espanol", "El as de guía español en el tronco de 10 cm",
+             "La copia del as de guía español apretado de la ficha, arriba del medio del tronco, con sus dos gazas "
+             "agrandadas alrededor de sus puntas, y el firme que sube a la rama.",
+             cerca={"mira": tuple(np.asarray(medio(t10)) + [0.0, 0.0, 30.0]), "dist": 190.0, "elev": 18.0, "giro": -25.0},
+             fov=40.0),
+        Toma("lugares-lena-rama", "Las dos cuerdas sobre la rama",
+             "La rama de 9 cm que sale del árbol a 3 m: por encima pasan la cuerda del tronco y la del atado, que bajan "
+             "del otro lado hasta la tierra.",
+             cerca={"mira": tuple((Ce + Cb) / 2), "dist": 260.0, "elev": -12.0, "giro": 35.0}, fov=40.0),
+        Toma("lugares-lena-braza", "La vuelta de braza en el atado",
+             "La copia de la vuelta de braza apretada de la ficha en el atado de leña menuda (7,2 cm, el poste de la "
+             "ficha), con el firme que sube a la rama.",
+             cerca={"mira": tuple(np.asarray(l.focos["vuelta-de-braza"]) + [0.0, 0.0, 2.0]), "dist": 85.0, "elev": 28.0,
+                    "giro": 20.0}, fov=36.0),
+        Toma("lugares-lena-arnes", "Los arneses de hombre en la cuerda del tronco de 15 cm",
+             "La cuerda sale del tronco, que rodea dos veces (provisional: la vuelta de braza va cuando el tronco tenga "
+             "su copia), y pasa por las tres copias del arnés de hombre, acostadas en la tierra.",
+             cerca={"mira": tuple(np.asarray(arnes1) + [0.0, 30.0, 0.0]), "dist": 150.0, "elev": 32.0, "giro": 30.0},
+             fov=38.0),
+        Toma("lugares-lena-silla", "La silla de bombero en el tronco disparejo",
+             "El tronco de 12 cm en una punta y 7 en la otra, con la copia de la silla de bombero arriba del medio, la "
+             "gaza grande en la punta gruesa y la chica en la delgada, y los dos chicotes por la tierra.",
+             cerca={"mira": tuple(np.asarray(medio(td)) + [0.0, 10.0, 0.0]), "dist": 170.0, "elev": 30.0, "giro": -20.0},
+             fov=38.0),
+        Toma("lugares-lena-fugitivo", "El fugitivo en el poste de la lona",
+             "La copia del fugitivo apretado de la ficha en el poste de 7,2 cm, con el firme hasta la cuarta esquina de "
+             "la lona y el chicote que cuelga.",
+             cerca={"mira": (px - 20.0, py - 25.0, FUGITIVO_ALTO - 5.0), "dist": 150.0, "elev": 15.0, "giro": 25.0},
+             fov=38.0),
+        Toma("lugares-lena-pila", "La pila de leña bajo su lona",
+             "Las hileras de mitades y cuartos de troncos, con su corteza y sus testas, bajo la lona café que cae con su "
+             "peso; las piedras, en las tres esquinas de arriba, vienen con su descarga.",
+             cerca={"mira": (PILA_CENTRO[0], PILA_CENTRO[1], 50.0), "dist": 330.0, "elev": 15.0, "giro": 0.0}, fov=40.0),
+    ]
+    return l
+
+
+def _guardar_lena(o: dict, carpeta: Path) -> None:
+    """Las mallas de la pila y de su lona, en `carpeta`, para render/blender/lugares.py."""
+    carpeta.mkdir(parents=True, exist_ok=True)
+    if o["tipo"] == "pila":
+        m = malla_pila(o)
+        extra = {"material": m["material"]}
+    else:
+        m = lona_sobre_la_pila(o["pila"], o["esquina"])
+        extra = {}
+        o["piedras"] = m["piedras"]
+    ruta = carpeta / f"{o['nombre']}.npz"
+    np.savez(ruta, vertices=m["V"].astype(np.float32), caras=m["F"].astype(np.int32), uv=m["uv"].astype(np.float32),
+             **extra)
+    o["malla"] = str(ruta)
+
+
 def miran(l: Lugar) -> list:
     """Desde dónde miran las tomas de un lugar, como `escenas.MIRAN`: x, y, z, hacia dónde (grados) y la mitad del ancho
     (grados; la imagen es de 16:9)."""
@@ -1080,19 +1750,32 @@ def miran(l: Lugar) -> list:
 def escenas_de(l: Lugar) -> dict:
     """Lo que un lugar nuevo necesita en nudos/escenas.py y nudos/pasto.py para su tierra: las cámaras, el suelo fino,
     los arbustos y lo que tapa la tienda. Va en el lote y render/blender/lugares.py lo pone en esas tablas: así esos
-    archivos, que están en la huella de los pilotos, no cambian."""
-    if l.clave != "tienda":
+    archivos, que están en la huella de los pilotos, no cambian. En la leña, también los troncos y el atado (`PALOS`),
+    donde el suelo queda en 0 y no crece el pasto."""
+    if l.clave == "tienda":
+        x, y = TIENDA_L / 2, TIENDA_A / 2
+        finos, tapado, palos = FINOS_TIENDA, [[[-x, -y], [x, -y], [x, y], [-x, y]]], None
+    elif l.clave == "lena":
+        (cx, cy), (L_, A, _) = PILA_CENTRO, PILA
+        x0, x1, y0, y1 = cx - L_ / 2 - LONA_CAE, cx + L_ / 2 + LONA_CAE, cy - A / 2 - LONA_CAE, cy + A / 2 + LONA_CAE
+        finos, tapado = FINOS_LENA, [[[x0, y0], [x1, y0], [x1, y1], [x0, y1]]]
+        palos = [[o.datos["a"][:2], o.datos["b"][:2], float(np.max(o.datos["r"]))]
+                 for o in l.objetos if o.tipo in ("tronco", "atado")]
+    else:
         return {}
-    x, y = TIENDA_L / 2, TIENDA_A / 2
-    return {"formas": {"MIRAN": miran(l), "FINOS": [list(FINOS_TIENDA[0]), list(FINOS_TIENDA[1]), FINOS_TIENDA[2]],
-                       "ARBUSTOS": []},
-            "donde": {"TAPADO": [[[-x, -y], [x, -y], [x, y], [-x, y]]]}}
+    e = {"formas": {"MIRAN": miran(l), "FINOS": [list(finos[0]), list(finos[1]), finos[2]], "ARBUSTOS": []},
+         "donde": {"TAPADO": tapado}}
+    if palos:
+        e["donde"]["PALOS"] = palos
+    return e
 
 
-LUGARES = {"comedor": comedor, "cocina": cocina, "tienda": tienda}
+LUGARES = {"comedor": comedor, "cocina": cocina, "tienda": tienda, "lena": lena}
 
 PONER.update({"tensor-ajustable": _poner_vientos, "ballestrinque": _poner_perimetro,
-              "presilla-de-alondra": _poner_presilla})
+              "presilla-de-alondra": _poner_presilla, "as-de-guia-espanol": _poner_espanol,
+              "silla-de-bombero": _poner_silla, "vuelta-de-braza": _poner_braza, "fugitivo": _poner_fugitivo,
+              "arnes-de-hombre": _poner_arnes})
 
 
 def lugar(clave: str) -> Lugar:
@@ -1108,6 +1791,8 @@ def preparar(l: Lugar, carpeta: Path, aviso=print) -> dict:
     for o in datos["objetos"]:
         if o["tipo"] == "tienda":
             _guardar_tienda(o, carpeta)
+        elif o["tipo"] in ("pila", "lona-pila"):
+            _guardar_lena(o, carpeta)
     for nombre, slug, p in l.nudos:
         PONER[slug](nombre, slug, p, l, datos, carpeta, aviso)
     if escenas_de(l):

@@ -561,6 +561,42 @@ Es el lugar 3 del orden, en la misma rama. La escribí sin la máquina, y la cor
 - **El nudo de liberación rápida:** su ficha se ata en un poste de 3,2 cm, y la anilla es de alambre de 4 mm. Por ahora el viento pasa por la anilla, rodea el alambre y vuelve 10 d junto a sí mismo, sin nudo. El nudo va cuando el motor tenga la anilla de anfitrión (r 0,25 d).
 - **La media llave y dos cotes:** su ficha es en un poste de 4 cm, y el árbol es de 20 cm. Por ahora el viento solo le da una vuelta al árbol, como la cumbrera en el árbol A.
 
+**Aprobada.** Gabriel vio la página de la tienda y la aprobó (4 dic: «Sí, apruebo»), sin cambios.
+
+**Lo que se vio en la página y queda para más adelante** (Gabriel no pidió cambios):
+- **El pasto con hojas blancas brillantes** en las tomas de la entrada, del tensor y del pescador: parecen las plantas de `plantas()` (`render/blender/utileria.py`) que brillan de más al sol. Ese archivo está en la huella de los pilotos.
+- **La tienda simple:** una malla lisa, sin arrugas ni costuras en la lona, y las hojas de la puerta enrolladas, que de cerca parecen palos gruesos.
+- **La toma del tensor, oscura:** queda en la sombra de la tienda.
+- **Los vientos provisionales:** en la anilla, el viento solo pasa y vuelve, sin el nudo de liberación rápida; en el árbol, solo le da una vuelta, sin la media llave y dos cotes. Van cuando el motor tenga sus anfitriones.
+
 **Lo que falta en la tienda.**
 - **La entrada:** el gancho del palo, la pañoleta, la mochila y la colchoneta enrollada con el rizo.
 - **La cabeza de turco.** Su anillo ya está en `main` (`nudos/anillo.py`: el último paso de su ficha), pero la ficha dice `terminado: apretar: false`, así que no hay copia apretada: `utileria.apretado` no la da. La copia quieta puede salir de los puntos del último paso, que ya están en el `modelo.json` de su ficha construida. Su escena es el anillo en la pañoleta, colgada del gancho del palo de la entrada, así que se arma cuando estén la pañoleta y el gancho. Lo que hace el motor espera a T8.
+
+### La leña, en código (4 dic)
+
+Es el lugar 4 del orden, en la misma rama. La escribí sin la máquina: sin Blender ni el motor, porque la ventana la tiene «Más presencia». Falta correrla.
+
+**Cómo va.**
+- **La pila de leña partida** (1,5 × 0,6 × 0,8 m): hileras de mitades y cuartos de troncos acostados de través, cada uno con su corteza, sus caras partidas y sus testas (`malla_pila`). Choca su caja.
+- **La lona café** de 2 × 1,5 m, con la tela de la tienda, cae con su peso sobre la pila (`lona_sobre_la_pila`). Es una tela de numpy con resortes, que se asienta al final con poco peso: se estira 1,1 lo más. Las tres piedras la aprietan arriba, cerca de tres esquinas. La cuarta esquina va tirada al poste de 7,2 cm (el de la ficha), con la copia del fugitivo a 56 cm.
+- **El árbol** (un eucalipto de 35 cm) tiene una rama de 9 cm que sale a 3 m y llega a 3 cm en 2,6 m. Por encima pasan dos cuerdas: la del as de guía español, al tronco de 10 cm que está debajo, y la de la vuelta de braza, al atado de leña menuda. El otro lado de cada una baja en diagonal hasta la tierra, a 88 cm, para que no caiga encima de lo atado.
+- **El as de guía español:** la copia va arriba del medio del tronco de 10 cm (1,1 m), con sus dos gazas agrandadas, cada una alrededor de una punta del tronco.
+- **La silla de bombero** va en el tronco disparejo (de 12 cm a 7, y 1 m de largo). La copia sigue el lomo del tronco: la gaza grande va en la punta gruesa y la chica en la delgada, por su largo. Los dos chicotes bajan pegados al costado y siguen 1,2 m por la tierra, hacia donde se tira.
+- **La vuelta de braza** va en el atado: 7,2 cm (el poste de la ficha) y 42 cm de largo, con 18 palitos con corteza de 1,5 a 2,1 cm, cada uno un poco más largo o más corto y apenas torcido.
+- **Los tres arneses de hombre:** la cuerda le da dos vueltas al tronco de 15 cm (1 m) cerca de una punta. Sigue por su lomo hasta la testa, baja a la tierra y pasa por las tres copias acostadas, a 88 cm, 1,7 m y 2,5 m.
+- **Los troncos y el atado** se alzan 8 mm en la punta por donde la cuerda pasa por debajo: descansan sobre ella.
+- **Sin descargas nuevas.** Los troncos, los palitos y la corteza de la pila llevan la corteza de sauce de los postes (`bark_willow_02`; Gabriel, 1 dic), con la malla de los postes, adelgazada si el tronco es disparejo. La rama lleva la corteza del eucalipto, lo partido el pino de la tabla (`Wood096`) y las testas el material de las puntas de los palos. Así no hace falta `bark_brown_02`, que pedí el 4 dic. Si la corteza de sauce no convence al verla, se pide.
+- **Ocho tomas:** la de lejos, el as de guía español, la rama con las dos cuerdas, la vuelta de braza, los arneses, la silla, el fugitivo y la pila con su lona.
+- **Su tierra** va en el lote, como la de la tienda, y lleva además los troncos y el atado (`PALOS`), donde no crece el pasto.
+
+**Revisada con numpy.** Usé el apretado de cada nudo que ya está en el `build/<slug>/modelo.json` de A:, sin el motor. Ninguna cuerda entra en los troncos, el atado, la rama, el poste, la pila ni la tierra. Las pruebas sin Blender lo comprueban con nudos de mentira, que tienen la forma de los de las fichas: pasan las 32 de `tests/test_lugares.py`.
+
+**Provisional, hasta que el motor tenga lo suyo (T21e).**
+- **Las gazas agrandadas:** la copia es rígida, así que cada gaza sale del nudo, le da una vuelta al tronco y vuelve. Así quedaría la gaza cuando el motor la agrande.
+- **La vuelta de braza en el tronco de 15 cm:** la cuerda de los arneses solo le da dos vueltas, porque la ficha es en un poste de 7,2 cm.
+- **La copia acostada sobre un tronco es plana:** en el tronco de 10 cm, sus bordes quedan hasta 2,5 d por encima de la corteza.
+
+**Lo que falta.**
+- **Correrla, con la ventana:** `prueba-lugares lena` y la prueba de Blender. La primera vez, el motor construye las cinco copias.
+- **Las piedras de la lona, el tocón y el hacha:** sus descargas (`rock_moss_set_01`, `tree_stump_01` y `hatchet`), de a una.
