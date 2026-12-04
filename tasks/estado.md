@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 3 dic de 2026, 17:21. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 3 dic de 2026, 18:51. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Todo lo de antes del 4K está en `main` (adee2d5): la previa aprobada, el cierre C, los números de la eslinga, los dos cambios del audio y la portada. Sigue el 4K de los tres, de noche, que lanza Gabriel.
 
@@ -68,11 +68,12 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 | T19: el plan de los lugares, listo (`claude/lugares-t19`, c609ca4), en pausa por Gabriel («Paremos eso»); ninguna descarga hecha | después | Gabriel | 0 |
 | Que un 4K ya hecho no se vuelva a dibujar, y los seis videos de los pilotos, comprobados con Edge sin Blender: en `main` con el avance (228477c) | hecho | «Que un 4K ya hecho…» y gestora | 0 |
 | La eslinga sin número ABOK, en `main` (2e4173e; 1990 pruebas, solas, con la 29, la 32 y los decimales). El video no cambia; falta regenerar su ficha y su visor (se construyen solos; publicarlos se le pide a Gabriel) | hecho | «ABOK» y gestora | 0 |
-| El motor en dos grupos, y T8 a `main`: T8 y el grupo 1 (la 16, la 24 y la 25) sobre `main` en `claude/t8-grupo1` (a0e8c72; 678 pruebas). La huella del atado pasaría a 9b5d477f7e9245e0. En la ventana desde las 16:51 (unas 2 h, sola): `referencia` de `main` y del grupo 1, `comparar` (35 iguales y la cabeza de turco distinta solo en lo suyo), el par para el sitio y la suite. El sello, al integrar | ahora | T8 | 2,5 |
+| El motor en dos grupos, y T8 a `main`: el grupo 1 (T8, la 16, la 24 y la 25), comprobado en `claude/t8-grupo1` (a0e8c72; 2021 pruebas, solas). `comparar` con el motor: 34 iguales, la cabeza de turco cambia solo en lo de T8 y la silla de bombero da ruido del render (main contra main da lo mismo); sin el motor, iguales salvo ruido de 1 nivel del navegador. La referencia con el motor bajó de 44 a 32 min. La huella pasaría a 9b5d477f7e9245e0. Se integra después de la medida, con la suite sola y el sello. Luego el grupo 2 (la 15, la 26 y la 27; huella 7e5c9c06cc8bb734), con su ventana | sigue | T8 y gestora | 3 |
 | La 29 (solo en la previa), la 31, la 32 y la 33, en `main` (7a72a39 y 0add508; 2000 pruebas, solas; las claves de los cuadros no cambian). Falta verlas con un nudo de verdad | hecho | T21e, T8 y gestora | 0 |
 | El porcentaje del avance con dos decimales, en `main` (693b685) | hecho | «El avance del render…» y gestora | 0 |
 | El sello del 4K y el avance en una línea, en `main` (228477c; 1974 pruebas, solas; una prueba de `test_color` necesitaba `planos` en su montaje de mentira). Falta ver el avance en una terminal con un video de verdad | hecho | Gestora | 0 |
-| Medir sin trazado, el enfoque sin temblor y 24 muestras para los otros 33 (aprobado, 3 dic): «Más presencia» prepara los guiones sin correrlos («Sí, que la prepare»); corre con la tarjeta sola después de la ventana de T8, con pares a ciegas y el parpadeo | ahora | «Más presencia» | 1,5 |
+| Medir sin trazado, el enfoque sin temblor y 24 muestras para los otros 33 (aprobado, 3 dic): guiones listos (24 pruebas). Con la ventana desde las 18:50: preparar (15 min), la prueba (2 min) y la medida con la tarjeta sola (unos 31 min); luego medir y los pares a ciegas (20 min). Unos 45 GB en `D:
+udoselocidad	res-ajustes` (borrarlos lo decide Gabriel) | ahora | «Más presencia» | 1,2 |
 | Los otros 33 nudos (T19) | después | Todas | 160 |
 | El libro: la edición 1 (T13) | después | «Fase 6» | 9 |
 
@@ -100,12 +101,12 @@ Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la v
 
 | Sesión | Qué hace | Tipo | Id |
 |---|---|---|---|
-| «En la práctica» con más presencia | Prepara la medida de los tres ajustes en su worktree, sin correrla | Trabajando | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
+| «En la práctica» con más presencia | Con la ventana: corre la medida de los tres ajustes | Trabajando | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
 | Fase 6: librerías del libro, y después T11 y T12 | T11, T12, la cursiva y la portada final, en `main` | Quieta | local_f2dbb069-2a1f-48ec-abef-f467b58bafaa |
 | Pruebas de librerías | Entregó el plan de los lugares de T19 (`claude/lugares-t19`, c609ca4), en pausa («Paremos eso») | Quieta | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
 | Los números ABOK | La eslinga sin número, en `main` (2e4173e); nada pendiente | Quieta | local_ec0620e3-cd93-442a-b5b5-0ba953bdece8 |
 | T21e: la repisa, el error de la eslinga y los cuerpos | La 29 y la 32, en `main` (7a72a39) | Quieta | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
-| T8: el anillo de la cabeza de turco | Con la ventana: compara T8 y el grupo 1 del motor contra `main` (`claude/t8-grupo1`) | Trabajando | local_c2de7ba4-81be-4f9d-9e5c-13ca39d8efab |
+| T8: el anillo de la cabeza de turco | El grupo 1, comprobado (a0e8c72); espera la medida para el grupo 2 | Esperando | local_c2de7ba4-81be-4f9d-9e5c-13ca39d8efab |
 | El viento en el motor | Cerrado; nada pendiente | Quieta | local_2c11faa2-a1b5-4667-94e6-8d0828f0c815 |
 | Que un 4K ya hecho no se vuelva a dibujar | En `main` (228477c); nada pendiente | Quieta | local_0ce6cabf-79f9-42d5-a6ed-f4d0ceb106d7 |
 | El avance del render, en una línea con la hora de fin | En `main` (228477c y 693b685); falta verlo en una terminal con un video de verdad | Quieta | local_b95350a4-1f9d-45ad-9b3f-f4527a5dce13 |
