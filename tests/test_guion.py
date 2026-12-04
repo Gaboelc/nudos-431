@@ -374,6 +374,37 @@ def test_el_reel_dice_la_frase_de_la_aplicacion_que_nombra_el_nudo():
     assert G.frase_aplicacion_reel(desde_datos(datos)) == "En el campamento, este nudo sirve para tender un toldo."
 
 
+def test_el_reel_de_los_33_cierra_mandando_al_video_completo():
+    """Gabriel, «La 1, la revisión» (4 dic): en el reel, «Ya sabes hacer el <nudo>.» se cambia por la pregunta que el largo
+    contesta al empezar (en los amarres, la de la prueba), dicha y en la tarjeta del cierre. El largo no cambia, ni el reel
+    de los tres pilotos, ya hecho. Ningún reel pasa de 60 s."""
+    otros = sorted(f.stem for f in SPECS.glob("*.yaml") if f.stem not in PILOTOS)
+    assert len(otros) == 33
+    amarres = []
+    for slug in otros:
+        spec = cargar(slug)
+        rl = G.reel(spec)
+        ll = G.LLAMADO_AMARRE if spec.familia == "Amarres" else G.LLAMADO
+        amarres += [slug] if ll is G.LLAMADO_AMARRE else []
+        assert (rl[-1].clave, rl[-1].voz, rl[-1].tarjeta["llamado"]) == ("cierre", ll["voz"], ll["pantalla"]), slug
+        assert [p.voz for p in G.partes(spec) if p.clave == "cierre"] == [spec.video.cierre], slug
+        assert sum(p.dura for p in G.reel_con_tiempos(spec)) <= G.REEL[1], slug
+    assert amarres == ["amarre-diagonal", "amarre-redondo", "amarre-tripode"]
+    assert G.LLAMADO == {"voz": "¿Cómo sabes si te quedó bien? Te lo enseño en el video completo.",
+                         "pantalla": ["¿QUEDÓ BIEN?", "Video completo ↓"]}
+    assert G.LLAMADO_AMARRE == {"voz": "¿Cómo sabes si aguanta? La prueba está en el video completo.",
+                                "pantalla": ["¿AGUANTA?", "Video completo ↓"]}
+    for slug in PILOTOS:
+        spec = cargar(slug)
+        rl = G.reel(spec)
+        assert rl[-1].voz == G._frase(spec.video.cierre) and "llamado" not in rl[-1].tarjeta, slug
+    # Un cierre propio del reel (`video.reel.cierre`) va sin el llamado.
+    datos = _datos("ocho")
+    datos["video"]["reel"] = {"cierre": "Guárdalo para el campamento."}
+    rl = G.reel(desde_datos(datos))
+    assert rl[-1].voz == "Guárdalo para el campamento." and "llamado" not in rl[-1].tarjeta
+
+
 def test_las_medidas_reemplazan_lo_estimado():
     spec = cargar("as-de-guia")
     lista = G.partes(spec)

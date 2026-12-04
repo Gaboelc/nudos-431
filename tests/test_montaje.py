@@ -975,6 +975,24 @@ def test_entre_un_paso_y_otro_el_numero_pasa_de_un_tramo_al_otro_con_el_movimien
 
 
 
+def test_la_tarjeta_del_cierre_del_reel_lleva_el_llamado_menos_en_los_pilotos():
+    """Gabriel, 4 dic: «¿QUEDÓ BIEN? / Video completo ↓» va en la tarjeta del cierre del reel de los 33, desde donde empieza
+    la escena hasta el final. La de los pilotos queda como era, clave por clave."""
+    import inspect
+
+    from nudos import guion as G
+    from nudos import tarjetas as T
+    from nudos.spec import cargar
+    assert inspect.getsource(MO.montar_reel).count("_tarjeta_cierre_reel(spec, rl[\"cierre\"], t0, golpe, t)") == 1
+    for slug, llamado in (("ocho", G.LLAMADO["pantalla"]), ("amarre-redondo", G.LLAMADO_AMARRE["pantalla"]),
+                          ("as-de-guia", None)):
+        spec = cargar(slug)
+        d = MO._tarjeta_cierre_reel(spec, G.reel(spec)[-1], 40.0, 40.3, 46.81234)
+        antes = {"tipo": "cierre", "desde": 40.0, "golpe": 40.3, "final": 41.9, "hasta": 46.812, "nombre": spec.nombre,
+                 "url": f"gaboelc.github.io/nudos-431/{slug}/", "grupo": T.GRUPO}
+        assert list(d.items()) == list(antes.items()) + ([("llamado", llamado)] if llamado else []), slug
+
+
 def test_el_video_y_el_reel_ponen_los_numeros_y_la_tarjeta_los_dibuja():
     import inspect
     import re

@@ -180,3 +180,10 @@
 .vertical .t-cierre .grande { font-size: 150px; }
 .vertical .t-cierre .grupo { font-size: 44px; }
 .vertical .t-cierre .url { font-size: 27px; }
+/* El llamado al video completo, en el cierre del reel (Gabriel, 4 dic): a la derecha del logo (que mide 248 × 300), donde no
+   tapa el nudo, que va entre la dirección y los subtítulos, ni lo tapan los botones y el texto de Instagram y YouTube. */
+.llamado { left: 360px; top: 270px; transform-origin: left top; }
+.llamado .pregunta { font-family: "Big Shoulders Display", sans-serif; font-weight: 800; font-size: 104px; line-height: 0.88;
+                     white-space: nowrap; color: var(--cierre-tinta); text-shadow: 0 6px 30px var(--cierre-sombra); }
+.llamado .ir { display: inline-block; margin-top: 22px; padding: 14px 24px; font-family: "IBM Plex Mono", monospace; font-weight: 500;
+               font-size: 32px; border-radius: 18px; white-space: nowrap; }

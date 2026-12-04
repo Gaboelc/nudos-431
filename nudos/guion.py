@@ -231,6 +231,13 @@ USO_REEL = 3.0             # s: lo que el reel sigue mostrando el uso después d
 # 1,1 s por paso (53,3, 57,9 y 46,0 s los pilotos, y midieron 46,6, 52,3 y 41,5).
 MARGEN_REEL = {"apertura": 1.0, "pasos": 1.35, "errores": 2.5, "aplicacion": USO_REEL + 1.5, "por-que": 0.6,
                "cierre": 1.5}
+# El cierre del reel manda al video completo (Gabriel, «La 1, la revisión», 4 dic): en vez de «Ya sabes hacer el <nudo>.»,
+# la pregunta que el largo contesta en su primera frase, la revisión (en los amarres, la prueba). La voz y, en pantalla,
+# lo grande y la píldora. Los tres pilotos (armado.PILOTOS_HECHOS) quedan como están: su reel ya está hecho.
+LLAMADO = {"voz": "¿Cómo sabes si te quedó bien? Te lo enseño en el video completo.",
+           "pantalla": ["¿QUEDÓ BIEN?", "Video completo ↓"]}
+LLAMADO_AMARRE = {"voz": "¿Cómo sabes si aguanta? La prueba está en el video completo.",
+                  "pantalla": ["¿AGUANTA?", "Video completo ↓"]}
 
 LARGO_ETIQUETA = 32        # letras: lo que cabe junto a la ✓ en el vertical
 
@@ -369,7 +376,8 @@ def frase_aplicacion_reel(spec) -> str:
 def reel(spec, por_que: bool | None = None) -> list[Parte]:
     """El guion corto del reel vertical: el gancho (la primera frase de la apertura, hasta los dos
     puntos), el título de cada paso, el error, una frase de la aplicación (la primera que nombra el nudo,
-    `frase_aplicacion_reel`) y la del cierre. `video.reel` cambia el gancho o el cierre. Con la voz por ideas, el reel
+    `frase_aplicacion_reel`) y la del cierre: el llamado al video completo (`llamado`) o, en los tres pilotos, la primera
+    del cierre del video. `video.reel` cambia el gancho o el cierre. Con la voz por ideas, el reel
     lleva también «por-que» si sin ella no llega a REEL[0] s y con ella no pasa de REEL[1] (Gabriel,
     29 nov): `por_que` dice si va, y sin él se decide con lo estimado (`montar_reel`, con las voces)."""
     if por_que is None:
@@ -396,11 +404,22 @@ def reel(spec, por_que: bool | None = None) -> list[Parte]:
             out.append(Parte("aplicacion", "aplicacion-por-que", razon,
                              {"tipo": "aplicacion", "titulo": v.aplicacion.titulo, "idea": "por-que"},
                              MARGEN_REEL["por-que"]))
-    cierre = v.reel.cierre or (_frase(v.cierre) if v.cierre else None)
+    ll = None if v.reel.cierre else llamado(spec)
+    cierre = v.reel.cierre or (ll["voz"] if ll else _frase(v.cierre) if v.cierre else None)
     if cierre:
-        out.append(Parte("cierre", "cierre", cierre, {"tipo": "cierre", "nombre": spec.nombre, "url": url(spec.slug)},
-                         MARGEN_REEL["cierre"]))
+        tarjeta = {"tipo": "cierre", "nombre": spec.nombre, "url": url(spec.slug)}
+        if ll:
+            tarjeta["llamado"] = list(ll["pantalla"])
+        out.append(Parte("cierre", "cierre", cierre, tarjeta, MARGEN_REEL["cierre"]))
     return out
+
+
+def llamado(spec) -> dict | None:
+    """El llamado del cierre del reel (LLAMADO o, en los amarres, LLAMADO_AMARRE), o None en los tres pilotos."""
+    from .armado import PILOTOS_HECHOS
+    if spec.slug in PILOTOS_HECHOS:
+        return None
+    return LLAMADO_AMARRE if spec.familia == "Amarres" else LLAMADO
 
 
 def lleva_por_que(sin: float, con: float) -> bool:

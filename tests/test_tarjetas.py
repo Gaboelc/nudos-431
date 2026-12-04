@@ -175,6 +175,46 @@ def test_cada_titulo_de_paso_cabe_en_dos_lineas(maqueta_en_edge):
     assert errores == []
 
 
+def test_el_llamado_del_reel_entra_con_la_escena_del_cierre_y_no_tapa_el_nudo(maqueta_en_edge, tmp_path, monkeypatch):
+    """Gabriel, 4 dic: «¿QUEDÓ BIEN? / Video completo ↓» aparece cuando empieza la escena del cierre, antes que la tarjeta
+    (que entra con el golpe), y queda hasta el final. Va a la derecha del logo: el nudo va entre la dirección y los subtítulos
+    (montaje.AREA_CIERRE_*, desde el 47 % del alto), y arriba no lo tapa lo que ponen Instagram y YouTube."""
+    from nudos import montaje as MO
+    monkeypatch.setattr(T, "SALIDA", tmp_path)
+    ruta = T.maqueta("ocho")
+    # En el Edge de la maqueta, que tiene su Playwright abierto en todo el módulo: otro no se puede abrir en este proceso.
+    pagina = maqueta_en_edge[0].context.browser.new_page(viewport={"width": 1400, "height": 1000})
+    try:
+        errores = []
+        pagina.on("pageerror", lambda e: errores.append(str(e)))
+        pagina.goto(ruta.as_uri(), wait_until="load")
+        pagina.wait_for_function("window.maqueta !== undefined", timeout=30000)
+        cierre = next(d for d in pagina.evaluate("DATOS")["vertical"]["tarjetas"] if d["tipo"] == "cierre")
+        assert cierre["llamado"] == ["¿QUEDÓ BIEN?", "Video completo ↓"]
+
+        def ver(t):
+            pagina.evaluate(f"window.maqueta.ir({t}, 'vertical')")
+            return pagina.evaluate("""() => {
+                const e = document.querySelector('#vertical'), k = 1080 / e.getBoundingClientRect().width;
+                const caja = (x) => { const r = x.getBoundingClientRect(), o = e.getBoundingClientRect();
+                    return [(r.left - o.left) * k, (r.top - o.top) * k, (r.right - o.left) * k, (r.bottom - o.top) * k]; };
+                const ll = e.querySelector('.llamado'), c = e.querySelector('.t-cierre');
+                return {llamado: +getComputedStyle(ll).opacity, tarjeta: +getComputedStyle(c).opacity, caja: caja(ll),
+                        textos: [...ll.children].map((x) => x.textContent.trim()),
+                        otras: ['.escudo-grupo', '.grande', '.grupo', '.url'].map((s) => caja(c.querySelector(s)))}; }""")
+        antes, entra, final = ver(cierre["desde"] - 0.05), ver(cierre["desde"] + 0.25), ver(cierre["hasta"] - 0.4)
+    finally:
+        pagina.close()
+    assert errores == []
+    assert antes["llamado"] == 0 and entra["tarjeta"] == 0 and entra["llamado"] > 0.5 and final["llamado"] == 1
+    assert final["textos"] == cierre["llamado"]
+    x0, y0, x1, y1 = final["caja"]
+    nudo = min(a[1] for a in (MO.AREA_CIERRE_VERTICAL, MO.AREA_CIERRE_TABLA, MO.AREA_CIERRE_AMARRE, MO.AREA_CIERRE_CRUZ))
+    assert y1 < nudo * 1920 and y0 > 0.12 * 1920 and x1 < 1080 - 64, final["caja"]
+    for a0, b0, a1, b1 in final["otras"]:
+        assert x0 >= a1 or x1 <= a0 or y0 >= b1 or y1 <= b0, (final["caja"], final["otras"])
+
+
 # --- Las tarjetas del video, cuadro por cuadro (T22b) -------------------------------------------
 
 def _tarjetas_de_prueba():

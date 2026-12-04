@@ -2345,6 +2345,17 @@ def _aplicacion_reel(spec, practica, voces: dict, rl: dict, t0: float, resto: fl
     return hp
 
 
+def _tarjeta_cierre_reel(spec, cierre, t0: float, golpe: float, hasta: float) -> dict:
+    """La tarjeta del cierre del reel, de `t0` (donde empieza la escena) a `hasta`, con el golpe del nombre. Si la parte del
+    cierre (`guion.reel`) trae el llamado al video completo, va también: tarjetas.js lo muestra desde `t0` hasta el final
+    (Gabriel, 4 dic)."""
+    from . import guion as G
+    from . import tarjetas as T
+    return {"tipo": "cierre", "desde": round(t0, 3), "golpe": golpe, "final": round(golpe + 1.6, 3), "hasta": round(hasta, 3),
+            "nombre": spec.nombre, "url": G.url(spec.slug).removeprefix("https://"), "grupo": T.GRUPO,
+            **({"llamado": cierre.tarjeta["llamado"]} if "llamado" in cierre.tarjeta else {})}
+
+
 def montar_reel(modelo, tramos, formato: str, voces: dict, errores=None, practica=None) -> Montaje:
     """El reel vertical (45 a 60 s): el gancho sobre el nudo girando en el campamento, el título de
     cada paso dicho mientras se ata a unas dos veces la velocidad, el error con la ✗ y la ✓ (con
@@ -2471,9 +2482,7 @@ def montar_reel(modelo, tramos, formato: str, voces: dict, errores=None, practic
         eventos.append(Evento("golpe", golpe, 0.0))
         d = decir("cierre", t0 + REEL_VOZ_CIERRE)
         t = d.fin + REEL_FIN
-        tarjetas.append({"tipo": "cierre", "desde": round(t0, 3), "golpe": golpe, "final": round(golpe + 1.6, 3),
-                         "hasta": round(t, 3), "nombre": spec.nombre,
-                         "url": G.url(spec.slug).removeprefix("https://"), "grupo": T.GRUPO})
+        tarjetas.append(_tarjeta_cierre_reel(spec, rl["cierre"], t0, golpe, t))
         plano("cierre", "campamento", "cierre", t0)
     duracion = t
     # Los subtítulos, palabra por palabra.
