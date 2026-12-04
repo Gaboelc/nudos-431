@@ -362,6 +362,9 @@ def test_el_reel_dice_la_frase_de_la_aplicacion_que_nombra_el_nudo():
     # Sin importar mayúsculas ni tildes; y si ninguna idea lo nombra, la primera frase, como antes.
     datos = _datos("as-de-guia")
     ideas = datos["video"]["aplicacion"]["voz"]
+    ideas[2]["dice"] = "El as de guía no se cierra."                                  # si dos lo nombran, la primera
+    assert G.frase_aplicacion_reel(desde_datos(datos)) == "En el campamento, el as de guía sirve para tender un toldo."
+    ideas[2]["dice"] = "Al tensarla, la gaza pequeña se cierra sobre el chicote."
     ideas[0]["dice"] = "En el campamento, este nudo sirve para tender un toldo."
     ideas[1]["dice"] = "La gaza del AS DE GUIA rodea el árbol. El firme cruza hasta el otro."
     assert G.frase_aplicacion_reel(desde_datos(datos)) == "La gaza del AS DE GUIA rodea el árbol."
