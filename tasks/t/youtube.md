@@ -15,7 +15,9 @@ Que cada video largo y cada short de los 36 nudos salga a YouTube con lo que má
 - 3 dic: los tres puntos de control, mandados a la gestora. 1: la investigación («Lo que se encontró»). 2: los campos y las tres miniaturas del as de guía (`D:/nudos/youtube/as-de-guia/campos-youtube.md`, `as-de-guia-miniatura-{a,b,c}.png`, `prueba-ab-comparar.jpg`, fuera de git). 3: el inglés («El inglés», abajo), con recomendación.
 - Gabriel decidió el público (3 dic): «Sí, «No es para niños»», en todos los videos y shorts; la prueba A/B sigue en pie.
 - Gabriel aprobó la prueba A/B del as de guía (3 dic): «Sí, esas tres» (los tres títulos y las miniaturas A, B y C de «El as de guía»).
-- Espera a Gabriel: la propuesta del llamado al final del reel y el camino del inglés.
+- Gabriel decidió el inglés (3 dic): «Sí, probar primero». Él oye la vista previa del doblaje automático del as de guía; si no le sirve, van el título, la descripción y los subtítulos en inglés, ya preparados en `D:/nudos/youtube/as-de-guia/` (`ingles.md` y `as-de-guia.en.srt`: texto propio, con el glosario fijo para los 36).
+- **Recordatorio, a las 3 o 4 semanas de subido el as de guía (hacia el 24 al 31 dic):** mirar en Analytics las vistas y el tiempo de reproducción por idioma de audio y por país, y con eso decidir si se hace (a), la pista en inglés con su voz, para los 36.
+- Espera a Gabriel: la propuesta del llamado al final del reel.
 
 ## Lo que se encontró (3 dic)
 
