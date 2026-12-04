@@ -13,6 +13,7 @@ Para hacer él, sin prisa:
 
 ## Cuando estén
 
+- **La promoción pagada en YouTube** (`tasks/t/youtube.md`, «La promoción pagada»): con 5 a 10 videos y la prueba A/B del as de guía terminada, una prueba de $100 ($50 el mejor largo y $50 su short, 7 días, crecimiento del público, español). Lo decide y lo paga él.
 - Los tres pilotos en 4K y en vertical.
 
 ## Puede esperar
