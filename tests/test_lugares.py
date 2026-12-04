@@ -743,7 +743,7 @@ def test_la_lena_sus_objetos_en_la_tierra_sin_tocarse(lugares):
     assert all(o.tipo in L.TIPOS for o in l.objetos) and len({o.nombre for o in l.objetos}) == len(l.objetos)
     assert {n for n, _, _ in l.nudos} == set(LENA_CUERDAS)
     assert {s for _, s, _ in l.nudos} <= set(l.focos) and all(len(f) == 3 for f in l.focos.values())
-    assert len(l.tomas) == 8 and all(t.nombre.startswith("lugares-lena") for t in l.tomas)
+    assert len(l.tomas) == 9 and all(t.nombre.startswith("lugares-lena") for t in l.tomas)
     # El poste del fugitivo y el atado de la vuelta de braza son los postes de sus fichas.
     assert l.objeto("poste").datos["r"] == pytest.approx(Poste(cargar("fugitivo").anfitrion).radio)
     assert l.objeto("atado").datos["r"] == pytest.approx(Poste(cargar("vuelta-de-braza").anfitrion).radio)
@@ -783,6 +783,16 @@ def test_la_lena_sus_objetos_en_la_tierra_sin_tocarse(lugares):
     for n, a, b, r in planta:
         assert np.linalg.norm(en_planta(a, b) - c, axis=1).min() > L.TOCON_APARTA + r + 30, n
     assert max(abs(c[0] - cx) - Lp / 2, abs(c[1] - cy) - Ap / 2) > L.TOCON_APARTA + L.LONA_CAE + 30
+    # El hacha, clavada arriba del tocón: su origen, en el mango, sobre la cara de arriba; el mango sube hacia afuera
+    # (inclinada más de 90° alrededor de su x) y gira con el tocón.
+    hacha = l.objeto("hacha").datos
+    assert hacha["modelo"] == L.HACHA and L.HACHA in recursos.registro() and l.objeto("hacha").choque is None
+    assert hacha["en"] == pytest.approx(L.en_el_tocon(L.HACHA_EN)) and hacha["en"][2] > L.CAJAS[L.TOCON][2]
+    assert 90.0 < hacha["inclina"] < 135.0 and hacha["giro"] == pytest.approx(L.TOCON_GIRO + L.HACHA_GIRO)
+    for q in (L.HACHA_EN, L.HACHA_CLAVA):
+        assert x0 < q[0] < x1 and y0 < q[1] < y1
+    assert L.CAJAS[L.TOCON][2] - 6.0 < L.HACHA_CLAVA[2] <= L.CAJAS[L.TOCON][2]
+    assert L.en_el_tocon((0.0, 0.0, 0.0)) == pytest.approx([*L.TOCON_EN, 0.0])
 
 
 def test_la_pila_de_lena_y_su_lona_con_su_peso():
@@ -1030,7 +1040,7 @@ def test_lo_que_usa_blender_en_los_lugares_esta_en_el_registro():
     fotos = re.findall(r'"(texturas/[^"]*\{\}[^"]*)"', fuente)
     assert len(fotos) == 2           # la manta del saco y la corteza de la leña
     usa = {f.format(k) for f in fotos for k in ("diff", "nor_gl", "rough")}
-    usa |= {L.LANTERN, L.TERMO, L.BIDON, L.TABLA_DE_PICAR, L.LINTERNA, L.PIEDRAS, L.TOCON}
+    usa |= {L.LANTERN, L.TERMO, L.BIDON, L.TABLA_DE_PICAR, L.LINTERNA, L.PIEDRAS, L.TOCON, L.HACHA}
     reg = recursos.registro()
     assert usa <= set(reg), sorted(usa - set(reg))
     for k in usa:

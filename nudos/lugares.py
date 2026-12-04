@@ -131,6 +131,9 @@ CAJAS = {LANTERN: ((-7.6, 7.6), (-6.1, 6.1), 36.8), TERMO: ((-6.3, 11.5), (-6.3,
 # más. La cara de arriba, de 42 a 48 d, casi plana (2°).
 TOCON = "modelos/tree_stump_01/tree_stump_01_2k.gltf"
 CAJAS[TOCON] = ((-75.7, 62.5), (-74.9, 73.6), 47.5)
+# El hacha (`hatchet`, CC0; Gabriel, 4 dic), de 29 cm, medida en su malla: el mango va a lo largo de su z (de -7,7 a 17
+# d), la cabeza arriba (de 18 a 28 d) y el filo hacia -y (a -9,6 d); su origen está en el mango.
+HACHA = "modelos/hatchet/hatchet_2k.gltf"
 
 FAROL_ALTO = CAJAS[LANTERN][2]        # d: el farol entero, del pie a lo más alto del asa (29 cm)
 FAROL_ASA, FAROL_ALAMBRE = 5.2, 0.16  # d: el asa del modelo, medida en su malla: el radio del arco (4,1 cm) y el del
@@ -1101,6 +1104,11 @@ PIEDRAS_LONA = (("rock_moss_set_01_rock03", 0.1, 20.0), ("rock_moss_set_01_rock0
 # El tocón, delante de la pila y lejos de la cuerda de los arneses; el pasto no crece donde las raíces abren sobre la
 # tierra (86 d del origen, a 5 d de alto).
 TOCON_EN, TOCON_GIRO, TOCON_APARTA = (-40.0, -250.0), 30.0, 86.0
+# El hacha, clavada en la cara de arriba del tocón donde es casi plana, en (-16, -12) a 45 d (medido en su malla): la
+# hoja entra 4 d y el mango sube 25° hacia afuera, de perfil para la toma de lejos. En el marco del tocón, sin su giro:
+# su origen, cuánto gira y cuánto se inclina alrededor de su x (90° más lo que sube el mango).
+HACHA_EN, HACHA_GIRO, HACHA_INCLINA = (-34.06, -24.65, 60.8), 125.0, 115.0
+HACHA_CLAVA = (-16.0, -12.0, 45.0)
 POSTE_LENA = ((-50.0, 95.0), 4.5, 150.0)   # el poste de la cuarta esquina: 7,2 cm (el de la ficha del fugitivo), 1,2 m
 FUGITIVO_ALTO = 70.0              # el fugitivo, en el poste
 ESQUINA_SALE = (22.0, 30.0, 52.0)  # la cuarta esquina de la lona, tirada: lo que sale en x y en y de la pila, y su alto
@@ -1664,7 +1672,7 @@ def lena() -> Lugar:
     esquinas y la cuarta en el poste de 7,2 cm con el fugitivo; el árbol con su rama a 3 m, por donde pasan la cuerda
     del as de guía español (al tronco de 10 cm) y la de la vuelta de braza (al atado de leña menuda); el tronco de 15 cm
     con la cuerda de los tres arneses de hombre, y el disparejo (de 12 cm a 7) con la silla de bombero. Las gazas se
-    agrandan alrededor de los troncos. Delante de la pila, el tocón de partir leña; el hacha viene con su descarga."""
+    agrandan alrededor de los troncos. Delante de la pila, el tocón de partir leña con el hacha clavada."""
     arbol_ = U.arbol("arbol", ARBOL_LENA, ARBOL_LENA_R, 11)
     rama_ = rama("rama", arbol_, RAMA_ALTO, RAMA_LARGO, RAMA_R, RAMA_SUBE, 180.0)
     Ce = en_la_rama(rama_.datos, CUELGA["espanol"])[0]
@@ -1683,7 +1691,8 @@ def lena() -> Lugar:
                tronco("tronco-disparejo", TRONCO_DISPAREJO_EN, TRONCO_DISPAREJO[0], TRONCO_DISPAREJO[1], 0.0, 5,
                       (ALZA, ALZA)),
                atado("atado", Cb[:2], ATADO[0], ATADO[1], 90.0, 6, ALZA),
-               modelo("tocon", TOCON, (*TOCON_EN, 0.0), TOCON_GIRO, aparta=TOCON_APARTA)]
+               modelo("tocon", TOCON, (*TOCON_EN, 0.0), TOCON_GIRO, aparta=TOCON_APARTA),
+               modelo("hacha", HACHA, en_el_tocon(HACHA_EN), TOCON_GIRO + HACHA_GIRO, HACHA_INCLINA)]
     l = Lugar("lena", "La leña", objetos, [], focos={}, hierba=[], referencia={}, tomas=[])
     l.nudos = [("espanol", "as-de-guia-espanol", {"tronco": "tronco-10", "rama": "rama", "cuelga": CUELGA["espanol"]}),
                ("braza", "vuelta-de-braza", {"atado": "atado", "rama": "rama", "cuelga": CUELGA["braza"]}),
@@ -1704,8 +1713,8 @@ def lena() -> Lugar:
     l.tomas = [
         Toma("lugares-lena", "La leña, de lejos",
              "La pila de leña partida bajo su lona café, con la cuarta esquina en el poste; el árbol con su rama a 3 m y "
-             "las dos cuerdas que pasan por ella; los tres troncos y el atado, y el tocón de partir leña. El hacha "
-             "viene con su descarga.", camara=dict(l.referencia), fov=46.0),
+             "las dos cuerdas que pasan por ella; los tres troncos y el atado, y el tocón de partir leña con el "
+             "hacha.", camara=dict(l.referencia), fov=46.0),
         Toma("lugares-lena-espanol", "El as de guía español en el tronco de 10 cm",
              "La copia del as de guía español apretado de la ficha, arriba del medio del tronco, con sus dos gazas "
              "agrandadas alrededor de sus puntas, y el firme que sube a la rama.",
@@ -1739,8 +1748,22 @@ def lena() -> Lugar:
              "peso, apretada arriba por tres piedras.",
              camara={"pos": (PILA_CENTRO[0] + 70.0, PILA_CENTRO[1] - 300.0, 120.0),
                      "mira": (PILA_CENTRO[0], PILA_CENTRO[1], 55.0)}, fov=40.0),
+        # De perfil: de frente a la hoja, del lado de la toma de lejos.
+        Toma("lugares-lena-tocon", "El tocón con el hacha",
+             "El tocón de partir leña, a su tamaño (60 cm de ancho y 38 de alto), con el hacha de 29 cm clavada en su "
+             "cara de arriba.",
+             camara={"pos": tuple(en_el_tocon((40.0, -125.0, 90.0))), "mira": tuple(en_el_tocon((-22.0, -16.0, 50.0)))},
+             fov=36.0),
     ]
     return l
+
+
+def en_el_tocon(p) -> list[float]:
+    """Un punto `p` del marco del tocón (sin su giro, con su origen al pie) en el lugar."""
+    g = math.radians(TOCON_GIRO)
+    x, y = p[0], p[1]
+    return [TOCON_EN[0] + math.cos(g) * x - math.sin(g) * y, TOCON_EN[1] + math.sin(g) * x + math.cos(g) * y,
+            float(p[2])]
 
 
 def _guardar_lena(o: dict, carpeta: Path) -> None:

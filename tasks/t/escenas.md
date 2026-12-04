@@ -591,12 +591,13 @@ Es el lugar 4 del orden, en la misma rama. La escribí sin la máquina, porque l
 - **La rama** se abre en un cuello donde sale de la corteza del árbol. Va recta 1,84 m, por donde pasan las cuerdas y el choque del motor, y después la punta sube 18 cm, con tres ramitas.
 - **Las testas** de los troncos, de los palitos y de la pila son de madera recién cortada, clara y con sus anillos (`material_testa`). La corteza de los palitos va cuatro veces más fina que la de los troncos.
 - **El tocón de partir leña** es `tree_stump_01` (Gabriel aprobó la descarga el 4 dic: «Y si, bajalo»). Bajé el glTF en 2K con su malla y sus tres mapas (el color, las normales y uno con la oclusión, la aspereza y el metal): 11,38 MB en `recursos/modelos/tree_stump_01/`, con el tamaño y el md5 del catálogo comprobados, y su huella en `config/recursos.yaml`. Va a su tamaño, de 60 cm de ancho y 38 de alto, con las raíces que bajan bajo la tierra. Está delante de la pila, con su centro a 1,4 m del frente de la pila, y lejos de la cuerda de los arneses. No choca, porque ninguna cuerda lo toca, y el pasto no crece donde abren sus raíces (`TOCON_APARTA`, 69 cm). Se ve en la toma de lejos.
-- **Ocho tomas:** la de lejos, el as de guía español, la rama con las dos cuerdas, la vuelta de braza, los arneses, la silla, el fugitivo y la pila con su lona.
+- **El hacha** es `hatchet` (Gabriel aprobó la descarga el 4 dic: «Sí, bájala»). Bajé el glTF en 2K con su malla y sus tres mapas: 6,99 MB en `recursos/modelos/hatchet/`, con el tamaño y el md5 del catálogo comprobados, y su huella en `config/recursos.yaml`. Mide 29 cm y va clavada en la cara de arriba del tocón, donde es casi plana: la hoja entra 3 cm y el mango sube 25° hacia afuera. Medí en las dos mallas dónde va (`HACHA_EN`): solo la hoja queda dentro de la madera. Queda de perfil para la toma de lejos.
+- **Nueve tomas:** la de lejos, el as de guía español, la rama con las dos cuerdas, la vuelta de braza, los arneses, la silla, el fugitivo, la pila con su lona y el tocón con el hacha.
 - **Su tierra** va en el lote, como la de la tienda, y lleva además los troncos y el atado (`PALOS`), donde no crece el pasto.
 
 **Revisada con numpy.** Usé el apretado de cada nudo que ya está en el `build/<slug>/modelo.json` de A:, sin el motor. Ninguna cuerda entra en los troncos, el atado, la rama, el poste, la pila ni la tierra. Las pruebas sin Blender lo comprueban con nudos de mentira, que tienen la forma de los de las fichas. Otra comprueba que cada foto y cada modelo que usan los lugares está en el registro, CC0 y con su huella. Pasan las 33 de `tests/test_lugares.py`.
 
-**Corrida el 4 dic.** La primera vez, el motor construyó las cinco copias en 21 s; después quedan en el caché. Blender dibuja las ocho tomas en 43 s, y la página entera sale en 67 s. Pasan las 34 de `tests/test_lugares.py`, con la de Blender.
+**Corrida el 4 dic.** La primera vez, el motor construyó las cinco copias en 21 s; después quedan en el caché. Blender dibuja las nueve tomas en 44 s, y la página entera sale en 69 s. Pasan las 34 de `tests/test_lugares.py`, con la de Blender.
 
 **Lo que arreglé al ver la página.**
 - **El tronco disparejo** estaba detrás del poste del fugitivo y en la toma se veían en cruz: lo corrí 2 m, adonde ya no queda detrás.
@@ -612,4 +613,3 @@ Es el lugar 4 del orden, en la misma rama. La escribí sin la máquina, porque l
 
 **Lo que falta.**
 - **Que Gabriel vea la página** (`build/lugares/prueba.pdf`).
-- **El hacha:** su descarga (`hatchet`), clavada en el tocón.

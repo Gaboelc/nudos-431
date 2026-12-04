@@ -1562,3 +1562,58 @@ modelos/tree_stump_01/tree_stump_01.bin:
   sha256: b4d9ca70b3c908c4a638fbd6a23ed96c84055bbbf14cf44b89e31ad59fa21e0a
   bajado: 2026-12-04
   uso: el tocón de partir leña de la leña de T19, achicado, con el hacha clavada
+
+modelos/hatchet/hatchet_2k.gltf:
+  nombre: Hatchet (el modelo, glTF)
+  autor: Ulan Cabanilla (el modelo) y James Ray Cock (las texturas)
+  fuente: https://polyhaven.com/a/hatchet
+  url: https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/hatchet/hatchet_2k.gltf
+  licencia: CC0
+  bytes: 2718
+  sha256: b86d5a98fd78c06c907d5f22c9193ea8e89162114126d213a58080e14bd0b35f
+  bajado: 2026-12-04
+  uso: el hacha clavada en el tocón de partir leña de la leña de T19
+
+modelos/hatchet/hatchet.bin:
+  nombre: Hatchet (el modelo, la malla)
+  autor: Ulan Cabanilla (el modelo) y James Ray Cock (las texturas)
+  fuente: https://polyhaven.com/a/hatchet
+  url: https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/hatchet/hatchet.bin
+  licencia: CC0
+  bytes: 164524
+  sha256: f4dc3fe12fc317eadae59d1c3ebd2ce8475bbfe0743c91a3bb754648781fda4b
+  bajado: 2026-12-04
+  uso: el hacha clavada en el tocón de partir leña de la leña de T19
+
+modelos/hatchet/textures/hatchet_arm_2k.jpg:
+  nombre: Hatchet (textura del modelo, la oclusión, la aspereza y el metal)
+  autor: Ulan Cabanilla (el modelo) y James Ray Cock (las texturas)
+  fuente: https://polyhaven.com/a/hatchet
+  url: https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/hatchet/hatchet_arm_2k.jpg
+  licencia: CC0
+  bytes: 2376847
+  sha256: 6742e67f644f9858edba0aeb259d93808fa48f1850065bc79841a8ee28df9a7c
+  bajado: 2026-12-04
+  uso: el hacha clavada en el tocón de partir leña de la leña de T19
+
+modelos/hatchet/textures/hatchet_diff_2k.jpg:
+  nombre: Hatchet (textura del modelo, el color)
+  autor: Ulan Cabanilla (el modelo) y James Ray Cock (las texturas)
+  fuente: https://polyhaven.com/a/hatchet
+  url: https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/hatchet/hatchet_diff_2k.jpg
+  licencia: CC0
+  bytes: 1935318
+  sha256: 35e86f492e4247108e09c2cd3c8488f01a2eaba5f58b882e8b59edc85983548b
+  bajado: 2026-12-04
+  uso: el hacha clavada en el tocón de partir leña de la leña de T19
+
+modelos/hatchet/textures/hatchet_nor_gl_2k.jpg:
+  nombre: Hatchet (textura del modelo, el relieve)
+  autor: Ulan Cabanilla (el modelo) y James Ray Cock (las texturas)
+  fuente: https://polyhaven.com/a/hatchet
+  url: https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/hatchet/hatchet_nor_gl_2k.jpg
+  licencia: CC0
+  bytes: 2505892
+  sha256: db977858f373e5c0509d9dc0c3c24f3cff616510db4f60f6a44d5afe4342c7e9
+  bajado: 2026-12-04
+  uso: el hacha clavada en el tocón de partir leña de la leña de T19
