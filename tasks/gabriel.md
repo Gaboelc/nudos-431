@@ -4,7 +4,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-- **Los tres ajustes:** vio los 26 pares (3 dic). Falta decidir si van en los 33 (sin trazado, sin temblor y 24 muestras: 36 a 39 % menos de render). Después, el arreglo de la memoria de la 34 (MEMORIA_GRANDE de 5200 a 5500).
+- **La memoria de la 34:** subir MEMORIA_GRANDE de 5200 a 5500 MB, para que la cola siga con dos Blender (los tres ajustes, aprobados el 3 dic).
 
 En pausa (3 dic, «Paremos eso»): las descargas de los lugares de T19 (el plan, en `claude/lugares-t19`).
 
