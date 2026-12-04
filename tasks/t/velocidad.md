@@ -16,12 +16,12 @@ Buscado y medido en parte por la gestora (1 dic). Lo de antes está en `tasks/t/
 ## Qué falta
 
 1. Después del 4K: el motor en dos grupos (T8), la 29 y la 32, y la 31 y la 33. (La 20 y la 21: Gabriel no vio diferencia a ciegas y no se aplican.)
-2. Después del 4K, con la tarjeta sola: medir sin trazado, el enfoque sin temblor y, ya sin temblor, 24 muestras, encima de la 28 y la 34, con pares a ciegas y el parpadeo, para los otros 33 («Sí, después del 4K», 3 dic; «Sí, que la prepare», 3 dic). Medida el 3 dic: «Los tres ajustes, medidos». Gabriel: «Sí, los tres» (3 dic). Programados en `claude/tres-ajustes-33` («Los tres ajustes, programados»): falta integrarlos. En «En la práctica», Gabriel: «Sí, medirlos» (3 dic); la medida está lista para correr («En la práctica» con los tres ajustes, lista para correr»), en la ventana que dé la gestora después del grupo 2 de T8.
+2. Después del 4K, con la tarjeta sola: medir sin trazado, el enfoque sin temblor y, ya sin temblor, 24 muestras, encima de la 28 y la 34, con pares a ciegas y el parpadeo, para los otros 33 («Sí, después del 4K», 3 dic; «Sí, que la prepare», 3 dic). Medida el 3 dic: «Los tres ajustes, medidos». Gabriel: «Sí, los tres» (3 dic). Programados en `claude/tres-ajustes-33` («Los tres ajustes, programados»): falta integrarlos. En «En la práctica», Gabriel: «Sí, medirlos» (3 dic). Medida el 4 dic con el grupo 2 («En la práctica» con los tres ajustes, medida»): con los tres juntos ahorra del 27 al 35 % y no sube el parpadeo. Faltan los 14 pares a ciegas de Gabriel y, si los aprueba, programarlo.
 3. La memoria con dos Blender en 4K pasa de 2 × `MEMORIA_GRANDE` en el amarre («Los tres ajustes, medidos»). Gabriel: «Sí, a 5500» (3 dic): `MEMORIA_GRANDE` pasa de 5200 a 5500, en `claude/tres-ajustes-33`.
 
 ## Qué espera a Gabriel
 
-Nada por ahora: «En la práctica» se mide antes de decidir («Sí, medirlos», 3 dic). Lo demás está decidido en «Estado».
+Los 14 pares a ciegas de «En la práctica» con los tres ajustes, en `D:\nudos\previas\tres-practica`: en cada uno, cuál se ve mejor o si son iguales. Con eso decide si los tres ajustes llegan también a «En la práctica». Lo demás está decidido en «Estado».
 
 ## Archivos y órdenes
 
@@ -169,9 +169,46 @@ Gabriel: «Sí, los tres» (3 dic). Sobre `main` (88a5a3a), con T8 y el grupo 1 
 - **Nada corrió en la tarjeta.** Que Blender 5.2 pone esos dos ajustes así ya se vio en la medida: `dentro.py` los ponía y los leía en cada corrida. Lo que no corrió nunca en un Blender de verdad es el guion: que importe `video.py` y cambie su `asp.motor`. Las pruebas lo cargan con un `bpy` de mentira.
 - **Las pruebas:** tres nuevas en `tests/test_armado.py`: el guion pone los dos ajustes, cada uno por su lado, y deja lo demás de la 28; los ajustes van en el 4K y el reel de los 33 y no en los pilotos ni en las previas, con la base de antes bit a bit donde no van; y Blender se abre con el guion que toca. La de la memoria, con los números nuevos. Los 17 errores a propósito sobre el código nuevo se notan (dos sobrevivían hasta que las pruebas pusieron cada ajuste solo). Pasan los cuatro módulos que lo tocan (`test_armado`, `test_video`, `test_color` y `test_suelo`) con `-k "not blender"`, en un proceso. La suite entera, la gestora.
 
+## «En la práctica» con los tres ajustes, medida (4 dic, 00:34 a 01:18)
+
+Con la máquina sola y el grupo 2 del motor. El código de `claude/tres-practica` (8adb388: `main` 994f874, sin código nuevo hasta 9ec532c) está congelado en `arbol\`; el de antes, en `arbol-27dd1be\`. Los montajes del as de guía y el amarre cuadrado se rehicieron con `montar.py`, con las piezas del grupo 2 de `D:\nudos\cuadros`, que solo se leen: las huellas del atado y de «En la práctica» son las de ahí y no las del respaldo de antes. Las tres tomas caen en los mismos cuadros y con las mismas cámaras que con los montajes viejos.
+
+Tiempos: `practica.py prueba`, 2 min; `todo`, 30,7 min (00:34 a 01:05), las 21 corridas bien a la primera, con Vulkan en la RTX 4070 y lo pedido puesto al dibujar; `medir.py`, 12,7 min de un proceso; `ciegas.py`, 32 s. Las tablas enteras: `D:\nudos\velocidad\tres-practica\tabla.md` y `medidas.json`.
+
+**Lo que ahorra, con un Blender.** Las tres tomas están limpias (las bases se apartan 0,8, 1,0 y 1,7 %):
+
+| Ajuste | Árbol | Pata | Lejos |
+|---|---|---|---|
+| Sin trazado | 8,9 % | 15,9 % | 10,2 % |
+| El enfoque sin temblor | 24,3 % | 5,3 % | 7,2 % |
+| Sin temblor y 24 muestras | 20,7 % | 21,9 % | 20,7 % |
+| Los tres juntos | 26,6 % | 34,5 % | 26,6 % |
+
+- **El tiempo por cuadro:** la base tarda 1,38 s en el árbol, 1,63 en la pata y 1,93 de lejos; con los tres juntos, 1,02, 1,07 y 1,42. La memoria va de 8,6 a 10,4 GB, con ajustes y sin ellos.
+- **La imagen:** todos cambian más que el ruido (dos bases dan lo mismo: percentil 99,9 de 1). La media y el percentil 99,9:
+  - sin trazado, de 0,4 a 1,4 y de 8 a 17;
+  - sin temblor, de 1,0 a 3,1 y de 23 a 38;
+  - sin temblor y 24, de 1,1 a 3,2 y de 23 a 38;
+  - los tres, de 1,4 a 3,6 y de 26 a 36.
+
+  La pata es la que más cambia.
+- **El parpadeo del pasto** (a la mitad y a un cuarto; el límite, 1,7 a un cuarto): ningún ajuste lo sube contra la base.
+  - Sin trazado casi no lo mueve.
+  - Sin temblor lo baja: a un cuarto, en el árbol, de 0,42 a 0,32, y en la pata, de 0,99 a 0,76.
+  - Con 24 muestras sube un poco contra sin temblor (0,34 y 0,85), y sigue debajo de la base.
+  - **De lejos, la base ya pasa el límite:** 3,09 a un cuarto (con los tres, 3,02). Da lo mismo a la mitad (3,08), y en cambio en el árbol y la pata baja al achicar, como el grano del render. Es algo grande que cambia de un cuadro al otro, quizá la sombra del toldo que mueve el viento. No se miró, y no lo trae ningún ajuste.
+- **A ciegas:** 14 pares en `D:\nudos\previas\tres-practica`: los cuatro ajustes en las tres tomas, y dos de control, base contra base (uno del comedor y uno de la cocina). La clave está en `D:\nudos\velocidad\tres-practica\clave-ciegas.json`, sin abrir.
+- **El disco:** 12 GB en `sal\`, 95 MB en `sal-prueba\`, 724 MB en `datos\` (los montajes) y 57 MB de pares. Borrarlo lo decide Gabriel.
+- **Tres arreglos de los guiones antes de medir:**
+  - `dentro.py` no anotaba lo que había al dibujar: `utileria.main` empieza con `read_factory_settings`, que borra los manejadores que no son persistentes. Ahora el suyo lo es, y el Blender de mentira los borra igual.
+  - `practica.py` no sabía si había un Blender abierto: `tasklist` contesta en la página de la consola, no en UTF-8.
+  - En `ciegas.py` sobrevivían dos errores a propósito: el recorte cabía entero en el cuadro de prueba, y el lado de la base salía al azar. Ya tienen su prueba.
+
+  Los 49 errores a propósito (48 y el del manejador) se notaron todos, cada uno al menos una vez; no se volvieron a correr todos después del último arreglo. Pasan las 12 pruebas.
+
 ## «En la práctica» con los tres ajustes, lista para correr (3 dic)
 
-Sin correr (Gabriel: «Sí, medirlos», 3 dic). Los guiones, en `D:\nudos\velocidad\tres-practica\guiones\`, con el código de `claude/tres-ajustes-33` congelado en `arbol\` (27dd1be). Los montajes son los de la medida del estudio y la mesa (`D:\nudos\velocidad\tres-ajustes\datos`), que traen «En la práctica» entera: no se monta ni se ata nada, así que no depende de la huella del atado. No toca el repositorio ni escribe en `D:\nudos\cuadros`: lo que prepara «En la práctica» va a `tres-practica\cuadros` (`NUDOS_CUADROS`), y los recortes, a `D:\nudos\previas\tres-practica`.
+Cómo se preparó, el 3 dic. Se corrió el 4 dic con el grupo 2 («medida», arriba): el código y los montajes cambiaron como dice ahí. Sin correr (Gabriel: «Sí, medirlos», 3 dic). Los guiones, en `D:\nudos\velocidad\tres-practica\guiones\`, con el código de `claude/tres-ajustes-33` congelado en `arbol\` (27dd1be). Los montajes son los de la medida del estudio y la mesa (`D:\nudos\velocidad\tres-ajustes\datos`), que traen «En la práctica» entera: no se monta ni se ata nada, así que no depende de la huella del atado. No toca el repositorio ni escribe en `D:\nudos\cuadros`: lo que prepara «En la práctica» va a `tres-practica\cuadros` (`NUDOS_CUADROS`), y los recortes, a `D:\nudos\previas\tres-practica`.
 
 **En orden,** desde `guiones\` y con `. ./entorno.sh`:
 1. `practica.py preparar`: ya corrido. Elige 24 cuadros seguidos de cada toma, en `datos\` (segundos, sin la tarjeta).
