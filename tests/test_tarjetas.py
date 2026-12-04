@@ -1,9 +1,12 @@
 """La maqueta de las tarjetas del video (T22a): las secuencias de muestra, que la página lleve todo
 adentro y que Edge la dibuje sin errores, con cada título de paso de los pilotos en dos líneas o menos."""
+import io
 import json
 import re
 
+import numpy as np
 import pytest
+from PIL import Image
 
 from nudos import tarjetas as T
 from nudos.imprimir import chrome
@@ -200,7 +203,7 @@ def test_edge_dibuja_las_tarjetas_del_video_con_su_vidrio(con_chrome, tmp_path):
     # En otro proceso, como en el video: la maqueta de las otras pruebas tiene su Playwright abierto.
     from concurrent.futures import ProcessPoolExecutor
     with ProcessPoolExecutor(1) as pool:
-        idx = pool.submit(T._trozo_video, (str(ruta), cuadros, [1920, 1080], 0.5, str(tmp_path))).result()
+        idx, _ = pool.submit(T._trozo_video, (str(ruta), cuadros, [1920, 1080], 0.5, str(tmp_path))).result()
     # La de capítulo no es de vidrio; la del paso sí, y su forma va dentro de lo que se ve.
     assert idx[0] is not None and idx[0][2] is None
     assert idx[1] is not None and idx[1][2] is not None
@@ -212,3 +215,49 @@ def test_edge_dibuja_las_tarjetas_del_video_con_su_vidrio(con_chrome, tmp_path):
     assert idx[2] is None
     # La ✓ sigue su punto: de (600, 400) a (900, 500) en px de CSS, a la mitad del cuadro.
     assert idx[4][0] > idx[3][0] + 50
+
+
+# --- La 31: las tarjetas que no cambian se copian del cuadro anterior ---
+
+def _dibujar(ruta, cuadros, carpeta, reusar):
+    from concurrent.futures import ProcessPoolExecutor
+    carpeta.mkdir()
+    with ProcessPoolExecutor(1) as pool:
+        return pool.submit(T._trozo_video, (str(ruta), cuadros, [1920, 1080], 0.5, str(carpeta), reusar)).result()
+
+
+def test_las_tarjetas_que_no_cambian_se_copian_y_salen_como_las_dibuja_edge(con_chrome, tmp_path):
+    """Una tarjeta de vidrio que entra, se queda quieta y sale, y un capítulo, cuyo fondo se mueve aunque la
+    tarjeta ya esté quieta: la tarjeta que se copia es, byte a byte, la que Edge dibuja en ese cuadro; y del capítulo
+    no se copia ninguna. La forma del vidrio Edge no la repite ni con la página quieta (de un cuadro al siguiente, 1
+    nivel en unos pocos píxeles): la copiada es una de las suyas. (Lo que se mueve tampoco lo repite: dos corridas
+    sin copiar difieren en unos 100 de 250 PNG. Medido el 1 dic.)"""
+    tarjetas = [{"tipo": "materiales", "desde": 0.0, "hasta": 3.0, "texto": "Una cuerda de 8 mm y un palo"},
+                {"tipo": "capitulo", "desde": 3.5, "hasta": 6.0, "titulo": "El paso a paso", "sub": "", "icono": "pasos",
+                 "cap": "pasos"}]
+    ruta = tmp_path / "tarjetas.html"
+    ruta.write_text(T.pagina_video(tarjetas, "horizontal"), encoding="utf-8")
+    cuadros = [(i, round(i / 30, 6)) for i in range(181)]
+    (idx, copiados), (cada_una, ninguno) = (_dibujar(ruta, cuadros, tmp_path / c, r) for c, r in (("a", True), ("b", False)))
+    assert idx == cada_una and ninguno == 0
+    assert 25 < copiados < 80                                       # la tarjeta quieta, de 1,1 a 2,8 s
+    nombres = sorted(p.name for p in (tmp_path / "b").glob("*.png"))
+    assert nombres == sorted(p.name for p in (tmp_path / "a").glob("*.png"))
+    assert any(n.startswith("v") for n in nombres)                  # con su vidrio
+
+    def png(c, letra, i):
+        r = tmp_path / c / f"{letra}{i:06d}.png"
+        return r.read_bytes() if r.exists() else None
+    # Los copiados: iguales al anterior, la tarjeta y su vidrio. La tarjeta es la que dibujó Edge en ese cuadro, que es
+    # la misma que en el anterior; el vidrio, a un nivel del que dibujó Edge.
+    iguales = [i for i in range(1, len(cuadros)) if idx[i] is not None and idx[i - 1] is not None
+               and png("a", "t", i) == png("a", "t", i - 1) and png("a", "v", i) == png("a", "v", i - 1)]
+    assert len(iguales) >= copiados
+    for i in iguales:
+        assert png("a", "t", i) == png("b", "t", i) == png("b", "t", i - 1), i
+        if png("b", "v", i) is not None:
+            a_, b_ = (np.asarray(Image.open(io.BytesIO(png(c, "v", i))), dtype=int) for c in "ab")
+            assert a_.shape == b_.shape and np.abs(a_ - b_).max() <= 1 and (a_ != b_).sum() < 100, i
+    # El capítulo, ya quieto: su fondo sigue moviéndose, así que se dibuja cada cuadro.
+    _, copiados = _dibujar(ruta, [(i, 5.0 + i / 30) for i in range(20)], tmp_path / "c", True)
+    assert copiados == 0

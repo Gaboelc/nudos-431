@@ -42,7 +42,7 @@ def _pose(puntos, encima=None):
 
 def _modelo(pasos):
     """Un modelo mínimo de un nudo libre con los pasos [(X, h, resaltado, esperada)]."""
-    spec = types.SimpleNamespace(plantilla=None, anfitrion=None, slug="gancho")
+    spec = types.SimpleNamespace(plantilla=None, anfitrion=None, en_anillo=False, slug="gancho")
     P = [types.SimpleNamespace(n=i + 1, puntos=X, h=h, resaltado=r, esperada=e)
          for i, (X, h, r, e) in enumerate(pasos)]
     return types.SimpleNamespace(spec=spec, pasos=P, apretado=None)

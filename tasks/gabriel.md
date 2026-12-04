@@ -4,13 +4,16 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-- **Lanzar el 4K de los tres pilotos**, de noche y solo en la máquina (unas 15 h): la orden se la dio la gestora el 2 dic. Antes, cerrar el fondo animado y Spotify.
+- Nada por ahora: los tres ajustes y la memoria de la 34, programados; «En la práctica» se mide antes (3 dic).
+
+Los lugares de T19, retomados (3 dic): cada descarga se le pide de a una (Poly Haven, CC0). El farol y la manta del saco, aprobados; la que sigue, opcional para vestir la cocina: un bidón (`plastic_jerrycan`, 9,2 MB) y una tabla de picar (`wooden_cutting_board`, 8,1 MB); y el termo del comedor (`modified_thermos`, 7,1 MB).
 
 Para hacer él, sin prisa:
 - Preguntarle a la imprenta el sangrado, el perfil de color y el formato del archivo (D8, antes de T13): el mensaje y dos PDF de muestra, en `D:/nudos/imprenta`.
 
 ## Cuando estén
 
+- **La promoción pagada en YouTube** (`tasks/t/youtube.md`, «La promoción pagada»): con 5 a 10 videos y la prueba A/B del as de guía terminada, una prueba de $100 ($50 el mejor largo y $50 su short, 7 días, crecimiento del público, español). Lo decide y lo paga él.
 - Los tres pilotos en 4K y en vertical.
 
 ## Puede esperar
@@ -21,6 +24,6 @@ Gabriel (29 nov): «está bien».
 - **El texto de las fichas** de T5 (el ballestrinque), T6 (la vuelta de escota) y T6b (los tres nudos de T6b): revisarlo.
 - **El paso de preparar del ocho** (abierto desde la tanda 1).
 - **Si el visor anima los pasos en 3D** (`tasks/t/t24.md`).
-- **Antes de T19** (`tasks/t/t19.md`): si los ahorcados del diagonal también van uno encima del otro, como los del cuadrado (hoy van uno por fuera del otro, y así lo dice su texto); qué pasa con `relajar()`, el reel del tensor ajustable, los dos errores que no fallan al usarlos y la falla con cuerda real de cada error de los 33.
+- **Antes de T19:** todo decidido (3 dic): las fallas con cuerda, los dos errores que no fallan, los ahorcados del diagonal, `relajar()` y el reel del tensor ajustable.
 - **Ramas que no se borran:** `claude/ahorcados` y `claude/t8-anillo-0fda7b`, en GitHub: sus commits 2e88d85 y 519c634 son las fichas del filtro 1 que nombran dos especificaciones.
-- **Una limpieza opcional:** los worktrees de las sesiones archivadas (`main-ref` y `render-t22b`, en la carpeta temporal; los de `.claude/worktrees` no: la app los reusó el 29 nov para «más presencia», T21e y el viento), la carpeta vacía `.claude/worktrees/agent-a921c4dcccf93da88`, y en GitHub las ramas que ya están enteras en `main`: `claude/t21e-error-aplicacion-e7b22b`, `claude/competent-mestorf-950e81` y `claude/charming-engelbart-a77e97`. La rama remota `claude/amazing-sammet-1fc865` quedó con los commits de antes del rebase, con el mismo contenido que `main` (comprobado archivo por archivo). Las `poc/*` no están en `main`.
+- **Limpieza, hecha el 3 dic** (unos 54 GB): quedan las ramas de GitHub ya enteras en `main`, si quiere borrarlas, y los 9,4 GB de datos de la medida de los tres ajustes, después de la de «En la práctica».

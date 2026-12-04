@@ -15,16 +15,17 @@ Buscado y medido en parte por la gestora (1 dic). Lo de antes está en `tasks/t/
 
 ## Qué falta
 
-1. La 20 y la 21, a ciegas, antes del 4K.
-2. Después del 4K: el motor en dos grupos (T8), la 29 y la 32, y la 31 y la 33.
+1. Después del 4K: el motor en dos grupos (T8), la 29 y la 32, y la 31 y la 33. (La 20 y la 21: Gabriel no vio diferencia a ciegas y no se aplican.)
+2. Después del 4K, con la tarjeta sola: medir sin trazado, el enfoque sin temblor y, ya sin temblor, 24 muestras, encima de la 28 y la 34, con pares a ciegas y el parpadeo, para los otros 33 («Sí, después del 4K», 3 dic; «Sí, que la prepare», 3 dic). Medida el 3 dic: «Los tres ajustes, medidos». Gabriel: «Sí, los tres» (3 dic). Programados en `claude/tres-ajustes-33` («Los tres ajustes, programados»): falta integrarlos, y decidir si llegan a «En la práctica».
+3. La memoria con dos Blender en 4K pasa de 2 × `MEMORIA_GRANDE` en el amarre («Los tres ajustes, medidos»). Gabriel: «Sí, a 5500» (3 dic): `MEMORIA_GRANDE` pasa de 5200 a 5500, en `claude/tres-ajustes-33`.
 
 ## Qué espera a Gabriel
 
-Nada por ahora: lo decidido está en «Estado».
+Si los tres ajustes llegan también a «En la práctica», que no se midió («Los tres ajustes, programados»). Lo demás está decidido en «Estado».
 
 ## Archivos y órdenes
 
-`nudos/fisica/integrador.py` (24 y 27), `nudos/cruces.py` (25), `nudos/fisica/contacto.py` (26), `nudos/fisica/conjunto.py` (24 en el toldo), `render/blender/aspecto.py` (28), `nudos/blender.py` (29 y 30), `nudos/tarjetas.py` (31), `nudos/video.py` (32) y la cola de T19 (33).
+`nudos/fisica/integrador.py` (24 y 27), `nudos/cruces.py` (25), `nudos/fisica/contacto.py` (26), `nudos/fisica/conjunto.py` (24 en el toldo), `render/blender/aspecto.py` (28), `nudos/blender.py` (29 y 30), `nudos/tarjetas.py` (31), `nudos/video.py` (32), la cola de T19 (33), y `nudos/armado.py` con `render/blender/video_ajustes.py` (los tres ajustes).
 
 ## El motor, medido (1 dic)
 
@@ -70,10 +71,109 @@ El 4K del as de guía, 5,6 h sin el reel y sin las escenas nuevas: el estudio, 6
 - **El amarre cuadrado, en 4K:** cada tramo de 10 s (600 cuadros) tarda de 18 a 26 min, unos 2,0 s por cuadro; son unos 25 tramos.
 - **34. La tarjeta espera al procesador un tercio del tiempo.** Con `nvidia-smi` cada medio segundo, mientras dibuja el amarre: unos 2 s al 97 % y después de 1 a 1,5 s en 0 %, cuadro tras cuadro (10 de 30 muestras en 0 % y 4 a medias). En ese hueco Blender pone la malla, evalúa la escena y escribe el TIFF de 25 MB. Usa de 4,7 a 5,7 GB de 12. Hoy el estudio y la mesa del 4K van con un solo Blender (`armado.cuantos_blender`: un cuadro mayor que `CUADRO_CHICO` da 1); con dos, uno dibuja mientras el otro prepara, y los cuadros salen iguales. Podría bajar de un 25 a un 35 % el estudio, que es el 70 % del video. Sin medir: hace falta la máquina sola, unos 20 min de tarjeta. `NUDOS_BLENDERS=2` no sirve tal cual: también pondría dos en «En la práctica», que con las escenas usa casi toda la tarjeta.
 
+## La 34, medida (3 dic, 2:42 a 2:59)
+
+Rama `claude/dos-blender-estudio`. `armado.cuantos_blender` da dos Blender en el estudio y la mesa también en 4K y en el reel, si caben 2 × `MEMORIA_GRANDE` (5200 MB) en la tarjeta; «En la práctica» sigue con uno. No toca `CODIGO_RENDER` ni las rutas de los cuadros. Medido con 60 cuadros seguidos del amarre cuadrado, con la máquina sola (`D:\nudos\velocidad\dos-blender\`: `medir.py`, `resumen.json` y `pixeles.json`):
+
+| Toma | Uno | Dos | Ahorra | Tarjeta: pico con uno y con dos | En 0 % con uno y con dos |
+|---|---|---|---|---|---|
+| Estudio, 4K | 2,16 s | 1,72 s | 20 % | 6 675 y 10 474 MB | 20 % y 6 % |
+| Mesa, 4K | 1,23 s | 0,92 s | 25 % | 6 995 y 11 339 MB | 13 % y 3 % |
+| Estudio del reel | 1,16 s | 0,88 s | 24 % | 4 331 y 7 544 MB | 35 % y 24 % |
+
+- **Los cuadros salen como con uno.** Nunca son iguales bit a bit: el TIFF lleva la hora en que se escribió (etiqueta 306). En los píxeles, dos corridas con uno se apartan lo mismo que una con uno y otra con dos: el 99,6 % de los píxeles iguales en el estudio (como mucho 5 niveles, en uno de cada millón) y el 99,2 % en la mesa (como mucho 2). Es la tarjeta de una corrida a otra. Las rutas no cambian, así que los tramos que ya están se usan.
+- **La memoria:** la tarjeta en reposo usa unos 943 de 12 282 MB. Solo, un Blender llega a 6 045 en la mesa; con dos, cada uno usa menos: 10 397 entre los dos en la mesa y 9 531 en el estudio. La RAM libre no bajó de 13,3 GB.
+- **El control:** el estudio y la mesa con uno, otra vez: 2,14 y 1,24 s por cuadro.
+
+## Con dos Blender, en el 4K de verdad (3 dic, 3:50)
+
+Con `nvidia-smi` cada medio segundo, 30 s, mientras la cola dibujaba el as de guía en 4K: la tarjeta al 85 % en promedio, ninguna muestra en 0 % (14 de 60 a medias), 180 W en promedio y 197 de pico, con el tope en 200 W (`power.max_limit`: no se puede subir), y hasta 9,3 GB de 12. El procesador, al 20 %. **Ahora la tarjeta es el límite:** lo que queda es que cada cuadro le cueste menos. De lo medido en la 28, dos ajustes que Gabriel no distinguió a ciegas y que no entraron porque cambian los números más que el umbral: sin trazado (de 21 a 24 % menos en el estudio y 31 % en la mesa) y el enfoque sin temblor (10 %; con temblor, EEVEE dibuja más de 32 muestras). Tocan `render/blender/aspecto.py`, así que mueven las claves de todos los cuadros: solo para los otros 33, medidos encima de la 28 y la 34, después del 4K.
+
+- **Sin cambiar lo que se ve queda poco:** el 15 % de huecos de la tarjeta no lo llena un tercer Blender (con dos ya llega a 11,3 de 12 GB en la mesa); la 32 ahorra unos 4 min por nudo antes de abrir Blender, y la 31 le quita trabajo a Edge mientras Blender dibuja. La rugosidad 0,5 baja 19 % la mesa al sol con la imagen casi igual (media 0,06), pero es un 2 % del video y también toca `aspecto.py`.
+- **Cambiando lo que se ve, para los otros 33:** sin trazado, el enfoque sin temblor y, ya sin temblor, 24 muestras (sin medir: con temblor daban lo mismo que 32 por el redondeo). Calculado, sin medirlos juntos: de un 25 a un 40 % menos en el estudio y la mesa, y los otros 33 de unas 160 h de tarjeta a unas 110 o 120. Se miden en la tarjeta sola (unos 40 min), con pares a ciegas y el parpadeo, antes de decidir.
+- **Lo que lo bajaría a la mitad ya está descartado:** 30 cuadros por segundo o dibujar más chico y agrandar (Gabriel, 25 nov). Más tarjeta cuesta plata; alquilarla no sirve porque Megascans no sale de la máquina.
+
+## La medida de los tres ajustes, lista para correr (3 dic)
+
+Sin correr (Gabriel: «Sí, que la prepare», 3 dic). Los guiones, en `D:\nudos\velocidad\tres-ajustes\guiones\`, con el código de `main` congelado en `arbol\` (5541bb3, el mismo código que 0add508: la 28 con Vulkan y la 34). No toca el repositorio ni escribe en `D:\nudos\cuadros`: lee el atado y las voces, escribe en esa carpeta y, al final, los recortes en `D:\nudos\previas\tres-ajustes`.
+
+**En orden,** desde `guiones\` y con `. ./entorno.sh`:
+1. `preparar.py`: los datos de las seis tomas, sin la tarjeta, unos 15 min de un núcleo (montar los tres nudos, 2,5 min cada uno; en el amarre y la eslinga abre unos segundos un Edge sin ventana). Lee el atado con la huella de hoy (dd2f087ef728eee3): conviene correrlo antes de que cambie el motor en `main`.
+2. `probar.py`: las pruebas, con un Blender de mentira, unos 3 min. `probar.py muta`: los errores a propósito.
+3. `correr.py prueba`: unos 2 min de tarjeta. Dos cuadros por Blender del amarre y de su mesa, con la base y los cuatro ajustes, en `sal-prueba`; `ver_prueba.py` arma la hoja para mirarlos con las máscaras encima.
+4. `correr.py plan` y `correr.py todo --tope 45`: la medida, unos 31 min de tarjeta, calculados.
+5. Con la tarjeta ya libre, `medir.py` y `ciegas.py`: unos 20 min de un proceso, calculados.
+
+**Qué mide:**
+- **Seis tomas** en 4K, 60 por segundo, 32 cuadros seguidos de cada una: el paso 4 del as de guía, el 5 del amarre y el 3 de la eslinga (el estudio), y la órbita de la apertura de los tres (la mesa al sol). Con dos Blender a la vez, como el 4K: cada uno con dos tandas de 8 (`armado._repartir`), y antes de cada corrida se esperan el uno al otro (`dentro.py`), así los dos dibujan siempre lo mismo.
+- **Cuatro corridas contra la base** (lo de `main`), de a una: sin trazado; el enfoque sin temblor; sin temblor y 24 muestras; y los tres juntos. La base, al principio, en medio y al final. Cada corrida anota lo que había en la escena y lo que quedó: si la base no es la de `main` (trazado, temblor y 32 muestras) o el ajuste no quedó puesto, `medir.py` lo dice.
+- **De cada una:** los segundos por cuadro con los dos Blender, 1 / (1/s₀ + 1/s₁), sin los tres primeros cuadros de cada uno, contra la base de ese momento; la memoria y el uso de la tarjeta (nvidia-smi cada medio segundo); lo que se aparta de la base contra lo que se apartan las bases entre sí, en todo el cuadro y en la cuerda con su sombra; y el parpadeo, a 1080, como en la 28.
+- **A ciegas** (`ciegas.py`): cada ajuste que cambia la imagen más que el ruido, en cada toma (hasta 24 pares), y dos de control, base contra base (uno del estudio y uno de la mesa). El recorte de 960 × 720 a tamaño real donde más se aparta, con el color del video. Los nombres no dicen nada; la clave queda en `D:\nudos\velocidad\tres-ajustes\clave-ciegas.json` y no se abre hasta que Gabriel conteste.
+
+**Qué se puede cortar:** la mesa (`--sin mesa`, 11 min) o una toma (`--sin eslinga`). El archivo `PARA` en esa carpeta la corta en menos de un segundo; al volver a correr sigue donde iba, con otra base antes. Mira la máquina como la 28 (`nucleos/mira.py`) y, si los Blender se caen dos veces en la misma corrida, la salta y lo dice.
+
+**El disco:** unos 45 GB en esa carpeta (los cuadros de 4K, unos 35, y las mallas, unos 8). Borrarlos después lo decide Gabriel.
+
+**«En la práctica» no se mide:** también llama a `aspecto.motor`, así que el cambio le llegaría si no se separa.
+
+**Probado sin la tarjeta:** el Blender de mentira (`falso.py`) corre `dentro.py` de verdad, con `bpy`, `seguidos` y `video` de mentira. Las 25 pruebas de `probar.py` pasan, y los 50 errores a propósito (`probar.py muta`) se notan todos (`muta-1a19.log` y `muta.log`).
+
+## Los tres ajustes, medidos (3 dic, 18:52 a 19:38)
+
+Con la máquina sola (T8 soltó la ventana a las 18:50): `preparar.py`, 10 min (18:52 a 19:02); `correr.py prueba`, 2 min, dos veces; `correr.py todo`, 30,7 min (19:07 a 19:38), sin cortes ni caídas; `medir.py` y `ciegas.py`, 27 min de un proceso (19:44 a 20:11), al lado de las pruebas de módulos de T8. Los cuatro Blender dibujaron con Vulkan en la RTX 4070, y en las 42 corridas la base era la de `main` y quedó lo pedido. Las tablas enteras: `D:\nudos\velocidad\tres-ajustes\tabla.md` y `medidas.json`.
+
+**Lo que ahorra, con dos Blender,** solo en las tomas limpias: el estudio del amarre y el de la eslinga, y la mesa de la eslinga (las bases se apartan 6,5, 5,2 y 1,5 %):
+
+| Ajuste | Estudio (amarre y eslinga) | Mesa (eslinga) |
+|---|---|---|
+| Sin trazado | 19,8 % (27,8 y 11,8) | 18,7 % |
+| El enfoque sin temblor | 11,2 % (10,3 y 12,1) | 10,2 % |
+| Sin temblor y 24 muestras | 31,7 % (31,2 y 32,2) | 36,3 % |
+| Los tres juntos | 35,6 % (35,8 y 35,4) | 39,2 % |
+
+- **Tres tomas ruidosas, sin tiempos:** el estudio del as de guía (las bases se apartan 26 %), la mesa del as de guía (11,6 %) y la mesa del amarre (35 %). En el as de guía, la barrera hace arrancar juntos a los dos Blender en cada corrida: cuando dibujan a la par, la tarjeta está al 80-85 % (como en el 4K de verdad, 85 %); en dos bases se desfasaron, la tarjeta llegó al 96 % y fueron un 20 % más rápidas. En la mesa del amarre, la memoria (abajo). La imagen y el parpadeo de esas tomas sí valen.
+- **Sin temblor, 24 muestras sí ahorra:** confirma que con temblor EEVEE dibujaba más de 32.
+- **Con los tres juntos, la tarjeta baja al 66-74 %:** ya espera al procesador (poner la malla, escribir el TIFF), y por eso sumar sin trazado a «sin temblor y 24» agrega solo un 4 %.
+- **La imagen:** todos cambian más que el ruido (entre dos bases: media 0,001 y percentil 99,9 de 1). En la cuerda con su sombra, la media y el percentil 99,9: sin trazado, de 0,3 a 2,0 y de 18 a 35 (en el estudio, como en la 28: 0,3 a 0,7 y 18 a 20); sin temblor, de 0,5 a 1,8 y de 6 a 50; sin temblor y 24, de 0,6 a 1,9 y de 8 a 52; los tres, de 1,0 a 3,2 y de 20 a 48. La mesa cambia más que el estudio: con los tres, los píxeles a más de 2 niveles son del 2 al 10 % en el estudio y del 9 al 23 % en la mesa.
+- **El parpadeo:** sin trazado casi no lo mueve (en la cuerda, hasta un 5 % más). Sin temblor lo baja, sobre todo en la cuerda de la mesa: de 0,49 a 0,35 en el as de guía y de 0,33 a 0,23 en el amarre. Con 24 muestras sube un poco contra sin temblor; en la cuerda de la mesa de la eslinga queda por encima de la base (0,360 contra 0,338).
+- **A ciegas:** 26 pares en `D:\nudos\previas\tres-ajustes`: los cuatro ajustes en las seis tomas y dos de control, base contra base (uno del estudio y uno de la mesa). La clave, en `D:\nudos\velocidad\tres-ajustes\clave-ciegas.json`.
+- **Lo que vio Gabriel (3 dic; `respuestas-gabriel.json`):** nunca eligió la base. De los 24 pares con un ajuste, eligió el ajuste en 13 y en 11 no vio diferencia: sin trazado, 2 el ajuste y 4 iguales (en la mesa, los 3 iguales); sin temblor, 3 y 3 (en el estudio, los 3 iguales; en la mesa, los 3 el ajuste); sin temblor y 24, 5 y 1 (los 3 de la mesa, el ajuste); los tres, 3 y 3. En los controles, que eran iguales, dijo una vez «No hay diferencia» y otra «la B».
+- **El sol de la mesa está donde dice el código** (atrás a la izquierda): sobre la base dibujada, la sombra bajo la máscara con el sol del código es de 37 a 44 niveles más oscura que el resto de la mesa, y con el sol al revés, de −17 a 8 (`sol_mesa.py`, `sol-hipotesis.jpg`). En el amarre y la eslinga la máscara proyecta la sombra de la cuerda sobre la mesa, pero los palos y la tabla la reciben antes: ahí la «sombra» incluye algo de mesa iluminada.
+- **El disco:** 33 GB en `sal\` y 9,4 en `datos\`. Borrarlos lo decide Gabriel.
+
+**La memoria con dos Blender, para la cola de los 33 (la 34).** Con `nvidia-smi` cada medio segundo; la tarjeta, 12 282 MB, y en reposo, antes de abrir, 802. Lo más que hubo en la primera base de cada toma (antes de cambiar ningún ajuste) y en toda la toma:
+
+| Toma | Primera base | Sobre el reposo | Lo más en la toma | Sobre el reposo |
+|---|---|---|---|---|
+| Estudio, as de guía | 10 737 MB | 9 935 | 10 737 | 9 935 |
+| Estudio, amarre | 11 604 | **10 802** | 11 604 | **10 802** |
+| Estudio, eslinga | 10 734 | 9 932 | 11 504 | **10 702** |
+| Mesa, as de guía | 9 675 | 8 873 | 11 756 | **10 954** |
+| Mesa, amarre | 11 466 | **10 664** | 11 474 | **10 672** |
+| Mesa, eslinga | 10 386 | 9 584 | 11 439 | **10 637** |
+
+- `armado.MEMORIA_GRANDE` (5200) supone que dos Blender en 4K usan como mucho 2 × 5200 = 10 400 MB sobre el reposo, lo medido en la 34 (10 397 en la mesa del amarre). Aquí, en la primera base, el estudio y la mesa del amarre ya pasan de eso (10 802 y 10 664), y con los ajustes cambiados casi todas las tomas llegan a 10 600 o 10 950. Lo que crece después de la primera base puede ser de esta medida: Blender guarda en la tarjeta lo de cada ajuste que ya dibujó.
+- **En la mesa del amarre hubo cuadros de 4 a 13 s** (lo normal, 1,7 a 2,5 por Blender), en cuatro de las siete corridas, con la tarjeta en 11 466 a 11 474 MB: parece la tarjeta sin memoria, pasando datos a la RAM. En la 34, la misma toma no tuvo ninguno (pico 11 339).
+- Hoy, con la tarjeta en reposo quedan unos 11 480 MB libres, más que 2 × 5200, así que la cola va con dos Blender aunque la escena pida más.
+
+## Los tres ajustes, programados (3 dic, en `claude/tres-ajustes-33`)
+
+Gabriel: «Sí, los tres» (3 dic). Sobre `main` (88a5a3a), con T8 y el grupo 1 del motor.
+- **Qué cambia:** el 4K y el reel de los 33 se dibujan sin trazado de rayos, con el enfoque sin temblor y con 24 muestras (`armado.TRES_AJUSTES`), en el estudio y en la mesa al sol. Las 24 muestras van en los ajustes del lote, que `aspecto.motor` ya lee. Los otros dos los pone un guion nuevo, `render/blender/video_ajustes.py`: es `video.py` con esos dos encima de `aspecto.motor`. `armado.blender` abre ese guion cuando el lote los trae (`armado.guion`).
+- **Dónde no cambia:** en los tres pilotos (`armado.PILOTOS_HECHOS`: el as de guía, la eslinga y el amarre cuadrado), en las previas, en «En la práctica» y en los videos de los pasos solos (`video.dibujar`).
+- **Las claves de los cuadros:** `CODIGO_RENDER` y `CODIGO_PRACTICA` no cambian, porque no se tocó ningún archivo de esas listas. La base de la huella de una escena (`armado._base`) lleva el lote entero. En el 4K y el reel de los 33 cambia por los ajustes, y además lleva el código de `video_ajustes.py`: si ese archivo cambia, cambian solo esos cuadros. En los pilotos, las previas y «En la práctica», la base es la de antes, bit a bit. Los 33 todavía no tienen cuadros de 4K ni del reel (`D:\nudos\cuadros` solo tiene los tres pilotos), así que no se pierde nada.
+- **Los pilotos y su sello:** sus cuadros conservan los nombres. Así, sus tramos, la imagen de su sello (`sello()` en `armado.armar`) y lo que entra («entrada») quedan iguales: al volver a armarlos, «ya está armado con lo mismo que entra», sin abrir Blender. Eso dura, como antes, hasta que cambie un archivo de `CODIGO_RENDER`.
+- **Por qué un guion aparte y no dos líneas en `aspecto.motor`:** `render/blender/aspecto.py` está en `CODIGO_RENDER` y en `CODIGO_PRACTICA`, así que cambiarlo cambia la huella de todos los cuadros de todos los nudos. Los pilotos perderían su sello, y se volverían a dibujar las previas y «En la práctica» de los nudos hechos. Cuando otro cambio toque `aspecto.py`, los dos ajustes pueden pasar ahí, y el guion se borra.
+- **«En la práctica», sin los ajustes:** `docs/decisiones.md` dice que también le llegan. Pero no se midió ni estuvo en los pares a ciegas, y `armado._muestras_practica` dice que con menos muestras el pasto parpadea más (en la previa, 2,0 de 255 con 32, contra un límite de 1,7). La 28 llegó a «En la práctica» con su propia aprobación («Sí, pasa», 1 dic). Queda sin programar hasta que se decida, con su medida.
+- **`MEMORIA_GRANDE`, de 5200 a 5500** (Gabriel: «Sí, a 5500», 3 dic), en la misma rama: dos piden 11 000 MB, más que lo más que hubo en la medida (10 954 sobre el reposo), y caben con la tarjeta en reposo (11 339 libres con 943 en uso). Los cuadros de 4 a 13 s de la mesa del amarre pueden seguir: para eso habría que dibujarla con un Blender, y sería otro cambio.
+- **Nada corrió en la tarjeta.** Que Blender 5.2 pone esos dos ajustes así ya se vio en la medida: `dentro.py` los ponía y los leía en cada corrida. Lo que no corrió nunca en un Blender de verdad es el guion: que importe `video.py` y cambie su `asp.motor`. Las pruebas lo cargan con un `bpy` de mentira.
+- **Las pruebas:** tres nuevas en `tests/test_armado.py`: el guion pone los dos ajustes, cada uno por su lado, y deja lo demás de la 28; los ajustes van en el 4K y el reel de los 33 y no en los pilotos ni en las previas, con la base de antes bit a bit donde no van; y Blender se abre con el guion que toca. La de la memoria, con los números nuevos. Los 17 errores a propósito sobre el código nuevo se notan (dos sobrevivían hasta que las pruebas pusieron cada ajuste solo). Pasan los cuatro módulos que lo tocan (`test_armado`, `test_video`, `test_color` y `test_suelo`) con `-k "not blender"`, en un proceso. La suite entera, la gestora.
+
 ## Lo que no se recomienda
 
 - **30 cuadros por segundo o dibujar más chico y agrandar:** Gabriel decidió «en 4K a 60 fps, sin reescalar» (25 nov).
 - **Menos muestras en todo:** con 16 se ve ruido y las escenas pasan el límite del parpadeo. En el estudio, 24 se puede probar a ciegas dentro de la 28.
+- **Bajarle el voltaje a la tarjeta para que rinda más dentro de sus 200 W:** unos pocos por ciento, con un programa aparte (una descarga) y el riesgo de que Blender se caiga a media cola.
 - **Alquilar una tarjeta en internet:** cuesta plata y hay que subir los modelos y las texturas afuera (Megascans no se reparte).
 - **Numba, PyPardiso al atar o el motor en la tarjeta:** D11 sigue vigente; la comparación del viento dice si vale la pena mirarlo.
 

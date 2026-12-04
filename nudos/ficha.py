@@ -35,13 +35,14 @@ POR_DETRAS = {
     "tablon": "Por detrás es como lo ves si volteas el tablón como la página de un libro.",
     "cornamusa": "Por detrás es como lo ves desde el otro lado de la cornamusa.",
     "barril": "Por detrás es como lo ves desde el otro lado del barril.",
-    "tubo": "Por detrás es como lo ves si giras el tubo media vuelta.",
     "cabo": "Por detrás es como lo ves si giras el cabo media vuelta.",
     "destorcedor": "Por detrás es como lo ves si volteas el nudo con el destorcedor como la "
                    "página de un libro.",
     "estaca": "Por detrás es como lo ves si sacas la estaca, volteas el nudo como la página de "
               "un libro y la vuelves a clavar.",
 }
+
+POR_DETRAS_ANILLO = "Por detrás es como lo ves si giras el anillo media vuelta."
 
 
 class FichaError(Exception):
@@ -67,7 +68,8 @@ def faltantes(modelo: Modelo) -> list[str]:
     faltan = faltan_textos(s)
     # Una plantilla que se voltea ella misma, como el puño de mono, no tiene reverso construido.
     se_voltea = s.plantilla is not None and hasattr(s.plantilla, "voltear")
-    if modelo.reverso is None and not se_voltea and (s.anfitrion is None or s.anfitrion.en_la_mesa):
+    # Un anillo tampoco: por detrás es el mismo, girado.
+    if modelo.reverso is None and not se_voltea and not s.en_anillo and (s.anfitrion is None or s.anfitrion.en_la_mesa):
         faltan.append("el nudo terminado por detrás (no se pudo construir el último paso)")
     return faltan
 
@@ -135,7 +137,7 @@ def html_ficha(modelo: Modelo, imagenes: str = "impresion") -> str:
              f'<div class="img"><img src="{img("error")}" alt=""><span class="sello mal">Así no</span></div>'
              f'</div><figcaption><span class="aviso">Error común · paso {e.paso}</span>'
              f'<span class="t">{esc(e.titulo)}</span>{esc(e.texto)}{otros_errores}</figcaption></figure>')
-    detras = POR_DETRAS[s.anfitrion and s.anfitrion.tipo]
+    detras = POR_DETRAS_ANILLO if s.en_anillo else POR_DETRAS[s.anfitrion and s.anfitrion.tipo]
     terminado = (f'    <figure class="panel terminado"><div class="imgs">'
                  f'<div class="img"><img src="{img("terminado-frente")}" alt=""><span class="sello">Por delante</span></div>'
                  f'<div class="img"><img src="{img("terminado-reverso")}" alt=""><span class="sello">Por detrás</span></div>'

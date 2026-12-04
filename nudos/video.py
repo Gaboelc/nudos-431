@@ -37,6 +37,7 @@ import math
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 import time
 from dataclasses import dataclass, field
@@ -238,20 +239,14 @@ def errores(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = Fa
     USOS_DEL_MOTOR): el video deja su hueco. Atarlo toma unos 20 min en el as de guía; con
     `solo_guardado`, None si no está guardado (lo que mide `calidad` sin atar)."""
     from . import fallas as con_cuerpos
-    from .animar import (animar_error, falla, pasos_con_error, pose_error, poses_atado, poses_con_error,
-                         terminar_con_error)
-    from .libre import TrazadoError
+    from .animar import animar_error, falla, pasos_con_error, terminar_con_error
     spec = modelo.spec
     if spec.error is None or spec.error.uso not in USOS_DEL_MOTOR:
         return None
-    try:
-        _, E = pose_error(modelo)
-    except TrazadoError:
+    hr = huella_errores(modelo)
+    if hr is None:
         return None
-    P = poses_atado(modelo)
-    huella = _huella(*[p.puntos for p in P], E.puntos, str(spec.error), codigo_atar())
-    if spec.error.uso in con_cuerpos.USOS:
-        huella = _huella(huella, _codigo(*CODIGO_FALLAS))
+    huella, resaltado = hr
     dest = carpeta_cuadros(spec.slug)
     ruta_npz, ruta_json = dest / "errores.npz", dest / "errores.json"
     piezas = ("error", "terminar", "mal", "bien")
@@ -296,13 +291,65 @@ def errores(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = Fa
     medidas = {"mal": mal.medidas, "bien": bien.medidas, "segundos": round(time.time() - t, 1)}
     info = {"huella": huella, "cuadros": {n: len(X[n]) for n in X}, "visible": visible,
             "movimientos": {n: sorted(cs) for n, cs in mov.items()},
-            "resaltado": None if E.resaltado is None else list(E.resaltado),
+            "resaltado": resaltado,
             "utileria": list(bien.utileria), "solido": None if bien.solido is None else bien.solido.datos(),
             "medidas": medidas}
     ruta_json.write_text(json.dumps(info, indent=1, ensure_ascii=False, default=str), encoding="utf-8")
     aviso(f"  {spec.slug}: el error atado en {medidas['segundos'] / 60:.0f} min "
           f"(bien: {bien.medidas.get('termina')}; mal: {mal.medidas.get('termina')})")
     return errores(modelo, aviso=aviso)
+
+
+def huella_errores(modelo) -> tuple[str, list | None] | None:
+    """La huella del error atado de `errores` y el resaltado de su pose: la de las poses, la del error (`pose_error`), su
+    texto y el código del atado. None si el error no se puede trazar."""
+    from . import fallas as con_cuerpos
+    from .animar import poses_atado
+    pe = pose_error_guardada(modelo)
+    if pe is None:
+        return None
+    puntos, resaltado = pe
+    spec = modelo.spec
+    huella = _huella(*[p.puntos for p in poses_atado(modelo)], puntos, str(spec.error), codigo_atar())
+    if spec.error.uso in con_cuerpos.USOS:
+        huella = _huella(huella, _codigo(*CODIGO_FALLAS))
+    return huella, resaltado
+
+
+def pose_error_guardada(modelo) -> tuple[np.ndarray, list | None] | None:
+    """Los puntos y el resaltado de la pose del error (`animar.pose_error`), que van en la huella de `errores`. En una
+    plantilla los arma el motor con la variante (4 min en el amarre), y antes se armaban en cada orden aunque el error ya
+    estuviera atado (la mejora 32, 1 dic). Se guardan junto al error, con la huella de lo que los arma: la clave del
+    modelo (`cache.clave`: la especificación, el código de construir, las versiones y las variables) y el código del
+    atado. Dan los mismos bytes que `pose_error`, así que la huella del error no cambia. Con NUDOS_SIN_CACHE, o si la
+    especificación no tiene clave, se arman cada vez. None si el error no se puede trazar."""
+    import zipfile
+
+    from .animar import pose_error
+    from .libre import TrazadoError
+    spec = modelo.spec
+    k = cache.clave(spec)
+    h = None if k is None else _huella("pose-error", k, codigo_atar())
+    ruta = carpeta_cuadros(spec.slug) / "pose-error.npz"
+    if h is not None and ruta.exists():
+        try:
+            with np.load(ruta) as z:
+                if str(z["huella"]) == h:
+                    return z["puntos"], json.loads(str(z["resaltado"]))
+        except (OSError, ValueError, KeyError, EOFError, zipfile.BadZipFile):
+            pass                 # dañado o a medias: se arma otra vez
+    try:
+        _, E = pose_error(modelo)
+    except TrazadoError:
+        return None
+    r = getattr(E, "resaltado", None)       # una pose de mentira, en las pruebas, puede no traerlo
+    puntos, resaltado = np.asarray(E.puntos), None if r is None else list(r)
+    if h is not None:
+        ruta.parent.mkdir(parents=True, exist_ok=True)
+        tmp = ruta.with_name("pose-error.tmp.npz")
+        np.savez(tmp, huella=np.array(h), puntos=puntos, resaltado=np.array(json.dumps(resaltado, default=str)))
+        os.replace(tmp, ruta)
+    return puntos, resaltado
 
 
 # --------------------------------------------------------------------------
@@ -1065,11 +1112,12 @@ def punta_suave(X, h: float, largo: float = PUNTA[0], umbral: float = PUNTA[1]) 
 
 
 def _preparar_malla(X, tramos, ruta: str, h: float, velocidad=None, estilo: str = "real", s=None,
-                    cuerpos: dict | None = None) -> None:
+                    cuerpos: dict | None = None, trenza: tuple[int, int] | None = None) -> None:
     """La malla de la cuerda de un cuadro, con la trenza en la geometría (T20b) y la velocidad de
     cada vértice, en un npz que Blender espera: se escribe con otro nombre y se renombra, para
     que Blender nunca lea uno a medias. `s` es el σ de cada punto (por omisión, j·h). Con `cuerpos`, los
-    sólidos que se mueven van donde están en el cuadro."""
+    sólidos que se mueven van donde están en el cuadro. `trenza`: los anillos por tramo y los lados de cada anillo (por
+    omisión, los de siempre: `armado.TRENZA` los baja en la previa)."""
     from . import blender
     from .cuerpos_video import solidos_movidos
     from .trenza import ESTILOS
@@ -1080,7 +1128,8 @@ def _preparar_malla(X, tramos, ruta: str, h: float, velocidad=None, estilo: str 
     s = np.arange(len(X)) * h if s is None else np.asarray(s, float)
     m = blender.malla_trenza(X, tramos=tramos, mosaico=ESTILOS[estilo].mosaico, otras=[(X, s, 0.5, True)],
                              solidos=_SOLIDOS if _SOLIDOS is None else solidos_movidos(_SOLIDOS, _CUERPOS, cuerpos),
-                             velocidad=velocidad, s=s)
+                             velocidad=velocidad, s=s,
+                             **({} if trenza is None else {"sub": trenza[0], "lados": trenza[1]}))
     tmp = ruta + ".tmp.npz"
     blender.guardar_trenza(m, tmp)
     os.replace(tmp, ruta)
@@ -1612,41 +1661,55 @@ def cola(slugs: list[str], previa: bool = False, solo: str | None = None, estima
     registro = carpeta_videos() / "cola.txt"
     registro.parent.mkdir(parents=True, exist_ok=True)
 
+    # En una terminal, el avance se reescribe en su lugar; los hechos quedan arriba (nudos/avance.py).
+    from .avance import Avance
+    av = Avance(slugs, registro.parent)
+
     def anotar(texto):
-        print(texto, flush=True)
+        av(texto)
         with registro.open("a", encoding="utf-8") as f:
             f.write(texto + "\n")
 
     anotar(f"\n{datetime.datetime.now():%Y-%m-%d %H:%M}: cola de {len(slugs)} nudos: {' '.join(slugs)}")
     malos = 0
-    # Mientras Blender dibuja un nudo (la tarjeta), el siguiente se construye y se ata con el
-    # motor (el procesador): en la cola de los 36 nudos son de 5 a 25 minutos menos por nudo.
+    # Mientras Blender dibuja un nudo (la tarjeta), el siguiente se construye y se ata con el motor (el procesador),
+    # con su error y su «En la práctica» (la 33): en otro proceso (`adelantar`), y el nudo, cuando le toca, sale de
+    # lo guardado. El primero, sin nada que dibujar al lado, se prepara aquí, con todos los procesos.
     from concurrent.futures import ThreadPoolExecutor
     adelante = ThreadPoolExecutor(1)
     futuros = {}
 
     def pedir(i):
         if i < len(slugs) and slugs[i] not in futuros:
-            futuros[slugs[i]] = adelante.submit(preparar, slugs[i])
+            futuros[slugs[i]] = (adelante.submit(preparar, slugs[i]) if i == 0 else
+                                 adelante.submit(adelantar, slugs[i], aviso=av))
 
     pedir(0)
-    for i, slug in enumerate(slugs):
-        t0 = time.time()
-        try:
-            modelo = futuros.pop(slug).result()
+    try:
+        for i, slug in enumerate(slugs):
+            t0 = time.time()
+            av.marcar("nudo", i=i)
+            try:
+                hecho = futuros.pop(slug).result()
+                modelo = hecho if i == 0 else preparar(slug)
+                pedir(i + 1)
+                inf = video(modelo, previa=previa, solo=solo, aviso=av, estimadas=estimadas)
+                hechos = ", ".join(f"{k} {v['segundos']} s" for k, v in inf.items()
+                                   if isinstance(v, dict) and "segundos" in v)
+                av.marcar("nudo_listo", ok=True)
+                anotar(f"{datetime.datetime.now():%H:%M} {slug}: listo en {(time.time() - t0) / 60:.0f} min ({hechos})")
+            except Exception as e:      # la cola sigue con el siguiente nudo
+                malos += 1
+                av.marcar("nudo_listo", ok=False)
+                anotar(f"{datetime.datetime.now():%H:%M} {slug}: FALLÓ en {(time.time() - t0) / 60:.0f} min: "
+                       + str(e).replace("\n", " | "))
             pedir(i + 1)
-            inf = video(modelo, previa=previa, solo=solo, aviso=lambda t: print(t, flush=True),
-                        estimadas=estimadas)
-            hechos = ", ".join(f"{k} {v['segundos']} s" for k, v in inf.items()
-                               if isinstance(v, dict) and "segundos" in v)
-            anotar(f"{datetime.datetime.now():%H:%M} {slug}: listo en {(time.time() - t0) / 60:.0f} min ({hechos})")
-        except Exception as e:      # la cola sigue con el siguiente nudo
-            malos += 1
-            anotar(f"{datetime.datetime.now():%H:%M} {slug}: FALLÓ en {(time.time() - t0) / 60:.0f} min: "
-                   + str(e).replace("\n", " | "))
-        pedir(i + 1)
-    adelante.shutdown()
-    anotar(f"{datetime.datetime.now():%Y-%m-%d %H:%M}: cola terminada, {malos} con fallas")
+        adelante.shutdown()
+        av.marcar("fin")
+        anotar(f"{datetime.datetime.now():%Y-%m-%d %H:%M}: cola terminada, {malos} con fallas")
+    finally:
+        if not av.terminado:
+            av.marcar("fin", cortada=True)
     return malos
 
 
@@ -1657,3 +1720,67 @@ def preparar(slug: str):
     if not modelo.fallas:
         atar(modelo)
     return modelo
+
+
+# La 33: lo que se adelanta del nudo siguiente mientras se dibuja otro. Va con poca memoria: con las escenas, Blender deja
+# 2,9 GB libres, y x264 a 8 hilos unos 7 (librerías y escenas, 1 dic). Un proceso del motor lleva la pieza entera, 1,25 GB.
+ADELANTE_PROCESOS = 1
+ADELANTE_MEMORIA = 2500       # MB libres (y sin comprometer) para empezar cada parte
+ADELANTE_ESPERA = 30.0        # s entre dos miradas a la memoria
+DEBAJO_DE_LO_NORMAL = 0x4000  # la prioridad del proceso en Windows (BELOW_NORMAL_PRIORITY_CLASS): Blender y x264 van antes
+
+
+def memoria_libre() -> int:
+    """Los MB que se pueden pedir sin que falte: los libres de la memoria y los que quedan sin comprometer, lo menor.
+    Si no se sabe (fuera de Windows), muchos."""
+    import ctypes
+
+    class Estado(ctypes.Structure):
+        _fields_ = [("largo", ctypes.c_ulong), ("carga", ctypes.c_ulong), ("total", ctypes.c_ulonglong),
+                    ("libre", ctypes.c_ulonglong), ("total_comprometible", ctypes.c_ulonglong),
+                    ("comprometible", ctypes.c_ulonglong), ("total_virtual", ctypes.c_ulonglong),
+                    ("virtual", ctypes.c_ulonglong), ("extendida", ctypes.c_ulonglong)]
+    try:
+        e = Estado()
+        e.largo = ctypes.sizeof(Estado)
+        if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(e)):
+            return int(min(e.libre, e.comprometible) // 2 ** 20)
+    except (AttributeError, OSError):
+        pass
+    return 1 << 30
+
+
+def esperar_memoria(mb: int = ADELANTE_MEMORIA, espera: float = ADELANTE_ESPERA) -> float:
+    """Espera a que haya `mb` MB libres. Da los segundos que esperó."""
+    t = time.time()
+    while memoria_libre() < mb:
+        time.sleep(espera)
+    return time.time() - t
+
+
+def adelantar(slug: str, aviso=print) -> bool:
+    """Construye y ata el nudo en otro proceso, con ADELANTE_PROCESOS procesos del motor y debajo de la prioridad
+    normal, y le ata su error y su «En la práctica» (`_adelantar_aqui`): todo queda guardado. Da si salió; si no, lo
+    que falte lo hará la cola cuando le toque el nudo, como antes, y su falla saldrá ahí. Lo que escribe el otro
+    proceso se guarda y no sale: en la cola, el `aviso` es el avance (nudos/avance.py), que es el único que escribe en
+    la terminal y en avance.json, y lo único que se le dice es que no se pudo."""
+    r = subprocess.run([sys.executable, "-c", f"from nudos.video import _adelantar_aqui; _adelantar_aqui({slug!r})"],
+                       cwd=RAIZ, env={**os.environ, "NUDOS_PROCESOS": str(ADELANTE_PROCESOS), "NUDOS_MOTOR": "1"},
+                       creationflags=DEBAJO_DE_LO_NORMAL if os.name == "nt" else 0, capture_output=True, text=True,
+                       encoding="utf-8", errors="replace")
+    if r.returncode:
+        por = (r.stderr or r.stdout).strip()[-300:].replace("\n", " | ")
+        aviso(f"  {slug}: no se pudo adelantar; se hace cuando le toque ({por})")
+    return r.returncode == 0
+
+
+def _adelantar_aqui(slug: str) -> None:
+    """Lo que hace `adelantar` en su proceso: cada parte, cuando hay memoria. Un nudo con fallas se deja: la cola las
+    dirá cuando le toque."""
+    esperar_memoria()
+    modelo = construir([slug])[slug]
+    if modelo.fallas:
+        return
+    for parte in (atar, errores, practica):
+        esperar_memoria()
+        parte(modelo)

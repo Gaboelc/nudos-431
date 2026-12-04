@@ -6,7 +6,7 @@ IPC deja el eje de la cuerda a dmin + dhat/2 de la malla, que es donde la cuerda
 (ver `asentar.solidos`, que da `adentro`). Así una superficie de la malla es la de la madera
 desplazada hacia dentro, y las formas redondeadas pierden radio:
 
-- **Los cilindros** (el poste, la cruz, los palos, el tubo, el cabo, la estaca y el destorcedor)
+- **Los cilindros** (el poste, la cruz, los palos, el cabo, la estaca y el destorcedor)
   son prismas de 64 lados con un anillo en cada punta (`contacto.cilindro`), abiertos en las
   puntas: la cuerda no pasa por ellas, salvo por delante del corte del cabo, donde no hay nada.
 - **El tablón** es un prisma con el corte del tablón desplazado: con cantos de radio CANTO
@@ -125,7 +125,7 @@ def mallas(solido, adentro: float, mu_metal: float = CUERDA_8MM.mu_metal) -> lis
     utilería del uso de un nudo (T21e, nudos/fisica/usar.py) da las suyas (`mallas_motor`)."""
     if hasattr(solido, "mallas_motor"):
         return solido.mallas_motor(adentro)
-    from ..anfitrion import Barril, Cabo, Cornamusa, Cruz, Destorcedor, Palos, Parado, Poste, Tablon, Tubo
+    from ..anfitrion import Barril, Cabo, Cornamusa, Cruz, Destorcedor, Palos, Parado, Poste, Tablon
     from ..plantillas.puno import Dedos
     from ..anfitrion import CANTO
     from ..spec import CANTO_BARRIL
@@ -141,8 +141,6 @@ def mallas(solido, adentro: float, mu_metal: float = CUERDA_8MM.mu_metal) -> lis
     if t is Palos:
         return [cilindro((0, y, solido.zc), (1, 0, 0), solido.radio - r, solido.largo)
                 for y in solido.ys]
-    if t is Tubo:
-        return [cilindro((0, 0, solido.zc), (1, 0, 0), solido.radio - r, solido.largo)]
     if t is Cabo:
         return [cilindro((-solido.largo / 2, 0, solido.zc), (1, 0, 0), solido.radio - r, solido.largo)]
     if isinstance(solido, Parado):

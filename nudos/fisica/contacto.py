@@ -171,16 +171,23 @@ class MallaContacto:
             filtro = filtro & ipctk.make_vertex_patches_filter(todos)
         self.malla.can_collide = filtro
         self._bp, self._ccd = ipctk.LBVH(), ipctk.AdditiveCCD()
+        self._donde, self._col = None, None      # la última posición en que se buscaron contactos
 
     def V(self, x) -> np.ndarray:
         """Los vértices de toda la malla con la cuerda en `x`, como los pide ipctk."""
         return np.asfortranarray(np.vstack([np.asarray(x, float).reshape(self.N, 3), self.V_fijos]))
 
     def colisiones(self, x) -> ipctk.NormalCollisions:
-        """Los pares dentro de la franja de la barrera (a menos de dmin + dhat)."""
-        col = ipctk.NormalCollisions()
-        col.build(self.malla, self.V(x), self.dhat, self.dmin, self._bp)
-        return col
+        """Los pares dentro de la franja de la barrera (a menos de dmin + dhat). Los de la última posición
+        se guardan (la 16): Newton los pide al probar un punto y otra vez, en la vuelta siguiente, con su
+        Hessiano, y el roce de un subpaso los pide donde terminó el anterior. Son los mismos, y buscarlos
+        es de lo que más tarda. Solo con x igual byte a byte, así que da lo mismo bit a bit."""
+        donde = np.asarray(x, float).tobytes()
+        if donde != self._donde:
+            self._col = ipctk.NormalCollisions()
+            self._col.build(self.malla, self.V(x), self.dhat, self.dmin, self._bp)
+            self._donde = donde
+        return self._col
 
     def distancia_minima(self, x) -> float:
         """La menor distancia entre ejes (o a la malla de un palo o de la mesa) de los pares que
@@ -207,7 +214,8 @@ class MallaContacto:
 
     def barrera(self, x, kappa: float, orden: int = 2):
         """La barrera de IPC con rigidez `kappa`: su energía, su gradiente (3N,) y su Hessiano
-        (3N × 3N, CSR, proyectado a semidefinido par por par), sobre los nodos de la cuerda."""
+        (3N × 3N, CSR, proyectado a semidefinido par por par), sobre los nodos de la cuerda. Con
+        `orden=1`, en vez del Hessiano, la función que lo da (la 24)."""
         V = self.V(x)
         col = self.colisiones(x)
         B = ipctk.BarrierPotential(self.dhat, kappa)
@@ -216,10 +224,8 @@ class MallaContacto:
             return E
         n = 3 * self.N
         g = np.asarray(B.gradient(col, self.malla, V))[:n]
-        if orden == 1:
-            return E, g, None
-        H = B.hessian(col, self.malla, V, project_hessian_to_psd=ipctk.PSDProjectionMethod.CLAMP)
-        return E, g, _recortar(H, n)
+        return E, g, si_hace_falta(orden, lambda: _recortar(B.hessian(
+            col, self.malla, V, project_hessian_to_psd=ipctk.PSDProjectionMethod.CLAMP), n))
 
     def roce_retrasado(self, x0, kappa: float, eps: float = EPS_ROCE) -> "Roce":
         """El roce de Coulomb suavizado de IPC para un paso que sale de x0, «retrasado»: la
@@ -259,11 +265,14 @@ class Roce:
             return E
         n = 3 * m.N
         g = np.asarray(self.potencial.gradient(self.colisiones, m.malla, U))[:n]
-        if orden == 1:
-            return E, g, None
-        H = self.potencial.hessian(self.colisiones, m.malla, U,
-                                   project_hessian_to_psd=ipctk.PSDProjectionMethod.CLAMP)
-        return E, g, _recortar(H, n)
+        return E, g, si_hace_falta(orden, lambda: _recortar(self.potencial.hessian(
+            self.colisiones, m.malla, U, project_hessian_to_psd=ipctk.PSDProjectionMethod.CLAMP), n))
+
+
+def si_hace_falta(orden: int, hessiano):
+    """Lo tercero que da una energía: con `orden=2`, su Hessiano; con `orden=1`, la función que lo da, para
+    calcularlo solo si hace falta (la 24)."""
+    return hessiano() if orden == 2 else hessiano
 
 
 def _recortar(H, n: int) -> sp.csr_matrix:
@@ -298,22 +307,8 @@ class ContactoCompuesto:
         return np.asarray(x, float).reshape(self.N, 3)[nodos]
 
     def barrera(self, x, kappa: float, orden: int = 2):
-        n = 3 * self.N
-        E, g, H = 0.0, np.zeros(n), sp.csr_matrix((n, n))
-        for malla, nodos, gl, P in self.partes:
-            r = malla.barrera(self._sub(x, nodos), kappa, orden)
-            if orden == 0:
-                E += r
-                continue
-            E += r[0]
-            g[gl] += r[1]
-            if orden == 2:
-                H = H + (P.T @ r[2] @ P).tocsr()
-        if orden == 0:
-            return E
-        if orden == 2:
-            H.sort_indices()
-        return E, g, (H if orden == 2 else None)
+        return _juntar(3 * self.N, [(malla.barrera(self._sub(x, nodos), kappa, min(orden, 1)), gl, P)
+                                    for malla, nodos, gl, P in self.partes], orden)
 
     def roce_retrasado(self, x0, kappa: float, eps: float = EPS_ROCE) -> "RoceCompuesto":
         return RoceCompuesto(self, [(malla.roce_retrasado(self._sub(x0, nodos), kappa, eps), nodos, gl, P)
@@ -338,21 +333,25 @@ class RoceCompuesto:
 
     def evaluar(self, x, orden: int = 2):
         c = self.contacto
-        n = 3 * c.N
-        E, g, H = 0.0, np.zeros(n), sp.csr_matrix((n, n))
-        for roce, nodos, gl, P in self.partes:
-            if len(roce) == 0:
-                continue
-            r = roce.evaluar(c._sub(x, nodos), orden)
-            if orden == 0:
-                E += r
-                continue
-            E += r[0]
+        return _juntar(3 * c.N, [(roce.evaluar(c._sub(x, nodos), min(orden, 1)), gl, P)
+                                 for roce, nodos, gl, P in self.partes if len(roce)], orden)
+
+
+def _juntar(n: int, partes, orden: int):
+    """La suma de las energías de las mallas de un ContactoCompuesto, cada una sobre sus nodos: (lo que da
+    con orden 0 o 1, sus grados de libertad, su matriz)."""
+    E, g = 0.0, np.zeros(n)
+    for r, gl, _ in partes:
+        E += r if orden == 0 else r[0]       # de a una: el `sum` de Python suma los flotantes de otra forma
+        if orden:
             g[gl] += r[1]
-            if orden == 2:
-                H = H + (P.T @ r[2] @ P).tocsr()
-        if orden == 0:
-            return E
-        if orden == 2:
-            H.sort_indices()
-        return E, g, (H if orden == 2 else None)
+    if orden == 0:
+        return E
+
+    def hessiano():
+        H = sp.csr_matrix((n, n))
+        for r, _, P in partes:
+            H = H + (P.T @ r[2]() @ P).tocsr()
+        H.sort_indices()
+        return H
+    return E, g, si_hace_falta(orden, hessiano)

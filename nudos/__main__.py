@@ -10,13 +10,13 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 from . import BUILD, RAIZ
-from .anfitrion import Tubo, solido
+from .anfitrion import solido
 from .construir import construir, guardar
 from .diagnostico import ampliar, diagnostico, leer_pasos
-from .estado import nudos, probadores, tabla
+from .estado import nudos, tabla
 from .exportar import SitioError, construir_sitio
 from .ficha import FichaError, ficha, url_visor
-from .hoja import ANCHO, desde_abajo, hoja, mapa, mapa_puno
+from .hoja import ANCHO, del_anillo, desde_abajo, hoja, mapa, mapa_puno
 from .plantillas.puno import PunoDeMono
 from .imprimir import (CELDA_MM, PPP, ImpresionError, extra_prueba, imprimir, pagina_prueba,
                        px)
@@ -641,11 +641,6 @@ def _revision(slug: str) -> int:
 def _estado() -> int:
     lista = nudos()
     print(tabla(lista))
-    codigos = probadores()
-    if codigos:
-        print("\nProbadores del filtro 2, con los nudos que ya conocen")
-        for codigo, (rol, slugs) in codigos.items():
-            print(f"  {codigo} ({rol}): {', '.join(slugs)}")
     malos = [n.slug for n in lista if n.problemas]
     if malos:
         print(f"\nEstos nudos dicen un estado que no tienen (!!): {', '.join(malos)}", file=sys.stderr)
@@ -750,14 +745,16 @@ def _hoja(slug: str, vista: str, pasos: str = "") -> int:
         destino = origen.parent / f"hoja-{vista}-pasos-{pasos.replace(',', '_')}.png"
     imagen = hoja(datos, vista, None if spec.anfitrion is None else solido(spec.anfitrion).datos())
     abajo = None
-    if spec.anfitrion is not None and spec.anfitrion.tipo in ("tubo", "cabo", "barril"):
-        # Sobre el tubo, el cabo y el barril, la hoja lleva además su superficie desenrollada,
-        # con cada cruce: en el barril, su costado.
-        abajo = (mapa(datos, Tubo(spec.anfitrion), spec.plantilla.senos)
-                 if spec.anfitrion.tipo == "tubo" else mapa(datos, solido(spec.anfitrion)))
+    if spec.anfitrion is not None and spec.anfitrion.tipo in ("cabo", "barril"):
+        # Sobre el cabo y el barril, la hoja lleva además su superficie desenrollada, con cada
+        # cruce: en el barril, su costado.
+        abajo = mapa(datos, solido(spec.anfitrion))
     elif isinstance(spec.plantilla, PunoDeMono):
         # El puño de mono, desenrollado y mirado desde su centro, con cada cruce de las vueltas.
         abajo = mapa_del_puno_de_mono(datos, spec)
+    elif spec.en_anillo:
+        # El anillo, además, por detrás y desenrollado.
+        abajo = del_anillo(datos, vista)
     if abajo is not None:
         junta = Image.new("RGB", (max(imagen.width, abajo.width), imagen.height + abajo.height), "white")
         junta.paste(imagen, (0, 0))

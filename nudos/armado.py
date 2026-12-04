@@ -19,7 +19,8 @@ ffmpeg por tramos.
    codificando los que ya están mientras se dibujan los demás.
 
 Todo se retoma: un tramo con su intermedio (la huella de sus cuadros, sus tarjetas y cómo se
-compone) no se vuelve a componer, y sus cuadros no se vuelven a dibujar.
+compone) no se vuelve a componer, y sus cuadros no se vuelven a dibujar. Y un video que ya está con
+lo mismo que entra (su sello, `<video>.imagen.json`) no abre ni Edge ni Blender.
 """
 from __future__ import annotations
 
@@ -40,6 +41,7 @@ from PIL import Image, ImageEnhance, ImageFilter
 # Los procesos de las mallas y de la composición arrancan con un hilo de OpenBLAS, como los de
 # construir: si no, cada uno compromete 1,5 GB al importar numpy, y con otras sesiones
 # corriendo la previa del as de guía se quedó sin memoria a la mitad (28 nov).
+from . import avance as AV
 from .procesos import _Contexto
 
 TRAMO = 10.0             # s: cada tramo se compone y se codifica aparte
@@ -59,13 +61,38 @@ ADELANTE_PRACTICA = 48    # los que se preparan sin dibujar, como mucho, por Ble
 # 2 s y se quedó sin memoria (1 dic). Con 2, el Blender nunca espera: le toma 2 s cada cuadro en 4K.
 PROCESOS_PRACTICA = 2
 # Varios Blender a la vez (NUDOS_BLENDERS dice cuántos, y con 1 va uno solo). Dos sirven donde la tarjeta espera al
-# procesador: en la previa del estudio y la mesa (0,23 s por cuadro contra 0,28). En 4K y en el reel la ocupan con uno, y dos
-# tardan lo mismo. Medido el 30 nov. «En la práctica» va siempre con uno: con las escenas del 1 dic ocupa en 4K 6,6 GB de la
-# tarjeta con OpenGL (de 8,9 a 10,0 con Vulkan) y compromete 16,5 de la memoria, y dos no caben en ninguna de las dos.
-CUADRO_CHICO = 960 * 540  # px: hasta aquí, dos
+# procesador, en el estudio y la mesa: en la previa, 0,23 s por cuadro contra 0,28 (30 nov). En 4K, con OpenGL, uno la
+# ocupaba entera (30 nov); con Vulkan y los ajustes de la 28, la tarjeta pasaba de 1 a 1,5 s de cada cuadro en 0 % mientras
+# Blender ponía la malla y escribía el TIFF (3 dic, mejora 34), y con dos uno dibuja mientras el otro prepara: medido el
+# 3 dic con 60 cuadros seguidos del amarre cuadrado, el estudio en 4K pasa de 2,16 a 1,72 s por cuadro, la mesa de 1,23 a
+# 0,92 y el estudio del reel de 1,16 a 0,88. Los cuadros salen como con uno: dos corridas con uno se apartan lo mismo
+# (el 99,6 % de los píxeles iguales; nunca son iguales bit a bit, porque el TIFF lleva la hora). «En la
+# práctica» va siempre con uno: con las escenas del 1 dic ocupa en 4K 6,6 GB de la tarjeta con OpenGL (de 8,9 a 10,0 con
+# Vulkan) y compromete 16,5 de la memoria, y dos no caben en ninguna de las dos.
+CUADRO_CHICO = 960 * 540  # px: hasta aquí, cada Blender pide MEMORIA; más grande, MEMORIA_GRANDE
 MINIMO_DOS = 64           # cuadros: con menos, abrir otro Blender tarda más que lo que ahorra
 MEMORIA = 5000            # MB libres de la tarjeta que pide cada uno: con Vulkan, 2 814 en la previa del as de guía (con OpenGL, 1 353;
                           # el más pesado con OpenGL usó 2 400). En 4K, «En la práctica» pide de 8,9 a 10,0 GB: va sola (1 dic)
+MEMORIA_GRANDE = 5500     # MB libres que pide cada uno en 4K y en el reel (Gabriel: «Sí, a 5500», 3 dic): con dos, la mesa
+                          # del amarre en 4K usó 10 397 más que la tarjeta en reposo en la 34 (el estudio, 9 531; el reel,
+                          # 6 796), y en la medida de los tres ajustes, el estudio del amarre 10 802 con los de main y lo
+                          # más, 10 954, la mesa del as de guía con un ajuste cambiado. Solo, uno llega a 6 045, pero dos
+                          # caben: el pico fue 11 339 de 12 282 (3 dic)
+# La malla de la cuerda en la previa de 960 × 540 (la mejora 29, 1 dic): de un vértice al siguiente de un anillo de 96 lados
+# hay menos de un píxel, y lo mismo de un anillo al siguiente con 5 por tramo. Con 3 y 48 la malla es 3,3 veces más chica y
+# Blender dibuja un 24 % más rápido; cambia el 1 % de los píxeles, en la cuerda, y ampliada se ve la trenza más blanda.
+# Gabriel la vio y dijo «Solo en la previa» (1 dic): la previa vertical, el 4K y el reel siguen con la de siempre
+# (blender.TRENZA_SUB y TRENZA_LADOS), y la huella de sus cuadros no cambia (`_base`).
+TRENZA = {"previa": (3, 48)}
+# Los tres ajustes de la medida del 3 dic (Gabriel, «Sí, los tres»): sin trazado de rayos, el enfoque sin temblor y 24
+# muestras, en el 4K y el reel del estudio y la mesa: de 36 a 39 % menos de render en las tomas limpias, y a ciegas Gabriel
+# nunca eligió la base (tasks/t/velocidad.md). Los dibuja GUION_AJUSTES, que es render/blender/video.py con los dos que
+# `aspecto.motor` no lee: render/blender/aspecto.py no cambia, y los tres pilotos, ya hechos y que no se rehacen, siguen
+# con los de antes, con la misma huella en sus cuadros y con su sello.
+TRES_AJUSTES = {"muestras": 24, "sin_trazado": True, "sin_temblor": True}
+FORMATOS_AJUSTES = ("horizontal", "vertical")
+PILOTOS_HECHOS = ("as-de-guia", "eslinga-de-andamio", "amarre-cuadrado")
+GUION_AJUSTES = "render/blender/video_ajustes.py"
 
 
 class ArmadoError(RuntimeError):
@@ -79,9 +106,7 @@ def info_escena(modelo, mo, escena: str, mallas) -> dict:
     """El lote de render/blender/video.py de una escena del video: el motor, el aspecto (con el
     HDRI bajado para que la cámara baja vea los árboles), la mesa, el fondo y la luz, que cubren la
     cuerda de todos los cuadros de esa escena, y la base de la huella de sus cuadros."""
-    from . import blender
     from .aspecto import VIDEO, escenario_video, estilo_video, inclinacion_fondo, lote_video
-    from .video import CODIGO_RENDER, CYCLES, FORMATOS, GPU_VIDEO, PUNTA, _codigo, _huella
     cuadros = [c for c in mo.cuadros if c.escena == escena]
     if not cuadros:
         return {}
@@ -89,6 +114,8 @@ def info_escena(modelo, mo, escena: str, mallas) -> dict:
     d = np.asarray(c0["pos"], float) - np.asarray(c0["target"], float)
     az = float(math.atan2(d[0], -d[1]))
     lote = lote_video(escena, az)
+    if mo.formato in FORMATOS_AJUSTES and modelo.spec.slug not in PILOTOS_HECHOS:
+        lote["ajustes"].update(TRES_AJUSTES)
     if escena == "campamento":
         lote["aspecto"]["hdri_inclinacion"] = inclinacion_fondo(c0)
     color = modelo.spec.cuerdas[0].color if modelo.spec.cuerdas else "azul"
@@ -112,11 +139,34 @@ def info_escena(modelo, mo, escena: str, mallas) -> dict:
     lejos = float(np.max(np.hypot(pos[:, 0] - f["centro"][0], pos[:, 1] - f["centro"][1])))
     f["radio"] = float(max(f["radio"], lejos + 20.0 - f["curva"]))
     f["alto"] = float(max(f["alto"], float(pos[:, 2].max()) + 40.0))
-    F = FORMATOS[mo.formato]
     info = {**lote, **esc, "estilo": estilo_video(color), "resaltado": VIDEO[escena].resaltado, "escena": escena}
-    info["base"] = _huella(mallas, F["muestras"], F["tam"], _codigo(*CODIGO_RENDER), blender.APLASTAR, CYCLES, PUNTA,
-                           "tapas", "sigma", {k: v for k, v in info.items() if k != "base"}, "T22b", GPU_VIDEO)
+    info["base"] = _base(mo.formato, mallas, info)
     return info
+
+
+def _base(formato: str, mallas, info: dict) -> str:
+    """La base de la huella de los cuadros de una escena. Con la malla chica de la previa (TRENZA) lleva también la malla,
+    y con los tres ajustes (TRES_AJUSTES, que van en `info`), el código que los pone; sin ellos, la de antes."""
+    from . import blender
+    from .video import CODIGO_RENDER, CYCLES, FORMATOS, GPU_VIDEO, PUNTA, _codigo, _huella
+    F = FORMATOS[formato]
+    extra = [("trenza", list(TRENZA[formato]))] if formato in TRENZA else []
+    if _con_ajustes(info):
+        extra.append(_codigo(GUION_AJUSTES))
+    return _huella(mallas, F["muestras"], F["tam"], _codigo(*CODIGO_RENDER), blender.APLASTAR, CYCLES, PUNTA,
+                   "tapas", "sigma", {k: v for k, v in info.items() if k != "base"}, "T22b", GPU_VIDEO, *extra)
+
+
+def _con_ajustes(info: dict) -> bool:
+    """Si los cuadros de una escena llevan los dos de TRES_AJUSTES que solo pone GUION_AJUSTES."""
+    return bool({"sin_trazado", "sin_temblor"} & info.get("ajustes", {}).keys())
+
+
+def guion(info: dict) -> Path:
+    """El guion de Blender que dibuja los cuadros de una escena: render/blender/video.py o, con los tres ajustes,
+    GUION_AJUSTES."""
+    from .video import RAIZ, RENDER_VIDEO
+    return RAIZ / GUION_AJUSTES if _con_ajustes(info) else RENDER_VIDEO
 
 
 def utileria(mo, escena: str | None = None) -> list:
@@ -272,16 +322,20 @@ class _Blender:
 class _Grupo:
     """Los Blender que dibujan los cuadros de un tramo del video, y los procesos que les preparan las mallas."""
 
-    def __init__(self, aviso, nombre: str, total: int):
+    def __init__(self, aviso, nombre: str, total: int, tipo: str = "estudio"):
         self.aviso, self.nombre, self.total = aviso, nombre, total
         self.errores, self.abiertos, self.listos, self.t0 = [], [], 0, time.time()
         self.candado = threading.Lock()
+        AV.marcar(aviso, "seccion", nombre=nombre, tipo=tipo, total=total)
 
     def contar(self) -> None:
         from .video import AVISO_CADA
         with self.candado:
             self.listos += 1
             n, seg = self.listos, (time.time() - self.t0) / self.listos
+        # Con el avance de la cola (nudos/avance.py), el bloque que se reescribe; con otro aviso, una línea cada tanto.
+        if AV.marcar(self.aviso, "cuadro"):
+            return
         if n % AVISO_CADA == 0 or n == self.total:
             falta = seg * (self.total - n)
             self.aviso(f"  {self.nombre}: {n}/{self.total} cuadros ({100 * n / self.total:.0f} %), {seg:.1f} s cada uno, "
@@ -342,6 +396,7 @@ class _Grupo:
                 raise VideoError(f"{self.nombre}: no se pudo preparar o guardar un cuadro: {self.errores[0]}") from self.errores[0]
             caidos = [(b, p) for (b, _), p in zip(pares, partes) if not b.termino]
             if not caidos:
+                AV.marcar(self.aviso, "seccion_lista")
                 return
             b = caidos[0][0]
             falta = [x for c, p in caidos for x in p[c.listos:]]
@@ -376,9 +431,10 @@ def cuantos_blender(practica: bool, tam, n: int) -> int:
         if not pedido.isdigit() or int(pedido) < 1:
             raise ArmadoError(f"NUDOS_BLENDERS tiene que ser un número entero, no «{pedido}».")
         return int(pedido)
-    if practica or n < MINIMO_DOS or tam[0] * tam[1] > CUADRO_CHICO:
+    if practica or n < MINIMO_DOS:
         return 1
-    return 2 if _memoria_libre() >= 2 * MEMORIA else 1
+    pide = MEMORIA if tam[0] * tam[1] <= CUADRO_CHICO else MEMORIA_GRANDE
+    return 2 if _memoria_libre() >= 2 * pide else 1
 
 
 def _lote(info: dict, tam, fps: int, muestras, trabajos: list, ruta: Path, escena: Path) -> Path:
@@ -394,16 +450,16 @@ def _lote(info: dict, tam, fps: int, muestras, trabajos: list, ruta: Path, escen
 
 
 def blender(pendientes: list, info: dict, tam, fps: int, muestras, h: float, dos: bool, mallas, aviso=print,
-            nombre: str = "", cuantos: int = 1) -> None:
+            nombre: str = "", cuantos: int = 1, trenza: tuple[int, int] | None = None) -> None:
     """Dibuja con `cuantos` Blender a la vez los `pendientes`: (ruta, cuadro, lista, j, foco), con la
     velocidad de cada nodo sacada de la lista de su plano. Mientras dibujan, varios procesos
-    preparan las mallas, a lo más ADELANTE cuadros por delante de cada uno, como `video.dibujar`."""
+    preparan las mallas, a lo más ADELANTE cuadros por delante de cada uno, como `video.dibujar`. `trenza`: la malla de
+    la cuerda (`TRENZA`; None, la de siempre)."""
     from concurrent.futures import ProcessPoolExecutor
 
     from . import blender as B
     from .prueba_atar import _tramos
-    from .video import (ADELANTE, GPU_VIDEO, RENDER_VIDEO, _datos_camara, _iniciar_mallas, _preparar_malla, _procesos,
-                        velocidad_vista, visto)
+    from .video import ADELANTE, GPU_VIDEO, _datos_camara, _iniciar_mallas, _preparar_malla, _procesos, velocidad_vista, visto
     if not pendientes:
         return
     with tempfile.TemporaryDirectory(prefix="nudos-armado-") as tmp:
@@ -432,9 +488,9 @@ def blender(pendientes: list, info: dict, tam, fps: int, muestras, h: float, dos
                         vel = velocidad_vista(lista, j, fps, h) if lista is not None else np.zeros_like(X)
                         f = pool.submit(_preparar_malla, np.asarray(X, np.float32), _tramos(len(X), h, c.resaltado, dos),
                                         trabajos[k]["cuerdas"][0]["malla"], h, vel, info["estilo"],
-                                        None if c.visible is None else s, c.cuerpos)
+                                        None if c.visible is None else s, c.cuerpos, *(() if trenza is None else (trenza,)))
                         f.add_done_callback(grupo.al_terminar())
-                return _Blender(RENDER_VIDEO, lote, [p[0] for p in parte], soltar, GPU_VIDEO), dar
+                return _Blender(guion(info), lote, [p[0] for p in parte], soltar, GPU_VIDEO), dar
             _Grupo(aviso, nombre, len(pendientes)).dibujar(pendientes, abrir, cuantos)
 
 
@@ -557,7 +613,7 @@ def _dibujar_practica(modelo, mo, rr, falta, aviso=print) -> None:
                     f.add_done_callback(grupo.al_terminar(
                         lambda hechos, t=t, i=i: _dar_tanda(t, hechos, carpeta / f"{i:05d}.json")))
             return _Blender(U.RENDER_UTILERIA, lote, [r for r, _ in parte], soltar, GPU_PRACTICA), dar
-        _Grupo(aviso, f"{slug}, {mo.formato}, En la práctica", len(pend)).dibujar(
+        _Grupo(aviso, f"{slug}, {mo.formato}, En la práctica", len(pend), "practica").dibujar(
             pend, abrir, cuantos_blender(True, F["tam"], len(pend)))
     shutil.rmtree(trabajo, ignore_errors=True)
 
@@ -721,7 +777,9 @@ def _carpetas(slug: str, formato: str) -> tuple[Path, Path, Path]:
 
 def armar(modelo, mo, salida: Path, mallas, aviso=print) -> dict:
     """Arma el video del montaje `mo` en `salida` (sin audio): tarjetas, renders, tramos y el
-    video. Da un informe con los tiempos."""
+    video. Da un informe con los tiempos. Si `salida` ya está con lo mismo que entra (la «entrada» de su sello), no
+    dibuja nada. Con un sello de antes, sin «entrada», dibuja las tarjetas y comprueba la imagen: si es la del sello, le
+    agrega lo que entra sin abrir Blender."""
     from . import color
     from . import tarjetas as T
     from .video import FORMATOS, _codificar, _huella, _procesos, COLOR
@@ -730,15 +788,39 @@ def armar(modelo, mo, salida: Path, mallas, aviso=print) -> dict:
     tam, fps = F["tam"], F["fps"]
     css_f = "vertical" if F["css"][0] < F["css"][1] else "horizontal"
     carpeta, c_tarjetas, c_tramos = _carpetas(slug, mo.formato)
-    for c in (carpeta, c_tarjetas, c_tramos):
-        c.mkdir(parents=True, exist_ok=True)
     informe = {"cuadros": len(mo.cuadros), "segundos": round(mo.duracion, 2)}
     t0 = time.time()
-    # 1. Las tarjetas. Si todavía no están, Edge las dibuja mientras Blender dibuja los cuadros; pero si ya hay tramos,
-    # antes: sin ellas no se sabe cuáles sirven, y en 4K los cuadros de un tramo hecho ya se borraron.
     h_tarj = T.huella_video(mo.tarjetas, css_f, tam, fps, len(mo.cuadros))
+    # 0. Las rutas y los tramos, y si el video ya está con lo mismo que entra (la «entrada» de su sello): lo que decide el
+    # sello de la imagen (`sello`), con la huella de las tarjetas en lugar de dónde va cada una, que se sabe al dibujarlas
+    # (la misma huella, el mismo lugar, como en `tarjetas.guardadas`). En 4K y en el reel la carpeta de las tarjetas se
+    # borra al terminar, y sin esto Edge y Blender volvían a dibujar todo para llegar a «ya está armado» (el as de guía
+    # en 4K, unas 5 h, el 3 dic).
+    rr, quietos, escenas = rutas(modelo, mo, mallas, carpeta)
+    radio = DESENFOQUE_VIDRIO * tam[0] / F["css"][0]
+    n = len(mo.cuadros)
+    largo = max(1, int(round(TRAMO * fps)))
+    tramos = [(a, min(n, a + largo)) for a in range(0, n, largo)]
+    informe["tramos"] = len(tramos)
+    ruta_sello = salida.with_suffix(".imagen.json")
+    hecho = _leer(ruta_sello)
+    entrada = _huella([r.name for r in rr], [round(c.zoom, 6) for c in mo.cuadros], largo, ARMADO, color.huella(), radio,
+                      SATURA_VIDRIO, list(tam), fps, h_tarj, _codificar(mo.formato), COLOR)
+    if salida.exists() and hecho.get("entrada") == entrada:
+        AV.marcar(aviso, "dibujo", cuadros={}, tramos=len(tramos), hechos=len(tramos))
+        aviso(f"  {salida.name}: ya está armado con lo mismo que entra; no se dibuja nada")
+        if mo.formato not in GUARDA:
+            shutil.rmtree(carpeta, ignore_errors=True)     # lo que dejó una corrida cortada, como al terminar
+        informe.update(imagen=hecho.get("imagen"), minutos=round((time.time() - t0) / 60, 1))
+        return informe
+    for c in (carpeta, c_tarjetas, c_tramos):
+        c.mkdir(parents=True, exist_ok=True)
+    # 1. Las tarjetas. Si todavía no están, Edge las dibuja mientras Blender dibuja los cuadros; pero si ya hay tramos,
+    # antes: sin ellas no se sabe cuáles sirven, y en 4K los cuadros de un tramo hecho ya se borraron. Con un sello de
+    # antes, sin lo que entra (los de los pilotos, 2 y 3 dic), también antes: con ellas se comprueba su imagen sin Blender.
+    viejo = salida.exists() and "imagen" in hecho and "entrada" not in hecho
     tarj = T.guardadas(h_tarj, c_tarjetas) or {}
-    a_la_vez = not tarj and (mo.formato in GUARDA or not any(c_tramos.glob("t*.mkv")))
+    a_la_vez = not tarj and not viejo and (mo.formato in GUARDA or not any(c_tramos.glob("t*.mkv")))
 
     def poner_tarjetas():
         tt = time.time()
@@ -748,13 +830,8 @@ def armar(modelo, mo, salida: Path, mallas, aviso=print) -> dict:
 
     if not a_la_vez:
         poner_tarjetas()
-    # 2. Las rutas y los tramos.
-    rr, quietos, escenas = rutas(modelo, mo, mallas, carpeta)
-    radio = DESENFOQUE_VIDRIO * tam[0] / F["css"][0]
-    n = len(mo.cuadros)
-    largo = max(1, int(round(TRAMO * fps)))
-    tramos = [(a, min(n, a + largo)) for a in range(0, n, largo)]
 
+    # 2. Los tramos.
     def args_de(i):
         c = mo.cuadros[i]
         e = tarj.get(i)
@@ -776,10 +853,21 @@ def armar(modelo, mo, salida: Path, mallas, aviso=print) -> dict:
         archivos.extend(c_tramos / f"t{k:04d}-{h}.mkv" for k, h in enumerate(huellas))
         informe["tramos_hechos"] = sum(r.exists() for r in archivos)
 
+    def sello():
+        return _huella(huellas, _codificar(mo.formato), COLOR)
+
     if not a_la_vez:
         nombrar_tramos()
+    if viejo and hecho["imagen"] == sello():
+        # No es a ciegas: es la comprobación de `codificar`, hecha antes de Blender y no después (Gabriel, 3 dic).
+        AV.marcar(aviso, "dibujo", cuadros={}, tramos=len(tramos), hechos=len(tramos))
+        aviso(f"  {salida.name}: ya está armado, con la imagen de su sello; se le agrega lo que entra, sin abrir Blender")
+        ruta_sello.write_text(json.dumps({**hecho, "entrada": entrada}), encoding="utf-8")
+        if mo.formato not in GUARDA:
+            shutil.rmtree(carpeta, ignore_errors=True)
+        informe.update(imagen=hecho["imagen"], minutos=round((time.time() - t0) / 60, 1))
+        return informe
     faltan = [k for k in range(len(tramos)) if a_la_vez or not archivos[k].exists()]
-    informe["tramos"] = len(tramos)
     usados_por: dict = {}
     for k in faltan:
         a, b = tramos[k]
@@ -787,20 +875,20 @@ def armar(modelo, mo, salida: Path, mallas, aviso=print) -> dict:
             usados_por.setdefault(rr[i], set()).add(k)
     # 3. Lo que falta dibujar: solo lo de los tramos que faltan.
     falta_render = {r for r in usados_por if not (r.exists() and r.stat().st_size > 0)}
+    de_practica = {rr[i] for p in mo.planos if p.tipo == "practica" for i in range(p.desde, p.hasta)} & falta_render
+    AV.marcar(aviso, "dibujo", cuadros={"estudio": len(falta_render) - len(de_practica), "practica": len(de_practica)},
+              tramos=len(tramos), hechos=len(tramos) - len(faltan))
     aviso(f"  {slug}, {mo.formato}: {n} cuadros en {len(tramos)} tramos, faltan {len(faltan)} tramos y "
           f"{len(falta_render)} cuadros por dibujar")
     # 4. El hilo que arma los tramos en cuanto tienen sus cuadros, y 5, el que codifica el video con los que ya están.
     estado = {"error": None, "hecho": 0}
     tmp = salida.with_suffix(".tmp.mp4")
-    ruta_sello = salida.with_suffix(".imagen.json")
-
-    def sello():
-        return _huella(huellas, _codificar(mo.formato), COLOR)
 
     def codificar():
         try:
-            if salida.exists() and _leer(ruta_sello).get("imagen") == sello():
+            if salida.exists() and hecho.get("imagen") == sello():
                 aviso(f"  {salida.name}: ya está armado")
+                estado["ya"] = True
                 return
             salida.parent.mkdir(parents=True, exist_ok=True)
             if _codificar_video(archivos, mo.formato, tam, fps, tmp, lambda: estado["error"] is not None):
@@ -828,6 +916,7 @@ def armar(modelo, mo, salida: Path, mallas, aviso=print) -> dict:
                 if not archivos[k].exists():
                     _codificar_tramo([args_de(i) for i in range(a, b)], tam, fps, archivos[k], max(1, _procesos() // 2))
                 estado["hecho"] += 1
+                AV.marcar(aviso, "tramo", k=k)
                 # Los cuadros que ya no usa ningún tramo que falte, fuera (en 4K pesan 33 MB cada uno).
                 if mo.formato not in GUARDA:
                     for r in necesarios:
@@ -856,9 +945,11 @@ def armar(modelo, mo, salida: Path, mallas, aviso=print) -> dict:
     informe["render_s"] = round(time.time() - t1, 1)
     if estado.get("codificado"):
         tmp.replace(salida)
-        ruta_sello.write_text(json.dumps({"imagen": sello(), "cuadros": n,
-                                          "fecha": datetime.datetime.now().isoformat(timespec="seconds")}),
-                              encoding="utf-8")
+        hecho = {"imagen": sello(), "cuadros": n, "fecha": datetime.datetime.now().isoformat(timespec="seconds")}
+    if estado.get("codificado") or estado.get("ya"):
+        # Con lo que entra, la próxima vez se sabe sin dibujar. Uno sellado antes de que el sello lo trajera lo recibe
+        # aquí, con su imagen ya comprobada, y con su fecha.
+        ruta_sello.write_text(json.dumps({**hecho, "entrada": entrada}), encoding="utf-8")
     informe["imagen"] = sello()
     if mo.formato not in GUARDA:
         shutil.rmtree(carpeta, ignore_errors=True)
@@ -890,7 +981,7 @@ def _dibujar_lo_que_falta(modelo, mo, mallas, rr, quietos, escenas, falta, aviso
         pend = [(q["ruta"], Cuadro(q["quieto"].X, 0, "pausa", q["quieto"].resaltado, camara=q["quieto"].camara,
                                    visible=q["quieto"].visible), None, 0, q["foco"]) for q in lista]
         blender(pend, escenas[escena], tam, F["fps"], F["muestras"], mo.h, dos, mallas, aviso,
-                f"{modelo.spec.slug}, {mo.formato}, cuadros quietos ({escena})")
+                f"{modelo.spec.slug}, {mo.formato}, cuadros quietos ({escena})", trenza=TRENZA.get(mo.formato))
     # Los que se mueven, por tramos seguidos de la misma escena, la misma utilería y la misma luz.
     from .aspecto import focos
     corridas: list = []
@@ -919,7 +1010,7 @@ def _dibujar_lo_que_falta(modelo, mo, mallas, rr, quietos, escenas, falta, aviso
         blender(pend, info, F["tam"], F["fps"], F["muestras"], mo.h, dos,
                 mallas_de(mallas, planos[0]), aviso,
                 f"{modelo.spec.slug}, {mo.formato}, {escena} ({', '.join(dict.fromkeys(p.capitulo for p in planos))})",
-                cuantos_blender(False, F["tam"], len(pend)))
+                cuantos_blender(False, F["tam"], len(pend)), trenza=TRENZA.get(mo.formato))
     if estado.get("error") is None:
         _dibujar_practica(modelo, mo, rr, falta, aviso)
 
@@ -1049,6 +1140,9 @@ def hacer(modelo, previa: bool = False, solo: str | None = None, aviso=print, es
     os.environ["NUDOS_MOTOR"] = "1"
     if modelo.fallas:
         raise VideoError(f"{slug}: el nudo tiene fallas con el motor:\n  " + "\n  ".join(modelo.fallas))
+    formatos = [("previa", False), ("previa-vertical", True)] if previa else [
+        (f, f == "vertical") for f in ("horizontal", "vertical") if solo in (None, f)]
+    AV.marcar(aviso, "formatos", lista=[f for f, _ in formatos])
     t0 = time.time()
     tramos, _ = atar(modelo)
     fallas = [f for t in tramos for f in t.fallas]
@@ -1067,13 +1161,12 @@ def hacer(modelo, previa: bool = False, solo: str | None = None, aviso=print, es
         voces_video, voces_reel = MO.voces_estimadas(partes), MO.voces_estimadas(reel)
     else:
         voces_video, voces_reel = MO.voces(partes, aviso), MO.voces(reel, aviso)
-    formatos = [("previa", False), ("previa-vertical", True)] if previa else [
-        (f, f == "vertical") for f in ("horizontal", "vertical") if solo in (None, f)]
     dest = carpeta_videos(slug)
     dest.mkdir(parents=True, exist_ok=True)
     mallas = mallas_anfitrion(modelo)
     for formato, vertical in formatos:
         t1 = time.time()
+        AV.marcar(aviso, "formato", formato=formato)
         mo = (MO.montar_reel(modelo, tramos, formato, voces_reel, errores=err, practica=pr) if vertical
               else MO.montar(modelo, tramos, formato, voces_video, partes, errores=err, practica=pr))
         salida = dest / NOMBRES[formato].format(slug=slug)
@@ -1103,6 +1196,7 @@ def hacer(modelo, previa: bool = False, solo: str | None = None, aviso=print, es
             al_repositorio(slug, v, mb)
         informe[formato] = inf
         aviso(f"  {salida}: {inf['segundos']} s, {inf['mb']} MB, en {inf['minutos']} min")
+        AV.marcar(aviso, "formato_listo")
     return informe
 
 

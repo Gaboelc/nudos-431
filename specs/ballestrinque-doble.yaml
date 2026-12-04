@@ -255,9 +255,9 @@ terminado:
     y: [-6.0, 6.0]
 
 # Estado de producción (ver «Estado» en docs/formato-spec.md).
-estado: cuerda-ok
+estado: publicado
 
-# Los filtros humanos. El filtro 2 está en pausa desde el 9 de noviembre de 2026.
+# El filtro 1: Gabriel ata cada paso con cuerda real, con la ficha impresa.
 filtros:
   - filtro: 1
     fecha: 2026-11-16

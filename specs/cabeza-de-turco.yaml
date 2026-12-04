@@ -1,5 +1,5 @@
 # Cabeza de turco de 3 cabos y 4 senos, atada plana sobre la mesa (método plano de T8, aprobado
-# por Gabriel el 23 nov de 2026). Borrador de la skill nudo-nuevo, pasos 1 a 5. Trazado propio:
+# por Gabriel el 23 nov de 2026), con un último paso que la enrolla en un anillo. Trazado propio:
 # los dibujos de la fuente solo se usaron para leer los cruces.
 #
 # La forma de los pasos 3 a 5 sale de la sombra de la cabeza de turco 3 × 4: la curva
@@ -13,9 +13,9 @@
 # en el dibujo. Para que ninguno se mueva más de 2,5 diámetros entre pasos, en los pasos 1 y 2
 # van juntos, cerca del seno de adentro; en el paso 3 se separan hasta su lugar.
 #
-# Falta el paso 6, «Dale forma de anillo»: enrolla el nudo plano del paso 5 en un anillo parado
-# sobre la mesa, con los mismos 32 cruces. Necesita código nuevo, que todavía no existe (la
-# tarea siguiente de T8 en tasks/plan.md), y por eso no está en este borrador.
+# El paso 6 no tiene trazado: es el paso 5 enrollado en un anillo parado sobre la mesa, con los
+# mismos 32 cruces (nudos/anillo.py). El centro sube, así que los senos de adentro quedan arriba y
+# lo que iba encima, por fuera (Gabriel, 30 nov de 2026).
 slug: cabeza-de-turco
 nombre: Cabeza de turco
 familia: Decorativos
@@ -29,8 +29,8 @@ materiales: >-
   Un cordón de 3 a 4 mm de grosor y alrededor de 1 m de largo.
 verificacion:
   - Todo el nudo va doble, con las dos cuerdas juntas y sin cruzarse entre ellas.
-  - Si recorres cualquier cuerda, pasa una vez por encima y la siguiente por debajo, siempre alternando.
-  - Tiene cuatro senos por fuera y cuatro por dentro, parecidos entre sí.
+  - Si recorres cualquier cuerda, pasa por encima de un par y por debajo del siguiente, siempre alternando.
+  - Tiene cuatro senos en cada borde, parecidos entre sí.
 precauciones:
   - Si queda flojo, se corre solo. Ajústalo otra vez siguiendo la cuerda.
   - Si sellas las puntas con fuego, ten cuidado. El nylon derretido quema.
@@ -42,23 +42,22 @@ alternativas:
 # guion hablado que Gabriel aprobó el 27 nov de 2026 (ver el plan, T22a): directo, sin comparaciones,
 # sin diminutivos ni «así» y sin puntos suspensivos. Cada instrucción dice lo mismo que la ficha: los
 # «por encima» y «por debajo» no cambian. Lo que dice en cada paso y en cada error va en su «voz».
-# Cuando entre el paso del anillo (T8), lleva su «voz» y la apertura dice «seis pasos».
 video:
   apertura: >-
     La cabeza de turco es un anillo tejido con una sola cuerda, para sujetar la pañoleta:
     pasas las dos puntas por dentro y lo subes hasta donde quieras. También sirve de adorno.
-    Te la enseño en cinco pasos, y al final, cómo revisar que quedó bien.
+    Te la enseño en seis pasos, y al final, cómo revisar que quedó bien.
   materiales: >-
     Necesitas un cordón de tres a cuatro milímetros de grosor y de un metro de largo, más o
     menos.
   verificacion:
     - voz: Para revisarla, mira que todo el nudo vaya doble, con las dos cuerdas juntas y sin cruzarse.
       etiqueta: Todo va doble
-    - voz: Recorre cualquier cuerda. Pasa una vez por encima y la siguiente por debajo, siempre alternando.
+    - voz: Recorre cualquier cuerda. Pasa por encima de un par y por debajo del siguiente, siempre alternando.
       mira: teje
       etiqueta: Siempre alternando
-    - voz: Y cuenta los senos. Tiene cuatro por fuera y cuatro por dentro, parecidos entre sí.
-      etiqueta: Cuatro senos afuera y adentro
+    - voz: Y cuenta los senos. Tiene cuatro en cada borde, parecidos entre sí.
+      etiqueta: Cuatro senos en cada borde
   aplicacion:
     escena: anillo-de-panoleta
     titulo: El anillo de la pañoleta
@@ -72,7 +71,7 @@ video:
           El anillo mantiene juntas las dos puntas, a la altura donde lo dejas.
       - idea: por-que
         dice: >-
-          La cuerda va tejida, una vez por encima y la siguiente por debajo, y todo el nudo va
+          La cuerda va tejida, por encima de un par y por debajo del siguiente, y todo el nudo va
           doble. Cada pasada sujeta a la que cruza, y el anillo no se abre.
       - idea: uso
         dice: >-
@@ -88,15 +87,20 @@ video:
     Ya sabes hacer la cabeza de turco. Y si quieres una bola tejida en la punta de una
     cuerda, el que sigue es el puño de mono.
 
-# Gabriel aprobó el borrador de los pasos 1 a 5 el 23 nov de 2026.
-estado: cuerda-ok
+# Gabriel aprobó el borrador de los pasos 1 a 5 el 23 nov de 2026, y el anillo, el 30.
+estado: publicado
 
-# Los filtros humanos. El filtro 2 está en pausa desde el 9 de noviembre de 2026.
+# El filtro 1: Gabriel ata cada paso con cuerda real, con la ficha impresa.
 filtros:
   - filtro: 1
     fecha: 2026-11-23
     resultado: aprobado
     ficha: e1a2f47
+  # Con el paso 6, el anillo.
+  - filtro: 1
+    fecha: 2026-11-30
+    resultado: aprobado
+    ficha: 519c634
 
 encuadre:
   x: [-9.5, 7.0]
@@ -187,7 +191,7 @@ pasos:
       Lleva el chicote por detrás del firme y tráelo por delante. La gaza de la derecha queda
       bajo la de la izquierda.
     voz: >-
-      Paso 2 de 5. Lleva el chicote por detrás del firme, y tráelo por delante. La gaza de
+      Paso 2 de 6. Lleva el chicote por detrás del firme, y tráelo por delante. La gaza de
       la derecha queda por debajo de la de la izquierda.
     trazado: [firme, rodea-firme, pasada-1, rodea]
     secuencia: "4U 1O 3O 2O 1U 3U 2U 4O"
@@ -219,11 +223,22 @@ pasos:
     texto: >-
       Sigue hasta dar la vuelta entera. Todo el nudo queda doble, con las cuerdas juntas.
     voz: >-
-      Último paso. Sigue hasta dar la vuelta entera. Listo: todo el nudo queda doble, con las
-      cuerdas juntas.
+      Paso 5. Sigue hasta dar la vuelta entera. Todo el nudo queda doble, con las cuerdas
+      juntas.
     trazado: [firme, pasada-0, pasada-1, teje, vuelve, sigue-1, sigue-2, chicote]
     secuencia: "4U 24U 1O 16O 27U 6U 18O 3O 8U 32U 2O 22O 10U 1U 25O 5O 3U 12U 7O 30O 14U 2U 9O 4O 5U 17U 6O 11O 20U 7U 13O 8O 9U 23U 10O 15O 28U 11U 19O 12O 13U 31U 14O 21O 15U 16U 26O 17O 18U 19U 20O 29O 21U 22U 23O 24O 25U 26U 27O 28O 29U 30U 31O 32O"
     resaltar: {desde: "sigue-2[0]", hasta: fin}
+
+  - titulo: Dale forma de anillo
+    texto: >-
+      Mete los dedos por debajo, por el centro, y ábrelo hasta que el nudo se levante y forme
+      un anillo. Ajústalo de a poco, siguiendo la cuerda, corta los extremos y escóndelos por
+      dentro.
+    voz: >-
+      Último paso. Mete los dedos por debajo, por el centro, y ábrelo hasta que el nudo se
+      levante y forme un anillo. Ajústalo de a poco, siguiendo la cuerda. Al final, corta los
+      extremos y escóndelos por dentro. Listo: ya tienes el anillo.
+    anillo: {radio: 4}
 
 # El error más común (lo eligió Gabriel): rodear el firme al revés en el paso 2, primero por
 # delante y después por detrás. La gaza de la derecha queda encima de la de la izquierda y el
@@ -278,7 +293,6 @@ error:
         Se tira fuerte de un solo extremo: el anillo se deforma, apretado de un lado y flojo
         del otro.
 
+# El anillo ya sale con la cuerda junta: no se aprieta. Se encuadra entero.
 terminado:
-  encuadre:
-    x: [-8.0, 7.0]
-    y: [-8.0, 7.0]
+  apretar: false

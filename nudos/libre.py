@@ -120,9 +120,11 @@ class Resultado:
     medidas: dict[str, float]
     fallas: list[str] = field(default_factory=list)
     reparto: Reparto | None = None          # con varias cuerdas, de cuál es cada punto
-    # Sobre el tubo de la cabeza de turco, cuánto está girado el nudo en este paso, en grados
-    # (nudos/plantillas/cabeza_turco.py). Ahí los cruces van en el mapa del nudo, no en la mesa.
+    # Cuánto está girado el nudo en este paso, en grados, si su plantilla lo gira (hoy, ninguna).
     giro: float | None = None
+    # En el último paso de un nudo que termina en un anillo, su superficie (nudos/anillo.py). Ahí los
+    # cruces van en el plano del paso anterior, no en la mesa.
+    anillo: object | None = None
 
 
 def construir_paso(paso: Paso, anfitrion: Anfitrion | None = None,
@@ -130,6 +132,9 @@ def construir_paso(paso: Paso, anfitrion: Anfitrion | None = None,
     """`cuerdas` son las de la especificación, cuando el nudo tiene varias. Con un anfitrión
     que deja todo el nudo sobre la mesa (el destorcedor o la estaca), el paso se construye aquí y el
     anfitrión solo saca la cuerda de él al relajar."""
+    if paso.anillo is not None:
+        from .anillo import construir_paso as en_anillo
+        return en_anillo(paso)
     if anfitrion is not None and not anfitrion.en_la_mesa:
         from .anfitrion import construir_paso as sobre_anfitrion
         return sobre_anfitrion(paso, anfitrion)

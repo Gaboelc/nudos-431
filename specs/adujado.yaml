@@ -77,9 +77,9 @@ video:
 
 # Estado de producción (ver «Estado» en docs/formato-spec.md). Gabriel aprobó las imágenes y
 # el texto el 17 de noviembre de 2026, y el nudo pasó el filtro 1 ese mismo día.
-estado: cuerda-ok
+estado: publicado
 
-# Los filtros humanos. El filtro 2 está en pausa desde el 9 de noviembre de 2026.
+# El filtro 1: Gabriel ata cada paso con cuerda real, con la ficha impresa.
 filtros:
   - filtro: 1
     fecha: 2026-11-17

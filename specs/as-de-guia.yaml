@@ -105,17 +105,10 @@ video:
 # Estado de producción (ver «Estado» en docs/formato-spec.md).
 estado: publicado
 
-# Los dos filtros humanos (ver la definición de terminado del plan). Del probador del
-# filtro 2 se registran solo el rol y un código; la tabla de códigos vive fuera del repositorio.
+# El filtro 1: Gabriel ata cada paso con cuerda real, con la ficha impresa.
 filtros:
   - filtro: 1
     fecha: 2026-11-07
-    resultado: aprobado
-    ficha: e1dbffd
-  - filtro: 2
-    fecha: 2026-11-07
-    rol: joven de la Wak
-    codigo: P01
     resultado: aprobado
     ficha: e1dbffd
 

@@ -1,8 +1,11 @@
 """Cómo se dibuja el video (nudos/armado.py): las mallas de «En la práctica» que se preparan mientras Blender dibuja.
 Sin Blender: uno de mentira que lee su lote, espera sus mallas y escribe cuadros."""
+import datetime
 import importlib.util
+import io
 import json
 import os
+import re
 import shutil
 import sys
 import threading
@@ -15,7 +18,7 @@ from unittest.mock import MagicMock
 import numpy as np
 import pytest
 
-from nudos import RAIZ, armado as A, utileria as U, video as V
+from nudos import RAIZ, armado as A, avance as AV, utileria as U, video as V
 from nudos.aspecto import AJUSTES_MOTOR, MOTOR_VIDEO
 from nudos.blender import BlenderError
 from test_utileria import _repisa
@@ -27,12 +30,12 @@ def modulo(nombre: str, monkeypatch):
     for n in ("bpy", "mathutils"):
         monkeypatch.setitem(sys.modules, n, MagicMock())
     monkeypatch.setattr(sys, "path", [str(RAIZ / "render" / "blender"), *sys.path])
-    for n in ("aspecto", "escena", "seguidos"):
+    for n in ("aspecto", "escena", "seguidos", "video"):
         monkeypatch.delitem(sys.modules, n, raising=False)
     s = importlib.util.spec_from_file_location(f"{nombre}_de_prueba", RAIZ / "render" / "blender" / f"{nombre}.py")
     m = importlib.util.module_from_spec(s)
     s.loader.exec_module(m)
-    for n in ("aspecto", "escena", "seguidos"):
+    for n in ("aspecto", "escena", "seguidos", "video"):
         monkeypatch.delitem(sys.modules, n, raising=False)
     return m
 
@@ -438,20 +441,27 @@ def test_la_practica_tambien_va_con_dos(practica, blenders, monkeypatch, tmp_pat
 
 def test_cuantos_blender(monkeypatch):
     monkeypatch.delenv("NUDOS_BLENDERS", raising=False)
-    libre = {"mb": 11000}
+    libre = {"mb": 2 * max(A.MEMORIA, A.MEMORIA_GRANDE)}
     monkeypatch.setattr(A, "_memoria_libre", lambda: libre["mb"])
     k4, previa, reel = (V.FORMATOS[f]["tam"] for f in ("horizontal", "previa", "vertical"))
-    # Dos en la previa del estudio y la mesa. En «En la práctica», siempre uno, aunque la tarjeta esté libre.
-    assert [A.cuantos_blender(p, t, 500) for p in (True, False) for t in (k4, previa, reel)] == [1, 1, 1, 1, 2, 1]
+    # Dos en el estudio y la mesa, también en 4K (mejora 34, 3 dic). En «En la práctica», siempre uno, aunque la tarjeta
+    # esté libre.
+    assert [A.cuantos_blender(p, t, 500) for p in (True, False) for t in (k4, previa, reel)] == [1, 1, 1, 2, 2, 2]
     # Con pocos cuadros, uno.
     assert A.cuantos_blender(False, previa, A.MINIMO_DOS - 1) == 1 and A.cuantos_blender(False, previa, A.MINIMO_DOS) == 2
-    # Y si no cabe en la tarjeta, también.
+    assert A.cuantos_blender(False, k4, A.MINIMO_DOS - 1) == 1 and A.cuantos_blender(False, k4, A.MINIMO_DOS) == 2
+    # Y si no caben en la tarjeta, también: cada uno pide lo suyo, según el tamaño del cuadro.
+    for tam, pide in ((previa, A.MEMORIA), (k4, A.MEMORIA_GRANDE), (reel, A.MEMORIA_GRANDE)):
+        libre["mb"] = 2 * pide
+        assert A.cuantos_blender(False, tam, 500) == 2
+        libre["mb"] -= 1
+        assert A.cuantos_blender(False, tam, 500) == 1
+    # El 4K pide más que la previa: con lo justo para dos de la previa, en 4K va uno.
+    assert A.MEMORIA_GRANDE > A.MEMORIA
     libre["mb"] = 2 * A.MEMORIA
-    assert A.cuantos_blender(False, previa, 500) == 2
-    libre["mb"] -= 1
-    assert A.cuantos_blender(False, previa, 500) == 1
+    assert A.cuantos_blender(False, previa, 500) == 2 and A.cuantos_blender(False, k4, 500) == 1
     monkeypatch.setenv("NUDOS_BLENDERS", "1")
-    libre["mb"] = 11000
+    libre["mb"] = 2 * max(A.MEMORIA, A.MEMORIA_GRANDE)
     assert A.cuantos_blender(False, previa, 500) == 1
     monkeypatch.setenv("NUDOS_BLENDERS", "3")
     assert A.cuantos_blender(False, k4, 5) == 3
@@ -476,7 +486,7 @@ def test_cada_escena_pide_los_suyos(monkeypatch):
     """`_dibujar_lo_que_falta`: los cuadros quietos, con uno; los que se mueven, con los que diga `cuantos_blender`."""
     pedidos, dados = [], []
     monkeypatch.setattr(A, "cuantos_blender", lambda *a: pedidos.append(a) or 2)
-    monkeypatch.setattr(A, "blender", lambda pend, info, tam, *a: dados.append((len(pend), tam, a[7:])))
+    monkeypatch.setattr(A, "blender", lambda pend, info, tam, *a, **k: dados.append((len(pend), tam, a[7:])))
     monkeypatch.setattr(A, "_dibujar_practica", lambda *a: None)
     monkeypatch.setattr("nudos.aspecto.focos", lambda lista, fps: [1.0] * len(lista))
     c = V.Cuadro(np.zeros((4, 3)), 1, "pausa", None, camara={})
@@ -517,6 +527,7 @@ def video(tmp_path, monkeypatch):
     monkeypatch.setenv("NUDOS_PROCESOS", "2")
     monkeypatch.setenv("NUDOS_COLOR", "no")
     rr = [tmp_path / "c" / f"r-{i // 2:03d}.tif" for i in range(n)]     # cada cuadro se usa dos veces
+    zoom = [1.0] * n
     monkeypatch.setattr(A, "_carpetas", lambda s, f: (tmp_path / "c", tmp_path / "c" / "t", tmp_path / "c" / "v"))
     monkeypatch.setattr(A, "rutas", lambda *a: (rr, {}, {}))
     monkeypatch.setattr("nudos.tarjetas.huella_video", lambda *a: "h")
@@ -541,10 +552,11 @@ def video(tmp_path, monkeypatch):
     monkeypatch.setattr(A, "_dibujar_lo_que_falta", dibujar)
     modelo = SimpleNamespace(spec=SimpleNamespace(slug="x"))
 
-    def armar(formato="previa"):
-        mo = SimpleNamespace(formato=formato, cuadros=[SimpleNamespace(zoom=1.0, quieto=None)] * n, duracion=n / 30, tarjetas=[])
-        return A.armar(modelo, mo, tmp_path / "sale" / "x.mp4", [], aviso=lambda *_: None)
-    return SimpleNamespace(armar=armar, pasa=pasa, rr=rr, n=n, base=tmp_path, dibujar=dibujar)
+    def armar(formato="previa", aviso=lambda *_: None, planos=()):
+        mo = SimpleNamespace(formato=formato, cuadros=[SimpleNamespace(zoom=z, quieto=None) for z in zoom], duracion=n / 30,
+                             tarjetas=[], planos=list(planos))
+        return A.armar(modelo, mo, tmp_path / "sale" / "x.mp4", [], aviso=aviso)
+    return SimpleNamespace(armar=armar, pasa=pasa, rr=rr, n=n, base=tmp_path, dibujar=dibujar, zoom=zoom)
 
 
 @con_ffmpeg
@@ -563,10 +575,10 @@ def test_el_video_es_el_mismo_que_uniendo_los_tramos(video, tmp_path):
         pide = lambda f: subprocess.run(["ffprobe", "-v", "error", "-show_entries", f"stream={campo}", str(f)],   # noqa: E731
                                         capture_output=True, text=True).stdout
         assert pide(x) == pide(tmp_path / "antes.mp4"), campo
-    # Ya armado: no se vuelve a codificar ni a dibujar nada.
+    # Ya armado: no se vuelve a codificar ni a dibujar nada, y no se abre Edge.
     antes = x.stat().st_mtime_ns
     inf = video.armar()
-    assert x.stat().st_mtime_ns == antes and inf["tramos_hechos"] == inf["tramos"] == 4 and video.pasa.count("tarjetas") == 2
+    assert x.stat().st_mtime_ns == antes and inf["tramos"] == 4 and video.pasa.count("tarjetas") == video.pasa.count("dibuja") == 1
 
 
 @con_ffmpeg
@@ -665,8 +677,111 @@ def test_sin_el_indice_de_las_tarjetas_no_se_rehace_un_tramo_hecho(video, monkey
     video.armar()
     tramos = {r: r.stat().st_mtime_ns for r in (video.base / "c" / "v").glob("t*.mkv")}
     (video.base / "c" / "t" / "indice.json").unlink()
+    (video.base / "sale" / "x.mp4").unlink()       # con el video hecho, ni se miran los tramos
     inf = video.armar()
     assert inf["tramos_hechos"] == 4 and {r: r.stat().st_mtime_ns for r in (video.base / "c" / "v").glob("t*.mkv")} == tramos
+
+
+@con_ffmpeg
+@pytest.mark.parametrize("formato", ["horizontal", "previa"])
+def test_un_video_al_dia_no_se_vuelve_a_dibujar(video, formato):
+    """En 4K y en el reel, las tarjetas se borran al terminar, y para llegar a «ya está armado» se volvía a dibujar todo (el
+    as de guía en 4K, unas 5 h, el 3 dic). Lo que entra va en el sello, y se mira antes de dibujar."""
+    video.armar(formato)
+    x = video.base / "sale" / "x.mp4"
+    sello, antes = x.with_suffix(".imagen.json").read_text(encoding="utf-8"), x.stat().st_mtime_ns
+    if formato == "horizontal":      # lo que dejó una corrida cortada
+        (video.base / "c" / "v").mkdir(parents=True)
+        (video.base / "c" / "v" / "t0000-otro.mkv").write_bytes(b"x")
+    video.pasa.clear()
+    inf = video.armar(formato)
+    assert video.pasa == [], "se abrió Edge o Blender"
+    assert x.stat().st_mtime_ns == antes and x.with_suffix(".imagen.json").read_text(encoding="utf-8") == sello
+    assert inf["imagen"] == json.loads(sello)["imagen"] and inf["tramos"] == 4
+    # En 4K, la carpeta se borra como al terminar; en la previa, sus cuadros se guardan.
+    assert (video.base / "c").exists() == (formato == "previa")
+
+
+# Cada cosa que entra en el sello, cambiada sola: el video se vuelve a dibujar.
+CAMBIOS = {
+    "un cuadro": lambda v, mp: v.rr.__setitem__(5, v.rr[5].with_name("r-otro.tif")),
+    "un zoom": lambda v, mp: v.zoom.__setitem__(7, 1.5),
+    "las tarjetas": lambda v, mp: mp.setattr("nudos.tarjetas.huella_video", lambda *a: "otra"),
+    "ARMADO": lambda v, mp: mp.setattr(A, "ARMADO", "otro"),
+    "el color": lambda v, mp: mp.setattr("nudos.color.huella", lambda: "otro color"),
+    # Con el CSS a la mitad, el vidrio no cambia.
+    "el tamaño": lambda v, mp: mp.setitem(V.FORMATOS, "horizontal",
+                                          {**V.FORMATOS["horizontal"], "tam": (32, 18), "css": (960, 540)}),
+    # Con TRAMO a la mitad, los tramos no cambian.
+    "los fps": lambda v, mp: (mp.setitem(V.FORMATOS, "horizontal", {**V.FORMATOS["horizontal"], "fps": 60}),
+                              mp.setattr(A, "TRAMO", 10 / 60)),
+    "los tramos": lambda v, mp: mp.setattr(A, "TRAMO", 20 / 30),
+    "el vidrio": lambda v, mp: mp.setattr(A, "DESENFOQUE_VIDRIO", 11.0),
+    "la saturación": lambda v, mp: mp.setattr(A, "SATURA_VIDRIO", 2.0),
+    "x264": lambda v, mp: mp.setattr(V, "_codificar", lambda f: ["-c:v", "libx264", "-preset", "fast", "-crf", "20"]),
+    "sin el video": lambda v, mp: (v.base / "sale" / "x.mp4").unlink(),
+}
+
+
+@con_ffmpeg
+@pytest.mark.parametrize("cambio", list(CAMBIOS))
+def test_si_cambia_lo_que_entra_se_vuelve_a_dibujar(video, monkeypatch, cambio):
+    video.armar("horizontal")
+    video.pasa.clear()
+    CAMBIOS[cambio](video, monkeypatch)
+    video.armar("horizontal")
+    assert "tarjetas" in video.pasa and "dibuja" in video.pasa, f"{cambio}: no se volvió a dibujar"
+    assert V.cuadros_del_video(video.base / "sale" / "x.mp4") == video.n
+
+
+@con_ffmpeg
+@pytest.mark.parametrize("igual", [True, False], ids=["la misma imagen", "otra imagen"])
+def test_un_sello_de_antes_se_comprueba_solo_con_las_tarjetas(video, igual):
+    """Como los de los pilotos (2 y 3 dic), sin lo que entra: no se dan por buenos a ciegas. Edge dibuja las tarjetas y con
+    ellas se calcula el sello de la imagen, antes de Blender. Si es el guardado, el sello recibe lo que entra, con su fecha,
+    y no se abre Blender (Gabriel, 3 dic: «Sí, que lo haga»); si no, se dibuja como hoy, con las tarjetas antes."""
+    video.armar("horizontal")
+    x, s = video.base / "sale" / "x.mp4", video.base / "sale" / "x.imagen.json"
+    viejo = {**{k: v for k, v in json.loads(s.read_text(encoding="utf-8")).items() if k != "entrada"},
+             "fecha": "2026-12-02T20:47:50"}
+    if not igual:
+        viejo["imagen"] = "0123456789abcdef"
+    s.write_text(json.dumps(viejo), encoding="utf-8")
+    antes = x.stat().st_mtime_ns
+    video.pasa.clear()
+    video.armar("horizontal")
+    nuevo = json.loads(s.read_text(encoding="utf-8"))
+    if igual:
+        assert video.pasa == ["tarjetas"], "no se comprobó con las tarjetas, o se abrió Blender"
+        assert x.stat().st_mtime_ns == antes and {k: v for k, v in nuevo.items() if k != "entrada"} == viejo
+    else:
+        assert video.pasa[:2] == ["tarjetas", "dibuja"], "se dio por bueno sin la misma imagen"
+        assert x.stat().st_mtime_ns != antes and nuevo["imagen"] != viejo["imagen"] and nuevo["fecha"] != viejo["fecha"]
+    assert nuevo["entrada"] and not (video.base / "c").exists()
+    # La vez siguiente, ni Edge.
+    video.pasa.clear()
+    video.armar("horizontal")
+    assert video.pasa == []
+
+
+@con_ffmpeg
+def test_con_otra_entrada_y_la_misma_imagen_se_sella_sin_codificar(video):
+    """Si cambia cómo se calcula lo que entra y no la imagen: se dibuja como hoy, pero el video no se codifica otra vez, y
+    el sello recibe la entrada de ahora, con su fecha. Si no, se dibujaría en cada corrida."""
+    video.armar("horizontal")
+    x, s = video.base / "sale" / "x.mp4", video.base / "sale" / "x.imagen.json"
+    otro = {**json.loads(s.read_text(encoding="utf-8")), "entrada": "de otro código", "fecha": "2026-12-02T20:47:50"}
+    s.write_text(json.dumps(otro), encoding="utf-8")
+    antes = x.stat().st_mtime_ns
+    video.pasa.clear()
+    video.armar("horizontal")
+    nuevo = json.loads(s.read_text(encoding="utf-8"))
+    assert "dibuja" in video.pasa and x.stat().st_mtime_ns == antes
+    assert nuevo["entrada"] != otro["entrada"], "el sello se quedó con la entrada de antes: se dibujaría en cada corrida"
+    assert {k: v for k, v in nuevo.items() if k != "entrada"} == {k: v for k, v in otro.items() if k != "entrada"}
+    video.pasa.clear()
+    video.armar("horizontal")
+    assert video.pasa == []
 
 
 def test_x264_va_con_pocos_hilos_en_lo_que_se_publica():
@@ -1183,6 +1298,15 @@ def test_el_video_se_abre_con_vulkan(estudio, practica, blenders, monkeypatch):
     assert "subprocess.Popen(orden_blender(RENDER_VIDEO, lote)" in Path(V.__file__).read_text(encoding="utf-8")
 
 
+def test_dos_blender_en_4k_caben_en_la_tarjeta_en_reposo():
+    """La mejora 34, medida el 3 dic en la RTX 4070 (12 282 MB, 943 en reposo): con dos Blender, la mesa del amarre en 4K
+    usó 10 397 MB más que en reposo, y el estudio, 9 531. En la medida de los tres ajustes (3 dic, 802 en reposo), el estudio
+    del amarre llegó a 10 802 con los ajustes de main, y lo más fue 10 954, en la mesa del as de guía con un ajuste cambiado.
+    MEMORIA_GRANDE (Gabriel: «Sí, a 5500», 3 dic) cubre todo eso, y con la tarjeta en reposo van dos."""
+    assert 2 * A.MEMORIA_GRANDE >= 10954 >= 10802 >= 10397 >= 9531
+    assert 2 * A.MEMORIA_GRANDE <= 12282 - 943
+
+
 def test_dos_blender_en_la_previa_solo_si_cabe_vulkan():
     """Con Vulkan, un Blender de la previa del as de guía ocupó 2 814 MB de la tarjeta (con OpenGL, 1 353), y la escena más
     pesada pedía con OpenGL 2 400: MEMORIA tiene que cubrir eso con Vulkan."""
@@ -1242,7 +1366,7 @@ def test_la_gpu_y_la_combinacion_cambian_la_clave_de_todos_los_cuadros_del_video
     cam = V.toma(X, 0.7, 0.0, 16 / 9)
     # La mesa al sol (campamento) pasa por el mismo código, pero pide su HDRI de recursos/: aquí, solo el estudio.
     mo = SimpleNamespace(formato="horizontal", cuadros=[V.Cuadro(X, 1, "pasar", None, camara=cam)])
-    modelo = SimpleNamespace(spec=SimpleNamespace(cuerdas=[]))
+    modelo = SimpleNamespace(spec=SimpleNamespace(slug="ocho", cuerdas=[]))
     antes = {e: A.info_escena(modelo, mo, e, [])["base"] for e in ("estudio",)}
     monkeypatch.setattr(VV, "GPU_VIDEO", "opengl")
     assert all(A.info_escena(modelo, mo, e, [])["base"] != antes[e] for e in antes)
@@ -1250,6 +1374,85 @@ def test_la_gpu_y_la_combinacion_cambian_la_clave_de_todos_los_cuadros_del_video
     assert {e: A.info_escena(modelo, mo, e, [])["base"] for e in antes} == antes
     # Y en los videos de los pasos solos (video.dibujar), lo mismo.
     assert Path(VV.__file__).read_text(encoding="utf-8").count("_aspecto_video(modelo, cuadros, mallas), GPU_VIDEO)") == 1
+
+
+# --------------------------------------------------------------------------
+# Los tres ajustes en los 33 (Gabriel: «Sí, los tres», 3 dic)
+# --------------------------------------------------------------------------
+def test_el_guion_de_los_tres_ajustes_los_pone_sobre_los_de_la_28(monkeypatch):
+    """Sin trazado y el enfoque sin temblor los pone render/blender/video_ajustes.py; las 24 muestras, el `aspecto.motor` de
+    siempre. Lo demás de la 28 queda igual, y sin los ajustes en el lote dibuja como video.py."""
+    aj = modulo("video_ajustes", monkeypatch)
+    assert aj.video.asp is aj.asp and aj.asp.motor is aj.motor      # video.main llama a este
+    motor, muestras = (MOTOR_VIDEO.split(":")[0], int(MOTOR_VIDEO.split(":")[1]))
+    for extra, quedan in (({}, (32, True, True)), ({"sin_trazado": True}, (32, False, True)),
+                          ({"sin_temblor": True}, (32, True, False)), (A.TRES_AJUSTES, (24, False, False))):
+        e = _escena_falsa()
+        assert aj.asp.motor(e, motor, {**AJUSTES_MOTOR[motor], "muestras": muestras, **extra}) == "GPU"
+        ee, o = e.eevee, e.eevee.ray_tracing_options
+        assert (ee.taa_render_samples, ee.use_raytracing, ee.use_bokeh_jittered) == quedan, extra
+        assert (o.resolution_scale, o.use_denoise, o.denoise_bilateral, ee.fast_gi_resolution, ee.shadow_ray_count,
+                ee.shadow_step_count, o.trace_max_roughness, ee.use_fast_gi) == ("2", True, False, "4", 1, 6, 0.6, True)
+
+
+def test_los_tres_ajustes_van_en_el_4k_y_el_reel_de_los_33_y_no_en_los_pilotos(monkeypatch):
+    """Los tres pilotos ya están hechos y no se rehacen: la base de sus cuadros es la de antes, y así su sello sigue valiendo.
+    La de los 33 en 4K y en el reel lleva los ajustes y el código de video_ajustes.py, que no está en CODIGO_RENDER: si
+    cambia, cambia solo la suya. Las previas, como antes."""
+    from nudos import blender as B
+    from nudos.aspecto import lote_video
+    from nudos.video import CODIGO_RENDER, CYCLES, FORMATOS, GPU_VIDEO, PUNTA, _codigo, _huella
+    assert A.GUION_AJUSTES not in CODIGO_RENDER and A.GUION_AJUSTES not in A.CODIGO_PRACTICA
+    x = np.linspace(0, 12, 61)
+    X = np.column_stack([x, 0 * x, 0 * x])
+    cam = V.toma(X, 0.7, 0.0, 16 / 9)
+
+    def info(slug, formato):
+        mo = SimpleNamespace(formato=formato, cuadros=[V.Cuadro(X, 1, "pasar", None, camara=cam)])
+        return A.info_escena(SimpleNamespace(spec=SimpleNamespace(slug=slug, cuerdas=[])), mo, "estudio", [])
+
+    def antes(formato, i):
+        # La de main antes de los tres ajustes: la de los cuadros del 4K y del reel de los pilotos.
+        F, extra = FORMATOS[formato], [("trenza", list(A.TRENZA[formato]))] if formato in A.TRENZA else []
+        return _huella([], F["muestras"], F["tam"], _codigo(*CODIGO_RENDER), B.APLASTAR, CYCLES, PUNTA, "tapas", "sigma",
+                       {k: v for k, v in i.items() if k != "base"}, "T22b", GPU_VIDEO, *extra)
+    bases = {}
+    for formato in FORMATOS:
+        for slug in ("ocho", *A.PILOTOS_HECHOS):
+            i = bases[slug, formato] = info(slug, formato)
+            con = formato in ("horizontal", "vertical") and slug == "ocho"
+            assert i["ajustes"] == {**lote_video("estudio")["ajustes"], **(A.TRES_AJUSTES if con else {})}, (slug, formato)
+            assert A.guion(i) == (RAIZ / A.GUION_AJUSTES if con else V.RENDER_VIDEO)
+            sin = {**i, "ajustes": lote_video("estudio")["ajustes"]}
+            assert (i["base"] == antes(formato, i)) == (not con) and (i["base"] == antes(formato, sin)) == (not con)
+    assert bases["ocho", "horizontal"]["ajustes"]["muestras"] == 24 and lote_video("estudio")["ajustes"]["muestras"] == 32
+    # Cualquiera de los dos que solo pone video_ajustes.py pide ese guion; las muestras solas, no.
+    for aj, con in (({"sin_trazado": True}, True), ({"sin_temblor": True}, True), ({"muestras": 24}, False), ({}, False)):
+        assert A.guion({"ajustes": aj}) == (RAIZ / A.GUION_AJUSTES if con else V.RENDER_VIDEO), aj
+    # El código de video_ajustes.py va solo en la base de los 33.
+    codigo = V._codigo
+    monkeypatch.setattr(V, "_codigo", lambda *r: b"otro" if r == (A.GUION_AJUSTES,) else codigo(*r))
+    for (slug, formato), i in bases.items():
+        assert (info(slug, formato)["base"] == i["base"]) == (slug != "ocho" or formato not in A.FORMATOS_AJUSTES)
+
+
+def test_los_33_se_dibujan_con_el_guion_de_los_tres_ajustes(estudio, blenders):
+    """El nombre no dice «blender»: con -k "not blender" (sin abrir Blender) también corre, con los Blender de mentira."""
+    hacer, _ = estudio
+    todos = blenders()
+    info = {"mesa": {}, "fondo": {}, "luz": {}, "motor": "BLENDER_EEVEE", "aspecto": {}, "estilo": "real",
+            "resaltado": "real-ambar"}
+    for ajustes in ({"muestras": 32, "rayos_sombra": 1}, {"muestras": 32, "rayos_sombra": 1, **A.TRES_AJUSTES}):
+        pend = hacer(2)
+        A.blender(pend, {**info, "ajustes": ajustes}, (64, 36), 60, None, 0.2, True, [], lambda *_: None, "prueba", 1)
+        assert all(p[0].exists() for p in pend)
+        for p in pend:
+            p[0].unlink()
+    piloto, otro = todos.abiertos
+    assert Path(piloto.orden[piloto.orden.index("--python") + 1]) == V.RENDER_VIDEO
+    assert Path(otro.orden[otro.orden.index("--python") + 1]) == RAIZ / A.GUION_AJUSTES
+    assert piloto.lote["ajustes"] == {"muestras": 32, "rayos_sombra": 1, "umbral": V.CYCLES["umbral_adaptativo"]}
+    assert otro.lote["ajustes"] == {**piloto.lote["ajustes"], **A.TRES_AJUSTES}
 
 
 def test_el_fondo_no_cuenta_la_camara_del_final_que_se_mueve(monkeypatch):
@@ -1330,3 +1533,344 @@ def test_el_audio_se_vuelve_a_pegar_aunque_la_imagen_ya_este_armada(tmp_path, mo
         A.hacer(modelo, previa=True, aviso=lambda *_: None)
     assert len(pistas) == len(pegados) == 4 and len(set(pegados)) == 2
 
+
+
+# --------------------------------------------------------------------------
+# E: el avance de la cola (nudos/avance.py)
+# --------------------------------------------------------------------------
+class Reloj:
+    """Un reloj de mentira: empieza el 3 dic de 2026 a las 6:00 y avanza cuando se le dice."""
+
+    def __init__(self):
+        self.t = datetime.datetime(2026, 12, 3, 6, 0).timestamp()
+
+    def __call__(self):
+        return self.t
+
+
+def pantalla(texto: str) -> list[str]:
+    """Lo que queda en una terminal después de escribirle `texto`: entiende subir n líneas (ESC [ n F) y borrar de ahí
+    hasta el final (ESC [ J). Lo demás se escribe tal cual."""
+    lineas, y = [""], 0
+    for trozo in re.split(r"(\x1b\[\d*F|\x1b\[J|\n)", texto):
+        if trozo == "\n":
+            y += 1
+            if y == len(lineas):
+                lineas.append("")
+        elif re.fullmatch(r"\x1b\[\d*F", trozo):
+            y = max(0, y - int(trozo[2:-1] or 1))
+        elif trozo == "\x1b[J":
+            del lineas[y + 1:]
+            lineas[y] = ""
+        else:
+            lineas[y] += trozo
+    return lineas[:-1] if lineas[-1] == "" else lineas
+
+
+@pytest.fixture
+def avance(tmp_path):
+    def hacer(slugs=("amarre-cuadrado", "eslinga-de-andamio"), terminal=True):
+        reloj, salida = Reloj(), io.StringIO()
+        return AV.Avance(list(slugs), tmp_path, salida=salida, terminal=terminal, reloj=reloj), reloj, salida
+    return hacer
+
+
+def empezar(av, formatos=("horizontal",), i=0):
+    av.marcar("nudo", i=i)
+    av.marcar("formatos", lista=list(formatos))
+    av.marcar("formato", formato=formatos[0])
+
+
+def cuadros(av, reloj, n, seg):
+    for _ in range(n):
+        reloj.t += seg
+        av.marcar("cuadro")
+
+
+def test_en_una_terminal_el_avance_se_reescribe_en_su_lugar_y_los_hechos_quedan_arriba(avance):
+    av, reloj, salida = avance()
+    empezar(av)
+    av("  amarre-cuadrado: atando el error con el motor")
+    av.marcar("dibujo", cuadros={"estudio": 100}, tramos=4, hechos=1)
+    av.marcar("seccion", nombre="amarre-cuadrado, horizontal, estudio (paso a paso)", tipo="estudio", total=100)
+    cuadros(av, reloj, 30, 20.0)
+    av.marcar("tramo", k=1)
+    cuadros(av, reloj, 30, 20.0)
+    assert pantalla(salida.getvalue()) == [
+        "  amarre-cuadrado: atando el error con el motor",
+        "  amarre-cuadrado, 4K: tramo 2 de 4 listo",
+        "[nudo 1 de 2] amarre-cuadrado · 4K · estudio (paso a paso)",
+        "  cuadros 60 de 100 (60,00 %) · tramo 3 de 4 · 20,0 s por cuadro",
+        # A las 6:20, faltan 40 cuadros a 20 s (6:33:20, medida); el nudo que sigue, lo mismo que este (estimada).
+        "  este nudo termina hacia las 6:35 · la cola, hacia las 7:05 (estimada)"]
+    # Al terminar la cola, el bloque se borra: quedan solo los hechos.
+    av.marcar("fin")
+    assert pantalla(salida.getvalue()) == ["  amarre-cuadrado: atando el error con el motor",
+                                           "  amarre-cuadrado, 4K: tramo 2 de 4 listo"]
+
+
+def test_en_una_terminal_no_se_redibuja_mas_de_una_vez_por_segundo(avance, monkeypatch):
+    monkeypatch.setattr(AV.shutil, "get_terminal_size", lambda: os.terminal_size((40, 20)))
+    av, reloj, salida = avance()
+    empezar(av)
+    av.marcar("dibujo", cuadros={"estudio": 1000}, tramos=4, hechos=0)
+    av.marcar("seccion", nombre="estudio", tipo="estudio", total=1000)
+    antes = salida.getvalue().count("\x1b[J")
+    cuadros(av, reloj, 1000, 0.01)       # 10 s
+    assert 8 <= salida.getvalue().count("\x1b[J") - antes <= 11
+    # Una línea más ancha que la terminal se corta: si no, daría dos y el bloque ya no se borraría entero.
+    assert all(len(l) <= 39 for l in pantalla(salida.getvalue()))
+
+
+def test_fuera_de_una_terminal_salen_pocas_lineas_y_ningun_codigo(avance):
+    av, reloj, salida = avance(terminal=False)
+    empezar(av)
+    av.marcar("dibujo", cuadros={"estudio": 600}, tramos=6, hechos=0)
+    av.marcar("seccion", nombre="amarre-cuadrado, horizontal, estudio (paso a paso)", tipo="estudio", total=600)
+    for k in range(6):
+        cuadros(av, reloj, 100, 2.0)
+        av.marcar("tramo", k=k)
+    av.marcar("seccion_lista")
+    texto = salida.getvalue()
+    assert "\x1b" not in texto and "\r" not in texto
+    lineas = texto.splitlines()
+    avances = [l for l in lineas if l.startswith("[nudo")]
+    assert 19 <= len(avances) <= 22, "una por minuto en 20 min"
+    assert [l for l in lineas if not l.startswith("[nudo")] == [
+        *(f"  amarre-cuadrado, 4K: tramo {k} de 6 listo" for k in range(1, 7)),
+        "  amarre-cuadrado, 4K, estudio (paso a paso): 600 cuadros en 20 min (2,0 s por cuadro)"]
+    assert avances[-1] == ("[nudo 1 de 2] amarre-cuadrado · 4K · estudio (paso a paso) · cuadros 600 de 600 (100,00 %) · "
+                           "tramo 6 de 6 · 2,0 s por cuadro · este nudo termina hacia las 6:20 · la cola, hacia las 6:40 "
+                           "(estimada)")
+
+
+def test_la_hora_de_fin_sale_de_lo_medido_y_lo_que_no_se_midio_se_dice_estimado(avance):
+    av, reloj, _ = avance(("amarre-cuadrado",))
+    empezar(av, ("horizontal", "vertical"))
+    assert av.bloque()[2] == "  todavía no hay con qué calcular cuándo termina"
+    av.marcar("dibujo", cuadros={"estudio": 100, "practica": 50}, tramos=5, hechos=0)
+    av.marcar("seccion", nombre="estudio", tipo="estudio", total=100)
+    cuadros(av, reloj, 50, 2.0)
+    # El estudio, a lo medido; «En la práctica», que no arrancó, al mismo paso (estimada); del reel no hay nada: no hay
+    # hora del nudo.
+    f = av.fines()
+    assert f["formato"] == reloj.t + 50 * 2 + 50 * 2 and f["formato_estimada"]
+    assert f["nudo"] is None and f["sin_medir"] == ["vertical"]
+    assert av.bloque()[2] == "  el 4K termina hacia las 6:05 (estimada) · el reel, todavía sin medir"
+    cuadros(av, reloj, 50, 2.0)
+    av.marcar("seccion_lista")
+    av.marcar("seccion", nombre="En la práctica", tipo="practica", total=50)
+    cuadros(av, reloj, 10, 6.0)
+    # Ya todo a lo medido: se corrige sola, y ya no es estimada.
+    f = av.fines()
+    assert f["formato"] == reloj.t + 40 * 6 and not f["formato_estimada"]
+    cuadros(av, reloj, 40, 6.0)
+    av.marcar("seccion_lista")
+    reloj.t += 700           # el video, el audio y el visor: con los 500 s de dibujo, 20 min
+    av.marcar("formato_listo")
+    av.marcar("formato", formato="vertical")
+    av.marcar("dibujo", cuadros={"estudio": 30}, tramos=1, hechos=0)
+    av.marcar("seccion", nombre="estudio", tipo="estudio", total=30)
+    cuadros(av, reloj, 30, 1.0)
+    av.marcar("seccion_lista")
+    av.marcar("formato_listo")
+    av.marcar("nudo_listo", ok=True)
+    av.marcar("fin")
+    medidas = json.loads(av.ruta.read_text(encoding="utf-8"))["medidas"]
+    assert medidas["cuadro"] == {"horizontal/estudio": [2.0], "horizontal/practica": [6.0], "vertical/estudio": [1.0]}
+    assert medidas["formato"] == {"horizontal": [20.0], "vertical": [0.5]} and medidas["nudo"] == {"horizontal+vertical": [20.5]}
+    # La corrida siguiente estima desde el principio con lo de esta, y lo dice.
+    otro, reloj, _ = avance(("amarre-cuadrado", "eslinga-de-andamio", "as-de-guia"))
+    otro.marcar("nudo", i=0)
+    otro.marcar("formatos", lista=["horizontal", "vertical"])
+    f = otro.fines()
+    assert (f["nudo"], f["cola"]) == (reloj.t + 20.5 * 60, reloj.t + 3 * 20.5 * 60) and f["nudo_estimada"] and f["cola_estimada"]
+    # Un formato que no dibujó nada (ya estaba armado) no cuenta como medida.
+    otro.marcar("formato", formato="horizontal")
+    otro.marcar("dibujo", cuadros={}, tramos=25, hechos=25)
+    reloj.t += 60
+    otro.marcar("formato_listo")
+    assert otro.medidas["formato"]["horizontal"] == [20.0]
+
+
+def test_el_archivo_tiene_lo_mismo_que_la_linea_y_nunca_queda_a_medias(avance, monkeypatch):
+    av, reloj, _ = avance()
+    empezar(av)
+    av.marcar("dibujo", cuadros={"estudio": 80, "practica": 20}, tramos=4, hechos=1)
+    av.marcar("seccion", nombre="amarre-cuadrado, horizontal, En la práctica", tipo="practica", total=20)
+    cuadros(av, reloj, 10, 3.0)
+    av("  un hecho")
+    d = json.loads(av.ruta.read_text(encoding="utf-8"))
+    assert {k: d[k] for k in ("nudo", "nudo_n", "nudos", "formato", "formato_nombre", "seccion", "cuadros", "tramos",
+                              "segundos_por_cuadro", "terminado", "ultimo_hecho")} == {
+        "nudo": "amarre-cuadrado", "nudo_n": 1, "nudos": 2, "formato": "horizontal", "formato_nombre": "4K",
+        "seccion": "En la práctica", "cuadros": {"hechos": 10, "total": 100, "porcentaje": 10.0}, "tramos": {"hechos": 1, "total": 4},
+        "segundos_por_cuadro": 3.0, "terminado": False, "ultimo_hecho": "un hecho"}
+    assert d["linea"] == av.linea() and d["actualizado"] == "2026-12-03T06:00:30"
+    assert d["fin_formato"] and d["fin_formato_estimada"] and d["fin_nudo"] == d["fin_formato"]
+    assert [p.name for p in av.ruta.parent.iterdir()] == ["avance.json"]
+    # Si alguien lo tiene abierto justo al reemplazarlo, se queda el de antes, entero, y el video sigue.
+    antes = av.ruta.read_text(encoding="utf-8")
+
+    def ocupado(*a):
+        raise PermissionError("abierto")
+    monkeypatch.setattr(AV.os, "replace", ocupado)
+    monkeypatch.setattr(AV.time, "sleep", lambda s: None)
+    av("  otro hecho")
+    assert av.ruta.read_text(encoding="utf-8") == antes and [p.name for p in av.ruta.parent.iterdir()] == ["avance.json"]
+
+
+def test_las_horas_se_dicen_como_las_diria_gabriel():
+    ahora = datetime.datetime(2026, 12, 3, 6, 0).timestamp()
+    en = lambda **k: (datetime.datetime(2026, 12, 3, 6, 0) + datetime.timedelta(**k)).timestamp()   # noqa: E731
+    assert AV.hora(en(minutes=41), ahora) == "hacia las 6:40"
+    assert AV.hora(en(hours=7, minutes=13), ahora) == "hacia las 13:10"
+    assert AV.hora(en(hours=19, minutes=12), ahora) == "mañana hacia la 1:00"
+    assert AV.hora(en(days=2, hours=3, minutes=20), ahora) == "el sábado 5 hacia las 9:30"
+    assert (AV.numero(15000), AV.decimal(2.14), AV.duracion(3900)) == ("15 000", "2,1", "1 h 5 min")
+
+
+def test_el_porcentaje_va_con_dos_decimales_en_la_linea_y_en_el_archivo(avance):
+    """Gabriel, 3 dic: «con 2 decimales está bien». Hacia abajo: a un cuadro del final no dice 100,00."""
+    av, reloj, salida = avance(terminal=False)
+    empezar(av)
+    av.marcar("dibujo", cuadros={"estudio": 15000}, tramos=25, hechos=16)
+    av.marcar("seccion", nombre="En la práctica", tipo="practica", total=15000)
+    cuadros(av, reloj, 9840, 0.01)
+    av("  un hecho")                      # el archivo se reescribe con cada hecho
+    assert "cuadros 9 840 de 15 000 (65,60 %)" in av.bloque()[1] and "(65,60 %)" in av.linea()
+    assert json.loads(av.ruta.read_text(encoding="utf-8"))["cuadros"]["porcentaje"] == 65.6
+    cuadros(av, reloj, 5159, 0.0)
+    assert "(99,99 %)" in av.bloque()[1]
+    cuadros(av, reloj, 1, 0.0)
+    assert "(100,00 %)" in av.bloque()[1] and av.datos()["cuadros"]["porcentaje"] == 100.0
+    assert (AV.porcentaje(1, 3), AV.porcentaje(2, 3), AV.porcentaje(0, 0)) == (33.33, 66.66, 100.0)
+
+
+@con_ffmpeg
+def test_el_armado_le_dice_al_avance_lo_que_falta_por_tipo_y_cada_tramo(video, avance):
+    av, reloj, salida = avance(("x",), terminal=False)
+    empezar(av, ("previa",))
+    # Los cuadros 20 a 33 son de «En la práctica»: r-010 a r-016.
+    video.armar("previa", aviso=av, planos=[SimpleNamespace(tipo="practica", desde=20, hasta=34)])
+    assert av.dibujo["total"] == {"estudio": 10, "practica": 7} and av.dibujo["tramos_hechos"] == 4
+    assert [l for l in salida.getvalue().splitlines() if "tramo" in l and "listo" in l] == [
+        f"  x, previa: tramo {k} de 4 listo" for k in range(1, 5)]
+    # Ya armado: nada que dibujar.
+    video.armar("previa", aviso=av)
+    assert av.bloque()[1] == "  nada que dibujar · tramo 4 de 4"
+
+
+def test_los_cuadros_se_cuentan_en_el_avance_y_se_dibuja_lo_mismo(estudio, blenders, avance):
+    hacer, correr = estudio
+    pend = hacer(2 * A.TANDA + 7)
+    avisos = []
+    con_print = blenders()
+    correr(pend, 2, avisos.append)
+    antes = sorted((t["salida"], json.dumps(t["camara"]), t["foco"]) for b in con_print.abiertos for t in b.trabajos)
+    for p in pend:
+        p[0].unlink()
+    av, reloj, salida = avance(("x",), terminal=False)
+    empezar(av, ("previa",))
+    con_avance = blenders()
+    correr(pend, 2, av)
+    assert sorted((t["salida"], json.dumps(t["camara"]), t["foco"]) for b in con_avance.abiertos for t in b.trabajos) == antes
+    # Con print, como antes: una línea cada AVISO_CADA cuadros. Con el avance, la sección cuenta y al final se dice.
+    assert sum("/23 cuadros (" in a for a in avisos) == 3
+    assert [l for l in salida.getvalue().splitlines() if not l.startswith("[")] == [
+        "  x, previa, prueba: 23 cuadros en 0 s (0,0 s por cuadro)"]
+
+
+def test_la_cola_anota_lo_de_siempre_y_deja_el_avance_terminado(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("NUDOS_MOTOR", "1")
+    monkeypatch.setattr(V, "carpeta_videos", lambda slug=None: tmp_path)
+    monkeypatch.setattr(V, "preparar", lambda slug: SimpleNamespace(slug=slug))
+    monkeypatch.setattr(V, "adelantar", lambda slug, aviso: True)      # la 33: sin el otro proceso
+
+    def video(modelo, previa, solo, aviso, estimadas):
+        aviso(f"  {modelo.slug}: un hecho")
+        if modelo.slug == "malo":
+            raise V.VideoError("se cayó\nBlender")
+        return {"horizontal": {"segundos": 1.0}}
+    monkeypatch.setattr(V, "video", video)
+    assert V.cola(["bueno", "malo"]) == 1
+    fuera = capsys.readouterr().out
+    assert "\x1b" not in fuera and "  bueno: un hecho" in fuera
+    anotado = (tmp_path / "cola.txt").read_text(encoding="utf-8").splitlines()
+    assert anotado[1].endswith("cola de 2 nudos: bueno malo") and "bueno: listo en 0 min (horizontal 1.0 s)" in anotado[2]
+    assert "malo: FALLÓ en 0 min: se cayó | Blender" in anotado[3] and anotado[4].endswith("cola terminada, 1 con fallas")
+    d = json.loads((tmp_path / "avance.json").read_text(encoding="utf-8"))
+    assert d["terminado"] and not d["cortada"] and d["linea"] == ""
+
+    def cortado(*a, **k):
+        raise KeyboardInterrupt
+    monkeypatch.setattr(V, "video", cortado)
+    with pytest.raises(KeyboardInterrupt):
+        V.cola(["bueno"])
+    d = json.loads((tmp_path / "avance.json").read_text(encoding="utf-8"))
+    assert d["terminado"] and d["cortada"]
+
+
+# --------------------------------------------------------------------------
+# La malla según el tamaño del cuadro (la mejora 29)
+# --------------------------------------------------------------------------
+def test_la_previa_lleva_la_malla_chica_y_lo_demas_la_de_siempre():
+    from nudos import blender as B
+    # Gabriel, 1 dic: «Solo en la previa». La previa vertical, el 4K y el reel, con la de siempre.
+    assert A.TRENZA == {"previa": (3, 48)}
+    assert set(A.TRENZA) <= set(V.FORMATOS)
+    assert (B.TRENZA_SUB, B.TRENZA_LADOS) == (5, 96)
+
+
+@pytest.mark.parametrize("trenza,sub,lados", [(None, 5, 96), ((3, 48), 3, 48)])
+def test_las_mallas_del_estudio_van_con_la_trenza_que_se_pide(estudio, blenders, tmp_path, trenza, sub, lados):
+    from nudos import blender as B
+    hacer, _ = estudio
+    pend = hacer(3)
+    blenders(guarda_mallas(tmp_path / "mallas"))
+    info = {"mesa": {}, "fondo": {}, "luz": {}, "ajustes": {}, "motor": "BLENDER_EEVEE", "aspecto": {}, "estilo": "real",
+            "resaltado": "real-ambar"}
+    A.blender(pend, info, (64, 36), 60, 8, 0.2, True, [], lambda *_: None, "prueba", 1, trenza=trenza)
+    n = len(pend[0][1].X)
+    nd = (n - 1) * sub + 1
+    anillos, _ = B.TAPA_TRENZA
+    for f in sorted((tmp_path / "mallas").iterdir()):
+        with np.load(f) as z:
+            assert z["vertices"].shape == (nd * lados + 2 * anillos * lados, 3), f.name
+
+
+def test_la_huella_de_la_previa_cambia_y_la_del_4k_no():
+    from nudos import blender as B
+    from nudos.video import CODIGO_RENDER, CYCLES, FORMATOS, GPU_VIDEO, PUNTA, _codigo, _huella
+    info = {"estilo": "real", "escena": "estudio", "base": "no cuenta"}
+    mallas = [{"rol": "madera", "pos": [0.0, 1.0]}]
+
+    def antes(formato):
+        # La de main antes de la 29 (con la GPU de la 28): la de los cuadros del 4K de los pilotos.
+        F = FORMATOS[formato]
+        return _huella(mallas, F["muestras"], F["tam"], _codigo(*CODIGO_RENDER), B.APLASTAR, CYCLES, PUNTA, "tapas", "sigma",
+                       {k: v for k, v in info.items() if k != "base"}, "T22b", GPU_VIDEO)
+    for formato in FORMATOS:
+        assert (A._base(formato, mallas, info) == antes(formato)) == (formato not in A.TRENZA), formato
+
+
+@pytest.mark.parametrize("formato,trenza", [("previa", (3, 48)), ("previa-vertical", None), ("horizontal", None),
+                                            ("vertical", None)])
+def test_los_quietos_y_los_que_se_mueven_piden_la_trenza_de_su_formato(formato, trenza, monkeypatch):
+    pedidas = []
+    monkeypatch.setattr(A, "blender", lambda *a, **k: pedidas.append(k.get("trenza", "falta")))
+    monkeypatch.setattr(A, "_dibujar_practica", lambda *a, **k: None)
+    x = np.linspace(0, 12, 61)
+    cam = V.toma(np.column_stack([x, 0 * x, 0 * x]), 0.7, 0.0, 16 / 9)
+    X = np.column_stack([x, 0 * x, 0 * x])
+    cuadros = [V.Cuadro(X, 1, "pasar", None, camara=cam) for _ in range(2)]
+    plano = SimpleNamespace(tipo="pasos", desde=0, hasta=2, escena="estudio", utileria=None, cuerpos=False, clave="",
+                            capitulo="pasos")
+    mo = SimpleNamespace(formato=formato, planos=[plano], cuadros=cuadros, h=0.2)
+    quieto = SimpleNamespace(escena="estudio", X=X, resaltado=None, camara=cam, visible=None)
+    quietos = {"q": {"ruta": Path("q.tif"), "quieto": quieto, "escala": 1.0, "foco": 1.0}}
+    rr = [Path("a.tif"), Path("b.tif")]
+    escenas = {"estudio": {"base": "b", "luz": {}}}
+    modelo = SimpleNamespace(spec=SimpleNamespace(slug="x", plantilla=None))
+    A._dibujar_lo_que_falta(modelo, mo, [], rr, quietos, escenas, {Path("q.tif"), *rr}, lambda *_: None, {})
+    assert pedidas == [trenza, trenza]

@@ -7,8 +7,7 @@ import yaml
 
 from nudos import SPECS
 from nudos.__main__ import main
-from nudos.estado import (SIN_ESPECIFICACION, faltan_para, leer_edicion, nudo, nudos,
-                          probadores, ultimo_filtro)
+from nudos.estado import SIN_ESPECIFICACION, faltan_para, leer_edicion, nudo, nudos, ultimo_filtro
 from nudos.exportar import leer_publicados
 from nudos.spec import ESTADOS, SpecError, cargar, desde_datos
 
@@ -23,9 +22,8 @@ def as_de_guia(**cambios):
     return desde_datos({k: v for k, v in datos.items() if v is not None})
 
 
-def filtro(n, resultado="aprobado", fecha=DIA, codigo="P02"):
-    f = {"filtro": n, "fecha": fecha, "resultado": resultado}
-    return f | ({"rol": "dirigente", "codigo": codigo} if n == 2 else {})
+def filtro(resultado="aprobado", fecha=DIA):
+    return {"filtro": 1, "fecha": fecha, "resultado": resultado}
 
 
 # --- La edición ------------------------------------------------------------
@@ -48,9 +46,11 @@ def test_sin_estado_es_borrador():
     assert as_de_guia(estado=None).estado == "borrador"
 
 
-def test_el_estado_es_uno_de_los_cinco():
-    with pytest.raises(SpecError, match="borrador, modelado, cuerda-ok, novato-ok o publicado"):
-        as_de_guia(estado="listo")
+@pytest.mark.parametrize("estado", ["listo", "novato-ok"])   # novato-ok era el del filtro 2, hasta la v1.17
+def test_el_estado_es_uno_de_los_cuatro(estado):
+    assert ESTADOS == ("borrador", "modelado", "cuerda-ok", "publicado")
+    with pytest.raises(SpecError, match="borrador, modelado, cuerda-ok o publicado"):
+        as_de_guia(estado=estado)
 
 
 # --- Lo que dicen los hechos ------------------------------------------------
@@ -62,27 +62,28 @@ def test_los_estados_declarados_coinciden_con_los_hechos():
 
 def test_los_nudos_del_piloto_estan_donde_se_espera():
     estados = {n.slug: n.declarado for n in nudos()}
-    assert estados["as-de-guia"] == "publicado"
-    for slug in ("ballestrinque", "vuelta-de-escota", "amarre-cuadrado"):
-        assert estados[slug] == "cuerda-ok"   # el filtro 2 está en pausa desde el 9 nov
-    assert estados["cabeza-de-turco"] == "cuerda-ok"   # el método plano, filtro 1 del 23 nov
+    for slug in ("as-de-guia", "ballestrinque", "vuelta-de-escota", "amarre-cuadrado"):
+        assert estados[slug] == "publicado"
+    # Los 36 tienen el filtro 1 y su visor en el sitio. El de la cabeza de turco es el del anillo (30 nov).
+    assert set(estados.values()) == {"publicado"}
+    assert [(f.fecha, f.ficha) for f in cargar("cabeza-de-turco").filtros] == [
+        (dt.date(2026, 11, 23), "e1a2f47"), (dt.date(2026, 11, 30), "519c634")]
     sin_spec = [s for s in estados if not (SPECS / f"{s}.yaml").is_file()]
     # Desde la tanda 5 (23 nov), los 36 nudos de la edición 1 tienen especificación.
     assert all(estados[s] == SIN_ESPECIFICACION for s in sin_spec)
 
 
-def test_publicado_sin_los_dos_filtros_es_un_problema():
-    spec = as_de_guia(filtros=[filtro(1)])
+def test_publicado_sin_el_filtro_1_es_un_problema():
+    spec = as_de_guia(filtros=[filtro()])
     assert faltan_para(spec, "cuerda-ok", ["as-de-guia"]) == []
-    assert faltan_para(spec, "publicado", ["as-de-guia"]) == ["falta el filtro 2"]
-    sin_ninguno = as_de_guia(filtros=None)
-    assert faltan_para(sin_ninguno, "publicado", ["as-de-guia"]) == [
-        "falta el filtro 1", "falta el filtro 2"]
+    # Con el filtro 1 y su página en el sitio, el nudo está terminado: no hay filtro 2 (30 nov).
+    assert faltan_para(spec, "publicado", ["as-de-guia"]) == []
+    assert faltan_para(as_de_guia(filtros=None), "publicado", ["as-de-guia"]) == ["falta el filtro 1"]
 
 
 def test_publicado_fuera_de_publicados_txt_es_un_problema():
     assert faltan_para(as_de_guia(), "publicado", []) == ["no está en publicados.txt"]
-    assert faltan_para(as_de_guia(), "novato-ok", []) == []
+    assert faltan_para(as_de_guia(), "cuerda-ok", []) == []
 
 
 def test_modelado_necesita_el_texto_de_la_ficha():
@@ -94,33 +95,27 @@ def test_modelado_necesita_el_texto_de_la_ficha():
 
 def test_vale_el_ultimo_filtro():
     tarde = DIA + dt.timedelta(days=1)
-    no_paso = as_de_guia(filtros=[filtro(1), filtro(1, "no aprobado", tarde)])
+    no_paso = as_de_guia(filtros=[filtro(), filtro("no aprobado", tarde)])
     assert ultimo_filtro(no_paso, 1).resultado == "no aprobado"
     assert "no pasó" in faltan_para(no_paso, "cuerda-ok", [])[0]
-    paso = as_de_guia(filtros=[filtro(1, "no aprobado"), filtro(1, fecha=tarde)])
+    paso = as_de_guia(filtros=[filtro("no aprobado"), filtro(fecha=tarde)])
     assert faltan_para(paso, "cuerda-ok", []) == []
 
 
 def test_el_estado_declarado_de_mas_sale_como_problema(monkeypatch):
-    monkeypatch.setattr("nudos.estado.cargar", lambda slug: as_de_guia(filtros=[filtro(1)]))
+    monkeypatch.setattr("nudos.estado.cargar", lambda slug: as_de_guia(filtros=None))
     n = nudo("as-de-guia", "Piloto", ["as-de-guia"])
-    assert n.alcanzado == "cuerda-ok"
-    assert n.problemas == ("dice «publicado», pero falta el filtro 2",)
+    assert n.alcanzado == "modelado"
+    assert n.problemas == ("dice «publicado», pero falta el filtro 1",)
 
 
-def test_un_probador_no_repite_el_filtro_2_de_un_nudo(monkeypatch):
-    repetido = as_de_guia(estado="cuerda-ok", filtros=[
-        filtro(1), filtro(2, "no aprobado"), filtro(2, fecha=DIA + dt.timedelta(days=1))])
-    monkeypatch.setattr("nudos.estado.cargar", lambda slug: repetido)
-    (problema,) = nudo("as-de-guia", "Piloto", ["as-de-guia"]).problemas
-    assert problema.startswith("P02 hizo más de una vez el filtro 2")
-
-
-def test_lo_que_bloquea_es_lo_que_falta_para_el_estado_siguiente():
+def test_lo_que_bloquea_es_lo_que_falta_para_el_estado_siguiente(monkeypatch):
     por_slug = {n.slug: n for n in nudos()}
-    assert por_slug["ballestrinque"].bloquea == ("falta el filtro 2",)
-    assert por_slug["as-de-guia"].bloquea == ()
-    assert por_slug["cabeza-de-turco"].bloquea == ("falta el filtro 2",)
+    assert por_slug["as-de-guia"].bloquea == por_slug["ballestrinque"].bloquea == ()
+    monkeypatch.setattr("nudos.estado.cargar", lambda slug: as_de_guia(estado="modelado", filtros=None))
+    assert nudo("as-de-guia", "Piloto", ["as-de-guia"]).bloquea == ("falta el filtro 1",)
+    monkeypatch.setattr("nudos.estado.cargar", lambda slug: as_de_guia(estado="cuerda-ok"))
+    assert nudo("as-de-guia", "Piloto", []).bloquea == ("no está en publicados.txt",)
     for n in por_slug.values():
         if n.declarado == SIN_ESPECIFICACION:
             assert n.bloquea == ()   # la tabla ya dice «sin especificación»
@@ -129,10 +124,6 @@ def test_lo_que_bloquea_es_lo_que_falta_para_el_estado_siguiente():
 def test_un_borrador_completo_espera_la_revision_de_gabriel(monkeypatch):
     monkeypatch.setattr("nudos.estado.cargar", lambda slug: as_de_guia(estado=None))
     assert nudo("as-de-guia", "Piloto", []).bloquea == ("falta que Gabriel revise el borrador",)
-
-
-def test_los_probadores_y_los_nudos_que_conocen():
-    assert probadores()["P01"] == ("joven de la Wak", ["as-de-guia"])
 
 
 # --- Construye sin fallas ------------------------------------------------------
@@ -177,4 +168,4 @@ def test_la_orden_muestra_los_36_nudos(capsys):
     assert salida.startswith("Edición 1: 36 nudos. "
                              + ", ".join(f"{c} {e}" for e, c in cuenta.items() if c) + ".")
     assert "Tanda 5: anfitriones especiales" in salida
-    assert "P01 (joven de la Wak): as-de-guia" in salida
+    assert "robador" not in salida and "filtro 2" not in salida

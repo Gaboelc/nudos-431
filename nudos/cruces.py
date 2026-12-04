@@ -110,6 +110,36 @@ def encontrar_cruces(X: np.ndarray, h: float, validos: np.ndarray | None = None)
     return [Cruce(sa, sb, p, seno) for sa, sb, seno, p in cruces_2d(X[:, :2], validos, h)]
 
 
+LARGO_CAJA = 10.0   # d: hasta este largo de los segmentos se buscan por cajas (ver _cajas_que_se_tocan)
+
+
+def _cajas_que_se_tocan(A, B):
+    """Los pares de segmentos (A[i], B[i]) que se pueden cruzar, i < j, en el orden de np.triu_indices
+    (la 25): los que tienen sus cajas a no más del largo del segmento más largo, barriendo por x.
+
+    Ese aire no es por la geometría sino por el redondeo: con |rxs| apenas sobre 1e-12 (dos segmentos
+    casi paralelos), la cuenta de `cruces_2d` puede dar por cruzados dos que quedan a 4e-3·L³ uno de otro
+    (L, el largo de los segmentos, en d). Con el aire de L, que es más que eso mientras L no pase de
+    LARGO_CAJA, quedan afuera solo pares que la cuenta tampoco cruza, y sale lo mismo bit a bit. Si un
+    segmento es más largo, o no es un número, se comparan todos con todos."""
+    n = len(A)
+    largo = float(np.max(np.hypot(B[:, 0] - A[:, 0], B[:, 1] - A[:, 1])))
+    if not largo <= LARGO_CAJA:
+        return np.triu_indices(n, k=1)
+    lo, hi = np.minimum(A, B), np.maximum(A, B) + largo
+    orden = np.argsort(lo[:, 0], kind="stable")
+    k = np.arange(n)
+    # Por x: cada uno con los que empiezan después que él y antes de que termine.
+    cuantos = np.searchsorted(lo[orden, 0], hi[orden, 0], side="right") - k - 1
+    a = np.repeat(k, cuantos)
+    b = np.arange(len(a)) - np.repeat(np.cumsum(cuantos) - cuantos, cuantos) + a + 1
+    a, b = orden[a], orden[b]
+    toca = (lo[a, 1] <= hi[b, 1]) & (lo[b, 1] <= hi[a, 1])
+    i, j = np.minimum(a[toca], b[toca]), np.maximum(a[toca], b[toca])
+    s = np.lexsort((j, i))
+    return i[s], j[s]
+
+
 def cruces_2d(P, validos, h, periodo=None) -> list[tuple[float, float, float, tuple[float, float]]]:
     """Cruces entre los segmentos válidos de una polilínea en un plano: para cada uno, la
     posición a lo largo de la polilínea de sus dos pasadas, el |sen| del ángulo entre ellas
@@ -119,7 +149,7 @@ def cruces_2d(P, validos, h, periodo=None) -> list[tuple[float, float, float, tu
     if len(idx) < 2:
         return []
     A, B = P[idx], P[idx + 1]
-    i, j = np.triu_indices(len(idx), k=1)
+    i, j = np.triu_indices(len(idx), k=1) if periodo is not None else _cajas_que_se_tocan(A, B)
     lejos = idx[j] - idx[i] >= 2
     i, j = i[lejos], j[lejos]
     Ai, Bi, Aj, Bj = A[i], B[i], A[j].copy(), B[j].copy()
@@ -139,6 +169,47 @@ def cruces_2d(P, validos, h, periodo=None) -> list[tuple[float, float, float, tu
     out: list[tuple[float, float, float, tuple[float, float]]] = []
     for k in np.nonzero(hit)[0]:
         sa, sb = (idx[i[k]] + t[k]) * h, (idx[j[k]] + v[k]) * h
+        if any(abs(a - sa) < 0.3 and abs(b - sb) < 0.3 for a, b, _, _ in out):
+            continue
+        seno = abs(rxs[k]) / (np.linalg.norm(rr[k]) * np.linalg.norm(ss[k]))
+        p = Ai[k] + t[k] * rr[k]
+        out.append((float(sa), float(sb), float(seno), (float(p[0]), float(p[1]))))
+    return out
+
+
+def cruces_del_mapa(Q, h: float, periodo: float, validos=None):
+    """Como nudos.cruces.cruces_2d, para una polilínea larga del mapa, (x, u) con u periódico:
+    solo compara los segmentos que están cerca, con un árbol, en vez de todos con todos."""
+    from scipy.spatial import cKDTree
+    n = len(Q) - 1
+    validos = np.ones(n, bool) if validos is None else validos
+    A, B = Q[:-1], Q[1:]
+    medio = (A + B) / 2
+    x0 = float(medio[:, 0].min()) - 1.0
+    caja = [float(medio[:, 0].max()) - x0 + 10.0, periodo]
+    datos = np.column_stack([medio[:, 0] - x0, np.mod(medio[:, 1], periodo)])
+    largo = float(np.linalg.norm(B - A, axis=1).max())
+    pares = cKDTree(datos, boxsize=caja).query_pairs(largo * 1.01 + 1e-9, output_type="ndarray")
+    if not len(pares):
+        return []
+    i, j = np.minimum(pares[:, 0], pares[:, 1]), np.maximum(pares[:, 0], pares[:, 1])
+    ok = (j - i >= 2) & validos[i] & validos[j]
+    i, j = i[ok], j[ok]
+    Ai, Bi, Aj, Bj = A[i], B[i], A[j].copy(), B[j].copy()
+    corr = np.round(((Aj[:, 1] + Bj[:, 1]) - (Ai[:, 1] + Bi[:, 1])) / 2 / periodo) * periodo
+    Aj[:, 1] -= corr
+    Bj[:, 1] -= corr
+    rr, ss, qp = Bi - Ai, Bj - Aj, Aj - Ai
+    rxs = rr[:, 0] * ss[:, 1] - rr[:, 1] * ss[:, 0]
+    nz = np.abs(rxs) > 1e-12
+    t = np.full(len(i), -1.0)
+    v = np.full(len(i), -1.0)
+    t[nz] = (qp[nz, 0] * ss[nz, 1] - qp[nz, 1] * ss[nz, 0]) / rxs[nz]
+    v[nz] = (qp[nz, 0] * rr[nz, 1] - qp[nz, 1] * rr[nz, 0]) / rxs[nz]
+    hit = nz & (t >= 0) & (t < 1) & (v >= 0) & (v < 1)
+    out = []
+    for k in np.nonzero(hit)[0][np.argsort((i + t)[hit])]:
+        sa, sb = (i[k] + t[k]) * h, (j[k] + v[k]) * h
         if any(abs(a - sa) < 0.3 and abs(b - sb) < 0.3 for a, b, _, _ in out):
             continue
         seno = abs(rxs[k]) / (np.linalg.norm(rr[k]) * np.linalg.norm(ss[k]))

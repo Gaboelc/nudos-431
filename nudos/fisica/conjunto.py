@@ -431,6 +431,8 @@ class Conjunto:
                 val.append(np.where(hund < 0, s.k, 0.0))
         if orden == 0:
             return E
+        if orden == 1:
+            return E, g, None
         H = sp.block_diag(Hs, format="csr") if Hs else sp.csr_matrix((n3, n3))
         if fil:
             H = H + sp.csr_matrix((np.concatenate(val), (np.concatenate(fil), np.concatenate(col))), shape=(n3, n3))
@@ -546,7 +548,7 @@ class Conjunto:
             if r is not None:
                 roces.append((c, r))
 
-        def evaluar(d, orden: int, proyectar: bool = False):
+        def evaluar(d, orden: int):
             dx, q = d[:n3], qs(d)
             y = x0r + dx
             X = y.reshape(N, 3)
@@ -557,27 +559,34 @@ class Conjunto:
                 E += sum(bl.propia(q[id(bl)], 0) for bl in self.bloques)
                 E += sum(c.malla.barrera_en(c.V(X, q), c.kappa, 0) for c in self.contactos)
                 return E + sum(r(c.V(X, q), 0) for c, r in roces)
-            Ee, ge, He = self._propia(y, 2, proyectar)
+            Ee, ge, _ = self._propia(y, 1, False)
             E += Ee
             if not math.isfinite(Ee):
                 return E, None, None
-            g, H = Hd + lin + ge, He + Hq
+            g = Hd + lin + ge
             if self.bloques:
-                gs, Hs = [g], [H]
+                gs = [g]
                 for bl in self.bloques:
-                    Eb, gb, Hb = bl.propia(q[id(bl)], 2, proyectar)
+                    Eb, gb, _ = bl.propia(q[id(bl)], 1)
                     E += Eb
                     gs.append(gb)
-                    Hs.append(sp.csr_matrix(Hb))
-                g, H = np.concatenate(gs), sp.block_diag(Hs, format="csr")
-            partes = [(c, c.malla.barrera_en(c.V(X, q), c.kappa)) for c in self.contactos]
-            partes += [(c, r(c.V(X, q))) for c, r in roces]
-            for c, (Ec, gc, Hc) in partes:
-                P = c.lleva(N, desde, total, q)
+                g = np.concatenate(gs)
+            partes = [(c, c.malla.barrera_en(c.V(X, q), c.kappa, 1)) for c in self.contactos]
+            partes += [(c, r(c.V(X, q), 1)) for c, r in roces]
+            partes = [(c.lleva(N, desde, total, q), p) for c, p in partes]
+            for P, (Ec, gc, _) in partes:
                 E += Ec
                 g = g + P @ gc
-                H = H + (P @ Hc @ P.T).tocsr()
-            return E, g, H
+
+            def hessiano(proyectar: bool):
+                H = self._propia(y, 2, proyectar)[2] + Hq
+                if self.bloques:
+                    H = sp.block_diag([H, *(sp.csr_matrix(bl.propia(q[id(bl)], 2, proyectar)[2])
+                                            for bl in self.bloques)], format="csr")
+                for P, (_, _, hess) in partes:
+                    H = H + (P @ hess() @ P.T).tocsr()
+                return H
+            return E, g, hessiano
 
         def camino(d0, d1) -> float:
             """La parte del paso de d0 a d1 libre de choques."""
@@ -603,7 +612,7 @@ class Conjunto:
                 d = prueba
         converge = False
         for _ in range(MAX_NEWTON):
-            E, g, H = evaluar(d, 2)
+            E, g, hessiano = evaluar(d, 1)          # el Hessiano, solo si hace falta (la 24)
             if g is None:
                 break
             gl = g[dof]
@@ -611,11 +620,10 @@ class Conjunto:
                 converge = True
                 break
             p = np.zeros(total)
-            p[dof] = resolver(H[dof][:, dof], -gl)
+            p[dof] = resolver(hessiano(False)[dof][:, dof], -gl)
             pend = float(gl @ p[dof])
             if not pend < 0:             # el exacto no baja: el proyectado
-                H = evaluar(d, 2, True)[2]
-                p[dof] = resolver(H[dof][:, dof], -gl)
+                p[dof] = resolver(hessiano(True)[dof][:, dof], -gl)
                 pend = float(gl @ p[dof])
             if not pend < 0:             # tampoco: el gradiente
                 p[dof] = -gl
