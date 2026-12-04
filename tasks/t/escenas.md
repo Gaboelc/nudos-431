@@ -512,7 +512,7 @@ Gabriel, 3 dic: «Sí, comedor y cocina». Rama `claude/lugares-t19`, con `main`
 - **Las diagonales** van en el lado corto de las patas 1 y 3, no en un lado largo como decía T22c. Se cruzan en ángulo recto, como los palos de la ficha, porque la copia del amarre diagonal es la de la ficha, a 90°. En un lado largo (1,2 × 0,75 m) se cruzarían a unos 60° y la copia no calzaría. Van por dentro de las patas: la primera las toca, y la segunda se apoya en ella, a 2 r. Bajan hasta enterrarse junto a una pata, y arriba terminan antes de los amarres de los travesaños largos. La copia es la de hoy, con los ahorcados en banda; los apilados van en T19. **Esto es para que Gabriel lo vea en la página:** si prefiere el lado largo, la copia tendría que salir del motor y no de la ficha.
 - **El balde** (plástico, 28 × 26 cm, con el asa caída hacia un lado) está parado junto al poste de la repisa, no colgado. La copia del ballestrinque doble no puede ser la de su ficha: su poste es de 2,4 cm y el de la repisa, de 8. Colgado lo pone el motor, en su escena.
 - **El saco** de manta, lleno y parado, con la boca fruncida del grosor del poste de la ficha del constrictor (r 1,5 d), y la copia del constrictor alrededor. Su firme largo va recortado, y el lado de quien ata mira al sol. La tela es la foto de la manta `hessian_230`, dos cuadros por vuelta (unos 27 cm cada uno).
-- **La tabla de picar**, en la mesa, en el hueco que dejan las ollas. **El bidón**, en la tierra, entre el balde y el saco.
+- **La tabla de picar**, en la mesa, en el hueco que dejan las ollas. **El bidón**, en la tierra, del otro lado del saco: así entra entero en la toma de lejos y en la del balde, sin tapar nada.
 - El balde, el bidón y el saco van 2 d hundidos, porque el relieve no se aplana bajo ellos, y apartan el pasto de su pie. Para aplanarlo habría que tocar `nudos/escenas.py`, que está en la huella de los pilotos.
 
 **Los modelos de Poly Haven (3 dic).** Gabriel aprobó cinco descargas, de a una: el farol («Sí, bájalo»), la manta del saco («Sí, bájala») y el termo, el bidón y la tabla de picar («Sí, los tres»). Son CC0, en 2K y solo con los mapas que usan. Van en `recursos/`, fuera de git, y cada archivo tiene su entrada y su huella en `config/recursos.yaml`. Comprobé el tamaño, el md5 de Poly Haven y el sha256 de cada uno.
@@ -527,6 +527,14 @@ Gabriel, 3 dic: «Sí, comedor y cocina». Rama `claude/lugares-t19`, con `main`
 
 En código van con su tamaño real y su caja, medida en el glTF (`lugares.CAJAS`). El termo mide 31 cm y la tabla de picar 45 × 25 cm. El bidón mide 32 cm de alto. Ninguno de estos modelos choca: no los toca ninguna cuerda. Una prueba comprueba que cada uno se apoya donde va sin tocar lo que hay alrededor.
 
+**La primera corrida (4 dic, con la ventana de la gestora).** Antes traje `main` con un merge: el grupo 2 del motor y los videos del visor. `tests/test_lugares.py` pasa entero, con la prueba de Blender (15, en 1 min 49 s). `prueba-lugares comedor cocina` arma la página en `build/lugares/prueba.pdf`: 9 tomas, con Blender en 88 s. La primera vez, el motor construyó las siete copias en `build/utileria/apretados/` de la rama. Los cuadros del motor iban a `build/cuadros/` de la rama; `D:/nudos/cuadros` no se tocó. Lo que arreglé después de mirar la página:
+- **La toma de la cuerda de algodón** apuntaba al ojal del toldo armado con sus esquinas, unos 40 d más arriba que el ojal del toldo relajado, y solo mostraba lona. Ahora `_poner_refuerzo` pone el foco y la toma en la punta de verdad (y una prueba lo comprueba).
+- **La toma de la mesa:** la lona tapaba el farol y el termo. Ahora va desde la punta del árbol B. Las cámaras las elegí con un cálculo de qué rayos corta la lona.
+- **La toma del farol** cortaba el ocho doble arriba; ahora entran el nudo, la gaza, el mosquetón y el asa, y del lado sin el termo detrás.
+- **El bidón** tapaba la mitad del saco en la toma del balde y salía cortado en la de lejos. Lo moví del otro lado del saco.
+
+Lo que vi: el asa del farol queda de través al mosquetón y su barra pasa por adentro de la punta del asa. El bidón entra entero en la toma de lejos y en la del balde, sin tapar nada. La tela del saco es la foto de la manta. Arriba de la boca, el saco se ve con facetas (el perfil tiene pocos puntos).
+
 **Lo que falta.**
-- Correr `tests/test_lugares.py` y la página de prueba del comedor y la cocina, cuando haya máquina (`prueba-lugares`, con un Blender). La primera vez, el motor construye las copias del ocho doble, la vuelta de escota, el refuerzo, el amarre diagonal y el constrictor.
+- Que Gabriel mire la página.
 - En las escenas de T19 del comedor faltan dos copias quietas. Una es el as de guía del árbol A: hoy la cumbrera quieta solo le da una vuelta, y sale del último cuadro del piloto, no de la ficha. La otra es el simple en el ojal del poste.

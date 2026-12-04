@@ -31,7 +31,7 @@ from __future__ import annotations
 import html
 import math
 import time
-from dataclasses import dataclass, field, fields
+from dataclasses import dataclass, field, fields, replace
 from pathlib import Path
 
 import numpy as np
@@ -396,6 +396,16 @@ def _poner_refuerzo(nombre: str, slug: str, p: dict, l: Lugar, datos: dict, carp
     # x de la ficha va hacia la punta cortada del cabo, y su eje (en z = zc) es el de la cuerda.
     R = np.column_stack([te, np.cross(lado, te), lado])
     datos["objetos"].append(_copia(f"{nombre}-refuerzo", X, h, carpeta, "real", _matriz(R, punta - s * (R @ [0, 0, cabo.zc]), s)))
+    # El toldo relajado cuelga unos 40 d más abajo que el de las esquinas, con el que se armó el lugar: el foco y la
+    # toma de cerca van a la punta de verdad.
+    l.focos["refuerzo-de-cabo"] = punta.tolist()
+    _mirar(l, "lugares-comedor-algodon", (G + punta) / 2)
+
+
+def _mirar(l: Lugar, nombre: str, mira) -> None:
+    """Apunta la toma de cerca `nombre` a `mira`, que sale al preparar el lugar."""
+    l.tomas = [replace(t, cerca={**t.cerca, "mira": tuple(float(v) for v in mira)}) if t.nombre == nombre else t
+               for t in l.tomas]
 
 
 # --- Las copias que no se unen con nada
@@ -465,13 +475,14 @@ def comedor() -> Lugar:
              camara={"pos": (-300.0, 700.0, 190.0), "mira": (-20.0, 60.0, 115.0)}, fov=42.0),
         Toma("lugares-comedor-mesa", "La mesa y el farol",
              "La mesa de palos, más chica y baja que la de la cocina (0,9 × 0,6 m y 65 cm de alto), con sus ocho amarres "
-             "cuadrados, tres tazas y el termo (31 cm). El farol cuelga sobre ella, 11 cm arriba del tablero.",
-             cerca={"mira": (0.0, 0.0, 112.0), "dist": 290.0, "elev": 10.0, "giro": 25.0}, fov=36.0),
+             "cuadrados, tres tazas y el termo (31 cm). El farol cuelga sobre ella, 11 cm arriba del tablero. Se ve "
+             "desde la punta del árbol B, donde la lona no tapa.",
+             cerca={"mira": (0.0, 0.0, 100.0), "dist": 260.0, "elev": 12.0, "giro": -70.0}, fov=36.0),
         Toma("lugares-comedor-farol", "El ocho doble, el mosquetón y el farol, de cerca",
              "El cordel baja de la cumbrera y termina en la copia del ocho doble apretado, con la gaza abajo; en ella, el "
-             "mosquetón de aluminio (10 × 6 cm), y en él, el asa del farol (Lantern_01, de 29 cm con el asa). Se mira "
-             "que el asa del modelo pase por el mosquetón.",
-             cerca={"mira": (FAROL_X, 0.0, 138.0), "dist": 80.0, "elev": 4.0, "giro": 25.0}, fov=34.0),
+             "mosquetón de aluminio (10 × 6 cm), y en él, el asa del farol (Lantern_01, de 29 cm con el asa), de través: "
+             "la barra pasa por adentro de la punta del asa. El farol entero sale en la toma de la mesa.",
+             cerca={"mira": (FAROL_X, 0.0, 149.0), "dist": 105.0, "elev": 8.0, "giro": -55.0}, fov=34.0),
         Toma("lugares-comedor-escota", "La vuelta de escota, de cerca",
              "La cuerda de 12 mm de la esquina no alcanza el árbol C: hace el seno de la vuelta de escota, y el cordel de "
              "8 mm la rodea y sigue hasta el árbol, donde da una vuelta. La copia es la vuelta de escota apretada de la "
@@ -480,7 +491,7 @@ def comedor() -> Lugar:
         Toma("lugares-comedor-algodon", "La cuerda de algodón y su refuerzo, de cerca",
              "La cuerda de algodón de 12 mm sube de su estaca, pasa por el ojal de en medio del borde de abajo arriba y "
              "cuelga del otro lado, con la copia del refuerzo de cabo en la punta (el cordel de 2 mm).",
-             cerca={"mira": tuple(ojal_ + 3.0 * fuera - 8.0 * Z), "dist": 70.0, "elev": 12.0, "giro": 0.0}, fov=34.0),
+             cerca={"mira": tuple(punta), "dist": 75.0, "elev": 8.0, "giro": -10.0}, fov=34.0),
     ]
     return l
 
@@ -496,7 +507,7 @@ def cocina() -> Lugar:
       los palos de la ficha del amarre diagonal, con su copia en el cruce. En un lado largo (1,2 × 0,75 m) se cruzarían
       a unos 60°, y la copia es la de la ficha, a 90°;
     - la tabla de picar en la mesa, en el hueco que dejan las ollas;
-    - el balde, junto al poste de la repisa, con el asa caída, y el bidón a su lado;
+    - el balde, junto al poste de la repisa, con el asa caída, y el bidón, del otro lado del saco;
     - el saco de manta lleno, con la copia del constrictor en la boca, con su cara hacia el sol."""
     from .anfitrion import Cruz, Poste
     from .spec import cargar
@@ -518,7 +529,8 @@ def cocina() -> Lugar:
     tablero = l.objeto("tablero-1").datos
     objetos.append(modelo("tabla-de-picar", TABLA_DE_PICAR, (-22.0, 36.0, tablero["a"][2] + tablero["r"])))
     objetos += balde("balde", (-115.0, 215.0, -2.0), giro=46.0)
-    objetos += [modelo("bidon", BIDON, (-165.0, 212.0, -2.0), giro=30.0), saco("saco", (-140.0, 160.0, -2.5))]
+    # El bidón, del otro lado del saco: así entra entero en las dos tomas y no tapa nada.
+    objetos += [modelo("bidon", BIDON, (-150.0, 110.0, -2.0), giro=30.0), saco("saco", (-140.0, 160.0, -2.5))]
     poste = Poste(cargar("constrictor").anfitrion)
     sol = U.sol_en_planta(l)
     frente = np.array([sol[0], sol[1], 0.0])
@@ -536,15 +548,15 @@ def cocina() -> Lugar:
     l.tomas = [
         Toma("lugares-cocina", "La cocina de T19, de lejos",
              "La mesa con las dos diagonales en su lado corto y la tabla de picar; el balde junto al poste de la repisa, "
-             "el bidón y el saco de manta, con todo lo de los pilotos: la repisa con su tabla y la mesa con sus amarres.",
+             "el saco de manta y el bidón, con todo lo de los pilotos: la repisa con su tabla y la mesa con sus amarres.",
              camara={"pos": (-380.0, 230.0, 170.0), "mira": (-40.0, 60.0, 50.0)}, fov=42.0),
         Toma("lugares-cocina-diagonales", "Las diagonales y el amarre diagonal",
              "Dos palos de 4,8 cm por dentro de las patas del lado corto, cruzados en ángulo recto, como los de la ficha, "
              "con la copia del amarre diagonal apretado en el cruce (la de hoy: los ahorcados todavía van en banda).",
              cerca={"mira": tuple((c1 + c2) / 2), "dist": 165.0, "elev": 6.0, "giro": 60.0}, fov=34.0),
         Toma("lugares-cocina-balde", "El balde, el bidón y el saco",
-             "El balde de plástico (28 × 26 cm) con el asa caída, junto al poste de la repisa; a su lado, el bidón "
-             "(32 cm de alto), y el saco de manta lleno.",
+             "El balde de plástico (28 × 26 cm) con el asa caída, junto al poste de la repisa; el saco de manta lleno, "
+             "y del otro lado del saco, el bidón (32 cm de alto).",
              cerca={"mira": (-138.0, 195.0, 22.0), "dist": 175.0, "elev": 12.0, "giro": 20.0}, fov=34.0),
         Toma("lugares-cocina-saco", "La boca del saco, de cerca",
              "La boca del saco fruncida, del grosor del poste de la ficha, y la copia del constrictor apretado alrededor. "
