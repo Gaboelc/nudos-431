@@ -1,12 +1,13 @@
 # Dónde estamos
 
-Al 4 dic de 2026, 2:42. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 4 dic de 2026, 2:58. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Todo lo de antes del 4K está en `main` (adee2d5): la previa aprobada, el cierre C, los números de la eslinga, los dos cambios del audio y la portada. Sigue el 4K de los tres, de noche, que lanza Gabriel.
 
 - **`main`:** de234f0 (3 dic, 23:55): el grupo 2 del motor (la 15, la 26 y la 27), sobre T8, el grupo 1, los tres ajustes y la memoria a 5500. La suite del grupo 2, sola: 2041 pasan. **La huella del atado es 7e5c9c06cc8bb734** (antes 9b5d477f7e9245e0, con el grupo 1). Los 4K de los pilotos, aprobados, no cambian si no se vuelven a dibujar. Ponytail, apagado.
 - **El sitio:** publicado desde b42d621 (`gh-pages` bfcf3d3, 30 nov, 8:41), con los 36 nudos; las 36 direcciones responden. Solo cambió el visor (`recursos/escena.js`, el palo girado): el sitio no lleva el error ni los textos de la ficha, así que los cambios de las cinco fichas no se ven en línea. Esas fichas son PDF y salen al imprimir la edición.
 - **Las piezas:** en `D:/nudos/cuadros`. Las de los tres pilotos son las del grupo 2 (huella 7e5c9c06cc8bb734, sin sellar; Gabriel, 3 dic), y `video` las toma sin atar. Las de antes, selladas con el grupo 1, en `D:/nudos/cuadros-antes-de-g2` (con su LEEME); sirven con `main` en a3c3ca8 para corregir un piloto sin dibujarlo entero.
+- **Ojo, los sellos de los pilotos (4 dic, «Más presencia», en seco):** con las piezas del grupo 2 en `D:/nudos/cuadros`, ningún sello de los seis videos de los pilotos coincide (el nombre de cada cuadro sale de la posición de la cuerda). Correr `video` en un piloto, con `main` o con cualquier rama, lo vuelve a dibujar entero (unas 5 h el 4K). No hace falta: los videos están hechos y aprobados, y el sitio copia `videos/`. Si alguna vez hay que corregir uno: `main` en a3c3ca8 con `D:/nudos/cuadros-antes-de-g2`.
 - **Medido el 1 dic, con la máquina sola:** el motor con las seis mejoras ata 2,4 veces más rápido (T8, código de verdad); la 28, de 22 a 32 % menos en el estudio, sin diferencia a ciegas en 29 pares; los núcleos rápidos no ganan nada (no se programan); el viento: ninguna de las tres librerías vale la pena.
 
 ## Las fases
