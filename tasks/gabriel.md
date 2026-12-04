@@ -4,7 +4,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-- Nada por ahora: el reel con el llamado y los ajustes de «En la práctica», decididos (4 dic). El sitio con el anillo y los videos de los tres pilotos, aprobado: se publica cuando «Más presencia» suelte la máquina.
+- Nada por ahora: el comedor y la cocina, aprobados (4 dic); sigue la tienda, y sus descargas se piden de a una. El sitio con el anillo y los videos de los tres pilotos, aprobado: se publica cuando «Más presencia» suelte la máquina.
 
 Los lugares de T19, retomados (3 dic): cada descarga se le pide de a una (Poly Haven, CC0). El farol, la manta del saco, el termo, el bidón y la tabla de picar, aprobados (3 dic); las de los lugares que siguen (la tienda, la leña, el asta…), cuando lleguen.
 
