@@ -18,7 +18,8 @@ Que cada video largo y cada short de los 36 nudos salga a YouTube con lo que má
 - Gabriel decidió el inglés (3 dic): «Sí, probar primero». Él oye la vista previa del doblaje automático del as de guía; si no le sirve, van el título, la descripción y los subtítulos en inglés, ya preparados en `D:/nudos/youtube/as-de-guia/` (`ingles.md` y `as-de-guia.en.srt`: texto propio, con el glosario fijo para los 36).
 - **Recordatorio, a las 3 o 4 semanas de subido el as de guía (hacia el 24 al 31 dic):** mirar en Analytics las vistas y el tiempo de reproducción por idioma de audio y por país, y con eso decidir si se hace (a), la pista en inglés con su voz, para los 36.
 - Gabriel decidió el cierre del reel (3 dic): «No, como está». El reel no cambia; al largo lo lleva el «video relacionado».
-- No queda nada pendiente de Gabriel. Lo que sigue es aplicar la guía corta a cada nudo que se suba, y el recordatorio de arriba.
+- Gabriel pidió estudiar la promoción pagada («Sí, que lo estudie», 3 dic): estudiada abajo («La promoción pagada»), solo estudio, sin crear ni pagar nada. Recomendación mandada a la gestora.
+- Lo que sigue: aplicar la guía corta a cada nudo que se suba, el recordatorio de arriba y, si Gabriel lo aprueba, la primera promoción de prueba.
 
 ## Lo que se encontró (3 dic)
 
@@ -84,7 +85,31 @@ Se ven a tamaño de búsqueda (360 × 202) y se leen las tres. Los HTML (`miniat
 2. A las 3 o 4 semanas, mirar en Analytics las vistas por idioma de audio y por país.
 3. Si hay demanda, (a) con su voz para los 36 (una tarea de código con el modelo grande, más los guiones en inglés por tandas, como los de «En la práctica»), con la miniatura en inglés por idioma. (b) no, salvo que Gabriel quiera un canal en inglés aparte: duplica el render y divide las vistas.
 
-## Guía corta para los otros 35
+## La promoción pagada (3 dic)
+
+Gabriel abrió «Promocionar» con el as de guía y el short: crecimiento del público, solo Costa Rica, de 18 años en adelante, $200 en dos semanas. YouTube le estimó de 1,3 a 5,5 mil vistas y de 49 a 170 mil impresiones, o sea **de $0,04 a $0,15 por vista**.
+
+**Lo oficial** ([ayuda 12199105](https://support.google.com/youtube/answer/12199105?hl=es-419), [crear una promoción 16869935](https://support.google.com/youtube/answer/16869935?hl=es-419), [problemas 16869853](https://support.google.com/youtube/answer/16869853), [manual de Promocionar de Google](https://services.google.com/fh/files/misc/youtube_promote_creator_playbook_us.pdf)):
+- Tres objetivos. **Crecimiento del público** busca a quien es más probable que se suscriba; es el mismo producto que «YouTube Engagements» de Google Ads. **Vistas** busca a quien es más probable que lo mire. **Visitas al sitio web**, clics a un enlace. Solo el de crecimiento mide las **vistas posteriores al anuncio**: lo que esa gente mira después, gratis, en el canal.
+- **No toca lo orgánico:** «Las promociones no afectan el rendimiento orgánico»; la recomendación y la publicidad son sistemas aparte. En Analytics, el tráfico pagado sale aparte («Publicidad de YouTube») y con otra retención y otro CTR, porque es público nuevo.
+- Los suscriptores y las horas pagados son legítimos, pero **no cuentan para el Programa de socios**. Las vistas posteriores al anuncio sí cuentan.
+- **Presupuesto:** «resultados con tan solo $5», pero Google recomienda **al menos $100**, porque la campaña mejora con el tiempo. El sistema tarda 1 a 2 días en aprender, y otro tanto la revisión de políticas antes de empezar. Con un público muy estrecho o un presupuesto muy bajo, se publica despacio o no se publica.
+- **Segmentación:** país, idioma, edad, género e intereses. Para el mayor alcance, Google sugiere no restringir y elegir muchos países; con los intereses, puede salirse de lo elegido.
+- **La miniatura del anuncio es la misma del video**, y el título y la descripción de la promoción se llenan solos (se pueden editar). Se pueden promocionar Shorts. Google recomienda probar dos videos con el mismo presupuesto y la misma segmentación, y no juzgar por una sola campaña.
+- **Menores:** las cuentas de menores de 18 no reciben publicidad personalizada ([política de protección de adolescentes](https://support.google.com/adspolicy/answer/12205906?hl=en)). La promoción llega a adultos (dirigentes, padres y campistas), no a la Tropa.
+- Pagar es con una cuenta de Google Ads y su facturación: lo hace Gabriel.
+
+**Lo que no está documentado:** si el tráfico pagado cuenta en la prueba A/B. La prueba mide el tiempo de reproducción de cada opción, y el anuncio usa la miniatura del video; no hay nada que diga qué opción muestra el anuncio mientras dura la prueba. Por precaución, no promocionar un video mientras tiene una prueba abierta.
+
+**Cuánto cuesta en la práctica** (no hay datos oficiales; son pruebas de creadores y blogs de vendedores): de $0,01 a $0,10 por vista ([Sprizzy](https://sprizzy.com/blog/cost-to-promote-youtube-video/), [Bitdoze](https://www.bitdoze.com/youtube-promotions-subscribers/)); de $0,02 a $3,40 por suscriptor según el canal y el país; un caso de unos $1 por suscriptor con Promocionar contra $26 con una campaña a mano en Google Ads ([Jyll](https://learn.jyll.ca/blog/should-you-promote-your-youtube-videos-or-use-google-ads-a-case-study)). No hay datos de Costa Rica; la estimación del propio Studio (de $0,04 a $0,15 por vista) es la mejor referencia.
+
+**La recomendación de la gestora, comprobada:** esperar a tener de 5 a 10 videos y el resultado de la prueba A/B está bien sostenido. Con un solo video, el que se suscribe no tiene qué más ver, y las vistas posteriores al anuncio (lo que justifica pagar) salen de otros videos; y la prueba A/B dura hasta dos semanas. **Lo que se corrige es el monto:** con $20 casi todo se va en los 1 a 2 días de aprendizaje, y Google recomienda $100. Mejor $100 en una sola prueba, partida en dos.
+
+**Cómo medir:** en Studio › Contenido › Promociones: costo, vistas, suscriptores y vistas posteriores al anuncio. El **costo por suscriptor** (costo ÷ suscriptores) y las **vistas posteriores por cada vista pagada** son las cifras que deciden. En Analytics › Alcance, la fuente «Publicidad de YouTube»: la retención de los que llegan por anuncio contra la orgánica. Sirve si el costo por suscriptor queda por debajo de $1 y hay vistas posteriores; si no, no se repite.
+
+**D1:** el título y la descripción de la promoción se llenan solos con los del video: revisarlos antes de lanzarla, para que no digan «rescate» ni «escalada» ni nada de sostener personas, y no usar intereses de escalada.
+
+
 
 1. **Antes de subir:** el largo primero; el short después, con su video relacionado. Funciones avanzadas activas y la revisión manual del doblaje marcada (una vez por canal).
 2. **Título:** «<Nudo>: cómo hacer el nudo paso a paso» (unos 60 caracteres como máximo; el nombre al principio; nada de «rescate», «escalada» ni sostener personas; sin «4K»).
