@@ -374,9 +374,10 @@ def _servidor():
 
 
 @contextmanager
-def chrome():
+def chrome(argumentos=()):
     """Chrome sin interfaz. Usa NUDOS_CHROME si está definida; si no, el Chrome instalado
-    en la computadora y, como último recurso, el navegador que trae Playwright."""
+    en la computadora y, como último recurso, el navegador que trae Playwright. `argumentos` se
+    agregan a ARGUMENTOS_CHROME."""
     try:
         from playwright.sync_api import Error as PwError, sync_playwright
     except ImportError:
@@ -393,7 +394,7 @@ def chrome():
         navegador = None
         for opciones in intentos:
             try:
-                navegador = p.chromium.launch(args=ARGUMENTOS_CHROME, **opciones)
+                navegador = p.chromium.launch(args=[*ARGUMENTOS_CHROME, *argumentos], **opciones)
                 break
             except PwError:
                 continue

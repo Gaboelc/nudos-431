@@ -256,8 +256,8 @@ def _cierre(**mas):
 
 def test_sin_llamado_la_pagina_y_la_huella_de_las_tarjetas_son_las_de_antes(tmp_path, monkeypatch):
     """El llamado del reel va aparte, en llamado.css y llamado.js: un video sin llamado (los pilotos, los largos) se dibuja
-    con la página de antes y tiene la huella de antes, así que sus 4K hechos no se vuelven a dibujar (la gestora, 4 dic).
-    Uno con llamado los lleva, y su huella cambia si cambian."""
+    con la página de antes y su huella no los lleva, así que el llamado no hace volver a dibujar sus tarjetas (la gestora,
+    4 dic). Uno con llamado los lleva, y su huella cambia si cambian. (VERSION_VIDEO sí cambia la de todos.)"""
     import hashlib
     sin = _tarjetas_de_prueba() + [_cierre()]
     con = _tarjetas_de_prueba() + [_cierre(llamado=["¿QUEDÓ BIEN?", "Video completo ↓"])]
@@ -314,27 +314,145 @@ def test_edge_dibuja_las_tarjetas_del_video_con_su_vidrio(con_chrome, tmp_path):
 # --- La 31: las tarjetas que no cambian se copian del cuadro anterior ---
 
 def _dibujar(ruta, cuadros, carpeta, reusar):
+    """`_trozo_video` en otro proceso, con su propio Edge, como en el video: la maqueta de las otras pruebas tiene su
+    Playwright abierto."""
     from concurrent.futures import ProcessPoolExecutor
     carpeta.mkdir()
     with ProcessPoolExecutor(1) as pool:
         return pool.submit(T._trozo_video, (str(ruta), cuadros, [1920, 1080], 0.5, str(carpeta), reusar)).result()
 
 
-def test_las_tarjetas_que_no_cambian_se_copian_y_salen_como_las_dibuja_edge(con_chrome, tmp_path):
+def test_la_copia_espera_a_que_edge_dibuje_igual_dos_veces_la_pagina_repetida(tmp_path, monkeypatch):
+    """Sin Edge, con una página de mentira que dice, por cuadro, si se ve algo, si la página es la del cuadro anterior
+    y lo que Edge dibujaría. Se copia solo cuando Edge ya dibujó la página repetida dos veces seguidas con los mismos
+    bytes (Gabriel, «Sí, así», 4 dic): el cuadro suelto de Edge no se copia, ni lo que sigue hasta que Edge vuelve a
+    dibujar dos iguales; y lo que no se ve empieza de nuevo."""
+    from contextlib import contextmanager
+
+    from nudos import imprimir
+    # i: (se ve, la página es la del cuadro anterior, lo que dibujaría Edge)
+    guion = {0: (True, False, b"a"), 1: (True, False, b"b"),          # se mueve
+             2: (True, True, b"b"),                                     # se repite y Edge la dibuja igual: segura
+             3: (True, True, b"b"), 4: (True, True, b"b"),              # se copian
+             5: (True, False, b"c"),                                    # se mueve
+             6: (True, True, b"x"),                                     # se repite, pero Edge dibuja uno suelto
+             7: (True, True, b"c"), 8: (True, True, b"c"),              # Edge otra vez como era: segura en el 8
+             9: (True, True, b"c"),                                     # se copia
+             10: (False, True, None),                                   # no se ve nada
+             11: (True, True, b"c"), 12: (True, True, b"c"),            # aunque la página no cambie, empieza de nuevo
+             13: (True, True, b"c"),                                    # se copia
+             14: (True, False, b"c"),                                   # otra página, aunque Edge la dibuje igual
+             15: (True, True, b"c"), 16: (True, True, b"c")}            # repetida una vez: segura; se copia
+    visto = {}
+
+    class Pagina:
+        def goto(self, *a, **k):
+            pass
+
+        def evaluate(self, js, t=None):
+            if "window.cuadro" in js:
+                visto["t"] = t
+                return [0, 0, 100, 50] if guion[t][0] else None
+            if js == T.IGUAL_AL_ANTERIOR:
+                return guion[t][1]
+            return None if "vidrio(true)" in js else True
+
+        def screenshot(self, **k):
+            return guion[visto["t"]][2]
+
+    class Contexto:
+        def new_page(self):
+            return Pagina()
+
+        def close(self):
+            pass
+
+    class Navegador:
+        def new_context(self, **k):
+            return Contexto()
+
+    @contextmanager
+    def chrome(argumentos=()):
+        assert argumentos == T.RASTER_VIDEO     # las tarjetas del video, sin rasterizar en la GPU
+        yield Navegador()
+    monkeypatch.setattr(imprimir, "chrome", chrome)
+    cuadros = [(i, i) for i in sorted(guion)]
+    for carpeta, reusar, copias in (("a", True, [3, 4, 9, 13, 16]), ("b", False, [])):
+        (tmp_path / carpeta).mkdir()
+        idx, copiados = T._trozo_video((str(tmp_path / "x.html"), cuadros, [1920, 1080], 0.5, str(tmp_path / carpeta),
+                                        reusar))
+        assert copiados == copias, carpeta
+        assert idx == {i: (None if i == 10 else [0, 0, None]) for i in guion}
+        dibujado = [(tmp_path / carpeta / f"t{i:06d}.png") for i in sorted(guion)]
+        assert [p.read_bytes() if p.exists() else None for p in dibujado] == [guion[i][2] for i in sorted(guion)], carpeta
+
+
+def test_las_tarjetas_del_video_se_dibujan_sin_la_gpu_y_con_su_version(monkeypatch):
+    """Gabriel, «Sí, así» (4 dic): Edge dibuja las tarjetas del video sin rasterizar en la GPU, y VERSION_VIDEO pasa a «2»,
+    porque cambian sus píxeles: las tarjetas de los videos hechos se vuelven a dibujar (con Edge; los cuadros de Blender
+    no). Solo ahí: lo demás que dibuja Edge (el libro, las fichas, la maqueta) sigue como antes. Y `imprimir.chrome` le
+    pasa a Edge lo suyo además de ARGUMENTOS_CHROME."""
+    import inspect
+    from contextlib import contextmanager
+
+    import playwright.sync_api as pw
+
+    from nudos import imprimir
+    assert (T.RASTER_VIDEO, T.VERSION_VIDEO) == (("--disable-gpu-rasterization",), "2")
+    assert not set(T.RASTER_VIDEO) & set(imprimir.ARGUMENTOS_CHROME)
+    usos = [n for n, f in inspect.getmembers(T, inspect.isfunction) if "RASTER_VIDEO" in inspect.getsource(f)]
+    assert usos == ["_trozo_video"]
+    lanzados = []
+
+    class Navegador:
+        def close(self):
+            pass
+
+    class P:
+        class chromium:  # noqa: N801
+            @staticmethod
+            def launch(args, **opciones):
+                lanzados.append(args)
+                return Navegador()
+
+    @contextmanager
+    def sync_playwright():
+        yield P()
+    monkeypatch.setattr(pw, "sync_playwright", sync_playwright)
+    monkeypatch.setenv("NUDOS_CHROME", "edge.exe")
+    for argumentos in ((), T.RASTER_VIDEO):
+        with imprimir.chrome(*[argumentos] if argumentos else []):
+            pass
+    assert lanzados == [list(imprimir.ARGUMENTOS_CHROME), [*imprimir.ARGUMENTOS_CHROME, *T.RASTER_VIDEO]]
+    # La versión entra en la huella de las tarjetas de todo video: al subirla, se vuelven a dibujar.
+    args = (_tarjetas_de_prueba(), "vertical", (1080, 1920), 60, 960)
+    antes = T.huella_video(*args)
+    monkeypatch.setattr(T, "VERSION_VIDEO", "3")
+    assert T.huella_video(*args) != antes
+
+
+def test_las_tarjetas_que_no_cambian_se_copian_y_salen_como_las_dibuja_edge(con_chrome, maqueta_en_edge, tmp_path):
     """Una tarjeta de vidrio que entra, se queda quieta y sale, y un capítulo, cuyo fondo se mueve aunque la
     tarjeta ya esté quieta: la tarjeta que se copia es, byte a byte, la que Edge dibuja en ese cuadro; y del capítulo
     no se copia ninguna. La forma del vidrio Edge no la repite ni con la página quieta (de un cuadro al siguiente, 1
     nivel en unos pocos píxeles): la copiada es una de las suyas. (Lo que se mueve tampoco lo repite: dos corridas
-    sin copiar difieren en unos 100 de 250 PNG. Medido el 1 dic.)"""
+    sin copiar difieren en unos 100 de 250 PNG. Medido el 1 dic.)
+
+    Edge a veces dibuja un cuadro suelto de una tarjeta quieta unos niveles distinto (el 57, el 4 dic): se copia solo
+    cuando Edge ya dibujó la página repetida dos veces seguidas con los mismos bytes, y si en la otra corrida Edge dibujó
+    uno suelto, la copia es igual al de antes y al de después (Gabriel, «Sí, así», 4 dic). Se miran solo los cuadros que
+    se copian: uno que todavía se mueve un poco puede salir igual al anterior en una corrida y distinto en otra (el 23)."""
     tarjetas = [{"tipo": "materiales", "desde": 0.0, "hasta": 3.0, "texto": "Una cuerda de 8 mm y un palo"},
                 {"tipo": "capitulo", "desde": 3.5, "hasta": 6.0, "titulo": "El paso a paso", "sub": "", "icono": "pasos",
                  "cap": "pasos"}]
     ruta = tmp_path / "tarjetas.html"
     ruta.write_text(T.pagina_video(tarjetas, "horizontal"), encoding="utf-8")
     cuadros = [(i, round(i / 30, 6)) for i in range(181)]
-    (idx, copiados), (cada_una, ninguno) = (_dibujar(ruta, cuadros, tmp_path / c, r) for c, r in (("a", True), ("b", False)))
-    assert idx == cada_una and ninguno == 0
-    assert 25 < copiados < 80                                       # la tarjeta quieta, de 1,1 a 2,8 s
+    edge = maqueta_en_edge[0].context.browser
+    (idx, copiados), (cada_una, ninguno) = (_dibujar(ruta, cuadros, tmp_path / c, r)
+                                            for c, r in (("a", True), ("b", False)))
+    assert idx == cada_una and ninguno == []
+    assert 25 < len(copiados) < 80                                  # la tarjeta quieta, de 1,1 a 2,8 s
     nombres = sorted(p.name for p in (tmp_path / "b").glob("*.png"))
     assert nombres == sorted(p.name for p in (tmp_path / "a").glob("*.png"))
     assert any(n.startswith("v") for n in nombres)                  # con su vidrio
@@ -342,16 +460,34 @@ def test_las_tarjetas_que_no_cambian_se_copian_y_salen_como_las_dibuja_edge(con_
     def png(c, letra, i):
         r = tmp_path / c / f"{letra}{i:06d}.png"
         return r.read_bytes() if r.exists() else None
-    # Los copiados: iguales al anterior, la tarjeta y su vidrio. La tarjeta es la que dibujó Edge en ese cuadro, que es
-    # la misma que en el anterior; el vidrio, a un nivel del que dibujó Edge.
-    iguales = [i for i in range(1, len(cuadros)) if idx[i] is not None and idx[i - 1] is not None
-               and png("a", "t", i) == png("a", "t", i - 1) and png("a", "v", i) == png("a", "v", i - 1)]
-    assert len(iguales) >= copiados
-    for i in iguales:
-        assert png("a", "t", i) == png("b", "t", i) == png("b", "t", i - 1), i
+    # Cuáles se copian: los que repiten la página (lo dice la página, en el Edge de la maqueta) desde que Edge la dibujó
+    # repetida dos veces seguidas con los mismos bytes en la corrida que copia; ni uno antes ni uno después.
+    pagina = edge.new_page(viewport={"width": 1920, "height": 1080}, device_scale_factor=0.5)
+    try:
+        pagina.goto(ruta.as_uri(), wait_until="load")
+        pagina.evaluate("() => window.listo")
+        repite = []
+        for _, t in cuadros:
+            se_ve = pagina.evaluate("(t) => window.cuadro(t)", t) is not None
+            igual = pagina.evaluate(T.IGUAL_AL_ANTERIOR, t)
+            repite.append(igual if se_ve else None)
+    finally:
+        pagina.close()
+    esperados, segura = [], False
+    for i, r in enumerate(repite):
+        if r and segura:
+            esperados.append(i)
+        else:
+            segura = bool(r) and png("a", "t", i) == png("a", "t", i - 1)
+    assert copiados == esperados
+    # Cada copia: igual a la anterior, y la que Edge dibuja en ese cuadro o, si ahí dibujó uno suelto, la de antes y la
+    # de después. El vidrio, a un nivel del que dibujó Edge.
+    for i in copiados:
+        assert png("a", "t", i) == png("a", "t", i - 1) and png("a", "v", i) == png("a", "v", i - 1), i
+        assert png("a", "t", i) == png("b", "t", i) or png("a", "t", i) == png("b", "t", i - 1) == png("b", "t", i + 1), i
         if png("b", "v", i) is not None:
             a_, b_ = (np.asarray(Image.open(io.BytesIO(png(c, "v", i))), dtype=int) for c in "ab")
             assert a_.shape == b_.shape and np.abs(a_ - b_).max() <= 1 and (a_ != b_).sum() < 100, i
     # El capítulo, ya quieto: su fondo sigue moviéndose, así que se dibuja cada cuadro.
     _, copiados = _dibujar(ruta, [(i, 5.0 + i / 30) for i in range(20)], tmp_path / "c", True)
-    assert copiados == 0
+    assert copiados == []
