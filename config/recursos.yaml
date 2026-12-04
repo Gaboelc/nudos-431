@@ -1452,3 +1452,58 @@ texturas/bark_brown_02/bark_brown_02_rough_4k.jpg:
   sha256: 7f05b6113e3fd31086f9ee1b0a39f45d7c56e8889adb28d40266e0eabaad9773
   bajado: 2026-12-04
   uso: los troncos de la leña de T19 (el de 10 cm, el de 15 y el disparejo), los palitos del atado y la corteza de la pila de leña partida
+
+modelos/rock_moss_set_01/rock_moss_set_01_2k.gltf:
+  nombre: Rock Moss Set 01 (el modelo, glTF)
+  autor: Kless Gyzen
+  fuente: https://polyhaven.com/a/rock_moss_set_01
+  url: https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/rock_moss_set_01/rock_moss_set_01_2k.gltf
+  licencia: CC0
+  bytes: 9987
+  sha256: 794beaf2f4dc0ab155114f286049dc912a8f3287520965ca8bf6bb0d821ae3e2
+  bajado: 2026-12-04
+  uso: las tres piedras que aprietan la lona de la pila de leña de T19, achicadas a unos 20 cm
+
+modelos/rock_moss_set_01/rock_moss_set_01.bin:
+  nombre: Rock Moss Set 01 (el modelo, la malla)
+  autor: Kless Gyzen
+  fuente: https://polyhaven.com/a/rock_moss_set_01
+  url: https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/rock_moss_set_01/rock_moss_set_01.bin
+  licencia: CC0
+  bytes: 1466380
+  sha256: de8360e6175879aaf02c171911069cf5f1852547f9ca7f10e440085dbcc3315e
+  bajado: 2026-12-04
+  uso: las tres piedras que aprietan la lona de la pila de leña de T19, achicadas a unos 20 cm
+
+modelos/rock_moss_set_01/textures/rock_moss_set_01_diff_2k.jpg:
+  nombre: Rock Moss Set 01 (textura del modelo, el color)
+  autor: Kless Gyzen
+  fuente: https://polyhaven.com/a/rock_moss_set_01
+  url: https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/rock_moss_set_01/rock_moss_set_01_diff_2k.jpg
+  licencia: CC0
+  bytes: 649415
+  sha256: bdee6da8baba67bd7e85e414e669cd46aab9afaf755114fb5163f0e68775c3d6
+  bajado: 2026-12-04
+  uso: las tres piedras que aprietan la lona de la pila de leña de T19, achicadas a unos 20 cm
+
+modelos/rock_moss_set_01/textures/rock_moss_set_01_nor_gl_2k.jpg:
+  nombre: Rock Moss Set 01 (textura del modelo, el relieve)
+  autor: Kless Gyzen
+  fuente: https://polyhaven.com/a/rock_moss_set_01
+  url: https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/rock_moss_set_01/rock_moss_set_01_nor_gl_2k.jpg
+  licencia: CC0
+  bytes: 840957
+  sha256: f11c238a203eebd5e82da3a50468040a78d25fd2e46783c4ad79b1022b144c0d
+  bajado: 2026-12-04
+  uso: las tres piedras que aprietan la lona de la pila de leña de T19, achicadas a unos 20 cm
+
+modelos/rock_moss_set_01/textures/rock_moss_set_01_rough_2k.jpg:
+  nombre: Rock Moss Set 01 (textura del modelo, la aspereza)
+  autor: Kless Gyzen
+  fuente: https://polyhaven.com/a/rock_moss_set_01
+  url: https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/rock_moss_set_01/rock_moss_set_01_rough_2k.jpg
+  licencia: CC0
+  bytes: 293827
+  sha256: a05a8bd9f2563cf55b738484b894671df7b2391aa02d66451366c5ad38077cd2
+  bajado: 2026-12-04
+  uso: las tres piedras que aprietan la lona de la pila de leña de T19, achicadas a unos 20 cm

@@ -12,8 +12,9 @@ d (1 d = 8 mm), con la tierra en z = 0.
 
 El farol, el termo, el bidón, la tabla de picar y la linterna son modelos de Poly Haven, a su tamaño, con sus
 materiales; la tela del saco es la foto de la manta `hessian_230`. Todos son CC0 y están en config/recursos.yaml
-(Gabriel, 3 y 4 dic). La corteza de la leña es la foto de `bark_brown_02` (CC0; Gabriel, 4 dic); la rama lleva la de las
-ramas del eucalipto, lo partido el pino de la tabla y las testas, las puntas de los palos.
+(Gabriel, 3 y 4 dic). La corteza de la leña es la foto de `bark_brown_02` y las piedras de su lona, el modelo
+`rock_moss_set_01` (CC0; Gabriel, 4 dic); la rama lleva la corteza de las ramas del eucalipto y lo partido, el pino de
+la tabla.
 """
 from __future__ import annotations
 
@@ -39,6 +40,13 @@ PARTIDA = (196, 160, 112)     # la madera recién partida de la leña, más clar
 CORTEZA_LENA = "texturas/bark_brown_02/bark_brown_02_{}_4k.jpg"
 CORTEZA_LENA_LADO = 125.0     # d: lo que mide un cuadro de la foto de la corteza de la leña (1 m)
 SUBE_LENA = (0.0, 0.53)       # qué parte de la foto va en cada uno de sus dos lugares
+PALITO_FINO = 4.0             # la corteza de los palitos del atado, cuatro veces más fina que la de los troncos
+TESTA = ((214, 186, 146), (168, 132, 92), (150, 114, 78))   # la madera recién cortada: clara, sus anillos y lo viejo
+PIEDRAS = "modelos/rock_moss_set_01/rock_moss_set_01_2k.gltf"
+HUNDE = 0.6                   # d: lo que cada piedra hunde la lona
+RAMA_RECTA = 230.0            # d: de la corteza del árbol hasta aquí la rama va recta (por ahí pasan las cuerdas)
+RAMA_PUNTA_SUBE = 22.0        # d: lo que sube la punta de la rama, después de lo recto
+RAMITAS = ((250.0, 70.0, 40.0, 0.3), (285.0, 55.0, -55.0, 0.6), (312.0, 45.0, 20.0, 0.9))   # dónde, largo, giro, fase
 
 
 # --------------------------------------------------------------------------
@@ -161,6 +169,35 @@ def material_corteza_pila(nombre):
     diff, nor, rugos = (U.imagen(nn, U.textura(CORTEZA_LENA.format(q), q != "diff"), vec).outputs["Color"]
                         for q in ("diff", "nor_gl", "rough"))
     _corteza_lena(nn, bsdf, diff, nor, rugos)
+    return m
+
+
+def material_testa(nombre):
+    """Las testas de la leña: los anillos y las marcas de la sierra de las puntas de los palos
+    (render/blender/utileria.py, `material_punta`), en la madera clara de un tronco recién cortado. La uv va centrada en
+    la médula, en diámetros."""
+    claro, anillo, viejo = (U.lin(c) for c in TESTA)
+    m, nn, bsdf = U.principled(nombre)
+    _, sep = U.coords(nn, "UV")
+    azar = nn.nuevo("ShaderNodeObjectInfo").outputs["Random"]
+    px, py = sep.outputs["X"], sep.outputs["Y"]
+    tuerce = U.ruido_n(nn, U.vector(nn, px, py, nn.math("MULTIPLY", azar, 30.0)), 5.0, 2.0, 0.5)
+    ro = nn.math("SQRT", nn.math("ADD", nn.math("MULTIPLY", px, px), nn.math("MULTIPLY", py, py)))
+    ro = nn.math("ADD", ro, nn.math("MULTIPLY", nn.math("SUBTRACT", tuerce, 0.5), 0.09))
+    onda = nn.math("SINE", nn.math("MULTIPLY", nn.math("POWER", ro, 0.85), 88.0))
+    anillos = nn.math("POWER", nn.math("ADD", 0.5, nn.math("MULTIPLY", onda, 0.5)), 2.5)
+    sierra = U.ruido_n(nn, U.vector(nn, nn.math("MULTIPLY", px, 46.0), nn.math("MULTIPLY", py, 2.5),
+                                    nn.math("MULTIPLY", azar, 9.0)), 1.0, 3.0, 0.6)
+    col = U.mezclar(nn, nn.math("MULTIPLY", anillos, 0.45), claro, anillo)
+    col = U.brillo(nn, col, nn.math("ADD", 0.72, nn.math("MULTIPLY", sierra, 0.4)))
+    # Lo de afuera, junto a la corteza, más oscuro, y unas manchas de lo que ya se secó.
+    borde = U.suave(nn, ro, 0.38, 0.5)
+    seco = nn.math("ADD", nn.math("MULTIPLY", borde, 0.6), nn.math("MULTIPLY", U.suave(nn, tuerce, 0.5, 0.75), 0.3))
+    col = U.mezclar(nn, seco, col, viejo)
+    nn.l.new(col, bsdf.inputs["Base Color"])
+    bsdf.inputs["Roughness"].default_value = 0.85
+    bsdf.inputs["Specular IOR Level"].default_value = 0.3
+    U.relieve(nn, bsdf, sierra, 0.5, 0.05)
     return m
 
 
@@ -379,11 +416,11 @@ def anilla(o, a):
 
 
 # --- La leña
-def con_corteza(nombre, r0, r1, largo, semilla, lados=180, paso=0.45, tuerce=0.0):
+def con_corteza(nombre, r0, r1, largo, semilla, lados=180, paso=0.45, tuerce=0.0, fino=1.0):
     """Un tronco con la corteza de la leña (`bark_brown_02`) y sus dos testas aserradas, de largo `largo` en z local,
     del radio r0 en la base al r1 en la punta: la malla de los postes (nudos/escenas.py), sin el hondo de la foto (esta
-    no trae la altura), adelgazada si es disparejo y apenas curva con `tuerce` (d, en el medio). Nunca pasa de su radio,
-    el del choque."""
+    no trae la altura), adelgazada si es disparejo y apenas curva con `tuerce` (d, en el medio). `fino`: cuántas veces
+    más fina va la corteza (la de las ramas delgadas lo es). Nunca pasa de su radio, el del choque."""
     r = max(r0, r1)
     d = U.formas.poste({"r": r, "alto": largo - U.formas.BAJO_TIERRA}, np.zeros((8, 8), np.float32), semilla, paso, lados)
     V = d["V"].copy()
@@ -392,9 +429,9 @@ def con_corteza(nombre, r0, r1, largo, semilla, lados=180, paso=0.45, tuerce=0.0
     me = U.malla(nombre, V, d["F"], d["uv"])
     U.escribir(me, d, ("mez",))
     ob = U.objeto(nombre, me, [U.mat("corteza-lena", lambda: material_corteza_lena("corteza-lena")),
-                               U.mat("punta", lambda: U.material_punta("punta"))])
+                               U.mat("testa", lambda: material_testa("testa"))])
     me.polygons.foreach_set("material_index", d["punta"])
-    ob["vuelta"] = 2 * math.pi * r / CORTEZA_LENA_LADO
+    ob["vuelta"] = 2 * math.pi * r * fino / CORTEZA_LENA_LADO
     return ob
 
 
@@ -405,26 +442,57 @@ def tronco(o, a):
     return U.parar(ob, A_, B_)
 
 
+def _tubo_de_rama(nombre, P, rad, r_uv, material):
+    """Un tubo a lo largo de P con el radio `rad` en cada punto y la uv de la corteza en vueltas de radio `r_uv` (como
+    las ramas del eucalipto de render/blender/utileria.py)."""
+    P = np.asarray(P, float)
+    T = np.gradient(P, axis=0)
+    T /= np.linalg.norm(T, axis=1, keepdims=True)
+    lados = 32
+    aa = np.linspace(0, 2 * math.pi, lados, endpoint=False)
+    e, _, _ = _base(T[0])
+    V = []
+    for k in range(len(P)):
+        e = e - T[k] * (e @ T[k])
+        e /= np.linalg.norm(e)
+        f = np.cross(T[k], e)
+        V.append(P[k] + rad[k] * (np.cos(aa)[:, None] * e + np.sin(aa)[:, None] * f))
+    s = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
+    F = U.rejilla(len(P), lados)
+    uv = U.uv_vuelta(F, lados, np.tile(aa / (2 * math.pi), len(P)), np.repeat(s / (2 * math.pi * r_uv), lados))
+    ob = U.objeto(nombre, U.malla(nombre, np.vstack(V), F, uv), [material])
+    ob["vuelta"] = 2 * math.pi * r_uv / U.formas.CORTEZA_LADO
+    return ob
+
+
 def rama(o, a):
-    """La rama que sale del tronco del árbol: un tubo que se adelgaza, con la corteza de las ramas del eucalipto y la
-    punta cerrada. Empieza en el eje del tronco, donde queda tapada."""
+    """La rama que sale del tronco del árbol, con la corteza de las ramas del eucalipto: empieza en el eje del tronco,
+    donde queda tapada, con el cuello que se abre en la corteza; va recta hasta RAMA_RECTA, el choque del motor, por
+    donde pasan las cuerdas, y después la punta sube un poco, con tres ramitas."""
     A_, B_ = np.asarray(o["a"], float), np.asarray(o["b"], float)
     L = float(np.linalg.norm(B_ - A_))
     w = (B_ - A_) / L
+    arriba_ = np.array([0.0, 0.0, 1.0]) - w[2] * w
+    arriba_ /= np.linalg.norm(arriba_)
     r0, r1 = o["r"]
-    s = np.r_[np.linspace(0.0, L, 90), L + 0.8, L + 1.4]
-    rad = np.r_[np.interp(s[:-2], [0.0, o["sale"], L], [r0, r0, r1]), 0.6 * r1, 0.05]
-    lados = 32
-    aa = np.linspace(0, 2 * math.pi, lados, endpoint=False)
-    u1 = np.cross(w, [0.0, 0.0, 1.0])
-    u1 /= np.linalg.norm(u1)
-    u2 = np.cross(w, u1)
-    V = (A_ + s[:, None, None] * w + rad[:, None, None] * (np.cos(aa)[None, :, None] * u1 + np.sin(aa)[None, :, None] * u2))
-    F = U.rejilla(len(s), lados)
-    uv = U.uv_vuelta(F, lados, np.tile(aa / (2 * math.pi), len(s)), np.repeat(s / (2 * math.pi * r0), lados))
-    ob = U.objeto(o["nombre"], U.malla(o["nombre"], V.reshape(-1, 3), F, uv),
-                  [U.mat("corteza-rama", lambda: U.material_corteza("corteza-rama", False))])
-    ob["vuelta"] = 2 * math.pi * r0 / U.formas.CORTEZA_LADO
+    sale = o["sale"]
+    s = np.r_[np.linspace(0.0, L, 140), L + 0.8, L + 1.4]
+    rad = np.interp(s, [0.0, sale, L], [r0, r0, r1])
+    rad *= 1 + 0.45 * np.exp(-np.maximum(s - sale, 0.0) / 9.0)          # el cuello, en la corteza del árbol
+    rad[-2:] = 0.6 * r1, 0.05
+    f = np.clip((s - sale - RAMA_RECTA) / (L - sale - RAMA_RECTA), 0.0, None)
+    P = A_ + s[:, None] * w + (RAMA_PUNTA_SUBE * f ** 2)[:, None] * arriba_
+    corteza = U.mat("corteza-rama", lambda: U.material_corteza("corteza-rama", False))
+    ob = _tubo_de_rama(o["nombre"], P, rad, r0, corteza)
+    h = np.cross(w, arriba_)
+    for k, (donde, largo, giro, fase) in enumerate(RAMITAS):
+        i = int(np.argmin(np.abs(s - sale - donde)))
+        g = math.radians(giro)
+        d = math.cos(math.radians(40)) * w + math.sin(math.radians(40)) * (math.cos(g) * arriba_ + math.sin(g) * h)
+        t_ = np.linspace(0.0, 1.0, 24)
+        Q = P[i] + t_[:, None] * largo * d + (6.0 * np.sin(math.pi * t_ + fase) * t_)[:, None] * arriba_
+        rr = np.r_[np.interp(t_[:-1], [0.0, 1.0], [0.45 * rad[i], 0.12]), 0.03]
+        _tubo_de_rama(f"{o['nombre']}-ramita-{k}", Q, rr, 0.45 * r0, corteza)
     return ob
 
 
@@ -441,7 +509,7 @@ def atado(o, a):
     for k, p in enumerate(o["palitos"]):
         largo = L + p["antes"] + p["despues"]
         ob = con_corteza(f"{o['nombre']}-{k}", p["r"], 0.9 * p["r"], largo, 60 + 31 * o["semilla"] + k, 48, 1.0,
-                         p["tuerce"])
+                         p["tuerce"], PALITO_FINO)
         eje = c + p["u"] * h + p["v"] * n
         U.parar(ob, eje - (L / 2 + p["antes"]) * w, eje + (L / 2 + p["despues"]) * w)
         primero = ob if primero is None else primero
@@ -454,18 +522,38 @@ def pila(o, a):
     me = U.malla(o["nombre"], z["vertices"], z["caras"], z["uv"])
     ob = U.objeto(o["nombre"], me, [U.mat("corteza-pila", lambda: material_corteza_pila("corteza-pila")),
                                     U.mat("partida", lambda: material_partida("partida")),
-                                    U.mat("punta", lambda: U.material_punta("punta"))])
+                                    U.mat("testa", lambda: material_testa("testa"))])
     me.polygons.foreach_set("material_index", z["material"].astype(np.int32))
     return ob
 
 
 def lona_pila(o, a):
-    """La lona café sobre la pila, quieta como la dejó nudos/lugares.py, con la tela de la tienda. Las piedras que la
-    aprietan vienen con su descarga."""
+    """La lona café sobre la pila, quieta como la dejó nudos/lugares.py, con la tela de la tienda, y las tres piedras
+    que la aprietan."""
     z = np.load(o["malla"])
     color = tuple(o["color"])
     lona = U.mat(f"tienda-{color}", lambda: material_tienda(f"tienda-{color}", color))
-    return U.objeto(o["nombre"], U.malla(o["nombre"], z["vertices"], z["caras"], z["uv"]), [lona])
+    ob = U.objeto(o["nombre"], U.malla(o["nombre"], z["vertices"], z["caras"], z["uv"]), [lona])
+    for k, p in enumerate(o.get("piedras", [])):
+        piedra(f"{o['nombre']}-piedra-{k}", p["cual"], p["en"], p["escala"], p["giro"])
+    return ob
+
+
+def piedra(nombre, cual, en, escala, giro):
+    """Una piedra de `rock_moss_set_01` (seis peñascos de 2 a 3 m), achicada a `escala` y girada `giro` grados, con lo de
+    más abajo HUNDE d bajo `en` (donde aprieta la lona) y su centro encima."""
+    src = U.modelo(PIEDRAS)[cual]
+    M0 = src.matrix_world.copy()
+    M0.translation = (0.0, 0.0, 0.0)
+    R = U.Matrix.Rotation(math.radians(giro), 4, "Z") @ U.Matrix.Scale(125.0 * escala, 4) @ M0
+    esquinas = [R @ U.Vector(c) for c in src.bound_box]
+    cx, cy = (sum(q.x for q in esquinas) / 8, sum(q.y for q in esquinas) / 8)
+    z0 = min(q.z for q in esquinas)
+    ob = src.copy()
+    U.bpy.context.scene.collection.objects.link(ob)
+    ob.name = nombre
+    ob.matrix_world = U.Matrix.Translation(U.Vector((en[0] - cx, en[1] - cy, en[2] - HUNDE - z0))) @ R
+    return ob
 
 
 U.CONSTRUYE.update({"farol": farol, "modelo": modelo, "mosqueton": mosqueton, "asa": asa, "balde": balde, "saco": saco,

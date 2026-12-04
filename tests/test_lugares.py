@@ -782,9 +782,19 @@ def test_la_pila_de_lena_y_su_lona_con_su_peso():
     V, F = m["V"], m["F"]
     assert F.max() < len(V) and len(m["uv"]) == len(V) and len(m["material"]) == len(F)
     assert set(np.unique(m["material"])) == {0, 1, 2}
-    # Llena el alto, sin salir de su caja más de lo que sobresale cada pedazo (las testas, 3 d).
+    # Llena el alto, sin salir de su caja: así ningún pedazo atraviesa la lona.
     assert H - 1.0 < V[:, 2].max() <= H and V[:, 2].min() >= 0.0
-    assert np.abs(V[:, 0] - cx).max() <= Lp / 2 + 1e-6 and np.abs(V[:, 1] - cy).max() <= Ap / 2 + 3.0 + 1e-6
+    assert np.abs(V[:, 0] - cx).max() <= Lp / 2 + 1e-6 and np.abs(V[:, 1] - cy).max() <= Ap / 2 + 1e-6
+    # En las dos puntas de cada hilera, la corteza mira hacia afuera: lo que mira hacia x, cerca de cada punta de la
+    # pila, es casi todo corteza y no madera partida.
+    C = V[F].mean(axis=1)
+    N = np.cross(V[F[:, 2]] - V[F[:, 0]], V[F[:, 3]] - V[F[:, 1]])
+    area = np.linalg.norm(N, axis=1) / 2
+    hacia_x = np.abs(N[:, 0]) > 0.8 * np.maximum(np.linalg.norm(N, axis=1), 1e-12)
+    for lado in (-1, 1):
+        cerca = hacia_x & (lado * (C[:, 0] - cx) > Lp / 2 - 4.0)
+        corteza, partida = (area[cerca & (m["material"] == k)].sum() for k in (0, 1))
+        assert corteza > 4 * partida, lado
     esquina = [cx + Lp / 2 + L.ESQUINA_SALE[0], cy + Ap / 2 + L.ESQUINA_SALE[1], L.ESQUINA_SALE[2]]
     lona = _lona_una_vez(pila, esquina)
     P = lona["V"]
@@ -829,7 +839,9 @@ def test_las_cuerdas_de_la_lena_no_entran_en_nada(preparado):
     for nombre in ("pila", "lona-pila"):
         with np.load(ob[nombre]["malla"]) as z:
             assert {"vertices", "caras", "uv"} <= set(z.files)
-    assert len(ob["lona-pila"]["piedras"]) == 3
+    piedras = ob["lona-pila"]["piedras"]
+    assert [p["cual"] for p in piedras] == [c for c, _, _ in L.PIEDRAS_LONA] and len(set(p["cual"] for p in piedras)) == 3
+    assert all(p["en"][2] == pytest.approx(L.PILA[2] + 0.6) and 0 < p["escala"] < 0.2 for p in piedras)
 
 
 def test_las_dos_cuerdas_pasan_por_encima_de_la_rama(preparado):
@@ -1004,7 +1016,7 @@ def test_lo_que_usa_blender_en_los_lugares_esta_en_el_registro():
     fotos = re.findall(r'"(texturas/[^"]*\{\}[^"]*)"', fuente)
     assert len(fotos) == 2           # la manta del saco y la corteza de la leña
     usa = {f.format(k) for f in fotos for k in ("diff", "nor_gl", "rough")}
-    usa |= {L.LANTERN, L.TERMO, L.BIDON, L.TABLA_DE_PICAR, L.LINTERNA}
+    usa |= {L.LANTERN, L.TERMO, L.BIDON, L.TABLA_DE_PICAR, L.LINTERNA, L.PIEDRAS}
     reg = recursos.registro()
     assert usa <= set(reg), sorted(usa - set(reg))
     for k in usa:
