@@ -4,7 +4,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-- **La memoria de la 34:** subir MEMORIA_GRANDE de 5200 a 5500 MB, para que la cola siga con dos Blender (los tres ajustes, aprobados el 3 dic).
+- Nada por ahora: los tres ajustes y la memoria de la 34, aprobados (3 dic); «Más presencia» los programa.
 
 En pausa (3 dic, «Paremos eso»): las descargas de los lugares de T19 (el plan, en `claude/lugares-t19`).
 
