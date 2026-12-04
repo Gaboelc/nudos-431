@@ -11,18 +11,18 @@ lo de aquí. Cuando una escena de T19 se dibuje en el video, su huella tendrá q
 render/blender/lugares.py.
 
 Lo que se agrega:
-- en el comedor, la mesa de palos bajo el toldo, con un amarre cuadrado en cada junta y tazas encima; el farol, colgado
-  de un mosquetón enganchado en la gaza del ocho doble, en la punta del cordel que baja de la cumbrera; la cuerda de
-  12 mm de la esquina del toldo, que no alcanza el árbol C y sigue con un cordel de 8 mm, unida con la vuelta de escota;
-  y la cuerda de algodón con el refuerzo de cabo en la punta, atada a una estaca y pasada por el ojal de en medio de un
-  borde;
-- en la cocina, dos diagonales cruzadas en un lado corto de la mesa, con el amarre diagonal; el balde con su asa de
-  alambre, y el saco de manta, cerrado con el constrictor.
+- en el comedor, la mesa de palos bajo el toldo, con un amarre cuadrado en cada junta, tazas y el termo encima; el farol,
+  colgado de un mosquetón enganchado en la gaza del ocho doble, en la punta del cordel que baja de la cumbrera; la
+  cuerda de 12 mm de la esquina del toldo, que no alcanza el árbol C y sigue con un cordel de 8 mm, unida con la vuelta
+  de escota; y la cuerda de algodón con el refuerzo de cabo en la punta, atada a una estaca y pasada por el ojal de en
+  medio de un borde;
+- en la cocina, dos diagonales cruzadas en un lado corto de la mesa, con el amarre diagonal; la tabla de picar en la
+  mesa; el balde con su asa de alambre, el bidón y el saco de manta, cerrado con el constrictor.
 
 Las copias son el nudo apretado de su ficha (`utileria.apretado`, con el motor), puesto con giros, nunca con un espejo;
 la del refuerzo va además a escala, la de su cabo. Las que se unen con una cuerda del lugar (el ocho doble y la vuelta
-de escota) se vuelven parte de esa cuerda; las demás son mallas aparte, como los amarres de la mesa. El farol es por
-ahora una forma en código: el modelo `Lantern_01` entra cuando se baje.
+de escota) se vuelven parte de esa cuerda; las demás son mallas aparte, como los amarres de la mesa. El farol, el termo,
+el bidón y la tabla de picar son modelos de Poly Haven (CC0, en config/recursos.yaml; Gabriel, 3 dic), a su tamaño.
 
 `python -m nudos prueba-lugares [lugar ...]` arma la página de prueba de cada lugar en build/lugares/prueba.pdf.
 """
@@ -48,8 +48,9 @@ Z = np.array([0.0, 0.0, 1.0])
 # Lo que se agrega al catálogo de utileria.TIPOS (la tabla de T22c).
 TIPOS = {
     **U.TIPOS,
-    "farol": "farol de 26 cm colgado de su asa; por ahora una forma en código (el modelo Lantern_01 entra cuando se "
-             "baje); el asa, un barrido",
+    "farol": "farol de 29 cm colgado de su asa: el modelo Lantern_01; el asa, un barrido",
+    "modelo": "un modelo de Poly Haven a su tamaño, apoyado donde va: lo que viste el lugar (el termo, el bidón, la tabla "
+              "de picar), sin choque",
     "mosqueton": "mosquetón de aluminio de 10 × 6 cm: un barrido cerrado",
     "balde": "balde de plástico de 28 cm de ancho y 26 de alto: una revolución",
     "asa": "asa de alambre de acero (la del balde): un barrido",
@@ -103,25 +104,40 @@ def mosqueton(nombre: str, arriba, giro: float = 0.0) -> Objeto:
                   Choque("barrido", {"puntos": np.vstack([P, P[:1]]).tolist(), "radio": MOSQ_R}, metal=True))
 
 
-FAROL_ALTO, FAROL_R = 30.0, 7.0       # d: el cuerpo, del pie a la tapa (24 cm), y el radio del pie (11 cm de ancho)
-FAROL_ASA, ASA_R = 6.6, 0.25          # d: el radio del arco del asa y su alambre (4 mm)
-FAROL_GIRA, FAROL_BAJA = 22.0, 4.5    # d: del pie a donde gira el asa, en el costado de la tapa, y lo que bajan sus patas
+# Los modelos de Poly Haven (CC0; Gabriel, 3 dic), con su caja medida en el glTF, en d y ya con z hacia arriba: de
+# dónde a dónde van en x y en y alrededor de su origen, que está al pie, y su alto.
+LANTERN = "modelos/Lantern_01/Lantern_01_2k.gltf"
+TERMO = "modelos/modified_thermos/modified_thermos_2k.gltf"
+BIDON = "modelos/plastic_jerrycan/plastic_jerrycan_2k.gltf"
+TABLA_DE_PICAR = "modelos/wooden_cutting_board/wooden_cutting_board_2k.gltf"
+CAJAS = {LANTERN: ((-7.6, 7.6), (-6.1, 6.1), 36.8), TERMO: ((-6.3, 11.5), (-6.3, 6.3), 38.3),
+         BIDON: ((-16.8, 16.7), (-21.8, 20.8), 39.8), TABLA_DE_PICAR: ((-28.0, 28.2), (-15.4, 15.4), 5.2)}
+
+FAROL_ALTO = CAJAS[LANTERN][2]        # d: el farol entero, del pie a lo más alto del asa (29 cm)
+FAROL_ASA, FAROL_ALAMBRE = 5.2, 0.16  # d: el asa del modelo, medida en su malla: el radio del arco (4,1 cm) y el del
+                                      # alambre (1,3 mm), en el plano de su x
+ASA_R = 0.25                          # d: el alambre del asa del balde (4 mm)
 
 
 def farol(nombre: str, asa, giro: float = 0.0) -> Objeto:
-    """Un farol colgado de su asa. `asa` es lo más alto del arco, donde se engancha, y el asa va en el plano vertical
-    que va hacia `giro` (grados desde x). Su forma la dibuja render/blender/lugares.py; aquí van dónde está y el asa,
-    con que choca."""
+    """Un farol colgado de su asa: el modelo Lantern_01, a su tamaño. `asa` es lo más alto de la línea del centro del
+    asa, donde se engancha, y el asa va en el plano vertical que va hacia `giro` (grados desde x): ahí va el x del
+    modelo. Choca el asa, un arco de alambre."""
     asa = np.asarray(asa, float)
     h = _horizontal(giro)
-    c = asa - FAROL_ASA * Z
     f = np.linspace(0.0, math.pi, 49)
-    arco = c + FAROL_ASA * (np.cos(f)[:, None] * h + np.sin(f)[:, None] * Z)
-    P = np.vstack([arco[0] - FAROL_BAJA * Z, arco, arco[-1] - FAROL_BAJA * Z])
-    pie = float(asa[2] - FAROL_ASA - FAROL_BAJA - FAROL_GIRA)
+    P = asa - FAROL_ASA * Z + FAROL_ASA * (np.cos(f)[:, None] * h + np.sin(f)[:, None] * Z)
+    pie = float(asa[2] + FAROL_ALAMBRE - FAROL_ALTO)
     return Objeto(nombre, "farol", {"asa": asa.tolist(), "giro": float(giro), "pie": pie, "alto": FAROL_ALTO,
-                                    "r": FAROL_R, "asa_puntos": P.tolist(), "r_asa": ASA_R},
-                  Choque("barrido", {"puntos": P.tolist(), "radio": ASA_R}, metal=True))
+                                    "modelo": LANTERN},
+                  Choque("barrido", {"puntos": P.tolist(), "radio": FAROL_ALAMBRE}, metal=True))
+
+
+def modelo(nombre: str, clave: str, en, giro: float = 0.0) -> Objeto:
+    """Un modelo de Poly Haven (`clave`, de config/recursos.yaml) a su tamaño, con el pie en `en` y girado `giro`
+    grados alrededor de la vertical: lo que viste un lugar y no toca ninguna cuerda."""
+    return Objeto(nombre, "modelo", {"modelo": clave, "en": [float(v) for v in en], "giro": float(giro)})
+
 
 
 # El perfil del balde, desde el centro de su fondo: (radio, altura). Por fuera hasta el borde, y por dentro de vuelta.
@@ -407,21 +423,21 @@ OJAL_ALGODON = 7       # el ojal de en medio del borde de la esquina del árbol 
 
 def comedor() -> Lugar:
     """El comedor del as de guía (`utileria.comedor`) con lo de T19, todo agregado después de lo que ya tenía (así cada
-    palo conserva su escaneado): la mesa bajo el toldo, más chica y baja que la de la cocina, con sus amarres y tres
-    tazas; el farol en el mosquetón de la gaza del ocho doble; la vuelta de escota de la cuerda del árbol C, y la cuerda
-    de algodón del ojal de en medio del borde, atada a su estaca."""
+    palo conserva su escaneado): la mesa bajo el toldo, más chica y baja que la de la cocina, con sus amarres, tres
+    tazas y el termo; el farol en el mosquetón de la gaza del ocho doble; la vuelta de escota de la cuerda del árbol C,
+    y la cuerda de algodón del ojal de en medio del borde, atada a su estaca."""
     from .anfitrion import Cruz
     from .spec import cargar
     l = _de_piloto(U.comedor())
     px, py, largo_h, corto_h = MESA_COMEDOR
     objetos, juntas, arriba = mesa(px, py, largo_h, corto_h, Cruz(cargar("amarre-cuadrado").anfitrion))
     objetos += [taza("taza-1", (-26.0, -20.0, arriba)), taza("taza-2", (30.0, 18.0, arriba)),
-                taza("taza-3", (-12.0, 24.0, arriba))]
+                taza("taza-3", (-12.0, 24.0, arriba)), modelo("termo", TERMO, (28.0, -22.0, arriba), giro=200.0)]
     # El mosquetón cuelga de la gaza en el plano de la cumbrera, y el farol, de él, con el asa de través.
     giro = 0.0
     tope = (FAROL_X, 0.0, MOSQ_ARRIBA)
     objetos += [mosqueton("mosqueton", tope, giro),
-                farol("farol", abajo_del_mosqueton(tope) - (MOSQ_R + ASA_R) * Z, giro + 90.0)]
+                farol("farol", abajo_del_mosqueton(tope) - (MOSQ_R + FAROL_ALAMBRE) * Z, giro + 90.0)]
     gaza = np.asarray(tope) - (0.5 + MOSQ_R) * Z
     # La estaca de la cuerda de algodón: 80 d hacia afuera del ojal (el del toldo sin relajar), inclinada hacia afuera.
     u, v = U.uv_ojales(l.lona["lado"])[OJAL_ALGODON]
@@ -443,18 +459,18 @@ def comedor() -> Lugar:
     l.hierba = l.hierba + [(float(S[0]), float(S[1])), (px, -py)]
     l.tomas = [
         Toma("lugares-comedor", "El comedor de T19, de lejos",
-             "El toldo con todo lo de las escenas: la mesa de palos bajo el toldo, con un amarre cuadrado en cada junta y "
-             "tazas encima; el farol, colgado sobre la mesa; a la derecha, la cuerda del árbol C con la vuelta de escota, "
-             "y a la izquierda, la cuerda de algodón del ojal de en medio del borde, atada a su estaca.",
+             "El toldo con todo lo de las escenas: la mesa de palos bajo el toldo, con un amarre cuadrado en cada junta, "
+             "tazas y el termo encima; el farol, colgado sobre la mesa; a la derecha, la cuerda del árbol C con la "
+             "vuelta de escota, y a la izquierda, la cuerda de algodón del ojal de en medio del borde, atada a su estaca.",
              camara={"pos": (-300.0, 700.0, 190.0), "mira": (-20.0, 60.0, 115.0)}, fov=42.0),
         Toma("lugares-comedor-mesa", "La mesa y el farol",
              "La mesa de palos, más chica y baja que la de la cocina (0,9 × 0,6 m y 65 cm de alto), con sus ocho amarres "
-             "cuadrados y tres tazas. El farol cuelga sobre ella, 14 cm arriba del tablero.",
+             "cuadrados, tres tazas y el termo (31 cm). El farol cuelga sobre ella, 11 cm arriba del tablero.",
              cerca={"mira": (0.0, 0.0, 112.0), "dist": 290.0, "elev": 10.0, "giro": 25.0}, fov=36.0),
         Toma("lugares-comedor-farol", "El ocho doble, el mosquetón y el farol, de cerca",
              "El cordel baja de la cumbrera y termina en la copia del ocho doble apretado, con la gaza abajo; en ella, el "
-             "mosquetón de aluminio (10 × 6 cm), y en él, el asa del farol. El farol es una forma provisional: el modelo "
-             "Lantern_01 entra cuando se baje.",
+             "mosquetón de aluminio (10 × 6 cm), y en él, el asa del farol (Lantern_01, de 29 cm con el asa). Se mira "
+             "que el asa del modelo pase por el mosquetón.",
              cerca={"mira": (FAROL_X, 0.0, 138.0), "dist": 80.0, "elev": 4.0, "giro": 25.0}, fov=34.0),
         Toma("lugares-comedor-escota", "La vuelta de escota, de cerca",
              "La cuerda de 12 mm de la esquina no alcanza el árbol C: hace el seno de la vuelta de escota, y el cordel de "
@@ -479,7 +495,8 @@ def cocina() -> Lugar:
     - las dos diagonales, en el lado corto de las patas 1 y 3 y por dentro de ellas, cruzadas en ángulo recto, como
       los palos de la ficha del amarre diagonal, con su copia en el cruce. En un lado largo (1,2 × 0,75 m) se cruzarían
       a unos 60°, y la copia es la de la ficha, a 90°;
-    - el balde, junto al poste de la repisa, con el asa caída;
+    - la tabla de picar en la mesa, en el hueco que dejan las ollas;
+    - el balde, junto al poste de la repisa, con el asa caída, y el bidón a su lado;
     - el saco de manta lleno, con la copia del constrictor en la boca, con su cara hacia el sol."""
     from .anfitrion import Cruz, Poste
     from .spec import cargar
@@ -498,8 +515,10 @@ def cocina() -> Lugar:
     # z = zt), la 2; z de la ficha va de una a otra, hacia adentro de la mesa.
     R = np.column_stack([d2, d1, [1.0, 0.0, 0.0]])
     diagonal = _matriz(R, c1 - R @ [0.0, 0.0, cruz.zb])
+    tablero = l.objeto("tablero-1").datos
+    objetos.append(modelo("tabla-de-picar", TABLA_DE_PICAR, (-22.0, 36.0, tablero["a"][2] + tablero["r"])))
     objetos += balde("balde", (-115.0, 215.0, -2.0), giro=46.0)
-    objetos.append(saco("saco", (-140.0, 160.0, -2.5)))
+    objetos += [modelo("bidon", BIDON, (-165.0, 212.0, -2.0), giro=30.0), saco("saco", (-140.0, 160.0, -2.5))]
     poste = Poste(cargar("constrictor").anfitrion)
     sol = U.sol_en_planta(l)
     frente = np.array([sol[0], sol[1], 0.0])
@@ -516,19 +535,20 @@ def cocina() -> Lugar:
     l.hierba = l.hierba + [(-115.0, 215.0), (-140.0, 160.0)]
     l.tomas = [
         Toma("lugares-cocina", "La cocina de T19, de lejos",
-             "La mesa con las dos diagonales en su lado corto, el balde junto al poste de la repisa y el saco de manta, "
-             "con todo lo de los pilotos: la repisa con su tabla y la mesa con sus amarres.",
+             "La mesa con las dos diagonales en su lado corto y la tabla de picar; el balde junto al poste de la repisa, "
+             "el bidón y el saco de manta, con todo lo de los pilotos: la repisa con su tabla y la mesa con sus amarres.",
              camara={"pos": (-380.0, 230.0, 170.0), "mira": (-40.0, 60.0, 50.0)}, fov=42.0),
         Toma("lugares-cocina-diagonales", "Las diagonales y el amarre diagonal",
              "Dos palos de 4,8 cm por dentro de las patas del lado corto, cruzados en ángulo recto, como los de la ficha, "
              "con la copia del amarre diagonal apretado en el cruce (la de hoy: los ahorcados todavía van en banda).",
              cerca={"mira": tuple((c1 + c2) / 2), "dist": 165.0, "elev": 6.0, "giro": 60.0}, fov=34.0),
-        Toma("lugares-cocina-balde", "El balde y el saco",
-             "El balde de plástico (28 × 26 cm) con el asa caída, junto al poste de la repisa, y el saco de manta lleno.",
-             cerca={"mira": (-125.0, 190.0, 22.0), "dist": 150.0, "elev": 12.0, "giro": 20.0}, fov=34.0),
+        Toma("lugares-cocina-balde", "El balde, el bidón y el saco",
+             "El balde de plástico (28 × 26 cm) con el asa caída, junto al poste de la repisa; a su lado, el bidón "
+             "(32 cm de alto), y el saco de manta lleno.",
+             cerca={"mira": (-138.0, 195.0, 22.0), "dist": 175.0, "elev": 12.0, "giro": 20.0}, fov=34.0),
         Toma("lugares-cocina-saco", "La boca del saco, de cerca",
              "La boca del saco fruncida, del grosor del poste de la ficha, y la copia del constrictor apretado alrededor. "
-             "La tela es provisional: la manta (hessian_230) entra cuando se baje.",
+             "La tela es la manta fotografiada (hessian_230), con su tejido de unos 27 cm por cuadro.",
              cerca={"mira": tuple(boca), "dist": 48.0, "elev": 10.0, "giro": 0.0}, fov=34.0),
     ]
     return l

@@ -1111,3 +1111,256 @@ texturas/megascans/hojas_N.png:
   bajado: 2026-12-01
   falta: "es de Megascans (rbtpo) y no se reparte: solo lo tiene Gabriel, en recursos/ de la carpeta del libro"
   uso: las hojas a ras del óvalo de debajo del nudo acostado
+
+modelos/Lantern_01/Lantern_01_2k.gltf:
+  nombre: Lantern 01 (el modelo, glTF)
+  autor: Rajil Jose Macatangay
+  fuente: https://polyhaven.com/a/Lantern_01
+  url: https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/Lantern_01/Lantern_01_2k.gltf
+  licencia: CC0
+  bytes: 4866
+  sha256: 86f12126e0a5c1c369249371537eed653fa308de8b3554fa088b3fe503d9ec8c
+  bajado: 2026-12-03
+  uso: el farol del comedor de T19 (colgado del mosquetón del ocho doble); también para el lugar de los árboles
+
+modelos/Lantern_01/textures/Lantern_01_brass_diff_2k.jpg:
+  nombre: Lantern 01 (textura del modelo, el color)
+  autor: Rajil Jose Macatangay
+  fuente: https://polyhaven.com/a/Lantern_01
+  url: https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/Lantern_01/Lantern_01_brass_diff_2k.jpg
+  licencia: CC0
+  bytes: 519828
+  sha256: 85d0e815adce257bc8288d21ba585f37d612a8a13bde9d54e7a98b08510ed869
+  bajado: 2026-12-03
+  uso: el farol del comedor de T19 (colgado del mosquetón del ocho doble); también para el lugar de los árboles
+
+modelos/Lantern_01/textures/Lantern_01_brass_nor_gl_2k.jpg:
+  nombre: Lantern 01 (textura del modelo, el relieve)
+  autor: Rajil Jose Macatangay
+  fuente: https://polyhaven.com/a/Lantern_01
+  url: https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/Lantern_01/Lantern_01_brass_nor_gl_2k.jpg
+  licencia: CC0
+  bytes: 805944
+  sha256: d0c090bbc39cf26828070fe816fa996959578888a9a661713d4c2d1b2f79449e
+  bajado: 2026-12-03
+  uso: el farol del comedor de T19 (colgado del mosquetón del ocho doble); también para el lugar de los árboles
+
+modelos/Lantern_01/textures/Lantern_01_brass_arm_2k.jpg:
+  nombre: Lantern 01 (textura del modelo, la oclusión, la aspereza y el metal)
+  autor: Rajil Jose Macatangay
+  fuente: https://polyhaven.com/a/Lantern_01
+  url: https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/Lantern_01/Lantern_01_brass_arm_2k.jpg
+  licencia: CC0
+  bytes: 847840
+  sha256: f35b2f236301c13da9c127f1a480d06fd61815750c6b0d4a55dc857d576f6385
+  bajado: 2026-12-03
+  uso: el farol del comedor de T19 (colgado del mosquetón del ocho doble); también para el lugar de los árboles
+
+modelos/Lantern_01/Lantern_01.bin:
+  nombre: Lantern 01 (el modelo, la malla)
+  autor: Rajil Jose Macatangay
+  fuente: https://polyhaven.com/a/Lantern_01
+  url: https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/Lantern_01/Lantern_01.bin
+  licencia: CC0
+  bytes: 864852
+  sha256: cb0c7eaaea361546201ba1c4324581ac7147c221851657b6e23d2f854beabe49
+  bajado: 2026-12-03
+  uso: el farol del comedor de T19 (colgado del mosquetón del ocho doble); también para el lugar de los árboles
+
+modelos/modified_thermos/modified_thermos_2k.gltf:
+  nombre: Modified Thermos (el modelo, glTF)
+  autor: Alex Weber
+  fuente: https://polyhaven.com/a/modified_thermos
+  url: https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/modified_thermos/modified_thermos_2k.gltf
+  licencia: CC0
+  bytes: 2810
+  sha256: 354f6b971ff7ea1f1a3fedadd611cd5eabf9b5e48c826e2a14d1a8bf62c14e0c
+  bajado: 2026-12-03
+  uso: el termo de la mesa del comedor de T19, para vestirla
+
+modelos/modified_thermos/textures/modified_thermos_nor_gl_2k.jpg:
+  nombre: Modified Thermos (textura del modelo, el relieve)
+  autor: Alex Weber
+  fuente: https://polyhaven.com/a/modified_thermos
+  url: https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modified_thermos/modified_thermos_nor_gl_2k.jpg
+  licencia: CC0
+  bytes: 1816020
+  sha256: eea89bc41013fb42c39f0ea7d27c9028b40cacb0b00d8e2223aed4bb7c314db7
+  bajado: 2026-12-03
+  uso: el termo de la mesa del comedor de T19, para vestirla
+
+modelos/modified_thermos/textures/modified_thermos_diff_2k.jpg:
+  nombre: Modified Thermos (textura del modelo, el color)
+  autor: Alex Weber
+  fuente: https://polyhaven.com/a/modified_thermos
+  url: https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modified_thermos/modified_thermos_diff_2k.jpg
+  licencia: CC0
+  bytes: 2301878
+  sha256: 3a62125ac1ed5e0fc10243c2d12dd2a2f58e70b5f736a18460f2ab4b72536143
+  bajado: 2026-12-03
+  uso: el termo de la mesa del comedor de T19, para vestirla
+
+modelos/modified_thermos/textures/modified_thermos_arm_2k.jpg:
+  nombre: Modified Thermos (textura del modelo, la oclusión, la aspereza y el metal)
+  autor: Alex Weber
+  fuente: https://polyhaven.com/a/modified_thermos
+  url: https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modified_thermos/modified_thermos_arm_2k.jpg
+  licencia: CC0
+  bytes: 2658306
+  sha256: 86b48b9a664bdffb1d0b71466bf1fa4ac43df303579b0de273dd7cb9cf03e4f2
+  bajado: 2026-12-03
+  uso: el termo de la mesa del comedor de T19, para vestirla
+
+modelos/modified_thermos/modified_thermos.bin:
+  nombre: Modified Thermos (el modelo, la malla)
+  autor: Alex Weber
+  fuente: https://polyhaven.com/a/modified_thermos
+  url: https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/modified_thermos/modified_thermos.bin
+  licencia: CC0
+  bytes: 370512
+  sha256: d631b9593c6a0e150c833b834048fbfc1e61aafeb7ccccb0244f640736d66c5a
+  bajado: 2026-12-03
+  uso: el termo de la mesa del comedor de T19, para vestirla
+
+modelos/plastic_jerrycan/plastic_jerrycan_2k.gltf:
+  nombre: Plastic Jerrycan (el modelo, glTF)
+  autor: Ulan Cabanilla
+  fuente: https://polyhaven.com/a/plastic_jerrycan
+  url: https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/plastic_jerrycan/plastic_jerrycan_2k.gltf
+  licencia: CC0
+  bytes: 2812
+  sha256: 2b1df4b1c860c8a2b1f73865dd7f2cba03ae313ae0a1c8905e105a2fc6956195
+  bajado: 2026-12-03
+  uso: el bidón de agua de la cocina de T19, para vestirla
+
+modelos/plastic_jerrycan/textures/plastic_jerrycan_nor_gl_2k.jpg:
+  nombre: Plastic Jerrycan (textura del modelo, el relieve)
+  autor: Ulan Cabanilla
+  fuente: https://polyhaven.com/a/plastic_jerrycan
+  url: https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/plastic_jerrycan/plastic_jerrycan_nor_gl_2k.jpg
+  licencia: CC0
+  bytes: 2833433
+  sha256: 2f08cb1eefefff18239010379941e6832db860a1768632c1550b39ab560068b5
+  bajado: 2026-12-03
+  uso: el bidón de agua de la cocina de T19, para vestirla
+
+modelos/plastic_jerrycan/textures/plastic_jerrycan_diff_2k.jpg:
+  nombre: Plastic Jerrycan (textura del modelo, el color)
+  autor: Ulan Cabanilla
+  fuente: https://polyhaven.com/a/plastic_jerrycan
+  url: https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/plastic_jerrycan/plastic_jerrycan_diff_2k.jpg
+  licencia: CC0
+  bytes: 2530163
+  sha256: f28de5c3b2976aa4436e8ec2d858898622ab37e2dfb6aaf53d33e7f3b3abf3ec
+  bajado: 2026-12-03
+  uso: el bidón de agua de la cocina de T19, para vestirla
+
+modelos/plastic_jerrycan/textures/plastic_jerrycan_arm_2k.jpg:
+  nombre: Plastic Jerrycan (textura del modelo, la oclusión, la aspereza y el metal)
+  autor: Ulan Cabanilla
+  fuente: https://polyhaven.com/a/plastic_jerrycan
+  url: https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/plastic_jerrycan/plastic_jerrycan_arm_2k.jpg
+  licencia: CC0
+  bytes: 3591389
+  sha256: fcf4e5a1f85769c82de0713a42218edbb9c7116159c6b33056c6a5779bd6ea72
+  bajado: 2026-12-03
+  uso: el bidón de agua de la cocina de T19, para vestirla
+
+modelos/plastic_jerrycan/plastic_jerrycan.bin:
+  nombre: Plastic Jerrycan (el modelo, la malla)
+  autor: Ulan Cabanilla
+  fuente: https://polyhaven.com/a/plastic_jerrycan
+  url: https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/plastic_jerrycan/plastic_jerrycan.bin
+  licencia: CC0
+  bytes: 209304
+  sha256: d60c292e0962baabb350b1107c1142e711765a9e76141a6fae52bdc36b24831f
+  bajado: 2026-12-03
+  uso: el bidón de agua de la cocina de T19, para vestirla
+
+modelos/wooden_cutting_board/wooden_cutting_board_2k.gltf:
+  nombre: Wooden Cutting Board (el modelo, glTF)
+  autor: Kuutti Siitonen
+  fuente: https://polyhaven.com/a/wooden_cutting_board
+  url: https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/wooden_cutting_board/wooden_cutting_board_2k.gltf
+  licencia: CC0
+  bytes: 2852
+  sha256: 641b873cd36f563b7ad3de0fe707e903fa1eddd93a6d99d3726b9aa300cafbec
+  bajado: 2026-12-03
+  uso: la tabla de picar de la mesa de la cocina de T19, para vestirla
+
+modelos/wooden_cutting_board/textures/wooden_cutting_board_diff_2k.jpg:
+  nombre: Wooden Cutting Board (textura del modelo, el color)
+  autor: Kuutti Siitonen
+  fuente: https://polyhaven.com/a/wooden_cutting_board
+  url: https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/wooden_cutting_board/wooden_cutting_board_diff_2k.jpg
+  licencia: CC0
+  bytes: 3265089
+  sha256: a5518524909990c8c11bfd223d8e78d4b52e4163a377c474ed69bf21c1631c2a
+  bajado: 2026-12-03
+  uso: la tabla de picar de la mesa de la cocina de T19, para vestirla
+
+modelos/wooden_cutting_board/textures/wooden_cutting_board_arm_2k.jpg:
+  nombre: Wooden Cutting Board (textura del modelo, la oclusión, la aspereza y el metal)
+  autor: Kuutti Siitonen
+  fuente: https://polyhaven.com/a/wooden_cutting_board
+  url: https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/wooden_cutting_board/wooden_cutting_board_arm_2k.jpg
+  licencia: CC0
+  bytes: 1609761
+  sha256: 02c3ba029aec02a3a261a8764a505f05ca5cec285bd14edc4cbf311a2d4556ea
+  bajado: 2026-12-03
+  uso: la tabla de picar de la mesa de la cocina de T19, para vestirla
+
+modelos/wooden_cutting_board/textures/wooden_cutting_board_nor_gl_2k.jpg:
+  nombre: Wooden Cutting Board (textura del modelo, el relieve)
+  autor: Kuutti Siitonen
+  fuente: https://polyhaven.com/a/wooden_cutting_board
+  url: https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/wooden_cutting_board/wooden_cutting_board_nor_gl_2k.jpg
+  licencia: CC0
+  bytes: 3109527
+  sha256: 4316f0c5099f964ef877dd12d25885821ca27b4ff01e65dc6f8ecaffc86e53b3
+  bajado: 2026-12-03
+  uso: la tabla de picar de la mesa de la cocina de T19, para vestirla
+
+modelos/wooden_cutting_board/wooden_cutting_board.bin:
+  nombre: Wooden Cutting Board (el modelo, la malla)
+  autor: Kuutti Siitonen
+  fuente: https://polyhaven.com/a/wooden_cutting_board
+  url: https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/wooden_cutting_board/wooden_cutting_board.bin
+  licencia: CC0
+  bytes: 94688
+  sha256: d7fa7549afcae99eb4739dfb13039f1e56f03327c2936cb021bfd05c3afad839
+  bajado: 2026-12-03
+  uso: la tabla de picar de la mesa de la cocina de T19, para vestirla
+
+texturas/hessian_230/hessian_230_diff_2k.jpg:
+  nombre: Hessian 230 (el color)
+  autor: colormass, Rico Cilliers
+  fuente: https://polyhaven.com/a/hessian_230
+  url: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/hessian_230/hessian_230_diff_2k.jpg
+  licencia: CC0
+  bytes: 3828573
+  sha256: 1c1d66e3764dded1cfafa5147ea56a28ef7648e3c5cae6892b8dada92d408685
+  bajado: 2026-12-03
+  uso: la manta del saco de la cocina de T19 (el del constrictor), con su color y su tejido
+
+texturas/hessian_230/hessian_230_nor_gl_2k.jpg:
+  nombre: Hessian 230 (el relieve (normales de OpenGL))
+  autor: colormass, Rico Cilliers
+  fuente: https://polyhaven.com/a/hessian_230
+  url: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/hessian_230/hessian_230_nor_gl_2k.jpg
+  licencia: CC0
+  bytes: 3759284
+  sha256: a285b3716eed4e7c8eddbe9412d35049c2e05e85d9dc78d6052ab74db5041204
+  bajado: 2026-12-03
+  uso: la manta del saco de la cocina de T19 (el del constrictor), con su color y su tejido
+
+texturas/hessian_230/hessian_230_rough_2k.jpg:
+  nombre: Hessian 230 (la aspereza)
+  autor: colormass, Rico Cilliers
+  fuente: https://polyhaven.com/a/hessian_230
+  url: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/hessian_230/hessian_230_rough_2k.jpg
+  licencia: CC0
+  bytes: 3755640
+  sha256: 6c5be8aff1a36df639bf690e5acdc9116d12389614fb0db26a75ea31b65dd597
+  bajado: 2026-12-03
+  uso: la manta del saco de la cocina de T19 (el del constrictor), con su color y su tejido
