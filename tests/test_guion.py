@@ -349,6 +349,28 @@ def test_el_reel_cambia_el_gancho_y_el_cierre():
     assert rl[0].voz == "Una gaza que no se cierra." and rl[-1].voz == "Guárdalo para el campamento."
 
 
+def test_el_reel_dice_la_frase_de_la_aplicacion_que_nombra_el_nudo():
+    """Gabriel, «Sí, solo el reel» (3 dic): en el tensor ajustable la primera idea habla del nudo de liberación rápida, y el
+    reel toma «hace», la primera que nombra el nudo. El video largo no cambia, ni el reel de los tres pilotos, ya hecho."""
+    spec = cargar("tensor-ajustable")
+    dice = next(p.voz for p in G.reel(spec) if p.clave == "aplicacion")
+    assert dice == G._frase(G.idea(spec, "hace")) and "tensor ajustable" in dice
+    assert [p.voz for p in G.partes(spec) if p.capitulo == "aplicacion"][:2] == [G.idea(spec, "para"), G.idea(spec, "hace")]
+    for slug in ("as-de-guia", "eslinga-de-andamio", "amarre-cuadrado"):
+        s = cargar(slug)
+        assert next(p.voz for p in G.reel(s) if p.clave == "aplicacion") == G._frase(s.video.aplicacion.voz), slug
+    # Sin importar mayúsculas ni tildes; y si ninguna idea lo nombra, la primera frase, como antes.
+    datos = _datos("as-de-guia")
+    ideas = datos["video"]["aplicacion"]["voz"]
+    ideas[0]["dice"] = "En el campamento, este nudo sirve para tender un toldo."
+    ideas[1]["dice"] = "La gaza del AS DE GUIA rodea el árbol. El firme cruza hasta el otro."
+    assert G.frase_aplicacion_reel(desde_datos(datos)) == "La gaza del AS DE GUIA rodea el árbol."
+    ideas[1]["dice"] = "La gaza rodea el árbol. El as de guía no se corre."         # en otra frase: el reel no lo diría
+    assert G.frase_aplicacion_reel(desde_datos(datos)) == "En el campamento, este nudo sirve para tender un toldo."
+    ideas[1]["dice"] = "La gaza de un as de guíaxx rodea el árbol."                  # dentro de otra palabra no cuenta
+    assert G.frase_aplicacion_reel(desde_datos(datos)) == "En el campamento, este nudo sirve para tender un toldo."
+
+
 def test_las_medidas_reemplazan_lo_estimado():
     spec = cargar("as-de-guia")
     lista = G.partes(spec)

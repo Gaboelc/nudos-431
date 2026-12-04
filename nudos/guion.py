@@ -355,10 +355,21 @@ def idea(spec, nombre: str) -> str | None:
     return next((i.dice for i in ap.ideas if i.idea == nombre), None) if ap is not None else None
 
 
+def frase_aplicacion_reel(spec) -> str:
+    """La frase de «En la práctica» que dice el reel: la primera de la primera idea que nombra el nudo (`spec.nombre`, sin
+    importar mayúsculas ni tildes) o, si ninguna lo nombra, la primera de todas (Gabriel, «Sí, solo el reel», 3 dic). En el
+    tensor ajustable, la primera habla del nudo de liberación rápida. Se mira la frase que se dice, no la idea entera: si el
+    nombre va en otra frase de la idea, el reel no lo diría."""
+    from .libro import normal
+    ap = spec.video.aplicacion
+    nombre = re.compile(rf"\b{re.escape(normal(' '.join(spec.nombre.split())))}\b")
+    return next((f for f in (_frase(i.dice) for i in ap.ideas) if nombre.search(normal(f))), _frase(ap.voz))
+
+
 def reel(spec, por_que: bool | None = None) -> list[Parte]:
     """El guion corto del reel vertical: el gancho (la primera frase de la apertura, hasta los dos
-    puntos), el título de cada paso, el error, la primera frase de la aplicación (en la voz por ideas,
-    «para») y la del cierre. `video.reel` cambia el gancho o el cierre. Con la voz por ideas, el reel
+    puntos), el título de cada paso, el error, una frase de la aplicación (la primera que nombra el nudo,
+    `frase_aplicacion_reel`) y la del cierre. `video.reel` cambia el gancho o el cierre. Con la voz por ideas, el reel
     lleva también «por-que» si sin ella no llega a REEL[0] s y con ella no pasa de REEL[1] (Gabriel,
     29 nov): `por_que` dice si va, y sin él se decide con lo estimado (`montar_reel`, con las voces)."""
     if por_que is None:
@@ -378,7 +389,7 @@ def reel(spec, por_que: bool | None = None) -> list[Parte]:
         out.append(Parte("errores", "error", f"El error más común: {t[:1].lower()}{t[1:]}.",
                          {"tipo": "error", "titulo": spec.error.titulo}, MARGEN_REEL["errores"]))
     if v.aplicacion is not None:
-        out.append(Parte("aplicacion", "aplicacion", _frase(v.aplicacion.voz),
+        out.append(Parte("aplicacion", "aplicacion", frase_aplicacion_reel(spec),
                          {"tipo": "aplicacion", "titulo": v.aplicacion.titulo}, MARGEN_REEL["aplicacion"]))
         razon = idea(spec, "por-que")
         if por_que and razon:
