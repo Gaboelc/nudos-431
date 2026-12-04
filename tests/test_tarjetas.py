@@ -203,9 +203,23 @@ def test_el_llamado_del_reel_entra_con_la_escena_del_cierre_y_no_tapa_el_nudo(ma
                         textos: [...ll.children].map((x) => x.textContent.trim()),
                         otras: ['.escudo-grupo', '.grande', '.grupo', '.url'].map((s) => caja(c.querySelector(s)))}; }""")
         antes, entra, final = ver(cierre["desde"] - 0.05), ver(cierre["desde"] + 0.25), ver(cierre["hasta"] - 0.4)
+        # En la página del video (llamado.js va aparte de tarjetas.js), igual: Edge lo dibuja con lo demás que se ve.
+        ruta_v = tmp_path / "video.html"
+        ruta_v.write_text(T.pagina_video(pagina.evaluate("DATOS")["vertical"]["tarjetas"], "vertical"), encoding="utf-8")
+        video = maqueta_en_edge[0].context.browser.new_page(viewport={"width": 1080, "height": 1920})
+        try:
+            video.on("pageerror", lambda e: errores.append(str(e)))
+            video.goto(ruta_v.as_uri(), wait_until="load")
+            video.evaluate("() => window.listo")
+            en_video = [video.evaluate("""(t) => { const c = window.cuadro(t), r = document.querySelector('.llamado')
+                .getBoundingClientRect(); return [+getComputedStyle(document.querySelector('.llamado')).opacity,
+                c !== null && c[1] <= r.top && c[3] >= r.bottom]; }""", t) for t in (cierre["desde"] - 0.05, cierre["hasta"] - 0.4)]
+        finally:
+            video.close()
     finally:
         pagina.close()
     assert errores == []
+    assert en_video[0][0] == 0 and en_video[1] == [1, True], en_video
     assert antes["llamado"] == 0 and entra["tarjeta"] == 0 and entra["llamado"] > 0.5 and final["llamado"] == 1
     assert final["textos"] == cierre["llamado"]
     x0, y0, x1, y1 = final["caja"]
@@ -233,6 +247,46 @@ def test_la_pagina_del_video_lleva_todo_adentro():
                   "/*MARGEN*/"):
         assert marca not in pagina
     assert "window.cuadro" in pagina and "solo-vidrio" in pagina
+
+
+def _cierre(**mas):
+    return {"tipo": "cierre", "desde": 10.0, "golpe": 11.1, "final": 12.7, "hasta": 16.0, "nombre": "Ocho",
+            "url": "gaboelc.github.io/nudos-431/ocho/", "grupo": T.GRUPO, **mas}
+
+
+def test_sin_llamado_la_pagina_y_la_huella_de_las_tarjetas_son_las_de_antes(tmp_path, monkeypatch):
+    """El llamado del reel va aparte, en llamado.css y llamado.js: un video sin llamado (los pilotos, los largos) se dibuja
+    con la página de antes y tiene la huella de antes, así que sus 4K hechos no se vuelven a dibujar (la gestora, 4 dic).
+    Uno con llamado los lleva, y su huella cambia si cambian."""
+    import hashlib
+    sin = _tarjetas_de_prueba() + [_cierre()]
+    con = _tarjetas_de_prueba() + [_cierre(llamado=["¿QUEDÓ BIEN?", "Video completo ↓"])]
+    args = ("vertical", (1080, 1920), 60, 960)
+    # La huella de antes del llamado, parte por parte.
+    h = hashlib.sha256()
+    for parte in (T.VERSION_VIDEO, json.dumps(sin, sort_keys=True, ensure_ascii=False), "vertical", [1080, 1920], 60, 960,
+                  (T.CARPETA / "tarjetas.css").read_bytes(), (T.CARPETA / "tarjetas.js").read_bytes(),
+                  T.PALETAS.read_bytes(), T.LOGO.read_bytes(), T.PAGINA_VIDEO):
+        h.update(parte if isinstance(parte, bytes) else json.dumps(parte, default=str).encode())
+    assert T.huella_video(sin, *args) == h.hexdigest()[:16]
+    antes = T.pagina_video(sin, "vertical"), T.huella_video(sin, *args)
+    llamado = [p.read_text(encoding="utf-8") for p in (T.LLAMADO_CSS, T.LLAMADO_JS)]
+    assert not any(x in antes[0] for x in llamado) and all(x in T.pagina_video(con, "vertical") for x in llamado)
+    # Sin llamado, ni se leen: sin los archivos, lo mismo.
+    monkeypatch.setattr(T, "LLAMADO_CSS", tmp_path / "no.css")
+    monkeypatch.setattr(T, "LLAMADO_JS", tmp_path / "no.js")
+    assert (T.pagina_video(sin, "vertical"), T.huella_video(sin, *args)) == antes
+    with pytest.raises(OSError):
+        T.huella_video(con, *args)
+    # Con llamado, cada uno entra a la huella.
+    for p in (tmp_path / "no.css", tmp_path / "no.js"):
+        p.write_text("/* uno */", encoding="utf-8")
+    huellas = {T.huella_video(con, *args)}
+    for p in (tmp_path / "no.css", tmp_path / "no.js"):
+        p.write_text("/* otro */", encoding="utf-8")
+        huellas.add(T.huella_video(con, *args))
+    assert len(huellas) == 3 and antes[1] not in huellas
+    assert T.pagina_video(con, "vertical").count("/* otro */") == 2
 
 
 def test_edge_dibuja_las_tarjetas_del_video_con_su_vidrio(con_chrome, tmp_path):

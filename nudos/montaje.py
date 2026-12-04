@@ -2347,7 +2347,7 @@ def _aplicacion_reel(spec, practica, voces: dict, rl: dict, t0: float, resto: fl
 
 def _tarjeta_cierre_reel(spec, cierre, t0: float, golpe: float, hasta: float) -> dict:
     """La tarjeta del cierre del reel, de `t0` (donde empieza la escena) a `hasta`, con el golpe del nombre. Si la parte del
-    cierre (`guion.reel`) trae el llamado al video completo, va también: tarjetas.js lo muestra desde `t0` hasta el final
+    cierre (`guion.reel`) trae el llamado al video completo, va también: llamado.js lo muestra desde `t0` hasta el final
     (Gabriel, 4 dic)."""
     from . import guion as G
     from . import tarjetas as T

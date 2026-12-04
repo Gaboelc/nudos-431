@@ -357,8 +357,6 @@ void main() {
         });
       }
       (el._finales || []).forEach((f) => { f.style.opacity = opciones.finales && t >= d.final && t <= d.hasta ? 1 : 0; });
-      // Desde que empieza la escena del cierre hasta el final del reel (Gabriel, 4 dic).
-      if (el._llamado) poner(el._llamado, momento(t, d.desde, d.hasta, 0.3), 30, 0.04);
     },
   };
 
@@ -445,12 +443,6 @@ void main() {
           capa.appendChild(x);
           return x;
         });
-        // El llamado al video completo, en el reel: aparte de la tarjeta, que no se ve hasta el golpe.
-        if (p.d.llamado) {
-          p.el._llamado = nodo(`<div class="t llamado"><div class="pregunta">${esc(p.d.llamado[0])}</div>
-            <div class="ir vidrio">${esc(p.d.llamado[1])}</div></div>`);
-          capa.appendChild(p.el._llamado);
-        }
       }
     }
     ponerPaleta(escenario, opciones, opciones.paleta);
