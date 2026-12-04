@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 3 dic de 2026, 20:16. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 3 dic de 2026, 20:21. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Todo lo de antes del 4K está en `main` (adee2d5): la previa aprobada, el cierre C, los números de la eslinga, los dos cambios del audio y la portada. Sigue el 4K de los tres, de noche, que lanza Gabriel.
 
@@ -68,7 +68,7 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 | T19: el plan de los lugares, listo (`claude/lugares-t19`, c609ca4), en pausa por Gabriel («Paremos eso»); ninguna descarga hecha | después | Gabriel | 0 |
 | Que un 4K ya hecho no se vuelva a dibujar, y los seis videos de los pilotos, comprobados con Edge sin Blender: en `main` con el avance (228477c) | hecho | «Que un 4K ya hecho…» y gestora | 0 |
 | La eslinga sin número ABOK, en `main` (2e4173e; 1990 pruebas, solas, con la 29, la 32 y los decimales). El video no cambia; falta regenerar su ficha y su visor (se construyen solos; publicarlos se le pide a Gabriel) | hecho | «ABOK» y gestora | 0 |
-| El motor en dos grupos, y T8 a `main`: el grupo 1 (T8, la 16, la 24 y la 25), comprobado; la gestora lo integra ahora (la suite sola, y después el sello de los cuadros, unos 50 min). La huella pasará a 9b5d477f7e9245e0. Luego la ventana del grupo 2 (la 15, la 26 y la 27; huella 7e5c9c06cc8bb734; 695 pruebas de módulos ya pasan) | ahora | Gestora y T8 | 3 |
+| El motor en dos grupos, y T8 a `main`: el grupo 1 (T8, la 16, la 24 y la 25), en `main` (3273605; 2020 pruebas, solas, y una de Edge que falla suelta y sola pasa). La huella del atado es ahora 9b5d477f7e9245e0. Corre el sello de los pilotos (primero sin escribir). Luego la ventana del grupo 2 (la 15, la 26 y la 27; huella 7e5c9c06cc8bb734) | ahora | Gestora y T8 | 2 |
 | La 29 (solo en la previa), la 31, la 32 y la 33, en `main` (7a72a39 y 0add508; 2000 pruebas, solas; las claves de los cuadros no cambian). Falta verlas con un nudo de verdad | hecho | T21e, T8 y gestora | 0 |
 | El porcentaje del avance con dos decimales, en `main` (693b685) | hecho | «El avance del render…» y gestora | 0 |
 | El sello del 4K y el avance en una línea, en `main` (228477c; 1974 pruebas, solas; una prueba de `test_color` necesitaba `planos` en su montaje de mentira). Falta ver el avance en una terminal con un video de verdad | hecho | Gestora | 0 |
