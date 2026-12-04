@@ -575,11 +575,11 @@ Es el lugar 3 del orden, en la misma rama. La escribí sin la máquina, y la cor
 
 ### La leña, en código (4 dic)
 
-Es el lugar 4 del orden, en la misma rama. La escribí sin la máquina: sin Blender ni el motor, porque la ventana la tiene «Más presencia». Falta correrla.
+Es el lugar 4 del orden, en la misma rama. La escribí sin la máquina, porque la ventana la tenía «Más presencia», y la corrí el 4 dic con la ventana de la tarjeta.
 
 **Cómo va.**
 - **La pila de leña partida** (1,5 × 0,6 × 0,8 m): hileras de mitades y cuartos de troncos acostados de través, cada uno con su corteza, sus caras partidas y sus testas (`malla_pila`). Choca su caja.
-- **La lona café** de 2 × 1,5 m, con la tela de la tienda, cae con su peso sobre la pila (`lona_sobre_la_pila`). Es una tela de numpy con resortes, que se asienta al final con poco peso: se estira 1,1 lo más. Las tres piedras la aprietan arriba, cerca de tres esquinas. La cuarta esquina va tirada al poste de 7,2 cm (el de la ficha), con la copia del fugitivo a 56 cm.
+- **La lona café** de 2 × 1,5 m, con la tela de la tienda, cae con su peso sobre la pila (`lona_sobre_la_pila`). Es una tela de numpy con resortes, que se asienta al final con poco peso: se estira 1,1 lo más. Las tres piedras la aprietan arriba, a 14 cm de tres esquinas (`PIEDRA_ADENTRO`), y la hunden 5 mm. La cuarta esquina va tirada al poste de 7,2 cm (el de la ficha), con la copia del fugitivo a 56 cm.
 - **El árbol** (un eucalipto de 35 cm) tiene una rama de 9 cm que sale a 3 m y llega a 3 cm en 2,6 m. Por encima pasan dos cuerdas: la del as de guía español, al tronco de 10 cm que está debajo, y la de la vuelta de braza, al atado de leña menuda. El otro lado de cada una baja en diagonal hasta la tierra, a 88 cm, para que no caiga encima de lo atado.
 - **El as de guía español:** la copia va arriba del medio del tronco de 10 cm (1,1 m), con sus dos gazas agrandadas, cada una alrededor de una punta del tronco.
 - **La silla de bombero** va en el tronco disparejo (de 12 cm a 7, y 1 m de largo). La copia sigue el lomo del tronco: la gaza grande va en la punta gruesa y la chica en la delgada, por su largo. Los dos chicotes bajan pegados al costado y siguen 1,2 m por la tierra, hacia donde se tira.
@@ -587,16 +587,28 @@ Es el lugar 4 del orden, en la misma rama. La escribí sin la máquina: sin Blen
 - **Los tres arneses de hombre:** la cuerda le da dos vueltas al tronco de 15 cm (1 m) cerca de una punta. Sigue por su lomo hasta la testa, baja a la tierra y pasa por las tres copias acostadas, a 88 cm, 1,7 m y 2,5 m.
 - **Los troncos y el atado** se alzan 8 mm en la punta por donde la cuerda pasa por debajo: descansan sobre ella.
 - **La corteza de la leña** es `bark_brown_02` (Gabriel aprobó la descarga el 4 dic: «Sí, bájala»). Bajé sus tres mapas en 4K (el color, las normales y la aspereza): 23,98 MB en `recursos/texturas/bark_brown_02/`, con el tamaño y el md5 del catálogo comprobados, y su huella en `config/recursos.yaml`. El cuadro de la foto mide 1 m. La llevan los troncos, los palitos del atado y la corteza de la pila. Los troncos usan la malla de los postes, adelgazada si son disparejos y lisa, porque la foto no trae la altura: el relieve lo dan las normales. La rama lleva la corteza del eucalipto, lo partido el pino de la tabla (`Wood096`) y las testas el material de las puntas de los palos. El poste del fugitivo sigue con la corteza de sauce, como los demás postes.
+- **Las piedras** son tres peñascos de `rock_moss_set_01` (Gabriel aprobó la descarga el 4 dic: «Sí, bájalas»): el glTF en 2K con su malla y sus tres mapas, 3,26 MB en `recursos/modelos/rock_moss_set_01/`, con el tamaño y el md5 del catálogo comprobados, y su huella en `config/recursos.yaml`. El juego trae seis peñascos de 2 a 3 m; van tres, achicados a la décima parte (de 21 a 30 cm de largo y de 11 a 13 de alto), cada uno girado a su manera (`PIEDRAS_LONA`).
+- **La rama** se abre en un cuello donde sale de la corteza del árbol. Va recta 1,84 m, por donde pasan las cuerdas y el choque del motor, y después la punta sube 18 cm, con tres ramitas.
+- **Las testas** de los troncos, de los palitos y de la pila son de madera recién cortada, clara y con sus anillos (`material_testa`). La corteza de los palitos va cuatro veces más fina que la de los troncos.
 - **Ocho tomas:** la de lejos, el as de guía español, la rama con las dos cuerdas, la vuelta de braza, los arneses, la silla, el fugitivo y la pila con su lona.
 - **Su tierra** va en el lote, como la de la tienda, y lleva además los troncos y el atado (`PALOS`), donde no crece el pasto.
 
 **Revisada con numpy.** Usé el apretado de cada nudo que ya está en el `build/<slug>/modelo.json` de A:, sin el motor. Ninguna cuerda entra en los troncos, el atado, la rama, el poste, la pila ni la tierra. Las pruebas sin Blender lo comprueban con nudos de mentira, que tienen la forma de los de las fichas. Otra comprueba que cada foto y cada modelo que usan los lugares está en el registro, CC0 y con su huella. Pasan las 33 de `tests/test_lugares.py`.
 
+**Corrida el 4 dic.** La primera vez, el motor construyó las cinco copias en 21 s; después quedan en el caché. Blender dibuja las ocho tomas en 43 s, y la página entera sale en 67 s. Pasan las 34 de `tests/test_lugares.py`, con la de Blender.
+
+**Lo que arreglé al ver la página.**
+- **El tronco disparejo** estaba detrás del poste del fugitivo y en la toma se veían en cruz: lo corrí 2 m, adonde ya no queda detrás.
+- **La pila:** en las dos puntas de cada hilera, la corteza mira hacia afuera, para que de lado no parezca de tablas. Cada pedazo es un poco más corto que el ancho de la pila y no sale de su caja: así no atraviesa la lona. Una prueba lo comprueba.
+- **Las tomas del fugitivo y de la pila** van con su cámara puesta a mano: el nudo en el poste con la esquina de la lona, y la pila de frente con las piedras.
+- **Las piedras** iban más cerca del borde; las entré 3 cm más.
+
 **Provisional, hasta que el motor tenga lo suyo (T21e).**
 - **Las gazas agrandadas:** la copia es rígida, así que cada gaza sale del nudo, le da una vuelta al tronco y vuelve. Así quedaría la gaza cuando el motor la agrande.
 - **La vuelta de braza en el tronco de 15 cm:** la cuerda de los arneses solo le da dos vueltas, porque la ficha es en un poste de 7,2 cm.
 - **La copia acostada sobre un tronco es plana:** en el tronco de 10 cm, sus bordes quedan hasta 2,5 d por encima de la corteza.
+- **Las gazas de los arneses** quedan del tamaño de la ficha, chicas para el hombro: las agranda el motor.
 
 **Lo que falta.**
-- **Correrla, con la ventana:** `prueba-lugares lena` y la prueba de Blender. La primera vez, el motor construye las cinco copias.
-- **Las piedras de la lona, el tocón y el hacha:** sus descargas (`rock_moss_set_01`, `tree_stump_01` y `hatchet`), de a una.
+- **Que Gabriel vea la página** (`build/lugares/prueba.pdf`).
+- **El tocón y el hacha:** sus descargas (`tree_stump_01` y `hatchet`), de a una. El tocón, en 2K: 11,38 MB, con su malla y tres mapas (el color, las normales y uno con la oclusión, la aspereza y lo metálico).

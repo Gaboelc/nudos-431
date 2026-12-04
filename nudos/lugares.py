@@ -66,7 +66,8 @@ TIPOS = {
     "atado": "atado de leña menuda: palitos con corteza de 1,5 a 2,1 cm, juntos; un cilindro",
     "pila": "pila de leña partida: mitades y cuartos de troncos en hileras, con corteza, caras partidas y testas; una "
             "extrusión (su caja)",
-    "lona-pila": "lona café de 2 × 1,5 m sobre la pila de leña, que cae con su peso: una malla de numpy, sin choque",
+    "lona-pila": "lona café de 2 × 1,5 m sobre la pila de leña, que cae con su peso, y las tres piedras que la "
+                 "aprietan (el modelo rock_moss_set_01): una malla de numpy, sin choque",
 }
 
 
@@ -1082,7 +1083,12 @@ def _guardar_tienda(o: dict, carpeta: Path) -> None:
 PILA_CENTRO, PILA = (-220.0, -40.0), (187.5, 75.0, 100.0)   # la pila: 1,5 × 0,6 × 0,8 m, lo largo a lo largo de x
 LONA_PILA = (250.0, 187.5)        # la lona de 2 × 1,5 m, lo largo a lo largo de la pila
 CAFE = (112, 82, 54)
-PIEDRA_ADENTRO = 14.0             # de las esquinas de arriba de la pila a donde las piedras aprietan la lona
+PIEDRA_ADENTRO = 18.0             # de las esquinas de arriba de la pila a donde las piedras aprietan la lona
+PIEDRAS = "modelos/rock_moss_set_01/rock_moss_set_01_2k.gltf"
+# Las tres piedras de la lona, de rock_moss_set_01 (seis peñascos de 2 a 3 m): cuál, a qué escala (de 21 a 30 cm de
+# largo y de 11 a 13 de alto) y cuánto gira cada una.
+PIEDRAS_LONA = (("rock_moss_set_01_rock03", 0.1, 20.0), ("rock_moss_set_01_rock05", 0.1, 100.0),
+                ("rock_moss_set_01_rock06", 0.1, -35.0))
 POSTE_LENA = ((-50.0, 95.0), 4.5, 150.0)   # el poste de la cuarta esquina: 7,2 cm (el de la ficha del fugitivo), 1,2 m
 FUGITIVO_ALTO = 70.0              # el fugitivo, en el poste
 ESQUINA_SALE = (22.0, 30.0, 52.0)  # la cuarta esquina de la lona, tirada: lo que sale en x y en y de la pila, y su alto
@@ -1093,7 +1099,7 @@ TRONCO_10 = (6.25, 137.5)         # el tronco del as de guía español: 10 cm, 1
 TRONCO_15 = (9.4, 125.0)          # el del arnés de hombre: 15 cm, 1 m
 TRONCO_DISPAREJO = ((7.5, 4.4), 125.0)   # el de la silla de bombero: de 12 cm a 7, 1 m
 ATADO = (4.5, 52.5)               # el atado de leña menuda: 7,2 cm (el poste de la ficha de la vuelta de braza), 42 cm
-TRONCO_15_EN, TRONCO_DISPAREJO_EN = (130.0, -110.0), (-190.0, 250.0)
+TRONCO_15_EN, TRONCO_DISPAREJO_EN = (130.0, -110.0), (60.0, 320.0)   # el disparejo, no detrás del poste: se veían en cruz
 LENA_ESTILO = "real"              # las cuerdas de la leña
 ALZA = 1.0                        # lo que se alza la punta de un tronco que tiene una vuelta o una gaza: la cuerda de 8 mm
 TIRA_LEJOS = 110.0                # de debajo de la rama a donde llega a la tierra el otro lado de cada cuerda
@@ -1208,12 +1214,17 @@ def malla_pila(d: dict, arco_n: int = 13) -> dict:
             ancho = min(rng.uniform(15.0, 22.0), L / 2 - x)
             R = rng.uniform(0.95, 1.1) * max(ancho, alto) / (2 if rng.uniform() < 0.5 else 1.35)
             abre = math.pi / 2 if R > 0.75 * max(ancho, alto) else math.pi
-            q = rng.uniform(0, 2 * math.pi) + np.linspace(0, abre, arco_n)
+            gira = rng.uniform(0, 2 * math.pi)
+            # En las puntas de la hilera, la corteza hacia afuera: de lado, la pila no parece de tablas.
+            if x <= -L / 2 + 1e-9 or x + ancho >= L / 2 - 6.0:
+                gira = (math.pi if x <= -L / 2 + 1e-9 else 0.0) - abre / 2 + rng.uniform(-0.25, 0.25)
+            q = gira + np.linspace(0, abre, arco_n)
             seccion = np.vstack([[0.0, 0.0], np.column_stack([np.cos(q), np.sin(q)]) * R])
             seccion -= (seccion.min(0) + seccion.max(0)) / 2
             seccion *= min(ancho / np.ptp(seccion[:, 0]), alto / np.ptp(seccion[:, 1]), 1.0) * 0.97
             seccion += [x + ancho / 2, z + alto / 2]
-            y0, y1 = cy - A / 2 - rng.uniform(-2.0, 3.0), cy + A / 2 + rng.uniform(-2.0, 3.0)
+            # Cada pedazo, un poco más corto que el ancho de la pila, sin salir de su caja: así no atraviesa la lona.
+            y0, y1 = cy - A / 2 + rng.uniform(0.0, 4.0), cy + A / 2 - rng.uniform(0.0, 4.0)
             arco = seccion[1:]
             s = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(arco, axis=0), axis=1))]
             # La corteza: la tira del arco, de y0 a y1.
@@ -1632,7 +1643,7 @@ def _poner_arnes(nombre: str, slug: str, p: dict, l: Lugar, datos: dict, carpeta
 ARNESES = (110.0, 210.0, 310.0)   # de la punta del tronco de 15 cm a cada arnés, por la tierra
 ARNES_VUELTA = 15.0               # de esa punta a la vuelta de la cuerda en el tronco
 SILLA_TIRA = ((0.0, 1.0, 0.0), 150.0)   # hacia dónde van los dos chicotes de la silla de bombero, y cuánto
-FINOS_LENA = ((-360.0, 300.0), (-200.0, 300.0), 2.0)   # nudos/escenas.py: el suelo fino, lo de las tomas de cerca
+FINOS_LENA = ((-360.0, 300.0), (-200.0, 380.0), 2.0)   # nudos/escenas.py: el suelo fino, lo de las tomas de cerca
 LONA_CAE = 4.0                    # lo que la lona sale de la pila cuando cuelga: ahí tampoco crece el pasto
 
 
@@ -1641,7 +1652,7 @@ def lena() -> Lugar:
     esquinas y la cuarta en el poste de 7,2 cm con el fugitivo; el árbol con su rama a 3 m, por donde pasan la cuerda
     del as de guía español (al tronco de 10 cm) y la de la vuelta de braza (al atado de leña menuda); el tronco de 15 cm
     con la cuerda de los tres arneses de hombre, y el disparejo (de 12 cm a 7) con la silla de bombero. Las gazas se
-    agrandan alrededor de los troncos. Las piedras, el tocón y el hacha vienen con sus descargas."""
+    agrandan alrededor de los troncos. El tocón y el hacha vienen con sus descargas."""
     arbol_ = U.arbol("arbol", ARBOL_LENA, ARBOL_LENA_R, 11)
     rama_ = rama("rama", arbol_, RAMA_ALTO, RAMA_LARGO, RAMA_R, RAMA_SUBE, 180.0)
     Ce = en_la_rama(rama_.datos, CUELGA["espanol"])[0]
@@ -1680,8 +1691,8 @@ def lena() -> Lugar:
     l.tomas = [
         Toma("lugares-lena", "La leña, de lejos",
              "La pila de leña partida bajo su lona café, con la cuarta esquina en el poste; el árbol con su rama a 3 m y "
-             "las dos cuerdas que pasan por ella; los tres troncos y el atado. Las piedras de la lona, el tocón y el "
-             "hacha vienen con sus descargas.", camara=dict(l.referencia), fov=46.0),
+             "las dos cuerdas que pasan por ella; los tres troncos y el atado. El tocón y el hacha vienen con sus "
+             "descargas.", camara=dict(l.referencia), fov=46.0),
         Toma("lugares-lena-espanol", "El as de guía español en el tronco de 10 cm",
              "La copia del as de guía español apretado de la ficha, arriba del medio del tronco, con sus dos gazas "
              "agrandadas alrededor de sus puntas, y el firme que sube a la rama.",
@@ -1709,12 +1720,12 @@ def lena() -> Lugar:
         Toma("lugares-lena-fugitivo", "El fugitivo en el poste de la lona",
              "La copia del fugitivo apretado de la ficha en el poste de 7,2 cm, con el firme hasta la cuarta esquina de "
              "la lona y el chicote que cuelga.",
-             cerca={"mira": (px - 20.0, py - 25.0, FUGITIVO_ALTO - 5.0), "dist": 150.0, "elev": 15.0, "giro": 25.0},
-             fov=38.0),
+             camara={"pos": (px + 60.0, py - 185.0, 110.0), "mira": (px - 5.0, py - 10.0, FUGITIVO_ALTO - 8.0)}, fov=36.0),
         Toma("lugares-lena-pila", "La pila de leña bajo su lona",
              "Las hileras de mitades y cuartos de troncos, con su corteza y sus testas, bajo la lona café que cae con su "
-             "peso; las piedras, en las tres esquinas de arriba, vienen con su descarga.",
-             cerca={"mira": (PILA_CENTRO[0], PILA_CENTRO[1], 50.0), "dist": 330.0, "elev": 15.0, "giro": 0.0}, fov=40.0),
+             "peso, apretada arriba por tres piedras.",
+             camara={"pos": (PILA_CENTRO[0] + 70.0, PILA_CENTRO[1] - 300.0, 120.0),
+                     "mira": (PILA_CENTRO[0], PILA_CENTRO[1], 55.0)}, fov=40.0),
     ]
     return l
 
@@ -1728,7 +1739,8 @@ def _guardar_lena(o: dict, carpeta: Path) -> None:
     else:
         m = lona_sobre_la_pila(o["pila"], o["esquina"])
         extra = {}
-        o["piedras"] = m["piedras"]
+        o["piedras"] = [{"en": en, "cual": cual, "escala": escala, "giro": giro}
+                        for en, (cual, escala, giro) in zip(m["piedras"], PIEDRAS_LONA)]
     ruta = carpeta / f"{o['nombre']}.npz"
     np.savez(ruta, vertices=m["V"].astype(np.float32), caras=m["F"].astype(np.int32), uv=m["uv"].astype(np.float32),
              **extra)
