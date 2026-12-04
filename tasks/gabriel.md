@@ -4,7 +4,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-- Correr el atado de los 33: `powershell -ExecutionPolicy Bypass -File D:/nudos/atar-33/correr.ps1` (unas horas, solo el procesador). El sitio con el anillo y los videos de los tres pilotos, aprobado: se publica cuando «Más presencia» suelte la máquina.
+- Las tarjetas del video sin rasterizar en la GPU (Edge con `--disable-gpu-rasterization`, VERSION_VIDEO a «2»): así Edge repite la tarjeta quieta y la prueba pasa 6 de 6 (4 dic). El atado de los 33, corriendo (lo lanzó Gabriel). El sitio con el anillo y los videos de los tres pilotos, aprobado: se publica cuando «Más presencia» suelte la máquina.
 
 Los lugares de T19, retomados (3 dic): cada descarga se le pide de a una (Poly Haven, CC0). El farol, la manta del saco, el termo, el bidón y la tabla de picar, aprobados (3 dic); las de los lugares que siguen (la tienda, la leña, el asta…), cuando lleguen.
 
