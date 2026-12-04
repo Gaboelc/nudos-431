@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 3 dic de 2026, 20:37. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 3 dic de 2026, 21:11. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Todo lo de antes del 4K está en `main` (adee2d5): la previa aprobada, el cierre C, los números de la eslinga, los dos cambios del audio y la portada. Sigue el 4K de los tres, de noche, que lanza Gabriel.
 
@@ -68,11 +68,11 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 | T19: el plan de los lugares, listo (`claude/lugares-t19`, c609ca4), en pausa por Gabriel («Paremos eso»); ninguna descarga hecha | después | Gabriel | 0 |
 | Que un 4K ya hecho no se vuelva a dibujar, y los seis videos de los pilotos, comprobados con Edge sin Blender: en `main` con el avance (228477c) | hecho | «Que un 4K ya hecho…» y gestora | 0 |
 | La eslinga sin número ABOK, en `main` (2e4173e; 1990 pruebas, solas, con la 29, la 32 y los decimales). El video no cambia; falta regenerar su ficha y su visor (se construyen solos; publicarlos se le pide a Gabriel) | hecho | «ABOK» y gestora | 0 |
-| El motor en dos grupos, y T8 a `main`: el grupo 1 (T8, la 16, la 24 y la 25), en `main` (3273605; 2020 pruebas, solas, y una de Edge que falla suelta y sola pasa). La huella del atado es ahora 9b5d477f7e9245e0. Corre el sello de los pilotos (primero sin escribir). Luego la ventana del grupo 2 (la 15, la 26 y la 27; huella 7e5c9c06cc8bb734) | ahora | Gestora y T8 | 2 |
+| El motor en dos grupos, y T8 a `main`: el grupo 1, en `main` (3273605; huella 9b5d477f7e9245e0). El sello de los pilotos, comprobado sin escribir (el motor da lo mismo bit a bit); ahora se aplica. Luego la ventana del grupo 2 (la 15, la 26 y la 27; huella 7e5c9c06cc8bb734) | ahora | Gestora y T8 | 2 |
 | La 29 (solo en la previa), la 31, la 32 y la 33, en `main` (7a72a39 y 0add508; 2000 pruebas, solas; las claves de los cuadros no cambian). Falta verlas con un nudo de verdad | hecho | T21e, T8 y gestora | 0 |
 | El porcentaje del avance con dos decimales, en `main` (693b685) | hecho | «El avance del render…» y gestora | 0 |
 | El sello del 4K y el avance en una línea, en `main` (228477c; 1974 pruebas, solas; una prueba de `test_color` necesitaba `planos` en su montaje de mentira). Falta ver el avance en una terminal con un video de verdad | hecho | Gestora | 0 |
-| Los tres ajustes (sin trazado, el enfoque sin temblor y 24 muestras), en los 33: a ciegas, Gabriel nunca eligió la base (14 el ajuste, 11 iguales) y los aprobó («Sí, los tres», 3 dic), con la memoria de la 34 a 5500 MB («Sí, a 5500»). Se programan, solo con pruebas. Ahorran 36 a 39 % del render | ahora | «Más presencia» | 0,5 |
+| Los tres ajustes (sin trazado, el enfoque sin temblor y 24 muestras), en los 33, con la memoria a 5500 MB: programados en `claude/tres-ajustes-33` (8aa724b y 27dd1be), sin «En la práctica» ni los pilotos. Se integran con la suite cuando termine el sello de T8; antes de la cola, dos cuadros en un Blender de verdad. «En la práctica» se mide aparte antes de aplicarlos («Sí, medirlos», 3 dic), después del grupo 2 | sigue | Gestora y «Más presencia» | 1 |
 | Los otros 33 nudos (T19) | después | Todas | 160 |
 | El libro: la edición 1 (T13) | después | «Fase 6» | 9 |
 
@@ -100,7 +100,7 @@ Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la v
 
 | Sesión | Qué hace | Tipo | Id |
 |---|---|---|---|
-| «En la práctica» con más presencia | Programa los tres ajustes y la memoria a 5500 sobre `main` | Trabajando | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
+| «En la práctica» con más presencia | Entregó los tres ajustes (`claude/tres-ajustes-33`); prepara la medida de «En la práctica», sin correrla | Trabajando | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
 | Fase 6: librerías del libro, y después T11 y T12 | T11, T12, la cursiva y la portada final, en `main` | Quieta | local_f2dbb069-2a1f-48ec-abef-f467b58bafaa |
 | Pruebas de librerías | Entregó el plan de los lugares de T19 (`claude/lugares-t19`, c609ca4), en pausa («Paremos eso») | Quieta | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
 | Los números ABOK | La eslinga sin número, en `main` (2e4173e); nada pendiente | Quieta | local_ec0620e3-cd93-442a-b5b5-0ba953bdece8 |
