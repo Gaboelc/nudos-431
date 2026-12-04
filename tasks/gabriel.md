@@ -4,7 +4,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-- Nada por ahora: los tres ajustes y la memoria de la 34, aprobados (3 dic); «Más presencia» los programa.
+- Nada por ahora: los tres ajustes y la memoria de la 34, programados; «En la práctica» se mide antes (3 dic).
 
 En pausa (3 dic, «Paremos eso»): las descargas de los lugares de T19 (el plan, en `claude/lugares-t19`).
 
