@@ -1419,3 +1419,36 @@ modelos/pastic_torch_6v/pastic_torch_6v.bin:
   sha256: 4a70945de436359d6bf4e6a0f16760c1f0260490d4f477559e024eb3e1beace5
   bajado: 2026-12-04
   uso: la linterna de 6 V de la tienda de T19, colgada de la presilla de alondra en el palo de la entrada
+
+texturas/bark_brown_02/bark_brown_02_diff_4k.jpg:
+  nombre: Bark Brown 02 (el color)
+  autor: Rob Tuytel
+  fuente: https://polyhaven.com/a/bark_brown_02
+  url: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/bark_brown_02/bark_brown_02_diff_4k.jpg
+  licencia: CC0
+  bytes: 7259413
+  sha256: 6c8a25592af62af9630091d5153f5dbabe3a8e8863dc03724a3027a7b3036c39
+  bajado: 2026-12-04
+  uso: los troncos de la leña de T19 (el de 10 cm, el de 15 y el disparejo), los palitos del atado y la corteza de la pila de leña partida
+
+texturas/bark_brown_02/bark_brown_02_nor_gl_4k.jpg:
+  nombre: Bark Brown 02 (el relieve (normales de OpenGL))
+  autor: Rob Tuytel
+  fuente: https://polyhaven.com/a/bark_brown_02
+  url: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/bark_brown_02/bark_brown_02_nor_gl_4k.jpg
+  licencia: CC0
+  bytes: 12833413
+  sha256: f42d78f47337c438645cb69231e8bed28966c8fae24777a47ff8d4da1de5b652
+  bajado: 2026-12-04
+  uso: los troncos de la leña de T19 (el de 10 cm, el de 15 y el disparejo), los palitos del atado y la corteza de la pila de leña partida
+
+texturas/bark_brown_02/bark_brown_02_rough_4k.jpg:
+  nombre: Bark Brown 02 (la aspereza)
+  autor: Rob Tuytel
+  fuente: https://polyhaven.com/a/bark_brown_02
+  url: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/bark_brown_02/bark_brown_02_rough_4k.jpg
+  licencia: CC0
+  bytes: 3883370
+  sha256: 7f05b6113e3fd31086f9ee1b0a39f45d7c56e8889adb28d40266e0eabaad9773
+  bajado: 2026-12-04
+  uso: los troncos de la leña de T19 (el de 10 cm, el de 15 y el disparejo), los palitos del atado y la corteza de la pila de leña partida

@@ -12,8 +12,8 @@ d (1 d = 8 mm), con la tierra en z = 0.
 
 El farol, el termo, el bidón, la tabla de picar y la linterna son modelos de Poly Haven, a su tamaño, con sus
 materiales; la tela del saco es la foto de la manta `hessian_230`. Todos son CC0 y están en config/recursos.yaml
-(Gabriel, 3 y 4 dic). La leña usa lo que ya está: la corteza de sauce de los postes, la de las ramas del eucalipto, el
-pino de la tabla para lo partido y las puntas de los palos para las testas.
+(Gabriel, 3 y 4 dic). La corteza de la leña es la foto de `bark_brown_02` (CC0; Gabriel, 4 dic); la rama lleva la de las
+ramas del eucalipto, lo partido el pino de la tabla y las testas, las puntas de los palos.
 """
 from __future__ import annotations
 
@@ -36,6 +36,9 @@ PISO = (92, 84, 60)           # el piso cosido de la tienda, de lona engomada m�
 CINTA = (96, 88, 64)          # las cintas de las anillas
 CORDON = (196, 186, 156)      # las amarras de las hojas de la puerta
 PARTIDA = (196, 160, 112)     # la madera recién partida de la leña, más clara y cálida que la tabla
+CORTEZA_LENA = "texturas/bark_brown_02/bark_brown_02_{}_4k.jpg"
+CORTEZA_LENA_LADO = 125.0     # d: lo que mide un cuadro de la foto de la corteza de la leña (1 m)
+SUBE_LENA = (0.0, 0.53)       # qué parte de la foto va en cada uno de sus dos lugares
 
 
 # --------------------------------------------------------------------------
@@ -126,20 +129,38 @@ def material_cordon(nombre, rgb):
     return m
 
 
-def material_corteza_pila(nombre):
-    """La corteza de sauce de los postes (`bark_willow_02`) en los pedazos de la pila de leña, con la uv en d."""
+def _corteza_lena(nn, bsdf, diff, nor, rugos):
+    """Lo de la corteza de la leña que va en los dos materiales: el color, un poco distinto en cada objeto, la aspereza y
+    el relieve de las normales (la foto no trae la altura: los troncos van lisos)."""
+    azar = nn.nuevo("ShaderNodeObjectInfo").outputs["Random"]
+    nn.l.new(U.brillo(nn, diff, nn.math("ADD", 0.88, nn.math("MULTIPLY", azar, 0.24))), bsdf.inputs["Base Color"])
+    nn.l.new(nn.math("ADD", 0.25, nn.math("MULTIPLY", U.rojo(nn, rugos), 0.75)), bsdf.inputs["Roughness"])
+    bsdf.inputs["Specular IOR Level"].default_value = 0.3
+    nn.l.new(U.normales(nn, nor, 1.2), bsdf.inputs["Normal"])
+
+
+def material_corteza_lena(nombre):
+    """La corteza de la leña (`bark_brown_02`; Gabriel, 4 dic) a su medida, en la uv de los troncos (la de los postes: u,
+    la vuelta, y v, el largo medido en vueltas), con sus dos lugares de la foto, como la del sauce."""
     m, nn, bsdf = U.principled(nombre)
     _, sep = U.coords(nn, "UV")
-    lado = U.formas.SAUCE_LADO
+    a, b = U.dos_lugares(nn, sep.outputs["X"], sep.outputs["Y"], U.atributo(nn, "vuelta", "OBJECT"), SUBE_LENA)
+    mez = U.atributo(nn, "mez")
+    diff, nor, rugos = (U.doble(nn, U.textura(CORTEZA_LENA.format(q), q != "diff"), a, b, mez)
+                        for q in ("diff", "nor_gl", "rough"))
+    _corteza_lena(nn, bsdf, diff, nor, rugos)
+    return m
+
+
+def material_corteza_pila(nombre):
+    """La corteza de la leña (`bark_brown_02`) en los pedazos de la pila, con la uv en d."""
+    m, nn, bsdf = U.principled(nombre)
+    _, sep = U.coords(nn, "UV")
+    lado = CORTEZA_LENA_LADO
     vec = U.vector(nn, nn.math("DIVIDE", sep.outputs["X"], lado), nn.math("DIVIDE", sep.outputs["Y"], lado), 0.0)
-    diff, nor, arm = (U.imagen(nn, U.textura(U.SAUCE.format(q, "jpg"), q != "diff"), vec).outputs["Color"]
-                      for q in ("diff", "nor_gl", "arm"))
-    sc = nn.nuevo("ShaderNodeSeparateColor")
-    nn.l.new(arm, sc.inputs[0])
-    nn.l.new(U.brillo(nn, diff, nn.math("ADD", 0.3, nn.math("MULTIPLY", sc.outputs["Red"], 0.65))), bsdf.inputs["Base Color"])
-    nn.l.new(sc.outputs["Green"], bsdf.inputs["Roughness"])
-    bsdf.inputs["Specular IOR Level"].default_value = 0.3
-    nn.l.new(U.normales(nn, nor, 0.8), bsdf.inputs["Normal"])
+    diff, nor, rugos = (U.imagen(nn, U.textura(CORTEZA_LENA.format(q), q != "diff"), vec).outputs["Color"]
+                        for q in ("diff", "nor_gl", "rough"))
+    _corteza_lena(nn, bsdf, diff, nor, rugos)
     return m
 
 
@@ -359,26 +380,26 @@ def anilla(o, a):
 
 # --- La leña
 def con_corteza(nombre, r0, r1, largo, semilla, lados=180, paso=0.45, tuerce=0.0):
-    """Un tronco con la corteza de sauce de los postes (`bark_willow_02`; Gabriel, 1 dic) y sus dos testas aserradas, de
-    largo `largo` en z local, del radio r0 en la base al r1 en la punta: la malla de los postes (nudos/escenas.py),
-    adelgazada si es disparejo y apenas curva con `tuerce` (d, en el medio). Nunca pasa de su radio, el del choque."""
-    hondo = U.mat("hondo del sauce", lambda: U.formas.hondo(U.altura(U.SAUCE.format("disp", "png")), 38))
+    """Un tronco con la corteza de la leña (`bark_brown_02`) y sus dos testas aserradas, de largo `largo` en z local,
+    del radio r0 en la base al r1 en la punta: la malla de los postes (nudos/escenas.py), sin el hondo de la foto (esta
+    no trae la altura), adelgazada si es disparejo y apenas curva con `tuerce` (d, en el medio). Nunca pasa de su radio,
+    el del choque."""
     r = max(r0, r1)
-    d = U.formas.poste({"r": r, "alto": largo - U.formas.BAJO_TIERRA}, hondo, semilla, paso, lados)
+    d = U.formas.poste({"r": r, "alto": largo - U.formas.BAJO_TIERRA}, np.zeros((8, 8), np.float32), semilla, paso, lados)
     V = d["V"].copy()
     V[:, :2] *= ((r0 + (r1 - r0) * V[:, 2] / largo) / r)[:, None]
     V[:, 0] += tuerce * np.sin(math.pi * np.clip(V[:, 2] / largo, 0.0, 1.0))
     me = U.malla(nombre, V, d["F"], d["uv"])
     U.escribir(me, d, ("mez",))
-    ob = U.objeto(nombre, me, [U.mat("sauce", lambda: U.material_sauce("sauce")),
+    ob = U.objeto(nombre, me, [U.mat("corteza-lena", lambda: material_corteza_lena("corteza-lena")),
                                U.mat("punta", lambda: U.material_punta("punta"))])
     me.polygons.foreach_set("material_index", d["punta"])
-    ob["vuelta"] = 2 * math.pi * r / U.formas.SAUCE_LADO
+    ob["vuelta"] = 2 * math.pi * r / CORTEZA_LENA_LADO
     return ob
 
 
 def tronco(o, a):
-    """Un tronco acostado en la tierra (o disparejo), con la corteza de sauce y sus testas."""
+    """Un tronco acostado en la tierra (o disparejo), con la corteza de la leña y sus testas."""
     A_, B_ = np.asarray(o["a"], float), np.asarray(o["b"], float)
     ob = con_corteza(o["nombre"], o["r"][0], o["r"][1], float(np.linalg.norm(B_ - A_)), 30 + o["semilla"])
     return U.parar(ob, A_, B_)
@@ -408,7 +429,7 @@ def rama(o, a):
 
 
 def atado(o, a):
-    """El atado de leña menuda: cada palito con la corteza de sauce, un poco más largo o más corto y apenas torcido."""
+    """El atado de leña menuda: cada palito con la corteza de la leña, un poco más largo o más corto y apenas torcido."""
     A_, B_ = np.asarray(o["a"], float), np.asarray(o["b"], float)
     L = float(np.linalg.norm(B_ - A_))
     w = (B_ - A_) / L
