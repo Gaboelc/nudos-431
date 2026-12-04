@@ -217,21 +217,22 @@ def _mo(formato):
 
 
 def test_la_practica_va_a_64_en_las_previas_y_a_32_en_lo_que_se_publica(monkeypatch):
-    """Gabriel, 1 dic: las previas de «En la práctica», a 64; el 4K y el reel, a las del motor del video."""
+    """Gabriel, 1 dic: las previas de «En la práctica», a 64; el 4K y el reel, a las del motor del video. (En los 33, el 4K y
+    el reel van a 24, con AJUSTES_PRACTICA: test_armado.)"""
     assert aspecto.motor_y_muestras(aspecto.MOTOR_VIDEO)[1] == 32
     assert {f: A._muestras_practica(f) for f in V.FORMATOS} == {"horizontal": 32, "vertical": 32, "previa": 64, "previa-vertical": 64}
-    antes = {f: A._base_practica(_mo(f)) for f in V.FORMATOS}
+    antes = {f: A._base_practica(_mo(f), "as-de-guia") for f in V.FORMATOS}
     assert len(set(antes.values())) == len(antes)
     # Las del formato son de los demás capítulos: no están en la huella de estos cuadros.
     for f in V.FORMATOS:
         monkeypatch.setitem(V.FORMATOS, f, {**V.FORMATOS[f], "muestras": 3})
-    assert {f: A._base_practica(_mo(f)) for f in V.FORMATOS} == antes
+    assert {f: A._base_practica(_mo(f), "as-de-guia") for f in V.FORMATOS} == antes
     # Las suyas, sí: un cuadro de la previa dibujado a 32 no se confunde con uno a 64, y el 4K no se entera.
     monkeypatch.setattr(A, "MUESTRAS_PREVIA", 32)
-    ahora = {f: A._base_practica(_mo(f)) for f in V.FORMATOS}
+    ahora = {f: A._base_practica(_mo(f), "as-de-guia") for f in V.FORMATOS}
     assert {f for f in V.FORMATOS if ahora[f] != antes[f]} == {"previa", "previa-vertical"}
     monkeypatch.setattr(aspecto, "MOTOR_VIDEO", "BLENDER_EEVEE:16")
-    assert {f for f in V.FORMATOS if A._base_practica(_mo(f)) != ahora[f]} == {"horizontal", "vertical"}
+    assert {f for f in V.FORMATOS if A._base_practica(_mo(f), "as-de-guia") != ahora[f]} == {"horizontal", "vertical"}
 
 
 def test_los_demas_capitulos_siguen_con_las_suyas():
