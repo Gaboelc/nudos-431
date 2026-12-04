@@ -4,7 +4,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-- Las piezas atadas de los pilotos con el grupo 2: no sellar, y guardarlas en `D:/nudos/cuadros` con copia de las de hoy (la punta de la eslinga, aceptada; 3 dic).
+- Nada por ahora: el grupo 2 del motor, decidido (la punta de la eslinga y las piezas, 3 dic); espera su suite.
 
 Los lugares de T19, retomados (3 dic): cada descarga se le pide de a una (Poly Haven, CC0). El farol, la manta del saco, el termo, el bidón y la tabla de picar, aprobados (3 dic); las de los lugares que siguen (la tienda, la leña, el asta…), cuando lleguen.
 

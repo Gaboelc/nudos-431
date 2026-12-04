@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 3 dic de 2026, 23:41. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 3 dic de 2026, 23:45. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Todo lo de antes del 4K está en `main` (adee2d5): la previa aprobada, el cierre C, los números de la eslinga, los dos cambios del audio y la portada. Sigue el 4K de los tres, de noche, que lanza Gabriel.
 
@@ -101,8 +101,8 @@ Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la v
 | Sesión | Qué hace | Tipo | Id |
 |---|---|---|---|
 | El reel que nombra el nudo y la medida de «En la práctica» | Programa el reel con la frase que nombra el nudo; después, la medida de «En la práctica» (espera la ventana) | Trabajando | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
-| Lugares de T19: el comedor y la cocina | Arma el comedor y la cocina de los lugares de T19, en código, y baja el farol, la manta del saco, el termo, el bidón y la tabla de picar (sin máquina hasta su ventana) | Trabajando | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
-| T8: el grupo 2 del motor y los pilotos | Corre la suite del grupo 2, sola. Lo atado: el as de guía y el amarre salen iguales; la punta de la eslinga, distinta a mitad del paso 3 y del error, aceptada por Gabriel (3 dic). Las piezas de los pilotos se le preguntan | Trabajando | local_c2de7ba4-81be-4f9d-9e5c-13ca39d8efab |
+| Lugares de T19: el comedor y la cocina | Los cinco de Poly Haven bajados (38,8 MB), con su huella, y puestos en el comedor y la cocina (ae4f65e, `claude/lugares-t19`). Espera la ventana de las dos cosas para `test_lugares` y la página de prueba, después de T8 y de «Más presencia» | Quieta | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
+| T8: el grupo 2 del motor y los pilotos | Corre la suite del grupo 2, sola. Gabriel aceptó la punta de la eslinga y guardar las piezas del grupo 2 sin sellar, con copia (3 dic). Después: la gestora integra; T8 copia las piezas | Trabajando | local_c2de7ba4-81be-4f9d-9e5c-13ca39d8efab |
 | YouTube: subir los videos y crecer en vistas | Entregó el estudio de la promoción pagada (806a0db): esperar a 5 a 10 videos y la prueba A/B, y probar con $100 | Quieta | local_a60b4d76-d16d-48b3-87cb-e69861dc82bd |
 
 La gestora: la que abrió Gabriel el 29 nov, 22:30.
