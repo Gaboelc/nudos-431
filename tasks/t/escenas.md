@@ -536,5 +536,26 @@ En código van con su tamaño real y su caja, medida en el glTF (`lugares.CAJAS`
 Lo que vi: el asa del farol queda de través al mosquetón y su barra pasa por adentro de la punta del asa. El bidón entra entero en la toma de lejos y en la del balde, sin tapar nada. La tela del saco es la foto de la manta. Arriba de la boca, el saco se ve con facetas (el perfil tiene pocos puntos).
 
 **Lo que falta.**
-- Que Gabriel mire la página.
+- ~~Que Gabriel mire la página.~~ La aprobó (4 dic: «Sí, apruebo»), sin cambios: ni las facetas del saco ni los ahorcados en banda del diagonal.
 - En las escenas de T19 del comedor faltan dos copias quietas. Una es el as de guía del árbol A: hoy la cumbrera quieta solo le da una vuelta, y sale del último cuadro del piloto, no de la ficha. La otra es el simple en el ojal del poste.
+
+### La tienda, en código (4 dic)
+
+Es el lugar 3 del orden, en la misma rama. **Escrita sin la máquina:** no corrí ni Blender ni el motor. Las pruebas que no usan Blender (20, con nudos de mentira) pasan, en 41 s; la de Blender, que ahora arma también la tienda, espera la ventana.
+
+**Cómo va.** La cumbrera a lo largo de x y la puerta hacia +x, con el centro donde se tomó el HDRI.
+- **La tienda canadiense** (`malla_tienda`): 2,2 × 1,8 m y 1,5 m de alto, con paredes de 30 cm, de lona caqui. El techo cuelga 3 d entre los palos y se hunde 2 d entre la cumbrera y la pared, salvo en los extremos, donde la pared lo sostiene. Sale 10 cm afuera de la pared, en el alero, que baja 1,5 d entre dos vientos. La pared de adelante tiene la boca de la puerta (1,2 m abajo y 1,4 m de alto), con las dos hojas enrolladas a los lados y dos amarras en cada una. El piso va cosido, de lona engomada más oscura. La tela es la foto de `book_pattern`, la del toldo, con la uv en d. No choca.
+- **Los dos palos** de 2,4 cm, parados por dentro de cada extremo, salen 8 d por encima de la cumbrera. Son palos de la utilería (el escaneado de Megascans).
+- **Los ocho vientos:** seis en los aleros (las esquinas y el medio de cada costado) y dos en lo alto de los palos, a lo largo de la cumbrera. Cada uno tiene su cinta cosida de 2 cm de ancho, con una anilla de acero de 3 cm por fuera (alambre de 4 mm) acostada como la cinta. Los de los aleros y el de adelante van a una estaca a 1,2 m, que sale 25 cm y entra 20, inclinada contra el viento hasta 20°, con la cabeza aplastada y la tierra levantada al pie. En su pie va la copia del tensor ajustable de la ficha: la estaca de la ficha es esta, y el firme sube hacia la anilla. El de atrás va al árbol de 20 cm, 2 m detrás de la tienda, a 1 m de alto. El del medio del costado −y está roto: sus dos partes se unen con la copia del pescador, a medio camino.
+- **El perímetro:** 8 estacas derechas a 2,5 m de la tienda, en las esquinas y en el medio de cada lado, que salen 50 cm. En cada una va la copia del ballestrinque de la ficha: el poste de la ficha es la estaca, y la copia gira para que sus dos puntas vayan a las estacas de al lado. La cuerda va a 40 cm y cuelga 6 d entre dos.
+- **Siete tomas** para la página: la de lejos, la entrada, una anilla, un tensor, el pescador, el árbol y una estaca del perímetro.
+- **Su tierra.** `nudos/escenas.py` y `nudos/pasto.py` no tienen la tienda, y están en la huella de los pilotos. Lo que la tienda necesita ahí (desde dónde la miran las cámaras, el suelo fino, que no lleva arbustos y su planta, que aparta el pasto) va en el lote, y `render/blender/lugares.py` lo pone en esas tablas antes de armarla (`escenas_del_lote`). Una prueba comprueba que las tablas de los pilotos no cambian.
+
+**Provisional, hasta que el motor tenga lo suyo.**
+- **El nudo de liberación rápida:** su ficha se ata en un poste de 3,2 cm, y la anilla es de alambre de 4 mm. Por ahora el viento pasa por la anilla, rodea el alambre y vuelve 10 d junto a sí mismo, sin nudo. El nudo va cuando el motor tenga la anilla de anfitrión (r 0,25 d).
+- **La media llave y dos cotes:** su ficha es en un poste de 4 cm, y el árbol es de 20 cm. Por ahora el viento solo le da una vuelta al árbol, como la cumbrera en el árbol A.
+
+**Lo que falta en la tienda.**
+- **La entrada:** el gancho del palo, la pañoleta, la presilla de alondra con la linterna, la mochila y la colchoneta enrollada con el rizo.
+- **La cabeza de turco.** Su anillo ya está en `main` (`nudos/anillo.py`: el último paso de su ficha), pero la ficha dice `terminado: apretar: false`, así que no hay copia apretada: `utileria.apretado` no la da. La copia quieta puede salir de los puntos del último paso, que ya están en el `modelo.json` de su ficha construida. Su escena es el anillo en la pañoleta, colgada del gancho del palo de la entrada, así que se arma cuando estén la pañoleta y el gancho. Lo que hace el motor espera a T8.
+- **La linterna de 6 V** (`pastic_torch_6v`), que cuelga de la presilla de alondra en el palo de la entrada. Es la única descarga de la tienda. Se la pido a la gestora, y no la bajo hasta que Gabriel la apruebe.
