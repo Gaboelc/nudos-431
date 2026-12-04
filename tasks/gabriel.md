@@ -24,6 +24,6 @@ Gabriel (29 nov): «está bien».
 - **El texto de las fichas** de T5 (el ballestrinque), T6 (la vuelta de escota) y T6b (los tres nudos de T6b): revisarlo.
 - **El paso de preparar del ocho** (abierto desde la tanda 1).
 - **Si el visor anima los pasos en 3D** (`tasks/t/t24.md`).
-- **Antes de T19** (`tasks/t/t19.md`): si los ahorcados del diagonal también van uno encima del otro, como los del cuadrado (hoy van uno por fuera del otro, y así lo dice su texto); qué pasa con `relajar()`, el reel del tensor ajustable (las fallas con cuerda y los dos errores que no fallan, decididos el 3 dic).
+- **Antes de T19** (`tasks/t/t19.md`): qué pasa con `relajar()`, el reel del tensor ajustable (las fallas con cuerda y los dos errores que no fallan, decididos el 3 dic).
 - **Ramas que no se borran:** `claude/ahorcados` y `claude/t8-anillo-0fda7b`, en GitHub: sus commits 2e88d85 y 519c634 son las fichas del filtro 1 que nombran dos especificaciones.
 - **Limpieza, hecha el 3 dic** (unos 54 GB): quedan las ramas de GitHub ya enteras en `main`, si quiere borrarlas, y los 9,4 GB de datos de la medida de los tres ajustes, después de la de «En la práctica».
