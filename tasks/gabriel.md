@@ -4,7 +4,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-- La punta de la eslinga con el grupo 2 del motor: se mueve un poco distinto en el paso 3 y en el error, solo si se vuelve a dibujar (figura en `D:/nudos/t8-ref/guardadas/grupo2/eslinga-atado-paso3-y-error.png`; 3 dic).
+- Las piezas atadas de los pilotos con el grupo 2: no sellar, y guardarlas en `D:/nudos/cuadros` con copia de las de hoy (la punta de la eslinga, aceptada; 3 dic).
 
 Los lugares de T19, retomados (3 dic): cada descarga se le pide de a una (Poly Haven, CC0). El farol, la manta del saco, el termo, el bidón y la tabla de picar, aprobados (3 dic); las de los lugares que siguen (la tienda, la leña, el asta…), cuando lleguen.
 

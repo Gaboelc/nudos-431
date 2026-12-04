@@ -274,3 +274,4 @@ Gabriel lo revisó el 29: «el documento está bien». Lo que se agrega después
 - **El farol del comedor** (`Lantern_01`, Poly Haven, CC0, 3,0 MB; 3 dic): «Sí, bájalo». También sirve en el lugar de los árboles.
 - **La manta del saco de la cocina** (`hessian_230`, Poly Haven, CC0, hasta 20,2 MB en 2K; 3 dic): «Sí, bájala».
 - **El termo, el bidón y la tabla de picar** (`modified_thermos` 7,1 MB, `plastic_jerrycan` 9,2 MB y `wooden_cutting_board` 8,1 MB; Poly Haven, CC0; 3 dic): «Sí, los tres». Visten el comedor (el termo) y la cocina (el bidón y la tabla).
+- **La punta de la eslinga con el grupo 2 del motor** (3 dic): «Sí, aceptarla». Con el grupo 2, la punta suelta de la eslinga se mueve un poco distinto a mitad del paso 3 y del error (hasta 0,6 d; al final, igual); solo se ve si se vuelve a dibujar. El as de guía y el amarre salen iguales (`D:/nudos/t8-ref/guardadas/grupo2/eslinga-atado-paso3-y-error.png`).
