@@ -269,4 +269,4 @@ Gabriel lo revisó el 29: «el documento está bien». Lo que se agrega después
 - **Los ahorcados del amarre diagonal** (3 dic): «Sí, como el cuadrado». Van por encima del firme y apilados, uno encima del otro, como en el cuadrado (28 nov); cambian su modelo y el texto y la voz de su paso de ahorcados.
 - **`relajar()`** (3 dic): «Sí, que se quede». Sigue en `nudos/libre.py` como partida de respaldo del motor; en T19 solo se borra `apretar()`.
 - **El reel del tensor ajustable** (3 dic): «Sí, solo el reel». El reel usa la primera frase de la aplicación que nombra el nudo (si ninguna lo nombra, la primera, como hoy); el video largo sigue con las dos frases en el orden aprobado.
-- **T19, abierta** (3 dic): «Por cierto, sigamos con T19». Empieza sin máquina; la corrida grande, con la ventana que da la gestora.
+- **Los lugares de T19, retomados** (3 dic): «No espera, me referia a T19: el plan de los lugares, listo, no a correr todo ahora». La gestora había abierto T19 por error; se paró al empezar. Sigue el plan de los lugares (`claude/lugares-t19`).
