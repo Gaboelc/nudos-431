@@ -6,7 +6,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 - Nada por ahora: los tres ajustes y la memoria de la 34, programados; «En la práctica» se mide antes (3 dic).
 
-Los lugares de T19, retomados (3 dic): cada descarga se le pide de a una (Poly Haven, CC0). El farol, aprobado; la que sigue, la manta del saco de la cocina (`hessian_230`, 20,2 MB).
+Los lugares de T19, retomados (3 dic): cada descarga se le pide de a una (Poly Haven, CC0). El farol y la manta del saco, aprobados; la que sigue, opcional para vestir la cocina: un bidón (`plastic_jerrycan`, 9,2 MB) y una tabla de picar (`wooden_cutting_board`, 8,1 MB); y el termo del comedor (`modified_thermos`, 7,1 MB).
 
 Para hacer él, sin prisa:
 - Preguntarle a la imprenta el sangrado, el perfil de color y el formato del archivo (D8, antes de T13): el mensaje y dos PDF de muestra, en `D:/nudos/imprenta`.
