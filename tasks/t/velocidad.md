@@ -16,12 +16,12 @@ Buscado y medido en parte por la gestora (1 dic). Lo de antes está en `tasks/t/
 ## Qué falta
 
 1. Después del 4K: el motor en dos grupos (T8), la 29 y la 32, y la 31 y la 33. (La 20 y la 21: Gabriel no vio diferencia a ciegas y no se aplican.)
-2. Después del 4K, con la tarjeta sola: medir sin trazado, el enfoque sin temblor y, ya sin temblor, 24 muestras, encima de la 28 y la 34, con pares a ciegas y el parpadeo, para los otros 33 («Sí, después del 4K», 3 dic; «Sí, que la prepare», 3 dic). Medida el 3 dic: «Los tres ajustes, medidos». Gabriel: «Sí, los tres» (3 dic). Programados en `claude/tres-ajustes-33` («Los tres ajustes, programados»): falta integrarlos, y decidir si llegan a «En la práctica».
+2. Después del 4K, con la tarjeta sola: medir sin trazado, el enfoque sin temblor y, ya sin temblor, 24 muestras, encima de la 28 y la 34, con pares a ciegas y el parpadeo, para los otros 33 («Sí, después del 4K», 3 dic; «Sí, que la prepare», 3 dic). Medida el 3 dic: «Los tres ajustes, medidos». Gabriel: «Sí, los tres» (3 dic). Programados en `claude/tres-ajustes-33` («Los tres ajustes, programados»): falta integrarlos. En «En la práctica», Gabriel: «Sí, medirlos» (3 dic); la medida está lista para correr («En la práctica» con los tres ajustes, lista para correr»), en la ventana que dé la gestora después del grupo 2 de T8.
 3. La memoria con dos Blender en 4K pasa de 2 × `MEMORIA_GRANDE` en el amarre («Los tres ajustes, medidos»). Gabriel: «Sí, a 5500» (3 dic): `MEMORIA_GRANDE` pasa de 5200 a 5500, en `claude/tres-ajustes-33`.
 
 ## Qué espera a Gabriel
 
-Si los tres ajustes llegan también a «En la práctica», que no se midió («Los tres ajustes, programados»). Lo demás está decidido en «Estado».
+Nada por ahora: «En la práctica» se mide antes de decidir («Sí, medirlos», 3 dic). Lo demás está decidido en «Estado».
 
 ## Archivos y órdenes
 
@@ -164,10 +164,43 @@ Gabriel: «Sí, los tres» (3 dic). Sobre `main` (88a5a3a), con T8 y el grupo 1 
 - **Las claves de los cuadros:** `CODIGO_RENDER` y `CODIGO_PRACTICA` no cambian, porque no se tocó ningún archivo de esas listas. La base de la huella de una escena (`armado._base`) lleva el lote entero. En el 4K y el reel de los 33 cambia por los ajustes, y además lleva el código de `video_ajustes.py`: si ese archivo cambia, cambian solo esos cuadros. En los pilotos, las previas y «En la práctica», la base es la de antes, bit a bit. Los 33 todavía no tienen cuadros de 4K ni del reel (`D:\nudos\cuadros` solo tiene los tres pilotos), así que no se pierde nada.
 - **Los pilotos y su sello:** sus cuadros conservan los nombres. Así, sus tramos, la imagen de su sello (`sello()` en `armado.armar`) y lo que entra («entrada») quedan iguales: al volver a armarlos, «ya está armado con lo mismo que entra», sin abrir Blender. Eso dura, como antes, hasta que cambie un archivo de `CODIGO_RENDER`.
 - **Por qué un guion aparte y no dos líneas en `aspecto.motor`:** `render/blender/aspecto.py` está en `CODIGO_RENDER` y en `CODIGO_PRACTICA`, así que cambiarlo cambia la huella de todos los cuadros de todos los nudos. Los pilotos perderían su sello, y se volverían a dibujar las previas y «En la práctica» de los nudos hechos. Cuando otro cambio toque `aspecto.py`, los dos ajustes pueden pasar ahí, y el guion se borra.
-- **«En la práctica», sin los ajustes:** `docs/decisiones.md` dice que también le llegan. Pero no se midió ni estuvo en los pares a ciegas, y `armado._muestras_practica` dice que con menos muestras el pasto parpadea más (en la previa, 2,0 de 255 con 32, contra un límite de 1,7). La 28 llegó a «En la práctica» con su propia aprobación («Sí, pasa», 1 dic). Queda sin programar hasta que se decida, con su medida.
+- **«En la práctica», sin los ajustes:** no se midió ni estuvo en los pares a ciegas, y `armado._muestras_practica` dice que con menos muestras el pasto parpadea más (en la previa, 2,0 de 255 con 32, contra un límite de 1,7). La 28 llegó a «En la práctica» con su propia aprobación («Sí, pasa», 1 dic). Gabriel: «Sí, medirlos» (3 dic): se miden antes de aplicarlos.
 - **`MEMORIA_GRANDE`, de 5200 a 5500** (Gabriel: «Sí, a 5500», 3 dic), en la misma rama: dos piden 11 000 MB, más que lo más que hubo en la medida (10 954 sobre el reposo), y caben con la tarjeta en reposo (11 339 libres con 943 en uso). Los cuadros de 4 a 13 s de la mesa del amarre pueden seguir: para eso habría que dibujarla con un Blender, y sería otro cambio.
 - **Nada corrió en la tarjeta.** Que Blender 5.2 pone esos dos ajustes así ya se vio en la medida: `dentro.py` los ponía y los leía en cada corrida. Lo que no corrió nunca en un Blender de verdad es el guion: que importe `video.py` y cambie su `asp.motor`. Las pruebas lo cargan con un `bpy` de mentira.
 - **Las pruebas:** tres nuevas en `tests/test_armado.py`: el guion pone los dos ajustes, cada uno por su lado, y deja lo demás de la 28; los ajustes van en el 4K y el reel de los 33 y no en los pilotos ni en las previas, con la base de antes bit a bit donde no van; y Blender se abre con el guion que toca. La de la memoria, con los números nuevos. Los 17 errores a propósito sobre el código nuevo se notan (dos sobrevivían hasta que las pruebas pusieron cada ajuste solo). Pasan los cuatro módulos que lo tocan (`test_armado`, `test_video`, `test_color` y `test_suelo`) con `-k "not blender"`, en un proceso. La suite entera, la gestora.
+
+## «En la práctica» con los tres ajustes, lista para correr (3 dic)
+
+Sin correr (Gabriel: «Sí, medirlos», 3 dic). Los guiones, en `D:\nudos\velocidad\tres-practica\guiones\`, con el código de `claude/tres-ajustes-33` congelado en `arbol\` (27dd1be). Los montajes son los de la medida del estudio y la mesa (`D:\nudos\velocidad\tres-ajustes\datos`), que traen «En la práctica» entera: no se monta ni se ata nada, así que no depende de la huella del atado. No toca el repositorio ni escribe en `D:\nudos\cuadros`: lo que prepara «En la práctica» va a `tres-practica\cuadros` (`NUDOS_CUADROS`), y los recortes, a `D:\nudos\previas\tres-practica`.
+
+**En orden,** desde `guiones\` y con `. ./entorno.sh`:
+1. `practica.py preparar`: ya corrido. Elige 24 cuadros seguidos de cada toma, en `datos\` (segundos, sin la tarjeta).
+2. `probar.py`: las pruebas, con un Blender de mentira, menos de 1 min. `probar.py muta`: los errores a propósito.
+3. `practica.py prueba`: unos 2 min de tarjeta. Dos cuadros de la pata con la base y con los tres juntos, en `sal-prueba`. Dice si Blender abrió con Vulkan y si los ajustes quedaron puestos al dibujar.
+4. `practica.py todo --tope 40`: la medida, unos 23 min de tarjeta, calculados (de 20 a 30). Si hay un Blender abierto, no arranca.
+5. Con la tarjeta ya libre, `medir.py` y `ciegas.py`: unos 13 min de un proceso, medidos con cuadros de mentira de 4K.
+
+**Qué mide:**
+- **Tres tomas** de «En la práctica» en 4K, a 60 por segundo, con 24 cuadros seguidos de cada una: el árbol (la de «atar» del as de guía, en el comedor, la misma de la 28), la pata (la de la cocina del amarre, también de la 28) y la de lejos del as de guía, que muestra más pasto y más fondo. Va con un Blender, como siempre va «En la práctica», y con `armado._dibujar_practica` de la rama: el mismo camino que el video. Solo cambia el guion de Blender, que es `dentro.py` en lugar de `render/blender/utileria.py`, y pone los ajustes encima de `aspecto.motor`.
+- **Las mismas corridas que en el estudio,** de a una: sin trazado; el enfoque sin temblor; sin temblor y 24 muestras; y los tres juntos. La base va al principio, en medio y al final. Cada corrida anota lo que había, lo que quedó y lo que había al dibujar el primer cuadro, además de la tarjeta (Vulkan). Si la base no es la de la rama (trazado, temblor y 32 muestras) o el ajuste no quedó puesto, la corrida no vale y se repite una vez. Si falla dos veces, se corta todo.
+- **De cada una:**
+  - **El tiempo:** los segundos por cuadro (la mediana entre un cuadro escrito y el siguiente), lo que tarda hasta el primero (preparar el lugar y abrir Blender) y la memoria de la tarjeta (`nvidia-smi` cada 0,2 s).
+  - **La imagen:** lo que se aparta de la base en el primer cuadro, el del medio y el último, contra lo que se apartan dos bases.
+  - **El parpadeo del pasto:** el método de `D:\nudos\librerias\suelo\medida.py`, que quita el movimiento de la cámara sobre la tierra. Se mide con los cuadros a la mitad y a un cuarto; a un cuarto es la escala de la previa, donde se fijó el límite de 1,7.
+  - **Las tomas ruidosas:** si las bases de una toma se apartan más de un 8 %, sus tiempos no se dan.
+- **A ciegas** (`ciegas.py`): cada ajuste que cambia la imagen más que el ruido, en cada toma (hasta 12 pares), y dos de control, base contra base (uno del comedor y uno de la cocina). El recorte es de 960 × 720 a tamaño real, del último cuadro y donde más se aparta, con el color del video. Los nombres no dicen nada; la clave queda en `D:\nudos\velocidad\tres-practica\clave-ciegas.json`.
+
+**Qué se puede cortar:** el archivo `PARA` en esa carpeta termina la corrida en curso y no empieza otra. Al volver a correr, sigue donde iba. Con `--tope`, no empieza una corrida pasados esos minutos.
+
+**La máquina:** usa la tarjeta (de 9 a 10 GB) y también el procesador. Cada corrida prepara el lugar otra vez (unos 35 s, con dos procesos que arman las mallas por tandas), y en la 28 «En la práctica» llegó a comprometer 16,5 GB de memoria. Conviene que corra sola.
+
+**El disco:** unos 12,5 GB en esa carpeta (21 corridas de 24 cuadros de 4K, de 25 MB cada uno), más unos 60 MB de recortes. Lo de `cuadros\` se borra al terminar cada corrida. Borrar los cuadros después lo decide Gabriel.
+
+**Probado sin la tarjeta:**
+- El Blender de mentira (`falso.py`) corre `dentro.py` de verdad, con `bpy`, `gpu` y `utileria` de mentira.
+- En la prueba de una corrida, el que abre ese Blender es el de verdad (`armado._Blender`), con el guion que `practica.py` puso en `utileria.RENDER_UTILERIA`.
+- El parpadeo y los pares se prueban con una tierra de mentira que se mueve con la cámara.
+- Las 11 pruebas de `probar.py` pasan. De los 48 errores a propósito, los primeros 33 corrieron y se notan 32. El que sobrevivía (una corrida sin registro que tomaba el de la corrida anterior) ya tiene su prueba, sin correr todavía. Los otros 15 esperan la ventana.
 
 ## Lo que no se recomienda
 
