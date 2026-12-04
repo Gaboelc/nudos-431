@@ -1,12 +1,13 @@
 # Dónde estamos
 
-Al 3 dic de 2026, 23:45. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 3 dic de 2026, 23:49. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Todo lo de antes del 4K está en `main` (adee2d5): la previa aprobada, el cierre C, los números de la eslinga, los dos cambios del audio y la portada. Sigue el 4K de los tres, de noche, que lanza Gabriel.
 
-- **`main`:** 43f5a7c (3 dic, 3:15): la mejora 34 (dos Blender en el estudio y la mesa del 4K y del reel: −20 % el estudio, −25 % la mesa, −24 % el reel, medido con la máquina sola), sobre el cierre C (adee2d5), el audio y la portada (a747fee). La suite, sola: 1948 pasan. **La huella del atado cambió a dd2f087ef728eee3 por Windows, no por el código:** el reinicio de Windows Update del 2 dic subió la compilación de 26200 a 26300, y la huella la incluye (`cache._plataforma`). Los tres pilotos ya se volvieron a atar con ella (2 dic, de 17:05 a 21:19) y valen. Ponytail, apagado.
+- **`main`:** de234f0 (3 dic, 23:55): el grupo 2 del motor (la 15, la 26 y la 27), sobre T8, el grupo 1, los tres ajustes y la memoria a 5500. La suite del grupo 2, sola: 2041 pasan. **La huella del atado es 7e5c9c06cc8bb734** (antes 9b5d477f7e9245e0, con el grupo 1). Los 4K de los pilotos, aprobados, no cambian si no se vuelven a dibujar. Ponytail, apagado.
 - **El sitio:** publicado desde b42d621 (`gh-pages` bfcf3d3, 30 nov, 8:41), con los 36 nudos; las 36 direcciones responden. Solo cambió el visor (`recursos/escena.js`, el palo girado): el sitio no lleva el error ni los textos de la ficha, así que los cambios de las cinco fichas no se ven en línea. Esas fichas son PDF y salen al imprimir la edición.
-- **Las piezas:** el atado y los errores de los tres y el toldo con viento están en `D:\nudos\cuadros`; lo de antes quedó al lado con `-hasta-30nov`. La huella del atado, 5b988b600b8b2c9c (calculada en A: el 1 dic).
+- **Las piezas:** en `D:
+udos\cuadros`. Las de los tres pilotos pasan a ser las del grupo 2 (huella 7e5c9c06cc8bb734, sin sellar, con copia de las de antes; Gabriel, 3 dic): las copia T8. Para corregir un piloto sin dibujarlo entero queda `main` en a3c3ca8 con las piezas selladas del grupo 1.
 - **Medido el 1 dic, con la máquina sola:** el motor con las seis mejoras ata 2,4 veces más rápido (T8, código de verdad); la 28, de 22 a 32 % menos en el estudio, sin diferencia a ciegas en 29 pares; los núcleos rápidos no ganan nada (no se programan); el viento: ninguna de las tres librerías vale la pena.
 
 ## Las fases
@@ -68,7 +69,7 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 | Los lugares de T19 (`claude/lugares-t19`): el comedor y la cocina primero («Sí, comedor y cocina», 3 dic), en código; cada descarga, de a una (la primera, el farol). La página de prueba de cada lugar, con una ventana de tarjeta | ahora | «Pruebas de librerías» | 12 |
 | Que un 4K ya hecho no se vuelva a dibujar, y los seis videos de los pilotos, comprobados con Edge sin Blender: en `main` con el avance (228477c) | hecho | «Que un 4K ya hecho…» y gestora | 0 |
 | La eslinga sin número ABOK, en `main` (2e4173e; 1990 pruebas, solas, con la 29, la 32 y los decimales). El video no cambia; falta regenerar su ficha y su visor (se construyen solos; publicarlos se le pide a Gabriel) | hecho | «ABOK» y gestora | 0 |
-| El motor en dos grupos, y T8 a `main`: el grupo 1, en `main` y los pilotos, sellados. El grupo 2 (la 15, la 26 y la 27; `claude/t8-grupo2-main`, 4f7248d): con el motor, 33 iguales, la silla con su ruido y dos reversos en otra pose (vuelta de escota y ocho doble), aceptados por Gabriel («Sí, aceptarlos», 3 dic). Sigue la ventana: sin el motor, lo atado de los pilotos y la suite; después el sello | ahora | T8 | 1,5 |
+| El motor en dos grupos, y T8 a `main`: el grupo 1 y el grupo 2, en `main` (de234f0; 2041 pruebas, solas). La eslinga, con la punta suelta distinta a mitad del paso 3 y del error, aceptada; las piezas del grupo 2, guardadas sin sellar (Gabriel, 3 dic). Falta que T8 copie las piezas | ahora | T8 | 0,3 |
 | La 29 (solo en la previa), la 31, la 32 y la 33, en `main` (7a72a39 y 0add508; 2000 pruebas, solas; las claves de los cuadros no cambian). Falta verlas con un nudo de verdad | hecho | T21e, T8 y gestora | 0 |
 | El porcentaje del avance con dos decimales, en `main` (693b685) | hecho | «El avance del render…» y gestora | 0 |
 | El sello del 4K y el avance en una línea, en `main` (228477c; 1974 pruebas, solas; una prueba de `test_color` necesitaba `planos` en su montaje de mentira). Falta ver el avance en una terminal con un video de verdad | hecho | Gestora | 0 |
@@ -102,7 +103,7 @@ Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la v
 |---|---|---|---|
 | El reel que nombra el nudo y la medida de «En la práctica» | Programa el reel con la frase que nombra el nudo; después, la medida de «En la práctica» (espera la ventana) | Trabajando | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
 | Lugares de T19: el comedor y la cocina | Los cinco de Poly Haven bajados (38,8 MB), con su huella, y puestos en el comedor y la cocina (ae4f65e, `claude/lugares-t19`). Espera la ventana de las dos cosas para `test_lugares` y la página de prueba, después de T8 y de «Más presencia» | Quieta | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
-| T8: el grupo 2 del motor y los pilotos | Corre la suite del grupo 2, sola. Gabriel aceptó la punta de la eslinga y guardar las piezas del grupo 2 sin sellar, con copia (3 dic). Después: la gestora integra; T8 copia las piezas | Trabajando | local_c2de7ba4-81be-4f9d-9e5c-13ca39d8efab |
+| T8: el grupo 2 del motor y los pilotos | El grupo 2, en `main` (de234f0). Copia las piezas del grupo 2 sobre `D:/nudos/cuadros`, con respaldo | Trabajando | local_c2de7ba4-81be-4f9d-9e5c-13ca39d8efab |
 | YouTube: subir los videos y crecer en vistas | Entregó el estudio de la promoción pagada (806a0db): esperar a 5 a 10 videos y la prueba A/B, y probar con $100 | Quieta | local_a60b4d76-d16d-48b3-87cb-e69861dc82bd |
 
 La gestora: la que abrió Gabriel el 29 nov, 22:30.
