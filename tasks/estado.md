@@ -72,8 +72,7 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 | La 29 (solo en la previa), la 31, la 32 y la 33, en `main` (7a72a39 y 0add508; 2000 pruebas, solas; las claves de los cuadros no cambian). Falta verlas con un nudo de verdad | hecho | T21e, T8 y gestora | 0 |
 | El porcentaje del avance con dos decimales, en `main` (693b685) | hecho | «El avance del render…» y gestora | 0 |
 | El sello del 4K y el avance en una línea, en `main` (228477c; 1974 pruebas, solas; una prueba de `test_color` necesitaba `planos` en su montaje de mentira). Falta ver el avance en una terminal con un video de verdad | hecho | Gestora | 0 |
-| Medir sin trazado, el enfoque sin temblor y 24 muestras para los otros 33 (aprobado, 3 dic): guiones listos (24 pruebas). Con la ventana desde las 18:50: preparar (15 min), la prueba (2 min) y la medida con la tarjeta sola (unos 31 min); luego medir y los pares a ciegas (20 min). Unos 45 GB en `D:
-udoselocidad	res-ajustes` (borrarlos lo decide Gabriel) | ahora | «Más presencia» | 1,2 |
+| Medir sin trazado, el enfoque sin temblor y 24 muestras para los otros 33 (aprobado, 3 dic): guiones listos (24 pruebas). Con la ventana desde las 18:50: preparar (15 min), la prueba (2 min) y la medida con la tarjeta sola (unos 31 min); luego medir y los pares a ciegas (20 min). Unos 45 GB en `D:/nudos/velocidad/tres-ajustes` (borrarlos lo decide Gabriel) | ahora | «Más presencia» | 1,2 |
 | Los otros 33 nudos (T19) | después | Todas | 160 |
 | El libro: la edición 1 (T13) | después | «Fase 6» | 9 |
 
