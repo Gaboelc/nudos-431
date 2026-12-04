@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 4 dic de 2026, 0:16. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 4 dic de 2026, 0:17. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Todo lo de antes del 4K está en `main` (adee2d5): la previa aprobada, el cierre C, los números de la eslinga, los dos cambios del audio y la portada. Sigue el 4K de los tres, de noche, que lanza Gabriel.
 
@@ -103,7 +103,7 @@ Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la v
 | El reel que nombra el nudo y la medida de «En la práctica» | La suite del reel (e3a7379): 1981 bien y 1 falla que también da `main` (`test_tarjetas`, la tarjeta copiada no es byte a byte la de Edge; la investiga la gestora después de la medida). Ahora monta con el grupo 2 y mide «En la práctica» | Trabajando | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
 | Lugares de T19: el comedor y la cocina | Los cinco de Poly Haven bajados (38,8 MB), con su huella, y puestos en el comedor y la cocina (ae4f65e, `claude/lugares-t19`). Espera la ventana de las dos cosas para `test_lugares` y la página de prueba, después de T8 y de «Más presencia» | Quieta | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
 | T8: el grupo 2 del motor y los pilotos | El grupo 2, en `main` (de234f0), y sus piezas en `D:/nudos/cuadros`. Le queda el video del paso 6 (del nudo plano al anillo), pieza aparte | Quieta | local_c2de7ba4-81be-4f9d-9e5c-13ca39d8efab |
-| YouTube: subir los videos y crecer en vistas | Entregó tres frases para el cierre del reel, con su fuente (7b54399); recomienda la de la revisión. Se le pregunta a Gabriel | Quieta | local_a60b4d76-d16d-48b3-87cb-e69861dc82bd |
+| YouTube: subir los videos y crecer en vistas | La frase del cierre del reel: Gabriel eligió la de la revisión (4 dic). Quieta: Gabriel sube el as de guía; Analytics del 24 al 31 dic | Quieta | local_a60b4d76-d16d-48b3-87cb-e69861dc82bd |
 
 La gestora: la que abrió Gabriel el 29 nov, 22:30.
 
