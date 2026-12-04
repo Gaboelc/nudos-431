@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 3 dic de 2026, 18:51. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 3 dic de 2026, 19:44. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Todo lo de antes del 4K está en `main` (adee2d5): la previa aprobada, el cierre C, los números de la eslinga, los dos cambios del audio y la portada. Sigue el 4K de los tres, de noche, que lanza Gabriel.
 
@@ -72,7 +72,7 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 | La 29 (solo en la previa), la 31, la 32 y la 33, en `main` (7a72a39 y 0add508; 2000 pruebas, solas; las claves de los cuadros no cambian). Falta verlas con un nudo de verdad | hecho | T21e, T8 y gestora | 0 |
 | El porcentaje del avance con dos decimales, en `main` (693b685) | hecho | «El avance del render…» y gestora | 0 |
 | El sello del 4K y el avance en una línea, en `main` (228477c; 1974 pruebas, solas; una prueba de `test_color` necesitaba `planos` en su montaje de mentira). Falta ver el avance en una terminal con un video de verdad | hecho | Gestora | 0 |
-| Medir sin trazado, el enfoque sin temblor y 24 muestras para los otros 33 (aprobado, 3 dic): guiones listos (24 pruebas). Con la ventana desde las 18:50: preparar (15 min), la prueba (2 min) y la medida con la tarjeta sola (unos 31 min); luego medir y los pares a ciegas (20 min). Unos 45 GB en `D:/nudos/velocidad/tres-ajustes` (borrarlos lo decide Gabriel) | ahora | «Más presencia» | 1,2 |
+| Medir sin trazado, el enfoque sin temblor y 24 muestras para los otros 33 (aprobado, 3 dic): la tarjeta, hecha (19:07 a 19:38, 42 corridas). En las tomas limpias: sin trazado, 12 a 28 % menos; sin temblor, 10 a 12 %; sin temblor y 24, 31 a 36 %; los tres, 35 a 39 %. Ahora medir y los pares a ciegas (20 min). Apareció un riesgo para la cola: con la 34, la mesa del amarre pide unos 10,6 GB de tarjeta, más de lo que reserva | ahora | «Más presencia» | 0,4 |
 | Los otros 33 nudos (T19) | después | Todas | 160 |
 | El libro: la edición 1 (T13) | después | «Fase 6» | 9 |
 
@@ -100,12 +100,12 @@ Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la v
 
 | Sesión | Qué hace | Tipo | Id |
 |---|---|---|---|
-| «En la práctica» con más presencia | Con la ventana: corre la medida de los tres ajustes | Trabajando | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
+| «En la práctica» con más presencia | Mide la imagen y arma los pares a ciegas de los tres ajustes | Trabajando | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
 | Fase 6: librerías del libro, y después T11 y T12 | T11, T12, la cursiva y la portada final, en `main` | Quieta | local_f2dbb069-2a1f-48ec-abef-f467b58bafaa |
 | Pruebas de librerías | Entregó el plan de los lugares de T19 (`claude/lugares-t19`, c609ca4), en pausa («Paremos eso») | Quieta | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
 | Los números ABOK | La eslinga sin número, en `main` (2e4173e); nada pendiente | Quieta | local_ec0620e3-cd93-442a-b5b5-0ba953bdece8 |
 | T21e: la repisa, el error de la eslinga y los cuerpos | La 29 y la 32, en `main` (7a72a39) | Quieta | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
-| T8: el anillo de la cabeza de turco | El grupo 1, comprobado (a0e8c72); espera la medida para el grupo 2 | Esperando | local_c2de7ba4-81be-4f9d-9e5c-13ca39d8efab |
+| T8: el anillo de la cabeza de turco | Corre las pruebas de módulos del grupo 2 (un proceso); el grupo 1, listo para integrar (bce05a7) | Trabajando | local_c2de7ba4-81be-4f9d-9e5c-13ca39d8efab |
 | El viento en el motor | Cerrado; nada pendiente | Quieta | local_2c11faa2-a1b5-4667-94e6-8d0828f0c815 |
 | Que un 4K ya hecho no se vuelva a dibujar | En `main` (228477c); nada pendiente | Quieta | local_0ce6cabf-79f9-42d5-a6ed-f4d0ceb106d7 |
 | El avance del render, en una línea con la hora de fin | En `main` (228477c y 693b685); falta verlo en una terminal con un video de verdad | Quieta | local_b95350a4-1f9d-45ad-9b3f-f4527a5dce13 |
