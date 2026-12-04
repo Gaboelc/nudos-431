@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 4 dic de 2026, 3:44. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 4 dic de 2026, 4:00. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Todo lo de antes del 4K está en `main` (adee2d5): la previa aprobada, el cierre C, los números de la eslinga, los dos cambios del audio y la portada. Sigue el 4K de los tres, de noche, que lanza Gabriel.
 
@@ -102,7 +102,7 @@ Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la v
 | Sesión | Qué hace | Tipo | Id |
 |---|---|---|---|
 | El reel que nombra el nudo y la medida de «En la práctica» | Con la máquina otra vez: la copia de la tarjeta cuando Edge repite (Gabriel, 4 dic), el llamado aparte (llamado.js), los sellos de los pilotos en seco y los ajustes de «En la práctica» sin el trazado de rayos. La previa del reel, aprobada. Después, las suites de sus dos ramas, solas | Trabajando | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
-| Lugares de T19: la tienda | La tienda, en código (e0e81fc). Con la ventana: baja la linterna (aprobada, 4 dic) y arma la página de prueba de la tienda (unos 15 min); después Gabriel lanza el atado de los 33. Lo aprobado del comedor y la cocina es 7b825cc | Trabajando | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
+| Lugares de T19: la tienda | La página de prueba de la tienda, hecha (2969d17; 8 tomas, 24 pruebas con Blender), con la linterna (420beba). Espera que Gabriel la revise. Lo aprobado del comedor y la cocina es 7b825cc | Quieta | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
 | T8: el grupo 2 del motor y los pilotos | El grupo 2, en `main` (de234f0), y sus piezas en `D:/nudos/cuadros`. Le queda el video del paso 6 (del nudo plano al anillo), pieza aparte | Quieta | local_c2de7ba4-81be-4f9d-9e5c-13ca39d8efab |
 | YouTube: subir los videos y crecer en vistas | La frase del cierre del reel: Gabriel eligió la de la revisión (4 dic). Quieta: Gabriel sube el as de guía; Analytics del 24 al 31 dic | Quieta | local_a60b4d76-d16d-48b3-87cb-e69861dc82bd |
 
