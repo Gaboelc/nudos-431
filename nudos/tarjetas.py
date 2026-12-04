@@ -271,7 +271,8 @@ def vertical(spec) -> tuple[list[dict], list[tuple[str, float]]]:
         dichas.append(palabras(partes["cierre"].voz, t + 0.5))
     tarjetas.append({"tipo": "cierre", "desde": round(t, 2), "golpe": round(t + 0.4, 2), "final": round(t + 2.0, 2),
                      "hasta": round(t + 5.6, 2), "nombre": spec.nombre, "url": url(spec.slug).removeprefix("https://"),
-                     "grupo": GRUPO})
+                     "grupo": GRUPO, **({"llamado": partes["cierre"].tarjeta["llamado"]}
+                                       if "llamado" in getattr(partes.get("cierre"), "tarjeta", {}) else {})})
     tarjetas.append({"tipo": "subtitulos", "desde": 0.0, "hasta": round(t + 5.6, 2),
                      "palabras": trozos([w for ws in dichas for w in ws])})
     return tarjetas, saltos
