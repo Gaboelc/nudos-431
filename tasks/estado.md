@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 3 dic de 2026, 22:55. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 3 dic de 2026, 22:59. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Todo lo de antes del 4K está en `main` (adee2d5): la previa aprobada, el cierre C, los números de la eslinga, los dos cambios del audio y la portada. Sigue el 4K de los tres, de noche, que lanza Gabriel.
 
@@ -65,7 +65,7 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 | Los tres pilotos en 4K, con su reel y su copia del visor: listos (el amarre a las 7:06 y la eslinga a las 12:21 del 3 dic, sin fallas; los nueve archivos, con su duración) | hecho | Gabriel, sola | 0 |
 | Gabriel mira los tres pilotos en 4K y sus reels: «Ya los ví, está bien» (3 dic) | hecho | Gabriel | 0 |
 | 34. Dos Blender en el estudio, la mesa y el reel: en `main` (43f5a7c; −20 a −25 %) | hecho | «Más presencia» y gestora | 0 |
-| T19: el plan de los lugares, listo (`claude/lugares-t19`, c609ca4): Gabriel lo retoma (3 dic, «me refería a T19: el plan de los lugares»). Primero el orden y, de a una, las descargas (todas de Poly Haven, CC0) | ahora | Gabriel y «Pruebas de librerías» | 0 |
+| Los lugares de T19 (`claude/lugares-t19`): el comedor y la cocina primero («Sí, comedor y cocina», 3 dic), en código; cada descarga, de a una (la primera, el farol). La página de prueba de cada lugar, con una ventana de tarjeta | ahora | «Pruebas de librerías» | 12 |
 | Que un 4K ya hecho no se vuelva a dibujar, y los seis videos de los pilotos, comprobados con Edge sin Blender: en `main` con el avance (228477c) | hecho | «Que un 4K ya hecho…» y gestora | 0 |
 | La eslinga sin número ABOK, en `main` (2e4173e; 1990 pruebas, solas, con la 29, la 32 y los decimales). El video no cambia; falta regenerar su ficha y su visor (se construyen solos; publicarlos se le pide a Gabriel) | hecho | «ABOK» y gestora | 0 |
 | El motor en dos grupos, y T8 a `main`: el grupo 1, en `main` y los pilotos, sellados. El grupo 2 (la 15, la 26 y la 27; `claude/t8-grupo2-main`, 4f7248d): con el motor, 33 iguales, la silla con su ruido y dos reversos en otra pose (vuelta de escota y ocho doble), aceptados por Gabriel («Sí, aceptarlos», 3 dic). Sigue la ventana: sin el motor, lo atado de los pilotos y la suite; después el sello | ahora | T8 | 1,5 |
@@ -102,7 +102,7 @@ Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la v
 |---|---|---|---|
 | «En la práctica» con más presencia | Programa el reel con la frase que nombra el nudo; después, la medida de «En la práctica» (espera la ventana) | Trabajando | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
 | Fase 6: librerías del libro, y después T11 y T12 | T11, T12, la cursiva y la portada final, en `main` | Quieta | local_f2dbb069-2a1f-48ec-abef-f467b58bafaa |
-| Pruebas de librerías | Entregó el plan de los lugares de T19 (`claude/lugares-t19`, c609ca4), en pausa («Paremos eso») | Quieta | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
+| Pruebas de librerías | Arma el comedor y la cocina de los lugares de T19, en código (sin máquina hasta su ventana) | Trabajando | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
 | Los números ABOK | La eslinga sin número, en `main` (2e4173e); nada pendiente | Quieta | local_ec0620e3-cd93-442a-b5b5-0ba953bdece8 |
 | T21e: la repisa, el error de la eslinga y los cuerpos | La 29 y la 32, en `main` (7a72a39) | Quieta | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
 | T8: el anillo de la cabeza de turco | Con la ventana: el grupo 2, sin el motor, lo atado de los pilotos y la suite | Trabajando | local_c2de7ba4-81be-4f9d-9e5c-13ca39d8efab |
