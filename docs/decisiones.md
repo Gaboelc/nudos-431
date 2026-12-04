@@ -273,3 +273,4 @@ Gabriel lo revisó el 29: «el documento está bien». Lo que se agrega después
 - **Los lugares de T19, el orden** (3 dic): «Sí, comedor y cocina». Primero el comedor (7 nudos) y la cocina (3), donde casi todo existe; después la tienda, la leña, el asta, los árboles, el fogón, el almacén y el arroyo, como en el plan (`claude/lugares-t19`). Cada descarga se le pide de a una.
 - **El farol del comedor** (`Lantern_01`, Poly Haven, CC0, 3,0 MB; 3 dic): «Sí, bájalo». También sirve en el lugar de los árboles.
 - **La manta del saco de la cocina** (`hessian_230`, Poly Haven, CC0, hasta 20,2 MB en 2K; 3 dic): «Sí, bájala».
+- **El termo, el bidón y la tabla de picar** (`modified_thermos` 7,1 MB, `plastic_jerrycan` 9,2 MB y `wooden_cutting_board` 8,1 MB; Poly Haven, CC0; 3 dic): «Sí, los tres». Visten el comedor (el termo) y la cocina (el bidón y la tabla).

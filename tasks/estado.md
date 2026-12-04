@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 3 dic de 2026, 22:59. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 3 dic de 2026, 23:03. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Todo lo de antes del 4K está en `main` (adee2d5): la previa aprobada, el cierre C, los números de la eslinga, los dos cambios del audio y la portada. Sigue el 4K de los tres, de noche, que lanza Gabriel.
 
@@ -102,7 +102,7 @@ Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la v
 |---|---|---|---|
 | «En la práctica» con más presencia | Programa el reel con la frase que nombra el nudo; después, la medida de «En la práctica» (espera la ventana) | Trabajando | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
 | Fase 6: librerías del libro, y después T11 y T12 | T11, T12, la cursiva y la portada final, en `main` | Quieta | local_f2dbb069-2a1f-48ec-abef-f467b58bafaa |
-| Pruebas de librerías | Arma el comedor y la cocina de los lugares de T19, en código (sin máquina hasta su ventana) | Trabajando | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
+| Pruebas de librerías | Arma el comedor y la cocina de los lugares de T19, en código, y baja el farol, la manta del saco, el termo, el bidón y la tabla de picar (sin máquina hasta su ventana) | Trabajando | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
 | Los números ABOK | La eslinga sin número, en `main` (2e4173e); nada pendiente | Quieta | local_ec0620e3-cd93-442a-b5b5-0ba953bdece8 |
 | T21e: la repisa, el error de la eslinga y los cuerpos | La 29 y la 32, en `main` (7a72a39) | Quieta | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
 | T8: el anillo de la cabeza de turco | Con la ventana: el grupo 2, sin el motor, lo atado de los pilotos y la suite | Trabajando | local_c2de7ba4-81be-4f9d-9e5c-13ca39d8efab |
