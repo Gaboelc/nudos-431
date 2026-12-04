@@ -4,7 +4,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-- Dónde va el llamado del reel (A, B o C; `D:/nudos/previas/reel-cierre/llamado-lugares.jpg`). Después, los 14 pares a ciegas de «En la práctica» con los tres ajustes (`D:/nudos/previas/tres-practica`), de a uno. El sitio con el anillo y los videos de los tres pilotos, aprobado: se publica cuando «Más presencia» suelte la máquina.
+- La falla de `test_tarjetas`: que la copia de la tarjeta quieta empiece 2 o 3 cuadros después (arregla el video) o solo aflojar la prueba (`D:/nudos/velocidad/edge-tarjeta/`). Después, los 14 pares a ciegas de «En la práctica» con los tres ajustes (`D:/nudos/previas/tres-practica`), de a uno. El sitio con el anillo y los videos de los tres pilotos, aprobado: se publica cuando «Más presencia» suelte la máquina.
 
 Los lugares de T19, retomados (3 dic): cada descarga se le pide de a una (Poly Haven, CC0). El farol, la manta del saco, el termo, el bidón y la tabla de picar, aprobados (3 dic); las de los lugares que siguen (la tienda, la leña, el asta…), cuando lleguen.
 
