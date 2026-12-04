@@ -42,7 +42,7 @@ from .utileria import Choque, Objeto, Toma, palo, taza
 
 DESTINO = BUILD / "lugares"
 RENDER_LUGARES = RAIZ / "render" / "blender" / "lugares.py"
-CLAVES = ("comedor", "cocina")
+CLAVES = ("comedor", "cocina", "tienda")
 Z = np.array([0.0, 0.0, 1.0])
 
 # Lo que se agrega al catálogo de utileria.TIPOS (la tabla de T22c).
@@ -55,6 +55,10 @@ TIPOS = {
     "balde": "balde de plástico de 28 cm de ancho y 26 de alto: una revolución",
     "asa": "asa de alambre de acero (la del balde): un barrido",
     "saco": "saco de manta de 30 × 45 cm, lleno y cerrado arriba; su boca fruncida, un cilindro",
+    "tienda": "tienda canadiense de lona caqui (2,2 × 1,8 m y 1,5 m de alto), con la puerta recogida: una malla de numpy, "
+              "sin choque",
+    "estaca": "estaca de 2,4 cm clavada, inclinada contra lo que tira de ella, con la cabeza aplastada: un cilindro",
+    "anilla": "anilla de alambre de acero de 4 mm (3 cm por fuera) en una cinta cosida: un toro",
 }
 
 
@@ -265,17 +269,20 @@ def _hacia(P, i: int, j: int) -> np.ndarray:
     return U._unitario(np.asarray(P[j], float) - np.asarray(P[i], float))
 
 
-def _copia(nombre: str, X, h: float, carpeta: Path, estilo: str, M) -> dict:
-    """La malla de una copia quieta con su matriz, como las de `utileria.preparar`."""
+def _copia(nombre: str, X, h: float, carpeta: Path, estilo: str, M, remates: bool = True) -> dict:
+    """La malla de una copia quieta con su matriz (o una lista de matrices: la misma malla en cada una), como las de
+    `utileria.preparar`. Sin `remates`, sus puntas no llevan cinta: ahí sigue una cuerda del lugar."""
     from .blender import guardar_trenza, malla_trenza
     from .prueba_atar import _tramos
     from .trenza import ESTILOS
     X = np.asarray(X, float)
-    m = malla_trenza(X, tramos=_tramos(len(X), h, None, True), sub=4, lados=72, mosaico=ESTILOS[estilo].mosaico)
+    tramos = _tramos(len(X), h, None, True) if remates else [[0, len(X) - 1, 0]]
+    m = malla_trenza(X, tramos=tramos, sub=4, lados=72, mosaico=ESTILOS[estilo].mosaico)
     ruta = carpeta / f"{nombre}.npz"
     guardar_trenza(m, ruta)
+    matrices = M if isinstance(M, list) else [M]
     return {"nombre": nombre, "tipo": "copias", "malla": str(ruta), "estilo": estilo,
-            "matrices": [np.asarray(M, float).tolist()]}
+            "matrices": [np.asarray(m_, float).tolist() for m_ in matrices]}
 
 
 def _ojal(datos: dict, k: int) -> tuple[np.ndarray, np.ndarray]:
@@ -419,7 +426,7 @@ def _poner_copia(nombre: str, slug: str, p: dict, l: Lugar, datos: dict, carpeta
 
 
 PONER = {"ocho-doble": _poner_ocho_doble, "vuelta-de-escota": _poner_escota, "refuerzo-de-cabo": _poner_refuerzo,
-         "amarre-diagonal": _poner_copia, "constrictor": _poner_copia}
+         "amarre-diagonal": _poner_copia, "constrictor": _poner_copia}   # y los de la tienda, abajo
 
 
 # --------------------------------------------------------------------------
@@ -566,7 +573,429 @@ def cocina() -> Lugar:
     return l
 
 
-LUGARES = {"comedor": comedor, "cocina": cocina}
+# --------------------------------------------------------------------------
+# La tienda (T22c, «Tienda»: 8 escenas)
+# --------------------------------------------------------------------------
+# La tienda canadiense va con la cumbrera a lo largo de x, la puerta hacia +x y el centro en el origen, donde se tomó
+# el HDRI. Todo en d.
+TIENDA_L, TIENDA_A, TIENDA_H = 275.0, 225.0, 188.0   # 2,2 × 1,8 m y 1,5 m de alto
+TIENDA_PARED = 37.5           # las paredes de los costados, de 30 cm
+TIENDA_ALERO = 12.0           # lo que el techo sale de la pared, siguiendo su caída (10 cm)
+TIENDA_COMBA = 3.0            # lo que cuelga la cumbrera de lona entre los palos
+TIENDA_PANZA = 2.0            # lo que se hunde el techo entre la cumbrera y la pared
+TIENDA_FESTON = 1.5           # lo que baja el alero entre dos vientos
+PUERTA = (150.0, 176.0)       # la boca de la puerta: su ancho abajo y la altura de su punta
+ROLLO_R = 3.5                 # las dos hojas de la puerta, enrolladas a los lados de la boca
+AMARRAS = (40.0, 110.0)       # las alturas de las dos amarras de cada hoja
+CAQUI = (150, 136, 98)        # la lona caqui
+PALO_TIENDA_R = 1.5           # los palos de 2,4 cm
+ESPIGA = 8.0                  # lo que cada palo sale por encima de la cumbrera
+ANILLA_R, ANILLA_ALAMBRE = 1.625, 0.25   # la anilla de 3 cm por fuera, de alambre de 4 mm
+CINTA = (2.5, 6.0)            # la cinta cosida que tiene la anilla: su ancho (2 cm) y su largo
+SENO = 10.0                   # lo que sigue la punta del viento después de su seno en la anilla (provisional)
+VIENTO_ESTACA = 150.0         # de la tienda a la estaca de cada viento, 1,2 m
+VIENTO_COMBA = 1.5            # lo que cuelga un viento tenso
+ESTACA_VIENTO = (31.0, 25.0)  # las estacas de los vientos: lo que sale (25 cm) y lo que entra en la tierra
+ESTACA_INCLINA = 20.0         # grados: lo más que se inclina una estaca hacia afuera, contra el viento que tira
+TENSOR_SUBE = 2.0             # de la tierra a la mesa de la ficha del tensor ajustable, a lo largo de la estaca
+ARBOL_TIENDA = (-TIENDA_L / 2 - 2 * U.M, 0.0)   # el árbol de 20 cm, 2 m detrás de la tienda
+ARBOL_TIENDA_R = 12.5
+ARBOL_NUDO = 1.0 * U.M        # la media llave y dos cotes, a 1 m
+PERIMETRO = 2.5 * U.M         # el perímetro, a 2,5 m de la tienda
+PERIMETRO_ALTO = 40 * U.CM    # su cuerda, a 40 cm
+ESTACA_PERIMETRO = (62.5, 25.0)   # sus estacas: 50 cm afuera
+PERIMETRO_COMBA = 6.0         # lo que cuelga su cuerda entre dos estacas
+VIENTO_ROTO = "viento-alero-2"    # el viento que se rompió y está unido con el pescador: el del medio del costado −y
+
+
+def _cumbrera_z(x):
+    """La altura de la cumbrera de lona en x: cuelga un poco entre los palos."""
+    return TIENDA_H - TIENDA_COMBA * (1 - (2 * np.asarray(x, float) / TIENDA_L) ** 2)
+
+
+def alero(x, lado: int) -> np.ndarray:
+    """El borde del alero del costado `lado` (±1: hacia ±y) en x, donde se cosen las cintas de los vientos: el techo
+    sigue su caída TIENDA_ALERO más allá de la pared, y entre dos vientos baja un poco."""
+    x = np.atleast_1d(np.asarray(x, float))
+    costura = np.column_stack([x, np.full(len(x), lado * TIENDA_A / 2), np.full(len(x), TIENDA_PARED)])
+    caida = costura - np.column_stack([x, np.zeros(len(x)), _cumbrera_z(x)])
+    E = costura + TIENDA_ALERO * caida / np.linalg.norm(caida, axis=1, keepdims=True)
+    E[:, 2] -= TIENDA_FESTON * np.abs(np.sin(2 * np.pi * (x + TIENDA_L / 2) / TIENDA_L))
+    return E
+
+
+def _rejilla(P: np.ndarray, uv: np.ndarray) -> tuple:
+    """Los vértices, los cuadriláteros y la uv de una rejilla de puntos P (n, m, 3)."""
+    n, m = P.shape[:2]
+    i, j = np.meshgrid(np.arange(n - 1), np.arange(m - 1), indexing="ij")
+    a = (i * m + j).ravel()
+    return P.reshape(-1, 3), np.stack([a, a + m, a + m + 1, a + 1], -1), uv.reshape(-1, 2)
+
+
+def _alto_de_la_pared(y) -> np.ndarray:
+    """Hasta dónde llega la pared de un extremo de la tienda a una distancia |y| del eje: la pared y el triángulo."""
+    y = np.abs(np.asarray(y, float))
+    return np.where(y <= TIENDA_A / 2, TIENDA_PARED + (TIENDA_H - TIENDA_PARED) * (1 - y / (TIENDA_A / 2)), 0.0)
+
+
+def _ancho_de_la_pared(z) -> np.ndarray:
+    """La mitad del ancho de la pared de un extremo a la altura z."""
+    z = np.asarray(z, float)
+    return np.where(z <= TIENDA_PARED, TIENDA_A / 2, TIENDA_A / 2 * (TIENDA_H - z) / (TIENDA_H - TIENDA_PARED))
+
+
+def _boca(z) -> np.ndarray:
+    """La mitad del ancho de la boca de la puerta a la altura z."""
+    return PUERTA[0] / 2 * np.clip(1 - np.asarray(z, float) / PUERTA[1], 0.0, 1.0)
+
+
+def malla_tienda(nx: int = 45, nu: int = 26) -> dict:
+    """La lona de la tienda, quieta: el techo con su panza y su alero, las paredes de los costados, la de atrás, la de
+    adelante con la boca de la puerta, y el piso (`material` 1; lo demás, 0). Cuadriláteros, con la uv en d. Además,
+    las dos hojas de la puerta enrolladas a los lados de la boca (`rollos`, polilíneas) y sus amarras (`amarras`: centro
+    y eje)."""
+    L, A, H, hw = TIENDA_L, TIENDA_A, TIENDA_H, TIENDA_PARED
+    partes = []
+    x = np.linspace(-L / 2, L / 2, nx)
+    medio = 1 - (2 * x / L) ** 2      # en los extremos, la pared sostiene el borde del techo derecho
+    for lado in (-1, 1):
+        cumbre = np.column_stack([x, np.zeros(nx), _cumbrera_z(x)])
+        costura = np.column_stack([x, np.full(nx, lado * A / 2), np.full(nx, hw)])
+        E = alero(x, lado)
+        largo = np.linalg.norm(costura - cumbre, axis=1)
+        afuera = np.column_stack([np.zeros(nx), lado * (cumbre[:, 2] - hw), np.full(nx, A / 2)]) / largo[:, None]
+        hasta = largo / (largo + TIENDA_ALERO)
+        P, uv = np.empty((nx, nu, 3)), np.empty((nx, nu, 2))
+        for j, u in enumerate(np.linspace(0, 1, nu)):
+            f = np.minimum(u / hasta, 1.0)
+            g = np.clip((u - hasta) / (1 - hasta), 0.0, 1.0)
+            techo = cumbre + f[:, None] * (costura - cumbre) - (TIENDA_PANZA * np.sin(np.pi * f) * medio)[:, None] * afuera
+            P[:, j] = np.where((u <= hasta)[:, None], techo, costura + g[:, None] * (E - costura))
+            uv[:, j] = np.column_stack([x, u * (largo + TIENDA_ALERO)])
+        partes.append((P, uv, 0))
+        # La pared del costado, de la costura del techo a la tierra.
+        w = np.linspace(0, 1, 7)
+        P = np.stack([np.repeat(x[:, None], 7, 1), np.full((nx, 7), lado * A / 2), np.tile(hw * (1 - w), (nx, 1))], -1)
+        partes.append((P, np.stack([P[..., 0], hw * w[None].repeat(nx, 0)], -1), 0))
+    # La pared de atrás, entera.
+    y, v = np.linspace(-A / 2, A / 2, 31), np.linspace(0, 1, 25)
+    Y, V = np.meshgrid(y, v, indexing="ij")
+    Zp = V * _alto_de_la_pared(Y)
+    partes.append((np.stack([np.full(Y.shape, -L / 2), Y, Zp], -1), np.stack([Y, Zp], -1), 0))
+    # La de adelante, a los dos lados de la boca, y lo que queda arriba de su punta.
+    z = np.linspace(0, PUERTA[1], 25)
+    c = np.linspace(0, 1, 14)
+    for lado in (-1, 1):
+        Zg, C = np.meshgrid(z, c, indexing="ij")
+        Yg = lado * (_boca(Zg) + C * (_ancho_de_la_pared(Zg) - _boca(Zg)))
+        partes.append((np.stack([np.full(Zg.shape, L / 2), Yg, Zg], -1), np.stack([Yg, Zg], -1), 0))
+    Zg, C = np.meshgrid(np.linspace(PUERTA[1], H - 0.5, 5), np.linspace(-1, 1, 15), indexing="ij")
+    Yg = C * _ancho_de_la_pared(Zg)
+    partes.append((np.stack([np.full(Zg.shape, L / 2), Yg, Zg], -1), np.stack([Yg, Zg], -1), 0))
+    # El piso cosido.
+    Xs, Ys = np.meshgrid([-L / 2, L / 2], [-A / 2, A / 2], indexing="ij")
+    partes.append((np.stack([Xs, Ys, np.full(Xs.shape, 0.4)], -1), np.stack([Xs, Ys], -1), 1))
+    Vs, Fs, UVs, mats, base = [], [], [], [], 0
+    for P, uv, mat in partes:
+        V_, F_, uv_ = _rejilla(P, uv)
+        Vs.append(V_), Fs.append(F_ + base), UVs.append(uv_), mats.append(np.full(len(F_), mat))
+        base += len(V_)
+    # Las hojas de la puerta, enrolladas a los lados de la boca, cada una con dos amarras.
+    zr = np.linspace(2.0, PUERTA[1] - 14.0, 40)
+    rollos, amarras = [], []
+    for lado in (-1, 1):
+        R = np.column_stack([np.full(len(zr), L / 2 + ROLLO_R + 0.3), lado * (_boca(zr) + 0.8 * ROLLO_R), zr])
+        rollos.append(R)
+        for za in AMARRAS:
+            k = int(np.argmin(np.abs(zr - za)))
+            amarras.append((R[k], U._unitario(R[min(k + 1, len(R) - 1)] - R[max(k - 1, 0)])))
+    return {"V": np.vstack(Vs), "F": np.vstack(Fs), "uv": np.vstack(UVs), "material": np.concatenate(mats),
+            "rollos": rollos, "amarras": amarras}
+
+
+def estaca(nombre: str, pie, afuera_dir, inclina: float, sale: float, entra_: float, r: float = ESTACA_R) -> Objeto:
+    """Una estaca clavada en `pie` (en la tierra), inclinada `inclina` grados hacia `afuera_dir` (horizontal, lejos de lo
+    que tira de ella): sale `sale` d y entra `entra_`. Su cabeza aplastada y la tierra al pie las dibuja
+    render/blender/lugares.py; choca su cilindro."""
+    pie = np.asarray(pie, float)
+    t = math.radians(inclina)
+    a = math.cos(t) * Z + math.sin(t) * U._unitario(np.asarray(afuera_dir, float) * [1.0, 1.0, 0.0])
+    abajo, arriba = pie - entra_ * a, pie + sale * a
+    return Objeto(nombre, "estaca", {"a": abajo.tolist(), "b": arriba.tolist(), "r": float(r), "pie": pie.tolist()},
+                  Choque("cilindro", {"centro": ((abajo + arriba) / 2).tolist(), "eje": a.tolist(), "radio": float(r),
+                                      "largo": float(sale + entra_)}))
+
+
+def anilla(nombre: str, cosida, tira) -> Objeto:
+    """La anilla de un viento: un toro de alambre, en la punta de la cinta cosida en `cosida`, que el viento tira hacia
+    `tira` (unitario). Queda acostada como la cinta, que va plana a lo largo del borde: su plano tiene el viento y la
+    horizontal que lo cruza."""
+    cosida, w = np.asarray(cosida, float), U._unitario(tira)
+    n = U._unitario(Z - (Z @ w) * w)
+    c = cosida + (CINTA[1] + ANILLA_R) * w
+    return Objeto(nombre, "anilla", {"centro": c.tolist(), "normal": n.tolist(), "tira": w.tolist(), "R": ANILLA_R,
+                                     "r": ANILLA_ALAMBRE, "cinta": {"desde": cosida.tolist(), "ancho": CINTA[0]}},
+                  Choque("toro", {"centro": c.tolist(), "normal": n.tolist(), "R": ANILLA_R, "r": ANILLA_ALAMBRE},
+                         metal=True))
+
+
+def seno_en_la_anilla(o: Objeto | dict) -> np.ndarray:
+    """La punta de un viento en su anilla, por ahora sin nudo (provisional, hasta que el motor tenga la anilla de
+    anfitrión): pasa por adentro, rodea el alambre del lado del viento y sigue SENO d junto a sí misma. Va de la punta
+    hacia el viento."""
+    d = o.datos if isinstance(o, Objeto) else o
+    c, w, n = (np.asarray(d[k], float) for k in ("centro", "tira", "normal"))
+    rho = ANILLA_ALAMBRE + 0.5
+    F = c + ANILLA_R * w
+    phi = np.linspace(0, math.pi, 24)[:, None]
+    vuelta_ = F - rho * (np.cos(phi) * n + np.sin(phi) * w)
+    return _unir(_linea(F - rho * n + SENO * w, F - rho * n, 40), vuelta_[1:-1], _linea(F + rho * n, F + rho * n + 3.0 * w, 12))
+
+
+def _linea(a, b, n: int = 40) -> np.ndarray:
+    return np.linspace(np.asarray(a, float), np.asarray(b, float), n)
+
+
+def _tramo(p0, t0, p3, t3, comba: float = 0.0, n: int = 120) -> np.ndarray:
+    """De p0 a p3 como `utileria._bezier`, y además con una comba hacia abajo en el medio."""
+    P = U._bezier(p0, t0, p3, t3, n)
+    s = np.linspace(0, 1, n)
+    P[:, 2] -= 4 * comba * s * (1 - s)
+    return P
+
+
+def tienda() -> Lugar:
+    """La tienda: la tienda canadiense de lona caqui con sus dos palos y la puerta recogida; sus ocho vientos, cada uno
+    con su anilla (el nudo de liberación rápida va cuando el motor tenga la anilla de anfitrión) y su estaca con la
+    copia del tensor ajustable, salvo el de atrás del palo, que va al árbol (la media llave y dos cotes, a 1 m), y el
+    roto, unido con la copia del pescador; el perímetro de 8 estacas a 2,5 m, con su cuerda a 40 cm y la copia del
+    ballestrinque en cada una. Lo de la entrada (el gancho con la pañoleta, la presilla de alondra con la linterna, la
+    mochila y la colchoneta) viene después."""
+    L, A = TIENDA_L, TIENDA_A
+    xp = L / 2 - PALO_TIENDA_R - 0.6
+    objetos = [Objeto("tienda", "tienda", {"color": list(CAQUI)}),
+               palo("palo-adelante", (xp, 0.0, 0.0), (xp, 0.0, TIENDA_H + ESPIGA), PALO_TIENDA_R),
+               palo("palo-atras", (-xp, 0.0, 0.0), (-xp, 0.0, TIENDA_H + ESPIGA), PALO_TIENDA_R),
+               U.arbol("arbol", ARBOL_TIENDA, ARBOL_TIENDA_R, 7, ARBOL_NUDO)]
+    vientos = []
+    # Los seis de los aleros: tres por costado, en las esquinas y en el medio, derechos hacia afuera.
+    k = 0
+    for lado in (-1, 1):
+        for x in (L / 2, 0.0, -L / 2):
+            k += 1
+            E = alero(x, lado)[0]
+            G = np.array([x, lado * (TIENDA_A / 2 + TIENDA_ALERO + VIENTO_ESTACA), 0.0])
+            vientos.append((f"viento-alero-{k}", E, G, f"estaca-{k}", np.array([0.0, lado, 0.0])))
+    # Los de lo alto de los palos, a lo largo de la cumbrera: el de adelante a su estaca y el de atrás al árbol.
+    cima = np.array([L / 2, 0.0, TIENDA_H])
+    vientos.append(("viento-palo-adelante", cima, np.array([L / 2 + VIENTO_ESTACA, 0.0, 0.0]), "estaca-adelante",
+                    np.array([1.0, 0.0, 0.0])))
+    tronco = np.array([ARBOL_TIENDA[0] + ARBOL_TIENDA_R, 0.0, ARBOL_NUDO])
+    vientos.append(("viento-palo-atras", cima * [-1, 1, 1], tronco, None, None))
+    datos_vientos = []
+    for nombre, E, G, nombre_estaca, fuera in vientos:
+        hacia = G + [0.0, 0.0, 6.0] if nombre_estaca else G
+        objetos.append(anilla(f"anilla-{nombre[7:]}", E, hacia - E))
+        if nombre_estaca:
+            sube = math.degrees(math.atan2(E[2], float(np.linalg.norm((E - G)[:2]))))
+            objetos.append(estaca(nombre_estaca, G, fuera, min(sube, ESTACA_INCLINA), *ESTACA_VIENTO))
+        datos_vientos.append({"nombre": nombre, "anilla": f"anilla-{nombre[7:]}", "estaca": nombre_estaca,
+                              "roto": nombre == VIENTO_ROTO})
+    # El perímetro: 8 estacas derechas, en las esquinas y en el medio de cada lado, en el orden en que va la cuerda.
+    px, py = L / 2 + PERIMETRO, A / 2 + PERIMETRO
+    esquinas = [(-px, -py), (0.0, -py), (px, -py), (px, 0.0), (px, py), (0.0, py), (-px, py), (-px, 0.0)]
+    for k, (x, y) in enumerate(esquinas, 1):
+        objetos.append(estaca(f"perimetro-{k}", (x, y, 0.0), (x, y, 0.0), 0.0, *ESTACA_PERIMETRO))
+    l = Lugar("tienda", "La tienda", objetos, [], focos={}, hierba=[], referencia={}, tomas=[])
+    an = {o.nombre: o.datos for o in objetos if o.tipo == "anilla"}
+    et = {o.nombre: o.datos for o in objetos if o.tipo == "estaca"}
+    roto_a, roto_e = an["anilla-alero-2"]["centro"], et["estaca-2"]["b"]
+    l.nudos = [("vientos", "tensor-ajustable", {"vientos": datos_vientos}),
+               ("perimetro", "ballestrinque", {"estacas": [f"perimetro-{k}" for k in range(1, 9)]})]
+    junto = np.array([xp + PALO_TIENDA_R + 2.0, 0.0, 0.0])
+    l.focos = {"ballestrinque": [0.0, -py, PERIMETRO_ALTO],
+               "cabeza-de-turco": (junto + [0.0, 0.0, 1.3 * U.M - 30.0]).tolist(),
+               "rizo": [L / 2 + 45.0, -75.0, 16.0],
+               "pescador": ((np.asarray(roto_a) + np.asarray(roto_e)) / 2).tolist(),
+               "media-llave-y-dos-cotes": tronco.tolist(),
+               "nudo-de-liberacion-rapida": an["anilla-alero-1"]["centro"],
+               "tensor-ajustable": (np.asarray(et["estaca-1"]["pie"]) + [0.0, 0.0, 5.0]).tolist(),
+               "presilla-de-alondra": (junto + [0.0, 0.0, 1.1 * U.M]).tolist()}
+    l.hierba = [ARBOL_TIENDA, (0.0, -py), tuple(et["estaca-1"]["pie"][:2]), (L / 2 + 60.0, 0.0)]
+    l.referencia = {"pos": (760.0, -700.0, 240.0), "mira": (-20.0, 0.0, 80.0)}
+    C1, G1 = np.asarray(an["anilla-alero-1"]["centro"]), np.asarray(et["estaca-1"]["pie"])
+    K = np.asarray(l.focos["pescador"])
+    l.tomas = [
+        Toma("lugares-tienda", "La tienda, de lejos",
+             "La tienda canadiense de lona caqui (2,2 × 1,8 m y 1,5 m de alto), con la puerta recogida, sus dos palos y "
+             "sus ocho vientos; el árbol de atrás y el perímetro de 8 estacas a 2,5 m, con su cuerda a 40 cm.",
+             camara=dict(l.referencia), fov=42.0),
+        Toma("lugares-tienda-entrada", "La entrada",
+             "La boca de la puerta, con las dos hojas enrolladas y atadas, el palo de la entrada y su viento hasta la "
+             "estaca. El gancho, la pañoleta, la linterna, la mochila y la colchoneta vienen después.",
+             camara={"pos": (470.0, -150.0, 120.0), "mira": (L / 2, 0.0, 85.0)}, fov=40.0),
+        Toma("lugares-tienda-anilla", "La anilla de un alero, de cerca",
+             "La cinta cosida en la esquina del alero y su anilla de alambre de 4 mm. El viento pasa por ella y vuelve "
+             "junto a sí mismo: es provisional, hasta que el motor ate el nudo de liberación rápida en la anilla.",
+             camara={"pos": tuple(C1 + 40.0 * U._unitario([0.45, -1.0, 0.4])), "mira": tuple(C1)}, fov=34.0),
+        Toma("lugares-tienda-tensor", "El tensor ajustable en su estaca, de cerca",
+             "La estaca de 2,4 cm, inclinada contra el viento, con la cabeza aplastada, y la copia del tensor ajustable "
+             "apretado de la ficha: la gaza alrededor de la estaca y las vueltas en el firme, que sube a la tienda.",
+             camara={"pos": tuple(G1 + [65.0, -5.0, 30.0]), "mira": tuple(G1 + [0.0, 14.0, 6.0])}, fov=34.0),
+        Toma("lugares-tienda-pescador", "El viento roto, unido con el pescador",
+             "Las dos partes del viento del medio del costado, unidas con la copia del pescador apretado de la ficha.",
+             camara={"pos": tuple(K + [60.0, -8.0, 14.0]), "mira": tuple(K)}, fov=34.0),
+        Toma("lugares-tienda-arbol", "El viento de atrás, en el árbol",
+             "El viento de lo alto del palo de atrás llega al árbol de 20 cm a 1 m de alto y le da una vuelta: es "
+             "provisional, hasta que el motor ate la media llave y dos cotes (su ficha es en un poste de 4 cm).",
+             camara={"pos": (ARBOL_TIENDA[0] + 130.0, -95.0, 150.0), "mira": tuple(tronco)}, fov=34.0),
+        Toma("lugares-tienda-perimetro", "Una estaca del perímetro, de cerca",
+             "La estaca del medio del costado, 50 cm afuera, con la copia del ballestrinque apretado de la ficha y la "
+             "cuerda del perímetro a 40 cm, que sigue a las dos estacas de al lado.",
+             camara={"pos": (70.0, -py - 95.0, 85.0), "mira": (0.0, -py, 45.0)}, fov=34.0),
+    ]
+    return l
+
+
+# --- Lo que se pone al preparar la tienda
+TIENDA_ESTILO = "crema"          # los vientos
+PERIMETRO_ESTILO = "real-claro"  # la cuerda del perímetro
+FINOS_TIENDA = ((-460.0, 340.0), (-460.0, 60.0), 2.0)    # nudos/escenas.py: dónde va el suelo fino (lo de las tomas)
+
+
+def _firme_primero(X) -> np.ndarray:
+    """La cuerda de una copia empezando por su firme: la punta que llega más lejos del nudo."""
+    X = np.asarray(X, float)
+    c = nucleo(X)
+    return X if np.linalg.norm(X[0] - c) >= np.linalg.norm(X[-1] - c) else X[::-1]
+
+
+def _en_la_estaca(X, e: dict, hacia) -> tuple[np.ndarray, np.ndarray]:
+    """La copia del tensor ajustable en la estaca `e`: la estaca de la ficha (parada en el origen) es esta, y el firme,
+    que en la ficha llega por +x, va hacia `hacia`. Da la cuerda y la matriz."""
+    a = U._unitario(np.subtract(e["b"], e["a"]))
+    pie = np.asarray(e["pie"], float)
+    d = np.asarray(hacia, float) - pie
+    x = U._unitario(d - (d @ a) * a)
+    R = np.column_stack([x, np.cross(a, x), a])
+    M = _matriz(R, pie + TENSOR_SUBE * a)
+    return np.asarray(X, float) @ R.T + M[:3, 3], M
+
+
+def _poner_vientos(nombre: str, slug: str, p: dict, l: Lugar, datos: dict, carpeta: Path, aviso) -> None:
+    """Los ocho vientos de la tienda: cada uno sale del seno en su anilla y termina en la copia del tensor ajustable de
+    su estaca (el firme, que en la ficha llega por +x, hacia la anilla). El roto tiene en el medio la copia del
+    pescador, y el de atrás del palo le da una vuelta al árbol."""
+    X, h = U.apretado(slug, aviso=aviso)
+    X = X if X[0, 0] >= X[-1, 0] else X[::-1]       # el firme llega por +x (la ficha)
+    for v in p["vientos"]:
+        a = l.objeto(v["anilla"])
+        seno = seno_en_la_anilla(a)
+        w = np.asarray(a.datos["tira"], float)
+        if v["estaca"] is None:
+            o = l.objeto("arbol").datos
+            fin = U.vuelta(o["en"], o["r"], ARBOL_NUDO, tuple(seno[-1][:2]), tronco=U.Tronco(o))
+            P = _unir(seno, _tramo(seno[-1], w, fin[0], _hacia(fin, 0, 2), VIENTO_COMBA), fin)
+            datos["cuerdas"].append(_malla(v["nombre"], P, carpeta, 1.0, TIENDA_ESTILO, h))
+            continue
+        Y, _ = _en_la_estaca(X, l.objeto(v["estaca"]).datos, a.datos["centro"])
+        if not v["roto"]:
+            P = _unir(seno, _tramo(seno[-1], w, Y[0], _hacia(Y, 0, 3), VIENTO_COMBA), Y)
+            datos["cuerdas"].append(_malla(v["nombre"], P, carpeta, 1.0, TIENDA_ESTILO, h))
+            continue
+        # El roto: las dos partes, unidas con la copia del pescador a medio camino, con su cara de lado.
+        Xp, hp, cu = U.apretado("pescador", aviso=aviso, cuerdas=True)
+        c = nucleo(Xp)
+        A_, B_ = _firme_primero(Xp[cu == 0]), _firme_primero(Xp[cu == 1])
+        K = (seno[-1] + Y[0]) / 2 - 2.0 * Z
+        wa, wb = U._unitario(seno[-1] - K), U._unitario(Y[0] - K)
+        R = giro_que_lleva([U._unitario(A_[0] - c), U._unitario(B_[0] - c), Z], [wa, wb, U._unitario(np.cross(wb - wa, Z))])
+        t = K - R @ c
+        A_, B_ = A_ @ R.T + t, B_ @ R.T + t
+        l.focos["pescador"] = K.tolist()
+        hh = min(h, hp)
+        datos["cuerdas"] += [
+            _malla(f"{v['nombre']}-a", _unir(seno, _tramo(seno[-1], w, A_[0], _hacia(A_, 0, 3)), A_), carpeta, 1.0,
+                   TIENDA_ESTILO, hh),
+            _malla(f"{v['nombre']}-b", _unir(B_[::-1], _tramo(B_[0], _hacia(B_, 3, 0), Y[0], _hacia(Y, 0, 3)), Y), carpeta,
+                   1.0, TIENDA_ESTILO, hh)]
+
+
+def _poner_perimetro(nombre: str, slug: str, p: dict, l: Lugar, datos: dict, carpeta: Path, aviso) -> None:
+    """La cuerda del perímetro a PERIMETRO_ALTO, con la copia del ballestrinque apretado de la ficha en cada estaca: el
+    poste de la ficha es la estaca, y la copia gira alrededor de ella para que sus dos puntas vayan hacia las estacas
+    de al lado. Entre dos copias, la cuerda cuelga un poco."""
+    from .anfitrion import Poste
+    from .spec import cargar
+    X, h = U.apretado(slug, aviso=aviso)
+    zc = Poste(cargar(slug).anfitrion).zc
+    sale = [U._unitario(X[0] - X[min(6, len(X) - 1)]), U._unitario(X[-1] - X[max(len(X) - 7, 0)])]
+    ang = [math.atan2(s[2], s[1]) for s in sale]
+    pies = [np.asarray(l.objeto(n).datos["pie"], float) for n in p["estacas"]]
+    n = len(pies)
+    matrices, puntas = [], []
+    for k, e in enumerate(pies):
+        antes, despues = (math.atan2(*(pies[(k + d) % n] - e)[[1, 0]]) for d in (-1, 1))
+        mejor = None
+        for i, j in ((0, 1), (1, 0)):
+            dif = np.array([antes - ang[i], despues - ang[j]])
+            phi = math.atan2(np.sin(dif).sum(), np.cos(dif).sum())
+            error = float(np.sum(1 - np.cos(dif - phi)))
+            if mejor is None or error < mejor[0]:
+                mejor = (error, phi, i, j)
+        _, phi, i, j = mejor
+        u = np.array([math.cos(phi), math.sin(phi), 0.0])
+        R = np.column_stack([Z, u, np.cross(Z, u)])
+        M = _matriz(R, np.array([e[0], e[1], PERIMETRO_ALTO]) - zc * R[:, 2])
+        matrices.append(M)
+        ext = [X[0], X[-1]]
+        puntas.append({"antes": (R @ ext[i] + M[:3, 3], R @ sale[i]), "despues": (R @ ext[j] + M[:3, 3], R @ sale[j])})
+    datos["objetos"].append(_copia(f"{nombre}-nudos", X, h, carpeta, PERIMETRO_ESTILO, matrices, remates=False))
+    for k in range(n):
+        (p0, t0), (p3, t3) = puntas[k]["despues"], puntas[(k + 1) % n]["antes"]
+        P = _tramo(p0, t0, p3, -t3, PERIMETRO_COMBA, 400)
+        datos["cuerdas"].append(U.malla_cuerda(f"{nombre}-{k + 1}", P, carpeta, 1.0, PERIMETRO_ESTILO,
+                                               h=min(h, U.H_CUERDA), remates=0, lados=32, sub=2))
+
+
+def _guardar_tienda(o: dict, carpeta: Path) -> None:
+    """La malla de la lona de la tienda, en `carpeta`/tienda.npz, para render/blender/lugares.py."""
+    m = malla_tienda()
+    carpeta.mkdir(parents=True, exist_ok=True)
+    ruta = carpeta / f"{o['nombre']}.npz"
+    np.savez(ruta, vertices=m["V"].astype(np.float32), caras=m["F"].astype(np.int32), uv=m["uv"].astype(np.float32),
+             material=m["material"].astype(np.int32), rollos=np.asarray(m["rollos"], np.float32), rollo_r=ROLLO_R,
+             amarras=np.asarray([np.r_[c, e] for c, e in m["amarras"]], np.float32))
+    o["malla"] = str(ruta)
+
+
+def miran(l: Lugar) -> list:
+    """Desde dónde miran las tomas de un lugar, como `escenas.MIRAN`: x, y, z, hacia dónde (grados) y la mitad del ancho
+    (grados; la imagen es de 16:9)."""
+    out = []
+    for t in l.tomas:
+        c = U.camara_de(l, t)
+        p, m = np.asarray(c["pos"], float), np.asarray(c["mira"], float)
+        medio = math.degrees(math.atan(math.tan(math.radians(c["fov"]) / 2) * 16 / 9))
+        out.append([float(p[0]), float(p[1]), float(p[2]), math.degrees(math.atan2(m[1] - p[1], m[0] - p[0])), medio])
+    return out
+
+
+def escenas_de(l: Lugar) -> dict:
+    """Lo que un lugar nuevo necesita en nudos/escenas.py y nudos/pasto.py para su tierra: las cámaras, el suelo fino,
+    los arbustos y lo que tapa la tienda. Va en el lote y render/blender/lugares.py lo pone en esas tablas: así esos
+    archivos, que están en la huella de los pilotos, no cambian."""
+    if l.clave != "tienda":
+        return {}
+    x, y = TIENDA_L / 2, TIENDA_A / 2
+    return {"formas": {"MIRAN": miran(l), "FINOS": [list(FINOS_TIENDA[0]), list(FINOS_TIENDA[1]), FINOS_TIENDA[2]],
+                       "ARBUSTOS": []},
+            "donde": {"TAPADO": [[[-x, -y], [x, -y], [x, y], [-x, y]]]}}
+
+
+LUGARES = {"comedor": comedor, "cocina": cocina, "tienda": tienda}
+
+PONER.update({"tensor-ajustable": _poner_vientos, "ballestrinque": _poner_perimetro})
 
 
 def lugar(clave: str) -> Lugar:
@@ -579,8 +1008,13 @@ def preparar(l: Lugar, carpeta: Path, aviso=print) -> dict:
     """El lugar quieto, como lo lee render/blender/lugares.py: lo de `utileria.preparar` y las copias de `Lugar.nudos`,
     con las cuerdas que salen de ellas. Todavía sin los cuadros de ninguna escena (T21e)."""
     datos = U.preparar(l, carpeta, aviso)
+    for o in datos["objetos"]:
+        if o["tipo"] == "tienda":
+            _guardar_tienda(o, carpeta)
     for nombre, slug, p in l.nudos:
         PONER[slug](nombre, slug, p, l, datos, carpeta, aviso)
+    if escenas_de(l):
+        datos["escenas"] = escenas_de(l)
     return datos
 
 

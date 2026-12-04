@@ -1,5 +1,5 @@
 """Los lugares de T19 (nudos/lugares.py): el comedor y la cocina de los pilotos con lo de las escenas de los demás
-nudos, sin tocar lo de los pilotos; las copias de los nudos en su lugar y, con Blender, los dos lugares armados."""
+nudos, sin tocar lo de los pilotos; la tienda; las copias de los nudos en su lugar y, con Blender, los lugares armados."""
 import math
 from types import SimpleNamespace
 
@@ -60,11 +60,38 @@ def _constrictor():
     return np.vstack([_linea((16, -12.5, 0.5), (-1.5, -2.0, 2.5), 60), vueltas, _linea((1.5, 0, 4.5), (6, 1, 5), 20)]), 0.25
 
 
+def _tensor():
+    """La estaca de la ficha del tensor ajustable, parada en el origen: el firme llega por +x, rodea la estaca a 2 d de la
+    mesa y la punta vuelve junto al firme."""
+    return np.vstack([_linea((20, 0, 2), (2.5, 0, 2), 60), _arco((0, 0), 2.5, 0, 360, 40, 2.0)[1:],
+                      _linea((2.5, 0.8, 2.2), (8, 0.8, 2.5), 20)]), 0.25
+
+
+def _pescador():
+    """Las dos cuerdas del pescador: cada una llega de lejos por su lado (-x y +x) y hace su nudo junto al origen."""
+    t = np.linspace(0, 4 * math.pi, 60)
+    A = np.vstack([_linea((-20, 0, 0), (0, 0, 0), 60), np.column_stack([3 * t / t[-1], np.sin(t), 0.5 - 0.5 * np.cos(t)])[1:],
+                   _linea((3.2, 0.3, 0.3), (6, 0.3, 0.3), 12)])
+    B = A * [-1, -1, 1] + [0, 0.4, 0]
+    return np.vstack([A, B]), 0.25, np.r_[np.zeros(len(A), int), np.ones(len(B), int)]
+
+
+def _ballestrinque():
+    """Dos vueltas en el poste de la ficha (a lo largo de x, con el eje en zc); las puntas salen por -y y por +y."""
+    from nudos.anfitrion import Poste
+    from nudos.spec import cargar
+    zc = Poste(cargar("ballestrinque").anfitrion).zc
+    t = np.linspace(0, 3 * math.pi, 90)
+    vueltas = np.column_stack([-2 + 4 * t / t[-1], -2.0 * np.cos(t), zc - 2.0 * np.sin(t)])
+    return np.vstack([_linea((-2, -15, zc), (-2, -2, zc), 40)[:-1], vueltas, _linea((2, 2, zc), (2, 15, zc), 40)[1:]]), 0.25
+
+
 def _apretado(slug, cuerdas=False, **kw):
-    if slug == "vuelta-de-escota":
-        X, h, cu = _escota()
+    if slug in ("vuelta-de-escota", "pescador"):
+        X, h, cu = (_escota if slug == "vuelta-de-escota" else _pescador)()
         return (X, h, cu) if cuerdas else (X, h)
-    X, h = {"ocho-doble": _ocho_doble, "refuerzo-de-cabo": _refuerzo, "constrictor": _constrictor}.get(
+    X, h = {"ocho-doble": _ocho_doble, "refuerzo-de-cabo": _refuerzo, "constrictor": _constrictor,
+            "tensor-ajustable": _tensor, "ballestrinque": _ballestrinque}.get(
         slug, lambda: (np.column_stack([np.arange(30) * 0.2, np.zeros(30), np.zeros(30)]), 0.2))()
     return (X, h, np.zeros(len(X), int)) if cuerdas else (X, h)
 
@@ -78,9 +105,11 @@ def preparado(tmp_path, monkeypatch):
         cuerdas[nombre] = SimpleNamespace(P=np.asarray(P, float), grosor=grosor, estilo=estilo, remates=remates)
         return {"nombre": nombre, "malla": "", "estilo": estilo}
 
-    def copia(nombre, X, h, carpeta, estilo, M):
-        copias[nombre] = SimpleNamespace(X=np.asarray(X, float), M=np.asarray(M, float))
-        return {"nombre": nombre, "tipo": "copias", "malla": "", "estilo": estilo, "matrices": [np.asarray(M).tolist()]}
+    def copia(nombre, X, h, carpeta, estilo, M, remates=True):
+        copias[nombre] = SimpleNamespace(X=np.asarray(X, float), M=np.asarray(M, float), remates=remates)
+        matrices = M if isinstance(M, list) else [M]
+        return {"nombre": nombre, "tipo": "copias", "malla": "", "estilo": estilo,
+                "matrices": [np.asarray(m).tolist() for m in matrices]}
 
     monkeypatch.setattr(U, "apretado", _apretado)
     monkeypatch.setattr(U, "aspecto_de", lambda l: {})
@@ -134,6 +163,8 @@ def _fuera_de_la_caja(p, E):
 # --------------------------------------------------------------------------
 def test_los_lugares_de_t19_salen_de_los_de_los_pilotos(lugares):
     for clave, l in lugares.items():
+        if clave not in U.LUGARES:       # la tienda es nueva: no tiene piloto
+            continue
         piloto = U.lugar(clave)
         nombres = [o.nombre for o in l.objetos]
         # Lo del piloto, en su orden y al principio: así cada palo conserva su escaneado (render/blender/utileria.py).
@@ -372,6 +403,174 @@ def test_las_copias_de_la_cocina_se_ponen_al_prepararla(preparado):
 
 
 # --------------------------------------------------------------------------
+# La tienda
+# --------------------------------------------------------------------------
+VIENTOS = {**{f"viento-alero-{k}": (f"anilla-alero-{k}", f"estaca-{k}") for k in (1, 3, 4, 5, 6)},
+           "viento-palo-adelante": ("anilla-palo-adelante", "estaca-adelante")}
+
+
+def test_la_lona_de_la_tienda_con_su_piso_y_la_puerta_recogida():
+    m = L.malla_tienda()
+    V, F = m["V"], m["F"]
+    assert F.min() == 0 and F.max() == len(V) - 1 and len(m["uv"]) == len(V) and len(m["material"]) == len(F)
+    assert V[:, 2].min() == pytest.approx(0.0) and V[:, 2].max() == pytest.approx(L.TIENDA_H)
+    assert np.abs(V[:, 0]).max() == pytest.approx(L.TIENDA_L / 2)
+    # El techo sale de las paredes hasta el alero, donde se cosen las cintas.
+    assert np.abs(V[:, 1]).max() == pytest.approx(np.abs(L.alero(0.0, 1)[0, 1]))
+    # El piso, cosido abajo y de pared a pared.
+    piso = V[F[m["material"] == 1]].reshape(-1, 3)
+    assert np.allclose(piso[:, 2], 0.4) and np.abs(piso[:, 1]).max() == pytest.approx(L.TIENDA_A / 2)
+    # Nada de lona en la boca de la puerta.
+    c = V[F].mean(axis=1)
+    adelante = np.abs(c[:, 0] - L.TIENDA_L / 2) < 1e-6
+    assert adelante.sum() > 100
+    assert not np.any(adelante & (np.abs(c[:, 1]) < L._boca(c[:, 2]) - 0.5) & (c[:, 2] < L.PUERTA[1] - 1))
+    # Las dos hojas, enrolladas afuera, a los lados de la boca, con dos amarras cada una.
+    for R in m["rollos"]:
+        assert (R[:, 0] > L.TIENDA_L / 2).all()
+        assert np.abs(np.abs(R[:, 1]) - L._boca(R[:, 2]) - 0.8 * L.ROLLO_R).max() < 1e-9
+    assert len(m["amarras"]) == 2 * len(L.AMARRAS)
+
+
+def test_la_tienda_sus_palos_sus_anillas_y_sus_estacas(lugares):
+    l = lugares["tienda"]
+    nombres = [o.nombre for o in l.objetos]
+    assert len(nombres) == len(set(nombres)) and all(o.tipo in L.TIPOS for o in l.objetos)
+    assert set(l.focos) == {"ballestrinque", "cabeza-de-turco", "rizo", "pescador", "media-llave-y-dos-cotes",
+                            "nudo-de-liberacion-rapida", "tensor-ajustable", "presilla-de-alondra"}
+    assert all(len(f) == 3 for f in l.focos.values())
+    assert len(l.tomas) == 7 and all(t.nombre.startswith("lugares-tienda") for t in l.tomas)
+    # Los dos palos, parados adentro, salen por encima de la cumbrera.
+    for n in ("palo-adelante", "palo-atras"):
+        a, b = (np.asarray(l.objeto(n).datos[k], float) for k in "ab")
+        assert np.allclose(a[:2], b[:2]) and a[2] == 0 and b[2] > L.TIENDA_H
+        assert abs(a[0]) + L.PALO_TIENDA_R < L.TIENDA_L / 2
+    # Ocho anillas, cada una en la punta de su cinta, acostadas como ella; las de los aleros, cosidas en su borde.
+    anillas = {o.nombre: o.datos for o in l.objetos if o.tipo == "anilla"}
+    assert len(anillas) == 8
+    for nombre, d in anillas.items():
+        c, w, n = (np.asarray(d[k], float) for k in ("centro", "tira", "normal"))
+        D = np.asarray(d["cinta"]["desde"], float)
+        assert np.linalg.norm(c - D - (L.CINTA[1] + L.ANILLA_R) * w) < 1e-9
+        assert abs(n @ w) < 1e-9 and n[2] > 0.5 and np.linalg.norm(n) == pytest.approx(1.0)
+        if "alero" in nombre:
+            assert np.allclose(D, L.alero(D[0], np.sign(D[1]))[0])
+    # Las estacas: clavadas, inclinadas a lo más ESTACA_INCLINA; las de los vientos, hacia afuera de su anilla.
+    estacas = {o.nombre: o.datos for o in l.objetos if o.tipo == "estaca"}
+    assert len(estacas) == 7 + 8
+    for e in estacas.values():
+        a, b, pie = (np.asarray(e[k], float) for k in ("a", "b", "pie"))
+        eje = (b - a) / np.linalg.norm(b - a)
+        assert pie[2] == 0 and a[2] < 0 < b[2] and _distancia_a_segmento(pie, a, b) < 1e-9
+        assert math.degrees(math.acos(eje[2])) <= L.ESTACA_INCLINA + 1e-9
+    for an, es in VIENTOS.values():
+        e = estacas[es]
+        lejos = np.asarray(e["pie"]) - np.asarray(anillas[an]["centro"])
+        assert lejos[:2] @ np.subtract(e["b"], e["a"])[:2] > 0
+        assert np.linalg.norm(lejos[:2]) > 0.9 * L.VIENTO_ESTACA
+    # Las del perímetro, paradas a 2,5 m de la tienda.
+    for k in range(1, 9):
+        e = estacas[f"perimetro-{k}"]
+        x, y, _ = e["pie"]
+        assert e["a"][:2] == e["b"][:2]
+        assert max(abs(x) - L.TIENDA_L / 2, abs(y) - L.TIENDA_A / 2) == pytest.approx(L.PERIMETRO)
+
+
+def test_el_viento_pasa_por_su_anilla_sin_entrar_en_el_alambre(lugares):
+    d = lugares["tienda"].objeto("anilla-alero-1").datos
+    c, w, n = (np.asarray(d[k], float) for k in ("centro", "tira", "normal"))
+    S = L.seno_en_la_anilla(d)
+    th = np.linspace(0, 2 * math.pi, 400)
+    alambre = c + L.ANILLA_R * (np.cos(th)[:, None] * w + np.sin(th)[:, None] * np.cross(n, w))
+    # La cuerda, de 1 d, rodea el alambre sin entrar en él...
+    assert np.linalg.norm(S[:, None] - alambre[None], axis=-1).min() >= L.ANILLA_ALAMBRE + 0.5 - 1e-6
+    # ...pasando por adentro de la anilla, y sus dos puntas quedan del lado del viento.
+    en_el_plano = np.abs((S - c) @ n) < 0.1
+    assert np.any(en_el_plano & (np.linalg.norm(S - c, axis=1) < L.ANILLA_R - L.ANILLA_ALAMBRE))
+    assert ((S[[0, -1]] - c) @ w > L.ANILLA_R).all()
+    assert np.linalg.norm(np.diff(S, axis=0), axis=1).max() < 0.5
+
+
+def test_los_vientos_de_la_tienda_se_ponen_al_prepararla(preparado):
+    l, datos, cuerdas, _ = preparado("tienda")
+    vientos = {n for n in cuerdas if n.startswith("viento-")}
+    assert vientos == set(VIENTOS) | {"viento-palo-atras", "viento-alero-2-a", "viento-alero-2-b"}
+    for n in vientos:
+        assert cuerdas[n].estilo == L.TIENDA_ESTILO and cuerdas[n].remates == 2
+        assert np.linalg.norm(np.diff(cuerdas[n].P, axis=0), axis=1).max() < 3.0
+    # Cada uno sale de su anilla y termina en la copia del tensor, con la gaza alrededor de su estaca.
+    for v, (an, es) in VIENTOS.items():
+        P = cuerdas[v].P
+        e = l.objeto(es).datos
+        assert np.linalg.norm(P[0] - l.objeto(an).datos["centro"]) < L.ANILLA_R + L.SENO + 1
+        assert np.linalg.norm(P[-1][:2] - np.asarray(e["pie"])[:2]) < 12
+        assert e["r"] < min(_distancia_a_segmento(p, e["a"], e["b"]) for p in P) < e["r"] + 2.0
+    # El roto: sus dos partes se juntan en la copia del pescador, entre la anilla y la estaca.
+    K = np.asarray(l.focos["pescador"])
+    a_, b_ = cuerdas["viento-alero-2-a"].P, cuerdas["viento-alero-2-b"].P
+    an, es = l.objeto("anilla-alero-2").datos, l.objeto("estaca-2").datos
+    assert np.linalg.norm(a_[-1] - K) < 8 and np.linalg.norm(b_[0] - K) < 8
+    assert np.linalg.norm(a_[0] - an["centro"]) < L.ANILLA_R + L.SENO + 1
+    assert np.linalg.norm(b_[-1][:2] - np.asarray(es["pie"])[:2]) < 12
+    assert _distancia_a_segmento(K, an["centro"], es["pie"]) < 6      # el tensor va al pie de la estaca
+    # El de atrás del palo le da una vuelta al árbol a 1 m.
+    o = l.objeto("arbol").datos
+    cx, cy = (float(v) for v in U.Tronco(o).eje(L.ARBOL_NUDO))
+    fin = cuerdas["viento-palo-atras"].P[-40:]
+    assert np.abs(fin[:, 2] - L.ARBOL_NUDO).max() < 6
+    assert 0.5 * o["r"] < np.hypot(fin[:, 0] - cx, fin[:, 1] - cy).max() < 1.5 * o["r"] + 2
+    # La lona va a su archivo, para Blender.
+    t = next(o for o in datos["objetos"] if o["tipo"] == "tienda")
+    assert set(np.load(t["malla"]).files) >= {"vertices", "caras", "uv", "material", "rollos", "rollo_r", "amarras"}
+
+
+def test_el_perimetro_lleva_el_ballestrinque_en_cada_estaca(preparado):
+    from nudos.anfitrion import Poste
+    from nudos.spec import cargar
+    l, _, cuerdas, copias = preparado("tienda")
+    zc = Poste(cargar("ballestrinque").anfitrion).zc
+    cp = copias["perimetro-nudos"]
+    assert cp.M.shape == (8, 4, 4) and not cp.remates
+    X, _ = _ballestrinque()
+    pie = lambda k: np.asarray(l.objeto(f"perimetro-{(k - 1) % 8 + 1}").datos["pie"], float)   # noqa: E731
+    cos = lambda u, v: u[:2] @ v[:2] / np.linalg.norm(u[:2]) / np.linalg.norm(v[:2])          # noqa: E731
+    for k, M in enumerate(cp.M, 1):
+        _rigida(M)
+        # El poste de la ficha (su x) es la estaca, parada, con el nudo a 40 cm.
+        assert np.allclose(M[:3, 0], [0, 0, 1])
+        assert np.allclose(M @ [0, 0, zc, 1], [*pie(k)[:2], L.PERIMETRO_ALTO, 1])
+        # Sus dos puntas salen hacia las estacas de al lado.
+        Y = X @ M[:3, :3].T + M[:3, 3]
+        sale, vecinos = (Y[0] - Y[6], Y[-1] - Y[-7]), (pie(k - 1) - pie(k), pie(k + 1) - pie(k))
+        assert max(min(cos(sale[0], vecinos[0]), cos(sale[1], vecinos[1])),
+                   min(cos(sale[0], vecinos[1]), cos(sale[1], vecinos[0]))) > 0.6
+    # La cuerda va de copia en copia, cerrada, colgando un poco.
+    for k in range(1, 9):
+        c = cuerdas[f"perimetro-{k}"]
+        assert c.remates == 0 and c.estilo == L.PERIMETRO_ESTILO
+        assert np.linalg.norm(c.P[0][:2] - pie(k)[:2]) < 20 and np.linalg.norm(c.P[-1][:2] - pie(k + 1)[:2]) < 20
+        assert c.P[len(c.P) // 2, 2] < L.PERIMETRO_ALTO
+
+
+def test_la_tienda_trae_sus_escenas_sin_tocar_las_tablas(lugares):
+    import json
+    from nudos import escenas as E, pasto as P
+    l = lugares["tienda"]
+    e = L.escenas_de(l)
+    json.dumps(e)
+    assert set(e["formas"]) == {"MIRAN", "FINOS", "ARBUSTOS"} and set(e["donde"]) == {"TAPADO"}
+    assert len(e["formas"]["MIRAN"]) == len(l.tomas)
+    for t, m in zip(l.tomas, e["formas"]["MIRAN"]):
+        assert m[:3] == pytest.approx(U.camara_de(l, t)["pos"]) and 0 < m[4] < 90
+    # Lo que tapa la tienda: su planta, en contra de las agujas del reloj, como las de nudos/pasto.py.
+    (Q,) = e["donde"]["TAPADO"]
+    assert sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(Q, Q[1:] + Q[:1])) / 2 == pytest.approx(L.TIENDA_L * L.TIENDA_A)
+    # Las tablas de los pilotos no cambian: se llenan en Blender, desde el lote.
+    assert all("tienda" not in T for T in (E.MIRAN, E.FINOS, E.ARBUSTOS, P.TAPADO))
+    assert L.escenas_de(lugares["comedor"]) == {} == L.escenas_de(lugares["cocina"])
+
+
+# --------------------------------------------------------------------------
 # Las piezas
 # --------------------------------------------------------------------------
 def test_el_giro_nunca_es_un_espejo():
@@ -423,5 +622,5 @@ def test_blender_arma_los_lugares_de_t19(con_blender, tmp_path, monkeypatch):
             assert (tmp_path / f"{t.nombre}.png").stat().st_size > 20_000
     # Blender usó los objetos nuevos, y nudos/utileria.py volvió a llamar al suyo.
     log = (tmp_path / "blender.log").read_text(encoding="utf-8")
-    assert "tierra y utilería de comedor" in log and "tierra y utilería de cocina" in log
+    assert all(f"tierra y utilería de {clave}" in log for clave in L.CLAVES)
     assert U.RENDER_UTILERIA.name == "utileria.py"

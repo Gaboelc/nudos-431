@@ -133,8 +133,9 @@ def main(argv=None) -> int:
                     help="con los cuadros del motor de la aplicación de un nudo (la carpeta de prueba-falla, "
                          "build/falla/<slug>): sus cuadros clave en su lugar, en build/utileria/<slug>/")
     pl = ordenes.add_parser("prueba-lugares", help="la página de prueba de los lugares de T19 (los de los pilotos con "
-                                                   "lo de las escenas de los demás nudos), en build/lugares/prueba.pdf")
-    pl.add_argument("lugares", nargs="*", help="los lugares (por omisión, el comedor y la cocina)")
+                                                   "lo de las escenas de los demás nudos, y la tienda), en "
+                                                   "build/lugares/prueba.pdf")
+    pl.add_argument("lugares", nargs="*", help="los lugares (por omisión, el comedor, la cocina y la tienda)")
     pl.add_argument("--rapido", action="store_true", help="8 muestras y 640 × 360, para probar")
     vd = ordenes.add_parser("video", help="el video completo de cada nudo (T22b): el horizontal en 4K con "
                                           "sus capítulos, voz, música y tarjetas, su copia del visor, el reel "
