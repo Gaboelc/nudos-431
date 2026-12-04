@@ -13,7 +13,8 @@ Que cada video largo y cada short de los 36 nudos salga a YouTube con lo que má
 ## Estado
 
 - 3 dic: los tres puntos de control, mandados a la gestora. 1: la investigación («Lo que se encontró»). 2: los campos y las tres miniaturas del as de guía (`D:/nudos/youtube/as-de-guia/campos-youtube.md`, `as-de-guia-miniatura-{a,b,c}.png`, `prueba-ab-comparar.jpg`, fuera de git). 3: el inglés («El inglés», abajo), con recomendación.
-- Espera a Gabriel: la casilla de «creado para niños» (decisión legal suya), las tres variantes de la prueba A/B, la propuesta del llamado al final del reel y el camino del inglés.
+- Gabriel decidió el público (3 dic): «Sí, «No es para niños»», en todos los videos y shorts; la prueba A/B sigue en pie.
+- Espera a Gabriel: las tres variantes de la prueba A/B, la propuesta del llamado al final del reel y el camino del inglés.
 
 ## Lo que se encontró (3 dic)
 
@@ -88,6 +89,6 @@ Se ven a tamaño de búsqueda (360 × 202) y se leen las tres. Los HTML (`miniat
 3. **Prueba A/B (Título y miniatura), tres promesas distintas:** (1) el nombre y «paso a paso»; (2) para qué sirve, con el nudo trabajando en su escena de «En la práctica» (lo que hace: «no se corre», «aguanta», «se suelta de un tirón»); (3) mal contra bien con el error con imagen, «¿QUEDÓ BIEN?». Cuadros del propio 4K con ffmpeg, la plantilla de `D:/nudos/youtube/as-de-guia/miniatura*.html`, la paleta «huetares», 3840 × 2160 con Edge sin ventana. No cambiar el título ni la miniatura mientras dura la prueba (hasta 2 semanas).
 4. **Descripción:** la primera oración dice qué hace el nudo y qué trae el video (pasos, cómo revisar, el error); los otros nombres del nudo; los capítulos de `<slug>-youtube.txt`; el enlace al visor; «El que sigue» con su enlace; la línea de seguridad si la ficha tiene sección de seguridad; el grupo; `#nudos #campismo #scouts`.
 5. **Etiquetas:** el nombre con y sin tilde, sus otros nombres en español, el nombre en inglés, «nudos», «nudos para campismo», «nudos scout», «nudos paso a paso». Si el nudo es náutico, «nudos marineros».
-6. **Campos fijos:** público según decida Gabriel (con «Sí, es para niños» no hay prueba A/B ni pantalla final); uso de IA: No; idioma: Español (Latinoamérica); categoría: Instructivos y estilo; subtítulos: `<slug>.srt`; playlists: «Nudos paso a paso · Grupo 431» y la de su familia; pantalla final: el siguiente nudo, la playlist y suscribirse, a la derecha (el logo y el enlace van a la izquierda); una tarjeta en «Lo que sigue» al siguiente nudo.
+6. **Campos fijos:** público: «No, no es para niños» (Gabriel, 3 dic); uso de IA: No; idioma: Español (Latinoamérica); categoría: Instructivos y estilo; subtítulos: `<slug>.srt`; playlists: «Nudos paso a paso · Grupo 431» y la de su familia; pantalla final: el siguiente nudo, la playlist y suscribirse, a la derecha (el logo y el enlace van a la izquierda); una tarjeta en «Lo que sigue» al siguiente nudo.
 7. **Short:** «Cómo hacer el <nudo> en N pasos»; dos líneas de descripción que mandan al video relacionado; el cuadro del cierre como miniatura.
 8. **Medir:** a las dos semanas, el resultado de la prueba A/B (Analytics › Alcance) y, en el short, cuántos van al video relacionado. Anotar aquí qué promesa gana: si una gana siempre, en los siguientes se prueba otra cosa contra ella.
