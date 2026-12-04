@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 4 dic de 2026, 5:09. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 4 dic de 2026, 5:30. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Todo lo de antes del 4K está en `main` (adee2d5): la previa aprobada, el cierre C, los números de la eslinga, los dos cambios del audio y la portada. Sigue el 4K de los tres, de noche, que lanza Gabriel.
 
@@ -102,7 +102,7 @@ Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la v
 | Sesión | Qué hace | Tipo | Id |
 |---|---|---|---|
 | El reel que nombra el nudo y la medida de «En la práctica» | Las dos ramas, en `main` (4 dic): el reel (feb2de9; 1988 pruebas, solas) y «En la práctica» de los 33 sin temblor y a 24 muestras (6418fe5; 1984 pruebas, solas; test_armado y test_tarjetas juntas, 119). El guion nuevo de «En la práctica» no ha corrido en un Blender de verdad: la primera corrida mira un cuadro antes de seguir | Quieta | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
-| Lugares de T19: la leña | La tienda, aprobada («Sí, apruebo», 4 dic). La corteza `bark_brown_02` bajada y puesta (e380da0; 33 pruebas sin Blender). Con la ventana de la tarjeta desde las 05:08: la prueba de Blender y `prueba-lugares lena`. Las piedras (`rock_moss_set_01`, CC0, 3,26 MB), aprobadas («Sí, bájalas», 4 dic); siguen, de a una, el tocón y el hacha | Trabajando | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
+| Lugares de T19: la leña | La tienda, aprobada («Sí, apruebo», 4 dic). La página de prueba de la leña, hecha (e2e3df5; 8 tomas, 34 pruebas con la de Blender), con la corteza y las piedras; la tarjeta, suelta a las 05:27. Faltan el tocón y el hacha: pide el tocón (`tree_stump_01`, CC0, 11,38 MB), espera a Gabriel. La página se aprueba cuando estén | Espera a Gabriel | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
 | T8: el grupo 2 del motor y los pilotos | El grupo 2, en `main` (de234f0), y sus piezas en `D:/nudos/cuadros`. Le queda el video del paso 6 (del nudo plano al anillo), pieza aparte | Quieta | local_c2de7ba4-81be-4f9d-9e5c-13ca39d8efab |
 | YouTube: subir los videos y crecer en vistas | La frase del cierre del reel: Gabriel eligió la de la revisión (4 dic). Quieta: Gabriel sube el as de guía; Analytics del 24 al 31 dic | Quieta | local_a60b4d76-d16d-48b3-87cb-e69861dc82bd |
 
