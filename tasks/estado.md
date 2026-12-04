@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 4 dic de 2026, 4:20. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 4 dic de 2026, 4:12. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Todo lo de antes del 4K está en `main` (adee2d5): la previa aprobada, el cierre C, los números de la eslinga, los dos cambios del audio y la portada. Sigue el 4K de los tres, de noche, que lanza Gabriel.
 
@@ -101,7 +101,7 @@ Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la v
 
 | Sesión | Qué hace | Tipo | Id |
 |---|---|---|---|
-| El reel que nombra el nudo y la medida de «En la práctica» | Los ajustes de «En la práctica» de los 33, programados (sin temblor y 24 muestras; el trazado de rayos se queda), en `claude/tres-practica` (ee07363): los pilotos y las previas, bit a bit iguales en seco; espera su suite sola, después del atado de los 33. El guion nuevo no ha corrido en un Blender de verdad. El reel: las tarjetas sin la GPU y VERSION_VIDEO «2», aprobado («Sí, así», 4 dic), a programar encima de 94c5756 | Trabajando | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
+| El reel que nombra el nudo y la medida de «En la práctica» | Las dos ramas, listas y subidas: el reel (`claude/reel-nombra-el-nudo`, 049d2f5: la copia de la tarjeta quieta, Edge sin rasterizar en la GPU y VERSION_VIDEO «2»; test_tarjetas 5 de 5 con Edge) y «En la práctica» de los 33 sin temblor y a 24 muestras (`claude/tres-practica`, ee07363; el guion nuevo no ha corrido en un Blender de verdad). Con la ventana desde las 04:11: las dos suites, solas, una después de la otra; luego las integra la gestora | Trabajando | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
 | Lugares de T19: la tienda | La página de prueba de la tienda, hecha (2969d17; 8 tomas, 24 pruebas con Blender), con la linterna (420beba). Espera que Gabriel la revise. Lo aprobado del comedor y la cocina es 7b825cc | Quieta | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
 | T8: el grupo 2 del motor y los pilotos | El grupo 2, en `main` (de234f0), y sus piezas en `D:/nudos/cuadros`. Le queda el video del paso 6 (del nudo plano al anillo), pieza aparte | Quieta | local_c2de7ba4-81be-4f9d-9e5c-13ca39d8efab |
 | YouTube: subir los videos y crecer en vistas | La frase del cierre del reel: Gabriel eligió la de la revisión (4 dic). Quieta: Gabriel sube el as de guía; Analytics del 24 al 31 dic | Quieta | local_a60b4d76-d16d-48b3-87cb-e69861dc82bd |
