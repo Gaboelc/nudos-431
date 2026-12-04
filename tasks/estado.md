@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 3 dic de 2026, 21:11. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 3 dic de 2026, 21:27. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Todo lo de antes del 4K está en `main` (adee2d5): la previa aprobada, el cierre C, los números de la eslinga, los dos cambios del audio y la portada. Sigue el 4K de los tres, de noche, que lanza Gabriel.
 
@@ -106,7 +106,7 @@ Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la v
 | Los números ABOK | La eslinga sin número, en `main` (2e4173e); nada pendiente | Quieta | local_ec0620e3-cd93-442a-b5b5-0ba953bdece8 |
 | T21e: la repisa, el error de la eslinga y los cuerpos | La 29 y la 32, en `main` (7a72a39) | Quieta | local_7c98bbec-656a-4831-82ec-f5d206a42ebf |
 | T8: el anillo de la cabeza de turco | El grupo 2, probado (`claude/t8-grupo2`, a91c738; 695 pruebas); espera su ventana mientras la gestora integra el grupo 1 | Esperando | local_c2de7ba4-81be-4f9d-9e5c-13ca39d8efab |
-| YouTube: subir los videos y crecer en vistas | Entregó todo (`claude/youtube-03bead`, 31cca1e): los campos, la prueba A/B y el plan B en inglés del as de guía, y la guía para los otros 35. Gabriel decidió el público, la prueba, el inglés y el reel (3 dic); él sube el as de guía | Quieta | local_a60b4d76-d16d-48b3-87cb-e69861dc82bd |
+| YouTube: subir los videos y crecer en vistas | Estudia la promoción pagada (cuándo, objetivo, a quién y cuánto), sin pagar nada | Trabajando | local_a60b4d76-d16d-48b3-87cb-e69861dc82bd |
 | El viento en el motor | Cerrado; nada pendiente | Quieta | local_2c11faa2-a1b5-4667-94e6-8d0828f0c815 |
 | Que un 4K ya hecho no se vuelva a dibujar | En `main` (228477c); nada pendiente | Quieta | local_0ce6cabf-79f9-42d5-a6ed-f4d0ceb106d7 |
 | El avance del render, en una línea con la hora de fin | En `main` (228477c y 693b685); falta verlo en una terminal con un video de verdad | Quieta | local_b95350a4-1f9d-45ad-9b3f-f4527a5dce13 |
