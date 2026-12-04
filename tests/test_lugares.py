@@ -994,6 +994,23 @@ def test_el_nucleo_y_el_recorte_de_una_copia():
     assert len(Y) < len(X)
 
 
+def test_lo_que_usa_blender_en_los_lugares_esta_en_el_registro():
+    """Cada foto y cada modelo de Poly Haven que usan los lugares: en config/recursos.yaml, CC0 y con su huella.
+    `utileria.preparar` los verifica antes de llamar a Blender."""
+    import re
+
+    from nudos import RAIZ
+    fuente = (RAIZ / "render" / "blender" / "lugares.py").read_text(encoding="utf-8")
+    fotos = re.findall(r'"(texturas/[^"]*\{\}[^"]*)"', fuente)
+    assert len(fotos) == 2           # la manta del saco y la corteza de la leña
+    usa = {f.format(k) for f in fotos for k in ("diff", "nor_gl", "rough")}
+    usa |= {L.LANTERN, L.TERMO, L.BIDON, L.TABLA_DE_PICAR, L.LINTERNA}
+    reg = recursos.registro()
+    assert usa <= set(reg), sorted(usa - set(reg))
+    for k in usa:
+        assert reg[k]["licencia"] == "CC0" and len(reg[k]["sha256"]) == 64 and reg[k]["bytes"] > 0
+
+
 @pytest.fixture
 def con_blender():
     try:
