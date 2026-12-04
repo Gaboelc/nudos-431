@@ -772,6 +772,17 @@ def test_la_lena_sus_objetos_en_la_tierra_sin_tocarse(lugares):
     for n, a, b, r in planta:
         for q in np.linspace(a, b, 20):
             assert max(abs(q[0] - cx) - Lp / 2 - 35, abs(q[1] - cy) - Ap / 2 - 60) > r, n
+    # El tocón, a su tamaño en la tierra, sin choque: su caja (lo que queda sobre la tierra) cabe en lo que aparta del
+    # pasto, y eso no toca nada de lo de arriba ni la pila con su lona.
+    tocon = l.objeto("tocon")
+    assert tocon.datos["modelo"] == L.TOCON and tocon.datos["en"] == [*L.TOCON_EN, 0.0] and tocon.choque is None
+    assert tocon.datos["aparta"] == L.TOCON_APARTA and L.TOCON in recursos.registro()
+    (x0, x1), (y0, y1), _ = L.CAJAS[L.TOCON]
+    assert max(-x0, x1, -y0, y1) < L.TOCON_APARTA
+    c = np.array([*L.TOCON_EN, 0.0])
+    for n, a, b, r in planta:
+        assert np.linalg.norm(en_planta(a, b) - c, axis=1).min() > L.TOCON_APARTA + r + 30, n
+    assert max(abs(c[0] - cx) - Lp / 2, abs(c[1] - cy) - Ap / 2) > L.TOCON_APARTA + L.LONA_CAE + 30
 
 
 def test_la_pila_de_lena_y_su_lona_con_su_peso():
@@ -834,6 +845,9 @@ def test_las_cuerdas_de_la_lena_no_entran_en_nada(preparado):
                 assert lejos[P[:, 2] < o.datos["alto"]].min(initial=9.0) >= o.datos["r"] + 0.5 - 0.02, nombre
         (cx, cy), (Lp, Ap, H) = L.PILA_CENTRO, L.PILA
         assert not ((np.abs(P[:, 0] - cx) < Lp / 2) & (np.abs(P[:, 1] - cy) < Ap / 2) & (P[:, 2] < H)).any(), nombre
+        # Ni en el tocón con sus raíces.
+        lejos = np.hypot(P[:, 0] - L.TOCON_EN[0], P[:, 1] - L.TOCON_EN[1])
+        assert lejos[P[:, 2] < L.CAJAS[L.TOCON][2] + 5.0].min(initial=1e9) > L.TOCON_APARTA + 20.0, nombre
     # La pila y su lona, guardadas para Blender, con las piedras.
     ob = {o["nombre"]: o for o in datos["objetos"]}
     for nombre in ("pila", "lona-pila"):
@@ -1016,7 +1030,7 @@ def test_lo_que_usa_blender_en_los_lugares_esta_en_el_registro():
     fotos = re.findall(r'"(texturas/[^"]*\{\}[^"]*)"', fuente)
     assert len(fotos) == 2           # la manta del saco y la corteza de la leña
     usa = {f.format(k) for f in fotos for k in ("diff", "nor_gl", "rough")}
-    usa |= {L.LANTERN, L.TERMO, L.BIDON, L.TABLA_DE_PICAR, L.LINTERNA, L.PIEDRAS}
+    usa |= {L.LANTERN, L.TERMO, L.BIDON, L.TABLA_DE_PICAR, L.LINTERNA, L.PIEDRAS, L.TOCON}
     reg = recursos.registro()
     assert usa <= set(reg), sorted(usa - set(reg))
     for k in usa:

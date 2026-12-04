@@ -1507,3 +1507,58 @@ modelos/rock_moss_set_01/textures/rock_moss_set_01_rough_2k.jpg:
   sha256: a05a8bd9f2563cf55b738484b894671df7b2391aa02d66451366c5ad38077cd2
   bajado: 2026-12-04
   uso: las tres piedras que aprietan la lona de la pila de leña de T19, achicadas a unos 20 cm
+
+modelos/tree_stump_01/tree_stump_01_2k.gltf:
+  nombre: Tree Stump 01 (el modelo, glTF)
+  autor: Rob Tuytel
+  fuente: https://polyhaven.com/a/tree_stump_01
+  url: https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/tree_stump_01/tree_stump_01_2k.gltf
+  licencia: CC0
+  bytes: 2793
+  sha256: 9fd1a672738ce1023318b9af829ccc725bb05ddcf38ff2de905a66f42d8f5143
+  bajado: 2026-12-04
+  uso: el tocón de partir leña de la leña de T19, achicado, con el hacha clavada
+
+modelos/tree_stump_01/textures/tree_stump_01_arm_2k.jpg:
+  nombre: Tree Stump 01 (textura del modelo, la oclusión, la aspereza y el metal)
+  autor: Rob Tuytel
+  fuente: https://polyhaven.com/a/tree_stump_01
+  url: https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/tree_stump_01/tree_stump_01_arm_2k.jpg
+  licencia: CC0
+  bytes: 2801595
+  sha256: b025cf566d4ce1da452353f3d98c6ddee2fa63b2b440cfa94d9405de347f846f
+  bajado: 2026-12-04
+  uso: el tocón de partir leña de la leña de T19, achicado, con el hacha clavada
+
+modelos/tree_stump_01/textures/tree_stump_01_diff_2k.jpg:
+  nombre: Tree Stump 01 (textura del modelo, el color)
+  autor: Rob Tuytel
+  fuente: https://polyhaven.com/a/tree_stump_01
+  url: https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/tree_stump_01/tree_stump_01_diff_2k.jpg
+  licencia: CC0
+  bytes: 3189746
+  sha256: 77d5238bc40168bcff0833dcf6510aecea4a2b6746968fed7879c5ca7864e6f5
+  bajado: 2026-12-04
+  uso: el tocón de partir leña de la leña de T19, achicado, con el hacha clavada
+
+modelos/tree_stump_01/textures/tree_stump_01_nor_gl_2k.jpg:
+  nombre: Tree Stump 01 (textura del modelo, el relieve)
+  autor: Rob Tuytel
+  fuente: https://polyhaven.com/a/tree_stump_01
+  url: https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/tree_stump_01/tree_stump_01_nor_gl_2k.jpg
+  licencia: CC0
+  bytes: 4415649
+  sha256: 2cf395f2779c9e3dfab96088af1384573ecc3f36edbd5ccae8dfe26577c969b0
+  bajado: 2026-12-04
+  uso: el tocón de partir leña de la leña de T19, achicado, con el hacha clavada
+
+modelos/tree_stump_01/tree_stump_01.bin:
+  nombre: Tree Stump 01 (el modelo, la malla)
+  autor: Rob Tuytel
+  fuente: https://polyhaven.com/a/tree_stump_01
+  url: https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/tree_stump_01/tree_stump_01.bin
+  licencia: CC0
+  bytes: 965380
+  sha256: b4d9ca70b3c908c4a638fbd6a23ed96c84055bbbf14cf44b89e31ad59fa21e0a
+  bajado: 2026-12-04
+  uso: el tocón de partir leña de la leña de T19, achicado, con el hacha clavada

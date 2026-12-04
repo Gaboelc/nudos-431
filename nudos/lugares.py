@@ -126,6 +126,12 @@ TABLA_DE_PICAR = "modelos/wooden_cutting_board/wooden_cutting_board_2k.gltf"
 CAJAS = {LANTERN: ((-7.6, 7.6), (-6.1, 6.1), 36.8), TERMO: ((-6.3, 11.5), (-6.3, 6.3), 38.3),
          BIDON: ((-16.8, 16.7), (-21.8, 20.8), 39.8), TABLA_DE_PICAR: ((-28.0, 28.2), (-15.4, 15.4), 5.2)}
 
+# El tocón de partir leña de la leña (`tree_stump_01`, CC0; Gabriel, 4 dic): un tocón con raíces, a su tamaño (de 60
+# cm de ancho y 38 de alto), con su origen al pie. Su caja es la de lo que queda sobre la tierra: las raíces bajan 24 d
+# más. La cara de arriba, de 42 a 48 d, casi plana (2°).
+TOCON = "modelos/tree_stump_01/tree_stump_01_2k.gltf"
+CAJAS[TOCON] = ((-75.7, 62.5), (-74.9, 73.6), 47.5)
+
 FAROL_ALTO = CAJAS[LANTERN][2]        # d: el farol entero, del pie a lo más alto del asa (29 cm)
 FAROL_ASA, FAROL_ALAMBRE = 5.2, 0.16  # d: el asa del modelo, medida en su malla: el radio del arco (4,1 cm) y el del
                                       # alambre (1,3 mm), en el plano de su x
@@ -146,12 +152,15 @@ def farol(nombre: str, asa, giro: float = 0.0) -> Objeto:
                   Choque("barrido", {"puntos": P.tolist(), "radio": FAROL_ALAMBRE}, metal=True))
 
 
-def modelo(nombre: str, clave: str, en, giro: float = 0.0, inclina: float = 0.0) -> Objeto:
+def modelo(nombre: str, clave: str, en, giro: float = 0.0, inclina: float = 0.0, aparta: float | None = None) -> Objeto:
     """Un modelo de Poly Haven (`clave`, de config/recursos.yaml) a su tamaño, con su origen en `en`, inclinado `inclina`
     grados alrededor de su x y girado `giro` grados alrededor de la vertical: lo que viste un lugar y no toca ninguna
-    cuerda."""
-    return Objeto(nombre, "modelo", {"modelo": clave, "en": [float(v) for v in en], "giro": float(giro),
-                                     "inclina": float(inclina)})
+    cuerda. `aparta`: hasta dónde no crece el pasto, si no es su caja entera (la del tocón lleva las raíces que van
+    bajo la tierra)."""
+    d = {"modelo": clave, "en": [float(v) for v in en], "giro": float(giro), "inclina": float(inclina)}
+    if aparta is not None:
+        d["aparta"] = float(aparta)
+    return Objeto(nombre, "modelo", d)
 
 
 # La linterna de 6 V (`pastic_torch_6v`, CC0; Gabriel, 4 dic), medida en su malla, en d alrededor de su origen, que está
@@ -1089,6 +1098,9 @@ PIEDRAS = "modelos/rock_moss_set_01/rock_moss_set_01_2k.gltf"
 # largo y de 11 a 13 de alto) y cuánto gira cada una.
 PIEDRAS_LONA = (("rock_moss_set_01_rock03", 0.1, 20.0), ("rock_moss_set_01_rock05", 0.1, 100.0),
                 ("rock_moss_set_01_rock06", 0.1, -35.0))
+# El tocón, delante de la pila y lejos de la cuerda de los arneses; el pasto no crece donde las raíces abren sobre la
+# tierra (86 d del origen, a 5 d de alto).
+TOCON_EN, TOCON_GIRO, TOCON_APARTA = (-40.0, -250.0), 30.0, 86.0
 POSTE_LENA = ((-50.0, 95.0), 4.5, 150.0)   # el poste de la cuarta esquina: 7,2 cm (el de la ficha del fugitivo), 1,2 m
 FUGITIVO_ALTO = 70.0              # el fugitivo, en el poste
 ESQUINA_SALE = (22.0, 30.0, 52.0)  # la cuarta esquina de la lona, tirada: lo que sale en x y en y de la pila, y su alto
@@ -1652,7 +1664,7 @@ def lena() -> Lugar:
     esquinas y la cuarta en el poste de 7,2 cm con el fugitivo; el árbol con su rama a 3 m, por donde pasan la cuerda
     del as de guía español (al tronco de 10 cm) y la de la vuelta de braza (al atado de leña menuda); el tronco de 15 cm
     con la cuerda de los tres arneses de hombre, y el disparejo (de 12 cm a 7) con la silla de bombero. Las gazas se
-    agrandan alrededor de los troncos. El tocón y el hacha vienen con sus descargas."""
+    agrandan alrededor de los troncos. Delante de la pila, el tocón de partir leña; el hacha viene con su descarga."""
     arbol_ = U.arbol("arbol", ARBOL_LENA, ARBOL_LENA_R, 11)
     rama_ = rama("rama", arbol_, RAMA_ALTO, RAMA_LARGO, RAMA_R, RAMA_SUBE, 180.0)
     Ce = en_la_rama(rama_.datos, CUELGA["espanol"])[0]
@@ -1670,7 +1682,8 @@ def lena() -> Lugar:
                       (ALZA * TRONCO_15[1] / (TRONCO_15[1] - ARNES_VUELTA - 3.0), 0.0)),
                tronco("tronco-disparejo", TRONCO_DISPAREJO_EN, TRONCO_DISPAREJO[0], TRONCO_DISPAREJO[1], 0.0, 5,
                       (ALZA, ALZA)),
-               atado("atado", Cb[:2], ATADO[0], ATADO[1], 90.0, 6, ALZA)]
+               atado("atado", Cb[:2], ATADO[0], ATADO[1], 90.0, 6, ALZA),
+               modelo("tocon", TOCON, (*TOCON_EN, 0.0), TOCON_GIRO, aparta=TOCON_APARTA)]
     l = Lugar("lena", "La leña", objetos, [], focos={}, hierba=[], referencia={}, tomas=[])
     l.nudos = [("espanol", "as-de-guia-espanol", {"tronco": "tronco-10", "rama": "rama", "cuelga": CUELGA["espanol"]}),
                ("braza", "vuelta-de-braza", {"atado": "atado", "rama": "rama", "cuelga": CUELGA["braza"]}),
@@ -1691,8 +1704,8 @@ def lena() -> Lugar:
     l.tomas = [
         Toma("lugares-lena", "La leña, de lejos",
              "La pila de leña partida bajo su lona café, con la cuarta esquina en el poste; el árbol con su rama a 3 m y "
-             "las dos cuerdas que pasan por ella; los tres troncos y el atado. El tocón y el hacha vienen con sus "
-             "descargas.", camara=dict(l.referencia), fov=46.0),
+             "las dos cuerdas que pasan por ella; los tres troncos y el atado, y el tocón de partir leña. El hacha "
+             "viene con su descarga.", camara=dict(l.referencia), fov=46.0),
         Toma("lugares-lena-espanol", "El as de guía español en el tronco de 10 cm",
              "La copia del as de guía español apretado de la ficha, arriba del medio del tronco, con sus dos gazas "
              "agrandadas alrededor de sus puntas, y el firme que sube a la rama.",

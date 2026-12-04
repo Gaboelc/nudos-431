@@ -590,6 +590,7 @@ Es el lugar 4 del orden, en la misma rama. La escribí sin la máquina, porque l
 - **Las piedras** son tres peñascos de `rock_moss_set_01` (Gabriel aprobó la descarga el 4 dic: «Sí, bájalas»): el glTF en 2K con su malla y sus tres mapas, 3,26 MB en `recursos/modelos/rock_moss_set_01/`, con el tamaño y el md5 del catálogo comprobados, y su huella en `config/recursos.yaml`. El juego trae seis peñascos de 2 a 3 m; van tres, achicados a la décima parte (de 21 a 30 cm de largo y de 11 a 13 de alto), cada uno girado a su manera (`PIEDRAS_LONA`).
 - **La rama** se abre en un cuello donde sale de la corteza del árbol. Va recta 1,84 m, por donde pasan las cuerdas y el choque del motor, y después la punta sube 18 cm, con tres ramitas.
 - **Las testas** de los troncos, de los palitos y de la pila son de madera recién cortada, clara y con sus anillos (`material_testa`). La corteza de los palitos va cuatro veces más fina que la de los troncos.
+- **El tocón de partir leña** es `tree_stump_01` (Gabriel aprobó la descarga el 4 dic: «Y si, bajalo»). Bajé el glTF en 2K con su malla y sus tres mapas (el color, las normales y uno con la oclusión, la aspereza y el metal): 11,38 MB en `recursos/modelos/tree_stump_01/`, con el tamaño y el md5 del catálogo comprobados, y su huella en `config/recursos.yaml`. Va a su tamaño, de 60 cm de ancho y 38 de alto, con las raíces que bajan bajo la tierra. Está delante de la pila, con su centro a 1,4 m del frente de la pila, y lejos de la cuerda de los arneses. No choca, porque ninguna cuerda lo toca, y el pasto no crece donde abren sus raíces (`TOCON_APARTA`, 69 cm). Se ve en la toma de lejos.
 - **Ocho tomas:** la de lejos, el as de guía español, la rama con las dos cuerdas, la vuelta de braza, los arneses, la silla, el fugitivo y la pila con su lona.
 - **Su tierra** va en el lote, como la de la tienda, y lleva además los troncos y el atado (`PALOS`), donde no crece el pasto.
 
@@ -611,4 +612,4 @@ Es el lugar 4 del orden, en la misma rama. La escribí sin la máquina, porque l
 
 **Lo que falta.**
 - **Que Gabriel vea la página** (`build/lugares/prueba.pdf`).
-- **El tocón y el hacha:** sus descargas (`tree_stump_01` y `hatchet`), de a una. El tocón, en 2K: 11,38 MB, con su malla y tres mapas (el color, las normales y uno con la oclusión, la aspereza y lo metálico).
+- **El hacha:** su descarga (`hatchet`), clavada en el tocón.

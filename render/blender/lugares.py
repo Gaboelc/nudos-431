@@ -260,10 +260,10 @@ def revolucion(nombre, perfil, centro, materiales, lados=48):
 # --------------------------------------------------------------------------
 # Los objetos
 # --------------------------------------------------------------------------
-def poner_modelo(clave, en, giro, inclina=0.0):
+def poner_modelo(clave, en, giro, inclina=0.0, aparta=None):
     """Un modelo de recursos/ a su tamaño (el glTF va en metros), con su origen en `en`, inclinado `inclina` grados
     alrededor de su x y girado `giro` grados alrededor de la vertical (nudos/lugares.py, `modelo`), como las ollas de
-    render/blender/utileria.py. El que está en la tierra aparta el pasto de su caja."""
+    render/blender/utileria.py. El que está en la tierra aparta el pasto de su caja, o hasta `aparta` d de su origen."""
     T = (U.Matrix.Translation(U.Vector(en)) @ U.Matrix.Rotation(math.radians(giro), 4, "Z")
          @ U.Matrix.Rotation(math.radians(inclina), 4, "X") @ U.Matrix.Scale(125.0, 4))
     obs = []
@@ -272,7 +272,9 @@ def poner_modelo(clave, en, giro, inclina=0.0):
         U.bpy.context.scene.collection.objects.link(ob)
         ob.matrix_world = T @ src.matrix_world
         obs.append(ob)
-    if en[2] < 5.0:
+    if aparta is not None:
+        U.S.excluir.append((en[0], en[1], aparta))
+    elif en[2] < 5.0:
         esquinas = [ob.matrix_world @ U.Vector(c) for ob in obs for c in ob.bound_box]
         U.S.excluir.append((en[0], en[1], max(math.hypot(q.x - en[0], q.y - en[1]) for q in esquinas) + 1.0))
     return obs[-1]
@@ -285,7 +287,7 @@ def farol(o, a):
 
 
 def modelo(o, a):
-    return poner_modelo(o["modelo"], tuple(o["en"]), o["giro"], o.get("inclina", 0.0))
+    return poner_modelo(o["modelo"], tuple(o["en"]), o["giro"], o.get("inclina", 0.0), o.get("aparta"))
 
 
 def mosqueton(o, a):
