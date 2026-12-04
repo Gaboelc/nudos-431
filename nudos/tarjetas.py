@@ -25,6 +25,10 @@ PALETAS = CARPETA / "paletas.json"     # las paletas de colores del video
 PALETA = "huetares"                     # la de los videos: la del logo del grupo (Gabriel, 28 nov)
 LOGO = RAIZ / "libro" / "logo-431.svg"  # el logo del grupo, el mismo de la ficha
 GRUPO = "Grupo Guías y Scouts Huetares 431"
+# El llamado al video completo del reel (Gabriel, 4 dic), aparte: solo entra a la página y a la huella de las tarjetas de un
+# video que lo lleva, para que las de los demás (los pilotos, los largos) sigan iguales. Ver llamado.js.
+LLAMADO_CSS = CARPETA / "llamado.css"
+LLAMADO_JS = CARPETA / "llamado.js"
 
 ICONOS = {"materiales": "cuerda", "pasos": "pasos", "verificacion": "si", "errores": "no", "aplicacion": "tienda",
           "seguridad": "escudo"}
@@ -299,10 +303,11 @@ def maqueta(slug: str = "as-de-guia", fondo=None, fondo_vertical=None) -> Path:
                           "fondo": _datos(Path(fondo_vertical), "image/jpeg" if str(fondo_vertical).lower().endswith(
                               (".jpg", ".jpeg")) else "image/png") if fondo_vertical else None}}
     pagina = (CARPETA / "maqueta.html").read_text(encoding="utf-8")
-    for marca, valor in (("/*FUENTES*/", _fuentes()), ("/*TARJETAS_CSS*/", (CARPETA / "tarjetas.css").read_text(encoding="utf-8")),
+    css, js = _css_js(llamado=True)
+    for marca, valor in (("/*FUENTES*/", _fuentes()), ("/*TARJETAS_CSS*/", css),
                          ("/*LYGIA*/", _lygia()), ("/*PALETAS*/", "window.PALETAS = " + PALETAS.read_text(encoding="utf-8")
                                                     .strip() + ";"),
-                         ("/*TARJETAS_JS*/", (CARPETA / "tarjetas.js").read_text(encoding="utf-8")),
+                         ("/*TARJETAS_JS*/", js),
                          ("/*DATOS*/", json.dumps(datos, ensure_ascii=False)), ("__NOMBRE__", spec.nombre)):
         if marca not in pagina:
             raise ValueError(f"maqueta.html no tiene {marca}")
@@ -372,27 +377,45 @@ window.listo = document.fonts.ready.then(() => true);
 </script></body></html>"""
 
 
+def _con_llamado(tarjetas: list[dict]) -> bool:
+    return any("llamado" in d for d in tarjetas)
+
+
+def _css_js(llamado: bool) -> tuple[str, str]:
+    """tarjetas.css y tarjetas.js; con `llamado`, seguidos de llamado.css y llamado.js."""
+    css, js = ((CARPETA / f"tarjetas.{x}").read_text(encoding="utf-8") for x in ("css", "js"))
+    if llamado:
+        css += "\n" + LLAMADO_CSS.read_text(encoding="utf-8")
+        js += "\n" + LLAMADO_JS.read_text(encoding="utf-8")
+    return css, js
+
+
 def pagina_video(tarjetas: list[dict], formato: str) -> str:
     """La página que dibuja las tarjetas de un video en Edge: `formato` es «horizontal» (1920 × 1080
     de CSS) o «vertical» (1080 × 1920)."""
     datos = {"formato": formato, "tarjetas": tarjetas, "logo": _datos(LOGO, "image/svg+xml"), "fondo": None}
+    css, js = _css_js(_con_llamado(tarjetas))
     pagina = PAGINA_VIDEO
     for marca, valor in (("/*FUENTES*/", _fuentes()),
-                         ("/*TARJETAS_CSS*/", (CARPETA / "tarjetas.css").read_text(encoding="utf-8")),
+                         ("/*TARJETAS_CSS*/", css),
                          ("/*LYGIA*/", _lygia()),
                          ("/*PALETAS*/", "window.PALETAS = " + PALETAS.read_text(encoding="utf-8").strip() + ";"),
-                         ("/*TARJETAS_JS*/", (CARPETA / "tarjetas.js").read_text(encoding="utf-8")),
+                         ("/*TARJETAS_JS*/", js),
                          ("/*DATOS*/", json.dumps(datos, ensure_ascii=False)), ("/*MARGEN*/", str(MARGEN_CAJA))):
         pagina = pagina.replace(marca, valor)
     return pagina
 
 
 def huella_video(tarjetas: list[dict], formato: str, tam, fps: int, n: int) -> str:
+    """Sin llamado, la de siempre: la de los 4K hechos de los pilotos no se mueve (la gestora, 4 dic)."""
     import hashlib
     h = hashlib.sha256()
-    for parte in (VERSION_VIDEO, json.dumps(tarjetas, sort_keys=True, ensure_ascii=False), formato, list(tam), fps, n,
-                  (CARPETA / "tarjetas.css").read_bytes(), (CARPETA / "tarjetas.js").read_bytes(), PALETAS.read_bytes(),
-                  LOGO.read_bytes(), PAGINA_VIDEO):
+    partes = (VERSION_VIDEO, json.dumps(tarjetas, sort_keys=True, ensure_ascii=False), formato, list(tam), fps, n,
+              (CARPETA / "tarjetas.css").read_bytes(), (CARPETA / "tarjetas.js").read_bytes(), PALETAS.read_bytes(),
+              LOGO.read_bytes(), PAGINA_VIDEO)
+    if _con_llamado(tarjetas):
+        partes += (LLAMADO_CSS.read_bytes(), LLAMADO_JS.read_bytes())
+    for parte in partes:
         h.update(parte if isinstance(parte, bytes) else json.dumps(parte, default=str).encode())
     return h.hexdigest()[:16]
 
