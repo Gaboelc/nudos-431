@@ -34,6 +34,10 @@ Con la rama (corrida `r3`, 6 dic), paso por paso:
 
 **Lo que sigue sin resolver en los pasos con poste:** en el paso 2, la mano trae de vuelta una cola de 40 d sin guía (con un anfitrión no se usa el lazo, que la guarda en una bolsa). La cuerda suelta se abre en un arco y barre sobre el firme, sobre la mesa, y termina en una coca que se estira al tirar. Con la cola bajo el poste (antes) la presilla ataba el paso 2; con la cola que vuelve hacia quien ata, no. Cambiar cómo sale o cómo llega el aire no lo arregla (probado). Lo que haría falta: que el lazo sepa del anfitrión, o guiar la cuerda suelta mientras vuelve.
 
+- **El lazo no sirve tal cual con el poste** (probado): en el paso 2 de la presilla, la entrada queda a 1,3 d de donde se separa el paso, y `_inflar` tendría que estirar ese 1,3 d hasta 45 d. Sale con un radio de 0,32 d, pegada al nudo y bajo el poste. Haría falta otra bolsa para A': la cola doblada en horquilla sobre la mesa, frente al poste, con la punta en la entrada, y después la cinta de A' a B, como en el lazo.
+- **El paso 5 del constrictor:** el cruce nuevo queda 1,8 d después de la entrada y la punta tiene que pasar bajo dos tramos que van sobre el poste; al terminar se corre todo lo que ya estaba alrededor del poste (σ 25 a 59, 2,3 d). Sin mirar a fondo.
+- **El paso 3 de la cornamusa:** al final de «tirar», el tramo que acaba de pasar el cuerno (σ 39 a 49) se estira hasta un 9 % en unos 60 cuadros, y al asentar vuelve a su largo y a la pose (0,03 d). Parece el roce alrededor del cuerno contra los resortes que llevan la cuerda por el camino, o la pierna que vuelve a su lugar cuando faltan FLOJO d.
+
 Lo que se vio de los que faltan:
 
 - Margarita, ocho doble y fugitivo (paso 3): en los pasos «firme», la guía mueve cada nodo en línea recta, y un seno que debería enhebrarse por una vuelta la cruza de costado (el mismo par imposible del barrido). Haría falta un modo nuevo: enhebrar un seno.
