@@ -148,7 +148,7 @@ def test_por_el_aire_la_mano_no_pide_mas_cuerda_de_la_que_hay():
     for x in (rodilla - e, rodilla + e):                      # al llegar, la velocidad es la misma
         assert (_al_alcance(x + e, 10.0, largo) - _al_alcance(x - e, 10.0, largo)) / (2 * e) == pytest.approx(1.0, abs=1e-3)
     # Con la cola tirante al salir, el límite es lo que mide al salir más el freno: no salta.
-    r0 = 0.9995 * largo
+    r0 = (ALCANCE - ALCANCE_FRENO / 2) * largo
     assert _al_alcance(r0, r0, largo) == r0
     assert _al_alcance(2 * largo, r0, largo) <= r0 + w + 1e-9
 
