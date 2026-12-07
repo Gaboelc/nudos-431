@@ -1645,6 +1645,11 @@ def test_la_copia_del_tripode_en_las_patas_abiertas(preparado, monkeypatch):
 def test_el_fuego_y_lo_de_alrededor(lugares):
     l = lugares["fogon"]
     tri = _tripode(l)
+    # El aro de piedras, centrado en el fuego.
+    aro = l.objeto("aro").datos
+    assert aro["modelo"] == L.ARO_FOGON and aro["en"][2] == 0.0
+    centro = L._giro_de_modelo(aro["giro"], 0.0) @ np.r_[L.ARO_CENTRO, 0.0] + np.asarray(aro["en"])
+    assert np.linalg.norm(centro) == pytest.approx(0.0, abs=1e-9)
     # La leña en estrella: la punta de afuera en la tierra, la de adentro sobre las brasas, todo dentro del aro.
     n, hasta, (r0, r1), desde = L.FUEGO
     pedazos = l.objeto("lena-fogon").datos["pedazos"]
@@ -1652,7 +1657,7 @@ def test_el_fuego_y_lo_de_alrededor(lugares):
     for p in pedazos:
         a, b = np.asarray(p["a"]), np.asarray(p["b"])
         assert r0 <= p["r"] <= r1 and a[2] == pytest.approx(p["r"]) and b[2] > a[2]
-        assert np.hypot(*b[:2]) < np.hypot(*a[:2]) < L.FOGON_TAPADO - p["r"]
+        assert np.hypot(*b[:2]) < np.hypot(*a[:2]) < L.ARO_ADENTRO - p["r"]
     f = l.objeto("fuego").datos
     assert len(f["brasas"]) == L.BRASAS[0] and max(math.hypot(x, y) for x, y, *_ in f["brasas"]) <= L.BRASAS[1]
     assert all(0.0 < b[-1] <= 1.0 for b in f["brasas"])
@@ -1807,7 +1812,7 @@ def test_lo_que_usa_blender_en_los_lugares_esta_en_el_registro():
     fotos = re.findall(r'"(texturas/[^"]*\{\}[^"]*)"', fuente)
     assert len(fotos) == 2           # la manta del saco y la corteza de la leña
     usa = {f.format(k) for f in fotos for k in ("diff", "nor_gl", "rough")}
-    usa |= {L.LANTERN, L.TERMO, L.BIDON, L.TABLA_DE_PICAR, L.LINTERNA, L.PIEDRAS, L.TOCON, L.HACHA}
+    usa |= {L.LANTERN, L.TERMO, L.BIDON, L.TABLA_DE_PICAR, L.LINTERNA, L.PIEDRAS, L.TOCON, L.HACHA, L.ARO_FOGON}
     reg = recursos.registro()
     assert usa <= set(reg), sorted(usa - set(reg))
     for k in usa:

@@ -3015,8 +3015,8 @@ def _guardar_arboles(o: dict, carpeta: Path) -> None:
 # El fogón (T19): el amarre trípode
 # --------------------------------------------------------------------------
 # El trípode de tres palos sobre el fuego, con la olla colgada de una cadena; alrededor, tres troncos para sentarse, el
-# balde con agua y una pila chica de leña. El aro de piedras (`stone_fire_pit`) entra cuando Gabriel diga que sí a su
-# descarga. Todo en d, con el centro del fuego en el origen.
+# balde con agua y una pila chica de leña; el fuego, dentro de un aro de piedras. Todo en d, con el centro del fuego en
+# el origen.
 TRIPODE_R, TRIPODE_LARGO = 2.5, 250.0   # los palos: 4 cm (los de la ficha) y 2 m
 TRIPODE_AMARRE = 225.0        # del pie de la pata del medio al centro del amarre, a lo largo del palo (1,8 m)
 TRIPODE_PIES = 112.5          # del centro del fuego a cada pie, en planta (90 cm): afuera del aro de piedras
@@ -3054,6 +3054,14 @@ PIEDRA_PATA = ("rock_moss_set_01_rock05", 0.075, 14.0)   # la piedra que traba l
                                                         # del eje de la pata a su centro, hacia afuera
 FINOS_FOGON = ((-320.0, 320.0), (-300.0, 320.0), 2.0)    # nudos/escenas.py: el suelo fino, lo de las tomas de cerca
 FOGON_TAPADO = 92.0           # d: donde va el aro de piedras no crece el pasto
+# El aro de piedras (`stone_fire_pit`, CC0; Gabriel, 7 dic), de 1,45 m, medido en su malla: un hoyo de 19 cm con su borde
+# de piedras, que suben hasta 24 d sobre la tierra; su origen está en la tierra. El hoyo queda bajo la tierra del lugar,
+# y el fuego va en ella, dentro del aro. El centro del aro, corrido del origen (en d, ya con z hacia arriba), y lo de
+# adentro de las piedras a la altura de la tierra (de 60 a 72 d del centro): ahí cabe la leña.
+ARO_FOGON = "modelos/stone_fire_pit/stone_fire_pit_2k.gltf"
+ARO_CENTRO = (-1.47, -1.03)
+ARO_ADENTRO = 60.0
+ARO_GIRO = 15.0               # grados: cómo va girado el aro, desde la cara de la ficha
 TRIPODE_ESTILO = "real"
 
 
@@ -3322,8 +3330,8 @@ def fogon() -> Lugar:
     """El fogón: el trípode de tres palos de 4 cm y 2 m, con el amarre trípode a 1,55 m y las patas abiertas sobre el
     fuego; de un lazo de cadena alrededor de las patas, bajo el amarre, cuelga la olla de peltre con su asa de alambre y
     un gancho en S. El fuego, en estrella: siete pedazos de leña con la punta quemada sobre las brasas, la ceniza y las
-    llamas. Alrededor, tres troncos para sentarse, el balde con agua, la tapa de la olla y una pila chica de leña; una
-    piedra traba la pata de delante. El aro de piedras entra cuando Gabriel apruebe su descarga."""
+    llamas, dentro del aro de piedras. Alrededor, tres troncos para sentarse, el balde con agua, la tapa de la olla y
+    una pila chica de leña; una piedra traba la pata de delante."""
     l = Lugar("fogon", "El fogón", [], [], focos={}, hierba=[], referencia={}, tomas=[])
     l.referencia = {"pos": (150.0, -600.0, 175.0), "mira": (0.0, 0.0, 85.0)}
     sol = U.sol_en_planta(l)
@@ -3367,6 +3375,9 @@ def fogon() -> Lugar:
     objetos.append(Objeto("fuego", "fuego", {"centro": [0.0, 0.0, 1.0], "brasas": brasas, "ceniza": ceniza,
                                              "llamas": nl, "alto": al, "ancho": an, "semilla": 7,
                                              "luz": [0.0, 0.0, 22.0]}))
+    giro = frente + ARO_GIRO
+    en = -(_giro_de_modelo(giro, 0.0) @ np.r_[ARO_CENTRO, 0.0])
+    objetos.append(modelo("aro", ARO_FOGON, en, giro, aparta=FOGON_TAPADO + 3.0))
     # Alrededor.
     troncos = []
     for k, (hacia, r, largo) in enumerate(TRONCOS_FOGON):
@@ -3410,8 +3421,8 @@ def fogon() -> Lugar:
     l.tomas = [
         Toma("lugares-fogon", "El fogón, de lejos",
              "El trípode de tres palos de 2 m sobre el fuego, con la olla colgada de su cadena; alrededor, los troncos "
-             "para sentarse, el balde con agua y la pila de leña. El aro de piedras entra cuando se apruebe su "
-             "descarga.", camara=dict(l.referencia), fov=44.0),
+             "para sentarse, el balde con agua y la pila de leña; el fuego, dentro de su aro de piedras.",
+             camara=dict(l.referencia), fov=44.0),
         Toma("lugares-fogon-amarre", "El amarre trípode, de cerca",
              "La copia del amarre trípode apretado de la ficha, en las patas abiertas: las dos de afuera se cruzan "
              "bajo el amarre y la del medio va hacia el otro lado. Debajo, el lazo de cadena alrededor de las patas. "
@@ -3423,10 +3434,11 @@ def fogon() -> Lugar:
              "eslabón de la cadena; debajo, las llamas.",
              cerca={"mira": tuple(olla_ + [0.0, 0.0, 4.0]), "dist": 115.0, "elev": 10.0, "giro": 30.0}, fov=36.0),
         Toma("lugares-fogon-fuego", "El fuego",
-             "La leña en estrella, con las puntas quemadas sobre las brasas y la ceniza, y las llamas.",
+             "La leña en estrella, con las puntas quemadas sobre las brasas y la ceniza, y las llamas, dentro del aro "
+             "de piedras.",
              cerca={"mira": (0.0, 0.0, 14.0), "dist": 115.0, "elev": 14.0, "giro": -25.0}, fov=36.0),
         Toma("lugares-fogon-pata", "Una pata en la tierra",
-             "La pata de delante entra 3 cm en la tierra, afuera de donde va el aro de piedras, y una piedra la traba "
+             "La pata de delante entra 3 cm en la tierra, afuera del aro de piedras, y una piedra la traba "
              "por fuera: lo que dice la precaución de la ficha.",
              camara={"pos": tuple(pie + 75.0 * al_sol + 25.0 * afuera + [0.0, 0.0, 28.0]),
                      "mira": tuple(pie + 6.0 * afuera + [0.0, 0.0, 10.0])}, fov=36.0),

@@ -1718,3 +1718,60 @@ texturas/jersey_melange/jersey_melange_rough_2k.jpg:
   sha256: 8c1a803781b9762e61314e2da1c1fa092220530a2580c60371acb1d90457be66
   bajado: 2026-12-07
   uso: el punto jaspeado de las medias del tendedero largo de los árboles de T19, con su relieve, su aspereza y la variación de su color (el color lo pone el material); el cuadro mide 29 cm
+
+# El aro de piedras del fogón de T19, con permiso de Gabriel del 7 dic («Sí, bájalo»).
+
+modelos/stone_fire_pit/stone_fire_pit_2k.gltf:
+  nombre: Stone Fire Pit (el modelo, glTF)
+  autor: Sebastian Platen
+  fuente: https://polyhaven.com/a/stone_fire_pit
+  url: https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/stone_fire_pit/stone_fire_pit_2k.gltf
+  licencia: CC0
+  bytes: 2792
+  sha256: ec9fbcbde245600ee8ea7c53de99599c1877e1fe10760cf90faac6988048c56c
+  bajado: 2026-12-07
+  uso: el aro de piedras del fogón de T19, con la fogata adentro
+
+modelos/stone_fire_pit/stone_fire_pit.bin:
+  nombre: Stone Fire Pit (el modelo, la malla)
+  autor: Sebastian Platen
+  fuente: https://polyhaven.com/a/stone_fire_pit
+  url: https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/stone_fire_pit/stone_fire_pit.bin
+  licencia: CC0
+  bytes: 96220
+  sha256: 83528a314ac1ff67a583a59640612e7f8dca803dbb581188b8226d9b661ef0d6
+  bajado: 2026-12-07
+  uso: el aro de piedras del fogón de T19, con la fogata adentro
+
+modelos/stone_fire_pit/textures/stone_fire_pit_diff_2k.jpg:
+  nombre: Stone Fire Pit (textura del modelo, el color)
+  autor: Sebastian Platen
+  fuente: https://polyhaven.com/a/stone_fire_pit
+  url: https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/stone_fire_pit/stone_fire_pit_diff_2k.jpg
+  licencia: CC0
+  bytes: 3161409
+  sha256: 79a4a9a09d1654077fd07b354b95ed6996a0670171bfad8aa320f348d3c73c7e
+  bajado: 2026-12-07
+  uso: el aro de piedras del fogón de T19, con la fogata adentro
+
+modelos/stone_fire_pit/textures/stone_fire_pit_nor_gl_2k.jpg:
+  nombre: Stone Fire Pit (textura del modelo, el relieve)
+  autor: Sebastian Platen
+  fuente: https://polyhaven.com/a/stone_fire_pit
+  url: https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/stone_fire_pit/stone_fire_pit_nor_gl_2k.jpg
+  licencia: CC0
+  bytes: 3844732
+  sha256: abb35b4c48a221f5ca5a4ca4f3ae63cfa12a3cf5002021a90e9b96bb780f8134
+  bajado: 2026-12-07
+  uso: el aro de piedras del fogón de T19, con la fogata adentro
+
+modelos/stone_fire_pit/textures/stone_fire_pit_arm_2k.jpg:
+  nombre: Stone Fire Pit (textura del modelo, la oclusión, la aspereza y el metal)
+  autor: Sebastian Platen
+  fuente: https://polyhaven.com/a/stone_fire_pit
+  url: https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/stone_fire_pit/stone_fire_pit_arm_2k.jpg
+  licencia: CC0
+  bytes: 2511948
+  sha256: e710477110468a6f154ca8a106ce3a8dc33007be418c45565cdcae092de58400
+  bajado: 2026-12-07
+  uso: el aro de piedras del fogón de T19, con la fogata adentro
