@@ -623,3 +623,33 @@ Es el lugar 4 del orden, en la misma rama. La escribí sin la máquina, porque l
 
 **Para la revisión de T19.**
 - **Las caras partidas de la pila** (`material_partida`) se ven grises y lisas de frente. Gabriel no pidió cambiarlas; quedan para la revisión.
+
+### El asta, en código (6 dic)
+
+Gabriel aprobó la leña y la gestora pidió seguir con el asta: primero el código y las pruebas sin Blender. El asta no baja nada: todo va en código. Rama `claude/lugares-t19`.
+
+**Lo que tiene** (`nudos/lugares.py`, `asta()`):
+- **Los dos palos** de 3 m, los de la ficha del amarre redondo, uno junto al otro y traslapados 60 cm: el asta mide 5,4 m, entra 40 cm en la tierra y su punta queda a 5 m. Los unen las dos copias del amarre redondo apretado de la ficha.
+- **Arriba:** el cáncamo de acero atornillado 11 cm bajo la punta del palo de arriba, y la roldana en su caja colgada de su ojo con un grillete. La roldana es de nailon, de 3,8 cm, con sus dos cachetes de acero y su eje.
+- **La driza** es una sola cuerda crema de 6,6 m. Empieza en la copia del nudo aguja, atada al ojo del destorcedor; sube a la roldana, da la vuelta por su garganta y baja por fuera de los amarres redondos. Sigue hasta la copia de la vuelta de cornamusa, a 1,2 m en el palo de abajo, y lo que sobra cuelga con la copia del ocho en la punta, a 32 cm de la tierra.
+- **La bandera de Costa Rica,** la civil, sin escudo (Gabriel, 28 nov), de 60 × 100 cm, cuelga del gancho del destorcedor con la onda del viento, quieta. Va hacia −x, entre dos vientos.
+- **Los tres vientos** salen del palo de arriba a 3,2, 3,3 y 3,5 m, cada uno con la copia de la media llave y dos cotes. Bajan a su estaca, a 2,4 m del asta, con la copia del tensor ajustable de la ficha.
+- **Nueve tomas:** la de lejos, los dos amarres, la roldana, la bandera, el nudo aguja, la vuelta de cornamusa, el ocho, un viento en lo alto y el tensor en su estaca.
+- `render/blender/lugares.py` dibuja el cáncamo, la roldana, la cornamusa, el destorcedor y la bandera; la bandera, con la tela de la tienda en cada franja.
+
+**Revisada con numpy.** Las pruebas sin Blender lo comprueban con nudos de mentira que tienen la forma de los de las fichas:
+- la driza no entra en los palos ni en los amarres y pasa por la garganta de la roldana, en su plano;
+- la bandera tiene sus franjas en orden y no toca el asta;
+- cada viento va de su palo a su estaca.
+
+Con los apretados de verdad, la driza queda a 0,03 d del plano de la roldana.
+
+**Corrida el 6 dic.** El motor construyó las cinco copias que faltaban en menos de 1 s cada una, y el tensor ya estaba en el caché. Blender dibuja las nueve tomas en 37 s, y la página sale en 49 s. Pasan las 41 de `tests/test_lugares.py`, con la de Blender (3 min 38 s).
+
+**Lo que arreglé al ver la página.**
+- **El techo de pasto.** De lejos y en la roldana se veía arriba una franja de pasto, como un techo. La pared del tazón lleva la foto solo hasta 40° sobre el horizonte (`escenas.FRANJA`). Más arriba, la foto se da vuelta y muestra el pasto de abajo. El asta es el primer lugar con tomas que miran tan alto: la de lejos llegaba a 47° y la de la roldana a 44°. Ahora la de lejos va a 10 m y a 2,2 m de alto, con el asta entera llenando el cuadro. La de la roldana mira un poco desde arriba, con la roldana y el nudo aguja juntos. Ninguna pasa de 35°. Una prueba nueva lo comprueba en todas las tomas de todos los lugares, con 2° de margen.
+- **La driza en la roldana.** El firme de la copia del nudo aguja sigue 25 d más allá del nudo (el nudo queda a 15 d del ojo). Su punta quedaba 11 d por encima del centro de la roldana, y la driza bajaba en punta a la garganta. Ahora el firme se recorta un poco más allá del chicote (`AGUJA_ENTRA`). El destorcedor cuelga 34 cm bajo la roldana, y el nudo, 22 cm. Lo de lado del firme tenía el signo al revés (`AGUJA_SALE`) y lo dejaba 6 d afuera de la garganta; lo medí otra vez en el apretado. El nudo de mentira de la prueba tiene ahora la forma del apretado, y una prueba comprueba que nada de la driza pasa por arriba del centro de la roldana, salvo la vuelta por su garganta.
+
+**Lo que falta.**
+- **Que Gabriel vea la página** (`build/lugares/prueba.pdf`).
+- **El motor (T21e):** la driza que corre por la roldana hasta que el ocho se traba, el destorcedor que gira con la bandera, los palos que el viento mueve sin correrse, y la vuelta de cornamusa que aguanta y después se suelta.

@@ -163,6 +163,47 @@ _LONA_REAL = L.lona_sobre_la_pila
 _LONAS = {}
 
 
+def _amarre_redondo():
+    """Los dos palos de la ficha del amarre redondo, a lo largo de x: vueltas alrededor de los dos, en x de -9 a 9."""
+    from nudos.anfitrion import Palos
+    from nudos.spec import cargar
+    pa = Palos(cargar("amarre-redondo").anfitrion)
+    s = np.linspace(0.0, 1.0, 400)
+    a = 2 * math.pi * 8 * s
+    X = np.column_stack([-9 + 18 * s, (pa.ys[1] + pa.rb + 0.6) * np.cos(a), pa.zc + (pa.rb + 0.6) * np.sin(a)])
+    return X, 0.2
+
+
+def _aguja():
+    """El destorcedor de la ficha, parado en el origen, como el apretado: la cuerda rodea el ojo y sube por los dos lados
+    hasta el nudo, a 15 d; de ahí el firme sigue hacia -x hasta 40 d, y el chicote, hasta 24."""
+    vueltas = np.column_stack([np.linspace(-17, -12, 50), 1.5 * np.cos(np.linspace(0, 6 * math.pi, 50)),
+                               1.8 + 1.5 * np.sin(np.linspace(0, 6 * math.pi, 50))])
+    firme = _linea((-40, 3.6, 2.45), (-17, 0.58, 3.05), 90)    # recortado, termina donde dice L.AGUJA_SALE
+    return np.vstack([firme, _linea(firme[-1], vueltas[0], 6)[1:], vueltas[1:], _linea(vueltas[-1], (0, 2.5, 0.5), 50)[1:],
+                      _arco((0, 0), 2.5, 90, 270, 30, 0.5)[1:], _linea((0, -2.5, 0.5), (-24.3, -1.2, 1.3), 70)[1:]]), 0.25
+
+
+def _ocho():
+    lazo = _arco((0, 0), 2.5, 180, -150, 30, 0.5)
+    return np.vstack([_linea((-16, 0, 0.5), lazo[0], 40), lazo[1:], _linea(lazo[-1], (10.9, 1.5, 0.5), 40)[1:]]), 0.25
+
+
+def _cornamusa():
+    """La cornamusa de la ficha, a lo largo de x en la mesa: el firme llega por -x y el chicote sale hacia -y."""
+    vueltas = _arco((0, 0), 4.0, 210, -200, 40, 0.6)
+    return np.vstack([_linea((-18, -3.8, 0.5), vueltas[0], 40), vueltas[1:],
+                      _linea(vueltas[-1], (-5.9, -7.8, 0.7), 20)[1:]]), 0.25
+
+
+def _llave():
+    """El poste de la ficha de la media llave y dos cotes, a lo largo de x: la cuerda lo rodea y el firme sale de lado."""
+    zc = _en_su_poste("media-llave-y-dos-cotes")
+    a = np.linspace(-math.pi / 2 - 0.8, 2.5 * math.pi, 90)
+    vuelta = np.column_stack([np.linspace(-2, 2, 90), 3.0 * np.cos(a), zc + 3.0 * np.sin(a)])
+    return np.vstack([vuelta, _linea(vuelta[-1], (-3.0, 22.0, zc + 3.0), 60)[1:]]), 0.25
+
+
 def _lona_una_vez(pila_, esquina, **kw):
     """La lona de la pila, que tarda unos segundos, una sola vez por archivo."""
     clave = (tuple(pila_["centro"]), tuple(pila_["medidas"]), tuple(esquina), tuple(sorted(kw.items())))
@@ -178,7 +219,9 @@ def _apretado(slug, cuerdas=False, **kw):
     X, h = {"ocho-doble": _ocho_doble, "refuerzo-de-cabo": _refuerzo, "constrictor": _constrictor,
             "tensor-ajustable": _tensor, "ballestrinque": _ballestrinque, "presilla-de-alondra": _presilla,
             "as-de-guia-espanol": _espanol, "silla-de-bombero": _silla, "vuelta-de-braza": _braza,
-            "fugitivo": _fugitivo, "arnes-de-hombre": _arnes}.get(
+            "fugitivo": _fugitivo, "arnes-de-hombre": _arnes, "amarre-redondo": _amarre_redondo,
+            "nudo-aguja": _aguja, "ocho": _ocho, "vuelta-de-cornamusa": _cornamusa,
+            "media-llave-y-dos-cotes": _llave}.get(
         slug, lambda: (np.column_stack([np.arange(30) * 0.2, np.zeros(30), np.zeros(30)]), 0.2))()
     return (X, h, np.zeros(len(X), int)) if cuerdas else (X, h)
 
@@ -971,6 +1014,188 @@ def test_la_lena_trae_sus_escenas_sin_tocar_las_tablas(lugares):
     palos = {tuple(np.round(a, 6)) for a, _, _ in e["donde"]["PALOS"]}
     assert len(palos) == 4
     assert all("lena" not in T for T in (E.MIRAN, E.FINOS, E.ARBUSTOS, P.TAPADO, P.PALOS))
+
+
+# --------------------------------------------------------------------------
+# El asta
+# --------------------------------------------------------------------------
+def test_el_asta_sus_dos_palos_y_sus_amarres_redondos(lugares):
+    from nudos.anfitrion import Palos
+    from nudos.spec import cargar
+    l = lugares["asta"]
+    assert all(o.tipo in L.TIPOS for o in l.objetos) and len({o.nombre for o in l.objetos}) == len(l.objetos)
+    assert {s for _, s, _ in l.nudos} == {"amarre-redondo", "vuelta-de-cornamusa", "tensor-ajustable"}
+    assert {"amarre-redondo", "nudo-aguja", "ocho", "vuelta-de-cornamusa"} <= set(l.focos)
+    assert len(l.tomas) == 9 and all(t.nombre.startswith("lugares-asta") for t in l.tomas)
+    pa = Palos(cargar("amarre-redondo").anfitrion)
+    ab, ar = (l.objeto(n).datos for n in ("asta-abajo", "asta-arriba"))
+    # Los palos de la ficha (4 cm), parados uno junto al otro con el hueco de la ficha, de 3 m, traslapados 60 cm.
+    for d, y in ((ab, pa.ys[0]), (ar, pa.ys[1])):
+        assert d["r"] == pa.radio and d["a"][:2] == pytest.approx([0.0, y]) and d["b"][:2] == pytest.approx([0.0, y])
+        assert d["b"][2] - d["a"][2] == pytest.approx(L.ASTA_LARGO)
+    assert ab["a"][2] == -L.ASTA_ENTIERRA and ab["b"][2] - ar["a"][2] == pytest.approx(L.ASTA_TRASLAPE)
+    assert ar["b"][2] == pytest.approx(5 * U.M)
+    # Cada amarre lleva los palos de la ficha a los del asta, dentro del traslape.
+    (_, _, p), = [n for n in l.nudos if n[1] == "amarre-redondo"]
+    assert len(p["matriz"]) == 2
+    for M in p["matriz"]:
+        _rigida(M)
+        M = np.asarray(M)
+        for i, d in ((0, ab), (1, ar)):
+            for x in (-10.0, 10.0):
+                q = M[:3, :3] @ [x, pa.ys[i], pa.zc] + M[:3, 3]
+                assert q[:2] == pytest.approx(d["a"][:2], abs=1e-9)
+                assert ar["a"][2] + 3.0 < q[2] < ab["b"][2] - 3.0
+
+
+def test_la_roldana_cuelga_del_cancamo_en_lo_alto(lugares):
+    l = lugares["asta"]
+    r, _, y1 = L.ejes_del_asta()
+    ar, can, rol = (l.objeto(n).datos for n in ("asta-arriba", "cancamo", "roldana"))
+    # El cáncamo entra en el palo de arriba cerca de su punta, y su ojo queda afuera, en el plano de la espiga.
+    assert np.hypot(can["raiz"][0], can["raiz"][1] - y1) < r and can["raiz"][2] == ar["b"][2] - L.CANCAMO_BAJA
+    c, n = np.asarray(can["ojo"]), np.asarray(can["normal"])
+    assert np.hypot(c[0], c[1] - y1) - can["R"] - can["r"] > r and abs(n @ can["hacia"]) < 1e-9 and abs(n[2]) < 1e-9
+    # El grillete, enlazado con el ojo: en el plano perpendicular, con su alambre apoyado en el de abajo del ojo.
+    g = rol["grillete"]
+    assert abs(np.dot(g["normal"], n)) < 1e-9 and g["centro"][:2] == pytest.approx(c[:2])
+    assert g["centro"][2] + g["R"] == pytest.approx(c[2] - can["R"] + can["r"] + g["r"])
+    # La roldana, colgada debajo, gira alrededor de la normal del ojo; su caja no toca el palo.
+    S = np.asarray(rol["centro"])
+    assert S[:2] == pytest.approx(c[:2]) and S[2] < g["centro"][2] - g["R"] and rol["eje"] == pytest.approx(list(n))
+    assert np.hypot(S[0], S[1] - y1) - (rol["radio"] + rol["sale"]) > r
+
+
+def test_la_driza_sube_por_la_roldana_y_cuelga_con_el_ocho(preparado):
+    l, datos, cuerdas, copias = preparado("asta")
+    r, y0, y1 = L.ejes_del_asta()
+    P = cuerdas["driza"].P
+    assert cuerdas["driza"].estilo == L.DRIZA_ESTILO and np.linalg.norm(np.diff(P, axis=0), axis=1).max() < 3.0
+    assert P[:, 2].min() > 0.5
+    # Ni en los palos, ni en los amarres: entre ellos, por fuera, a LASHING_LIBRE del eje del asta.
+    for nombre, y in (("asta-abajo", y0), ("asta-arriba", y1)):
+        d = l.objeto(nombre).datos
+        m = (P[:, 2] > d["a"][2]) & (P[:, 2] < d["b"][2])
+        assert np.hypot(P[m, 0], P[m, 1] - y).min() >= r + 0.5 - 0.02, nombre
+    za = l.objeto("asta-arriba").datos["a"][2]
+    m = (P[:, 2] > za + min(L.AMARRES_ASTA) - 11) & (P[:, 2] < za + max(L.AMARRES_ASTA) + 11)
+    assert m.any() and P[m, 0].max() <= -L.LASHING_LIBRE + 1e-6
+    # Lo más alto de la driza es la garganta de la roldana, por arriba de su centro y en su plano.
+    rol = l.objeto("roldana").datos
+    S, n = np.asarray(rol["centro"]), np.asarray(rol["eje"])
+    k = int(np.argmax(P[:, 2]))
+    assert P[k, 2] == pytest.approx(S[2] + rol["radio"] + L.DRIZA_R, abs=0.02) and np.abs(P[k, :2] - S[:2]).max() < 0.2
+    cerca = np.linalg.norm(P - S, axis=1) < rol["radio"] + 2.0
+    assert np.abs((P[cerca] - S) @ n).max() < 0.05
+    assert np.linalg.norm(P[cerca] - S, axis=1).min() >= rol["radio"] + L.DRIZA_R - 1e-6
+    # Nada de la driza pasa por arriba del centro de la roldana, salvo la vuelta por su garganta: el firme del nudo
+    # aguja, recortado, llega por abajo (el de la ficha seguía 25 d y subía más que la roldana).
+    arriba = P[:, 2] > S[2] + 0.01
+    assert np.linalg.norm(P[arriba] - S, axis=1).max() < rol["radio"] + L.DRIZA_R + 0.05
+    # Empieza en el ojo del destorcedor y termina en el ocho, colgando de la cornamusa.
+    des = l.objeto("destorcedor").datos
+    assert np.linalg.norm(P[0] - des["centro"]) < 25.0 and np.linalg.norm(P[-1] - L.OCHO_EN) < 15.0
+    cor = l.objeto("cornamusa").datos
+    centro = np.asarray(cor["base"]) + np.asarray(cor["R"]) @ [0.0, 0.0, cor["zc"]]
+    assert np.linalg.norm(P - centro, axis=1).min() < cor["largo"] / 2
+    assert abs(np.linalg.norm(P - S, axis=1).argmin() - k) < 30
+    # Las copias de la driza van en su cuerda; la única aparte es la de los dos amarres redondos, con sus remates.
+    assert set(copias) == {"amarres"} and copias["amarres"].M.shape == (2, 4, 4) and copias["amarres"].remates
+
+
+def test_la_bandera_de_costa_rica_cuelga_del_destorcedor(lugares):
+    l = lugares["asta"]
+    b, des = l.objeto("bandera").datos, l.objeto("destorcedor").datos
+    assert b["alto"] / b["largo"] == pytest.approx(3 / 5) and b["arriba"][2] < des["centro"][2]
+    assert np.linalg.norm(np.subtract(b["arriba"], des["gancho"])) < 1.0
+    m = L.malla_bandera(b)
+    V, F, mat = m["V"], m["F"], m["material"]
+    # De arriba abajo: azul, blanco, rojo (el doble), blanco y azul.
+    z = V[F].mean(axis=1)[:, 2]
+    orden = [int(np.bincount(mat[np.abs(z - b["arriba"][2] + (k + 0.5) * b["alto"] / 6) < 1.0]).argmax())
+             for k in range(6)]
+    assert orden == [0, 1, 2, 2, 1, 0]
+    # Vuela hacia -x sin estirarse, con la onda a lo más BANDERA_ONDA; no toca el asta ni la driza.
+    borde = V.reshape(64, 40, 3)[:, 0]
+    assert np.linalg.norm(np.diff(borde, axis=0), axis=1).sum() == pytest.approx(b["largo"], rel=0.01)
+    assert np.abs(V[:, 1] - b["arriba"][1]).max() <= L.BANDERA_ONDA[0] + 1e-9
+    assert V[:, 2].min() == pytest.approx(b["arriba"][2] - b["alto"])
+    r, _, y1 = L.ejes_del_asta()
+    assert np.hypot(V[:, 0], V[:, 1] - y1).min() > r + 5.0
+
+
+def test_los_tres_vientos_del_asta(preparado):
+    l, datos, cuerdas, _ = preparado("asta")
+    r, _, y1 = L.ejes_del_asta()
+    driza = cuerdas["driza"].P
+    todos = [cuerdas[f"viento-{k}"].P for k in (1, 2, 3)]
+    for k, ((alto, g), P) in enumerate(zip(L.VIENTOS_ASTA, todos), 1):
+        e = l.objeto(f"estaca-{k}").datos
+        u = np.array([math.cos(math.radians(g)), math.sin(math.radians(g))])
+        assert e["pie"][:2] == pytest.approx(L.VIENTO_ASTA_LEJOS * u)
+        assert cuerdas[f"viento-{k}"].estilo == L.VIENTO_ASTA_ESTILO and P[:, 2].min() > 0.5
+        assert np.linalg.norm(np.diff(P, axis=0), axis=1).max() < 5.0
+        # Empieza en el palo de arriba, a su altura, y termina en su estaca: el firme del tensor llega desde el asta.
+        assert abs(np.hypot(P[0, 0], P[0, 1] - y1) - r) < 6.0 and abs(P[0, 2] - alto) < 12.0
+        assert np.linalg.norm(P[-1, :2] - np.asarray(e["pie"][:2])) < 12.0 and P[-1, 2] < 15.0
+        assert np.hypot(P[:, 0], P[:, 1] - y1).min() >= r + 0.5 - 0.02
+        assert np.linalg.norm(P[::3, None] - driza[None, ::3], axis=2).min() > 1.0
+        for Q in todos[k:]:
+            assert np.linalg.norm(P[::3, None] - Q[None, ::3], axis=2).min() > 1.0
+
+
+def test_el_asta_trae_sus_escenas_sin_tocar_las_tablas(lugares):
+    import json
+    from nudos import escenas as E, pasto as P
+    l = lugares["asta"]
+    e = L.escenas_de(l)
+    json.dumps(e)
+    assert set(e["formas"]) == {"MIRAN", "FINOS", "ARBUSTOS"} and e["donde"] == {"TAPADO": []}
+    assert len(e["formas"]["MIRAN"]) == len(l.tomas)
+    (x0, x1), (y0, y1), _ = e["formas"]["FINOS"]
+    for t in ("lugares-asta-ocho", "lugares-asta-tensor"):
+        m = U.camara_de(l, next(x for x in l.tomas if x.nombre == t))["mira"]
+        assert x0 < m[0] < x1 and y0 < m[1] < y1, t
+    assert all("asta" not in T for T in (E.MIRAN, E.FINOS, E.ARBUSTOS, P.TAPADO, P.PALOS))
+
+
+def _lo_mas_alto_de_la_pared(clave, c) -> float:
+    """Lo más alto de la pared del tazón que entra en el cuadro de la cámara `c`, en grados sobre el horizonte, visto
+    desde donde se tomó la foto (`CAPTURA`, como lo proyecta render/blender/utileria.py); -90 si no se ve. El fov es el
+    vertical. La curva de abajo de la pared no cuenta: queda bajo la franja."""
+    import re
+    from nudos import escenas as E
+    captura = float(re.search(r"^CAPTURA = ([\d.]+)", U.RENDER_UTILERIA.read_text(encoding="utf-8"), re.M).group(1))
+    p, m = (np.asarray(c[k], float) for k in ("pos", "mira"))
+    f = (m - p) / np.linalg.norm(m - p)
+    r = np.cross(f, [0.0, 0.0, 1.0])
+    r /= np.linalg.norm(r)
+    u = np.cross(r, f)
+    tv = math.tan(math.radians(c["fov"]) / 2)
+    alto = -90.0
+    for sx in np.linspace(-1, 1, 33):
+        for sy in np.linspace(-1, 1, 33):
+            d = f + sx * tv * 16 / 9 * r + sy * tv * u
+            a = d[0] ** 2 + d[1] ** 2
+            if a < 1e-9:
+                continue
+            R = E.R1
+            for _ in range(3):                         # la pared va más atrás de algún lado (escenas.ATRAS)
+                b, cc = 2 * (p[0] * d[0] + p[1] * d[1]), p[0] ** 2 + p[1] ** 2 - R ** 2
+                q = p + (-b + math.sqrt(b * b - 4 * a * cc)) / (2 * a) * d
+                R = E.R1 + float(E.atras(clave, q[0], q[1]))
+            if q[2] > E.R1 - E.R0:
+                alto = max(alto, math.degrees(math.atan2(q[2] - captura, math.hypot(q[0], q[1]))))
+    return alto
+
+
+def test_ninguna_toma_ve_la_pared_del_tazon_mas_arriba_de_la_foto(lugares):
+    """La pared del tazón lleva la foto solo hasta escenas.FRANJA; más arriba muestra el pasto de abajo de la foto, como
+    un techo (se vio en el asta de lejos y en la roldana, el 6 dic)."""
+    from nudos import escenas as E
+    for clave, l in lugares.items():
+        for t in l.tomas:
+            assert _lo_mas_alto_de_la_pared(clave, U.camara_de(l, t)) < E.FRANJA[1] - 2.0, t.nombre
 
 
 def test_sobre_el_lomo_y_por_la_corteza():

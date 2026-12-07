@@ -43,7 +43,7 @@ from .utileria import Choque, Objeto, Toma, palo, taza
 
 DESTINO = BUILD / "lugares"
 RENDER_LUGARES = RAIZ / "render" / "blender" / "lugares.py"
-CLAVES = ("comedor", "cocina", "tienda", "lena")
+CLAVES = ("comedor", "cocina", "tienda", "lena", "asta")
 Z = np.array([0.0, 0.0, 1.0])
 
 # Lo que se agrega al catálogo de utileria.TIPOS (la tabla de T22c).
@@ -68,6 +68,12 @@ TIPOS = {
             "extrusión (su caja)",
     "lona-pila": "lona café de 2 × 1,5 m sobre la pila de leña, que cae con su peso, y las tres piedras que la "
                  "aprietan (el modelo rock_moss_set_01): una malla de numpy, sin choque",
+    "cancamo": "cáncamo de acero atornillado en el palo, con su espiga y su ojo de 2,4 cm: un toro",
+    "roldana": "roldana de 3,8 cm en su caja de dos cachetes, colgada del cáncamo por su grillete: un cilindro",
+    "cornamusa": "cornamusa de 13 cm (la de la ficha de la vuelta de cornamusa), atornillada al palo: un cilindro",
+    "destorcedor": "destorcedor de acero: el ojo de la ficha del nudo aguja, su cuerpo y el gancho de la bandera; un "
+                   "cilindro",
+    "bandera": "bandera de Costa Rica, la civil, de 60 × 100 cm, con la onda del viento: una malla de numpy, sin choque",
 }
 
 
@@ -1783,6 +1789,375 @@ def _guardar_lena(o: dict, carpeta: Path) -> None:
     o["malla"] = str(ruta)
 
 
+# --------------------------------------------------------------------------
+# El asta (T19): el amarre redondo, el nudo aguja, el ocho y la vuelta de cornamusa
+# --------------------------------------------------------------------------
+ASTA_LARGO = 375.0            # cada palo del asta, de 3 m
+ASTA_TRASLAPE = 75.0          # los dos se traslapan 60 cm: el asta mide 5,4 m
+ASTA_ENTIERRA = 50.0          # el de abajo entra 40 cm en la tierra: lo alto queda a 5 m
+AMARRES_ASTA = (16.0, 59.0)   # el centro de cada amarre redondo, desde lo más bajo del traslape
+CANCAMO = (0.4, 5.0, 1.5, 0.35)   # el cáncamo de acero: el radio de la espiga, lo que sale del palo, el radio del ojo
+                                  # (al centro de su alambre) y el de su alambre
+CANCAMO_BAJA = 14.0           # de la punta del palo de arriba al cáncamo
+ROLDANA = (2.4, 1.3, 0.35, 1.2)   # la roldana: su radio (al fondo de la garganta), el ancho de la caja por dentro, el
+                                  # grosor de cada cachete y lo que la caja sale alrededor de la roldana
+GRILLETE = (1.1, 0.3)         # el anillo de la caja, que cuelga del ojo del cáncamo: su radio y el de su alambre
+DRIZA_R = 0.5                 # la driza, de 8 mm: la cuerda de las fichas
+CORNAMUSA_ALTO = 150.0        # la cornamusa, a 1,2 m, en el palo de abajo, del lado de la driza
+OCHO_EN = (-4.0, 5.0, 40.0)   # el ocho, en la punta de la driza, a 32 cm de la tierra
+AGUJA_BAJA = 42.0             # del centro de la roldana al ojo del destorcedor (34 cm); el nudo aguja queda a 22 cm
+AGUJA_ENTRA = 13.0            # del centro del nudo aguja a donde se recorta su firme, un poco más allá de su chicote
+AGUJA_SALE = (1.9, 2.8)       # medido en el apretado del nudo aguja: dónde queda la punta de su firme recortado, de
+                              # lado (y y z de la ficha), para que suba derecho a la roldana
+DESTORCEDOR_CUERPO = 7.0      # del ojo del destorcedor al gancho donde se engancha la bandera
+BANDERA = (75.0, 125.0)       # la bandera de 60 × 100 cm (3:5): su alto y su largo
+BANDERA_ONDA = (6.0, 62.0)    # la onda del viento, quieta: lo más que sale (en la punta) y su largo
+BANDERA_FRANJAS = (1, 1, 2, 1, 1)      # la de Costa Rica, la civil, sin escudo (Gabriel, 28 nov): azul, blanco, rojo,
+BANDERA_COLORES = ((0, 43, 127), (255, 255, 255), (206, 17, 38))   # blanco y azul
+LASHING_LIBRE = 5.2           # la driza pasa por fuera de los amarres redondos, a esta distancia del eje del asta
+VIENTOS_ASTA = ((395.0, 0.0), (415.0, 120.0), (435.0, 240.0))   # a qué altura sale cada viento del palo de arriba y
+                                                                # hacia dónde va (grados desde x); la bandera, hacia -x
+VIENTO_ASTA_LEJOS = 300.0     # las estacas de los vientos, a 2,4 m del asta
+LLAVE_ENTRA = 8.0             # del centro de la media llave y dos cotes a donde se recorta su firme
+DRIZA_ESTILO = "crema"        # la driza
+VIENTO_ASTA_ESTILO = "real-claro"   # los vientos del asta
+FINOS_ASTA = ((-220.0, 60.0), (-300.0, 80.0), 2.0)   # nudos/escenas.py: el suelo fino, lo de las tomas de cerca
+
+
+def ejes_del_asta() -> tuple[float, float, float]:
+    """El radio de los palos del asta (los de la ficha del amarre redondo) y la y del eje del de abajo y del de arriba:
+    uno junto al otro, con el hueco de la ficha entre sus caras."""
+    from .anfitrion import HUECO
+    from .spec import cargar
+    r = float(cargar("amarre-redondo").anfitrion.radio)
+    s = r + HUECO / 2
+    return r, -s, s
+
+
+def cancamo(nombre: str, raiz, hacia) -> Objeto:
+    """El cáncamo de acero atornillado en el palo: su espiga sale de `raiz` (un poco adentro de la madera) hacia
+    `hacia` (horizontal) y termina en su ojo, un toro en el plano vertical de la espiga. Choca su ojo."""
+    re, sale, R, r = CANCAMO
+    w = U._unitario(hacia)
+    raiz = np.asarray(raiz, float)
+    c = raiz + (sale + R) * w
+    n = np.cross(w, Z)
+    return Objeto(nombre, "cancamo", {"raiz": raiz.tolist(), "hacia": w.tolist(), "ojo": c.tolist(), "normal": n.tolist(),
+                                      "R": R, "r": r, "espiga": re, "sale": sale},
+                  Choque("toro", {"centro": c.tolist(), "normal": n.tolist(), "R": R, "r": r}, metal=True))
+
+
+def roldana(nombre: str, ojo: dict) -> Objeto:
+    """La roldana en su caja, colgada del ojo del cáncamo `ojo` por su grillete (un anillo en el plano de la espiga
+    y la vertical, enlazado con el ojo). La roldana gira alrededor de la normal del ojo; la driza pasa por su garganta.
+    Choca la roldana."""
+    rr, ancho, cachete, sale = ROLDANA
+    Rg, rg = GRILLETE
+    c, n = np.asarray(ojo["ojo"], float), np.asarray(ojo["normal"], float)
+    arriba_g = c[2] - ojo["R"] + ojo["r"] + rg            # el alambre del grillete, apoyado en el del ojo
+    g = np.array([c[0], c[1], arriba_g - Rg])
+    S = np.array([c[0], c[1], g[2] - Rg - rg - (rr + sale)])
+    return Objeto(nombre, "roldana", {"centro": S.tolist(), "eje": n.tolist(), "radio": rr, "ancho": ancho,
+                                      "cachete": cachete, "sale": sale, "grillete": {"centro": g.tolist(),
+                                      "normal": ojo["hacia"], "R": Rg, "r": rg}},
+                  Choque("cilindro", {"centro": S.tolist(), "eje": n.tolist(), "radio": rr, "largo": ancho}, metal=True))
+
+
+def _marco(x, y, z) -> np.ndarray:
+    """La rotación cuyas columnas son a dónde van x, y, z de una ficha (sin espejo)."""
+    R = np.column_stack([x, y, z]).astype(float)
+    assert np.allclose(R.T @ R, np.eye(3), atol=1e-9) and np.linalg.det(R) > 0
+    return R
+
+
+def cornamusa(nombre: str, base, R) -> Objeto:
+    """La cornamusa de la ficha de la vuelta de cornamusa, atornillada al palo: la mesa de la ficha es la corteza, en
+    `base`, y R lleva su marco al lugar. Choca su barra."""
+    from .anfitrion import Cornamusa
+    from .spec import HUECO_CORNAMUSA, PIE_CORNAMUSA, cargar
+    k = Cornamusa(cargar("vuelta-de-cornamusa").anfitrion)
+    base, R = np.asarray(base, float), np.asarray(R, float)
+    c = base + R @ [0.0, 0.0, k.zc]
+    return Objeto(nombre, "cornamusa", {"base": base.tolist(), "R": R.tolist(), "radio": k.radio, "largo": k.largo,
+                                        "zc": k.zc, "pie": PIE_CORNAMUSA, "hueco": HUECO_CORNAMUSA},
+                  Choque("cilindro", {"centro": c.tolist(), "eje": (R @ [1.0, 0.0, 0.0]).tolist(), "radio": k.radio,
+                                      "largo": k.largo}, metal=True))
+
+
+def destorcedor(nombre: str, base, R) -> Objeto:
+    """El destorcedor de la bandera: su ojo es el cilindro de la ficha del nudo aguja, con su base en `base` y su eje
+    (z de la ficha) hacia R @ z; el cuerpo baja (x de la ficha) hasta el gancho de la bandera. Choca su ojo."""
+    from .anfitrion import Destorcedor
+    from .spec import cargar
+    d = Destorcedor(cargar("nudo-aguja").anfitrion)
+    base, R = np.asarray(base, float), np.asarray(R, float)
+    eje = R @ Z
+    c = base + d.alto / 2 * eje
+    baja = R @ [1.0, 0.0, 0.0]
+    gancho = c + (d.radio + DESTORCEDOR_CUERPO) * baja
+    return Objeto(nombre, "destorcedor", {"base": base.tolist(), "R": R.tolist(), "radio": d.radio, "alto": d.alto,
+                                          "centro": c.tolist(), "baja": baja.tolist(), "gancho": gancho.tolist()},
+                  Choque("cilindro", {"centro": c.tolist(), "eje": eje.tolist(), "radio": d.radio, "largo": d.alto},
+                         metal=True))
+
+
+def malla_bandera(d: dict, n: tuple = (64, 40)) -> dict:
+    """La bandera, quieta con la onda del viento: una rejilla de su largo por su alto, desde su esquina de arriba en el
+    asta (`arriba`), que vuela hacia `vuela` y ondea a lo largo de su normal (`normal`), más en la punta. Da los
+    vértices, las caras, la uv (en d) y la franja de cada cara (0 azul, 1 blanco, 2 rojo)."""
+    alto, largo = d["alto"], d["largo"]
+    A, lam = d["onda"]
+    a0, w, nn = (np.asarray(d[k], float) for k in ("arriba", "vuela", "normal"))
+    nu, nv = n
+    u = np.linspace(0.0, 1.0, nu)
+    v = np.linspace(0.0, 1.0, nv)
+    s = u * largo
+    sale = A * u ** 1.5 * np.sin(2 * math.pi * s / lam)
+    # Lo que ondea se come un poco del largo: la bandera no se estira.
+    x = s * largo / float(np.sum(np.hypot(np.diff(s), np.diff(sale))))
+    V = (a0[None, None] + x[:, None, None] * w + sale[:, None, None] * nn - (v * alto)[None, :, None] * Z)
+    V = V.reshape(-1, 3)
+    i, j = np.meshgrid(np.arange(nu - 1), np.arange(nv - 1), indexing="ij")
+    q = (i * nv + j).ravel()
+    F = np.column_stack([q, q + nv, q + nv + 1, q + 1])
+    uv = np.column_stack([np.repeat(s, nv), np.tile((1.0 - v) * alto, nu)])     # en d, como la tela de la tienda
+    limites = np.cumsum(BANDERA_FRANJAS) / sum(BANDERA_FRANJAS)
+    medio = ((j.ravel() + 0.5) / (nv - 1))
+    franja = np.searchsorted(limites, medio, side="right")
+    color = np.array([0, 1, 2, 1, 0])[np.minimum(franja, 4)]
+    return {"V": V, "F": F, "uv": uv, "material": color}
+
+
+def asta() -> Lugar:
+    """El asta de la bandera: dos palos de 4 cm y 3 m, uno junto al otro, traslapados 60 cm y unidos con dos copias
+    del amarre redondo; arriba, el cáncamo con la roldana en su caja. La driza sube de la cornamusa (a 1,2 m, con la
+    copia de la vuelta de cornamusa), pasa por la roldana y baja al destorcedor de la bandera, atada con la copia del
+    nudo aguja; lo que sobra cuelga de la cornamusa, con la copia del ocho en la punta. La bandera es la de Costa Rica,
+    la civil, quieta con la onda del viento. Tres vientos sujetan el asta: cada uno sale de la copia de la media llave y
+    dos cotes en el palo de arriba (su ficha es en un poste de 4 cm, como el asta) y llega a la copia del tensor
+    ajustable de su estaca."""
+    r, y0, y1 = ejes_del_asta()
+    z0 = -ASTA_ENTIERRA
+    za = z0 + ASTA_LARGO - ASTA_TRASLAPE
+    objetos = [palo("asta-abajo", (0.0, y0, z0), (0.0, y0, z0 + ASTA_LARGO), r),
+               palo("asta-arriba", (0.0, y1, za), (0.0, y1, za + ASTA_LARGO), r)]
+    arriba = za + ASTA_LARGO
+    can = cancamo("cancamo", (-r + 0.3, y1, arriba - CANCAMO_BAJA), (-1.0, 0.0, 0.0))
+    rol = roldana("roldana", can.datos)
+    objetos += [can, rol]
+    S = np.asarray(rol.datos["centro"], float)
+    rho = ROLDANA[0] + DRIZA_R
+    # La cornamusa en la cara -x del palo de abajo: x de la ficha baja, y su firme (que en la ficha sale por -x) sube.
+    Rc = _marco(-Z, [0.0, -1.0, 0.0], [-1.0, 0.0, 0.0])
+    objetos.append(cornamusa("cornamusa", (-r, y0, CORNAMUSA_ALTO), Rc))
+    # El destorcedor bajo la pasada de afuera de la roldana: el firme del nudo aguja (por -x en la ficha) sube derecho.
+    Ra = _marco(-Z, [-1.0, 0.0, 0.0], [0.0, 1.0, 0.0])
+    sale_x, sale_y = AGUJA_SALE
+    base = np.array([S[0] - rho + sale_x, S[1] - sale_y, S[2] - AGUJA_BAJA])   # la y de la ficha va hacia -x
+    des = destorcedor("destorcedor", base, Ra)
+    objetos.append(des)
+    gancho = np.asarray(des.datos["gancho"], float)
+    alto, largo = BANDERA
+    objetos.append(Objeto("bandera", "bandera", {"arriba": (gancho - [0.5, 0.0, 0.0]).tolist(),
+                                                 "vuela": [-1.0, 0.0, 0.0], "normal": [0.0, 1.0, 0.0],
+                                                 "alto": alto, "largo": largo, "onda": list(BANDERA_ONDA),
+                                                 "colores": [list(c) for c in BANDERA_COLORES]}))
+    # Los tres vientos: de lo alto del palo de arriba a sus estacas.
+    vientos = []
+    for k, (z, g) in enumerate(VIENTOS_ASTA, 1):
+        u = np.array([math.cos(math.radians(g)), math.sin(math.radians(g)), 0.0])
+        pie = VIENTO_ASTA_LEJOS * u
+        sube = math.degrees(math.atan2(z, VIENTO_ASTA_LEJOS))
+        objetos.append(estaca(f"estaca-{k}", pie, u, min(sube, ESTACA_INCLINA), *ESTACA_VIENTO))
+        vientos.append({"nombre": f"viento-{k}", "alto": z, "estaca": f"estaca-{k}"})
+    l = Lugar("asta", "El asta", objetos, [], focos={}, hierba=[], referencia={}, tomas=[])
+    amarres = [_matriz(_marco(Z, [0.0, 1.0, 0.0], [-1.0, 0.0, 0.0]), [ejes_zc(), 0.0, za + a]).tolist()
+               for a in AMARRES_ASTA]
+    l.nudos = [("amarres", "amarre-redondo", {"matriz": amarres}),
+               ("driza", "vuelta-de-cornamusa", {"como": "driza", "roldana": "roldana", "cornamusa": "cornamusa",
+                                                 "destorcedor": "destorcedor", "ocho": list(OCHO_EN)}),
+               ("vientos", "tensor-ajustable", {"como": "vientos-del-asta", "vientos": vientos, "palo": "asta-arriba"})]
+    cor = l.objeto("cornamusa").datos
+    medio = za + sum(AMARRES_ASTA) / 2
+    l.focos = {"amarre-redondo": [0.0, 0.0, medio],
+               "nudo-aguja": des.datos["centro"],
+               "ocho": list(OCHO_EN),
+               "vuelta-de-cornamusa": (np.asarray(cor["base"]) + np.asarray(cor["R"]) @ [0.0, 0.0, cor["zc"]]).tolist()}
+    l.hierba = [(-60.0, -80.0)] + [tuple(VIENTO_ASTA_LEJOS * np.array([math.cos(math.radians(g)), math.sin(math.radians(g))]))
+                                    for _, g in VIENTOS_ASTA]
+    # De lejos, a 10 m y a 2,2 m de alto: el asta entera llena el cuadro y lo más alto que se ve de la pared del tazón
+    # queda bajo lo que trae la foto (escenas.FRANJA, 40°); más arriba, la pared muestra el pasto.
+    l.referencia = {"pos": (-805.0, -956.0, 275.0), "mira": (0.0, 0.0, 330.0)}
+    C, E = np.asarray(l.focos["vuelta-de-cornamusa"]), np.asarray(des.datos["centro"])
+    e3 = np.asarray(l.objeto("estaca-3").datos["pie"], float)
+    z3, g3 = VIENTOS_ASTA[2]
+    u3 = np.array([math.cos(math.radians(g3)), math.sin(math.radians(g3)), 0.0])
+    l.tomas = [
+        Toma("lugares-asta", "El asta, de lejos",
+             "El asta de 5 m, de dos palos de 4 cm unidos con dos amarres redondos, con sus tres vientos y sus estacas; "
+             "arriba, la roldana y la bandera de Costa Rica.", camara=dict(l.referencia), fov=36.0),
+        Toma("lugares-asta-amarres", "Los dos amarres redondos",
+             "Los dos palos traslapados 60 cm, uno junto al otro, con las dos copias del amarre redondo apretado de la "
+             "ficha; la driza pasa por fuera.",
+             camara={"pos": (-95.0, -55.0, medio - 12.0), "mira": (0.0, 0.0, medio)}, fov=34.0),
+        Toma("lugares-asta-roldana", "La roldana en lo alto",
+             "El cáncamo atornillado en la punta del palo de arriba, la roldana en su caja colgada de su ojo, y la driza "
+             "que pasa por ella: de un lado baja a la cornamusa; del otro, al nudo aguja del destorcedor, que cuelga la "
+             "bandera.",
+             camara={"pos": tuple(S + [-62.0, -54.0, 6.0]), "mira": tuple(S + [0.0, 0.0, -14.0])}, fov=34.0),
+        Toma("lugares-asta-bandera", "La bandera en el destorcedor",
+             "La copia del nudo aguja apretado de la ficha ata la driza al ojo del destorcedor, y del destorcedor cuelga "
+             "la bandera de Costa Rica, la civil, con la onda del viento.",
+             camara={"pos": tuple(E + [-70.0, -150.0, -45.0]), "mira": tuple(E + [-55.0, 0.0, -35.0])}, fov=40.0),
+        Toma("lugares-asta-aguja", "El nudo aguja, de cerca",
+             "La copia del nudo aguja en el ojo del destorcedor, con sus vueltas en el firme, que sube a la roldana.",
+             camara={"pos": tuple(E + [-12.0, -45.0, 8.0]), "mira": tuple(E + [0.0, 0.0, 10.0])}, fov=34.0),
+        Toma("lugares-asta-cornamusa", "La vuelta de cornamusa",
+             "La cornamusa a 1,2 m, con la copia de la vuelta de cornamusa apretada de la ficha: la driza llega de "
+             "arriba y lo que sobra cuelga hacia la tierra.",
+             camara={"pos": tuple(C + [-50.0, -32.0, 6.0]), "mira": tuple(C)}, fov=34.0),
+        Toma("lugares-asta-ocho", "El ocho en la punta de la driza",
+             "Lo que sobra de la driza cuelga de la cornamusa, con la copia del ocho en la punta: así no se escapa por "
+             "la roldana.",
+             camara={"pos": tuple(np.asarray(OCHO_EN) + [-45.0, -30.0, 12.0]), "mira": tuple(np.asarray(OCHO_EN) + [0.0, 0.0, 4.0])},
+             fov=34.0),
+        Toma("lugares-asta-viento", "Un viento en lo alto del asta",
+             "El viento de la estaca 3 sale del palo de arriba, a 3,5 m, con la copia de la media llave y dos cotes.",
+             camara={"pos": (70.0 * u3[1], y1 - 70.0 * u3[0], z3 - 15.0), "mira": (0.0, y1, z3 - 4.0)}, fov=34.0),
+        Toma("lugares-asta-tensor", "El tensor ajustable en su estaca",
+             "La estaca 3, inclinada contra su viento, con la copia del tensor ajustable apretado de la ficha.",
+             camara={"pos": tuple(e3 + 60.0 * np.array([u3[1], -u3[0], 0.0]) + [0.0, 0.0, 30.0]),
+                     "mira": tuple(e3 + [0.0, 0.0, 8.0])}, fov=34.0),
+    ]
+    return l
+
+
+def ejes_zc() -> float:
+    """La altura de los ejes de los palos en la ficha del amarre redondo: ahí van, en el asta, sobre su eje."""
+    from .anfitrion import Palos
+    from .spec import cargar
+    return float(Palos(cargar("amarre-redondo").anfitrion).zc)
+
+
+# --- Lo que se pone al preparar el asta
+def tangente_al_circulo(P, c, rho: float, eje, lado: int) -> np.ndarray:
+    """El punto donde la recta que sale de P toca el círculo de centro c y radio rho en el plano normal a `eje`, del
+    lado `lado` (+1 o -1, alrededor de `eje`)."""
+    P, c, n = (np.asarray(v, float) for v in (P, c, eje))
+    n = U._unitario(n)
+    d = (P - c) - ((P - c) @ n) * n
+    L = float(np.linalg.norm(d))
+    a = math.acos(min(1.0, rho / L))
+    e1 = d / L
+    e2 = np.cross(n, e1)
+    return c + rho * (math.cos(a) * e1 + lado * math.sin(a) * e2)
+
+
+def _arco_en(c, rho: float, eje, de, a, n: int = 40, lado: int = 1) -> np.ndarray:
+    """El arco de radio rho alrededor de c, en el plano normal a `eje`, de `de` a `a` (puntos del círculo), girando
+    hacia `lado` alrededor de `eje`."""
+    c, n_ = np.asarray(c, float), U._unitario(eje)
+    e1 = U._unitario(np.asarray(de, float) - c)
+    e2 = np.cross(n_, e1)
+    q = U._unitario(np.asarray(a, float) - c)
+    ang = math.atan2(q @ e2, q @ e1)
+    if lado > 0 and ang < 0:
+        ang += 2 * math.pi
+    if lado < 0 and ang > 0:
+        ang -= 2 * math.pi
+    t = np.linspace(0.0, ang, n)
+    return c + rho * (np.cos(t)[:, None] * e1 + np.sin(t)[:, None] * e2)
+
+
+def _poner_driza(nombre: str, slug: str, p: dict, l: Lugar, datos: dict, carpeta: Path, aviso) -> None:
+    """La driza entera, una sola cuerda: la copia del nudo aguja en el ojo del destorcedor (su firme sube derecho), la
+    pasada de afuera hasta la roldana, la vuelta por su garganta, la pasada de adentro (por fuera de los amarres
+    redondos) hasta la copia de la vuelta de cornamusa, y lo que sobra, que cuelga hasta la copia del ocho en la
+    punta. Cada copia es la de su ficha, quieta en el marco de su anfitrión."""
+    des, rol, cor = (l.objeto(p[k]).datos for k in ("destorcedor", "roldana", "cornamusa"))
+    # El nudo aguja: la driza empieza en su chicote. Su firme, que en la ficha sigue 25 d, se recorta un poco más allá
+    # de la punta del chicote; de ahí sube a la roldana.
+    Xa, ha = U.apretado("nudo-aguja", aviso=aviso)
+    Xa = _firme_primero(Xa)
+    Xa = Xa[entra(Xa, nucleo(Xa), AGUJA_ENTRA):][::-1]
+    Ra, ta = np.asarray(des["R"], float), np.asarray(des["base"], float)
+    A_ = Xa @ Ra.T + ta
+    # La vuelta de cornamusa: de su firme (que llega de arriba) a su chicote.
+    Xc, hc = U.apretado(slug, aviso=aviso)
+    Xc = _firme_primero(Xc)
+    Rc, tc = np.asarray(cor["R"], float), np.asarray(cor["base"], float)
+    C_ = Xc @ Rc.T + tc
+    # El ocho, con el firme arriba y el chicote abajo, la cara hacia -x.
+    Xo, ho = U.apretado("ocho", aviso=aviso)
+    Xo = _firme_primero(Xo)
+    Ro = _marco(-Z, [0.0, -1.0, 0.0], [-1.0, 0.0, 0.0])
+    O_ = (Xo - nucleo(Xo)) @ Ro.T + np.asarray(p["ocho"], float)
+    # La roldana: la driza toca su garganta a rho del centro, en el plano normal a su eje.
+    S, n = np.asarray(rol["centro"], float), np.asarray(rol["eje"], float)
+    rho = rol["radio"] + DRIZA_R
+    afuera = min((tangente_al_circulo(A_[-1], S, rho, n, k) for k in (-1, 1)), key=lambda q: q[0])
+    # La pasada de adentro: de la roldana baja casi derecho y pasa por fuera de los amarres redondos.
+    r, y0, y1 = ejes_del_asta()
+    za = -ASTA_ENTIERRA + ASTA_LARGO - ASTA_TRASLAPE
+    arriba_am, abajo_am = za + max(AMARRES_ASTA) + 12.0, za + min(AMARRES_ASTA) - 12.0
+    def en_y(z):                                          # noqa: E306
+        return float(np.interp(z, [C_[0, 2], S[2]], [C_[0, 1], S[1]]))
+    K1 = np.array([-LASHING_LIBRE, en_y(arriba_am), arriba_am])
+    K2 = np.array([-LASHING_LIBRE, en_y(abajo_am), abajo_am])
+    adentro = max((tangente_al_circulo(K1, S, rho, n, k) for k in (-1, 1)), key=lambda q: q[0])
+    vuelta = _arco_en(S, rho, n, afuera, adentro, 50, lado=1)
+    if vuelta[len(vuelta) // 2, 2] < S[2]:                 # por arriba de la roldana, no por abajo
+        vuelta = _arco_en(S, rho, n, afuera, adentro, 50, lado=-1)
+    sube = _tramo(A_[-1], _hacia(A_, -4, -1), afuera, U._unitario(afuera - A_[-1]), 0.0, 60)
+    baja = _unir(_linea(adentro, K1, 120), _linea(K1, K2, 40),
+                 _tramo(K2, U._unitario(K2 - K1), C_[0], _hacia(C_, 0, 4), 0.0, 80))
+    cuelga = _tramo(C_[-1], _hacia(C_, -4, -1), O_[0], _hacia(O_, 0, 4), 0.0, 120, mano=25.0)
+    P = _unir(A_, sube, vuelta, baja, C_, cuelga, O_)
+    datos["cuerdas"].append(_malla(nombre, P, carpeta, 1.0, DRIZA_ESTILO, min(ha, hc, ho)))
+
+
+def _poner_vientos_asta(nombre: str, slug: str, p: dict, l: Lugar, datos: dict, carpeta: Path, aviso) -> None:
+    """Los tres vientos del asta, cada uno una cuerda: empieza en la copia de la media llave y dos cotes en el palo de
+    arriba (el poste de su ficha es el palo, y la copia gira alrededor de él hasta que su firme mira a su estaca) y
+    termina en la copia del tensor ajustable de su estaca."""
+    from .anfitrion import Poste
+    from .spec import cargar
+    Xt, ht = U.apretado(slug, aviso=aviso)
+    Xt = Xt if Xt[0, 0] >= Xt[-1, 0] else Xt[::-1]       # el firme llega por +x (la ficha)
+    Xl, hl = U.apretado("media-llave-y-dos-cotes", aviso=aviso)
+    Xl = _firme_primero(Xl)
+    zc = Poste(cargar("media-llave-y-dos-cotes").anfitrion).zc
+    c = nucleo(Xl)
+    Xl = Xl[entra(Xl, c, LLAVE_ENTRA):]
+    s = U._unitario(Xl[0] - Xl[min(6, len(Xl) - 1)])
+    palo_ = l.objeto(p["palo"]).datos
+    eje = np.asarray(palo_["a"], float)
+    for v in p["vientos"]:
+        e = l.objeto(v["estaca"]).datos
+        hacia = np.asarray(e["pie"], float) - eje
+        # x de la ficha (el poste) sube o baja: el firme, que en la ficha sale hacia x, va hacia abajo.
+        xz = Z if s[0] <= 0 else -Z
+        g = math.atan2(hacia[1], hacia[0]) - float(xz[2]) * math.atan2(s[2], s[1])
+        u = np.array([math.cos(g), math.sin(g), 0.0])
+        R = _marco(xz, u, np.cross(xz, u))
+        M = _matriz(R, np.array([eje[0], eje[1], v["alto"]]) - zc * R[:, 2])
+        L_ = Xl @ R.T + M[:3, 3]
+        Y, _ = _en_la_estaca(Xt, e, L_[0])
+        w = U._unitario(L_[0] - L_[min(6, len(L_) - 1)])
+        P = _unir(L_[::-1], _tramo(L_[0], w, Y[0], _hacia(Y, 0, 3), VIENTO_COMBA), Y)
+        datos["cuerdas"].append(_malla(v["nombre"], P, carpeta, 1.0, VIENTO_ASTA_ESTILO, min(ht, hl)))
+
+
+def _guardar_asta(o: dict, carpeta: Path) -> None:
+    """La malla de la bandera, en `carpeta`, para render/blender/lugares.py."""
+    carpeta.mkdir(parents=True, exist_ok=True)
+    m = malla_bandera(o)
+    ruta = carpeta / f"{o['nombre']}.npz"
+    np.savez(ruta, vertices=m["V"].astype(np.float32), caras=m["F"].astype(np.int32), uv=m["uv"].astype(np.float32),
+             material=m["material"].astype(np.int32))
+    o["malla"] = str(ruta)
+
+
 def miran(l: Lugar) -> list:
     """Desde dónde miran las tomas de un lugar, como `escenas.MIRAN`: x, y, z, hacia dónde (grados) y la mitad del ancho
     (grados; la imagen es de 16:9)."""
@@ -1809,6 +2184,8 @@ def escenas_de(l: Lugar) -> dict:
         finos, tapado = FINOS_LENA, [[[x0, y0], [x1, y0], [x1, y1], [x0, y1]]]
         palos = [[o.datos["a"][:2], o.datos["b"][:2], float(np.max(o.datos["r"]))]
                  for o in l.objetos if o.tipo in ("tronco", "atado")]
+    elif l.clave == "asta":
+        finos, tapado, palos = FINOS_ASTA, [], None
     else:
         return {}
     e = {"formas": {"MIRAN": miran(l), "FINOS": [list(finos[0]), list(finos[1]), finos[2]], "ARBUSTOS": []},
@@ -1818,12 +2195,13 @@ def escenas_de(l: Lugar) -> dict:
     return e
 
 
-LUGARES = {"comedor": comedor, "cocina": cocina, "tienda": tienda, "lena": lena}
+LUGARES = {"comedor": comedor, "cocina": cocina, "tienda": tienda, "lena": lena, "asta": asta}
 
 PONER.update({"tensor-ajustable": _poner_vientos, "ballestrinque": _poner_perimetro,
               "presilla-de-alondra": _poner_presilla, "as-de-guia-espanol": _poner_espanol,
               "silla-de-bombero": _poner_silla, "vuelta-de-braza": _poner_braza, "fugitivo": _poner_fugitivo,
-              "arnes-de-hombre": _poner_arnes})
+              "arnes-de-hombre": _poner_arnes, "amarre-redondo": _poner_copia, "driza": _poner_driza,
+              "vientos-del-asta": _poner_vientos_asta})
 
 
 def lugar(clave: str) -> Lugar:
@@ -1841,8 +2219,10 @@ def preparar(l: Lugar, carpeta: Path, aviso=print) -> dict:
             _guardar_tienda(o, carpeta)
         elif o["tipo"] in ("pila", "lona-pila"):
             _guardar_lena(o, carpeta)
+        elif o["tipo"] == "bandera":
+            _guardar_asta(o, carpeta)
     for nombre, slug, p in l.nudos:
-        PONER[slug](nombre, slug, p, l, datos, carpeta, aviso)
+        PONER[p.get("como", slug)](nombre, slug, p, l, datos, carpeta, aviso)
     if escenas_de(l):
         datos["escenas"] = escenas_de(l)
     return datos

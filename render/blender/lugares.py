@@ -601,9 +601,131 @@ def piedra(nombre, cual, en, escala, giro):
     return ob
 
 
+# --- El asta
+def _unit(v):
+    v = np.asarray(v, float)
+    return v / np.linalg.norm(v)
+
+
+def _matriz_de(R, t):
+    M = U.Matrix.Identity(4)
+    for i in range(3):
+        for j in range(3):
+            M[i][j] = float(R[i][j])
+        M[i][3] = float(t[i])
+    return M
+
+
+def _placa(nombre, contorno, e1, e2, n, c, grosor, materiales):
+    """Una placa plana convexa: el contorno [(u, v)] en el plano (e1, e2) desde c, con su grosor a lo largo de n."""
+    C = np.asarray(contorno, float)
+    k = len(C)
+    base = np.asarray(c, float)[None] + C[:, :1] * e1 + C[:, 1:] * e2
+    V = np.vstack([base - grosor / 2 * n, base + grosor / 2 * n])
+    F = [f for i in range(k) for f in ((i, (i + 1) % k, k + (i + 1) % k), (i, k + (i + 1) % k, k + i))]
+    F += [(0, i + 1, i) for i in range(1, k - 1)] + [(k, k + i, k + i + 1) for i in range(1, k - 1)]
+    return U.objeto(nombre, U.malla(nombre, V, F, suave_=False), materiales)
+
+
+def cancamo(o, a):
+    """El cáncamo de acero: la espiga, que entra en el palo, y su ojo."""
+    acero = U.mat("acero", lambda: material_metal("acero", (128, 128, 124), 0.42))
+    raiz, w, c, n = (np.asarray(o[k], float) for k in ("raiz", "hacia", "ojo", "normal"))
+    tubo(f"{o['nombre']}-espiga", np.linspace(raiz - 1.5 * w, c - (o["R"] - 0.5 * o["r"]) * w, 8), o["espiga"], [acero])
+    V, F = U.toro(o["R"], o["r"], 48, 12)
+    ob = U.objeto(o["nombre"], U.malla(o["nombre"], V, F), [acero])
+    ob.matrix_world = U.matriz_ojal(tuple(c), tuple(n))
+    return ob
+
+
+def roldana(o, a):
+    """La roldana en su caja: la roldana de nailon con su garganta, los dos cachetes de acero, su eje, y el grillete
+    que la cuelga del ojo del cáncamo."""
+    acero = U.mat("acero", lambda: material_metal("acero", (128, 128, 124), 0.42))
+    nailon = U.mat("nailon", lambda: material_plastico("nailon", (232, 228, 216)))
+    S, n = np.asarray(o["centro"], float), _unit(o["eje"])
+    rr, ancho, cachete, sale = o["radio"], o["ancho"], o["cachete"], o["sale"]
+    h = ancho / 2 - 0.05
+    perfil = [(0.45, -h), (rr + 0.6, -h), (rr + 0.6, -h + 0.12), (rr + 0.12, -0.32), (rr, 0.0), (rr + 0.12, 0.32),
+              (rr + 0.6, h - 0.12), (rr + 0.6, h), (0.45, h), (0.45, -h)]
+    ob = revolucion(o["nombre"], perfil, (0.0, 0.0, 0.0), [nailon], lados=64)
+    ob.matrix_world = U.matriz_ojal(tuple(S), tuple(n))
+    g = o["grillete"]
+    e1 = _unit(np.cross(n, [0.0, 0.0, 1.0]))
+    e2 = np.array([0.0, 0.0, 1.0])
+    Rc = rr + sale
+    arriba = g["centro"][2] - g["R"] + 0.45 - S[2]
+    ang = np.radians(np.linspace(-200.0, 20.0, 40))
+    contorno = [(Rc * math.cos(t_), Rc * math.sin(t_)) for t_ in ang] + [(0.9, arriba), (-0.9, arriba)]
+    for s in (-1, 1):
+        _placa(f"{o['nombre']}-cachete-{'ab'[s > 0]}", contorno, e1, e2, n, S + s * (ancho / 2 + cachete / 2) * n,
+               cachete, [acero])
+    largo = ancho + 2 * cachete + 0.3
+    tubo(f"{o['nombre']}-eje", [S - largo / 2 * n, S + largo / 2 * n], 0.42, [acero])
+    gc = np.asarray(g["centro"], float)
+    pasador = gc - g["R"] * e2
+    tubo(f"{o['nombre']}-pasador", [pasador - largo / 2 * n, pasador + largo / 2 * n], g["r"] + 0.05, [acero])
+    V, F = U.toro(g["R"], g["r"], 40, 10)
+    gr = U.objeto(f"{o['nombre']}-grillete", U.malla(f"{o['nombre']}-grillete", V, F), [acero])
+    gr.matrix_world = U.matriz_ojal(tuple(gc), tuple(g["normal"]))
+    return ob
+
+
+def cornamusa(o, a):
+    """La cornamusa de la ficha, de nailon gris: la barra de los cuernos, con las puntas redondas, y su pie, en el marco
+    de la ficha y llevada al palo."""
+    nailon = U.mat("nailon-gris", lambda: material_plastico("nailon-gris", (92, 94, 98)))
+    r, largo, zc, pie = o["radio"], o["largo"], o["zc"], o["pie"]
+    P = np.column_stack([np.linspace(-largo / 2, largo / 2, 60), np.zeros(60), np.full(60, zc)])
+    ob = tubo_de_tela(o["nombre"], P, r, [nailon], lados=24)
+    a_ = np.radians(np.linspace(-90.0, 90.0, 12))
+    medio = pie / 2 - r
+    contorno = ([(medio + r * math.cos(t_), r * math.sin(t_)) for t_ in a_]
+                + [(-medio - r * math.cos(t_), -r * math.sin(t_)) for t_ in a_])
+    base = _placa(f"{o['nombre']}-pie", contorno, np.array([1.0, 0.0, 0.0]), np.array([0.0, 1.0, 0.0]),
+                  np.array([0.0, 0.0, 1.0]), (0.0, 0.0, zc / 2), zc, [nailon])
+    M = _matriz_de(o["R"], o["base"])
+    for x in (ob, base):
+        x.matrix_world = M
+    return ob
+
+
+def destorcedor(o, a):
+    """El destorcedor de acero: su ojo, que rodea la driza (el cilindro de la ficha, como un anillo grueso), el cuerpo
+    que gira y el anillo del gancho, de donde cuelga la bandera."""
+    acero = U.mat("acero-pulido", lambda: material_metal("acero-pulido", (170, 170, 168), 0.28))
+    c, b, g = (np.asarray(o[k], float) for k in ("centro", "baja", "gancho"))
+    eje = np.asarray(o["R"], float) @ [0.0, 0.0, 1.0]
+    R = o["radio"]
+    t_ = min(0.75, o["alto"] / 2)
+    V, F = U.toro(R - t_, t_, 48, 16)
+    ob = U.objeto(o["nombre"], U.malla(o["nombre"], V, F), [acero])
+    ob.matrix_world = U.matriz_ojal(tuple(c), tuple(eje))
+    tubo(f"{o['nombre']}-cuerpo", [c + (R - 0.2) * b, c + (R + 1.2) * b], 0.35, [acero], lados=12)
+    revolucion(f"{o['nombre']}-barril", [(0.01, 0.0), (0.7, 0.05), (0.85, 0.6), (0.85, 2.4), (0.7, 3.0), (0.01, 3.05)],
+               (0.0, 0.0, 0.0), [acero], lados=32).matrix_world = U.matriz_ojal(tuple(c + (R + 1.2) * b), tuple(b))
+    tubo(f"{o['nombre']}-alambre", [c + (R + 4.2) * b, g - 1.0 * b], 0.3, [acero], lados=12)
+    V, F = U.toro(1.0, 0.28, 32, 10)
+    an = U.objeto(f"{o['nombre']}-anillo", U.malla(f"{o['nombre']}-anillo", V, F), [acero])
+    an.matrix_world = U.matriz_ojal(tuple(g), tuple(_unit(np.cross(b, eje))))
+    return ob
+
+
+def bandera(o, a):
+    """La bandera de Costa Rica de nudos/lugares.py, quieta con la onda del viento: cada franja con su color y la tela
+    de la tienda, que deja pasar la luz."""
+    z = np.load(o["malla"])
+    mats = [U.mat(f"tienda-{tuple(c)}", lambda c=tuple(c): material_tienda(f"tienda-{c}", c)) for c in o["colores"]]
+    me = U.malla(o["nombre"], z["vertices"], z["caras"], z["uv"])
+    ob = U.objeto(o["nombre"], me, mats)
+    me.polygons.foreach_set("material_index", z["material"].astype(np.int32))
+    return ob
+
+
 U.CONSTRUYE.update({"farol": farol, "modelo": modelo, "mosqueton": mosqueton, "asa": asa, "balde": balde, "saco": saco,
                     "tienda": tienda, "estaca": estaca, "anilla": anilla, "tronco": tronco, "rama": rama,
-                    "atado": atado, "pila": pila, "lona-pila": lona_pila})
+                    "atado": atado, "pila": pila, "lona-pila": lona_pila, "cancamo": cancamo, "roldana": roldana,
+                    "cornamusa": cornamusa, "destorcedor": destorcedor, "bandera": bandera})
 
 
 def escenas_del_lote():
