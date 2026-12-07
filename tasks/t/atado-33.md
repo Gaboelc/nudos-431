@@ -18,10 +18,25 @@ Las causas que se encontraron, en `nudos/animar.py`, todas en caminos que los pi
 - **La cola de más pasaba bajo el poste** (`_cola` con el anfitrión): en el paso 1 del ballestrinque, el constrictor, la presilla de alondra, la media llave y la liberación rápida, la cola iba derecho bajo el poste y la primera vuelta quedaba enredada en él. Ahora vuelve hacia quien ata. Arregla el ballestrinque.
 - Las fallas de dmin y de «dos tramos pasan» eran todas del acercamiento final (`acercar`): la consecuencia de terminar lejos de la pose, no otra causa.
 
-Atan sin fallas con la rama: tensor ajustable, ocho, simple y ballestrinque (más el amarre redondo y el trípode, que ya ataban). Los registros, en `D:/nudos/atar-33/sesion/`.
+Atan sin fallas con la rama: tensor ajustable, ocho, simple y ballestrinque (más el amarre redondo y el trípode, que ya ataban). Los registros, en `D:/nudos/atar-33/sesion/` (`r1` a `r3`, con `resumen.txt`).
+
+Con la rama (corrida `r3`, 6 dic), paso por paso:
+
+| Nudo | Pasos que fallan | Qué pasa |
+|---|---|---|
+| constrictor | 5 | el 2 ya ata; el 5 deja un cruce al revés |
+| presilla de alondra | 2, 4, 5 | el 2 empeoró con la cola nueva (ver abajo) |
+| media llave y dos cotes | 2 | el 3 y el 5 ya atan |
+| liberación rápida | 2 (y el 4 a 0,35 d) | como la presilla |
+| vuelta de cornamusa | 3, 6 | el 2 y el 4 ya atan; el 3 se estira un 3 % al tirar, alrededor del cuerno |
+| fugitivo | 2, 3, 4 | el 3 («firme») tiene el mismo par imposible que la margarita |
+| tensor | varios | sin mirar todavía |
+
+**Lo que sigue sin resolver en los pasos con poste:** en el paso 2, la mano trae de vuelta una cola de 40 d sin guía (con un anfitrión no se usa el lazo, que la guarda en una bolsa). La cuerda suelta se abre en un arco y barre sobre el firme, sobre la mesa, y termina en una coca que se estira al tirar. Con la cola bajo el poste (antes) la presilla ataba el paso 2; con la cola que vuelve hacia quien ata, no. Cambiar cómo sale o cómo llega el aire no lo arregla (probado). Lo que haría falta: que el lazo sepa del anfitrión, o guiar la cuerda suelta mientras vuelve.
 
 Lo que se vio de los que faltan:
 
+- Margarita, ocho doble y fugitivo (paso 3): en los pasos «firme», la guía mueve cada nodo en línea recta, y un seno que debería enhebrarse por una vuelta la cruza de costado (el mismo par imposible del barrido). Haría falta un modo nuevo: enhebrar un seno.
 - Margarita: el paso 4 pasa la vuelta por el seno (no es la punta la que se enhebra), y por el aire se enreda; el 6 (modo «firme») deja dos cruces al revés.
 - Errores de especificación, «no cabe»: la punta de la ficha queda pegada (vista desde arriba) a otro tramo. En la vuelta de braza, la eslinga de barril y el ballestrinque doble la punta está alta, sobre un anfitrión; en el rizo y el nudo aguja, dentro de un seno o de la aduja.
 - Errores de especificación, «agrega menos cuerda» (adujado, puño de mono, refuerzo de cabo): son plantillas con un paso que mueve cuerda que ya está (pasar el seno por encima de la punta, apretar, tirar), y `poses_plantilla` solo sabe de pasos que agregan cuerda.
