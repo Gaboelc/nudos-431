@@ -834,7 +834,7 @@ Gabriel vio los arreglos: la rama quedó bien; «Otra vuelta a la ropa». Las me
 - uno vuelve a hacer solo las mallas de la ropa y dibuja unas tomas del lote ya hecho (unos 45 s de tela y 40 s de Blender);
 - otro vuelve a dibujar un lote con sus mallas (40 s).
 
-**Corrida el 7 dic.** Mallas, 43 s (la tela: toalla 13 s, camisa 21 s, pañoleta 7 s); tierra y utilería, 27 s; Blender, 60 s. El procesador seguía con el atado de los 33. Pasan las 45 de `tests/test_lugares.py` sin Blender (90 s); dos son nuevas: la camisa cosida y las arrugas.
+**Corrida el 7 dic.** Mallas, 43 s (la tela: toalla 13 s, camisa 21 s, pañoleta 7 s); tierra y utilería, 27 s; Blender, 60 s. El procesador seguía con el atado de los 33. Pasan las 45 de `tests/test_lugares.py` sin Blender (90 s) y las 2 con Blender (6 min 18 s); dos son nuevas: la camisa cosida y las arrugas.
 
 **Lo que vi en las tomas** (de cerca, de lejos y la camisa con sus prensas):
 - **Las medias**, con caña, talón y punta, cuelgan del puño con el pie ladeado.
