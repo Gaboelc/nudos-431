@@ -653,3 +653,37 @@ Con los apretados de verdad, la driza queda a 0,03 d del plano de la roldana.
 **Lo que falta.**
 - **Que Gabriel vea la página** (`build/lugares/prueba.pdf`).
 - **El motor (T21e):** la driza que corre por la roldana hasta que el ocho se traba, el destorcedor que gira con la bandera, los palos que el viento mueve sin correrse, y la vuelta de cornamusa que aguanta y después se suelta.
+
+### Los arreglos del asta (6 dic)
+
+Gabriel vio la página: «Arregla la bandera, todo lo que dijiste y que se sostiene desde un solo punto, eso no es realista, normalmente se amarra de 2 puntos uno arriba y otro abajo y agregarle fisicas y el nudo de aguja debería pasar por el aro, no?». La gestora agregó el ocho, más grande en su toma, y la franja de pasto cortada a la izquierda en la de lejos. Cómo va abajo lo dejó a mi criterio, sin un nudo nuevo que se vea.
+
+**Abajo, un segundo destorcedor; la driza, sin fin.** Así se iza una bandera de verdad: la driza da la vuelta entera. Sube del destorcedor de arriba (con el nudo aguja) a la roldana, baja a la cornamusa y vuelve al destorcedor de abajo. Ahí la frena el ocho, detrás de su ojo. Siguen los cuatro nudos de la ficha y no hay uno nuevo. Ya no sobra driza que cuelgue: el ocho es el tope, como en las astas de verdad.
+- **La vuelta:** sale de la cornamusa por debajo y por fuera de ella. Sube 3,3 cm más afuera que la driza que baja (`VUELVE_AFUERA`), da la vuelta al alambre del ojo de abajo y entra al ocho. El ocho se recorta 5 d en cada punta (`OCHO_RECORTA`; no es `OCHO_ENTRA`, que es del ocho doble).
+- **La driza mide 8 m.** Con los apretados de verdad, queda a 3 d del eje del palo de abajo y a 5,4 d del de arriba. En los amarres va a 5,2 d o más. Donde más se acerca a sí misma es dentro de la copia del ocho (1 d).
+
+**El ojo del destorcedor** es ahora un aro de alambre de verdad (`OJO_DESTORCEDOR`: alambre de 1,2 d, aro de 2,6 d), con su plano de lado. La copia del nudo aguja pasa por adentro, a 0,1 d del centro del aro, y la gaza lo rodea. Abajo, la driza pasa por el borde del hueco. El gancho de la bandera cuelga del otro lado del cuerpo, que gira.
+
+**La bandera, de tela.** Va de los dos ganchos: arriba y abajo, 60 cm uno del otro, como en las astas de verdad. Sus esquinas quedan a 4,4 y 3,8 m.
+- **La física:** es una tela de verlet como la lona de la leña, en una rejilla de 33 × 25 (cuatro filas por cada sexto del alto, para que las franjas queden exactas). Va con gravedad, con el viento que empuja contra cada cara (lo de frente y lo de lado, con ráfagas y una onda que corre por la tela) y con las dos esquinas fijas. Son 1500 pasos y tardan unos 7 s. El resultado queda guardado mientras corre el proceso. No toca el asta: la tela no pasa del plano del asta más de 0,5 d.
+- **La tela:** poliéster de color vivo, un poco disparejo, con el tejido de la tienda a la medida del hilo de una bandera. Lleva un poco de brillo de tela del color de su franja y deja pasar algo de luz, del mismo color: a contraluz no se ve negra ni de plástico. El primer rojo salía rosado en los pliegues porque el brillo de tela era blanco; ahora sale (204, 61, 57) en el pliegue y (175, 21, 17) en la sombra.
+- **La toma de la bandera:** de frente con el sol, con teleobjetivo, con los dos destorcedores y la bandera entera.
+
+**El ocho, más grande:** su cámara va a 31 d, con un ángulo de 30°. Se ve el ocho junto al aro de abajo y la driza que pasa por él.
+
+**La franja de pasto de lejos.** La pared del tazón (`fondo`) no tenía el atributo `lejos`. Abajo de 1,3 m la pintaba como el suelo de cerca, y en la junta con la foto quedaba una franja cortada. Lo arreglé en `render/blender/lugares.py`: envuelve a `U.tierra` y le pone `lejos` a la pared. No va en `render/blender/utileria.py` porque cambiaría la huella de «En la práctica» de los pilotos. Revisé que en la de lejos ya no se ve.
+
+**Las pruebas nuevas** (`tests/test_lugares.py`), con el nudo aguja y el ocho de mentira, ahora con la forma de los apretados:
+- la driza pasa por adentro de los dos aros;
+- el ocho queda del otro lado del ojo de abajo;
+- la vuelta va por fuera de los amarres;
+- la bandera no toca la driza;
+- la bandera va de un gancho al otro, con las esquinas fijas y las franjas exactas (8, 8 y 8 filas). Estira menos de 5 %, ondea más de 5 d, y su punta cae y va hacia afuera sin tocar el asta.
+
+**Corrida el 6 dic.** Las copias ya estaban en el caché: no corrió nada pesado en el procesador. La tela y las mallas, 17 s; Blender, 37 s, con la tarjeta sola. Pasan las 41 de `tests/test_lugares.py`, con la de Blender (3 min 38 s).
+
+**Lo que vi y no toqué:** el aro del destorcedor se ve grueso en la toma del nudo aguja. Es del tamaño de uno de verdad para una driza de 8 mm.
+
+**Lo que falta.**
+- **Que Gabriel vea la página** (`build/lugares/prueba.pdf`).
+- **El motor (T21e):** lo de antes, y la bandera que ondea en el video (hoy es un cuadro quieto de la simulación).

@@ -181,12 +181,16 @@ def _aguja():
                                1.8 + 1.5 * np.sin(np.linspace(0, 6 * math.pi, 50))])
     firme = _linea((-40, 3.6, 2.45), (-17, 0.58, 3.05), 90)    # recortado, termina donde dice L.AGUJA_SALE
     return np.vstack([firme, _linea(firme[-1], vueltas[0], 6)[1:], vueltas[1:], _linea(vueltas[-1], (0, 2.5, 0.5), 50)[1:],
-                      _arco((0, 0), 2.5, 90, 270, 30, 0.5)[1:], _linea((0, -2.5, 0.5), (-24.3, -1.2, 1.3), 70)[1:]]), 0.25
+                      _arco((0, 0), 2.5, 90, -90, 30, 0.5)[1:], _linea((0, -2.5, 0.5), (-24.3, -1.2, 1.3), 70)[1:]]), 0.25
 
 
 def _ocho():
-    lazo = _arco((0, 0), 2.5, 180, -150, 30, 0.5)
-    return np.vstack([_linea((-16, 0, 0.5), lazo[0], 40), lazo[1:], _linea(lazo[-1], (10.9, 1.5, 0.5), 40)[1:]]), 0.25
+    """El ocho de la ficha, como el apretado: el nudo cerca de x = 4, el firme sale hacia +x (hasta 28 d) y el chicote
+    hacia -x (hasta -16)."""
+    t = np.linspace(0.0, 4 * math.pi, 60)
+    nudo = np.column_stack([7.0 - 5.6 * t / (4 * math.pi), 0.5 + 1.4 * np.sin(t), 1.5 + 1.4 * np.cos(t)])
+    firme = _linea((28.7, 0.6, 1.5), (7.0, 0.6, 1.55), 90)
+    return np.vstack([firme, _linea(firme[-1], nudo[0], 5)[1:], nudo[1:], _linea(nudo[-1], (-16.0, 0.0, 0.5), 70)[1:]]), 0.25
 
 
 def _cornamusa():
@@ -1092,9 +1096,26 @@ def test_la_driza_sube_por_la_roldana_y_cuelga_con_el_ocho(preparado):
     # aguja, recortado, llega por abajo (el de la ficha seguía 25 d y subía más que la roldana).
     arriba = P[:, 2] > S[2] + 0.01
     assert np.linalg.norm(P[arriba] - S, axis=1).max() < rol["radio"] + L.DRIZA_R + 0.05
-    # Empieza en el ojo del destorcedor y termina en el ocho, colgando de la cornamusa.
-    des = l.objeto("destorcedor").datos
-    assert np.linalg.norm(P[0] - des["centro"]) < 25.0 and np.linalg.norm(P[-1] - L.OCHO_EN) < 15.0
+    # Empieza en el nudo aguja del destorcedor de arriba y termina en el ocho, pasado el ojo del de abajo: la driza
+    # pasa por dentro de los dos ojos (Gabriel, 6 dic: «el nudo de aguja debería pasar por el aro»).
+    des, db = l.objeto("destorcedor").datos, l.objeto("destorcedor-abajo").datos
+    assert np.linalg.norm(P[0] - des["centro"]) < 30.0 and np.linalg.norm(P[-1] - L.ocho_en(db)) < L.OCHO_RECORTA + 3.0
+    for d in (des, db):
+        o = d["ojo"]
+        c, n = np.asarray(o["centro"]), np.asarray(o["normal"])
+        sd = (P - c) @ n
+        q = np.flatnonzero(np.sign(sd[:-1]) != np.sign(sd[1:]))
+        X = P[q] + (P[q + 1] - P[q]) * (sd[q] / (sd[q] - sd[q + 1]))[:, None]
+        assert np.linalg.norm(X - c, axis=1).min() <= o["radio"] - o["alambre"] - L.DRIZA_R + 1e-6
+    # El ocho queda del otro lado del ojo: no deja salir la driza.
+    o = db["ojo"]
+    assert (P[-1] - np.asarray(o["centro"])) @ np.asarray(o["normal"]) > o["alambre"] + 2.0
+    # Lo que vuelve de la cornamusa sube por fuera de los amarres y de la pasada de adentro.
+    m = (P[:, 2] > za + min(L.AMARRES_ASTA) - 11) & (P[:, 2] < za + max(L.AMARRES_ASTA) + 11)
+    assert np.sum(P[m, 0] < -L.LASHING_LIBRE - L.VUELVE_AFUERA + 0.5) > 10
+    # La bandera, entre los dos destorcedores, no toca la driza ni el asta.
+    V = L.malla_bandera(l.objeto("bandera").datos)["V"]
+    assert min(float(np.linalg.norm(P - v, axis=1).min()) for v in V[::3]) > 2.0
     cor = l.objeto("cornamusa").datos
     centro = np.asarray(cor["base"]) + np.asarray(cor["R"]) @ [0.0, 0.0, cor["zc"]]
     assert np.linalg.norm(P - centro, axis=1).min() < cor["largo"] / 2
@@ -1103,25 +1124,35 @@ def test_la_driza_sube_por_la_roldana_y_cuelga_con_el_ocho(preparado):
     assert set(copias) == {"amarres"} and copias["amarres"].M.shape == (2, 4, 4) and copias["amarres"].remates
 
 
-def test_la_bandera_de_costa_rica_cuelga_del_destorcedor(lugares):
+def test_la_bandera_de_costa_rica_cuelga_de_sus_dos_destorcedores(lugares):
     l = lugares["asta"]
-    b, des = l.objeto("bandera").datos, l.objeto("destorcedor").datos
-    assert b["alto"] / b["largo"] == pytest.approx(3 / 5) and b["arriba"][2] < des["centro"][2]
-    assert np.linalg.norm(np.subtract(b["arriba"], des["gancho"])) < 1.0
+    b, des, db = (l.objeto(n).datos for n in ("bandera", "destorcedor", "destorcedor-abajo"))
+    assert b["alto"] / b["largo"] == pytest.approx(3 / 5)
+    # Sus dos esquinas del lado del asta, en los ganchos de los dos destorcedores, una sobre la otra (Gabriel, 6 dic:
+    # «normalmente se amarra de 2 puntos uno arriba y otro abajo»).
+    assert b["arriba"] == pytest.approx(des["gancho"]) and b["abajo"] == pytest.approx(db["gancho"])
+    assert np.subtract(b["arriba"], b["abajo"]) == pytest.approx([0.0, 0.0, b["alto"]])
+    assert np.asarray(db["baja"]) == pytest.approx([0.0, 0.0, 1.0]) and np.asarray(des["baja"]) == pytest.approx([0.0, 0.0, -1.0])
     m = L.malla_bandera(b)
-    V, F, mat = m["V"], m["F"], m["material"]
+    V, mat = m["V"], m["material"]
+    nu, nv = L.BANDERA_REJILLA
+    G = V.reshape(nu, nv, 3)
+    assert G[0, 0] == pytest.approx(b["arriba"]) and G[0, -1] == pytest.approx(b["abajo"])
     # De arriba abajo: azul, blanco, rojo (el doble), blanco y azul.
-    z = V[F].mean(axis=1)[:, 2]
-    orden = [int(np.bincount(mat[np.abs(z - b["arriba"][2] + (k + 0.5) * b["alto"] / 6) < 1.0]).argmax())
-             for k in range(6)]
-    assert orden == [0, 1, 2, 2, 1, 0]
-    # Vuela hacia -x sin estirarse, con la onda a lo más BANDERA_ONDA; no toca el asta ni la driza.
-    borde = V.reshape(64, 40, 3)[:, 0]
-    assert np.linalg.norm(np.diff(borde, axis=0), axis=1).sum() == pytest.approx(b["largo"], rel=0.01)
-    assert np.abs(V[:, 1] - b["arriba"][1]).max() <= L.BANDERA_ONDA[0] + 1e-9
-    assert V[:, 2].min() == pytest.approx(b["arriba"][2] - b["alto"])
+    col = mat.reshape(nu - 1, nv - 1)[0]
+    corridas = [int(c) for k, c in enumerate(col) if k == 0 or c != col[k - 1]]
+    assert corridas == [0, 1, 2, 1, 0] and np.bincount(col).tolist() == [8, 8, 8]
+    # De tela: no se estira más de un 5 %, vuela hacia -x con el viento y cae con su peso, y ondea.
+    lado = (b["largo"] / (nu - 1), b["alto"] / (nv - 1))
+    assert np.linalg.norm(np.diff(G, axis=0), axis=2).max() < 1.05 * lado[0]
+    assert np.linalg.norm(np.diff(G, axis=1), axis=2).max() < 1.05 * lado[1]
+    punta = G[-1]
+    assert punta[:, 0].mean() < b["arriba"][0] - 0.6 * b["largo"]
+    assert punta[:, 2].mean() < (b["arriba"][2] + b["abajo"][2]) / 2
+    assert np.ptp(V[:, 1]) > 5.0
+    # Nunca hacia el asta (entre sus dos esquinas, la orilla se arquea a lo más 0,5 d) ni contra ella.
     r, _, y1 = L.ejes_del_asta()
-    assert np.hypot(V[:, 0], V[:, 1] - y1).min() > r + 5.0
+    assert V[:, 0].max() <= b["arriba"][0] + 0.5 + 1e-6 and np.hypot(V[:, 0], V[:, 1] - y1).min() > r + 5.0
 
 
 def test_los_tres_vientos_del_asta(preparado):
@@ -1153,7 +1184,7 @@ def test_el_asta_trae_sus_escenas_sin_tocar_las_tablas(lugares):
     assert set(e["formas"]) == {"MIRAN", "FINOS", "ARBUSTOS"} and e["donde"] == {"TAPADO": []}
     assert len(e["formas"]["MIRAN"]) == len(l.tomas)
     (x0, x1), (y0, y1), _ = e["formas"]["FINOS"]
-    for t in ("lugares-asta-ocho", "lugares-asta-tensor"):
+    for t in ("lugares-asta-cornamusa", "lugares-asta-tensor"):
         m = U.camara_de(l, next(x for x in l.tomas if x.nombre == t))["mira"]
         assert x0 < m[0] < x1 and y0 < m[1] < y1, t
     assert all("asta" not in T for T in (E.MIRAN, E.FINOS, E.ARBUSTOS, P.TAPADO, P.PALOS))

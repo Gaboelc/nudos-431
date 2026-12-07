@@ -1,7 +1,9 @@
 """Los objetos nuevos de los lugares de T19 en Blender 5.2 (nudos/lugares.py): el farol, el mosquetón, el balde, su asa,
 el saco, los modelos que visten el lugar (el termo, el bidón, la tabla de picar, la linterna), la tienda canadiense,
-las estacas y las anillas de los vientos, y la leña (la rama, los troncos, el atado, la pila y su lona). El lugar lo arma render/blender/utileria.py, que aquí se importa como módulo: se le agregan estos
-tipos a `CONSTRUYE` y se usa su `main`, que dibuja las tomas de la página de prueba (`python -m nudos prueba-lugares`):
+las estacas y las anillas de los vientos, la leña (la rama, los troncos, el atado, la pila y su lona) y el asta (el
+cáncamo, la roldana, la cornamusa, los destorcedores y la bandera). El lugar lo arma render/blender/utileria.py, que
+aquí se importa como módulo: se le agregan estos tipos a `CONSTRUYE` y se usa su `main`, que dibuja las tomas de la
+página de prueba (`python -m nudos prueba-lugares`):
 
     blender --background --factory-startup --python render/blender/lugares.py -- --lote <lote.json>
 
@@ -691,35 +693,94 @@ def cornamusa(o, a):
 
 
 def destorcedor(o, a):
-    """El destorcedor de acero: su ojo, que rodea la driza (el cilindro de la ficha, como un anillo grueso), el cuerpo
-    que gira y el anillo del gancho, de donde cuelga la bandera."""
+    """El destorcedor de acero: su ojo, un anillo cuyo alambre pasa por donde la ficha del nudo aguja tiene su cilindro
+    (así la gaza pasa por el ojo), el cuerpo que gira y el anillo del gancho, de donde cuelga la bandera."""
     acero = U.mat("acero-pulido", lambda: material_metal("acero-pulido", (170, 170, 168), 0.28))
-    c, b, g = (np.asarray(o[k], float) for k in ("centro", "baja", "gancho"))
+    oj = o["ojo"]
+    co, b, g = (np.asarray(x, float) for x in (oj["centro"], o["baja"], o["gancho"]))
     eje = np.asarray(o["R"], float) @ [0.0, 0.0, 1.0]
-    R = o["radio"]
-    t_ = min(0.75, o["alto"] / 2)
-    V, F = U.toro(R - t_, t_, 48, 16)
+    R, t_ = oj["radio"], oj["alambre"]
+    V, F = U.toro(R, t_, 48, 16)
     ob = U.objeto(o["nombre"], U.malla(o["nombre"], V, F), [acero])
-    ob.matrix_world = U.matriz_ojal(tuple(c), tuple(eje))
-    tubo(f"{o['nombre']}-cuerpo", [c + (R - 0.2) * b, c + (R + 1.2) * b], 0.35, [acero], lados=12)
+    ob.matrix_world = U.matriz_ojal(tuple(co), tuple(_unit(oj["normal"])))
+    c = co + (R + t_ - 0.2) * b
+    tubo(f"{o['nombre']}-cuerpo", [c, c + 1.4 * b], 0.35, [acero], lados=12)
     revolucion(f"{o['nombre']}-barril", [(0.01, 0.0), (0.7, 0.05), (0.85, 0.6), (0.85, 2.4), (0.7, 3.0), (0.01, 3.05)],
-               (0.0, 0.0, 0.0), [acero], lados=32).matrix_world = U.matriz_ojal(tuple(c + (R + 1.2) * b), tuple(b))
-    tubo(f"{o['nombre']}-alambre", [c + (R + 4.2) * b, g - 1.0 * b], 0.3, [acero], lados=12)
+               (0.0, 0.0, 0.0), [acero], lados=32).matrix_world = U.matriz_ojal(tuple(c + 1.4 * b), tuple(b))
+    tubo(f"{o['nombre']}-alambre", [c + 4.4 * b, g - 1.0 * b], 0.3, [acero], lados=12)
     V, F = U.toro(1.0, 0.28, 32, 10)
     an = U.objeto(f"{o['nombre']}-anillo", U.malla(f"{o['nombre']}-anillo", V, F), [acero])
     an.matrix_world = U.matriz_ojal(tuple(g), tuple(_unit(np.cross(b, eje))))
     return ob
 
 
+BANDERA_HILO = 4.0            # d: lo que mide un cuadro de la foto del tejido en la bandera, de hilo fino
+
+
+def material_bandera(nombre, rgb):
+    """La tela de la bandera, de poliéster: su color vivo, apenas disparejo; el tejido fino (la foto de la lona de la
+    tienda, a la medida del hilo de una bandera), un poco de brillo de tela, y la luz que pasa por ella a contraluz, del
+    color de la franja (Gabriel, 6 dic: no una lámina, ni oscura a contraluz, ni de plástico)."""
+    m, nn, bsdf = U.principled(nombre)
+    _, sep = U.coords(nn, "UV")
+    X, Y = sep.outputs["X"], sep.outputs["Y"]
+    mancha = U.ruido_n(nn, U.vector(nn, X, Y, 0.0), 1 / 30.0, 3.0, 0.5)
+    col = U.brillo(nn, U.lin(rgb), nn.math("ADD", 0.94, nn.math("MULTIPLY", mancha, 0.12)))
+    nn.l.new(col, bsdf.inputs["Base Color"])
+    bsdf.inputs["Roughness"].default_value = 0.62
+    bsdf.inputs["Specular IOR Level"].default_value = 0.25
+    bsdf.inputs["Sheen Weight"].default_value = 0.2
+    bsdf.inputs["Sheen Roughness"].default_value = 0.5
+    nn.l.new(col, bsdf.inputs["Sheen Tint"])
+    vt = U.vector(nn, nn.math("DIVIDE", X, BANDERA_HILO), nn.math("DIVIDE", Y, BANDERA_HILO), 0.0)
+    nor = U.imagen(nn, U.textura(U.TEJIDO.format("nor_gl"), True), vt).outputs["Color"]
+    normal = U.normales(nn, nor, 0.6)
+    nn.l.new(normal, bsdf.inputs["Normal"])
+    tr = nn.nuevo("ShaderNodeBsdfTranslucent")
+    nn.l.new(col, tr.inputs["Color"])
+    nn.l.new(normal, tr.inputs["Normal"])
+    mez = nn.nuevo("ShaderNodeMixShader")
+    mez.inputs[0].default_value = 0.4
+    salida = U.salida_de(m)
+    nn.l.new(bsdf.outputs["BSDF"], mez.inputs[1])
+    nn.l.new(tr.outputs["BSDF"], mez.inputs[2])
+    nn.l.new(mez.outputs[0], salida.inputs["Surface"])
+    for prop, val in (("thickness_mode", "SLAB"), ("use_thickness_from_shadow", False)):
+        if hasattr(m, prop):
+            setattr(m, prop, val)
+    if "Thickness" in salida.inputs:
+        salida.inputs["Thickness"].default_value = 0.0
+    return m
+
+
 def bandera(o, a):
-    """La bandera de Costa Rica de nudos/lugares.py, quieta con la onda del viento: cada franja con su color y la tela
-    de la tienda, que deja pasar la luz."""
+    """La bandera de Costa Rica de nudos/lugares.py, la tela que cuelga de sus dos destorcedores al viento: cada franja
+    con su color."""
     z = np.load(o["malla"])
-    mats = [U.mat(f"tienda-{tuple(c)}", lambda c=tuple(c): material_tienda(f"tienda-{c}", c)) for c in o["colores"]]
+    mats = [U.mat(f"bandera-{tuple(c)}", lambda c=tuple(c): material_bandera(f"bandera-{c}", c)) for c in o["colores"]]
     me = U.malla(o["nombre"], z["vertices"], z["caras"], z["uv"])
     ob = U.objeto(o["nombre"], me, mats)
     me.polygons.foreach_set("material_index", z["material"].astype(np.int32))
     return ob
+
+
+_tierra = U.tierra
+
+
+def tierra(escena, a, lugar, carpeta):
+    """La tierra de render/blender/utileria.py, con la pared del tazón toda foto. Esa pared usa el material de la tierra
+    sin su atributo `lejos`, así que su pie, hasta 1,3 m de alto, salía como tierra iluminada con el detalle del pasto:
+    se veía como una franja de matas cortada, donde se junta con la tierra (en el asta de lejos, el 6 dic). Va aquí y no
+    allá porque aquel archivo está en la huella de «En la práctica»."""
+    ob = _tierra(escena, a, lugar, carpeta)
+    import bpy
+    f = bpy.data.objects.get("fondo")
+    if f is not None and "lejos" not in f.data.attributes:
+        U.escribir(f.data, {"lejos": np.ones(len(f.data.vertices), np.float32)}, ("lejos",))
+    return ob
+
+
+U.tierra = tierra
 
 
 U.CONSTRUYE.update({"farol": farol, "modelo": modelo, "mosqueton": mosqueton, "asa": asa, "balde": balde, "saco": saco,
