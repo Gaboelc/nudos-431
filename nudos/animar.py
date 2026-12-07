@@ -249,12 +249,14 @@ def _rampa(x) -> float:
     return float(_suave(np.clip(x, 0.0, 1.0)))
 
 
-def _seguir_cruces(borradores, h, refs_A, refs_B, libre, salto: float = 1.0):
+def _seguir_cruces(borradores, h, refs_A, refs_B, libre, salto: float = 1.0, nacidos=None):
     """Los cruces de la guía vista desde arriba en cada cuadro, seguidos de un cuadro al
     siguiente (si se corren menos de `salto` a lo largo de las dos cuerdas), con su encima
     decidido para toda su vida: el de B si el cruce llega hasta el final, el de A si está desde
     el principio, el del tramo que más se mueve si no. Un cruce de A que llega a B con el encima
-    al revés es una TrazadoError. Da, por cuadro, la lista de (sa, sb, seno, primera encima)."""
+    al revés es una TrazadoError. Da, por cuadro, la lista de (sa, sb, seno, primera encima).
+    En la lista `nacidos`, si se da, deja los que nacen en medio del tramo: (cuadro, sa, sb,
+    primera encima)."""
     por_cuadro = [encontrar_cruces(b.G, h) if libre else [] for b in borradores]
     pistas = []          # [primer cuadro, último cuadro, [(cuadro, k)], (sa, sb) del último]
     activas = []
@@ -297,6 +299,8 @@ def _seguir_cruces(borradores, h, refs_A, refs_B, libre, salto: float = 1.0):
             e = bool(np.interp(c0.sa, s, mov) >= np.interp(c0.sb, s, mov))
         for f, k in ocur:
             enc[(f, k)] = e
+        if nacidos is not None and f0 > 0:
+            nacidos.append((f0, c0.sa, c0.sb, e))
         # Un cruce que aparece en medio del tramo se prepara antes: el tramo de encima sube
         # durante ANTICIPA cuadros antes de que los dos se toquen vistos desde arriba, y uno
         # que desaparece baja después. Si no, el tramo saltaría de golpe.
@@ -961,7 +965,10 @@ PUNTA_GUIA = 2.0       # d: lo que lleva la mano, desde la punta
 ENTRADA = 2.5          # d: la punta entra al camino nuevo esto antes de su primer cruce nuevo
 ENTRADA_MIN = 1.5      # d: y al menos esto después de donde el paso se separa del anterior
 MEZCLA = 2.0           # d: lo que tarda el aire en juntarse con el camino a la entrada
-VEL_AIRE = 10.0        # d/s: la mano que trae la punta por el aire (no enseña nada: rápido)
+ALCANCE = 0.995        # por el aire, la punta no se aleja del nudo más que esto del largo de la
+                       # cuerda suelta que va entre los dos (`_al_alcance`)
+ALCANCE_FRENO = 0.002  # y frena en esto del largo antes de llegar ahí
+VEL_AIRE = 10.0       # d/s: la mano que trae la punta por el aire (no enseña nada: rápido)
 VEL_TIRAR = 10.0       # d/s: la mano que tira de la cola, ya enhebrada
 SUAVIZAR = 2.5         # d: los cambios de velocidad de la mano se reparten en esto (dos veces);
                        # con 1 d, la punta llegaba a frenar 80 d/s² al pasar de 10 a 2,5 d/s
@@ -1615,6 +1622,21 @@ def _aire(p0, t0, p1, t1, alto: float) -> np.ndarray:
     return np.vstack([a, b[1:]])
 
 
+def _al_alcance(r: float, r0: float, largo: float) -> float:
+    """La distancia r de lo que lleva la mano a lo último que la guía sostiene antes de la cuerda
+    suelta, sin pasar de ALCANCE del `largo` de cuerda que hay entre los dos. Por el aire, la mano
+    corría la punta por la cola acostada y la llevaba hacia fuera y hacia arriba; con la cola en
+    línea recta pedía hasta un 15 % más de cuerda de la que hay, y la cuerda se estiraba un 2 %
+    (el atado de los 33, 6 dic). Donde se pasaría, frena en ALCANCE_FRENO del largo, con la
+    velocidad continua. Si sale casi en el límite (r0, con la cola tirante), el límite es r0 más
+    el freno. Lejos del límite, r queda igual."""
+    w = ALCANCE_FRENO * largo
+    rodilla = max(ALCANCE * largo - w, r0)
+    if r <= rodilla:
+        return r
+    return rodilla + w * (1.0 - math.exp(-(r - rodilla) / w))
+
+
 def _suelto_y_visc(k, manos):
     """Cuánto va suelto cada nodo (0 a 1) y su viscosidad, según su resorte: lo suelto (sin
     resorte) lleva su propia memoria (`seguir`) y casi no tiene roce con el aire; lo que la guía
@@ -1845,7 +1867,8 @@ def _mezcla_angular(A: PoseVideo, B: PoseVideo, ia: int, maximo: float = math.in
     cuerda se arma tramo a tramo desde ia, así que no se estira ni se encoge (mezclando los
     lugares nodo a nodo, la cola que se dobla queda más corta que la cuerda a mitad de camino, y
     el motor la arrugaba). Lo de antes de ia va nodo a nodo. Lo que se cruza sube con `alturas`
-    (el firme, sobre la cola que pasa por debajo). None si algún tramo gira más que `maximo`.
+    (el firme, sobre la cola que pasa por debajo). None si algún tramo gira más que `maximo` o si
+    hace nacer dos cruces juntos con el encima distinto (`_par_imposible`).
     Sin `asentar`, no lleva el asentado del final (lo sigue otro tramo)."""
     h, N = B.h, len(B.X)
     dA, dB = np.diff(A.X[ia:, :2], axis=0), np.diff(B.X[ia:, :2], axis=0)
@@ -1876,7 +1899,10 @@ def _mezcla_angular(A: PoseVideo, B: PoseVideo, ia: int, maximo: float = math.in
         borr.append(_Borrador(G=G, n=N, manos=manos, hasta=(N - 1) * h, mov=mov,
                               holgura=lambda a, b, env=env: (HOLGURA * env, 1.0),
                               exacto=Bx if f == nf else (S if f == 0 else None)))
-    cruces = _seguir_cruces(borr, h, refs_A, refs_B, True, salto=BARRIDO_SALTO)
+    nacidos = []
+    cruces = _seguir_cruces(borr, h, refs_A, refs_B, True, salto=BARRIDO_SALTO, nacidos=nacidos)
+    if _par_imposible(nacidos):
+        return None
     # Lo que sube cada tramo, parejo en el tiempo: el máximo de BARRIDO_SUAVE cuadros, promediado.
     # Con la cola casi paralela al firme, el cruce aparecía y desaparecía junto a la punta del
     # firme, que saltaba (un pico de 3300 d/s²).
@@ -1900,6 +1926,25 @@ def _mezcla_angular(A: PoseVideo, B: PoseVideo, ia: int, maximo: float = math.in
     return Tramo(B.n, modo, S.copy(), Bx.copy(), guia, fases)
 
 
+PAR_CERCA = 3.0        # d: dos cruces que nacen a menos de esto (sumado en las dos cuerdas)
+PAR_CUADROS = 2        # y a menos de esto en cuadros nacen juntos, de una misma pasada
+
+
+def _par_imposible(nacidos) -> bool:
+    """Si dos cruces nacen juntos en el mismo lugar con el encima distinto. Cuando un tramo pasa
+    sobre otro sin que ninguna punta cruce, los cruces nacen de a dos, y el mismo tramo va encima
+    en los dos. En el paso 3 del ocho, la cola giraba sobre la vuelta y le pedía ir debajo en uno
+    y encima en el otro: el motor no la deja atravesarse, así que terminaba con el cruce al revés
+    (el atado de los 33, 6 dic). Ese paso se enhebra: la punta es la que pasa por debajo y por
+    encima."""
+    for i, (f1, a1, b1, e1) in enumerate(nacidos):
+        for f2, a2, b2, e2 in nacidos[i + 1:]:
+            if (abs(f1 - f2) <= PAR_CUADROS and abs(a1 - a2) + abs(b1 - b2) < PAR_CERCA
+                    and e1 != e2):
+                return True
+    return False
+
+
 def _tramo_largo_barrido(A: PoseVideo, B: PoseVideo) -> Tramo | None:
     """La guía del paso A al B por un barrido (T21c): la cola gira entera, como un
     limpiaparabrisas, hasta su lugar en B (`_mezcla_angular`), y pasa por debajo (o por encima)
@@ -1907,7 +1952,8 @@ def _tramo_largo_barrido(A: PoseVideo, B: PoseVideo) -> Tramo | None:
     5 del as de guía: la cola de 23 d está acostada arriba a la izquierda y termina a la derecha.
     Traer la punta junto al nudo la amontonaba en un rollo, y con dos puntas casi paralelas junto
     al nudo la bolsa del lazo se cruzaba a sí misma (Gabriel, 27 nov). None si la cola gira más
-    que BARRIDO_MAX (no es un barrido) o si A y B no tienen el mismo depósito."""
+    que BARRIDO_MAX (no es un barrido), si A y B no tienen el mismo depósito o si al girar la cola
+    pediría atravesarse (`_par_imposible`)."""
     h, N, o = B.h, len(B.X), B.o
     if abs(A.o - o) > 1e-9:
         return None
@@ -1954,6 +2000,8 @@ def _tramo_largo_lazo(A: PoseVideo, B: PoseVideo) -> Tramo | None:
     Ap, cinta = lazo
     t1 = _mezcla_angular(A, Ap, int(round(Ap.bolsa[0] / h)), asentar=False, fase="aire", modo="lazo",
                          radio=DOBLAR_RADIO)
+    if t1 is None:
+        return None
     t2 = _tramo_largo_punta(Ap, B, cinta=cinta)
     n1 = len(t1.guia)
     fases = {"aire": (0, n1 - 1)}
@@ -2073,6 +2121,12 @@ def _tramo_largo_punta(A: PoseVideo, B: PoseVideo, solido=None, cinta=None) -> T
         corrido = np.zeros((N, 3))
         corrido[en_v] = A.X[en_v] - np.array([_en(V, h, u_ini - (s_tip - s)) for s in sig[en_v]])
         junta_A = A.X[int(round(cinta.s2 / h))] - _en(V, h, s_ent)
+    # Lo último que la guía sostiene antes de la cuerda suelta, y el primer nodo de lo que lleva
+    # la mano: entre los dos, la cuerda que hay (`_al_alcance`).
+    i_ancla = int(np.flatnonzero(prefijo)[-1])
+    j_lleva = int(np.flatnonzero(punta)[0])
+    largo_lleva = float(sig[j_lleva] - sig[i_ancla])
+    r0_lleva = float(np.linalg.norm(A.X[j_lleva] - A.X[i_ancla]))
     guia = []
     for f, (b, cr) in enumerate(zip(borr, cruces)):
         ut = float(U[f])
@@ -2123,6 +2177,15 @@ def _tramo_largo_punta(A: PoseVideo, B: PoseVideo, solido=None, cinta=None) -> T
             else:
                 p = _en(A.X, h, s_tip - (u_ini - u))
             G[j] = p
+        # Lo que lleva la mano no se aleja del nudo más de lo que da la cuerda suelta
+        # (`_al_alcance`): se corre entero hacia el nudo, medido en su primer nodo.
+        lleva = sel & punta
+        if lleva.any():
+            dv = G[j_lleva] - G[i_ancla]
+            r = float(np.linalg.norm(dv))
+            r2 = _al_alcance(r, r0_lleva, largo_lleva)
+            if r2 < r:
+                G[lleva] += dv * ((r2 - r) / r)
         k = np.zeros(N)
         k[prefijo] = RESORTE
         k[sel] = RESORTE
