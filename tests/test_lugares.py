@@ -1398,6 +1398,15 @@ def test_el_tendedero_largo_con_la_margarita_y_la_ropa(preparado):
             junto = dist < 1.0
             assert junto.sum() > 0.8 * fr.sum()
             assert ((V[fr][junto] - V[es][k[junto]]) @ nu).min() > 0.0
+            # Con forma de camisa (Gabriel, 7 dic: era casi un rectángulo): en la cuerda van solo los hombros, las
+            # mangas cuelgan de ellos y el cuello está abierto en las dos capas.
+            u_, baja_ = m["uv"][:, 0] - d["ancho"] / 2, np.abs(Y - d["alto"])
+            en_la_cuerda = V[:, 2] > medio[2] - 3.0
+            assert (np.abs(u_[en_la_cuerda]) <= L.CAMISA_CUERPO * d["ancho"] + 4.0).all()
+            manga, a_lo_largo, _ = L.en_la_manga(u_, baja_, d["ancho"])
+            puno = manga & (a_lo_largo > L.CAMISA_MANGA[0] - 2.0)
+            assert puno.any() and medio[2] - V[puno, 2].max() > 15.0
+            assert not ((np.abs(u_) < 5.0) & (baja_ < 1.0)).any()
         if d["prenda"] == "media":
             # Con forma de media: la caña baja recta, el pie cae ladeado hacia +w desde el talón, y la punta es
             # redonda; nada más grueso que la media.

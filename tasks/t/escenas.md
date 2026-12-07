@@ -864,3 +864,31 @@ De lejos no cambia: la toalla 107, la camisa 41 (en verde) y la pañoleta 127 (e
 **Lo que falta.**
 - **Que Gabriel vea la página.**
 - **Rehacer la margarita, el puño de mono y la mariposa** cuando se integre «El atado de los 33».
+
+### La camiseta y el color de la ropa (7 dic)
+
+Gabriel pidió cambios a la página de 318ef56 («Pedir cambios»). Ya quedaron bien las medias, con forma y tejido, y la felpa de la toalla. Lo que cambia:
+- la camiseta era casi un rectángulo: tiene que tener hombros, mangas y cuello, colgada como una de verdad;
+- la ropa estaba muy saturada: de lejos todavía se leía como recortes de color.
+
+**La camiseta** (`CAMISA_CUERPO`, `CAMISA_MANGA`, `CAMISA_CUELLO`, `en_la_manga`):
+- **Un patrón de camiseta:** el cuerpo de 48 cm, y cada manga baja 40° desde el hombro, de 21 cm por arriba, con su sisa y su puño. Antes las mangas iban derechas a lo largo de la cuerda y todo el doblez quedaba quieto.
+- **Cuelga solo de sus dos prensas,** en los hombros. Sobre la cuerda quedan los hombros; las mangas caen unos 45° y el cuello se abre entre las prensas.
+- **Cosida** (`CAMISA_COSTURA`): el frente y la espalda van pegados en los costados, bajo las mangas y por arriba de ellas. Quedan abiertos el cuello, el ruedo y los puños.
+- **El cuello, abierto en las dos capas:** la malla llega un poco adentro y el material lo corta redondo. Por él se ven el revés de la espalda y, arriba, lo de atrás. Las orillas inclinadas de las mangas también las corta derechas el material (la malla pasa 3 d de ellas), como en la pañoleta.
+- **Las sisas** van hasta la axila (`axila`) y **el dobladillo**, en el puño. La forma viaja en el lote (`forma`), así el material usa las mismas medidas.
+
+**El color** (`ROPA_VIVO`, `TRASLUZ_VIVO`, `ROPA_TRASLUZ`):
+- La camiseta y la toalla quedan con el 62 % de su saturación, y la pañoleta, con el 60 % (también su ribete).
+- La luz que pasa por la tela sale menos fuerte (1,3 en vez de 1,6) y con el 80 % de su color.
+- En el PNG de lejos: la toalla 71/34/17 (antes 107/29/0), la camisa 24/36/21 y la pañoleta 75/19/14 (antes 127/8/0).
+
+**Corrida con la ventana de la tarjeta** (7 dic): mallas, 29 s; tierra y utilería, 31 s; Blender, 60 s. Pasan las 47 de `tests/test_lugares.py`: las 45 sin Blender (con una nueva: los hombros en la cuerda, las mangas que cuelgan y el cuello abierto) y las 2 con Blender (4 min 58 s).
+
+**Lo que vi en las tomas:**
+- **De cerca:** la camiseta cuelga de los hombros, con las mangas caídas, el cuello con su ribete y los dobladillos. La pañoleta, la toalla y la camiseta salen en colores más suaves, y con su tela.
+- **De lejos:** la camiseta se ve por detrás con sus mangas. La toalla y la pañoleta dejan pasar la luz sin parecer neón.
+
+**Lo que falta.**
+- **Que Gabriel vea la página.**
+- **Rehacer la margarita, el puño de mono y la mariposa** cuando se integre «El atado de los 33».

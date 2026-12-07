@@ -801,14 +801,17 @@ ROPA_TELA = {"toalla": ("terry_cloth", 1.0, 2.0, 0.97, 0.4, 0.3), "camisa": ("co
 #   promedio), el brillo de tela y la luz que pasa por ella
 CUELLO_CANALES = 180.0        # los canales del ribete del cuello, por radián alrededor (uno cada 0,35 d)
 CAMISA_REVES = 0.6            # lo que se oscurece la camisa por dentro
-ROPA_TRASLUZ = 1.6            # lo que la luz que pasa por la tela sale más viva que la que refleja
+ROPA_TRASLUZ = 1.3            # lo que la luz que pasa por la tela sale más clara que la que refleja
+TRASLUZ_VIVO = 0.8            # y su color, algo más apagado (con 1,6 y todo el color, de lejos parecía neón)
+ROPA_VIVO = {"camisa": 0.62, "panoleta": 0.6, "toalla": 0.62}
+#   lo que queda del color de cada tela (1: todo; 0: gris): Gabriel, 7 dic, de lejos la ropa se leía como recortes de
+#   color
 TOALLA_FRANJAS = (4.0, 7.0, 9.0)   # d: la franja tejida cerca de cada punta de la toalla (de dónde a dónde) y la raya
 CAMISA_DOBLADILLO = 2.0       # d: el dobladillo de abajo y de las mangas de la camisa (1,6 cm), con su doble costura
 MEDIA_CANAL = 0.5             # d: cada canal del puño de la media (4 mm)
 ROPA_RELIEVE = {"media": 0.08, "camisa": 0.05}   # d: lo alto del relieve propio (los canales)
 RIBETE_ANCHO = 2.5            # d: el ribete azul de la pañoleta (2 cm)
-CUELLO = (0.1, 0.08, 0.03, 1.5)   # el cuello redondo de la camisa: la mitad de su ancho y su hondo adelante y atrás
-#                                   (de lo ancho y de lo que cuelga), y el ancho de su ribete tejido (d)
+CUELLO_RIBETE = 1.5           # d: el ribete tejido del cuello de la camisa (su forma viene de nudos/lugares.py)
 ARRUGAS = (0.12, 0.45)        # las ondas de la ropa secada al sol: su escala (por d) y su fuerza
 QUIEBRES = {"camisa": 0.2, "panoleta": 0.16, "toalla": 0.08, "media": 0.06}
 #   la fuerza de los quiebres de cada tela: arrugas finas y marcadas, casi verticales, de unos 7 d entre una y otra, solo
@@ -868,14 +871,22 @@ def _borde_panoleta(nn, X, Y, ancho, alto):
     return nn.math("MINIMUM", Y, inclinada)
 
 
-def material_ropa(nombre, prenda, rgb, ancho, alto, ribete, cana=None):
+def _apagado(rgb, vivo):
+    """El color (sRGB, de 0 a 255) en lineal, con solo `vivo` de su saturación: lo demás, el gris de su mismo brillo."""
+    c = np.asarray(U.lin(rgb), float)
+    g = float(c @ (0.2126, 0.7152, 0.0722))
+    return tuple(float(x) for x in g + vivo * (c - g))
+
+
+def material_ropa(nombre, prenda, rgb, ancho, alto, ribete, cana=None, forma=None):
     """La tela de una prenda, con la uv en d (a lo largo, desde un lado; hacia abajo, desde la cuerda; la toalla y la
     camisa van dobladas encima de la cuerda: la uv va de 0 a dos veces lo que cuelga, con el doblez en medio). Gabriel,
     7 dic: se veía plana y de juguete. Ahora:
-    - el color, desteñido a manchas;
+    - el color, desteñido a manchas y apagado (`ROPA_VIVO`);
     - sus orillas, como se cosen: la toalla, con sus orillas tejidas y su franja cerca de cada punta, sin rizo; la
-      camisa, con el dobladillo de abajo y de las mangas y su doble costura, las sisas y el cuello redondo (más hondo
-      adelante, del lado de +n), con su ribete en canales y la abertura cortada en el frente; la pañoleta, cortada
+      camisa, cortada con su forma (`forma`: el cuerpo y las mangas que bajan desde el hombro), con el dobladillo de
+      abajo y de los puños y su doble costura, las sisas y el cuello redondo (más hondo adelante, del lado de +n),
+      abierto en las dos capas, con su ribete en canales; la pañoleta, cortada
       derecha en sus orillas inclinadas, con su ribete azul cosido; la media, con el puño tejido en canales y el talón
       y la punta reforzados, más oscuros;
     - la foto de su tela (Poly Haven, a su medida): el punto de la camisa y la pañoleta, el rizo de la toalla y el
@@ -901,7 +912,7 @@ def material_ropa(nombre, prenda, rgb, ancho, alto, ribete, cana=None):
     nn.l.new(U.imagen(nn, U.textura(ROPA_FOTO.format(foto, "diff")), vt).outputs["Color"], gris.inputs[0])
     tela = nn.math("ADD", 1.0 - varia, nn.math("MULTIPLY", gris.outputs[0], varia / media_f))
     f = nn.math("MULTIPLY", nn.math("ADD", 0.85, nn.math("MULTIPLY", mancha, 0.3)), tela)
-    col = U.brillo(nn, U.lin(rgb), f)
+    col = U.brillo(nn, _apagado(rgb, ROPA_VIVO.get(prenda, 1.0)), f)
     oscuro = None                 # lo que se oscurece (0 a 1): costuras, dobladillos, refuerzos
     relieve = None                # el alto del relieve propio de la prenda (los canales)
     liso = None                   # 1 donde la tela va lisa, sin el relieve de su foto (las franjas de la toalla)
@@ -928,39 +939,53 @@ def material_ropa(nombre, prenda, rgb, ancho, alto, ribete, cana=None):
         liso = nn.math("MAXIMUM", franja, nn.math("SUBTRACT", 1.0, U.suave(nn, orilla, 1.1, 1.3)))
         oscuro = costura(orilla, 1.2, 1.0)
     elif prenda == "camisa":
-        cx = nn.math("DIVIDE", u, CUELLO[0] * ancho)
-        hondo = nn.math("ADD", CUELLO[2] * alto, nn.math("MULTIPLY", nn.math("LESS_THAN", Y, alto),
-                                                         (CUELLO[1] - CUELLO[2]) * alto))
+        # Su forma (nudos/lugares.py, `en_la_manga`): el cuerpo, las mangas que bajan desde el hombro y el cuello.
+        cuerpo = forma["cuerpo"] * ancho
+        m_largo, m_sisa, m_puno, m_ang = forma["manga"]
+        c_ancho, c_frente, c_espalda = forma["cuello"]
+        au = nn.math("ABSOLUTE", u)
+        baja = nn.math("ABSOLUTE", nn.math("SUBTRACT", Y, alto))
+        cx = nn.math("DIVIDE", u, c_ancho * ancho)
+        hondo = nn.math("ADD", c_espalda * alto, nn.math("MULTIPLY", nn.math("LESS_THAN", Y, alto),
+                                                         (c_frente - c_espalda) * alto))
         cy = nn.math("DIVIDE", nn.math("SUBTRACT", Y, alto), hondo)
         r = nn.math("SQRT", nn.math("ADD", nn.math("MULTIPLY", cx, cx), nn.math("MULTIPLY", cy, cy)))
         al_borde = nn.math("MULTIPLY", nn.math("SUBTRACT", r, 1.0), hondo)
         banda = nn.math("MULTIPLY", U.suave(nn, al_borde, -0.2, 0.0),
-                        nn.math("SUBTRACT", 1.0, U.suave(nn, al_borde, CUELLO[3], CUELLO[3] + 0.2)))
+                        nn.math("SUBTRACT", 1.0, U.suave(nn, al_borde, CUELLO_RIBETE, CUELLO_RIBETE + 0.2)))
         oscuro = nn.math("MULTIPLY", banda, 0.12)
         # El ribete, tejido en canales que van de la orilla hacia afuera (con todo liso parecía dibujado).
         canal = nn.math("ADD", 0.5, nn.math("MULTIPLY", nn.math("SINE", nn.math(
             "MULTIPLY", nn.math("ARCTAN2", cy, cx), CUELLO_CANALES)), 0.5))
         relieve = nn.math("MULTIPLY", canal, banda)
         oscuro = sumar(oscuro, nn.math("MULTIPLY", nn.math("MULTIPLY", canal, banda), 0.1))
-        oscuro = sumar(oscuro, nn.math("MULTIPLY", U.linea(nn, al_borde, CUELLO[3] + 0.2, 0.06), 0.35))
-        # La abertura del cuello, adelante, cortada: por ella se ve el revés de la espalda (oscurecida, el 7 dic, salía
-        # un óvalo de fantasma). La rejilla de la tela cae justo en el doblez (`alto`, en nudos/lugares.py).
-        adelante = nn.math("LESS_THAN", Y, alto)
-        queda = nn.math("SUBTRACT", 1.0, nn.math("MULTIPLY", adelante, nn.math("LESS_THAN", al_borde, 0.0)))
+        oscuro = sumar(oscuro, nn.math("MULTIPLY", U.linea(nn, al_borde, CUELLO_RIBETE + 0.2, 0.06), 0.35))
+        # La manga: lo que avanza desde el hombro y lo que baja de su orilla de arriba.
+        c_, s_ = math.cos(math.radians(m_ang)), math.sin(math.radians(m_ang))
+        x_ = nn.math("SUBTRACT", au, cuerpo)
+        a_ = nn.math("ADD", nn.math("MULTIPLY", x_, c_), nn.math("MULTIPLY", baja, s_))
+        b_ = nn.math("SUBTRACT", nn.math("MULTIPLY", baja, c_), nn.math("MULTIPLY", x_, s_))
+        en_manga = nn.math("MULTIPLY", nn.math("MULTIPLY", nn.math("GREATER_THAN", a_, 0.0), nn.math("LESS_THAN", a_, m_largo)),
+                           nn.math("MULTIPLY", nn.math("GREATER_THAN", b_, 0.0), nn.math("LESS_THAN", b_, nn.math(
+                               "ADD", m_sisa, nn.math("MULTIPLY", a_, (m_puno - m_sisa) / m_largo)))))
+        # Lo que queda: el cuerpo y las mangas, cortados derechos (la malla pasa un poco de sus orillas inclinadas),
+        # sin el cuello, abierto en el frente y en la espalda: por él se ve el revés de la espalda y, arriba, lo de
+        # atrás (oscurecido y sin abrir, el 7 dic, salía un óvalo de fantasma).
+        queda = nn.math("MULTIPLY", nn.math("MAXIMUM", nn.math("LESS_THAN", au, cuerpo), en_manga),
+                        nn.math("GREATER_THAN", al_borde, 0.0))
         # Las sisas: la costura de cada manga con el cuerpo, del hombro a la axila.
-        sisa = nn.math("MULTIPLY", U.linea(nn, nn.math("ABSOLUTE", u), 0.3 * ancho, 0.08),
-                       nn.math("LESS_THAN", nn.math("ABSOLUTE", nn.math("SUBTRACT", Y, alto)), 0.26 * alto))
+        sisa = nn.math("MULTIPLY", U.linea(nn, au, cuerpo, 0.08), nn.math("LESS_THAN", baja, forma["axila"]))
         oscuro = sumar(oscuro, nn.math("MULTIPLY", sisa, 0.35))
         abajo = nn.math("MINIMUM", Y, nn.math("SUBTRACT", 2 * alto, Y))
         oscuro = sumar(oscuro, costura(abajo, CAMISA_DOBLADILLO, CAMISA_DOBLADILLO - 0.25, CAMISA_DOBLADILLO - 0.55))
-        # Las mangas: lo que sale del cuerpo; su dobladillo, a lo que cuelgan desde el hombro.
-        manga = U.suave(nn, nn.math("ABSOLUTE", u), 0.3 * ancho - 0.1, 0.3 * ancho + 0.1)
-        al_puno = nn.math("SUBTRACT", 0.26 * alto, nn.math("ABSOLUTE", nn.math("SUBTRACT", Y, alto)))
+        # Las mangas: lo que sale del cuerpo; su dobladillo, en el puño.
+        manga = U.suave(nn, au, cuerpo - 0.1, cuerpo + 0.1)
+        al_puno = nn.math("SUBTRACT", m_largo, a_)
         oscuro = sumar(oscuro, nn.math("MULTIPLY", costura(al_puno, CAMISA_DOBLADILLO, CAMISA_DOBLADILLO - 0.3), manga))
     elif prenda == "panoleta":
         borde = _borde_panoleta(nn, X, Y, ancho, alto)
         col = U.mezclar(nn, nn.math("SUBTRACT", 1.0, U.suave(nn, borde, RIBETE_ANCHO - 0.15, RIBETE_ANCHO + 0.15)), col,
-                        U.brillo(nn, U.lin(ribete), nn.math("ADD", 0.86, nn.math("MULTIPLY", mancha, 0.22))))
+                        U.brillo(nn, _apagado(ribete, ROPA_VIVO[prenda]), nn.math("ADD", 0.86, nn.math("MULTIPLY", mancha, 0.22))))
         oscuro = nn.math("MULTIPLY", U.linea(nn, borde, RIBETE_ANCHO + 0.25, 0.06), 0.35)
         oscuro = sumar(oscuro, nn.math("MULTIPLY", U.linea(nn, borde, 0.25, 0.06), 0.3))
         queda = nn.math("GREATER_THAN", borde, 0.0)
@@ -1044,7 +1069,10 @@ def material_ropa(nombre, prenda, rgb, ancho, alto, ribete, cana=None):
     # La luz que pasa, sumada a la que refleja: mezclada, le quitaba luz a la cara que da al sol. La que pasa sale de
     # un color más vivo (ROPA_TRASLUZ): a contraluz, de lejos, la ropa casi negra parecía recortada.
     tr = nn.nuevo("ShaderNodeBsdfTranslucent")
-    nn.l.new(U.brillo(nn, col, ROPA_TRASLUZ * pasa), tr.inputs["Color"])
+    gris = nn.nuevo("ShaderNodeHueSaturation")
+    gris.inputs["Saturation"].default_value = TRASLUZ_VIVO
+    nn.l.new(col, gris.inputs["Color"])
+    nn.l.new(U.brillo(nn, gris.outputs["Color"], ROPA_TRASLUZ * pasa), tr.inputs["Color"])
     nn.l.new(normal, tr.inputs["Normal"])
     mez = nn.nuevo("ShaderNodeAddShader")
     nn.l.new(bsdf.outputs["BSDF"], mez.inputs[0])
@@ -1098,7 +1126,7 @@ def ropa(o, a):
     color = tuple(o["color"])
     clave = f"ropa-{o['prenda']}-{color}"
     mt = U.mat(clave, lambda: material_ropa(clave, o["prenda"], color, o["ancho"], o["alto"], tuple(o["ribete"]),
-                                            o.get("cana")))
+                                            o.get("cana"), o.get("forma")))
     V, F, uv = z["vertices"], z["caras"], z["uv"]
     pliegue = _pliegues(V, F) if o["prenda"] in PLIEGUES else None
     partes, adentro = [(o["nombre"], np.ones(len(F), bool), True)], None

@@ -2407,6 +2407,13 @@ ROPA_ARRUGAS = ({"camisa": 1.3, "panoleta": 1.0, "toalla": 0.6}, 1 / 220.0, (2.0
 #   las arrugas de la ropa lavada y exprimida, que la tela guarda al colgarla (Gabriel, 7 dic: sin ellas, recortes de
 #   color): lo alto de cada una (d; la toalla, gruesa, se arruga menos), cuántas hay por d² y su ancho (d)
 ROPA_COSIDA = ("camisa",)     # las de dos capas cosidas, que se mueven juntas: el frente no deja asomar la espalda
+CAMISA_CUERPO = 0.3           # la mitad del cuerpo de la camisa, de su ancho (con las mangas): 48 cm de cuerpo
+CAMISA_MANGA = (26.0, 21.0, 18.0, 40.0)
+#   d: cada manga, desde el hombro: su largo por arriba (21 cm), su ancho en la sisa y en el puño, y lo que baja desde
+#   el hombro (grados). Gabriel, 7 dic: con las mangas derechas a lo largo de la cuerda, era casi un rectángulo
+CAMISA_CUELLO = (0.1, 0.08, 0.03)   # el cuello redondo: la mitad de su ancho (de lo ancho) y su hondo adelante y atrás
+#                                     (de lo que cuelga)
+CAMISA_COSTURA = 0.25         # d: lo que se apartan el frente y la espalda en sus costuras (los costados y las mangas)
 ROPA_VIENTO = (0.0016, 0.4)   # el viento en la ropa: lo que la empuja de lado (d por paso²; la ladea unos 8°) y lo que
                               # crece en ráfagas
 PRENSA = (8.75, 1.25, 1.0)    # la prensa de ropa de madera: su largo (7 cm), su ancho y su grueso
@@ -2499,11 +2506,8 @@ def prenda_forma(prenda: str, ancho: float, alto: float):
         return np.ones_like(u, bool)
 
     def camisa(u, v):
-        # Colgada de los hombros: las mangas arriba. El cuello, redondo, lo corta el material de
-        # render/blender/lugares.py (`CUELLO`): en la rejilla sería una escalera.
-        manga = (v <= 0.26 * alto) & (np.abs(u) <= ancho / 2)
-        cuerpo = np.abs(u) <= 0.3 * ancho
-        return manga | cuerpo
+        # El cuerpo y las mangas, que bajan desde el hombro (`en_la_manga`). El cuello lo abre `_tela_de_prenda`.
+        return (np.abs(u) <= CAMISA_CUERPO * ancho) | en_la_manga(u, v, ancho)[0]
 
     def panoleta(u, v):
         return v <= alto * (1.0 - np.abs(u) / (ancho / 2)) + 1e-9
@@ -2513,6 +2517,26 @@ def prenda_forma(prenda: str, ancho: float, alto: float):
         pie = (v > 0.62 * alto) & (u >= -0.28 * ancho) & (u <= 0.5 * ancho)
         return pierna | pie
     return {"toalla": toalla, "camisa": camisa, "panoleta": panoleta, "media": media}[prenda]
+
+
+def en_la_manga(u, v, ancho: float, margen: float = 0.0) -> tuple:
+    """Dónde queda cada punto de la camisa (u desde su medio, v hacia abajo desde el hombro) respecto de su manga
+    (CAMISA_MANGA): si es de la manga (o está a menos de `margen` d de ella), lo que avanza a lo largo de ella desde el
+    hombro y lo que baja de su orilla de arriba."""
+    largo, sisa, puno, ang = CAMISA_MANGA
+    c, s_ = math.cos(math.radians(ang)), math.sin(math.radians(ang))
+    x = np.abs(u) - CAMISA_CUERPO * ancho
+    a_lo_largo, baja = x * c + v * s_, v * c - x * s_
+    es = ((a_lo_largo >= -margen) & (a_lo_largo <= largo + margen) & (baja >= -margen)
+          & (baja <= sisa + (puno - sisa) * a_lo_largo / largo + margen))
+    return es, a_lo_largo, baja
+
+
+def axila(ancho: float) -> float:
+    """Lo que baja la axila de la camisa desde el hombro (d): donde la orilla de abajo de la manga llega al cuerpo."""
+    largo, sisa, puno, ang = CAMISA_MANGA
+    c, s_ = math.cos(math.radians(ang)), math.sin(math.radians(ang))
+    return sisa / (c - (puno - sisa) * s_ / largo)
 
 
 def prensas_de(prenda: str, ancho: float) -> list[float]:
@@ -2594,9 +2618,22 @@ def _tela_de_prenda(prenda: str, medio: tuple, w: tuple, ancho: float, alto: flo
         # Las orillas inclinadas, de cuadros de la rejilla, serían una escalera: la malla pasa un poco de ellas y el
         # material de render/blender/lugares.py la corta derecha.
         dentro |= prenda_forma(prenda, ancho + 4 * ROPA_REJILLA, alto + 2 * ROPA_REJILLA)(U_, V_)
+    if prenda == "camisa":
+        # Las orillas inclinadas de las mangas, como las de la pañoleta: la malla pasa un poco de ellas y el material
+        # las corta derechas.
+        dentro |= en_la_manga(U_, baja, ancho, 1.5 * ROPA_REJILLA)[0]
+        # El cuello, abierto en las dos capas: la malla llega un poco adentro y el material lo corta redondo (en la
+        # rejilla sería una escalera).
+        a_, h_frente, h_espalda = CAMISA_CUELLO
+        hondo = np.where(lado > 0, h_frente, h_espalda) * alto
+        dentro &= (np.hypot(U_ / (a_ * ancho), baja / hondo) - 1.0) * hondo > -1.0
     idx = np.arange(nu * nv).reshape(nu, nv)
-    if doblada:
+    if doblada and prenda != "camisa":
         fijo = idx[:, int(np.argmin(np.abs(v - doblez)))]
+    elif doblada:
+        # Colgada de los hombros, solo de sus dos prensas (con todo el doblez quieto, las mangas no caían).
+        f0 = int(np.argmin(np.abs(v - doblez)))
+        fijo = np.unique([idx[i, f0] for x in prensas_de(prenda, ancho) for i in np.flatnonzero(np.abs(u - x) <= 1.6)])
     else:
         # Cada prensa aprieta unos 2 cm del borde de arriba.
         fijo = np.unique([idx[i, 0] for x in prensas_de(prenda, ancho) for i in np.flatnonzero(np.abs(u - x) <= 1.6)]
@@ -2612,6 +2649,18 @@ def _tela_de_prenda(prenda: str, medio: tuple, w: tuple, ancho: float, alto: flo
         j = np.arange(f)
         j = j[2 * f - j < nv]
         frente, atras = idx[:, j].ravel(), idx[:, 2 * f - j].ravel()
+        # Lo que se aparta cada par: lo justo para no cruzarse; en las costuras de la camisa (sus orillas, salvo el
+        # cuello, el ruedo y los puños), pegados.
+        aparte = np.full(len(frente), 0.6)
+        costura = np.zeros(len(frente), bool)
+        if prenda == "camisa":
+            orilla = dentro & ~(np.pad(dentro, 1)[2:, 1:-1] & np.pad(dentro, 1)[:-2, 1:-1]
+                                & np.pad(dentro, 1)[1:-1, 2:] & np.pad(dentro, 1)[1:-1, :-2])
+            es_manga, a_lo_largo, _ = en_la_manga(U_, baja, ancho)
+            abierta = (baja > alto - 1.0) | (es_manga & (a_lo_largo > CAMISA_MANGA[0] - 1.5 * ROPA_REJILLA))
+            cosida = (orilla & ~abierta & (np.abs(U_) >= CAMISA_CUERPO * ancho - 1.0)).ravel()
+            costura = cosida[frente] & cosida[atras]
+            aparte[costura] = CAMISA_COSTURA
     libre = np.ones(len(P))
     libre[fijo] = 0.0
     fp = P[fijo].copy()
@@ -2644,7 +2693,8 @@ def _tela_de_prenda(prenda: str, medio: tuple, w: tuple, ancho: float, alto: flo
             P[:, 2] -= np.maximum(0.0, q[:, 2] - (q @ w) * w[2] - afuera - 0.1)
             if doblada:
                 # Las dos mitades de la toalla no se cruzan.
-                falta = np.maximum(0.0, 0.6 - (P[frente] - P[atras]) @ n_) / 2
+                falta = (aparte - (P[frente] - P[atras]) @ n_) / 2
+                falta = np.where(costura, falta, np.maximum(0.0, falta))
                 P[frente] += (falta * libre[frente])[:, None] * n_
                 P[atras] -= (falta * libre[atras])[:, None] * n_
                 if prenda in ROPA_COSIDA:
@@ -2801,7 +2851,10 @@ def arboles() -> Lugar:
         objetos.append(Objeto(nombre, "ropa", {"prenda": prenda, "medio": medio.tolist(), "w": tangente.tolist(),
                                               "ancho": ancho, "alto": cuelga, "color": list(color),
                                               "ribete": list(RIBETE), "semilla": k,
-                                              **({"cana": MEDIA[0]} if prenda == "media" else {})}))
+                                              **({"cana": MEDIA[0]} if prenda == "media" else {}),
+                                              **({"forma": {"cuerpo": CAMISA_CUERPO, "manga": list(CAMISA_MANGA),
+                                                            "cuello": list(CAMISA_CUELLO), "axila": axila(ancho)}}
+                                                 if prenda == "camisa" else {})}))
         for j, x in enumerate(prensas_de(prenda, ancho)):
             q = linea[int(np.argmin(np.abs((linea - B1) @ wl - (s_medio + ROPA_FRUNCE * x))))]   # fruncida
             objetos.append(prensa(f"prensa-{k}-{j + 1}", q, wl))
