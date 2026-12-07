@@ -44,7 +44,7 @@ from .utileria import Choque, Objeto, Toma, palo, taza
 
 DESTINO = BUILD / "lugares"
 RENDER_LUGARES = RAIZ / "render" / "blender" / "lugares.py"
-CLAVES = ("comedor", "cocina", "tienda", "lena", "asta", "arboles")
+CLAVES = ("comedor", "cocina", "tienda", "lena", "asta", "arboles", "fogon")
 Z = np.array([0.0, 0.0, 1.0])
 
 # Lo que se agrega al catálogo de utileria.TIPOS (la tabla de T22c).
@@ -83,6 +83,14 @@ TIPOS = {
             "sin choque",
     "prensa": "prensa de ropa de madera de 7 cm, que aprieta la tela contra la cuerda, sin choque",
     "copa": "la copa de un eucalipto: ramitas con hojas en tarjetas, en las tres ramas de su árbol (desde 5 m); sin choque",
+    "cadena": "cadena de acero de eslabones de 22 × 12 mm por dentro (alambre de 3,5 mm): un barrido a lo largo de lo que "
+              "cuelga",
+    "olla-colgada": "la olla de peltre de la utilería (`pot_enamel_01`), sin la tapa, colgada de su asa de alambre, sin "
+                    "choque",
+    "tapa": "la tapa de la olla de peltre, apoyada en la tierra, sin choque",
+    "lena-fogon": "la leña del fuego, en estrella: pedazos con corteza y la punta de adentro quemada, sin choque",
+    "fuego": "el fuego: la ceniza, las brasas y las llamas (tarjetas con un ruido), con su luz; sin choque",
+    "piedra": "una piedra suelta en la tierra (el modelo rock_moss_set_01), sin choque",
 }
 
 
@@ -2440,14 +2448,15 @@ def ancla_en(o: dict, z: float, hacia) -> np.ndarray:
     return U.vuelta(o["en"], o["r"], z, tuple(np.asarray(hacia, float)[:2]), tronco=U.Tronco(o))[0]
 
 
-def gancho_en_s(G, h) -> dict:
+def gancho_en_s(G, h, sobre: float = DRIZA_R) -> dict:
     """El gancho en S que cuelga de la cuerda en G (su línea del centro, donde la toca el gancho desde arriba), en el
     plano vertical que va hacia `h`: la curva de arriba pasa por encima de la cuerda y termina por la derecha (+h); la
-    de abajo, abierta por la izquierda, es donde se cuelga algo. Da sus puntos, su radio y W, la línea del centro de su
-    alambre en lo más bajo, donde se apoya lo que cuelga."""
+    de abajo, abierta por la izquierda, es donde se cuelga algo. `sobre`: el radio de lo que cuelga el gancho (la
+    cuerda, o el alambre de un eslabón). Da sus puntos, su radio y W, la línea del centro de su alambre en lo más
+    bajo, donde se apoya lo que cuelga."""
     rc, ra = GANCHO
     G, h = np.asarray(G, float), U._unitario(np.asarray(h, float))
-    Tc = G + (DRIZA_R + ra - rc) * Z
+    Tc = G + (sobre + ra - rc) * Z
     Bc = Tc - 2 * rc * Z
     a0, a1 = (math.radians(v) for v in GANCHO_ABRE)
     th = np.linspace(a0, 1.5 * math.pi, 50)
@@ -3002,6 +3011,445 @@ def _guardar_arboles(o: dict, carpeta: Path) -> None:
     o["malla"] = str(ruta)
 
 
+# --------------------------------------------------------------------------
+# El fogón (T19): el amarre trípode
+# --------------------------------------------------------------------------
+# El trípode de tres palos sobre el fuego, con la olla colgada de una cadena; alrededor, tres troncos para sentarse, el
+# balde con agua y una pila chica de leña. El aro de piedras (`stone_fire_pit`) entra cuando Gabriel diga que sí a su
+# descarga. Todo en d, con el centro del fuego en el origen.
+TRIPODE_R, TRIPODE_LARGO = 2.5, 250.0   # los palos: 4 cm (los de la ficha) y 2 m
+TRIPODE_AMARRE = 225.0        # del pie de la pata del medio al centro del amarre, a lo largo del palo (1,8 m)
+TRIPODE_PIES = 112.5          # del centro del fuego a cada pie, en planta (90 cm): afuera del aro de piedras
+TRIPODE_ENTRA = 4.0           # lo que cada pata entra en la tierra, a lo largo del palo (3 cm)
+TRIPODE_CORRE = (4.0, -2.25, -1.75)  # lo que se corre cada pata en el amarre hacia la cara de la ficha (la de delante,
+                              # la del medio y la de atrás): así se cruzan bajo el amarre tocándose, sin entrar una en otra
+TRIPODE_MEZCLA = 0.8          # d: cómo se reparte la copia entre dos palos vecinos (`tripode_abierto`)
+TRIPODE_RELAJA = 4000         # las vueltas de la relajación de la copia en las patas abiertas (unos 15 s)
+CADENA = (2.75, 1.5, 0.22)    # el eslabón por dentro, su largo (22 mm) y su ancho (12 mm), y el radio de su alambre
+CADENA_HOLGURA = 1.2          # d: lo que el lazo de la cadena queda flojo alrededor de las patas
+LAZO_INCLINA = 45.0           # grados: los eslabones del lazo, inclinados respecto de su plano (acostados y parados, en
+                              # las vueltas cerradas alrededor de las patas se metían 1,7 mm uno en otro; así, 1,1)
+CADENA_LAZO = 1.0             # d: del cruce de las patas de afuera a la altura del lazo, hacia abajo
+OLLA_ASA = ((15.6, 12.6), 1.25, 16.4)
+#   la olla de peltre (`pot_enamel_01`, de 18 cm), medida en su malla: el centro de la barra de cada una de sus asas
+#   (afuera, a lo largo de su x, y su alto desde el fondo), el radio de la vuelta del asa de alambre alrededor de esa
+#   barra y lo que sube el arco del asa sobre la barra
+OLLA_FONDO = 69.0             # el fondo de la olla colgada, a 55 cm de la tierra
+OLLA_R_COLGADA = 11.25        # d: el radio del cuerpo de la olla, el del modelo (render/blender/utileria.py, OLLA_R)
+TAPA_EN = (100.0, 215.0, -45.0)   # la tapa de la olla, en la tierra junto al balde: hacia dónde, a cuánto y lo que la
+                                  # corre a lo largo del tronco
+FUEGO = (7, 46.0, (3.0, 4.6), 9.0)   # la leña en estrella: cuántos pedazos, hasta dónde llegan desde el centro, su
+                                     # radio y dónde empiezan (las puntas de adentro, sobre las brasas)
+BRASAS = (60, 15.0, (0.9, 2.4), 28.0)   # las brasas: cuántas, hasta dónde, su tamaño y el radio de la ceniza
+LLAMAS = (7, 44.0, 17.0)      # las llamas: cuántas tarjetas, lo alto y lo ancho de la más grande
+TRONCOS_FOGON = ((180.0, 20.0, 150.0), (100.0, 18.0, 140.0), (-105.0, 20.0, 150.0))
+#   los tres troncos para sentarse, a 2 m del centro: hacia dónde (grados desde la cara de la ficha), su radio y su largo
+FOGON_TRONCOS_A = 250.0
+BALDE_FOGON = (100.0, 205.0, 70.0)   # el balde con agua, junto al segundo tronco: hacia dónde, a cuánto y lo que lo
+                                     # corre a lo largo del tronco
+BALDE_AGUA = 24.0             # d: el agua del balde, de 32,5 d de alto
+PILA_FOGON = (-120.0, 360.0, (100.0, 50.0, 50.0))   # la pila chica, detrás del tercer tronco: hacia dónde, a cuánto y
+                                                   # sus medidas (sin lona)
+PIEDRA_PATA = ("rock_moss_set_01_rock05", 0.075, 14.0)   # la piedra que traba la pata de delante: cuál, su escala y
+                                                        # del eje de la pata a su centro, hacia afuera
+FINOS_FOGON = ((-320.0, 320.0), (-300.0, 320.0), 2.0)    # nudos/escenas.py: el suelo fino, lo de las tomas de cerca
+FOGON_TAPADO = 92.0           # d: donde va el aro de piedras no crece el pasto
+TRIPODE_ESTILO = "real"
+
+
+@functools.lru_cache(maxsize=4)
+def _palos_de_la_ficha(slug: str = "amarre-tripode"):
+    from .anfitrion import Palos
+    from .spec import cargar
+    return Palos(cargar(slug).anfitrion)
+
+
+def _girar_hacia(u) -> np.ndarray:
+    """El giro más corto que lleva z a u (unitario)."""
+    u = U._unitario(np.asarray(u, float))
+    k = np.cross(Z, u)
+    s, c = float(np.linalg.norm(k)), float(u[2])
+    if s < 1e-12:
+        return np.eye(3)
+    k /= s
+    K = np.array([[0.0, -k[2], k[1]], [k[2], 0.0, -k[0]], [-k[1], k[0], 0.0]])
+    return np.eye(3) + s * K + (1 - c) * K @ K
+
+
+def patas_del_tripode(frente: float, corre=None) -> dict:
+    """Las tres patas del trípode sobre el centro del fuego, con la cara de la ficha (la de arriba de sus palos) hacia
+    `frente` (grados desde x, en planta). Se abren como dice la ficha: las dos de afuera se cruzan bajo el amarre y la
+    del medio va hacia el otro lado. Cada una se corre en el amarre hacia la cara de la ficha lo que dice
+    TRIPODE_CORRE, para que no entren una en otra: la de delante de la ficha (0) cruza por delante de la de atrás (2).
+
+    Da `centro` (el del amarre) y, por pata: `pie` (donde entra en la tierra), `a` y `b` (sus puntas, la de abajo
+    enterrada), `u` (su eje, hacia arriba) y `M`, la matriz que lleva su palo de la ficha a la pata con el centro del
+    amarre en su lugar (las puntas de los palos de la ficha, hacia -x, van arriba)."""
+    pa = _palos_de_la_ficha()
+    F = _horizontal(frente)
+    E1 = np.cross(Z, F)
+    rho = TRIPODE_PIES
+    H = math.sqrt(TRIPODE_AMARRE ** 2 - rho ** 2)
+    O = H * Z
+    R0 = np.column_stack([-Z, E1, F])
+    pies = [rho * (0.5 * F + math.sqrt(0.75) * E1), -rho * F, rho * (0.5 * F - math.sqrt(0.75) * E1)]
+    corre = TRIPODE_CORRE if corre is None else corre
+    patas = []
+    for i, (pie, c) in enumerate(zip(pies, corre)):
+        Q = O + pa.ys[i] * E1 + c * F
+        u = U._unitario(Q - pie)
+        R = _girar_hacia(u) @ R0
+        a = pie - TRIPODE_ENTRA * u
+        patas.append({"pie": pie.tolist(), "a": a.tolist(), "b": (a + TRIPODE_LARGO * u).tolist(), "u": u.tolist(),
+                      "M": _matriz(R, Q - R @ np.array([0.0, pa.ys[i], pa.zc])).tolist(), "Q": Q.tolist()})
+    return {"centro": O.tolist(), "frente": F.tolist(), "lado": E1.tolist(), "patas": patas}
+
+
+def _empujar_de_las_patas(Y, patas, rb: float, vueltas: int = 4) -> np.ndarray:
+    """Saca de cada pata, hacia afuera de su eje, lo que quedó a menos de rb de él."""
+    Y = np.array(Y, float)
+    for _ in range(vueltas):
+        for p in patas:
+            a, u = np.asarray(p["a"], float), np.asarray(p["u"], float)
+            v = Y - a
+            s = v @ u
+            radial = v - s[:, None] * u
+            r = np.linalg.norm(radial, axis=1)
+            m = (r < rb) & (s > 0.0) & (s < TRIPODE_LARGO)
+            Y[m] += ((rb - r[m]) / np.maximum(r[m], 1e-9))[:, None] * radial[m]
+    return Y
+
+
+def tripode_abierto(X, tripode: dict, h: float, pa=None, vueltas: int | None = None) -> np.ndarray:
+    """La copia del amarre trípode apretado de la ficha, que está cerrado (los tres palos juntos), llevada a las patas
+    abiertas. Provisional, hasta que el motor abra las patas (T21e).
+
+    Primero, cada punto sigue a los palos según lo cerca que está de cada uno (lo que está junto a un palo va con él;
+    lo de un hueco, con los dos). Así las vueltas entre la pata de delante y la del medio se estiran hasta cinco veces y
+    la cuerda se mete en sí misma: en el trípode abierto, la de delante se corre 6 d hacia la cara respecto a la del
+    medio, para que las patas no entren una en otra. Después se relaja en las patas, con las piezas de la relajación
+    de las fichas (nudos/libre.py): el largo de cada tramo, los choques de la cuerda consigo misma y la curva mínima, y
+    la cuerda fuera de las patas; sus puntas son chicotes y van sueltas. Al final, lo que quedó dentro de una pata sale
+    hasta tocarla."""
+    from .libre import Reparto, _colisiones, _largos, _limitar_curva
+    pa = pa or _palos_de_la_ficha()
+    X = np.asarray(X, float)
+    d = np.stack([np.hypot(X[:, 1] - y, X[:, 2] - pa.zc) for y in pa.ys], axis=1)
+    w = np.exp(-(d - d.min(axis=1, keepdims=True)) / TRIPODE_MEZCLA)
+    w /= w.sum(axis=1, keepdims=True)
+    Xh = np.c_[X, np.ones(len(X))]
+    Y = sum(w[:, [i]] * (Xh @ np.asarray(p["M"], float).T)[:, :3] for i, p in enumerate(tripode["patas"]))
+    Y = _empujar_de_las_patas(Y, tripode["patas"], pa.rb)
+    rep = Reparto.una(len(Y))
+    salto, radio = rep.salto(h), rep.radio
+    libre = np.ones(len(Y), bool)
+    for _ in range(TRIPODE_RELAJA if vueltas is None else vueltas):
+        _limitar_curva(Y, h, libre, rmin=1.1, ganancia=0.35, grosor=rep.grosor, interior=rep.interior)
+        _colisiones(Y, salto, libre, rep, radio)
+        Y = _empujar_de_las_patas(Y, tripode["patas"], pa.rb, vueltas=1)
+        _largos(Y, h, libre, pasadas=8, seguido=rep.seguido)
+    return _empujar_de_las_patas(Y, tripode["patas"], pa.rb)
+
+
+def cruce_de_las_patas(tripode: dict) -> tuple[np.ndarray, float]:
+    """Donde se cruzan las dos patas de afuera, bajo el amarre (el medio de lo más cerca entre sus ejes), y lo que
+    hay entre sus ejes ahí."""
+    p0, p2 = tripode["patas"][0], tripode["patas"][2]
+    a0, u0, a2, u2 = (np.asarray(p[k], float) for p in (p0, p2) for k in ("a", "u"))
+    w0 = a0 - a2
+    b = u0 @ u2
+    t0 = (b * (u2 @ w0) - (u0 @ w0)) / (1 - b * b)
+    t2 = ((u2 @ w0) - b * (u0 @ w0)) / (1 - b * b)
+    c0, c2 = a0 + t0 * u0, a2 + t2 * u2
+    return (c0 + c2) / 2, float(np.linalg.norm(c0 - c2))
+
+
+def _en_la_pata(p: dict, z: float) -> np.ndarray:
+    a, u = np.asarray(p["a"], float), np.asarray(p["u"], float)
+    return a + (z - a[2]) / u[2] * u
+
+
+def _eslabon(c, t, e, n: int = 28) -> np.ndarray:
+    """La línea del centro del alambre de un eslabón con su centro en c, a lo largo de t y abierto hacia e."""
+    largo, ancho, a = CADENA
+    rc = ancho / 2 + a
+    recto = largo - ancho
+    q = np.linspace(-0.5 * math.pi, 0.5 * math.pi, n // 2)
+    arriba = [c + (recto / 2 + rc * math.cos(x)) * t + rc * math.sin(x) * e for x in q]
+    abajo = [c - (recto / 2 + rc * math.cos(x)) * t - rc * math.sin(x) * e for x in q]
+    return np.array(arriba + abajo)
+
+
+def _juntas(P, cuerda: float, n: int) -> np.ndarray:
+    """n + 1 juntas sobre la polilínea cerrada P, desde P[0], cada una a `cuerda` (en recta) de la anterior y más
+    adelante en P."""
+    P = np.vstack([P, P[:1]])
+    J, i = [P[0]], 0
+    for _ in range(n):
+        c = J[-1]
+        while i < len(P) - 1 and np.linalg.norm(P[i + 1] - c) < cuerda:
+            i += 1
+        if i >= len(P) - 1:
+            J.append(P[-1])
+            continue
+        a, b = P[i], P[i + 1]
+        # el punto de a-b a `cuerda` de c: |a + x (b - a) - c| = cuerda, la raíz más adelante
+        d, f = b - a, a - c
+        A, B, C = d @ d, 2 * f @ d, f @ f - cuerda ** 2
+        x = (-B + math.sqrt(max(B * B - 4 * A * C, 0.0))) / (2 * A)
+        J.append(a + min(max(x, 0.0), 1.0) * d)
+    return np.array(J)
+
+
+def eslabones(P, lado, cerrada: bool = False, inclina: float = 0.0) -> list[np.ndarray]:
+    """Los eslabones de una cadena que sigue la polilínea P, uno abierto hacia `lado` (lo más cerca, perpendicular a P)
+    y el siguiente, de canto. Van de junta a junta, con las juntas sobre P: cada eslabón tiene su punta de adelante en
+    su junta y su punta de atrás, 2 alambres antes de la junta anterior, abrazando la punta del eslabón de antes. Así,
+    en una curva, gira sobre el alambre del anterior y no se mete en él. Entre dos juntas hay CADENA[0] (lo que hay
+    entre los centros de dos eslabones que se enganchan) o, cerrada, un poco más: el primero va en P[0] y los reparte
+    parejos y un poco flojos en la vuelta, un número par. `inclina`: lo que se gira cada eslabón alrededor de su largo
+    (grados)."""
+    largo, ancho, a = CADENA
+    P = np.asarray(P, float)
+    if cerrada:
+        vuelta = float(np.linalg.norm(np.diff(np.vstack([P, P[:1]]), axis=0), axis=1).sum())
+        n = int(vuelta // (largo * 1.03))
+        n -= n % 2
+        lo, hi = largo, 2 * largo
+        for _ in range(40):                    # la cuerda que cierra la vuelta con n eslabones
+            c = (lo + hi) / 2
+            J = _juntas(P, c, n)
+            lo, hi = (c, hi) if np.linalg.norm(J[-1] - J[0]) > c * 0.5 and _vuelta_corta(J, P) else (lo, c)
+        J = _juntas(P, lo, n)
+        J[-1] = J[0]
+    else:
+        s = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
+        n = int(s[-1] // largo)
+        J = np.array([[np.interp(k * largo, s, P[:, j]) for j in range(3)] for k in range(n + 1)])
+    out = []
+    for k in range(n):
+        t = U._unitario(J[k + 1] - J[k])
+        e = U._unitario(np.asarray(lado, float) - (np.asarray(lado, float) @ t) * t)
+        q = math.radians(inclina)
+        e = math.cos(q) * e + math.sin(q) * np.cross(t, e)
+        out.append(_eslabon(J[k + 1] - (largo / 2 + a) * t, t, np.cross(t, e) if k % 2 else e))
+    return out
+
+
+def _vuelta_corta(J, P) -> bool:
+    """Si las juntas J no alcanzaron a dar la vuelta entera a P (la última quedó antes de volver a P[0])."""
+    s = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(np.vstack([P, P[:1]]), axis=0), axis=1))]
+    Q = np.vstack([P, P[:1]])
+    i = int(np.argmin(np.linalg.norm(Q - J[-1], axis=1)))
+    return s[i] < s[-1] * 0.999 and i < len(Q) - 1
+
+
+def lazo_de_cadena(tripode: dict) -> tuple[np.ndarray, np.ndarray]:
+    """El lazo de cadena alrededor de las tres patas, un poco bajo el cruce de las dos de afuera, donde las patas se
+    abren hacia abajo y no lo dejan bajar. Va flojo alrededor de lo que ocupan las patas a esa altura (cada una, una
+    elipse en el plano: se inclinan 30°). Da su polilínea cerrada y el punto de delante, de donde baja la cadena."""
+    m, _ = cruce_de_las_patas(tripode)
+    z = m[2] - CADENA_LAZO
+    C = np.array([_en_la_pata(p, z) for p in tripode["patas"]])
+    largo, ancho, a = CADENA
+    R = (TRIPODE_R + ancho / 2 + 2 * a + CADENA_HOLGURA) / min(p["u"][2] for p in tripode["patas"])
+    th = np.linspace(0.0, 2 * math.pi, 720, endpoint=False)
+    D = np.column_stack([np.cos(th), np.sin(th), np.zeros_like(th)])
+    k = np.argmax(C @ D.T, axis=0)
+    P = C[k] + R * D
+    F = np.asarray(tripode["frente"], float)
+    return P, P[int(np.argmax(P @ F))]
+
+
+def cadena_del_tripode(tripode: dict) -> dict:
+    """La cadena de la olla: el lazo alrededor de las patas y lo que baja de su punto de delante, derecho, hasta el
+    gancho en S, del que cuelga la olla por su asa de alambre. Da los eslabones del lazo y de la cadena, el gancho, el
+    asa (su línea del centro) y la olla (el centro de su fondo y hacia dónde van sus asas)."""
+    lazo, delante = lazo_de_cadena(tripode)
+    F, E1 = (np.asarray(tripode[k], float) for k in ("frente", "lado"))
+    largo, ancho, a = CADENA
+    ra, rc = GANCHO[1], GANCHO[0]
+    (bx, bz), rv, sube = OLLA_ASA
+    # De abajo hacia arriba: el fondo de la olla, la punta del arco del asa, el gancho y el último eslabón.
+    alto_asa = bz + sube
+    W_z = OLLA_FONDO + alto_asa - ASA_R - ra
+    G_z = W_z - (a + ra - 4 * rc)
+    # El primer eslabón que baja cuelga del lado de abajo del eslabón del lazo que queda más adelante: va de canto a él;
+    # cada uno, de canto al anterior. El gancho pasa por el último, de canto a él, y el asa por la curva de abajo del
+    # gancho, de canto a ella.
+    i = int(np.argmin(np.linalg.norm(lazo - delante, axis=1)))
+    eslabones_lazo = eslabones(np.roll(lazo, -i, axis=0), Z, cerrada=True, inclina=LAZO_INCLINA)
+    E = max(eslabones_lazo, key=lambda e: e.mean(axis=0) @ F)
+    tk = U._unitario((E[6] + E[7]) / 2 - (E[20] + E[21]) / 2)
+    lados = [E[j] + x * (E[(j + 1) % len(E)] - E[j]) for j in range(len(E)) for x in np.linspace(0.0, 1.0, 20)]
+    bajo = min(lados, key=lambda q: q[2])
+    arriba = bajo + (a - largo / 2) * Z
+    abajo_z = G_z + largo / 2 + a
+    n = max(1, int(round((arriba[2] - abajo_z) / largo)) + 1)
+    centros = arriba - np.arange(n)[:, None] * largo * Z
+    e0 = U._unitario(np.cross(Z, tk))
+    abre = [e0 if j % 2 == 0 else tk for j in range(n)]
+    colgada = [_eslabon(c, Z, e) for c, e in zip(centros, abre)]
+    G = centros[-1] - (largo / 2 + a) * Z
+    h = U._unitario(np.cross(abre[-1], Z))
+    g = gancho_en_s(G, h, sobre=a)
+    W = np.asarray(g["W"], float)
+    asas = np.cross(Z, h)
+    fondo = W + (ra + ASA_R - alto_asa) * Z
+    asa_ = asa_de_la_olla(fondo, asas)
+    return {"lazo": eslabones_lazo, "cadena": colgada, "linea_lazo": lazo,
+            "linea": np.vstack([centros[0] + (largo / 2) * Z, centros[-1] - (largo / 2) * Z]),
+            "gancho": g, "asa": asa_, "fondo": fondo, "asas": asas}
+
+
+def asa_de_la_olla(fondo, asas, n: int = 120) -> np.ndarray:
+    """El asa de alambre de la olla colgada: cada punta da una vuelta a la barra de un asa de la olla (de adentro, por
+    debajo, hacia afuera) y sube; el arco pasa por encima de la olla, en el plano de sus asas."""
+    (bx, bz), rv, sube = OLLA_ASA
+    fondo, g = np.asarray(fondo, float), U._unitario(np.asarray(asas, float))
+    lado = []
+    for s in (-1.0, 1.0):
+        c = fondo + s * bx * g + bz * Z
+        q = np.linspace(math.radians(160.0), math.radians(360.0), 20)
+        lado.append(np.array([c + rv * (s * math.cos(x) * g + math.sin(x) * Z) for x in q]))
+    x0 = bx + rv
+    q = np.linspace(math.pi, 0.0, n)
+    arco = np.array([fondo + bz * Z + x0 * math.cos(x) * g + sube * math.sin(x) * Z for x in q])
+    return _unir(lado[0][::-1], arco, lado[1])
+
+
+def fogon() -> Lugar:
+    """El fogón: el trípode de tres palos de 4 cm y 2 m, con el amarre trípode a 1,55 m y las patas abiertas sobre el
+    fuego; de un lazo de cadena alrededor de las patas, bajo el amarre, cuelga la olla de peltre con su asa de alambre y
+    un gancho en S. El fuego, en estrella: siete pedazos de leña con la punta quemada sobre las brasas, la ceniza y las
+    llamas. Alrededor, tres troncos para sentarse, el balde con agua, la tapa de la olla y una pila chica de leña; una
+    piedra traba la pata de delante. El aro de piedras entra cuando Gabriel apruebe su descarga."""
+    l = Lugar("fogon", "El fogón", [], [], focos={}, hierba=[], referencia={}, tomas=[])
+    l.referencia = {"pos": (150.0, -600.0, 175.0), "mira": (0.0, 0.0, 85.0)}
+    sol = U.sol_en_planta(l)
+    frente = math.degrees(math.atan2(sol[1], sol[0]))
+    tri = patas_del_tripode(frente)
+    F, E1, O = (np.asarray(tri[k], float) for k in ("frente", "lado", "centro"))
+    objetos = [U.palo(f"pata-{k}", p["a"], p["b"], TRIPODE_R) for k, p in enumerate(tri["patas"])]
+    c = cadena_del_tripode(tri)
+    objetos.append(Objeto("cadena", "cadena", {"eslabones": [e.tolist() for e in c["lazo"] + c["cadena"]],
+                                              "r": CADENA[2]},
+                          Choque("barrido", {"puntos": c["linea"].tolist(), "radio": CADENA[1] / 2 + 2 * CADENA[2]},
+                                 metal=True)))
+    g = c["gancho"]
+    objetos.append(Objeto("gancho", "gancho", {"puntos": g["puntos"], "r": g["r"]},
+                          Choque("barrido", {"puntos": g["puntos"], "radio": g["r"]}, metal=True)))
+    objetos.append(Objeto("olla-asa", "asa", {"puntos": c["asa"].tolist(), "r": ASA_R},
+                          Choque("barrido", {"puntos": c["asa"].tolist(), "radio": ASA_R}, metal=True)))
+    objetos.append(Objeto("olla", "olla-colgada", {"en": c["fondo"].tolist(), "r": OLLA_R_COLGADA,
+                                                   "giro": math.degrees(math.atan2(c["asas"][1], c["asas"][0]))}))
+    # El fuego, en el centro.
+    rng = np.random.default_rng((431, 71))
+    n, hasta, (r0, r1), desde = FUEGO
+    lena_ = []
+    for k in range(n):
+        q = math.radians(frente + 25.0 + 360.0 * k / n + rng.uniform(-9.0, 9.0))
+        w = np.array([math.cos(q), math.sin(q), 0.0])
+        r = float(rng.uniform(r0, r1))
+        afuera = (hasta + rng.uniform(-5.0, 5.0)) * w + r * Z
+        adentro = (desde + rng.uniform(-2.0, 2.0)) * w + (r + 2.5 + rng.uniform(0.0, 2.0)) * Z
+        lena_.append({"a": afuera.tolist(), "b": adentro.tolist(), "r": r, "semilla": 40 + k})
+    objetos.append(Objeto("lena-fogon", "lena-fogon", {"pedazos": lena_}))
+    nb, hb, (sb0, sb1), ceniza = BRASAS
+    brasas = []
+    for k in range(nb):
+        rr = hb * math.sqrt(rng.uniform(0.0, 1.0))
+        q = rng.uniform(0.0, 2 * math.pi)
+        s = float(rng.uniform(sb0, sb1))
+        brasas.append([rr * math.cos(q), rr * math.sin(q), 0.4 + 0.4 * s, s, float(rng.uniform(0.0, 2 * math.pi)),
+                       float(rng.uniform(0.3, 1.0) * (1.0 - 0.5 * rr / hb))])
+    nl, al, an = LLAMAS
+    objetos.append(Objeto("fuego", "fuego", {"centro": [0.0, 0.0, 1.0], "brasas": brasas, "ceniza": ceniza,
+                                             "llamas": nl, "alto": al, "ancho": an, "semilla": 7,
+                                             "luz": [0.0, 0.0, 22.0]}))
+    # Alrededor.
+    troncos = []
+    for k, (hacia, r, largo) in enumerate(TRONCOS_FOGON):
+        q = math.radians(frente + hacia)
+        en = FOGON_TRONCOS_A * np.array([math.cos(q), math.sin(q)])
+        troncos.append(tronco(f"tronco-{k + 1}", en, r, largo, frente + hacia + 90.0, 50 + k))
+    objetos += troncos
+    hacia, dist, corre = BALDE_FOGON
+    q = math.radians(frente + hacia)
+    en = dist * np.array([math.cos(q), math.sin(q), 0.0]) + corre * np.array([-math.sin(q), math.cos(q), 0.0])
+    balde_, asa_b = balde("balde", en, frente + hacia)
+    balde_.datos["agua"] = BALDE_AGUA
+    balde_.datos["color"] = [58, 104, 160]
+    objetos += [balde_, asa_b]
+    hacia, dist, medidas = PILA_FOGON
+    q = math.radians(frente + hacia)
+    objetos.append(pila("pila", (dist * math.cos(q), dist * math.sin(q)), medidas))
+    hacia, dist, corre = TAPA_EN
+    q = math.radians(frente + hacia)
+    en_tapa = dist * np.array([math.cos(q), math.sin(q), 0.0]) + corre * np.array([-math.sin(q), math.cos(q), 0.0])
+    objetos.append(Objeto("tapa", "tapa", {"en": en_tapa.tolist(), "r": OLLA_R_COLGADA, "giro": 20.0}))
+    cual, escala, sale = PIEDRA_PATA
+    p0 = tri["patas"][0]
+    afuera = U._unitario(np.asarray(p0["pie"], float) * [1.0, 1.0, 0.0])
+    objetos.append(Objeto("piedra-pata", "piedra", {"cual": cual, "escala": escala,
+                                                    "en": (np.asarray(p0["pie"], float) + sale * afuera).tolist(),
+                                                    "giro": frente + 40.0}))
+    l.objetos = objetos
+    l.nudos = [("tripode", "amarre-tripode", {"como": "tripode", "frente": frente})]
+    l.focos = {"amarre-tripode": O.tolist()}
+    l.hierba = [(-260.0, 120.0), (240.0, 200.0), (300.0, -150.0), (-320.0, -220.0), (60.0, 340.0)]
+    olla_ = c["fondo"] + 10.0 * Z
+    pie = np.asarray(tri["patas"][0]["pie"], float)
+    afuera = U._unitario(pie * [1.0, 1.0, 0.0])
+    al_sol = np.cross(Z, afuera)
+    al_sol = al_sol if al_sol @ np.r_[sol, 0.0] > 0 else -al_sol
+    t2, t3 = (np.asarray(l.objeto(n).datos["a"], float) / 2 + np.asarray(l.objeto(n).datos["b"], float) / 2
+              for n in ("tronco-2", "tronco-3"))
+    sentado = t3 + U._unitario(t3 * [1.0, 1.0, 0.0]) * 15.0
+    sentado[2] = 130.0
+    l.tomas = [
+        Toma("lugares-fogon", "El fogón, de lejos",
+             "El trípode de tres palos de 2 m sobre el fuego, con la olla colgada de su cadena; alrededor, los troncos "
+             "para sentarse, el balde con agua y la pila de leña. El aro de piedras entra cuando se apruebe su "
+             "descarga.", camara=dict(l.referencia), fov=44.0),
+        Toma("lugares-fogon-amarre", "El amarre trípode, de cerca",
+             "La copia del amarre trípode apretado de la ficha, en las patas abiertas: las dos de afuera se cruzan "
+             "bajo el amarre y la del medio va hacia el otro lado. Debajo, el lazo de cadena alrededor de las patas. "
+             "Provisional: la copia de la ficha está cerrada, y aquí se dobló y se relajó en las patas abiertas, hasta "
+             "que el motor las abra (T21e).",
+             cerca={"mira": tuple(O + [0.0, 0.0, -6.0]), "dist": 78.0, "elev": 6.0, "giro": 0.0}, fov=36.0),
+        Toma("lugares-fogon-olla", "La olla colgada sobre el fuego",
+             "La olla de peltre, sin su tapa, colgada de su asa de alambre, que pasa por un gancho en S en el último "
+             "eslabón de la cadena; debajo, las llamas.",
+             cerca={"mira": tuple(olla_ + [0.0, 0.0, 4.0]), "dist": 115.0, "elev": 10.0, "giro": 30.0}, fov=36.0),
+        Toma("lugares-fogon-fuego", "El fuego",
+             "La leña en estrella, con las puntas quemadas sobre las brasas y la ceniza, y las llamas.",
+             cerca={"mira": (0.0, 0.0, 14.0), "dist": 115.0, "elev": 14.0, "giro": -25.0}, fov=36.0),
+        Toma("lugares-fogon-pata", "Una pata en la tierra",
+             "La pata de delante entra 3 cm en la tierra, afuera de donde va el aro de piedras, y una piedra la traba "
+             "por fuera: lo que dice la precaución de la ficha.",
+             camara={"pos": tuple(pie + 75.0 * al_sol + 25.0 * afuera + [0.0, 0.0, 28.0]),
+                     "mira": tuple(pie + 6.0 * afuera + [0.0, 0.0, 10.0])}, fov=36.0),
+        Toma("lugares-fogon-troncos", "Los troncos y el balde",
+             "Un tronco para sentarse, con el balde con agua al lado y la tapa de la olla en la tierra.",
+             camara={"pos": tuple(t2 * [1.0, 1.0, 0.0] + 160.0 * U._unitario(t2 * [1.0, 1.0, 0.0])
+                                  + [-60.0, 0.0, 110.0]),
+                     "mira": tuple(t2 * [1.0, 1.0, 0.0] + [10.0, 25.0, 22.0])}, fov=40.0),
+        Toma("lugares-fogon-sentado", "Desde un tronco",
+             "Lo que ve quien está sentado en un tronco: el fuego, la olla y el trípode.",
+             camara={"pos": tuple(sentado), "mira": tuple(olla_ * [1.0, 1.0, 0.0] + [0.0, 0.0, 62.0])}, fov=44.0),
+    ]
+    return l
+
+
+def _poner_tripode(nombre: str, slug: str, p: dict, l: Lugar, datos: dict, carpeta: Path, aviso) -> None:
+    """La copia del amarre trípode en las patas abiertas (`tripode_abierto`): ya va en el lugar, con una matriz de
+    identidad."""
+    X, h = U.apretado(slug, aviso=aviso)
+    Y = tripode_abierto(X, patas_del_tripode(p["frente"]), h)
+    datos["objetos"].append(_copia(nombre, Y, h, carpeta, p.get("estilo", TRIPODE_ESTILO), np.eye(4)))
+
+
 def miran(l: Lugar) -> list:
     """Desde dónde miran las tomas de un lugar, como `escenas.MIRAN`: x, y, z, hacia dónde (grados) y la mitad del ancho
     (grados; la imagen es de 16:9)."""
@@ -3032,6 +3480,17 @@ def escenas_de(l: Lugar) -> dict:
         finos, tapado, palos = FINOS_ASTA, [], None
     elif l.clave == "arboles":
         finos, tapado, palos = FINOS_ARBOLES, [], None
+    elif l.clave == "fogon":
+        finos = FINOS_FOGON
+        q = np.linspace(0.0, 2 * math.pi, 16, endpoint=False)
+        tapado = [[[FOGON_TAPADO * math.cos(x), FOGON_TAPADO * math.sin(x)] for x in q]]
+        for o in l.objetos:
+            if o.tipo == "pila":
+                (cx, cy), (L_, A, _) = o.datos["centro"], o.datos["medidas"]
+                tapado.append([[cx - L_ / 2, cy - A / 2], [cx + L_ / 2, cy - A / 2], [cx + L_ / 2, cy + A / 2],
+                               [cx - L_ / 2, cy + A / 2]])
+        palos = [[o.datos["a"][:2], o.datos["b"][:2], float(np.max(o.datos["r"]))]
+                 for o in l.objetos if o.tipo == "tronco"]
     else:
         return {}
     e = {"formas": {"MIRAN": miran(l), "FINOS": [list(finos[0]), list(finos[1]), finos[2]], "ARBUSTOS": []},
@@ -3041,14 +3500,15 @@ def escenas_de(l: Lugar) -> dict:
     return e
 
 
-LUGARES = {"comedor": comedor, "cocina": cocina, "tienda": tienda, "lena": lena, "asta": asta, "arboles": arboles}
+LUGARES = {"comedor": comedor, "cocina": cocina, "tienda": tienda, "lena": lena, "asta": asta, "arboles": arboles,
+           "fogon": fogon}
 
 PONER.update({"tensor-ajustable": _poner_vientos, "ballestrinque": _poner_perimetro,
               "presilla-de-alondra": _poner_presilla, "as-de-guia-espanol": _poner_espanol,
               "silla-de-bombero": _poner_silla, "vuelta-de-braza": _poner_braza, "fugitivo": _poner_fugitivo,
               "arnes-de-hombre": _poner_arnes, "amarre-redondo": _poner_copia, "driza": _poner_driza,
               "vientos-del-asta": _poner_vientos_asta, "argollas": _poner_argollas,
-              "tendedero-largo": _poner_largo, "puno": _poner_puno})
+              "tendedero-largo": _poner_largo, "puno": _poner_puno, "tripode": _poner_tripode})
 
 
 def lugar(clave: str) -> Lugar:

@@ -974,3 +974,34 @@ Lo demás que se mueve (las llamas, el humo y la luz) es una onda en el tiempo, 
 2. El fogón de piedras entra cuando Gabriel diga que sí. Si dice que no, el aro va con los peñascos.
 
 **Cuánto lleva:** un día de sesión, como el 3 dic; quizá día y medio, porque el fuego es nuevo y en EEVEE hay que probarlo varias veces. La tarjeta solo hace falta unos minutos, con la ventana de la gestora, para la página de prueba.
+
+### El fogón, en código (7 dic)
+
+La gestora pidió seguir con lo que no necesita la descarga, con sus pruebas sin Blender; el aro de piedras (`stone_fire_pit`) espera la respuesta de Gabriel. `prueba-lugares fogon` arma el lugar: 7 tomas. Todavía no lo dibujé: el código de Blender está escrito, pero sin la ventana de la tarjeta no está probado.
+
+**El trípode** (`patas_del_tripode`): tres palos de 4 cm y 2 m; el amarre, a 1,55 m; cada pie, a 90 cm del centro (afuera del aro), entra 3 cm en la tierra, y cada pata se inclina 30°. Se abren como dice la ficha: las dos de afuera se cruzan 12 cm bajo el amarre y la del medio va hacia el otro lado. La cara de la ficha mira hacia el sol del lugar.
+- **Para que las patas no entren una en otra,** cada una se corre en el amarre (`TRIPODE_CORRE`): la de delante, 4 d hacia la cara; la del medio, 2,25 d hacia atrás, y la de atrás, 1,75. Lo busqué con numpy: es lo menos que las deja a 5,2 d o más entre ejes (se tocan sin entrar). Con las de afuera corridas hacia lados contrarios, la del medio pasaba por donde baja la de atrás.
+
+**La copia del amarre trípode, provisional hasta T21e** (`tripode_abierto`). La de la ficha está cerrada, con los tres palos en fila.
+- **Doblarla no alcanzó:** cada punto seguía a los palos según lo cerca que estaba de cada uno, y las vueltas entre la pata de delante y la del medio se estiraban hasta cinco veces, porque ahí las patas se separan 6 d; la cuerda se metía en sí misma. Vista con numpy, parecía una red rota.
+- **Ahora, doblada y relajada en las patas** con las piezas de la relajación de las fichas (`nudos/libre.py`): el largo de cada tramo, los choques de la cuerda consigo misma y la curva mínima, y la cuerda fuera de las patas; sus puntas son chicotes y van sueltas. 4000 vueltas, unos 15 s. Con el apretado de verdad: la cuerda no se mete en sí misma (0,90 d entre tramos, de 1,0), ningún tramo se estira más de 23 % (toda la cuerda, 5 %), no entra en las patas y apenas toca la cadena (el chicote de abajo se apoya).
+- **Lo que no sé todavía es cómo se lee de cerca:** las vueltas quedan torcidas alrededor del cruce, como en uno de verdad abierto, pero es una aproximación. Lo veo con Blender.
+
+**La olla colgada** (`cadena_del_tripode`):
+- **Un lazo de cadena alrededor de las tres patas,** 1 d bajo el cruce de las dos de afuera, donde las patas se abren hacia abajo y no lo dejan bajar. De su eslabón de más adelante baja la cadena, derecha, 27 eslabones; pasa a 2 mm de la pata de delante.
+- **Los eslabones** (`CADENA`: 22 × 12 mm por dentro, alambre de 3,5 mm) se enganchan tocándose, cada uno de canto al anterior. En el lazo van de junta a junta, girando sobre el alambre del anterior, e inclinados 45°: en las vueltas cerradas alrededor de las patas se meten 1,1 mm uno en otro (acostados y parados, 1,7).
+- **El gancho en S de los árboles** pasa por el último eslabón; por su curva de abajo, el asa de alambre nueva de la olla, que da una vuelta a la barra de cada asa de la olla (las medí en su malla: tienen un hueco) y sube en arco.
+- **La olla del comedor, sin la tapa** (es otra pieza del modelo): su fondo, a unos 55 cm, 25 d sobre lo más alto de las llamas. La tapa queda en la tierra, junto al balde.
+
+**El fuego, en estrella:** siete pedazos de leña de 5 a 7 cm con la corteza de la leña, la punta de afuera en la tierra y la de adentro sobre las brasas, quemada (negra, con el carbón en cuadros, y en la punta, las grietas que brillan); 60 brasas sobre un disco de ceniza; siete llamas en tarjetas que se cruzan en el centro, con la forma de una gota torcida por un ruido (naranja en la orilla, amarilla en el centro), y una luz naranja. Sin humo por ahora.
+
+**Alrededor:** tres troncos para sentarse de 30 y 32 cm, a 2 m (`tronco`, el de la leña); el balde de la cocina, con agua; una pila chica de leña sin lona (`pila`), y una piedra de `rock_moss_set_01` que traba la pata de delante por fuera (la precaución de la ficha).
+
+**Las tomas:** de lejos; el amarre de cerca, con el lazo; la olla sobre el fuego; el fuego; la pata con su piedra; un tronco con el balde y la tapa; y lo que ve alguien sentado en un tronco. Ninguna mira más arriba de 17° en la pared del tazón.
+
+**Las pruebas sin Blender** (`tests/test_lugares.py`, cinco nuevas): el trípode abierto como dice la ficha (las patas sin entrar una en otra, la matriz de cada palo de la ficha a su pata); la cadena (el lazo rodea las tres patas, los eslabones se enganchan, el gancho y el asa) y la olla; la copia en las patas abiertas, con un amarre de mentira; el fuego y lo de alrededor; y lo de las escenas, sin tocar las tablas. Pasan las 50 sin Blender.
+
+**Lo que falta.**
+- **Dibujarlo con la ventana de la tarjeta:** ver la copia de cerca, las llamas, las brasas y la luz de día, y ajustar sus fuerzas (las puse a ojo).
+- **El aro de piedras,** cuando Gabriel diga que sí a `stone_fire_pit`; con él, la tapa iría en una piedra del aro. Si dice que no, el aro va con los peñascos.
+- **El motor (T21e):** abrir las patas desde la copia cerrada, la olla que se llena, las patas que empujan en la tierra y los dos amarres que fallan.

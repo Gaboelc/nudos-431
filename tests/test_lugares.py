@@ -174,6 +174,18 @@ def _amarre_redondo():
     return X, 0.2
 
 
+def _amarre_tripode():
+    """Los tres palos de la ficha del amarre trípode, a lo largo de x: seis vueltas alrededor de los tres, en x de -3,5 a
+    3,5, con los puntos a 0,2 d como el apretado."""
+    from nudos.anfitrion import Palos
+    from nudos.spec import cargar
+    pa = Palos(cargar("amarre-tripode").anfitrion)
+    s = np.linspace(0.0, 1.0, 1400)
+    a = 2 * math.pi * 6 * s
+    X = np.column_stack([-3.5 + 7 * s, (pa.ys[2] + pa.rb + 0.6) * np.cos(a), pa.zc + (pa.rb + 0.6) * np.sin(a)])
+    return X, float(np.linalg.norm(np.diff(X, axis=0), axis=1).mean())
+
+
 def _aguja():
     """El destorcedor de la ficha, parado en el origen, como el apretado: la cuerda rodea el ojo y sube por los dos lados
     hasta el nudo, a 15 d; de ahí el firme sigue hacia -x hasta 40 d, y el chicote, hasta 24."""
@@ -264,6 +276,7 @@ def _apretado(slug, cuerdas=False, **kw):
             "tensor-ajustable": _tensor, "ballestrinque": _ballestrinque, "presilla-de-alondra": _presilla,
             "as-de-guia-espanol": _espanol, "silla-de-bombero": _silla, "vuelta-de-braza": _braza,
             "fugitivo": _fugitivo, "arnes-de-hombre": _arnes, "amarre-redondo": _amarre_redondo,
+            "amarre-tripode": _amarre_tripode,
             "nudo-aguja": _aguja, "ocho": _ocho, "vuelta-de-cornamusa": _cornamusa,
             "media-llave-y-dos-cotes": _llave, "mariposa-alpina": _mariposa, "margarita": _margarita,
             "puno-de-mono": _puno}.get(
@@ -1484,6 +1497,208 @@ def test_los_arboles_traen_sus_escenas_sin_tocar_las_tablas(lugares):
         m = U.camara_de(l, t)["mira"]
         assert x0 < m[0] < x1 and y0 < m[1] < y1, t.nombre
     assert all("arboles" not in T for T in (E.MIRAN, E.FINOS, E.ARBUSTOS, P.TAPADO, P.PALOS))
+
+
+# --------------------------------------------------------------------------
+# El fogón
+# --------------------------------------------------------------------------
+def _densa(P, paso=0.05):
+    """Un eslabón (su polilínea cerrada) con un punto cada `paso`: sus lados rectos solo traen las puntas."""
+    P = np.asarray(P, float)
+    out = []
+    for a, b in zip(P, np.vstack([P[1:], P[:1]])):
+        n = max(1, int(np.linalg.norm(b - a) / paso))
+        out.append(a + np.linspace(0.0, 1.0, n, endpoint=False)[:, None] * (b - a))
+    return np.vstack(out)
+
+
+def _al_eje(X, p):
+    """Lo que hay de cada punto de X al eje de la pata p (dentro de su largo; afuera, lejos)."""
+    a, u = np.asarray(p["a"], float), np.asarray(p["u"], float)
+    v = np.asarray(X, float) - a
+    t = v @ u
+    d = np.linalg.norm(v - t[:, None] * u, axis=1)
+    return np.where((t > 0) & (t < L.TRIPODE_LARGO), d, np.inf)
+
+
+def _tripode(l):
+    return L.patas_del_tripode(l.nudos[0][2]["frente"])
+
+
+def test_el_tripode_se_abre_como_dice_la_ficha(lugares):
+    l = lugares["fogon"]
+    assert all(o.tipo in L.TIPOS for o in l.objetos) and len({o.nombre for o in l.objetos}) == len(l.objetos)
+    assert [s for _, s, _ in l.nudos] == ["amarre-tripode"] and set(l.focos) == {"amarre-tripode"}
+    assert len(l.tomas) == 7 and all(t.nombre.startswith("lugares-fogon") for t in l.tomas)
+    tri = _tripode(l)
+    O, F, E1 = (np.asarray(tri[k], float) for k in ("centro", "frente", "lado"))
+    assert np.allclose(l.focos["amarre-tripode"], O) and O[2] == pytest.approx(195.0, abs=1.0)    # a 1,55 m
+    assert np.allclose(np.cross(Z := np.array([0.0, 0.0, 1.0]), F), E1)
+    pa = L._palos_de_la_ficha()
+    for k, p in enumerate(tri["patas"]):
+        d = l.objeto(f"pata-{k}").datos
+        a, b = np.asarray(d["a"]), np.asarray(d["b"])
+        assert np.allclose(a, p["a"]) and np.allclose(b, p["b"]) and d["r"] == L.TRIPODE_R
+        assert np.linalg.norm(b - a) == pytest.approx(L.TRIPODE_LARGO)
+        # Cada pie, afuera de donde va el aro de piedras, entra en la tierra; cada pata se inclina unos 30°.
+        pie = np.asarray(p["pie"])
+        assert pie[2] == pytest.approx(0.0, abs=1e-9) and np.hypot(*pie[:2]) == pytest.approx(L.TRIPODE_PIES)
+        assert np.hypot(*pie[:2]) > L.FOGON_TAPADO + 15.0 and a[2] < -3.0
+        u = np.asarray(p["u"])
+        assert np.allclose(u, (b - a) / np.linalg.norm(b - a)) and 28.0 < math.degrees(math.acos(u[2])) < 33.0
+        # El amarre, cerca de las puntas de arriba.
+        assert 15.0 < np.linalg.norm(b - np.asarray(p["Q"])) < 30.0
+        # La matriz lleva el palo de la ficha a la pata, sin espejo, con las puntas de la ficha (-x) arriba.
+        M = np.asarray(p["M"])
+        _rigida(M)
+        ejes = [M @ [x, pa.ys[k], pa.zc, 1.0] for x in (-10.0, 0.0, 10.0)]
+        assert max(_distancia_a_segmento(q[:3], a, b) for q in ejes) < 1e-9
+        assert ejes[0][2] > ejes[2][2] and np.allclose(ejes[1][:3], p["Q"])
+    # Las dos de afuera se cruzan bajo el amarre, tocándose sin entrar una en otra; la del medio va hacia el otro lado.
+    p0, p1, p2 = tri["patas"]
+    assert np.asarray(p1["pie"]) @ F < 0 < min(np.asarray(p0["pie"]) @ F, np.asarray(p2["pie"]) @ F)
+    assert np.asarray(p0["Q"]) @ E1 < 0 < np.asarray(p0["pie"]) @ E1
+    assert np.asarray(p2["Q"]) @ E1 > 0 > np.asarray(p2["pie"]) @ E1
+    m, entre = L.cruce_de_las_patas(tri)
+    assert entre >= 2 * L.TRIPODE_R and 5.0 < O[2] - m[2] < 20.0
+    for i, j in ((0, 1), (0, 2), (1, 2)):
+        A, B = tri["patas"][i], tri["patas"][j]
+        assert _entre_segmentos(A["a"], A["b"], B["a"], B["b"], 2000) >= 2 * L.TRIPODE_R
+
+
+def test_la_olla_cuelga_de_la_cadena_bajo_el_amarre(lugares):
+    l = lugares["fogon"]
+    tri = _tripode(l)
+    c = L.cadena_del_tripode(tri)
+    largo, ancho, a = L.CADENA
+    lazo, colgada = c["lazo"], c["cadena"]
+    assert len(l.objeto("cadena").datos["eslabones"]) == len(lazo) + len(colgada) and len(lazo) % 2 == 0
+    # El lazo rodea las tres patas a su altura, bajo el cruce de las dos de afuera.
+    m, _ = L.cruce_de_las_patas(tri)
+    P = np.vstack([c["linea_lazo"], c["linea_lazo"][:1]])
+    assert np.ptp(P[:, 2]) < 1e-9 and 0.0 < m[2] - P[0, 2] < 3.0
+    for p in tri["patas"]:
+        q = L._en_la_pata(p, P[0, 2])
+        vuelta = np.diff(np.unwrap(np.arctan2(P[:, 1] - q[1], P[:, 0] - q[0]))).sum()
+        assert abs(vuelta) == pytest.approx(2 * math.pi, abs=1e-6)
+    # Ningún eslabón entra en una pata; los que cuelgan se enganchan tocándose, cada uno de canto al anterior; los del
+    # lazo se tocan con sus vecinos sin meterse más de lo que no se ve, y nunca con los demás.
+    todos = [_densa(e) for e in lazo + colgada]
+    for p in tri["patas"]:
+        assert min(_al_eje(e, p).min() for e in todos) > L.TRIPODE_R + a
+    dl, dc = todos[:len(lazo)], todos[len(lazo):]
+    def entre(A, B):
+        return float(np.linalg.norm(A[:, None] - B[None], axis=-1).min())
+    for k in range(len(dc) - 1):
+        assert entre(dc[k], dc[k + 1]) == pytest.approx(2 * a, abs=0.03)
+        assert abs(np.cross(*(colgada[k][[7, 0]] - colgada[k].mean(0))) @ np.cross(
+            *(colgada[k + 1][[7, 0]] - colgada[k + 1].mean(0)))) < 1e-6
+    n = len(dl)
+    for k in range(n):
+        assert entre(dl[k], dl[(k + 1) % n]) > 0.28
+        assert entre(dl[k], dl[(k + 2) % n]) > 2 * a
+    assert min(entre(e, dc[0]) for e in dl) == pytest.approx(2 * a, abs=0.03)
+    assert min(entre(e, d) for e in dl for d in dc[1:3]) > 2 * a
+    # El gancho pasa por el último eslabón; el asa, por el gancho, y la olla cuelga del asa, con su fondo a unos 55 cm.
+    g = _densa(c["gancho"]["puntos"])
+    asa = np.asarray(c["asa"])
+    assert entre(g, dc[-1]) == pytest.approx(a + L.GANCHO[1], abs=0.03)
+    assert entre(g, _densa(asa)) == pytest.approx(L.GANCHO[1] + L.ASA_R, abs=0.03)
+    fondo = c["fondo"]
+    assert fondo[2] == pytest.approx(L.OLLA_FONDO, abs=largo / 2)       # la cadena va de eslabones enteros
+    assert np.linalg.norm((asa[np.argmax(asa[:, 2])] - fondo)[:2]) < 0.5      # la punta del arco, sobre el fondo
+    (bx, bz), rv, sube = L.OLLA_ASA
+    for s_ in (-1, 1):
+        barra = fondo + s_ * bx * c["asas"] + [0.0, 0.0, bz]
+        assert np.linalg.norm(asa - barra, axis=1).min() == pytest.approx(rv, abs=1e-6)
+    o = l.objeto("olla").datos
+    assert np.allclose(o["en"], fondo) and o["r"] == L.OLLA_R_COLGADA
+    assert o["giro"] == pytest.approx(math.degrees(math.atan2(c["asas"][1], c["asas"][0])))
+    # La olla, entre las patas y sobre las llamas.
+    for p in tri["patas"]:
+        assert _al_eje(asa, p).min() > 20.0
+    assert fondo[2] > l.objeto("fuego").datos["alto"] + 20.0
+
+
+def test_la_copia_del_tripode_en_las_patas_abiertas(preparado, monkeypatch):
+    monkeypatch.setattr(L, "TRIPODE_RELAJA", 1500)
+    l, datos, cuerdas, copias = preparado("fogon")
+    c = copias["tripode"]
+    assert np.allclose(c.M, np.eye(4)) and c.remates
+    X0, h = _amarre_tripode()
+    Y = c.X
+    assert len(Y) == len(X0)
+    tri = _tripode(l)
+    pa = L._palos_de_la_ficha()
+    # Sus puntas no se mueven de donde las dejan las patas; ningún tramo se estira mucho ni la cuerda entra en una pata.
+    seg = np.linalg.norm(np.diff(Y, axis=0), axis=1) / h
+    assert 0.8 < seg.min() and seg.max() < 1.4
+    for p in tri["patas"]:
+        assert _al_eje(Y, p).min() > pa.rb - 0.05
+        assert _al_eje(Y, p)[np.isfinite(_al_eje(Y, p))].min() < pa.rb + 1.5     # y rodea a las tres
+    assert np.linalg.norm(Y.mean(axis=0) - np.asarray(tri["centro"])) < 8.0
+    # No toca la cadena.
+    cad = np.vstack([_densa(e) for e in L.cadena_del_tripode(tri)["lazo"]])
+    assert np.linalg.norm(Y[:, None] - cad[None], axis=-1).min() > 0.5 + L.CADENA[2]
+
+
+def test_el_fuego_y_lo_de_alrededor(lugares):
+    l = lugares["fogon"]
+    tri = _tripode(l)
+    # La leña en estrella: la punta de afuera en la tierra, la de adentro sobre las brasas, todo dentro del aro.
+    n, hasta, (r0, r1), desde = L.FUEGO
+    pedazos = l.objeto("lena-fogon").datos["pedazos"]
+    assert len(pedazos) == n
+    for p in pedazos:
+        a, b = np.asarray(p["a"]), np.asarray(p["b"])
+        assert r0 <= p["r"] <= r1 and a[2] == pytest.approx(p["r"]) and b[2] > a[2]
+        assert np.hypot(*b[:2]) < np.hypot(*a[:2]) < L.FOGON_TAPADO - p["r"]
+    f = l.objeto("fuego").datos
+    assert len(f["brasas"]) == L.BRASAS[0] and max(math.hypot(x, y) for x, y, *_ in f["brasas"]) <= L.BRASAS[1]
+    assert all(0.0 < b[-1] <= 1.0 for b in f["brasas"])
+    # Los troncos para sentarse, a 2 m, lejos de las patas, del balde y de la pila.
+    troncos = [o for o in l.objetos if o.tipo == "tronco"]
+    assert len(troncos) == 3
+    medio = lambda d: (np.asarray(d["a"]) + np.asarray(d["b"])) / 2           # noqa: E731
+    for t in troncos:
+        assert np.hypot(*medio(t.datos)[:2]) == pytest.approx(L.FOGON_TRONCOS_A)
+        for p in tri["patas"]:
+            assert _distancia_a_segmento(np.r_[np.asarray(p["pie"])[:2], 0.0], t.datos["a"], t.datos["b"]) > 60.0
+        for otro in ("balde", "tapa"):
+            en = np.asarray(l.objeto(otro).datos["en"])
+            assert _distancia_a_segmento(en + [0, 0, t.datos["r"][0]], t.datos["a"], t.datos["b"]) > t.datos["r"][0] + 15
+        assert _fuera_de_la_caja(medio(t.datos), _caja_pila(l.objeto("pila"))) > t.datos["r"][0] + 20
+    # El balde, con agua; la tapa, en la tierra, y la piedra que traba la pata de delante por fuera.
+    b = l.objeto("balde").datos
+    assert 0 < b["agua"] < b["z_oreja"] and l.objeto("tapa").datos["en"][2] == 0.0
+    pie = np.asarray(tri["patas"][0]["pie"])
+    piedra = np.asarray(l.objeto("piedra-pata").datos["en"])
+    assert np.linalg.norm(piedra - pie) == pytest.approx(L.PIEDRA_PATA[2])
+    assert np.hypot(*piedra[:2]) > np.hypot(*pie[:2])
+
+
+def _caja_pila(o):
+    (cx, cy), (L_, A, _) = o.datos["centro"], o.datos["medidas"]
+    return np.array([[cx - L_ / 2, cy - A / 2], [cx + L_ / 2, cy - A / 2], [cx + L_ / 2, cy + A / 2],
+                     [cx - L_ / 2, cy + A / 2]])
+
+
+def test_el_fogon_trae_sus_escenas_sin_tocar_las_tablas(lugares):
+    import json
+    from nudos import escenas as E, pasto as P
+    l = lugares["fogon"]
+    e = L.escenas_de(l)
+    json.dumps(e)
+    assert set(e["formas"]) == {"MIRAN", "FINOS", "ARBUSTOS"} and set(e["donde"]) == {"TAPADO", "PALOS"}
+    assert len(e["formas"]["MIRAN"]) == len(l.tomas) and len(e["donde"]["PALOS"]) == 3
+    aro, pila_ = e["donde"]["TAPADO"]
+    assert min(math.hypot(*q) for q in aro) > L.FOGON_TAPADO * math.cos(math.pi / 16) - 1e-6
+    assert np.allclose(pila_, _caja_pila(l.objeto("pila")))
+    (x0, x1), (y0, y1), _ = e["formas"]["FINOS"]
+    for t in l.tomas[1:]:
+        m = U.camara_de(l, t)["mira"]
+        assert x0 < m[0] < x1 and y0 < m[1] < y1, t.nombre
+    assert all("fogon" not in T for T in (E.MIRAN, E.FINOS, E.ARBUSTOS, P.TAPADO, P.PALOS))
 
 
 def _lo_mas_alto_de_la_pared(clave, c) -> float:

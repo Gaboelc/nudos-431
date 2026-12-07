@@ -1,7 +1,9 @@
 """Los objetos nuevos de los lugares de T19 en Blender 5.2 (nudos/lugares.py): el farol, el mosquetón, el balde, su asa,
 el saco, los modelos que visten el lugar (el termo, el bidón, la tabla de picar, la linterna), la tienda canadiense,
-las estacas y las anillas de los vientos, la leña (la rama, los troncos, el atado, la pila y su lona) y el asta (el
-cáncamo, la roldana, la cornamusa, los destorcedores y la bandera). El lugar lo arma render/blender/utileria.py, que
+las estacas y las anillas de los vientos, la leña (la rama, los troncos, el atado, la pila y su lona), el asta (el
+cáncamo, la roldana, la cornamusa, los destorcedores y la bandera), los árboles (los ganchos, la ropa, sus prensas y la
+copa) y el fogón (la cadena, la olla colgada y su tapa, la leña quemada, el fuego con su luz, la piedra y el agua del
+balde). El lugar lo arma render/blender/utileria.py, que
 aquí se importa como módulo: se le agregan estos tipos a `CONSTRUYE` y se usa su `main`, que dibuja las tomas de la
 página de prueba (`python -m nudos prueba-lugares`):
 
@@ -361,6 +363,10 @@ def balde(o, a):
         eje = U.Vector(tuple(s * h))
         oreja.matrix_world = U.Matrix.Translation(U.Vector(tuple(c))) @ U.Vector((0, 0, 1)).rotation_difference(eje).to_matrix().to_4x4()
     U.S.excluir.append((x, y, max(p[0] for p in o["perfil"]) + 1.0))
+    if "agua" in o:
+        r_ = float(np.interp(o["agua"], [p[1] for p in o["perfil"][1:4]], [p[0] for p in o["perfil"][1:4]])) - 0.3
+        V, F, uv = U.torno([(r_, o["agua"]), (0.01, o["agua"])], 64, (x, y, z))
+        U.objeto(f"{o['nombre']}-agua", U.malla("agua", V, F, uv), [U.mat("agua", lambda: material_agua("agua"))])
     return ob
 
 
@@ -1406,6 +1412,237 @@ def rama_alta(o, a):
 _tierra = U.tierra
 
 
+# --- El fogón
+LLAMA = ((1.0, 0.32, 0.05), (1.0, 0.72, 0.28), 14.0)   # las llamas: el color de la orilla, el del centro y su fuerza
+BRASA = ((1.0, 0.36, 0.08), 9.0)                         # lo que brilla en las grietas de las brasas, y cuánto
+QUEMADA = (0.016, 0.014, 0.012)                          # la leña quemada, casi negra
+CENIZA = ((0.30, 0.29, 0.28), (0.12, 0.11, 0.10))        # la ceniza: la clara y la sucia
+FUEGO_LUZ = ((1.0, 0.55, 0.25), 6000.0, 12.0)            # la luz del fuego: su color, su fuerza (W) y su radio (d)
+AGUA = (0.03, 0.05, 0.05)                                # el agua del balde, vista desde arriba
+
+
+def _quemar(m, hasta=(0.55, 0.9), brilla=(0.86, 1.0)):
+    """Quema la punta de adentro de un pedazo de leña: de `hasta`, en su largo (la z del objeto por su `largo`, que va
+    de la punta de afuera a la de adentro), la madera pasa a negra, con el carbón partido en cuadros, y en la punta
+    (`brilla`) sus grietas brillan."""
+    nn = U.N(m.node_tree)
+    bsdf = next(x for x in m.node_tree.nodes if x.bl_idname == "ShaderNodeBsdfPrincipled")
+    tc, sep = U.coords(nn, "Object")
+    s = nn.math("DIVIDE", sep.outputs["Z"], U.atributo(nn, "largo", "OBJECT"))
+    ruido = U.ruido_n(nn, tc.outputs["Object"], 0.35, 3.0, 0.6)
+    s = nn.math("ADD", s, nn.math("MULTIPLY", nn.math("SUBTRACT", ruido, 0.5), 0.25))
+    f = U.suave(nn, s, *hasta)
+    vor = nn.nuevo("ShaderNodeTexVoronoi", feature="DISTANCE_TO_EDGE")
+    vor.inputs["Scale"].default_value = 0.9
+    nn.l.new(tc.outputs["Object"], vor.inputs["Vector"])
+    grieta = nn.math("SUBTRACT", 1.0, U.suave(nn, vor.outputs["Distance"], 0.0, 0.06))
+    carbon = U.brillo(nn, QUEMADA, nn.math("ADD", 0.7, nn.math("MULTIPLY", ruido, 0.6)))
+    for k, valor in (("Base Color", carbon), ("Roughness", 0.92)):
+        antes = bsdf.inputs[k].links[0].from_socket if bsdf.inputs[k].links else (
+            U.c4(bsdf.inputs[k].default_value) if k == "Base Color" else bsdf.inputs[k].default_value)
+        if k == "Base Color":
+            nn.l.new(U.mezclar(nn, f, antes, valor), bsdf.inputs[k])
+        else:
+            nn.l.new(nn.math("ADD", nn.math("MULTIPLY", antes, nn.math("SUBTRACT", 1.0, f)),
+                             nn.math("MULTIPLY", valor, f)), bsdf.inputs[k])
+    brillo_ = nn.math("MULTIPLY", U.suave(nn, s, *brilla), grieta)
+    nn.l.new(U.c4(BRASA[0]), bsdf.inputs["Emission Color"])
+    nn.l.new(nn.math("MULTIPLY", brillo_, BRASA[1]), bsdf.inputs["Emission Strength"])
+    return m
+
+
+def lena_fogon(o, a):
+    """La leña del fuego, en estrella: cada pedazo con la corteza de la leña y sus testas, con la punta de adentro
+    quemada (`_quemar`)."""
+    corteza = U.mat("corteza-quemada", lambda: _quemar(material_corteza_lena("corteza-quemada")))
+    testa = U.mat("testa-quemada", lambda: _quemar(material_testa("testa-quemada")))
+    ob = None
+    for k, p in enumerate(o["pedazos"]):
+        A_, B_ = np.asarray(p["a"], float), np.asarray(p["b"], float)
+        largo = float(np.linalg.norm(B_ - A_))
+        ob = con_corteza(f"{o['nombre']}-{k}", p["r"], p["r"], largo, p["semilla"])
+        ob.data.materials[0], ob.data.materials[1] = corteza, testa
+        ob["largo"] = largo
+        U.parar(ob, A_, B_)
+    U.S.excluir.append((0.0, 0.0, max(np.hypot(*p["a"][:2]) for p in o["pedazos"]) + 6.0))
+    return ob
+
+
+def _esfera(r, lados=10, filas=7):
+    q = np.linspace(-0.5 * math.pi, 0.5 * math.pi, filas)
+    return U.torno([(max(r * math.cos(x), 0.01), r * math.sin(x)) for x in q], lados)
+
+
+def material_brasa(nombre):
+    """Las brasas: carbón casi negro, partido en cuadros, con las grietas que brillan lo que dice su `brillo` (un
+    atributo de cada brasa)."""
+    m, nn, bsdf = U.principled(nombre)
+    tc, _ = U.coords(nn, "Object")
+    ruido = U.ruido_n(nn, tc.outputs["Object"], 1.2, 3.0, 0.6)
+    nn.l.new(U.brillo(nn, QUEMADA, nn.math("ADD", 0.6, nn.math("MULTIPLY", ruido, 0.8))), bsdf.inputs["Base Color"])
+    bsdf.inputs["Roughness"].default_value = 0.9
+    vor = nn.nuevo("ShaderNodeTexVoronoi", feature="DISTANCE_TO_EDGE")
+    vor.inputs["Scale"].default_value = 1.6
+    nn.l.new(tc.outputs["Object"], vor.inputs["Vector"])
+    grieta = nn.math("SUBTRACT", 1.0, U.suave(nn, vor.outputs["Distance"], 0.0, 0.12))
+    vivo = nn.math("ADD", nn.math("MULTIPLY", grieta, 0.8), nn.math("MULTIPLY", U.suave(nn, ruido, 0.5, 0.8), 0.4))
+    nn.l.new(U.c4(BRASA[0]), bsdf.inputs["Emission Color"])
+    nn.l.new(nn.math("MULTIPLY", nn.math("MULTIPLY", vivo, U.atributo(nn, "brillo")), BRASA[1]),
+             bsdf.inputs["Emission Strength"])
+    return m
+
+
+def material_ceniza(nombre):
+    """La ceniza: gris, más clara donde ya se enfrió y sucia de carbón en manchas; mate."""
+    m, nn, bsdf = U.principled(nombre)
+    tc, _ = U.coords(nn, "Object")
+    f = U.ruido_n(nn, tc.outputs["Object"], 0.12, 4.0, 0.65)
+    g = U.ruido_n(nn, tc.outputs["Object"], 0.9, 3.0, 0.6)
+    nn.l.new(U.mezclar(nn, U.suave(nn, nn.math("ADD", f, nn.math("MULTIPLY", g, 0.3)), 0.45, 0.75), CENIZA[0], CENIZA[1]),
+             bsdf.inputs["Base Color"])
+    bsdf.inputs["Roughness"].default_value = 1.0
+    bsdf.inputs["Specular IOR Level"].default_value = 0.0
+    U.relieve(nn, bsdf, g, 0.6, 0.3)
+    return m
+
+
+def material_llama(nombre):
+    """Una llama en una tarjeta: la forma de una gota que se adelgaza hacia arriba, torcida por un ruido que sube, que
+    brilla naranja en la orilla y amarilla en el centro; lo de afuera de la forma es transparente. La uv va de 0 a 1
+    (u, a lo ancho; v, hacia arriba); cada tarjeta tiene su `semilla`."""
+    m, nn, _ = U.principled(nombre)
+    for x in list(m.node_tree.nodes):
+        if x.bl_idname == "ShaderNodeBsdfPrincipled":
+            m.node_tree.nodes.remove(x)
+    _, sep = U.coords(nn, "UV")
+    X, Y = sep.outputs["X"], sep.outputs["Y"]
+    semilla = U.atributo(nn, "semilla", "OBJECT")
+    tuerce = U.ruido_n(nn, U.vector(nn, nn.math("MULTIPLY", X, 1.5), nn.math("MULTIPLY", Y, 2.2), semilla), 1.0, 3.0, 0.6)
+    lado = nn.math("ABSOLUTE", nn.math("ADD", nn.math("SUBTRACT", X, 0.5),
+                                       nn.math("MULTIPLY", nn.math("SUBTRACT", tuerce, 0.5), nn.math("MULTIPLY", Y, 0.7))))
+    ancho = nn.math("MULTIPLY", nn.math("POWER", nn.math("SUBTRACT", 1.0, Y, clamp=True), 0.75),
+                    U.suave(nn, Y, 0.0, 0.18))
+    ancho = nn.math("MULTIPLY", ancho, 0.5)
+    nucleo = nn.math("SUBTRACT", 1.0, nn.math("DIVIDE", lado, nn.math("MAXIMUM", ancho, 1e-4)))
+    lenguas = U.ruido_n(nn, U.vector(nn, nn.math("MULTIPLY", X, 4.0), nn.math("MULTIPLY", Y, 3.0), semilla), 1.0, 2.0, 0.5)
+    forma = U.suave(nn, nn.math("ADD", nucleo, nn.math("MULTIPLY", nn.math("SUBTRACT", lenguas, 0.5), 0.6)), 0.0, 0.35)
+    emi = nn.nuevo("ShaderNodeEmission")
+    nn.l.new(U.mezclar(nn, U.suave(nn, nucleo, 0.3, 0.8), LLAMA[0], LLAMA[1]), emi.inputs["Color"])
+    nn.l.new(nn.math("MULTIPLY", forma, LLAMA[2]), emi.inputs["Strength"])
+    tr = nn.nuevo("ShaderNodeBsdfTransparent")
+    mz = nn.nuevo("ShaderNodeMixShader")
+    nn.l.new(forma, mz.inputs[0])
+    nn.l.new(tr.outputs["BSDF"], mz.inputs[1])
+    nn.l.new(emi.outputs["Emission"], mz.inputs[2])
+    nn.l.new(mz.outputs[0], U.salida_de(m).inputs["Surface"])
+    U.recortada(m)
+    return m
+
+
+def fuego(o, a):
+    """El fuego: la ceniza (un disco apenas abombado), las brasas (bolitas de carbón con su brillo), las llamas (tarjetas
+    verticales que se cruzan en el centro, cada una con su forma) y su luz, naranja."""
+    cx, cy, cz = o["centro"]
+    r = float(o["ceniza"])
+    q = np.linspace(0.0, 1.0, 8)
+    V, F, uv = U.torno([(max(r * x, 0.01), 1.2 * (1 - x * x)) for x in q[::-1]], 64, (cx, cy, 0.0))
+    ceniza = U.objeto(f"{o['nombre']}-ceniza", U.malla("ceniza", V, F, uv),
+                      [U.mat("ceniza", lambda: material_ceniza("ceniza"))])
+    Vs, Fs, brillos = [], [], []
+    rng = np.random.default_rng(o.get("semilla", 7))
+    for x, y, z, s, giro, br in o["brasas"]:
+        Vb, Fb, _ = _esfera(s)
+        Vb = Vb * [1.0, rng.uniform(0.6, 1.0), rng.uniform(0.45, 0.75)]
+        c, sn = math.cos(giro), math.sin(giro)
+        Vb = Vb @ np.array([[c, -sn, 0.0], [sn, c, 0.0], [0.0, 0.0, 1.0]]).T + [cx + x, cy + y, z]
+        Fs.append(np.asarray(Fb) + sum(len(v) for v in Vs))
+        Vs.append(Vb)
+        brillos.append(np.full(len(Vb), br, np.float32))
+    me = U.malla(f"{o['nombre']}-brasas", np.vstack(Vs), np.vstack(Fs))
+    U.escribir(me, {"brillo": np.concatenate(brillos)}, ("brillo",))
+    U.objeto(f"{o['nombre']}-brasas", me, [U.mat("brasa", lambda: material_brasa("brasa"))])
+    llama = U.mat("llama", lambda: material_llama("llama"))
+    n, alto, ancho = int(o["llamas"]), float(o["alto"]), float(o["ancho"])
+    for k in range(n):
+        g = math.pi * k / n + rng.uniform(-0.2, 0.2)
+        al, an = alto * rng.uniform(0.55, 1.0), ancho * rng.uniform(0.6, 1.0)
+        dx, dy = rng.uniform(-5.0, 5.0, 2)
+        w = np.array([math.cos(g), math.sin(g), 0.0])
+        c0 = np.array([cx + dx, cy + dy, 2.0])
+        V = np.array([c0 - an / 2 * w, c0 + an / 2 * w, c0 + an / 2 * w + [0, 0, al], c0 - an / 2 * w + [0, 0, al]])
+        ob = U.objeto(f"{o['nombre']}-llama-{k}", U.malla("llama", V, np.array([[0, 1, 2, 3]]),
+                                                          np.array([[0, 0], [1, 0], [1, 1], [0, 1]], float)), [llama])
+        ob["semilla"] = float(rng.uniform(0.0, 100.0))
+        ob.visible_shadow = False
+    luz = U.bpy.data.lights.new(f"{o['nombre']}-luz", "POINT")
+    luz.color, luz.energy, luz.shadow_soft_size = FUEGO_LUZ
+    ob = U.bpy.data.objects.new(f"{o['nombre']}-luz", luz)
+    U.bpy.context.scene.collection.objects.link(ob)
+    ob.location = tuple(o["luz"])
+    U.S.excluir.append((cx, cy, r + 2.0))
+    return ceniza
+
+
+def cadena(o, a):
+    """La cadena: cada eslabón, un alambre cerrado a lo largo de su línea del centro; todos en una malla."""
+    Vs, Fs = [], []
+    for P in o["eslabones"]:
+        P = np.asarray(P, float)
+        V, F = _tubo(np.vstack([P, P[:1]]), o["r"], 8)
+        Fs.append(np.asarray(F) + sum(len(v) for v in Vs))
+        Vs.append(V)
+    acero = U.mat("acero-gancho", lambda: material_metal("acero-gancho", GANCHO_ACERO, 0.32))
+    return U.objeto(o["nombre"], U.malla(o["nombre"], np.vstack(Vs), np.vstack(Fs)), [acero])
+
+
+def _olla(o, parte):
+    """Una parte del modelo de la olla (`pot_enamel_01`): su cuerpo o su tapa, a la escala de su radio, girada `giro`
+    grados (sus asas, a lo largo de su x), con su origen en `en`."""
+    esc = o["r"] / U.OLLA_R * 125.0
+    T = (U.Matrix.Translation(U.Vector(o["en"])) @ U.Matrix.Rotation(math.radians(o.get("giro", 0.0)), 4, "Z")
+         @ U.Matrix.Scale(esc, 4))
+    ob = None
+    for nombre, src in U.modelo(U.OLLA).items():
+        if ("lid" in nombre) != (parte == "tapa"):
+            continue
+        ob = src.copy()
+        U.bpy.context.scene.collection.objects.link(ob)
+        ob.matrix_world = T @ src.matrix_world
+    return ob
+
+
+def olla_colgada(o, a):
+    """La olla de peltre colgada: el cuerpo del modelo, sin la tapa."""
+    return _olla(o, "cuerpo")
+
+
+def tapa(o, a):
+    """La tapa de la olla, apoyada en la tierra: lo de abajo de la tapa está a 0,129 m del origen del modelo."""
+    esc = o["r"] / U.OLLA_R * 125.0
+    en = list(o["en"])
+    en[2] -= 0.129 * esc
+    ob = _olla({**o, "en": en}, "tapa")
+    U.S.excluir.append((o["en"][0], o["en"][1], 0.0902 * esc + 1.0))
+    return ob
+
+
+def piedra_suelta(o, a):
+    """Una piedra de `rock_moss_set_01` en la tierra; el pasto no crece debajo."""
+    ob = piedra(o["nombre"], o["cual"], o["en"], o["escala"], o["giro"])
+    U.S.excluir.append((o["en"][0], o["en"][1], 125.0 * o["escala"] * 1.4))
+    return ob
+
+
+def material_agua(nombre):
+    """El agua quieta de un balde, vista desde arriba: oscura, con el reflejo del cielo."""
+    m, nn, bsdf = U.principled(nombre)
+    bsdf.inputs["Base Color"].default_value = U.c4(AGUA)
+    bsdf.inputs["Roughness"].default_value = 0.04
+    bsdf.inputs["Specular IOR Level"].default_value = 0.5
+    bsdf.inputs["IOR"].default_value = 1.33
+    return m
+
+
 def tierra(escena, a, lugar, carpeta):
     """La tierra de render/blender/utileria.py, con la pared del tazón toda foto. Esa pared usa el material de la tierra
     sin su atributo `lejos`, así que su pie, hasta 1,3 m de alto, salía como tierra iluminada con el detalle del pasto:
@@ -1426,7 +1663,9 @@ U.CONSTRUYE.update({"farol": farol, "modelo": modelo, "mosqueton": mosqueton, "a
                     "tienda": tienda, "estaca": estaca, "anilla": anilla, "tronco": tronco, "rama": rama,
                     "atado": atado, "pila": pila, "lona-pila": lona_pila, "cancamo": cancamo, "roldana": roldana,
                     "cornamusa": cornamusa, "destorcedor": destorcedor, "bandera": bandera, "gancho": gancho,
-                    "bolsa": bolsa, "taza-colgada": taza_colgada, "ropa": ropa, "prensa": prensa, "copa": copa})
+                    "bolsa": bolsa, "taza-colgada": taza_colgada, "ropa": ropa, "prensa": prensa, "copa": copa,
+                    "cadena": cadena, "olla-colgada": olla_colgada, "tapa": tapa, "lena-fogon": lena_fogon,
+                    "fuego": fuego, "piedra": piedra_suelta})
 
 
 def escenas_del_lote():
