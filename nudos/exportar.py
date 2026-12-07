@@ -280,7 +280,8 @@ def _limpiar(destino: Path) -> None:
     if destino.exists():
         if any(destino.iterdir()) and not (destino / MARCA).exists():
             raise SitioError(f"{destino} no está vacía y no parece un sitio anterior; no la borro.")
-        shutil.rmtree(destino)
+        from .referencia import borrar     # aquí: referencia importa imprimir, que importa este módulo
+        borrar(destino)                    # aunque tenga carpetas de solo lectura (6 dic)
     destino.mkdir(parents=True)
 
 

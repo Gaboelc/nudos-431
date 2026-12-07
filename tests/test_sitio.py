@@ -2,13 +2,15 @@
 import dataclasses
 import html
 import json
+import os
 import re
+import stat
 
 import pytest
 
 from nudos import URL_BASE
-from nudos.exportar import (EXTENSIONES, SitioError, archivos_no_permitidos, construir_sitio,
-                            datos_visor, leer_publicados, nudos_del_sitio)
+from nudos.exportar import (EXTENSIONES, MARCA, SitioError, _limpiar, archivos_no_permitidos,
+                            construir_sitio, datos_visor, leer_publicados, nudos_del_sitio)
 
 
 @pytest.fixture(scope="module")
@@ -68,6 +70,18 @@ def test_no_borra_una_carpeta_que_no_es_un_sitio(tmp_path, modelo_as_de_guia):
     with pytest.raises(SitioError, match="no la borro"):
         construir_sitio(tmp_path, modelos=[modelo_as_de_guia], publicados=[])
     assert (tmp_path / "importante.txt").exists()
+
+
+def test_borra_un_sitio_anterior_con_carpetas_de_solo_lectura(tmp_path):
+    destino = tmp_path / "sitio"
+    vendor = destino / "recursos" / "vendor" / "fuentes"
+    vendor.mkdir(parents=True)
+    (destino / MARCA).write_text("")
+    (vendor / "letra.woff2").write_bytes(b"x")
+    for p in (vendor / "letra.woff2", vendor, vendor.parent):
+        os.chmod(p, stat.S_IREAD)
+    _limpiar(destino)
+    assert destino.is_dir() and not any(destino.iterdir())
 
 
 def test_la_pagina_trae_los_pasos_de_la_especificacion(sitio, modelo_as_de_guia):
