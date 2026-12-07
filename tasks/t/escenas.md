@@ -889,6 +889,88 @@ Gabriel pidió cambios a la página de 318ef56 («Pedir cambios»). Ya quedaron 
 - **De cerca:** la camiseta cuelga de los hombros, con las mangas caídas, el cuello con su ribete y los dobladillos. La pañoleta, la toalla y la camiseta salen en colores más suaves, y con su tela.
 - **De lejos:** la camiseta se ve por detrás con sus mangas. La toalla y la pañoleta dejan pasar la luz sin parecer neón.
 
+**Aprobada (7 dic).** Gabriel vio la página de 0b44849: «Sí, apruebo». No pidió cambios: de lejos, con el sol de frente, la toalla se ve naranja y la pañoleta resalta.
+
 **Lo que falta.**
-- **Que Gabriel vea la página.**
 - **Rehacer la margarita, el puño de mono y la mariposa** cuando se integre «El atado de los 33».
+
+### El fogón, el plan (7 dic)
+
+Sigue el fogón, el lugar 7 del orden del 3 dic. Es solo el plan: todavía no hay código y no bajé nada.
+
+**El nudo es uno solo, el amarre trípode.** Su escena es `tripode-del-fogon` («El trípode del fogón»):
+- de cerca, el amarre une los tres palos, abiertos sobre el fogón, con una olla que cuelga de arriba;
+- la olla se llena: el peso empuja las patas hacia afuera y el amarre las sostiene;
+- la cámara se aleja hasta mostrar el fogón.
+
+Dos de los errores tienen falla, con el mismo trípode y la misma olla:
+- **El amarre flojo:** las patas resbalan y el trípode baja. Después, el bien hecho aguanta la misma olla.
+- **Las vueltas demasiado apretadas:** las patas no se abren.
+
+El de sin ahorcados no tiene escena (`uso: ninguno`).
+
+**Lo que va en el lugar.**
+- **El fogón de piedras:** el modelo `stone_fire_pit` de Poly Haven. Es un aro de piedras sueltas de 1,45 m de ancho y 39 cm de alto, con la tierra de adentro. Miré su vista: son piedras partidas, sin cemento, y parece un fogón de campamento, no uno de jardín. Es la única descarga.
+- **El trípode:** tres palos de 4 cm (los de la ficha) y 2 m de largo.
+  - Las patas quedan afuera de las piedras, a 90 cm del centro, y cada una se inclina 30°. El amarre queda a 1,8 m del pie, a 1,55 m de alto.
+  - El plan del 3 dic decía palos de 1,8 m: con el aro de 1,45 m, la olla quedaba demasiado cerca del fuego.
+  - Las patas se abren como dice la ficha: las dos de afuera se cruzan y la del medio va hacia el otro lado.
+  - Cada pata entra 3 cm en la tierra. Una piedra de `rock_moss_set_01` (ya está bajada) traba una de ellas: es la precaución de la ficha («entierra o traba sus puntas»).
+- **La copia del amarre trípode:** la de la ficha está cerrada, con los tres palos juntos, y abrir las patas es del motor (T21e).
+  - Mientras tanto, la copia se dobla con las patas: cada punto de la cuerda sigue al palo que tiene más cerca, y entre dos palos se mezclan suave. Una prueba con numpy comprueba que no entra en los palos.
+  - Si de cerca no se lee bien, lo digo al ver la página.
+  - El trípode ya ata sin fallas en «El atado de los 33». Si su apretado cambia al integrarse, se rehace la copia, como las de los árboles.
+  - Sigue abierto lo de T15 (`tasks/todo.md`): los ahorcados se ven como grapas sobre una banda plana. Se va a notar en la toma de cerca.
+- **La olla:** la del comedor (`pot_enamel_01`, de 18 cm).
+  - Lleva un asa de alambre nueva, enganchada en sus dos asas, como la del balde.
+  - Cuelga de una cadena de acero (en código, eslabón por eslabón). La cadena baja de la horqueta de los palos, arriba del amarre, y lleva el gancho en S de los árboles.
+  - Su fondo queda a unos 55 cm de la tierra, sobre las llamas.
+  - Va sin la tapa, para que se vea subir el agua cuando se llena. La superficie del agua va en código, y la tapa queda apoyada en una piedra del aro.
+- **La leña y el fuego** son lo nuevo:
+  - **La leña cruzada** en el medio del aro: cinco o seis pedazos partidos y ramas, con la corteza `bark_brown_02` y lo partido de `Wood096` (las dos ya están). Las puntas van quemadas: negras, con grietas que brillan.
+  - **Las brasas:** pedacitos con un brillo naranja que cambia con un ruido, sobre un disco de ceniza gris (en código).
+  - **Las llamas:** tarjetas que miran a la cámara, con un ruido que sube y cambia con el tiempo. En la página es un instante quieto.
+  - **La luz del fuego:** una luz naranja junto a las llamas, que parpadea con el mismo ruido.
+  - **El humo:** tarjetas tenues que suben. Si de día no convence, va sin humo.
+- **Alrededor:**
+  - Tres troncos para sentarse, a 2 m del centro: la función `tronco` de la leña, de 30 cm y 1,2 m, con la corteza `bark_brown_02`.
+  - El balde de la cocina, con agua, junto a un tronco: en un campamento, el agua va junto al fuego.
+  - Una pila chica de leña, sin lona: la `pila` de la leña, más chica.
+
+**De día o de noche.** Recomiendo de día, con el mismo cielo y el mismo sol de los demás lugares. De día el fuego se ve menos, pero el amarre y la olla se leen mejor, y la escena del motor necesita ver las patas. El sonido que eligió Gabriel es «Otra fogata, de noche». Si quiere también la imagen de noche, es otra luz (el cielo, el sol y la exposición) y más trabajo. Lo pregunto con la página.
+
+**Las tomas (7).**
+| Toma | Qué se ve |
+|---|---|
+| `lugares-fogon` | De lejos, desde detrás de un tronco: el aro, el trípode con la olla, los troncos y el balde. Es donde termina la escena |
+| `lugares-fogon-amarre` | El amarre de cerca, con la horqueta y la cadena arriba y las patas que se abren abajo. Así empieza la escena |
+| `lugares-fogon-olla` | La olla colgada sobre el fuego: la cadena, el gancho y el asa de alambre |
+| `lugares-fogon-fuego` | De cerca y desde abajo: las llamas, las brasas y la leña quemada |
+| `lugares-fogon-pata` | Una pata en la tierra, afuera de las piedras, con la piedra que la traba |
+| `lugares-fogon-troncos` | Los troncos para sentarse y el balde de agua |
+| `lugares-fogon-sentado` | Desde un tronco, a la altura de alguien sentado, hacia el fuego y la olla |
+
+**Lo que mueve el motor (T21e), no es mío:**
+- abrir las patas desde la copia cerrada (las vueltas se tuercen con los palos);
+- la olla que se llena y tira hacia abajo;
+- las patas que empujan hacia afuera en la tierra (el roce de la tierra, que T21e todavía no decidió);
+- el amarre flojo que resbala y el apretado que no deja abrir.
+
+Lo demás que se mueve (las llamas, el humo y la luz) es una onda en el tiempo, sin física, y va aquí.
+
+**Lo que hay que bajar: una sola cosa.**
+
+| Nombre | Fuente | Licencia | Tamaño |
+|---|---|---|---|
+| `stone_fire_pit` («Stone Fire Pit», de Sebastian Platen) | Poly Haven, https://polyhaven.com/a/stone_fire_pit | CC0 1.0 | 9,62 MB (9 617 101 bytes) en 2K |
+
+- El tamaño cuenta el glTF con su malla y sus tres mapas (el color, las normales y el ARM). Son 3887 polígonos, y mide 1,45 × 1,43 × 0,39 m.
+- Lo demás ya está bajado: `rock_moss_set_01`, `bark_brown_02`, `Wood096` y `pot_enamel_01`.
+- **La otra opción, sin descarga:** un aro con los seis peñascos de `rock_moss_set_01`. Tienen musgo, que no va junto al fuego, y como son solo seis formas, se repiten. No la recomiendo.
+- Nada de Megascans.
+
+**El orden del trabajo.**
+1. Primero va lo que no necesita la descarga, con sus pruebas sin Blender: el trípode y su copia, la olla con su asa y la cadena, los troncos, el balde, la leña y el fuego.
+2. El fogón de piedras entra cuando Gabriel diga que sí. Si dice que no, el aro va con los peñascos.
+
+**Cuánto lleva:** un día de sesión, como el 3 dic; quizá día y medio, porque el fuego es nuevo y en EEVEE hay que probarlo varias veces. La tarjeta solo hace falta unos minutos, con la ventana de la gestora, para la página de prueba.
