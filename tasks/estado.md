@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 4 dic de 2026, 6:00. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 6 dic de 2026, 21:10. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Todo lo de antes del 4K está en `main` (adee2d5): la previa aprobada, el cierre C, los números de la eslinga, los dos cambios del audio y la portada. Sigue el 4K de los tres, de noche, que lanza Gabriel.
 
@@ -74,7 +74,7 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 | El porcentaje del avance con dos decimales, en `main` (693b685) | hecho | «El avance del render…» y gestora | 0 |
 | El sello del 4K y el avance en una línea, en `main` (228477c; 1974 pruebas, solas; una prueba de `test_color` necesitaba `planos` en su montaje de mentira). Falta ver el avance en una terminal con un video de verdad | hecho | Gestora | 0 |
 | Los tres ajustes (sin trazado, el enfoque sin temblor y 24 muestras), en los 33, con la memoria a 5500 MB: en `main` (ab40689; 2024 pruebas, solas), sin «En la práctica» ni los pilotos. Ahora, dos cuadros en un Blender de verdad. «En la práctica» se mide aparte («Sí, medirlos», 3 dic), después del grupo 2 | sigue | «Más presencia» | 0,7 |
-| Los otros 33 nudos (T19) | después | Todas | 160 |
+| Los otros 33 nudos (T19): el atado con el motor de `main`, hecho (5 y 6 dic, Gabriel): 2 atan sin fallas, 13 con fallas y 18 no se atan; la lista, en `tasks/t/t19.md` | después | Todas | 160 |
 | El libro: la edición 1 (T13) | después | «Fase 6» | 9 |
 
 ## Los frentes abiertos
