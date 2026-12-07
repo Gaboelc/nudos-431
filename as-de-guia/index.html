@@ -47,6 +47,22 @@
         </div>
       </div>
       <p class="hint">Arrastra para girar · pellizca o usa la rueda para acercar · teclas ← → para cambiar de paso</p>
+      <div class="video">
+        <button class="btn" id="verVideo" type="button" aria-expanded="false" aria-controls="videoNudo">Ver el video</button>
+        <video id="videoNudo" class="video-nudo" src="video.mp4" controls playsinline preload="none" hidden></video>
+      </div>
+      <script>
+        (() => {
+          const b = document.getElementById("verVideo"), v = document.getElementById("videoNudo");
+          b.addEventListener("click", () => {
+            const abrir = v.hidden;
+            v.hidden = !abrir;
+            b.setAttribute("aria-expanded", String(abrir));
+            b.textContent = abrir ? "Ocultar el video" : "Ver el video";
+            if (abrir) v.play().catch(() => {}); else v.pause();
+          });
+        })();
+      </script>
     </section>
 
     <div class="lado">
