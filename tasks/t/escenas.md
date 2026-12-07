@@ -759,3 +759,37 @@ Gabriel aprobó el asta («Sí, apruebo»). Siguen los árboles, en el orden del
 - **Rehacer la margarita y el puño de mono** cuando se integre «El atado de los 33».
 - **El emblema de la pañoleta**, cuando se decida.
 - **El motor (T21e):** los tendederos que se mecen con el viento y sus cargas, la margarita que se aprieta al tensar, y el puño que vuela por encima de la rama.
+
+### Los arreglos de los árboles (7 dic)
+
+Gabriel revisó los árboles: «Tienes razon con el margarita y el puño de mono, adicionalmente, por lo general en puño de mono lleva un nucleo, como una piedra dentro. Tambien el mariposa lo vi flojo. La ropa tienes razon, se ve muy plana y de juguete Y tienes razon la rama Cambiemos todo eso». La margarita, el puño de mono (con su núcleo) y la mariposa los arregla la sesión «El atado de los 33»; aquí se rehacen sus copias cuando se integre. Lo de aquí es la ropa y la rama alta.
+
+**La rama alta** (`rama_alta`, solo en los árboles; la rama de la leña, ya aprobada, queda igual):
+- **Gruesa en la base** (13,6 cm en la corteza, con el cuello que se abre en el tronco) **y cada vez más delgada**: 7,6 cm donde pasa la cuerda y 1,6 cm en la punta (`RAMA_ALTA`).
+- **Recta hasta 1,76 m de la corteza**, donde pasa la cuerda y choca: el choque es la revolución de su perfil, que se adelgaza igual. De ahí **la punta se curva**, sube 30° y se tuerce 18° de lado (`RAMA_ALTA_CURVA`), sin choque.
+- **Cuatro nudos:** muñones de ramitas viejas, cortados, con el lomo que hincha la rama alrededor (`RAMA_NUDOS`). Ninguno queda a menos de 30 d de la cuerda.
+- **La corteza del eucalipto,** la misma foto del tronco, y **tres ramitas con hojas en la punta** (las hojas de la copa).
+- **La toma, con el sol de lado:** antes estaba a contraluz. Probé cuatro cámaras: desde el otro lado, la foto del fondo doblaba los árboles. Quedó la que tiene el fondo derecho.
+
+**La ropa** (Gabriel: plana y de juguete):
+- **La caída:** la rejilla de la tela es más fina, de 2 d (antes 3), con 12 vueltas de sus resortes en cada paso (`ROPA_PASOS`), y los pliegues tienen distintos anchos, un poco inclinados. La física es la de antes, la de la bandera.
+- **Las costuras:**
+  - la toalla, con sus orillas tejidas y sus franjas sin rizo;
+  - la camisa, con el dobladillo de abajo y de las mangas, con su doble costura, y el ribete del cuello;
+  - la pañoleta, con el ribete azul cosido;
+  - la media, con el puño tejido en canales y el talón y la punta reforzados.
+- **La textura:** el rizo de la toalla, arrugas a parches (parejas y fuertes parecían veta de madera), el grano de la tela y todas con su grueso.
+- **El color:** desteñido a manchas, con el jaspeado del hilo y algo de pelusa. Las medias, ahora gris oscuro.
+
+**Lo que cuesta:** la tela de la ropa tarda unos 45 s en un núcleo del procesador (antes 6 s). Las mallas del lugar, 60 s.
+
+**Corrida el 7 dic.** Mallas, 60 s; tierra y utilería, 30 s; Blender, 62 s. El procesador seguía con el atado de los 33. Pasan las 46 de `tests/test_lugares.py`, con las de Blender (8 min 11 s, con el procesador compartido).
+
+**Lo que vi en las tomas:**
+- **La ropa** se lee como tela: la camisa, con sus pliegues desde los hombros, el cuello y los dobladillos; la toalla, con el rizo y sus franjas; la pañoleta, con dos ondas entre sus tres prensas.
+- **La rama,** gruesa y con la corteza del tronco, con la punta curva y sus hojas.
+- **Las medias** se ven claras al sol directo aunque son gris oscuro: el fondo está a la sombra.
+
+**Lo que falta.**
+- **Que Gabriel vea la página** otra vez.
+- **Rehacer la margarita, el puño de mono y la mariposa** cuando se integre «El atado de los 33».

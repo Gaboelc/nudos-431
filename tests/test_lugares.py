@@ -1275,9 +1275,20 @@ def test_los_arboles_sus_tendederos_y_su_rama(lugares):
     a, b, c = (np.asarray(l.objeto(n).datos["en"]) for n in ("arbol-a", "arbol-b", "arbol-c"))
     assert all(l.objeto(n).datos["r"] == L.ARBOLES_R for n in ("arbol-a", "arbol-b", "arbol-c"))
     assert np.linalg.norm(b - a) == pytest.approx(500.0) and np.linalg.norm(c - b) == pytest.approx(500.0, abs=0.5)
-    # La rama de 10 cm a 3,5 m en el árbol A, hacia afuera de los tendederos.
+    # La rama alta a 3,5 m en el árbol A, hacia afuera de los tendederos: gruesa en la corteza, cada vez más delgada,
+    # recta hasta donde choca (por ahí pasa la cuerda) y con la punta curva hacia arriba.
     r = l.objeto("rama").datos
-    assert r["a"][2] == pytest.approx(3.5 * U.M) and r["r"][0] == pytest.approx(6.25) and r["b"][0] < r["a"][0] - 250
+    assert r["a"][2] == pytest.approx(3.5 * U.M) and r["r"][0] == pytest.approx(L.RAMA_ALTA[2][0])
+    assert r["b"][0] < r["a"][0] - 200
+    P = np.asarray(r["perfil"])
+    assert (np.diff(P[:, 1]) < 0).all() and P[0, 1] > 1.5 * L.en_la_rama(r, L.PUNO_EN)[1] > 3 * P[-1, 1]
+    punta = np.asarray(r["punta"])
+    assert np.allclose(punta[0], r["b"]) and np.linalg.norm(np.diff(punta, axis=0), axis=1).max() < 2.5
+    sube = np.diff(punta[:, 2]) / np.linalg.norm(np.diff(punta, axis=0), axis=1)
+    assert sube[-1] > sube[0] + 0.3
+    perfil = np.asarray(l.objeto("rama").choque.datos["perfil"])
+    assert perfil[-1, 1] == pytest.approx(r["sale"] + L.RAMA_ALTA[1])
+    assert all(abs(s_ - L.PUNO_EN) > 30 for s_, *_ in r["nudos"])     # los nudos, lejos de la cuerda
     tipos = [o.tipo for o in l.objetos]
     assert tipos.count("gancho") == 3 and tipos.count("ropa") == 5 and tipos.count("prensa") == 9
     assert {"bolsa", "taza-colgada", "farol", "copa"} <= set(tipos) and [c.nombre for c in l.cuerdas] == ["bolsa-cordel"]

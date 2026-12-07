@@ -1161,8 +1161,44 @@ def en_la_rama(d: dict, s: float) -> tuple[np.ndarray, float, np.ndarray]:
     a, b = np.asarray(d["a"], float), np.asarray(d["b"], float)
     u = U._unitario(b - a)
     L = float(np.linalg.norm(b - a)) - d["sale"]
+    if "perfil" in d:                                   # la rama alta (`rama_alta`): se adelgaza a su manera
+        P = np.asarray(d["perfil"], float)
+        return a + (d["sale"] + s) * u, float(np.interp(s, P[:, 0], P[:, 1])), u
     t = min(max(s / L, 0.0), 1.0)
     return a + (d["sale"] + s) * u, d["r"][0] + (d["r"][1] - d["r"][0]) * t, u
+
+
+def rama_alta(nombre: str, arbol: Objeto, alto: float, sube: float, hacia: float) -> Objeto:
+    """La rama alta del árbol de los tendederos (Gabriel, 7 dic: más gruesa en la base, que se adelgace, con algo de
+    curva y de nudos): sale del tronco a `alto` hacia `hacia`, subiendo `sube` grados, gruesa en la corteza
+    (RAMA_ALTA) y más delgada cada vez. Es recta hasta `b`, donde pasa la cuerda y choca (una revolución de su
+    perfil); de ahí la punta se curva hacia arriba y de lado (`punta`), sin choque. Trae dónde van sus nudos (los
+    muñones de ramitas viejas, lejos de la cuerda) y sus ramitas, para render/blender/lugares.py."""
+    largo, recta, (r0, r1), forma = RAMA_ALTA
+    T = U.Tronco(arbol.datos)
+    cx, cy = (float(v) for v in T.eje(alto))
+    g, e = math.radians(hacia), math.radians(sube)
+    u = np.array([math.cos(g) * math.cos(e), math.sin(g) * math.cos(e), math.sin(e)])
+    a = np.array([cx, cy, alto])
+    sale = float(arbol.datos["r"])
+    b = a + (sale + recta) * u
+    s_ = np.linspace(0.0, largo, 61)
+    perfil = np.column_stack([s_, r1 + (r0 - r1) * (1.0 - s_ / largo) ** forma])
+    # La punta: la dirección gira de a poco hacia arriba y de lado, con una onda.
+    sube_mas, tuerce = (math.radians(x) for x in RAMA_ALTA_CURVA)
+    punta, p = [b], b.copy()
+    for si in np.arange(recta + 2.0, largo + 1e-6, 2.0):
+        t = (si - recta) / (largo - recta)
+        gi = g + tuerce * t + math.radians(4.0) * math.sin(3 * math.pi * t)
+        ei = e + sube_mas * t ** 1.3
+        p = p + 2.0 * np.array([math.cos(gi) * math.cos(ei), math.sin(gi) * math.cos(ei), math.sin(ei)])
+        punta.append(p.copy())
+    recto = np.vstack([perfil[perfil[:, 0] < recta - 1e-9], [recta, np.interp(recta, *perfil.T)]])
+    return Objeto(nombre, "rama", {"a": a.tolist(), "b": b.tolist(), "r": [float(r0), float(np.interp(recta, *perfil.T))],
+                                   "sale": sale, "perfil": perfil.tolist(), "punta": np.asarray(punta).tolist(),
+                                   "nudos": [list(x) for x in RAMA_NUDOS], "ramitas": [list(x) for x in RAMA_RAMITAS]},
+                  Choque("revolucion", {"perfil": [[float(r), sale + float(si)] for si, r in recto],
+                                        "origen": a.tolist(), "eje": u.tolist()}))
 
 
 def tronco(nombre: str, centro, r, largo: float, hacia: float, semilla: int, alza=(0.0, 0.0)) -> Objeto:
@@ -2354,10 +2390,11 @@ MARGARITA_MAS = 3.0           # lo que sigue la copia de la margarita más allá
 ROPA = (("toalla", 40.0, 75.0, 62.5, (206, 104, 40)),      # cada prenda del tendedero largo: qué es, dónde empieza a
         ("camisa", 130.0, 100.0, 85.0, (64, 104, 72)),     # lo largo de B a C (de eje a eje), su ancho a lo largo del
         ("panoleta", 285.0, 100.0, 50.0, (175, 29, 32)),   # tendedero, lo que cuelga y su color. La pañoleta, la que
-        ("media", 405.0, 18.0, 32.0, (92, 94, 98)),     # escaneó Gabriel (roja con el ribete azul); las medias, un par
-        ("media", 430.0, 18.0, 32.0, (92, 94, 98)))
+        ("media", 405.0, 18.0, 32.0, (66, 68, 72)),     # escaneó Gabriel (roja con el ribete azul); las medias, un par
+        ("media", 430.0, 18.0, 32.0, (66, 68, 72)))
 RIBETE = (33, 65, 129)        # el ribete azul de la pañoleta (Gabriel, 28 nov)
-ROPA_REJILLA = 3.0            # d: lo que mide cada cuadro de la tela de una prenda
+ROPA_REJILLA = 2.0            # d: lo que mide cada cuadro de la tela de una prenda (1,6 cm: con 3 d, pliegues de juguete)
+ROPA_PASOS = (500, 12)        # los pasos de la tela de la ropa y las vueltas de sus resortes en cada paso
 ROPA_FRUNCE = 0.88            # lo que se junta la tela en sus prensas (la toalla, en la cuerda): de ahí salen los pliegues
 ROPA_ONDA = 2.0               # d: la onda de la tela hacia los lados al colgarla, que decide hacia dónde va cada pliegue
 ROPA_DOBLADAS = ("toalla", "camisa")   # las que se cuelgan dobladas encima de la cuerda (la camisa, por los hombros)
@@ -2365,7 +2402,14 @@ ROPA_DOBLEZ = 0.1             # lo que la tela de la ropa resiste el doblez (la 
 ROPA_VIENTO = (0.0008, 0.3)   # el viento en la ropa: lo que la empuja de lado (d por paso²; la ladea unos 8°) y lo que
                               # crece en ráfagas
 PRENSA = (8.75, 1.25, 1.0)    # la prensa de ropa de madera: su largo (7 cm), su ancho y su grueso
-RAMA_ARBOLES = (437.5, 300.0, (6.25, 2.2), 6.0, 180.0)   # la rama del árbol A: a 3,5 m, de 10 cm (T22c), hacia -x: lejos
+RAMA_ARBOLES = (437.5, 6.0, 180.0)   # la rama alta del árbol A: a 3,5 m, subiendo 6°, hacia -x: lejos de los tendederos
+RAMA_ALTA = (360.0, 220.0, (8.5, 1.0), 1.4)   # d: su largo desde la corteza, lo recto, su radio en la corteza (13,6 cm
+#                                               de grueso) y en la punta, y lo que tarda en adelgazarse (la potencia)
+RAMA_ALTA_CURVA = (30.0, 18.0)    # lo que la punta sube y lo que se tuerce de lado, en grados, después de lo recto
+RAMA_NUDOS = ((55.0, 150.0, 7.0, 1.4), (92.0, -35.0, 4.0, 0.9), (192.0, 100.0, 6.0, 1.1), (262.0, -120.0, 8.0, 0.8))
+#   los nudos de la rama, lejos de donde pasa la cuerda: a cuánto de la corteza, hacia dónde (grados desde arriba, hacia
+#   +y positivo), el largo del muñón y su radio
+RAMA_RAMITAS = ((285.0, 75.0, 50.0, 0.2), (318.0, 60.0, -60.0, 0.5), (345.0, 45.0, 15.0, 0.8))   # dónde, largo, giro, fase
                                                          # de los tendederos
 PUNO_EN = 140.0               # de la corteza del árbol a donde pasa la cuerda del puño de mono por la rama
 PUNO_ALTO = 160.0             # el centro del puño, colgado a 1,3 m del lado de -y (de las tomas); la cuerda baja por +y
@@ -2503,8 +2547,10 @@ def _tela_de_prenda(prenda: str, medio: tuple, w: tuple, ancho: float, alto: flo
     # (la misma en las dos mitades de la toalla), que crece al bajar de la cuerda: así hace sus pliegues.
     P0 = colgada(U_)
     r_ = np.random.default_rng((431, 84, semilla))
-    onda = sum(r_.uniform(0.5, 1.0) * np.sin(2 * math.pi * U_ / r_.uniform(8.0, 22.0) + r_.uniform(0, 2 * math.pi))
-               for _ in range(4)) / 2
+    # Pliegues a lo largo de lo que cuelga, unos más anchos y otros más finos, un poco inclinados, y algo de desorden.
+    onda = sum(r_.uniform(0.4, 1.0) * np.sin(2 * math.pi * (U_ + r_.uniform(-0.25, 0.25) * baja) / r_.uniform(5.0, 24.0)
+                                             + r_.uniform(0, 2 * math.pi)) for _ in range(6)) / 2.5
+    onda = onda + r_.normal(0.0, 0.08, onda.shape)
     P = colgada(U_ * ROPA_FRUNCE) + (ROPA_ONDA * onda * np.minimum(1.0, baja / 6.0)).reshape(-1, 1) * n_
     dentro = prenda_forma(prenda, ancho, alto)(U_, baja)
     if prenda == "panoleta":
@@ -2534,13 +2580,14 @@ def _tela_de_prenda(prenda: str, medio: tuple, w: tuple, ancho: float, alto: flo
     fase = rng.uniform(0, 2 * math.pi)
     empuja, rafaga = ROPA_VIENTO
     antes = P.copy()
-    for paso in range(500):
+    pasos, vueltas = ROPA_PASOS
+    for paso in range(pasos):
         vel = P - antes
         r = 1.0 + rafaga * math.sin(0.05 * paso + fase)
         F = (-0.006 * Z + empuja * r * n_)[None] * vale[:, None]
         antes, P = P, P + 0.97 * vel + F * libre[:, None]
         P[fijo] = fp
-        for _ in range(8):
+        for _ in range(vueltas):
             for I, J, k, largo0 in grupos:
                 d = P[J] - P[I]
                 dist = np.maximum(np.linalg.norm(d, axis=1), 1e-9)
@@ -2607,12 +2654,11 @@ def arboles() -> Lugar:
     """Los árboles: tres eucaliptos de 30 cm. Entre A y B, a 1,7 m, el tendedero de argollas, con tres mariposas
     alpinas: de cada una cuelga un gancho en S, con la bolsa de tela, la taza y el farol. Entre B y C, el tendedero
     largo, tenso con la margarita en medio, con la ropa colgada de sus prensas: la toalla, la camisa, la pañoleta y las
-    medias. En el árbol A, la rama de 10 cm a 3,5 m: por encima pasa la cuerda del puño de mono, que cuelga del otro
-    lado. Cada árbol, con la copa en sus ramas altas."""
+    medias. En el árbol A, la rama alta a 3,5 m (`rama_alta`): por encima pasa la cuerda del puño de mono, que cuelga
+    del otro lado. Cada árbol, con la copa en sus ramas altas."""
     objetos = [U.arbol(n, en, ARBOLES_R, 21 + k) for k, (n, en) in enumerate(ARBOLES_EN.items())]
     a, b, c = (o.datos for o in objetos)
-    alto_r, largo_r, r_r, sube_r, hacia_r = RAMA_ARBOLES
-    rama_ = rama("rama", objetos[0], alto_r, largo_r, r_r, sube_r, hacia_r)
+    rama_ = rama_alta("rama", objetos[0], *RAMA_ARBOLES)
     objetos.append(rama_)
     # El tendedero de argollas: cada mariposa baja con lo que cuelga, y su gaza cae en el gancho.
     A0, B0 = ancla_en(a, ARGOLLAS_ALTO, b["en"]), ancla_en(b, ARGOLLAS_ALTO, a["en"])
@@ -2714,9 +2760,9 @@ def arboles() -> Lugar:
              camara={"pos": tuple(camisa + 95.0 * lado_l * np.cross(Z, wl) + [0.0, 0.0, -12.0]),
                      "mira": tuple(camisa + [0.0, 0.0, -20.0])}, fov=36.0),
         Toma("lugares-arboles-rama", "La cuerda sobre la rama alta",
-             "La rama de 10 cm del árbol A, a 3,5 m: por encima pasa la cuerda, con el puño de mono colgado del otro "
-             "lado.",
-             camara={"pos": tuple(C_ + [80.0, -440.0, -200.0]), "mira": tuple(C_ + [0.0, -10.0, -145.0])}, fov=44.0),
+             "La rama alta del árbol A, a 3,5 m, gruesa en la base y con la punta curva: por encima pasa la cuerda, "
+             "con el puño de mono colgado del otro lado. Con el sol de lado (antes, a contraluz).",
+             camara={"pos": tuple(C_ + [300.0, 330.0, -150.0]), "mira": tuple(C_ + [-40.0, 0.0, -140.0])}, fov=44.0),
         Toma("lugares-arboles-puno", "El puño de mono, de cerca",
              "La copia del puño de mono en la punta de la cuerda, que cuelga de la rama.",
              camara={"pos": tuple(puno + [-22.0, -42.0, 6.0]), "mira": tuple(puno + [0.0, 0.0, 2.0])}, fov=34.0),
