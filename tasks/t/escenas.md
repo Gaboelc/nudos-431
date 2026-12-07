@@ -619,5 +619,7 @@ Es el lugar 4 del orden, en la misma rama. La escribí sin la máquina, porque l
 - Lo demás quedó como estaba: el tocón, el hacha y las gazas chicas de los arneses. La página sale en poco más de un minuto (Blender, de 42 a 51 s).
 - **Lo que vi y no toqué:** las caras partidas de la pila (`material_partida`, el pino de la tabla) se ven grises y lisas de frente. Gabriel no las pidió.
 
-**Lo que falta.**
-- **Que Gabriel vea la página** con las testas nuevas (`build/lugares/prueba.pdf`).
+**Aprobada (6 dic).** Gabriel vio la página con las testas nuevas: «Sí, apruebo». Quedan como están el tocón viejo con musgo, el hacha moderna y las gazas chicas de los arneses.
+
+**Para la revisión de T19.**
+- **Las caras partidas de la pila** (`material_partida`) se ven grises y lisas de frente. Gabriel no pidió cambiarlas; quedan para la revisión.
