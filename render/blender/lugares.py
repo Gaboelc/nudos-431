@@ -790,18 +790,22 @@ def bandera(o, a):
 
 # --- Los árboles
 GANCHO_ACERO = (160, 160, 156)  # el alambre de acero galvanizado de los ganchos en S
-ROPA_TELA = {"toalla": (1.5, 0.8, 0.97, 0.4, 0.3), "camisa": (2.5, 0.5, 0.85, 0.15, 0.5),
-             "panoleta": (2.5, 0.45, 0.78, 0.15, 0.6), "media": (1.5, 0.9, 0.92, 0.3, 0.1)}
+ROPA_FOTO = "texturas/{0}/{0}_{1}_2k.jpg"
+FOTOS_ROPA = {"cotton_jersey": (32.95, 0.4298, 0.802), "terry_cloth": (45.88, 0.0709, 0.687),
+              "jersey_melange": (36.33, 0.251, 0.559)}
+#   las fotos de tela de Poly Haven (CC0; Gabriel, 7 dic: «Apruebo bajar todas»): lo que mide su cuadro (d), el brillo
+#   medio de su color (lineal) y su aspereza media. De su color se toma solo cómo varía: el color lo pone el material
+ROPA_TELA = {"toalla": ("terry_cloth", 1.0, 2.0, 0.97, 0.4, 0.3), "camisa": ("cotton_jersey", 1.0, 1.0, 0.85, 0.15, 0.5),
+             "panoleta": ("cotton_jersey", 1.0, 1.0, 0.78, 0.15, 0.6), "media": ("jersey_melange", 0.6, 1.0, 0.92, 0.3, 0.1)}
+#   cada prenda: la foto de su tela, cuánto toma de cómo varía su color, la fuerza de su relieve, lo áspero (en
+#   promedio), el brillo de tela y la luz que pasa por ella
 CUELLO_CANALES = 180.0        # los canales del ribete del cuello, por radián alrededor (uno cada 0,35 d)
 CAMISA_REVES = 0.6            # lo que se oscurece la camisa por dentro
 ROPA_TRASLUZ = 1.6            # lo que la luz que pasa por la tela sale más viva que la que refleja
-#   cada prenda: d por cuadro de la foto del tejido (`book_pattern`, a la medida de su hilo), la fuerza de su relieve, lo
-#   áspero, el brillo de tela y la luz que pasa por ella
 TOALLA_FRANJAS = (4.0, 7.0, 9.0)   # d: la franja tejida cerca de cada punta de la toalla (de dónde a dónde) y la raya
-TOALLA_RIZO = 3.5             # los lazos del rizo de la toalla, por d (de unos 2 mm)
 CAMISA_DOBLADILLO = 2.0       # d: el dobladillo de abajo y de las mangas de la camisa (1,6 cm), con su doble costura
 MEDIA_CANAL = 0.5             # d: cada canal del puño de la media (4 mm)
-ROPA_RELIEVE = {"toalla": 0.12, "media": 0.08, "camisa": 0.05}   # d: lo alto del relieve propio (el rizo, los canales)
+ROPA_RELIEVE = {"media": 0.08, "camisa": 0.05}   # d: lo alto del relieve propio (los canales)
 RIBETE_ANCHO = 2.5            # d: el ribete azul de la pañoleta (2 cm)
 CUELLO = (0.1, 0.08, 0.03, 1.5)   # el cuello redondo de la camisa: la mitad de su ancho y su hondo adelante y atrás
 #                                   (de lo ancho y de lo que cuelga), y el ancho de su ribete tejido (d)
@@ -868,31 +872,39 @@ def material_ropa(nombre, prenda, rgb, ancho, alto, ribete, cana=None):
     """La tela de una prenda, con la uv en d (a lo largo, desde un lado; hacia abajo, desde la cuerda; la toalla y la
     camisa van dobladas encima de la cuerda: la uv va de 0 a dos veces lo que cuelga, con el doblez en medio). Gabriel,
     7 dic: se veía plana y de juguete. Ahora:
-    - el color, desteñido a manchas, con el jaspeado del hilo y algo de pelusa;
+    - el color, desteñido a manchas;
     - sus orillas, como se cosen: la toalla, con sus orillas tejidas y su franja cerca de cada punta, sin rizo; la
       camisa, con el dobladillo de abajo y de las mangas y su doble costura, las sisas y el cuello redondo (más hondo
       adelante, del lado de +n), con su ribete en canales y la abertura cortada en el frente; la pañoleta, cortada
       derecha en sus orillas inclinadas, con su ribete azul cosido; la media, con el puño tejido en canales y el talón
       y la punta reforzados, más oscuros;
-    - el relieve: el rizo de la toalla, los canales del puño, el tejido (la foto de la lona, a la medida de su hilo),
-      arrugas finas y lo arrugado de la ropa lavada, en todas direcciones;
+    - la foto de su tela (Poly Haven, a su medida): el punto de la camisa y la pañoleta, el rizo de la toalla y el
+      punto jaspeado de las medias, con su relieve, su aspereza y cómo varía su color;
+    - el relieve: los canales del puño y del cuello, arrugas finas y lo arrugado de la ropa lavada, en todas
+      direcciones;
     - el fondo de sus pliegues más oscuro y sus lomos más claros (el atributo `pliegue`), y la camisa, por dentro, a la
       sombra (`adentro`);
     - poco brillo de tela (con más, los colores salían lavados) y la luz que pasa por ella, sumada a la que refleja
       (Gabriel, 7 dic: de lejos, a contraluz, eran recortes de color)."""
-    lado, fuerza, rugos, brillo_tela, pasa = ROPA_TELA[prenda]
+    foto, varia, fuerza, rugos, brillo_tela, pasa = ROPA_TELA[prenda]
+    lado, media_f, aspera_f = FOTOS_ROPA[foto]
+    if prenda == "media":
+        lado = 2 * ancho          # un cuadro justo alrededor, para que no se note la costura (el punto, más fino)
     m, nn, bsdf = U.principled(nombre)
     _, sep = U.coords(nn, "UV")
     X, Y = sep.outputs["X"], sep.outputs["Y"]
     u = nn.math("SUBTRACT", X, ancho / 2)
+    vt = U.vector(nn, nn.math("DIVIDE", X, lado), nn.math("DIVIDE", Y, lado), 0.0)
     mancha = U.ruido_n(nn, U.vector(nn, X, Y, 0.0), 1 / 40.0, 3.0, 0.5)
-    jaspe = U.ruido_n(nn, U.vector(nn, X, nn.math("MULTIPLY", Y, 4.0), 0.0), 1.2, 2.0, 0.6)   # a lo largo del hilo
-    pelusa = U.ruido_n(nn, U.vector(nn, X, Y, 0.0), 1 / 3.0, 2.0, 0.5)
-    f = nn.math("ADD", 0.76, nn.math("ADD", nn.math("MULTIPLY", mancha, 0.3),
-                                     nn.math("ADD", nn.math("MULTIPLY", jaspe, 0.12), nn.math("MULTIPLY", pelusa, 0.06))))
+    # La foto de la tela: cómo varía su color (el hilo, el punto, el rizo), alrededor del color de la prenda.
+    gris = nn.nuevo("ShaderNodeRGBToBW")
+    nn.l.new(U.imagen(nn, U.textura(ROPA_FOTO.format(foto, "diff")), vt).outputs["Color"], gris.inputs[0])
+    tela = nn.math("ADD", 1.0 - varia, nn.math("MULTIPLY", gris.outputs[0], varia / media_f))
+    f = nn.math("MULTIPLY", nn.math("ADD", 0.85, nn.math("MULTIPLY", mancha, 0.3)), tela)
     col = U.brillo(nn, U.lin(rgb), f)
     oscuro = None                 # lo que se oscurece (0 a 1): costuras, dobladillos, refuerzos
-    relieve = None                # el alto del relieve propio de la prenda (rizo, canales)
+    relieve = None                # el alto del relieve propio de la prenda (los canales)
+    liso = None                   # 1 donde la tela va lisa, sin el relieve de su foto (las franjas de la toalla)
     queda = None                  # 1 donde hay tela; 0 donde el material la corta
 
     def sumar(a_, b_):
@@ -915,11 +927,6 @@ def material_ropa(nombre, prenda, rgb, ancho, alto, ribete, cana=None):
         col = U.mezclar(nn, franja, col, U.brillo(nn, col, 0.55))
         liso = nn.math("MAXIMUM", franja, nn.math("SUBTRACT", 1.0, U.suave(nn, orilla, 1.1, 1.3)))
         oscuro = costura(orilla, 1.2, 1.0)
-        # El rizo: lazos de hilo de unos 2 mm, salvo en lo tejido liso.
-        rizo = nn.nuevo("ShaderNodeTexVoronoi")
-        rizo.inputs["Scale"].default_value = TOALLA_RIZO
-        nn.l.new(U.vector(nn, X, Y, 0.0), rizo.inputs["Vector"])
-        relieve = nn.math("MULTIPLY", nn.math("SUBTRACT", 1.0, rizo.outputs["Distance"]), nn.math("SUBTRACT", 1.0, liso))
     elif prenda == "camisa":
         cx = nn.math("DIVIDE", u, CUELLO[0] * ancho)
         hondo = nn.math("ADD", CUELLO[2] * alto, nn.math("MULTIPLY", nn.math("LESS_THAN", Y, alto),
@@ -995,14 +1002,16 @@ def material_ropa(nombre, prenda, rgb, ancho, alto, ribete, cana=None):
         reves = U.suave(nn, next(x for x in punto.outputs if x.name == "Value"), 0.0, 0.3)
         col = U.brillo(nn, col, nn.math("SUBTRACT", 1.0, nn.math("MULTIPLY", reves, CAMISA_REVES)))
     nn.l.new(col, bsdf.inputs["Base Color"])
-    bsdf.inputs["Roughness"].default_value = rugos
+    rug = U.rojo(nn, U.imagen(nn, U.textura(ROPA_FOTO.format(foto, "rough"), True), vt).outputs["Color"])
+    nn.l.new(nn.math("ADD", rugos - aspera_f, rug), bsdf.inputs["Roughness"])
     bsdf.inputs["Specular IOR Level"].default_value = 0.25
     bsdf.inputs["Sheen Weight"].default_value = brillo_tela
     bsdf.inputs["Sheen Roughness"].default_value = 0.8
     nn.l.new(U.brillo(nn, col, 0.8), bsdf.inputs["Sheen Tint"])
-    vt = U.vector(nn, nn.math("DIVIDE", X, lado), nn.math("DIVIDE", Y, lado), 0.0)
-    nor = U.imagen(nn, U.textura(U.TEJIDO.format("nor_gl"), True), vt).outputs["Color"]
+    nor = U.imagen(nn, U.textura(ROPA_FOTO.format(foto, "nor_gl"), True), vt).outputs["Color"]
     normal = U.normales(nn, nor, fuerza)
+    if liso is not None:
+        nn.l.new(nn.math("MULTIPLY", nn.math("SUBTRACT", 1.0, liso), fuerza), normal.node.inputs["Strength"])
     arruga = U.ruido_n(nn, U.vector(nn, X, nn.math("MULTIPLY", Y, 0.5), 0.0), ARRUGAS[0], 3.0, 0.55)
     normal = U.relieve(nn, bsdf, arruga, ARRUGAS[1], 1.0, normal).outputs["Normal"]
     # Los quiebres: bandas torcidas a lo largo de lo que cuelga, con la cresta afilada.

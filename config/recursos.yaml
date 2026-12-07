@@ -1617,3 +1617,104 @@ modelos/hatchet/textures/hatchet_nor_gl_2k.jpg:
   sha256: db977858f373e5c0509d9dc0c3c24f3cff616510db4f60f6a44d5afe4342c7e9
   bajado: 2026-12-04
   uso: el hacha clavada en el tocón de partir leña de la leña de T19
+
+# Las tres texturas de la ropa de los árboles de T19, con permiso de Gabriel del 7 dic («Apruebo bajar todas»).
+
+texturas/cotton_jersey/cotton_jersey_diff_2k.jpg:
+  nombre: Cotton Jersey (el color)
+  autor: colormass (la foto) y Rico Cilliers (el procesado)
+  fuente: https://polyhaven.com/a/cotton_jersey
+  url: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/cotton_jersey/cotton_jersey_diff_2k.jpg
+  licencia: CC0
+  bytes: 3009673
+  sha256: ddaedb1e9d7d903eac532f7f8722fbb397a9efb0da82801b97002bada416d2d0
+  bajado: 2026-12-07
+  uso: la tela de punto de la camisa y la pañoleta del tendedero largo de los árboles de T19, con su relieve, su aspereza y la variación de su color (el color lo pone el material); el cuadro mide 26,4 cm
+
+texturas/cotton_jersey/cotton_jersey_nor_gl_2k.jpg:
+  nombre: Cotton Jersey (el relieve (normales de OpenGL))
+  autor: colormass (la foto) y Rico Cilliers (el procesado)
+  fuente: https://polyhaven.com/a/cotton_jersey
+  url: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/cotton_jersey/cotton_jersey_nor_gl_2k.jpg
+  licencia: CC0
+  bytes: 3302722
+  sha256: ce2ff297a75638492fb46dae98e628e41e08f604634d04301184751695843b71
+  bajado: 2026-12-07
+  uso: la tela de punto de la camisa y la pañoleta del tendedero largo de los árboles de T19, con su relieve, su aspereza y la variación de su color (el color lo pone el material); el cuadro mide 26,4 cm
+
+texturas/cotton_jersey/cotton_jersey_rough_2k.jpg:
+  nombre: Cotton Jersey (la aspereza)
+  autor: colormass (la foto) y Rico Cilliers (el procesado)
+  fuente: https://polyhaven.com/a/cotton_jersey
+  url: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/cotton_jersey/cotton_jersey_rough_2k.jpg
+  licencia: CC0
+  bytes: 4038839
+  sha256: 46cb4da6f20afe9f244bf8aa6338f49266edda9177ac6807d6e2d780d7de4432
+  bajado: 2026-12-07
+  uso: la tela de punto de la camisa y la pañoleta del tendedero largo de los árboles de T19, con su relieve, su aspereza y la variación de su color (el color lo pone el material); el cuadro mide 26,4 cm
+
+texturas/terry_cloth/terry_cloth_diff_2k.jpg:
+  nombre: Terry Cloth (el color)
+  autor: colormass (la foto) y Rico Cilliers (el procesado)
+  fuente: https://polyhaven.com/a/terry_cloth
+  url: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/terry_cloth/terry_cloth_diff_2k.jpg
+  licencia: CC0
+  bytes: 3866360
+  sha256: de2d64c46dbd964b6028ec5ca905a43b8ee278f8ac5ef7fe084f796003681b5a
+  bajado: 2026-12-07
+  uso: la felpa de la toalla del tendedero largo de los árboles de T19, con su relieve, su aspereza y la variación de su color (el color lo pone el material); el cuadro mide 36,7 cm
+
+texturas/terry_cloth/terry_cloth_nor_gl_2k.jpg:
+  nombre: Terry Cloth (el relieve (normales de OpenGL))
+  autor: colormass (la foto) y Rico Cilliers (el procesado)
+  fuente: https://polyhaven.com/a/terry_cloth
+  url: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/terry_cloth/terry_cloth_nor_gl_2k.jpg
+  licencia: CC0
+  bytes: 4114735
+  sha256: cacba8fa0535d97e14e738d46042be78570ec8975cfe34709fa7869f274a76b0
+  bajado: 2026-12-07
+  uso: la felpa de la toalla del tendedero largo de los árboles de T19, con su relieve, su aspereza y la variación de su color (el color lo pone el material); el cuadro mide 36,7 cm
+
+texturas/terry_cloth/terry_cloth_rough_2k.jpg:
+  nombre: Terry Cloth (la aspereza)
+  autor: colormass (la foto) y Rico Cilliers (el procesado)
+  fuente: https://polyhaven.com/a/terry_cloth
+  url: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/terry_cloth/terry_cloth_rough_2k.jpg
+  licencia: CC0
+  bytes: 3629940
+  sha256: 44ff3928e16d5d489d00ab05a28a0251d55ca9b8834ed88f611fad06c12c9478
+  bajado: 2026-12-07
+  uso: la felpa de la toalla del tendedero largo de los árboles de T19, con su relieve, su aspereza y la variación de su color (el color lo pone el material); el cuadro mide 36,7 cm
+
+texturas/jersey_melange/jersey_melange_diff_2k.jpg:
+  nombre: Jersey Melange (el color)
+  autor: colormass (la foto) y Rico Cilliers (el procesado)
+  fuente: https://polyhaven.com/a/jersey_melange
+  url: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/jersey_melange/jersey_melange_diff_2k.jpg
+  licencia: CC0
+  bytes: 4552827
+  sha256: 257e6f6a0e56dade355c3ff94198733c323d04c1f6e8c9e0395f35c0671b7893
+  bajado: 2026-12-07
+  uso: el punto jaspeado de las medias del tendedero largo de los árboles de T19, con su relieve, su aspereza y la variación de su color (el color lo pone el material); el cuadro mide 29 cm
+
+texturas/jersey_melange/jersey_melange_nor_gl_2k.jpg:
+  nombre: Jersey Melange (el relieve (normales de OpenGL))
+  autor: colormass (la foto) y Rico Cilliers (el procesado)
+  fuente: https://polyhaven.com/a/jersey_melange
+  url: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/jersey_melange/jersey_melange_nor_gl_2k.jpg
+  licencia: CC0
+  bytes: 3975234
+  sha256: a3ca5e06d5a8a1d28398826c64d5fbaf109629bbd6dee0f3a82661acadb0e580
+  bajado: 2026-12-07
+  uso: el punto jaspeado de las medias del tendedero largo de los árboles de T19, con su relieve, su aspereza y la variación de su color (el color lo pone el material); el cuadro mide 29 cm
+
+texturas/jersey_melange/jersey_melange_rough_2k.jpg:
+  nombre: Jersey Melange (la aspereza)
+  autor: colormass (la foto) y Rico Cilliers (el procesado)
+  fuente: https://polyhaven.com/a/jersey_melange
+  url: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/jersey_melange/jersey_melange_rough_2k.jpg
+  licencia: CC0
+  bytes: 3952132
+  sha256: 8c1a803781b9762e61314e2da1c1fa092220530a2580c60371acb1d90457be66
+  bajado: 2026-12-07
+  uso: el punto jaspeado de las medias del tendedero largo de los árboles de T19, con su relieve, su aspereza y la variación de su color (el color lo pone el material); el cuadro mide 29 cm

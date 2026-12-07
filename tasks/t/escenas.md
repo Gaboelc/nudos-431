@@ -841,7 +841,26 @@ Gabriel vio los arreglos: la rama quedó bien; «Otra vuelta a la ropa». Las me
 - **De cerca,** la camisa y la pañoleta se ven arrugadas, con el fondo de los pliegues más oscuro. El cuello es una abertura con el ribete en canales y el revés a la sombra. La toalla conserva su rizo, sus franjas y la mitad de atrás que asoma.
 - **De lejos,** la ropa se lee colgada a contraluz: la toalla y la pañoleta dejan pasar la luz, con sus pliegues, y la camisa se ve verde con sus mangas. Las medias quedan oscuras: son gris oscuro y las vemos por detrás.
 
+**Las fotos de tela** (Gabriel, 7 dic: «Apruebo bajar todas»). Son tres de Poly Haven, CC0 1.0, en 2K y solo con el color, las normales y la aspereza:
+- `cotton_jersey` (10,35 MB): para la camisa y la pañoleta;
+- `terry_cloth` (11,61 MB): para la toalla;
+- `jersey_melange` (12,48 MB): para las medias.
+
+Antes de bajarlas revisé la licencia en su página y el peso en el catálogo (ninguna pasa de 12,5 MB). Las nueve imágenes coinciden con el catálogo en tamaño y md5. Están en `recursos/texturas/<nombre>/`, y su huella (bytes y sha256), en `config/recursos.yaml`.
+
+**Cómo entran al material** (`ROPA_TELA`, `FOTOS_ROPA`):
+- **Van a su medida real:** 26,4 cm, 36,7 cm y 29 cm por cuadro. En la media va un cuadro justo alrededor, para que no se note la costura.
+- **Del color de la foto se toma solo cómo varía:** el punto, el rizo, el jaspeado. El color lo sigue poniendo la prenda.
+- **El relieve y la aspereza** salen de la foto. La aspereza queda con el promedio de cada prenda.
+- **La toalla:** su rizo es el de la foto, más fuerte. Las franjas y las orillas tejidas van lisas. Salieron el rizo hecho con Voronoi, el jaspeado y la pelusa de ruido, y la foto de la lona en la ropa.
+
+**Corrida con las fotos** (7 dic): mallas, 58 s; tierra y utilería, 26 s; Blender, 66 s. De cerca:
+- las medias se ven de punto jaspeado;
+- la toalla, de felpa con sus franjas lisas;
+- la camisa y la pañoleta, de punto, arrugadas.
+
+De lejos no cambia: la toalla 107, la camisa 41 (en verde) y la pañoleta 127 (en rojo). Pasan las 47 de `tests/test_lugares.py`, con Blender (7 min 18 s).
+
 **Lo que falta.**
 - **Que Gabriel vea la página.**
-- **La textura de tela CC0**, si la aprueba.
 - **Rehacer la margarita, el puño de mono y la mariposa** cuando se integre «El atado de los 33».
