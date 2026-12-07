@@ -1030,7 +1030,7 @@ def test_el_asta_sus_dos_palos_y_sus_amarres_redondos(lugares):
     assert all(o.tipo in L.TIPOS for o in l.objetos) and len({o.nombre for o in l.objetos}) == len(l.objetos)
     assert {s for _, s, _ in l.nudos} == {"amarre-redondo", "vuelta-de-cornamusa", "tensor-ajustable"}
     assert {"amarre-redondo", "nudo-aguja", "ocho", "vuelta-de-cornamusa"} <= set(l.focos)
-    assert len(l.tomas) == 9 and all(t.nombre.startswith("lugares-asta") for t in l.tomas)
+    assert len(l.tomas) == 11 and all(t.nombre.startswith("lugares-asta") for t in l.tomas)
     pa = Palos(cargar("amarre-redondo").anfitrion)
     ab, ar = (l.objeto(n).datos for n in ("asta-abajo", "asta-arriba"))
     # Los palos de la ficha (4 cm), parados uno junto al otro con el hueco de la ficha, de 3 m, traslapados 60 cm.
@@ -1127,32 +1127,59 @@ def test_la_driza_sube_por_la_roldana_y_cuelga_con_el_ocho(preparado):
 def test_la_bandera_de_costa_rica_cuelga_de_sus_dos_destorcedores(lugares):
     l = lugares["asta"]
     b, des, db = (l.objeto(n).datos for n in ("bandera", "destorcedor", "destorcedor-abajo"))
+    oa, ob = (l.objeto(n) for n in ("ojal-bandera-arriba", "ojal-bandera-abajo"))
     assert b["alto"] / b["largo"] == pytest.approx(3 / 5)
-    # Sus dos esquinas del lado del asta, en los ganchos de los dos destorcedores, una sobre la otra (Gabriel, 6 dic:
-    # «normalmente se amarra de 2 puntos uno arriba y otro abajo»).
-    assert b["arriba"] == pytest.approx(des["gancho"]) and b["abajo"] == pytest.approx(db["gancho"])
-    assert np.subtract(b["arriba"], b["abajo"]) == pytest.approx([0.0, 0.0, b["alto"]])
+    # Cuelga de sus dos ojales, los del toldo, uno sobre el otro en la orilla del asta, a BANDERA_OJAL de las orillas
+    # (Gabriel, 6 dic: «se amarra de 2 puntos uno arriba y otro abajo»; 7 dic: «2 aros como los del toldo»).
+    assert oa.tipo == ob.tipo == "ojal" and oa.choque.tipo == "toro" and oa.choque.datos["R"] == U.OJAL_R
+    assert b["arriba"] == pytest.approx(oa.datos["pos"]) and b["abajo"] == pytest.approx(ob.datos["pos"])
+    assert np.subtract(b["arriba"], b["abajo"]) == pytest.approx([0.0, 0.0, b["alto"] - 2 * b["borde"]])
     assert np.asarray(db["baja"]) == pytest.approx([0.0, 0.0, 1.0]) and np.asarray(des["baja"]) == pytest.approx([0.0, 0.0, -1.0])
     m = L.malla_bandera(b)
     V, mat = m["V"], m["material"]
     nu, nv = L.BANDERA_REJILLA
     G = V.reshape(nu, nv, 3)
-    assert G[0, 0] == pytest.approx(b["arriba"]) and G[0, -1] == pytest.approx(b["abajo"])
+    N = L._normales_rejilla(V, nu, nv).reshape(nu, nv, 3)
+    s, v = L.rejilla_bandera(b["largo"], b["alto"], b["borde"], (nu, nv))
+    assert s[1] == v[1] == b["borde"] and v[-2] == pytest.approx(b["alto"] - b["borde"])
+    adentro = U.OJAL_R - U.OJAL_TUBO
+    for o, (i, j), d in ((oa, (1, 1), des), (ob, (1, -2), db)):
+        p, n = np.asarray(o.datos["pos"]), np.asarray(o.datos["nor"])
+        assert G[i, j] == pytest.approx(p)
+        # La tela, plana alrededor del ojal y en la orilla del asta, con su normal: el ojal la toma por los dos lados.
+        cerca = np.concatenate([(G[:3, :3] if j == 1 else G[:3, -3:]).reshape(-1, 3), G[:2].reshape(-1, 3)])
+        assert np.abs((cerca - p) @ n).max() < 0.02 and abs(N[i, j] @ n) > 0.999
+        # La argolla del destorcedor pasa por adentro del ojal, atravesada a la tela, y no toca el latón; del otro lado
+        # cruza la tela por fuera de su orilla (no la atraviesa).
+        a = d["anillo"]
+        t = np.linspace(0.0, 2 * np.pi, 3601)
+        e1 = np.asarray(d["baja"])
+        e2 = np.cross(np.asarray(a["normal"]), e1)
+        C = np.asarray(a["centro"]) + a["R"] * (np.cos(t)[:, None] * e1 + np.sin(t)[:, None] * e2)
+        assert abs(np.asarray(a["normal"]) @ n) < 1e-9 and abs(np.asarray(a["normal"]) @ e1) < 1e-9
+        sd = (C - p) @ n
+        q = np.flatnonzero(np.sign(sd[:-1]) != np.sign(sd[1:]))
+        X = C[q]
+        dist = np.linalg.norm(X - p, axis=1)
+        assert len(X) == 2 and dist.min() + a["r"] < adentro and dist.max() - a["r"] > U.OJAL_R + U.OJAL_TUBO
+        cerca_ = np.abs(sd) < U.OJAL_TUBO + a["r"]
+        assert np.linalg.norm(C[cerca_] - p, axis=1).min() < adentro - a["r"] + 1e-6
+        afuera = X[np.argmax(dist)]
+        assert (afuera - p) @ (-e1) > b["borde"] + a["r"] + 0.2
     # De arriba abajo: azul, blanco, rojo (el doble), blanco y azul.
     col = mat.reshape(nu - 1, nv - 1)[0]
     corridas = [int(c) for k, c in enumerate(col) if k == 0 or c != col[k - 1]]
     assert corridas == [0, 1, 2, 1, 0] and np.bincount(col).tolist() == [8, 8, 8]
     # De tela: no se estira más de un 5 %, vuela hacia -x con el viento y cae con su peso, y ondea.
-    lado = (b["largo"] / (nu - 1), b["alto"] / (nv - 1))
-    assert np.linalg.norm(np.diff(G, axis=0), axis=2).max() < 1.05 * lado[0]
-    assert np.linalg.norm(np.diff(G, axis=1), axis=2).max() < 1.05 * lado[1]
+    assert (np.linalg.norm(np.diff(G, axis=0), axis=2) < 1.05 * np.diff(s)[:, None]).all()
+    assert (np.linalg.norm(np.diff(G, axis=1), axis=2) < 1.05 * np.diff(v)[None, :]).all()
     punta = G[-1]
     assert punta[:, 0].mean() < b["arriba"][0] - 0.6 * b["largo"]
     assert punta[:, 2].mean() < (b["arriba"][2] + b["abajo"][2]) / 2
     assert np.ptp(V[:, 1]) > 5.0
-    # Nunca hacia el asta (entre sus dos esquinas, la orilla se arquea a lo más 0,5 d) ni contra ella.
+    # La orilla del asta, derecha y plana entre sus dos ojales: nunca hacia el asta ni contra ella.
     r, _, y1 = L.ejes_del_asta()
-    assert V[:, 0].max() <= b["arriba"][0] + 0.5 + 1e-6 and np.hypot(V[:, 0], V[:, 1] - y1).min() > r + 5.0
+    assert V[:, 0].max() <= b["arriba"][0] + b["borde"] + 1e-6 and np.hypot(V[:, 0], V[:, 1] - y1).min() > r + 3.0
 
 
 def test_los_tres_vientos_del_asta(preparado):

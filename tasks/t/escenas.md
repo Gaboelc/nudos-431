@@ -687,3 +687,28 @@ Gabriel vio la página: «Arregla la bandera, todo lo que dijiste y que se sosti
 **Lo que falta.**
 - **Que Gabriel vea la página** (`build/lugares/prueba.pdf`).
 - **El motor (T21e):** lo de antes, y la bandera que ondea en el video (hoy es un cuadro quieto de la simulación).
+
+### Los ojales de la bandera (7 dic)
+
+Gabriel vio el asta arreglada: «en los destorcedores parecen que no están anclados a la bandera, solo puestos, se le pueden hacer 2 aros como los del toldo y anclar el destorcedor ahí». La esquina de la tela estaba en el centro del anillo del gancho, sin tocarlo. Lo demás del asta quedó como estaba.
+
+**Los dos ojales** son los del toldo (`utileria.ojal`: latón, 16 mm por dentro y 26 por fuera, el mismo modelo en Blender). Van en la orilla del asta, a 2 cm de esa orilla y de la de arriba o la de abajo (`BANDERA_OJAL`), a 4,4 y 3,8 m de alto.
+- **La argolla de cada destorcedor pasa por su ojal.** Es más grande que el anillo de antes (radio de 12 mm, alambre de 2,2 mm; `ANILLO_GANCHO`) y va atravesada a la tela, porque el cuerpo del destorcedor gira. Cruza el ojal a 0,5 d de su centro, del lado del destorcedor (`OJAL_HOLGURA`): la tela cuelga de ahí. Del otro lado, la argolla pasa por fuera de la orilla, sin atravesar la tela.
+- **La tela tiene un hueco en cada ojal:** el material la hace transparente dentro del ojal, y el latón tapa el corte. En la toma de cerca se ve el fondo por el ojal.
+- **La orilla del asta es tela doblada,** de 4 cm, con su costura: un poco más oscura y deja pasar menos luz.
+- **La simulación:** ahora fija los dos ojales y no las esquinas. La rejilla tiene una columna y una fila a 2 cm de las orillas, donde caen los ojales; las franjas siguen exactas. La orilla del asta queda derecha y plana entre los dos ojales, y la tela alrededor de cada ojal también: la argolla la atraviesa ahí. Si la orilla se movía libre, se arqueaba hacia el asta y quedaba a 1,2 d de la driza que baja de la roldana. Ahora queda a 2,2 d.
+- **Dos tomas nuevas,** una de cada ojal de cerca, del lado que da el sol. La página del asta tiene ahora 11 tomas.
+
+**Las pruebas** comprueban:
+- los dos ojales del toldo, en los vértices fijos de la tela;
+- la tela plana alrededor de cada ojal y en la orilla, con la normal del ojal;
+- la argolla, que pasa por dentro del ojal sin tocar el latón y cruza la tela otra vez por fuera de su orilla;
+- las franjas exactas, con la rejilla nueva.
+
+**Corrida el 7 dic.** Las copias ya estaban en el caché: nada pesado en el procesador. Mallas, 17 s; Blender, 40 s. Pasan las 41 de `tests/test_lugares.py`, con las de Blender (3 min 50 s).
+
+**Lo que vi en las tomas:** las dos uniones se leen bien de cerca: la argolla, el ojal de latón con el hueco abierto, la costura de la orilla. En la toma de la bandera entera, los ojales se ven como dos puntos dorados en las esquinas.
+
+**Lo que falta.**
+- **Que Gabriel vea la página** (`build/lugares/prueba.pdf`).
+- **El motor (T21e):** lo de antes; la argolla que se mueve en el ojal cuando la bandera ondea.

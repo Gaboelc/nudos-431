@@ -72,9 +72,10 @@ TIPOS = {
     "cancamo": "cáncamo de acero atornillado en el palo, con su espiga y su ojo de 2,4 cm: un toro",
     "roldana": "roldana de 3,8 cm en su caja de dos cachetes, colgada del cáncamo por su grillete: un cilindro",
     "cornamusa": "cornamusa de 13 cm (la de la ficha de la vuelta de cornamusa), atornillada al palo: un cilindro",
-    "destorcedor": "destorcedor de acero: el ojo de la ficha del nudo aguja, su cuerpo y el gancho de la bandera; un "
-                   "cilindro",
-    "bandera": "bandera de Costa Rica, la civil, de 60 × 100 cm, con la onda del viento: una malla de numpy, sin choque",
+    "destorcedor": "destorcedor de acero: el ojo de la ficha del nudo aguja, su cuerpo y la argolla que pasa por el "
+                   "ojal de la bandera; un cilindro",
+    "bandera": "bandera de Costa Rica, la civil, de 60 × 100 cm, de tela al viento, con sus dos ojales de latón en la "
+               "orilla del asta: una malla de numpy, sin choque",
 }
 
 
@@ -1815,6 +1816,11 @@ DESTORCEDOR_CUERPO = 7.0      # del ojo del destorcedor al gancho donde se engan
 OJO_DESTORCEDOR = (1.2, 2.6, 0.55)   # el ojo del destorcedor: el radio de su alambre, su radio (al centro del
                                      # alambre) y a qué altura de la ficha pasa la cuerda por él. El cilindro de la
                                      # ficha es su alambre: la gaza del nudo aguja lo rodea y pasa por el ojo
+ANILLO_GANCHO = (1.5, 0.28)   # la argolla del destorcedor, que pasa por el ojal de la bandera: su radio (al centro del
+                              # alambre) y el de su alambre. Pasa la orilla de la tela por arriba del ojal
+BANDERA_OJAL = 2.6            # del centro de cada ojal de la bandera (el del toldo, utileria.ojal) a la orilla del asta y
+                              # a la de arriba o la de abajo: 2 cm (Gabriel, 7 dic: «2 aros como los del toldo»)
+OJAL_HOLGURA = 0.5            # del centro del ojal a donde pasa por él el alambre de la argolla, que cuelga la tela
 BANDERA = (75.0, 125.0)       # la bandera de 60 × 100 cm (3:5): su alto y su largo
 BANDERA_REJILLA = (33, 25)    # los vértices de la tela de la bandera, a lo largo y a lo alto (cada 3,9 y 3,1 d): 24
                               # filas, cuatro por cada sexto del alto, para que las franjas queden justas
@@ -1895,11 +1901,12 @@ def cornamusa(nombre: str, base, R) -> Objeto:
                                       "largo": k.largo}, metal=True))
 
 
-def destorcedor(nombre: str, base, R) -> Objeto:
+def destorcedor(nombre: str, base, R, tela=None) -> Objeto:
     """Un destorcedor de la bandera, con su base (la de la ficha del nudo aguja) en `base` y el marco de la ficha R: su
     ojo es un anillo de acero cuyo alambre pasa por el cilindro de la ficha (a lo largo de su eje, z) y que se abre
     hacia x, en el plano de x y z; así la gaza del nudo aguja, que rodea el cilindro, pasa por el ojo. Después del ojo
-    va el cuerpo, que gira, hasta el gancho de la bandera. Choca el cilindro de la ficha."""
+    va el cuerpo, que gira, hasta la argolla del gancho, centrada en `gancho`. El cuerpo gira: la argolla queda
+    atravesada a la tela de normal `tela`, para pasar por su ojal (`ojal_del_gancho`). Choca el cilindro de la ficha."""
     from .anfitrion import Destorcedor
     from .spec import cargar
     d = Destorcedor(cargar("nudo-aguja").anfitrion)
@@ -1909,12 +1916,22 @@ def destorcedor(nombre: str, base, R) -> Objeto:
     c = base + d.alto / 2 * eje
     ojo = base + z0 * eje + radio * baja
     gancho = ojo + (radio + alambre + DESTORCEDOR_CUERPO) * baja
+    na = U._unitario(np.cross(baja, eje if tela is None else np.asarray(tela, float)))
     return Objeto(nombre, "destorcedor", {"base": base.tolist(), "R": R.tolist(), "radio": d.radio, "alto": d.alto,
                                           "centro": ojo.tolist(), "baja": baja.tolist(), "gancho": gancho.tolist(),
                                           "ojo": {"centro": ojo.tolist(), "normal": hueco.tolist(), "radio": radio,
-                                                  "alambre": alambre}},
+                                                  "alambre": alambre},
+                                          "anillo": {"centro": gancho.tolist(), "normal": na.tolist(),
+                                                     "R": ANILLO_GANCHO[0], "r": ANILLO_GANCHO[1]}},
                   Choque("cilindro", {"centro": c.tolist(), "eje": eje.tolist(), "radio": d.radio, "largo": d.alto},
                          metal=True))
+
+
+def ojal_del_gancho(des: dict) -> np.ndarray:
+    """El centro del ojal de la bandera por donde pasa la argolla de un destorcedor: el alambre de la argolla, en su
+    punta, cruza la tela dentro del ojal, a OJAL_HOLGURA de su centro, del lado del destorcedor (la tela cuelga de ahí)."""
+    a = des["anillo"]
+    return np.asarray(a["centro"], float) + (a["R"] + OJAL_HOLGURA) * np.asarray(des["baja"], float)
 
 
 def base_del_destorcedor(gancho, R) -> np.ndarray:
@@ -1930,22 +1947,40 @@ def _normales_rejilla(P, nu: int, nv: int) -> np.ndarray:
     return N / np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
 
 
+def rejilla_bandera(largo: float, alto: float, borde: float, n: tuple) -> tuple[np.ndarray, np.ndarray]:
+    """Las columnas de la tela de la bandera (desde la orilla del asta) y sus filas (desde arriba): la orilla, la de los
+    ojales a `borde` de ella, y después parejas. En cada sexto del alto (las franjas de la de Costa Rica) van las
+    mismas filas, para que las franjas queden justas; los ojales van en el primero y en el último."""
+    nu, nv = n
+    partes = sum(BANDERA_FRANJAS)
+    por, sobra = divmod(nv - 1, partes)
+    h = alto / partes
+    if sobra or por < 2 or not 0 < borde < h:
+        raise ValueError("la rejilla de la bandera no cuadra con sus franjas y sus ojales")
+    v = np.concatenate([np.linspace(k * h, (k + 1) * h, por + 1)[:-1] for k in range(partes)] + [[alto]])
+    v[1:por] = np.linspace(borde, h, por)[:-1]
+    v[-por:-1] = alto - v[1:por][::-1]
+    return np.concatenate([[0.0], np.linspace(borde, largo, nu - 1)]), v
+
+
 @functools.lru_cache(maxsize=4)
-def _tela_bandera(a0: tuple, a1: tuple, w: tuple, nn: tuple, largo: float, n: tuple) -> np.ndarray:
-    """La tela de la bandera al viento (numpy, como la lona de la leña): sus dos esquinas del lado del asta, quietas en
-    a0 y a1; con su peso, y con el viento que sopla hacia w en ráfagas, torcido hacia los lados (nn) en ondas que corren
-    por la tela. Resortes como los de la lona. Da sus vértices, en la rejilla de `malla_bandera`."""
+def _tela_bandera(a0: tuple, a1: tuple, w: tuple, nn: tuple, largo: float, borde: float, n: tuple) -> np.ndarray:
+    """La tela de la bandera al viento (numpy, como la lona de la leña): sus dos ojales, quietos en a0 y a1, a `borde`
+    de sus orillas. La orilla del asta, doblada y cosida, va derecha y plana, con la normal nn, y también la tela
+    alrededor de cada ojal: la argolla del destorcedor la atraviesa ahí. Con su peso, y con el viento que sopla hacia w en ráfagas, torcido hacia los lados (nn) en ondas que
+    corren por la tela. Resortes como los de la lona. Da sus vértices, en la rejilla de `malla_bandera`."""
     a0, a1, w, nn = (np.asarray(v, float) for v in (a0, a1, w, nn))
     fuerza, rafaga, tuerce = BANDERA_VIENTO
     g, cn, ct, pasos, vueltas = BANDERA_TELA
     nu, nv = n
-    alto = float(np.linalg.norm(a1 - a0))
-    baja = (a1 - a0) / alto
-    s, v = np.linspace(0.0, largo, nu), np.linspace(0.0, alto, nv)
-    P = (a0[None, None] + s[:, None, None] * w + v[None, :, None] * baja).reshape(-1, 3)
+    entre = float(np.linalg.norm(a1 - a0))
+    baja = (a1 - a0) / entre
+    s, v = rejilla_bandera(largo, entre + 2 * borde, borde, n)
+    P = (a0[None, None] + (s[:, None, None] - borde) * w + (v[None, :, None] - borde) * baja).reshape(-1, 3)
     idx = np.arange(nu * nv).reshape(nu, nv)
     grupos = [(I, J, k, np.linalg.norm(P[I] - P[J], axis=1)) for I, J, k in _resortes(nu, nv)]
-    fijo, fp = np.array([idx[0, 0], idx[0, -1]]), np.stack([a0, a1])
+    fijo, fp = np.array([idx[1, 1], idx[1, -2]]), np.stack([a0, a1])
+    plano = np.unique(np.concatenate([idx[:2].ravel(), idx[:3, :3].ravel(), idx[:3, -3:].ravel()]))
     libre = np.ones(len(P))
     libre[fijo] = 0.0
     S_, V_ = np.repeat(s, nv), np.tile(v, nu)
@@ -1968,26 +2003,28 @@ def _tela_bandera(a0: tuple, a1: tuple, w: tuple, nn: tuple, largo: float, n: tu
                 c = k * (dist - largo0) / dist / np.maximum(wi + wj, 1e-9)
                 P[I] += (c * wi)[:, None] * d
                 P[J] -= (c * wj)[:, None] * d
-            # Nunca hacia el asta, más allá de la orilla de la bandera.
-            P += np.maximum(0.0, -0.5 - (P - a0) @ w)[:, None] * w
+            # La orilla del asta y lo de alrededor de los ojales, planos; nada pasa de la orilla hacia el asta.
+            P[plano] -= ((P[plano] - a0) @ nn)[:, None] * nn
+            P += np.maximum(0.0, -borde - (P - a0) @ w)[:, None] * w
     return P
 
 
 def malla_bandera(d: dict, n: tuple = BANDERA_REJILLA) -> dict:
-    """La bandera, de tela: una rejilla de su largo por su alto, colgada de sus dos destorcedores (`arriba` y `abajo`, sus
-    esquinas del lado del asta) y soltada al viento, que sopla hacia `vuela` (`_tela_bandera`): cae con su peso y ondea.
-    Da los vértices, las caras, la uv (en d) y la franja de cada cara (0 azul, 1 blanco, 2 rojo)."""
-    alto, largo = d["alto"], d["largo"]
+    """La bandera, de tela: una rejilla de su largo por su alto, colgada de sus dos ojales (`arriba` y `abajo`, a `borde`
+    de sus orillas), por donde pasan las argollas de sus destorcedores, y soltada al viento, que sopla hacia `vuela`
+    (`_tela_bandera`): cae con su peso y ondea. Da los vértices, las caras, la uv (en d) y la franja de cada cara (0
+    azul, 1 blanco, 2 rojo)."""
+    alto, largo, borde = d["alto"], d["largo"], d["borde"]
     nu, nv = n
     V = _tela_bandera(*(tuple(float(x) for x in d[k]) for k in ("arriba", "abajo", "vuela", "normal")), float(largo),
-                      tuple(n)).copy()
+                      float(borde), tuple(n)).copy()
     i, j = np.meshgrid(np.arange(nu - 1), np.arange(nv - 1), indexing="ij")
     q = (i * nv + j).ravel()
     F = np.column_stack([q, q + nv, q + nv + 1, q + 1])
-    s, v = np.linspace(0.0, largo, nu), np.linspace(0.0, 1.0, nv)
-    uv = np.column_stack([np.repeat(s, nv), np.tile((1.0 - v) * alto, nu)])     # en d, como la tela de la tienda
+    s, v = rejilla_bandera(largo, alto, borde, n)
+    uv = np.column_stack([np.repeat(s, nv), np.tile(alto - v, nu)])     # en d, como la tela de la tienda
     limites = np.cumsum(BANDERA_FRANJAS) / sum(BANDERA_FRANJAS)
-    medio = ((j.ravel() + 0.5) / (nv - 1))
+    medio = (v[j.ravel()] + v[j.ravel() + 1]) / 2 / alto
     franja = np.searchsorted(limites, medio, side="right")
     color = np.array([0, 1, 2, 1, 0])[np.minimum(franja, 4)]
     return {"V": V, "F": F, "uv": uv, "material": color}
@@ -2010,9 +2047,10 @@ def asta() -> Lugar:
     del amarre redondo; arriba, el cáncamo con la roldana en su caja. La driza sube de la cornamusa (a 1,2 m, con la
     copia de la vuelta de cornamusa), pasa por la roldana y baja al destorcedor de arriba de la bandera, atada con la
     copia del nudo aguja; de la cornamusa, la driza vuelve a subir hasta el destorcedor de abajo, pasa por su ojo y la
-    copia del ocho no la deja salir: la bandera va sujeta de sus dos esquinas, como una de verdad (Gabriel, 6 dic). Es
-    la de Costa Rica, la civil, de tela, al viento. Tres vientos sujetan el asta: cada uno sale de la copia de la media llave y
-    dos cotes en el palo de arriba (su ficha es en un poste de 4 cm, como el asta) y llega a la copia del tensor
+    copia del ocho no la deja salir: la bandera va sujeta de sus dos esquinas, como una de verdad (Gabriel, 6 dic), por
+    dos ojales de latón como los del toldo, donde se engancha la argolla de cada destorcedor (Gabriel, 7 dic). Es la de
+    Costa Rica, la civil, de tela, al viento. Tres vientos sujetan el asta: cada uno sale de la copia de la media llave
+    y dos cotes en el palo de arriba (su ficha es en un poste de 4 cm, como el asta) y llega a la copia del tensor
     ajustable de su estaca."""
     r, y0, y1 = ejes_del_asta()
     z0 = -ASTA_ENTIERRA
@@ -2032,18 +2070,23 @@ def asta() -> Lugar:
     Ra = _marco(-Z, [-1.0, 0.0, 0.0], [0.0, 1.0, 0.0])
     sale_x, sale_y = AGUJA_SALE
     base = np.array([S[0] - rho + sale_x, S[1] - sale_y, S[2] - AGUJA_BAJA])   # la y de la ficha va hacia -x
-    des = destorcedor("destorcedor", base, Ra)
+    tela = np.array([0.0, 1.0, 0.0])
+    des = destorcedor("destorcedor", base, Ra, tela)
     gancho = np.asarray(des.datos["gancho"], float)
     alto, largo = BANDERA
-    # El destorcedor de abajo, en la otra esquina de la bandera: el gancho arriba y el ojo abajo, abierto hacia +y (un
-    # destorcedor gira: su ojo queda fuera del plano de la bandera y del tramo de la driza que sube por el asta).
+    # Los dos ojales de la bandera, en la orilla del asta, uno arriba y otro abajo (Gabriel, 7 dic): la argolla de cada
+    # destorcedor pasa por el suyo.
+    ojal_a = ojal_del_gancho(des.datos)
+    ojal_b = ojal_a - (alto - 2 * BANDERA_OJAL) * Z
+    # El destorcedor de abajo: la argolla arriba, en el ojal de abajo, y el ojo abajo, abierto hacia +y (un destorcedor
+    # gira: su ojo queda fuera del plano de la bandera y del tramo de la driza que sube por el asta).
     Rb = _marco(Z, [0.0, 1.0, 0.0], [-1.0, 0.0, 0.0])
-    gancho_b = gancho - alto * Z
-    des_b = destorcedor("destorcedor-abajo", base_del_destorcedor(gancho_b, Rb), Rb)
-    objetos += [des, des_b]
-    objetos.append(Objeto("bandera", "bandera", {"arriba": gancho.tolist(), "abajo": gancho_b.tolist(),
-                                                 "vuela": [-1.0, 0.0, 0.0], "normal": [0.0, 1.0, 0.0],
-                                                 "alto": alto, "largo": largo,
+    gancho_b = ojal_b - (ANILLO_GANCHO[0] + OJAL_HOLGURA) * (Rb @ [1.0, 0.0, 0.0])
+    des_b = destorcedor("destorcedor-abajo", base_del_destorcedor(gancho_b, Rb), Rb, tela)
+    objetos += [des, des_b, U.ojal("ojal-bandera-arriba", ojal_a, tela), U.ojal("ojal-bandera-abajo", ojal_b, tela)]
+    objetos.append(Objeto("bandera", "bandera", {"arriba": ojal_a.tolist(), "abajo": ojal_b.tolist(),
+                                                 "borde": BANDERA_OJAL, "vuela": [-1.0, 0.0, 0.0],
+                                                 "normal": tela.tolist(), "alto": alto, "largo": largo,
                                                  "colores": [list(c) for c in BANDERA_COLORES]}))
     # Los tres vientos: de lo alto del palo de arriba a sus estacas.
     vientos = []
@@ -2079,6 +2122,8 @@ def asta() -> Lugar:
     sol = np.array([sol[0], sol[1], 0.0]) / math.hypot(sol[0], sol[1])
     pos_b = B + 1000.0 * sol
     pos_b[2] = 230.0
+    # Los ojales, de cerca, del lado de la bandera que da el sol y un poco desde donde vuela: la argolla en cada uno.
+    mira_ojal = np.array([-9.0, math.copysign(24.0, sol[1]), 3.0])
     e3 = np.asarray(l.objeto("estaca-3").datos["pie"], float)
     z3, g3 = VIENTOS_ASTA[2]
     u3 = np.array([math.cos(math.radians(g3)), math.sin(math.radians(g3)), 0.0])
@@ -2100,6 +2145,14 @@ def asta() -> Lugar:
              "nudo aguja ata a la driza, y abajo, del destorcedor por cuyo ojo pasa la driza que vuelve de la cornamusa, "
              "con la copia del ocho.",
              camara={"pos": tuple(pos_b), "mira": tuple(B)}, fov=8.5),
+        Toma("lugares-asta-ojal-arriba", "El ojal de arriba de la bandera",
+             "La argolla del destorcedor de arriba pasa por el ojal de latón de la bandera, en la orilla doblada de la "
+             "tela, y la sostiene de ahí (Gabriel, 7 dic).",
+             camara={"pos": tuple(ojal_a + mira_ojal), "mira": tuple(ojal_a + [0.0, 0.0, 1.2])}, fov=30.0),
+        Toma("lugares-asta-ojal-abajo", "El ojal de abajo de la bandera",
+             "La argolla del destorcedor de abajo pasa por el otro ojal; debajo, la driza que vuelve de la cornamusa "
+             "pasa por el ojo del destorcedor, con la copia del ocho.",
+             camara={"pos": tuple(ojal_b + mira_ojal), "mira": tuple(ojal_b + [0.0, 0.0, -1.2])}, fov=30.0),
         Toma("lugares-asta-aguja", "El nudo aguja, de cerca",
              "La copia del nudo aguja: su gaza pasa por el ojo del destorcedor de arriba, y sus vueltas, en el firme, "
              "que sube a la roldana.",

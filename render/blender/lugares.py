@@ -694,11 +694,10 @@ def cornamusa(o, a):
 
 def destorcedor(o, a):
     """El destorcedor de acero: su ojo, un anillo cuyo alambre pasa por donde la ficha del nudo aguja tiene su cilindro
-    (así la gaza pasa por el ojo), el cuerpo que gira y el anillo del gancho, de donde cuelga la bandera."""
+    (así la gaza pasa por el ojo), el cuerpo que gira y la argolla del gancho, que pasa por el ojal de la bandera."""
     acero = U.mat("acero-pulido", lambda: material_metal("acero-pulido", (170, 170, 168), 0.28))
-    oj = o["ojo"]
-    co, b, g = (np.asarray(x, float) for x in (oj["centro"], o["baja"], o["gancho"]))
-    eje = np.asarray(o["R"], float) @ [0.0, 0.0, 1.0]
+    oj, an_ = o["ojo"], o["anillo"]
+    co, b, g = (np.asarray(x, float) for x in (oj["centro"], o["baja"], an_["centro"]))
     R, t_ = oj["radio"], oj["alambre"]
     V, F = U.toro(R, t_, 48, 16)
     ob = U.objeto(o["nombre"], U.malla(o["nombre"], V, F), [acero])
@@ -707,25 +706,31 @@ def destorcedor(o, a):
     tubo(f"{o['nombre']}-cuerpo", [c, c + 1.4 * b], 0.35, [acero], lados=12)
     revolucion(f"{o['nombre']}-barril", [(0.01, 0.0), (0.7, 0.05), (0.85, 0.6), (0.85, 2.4), (0.7, 3.0), (0.01, 3.05)],
                (0.0, 0.0, 0.0), [acero], lados=32).matrix_world = U.matriz_ojal(tuple(c + 1.4 * b), tuple(b))
-    tubo(f"{o['nombre']}-alambre", [c + 4.4 * b, g - 1.0 * b], 0.3, [acero], lados=12)
-    V, F = U.toro(1.0, 0.28, 32, 10)
+    tubo(f"{o['nombre']}-alambre", [c + 4.4 * b, g - (an_["R"] - 0.1) * b], 0.3, [acero], lados=12)
+    V, F = U.toro(an_["R"], an_["r"], 40, 10)
     an = U.objeto(f"{o['nombre']}-anillo", U.malla(f"{o['nombre']}-anillo", V, F), [acero])
-    an.matrix_world = U.matriz_ojal(tuple(g), tuple(_unit(np.cross(b, eje))))
+    an.matrix_world = U.matriz_ojal(tuple(g), tuple(_unit(an_["normal"])))
     return ob
 
 
 BANDERA_HILO = 4.0            # d: lo que mide un cuadro de la foto del tejido en la bandera, de hilo fino
+BANDERA_REFUERZO = 5.0        # d: el ancho de la tela doblada de la orilla del asta, donde van los ojales (4 cm)
 
 
-def material_bandera(nombre, rgb):
+def material_bandera(nombre, rgb, borde, alto):
     """La tela de la bandera, de poliéster: su color vivo, apenas disparejo; el tejido fino (la foto de la lona de la
     tienda, a la medida del hilo de una bandera), un poco de brillo de tela, y la luz que pasa por ella a contraluz, del
-    color de la franja (Gabriel, 6 dic: no una lámina, ni oscura a contraluz, ni de plástico)."""
+    color de la franja (Gabriel, 6 dic: no una lámina, ni oscura a contraluz, ni de plástico). En la orilla del asta,
+    la tela doblada con su costura, y los huecos de los dos ojales (a `borde` d de las orillas; la uv va en d)."""
     m, nn, bsdf = U.principled(nombre)
     _, sep = U.coords(nn, "UV")
     X, Y = sep.outputs["X"], sep.outputs["Y"]
     mancha = U.ruido_n(nn, U.vector(nn, X, Y, 0.0), 1 / 30.0, 3.0, 0.5)
-    col = U.brillo(nn, U.lin(rgb), nn.math("ADD", 0.94, nn.math("MULTIPLY", mancha, 0.12)))
+    refuerzo = nn.math("SUBTRACT", 1.0, U.suave(nn, X, BANDERA_REFUERZO - 0.1, BANDERA_REFUERZO + 0.1))
+    costura = nn.math("MULTIPLY", U.linea(nn, X, BANDERA_REFUERZO - 0.45, 0.12), U.puntada(nn, Y, 0.5))
+    oscuro = nn.math("SUBTRACT", nn.math("SUBTRACT", 1.0, nn.math("MULTIPLY", refuerzo, 0.06)),
+                     nn.math("MULTIPLY", costura, 0.3))
+    col = U.brillo(nn, U.lin(rgb), nn.math("MULTIPLY", oscuro, nn.math("ADD", 0.94, nn.math("MULTIPLY", mancha, 0.12))))
     nn.l.new(col, bsdf.inputs["Base Color"])
     bsdf.inputs["Roughness"].default_value = 0.62
     bsdf.inputs["Specular IOR Level"].default_value = 0.25
@@ -740,12 +745,24 @@ def material_bandera(nombre, rgb):
     nn.l.new(col, tr.inputs["Color"])
     nn.l.new(normal, tr.inputs["Normal"])
     mez = nn.nuevo("ShaderNodeMixShader")
-    mez.inputs[0].default_value = 0.4
+    nn.l.new(nn.math("SUBTRACT", 0.4, nn.math("MULTIPLY", refuerzo, 0.2)), mez.inputs[0])
     salida = U.salida_de(m)
     nn.l.new(bsdf.outputs["BSDF"], mez.inputs[1])
     nn.l.new(tr.outputs["BSDF"], mez.inputs[2])
-    nn.l.new(mez.outputs[0], salida.inputs["Surface"])
-    for prop, val in (("thickness_mode", "SLAB"), ("use_thickness_from_shadow", False)):
+    # Los huecos de los ojales: la argolla del destorcedor pasa por ahí, y el ojal tapa el corte de la tela.
+    dx = nn.math("SUBTRACT", X, borde)
+    r = None
+    for yo in (borde, alto - borde):
+        dy = nn.math("SUBTRACT", Y, yo)
+        ri = nn.math("SQRT", nn.math("ADD", nn.math("MULTIPLY", dx, dx), nn.math("MULTIPLY", dy, dy)))
+        r = ri if r is None else nn.math("MINIMUM", r, ri)
+    hueco = nn.nuevo("ShaderNodeMixShader")
+    nn.l.new(U.suave(nn, r, 0.98, 1.02), hueco.inputs[0])
+    nn.l.new(nn.nuevo("ShaderNodeBsdfTransparent").outputs["BSDF"], hueco.inputs[1])
+    nn.l.new(mez.outputs[0], hueco.inputs[2])
+    nn.l.new(hueco.outputs[0], salida.inputs["Surface"])
+    for prop, val in (("surface_render_method", "DITHERED"), ("use_transparent_shadow", True),
+                      ("thickness_mode", "SLAB"), ("use_thickness_from_shadow", False)):
         if hasattr(m, prop):
             setattr(m, prop, val)
     if "Thickness" in salida.inputs:
@@ -754,10 +771,11 @@ def material_bandera(nombre, rgb):
 
 
 def bandera(o, a):
-    """La bandera de Costa Rica de nudos/lugares.py, la tela que cuelga de sus dos destorcedores al viento: cada franja
-    con su color."""
+    """La bandera de Costa Rica de nudos/lugares.py, la tela que cuelga de sus dos destorcedores al viento, por sus dos
+    ojales: cada franja con su color."""
     z = np.load(o["malla"])
-    mats = [U.mat(f"bandera-{tuple(c)}", lambda c=tuple(c): material_bandera(f"bandera-{c}", c)) for c in o["colores"]]
+    mats = [U.mat(f"bandera-{tuple(c)}", lambda c=tuple(c): material_bandera(f"bandera-{c}", c, o["borde"], o["alto"]))
+            for c in o["colores"]]
     me = U.malla(o["nombre"], z["vertices"], z["caras"], z["uv"])
     ob = U.objeto(o["nombre"], me, mats)
     me.polygons.foreach_set("material_index", z["material"].astype(np.int32))
