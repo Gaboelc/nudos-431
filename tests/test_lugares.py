@@ -1279,7 +1279,7 @@ def test_los_arboles_sus_tendederos_y_su_rama(lugares):
     r = l.objeto("rama").datos
     assert r["a"][2] == pytest.approx(3.5 * U.M) and r["r"][0] == pytest.approx(6.25) and r["b"][0] < r["a"][0] - 250
     tipos = [o.tipo for o in l.objetos]
-    assert tipos.count("gancho") == 3 and tipos.count("ropa") == 5 and tipos.count("prensa") == 8
+    assert tipos.count("gancho") == 3 and tipos.count("ropa") == 5 and tipos.count("prensa") == 9
     assert {"bolsa", "taza-colgada", "farol", "copa"} <= set(tipos) and [c.nombre for c in l.cuerdas] == ["bolsa-cordel"]
 
 
@@ -1366,12 +1366,13 @@ def test_el_tendedero_largo_con_la_margarita_y_la_ropa(preparado):
         tramos.append((sv.min(), sv.max(), d["prenda"]))
         n_ = np.cross([0.0, 0.0, 1.0], w)
         if d["prenda"] == "toalla":
-            # Doblada encima de la cuerda: una mitad de cada lado, que el viento ladea juntas, sin cruzarse.
+            # Doblada encima de la cuerda: una mitad de cada lado, que el viento ladea juntas, sin cruzarse (la camisa
+            # también va doblada, pero su forma no es una rejilla entera).
             nu_, nv_ = (int(round(x / L.ROPA_REJILLA)) + 1 for x in (d["ancho"], 2 * d["alto"]))
             G, f = V.reshape(nu_, nv_, 3), nv_ // 2
             assert ((G[:, f - 1::-1] - G[:, f + 1:]) @ U._unitario(n_)).min() > 0.5
         abajo = V[:, 2] < medio[2] - 0.7 * d["alto"]
-        arriba = V[:, 2] > medio[2] - 0.15 * d["alto"]
+        arriba = V[:, 2] > medio[2] - 0.35 * d["alto"]       # las mangas de la camisa caen desde los hombros
         if d["prenda"] in ("camisa", "panoleta"):
             assert np.ptp(V[arriba] @ w) > np.ptp(V[abajo] @ w) + 5.0
     tramos.sort()

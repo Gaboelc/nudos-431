@@ -712,3 +712,50 @@ Gabriel vio el asta arreglada: «en los destorcedores parecen que no están ancl
 **Lo que falta.**
 - **Que Gabriel vea la página** (`build/lugares/prueba.pdf`).
 - **El motor (T21e):** lo de antes; la argolla que se mueve en el ojal cuando la bandera ondea.
+
+### Los árboles, en código (7 dic)
+
+Gabriel aprobó el asta («Sí, apruebo»). Siguen los árboles, en el orden del 3 dic: el tendedero de argollas (mariposa alpina), el tendedero largo (margarita) y la rama alta (puño de mono). `prueba-lugares arboles` arma el lugar: 9 tomas.
+
+**Una diferencia con el plan, para que Gabriel la vea:** el plan (T22c) tenía dos árboles y un tendedero. Puse **tres eucaliptos y dos tendederos**, porque las tres cargas de la mariposa y la ropa de la margarita no caben bien en una sola cuerda, y cada nudo queda con su toma limpia:
+- **A y B, a 4 m:** el tendedero de argollas a 1,7 m, con tres mariposas alpinas. De la gaza de cada una cuelga un gancho en S de alambre de acero (6 cm), y del gancho, la bolsa de tela (el saco de manta de la cocina, más chico, con su cordel), la taza de peltre (colgada de su asa, ladeada) y el farol del comedor.
+- **B y C, a 4 m:** el tendedero largo a 1,56 m (en B su vuelta queda debajo de la del otro), tenso, con la margarita en medio y la ropa, tomada con prensas de madera: la toalla naranja y la camisa verde, dobladas encima de la cuerda (la camisa por los hombros, con el frente de un lado y la espalda del otro); la pañoleta roja con su ribete azul, con una prensa en cada punta y otra en medio; y dos medias grises. Los colores de la toalla, la camisa y las medias son míos: se cambian con una línea (`ROPA`).
+- **En A, la rama de 10 cm a 3,5 m** (la de la leña, hacia el lado de atrás): por encima pasa la cuerda del puño de mono, que cuelga a 1,3 m del lado de las tomas.
+- **Cada árbol, con su copa:** ramitas en las tres ramas que ya tenía el eucalipto (desde 5 m), con ramilletes de hojas en tarjetas: largas, angostas y colgantes, de un verde gris que cambia de un ramillete a otro. **No sale en ninguna de las 9 tomas:** las ramas empiezan a 5 m y ninguna toma mira tan arriba (la prueba de la pared lo impide). La revisé con dos tomas aparte, de lejos y desde abajo. Queda para alguna toma del motor que mire hacia arriba.
+
+**Las copias de la margarita y el puño de mono son las del caché del motor** (las de `main`): todavía no atan con el motor, los arregla la sesión «El atado de los 33». **Se rehacen cuando se integre el atado.** El puño queda grande, de unos 12 cm y flojo: hay que verlo con la copia nueva.
+
+**La pañoleta, sin el emblema:** el emblema sigue sin decidir (decisiones, 28 nov).
+
+**El viento del tendedero de argollas** (que se mece con sus cargas) es del motor (T21e). Aquí los dos tendederos están quietos.
+
+**Lo nuevo en código** (`nudos/lugares.py`, y su dibujo en `render/blender/lugares.py`): el gancho en S, la bolsa, la taza colgada, la ropa, la prensa (dos mitades de madera y su resorte de dos vueltas y media) y la copa.
+
+**La ropa** es una tela de numpy, como la bandera, que cae con su peso y apenas se mece con el viento:
+- **Cada prenda tiene su forma:** la camisa, con las mangas, y el ribete del cuello redondo pintado (recortado, el borde salía dentado entre los pliegues); la pañoleta en triángulo, cortada derecha por el material (en la rejilla, sus orillas inclinadas eran una escalera); la media en L.
+- **Los pliegues:** la primera corrida salió plana, como papel. Ahora la tela se cuelga fruncida un 12 % en sus prensas (`ROPA_FRUNCE`), con una onda hacia los lados que decide hacia dónde se dobla cada pliegue, y resiste menos el doblez que la lona (algodón). Ninguna tela sube por encima de la cuerda.
+- **El material:** el color con manchas y pelusa, el tejido de la lona a la medida de su hilo, arrugas finas, poco brillo de tela (con más, los colores salían lavados) y algo de la luz que pasa. La toalla tiene sus franjas tejidas y su grosor, y las medias, el puño más oscuro y el grosor de un tubo aplastado.
+
+**Las pruebas sin Blender** comprueban:
+- los tres árboles, los dos tendederos y la rama, con lo que cuelga de cada uno;
+- cada mariposa en su lugar, con su gaza hacia abajo y el gancho que pasa por ella;
+- la margarita en medio del tendedero largo, la ropa debajo de la cuerda (las dos mitades de la toalla nunca se cruzan) y cada prenda de su ancho;
+- el puño de mono, que cuelga del otro lado de la rama;
+- las escenas de los árboles, sin tocar las tablas de los pilotos.
+
+**Corrida el 7 dic.** Las copias ya estaban en el caché: nada pesado en el procesador. Mallas, 16 s; tierra y utilería, 25 s; Blender, 50 s (las 9 tomas, de 2 a 5 s cada una). Pasan las 46 de `tests/test_lugares.py`, con las de Blender (4 min 36 s).
+
+**Lo que vi en las tomas:**
+- **Las tres mariposas** se leen bien, con el gancho en la gaza. La taza cuelga ladeada de su asa, y la bolsa, de su cordel.
+- **El farol:** reencuadré la toma; antes cortaba el pie del farol.
+- **La margarita** se ve entera en el tendedero tenso.
+- **La ropa:** la camisa se lee como camiseta doblada sobre la cuerda, la pañoleta como triángulo y la toalla con sus franjas. De cerca, la tela todavía se ve lisa: es lo primero que miraría Gabriel.
+- **La toma de las prensas:** la reencuadré para que se vean las dos prensas apretando la camisa contra la cuerda.
+- **La rama:** la cuerda del puño pasa por encima y cuelga de los dos lados. La toma está a contraluz.
+- **El puño de mono** se ve flojo y grande: es la copia del caché.
+
+**Lo que falta.**
+- **Que Gabriel vea la página** (`build/lugares/prueba.pdf`): sobre todo los tres árboles y dos tendederos, los colores de la ropa y la tela de cerca.
+- **Rehacer la margarita y el puño de mono** cuando se integre «El atado de los 33».
+- **El emblema de la pañoleta**, cuando se decida.
+- **El motor (T21e):** los tendederos que se mecen con el viento y sus cargas, la margarita que se aprieta al tensar, y el puño que vuela por encima de la rama.

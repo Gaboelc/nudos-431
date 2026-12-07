@@ -782,6 +782,295 @@ def bandera(o, a):
     return ob
 
 
+# --- Los árboles
+GANCHO_ACERO = (160, 160, 156)  # el alambre de acero galvanizado de los ganchos en S
+ROPA_TELA = {"toalla": (1.5, 1.4, 0.95, 0.25, 0.08), "camisa": (2.5, 0.5, 0.82, 0.12, 0.15),
+             "panoleta": (2.5, 0.45, 0.75, 0.12, 0.15), "media": (1.5, 0.9, 0.9, 0.2, 0.1)}
+#   cada prenda: d por cuadro de la foto del tejido (`book_pattern`, a la medida de su hilo), la fuerza de su relieve, lo
+#   áspero, el brillo de tela y la luz que pasa por ella
+TOALLA_FRANJAS = (4.0, 7.0, 9.0)   # d: la franja tejida cerca de cada punta de la toalla (de dónde a dónde) y la raya
+RIBETE_ANCHO = 2.5            # d: el ribete azul de la pañoleta (2 cm)
+CUELLO = (0.1, 0.08, 0.03, 1.5)   # el cuello redondo de la camisa: la mitad de su ancho y su hondo adelante y atrás
+#                                   (de lo ancho y de lo que cuelga), y el ancho de su ribete tejido (d)
+ARRUGAS = (0.12, 0.25)        # las arrugas finas de la ropa secada al sol: su escala (por d) y su fuerza
+ROPA_GROSOR = {"toalla": 0.24, "media": 0.28}   # d: las que se ven gruesas (la toalla de rizo; la media, un tubo aplastado)
+PUNO_MEDIA = 6.0              # d: el puño tejido de cada media, arriba
+PRENSA_ABRE = 0.9             # d: del centro de la cuerda a la cara de adentro de cada mitad de la prensa (cuerda y tela)
+PRENSA_BAJA = 2.2             # d: lo que la prensa baja por debajo del centro de la cuerda (sus mandíbulas)
+MADERA_PRENSA = (214, 186, 140)
+RAMA_LADOS = 24               # los lados de las ramas del eucalipto de render/blender/utileria.py (`arbol`)
+COPA_RAMITAS = (7, (0.3, 0.95), (110.0, 190.0))   # ramitas por rama, dónde salen (a lo largo de la rama) y su largo (d)
+COPA_RAMILLETES = (9, (16, 26))   # ramilletes en la mitad de afuera de cada ramita, y hojas en cada uno
+HOJA = (20.0, 3.4)            # d: la hoja adulta del eucalipto, larga, angosta y colgante (16 × 2,7 cm)
+HOJA_COLOR = ((78, 98, 74), (96, 118, 88), (124, 136, 98))   # su verde gris, de la más oscura a la más clara
+
+
+def gancho(o, a):
+    acero = U.mat("acero-gancho", lambda: material_metal("acero-gancho", GANCHO_ACERO, 0.32))
+    return tubo(o["nombre"], o["puntos"], o["r"], [acero], lados=12)
+
+
+def bolsa(o, a):
+    """La bolsa de tela: el saco de manta, más chico (nudos/lugares.py le da su perfil), colgada: no aparta el pasto."""
+    ob = saco(o, a)
+    U.S.excluir.pop()
+    return ob
+
+
+def taza_colgada(o, a):
+    """La taza de peltre de render/blender/utileria.py, armada con el pie en el origen y llevada a donde cuelga de su
+    asa, ladeada (`matriz`, de nudos/lugares.py). El borde azul sigue en su lugar: va en las coordenadas de la taza."""
+    import bpy
+    M = _matriz_de(np.asarray(o["matriz"], float)[:3, :3], np.asarray(o["matriz"], float)[:3, 3])
+    ob = U.taza({"nombre": o["nombre"], "en": [0.0, 0.0, 0.0], "r": o["r"]}, a)
+    asa = bpy.data.objects[o["nombre"] + "-asa"]
+    for x in (ob, asa):
+        x.matrix_world = M @ x.matrix_basis
+    return ob
+
+
+def _borde_panoleta(nn, X, Y, ancho, alto):
+    """Lo que hay (d) de un punto de la pañoleta a su orilla más cercana: la de arriba o una de las dos inclinadas (la
+    uv en d: X a lo largo, desde un lado, y Y hacia abajo, desde la cuerda). Afuera del triángulo, menos de cero."""
+    a = ancho / 2
+    u = nn.math("ABSOLUTE", nn.math("SUBTRACT", X, a))
+    inclinada = nn.math("MULTIPLY", nn.math("SUBTRACT", nn.math("MULTIPLY", nn.math("SUBTRACT", 1.0, nn.math("DIVIDE", u, a)),
+                                                                alto), Y), a / math.hypot(a, alto))
+    return nn.math("MINIMUM", Y, inclinada)
+
+
+def material_ropa(nombre, prenda, rgb, ancho, alto, ribete):
+    """La tela de una prenda, con la uv en d (a lo largo, desde un lado; hacia abajo, desde la cuerda): su color, apenas
+    disparejo, el tejido, un poco de brillo de tela y la luz que pasa por ella. La toalla y la camisa van dobladas encima
+    de la cuerda: la uv va de 0 a dos veces lo que cuelga, con el doblez en medio. La toalla, gruesa y áspera, con su
+    franja tejida cerca de cada punta; la pañoleta, con su ribete azul, cortada derecha en sus orillas inclinadas; la
+    camisa, con el ribete del cuello redondo (más hondo adelante, del lado de +n; recortado, el borde salía dentado
+    entre los pliegues); las medias, con el puño un poco más oscuro. Todas, con arrugas finas."""
+    lado, fuerza, rugos, brillo_tela, pasa = ROPA_TELA[prenda]
+    m, nn, bsdf = U.principled(nombre)
+    _, sep = U.coords(nn, "UV")
+    X, Y = sep.outputs["X"], sep.outputs["Y"]
+    mancha = U.ruido_n(nn, U.vector(nn, X, Y, 0.0), 1 / 25.0, 3.0, 0.5)
+    pelusa = U.ruido_n(nn, U.vector(nn, X, Y, 0.0), 1 / 3.0, 2.0, 0.5)
+    col = U.brillo(nn, U.lin(rgb), nn.math("ADD", 0.86, nn.math("ADD", nn.math("MULTIPLY", mancha, 0.16),
+                                                                    nn.math("MULTIPLY", pelusa, 0.08))))
+    queda = None                  # 1 donde hay tela; 0 donde el material la corta
+    if prenda == "toalla":
+        d = nn.math("MINIMUM", Y, nn.math("SUBTRACT", 2 * alto, Y))
+        a0, a1, a2 = TOALLA_FRANJAS
+        franja = nn.math("MULTIPLY", U.suave(nn, d, a0 - 0.3, a0 + 0.3), nn.math("SUBTRACT", 1.0, U.suave(nn, d, a1 - 0.3, a1 + 0.3)))
+        franja = nn.math("MAXIMUM", franja, U.linea(nn, d, a2, 0.4))
+        col = U.mezclar(nn, franja, col, tuple(0.55 * x for x in U.lin(rgb)))
+    elif prenda == "panoleta":
+        borde = _borde_panoleta(nn, X, Y, ancho, alto)
+        col = U.mezclar(nn, nn.math("SUBTRACT", 1.0, U.suave(nn, borde, RIBETE_ANCHO - 0.15, RIBETE_ANCHO + 0.15)), col,
+                        U.lin(ribete))
+        queda = nn.math("GREATER_THAN", borde, 0.0)
+    elif prenda == "camisa":
+        cx = nn.math("DIVIDE", nn.math("SUBTRACT", X, ancho / 2), CUELLO[0] * ancho)
+        hondo = nn.math("ADD", CUELLO[2] * alto, nn.math("MULTIPLY", nn.math("LESS_THAN", Y, alto),
+                                                         (CUELLO[1] - CUELLO[2]) * alto))
+        cy = nn.math("DIVIDE", nn.math("SUBTRACT", Y, alto), hondo)
+        # Lo que hay del punto al borde del cuello, en d (aproximado por el radio de la elipse).
+        r = nn.math("SQRT", nn.math("ADD", nn.math("MULTIPLY", cx, cx), nn.math("MULTIPLY", cy, cy)))
+        al_borde = nn.math("MULTIPLY", nn.math("SUBTRACT", r, 1.0), hondo)
+        ribete_c = nn.math("MULTIPLY", U.suave(nn, al_borde, -0.2, 0.0),
+                           nn.math("SUBTRACT", 1.0, U.suave(nn, al_borde, CUELLO[3], CUELLO[3] + 0.2)))
+        col = U.brillo(nn, col, nn.math("SUBTRACT", 1.0, nn.math("MULTIPLY", ribete_c, 0.3)))
+    elif prenda == "media":
+        puno = nn.math("SUBTRACT", 1.0, U.suave(nn, Y, PUNO_MEDIA - 0.3, PUNO_MEDIA + 0.3))
+        col = U.brillo(nn, col, nn.math("SUBTRACT", 1.0, nn.math("MULTIPLY", puno, 0.15)))
+    nn.l.new(col, bsdf.inputs["Base Color"])
+    bsdf.inputs["Roughness"].default_value = rugos
+    bsdf.inputs["Specular IOR Level"].default_value = 0.25
+    bsdf.inputs["Sheen Weight"].default_value = brillo_tela
+    bsdf.inputs["Sheen Roughness"].default_value = 0.6
+    nn.l.new(col, bsdf.inputs["Sheen Tint"])
+    vt = U.vector(nn, nn.math("DIVIDE", X, lado), nn.math("DIVIDE", Y, lado), 0.0)
+    nor = U.imagen(nn, U.textura(U.TEJIDO.format("nor_gl"), True), vt).outputs["Color"]
+    normal = U.normales(nn, nor, fuerza)
+    arruga = U.ruido_n(nn, U.vector(nn, X, nn.math("MULTIPLY", Y, 0.5), 0.0), ARRUGAS[0], 3.0, 0.55)
+    normal = U.relieve(nn, bsdf, arruga, ARRUGAS[1], 1.0, normal).outputs["Normal"]
+    tr = nn.nuevo("ShaderNodeBsdfTranslucent")
+    nn.l.new(col, tr.inputs["Color"])
+    nn.l.new(normal, tr.inputs["Normal"])
+    mez = nn.nuevo("ShaderNodeMixShader")
+    mez.inputs[0].default_value = pasa
+    nn.l.new(bsdf.outputs["BSDF"], mez.inputs[1])
+    nn.l.new(tr.outputs["BSDF"], mez.inputs[2])
+    fin = mez.outputs[0]
+    if queda is not None:
+        corte = nn.nuevo("ShaderNodeMixShader")
+        nn.l.new(queda, corte.inputs[0])
+        nn.l.new(nn.nuevo("ShaderNodeBsdfTransparent").outputs["BSDF"], corte.inputs[1])
+        nn.l.new(fin, corte.inputs[2])
+        fin = corte.outputs[0]
+    salida = U.salida_de(m)
+    nn.l.new(fin, salida.inputs["Surface"])
+    for prop, val in (("surface_render_method", "DITHERED"), ("use_transparent_shadow", True),
+                      ("thickness_mode", "SLAB"), ("use_thickness_from_shadow", False)):
+        if hasattr(m, prop):
+            setattr(m, prop, val)
+    if "Thickness" in salida.inputs:
+        salida.inputs["Thickness"].default_value = 0.0
+    return m
+
+
+def ropa(o, a):
+    """Una prenda del tendedero: la tela que cae de sus prensas (nudos/lugares.py, `malla_ropa`), con su material. La
+    toalla y las medias, con su grosor."""
+    z = np.load(o["malla"])
+    color = tuple(o["color"])
+    clave = f"ropa-{o['prenda']}-{color}"
+    mt = U.mat(clave, lambda: material_ropa(clave, o["prenda"], color, o["ancho"], o["alto"], tuple(o["ribete"])))
+    ob = U.objeto(o["nombre"], U.malla(o["nombre"], z["vertices"], z["caras"], z["uv"]), [mt])
+    if o["prenda"] in ROPA_GROSOR:
+        s = ob.modifiers.new("grosor", "SOLIDIFY")
+        s.thickness = ROPA_GROSOR[o["prenda"]]
+        s.offset = 0.0
+    return ob
+
+
+def material_madera_prensa(nombre):
+    """La madera clara de las prensas, con la veta a lo largo."""
+    m, nn, bsdf = U.principled(nombre)
+    _, sep = U.coords(nn, "Object")
+    vt = U.vector(nn, nn.math("MULTIPLY", sep.outputs["X"], 0.4), nn.math("MULTIPLY", sep.outputs["Y"], 0.4),
+                  nn.math("MULTIPLY", sep.outputs["Z"], 5.0))
+    veta = U.ruido_n(nn, vt, 1.0, 3.0, 0.5)
+    nn.l.new(U.brillo(nn, U.lin(MADERA_PRENSA), nn.math("ADD", 0.86, nn.math("MULTIPLY", veta, 0.24))),
+             bsdf.inputs["Base Color"])
+    bsdf.inputs["Roughness"].default_value = 0.7
+    return m
+
+
+def caja(nombre, centro, ejes, medias, materiales):
+    """Una caja con sus medias `medias` a lo largo de sus tres `ejes` (unitarios), con los cantos apenas redondeados.
+    La malla va en el marco de la caja, para que la veta siga su largo (el tercer eje)."""
+    V = np.array([(sx * medias[0], sy * medias[1], sz * medias[2]) for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1)])
+    F = [[0, 1, 3, 2], [4, 6, 7, 5], [0, 4, 5, 1], [2, 3, 7, 6], [0, 2, 6, 4], [1, 5, 7, 3]]
+    ob = U.objeto(nombre, U.malla(nombre, V, F, suave_=False), materiales)
+    ob.matrix_world = _matriz_de(np.column_stack(ejes), np.asarray(centro, float))
+    b = ob.modifiers.new("canto", "BEVEL")
+    b.width = min(medias) * 0.35
+    b.segments = 2
+    return ob
+
+
+def prensa(o, a):
+    """La prensa de ropa de madera: sus dos mitades a los lados de la cuerda, que aprietan con la tela, un poco más
+    juntas arriba, y el resorte de alambre: dos vueltas y media entre ellas, a lo ancho, con una pata por fuera de cada
+    mitad."""
+    largo, ancho, grueso = o["medidas"]
+    en, w = np.asarray(o["en"], float), _unit(o["w"])
+    Zv = np.array([0.0, 0.0, 1.0])
+    n = _unit(np.cross(Zv, w))
+    madera = U.mat("madera-prensa", lambda: material_madera_prensa("madera-prensa"))
+    acero = U.mat("acero-prensa", lambda: material_metal("acero-prensa", (128, 128, 124), 0.42))
+    arriba = {}
+    for s in (-1, 1):
+        ab = en - PRENSA_BAJA * Zv + s * (PRENSA_ABRE + grueso / 2) * n
+        ar = en + (largo - PRENSA_BAJA) * Zv + s * (PRENSA_ABRE + grueso / 2 - 0.3) * n
+        eje = _unit(ar - ab)
+        caja(f"{o['nombre']}-{'ab'[s > 0]}", (ab + ar) / 2, [w, _unit(np.cross(eje, w)), eje],
+             [ancho / 2, grueso / 2, float(np.linalg.norm(ar - ab)) / 2], [madera])
+        arriba[s] = ar - 1.2 * eje + s * (grueso / 2 + 0.09) * n
+    centro = en + (0.45 * largo - PRENSA_BAJA) * Zv
+    q = np.linspace(0.0, 5 * math.pi, 60)
+    vueltas = centro + ((q / (5 * math.pi) - 0.5) * 0.6)[:, None] * w + 0.4 * (np.cos(q)[:, None] * n + np.sin(q)[:, None] * Zv)
+    P = np.vstack([arriba[1], vueltas, arriba[-1]])
+    return tubo(f"{o['nombre']}-resorte", P, 0.08, [acero], lados=8)
+
+
+def material_hoja(nombre):
+    """La hoja del eucalipto: su verde gris, que cambia de un ramillete a otro (el atributo `tinte`), la vena del medio
+    más clara, la forma de lanza recortada (la uv: de 0 en el pecíolo a 1 en la punta, y de 0 a 1 a lo ancho) y la luz
+    que pasa por ella."""
+    m, nn, bsdf = U.principled(nombre)
+    _, sep = U.coords(nn, "UV")
+    X, Y = sep.outputs["X"], sep.outputs["Y"]
+    tinte = U.atributo(nn, "tinte")
+    c0, c1, c2 = (U.lin(c) for c in HOJA_COLOR)
+    col = U.mezclar(nn, U.suave(nn, tinte, 0.0, 0.55), c0, c1)
+    col = U.mezclar(nn, U.suave(nn, tinte, 0.55, 1.0), col, c2)
+    col = U.brillo(nn, col, nn.math("ADD", 1.0, nn.math("MULTIPLY", U.linea(nn, Y, 0.5, 0.04), 0.3)))
+    nn.l.new(col, bsdf.inputs["Base Color"])
+    bsdf.inputs["Roughness"].default_value = 0.5
+    bsdf.inputs["Specular IOR Level"].default_value = 0.4
+    ancho = nn.math("MULTIPLY", nn.math("POWER", nn.math("SINE", nn.math("MULTIPLY", X, math.pi)), 0.8),
+                    nn.math("SUBTRACT", 1.0, nn.math("MULTIPLY", X, 0.35)))
+    dentro = nn.math("LESS_THAN", nn.math("ABSOLUTE", nn.math("SUBTRACT", Y, 0.5)), nn.math("MULTIPLY", ancho, 0.5))
+    tr = nn.nuevo("ShaderNodeBsdfTranslucent")
+    nn.l.new(U.brillo(nn, col, 1.2), tr.inputs["Color"])
+    mez = nn.nuevo("ShaderNodeMixShader")
+    mez.inputs[0].default_value = 0.35
+    nn.l.new(bsdf.outputs["BSDF"], mez.inputs[1])
+    nn.l.new(tr.outputs["BSDF"], mez.inputs[2])
+    corte = nn.nuevo("ShaderNodeMixShader")
+    nn.l.new(dentro, corte.inputs[0])
+    nn.l.new(nn.nuevo("ShaderNodeBsdfTransparent").outputs["BSDF"], corte.inputs[1])
+    nn.l.new(mez.outputs[0], corte.inputs[2])
+    nn.l.new(corte.outputs[0], U.salida_de(m).inputs["Surface"])
+    for prop, val in (("surface_render_method", "DITHERED"), ("use_transparent_shadow", True)):
+        if hasattr(m, prop):
+            setattr(m, prop, val)
+    return m
+
+
+def copa(o, a):
+    """La copa del eucalipto, en las tres ramas de su árbol (render/blender/utileria.py, `arbol`, ya armado): de la
+    parte de afuera de cada rama salen ramitas, que se abren y caen en la punta, y de su mitad de afuera cuelgan los
+    ramilletes de hojas, cada hoja una tarjeta en forma de lanza, colgante y un poco torcida."""
+    import bpy
+    rng = np.random.default_rng((431, 97, o["semilla"]))
+    corteza = U.mat("corteza-rama", lambda: U.material_corteza("corteza-rama", False))
+    Zv = np.array([0.0, 0.0, 1.0])
+    n_ram, (t0, t1), (l0, l1) = COPA_RAMITAS
+    n_mil, (h0, h1) = COPA_RAMILLETES
+    largo, ancho = HOJA
+    V, uv, tinte = [], [], []
+
+    def ramillete(c, afuera):
+        tono = rng.uniform()
+        for _ in range(int(rng.integers(h0, h1 + 1))):
+            p = c + rng.normal(0.0, 4.0, 3)
+            d = _unit(-Zv * rng.uniform(0.6, 1.0) + afuera * rng.uniform(-0.1, 0.6) + rng.normal(0.0, 0.3, 3))
+            lado = _unit(np.cross(d, rng.normal(0.0, 1.0, 3)))
+            V.extend([p - lado * ancho / 2, p + lado * ancho / 2, p + d * largo + lado * ancho / 2,
+                      p + d * largo - lado * ancho / 2])
+            uv.extend([(0.0, 0.0), (0.0, 1.0), (1.0, 1.0), (1.0, 0.0)])
+            tinte.extend([float(np.clip(tono + rng.normal(0.0, 0.12), 0.0, 1.0))] * 4)
+
+    k = 0
+    while (rama_ := bpy.data.objects.get(f"{o['arbol']}-rama-{k}")) is not None:
+        co = np.empty(len(rama_.data.vertices) * 3)
+        rama_.data.vertices.foreach_get("co", co)
+        anillos = co.reshape(-1, RAMA_LADOS, 3)
+        C = anillos.mean(axis=1)
+        rad = np.linalg.norm(anillos[:, 0] - C, axis=1)
+        for j in range(n_ram):
+            i = int(rng.uniform(t0, t1) * (len(C) - 2))
+            eje = _unit(C[i + 1] - C[i])
+            q = rng.uniform(0, 2 * math.pi)
+            u1 = _unit(np.cross(eje, Zv))
+            u2 = np.cross(eje, u1)
+            d = _unit(0.5 * eje + 0.8 * (math.cos(q) * u1 + math.sin(q) * u2) + 0.3 * Zv)
+            L = rng.uniform(l0, l1)
+            t = np.linspace(0.0, 1.0, 24)
+            Q = C[i] + t[:, None] * L * d - (0.18 * L * t ** 2)[:, None] * Zv
+            rr = np.r_[np.interp(t[:-1], [0.0, 1.0], [0.35 * rad[i], 0.25]), 0.05]
+            _tubo_de_rama(f"{o['nombre']}-ramita-{k}-{j}", Q, rr, max(rad[i], 1.0), corteza)
+            afuera = _unit(d * [1.0, 1.0, 0.0] + 1e-6)
+            for s in np.linspace(0.45, 1.0, n_mil):
+                ramillete(Q[int(s * 23)] - 2.0 * Zv, afuera)
+        ramillete(C[-1], _unit((C[-1] - C[0]) * [1.0, 1.0, 0.0]))
+        k += 1
+    F = np.arange(len(V)).reshape(-1, 4)
+    me = U.malla(o["nombre"], np.asarray(V), F, np.asarray(uv), suave_=False)
+    U.escribir(me, {"tinte": np.asarray(tinte, np.float32)}, ("tinte",))
+    return U.objeto(o["nombre"], me, [U.mat("hoja-eucalipto", lambda: material_hoja("hoja-eucalipto"))])
+
+
 _tierra = U.tierra
 
 
@@ -804,7 +1093,8 @@ U.tierra = tierra
 U.CONSTRUYE.update({"farol": farol, "modelo": modelo, "mosqueton": mosqueton, "asa": asa, "balde": balde, "saco": saco,
                     "tienda": tienda, "estaca": estaca, "anilla": anilla, "tronco": tronco, "rama": rama,
                     "atado": atado, "pila": pila, "lona-pila": lona_pila, "cancamo": cancamo, "roldana": roldana,
-                    "cornamusa": cornamusa, "destorcedor": destorcedor, "bandera": bandera})
+                    "cornamusa": cornamusa, "destorcedor": destorcedor, "bandera": bandera, "gancho": gancho,
+                    "bolsa": bolsa, "taza-colgada": taza_colgada, "ropa": ropa, "prensa": prensa, "copa": copa})
 
 
 def escenas_del_lote():
