@@ -12,7 +12,7 @@ import types
 import numpy as np
 import pytest
 
-from nudos.animar import (ALCANCE, ALCANCE_FRENO, ALTO_MANO, BOLSA_RAMPA, GAZA_ARRIBA, RADIO_GUIA,
+from nudos.animar import (ALCANCE_FRENO, ALTO_MANO, BOLSA_RAMPA, GAZA_ARRIBA, RADIO_GUIA,
                           TOL_FICHA, _al_alcance, _bajo_solido, _cola, _entrada, _inflar, _mapa_pose,
                           _par_imposible, _por_largo, _recorrido_largo, _solido_libre,
                           _tramo_largo_enhebrar, _tramo_largo_firme, _tramo_largo_gaza,
@@ -134,23 +134,22 @@ def test_la_bolsa_se_estira_sin_doblar_mas():
 
 
 def test_por_el_aire_la_mano_no_pide_mas_cuerda_de_la_que_hay():
-    # El atado de los 33 (6 dic): con la cola recta, la mano la llevaba hacia fuera y la estiraba.
+    # El atado de los 33 (6 dic): con la cola recta, tirante, la mano la llevaba hacia fuera y la
+    # estiraba. Con la cola tirante, frena en el freno; con holgura, no frena.
     largo = 50.0
     w = ALCANCE_FRENO * largo
-    rodilla = ALCANCE * largo - w
-    assert _al_alcance(30.0, 10.0, largo) == 30.0            # lejos del límite, igual
-    assert _al_alcance(rodilla, 10.0, largo) == rodilla
+    r0 = 0.9999 * largo                                       # tirante
+    assert _al_alcance(r0, r0, largo) == r0
+    assert _al_alcance(r0 - 5.0, r0, largo) == r0 - 5.0       # más cerca, igual
     r = np.linspace(0.0, 2 * largo, 2001)
-    r2 = np.array([_al_alcance(x, 10.0, largo) for x in r])
-    assert r2.max() <= ALCANCE * largo + 1e-9
+    r2 = np.array([_al_alcance(x, r0, largo) for x in r])
+    assert r2.max() <= r0 + w + 1e-9
     assert np.all(np.diff(r2) >= -1e-12)                      # no vuelve atrás
     e = 1e-5                                                  # frena sin cambios en seco:
-    for x in (rodilla - e, rodilla + e):                      # al llegar, la velocidad es la misma
-        assert (_al_alcance(x + e, 10.0, largo) - _al_alcance(x - e, 10.0, largo)) / (2 * e) == pytest.approx(1.0, abs=1e-3)
-    # Con la cola tirante al salir, el límite es lo que mide al salir más el freno: no salta.
-    r0 = (ALCANCE - ALCANCE_FRENO / 2) * largo
-    assert _al_alcance(r0, r0, largo) == r0
-    assert _al_alcance(2 * largo, r0, largo) <= r0 + w + 1e-9
+    for x in (r0 - e, r0 + e):                                # al llegar, la velocidad es la misma
+        assert (_al_alcance(x + e, r0, largo) - _al_alcance(x - e, r0, largo)) / (2 * e) == pytest.approx(1.0, abs=1e-3)
+    holgura = 0.98 * largo                                    # el paso 3 del tensor sale con 1,2 %
+    assert _al_alcance(1.1 * largo, holgura, largo) == 1.1 * largo
 
 
 def test_un_barrido_no_hace_nacer_dos_cruces_con_el_encima_distinto():
