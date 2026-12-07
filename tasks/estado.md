@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 6 dic de 2026, 23:00. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 6 dic de 2026, 23:30. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Todo lo de antes del 4K está en `main` (adee2d5): la previa aprobada, el cierre C, los números de la eslinga, los dos cambios del audio y la portada. Sigue el 4K de los tres, de noche, que lanza Gabriel.
 
@@ -102,7 +102,7 @@ Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la v
 | Sesión | Qué hace | Tipo | Id |
 |---|---|---|---|
 | El reel que nombra el nudo y la medida de «En la práctica» | Las dos ramas, en `main` (4 dic): el reel (feb2de9; 1988 pruebas, solas) y «En la práctica» de los 33 sin temblor y a 24 muestras (6418fe5; 1984 pruebas, solas; test_armado y test_tarjetas juntas, 119). El guion nuevo de «En la práctica» no ha corrido en un Blender de verdad: la primera corrida mira un cuadro antes de seguir | Quieta | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
-| Lugares de T19: el asta | Aprobados: el comedor, la cocina, la tienda y la leña («Sí, apruebo», 6 dic; 94e0275). Sigue el asta, como en el orden del 3 dic: el código y las pruebas sin Blender; cada descarga se le pide a Gabriel de a una | Trabajando | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
+| Lugares de T19: el asta | Aprobados: el comedor, la cocina, la tienda y la leña. La página de prueba del asta, hecha (34073aa; 9 tomas, 41 pruebas con la de Blender), sin descargas: dos palos con dos amarres redondos, la roldana, la driza con el nudo aguja, la cornamusa y el ocho, la bandera de Costa Rica y tres vientos. Espera que Gabriel la revise. La rama local `asta-t19-wip` ya no hace falta (borrarla, preguntando) | Espera a Gabriel | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
 | El atado de los 33 | `tasks/t/atado-33.md` («Sí, ábrela», 6 dic). Atan sin fallas el tensor ajustable, el ocho, el simple y el ballestrinque (`claude/atado-33-b2f9cc`, 65ecf8d): cuatro causas comunes en `nudos/animar.py`, en caminos que los pilotos no usan; las poses de los pilotos, iguales bit a bit, pero la huella del código del atado cambia (falta el atado de los pilotos antes de integrar). Corre el lote de siete. Lo largo: un modo de guía para el seno enhebrado (margarita, ocho doble), los «no cabe» y tres plantillas | Trabajando | local_9ece8602-e5a4-4e6f-900a-e8c484665039 |
 | T8: el grupo 2 del motor y los pilotos | El grupo 2, en `main` (de234f0), y sus piezas en `D:/nudos/cuadros`. Le queda el video del paso 6 (del nudo plano al anillo), pieza aparte | Quieta | local_c2de7ba4-81be-4f9d-9e5c-13ca39d8efab |
 | YouTube: subir los videos y crecer en vistas | La frase del cierre del reel: Gabriel eligió la de la revisión (4 dic). Quieta: Gabriel sube el as de guía; Analytics del 24 al 31 dic | Quieta | local_a60b4d76-d16d-48b3-87cb-e69861dc82bd |
