@@ -110,6 +110,24 @@ def test_la_punta_entra_antes_de_un_cruce_cercano():
     assert _entrada([], 38.74, 47.9, 47.9, 0.2) == pytest.approx(40.24)                    # sin cruces
 
 
+def test_la_punta_entra_antes_de_pasar_bajo_el_poste():
+    # El paso 5 de la presilla de alondra: el camino nuevo pasa bajo el poste antes del primer
+    # cruce. La punta entraba después, por el aire sobre el poste, y la cuerda le daba la vuelta
+    # por arriba; ahora entra antes de llegar bajo él.
+    from nudos.anfitrion import Poste
+    poste = Poste(types.SimpleNamespace(radio=1.5, desde=-14.0, hasta=14.0))
+    u = np.arange(0.0, 14.01, 0.2)
+    V = np.column_stack([np.zeros(len(u)), 6.0 - u, np.full(len(u), 0.5)])   # bajo el poste en u 4..8
+    refs = [(1.0, 12.0, True)]
+    assert _entrada(refs, 0.0, 14.0, 14.0, 0.2) == pytest.approx(9.5)        # sin el poste, pasado
+    s = _entrada(refs, 0.0, 14.0, 14.0, 0.2, poste, V)
+    assert 0.5 <= s < 4.0
+    # Si la cuerda de A ya pasa por debajo (la cola del paso 1 de la media llave), no hace falta.
+    assert _entrada(refs, 0.0, 14.0, 14.0, 0.2, poste, V, V) == pytest.approx(9.5)
+    V[:, 2] = 4.5                                                            # por encima: no cambia
+    assert _entrada(refs, 0.0, 14.0, 14.0, 0.2, poste, V) == pytest.approx(9.5)
+
+
 def test_la_bolsa_se_estira_sin_doblar_mas():
     # Una vuelta de 180° de radio 2 entre dos tramos rectos: inflada 6 d, sale como una lengua más
     # larga con las mismas puntas y la misma dirección en ellas, y no dobla más cerrado.

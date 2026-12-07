@@ -18,21 +18,25 @@ Las causas que se encontraron, en `nudos/animar.py`, todas en caminos que los pi
 - **La cola de más pasaba bajo el poste** (`_cola` con el anfitrión): en el paso 1 del ballestrinque, el constrictor, la presilla de alondra, la media llave y la liberación rápida, la cola iba derecho bajo el poste y la primera vuelta quedaba enredada en él. Ahora vuelve hacia quien ata. Arregla el ballestrinque.
 - Las fallas de dmin y de «dos tramos pasan» eran todas del acercamiento final (`acercar`): la consecuencia de terminar lejos de la pose, no otra causa.
 
-Atan sin fallas con la rama (corrida `r6`, 7 dic, con d669d74): tensor ajustable, ocho, simple, ballestrinque y media llave y dos cotes (más el amarre redondo y el trípode, que ya ataban). Ningún paso que ataba en `main` falla con la rama: `D:/nudos/atar-33/sesion/comparar_pasos.py` lo compara con el diagnóstico (los registros, en `D:/nudos/atar-33/sesion/r1` a `r6`).
+Atan sin fallas con la rama (corridas `r7` y `r8`, 7 dic): tensor ajustable, ocho, simple, ballestrinque, media llave y dos cotes, presilla de alondra y liberación rápida (más el amarre redondo y el trípode, que ya ataban). Ningún paso que ataba en `main` falla con la rama: `D:/nudos/atar-33/sesion/comparar_pasos.py` lo compara con el diagnóstico (los registros, en `D:/nudos/atar-33/sesion/r1` a `r6`).
 
 Dos ajustes más, después de la primera tanda:
 
 - **La cola va bajo el poste si el paso siguiente empieza por debajo** (`_primero_debajo`): la presilla, la media llave y la liberación rápida pasan el chicote primero por debajo del poste, y la cola del paso anterior va por debajo, como en `main`. El ballestrinque y el constrictor empiezan por encima, y la cola vuelve hacia quien ata. No hizo falta una bolsa nueva para el lazo.
 - **El aire solo frena con la cola tirante**: con holgura, la cuerda guiada la da (el ballestrinque pide hasta un 20 % de más y ata). Frenando siempre, el paso 3 del tensor, que ataba en `main`, se enredaba; con un límite más ancho para todos (1,02), los pasos con la cola tirante volvían a estirarse.
 
+Y tres más, el 7 dic (corridas `r7` y `r8`):
+
+- **Asentar de más** (`ASENTAR_MAS`): si al terminar de asentarse la cuerda queda a más de 0,3 d de la pose, sigue asentándose 0,6 s con RESORTE_FIN. En el paso 4 de la liberación rápida, la cuerda suelta que se corrió mientras pasaba la punta terminaba a 0,35 d. Solo se repite cuando el paso ya iba a fallar.
+- **La punta entra antes de pasar bajo el poste** (`_entrada`, `_debajo`): si el camino de B pasa bajo el anfitrión antes de la entrada, la punta entra ENTRADA_JUSTA antes de ahí. Por el aire pasaba sobre el poste y la cuerda le daba la vuelta por arriba (pasos 4 y 5 de la presilla de alondra). Si la cuerda de A ya pasa primero por debajo, no se adelanta: adelantándola siempre, el paso 2 de la media llave y de la liberación, que ya ataban, volvían a fallar (`r7`).
+- Las poses de los tres pilotos siguen idénticas bit a bit con el límite del aire en 1,02 (40 arreglos comparados con `main`). La huella del atado cambia con cualquier cambio de `animar.py`: antes de integrar hay que comprobar las piezas de `D:/nudos/cuadros` y volver a sellar.
+
 | Nudo | En `main` fallan | Con la rama fallan | Qué pasa |
 |---|---|---|---|
 | constrictor | 2, 5 | 5 | el 5 deja un cruce al revés |
-| presilla de alondra | 2, 4, 5 | 4, 5 | el 4 termina a 0,43 d |
-| liberación rápida | 2, 4 | 4 | el 4 termina a 0,35 d (el máximo es 0,3) |
-| vuelta de cornamusa | 2, 3, 4, 6 | 3, 6 | el 3 se estira un 3 % al tirar, alrededor del cuerno |
+| vuelta de cornamusa | 2, 3, 4, 6 | 3 | el 3 se estira un 3 % al tirar, alrededor del cuerno |
 | fugitivo | 2, 3, 4 | 2, 3, 4 | el 3 («firme») tiene el par imposible de la margarita |
-| tensor | 2, 4, 5, 6 | 2, 4, 5, 6 | sin mirar todavía |
+| tensor | 2, 4, 5, 6 | 2, 4, 5 | terminan lejos de la pose (2,2 a 9,5 d); sin mirar a fondo |
 | margarita | 4, 6 | 4, 6 | enhebrar un seno |
 | ocho doble | 2, 3, 4 | 2, 3, 4 | enhebrar un seno |
 
@@ -45,7 +49,7 @@ Dos ajustes más, después de la primera tanda:
 **Enhebrar un seno (esbozo, sin código).** Son dos casos:
 - En el ocho doble se ata con la cuerda doble: lo que se mueve y se enhebra es el seno, no la punta. Hoy `alinear` lo ve como un paso «firme» y mueve cada nodo en línea recta; la cuerda doble se cruza consigo misma por todos lados (decenas de pistas de cruces que nacen y mueren). Haría falta un modo «seno»: la mano en la punta del seno, que hace lo que hoy hace la punta en `_tramo_largo_punta` (el aire, la entrada, el camino de B), y las dos patas siguiéndola juntas, como una cuerda doble.
 - En la margarita (pasos 4 y 6) y el fugitivo (paso 3), una vuelta pasa por encima de la punta de un seno: un lado de la vuelta va sobre las dos patas y el otro, debajo. Mezclando en línea recta, la vuelta cruza el seno de costado. Lo correcto: la vuelta se lleva primero más allá de la punta del seno y después se desliza sobre ella, para que los cruces nazcan en la punta del seno, primero de un lado y después del otro.
-Cómo se ve ese movimiento (la mano en el seno, la vuelta que se levanta y baja) es algo que decide Gabriel antes de escribirlo.
+Gabriel aprobó el esbozo (7 dic, «Sí, muéstrame la previa»). Se está escribiendo, todavía fuera de `animar.py`: la guía del ocho doble ya sale limpia en los pasos 2 y 3 (sin probar con el motor); en el 4 la gaza abierta y el cambio del aire a enhebrar todavía se enciman. La vuelta sobre el seno de la margarita, sin código. Cuando aten, una previa corta de esos dos pasos para Gabriel (Blender, con la ventana de la gestora), y no se sigue puliendo hasta que la vea.
 
 Lo que se vio de los que faltan:
 
@@ -73,6 +77,7 @@ La cabeza de turco queda fuera: su último paso es un anillo y espera a T8.
 - [ ] Los 32 nudos (sin la cabeza de turco) atan con `prueba-atar <nudo> --sin-video` sin fallas.
 - [ ] `referencia` y `comparar`: un cambio del motor no mueve los nudos hechos (los tres pilotos y el amarre redondo y el trípode, que hoy atan bien). Si cambia la huella del atado de los pilotos, se le avisa a la gestora antes de integrar: las piezas de `D:/nudos/cuadros` dejarían de servir.
 - [ ] La suite entera, sola, con la ventana que dé la gestora.
+- [ ] La mariposa alpina, la margarita y el puño de mono quedan firmes al atarlos, no flojos (Gabriel, 7 dic, al ver las copias de main en la página de los árboles). El puño lleva el núcleo de cuerda del 16 nov (un nudo en el centro que no se muestra al atar, sin piedra; Gabriel, 7 dic: «Núcleo de cuerda») y tiene que verse lleno y firme por dentro, no hueco.
 
 ## Qué espera a Gabriel
 
