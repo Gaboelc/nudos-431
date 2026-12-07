@@ -967,11 +967,8 @@ ENTRADA = 2.5          # d: la punta entra al camino nuevo esto antes de su prim
 ENTRADA_MIN = 1.5      # d: y al menos esto después de donde el paso se separa del anterior
 ENTRADA_JUSTA = 0.5    # d: con un cruce nuevo cerca, la entrada puede quedar a esto (`_entrada`)
 MEZCLA = 2.0           # d: lo que tarda el aire en juntarse con el camino a la entrada
-ALCANCE = 1.02         # por el aire, la punta no se aleja del nudo más que esto del largo de la
-                       # cuerda suelta que va entre los dos (`_al_alcance`). Algo más que el largo:
-                       # la cuerda guiada cede un poco. Con 0,995, el paso 3 del tensor, que pide
-                       # un 1,9 % de más y ataba, se enredaba; con 1,03, el tensor ajustable se
-                       # estira un 0,65 %
+ALCANCE = 0.995        # por el aire, con la cola tirante, la punta no se aleja del nudo más que
+                       # esto del largo de la cuerda suelta que va entre los dos (`_al_alcance`)
 ALCANCE_FRENO = 0.002  # y frena en esto del largo antes de llegar ahí
 VEL_AIRE = 10.0       # d/s: la mano que trae la punta por el aire (no enseña nada: rápido)
 VEL_TIRAR = 10.0       # d/s: la mano que tira de la cola, ya enhebrada
@@ -1680,14 +1677,17 @@ def _aire(p0, t0, p1, t1, alto: float) -> np.ndarray:
 
 def _al_alcance(r: float, r0: float, largo: float) -> float:
     """La distancia r de lo que lleva la mano a lo último que la guía sostiene antes de la cuerda
-    suelta, sin pasar de ALCANCE veces el `largo` de cuerda que hay entre los dos. Por el aire, la mano
-    corría la punta por la cola acostada y la llevaba hacia fuera y hacia arriba; con la cola en
-    línea recta pedía hasta un 15 % más de cuerda de la que hay, y la cuerda se estiraba un 2 %
-    (el atado de los 33, 6 dic). Donde se pasaría, frena en ALCANCE_FRENO del largo, con la
-    velocidad continua. Si sale casi en el límite (r0, con la cola tirante), el límite es r0 más
-    el freno. Lejos del límite, r queda igual."""
+    suelta, sin pasar de ALCANCE veces el `largo` de cuerda que hay entre los dos, si la cola sale
+    tirante (r0, al salir, ya casi en el límite). Con la cola acostada en línea recta, la mano la
+    llevaba hacia fuera, pedía hasta un 6 % más de cuerda de la que hay y la cuerda se estiraba un
+    2 % (el tensor ajustable y los pasos 2 sobre el poste, el atado de los 33, 6 dic). Donde se
+    pasaría, frena en ALCANCE_FRENO del largo, con la velocidad continua, y el límite es lo que mide
+    al salir más el freno. Si sale con holgura, no frena: la cuerda guiada la da (el ballestrinque
+    pide hasta un 20 % de más y ata), y frenada, la cola se enredaba (el paso 3 del tensor)."""
     w = ALCANCE_FRENO * largo
-    rodilla = max(ALCANCE * largo - w, r0)
+    if r0 < ALCANCE * largo - w:
+        return r
+    rodilla = r0
     if r <= rodilla:
         return r
     return rodilla + w * (1.0 - math.exp(-(r - rodilla) / w))
