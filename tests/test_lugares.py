@@ -1380,8 +1380,41 @@ def test_el_tendedero_largo_con_la_margarita_y_la_ropa(preparado):
             # Doblada encima de la cuerda: una mitad de cada lado, que el viento ladea juntas, sin cruzarse (la camisa
             # también va doblada, pero su forma no es una rejilla entera).
             nu_, nv_ = (int(round(x / L.ROPA_REJILLA)) + 1 for x in (d["ancho"], 2 * d["alto"]))
-            G, f = V.reshape(nu_, nv_, 3), nv_ // 2
-            assert ((G[:, f - 1::-1] - G[:, f + 1:]) @ U._unitario(n_)).min() > 0.5
+            G = V.reshape(nu_, nv_, 3)
+            f = int(np.argmin(np.abs(np.linspace(0.0, 2 * d["alto"], nv_) - L.TOALLA_DOBLEZ * 2 * d["alto"])))
+            assert ((G[:, f - 1::-1] - G[:, f + 1:2 * f + 1]) @ U._unitario(n_)).min() > 0.5
+            # Sin emparejar: la mitad de atrás asoma debajo de la de adelante.
+            assert G[:, -1, 2].mean() < G[:, 0, 2].mean() - 10.0
+        if d["prenda"] == "camisa":
+            # Cosida: la espalda no asoma por delante del frente en ningún lado (el 7 dic asomaba junto al cuello), y
+            # la rejilla cae justo en el doblez.
+            from scipy.spatial import cKDTree
+            nu = U._unitario(n_)
+            Y = m["uv"][:, 1]
+            assert np.isclose(Y, d["alto"]).any()
+            fr, es = Y < d["alto"] - 0.01, Y > d["alto"] + 0.01
+            plano = np.c_[V @ w, V[:, 2]]
+            dist, k = cKDTree(plano[es]).query(plano[fr])
+            junto = dist < 1.0
+            assert junto.sum() > 0.8 * fr.sum()
+            assert ((V[fr][junto] - V[es][k[junto]]) @ nu).min() > 0.0
+        if d["prenda"] == "media":
+            # Con forma de media: la caña baja recta, el pie cae ladeado hacia +w desde el talón, y la punta es
+            # redonda; nada más grueso que la media.
+            caña, pie_, ancho_, grueso_, angulo, _ = L.MEDIA
+            uv = m["uv"].reshape(len(F), 4, 2)
+            assert len(uv.reshape(-1, 2)) == F.size
+            Y = np.zeros(len(V))
+            Y[F.ravel()] = uv.reshape(-1, 2)[:, 1]
+            ejes = {k: V[np.isclose(Y, k, atol=0.41)].mean(axis=0) for k in (4.0, caña - 8.0, caña + 12.0, caña + pie_ - 2.0)}
+            leg = ejes[caña - 8.0] - ejes[4.0]
+            foot = ejes[caña + pie_ - 2.0] - ejes[caña + 12.0]
+            assert abs(leg @ w) < 0.15 * np.linalg.norm(leg) and leg[2] < 0
+            inclina = math.degrees(math.atan2(foot @ w, -foot[2]))
+            assert angulo - 10 < inclina < angulo + 10
+            assert np.ptp(V[np.isclose(Y, 10.0, atol=0.41)] @ n_) < grueso_ + 0.3
+            punta = V[Y > caña + pie_ - 1.0]
+            assert np.ptp(punta @ w) < 0.6 * ancho_
         abajo = V[:, 2] < medio[2] - 0.7 * d["alto"]
         arriba = V[:, 2] > medio[2] - 0.35 * d["alto"]       # las mangas de la camisa caen desde los hombros
         if d["prenda"] in ("camisa", "panoleta"):
@@ -1414,6 +1447,19 @@ def test_el_puno_de_mono_cuelga_de_la_rama(preparado):
     assert np.linalg.norm(P[-1] - puno) < 10.0 and puno[1] < C[1] and puno[2] == L.PUNO_ALTO
     arbol = l.objeto("arbol-a").datos
     assert np.hypot(P[:, 0] - arbol["en"][0], P[:, 1] - arbol["en"][1]).min() > arbol["r"] + 30.0
+
+
+def test_las_arrugas_de_la_ropa_lavada():
+    # Gabriel, 7 dic: lisa, de lejos, la ropa eran recortes de color. Lomos de hasta unos 3 cm, en toda la tela, los
+    # mismos para la misma prenda; la toalla, gruesa, se arruga menos, y la media no (es un tubo).
+    u, b = np.meshgrid(np.linspace(-50.0, 50.0, 51), np.linspace(0.0, 84.0, 43), indexing="ij")
+    z = {p: L._arrugas(p, u, b, 100.0, 7) for p in ("camisa", "toalla", "media")}
+    assert np.array_equal(z["camisa"], L._arrugas("camisa", u, b, 100.0, 7))
+    assert not z["media"].any()
+    assert 0.3 < z["camisa"].std() and np.abs(z["camisa"]).max() < 4.0
+    assert z["toalla"].std() < z["camisa"].std()
+    for mitad in (u < 0, u > 0, b < 42, b > 42):
+        assert z["camisa"][mitad].std() > 0.15
 
 
 def test_los_arboles_traen_sus_escenas_sin_tocar_las_tablas(lugares):

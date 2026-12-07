@@ -2388,10 +2388,14 @@ TAZA_ASA = (2.6, 0.45, 1.6, 0.55)   # y su asa: el radio del toro, el de su tubo
 LARGO_COMBA = 4.0             # lo que cuelga el tendedero largo en medio, ya tenso con la margarita
 MARGARITA_MAS = 3.0           # lo que sigue la copia de la margarita más allá de sus dos senos, por cada lado
 ROPA = (("toalla", 40.0, 75.0, 62.5, (206, 104, 40)),      # cada prenda del tendedero largo: qué es, dónde empieza a
-        ("camisa", 130.0, 100.0, 85.0, (64, 104, 72)),     # lo largo de B a C (de eje a eje), su ancho a lo largo del
+        ("camisa", 130.0, 100.0, 84.0, (64, 104, 72)),     # lo largo de B a C (de eje a eje), su ancho a lo largo del
         ("panoleta", 285.0, 100.0, 50.0, (175, 29, 32)),   # tendedero, lo que cuelga y su color. La pañoleta, la que
-        ("media", 405.0, 18.0, 32.0, (66, 68, 72)),     # escaneó Gabriel (roja con el ribete azul); las medias, un par
-        ("media", 430.0, 18.0, 32.0, (66, 68, 72)))
+        ("media", 385.0, 11.0, 54.0, (66, 68, 72)),     # escaneó Gabriel (roja con el ribete azul); las medias, un par
+        ("media", 418.0, 11.0, 54.0, (66, 68, 72)))     # (su ancho, aplastadas, y su largo, de la caña a la punta)
+MEDIA = (26.0, 28.0, 11.0, 1.4, 35.0, 6.0)
+#   d: cada media, un tubo aplastado: su caña, su pie, su ancho, su grueso (las dos capas), el ángulo en que cae el pie
+#   con su peso (grados desde abajo) y el radio del talón, donde se dobla
+TOALLA_DOBLEZ = 0.44          # dónde se dobla la toalla sobre la cuerda, de su largo: la mitad de adelante, más corta
 RIBETE = (33, 65, 129)        # el ribete azul de la pañoleta (Gabriel, 28 nov)
 ROPA_REJILLA = 2.0            # d: lo que mide cada cuadro de la tela de una prenda (1,6 cm: con 3 d, pliegues de juguete)
 ROPA_PASOS = (500, 12)        # los pasos de la tela de la ropa y las vueltas de sus resortes en cada paso
@@ -2399,7 +2403,11 @@ ROPA_FRUNCE = 0.88            # lo que se junta la tela en sus prensas (la toall
 ROPA_ONDA = 2.0               # d: la onda de la tela hacia los lados al colgarla, que decide hacia dónde va cada pliegue
 ROPA_DOBLADAS = ("toalla", "camisa")   # las que se cuelgan dobladas encima de la cuerda (la camisa, por los hombros)
 ROPA_DOBLEZ = 0.1             # lo que la tela de la ropa resiste el doblez (la de las lonas y la bandera, 0,3): algodón
-ROPA_VIENTO = (0.0008, 0.3)   # el viento en la ropa: lo que la empuja de lado (d por paso²; la ladea unos 8°) y lo que
+ROPA_ARRUGAS = ({"camisa": 1.3, "panoleta": 1.0, "toalla": 0.6}, 1 / 220.0, (2.0, 5.0))
+#   las arrugas de la ropa lavada y exprimida, que la tela guarda al colgarla (Gabriel, 7 dic: sin ellas, recortes de
+#   color): lo alto de cada una (d; la toalla, gruesa, se arruga menos), cuántas hay por d² y su ancho (d)
+ROPA_COSIDA = ("camisa",)     # las de dos capas cosidas, que se mueven juntas: el frente no deja asomar la espalda
+ROPA_VIENTO = (0.0016, 0.4)   # el viento en la ropa: lo que la empuja de lado (d por paso²; la ladea unos 8°) y lo que
                               # crece en ráfagas
 PRENSA = (8.75, 1.25, 1.0)    # la prensa de ropa de madera: su largo (7 cm), su ancho y su grueso
 RAMA_ARBOLES = (437.5, 6.0, 180.0)   # la rama alta del árbol A: a 3,5 m, subiendo 6°, hacia -x: lejos de los tendederos
@@ -2518,11 +2526,36 @@ def prensas_de(prenda: str, ancho: float) -> list[float]:
     return [-0.45 * ancho, 0.0, 0.45 * ancho]          # la pañoleta, también en medio: si no, cae entre las puntas
 
 
+def _arrugas(prenda: str, U_: np.ndarray, baja: np.ndarray, ancho: float, semilla: int) -> np.ndarray:
+    """Las arrugas de una prenda lavada (ROPA_ARRUGAS): lo que se sale cada punto de su tela hacia los lados (d), en la
+    rejilla `U_` (a lo ancho) por `baja` (lo que baja desde la cuerda). Son lomos largos y angostos que se afinan en
+    sus puntas: casi la mitad bajan casi derechos de la cuerda (los que deja el peso) y los demás van en cualquier
+    dirección, más bajos (los del exprimido). Las dos capas de una prenda doblada tienen las mismas: van juntas."""
+    altos, densidad, (s0, s1) = ROPA_ARRUGAS
+    if prenda not in altos:
+        return np.zeros_like(U_)
+    rng = np.random.default_rng((431, 86, semilla))
+    largo = float(baja.max())
+    z = np.zeros_like(U_)
+    for _ in range(int(round(densidad * ancho * largo))):
+        derecha = rng.random() < 0.45
+        th = rng.normal(0.0, 0.25) if derecha else rng.uniform(0.0, math.pi)
+        cu, cb = rng.uniform(-ancho / 2, ancho / 2), rng.uniform(0.0, largo)
+        lo = rng.uniform(12.0, 40.0) if derecha else rng.uniform(8.0, 22.0)
+        s = rng.uniform(s0, s1)
+        a = rng.uniform(0.5, 1.0) * (1.0 if derecha else 0.8) * rng.choice((-1.0, 1.0))
+        du, db = U_ - cu, baja - cb
+        a_lo_largo, de_lado = du * math.sin(th) + db * math.cos(th), du * math.cos(th) - db * math.sin(th)
+        z += a * np.exp(-(de_lado / s) ** 2) * np.clip(1.0 - (2 * a_lo_largo / lo) ** 2, 0.0, None) ** 2
+    return altos[prenda] * z
+
+
 @functools.lru_cache(maxsize=16)
 def _tela_de_prenda(prenda: str, medio: tuple, w: tuple, ancho: float, alto: float, semilla: int) -> tuple:
     """La tela de una prenda colgada del tendedero (numpy, como la bandera): una rejilla de su ancho por su alto, solo
     con lo que es de la prenda (`prenda_forma`), colgada de sus prensas en la cuerda (o doblada por la mitad encima
-    de ella: la toalla, y la camisa por los hombros, con el frente de un lado y la espalda del otro), que cae con su peso y se mece apenas con el viento. Da sus vértices, sus caras y su uv (en
+    de ella: la toalla, y la camisa por los hombros, con el frente de un lado y la espalda del otro), que cae con su
+    peso y se mece apenas con el viento, con las arrugas de lavada (`_arrugas`). Da sus vértices, sus caras y su uv (en
     d)."""
     medio, w = np.asarray(medio, float), U._unitario(np.asarray(w, float))
     n_ = U._unitario(np.cross(Z, w))
@@ -2533,10 +2566,11 @@ def _tela_de_prenda(prenda: str, medio: tuple, w: tuple, ancho: float, alto: flo
     U_, V_ = np.meshgrid(u, v, indexing="ij")
     afuera = DRIZA_R + 0.15                   # la tela, apoyada en la cuerda
     tope = medio + afuera * Z
+    doblez = TOALLA_DOBLEZ * largo if prenda == "toalla" else alto
     if doblada:
-        # Doblada encima de la cuerda: la mitad de un lado y la mitad del otro.
-        lado = np.where(V_ < alto, 1.0, -1.0)
-        baja = np.abs(V_ - alto)
+        # Doblada encima de la cuerda: una parte de un lado y otra del otro (la toalla, sin emparejar).
+        lado = np.where(V_ < doblez, 1.0, -1.0)
+        baja = np.abs(V_ - doblez)
     else:
         # Pasa por encima de la cuerda y cuelga de un lado (+n), donde la aprieta la prensa.
         lado, baja = np.ones_like(V_), V_
@@ -2551,7 +2585,10 @@ def _tela_de_prenda(prenda: str, medio: tuple, w: tuple, ancho: float, alto: flo
     onda = sum(r_.uniform(0.4, 1.0) * np.sin(2 * math.pi * (U_ + r_.uniform(-0.25, 0.25) * baja) / r_.uniform(5.0, 24.0)
                                              + r_.uniform(0, 2 * math.pi)) for _ in range(6)) / 2.5
     onda = onda + r_.normal(0.0, 0.08, onda.shape)
-    P = colgada(U_ * ROPA_FRUNCE) + (ROPA_ONDA * onda * np.minimum(1.0, baja / 6.0)).reshape(-1, 1) * n_
+    # Las arrugas: la tela las guarda porque sus resortes las miden, así que no se alisan al colgarla.
+    arrugas = (_arrugas(prenda, U_, baja, ancho, semilla) * np.minimum(1.0, baja / 6.0)).reshape(-1, 1) * n_
+    P0 = P0 + arrugas
+    P = colgada(U_ * ROPA_FRUNCE) + (ROPA_ONDA * onda * np.minimum(1.0, baja / 6.0)).reshape(-1, 1) * n_ + arrugas
     dentro = prenda_forma(prenda, ancho, alto)(U_, baja)
     if prenda == "panoleta":
         # Las orillas inclinadas, de cuadros de la rejilla, serían una escalera: la malla pasa un poco de ellas y el
@@ -2559,7 +2596,7 @@ def _tela_de_prenda(prenda: str, medio: tuple, w: tuple, ancho: float, alto: flo
         dentro |= prenda_forma(prenda, ancho + 4 * ROPA_REJILLA, alto + 2 * ROPA_REJILLA)(U_, V_)
     idx = np.arange(nu * nv).reshape(nu, nv)
     if doblada:
-        fijo = idx[:, int(np.argmin(np.abs(v - alto)))]
+        fijo = idx[:, int(np.argmin(np.abs(v - doblez)))]
     else:
         # Cada prensa aprieta unos 2 cm del borde de arriba.
         fijo = np.unique([idx[i, 0] for x in prensas_de(prenda, ancho) for i in np.flatnonzero(np.abs(u - x) <= 1.6)]
@@ -2570,9 +2607,11 @@ def _tela_de_prenda(prenda: str, medio: tuple, w: tuple, ancho: float, alto: flo
         m = vale[I] & vale[J]
         grupos.append((I[m], J[m], k if k == 1.0 else ROPA_DOBLEZ, np.linalg.norm(P0[I[m]] - P0[J[m]], axis=1)))
     if doblada:
-        # Cada punto de una mitad de la toalla y el que le queda enfrente, en la otra.
-        f = (nv - 1) // 2
-        frente, atras = idx[:, :f].ravel(), idx[:, :f:-1][:, :f].ravel()
+        # Cada punto de una parte y el que le queda enfrente, en la otra.
+        f = int(np.argmin(np.abs(v - doblez)))
+        j = np.arange(f)
+        j = j[2 * f - j < nv]
+        frente, atras = idx[:, j].ravel(), idx[:, 2 * f - j].ravel()
     libre = np.ones(len(P))
     libre[fijo] = 0.0
     fp = P[fijo].copy()
@@ -2608,6 +2647,12 @@ def _tela_de_prenda(prenda: str, medio: tuple, w: tuple, ancho: float, alto: flo
                 falta = np.maximum(0.0, 0.6 - (P[frente] - P[atras]) @ n_) / 2
                 P[frente] += (falta * libre[frente])[:, None] * n_
                 P[atras] -= (falta * libre[atras])[:, None] * n_
+                if prenda in ROPA_COSIDA:
+                    # Cosidas: cada punto de la espalda, detrás del suyo del frente, sin correrse de lado ni de alto.
+                    d = P[frente] - P[atras]
+                    d = (d - (d @ n_)[:, None] * n_) / 2
+                    P[frente] -= libre[frente][:, None] * d
+                    P[atras] += libre[atras][:, None] * d
     caras = []
     for i in range(nu - 1):
         for j in range(nv - 1):
@@ -2622,9 +2667,65 @@ def _tela_de_prenda(prenda: str, medio: tuple, w: tuple, ancho: float, alto: flo
 
 
 def malla_ropa(d: dict) -> dict:
-    V, F, uv = _tela_de_prenda(d["prenda"], tuple(d["medio"]), tuple(d["w"]), float(d["ancho"]), float(d["alto"]),
-                               int(d["semilla"]))
+    """La malla de una prenda: la tela que cae (`_tela_de_prenda`) o, la media, su tubo (`_media_colgada`; su uv va
+    por esquina de cada cara, para que no tenga costura)."""
+    if d["prenda"] == "media":
+        V, F, uv = _media_colgada(tuple(d["medio"]), tuple(d["w"]), int(d["semilla"]))
+    else:
+        V, F, uv = _tela_de_prenda(d["prenda"], tuple(d["medio"]), tuple(d["w"]), float(d["ancho"]), float(d["alto"]),
+                                   int(d["semilla"]))
     return {"V": V.copy(), "F": F.copy(), "uv": uv.copy()}
+
+
+@functools.lru_cache(maxsize=4)
+def _media_colgada(medio: tuple, w: tuple, semilla: int) -> tuple:
+    """Una media colgada de su prensa por el puño (Gabriel, 7 dic: eran dos bloques grises; con caña, talón y punta,
+    colgando con su peso): un tubo aplastado, sus dos capas con las orillas redondas, a lo largo de su eje. La caña baja
+    recta; en el talón el eje se dobla (MEDIA) y la orilla de atrás se abomba; el pie cae ladeado hacia +w, un poco
+    torcido, hasta la punta redonda. Arriba, el puño, delgado, apretado entre la cuerda y la prensa (del lado de +n);
+    abajo, al tobillo, unas arrugas. Da sus vértices, sus caras y su uv por esquina, en d: alrededor, de 0 a dos veces
+    su ancho; a lo largo, desde el puño."""
+    cana, pie, ancho, grueso, angulo, r_t = MEDIA
+    medio, w = np.asarray(medio, float), U._unitario(np.asarray(w, float))
+    n_ = U._unitario(np.cross(Z, w))
+    rng = np.random.default_rng((431, 85, semilla))
+    ang = math.radians(angulo + rng.uniform(-6.0, 6.0))
+    tuerce = math.radians(rng.uniform(-10.0, 10.0))
+    L = cana + pie
+    s = np.arange(0.0, L + 1e-9, 0.8)
+    t = np.clip((s - (cana - r_t * ang / 2)) / (r_t * ang), 0.0, 1.0)
+    t = t * t * (3 - 2 * t)
+    phi, tw = ang * t, tuerce * t
+    d = (np.sin(phi)[:, None] * (np.cos(tw)[:, None] * w + np.sin(tw)[:, None] * n_) - np.cos(phi)[:, None] * Z)
+    G = 0.3 + (grueso - 0.3) * np.clip(s / 4.0, 0.0, 1.0)            # el puño, apretado por la prensa
+    C = medio + 0.3 * Z + np.r_[[[0.0, 0.0, 0.0]], np.cumsum(0.5 * (d[1:] + d[:-1]) * np.diff(s)[:, None], axis=0)]
+    C = C + (0.6 + G / 2)[:, None] * n_
+    # El ancho: el puño un poco más angosto, el pie apenas más y la punta redonda.
+    W = np.interp(s, [0.0, 3.0, cana, L], [ancho - 1.0, ancho, ancho, 0.95 * ancho])
+    r_p = 0.95 * ancho / 2
+    W = np.where(s > L - r_p, 2 * r_p * np.sqrt(np.clip(1 - ((s - (L - r_p)) / r_p) ** 2, 0.0, 1.0)), W)
+    W = np.maximum(W, 0.6)
+    lomo = 2.2 * np.exp(-((s - cana - 1.0) / 3.5) ** 2)              # el talón, que se abomba atrás
+    lados = 32
+    th = np.linspace(0.0, 2 * math.pi, lados, endpoint=False)
+    V = []
+    for k in range(len(s)):
+        lado = U._unitario(np.cross(d[k], n_))                        # +: adelante (la canilla, el empeine)
+        hondo = np.cross(lado, d[k])
+        c, sn = np.cos(th), np.sin(th)
+        x = W[k] / 2 * c + lomo[k] * np.minimum(c, 0.0) ** 2 * -1.0
+        arruga = 0.25 * np.sin(2 * math.pi * s[k] / 2.4) * math.exp(-((s[k] - cana) / 4.0) ** 2) * np.maximum(c, 0.0)
+        y = G[k] / 2 * sn + arruga
+        V.append(C[k] + x[:, None] * lado + y[:, None] * hondo)
+    V = np.vstack(V)
+    F, uv = [], []
+    for k in range(len(s) - 1):
+        for j in range(lados):
+            j1 = (j + 1) % lados
+            F.append([k * lados + j, k * lados + j1, (k + 1) * lados + j1, (k + 1) * lados + j])
+            u0, u1 = 2 * ancho * j / lados, 2 * ancho * (j + 1) / lados
+            uv += [(u0, s[k]), (u1, s[k]), (u1, s[k + 1]), (u0, s[k + 1])]
+    return V, np.asarray(F, np.int64), np.asarray(uv, float)
 
 
 def prensa(nombre: str, en, w) -> Objeto:
@@ -2699,7 +2800,8 @@ def arboles() -> Lugar:
         nombre = f"{prenda}-{k}"
         objetos.append(Objeto(nombre, "ropa", {"prenda": prenda, "medio": medio.tolist(), "w": tangente.tolist(),
                                               "ancho": ancho, "alto": cuelga, "color": list(color),
-                                              "ribete": list(RIBETE), "semilla": k}))
+                                              "ribete": list(RIBETE), "semilla": k,
+                                              **({"cana": MEDIA[0]} if prenda == "media" else {})}))
         for j, x in enumerate(prensas_de(prenda, ancho)):
             q = linea[int(np.argmin(np.abs((linea - B1) @ wl - (s_medio + ROPA_FRUNCE * x))))]   # fruncida
             objetos.append(prensa(f"prensa-{k}-{j + 1}", q, wl))

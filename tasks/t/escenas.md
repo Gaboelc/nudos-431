@@ -793,3 +793,55 @@ Gabriel revisó los árboles: «Tienes razon con el margarita y el puño de mono
 **Lo que falta.**
 - **Que Gabriel vea la página** otra vez.
 - **Rehacer la margarita, el puño de mono (con su núcleo de cuerda) y la mariposa** cuando se integre «El atado de los 33».
+
+### Otra vuelta a la ropa (7 dic)
+
+Gabriel vio los arreglos: la rama quedó bien; «Otra vuelta a la ropa». Las medias eran dos bloques grises rectos. La pañoleta, la camiseta y la toalla tenían pliegues, pero el color era plano y casi no se veía la tela. Y de lejos la ropa tenía que leerse como ropa colgada, no como recortes de color.
+
+**Las medias** (`_media_colgada`, `MEDIA`): un tubo aplastado con caña, talón y punta.
+- La caña baja recta desde el puño, apretado en la prensa.
+- En el talón el pie se dobla unos 35° con su peso (±6°, un poco torcido). La orilla de atrás se abomba en el talón y la punta es redonda.
+- El puño va tejido en canales; el talón y la punta, reforzados y más oscuros.
+
+**La toalla** se dobla desigual (`TOALLA_DOBLEZ`): la mitad de atrás asoma debajo de la de adelante, con su sombra.
+
+**Las arrugas de la ropa lavada** (`_arrugas`, `ROPA_ARRUGAS`): lomos largos y angostos. Casi la mitad bajan derechos de la cuerda y los demás van en cualquier dirección. Entran en lo que miden los resortes, así que no se alisan al colgar. La toalla, gruesa, se arruga menos. En el material, además, la tela lleva arrugas finas en todas direcciones (`ARRUGADA`).
+
+**La camiseta:**
+- **El frente y la espalda van cosidos** (`ROPA_COSIDA`): se mueven juntos. Antes la espalda asomaba por delante junto al cuello, y eso eran las manchas claras del cuello.
+- **El cuello** va cortado en el frente: por la abertura se ve la espalda por dentro, a la sombra (`CAMISA_REVES`). El ribete va tejido en canales (`CUELLO_CANALES`); el óvalo oscuro de antes parecía un fantasma.
+- **La rejilla cae justo en el doblez:** la camisa cuelga 84 d (antes 85).
+- **Las sisas** van con su costura.
+
+**La luz:**
+- **De cerca,** el sol queda casi detrás de la cámara, y así los pliegues que bajan derechos casi no hacen sombra. Por eso el fondo de cada pliegue sale más oscuro y sus lomos más claros (`_pliegues`, `PLIEGUES`), y las arrugas finas van en todas direcciones, que esa luz sí marca.
+- **De lejos** vemos la ropa por detrás y a contraluz, y salía casi negra (la camisa, 4/12/2 en el PNG). Había tres causas:
+  - el grueso de las telas delgadas le hacía sombra a la luz que pasa;
+  - la capa de adelante de la camisa tapaba toda la de atrás;
+  - la luz que pasa se mezclaba con la que refleja, en vez de sumarse.
+- **Ahora:**
+  - las telas delgadas van sin grueso (la toalla lo conserva);
+  - el frente de la camisa no hace sombra; la espalda sí, así que la sombra en la tierra queda igual;
+  - la luz que pasa se suma y sale más viva (`ROPA_TRASLUZ`).
+- **En el PNG de lejos:** la toalla pasó de 42 a 106, la camisa de 12 a 41 (en verde) y la pañoleta de 48 a 127 (en rojo).
+- **Lo que probé y no sirvió:**
+  - que la sombra deje pasar la luz con «Is Shadow Ray»: las sombras de EEVEE no lo usan;
+  - darle grueso al material: no cambió nada.
+
+**La textura de tela CC0** (cotton_jersey, de Poly Haven) está pedida a Gabriel y sin respuesta todavía. Todo lo de esta vuelta es sin descargas.
+
+**Para iterar la ropa** sin rehacer la página entera, usé dos scripts sueltos en el scratchpad:
+- uno vuelve a hacer solo las mallas de la ropa y dibuja unas tomas del lote ya hecho (unos 45 s de tela y 40 s de Blender);
+- otro vuelve a dibujar un lote con sus mallas (40 s).
+
+**Corrida el 7 dic.** Mallas, 43 s (la tela: toalla 13 s, camisa 21 s, pañoleta 7 s); tierra y utilería, 27 s; Blender, 60 s. El procesador seguía con el atado de los 33. Pasan las 45 de `tests/test_lugares.py` sin Blender (90 s); dos son nuevas: la camisa cosida y las arrugas.
+
+**Lo que vi en las tomas** (de cerca, de lejos y la camisa con sus prensas):
+- **Las medias**, con caña, talón y punta, cuelgan del puño con el pie ladeado.
+- **De cerca,** la camisa y la pañoleta se ven arrugadas, con el fondo de los pliegues más oscuro. El cuello es una abertura con el ribete en canales y el revés a la sombra. La toalla conserva su rizo, sus franjas y la mitad de atrás que asoma.
+- **De lejos,** la ropa se lee colgada a contraluz: la toalla y la pañoleta dejan pasar la luz, con sus pliegues, y la camisa se ve verde con sus mangas. Las medias quedan oscuras: son gris oscuro y las vemos por detrás.
+
+**Lo que falta.**
+- **Que Gabriel vea la página.**
+- **La textura de tela CC0**, si la aprueba.
+- **Rehacer la margarita, el puño de mono y la mariposa** cuando se integre «El atado de los 33».
