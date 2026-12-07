@@ -8,6 +8,24 @@ Que los 33 nudos que no son pilotos se aten con el motor de `main`, sin fallas, 
 
 Abierta el 6 dic. El atado de diagnóstico lo corrió Gabriel del 5 dic 20:15 al 6 dic 01:11 con `main` en 6418fe5 (huella del atado 7e5c9c06cc8bb734): solo 2 de 33 atan sin fallas. La tabla por grupos está en `tasks/t/t19.md` («El atado de los 33»), y cada registro en `D:/nudos/atar-33/<nudo>.log`, con `resumen.txt`.
 
+## Lo que va (sesión del 6 dic, rama `claude/atado-33-b2f9cc`)
+
+Las causas que se encontraron, en `nudos/animar.py`, todas en caminos que los pilotos no usan (sus poses son las mismas bit a bit y sus pasos no van por el aire):
+
+- **El aire pedía más cuerda de la que hay** (`_al_alcance`): al salir, la mano corría la punta por la cola acostada y la llevaba hacia fuera; con la cola recta pedía hasta un 15 % más de cuerda y la cuerda se estiraba un 2 %. Le pasaba a casi todos los pasos «punta» sin cinta. Arregla el tensor ajustable.
+- **El barrido hacía nacer un par imposible** (`_par_imposible`): en el ocho, el simple y la margarita, la cola que gira hacía nacer juntos dos cruces, uno encima y otro debajo; el motor no la deja atravesarse y el cruce quedaba al revés. Esos pasos van ahora por el aire.
+- **La punta entraba encima del cruce** (`_entrada`, `ENTRADA_JUSTA`): si el primer cruce nuevo está cerca de donde el paso se separa del anterior, la punta entraba 0,26 d antes de él, bajando del aire. Arregla el simple.
+- **La cola de más pasaba bajo el poste** (`_cola` con el anfitrión): en el paso 1 del ballestrinque, el constrictor, la presilla de alondra, la media llave y la liberación rápida, la cola iba derecho bajo el poste y la primera vuelta quedaba enredada en él. Ahora vuelve hacia quien ata. Arregla el ballestrinque.
+- Las fallas de dmin y de «dos tramos pasan» eran todas del acercamiento final (`acercar`): la consecuencia de terminar lejos de la pose, no otra causa.
+
+Atan sin fallas con la rama: tensor ajustable, ocho, simple y ballestrinque (más el amarre redondo y el trípode, que ya ataban). Los registros, en `D:/nudos/atar-33/sesion/`.
+
+Lo que se vio de los que faltan:
+
+- Margarita: el paso 4 pasa la vuelta por el seno (no es la punta la que se enhebra), y por el aire se enreda; el 6 (modo «firme») deja dos cruces al revés.
+- Errores de especificación, «no cabe»: la punta de la ficha queda pegada (vista desde arriba) a otro tramo. En la vuelta de braza, la eslinga de barril y el ballestrinque doble la punta está alta, sobre un anfitrión; en el rizo y el nudo aguja, dentro de un seno o de la aduja.
+- Errores de especificación, «agrega menos cuerda» (adujado, puño de mono, refuerzo de cabo): son plantillas con un paso que mueve cuerda que ya está (pasar el seno por encima de la punta, apretar, tirar), y `poses_plantilla` solo sabe de pasos que agregan cuerda.
+
 ## Para la próxima sesión
 
 Orden que recomendó la gestora, de lo más barato a lo más caro:
