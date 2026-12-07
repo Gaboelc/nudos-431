@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 7 dic de 2026, 9:10. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 7 dic de 2026, 10:00. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5, los videos de los tres pilotos. Todo lo de antes del 4K está en `main` (adee2d5): la previa aprobada, el cierre C, los números de la eslinga, los dos cambios del audio y la portada. Sigue el 4K de los tres, de noche, que lanza Gabriel.
 
@@ -103,7 +103,7 @@ Desde el 30 nov: una corrida pesada en el procesador y otra en la tarjeta a la v
 |---|---|---|---|
 | El reel que nombra el nudo y la medida de «En la práctica» | Las dos ramas, en `main` (4 dic): el reel (feb2de9; 1988 pruebas, solas) y «En la práctica» de los 33 sin temblor y a 24 muestras (6418fe5; 1984 pruebas, solas; test_armado y test_tarjetas juntas, 119). El guion nuevo de «En la práctica» no ha corrido en un Blender de verdad: la primera corrida mira un cuadro antes de seguir | Quieta | local_ea872171-e8f5-4440-845d-89bf873e5dd6 |
 | Lugares de T19: los árboles | Aprobados: el comedor, la cocina, la tienda, la leña y el asta («Sí, apruebo», 7 dic; 4f2be70): 27 de los 33 nudos. Siguen los árboles (mariposa alpina, margarita y puño de mono); después, el fogón, el almacén y el arroyo. Cada descarga se le pide a Gabriel de a una. La rama local `asta-t19-wip` ya no hace falta (borrarla, preguntando) | Trabajando | local_6f04867b-cb3a-4106-8c8a-c5312d95ccac |
-| El atado de los 33 | `tasks/t/atado-33.md` («Sí, ábrela», 6 dic). Atan sin fallas 5 de 32: tensor ajustable, ocho, simple, ballestrinque y media llave (`claude/atado-33-b2f9cc`, 8a78262). La liberación, a un paso (el 4 termina a 0,35 d de la pose; máximo 0,3); la presilla, faltan el 4 y el 5. ALCANCE de 0,995 a 1,02 (arregló una regresión del tensor): falta confirmar que las poses de los pilotos siguen iguales. Corre el lote de 12 (1 h). Se integra de una vez, con el atado de los pilotos, el sello y `comparar_pasos.py` | Trabajando | local_9ece8602-e5a4-4e6f-900a-e8c484665039 |
+| El atado de los 33 | `tasks/t/atado-33.md` («Sí, ábrela», 6 dic). Atan sin fallas 5 de 32 (tensor ajustable, ocho, simple, ballestrinque, media llave), y ningún paso queda peor que en main (`claude/atado-33-b2f9cc`, a2edea2; `comparar_pasos.py`). Cerca: el constrictor (paso 5), la liberación (4), la presilla (4 y 5), la cornamusa (3 y 6). Enhebrar un seno (ocho doble, margarita, fugitivo): el movimiento, esbozado; espera a Gabriel. Se integra de una vez, con el atado de los pilotos y el sello | Trabajando | local_9ece8602-e5a4-4e6f-900a-e8c484665039 |
 | T8: el grupo 2 del motor y los pilotos | El grupo 2, en `main` (de234f0), y sus piezas en `D:/nudos/cuadros`. Le queda el video del paso 6 (del nudo plano al anillo), pieza aparte | Quieta | local_c2de7ba4-81be-4f9d-9e5c-13ca39d8efab |
 | YouTube: subir los videos y crecer en vistas | La frase del cierre del reel: Gabriel eligió la de la revisión (4 dic). Quieta: Gabriel sube el as de guía; Analytics del 24 al 31 dic | Quieta | local_a60b4d76-d16d-48b3-87cb-e69861dc82bd |
 
