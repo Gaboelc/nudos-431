@@ -1003,5 +1003,28 @@ La gestora pidió seguir con lo que no necesita la descarga, con sus pruebas sin
 
 **Lo que falta.**
 - **Dibujarlo con la ventana de la tarjeta:** ver la copia de cerca, las llamas, las brasas y la luz de día, y ajustar sus fuerzas (las puse a ojo).
-- **El aro de piedras,** cuando Gabriel diga que sí a `stone_fire_pit`; con él, la tapa iría en una piedra del aro. Si dice que no, el aro va con los peñascos.
+- **El aro de piedras,** cuando Gabriel diga que sí a `stone_fire_pit`; con él, la tapa iría en una piedra del aro. Si dice que no, el aro va con los peñascos. *(Hecho; abajo.)*
 - **El motor (T21e):** abrir las patas desde la copia cerrada, la olla que se llena, las patas que empujan en la tierra y los dos amarres que fallan.
+
+### El fogón, con el aro y dibujado (7 dic)
+
+Gabriel aprobó `stone_fire_pit` («Sí, bájalo»): bajé el glTF en 2K con sus tres mapas, 9,62 MB, cada archivo con su tamaño y su md5 iguales a los de Poly Haven; va fuera de git, en `recursos/modelos/stone_fire_pit/`, y anotado en `config/recursos.yaml` (Sebastian Platen, CC0). La gestora me dio la ventana de la tarjeta y la solté a las 05:15.
+
+**El aro** (`ARO_FOGON`), medido en su malla: es un hoyo de 19 cm con un borde de piedras que suben hasta 24 d sobre la tierra, de 1,45 m. La tierra del lugar es plana, así que el hoyo queda bajo ella y el fuego va en la tierra, dentro del aro. Lo de adentro de las piedras, a la altura de la tierra, está a 60–72 d del centro: la leña llega hasta 56 (prueba nueva: la leña cabe en `ARO_ADENTRO`, y el aro, centrado en el fuego). Las patas, a 90 cm, quedan afuera. La tapa sigue en la tierra junto al balde: en una piedra habría que medir dónde se apoya.
+
+**Dibujado** (`prueba-lugares fogon`, 7 tomas, unos 40 s de Blender). El trípode, la cadena, la olla y el aro se ven bien de lejos. Lo que arreglé al verlo:
+- **Blender no arrancaba:** el brillo de las brasas enchufaba un color como si fuera un nodo.
+- **La leña no se quemaba a la vista:** la quemadura empezaba muy cerca de la punta, y esa punta queda tapada por las llamas. Ahora va con un atributo en cada vértice (`quema`, de 0 afuera a 1 adentro) y empieza a un tercio del pedazo. Lo comprobé con un pedazo solo en Cycles, en el procesador.
+- **Las llamas salían blancas** (fuerza 14). Ahora tienen fuerza 2,5 y salen naranjas, más anchas abajo. La luz del fuego, de 6000 W a 3000.
+- **Las brasas parecían redes:** las grietas eran anchas y todas brillaban. Ahora son más finas y brillan donde dice un ruido, con fuerza 3.
+- **La ceniza era un disco gris claro de 28 d.** Ahora es de 46 d, más oscura y con la orilla despareja, para que adentro del aro no se vea el pasto de la foto.
+
+**Lo que todavía se ve mal o no está probado.**
+- Las llamas de cerca parecen velas: tarjetas finas y quietas.
+- La ceniza es un disco plano.
+- El lazo de cadena, en el amarre de cerca, se lee como un resorte donde rodea la pata de atrás.
+- La olla es el modelo de peltre con su dibujo de llamas, el del comedor.
+- En la toma de los troncos no se ve la tapa.
+- La copia del amarre se lee como un amarre trípode de cerca: las vueltas, el lazo y los chicotes. Sigue siendo provisional hasta T21e.
+
+**Las pruebas:** las 50 sin Blender y las 2 con Blender pasan.

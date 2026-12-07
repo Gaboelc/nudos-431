@@ -3040,7 +3040,7 @@ TAPA_EN = (100.0, 215.0, -45.0)   # la tapa de la olla, en la tierra junto al ba
                                   # corre a lo largo del tronco
 FUEGO = (7, 46.0, (3.0, 4.6), 9.0)   # la leña en estrella: cuántos pedazos, hasta dónde llegan desde el centro, su
                                      # radio y dónde empiezan (las puntas de adentro, sobre las brasas)
-BRASAS = (60, 15.0, (0.9, 2.4), 28.0)   # las brasas: cuántas, hasta dónde, su tamaño y el radio de la ceniza
+BRASAS = (60, 15.0, (0.9, 2.4), 46.0)   # las brasas: cuántas, hasta dónde, su tamaño y el radio de la ceniza
 LLAMAS = (7, 44.0, 17.0)      # las llamas: cuántas tarjetas, lo alto y lo ancho de la más grande
 TRONCOS_FOGON = ((180.0, 20.0, 150.0), (100.0, 18.0, 140.0), (-105.0, 20.0, 150.0))
 #   los tres troncos para sentarse, a 2 m del centro: hacia dónde (grados desde la cara de la ficha), su radio y su largo

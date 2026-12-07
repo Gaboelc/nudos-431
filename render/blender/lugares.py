@@ -1413,29 +1413,29 @@ _tierra = U.tierra
 
 
 # --- El fogón
-LLAMA = ((1.0, 0.32, 0.05), (1.0, 0.72, 0.28), 14.0)   # las llamas: el color de la orilla, el del centro y su fuerza
-BRASA = ((1.0, 0.36, 0.08), 9.0)                         # lo que brilla en las grietas de las brasas, y cuánto
+LLAMA = ((1.0, 0.13, 0.01), (1.0, 0.40, 0.05), 2.5)   # las llamas: el color de la orilla, el del centro y su fuerza
+BRASA = ((1.0, 0.30, 0.05), 3.0)                         # lo que brilla en las grietas de las brasas, y cuánto
 QUEMADA = (0.016, 0.014, 0.012)                          # la leña quemada, casi negra
-CENIZA = ((0.30, 0.29, 0.28), (0.12, 0.11, 0.10))        # la ceniza: la clara y la sucia
-FUEGO_LUZ = ((1.0, 0.55, 0.25), 6000.0, 12.0)            # la luz del fuego: su color, su fuerza (W) y su radio (d)
+CENIZA = ((0.17, 0.165, 0.16), (0.06, 0.055, 0.05))        # la ceniza: la clara y la sucia
+FUEGO_LUZ = ((1.0, 0.55, 0.25), 3000.0, 12.0)            # la luz del fuego: su color, su fuerza (W) y su radio (d)
 AGUA = (0.03, 0.05, 0.05)                                # el agua del balde, vista desde arriba
 
 
-def _quemar(m, hasta=(0.55, 0.9), brilla=(0.86, 1.0)):
-    """Quema la punta de adentro de un pedazo de leña: de `hasta`, en su largo (la z del objeto por su `largo`, que va
-    de la punta de afuera a la de adentro), la madera pasa a negra, con el carbón partido en cuadros, y en la punta
-    (`brilla`) sus grietas brillan."""
+def _quemar(m, hasta=(0.3, 0.62), brilla=(0.88, 1.0)):
+    """Quema la punta de adentro de un pedazo de leña: de `hasta`, en su largo (el atributo `quema` de cada vértice,
+    de 0 en la punta de afuera a 1 en la de adentro), la madera pasa a negra, con el carbón partido en cuadros, y en la
+    punta (`brilla`) sus grietas brillan. (Con la z del objeto por un atributo del objeto no se quemaba.)"""
     nn = U.N(m.node_tree)
     bsdf = next(x for x in m.node_tree.nodes if x.bl_idname == "ShaderNodeBsdfPrincipled")
     tc, sep = U.coords(nn, "Object")
-    s = nn.math("DIVIDE", sep.outputs["Z"], U.atributo(nn, "largo", "OBJECT"))
+    s = U.atributo(nn, "quema")
     ruido = U.ruido_n(nn, tc.outputs["Object"], 0.35, 3.0, 0.6)
     s = nn.math("ADD", s, nn.math("MULTIPLY", nn.math("SUBTRACT", ruido, 0.5), 0.25))
     f = U.suave(nn, s, *hasta)
     vor = nn.nuevo("ShaderNodeTexVoronoi", feature="DISTANCE_TO_EDGE")
     vor.inputs["Scale"].default_value = 0.9
     nn.l.new(tc.outputs["Object"], vor.inputs["Vector"])
-    grieta = nn.math("SUBTRACT", 1.0, U.suave(nn, vor.outputs["Distance"], 0.0, 0.06))
+    grieta = nn.math("SUBTRACT", 1.0, U.suave(nn, vor.outputs["Distance"], 0.0, 0.03))
     carbon = U.brillo(nn, QUEMADA, nn.math("ADD", 0.7, nn.math("MULTIPLY", ruido, 0.6)))
     for k, valor in (("Base Color", carbon), ("Roughness", 0.92)):
         antes = bsdf.inputs[k].links[0].from_socket if bsdf.inputs[k].links else (
@@ -1445,8 +1445,8 @@ def _quemar(m, hasta=(0.55, 0.9), brilla=(0.86, 1.0)):
         else:
             nn.l.new(nn.math("ADD", nn.math("MULTIPLY", antes, nn.math("SUBTRACT", 1.0, f)),
                              nn.math("MULTIPLY", valor, f)), bsdf.inputs[k])
-    brillo_ = nn.math("MULTIPLY", U.suave(nn, s, *brilla), grieta)
-    nn.l.new(U.c4(BRASA[0]), bsdf.inputs["Emission Color"])
+    brillo_ = nn.math("MULTIPLY", nn.math("MULTIPLY", U.suave(nn, s, *brilla), grieta), U.suave(nn, ruido, 0.45, 0.7))
+    nn.poner(bsdf.inputs["Emission Color"], U.c4(BRASA[0]))
     nn.l.new(nn.math("MULTIPLY", brillo_, BRASA[1]), bsdf.inputs["Emission Strength"])
     return m
 
@@ -1462,7 +1462,9 @@ def lena_fogon(o, a):
         largo = float(np.linalg.norm(B_ - A_))
         ob = con_corteza(f"{o['nombre']}-{k}", p["r"], p["r"], largo, p["semilla"])
         ob.data.materials[0], ob.data.materials[1] = corteza, testa
-        ob["largo"] = largo
+        co = np.empty(len(ob.data.vertices) * 3, np.float32)
+        ob.data.vertices.foreach_get("co", co)
+        U.escribir(ob.data, {"quema": co[2::3] / largo}, ("quema",))
         U.parar(ob, A_, B_)
     U.S.excluir.append((0.0, 0.0, max(np.hypot(*p["a"][:2]) for p in o["pedazos"]) + 6.0))
     return ob
@@ -1482,11 +1484,11 @@ def material_brasa(nombre):
     nn.l.new(U.brillo(nn, QUEMADA, nn.math("ADD", 0.6, nn.math("MULTIPLY", ruido, 0.8))), bsdf.inputs["Base Color"])
     bsdf.inputs["Roughness"].default_value = 0.9
     vor = nn.nuevo("ShaderNodeTexVoronoi", feature="DISTANCE_TO_EDGE")
-    vor.inputs["Scale"].default_value = 1.6
+    vor.inputs["Scale"].default_value = 0.8
     nn.l.new(tc.outputs["Object"], vor.inputs["Vector"])
-    grieta = nn.math("SUBTRACT", 1.0, U.suave(nn, vor.outputs["Distance"], 0.0, 0.12))
-    vivo = nn.math("ADD", nn.math("MULTIPLY", grieta, 0.8), nn.math("MULTIPLY", U.suave(nn, ruido, 0.5, 0.8), 0.4))
-    nn.l.new(U.c4(BRASA[0]), bsdf.inputs["Emission Color"])
+    grieta = nn.math("SUBTRACT", 1.0, U.suave(nn, vor.outputs["Distance"], 0.0, 0.04))
+    vivo = nn.math("ADD", nn.math("MULTIPLY", grieta, 0.7), nn.math("MULTIPLY", U.suave(nn, ruido, 0.55, 0.85), 0.25))
+    nn.poner(bsdf.inputs["Emission Color"], U.c4(BRASA[0]))
     nn.l.new(nn.math("MULTIPLY", nn.math("MULTIPLY", vivo, U.atributo(nn, "brillo")), BRASA[1]),
              bsdf.inputs["Emission Strength"])
     return m
@@ -1520,12 +1522,12 @@ def material_llama(nombre):
     tuerce = U.ruido_n(nn, U.vector(nn, nn.math("MULTIPLY", X, 1.5), nn.math("MULTIPLY", Y, 2.2), semilla), 1.0, 3.0, 0.6)
     lado = nn.math("ABSOLUTE", nn.math("ADD", nn.math("SUBTRACT", X, 0.5),
                                        nn.math("MULTIPLY", nn.math("SUBTRACT", tuerce, 0.5), nn.math("MULTIPLY", Y, 0.7))))
-    ancho = nn.math("MULTIPLY", nn.math("POWER", nn.math("SUBTRACT", 1.0, Y, clamp=True), 0.75),
+    ancho = nn.math("MULTIPLY", nn.math("POWER", nn.math("SUBTRACT", 1.0, Y, clamp=True), 0.5),
                     U.suave(nn, Y, 0.0, 0.18))
     ancho = nn.math("MULTIPLY", ancho, 0.5)
     nucleo = nn.math("SUBTRACT", 1.0, nn.math("DIVIDE", lado, nn.math("MAXIMUM", ancho, 1e-4)))
     lenguas = U.ruido_n(nn, U.vector(nn, nn.math("MULTIPLY", X, 4.0), nn.math("MULTIPLY", Y, 3.0), semilla), 1.0, 2.0, 0.5)
-    forma = U.suave(nn, nn.math("ADD", nucleo, nn.math("MULTIPLY", nn.math("SUBTRACT", lenguas, 0.5), 0.6)), 0.0, 0.35)
+    forma = U.suave(nn, nn.math("ADD", nucleo, nn.math("MULTIPLY", nn.math("SUBTRACT", lenguas, 0.5), 0.45)), 0.0, 0.35)
     emi = nn.nuevo("ShaderNodeEmission")
     nn.l.new(U.mezclar(nn, U.suave(nn, nucleo, 0.3, 0.8), LLAMA[0], LLAMA[1]), emi.inputs["Color"])
     nn.l.new(nn.math("MULTIPLY", forma, LLAMA[2]), emi.inputs["Strength"])
@@ -1546,6 +1548,10 @@ def fuego(o, a):
     r = float(o["ceniza"])
     q = np.linspace(0.0, 1.0, 8)
     V, F, uv = U.torno([(max(r * x, 0.01), 1.2 * (1 - x * x)) for x in q[::-1]], 64, (cx, cy, 0.0))
+    # La orilla, despareja: un disco redondo se veía recortado.
+    ang = np.arctan2(V[:, 1] - cy, V[:, 0] - cx)
+    V[:, :2] = [cx, cy] + (V[:, :2] - [cx, cy]) * (1.0 + 0.07 * np.sin(3 * ang + 1.0) + 0.05 * np.sin(7 * ang + 2.0)
+                                                    + 0.03 * np.sin(13 * ang + 0.5))[:, None]
     ceniza = U.objeto(f"{o['nombre']}-ceniza", U.malla("ceniza", V, F, uv),
                       [U.mat("ceniza", lambda: material_ceniza("ceniza"))])
     Vs, Fs, brillos = [], [], []
