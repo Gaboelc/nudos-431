@@ -982,6 +982,9 @@ ASENTAR = 0.4          # s: al final, los resortes suben hasta RESORTE_FIN
 RESORTE_FIN = 50.0     # N/d
 ACERCAR_FIN = 0.15     # s: de donde quedó la cuerda a la pose exacta
 LIMITE_FIN = 0.3       # d: lo más lejos de la pose que puede quedar antes de acercarla
+ASENTAR_MAS = 0.6      # s: si al asentarse la cuerda queda más lejos que eso, sigue asentándose
+                       # esto más con RESORTE_FIN (la cuerda suelta que se corrió mientras pasaba
+                       # la punta, como en el paso 4 de la liberación rápida)
 
 
 def _suave5(x):
@@ -1082,22 +1085,31 @@ def _bajo_solido(solido, P) -> float:
     return hondo
 
 
+def _debajo(solido, p):
+    """Si el punto p queda bajo el anfitrión (True), sobre él (False) o a su costado o fuera de él
+    (None), mirando la altura que el anfitrión ocupa ahí, visto desde arriba: la cuerda que sube
+    pegada a la cara del poste queda a su costado."""
+    zs = np.arange(0.25, SOLIDO_ALTO, 0.25)
+    dentro = [z for z in zs if solido.penetracion(np.array([[p[0], p[1], z]])) > 0]
+    if not dentro or max(dentro) - min(dentro) < 1.0:     # fuera, o en el borde
+        return None
+    medio, ancho = (min(dentro) + max(dentro)) / 2, max(dentro) - min(dentro)
+    if p[2] < medio - ancho / 4:
+        return True
+    if p[2] > medio + ancho / 4:
+        return False
+    return None
+
+
 def _primero_debajo(solido, P) -> bool:
-    """Si la cuerda P pasa primero por debajo del anfitrión o por encima: en el primer punto que,
-    visto desde arriba, queda bajo él o sobre él, y no a su costado (a la altura que el anfitrión
-    ocupa ahí, como la cuerda que sube pegada a la cara del poste)."""
+    """Si la cuerda P pasa primero por debajo del anfitrión o por encima: en el primer punto que
+    queda bajo él o sobre él (`_debajo`)."""
     if solido is None:
         return False
-    zs = np.arange(0.25, SOLIDO_ALTO, 0.25)
     for p in np.asarray(P, float):
-        dentro = [z for z in zs if solido.penetracion(np.array([[p[0], p[1], z]])) > 0]
-        if not dentro or max(dentro) - min(dentro) < 1.0:     # fuera, o en el borde
-            continue
-        medio, ancho = (min(dentro) + max(dentro)) / 2, max(dentro) - min(dentro)
-        if p[2] < medio - ancho / 4:
-            return True
-        if p[2] > medio + ancho / 4:
-            return False
+        d = _debajo(solido, p)
+        if d is not None:
+            return d
     return False
 
 
@@ -1851,16 +1863,27 @@ LAZO_MIN = 4.0         # d: con menos cuerda de más que esto entre el nudo y la
                        # lleva por el aire con lo de detrás suelto (`_tramo_largo_punta`)
 
 
-def _entrada(refs_B, s0: float, u_ficha: float, u_fin: float, h: float) -> float:
+def _entrada(refs_B, s0: float, u_ficha: float, u_fin: float, h: float, solido=None,
+             V=None, resto_A=None) -> float:
     """La entrada al camino de B (en u): ENTRADA antes del primer cruce nuevo y al menos
     ENTRADA_JUSTA después de donde B se separa de A (s0); sin cruces nuevos, ENTRADA_MIN después
     de s0. Con ENTRADA_MIN también con un cruce, en el paso 3 del simple (el cruce, 1,8 d después
     de s0) la punta entraba 0,26 d antes de él, bajando del aire, y caía encima del tramo que tenía
-    que pasarle por encima (el atado de los 33, 6 dic)."""
+    que pasarle por encima (el atado de los 33, 6 dic). Si el camino V pasa bajo el anfitrión
+    (`solido`) antes de ahí, la punta entra ENTRADA_JUSTA antes: por el aire pasaba por encima del
+    poste, y la cuerda le daba la vuelta por arriba (paso 5 de la presilla de alondra). Si la
+    cuerda de A después de s0 (`resto_A`) ya pasa primero por debajo, no hace falta: en el paso 2
+    de la media llave, la cola del paso 1 ya está bajo el poste."""
     cerca = [max(a, b) for a, b, _ in refs_B if s0 - h <= max(a, b) <= u_ficha + 1e-6]
     primero = min(cerca, default=None)
     s_ent = s0 + ENTRADA_MIN if primero is None else max(primero - ENTRADA, s0 + ENTRADA_JUSTA)
-    return min(s_ent, u_fin)
+    s_ent = min(s_ent, u_fin)
+    if solido is not None and V is not None and not (
+            resto_A is not None and _primero_debajo(solido, resto_A)):
+        for i in range(max(0, int(math.ceil(s0 / h))), min(len(V), int(s_ent / h) + 1)):
+            if _debajo(solido, V[i]):
+                return max(i * h - ENTRADA_JUSTA, min(s0 + ENTRADA_JUSTA, s_ent))
+    return s_ent
 
 
 def _lazo(A: PoseVideo, B: PoseVideo, V):
@@ -2104,7 +2127,8 @@ def _tramo_largo_punta(A: PoseVideo, B: PoseVideo, solido=None, cinta=None) -> T
     nuevos = [c for c in refs_B if umbral - h <= max(c[0], c[1]) <= u_ficha + 1e-6]
     cerca = [max(a, b) for a, b, _ in nuevos]
     if cinta is None:
-        s_ent = _entrada(refs_B, s0, u_ficha, u_fin, h)
+        s_ent = _entrada(refs_B, s0, u_ficha, u_fin, h, solido, V,
+                         A.X[int(math.floor((o + s0) / h)):])
         # El aire: de la punta, donde está, a la entrada, levantada ALTO_MANO.
         m = max(1, int(round(0.6 / h)))
         t_ini = A.X[-1] - A.X[-1 - m]
@@ -2552,6 +2576,13 @@ def animar_largo(A: PoseVideo, B: PoseVideo, solido=None, buscar=None) -> Animad
         tr = ((_tramo_largo_gaza(A, B) if B.modo == "firme" and solido is None else None)
               or _tramo_largo_firme(A, B, mano=B.modo == "punta"))
     c = seguir(tr.x0, tr.guia, solido)
+    fases = dict(tr.fases)
+    if np.max(np.linalg.norm(c.X[-1] - B.X, axis=1)) > LIMITE_FIN and "asentar" in fases:
+        # Se repite entero, para que la cuerda siga sin un tirón en el cuadro donde se juntan.
+        mas = [tr.guia[-1]] * max(1, int(round(ASENTAR_MAS * FPS)))
+        tr.guia = tr.guia + mas
+        c = seguir(tr.x0, tr.guia, solido)
+        fases["asentar"] = (fases["asentar"][0], len(tr.guia) - 1)
     fallas = []
     medidas = {"cuadros_guia": len(tr.guia), "esperas": c.esperas, "newton": c.newton,
                "segundos_seguir": round(time.time() - t0, 1)}
@@ -2580,7 +2611,6 @@ def animar_largo(A: PoseVideo, B: PoseVideo, solido=None, buscar=None) -> Animad
     if largos.min() < 0.995 or largos.max() > 1.005:
         fallas.append(f"Paso {B.n}: el largo de la cuerda va de {largos.min():.4f} a {largos.max():.4f} "
                       "del nominal; el máximo es ±0,5 %.")
-    fases = dict(tr.fases)
     fases["acercar"] = (n_motor, len(X) - 1)
     medidas["segundos_motor"] = round(time.time() - t0, 1)
     return Animado(B.n, tr.modo, X, {}, {}, fases, fallas, medidas)
