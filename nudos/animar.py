@@ -967,8 +967,11 @@ ENTRADA = 2.5          # d: la punta entra al camino nuevo esto antes de su prim
 ENTRADA_MIN = 1.5      # d: y al menos esto después de donde el paso se separa del anterior
 ENTRADA_JUSTA = 0.5    # d: con un cruce nuevo cerca, la entrada puede quedar a esto (`_entrada`)
 MEZCLA = 2.0           # d: lo que tarda el aire en juntarse con el camino a la entrada
-ALCANCE = 0.995        # por el aire, la punta no se aleja del nudo más que esto del largo de la
-                       # cuerda suelta que va entre los dos (`_al_alcance`)
+ALCANCE = 1.02         # por el aire, la punta no se aleja del nudo más que esto del largo de la
+                       # cuerda suelta que va entre los dos (`_al_alcance`). Algo más que el largo:
+                       # la cuerda guiada cede un poco. Con 0,995, el paso 3 del tensor, que pide
+                       # un 1,9 % de más y ataba, se enredaba; con 1,03, el tensor ajustable se
+                       # estira un 0,65 %
 ALCANCE_FRENO = 0.002  # y frena en esto del largo antes de llegar ahí
 VEL_AIRE = 10.0       # d/s: la mano que trae la punta por el aire (no enseña nada: rápido)
 VEL_TIRAR = 10.0       # d/s: la mano que tira de la cola, ya enhebrada
@@ -1080,6 +1083,25 @@ def _bajo_solido(solido, P) -> float:
         Q[:, 2] = z
         hondo = max(hondo, float(solido.penetracion(Q)))
     return hondo
+
+
+def _primero_debajo(solido, P) -> bool:
+    """Si la cuerda P pasa primero por debajo del anfitrión o por encima: en el primer punto que,
+    visto desde arriba, queda bajo él o sobre él, y no a su costado (a la altura que el anfitrión
+    ocupa ahí, como la cuerda que sube pegada a la cara del poste)."""
+    if solido is None:
+        return False
+    zs = np.arange(0.25, SOLIDO_ALTO, 0.25)
+    for p in np.asarray(P, float):
+        dentro = [z for z in zs if solido.penetracion(np.array([[p[0], p[1], z]])) > 0]
+        if not dentro or max(dentro) - min(dentro) < 1.0:     # fuera, o en el borde
+            continue
+        medio, ancho = (min(dentro) + max(dentro)) / 2, max(dentro) - min(dentro)
+        if p[2] < medio - ancho / 4:
+            return True
+        if p[2] > medio + ancho / 4:
+            return False
+    return False
 
 
 def _cola(Xf, hf, largo: float, otros, solido=None):
@@ -1433,7 +1455,13 @@ def poses_video(modelo, deposito: float = DEPOSITO_FINAL) -> list[PoseVideo]:
     o = [deposito + G - gan[k] for k in range(len(P))]
     cola = [max(0.0, total - o[k] - L[k]) for k in range(len(P))]
     dep = [_deposito(Xf[k], hf[k], o[k], N, h) for k in range(len(P))]
+    # La cola de más no pasa bajo el anfitrión (`_cola`), salvo que el paso siguiente empiece por
+    # ahí: en la presilla de alondra, la media llave y la liberación rápida, el chicote pasa primero
+    # por debajo del poste, y la cola que ya va por debajo es la que lo deja hacer.
     sol = [_solido_libre(spec, r.n) for r in P]
+    sol = [None if k + 1 < len(P) and modos[k + 1] == "punta"
+           and _primero_debajo(sol[k], Xf[k + 1][max(0, r1s[k + 1] - 1):]) else sol[k]
+           for k in range(len(P))]
     acostada = [cola[k] <= 1e-9 or _cola(Xf[k], hf[k], cola[k] + h, [dep[k]], sol[k]) is not None
                 for k in range(len(P))]
     grupos, g = [], []
@@ -1652,7 +1680,7 @@ def _aire(p0, t0, p1, t1, alto: float) -> np.ndarray:
 
 def _al_alcance(r: float, r0: float, largo: float) -> float:
     """La distancia r de lo que lleva la mano a lo último que la guía sostiene antes de la cuerda
-    suelta, sin pasar de ALCANCE del `largo` de cuerda que hay entre los dos. Por el aire, la mano
+    suelta, sin pasar de ALCANCE veces el `largo` de cuerda que hay entre los dos. Por el aire, la mano
     corría la punta por la cola acostada y la llevaba hacia fuera y hacia arriba; con la cola en
     línea recta pedía hasta un 15 % más de cuerda de la que hay, y la cuerda se estiraba un 2 %
     (el atado de los 33, 6 dic). Donde se pasaría, frena en ALCANCE_FRENO del largo, con la
