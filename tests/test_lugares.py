@@ -216,6 +216,46 @@ def _lona_una_vez(pila_, esquina, **kw):
     return _LONAS[clave]
 
 
+def _mariposa():
+    """La mariposa alpina de la ficha, como el apretado: el firme llega de abajo a la derecha (+x, -y) y el otro tramo
+    sale abajo a la izquierda, a unos 110° uno del otro; en medio, el nudo, y la gaza sube 15 d (+y)."""
+    c = np.array([0.5, 0.6, 1.4])
+    t = np.linspace(0.0, 2 * math.pi, 40)
+    nudo = c + np.column_stack([1.6 * np.cos(t), 1.6 * np.sin(t), 0.4 * np.sin(2 * t)])
+    f = np.linspace(-math.pi / 2, 1.5 * math.pi, 80)
+    gaza = c + np.column_stack([2.2 * np.cos(f), 8.0 + 7.4 * np.sin(f), np.zeros_like(f)])
+    gaza[:, 1] = np.maximum(gaza[:, 1], c[1] + 1.0)
+    firme = _linea((31.2, -19.2, 0.5), c + [3.0, -2.2, 0.0], 120)
+    sale = _linea(c + [-3.0, -2.0, 0.0], (-16.0, -11.0, 0.5), 90)
+    X = np.vstack([firme, _linea(firme[-1], nudo[0], 6)[1:], nudo[1:], _linea(nudo[-1], gaza[0], 6)[1:], gaza[1:],
+                   _linea(gaza[-1], nudo[0], 6)[1:], nudo[1:], _linea(nudo[-1], sale[0], 6)[1:], sale[1:]])
+    return X, 0.25
+
+
+def _margarita():
+    """La margarita de la ficha, a lo largo de x en la mesa, como el apretado: el firme llega por +x (y = 1,3), da la
+    vuelta en un seno en x = -6,2, vuelve hasta otro en x = 6,3 y sale por -x (hasta -34)."""
+    a = _linea((22.0, 1.3, 0.5), (-5.0, 1.25, 0.5), 110)
+    s1 = np.column_stack([-5.0 - 1.2 * np.sin(np.linspace(0, math.pi, 20)), 0.625 + 0.625 * np.cos(np.linspace(0, math.pi, 20)),
+                          np.full(20, 0.9)])
+    b = _linea((-5.0, 0.0, 1.0), (5.0, 0.0, 1.0), 50)
+    s2 = np.column_stack([5.0 + 1.3 * np.sin(np.linspace(0, math.pi, 20)), -0.625 + 0.625 * np.cos(np.linspace(0, math.pi, 20)),
+                          np.full(20, 0.9)])
+    c = _linea((5.0, -1.25, 0.5), (-34.2, -1.2, 0.9), 190)
+    return np.vstack([a, s1[1:], b[1:], s2[1:], c[1:]]), 0.25
+
+
+def _puno():
+    """El puño de mono de la ficha, como el apretado: el firme llega de (17, -17) y entra en la bola, de 6 d de radio
+    alrededor de (0, 0, 7,1); la punta termina adentro."""
+    c = np.array([0.0, 0.0, 7.1])
+    t = np.linspace(0.0, 1.0, 1300)
+    th, fi = 30 * math.pi * t, math.pi * t
+    bola = c + 6.0 * np.column_stack([np.sin(fi) * np.cos(th), np.sin(fi) * np.sin(th), np.cos(fi)])
+    firme = _linea((16.9, -17.4, 0.5), bola[0] + [0.0, 0.0, 0.0], 100)
+    return np.vstack([firme, bola[1:], _linea(bola[-1], c + [0.3, 0.8, 0.4], 30)[1:]]), 0.25
+
+
 def _apretado(slug, cuerdas=False, **kw):
     if slug in ("vuelta-de-escota", "pescador"):
         X, h, cu = (_escota if slug == "vuelta-de-escota" else _pescador)()
@@ -225,7 +265,8 @@ def _apretado(slug, cuerdas=False, **kw):
             "as-de-guia-espanol": _espanol, "silla-de-bombero": _silla, "vuelta-de-braza": _braza,
             "fugitivo": _fugitivo, "arnes-de-hombre": _arnes, "amarre-redondo": _amarre_redondo,
             "nudo-aguja": _aguja, "ocho": _ocho, "vuelta-de-cornamusa": _cornamusa,
-            "media-llave-y-dos-cotes": _llave}.get(
+            "media-llave-y-dos-cotes": _llave, "mariposa-alpina": _mariposa, "margarita": _margarita,
+            "puno-de-mono": _puno}.get(
         slug, lambda: (np.column_stack([np.arange(30) * 0.2, np.zeros(30), np.zeros(30)]), 0.2))()
     return (X, h, np.zeros(len(X), int)) if cuerdas else (X, h)
 
@@ -1215,6 +1256,167 @@ def test_el_asta_trae_sus_escenas_sin_tocar_las_tablas(lugares):
         m = U.camara_de(l, next(x for x in l.tomas if x.nombre == t))["mira"]
         assert x0 < m[0] < x1 and y0 < m[1] < y1, t
     assert all("asta" not in T for T in (E.MIRAN, E.FINOS, E.ARBUSTOS, P.TAPADO, P.PALOS))
+
+
+# --------------------------------------------------------------------------
+# Los árboles
+# --------------------------------------------------------------------------
+def _en_la_cuerda(P, q) -> float:
+    return float(np.linalg.norm(np.asarray(P, float) - np.asarray(q, float), axis=1).min())
+
+
+def test_los_arboles_sus_tendederos_y_su_rama(lugares):
+    l = lugares["arboles"]
+    assert all(o.tipo in L.TIPOS for o in l.objetos) and len({o.nombre for o in l.objetos}) == len(l.objetos)
+    assert {s for _, s, _ in l.nudos} == {"mariposa-alpina", "margarita", "puno-de-mono"}
+    assert set(l.focos) == {"mariposa-alpina", "margarita", "puno-de-mono"}
+    assert len(l.tomas) == 9 and all(t.nombre.startswith("lugares-arboles") for t in l.tomas)
+    # Tres eucaliptos de 30 cm: A y B a 4 m, y C a 4 m de B (T22c).
+    a, b, c = (np.asarray(l.objeto(n).datos["en"]) for n in ("arbol-a", "arbol-b", "arbol-c"))
+    assert all(l.objeto(n).datos["r"] == L.ARBOLES_R for n in ("arbol-a", "arbol-b", "arbol-c"))
+    assert np.linalg.norm(b - a) == pytest.approx(500.0) and np.linalg.norm(c - b) == pytest.approx(500.0, abs=0.5)
+    # La rama de 10 cm a 3,5 m en el árbol A, hacia afuera de los tendederos.
+    r = l.objeto("rama").datos
+    assert r["a"][2] == pytest.approx(3.5 * U.M) and r["r"][0] == pytest.approx(6.25) and r["b"][0] < r["a"][0] - 250
+    tipos = [o.tipo for o in l.objetos]
+    assert tipos.count("gancho") == 3 and tipos.count("ropa") == 5 and tipos.count("prensa") == 8
+    assert {"bolsa", "taza-colgada", "farol", "copa"} <= set(tipos) and [c.nombre for c in l.cuerdas] == ["bolsa-cordel"]
+
+
+def test_el_tendedero_de_argollas_con_sus_mariposas_y_ganchos(preparado):
+    l, datos, cuerdas, copias = preparado("arboles")
+    P = cuerdas["argollas"].P
+    assert cuerdas["argollas"].estilo == L.TENDEDERO_ESTILO and np.linalg.norm(np.diff(P, axis=0), axis=1).max() < 3.0
+    a, b = (l.objeto(n).datos for n in ("arbol-a", "arbol-b"))
+    # De una vuelta en A a otra en B, a 1,7 m.
+    for o, Q in ((a, P[:40]), (b, P[-40:])):
+        assert np.hypot(Q[:, 0] - o["en"][0], Q[:, 1] - o["en"][1]).max() < o["r"] + 6.0
+        assert np.abs(Q[:, 2] - L.ARGOLLAS_ALTO).max() < 2.0
+    (_, _, p), = [n for n in l.nudos if n[1] == "mariposa-alpina"]
+    rc, ra = L.GANCHO
+    A0, B0 = L.ancla_en(a, L.ARGOLLAS_ALTO, b["en"]), L.ancla_en(b, L.ARGOLLAS_ALTO, a["en"])
+    w = L.U._unitario((B0 - A0) * [1.0, 1.0, 0.0])
+    h = np.cross([0.0, 0.0, 1.0], w)
+    for k, q in enumerate(p["argollas"], 1):
+        G = np.asarray(q["gaza"])
+        # Lo más bajo de la gaza de la copia es G, donde se apoya el gancho, y el gancho pasa por la gaza: arriba de G,
+        # la gaza queda a los dos lados del alambre.
+        cerca = np.linalg.norm(P - G, axis=1) < 16.0
+        assert _en_la_cuerda(P, G) < 0.05 and P[cerca, 2].min() == pytest.approx(G[2], abs=0.05)
+        g = np.asarray(l.objeto(f"gancho-{k}").datos["puntos"])
+        alambre = G + (L.DRIZA_R + ra) * np.array([0.0, 0.0, 1.0])
+        assert _en_la_cuerda(g, alambre) < 0.1
+        lados = P[cerca & (np.abs(P[:, 2] - alambre[2]) < 0.4) & (np.abs((P - G) @ h) < 1.5)]
+        sw = (lados - G) @ w
+        assert (sw < -(L.DRIZA_R + ra)).any() and (sw > L.DRIZA_R + ra).any()
+        # La gaza, abajo; el nudo, arriba de ella, en el tendedero.
+        assert np.asarray(q["centro"])[2] > G[2] + 10.0
+        W = np.asarray(g[np.argmin(g[:, 2])])
+        assert W[2] < G[2] - 3 * rc
+        if q["que"] == "farol":
+            f = l.objeto("farol").datos
+            assert f["asa"] == pytest.approx((W + (ra + L.FAROL_ALAMBRE) * np.array([0, 0, 1])).tolist(), abs=0.1)
+            assert abs(np.dot(L._horizontal(f["giro"]), h)) < 1e-6
+        elif q["que"] == "taza":
+            M = np.asarray(l.objeto("taza").datos["matriz"])
+            _rigida(M)
+            Rr, t = M[:3, :3], M[:3, 3]
+            R_, tubo, sale, alto = L.TAZA_ASA
+            H = 2.1 * L.TAZA_R
+            asa = Rr @ [L.TAZA_R + sale, 0.0, alto * H] + t
+            assert abs(np.dot(Rr @ [0.0, 1.0, 0.0], h)) == pytest.approx(1.0)
+            assert np.linalg.norm(asa - W) == pytest.approx(R_ - tubo - ra, abs=0.6)
+            assert (Rr @ [0.0, 0.0, 0.42 * H] + t)[2] < W[2] - 4.0
+        else:
+            cordel = cuerdas["bolsa-cordel"].P
+            assert _en_la_cuerda(cordel, W + (ra + L.BOLSA_CORDEL[0]) * np.array([0, 0, 1])) < 0.6
+            assert l.objeto("bolsa").datos["en"][2] < W[2] - 30.0
+    assert not copias and P[:, 2].min() > 150.0
+
+
+def test_el_tendedero_largo_con_la_margarita_y_la_ropa(preparado):
+    l, datos, cuerdas, _ = preparado("arboles")
+    P = cuerdas["largo"].P
+    b, c = (l.objeto(n).datos for n in ("arbol-b", "arbol-c"))
+    for o, Q in ((b, P[:40]), (c, P[-40:])):
+        assert np.hypot(Q[:, 0] - o["en"][0], Q[:, 1] - o["en"][1]).max() < o["r"] + 6.0
+    # Tenso: cuelga LARGO_COMBA en medio, donde va la margarita, que hace que la cuerda vaya y vuelva.
+    Mm = np.asarray(l.focos["margarita"])
+    assert P[:, 2].min() > L.LARGO_ALTO - L.LARGO_COMBA - 3.0
+    wl = L.U._unitario((np.asarray(c["en"]) - np.asarray(b["en"])))
+    wl = np.array([wl[0], wl[1], 0.0])
+    s = (P - Mm) @ wl
+    cerca = np.abs(s) < 15.0
+    assert np.sum(np.diff(np.sign(np.diff(s[cerca]))) != 0) >= 2
+    # La ropa cuelga de sus prensas, debajo de la cuerda, sin entrar en ella ni tocar la tierra ni otra prenda.
+    tramos = []
+    for o in [o for o in l.objetos if o.tipo == "ropa"]:
+        d = o.datos
+        m = L.malla_ropa(d)
+        V, F = m["V"], m["F"]
+        medio, w = np.asarray(d["medio"]), np.asarray(d["w"])
+        assert _en_la_cuerda(P, medio) < 0.1
+        q = V - medio
+        radial = np.linalg.norm(q - (q @ w)[:, None] * w, axis=1)
+        sobre = q[:, 2] - (q @ w) * w[2]                  # lo alto de cada punto sobre la cuerda, donde está
+        assert radial.min() >= L.DRIZA_R + 0.1 and sobre.max() < 1.0 and V[:, 2].min() > 60.0
+        lados = np.linalg.norm(V[F] - np.roll(V[F], 1, axis=1), axis=2)
+        assert lados.max() < 1.08 * L.ROPA_REJILLA * math.sqrt(2)
+        sv = (V - Mm) @ wl
+        tramos.append((sv.min(), sv.max(), d["prenda"]))
+        n_ = np.cross([0.0, 0.0, 1.0], w)
+        if d["prenda"] == "toalla":
+            # Doblada encima de la cuerda: una mitad de cada lado, que el viento ladea juntas, sin cruzarse.
+            nu_, nv_ = (int(round(x / L.ROPA_REJILLA)) + 1 for x in (d["ancho"], 2 * d["alto"]))
+            G, f = V.reshape(nu_, nv_, 3), nv_ // 2
+            assert ((G[:, f - 1::-1] - G[:, f + 1:]) @ U._unitario(n_)).min() > 0.5
+        abajo = V[:, 2] < medio[2] - 0.7 * d["alto"]
+        arriba = V[:, 2] > medio[2] - 0.15 * d["alto"]
+        if d["prenda"] in ("camisa", "panoleta"):
+            assert np.ptp(V[arriba] @ w) > np.ptp(V[abajo] @ w) + 5.0
+    tramos.sort()
+    _, R_ = L.margarita_en(_margarita()[0])
+    assert all(t1[1] < t2[0] for t1, t2 in zip(tramos, tramos[1:]))
+    assert all(t[1] < -R_ or t[0] > R_ for t in tramos)
+    # Cada prensa, en la cuerda.
+    for o in [o for o in l.objetos if o.tipo == "prensa"]:
+        assert _en_la_cuerda(P, o.datos["en"]) < 0.1
+
+
+def test_el_puno_de_mono_cuelga_de_la_rama(preparado):
+    l, datos, cuerdas, _ = preparado("arboles")
+    P = cuerdas["puno"].P
+    assert cuerdas["puno"].estilo == L.PUNO_ESTILO and np.linalg.norm(np.diff(P, axis=0), axis=1).max() < 3.0
+    r = l.objeto("rama").datos
+    C, rr, u = L.en_la_rama(r, L.PUNO_EN)
+    # Pasa por encima de la rama, sin entrar en ella; lo más alto de la cuerda es la rama.
+    k = int(np.argmax(P[:, 2]))
+    assert P[k, 2] == pytest.approx(C[2] + rr + 0.5, abs=0.3) and np.linalg.norm(P[k, :2] - C[:2]) < 1.0
+    a = np.asarray(r["a"])
+    t = np.clip((P - a) @ u, r["sale"], None)
+    eje = a + t[:, None] * u
+    assert (np.linalg.norm(P - eje, axis=1) >= rr - 0.05).all()
+    # Empieza en la tierra, del lado de +y, y termina en el puño, que cuelga del otro lado a 1,3 m.
+    puno = np.asarray(l.focos["puno-de-mono"])
+    assert P[0, 2] < 1.0 and P[0, 1] > C[1] + 50.0
+    assert np.linalg.norm(P[-1] - puno) < 10.0 and puno[1] < C[1] and puno[2] == L.PUNO_ALTO
+    arbol = l.objeto("arbol-a").datos
+    assert np.hypot(P[:, 0] - arbol["en"][0], P[:, 1] - arbol["en"][1]).min() > arbol["r"] + 30.0
+
+
+def test_los_arboles_traen_sus_escenas_sin_tocar_las_tablas(lugares):
+    import json
+    from nudos import escenas as E, pasto as P
+    l = lugares["arboles"]
+    e = L.escenas_de(l)
+    json.dumps(e)
+    assert set(e["formas"]) == {"MIRAN", "FINOS", "ARBUSTOS"} and e["donde"] == {"TAPADO": []}
+    assert len(e["formas"]["MIRAN"]) == len(l.tomas)
+    (x0, x1), (y0, y1), _ = e["formas"]["FINOS"]
+    for t in l.tomas[2:]:
+        m = U.camara_de(l, t)["mira"]
+        assert x0 < m[0] < x1 and y0 < m[1] < y1, t.nombre
+    assert all("arboles" not in T for T in (E.MIRAN, E.FINOS, E.ARBUSTOS, P.TAPADO, P.PALOS))
 
 
 def _lo_mas_alto_de_la_pared(clave, c) -> float:

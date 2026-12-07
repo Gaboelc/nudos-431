@@ -44,7 +44,7 @@ from .utileria import Choque, Objeto, Toma, palo, taza
 
 DESTINO = BUILD / "lugares"
 RENDER_LUGARES = RAIZ / "render" / "blender" / "lugares.py"
-CLAVES = ("comedor", "cocina", "tienda", "lena", "asta")
+CLAVES = ("comedor", "cocina", "tienda", "lena", "asta", "arboles")
 Z = np.array([0.0, 0.0, 1.0])
 
 # Lo que se agrega al catálogo de utileria.TIPOS (la tabla de T22c).
@@ -76,6 +76,13 @@ TIPOS = {
                    "ojal de la bandera; un cilindro",
     "bandera": "bandera de Costa Rica, la civil, de 60 × 100 cm, de tela al viento, con sus dos ojales de latón en la "
                "orilla del asta: una malla de numpy, sin choque",
+    "gancho": "gancho en S de alambre de acero de 4,8 mm (6 cm), que cuelga de una gaza: un barrido",
+    "bolsa": "bolsa de tela (el saco de manta, más chico: 14 × 33 cm) colgada de su cordel, sin choque",
+    "taza-colgada": "la taza de peltre de la utilería, colgada de su asa en un gancho, sin choque",
+    "ropa": "una prenda colgada del tendedero (toalla, camisa, pañoleta o media), que cae con su peso: una malla de numpy, "
+            "sin choque",
+    "prensa": "prensa de ropa de madera de 7 cm, que aprieta la tela contra la cuerda, sin choque",
+    "copa": "la copa de un eucalipto: hojas en tarjetas, en ramitas, encima de su rama; sin choque",
 }
 
 
@@ -2322,6 +2329,452 @@ def _guardar_asta(o: dict, carpeta: Path) -> None:
     o["malla"] = str(ruta)
 
 
+# --------------------------------------------------------------------------
+# Los árboles (T19): la mariposa alpina, la margarita y el puño de mono
+# --------------------------------------------------------------------------
+ARBOLES_R = 18.75             # los tres eucaliptos de los tendederos, de 30 cm (T22c)
+ARBOLES_EN = {"arbol-a": (-500.0, 0.0), "arbol-b": (0.0, 0.0), "arbol-c": (409.6, 286.8)}   # A y B a 4 m; C, a 4 m de B
+ARGOLLAS_ALTO = 212.5         # el tendedero de argollas, de A a B, a 1,7 m en los árboles (T22c)
+LARGO_ALTO = 195.0            # el tendedero largo, de B a C, a 1,56 m: en B, su vuelta queda debajo de la del otro
+TENDEDERO_ESTILO = "real-claro"
+ARGOLLAS = ((125.0, 10.0, "bolsa"), (250.0, 14.0, "taza"), (375.0, 11.0, "farol"))   # cada mariposa, a lo largo de A
+                              # a B (de eje a eje): dónde va, cuánto la baja lo que cuelga de ella y qué cuelga
+ARGOLLAS_COMBA = 1.0          # lo que cuelga por su peso cada tramo del tendedero de argollas, entre sus puntos
+MARIPOSA_ENTRA = 7.0          # del centro de la mariposa a donde se recortan los dos tramos del tendedero
+MARIPOSA_GAZA = 15.4          # medido en el apretado de la mariposa alpina: del centro a lo más lejos de su gaza
+GANCHO = (2.2, 0.3)           # el gancho en S de alambre de acero (6 cm): el radio de sus curvas y el de su alambre
+GANCHO_ABRE = (20.0, 200.0)   # grados: dónde termina la curva de arriba (por la derecha) y la de abajo (por la izquierda)
+BOLSA_ESCALA = 0.7            # la bolsa de tela es el saco de manta de la cocina, más chico (14 × 33 cm)
+BOLSA_CORDEL = (0.3, 7.0)     # el cordel que cierra su boca y la cuelga del gancho: su radio y lo que baja del gancho
+TAZA_R = 4.2                  # la taza de peltre de la utilería (render/blender/utileria.py, `taza`): su radio,
+TAZA_ASA = (2.6, 0.45, 1.6, 0.55)   # y su asa: el radio del toro, el de su tubo, lo que sale del borde y a qué altura
+                                    # (por el alto de la taza)
+LARGO_COMBA = 4.0             # lo que cuelga el tendedero largo en medio, ya tenso con la margarita
+MARGARITA_MAS = 3.0           # lo que sigue la copia de la margarita más allá de sus dos senos, por cada lado
+ROPA = (("toalla", 40.0, 75.0, 62.5, (226, 132, 58)),      # cada prenda del tendedero largo: qué es, dónde empieza a
+        ("camisa", 130.0, 100.0, 85.0, (64, 104, 72)),     # lo largo de B a C (de eje a eje), su ancho a lo largo del
+        ("panoleta", 285.0, 100.0, 50.0, (175, 29, 32)),   # tendedero, lo que cuelga y su color. La pañoleta, la que
+        ("media", 405.0, 18.0, 32.0, (196, 196, 190)),     # escaneó Gabriel (roja con el ribete azul); las medias, un par
+        ("media", 430.0, 18.0, 32.0, (196, 196, 190)))
+RIBETE = (33, 65, 129)        # el ribete azul de la pañoleta (Gabriel, 28 nov)
+ROPA_REJILLA = 3.0            # d: lo que mide cada cuadro de la tela de una prenda
+ROPA_VIENTO = (0.0008, 0.3)   # el viento en la ropa: lo que la empuja de lado (d por paso²; la ladea unos 8°) y lo que
+                              # crece en ráfagas
+PRENSA = (8.75, 1.25, 1.0)    # la prensa de ropa de madera: su largo (7 cm), su ancho y su grueso
+RAMA_ARBOLES = (437.5, 300.0, (6.25, 2.2), 6.0, 180.0)   # la rama del árbol A: a 3,5 m, de 10 cm (T22c), hacia -x: lejos
+                                                         # de los tendederos
+PUNO_EN = 140.0               # de la corteza del árbol a donde pasa la cuerda del puño de mono por la rama
+PUNO_ALTO = 160.0             # el centro del puño, colgado a 1,3 m del lado de -y (de las tomas); la cuerda baja por +y
+PUNO_ENTRA = 9.0              # del centro del puño a donde se recorta su firme
+PUNO_ESTILO = "real"
+COPA = (480.0, 900.0, 300.0)   # la copa de cada árbol (encima de la rama, en el A): de 3,8 a 7,2 m de alto y hasta 2,4 m
+                               # del eje
+FINOS_ARBOLES = ((-720.0, 280.0), (-120.0, 220.0), 2.0)   # nudos/escenas.py: el suelo fino, lo de las tomas de cerca
+
+
+def ancla_en(o: dict, z: float, hacia) -> np.ndarray:
+    """El punto de la corteza del árbol `o` a la altura z que mira hacia `hacia` (en planta): ahí empieza la vuelta de una
+    cuerda tendida hacia allá (`utileria.vuelta`)."""
+    return U.vuelta(o["en"], o["r"], z, tuple(np.asarray(hacia, float)[:2]), tronco=U.Tronco(o))[0]
+
+
+def gancho_en_s(G, h) -> dict:
+    """El gancho en S que cuelga de la cuerda en G (su línea del centro, donde la toca el gancho desde arriba), en el
+    plano vertical que va hacia `h`: la curva de arriba pasa por encima de la cuerda y termina por la derecha (+h); la
+    de abajo, abierta por la izquierda, es donde se cuelga algo. Da sus puntos, su radio y W, la línea del centro de su
+    alambre en lo más bajo, donde se apoya lo que cuelga."""
+    rc, ra = GANCHO
+    G, h = np.asarray(G, float), U._unitario(np.asarray(h, float))
+    Tc = G + (DRIZA_R + ra - rc) * Z
+    Bc = Tc - 2 * rc * Z
+    a0, a1 = (math.radians(v) for v in GANCHO_ABRE)
+    th = np.linspace(a0, 1.5 * math.pi, 50)
+    fi = np.linspace(0.5 * math.pi, a1 - 2 * math.pi, 50)
+    arriba = Tc + rc * (np.cos(th)[:, None] * h + np.sin(th)[:, None] * Z)
+    abajo = Bc + rc * (np.cos(fi)[:, None] * h + np.sin(fi)[:, None] * Z)
+    return {"puntos": _unir(arriba, abajo).tolist(), "r": ra, "W": (Bc - rc * Z).tolist(), "h": h.tolist()}
+
+
+def bolsa(nombre: str, W, w) -> tuple[Objeto, U.Cuerda]:
+    """La bolsa de tela colgada de un gancho (W, la línea del centro de su alambre en lo más bajo): el saco de manta de
+    la cocina, más chico, y el cordel que cierra su boca y sube al gancho por encima de su alambre, en el plano de w."""
+    rc, ra = GANCHO
+    r_, baja = BOLSA_CORDEL
+    W, w = np.asarray(W, float), U._unitario(np.asarray(w, float))
+    perfil = [[p[0] * BOLSA_ESCALA, p[1] * BOLSA_ESCALA] for p in SACO]
+    z0, z1 = (v * BOLSA_ESCALA for v in SACO_BOCA)
+    boca = W - baja * Z                       # el cordel aprieta la boca a media altura
+    fondo = boca - (z0 + z1) / 2 * Z
+    rb = 1.5 * BOLSA_ESCALA + r_
+    n_ = np.cross(Z, w)
+    # Una vuelta a la boca, que termina del lado de w; de ahí sube al gancho, pasa por encima de su alambre y baja del
+    # otro lado hasta la boca.
+    q = np.linspace(math.radians(20.0), 2 * math.pi, 18)
+    anillo = boca + rb * (np.cos(q)[:, None] * w + np.sin(q)[:, None] * n_)
+    tope = W + (ra + r_) * Z
+    Q = np.vstack([anillo, [boca + rb * w + 2.5 * Z, tope + 0.7 * w, tope - 0.7 * w, boca - rb * w + 2.5 * Z,
+                            boca - (rb + 0.4) * w - 0.5 * Z]])
+    cordel = U.catmull_rom_puntos(Q)
+    saco_ = Objeto(nombre, "bolsa", {"en": fondo.tolist(), "perfil": perfil, "hombro": SACO_HOMBRO * BOLSA_ESCALA,
+                                     "boca": [z0, z1], "semilla": 11})
+    return saco_, U.Cuerda(f"{nombre}-cordel", cordel, 2 * r_, "real")
+
+
+def taza_colgada(nombre: str, W, h) -> Objeto:
+    """La taza de peltre de la utilería colgada de su asa en un gancho (W, como en `bolsa`): el alambre del gancho pasa
+    por el asa a lo largo de h, y la taza cuelga ladeada, con su centro debajo del asa. Da su matriz (del marco de la
+    taza de render/blender/utileria.py, con el pie en el origen, al lugar)."""
+    R, t, sale, alto = TAZA_ASA
+    r = TAZA_R
+    H = 2.1 * r
+    W, h = np.asarray(W, float), U._unitario(np.asarray(h, float))
+    centro_asa = np.array([r + sale, 0.0, alto * H])
+    peso = np.array([0.0, 0.0, 0.42 * H])                  # el centro de la taza vacía, un poco abajo del medio
+    v = U._unitario(peso - centro_asa)
+    # El marco de la taza: su y (el eje del asa) va a h; v, hacia abajo.
+    w = np.cross(h, Z)
+    Rm = giro_que_lleva([[0.0, 1.0, 0.0], v, np.cross([0.0, 1.0, 0.0], v)], [h, -Z, np.cross(h, -Z)])
+    t_ = W + (GANCHO[1] + t) * Z - Rm @ (centro_asa - R * v)
+    return Objeto(nombre, "taza-colgada", {"r": r, "matriz": _matriz(Rm, t_).tolist(), "w": w.tolist()})
+
+
+def prenda_forma(prenda: str, ancho: float, alto: float):
+    """Qué puntos (u a lo largo del tendedero, desde el medio; v hacia abajo, desde el tendedero) son de la prenda."""
+    def toalla(u, v):
+        return np.ones_like(u, bool)
+
+    def camisa(u, v):
+        # Colgada de los hombros: las mangas arriba, el cuello abierto en medio.
+        manga = (v <= 0.26 * alto) & (np.abs(u) <= ancho / 2)
+        cuerpo = np.abs(u) <= 0.3 * ancho
+        cuello = (np.abs(u) < 0.09 * ancho) & (v < 0.05 * alto)
+        return (manga | cuerpo) & ~cuello
+
+    def panoleta(u, v):
+        return v <= alto * (1.0 - np.abs(u) / (ancho / 2)) + 1e-9
+
+    def media(u, v):
+        pierna = (np.abs(u) <= 0.28 * ancho) & (v <= 0.78 * alto)
+        pie = (v > 0.62 * alto) & (u >= -0.28 * ancho) & (u <= 0.5 * ancho)
+        return pierna | pie
+    return {"toalla": toalla, "camisa": camisa, "panoleta": panoleta, "media": media}[prenda]
+
+
+def prensas_de(prenda: str, ancho: float) -> list[float]:
+    """Dónde va cada prensa de una prenda, a lo largo del tendedero, desde su medio."""
+    if prenda == "camisa":
+        return [-0.2 * ancho, 0.2 * ancho]
+    if prenda == "media":
+        return [0.0]
+    return [-0.45 * ancho, 0.45 * ancho]
+
+
+@functools.lru_cache(maxsize=16)
+def _tela_de_prenda(prenda: str, medio: tuple, w: tuple, ancho: float, alto: float, semilla: int) -> tuple:
+    """La tela de una prenda colgada del tendedero (numpy, como la bandera): una rejilla de su ancho por su alto, solo
+    con lo que es de la prenda (`prenda_forma`), colgada de sus prensas en la cuerda (o, la toalla, doblada por la
+    mitad encima de ella), que cae con su peso y se mece apenas con el viento. Da sus vértices, sus caras y su uv (en
+    d)."""
+    medio, w = np.asarray(medio, float), U._unitario(np.asarray(w, float))
+    n_ = U._unitario(np.cross(Z, w))
+    doblada = prenda == "toalla"
+    largo = 2 * alto if doblada else alto
+    nu, nv = int(round(ancho / ROPA_REJILLA)) + 1, int(round(largo / ROPA_REJILLA)) + 1
+    u, v = np.linspace(-ancho / 2, ancho / 2, nu), np.linspace(0.0, largo, nv)
+    U_, V_ = np.meshgrid(u, v, indexing="ij")
+    afuera = DRIZA_R + 0.15                   # la tela, apoyada en la cuerda
+    tope = medio + afuera * Z
+    if doblada:
+        # Doblada encima de la cuerda: la mitad de un lado y la mitad del otro.
+        lado = np.where(V_ < alto, 1.0, -1.0)
+        baja = np.abs(V_ - alto)
+    else:
+        # Pasa por encima de la cuerda y cuelga de un lado (+n), donde la aprieta la prensa.
+        lado, baja = np.ones_like(V_), V_
+    P = (tope + U_[..., None] * w - baja[..., None] * Z
+         + (lado * np.minimum(baja, afuera + 0.1))[..., None] * n_)
+    dentro = np.ones_like(U_, bool) if doblada else prenda_forma(prenda, ancho, alto)(U_, V_)
+    P = P.reshape(-1, 3)
+    idx = np.arange(nu * nv).reshape(nu, nv)
+    if doblada:
+        fijo = idx[:, int(np.argmin(np.abs(v - alto)))]
+    else:
+        # Cada prensa aprieta unos 2 cm del borde de arriba.
+        fijo = np.unique([idx[i, 0] for x in prensas_de(prenda, ancho) for i in np.flatnonzero(np.abs(u - x) <= 1.6)]
+                         or [idx[int(np.argmin(np.abs(u - x))), 0] for x in prensas_de(prenda, ancho)])
+    vale = dentro.ravel()
+    grupos = []
+    for I, J, k in _resortes(nu, nv):
+        m = vale[I] & vale[J]
+        grupos.append((I[m], J[m], k, np.linalg.norm(P[I[m]] - P[J[m]], axis=1)))
+    libre = np.ones(len(P))
+    libre[fijo] = 0.0
+    fp = P[fijo].copy()
+    rng = np.random.default_rng((431, 83, semilla))
+    fase = rng.uniform(0, 2 * math.pi)
+    empuja, rafaga = ROPA_VIENTO
+    antes = P.copy()
+    for paso in range(500):
+        vel = P - antes
+        r = 1.0 + rafaga * math.sin(0.05 * paso + fase)
+        F = (-0.006 * Z + empuja * r * n_)[None] * vale[:, None]
+        antes, P = P, P + 0.97 * vel + F * libre[:, None]
+        P[fijo] = fp
+        for _ in range(8):
+            for I, J, k, largo0 in grupos:
+                d = P[J] - P[I]
+                dist = np.maximum(np.linalg.norm(d, axis=1), 1e-9)
+                wi, wj = libre[I], libre[J]
+                c = k * (dist - largo0) / dist / np.maximum(wi + wj, 1e-9)
+                P[I] += (c * wi)[:, None] * d
+                P[J] -= (c * wj)[:, None] * d
+            # Nada dentro de la cuerda: lo que entra, afuera de ella.
+            q = P - medio
+            radial = q - (q @ w)[:, None] * w
+            dist = np.maximum(np.linalg.norm(radial, axis=1), 1e-9)
+            P += (np.maximum(0.0, afuera - dist) / dist)[:, None] * radial
+    caras = []
+    for i in range(nu - 1):
+        for j in range(nv - 1):
+            q = [idx[i, j], idx[i + 1, j], idx[i + 1, j + 1], idx[i, j + 1]]
+            if vale[q].all():
+                caras.append(q)
+    usados = np.unique(np.asarray(caras).ravel())
+    nuevo = -np.ones(len(P), int)
+    nuevo[usados] = np.arange(len(usados))
+    uv = np.column_stack([U_.ravel() + ancho / 2, V_.ravel()])
+    return P[usados], nuevo[np.asarray(caras)], uv[usados]
+
+
+def malla_ropa(d: dict) -> dict:
+    V, F, uv = _tela_de_prenda(d["prenda"], tuple(d["medio"]), tuple(d["w"]), float(d["ancho"]), float(d["alto"]),
+                               int(d["semilla"]))
+    return {"V": V.copy(), "F": F.copy(), "uv": uv.copy()}
+
+
+def prensa(nombre: str, en, w) -> Objeto:
+    """Una prensa de ropa de madera, parada sobre la cuerda en `en` (la línea del centro de la cuerda), atravesada a ella
+    (w): aprieta la tela contra la cuerda."""
+    return Objeto(nombre, "prensa", {"en": [float(v) for v in en], "w": U._unitario(np.asarray(w, float)).tolist(),
+                                     "medidas": list(PRENSA)})
+
+
+def margarita_en(X) -> tuple[np.ndarray, float]:
+    """El centro de la margarita de la ficha y el radio que encierra sus dos senos: donde la cuerda da la vuelta a lo
+    largo de x (sus dos senos), a medio camino."""
+    X = np.asarray(X, float)
+    s = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(X, axis=0), axis=1))]
+    x = np.interp(np.arange(0.0, s[-1], 0.5), s, X[:, 0])
+    dx = np.diff(np.convolve(x, np.ones(9) / 9, mode="same"))
+    vuelve = np.flatnonzero(np.sign(dx[4:-5]) != np.sign(dx[5:-4])) + 5
+    if len(vuelve) < 2:
+        return nucleo(X), 12.0
+    x0, x1 = float(x[vuelve].min()), float(x[vuelve].max())
+    c = X[(X[:, 0] >= x0) & (X[:, 0] <= x1)].mean(axis=0)
+    c[0] = (x0 + x1) / 2
+    return c, (x1 - x0) / 2 + MARGARITA_MAS
+
+
+def arboles() -> Lugar:
+    """Los árboles: tres eucaliptos de 30 cm. Entre A y B, a 1,7 m, el tendedero de argollas, con tres mariposas
+    alpinas: de cada una cuelga un gancho en S, con la bolsa de tela, la taza y el farol. Entre B y C, el tendedero
+    largo, tenso con la margarita en medio, con la ropa colgada de sus prensas: la toalla, la camisa, la pañoleta y las
+    medias. En el árbol A, la rama de 10 cm a 3,5 m, con la copa encima: por encima pasa la cuerda del puño de mono, que
+    cuelga del otro lado."""
+    objetos = [U.arbol(n, en, ARBOLES_R, 21 + k) for k, (n, en) in enumerate(ARBOLES_EN.items())]
+    a, b, c = (o.datos for o in objetos)
+    alto_r, largo_r, r_r, sube_r, hacia_r = RAMA_ARBOLES
+    rama_ = rama("rama", objetos[0], alto_r, largo_r, r_r, sube_r, hacia_r)
+    objetos.append(rama_)
+    # El tendedero de argollas: cada mariposa baja con lo que cuelga, y su gaza cae en el gancho.
+    A0, B0 = ancla_en(a, ARGOLLAS_ALTO, b["en"]), ancla_en(b, ARGOLLAS_ALTO, a["en"])
+    w = U._unitario((B0 - A0) * [1.0, 1.0, 0.0])
+    h = np.cross(Z, w)
+    ea, eb = np.array([*a["en"], 0.0]), np.array([*b["en"], 0.0])
+    argollas, cuerdas = [], []
+    for k, (s, baja, que) in enumerate(ARGOLLAS, 1):
+        p = ea + s * U._unitario(eb - ea)
+        t = ((p - A0) @ w) / ((B0 - A0) @ w)
+        M = A0 + t * (B0 - A0) - baja * Z
+        M[:2] = p[:2]
+        G = M - MARIPOSA_GAZA * Z
+        g = gancho_en_s(G, h)
+        objetos.append(Objeto(f"gancho-{k}", "gancho", {"puntos": g["puntos"], "r": g["r"]},
+                              Choque("barrido", {"puntos": g["puntos"], "radio": g["r"]}, metal=True)))
+        W = np.asarray(g["W"])
+        if que == "bolsa":
+            saco_, cordel = bolsa("bolsa", W, w)
+            objetos.append(saco_)
+            cuerdas.append(cordel)
+        elif que == "taza":
+            objetos.append(taza_colgada("taza", W, h))
+        else:
+            objetos.append(farol("farol", W + (GANCHO[1] + FAROL_ALAMBRE) * Z, math.degrees(math.atan2(w[1], w[0]))))
+        argollas.append({"centro": M.tolist(), "gaza": G.tolist(), "que": que})
+    # El tendedero largo, tenso, con la ropa: la cuerda es la recta con su comba, salvo en la margarita.
+    B1, C1 = ancla_en(b, LARGO_ALTO, c["en"]), ancla_en(c, LARGO_ALTO, b["en"])
+    wl = U._unitario((C1 - B1) * [1.0, 1.0, 0.0])
+    L_ = float(np.linalg.norm((C1 - B1)[:2]))
+    eb_ = np.array([*b["en"], 0.0])
+    linea = U.recta(B1, C1, LARGO_COMBA, 400)
+    ropa = []
+    for k, (prenda, desde, ancho, cuelga, color) in enumerate(ROPA, 1):
+        s_medio = desde + ancho / 2 - (B1 - eb_) @ wl
+        j = int(np.argmin(np.abs((linea - B1) @ wl - s_medio)))
+        medio, tangente = linea[j], _hacia(linea, j - 2, j + 2)     # la prenda sigue la cuerda donde cuelga
+        nombre = f"{prenda}-{k}"
+        objetos.append(Objeto(nombre, "ropa", {"prenda": prenda, "medio": medio.tolist(), "w": tangente.tolist(),
+                                              "ancho": ancho, "alto": cuelga, "color": list(color),
+                                              "ribete": list(RIBETE), "semilla": k}))
+        for j, x in enumerate([-ancho / 2 * 0.98, ancho / 2 * 0.98] if prenda == "toalla" else prensas_de(prenda, ancho)):
+            q = linea[int(np.argmin(np.abs((linea - B1) @ wl - (s_medio + x))))]
+            objetos.append(prensa(f"prensa-{k}-{j + 1}", q, wl))
+        ropa.append(nombre)
+    # El puño de mono, colgado del otro lado de la rama.
+    C_, r_, u_ = en_la_rama(rama_.datos, PUNO_EN)
+    lado = U._unitario(np.cross(Z, u_))
+    puno = C_ + (r_ + DRIZA_R) * lado
+    puno[2] = PUNO_ALTO
+    d0, d1, radio = COPA
+    for k, o in enumerate(objetos[:3]):
+        objetos.append(Objeto(f"copa-{'abc'[k]}", "copa", {"en": o.datos["en"], "r": o.datos["r"], "desde": d0,
+                                                           "hasta": d1, "radio": radio, "semilla": 31 + k}))
+    l = Lugar("arboles", "Los árboles", objetos, cuerdas, focos={}, hierba=[], referencia={}, tomas=[])
+    l.nudos = [("argollas", "mariposa-alpina", {"como": "argollas", "arboles": ["arbol-a", "arbol-b"],
+                                                  "alto": ARGOLLAS_ALTO, "argollas": argollas}),
+               ("largo", "margarita", {"como": "tendedero-largo", "arboles": ["arbol-b", "arbol-c"],
+                                         "alto": LARGO_ALTO, "ropa": ropa}),
+               ("puno", "puno-de-mono", {"como": "puno", "rama": "rama", "en": PUNO_EN, "puno": puno.tolist()})]
+    Mm = B1 + (C1 - B1) / 2 - LARGO_COMBA * Z
+    l.focos = {"mariposa-alpina": argollas[1]["centro"], "margarita": Mm.tolist(), "puno-de-mono": puno.tolist()}
+    l.hierba = [(-250.0, -120.0), (200.0, 40.0), (-520.0, -200.0), (380.0, 120.0), (-120.0, 180.0)]
+    l.referencia = {"pos": (-330.0, -1000.0, 230.0), "mira": (-180.0, 60.0, 200.0)}
+    sol = U.sol_en_planta(l)
+    sol = np.array([sol[0], sol[1], 0.0]) / math.hypot(sol[0], sol[1])
+    M2, M3 = (np.asarray(argollas[k]["centro"]) for k in (1, 2))
+    lado_a = math.copysign(1.0, sol @ h)
+    lado_l = math.copysign(1.0, sol @ np.cross(Z, wl))
+    camisa = np.asarray(l.objeto("camisa-2").datos["medio"])
+    l.tomas = [
+        Toma("lugares-arboles", "Los árboles, de lejos",
+             "Los tres eucaliptos con sus dos tendederos: el de argollas, con la bolsa, la taza y el farol colgados de "
+             "sus mariposas, y el largo, con la ropa; en el árbol A, la rama alta con la cuerda del puño de mono.",
+             camara=dict(l.referencia), fov=40.0),
+        Toma("lugares-arboles-argollas", "El tendedero de argollas",
+             "El tendedero de A a B con tres copias de la mariposa alpina: de la gaza de cada una cuelga un gancho en S "
+             "con la bolsa de tela, la taza de peltre y el farol.",
+             camara={"pos": tuple(M2 + 260.0 * lado_a * h - 120.0 * w + [0.0, 0.0, -30.0]),
+                     "mira": tuple(M2 + [0.0, 0.0, -22.0])}, fov=40.0),
+        Toma("lugares-arboles-mariposa", "La mariposa alpina, de cerca",
+             "La copia de la mariposa alpina apretada de la ficha en el tendedero; su gaza, abajo, con el gancho de la "
+             "taza.",
+             camara={"pos": tuple(M2 + 46.0 * lado_a * h - 14.0 * w + [0.0, 0.0, -6.0]),
+                     "mira": tuple(M2 + [0.0, 0.0, -9.0])}, fov=34.0),
+        Toma("lugares-arboles-farol", "El farol en su gancho",
+             "La tercera mariposa, con el gancho en S en su gaza y el farol colgado de su asa.",
+             camara={"pos": tuple(M3 + 80.0 * lado_a * h + 20.0 * w + [0.0, 0.0, -18.0]),
+                     "mira": tuple(M3 + [0.0, 0.0, -30.0])}, fov=34.0),
+        Toma("lugares-arboles-margarita", "La margarita en el tendedero largo",
+             "La copia de la margarita apretada de la ficha, en medio del tendedero largo: le quita lo que sobraba y lo "
+             "deja tenso.",
+             camara={"pos": tuple(Mm + 44.0 * lado_l * np.cross(Z, wl) + [0.0, 0.0, -4.0]),
+                     "mira": tuple(Mm + [0.0, 0.0, -1.0])}, fov=34.0),
+        Toma("lugares-arboles-ropa", "La ropa en el tendedero largo",
+             "La toalla, la camisa, la pañoleta y las medias, colgadas con sus prensas del tendedero de B a C.",
+             camara={"pos": tuple(Mm + 330.0 * lado_l * np.cross(Z, wl) + [0.0, 0.0, -50.0]),
+                     "mira": tuple(Mm + [0.0, 0.0, -35.0])}, fov=44.0),
+        Toma("lugares-arboles-prensas", "La camisa y sus prensas",
+             "La camisa colgada de los hombros, con dos prensas de madera que la aprietan contra la cuerda.",
+             camara={"pos": tuple(camisa + 95.0 * lado_l * np.cross(Z, wl) + [0.0, 0.0, -25.0]),
+                     "mira": tuple(camisa + [0.0, 0.0, -30.0])}, fov=36.0),
+        Toma("lugares-arboles-rama", "La cuerda sobre la rama alta",
+             "La rama de 10 cm del árbol A, a 3,5 m, con la copa encima: por encima pasa la cuerda, con el puño de mono "
+             "colgado del otro lado.",
+             camara={"pos": tuple(C_ + [80.0, -440.0, -200.0]), "mira": tuple(C_ + [0.0, -10.0, -145.0])}, fov=44.0),
+        Toma("lugares-arboles-puno", "El puño de mono, de cerca",
+             "La copia del puño de mono en la punta de la cuerda, que cuelga de la rama.",
+             camara={"pos": tuple(puno + [-22.0, -42.0, 6.0]), "mira": tuple(puno + [0.0, 0.0, 2.0])}, fov=34.0),
+    ]
+    return l
+
+
+def _poner_argollas(nombre: str, slug: str, p: dict, l: Lugar, datos: dict, carpeta: Path, aviso) -> None:
+    """El tendedero de argollas: de una vuelta en el árbol A a otra en el B, con las tres copias de la mariposa alpina.
+    Cada copia, con un tramo hacia cada árbol y la gaza abajo, va donde su gaza cae en su gancho; entre ellas, la cuerda
+    con su comba."""
+    X, h = U.apretado(slug, aviso=aviso)
+    c = nucleo(X)
+    dentro = np.flatnonzero(np.linalg.norm(X - c, axis=1) < MARIPOSA_ENTRA)
+    i0, i1 = int(dentro[0]), int(dentro[-1])
+    tramo = X[i0:i1 + 1]
+    g = tramo[int(np.argmax(np.linalg.norm(tramo - c, axis=1)))]
+    a, b = (l.objeto(n).datos for n in p["arboles"])
+    A0, B0 = ancla_en(a, p["alto"], b["en"]), ancla_en(b, p["alto"], a["en"])
+    puntos = [A0] + [np.asarray(q["centro"], float) for q in p["argollas"]] + [B0]
+    partes = [U.vuelta(a["en"], a["r"], p["alto"], tuple(b["en"]), tronco=U.Tronco(a))[::-1]]
+    sale, t_sale = A0, U._unitario(puntos[1] - A0)
+    for k, q in enumerate(p["argollas"], 1):
+        M = puntos[k]
+        R = giro_que_lleva([U._unitario(X[i0] - c), U._unitario(X[i1] - c), U._unitario(g - c)],
+                           [U._unitario(puntos[k - 1] - M), U._unitario(puntos[k + 1] - M), -Z])
+        Y = (tramo - c) @ R.T
+        # Donde la gaza cae en el gancho: lo más bajo de la gaza, en su punto.
+        Y += np.asarray(q["gaza"], float) - Y[int(np.argmin(Y[:, 2]))]
+        partes.append(_tramo(sale, t_sale, Y[0], _hacia(Y, 0, 3), ARGOLLAS_COMBA, 80, mano=6.0))
+        partes.append(Y)
+        sale, t_sale = Y[-1], _hacia(Y, -4, -1)
+    partes.append(_tramo(sale, t_sale, B0, U._unitario(B0 - sale), ARGOLLAS_COMBA, 80, mano=6.0))
+    partes.append(U.vuelta(b["en"], b["r"], p["alto"], tuple(a["en"]), tronco=U.Tronco(b)))
+    datos["cuerdas"].append(_malla(nombre, _unir(*partes), carpeta, 1.0, TENDEDERO_ESTILO, h))
+
+
+def _poner_largo(nombre: str, slug: str, p: dict, l: Lugar, datos: dict, carpeta: Path, aviso) -> None:
+    """El tendedero largo, de una vuelta en el árbol B a otra en el C: la recta con su comba, y en medio la copia de la
+    margarita, que le quitó lo que sobraba: sus dos tramos van hacia cada árbol, y sus senos, de lado (su cara, de
+    frente a quien mira el tendedero)."""
+    X, h = U.apretado(slug, aviso=aviso)
+    c, R_ = margarita_en(X)
+    b, c_ = (l.objeto(n).datos for n in p["arboles"])
+    B1, C1 = ancla_en(b, p["alto"], c_["en"]), ancla_en(c_, p["alto"], b["en"])
+    linea = U.recta(B1, C1, LARGO_COMBA, 400)
+    M = linea[len(linea) // 2]
+    dentro = np.flatnonzero(np.linalg.norm(X - c, axis=1) < R_)
+    i0, i1 = int(dentro[0]), int(dentro[-1])
+    wl = U._unitario(C1 - B1)
+    Rm = giro_que_lleva([U._unitario(X[i0] - c), U._unitario(X[i1] - c), Z],
+                        [-wl, wl, U._unitario(np.cross(Z, wl))])
+    Y = (X[i0:i1 + 1] - c) @ Rm.T + M
+    cerca = np.linalg.norm(linea - M, axis=1) < R_ + 8.0
+    j0, j1 = int(np.flatnonzero(cerca)[0]), int(np.flatnonzero(cerca)[-1])
+    antes = _tramo(linea[j0], _hacia(linea, j0 - 3, j0), Y[0], _hacia(Y, 0, 3), 0.0, 30, mano=3.0)
+    despues = _tramo(Y[-1], _hacia(Y, -4, -1), linea[j1], _hacia(linea, j1, j1 + 3), 0.0, 30, mano=3.0)
+    P = _unir(U.vuelta(b["en"], b["r"], p["alto"], tuple(c_["en"]), tronco=U.Tronco(b))[::-1], linea[:j0 + 1], antes, Y,
+              despues, linea[j1:], U.vuelta(c_["en"], c_["r"], p["alto"], tuple(b["en"]), tronco=U.Tronco(c_)))
+    datos["cuerdas"].append(_malla(nombre, P, carpeta, 1.0, TENDEDERO_ESTILO, h))
+
+
+def _poner_puno(nombre: str, slug: str, p: dict, l: Lugar, datos: dict, carpeta: Path, aviso) -> None:
+    """La cuerda del puño de mono: la copia del puño cuelga en `puno`, con su firme hacia arriba; la cuerda sube, pasa
+    por encima de la rama y baja del otro lado hasta la tierra, donde sigue un poco."""
+    X, h = U.apretado(slug, aviso=aviso)
+    c = (X[len(X) // 10:].min(0) + X[len(X) // 10:].max(0)) / 2
+    i0 = entra(X, c, PUNO_ENTRA)
+    R = giro_que_lleva([U._unitario(X[i0] - c), [0.0, 0.0, 1.0]],
+                       [Z, U._unitario(np.cross(Z, en_la_rama(l.objeto(p["rama"]).datos, p["en"])[2]))])
+    Y = (X[i0:] - c) @ R.T + np.asarray(p["puno"], float)
+    sube = sobre_la_rama(l.objeto(p["rama"]).datos, p["en"], Y[0], Z, cola=80.0, lejos=140.0)
+    datos["cuerdas"].append(_malla(nombre, _unir(sube[::-1], Y), carpeta, 1.0, PUNO_ESTILO, h))
+
+
+def _guardar_arboles(o: dict, carpeta: Path) -> None:
+    """La malla de una prenda, en `carpeta`, para render/blender/lugares.py."""
+    carpeta.mkdir(parents=True, exist_ok=True)
+    m = malla_ropa(o)
+    ruta = carpeta / f"{o['nombre']}.npz"
+    np.savez(ruta, vertices=m["V"].astype(np.float32), caras=m["F"].astype(np.int32), uv=m["uv"].astype(np.float32))
+    o["malla"] = str(ruta)
+
+
 def miran(l: Lugar) -> list:
     """Desde dónde miran las tomas de un lugar, como `escenas.MIRAN`: x, y, z, hacia dónde (grados) y la mitad del ancho
     (grados; la imagen es de 16:9)."""
@@ -2350,6 +2803,8 @@ def escenas_de(l: Lugar) -> dict:
                  for o in l.objetos if o.tipo in ("tronco", "atado")]
     elif l.clave == "asta":
         finos, tapado, palos = FINOS_ASTA, [], None
+    elif l.clave == "arboles":
+        finos, tapado, palos = FINOS_ARBOLES, [], None
     else:
         return {}
     e = {"formas": {"MIRAN": miran(l), "FINOS": [list(finos[0]), list(finos[1]), finos[2]], "ARBUSTOS": []},
@@ -2359,13 +2814,14 @@ def escenas_de(l: Lugar) -> dict:
     return e
 
 
-LUGARES = {"comedor": comedor, "cocina": cocina, "tienda": tienda, "lena": lena, "asta": asta}
+LUGARES = {"comedor": comedor, "cocina": cocina, "tienda": tienda, "lena": lena, "asta": asta, "arboles": arboles}
 
 PONER.update({"tensor-ajustable": _poner_vientos, "ballestrinque": _poner_perimetro,
               "presilla-de-alondra": _poner_presilla, "as-de-guia-espanol": _poner_espanol,
               "silla-de-bombero": _poner_silla, "vuelta-de-braza": _poner_braza, "fugitivo": _poner_fugitivo,
               "arnes-de-hombre": _poner_arnes, "amarre-redondo": _poner_copia, "driza": _poner_driza,
-              "vientos-del-asta": _poner_vientos_asta})
+              "vientos-del-asta": _poner_vientos_asta, "argollas": _poner_argollas,
+              "tendedero-largo": _poner_largo, "puno": _poner_puno})
 
 
 def lugar(clave: str) -> Lugar:
@@ -2385,6 +2841,8 @@ def preparar(l: Lugar, carpeta: Path, aviso=print) -> dict:
             _guardar_lena(o, carpeta)
         elif o["tipo"] == "bandera":
             _guardar_asta(o, carpeta)
+        elif o["tipo"] == "ropa":
+            _guardar_arboles(o, carpeta)
     for nombre, slug, p in l.nudos:
         PONER[p.get("como", slug)](nombre, slug, p, l, datos, carpeta, aviso)
     if escenas_de(l):
