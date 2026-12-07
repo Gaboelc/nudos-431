@@ -762,7 +762,7 @@ Gabriel aprobó el asta («Sí, apruebo»). Siguen los árboles, en el orden del
 
 ### Los arreglos de los árboles (7 dic)
 
-Gabriel revisó los árboles: «Tienes razon con el margarita y el puño de mono, adicionalmente, por lo general en puño de mono lleva un nucleo, como una piedra dentro. Tambien el mariposa lo vi flojo. La ropa tienes razon, se ve muy plana y de juguete Y tienes razon la rama Cambiemos todo eso». La margarita, el puño de mono (con su núcleo) y la mariposa los arregla la sesión «El atado de los 33»; aquí se rehacen sus copias cuando se integre. Lo de aquí es la ropa y la rama alta.
+Gabriel revisó los árboles: «Tienes razon con el margarita y el puño de mono, adicionalmente, por lo general en puño de mono lleva un nucleo, como una piedra dentro. Tambien el mariposa lo vi flojo. La ropa tienes razon, se ve muy plana y de juguete Y tienes razon la rama Cambiemos todo eso». La margarita, el puño de mono y la mariposa los arregla la sesión «El atado de los 33»; aquí se rehacen sus copias cuando se integre. **El núcleo del puño es de cuerda, no una piedra** (Gabriel, 7 dic: «Núcleo de cuerda»); también lo resuelve el atado. Lo de aquí es la ropa y la rama alta.
 
 **La rama alta** (`rama_alta`, solo en los árboles; la rama de la leña, ya aprobada, queda igual):
 - **Gruesa en la base** (13,6 cm en la corteza, con el cuello que se abre en el tronco) **y cada vez más delgada**: 7,6 cm donde pasa la cuerda y 1,6 cm en la punta (`RAMA_ALTA`).
@@ -792,4 +792,4 @@ Gabriel revisó los árboles: «Tienes razon con el margarita y el puño de mono
 
 **Lo que falta.**
 - **Que Gabriel vea la página** otra vez.
-- **Rehacer la margarita, el puño de mono y la mariposa** cuando se integre «El atado de los 33».
+- **Rehacer la margarita, el puño de mono (con su núcleo de cuerda) y la mariposa** cuando se integre «El atado de los 33».
