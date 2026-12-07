@@ -41,7 +41,9 @@ CORTEZA_LENA = "texturas/bark_brown_02/bark_brown_02_{}_4k.jpg"
 CORTEZA_LENA_LADO = 125.0     # d: lo que mide un cuadro de la foto de la corteza de la leña (1 m)
 SUBE_LENA = (0.0, 0.53)       # qué parte de la foto va en cada uno de sus dos lugares
 PALITO_FINO = 4.0             # la corteza de los palitos del atado, cuatro veces más fina que la de los troncos
-TESTA = ((214, 186, 146), (168, 132, 92), (150, 114, 78))   # la madera recién cortada: clara, sus anillos y lo viejo
+# La madera recién cortada de las testas: la tardía (los anillos), el duramen del medio, la albura, el cámbium junto a
+# la corteza y las manchas de lo que se oxidó o se ensució.
+TESTA = ((82, 54, 32), (104, 70, 42), (132, 96, 60), (70, 48, 30), (98, 80, 60))
 PIEDRAS = "modelos/rock_moss_set_01/rock_moss_set_01_2k.gltf"
 HUNDE = 0.6                   # d: lo que cada piedra hunde la lona
 RAMA_RECTA = 230.0            # d: de la corteza del árbol hasta aquí la rama va recta (por ahí pasan las cuerdas)
@@ -173,31 +175,72 @@ def material_corteza_pila(nombre):
 
 
 def material_testa(nombre):
-    """Las testas de la leña: los anillos y las marcas de la sierra de las puntas de los palos
-    (render/blender/utileria.py, `material_punta`), en la madera clara de un tronco recién cortado. La uv va centrada en
-    la médula, en diámetros."""
-    claro, anillo, viejo = (U.lin(c) for c in TESTA)
+    """Las testas de la leña: la madera recién cortada, en su tono (Gabriel, 6 dic: «Arreglar las testas»; salían casi
+    blancas y lisas, como discos de plástico). El duramen más oscuro en el medio, de borde desparejo, y la albura
+    alrededor; los anillos, cada uno de la madera temprana clara que se oscurece hasta la tardía y corta de golpe; las
+    fibras y las manchas de lo que se oxidó, las grietas que salen de la médula al secarse, lo más oscuro junto a la
+    corteza y las marcas de la sierra, en relieve; mate, sin brillo. Lo que se ve tiene que medir al menos un par de
+    pixeles en las tomas: un diámetro, unos 200. La uv va centrada en la médula, en diámetros (la corteza, a 0,5)."""
+    tardia, duramen, albura, cambium, sucio = (U.lin(c) for c in TESTA)
     m, nn, bsdf = U.principled(nombre)
     _, sep = U.coords(nn, "UV")
     azar = nn.nuevo("ShaderNodeObjectInfo").outputs["Random"]
     px, py = sep.outputs["X"], sep.outputs["Y"]
-    tuerce = U.ruido_n(nn, U.vector(nn, px, py, nn.math("MULTIPLY", azar, 30.0)), 5.0, 2.0, 0.5)
-    ro = nn.math("SQRT", nn.math("ADD", nn.math("MULTIPLY", px, px), nn.math("MULTIPLY", py, py)))
+    tuerce = U.ruido_n(nn, U.vector(nn, px, py, nn.math("MULTIPLY", azar, 30.0)), 3.0, 2.0, 0.5)
+    ro_borde = nn.math("SQRT", nn.math("ADD", nn.math("MULTIPLY", px, px), nn.math("MULTIPLY", py, py)))
+    # La médula, un poco corrida del centro: los anillos no son un blanco de tiro.
+    qx = nn.math("ADD", px, nn.math("MULTIPLY", nn.math("SUBTRACT", azar, 0.5), 0.12))
+    qy = nn.math("ADD", py, nn.math("MULTIPLY", nn.math("SUBTRACT", tuerce, 0.5), 0.08))
+    ro = nn.math("SQRT", nn.math("ADD", nn.math("MULTIPLY", qx, qx), nn.math("MULTIPLY", qy, qy)))
     ro = nn.math("ADD", ro, nn.math("MULTIPLY", nn.math("SUBTRACT", tuerce, 0.5), 0.09))
-    onda = nn.math("SINE", nn.math("MULTIPLY", nn.math("POWER", ro, 0.85), 88.0))
-    anillos = nn.math("POWER", nn.math("ADD", 0.5, nn.math("MULTIPLY", onda, 0.5)), 2.5)
-    sierra = U.ruido_n(nn, U.vector(nn, nn.math("MULTIPLY", px, 46.0), nn.math("MULTIPLY", py, 2.5),
-                                    nn.math("MULTIPLY", azar, 9.0)), 1.0, 3.0, 0.6)
-    col = U.mezclar(nn, nn.math("MULTIPLY", anillos, 0.45), claro, anillo)
-    col = U.brillo(nn, col, nn.math("ADD", 0.72, nn.math("MULTIPLY", sierra, 0.4)))
-    # Lo de afuera, junto a la corteza, más oscuro, y unas manchas de lo que ya se secó.
-    borde = U.suave(nn, ro, 0.38, 0.5)
-    seco = nn.math("ADD", nn.math("MULTIPLY", borde, 0.6), nn.math("MULTIPLY", U.suave(nn, tuerce, 0.5, 0.75), 0.3))
-    col = U.mezclar(nn, seco, col, viejo)
+    vp = U.vector(nn, px, py, nn.math("MULTIPLY", azar, 13.0))
+    manchas = U.ruido_n(nn, vp, 5.0, 3.0, 0.55)
+    # Los anillos, más juntos hacia afuera y de ancho desparejo, como los años: en cada uno la madera se oscurece de a
+    # poco hasta la tardía y vuelve de golpe a la temprana del año siguiente.
+    anos = U.ruido_n(nn, U.vector(nn, nn.math("MULTIPLY", ro, 7.0), nn.math("MULTIPLY", azar, 11.0), 0.0), 1.0, 2.0, 0.5)
+    vuelta = nn.math("ADD", nn.math("MULTIPLY", nn.math("POWER", nn.math("MAXIMUM", ro, 0.0), 0.8),
+                                    nn.math("ADD", 15.0, nn.math("MULTIPLY", azar, 7.0))), nn.math("MULTIPLY", anos, 1.2))
+    tardia_f = U.suave(nn, nn.math("FRACT", vuelta), 0.6, 0.93)
+    medio = nn.math("ADD", ro, nn.math("MULTIPLY", nn.math("SUBTRACT", manchas, 0.5), 0.12))
+    col = U.mezclar(nn, U.suave(nn, medio, 0.2, 0.32), duramen, albura)
+    col = U.mezclar(nn, nn.math("MULTIPLY", tardia_f, 0.6), col, tardia)
+    # Las fibras: un grano que cambia el tono, de unos pixeles y con todo su contraste (el filtro del ruido se come lo
+    # que es fino y suave).
+    fibra = U.suave(nn, U.ruido_n(nn, vp, 30.0, 4.0, 0.7), 0.3, 0.7)
+    col = U.brillo(nn, col, nn.math("ADD", 0.84, nn.math("MULTIPLY", fibra, 0.3)))
+    # Las manchas de lo que se oxidó o se ensució, grises.
+    oxido = U.suave(nn, U.ruido_n(nn, U.vector(nn, px, py, nn.math("MULTIPLY", azar, 5.0)), 3.5, 3.0, 0.6), 0.48, 0.68)
+    col = U.mezclar(nn, nn.math("MULTIPLY", oxido, 0.55), col, sucio)
+    # Las grietas de secado: una a tres rayas finas que salen de la médula, cada una de su largo, y nunca hasta la
+    # corteza. Cuáles hay lo dice un ruido que sigue el ángulo (sin costura), y hasta dónde llegan, otro.
+    ang = nn.math("ARCTAN2", qy, qx)
+    va = U.vector(nn, nn.math("COSINE", ang), nn.math("SINE", ang), nn.math("MULTIPLY", azar, 17.0))
+    torcida = nn.math("ADD", ang, nn.math("MULTIPLY", nn.math("SUBTRACT", U.ruido_n(nn, vp, 6.0, 2.0, 0.5), 0.5), 0.35))
+    raya = nn.math("ABSOLUTE", nn.math("SINE", nn.math("MULTIPLY", torcida, 3.0)))
+    cuales = U.suave(nn, U.ruido_n(nn, va, 1.6, 1.0, 0.5), 0.56, 0.62)
+    largo = nn.math("ADD", 0.12, nn.math("MULTIPLY", U.ruido_n(nn, va, 2.3, 1.0, 0.5), 0.3))
+    hasta = nn.math("MULTIPLY_ADD", nn.math("SUBTRACT", largo, ro), 25.0, 0.0, clamp=True)
+    grieta = nn.math("MULTIPLY", nn.math("MULTIPLY", U.suave(nn, raya, 0.975, 0.995), cuales),
+                     nn.math("MULTIPLY", U.suave(nn, ro, 0.02, 0.06), hasta))
+    col = U.mezclar(nn, nn.math("MULTIPLY", grieta, 0.8), col, tardia)
+    # La sierra: los arcos de la cadena a través de la cara, unos quince en el diámetro, más marcados en unas partes
+    # que en otras.
+    arco = nn.math("ADD", nn.math("ADD", px, nn.math("MULTIPLY", nn.math("MULTIPLY", py, py), 0.8)),
+                   nn.math("MULTIPLY", nn.math("SUBTRACT", U.ruido_n(nn, vp, 4.0, 2.0, 0.5), 0.5), 0.04))
+    fuerte = U.suave(nn, U.ruido_n(nn, U.vector(nn, px, py, nn.math("MULTIPLY", azar, 21.0)), 2.5, 2.0, 0.5), 0.35, 0.65)
+    sierra = nn.math("MULTIPLY", nn.math("ADD", 0.5, nn.math("MULTIPLY", nn.math("SINE", nn.math("MULTIPLY", arco, 90.0)), 0.5)),
+                     fuerte)
+    col = U.brillo(nn, col, nn.math("SUBTRACT", 1.03, nn.math("MULTIPLY", sierra, 0.07)))
+    # Lo de afuera, junto a la corteza: el cámbium, oscuro, y unas manchas de lo que ya se secó.
+    borde = U.suave(nn, ro_borde, 0.44, 0.5)
+    seco = nn.math("ADD", nn.math("MULTIPLY", borde, 0.8), nn.math("MULTIPLY", U.suave(nn, tuerce, 0.62, 0.8), 0.2))
+    col = U.mezclar(nn, seco, col, cambium)
     nn.l.new(col, bsdf.inputs["Base Color"])
-    bsdf.inputs["Roughness"].default_value = 0.85
-    bsdf.inputs["Specular IOR Level"].default_value = 0.3
-    U.relieve(nn, bsdf, sierra, 0.5, 0.05)
+    nn.l.new(nn.math("ADD", 0.86, nn.math("MULTIPLY", fibra, 0.12)), bsdf.inputs["Roughness"])
+    bsdf.inputs["Specular IOR Level"].default_value = 0.12
+    alto = nn.math("ADD", nn.math("MULTIPLY", sierra, 0.35), nn.math("MULTIPLY", fibra, 0.35))
+    alto = nn.math("SUBTRACT", alto, nn.math("ADD", nn.math("MULTIPLY", grieta, 0.9), nn.math("MULTIPLY", tardia_f, 0.1)))
+    U.relieve(nn, bsdf, alto, 1.0, 0.25)
     return m
 
 
