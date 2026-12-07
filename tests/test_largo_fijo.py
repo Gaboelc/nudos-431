@@ -12,8 +12,9 @@ import types
 import numpy as np
 import pytest
 
-from nudos.animar import (ALTO_MANO, BOLSA_RAMPA, GAZA_ARRIBA, RADIO_GUIA, TOL_FICHA, _cola, _inflar,
-                          _mapa_pose, _por_largo, _recorrido_largo, _solido_libre,
+from nudos.animar import (ALCANCE, ALCANCE_FRENO, ALTO_MANO, BOLSA_RAMPA, GAZA_ARRIBA, RADIO_GUIA,
+                          TOL_FICHA, _al_alcance, _bajo_solido, _cola, _entrada, _inflar, _mapa_pose,
+                          _par_imposible, _por_largo, _recorrido_largo, _solido_libre,
                           _tramo_largo_enhebrar, _tramo_largo_firme, _tramo_largo_gaza,
                           _tramo_largo_punta, animar_largo, comprobar_poses, poses_video,
                           radio_minimo)
@@ -86,6 +87,29 @@ def test_la_cola_va_acostada_si_cabe():
     assert _cola(X, 0.2, 6.0, [anillo]) is None
 
 
+def test_la_cola_no_pasa_bajo_el_poste():
+    # El paso 1 del ballestrinque (el atado de los 33): la cuerda frente al poste, con la punta
+    # mirándolo a 0,9 d. Derecho, la cola pasaba bajo el poste y la primera vuelta quedaba enredada
+    # en él; ahora vuelve hacia quien ata, y bajo el poste solo entra la vuelta del comienzo.
+    from nudos.anfitrion import Poste
+    poste = Poste(types.SimpleNamespace(radio=1.5, desde=-14.0, hasta=14.0))
+    X = np.column_stack([np.zeros(51), np.linspace(-12.9, -2.9, 51), np.full(51, 0.5)])
+    C, l = _cola(X, 0.2, 30.0, [])
+    assert _bajo_solido(poste, C) > 1.0                      # sin el poste, sigue derecho por debajo
+    C, l = _cola(X, 0.2, 30.0, [], poste)
+    assert l[-1] == pytest.approx(30.0, abs=1e-3)
+    assert C[-1, 1] < -2.9                                   # termina frente al poste
+    assert _bajo_solido(poste, C[l > 2.0 * np.pi]) == 0.0    # después de la vuelta, fuera
+
+
+def test_la_punta_entra_antes_de_un_cruce_cercano():
+    # El paso 3 del simple: el cruce nuevo está 1,8 d después de donde el paso se separa del
+    # anterior; la punta entraba 0,26 d antes de él. Ahora entra 0,5 d después de separarse.
+    assert _entrada([(21.7, 40.5, True)], 38.74, 47.9, 47.9, 0.2) == pytest.approx(39.24)
+    assert _entrada([(21.7, 50.0, True)], 38.74, 60.0, 60.0, 0.2) == pytest.approx(47.5)   # lejos: 2,5 antes
+    assert _entrada([], 38.74, 47.9, 47.9, 0.2) == pytest.approx(40.24)                    # sin cruces
+
+
 def test_la_bolsa_se_estira_sin_doblar_mas():
     # Una vuelta de 180° de radio 2 entre dos tramos rectos: inflada 6 d, sale como una lengua más
     # larga con las mismas puntas y la misma dirección en ellas, y no dobla más cerrado.
@@ -107,6 +131,36 @@ def test_la_bolsa_se_estira_sin_doblar_mas():
         assert abs(angulo(Y[j] - Y[i]) - angulo(P[j] - P[i])) < 2.0
     assert radio_minimo(_por_largo(Y, 0.2)[0]) >= min(RADIO_GUIA, radio_minimo(_por_largo(P, 0.2)[0]))
     assert np.max(Y[:, 0]) > np.max(P[:, 0]) + 2.0         # se alarga hacia afuera de la vuelta
+
+
+def test_por_el_aire_la_mano_no_pide_mas_cuerda_de_la_que_hay():
+    # El atado de los 33 (6 dic): con la cola recta, la mano la llevaba hacia fuera y la estiraba.
+    largo = 50.0
+    w = ALCANCE_FRENO * largo
+    rodilla = ALCANCE * largo - w
+    assert _al_alcance(30.0, 10.0, largo) == 30.0            # lejos del límite, igual
+    assert _al_alcance(rodilla, 10.0, largo) == rodilla
+    r = np.linspace(0.0, 2 * largo, 2001)
+    r2 = np.array([_al_alcance(x, 10.0, largo) for x in r])
+    assert r2.max() <= ALCANCE * largo + 1e-9
+    assert np.all(np.diff(r2) >= -1e-12)                      # no vuelve atrás
+    e = 1e-5                                                  # frena sin cambios en seco:
+    for x in (rodilla - e, rodilla + e):                      # al llegar, la velocidad es la misma
+        assert (_al_alcance(x + e, 10.0, largo) - _al_alcance(x - e, 10.0, largo)) / (2 * e) == pytest.approx(1.0, abs=1e-3)
+    # Con la cola tirante al salir, el límite es lo que mide al salir más el freno: no salta.
+    r0 = 0.9995 * largo
+    assert _al_alcance(r0, r0, largo) == r0
+    assert _al_alcance(2 * largo, r0, largo) <= r0 + w + 1e-9
+
+
+def test_un_barrido_no_hace_nacer_dos_cruces_con_el_encima_distinto():
+    # El paso 3 del ocho: la cola giraba sobre la vuelta y nacían juntos un cruce encima y otro
+    # debajo. Dos que nacen juntos con el mismo encima sí pueden; uno que nace solo, también.
+    assert _par_imposible([(73, 26.3, 50.9, True), (73, 27.3, 50.0, False)])
+    assert not _par_imposible([(73, 26.3, 50.9, True), (73, 27.3, 50.0, True)])
+    assert not _par_imposible([(59, 2.3, 108.2, True)])
+    assert not _par_imposible([(40, 26.3, 50.9, True), (73, 27.3, 50.0, False)])   # en otro momento
+    assert not _par_imposible([(73, 10.0, 50.9, True), (73, 27.3, 50.0, False)])   # en otro lugar
 
 
 def test_las_poses_del_gancho_miden_lo_mismo(gancho):
