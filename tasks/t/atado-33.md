@@ -18,25 +18,34 @@ Las causas que se encontraron, en `nudos/animar.py`, todas en caminos que los pi
 - **La cola de más pasaba bajo el poste** (`_cola` con el anfitrión): en el paso 1 del ballestrinque, el constrictor, la presilla de alondra, la media llave y la liberación rápida, la cola iba derecho bajo el poste y la primera vuelta quedaba enredada en él. Ahora vuelve hacia quien ata. Arregla el ballestrinque.
 - Las fallas de dmin y de «dos tramos pasan» eran todas del acercamiento final (`acercar`): la consecuencia de terminar lejos de la pose, no otra causa.
 
-Atan sin fallas con la rama: tensor ajustable, ocho, simple y ballestrinque (más el amarre redondo y el trípode, que ya ataban). Los registros, en `D:/nudos/atar-33/sesion/` (`r1` a `r3`, con `resumen.txt`).
+Atan sin fallas con la rama (corrida `r6`, 7 dic, con d669d74): tensor ajustable, ocho, simple, ballestrinque y media llave y dos cotes (más el amarre redondo y el trípode, que ya ataban). Ningún paso que ataba en `main` falla con la rama: `D:/nudos/atar-33/sesion/comparar_pasos.py` lo compara con el diagnóstico (los registros, en `D:/nudos/atar-33/sesion/r1` a `r6`).
 
-Con la rama (corrida `r3`, 6 dic), paso por paso:
+Dos ajustes más, después de la primera tanda:
 
-| Nudo | Pasos que fallan | Qué pasa |
-|---|---|---|
-| constrictor | 5 | el 2 ya ata; el 5 deja un cruce al revés |
-| presilla de alondra | 2, 4, 5 | el 2 empeoró con la cola nueva (ver abajo) |
-| media llave y dos cotes | 2 | el 3 y el 5 ya atan |
-| liberación rápida | 2 (y el 4 a 0,35 d) | como la presilla |
-| vuelta de cornamusa | 3, 6 | el 2 y el 4 ya atan; el 3 se estira un 3 % al tirar, alrededor del cuerno |
-| fugitivo | 2, 3, 4 | el 3 («firme») tiene el mismo par imposible que la margarita |
-| tensor | varios | sin mirar todavía |
+- **La cola va bajo el poste si el paso siguiente empieza por debajo** (`_primero_debajo`): la presilla, la media llave y la liberación rápida pasan el chicote primero por debajo del poste, y la cola del paso anterior va por debajo, como en `main`. El ballestrinque y el constrictor empiezan por encima, y la cola vuelve hacia quien ata. No hizo falta una bolsa nueva para el lazo.
+- **El aire solo frena con la cola tirante**: con holgura, la cuerda guiada la da (el ballestrinque pide hasta un 20 % de más y ata). Frenando siempre, el paso 3 del tensor, que ataba en `main`, se enredaba; con un límite más ancho para todos (1,02), los pasos con la cola tirante volvían a estirarse.
 
-**Lo que sigue sin resolver en los pasos con poste:** en el paso 2, la mano trae de vuelta una cola de 40 d sin guía (con un anfitrión no se usa el lazo, que la guarda en una bolsa). La cuerda suelta se abre en un arco y barre sobre el firme, sobre la mesa, y termina en una coca que se estira al tirar. Con la cola bajo el poste (antes) la presilla ataba el paso 2; con la cola que vuelve hacia quien ata, no. Cambiar cómo sale o cómo llega el aire no lo arregla (probado). Lo que haría falta: que el lazo sepa del anfitrión, o guiar la cuerda suelta mientras vuelve.
+| Nudo | En `main` fallan | Con la rama fallan | Qué pasa |
+|---|---|---|---|
+| constrictor | 2, 5 | 5 | el 5 deja un cruce al revés |
+| presilla de alondra | 2, 4, 5 | 4, 5 | el 4 termina a 0,43 d |
+| liberación rápida | 2, 4 | 4 | el 4 termina a 0,35 d (el máximo es 0,3) |
+| vuelta de cornamusa | 2, 3, 4, 6 | 3, 6 | el 3 se estira un 3 % al tirar, alrededor del cuerno |
+| fugitivo | 2, 3, 4 | 2, 3, 4 | el 3 («firme») tiene el par imposible de la margarita |
+| tensor | 2, 4, 5, 6 | 2, 4, 5, 6 | sin mirar todavía |
+| margarita | 4, 6 | 4, 6 | enhebrar un seno |
+| ocho doble | 2, 3, 4 | 2, 3, 4 | enhebrar un seno |
 
-- **El lazo no sirve tal cual con el poste** (probado): en el paso 2 de la presilla, la entrada queda a 1,3 d de donde se separa el paso, y `_inflar` tendría que estirar ese 1,3 d hasta 45 d. Sale con un radio de 0,32 d, pegada al nudo y bajo el poste. Haría falta otra bolsa para A': la cola doblada en horquilla sobre la mesa, frente al poste, con la punta en la entrada, y después la cinta de A' a B, como en el lazo.
+**Los pasos con poste (resuelto, 7 dic):** el paso 2 de la presilla, la media llave y la liberación ataba mal porque la cola del paso 1 iba por el lado contrario al que empieza el paso 2 (ver arriba).
+
+- **El lazo con el poste** (probado, no hizo falta): en el paso 2 de la presilla, `_inflar` tendría que estirar 1,3 d hasta 45 d, y la bolsa sale pegada al nudo y bajo el poste.
 - **El paso 5 del constrictor:** el cruce nuevo queda 1,8 d después de la entrada y la punta tiene que pasar bajo dos tramos que van sobre el poste; al terminar se corre todo lo que ya estaba alrededor del poste (σ 25 a 59, 2,3 d). Sin mirar a fondo.
 - **El paso 3 de la cornamusa:** al final de «tirar», el tramo que acaba de pasar el cuerno (σ 39 a 49) se estira hasta un 9 % en unos 60 cuadros, y al asentar vuelve a su largo y a la pose (0,03 d). Parece el roce alrededor del cuerno contra los resortes que llevan la cuerda por el camino, o la pierna que vuelve a su lugar cuando faltan FLOJO d.
+
+**Enhebrar un seno (esbozo, sin código).** Son dos casos:
+- En el ocho doble se ata con la cuerda doble: lo que se mueve y se enhebra es el seno, no la punta. Hoy `alinear` lo ve como un paso «firme» y mueve cada nodo en línea recta; la cuerda doble se cruza consigo misma por todos lados (decenas de pistas de cruces que nacen y mueren). Haría falta un modo «seno»: la mano en la punta del seno, que hace lo que hoy hace la punta en `_tramo_largo_punta` (el aire, la entrada, el camino de B), y las dos patas siguiéndola juntas, como una cuerda doble.
+- En la margarita (pasos 4 y 6) y el fugitivo (paso 3), una vuelta pasa por encima de la punta de un seno: un lado de la vuelta va sobre las dos patas y el otro, debajo. Mezclando en línea recta, la vuelta cruza el seno de costado. Lo correcto: la vuelta se lleva primero más allá de la punta del seno y después se desliza sobre ella, para que los cruces nazcan en la punta del seno, primero de un lado y después del otro.
+Cómo se ve ese movimiento (la mano en el seno, la vuelta que se levanta y baja) es algo que decide Gabriel antes de escribirlo.
 
 Lo que se vio de los que faltan:
 
