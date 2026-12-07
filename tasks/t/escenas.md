@@ -1028,3 +1028,27 @@ Gabriel aprobó `stone_fire_pit` («Sí, bájalo»): bajé el glTF en 2K con sus
 - La copia del amarre se lee como un amarre trípode de cerca: las vueltas, el lazo y los chicotes. Sigue siendo provisional hasta T21e.
 
 **Las pruebas:** las 50 sin Blender y las 2 con Blender pasan.
+
+### El fogón, los cambios de Gabriel (7 dic)
+
+Gabriel vio la página (b63fe28 y d51be7c) y pidió cambios («Pedir cambios», docs/decisiones.md, 59d0fe4): el fuego, la olla, la pila de leña y el lazo de cadena. Se quedan la toma de lejos, el aro, el amarre (provisional hasta T21e) y la piedra de la pata. Sin descargas nuevas: todo es código y lo que ya estaba aprobado. Dibujé con la tarjeta (EEVEE, 32 muestras, como la página), unos 35 s por vuelta.
+
+**El fuego** (`render/blender/lugares.py`):
+- **Las llamas:** cinco tarjetas que miran a la cámara de cada toma (un `LOCKED_TRACK` a la cámara `camara`, girando solo alrededor de z; se hace en `_camara` si todavía no está). Cada una lleva un campo de ruido: abajo, una masa de fuego ancha; hacia arriba, lo del medio pesa menos y solo quedan las lenguas más fuertes, que se sueltan. El color, de rojo oscuro en la orilla y en las puntas a amarillo abajo en el medio (`LLAMA`, sin blanco), y la fuerza, de 0,8 a 2,8. La página es EEVEE: un volumen saldría borroso en su rejilla, y por eso van tarjetas.
+- **La leña carbonizada:** de un quinto a dos quintos del pedazo, la corteza se tuesta, café muy oscura. Desde ahí, es carbón negro en cuadros desparejos (piel de lagarto), con manchas de ceniza blanca hacia la punta y poco brillo. Sus grietas brillan rojas solo en la punta. Y la punta se adelgaza hasta 42 % y queda despareja, comida por el fuego. En la primera vuelta el carbón brillaba como piel de culebra, y las grietas, como una red dorada.
+- **Las brasas:** terrones abollados (`_terron`, la abolladura sigue la dirección de cada vértice), que brillan por manchas, de rojo apagado a naranja, sin red de grietas, con su costra y ceniza gris. En la primera vuelta salían rosadas: la ceniza gris debajo del naranja.
+- **La ceniza:** un montón de 28 d de radio y 4 cm de alto, con grumos, motas de carbón y 90 carboncitos apagados, unos alargados. Alrededor, la tierra quemada hasta 1,8 veces ese radio, de grano grueso y con piedritas. Su orilla se hunde en parches, para que no se vea un borde. En el medio brilla apenas por los huecos. Las brasas se apoyan en el montón. La de 46 d, clara y plana, se leía como un disco; con la tierra quemada pareja, como una lona.
+
+**La olla:** el mismo modelo (`pot_enamel_01`, solo aquí), con un material propio: aluminio gris mate y hollín negro, sin brillo, que sube desde el fondo en chorreones, con humo en manchas más arriba y un tono bronce entre el hollín y el metal. Por dentro va limpia. Lo de afuera lo da la normal: si mira lejos del eje o hacia abajo, es afuera. Con solo el eje, el fondo redondo salía mitad gris. La tapa lleva hollín solo en su orilla. El comedor no cambia.
+
+**La pila de leña** (`nudos/lugares.py`, `malla_lena_suelta`; la pila con `suelta=True`): mitades, tercios, cuartos y sextos de troncos de 12 a 24 cm. Cada sección tiene la corteza apenas despareja, lo partido en zigzag y combado y la punta de la cuña quebrada. A lo largo, cada pedazo se tuerce un poco y lo partido se ondula en fibras (0,6 d). Las testas van un poco sesgadas, y cada pedazo tiene su largo. Se acuestan de a uno, en hileras, sobre uno de los lados de su casco (los largos, más seguido), en lo más alto de lo que tienen debajo. Cada pedazo lleva su `azar`: el tono de la corteza, de las testas (unas grises de sol) y de lo partido, que ya está seco, más oscuro y fibroso (`material_partida_vieja`). La uv empieza en otro lugar en cada uno. La pila de la leña, bajo su lona, no cambia.
+
+**El lazo de cadena** (`eslabones`, con `curva`): en lo derecho, los eslabones van acostados y parados, como los que cuelgan. Solo en las vueltas cerradas alrededor de las patas se inclinan hasta 35°, según lo que dobla la cadena en cada junta (de 10 a 22°). Así se meten 1,3 mm, como mucho, en lo que no se ve. Antes iban todos a 45°, uno para cada lado, y de lado se veían en zigzag, como un resorte. Lo de la ficha que pidió Gabriel lo leí así: que se lea como una cadena de eslabones, como la que cuelga.
+
+**Lo que todavía se ve mal o no está probado.**
+- Las llamas son tarjetas: desde muy arriba se vería su orilla de abajo (la tapan la leña y las brasas en las siete tomas).
+- El lado del lazo que se va hacia atrás, visto de frente, todavía se amontona un poco.
+- La pila, en la toma de la olla, queda fuera de foco.
+- La tapa no sale en la toma de los troncos (ya estaba así).
+
+**Las pruebas:** dos nuevas: la pila suelta (en su caja, pedazos distintos y cerrados hacia afuera, sin meterse unos en otros, lo partido ondulado) y, en la de la cadena, los eslabones acostados y parados en lo derecho. Pasan las 51 sin Blender y las 2 con Blender.

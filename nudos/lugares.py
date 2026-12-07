@@ -65,8 +65,8 @@ TIPOS = {
     "tronco": "tronco con corteza acostado en la tierra, con las testas aserradas (o disparejo, más delgado en una "
               "punta): una revolución",
     "atado": "atado de leña menuda: palitos con corteza de 1,5 a 2,1 cm, juntos; un cilindro",
-    "pila": "pila de leña partida: mitades y cuartos de troncos en hileras, con corteza, caras partidas y testas; una "
-            "extrusión (su caja)",
+    "pila": "pila de leña partida: mitades y cuartos de troncos en hileras, con corteza, caras partidas y testas (la "
+            "suelta, de mitades, tercios, cuartos y sextos, disparejos y acostados como caen); una extrusión (su caja)",
     "lona-pila": "lona café de 2 × 1,5 m sobre la pila de leña, que cae con su peso, y las tres piedras que la "
                  "aprietan (el modelo rock_moss_set_01): una malla de numpy, sin choque",
     "cancamo": "cáncamo de acero atornillado en el palo, con su espiga y su ojo de 2,4 cm: un toro",
@@ -85,11 +85,13 @@ TIPOS = {
     "copa": "la copa de un eucalipto: ramitas con hojas en tarjetas, en las tres ramas de su árbol (desde 5 m); sin choque",
     "cadena": "cadena de acero de eslabones de 22 × 12 mm por dentro (alambre de 3,5 mm): un barrido a lo largo de lo que "
               "cuelga",
-    "olla-colgada": "la olla de peltre de la utilería (`pot_enamel_01`), sin la tapa, colgada de su asa de alambre, sin "
-                    "choque",
-    "tapa": "la tapa de la olla de peltre, apoyada en la tierra, sin choque",
-    "lena-fogon": "la leña del fuego, en estrella: pedazos con corteza y la punta de adentro quemada, sin choque",
-    "fuego": "el fuego: la ceniza, las brasas y las llamas (tarjetas con un ruido), con su luz; sin choque",
+    "olla-colgada": "la olla de la utilería (`pot_enamel_01`), de metal tiznado, sin la tapa, colgada de su asa de "
+                    "alambre, sin choque",
+    "tapa": "la tapa de la olla, de metal tiznado, apoyada en la tierra, sin choque",
+    "lena-fogon": "la leña del fuego, en estrella: pedazos con corteza y la punta de adentro carbonizada y comida por el "
+                  "fuego, sin choque",
+    "fuego": "el fuego: el montón de ceniza, las brasas, los carboncitos y las llamas (tarjetas con un ruido, que miran "
+             "a la cámara), con su luz; sin choque",
     "piedra": "una piedra suelta en la tierra (el modelo rock_moss_set_01), sin choque",
 }
 
@@ -1253,12 +1255,16 @@ def atado(nombre: str, centro, r: float, largo: float, hacia: float, semilla: in
                   Choque("cilindro", {"centro": c.tolist(), "eje": w.tolist(), "radio": float(r), "largo": float(largo)}))
 
 
-def pila(nombre: str, centro, medidas, semilla: int = 5) -> Objeto:
+def pila(nombre: str, centro, medidas, semilla: int = 5, suelta: bool = False) -> Objeto:
     """La pila de leña partida: hileras de mitades y cuartos de troncos de 13 a 20 cm, acostados de través (a lo largo
-    de y), cada uno con su corteza, sus caras partidas y sus testas. Choca su caja."""
+    de y), cada uno con su corteza, sus caras partidas y sus testas. Choca su caja. `suelta`: sin lona, a la vista; sus
+    pedazos son los de `malla_lena_suelta`."""
     L, A, H = medidas
     cx, cy = centro
-    return Objeto(nombre, "pila", {"centro": [float(cx), float(cy)], "medidas": [L, A, H], "semilla": int(semilla)},
+    datos = {"centro": [float(cx), float(cy)], "medidas": [L, A, H], "semilla": int(semilla)}
+    if suelta:
+        datos["suelta"] = True
+    return Objeto(nombre, "pila", datos,
                   Choque("extrusion", {"contorno": [[-L / 2, 0.0], [L / 2, 0.0], [L / 2, H], [-L / 2, H]],
                                        "origen": [float(cx), float(cy), 0.0], "eje_u": [1.0, 0.0, 0.0],
                                        "eje_v": [0.0, 0.0, 1.0], "eje_w": [0.0, 1.0, 0.0], "w0": -A / 2, "w1": A / 2}))
@@ -1268,7 +1274,10 @@ def malla_pila(d: dict, arco_n: int = 13) -> dict:
     """La malla de la pila `d`: cada pedazo es un sector de un círculo (la mitad o un cuarto de un tronco) extruido a lo
     largo de y. `material`: 0 la corteza, 1 lo partido, 2 las testas. La corteza es una tira con sus vértices
     compartidos (se ve redonda); lo partido y las testas, caras aparte (con canto). La uv va en d: alrededor y a lo largo
-    en los costados, y desde la médula, sobre el diámetro, en las testas (como las puntas de los palos)."""
+    en los costados, y desde la médula, sobre el diámetro, en las testas (como las puntas de los palos). Suelta, la de
+    `malla_lena_suelta`."""
+    if d.get("suelta"):
+        return malla_lena_suelta(d)
     L, A, H = d["medidas"]
     cx, cy = d["centro"]
     rng = np.random.default_rng((431, 71, d["semilla"]))
@@ -1329,6 +1338,207 @@ def malla_pila(d: dict, arco_n: int = 13) -> dict:
             x += ancho
         z += alto
     return {"V": np.vstack(V), "F": np.vstack(F), "uv": np.vstack(uv), "material": np.array(mat, np.int32)}
+
+
+# La leña suelta, a la vista (la pila chica del fogón; Gabriel, 7 dic: la de antes «parece de bloques de juguete»).
+LENA_PEDAZOS = ((0.2, math.pi, (7.5, 10.0)), (0.25, 2 * math.pi / 3, (9.0, 11.5)), (0.35, math.pi / 2, (10.0, 12.5)),
+                (0.2, math.pi / 3, (12.0, 15.0)))
+#   cómo se parte un tronco: lo que sale de cada pedazo (mitades, tercios, cuartos y sextos), el ángulo de su cuña y el
+#   radio del tronco del que sale (d; de 12 a 24 cm)
+LENA_ANILLOS = 14             # los anillos de cada pedazo, a lo largo
+LENA_FIBRA = (0.6, 3.0, 12.0)   # d: lo hondo de las fibras de lo partido, lo que hay de una a otra al través y a lo largo
+LENA_TORCIDA = (0.06, 0.035, 0.5)   # lo que se tuerce cada pedazo: su sección, en la vuelta (por su radio) y a lo largo,
+                                    # y su eje, en d
+LENA_TESTA_SESGO = 5.0        # grados: lo más que se tuerce el corte de la sierra en cada punta
+LENA_HUECO = (0.2, 1.4)       # d: lo que queda entre dos pedazos de una hilera
+
+
+def _fbm(x, y, semilla: int, octavas: int = 3) -> np.ndarray:
+    """Un ruido suave hecho de senos, de -1 a 1 más o menos, en x y y (cada uno en sus unidades)."""
+    r = np.random.default_rng(semilla)
+    total, amp = 0.0, 1.0
+    for o in range(octavas):
+        for _ in range(3):
+            fx, fy, ph = r.normal(0, 2.0 ** o), r.normal(0, 2.0 ** o), r.uniform(0, 2 * math.pi)
+            total = total + amp * np.sin(fx * x + fy * y + ph) / 3
+        amp *= 0.5
+    return total
+
+
+def _seccion_partida(rng) -> tuple[list, float]:
+    """La sección de un pedazo de leña partida, con la médula en el origen: [(puntos, material)] en orden, contra las
+    agujas del reloj (la corteza, 0; lo partido, 1), y el radio del tronco. La corteza es un arco apenas desparejo; lo
+    partido va de la corteza hacia la médula, en zigzag y combado, y la punta de la cuña, quebrada."""
+    k = rng.choice(len(LENA_PEDAZOS), p=[x[0] for x in LENA_PEDAZOS])
+    _, cuna, (r0, r1) = LENA_PEDAZOS[k]
+    R = float(rng.uniform(r0, r1))
+    cuna *= float(rng.uniform(0.88, 1.1))
+    semilla = int(rng.integers(1 << 30))
+    q = np.linspace(-cuna / 2, cuna / 2, 15)
+    rr = R * (1 + 0.05 * _fbm(q * 3, 0.0, semilla))
+    arco = np.column_stack([rr * np.cos(q), rr * np.sin(q)])
+    partes = [(arco, 0)]
+
+    def raja(a, b, n, sem):
+        t = np.linspace(0.0, 1.0, n)
+        P = a + t[:, None] * (b - a)
+        nrm = np.array([-(b - a)[1], (b - a)[0]]) / np.linalg.norm(b - a)
+        comba = rng.uniform(-0.1, 0.1) * R * np.sin(math.pi * t)
+        zig = 0.05 * R * _fbm(t * 9.0, 0.0, sem)
+        zig[[0, -1]] = 0.0
+        return P + (comba + zig)[:, None] * nrm
+
+    if cuna > 0.85 * math.pi:
+        # Una mitad: una sola cara partida, de punta a punta del arco, que pasa cerca de la médula.
+        partes.append((raja(arco[-1], arco[0], 11, semilla + 1), 1))
+    else:
+        punta = R * float(rng.uniform(0.06, 0.2))
+        a = np.array([math.cos(cuna / 2), math.sin(cuna / 2)]) * punta
+        b = np.array([math.cos(-cuna / 2), math.sin(-cuna / 2)]) * punta
+        partes.append((raja(arco[-1], a, 8, semilla + 1), 1))
+        partes.append((np.array([a, (a + b) / 2 * 0.8, b]), 1))
+        partes.append((raja(b, arco[0], 8, semilla + 2), 1))
+    return partes, R
+
+
+def _apoyos(contorno: np.ndarray, rng) -> float:
+    """El giro (radianes) que deja la sección acostada sobre uno de los lados de su casco (los largos, más seguido)."""
+    from scipy.spatial import ConvexHull
+    h = ConvexHull(contorno)
+    lados = [(contorno[i], contorno[j]) for i, j in zip(h.vertices, np.roll(h.vertices, -1))]
+    largos = np.array([np.linalg.norm(b - a) for a, b in lados])
+    a, b = lados[int(rng.choice(len(lados), p=largos ** 2 / (largos ** 2).sum()))]
+    ang = math.atan2(*(b - a)[::-1])
+    return -ang          # el lado, en horizontal; el casco va contra las agujas, así que queda abajo
+
+
+def malla_lena_suelta(d: dict) -> dict:
+    """La pila chica de leña partida, a la vista: pedazos de mitades, tercios, cuartos y sextos de troncos de 12 a
+    24 cm, cada uno con su sección (`_seccion_partida`), un poco torcido y de su largo, con las caras partidas en
+    fibras y las testas cortadas un poco sesgadas. Se acuestan de a uno, en hileras de izquierda a derecha, cada uno
+    sobre uno de sus lados (`_apoyos`), en lo más alto de lo que tiene debajo. `material`: 0 la corteza, 1 lo partido
+    y 2 las testas; `azar`, de 0 a 1, uno por pedazo. La uv, como en `malla_pila`, empieza en otro lugar en cada uno."""
+    L, A, H = d["medidas"]
+    cx, cy = d["centro"]
+    rng = np.random.default_rng((431, 72, d["semilla"]))
+    V, F, uv, mat, azar = [], [], [], [], []
+    paso = 0.25
+    xs = np.arange(-L / 2, L / 2 + paso, paso)
+    tope = np.zeros_like(xs)                    # lo más alto de lo que ya está, en cada x
+    hondo, al_traves, a_lo_largo = LENA_FIBRA
+
+    def caras(puntos, coords, quads, m, a):
+        base = sum(len(v) for v in V)
+        V.append(np.asarray(puntos, float))
+        uv.append(np.asarray(coords, float))
+        F.append(np.asarray(quads, int) + base)
+        mat.extend([m] * len(quads))
+        azar.append(np.full(len(puntos), a))
+
+    def pedazo(partes, R, giro, x0, z0, y0, y1, gira_z):
+        """Un pedazo: la sección girada `giro` y corrida a (x0, z0), de y0 a y1, con su eje girado `gira_z`."""
+        a_ = float(rng.uniform())
+        sem = int(rng.integers(1 << 30))
+        du, dv = rng.uniform(0.0, 125.0, 2)
+        c, s_ = math.cos(giro), math.sin(giro)
+        G = np.array([[c, -s_], [s_, c]])
+        ys = np.linspace(y0, y1, LENA_ANILLOS)
+        t = (ys - y0) / (y1 - y0)
+        tq, tr, te = LENA_TORCIDA
+        escala = 1 + tq * _fbm(t * 3.0, 0.0, sem + 1)
+        tuerce = tr * _fbm(t * 2.0, 1.0, sem + 2)
+        eje = np.column_stack([te * _fbm(t * 2.5, 2.0, sem + 3), te * _fbm(t * 2.5, 3.0, sem + 4)])
+        sesgo = np.radians(rng.uniform(-LENA_TESTA_SESGO, LENA_TESTA_SESGO, (2, 2)))
+        yc = (ys[0] + ys[-1]) / 2
+        cz, sz = math.cos(gira_z), math.sin(gira_z)
+
+        def lugar(P2, k):
+            """Los puntos P2 de la sección (sin girar) en el anillo k, en el lugar."""
+            ct, st = math.cos(tuerce[k]), math.sin(tuerce[k])
+            Q = P2 * escala[k] @ np.array([[ct, -st], [st, ct]]).T @ G.T + eje[k] + [x0, z0]
+            y = np.full(len(Q), ys[k])
+            if k in (0, LENA_ANILLOS - 1):
+                sx, sz_ = sesgo[0 if k == 0 else 1]
+                y = y + math.tan(sx) * (Q[:, 0] - x0) + math.tan(sz_) * (Q[:, 1] - z0)
+            X = Q[:, 0] - x0
+            return np.column_stack([cx + x0 + cz * X - sz * (y - yc), yc + sz * X + cz * (y - yc), Q[:, 1]])
+
+        # Los costados: cada parte, su tira (sus vértices, aparte: con canto entre la corteza y lo partido). Lo partido
+        # va en fibras: hondas al través y largas a lo largo.
+        bordes = {0: [], LENA_ANILLOS - 1: []}
+        for j, (P2, m) in enumerate(partes):
+            n = len(P2)
+            seg = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(P2, axis=0), axis=1))]
+            anillos = []
+            for k in range(LENA_ANILLOS):
+                Pk = P2
+                if m == 1:
+                    tg = np.gradient(P2, axis=0)
+                    nrm = np.column_stack([tg[:, 1], -tg[:, 0]]) / np.linalg.norm(tg, axis=1)[:, None]
+                    f = hondo * _fbm(seg / al_traves * 2 * math.pi, ys[k] / a_lo_largo * 2 * math.pi, sem + 10 + j)
+                    f[[0, -1]] = 0.0
+                    Pk = P2 + f[:, None] * nrm
+                if k in bordes:
+                    bordes[k].append(Pk[:-1])
+                anillos.append(lugar(Pk, k))
+            i = np.arange(n - 1)
+            quads = [np.stack([k * n + i, (k + 1) * n + i, (k + 1) * n + i + 1, k * n + i + 1], -1)
+                     for k in range(LENA_ANILLOS - 1)]
+            coords = [[du + sg, dv + yy] for yy in ys for sg in seg]
+            caras(np.vstack(anillos), coords, np.vstack(quads), m, a_)
+        # Las testas: un abanico desde el centro de la sección, en cuadriláteros con un lado de largo cero; la uv, desde
+        # la médula, en diámetros.
+        for k, afuera in ((0, True), (LENA_ANILLOS - 1, False)):
+            borde = np.vstack(bordes[k])
+            plano = np.vstack([borde, borde.mean(axis=0)])
+            Pk = lugar(plano, k)
+            n = len(borde)
+            pts, cs, qs = [], [], []
+            for i_ in range(n):
+                p_, s_i = i_, (i_ + 1) % n
+                tri = [n, p_, s_i, s_i] if afuera else [n, s_i, p_, p_]
+                qs.append([len(pts), len(pts) + 1, len(pts) + 2, len(pts) + 3])
+                pts += [Pk[x] for x in tri]
+                cs += [plano[x] / (2 * R) for x in tri]
+            caras(pts, cs, qs, 2, a_)
+
+    hilera = 0
+    while tope.mean() < H - 10.0 and hilera < 6:
+        x = -L / 2 + rng.uniform(0.0, 3.0)
+        while True:
+            partes, R = _seccion_partida(rng)
+            contorno = np.vstack([P2[:-1] for P2, _ in partes])
+            giro = _apoyos(contorno, rng) + (rng.uniform(-0.12, 0.12) if hilera else 0.0)
+            c, s_ = math.cos(giro), math.sin(giro)
+            Q = contorno @ np.array([[c, -s_], [s_, c]]).T * (1 + LENA_TORCIDA[0])
+            largo = float(rng.uniform(A - 6.0, A - 1.0))
+            gira_z = math.radians(rng.uniform(-1.5, 1.5))
+            sale = largo / 2 * abs(math.tan(gira_z)) + LENA_TORCIDA[2]
+            ancho = np.ptp(Q[:, 0]) + 2 * sale
+            if x + ancho > L / 2:
+                break
+            x0 = x + sale - Q[:, 0].min()
+            # Lo de abajo del pedazo en cada x que ocupa, y donde se apoya: en lo más alto de lo que tiene debajo.
+            dentro = (xs >= x) & (xs <= x + ancho)
+            abajo = np.full(dentro.sum(), np.inf)
+            Qd = np.vstack([Q, Q[:1]])
+            for a, b in zip(Qd[:-1], Qd[1:]):
+                lo, hi = sorted((a[0], b[0]))
+                for idx in np.nonzero((xs[dentro] - x0 >= lo - sale) & (xs[dentro] - x0 <= hi + sale))[0]:
+                    xx = np.clip(xs[dentro][idx] - x0, lo, hi)
+                    zz = a[1] + (b[1] - a[1]) * ((xx - a[0]) / (b[0] - a[0]) if b[0] != a[0] else 0.0)
+                    abajo[idx] = min(abajo[idx], zz)
+            z0 = float(np.max(tope[dentro] - abajo)) + LENA_TORCIDA[2]
+            if z0 + Q[:, 1].max() > H + 2.0:
+                x += ancho + rng.uniform(*LENA_HUECO)
+                continue
+            y0 = cy - A / 2 + rng.uniform(0.0, A - largo)
+            pedazo(partes, R, giro, x0, z0, y0, y0 + largo, gira_z)
+            tope[dentro] = np.maximum(tope[dentro], z0 + Q[:, 1].max())
+            x += ancho + rng.uniform(*LENA_HUECO)
+        hilera += 1
+    return {"V": np.vstack(V), "F": np.vstack(F), "uv": np.vstack(uv), "material": np.array(mat, np.int32),
+            "azar": np.concatenate(azar).astype(np.float32)}
 
 
 def _resortes(nx: int, ny: int) -> list:
@@ -1830,7 +2040,7 @@ def _guardar_lena(o: dict, carpeta: Path) -> None:
     carpeta.mkdir(parents=True, exist_ok=True)
     if o["tipo"] == "pila":
         m = malla_pila(o)
-        extra = {"material": m["material"]}
+        extra = {"material": m["material"], **({"azar": m["azar"]} if "azar" in m else {})}
     else:
         m = lona_sobre_la_pila(o["pila"], o["esquina"])
         extra = {}
@@ -3027,8 +3237,10 @@ TRIPODE_MEZCLA = 0.8          # d: cómo se reparte la copia entre dos palos vec
 TRIPODE_RELAJA = 4000         # las vueltas de la relajación de la copia en las patas abiertas (unos 15 s)
 CADENA = (2.75, 1.5, 0.22)    # el eslabón por dentro, su largo (22 mm) y su ancho (12 mm), y el radio de su alambre
 CADENA_HOLGURA = 1.2          # d: lo que el lazo de la cadena queda flojo alrededor de las patas
-LAZO_INCLINA = 45.0           # grados: los eslabones del lazo, inclinados respecto de su plano (acostados y parados, en
-                              # las vueltas cerradas alrededor de las patas se metían 1,7 mm uno en otro; así, 1,1)
+LAZO_CURVA = (35.0, 10.0, 22.0)   # los eslabones del lazo: en lo derecho, acostados y parados, como los que cuelgan;
+#   en las vueltas cerradas alrededor de las patas, inclinados hasta 35° (acostados y parados, ahí se metían 1,7 mm uno
+#   en otro; así, 1,3), según lo que dobla la cadena en cada junta (de 10 a 22°). Todos inclinados 45°, uno para cada
+#   lado, se veían de lado como un resorte (Gabriel, 7 dic).
 CADENA_LAZO = 1.0             # d: del cruce de las patas de afuera a la altura del lazo, hacia abajo
 OLLA_ASA = ((15.6, 12.6), 1.25, 16.4)
 #   la olla de peltre (`pot_enamel_01`, de 18 cm), medida en su malla: el centro de la barra de cada una de sus asas
@@ -3040,8 +3252,8 @@ TAPA_EN = (100.0, 215.0, -45.0)   # la tapa de la olla, en la tierra junto al ba
                                   # corre a lo largo del tronco
 FUEGO = (7, 46.0, (3.0, 4.6), 9.0)   # la leña en estrella: cuántos pedazos, hasta dónde llegan desde el centro, su
                                      # radio y dónde empiezan (las puntas de adentro, sobre las brasas)
-BRASAS = (60, 15.0, (0.9, 2.4), 46.0)   # las brasas: cuántas, hasta dónde, su tamaño y el radio de la ceniza
-LLAMAS = (7, 44.0, 17.0)      # las llamas: cuántas tarjetas, lo alto y lo ancho de la más grande
+BRASAS = (60, 15.0, (0.9, 2.4), 28.0)   # las brasas: cuántas, hasta dónde, su tamaño y el radio de la ceniza
+LLAMAS = (5, 46.0, 34.0)      # las llamas: cuántas tarjetas (miran a la cámara), lo alto y lo ancho de las grandes
 TRONCOS_FOGON = ((180.0, 20.0, 150.0), (100.0, 18.0, 140.0), (-105.0, 20.0, 150.0))
 #   los tres troncos para sentarse, a 2 m del centro: hacia dónde (grados desde la cara de la ficha), su radio y su largo
 FOGON_TRONCOS_A = 250.0
@@ -3209,14 +3421,15 @@ def _juntas(P, cuerda: float, n: int) -> np.ndarray:
     return np.array(J)
 
 
-def eslabones(P, lado, cerrada: bool = False, inclina: float = 0.0) -> list[np.ndarray]:
+def eslabones(P, lado, cerrada: bool = False, inclina: float = 0.0, curva=None) -> list[np.ndarray]:
     """Los eslabones de una cadena que sigue la polilínea P, uno abierto hacia `lado` (lo más cerca, perpendicular a P)
     y el siguiente, de canto. Van de junta a junta, con las juntas sobre P: cada eslabón tiene su punta de adelante en
     su junta y su punta de atrás, 2 alambres antes de la junta anterior, abrazando la punta del eslabón de antes. Así,
     en una curva, gira sobre el alambre del anterior y no se mete en él. Entre dos juntas hay CADENA[0] (lo que hay
     entre los centros de dos eslabones que se enganchan) o, cerrada, un poco más: el primero va en P[0] y los reparte
     parejos y un poco flojos en la vuelta, un número par. `inclina`: lo que se gira cada eslabón alrededor de su largo
-    (grados)."""
+    (grados). `curva` (grados: lo más que se gira, y entre qué vueltas de la cadena en una junta): solo en las curvas
+    cerradas, cada eslabón se gira según lo que dobla la cadena en sus juntas; en lo derecho va acostado y parado."""
     largo, ancho, a = CADENA
     P = np.asarray(P, float)
     if cerrada:
@@ -3234,11 +3447,21 @@ def eslabones(P, lado, cerrada: bool = False, inclina: float = 0.0) -> list[np.n
         s = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
         n = int(s[-1] // largo)
         J = np.array([[np.interp(k * largo, s, P[:, j]) for j in range(3)] for k in range(n + 1)])
+    T = [U._unitario(J[k + 1] - J[k]) for k in range(n)]
+    giros = [inclina] * n
+    if curva is not None:
+        tope, desde, hasta = curva
+        dobla = [math.degrees(math.acos(min(1.0, float(T[k] @ T[(k + 1) % n])))) if cerrada or k + 1 < n else 0.0
+                 for k in range(n)]
+        for k in range(n):
+            x = max(dobla[k], dobla[k - 1] if cerrada or k > 0 else 0.0)
+            s = min(max((x - desde) / (hasta - desde), 0.0), 1.0)
+            giros[k] = inclina + tope * s * s * (3 - 2 * s)
     out = []
     for k in range(n):
-        t = U._unitario(J[k + 1] - J[k])
+        t = T[k]
         e = U._unitario(np.asarray(lado, float) - (np.asarray(lado, float) @ t) * t)
-        q = math.radians(inclina)
+        q = math.radians(giros[k])
         e = math.cos(q) * e + math.sin(q) * np.cross(t, e)
         out.append(_eslabon(J[k + 1] - (largo / 2 + a) * t, t, np.cross(t, e) if k % 2 else e))
     return out
@@ -3286,7 +3509,7 @@ def cadena_del_tripode(tripode: dict) -> dict:
     # cada uno, de canto al anterior. El gancho pasa por el último, de canto a él, y el asa por la curva de abajo del
     # gancho, de canto a ella.
     i = int(np.argmin(np.linalg.norm(lazo - delante, axis=1)))
-    eslabones_lazo = eslabones(np.roll(lazo, -i, axis=0), Z, cerrada=True, inclina=LAZO_INCLINA)
+    eslabones_lazo = eslabones(np.roll(lazo, -i, axis=0), Z, cerrada=True, curva=LAZO_CURVA)
     E = max(eslabones_lazo, key=lambda e: e.mean(axis=0) @ F)
     tk = U._unitario((E[6] + E[7]) / 2 - (E[20] + E[21]) / 2)
     lados = [E[j] + x * (E[(j + 1) % len(E)] - E[j]) for j in range(len(E)) for x in np.linspace(0.0, 1.0, 20)]
@@ -3328,10 +3551,10 @@ def asa_de_la_olla(fondo, asas, n: int = 120) -> np.ndarray:
 
 def fogon() -> Lugar:
     """El fogón: el trípode de tres palos de 4 cm y 2 m, con el amarre trípode a 1,55 m y las patas abiertas sobre el
-    fuego; de un lazo de cadena alrededor de las patas, bajo el amarre, cuelga la olla de peltre con su asa de alambre y
-    un gancho en S. El fuego, en estrella: siete pedazos de leña con la punta quemada sobre las brasas, la ceniza y las
-    llamas, dentro del aro de piedras. Alrededor, tres troncos para sentarse, el balde con agua, la tapa de la olla y
-    una pila chica de leña; una piedra traba la pata de delante."""
+    fuego; de un lazo de cadena alrededor de las patas, bajo el amarre, cuelga la olla de metal tiznada con su asa de
+    alambre y un gancho en S. El fuego, en estrella: siete pedazos de leña con la punta carbonizada sobre las brasas, el
+    montón de ceniza y las llamas, dentro del aro de piedras. Alrededor, tres troncos para sentarse, el balde con agua,
+    la tapa de la olla y una pila chica de leña partida, suelta; una piedra traba la pata de delante."""
     l = Lugar("fogon", "El fogón", [], [], focos={}, hierba=[], referencia={}, tomas=[])
     l.referencia = {"pos": (150.0, -600.0, 175.0), "mira": (0.0, 0.0, 85.0)}
     sol = U.sol_en_planta(l)
@@ -3394,7 +3617,7 @@ def fogon() -> Lugar:
     objetos += [balde_, asa_b]
     hacia, dist, medidas = PILA_FOGON
     q = math.radians(frente + hacia)
-    objetos.append(pila("pila", (dist * math.cos(q), dist * math.sin(q)), medidas))
+    objetos.append(pila("pila", (dist * math.cos(q), dist * math.sin(q)), medidas, suelta=True))
     hacia, dist, corre = TAPA_EN
     q = math.radians(frente + hacia)
     en_tapa = dist * np.array([math.cos(q), math.sin(q), 0.0]) + corre * np.array([-math.sin(q), math.cos(q), 0.0])
@@ -3430,12 +3653,12 @@ def fogon() -> Lugar:
              "que el motor las abra (T21e).",
              cerca={"mira": tuple(O + [0.0, 0.0, -6.0]), "dist": 78.0, "elev": 6.0, "giro": 0.0}, fov=36.0),
         Toma("lugares-fogon-olla", "La olla colgada sobre el fuego",
-             "La olla de peltre, sin su tapa, colgada de su asa de alambre, que pasa por un gancho en S en el último "
-             "eslabón de la cadena; debajo, las llamas.",
+             "La olla de metal tiznada, sin su tapa, colgada de su asa de alambre, que pasa por un gancho en S en el "
+             "último eslabón de la cadena; debajo, las llamas.",
              cerca={"mira": tuple(olla_ + [0.0, 0.0, 4.0]), "dist": 115.0, "elev": 10.0, "giro": 30.0}, fov=36.0),
         Toma("lugares-fogon-fuego", "El fuego",
-             "La leña en estrella, con las puntas quemadas sobre las brasas y la ceniza, y las llamas, dentro del aro "
-             "de piedras.",
+             "La leña en estrella, con las puntas carbonizadas sobre las brasas y el montón de ceniza, y las llamas, "
+             "dentro del aro de piedras.",
              cerca={"mira": (0.0, 0.0, 14.0), "dist": 115.0, "elev": 14.0, "giro": -25.0}, fov=36.0),
         Toma("lugares-fogon-pata", "Una pata en la tierra",
              "La pata de delante entra 3 cm en la tierra, afuera del aro de piedras, y una piedra la traba "

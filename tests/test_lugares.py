@@ -1597,6 +1597,11 @@ def test_la_olla_cuelga_de_la_cadena_bajo_el_amarre(lugares):
     for k in range(n):
         assert entre(dl[k], dl[(k + 1) % n]) > 0.28
         assert entre(dl[k], dl[(k + 2) % n]) > 2 * a
+    # En lo derecho del lazo, los eslabones van acostados y parados, como los que cuelgan; inclinados en las vueltas
+    # cerradas alrededor de las patas (todos inclinados, uno para cada lado, se veían como un resorte).
+    normal = [np.linalg.svd(e - e.mean(0))[2][2] for e in lazo]
+    derechos = [abs(x[2]) > 0.999 or abs(x[2]) < 0.02 for x in normal]
+    assert sum(derechos) >= 6 and not all(derechos)
     assert min(entre(e, dc[0]) for e in dl) == pytest.approx(2 * a, abs=0.03)
     assert min(entre(e, d) for e in dl for d in dc[1:3]) > 2 * a
     # El gancho pasa por el último eslabón; el asa, por el gancho, y la olla cuelga del asa, con su fondo a unos 55 cm.
@@ -1680,6 +1685,42 @@ def test_el_fuego_y_lo_de_alrededor(lugares):
     piedra = np.asarray(l.objeto("piedra-pata").datos["en"])
     assert np.linalg.norm(piedra - pie) == pytest.approx(L.PIEDRA_PATA[2])
     assert np.hypot(*piedra[:2]) > np.hypot(*pie[:2])
+
+
+def test_la_pila_suelta_del_fogon(lugares):
+    from scipy.spatial import Delaunay
+    o = lugares["fogon"].objeto("pila").datos
+    assert o["suelta"]
+    m = L.malla_pila(o)
+    V, F, az = m["V"], m["F"], m["azar"]
+    assert F.max() < len(V) and len(m["uv"]) == len(V) and len(m["material"]) == len(F) and len(az) == len(V)
+    assert set(np.unique(m["material"])) == {0, 1, 2}
+    # En la tierra y en su caja (las testas, sesgadas, salen un poco).
+    (cx, cy), (Lp, Ap, H) = o["centro"], o["medidas"]
+    assert -0.5 < V[:, 2].min() < 0.5 and H - 15.0 < V[:, 2].max() < H + 3.0
+    assert np.abs(V[:, 0] - cx).max() <= Lp / 2 + 1.0 and np.abs(V[:, 1] - cy).max() <= Ap / 2 + 1.5
+    # Pedazos distintos, cada uno cerrado hacia afuera, y que no se meten unos en otros.
+    piezas = np.unique(az)
+    assert len(piezas) >= 12
+    N = np.cross(V[F[:, 2]] - V[F[:, 0]], V[F[:, 3]] - V[F[:, 1]])
+    C = V[F].mean(axis=1)
+    caras = az[F[:, 0]]
+    secciones = set()
+    for a in piezas:
+        sel = (caras == a) & (m["material"] != 2)
+        d = (C[sel] - V[F[sel].ravel()].mean(axis=0)) * [1.0, 0.0, 1.0]
+        assert ((N[sel] * d).sum(axis=1) > 0).mean() > 0.97
+        P = V[az == a]
+        secciones.add((round(float(np.ptp(P[:, 0])), 1), round(float(np.ptp(P[:, 2])), 1)))
+        for b in piezas[piezas > a]:
+            Q = V[az == b]
+            if np.linalg.norm(P.mean(axis=0) - Q.mean(axis=0)) < 40.0:
+                assert (Delaunay(Q).find_simplex(P) >= 0).mean() < 0.02
+    assert len(secciones) == len(piezas)
+    # Lo partido no es plano: sus fibras lo ondulan a lo largo.
+    partida = m["material"] == 1
+    n = N[partida] / np.linalg.norm(N[partida], axis=1, keepdims=True)
+    assert np.degrees(np.arccos(np.clip(np.abs(n[:-1] * n[1:]).sum(axis=1), -1.0, 1.0))).mean() > 3.0
 
 
 def _caja_pila(o):
