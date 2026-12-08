@@ -1898,11 +1898,20 @@ LECHO_CAJA = 0.3              # la foto del lecho se proyecta de frente en cada 
 LECHO_MOJADO = (8.0, 0.45, 0.5)   # d: hasta dónde sube lo mojado sobre el agua; y cuánto se oscurece y se alisa ahí
 LECHO_HONDO = ((0.42, 0.55, 0.46), 40.0)   # lo que el agua tiñe el lecho (verdoso y más oscuro) y a qué hondo del agua
                                            # llega a tanto (d)
-AGUA_ARROYO = ((0.92, 0.96, 0.93), (0.20, 0.23, 0.16), 0.1)   # el agua del arroyo: lo que deja pasar, el color de lo
-                                                              # turbio y cuánto se ve
-AGUA_REFLEJO = (1.33, 0.03)   # el agua refleja como el agua (su índice) y casi como un espejo
-ONDAS = ((0.022, 0.6, 2.5), (0.09, 0.2, 1.4), (0.35, 0.05, 1.0))
-#   las ondas del agua, de la grande a la chica: su escala (por d), su alto (d) y cuánto se alargan a lo largo del cauce
+LECHO_SECO = 2.0              # d bajo el agua: de aquí para abajo, el lecho no brilla
+LECHO_HASTA = (1.0, 5.0, 3.0, 0.03)   # d sobre el agua: las piedritas del lecho llegan enteras hasta aquí y se acaban
+                                      # aquí; esa línea sube y baja tanto, con un ruido de esta escala (por d)
+ORILLA = "texturas/brown_mud_leaves_01/brown_mud_leaves_01_{}_2k.jpg"   # la tierra de la orilla, con musgo y plantitas
+ORILLA_LADO = 162.5           # d: lo que mide un cuadro de la foto de la orilla (1,3 m)
+AGUA_ARROYO = ((0.86, 0.92, 0.87), (0.05, 0.065, 0.04), 45.0)   # el agua del arroyo: lo que deja pasar (algo verdoso),
+                                                                # el color de lo turbio (verde oliva oscuro) y en
+                                                                # cuánto camino por el agua lo turbio tapa el lecho en
+                                                                # 1 − 1/e (d): clara en la orilla, verdosa en el medio
+                                                                # y más mirada de lado
+AGUA_REFLEJO = (1.33, 0.02)   # el agua refleja como el agua (su índice) y casi como un espejo
+ONDAS = ((0.022, 0.3, 2.5), (0.09, 0.1, 1.4), (0.35, 0.03, 1.0))
+#   las ondas del agua, de la grande a la chica: su escala (por d), su alto (d) y cuánto se alargan a lo largo del cauce.
+#   Bajas: el agua quieta de un arroyo chico refleja el cielo y los árboles casi enteros
 ONDAS_CAMBIAN = 0.25          # lo que cambian las ondas mientras avanzan, por segundo
 CAUCES = set()                # los lugares del lote que llevan el cauce del arroyo (`escenas_del_lote`)
 
@@ -1916,10 +1925,28 @@ def con_cauce(base):
     return relieve
 
 
+def _fotos_en_caja(nn, m, ruta, lado, tc, sep, desfase):
+    """Los cuatro mapas de una foto de Poly Haven (color, relieve, aspereza y altura), tomados en dos lugares mezclados
+    por un ruido (`U.doble`) y proyectados en caja (LECHO_CAJA): de frente en cada pared, sin estirarse en lo empinado."""
+    x_, y_, z_ = sep.outputs["X"], sep.outputs["Y"], sep.outputs["Z"]
+    va = U.vector(nn, *(nn.math("DIVIDE", s, lado) for s in (x_, y_, z_)))
+    vb = U.vector(nn, *(nn.math("ADD", nn.math("DIVIDE", s, lado), d + desfase) for s, d in ((x_, 0.37), (y_, 0.61), (z_, 0.23))))
+    mez = U.suave(nn, U.ruido_n(nn, tc.outputs["Object"], 0.006, 2.0, 0.5), 0.42, 0.58)
+    imgs = {k: U.textura(ruta.format(k), k != "diff") for k in ("diff", "nor_gl", "rough", "disp")}
+    habia = {n.name for n in m.node_tree.nodes}
+    fotos = [U.doble(nn, imgs[k], va, vb, mez) for k in ("diff", "nor_gl", "rough", "disp")]
+    for n in m.node_tree.nodes:
+        if n.name not in habia and n.type == "TEX_IMAGE":
+            n.projection, n.projection_blend = "BOX", LECHO_CAJA
+    return fotos
+
+
 def lecho(ob):
-    """El lecho y la barranca del arroyo, en el material de la tierra de `ob`: donde la malla baja con el cauce (su
-    atributo «cauce»), las piedritas de la foto de `river_small_rocks`, mojadas junto al agua y teñidas por ella según lo
-    hondo. La pared del tazón usa el mismo material, sin ese atributo: ahí no cambia."""
+    """El cauce del arroyo, en el material de la tierra de `ob`, donde la malla baja con él (su atributo «cauce»): abajo,
+    en lo mojado, las piedritas de la foto de `river_small_rocks`, teñidas por el agua según lo hondo; en la orilla, sobre
+    el agua, la tierra con musgo de `brown_mud_leaves_01`, más oscura junto al agua. La línea entre las dos sube y baja
+    (LECHO_HASTA). Arriba, donde la orilla llega al pasto, queda la tierra del lugar. La pared del tazón usa el mismo
+    material, sin ese atributo: ahí no cambia."""
     me = ob.data
     V = np.empty(len(me.vertices) * 3, np.float32)
     me.vertices.foreach_get("co", V)
@@ -1930,20 +1957,13 @@ def lecho(ob):
     nn = U.N(m.node_tree)
     salida = U.salida_de(m)
     antes = salida.inputs["Surface"].links[0].from_socket
-    bsdf = nn.nuevo("ShaderNodeBsdfPrincipled")
     tc, sep = U.coords(nn, "Object")
-    x_, y_, z_ = sep.outputs["X"], sep.outputs["Y"], sep.outputs["Z"]
-    va = U.vector(nn, *(nn.math("DIVIDE", s, LECHO_LADO) for s in (x_, y_, z_)))
-    vb = U.vector(nn, *(nn.math("ADD", nn.math("DIVIDE", s, LECHO_LADO), d) for s, d in ((x_, 0.37), (y_, 0.61), (z_, 0.23))))
-    mez = U.suave(nn, U.ruido_n(nn, tc.outputs["Object"], 0.006, 2.0, 0.5), 0.42, 0.58)
-    imgs = {k: U.textura(LECHO.format(k), k != "diff") for k in ("diff", "nor_gl", "rough", "disp")}
-    habia = {n.name for n in m.node_tree.nodes}
-    dif, nor, rug, alt = (U.doble(nn, imgs[k], va, vb, mez) for k in ("diff", "nor_gl", "rough", "disp"))
-    for n in m.node_tree.nodes:
-        if n.name not in habia and n.type == "TEX_IMAGE":
-            n.projection, n.projection_blend = "BOX", LECHO_CAJA
+    z_ = sep.outputs["Z"]
     sube, oscuro, liso = LECHO_MOJADO
     mojado = U.suave(nn, nn.math("SUBTRACT", NL.AGUA_Z + sube, z_), 0.0, sube)
+    # Las piedritas, abajo.
+    bsdf = nn.nuevo("ShaderNodeBsdfPrincipled")
+    dif, nor, rug, alt = _fotos_en_caja(nn, m, LECHO, LECHO_LADO, tc, sep, 0.0)
     tinte, hondo = LECHO_HONDO
     bajo = U.suave(nn, nn.math("SUBTRACT", NL.AGUA_Z, z_), 0.0, hondo)
     col = U.brillo(nn, dif, nn.math("SUBTRACT", 1.0, nn.math("MULTIPLY", mojado, oscuro)))
@@ -1952,20 +1972,52 @@ def lecho(ob):
     nn.l.new(nn.math("MULTIPLY", U.rojo(nn, rug), nn.math("SUBTRACT", 1.0, nn.math("MULTIPLY", mojado, liso))),
              bsdf.inputs["Roughness"])
     U.relieve(nn, bsdf, U.rojo(nn, alt), 0.6, 0.8, U.normales(nn, nor))
+    # Bajo el agua, las piedritas no brillan con el sol: el brillo es del agua.
+    nn.l.new(nn.math("MULTIPLY", 0.5, nn.math("SUBTRACT", 1.0, U.suave(nn, nn.math("SUBTRACT", NL.AGUA_Z, z_), 0.0,
+                                                                        LECHO_SECO))),
+             bsdf.inputs["Specular IOR Level"])
+    # La tierra de la orilla, encima.
+    tierra = nn.nuevo("ShaderNodeBsdfPrincipled")
+    dif_t, nor_t, rug_t, alt_t = _fotos_en_caja(nn, m, ORILLA, ORILLA_LADO, tc, sep, 0.5)
+    nn.l.new(U.brillo(nn, dif_t, nn.math("SUBTRACT", 1.0, nn.math("MULTIPLY", mojado, oscuro))), tierra.inputs["Base Color"])
+    nn.l.new(nn.math("MULTIPLY", U.rojo(nn, rug_t), nn.math("SUBTRACT", 1.0, nn.math("MULTIPLY", mojado, liso))),
+             tierra.inputs["Roughness"])
+    U.relieve(nn, tierra, U.rojo(nn, alt_t), 0.6, 0.8, U.normales(nn, nor_t))
+    lleno, nada, cuanto, escala = LECHO_HASTA
+    linea = nn.math("ADD", nn.math("SUBTRACT", z_, NL.AGUA_Z),
+                    nn.math("MULTIPLY", nn.math("SUBTRACT", U.ruido_n(nn, tc.outputs["Object"], escala, 3.0, 0.6), 0.5), 2 * cuanto))
+    piedritas = nn.math("SUBTRACT", 1.0, U.suave(nn, linea, lleno, nada))
+    cauce = nn.nuevo("ShaderNodeMixShader")
+    nn.l.new(piedritas, cauce.inputs[0])
+    nn.l.new(tierra.outputs["BSDF"], cauce.inputs[1])
+    nn.l.new(bsdf.outputs["BSDF"], cauce.inputs[2])
     mz = nn.nuevo("ShaderNodeMixShader")
     nn.l.new(U.atributo(nn, "cauce"), mz.inputs[0])
     nn.l.new(antes, mz.inputs[1])
-    nn.l.new(bsdf.outputs["BSDF"], mz.inputs[2])
+    nn.l.new(cauce.outputs[0], mz.inputs[2])
     nn.l.new(mz.outputs[0], salida.inputs["Surface"])
 
 
 def material_agua_arroyo(nombre, corre):
-    """El agua del arroyo: deja ver el lecho desde arriba y refleja el cielo de lado (Fresnel), un poco turbia, con ondas
+    """El agua del arroyo: deja ver el lecho y refleja el cielo de lado (Fresnel), turbia según lo que la vista anda por
+    ella hasta el lecho (AGUA_ARROYO: clara en la orilla, verdosa en el medio y más de lado), con ondas
     que avanzan a lo largo del cauce a `corre` d por segundo (la uv de la cinta va en d: a lo largo y a lo ancho) y
     cambian mientras avanzan. Sin trazado de rayos también: es transparencia, no refracción."""
     m, nn, bsdf = U.principled(nombre)
     salida = U.salida_de(m)
     m.node_tree.nodes.remove(bsdf)
+    ior, rugos = AGUA_REFLEJO
+    deja, turbio, lejos = AGUA_ARROYO
+    # Lo turbio: el camino de la vista por el agua hasta el lecho (lo hondo de la malla, `malla_agua`, sobre el coseno
+    # del rayo ya quebrado por el agua), y lo que ese camino tapa del lecho.
+    vista = nn.nuevo("ShaderNodeSeparateXYZ")
+    nn.l.new(nn.nuevo("ShaderNodeNewGeometry").outputs["Incoming"], vista.inputs[0])
+    cos_i = nn.math("ABSOLUTE", vista.outputs["Z"])
+    cos_t = nn.math("SQRT", nn.math("SUBTRACT", 1.0, nn.math("DIVIDE", nn.math("SUBTRACT", 1.0,
+                                                                                 nn.math("MULTIPLY", cos_i, cos_i)),
+                                                                 ior * ior)))
+    camino = nn.math("DIVIDE", U.atributo(nn, "hondo"), nn.math("MAXIMUM", cos_t, 0.3))
+    tapa = nn.math("SUBTRACT", 1.0, nn.math("EXPONENT", nn.math("DIVIDE", camino, -lejos)))
     reloj = nn.nuevo("ShaderNodeValue")
     d = reloj.outputs[0].driver_add("default_value").driver
     d.type = "SCRIPTED"
@@ -1984,12 +2036,10 @@ def material_agua_arroyo(nombre, corre):
     bump = nn.nuevo("ShaderNodeBump")
     bump.inputs["Distance"].default_value = 1.0
     nn.l.new(alto, bump.inputs["Height"])
-    ior, rugos = AGUA_REFLEJO
     fresnel = nn.nuevo("ShaderNodeFresnel")
     fresnel.inputs["IOR"].default_value = ior
     nn.l.new(bump.outputs["Normal"], fresnel.inputs["Normal"])
     pasa = nn.nuevo("ShaderNodeBsdfTransparent")
-    deja, turbio, cuanto = AGUA_ARROYO
     pasa.inputs["Color"].default_value = U.c4(deja)
     brillo = nn.nuevo("ShaderNodeBsdfGlossy")
     brillo.inputs["Roughness"].default_value = rugos
@@ -1998,7 +2048,7 @@ def material_agua_arroyo(nombre, corre):
     lodo.inputs["Color"].default_value = U.c4(turbio)
     nn.l.new(bump.outputs["Normal"], lodo.inputs["Normal"])
     a = nn.nuevo("ShaderNodeMixShader")
-    a.inputs[0].default_value = cuanto
+    nn.l.new(tapa, a.inputs[0])
     nn.l.new(pasa.outputs[0], a.inputs[1])
     nn.l.new(lodo.outputs[0], a.inputs[2])
     b = nn.nuevo("ShaderNodeMixShader")
@@ -2013,9 +2063,12 @@ def material_agua_arroyo(nombre, corre):
 
 
 def agua_arroyo(o, a):
-    """El agua del arroyo: la cinta de nudos/lugares.py (`malla_agua`), que no da sombra en el lecho."""
+    """El agua del arroyo: la cinta de nudos/lugares.py (`malla_agua`), con lo hondo en cada vértice, que no da sombra
+    en el lecho."""
     z = np.load(o["malla"])
-    ob = U.objeto(o["nombre"], U.malla(o["nombre"], z["vertices"], z["caras"], z["uv"]),
+    me = U.malla(o["nombre"], z["vertices"], z["caras"], z["uv"])
+    U.escribir(me, {"hondo": z["hondo"]}, ("hondo",))
+    ob = U.objeto(o["nombre"], me,
                   [U.mat("agua-arroyo", lambda: material_agua_arroyo("agua-arroyo", float(o["corre"])))])
     ob.visible_shadow = False
     return ob
@@ -2039,13 +2092,79 @@ def tierra(escena, a, lugar, carpeta):
 U.tierra = tierra
 
 
+def al_suelo_del_cauce(f):
+    """`f` (las plantas o las hojas de render/blender/utileria.py), con lo que reparte bajado a la orilla del cauce: esos
+    puntos van a la altura del suelo sin el cauce, y en la orilla quedaban en el aire. El pasto ya sigue el cauce
+    (`con_cauce`). Solo cambia sus objetos de puntos: las plantillas tienen caras."""
+    def con_cauce_(a, lugar):
+        import bpy
+        habia = {o.name for o in bpy.data.objects}
+        out = f(a, lugar)
+        if lugar["clave"] in CAUCES:
+            for ob in bpy.data.objects:
+                me = ob.data
+                if ob.name in habia or ob.type != "MESH" or len(me.polygons) or not len(me.vertices):
+                    continue
+                V = np.empty(len(me.vertices) * 3, np.float32)
+                me.vertices.foreach_get("co", V)
+                V = V.reshape(-1, 3)
+                V[:, 2] += NL.hondo_del_cauce(V[:, 0], V[:, 1]).astype(np.float32)
+                me.vertices.foreach_set("co", V.ravel())
+                me.update()
+        return out
+    return con_cauce_
+
+
+PEZ_COLOR = ((0.78, 0.79, 0.76), (0.55, 0.58, 0.54), (0.17, 0.19, 0.1), (0.74, 0.6, 0.3))
+#   la sardina: la panza blanca, los costados de plata, el lomo verde oliva y las aletas amarillentas
+PEZ_BRILLO = (0.75, 0.25, 0.3, 0.55)   # lo metálico de los costados y del lomo, su aspereza y lo que se ve de las aletas
+
+
+def material_pez(nombre):
+    """La sardina (los atributos de `nudos.lugares.malla_pez`): el lomo oliva, los costados de plata, la panza blanca,
+    las dos manchas negras, el ojo negro y las aletas amarillentas, que dejan ver a través."""
+    m, nn, bsdf = U.principled(nombre)
+    panza, plata, lomo_c, aleta_c = PEZ_COLOR
+    metal, rugos, metal_lomo, se_ve = PEZ_BRILLO
+    lomo, aleta = U.atributo(nn, "lomo"), U.atributo(nn, "aleta")
+    costado = U.suave(nn, lomo, -0.6, -0.1)
+    arriba = U.suave(nn, lomo, 0.35, 0.75)
+    col = U.mezclar(nn, arriba, U.mezclar(nn, costado, panza, plata), lomo_c)
+    col = U.brillo(nn, col, nn.math("SUBTRACT", 1.0, nn.math("MULTIPLY", 0.9, U.atributo(nn, "mancha"))))
+    col = U.mezclar(nn, U.suave(nn, U.atributo(nn, "ojo"), 0.35, 0.5), col, (0.01, 0.01, 0.01))
+    col = U.mezclar(nn, aleta, col, U.brillo(nn, aleta_c, nn.math("SUBTRACT", 1.0, nn.math(
+        "MULTIPLY", 0.8, U.atributo(nn, "mancha")))))
+    nn.l.new(col, bsdf.inputs["Base Color"])
+    cuerpo = nn.math("SUBTRACT", 1.0, aleta)
+    nn.l.new(nn.math("MULTIPLY", cuerpo, nn.math("ADD", metal, nn.math("MULTIPLY", arriba, metal_lomo - metal))),
+             bsdf.inputs["Metallic"])
+    bsdf.inputs["Roughness"].default_value = rugos
+    nn.l.new(nn.math("SUBTRACT", 1.0, nn.math("MULTIPLY", aleta, 1.0 - se_ve)), bsdf.inputs["Alpha"])
+    for prop, val in (("surface_render_method", "DITHERED"), ("use_backface_culling", False)):
+        if hasattr(m, prop):
+            setattr(m, prop, val)
+    return m
+
+
+def peces(o, a):
+    """El cardumen de sardinas del arroyo: las mallas de nudos/lugares.py (`malla_peces`), con sus atributos."""
+    z = np.load(o["malla"])
+    me = U.malla(o["nombre"], z["vertices"], z["caras"])
+    U.escribir(me, {k: z[k] for k in ("lomo", "aleta", "ojo", "mancha")}, ("lomo", "aleta", "ojo", "mancha"))
+    return U.objeto(o["nombre"], me, [U.mat("pez", lambda: material_pez("pez"))])
+
+
+U.plantas = al_suelo_del_cauce(U.plantas)
+U.hojas = al_suelo_del_cauce(U.hojas)
+
+
 U.CONSTRUYE.update({"farol": farol, "modelo": modelo, "mosqueton": mosqueton, "asa": asa, "balde": balde, "saco": saco,
                     "tienda": tienda, "estaca": estaca, "anilla": anilla, "tronco": tronco, "rama": rama,
                     "atado": atado, "pila": pila, "lona-pila": lona_pila, "cancamo": cancamo, "roldana": roldana,
                     "cornamusa": cornamusa, "destorcedor": destorcedor, "bandera": bandera, "gancho": gancho,
                     "bolsa": bolsa, "taza-colgada": taza_colgada, "ropa": ropa, "prensa": prensa, "copa": copa,
                     "cadena": cadena, "olla-colgada": olla_colgada, "tapa": tapa, "lena-fogon": lena_fogon,
-                    "fuego": fuego, "piedra": piedra_suelta, "toldo-quieto": toldo_quieto, "agua-arroyo": agua_arroyo})
+                    "fuego": fuego, "piedra": piedra_suelta, "toldo-quieto": toldo_quieto, "agua-arroyo": agua_arroyo, "peces": peces})
 
 
 def escenas_del_lote():

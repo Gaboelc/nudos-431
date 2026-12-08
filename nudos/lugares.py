@@ -99,6 +99,8 @@ TIPOS = {
     "agua-arroyo": "el agua del arroyo, que corre por el cauce: una cinta de numpy a lo largo del cauce, transparente, "
                    "con el reflejo del cielo y una onda que avanza; sin choque. El cauce lo corta en la tierra "
                    "render/blender/lugares.py, con el lecho de piedritas",
+    "peces": "el cardumen de sardinas del arroyo (Astyanax aeneus, de 5 a 7 cm), cerca del fondo y contra la corriente: "
+             "mallas de numpy, con el cuerpo, la cola en horquilla y las aletas; sin choque",
 }
 
 
@@ -4372,12 +4374,21 @@ def _poner_adujas(nombre: str, slug: str, p: dict, l: Lugar, datos: dict, carpet
 # --------------------------------------------------------------------------
 # El arroyo
 # --------------------------------------------------------------------------
-CAUCE = (93.75, 50.0, 0.45)   # d: la mitad del ancho del cauce arriba, en el puente (1,5 m de orilla a orilla), lo hondo del
-                              # lecho (40 cm) y hasta dónde llega el lecho desde el medio, de esa mitad (por uno): de ahí
-                              # a la orilla sube la barranca
-CAUCE_VUELTAS = ((40.0, 300.0, 0.0), (12.0, 110.0, 0.7))   # d: el medio del cauce serpentea, y = Σ a (sin(x/λ + φ) − sin φ)
-CAUCE_ANCHO = (0.1, 170.0, 2.1)   # el ancho cambia a lo largo: cuánto (por uno), cada cuánto (d) y desde dónde
-CAUCE_DISPAREJO = (3.0, 0.04)     # lo que sube y baja el lecho (d) y lo que entra y sale la orilla (por uno del ancho)
+CAUCE = (110.0, 50.0, 0.25)   # d: la mitad del ancho del cauce, del medio al borde de la orilla, donde empieza el pasto
+                              # (sin lo que cambia a lo largo: CAUCE_ANCHO y CAUCE_PUENTE); lo hondo del lecho (40 cm); y
+                              # hasta dónde llega el lecho desde el medio, de esa mitad (por uno): de ahí sube la orilla
+CAUCE_ORILLA = 0.55           # la forma de la orilla (`perfil_de_la_orilla`): sube empinada desde el lecho, pasa el agua
+                              # con un escalón corto y llega suave al pasto, a unos 23° sobre el agua
+CAUCE_VUELTAS = ((55.0, 250.0, 2.62), (18.0, 90.0, 4.71), (5.0, 35.0, 2.0))   # d: el medio del cauce serpentea,
+                                                                              # y = Σ a (sin(x/λ + φ) − sin φ)
+CAUCE_ANCHO = (((0.16, 200.0, 0.4), (0.07, 65.0, 1.9)), ((0.16, 170.0, 5.5), (0.07, 55.0, 2.09)))
+# Lo que cambia a lo largo el ancho de cada orilla (la de +y y la de −y), en dos ondas: cuánto (por uno), cada cuánto (d)
+# y desde dónde. Las dos orillas son distintas. Con estas fases, los durmientes, los palos de la baranda y el balde
+# quedan en tierra plana, y el cauce cruza el puente casi derecho (unos 14°).
+CAUCE_PUENTE = (0.12, 110.0)      # junto al puente el cauce es más angosto (por eso va ahí): cuánto (por uno) y en qué
+                                  # largo (d)
+CAUCE_DISPAREJO = (3.0, 0.06)     # lo que sube y baja el lecho (d) y lo que entra y sale la orilla (por uno del ancho)
+CAUCE_PASTO = 0.86                # hasta dónde llega el pasto, de la mitad del ancho: más adentro, la orilla es de tierra
 CAUCE_FIN = (650.0, 850.0)        # d: lejos del centro el cauce se acaba: se hace bajo y angosto entre estas distancias
 CAUCE_X = 900.0                   # d: hasta dónde llega el agua, a cada lado
 CAUCE_TRAMO = 20.0                # d: el largo de cada tramo de lo que tapa el cauce (nudos/pasto.py quiere polígonos
@@ -4404,14 +4415,13 @@ BALDE_SOBRE = 1.0                 # d: el fondo del balde, sobre la cuerda que l
                                   # ficha, `spec.BASE_BARRIL`)
 BALDE_ASA = -15.0                 # grados: el asa del balde, casi parada y caída hacia atrás, lejos de la cámara: así
                                   # no se cruza con la eslinga (hacia adelante, una pierna le pasa por la punta)
-PIEDRAS_ARROYO = (("rock_moss_set_01_rock01", -95.0, -0.25, 0.10, 20.0), ("rock_moss_set_01_rock03", -60.0, 0.3, 0.07, 140.0),
-                  ("rock_moss_set_01_rock05", 70.0, -0.12, 0.09, 75.0), ("rock_moss_set_01_rock02", 135.0, 0.32, 0.12, 200.0),
-                  ("rock_moss_set_01_rock04", -160.0, 0.05, 0.06, 310.0), ("rock_moss_set_01_rock06", 210.0, -0.3, 0.08, 15.0),
-                  ("rock_moss_set_01_rock01", -240.0, 0.28, 0.11, 250.0), ("rock_moss_set_01_rock03", 170.0, -1.03, 0.08, 95.0),
-                  ("rock_moss_set_01_rock05", -130.0, 1.04, 0.07, 30.0), ("rock_moss_set_01_rock02", 250.0, 1.05, 0.06, 160.0))
-# Cada piedra: cuál, su x, dónde a lo ancho del cauce (por uno de su mitad: en el lecho, de −0,45 a 0,45; afuera de la
-# orilla, más de 1), su escala y su giro.
-FINOS_ARROYO = ((-300.0, 300.0), (-320.0, 260.0), 2.0)   # nudos/escenas.py: el suelo fino, lo de las tomas de cerca
+PIEDRAS_ARROYO = ((16, (0.0, 0.42), (0.03, 0.09), 0.35), (10, (0.42, 0.62), (0.04, 0.11), 0.4),
+                  (5, (0.62, 0.85), (0.05, 0.12), 0.45), (4, (1.05, 1.35), (0.06, 0.14), 0.4))
+# Las piedras sueltas de `rock_moss_set_01` (`piedras_del_arroyo`), por grupos: en el agua, en el borde del agua (medio
+# hundidas), en la orilla de tierra y en el pasto. Cada grupo: cuántas, dónde a lo ancho del cauce (por uno de la mitad
+# de su orilla: el agua llega a unos 0,46), su escala (más chicas que grandes) y cuánto de su alto se hunde.
+PIEDRAS_LEJOS = (420.0, 45.0)     # d: hasta qué x a cada lado del puente hay piedras, y lo que se apartan del balde
+FINOS_ARROYO = ((-460.0, 460.0), (-330.0, 300.0), 2.0)   # nudos/escenas.py: el suelo fino: el cauce que se ve
 
 
 def medio_del_cauce(x) -> tuple[np.ndarray, np.ndarray]:
@@ -4422,63 +4432,76 @@ def medio_del_cauce(x) -> tuple[np.ndarray, np.ndarray]:
     return y, dy
 
 
-def ancho_del_cauce(x) -> np.ndarray:
-    """La mitad del ancho del cauce en x, de orilla a orilla: CAUCE[0] en el puente."""
-    k, l_, f = CAUCE_ANCHO
-    return CAUCE[0] * (1 + k * (np.sin(np.asarray(x, float) / l_ + f) - math.sin(f)))
+def ancho_del_cauce(x, lado: int = 1) -> np.ndarray:
+    """La mitad del ancho del cauce en x, del medio al borde de la orilla del lado `lado` (1, la de +y; −1, la de −y):
+    cada orilla con sus ondas (CAUCE_ANCHO), y las dos más cerca junto al puente (CAUCE_PUENTE)."""
+    x = np.asarray(x, float)
+    ondas = CAUCE_ANCHO[0 if lado > 0 else 1]
+    angosto = 1 - CAUCE_PUENTE[0] * np.exp(-(x / CAUCE_PUENTE[1]) ** 2)
+    return CAUCE[0] * (1 + sum(a * np.sin(x / l_ + f) for a, l_, f in ondas)) * angosto
 
 
 def _en_el_cauce(x, y) -> tuple[np.ndarray, np.ndarray]:
-    """Dónde cae cada punto a lo ancho del cauce (0 en el medio, 1 en la orilla) y cuánto se acaba ahí (CAUCE_FIN)."""
+    """Dónde cae cada punto a lo ancho del cauce (0 en el medio, 1 en el borde de su orilla, con lo que entra y sale) y
+    cuánto se acaba ahí (CAUCE_FIN)."""
     from .pasto import ondas, suave
     x, y = np.broadcast_arrays(np.asarray(x, float), np.asarray(y, float))
     fin = suave(np.hypot(x, y), *CAUCE_FIN)
-    b = ancho_del_cauce(x) * (1 - 0.6 * fin) * (1 + CAUCE_DISPAREJO[1] * ondas(x, y, 23, 0.02, 5))
-    return np.abs(y - medio_del_cauce(x)[0]) / b, fin
+    d = y - medio_del_cauce(x)[0]
+    b = np.where(d >= 0, ancho_del_cauce(x, 1), ancho_del_cauce(x, -1))
+    b = b * (1 - 0.6 * fin) * (1 + CAUCE_DISPAREJO[1] * ondas(x, y, 23, 0.02, 5))
+    return np.abs(d) / b, fin
+
+
+def perfil_de_la_orilla(u) -> np.ndarray:
+    """De 1 en el lecho (hasta CAUCE[2]) a 0 en el borde de la orilla (u = 1), sin quiebres: arriba llega plana al pasto
+    y abajo sube empinada (CAUCE_ORILLA)."""
+    s = np.clip((np.asarray(u, float) - CAUCE[2]) / (1 - CAUCE[2]), 0.0, 1.0) ** CAUCE_ORILLA
+    return 1 - s * s * (3 - 2 * s)
 
 
 def hondo_del_cauce(x, y) -> np.ndarray:
-    """Lo que el cauce baja el suelo en (x, y): nada afuera de las orillas; adentro, la barranca, que baja suave, y el
-    lecho, a CAUCE[1] y disparejo. Lejos del centro se acaba (CAUCE_FIN). Siempre ≤ 0, como pide nudos/escenas.py."""
-    from .pasto import ondas, suave
+    """Lo que el cauce baja el suelo en (x, y): nada afuera de las orillas; adentro, la orilla (`perfil_de_la_orilla`) y
+    el lecho, a CAUCE[1] y disparejo. Lejos del centro se acaba (CAUCE_FIN). Siempre ≤ 0, como pide nudos/escenas.py."""
+    from .pasto import ondas
     x, y = np.broadcast_arrays(np.asarray(x, float), np.asarray(y, float))
     u, fin = _en_el_cauce(x, y)
     lecho = CAUCE[1] + CAUCE_DISPAREJO[0] * ondas(x, y, 17, 0.03, 5)
-    return -lecho * (1 - suave(u, CAUCE[2], 1.0)) * (1 - fin)
+    return -lecho * perfil_de_la_orilla(u) * (1 - fin)
 
 
 def tapado_del_cauce() -> list:
-    """Lo que tapa el cauce para nudos/pasto.py (`TAPADO`): ahí no crece pasto ni caen hojas. En tramos de CAUCE_TRAMO,
-    cada uno un cuadrilátero convexo, en el sentido contrario al reloj, con la orilla un poco más afuera."""
+    """Lo que tapa el cauce para nudos/pasto.py (`TAPADO`): el agua y la orilla de tierra, hasta CAUCE_PASTO del ancho;
+    ahí no crece pasto ni caen hojas. Más afuera, el pasto llega al borde, por donde la orilla ya es suave. En tramos de
+    CAUCE_TRAMO, cada uno un cuadrilátero convexo (sus lados en x son paralelos), en el sentido contrario al reloj."""
     from .pasto import suave
     out = []
     xs = np.arange(-CAUCE_X, CAUCE_X + 1e-6, CAUCE_TRAMO)
     yc = medio_del_cauce(xs)[0]
-    b = ancho_del_cauce(xs) * (1 + CAUCE_DISPAREJO[1])
-    cerca = np.hypot(xs, np.maximum(np.abs(yc) - b, 0.0))     # lo del tramo más cerca del centro: ahí es más ancho
-    b = b * (1 - 0.6 * suave(cerca, *CAUCE_FIN)) + 1.0
-    for k in range(len(xs) - 1):
-        if min(cerca[k], cerca[k + 1]) >= CAUCE_FIN[1]:
+    bm, bp = ancho_del_cauce(xs, -1), ancho_del_cauce(xs, 1)
+    cerca = np.hypot(xs, np.maximum(np.abs(yc) - np.maximum(bm, bp), 0.0))   # lo del tramo más cerca del centro
+    k = CAUCE_PASTO * (1 - 0.6 * suave(cerca, *CAUCE_FIN))
+    for i in range(len(xs) - 1):
+        if min(cerca[i], cerca[i + 1]) >= CAUCE_FIN[1]:
             continue
-        out.append([[float(xs[k]), float(yc[k] - b[k])], [float(xs[k + 1]), float(yc[k + 1] - b[k + 1])],
-                    [float(xs[k + 1]), float(yc[k + 1] + b[k + 1])], [float(xs[k]), float(yc[k] + b[k])]])
+        out.append([[float(xs[i]), float(yc[i] - k[i] * bm[i])], [float(xs[i + 1]), float(yc[i + 1] - k[i + 1] * bm[i + 1])],
+                    [float(xs[i + 1]), float(yc[i + 1] + k[i + 1] * bp[i + 1])], [float(xs[i]), float(yc[i] + k[i] * bp[i])]])
     return out
 
 
 def malla_agua(paso: float = 4.0, filas: int = 25) -> dict:
-    """El agua del arroyo, a AGUA_Z: una cinta a lo largo del medio del cauce, más ancha que el agua (la barranca la
-    tapa: ahí está la orilla del agua). Su uv, en d: a lo largo del cauce (desde el puente) y a lo ancho (desde el medio),
-    para la onda que avanza."""
+    """El agua del arroyo, a AGUA_Z: una cinta a lo largo del medio del cauce, más ancha que el agua (la orilla la tapa:
+    ahí está la orilla del agua). Su uv, en d: a lo largo del cauce (desde el puente) y a lo ancho (desde el medio), para
+    la onda que avanza. Y lo hondo del agua en cada vértice (d; 0 bajo la orilla), para lo turbio."""
     x = np.arange(-CAUCE_X, CAUCE_X + 1e-6, paso)
     yc, dy = medio_del_cauce(x)
     s = np.concatenate([[0.0], np.cumsum(np.hypot(np.diff(x), np.diff(yc)))])
     s -= np.interp(0.0, x, s)
     v = np.linspace(-0.9, 0.9, filas)
-    b = ancho_del_cauce(x)
-    Y = yc[:, None] + v[None] * b[:, None]
+    Y = yc[:, None] + v[None] * np.where(v[None] >= 0, ancho_del_cauce(x, 1)[:, None], ancho_del_cauce(x, -1)[:, None])
     P = np.stack([np.repeat(x[:, None], filas, 1), Y, np.full(Y.shape, AGUA_Z)], -1)
     V, F, uv = _rejilla(P, np.stack([np.repeat(s[:, None], filas, 1), Y - yc[:, None]], -1))
-    return {"V": V, "F": F, "uv": uv}
+    return {"V": V, "F": F, "uv": uv, "hondo": np.maximum(AGUA_Z - hondo_del_cauce(V[:, 0], V[:, 1]), 0.0)}
 
 
 def _guardar_arroyo(o: dict, carpeta: Path) -> None:
@@ -4486,7 +4509,154 @@ def _guardar_arroyo(o: dict, carpeta: Path) -> None:
     carpeta.mkdir(parents=True, exist_ok=True)
     m = malla_agua()
     ruta = carpeta / f"{o['nombre']}.npz"
-    np.savez(ruta, vertices=m["V"].astype(np.float32), caras=m["F"].astype(np.int32), uv=m["uv"].astype(np.float32))
+    np.savez(ruta, vertices=m["V"].astype(np.float32), caras=m["F"].astype(np.int32), uv=m["uv"].astype(np.float32),
+             hondo=m["hondo"].astype(np.float32))
+    o["malla"] = str(ruta)
+
+
+PEZ = (7.5, 0.13, 0.055)          # la sardina de los arroyos (Astyanax aeneus), de 6 cm: su largo (d) y la mitad de su
+                                  # alto y de su ancho, por su largo: alta y aplastada de lado
+PEZ_CUERPO = ((0.0, 0.03, 0.1, 0.22, 0.35, 0.5, 0.65, 0.76, 0.84),   # el cuerpo, de la trompa (0) a la cola (0,84):
+              (0.0, 0.42, 0.72, 0.95, 1.0, 0.88, 0.58, 0.36, 0.32),  # su alto y su ancho, por uno de lo más grueso
+              (0.0, 0.5, 0.82, 1.0, 0.95, 0.75, 0.45, 0.28, 0.24))
+PEZ_COLA = (0.82, 0.2, 0.95, 0.6)  # la aleta de la cola: de dónde sale (por uno del largo), su largo, su alto en la punta
+                                   # (por uno del alto del cuerpo) y lo que mide su medio (por uno de las puntas): en
+                                   # horquilla
+PEZ_ALETAS = (((0.42, 0.55), 0.6, 1), ((0.58, 0.8), 0.32, -1))   # la dorsal y la anal: de dónde a dónde va su base,
+                                                                 # su alto (por uno del alto del cuerpo) y hacia dónde
+PEZ_OJO = (0.075, 0.33, 0.045)    # el ojo: dónde (por uno del largo y del alto) y su radio (por uno del largo)
+PEZ_MANCHAS = ((0.88, 0.0, 0.07, 0.5), (0.27, 0.25, 0.025, 0.18))   # la mancha negra de la cola y la del hombro: dónde
+                                                                    # (largo, alto) y qué tan grande (largo, alto)
+PECES = (9, (-150.0, -80.0), (6.0, 9.0), 0.4)   # el cardumen: cuántos, entre qué x del cauce (lejos del puente, en la
+                                                # toma del agua), de qué largo (d) y hasta dónde a lo ancho del agua
+                                                # (por uno de la mitad del cauce)
+PECES_ALTO = (3.0, 10.0, 4.0)     # d: nadan cerca del fondo, entre estas alturas sobre el lecho (lo turbio del agua se
+                                  # calcula hasta el lecho: así los tapa casi como se debe), y lejos del agua
+
+
+def malla_pez(largo: float = PEZ[0], fase: float = 0.0, dobla: float = 0.05, n: int = 36, m: int = 20) -> dict:
+    """Una sardina de `largo` d, de numpy, con la trompa en el origen y el cuerpo hacia −x; doblada de lado como al nadar
+    (`dobla`, por uno del largo, en la cola; `fase`, por uno de la onda). Triángulos: el cuerpo, la cola en horquilla y
+    la dorsal y la anal, delgadas. Sus atributos por vértice: «lomo» (de −1, la panza, a 1, el lomo), «aleta» (1 en las
+    aletas), «ojo» (1 en el centro del ojo) y «mancha» (las dos manchas negras)."""
+    from scipy.interpolate import PchipInterpolator
+    L = float(largo)
+    a0, b0 = PEZ[1] * L, PEZ[2] * L
+    ks, ka, kb = (np.asarray(k, float) for k in PEZ_CUERPO)
+    alto, ancho = PchipInterpolator(ks, ka), PchipInterpolator(ks, kb)
+
+    def lado(s):
+        return dobla * L * np.asarray(s, float) ** 2 * np.sin(2 * np.pi * (np.asarray(s, float) - fase))
+
+    s = ks[-1] * np.linspace(0.0, 1.0, n)[1:] ** 1.5
+    t = np.linspace(0.0, 2 * np.pi, m, endpoint=False)
+    A, B = a0 * alto(s)[:, None], b0 * ancho(s)[:, None]
+    P = np.stack([np.repeat(-s[:, None] * L, m, 1), lado(s)[:, None] + B * np.sin(t), A * np.cos(t)], -1).reshape(-1, 3)
+    V = [np.zeros((1, 3)), P]
+    lomo = [np.ones(1), np.tile(np.cos(t), n - 1)]
+    aleta = [np.zeros(2 + len(P))]
+    F = [np.stack([np.zeros(m, int), 1 + (np.arange(m) + 1) % m, 1 + np.arange(m)], -1)]
+    i, j = np.meshgrid(np.arange(n - 2), np.arange(m), indexing="ij")
+    a, b = 1 + i * m + j, 1 + i * m + (j + 1) % m
+    F += [np.stack([a, b, b + m], -1).reshape(-1, 3), np.stack([a, b + m, a + m], -1).reshape(-1, 3)]
+    fin = 1 + (n - 2) * m                                 # la cola del cuerpo, cerrada con un vértice al medio
+    F.append(np.stack([fin + (np.arange(m) + 1) % m, fin + np.arange(m), np.full(m, len(P) + 1)], -1))
+    V.append(np.array([[-s[-1] * L, lado(s[-1]), 0.0]]))
+    lomo.append(np.zeros(1))
+    cuenta = 2 + len(P)
+
+    def hoja(Q, z_rel):
+        """Una aleta: una rejilla de puntos Q (p, q, 3), en triángulos."""
+        nonlocal cuenta
+        p, q = Q.shape[:2]
+        ii, jj = np.meshgrid(np.arange(p - 1), np.arange(q - 1), indexing="ij")
+        c = cuenta + ii * q + jj
+        F.extend([np.stack([c, c + q, c + q + 1], -1).reshape(-1, 3), np.stack([c, c + q + 1, c + 1], -1).reshape(-1, 3)])
+        V.append(Q.reshape(-1, 3))
+        lomo.append(np.clip(z_rel, -1.0, 1.0).reshape(-1))
+        aleta.append(np.ones(p * q))
+        cuenta += p * q
+
+    s0, lc, punta, medio = PEZ_COLA
+    u, w = np.linspace(0.0, 1.0, 6), np.linspace(-1.0, 1.0, 9)
+    a_ped = a0 * float(alto(ks[-1]))
+    largo_c = lc * L * (medio + (1 - medio) * np.abs(w) ** 1.3)
+    xs = s0 * L + u[:, None] * largo_c[None]
+    z = w[None] * (a_ped + (punta * a0 - a_ped) * u[:, None] ** 0.8)
+    hoja(np.stack([-xs, lado(xs / L), z], -1), z / a0)
+    for (sa, sb), h, haciaz in PEZ_ALETAS:
+        u, k = np.linspace(0.0, 1.0, 5), np.linspace(0.0, 1.0, 4)
+        sb_ = sa + (sb - sa) * u
+        base = 0.92 * a0 * alto(sb_)
+        hd = h * a0 * (1 - 0.75 * u)
+        xs = sb_[:, None] * L + 0.08 * L * k[None]
+        z = haciaz * (base[:, None] + hd[:, None] * k[None])
+        hoja(np.stack([-xs, lado(xs / L), z], -1), z / a0)
+    V = np.concatenate(V)
+    F = np.concatenate(F).astype(np.int32)
+    lomo = np.concatenate(lomo)
+    aleta = np.concatenate(aleta)
+    xe, ze, re = PEZ_OJO
+    ojo = np.clip(1 - np.hypot(V[:, 0] + xe * L, V[:, 2] - ze * a0) / (re * L), 0.0, 1.0) * (1 - aleta)
+    mancha = np.zeros(len(V))
+    for sm, zm, ds, dz in PEZ_MANCHAS:
+        mancha = np.maximum(mancha, np.exp(-((-V[:, 0] / L - sm) / ds) ** 2 - ((V[:, 2] / a0 - zm) / dz) ** 2))
+    return {"V": V, "F": F, "lomo": lomo, "aleta": aleta, "ojo": ojo, "mancha": mancha}
+
+
+def peces_del_arroyo(semilla: int = 431) -> list[tuple]:
+    """El cardumen de sardinas del arroyo (PECES): x, y, z de la trompa, rumbo (grados), largo, fase y dobla de cada una.
+    Nadan contra la corriente (hacia −x, con el cauce), cerca del fondo (PECES_ALTO), lejos de las piedras y una de
+    otra."""
+    rng = np.random.default_rng((semilla, 71))
+    cuantos, (x0, x1), (l0, l1), ancho = PECES
+    piedras = [(x, y, 125.0 * e) for _, x, y, _, e, _ in piedras_del_arroyo()]
+    out = []
+    for _ in range(2000):
+        if len(out) == cuantos:
+            break
+        x = float(rng.uniform(x0, x1))
+        lado = 1 if rng.uniform() < 0.5 else -1
+        y = float(medio_del_cauce(x)[0] + lado * rng.uniform(0.0, ancho) * ancho_del_cauce(x, lado))
+        largo = float(rng.uniform(l0, l1))
+        if any(math.hypot(x - q[0], y - q[1]) < q[2] + largo for q in piedras):
+            continue
+        if any(math.hypot(x - q[0], y - q[1]) < 1.3 * max(largo, q[4]) for q in out):
+            continue
+        fondo, (h0, h1, agua) = float(hondo_del_cauce(x, y)), PECES_ALTO
+        bajo, alto_ = fondo + h0 + PEZ[1] * largo, min(fondo + h1, AGUA_Z - agua - PEZ[1] * largo)
+        if bajo > alto_:
+            continue
+        rumbo = math.degrees(math.atan2(-float(medio_del_cauce(x)[1]), -1.0)) + float(rng.uniform(-18.0, 18.0))
+        out.append((x, y, float(rng.uniform(bajo, alto_)), rumbo, largo, float(rng.uniform()),
+                    float(rng.uniform(0.03, 0.07))))
+    return out
+
+
+def malla_peces(semilla: int = 431) -> dict:
+    """Las mallas de las sardinas del cardumen (`peces_del_arroyo`), juntas, con sus atributos."""
+    partes = []
+    for x, y, z, rumbo, largo, fase, dobla in peces_del_arroyo(semilla):
+        p = malla_pez(largo, fase, dobla)
+        g = math.radians(rumbo)
+        R = np.array([[math.cos(g), -math.sin(g), 0.0], [math.sin(g), math.cos(g), 0.0], [0.0, 0.0, 1.0]])
+        p["V"] = p["V"] @ R.T + [x + largo / 2 * math.cos(g), y + largo / 2 * math.sin(g), z]
+        partes.append(p)
+    out, base = {k: [] for k in partes[0]}, 0
+    for p in partes:
+        for k, v in p.items():
+            out[k].append(v + base if k == "F" else v)
+        base += len(p["V"])
+    return {k: np.concatenate(v) for k, v in out.items()}
+
+
+def _guardar_peces(o: dict, carpeta: Path) -> None:
+    """Las mallas del cardumen, en `carpeta`, para render/blender/lugares.py."""
+    carpeta.mkdir(parents=True, exist_ok=True)
+    m = malla_peces()
+    ruta = carpeta / f"{o['nombre']}.npz"
+    np.savez(ruta, vertices=m["V"].astype(np.float32), caras=m["F"].astype(np.int32),
+             **{k: m[k].astype(np.float32) for k in ("lomo", "aleta", "ojo", "mancha")})
     o["malla"] = str(ruta)
 
 
@@ -4930,6 +5100,41 @@ def _poner_eslinga(nombre: str, slug: str, p: dict, l: Lugar, datos: dict, carpe
 
 
 
+def piedras_del_arroyo(semilla: int = 431) -> list[tuple]:
+    """Las piedras sueltas del arroyo (PIEDRAS_ARROYO): cuál, x, y, z, escala y giro. Cada una lejos de las demás, del
+    balde y de los durmientes; las del pasto, solo del lado de atrás o lejos del balde, donde no tapan las tomas de cerca.
+    Su z, lo hondo del cauce en su centro menos lo que se hunde (su escala da su tamaño: 2,5 m a escala 1)."""
+    rng = np.random.default_rng((semilla, 61))
+    cuales = [f"rock_moss_set_01_rock0{k}" for k in range(1, 7)]
+    out, puestas = [], []
+    bx, by = BALDE_ARROYO
+    for n, (v0, v1), (e0, e1), hunde in PIEDRAS_ARROYO:
+        puestas_grupo = 0
+        for _ in range(400):
+            if puestas_grupo == n:
+                break
+            x = float(rng.uniform(-PIEDRAS_LEJOS[0], PIEDRAS_LEJOS[0]))
+            lado = 1 if rng.uniform() < 0.5 else -1
+            v = float(rng.uniform(v0, v1))
+            e = float(e0 + (e1 - e0) * rng.uniform() ** 2)
+            g = float(rng.uniform(0.0, 360.0))
+            y = float(medio_del_cauce(x)[0] + lado * v * ancho_del_cauce(x, lado))
+            r = 125.0 * e
+            if math.hypot(x - bx, y - by) < PIEDRAS_LEJOS[1] + r:
+                continue
+            if abs(x) < LARGUERO[0] + LARGUERO[2] + DURMIENTE[1] / 2 and abs(y) > DURMIENTE[2] - 35.0:
+                continue
+            if v0 >= 1.0 and lado < 0 and x < 60.0:
+                continue
+            if any(math.hypot(x - q[0], y - q[1]) < r + q[2] + 4.0 for q in puestas):
+                continue
+            z = float(hondo_del_cauce(x, y)) - hunde * r
+            out.append((cuales[int(rng.integers(len(cuales)))], x, y, z, e, g))
+            puestas.append((x, y, r))
+            puestas_grupo += 1
+    return out
+
+
 def arroyo() -> Lugar:
     """El arroyo: el cauce de 1,5 m de ancho y 40 cm de hondo, que serpentea por el lugar, con su lecho de piedritas,
     piedras sueltas y el agua que corre; sobre él, el puente de dos palos de 10 cm, apoyados en un durmiente en cada
@@ -4945,10 +5150,8 @@ def arroyo() -> Lugar:
     balde_, asa_ = balde("balde", (*centro, BALDE_SOBRE), 180.0, caida=BALDE_ASA)
     balde_.datos["agua"] = BALDE_LLENO
     objetos += [balde_, asa_]
-    for k, (cual, x, v, escala, g) in enumerate(PIEDRAS_ARROYO):
-        y = float(medio_del_cauce(x)[0] + v * ancho_del_cauce(x))
-        objetos.append(Objeto(f"piedra-{k + 1}", "piedra", {"cual": cual, "escala": escala, "giro": g,
-                                                            "en": [x, y, float(hondo_del_cauce(x, y))]}))
+    for k, (cual, x, y, z, escala, g) in enumerate(piedras_del_arroyo()):
+        objetos.append(Objeto(f"piedra-{k + 1}", "piedra", {"cual": cual, "escala": escala, "giro": g, "en": [x, y, z]}))
     l.objetos = objetos
     l.copias = [("amarres", "amarre-cuadrado", "real", [M.tolist() for M in juntas])]
     pas = l.objeto("pasamanos-1").datos
@@ -5091,6 +5294,8 @@ def preparar(l: Lugar, carpeta: Path, aviso=print) -> dict:
         elif o["tipo"] == "agua-arroyo":
             _guardar_arroyo(o, carpeta)
             datos["cauce"] = True
+        elif o["tipo"] == "peces":
+            _guardar_peces(o, carpeta)
     if l.clave == "arroyo":
         _poner_piso("piso", datos, carpeta)
     for nombre, slug, p in l.nudos:

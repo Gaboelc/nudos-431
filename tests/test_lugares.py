@@ -2021,30 +2021,102 @@ def test_el_cauce_del_arroyo(monkeypatch):
     x, y = np.meshgrid(np.linspace(-1000.0, 1000.0, 401), np.linspace(-1000.0, 1000.0, 401))
     z = L.hondo_del_cauce(x, y)
     assert z.max() <= 0.0
-    # En el puente: 1,5 m de orilla a orilla y 40 cm de hondo (con lo disparejo del lecho), con unos 1,1 m de agua.
-    assert float(L.medio_del_cauce(0.0)[0]) == 0.0 and float(L.ancho_del_cauce(0.0)) == pytest.approx(L.CAUCE[0])
+    # En el puente: 40 cm de hondo en el medio (con lo disparejo del lecho). A lo largo, el cauce va de una orilla a la
+    # otra donde dice el ancho de cada una.
+    assert float(L.medio_del_cauce(0.0)[0]) == 0.0
     assert -float(L.hondo_del_cauce(0.0, 0.0)) == pytest.approx(L.CAUCE[1], abs=L.CAUCE_DISPAREJO[0])
-    ys = np.linspace(-150.0, 150.0, 3001)
-    h = L.hondo_del_cauce(np.zeros_like(ys), ys)
-    cauce, agua = ys[h < -0.01], ys[h < L.AGUA_Z]
-    assert cauce.max() - cauce.min() == pytest.approx(2 * L.CAUCE[0], rel=L.CAUCE_DISPAREJO[1] + 0.02)
-    assert 110.0 < agua.max() - agua.min() < 160.0
-    # Serpentea, y se acaba lejos del centro.
-    assert np.ptp(L.medio_del_cauce(np.linspace(-600.0, 600.0, 200))[0]) > 60.0
+    ys = np.linspace(-200.0, 200.0, 4001)
+    for x0 in (-400.0, -200.0, 0.0, 200.0, 400.0):
+        h = L.hondo_del_cauce(np.full_like(ys, x0), ys)
+        yc = float(L.medio_del_cauce(x0)[0])
+        cauce, agua = ys[h < -0.01], ys[h < L.AGUA_Z]
+        for borde, lado in ((cauce.max(), 1), (cauce.min(), -1)):
+            assert abs(borde - yc) == pytest.approx(float(L.ancho_del_cauce(x0, lado)), rel=L.CAUCE_DISPAREJO[1] + 0.01)
+        # Unos 60 a 95 cm de agua, en el medio del cauce.
+        assert 75.0 < agua.max() - agua.min() < 120.0 and agua.min() > cauce.min() and agua.max() < cauce.max()
+        # Las orillas, suaves sobre el agua: unos 20 a 30°, con un escalón más empinado junto al agua.
+        g = np.degrees(np.arctan(np.abs(np.gradient(h, ys))))
+        sobre = (h > L.AGUA_Z) & (h < -0.5)
+        assert g[sobre].mean() < 30.0 and g[sobre].max() < 50.0
+    # Serpentea, cada orilla con su ancho y distinto a lo largo, y se acaba lejos del centro.
+    xs = np.linspace(-600.0, 600.0, 1201)
+    assert np.ptp(L.medio_del_cauce(xs)[0]) > 120.0
+    for lado in (-1, 1):
+        w = L.ancho_del_cauce(xs, lado)
+        assert np.ptp(w) / w.mean() > 0.3
+    assert np.abs(L.ancho_del_cauce(xs, 1) - L.ancho_del_cauce(xs, -1)).max() > 20.0
     assert np.all(z[np.hypot(x, y) > L.CAUCE_FIN[1]] == 0.0)
-    # El balde, en la tierra plana: la barranca no le pasa por debajo de la boca.
+    # El balde, en la tierra plana: la orilla no le pasa por debajo de la boca.
     f = np.linspace(0.0, 2 * np.pi, 144, endpoint=False)
     r = max(p[0] for p in L.BALDE) + 5.0
     assert np.all(L.hondo_del_cauce(L.BALDE_ARROYO[0] + r * np.cos(f), L.BALDE_ARROYO[1] + r * np.sin(f)) == 0.0)
-    # Lo que tapa el cauce: polígonos convexos en contra del reloj (como los pide nudos/pasto.py), que cubren todo lo
-    # que baja más de 1 d.
+    # Lo que tapa el cauce: polígonos convexos en contra del reloj (como los pide nudos/pasto.py), que cubren el agua y
+    # la orilla de tierra, todo lo que baja más de 2 d; más afuera, el pasto llega al borde.
     T = L.tapado_del_cauce()
     for Q in T:
         e = np.roll(np.asarray(Q), -1, axis=0) - np.asarray(Q)
         assert np.all(e[:, 0] * np.roll(e, -1, axis=0)[:, 1] - e[:, 1] * np.roll(e, -1, axis=0)[:, 0] > 0)
     monkeypatch.setitem(P.TAPADO, "arroyo", T)
-    hondo = z < -1.0
-    assert P.tapado("arroyo", x[hondo], y[hondo], 0.0).all()
+    assert P.tapado("arroyo", x[z < -2.0], y[z < -2.0], 0.0).all()
+    afuera = (L._en_el_cauce(x, y)[0] > 1.02) & (np.hypot(x, y) < L.CAUCE_FIN[0])    # donde el cauce no se acaba todavía
+    assert not P.tapado("arroyo", x[afuera], y[afuera], 0.0).any()
+
+
+def test_las_piedras_del_arroyo():
+    p = L.piedras_del_arroyo()
+    assert p == L.piedras_del_arroyo() and len(p) == sum(g[0] for g in L.PIEDRAS_ARROYO)
+    X = np.array([q[1:5] for q in p])
+    r = 125.0 * X[:, 3]
+    # Ninguna encima de otra, ni junto al balde, ni en los durmientes; y hundidas en lo que hay debajo.
+    d = np.hypot(X[:, None, 0] - X[None, :, 0], X[:, None, 1] - X[None, :, 1]) - r[:, None] - r[None, :]
+    assert (d + np.eye(len(X)) * 99).min() > 0.0
+    assert np.all(np.hypot(X[:, 0] - L.BALDE_ARROYO[0], X[:, 1] - L.BALDE_ARROYO[1]) > L.PIEDRAS_LEJOS[1] + r)
+    cerca = np.abs(X[:, 0]) < L.LARGUERO[0] + L.LARGUERO[2] + L.DURMIENTE[1] / 2
+    assert not np.any(cerca & (np.abs(X[:, 1]) > L.DURMIENTE[2] - 35.0))
+    h = L.hondo_del_cauce(X[:, 0], X[:, 1])
+    assert np.all(X[:, 2] < h)
+    # Unas en el agua (bajo AGUA_Z), otras en la orilla y otras en el pasto.
+    assert (h < L.AGUA_Z).sum() >= 16 and ((h > L.AGUA_Z) & (h < -1.0)).sum() >= 4 and (h == 0.0).sum() >= 3
+
+
+def test_la_sardina():
+    largo = 8.0
+    p = L.malla_pez(largo, 0.3, 0.05)
+    V, F = p["V"], p["F"]
+    assert F.shape[1] == 3 and F.min() == 0 and F.max() == len(V) - 1
+    assert all(p[k].shape == (len(V),) for k in ("lomo", "aleta", "ojo", "mancha"))
+    area = np.linalg.norm(np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]), axis=1) / 2
+    assert area.min() > 1e-5
+    # La trompa en el origen y la cola hacia −x, con la horquilla; alta y aplastada de lado.
+    assert V[:, 0].max() == 0.0 and -1.05 * largo < V[:, 0].min() < -0.95 * largo
+    cuerpo = p["aleta"] == 0
+    assert 1.9 * L.PEZ[1] * largo < np.ptp(V[cuerpo, 2]) < 2.05 * L.PEZ[1] * largo
+    cola = (p["aleta"] == 1) & (V[:, 0] < -0.9 * largo)
+    assert np.abs(V[cola, 2]).max() > 0.8 * L.PEZ[1] * largo and np.ptp(V[:, 1]) < 0.25 * largo
+    # El ojo a cada lado de la cabeza, y la mancha de la cola atrás.
+    ojo = p["ojo"] > 0.3
+    assert np.any(ojo & (V[:, 1] > 0)) and np.any(ojo & (V[:, 1] < 0)) and np.all(V[ojo, 0] > -0.15 * largo)
+    assert np.all(-V[p["mancha"] > 0.5, 0] / largo > 0.2)
+
+
+def test_el_cardumen():
+    p = L.peces_del_arroyo()
+    assert p == L.peces_del_arroyo() and len(p) == L.PECES[0]
+    X = np.array(p)
+    # En el agua de la toma, cerca del fondo y bajo el agua, contra la corriente (hacia −x).
+    assert np.all((X[:, 0] >= L.PECES[1][0]) & (X[:, 0] <= L.PECES[1][1]))
+    fondo = L.hondo_del_cauce(X[:, 0], X[:, 1])
+    alto = L.PEZ[1] * X[:, 4]
+    assert np.all(X[:, 2] - alto >= fondo + L.PECES_ALTO[0] - 1e-9)
+    assert np.all(X[:, 2] + alto <= L.AGUA_Z - L.PECES_ALTO[2] + 1e-9)
+    assert np.all(np.abs((X[:, 3] - 180.0 + 180.0) % 360.0 - 180.0) < 50.0)
+    # Lejos de las piedras y una de otra.
+    for _, x, y, _, e, _ in L.piedras_del_arroyo():
+        assert np.all(np.hypot(X[:, 0] - x, X[:, 1] - y) > 125.0 * e + X[:, 4] - 1e-9)
+    d = np.hypot(X[:, None, 0] - X[None, :, 0], X[:, None, 1] - X[None, :, 1]) + np.eye(len(X)) * 99
+    assert d.min() > 1.3 * L.PECES[2][0]
+    m = L.malla_peces()
+    assert m["F"].max() == len(m["V"]) - 1 and len(m["V"]) == len(p) * len(L.malla_pez()["V"])
 
 
 def test_el_agua_del_arroyo():
@@ -2053,12 +2125,18 @@ def test_el_agua_del_arroyo():
     assert F.shape[1] == 4 and F.max() < len(V) and np.allclose(V[:, 2], L.AGUA_Z)
     # Más ancha que el agua: en sus orillas, la barranca está más alta y la tapa.
     yc = L.medio_del_cauce(V[:, 0])[0]
-    orilla = np.abs(V[:, 1] - yc) >= 0.89 * L.ancho_del_cauce(V[:, 0])
+    lado = np.where(V[:, 1] >= yc, 1, -1)
+    orilla = np.abs(V[:, 1] - yc) >= 0.89 * np.where(lado > 0, L.ancho_del_cauce(V[:, 0], 1), L.ancho_del_cauce(V[:, 0], -1))
     assert np.all(L.hondo_del_cauce(V[orilla, 0], V[orilla, 1]) > L.AGUA_Z + 5.0)
     # Su uv, en d: a lo largo del cauce desde el puente, y a lo ancho desde el medio.
     largo = uv.reshape(-1, 25, 2)[:, 0, 0]
     assert np.all(np.diff(largo) > 3.9) and float(np.interp(0.0, V.reshape(-1, 25, 3)[:, 0, 0], largo)) == 0.0
     assert np.allclose(uv[:, 1], V[:, 1] - yc)
+    # Lo hondo del agua, para lo turbio: unos 20 cm en el medio y nada bajo la orilla.
+    hondo = m["hondo"].reshape(-1, 25)
+    assert np.all(hondo >= 0.0) and np.all(hondo[orilla.reshape(-1, 25)] == 0.0)
+    cerca = np.abs(V.reshape(-1, 25, 3)[:, 12, 0]) < L.CAUCE_FIN[0]
+    assert np.all((hondo[cerca, 12] > 18.0) & (hondo[cerca, 12] < 32.0))
 
 
 def test_el_puente_del_arroyo(lugares):
@@ -2366,9 +2444,9 @@ def test_lo_que_usa_blender_en_los_lugares_esta_en_el_registro():
     from nudos import RAIZ
     fuente = (RAIZ / "render" / "blender" / "lugares.py").read_text(encoding="utf-8")
     fotos = re.findall(r'"(texturas/[^"]*\{\}[^"]*)"', fuente)
-    assert len(fotos) == 3           # la manta del saco, la corteza de la leña y el lecho del arroyo
-    usa = {f.format(k) for f in fotos for k in ("diff", "nor_gl", "rough")} | {fotos[2].format("disp")}
-    assert "river_small_rocks" in fotos[2]
+    assert len(fotos) == 4           # la manta del saco, la corteza de la leña, y el lecho y la orilla del arroyo
+    usa = {f.format(k) for f in fotos for k in ("diff", "nor_gl", "rough")} | {f.format("disp") for f in fotos[2:]}
+    assert "river_small_rocks" in fotos[2] and "brown_mud_leaves_01" in fotos[3]
     usa |= {L.LANTERN, L.TERMO, L.BIDON, L.TABLA_DE_PICAR, L.LINTERNA, L.PIEDRAS, L.TOCON, L.HACHA, L.ARO_FOGON, L.CAJA}
     reg = recursos.registro()
     assert usa <= set(reg), sorted(usa - set(reg))

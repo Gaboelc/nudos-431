@@ -1359,3 +1359,30 @@ En la segunda corrida, las mallas tardaron 20 s, la tierra y la utilería 23 s y
 - **La pared junto al balde:** en la toma del agua todavía se ve corrida.
 
 **Las pruebas con Blender** (en la misma ventana): pasan las 2 de `tests/test_lugares.py`, en 10 min 31 s.
+
+### El arroyo, muy realista (8 dic)
+
+Gabriel pidió el arroyo «muy realista» (decisión 6d5c4b0): un cauce disparejo y con curvas, orillas suaves de tierra con el pasto hasta el borde, las piedritas solo en lo mojado, piedras sueltas en el agua y en la orilla, y un agua que se lea como agua. El puente y el balde con la eslinga quedan como estaban. Después sumó plantas de orilla y peces (decisión dbc7cea).
+
+**El cauce** (`nudos/lugares.py`):
+- **Su forma:** el medio serpentea con tres ondas (`CAUCE_VUELTAS`) y, de −400 a 400 d, se aparta 116 d. Cada orilla tiene su propio ancho, de 85 a 134 d del medio (`ancho_del_cauce`, `CAUCE_ANCHO`), y junto al puente el cauce se angosta un 12 % (`CAUCE_PUENTE`). Las fases de las ondas se eligieron entre 1515 que servían: así los durmientes, los palos de la baranda y el balde quedan en la tierra plana, y el puente cruza el cauce con unos 14° de inclinación.
+- **Las orillas:** bajan suaves (`perfil_de_la_orilla`). Sobre el agua tienen unos 23° en promedio y como mucho unos 48°, en el escalón junto al agua. El pasto llega hasta el 86 % del ancho (`CAUCE_PASTO`), y de ahí para adentro la orilla es de tierra. El agua tiene de 60 cm a 1 m de ancho y unos 20 cm de hondo, y el cauce de 1,3 a 2 m de borde a borde y 40 cm de hondo.
+- **Las piedras** (`piedras_del_arroyo`): son 35 de `rock_moss_set_01`, en cuatro grupos (`PIEDRAS_ARROYO`): 16 en el agua, 10 en el borde del agua, medio hundidas, 5 en la orilla de tierra y 4 en el pasto. No se tocan entre ellas, quedan lejos del balde y de los durmientes, y las del pasto no tapan las tomas de cerca.
+
+**Lo que se dibuja** (`render/blender/lugares.py`):
+- **El lecho** (`lecho`): abajo, en lo mojado, las piedritas de `river_small_rocks`; arriba, la tierra con musgo de `brown_mud_leaves_01` (Gabriel la eligió el 8 dic). La línea entre las dos sube y baja con un ruido, de 1 a 5 d sobre el agua (`LECHO_HASTA`). Las dos fotos se proyectan en caja. Bajo el agua las piedritas no brillan con el sol (`LECHO_SECO`): el brillo es del agua.
+- **Las hojas y las plantas** del pasto bajan con la orilla (`al_suelo_del_cauce`), sin tocar `render/blender/utileria.py`.
+- **El agua** (`material_agua_arroyo`): lo turbio depende de lo que la vista anda por ella hasta el lecho. Cada vértice de la cinta lleva lo hondo del agua (`malla_agua`), y el shader lo divide por el coseno del rayo ya quebrado por el agua: 45 d de camino tapan el lecho en 1 − 1/e (`AGUA_ARROYO`). Así el agua es clara en la orilla, verdosa en el medio y más turbia mirada de lado. Antes lo turbio era un 4 % parejo, y en la primera corrida el agua no se veía: el cauce parecía una zanja seca con grava.
+
+**Las dos corridas** (la tarjeta de la gestora, hasta dos de `prueba-lugares arroyo`):
+- **La primera** (Blender en 449 s): el cauce y las orillas se leían bien, pero el agua no se veía, y las piedritas mojadas brillaban como grava plateada.
+- **La segunda** (Blender en 425 s; cada toma, de 56 a 81 s), con lo turbio según el camino de la vista y el lecho sin brillo bajo el agua: el agua se lee como agua. De lejos refleja el cielo, es verdosa en el medio y deja ver las piedritas en el borde. En la toma del agua refleja el puente y el cielo, y las piedras se hunden en ella con su reflejo.
+
+**Lo que todavía se ve mal, para Gabriel:**
+- **El borde del pasto en la orilla de adelante** es casi recto: los tramos de lo que tapa el cauce son de 20 d. Las plantas de la orilla lo van a romper.
+
+**El pez de prueba** (`malla_pez`, `peces_del_arroyo`, `malla_peces`; `material_pez` en `render/blender/lugares.py`): una sardina de los arroyos (Astyanax aeneus) de 5 a 7 cm, de numpy. Tiene el cuerpo alto y aplastado de lado (`PEZ_CUERPO`), la cola en horquilla (`PEZ_COLA`), la dorsal y la anal delgadas (`PEZ_ALETAS`), el ojo negro, la mancha negra de la cola y la del hombro. Va doblada de lado, como al nadar. El material tiene el lomo verde oliva, los costados de plata, la panza blanca y las aletas amarillentas, que dejan ver a través. El cardumen son nueve, contra la corriente, cerca del fondo (entre 3 y 10 d sobre el lecho: lo turbio del agua se calcula hasta el lecho), en la parte del agua que se ve en la toma del agua y lejos de las piedras. Todavía no va en el lugar: entra con las plantas, en el dibujo final.
+
+**Las plantas de orilla:** Gabriel eligió las tres (`fern_02`, `calathea_orbifolia_01`, `anthurium_botany_01`). Se bajaron en glTF 2K con sus texturas, con el tamaño y el md5 comprobados, y se anotaron en `config/recursos.yaml`. Para dibujarlas con `material_planta` falta el mapa alfa de cada una (`<planta>_alpha_2k.png`), que no viene con el glTF. Se le pidió a la gestora.
+
+**Las pruebas:** `test_el_cauce_del_arroyo` se rehízo para el cauce nuevo, y hay cuatro nuevas: las piedras del arroyo, lo hondo del agua, la sardina y el cardumen. Las pruebas con Blender quedan para el dibujo final, con las plantas y los peces.

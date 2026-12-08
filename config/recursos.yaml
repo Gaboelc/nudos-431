@@ -1886,3 +1886,231 @@ texturas/river_small_rocks/river_small_rocks_disp_2k.jpg:
   sha256: 1291b6956b5c58ed094e094a8b9ed1ae4badd0cd7fc0fbe5ed2e64b138c6c332
   bajado: 2026-12-08
   uso: el lecho de piedritas del cauce del arroyo de T19, en la tierra que baja con el cauce, más oscuro donde está mojado; el cuadro mide 1 m
+
+texturas/brown_mud_leaves_01/brown_mud_leaves_01_diff_2k.jpg:
+  nombre: Brown Mud Leaves 01 (el color)
+  autor: Rob Tuytel
+  fuente: https://polyhaven.com/a/brown_mud_leaves_01
+  url: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_mud_leaves_01/brown_mud_leaves_01_diff_2k.jpg
+  licencia: CC0
+  bytes: 4539452
+  md5: e8b45aee8e00a253eb3a2b08cea89776
+  sha256: 29c997d77f56e4ea16d3e998a306be0c17fddb28ab4822657c7cd8249040ffda
+  bajado: 2026-12-08
+  uso: la tierra con musgo de las orillas del arroyo de T19, entre el agua y el pasto, más oscura junto al agua; el cuadro mide 1,3 m
+
+texturas/brown_mud_leaves_01/brown_mud_leaves_01_nor_gl_2k.jpg:
+  nombre: Brown Mud Leaves 01 (el relieve)
+  autor: Rob Tuytel
+  fuente: https://polyhaven.com/a/brown_mud_leaves_01
+  url: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_mud_leaves_01/brown_mud_leaves_01_nor_gl_2k.jpg
+  licencia: CC0
+  bytes: 5688696
+  md5: eb2c704d2889e1e5a53148dc6a2ebdf4
+  sha256: b6ec386e00d9d2a1c3a1da6a98a67066b0dfaa88ddb779341df29700cf081bdf
+  bajado: 2026-12-08
+  uso: la tierra con musgo de las orillas del arroyo de T19, entre el agua y el pasto, más oscura junto al agua; el cuadro mide 1,3 m
+
+texturas/brown_mud_leaves_01/brown_mud_leaves_01_rough_2k.jpg:
+  nombre: Brown Mud Leaves 01 (la aspereza)
+  autor: Rob Tuytel
+  fuente: https://polyhaven.com/a/brown_mud_leaves_01
+  url: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_mud_leaves_01/brown_mud_leaves_01_rough_2k.jpg
+  licencia: CC0
+  bytes: 2421908
+  md5: 3e7209ff00204174c5bd013df3945b22
+  sha256: 9556215f5fef905c37cdf19c77aef7822f124890f8fb7dcce65d57c5eafc0ca5
+  bajado: 2026-12-08
+  uso: la tierra con musgo de las orillas del arroyo de T19, entre el agua y el pasto, más oscura junto al agua; el cuadro mide 1,3 m
+
+texturas/brown_mud_leaves_01/brown_mud_leaves_01_disp_2k.jpg:
+  nombre: Brown Mud Leaves 01 (la altura)
+  autor: Rob Tuytel
+  fuente: https://polyhaven.com/a/brown_mud_leaves_01
+  url: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_mud_leaves_01/brown_mud_leaves_01_disp_2k.jpg
+  licencia: CC0
+  bytes: 1788400
+  md5: cbf64ab799b5d9fa5ef27da55692e563
+  sha256: 3688c1acc705f604ffdaf956064c898658bcd2d8b0258e437e671390c896abb8
+  bajado: 2026-12-08
+  uso: la tierra con musgo de las orillas del arroyo de T19, entre el agua y el pasto, más oscura junto al agua; el cuadro mide 1,3 m
+
+modelos/fern_02/fern_02_2k.gltf:
+  nombre: Fern 02 (el modelo, glTF)
+  autor: Rob Tuytel y Rico Cilliers
+  fuente: https://polyhaven.com/a/fern_02
+  url: https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/fern_02/fern_02_2k.gltf
+  licencia: CC0
+  bytes: 6899
+  md5: 904c73900125e017f5e76ac1cdd906fe
+  sha256: 50540d37531f93fd693d5340d5b3095c9d6d2834fa05c74bea797d54f290cb6a
+  bajado: 2026-12-08
+  uso: los helechos de las orillas del arroyo de T19, en el borde y entre las piedras
+
+modelos/fern_02/textures/fern_02_diff_2k.jpg:
+  nombre: Fern 02 (textura del modelo, el color)
+  autor: Rob Tuytel y Rico Cilliers
+  fuente: https://polyhaven.com/a/fern_02
+  url: https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/fern_02/fern_02_diff_2k.jpg
+  licencia: CC0
+  bytes: 993703
+  md5: ba8bbb9dc9ff55bdc081565cd926d776
+  sha256: 9ee18172170728050871772e2cd6d8d37b52f9138e61b49b04486623f9caf84b
+  bajado: 2026-12-08
+  uso: los helechos de las orillas del arroyo de T19, en el borde y entre las piedras
+
+modelos/fern_02/textures/fern_02_arm_2k.jpg:
+  nombre: Fern 02 (textura del modelo, la oclusión, la aspereza y el metal)
+  autor: Rob Tuytel y Rico Cilliers
+  fuente: https://polyhaven.com/a/fern_02
+  url: https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/fern_02/fern_02_arm_2k.jpg
+  licencia: CC0
+  bytes: 850856
+  md5: 7f7b46e813a3cb4811405191de0ecdce
+  sha256: 1eaf9bd29e2d83a77ca5d89bdddebcd9216b8b4ba244644580fe5b89bbe713f1
+  bajado: 2026-12-08
+  uso: los helechos de las orillas del arroyo de T19, en el borde y entre las piedras
+
+modelos/fern_02/fern_02.bin:
+  nombre: Fern 02 (el modelo, la malla)
+  autor: Rob Tuytel y Rico Cilliers
+  fuente: https://polyhaven.com/a/fern_02
+  url: https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/fern_02/fern_02.bin
+  licencia: CC0
+  bytes: 176176
+  md5: c061e9255f7d36ae9ce0e92ef3e100b2
+  sha256: fe1abb762bcbbc7ad9e86925c8080437a62add257d9280e9142fdc85c226e64c
+  bajado: 2026-12-08
+  uso: los helechos de las orillas del arroyo de T19, en el borde y entre las piedras
+
+modelos/fern_02/textures/fern_02_nor_gl_2k.jpg:
+  nombre: Fern 02 (textura del modelo, el relieve)
+  autor: Rob Tuytel y Rico Cilliers
+  fuente: https://polyhaven.com/a/fern_02
+  url: https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/fern_02/fern_02_nor_gl_2k.jpg
+  licencia: CC0
+  bytes: 1365615
+  md5: 00936dff4661dc9fe1f2fbe6c000615a
+  sha256: dfe1ac4a428d21f7c134411500177d66b8dd800c8fec6f0040c50f44414a777b
+  bajado: 2026-12-08
+  uso: los helechos de las orillas del arroyo de T19, en el borde y entre las piedras
+
+modelos/calathea_orbifolia_01/calathea_orbifolia_01_2k.gltf:
+  nombre: Calathea Orbifolia 01 (el modelo, glTF)
+  autor: Rob Tuytel y Rico Cilliers
+  fuente: https://polyhaven.com/a/calathea_orbifolia_01
+  url: https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/calathea_orbifolia_01/calathea_orbifolia_01_2k.gltf
+  licencia: CC0
+  bytes: 9309
+  md5: 7251c23c59a6db7ce5c1cfaad27d7d65
+  sha256: d6584f61dda3140304152cfcab411ffeb2fe53a90eb642d7a6e993d73ebe9a53
+  bajado: 2026-12-08
+  uso: las calateas de hojas anchas en el borde del agua del arroyo de T19
+
+modelos/calathea_orbifolia_01/textures/calathea_orbifolia_01_diff_2k.jpg:
+  nombre: Calathea Orbifolia 01 (textura del modelo, el color)
+  autor: Rob Tuytel y Rico Cilliers
+  fuente: https://polyhaven.com/a/calathea_orbifolia_01
+  url: https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/calathea_orbifolia_01/calathea_orbifolia_01_diff_2k.jpg
+  licencia: CC0
+  bytes: 1584695
+  md5: 5b0decf990d22c320f0f605e95597716
+  sha256: 05d7612420762e5a52a91c6f94ef454fd1d50feb3543d14f85c1b6219845bf39
+  bajado: 2026-12-08
+  uso: las calateas de hojas anchas en el borde del agua del arroyo de T19
+
+modelos/calathea_orbifolia_01/textures/calathea_orbifolia_01_arm_2k.jpg:
+  nombre: Calathea Orbifolia 01 (textura del modelo, la oclusión, la aspereza y el metal)
+  autor: Rob Tuytel y Rico Cilliers
+  fuente: https://polyhaven.com/a/calathea_orbifolia_01
+  url: https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/calathea_orbifolia_01/calathea_orbifolia_01_arm_2k.jpg
+  licencia: CC0
+  bytes: 1426349
+  md5: cc5a8335c59ade77774317c5887445e3
+  sha256: f914f9887c7c6a483aa8036ac6c24818f08b9bbea2a3c4ddbde48bfc91a0e610
+  bajado: 2026-12-08
+  uso: las calateas de hojas anchas en el borde del agua del arroyo de T19
+
+modelos/calathea_orbifolia_01/textures/calathea_orbifolia_01_nor_gl_2k.jpg:
+  nombre: Calathea Orbifolia 01 (textura del modelo, el relieve)
+  autor: Rob Tuytel y Rico Cilliers
+  fuente: https://polyhaven.com/a/calathea_orbifolia_01
+  url: https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/calathea_orbifolia_01/calathea_orbifolia_01_nor_gl_2k.jpg
+  licencia: CC0
+  bytes: 2319308
+  md5: 724c07c81ee421650af108280630929c
+  sha256: ff40a3028646fcb41b9264930b1ce681a3f1673651731ad358fb2153b924788f
+  bajado: 2026-12-08
+  uso: las calateas de hojas anchas en el borde del agua del arroyo de T19
+
+modelos/calathea_orbifolia_01/calathea_orbifolia_01.bin:
+  nombre: Calathea Orbifolia 01 (el modelo, la malla)
+  autor: Rob Tuytel y Rico Cilliers
+  fuente: https://polyhaven.com/a/calathea_orbifolia_01
+  url: https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/calathea_orbifolia_01/calathea_orbifolia_01.bin
+  licencia: CC0
+  bytes: 407968
+  md5: 71dd2ea7aaba98bbd675db12ae382bbd
+  sha256: df1668bcb44914abac046217bbdae9867a3702198f7c374135f2b4456df8b038
+  bajado: 2026-12-08
+  uso: las calateas de hojas anchas en el borde del agua del arroyo de T19
+
+modelos/anthurium_botany_01/anthurium_botany_01_2k.gltf:
+  nombre: Anthurium Botany 01 (el modelo, glTF)
+  autor: Rob Tuytel y Rico Cilliers
+  fuente: https://polyhaven.com/a/anthurium_botany_01
+  url: https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/anthurium_botany_01/anthurium_botany_01_2k.gltf
+  licencia: CC0
+  bytes: 10675
+  md5: 3d277dfee757d3709b222dd72bc73379
+  sha256: ecee0d5cdf4b80b001ba59388ea9cd8b2d1e5d9c89ec070f000605747518aa95
+  bajado: 2026-12-08
+  uso: los anturios de las orillas del arroyo de T19
+
+modelos/anthurium_botany_01/textures/anthurium_botany_01_nor_gl_2k.jpg:
+  nombre: Anthurium Botany 01 (textura del modelo, el relieve)
+  autor: Rob Tuytel y Rico Cilliers
+  fuente: https://polyhaven.com/a/anthurium_botany_01
+  url: https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/anthurium_botany_01/anthurium_botany_01_nor_gl_2k.jpg
+  licencia: CC0
+  bytes: 1900025
+  md5: d91661ccf57f931fbc22d5b1cd1db92b
+  sha256: 515f9168577d727bd208d8f8e521c8c6ac318fc9d5c65f29510a5b861608c639
+  bajado: 2026-12-08
+  uso: los anturios de las orillas del arroyo de T19
+
+modelos/anthurium_botany_01/anthurium_botany_01.bin:
+  nombre: Anthurium Botany 01 (el modelo, la malla)
+  autor: Rob Tuytel y Rico Cilliers
+  fuente: https://polyhaven.com/a/anthurium_botany_01
+  url: https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/anthurium_botany_01/anthurium_botany_01.bin
+  licencia: CC0
+  bytes: 1744256
+  md5: 121f1e490c98ea71ebb1a61a2246c585
+  sha256: 6a23daf128e297ad99e984bec11bdea3c6eab64e52d07cbdc948ace5a05b2e25
+  bajado: 2026-12-08
+  uso: los anturios de las orillas del arroyo de T19
+
+modelos/anthurium_botany_01/textures/anthurium_botany_01_diff_2k.jpg:
+  nombre: Anthurium Botany 01 (textura del modelo, el color)
+  autor: Rob Tuytel y Rico Cilliers
+  fuente: https://polyhaven.com/a/anthurium_botany_01
+  url: https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/anthurium_botany_01/anthurium_botany_01_diff_2k.jpg
+  licencia: CC0
+  bytes: 1565878
+  md5: 0fc12b2b2db969ff4f5cc783ffdb807c
+  sha256: 7ef41c8fb14951c8fb74e9924a60ce6b2fc8c150b8f0c21e59af29b88df36762
+  bajado: 2026-12-08
+  uso: los anturios de las orillas del arroyo de T19
+
+modelos/anthurium_botany_01/textures/anthurium_botany_01_arm_2k.jpg:
+  nombre: Anthurium Botany 01 (textura del modelo, la oclusión, la aspereza y el metal)
+  autor: Rob Tuytel y Rico Cilliers
+  fuente: https://polyhaven.com/a/anthurium_botany_01
+  url: https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/anthurium_botany_01/anthurium_botany_01_arm_2k.jpg
+  licencia: CC0
+  bytes: 1833646
+  md5: 5e327c9486f0470a7808b6cea99993b4
+  sha256: 81bcc96fa59e09169df48cf2eb930361c4df157a8114e7f3149c97934d47aadc
+  bajado: 2026-12-08
+  uso: los anturios de las orillas del arroyo de T19
