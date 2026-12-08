@@ -1272,4 +1272,8 @@ Acostada en la mesa, la aduja tiene las dos pasadas a 6 d una de otra a lo largo
 - La de las torcidas comprueba que la cabuya es áspera y mate, y que su surco es más hondo que el del mecate, con lo alto de los cabos igual en las dos.
 - Pasan las 58 de `tests/test_lugares.py` y las 34 de `test_aspecto.py` y `test_blender.py`, todas sin Blender.
 
-**Falta:** dibujar las tomas en la ventana de la gestora, con las pruebas que usan Blender.
+**El dibujo** (en la ventana de la gestora): las mallas tardaron 22 s, la tierra y la utilería 34 s y las siete tomas unos 3 s cada una. Blender, en 64 s; la página entera, en 1 min 30 s.
+- Ya no hay orejas: de frente, lo de debajo sube en V de cada borde al hueco, y en cada borde la cuerda rodea el manojo pegada a él.
+- La cabuya muestra los tres cabos con el surco hondo y en sombra, y se ve mate. De lejos, en la toma del perchero, se leen los cabos. La pelusa aclara y ensucia el tono de cerca, pero no hay fibras que salgan de la cuerda: eso sería otra geometría.
+
+**Las pruebas con Blender** (en la misma ventana): pasan las 12 de `test_aspecto.py` y `test_blender.py` (41 s) y las 2 de `test_lugares.py` (8 min 34 s).
