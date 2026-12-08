@@ -249,14 +249,16 @@ def _rampa(x) -> float:
     return float(_suave(np.clip(x, 0.0, 1.0)))
 
 
-def _seguir_cruces(borradores, h, refs_A, refs_B, libre, salto: float = 1.0, nacidos=None):
+def _seguir_cruces(borradores, h, refs_A, refs_B, libre, salto: float = 1.0, nacidos=None,
+                   breves: int = 0):
     """Los cruces de la guía vista desde arriba en cada cuadro, seguidos de un cuadro al
     siguiente (si se corren menos de `salto` a lo largo de las dos cuerdas), con su encima
     decidido para toda su vida: el de B si el cruce llega hasta el final, el de A si está desde
     el principio, el del tramo que más se mueve si no. Un cruce de A que llega a B con el encima
     al revés es una TrazadoError. Da, por cuadro, la lista de (sa, sb, seno, primera encima).
     En la lista `nacidos`, si se da, deja los que nacen en medio del tramo: (cuadro, sa, sb,
-    primera encima)."""
+    primera encima). Un cruce que nace y muere en medio del tramo en `breves` cuadros o menos es
+    un roce (dos cuerdas que se tocan vistas desde arriba justo donde nace un par) y no cuenta."""
     por_cuadro = [encontrar_cruces(b.G, h) if libre else [] for b in borradores]
     pistas = []          # [primer cuadro, último cuadro, [(cuadro, k)], (sa, sb) del último]
     activas = []
@@ -283,7 +285,11 @@ def _seguir_cruces(borradores, h, refs_A, refs_B, libre, salto: float = 1.0, nac
     ultimo = len(borradores) - 1
     enc = {}
     extra = [[] for _ in borradores]
+    fuera = set()
     for f0, f1, ocur, _ in pistas:
+        if 0 < f0 and f1 < ultimo and f1 - f0 < breves:
+            fuera.update(ocur)
+            continue
         c0 = por_cuadro[f0][ocur[0][1]]
         c1 = por_cuadro[f1][ocur[-1][1]]
         e_b = _buscar(refs_B, c1.sa, c1.sb) if f1 == ultimo else None
@@ -310,7 +316,8 @@ def _seguir_cruces(borradores, h, refs_A, refs_B, libre, salto: float = 1.0, nac
         if f1 < ultimo:
             for f in range(f1 + 1, min(ultimo, f1 + ANTICIPA) + 1):
                 extra[f].append((c1.sa, c1.sb, c1.seno, e, (f1 + ANTICIPA - f) / ANTICIPA))
-    return [[(c.sa, c.sb, c.seno, enc[(f, k)], 1.0) for k, c in enumerate(cr)] + extra[f]
+    return [[(c.sa, c.sb, c.seno, enc[(f, k)], 1.0) for k, c in enumerate(cr) if (f, k) not in fuera]
+            + extra[f]
             for f, cr in enumerate(por_cuadro)]
 
 
