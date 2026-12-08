@@ -2114,3 +2114,39 @@ modelos/anthurium_botany_01/textures/anthurium_botany_01_arm_2k.jpg:
   sha256: 81bcc96fa59e09169df48cf2eb930361c4df157a8114e7f3149c97934d47aadc
   bajado: 2026-12-08
   uso: los anturios de las orillas del arroyo de T19
+
+modelos/fern_02/textures/fern_02_alpha_2k.png:
+  nombre: Fern 02 (la opacidad)
+  autor: Rob Tuytel y Rico Cilliers
+  fuente: https://polyhaven.com/a/fern_02
+  url: https://dl.polyhaven.org/file/ph-assets/Models/png/2k/fern_02/fern_02_alpha_2k.png
+  licencia: CC0
+  bytes: 230089
+  md5: ff18f7e8e869c58eac8f9c7d7c519f4a
+  sha256: f51eb9b8f9f4b25a882f8fe12d1ef53ba69448bac7e71396ec1f05b684e9ea75
+  bajado: 2026-12-08
+  uso: los helechos de las orillas del arroyo de T19, en el borde y entre las piedras
+
+modelos/calathea_orbifolia_01/textures/calathea_orbifolia_01_alpha_2k.png:
+  nombre: Calathea Orbifolia 01 (la opacidad)
+  autor: Rob Tuytel y Rico Cilliers
+  fuente: https://polyhaven.com/a/calathea_orbifolia_01
+  url: https://dl.polyhaven.org/file/ph-assets/Models/png/2k/calathea_orbifolia_01/calathea_orbifolia_01_alpha_2k.png
+  licencia: CC0
+  bytes: 126330
+  md5: 389226faf0cbd6f4be2064ce073b0e73
+  sha256: ce031190b09dbf9e30b77cf063d17bee48301e2b79abe4af3217c18852cabbd4
+  bajado: 2026-12-08
+  uso: las calateas de hojas anchas en el borde del agua del arroyo de T19
+
+modelos/anthurium_botany_01/textures/anthurium_botany_01_alpha_2k.png:
+  nombre: Anthurium Botany 01 (la opacidad)
+  autor: Rob Tuytel y Rico Cilliers
+  fuente: https://polyhaven.com/a/anthurium_botany_01
+  url: https://dl.polyhaven.org/file/ph-assets/Models/png/2k/anthurium_botany_01/anthurium_botany_01_alpha_2k.png
+  licencia: CC0
+  bytes: 95881
+  md5: 2a14dde9381b983427adcba195c7d6c6
+  sha256: 77b48de549a9612b271af990016884eab3efe344b4b0704298b4b5e9ffc64280
+  bajado: 2026-12-08
+  uso: los anturios de las orillas del arroyo de T19

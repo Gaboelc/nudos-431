@@ -99,6 +99,8 @@ TIPOS = {
     "agua-arroyo": "el agua del arroyo, que corre por el cauce: una cinta de numpy a lo largo del cauce, transparente, "
                    "con el reflejo del cielo y una onda que avanza; sin choque. El cauce lo corta en la tierra "
                    "render/blender/lugares.py, con el lecho de piedritas",
+    "plantas-orilla": "las plantas de las orillas del arroyo: helechos (fern_02), calateas (calathea_orbifolia_01) y "
+                      "anturios (anthurium_botany_01), en matas, con su opacidad; sin choque",
     "peces": "el cardumen de sardinas del arroyo (Astyanax aeneus, de 5 a 7 cm), cerca del fondo y contra la corriente: "
              "mallas de numpy, con el cuerpo, la cola en horquilla y las aletas; sin choque",
 }
@@ -5135,12 +5137,70 @@ def piedras_del_arroyo(semilla: int = 431) -> list[tuple]:
     return out
 
 
+PLANTAS_ORILLA = (("fern_02", 26, (0.55, 1.08), (0.5, 0.9), 50.0),
+                  ("calathea_orbifolia_01", 14, (0.5, 0.74), (0.8, 1.2), 32.0),
+                  ("anthurium_botany_01", 12, (0.58, 0.92), (0.65, 1.0), 45.0))
+# Las plantas de la orilla (`plantas_del_arroyo`): cuál, cuántas, dónde a lo ancho del cauce (por uno de la mitad de
+# su orilla: el agua llega a unos 0,46 y el pasto empieza en 0,86), su escala y su radio a escala 1 (d). Los helechos,
+# en la tierra y sobre el borde del pasto; las calateas, junto al agua; los anturios, entre las piedras de la orilla.
+PLANTAS_MATAS = (14, 30.0)        # crecen en matas: cuántas, y lo que se aparta cada planta del medio de su mata (d)
+PLANTAS_LEJOS = (130.0, 90.0, 440.0)   # d: ninguna a menos de tanto en x del puente ni del balde, ni más allá de
+                                       # esta x
+PLANTAS_VISTA = (-260.0, 130.0)   # d: en la orilla de adelante, entre estas x, ninguna: ahí miran las tomas del agua,
+                                  # del puente y del balde
+
+
+def plantas_del_arroyo(semilla: int = 431) -> list[tuple]:
+    """Las plantas de las orillas del arroyo (PLANTAS_ORILLA): cuál, x, y, z, giro (grados), escala y qué variante del
+    modelo. En matas (PLANTAS_MATAS), en las dos orillas, lejos del puente y del balde y fuera de lo que miran las tomas
+    de cerca (PLANTAS_LEJOS, PLANTAS_VISTA); no nacen en una piedra ni encima de otra planta. Su z, la tierra en su pie,
+    un poco hundida."""
+    rng = np.random.default_rng((semilla, 83))
+    lejos_x, lejos_balde, hasta = PLANTAS_LEJOS
+    bx, by = BALDE_ARROYO
+
+    def se_puede(x, lado):
+        return (lejos_x <= abs(x) <= hasta
+                and not (lado < 0 and PLANTAS_VISTA[0] <= x <= PLANTAS_VISTA[1]))
+
+    matas = []
+    while len(matas) < PLANTAS_MATAS[0]:
+        x, lado = float(rng.uniform(-hasta, hasta)), (1 if rng.uniform() < 0.5 else -1)
+        if se_puede(x, lado) and all(abs(x - m[0]) > 45.0 or lado != m[1] for m in matas):
+            matas.append((x, lado))
+    piedras = [(x, y, 125.0 * e) for _, x, y, _, e, _ in piedras_del_arroyo()]
+    out, puestas = [], []
+    for cual, n, (v0, v1), (e0, e1), radio in PLANTAS_ORILLA:
+        puestas_cual = 0
+        for _ in range(3000):
+            if puestas_cual == n:
+                break
+            xm, lado = matas[int(rng.integers(len(matas)))]
+            x = float(xm + rng.normal(0.0, PLANTAS_MATAS[1]))
+            v = float(rng.uniform(v0, v1))
+            e = float(rng.uniform(e0, e1))
+            y = float(medio_del_cauce(x)[0] + lado * v * ancho_del_cauce(x, lado))
+            r = radio * e
+            if not se_puede(x, lado) or math.hypot(x - bx, y - by) < lejos_balde + r:
+                continue
+            if any(math.hypot(x - q[0], y - q[1]) < q[2] + 4.0 for q in piedras):
+                continue
+            if any(math.hypot(x - q[0], y - q[1]) < 0.45 * (r + q[2]) for q in puestas):
+                continue
+            out.append((cual, x, y, float(hondo_del_cauce(x, y)) - 1.0, float(rng.uniform(0.0, 360.0)), e,
+                        int(rng.integers(0, 6))))
+            puestas.append((x, y, r))
+            puestas_cual += 1
+    return out
+
+
 def arroyo() -> Lugar:
     """El arroyo: el cauce de 1,5 m de ancho y 40 cm de hondo, que serpentea por el lugar, con su lecho de piedritas,
     piedras sueltas y el agua que corre; sobre él, el puente de dos palos de 10 cm, apoyados en un durmiente en cada
     orilla, con el piso de palitos atado con cabuya y una baranda a cada lado, con el pasamanos atado con un amarre
     cuadrado a cada palo. En la orilla de adelante, a la izquierda del puente, el balde lleno con la eslinga de barril,
-    unida arriba con un as de guía, y la cuerda floja que sube al pasamanos y queda en el piso del puente."""
+    unida arriba con un as de guía, y la cuerda floja que sube al pasamanos y queda en el piso del puente. En las
+    orillas, helechos, calateas y anturios; en el agua, un cardumen de sardinas."""
     l = Lugar("arroyo", "El arroyo", [], [], focos={}, hierba=[], referencia={}, tomas=[])
     # Desde adelante a la derecha, un poco alto: el arroyo, el puente y el balde.
     l.referencia = {"pos": (330.0, -560.0, 200.0), "mira": (10.0, -20.0, 20.0)}
@@ -5152,6 +5212,8 @@ def arroyo() -> Lugar:
     objetos += [balde_, asa_]
     for k, (cual, x, y, z, escala, g) in enumerate(piedras_del_arroyo()):
         objetos.append(Objeto(f"piedra-{k + 1}", "piedra", {"cual": cual, "escala": escala, "giro": g, "en": [x, y, z]}))
+    objetos.append(Objeto("plantas", "plantas-orilla", {"plantas": [list(q) for q in plantas_del_arroyo()]}))
+    objetos.append(Objeto("peces", "peces", {}))
     l.objetos = objetos
     l.copias = [("amarres", "amarre-cuadrado", "real", [M.tolist() for M in juntas])]
     pas = l.objeto("pasamanos-1").datos
@@ -5185,9 +5247,16 @@ def arroyo() -> Lugar:
              "El pasamanos de la baranda, atado al palo de la orilla con la copia del amarre cuadrado apretado de la "
              "ficha.",
              camara={"pos": tuple(junta + [-70.0, -55.0, 12.0]), "mira": tuple(junta)}, fov=32.0),
+        # Desde la orilla, un poco desde arriba: más bajo, la orilla de adelante tapaba el cardumen.
         Toma("lugares-arroyo-agua", "El agua",
-             "El agua del arroyo, que corre sobre el lecho de piedritas y entre las piedras, con la orilla de tierra.",
-             camara={"pos": (-300.0, -150.0, 75.0), "mira": (-60.0, -5.0, -32.0)}, fov=40.0),
+             "El agua del arroyo, que corre sobre el lecho de piedritas y entre las piedras, y el cardumen de sardinas "
+             "cerca del fondo, contra la corriente.",
+             camara={"pos": (-160.0, -95.0, 90.0), "mira": (-118.0, 18.0, -40.0)}, fov=32.0),
+        # Con el sol detrás (el sol está bajo, hacia −x).
+        Toma("lugares-arroyo-plantas", "Las plantas de la orilla",
+             "Los helechos, las calateas y los anturios de la orilla de adelante, a la derecha del puente, entre la "
+             "tierra con musgo y el pasto, sobre el agua.",
+             camara={"pos": (75.0, -175.0, 62.0), "mira": (190.0, -100.0, 6.0)}, fov=36.0),
     ]
     return l
 

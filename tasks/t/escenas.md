@@ -1381,8 +1381,33 @@ Gabriel pidió el arroyo «muy realista» (decisión 6d5c4b0): un cauce disparej
 **Lo que todavía se ve mal, para Gabriel:**
 - **El borde del pasto en la orilla de adelante** es casi recto: los tramos de lo que tapa el cauce son de 20 d. Las plantas de la orilla lo van a romper.
 
-**El pez de prueba** (`malla_pez`, `peces_del_arroyo`, `malla_peces`; `material_pez` en `render/blender/lugares.py`): una sardina de los arroyos (Astyanax aeneus) de 5 a 7 cm, de numpy. Tiene el cuerpo alto y aplastado de lado (`PEZ_CUERPO`), la cola en horquilla (`PEZ_COLA`), la dorsal y la anal delgadas (`PEZ_ALETAS`), el ojo negro, la mancha negra de la cola y la del hombro. Va doblada de lado, como al nadar. El material tiene el lomo verde oliva, los costados de plata, la panza blanca y las aletas amarillentas, que dejan ver a través. El cardumen son nueve, contra la corriente, cerca del fondo (entre 3 y 10 d sobre el lecho: lo turbio del agua se calcula hasta el lecho), en la parte del agua que se ve en la toma del agua y lejos de las piedras. Todavía no va en el lugar: entra con las plantas, en el dibujo final.
+**El pez de prueba** (`malla_pez`, `peces_del_arroyo`, `malla_peces`; `material_pez` en `render/blender/lugares.py`): una sardina de los arroyos (Astyanax aeneus) de 5 a 7 cm, de numpy. Tiene el cuerpo alto y aplastado de lado (`PEZ_CUERPO`), la cola en horquilla (`PEZ_COLA`), la dorsal y la anal delgadas (`PEZ_ALETAS`), el ojo negro, la mancha negra de la cola y la del hombro. Va doblada de lado, como al nadar. El material tiene el lomo verde oliva, los costados de plata, la panza blanca y las aletas amarillentas, que dejan ver a través. El cardumen son nueve, contra la corriente, cerca del fondo (entre 3 y 10 d sobre el lecho: lo turbio del agua se calcula hasta el lecho), en la parte del agua que se ve en la toma del agua y lejos de las piedras. Entra al lugar con las plantas, más abajo.
 
 **Las plantas de orilla:** Gabriel eligió las tres (`fern_02`, `calathea_orbifolia_01`, `anthurium_botany_01`). Se bajaron en glTF 2K con sus texturas, con el tamaño y el md5 comprobados, y se anotaron en `config/recursos.yaml`. Para dibujarlas con `material_planta` falta el mapa alfa de cada una (`<planta>_alpha_2k.png`), que no viene con el glTF. Se le pidió a la gestora.
 
 **Las pruebas:** `test_el_cauce_del_arroyo` se rehízo para el cauce nuevo, y hay cuatro nuevas: las piedras del arroyo, lo hondo del agua, la sardina y el cardumen. Las pruebas con Blender quedan para el dibujo final, con las plantas y los peces.
+
+### Las plantas y los peces en el arroyo (8 dic)
+
+Gabriel aprobó bajar las siluetas de las tres plantas («Sí, bájalas», 8 dic; decisión 9538e8e). La gestora dio la tarjeta para el dibujo con las plantas y los peces, y pidió las pruebas con Blender al final.
+
+**Las siluetas:** `fern_02_alpha_2k.png`, `calathea_orbifolia_01_alpha_2k.png` y `anthurium_botany_01_alpha_2k.png`, 452 300 bytes. Se bajaron cada una a una carpeta vacía, y el tamaño y el md5 coinciden con los de Poly Haven. Son PNG de 2048 × 2048 y 16 bits. Van en `recursos/modelos/<planta>/textures/` y están anotadas en `config/recursos.yaml`. `utileria.preparar` las comprueba antes de abrir Blender, y la prueba del registro ahora incluye las tres plantas.
+
+**Las plantas** (`plantas_del_arroyo`; `plantas_orilla` en `render/blender/lugares.py`):
+- Son 52 (`PLANTAS_ORILLA`): 26 helechos en la tierra y sobre el borde del pasto, 14 calateas junto al agua y 12 anturios en la orilla. Los modelos son de tamaño real (de 13 a 49 cm de alto), con escalas de 0,5 a 1,2.
+- Crecen en 14 matas (`PLANTAS_MATAS`), en las dos orillas, de −440 a 440 d. No hay ninguna a menos de 130 d en x del puente ni a menos de 90 d del balde (`PLANTAS_LEJOS`). En la orilla de adelante, entre x = −260 y 130 d, tampoco (`PLANTAS_VISTA`): ahí miran las tomas del agua, del puente y del balde. A la derecha del puente, 15 plantas rompen el borde recto del pasto de adelante.
+- No nacen en una piedra ni encima de otra planta. Se dibujan con `U.plantillas`, `U.material_planta` (con su silueta y un 30 % de luz a través) y `U.esparcir`, sin tocar `render/blender/utileria.py`.
+
+**Los peces:** el cardumen va en el lugar (`peces`). En el primer dibujo no se veía ninguno: la cámara de la toma del agua, baja, quedaba detrás de la orilla de adelante, que tapaba siete de los nueve, y los dos que quedaban medían unos 50 px. La toma del agua ahora mira desde la orilla, más alta y más cerca (de 1,2 a 1,6 m del cardumen, con 32° de alto): los nueve se ven enteros, de unos 80 px. Hay una prueba nueva que lo comprueba con rayos sobre la tierra del cauce y falla con la cámara de antes (`test_el_cardumen_se_ve_en_la_toma_del_agua`).
+
+**Las tomas:** hay una nueva, «Las plantas de la orilla» (`lugares-arroyo-plantas`). El sol del lugar está bajo y hacia −x, así que la toma mira la mata de la orilla de adelante, a la derecha del puente, con el sol detrás. La primera vez miraba la orilla de enfrente, que estaba a la sombra de un árbol.
+
+**Las dos corridas:** Blender tardó 187 s en la primera y 212 s en la segunda, de 17 a 33 s por toma.
+
+**Lo que se ve:**
+- **De lejos:** las matas en las dos orillas, y las de la derecha rompen el borde recto del pasto.
+- **El agua:** las sardinas plateadas sobre el lecho de piedritas, con el ojo y las aletas, contra la corriente. Vista desde arriba, el agua casi no refleja y se ve el lecho.
+- **Las plantas:** las calateas de hojas anchas y rayadas, los helechos y los anturios entre las piedras, con el agua detrás.
+- **El puente y el balde:** las plantas quedan atrás, sin taparlos.
+
+**Las pruebas:** `test_las_plantas_del_arroyo` y `test_el_cardumen_se_ve_en_la_toma_del_agua` son nuevas, y la del registro incluye las plantas. Pasan las 2 pruebas con Blender de `tests/test_lugares.py`, en 12 min 4 s.

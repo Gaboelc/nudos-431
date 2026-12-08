@@ -2154,6 +2154,30 @@ def peces(o, a):
     return U.objeto(o["nombre"], me, [U.mat("pez", lambda: material_pez("pez"))])
 
 
+PLANTA_LUZ = 0.3                 # la luz que pasa a través de las hojas de las plantas de la orilla
+PLANTA_INCLINA = 0.06            # radianes: lo que se inclina cada una, al azar
+
+
+def plantas_orilla(o, a):
+    """Las plantas de las orillas del arroyo (nudos/lugares.py, `plantas_del_arroyo`): por cada modelo, sus variantes
+    de plantilla, con su opacidad (`U.material_planta`), y una copia en cada lugar (`U.esparcir`)."""
+    por = {}
+    for cual, x, y, z, giro, e, k in o["plantas"]:
+        por.setdefault(cual, []).append((x, y, z, giro, e, k))
+    rng = np.random.default_rng((431, 89))
+    ob = None
+    for cual, ps in sorted(por.items()):
+        obs = U.plantillas(cual, "2k", (), U.material_planta(cual, "2k", PLANTA_LUZ))
+        P = np.array(ps, float)
+        n = len(P)
+        inclina = rng.uniform(-PLANTA_INCLINA, PLANTA_INCLINA, (n, 2))
+        giro = np.column_stack([inclina, np.radians(P[:, 3])])
+        ob = U.esparcir("orilla-" + cual, obs, {"pos": P[:, :3].astype(np.float32), "giro": giro.astype(np.float32),
+                                                "tam": P[:, 4].astype(np.float32),
+                                                "cual": (P[:, 5].astype(int) % len(obs)).astype(np.int32)})
+    return ob
+
+
 U.plantas = al_suelo_del_cauce(U.plantas)
 U.hojas = al_suelo_del_cauce(U.hojas)
 
@@ -2164,7 +2188,8 @@ U.CONSTRUYE.update({"farol": farol, "modelo": modelo, "mosqueton": mosqueton, "a
                     "cornamusa": cornamusa, "destorcedor": destorcedor, "bandera": bandera, "gancho": gancho,
                     "bolsa": bolsa, "taza-colgada": taza_colgada, "ropa": ropa, "prensa": prensa, "copa": copa,
                     "cadena": cadena, "olla-colgada": olla_colgada, "tapa": tapa, "lena-fogon": lena_fogon,
-                    "fuego": fuego, "piedra": piedra_suelta, "toldo-quieto": toldo_quieto, "agua-arroyo": agua_arroyo, "peces": peces})
+                    "fuego": fuego, "piedra": piedra_suelta, "toldo-quieto": toldo_quieto, "agua-arroyo": agua_arroyo,
+                    "peces": peces, "plantas-orilla": plantas_orilla})
 
 
 def escenas_del_lote():

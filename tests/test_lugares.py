@@ -2119,6 +2119,59 @@ def test_el_cardumen():
     assert m["F"].max() == len(m["V"]) - 1 and len(m["V"]) == len(p) * len(L.malla_pez()["V"])
 
 
+def test_el_cardumen_se_ve_en_la_toma_del_agua(lugares):
+    """Desde la toma del agua se ve cada sardina entera: dentro del cuadro (16:9, el fov es el vertical) y sin la tierra
+    de la orilla en medio (más baja, la orilla de adelante las tapaba)."""
+    t = next(t for t in lugares["arroyo"].tomas if t.nombre == "lugares-arroyo-agua")
+    pos, mira = np.array(t.camara["pos"], float), np.array(t.camara["mira"], float)
+    f = (mira - pos) / np.linalg.norm(mira - pos)
+    r = np.cross(f, [0.0, 0.0, 1.0])
+    r /= np.linalg.norm(r)
+    u = np.cross(r, f)
+    k = math.tan(math.radians(t.fov / 2))
+    for x, y, z, rumbo, largo, *_ in L.peces_del_arroyo():
+        g = math.radians(rumbo)
+        for q in (np.array([x, y, z]), np.array([x + largo * math.cos(g), y + largo * math.sin(g), z])):
+            p = q - pos
+            d = p @ f
+            assert abs(p @ r) / d < 0.95 * k * 16 / 9 and abs(p @ u) / d < 0.95 * k
+            R = pos[None] + np.linspace(0.0, 0.98, 300)[:, None] * p[None]
+            assert np.all(R[:, 2] > L.hondo_del_cauce(R[:, 0], R[:, 1]) + 0.5)
+        # Y se ve de buen tamaño: más de 60 píxeles de largo en 1080.
+        assert largo / d / k * 540 > 60.0
+
+
+def test_las_plantas_del_arroyo(lugares):
+    p = L.plantas_del_arroyo()
+    assert p == L.plantas_del_arroyo()
+    cuantas = {c: n for c, n, *_ in L.PLANTAS_ORILLA}
+    assert {c: sum(q[0] == c for q in p) for c in cuantas} == cuantas
+    radio = {c: r for c, *_, r in L.PLANTAS_ORILLA}
+    X = np.array([q[1:6] for q in p])
+    r = np.array([radio[q[0]] for q in p]) * X[:, 4]
+    # En las orillas, sobre el agua y con su pie en la tierra; en las dos, también sobre el borde del pasto de adelante.
+    yc = L.medio_del_cauce(X[:, 0])[0]
+    lado = np.where(X[:, 1] > yc, 1, -1)
+    assert np.all(X[:, 2] == L.hondo_del_cauce(X[:, 0], X[:, 1]) - 1.0) and np.all(X[:, 2] > L.AGUA_Z + 1.0)
+    assert (lado > 0).sum() >= 15 and ((lado < 0) & (X[:, 0] > L.PLANTAS_VISTA[1])).sum() >= 8
+    assert ((X[:, 2] > -1.5) & (lado < 0)).sum() >= 3
+    # Lejos del puente y del balde, fuera de lo que miran las tomas de cerca, y no nacen en una piedra ni en otra planta.
+    assert np.all(np.abs(X[:, 0]) >= L.PLANTAS_LEJOS[0]) and np.all(np.abs(X[:, 0]) <= L.PLANTAS_LEJOS[2])
+    b = L.BALDE_ARROYO
+    assert np.all(np.hypot(X[:, 0] - b[0], X[:, 1] - b[1]) >= L.PLANTAS_LEJOS[1] + r)
+    assert not np.any((lado < 0) & (X[:, 0] >= L.PLANTAS_VISTA[0]) & (X[:, 0] <= L.PLANTAS_VISTA[1]))
+    for _, x, y, _, e, _ in L.piedras_del_arroyo():
+        assert np.all(np.hypot(X[:, 0] - x, X[:, 1] - y) >= 125.0 * e + 4.0)
+    d = np.hypot(X[:, None, 0] - X[None, :, 0], X[:, None, 1] - X[None, :, 1]) + np.eye(len(X)) * 999
+    assert np.all(d >= 0.45 * (r[:, None] + r[None, :]))
+    # Van en el lugar, con el cardumen; la toma de las plantas mira las de enfrente.
+    l = lugares["arroyo"]
+    assert len(l.objeto("plantas").datos["plantas"]) == len(p) and l.objeto("peces").tipo == "peces"
+    t = next(t for t in l.tomas if t.nombre == "lugares-arroyo-plantas")
+    m = t.camara["mira"]
+    assert any(math.hypot(q[1] - m[0], q[2] - m[1]) < 40.0 for q in p)
+
+
 def test_el_agua_del_arroyo():
     m = L.malla_agua()
     V, F, uv = m["V"], m["F"], m["uv"]
@@ -2448,6 +2501,10 @@ def test_lo_que_usa_blender_en_los_lugares_esta_en_el_registro():
     usa = {f.format(k) for f in fotos for k in ("diff", "nor_gl", "rough")} | {f.format("disp") for f in fotos[2:]}
     assert "river_small_rocks" in fotos[2] and "brown_mud_leaves_01" in fotos[3]
     usa |= {L.LANTERN, L.TERMO, L.BIDON, L.TABLA_DE_PICAR, L.LINTERNA, L.PIEDRAS, L.TOCON, L.HACHA, L.ARO_FOGON, L.CAJA}
+    # Las plantas de la orilla del arroyo, con su opacidad, que su glTF no trae (`utileria.material_planta`).
+    for c, *_ in L.PLANTAS_ORILLA:
+        usa |= {f"modelos/{c}/{c}_2k.gltf", f"modelos/{c}/{c}.bin", f"modelos/{c}/textures/{c}_alpha_2k.png"}
+        usa |= {f"modelos/{c}/textures/{c}_{k}_2k.jpg" for k in ("diff", "arm", "nor_gl")}
     reg = recursos.registro()
     assert usa <= set(reg), sorted(usa - set(reg))
     for k in usa:
