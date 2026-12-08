@@ -14,6 +14,8 @@ from nudos import utileria as U
 from nudos.spec import cargar
 
 PILOTOS = ("as-de-guia", "amarre-cuadrado", "eslinga-de-andamio")
+ARBOLES = ("mariposa-alpina", "margarita", "puno-de-mono")
+CON_PLANOS = PILOTOS + ARBOLES
 T0 = 100.0
 CORTE = T0 + MO.CORTE
 
@@ -54,7 +56,40 @@ def _repisa() -> dict:
     return {"fases": f, "X": [np.zeros((4, 3))] * 553, "juntas": [J], "cuadros_escena": 553}
 
 
-AP = {"as-de-guia": lambda: _arbol(15.0, True), "amarre-cuadrado": lambda: _mesa(7.2), "eslinga-de-andamio": _repisa}
+def _fases(fases: dict, mueve: str | None = None) -> dict:
+    """Las fases de una escena de los 33, como las guardaría el motor: la cuerda se mueve en la fase `mueve`."""
+    fin = max(b for _, b in fases.values())
+    X = [np.zeros((4, 3))] * (fin + 1)
+    if mueve is not None:
+        a = fases[mueve][0]
+        X = X[:a] + [np.full((4, 3), 0.5 * np.sin(k / 20)) for k in range(fin + 1 - a)]
+    return {"fases": fases, "X": X, "cuadros": fin + 1}
+
+
+_PASOS = {f"paso {k}": [120 * (k - 1), 120 * k] for k in range(1, 7)}
+
+
+def _argollas(viento: float = 30.0, mueve: bool = True) -> dict:
+    """La mariposa alpina en el tendedero de argollas: sus pasos, el apretado, las otras dos, el tendedero que se
+    tensa, las tres cargas y el viento (30 s: el reel con «por-que», alargado hasta 45 s, sopla más que el video)."""
+    return _fases({**_PASOS, "apretar": [720, 900], "las otras argollas": [900, 1800],
+                   "tensar el tendedero": [1800, 2040], "colgar": [2040, 2400],
+                   "viento": [2400, 2400 + int(round(viento * 60))]}, "viento" if mueve else None)
+
+
+def _largo() -> dict:
+    """La margarita en el tendedero largo: sus pasos, el apretado, el tendedero que se tensa y la ropa."""
+    return _fases({**_PASOS, "apretar": [720, 900], "tensar el tendedero": [900, 1020], "ropa": [1020, 1380]})
+
+
+def _rama() -> dict:
+    """El puño de mono: sus cinco primeros pasos, el apretado vuelta por vuelta y el lanzamiento."""
+    pasos = {k: v for k, v in _PASOS.items() if k != "paso 6"}
+    return _fases({**pasos, "apretar": [600, 1140], "lanzar": [1140, 1440]})
+
+
+AP = {"as-de-guia": lambda: _arbol(15.0, True), "amarre-cuadrado": lambda: _mesa(7.2), "eslinga-de-andamio": _repisa,
+      "mariposa-alpina": _argollas, "margarita": _largo, "puno-de-mono": _rama}
 
 
 def _ideas(slug: str) -> dict:
@@ -83,7 +118,7 @@ def _palabra(hp: PL.Horario, texto: str) -> float:
 # --------------------------------------------------------------------------
 # La voz
 # --------------------------------------------------------------------------
-@pytest.mark.parametrize("slug", PILOTOS)
+@pytest.mark.parametrize("slug", CON_PLANOS)
 @pytest.mark.parametrize("cuadros", [True, False])
 def test_cada_idea_se_dice_una_vez_en_orden_y_sin_pisarse(slug, cuadros):
     ideas = _ideas(slug)
@@ -96,7 +131,7 @@ def test_cada_idea_se_dice_una_vez_en_orden_y_sin_pisarse(slug, cuadros):
     assert hp.ultima_voz == pytest.approx(finales[-1]) and hp.fin >= finales[-1] + PL.FIN_CAPITULO - 1e-3
 
 
-@pytest.mark.parametrize("slug", PILOTOS)
+@pytest.mark.parametrize("slug", CON_PLANOS)
 @pytest.mark.parametrize("cuadros", [True, False])
 def test_los_planos_van_uno_detras_del_otro_y_no_cortan_lo_que_se_mueve(slug, cuadros):
     hp = _horario(slug, AP[slug]() if cuadros else None)
@@ -109,7 +144,7 @@ def test_los_planos_van_uno_detras_del_otro_y_no_cortan_lo_que_se_mueve(slug, cu
         assert s[0] in ("viento", "taza-2") or t + PL.dura(s) <= e.hasta + 1e-6, s
 
 
-@pytest.mark.parametrize("slug", PILOTOS)
+@pytest.mark.parametrize("slug", CON_PLANOS)
 def test_sin_los_cuadros_del_motor_los_tiempos_son_casi_los_mismos(slug):
     con, sin = _horario(slug, AP[slug]()), _horario(slug, None)
     assert [e.clave for e in con.planos] == [e.clave for e in sin.planos] and sin.segmentos == []
@@ -264,7 +299,7 @@ def _del_motor(slug: str, planos, t0: float, fps: int) -> list:
     return out
 
 
-@pytest.mark.parametrize("slug", PILOTOS)
+@pytest.mark.parametrize("slug", CON_PLANOS)
 @pytest.mark.parametrize("variante", ["video", "reel", "reel con por-que"])
 @pytest.mark.parametrize("fps", [30, 60])
 def test_dentro_de_un_plano_el_motor_no_salta_cuadros(slug, variante, fps):
@@ -284,8 +319,9 @@ def test_dentro_de_un_plano_el_motor_no_salta_cuadros(slug, variante, fps):
 def test_todas_las_escenas_con_planos_tienen_su_prueba():
     """Una escena nueva (de los otros 33) necesita las fases de su motor en AP: sin ellas, nadie mira sus
     fronteras."""
-    con = {cargar(s).video.aplicacion.escena for s in PILOTOS}
-    assert con == set(PL.PLANOS) == set(PL.REEL), "agrega a AP y a PILOTOS las fases de las escenas nuevas"
+    con = {cargar(s).video.aplicacion.escena for s in CON_PLANOS}
+    assert con == set(PL.PLANOS) == set(PL.REEL), "agrega a AP y a CON_PLANOS las fases de las escenas nuevas"
+    assert set(AP) == set(CON_PLANOS)
 
 
 def test_lo_que_el_motor_todavia_no_tiene_queda_marcado():
@@ -320,8 +356,8 @@ def _todos():
 
 
 def test_cada_plano_nombra_tomas_de_su_lugar():
-    lugar = {"toldo": "comedor", "mesa-de-campamento": "cocina", "repisa-colgante": "cocina"}
-    assert set(PL.PLANOS) == set(PL.REEL) == set(lugar) == {cargar(s).video.aplicacion.escena for s in PILOTOS}
+    lugar = {"toldo": "comedor", "mesa-de-campamento": "cocina", "repisa-colgante": "cocina", **PL.LUGAR}
+    assert set(PL.PLANOS) == set(PL.REEL) == set(lugar) == {cargar(s).video.aplicacion.escena for s in CON_PLANOS}
     for escena, planos in _todos():
         assert {n for p in planos for _, n in p.camara} <= set(PL.TOMAS[lugar[escena]]), escena
         assert all(p.camara for p in planos) and all(p.pide in (None, *PL.PIDE) for p in planos)
@@ -532,7 +568,7 @@ def _reel(slug: str, ap, resto: float, t0: float = 35.0, pulso: float = 0.001):
     return MO._aplicacion_reel(spec, ap, MO.voces_estimadas(rl), {p.clave: p for p in rl}, t0, resto, pulso)
 
 
-@pytest.mark.parametrize("slug", PILOTOS)
+@pytest.mark.parametrize("slug", CON_PLANOS)
 @pytest.mark.parametrize("cuadros", [True, False])
 def test_el_reel_sigue_mostrando_el_uso_despues_de_la_voz(slug, cuadros):
     hp = _reel(slug, AP[slug]() if cuadros else None, 20.0)
@@ -542,7 +578,7 @@ def test_el_reel_sigue_mostrando_el_uso_despues_de_la_voz(slug, cuadros):
     assert [e.clave for e in hp.planos] == ["prueba", "lejos"]
 
 
-@pytest.mark.parametrize("slug", PILOTOS)
+@pytest.mark.parametrize("slug", CON_PLANOS)
 def test_el_reel_lleva_el_porque_solo_si_sin_el_no_llega_a_45_s(slug):
     claves = lambda hp: [c for _, c, _ in hp.frases]   # noqa: E731
     ap = AP[slug]()
@@ -557,7 +593,7 @@ def test_el_reel_lleva_el_porque_solo_si_sin_el_no_llega_a_45_s(slug):
         [["aplicacion"], ["aplicacion", "aplicacion-por-que"]])
 
 
-@pytest.mark.parametrize("slug", PILOTOS)
+@pytest.mark.parametrize("slug", CON_PLANOS)
 @pytest.mark.parametrize("cuadros", [True, False])
 @pytest.mark.parametrize("pulso,resto", [(0.6, 4.0), (0.723, 4.31), (0.6, 0.0)])
 def test_si_ni_con_el_porque_llega_a_45_s_el_uso_se_alarga(slug, cuadros, pulso, resto):
@@ -655,3 +691,88 @@ def test_cambiar_la_voz_no_vuelve_a_atar_en_la_practica(tmp_path, monkeypatch):
     assert con(voz="Otra voz.", ideas=(), titulo="Otro título")["huella"] == con()["huella"]
     (d / "huella.txt").write_text("otra", encoding="utf-8")
     assert con() is None
+
+
+# --------------------------------------------------------------------------
+# Los árboles (los 33, tasks/t/practica.md)
+# --------------------------------------------------------------------------
+def _segmentos(hp: PL.Horario) -> dict:
+    return {s[0]: (t, s) for t, s in hp.segmentos}
+
+
+@pytest.mark.parametrize("slug", ARBOLES)
+def test_en_los_arboles_se_ata_en_camara_rapida_y_la_prueba_va_a_velocidad_real(slug):
+    """La regla para los 36: el nudo se ata de 2 a 5 veces su velocidad; el porqué, a 3 como mucho; la prueba, a
+    velocidad real, con 2 a 3 s sin voz al final en otro plano; y de lejos, 3 s o más."""
+    hp = _horario(slug, AP[slug]())
+    s = _segmentos(hp)
+    assert 2.0 <= s["paso 1"][1][3] <= 5.0 and s["paso 1"][1][4]
+    assert s["apretar"][1][3] <= 3.0
+    claves = [e.clave for e in hp.planos]
+    assert claves[:2] == ["atar", "por-que"] and claves[-1] == "lejos"
+    uso = next(t + MO._fin_palabras(L) for t, c, L in hp.frases if c == "aplicacion-uso")
+    prueba = hp.planos[-2]
+    assert prueba.clave not in ("atar", "por-que") and prueba.hasta >= uso + 2.0 - 1e-3
+    assert next(t for t, c, _ in hp.frases if c == "aplicacion-cierre") >= prueba.hasta
+    assert hp.planos[-1].hasta - hp.planos[-1].desde >= 3.0
+    reales = [x[0] for _, x in hp.segmentos if x[3] == 1.0]
+    assert {"colgar": "colgar", "margarita": "ropa", "puno-de-mono": "lanzar"}.get(slug, "colgar") in reales
+
+
+def test_la_mariposa_aguanta_el_viento_y_lo_que_le_falta_queda_marcado():
+    hp = _horario("mariposa-alpina", _argollas())
+    s = _segmentos(hp)
+    # La construcción, en cámara rápida; las cargas entran a velocidad real y el viento sigue hasta el final.
+    assert s["las otras argollas"][1][3] > 1 and s["tensar el tendedero"][1][3] > 1
+    assert s["colgar"][1][3] == 1.0 and s["viento"][0] == pytest.approx(s["colgar"][0] + PL.dura(s["colgar"][1]))
+    assert hp.planos[-1].hasta - s["viento"][0] <= 15.0
+    assert not any(e.pendiente for e in hp.planos)
+    # Sin el viento que mueve la cuerda, los tres planos del viento quedan marcados.
+    falta = [e.clave for e in _horario("mariposa-alpina", _argollas(mueve=False)).planos if e.pendiente]
+    assert falta == ["carga", "argolla-en-el-viento", "lejos"]
+
+
+def test_la_margarita_y_el_puno_van_sin_viento():
+    for slug in ("margarita", "puno-de-mono"):
+        escena = cargar(slug).video.aplicacion.escena
+        planos = [*PL.PLANOS[escena], *(p for lista in PL.REEL[escena] for p in lista)]
+        assert not any(m.de == "viento" for p in planos for m in p.motor) and not any(p.pide for p in planos)
+
+
+def test_un_nudo_de_los_33_va_en_su_lugar():
+    assert PL.lugar_de(cargar("margarita")).clave == "arboles"
+    assert PL.lugar_de(cargar("as-de-guia")).clave == "comedor"
+
+
+@pytest.fixture(scope="module")
+def arboles():
+    from nudos import lugares
+    return lugares.lugar("arboles")
+
+
+@pytest.mark.parametrize("slug", ARBOLES)
+def test_en_los_arboles_la_camara_no_se_para_ni_da_tirones(slug, arboles):
+    from nudos.fisica.calidad import medir
+    ap = AP[slug]()
+    hp = _horario(slug, ap)
+    fps, asp = 30, 16 / 9
+    camaras = PL.tomas(arboles, ap, asp)
+    for e in hp.planos:
+        taus = np.arange(int(round(e.desde * fps)), int(round(e.hasta * fps))) / fps
+        cams = K.ruta(PL.metas(e, camaras, taus, fps, asp), fps).camaras()
+        r = medir([np.asarray(c["pos"], float).reshape(1, 3) for c in cams], fps)
+        assert r["paradas"] == 0 and r["quietos"] == 0, e.clave
+        assert r["aceleracion"]["max"] < 71, (slug, e.clave, r["aceleracion"])
+
+
+def test_las_tomas_de_cerca_ven_su_nudo(arboles):
+    """Cada toma de cerca tiene su nudo (el del lugar aprobado) en el cuadro, lejos de los bordes."""
+    cams = PL.tomas(arboles, None, 16 / 9)
+    focos = arboles.focos
+    cerca = {"mariposa-alpina": ("mariposa", "mariposa-cerca", "argollas", "carga"),
+             "margarita": ("margarita", "margarita-punta", "margarita-tensa", "ropa", "largo-lejos"),
+             "puno-de-mono": ("puno", "puno-cerca", "puno-colgado")}
+    for nudo, tomas_ in cerca.items():
+        for t in tomas_:
+            x, y = MO._proyectar(cams[t], np.asarray(focos[nudo], float), (1920, 1080))
+            assert 0.1 < x / 1920 < 0.9 and 0.1 < y / 1080 < 0.9, (nudo, t, x, y)

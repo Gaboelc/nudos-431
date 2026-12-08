@@ -158,6 +158,52 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
         Plano("lejos", (Voz("cierre"),), (), ((0.0, "repisa-media"), (1.0, "cocina-repisa")), minimo=3.0,
               cola=FIN_CAPITULO),
     ),
+    # ---- Los 33, cada uno sobre su lugar (tasks/t/practica.md, las tres tandas) ----
+    # Las fases que pide cada escena al motor (T21e) son las de sus `Motor`: los pasos de la ficha («paso 1»…), el
+    # apretado («apretar») y lo de su lugar. Una fase que el motor todavía no tiene no se mueve: el plano dura lo mismo.
+    #
+    # Los árboles. La mariposa alpina: una argolla atada en la cuerda floja, sus firmes que tiran, las otras dos y el
+    # tendedero que se tensa, las cargas en el viento y el tendedero entero.
+    "tendedero-de-argollas": (
+        Plano("atar", (Voz("para"), Voz("hace")), (Motor("paso 1", 4.0, a="paso 6", rampa=True),),
+              ((0.0, "mariposa"),), minimo=8.0),
+        # Los dos firmes se tensan a velocidad real, y la gaza queda entre ellos.
+        Plano("por-que", (Voz("por-que"),), (Motor("apretar", 1.0),), ((0.0, "mariposa-cerca"),), minimo=5.0, cola=0.4),
+        Plano("argollas", (Voz("arma"),),
+              (Motor("las otras argollas", 4.0, rampa=True, espera=0.2), Motor("tensar el tendedero", 2.0, espera=0.0)),
+              ((0.0, "argollas"),), minimo=5.5, aleja=ALEJA_PLANO),
+        # Se cuelgan la bolsa, la taza y el farol, la cuerda baja con el peso, y sopla (su ficha: aguanta un tirón
+        # hacia cualquiera de los firmes).
+        Plano("carga", (Voz("uso"),), (Motor("colgar", 1.0, espera=0.4), *_VIENTO), ((0.0, "carga"),), minimo=6.5,
+              cola=0.0, sigue=True, pide="viento"),
+        Plano("argolla-en-el-viento", (), (), ((0.0, "farol-viento"), (1.0, "mariposa-viento")), minimo=3.0,
+              silencio=SILENCIO, pide="viento"),
+        Plano("lejos", (Voz("cierre"),), (), ((0.0, "tendedero-a"), (1.0, "tendedero-b")), minimo=5.0,
+              cola=FIN_CAPITULO, pide="viento"),
+    ),
+    # La margarita: el tendedero flojo y la margarita en medio, una punta que se aprieta, el tendedero tenso con su
+    # ropa, prenda por prenda, y entero. Sin viento: su ficha dice que se deshace si la cuerda se sacude.
+    "tendedero-largo": (
+        Plano("atar", (Voz("para"), Voz("hace")), (Motor("paso 1", 4.0, a="paso 6", rampa=True),),
+              ((0.0, "margarita"),), minimo=8.0),
+        Plano("por-que", (Voz("por-que"),), (Motor("apretar", 1.0),), ((0.0, "margarita-punta"),), minimo=5.0,
+              cola=0.4),
+        Plano("ropa", (Voz("uso"),), (Motor("tensar el tendedero", 1.0, espera=0.2), Motor("ropa", 1.0, espera=0.0)),
+              ((0.0, "ropa"),), minimo=8.5, cola=0.0),
+        Plano("margarita-tensa", (), (), ((0.0, "margarita-tensa"),), minimo=SILENCIO),
+        Plano("lejos", (Voz("cierre"),), (), ((0.0, "ropa"), (1.0, "largo-lejos")), minimo=4.0, cola=FIN_CAPITULO),
+    ),
+    # El puño de mono: las vueltas en la punta de la cuerda, el apretado vuelta por vuelta (a 3 veces como mucho), el
+    # puño que pasa por encima de la rama y baja del otro lado, y la cuerda colgada.
+    "rama-alta": (
+        Plano("atar", (Voz("para"), Voz("hace")), (Motor("paso 1", 4.0, a="paso 5", rampa=True),),
+              ((0.0, "puno"),), minimo=8.0),
+        Plano("por-que", (Voz("por-que"),), (Motor("apretar", 3.0),), ((0.0, "puno-cerca"),), minimo=5.0, cola=0.4),
+        Plano("lanzar", (Voz("uso"),), (Motor("lanzar", 1.0, espera=0.2),), ((0.0, "lanzar"), (1.0, "rama")),
+              minimo=5.0, cola=0.0),
+        Plano("colgada", (), (), ((0.0, "puno-colgado"),), minimo=SILENCIO),
+        Plano("lejos", (Voz("cierre"),), (), ((0.0, "rama"), (1.0, "rama-lejos")), minimo=4.0, cola=FIN_CAPITULO),
+    ),
 }
 
 # Los del reel: la primera frase («para») sobre la prueba y de lejos, hasta USO_REEL s después de la voz;
@@ -195,7 +241,42 @@ REEL: dict[str, tuple[tuple[Plano, ...], tuple[Plano, ...]]] = {
          Plano("por-que", (Voz("por-que"),), (), ((0.0, "punta"),), minimo=5.0),
          Plano("prueba", (), _CARGA_REPISA, ((0.0, "repisa-media"),), minimo=8.1, silencio=_USO_REEL)),
     ),
+    # Los árboles. Con «por-que», su plano muestra el nudo que ya carga: los firmes tensos, la vuelta sobre su seno,
+    # el puño colgado.
+    "tendedero-de-argollas": (
+        (Plano("prueba", (Voz("para"),), (Motor("colgar", 1.0, espera=0.1), *_VIENTO), ((0.0, "carga"),), minimo=3.0,
+               sigue=True, pide="viento"),
+         Plano("lejos", (), (), ((0.0, "tendedero-b"),), silencio=_USO_REEL, aleja=ALEJA_PLANO, pide="viento")),
+        (Plano("prueba", (Voz("para"),), (Motor("colgar", 1.0, espera=0.1), *_VIENTO), ((0.0, "carga"),), minimo=3.0,
+               pide="viento"),
+         Plano("por-que", (Voz("por-que"),), (), ((0.0, "mariposa-viento"),), minimo=5.0, pide="viento"),
+         Plano("lejos", (), (), ((0.0, "tendedero-b"),), silencio=_USO_REEL, aleja=ALEJA_PLANO, pide="viento")),
+    ),
+    "tendedero-largo": (
+        (Plano("prueba", (Voz("para"),), (Motor("tensar el tendedero", 1.0, espera=0.1),
+                                          Motor("ropa", 1.0, espera=0.0, sigue=True)),
+               ((0.0, "ropa"),), minimo=3.0, sigue=True),
+         Plano("lejos", (), (), ((0.0, "largo-lejos"),), silencio=_USO_REEL, aleja=ALEJA_PLANO)),
+        (Plano("prueba", (Voz("para"),), (Motor("tensar el tendedero", 1.0, espera=0.1), Motor("ropa", 1.0, espera=0.0)),
+               ((0.0, "ropa"),), minimo=3.0),
+         Plano("por-que", (Voz("por-que"),), (Motor("ropa", 1.0, fin=True, espera=0.0),), ((0.0, "margarita-tensa"),),
+               minimo=5.0),
+         Plano("lejos", (), (), ((0.0, "largo-lejos"),), silencio=_USO_REEL, aleja=ALEJA_PLANO)),
+    ),
+    "rama-alta": (
+        (Plano("prueba", (Voz("para"),), (Motor("lanzar", 1.0, espera=0.1, sigue=True),), ((0.0, "lanzar"),),
+               minimo=3.0, sigue=True),
+         Plano("lejos", (), (), ((0.0, "rama-lejos"),), silencio=_USO_REEL, aleja=ALEJA_PLANO)),
+        (Plano("prueba", (Voz("para"),), (Motor("lanzar", 1.0, espera=0.1),), ((0.0, "lanzar"), (1.0, "rama")),
+               minimo=3.0),
+         Plano("por-que", (Voz("por-que"),), (Motor("lanzar", 1.0, fin=True, espera=0.0),), ((0.0, "puno-colgado"),),
+               minimo=5.0),
+         Plano("lejos", (), (), ((0.0, "rama-lejos"),), silencio=_USO_REEL, aleja=ALEJA_PLANO)),
+    ),
 }
+
+# El lugar de cada escena de los 33 (nudos/lugares.py). Los de los pilotos están en utileria.LUGAR_DE, por nudo.
+LUGAR = {"tendedero-de-argollas": "arboles", "tendedero-largo": "arboles", "rama-alta": "arboles"}
 
 # Lo que el motor todavía no tiene de cada escena, dicho como lo muestra la tarjeta del hueco.
 PIDE = {"viento": "Pendiente: el viento que tira de la cuerda, con el motor",
@@ -489,6 +570,32 @@ TOMAS = {
         # La repisa y, a la izquierda, la mesa con sus ollas.
         "cocina-repisa": {"tabla": (-6.0, 0.0, 40.0), "pos": (355.0, 240.0, 85.0), "alto": 1.6},
     },
+    "arboles": {
+        # Las del lugar aprobado (nudos/lugares.py, `arboles`), con el sol detrás: del lado de +y. El tendedero de
+        # argollas va de A (x = −500) a B (x = 0) a 1,7 m; la mariposa del medio, la de la taza, en x = −250, y la del
+        # farol, en −125.
+        "mariposa": {"mira": (-250.0, 0.0, 190.0), "pos": (-264.0, 46.0, 193.0), "alto": 1.3},
+        "mariposa-cerca": {"mira": (-250.0, 0.0, 195.0), "pos": (-238.0, 30.0, 199.0), "alto": 1.3},
+        "argollas": {"mira": (-250.0, 0.0, 176.0), "pos": (-372.0, 259.0, 168.0), "alto": 1.5},
+        "carga": {"mira": (-190.0, 0.0, 172.0), "pos": (-262.0, 190.0, 166.0), "alto": 1.5},
+        "farol-viento": {"mira": (-125.0, 0.0, 166.0), "pos": (-99.0, 110.0, 172.0), "alto": 1.4},
+        "mariposa-viento": {"mira": (-125.0, 0.0, 196.0), "pos": (-112.0, 44.0, 199.0), "alto": 1.3},
+        "tendedero-a": {"mira": (-330.0, 0.0, 180.0), "pos": (-470.0, 300.0, 190.0), "alto": 1.6},
+        "tendedero-b": {"mira": (-200.0, 20.0, 175.0), "pos": (-250.0, 640.0, 230.0), "alto": 1.7},
+        # El tendedero largo va de B a C (hacia 35°) a 1,56 m, con la margarita en medio.
+        "margarita": {"mira": (205.6, 142.8, 190.0), "pos": (180.5, 179.0, 187.0), "alto": 1.3},
+        "margarita-punta": {"mira": (199.0, 138.0, 191.0), "pos": (186.0, 165.0, 193.0), "alto": 1.3},
+        "ropa": {"mira": (205.6, 142.8, 156.0), "pos": (17.9, 414.2, 141.0), "alto": 1.6},
+        "margarita-tensa": {"mira": (205.6, 142.8, 186.0), "pos": (174.0, 186.0, 176.0), "alto": 1.3},
+        "largo-lejos": {"mira": (205.0, 143.0, 150.0), "pos": (-170.0, 640.0, 210.0), "alto": 1.6},
+        # La rama alta del árbol A, a 3,5 m hacia −x; la cuerda pasa a 1,4 m de la corteza, y el puño cuelga a 1,3 m.
+        "puno": {"mira": (-655.5, -11.2, 162.0), "pos": (-677.5, -53.2, 166.0), "alto": 1.3},
+        "puno-cerca": {"mira": (-655.5, -11.2, 162.0), "pos": (-670.0, -38.0, 165.0), "alto": 1.3},
+        "lanzar": {"mira": (-660.0, -10.0, 300.0), "pos": (-400.0, 420.0, 230.0), "alto": 1.5},
+        "rama": {"mira": (-695.5, -5.9, 314.1), "pos": (-355.5, 324.1, 304.1), "alto": 1.5},
+        "puno-colgado": {"mira": (-655.5, -11.2, 170.0), "pos": (-690.0, -80.0, 180.0), "alto": 1.3},
+        "rama-lejos": {"mira": (-620.0, 0.0, 280.0), "pos": (-260.0, 620.0, 240.0), "alto": 1.6},
+    },
 }
 
 
@@ -521,6 +628,15 @@ def tomas(lugar, ap: dict | None, asp: float, area=None) -> dict:
                 mira, pos = mira + [0.0, 0.0, baja], pos + [0.0, 0.0, baja]
         out[nombre] = {"pos": pos.tolist(), "target": mira.tolist(), "fov": FOV, "aspecto": asp}
     return out
+
+
+def lugar_de(spec):
+    """El lugar de «En la práctica» de un nudo: el de la utilería en los pilotos y, en los 33, el de su escena."""
+    from . import utileria as U
+    if spec.slug in U.LUGAR_DE:
+        return U.lugar(U.LUGAR_DE[spec.slug])
+    from . import lugares
+    return lugares.lugar(LUGAR[spec.video.aplicacion.escena])
 
 
 def _mira_junta(ap: dict | None) -> np.ndarray:
@@ -606,9 +722,8 @@ def para_oir(ap: dict, k: int, camara: dict) -> tuple[np.ndarray, dict]:
 def cuadros(e: EnTiempo, a: int, b: int, fps: int, hp: Horario, ap: dict, spec, asp: float, area=None) -> list:
     """Los cuadros de un plano, con su cámara y, en `practica`, el cuadro de la escena que muestra."""
     from . import firme
-    from . import utileria as U
     from .video import Cuadro
-    camaras = tomas(U.lugar(U.LUGAR_DE[spec.slug]), ap, asp, area)
+    camaras = tomas(lugar_de(spec), ap, asp, area)
     total = len(spec.pasos)
     taus = np.arange(a, b) / fps
     lista = []

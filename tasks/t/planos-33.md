@@ -8,7 +8,19 @@ Gabriel (8 dic), a «¿Abro ya la sesión de los planos de T19?»: «Sí, ábrel
 
 ## Estado
 
-Abierta el 8 dic. Sin empezar.
+Abierta el 8 dic. **Los árboles, escritos (8 dic),** esperando la hoja y que Gabriel los vea. Los demás lugares, sin empezar.
+
+**Cómo van los 33** (`nudos/planos.py`): cada escena de los 33 tiene sus `PLANOS` y su `REEL` como los pilotos, y `LUGAR` dice su lugar (los pilotos siguen en `utileria.LUGAR_DE`). `planos.lugar_de` da el lugar de un nudo para las tomas. Sus tomas van en `TOMAS["<lugar>"]`, con `pos` y `mira` sacadas del lugar aprobado (`nudos/lugares.py`), del lado del sol. Hoy el motor no tiene la escena de ninguno de los 33: el montaje deja el hueco con los tiempos de los planos (`horario` con `ap` None), y los mínimos de cada plano son los que se esperan del motor.
+
+**Las fases que cada escena le pide al motor (T21e).** Una fase que falta no se mueve y el plano dura lo mismo:
+- `tendedero-de-argollas` (mariposa): «paso 1» a «paso 6», «apretar» (los dos firmes tiran), «las otras argollas», «tensar el tendedero», «colgar» (la bolsa, la taza y el farol, a velocidad real) y «viento», que mueve la cuerda: unos 15 s en el video y unos 25 en el reel con «por-que» alargado.
+- `tendedero-largo` (margarita): «paso 1» a «paso 6», «apretar», «tensar el tendedero» y «ropa» (prenda por prenda, a velocidad real; el plano espera unos 8 s con el tendedero). Sin viento.
+- `rama-alta` (puño de mono): «paso 1» a «paso 5», «apretar» (vuelta por vuelta, a 3 veces) y «lanzar» (pasa por encima de la rama, baja del otro lado y queda colgado). Sin viento.
+
+**Los árboles, plano por plano** (con la voz estimada: la mariposa 45 s, la margarita 40 y el puño 35):
+- **Mariposa:** atar (para y hace; «mariposa», a 4 veces) · por qué («mariposa-cerca», a 1) · argollas (arma; «argollas», a 4 y a 2) · carga (uso; «carga», las cargas a 1 y el viento) · la argolla en el viento (sin voz; «farol-viento» → «mariposa-viento») · de lejos (cierre; «tendedero-a» → «tendedero-b»). El reel: la carga y de lejos; con «por-que», la mariposa en el viento en medio.
+- **Margarita:** atar («margarita», a 4) · por qué («margarita-punta», a 1) · ropa (uso; «ropa», a 1) · la margarita tensa (sin voz) · de lejos («ropa» → «largo-lejos»). Sin construcción.
+- **Puño de mono:** atar («puno», a 4) · por qué («puno-cerca», a 3) · lanzar (uso; «lanzar» → «rama», a 1) · colgada (sin voz; «puno-colgado») · de lejos («rama» → «rama-lejos»). Sin construcción.
 
 ## Para la próxima sesión
 
