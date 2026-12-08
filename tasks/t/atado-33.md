@@ -38,7 +38,7 @@ Y tres más, el 7 dic (corridas `r7` y `r8`):
 | fugitivo | 2, 3, 4 | 2, 3, 4 | el 3 («firme») tiene el par imposible de la margarita |
 | tensor | 2, 4, 5, 6 | 2, 4, 5 | terminan lejos de la pose (2,2 a 9,5 d); sin mirar a fondo |
 | margarita | 4, 6 | 4, 6 | enhebrar un seno |
-| ocho doble | 2, 3, 4 | 2, 3, 4 | enhebrar un seno |
+| ocho doble | 2, 3, 4 | 4 | el 4 aprieta el nudo mientras pasa el seno |
 
 **Los pasos con poste (resuelto, 7 dic):** el paso 2 de la presilla, la media llave y la liberación ataba mal porque la cola del paso 1 iba por el lado contrario al que empieza el paso 2 (ver arriba).
 
@@ -46,10 +46,15 @@ Y tres más, el 7 dic (corridas `r7` y `r8`):
 - **El paso 5 del constrictor:** el cruce nuevo queda 1,8 d después de la entrada y la punta tiene que pasar bajo dos tramos que van sobre el poste; al terminar se corre todo lo que ya estaba alrededor del poste (σ 25 a 59, 2,3 d). Sin mirar a fondo.
 - **El paso 3 de la cornamusa:** al final de «tirar», el tramo que acaba de pasar el cuerno (σ 39 a 49) se estira hasta un 9 % en unos 60 cuadros, y al asentar vuelve a su largo y a la pose (0,03 d). Parece el roce alrededor del cuerno contra los resortes que llevan la cuerda por el camino, o la pierna que vuelve a su lugar cuando faltan FLOJO d.
 
-**Enhebrar un seno (esbozo, sin código).** Son dos casos:
-- En el ocho doble se ata con la cuerda doble: lo que se mueve y se enhebra es el seno, no la punta. Hoy `alinear` lo ve como un paso «firme» y mueve cada nodo en línea recta; la cuerda doble se cruza consigo misma por todos lados (decenas de pistas de cruces que nacen y mueren). Haría falta un modo «seno»: la mano en la punta del seno, que hace lo que hoy hace la punta en `_tramo_largo_punta` (el aire, la entrada, el camino de B), y las dos patas siguiéndola juntas, como una cuerda doble.
-- En la margarita (pasos 4 y 6) y el fugitivo (paso 3), una vuelta pasa por encima de la punta de un seno: un lado de la vuelta va sobre las dos patas y el otro, debajo. Mezclando en línea recta, la vuelta cruza el seno de costado. Lo correcto: la vuelta se lleva primero más allá de la punta del seno y después se desliza sobre ella, para que los cruces nazcan en la punta del seno, primero de un lado y después del otro.
-Gabriel aprobó el esbozo (7 dic, «Sí, muéstrame la previa»). Se está escribiendo, todavía fuera de `animar.py`: la guía del ocho doble ya sale limpia en los pasos 2 y 3 (sin probar con el motor); en el 4 la gaza abierta y el cambio del aire a enhebrar todavía se enciman. La vuelta sobre el seno de la margarita, sin código. Cuando aten, una previa corta de esos dos pasos para Gabriel (Blender, con la ventana de la gestora), y no se sigue puliendo hasta que la vea.
+**Enhebrar un seno** (`_tramo_largo_seno`, en `animar.py` desde el 7 dic; antes de `_tramo_largo_gaza` en los pasos «firme» sin anfitrión). En el ocho doble se ata con la cuerda doble: la guía es la línea central del seno, la mano lleva su punta y las dos patas van a cada lado, a lo que se separan en la ficha. Gabriel vio tres previas del paso 2 (`D:/nudos/atar-33/sesion/previa-seno*`):
+
+- Primera: «Se comienza a torcer raro, arreglalo». La punta de la guía era un bulto arrugado que la cuerda no podía seguir; ahora la gota de la punta tiene la forma de la pose (`_gota_de`), va sobre un eje derecho (`_punta_derecha`), la cola del seno gira alrededor de su salida (`_girar`), la mano lleva el seno a 5 d/s (SENO_VEL_AIRE) con resortes más firmes (SENO_RESORTE) y la cuerda de más vuelve por el firme en vez de enrollarse en la bolsa (SENO_BOLSA 0).
+- Segunda: a «¿Cómo arreglamos el caracol del seno?», «Levantar la punta». La gota (7,5 d de largo y 3,7 d de ancho) se apretaba sobre la vuelta del lazo y se volvía un anillo dentro del anillo. Ahora va derecha y de su largo: donde el camino se curva, la mano la levanta lo que falta; lo común llega a B mientras la mano lleva la punta (el lazo ya abierto al llegar), y la punta va arriba hasta la entrada (SENO_ALTO, SENO_SUBE, SENO_BAJA). Al llegar al cruce, la punta baja y lo que sobra pasa en un arco sobre el hueco del lazo.
+- Tercera: «El ocho doble está bien así, se sigue doblando raro al pasar por debajo de la cuerda pero no se si se pueda hacer algo más?». La gota pasaba abierta por debajo, apretada en la esquina del lazo; ahora se cierra (patas juntas, punta redonda de SENO_GOTA_R) mientras pasa y se vuelve a abrir en los últimos SENO_ABRE. Se le mostraron solo los cuadros de ese momento (`previa-seno-3b`, `antes-y-ahora.png`).
+
+El paso 3 del ocho doble giraba por el lado más corto, barría la vuelta del paso 2 y quedaba del otro lado del firme; ahora el giro va por donde el seno pasa sobre menos cuerda (`_giro_que_menos_cruza`), y sube por la derecha, como dice la ficha. Atan sin fallas los pasos 2 y 3. El paso 4 no: la pose es el nudo ya apretado («Acomoda las cuerdas juntas y aprieta») y la guía aprieta el nudo mientras pasa el seno, así que la vuelta se cierra antes de que el seno la cruce (20 fallas). Falta pasar el seno con la vuelta abierta y apretar al final.
+
+La vuelta sobre el seno de la margarita (pasos 4 y 6) y el fugitivo (paso 3), sin código: un lado de la vuelta va sobre las dos patas y el otro, debajo; mezclando en línea recta, la vuelta cruza el seno de costado. Lo correcto: llevar la vuelta más allá de la punta del seno y después deslizarla sobre ella.
 
 Lo que se vio de los que faltan:
 
