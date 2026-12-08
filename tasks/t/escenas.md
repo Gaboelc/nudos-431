@@ -1072,3 +1072,23 @@ Gabriel vio d4a701c: «El fogon con el suelo arreglado y el fuego se ve como un 
 - La toma del fuego corta la punta de afuera del pedazo de leña de delante (miraba 4 d más abajo).
 
 **Las pruebas:** pasan las 51 sin Blender y las 2 con Blender; la de la olla ahora pide que quede a 8 d o más sobre la llama más alta (antes, 20).
+
+### El fogón, el fuego simulado (7 dic)
+
+Gabriel vio el fogón de 4123174 y eligió «Simulación de fuego» (docs/decisiones.md, 0191a2a). La tierra quemada quedó bien. Las lenguas en 3D, de cerca, se veían como un cono naranja pálido y macizo. Sin descargas: Mantaflow viene con Blender.
+
+**El cálculo** (`render/blender/fuego.py`, `lugares.hornear_fuego`, `python -m nudos fuego`): un Blender aparte arma la simulación de fuego y humo en metros, en un dominio de 64 × 64 × 90 cm centrado en el fuego (`FUEGO_SIM`). Arden las puntas de adentro de la leña (9 d de cada una, `FUEGO_QUEMA`) y un lecho de brasas chico (8 d de radio, `FUEGO_LECHO`), con un ruido que rompe la llama. La olla es un obstáculo, y el humo la rodea. Calcula 72 cuadros y guarda solo el último, un OpenVDB, en `NUDOS_FUEGO`, en una carpeta con la huella de `fuego.py` y de los datos. Si ya está, no lo vuelve a calcular. También deja `fuego.json`, con hasta dónde llegan la llama y el humo.
+
+**Lo que se probó:**
+- Con la quema de 0,75 la llama llegaba a 81 d y tocaba la olla.
+- Con 2 o 3 se quedaba en 15 a 29 d, muy chata.
+- Quedó en 1,2, con la flotación (`beta`) en 0,8: a 48 llega a 43 d y a 96 a 44 d, afinándose parejo.
+
+**El dibujo** (`render/blender/lugares.py`, `fuego` y `material_fuego`): un volumen con el OpenVDB, en metros (escala 125), con el centro de su primera celda en su lugar (`vdb_en` y la mitad de la celda). Lleva el humo gris (densidad 20 por la del cálculo) y el fuego que brilla con el color de lo que arde (`FUEGO`). Ese color va de rojo oscuro y transparente en las puntas a naranja y a claro en el centro. El brillo crece con lo que arde a la 1,5: así las orillas se apagan pronto y el lecho de brasas no se vuelve un halo. Se quitaron las lenguas, sus materiales y la caja del humo, y la ceniza, las brasas, la leña y las dos luces siguen como estaban. `preparar` pasa el fuego de mayor resolución que haya. `prueba-lugares`, si no hay ninguno, calcula el de prueba (48, unos 20 s) y avisa.
+
+**Lo que vi al dibujarlo:**
+- A 48, con brillo 40, la base era una mancha clara que tapaba la leña.
+- Con brillo 14, el fuego quedaba como una neblina.
+- A 96, con la quema en 1,2 y el brillo en 40 a la 1,5, se leen las lenguas naranjas, el centro claro, las puntas que se rompen y el humo que sube y rodea la olla.
+
+**Pendiente:** el cálculo final, a 160, va en la ventana que da la gestora (de 4 a 8 min de procesador entero; unos 20 MB guardados y cerca de 1 GB temporal). Después: la página, las pruebas con Blender y ver que la llama no pase de 47 d.

@@ -1687,6 +1687,54 @@ def test_el_fuego_y_lo_de_alrededor(lugares):
     assert np.hypot(*piedra[:2]) > np.hypot(*pie[:2])
 
 
+def test_el_fuego_simulado_y_lo_calculado(lugares, tmp_path, monkeypatch):
+    """Lo que necesita render/blender/fuego.py, en metros, y dónde queda lo calculado (Gabriel, 7 dic: «Simulación de
+    fuego»): sin calcularlo, con un OpenVDB de mentira."""
+    l = lugares["fogon"]
+    d = L.datos_del_fuego(l, 48)
+    m = 1 / 125.0
+    (x0, x1), (y0, y1), (z0, z1) = d["dominio"]
+    adentro = lambda p: x0 < p[0] < x1 and y0 < p[1] < y1 and z0 <= p[2] < z1      # noqa: E731
+    # Arden las puntas de adentro de la leña y el lecho de brasas, en el dominio.
+    pedazos = l.objeto("lena-fogon").datos["pedazos"]
+    assert len(d["puntas"]) == len(pedazos)
+    for (a, b, r), p in zip(d["puntas"], pedazos):
+        assert np.asarray(a) == pytest.approx(np.asarray(p["b"]) * m)
+        assert np.linalg.norm(np.subtract(b, a)) == pytest.approx(L.FUEGO_QUEMA * m)
+        assert adentro(a) and adentro(b) and 0 < r < p["r"] * m
+    (bx, by, _), br, _ = d["brasas"]
+    assert [bx, by] == pytest.approx(np.asarray(l.objeto("fuego").datos["centro"][:2]) * m)
+    assert br == pytest.approx(L.FUEGO_LECHO[0] * m)
+    # La olla, que el humo rodea, en el dominio, sobre lo que llega la llama; y el dominio, centrado en el fuego.
+    o = l.objeto("olla").datos
+    en, orr, oh = d["olla"]
+    assert np.asarray(en) == pytest.approx(np.asarray(o["en"]) * m) and orr == pytest.approx(o["r"] * m)
+    assert adentro(en) and adentro(np.add(en, [0.0, 0.0, oh]))
+    assert en[2] > l.objeto("fuego").datos["alto"] * m
+    assert (x0 + x1) / 2 == pytest.approx(bx) and (y0 + y1) / 2 == pytest.approx(by) and z0 == 0.0
+    assert d["resolucion"] == 48 and d["gas"] == L.FUEGO_SIM["gas"]
+    # La huella cambia con la resolución y con los datos, no con nada más.
+    h = L.huella_fuego(d)
+    assert h == L.huella_fuego(L.datos_del_fuego(l, 48)) and h != L.huella_fuego(L.datos_del_fuego(l, 160))
+    assert h != L.huella_fuego({**d, "cuadros": d["cuadros"] + 1}) and len(h) == 16
+    # Lo calculado: el de mayor resolución que haya; ninguno, si no hay; y si está, no se vuelve a calcular.
+    monkeypatch.setenv("NUDOS_FUEGO", str(tmp_path))
+    assert L.carpeta_fuego() == tmp_path and L.fuego_guardado(l) is None
+    o_ = {"tipo": "fuego"}
+    L._guardar_fuego(o_, l, aviso=lambda *_: None)
+    assert "vdb" not in o_
+    for res in (48, 160):
+        ruta = tmp_path / f"{L.huella_fuego(L.datos_del_fuego(l, res))}-r{res}" / "fuego.vdb"
+        ruta.parent.mkdir()
+        ruta.write_bytes(b"vdb")
+        assert L.fuego_guardado(l) == (ruta, res)
+    avisos = []
+    L._guardar_fuego(o_, l, aviso=avisos.append)
+    assert o_["vdb"] == str(ruta) and o_["vdb_en"] == pytest.approx([125.0 * x0, 125.0 * y0, 0.0]) and not avisos
+    monkeypatch.setattr(blender, "ejecutable", lambda: pytest.fail("no se vuelve a calcular"))
+    assert L.hornear_fuego(160, aviso=avisos.append) == ruta and "ya estaba" in avisos[0]
+
+
 def test_la_pila_suelta_del_fogon(lugares):
     from scipy.spatial import Delaunay
     o = lugares["fogon"].objeto("pila").datos

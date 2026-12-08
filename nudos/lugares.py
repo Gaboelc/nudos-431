@@ -44,6 +44,7 @@ from .utileria import Choque, Objeto, Toma, palo, taza
 
 DESTINO = BUILD / "lugares"
 RENDER_LUGARES = RAIZ / "render" / "blender" / "lugares.py"
+RENDER_FUEGO = RAIZ / "render" / "blender" / "fuego.py"
 CLAVES = ("comedor", "cocina", "tienda", "lena", "asta", "arboles", "fogon")
 Z = np.array([0.0, 0.0, 1.0])
 
@@ -90,8 +91,8 @@ TIPOS = {
     "tapa": "la tapa de la olla, de metal tiznado, apoyada en la tierra, sin choque",
     "lena-fogon": "la leña del fuego, en estrella: pedazos con corteza y la punta de adentro carbonizada y comida por el "
                   "fuego, sin choque",
-    "fuego": "el fuego: el montón de ceniza y la tierra quemada de todo el aro, las brasas, los carboncitos, las llamas "
-             "con volumen (lenguas de fuego) y el humo leve, con su luz; sin choque",
+    "fuego": "el fuego: el montón de ceniza y la tierra quemada de todo el aro, las brasas, los carboncitos, el fuego y "
+             "el humo simulados (Mantaflow, calculados una vez: `hornear_fuego`), con su luz; sin choque",
     "piedra": "una piedra suelta en la tierra (el modelo rock_moss_set_01), sin choque",
 }
 
@@ -3253,8 +3254,7 @@ TAPA_EN = (100.0, 215.0, -45.0)   # la tapa de la olla, en la tierra junto al ba
 FUEGO = (7, 46.0, (3.0, 4.6), 9.0)   # la leña en estrella: cuántos pedazos, hasta dónde llegan desde el centro, su
                                      # radio y dónde empiezan (las puntas de adentro, sobre las brasas)
 BRASAS = (60, 15.0, (0.9, 2.4), 28.0)   # las brasas: cuántas, hasta dónde, su tamaño y el radio de la ceniza
-LLAMAS = (5, 47.0, 7.5)       # las llamas: cuántas lenguas grandes, lo alto de la más alta y su radio (d; con volumen,
-                              # en render/blender/lugares.py: las medianas salen de las puntas de la leña)
+LLAMA_ALTO = 47.0             # d: hasta dónde llega la llama (38 cm, Gabriel, 7 dic: no más grande, y sin tocar la olla)
 TRONCOS_FOGON = ((180.0, 20.0, 150.0), (100.0, 18.0, 140.0), (-105.0, 20.0, 150.0))
 #   los tres troncos para sentarse, a 2 m del centro: hacia dónde (grados desde la cara de la ficha), su radio y su largo
 FOGON_TRONCOS_A = 250.0
@@ -3595,9 +3595,8 @@ def fogon() -> Lugar:
         s = float(rng.uniform(sb0, sb1))
         brasas.append([rr * math.cos(q), rr * math.sin(q), 0.4 + 0.4 * s, s, float(rng.uniform(0.0, 2 * math.pi)),
                        float(rng.uniform(0.3, 1.0) * (1.0 - 0.5 * rr / hb))])
-    nl, al, an = LLAMAS
     objetos.append(Objeto("fuego", "fuego", {"centro": [0.0, 0.0, 1.0], "brasas": brasas, "ceniza": ceniza,
-                                             "llamas": nl, "alto": al, "ancho": an, "semilla": 7,
+                                             "alto": LLAMA_ALTO, "semilla": 7,
                                              "luz": [0.0, 0.0, 24.0], "puntas": [p["b"] for p in lena_]}))
     giro = frente + ARO_GIRO
     en = -(_giro_de_modelo(giro, 0.0) @ np.r_[ARO_CENTRO, 0.0])
@@ -3655,11 +3654,11 @@ def fogon() -> Lugar:
              cerca={"mira": tuple(O + [0.0, 0.0, -6.0]), "dist": 78.0, "elev": 6.0, "giro": 0.0}, fov=36.0),
         Toma("lugares-fogon-olla", "La olla colgada sobre el fuego",
              "La olla de metal tiznada, sin su tapa, colgada de su asa de alambre, que pasa por un gancho en S en el "
-             "último eslabón de la cadena; debajo, las llamas.",
+             "último eslabón de la cadena; debajo, el fuego, y el humo que sube y la rodea.",
              cerca={"mira": tuple(olla_ + [0.0, 0.0, 4.0]), "dist": 115.0, "elev": 10.0, "giro": 30.0}, fov=36.0),
         Toma("lugares-fogon-fuego", "El fuego",
-             "La leña en estrella, con las puntas carbonizadas sobre las brasas y el montón de ceniza, y las llamas, "
-             "dentro del aro de piedras.",
+             "La leña en estrella, con las puntas carbonizadas sobre las brasas y el montón de ceniza, y el fuego, "
+             "claro en el centro, con las puntas que se rompen y el humo, dentro del aro de piedras.",
              cerca={"mira": (0.0, 0.0, 18.0), "dist": 115.0, "elev": 14.0, "giro": -25.0}, fov=36.0),
         Toma("lugares-fogon-pata", "Una pata en la tierra",
              "La pata de delante entra 3 cm en la tierra, afuera del aro de piedras, y una piedra la traba "
@@ -3676,6 +3675,109 @@ def fogon() -> Lugar:
              camara={"pos": tuple(sentado), "mira": tuple(olla_ * [1.0, 1.0, 0.0] + [0.0, 0.0, 62.0])}, fov=44.0),
     ]
     return l
+
+
+# El fuego simulado (Gabriel, 7 dic: «Simulación de fuego»): Mantaflow, en metros, calculado una vez (`hornear_fuego`)
+# y guardado fuera de A:, en NUDOS_FUEGO o %LOCALAPPDATA%/nudos/fuego; las tomas leen su último cuadro (un OpenVDB).
+FUEGO_SIM = {"fps": 24, "cuadros": 72,
+             "dominio": ((-0.32, 0.32), (-0.32, 0.32), (0.0, 0.9)),     # m, desde el centro del fuego en la tierra
+             "gas": {"alpha": -0.2, "beta": 0.8, "vorticidad": 0.25, "quema": 1.2, "humo": 0.5,
+                     "vorticidad_llama": 0.6, "ignicion": 1.25, "temperatura_max": 1.75, "se_deshace": 30,
+                     "tiempo": 0.6},
+             "flujo": {"superficie": 1.5, "combustible": 1.0, "calor": 1.0, "densidad": 0.3, "ruido": 1.0}}
+FUEGO_QUEMA = 9.0             # d: lo que arde de cada pedazo de leña, desde su punta de adentro
+FUEGO_LECHO = (8.0, 2.0)      # d: el lecho de brasas que arde: su radio y su alto
+FUEGO_RESOLUCION = (48, 160)  # la de prueba (liviana) y la final
+
+
+def datos_del_fuego(l: Lugar, resolucion: int) -> dict:
+    """Lo que necesita render/blender/fuego.py para simular el fuego del fogón `l`, en metros (d / 125): las puntas
+    de la leña que arden (a, b y su radio), el lecho de brasas (su centro, su radio y su alto), la olla que el humo
+    rodea (el centro de su fondo, su radio y su alto) y lo de FUEGO_SIM."""
+    m = 1 / 125.0
+    puntas = []
+    for p in l.objeto("lena-fogon").datos["pedazos"]:
+        a, b = np.asarray(p["a"], float), np.asarray(p["b"], float)
+        u = (a - b) / np.linalg.norm(a - b)
+        puntas.append([(b * m).tolist(), ((b + FUEGO_QUEMA * u) * m).tolist(), 0.9 * p["r"] * m])
+    f = l.objeto("fuego").datos
+    o = l.objeto("olla").datos
+    radio, alto = FUEGO_LECHO
+    (x0, x1), (y0, y1), z = FUEGO_SIM["dominio"]
+    cx, cy = f["centro"][0] * m, f["centro"][1] * m
+    return {**FUEGO_SIM, "dominio": [[cx + x0, cx + x1], [cy + y0, cy + y1], list(z)],
+            "resolucion": int(resolucion), "puntas": puntas,
+            "brasas": [[f["centro"][0] * m, f["centro"][1] * m, 0.5 * m], radio * m, alto * m],
+            "olla": [[x * m for x in o["en"]], o["r"] * m, 0.1317 * o["r"] / OLLA_R_COLGADA * 125.0 * m]}
+
+
+def carpeta_fuego() -> Path:
+    """Donde se guarda el fuego calculado: NUDOS_FUEGO o %LOCALAPPDATA%/nudos/fuego."""
+    import os
+    base = os.environ.get("NUDOS_FUEGO") or str(Path(os.environ.get("LOCALAPPDATA", Path.home())) / "nudos" / "fuego")
+    return Path(base)
+
+
+def huella_fuego(datos: dict) -> str:
+    """La huella de un fuego: render/blender/fuego.py y sus datos. Si cambia algo, se vuelve a calcular."""
+    import hashlib
+    import json
+    h = hashlib.sha256(RENDER_FUEGO.read_bytes())
+    h.update(json.dumps(datos, sort_keys=True).encode("utf-8"))
+    return h.hexdigest()[:16]
+
+
+def fuego_guardado(l: Lugar) -> tuple[Path, int] | None:
+    """El fuego ya calculado de mayor resolución para el fogón `l`, si hay: su OpenVDB y su resolución (las de
+    FUEGO_RESOLUCION o las de 16 en 16, hasta 256)."""
+    for res in sorted({*FUEGO_RESOLUCION, *range(16, 257, 16)}, reverse=True):
+        ruta = carpeta_fuego() / f"{huella_fuego(datos_del_fuego(l, res))}-r{res}" / "fuego.vdb"
+        if ruta.exists():
+            return ruta, res
+    return None
+
+
+def _guardar_fuego(o: dict, l: Lugar, aviso) -> None:
+    """El fuego calculado del fogón, si está (`fuego_guardado`): su OpenVDB y dónde va la esquina de su dominio (d). Si
+    no está, render/blender/lugares.py no lo dibuja y avisa; `prueba` lo calcula antes, a la resolución de prueba."""
+    hay = fuego_guardado(l)
+    if hay is None:
+        return
+    ruta, res = hay
+    (x0, _), (y0, _), (z0, _) = datos_del_fuego(l, res)["dominio"]
+    o["vdb"], o["vdb_en"] = str(ruta), [125.0 * x0, 125.0 * y0, 125.0 * z0]
+    if res < max(FUEGO_RESOLUCION):
+        aviso(f"el fuego es el de prueba ({res}): el final se calcula con python -m nudos fuego")
+
+
+def hornear_fuego(resolucion: int, aviso=print, hilos: int | None = None) -> Path:
+    """Calcula el fuego del fogón con Mantaflow (render/blender/fuego.py) y guarda su último cuadro; si ya está, no
+    lo vuelve a calcular. Usa el procesador entero, o solo `hilos`."""
+    import json
+    import subprocess
+    from .blender import BlenderError, ejecutable
+    l = lugar("fogon")
+    datos = datos_del_fuego(l, resolucion)
+    carpeta = carpeta_fuego() / f"{huella_fuego(datos)}-r{resolucion}"
+    if (carpeta / "fuego.vdb").exists():
+        aviso(f"el fuego ya estaba calculado: {carpeta / 'fuego.vdb'}")
+        return carpeta / "fuego.vdb"
+    carpeta.mkdir(parents=True, exist_ok=True)
+    (carpeta / "datos.json").write_text(json.dumps(datos, indent=1), encoding="utf-8")
+    orden = [ejecutable(), "--background", "--factory-startup", *(["-t", str(hilos)] if hilos else []),
+             "--python-exit-code", "1", "--python", str(RENDER_FUEGO), "--", "--datos", str(carpeta / "datos.json"),
+             "--salida", str(carpeta)]
+    t0 = time.time()
+    r = subprocess.run(orden, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    (carpeta / "blender.log").write_text(r.stdout + "\n" + r.stderr, encoding="utf-8")
+    if r.returncode or not (carpeta / "fuego.vdb").exists():
+        raise BlenderError(f"Blender falló con el fuego ({r.returncode}); ver {carpeta / 'blender.log'}:\n"
+                           + "\n".join((r.stderr or r.stdout).splitlines()[-12:]))
+    for linea in r.stdout.splitlines():
+        if linea.startswith(("calculo:", "guardado:", "llama:")):
+            aviso(linea)
+    aviso(f"el fuego, en {time.time() - t0:.0f} s")
+    return carpeta / "fuego.vdb"
 
 
 def _poner_tripode(nombre: str, slug: str, p: dict, l: Lugar, datos: dict, carpeta: Path, aviso) -> None:
@@ -3766,6 +3868,8 @@ def preparar(l: Lugar, carpeta: Path, aviso=print) -> dict:
             _guardar_asta(o, carpeta)
         elif o["tipo"] == "ropa":
             _guardar_arboles(o, carpeta)
+        elif o["tipo"] == "fuego":
+            _guardar_fuego(o, l, aviso)
     for nombre, slug, p in l.nudos:
         PONER[p.get("como", slug)](nombre, slug, p, l, datos, carpeta, aviso)
     if escenas_de(l):
@@ -3783,6 +3887,9 @@ def prueba(claves=CLAVES, destino: Path = DESTINO, rapido: bool = False, aviso=p
     lugares = [lugar(c) for c in claves]
     datos = []
     for l in lugares:
+        if any(o.tipo == "fuego" for o in l.objetos) and fuego_guardado(l) is None:
+            aviso("el fuego no está calculado: se calcula el de prueba")
+            hornear_fuego(FUEGO_RESOLUCION[0], aviso)
         d = preparar(l, destino / l.clave / "mallas", aviso)
         d["tomas"] = [{"nombre": t.nombre, "camara": U.camara_de(l, t)} for t in l.tomas]
         datos.append(d)

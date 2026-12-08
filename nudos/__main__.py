@@ -138,6 +138,11 @@ def main(argv=None) -> int:
     pl.add_argument("lugares", nargs="*", help="los lugares (por omisión, el comedor, la cocina, la tienda, la "
                                                 "leña, «lena», y el asta)")
     pl.add_argument("--rapido", action="store_true", help="8 muestras y 640 × 360, para probar")
+    fg = ordenes.add_parser("fuego", help="calcula el fuego del fogón con la simulación de fuego y humo de Blender "
+                                          "(Mantaflow) y lo guarda: las tomas solo lo leen")
+    fg.add_argument("--resolucion", type=int, default=None,
+                    help="las celdas del lado largo del dominio (por omisión, la final; la de prueba es 48)")
+    fg.add_argument("--hilos", type=int, default=None, help="los hilos del procesador (por omisión, todos)")
     vd = ordenes.add_parser("video", help="el video completo de cada nudo (T22b): el horizontal en 4K con "
                                           "sus capítulos, voz, música y tarjetas, su copia del visor, el reel "
                                           "vertical, los subtítulos y los capítulos para YouTube, con el motor")
@@ -233,6 +238,8 @@ def main(argv=None) -> int:
             return _prueba_utileria(args.lugares, args.rapido, args.aplicacion)
         if args.orden == "prueba-lugares":
             return _prueba_lugares(args.lugares, args.rapido)
+        if args.orden == "fuego":
+            return _fuego(args.resolucion, args.hilos)
         if args.orden == "video":
             if args.prueba:
                 return _video_prueba(args.slugs)
@@ -578,6 +585,19 @@ def _prueba_lugares(lugares, rapido: bool = False) -> int:
         print(e, file=sys.stderr)
         return 1
     print(f"Página de prueba de los lugares en {ruta.relative_to(RAIZ)}")
+    return 0
+
+
+def _fuego(resolucion: int | None, hilos: int | None) -> int:
+    """El fuego simulado del fogón, guardado donde lo leen las tomas (`lugares.carpeta_fuego`)."""
+    from .lugares import FUEGO_RESOLUCION, hornear_fuego
+    sys.stdout.reconfigure(line_buffering=True)
+    try:
+        ruta = hornear_fuego(resolucion or max(FUEGO_RESOLUCION), hilos=hilos)
+    except ImpresionError as e:
+        print(e, file=sys.stderr)
+        return 1
+    print(f"El fuego en {ruta}")
     return 0
 
 
