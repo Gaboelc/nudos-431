@@ -2,8 +2,8 @@
 el saco, los modelos que visten el lugar (el termo, el bidón, la tabla de picar, la linterna), la tienda canadiense,
 las estacas y las anillas de los vientos, la leña (la rama, los troncos, el atado, la pila y su lona), el asta (el
 cáncamo, la roldana, la cornamusa, los destorcedores y la bandera), los árboles (los ganchos, la ropa, sus prensas y la
-copa) y el fogón (la cadena, la olla colgada y su tapa, la leña quemada, el fuego con su luz, la piedra y el agua del
-balde). El lugar lo arma render/blender/utileria.py, que
+copa), el fogón (la cadena, la olla colgada y su tapa, la leña quemada, el fuego con su luz, la piedra y el agua del
+balde) y el almacén (su toldo chico). El lugar lo arma render/blender/utileria.py, que
 aquí se importa como módulo: se le agregan estos tipos a `CONSTRUYE` y se usa su `main`, que dibuja las tomas de la
 página de prueba (`python -m nudos prueba-lugares`):
 
@@ -649,6 +649,11 @@ def lona_pila(o, a):
     for k, p in enumerate(o.get("piedras", [])):
         piedra(f"{o['nombre']}-piedra-{k}", p["cual"], p["en"], p["escala"], p["giro"])
     return ob
+
+
+def toldo_quieto(o, a):
+    """El toldo chico del almacén, quieto como lo dejó nudos/lugares.py (`malla_toldo`), con la tela de la tienda."""
+    return lona_pila(o, a)
 
 
 def piedra(nombre, cual, en, escala, giro):
@@ -1895,7 +1900,7 @@ U.CONSTRUYE.update({"farol": farol, "modelo": modelo, "mosqueton": mosqueton, "a
                     "cornamusa": cornamusa, "destorcedor": destorcedor, "bandera": bandera, "gancho": gancho,
                     "bolsa": bolsa, "taza-colgada": taza_colgada, "ropa": ropa, "prensa": prensa, "copa": copa,
                     "cadena": cadena, "olla-colgada": olla_colgada, "tapa": tapa, "lena-fogon": lena_fogon,
-                    "fuego": fuego, "piedra": piedra_suelta})
+                    "fuego": fuego, "piedra": piedra_suelta, "toldo-quieto": toldo_quieto})
 
 
 def escenas_del_lote():

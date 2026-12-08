@@ -1795,6 +1795,121 @@ def test_el_fogon_trae_sus_escenas_sin_tocar_las_tablas(lugares):
     assert all("fogon" not in T for T in (E.MIRAN, E.FINOS, E.ARBUSTOS, P.TAPADO, P.PALOS))
 
 
+# --------------------------------------------------------------------------
+# El almacén: el adujado
+# --------------------------------------------------------------------------
+def test_el_perchero_del_almacen_sus_amarres_y_sus_ganchos(lugares):
+    from nudos.anfitrion import Cruz
+    from nudos.spec import cargar
+    l = lugares["almacen"]
+    cruz = Cruz(cargar("amarre-cuadrado").anfitrion)
+    r, sep = cruz.radio, cruz.zt - cruz.zb
+    # Los dos palos clavados, parados, y la viga a 1,8 m delante de ellos, como un travesaño de la mesa.
+    for k, s in enumerate((-1, 1)):
+        p = l.objeto(f"perchero-{k + 1}").datos
+        assert p["a"] == [s * L.PERCHERO_X, 0.0, 0.0] and p["b"][:2] == [s * L.PERCHERO_X, 0.0] and p["r"] == r
+        assert p["b"][2] >= L.PERCHERO_ALTO + 20.0 - 1e-9
+    v = l.objeto("viga").datos
+    assert v["a"][1:] == v["b"][1:] == [-sep, L.PERCHERO_ALTO] and v["r"] == r
+    assert v["a"][0] < -L.PERCHERO_X - 20 and v["b"][0] > L.PERCHERO_X + 20
+    # Un amarre cuadrado en cada junta: solo giros, con el palo de la ficha en el palo y el otro en la viga.
+    (nombre, slug, estilo, matrices), = l.copias
+    assert slug == "amarre-cuadrado" and len(matrices) == 2
+    for M, s in zip(matrices, (-1, 1)):
+        _rigida(M)
+        M = np.asarray(M)
+        abajo = M[:3, :3] @ [0.0, 1.0, 0.0]          # el palo de abajo de la ficha va a lo largo de su y
+        assert np.allclose(np.abs(abajo), [0, 0, 1]) and np.allclose(M[:3, :3] @ [0.0, 0.0, cruz.zb] + M[:3, 3],
+                                                                       [s * L.PERCHERO_X, 0.0, L.PERCHERO_ALTO])
+    # Los cinco ganchos en S pasan por encima de la viga, sin entrar en ella, y no se tocan.
+    ganchos = [l.objeto(f"gancho-{k + 1}").datos for k in range(5)]
+    for g, x in zip(ganchos, L.GANCHOS_X):
+        P = np.asarray(g["puntos"])
+        al_eje = np.hypot(P[:, 1] + sep, P[:, 2] - L.PERCHERO_ALTO)
+        assert al_eje.min() >= r + g["r"] - 1e-6
+        assert P[:, 2].max() == pytest.approx(L.PERCHERO_ALTO + r + g["r"], abs=0.01)
+        assert np.allclose(P[:, 0], x)
+    assert min(np.diff(L.GANCHOS_X)) > 2 * L.GANCHO_VIGA + 20
+    # Debajo de los ganchos no hay nada: por ahí cae la aduja de la escena.
+    for o in l.objetos:
+        if o.tipo in ("modelo", "balde", "saco"):
+            assert abs(o.datos["en"][0]) > max(L.GANCHOS_X) + 40, o.nombre
+    assert l.focos["adujado"] == [float(v) for v in l.nudos[0][2]["ganchos"][L.ADUJA_FOCO]]
+
+
+def test_el_toldo_del_almacen_en_sus_cuatro_palos(lugares):
+    l = lugares["almacen"]
+    d = l.objeto("toldo").datos
+    m = L.malla_toldo(d)
+    V, F = m["V"], m["F"]
+    assert F.shape[1] == 4 and F.max() < len(V) and m["uv"].min() >= 0.0
+    # Cada palo atraviesa la lona en su punta y sale lo que los de la tienda.
+    palos = [l.objeto(f"palo-toldo-{k + 1}").datos for k in range(4)]
+    for p in palos:
+        x, y, z = p["b"]
+        alto = L.TOLDO_ALTO[0] if y < 0 else L.TOLDO_ALTO[1]
+        assert z == pytest.approx(alto + L.ESPIGA) and float(L.alto_del_toldo(d, x, y)) == pytest.approx(alto)
+    assert np.allclose(V[:, 2], L.alto_del_toldo(d, V[:, 0], V[:, 1]))
+    # Más alta adelante, para que el agua caiga atrás, y colgada en medio: lo más bajo, en el centro.
+    assert V[V[:, 1] < -100, 2].mean() > V[V[:, 1] > 90, 2].mean()
+    (x0, x1), (y0, y1) = L.TOLDO_LONA
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    assert sum(L.TOLDO_ALTO) / 2 - float(L.alto_del_toldo(d, cx, cy)) == pytest.approx(2 * L.TOLDO_COMBA)
+    assert V[:, 2].min() == pytest.approx(float(L.alto_del_toldo(d, cx, y1)), abs=1.0)
+    # Por encima de todo el perchero, con aire.
+    debajo = (np.abs(V[:, 0]) < L.PERCHERO_X + 30) & (np.abs(V[:, 1]) < 10)
+    assert V[debajo, 2].min() > l.objeto("perchero-1").datos["b"][2] + 3.0
+
+
+def test_las_adujas_cuelgan_de_sus_ganchos(preparado):
+    from scipy.spatial import cKDTree
+    l, datos, _, copias = preparado("almacen")
+    X, h = L.aduja_de_la_ficha()
+    p = l.nudos[0][2]
+    r_alambre = L.GANCHO[1]
+    viga = l.objeto("viga").datos
+    puestas = []
+    for k, (W, estilo) in enumerate(zip(p["ganchos"], L.ADUJAS)):
+        c = copias[f"aduja-{k + 1}"]
+        o = next(o for o in datos["objetos"] if o["nombre"] == f"aduja-{k + 1}")
+        assert o["estilo"] == estilo
+        M = c.M.reshape(4, 4)
+        _rigida(M)
+        P = c.X @ M[:3, :3].T + M[:3, 3]
+        W = np.asarray(W)
+        # Se apoya en el alambre por lo más alto del ojo: nada de la cuerda queda por encima del gancho.
+        assert P[:, 2].max() == pytest.approx(W[2] + r_alambre + 0.5, abs=0.05)
+        # Cuelga derecha, con su centro debajo del gancho, y no toca la viga.
+        assert np.hypot(*(P.mean(axis=0)[:2] - W[:2])) < 1.5
+        assert np.hypot(P[:, 1] - viga["a"][1], P[:, 2] - viga["a"][2]).min() > viga["r"] + 0.5
+        puestas.append(P)
+    # La misma cuerda que la ficha, sin cortar, y que no se atraviesa a sí misma.
+    Y = copias["aduja-1"].X
+    assert len(Y) == len(X) and np.allclose(Y[0], X[0])
+    pares = cKDTree(Y).query_pairs(0.9, output_type="ndarray")
+    assert not len(pares[np.abs(pares[:, 0] - pares[:, 1]) > 30])
+    # Ninguna toca a la de al lado.
+    for A, B in zip(puestas, puestas[1:]):
+        assert A[:, 0].max() + 1.0 < B[:, 0].min()
+
+
+def test_el_almacen_trae_sus_escenas_sin_tocar_las_tablas(lugares):
+    import json
+    from nudos import escenas as E, pasto as P
+    l = lugares["almacen"]
+    e = L.escenas_de(l)
+    json.dumps(e)
+    assert set(e["formas"]) == {"MIRAN", "FINOS", "ARBUSTOS"} and set(e["donde"]) == {"TAPADO"}
+    assert len(e["formas"]["MIRAN"]) == len(l.tomas)
+    (x0, x1), (y0, y1), _ = e["formas"]["FINOS"]
+    for t in l.tomas[1:]:
+        m = U.camara_de(l, t)["mira"]
+        assert x0 < m[0] < x1 and y0 < m[1] < y1, t.nombre
+    # El sol da en el frente del perchero, donde cuelgan las adujas.
+    assert U.sol_en_planta(l)[1] < -0.3
+    assert all("almacen" not in T for T in (E.MIRAN, E.FINOS, E.ARBUSTOS, P.TAPADO, P.PALOS))
+
+
 def _lo_mas_alto_de_la_pared(clave, c) -> float:
     """Lo más alto de la pared del tazón que entra en el cuadro de la cámara `c`, en grados sobre el horizonte, visto
     desde donde se tomó la foto (`CAPTURA`, como lo proyecta render/blender/utileria.py); -90 si no se ve. El fov es el

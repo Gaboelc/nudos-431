@@ -45,7 +45,7 @@ from .utileria import Choque, Objeto, Toma, palo, taza
 DESTINO = BUILD / "lugares"
 RENDER_LUGARES = RAIZ / "render" / "blender" / "lugares.py"
 RENDER_FUEGO = RAIZ / "render" / "blender" / "fuego.py"
-CLAVES = ("comedor", "cocina", "tienda", "lena", "asta", "arboles", "fogon")
+CLAVES = ("comedor", "cocina", "tienda", "lena", "asta", "arboles", "fogon", "almacen")
 Z = np.array([0.0, 0.0, 1.0])
 
 # Lo que se agrega al catálogo de utileria.TIPOS (la tabla de T22c).
@@ -94,6 +94,8 @@ TIPOS = {
     "fuego": "el fuego: el montón de ceniza y la tierra quemada de todo el aro, las brasas, los carboncitos, el fuego y "
              "el humo simulados (Mantaflow, calculados una vez: `hornear_fuego`), con su luz; sin choque",
     "piedra": "una piedra suelta en la tierra (el modelo rock_moss_set_01), sin choque",
+    "toldo-quieto": "toldo chico de lona verde de 3 × 2 m, quieto, tendido en las puntas de sus cuatro palos, que lo "
+                    "atraviesan: una malla de numpy, sin choque",
 }
 
 
@@ -2659,13 +2661,14 @@ def ancla_en(o: dict, z: float, hacia) -> np.ndarray:
     return U.vuelta(o["en"], o["r"], z, tuple(np.asarray(hacia, float)[:2]), tronco=U.Tronco(o))[0]
 
 
-def gancho_en_s(G, h, sobre: float = DRIZA_R) -> dict:
+def gancho_en_s(G, h, sobre: float = DRIZA_R, rc: float | None = None) -> dict:
     """El gancho en S que cuelga de la cuerda en G (su línea del centro, donde la toca el gancho desde arriba), en el
     plano vertical que va hacia `h`: la curva de arriba pasa por encima de la cuerda y termina por la derecha (+h); la
     de abajo, abierta por la izquierda, es donde se cuelga algo. `sobre`: el radio de lo que cuelga el gancho (la
-    cuerda, o el alambre de un eslabón). Da sus puntos, su radio y W, la línea del centro de su alambre en lo más
-    bajo, donde se apoya lo que cuelga."""
-    rc, ra = GANCHO
+    cuerda, el alambre de un eslabón o un palo). `rc`: el radio de sus curvas, si no es el de GANCHO (la viga del
+    almacén pide uno más grande). Da sus puntos, su radio y W, la línea del centro de su alambre en lo más bajo, donde
+    se apoya lo que cuelga."""
+    rc, ra = (GANCHO[0] if rc is None else rc), GANCHO[1]
     G, h = np.asarray(G, float), U._unitario(np.asarray(h, float))
     Tc = G + (sobre + ra - rc) * Z
     Bc = Tc - 2 * rc * Z
@@ -3788,6 +3791,222 @@ def _poner_tripode(nombre: str, slug: str, p: dict, l: Lugar, datos: dict, carpe
     datos["objetos"].append(_copia(nombre, Y, h, carpeta, p.get("estilo", TRIPODE_ESTILO), np.eye(4)))
 
 
+# --------------------------------------------------------------------------
+# El almacén (T19): el adujado
+# --------------------------------------------------------------------------
+PERCHERO_X = 110.0            # d: los dos palos del perchero, en x = ±110 (1,76 m entre uno y otro)
+PERCHERO_ALTO = 225.0         # d: la viga, a 1,8 m (T22c)
+PERCHERO_SOBRA = (20.0, 29.0)   # d: lo que cada palo sube más allá de la viga, y lo que la viga sale más allá de cada palo
+GANCHOS_X = (-84.0, -42.0, 0.0, 42.0, 84.0)   # d: los cinco ganchos en S, a lo largo de la viga
+GANCHO_VIGA = 3.2             # d: el radio de las curvas de los ganchos de la viga: la de arriba pasa por encima del palo
+ADUJAS = ("real-claro", "azul", "real", "ambar", "crema")   # el color de cada aduja, de -x a +x
+ADUJA_FOCO = 2                # la aduja del medio, la negra: la de la escena, que cae a la tierra
+ADUJA_CAPA = 1.2              # d: lo que se aparta un seno del de al lado a lo largo del alambre del gancho, donde se apoyan
+ADUJA_JUNTA = (55.0, 120.0)   # grados, desde lo más alto del ojo de arriba: hasta dónde se juntan los senos, y desde
+                              # dónde la aduja sigue como en la ficha
+ADUJA_CHICOTE = 16.0          # d: el chicote de la aduja, lo último de la cuerda: queda encima de los senos juntos
+TOLDO_LONA = ((-187.5, 187.5), (-130.0, 120.0))   # d: la lona del toldo chico, de 3 × 2 m: de dónde a dónde en x y en y
+TOLDO_PALOS = 4.0             # d: lo que entra cada palo desde las orillas de la lona, donde la atraviesa
+TOLDO_ALTO = (275.0, 255.0)   # d: la lona en los palos de adelante y en los de atrás (2,2 y 2,04 m): el agua cae atrás
+TOLDO_COMBA = 6.0             # d: lo que cuelga en medio cada orilla entre dos palos (el medio de la lona, el doble)
+PALO_TOLDO_R = 2.5            # d: los palos del toldo, de 4 cm
+VERDE = (84, 98, 66)          # la lona verde olivo del toldo
+FINOS_ALMACEN = ((-280.0, 280.0), (-320.0, 200.0), 2.0)   # nudos/escenas.py: el suelo fino, lo de las tomas de cerca
+
+
+def aduja_de_la_ficha(slug: str = "adujado") -> tuple[np.ndarray, float]:
+    """La cuerda del último paso de la ficha del adujado y su h. Su plantilla la deja suelta (`APRETAR = False`), así que
+    no tiene apretado con el motor: se cuelga la aduja de la ficha."""
+    X, h = _aduja_de_la_ficha(slug)
+    return X.copy(), h
+
+
+@functools.lru_cache(maxsize=None)
+def _aduja_de_la_ficha(slug: str) -> tuple[np.ndarray, float]:
+    from .construir import construir
+    from .spec import cargar
+    r = construir(cargar(slug)).pasos[-1]
+    return np.asarray(r.puntos, float), float(r.h)
+
+
+def cimas(X, desde: float = 0.5, ventana: float = 3.0) -> list[int]:
+    """Lo más alto de cada seno en el ojo de +x de la aduja de la ficha (acostada, con las vueltas en el medio): donde x
+    es lo más grande a `ventana` d a cada lado, a lo largo de la cuerda, en lo que pasa de `desde` del x más grande. Del
+    seno de adentro al de afuera."""
+    X = np.asarray(X, float)
+    x = X[:, 0]
+    w = max(1, int(round(ventana / float(np.median(np.linalg.norm(np.diff(X, axis=0), axis=1))))))
+    i = [k for k in range(w, len(X) - w) if x[k] > desde * x.max() and x[k] == x[k - w:k + w + 1].max()]
+    return sorted(i, key=lambda k: x[k])
+
+
+def ojo_de_arriba(X, k: int, baja: float = 6.0) -> tuple[np.ndarray, float]:
+    """El centro del seno de adentro del ojo de +x (k, lo más alto de ese seno): el del círculo que mejor sigue lo que
+    hay a `baja` d de lo más alto, en la planta. Y lo que hay de ese centro a lo más alto."""
+    X = np.asarray(X, float)
+    i0, i1 = k, k
+    while i0 > 0 and X[i0, 0] > X[k, 0] - baja:
+        i0 -= 1
+    while i1 < len(X) - 1 and X[i1, 0] > X[k, 0] - baja:
+        i1 += 1
+    P = X[i0:i1 + 1, :2]
+    cx, cy, _ = np.linalg.lstsq(np.column_stack([2 * P, np.ones(len(P))]), (P ** 2).sum(axis=1), rcond=None)[0]
+    c = np.array([cx, cy])
+    return c, float(np.linalg.norm(X[k, :2] - c))
+
+
+def aduja_colgada(X, W, h, capa: float = ADUJA_CAPA, junta=ADUJA_JUNTA, chicote: float = ADUJA_CHICOTE
+                  ) -> tuple[np.ndarray, np.ndarray]:
+    """La aduja de la ficha (X, acostada) colgada de un gancho por su ojo de +x: W es la línea del centro del alambre en lo
+    más bajo del gancho, y h, hacia dónde va ese alambre (horizontal). En la mitad de arriba del ojo, los senos se juntan
+    sobre el de adentro, uno junto al otro a lo largo del alambre (`capa`, por seno), como caen con su peso: ninguno pasa
+    por encima del gancho. Más abajo, desde `junta` (grados desde lo más alto, alrededor del centro del seno de adentro),
+    la aduja vuelve a como la dejó la ficha. El chicote (lo último de la cuerda, `chicote` d) queda encima de los senos
+    juntos. Cuelga con su centro debajo del gancho. Da la cuerda juntada (en el marco de la ficha) y su matriz, que es solo un giro: lo que era
+    +x sube, y el alambre pasa a lo largo de z de la ficha."""
+    X = np.asarray(X, float).copy()
+    tops = cimas(X)
+    if not tops:
+        raise U.UtileriaError("la aduja de la ficha no tiene senos en su ojo de +x")
+    c, r0 = ojo_de_arriba(X, tops[0])
+    d = X[:, :2] - c
+    rho, th = np.hypot(d[:, 0], d[:, 1]), np.arctan2(d[:, 1], d[:, 0])
+    a0, a1 = (math.radians(v) for v in junta)
+    f = 0.5 - 0.5 * np.cos(math.pi * np.clip((a1 - np.abs(th)) / (a1 - a0), 0.0, 1.0))
+    # De qué seno es cada punto de la mitad de arriba: lo que sigue, a lo largo de la cuerda, a lo más alto de cada uno.
+    seno = np.zeros(len(X))
+    for k, i in enumerate(tops):
+        i0, i1 = i, i
+        while i0 > 0 and f[i0 - 1] > 0:
+            i0 -= 1
+        while i1 < len(X) - 1 and f[i1 + 1] > 0:
+            i1 += 1
+        seno[i0:i1 + 1] = k
+    # El chicote, lo último de la cuerda, queda encima de los senos juntos.
+    s = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(X, axis=0), axis=1))])
+    seno[s > s[-1] - chicote] = len(tops)
+    rho = rho - np.maximum(rho - r0, 0.0) * f
+    X[:, 0], X[:, 1] = c[0] + rho * np.cos(th), c[1] + rho * np.sin(th)
+    X[:, 2] += seno * capa * f
+    # Donde la aduja se apoya en el alambre: bajo lo más alto de los senos juntos, en medio de ellos.
+    cima0 = X[tops[0]]
+    apoyo = np.array([cima0[0] - (GANCHO[1] + 0.5), cima0[1], float(np.mean(X[tops, 2]))])
+    v = X.mean(axis=0)[:2] - apoyo[:2]
+    a = math.pi - math.atan2(v[1], v[0])                       # el giro que deja el centro debajo del apoyo
+    Rz = np.array([[math.cos(a), -math.sin(a), 0.0], [math.sin(a), math.cos(a), 0.0], [0.0, 0.0, 1.0]])
+    h = U._unitario(np.asarray(h, float) * [1.0, 1.0, 0.0])
+    R = np.column_stack([Z, np.cross(h, Z), h]) @ Rz
+    return X, _matriz(R, np.asarray(W, float) - R @ apoyo)
+
+
+def alto_del_toldo(d: dict, x, y) -> np.ndarray:
+    """Lo alto de la lona del toldo del almacén en (x, y): en las puntas de sus cuatro palos, que la atraviesan, lo de
+    `alto` (más alta adelante, −y), con cada orilla colgada en medio por su peso, y el medio, por las dos."""
+    (x0, x1), (y0, y1) = d["lona"]
+    a = d["palos"]
+    s = (np.asarray(x, float) - (x0 + a)) / (x1 - x0 - 2 * a)
+    t = (np.asarray(y, float) - (y0 + a)) / (y1 - y0 - 2 * a)
+
+    def cae(q):
+        q = (2 * q - 1) ** 2
+        return np.where(q <= 1.0, 1.0 - q, 0.6 * (q - 1.0))   # afuera de los palos, la orilla cae apenas
+    za, zb = d["alto"]
+    return za + (zb - za) * t - d["comba"] * (cae(s) + cae(t))
+
+
+def malla_toldo(d: dict, n: tuple = (49, 33)) -> dict:
+    """El toldo chico del almacén, quieto (`alto_del_toldo`): sus vértices, sus cuadriláteros y su uv (en d)."""
+    (x0, x1), (y0, y1) = d["lona"]
+    u, v = np.meshgrid(np.linspace(x0, x1, n[0]), np.linspace(y0, y1, n[1]), indexing="ij")
+    V, F, uv = _rejilla(np.stack([u, v, alto_del_toldo(d, u, v)], -1), np.stack([u - x0, v - y0], -1))
+    return {"V": V, "F": F, "uv": uv}
+
+
+def _guardar_toldo(o: dict, carpeta: Path) -> None:
+    """La malla del toldo del almacén, en `carpeta`, para render/blender/lugares.py."""
+    carpeta.mkdir(parents=True, exist_ok=True)
+    m = malla_toldo(o)
+    ruta = carpeta / f"{o['nombre']}.npz"
+    np.savez(ruta, vertices=m["V"].astype(np.float32), caras=m["F"].astype(np.int32), uv=m["uv"].astype(np.float32))
+    o["malla"] = str(ruta)
+
+
+def almacen() -> Lugar:
+    """El almacén: el perchero de dos palos de 4 cm clavados, con la viga a 1,8 m atada a cada uno con un amarre
+    cuadrado, y cinco ganchos en S en la viga, cada uno con una aduja de su color (la de la ficha del adujado); encima,
+    el toldo chico de lona verde, en cuatro palos que lo atraviesan; abajo, a los lados, el bidón, el balde y el saco.
+    Debajo de los ganchos no hay nada: por ahí cae la aduja de la escena."""
+    from .anfitrion import Cruz
+    from .spec import cargar
+    l = Lugar("almacen", "El almacén", [], [], focos={}, hierba=[], referencia={}, tomas=[])
+    # Desde adelante a la derecha: así el sol (atrás a la izquierda de esta toma) da en el frente del perchero, donde
+    # cuelgan las adujas.
+    l.referencia = {"pos": (600.0, -260.0, 170.0), "mira": (0.0, -20.0, 160.0)}
+    cruz = Cruz(cargar("amarre-cuadrado").anfitrion)
+    r, yv = cruz.radio, cruz.zb - cruz.zt               # la viga va delante de los palos (−y), como un travesaño
+    sube, sale = PERCHERO_SOBRA
+    objetos = [palo(f"perchero-{k + 1}", (s * PERCHERO_X, 0.0, 0.0), (s * PERCHERO_X, 0.0, PERCHERO_ALTO + sube), r)
+               for k, s in enumerate((-1, 1))]
+    objetos.append(palo("viga", (-(PERCHERO_X + sale), yv, PERCHERO_ALTO), (PERCHERO_X + sale, yv, PERCHERO_ALTO), r))
+    juntas = [U.matriz_junta((s * PERCHERO_X, 0.0), PERCHERO_ALTO, 0.0, cruz.zb) for s in (-1, 1)]
+    h = np.array([0.0, 1.0, 0.0])                       # los ganchos, de través: la curva de abajo abre hacia adelante
+    ganchos = []
+    for k, x in enumerate(GANCHOS_X):
+        g = gancho_en_s((x, yv, PERCHERO_ALTO), h, sobre=r, rc=GANCHO_VIGA)
+        objetos.append(Objeto(f"gancho-{k + 1}", "gancho", {"puntos": g["puntos"], "r": g["r"]},
+                              Choque("barrido", {"puntos": g["puntos"], "radio": g["r"]}, metal=True)))
+        ganchos.append([float(v) for v in g["W"]])
+    # El toldo: la lona y sus cuatro palos, que la atraviesan y salen arriba lo que los de la tienda.
+    (x0, x1), (y0, y1) = TOLDO_LONA
+    a = TOLDO_PALOS
+    objetos.append(Objeto("toldo", "toldo-quieto", {"lona": [[x0, x1], [y0, y1]], "palos": a, "alto": list(TOLDO_ALTO),
+                                                    "comba": TOLDO_COMBA, "color": list(VERDE)}))
+    for k, (x, y, z) in enumerate(((x0 + a, y0 + a, TOLDO_ALTO[0]), (x1 - a, y0 + a, TOLDO_ALTO[0]),
+                                   (x1 - a, y1 - a, TOLDO_ALTO[1]), (x0 + a, y1 - a, TOLDO_ALTO[1]))):
+        objetos.append(palo(f"palo-toldo-{k + 1}", (x, y, 0.0), (x, y, z + ESPIGA), PALO_TOLDO_R))
+    objetos.append(modelo("bidon", BIDON, (165.0, 45.0, 0.0), giro=105.0))
+    objetos += balde("balde", (-165.0, -55.0, 0.0), 30.0)
+    objetos.append(saco("saco", (-160.0, 50.0, 0.0), semilla=13))
+    l.objetos = objetos
+    l.copias = [("amarres", "amarre-cuadrado", "real", [M.tolist() for M in juntas])]
+    l.nudos = [("aduja", "adujado", {"como": "adujas", "ganchos": ganchos, "h": h.tolist(), "estilos": list(ADUJAS)})]
+    W = np.asarray(ganchos[ADUJA_FOCO], float)
+    l.focos = {"adujado": W.tolist()}
+    l.hierba = [(-330.0, -170.0), (310.0, -210.0), (-290.0, 230.0), (330.0, 190.0), (70.0, -340.0)]
+    junta = np.array([PERCHERO_X, yv / 2, PERCHERO_ALTO])
+    l.tomas = [
+        Toma("lugares-almacen", "El almacén, de lejos",
+             "El perchero de dos palos, con la viga a 1,8 m y las cinco adujas de colores colgadas de sus ganchos, bajo "
+             "el toldo chico de lona verde en sus cuatro palos; a los lados, el bidón, el balde y el saco.",
+             camara=dict(l.referencia), fov=40.0),
+        Toma("lugares-almacen-perchero", "El perchero",
+             "La viga de 4 cm, atada a cada palo con la copia del amarre cuadrado apretado de la ficha, y los cinco ganchos "
+             "en S de alambre de acero. De cada uno cuelga una aduja: la del adujado de la ficha, colgada de su ojo, con "
+             "los senos juntos sobre el alambre.",
+             camara={"pos": (0.0, -360.0, 175.0), "mira": (0.0, yv, 190.0)}, fov=38.0),
+        Toma("lugares-almacen-aduja", "La aduja del medio, de cerca",
+             "La aduja negra, la de la escena: el gancho pasa por encima de la viga y por el ojo de la aduja; las vueltas "
+             "la aprietan por la mitad, y abajo cuelga el extremo del principio.",
+             camara={"pos": tuple(W + [-38.0, -82.0, -8.0]), "mira": tuple(W + [0.0, 0.0, -22.0])}, fov=34.0),
+        Toma("lugares-almacen-amarre", "Un amarre cuadrado de la viga",
+             "La viga y el palo de la derecha, con la copia del amarre cuadrado apretado de la ficha.",
+             camara={"pos": tuple(junta + [-45.0, -60.0, 8.0]), "mira": tuple(junta)}, fov=32.0),
+        Toma("lugares-almacen-costado", "El almacén desde un costado",
+             "El toldo de 3 × 2 m, más alto adelante para que el agua caiga atrás, con los palos que lo atraviesan en sus "
+             "esquinas; bajo él, el perchero con las adujas.",
+             camara={"pos": (-430.0, -250.0, 150.0), "mira": (0.0, 0.0, 170.0)}, fov=42.0),
+    ]
+    return l
+
+
+def _poner_adujas(nombre: str, slug: str, p: dict, l: Lugar, datos: dict, carpeta: Path, aviso) -> None:
+    """Las adujas del perchero: la de la ficha, colgada de cada gancho (`aduja_colgada`), cada una de su color."""
+    X, h_ = aduja_de_la_ficha(slug)
+    for k, (W, estilo) in enumerate(zip(p["ganchos"], p["estilos"])):
+        Y, M = aduja_colgada(X, W, p["h"])
+        datos["objetos"].append(_copia(f"{nombre}-{k + 1}", Y, h_, carpeta, estilo, M))
+
+
 def miran(l: Lugar) -> list:
     """Desde dónde miran las tomas de un lugar, como `escenas.MIRAN`: x, y, z, hacia dónde (grados) y la mitad del ancho
     (grados; la imagen es de 16:9)."""
@@ -3818,6 +4037,8 @@ def escenas_de(l: Lugar) -> dict:
         finos, tapado, palos = FINOS_ASTA, [], None
     elif l.clave == "arboles":
         finos, tapado, palos = FINOS_ARBOLES, [], None
+    elif l.clave == "almacen":
+        finos, tapado, palos = FINOS_ALMACEN, [], None
     elif l.clave == "fogon":
         finos = FINOS_FOGON
         q = np.linspace(0.0, 2 * math.pi, 16, endpoint=False)
@@ -3839,14 +4060,15 @@ def escenas_de(l: Lugar) -> dict:
 
 
 LUGARES = {"comedor": comedor, "cocina": cocina, "tienda": tienda, "lena": lena, "asta": asta, "arboles": arboles,
-           "fogon": fogon}
+           "fogon": fogon, "almacen": almacen}
 
 PONER.update({"tensor-ajustable": _poner_vientos, "ballestrinque": _poner_perimetro,
               "presilla-de-alondra": _poner_presilla, "as-de-guia-espanol": _poner_espanol,
               "silla-de-bombero": _poner_silla, "vuelta-de-braza": _poner_braza, "fugitivo": _poner_fugitivo,
               "arnes-de-hombre": _poner_arnes, "amarre-redondo": _poner_copia, "driza": _poner_driza,
               "vientos-del-asta": _poner_vientos_asta, "argollas": _poner_argollas,
-              "tendedero-largo": _poner_largo, "puno": _poner_puno, "tripode": _poner_tripode})
+              "tendedero-largo": _poner_largo, "puno": _poner_puno, "tripode": _poner_tripode,
+              "adujas": _poner_adujas})
 
 
 def lugar(clave: str) -> Lugar:
@@ -3870,6 +4092,8 @@ def preparar(l: Lugar, carpeta: Path, aviso=print) -> dict:
             _guardar_arboles(o, carpeta)
         elif o["tipo"] == "fuego":
             _guardar_fuego(o, l, aviso)
+        elif o["tipo"] == "toldo-quieto":
+            _guardar_toldo(o, carpeta)
     for nombre, slug, p in l.nudos:
         PONER[p.get("como", slug)](nombre, slug, p, l, datos, carpeta, aviso)
     if escenas_de(l):
