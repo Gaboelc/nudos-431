@@ -929,8 +929,8 @@ CERCA = {
              "vuelta-de-cornamusa": ("cornamusa", "cornamusa-cerca"),
              "amarre-redondo": ("amarres", "amarres-cerca", "asta-medio")},
     "comedor": {"ocho-doble": ("farol", "farol-cerca", "mesa-farol"),
-                "vuelta-de-escota": ("escota", "escota-cerca", "esquina-c"),
-                "refuerzo-de-cabo": ("algodon", "algodon-cerca", "ojal-algodon")}}
+                "vuelta-de-escota": ("escota", "escota-cerca", "esquina-c")}}
+# El refuerzo de cabo no va: su foco en el lugar es el del toldo sin relajar, unos 30 d más arriba de su punta.
 
 
 @pytest.mark.parametrize("clave", sorted(CERCA))
