@@ -2122,11 +2122,12 @@ def al_suelo_del_cauce(f):
     return con_cauce_
 
 
-PEZ_COLOR = ((0.86, 0.87, 0.84), (0.8, 0.82, 0.78), (0.07, 0.075, 0.035), (0.74, 0.6, 0.3))
+PEZ_COLOR = ((0.66, 0.67, 0.64), (0.56, 0.58, 0.55), (0.08, 0.085, 0.04), (0.7, 0.58, 0.32))
 #   la sardina: la panza blanca, los costados de plata, el lomo oliva oscuro y las aletas amarillentas. Desde arriba se
-#   ve la raya oscura del lomo junto a la plata del costado: así se distingue sobre las piedritas del lecho
-PEZ_BRILLO = (0.55, 0.2, 0.2, 0.55)   # lo metálico de los costados y del lomo, su aspereza y lo que se ve de las aletas
-PEZ_LOMO = (0.45, 0.7)                # dónde pasa el costado al lomo (`lomo`, de la panza, −1, al lomo, 1)
+#   ve la raya oscura del lomo junto a la plata del costado: así se distingue sobre las piedritas del lecho. Con lo que el
+#   agua las aclara (`material_pez`), la plata llega a 0,85: más clara, se veía blanca y plana, como pegada
+PEZ_BRILLO = (0.7, 0.28, 0.2, 0.55)   # lo metálico de los costados y del lomo, su aspereza y lo que se ve de las aletas
+PEZ_LOMO = (0.3, 0.72)                # dónde pasa el costado al lomo (`lomo`, de la panza, −1, al lomo, 1), poco a poco
 
 
 def material_pez(nombre):

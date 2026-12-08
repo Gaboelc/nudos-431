@@ -1424,10 +1424,19 @@ Gabriel dejó los peces, pero «casi no se ven» («Sí dejalos pero casi no se 
 
 **Los cambios:**
 - **Lo turbio** (`material_pez`): el agua (`material_agua_arroyo`) le pone a lo que se ve a través lo turbio de todo el hondo hasta el lecho. Cada sardina lleva lo hondo del agua donde nada (el atributo `hondo`, de `malla_peces`) y su color va aclarado por exp((hondo − el suyo) / (cos · 45)): se ve con lo turbio del agua que de veras tiene encima. A 5 d bajo la superficie, eso la aclara 1,6 veces. El coseno del rayo quebrado va en `_cos_en_el_agua`, el mismo para el agua y los peces.
-- **El color:** el lomo es oliva oscuro (0,07) y el costado de plata más claro (0,8), menos metálico (0,55) y más liso (0,2). Desde arriba se ve la raya oscura del lomo junto a la plata.
+- **El color:** el lomo es oliva oscuro (0,08) y pasa poco a poco al costado de plata (0,56), metálico (0,7) y con aspereza 0,28. Desde arriba se ve la raya oscura del lomo junto a la plata. La mancha negra de la cola va en el pedúnculo, hasta la base de la aleta, y una banda oscura tenue recorre el costado hasta ella, como en la sardina (en `PEZ_MANCHAS`, cada mancha lleva qué tan oscura es).
 - **El cardumen** (`PECES`, `PECES_ALTO`, `PECES_LADEO`): las nueve van juntas, en 47 × 46 d, casi parejas contra la corriente (± 10°), de 3,5 a 8 d bajo la superficie. Miden de 8 a 10,5 d (6,4 a 8,4 cm): la sardina (Astyanax aeneus) llega a 7,5 cm sin la cola, y las hembras a 12. Tres van de lado, de 25 a 45°, con el costado de la orilla de adelante hacia arriba, como cuando comen.
 - **Las tomas:** la del agua mira un poco más arriba, al cardumen (de 83 a 114 px cada sardina). Hay una nueva, «Las sardinas» (`lugares-arroyo-peces`), desde la orilla de adelante, como quien se agacha a mirarlas: el cardumen llena el cuadro, de 152 a 228 px cada una. Desde la toma de lejos, el puente tapa esa agua.
 
-**Las pruebas:** `test_el_cardumen` comprueba el cardumen junto, la altura, el tamaño, las tres de lado (el eje del vientre al lomo, inclinado lo que dice su ladeo y hacia el lado correcto) y lo hondo de cada una. `test_el_cardumen_se_ve_en_las_tomas_del_agua` mira las dos tomas, con 80 y 150 px. Pasan las 72 pruebas de `tests/test_lugares.py` que no abren Blender.
+**Las pruebas:** `test_el_cardumen` comprueba el cardumen junto, la altura, el tamaño, las tres de lado (el eje del vientre al lomo, inclinado lo que dice su ladeo y hacia el lado correcto) y lo hondo de cada una. `test_el_cardumen_se_ve_en_las_tomas_del_agua` mira las dos tomas, con 80 y 150 px. Pasan las 72 pruebas de `tests/test_lugares.py` que no abren Blender y las 2 con Blender, en 10 min 53 s, dentro del candado.
 
-**Falta:** el dibujo. La tarjeta estaba ocupada por un entrenamiento de otro proyecto (videos-scout, 10,8 de 12 GB y 100 %), y la gestora pidió esperar su aviso para abrir Blender. Después van las pruebas con Blender.
+**La tarjeta:** estaba ocupada por un entrenamiento de otro proyecto (videos-scout, 10,8 de 12 GB y 100 %). Cuando terminó, la gestora dio la tarjeta, y las órdenes de Blender corrieron dentro del candado de videos-scout: `"A:/…/Videos Scout/.venv/Scripts/python" -m videoscout con gpu -- <orden>`, que espera solo si está ocupado. Desde el worktree, `-m videoscout` no se encuentra: va la carpeta de Videos Scout en `PYTHONPATH`, después del worktree.
+
+**Las dos corridas:** Blender tardó 57 s y 51 s, de 2 a 5 s por toma.
+- **La primera:** las sardinas se veían de lejos, pero de cerca el costado salía blanco y plano, como pegado: con lo que el agua las aclara, la plata (0,8) llegaba al tope.
+- **La segunda:** con la plata en 0,56 y más metálica, el costado tiene brillo y sombra, y el lomo pasa poco a poco.
+
+**Lo que se ve:**
+- **El agua:** las nueve sardinas plateadas, con el lomo oscuro, juntas contra la corriente sobre el lecho de piedritas.
+- **Las sardinas:** el cardumen llena el cuadro, cada una con el ojo, la mancha del hombro y las aletas amarillentas, que dejan ver a través. Tienen el grano de lo que se ve a través del agua.
+- **De lejos:** no se ven, porque el puente tapa esa agua.

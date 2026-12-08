@@ -4527,8 +4527,9 @@ PEZ_COLA = (0.82, 0.2, 0.95, 0.6)  # la aleta de la cola: de dónde sale (por un
 PEZ_ALETAS = (((0.42, 0.55), 0.6, 1), ((0.58, 0.8), 0.32, -1))   # la dorsal y la anal: de dónde a dónde va su base,
                                                                  # su alto (por uno del alto del cuerpo) y hacia dónde
 PEZ_OJO = (0.075, 0.33, 0.045)    # el ojo: dónde (por uno del largo y del alto) y su radio (por uno del largo)
-PEZ_MANCHAS = ((0.88, 0.0, 0.07, 0.5), (0.27, 0.25, 0.025, 0.18))   # la mancha negra de la cola y la del hombro: dónde
-                                                                    # (largo, alto) y qué tan grande (largo, alto)
+PEZ_MANCHAS = ((0.8, 0.0, 0.06, 0.55, 1.0), (0.27, 0.25, 0.025, 0.18, 1.0), (0.6, 0.08, 0.22, 0.12, 0.4))
+#   la mancha negra de la cola (en el pedúnculo, hasta la base de la aleta), la del hombro y la banda oscura del costado,
+#   que llega a la de la cola: dónde (largo, alto), qué tan grande (largo, alto) y qué tan oscura
 PECES = (9, (-145.0, -92.0), (8.0, 10.5), 0.3, 10.0)
 #   el cardumen: cuántos, entre qué x del cauce (lejos del puente, en las tomas del agua y de los peces: desde la toma de
 #   lejos el puente tapa esa agua), de qué largo (d: de 6,4 a 8,4 cm, las grandes; la sardina llega a 12 cm), hasta
@@ -4605,8 +4606,8 @@ def malla_pez(largo: float = PEZ[0], fase: float = 0.0, dobla: float = 0.05, n: 
     xe, ze, re = PEZ_OJO
     ojo = np.clip(1 - np.hypot(V[:, 0] + xe * L, V[:, 2] - ze * a0) / (re * L), 0.0, 1.0) * (1 - aleta)
     mancha = np.zeros(len(V))
-    for sm, zm, ds, dz in PEZ_MANCHAS:
-        mancha = np.maximum(mancha, np.exp(-((-V[:, 0] / L - sm) / ds) ** 2 - ((V[:, 2] / a0 - zm) / dz) ** 2))
+    for sm, zm, ds, dz, cuanto in PEZ_MANCHAS:
+        mancha = np.maximum(mancha, cuanto * np.exp(-((-V[:, 0] / L - sm) / ds) ** 2 - ((V[:, 2] / a0 - zm) / dz) ** 2))
     return {"V": V, "F": F, "lomo": lomo, "aleta": aleta, "ojo": ojo, "mancha": mancha}
 
 
