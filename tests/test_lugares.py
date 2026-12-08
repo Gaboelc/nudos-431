@@ -2183,6 +2183,24 @@ def test_la_eslinga_de_barril_en_el_balde():
     assert np.all(np.sign(rb[claros[:, 0]] - rb[claros[:, 1]]) == np.sign(rho[claros[:, 0]] - rho[claros[:, 1]]))
 
 
+def test_la_eslinga_no_se_quiebra_al_pasar_al_balde():
+    # Una cuerda que sube de través por el costado del barril, desde abajo de donde se estira hasta encima de la banda,
+    # llega al balde sin quebrarse: ni donde deja de estirarse ni en el escalón de la banda, que el balde no tiene.
+    z = np.linspace(4.0, 9.5, 400)
+    z1, sube, w = L.ESLINGA_ALTO
+    # Lejos de ahí, como siempre: arriba, a su medida; abajo, estirado parejo.
+    assert np.allclose(L.alto_en_el_balde(z[z >= z1 + w]), z[z >= z1 + w] + sube)
+    assert np.allclose(np.diff(L.alto_en_el_balde(z[z <= z1 - w]), 2), 0.0)
+    assert np.all(np.diff(L.alto_en_el_balde(z)) > 0)
+    for r in (6.9, 7.0, 7.2):
+        f = np.linspace(0.0, np.pi, 400)
+        E = L.eslinga_en_el_balde(np.column_stack([r * np.sin(f), -r * np.cos(f), z]), np.zeros(2), 0.0)
+        Q = U.remuestrear(E, 0.25)
+        t = np.diff(Q, axis=0)
+        t /= np.linalg.norm(t, axis=1)[:, None]
+        assert np.degrees(np.arccos(np.clip((t[:-1] * t[1:]).sum(1), -1.0, 1.0))).max() < 5.0
+
+
 def test_la_cuerda_del_balde_sube_al_puente(preparado):
     from scipy.spatial import cKDTree
     l, datos, cuerdas, _ = preparado("arroyo")

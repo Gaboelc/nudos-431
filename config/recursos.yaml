@@ -1838,3 +1838,51 @@ modelos/wooden_crate_01/textures/wooden_crate_01_arm_2k.jpg:
   sha256: 00568882a62e4870a3ca9bbaad72606381bf3da857f0cb7a71b004edde39653c
   bajado: 2026-12-07
   uso: la caja de madera del almacén de T19, con el farol y el hacha en la tapa
+
+texturas/river_small_rocks/river_small_rocks_diff_2k.jpg:
+  nombre: River Small Rocks (el color)
+  autor: Rob Tuytel y Rico Cilliers
+  fuente: https://polyhaven.com/a/river_small_rocks
+  url: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/river_small_rocks/river_small_rocks_diff_2k.jpg
+  licencia: CC0
+  bytes: 3908784
+  md5: 5e92928b04ca9484c3923d40f18777aa
+  sha256: 656a20860f5960cc0f442dd425bfe4607052ab1749efdde35d60c5df9639beac
+  bajado: 2026-12-08
+  uso: el lecho de piedritas del cauce del arroyo de T19, en la tierra que baja con el cauce, más oscuro donde está mojado; el cuadro mide 1 m
+
+texturas/river_small_rocks/river_small_rocks_nor_gl_2k.jpg:
+  nombre: River Small Rocks (el relieve)
+  autor: Rob Tuytel y Rico Cilliers
+  fuente: https://polyhaven.com/a/river_small_rocks
+  url: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/river_small_rocks/river_small_rocks_nor_gl_2k.jpg
+  licencia: CC0
+  bytes: 4999539
+  md5: 5e9760f36a646b82629f2a69449dd49d
+  sha256: 4468fc6354767fd959b74e4cb7095d061e533268189c2336e03cb0be1bddc250
+  bajado: 2026-12-08
+  uso: el lecho de piedritas del cauce del arroyo de T19, en la tierra que baja con el cauce, más oscuro donde está mojado; el cuadro mide 1 m
+
+texturas/river_small_rocks/river_small_rocks_rough_2k.jpg:
+  nombre: River Small Rocks (la aspereza)
+  autor: Rob Tuytel y Rico Cilliers
+  fuente: https://polyhaven.com/a/river_small_rocks
+  url: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/river_small_rocks/river_small_rocks_rough_2k.jpg
+  licencia: CC0
+  bytes: 2489596
+  md5: 1584f5ee7eeacc76d28012b76ad2ef51
+  sha256: 8f9f6104716d3a3af9330dc32905e7f1d5ee3183a7204e2cedecb0b8e3902b42
+  bajado: 2026-12-08
+  uso: el lecho de piedritas del cauce del arroyo de T19, en la tierra que baja con el cauce, más oscuro donde está mojado; el cuadro mide 1 m
+
+texturas/river_small_rocks/river_small_rocks_disp_2k.jpg:
+  nombre: River Small Rocks (la altura)
+  autor: Rob Tuytel y Rico Cilliers
+  fuente: https://polyhaven.com/a/river_small_rocks
+  url: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/river_small_rocks/river_small_rocks_disp_2k.jpg
+  licencia: CC0
+  bytes: 788627
+  md5: 00da281edec2f0b9fbfae61c261ff008
+  sha256: 1291b6956b5c58ed094e094a8b9ed1ae4badd0cd7fc0fbe5ed2e64b138c6c332
+  bajado: 2026-12-08
+  uso: el lecho de piedritas del cauce del arroyo de T19, en la tierra que baja con el cauce, más oscuro donde está mojado; el cuadro mide 1 m

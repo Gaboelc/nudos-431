@@ -4401,7 +4401,8 @@ BALDE_ARROYO = (-100.0, -125.0)   # d: el balde lleno en la orilla de adelante, 
 BALDE_LLENO = 29.0                # d: el agua del balde lleno, de 32,5 d de alto
 BALDE_SOBRE = 1.0                 # d: el fondo del balde, sobre la cuerda que le pasa por debajo (como el barril de la
                                   # ficha, `spec.BASE_BARRIL`)
-BALDE_ASA = 15.0                  # grados: el asa del balde, casi parada: así no se cruza con la eslinga
+BALDE_ASA = -15.0                 # grados: el asa del balde, casi parada y caída hacia atrás, lejos de la cámara: así
+                                  # no se cruza con la eslinga (hacia adelante, una pierna le pasa por la punta)
 PIEDRAS_ARROYO = (("rock_moss_set_01_rock01", -95.0, -0.25, 0.10, 20.0), ("rock_moss_set_01_rock03", -60.0, 0.3, 0.07, 140.0),
                   ("rock_moss_set_01_rock05", 70.0, -0.12, 0.09, 75.0), ("rock_moss_set_01_rock02", 135.0, 0.32, 0.12, 200.0),
                   ("rock_moss_set_01_rock04", -160.0, 0.05, 0.06, 310.0), ("rock_moss_set_01_rock06", 210.0, -0.3, 0.08, 15.0),
@@ -4638,9 +4639,10 @@ def _poner_piso(nombre: str, datos: dict, carpeta: Path) -> None:
 
 
 # --- La eslinga de barril en el balde
-ESLINGA_ALTO = (6.0, 18.85)   # d: en la ficha, la altura sobre la mesa desde la que la eslinga va a su medida en el
-                              # balde, y lo que sube ahí: el anillo queda cerca de la boca, debajo de las orejas del asa;
-                              # lo de más abajo se estira hasta el fondo del balde
+ESLINGA_ALTO = (6.0, 18.85, 1.0)   # d: en la ficha, la altura sobre la mesa desde la que la eslinga va a su medida
+                                   # en el balde, y lo que sube ahí: el anillo queda cerca de la boca, debajo de las
+                                   # orejas del asa; lo de más abajo se estira hasta el fondo del balde. Y lo que tarda
+                                   # en pasar de una cosa a la otra, a cada lado
 NUDO_GUIA = (28.0, 7.5)       # d: del medio de la boca del balde al centro del as de guía, hacia el pasamanos; y la
                               # esfera del as de guía: lo de afuera de ella es su gaza, las dos piernas de la eslinga
 ARROYO_ESTILO = "real"        # la cuerda de la eslinga
@@ -4678,12 +4680,17 @@ def _en_el_meridiano(m, M) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
 
 def alto_en_el_balde(z) -> np.ndarray:
     """La altura en el costado del balde de lo que en el barril de la ficha está a la altura z (las dos sobre la tierra):
-    lo de arriba de ESLINGA_ALTO[0] sube ESLINGA_ALTO[1], a su medida, y lo de abajo se estira hasta el pie del costado."""
+    lo de arriba de ESLINGA_ALTO[0] sube ESLINGA_ALTO[1], a su medida, y lo de abajo se estira hasta el pie del costado.
+    Lo que se estira pasa de una cosa a la otra poco a poco, en ESLINGA_ALTO[2] a cada lado: una cuerda que cruza esa
+    altura de través no se quiebra ahí."""
     (bm, _, bz), (_, l0, _), _ = _meridianos()
     z0 = float(np.interp(l0, bm, bz))
-    z1, sube = ESLINGA_ALTO
+    z1, sube, w = ESLINGA_ALTO
     z = np.asarray(z, float)
-    return np.where(z >= z1, z + sube, z0 + (z - z0) * (z1 + sube - z0) / (z1 - z0))
+    # Lo que se estira cada d, de (z1 + sube − z0)/(z1 − z0) a 1 con un paso suave; esto es su integral.
+    x = np.clip(z - (z1 - w), 0.0, 2 * w)
+    u = x / (2 * w)
+    return z + sube / (z1 - z0) * (np.minimum(z, z1 - w) - z0 + x - 2 * w * (u ** 3 - u ** 4 / 2))
 
 
 def eslinga_en_el_balde(X, centro, giro: float) -> np.ndarray:
@@ -4704,13 +4711,23 @@ def eslinga_en_el_balde(X, centro, giro: float) -> np.ndarray:
     i0 = adentro[0]
     i1 = adentro[-1]
     m, sobre = m[i0:i1 + 1], sobre[i0:i1 + 1]
+    # En el costado cuentan la altura del punto y lo que está afuera del barril a esa altura, de lado: lo más cerca en
+    # el meridiano salta en el escalón de la banda, que el balde no tiene, y la cuerda se quebraba ahí. El radio del
+    # barril, con las esquinas de la banda suavizadas media cuerda: la cuerda no las sigue.
+    from scipy.ndimage import gaussian_filter1d
+    costado = m >= l0
+    en_b = (B[0] >= l0) & (B[0] <= l1)
+    zs = np.arange(B[2][en_b][0], B[2][en_b][-1], 0.05)
+    rs = gaussian_filter1d(np.interp(zs, B[2][en_b], B[1][en_b]), 0.5 / 0.05, mode="nearest")
+    zx = X[i0:i1 + 1, 2]
+    sobre = np.where(costado, rho[i0:i1 + 1] - np.interp(zx, zs, rs), sobre)
     # El meridiano del balde: lo de abajo, a lo largo; el borde, a lo largo; el costado, por la altura.
     km, kr, kz = K
     k_mesa = float(BALDE[1][0])
     z_l0 = float(np.interp(l0, B[0], B[2]))
     lado = kz >= z_l0
     k_l0 = float(km[lado][0])
-    zk = alto_en_el_balde(np.interp(np.clip(m, l0, None), B[0], B[2]))
+    zk = alto_en_el_balde(np.where(costado, np.maximum(zx, z_l0), np.interp(np.clip(m, l0, None), B[0], B[2])))
     mk = np.where(m <= m_mesa, m * k_mesa / m_mesa,
                   np.where(m < l0, k_mesa + (m - m_mesa) / (l0 - m_mesa) * (k_l0 - k_mesa),
                            np.interp(zk, kz[lado], km[lado])))
@@ -4731,7 +4748,7 @@ def despegar(P, centro, minimo: float = 0.97, salto: int = 30, vueltas: int = 60
     Donde una pasa por encima de otra, sigue por encima."""
     from scipy.ndimage import gaussian_filter1d
     from scipy.spatial import cKDTree
-    P = np.asarray(P, float).copy()
+    P = fuera_del_balde(np.asarray(P, float), centro, 0.5)
     for _ in range(vueltas):
         pares = cKDTree(P).query_pairs(minimo, output_type="ndarray")
         pares = pares[np.abs(pares[:, 0] - pares[:, 1]) > salto] if len(pares) else pares

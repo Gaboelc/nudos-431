@@ -1308,7 +1308,34 @@ Gabriel aprobó el almacén (8 dic, «Sí, apruebo»). La gestora pidió seguir 
 - Con el balde a la derecha del puente, las tomas de cerca, del lado del sol, quedaban dentro del puente. Por eso pasó a la izquierda, a x = −100 d.
 - Ahí, donde la cuerda se acuesta entraba en un palito. Ahora se acuesta por encima de ellos.
 
-**Lo que falta:**
-- **La descarga de `river_small_rocks`:** cuatro mapas en 2K, 12,2 MB, CC0, de Poly Haven. Se le pidió a la gestora. Hasta que esté en `config/recursos.yaml`, falla la prueba del registro de lo que usa Blender, y el arroyo no se puede dibujar.
-- **Las copias apretadas** de la eslinga de barril y del as de guía, con el motor: se le pidió el procesador a la gestora. Con ellas hay que volver a medir la eslinga, el as de guía y la cuerda.
-- **El dibujo** y las pruebas con Blender, en la ventana de la gestora.
+**Lo que faltaba:** la descarga y las copias del motor, más abajo, en «La descarga del lecho y las copias del motor». Faltan todavía el dibujo y las pruebas con Blender, en la ventana de la gestora.
+
+### La descarga del lecho y las copias del motor (8 dic)
+
+Gabriel aprobó la descarga (docs/decisiones.md, 24c95a1, «El lecho del arroyo»: «Sí, bájala»). La gestora dio el procesador para las dos copias apretadas.
+
+**La descarga:**
+- Son cuatro mapas de `river_small_rocks` en 2K y JPG (color, relieve, aspereza y altura), de Poly Haven, CC0. Suman 12 186 546 bytes.
+- Se bajaron a una carpeta vacía. El tamaño y el md5 de cada uno coinciden con los de la API, y los cuatro empiezan como un JPG.
+- Están en `recursos/texturas/river_small_rocks/` de A:, fuera de git, y anotados en `config/recursos.yaml` con su md5 y su sha256.
+- Pasa la prueba del registro.
+
+**Las copias del motor:**
+- La eslinga de barril y el as de guía salieron en un segundo, del caché compartido de los modelos (`docs/entorno.md`, «El caché de los modelos»): otra sesión ya los había construido con el mismo código y la misma especificación. Quedan en `build/utileria/apretados/`.
+- La eslinga mide 88,7 d, lo mismo que en la ficha, y no se atraviesa. No se vio nada raro por el error de su especificación del atado de diagnóstico del 6 dic (`tasks/t/atado-33.md`, punto 3), porque lo que va encima del barril se quita en el balde. Cuando se integre el atado de los 33, esa copia se rehace.
+
+**Lo que mostraron:**
+- La eslinga del motor tiene más cuerda que cruza de través la banda del barril que la de la ficha.
+- Ahí la cuerda se quebraba hasta 45°: lo más cerca en el meridiano salta en el escalón de la banda, y el balde no lo tiene.
+- Ahora, en el costado, cuentan la altura del punto y lo que está afuera del barril a esa altura, con las esquinas de la banda suavizadas media cuerda.
+- También se quebraba donde termina lo que se estira (a 6 d en el barril). Ahora pasa de una cosa a la otra poco a poco, en 1 d a cada lado (`ESLINGA_ALTO`).
+- Una hélice que sube de través por esa parte del barril llegaba con quiebres de 45° a 62°, y ahora llega con menos de 1°. Fuera de ese paso, la altura es la misma de antes.
+- `despegar` saca la cuerda del balde aunque no haya nada que apartar.
+
+**Lo que se midió con las copias del motor:**
+- La eslinga en el balde queda a 0,981 d de sí misma y no entra en el balde. Lo que más se dobla son unos 25° cada 0,25 d, en el anillo; en el barril del motor ya dobla unos 21° ahí. En el borde del fondo dobla unos 22°.
+- La cuerda entera queda a 0,966 d de sí misma: se acercan un tercio de milímetro en el anillo, al remuestrear.
+- Se apoya en los palitos del piso sin entrar en ellos.
+- Con el asa caída 15° hacia adelante, una pierna le pasaba por la punta y entraba 0,3 d en ella. Con la ficha quedaba a 3,4 d. Alejar el as de guía de la boca no lo arreglaba. Ahora el asa cae 15° hacia atrás, lejos de la cámara (`BALDE_ASA`), y la cuerda queda a 0,8 d de ella, junto a las orejas.
+
+**Las pruebas:** hay una nueva, la de la hélice, que falla con lo de antes. Pasan las 67 de `tests/test_lugares.py` que no abren Blender, con la del registro, y después del cambio del asa, otra vez las 11 del arroyo y del registro.
