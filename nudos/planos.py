@@ -721,9 +721,9 @@ TOMAS = {
         "anilla-tensa": {"mira": (137.5, -200.0, 18.0), "pos": (20.0, -350.0, 100.0), "alto": 1.4},
         "viento-tela": {"mira": (110.0, -150.0, 55.0), "pos": (-70.0, -420.0, 125.0), "alto": 1.5},
         "tienda-costado": {"mira": (30.0, -80.0, 70.0), "pos": (-260.0, -560.0, 200.0), "alto": 1.6},
-        # El viento roto del medio del costado −y, con el pescador a medio camino.
-        "pescador": {"mira": (0.0, -204.0, 28.0), "pos": (-50.0, -226.0, 46.0), "alto": 1.3},
-        "pescador-cerca": {"mira": (0.0, -204.0, 28.0), "pos": (-32.0, -213.0, 38.0), "alto": 1.3},
+        # El viento roto del medio del costado −y, con el pescador a medio camino: cuelga unos 6 d más abajo que su foco.
+        "pescador": {"mira": (-2.0, -199.0, 22.0), "pos": (-52.0, -221.0, 40.0), "alto": 1.3},
+        "pescador-cerca": {"mira": (-2.0, -199.0, 22.0), "pos": (-34.0, -208.0, 32.0), "alto": 1.3},
         "viento-roto": {"mira": (0.0, -165.0, 50.0), "pos": (-200.0, -430.0, 125.0), "alto": 1.5},
         # El viento de atrás va al árbol (−387,5, 0), a 1 m: con el sol de lado, porque el nudo mira a la tienda.
         "arbol": {"mira": (-377.0, 0.0, 125.0), "pos": (-338.0, -62.0, 140.0), "alto": 1.3},
