@@ -1,5 +1,6 @@
 """Los lugares de T19 (nudos/lugares.py): el comedor y la cocina de los pilotos con lo de las escenas de los demás
 nudos, sin tocar lo de los pilotos; la tienda; las copias de los nudos en su lugar y, con Blender, los lugares armados."""
+import functools
 import math
 from types import SimpleNamespace
 
@@ -268,6 +269,15 @@ def _puno():
     return np.vstack([firme, bola[1:], _linea(bola[-1], c + [0.3, 0.8, 0.4], 30)[1:]]), 0.25
 
 
+@functools.lru_cache(maxsize=None)
+def _de_la_ficha(slug):
+    """El último paso de la ficha, sin el motor: tiene la forma del apretado (la eslinga de barril y el as de guía)."""
+    from nudos.construir import construir
+    from nudos.spec import cargar
+    r = construir(cargar(slug)).pasos[-1]
+    return np.asarray(r.puntos, float), float(r.h)
+
+
 def _apretado(slug, cuerdas=False, **kw):
     if slug in ("vuelta-de-escota", "pescador"):
         X, h, cu = (_escota if slug == "vuelta-de-escota" else _pescador)()
@@ -279,7 +289,8 @@ def _apretado(slug, cuerdas=False, **kw):
             "amarre-tripode": _amarre_tripode,
             "nudo-aguja": _aguja, "ocho": _ocho, "vuelta-de-cornamusa": _cornamusa,
             "media-llave-y-dos-cotes": _llave, "mariposa-alpina": _mariposa, "margarita": _margarita,
-            "puno-de-mono": _puno}.get(
+            "puno-de-mono": _puno, "eslinga-de-barril": lambda: _de_la_ficha("eslinga-de-barril"),
+            "as-de-guia": lambda: _de_la_ficha("as-de-guia")}.get(
         slug, lambda: (np.column_stack([np.arange(30) * 0.2, np.zeros(30), np.zeros(30)]), 0.2))()
     return (X, h, np.zeros(len(X), int)) if cuerdas else (X, h)
 
@@ -304,6 +315,8 @@ def preparado(tmp_path, monkeypatch):
     monkeypatch.setattr(U, "_tensor_comedor", lambda l, aviso=print: SimpleNamespace(
         cuerda=lambda: np.array([[300.0, 0.0, 236.0], [310.0, 0.0, 236.0]])))
     monkeypatch.setattr(L, "_copia", copia)
+    monkeypatch.setattr(L, "_cordel", lambda nombre, P, carpeta, grosor, estilo, h=0.25: malla_cuerda(
+        nombre, P, carpeta, grosor, estilo))
     monkeypatch.setattr(L, "lona_sobre_la_pila", _lona_una_vez)
     monkeypatch.setattr(recursos, "registro", lambda: {})
 
@@ -2000,6 +2013,233 @@ def test_el_almacen_trae_sus_escenas_sin_tocar_las_tablas(lugares):
     assert all("almacen" not in T for T in (E.MIRAN, E.FINOS, E.ARBUSTOS, P.TAPADO, P.PALOS))
 
 
+# --------------------------------------------------------------------------
+# El arroyo
+# --------------------------------------------------------------------------
+def test_el_cauce_del_arroyo(monkeypatch):
+    from nudos import pasto as P
+    x, y = np.meshgrid(np.linspace(-1000.0, 1000.0, 401), np.linspace(-1000.0, 1000.0, 401))
+    z = L.hondo_del_cauce(x, y)
+    assert z.max() <= 0.0
+    # En el puente: 1,5 m de orilla a orilla y 40 cm de hondo (con lo disparejo del lecho), con unos 1,1 m de agua.
+    assert float(L.medio_del_cauce(0.0)[0]) == 0.0 and float(L.ancho_del_cauce(0.0)) == pytest.approx(L.CAUCE[0])
+    assert -float(L.hondo_del_cauce(0.0, 0.0)) == pytest.approx(L.CAUCE[1], abs=L.CAUCE_DISPAREJO[0])
+    ys = np.linspace(-150.0, 150.0, 3001)
+    h = L.hondo_del_cauce(np.zeros_like(ys), ys)
+    cauce, agua = ys[h < -0.01], ys[h < L.AGUA_Z]
+    assert cauce.max() - cauce.min() == pytest.approx(2 * L.CAUCE[0], rel=L.CAUCE_DISPAREJO[1] + 0.02)
+    assert 110.0 < agua.max() - agua.min() < 160.0
+    # Serpentea, y se acaba lejos del centro.
+    assert np.ptp(L.medio_del_cauce(np.linspace(-600.0, 600.0, 200))[0]) > 60.0
+    assert np.all(z[np.hypot(x, y) > L.CAUCE_FIN[1]] == 0.0)
+    # Lo que tapa el cauce: polígonos convexos en contra del reloj (como los pide nudos/pasto.py), que cubren todo lo
+    # que baja más de 1 d.
+    T = L.tapado_del_cauce()
+    for Q in T:
+        e = np.roll(np.asarray(Q), -1, axis=0) - np.asarray(Q)
+        assert np.all(e[:, 0] * np.roll(e, -1, axis=0)[:, 1] - e[:, 1] * np.roll(e, -1, axis=0)[:, 0] > 0)
+    monkeypatch.setitem(P.TAPADO, "arroyo", T)
+    hondo = z < -1.0
+    assert P.tapado("arroyo", x[hondo], y[hondo], 0.0).all()
+
+
+def test_el_agua_del_arroyo():
+    m = L.malla_agua()
+    V, F, uv = m["V"], m["F"], m["uv"]
+    assert F.shape[1] == 4 and F.max() < len(V) and np.allclose(V[:, 2], L.AGUA_Z)
+    # Más ancha que el agua: en sus orillas, la barranca está más alta y la tapa.
+    yc = L.medio_del_cauce(V[:, 0])[0]
+    orilla = np.abs(V[:, 1] - yc) >= 0.89 * L.ancho_del_cauce(V[:, 0])
+    assert np.all(L.hondo_del_cauce(V[orilla, 0], V[orilla, 1]) > L.AGUA_Z + 5.0)
+    # Su uv, en d: a lo largo del cauce desde el puente, y a lo ancho desde el medio.
+    largo = uv.reshape(-1, 25, 2)[:, 0, 0]
+    assert np.all(np.diff(largo) > 3.9) and float(np.interp(0.0, V.reshape(-1, 25, 3)[:, 0, 0], largo)) == 0.0
+    assert np.allclose(uv[:, 1], V[:, 1] - yc)
+
+
+def test_el_puente_del_arroyo(lugares):
+    from nudos.anfitrion import Cruz
+    from nudos.spec import cargar
+    l = lugares["arroyo"]
+    rd, ld, yd = L.DURMIENTE
+    rl, ll, xl = L.LARGUERO
+    # Un durmiente en cada orilla, en la tierra plana, y los dos largueros encima, de una orilla a la otra.
+    for k, s in enumerate((-1, 1)):
+        d = l.objeto(f"durmiente-{k + 1}").datos
+        assert d["a"][1:] == d["b"][1:] == [s * yd, rd]
+        X_, Y_ = np.meshgrid(np.linspace(d["a"][0], d["b"][0], 40), s * yd + np.linspace(-rd, rd, 7))
+        assert np.all(L.hondo_del_cauce(X_, Y_) == 0.0)
+        p = l.objeto(f"larguero-{k + 1}").datos
+        assert p["a"][0] == p["b"][0] == s * xl and p["a"][2] == p["b"][2] == 2 * rd + rl and p["r"] == rl
+        assert p["a"][1] < -yd - 20.0 and p["b"][1] > yd + 20.0
+    # El piso: palitos de través sobre los dos largueros, con su hueco, de un durmiente al otro.
+    piso = L.palitos_del_piso()
+    palitos = [l.objeto(f"piso-{k + 1:02d}").datos for k in range(len(piso))]
+    assert len(piso) > 40 and not any(o.nombre == f"piso-{len(piso) + 1:02d}" for o in l.objetos)
+    for d, q in zip(palitos, piso):
+        assert d["a"][1:] == d["b"][1:] == [q["y"], 2 * rd + 2 * rl + q["r"]]
+        assert d["a"][0] < -xl - rl - 3.0 and d["b"][0] > xl + rl + 3.0
+    huecos = [q["y"] - q["r"] - p["y"] - p["r"] for p, q in zip(piso, piso[1:])]
+    assert min(huecos) >= L.PISO[1][0] - 1e-9 and max(huecos) <= L.PISO[1][1] + 1e-9
+    assert -L.PISO[3] <= piso[0]["y"] - piso[0]["r"] and piso[-1]["y"] + piso[-1]["r"] <= L.PISO[3]
+    assert piso[0]["y"] < -yd and piso[-1]["y"] > yd
+    # La baranda: cuatro palos clavados en las orillas, afuera del piso, y el pasamanos de cada lado por dentro de sus
+    # palos, atado a cada uno con la copia del amarre cuadrado.
+    cruz = Cruz(cargar("amarre-cuadrado").anfitrion)
+    alto = L.BARANDA[0]
+    (_, slug, _, matrices), = l.copias
+    assert slug == "amarre-cuadrado" and len(matrices) == 4
+    palos = []
+    for k, s in enumerate((-1, 1)):
+        pas = l.objeto(f"pasamanos-{k + 1}").datos
+        assert pas["a"][2] == pas["b"][2] == alto and pas["r"] == cruz.radio and pas["a"][0] == pas["b"][0]
+        for j in (1, 2):
+            b = l.objeto(f"baranda-{k + 1}-{j}").datos
+            palos.append(b)
+            assert b["a"][2] == 0.0 and b["a"][:2] == b["b"][:2] and b["b"][2] > alto + 10.0 and b["r"] == cruz.radio
+            assert abs(b["a"][0]) - cruz.radio > xl + rl and abs(b["a"][1]) - cruz.radio > piso[-1]["y"] + piso[-1]["r"]
+            assert abs(b["a"][1]) - cruz.radio > yd + rd and float(L.hondo_del_cauce(*b["a"][:2])) == 0.0
+            assert abs(b["a"][0]) - abs(pas["a"][0]) == pytest.approx(cruz.zt - cruz.zb)
+            assert pas["a"][1] < b["a"][1] < pas["b"][1]
+    for M in matrices:
+        _rigida(M)
+        M = np.asarray(M)
+        assert np.allclose(np.abs(M[:3, :3] @ [0.0, 1.0, 0.0]), [0, 0, 1])     # el palo de la ficha, parado
+        assert np.allclose(np.abs(M[:3, :3] @ [1.0, 0.0, 0.0]), [0, 1, 0])     # el otro, a lo largo del pasamanos
+        eje = M[:3, :3] @ [0.0, 0.0, cruz.zb] + M[:3, 3]
+        assert eje[2] == pytest.approx(alto) and sum(np.allclose(eje[:2], b["a"][:2]) for b in palos) == 1
+        pas = M[:3, :3] @ [0.0, 0.0, cruz.zt] + M[:3, 3]
+        assert any(pas[0] == pytest.approx(l.objeto(f"pasamanos-{k}").datos["a"][0]) for k in (1, 2))
+
+
+def test_el_amarre_del_piso_del_puente():
+    from scipy.spatial import cKDTree
+    piso = L.palitos_del_piso()
+    rd, ld, yd = L.DURMIENTE
+    rl, _, xl = L.LARGUERO
+    rc = L.PISO_CORDEL[0] / 2
+    zb = 2 * rd + rl
+    huecos = [(p["y"] + p["r"] + q["y"] - q["r"]) / 2 for p, q in zip(piso, piso[1:])]
+    en_durmiente = [h for h in huecos if min(abs(h - yd), abs(h + yd)) <= L.PISO_CORDEL[2]]
+    assert 0 < len(en_durmiente) < 6
+    for s in (-1, 1):
+        X = L.amarre_de_piso(s, piso)
+        # No entra en los palitos, ni en el larguero, ni en los durmientes, ni en sí mismo.
+        for p in piso:
+            k = (X[:, 0] > p["x"][0]) & (X[:, 0] < p["x"][1])
+            assert np.hypot(X[k, 1] - p["y"], X[k, 2] - p["z"]).min() >= p["r"] + rc - 1e-6
+        assert np.hypot(X[:, 0] - s * xl, X[:, 2] - zb).min() >= rl + rc - 1e-6
+        for t in (-1, 1):
+            k = np.abs(X[:, 0]) < ld / 2
+            assert np.hypot(X[k, 1] - t * yd, X[k, 2] - rd).min() >= rd + rc - 1e-6
+        pares = cKDTree(X).query_pairs(2 * rc - 0.02, output_type="ndarray")
+        assert not len(pares[np.abs(pares[:, 0] - pares[:, 1]) > 12])
+        # Pasa por encima de cada palito, sobre el larguero; y entre uno y el siguiente rodea el larguero por debajo,
+        # salvo donde se apoya en un durmiente.
+        for p in piso:
+            k = (np.abs(X[:, 1] - p["y"]) < 0.3) & (np.abs(X[:, 0] - s * xl) < rl)
+            assert (X[k, 2] > p["z"] + p["r"]).any()
+        debajo = X[X[:, 2] < zb - rl, 1]
+        rodea = [h for h in huecos if (np.abs(debajo - h) < 1.5).any()]
+        assert sorted(rodea + en_durmiente) == huecos
+        # Empieza y termina con dos vueltas al larguero, afuera del piso.
+        assert X[0, 1] < piso[0]["y"] - 3.0 and X[-1, 1] > piso[-1]["y"] + 3.0
+
+
+def _al_eje_del_balde(X, c):
+    return np.hypot(X[:, 0] - c[0], X[:, 1] - c[1])
+
+
+def test_la_eslinga_de_barril_en_el_balde():
+    from scipy.spatial import cKDTree
+    X, _ = _de_la_ficha("eslinga-de-barril")
+    c = np.array(L.BALDE_ARROYO)
+    giro = 30.0
+    E = L.eslinga_en_el_balde(X, c, giro)
+    rho = _al_eje_del_balde(E, c)
+    # Pasa por debajo del centro del fondo del balde, sobre la tierra, y no entra en él ni en sí misma.
+    assert E[:, 2].min() == pytest.approx(0.5, abs=0.05) and rho[E[:, 2] < L.BALDE_SOBRE].min() < 1.0
+    assert np.allclose(L.fuera_del_balde(E, c, 0.45), E)
+    pares = cKDTree(E).query_pairs(0.95, output_type="ndarray")
+    assert not len(pares[np.abs(pares[:, 0] - pares[:, 1]) > 30])
+    # El anillo, por encima de la mitad del balde y debajo de las orejas del asa; las dos puntas, en el costado.
+    arriba = E[:, 2] > L.BALDE_SOBRE + L.BALDE[5][1] / 2
+    assert E[:, 2].max() < L.BALDE_SOBRE + L.BALDE_OREJA - 1.0 and arriba.sum() > len(E) / 2
+    for q in (E[0], E[-1]):
+        assert q[2] > L.BALDE_SOBRE + L.BALDE_OREJA - 3.0
+        assert float(_al_eje_del_balde(q[None], c)[0]) == pytest.approx(L._radio_balde(q[2] - L.BALDE_SOBRE) + 0.5, abs=0.3)
+    # Cada punto sigue en su ángulo (girado), y donde una vuelta pasa encima de otra en la ficha, sigue encima.
+    th = np.degrees(np.arctan2(X[:, 1], X[:, 0]))
+    the = np.degrees(np.arctan2(E[:, 1] - c[1], E[:, 0] - c[0])) - giro
+    dif = lambda a, b: np.abs((a - b + 180.0) % 360.0 - 180.0)    # noqa: E731
+    i0 = min(range(len(X) - len(E) + 1), key=lambda i: dif(the[:20], th[i:i + 20]).sum())
+    lado = E[:, 2] > L.BALDE_SOBRE + 2.0
+    assert dif(the[lado], th[i0:i0 + len(E)][lado]).max() < 3.0
+    rb = np.hypot(X[i0:i0 + len(E), 0], X[i0:i0 + len(E), 1])
+    cruces = cKDTree(E).query_pairs(1.3, output_type="ndarray")
+    cruces = cruces[(np.abs(cruces[:, 0] - cruces[:, 1]) > 30) & lado[cruces[:, 0]] & lado[cruces[:, 1]]]
+    claros = cruces[np.abs(rb[cruces[:, 0]] - rb[cruces[:, 1]]) > 0.3]
+    assert len(claros) > 10
+    assert np.all(np.sign(rb[claros[:, 0]] - rb[claros[:, 1]]) == np.sign(rho[claros[:, 0]] - rho[claros[:, 1]]))
+
+
+def test_la_cuerda_del_balde_sube_al_puente(preparado):
+    from scipy.spatial import cKDTree
+    l, datos, cuerdas, _ = preparado("arroyo")
+    P = U.remuestrear(cuerdas["eslinga"].P, 0.2)
+    assert cuerdas["eslinga"].estilo == L.ARROYO_ESTILO
+    c = np.array(L.BALDE_ARROYO)
+    # Una sola cuerda: no se toca a sí misma, no entra en el balde, ni en su asa, ni en ningún palo.
+    pares = cKDTree(P).query_pairs(0.93, output_type="ndarray")
+    assert not len(pares[np.abs(pares[:, 0] - pares[:, 1]) > 30])
+    assert np.abs(L.fuera_del_balde(P, c, 0.45) - P).max() < 1e-9
+    asa = np.asarray(l.objeto("balde-asa").datos["puntos"])
+    assert cKDTree(asa).query(P)[0].min() > L.ASA_R + 0.5
+    for o in l.objetos:
+        if o.tipo in ("palo", "tronco"):
+            a, b = np.asarray(o.datos["a"], float), np.asarray(o.datos["b"], float)
+            t = np.clip((P - a) @ (b - a) / ((b - a) @ (b - a)), 0.0, 1.0)
+            d = np.linalg.norm(P - a - t[:, None] * (b - a), axis=1)
+            assert d.min() >= float(np.max(o.datos["r"])) + 0.45, o.nombre
+    # Rodea el balde por debajo del centro del fondo, y las dos piernas suben por encima de la boca, de lados opuestos.
+    rho = _al_eje_del_balde(P, c)
+    assert rho[P[:, 2] < L.BALDE_SOBRE].min() < 1.0
+    boca = P[(P[:, 2] > L.BALDE_SOBRE + L.BALDE[5][1] + 0.5) & (rho < L.BALDE[5][0] + 1.5) & (rho > 12.0)]
+    lados = np.arctan2(boca[:, 1] - c[1], boca[:, 0] - c[0])
+    assert np.ptp(np.cos(lados)) > 0.5 or np.ptp(np.sin(lados)) > 1.5
+    # Pasa por encima del pasamanos de su lado y termina acostada en el piso del puente.
+    pas = l.objeto("pasamanos-1" if c[0] < 0 else "pasamanos-2").datos
+    sobre = P[np.abs(P[:, 0] - pas["a"][0]) < 0.3]
+    assert sobre[:, 2].max() == pytest.approx(pas["a"][2] + pas["r"] + 0.55, abs=0.1)
+    fin = P[0] if P[0, 2] < P[-1, 2] else P[-1]
+    piso = L.palitos_del_piso()
+    assert abs(fin[0]) < L.LARGUERO[2] + L.LARGUERO[0] and abs(fin[1]) < L.PISO[3]
+    assert fin[2] == pytest.approx(float(L.sobre_el_piso([fin[0]], [fin[1]], piso)[0]), abs=0.6)
+
+
+def test_el_arroyo_trae_sus_escenas_sin_tocar_las_tablas(lugares):
+    import json
+    from nudos import escenas as E, pasto as P
+    l = lugares["arroyo"]
+    e = L.escenas_de(l)
+    json.dumps(e)
+    assert set(e["formas"]) == {"MIRAN", "FINOS", "ARBUSTOS"} and set(e["donde"]) == {"TAPADO", "PALOS"}
+    assert len(e["formas"]["MIRAN"]) == len(l.tomas)
+    (x0, x1), (y0, y1), _ = e["formas"]["FINOS"]
+    for t in l.tomas[1:]:
+        m = U.camara_de(l, t)["mira"]
+        assert x0 < m[0] < x1 and y0 < m[1] < y1, t.nombre
+    # Los durmientes, en PALOS; el cauce, el puente y el balde, en TAPADO.
+    assert len(e["donde"]["PALOS"]) == 2
+    tapado = e["donde"]["TAPADO"]
+    assert len(tapado) == len(L.tapado_del_cauce()) + 2
+    b = l.objeto("balde").datos["en"]
+    assert max(math.hypot(q[0] - b[0], q[1] - b[1]) for q in tapado[-1]) > max(p[0] for p in L.BALDE)
+    # La tierra baja con el cauce en Blender, que lo sabe por el lote.
+    assert any(o.tipo == "agua-arroyo" for o in l.objetos)
+    assert all("arroyo" not in T for T in (E.MIRAN, E.FINOS, E.ARBUSTOS, P.TAPADO, P.PALOS))
+
+
 def _lo_mas_alto_de_la_pared(clave, c) -> float:
     """Lo más alto de la pared del tazón que entra en el cuadro de la cámara `c`, en grados sobre el horizonte, visto
     desde donde se tomó la foto (`CAPTURA`, como lo proyecta render/blender/utileria.py); -90 si no se ve. El fov es el
@@ -2104,8 +2344,9 @@ def test_lo_que_usa_blender_en_los_lugares_esta_en_el_registro():
     from nudos import RAIZ
     fuente = (RAIZ / "render" / "blender" / "lugares.py").read_text(encoding="utf-8")
     fotos = re.findall(r'"(texturas/[^"]*\{\}[^"]*)"', fuente)
-    assert len(fotos) == 2           # la manta del saco y la corteza de la leña
-    usa = {f.format(k) for f in fotos for k in ("diff", "nor_gl", "rough")}
+    assert len(fotos) == 3           # la manta del saco, la corteza de la leña y el lecho del arroyo
+    usa = {f.format(k) for f in fotos for k in ("diff", "nor_gl", "rough")} | {fotos[2].format("disp")}
+    assert "river_small_rocks" in fotos[2]
     usa |= {L.LANTERN, L.TERMO, L.BIDON, L.TABLA_DE_PICAR, L.LINTERNA, L.PIEDRAS, L.TOCON, L.HACHA, L.ARO_FOGON, L.CAJA}
     reg = recursos.registro()
     assert usa <= set(reg), sorted(usa - set(reg))

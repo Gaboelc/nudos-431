@@ -45,7 +45,7 @@ from .utileria import Choque, Objeto, Toma, palo, taza
 DESTINO = BUILD / "lugares"
 RENDER_LUGARES = RAIZ / "render" / "blender" / "lugares.py"
 RENDER_FUEGO = RAIZ / "render" / "blender" / "fuego.py"
-CLAVES = ("comedor", "cocina", "tienda", "lena", "asta", "arboles", "fogon", "almacen")
+CLAVES = ("comedor", "cocina", "tienda", "lena", "asta", "arboles", "fogon", "almacen", "arroyo")
 Z = np.array([0.0, 0.0, 1.0])
 
 # Lo que se agrega al catálogo de utileria.TIPOS (la tabla de T22c).
@@ -96,6 +96,9 @@ TIPOS = {
     "piedra": "una piedra suelta en la tierra (el modelo rock_moss_set_01), sin choque",
     "toldo-quieto": "toldo chico de lona verde de 3 × 2 m, quieto, tendido en las puntas de sus cuatro palos, que lo "
                     "atraviesan: una malla de numpy, sin choque",
+    "agua-arroyo": "el agua del arroyo, que corre por el cauce: una cinta de numpy a lo largo del cauce, transparente, "
+                   "con el reflejo del cielo y una onda que avanza; sin choque. El cauce lo corta en la tierra "
+                   "render/blender/lugares.py, con el lecho de piedritas",
 }
 
 
@@ -260,14 +263,14 @@ def _radio_balde(z: float) -> float:
     return float(np.interp(z, [p[1] for p in afuera], [p[0] for p in afuera]))
 
 
-def balde(nombre: str, en, giro: float = 0.0) -> list[Objeto]:
+def balde(nombre: str, en, giro: float = 0.0, caida: float = BALDE_CAIDA) -> list[Objeto]:
     """Un balde de plástico parado (`en`: el centro de su fondo) y su asa de alambre, caída hacia un lado. Las orejas
-    del asa van hacia `giro` (grados desde x), y el asa cae hacia la izquierda de esa dirección."""
+    del asa van hacia `giro` (grados desde x), y el asa cae `caida` grados hacia la izquierda de esa dirección."""
     o = np.asarray(en, float)
     h = _horizontal(giro)
     m = np.cross(Z, h)
     R = _radio_balde(BALDE_OREJA) + 0.6
-    k = math.radians(BALDE_CAIDA)
+    k = math.radians(caida)
     f = np.linspace(0.0, math.pi, 61)
     asa = o + BALDE_OREJA * Z + R * (np.cos(f)[:, None] * h + np.sin(f)[:, None] * (math.cos(k) * Z + math.sin(k) * m))
     cuerpo = Objeto(nombre, "balde", {"en": o.tolist(), "perfil": [list(p) for p in BALDE], "oreja": h.tolist(),
@@ -4366,6 +4369,608 @@ def _poner_adujas(nombre: str, slug: str, p: dict, l: Lugar, datos: dict, carpet
         datos["objetos"].append(_copia(f"{nombre}-{k + 1}", Y, h_, carpeta, estilo, M))
 
 
+# --------------------------------------------------------------------------
+# El arroyo
+# --------------------------------------------------------------------------
+CAUCE = (93.75, 50.0, 0.45)   # d: la mitad del ancho del cauce arriba, en el puente (1,5 m de orilla a orilla), lo hondo del
+                              # lecho (40 cm) y hasta dónde llega el lecho desde el medio, de esa mitad (por uno): de ahí
+                              # a la orilla sube la barranca
+CAUCE_VUELTAS = ((40.0, 300.0, 0.0), (12.0, 110.0, 0.7))   # d: el medio del cauce serpentea, y = Σ a (sin(x/λ + φ) − sin φ)
+CAUCE_ANCHO = (0.1, 170.0, 2.1)   # el ancho cambia a lo largo: cuánto (por uno), cada cuánto (d) y desde dónde
+CAUCE_DISPAREJO = (3.0, 0.04)     # lo que sube y baja el lecho (d) y lo que entra y sale la orilla (por uno del ancho)
+CAUCE_FIN = (650.0, 850.0)        # d: lejos del centro el cauce se acaba: se hace bajo y angosto entre estas distancias
+CAUCE_X = 900.0                   # d: hasta dónde llega el agua, a cada lado
+CAUCE_TRAMO = 20.0                # d: el largo de cada tramo de lo que tapa el cauce (nudos/pasto.py quiere polígonos
+                                  # convexos: el cauce va en tramos)
+AGUA_Z = -25.0                    # d: el agua, a 20 cm del lecho: unos 1,1 m de orilla a orilla
+AGUA_CORRE = 25.0                 # d por segundo: lo que avanza la onda del agua (20 cm/s)
+DURMIENTE = (7.5, 130.0, 140.0)   # d: los dos troncos de 12 cm en que se apoya el puente en cada orilla: su radio, su
+                                  # largo y a qué y del medio
+LARGUERO = (6.25, 380.0, 40.0)    # d: los dos palos del puente, de 10 cm y 3 m: su radio, su largo y a qué x del medio
+PISO = ((2.2, 2.9), (1.0, 1.6), 52.0, 150.0)   # d: los palitos del piso, de 3,5 a 4,6 cm: su radio, el hueco entre dos,
+                                               # hasta qué x llegan y hasta qué y llega el piso, a cada lado
+PISO_CORDEL = (0.75, (0.25, 0.85), 4.5)   # el cordel del piso (6 mm): su grueso (d), por dónde sube a cada palito y
+                                          # por dónde baja de él (del radio del larguero, hacia afuera) y lo que se
+                                          # aparta de cada durmiente, por debajo del larguero (d)
+PISO_ESTILO = "cabuya"            # el cordel del piso, de cabuya
+BARANDA = (135.0, 20.0, 15.0, 8.0)   # d: la baranda de cada lado: la altura del pasamanos, lo que cada palo sube más
+                                     # allá, lo que el pasamanos sale más allá de cada palo y de dónde termina el piso a
+                                     # cada palo
+BALDE_ARROYO = (-100.0, -125.0)   # d: el balde lleno en la orilla de adelante, a la izquierda del puente: el sol le da
+                                  # de lado, y las tomas de cerca, del lado del sol, quedan en la orilla
+BALDE_LLENO = 29.0                # d: el agua del balde lleno, de 32,5 d de alto
+BALDE_SOBRE = 1.0                 # d: el fondo del balde, sobre la cuerda que le pasa por debajo (como el barril de la
+                                  # ficha, `spec.BASE_BARRIL`)
+BALDE_ASA = 15.0                  # grados: el asa del balde, casi parada: así no se cruza con la eslinga
+PIEDRAS_ARROYO = (("rock_moss_set_01_rock01", -95.0, -0.25, 0.10, 20.0), ("rock_moss_set_01_rock03", -60.0, 0.3, 0.07, 140.0),
+                  ("rock_moss_set_01_rock05", 70.0, -0.12, 0.09, 75.0), ("rock_moss_set_01_rock02", 135.0, 0.32, 0.12, 200.0),
+                  ("rock_moss_set_01_rock04", -160.0, 0.05, 0.06, 310.0), ("rock_moss_set_01_rock06", 210.0, -0.3, 0.08, 15.0),
+                  ("rock_moss_set_01_rock01", -240.0, 0.28, 0.11, 250.0), ("rock_moss_set_01_rock03", 170.0, -1.03, 0.08, 95.0),
+                  ("rock_moss_set_01_rock05", -130.0, 1.04, 0.07, 30.0), ("rock_moss_set_01_rock02", 250.0, 1.05, 0.06, 160.0))
+# Cada piedra: cuál, su x, dónde a lo ancho del cauce (por uno de su mitad: en el lecho, de −0,45 a 0,45; afuera de la
+# orilla, más de 1), su escala y su giro.
+FINOS_ARROYO = ((-300.0, 300.0), (-320.0, 260.0), 2.0)   # nudos/escenas.py: el suelo fino, lo de las tomas de cerca
+
+
+def medio_del_cauce(x) -> tuple[np.ndarray, np.ndarray]:
+    """El medio del cauce en x: su y y su pendiente (dy/dx). Pasa por el origen, bajo el puente."""
+    x = np.asarray(x, float)
+    y = sum(a * (np.sin(x / l_ + f) - math.sin(f)) for a, l_, f in CAUCE_VUELTAS)
+    dy = sum(a / l_ * np.cos(x / l_ + f) for a, l_, f in CAUCE_VUELTAS)
+    return y, dy
+
+
+def ancho_del_cauce(x) -> np.ndarray:
+    """La mitad del ancho del cauce en x, de orilla a orilla: CAUCE[0] en el puente."""
+    k, l_, f = CAUCE_ANCHO
+    return CAUCE[0] * (1 + k * (np.sin(np.asarray(x, float) / l_ + f) - math.sin(f)))
+
+
+def _en_el_cauce(x, y) -> tuple[np.ndarray, np.ndarray]:
+    """Dónde cae cada punto a lo ancho del cauce (0 en el medio, 1 en la orilla) y cuánto se acaba ahí (CAUCE_FIN)."""
+    from .pasto import ondas, suave
+    x, y = np.broadcast_arrays(np.asarray(x, float), np.asarray(y, float))
+    fin = suave(np.hypot(x, y), *CAUCE_FIN)
+    b = ancho_del_cauce(x) * (1 - 0.6 * fin) * (1 + CAUCE_DISPAREJO[1] * ondas(x, y, 23, 0.02, 5))
+    return np.abs(y - medio_del_cauce(x)[0]) / b, fin
+
+
+def hondo_del_cauce(x, y) -> np.ndarray:
+    """Lo que el cauce baja el suelo en (x, y): nada afuera de las orillas; adentro, la barranca, que baja suave, y el
+    lecho, a CAUCE[1] y disparejo. Lejos del centro se acaba (CAUCE_FIN). Siempre ≤ 0, como pide nudos/escenas.py."""
+    from .pasto import ondas, suave
+    x, y = np.broadcast_arrays(np.asarray(x, float), np.asarray(y, float))
+    u, fin = _en_el_cauce(x, y)
+    lecho = CAUCE[1] + CAUCE_DISPAREJO[0] * ondas(x, y, 17, 0.03, 5)
+    return -lecho * (1 - suave(u, CAUCE[2], 1.0)) * (1 - fin)
+
+
+def tapado_del_cauce() -> list:
+    """Lo que tapa el cauce para nudos/pasto.py (`TAPADO`): ahí no crece pasto ni caen hojas. En tramos de CAUCE_TRAMO,
+    cada uno un cuadrilátero convexo, en el sentido contrario al reloj, con la orilla un poco más afuera."""
+    from .pasto import suave
+    out = []
+    xs = np.arange(-CAUCE_X, CAUCE_X + 1e-6, CAUCE_TRAMO)
+    yc = medio_del_cauce(xs)[0]
+    b = ancho_del_cauce(xs) * (1 + CAUCE_DISPAREJO[1])
+    cerca = np.hypot(xs, np.maximum(np.abs(yc) - b, 0.0))     # lo del tramo más cerca del centro: ahí es más ancho
+    b = b * (1 - 0.6 * suave(cerca, *CAUCE_FIN)) + 1.0
+    for k in range(len(xs) - 1):
+        if min(cerca[k], cerca[k + 1]) >= CAUCE_FIN[1]:
+            continue
+        out.append([[float(xs[k]), float(yc[k] - b[k])], [float(xs[k + 1]), float(yc[k + 1] - b[k + 1])],
+                    [float(xs[k + 1]), float(yc[k + 1] + b[k + 1])], [float(xs[k]), float(yc[k] + b[k])]])
+    return out
+
+
+def malla_agua(paso: float = 4.0, filas: int = 25) -> dict:
+    """El agua del arroyo, a AGUA_Z: una cinta a lo largo del medio del cauce, más ancha que el agua (la barranca la
+    tapa: ahí está la orilla del agua). Su uv, en d: a lo largo del cauce (desde el puente) y a lo ancho (desde el medio),
+    para la onda que avanza."""
+    x = np.arange(-CAUCE_X, CAUCE_X + 1e-6, paso)
+    yc, dy = medio_del_cauce(x)
+    s = np.concatenate([[0.0], np.cumsum(np.hypot(np.diff(x), np.diff(yc)))])
+    s -= np.interp(0.0, x, s)
+    v = np.linspace(-0.9, 0.9, filas)
+    b = ancho_del_cauce(x)
+    Y = yc[:, None] + v[None] * b[:, None]
+    P = np.stack([np.repeat(x[:, None], filas, 1), Y, np.full(Y.shape, AGUA_Z)], -1)
+    V, F, uv = _rejilla(P, np.stack([np.repeat(s[:, None], filas, 1), Y - yc[:, None]], -1))
+    return {"V": V, "F": F, "uv": uv}
+
+
+def _guardar_arroyo(o: dict, carpeta: Path) -> None:
+    """La malla del agua del arroyo, en `carpeta`, para render/blender/lugares.py."""
+    carpeta.mkdir(parents=True, exist_ok=True)
+    m = malla_agua()
+    ruta = carpeta / f"{o['nombre']}.npz"
+    np.savez(ruta, vertices=m["V"].astype(np.float32), caras=m["F"].astype(np.int32), uv=m["uv"].astype(np.float32))
+    o["malla"] = str(ruta)
+
+
+def palitos_del_piso(semilla: int = 431) -> list[dict]:
+    """Los palitos del piso del puente, acostados de través (a lo largo de x) sobre los dos largueros, uno junto al otro
+    con su hueco, de −PISO[3] a PISO[3]: cada uno con su radio, su y, la altura de su eje y de dónde a dónde va en x."""
+    rng = np.random.default_rng((semilla, 3))
+    (r0, r1), (h0, h1), xs, ys = PISO
+    rl = LARGUERO[0]
+    arriba = 2 * DURMIENTE[0] + 2 * rl            # lo de arriba de los largueros, apoyados en los durmientes
+    out, y = [], -ys
+    while True:
+        r = float(rng.uniform(r0, r1))
+        if out:
+            y += out[-1]["r"] + r + float(rng.uniform(h0, h1))
+        else:
+            y += r
+        if y + r > ys:
+            break
+        corre = float(rng.uniform(-2.0, 2.0))
+        out.append({"r": r, "y": y, "z": arriba + r, "x": [-xs + corre + float(rng.uniform(-3.0, 0.0)),
+                                                          xs + corre + float(rng.uniform(0.0, 3.0))]})
+    return out
+
+
+def puente() -> tuple[list, list, list]:
+    """El puente de dos palos: los dos largueros de 10 cm, apoyados en un durmiente en cada orilla, con el piso de palitos
+    de través, atado a cada larguero con el amarre de piso (`amarre_de_piso`), y una baranda a cada lado, de dos palos
+    clavados en las orillas y el pasamanos atado a cada uno con un amarre cuadrado. Los objetos, las matrices de las
+    copias del amarre cuadrado y los palitos del piso."""
+    from .anfitrion import Cruz
+    from .spec import cargar
+    rd, ld, yd = DURMIENTE
+    rl, ll, xl = LARGUERO
+    objetos = [tronco(f"durmiente-{k + 1}", (0.0, s * yd), rd, ld, 0.0, 70 + k) for k, s in enumerate((-1, 1))]
+    zl = 2 * rd + rl
+    objetos += [palo(f"larguero-{k + 1}", (s * xl, -ll / 2, zl), (s * xl, ll / 2, zl), rl) for k, s in enumerate((-1, 1))]
+    piso = palitos_del_piso()
+    objetos += [palo(f"piso-{k + 1:02d}", (p["x"][0], p["y"], p["z"]), (p["x"][1], p["y"], p["z"]), p["r"])
+                for k, p in enumerate(piso)]
+    cruz = Cruz(cargar("amarre-cuadrado").anfitrion)
+    alto, sube, sale, aparta = BARANDA
+    junto = cruz.zt - cruz.zb                      # de cada palo al pasamanos, que va por dentro
+    xp = xl + rl + cruz.radio + 1.0
+    yp = PISO[3] + aparta
+    juntas = []
+    for k, s in enumerate((-1, 1)):
+        for j, t in enumerate((-1, 1)):
+            objetos.append(palo(f"baranda-{k + 1}-{j + 1}", (s * xp, t * yp, 0.0), (s * xp, t * yp, alto + sube), cruz.radio))
+            juntas.append(U.matriz_junta((s * xp, t * yp), alto, -s * math.pi / 2, cruz.zb))
+        xr = s * (xp - junto)
+        objetos.append(palo(f"pasamanos-{k + 1}", (xr, -yp - sale, alto), (xr, yp + sale, alto), cruz.radio))
+    return objetos, juntas, piso
+
+
+def _fuera_de_palos(P, palos: list, r: float, vueltas: int = 300, tira: float = 0.5, holgura: float = 0.03,
+                    margen: float = 2.0) -> np.ndarray:
+    """La cuerda P (de radio r) tirante entre sus dos puntas y afuera de los palos [(a, b, radio)]: en cada vuelta se
+    estira un poco hacia la recta de sus vecinos y después sale de cada palo donde entra. Cada palo mira solo los puntos
+    que estaban a menos de `margen` de tocarlo, y la lista se rehace cuando algún punto se movió más que eso."""
+    P = np.asarray(P, float).copy()
+    palos = [(np.asarray(a, float), np.asarray(b, float) - np.asarray(a, float), rad + r + holgura) for a, b, rad in palos]
+
+    def pie(Q, a, e):
+        C = a + np.clip((Q - a) @ e / (e @ e), 0.0, 1.0)[:, None] * e
+        return C, Q - C
+
+    cerca, P0 = None, None
+    for _ in range(vueltas):
+        P[1:-1] += tira * (0.5 * (P[:-2] + P[2:]) - P[1:-1])
+        if cerca is None or np.einsum("ij,ij->i", P - P0, P - P0).max() > margen ** 2:
+            P0 = P.copy()
+            cerca = [np.flatnonzero(np.linalg.norm(pie(P, a, e)[1], axis=1) < rr + margen) for a, e, rr in palos]
+        for (a, e, rr), i in zip(palos, cerca):
+            if not len(i):
+                continue
+            C, d = pie(P[i], a, e)
+            n = np.linalg.norm(d, axis=1)
+            m = (n < rr) & (n > 1e-9)
+            P[i[m]] = C[m] + d[m] * (rr / n[m])[:, None]
+    return P
+
+
+def amarre_de_piso(s: int, piso: list[dict]) -> np.ndarray:
+    """El cordel que ata el piso al larguero del lado s (−1 o 1), por fuera: da dos vueltas al larguero antes del primer
+    palito; pasa por encima de cada palito, del lado de afuera del larguero; entre uno y el siguiente baja por fuera,
+    rodea el larguero por debajo, sube por dentro y cruza por encima, por el hueco; y al final da otras dos vueltas. Donde
+    el larguero se apoya en un durmiente, no lo rodea: pasa de un palito al siguiente. Se tira y se saca de los palos
+    (`_fuera_de_palos`)."""
+    rd, _, yd = DURMIENTE
+    rl, _, xl = LARGUERO
+    rc = PISO_CORDEL[0] / 2
+    xb, zb = s * xl, 2 * rd + rl
+    Rb = rl + rc + 0.05
+    # Sube a cada palito cerca de lo alto del larguero y baja de él más afuera: así lo que baja y lo que sube no se
+    # juntan en el hueco.
+    sube, baja = (math.asin(f * rl / Rb) for f in PISO_CORDEL[1])
+
+    def vueltas(y0, y1, a0, a1):
+        al = np.linspace(a0, a1, int(36 * (a1 - a0) / (2 * math.pi)) + 2)
+        yy = np.linspace(y0, y1, len(al))
+        return np.column_stack([xb + s * Rb * np.sin(al), yy, zb + Rb * np.cos(al)])
+
+    def encima(p):
+        f = np.radians(np.linspace(-60.0, 60.0, 9))
+        R = p["r"] + rc + 0.05
+        x = xb + s * Rb * np.linspace(math.sin(sube), math.sin(baja), len(f))
+        return np.column_stack([x, p["y"] + R * np.sin(f), p["z"] + R * np.cos(f)])
+
+    y0, y1 = piso[0]["y"], piso[-1]["y"]
+    tramos = [np.array([[xb + s * (Rb + 2.0), y0 - 14.0, zb + 4.0]]), vueltas(y0 - 11.0, y0 - 3.0, sube - 4 * math.pi, sube)]
+    for k, p in enumerate(piso):
+        tramos.append(encima(p))
+        if k + 1 == len(piso):
+            break
+        q = piso[k + 1]
+        hueco = (p["y"] + p["r"] + q["y"] - q["r"]) / 2
+        if min(abs(hueco - yd), abs(hueco + yd)) > PISO_CORDEL[2]:
+            tramos.append(vueltas(p["y"] + 2.2, q["y"] - 2.2, baja, sube + 2 * math.pi))
+    tramos.append(vueltas(y1 + 3.0, y1 + 11.0, baja, baja + 4 * math.pi))
+    tramos.append(np.array([[xb + s * (Rb + 2.0), y1 + 14.0, zb - 4.0]]))
+    P = U.remuestrear(np.vstack(tramos), 0.25)
+    palos = [((xb, -LARGUERO[1] / 2, zb), (xb, LARGUERO[1] / 2, zb), rl)]
+    palos += [((p["x"][0], p["y"], p["z"]), (p["x"][1], p["y"], p["z"]), p["r"]) for p in piso]
+    palos += [((-DURMIENTE[1] / 2, t * yd, rd), (DURMIENTE[1] / 2, t * yd, rd), rd) for t in (-1, 1)]
+    return _fuera_de_palos(P, palos, rc)
+
+
+def _cordel(nombre: str, P, carpeta: Path, grosor: float, estilo: str, h: float = 0.25) -> dict:
+    """Como `utileria.malla_cuerda`, con los cabos de las cuerdas torcidas (la cabuya) y menos lados: para un cordel
+    largo y delgado, que se ve de lejos."""
+    from .blender import guardar_trenza, malla_trenza
+    from .prueba_atar import _tramos
+    from .trenza import ESTILOS
+    e = ESTILOS[estilo]
+    X = U.remuestrear(P, h)
+    m = malla_trenza(X, radio=grosor / 2, grosor=grosor, tramos=_tramos(len(X), h, None, True), sub=2, lados=20,
+                     mosaico=e.mosaico, cabos=e.cabos, surco=e.surco)
+    ruta = carpeta / f"{nombre}.npz"
+    guardar_trenza(m, ruta)
+    return {"nombre": nombre, "malla": str(ruta), "estilo": estilo}
+
+
+def _poner_piso(nombre: str, datos: dict, carpeta: Path) -> None:
+    """Los dos cordeles del piso del puente (`amarre_de_piso`), de cabuya. No son un nudo de las fichas: van con el
+    lugar, como las cuerdas de utilería."""
+    piso = palitos_del_piso()
+    for k, s in enumerate((-1, 1)):
+        datos["cuerdas"].append(_cordel(f"{nombre}-{k + 1}", amarre_de_piso(s, piso), carpeta, PISO_CORDEL[0],
+                                        PISO_ESTILO))
+
+
+# --- La eslinga de barril en el balde
+ESLINGA_ALTO = (6.0, 18.85)   # d: en la ficha, la altura sobre la mesa desde la que la eslinga va a su medida en el
+                              # balde, y lo que sube ahí: el anillo queda cerca de la boca, debajo de las orejas del asa;
+                              # lo de más abajo se estira hasta el fondo del balde
+NUDO_GUIA = (28.0, 7.5)       # d: del medio de la boca del balde al centro del as de guía, hacia el pasamanos; y la
+                              # esfera del as de guía: lo de afuera de ella es su gaza, las dos piernas de la eslinga
+ARROYO_ESTILO = "real"        # la cuerda de la eslinga
+ARROYO_COMBA = 4.0            # d: lo que cuelga la cuerda floja, del as de guía al pasamanos
+ARROYO_PISO = (70.0, 6.0)     # d: lo que queda de la cuerda en el piso del puente, y lo que serpentea ahí
+ESLINGA_PIERNAS = (104.0, 284.0)  # grados, en el barril de la ficha (0 hacia quien ata, 90 a la derecha): por dónde
+                                  # suben las dos puntas de la eslinga, desde el anillo
+
+
+@functools.lru_cache(maxsize=None)
+def _meridianos() -> tuple:
+    """El meridiano del eje de una cuerda que toca por fuera el barril de la ficha de la eslinga de barril y el del
+    balde, del centro de la base hacia arriba: el largo acumulado, la distancia al eje y la altura sobre la tierra (los
+    dos se apoyan sobre la cuerda que les pasa por debajo). Del barril, también dónde se acaba lo de abajo de la base,
+    dónde empieza el costado y dónde se acaba. `Barril._contorno` sirve para los dos: solo usa el perfil."""
+    from types import SimpleNamespace
+    from .anfitrion import COSTADO, MESA, Barril
+    from .spec import cargar
+    b = Barril(cargar("eslinga-de-barril").anfitrion)
+    lado = b.m[b.mzona == COSTADO]
+    m, r, z, _ = Barril._contorno(SimpleNamespace(_perfil=np.array([(0.0, 0.0), *BALDE[1:6]])), 0.5)
+    return ((b.m, b.mr, b.mz), (float(b.m[b.mzona == MESA].max()), float(lado.min()), float(lado.max())),
+            (m, r, z + BALDE_SOBRE))
+
+
+def _en_el_meridiano(m, M) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Los puntos (distancia al eje, altura) del meridiano M en m, su tangente (hacia arriba) y su normal (hacia
+    afuera)."""
+    mm, r, z = M
+    P = np.column_stack([np.interp(m, mm, r), np.interp(m, mm, z)])
+    t = np.column_stack([np.interp(m, mm, np.gradient(r, mm)), np.interp(m, mm, np.gradient(z, mm))])
+    t /= np.linalg.norm(t, axis=1)[:, None]
+    return P, t, np.column_stack([t[:, 1], -t[:, 0]])
+
+
+def alto_en_el_balde(z) -> np.ndarray:
+    """La altura en el costado del balde de lo que en el barril de la ficha está a la altura z (las dos sobre la tierra):
+    lo de arriba de ESLINGA_ALTO[0] sube ESLINGA_ALTO[1], a su medida, y lo de abajo se estira hasta el pie del costado."""
+    (bm, _, bz), (_, l0, _), _ = _meridianos()
+    z0 = float(np.interp(l0, bm, bz))
+    z1, sube = ESLINGA_ALTO
+    z = np.asarray(z, float)
+    return np.where(z >= z1, z + sube, z0 + (z - z0) * (z1 + sube - z0) / (z1 - z0))
+
+
+def eslinga_en_el_balde(X, centro, giro: float) -> np.ndarray:
+    """La copia de la eslinga de barril (X, en el barril de la ficha) en el balde parado en `centro` (en planta), girada
+    `giro` grados alrededor de su eje: lo de debajo de la base, debajo del fondo del balde; el costado, a la altura que
+    da `alto_en_el_balde`; cada punto, a lo que estaba de la cubeta y en su mismo ángulo. Lo de la tapa se quita: desde
+    ahí las dos puntas suben (`pierna`). Da la cuerda que queda, que empieza y termina en el costado."""
+    from scipy.spatial import cKDTree
+    B, (m_mesa, l0, l1), K = _meridianos()
+    X = np.asarray(X, float)
+    rho = np.hypot(X[:, 0], X[:, 1])
+    _, i = cKDTree(np.column_stack(B[1:])).query(np.column_stack([rho, X[:, 2]]))
+    C, T, N = _en_el_meridiano(B[0][i], B)
+    d = np.column_stack([rho, X[:, 2]]) - C
+    m = B[0][i] + (d * T).sum(1)
+    sobre = (d * N).sum(1)
+    adentro = np.flatnonzero(m <= l1 + 0.05)
+    i0 = adentro[0]
+    i1 = adentro[-1]
+    m, sobre = m[i0:i1 + 1], sobre[i0:i1 + 1]
+    # El meridiano del balde: lo de abajo, a lo largo; el borde, a lo largo; el costado, por la altura.
+    km, kr, kz = K
+    k_mesa = float(BALDE[1][0])
+    z_l0 = float(np.interp(l0, B[0], B[2]))
+    lado = kz >= z_l0
+    k_l0 = float(km[lado][0])
+    zk = alto_en_el_balde(np.interp(np.clip(m, l0, None), B[0], B[2]))
+    mk = np.where(m <= m_mesa, m * k_mesa / m_mesa,
+                  np.where(m < l0, k_mesa + (m - m_mesa) / (l0 - m_mesa) * (k_l0 - k_mesa),
+                           np.interp(zk, kz[lado], km[lado])))
+    P, _, Nk = _en_el_meridiano(mk, K)
+    P = P + sobre[:, None] * Nk
+    u = X[i0:i1 + 1, :2] / np.maximum(rho[i0:i1 + 1], 1e-9)[:, None]
+    g = math.radians(giro)
+    u = u @ np.array([[math.cos(g), math.sin(g)], [-math.sin(g), math.cos(g)]])
+    Y = np.column_stack([centro[0] + P[:, 0] * u[:, 0], centro[1] + P[:, 0] * u[:, 1], P[:, 1]])
+    # El balde no tiene el escalón de la banda del barril: donde una vuelta pasa por encima de otra junto a él, se
+    # juntan un poco. Se apartan.
+    return despegar(Y, centro)
+
+
+def despegar(P, centro, minimo: float = 0.97, salto: int = 30, vueltas: int = 60) -> np.ndarray:
+    """La cuerda P con los tramos que no son vecinos (a más de `salto` puntos) apartados hasta `minimo`: cada uno la
+    mitad de lo que falta, por la recta que los une, con lo de alrededor, y sin entrar en el balde parado en `centro`.
+    Donde una pasa por encima de otra, sigue por encima."""
+    from scipy.ndimage import gaussian_filter1d
+    from scipy.spatial import cKDTree
+    P = np.asarray(P, float).copy()
+    for _ in range(vueltas):
+        pares = cKDTree(P).query_pairs(minimo, output_type="ndarray")
+        pares = pares[np.abs(pares[:, 0] - pares[:, 1]) > salto] if len(pares) else pares
+        if not len(pares):
+            break
+        d = P[pares[:, 1]] - P[pares[:, 0]]
+        n = np.linalg.norm(d, axis=1)
+        mueve = d / np.maximum(n, 1e-9)[:, None] * ((minimo - n) / 2 + 0.01)[:, None]
+        D, cuantos = np.zeros_like(P), np.zeros(len(P))
+        np.add.at(D, pares[:, 0], -mueve)
+        np.add.at(D, pares[:, 1], mueve)
+        np.add.at(cuantos, pares.ravel(), 1.0)
+        D /= np.maximum(cuantos, 1.0)[:, None]
+        S = gaussian_filter1d(D, 2.0, axis=0, mode="nearest")
+        P += S * (np.linalg.norm(D, axis=1).max() / max(np.linalg.norm(S, axis=1).max(), 1e-9))
+        P = fuera_del_balde(P, centro, 0.5)
+    return P
+
+
+def _dentro(q, poli) -> np.ndarray:
+    """Si cada punto q (n, 2) cae dentro del polígono cerrado `poli`."""
+    x, y = q[:, 0], q[:, 1]
+    adentro = np.zeros(len(q), bool)
+    for (ax, ay), (bx, by) in zip(poli, np.roll(poli, -1, axis=0)):
+        cruza = (ay > y) != (by > y)
+        xc = ax + (y - ay) * (bx - ax) / np.where(by != ay, by - ay, 1e-12)
+        adentro ^= cruza & (x < xc)
+    return adentro
+
+
+def fuera_del_balde(P, centro, r: float = 0.55) -> np.ndarray:
+    """Los puntos P sacados de la pared del balde (su perfil, BALDE, girado alrededor del eje en `centro`) hasta quedar
+    a r de ella: así una cuerda que pasa por la boca no la atraviesa."""
+    P = np.asarray(P, float).copy()
+    poli = np.array(BALDE, float) + [0.0, BALDE_SOBRE]
+    v = P[:, :2] - np.asarray(centro, float)[:2]
+    rho = np.linalg.norm(v, axis=1)
+    u = v / np.maximum(rho, 1e-9)[:, None]
+    q = np.column_stack([rho, P[:, 2]])
+    mejor, cerca = np.full(len(q), np.inf), np.zeros_like(q)
+    for a, b in zip(poli, np.roll(poli, -1, axis=0)):
+        e = b - a
+        t = np.clip((q - a) @ e / (e @ e), 0.0, 1.0)
+        c = a + t[:, None] * e
+        dd = np.linalg.norm(q - c, axis=1)
+        k = dd < mejor
+        mejor[k], cerca[k] = dd[k], c[k]
+    dentro = _dentro(q, poli)
+    k = dentro | (mejor < r)
+    hacia = q - cerca
+    hacia[dentro] *= -1
+    hacia /= np.maximum(np.linalg.norm(hacia, axis=1), 1e-9)[:, None]
+    q[k] = cerca[k] + r * hacia[k]
+    P[k, :2] = np.asarray(centro, float)[:2] + q[k, :1] * u[k]
+    P[k, 2] = q[k, 1]
+    return P
+
+
+def pierna(E, tE, Q, tQ, centro, vueltas: int = 200) -> np.ndarray:
+    """Una pierna de la eslinga: de E, donde sale del costado del balde hacia arriba (tE), por encima del labio de la
+    boca, a Q, donde entra en la esfera del as de guía (tQ: hacia adentro). Tirante y afuera de la pared del balde."""
+    E, Q = np.asarray(E, float), np.asarray(Q, float)
+    e = U._unitario(E[:2] - np.asarray(centro, float)[:2])
+    c = np.array([centro[0], centro[1], 0.0])
+    labio = BALDE[5]                                   # lo de más afuera de la boca
+    W = [E, E + 2.0 * np.asarray(tE, float),
+         c + [*(e * (labio[0] + 0.8)), BALDE_SOBRE + labio[1]],
+         c + [*(e * (labio[0] - 0.6)), BALDE_SOBRE + labio[1] + 1.4],
+         Q - 3.0 * np.asarray(tQ, float), Q]
+    P = U.remuestrear(np.vstack([_linea(a, b, 20)[:-1] for a, b in zip(W, W[1:])] + [W[-1:]]), 0.2)
+    fijos = 6
+    for _ in range(vueltas):
+        P[fijos:-fijos] += 0.5 * (0.5 * (P[fijos - 1:-fijos - 1] + P[fijos + 1:-fijos + 1]) - P[fijos:-fijos])
+        P[fijos:-fijos] = fuera_del_balde(P[fijos:-fijos], centro)
+    return P
+
+
+def sobre_el_piso(x, y, piso: list[dict], r: float = 0.5) -> np.ndarray:
+    """La altura del eje de una cuerda de radio r acostada sobre el piso del puente a lo largo de los puntos (x, y), uno
+    detrás de otro: sobre los palitos que toca, y sobre el hueco entre dos, de uno al otro, apenas hundida."""
+    from scipy.ndimage import gaussian_filter1d
+    x, y = np.asarray(x, float), np.asarray(y, float)
+    z = np.full(len(x), -np.inf)
+    for p in piso:
+        dy = y - p["y"]
+        k = (np.abs(dy) < p["r"] + r) & (x > p["x"][0]) & (x < p["x"][1])
+        z[k] = np.maximum(z[k], p["z"] + np.sqrt((p["r"] + r) ** 2 - dy[k] ** 2))
+    apoya = np.isfinite(z)
+    if not apoya.any():
+        return np.full(len(x), 2 * DURMIENTE[0] + 2 * LARGUERO[0] + 2 * PISO[0][1] + r)
+    i = np.arange(len(x))
+    z[~apoya] = np.interp(i[~apoya], i[apoya], z[apoya])
+    toca = z.copy()
+    for _ in range(12):                                # una cuerda no se dobla en una esquina: se apoya en lo alto
+        z = np.maximum(gaussian_filter1d(z, 2.0, mode="nearest"), toca)
+    return z
+
+
+def a_la_baranda(p0, t0, eje, rc: float, piso: list[dict], hacia_y: float) -> np.ndarray:
+    """La cuerda floja que sale del as de guía en p0 (t0: hacia afuera) y sube al pasamanos (`eje`: un punto de su eje
+    y su radio en `rc`), pasa por encima, baja por dentro al piso del puente y queda acostada en él, serpenteando hacia
+    `hacia_y` (+1 o −1)."""
+    p0, t0 = np.asarray(p0, float), U._unitario(t0)
+    c = np.array([eje[0], p0[1], eje[1]])
+    rho = rc + 0.55
+    Y_ = np.array([0.0, 1.0, 0.0])
+    A = max((tangente_al_circulo(p0, c, rho, Y_, s) for s in (-1, 1)), key=lambda q: q[2])
+    afuera = 1.0 if p0[0] > c[0] else -1.0
+    D = c + [-afuera * rho, 0.0, 0.0]                  # baja por dentro, derecho
+    arco = max((_arco_en(c, rho, Y_, A, D, 40, s) for s in (-1, 1)), key=lambda a: a[:, 2].max())
+    L = float(np.linalg.norm(A - p0))
+    u = U._unitario(A - p0)
+    t = np.linspace(0.0, 1.0, 60)[:, None]
+    B = [p0, p0 + 0.35 * L * t0 - [0.0, 0.0, ARROYO_COMBA], A - 0.35 * L * u - [0.0, 0.0, ARROYO_COMBA], A]
+    sube = ((1 - t) ** 3 * B[0] + 3 * (1 - t) ** 2 * t * B[1] + 3 * (1 - t) * t ** 2 * B[2] + t ** 3 * B[3])
+    R = 4.0
+    largo, serpentea = ARROYO_PISO
+    s = np.linspace(0.0, largo, int(largo / 0.25))
+    xs = D[0] - serpentea * np.sin(math.pi * s / largo) ** 2 * np.sin(2 * math.pi * s / largo + 0.4)
+    ys = D[1] + hacia_y * (R + s)
+    acostada = np.column_stack([xs, ys, sobre_el_piso(xs, ys, piso)])
+    piso_z = float(acostada[0, 2])
+    baja = _linea(D, D + [0.0, 0.0, piso_z + R - D[2]], 40)
+    q = np.linspace(0.0, math.pi / 2, 20)
+    codo = np.column_stack([np.full(len(q), D[0]), D[1] + hacia_y * R * (1 - np.cos(q)), piso_z + R * (1 - np.sin(q))])
+    # El codo no entra en los palitos que tiene debajo.
+    abajo = _unir(codo, acostada)
+    abajo[:, 2] = np.maximum(abajo[:, 2], sobre_el_piso(abajo[:, 0], abajo[:, 1], piso))
+    return _unir(sube, arco, baja, abajo)
+
+
+def _poner_eslinga(nombre: str, slug: str, p: dict, l: Lugar, datos: dict, carpeta: Path, aviso) -> None:
+    """La eslinga de barril en el balde lleno de la orilla (`eslinga_en_el_balde`), con sus dos puntas unidas encima con
+    un as de guía, como dice el paso 4 de su ficha: la gaza del as de guía son las dos piernas que suben del balde
+    (`pierna`). Del as de guía sale la cuerda floja al pasamanos del puente de su lado; pasa por encima y queda
+    acostada en el piso (`a_la_baranda`). Una sola cuerda: el firme, el as de guía, una pierna, la eslinga, la otra
+    pierna y el chicote."""
+    X, h = U.apretado(slug, aviso=aviso)
+    G, hg = U.apretado("as-de-guia", aviso=aviso)
+    G = _firme_primero(G)
+    centro = np.asarray(p["balde"], float)
+    boca = np.array([*centro, BALDE_SOBRE + BALDE[5][1]])
+    x_p, z_p, r_p = p["pasamanos"]
+    arriba = np.array([x_p, centro[1], z_p + r_p + 0.5])
+    dF = U._unitario(arriba - boca)
+    eL = U._unitario(np.cross(Z, dF))
+    K = boca + NUDO_GUIA[0] * dF
+    # El as de guía: su firme hacia el pasamanos, su gaza hacia el balde y lo ancho de la gaza a lo largo de eL.
+    cg = nucleo(G)
+    partes = partes_de(G, cg, NUDO_GUIA[1])
+    g0, g1 = next((a, b) for a, b, t in partes if t == "gaza")
+    uf = U._unitario(G[0] - cg)
+    w = G[g0] - G[g1]
+    w = U._unitario(w - (w @ uf) * uf)
+    R = giro_que_lleva(np.array([uf, w, np.cross(uf, w)]), np.array([dF, eL, np.cross(dF, eL)]))
+    Yg = G @ R.T + (K - R @ cg)
+    # La eslinga: sus piernas salen del costado a los dos lados de eL.
+    giro = math.degrees(math.atan2(eL[1], eL[0])) - (ESLINGA_PIERNAS[0] - 90.0)
+    E = eslinga_en_el_balde(X, centro, giro)
+    if np.linalg.norm(E[0] - Yg[g0]) > np.linalg.norm(E[-1] - Yg[g0]):
+        E = E[::-1]
+    p1 = pierna(E[0], _hacia(E, 3, 0), Yg[g0], _hacia(Yg, g0, g0 - 3), centro)[::-1]
+    p2 = pierna(E[-1], _hacia(E, -4, -1), Yg[g1], _hacia(Yg, g1, g1 + 3), centro)
+    tramos = []
+    for i0, i1, tipo in partes:
+        if tipo == "nudo":
+            tramos.append(Yg[i0:i1 + 1])
+        elif tipo == "gaza":
+            tramos.append(_unir(p1, E, p2))
+        elif i0 == 0:
+            tramos.append(a_la_baranda(Yg[i1 + 1], _hacia(Yg, i1 + 3, i1 + 1), (x_p, z_p), r_p, p["piso"],
+                                       1.0)[::-1][:-1])
+        else:
+            tramos.append(_corta(Yg[i0 - 1], _hacia(Yg, i0 - 3, i0 - 1))[1:])
+    P = _unir(*tramos)
+    datos["cuerdas"].append(_malla(nombre, P, carpeta, 1.0, ARROYO_ESTILO, min(h, hg)))
+    l.focos[slug] = K.tolist()
+
+
+
+def arroyo() -> Lugar:
+    """El arroyo: el cauce de 1,5 m de ancho y 40 cm de hondo, que serpentea por el lugar, con su lecho de piedritas,
+    piedras sueltas y el agua que corre; sobre él, el puente de dos palos de 10 cm, apoyados en un durmiente en cada
+    orilla, con el piso de palitos atado con cabuya y una baranda a cada lado, con el pasamanos atado con un amarre
+    cuadrado a cada palo. En la orilla de adelante, a la izquierda del puente, el balde lleno con la eslinga de barril,
+    unida arriba con un as de guía, y la cuerda floja que sube al pasamanos y queda en el piso del puente."""
+    l = Lugar("arroyo", "El arroyo", [], [], focos={}, hierba=[], referencia={}, tomas=[])
+    # Desde adelante a la derecha, un poco alto: el arroyo, el puente y el balde.
+    l.referencia = {"pos": (330.0, -560.0, 200.0), "mira": (10.0, -20.0, 20.0)}
+    objetos, juntas, piso = puente()
+    objetos.append(Objeto("agua", "agua-arroyo", {"z": AGUA_Z, "corre": AGUA_CORRE}))
+    centro = np.array(BALDE_ARROYO, float)
+    balde_, asa_ = balde("balde", (*centro, BALDE_SOBRE), 180.0, caida=BALDE_ASA)
+    balde_.datos["agua"] = BALDE_LLENO
+    objetos += [balde_, asa_]
+    for k, (cual, x, v, escala, g) in enumerate(PIEDRAS_ARROYO):
+        y = float(medio_del_cauce(x)[0] + v * ancho_del_cauce(x))
+        objetos.append(Objeto(f"piedra-{k + 1}", "piedra", {"cual": cual, "escala": escala, "giro": g,
+                                                            "en": [x, y, float(hondo_del_cauce(x, y))]}))
+    l.objetos = objetos
+    l.copias = [("amarres", "amarre-cuadrado", "real", [M.tolist() for M in juntas])]
+    pas = l.objeto("pasamanos-1").datos
+    l.nudos = [("eslinga", "eslinga-de-barril", {"como": "balde-del-arroyo", "balde": centro.tolist(),
+                                                 "pasamanos": [pas["a"][0], pas["a"][2], pas["r"]], "piso": piso})]
+    l.hierba = [(-230.0, -150.0), (240.0, -120.0), (-200.0, 160.0), (260.0, 140.0), (-60.0, 240.0), (170.0, -250.0)]
+    junta = np.array([pas["a"][0] - 5.0, -PISO[3] - BARANDA[3], BARANDA[0]])
+    ring = np.array([*centro, BALDE_SOBRE + ESLINGA_ALTO[1] + 8.0])
+    gancho = ring + [0.0, -(_radio_balde(ESLINGA_ALTO[1] + 8.0) + 0.5), 0.0]   # el enganche de adelante
+    l.focos = {"eslinga-de-barril": ring.tolist()}
+    l.tomas = [
+        Toma("lugares-arroyo", "El arroyo, de lejos",
+             "El arroyo de 1,5 m de ancho, con el agua que corre entre las piedras, y el puente de dos palos con su "
+             "piso atado y su baranda; en la orilla, a la izquierda, el balde lleno con la cuerda que sube al puente.",
+             camara=dict(l.referencia), fov=42.0),
+        Toma("lugares-arroyo-balde", "El balde en la orilla",
+             "El balde lleno de agua, con la copia de la eslinga de barril de la ficha: la cuerda pasa por debajo del "
+             "centro del fondo y el anillo abraza el costado cerca de la boca. Las dos puntas suben y se unen arriba con "
+             "un as de guía, y de ahí la cuerda floja sube al puente.",
+             cerca={"mira": tuple(ring + [0.0, 0.0, 4.0]), "dist": 150.0, "elev": 12.0, "giro": 55.0}, fov=36.0),
+        Toma("lugares-arroyo-eslinga", "La eslinga, de cerca",
+             "El anillo de la eslinga en el costado del balde: a cada lado, el extremo que sube queda enganchado con "
+             "el anillo.",
+             cerca={"mira": tuple(gancho), "dist": 62.0, "elev": 8.0, "giro": 85.0}, fov=36.0),
+        Toma("lugares-arroyo-puente", "El piso del puente",
+             "Los palitos del piso, de través sobre los dos palos, atados a cada uno con un cordel de cabuya que pasa "
+             "por encima de cada palito y rodea el palo entre uno y otro; los palos se apoyan en un tronco en cada "
+             "orilla.",
+             camara={"pos": (-150.0, -280.0, 85.0), "mira": (-35.0, -95.0, 28.0)}, fov=34.0),
+        Toma("lugares-arroyo-baranda", "La baranda",
+             "El pasamanos de la baranda, atado al palo de la orilla con la copia del amarre cuadrado apretado de la "
+             "ficha.",
+             camara={"pos": tuple(junta + [-70.0, -55.0, 12.0]), "mira": tuple(junta)}, fov=32.0),
+        Toma("lugares-arroyo-agua", "El agua",
+             "El agua del arroyo, que corre sobre el lecho de piedritas y entre las piedras, con la orilla de tierra.",
+             camara={"pos": (-300.0, -150.0, 75.0), "mira": (-60.0, -5.0, -32.0)}, fov=40.0),
+    ]
+    return l
+
+
 def miran(l: Lugar) -> list:
     """Desde dónde miran las tomas de un lugar, como `escenas.MIRAN`: x, y, z, hacia dónde (grados) y la mitad del ancho
     (grados; la imagen es de 16:9)."""
@@ -4398,6 +5003,18 @@ def escenas_de(l: Lugar) -> dict:
         finos, tapado, palos = FINOS_ARBOLES, [], None
     elif l.clave == "almacen":
         finos, tapado, palos = FINOS_ALMACEN, [], None
+    elif l.clave == "arroyo":
+        # El cauce, en tramos; lo de debajo del puente, de un durmiente al otro; y el balde, que se apoya en la cuerda.
+        finos, tapado = FINOS_ARROYO, tapado_del_cauce()
+        x = LARGUERO[2] + LARGUERO[0] + 6.0
+        y = DURMIENTE[2]
+        tapado.append([[-x, -y], [x, -y], [x, y], [-x, y]])
+        b = l.objeto("balde").datos
+        q = np.linspace(0.0, 2 * math.pi, 12, endpoint=False)
+        r = max(p_[0] for p_ in BALDE) + 1.0
+        tapado.append([[b["en"][0] + r * math.cos(a), b["en"][1] + r * math.sin(a)] for a in q])
+        palos = [[o.datos["a"][:2], o.datos["b"][:2], float(np.max(o.datos["r"]))]
+                 for o in l.objetos if o.tipo == "tronco"]
     elif l.clave == "fogon":
         finos = FINOS_FOGON
         q = np.linspace(0.0, 2 * math.pi, 16, endpoint=False)
@@ -4419,7 +5036,7 @@ def escenas_de(l: Lugar) -> dict:
 
 
 LUGARES = {"comedor": comedor, "cocina": cocina, "tienda": tienda, "lena": lena, "asta": asta, "arboles": arboles,
-           "fogon": fogon, "almacen": almacen}
+           "fogon": fogon, "almacen": almacen, "arroyo": arroyo}
 
 PONER.update({"tensor-ajustable": _poner_vientos, "ballestrinque": _poner_perimetro,
               "presilla-de-alondra": _poner_presilla, "as-de-guia-espanol": _poner_espanol,
@@ -4427,7 +5044,7 @@ PONER.update({"tensor-ajustable": _poner_vientos, "ballestrinque": _poner_perime
               "arnes-de-hombre": _poner_arnes, "amarre-redondo": _poner_copia, "driza": _poner_driza,
               "vientos-del-asta": _poner_vientos_asta, "argollas": _poner_argollas,
               "tendedero-largo": _poner_largo, "puno": _poner_puno, "tripode": _poner_tripode,
-              "adujas": _poner_adujas})
+              "adujas": _poner_adujas, "balde-del-arroyo": _poner_eslinga})
 
 
 def lugar(clave: str) -> Lugar:
@@ -4453,6 +5070,11 @@ def preparar(l: Lugar, carpeta: Path, aviso=print) -> dict:
             _guardar_fuego(o, l, aviso)
         elif o["tipo"] == "toldo-quieto":
             _guardar_toldo(o, carpeta)
+        elif o["tipo"] == "agua-arroyo":
+            _guardar_arroyo(o, carpeta)
+            datos["cauce"] = True
+    if l.clave == "arroyo":
+        _poner_piso("piso", datos, carpeta)
     for nombre, slug, p in l.nudos:
         PONER[p.get("como", slug)](nombre, slug, p, l, datos, carpeta, aviso)
     if escenas_de(l):

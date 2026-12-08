@@ -3,7 +3,8 @@ el saco, los modelos que visten el lugar (el termo, el bidón, la tabla de picar
 las estacas y las anillas de los vientos, la leña (la rama, los troncos, el atado, la pila y su lona), el asta (el
 cáncamo, la roldana, la cornamusa, los destorcedores y la bandera), los árboles (los ganchos, la ropa, sus prensas y la
 copa), el fogón (la cadena, la olla colgada y su tapa, la leña quemada, el fuego con su luz, la piedra y el agua del
-balde) y el almacén (su toldo chico). El lugar lo arma render/blender/utileria.py, que
+balde), el almacén (su toldo chico) y el arroyo (el cauce cortado en la tierra, con su lecho, y el agua que corre). El
+lugar lo arma render/blender/utileria.py, que
 aquí se importa como módulo: se le agregan estos tipos a `CONSTRUYE` y se usa su `main`, que dibuja las tomas de la
 página de prueba (`python -m nudos prueba-lugares`):
 
@@ -32,6 +33,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import utileria as U  # noqa: E402  (render/blender/utileria.py: el lugar, los materiales y las mallas)
+from nudos import lugares as NL  # noqa: E402  (el cauce del arroyo)
 from nudos.utileria import _base, _tubo  # noqa: E402
 
 HESSIAN = "texturas/hessian_230/hessian_230_{}_2k.jpg"
@@ -1888,16 +1890,143 @@ def material_agua(nombre):
     return m
 
 
+# --- El arroyo
+LECHO = "texturas/river_small_rocks/river_small_rocks_{}_2k.jpg"
+LECHO_LADO = 125.0            # d: lo que mide un cuadro de la foto del lecho (1 m)
+LECHO_MOJADO = (8.0, 0.45, 0.5)   # d: hasta dónde sube lo mojado sobre el agua; y cuánto se oscurece y se alisa ahí
+LECHO_HONDO = ((0.42, 0.55, 0.46), 40.0)   # lo que el agua tiñe el lecho (verdoso y más oscuro) y a qué hondo del agua
+                                           # llega a tanto (d)
+AGUA_ARROYO = ((0.92, 0.96, 0.93), (0.20, 0.23, 0.16), 0.1)   # el agua del arroyo: lo que deja pasar, el color de lo
+                                                              # turbio y cuánto se ve
+AGUA_REFLEJO = (1.33, 0.03)   # el agua refleja como el agua (su índice) y casi como un espejo
+ONDAS = ((0.022, 0.6, 2.5), (0.09, 0.2, 1.4), (0.35, 0.05, 1.0))
+#   las ondas del agua, de la grande a la chica: su escala (por d), su alto (d) y cuánto se alargan a lo largo del cauce
+ONDAS_CAMBIAN = 0.25          # lo que cambian las ondas mientras avanzan, por segundo
+CAUCES = set()                # los lugares del lote que llevan el cauce del arroyo (`escenas_del_lote`)
+
+
+def con_cauce(base):
+    """`escenas.relieve` con el cauce del arroyo (nudos/lugares.py, `hondo_del_cauce`) en los lugares de CAUCES: así la
+    malla de la tierra, el césped y lo que se apoya siguen el cauce, sin tocar nudos/escenas.py."""
+    def relieve(clave, objetos, alto, x, y):
+        z = base(clave, objetos, alto, x, y)
+        return z + NL.hondo_del_cauce(x, y) if clave in CAUCES else z
+    return relieve
+
+
+def lecho(ob):
+    """El lecho y la barranca del arroyo, en el material de la tierra de `ob`: donde la malla baja con el cauce (su
+    atributo «cauce»), las piedritas de la foto de `river_small_rocks`, mojadas junto al agua y teñidas por ella según lo
+    hondo. La pared del tazón usa el mismo material, sin ese atributo: ahí no cambia."""
+    me = ob.data
+    V = np.empty(len(me.vertices) * 3, np.float32)
+    me.vertices.foreach_get("co", V)
+    V = V.reshape(-1, 3)
+    f = np.clip((-NL.hondo_del_cauce(V[:, 0], V[:, 1]) - 0.3) / 2.7, 0.0, 1.0)
+    U.escribir(me, {"cauce": f * f * (3 - 2 * f)}, ("cauce",))
+    m = me.materials[0]
+    nn = U.N(m.node_tree)
+    salida = U.salida_de(m)
+    antes = salida.inputs["Surface"].links[0].from_socket
+    bsdf = nn.nuevo("ShaderNodeBsdfPrincipled")
+    tc, sep = U.coords(nn, "Object")
+    x_, y_, z_ = sep.outputs["X"], sep.outputs["Y"], sep.outputs["Z"]
+    va = U.vector(nn, nn.math("DIVIDE", x_, LECHO_LADO), nn.math("DIVIDE", y_, LECHO_LADO), 0.0)
+    vb = U.vector(nn, nn.math("ADD", nn.math("DIVIDE", y_, LECHO_LADO), 0.37), nn.math("ADD", nn.math("DIVIDE", x_, -LECHO_LADO), 0.61), 0.0)
+    mez = U.suave(nn, U.ruido_n(nn, tc.outputs["Object"], 0.006, 2.0, 0.5), 0.42, 0.58)
+    imgs = {k: U.textura(LECHO.format(k), k != "diff") for k in ("diff", "nor_gl", "rough", "disp")}
+    dif, nor, rug, alt = (U.doble(nn, imgs[k], va, vb, mez) for k in ("diff", "nor_gl", "rough", "disp"))
+    sube, oscuro, liso = LECHO_MOJADO
+    mojado = U.suave(nn, nn.math("SUBTRACT", NL.AGUA_Z + sube, z_), 0.0, sube)
+    tinte, hondo = LECHO_HONDO
+    bajo = U.suave(nn, nn.math("SUBTRACT", NL.AGUA_Z, z_), 0.0, hondo)
+    col = U.brillo(nn, dif, nn.math("SUBTRACT", 1.0, nn.math("MULTIPLY", mojado, oscuro)))
+    col = U.mezclar(nn, bajo, col, U.multiplicar(nn, col, tinte))
+    nn.l.new(col, bsdf.inputs["Base Color"])
+    nn.l.new(nn.math("MULTIPLY", U.rojo(nn, rug), nn.math("SUBTRACT", 1.0, nn.math("MULTIPLY", mojado, liso))),
+             bsdf.inputs["Roughness"])
+    U.relieve(nn, bsdf, U.rojo(nn, alt), 0.6, 0.8, U.normales(nn, nor))
+    mz = nn.nuevo("ShaderNodeMixShader")
+    nn.l.new(U.atributo(nn, "cauce"), mz.inputs[0])
+    nn.l.new(antes, mz.inputs[1])
+    nn.l.new(bsdf.outputs["BSDF"], mz.inputs[2])
+    nn.l.new(mz.outputs[0], salida.inputs["Surface"])
+
+
+def material_agua_arroyo(nombre, corre):
+    """El agua del arroyo: deja ver el lecho desde arriba y refleja el cielo de lado (Fresnel), un poco turbia, con ondas
+    que avanzan a lo largo del cauce a `corre` d por segundo (la uv de la cinta va en d: a lo largo y a lo ancho) y
+    cambian mientras avanzan. Sin trazado de rayos también: es transparencia, no refracción."""
+    m, nn, bsdf = U.principled(nombre)
+    salida = U.salida_de(m)
+    m.node_tree.nodes.remove(bsdf)
+    reloj = nn.nuevo("ShaderNodeValue")
+    d = reloj.outputs[0].driver_add("default_value").driver
+    d.type = "SCRIPTED"
+    d.expression = f"frame / {float(U.asp.FPS)}"
+    t = reloj.outputs[0]
+    sep = nn.nuevo("ShaderNodeSeparateXYZ")
+    nn.l.new(nn.nuevo("ShaderNodeTexCoord").outputs["UV"], sep.inputs[0])
+    u = nn.math("SUBTRACT", sep.outputs["X"], nn.math("MULTIPLY", t, corre))
+    v = sep.outputs["Y"]
+    alto = None
+    for k, (escala, cuanto, alarga) in enumerate(ONDAS):
+        vec = U.vector(nn, nn.math("MULTIPLY", u, escala / alarga), nn.math("MULTIPLY", v, escala),
+                       nn.math("ADD", nn.math("MULTIPLY", t, ONDAS_CAMBIAN), 7.3 * k))
+        h = nn.math("MULTIPLY", nn.math("SUBTRACT", U.ruido_n(nn, vec, 1.0, 3.0, 0.5), 0.5), cuanto)
+        alto = h if alto is None else nn.math("ADD", alto, h)
+    bump = nn.nuevo("ShaderNodeBump")
+    bump.inputs["Distance"].default_value = 1.0
+    nn.l.new(alto, bump.inputs["Height"])
+    ior, rugos = AGUA_REFLEJO
+    fresnel = nn.nuevo("ShaderNodeFresnel")
+    fresnel.inputs["IOR"].default_value = ior
+    nn.l.new(bump.outputs["Normal"], fresnel.inputs["Normal"])
+    pasa = nn.nuevo("ShaderNodeBsdfTransparent")
+    deja, turbio, cuanto = AGUA_ARROYO
+    pasa.inputs["Color"].default_value = U.c4(deja)
+    brillo = nn.nuevo("ShaderNodeBsdfGlossy")
+    brillo.inputs["Roughness"].default_value = rugos
+    nn.l.new(bump.outputs["Normal"], brillo.inputs["Normal"])
+    lodo = nn.nuevo("ShaderNodeBsdfDiffuse")
+    lodo.inputs["Color"].default_value = U.c4(turbio)
+    nn.l.new(bump.outputs["Normal"], lodo.inputs["Normal"])
+    a = nn.nuevo("ShaderNodeMixShader")
+    a.inputs[0].default_value = cuanto
+    nn.l.new(pasa.outputs[0], a.inputs[1])
+    nn.l.new(lodo.outputs[0], a.inputs[2])
+    b = nn.nuevo("ShaderNodeMixShader")
+    nn.l.new(fresnel.outputs[0], b.inputs[0])
+    nn.l.new(a.outputs[0], b.inputs[1])
+    nn.l.new(brillo.outputs[0], b.inputs[2])
+    nn.l.new(b.outputs[0], salida.inputs["Surface"])
+    for prop, val in (("surface_render_method", "DITHERED"), ("use_transparent_shadow", True)):
+        if hasattr(m, prop):
+            setattr(m, prop, val)
+    return m
+
+
+def agua_arroyo(o, a):
+    """El agua del arroyo: la cinta de nudos/lugares.py (`malla_agua`), que no da sombra en el lecho."""
+    z = np.load(o["malla"])
+    ob = U.objeto(o["nombre"], U.malla(o["nombre"], z["vertices"], z["caras"], z["uv"]),
+                  [U.mat("agua-arroyo", lambda: material_agua_arroyo("agua-arroyo", float(o["corre"])))])
+    ob.visible_shadow = False
+    return ob
+
+
 def tierra(escena, a, lugar, carpeta):
     """La tierra de render/blender/utileria.py, con la pared del tazón toda foto. Esa pared usa el material de la tierra
     sin su atributo `lejos`, así que su pie, hasta 1,3 m de alto, salía como tierra iluminada con el detalle del pasto:
     se veía como una franja de matas cortada, donde se junta con la tierra (en el asta de lejos, el 6 dic). Va aquí y no
-    allá porque aquel archivo está en la huella de «En la práctica»."""
+    allá porque aquel archivo está en la huella de «En la práctica». En el arroyo, también el lecho (`lecho`)."""
     ob = _tierra(escena, a, lugar, carpeta)
     import bpy
     f = bpy.data.objects.get("fondo")
     if f is not None and "lejos" not in f.data.attributes:
         U.escribir(f.data, {"lejos": np.ones(len(f.data.vertices), np.float32)}, ("lejos",))
+    if lugar["clave"] in CAUCES:
+        lecho(ob)
     return ob
 
 
@@ -1910,7 +2039,7 @@ U.CONSTRUYE.update({"farol": farol, "modelo": modelo, "mosqueton": mosqueton, "a
                     "cornamusa": cornamusa, "destorcedor": destorcedor, "bandera": bandera, "gancho": gancho,
                     "bolsa": bolsa, "taza-colgada": taza_colgada, "ropa": ropa, "prensa": prensa, "copa": copa,
                     "cadena": cadena, "olla-colgada": olla_colgada, "tapa": tapa, "lena-fogon": lena_fogon,
-                    "fuego": fuego, "piedra": piedra_suelta, "toldo-quieto": toldo_quieto})
+                    "fuego": fuego, "piedra": piedra_suelta, "toldo-quieto": toldo_quieto, "agua-arroyo": agua_arroyo})
 
 
 def escenas_del_lote():
@@ -1925,6 +2054,10 @@ def escenas_del_lote():
         for modulo, tablas in (L.get("escenas") or {}).items():
             for tabla, valor in tablas.items():
                 getattr(modulos[modulo], tabla)[L["clave"]] = valor
+        if L.get("cauce"):
+            CAUCES.add(L["clave"])
+    if CAUCES:
+        U.formas.relieve = con_cauce(U.formas.relieve)
 
 
 if __name__ == "__main__":

@@ -1277,3 +1277,38 @@ Acostada en la mesa, la aduja tiene las dos pasadas a 6 d una de otra a lo largo
 - La cabuya muestra los tres cabos con el surco hondo y en sombra, y se ve mate. De lejos, en la toma del perchero, se leen los cabos. La pelusa aclara y ensucia el tono de cerca, pero no hay fibras que salgan de la cuerda: eso sería otra geometría.
 
 **Las pruebas con Blender** (en la misma ventana): pasan las 12 de `test_aspecto.py` y `test_blender.py` (41 s) y las 2 de `test_lugares.py` (8 min 34 s).
+
+### El arroyo, en código (8 dic)
+
+Gabriel aprobó el almacén (8 dic, «Sí, apruebo»). La gestora pidió seguir con el arroyo. La descarga de `river_small_rocks` se le pide a ella antes, y el código que no depende de esa descarga avanza mientras tanto. Todavía no se dibujó: faltan la descarga y la ventana de Blender.
+
+**Lo que hay** (`nudos/lugares.py`, `arroyo`):
+- **El cauce:** tiene 1,5 m de orilla a orilla en el puente y 40 cm de hondo (`CAUCE`). El lecho es plano hasta casi la mitad del ancho, y de ahí sube la barranca. Su medio serpentea con dos ondas (`CAUCE_VUELTAS`; de −600 a 600 d se aparta más de 60 d) y el ancho cambia a lo largo (`CAUCE_ANCHO`). El lecho y la orilla son un poco disparejos (`CAUCE_DISPAREJO`). Entre 650 y 850 d del centro se hace bajo y angosto, y se acaba (`CAUCE_FIN`).
+- **La tierra:** `nudos/escenas.py` y `nudos/pasto.py` no cambian. En el lote va qué lugar tiene cauce, y `render/blender/lugares.py` (`con_cauce`) le suma a la tierra lo hondo del cauce (`hondo_del_cauce`). Lo que tapa el cauce va en tramos de 20 d (`tapado_del_cauce`), porque `nudos/pasto.py` quiere polígonos convexos. Ahí no hay relieve del campamento, ni pasto, ni hojas, ni matas. Tampoco hay nada de eso bajo el puente ni alrededor del balde.
+- **El lecho** (`render/blender/lugares.py`, `lecho`): las fotos de `river_small_rocks` con su relieve, solo en el cauce. Es más oscuro y liso donde está mojado, y verdoso donde es hondo. Hay diez piedras de `rock_moss_set_01` (ya bajado, el de la leña): siete en el lecho y tres en las orillas.
+- **El agua** (`malla_agua`, `material_agua_arroyo`): una cinta a 20 cm del lecho, de unos 1,1 m de ancho, a lo largo del cauce. Su borde queda debajo de la barranca. Las ondas avanzan a 20 cm/s con el cuadro del video. Es transparente y un poco turbia, y el reflejo cambia según el ángulo (Fresnel de 1,33). No tiene refracción: el video no traza rayos, y así se ve igual en la página de prueba y en el video. No da sombra.
+- **El puente** (`puente`): un durmiente de 12 cm en cada orilla, en la tierra plana, y encima los dos palos de 10 cm y 3 m. El piso son 47 palitos de 3,5 a 4,6 cm, de través sobre los palos, con un hueco de 1 a 1,6 d entre uno y otro, hasta un poco más allá de cada durmiente. La baranda son cuatro palos clavados en las orillas, afuera del piso, con un pasamanos de cada lado a 1,08 m, atado a cada palo con la copia del amarre cuadrado.
+- **El cordel del piso** (`amarre_de_piso`): uno de cabuya de 6 mm en cada palo, por fuera. Da dos vueltas al palo antes del primer palito. Después pasa por encima de cada palito, y entre uno y el siguiente baja por fuera, rodea el palo por debajo, sube por dentro y cruza por encima, por el hueco. Donde el palo se apoya en un durmiente no lo puede rodear, y pasa de un palito al otro. Al final da otras dos vueltas. Sube a cada palito cerca de lo alto del palo y baja de él más afuera, para que lo que baja y lo que sube no se toquen en el hueco. Luego se estira y se saca de los palos (`_fuera_de_palos`). Cada cordel mide unos 20 m.
+- **El balde:** es el de la cocina, lleno, en la orilla de adelante, a la izquierda del puente. Está 1 d sobre la cuerda que le pasa por debajo, como el barril de la ficha. El asa cae solo 15°, casi parada, para que no se cruce con la eslinga (`balde`, `caida`).
+- **La eslinga** (`eslinga_en_el_balde`): la copia apretada de la ficha va del barril al balde punto por punto. Cada punto conserva su lugar a lo largo del contorno (desde el centro del fondo), su ángulo y lo que sale hacia afuera. Desde 6 d de alto en el barril sube 18,85 d sin estirarse, y así el anillo queda cerca de la boca, debajo de las orejas del asa. Lo de más abajo se estira hasta el fondo del balde. El balde no tiene el escalón del barril, y las vueltas quedaban a 0,875 d: `despegar` las aparta.
+- **Las piernas y el as de guía** (`pierna`, `_poner_eslinga`): las dos puntas suben desde el anillo, por donde suben en la ficha, hasta la copia apretada del as de guía, a 28 d del medio de la boca, hacia el pasamanos. Lo de afuera de su esfera (7,5 d) es su gaza, y esa gaza son las dos piernas. El firme sube flojo al pasamanos (`a_la_baranda`): cuelga 4 d, pasa por encima, baja por dentro y queda 70 d en el piso, sobre los palitos (`sobre_el_piso`). El chicote es corto.
+- **Las tomas:** el arroyo de lejos, el balde, la eslinga de cerca, el piso del puente, la baranda y el agua. El sol va atrás a la izquierda de la de lejos, y las de cerca miran desde el lado del sol, desde la orilla.
+
+**Lo que se comprobó** (con el último paso de cada ficha en vez de las copias apretadas, porque el motor no corrió):
+- La eslinga no se atraviesa (0,974 d entre una cuerda y otra) ni entra en el balde.
+- La cuerda que sube al puente queda a más de 0,45 d de todos los palos y los durmientes, y a 3,4 d del asa.
+- Los cordeles del piso quedan afuera de los palitos, los palos y los durmientes, y no se tocan a sí mismos.
+- El cauce baja solo donde lo tapa `tapado_del_cauce`, el agua queda dentro de sus orillas y el arroyo no cambia las tablas de `nudos/escenas.py` ni de `nudos/pasto.py`.
+- Son nueve pruebas nuevas en `tests/test_lugares.py`, y tardan 18 s. `_fuera_de_palos` ahora mira solo los puntos cerca de cada palo, con el mismo resultado: cada cordel pasó de unos 7 s a 1 s.
+
+**Lo que se probó:**
+- Con el cordel bajando y subiendo a la misma x, se tocaba en el hueco. Por eso sube cerca de lo alto y baja más afuera.
+- Antes de `despegar`, las vueltas de la eslinga en el balde quedaban a 0,875 d.
+- La cuerda sobre el piso se doblaba en cada hueco. Ahora se apoya en los palitos y pasa recta sobre los huecos. Quedan dos dobleces de unos 25°: en el borde de la boca y en el del fondo.
+- Con el balde a la derecha del puente, las tomas de cerca, del lado del sol, quedaban dentro del puente. Por eso pasó a la izquierda, a x = −100 d.
+- Ahí, donde la cuerda se acuesta entraba en un palito. Ahora se acuesta por encima de ellos.
+
+**Lo que falta:**
+- **La descarga de `river_small_rocks`:** cuatro mapas en 2K, 12,2 MB, CC0, de Poly Haven. Se le pidió a la gestora. Hasta que esté en `config/recursos.yaml`, falla la prueba del registro de lo que usa Blender, y el arroyo no se puede dibujar.
+- **Las copias apretadas** de la eslinga de barril y del as de guía, con el motor: se le pidió el procesador a la gestora. Con ellas hay que volver a medir la eslinga, el as de guía y la cuerda.
+- **El dibujo** y las pruebas con Blender, en la ventana de la gestora.
