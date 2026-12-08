@@ -1225,3 +1225,51 @@ Gabriel pidió, sobre el seno que abraza cada aduja, que se vean como en una ima
 **Lo que todavía se ve mal:**
 - **Las orejas.** Justo encima de las vueltas, el seno que abraza la aduja sale a cada lado unas dos cuerdas más allá del manojo, como una oreja abierta. En la imagen de Gabriel, ese seno se aprieta alrededor del manojo. En la ficha, acostada en la mesa, ese seno pasa por encima de todos los senos pegado a las vueltas (x = 1,6), y por debajo de los de cada lado del ojo 6 d más allá (x = 7,5). Las dos pasadas se unen por fuera de cada lado, y esa vuelta es la oreja. Para cerrarlo habría que llevar, en la copia, cada pasada de debajo justo detrás de la de encima, y apretar contra el manojo la vuelta de cada lado.
 - **La pelusa** de la cabuya casi no se ve de lejos.
+
+### Las orejas cerradas y la cabuya áspera (8 dic)
+
+Gabriel pidió cambios a las adujas y a la cabuya (docs/decisiones.md, 3c35eab, «Las adujas y la cabuya, a cambiar»). Primero, cerrar las orejas como se propuso: cada pasada de debajo va justo detrás de la de encima, y la vuelta queda apretada contra el manojo, solo en la copia del almacén, con los mismos cruces y sin choques. Segundo, que la cabuya se vea de fibra natural: áspera, con los cabos marcados, sin brillo y con más pelusa, también desde la toma del perchero. El mecate queda como estaba.
+
+**Cómo es ese seno en la plantilla** (`_lazo`, en `nudos/plantillas/adujado.py`):
+1. Desde el hueco del ojo, gira y pasa bajo los senos de un lado, en x = xd + GIRO.
+2. Rodea ese lado por fuera, a LAZO_CURVA del seno de afuera: esa es la oreja.
+3. Pasa por encima de todos los senos, junto a las vueltas.
+4. Rodea el otro lado por fuera y pasa bajo sus senos de vuelta al hueco.
+5. Gira hacia el chicote.
+
+Acostada en la mesa, la aduja tiene las dos pasadas a 6 d una de otra a lo largo, y cada vuelta del costado queda abierta. En la copia colgada, lo de debajo de la ficha queda hacia la cámara.
+
+**El seno cerrado** (`_seno_cerrado`, al final de `aduja_en_manojo`):
+- Los tramos salen de la ficha: dónde llega al hueco, las dos pasadas de debajo, la de encima y dónde sigue hacia el chicote.
+- La pasada de encima no cambia.
+- Desde las vueltas, la cuerda sube por el medio del hueco, sin acercarse a los senos de adentro a menos de 0,95 d (`ADUJA_LIBRE`). Donde el hueco ya es ancho, baja a una cuerda por debajo de los senos y gira (radio 0,9 d) hacia el borde (`ADUJA_CIERRA`).
+- Va por debajo de los senos de ese lado hasta el borde, una cuerda más allá de la pasada de encima. Ahí rodea el seno de afuera, pegada a él, hasta la pasada de encima.
+- Al otro lado, lo mismo al revés: rodea el seno de afuera, va por debajo hasta el medio y gira hacia el chicote. Su giro queda a una cuerda del primero.
+- Vista de frente, la pasada de debajo es una V: sube de cada borde al hueco, por donde pasa al otro lado. No puede ir más abajo, porque el hueco se abre recién ahí.
+- En la ficha, los senos subían una cuerda para pasar por encima de lo de debajo. Ahora bajan donde no se acercan a otra cuerda, y con lo que se aprieta la aduja a lo largo (`ADUJA_APRIETA`, ahora 0,6 en vez de 0,45) bajan todos.
+- `ADUJA_LAZO` ya no hace falta, y se quitó: las esquinas que acercaba son las orejas que ahora se cierran.
+
+**Lo que se comprobó:**
+- Los 93 cruces siguen, cada uno con lo mismo encima y debajo.
+- Ninguna cuerda queda a menos de 0,938 d de otra (antes, 0,907), ni acostada ni colgada.
+- El seno que abraza ya no sale de los senos junto a las vueltas: en la ficha salía 2,3 d.
+
+**Lo que se probó:**
+- Con la cuerda que baja más pegada a las vueltas, rozaba los senos de adentro, donde el hueco todavía es angosto (0,85 d). Por eso baja por el medio y espera a que el hueco se abra.
+- Con lo que se aprieta la aduja a lo largo en 0,45, los senos de adentro no podían bajar sin quedar a 0,89 d del de al lado. Con 0,6 bajan todos.
+- Los dos giros del medio a menos de una cuerda uno del otro chocaban (0,33 d).
+
+**La cabuya:**
+- **Los cabos, más marcados:** su surco entra 0,28 d (`Estilo.surco`; el mecate sigue con TORCIDA_RELIEVE, 0,16). Lo alto de cada cabo sale lo mismo en las dos (TORCIDA_CIMA), para que no crezca contra las vueltas de al lado.
+- **Las fibras, disparejas:** se tuercen con un ruido suave y unas se marcan más que otras. El surco oscuro es más ancho.
+- **La pelusa:** mechones largos y claros a lo largo de la cuerda (`PELUSA`, un ruido que empalma en el mosaico), motas claras y alguna oscura. También se nota en el relieve fino.
+- **Sin brillo:** rugosidad 0,97, nada de brillo a lo largo del hilo, reflejo 0,12 y sheen entero (la pelusa a contraluz). El relieve fino pesa 0,9. El estilo trae sus propios `filamentos` y `especular`, que usa `material_cuerda`.
+- **El mecate** no cambia: lo nuevo de las fibras va según la pelusa, y la suya es 0,05.
+- Todo con lo que ya había, sin descargas.
+
+**Las pruebas:**
+- La del manojo comprueba además que el seno que abraza no sale de los senos junto a las vueltas, cuando en la ficha sale más de dos cuerdas.
+- La de las torcidas comprueba que la cabuya es áspera y mate, y que su surco es más hondo que el del mecate, con lo alto de los cabos igual en las dos.
+- Pasan las 58 de `tests/test_lugares.py` y las 34 de `test_aspecto.py` y `test_blender.py`, todas sin Blender.
+
+**Falta:** dibujar las tomas en la ventana de la gestora, con las pruebas que usan Blender.

@@ -1924,6 +1924,14 @@ def test_la_aduja_del_almacen_en_manojo():
     assert X.shape == X0.shape and np.linalg.norm(np.diff(X, axis=0), axis=1).max() < 2 * h
     # Más angosta: los senos van juntos, cuerda contra cuerda, y no abiertos.
     assert np.ptp(X[:, 1]) < 0.8 * np.ptp(X0[:, 1]) and np.ptp(X[:, 0]) < 0.9 * np.ptp(X0[:, 0])
+    # El seno que abraza la aduja (lo último de la cuerda) no sale por los costados, junto a las vueltas: en la ficha
+    # sale más de dos cuerdas, como una oreja.
+    final = np.arange(len(X)) >= int(0.85 * len(X))
+
+    def sale(Y):
+        cerca = (Y[:, 0] > 1.0) & (Y[:, 0] < 5.0)
+        return np.abs(Y[cerca & final, 1]).max() - np.abs(Y[cerca & ~final, 1]).max()
+    assert sale(X0) > 2.0 and sale(X) < 0.2
     # Ninguna cuerda entra en otra.
     pares = cKDTree(X).query_pairs(0.9, output_type="ndarray")
     assert not len(pares[np.abs(pares[:, 0] - pares[:, 1]) > 30])

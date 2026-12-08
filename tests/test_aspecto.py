@@ -115,16 +115,23 @@ def test_las_cuerdas_torcidas_del_almacen():
         color, finos, hilos = trenza.texturas(trenza.ESTILOS[k], 128)
         assert color.shape == (128, 128, 3) and color.dtype == np.float32 and finos.shape == (128, 128)
         assert 0 <= color.min() and color.max() <= 1 and np.all(hilos == 1.0)
+    # La cabuya, de fibra natural: áspera y sin brillo, con mucha pelusa y el surco más hondo.
+    cab, mec = trenza.ESTILOS["cabuya"], trenza.ESTILOS["mecate"]
+    assert cab.rugosidad >= 0.9 and cab.anisotropia == 0.0 and cab.especular < 0.3 and cab.pelusa >= 0.8
+    assert cab.surco > blender.TORCIDA_RELIEVE and mec.surco is None
     # La cabuya, del color del henequén seco, menos viva que el mecate amarillo.
     (hc, sc, _), (hm, sm, _) = (colorsys.rgb_to_hsv(*trenza.texturas(trenza.ESTILOS[k], 128)[0].reshape(-1, 3).mean(0))
                                 for k in ("cabuya", "mecate"))
     assert 0.06 < hc < 0.17 and 0.06 < hm < 0.17 and sc < sm
-    # En la malla, el surco de la torcida es más hondo que el de la trenza.
+    # En la malla, el surco de la torcida es más hondo que el de la trenza, y el de la cabuya, más que el
+    # del mecate; lo alto de cada cabo sale lo mismo en las dos.
     X, sub, lados = _cuerda(), 5, 96
-    m = blender.malla_trenza(X, sub=sub, lados=lados, cabos=3, tapas=False)
     P = blender.curva_densa(X, sub)
-    rr = np.linalg.norm(m.vertices[:len(P) * lados].reshape(len(P), lados, 3) - P[:, None, :], axis=2)
-    assert rr.max() - rr.min() == pytest.approx(blender.TORCIDA_RELIEVE, abs=0.01)
+    for surco in (None, cab.surco):
+        m = blender.malla_trenza(X, sub=sub, lados=lados, cabos=3, tapas=False, surco=surco)
+        rr = np.linalg.norm(m.vertices[:len(P) * lados].reshape(len(P), lados, 3) - P[:, None, :], axis=2)
+        assert rr.max() - rr.min() == pytest.approx(surco or blender.TORCIDA_RELIEVE, abs=0.01)
+        assert rr.max() == pytest.approx(0.5 + blender.TORCIDA_CIMA, abs=0.005)
 
 
 def test_la_misma_cantidad_de_nodos_da_la_misma_malla_vertice_a_vertice():

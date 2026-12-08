@@ -382,7 +382,7 @@ def _copia(nombre: str, X, h: float, carpeta: Path, estilo: str, M, remates: boo
     X = np.asarray(X, float)
     tramos = _tramos(len(X), h, None, True) if remates else [[0, len(X) - 1, 0]]
     m = malla_trenza(X, tramos=tramos, sub=4, lados=72, mosaico=ESTILOS[estilo].mosaico,
-                     cabos=ESTILOS[estilo].cabos)
+                     cabos=ESTILOS[estilo].cabos, surco=ESTILOS[estilo].surco)
     ruta = carpeta / f"{nombre}.npz"
     guardar_trenza(m, ruta)
     return {"nombre": nombre, "tipo": "copias", "malla": str(ruta), "estilo": estilo,
@@ -3878,13 +3878,14 @@ def aduja_en_manojo(X, slug: str = "adujado", alto=ADUJA_ALTO, puntas: float = A
     moverse a lo largo de la aduja, y lo demás de la cuerda la sigue (`puntas`: hasta dónde llega la forma nueva entera
     desde cada punta). En la punta de abajo, donde los senos se cierran sobre el extremo, uno por encima y el siguiente
     por debajo, las puntas quedan juntas: el extremo va derecho a media altura, y las puntas de los senos que se cierran
-    por encima de él suben."""
+    por encima de él suben. Y el seno que abraza la aduja la rodea pegado a ella (`_seno_cerrado`)."""
     from scipy.spatial import cKDTree
 
     from .plantillas import adujado as A
     c = _forma_de_la_plantilla(slug)
     v, n = c.junta, c.junta.n
-    X = np.asarray(X, float).copy()
+    F = np.asarray(X, float)
+    X = F.copy()
 
     def medio(x, a):
         fuera = np.where(x < v.xb0, v.xb0 - x, np.where(x > v.xb1, x - v.xb1, 0.0))
@@ -3922,11 +3923,10 @@ def aduja_en_manojo(X, slug: str = "adujado", alto=ADUJA_ALTO, puntas: float = A
         return out
     tablas = {lado: (tabla(v.punto, lado), tabla(nuevo, lado)) for lado in (-1.0, 1.0)}
 
-    def costados(x, y, lazo=None):
+    def costados(x, y):
         """El y en el manojo de lo que estaba en (x, y): entre dos senos, en su lugar entre ellos; afuera del último,
         igual de afuera; adentro del primero, en el hueco del ojo, cerca de él, y el medio del hueco no se mueve (por
-        ahí pasan el seno que abraza la aduja y el chicote). Con `lazo` (por punto), lo que está afuera del último más
-        allá de ADUJA_LAZO[0] se acerca a ADUJA_LAZO[1] de lo que era."""
+        ahí pasan el seno que abraza la aduja y el chicote)."""
         s = np.where(y >= 0, 1.0, -1.0)
         r, out = np.abs(y), np.empty(len(y))
         for lado in (-1.0, 1.0):
@@ -3934,11 +3934,7 @@ def aduja_en_manojo(X, slug: str = "adujado", alto=ADUJA_ALTO, puntas: float = A
             yv = np.array([np.interp(x[m], *tablas[lado][0][k]) for k in range(n)])
             yn = np.array([np.interp(x[m], *tablas[lado][1][k]) for k in range(n)])
             ay = r[m]
-            e = ay - yv[-1]
-            if lazo is not None:
-                e0, g = ADUJA_LAZO
-                e = np.where(lazo[m] & (e > e0), e0 + (e - e0) * g, e)
-            res = yn[-1] + e
+            res = yn[-1] + ay - yv[-1]
             for k in range(n - 1, 0, -1):
                 f = (ay - yv[k - 1]) / (yv[k] - yv[k - 1])
                 res = np.where(ay <= yv[k], yn[k - 1] + f * (yn[k] - yn[k - 1]), res)
@@ -3953,8 +3949,7 @@ def aduja_en_manojo(X, slug: str = "adujado", alto=ADUJA_ALTO, puntas: float = A
     X[a:b, :2] = lam * lado + (1.0 - lam) * nuevo(t[a:b], o[a:b])
     otros = np.r_[0:a, b:len(X)]
     otros = otros[np.abs(X[otros, 0]) < v.largo - 1.0]
-    # El seno que abraza la aduja (no el chicote, que sale por xB), más cerca de lo que rodea.
-    X[otros, 1] = costados(X[otros, 0], X[otros, 1], (otros >= b) & (X[otros, 0] < c.xB - 1.5))
+    X[otros, 1] = costados(X[otros, 0], X[otros, 1])
     # La punta de abajo: el extremo, derecho a media altura; los senos que se cierran por encima de él (el primero, el
     # tercero…: o par), una cuerda más arriba en su punta.
     ze = 0.5 + 1.02 * A.HOLGURA
@@ -3964,15 +3959,16 @@ def aduja_en_manojo(X, slug: str = "adujado", alto=ADUJA_ALTO, puntas: float = A
     encima = (0.5 + 0.5 * np.cos(math.pi * o)) * A._suave(np.clip((n - 0.7 - o) / 0.3, 0.0, 1.0))
     w = (cerca * encima)[a:b]
     X[a:b, 2] += np.maximum(ze + 1.02 * A.HOLGURA - X[a:b, 2], 0.0) * w
-    # El seno que abraza la aduja, apretado contra las vueltas: lo que hay entre las vueltas y el hueco del ojo por
-    # donde pasa se acorta a lo largo de la aduja, y lo de más allá se corre sin cambiar.
+    # Lo que hay entre las vueltas y el hueco del ojo se acorta a lo largo de la aduja, y lo de más allá se corre sin
+    # cambiar. Después, el seno que abraza la aduja se cierra alrededor de ella (`_seno_cerrado`).
     X[:, 0] = _apretado_contra_las_vueltas(X[:, 0], v.xb1)
-    return X
+    return _seno_cerrado(X, F, c)
 
 
-ADUJA_LAZO = (1.6, 0.35)      # d y por uno: el seno que abraza la aduja, en sus esquinas: lo que pasa de 1,6 d del tramo
-                              # de afuera (a lo que va por los costados) se acerca a un tercio
-ADUJA_APRIETA = (0.5, 0.45, 5.6)   # dónde empieza, desde el fin de la banda; lo que queda (por uno); y su largo (d)
+ADUJA_APRIETA = (0.5, 0.6, 5.6)   # dónde empieza, desde el fin de la banda; lo que queda (por uno); y su largo (d)
+ADUJA_CIERRA = (0.6, 0.9)     # d: el seno que abraza la aduja, cerrado: cuánto más allá de donde se abre el hueco del ojo
+                              # pasa adelante, y el radio de su vuelta ahí
+ADUJA_LIBRE = 0.95            # d: lo que se aparta de los senos de adentro, al pasar por el hueco del ojo
 
 
 def _apretado_contra_las_vueltas(x, xb1: float, aprieta=ADUJA_APRIETA) -> np.ndarray:
@@ -3988,6 +3984,134 @@ def _apretado_contra_las_vueltas(x, xb1: float, aprieta=ADUJA_APRIETA) -> np.nda
     ys = xs[0] + np.concatenate([[0.0], cumulative_trapezoid(paso, xs)])
     x = np.asarray(x, float)
     return np.where(x < xs[0], x, np.where(x > xs[-1], x - (xs[-1] - ys[-1]), np.interp(x, xs, ys)))
+
+
+def _seno_cerrado(X, F, c, cierra=ADUJA_CIERRA, libre: float = ADUJA_LIBRE) -> np.ndarray:
+    """La aduja del manojo (X) con el seno que la abraza cerrado alrededor de ella, como queda al tirar del chicote. F es
+    la de la ficha, de donde salen los tramos de ese seno, y c, las cuerdas de su plantilla.
+
+    En la ficha, acostada, ese seno pasa por encima de todos los senos junto a las vueltas, y por debajo de los de cada
+    lado del ojo, más allá; por fuera de cada lado, una vuelta une las dos pasadas y queda abierta, como una oreja. Aquí,
+    lo que va por debajo pasa pegado a los senos (una cuerda más abajo que ellos) y la vuelta de cada lado rodea el seno
+    de afuera, del de abajo al de encima. Desde las vueltas, la cuerda sube por el medio del hueco, sin acercarse a los
+    senos de adentro a menos de `libre`; donde el hueco ya es ancho baja (cierra[0] más allá) y gira (radio cierra[1])
+    hacia el borde. Al otro lado, del borde vuelve al medio y gira hacia el chicote. Así va por los mismos cruces, cada
+    uno con su encima y su debajo. Los senos, que en la ficha subían para pasar por encima de lo de debajo, bajan donde
+    no se acercan a otra cuerda."""
+    from scipy.ndimage import gaussian_filter1d
+    from scipy.spatial import cKDTree
+
+    from .plantillas import adujado as A
+    X, F = np.asarray(X, float).copy(), np.asarray(F, float)
+    i = np.arange(len(F))
+    giro = A.GIRO
+    xb, x_arriba = c.xd + giro, c.xa + 2 * giro
+
+    def tramo(m):
+        k = np.flatnonzero(m)
+        return int(k[0]), int(k[-1])
+    # Los tramos del seno, en la ficha: donde llega al hueco (xd), por debajo de cada lado (en xb) y por encima (junto a
+    # las vueltas), y donde sigue hacia el chicote.
+    i_d = int(np.argmin(np.linalg.norm(F[:, :2] - [c.xd, 0.0], axis=1)))
+    u0, u1 = tramo((i > i_d) & (np.abs(F[:, 0] - xb) < 0.02) & (F[:, 1] < -0.5))
+    o0, o1 = tramo((i > u1) & (np.abs(F[:, 0] - x_arriba) < 0.02))
+    v0, v1 = tramo((i > o1) & (np.abs(F[:, 0] - xb) < 0.02) & (F[:, 1] > 0.5))
+    i_h = int(i[(i > v1) & (np.abs(F[:, 1]) < 0.02) & (F[:, 0] >= xb + giro - 0.01)][0])
+    paso = float(np.linalg.norm(F[1] - F[0]))
+    xo = X[o0, 0]
+    # Desde donde la cuerda, ya en el medio, pasó bajo lo de encima, hasta un poco después del giro hacia el chicote.
+    iA = i_d
+    while abs(F[iA - 1, 1]) < 0.05 and X[iA - 1, 0] > xo + 0.3:
+        iA -= 1
+    iG = i_h + int(round(0.6 / paso))
+    senos = np.zeros(len(X), bool)
+    senos[:iA - int(round(12.0 / paso))] = True
+    S = X[senos]
+
+    def borde(x, lado):
+        m = (np.abs(S[:, 0] - x) < 0.1) & (S[:, 1] * lado > 0)
+        return S[m, 1].min() if lado < 0 else S[m, 1].max()
+    # Los senos que pasaban por encima de lo de debajo bajan, cada cerro lo que puede sin acercarse a otra cuerda.
+    t = cKDTree(X[senos, :2])
+    js = sorted({int(i[senos][j]) for a, b in ((u0, u1), (v0, v1)) for k in range(a, b + 1)
+                 for j in t.query_ball_point(X[k, :2], 0.5)})
+    fijo, i_fijo = cKDTree(X[senos]), i[senos]
+    w = int(round(4.0 / paso))
+
+    def lo_mas_cerca(ven):
+        d, k = fijo.query(X[ven], k=40)
+        return float(np.where(np.abs(i_fijo[k] - ven[:, None]) > 30, d, np.inf).min())
+    for g in np.split(np.asarray(js), np.flatnonzero(np.diff(js) > 5) + 1):
+        ven = np.arange(g[len(g) // 2] - w, g[len(g) // 2] + w + 1)
+        z0, antes = X[ven, 2].copy(), min(libre, lo_mas_cerca(ven))
+        for k in np.linspace(0.0, 1.0, 21):
+            X[ven, 2] = 0.5 + (z0 - 0.5) * k
+            if lo_mas_cerca(ven) >= antes - 1e-9:
+                break
+    zf = 0.5 - A.G                                   # lo que va por debajo, una cuerda más abajo que los senos
+    x_fe = xo + A.G                                  # donde llega al borde, una cuerda más allá de lo de encima
+
+    def oreja(i_b, lado):
+        """La vuelta alrededor del seno de afuera de un lado, de lo de debajo en x_fe a lo de encima en X[i_b]."""
+        q = np.linspace(0.0, math.pi, 120)
+        f = A._suave(q / math.pi)
+        x = x_fe + (X[i_b, 0] - x_fe) * f
+        P = np.column_stack([x, [borde(v, lado) for v in x], np.full(len(q), 0.5)])
+        P += np.column_stack([np.zeros(len(q)), lado * A.G * np.sin(q), -A.G * np.cos(q)])
+        return P + (X[i_b] - P[-1]) * (q / math.pi)[:, None] ** 2
+
+    def tangente(C, r, P, s):
+        """El ángulo f del arco C + r (s sen f, s cos f) donde la recta desde P le es tangente."""
+        f = np.linspace(0.0, math.pi, 4000)
+        Q = np.column_stack([C[0] + s * r * np.sin(f), C[1] + s * r * np.cos(f)])
+        T = np.column_stack([np.cos(f), -np.sin(f)])
+        v = P[:2] - Q
+        cr = T[:, 0] * v[:, 1] - T[:, 1] * v[:, 0]
+        return float(f[np.flatnonzero(np.sign(cr) != np.sign(cr[1]))[0]])
+
+    def pareja(P, n, sigma=0.25):
+        """La polilínea P suavizada (sigma, en d) sin mover sus puntas, en n puntos parejos."""
+        s = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))])
+        q = np.append(np.arange(0.0, s[-1], 0.02), s[-1])
+        D = np.column_stack([np.interp(q, s, P[:, k]) for k in range(3)])
+        D += (gaussian_filter1d(D, sigma / 0.02, axis=0, mode="nearest") - D) * np.clip(
+            np.minimum(q, q[-1] - q) / (3 * sigma), 0.0, 1.0)[:, None]
+        s = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(D, axis=0), axis=1))])
+        u = np.linspace(0.0, s[-1], n)
+        return np.column_stack([np.interp(u, s, D[:, k]) for k in range(3)])
+    # Por el medio del hueco: sin acercarse a los senos de adentro hasta donde el hueco ya es ancho (x_gap); de ahí baja
+    # hasta zf en x_t.
+    xg = np.arange(X[iA, 0], X[i_h, 0], 0.02)
+    yi = np.array([np.abs(S[np.abs(S[:, 0] - x) < 0.06, 1]).min() for x in xg])
+    x_gap = float(xg[np.flatnonzero(yi >= libre)[0]])
+    x_t, r = x_gap + cierra[0], cierra[1]
+    xs = np.linspace(X[iA, 0], x_t, 300)
+    zx = np.maximum(np.interp(xs, X[iA:i_d, 0], X[iA:i_d, 2]),
+                    0.55 + np.sqrt(np.maximum(0.0, libre ** 2 - np.interp(xs, xg, yi) ** 2)))
+    k0 = int(np.flatnonzero(xs >= x_gap)[0])
+    u = A._suave(np.clip((xs - x_gap) / (x_t - x_gap), 0.0, 1.0))
+    sube = np.column_stack([xs, np.zeros(len(xs)), np.where(xs < x_gap, zx, zx[k0] + (zf - zx[k0]) * u)])
+    # Un lado: gira hacia el borde, va por debajo de los senos y rodea el de afuera.
+    iL = o0 + int(np.argmin(np.abs(X[o0:o1 + 1, 1] - borde(xo, -1))))
+    FL = np.array([x_fe, borde(x_fe, -1), zf])
+    C = np.array([x_t, -r])
+    f = np.linspace(0.0, tangente(C, r, FL, 1.0), 80)
+    arco = np.column_stack([C[0] + r * np.sin(f), C[1] + r * np.cos(f), np.full(len(f), zf)])
+    recta = arco[-1] + (FL - arco[-1]) * np.linspace(0.0, 1.0, 60)[:, None]
+    X[iA:iL + 1] = pareja(np.vstack([sube, arco[1:], recta[1:], oreja(iL, -1.0)[1:]]), iL - iA + 1)
+    # El otro: rodea el seno de afuera, va por debajo de los senos hasta el medio y gira hacia el chicote.
+    iR = o0 + int(np.argmin(np.abs(X[o0:o1 + 1, 1] - borde(xo, 1))))
+    FR = np.array([x_fe, borde(x_fe, 1), zf])
+    x_c = x_t + math.sqrt(4 * r + 1) + 0.05          # sus dos giros, a una cuerda uno del otro
+    C = np.array([x_c, r])
+    f = np.linspace(tangente(C, r, FR, -1.0), 0.0, 80)
+    arco = np.column_stack([C[0] - r * np.sin(f), C[1] - r * np.cos(f), np.full(len(f), zf)])
+    recta = FR + (arco[0] - FR) * np.linspace(0.0, 1.0, 60)[:, None]
+    xs = np.linspace(x_c, X[iG, 0], 200)
+    u = (xs - x_c) / (X[iG, 0] - x_c)
+    va = np.column_stack([xs, X[iG, 1] * u ** 2, zf + (X[iG, 2] - zf) * A._suave(u)])
+    X[iR:iG + 1] = pareja(np.vstack([oreja(iR, 1.0)[::-1], recta[1:], arco[1:], va[1:]]), iG - iR + 1)
+    return X
 
 
 def cimas(X, desde: float = 0.5, ventana: float = 3.0) -> list[int]:

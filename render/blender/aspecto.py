@@ -184,7 +184,8 @@ def material_cuerda(nombre, estilo, a):
     """La cuerda con la trenza: el color y los filamentos en textura, el relieve de los hilos en la
     geometría, y el brillo de filamento a lo largo de cada hilo (la tangente sale de los atributos
     fibra_a y fibra_b de la malla, según el hilo que haya en cada punto). La rugosidad, el brillo a
-    lo largo del hilo y la pelusa son los del aspecto, o los del estilo si los trae (la cabuya)."""
+    lo largo del hilo, la pelusa, el relieve de las fibras y el reflejo son los del aspecto, o los
+    del estilo si los trae (la cabuya)."""
     est = tr.ESTILOS[estilo]
 
     def brillo(campo, defecto):
@@ -210,7 +211,7 @@ def material_cuerda(nombre, estilo, a):
     for t in (tc, tf, th):
         l.new(uv.outputs["UV"], t.inputs["Vector"])
     bump = N.nuevo("ShaderNodeBump")
-    bump.inputs["Strength"].default_value = float(a.get("filamentos", 0.35))
+    bump.inputs["Strength"].default_value = brillo("filamentos", 0.35)
     bump.inputs["Distance"].default_value = 0.01
     l.new(tf.outputs["Color"], bump.inputs["Height"])
     l.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
@@ -226,7 +227,7 @@ def material_cuerda(nombre, estilo, a):
     bsdf.inputs["Anisotropic Rotation"].default_value = float(a.get("giro_brillo", 0.25))
     bsdf.inputs["Sheen Weight"].default_value = brillo("sheen", 0.35)
     bsdf.inputs["Sheen Roughness"].default_value = 0.4
-    bsdf.inputs["Specular IOR Level"].default_value = float(a.get("especular", 0.5))
+    bsdf.inputs["Specular IOR Level"].default_value = brillo("especular", 0.5)
     l.new(bsdf.outputs["BSDF"], salida.inputs["Surface"])
     return m
 
