@@ -8,7 +8,9 @@ Gabriel (8 dic), a «¿Abro ya la sesión de los planos de T19?»: «Sí, ábrel
 
 ## Estado
 
-Abierta el 8 dic. **Los árboles, escritos (8 dic),** esperando la hoja y que Gabriel los vea. Los demás lugares, sin empezar.
+Abierta el 8 dic. **La tienda y los árboles, escritos (8 dic),** cada uno con su hoja, esperando que Gabriel los vea. La tienda va primero: de sus 8 nudos atan 5 (el tensor ajustable, el ballestrinque, la media llave y dos cotes, la presilla de alondra y el de liberación rápida; la gestora, 8 dic). De los árboles ata solo la margarita: se escribieron antes de saberlo. Los demás lugares, sin empezar.
+
+**Lo que ata hoy, por lugar** (la gestora, 8 dic, con la rama del atado): la tienda 5, el asta 2 (el ocho y el amarre redondo), el comedor 1 y medio (el simple; el ocho doble, hasta el paso 3), los árboles 1 (la margarita), el fogón 1 (el trípode), la leña medio (el fugitivo, hasta el paso 3), y la cocina, el arroyo y el almacén, ninguno.
 
 **Cómo van los 33** (`nudos/planos.py`): cada escena de los 33 tiene sus `PLANOS` y su `REEL` como los pilotos, y `LUGAR` dice su lugar (los pilotos siguen en `utileria.LUGAR_DE`). `planos.lugar_de` da el lugar de un nudo para las tomas. Sus tomas van en `TOMAS["<lugar>"]`, con `pos` y `mira` sacadas del lugar aprobado (`nudos/lugares.py`), del lado del sol. Hoy el motor no tiene la escena de ninguno de los 33: el montaje deja el hueco con los tiempos de los planos (`horario` con `ap` None), y los mínimos de cada plano son los que se esperan del motor.
 
@@ -16,11 +18,33 @@ Abierta el 8 dic. **Los árboles, escritos (8 dic),** esperando la hoja y que Ga
 - `tendedero-de-argollas` (mariposa): «paso 1» a «paso 6», «apretar» (los dos firmes tiran), «las otras argollas», «tensar el tendedero», «colgar» (la bolsa, la taza y el farol, a velocidad real) y «viento», que mueve la cuerda: unos 15 s en el video y unos 25 en el reel con «por-que» alargado.
 - `tendedero-largo` (margarita): «paso 1» a «paso 6», «apretar», «tensar el tendedero» y «ropa» (prenda por prenda, a velocidad real; el plano espera unos 8 s con el tendedero). Sin viento.
 - `rama-alta` (puño de mono): «paso 1» a «paso 5», «apretar» (vuelta por vuelta, a 3 veces) y «lanzar» (pasa por encima de la rama, baja del otro lado y queda colgado). Sin viento.
+- `perimetro-de-estacas` (ballestrinque): «paso 1» a «paso 5», «apretar», «las otras estacas» y «tensar» (la cuerda hacia la estaca siguiente). Sin viento.
+- `viento-a-la-estaca` (tensor ajustable): «paso 1» a «paso 4», «correr» (por la cuerda floja), «tensar» (la tienda tira y se traba) y «viento».
+- `viento-a-la-anilla` (liberación rápida): «paso 1» a «paso 4», «apretar», «viento» (una sola ráfaga, que termina quieta) y «soltar» (el tirón del chicote, justo después del viento: el plano muestra el último cuadro del viento y tira con «un tirón»).
+- `viento-roto` (pescador): «paso 1» a «paso 5» (los dos nudos, separados), «paso 6» (se corren hasta toparse, a velocidad real) y «viento».
+- `viento-al-arbol` (media llave y dos cotes): «paso 1» a «paso 5», «apretar» y «viento» (que cambia de dirección).
+- `linterna-en-la-entrada` (presilla de alondra): «paso 1» a «paso 5», «apretar» (tiran los dos extremos) y «colgar» (la linterna). Sin viento.
+- `colchoneta-enrollada` (rizo): «paso 1» a «paso 5», «apretar» y «empujar» (la colchoneta, sin tirones). Sin viento.
+- `anillo-de-panoleta` (cabeza de turco): solo «subir» (el anillo por las dos puntas): ya está hecha y no se ata. Espera a T8. Sin viento.
+
+El viento de cada escena dura lo que el video necesita, hasta unos 25 s en el reel con «por-que» alargado.
 
 **Los árboles, plano por plano** (con la voz estimada: la mariposa 45 s, la margarita 40 y el puño 35):
 - **Mariposa:** atar (para y hace; «mariposa», a 4 veces) · por qué («mariposa-cerca», a 1) · argollas (arma; «argollas», a 4 y a 2) · carga (uso; «carga», las cargas a 1 y el viento) · la argolla en el viento (sin voz; «farol-viento» → «mariposa-viento») · de lejos (cierre; «tendedero-a» → «tendedero-b»). El reel: la carga y de lejos; con «por-que», la mariposa en el viento en medio.
 - **Margarita:** atar («margarita», a 4) · por qué («margarita-punta», a 1) · ropa (uso; «ropa», a 1) · la margarita tensa (sin voz) · de lejos («ropa» → «largo-lejos»). Sin construcción.
 - **Puño de mono:** atar («puno», a 4) · por qué («puno-cerca», a 3) · lanzar (uso; «lanzar» → «rama», a 1) · colgada (sin voz; «puno-colgado») · de lejos («rama» → «rama-lejos»). Sin construcción.
+
+**La tienda, plano por plano.** Todas van en el mismo orden: atar (para y hace, de cerca, a 4 veces) · por qué (más cerca, a 1) · la prueba de medio plano, con la voz del uso (3 s o más) · la prueba de cerca, sin voz al final (4 s, y 2,5 callados) · de lejos, con el cierre. El sol viene de −x, y las tomas de cerca van de ese lado salvo las de la entrada (la puerta mira a +x y queda a la sombra de la tienda: son las de la página aprobada) y la del árbol (con el sol de lado, porque el nudo mira a la tienda).
+- **Ballestrinque:** estaca · estaca-cerca · estacas (arma; «perimetro», a 4) · tensar («perimetro-tenso») · estaca-tensa («estaca-cerca») · de lejos («perimetro» → «perimetro-lejos»).
+- **Tensor ajustable** (el ejemplo 1): tensor (se ata y se corre, a 2) · tensor-cerca · ráfaga («viento-tela») · tensor en el viento («tensor-cerca») · de lejos («tensor» → «anilla-tensa» → «tienda-costado»).
+- **Liberación rápida:** anilla · anilla-cerca · ráfaga («anilla-tensa», con la cuerda hasta la estaca y su tensor) · anilla en el viento («anilla-cerca») · soltar, con el cierre («anilla», y abre a «anilla-tensa» después del tirón).
+- **Pescador:** pescador · pescador-cerca · ráfaga («viento-roto») · pescador en el viento · de lejos («viento-roto» → «tienda-costado»).
+- **Media llave y dos cotes:** árbol · árbol-cerca · ráfaga («arbol-viento») · árbol en el viento · de lejos, callado (no lleva cierre).
+- **Presilla de alondra:** palo · palo-cerca · colgar («linterna») · presilla cargada («palo-cerca») · de lejos («entrada» → «tienda-lejos»).
+- **Rizo:** colchoneta · colchoneta-arriba (desde arriba, las dos U) · empujar · rizo plano · de lejos, callado (no lleva cierre).
+- **Cabeza de turco:** pañoleta (sin atar) · por qué (la cámara le da la vuelta al anillo: «anillo-a», «anillo-b», «anillo-c»; no se mueve nada) · subir · anillo quieto · de lejos («panoleta» → «entrada»). La pañoleta, el gancho y la colchoneta todavía no están en el lugar (`tasks/t/escenas.md`, «Lo que falta en la tienda»): sus tomas salen vacías en la hoja.
+
+**El reel de los 33** lo arma `_reel_33`: la prueba con la frase del reel y de lejos, callado; con «por-que», el nudo de cerca en medio.
 
 ## Para la próxima sesión
 

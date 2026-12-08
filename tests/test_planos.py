@@ -15,7 +15,10 @@ from nudos.spec import cargar
 
 PILOTOS = ("as-de-guia", "amarre-cuadrado", "eslinga-de-andamio")
 ARBOLES = ("mariposa-alpina", "margarita", "puno-de-mono")
-CON_PLANOS = PILOTOS + ARBOLES
+TIENDA = ("ballestrinque", "tensor-ajustable", "nudo-de-liberacion-rapida", "pescador", "media-llave-y-dos-cotes",
+          "presilla-de-alondra", "rizo", "cabeza-de-turco")
+LOS_33 = ARBOLES + TIENDA
+CON_PLANOS = PILOTOS + LOS_33
 T0 = 100.0
 CORTE = T0 + MO.CORTE
 
@@ -88,8 +91,45 @@ def _rama() -> dict:
     return _fases({**pasos, "apretar": [600, 1140], "lanzar": [1140, 1440]})
 
 
+def _pasos(n: int) -> dict:
+    return {f"paso {k}": [120 * (k - 1), 120 * k] for k in range(1, n + 1)}
+
+
+def _viento_desde(fases: dict, a: int, mueve: bool, sigue: dict | None = None) -> dict:
+    """Las fases con 30 s de viento desde el cuadro `a` (y lo que va después de él, `sigue`)."""
+    return _fases({**fases, "viento": [a, a + 1800], **(sigue or {})}, "viento" if mueve else None)
+
+
+def _perimetro() -> dict:
+    return _fases({**_pasos(5), "apretar": [600, 780], "las otras estacas": [780, 1680], "tensar": [1680, 1860]})
+
+
+def _estaca(mueve: bool = True) -> dict:
+    return _viento_desde({**_pasos(4), "correr": [480, 720], "tensar": [720, 900]}, 900, mueve)
+
+
+def _anilla(mueve: bool = True) -> dict:
+    return _viento_desde({**_pasos(4), "apretar": [480, 660]}, 660, mueve, {"soltar": [2460, 2580]})
+
+
+def _roto(mueve: bool = True) -> dict:
+    return _viento_desde(_pasos(6), 720, mueve)
+
+
+def _al_arbol(mueve: bool = True) -> dict:
+    return _viento_desde({**_pasos(5), "apretar": [600, 780]}, 780, mueve)
+
+
+def _con(fase: str):
+    """Los cinco pasos, el apretado y lo que carga: la linterna, la colchoneta que empuja."""
+    return lambda: _fases({**_pasos(5), "apretar": [600, 780], fase: [780, 960]})
+
+
+VIENTO = {"mariposa-alpina": _argollas, "tensor-ajustable": _estaca, "nudo-de-liberacion-rapida": _anilla,
+          "pescador": _roto, "media-llave-y-dos-cotes": _al_arbol}
 AP = {"as-de-guia": lambda: _arbol(15.0, True), "amarre-cuadrado": lambda: _mesa(7.2), "eslinga-de-andamio": _repisa,
-      "mariposa-alpina": _argollas, "margarita": _largo, "puno-de-mono": _rama}
+      "margarita": _largo, "puno-de-mono": _rama, "ballestrinque": _perimetro, "presilla-de-alondra": _con("colgar"),
+      "rizo": _con("empujar"), "cabeza-de-turco": lambda: _fases({"subir": [0, 180]}), **VIENTO}
 
 
 def _ideas(slug: str) -> dict:
@@ -573,7 +613,7 @@ def _reel(slug: str, ap, resto: float, t0: float = 35.0, pulso: float = 0.001):
 def test_el_reel_sigue_mostrando_el_uso_despues_de_la_voz(slug, cuadros):
     hp = _reel(slug, AP[slug]() if cuadros else None, 20.0)
     assert [c for _, c, _ in hp.frases] == ["aplicacion"]
-    assert hp.frases[0][2].texto == G.idea(cargar(slug), "para")
+    assert hp.frases[0][2].texto == G.frase_aplicacion_reel(cargar(slug))
     assert hp.fin >= hp.ultima_voz + G.USO_REEL - 1e-3
     assert [e.clave for e in hp.planos] == ["prueba", "lejos"]
 
@@ -697,26 +737,59 @@ def test_cambiar_la_voz_no_vuelve_a_atar_en_la_practica(tmp_path, monkeypatch):
 # Los árboles (los 33, tasks/t/practica.md)
 # --------------------------------------------------------------------------
 def _segmentos(hp: PL.Horario) -> dict:
-    return {s[0]: (t, s) for t, s in hp.segmentos}
+    """El primer pedazo del motor de cada fase."""
+    out: dict = {}
+    for t, s in hp.segmentos:
+        out.setdefault(s[0], (t, s))
+    return out
 
 
-@pytest.mark.parametrize("slug", ARBOLES)
-def test_en_los_arboles_se_ata_en_camara_rapida_y_la_prueba_va_a_velocidad_real(slug):
+USO = {"mariposa-alpina": "colgar", "margarita": "ropa", "puno-de-mono": "lanzar", "ballestrinque": "tensar",
+       "presilla-de-alondra": "colgar", "rizo": "empujar", "cabeza-de-turco": "subir", **dict.fromkeys(
+           ("tensor-ajustable", "nudo-de-liberacion-rapida", "pescador", "media-llave-y-dos-cotes"), "viento")}
+
+
+@pytest.mark.parametrize("slug", LOS_33)
+def test_en_los_33_se_ata_en_camara_rapida_y_la_prueba_va_a_velocidad_real(slug):
     """La regla para los 36: el nudo se ata de 2 a 5 veces su velocidad; el porqué, a 3 como mucho; la prueba, a
-    velocidad real, con 2 a 3 s sin voz al final en otro plano; y de lejos, 3 s o más."""
+    velocidad real, con 2 a 3 s sin voz al final en otro plano; y de lejos, 3 s o más, con el cierre si lo hay."""
     hp = _horario(slug, AP[slug]())
     s = _segmentos(hp)
-    assert 2.0 <= s["paso 1"][1][3] <= 5.0 and s["paso 1"][1][4]
-    assert s["apretar"][1][3] <= 3.0
+    if slug != "cabeza-de-turco":          # ya está hecha: no se ata
+        assert 2.0 <= s["paso 1"][1][3] <= 5.0 and s["paso 1"][1][4]
+    assert all(x[3] <= 3.0 for n, (_, x) in s.items() if n == "apretar")
     claves = [e.clave for e in hp.planos]
-    assert claves[:2] == ["atar", "por-que"] and claves[-1] == "lejos"
+    assert claves[1] == "por-que" and len(claves) == len(set(claves))
     uso = next(t + MO._fin_palabras(L) for t, c, L in hp.frases if c == "aplicacion-uso")
     prueba = hp.planos[-2]
     assert prueba.clave not in ("atar", "por-que") and prueba.hasta >= uso + 2.0 - 1e-3
-    assert next(t for t, c, _ in hp.frases if c == "aplicacion-cierre") >= prueba.hasta
+    assert all(t >= prueba.hasta for t, c, _ in hp.frases if c == "aplicacion-cierre")
     assert hp.planos[-1].hasta - hp.planos[-1].desde >= 3.0
-    reales = [x[0] for _, x in hp.segmentos if x[3] == 1.0]
-    assert {"colgar": "colgar", "margarita": "ropa", "puno-de-mono": "lanzar"}.get(slug, "colgar") in reales
+    assert s[USO[slug]][1][3] == 1.0 and s[USO[slug]][0] < prueba.desde + 1.0
+    # El viento lo llevan los que su diseño dice, y ninguno más.
+    escena = cargar(slug).video.aplicacion.escena
+    planos = [*PL.PLANOS[escena], *(p for lista in PL.REEL[escena] for p in lista)]
+    assert any(m.de == "viento" for p in planos for m in p.motor) == (slug in VIENTO)
+    assert any(p.pide for p in planos) == (slug in VIENTO)
+
+
+@pytest.mark.parametrize("slug", sorted(VIENTO))
+def test_sin_el_viento_que_mueve_la_cuerda_sus_planos_quedan_marcados(slug):
+    hp = _horario(slug, VIENTO[slug]())
+    assert not any(e.pendiente for e in hp.planos)
+    sin = _horario(slug, VIENTO[slug](mueve=False))
+    assert [e.clave for e in sin.planos if e.pendiente] == [e.clave for e in sin.planos if
+                                                           next(p for p in PL.PLANOS[cargar(slug).video.aplicacion.escena]
+                                                                if p.clave == e.clave).pide]
+    assert sum(1 for e in sin.planos if e.pendiente) >= 3
+
+
+def test_el_de_liberacion_rapida_aguanta_y_despues_se_suelta_con_el_tiron():
+    hp = _horario("nudo-de-liberacion-rapida", _anilla())
+    s = _segmentos(hp)
+    t, soltar = s["soltar"]
+    assert soltar[3] == 1.0 and t >= _palabra(hp, "un tirón del chicote") - PL.CON_LA_VOZ - 1e-3
+    assert t >= _plano(hp, "anilla-en-el-viento").hasta and t + PL.dura(soltar) <= hp.fin
 
 
 def test_la_mariposa_aguanta_el_viento_y_lo_que_le_falta_queda_marcado():
@@ -732,31 +805,28 @@ def test_la_mariposa_aguanta_el_viento_y_lo_que_le_falta_queda_marcado():
     assert falta == ["carga", "argolla-en-el-viento", "lejos"]
 
 
-def test_la_margarita_y_el_puno_van_sin_viento():
-    for slug in ("margarita", "puno-de-mono"):
-        escena = cargar(slug).video.aplicacion.escena
-        planos = [*PL.PLANOS[escena], *(p for lista in PL.REEL[escena] for p in lista)]
-        assert not any(m.de == "viento" for p in planos for m in p.motor) and not any(p.pide for p in planos)
-
-
 def test_un_nudo_de_los_33_va_en_su_lugar():
     assert PL.lugar_de(cargar("margarita")).clave == "arboles"
     assert PL.lugar_de(cargar("as-de-guia")).clave == "comedor"
 
 
-@pytest.fixture(scope="module")
-def arboles():
+_LUGARES: dict = {}
+
+
+def _de_los_33(clave: str):
     from nudos import lugares
-    return lugares.lugar("arboles")
+    if clave not in _LUGARES:
+        _LUGARES[clave] = lugares.lugar(clave)
+    return _LUGARES[clave]
 
 
-@pytest.mark.parametrize("slug", ARBOLES)
-def test_en_los_arboles_la_camara_no_se_para_ni_da_tirones(slug, arboles):
+@pytest.mark.parametrize("slug", LOS_33)
+def test_en_los_33_la_camara_no_se_para_ni_da_tirones(slug):
     from nudos.fisica.calidad import medir
     ap = AP[slug]()
     hp = _horario(slug, ap)
     fps, asp = 30, 16 / 9
-    camaras = PL.tomas(arboles, ap, asp)
+    camaras = PL.tomas(_de_los_33(PL.LUGAR[cargar(slug).video.aplicacion.escena]), ap, asp)
     for e in hp.planos:
         taus = np.arange(int(round(e.desde * fps)), int(round(e.hasta * fps))) / fps
         cams = K.ruta(PL.metas(e, camaras, taus, fps, asp), fps).camaras()
@@ -765,14 +835,27 @@ def test_en_los_arboles_la_camara_no_se_para_ni_da_tirones(slug, arboles):
         assert r["aceleracion"]["max"] < 71, (slug, e.clave, r["aceleracion"])
 
 
-def test_las_tomas_de_cerca_ven_su_nudo(arboles):
+CERCA = {
+    "arboles": {"mariposa-alpina": ("mariposa", "mariposa-cerca", "argollas", "carga"),
+                "margarita": ("margarita", "margarita-punta", "margarita-tensa", "ropa", "largo-lejos"),
+                "puno-de-mono": ("puno", "puno-cerca", "puno-colgado")},
+    "tienda": {"ballestrinque": ("estaca", "estaca-cerca", "perimetro", "perimetro-tenso"),
+               "tensor-ajustable": ("tensor", "tensor-cerca", "anilla-tensa"),
+               "nudo-de-liberacion-rapida": ("anilla", "anilla-cerca", "anilla-tensa", "viento-tela"),
+               "pescador": ("pescador", "pescador-cerca", "viento-roto"),
+               "media-llave-y-dos-cotes": ("arbol", "arbol-cerca", "arbol-viento"),
+               "presilla-de-alondra": ("palo", "palo-cerca", "linterna"),
+               "rizo": ("colchoneta", "colchoneta-arriba"),
+               "cabeza-de-turco": ("panoleta", "anillo-a", "anillo-b", "anillo-c")}}
+
+
+@pytest.mark.parametrize("clave", sorted(CERCA))
+def test_las_tomas_de_cerca_ven_su_nudo(clave):
     """Cada toma de cerca tiene su nudo (el del lugar aprobado) en el cuadro, lejos de los bordes."""
-    cams = PL.tomas(arboles, None, 16 / 9)
-    focos = arboles.focos
-    cerca = {"mariposa-alpina": ("mariposa", "mariposa-cerca", "argollas", "carga"),
-             "margarita": ("margarita", "margarita-punta", "margarita-tensa", "ropa", "largo-lejos"),
-             "puno-de-mono": ("puno", "puno-cerca", "puno-colgado")}
-    for nudo, tomas_ in cerca.items():
+    lugar = _de_los_33(clave)
+    cams = PL.tomas(lugar, None, 16 / 9)
+    focos = lugar.focos
+    for nudo, tomas_ in CERCA[clave].items():
         for t in tomas_:
             x, y = MO._proyectar(cams[t], np.asarray(focos[nudo], float), (1920, 1080))
             assert 0.1 < x / 1920 < 0.9 and 0.1 < y / 1080 < 0.9, (nudo, t, x, y)
