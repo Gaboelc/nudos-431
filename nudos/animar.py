@@ -3174,6 +3174,191 @@ def _tramo_largo_vuelta(A: PoseVideo, B: PoseVideo):
     return tr
 
 
+# ==========================================================================
+# Formar un seno sobre el poste (fugitivo, paso 3)
+# ==========================================================================
+# El firme se dobla en un seno que sube por la cara del poste y entra por debajo de lo que ya
+# está sobre él (la punta del primer seno). Mezclando en línea recta, el seno llegaba por fuera,
+# levantaba el primero y se trababa en su punta (1,9 d de la pose al terminar, 8 dic). Aquí la
+# mano lleva el seno, ya formado pero corto, hasta la cara del poste, más abajo de lo que tiene
+# que pasar, y lo sube pegado al poste hasta su lugar: lo que gana el seno entra por el firme.
+SP_MUEVE = 1.5         # d: lo que se mueve un nodo del seno que se forma
+SP_SUJETA = 0.6        # d: lo que se mueve un nodo que ya está sujeto (en el fugitivo, lo de después
+                       # del seno se corre 0,46 d)
+SP_SUPERFICIE = 0.6    # d: a menos de esto de la superficie, un nodo va sobre el poste
+SP_ENTRA = 15.0        # grados: la punta llega esto antes de donde la rama de ida deja el poste
+SP_BASE = 30.0         # grados: desde su base, lo que la rama tarda en ir pegada al poste
+SP_LIBRE = 1.5         # d: el seno corto, al llegar, queda a más de esto de la otra cuerda
+SP_CERCA = 2.0         # d: hasta esto de la superficie, un nodo va alrededor del poste; desde SP_LEJOS,
+SP_LEJOS = 4.0         # en línea recta, y entre los dos, de una manera a la otra
+SP_VEL = 5.0           # d/s: la mano que lleva el seno corto
+SP_VEL_SUBE = 2.5      # d/s: la punta que sube por el poste
+
+
+def _seno_en_poste(A: PoseVideo, B: PoseVideo, poste):
+    """El seno que se forma sobre el poste del paso A al B, o None: (p, q, base, D), la punta,
+    el nodo sujeto del lado de vuelta y el último nodo de la rama de ida sobre el poste."""
+    from .anfitrion import Poste
+    N, h = len(B.X), B.h
+    if not isinstance(poste, Poste) or len(A.X) != N or B.modo != "firme":
+        return None
+    D = int(round((A.o - B.o) / h))
+    if D <= 0:
+        return None
+    x, th, r = poste.cilindricas(B.X)
+    sobre = (r < poste.rb + SP_SUPERFICIE) & (x > poste.desde) & (x < poste.hasta)
+    mov = _cuanto_se_mueve(A, B, D)
+    # El seno: lo que más se mueve y lo de junto que también se mueve (el chicote, que se corre
+    # al tirar, va aparte).
+    if float(mov.max()) <= SP_MUEVE:
+        return None
+    i0 = i1 = int(np.argmax(mov))
+    while i0 > 0 and mov[i0 - 1] > SP_MUEVE:
+        i0 -= 1
+    while i1 < N - 1 and mov[i1 + 1] > SP_MUEVE:
+        i1 += 1
+    q = i1
+    while q < N - 1 and mov[q] > SP_SUJETA:
+        q += 1
+    if q >= N - 1 or not sobre[q]:
+        return None
+    ang = np.unwrap(th[:q + 1])
+    en = [i for i in range(i0, q) if sobre[i]]
+    if not en:
+        return None
+    p = max(en, key=lambda i: abs(ang[i] - ang[q]))
+    base = p
+    while base > 0 and sobre[base - 1]:
+        base -= 1
+    if base == p or base == 0:
+        return None
+    # La rama de ida y la de vuelta bajan de la punta hacia el mismo lado del poste.
+    if np.sign(ang[base] - ang[p]) != np.sign(ang[q] - ang[p]):
+        return None
+    return p, q, base, D
+
+
+def _corto(B: PoseVideo, poste, p: int, q: int, base: int, delta: float):
+    """El camino del seno de B, más corto: su punta, delta radianes más abajo, hacia las bases de
+    sus ramas, y las ramas cortadas en sus bases; de q a la punta y de ahí por el firme de B."""
+    x, th, r = poste.cilindricas(B.X)
+    ang = np.unwrap(th[:q + 1])
+    sg = float(np.sign(ang[q] - ang[p]))
+    nuevo, xn, rn = ang.copy(), x[:q + 1].copy(), r[:q + 1].copy()
+    queda = np.ones(q + 1, bool)
+    tope = math.radians(SP_BASE)
+    for lo, hi, ib in ((p, q, q), (base + 1, p + 1, base)):
+        sel = np.r_[lo:hi, ib]
+        u_sel = sg * (ang[ib] - ang[sel])
+        o = np.argsort(u_sel)
+        u = sg * (ang[ib] - ang[lo:hi])
+        u2 = u - delta
+        nuevo[lo:hi] = ang[ib] - sg * u2
+        # Cerca de su base, cada rama va por donde va la de B (sube o se aparta del poste como
+        # ella); más arriba, cada nodo conserva su lugar a lo largo y su distancia al eje. Lo que
+        # cada nodo se aparta de su rama se pierde al llegar a la base, para que nada brinque
+        # donde la rama se corta: con un salto de 0,1 d ahí, el firme corría a tirones.
+        aparta = _suave(np.clip(u2 / tope, 0.0, 1.0))
+        for arr, out in ((x, xn), (r, rn)):
+            def perfil(v, arr=arr):
+                return np.interp(np.minimum(v, tope), u_sel[o], arr[sel][o])
+            out[lo:hi] = perfil(u2) + (arr[lo:hi] - perfil(u)) * aparta
+        queda[lo:hi] = u2 > 0.0      # lo que la rama pierde, cortada en su base
+    idx = np.array([i for i in range(q, base - 1, -1) if queda[i]])
+    P = np.stack([xn[idx], -rn[idx] * np.sin(nuevo[idx]), poste.zc + rn[idx] * np.cos(nuevo[idx])],
+                 axis=-1)
+    Q = np.vstack([P, B.X[base - 1::-1]])
+    paso = np.linalg.norm(np.diff(Q, axis=0), axis=1)
+    return Q[np.concatenate([[True], paso > 1e-6])]
+
+
+def _mezcla_poste(poste, P0, P1, w: float, zmin: float):
+    """De P0 a P1 con w: cerca del poste, alrededor de él (a lo largo, ángulo y distancia al eje),
+    así que no entra; lejos, en línea recta."""
+    x0, t0, r0 = poste.cilindricas(P0)
+    x1, t1, r1 = poste.cilindricas(P1)
+    dt = (t1 - t0 + np.pi) % (2 * np.pi) - np.pi
+    t, rr, xx = t0 + w * dt, r0 + w * (r1 - r0), x0 + w * (x1 - x0)
+    C = np.stack([xx, -rr * np.sin(t), poste.zc + rr * np.cos(t)], axis=-1)
+    L = P0 + w * (P1 - P0)
+    lejos = np.clip((np.minimum(r0, r1) - poste.rb - SP_CERCA) / (SP_LEJOS - SP_CERCA), 0.0, 1.0)
+    lejos = _suave(lejos)[:, None]
+    G = lejos * L + (1.0 - lejos) * C
+    G[:, 2] = np.maximum(G[:, 2], zmin)
+    return G
+
+
+def _tramo_largo_seno_poste(A: PoseVideo, B: PoseVideo, poste):
+    """La guía del paso A al B cuando el firme forma un seno sobre el poste (ver arriba), o None."""
+    sp = _seno_en_poste(A, B, poste)
+    if sp is None:
+        return None
+    p, q, base, D = sp
+    h, N = B.h, len(B.X)
+    lleva = np.arange(q, -1, -1)
+    ang = np.unwrap(poste.cilindricas(B.X)[1][:q + 1])
+    delta0 = abs(ang[base] - ang[p]) - math.radians(SP_ENTRA)
+    if delta0 <= 0:
+        return None
+    S0 = B.X.copy()
+    S0[lleva] = _a_lo_largo(_corto(B, poste, p, q, base, delta0), h, len(lleva))
+    # El seno corto no toca la otra cuerda (lo que no se lleva), lejos de q a lo largo de la
+    # cuerda: junto a q, la cuerda sigue.
+    k = int(round(SENO_CRUCE / h))
+    S0c = S0[:max(q - k, 1)]
+    cerca = min(float(np.min(np.linalg.norm(S0c[:, None] - X[None, q + k::2], axis=2)))
+                for X in (A.X, B.X))
+    if cerca < SP_LIBRE:
+        return None
+    dA_aire = A.X[lleva] - _a_lo_largo(A.X[lleva], h, len(lleva))
+    dS_aire = S0[lleva] - _a_lo_largo(S0[lleva], h, len(lleva))
+    zmin = float(min(A.X[:, 2].min(), B.X[:, 2].min()))
+    lejos = float(np.max(np.linalg.norm(S0[lleva] - A.X[lleva], axis=1)))
+    F1 = max(2, int(round(lejos / SP_VEL * FPS)))
+    F2 = max(2, int(round(poste.rb * delta0 / SP_VEL_SUBE * FPS)))
+    F = F1 + F2
+    constr = []
+    for f in range(F + 1):
+        G = A.X.copy()
+        if f <= F1:
+            w = float(_suave5(f / F1))
+            P = _mezcla_poste(poste, A.X[lleva], S0[lleva], w, zmin)
+            # Repartida a lo largo, la cuerda pierde un poco en cada esquina: lo que A y el seno
+            # corto pierden así se devuelve, para que el aire empiece en A y termine justo en el
+            # seno corto (si no, el firme brincaba al empezar a subir).
+            G[lleva] = _a_lo_largo(P, h, len(lleva)) + (1.0 - w) * dA_aire + w * dS_aire
+            G[q + 1:] = A.X[q + 1:] + w * (B.X[q + 1:] - A.X[q + 1:])
+        else:
+            s = float(_suave5((f - F1) / F2))
+            G[lleva] = _a_lo_largo(_corto(B, poste, p, q, base, (1.0 - s) * delta0), h, len(lleva))
+            G[q + 1:] = B.X[q + 1:]
+        poste.empujar(G, np.ones(N, bool))
+        constr.append(G)
+    nC = max(1, int(round(CORRIGE * F)))
+    dA, dB = A.X - constr[0], B.X - constr[-1]
+    guia = []
+    for f, G in enumerate(constr):
+        aa = float(_suave5(1.0 - f / nC)) if f < nC else 0.0
+        bb = float(_suave5((f - (F - nC)) / nC)) if f > F - nC else 0.0
+        G = G + aa * dA + bb * dB
+        if f == 0:
+            G = A.X.copy()
+        elif f == F:
+            G = B.X.copy()
+        k = np.full(N, RESORTE)
+        if 0 < f < F:
+            k[lleva] = SENO_RESORTE
+        guia.append(_cuadro_largo(G, h, k, [0, N - 1], suelto=False,
+                                  largos=_largos_de(A, B, f / max(F, 1))))
+    fases = {"aire": (0, F1), "subir": (F1, F)}
+    guia += _asentado(A, B)
+    fases["asentar"] = (F + 1, len(guia) - 1)
+    tr = Tramo(B.n, "seno-poste", A.X.copy(), B.X.copy(), guia, fases)
+    tr.seno_poste = dict(p=p, q=q, base=base, D=D, delta0=math.degrees(delta0), F1=F1, F2=F2,
+                         cerca=round(cerca, 2))
+    return tr
+
+
 def _tramo_largo_gaza(A: PoseVideo, B: PoseVideo) -> Tramo | None:
     """La guía del paso A al B cuando la cuerda que entra por el firme forma una gaza con un cruce
     nuevo, como la gaza pequeña del as de guía (T21c). Un lazo no sale de una cuerda acostada sin
@@ -3381,7 +3566,8 @@ def animar_largo(A: PoseVideo, B: PoseVideo, solido=None, buscar=None,
     dmin ni atravesándose, la cantidad de nodos fija, el largo a ±0,5 % y, en un nudo libre, la
     secuencia declarada del tramo de la ficha al terminar: desde arriba o, con `buscar` (la primera
     función de `_mapa_pose`), en el mapa del anfitrión. Con `vuelta`, una vuelta que pasa sobre la
-    punta de un seno va por `_tramo_largo_vuelta` (solo en los nudos de VUELTA_NUDOS)."""
+    punta de un seno va por `_tramo_largo_vuelta` (solo en los nudos de VUELTA_NUDOS), y un seno
+    del firme que se forma sobre el poste, por `_tramo_largo_seno_poste`."""
     import time
 
     from .anfitrion import Tablon
@@ -3404,6 +3590,7 @@ def animar_largo(A: PoseVideo, B: PoseVideo, solido=None, buscar=None,
         libre = B.modo == "firme" and solido is None
         tr = ((libre and ((vuelta and _tramo_largo_vuelta(A, B)) or _tramo_largo_seno(A, B)
                           or _tramo_largo_gaza(A, B)))
+              or (B.modo == "firme" and _tramo_largo_seno_poste(A, B, solido))
               or _tramo_largo_firme(A, B, mano=B.modo == "punta"))
     c = seguir(tr.x0, tr.guia, solido)
     fases = dict(tr.fases)

@@ -18,7 +18,8 @@ from nudos.animar import (ALCANCE_FRENO, ALTO_MANO, BOLSA_RAMPA, GAZA_ARRIBA, RA
                           _tramo_largo_enhebrar, _tramo_largo_firme, _tramo_largo_gaza,
                           _tramo_largo_punta, _tramo_largo_seno, animar_largo, comprobar_poses,
                           poses_video, radio_minimo, SENO_GOTA_R, SENO_PASO, _patas,
-                          _punta_derecha, _tramo_largo_vuelta, _vuelta_y_seno, VUELTA_NUDOS)
+                          _punta_derecha, _tramo_largo_vuelta, _vuelta_y_seno, VUELTA_NUDOS,
+                          SENO_CRUCE, _seno_en_poste, _tramo_largo_seno_poste)
 from nudos.cruces import encontrar_cruces, secuencia_obtenida
 from nudos.fisica.asentar import separar
 from nudos.fisica.atar import FPS
@@ -499,3 +500,63 @@ def test_la_punta_del_seno_sube_antes_de_entrar_en_la_vuelta(vueltas_margarita, 
                 assert dz0 * dz > 0 and abs(dz0) >= 0.5, (f, sa / h, sb / h, dz0, dz)
         antes = ahora
 
+
+
+@pytest.fixture(scope="module")
+def fugitivo_atado():
+    """El fugitivo con las poses del motor, las mismas con que se ata."""
+    from nudos.prueba_blender import construir_pilotos
+    return construir_pilotos(["fugitivo"])["fugitivo"]
+
+
+@pytest.fixture(scope="module")
+def seno_fugitivo(fugitivo_atado):
+    PV = {p.n: p for p in poses_video(fugitivo_atado)}
+    sol = _solido_libre(fugitivo_atado.spec, 3)
+    return PV[3], sol, _tramo_largo_seno_poste(PV[2], PV[3], sol)
+
+
+def test_el_seno_sobre_el_poste_es_el_paso_3_del_fugitivo(fugitivo_atado, seno_fugitivo):
+    # De los nudos sobre un poste que se construyen, solo el paso 3 del fugitivo es un paso
+    # «firme» (8 dic); sin el poste, el seno no va por aquí.
+    PV = {p.n: p for p in poses_video(fugitivo_atado)}
+    con = [n for n in sorted(PV)[1:]
+           if _seno_en_poste(PV[n - 1], PV[n], _solido_libre(fugitivo_atado.spec, n)) is not None]
+    assert con == [3]
+    assert _seno_en_poste(PV[2], PV[3], None) is None
+    assert seno_fugitivo[2].modo == "seno-poste"
+
+
+def test_el_seno_sube_pegado_al_poste_por_debajo_del_primero(seno_fugitivo):
+    # Mezclando en línea recta, el seno llegaba por fuera, levantaba el primero y se trababa en su
+    # punta (8 dic): al subir, donde los dos senos se juntan, el nuevo va pegado al poste.
+    B, sol, tr = seno_fugitivo
+    q = tr.seno_poste["q"]
+    k = int(round(SENO_CRUCE / B.h))
+    f0, f1 = tr.fases["subir"]
+    juntos = 0
+    for c in tr.guia[f0:f1 + 1]:
+        r = sol.cilindricas(c.G)[2]
+        nuevo, viejo = np.arange(0, q - k), np.arange(q + k, len(c.G))
+        i, j = np.nonzero(np.linalg.norm(c.G[nuevo][:, None] - c.G[viejo][None], axis=2) < 1.5)
+        juntos += len(i)
+        assert np.all(r[nuevo[i]] < r[viejo[j]])
+        assert np.all(r[nuevo[i]] <= sol.rb + 0.2)
+    assert juntos > 0
+
+
+def test_el_seno_no_entra_en_el_poste(seno_fugitivo):
+    B, sol, tr = seno_fugitivo
+    for c in tr.guia:
+        x, _, r = sol.cilindricas(c.G)
+        sobre = (x > sol.desde) & (x < sol.hasta)
+        assert r[sobre].min() >= sol.rb - 0.05
+
+
+def test_el_firme_corre_parejo_mientras_sube_el_seno(seno_fugitivo):
+    # Con la rama cortada de golpe en su base, el firme corría a tirones (de 2 a 15 d/s de un cuadro
+    # al siguiente), y brincaba donde termina el aire (8 dic).
+    B, sol, tr = seno_fugitivo
+    X = np.array([c.G[0] for c in tr.guia])
+    v = np.linalg.norm(np.diff(X, axis=0), axis=1) * FPS
+    assert np.abs(np.diff(v)).max() * FPS < 100.0
