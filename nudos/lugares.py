@@ -3654,7 +3654,7 @@ def fogon() -> Lugar:
              cerca={"mira": tuple(O + [0.0, 0.0, -6.0]), "dist": 78.0, "elev": 6.0, "giro": 0.0}, fov=36.0),
         Toma("lugares-fogon-olla", "La olla colgada sobre el fuego",
              "La olla de metal tiznada, sin su tapa, colgada de su asa de alambre, que pasa por un gancho en S en el "
-             "último eslabón de la cadena; debajo, el fuego, y el humo que sube y la rodea.",
+             "último eslabón de la cadena; debajo, el humo del fuego, que sube y la rodea.",
              cerca={"mira": tuple(olla_ + [0.0, 0.0, 4.0]), "dist": 115.0, "elev": 10.0, "giro": 30.0}, fov=36.0),
         Toma("lugares-fogon-fuego", "El fuego",
              "La leña en estrella, con las puntas carbonizadas sobre las brasas y el montón de ceniza, y el fuego, "
@@ -3681,7 +3681,7 @@ def fogon() -> Lugar:
 # y guardado fuera de A:, en NUDOS_FUEGO o %LOCALAPPDATA%/nudos/fuego; las tomas leen su último cuadro (un OpenVDB).
 FUEGO_SIM = {"fps": 24, "cuadros": 72,
              "dominio": ((-0.32, 0.32), (-0.32, 0.32), (0.0, 0.9)),     # m, desde el centro del fuego en la tierra
-             "gas": {"alpha": -0.2, "beta": 0.8, "vorticidad": 0.25, "quema": 1.2, "humo": 0.5,
+             "gas": {"alpha": -0.2, "beta": 0.8, "vorticidad": 0.25, "quema": 1.5, "humo": 0.5,
                      "vorticidad_llama": 0.6, "ignicion": 1.25, "temperatura_max": 1.75, "se_deshace": 30,
                      "tiempo": 0.6},
              "flujo": {"superficie": 1.5, "combustible": 1.0, "calor": 1.0, "densidad": 0.3, "ruido": 1.0}}

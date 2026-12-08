@@ -1082,7 +1082,8 @@ Gabriel vio el fogón de 4123174 y eligió «Simulación de fuego» (docs/decisi
 **Lo que se probó:**
 - Con la quema de 0,75 la llama llegaba a 81 d y tocaba la olla.
 - Con 2 o 3 se quedaba en 15 a 29 d, muy chata.
-- Quedó en 1,2, con la flotación (`beta`) en 0,8: a 48 llega a 43 d y a 96 a 44 d, afinándose parejo.
+- Con 1,2 y la flotación (`beta`) en 0,8: a 48 llegaba a 43 d y a 96 a 44 d, afinándose parejo, pero a 160 subía a 52 d.
+- Quedó en 1,5: a 160 llega a 36 d (29 cm), lejos de la olla (su fondo está a 68 d).
 
 **El dibujo** (`render/blender/lugares.py`, `fuego` y `material_fuego`): un volumen con el OpenVDB, en metros (escala 125), con el centro de su primera celda en su lugar (`vdb_en` y la mitad de la celda). Lleva el humo gris (densidad 20 por la del cálculo) y el fuego que brilla con el color de lo que arde (`FUEGO`). Ese color va de rojo oscuro y transparente en las puntas a naranja y a claro en el centro. El brillo crece con lo que arde a la 1,5: así las orillas se apagan pronto y el lecho de brasas no se vuelve un halo. Se quitaron las lenguas, sus materiales y la caja del humo, y la ceniza, las brasas, la leña y las dos luces siguen como estaban. `preparar` pasa el fuego de mayor resolución que haya. `prueba-lugares`, si no hay ninguno, calcula el de prueba (48, unos 20 s) y avisa.
 
@@ -1091,4 +1092,10 @@ Gabriel vio el fogón de 4123174 y eligió «Simulación de fuego» (docs/decisi
 - Con brillo 14, el fuego quedaba como una neblina.
 - A 96, con la quema en 1,2 y el brillo en 40 a la 1,5, se leen las lenguas naranjas, el centro claro, las puntas que se rompen y el humo que sube y rodea la olla.
 
-**Pendiente:** el cálculo final, a 160, va en la ventana que da la gestora (de 4 a 8 min de procesador entero; unos 20 MB guardados y cerca de 1 GB temporal). Después: la página, las pruebas con Blender y ver que la llama no pase de 47 d.
+**El cálculo final** (en la ventana de la gestora): a 160 tarda unos 3 min 20 s con el procesador entero. Deja un OpenVDB de 18 MB y ocupa cerca de 0,8 GB temporales mientras calcula, que se borran al terminar. Se hizo dos veces: con la quema en 1,2 llegó a 52 d, y con 1,5 a 36 d. La app virtualiza `%LOCALAPPDATA%`: queda en `…\AppData\Local\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Local\nudos\fuego`, y Blender, que lanza la misma app, lo lee de ahí. A 160 se leen las lenguas con su forma; la toma de la olla muestra el humo que sube y la rodea, sin la llama, que queda tras las piedras.
+
+**Lo que todavía se ve mal o no está probado:**
+- Es un solo cuadro quieto: en el video el fuego no se mueve (habría que guardar más cuadros y leerlos en secuencia).
+- La llama, de 36 d, es más baja que las lenguas de antes (47 d); entre 1,2 y 1,5 hay margen para subirla sin pasar de 47.
+- En un clon nuevo, `prueba-lugares` calcula el de prueba (48): el de 160 hay que calcularlo con `python -m nudos fuego`.
+- Los cálculos de prueba (48 y 96, unos 15 MB) y el primero de 160 (18 MB) quedaron en el caché; borrarlos se le pide a Gabriel.
