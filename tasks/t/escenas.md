@@ -1339,3 +1339,23 @@ Gabriel aprobó la descarga (docs/decisiones.md, 24c95a1, «El lecho del arroyo�
 - Con el asa caída 15° hacia adelante, una pierna le pasaba por la punta y entraba 0,3 d en ella. Con la ficha quedaba a 3,4 d. Alejar el as de guía de la boca no lo arreglaba. Ahora el asa cae 15° hacia atrás, lejos de la cámara (`BALDE_ASA`), y la cuerda queda a 0,8 d de ella, junto a las orejas.
 
 **Las pruebas:** hay una nueva, la de la hélice, que falla con lo de antes. Pasan las 67 de `tests/test_lugares.py` que no abren Blender, con la del registro, y después del cambio del asa, otra vez las 11 del arroyo y del registro.
+
+### El arroyo dibujado (8 dic)
+
+La gestora dio la tarjeta. La primera corrida mostró dos problemas, que se arreglaron antes de la segunda:
+- **El balde, en el aire:** su eje estaba a 6,7 d de la orilla, y la barranca le pasaba por debajo del fondo, que tiene 13,4 d de radio. Ahora está en y = −145 d, con la boca a unos 8 d de la barranca (`BALDE_ARROYO`). La prueba del cauce comprueba que la tierra bajo su boca es plana.
+- **Lo plateado de lejos:** no era el agua, sino la pared de enfrente, al sol. La foto del lecho, proyectada desde arriba, se estiraba en rayas en lo empinado. Ahora se proyecta en caja (`LECHO_CAJA`), y cada pared la toma de frente.
+
+En la segunda corrida, las mallas tardaron 20 s, la tierra y la utilería 23 s y cada toma unos 3 s (la de lejos, 6,5 s). Blender tardó 46 s y la página entera 1 min 8 s.
+
+**Lo que se ve:**
+- **El puente:** los palitos con el cordel de cabuya que rodea el palo entre uno y otro. En la toma de la baranda se ve entero el amarre cuadrado, con el ballestrinque de abajo.
+- **El balde:** la eslinga por debajo del fondo, el anillo cerca de la boca y las dos piernas que suben al as de guía. De ahí, la cuerda sube al pasamanos y baja al piso.
+- **El agua:** es turbia, deja ver el lecho y las piedras, y tiene ondas.
+
+**Lo que todavía se ve mal, para Gabriel:**
+- **La pared de enfrente, al sol:** de lejos sigue muy clara, casi plateada, porque las piedritas de la foto son de un gris claro. Una barranca de verdad sería más de tierra. Se podría poner la foto solo abajo, en lo mojado, y tierra arriba.
+- **La forma del cauce:** de lejos parece una zanja, angosta y pareja, con las paredes empinadas y rectas.
+- **La pared junto al balde:** en la toma del agua todavía se ve corrida.
+
+**Las pruebas con Blender** (en la misma ventana): pasan las 2 de `tests/test_lugares.py`, en 10 min 31 s.

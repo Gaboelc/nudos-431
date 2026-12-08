@@ -1893,6 +1893,8 @@ def material_agua(nombre):
 # --- El arroyo
 LECHO = "texturas/river_small_rocks/river_small_rocks_{}_2k.jpg"
 LECHO_LADO = 125.0            # d: lo que mide un cuadro de la foto del lecho (1 m)
+LECHO_CAJA = 0.3              # la foto del lecho se proyecta de frente en cada pared de la barranca (en caja, con
+                              # este borde suave), no desde arriba: desde arriba se estiraba en lo empinado
 LECHO_MOJADO = (8.0, 0.45, 0.5)   # d: hasta dónde sube lo mojado sobre el agua; y cuánto se oscurece y se alisa ahí
 LECHO_HONDO = ((0.42, 0.55, 0.46), 40.0)   # lo que el agua tiñe el lecho (verdoso y más oscuro) y a qué hondo del agua
                                            # llega a tanto (d)
@@ -1931,11 +1933,15 @@ def lecho(ob):
     bsdf = nn.nuevo("ShaderNodeBsdfPrincipled")
     tc, sep = U.coords(nn, "Object")
     x_, y_, z_ = sep.outputs["X"], sep.outputs["Y"], sep.outputs["Z"]
-    va = U.vector(nn, nn.math("DIVIDE", x_, LECHO_LADO), nn.math("DIVIDE", y_, LECHO_LADO), 0.0)
-    vb = U.vector(nn, nn.math("ADD", nn.math("DIVIDE", y_, LECHO_LADO), 0.37), nn.math("ADD", nn.math("DIVIDE", x_, -LECHO_LADO), 0.61), 0.0)
+    va = U.vector(nn, *(nn.math("DIVIDE", s, LECHO_LADO) for s in (x_, y_, z_)))
+    vb = U.vector(nn, *(nn.math("ADD", nn.math("DIVIDE", s, LECHO_LADO), d) for s, d in ((x_, 0.37), (y_, 0.61), (z_, 0.23))))
     mez = U.suave(nn, U.ruido_n(nn, tc.outputs["Object"], 0.006, 2.0, 0.5), 0.42, 0.58)
     imgs = {k: U.textura(LECHO.format(k), k != "diff") for k in ("diff", "nor_gl", "rough", "disp")}
+    habia = {n.name for n in m.node_tree.nodes}
     dif, nor, rug, alt = (U.doble(nn, imgs[k], va, vb, mez) for k in ("diff", "nor_gl", "rough", "disp"))
+    for n in m.node_tree.nodes:
+        if n.name not in habia and n.type == "TEX_IMAGE":
+            n.projection, n.projection_blend = "BOX", LECHO_CAJA
     sube, oscuro, liso = LECHO_MOJADO
     mojado = U.suave(nn, nn.math("SUBTRACT", NL.AGUA_Z + sube, z_), 0.0, sube)
     tinte, hondo = LECHO_HONDO

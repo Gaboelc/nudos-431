@@ -2032,6 +2032,10 @@ def test_el_cauce_del_arroyo(monkeypatch):
     # Serpentea, y se acaba lejos del centro.
     assert np.ptp(L.medio_del_cauce(np.linspace(-600.0, 600.0, 200))[0]) > 60.0
     assert np.all(z[np.hypot(x, y) > L.CAUCE_FIN[1]] == 0.0)
+    # El balde, en la tierra plana: la barranca no le pasa por debajo de la boca.
+    f = np.linspace(0.0, 2 * np.pi, 144, endpoint=False)
+    r = max(p[0] for p in L.BALDE) + 5.0
+    assert np.all(L.hondo_del_cauce(L.BALDE_ARROYO[0] + r * np.cos(f), L.BALDE_ARROYO[1] + r * np.sin(f)) == 0.0)
     # Lo que tapa el cauce: polígonos convexos en contra del reloj (como los pide nudos/pasto.py), que cubren todo lo
     # que baja más de 1 d.
     T = L.tapado_del_cauce()

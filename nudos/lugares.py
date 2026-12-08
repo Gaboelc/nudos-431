@@ -4396,8 +4396,9 @@ PISO_ESTILO = "cabuya"            # el cordel del piso, de cabuya
 BARANDA = (135.0, 20.0, 15.0, 8.0)   # d: la baranda de cada lado: la altura del pasamanos, lo que cada palo sube más
                                      # allá, lo que el pasamanos sale más allá de cada palo y de dónde termina el piso a
                                      # cada palo
-BALDE_ARROYO = (-100.0, -125.0)   # d: el balde lleno en la orilla de adelante, a la izquierda del puente: el sol le da
-                                  # de lado, y las tomas de cerca, del lado del sol, quedan en la orilla
+BALDE_ARROYO = (-100.0, -145.0)   # d: el balde lleno en la orilla de adelante, a la izquierda del puente: el sol le da
+                                  # de lado, y las tomas de cerca, del lado del sol, quedan en la orilla. Su boca queda a
+                                  # unos 8 d de la barranca: más cerca, el fondo quedaba en el aire
 BALDE_LLENO = 29.0                # d: el agua del balde lleno, de 32,5 d de alto
 BALDE_SOBRE = 1.0                 # d: el fondo del balde, sobre la cuerda que le pasa por debajo (como el barril de la
                                   # ficha, `spec.BASE_BARRIL`)
