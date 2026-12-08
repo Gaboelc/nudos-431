@@ -4192,6 +4192,7 @@ def almacen() -> Lugar:
     l.nudos = [("aduja", "adujado", {"como": "adujas", "ganchos": ganchos, "h": h.tolist(), "radios": radios,
                                      "estilos": [e for e, _ in ADUJAS], "gruesos": [g for _, g in ADUJAS]})]
     W = np.asarray(ganchos[ADUJA_FOCO], float)
+    Wg = np.asarray(ganchos[max(range(len(ADUJAS)), key=lambda k: ADUJAS[k][1])], float)   # el de la más gruesa
     l.focos = {"adujado": W.tolist()}
     l.hierba = [(-330.0, -170.0), (310.0, -210.0), (-290.0, 230.0), (330.0, 190.0), (70.0, -340.0)]
     junta = np.array([PERCHERO_X, yv / 2, PERCHERO_ALTO])
@@ -4211,6 +4212,10 @@ def almacen() -> Lugar:
              "La aduja negra, la de la escena: el gancho pasa por encima de la viga y por el ojo de la aduja; las vueltas "
              "la aprietan por la mitad, y abajo cuelga el extremo del principio.",
              camara={"pos": tuple(W + [-38.0, -82.0, -8.0]), "mira": tuple(W + [0.0, 0.0, -22.0])}, fov=34.0),
+        Toma("lugares-almacen-cabuya", "La cabuya gruesa, de cerca",
+             "La aduja de cabuya de 12 mm, en su gancho más grande: los tres cabos torcidos, la fibra con pelusa y los "
+             "senos juntos en manojo; a la derecha, la de mecate amarillo.",
+             camara={"pos": tuple(Wg + [-24.0, -66.0, -10.0]), "mira": tuple(Wg + [4.0, 0.0, -17.0])}, fov=30.0),
         Toma("lugares-almacen-amarre", "Un amarre cuadrado de la viga",
              "La viga y el palo de la derecha, con la copia del amarre cuadrado apretado de la ficha.",
              camara={"pos": tuple(junta + [-45.0, -60.0, 8.0]), "mira": tuple(junta)}, fov=32.0),

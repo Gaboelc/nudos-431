@@ -1213,4 +1213,15 @@ Gabriel pidió, sobre el seno que abraza cada aduja, que se vean como en una ima
 - Una para las torcidas, en `tests/test_aspecto.py`: el relieve se repite como el mosaico, tiene tres cabos y la malla lleva el surco hondo. Las trenzadas no cambian.
 - Pasan las 58 de `tests/test_lugares.py` sin Blender, y las 34 de `test_aspecto.py` y `test_blender.py` sin Blender.
 
-**Falta:** dibujar las tomas en la ventana de la gestora, con las pruebas que usan Blender.
+**La toma nueva** (`lugares-almacen-cabuya`): la cabuya gruesa de cerca, con el mecate a la derecha.
+
+**El dibujo** (en la ventana de la gestora): las mallas tardaron 13 s, la tierra y la utilería 31 s y las siete tomas unos 3 s cada una. Blender, en 59 s; la página entera, en 1 min 16 s.
+- Las torcidas se leen como tales: los tres cabos en hélice, el surco oscuro entre uno y otro. La cabuya se ve mate y el mecate amarillo, con algo de brillo.
+- Los senos van juntos, cuerda contra cuerda, a los costados y arriba sobre el gancho.
+- Las adujas de distinto grueso se distinguen bien en la toma del perchero.
+
+**Las pruebas con Blender** (en la misma ventana): pasan las 12 de `test_aspecto.py` y `test_blender.py` (44 s) y las 2 de `test_lugares.py` (8 min 25 s).
+
+**Lo que todavía se ve mal:**
+- **Las orejas.** Justo encima de las vueltas, el seno que abraza la aduja sale a cada lado unas dos cuerdas más allá del manojo, como una oreja abierta. En la imagen de Gabriel, ese seno se aprieta alrededor del manojo. En la ficha, acostada en la mesa, ese seno pasa por encima de todos los senos pegado a las vueltas (x = 1,6), y por debajo de los de cada lado del ojo 6 d más allá (x = 7,5). Las dos pasadas se unen por fuera de cada lado, y esa vuelta es la oreja. Para cerrarlo habría que llevar, en la copia, cada pasada de debajo justo detrás de la de encima, y apretar contra el manojo la vuelta de cada lado.
+- **La pelusa** de la cabuya casi no se ve de lejos.
