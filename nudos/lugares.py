@@ -4529,11 +4529,15 @@ PEZ_ALETAS = (((0.42, 0.55), 0.6, 1), ((0.58, 0.8), 0.32, -1))   # la dorsal y l
 PEZ_OJO = (0.075, 0.33, 0.045)    # el ojo: dónde (por uno del largo y del alto) y su radio (por uno del largo)
 PEZ_MANCHAS = ((0.88, 0.0, 0.07, 0.5), (0.27, 0.25, 0.025, 0.18))   # la mancha negra de la cola y la del hombro: dónde
                                                                     # (largo, alto) y qué tan grande (largo, alto)
-PECES = (9, (-150.0, -80.0), (6.0, 9.0), 0.4)   # el cardumen: cuántos, entre qué x del cauce (lejos del puente, en la
-                                                # toma del agua), de qué largo (d) y hasta dónde a lo ancho del agua
-                                                # (por uno de la mitad del cauce)
-PECES_ALTO = (3.0, 10.0, 4.0)     # d: nadan cerca del fondo, entre estas alturas sobre el lecho (lo turbio del agua se
-                                  # calcula hasta el lecho: así los tapa casi como se debe), y lejos del agua
+PECES = (9, (-145.0, -92.0), (8.0, 10.5), 0.3, 10.0)
+#   el cardumen: cuántos, entre qué x del cauce (lejos del puente, en las tomas del agua y de los peces: desde la toma de
+#   lejos el puente tapa esa agua), de qué largo (d: de 6,4 a 8,4 cm, las grandes; la sardina llega a 12 cm), hasta
+#   dónde a lo ancho del agua (por uno de la mitad del cauce) y cuánto se aparta cada una de nadar contra la corriente
+#   (grados): juntas y casi parejas, como un cardumen en el agua que corre
+PECES_ALTO = (3.0, 3.5, 8.0)      # d: lejos del lecho, y entre cuánto bajo el agua va lo de arriba del cuerpo: nadan cerca
+                                  # de la superficie, donde el agua turbia casi no las tapa
+PECES_LADEO = (3, (25.0, 45.0))   # las que van de lado, como cuando comen, con el costado de plata hacia la orilla de
+                                  # adelante, de donde miran las tomas: cuántas y cuánto (grados)
 
 
 def malla_pez(largo: float = PEZ[0], fase: float = 0.0, dobla: float = 0.05, n: int = 36, m: int = 20) -> dict:
@@ -4607,14 +4611,14 @@ def malla_pez(largo: float = PEZ[0], fase: float = 0.0, dobla: float = 0.05, n: 
 
 
 def peces_del_arroyo(semilla: int = 431) -> list[tuple]:
-    """El cardumen de sardinas del arroyo (PECES): x, y, z de la trompa, rumbo (grados), largo, fase y dobla de cada una.
-    Nadan contra la corriente (hacia −x, con el cauce), cerca del fondo (PECES_ALTO), lejos de las piedras y una de
-    otra."""
+    """El cardumen de sardinas del arroyo (PECES): x, y, z del medio de cada una, rumbo (grados), largo, fase, dobla y
+    ladeo (grados, de lado sobre su largo: PECES_LADEO). Nadan juntas contra la corriente (hacia −x, con el cauce), cerca
+    de la superficie (PECES_ALTO), lejos de las piedras y una de otra."""
     rng = np.random.default_rng((semilla, 71))
-    cuantos, (x0, x1), (l0, l1), ancho = PECES
+    cuantos, (x0, x1), (l0, l1), ancho, aparta = PECES
     piedras = [(x, y, 125.0 * e) for _, x, y, _, e, _ in piedras_del_arroyo()]
     out = []
-    for _ in range(2000):
+    for _ in range(4000):
         if len(out) == cuantos:
             break
         x = float(rng.uniform(x0, x1))
@@ -4625,24 +4629,31 @@ def peces_del_arroyo(semilla: int = 431) -> list[tuple]:
             continue
         if any(math.hypot(x - q[0], y - q[1]) < 1.3 * max(largo, q[4]) for q in out):
             continue
-        fondo, (h0, h1, agua) = float(hondo_del_cauce(x, y)), PECES_ALTO
-        bajo, alto_ = fondo + h0 + PEZ[1] * largo, min(fondo + h1, AGUA_Z - agua - PEZ[1] * largo)
+        lejos, h0, h1 = PECES_ALTO
+        a = PEZ[1] * largo
+        bajo, alto_ = max(float(hondo_del_cauce(x, y)) + lejos + a, AGUA_Z - h1 - a), AGUA_Z - h0 - a
         if bajo > alto_:
             continue
-        rumbo = math.degrees(math.atan2(-float(medio_del_cauce(x)[1]), -1.0)) + float(rng.uniform(-18.0, 18.0))
+        rumbo = math.degrees(math.atan2(-float(medio_del_cauce(x)[1]), -1.0)) + float(rng.uniform(-aparta, aparta))
         out.append((x, y, float(rng.uniform(bajo, alto_)), rumbo, largo, float(rng.uniform()),
-                    float(rng.uniform(0.03, 0.07))))
+                    float(rng.uniform(0.03, 0.07)), 0.0))
+    n, (g0, g1) = PECES_LADEO
+    for k in rng.choice(len(out), n, replace=False):
+        out[k] = (*out[k][:7], float(rng.uniform(g0, g1)))
     return out
 
 
 def malla_peces(semilla: int = 431) -> dict:
-    """Las mallas de las sardinas del cardumen (`peces_del_arroyo`), juntas, con sus atributos."""
+    """Las mallas de las sardinas del cardumen (`peces_del_arroyo`), juntas, con sus atributos y lo hondo del agua donde
+    nada cada una («hondo», como el de `malla_agua`: lo turbio que el agua le pone encima a lo que está en el lecho)."""
     partes = []
-    for x, y, z, rumbo, largo, fase, dobla in peces_del_arroyo(semilla):
+    for x, y, z, rumbo, largo, fase, dobla, ladeo in peces_del_arroyo(semilla):
         p = malla_pez(largo, fase, dobla)
-        g = math.radians(rumbo)
+        g, t = math.radians(rumbo), math.radians(ladeo)
         R = np.array([[math.cos(g), -math.sin(g), 0.0], [math.sin(g), math.cos(g), 0.0], [0.0, 0.0, 1.0]])
-        p["V"] = p["V"] @ R.T + [x + largo / 2 * math.cos(g), y + largo / 2 * math.sin(g), z]
+        Rl = np.array([[1.0, 0.0, 0.0], [0.0, math.cos(t), -math.sin(t)], [0.0, math.sin(t), math.cos(t)]])
+        p["V"] = p["V"] @ Rl.T @ R.T + [x + largo / 2 * math.cos(g), y + largo / 2 * math.sin(g), z]
+        p["hondo"] = np.full(len(p["V"]), AGUA_Z - float(hondo_del_cauce(x, y)))
         partes.append(p)
     out, base = {k: [] for k in partes[0]}, 0
     for p in partes:
@@ -4658,7 +4669,7 @@ def _guardar_peces(o: dict, carpeta: Path) -> None:
     m = malla_peces()
     ruta = carpeta / f"{o['nombre']}.npz"
     np.savez(ruta, vertices=m["V"].astype(np.float32), caras=m["F"].astype(np.int32),
-             **{k: m[k].astype(np.float32) for k in ("lomo", "aleta", "ojo", "mancha")})
+             **{k: m[k].astype(np.float32) for k in ("lomo", "aleta", "ojo", "mancha", "hondo")})
     o["malla"] = str(ruta)
 
 
@@ -5200,7 +5211,7 @@ def arroyo() -> Lugar:
     orilla, con el piso de palitos atado con cabuya y una baranda a cada lado, con el pasamanos atado con un amarre
     cuadrado a cada palo. En la orilla de adelante, a la izquierda del puente, el balde lleno con la eslinga de barril,
     unida arriba con un as de guía, y la cuerda floja que sube al pasamanos y queda en el piso del puente. En las
-    orillas, helechos, calateas y anturios; en el agua, un cardumen de sardinas."""
+    orillas, helechos, calateas y anturios; en el agua, cerca de la superficie, un cardumen de sardinas."""
     l = Lugar("arroyo", "El arroyo", [], [], focos={}, hierba=[], referencia={}, tomas=[])
     # Desde adelante a la derecha, un poco alto: el arroyo, el puente y el balde.
     l.referencia = {"pos": (330.0, -560.0, 200.0), "mira": (10.0, -20.0, 20.0)}
@@ -5250,8 +5261,13 @@ def arroyo() -> Lugar:
         # Desde la orilla, un poco desde arriba: más bajo, la orilla de adelante tapaba el cardumen.
         Toma("lugares-arroyo-agua", "El agua",
              "El agua del arroyo, que corre sobre el lecho de piedritas y entre las piedras, y el cardumen de sardinas "
-             "cerca del fondo, contra la corriente.",
-             camara={"pos": (-160.0, -95.0, 90.0), "mira": (-118.0, 18.0, -40.0)}, fov=32.0),
+             "cerca de la superficie, contra la corriente.",
+             camara={"pos": (-160.0, -95.0, 90.0), "mira": (-118.0, 22.0, -34.0)}, fov=32.0),
+        # Desde la orilla de adelante, como quien se agacha a mirarlas: el cardumen llena el cuadro.
+        Toma("lugares-arroyo-peces", "Las sardinas",
+             "El cardumen de sardinas de 6 a 8 cm, con el lomo oscuro y los costados de plata, que nada contra la "
+             "corriente cerca de la superficie; unas van de lado y brillan.",
+             camara={"pos": (-137.0, -30.0, 46.0), "mira": (-118.0, 22.0, -33.0)}, fov=30.0),
         # Con el sol detrás (el sol está bajo, hacia −x).
         Toma("lugares-arroyo-plantas", "Las plantas de la orilla",
              "Los helechos, las calateas y los anturios de la orilla de adelante, a la derecha del puente, entre la "

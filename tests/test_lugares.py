@@ -2103,13 +2103,20 @@ def test_el_cardumen():
     p = L.peces_del_arroyo()
     assert p == L.peces_del_arroyo() and len(p) == L.PECES[0]
     X = np.array(p)
-    # En el agua de la toma, cerca del fondo y bajo el agua, contra la corriente (hacia −x).
-    assert np.all((X[:, 0] >= L.PECES[1][0]) & (X[:, 0] <= L.PECES[1][1]))
+    # Juntas en el agua de la toma, cerca de la superficie y lejos del lecho, contra la corriente (hacia −x) y casi
+    # parejas; de 6,4 a 8,4 cm, no más grandes que una sardina.
+    assert np.all((X[:, 0] >= L.PECES[1][0]) & (X[:, 0] <= L.PECES[1][1])) and np.ptp(X[:, 1]) < 60.0
+    assert np.all((X[:, 4] >= 8.0) & (X[:, 4] <= 10.5))
     fondo = L.hondo_del_cauce(X[:, 0], X[:, 1])
     alto = L.PEZ[1] * X[:, 4]
-    assert np.all(X[:, 2] - alto >= fondo + L.PECES_ALTO[0] - 1e-9)
-    assert np.all(X[:, 2] + alto <= L.AGUA_Z - L.PECES_ALTO[2] + 1e-9)
-    assert np.all(np.abs((X[:, 3] - 180.0 + 180.0) % 360.0 - 180.0) < 50.0)
+    lejos, h0, h1 = L.PECES_ALTO
+    assert np.all(X[:, 2] - alto >= fondo + lejos - 1e-9)
+    assert np.all((X[:, 2] + alto <= L.AGUA_Z - h0 + 1e-9) & (X[:, 2] + alto >= L.AGUA_Z - h1 - 1e-9))
+    rumbo = (X[:, 3] - 180.0 + 180.0) % 360.0 - 180.0
+    assert np.all(np.abs(rumbo) < 40.0) and np.ptp(rumbo) < 30.0
+    # Tres van de lado, con el costado de la orilla de adelante hacia arriba.
+    ladeo = X[:, 7]
+    assert (ladeo > 0).sum() == L.PECES_LADEO[0] and np.all((ladeo == 0) | (ladeo >= L.PECES_LADEO[1][0]))
     # Lejos de las piedras y una de otra.
     for _, x, y, _, e, _ in L.piedras_del_arroyo():
         assert np.all(np.hypot(X[:, 0] - x, X[:, 1] - y) > 125.0 * e + X[:, 4] - 1e-9)
@@ -2117,12 +2124,26 @@ def test_el_cardumen():
     assert d.min() > 1.3 * L.PECES[2][0]
     m = L.malla_peces()
     assert m["F"].max() == len(m["V"]) - 1 and len(m["V"]) == len(p) * len(L.malla_pez()["V"])
+    # Todo bajo el agua, con lo hondo del agua donde nada cada una (el turbio del agua, en Blender).
+    assert m["V"][:, 2].max() < L.AGUA_Z - 1.0
+    n = len(L.malla_pez()["V"])
+    for i, q in enumerate(p):
+        s = slice(i * n, (i + 1) * n)
+        assert np.allclose(m["hondo"][s], L.AGUA_Z - L.hondo_del_cauce(q[0], q[1]))
+        # Del vientre al lomo, inclinado lo que va de lado: el lomo, lejos de la orilla de adelante (+y, con el rumbo
+        # contra la corriente), y el costado de esa orilla hacia arriba.
+        V, cuerpo = m["V"][s], (m["aleta"][s] == 0) & (np.arange(n) > 0)     # sin la punta de la trompa
+        eje = V[cuerpo & (m["lomo"][s] > 0.95)].mean(0) - V[cuerpo & (m["lomo"][s] < -0.95)].mean(0)
+        assert math.degrees(math.acos(eje[2] / np.linalg.norm(eje))) == pytest.approx(q[7], abs=1.0)
+        g = math.radians(q[3])
+        assert q[7] == 0 or eje[:2] @ [math.sin(g), -math.cos(g)] > 0
 
 
-def test_el_cardumen_se_ve_en_la_toma_del_agua(lugares):
-    """Desde la toma del agua se ve cada sardina entera: dentro del cuadro (16:9, el fov es el vertical) y sin la tierra
-    de la orilla en medio (más baja, la orilla de adelante las tapaba)."""
-    t = next(t for t in lugares["arroyo"].tomas if t.nombre == "lugares-arroyo-agua")
+@pytest.mark.parametrize("toma, px", [("lugares-arroyo-agua", 80.0), ("lugares-arroyo-peces", 150.0)])
+def test_el_cardumen_se_ve_en_las_tomas_del_agua(lugares, toma, px):
+    """Desde las tomas del agua y de los peces se ve cada sardina entera: dentro del cuadro (16:9, el fov es el
+    vertical), sin la tierra de la orilla en medio (más baja, la orilla de adelante las tapaba) y de buen tamaño."""
+    t = next(t for t in lugares["arroyo"].tomas if t.nombre == toma)
     pos, mira = np.array(t.camara["pos"], float), np.array(t.camara["mira"], float)
     f = (mira - pos) / np.linalg.norm(mira - pos)
     r = np.cross(f, [0.0, 0.0, 1.0])
@@ -2131,14 +2152,14 @@ def test_el_cardumen_se_ve_en_la_toma_del_agua(lugares):
     k = math.tan(math.radians(t.fov / 2))
     for x, y, z, rumbo, largo, *_ in L.peces_del_arroyo():
         g = math.radians(rumbo)
-        for q in (np.array([x, y, z]), np.array([x + largo * math.cos(g), y + largo * math.sin(g), z])):
-            p = q - pos
+        for s in (-0.5, 0.5):
+            p = np.array([x + s * largo * math.cos(g), y + s * largo * math.sin(g), z]) - pos
             d = p @ f
-            assert abs(p @ r) / d < 0.95 * k * 16 / 9 and abs(p @ u) / d < 0.95 * k
+            assert abs(p @ r) / d < 0.9 * k * 16 / 9 and abs(p @ u) / d < 0.9 * k
             R = pos[None] + np.linspace(0.0, 0.98, 300)[:, None] * p[None]
             assert np.all(R[:, 2] > L.hondo_del_cauce(R[:, 0], R[:, 1]) + 0.5)
-        # Y se ve de buen tamaño: más de 60 píxeles de largo en 1080.
-        assert largo / d / k * 540 > 60.0
+        # Su largo en píxeles, en 1080.
+        assert largo / d / k * 540 > px
 
 
 def test_las_plantas_del_arroyo(lugares):

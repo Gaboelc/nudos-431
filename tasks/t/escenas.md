@@ -1411,3 +1411,23 @@ Gabriel aprobó bajar las siluetas de las tres plantas («Sí, bájalas», 8 dic
 - **El puente y el balde:** las plantas quedan atrás, sin taparlos.
 
 **Las pruebas:** `test_las_plantas_del_arroyo` y `test_el_cardumen_se_ve_en_la_toma_del_agua` son nuevas, y la del registro incluye las plantas. Pasan las 2 pruebas con Blender de `tests/test_lugares.py`, en 12 min 4 s.
+
+### Los peces del arroyo, que se vean (8 dic)
+
+Gabriel dejó los peces, pero «casi no se ven» («Sí dejalos pero casi no se ven», 8 dic; en `docs/decisiones.md`, «Los peces del arroyo, que se vean»). La gestora pidió que las nueve sardinas se vean sin dejar de ser realistas, y sin hacerlas más grandes que una sardina de río.
+
+**Por qué casi no se veían:**
+- Las sardinas medían de 4,8 a 7,2 cm y nadaban cerca del fondo, repartidas en 70 d de cauce.
+- El lomo oliva (0,17) tenía el mismo valor que las piedritas del lecho.
+- El costado metálico, visto desde arriba, reflejaba el lecho.
+- El agua les ponía encima lo turbio de todo su hondo hasta el lecho, unos 25 d: en el medio del cauce las oscurecía a la mitad.
+
+**Los cambios:**
+- **Lo turbio** (`material_pez`): el agua (`material_agua_arroyo`) le pone a lo que se ve a través lo turbio de todo el hondo hasta el lecho. Cada sardina lleva lo hondo del agua donde nada (el atributo `hondo`, de `malla_peces`) y su color va aclarado por exp((hondo − el suyo) / (cos · 45)): se ve con lo turbio del agua que de veras tiene encima. A 5 d bajo la superficie, eso la aclara 1,6 veces. El coseno del rayo quebrado va en `_cos_en_el_agua`, el mismo para el agua y los peces.
+- **El color:** el lomo es oliva oscuro (0,07) y el costado de plata más claro (0,8), menos metálico (0,55) y más liso (0,2). Desde arriba se ve la raya oscura del lomo junto a la plata.
+- **El cardumen** (`PECES`, `PECES_ALTO`, `PECES_LADEO`): las nueve van juntas, en 47 × 46 d, casi parejas contra la corriente (± 10°), de 3,5 a 8 d bajo la superficie. Miden de 8 a 10,5 d (6,4 a 8,4 cm): la sardina (Astyanax aeneus) llega a 7,5 cm sin la cola, y las hembras a 12. Tres van de lado, de 25 a 45°, con el costado de la orilla de adelante hacia arriba, como cuando comen.
+- **Las tomas:** la del agua mira un poco más arriba, al cardumen (de 83 a 114 px cada sardina). Hay una nueva, «Las sardinas» (`lugares-arroyo-peces`), desde la orilla de adelante, como quien se agacha a mirarlas: el cardumen llena el cuadro, de 152 a 228 px cada una. Desde la toma de lejos, el puente tapa esa agua.
+
+**Las pruebas:** `test_el_cardumen` comprueba el cardumen junto, la altura, el tamaño, las tres de lado (el eje del vientre al lomo, inclinado lo que dice su ladeo y hacia el lado correcto) y lo hondo de cada una. `test_el_cardumen_se_ve_en_las_tomas_del_agua` mira las dos tomas, con 80 y 150 px. Pasan las 72 pruebas de `tests/test_lugares.py` que no abren Blender.
+
+**Falta:** el dibujo. La tarjeta estaba ocupada por un entrenamiento de otro proyecto (videos-scout, 10,8 de 12 GB y 100 %), y la gestora pidió esperar su aviso para abrir Blender. Después van las pruebas con Blender.

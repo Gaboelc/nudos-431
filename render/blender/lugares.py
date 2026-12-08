@@ -1998,6 +1998,19 @@ def lecho(ob):
     nn.l.new(mz.outputs[0], salida.inputs["Surface"])
 
 
+def _cos_en_el_agua(nn):
+    """El coseno del rayo de la vista (`Incoming`) ya quebrado por el agua (AGUA_REFLEJO), no menos de 0,3: el camino de
+    la vista por el agua hasta lo que está a un hondo h bajo ella es h sobre él."""
+    ior = AGUA_REFLEJO[0]
+    vista = nn.nuevo("ShaderNodeSeparateXYZ")
+    nn.l.new(nn.nuevo("ShaderNodeNewGeometry").outputs["Incoming"], vista.inputs[0])
+    cos_i = nn.math("ABSOLUTE", vista.outputs["Z"])
+    cos_t = nn.math("SQRT", nn.math("SUBTRACT", 1.0, nn.math("DIVIDE", nn.math("SUBTRACT", 1.0,
+                                                                                 nn.math("MULTIPLY", cos_i, cos_i)),
+                                                                 ior * ior)))
+    return nn.math("MAXIMUM", cos_t, 0.3)
+
+
 def material_agua_arroyo(nombre, corre):
     """El agua del arroyo: deja ver el lecho y refleja el cielo de lado (Fresnel), turbia según lo que la vista anda por
     ella hasta el lecho (AGUA_ARROYO: clara en la orilla, verdosa en el medio y más de lado), con ondas
@@ -2010,13 +2023,7 @@ def material_agua_arroyo(nombre, corre):
     deja, turbio, lejos = AGUA_ARROYO
     # Lo turbio: el camino de la vista por el agua hasta el lecho (lo hondo de la malla, `malla_agua`, sobre el coseno
     # del rayo ya quebrado por el agua), y lo que ese camino tapa del lecho.
-    vista = nn.nuevo("ShaderNodeSeparateXYZ")
-    nn.l.new(nn.nuevo("ShaderNodeNewGeometry").outputs["Incoming"], vista.inputs[0])
-    cos_i = nn.math("ABSOLUTE", vista.outputs["Z"])
-    cos_t = nn.math("SQRT", nn.math("SUBTRACT", 1.0, nn.math("DIVIDE", nn.math("SUBTRACT", 1.0,
-                                                                                 nn.math("MULTIPLY", cos_i, cos_i)),
-                                                                 ior * ior)))
-    camino = nn.math("DIVIDE", U.atributo(nn, "hondo"), nn.math("MAXIMUM", cos_t, 0.3))
+    camino = nn.math("DIVIDE", U.atributo(nn, "hondo"), _cos_en_el_agua(nn))
     tapa = nn.math("SUBTRACT", 1.0, nn.math("EXPONENT", nn.math("DIVIDE", camino, -lejos)))
     reloj = nn.nuevo("ShaderNodeValue")
     d = reloj.outputs[0].driver_add("default_value").driver
@@ -2115,25 +2122,43 @@ def al_suelo_del_cauce(f):
     return con_cauce_
 
 
-PEZ_COLOR = ((0.78, 0.79, 0.76), (0.55, 0.58, 0.54), (0.17, 0.19, 0.1), (0.74, 0.6, 0.3))
-#   la sardina: la panza blanca, los costados de plata, el lomo verde oliva y las aletas amarillentas
-PEZ_BRILLO = (0.75, 0.25, 0.3, 0.55)   # lo metálico de los costados y del lomo, su aspereza y lo que se ve de las aletas
+PEZ_COLOR = ((0.86, 0.87, 0.84), (0.8, 0.82, 0.78), (0.07, 0.075, 0.035), (0.74, 0.6, 0.3))
+#   la sardina: la panza blanca, los costados de plata, el lomo oliva oscuro y las aletas amarillentas. Desde arriba se
+#   ve la raya oscura del lomo junto a la plata del costado: así se distingue sobre las piedritas del lecho
+PEZ_BRILLO = (0.55, 0.2, 0.2, 0.55)   # lo metálico de los costados y del lomo, su aspereza y lo que se ve de las aletas
+PEZ_LOMO = (0.45, 0.7)                # dónde pasa el costado al lomo (`lomo`, de la panza, −1, al lomo, 1)
 
 
 def material_pez(nombre):
-    """La sardina (los atributos de `nudos.lugares.malla_pez`): el lomo oliva, los costados de plata, la panza blanca,
-    las dos manchas negras, el ojo negro y las aletas amarillentas, que dejan ver a través."""
+    """La sardina (los atributos de `nudos.lugares.malla_pez`): el lomo oliva oscuro, los costados de plata, la panza
+    blanca, las dos manchas negras, el ojo negro y las aletas amarillentas, que dejan ver a través. El agua
+    (`material_agua_arroyo`) le pone encima lo turbio de todo su hondo hasta el lecho, pero la sardina nada más arriba:
+    su color va aclarado en lo que ese turbio de más la oscurece, exp((hondo − el suyo) / (cos · lejos)), así se ve como
+    con el agua que de veras tiene encima."""
     m, nn, bsdf = U.principled(nombre)
     panza, plata, lomo_c, aleta_c = PEZ_COLOR
     metal, rugos, metal_lomo, se_ve = PEZ_BRILLO
     lomo, aleta = U.atributo(nn, "lomo"), U.atributo(nn, "aleta")
     costado = U.suave(nn, lomo, -0.6, -0.1)
-    arriba = U.suave(nn, lomo, 0.35, 0.75)
+    arriba = U.suave(nn, lomo, *PEZ_LOMO)
     col = U.mezclar(nn, arriba, U.mezclar(nn, costado, panza, plata), lomo_c)
     col = U.brillo(nn, col, nn.math("SUBTRACT", 1.0, nn.math("MULTIPLY", 0.9, U.atributo(nn, "mancha"))))
     col = U.mezclar(nn, U.suave(nn, U.atributo(nn, "ojo"), 0.35, 0.5), col, (0.01, 0.01, 0.01))
     col = U.mezclar(nn, aleta, col, U.brillo(nn, aleta_c, nn.math("SUBTRACT", 1.0, nn.math(
         "MULTIPLY", 0.8, U.atributo(nn, "mancha")))))
+    donde = nn.nuevo("ShaderNodeSeparateXYZ")
+    nn.l.new(nn.nuevo("ShaderNodeNewGeometry").outputs["Position"], donde.inputs[0])
+    suyo = nn.math("MAXIMUM", nn.math("SUBTRACT", NL.AGUA_Z, donde.outputs["Z"]), 0.0)
+    de_mas = nn.math("MAXIMUM", nn.math("SUBTRACT", U.atributo(nn, "hondo"), suyo), 0.0)
+    aclara = nn.math("EXPONENT", nn.math("DIVIDE", de_mas, nn.math("MULTIPLY", _cos_en_el_agua(nn), AGUA_ARROYO[2])))
+    g = nn.nuevo("ShaderNodeCombineColor")
+    for s in g.inputs[:3]:
+        nn.poner(s, aclara)
+    x = nn.nuevo("ShaderNodeMix", data_type="RGBA", blend_type="MULTIPLY", clamp_result=True)
+    x.inputs[0].default_value = 1.0
+    nn.poner(nn.entrada(x, "A", "RGBA"), col)
+    nn.poner(nn.entrada(x, "B", "RGBA"), g.outputs[0])
+    col = nn.salida(x, "Result", "RGBA")
     nn.l.new(col, bsdf.inputs["Base Color"])
     cuerpo = nn.math("SUBTRACT", 1.0, aleta)
     nn.l.new(nn.math("MULTIPLY", cuerpo, nn.math("ADD", metal, nn.math("MULTIPLY", arriba, metal_lomo - metal))),
@@ -2150,7 +2175,8 @@ def peces(o, a):
     """El cardumen de sardinas del arroyo: las mallas de nudos/lugares.py (`malla_peces`), con sus atributos."""
     z = np.load(o["malla"])
     me = U.malla(o["nombre"], z["vertices"], z["caras"])
-    U.escribir(me, {k: z[k] for k in ("lomo", "aleta", "ojo", "mancha")}, ("lomo", "aleta", "ojo", "mancha"))
+    claves = ("lomo", "aleta", "ojo", "mancha", "hondo")
+    U.escribir(me, {k: z[k] for k in claves}, claves)
     return U.objeto(o["nombre"], me, [U.mat("pez", lambda: material_pez("pez"))])
 
 
