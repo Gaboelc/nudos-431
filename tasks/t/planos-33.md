@@ -8,7 +8,7 @@ Gabriel (8 dic), a «¿Abro ya la sesión de los planos de T19?»: «Sí, ábrel
 
 ## Estado
 
-Abierta el 8 dic. **La tienda y los árboles, escritos (8 dic),** cada uno con su hoja, esperando que Gabriel los vea. La tienda va primero: de sus 8 nudos atan 5 (el tensor ajustable, el ballestrinque, la media llave y dos cotes, la presilla de alondra y el de liberación rápida; la gestora, 8 dic). De los árboles ata solo la margarita: se escribieron antes de saberlo. Los demás lugares, sin empezar.
+Abierta el 8 dic. **La tienda y los árboles, escritos (8 dic),** cada uno con su hoja, esperando que Gabriel los vea. **El asta, escrita** (8 dic, la gestora: «sigue con el asta»), sin hoja: se dibuja cuando la gestora dé la ventana. La tienda va primero: de sus 8 nudos atan 5 (el tensor ajustable, el ballestrinque, la media llave y dos cotes, la presilla de alondra y el de liberación rápida; la gestora, 8 dic). De los árboles ata solo la margarita: se escribieron antes de saberlo. Los demás lugares, sin empezar.
 
 **Lo que ata hoy, por lugar** (la gestora, 8 dic, con la rama del atado): la tienda 5, el asta 2 (el ocho y el amarre redondo), el comedor 1 y medio (el simple; el ocho doble, hasta el paso 3), los árboles 1 (la margarita), el fogón 1 (el trípode), la leña medio (el fugitivo, hasta el paso 3), y la cocina, el arroyo y el almacén, ninguno.
 
@@ -27,6 +27,11 @@ Abierta el 8 dic. **La tienda y los árboles, escritos (8 dic),** cada uno con s
 - `colchoneta-enrollada` (rizo): «paso 1» a «paso 5», «apretar» y «empujar» (la colchoneta, sin tirones). Sin viento.
 - `anillo-de-panoleta` (cabeza de turco): solo «subir» (el anillo por las dos puntas): ya está hecha y no se ata. Espera a T8. Sin viento.
 
+- `driza-en-la-roldana` (ocho): «paso 1» a «paso 3», «apretar», «correr» (la driza corre hacia arriba hasta que el ocho topa en la roldana) y «tiron» (el segundo tirón). Sin viento.
+- `destorcedor-de-la-bandera` (nudo aguja): «paso 1» a «paso 5», «apretar», «izar» (la bandera se engancha y sube, a velocidad real) y «viento» (la bandera y el destorcedor giran).
+- `driza-en-la-cornamusa` (vuelta de cornamusa): «izar» (a 4 veces), «paso 1» a «paso 6», «tirar» (la driza tira), «viento» (que termina quieto), «soltar» (con «sacas el cote») y «bajar» (la bandera baja).
+- `asta-de-dos-palos` (amarre redondo): «paso 1» a «paso 3» (las vueltas), «paso 4» a «paso 7» (los ahorcados, con «y los ahorcados», y el cierre, a 3 veces), «el otro amarre», «parar el asta», «izar» (a 2 veces) y «viento» (que mueve el asta).
+
 El viento de cada escena dura lo que el video necesita, hasta unos 25 s en el reel con «por-que» alargado.
 
 **Los árboles, plano por plano** (con la voz estimada: la mariposa 45 s, la margarita 40 y el puño 35):
@@ -43,6 +48,12 @@ El viento de cada escena dura lo que el video necesita, hasta unos 25 s en el re
 - **Presilla de alondra:** palo · palo-cerca · colgar («linterna») · presilla cargada («palo-cerca») · de lejos («entrada» → «tienda-lejos»).
 - **Rizo:** colchoneta · colchoneta-arriba (desde arriba, las dos U) · empujar · rizo plano · de lejos, callado (no lleva cierre).
 - **Cabeza de turco:** pañoleta (sin atar) · por qué (la cámara le da la vuelta al anillo: «anillo-a», «anillo-b», «anillo-c»; no se mueve nada) · subir · anillo quieto · de lejos («panoleta» → «entrada»). La pañoleta, el gancho y la colchoneta todavía no están en el lugar (`tasks/t/escenas.md`, «Lo que falta en la tienda»): sus tomas salen vacías en la hoja.
+
+**El asta, plano por plano** (el sol viene de +y; las tomas de lejos, del mismo lado, y ninguna mira tan alto que se vea la pared del tazón sobre la foto, como pide `tests/test_lugares.py`):
+- **Ocho:** atar («ocho», junto al destorcedor de abajo) · por qué («ocho-cerca») · correr (uso; «ocho» → «roldana», la cámara sube con el nudo) · trabado (sin voz, con el segundo tirón; «roldana-cerca») · de lejos («asta-medio» → «asta-entera»). **Ojo:** la voz dice que el ocho «llega a la roldana», pero en el lugar aprobado el ocho es el tope de la driza sin fin, detrás del ojo del destorcedor de abajo (escenas, 6 dic). Lo que suba hasta la roldana lo decide el motor; los planos siguen la voz.
+- **Nudo aguja:** atar («aguja») · por qué («aguja-cerca») · la bandera (uso; sube y gira; «bandera-medio») · el nudo en el viento («aguja-cerca») · de lejos, callado (no lleva cierre; «aguja» → «bandera»).
+- **Vuelta de cornamusa** (el ejemplo 2): atar (la bandera sube a 4 veces y la vuelta se hace; «cornamusa») · por qué («cornamusa-cerca») · ráfaga («bandera-medio») · la cornamusa en el viento · soltar, con el cierre (se suelta con «sacas el cote» y la bandera baja; «cornamusa» → «asta-baja»).
+- **Amarre redondo:** atar (las vueltas; «amarre») · por qué (los ahorcados a 3 veces con «y los ahorcados», y con «Con la cuerda tensa» el otro amarre y el asta que se para; «amarre-cerca» → «amarres») · viento (la bandera sube a 2 veces y el viento mueve el asta; «asta-medio») · los amarres en el viento · de lejos («amarres» → «bandera»). El diseño ata los palos acostados; en el lugar el asta ya está parada, así que «amarre» y «amarre-cerca» miran el amarre de abajo parado. Si el motor los ata acostados, esas dos tomas siguen a la junta, como las de la mesa (`_mira_junta`).
 
 **El reel de los 33** lo arma `_reel_33`: la prueba con la frase del reel y de lejos, callado; con «por-que», el nudo de cerca en medio.
 

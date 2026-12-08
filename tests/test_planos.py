@@ -17,7 +17,8 @@ PILOTOS = ("as-de-guia", "amarre-cuadrado", "eslinga-de-andamio")
 ARBOLES = ("mariposa-alpina", "margarita", "puno-de-mono")
 TIENDA = ("ballestrinque", "tensor-ajustable", "nudo-de-liberacion-rapida", "pescador", "media-llave-y-dos-cotes",
           "presilla-de-alondra", "rizo", "cabeza-de-turco")
-LOS_33 = ARBOLES + TIENDA
+ASTA = ("ocho", "nudo-aguja", "vuelta-de-cornamusa", "amarre-redondo")
+LOS_33 = ARBOLES + TIENDA + ASTA
 CON_PLANOS = PILOTOS + LOS_33
 T0 = 100.0
 CORTE = T0 + MO.CORTE
@@ -125,11 +126,33 @@ def _con(fase: str):
     return lambda: _fases({**_pasos(5), "apretar": [600, 780], fase: [780, 960]})
 
 
-VIENTO = {"mariposa-alpina": _argollas, "tensor-ajustable": _estaca, "nudo-de-liberacion-rapida": _anilla,
+def _pasos_desde(a: int, n: int) -> dict:
+    return {f"paso {k}": [a + 120 * (k - 1), a + 120 * k] for k in range(1, n + 1)}
+
+
+def _aguja(mueve: bool = True) -> dict:
+    return _viento_desde({**_pasos(5), "apretar": [600, 780], "izar": [780, 1080]}, 1080, mueve)
+
+
+def _cornamusa(mueve: bool = True) -> dict:
+    """La bandera sube, la vuelta, la driza que tira, el viento, y la vuelta que se suelta y la bandera que baja."""
+    return _viento_desde({"izar": [0, 300], **_pasos_desde(300, 6), "tirar": [1020, 1200]}, 1200, mueve,
+                         {"soltar": [3000, 3120], "bajar": [3120, 3420]})
+
+
+def _redondo(mueve: bool = True) -> dict:
+    return _viento_desde({**_pasos(7), "el otro amarre": [840, 1500], "parar el asta": [1500, 1740],
+                          "izar": [1740, 2040]}, 2040, mueve)
+
+
+VIENTO = {"nudo-aguja": _aguja, "vuelta-de-cornamusa": _cornamusa, "amarre-redondo": _redondo,
+          "mariposa-alpina": _argollas, "tensor-ajustable": _estaca, "nudo-de-liberacion-rapida": _anilla,
           "pescador": _roto, "media-llave-y-dos-cotes": _al_arbol}
 AP = {"as-de-guia": lambda: _arbol(15.0, True), "amarre-cuadrado": lambda: _mesa(7.2), "eslinga-de-andamio": _repisa,
       "margarita": _largo, "puno-de-mono": _rama, "ballestrinque": _perimetro, "presilla-de-alondra": _con("colgar"),
-      "rizo": _con("empujar"), "cabeza-de-turco": lambda: _fases({"subir": [0, 180]}), **VIENTO}
+      "rizo": _con("empujar"), "cabeza-de-turco": lambda: _fases({"subir": [0, 180]}),
+      "ocho": lambda: _fases({**_pasos(3), "apretar": [360, 540], "correr": [540, 840], "tiron": [840, 960]}),
+      **VIENTO}
 
 
 def _ideas(slug: str) -> dict:
@@ -745,8 +768,10 @@ def _segmentos(hp: PL.Horario) -> dict:
 
 
 USO = {"mariposa-alpina": "colgar", "margarita": "ropa", "puno-de-mono": "lanzar", "ballestrinque": "tensar",
-       "presilla-de-alondra": "colgar", "rizo": "empujar", "cabeza-de-turco": "subir", **dict.fromkeys(
-           ("tensor-ajustable", "nudo-de-liberacion-rapida", "pescador", "media-llave-y-dos-cotes"), "viento")}
+       "presilla-de-alondra": "colgar", "rizo": "empujar", "cabeza-de-turco": "subir", "ocho": "correr",
+       "nudo-aguja": "izar", **dict.fromkeys(("tensor-ajustable", "nudo-de-liberacion-rapida", "pescador",
+                                              "media-llave-y-dos-cotes", "vuelta-de-cornamusa", "amarre-redondo"),
+                                             "viento")}
 
 
 @pytest.mark.parametrize("slug", LOS_33)
@@ -757,6 +782,7 @@ def test_en_los_33_se_ata_en_camara_rapida_y_la_prueba_va_a_velocidad_real(slug)
     s = _segmentos(hp)
     if slug != "cabeza-de-turco":          # ya está hecha: no se ata
         assert 2.0 <= s["paso 1"][1][3] <= 5.0 and s["paso 1"][1][4]
+        assert s["paso 1"][0] < hp.planos[1].desde    # se ata en el primer plano
     assert all(x[3] <= 3.0 for n, (_, x) in s.items() if n == "apretar")
     claves = [e.clave for e in hp.planos]
     assert claves[1] == "por-que" and len(claves) == len(set(claves))
@@ -782,6 +808,24 @@ def test_sin_el_viento_que_mueve_la_cuerda_sus_planos_quedan_marcados(slug):
                                                            next(p for p in PL.PLANOS[cargar(slug).video.aplicacion.escena]
                                                                 if p.clave == e.clave).pide]
     assert sum(1 for e in sin.planos if e.pendiente) >= 3
+
+
+def test_la_cornamusa_aguanta_y_despues_se_suelta_y_la_bandera_baja():
+    hp = _horario("vuelta-de-cornamusa", _cornamusa())
+    s = _segmentos(hp)
+    t, soltar = s["soltar"]
+    assert soltar[3] == 1.0 and t >= _palabra(hp, "sacas el cote") - PL.CON_LA_VOZ - 1e-3
+    assert s["bajar"][0] == pytest.approx(t + PL.dura(soltar)) and s["bajar"][0] + PL.dura(s["bajar"][1]) <= hp.fin
+    # La bandera sube en cámara rápida antes de la vuelta.
+    assert s["izar"][1][3] > 1 and s["izar"][0] + PL.dura(s["izar"][1]) <= s["paso 1"][0] + 1e-6
+
+
+def test_en_el_amarre_redondo_los_ahorcados_van_con_su_palabra():
+    hp = _horario("amarre-redondo", _redondo())
+    s = _segmentos(hp)
+    assert s["paso 4"][1][3] <= 3.0 and s["paso 4"][0] >= _palabra(hp, "y los ahorcados,") - PL.CON_LA_VOZ - 1e-3
+    assert s["el otro amarre"][0] >= _palabra(hp, "Con la cuerda tensa") - PL.CON_LA_VOZ - 1e-3
+    assert s["parar el asta"][0] + PL.dura(s["parar el asta"][1]) <= _plano(hp, "por-que").hasta + 1e-6
 
 
 def test_el_de_liberacion_rapida_aguanta_y_despues_se_suelta_con_el_tiron():
@@ -846,7 +890,10 @@ CERCA = {
                "media-llave-y-dos-cotes": ("arbol", "arbol-cerca", "arbol-viento"),
                "presilla-de-alondra": ("palo", "palo-cerca", "linterna"),
                "rizo": ("colchoneta", "colchoneta-arriba"),
-               "cabeza-de-turco": ("panoleta", "anillo-a", "anillo-b", "anillo-c")}}
+               "cabeza-de-turco": ("panoleta", "anillo-a", "anillo-b", "anillo-c")},
+    "asta": {"ocho": ("ocho", "ocho-cerca"), "nudo-aguja": ("aguja", "aguja-cerca"),
+             "vuelta-de-cornamusa": ("cornamusa", "cornamusa-cerca"),
+             "amarre-redondo": ("amarres", "amarres-cerca", "asta-medio")}}
 
 
 @pytest.mark.parametrize("clave", sorted(CERCA))
@@ -859,3 +906,14 @@ def test_las_tomas_de_cerca_ven_su_nudo(clave):
         for t in tomas_:
             x, y = MO._proyectar(cams[t], np.asarray(focos[nudo], float), (1920, 1080))
             assert 0.1 < x / 1920 < 0.9 and 0.1 < y / 1080 < 0.9, (nudo, t, x, y)
+
+
+@pytest.mark.parametrize("clave", sorted(CERCA))
+def test_ninguna_toma_de_los_33_ve_la_pared_del_tazon_mas_arriba_de_la_foto(clave):
+    """Como las de la página de los lugares (tests/test_lugares.py): más arriba de escenas.FRANJA, la pared del tazón
+    muestra el pasto de abajo de la foto, como un techo."""
+    from nudos import escenas as E
+    from test_lugares import _lo_mas_alto_de_la_pared
+    for nombre, c in PL.tomas(_de_los_33(clave), None, 16 / 9).items():
+        c = {"pos": c["pos"], "mira": c["target"], "fov": c["fov"]}
+        assert _lo_mas_alto_de_la_pared(clave, c) < E.FRANJA[1] - 2.0, nombre
