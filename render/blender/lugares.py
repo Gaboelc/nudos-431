@@ -352,12 +352,14 @@ def revolucion(nombre, perfil, centro, materiales, lados=48):
 # --------------------------------------------------------------------------
 # Los objetos
 # --------------------------------------------------------------------------
-def poner_modelo(clave, en, giro, inclina=0.0, aparta=None):
-    """Un modelo de recursos/ a su tamaño (el glTF va en metros), con su origen en `en`, inclinado `inclina` grados
-    alrededor de su x y girado `giro` grados alrededor de la vertical (nudos/lugares.py, `modelo`), como las ollas de
-    render/blender/utileria.py. El que está en la tierra aparta el pasto de su caja, o hasta `aparta` d de su origen."""
+def poner_modelo(clave, en, giro, inclina=0.0, aparta=None, vuelca=0.0):
+    """Un modelo de recursos/ a su tamaño (el glTF va en metros), con su origen en `en`, volcado `vuelca` grados
+    alrededor de su y, inclinado `inclina` alrededor de su x y girado `giro` alrededor de la vertical (nudos/lugares.py,
+    `modelo`), como las ollas de render/blender/utileria.py. El que está en la tierra aparta el pasto de su caja, o
+    hasta `aparta` d de su origen."""
     T = (U.Matrix.Translation(U.Vector(en)) @ U.Matrix.Rotation(math.radians(giro), 4, "Z")
-         @ U.Matrix.Rotation(math.radians(inclina), 4, "X") @ U.Matrix.Scale(125.0, 4))
+         @ U.Matrix.Rotation(math.radians(inclina), 4, "X") @ U.Matrix.Rotation(math.radians(vuelca), 4, "Y")
+         @ U.Matrix.Scale(125.0, 4))
     obs = []
     for src in U.modelo(clave).values():
         ob = src.copy()
@@ -379,7 +381,8 @@ def farol(o, a):
 
 
 def modelo(o, a):
-    return poner_modelo(o["modelo"], tuple(o["en"]), o["giro"], o.get("inclina", 0.0), o.get("aparta"))
+    return poner_modelo(o["modelo"], tuple(o["en"]), o["giro"], o.get("inclina", 0.0), o.get("aparta"),
+                        o.get("vuelca", 0.0))
 
 
 def mosqueton(o, a):

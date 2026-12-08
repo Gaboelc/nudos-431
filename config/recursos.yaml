@@ -1775,3 +1775,66 @@ modelos/stone_fire_pit/textures/stone_fire_pit_arm_2k.jpg:
   sha256: e710477110468a6f154ca8a106ce3a8dc33007be418c45565cdcae092de58400
   bajado: 2026-12-07
   uso: el aro de piedras del fogón de T19, con la fogata adentro
+
+# La caja del almacén de T19, con permiso de Gabriel del 7 dic («La 01, sin letras»). El md5 es el que da Poly Haven
+# para cada archivo; se comprobó al bajarlo, igual que el tamaño.
+
+modelos/wooden_crate_01/wooden_crate_01_2k.gltf:
+  nombre: Wooden Crate 01 (el modelo, glTF)
+  autor: James Ray Cock
+  fuente: https://polyhaven.com/a/wooden_crate_01
+  url: https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/wooden_crate_01/wooden_crate_01_2k.gltf
+  licencia: CC0
+  bytes: 5612
+  md5: 0fcc2eefac2c31d293152daf68667afe
+  sha256: 747c26810ddcca99454ccd27fa0079b3718edda34c75d2a792b2c9bd28772a20
+  bajado: 2026-12-07
+  uso: la caja de madera del almacén de T19, con el farol y el hacha en la tapa
+
+modelos/wooden_crate_01/wooden_crate_01.bin:
+  nombre: Wooden Crate 01 (el modelo, la malla)
+  autor: James Ray Cock
+  fuente: https://polyhaven.com/a/wooden_crate_01
+  url: https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/wooden_crate_01/wooden_crate_01.bin
+  licencia: CC0
+  bytes: 189408
+  md5: 8318f76b0c24b5538ce23051dbcb79a0
+  sha256: 85f381f8035f7a6f2f3b848640894c6d3333b261946dd8a338c0fe19e0bea21e
+  bajado: 2026-12-07
+  uso: la caja de madera del almacén de T19, con el farol y el hacha en la tapa
+
+modelos/wooden_crate_01/textures/wooden_crate_01_diff_2k.jpg:
+  nombre: Wooden Crate 01 (textura del modelo, el color)
+  autor: James Ray Cock
+  fuente: https://polyhaven.com/a/wooden_crate_01
+  url: https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/wooden_crate_01/wooden_crate_01_diff_2k.jpg
+  licencia: CC0
+  bytes: 2728494
+  md5: d4e0552359a0e8fddcb15827f9781cef
+  sha256: 0ba1a7745837c7b5495b6a90051ddb92b25224476526ebd19418286afc3d429b
+  bajado: 2026-12-07
+  uso: la caja de madera del almacén de T19, con el farol y el hacha en la tapa
+
+modelos/wooden_crate_01/textures/wooden_crate_01_nor_gl_2k.jpg:
+  nombre: Wooden Crate 01 (textura del modelo, el relieve)
+  autor: James Ray Cock
+  fuente: https://polyhaven.com/a/wooden_crate_01
+  url: https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/wooden_crate_01/wooden_crate_01_nor_gl_2k.jpg
+  licencia: CC0
+  bytes: 2553649
+  md5: 2d693bd47dd55fc02c2ff8b6195a9181
+  sha256: d163fac0801aa15a6153a8b19de898442b849f82bd720ce1418e300fee9f2c75
+  bajado: 2026-12-07
+  uso: la caja de madera del almacén de T19, con el farol y el hacha en la tapa
+
+modelos/wooden_crate_01/textures/wooden_crate_01_arm_2k.jpg:
+  nombre: Wooden Crate 01 (textura del modelo, la oclusión, la aspereza y el metal)
+  autor: James Ray Cock
+  fuente: https://polyhaven.com/a/wooden_crate_01
+  url: https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/wooden_crate_01/wooden_crate_01_arm_2k.jpg
+  licencia: CC0
+  bytes: 2808807
+  md5: cab0dc371ff6d90a091737d4b6f92d0f
+  sha256: 00568882a62e4870a3ca9bbaad72606381bf3da857f0cb7a71b004edde39653c
+  bajado: 2026-12-07
+  uso: la caja de madera del almacén de T19, con el farol y el hacha en la tapa

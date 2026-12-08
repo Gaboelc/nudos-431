@@ -1861,6 +1861,46 @@ def test_el_toldo_del_almacen_en_sus_cuatro_palos(lugares):
     assert V[debajo, 2].min() > l.objeto("perchero-1").datos["b"][2] + 3.0
 
 
+def test_la_caja_del_almacen_con_el_farol_y_el_hacha(lugares):
+    l = lugares["almacen"]
+    caja, farol, hacha = (l.objeto(n).datos for n in ("caja", "farol", "hacha"))
+    # La caja, en la tierra con sus pies, bajo el toldo, y lejos de los palos, del bidón y de donde cae la aduja.
+    assert caja["modelo"] == L.CAJA and caja["en"][2] == L.CAJA_PIE
+    E = _caja_en_planta(l.objeto("caja"))
+    (x0, x1), (y0, y1) = L.TOLDO_LONA
+    assert (E[:, 0] > x0).all() and (E[:, 0] < x1).all() and (E[:, 1] > y0).all() and (E[:, 1] < y1).all()
+    for o in l.objetos:
+        if o.tipo == "palo":
+            assert _fuera_de_la_caja(o.datos["a"], E) > o.datos["r"] + 5.0, o.nombre
+    B = _caja_en_planta(l.objeto("bidon"))
+    assert min(_fuera_de_la_caja(p, E) for p in B) > 10.0 and min(_fuera_de_la_caja(p, B) for p in E) > 10.0
+    assert np.abs(E[:, 0]).min() > max(L.GANCHOS_X) + 40
+    # En su tapa, en el marco de la caja: el farol parado y el hacha acostada de plano, sin tocarse ni pasar de la
+    # orilla, y lejos de la grapa del pestillo.
+    o, Rc = np.asarray(caja["en"]), L._giro_de_modelo(caja["giro"], 0.0)
+    ax, ay = L.CAJA_TAPA_MEDIA
+    (gx0, gx1), (gy0, gy1) = L.CAJA_GRAPA
+
+    def en_la_tapa(P):
+        Q = (np.asarray(P) - o) @ Rc
+        assert (np.abs(Q[:, 0]) < ax - 1.0).all() and (np.abs(Q[:, 1]) < ay - 1.0).all()
+        assert ((Q[:, 0] < gx0 - 2.0) | (Q[:, 0] > gx1 + 2.0) | (Q[:, 1] > gy1 + 2.0)).all()
+        return Q
+
+    assert farol["modelo"] == L.LANTERN and farol["en"][2] == pytest.approx(L.CAJA_PIE + L.CAJA_TAPA)
+    (fx0, fx1), (fy0, fy1), _ = L.CAJAS[L.LANTERN]
+    Rf = L._giro_de_modelo(farol["giro"], 0.0)
+    F = en_la_tapa([Rf @ [x, y, 0.0] + farol["en"] for x in (fx0, fx1) for y in (fy0, fy1)])
+    assert hacha["modelo"] == L.HACHA and hacha["vuelca"] == 90.0
+    Rh = L._giro_de_modelo(hacha["giro"], hacha["inclina"], hacha["vuelca"])
+    assert np.allclose(Rh @ [1.0, 0.0, 0.0], [0.0, 0.0, -1.0])     # la cara de la hoja, abajo
+    H = np.array([Rh @ [x, y, z] + hacha["en"] for x in L.HACHA_CAJA[0] for y in L.HACHA_CAJA[1]
+                  for z in L.HACHA_CAJA[2]])
+    assert H[:, 2].min() == pytest.approx(L.CAJA_PIE + L.CAJA_TAPA)
+    Hq = en_la_tapa(H)
+    assert F[:, 0].max() + 5.0 < Hq[:, 0].min()
+
+
 def test_las_adujas_cuelgan_de_sus_ganchos(preparado):
     from scipy.spatial import cKDTree
     l, datos, _, copias = preparado("almacen")
@@ -2016,7 +2056,7 @@ def test_lo_que_usa_blender_en_los_lugares_esta_en_el_registro():
     fotos = re.findall(r'"(texturas/[^"]*\{\}[^"]*)"', fuente)
     assert len(fotos) == 2           # la manta del saco y la corteza de la leña
     usa = {f.format(k) for f in fotos for k in ("diff", "nor_gl", "rough")}
-    usa |= {L.LANTERN, L.TERMO, L.BIDON, L.TABLA_DE_PICAR, L.LINTERNA, L.PIEDRAS, L.TOCON, L.HACHA, L.ARO_FOGON}
+    usa |= {L.LANTERN, L.TERMO, L.BIDON, L.TABLA_DE_PICAR, L.LINTERNA, L.PIEDRAS, L.TOCON, L.HACHA, L.ARO_FOGON, L.CAJA}
     reg = recursos.registro()
     assert usa <= set(reg), sorted(usa - set(reg))
     for k in usa:

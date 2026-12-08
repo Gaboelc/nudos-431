@@ -432,7 +432,7 @@ Gabriel pidió adelantar «T19 si es posible» (3 dic), y lo que no depende del 
 **Almacén** (1 nudo: adujado). Lugar nuevo.
 - **Se reusa:** los postes, los palos, la lona (un toldo chico, quieto) y las copias del adujado, de colores.
 - **Falta, en código:** el perchero (una viga de 6 cm entre dos postes, a 1,8 m) con sus cinco ganchos.
-- **Falta bajar:** las cajas (`wooden_crate_02`).
+- **Bajada:** la caja (`wooden_crate_01`; Gabriel, 7 dic, en vez de la `wooden_crate_02` del plan).
 - **El motor:** la cuerda adujada que cae del gancho y se desenrolla en la tierra sin enredarse.
 
 ### Lo que se bajaría
@@ -450,13 +450,13 @@ Todo es de Poly Haven, CC0: se puede usar en el video, en el sitio y en el visor
 | 7 | El hacha | `hatchet` | leña | 7,0 |
 | 8 | El fogón de piedras | `stone_fire_pit` | fogón | 9,6 |
 | 9 | El lecho del arroyo | `river_small_rocks` (textura) | arroyo | 18,2 |
-| 10 | Las cajas | `wooden_crate_02` | almacén | 8,2 |
-| | **Lo necesario** | | | **122,8** |
+| 10 | La caja | `wooden_crate_01` (Gabriel, 7 dic; en el plan, `wooden_crate_02`, de 8,2) | almacén | 8,3 |
+| | **Lo necesario** | | | **122,9** |
 | 11 | Un termo | `modified_thermos` (o `plastic_thermos`, 5,4) | comedor, para vestir | 7,1 |
 | 12 | Un bidón de agua | `plastic_jerrycan` | cocina, para vestir | 9,2 |
 | 13 | Una tabla de picar | `wooden_cutting_board` | cocina, para vestir | 8,1 |
 | 14 | Un banquito plegable | `folding_wooden_stool` | fogón o comedor, para vestir | 8,1 |
-| | **Con lo de vestir** | | | **155,3** |
+| | **Con lo de vestir** | | | **155,4** |
 
 - **Las texturas pesan menos de lo que dice la tabla:** la tabla cuenta seis mapas (el color, el relieve, la aspereza, el ARM, la altura y la oclusión), y se usan cuatro.
 - **Megascans: nada.** Lo que no está en Poly Haven va en código: la tienda, la mochila, la colchoneta, la bandera, la ropa, el agua y la leña partida. Si la pila de leña en código no convence al verla, Megascans tiene leña escaneada. Iría con sus reglas: nada al repositorio, al sitio ni al visor. Se buscaría entonces.
@@ -1120,7 +1120,7 @@ Gabriel aprobó el fogón con la llama más alta (docs/decisiones.md, 98a3a78). 
 - **El perchero:** dos palos clavados, con la viga a 1,8 m delante de ellos, atada a cada uno con la copia del amarre cuadrado de la ficha, como los travesaños de la mesa.
 - **Las adujas:** cinco ganchos en S en la viga (`gancho_en_s`, con curvas más grandes, para que la de arriba pase por encima del palo). De cada gancho cuelga una aduja de su color: blanca, azul, negra, ámbar y crema (`ADUJAS`). La del medio, la negra, es la de la escena (`ADUJA_FOCO`), y debajo de ella no hay nada, porque por ahí cae.
 - **El toldo:** un toldo chico de lona verde olivo de 3 × 2 m, quieto (`malla_toldo`). Va en cuatro palos de 4 cm que lo atraviesan en sus esquinas, como los de la tienda, a 2,32 m adelante y 2,16 atrás, para que el agua caiga atrás. Cada orilla cuelga 5 cm en medio, y el centro, el doble. Se ve desde abajo, a la sombra, así que su tela deja pasar más luz que la de la tienda (`TOLDO_TRASLUZ`).
-- **A los lados:** el bidón, el balde y el saco.
+- **A los lados:** a la izquierda, el balde y el saco; a la derecha, la caja de madera con el farol y el hacha en la tapa, y el bidón (más abajo, «La caja del almacén»).
 - **La luz:** la toma de referencia mira desde adelante a la derecha. Así el sol (atrás a la izquierda de esa toma) da en el frente del perchero, donde cuelgan las adujas.
 
 **Un cambio respecto del diseño (T22c, 28 nov):** el diseño pedía palos de 8 cm y la viga de 6. Van de 4 cm, el palo de la ficha del amarre cuadrado: así la viga se ata con la copia de ese amarre. Con 8 y 6 cm no hay amarre del libro que calce, y uno inventado sería un nudo mal hecho a la vista. Lo tiene que ver Gabriel.
@@ -1141,6 +1141,34 @@ Gabriel aprobó el fogón con la llama más alta (docs/decisiones.md, 98a3a78). 
 - El chicote salía de lado, tieso. Ahora cae.
 
 **Lo que todavía se ve mal o no está probado:**
-- **Las cajas:** esperan la respuesta de Gabriel sobre la descarga (`wooden_crate_01`, recomendada, o `wooden_crate_02`, la del plan).
+- **Las cajas:** resuelto más abajo, en «La caja del almacén».
 - **El seno que abraza la aduja** se ve como un marco plano a los lados de las vueltas. Es la forma de la ficha, acostada.
 - **El toldo** es una superficie lisa, sin arrugas, y sus palos se sostienen solos, sin vientos.
+
+### La caja del almacén (7 dic)
+
+Gabriel eligió la caja «Wooden Crate 01» (docs/decisiones.md, e956780: «La 01, sin letras»). La gestora pidió bajarla y ponerla en el almacén con las herramientas que ya había: el hacha, el bidón y el farol.
+
+**La descarga:** el glTF en 2K con su malla y sus tres mapas, cinco archivos que suman 8 285 970 bytes. Se bajaron a una carpeta vacía, y el tamaño y el md5 de cada uno coinciden con los que da Poly Haven. Están en `recursos/modelos/wooden_crate_01/`, fuera de git, y en `config/recursos.yaml` con su md5 y su sha256. `nudos/recursos.py` comprueba los cinco.
+
+**La caja, medida en su malla** (`CAJAS[CAJA]`): 82 × 41 × 34 cm con las asas de cuerda. Su origen está en el centro del fondo, 1 d sobre los pies (`CAJA_PIE`). La tapa es plana a 41,1 d (`CAJA_TAPA`), salvo la grapa del pestillo, en su orilla de adelante (`CAJA_GRAPA`).
+
+**Dónde va** (`caja_con_herramientas`):
+- Atrás a la derecha, bajo el toldo, de costado y con el pestillo hacia la toma de lejos.
+- Queda fuera de la franja de los ganchos, porque por ahí cae y se desenrolla la aduja de la escena (`CAJA_EN`).
+- En la tapa, el farol parado y el hacha acostada de plano, con el filo hacia el pestillo.
+- Para acostar el hacha, `modelo` lleva un giro más alrededor de su y (`vuelca`), que también usa `render/blender/lugares.py`. Ese giro solo entra en los datos si no es cero: los demás lugares no cambian.
+
+**El bidón:** estaba donde ahora va la caja. Pasó adelante, hacia la esquina del toldo (`BIDON_ALMACEN`).
+
+**La toma nueva** (`lugares-almacen-caja`): la caja de cerca, desde su frente.
+
+**Lo que vi al dibujarlo** (en la ventana de la gestora, unos 45 s por corrida):
+- En la primera toma de cerca, el bidón ocupaba la esquina con sus letras a la vista, y Gabriel eligió la caja «sin letras». Moví el bidón y la cámara: ahora en esa toma solo están la caja, el farol y el hacha.
+
+**Las pruebas:** una nueva comprueba tres cosas:
+- La caja está en la tierra, bajo el toldo y lejos de los palos, del bidón y de los ganchos.
+- El farol y el hacha quedan dentro de la tapa, sin tocarse y lejos de la grapa.
+- El hacha se apoya de plano por la cara de su hoja.
+
+La del registro suma la caja.

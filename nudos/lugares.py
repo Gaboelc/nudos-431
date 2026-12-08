@@ -162,6 +162,14 @@ CAJAS[TOCON] = ((-75.7, 62.5), (-74.9, 73.6), 47.5)
 # El hacha (`hatchet`, CC0; Gabriel, 4 dic), de 29 cm, medida en su malla: el mango va a lo largo de su z (de -7,7 a 17
 # d), la cabeza arriba (de 18 a 28 d) y el filo hacia -y (a -9,6 d); su origen está en el mango.
 HACHA = "modelos/hatchet/hatchet_2k.gltf"
+HACHA_CAJA = ((-1.65, 1.60), (-9.64, 3.39), (-7.73, 28.36))   # d: de dónde a dónde va en su x, en su y y en su z
+# La caja de madera (`wooden_crate_01`, CC0; Gabriel, 7 dic), de 82 × 41 × 34 cm con sus asas de cuerda, medida en su
+# malla: su origen está en el centro del fondo, 1 d sobre sus pies; el pestillo va adelante (−y). La tapa es plana a
+# 41,1 d del origen, de x −44,2 a 44,2 y de y −24,5 a 24,5, salvo la grapa del pestillo, en su orilla de adelante.
+CAJA = "modelos/wooden_crate_01/wooden_crate_01_2k.gltf"
+CAJAS[CAJA] = ((-51.6, 51.6), (-26.6, 24.5), 42.7)
+CAJA_PIE, CAJA_TAPA, CAJA_TAPA_MEDIA = 1.0, 41.1, (44.2, 24.5)
+CAJA_GRAPA = ((-2.0, 1.2), (-26.6, -16.4))      # d: la grapa del pestillo sobre la tapa, en x y en y
 
 FAROL_ALTO = CAJAS[LANTERN][2]        # d: el farol entero, del pie a lo más alto del asa (29 cm)
 FAROL_ASA, FAROL_ALAMBRE = 5.2, 0.16  # d: el asa del modelo, medida en su malla: el radio del arco (4,1 cm) y el del
@@ -183,14 +191,17 @@ def farol(nombre: str, asa, giro: float = 0.0) -> Objeto:
                   Choque("barrido", {"puntos": P.tolist(), "radio": FAROL_ALAMBRE}, metal=True))
 
 
-def modelo(nombre: str, clave: str, en, giro: float = 0.0, inclina: float = 0.0, aparta: float | None = None) -> Objeto:
+def modelo(nombre: str, clave: str, en, giro: float = 0.0, inclina: float = 0.0, aparta: float | None = None,
+           vuelca: float = 0.0) -> Objeto:
     """Un modelo de Poly Haven (`clave`, de config/recursos.yaml) a su tamaño, con su origen en `en`, inclinado `inclina`
     grados alrededor de su x y girado `giro` grados alrededor de la vertical: lo que viste un lugar y no toca ninguna
     cuerda. `aparta`: hasta dónde no crece el pasto, si no es su caja entera (la del tocón lleva las raíces que van
-    bajo la tierra)."""
+    bajo la tierra). `vuelca`: grados alrededor de su y, antes de lo demás (el hacha acostada de plano)."""
     d = {"modelo": clave, "en": [float(v) for v in en], "giro": float(giro), "inclina": float(inclina)}
     if aparta is not None:
         d["aparta"] = float(aparta)
+    if vuelca:
+        d["vuelca"] = float(vuelca)
     return Objeto(nombre, "modelo", d)
 
 
@@ -217,12 +228,14 @@ def linterna(nombre: str, barra, giro: float = 0.0) -> Objeto:
     return modelo(nombre, LINTERNA, en, giro, inclina)
 
 
-def _giro_de_modelo(giro: float, inclina: float) -> np.ndarray:
-    """El giro de un modelo puesto con `modelo`: primero `inclina` alrededor de su x y después `giro` alrededor de z."""
-    g, i = math.radians(giro), math.radians(inclina)
+def _giro_de_modelo(giro: float, inclina: float, vuelca: float = 0.0) -> np.ndarray:
+    """El giro de un modelo puesto con `modelo`: primero `vuelca` alrededor de su y, después `inclina` alrededor de su x
+    y al final `giro` alrededor de z."""
+    g, i, v = math.radians(giro), math.radians(inclina), math.radians(vuelca)
     Rz = np.array([[math.cos(g), -math.sin(g), 0.0], [math.sin(g), math.cos(g), 0.0], [0.0, 0.0, 1.0]])
     Rx = np.array([[1.0, 0.0, 0.0], [0.0, math.cos(i), -math.sin(i)], [0.0, math.sin(i), math.cos(i)]])
-    return Rz @ Rx
+    Ry = np.array([[math.cos(v), 0.0, math.sin(v)], [0.0, 1.0, 0.0], [-math.sin(v), 0.0, math.cos(v)]])
+    return Rz @ Rx @ Ry
 
 
 def cordon_bajo_la_barra(d: dict, n: int = 25) -> np.ndarray:
@@ -3812,6 +3825,13 @@ TOLDO_ALTO = (290.0, 270.0)   # d: la lona en los palos de adelante y en los de 
 TOLDO_COMBA = 6.0             # d: lo que cuelga en medio cada orilla entre dos palos (el medio de la lona, el doble)
 PALO_TOLDO_R = 2.5            # d: los palos del toldo, de 4 cm
 VERDE = (104, 118, 80)        # la lona verde olivo del toldo, desteñida por el sol
+# La caja, atrás a la derecha, bajo el toldo y lejos de donde cae la aduja: de costado, con el pestillo hacia la toma de
+# lejos (+x). En su tapa, el farol parado y el hacha acostada de plano, con el filo hacia el pestillo: dónde va cada uno
+# y cuánto gira, en el marco de la caja (el hacha, desde su origen, en el mango).
+CAJA_EN, CAJA_GIRO = (155.0, 55.0), 90.0
+FAROL_TAPA, FAROL_TAPA_GIRO = (-24.0, 4.0), 30.0
+HACHA_TAPA, HACHA_TAPA_GIRO = (2.0, 3.0), 12.0
+BIDON_ALMACEN = ((162.0, -80.0, 0.0), 105.0)    # el bidón, adelante, fuera de la toma de la caja
 FINOS_ALMACEN = ((-280.0, 280.0), (-320.0, 200.0), 2.0)   # nudos/escenas.py: el suelo fino, lo de las tomas de cerca
 
 
@@ -3959,11 +3979,24 @@ def _guardar_toldo(o: dict, carpeta: Path) -> None:
     o["malla"] = str(ruta)
 
 
+def caja_con_herramientas() -> list[Objeto]:
+    """La caja de madera del almacén (`CAJA_EN`), en la tierra, con el farol parado en la tapa y el hacha acostada de
+    plano junto a él: la cara de su hoja, abajo, en la tapa."""
+    o = np.array([*CAJA_EN, CAJA_PIE])
+    R = _giro_de_modelo(CAJA_GIRO, 0.0)
+    farol_en = o + R @ [*FAROL_TAPA, CAJA_TAPA]
+    hacha_en = o + R @ [*HACHA_TAPA, CAJA_TAPA + HACHA_CAJA[0][1]]   # volcada, su x baja: lo más alto de su x, en la tapa
+    return [modelo("caja", CAJA, o, CAJA_GIRO),
+            modelo("farol", LANTERN, farol_en, CAJA_GIRO + FAROL_TAPA_GIRO),
+            modelo("hacha", HACHA, hacha_en, CAJA_GIRO + HACHA_TAPA_GIRO, vuelca=90.0)]
+
+
 def almacen() -> Lugar:
     """El almacén: el perchero de dos palos de 4 cm clavados, con la viga a 1,8 m atada a cada uno con un amarre
     cuadrado, y cinco ganchos en S en la viga, cada uno con una aduja de su color (la de la ficha del adujado); encima,
-    el toldo chico de lona verde, en cuatro palos que lo atraviesan; abajo, a los lados, el bidón, el balde y el saco.
-    Debajo de los ganchos no hay nada: por ahí cae la aduja de la escena."""
+    el toldo chico de lona verde, en cuatro palos que lo atraviesan; abajo, a la izquierda, el balde y el saco, y a la
+    derecha, la caja de madera con el farol y el hacha en la tapa, y el bidón. Debajo de los ganchos no hay nada: por
+    ahí cae la aduja de la escena."""
     from .anfitrion import Cruz
     from .spec import cargar
     l = Lugar("almacen", "El almacén", [], [], focos={}, hierba=[], referencia={}, tomas=[])
@@ -3992,7 +4025,8 @@ def almacen() -> Lugar:
     for k, (x, y, z) in enumerate(((x0 + a, y0 + a, TOLDO_ALTO[0]), (x1 - a, y0 + a, TOLDO_ALTO[0]),
                                    (x1 - a, y1 - a, TOLDO_ALTO[1]), (x0 + a, y1 - a, TOLDO_ALTO[1]))):
         objetos.append(palo(f"palo-toldo-{k + 1}", (x, y, 0.0), (x, y, z + ESPIGA), PALO_TOLDO_R))
-    objetos.append(modelo("bidon", BIDON, (165.0, 45.0, 0.0), giro=105.0))
+    objetos += caja_con_herramientas()
+    objetos.append(modelo("bidon", BIDON, *BIDON_ALMACEN))
     objetos += balde("balde", (-165.0, -55.0, 0.0), 30.0)
     objetos.append(saco("saco", (-160.0, 50.0, 0.0), semilla=13))
     l.objetos = objetos
@@ -4005,7 +4039,8 @@ def almacen() -> Lugar:
     l.tomas = [
         Toma("lugares-almacen", "El almacén, de lejos",
              "El perchero de dos palos, con la viga a 1,8 m y las cinco adujas de colores colgadas de sus ganchos, bajo "
-             "el toldo chico de lona verde en sus cuatro palos; a los lados, el bidón, el balde y el saco.",
+             "el toldo chico de lona verde en sus cuatro palos; a la izquierda, el balde y el saco, y a la derecha, la "
+             "caja de madera con el farol y el hacha en la tapa, y el bidón.",
              camara=dict(l.referencia), fov=40.0),
         Toma("lugares-almacen-perchero", "El perchero",
              "La viga de 4 cm, atada a cada palo con la copia del amarre cuadrado apretado de la ficha, y los cinco ganchos "
@@ -4023,6 +4058,11 @@ def almacen() -> Lugar:
              "El toldo de 3 × 2 m, más alto adelante para que el agua caiga atrás, con los palos que lo atraviesan en sus "
              "esquinas; bajo él, el perchero con las adujas.",
              camara={"pos": (-430.0, -250.0, 150.0), "mira": (0.0, 0.0, 170.0)}, fov=42.0),
+        Toma("lugares-almacen-caja", "La caja de madera",
+             "La caja de madera de 82 × 41 cm, con tapa, pestillo y asas de cuerda; en la tapa, el farol parado y el "
+             "hacha acostada.",
+             camara={"pos": (CAJA_EN[0] + 165.0, CAJA_EN[1] - 60.0, 110.0),
+                     "mira": (CAJA_EN[0] - 5.0, CAJA_EN[1] - 5.0, 32.0)}, fov=36.0),
     ]
     return l
 
