@@ -37,7 +37,7 @@ Y tres más, el 7 dic (corridas `r7` y `r8`):
 | vuelta de cornamusa | 2, 3, 4, 6 | 3 | el 3 se estira un 3 % al tirar, alrededor del cuerno |
 | fugitivo | 2, 3, 4 | 2, 3, 4 | el 3 («firme») tiene el par imposible de la margarita |
 | tensor | 2, 4, 5, 6 | 2, 4, 5 | terminan lejos de la pose (2,2 a 9,5 d); sin mirar a fondo |
-| margarita | 4, 6 | 4, 6 | enhebrar un seno |
+| margarita | 4, 6 | — | atan con la vuelta sobre el seno (fuera de `animar.py`, espera la previa) |
 | ocho doble | 2, 3, 4 | 4 | el 4 aprieta el nudo mientras pasa el seno |
 
 **Los pasos con poste (resuelto, 7 dic):** el paso 2 de la presilla, la media llave y la liberación ataba mal porque la cola del paso 1 iba por el lado contrario al que empieza el paso 2 (ver arriba).
@@ -54,7 +54,12 @@ Y tres más, el 7 dic (corridas `r7` y `r8`):
 
 El paso 3 del ocho doble giraba por el lado más corto, barría la vuelta del paso 2 y quedaba del otro lado del firme; ahora el giro va por donde el seno pasa sobre menos cuerda (`_giro_que_menos_cruza`), y sube por la derecha, como dice la ficha. Atan sin fallas los pasos 2 y 3. El paso 4 no: la pose es el nudo ya apretado («Acomoda las cuerdas juntas y aprieta») y la guía aprieta el nudo mientras pasa el seno, así que la vuelta se cierra antes de que el seno la cruce (20 fallas). Falta pasar el seno con la vuelta abierta y apretar al final. Probado el 7 dic (`D:/nudos/atar-33/sesion/paso4_aprieta.patch`, sin commit): llevar el camino de B a lo flojo de A (cada lugar se mueve como los de cerca entre B y A), pasar el seno por ahí y apretar 1,5 s en una fase «tirar». Sigue con 20 fallas (2,5 d; los cruces 5 a 7, con el rodeo, al revés). Lo que se vio: la entrada queda a 1,8 d de donde el seno se separa, y los 22 d del seno de A vuelven por el firme en el aire y salen otra vez al enhebrar; una mano llevaría el seno entero, con lo de atrás siguiéndola. Lo siguiente sería la bolsa (`_inflar`) solo cuando sobra mucho (22 d aquí, 2,4 d en el paso 2, donde hacía el caracol). Cada corrida del paso 4 tarda unos 17 min.
 
-La vuelta sobre el seno de la margarita (pasos 4 y 6) y el fugitivo (paso 3), sin código: un lado de la vuelta va sobre las dos patas y el otro, debajo; mezclando en línea recta, la vuelta cruza el seno de costado. Lo correcto: llevar la vuelta más allá de la punta del seno y después deslizarla sobre ella.
+El paso 3 del fugitivo no es una vuelta sobre un seno: es un seno nuevo del firme (entran 20 d) que se mete de abajo hacia arriba bajo la punta del primero. Se parece al seno del ocho doble, pero en A el seno no existe todavía: habría que formarlo (doblar el firme) antes de llevarlo.
+
+La vuelta sobre el seno de la margarita (pasos 4 y 6): un lado de la vuelta va sobre las dos patas y el otro, debajo; mezclando en línea recta, la vuelta cruza el seno de costado. Ahora la mano levanta la vuelta, la lleva más allá de la punta del seno y la desliza sobre ella (Gabriel, 7 dic). **Atan sin fallas los pasos 4 y 6** (7 dic, unos 45 s cada uno), con el código todavía fuera de `animar.py` (`D:/nudos/atar-33/sesion/vuelta_codigo.py` y `parche_vuelta.py`): pasa a `animar.py`, con sus pruebas, cuando Gabriel apruebe la previa. Tres cosas que hicieron falta:
+- Llevar la vuelta primero a lo largo del seno, de su lado, hasta pasar la punta, y solo ahí cruzarla. Derecho, pasaba sobre las patas (aunque eso solo no la arregló: seguían 19 fallas).
+- No quitar la anticipación de los cruces que nacen al deslizar (peso < 1): sin ella, la punta subía en el mismo cuadro en que tocaba el lado de abajo de la vuelta, y el motor la pasaba por debajo (los cruces 2 y 3 al revés).
+- No contar los roces: en el paso 6, donde la punta entra en la vuelta, un cruce de un cuadro, con la vuelta encima, peleaba con el par de verdad. `_seguir_cruces` tiene ahora `breves` (0 por omisión: los demás tramos no cambian), y la vuelta usa 3 cuadros.
 
 Lo que se vio de los que faltan:
 
