@@ -99,6 +99,34 @@ def test_la_malla_de_la_trenza():
     assert set(np.unique(m.material[-lados * anillos:])) == {2}
 
 
+def test_las_cuerdas_torcidas_del_almacen():
+    # La cabuya y el mecate (T19) son torcidas, de tres cabos; las trenzadas siguen como estaban.
+    torcidas = {k for k, e in trenza.ESTILOS.items() if e.cabos}
+    assert torcidas == {"cabuya", "mecate"} and all(trenza.ESTILOS[k].cabos == 3 for k in torcidas)
+    u, v = np.random.default_rng(1).random((2, 500))
+    r = trenza.relieve(u, v, 3)
+    assert np.allclose(r, trenza.relieve(u + 1, v, 3)) and np.allclose(r, trenza.relieve(u, v + 1, 3))
+    assert 0 <= r.min() and r.max() <= 1
+    assert np.array_equal(trenza.relieve(u, v), trenza.relieve(u, v, 0))
+    # Alrededor de la cuerda, tres cabos redondos con un surco hondo entre uno y otro.
+    alto = trenza.relieve(np.zeros(600), np.arange(600) / 600, 3) > 0.5
+    assert np.count_nonzero(alto & ~np.roll(alto, 1)) == 3
+    for k in torcidas:
+        color, finos, hilos = trenza.texturas(trenza.ESTILOS[k], 128)
+        assert color.shape == (128, 128, 3) and color.dtype == np.float32 and finos.shape == (128, 128)
+        assert 0 <= color.min() and color.max() <= 1 and np.all(hilos == 1.0)
+    # La cabuya, del color del henequén seco, menos viva que el mecate amarillo.
+    (hc, sc, _), (hm, sm, _) = (colorsys.rgb_to_hsv(*trenza.texturas(trenza.ESTILOS[k], 128)[0].reshape(-1, 3).mean(0))
+                                for k in ("cabuya", "mecate"))
+    assert 0.06 < hc < 0.17 and 0.06 < hm < 0.17 and sc < sm
+    # En la malla, el surco de la torcida es más hondo que el de la trenza.
+    X, sub, lados = _cuerda(), 5, 96
+    m = blender.malla_trenza(X, sub=sub, lados=lados, cabos=3, tapas=False)
+    P = blender.curva_densa(X, sub)
+    rr = np.linalg.norm(m.vertices[:len(P) * lados].reshape(len(P), lados, 3) - P[:, None, :], axis=2)
+    assert rr.max() - rr.min() == pytest.approx(blender.TORCIDA_RELIEVE, abs=0.01)
+
+
 def test_la_misma_cantidad_de_nodos_da_la_misma_malla_vertice_a_vertice():
     X = _cuerda()
     Y = X + np.array([0.3, -0.2, 0.0]) + 0.05 * np.sin(np.arange(len(X)))[:, None]

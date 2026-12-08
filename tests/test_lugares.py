@@ -1821,8 +1821,9 @@ def test_el_perchero_del_almacen_sus_amarres_y_sus_ganchos(lugares):
         abajo = M[:3, :3] @ [0.0, 1.0, 0.0]          # el palo de abajo de la ficha va a lo largo de su y
         assert np.allclose(np.abs(abajo), [0, 0, 1]) and np.allclose(M[:3, :3] @ [0.0, 0.0, cruz.zb] + M[:3, 3],
                                                                        [s * L.PERCHERO_X, 0.0, L.PERCHERO_ALTO])
-    # Los cinco ganchos en S pasan por encima de la viga, sin entrar en ella, y no se tocan.
-    ganchos = [l.objeto(f"gancho-{k + 1}").datos for k in range(5)]
+    # Los siete ganchos en S pasan por encima de la viga, sin entrar en ella, y no se tocan.
+    ganchos = [l.objeto(f"gancho-{k + 1}").datos for k in range(len(L.GANCHOS_X))]
+    assert len(L.GANCHOS_X) == len(L.ADUJAS) == 7
     for g, x in zip(ganchos, L.GANCHOS_X):
         P = np.asarray(g["puntos"])
         al_eje = np.hypot(P[:, 1] + sep, P[:, 2] - L.PERCHERO_ALTO)
@@ -1901,6 +1902,40 @@ def test_la_caja_del_almacen_con_el_farol_y_el_hacha(lugares):
     assert F[:, 0].max() + 5.0 < Hq[:, 0].min()
 
 
+def _densa(P, n=10):
+    """La línea P con n puntos por tramo: para medir distancias a ella sin el error de sus vértices."""
+    P = np.asarray(P, float)
+    t = np.linspace(0.0, 1.0, n, endpoint=False)[:, None]
+    return np.concatenate([a + (b - a) * t for a, b in zip(P[:-1], P[1:])] + [P[-1:]])
+
+
+def _cruces_en_la_mesa(Y, h):
+    """Los cruces de la aduja Y sobre la mesa: dónde va cada pasada a lo largo de la cuerda y si la primera va encima."""
+    from nudos.plantillas.adujado import buscar_en_la_mesa
+    c, a = buscar_en_la_mesa(Y, h)
+    return np.array([(cr.sa, cr.sb, za > zb) for cr, (za, zb) in zip(c, a)], float)
+
+
+def test_la_aduja_del_almacen_en_manojo():
+    from scipy.spatial import cKDTree
+    X0, h = L.aduja_de_la_ficha()
+    X = L.aduja_en_manojo(X0)
+    # La misma cuerda de la ficha, sin cortar ni saltos.
+    assert X.shape == X0.shape and np.linalg.norm(np.diff(X, axis=0), axis=1).max() < 2 * h
+    # Más angosta: los senos van juntos, cuerda contra cuerda, y no abiertos.
+    assert np.ptp(X[:, 1]) < 0.8 * np.ptp(X0[:, 1]) and np.ptp(X[:, 0]) < 0.9 * np.ptp(X0[:, 0])
+    # Ninguna cuerda entra en otra.
+    pares = cKDTree(X).query_pairs(0.9, output_type="ndarray")
+    assert not len(pares[np.abs(pares[:, 0] - pares[:, 1]) > 30])
+    # Los mismos cruces que la ficha, cada uno con lo mismo encima y debajo.
+    c0, c1 = _cruces_en_la_mesa(X0, h), _cruces_en_la_mesa(X, h)
+    assert len(c0) == len(c1)
+    d = np.abs(c0[:, None, 0] - c1[None, :, 0]) + np.abs(c0[:, None, 1] - c1[None, :, 1])
+    k = d.argmin(axis=1)
+    assert len(set(k.tolist())) == len(c0) and d[np.arange(len(c0)), k].max() < 10.0
+    assert np.array_equal(c0[:, 2], c1[k, 2])
+
+
 def test_las_adujas_cuelgan_de_sus_ganchos(preparado):
     from scipy.spatial import cKDTree
     l, datos, _, copias = preparado("almacen")
@@ -1908,26 +1943,33 @@ def test_las_adujas_cuelgan_de_sus_ganchos(preparado):
     p = l.nudos[0][2]
     r_alambre = L.GANCHO[1]
     viga = l.objeto("viga").datos
+    # De nylon de colores, de cabuya y de mecate, unas más gruesas que otras; la del medio, la de la escena.
+    assert list(zip(p["estilos"], p["gruesos"])) == list(L.ADUJAS)
+    assert {"cabuya", "mecate"} <= set(p["estilos"]) and len(set(p["gruesos"])) > 2
+    assert (p["estilos"][L.ADUJA_FOCO], p["gruesos"][L.ADUJA_FOCO]) == ("real", 1.0)
     puestas = []
-    for k, (W, estilo) in enumerate(zip(p["ganchos"], L.ADUJAS)):
+    for k, (W, rc, estilo, grueso) in enumerate(zip(p["ganchos"], p["radios"], p["estilos"], p["gruesos"])):
         c = copias[f"aduja-{k + 1}"]
         o = next(o for o in datos["objetos"] if o["nombre"] == f"aduja-{k + 1}")
         assert o["estilo"] == estilo
         M = c.M.reshape(4, 4)
-        _rigida(M)
+        _rigida(M, grueso)
         P = c.X @ M[:3, :3].T + M[:3, 3]
         W = np.asarray(W)
-        # Se apoya en el alambre por lo más alto del ojo: nada de la cuerda queda por encima del gancho.
-        assert P[:, 2].max() == pytest.approx(W[2] + r_alambre + 0.5, abs=0.05)
+        # El gancho de una cuerda más gruesa que la de la ficha es más grande, en proporción.
+        assert rc == pytest.approx(L.GANCHO_VIGA * max(1.0, grueso))
+        # Se apoya en el alambre, sin entrar en él: los senos, juntos en lo más bajo de la curva de abajo.
+        alambre = _densa(l.objeto(f"gancho-{k + 1}").datos["puntos"])
+        assert cKDTree(alambre).query(P)[0].min() == pytest.approx(r_alambre + 0.5 * grueso, abs=0.03)
+        assert P[:, 2].max() < W[2] + 0.5 * rc
         # Cuelga derecha, con su centro debajo del gancho, y no toca la viga.
-        assert np.hypot(*(P.mean(axis=0)[:2] - W[:2])) < 1.5
-        assert np.hypot(P[:, 1] - viga["a"][1], P[:, 2] - viga["a"][2]).min() > viga["r"] + 0.5
+        assert np.hypot(*(P.mean(axis=0)[:2] - W[:2])) < 1.5 * grueso
+        assert np.hypot(P[:, 1] - viga["a"][1], P[:, 2] - viga["a"][2]).min() > viga["r"] + 0.5 * grueso
+        # La misma cuerda que la ficha, sin cortar, y que no se atraviesa a sí misma.
+        assert len(c.X) == len(X)
+        pares = cKDTree(c.X).query_pairs(0.9, output_type="ndarray")
+        assert not len(pares[np.abs(pares[:, 0] - pares[:, 1]) > 30])
         puestas.append(P)
-    # La misma cuerda que la ficha, sin cortar, y que no se atraviesa a sí misma.
-    Y = copias["aduja-1"].X
-    assert len(Y) == len(X) and np.allclose(Y[0], X[0])
-    pares = cKDTree(Y).query_pairs(0.9, output_type="ndarray")
-    assert not len(pares[np.abs(pares[:, 0] - pares[:, 1]) > 30])
     # Ninguna toca a la de al lado.
     for A, B in zip(puestas, puestas[1:]):
         assert A[:, 0].max() + 1.0 < B[:, 0].min()

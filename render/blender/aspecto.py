@@ -183,7 +183,13 @@ def _imagen(nombre, datos, no_color=False, flotante=False):
 def material_cuerda(nombre, estilo, a):
     """La cuerda con la trenza: el color y los filamentos en textura, el relieve de los hilos en la
     geometría, y el brillo de filamento a lo largo de cada hilo (la tangente sale de los atributos
-    fibra_a y fibra_b de la malla, según el hilo que haya en cada punto)."""
+    fibra_a y fibra_b de la malla, según el hilo que haya en cada punto). La rugosidad, el brillo a
+    lo largo del hilo y la pelusa son los del aspecto, o los del estilo si los trae (la cabuya)."""
+    est = tr.ESTILOS[estilo]
+
+    def brillo(campo, defecto):
+        valor = getattr(est, campo)
+        return float(valor if valor is not None else a.get(campo, defecto))
     lado = int(a.get("textura", 2048))
     clave = (estilo, lado)
     if clave not in _TEXTURAS:
@@ -215,10 +221,10 @@ def material_cuerda(nombre, estilo, a):
     nor = N.nuevo("ShaderNodeVectorMath", operation="NORMALIZE")
     l.new(t, nor.inputs[0])
     l.new(nor.outputs["Vector"], bsdf.inputs["Tangent"])
-    bsdf.inputs["Roughness"].default_value = float(a.get("rugosidad", 0.42))
-    bsdf.inputs["Anisotropic"].default_value = float(a.get("anisotropia", 0.7))
+    bsdf.inputs["Roughness"].default_value = brillo("rugosidad", 0.42)
+    bsdf.inputs["Anisotropic"].default_value = brillo("anisotropia", 0.7)
     bsdf.inputs["Anisotropic Rotation"].default_value = float(a.get("giro_brillo", 0.25))
-    bsdf.inputs["Sheen Weight"].default_value = float(a.get("sheen", 0.35))
+    bsdf.inputs["Sheen Weight"].default_value = brillo("sheen", 0.35)
     bsdf.inputs["Sheen Roughness"].default_value = 0.4
     bsdf.inputs["Specular IOR Level"].default_value = float(a.get("especular", 0.5))
     l.new(bsdf.outputs["BSDF"], salida.inputs["Surface"])

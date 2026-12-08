@@ -13,6 +13,9 @@ Dos estilos de cuerda:
   una raya roja cortada en el medio de un hilo A.
 - **real:** la cuerda de los filtros (T15e): negra, con dos hilos A vecinos amarillos y la trenza
   más estirada, unos 25° del eje en vez de 45° (medido en las fotos de entradas/t15e).
+
+Y las torcidas del almacén de T19 (`Estilo.cabos`): la cabuya, de fibra natural, y el mecate de
+polipropileno, de tres cabos en hélice a lo largo de los hilos A, sin trenza ni trazador.
 """
 from __future__ import annotations
 
@@ -34,6 +37,13 @@ class Estilo:
     mosaico: float = 1.0                  # largo de un mosaico, en π diámetros
     trazador_real: bool = False           # dos hilos A enteros (la cuerda real) o la raya de la ficha
     variacion: float = 0.06               # cuánto cambia el tono de un hilo a otro
+    cabos: int = 0                        # 0, trenzada; si no, torcida, de tantos cabos
+    pelusa: float = 0.0                   # las fibras sueltas de una cuerda natural: cuánto aclaran
+    # El brillo, si no es el del aspecto (render/blender/aspecto.py, material_cuerda): la rugosidad,
+    # el brillo a lo largo del hilo y la pelusa (sheen).
+    rugosidad: float | None = None
+    anisotropia: float | None = None
+    sheen: float | None = None
 
 
 ESTILOS = {
@@ -51,6 +61,15 @@ ESTILOS = {
     # El resaltado sobre la cuerda real: el ámbar de la ficha, con la trenza de la cuerda real.
     "real-ambar": Estilo((255, 214, 140), (222, 140, 34), (92, 46, 6), (150, 30, 30),
                          mosaico=2.0, variacion=0.08),
+    # Las torcidas del almacén (T19). La cabuya: fibra natural, del color del henequén seco, mate y
+    # con pelusa; sus cabos van a unos 32° del eje.
+    "cabuya": Estilo((226, 200, 150), (178, 146, 98), (78, 58, 34), (178, 146, 98), mosaico=1.6,
+                     variacion=0.07, cabos=3, pelusa=0.35, rugosidad=0.75, anisotropia=0.2,
+                     sheen=0.8),
+    # El mecate de polipropileno amarillo, liso y con un poco de brillo.
+    "mecate": Estilo((255, 238, 130), (236, 196, 36), (112, 82, 4), (236, 196, 36), mosaico=1.5,
+                     variacion=0.04, cabos=3, pelusa=0.05, rugosidad=0.38, anisotropia=0.5,
+                     sheen=0.2),
 }
 
 
@@ -75,9 +94,22 @@ def celdas(u, v):
     return es_a, hilo, ancho, largo, alto, (i, j)
 
 
-def relieve(u, v) -> np.ndarray:
+def celdas_torcida(u, v, cabos: int):
+    """Lo que hay en cada punto (u, v) de una cuerda torcida de `cabos` cabos, que van en hélice a
+    lo largo de los hilos A (v + u constante): el cabo (de 0 a cabos − 1), la posición a lo ancho
+    de él (0 a 1) y su perfil (0 en el surco, 1 en lo más alto)."""
+    w = cabos * (np.asarray(v, float) + np.asarray(u, float))
+    ancho = w - np.floor(w)
+    cabo = np.mod(np.floor(w), cabos).astype(int)
+    return cabo, ancho, np.sqrt(np.maximum(0.0, 1 - (2 * ancho - 1) ** 2))
+
+
+def relieve(u, v, cabos: int = 0) -> np.ndarray:
     """La altura de la trenza para la geometría, de 0 a 1: la de `celdas`, más suave en el
-    borde de cada hilo para que la malla no tenga aristas."""
+    borde de cada hilo para que la malla no tenga aristas. Con `cabos`, la de una cuerda torcida:
+    cada cabo redondo, con el surco hondo entre uno y otro."""
+    if cabos:
+        return celdas_torcida(u, v, cabos)[2] ** 0.6
     es_a, _, ancho, largo, _, _ = celdas(u, v)
     perfil = np.sqrt(np.maximum(0.0, 1 - (2 * ancho - 1) ** 2)) ** 0.7
     puntas = np.abs(np.sin(np.pi * largo)) ** 0.8
@@ -103,7 +135,9 @@ def texturas(estilo: Estilo, lado: int = 1024, hilos_finos: int = 12):
     - la altura fina, de 0 a 1: los filamentos de cada hilo (`hilos_finos` a lo ancho), para el
       relieve (bump) encima de la geometría;
     - la máscara de los hilos A (1) y B (0), para la dirección del brillo de filamento.
-    Las tres en float32, (lado, lado)."""
+    Las tres en float32, (lado, lado). Las de una cuerda torcida, en `_texturas_torcida`."""
+    if estilo.cabos:
+        return _texturas_torcida(estilo, lado)
     v, u = np.meshgrid((np.arange(lado) + 0.5) / lado, (np.arange(lado) + 0.5) / lado, indexing="ij")
     es_a, hilo, ancho, largo, alto, ij = celdas(u, v)
     fino = 0.9 + 0.1 * np.cos(ancho * np.pi * hilos_finos)
@@ -123,6 +157,33 @@ def texturas(estilo: Estilo, lado: int = 1024, hilos_finos: int = 12):
     color = np.clip(a + (alto_c - a) * t2 * 0.6, 0, 1)
     finos = (0.5 + 0.5 * np.cos(ancho * np.pi * 2 * hilos_finos)) * np.minimum(1, alto * 2)
     return color.astype(np.float32), finos.astype(np.float32), es_a.astype(np.float32)
+
+
+FIBRAS = (2, 4)        # las fibras de un cabo torcido: vueltas a lo ancho y a lo largo, por cabo
+
+
+def _texturas_torcida(estilo: Estilo, lado: int):
+    """Las texturas de un mosaico de una cuerda torcida, como las de `texturas`: cada cabo con su
+    tono, oscuro en el surco; sus fibras, torcidas al revés que el cabo, lo cruzan en diagonal; y
+    con `pelusa`, fibras sueltas más claras. Todo va a lo largo de los hilos A (la máscara, 1)."""
+    v, u = np.meshgrid((np.arange(lado) + 0.5) / lado, (np.arange(lado) + 0.5) / lado, indexing="ij")
+    n = estilo.cabos
+    cabo, ancho, perfil = celdas_torcida(u, v, n)
+    # Las fibras: vueltas enteras a lo ancho y a lo largo, para que el mosaico empalme.
+    fibra = 0.5 + 0.5 * np.cos(2 * np.pi * (FIBRAS[0] * ancho + FIBRAS[1] * n * (u - v)))
+    k = perfil ** 0.8 * (0.7 + 0.3 * fibra)
+    T, M, L = (np.asarray(c, float) / 255 for c in (estilo.claro, estilo.medio, estilo.oscuro))
+    tono = (1 + estilo.variacion * _hash(cabo + 3 * HILOS))[..., None]
+    t1 = np.minimum(1, k / 0.55)[..., None]
+    t2 = np.maximum(0, (k - 0.55) / 0.45)[..., None]
+    a = L + (M * tono - L) * t1
+    color = a + (T * tono - a) * t2 * 0.6
+    # La pelusa: fibras sueltas, en motas claras sobre lo más alto de cada cabo.
+    i, j = np.meshgrid(np.arange(lado), np.arange(lado), indexing="ij")
+    mota = np.clip((_hash(i * lado + j) - 0.55) / 0.45, 0, 1) ** 2 * perfil
+    color = np.clip(color + estilo.pelusa * 0.8 * mota[..., None] * (T - color), 0, 1)
+    finos = fibra * np.minimum(1, perfil * 2) * (1 - 0.5 * estilo.pelusa * mota)
+    return color.astype(np.float32), finos.astype(np.float32), np.ones_like(finos, np.float32)
 
 
 def direcciones_hilos(T: np.ndarray, alrededor: np.ndarray, mosaico: float = 1.0):

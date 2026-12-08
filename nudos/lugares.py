@@ -381,7 +381,8 @@ def _copia(nombre: str, X, h: float, carpeta: Path, estilo: str, M, remates: boo
     from .trenza import ESTILOS
     X = np.asarray(X, float)
     tramos = _tramos(len(X), h, None, True) if remates else [[0, len(X) - 1, 0]]
-    m = malla_trenza(X, tramos=tramos, sub=4, lados=72, mosaico=ESTILOS[estilo].mosaico)
+    m = malla_trenza(X, tramos=tramos, sub=4, lados=72, mosaico=ESTILOS[estilo].mosaico,
+                     cabos=ESTILOS[estilo].cabos)
     ruta = carpeta / f"{nombre}.npz"
     guardar_trenza(m, ruta)
     return {"nombre": nombre, "tipo": "copias", "malla": str(ruta), "estilo": estilo,
@@ -3810,15 +3811,21 @@ def _poner_tripode(nombre: str, slug: str, p: dict, l: Lugar, datos: dict, carpe
 PERCHERO_X = 110.0            # d: los dos palos del perchero, en x = ±110 (1,76 m entre uno y otro)
 PERCHERO_ALTO = 225.0         # d: la viga, a 1,8 m (T22c)
 PERCHERO_SOBRA = (20.0, 29.0)   # d: lo que cada palo sube más allá de la viga, y lo que la viga sale más allá de cada palo
-GANCHOS_X = (-84.0, -42.0, 0.0, 42.0, 84.0)   # d: los cinco ganchos en S, a lo largo de la viga
-GANCHO_VIGA = 3.2             # d: el radio de las curvas de los ganchos de la viga: la de arriba pasa por encima del palo
-ADUJAS = ("real-claro", "azul", "real", "ambar", "crema")   # el color de cada aduja, de -x a +x
-ADUJA_FOCO = 2                # la aduja del medio, la negra: la de la escena, que cae a la tierra
-ADUJA_CAPA = 1.2              # d: lo que se aparta un seno del de al lado a lo largo del alambre del gancho, donde se apoyan
+GANCHOS_X = (-90.0, -60.0, -30.0, 0.0, 30.0, 60.0, 90.0)   # d: los siete ganchos en S, a lo largo de la viga
+GANCHO_VIGA = 3.2             # d: el radio de las curvas de los ganchos de la viga: la de arriba pasa por encima del palo;
+                              # el gancho de una cuerda más gruesa que la de la ficha es más grande, en proporción
+ADUJAS = (("real-claro", 1.0), ("cabuya", 1.5), ("mecate", 1.25), ("real", 1.0), ("azul", 1.0), ("cabuya", 1.0),
+          ("ambar", 0.75))    # cada aduja, de -x a +x: su cuerda y lo gruesa que es (por la de la ficha, de 8 mm)
+ADUJA_FOCO = 3                # la aduja del medio, la negra: la de la escena, que cae a la tierra
+ADUJA_CAPA = 1.05             # d: lo que se aparta un seno del de al lado a lo largo del alambre del gancho, donde se apoyan
 ADUJA_JUNTA = (55.0, 120.0)   # grados, desde lo más alto del ojo de arriba: hasta dónde se juntan los senos, y desde
                               # dónde la aduja sigue como en la ficha
 ADUJA_CHICOTE = 13.0          # d: el chicote de la aduja, lo último de la cuerda: lo que sale de lado en la ficha
 ADUJA_CAE = 0.8               # lo que el chicote cae hacia abajo, de lo que le falta para colgar derecho
+ADUJA_ALTO = (2.4, 3.2)       # d: en el manojo, el medio alto del seno de adentro en el ojo de abajo y en el de arriba
+                              # (en la ficha, 4,5 y 5,5): más angosta, sin que se cierre el hueco por donde pasa el seno
+ADUJA_PUNTAS = 0.06           # de la vuelta de un seno: hasta dónde, desde cada punta, el manojo va con la forma nueva
+                              # entera; en los costados, cada cuerda solo se acerca a las otras, sin moverse a lo largo
 TOLDO_LONA = ((-187.5, 187.5), (-130.0, 120.0))   # d: la lona del toldo chico, de 3 × 2 m: de dónde a dónde en x y en y
 TOLDO_PALOS = 4.0             # d: lo que entra cada palo desde las orillas de la lona, donde la atraviesa
 TOLDO_ALTO = (290.0, 270.0)   # d: la lona en los palos de adelante y en los de atrás (2,32 y 2,16 m): el agua cae atrás
@@ -3850,6 +3857,139 @@ def _aduja_de_la_ficha(slug: str) -> tuple[np.ndarray, float]:
     return np.asarray(r.puntos, float), float(r.h)
 
 
+@functools.lru_cache(maxsize=None)
+def _forma_de_la_plantilla(slug: str):
+    """Las cuerdas de la plantilla del adujado de la ficha (nudos/plantillas/adujado.py): en `junta`, la forma de los
+    senos de la aduja juntada (el seno de adentro y lo que va de un seno al siguiente), y en `xB`, por dónde sale el
+    chicote del ojo."""
+    from .plantillas.adujado import Cuerda
+    from .spec import cargar
+    return Cuerda(cargar(slug).plantilla)
+
+
+def aduja_en_manojo(X, slug: str = "adujado", alto=ADUJA_ALTO, puntas: float = ADUJA_PUNTAS) -> np.ndarray:
+    """La aduja de la ficha (X, acostada) apretada como queda una de verdad: los senos del mismo tamaño, juntos, cuerda
+    contra cuerda, y los ojos más angostos (`alto`). La ficha los dibuja uno por fuera del otro, cada vez más separados
+    hacia las puntas, para que se vea cada cruce; así la aduja colgada parece una pera.
+
+    Es la misma cuerda con los mismos cruces, cada uno con su encima y su debajo. Cada punto de los senos se lleva de la
+    forma de la plantilla (el seno de adentro y lo que está afuera de él) a la del manojo: en los costados, donde están
+    los cruces con las vueltas, el seno que abraza la aduja y el chicote, cada cuerda solo se acerca a las otras, sin
+    moverse a lo largo de la aduja, y lo demás de la cuerda la sigue (`puntas`: hasta dónde llega la forma nueva entera
+    desde cada punta). En la punta de abajo, donde los senos se cierran sobre el extremo, uno por encima y el siguiente
+    por debajo, las puntas quedan juntas: el extremo va derecho a media altura, y las puntas de los senos que se cierran
+    por encima de él suben."""
+    from scipy.spatial import cKDTree
+
+    from .plantillas import adujado as A
+    c = _forma_de_la_plantilla(slug)
+    v, n = c.junta, c.junta.n
+    X = np.asarray(X, float).copy()
+
+    def medio(x, a):
+        fuera = np.where(x < v.xb0, v.xb0 - x, np.where(x > v.xb1, x - v.xb1, 0.0))
+        return A.G / 2 + (np.where(x < v.xb0, a[0], a[1]) - A.G / 2) * A._suave(fuera / v.transicion)
+
+    P = v._P
+    Pn = np.column_stack([P[:, 0], P[:, 1] * medio(P[:, 0], alto) / medio(P[:, 0], (A.ALTO_OJO_IZQ, A.ALTO_OJO_DER))])
+    d = np.gradient(Pn, axis=0)
+    Nn = np.column_stack([d[:, 1], -d[:, 0]]) / np.linalg.norm(d, axis=1)[:, None]
+
+    def nuevo(t, o):
+        t = np.mod(t, 1.0)
+        q = np.column_stack([np.interp(t, v._t, Pn[:, k]) for k in range(2)])
+        m = np.column_stack([np.interp(t, v._t, Nn[:, k]) for k in range(2)])
+        return q + (A.G * np.asarray(o, float))[:, None] * m / np.linalg.norm(m, axis=1)[:, None]
+
+    # De qué seno es cada punto y dónde está a lo largo de él: el t y el o de la plantilla.
+    _, i = cKDTree(P).query(X[:, :2])
+    off = np.einsum("ij,ij->i", X[:, :2] - P[i], v._N[i])
+    o, t = off / v.paso(P[i, 0]), v._t[i]
+    resto = np.linalg.norm(X[:, :2] - P[i] - off[:, None] * v._N[i], axis=1)
+    a = int(np.argmax((resto < 0.03) & (np.abs(o) < 0.05) & (X[:, 1] < -0.3)))   # sale del extremo, por delante
+    b = a + int(np.argmax(X[a:, 2] > 0.5 + 1.5 * A.HOLGURA))     # sube sobre la banda: la primera vuelta
+    # En los costados: el y de cada seno según x, en la ficha y en el manojo.
+    tt = np.linspace(0.0, 1.0, 8001)
+    lejos = np.minimum(np.abs(tt - 0.5), np.minimum(tt, 1.0 - tt)) > 0.02
+
+    def tabla(f, lado):
+        out = []
+        for k in range(n):
+            Q = f(tt, np.full(len(tt), float(k)))
+            m = (Q[:, 1] * lado > 0) & lejos
+            j = np.argsort(Q[m, 0])
+            out.append((Q[m, 0][j], np.abs(Q[m, 1][j])))
+        return out
+    tablas = {lado: (tabla(v.punto, lado), tabla(nuevo, lado)) for lado in (-1.0, 1.0)}
+
+    def costados(x, y, lazo=None):
+        """El y en el manojo de lo que estaba en (x, y): entre dos senos, en su lugar entre ellos; afuera del último,
+        igual de afuera; adentro del primero, en el hueco del ojo, cerca de él, y el medio del hueco no se mueve (por
+        ahí pasan el seno que abraza la aduja y el chicote). Con `lazo` (por punto), lo que está afuera del último más
+        allá de ADUJA_LAZO[0] se acerca a ADUJA_LAZO[1] de lo que era."""
+        s = np.where(y >= 0, 1.0, -1.0)
+        r, out = np.abs(y), np.empty(len(y))
+        for lado in (-1.0, 1.0):
+            m = s == lado
+            yv = np.array([np.interp(x[m], *tablas[lado][0][k]) for k in range(n)])
+            yn = np.array([np.interp(x[m], *tablas[lado][1][k]) for k in range(n)])
+            ay = r[m]
+            e = ay - yv[-1]
+            if lazo is not None:
+                e0, g = ADUJA_LAZO
+                e = np.where(lazo[m] & (e > e0), e0 + (e - e0) * g, e)
+            res = yn[-1] + e
+            for k in range(n - 1, 0, -1):
+                f = (ay - yv[k - 1]) / (yv[k] - yv[k - 1])
+                res = np.where(ay <= yv[k], yn[k - 1] + f * (yn[k] - yn[k - 1]), res)
+            c = np.minimum(1.0, 0.6 * yn[0])
+            res = np.where(ay <= yv[0], c + (ay - c) * (yn[0] - c) / (yv[0] - c), res)
+            out[m] = np.where(ay <= c, ay, res)
+        return s * out
+
+    dt = np.minimum(np.abs(t - 0.5), np.minimum(t, 1.0 - t))
+    lam = A._suave(np.clip((dt - puntas) / 0.04, 0.0, 1.0))[a:b, None]
+    lado = np.column_stack([X[a:b, 0], costados(X[a:b, 0], X[a:b, 1])])
+    X[a:b, :2] = lam * lado + (1.0 - lam) * nuevo(t[a:b], o[a:b])
+    otros = np.r_[0:a, b:len(X)]
+    otros = otros[np.abs(X[otros, 0]) < v.largo - 1.0]
+    # El seno que abraza la aduja (no el chicote, que sale por xB), más cerca de lo que rodea.
+    X[otros, 1] = costados(X[otros, 0], X[otros, 1], (otros >= b) & (X[otros, 0] < c.xB - 1.5))
+    # La punta de abajo: el extremo, derecho a media altura; los senos que se cierran por encima de él (el primero, el
+    # tercero…: o par), una cuerda más arriba en su punta.
+    ze = 0.5 + 1.02 * A.HOLGURA
+    sube = A._suave(np.clip((-X[:a, 0] - (v.largo - 4.0)) / 2.5, 0.0, 1.0))
+    X[:a, 2] += (ze - X[:a, 2]) * sube
+    cerca = A._suave(np.clip((puntas - np.minimum(t, 1.0 - t)) / (puntas * 2 / 3), 0.0, 1.0))
+    encima = (0.5 + 0.5 * np.cos(math.pi * o)) * A._suave(np.clip((n - 0.7 - o) / 0.3, 0.0, 1.0))
+    w = (cerca * encima)[a:b]
+    X[a:b, 2] += np.maximum(ze + 1.02 * A.HOLGURA - X[a:b, 2], 0.0) * w
+    # El seno que abraza la aduja, apretado contra las vueltas: lo que hay entre las vueltas y el hueco del ojo por
+    # donde pasa se acorta a lo largo de la aduja, y lo de más allá se corre sin cambiar.
+    X[:, 0] = _apretado_contra_las_vueltas(X[:, 0], v.xb1)
+    return X
+
+
+ADUJA_LAZO = (1.6, 0.35)      # d y por uno: el seno que abraza la aduja, en sus esquinas: lo que pasa de 1,6 d del tramo
+                              # de afuera (a lo que va por los costados) se acerca a un tercio
+ADUJA_APRIETA = (0.5, 0.45, 5.6)   # dónde empieza, desde el fin de la banda; lo que queda (por uno); y su largo (d)
+
+
+def _apretado_contra_las_vueltas(x, xb1: float, aprieta=ADUJA_APRIETA) -> np.ndarray:
+    """x a lo largo de la aduja, con lo que va de `xb1` + aprieta[0] a lo largo de aprieta[2] acortado a aprieta[1],
+    sin quiebres: lo de antes no se mueve y lo de después se corre. Es solo a lo largo: ningún cruce cambia."""
+    from scipy.integrate import cumulative_trapezoid
+    x0, k, largo = xb1 + aprieta[0], aprieta[1], aprieta[2]
+    xs = np.linspace(x0 - 2.0, x0 + largo + 2.0, 2001)
+    rampa = 0.7
+    sube = np.clip((xs - x0) / rampa, 0.0, 1.0)
+    baja = np.clip((x0 + largo - xs) / rampa, 0.0, 1.0)
+    paso = 1.0 - (1.0 - k) * (3 * sube ** 2 - 2 * sube ** 3) * (3 * baja ** 2 - 2 * baja ** 3)
+    ys = xs[0] + np.concatenate([[0.0], cumulative_trapezoid(paso, xs)])
+    x = np.asarray(x, float)
+    return np.where(x < xs[0], x, np.where(x > xs[-1], x - (xs[-1] - ys[-1]), np.interp(x, xs, ys)))
+
+
 def cimas(X, desde: float = 0.5, ventana: float = 3.0) -> list[int]:
     """Lo más alto de cada seno en el ojo de +x de la aduja de la ficha (acostada, con las vueltas en el medio): donde x
     es lo más grande a `ventana` d a cada lado, a lo largo de la cuerda, en lo que pasa de `desde` del x más grande. Del
@@ -3857,7 +3997,9 @@ def cimas(X, desde: float = 0.5, ventana: float = 3.0) -> list[int]:
     X = np.asarray(X, float)
     x = X[:, 0]
     w = max(1, int(round(ventana / float(np.median(np.linalg.norm(np.diff(X, axis=0), axis=1))))))
-    i = [k for k in range(w, len(X) - w) if x[k] > desde * x.max() and x[k] == x[k - w:k + w + 1].max()]
+    # Donde la cuerda da la vuelta: x baja a los dos lados (no un tramo derecho a lo largo de y, como el chicote).
+    i = [k for k in range(w, len(X) - w) if x[k] > desde * x.max() and x[k] == x[k - w:k + w + 1].max()
+         and x[k] > max(x[k - w], x[k + w]) + 0.1]
     return sorted(i, key=lambda k: x[k])
 
 
@@ -3903,15 +4045,17 @@ def chicote_que_cae(X, ch, abajo, gira: float = ADUJA_CAE, libre: float = 1.05) 
     return X
 
 
-def aduja_colgada(X, W, h, capa: float = ADUJA_CAPA, junta=ADUJA_JUNTA, chicote: float = ADUJA_CHICOTE
-                  ) -> tuple[np.ndarray, np.ndarray]:
+def aduja_colgada(X, W, h, capa: float = ADUJA_CAPA, junta=ADUJA_JUNTA, chicote: float = ADUJA_CHICOTE,
+                  escala: float = 1.0, rc: float = GANCHO_VIGA) -> tuple[np.ndarray, np.ndarray]:
     """La aduja de la ficha (X, acostada) colgada de un gancho por su ojo de +x: W es la línea del centro del alambre en lo
     más bajo del gancho, y h, hacia dónde va ese alambre (horizontal). En la mitad de arriba del ojo, los senos se juntan
     sobre el de adentro, uno junto al otro a lo largo del alambre (`capa`, por seno), como caen con su peso: ninguno pasa
-    por encima del gancho. Más abajo, desde `junta` (grados desde lo más alto, alrededor del centro del seno de adentro),
-    la aduja vuelve a como la dejó la ficha. El chicote (lo último de la cuerda, `chicote` d), que en la ficha sale de
+    por encima del gancho. Se apoyan todos en la curva de abajo del gancho (de radio `rc`): el de adentro en el medio, y
+    cada uno más afuera, a un lado y al otro, un poco más arriba en la curva. Más abajo, desde `junta` (grados desde lo
+    más alto, alrededor del centro del seno de adentro), la aduja vuelve a como la dejó la ficha. El chicote (lo último de la cuerda, `chicote` d), que en la ficha sale de
     lado, cae con su peso por delante de la aduja (`chicote_que_cae`). Cuelga con su centro debajo del gancho. Da la cuerda juntada (en el marco de la ficha) y su matriz, que es solo un giro: lo que era
-    +x sube, y el alambre pasa a lo largo de z de la ficha."""
+    +x sube, y el alambre pasa a lo largo de z de la ficha. Con `escala`, la aduja es de una cuerda más gruesa (o más
+    delgada) que la de la ficha: la matriz la agranda entera, y el alambre, que no cambia, queda en lo más alto del ojo."""
     X = np.asarray(X, float).copy()
     tops = cimas(X)
     if not tops:
@@ -3921,21 +4065,33 @@ def aduja_colgada(X, W, h, capa: float = ADUJA_CAPA, junta=ADUJA_JUNTA, chicote:
     rho, th = np.hypot(d[:, 0], d[:, 1]), np.arctan2(d[:, 1], d[:, 0])
     a0, a1 = (math.radians(v) for v in junta)
     f = 0.5 - 0.5 * np.cos(math.pi * np.clip((a1 - np.abs(th)) / (a1 - a0), 0.0, 1.0))
+    # El lugar de cada seno en la curva del gancho: el de adentro (el más cerca del centro del ojo, en la ficha) en el
+    # medio, y los de más afuera, cada vez más a los lados. Así, el que queda más arriba en la curva es también el de más
+    # afuera en el ojo, y al juntarse ninguno pasa por donde va otro. `rg`: el radio de la curva por donde va el centro
+    # de la cuerda, en el marco de la ficha.
+    n = len(tops)
+    rg = (rc - GANCHO[1]) / escala - 0.5
+    sitios = sorted(np.arange(n) - (n - 1) / 2, key=lambda v: (abs(v), v))
+    fi_seno = np.empty(n)
+    fi_seno[np.argsort(rho[tops], kind="stable")] = np.asarray(sitios) * capa / rg
     # De qué seno es cada punto de la mitad de arriba: lo que sigue, a lo largo de la cuerda, a lo más alto de cada uno.
-    seno = np.zeros(len(X))
+    fi = np.zeros(len(X))
     for k, i in enumerate(tops):
         i0, i1 = i, i
         while i0 > 0 and f[i0 - 1] > 0:
             i0 -= 1
         while i1 < len(X) - 1 and f[i1 + 1] > 0:
             i1 += 1
-        seno[i0:i1 + 1] = k
-    rho = rho - np.maximum(rho - r0, 0.0) * f
+        fi[i0:i1 + 1] = fi_seno[k]
+    z0 = float(np.mean(X[tops, 2]))
+    # De uno junto al otro en el plano de la aduja a uno junto al otro a lo largo del alambre, por un arco: a medio
+    # camino no se acercan más que en las puntas.
+    al = 0.5 * math.pi * f
+    rho = r0 + (rho - r0) * np.where(rho > r0, np.cos(al), 1.0) + rg * (1.0 - np.cos(fi)) * np.sin(al)
     X[:, 0], X[:, 1] = c[0] + rho * np.cos(th), c[1] + rho * np.sin(th)
-    X[:, 2] += seno * capa * f
-    # Donde la aduja se apoya en el alambre: bajo lo más alto de los senos juntos, en medio de ellos.
-    cima0 = X[tops[0]]
-    apoyo = np.array([cima0[0] - (GANCHO[1] + 0.5), cima0[1], float(np.mean(X[tops, 2]))])
+    X[:, 2] += rg * np.sin(fi) * np.sin(al)
+    # Donde la aduja se apoya en el alambre: bajo lo más alto del seno de adentro, en el medio de los senos juntos.
+    apoyo = np.array([c[0] + r0 - (GANCHO[1] / escala + 0.5), c[1], z0])
     v = X.mean(axis=0)[:2] - apoyo[:2]
     a = math.pi - math.atan2(v[1], v[0])                       # el giro que deja el centro debajo del apoyo
     Rz = np.array([[math.cos(a), -math.sin(a), 0.0], [math.sin(a), math.cos(a), 0.0], [0.0, 0.0, 1.0]])
@@ -3944,7 +4100,7 @@ def aduja_colgada(X, W, h, capa: float = ADUJA_CAPA, junta=ADUJA_JUNTA, chicote:
     X = chicote_que_cae(X, np.flatnonzero(s > s[-1] - chicote), Rz.T @ [-1.0, 0.0, 0.0])
     h = U._unitario(np.asarray(h, float) * [1.0, 1.0, 0.0])
     R = np.column_stack([Z, np.cross(h, Z), h]) @ Rz
-    return X, _matriz(R, np.asarray(W, float) - R @ apoyo)
+    return X, _matriz(R, np.asarray(W, float) - escala * R @ apoyo, escala)
 
 
 def alto_del_toldo(d: dict, x, y) -> np.ndarray:
@@ -3993,7 +4149,8 @@ def caja_con_herramientas() -> list[Objeto]:
 
 def almacen() -> Lugar:
     """El almacén: el perchero de dos palos de 4 cm clavados, con la viga a 1,8 m atada a cada uno con un amarre
-    cuadrado, y cinco ganchos en S en la viga, cada uno con una aduja de su color (la de la ficha del adujado); encima,
+    cuadrado, y siete ganchos en S en la viga, cada uno con una aduja (la de la ficha del adujado) de su cuerda: de nylon
+    de colores, de cabuya y de mecate, unas más gruesas y otras más delgadas; encima,
     el toldo chico de lona verde, en cuatro palos que lo atraviesan; abajo, a la izquierda, el balde y el saco, y a la
     derecha, la caja de madera con el farol y el hacha en la tapa, y el bidón. Debajo de los ganchos no hay nada: por
     ahí cae la aduja de la escena."""
@@ -4011,9 +4168,10 @@ def almacen() -> Lugar:
     objetos.append(palo("viga", (-(PERCHERO_X + sale), yv, PERCHERO_ALTO), (PERCHERO_X + sale, yv, PERCHERO_ALTO), r))
     juntas = [U.matriz_junta((s * PERCHERO_X, 0.0), PERCHERO_ALTO, 0.0, cruz.zb) for s in (-1, 1)]
     h = np.array([0.0, 1.0, 0.0])                       # los ganchos, de través: la curva de abajo abre hacia adelante
-    ganchos = []
-    for k, x in enumerate(GANCHOS_X):
-        g = gancho_en_s((x, yv, PERCHERO_ALTO), h, sobre=r, rc=GANCHO_VIGA)
+    ganchos, radios = [], []
+    for k, (x, (_, grueso)) in enumerate(zip(GANCHOS_X, ADUJAS)):
+        radios.append(GANCHO_VIGA * max(1.0, grueso))
+        g = gancho_en_s((x, yv, PERCHERO_ALTO), h, sobre=r, rc=radios[-1])
         objetos.append(Objeto(f"gancho-{k + 1}", "gancho", {"puntos": g["puntos"], "r": g["r"]},
                               Choque("barrido", {"puntos": g["puntos"], "radio": g["r"]}, metal=True)))
         ganchos.append([float(v) for v in g["W"]])
@@ -4031,21 +4189,23 @@ def almacen() -> Lugar:
     objetos.append(saco("saco", (-160.0, 50.0, 0.0), semilla=13))
     l.objetos = objetos
     l.copias = [("amarres", "amarre-cuadrado", "real", [M.tolist() for M in juntas])]
-    l.nudos = [("aduja", "adujado", {"como": "adujas", "ganchos": ganchos, "h": h.tolist(), "estilos": list(ADUJAS)})]
+    l.nudos = [("aduja", "adujado", {"como": "adujas", "ganchos": ganchos, "h": h.tolist(), "radios": radios,
+                                     "estilos": [e for e, _ in ADUJAS], "gruesos": [g for _, g in ADUJAS]})]
     W = np.asarray(ganchos[ADUJA_FOCO], float)
     l.focos = {"adujado": W.tolist()}
     l.hierba = [(-330.0, -170.0), (310.0, -210.0), (-290.0, 230.0), (330.0, 190.0), (70.0, -340.0)]
     junta = np.array([PERCHERO_X, yv / 2, PERCHERO_ALTO])
     l.tomas = [
         Toma("lugares-almacen", "El almacén, de lejos",
-             "El perchero de dos palos, con la viga a 1,8 m y las cinco adujas de colores colgadas de sus ganchos, bajo "
+             "El perchero de dos palos, con la viga a 1,8 m y las siete adujas colgadas de sus ganchos, bajo "
              "el toldo chico de lona verde en sus cuatro palos; a la izquierda, el balde y el saco, y a la derecha, la "
              "caja de madera con el farol y el hacha en la tapa, y el bidón.",
              camara=dict(l.referencia), fov=40.0),
         Toma("lugares-almacen-perchero", "El perchero",
-             "La viga de 4 cm, atada a cada palo con la copia del amarre cuadrado apretado de la ficha, y los cinco ganchos "
-             "en S de alambre de acero. De cada uno cuelga una aduja: la del adujado de la ficha, colgada de su ojo, con "
-             "los senos juntos sobre el alambre.",
+             "La viga de 4 cm, atada a cada palo con la copia del amarre cuadrado apretado de la ficha, y los siete ganchos "
+             "en S de alambre de acero. De cada uno cuelga una aduja: la del adujado de la ficha, con los senos apretados "
+             "en manojo y juntos sobre el alambre; de nylon de colores, de cabuya y de mecate, unas más gruesas y otras más "
+             "delgadas.",
              camara={"pos": (0.0, -400.0, 190.0), "mira": (0.0, yv, 182.0)}, fov=24.0),
         Toma("lugares-almacen-aduja", "La aduja del medio, de cerca",
              "La aduja negra, la de la escena: el gancho pasa por encima de la viga y por el ojo de la aduja; las vueltas "
@@ -4068,10 +4228,12 @@ def almacen() -> Lugar:
 
 
 def _poner_adujas(nombre: str, slug: str, p: dict, l: Lugar, datos: dict, carpeta: Path, aviso) -> None:
-    """Las adujas del perchero: la de la ficha, colgada de cada gancho (`aduja_colgada`), cada una de su color."""
+    """Las adujas del perchero: la de la ficha, apretada en manojo (`aduja_en_manojo`) y colgada de cada gancho
+    (`aduja_colgada`), cada una de su cuerda y de su grueso."""
     X, h_ = aduja_de_la_ficha(slug)
-    for k, (W, estilo) in enumerate(zip(p["ganchos"], p["estilos"])):
-        Y, M = aduja_colgada(X, W, p["h"])
+    X = aduja_en_manojo(X, slug)
+    for k, (W, rc, estilo, grueso) in enumerate(zip(p["ganchos"], p["radios"], p["estilos"], p["gruesos"])):
+        Y, M = aduja_colgada(X, W, p["h"], escala=grueso, rc=rc)
         datos["objetos"].append(_copia(f"{nombre}-{k + 1}", Y, h_, carpeta, estilo, M))
 
 

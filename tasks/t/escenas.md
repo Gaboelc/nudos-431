@@ -1142,7 +1142,7 @@ Gabriel aprobó el fogón con la llama más alta (docs/decisiones.md, 98a3a78). 
 
 **Lo que todavía se ve mal o no está probado:**
 - **Las cajas:** resuelto más abajo, en «La caja del almacén».
-- **El seno que abraza la aduja** se ve como un marco plano a los lados de las vueltas. Es la forma de la ficha, acostada.
+- **El seno que abraza la aduja** se ve como un marco plano a los lados de las vueltas. Es la forma de la ficha, acostada. Resuelto más abajo, en «Las adujas en manojo y las cuerdas nuevas».
 - **El toldo** es una superficie lisa, sin arrugas, y sus palos se sostienen solos, sin vientos.
 
 ### La caja del almacén (7 dic)
@@ -1172,3 +1172,45 @@ Gabriel eligió la caja «Wooden Crate 01» (docs/decisiones.md, e956780: «La 0
 - El hacha se apoya de plano por la cara de su hoja.
 
 La del registro suma la caja.
+
+### Las adujas en manojo y las cuerdas nuevas (8 dic)
+
+Gabriel pidió, sobre el seno que abraza cada aduja, que se vean como en una imagen suya de referencia, y más tipos de cuerdas en el almacén: de cabuya y otras (docs/decisiones.md, 0fe30d8). La imagen está fuera de git, en `entradas/referencias/`. En ella, las vueltas aprietan la aduja por la mitad, y a cada lado los senos van juntos, cuerda contra cuerda, no abiertos como una pera. Arriba, el seno se cierra sobre las vueltas. La gestora pidió no tocar `specs/adujado.yaml` sin avisar, y no hizo falta: el cambio va solo en la copia del almacén.
+
+**El manojo** (`aduja_en_manojo`):
+- Los senos de cada ojo se angostan. El seno de adentro tiene un medio alto de 4,5 y 5,5 d en la ficha, y en el manojo pasa a 2,4 y 3,2 (`ADUJA_ALTO`), sin que se cierre el hueco por donde pasa el seno.
+- Cada punto de la vuelta de un seno toma su posición en la forma de la plantilla (`_forma_de_la_plantilla`) y pasa a la misma posición en una forma más angosta, con las cuerdas a 1,05 d una de otra. En los costados, cada cuerda solo se acerca a las otras, sin moverse a lo largo. La forma nueva entera va solo cerca de las puntas (`ADUJA_PUNTAS`).
+- El resto de la cuerda sigue a los costados, y el hueco del ojo conserva su centro.
+- En las puntas de abajo, el extremo y los senos que pasan encima de él suben lo que hace falta para seguir encima.
+- El seno que abraza la aduja se aprieta contra las vueltas (`_apretado_contra_las_vueltas`, `ADUJA_APRIETA`), y lo que sobra en sus esquinas se mete (`ADUJA_LAZO`).
+- **Lo que se comprobó:** los 93 cruces de la ficha siguen, cada uno con lo mismo encima y debajo. Ninguna cuerda queda a menos de 0,907 d de otra, ni acostada ni colgada. La cuerda queda 20 % más corta (459 d en vez de 575), algo que no se ve.
+
+**La aduja colgada:**
+- Los senos se apoyan en la curva de abajo del gancho: el de adentro en el medio, y los de más afuera a un lado y al otro, cada vez más arriba en la curva. Al medirlo vi que antes los senos de afuera entraban 0,6 d en el alambre.
+- Van a 1,05 d uno de otro (`ADUJA_CAPA`; antes, 1,2).
+- Al juntarse pasan por un arco, así que a medio camino no se acercan más que en las puntas.
+- `cimas` pide ahora que lo más alto de cada seno sea una vuelta de verdad. Con el manojo, el chicote recto quedaba más afuera que los senos y contaba como uno.
+
+**Las cuerdas nuevas, con lo que ya había (sin descargas):**
+- **Torcidas, de tres cabos** (`Estilo.cabos`, en `nudos/trenza.py`): los cabos van en hélice a lo largo de los hilos A.
+- **Su relieve** es más hondo que el de la trenza (`TORCIDA_RELIEVE`, 0,16 d).
+- **Su textura:** cada cabo con su tono, oscuro en el surco. Sus fibras lo cruzan casi a lo largo (`FIBRAS`). Con `pelusa`, lleva motas claras de fibra suelta.
+- **El brillo** de cada estilo puede ser propio: la rugosidad, el brillo a lo largo del hilo y el sheen (`material_cuerda`, en `render/blender/aspecto.py`).
+- **La cabuya** es mate, del color del henequén seco y con pelusa. **El mecate** es de polipropileno amarillo, liso y con un poco de brillo.
+
+**Los siete ganchos** (`GANCHOS_X`, `ADUJAS`): de −x a +x van una blanca, una de cabuya gruesa (12 mm), una de mecate (10 mm), la negra de la escena en el medio, una azul, una de cabuya de 8 mm y una ámbar delgada (6 mm). La de la escena sigue debajo de su gancho, y debajo no hay nada. Cada aduja es la misma copia, agrandada o achicada por su matriz (`aduja_colgada`, `escala`). El gancho de una cuerda más gruesa que la de la ficha es más grande, en proporción, para que sus senos quepan en la curva.
+
+**Lo que se probó:**
+- Para saber qué punto es de la vuelta de un seno, el criterio de lo que sobra no sirvió: también es casi cero en las vueltas. Va por la altura.
+- Cuando todos los puntos de la vuelta tomaban la forma nueva, la cuerda se corría a lo largo en los costados y chocaba con las patas del seno que abraza. Por eso, en los costados, cada cuerda solo se acerca.
+- Con el hueco del ojo angostado parejo, lo que pasa cerca de su centro chocaba. Ahora el centro no se mueve.
+- Al colgar, juntar los senos en línea recta los acercaba a 0,8 d a medio camino. Con el arco no pasa.
+- Cerrar todo el hueco del seno que abraza, a 1,1 d, chocaba con la rampa de la cuerda de afuera (0,72 d). Solo se mete lo que sobra en las esquinas.
+
+**Las pruebas:**
+- Una nueva para el manojo: la misma cuerda, más angosta, sin choques y con los mismos cruces.
+- La de las adujas colgadas ahora toma en cuenta el grueso de cada una. Comprueba que cada aduja se apoya en el alambre sin entrar, que su gancho tiene la medida que le toca y que la del medio es la de la escena.
+- Una para las torcidas, en `tests/test_aspecto.py`: el relieve se repite como el mosaico, tiene tres cabos y la malla lleva el surco hondo. Las trenzadas no cambian.
+- Pasan las 58 de `tests/test_lugares.py` sin Blender, y las 34 de `test_aspecto.py` y `test_blender.py` sin Blender.
+
+**Falta:** dibujar las tomas en la ventana de la gestora, con las pruebas que usan Blender.

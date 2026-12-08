@@ -303,6 +303,7 @@ def _con_tapas(m: MallaCuerda, P: np.ndarray, R: float, lados: int, grosor: floa
 TRENZA_SUB = 5          # anillos por cada tramo entre dos nodos (con h = 0,2 d, uno cada 0,04 d)
 TRENZA_LADOS = 96       # vértices de cada anillo: unos 6 por cada hilo
 TRENZA_RELIEVE = 0.07   # d: de lo hondo de un surco a lo alto de un hilo
+TORCIDA_RELIEVE = 0.16  # d: lo mismo en una cuerda torcida, de lo hondo del surco a lo alto de un cabo
 CINTA_GROSOR = 0.035    # d: lo que la cinta del chicote sobresale de la trenza
 
 
@@ -372,7 +373,7 @@ def _planos_densos(P, s, R, otras, solidos) -> list[list[tuple[np.ndarray, float
 def malla_trenza(X, radio: float = 0.5, grosor: float = 1.0, tramos=None, s=None,
                  sub: int = TRENZA_SUB, lados: int = TRENZA_LADOS, relieve: float = TRENZA_RELIEVE,
                  mosaico: float = 1.0, otras=(), solidos=None, cinta: float = CINTA_GROSOR,
-                 tapas: bool = True, velocidad=None) -> MallaTrenza:
+                 tapas: bool = True, velocidad=None, cabos: int = 0) -> MallaTrenza:
     """La malla de una cuerda con la trenza en la geometría (T20): un anillo cada h/`sub` sobre
     la Catmull-Rom de los nodos X, con el relieve de los hilos en el contorno, la sección
     aplastada donde aprieta (`otras`: las demás cuerdas como (Q, sQ, Ro, misma); `solidos`: las
@@ -384,7 +385,10 @@ def malla_trenza(X, radio: float = 0.5, grosor: float = 1.0, tramos=None, s=None
     pegada a la cuerda aunque la cuerda se mueva.
 
     Con `velocidad` ((n, 3), la de cada nodo en d/s), cada vértice lleva la de su anillo, entre
-    la de los dos nodos de su tramo: el desenfoque de movimiento (render/blender/aspecto.py)."""
+    la de los dos nodos de su tramo: el desenfoque de movimiento (render/blender/aspecto.py).
+
+    Con `cabos`, la de una cuerda torcida de tantos cabos (nudos/trenza.py, `Estilo.cabos`), con
+    el surco más hondo (TORCIDA_RELIEVE)."""
     from . import trenza
     X = np.asarray(X, float)
     n = len(X)
@@ -412,7 +416,9 @@ def malla_trenza(X, radio: float = 0.5, grosor: float = 1.0, tramos=None, s=None
     aplastado = 1 - radios.min(axis=1) / R
     u = sd / (np.pi * grosor * mosaico)
     v = np.arange(lados) / lados
-    alto = trenza.relieve(u[:, None], v[None, :])
+    alto = trenza.relieve(u[:, None], v[None, :], cabos)
+    if cabos:
+        relieve = TORCIDA_RELIEVE
     mat_nodo = np.zeros(n - 1, dtype=np.int32)
     for a, b, m in (tramos or []):
         mat_nodo[a:b] = m
