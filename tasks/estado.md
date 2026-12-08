@@ -1,8 +1,8 @@
 # Dónde estamos
 
-Al 8 dic de 2026, 16:06. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 8 dic de 2026, 16:11. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
-**En una línea:** fase 5, los videos de los tres pilotos. Todo lo de antes del 4K está en `main` (adee2d5): la previa aprobada, el cierre C, los números de la eslinga, los dos cambios del audio y la portada. Sigue el 4K de los tres, de noche, que lanza Gabriel.
+**En una línea:** fase 5. Los tres pilotos están terminados: el 4K, el reel y la copia del visor, aprobados («Ya los ví, está bien», 3 dic) y en el sitio. Ahora, los otros 33 (T19): los lugares, aprobados y en `main` (a9bc237, 8 dic); el atado de los 33, en su rama (el fugitivo 3, a ver en su previa); después, los planos de cada nudo y la cola de videos.
 
 - **`main`:** de234f0 (3 dic, 23:55): el grupo 2 del motor (la 15, la 26 y la 27), sobre T8, el grupo 1, los tres ajustes y la memoria a 5500. La suite del grupo 2, sola: 2041 pasan. **La huella del atado es 7e5c9c06cc8bb734** (antes 9b5d477f7e9245e0, con el grupo 1). Los 4K de los pilotos, aprobados, no cambian si no se vuelven a dibujar. Ponytail, apagado.
 - **El sitio:** publicado desde 434696f (`gh-pages` a1a8349, 6 dic, 21:20), con los 36 nudos, el anillo de la cabeza de turco y los videos de los tres pilotos en su visor; las 36 direcciones responden y los tres videos se sirven. Para publicar hubo que quitarles el atributo de solo lectura a tres carpetas de `build/sitio/recursos/vendor` (`fuentes`, `three` y la de arriba): `exportar._limpiar` ya las borra (128c7fc, «Sí, arréglalo», 6 dic; con su prueba).
@@ -33,7 +33,7 @@ Es una estimación de la gestora por el trabajo que pide cada parte, no una medi
 | Las fichas en Blender, el motor, el aspecto, el sonido y el visor | 5 | 14 | 100 | T14 a T18, T20, T23 y T24 |
 | El motor al atar, con el largo fijo | 5 | 6 | 100 | T21a a T21d |
 | Los tres pilotos: errores, fallas, «En la práctica», viento, lugares y color | 5 | 10 | 100 | En `main`, con las piezas, la voz y las escenas nuevas, aprobadas |
-| La previa y el 4K de los tres pilotos | 5 | 3 | 85 | Las previas, aprobadas; las escenas y las correcciones, en `main`; faltan la previa con todo lo nuevo y el 4K |
+| La previa y el 4K de los tres pilotos | 5 | 3 | 100 | La previa con todo lo nuevo y el 4K, hechos y aprobados («Ya los ví, está bien», 3 dic) |
 | Los lugares y los planos de los otros 33 | 5 | 8 | 50 | Los 33 textos y los lugares (comedor, cocina, tienda, leña, asta, árboles, fogón, almacén y arroyo), aprobados y en `main` (8 dic); faltan los planos de cada nudo |
 | Los 36 videos (T19) | 5 | 9 | 0 | Los pilotos, aprobados (3 dic); espera lo de después de los pilotos |
 | El material inicial del libro (T11) | 6 | 4 | 0 | Espera a la fase 5 |
