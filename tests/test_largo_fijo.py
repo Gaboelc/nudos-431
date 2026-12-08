@@ -18,7 +18,7 @@ from nudos.animar import (ALCANCE_FRENO, ALTO_MANO, BOLSA_RAMPA, GAZA_ARRIBA, RA
                           _tramo_largo_enhebrar, _tramo_largo_firme, _tramo_largo_gaza,
                           _tramo_largo_punta, _tramo_largo_seno, animar_largo, comprobar_poses,
                           poses_video, radio_minimo, SENO_GOTA_R, SENO_PASO, _patas,
-                          _punta_derecha)
+                          _punta_derecha, _tramo_largo_vuelta, _vuelta_y_seno, VUELTA_NUDOS)
 from nudos.cruces import encontrar_cruces, secuencia_obtenida
 from nudos.fisica.asentar import separar
 from nudos.fisica.atar import FPS
@@ -432,3 +432,70 @@ def test_la_gota_del_seno_se_cierra_para_pasar_por_debajo(abre):
         assert ancho <= 2 * SENO_GOTA_R + 1e-6
     else:
         assert ancho > 3.0
+
+
+# La vuelta sobre la punta del seno (margarita, pasos 4 y 6; Gabriel aprobó la previa el 7 dic).
+def _cruces_vuelta_patas(G, h, v):
+    """Los cruces de la guía G entre la vuelta y las patas del seno: (sa, sb, z de sa - z de sb)."""
+    patas = range(min(v["pata1"]) - 15, max(v["pata2"]) + 16)
+    vuelta = range(v["a"] - 10, v["b"] + 11)
+    s = np.arange(len(G)) * h
+    out = []
+    for c in encontrar_cruces(G, h):
+        x, y = round(c.sa / h), round(c.sb / h)
+        if (x in vuelta and y in patas) or (y in vuelta and x in patas):
+            out.append((c.sa, c.sb, float(np.interp(c.sa, s, G[:, 2]) - np.interp(c.sb, s, G[:, 2]))))
+    return out
+
+
+@pytest.fixture(scope="module")
+def margarita_atada():
+    """La margarita con las poses del motor, las mismas con que se ata (sin él, las poses cambian y
+    el roce del paso 6 no aparece)."""
+    from nudos.prueba_blender import construir_pilotos
+    return construir_pilotos(["margarita"])["margarita"]
+
+
+@pytest.fixture(scope="module")
+def vueltas_margarita(margarita_atada):
+    PV = {p.n: p for p in poses_video(margarita_atada)}
+    return {n: (PV[n], _tramo_largo_vuelta(PV[n - 1], PV[n])) for n in (4, 6)}
+
+
+def test_la_vuelta_sobre_el_seno_es_solo_de_la_margarita(margarita_atada, vueltas_margarita):
+    # Los demás nudos con una vuelta parecida esperan su previa (silla de bombero 6, tensor 4).
+    assert VUELTA_NUDOS == {"margarita"}
+    PV = {p.n: p for p in poses_video(margarita_atada)}
+    assert [B.n for A, B in zip(PV.values(), list(PV.values())[1:])
+            if _vuelta_y_seno(A, B) is not None] == [4, 6]
+    assert all(tr.modo == "vuelta" for _, tr in vueltas_margarita.values())
+
+
+@pytest.mark.parametrize("n", [4, 6])
+def test_la_vuelta_se_lleva_por_su_lado_sin_cruzar_las_patas(vueltas_margarita, n):
+    # Llevada derecho, pasaba sobre las patas, lo que la une al resto quedaba encima de ellas y un
+    # lado de la vuelta terminaba al revés (19 fallas en los dos pasos).
+    B, tr = vueltas_margarita[n]
+    for f in range(tr.vuelta["F1"] + 1):
+        assert not _cruces_vuelta_patas(tr.guia[f].G, B.h, tr.vuelta), f
+
+
+@pytest.mark.parametrize("n", [4, 6])
+def test_la_punta_del_seno_sube_antes_de_entrar_en_la_vuelta(vueltas_margarita, n):
+    # Cada cruce de la vuelta con las patas nace con el tramo de encima ya arriba, desde el cuadro
+    # de antes: si subía en el mismo cuadro (paso 4) o un roce de un cuadro lo dejaba a la par
+    # (paso 6), el motor pasaba la punta por debajo.
+    B, tr = vueltas_margarita[n]
+    h = B.h
+    s = np.arange(len(B.X)) * h
+    antes = []
+    for f in range(1, len(tr.guia)):
+        G0, G = tr.guia[f - 1].G, tr.guia[f].G
+        ahora = _cruces_vuelta_patas(G, h, tr.vuelta)
+        for sa, sb, dz in ahora:
+            assert abs(dz) >= 0.5, (f, sa / h, sb / h, dz)
+            if not any(abs(sa - a) + abs(sb - b) < 1.0 for a, b, _ in antes):
+                dz0 = float(np.interp(sa, s, G0[:, 2]) - np.interp(sb, s, G0[:, 2]))
+                assert dz0 * dz > 0 and abs(dz0) >= 0.5, (f, sa / h, sb / h, dz0, dz)
+        antes = ahora
+
