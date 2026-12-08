@@ -37,7 +37,7 @@ Y tres más, el 7 dic (corridas `r7` y `r8`):
 | vuelta de cornamusa | 2, 3, 4, 6 | 3 | el 3 se estira un 3 % al tirar, alrededor del cuerno |
 | fugitivo | 2, 3, 4 | 2, 3, 4 | el 3 («firme») tiene el par imposible de la margarita |
 | tensor | 2, 4, 5, 6 | 2, 4, 5 | terminan lejos de la pose (2,2 a 9,5 d); sin mirar a fondo |
-| margarita | 4, 6 | — | atan con la vuelta sobre el seno (fuera de `animar.py`, espera la previa) |
+| margarita | 4, 6 | — | atan con la vuelta sobre el seno (previa aprobada; falta reatar por `animar.py`) |
 | ocho doble | 2, 3, 4 | 4 | el 4 aprieta el nudo mientras pasa el seno |
 
 **Los pasos con poste (resuelto, 7 dic):** el paso 2 de la presilla, la media llave y la liberación ataba mal porque la cola del paso 1 iba por el lado contrario al que empieza el paso 2 (ver arriba).
@@ -56,7 +56,7 @@ El paso 3 del ocho doble giraba por el lado más corto, barría la vuelta del pa
 
 El paso 3 del fugitivo no es una vuelta sobre un seno: es un seno nuevo del firme (entran 20 d) que se mete de abajo hacia arriba bajo la punta del primero. Se parece al seno del ocho doble, pero en A el seno no existe todavía: habría que formarlo (doblar el firme) antes de llevarlo.
 
-La vuelta sobre el seno de la margarita (pasos 4 y 6): un lado de la vuelta va sobre las dos patas y el otro, debajo; mezclando en línea recta, la vuelta cruza el seno de costado. Ahora la mano levanta la vuelta, la lleva más allá de la punta del seno y la desliza sobre ella (Gabriel, 7 dic). **Atan sin fallas los pasos 4 y 6** (7 dic, unos 45 s cada uno), con el código todavía fuera de `animar.py` (`D:/nudos/atar-33/sesion/vuelta_codigo.py` y `parche_vuelta.py`): pasa a `animar.py`, con sus pruebas, cuando Gabriel apruebe la previa. Tres cosas que hicieron falta:
+La vuelta sobre el seno de la margarita (pasos 4 y 6): un lado de la vuelta va sobre las dos patas y el otro, debajo; mezclando en línea recta, la vuelta cruza el seno de costado. Ahora la mano levanta la vuelta, la lleva más allá de la punta del seno y la desliza sobre ella (Gabriel, 7 dic). **Atan sin fallas los pasos 4 y 6** (7 dic, unos 45 s cada uno). Gabriel aprobó la previa (`D:/nudos/atar-33/sesion/previa-margarita/`) y el código ya está en `animar.py` (`_tramo_largo_vuelta`), con sus pruebas en `tests/test_largo_fijo.py`. Va solo en los nudos de `VUELTA_NUDOS` (la margarita): la detección también agarra la silla de bombero 6, el tensor 4 y otros pasos parecidos (as de guía español 5, fugitivo 4, ocho doble 4, pescador 5 y 6, pescador doble 4), y cada uno espera su previa. Falta volver a atar los pasos 4 y 6 por `animar.py`, sin el parche, cuando haya ventana de procesador. Tres cosas que hicieron falta:
 - Llevar la vuelta primero a lo largo del seno, de su lado, hasta pasar la punta, y solo ahí cruzarla. Derecho, pasaba sobre las patas (aunque eso solo no la arregló: seguían 19 fallas).
 - No quitar la anticipación de los cruces que nacen al deslizar (peso < 1): sin ella, la punta subía en el mismo cuadro en que tocaba el lado de abajo de la vuelta, y el motor la pasaba por debajo (los cruces 2 y 3 al revés).
 - No contar los roces: en el paso 6, donde la punta entra en la vuelta, un cruce de un cuadro, con la vuelta encima, peleaba con el par de verdad. `_seguir_cruces` tiene ahora `breves` (0 por omisión: los demás tramos no cambian), y la vuelta usa 3 cuadros.

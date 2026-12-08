@@ -2968,6 +2968,212 @@ def _tramo_largo_seno(A: PoseVideo, B: PoseVideo):
     return tr
 
 
+# ==========================================================================
+# Pasar una vuelta sobre la punta de un seno (margarita, pasos 4 y 6)
+# ==========================================================================
+# Una vuelta de la cuerda termina alrededor de las dos patas de un seno, cerca de su punta: un
+# lado de la vuelta va sobre las patas y el otro, debajo. Mezclando en línea recta, la vuelta
+# cruzaba el seno de costado. Aquí la mano levanta la vuelta, la lleva más allá de la punta del
+# seno (a lo largo de él) y la baja deslizándola sobre la punta, para que los cruces nazcan en la
+# punta, primero de un lado y después del otro (Gabriel, 7 dic). Los nodos van a lo largo del
+# camino desde donde la vuelta se sujeta al resto, para que la cuerda no se estire: lo que sobra
+# o falta lo da el extremo libre (la punta o el firme que se corre).
+VUELTA_LARGO = (20, 140)  # nodos: lo que puede medir una vuelta (de su cruce consigo misma)
+VUELTA_MUEVE = 1.5        # d: lo que se mueve en promedio una vuelta que se lleva
+VUELTA_MARGEN = 1.5       # d: la vuelta, llevada, queda esto más allá de la punta del seno
+VUELTA_ALTO = 3.0         # d: lo que la mano levanta la vuelta al llevarla
+VUELTA_VEL = 5.0          # d/s: la mano que lleva la vuelta
+VUELTA_VEL_DESLIZA = 2.5  # d/s: la vuelta que se desliza sobre la punta
+VUELTA_ROCE = 3          # cuadros: un cruce que dura esto o menos es un roce
+VUELTA_NUDOS = {"margarita"}   # los nudos cuya vuelta sobre el seno vio y aprobó Gabriel (la
+                               # margarita, 7 dic); en otro nudo, la vuelta espera su previa
+VUELTA_SUJETA = 0.4       # d: lo que se mueve un nodo que ya está sujeto (no se lleva)
+
+
+def _vuelta_y_seno(A: PoseVideo, B: PoseVideo):
+    """La vuelta de B que pasa sobre la punta de un seno, o None: (a, b) los nodos de su cruce
+    consigo misma, los nodos de las dos patas que cruza, la punta del seno (nodo), el lado
+    libre (0 o N - 1) y D (lo que se corre el firme, en nodos)."""
+    h, N = B.h, len(B.X)
+    if len(A.X) != N:
+        return None
+    D = int(round((A.o - B.o) / h))
+    if D < 0:
+        return None
+    refs = [(int(round(sa / h)), int(round(sb / h)), enc) for sa, sb, enc in _referencia(B.X, h)]
+    for a, b, _ in refs:
+        if not VUELTA_LARGO[0] <= b - a <= VUELTA_LARGO[1]:
+            continue
+        if float(np.mean(_cuanto_se_mueve(A, B, D)[a:b + 1])) < VUELTA_MUEVE:
+            continue
+        otros = sorted(y if a <= x <= b else x for x, y, _ in refs
+                       if (a < x < b) != (a < y < b) and (a <= x <= b or a <= y <= b))
+        if len(otros) < 4:
+            continue
+        cortes = np.diff(otros)
+        k = int(np.argmax(cortes))
+        pata1, pata2 = otros[:k + 1], otros[k + 1:]
+        # Cruza cada pata dos veces (un lado encima, el otro debajo), y en A todavía no las cruza:
+        # si ya las cruzaba, la vuelta no pasa sobre la punta sino que se acomoda donde está.
+        if len(pata1) != 2 or len(pata2) != 2:
+            continue
+        if _vuelta_ya_cruza(A, a, b, pata1, pata2):
+            continue
+        lugares = B.X[[*pata1, *pata2], :2]
+        centro = lugares.mean(axis=0)
+        entre = np.arange(max(pata1) + 1, min(pata2))
+        if len(entre) < 5:
+            continue
+        punta = int(entre[np.argmax(np.linalg.norm(B.X[entre, :2] - centro, axis=1))])
+        libre = N - 1 if (N - 1 - b) < a else 0
+        return a, b, pata1, pata2, punta, libre, D
+    return None
+
+
+def _vuelta_ya_cruza(A: PoseVideo, a: int, b: int, pata1, pata2) -> bool:
+    """Si en A la vuelta (nodos a a b de B) ya cruza alguna de las dos patas del seno."""
+    h = A.h
+    patas = range(min(pata1) - 3, max(pata2) + 4)
+    for sa, sb, _ in _referencia(A.X, h):
+        x, y = int(round(sa / h)), int(round(sb / h))
+        if (x in patas) != (y in patas) and (a - 3 <= x <= b + 3 or a - 3 <= y <= b + 3):
+            return True
+    return False
+
+
+def _cuanto_se_mueve(A: PoseVideo, B: PoseVideo, D: int):
+    """Lo que se mueve cada nodo de A a B: lo menos entre quedarse y correrse D nodos con el
+    firme (lo que entra por el firme se corre; lo del otro lado del nudo, no)."""
+    N = len(B.X)
+    m = np.linalg.norm(B.X - A.X, axis=1)
+    if D:
+        m[:N - D] = np.minimum(m[:N - D], np.linalg.norm(B.X[:N - D] - A.X[D:], axis=1))
+    return m
+
+
+def _a_lo_largo(Q, h: float, n: int):
+    """n puntos cada h a lo largo de la polilínea Q, desde su primer punto; si Q no alcanza, lo
+    que falta sigue derecho en su última dirección."""
+    l = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(Q, axis=0), axis=1))])
+    s = np.arange(n) * h
+    P = np.column_stack([np.interp(s, l, Q[:, k]) for k in range(3)])
+    mas = s > l[-1]
+    if mas.any():
+        d = Q[-1] - Q[-2]
+        d = d / max(float(np.linalg.norm(d)), 1e-12)
+        P[mas] = Q[-1] + (s[mas] - l[-1])[:, None] * d
+    return P
+
+
+def _tramo_largo_vuelta(A: PoseVideo, B: PoseVideo):
+    """La guía del paso A al B cuando una vuelta pasa sobre la punta de un seno (ver arriba), o
+    None si el paso no es eso."""
+    vs = _vuelta_y_seno(A, B)
+    if vs is None:
+        return None
+    a, b, pata1, pata2, punta, libre, D = vs
+    h, N = B.h, len(B.X)
+    XA = A.X.copy()
+    # A dónde se lleva: a lo largo del seno, de sus patas a su punta, hasta que toda la vuelta de
+    # B quede VUELTA_MARGEN más allá de la punta.
+    centro = B.X[[*pata1, *pata2], :2].mean(axis=0)
+    eje = B.X[punta, :2] - centro
+    eje = eje / max(float(np.linalg.norm(eje)), 1e-12)
+    proy = (B.X[a:b + 1, :2] - B.X[punta, :2]) @ eje
+    lejos = max(0.0, VUELTA_MARGEN - float(proy.min()))
+    corre = np.array([eje[0], eje[1], 0.0]) * lejos
+    # Primero se lleva a lo largo del seno, de su lado, hasta pasar la punta (lo mismo con la
+    # vuelta de A), y solo ahí se cruza al lugar de B corrido: llevándola derecho, pasaba sobre las
+    # patas, lo que la une al resto quedaba encima de ellas y un lado de la vuelta terminaba al
+    # revés (los cruces 2 y 3 del paso 4 de la margarita, 7 dic).
+    proyA = (A.X[a:b + 1, :2] - B.X[punta, :2]) @ eje
+    corre_A = np.array([eje[0], eje[1], 0.0]) * max(0.0, VUELTA_MARGEN - float(proyA.min()))
+    # Lo que se lleva: de donde la vuelta se sujeta al resto (el primer nodo, yendo de la vuelta
+    # hacia el otro lado, que casi no se mueve de A a B) al extremo libre.
+    paso = -1 if libre == N - 1 else 1           # del lado sujeto, alejándose de la vuelta
+    i0 = a if libre == N - 1 else b
+    mov = _cuanto_se_mueve(A, B, D)
+    j0 = i0
+    while 0 < j0 < N - 1 and mov[j0] > VUELTA_SUJETA:
+        j0 += paso
+    lleva = np.arange(j0, libre + (1 if libre == N - 1 else -1), -paso)   # de j0 al libre
+    # Cuánto se corre cada nodo de lo que se lleva: todo desde la vuelta, y de a poco en lo que la
+    # une a lo sujeto.
+    c = np.ones(len(lleva))
+    n_union = abs(i0 - j0)
+    if n_union > 0:
+        c[:n_union] = _suave(np.linspace(0.0, 1.0, n_union + 1)[1:])
+    # El recorrido: llevar (de A, levantada, a B corrida) y deslizar (de B corrida a B).
+    cen_A = XA[a:b + 1].mean(axis=0)
+    cen_Bc = B.X[a:b + 1].mean(axis=0) + corre
+    l_lleva = (float(np.linalg.norm(corre_A[:2]))
+               + max(float(np.linalg.norm((cen_Bc - cen_A - corre_A)[:2])), 1.0))
+    F1 = max(2, int(round(l_lleva / VUELTA_VEL * FPS)))
+    f_A = max(1, int(round(F1 * float(np.linalg.norm(corre_A[:2])) / l_lleva)))
+    F2 = max(2, int(round(max(lejos, 1.0) / VUELTA_VEL_DESLIZA * FPS)))
+    F = F1 + F2
+    constr, prios = [], []
+    for f in range(F + 1):
+        G = XA + float(_suave5(f / F)) * (B.X - XA)
+        if f <= F1:
+            w = float(_suave5(f / F1))
+            r = f / F1
+            alto = float(_suave(min(r / 0.25, 1.0)) * _suave(min((1.0 - r) / 0.25, 1.0)))
+            if f <= f_A:
+                Q = XA[lleva] + float(_suave(f / f_A)) * c[:, None] * corre_A
+            else:
+                w2 = float(_suave((f - f_A) / max(F1 - f_A, 1)))
+                Q0 = XA[lleva] + c[:, None] * corre_A
+                Q = Q0 + w2 * (B.X[lleva] + c[:, None] * corre - Q0)
+            # Las alturas, de A a B (las de B dicen qué lado de la vuelta va sobre las patas), y la
+            # vuelta levantada encima.
+            Q[:, 2] = XA[lleva, 2] + w * (B.X[lleva, 2] - XA[lleva, 2]) + c * VUELTA_ALTO * alto
+        else:
+            s = float(_suave5((f - F1) / F2))
+            Q = B.X[lleva] + (1.0 - s) * c[:, None] * corre
+        G[lleva] = _a_lo_largo(Q, h, len(lleva))
+        constr.append(G)
+        p = np.zeros(N)
+        p[lleva] = c
+        prios.append(p)
+    borr = [_Borrador(G=G, n=N, manos=[0, N - 1], hasta=(N - 1) * h, mov=prios[f],
+                      holgura=lambda a_, b_: (SENO_HOLGURA, 1.0),
+                      exacto=B.X if f == F else (A.X if f == 0 else None))
+            for f, G in enumerate(constr)]
+    # El primer y el último cuadro, exactos: lo que la mezcla no da se va al empezar y llega al
+    # terminar.
+    nC = max(1, int(round(CORRIGE * F)))
+    dA, dB = A.X - constr[0], B.X - constr[-1]
+    for f, bo in enumerate(borr):
+        aa = float(_suave5(1.0 - f / nC)) if f < nC else 0.0
+        bb = float(_suave5((f - (F - nC)) / nC)) if f > F - nC else 0.0
+        bo.G = bo.G + aa * dA + bb * dB
+    # Sin los roces: donde la punta entra en la vuelta, un cruce de un cuadro con la vuelta encima
+    # (la que más se mueve) peleaba con el par de verdad, con la punta encima (paso 6, 7 dic).
+    cruces = _seguir_cruces(borr, h, _referencia(A.X, h), _referencia(B.X, h), True,
+                            breves=VUELTA_ROCE)
+    guia = []
+    for f, (bo, cr) in enumerate(zip(borr, cruces)):
+        G = bo.G.copy()
+        # Con los que nacen al deslizar (peso < 1): el tramo de encima sube antes de que se toquen,
+        # y la punta del seno entra sobre el lado de abajo de la vuelta en vez de por debajo.
+        G[:, 2] = alturas(G, h, cr, bo.holgura)
+        if bo.exacto is not None:
+            G = bo.exacto.copy()
+        k = np.full(N, RESORTE)
+        if 0 < f < F:
+            k[lleva] = SENO_RESORTE
+        guia.append(_cuadro_largo(G, h, k, [0, N - 1], suelto=False,
+                                  largos=_largos_de(A, B, f / max(F, 1))))
+    fases = {"aire": (0, F1), "enhebrar": (F1, F)}
+    guia += _asentado(A, B)
+    fases["asentar"] = (F + 1, len(guia) - 1)
+    tr = Tramo(B.n, "vuelta", A.X.copy(), B.X.copy(), guia, fases)
+    tr.vuelta = dict(a=a, b=b, pata1=pata1, pata2=pata2, punta=punta, libre=libre, D=D,
+                     lejos=lejos, j0=j0, F1=F1, F2=F2)
+    return tr
+
+
 def _tramo_largo_gaza(A: PoseVideo, B: PoseVideo) -> Tramo | None:
     """La guía del paso A al B cuando la cuerda que entra por el firme forma una gaza con un cruce
     nuevo, como la gaza pequeña del as de guía (T21c). Un lazo no sale de una cuerda acostada sin
@@ -3168,12 +3374,14 @@ def _tramo_largo_firme(A: PoseVideo, B: PoseVideo, mano: bool = False, asentar: 
     return Tramo(B.n, "mano" if mano else "firme", S.copy(), Bx.copy(), guia, fases)
 
 
-def animar_largo(A: PoseVideo, B: PoseVideo, solido=None, buscar=None) -> Animado:
+def animar_largo(A: PoseVideo, B: PoseVideo, solido=None, buscar=None,
+                 vuelta: bool = False) -> Animado:
     """El tramo de la pose A a la B con largo fijo (T21): la guía, los cuadros del motor, el
     acercamiento final a la pose exacta y la comprobación de todos los cuadros: nada a menos de
     dmin ni atravesándose, la cantidad de nodos fija, el largo a ±0,5 % y, en un nudo libre, la
     secuencia declarada del tramo de la ficha al terminar: desde arriba o, con `buscar` (la primera
-    función de `_mapa_pose`), en el mapa del anfitrión."""
+    función de `_mapa_pose`), en el mapa del anfitrión. Con `vuelta`, una vuelta que pasa sobre la
+    punta de un seno va por `_tramo_largo_vuelta` (solo en los nudos de VUELTA_NUDOS)."""
     import time
 
     from .anfitrion import Tablon
@@ -3190,10 +3398,12 @@ def animar_largo(A: PoseVideo, B: PoseVideo, solido=None, buscar=None) -> Animad
         from .guia_mapa import tramo as tramo_mapa
         tr = tramo_mapa(A, B, solido)
     elif B.modo == "punta" and (B.enhebra or solido is not None):
-        tr = _tramo_largo_enhebrar(A, B, solido)
+        tr = ((vuelta and solido is None and _tramo_largo_vuelta(A, B))
+              or _tramo_largo_enhebrar(A, B, solido))
     else:
         libre = B.modo == "firme" and solido is None
-        tr = ((libre and (_tramo_largo_seno(A, B) or _tramo_largo_gaza(A, B)))
+        tr = ((libre and ((vuelta and _tramo_largo_vuelta(A, B)) or _tramo_largo_seno(A, B)
+                          or _tramo_largo_gaza(A, B)))
               or _tramo_largo_firme(A, B, mano=B.modo == "punta"))
     c = seguir(tr.x0, tr.guia, solido)
     fases = dict(tr.fases)
@@ -3245,7 +3455,8 @@ def _solido_libre(spec, n: int):
 
 def _animar_largo_paso(spec, A: PoseVideo, B: PoseVideo) -> Animado:
     mapa = _mapa_pose(spec, B)
-    return animar_largo(A, B, _solido_libre(spec, B.n), None if mapa is None else mapa[0])
+    return animar_largo(A, B, _solido_libre(spec, B.n), None if mapa is None else mapa[0],
+                        vuelta=spec.slug in VUELTA_NUDOS)
 
 
 # ==========================================================================
