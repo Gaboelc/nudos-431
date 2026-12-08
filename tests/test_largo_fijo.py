@@ -560,3 +560,45 @@ def test_el_firme_corre_parejo_mientras_sube_el_seno(seno_fugitivo):
     X = np.array([c.G[0] for c in tr.guia])
     v = np.linalg.norm(np.diff(X, axis=0), axis=1) * FPS
     assert np.abs(np.diff(v)).max() * FPS < 100.0
+
+
+def _asentar_con_motor_falso(monkeypatch, lejos):
+    """animar_largo con un motor de mentira: la cuerda queda a lejos(cuadros de la guía) d de B."""
+    import nudos.animar as an
+    import nudos.fisica.atar as atar
+    from nudos.animar import PoseVideo, Tramo
+    X = np.column_stack([np.arange(20) * 0.2, np.zeros(20), np.full(20, 0.5)])
+    B = PoseVideo(n=2, X=X, h=0.2, o=0.0, largo=3.8, cola=0.0, ficha=X, h_ficha=0.2,
+                  resaltado=None, esperada=None, modo="firme")
+    guia = [types.SimpleNamespace() for _ in range(30)]
+    tr = Tramo(2, "firme", X.copy(), X.copy(), guia, {"acomodar": (0, 9), "asentar": (10, 29)})
+    for nombre in ("_tramo_largo_seno", "_tramo_largo_gaza", "_tramo_largo_seno_poste"):
+        monkeypatch.setattr(an, nombre, lambda *a, **k: None)
+    monkeypatch.setattr(an, "_tramo_largo_firme", lambda *a, **k: tr)
+    largos = []
+
+    def seguir(x0, g, solido=None):
+        largos.append(len(g))
+        Y = X + np.array([lejos(len(g)), 0.0, 0.0])
+        return types.SimpleNamespace(X=[X, Y], esperas=0, newton=0, medio=None)
+    monkeypatch.setattr(atar, "seguir", seguir)
+    monkeypatch.setattr(atar, "comprobar", lambda *a, **k: [])
+    a = animar_largo(B, B)
+    return largos, a
+
+
+def test_si_queda_lejos_sigue_asentandose_en_dos_tandas(monkeypatch):
+    # El paso 2 del fugitivo quedaba a 0,39 d con 0,6 s de más; con 2 s, a 0,03 d (8 dic).
+    from nudos.animar import ASENTAR_MAS
+    n1, n2 = (round(s * FPS) for s in ASENTAR_MAS)
+    largos, a = _asentar_con_motor_falso(monkeypatch, lambda n: 0.4 if n < 30 + n1 + n2 else 0.05)
+    assert largos == [30, 30 + n1, 30 + n1 + n2]
+    assert a.fallas == [] and a.fases["asentar"] == (10, 30 + n1 + n2 - 1)
+
+
+def test_si_ya_quedo_cerca_no_se_asienta_de_mas(monkeypatch):
+    largos, a = _asentar_con_motor_falso(monkeypatch, lambda n: 0.1)
+    assert largos == [30] and a.fases["asentar"] == (10, 29)
+    n1 = round(0.6 * FPS)
+    largos, a = _asentar_con_motor_falso(monkeypatch, lambda n: 0.4 if n < 30 + n1 else 0.1)
+    assert largos == [30, 30 + n1]

@@ -989,9 +989,11 @@ ASENTAR = 0.4          # s: al final, los resortes suben hasta RESORTE_FIN
 RESORTE_FIN = 50.0     # N/d
 ACERCAR_FIN = 0.15     # s: de donde quedó la cuerda a la pose exacta
 LIMITE_FIN = 0.3       # d: lo más lejos de la pose que puede quedar antes de acercarla
-ASENTAR_MAS = 0.6      # s: si al asentarse la cuerda queda más lejos que eso, sigue asentándose
-                       # esto más con RESORTE_FIN (la cuerda suelta que se corrió mientras pasaba
-                       # la punta, como en el paso 4 de la liberación rápida)
+ASENTAR_MAS = (0.6, 1.4)   # s: si al asentarse la cuerda queda más lejos que eso, sigue asentándose
+                       # lo primero más con RESORTE_FIN (la cuerda suelta que se corrió mientras pasaba
+                       # la punta, como en el paso 4 de la liberación rápida), y si todavía, lo segundo
+                       # (en el paso 2 del fugitivo, la cuerda que baja por detrás del palo se acercaba
+                       # despacio y quedaba a 0,39 d con 0,6 s; con 2 s, a 0,03 d, 8 dic)
 
 
 def _suave5(x):
@@ -3594,9 +3596,11 @@ def animar_largo(A: PoseVideo, B: PoseVideo, solido=None, buscar=None,
               or _tramo_largo_firme(A, B, mano=B.modo == "punta"))
     c = seguir(tr.x0, tr.guia, solido)
     fases = dict(tr.fases)
-    if np.max(np.linalg.norm(c.X[-1] - B.X, axis=1)) > LIMITE_FIN and "asentar" in fases:
+    for mas_s in ASENTAR_MAS:
+        if np.max(np.linalg.norm(c.X[-1] - B.X, axis=1)) <= LIMITE_FIN or "asentar" not in fases:
+            break
         # Se repite entero, para que la cuerda siga sin un tirón en el cuadro donde se juntan.
-        mas = [tr.guia[-1]] * max(1, int(round(ASENTAR_MAS * FPS)))
+        mas = [tr.guia[-1]] * max(1, int(round(mas_s * FPS)))
         tr.guia = tr.guia + mas
         c = seguir(tr.x0, tr.guia, solido)
         fases["asentar"] = (fases["asentar"][0], len(tr.guia) - 1)
