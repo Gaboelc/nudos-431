@@ -811,13 +811,13 @@ TOMAS = {
         # sus esquinas, en la cumbrera hacia A (−265, 0) y hacia B (265, 0), hacia el poste (0, −240) y hacia el árbol C
         # (0, 240), a 1,4 m.
         # El ocho doble y el farol, sobre la mesa (en el centro).
-        "farol": {"mira": (0.0, 0.0, 149.0), "pos": (87.3, 56.5, 163.6), "alto": 1.3},
+        "farol": {"mira": (0.0, 0.0, 138.0), "pos": (92.0, 60.0, 150.0), "alto": 1.3},
         "farol-cerca": {"mira": (0.0, 0.0, 153.0), "pos": (28.0, 38.0, 158.0), "alto": 1.3},
         "mesa-farol": {"mira": (0.0, 0.0, 115.0), "pos": (190.0, 150.0, 150.0), "alto": 1.5},
         "comedor-mesa": {"mira": (0.0, 0.0, 120.0), "pos": (120.0, 430.0, 190.0), "alto": 1.6},
-        # El nudo simple en el ojal de la esquina del poste, con el sol de lado.
-        "ojal": {"mira": (0.0, -243.0, 138.0), "pos": (60.0, -222.0, 150.0), "alto": 1.3},
-        "ojal-cerca": {"mira": (0.0, -243.0, 138.0), "pos": (35.0, -232.0, 145.0), "alto": 1.3},
+        # El nudo simple en el ojal de la esquina del poste, con el sol de lado: desde +y la cámara queda bajo la lona.
+        "ojal": {"mira": (3.0, -228.0, 138.0), "pos": (68.0, -240.0, 145.0), "alto": 1.3},
+        "ojal-cerca": {"mira": (3.0, -228.0, 138.0), "pos": (38.0, -235.0, 142.0), "alto": 1.3},
         "esquina-poste": {"mira": (0.0, -320.0, 110.0), "pos": (230.0, -200.0, 190.0), "alto": 1.5},
         "poste-lejos": {"mira": (0.0, -280.0, 110.0), "pos": (420.0, -40.0, 230.0), "alto": 1.6},
         # La vuelta de escota, en la cuerda de la esquina del árbol C.
@@ -839,10 +839,12 @@ TOMAS = {
         "tensor-b": {"mira": (380.4, 0.0, 230.0), "pos": (293.3, 164.2, 269.5), "alto": 1.3},
         "tensor-b-cerca": {"mira": (380.4, 0.0, 232.0), "pos": (350.0, 70.0, 245.0), "alto": 1.3},
         "cumbrera-b": {"mira": (300.0, 0.0, 225.0), "pos": (150.0, 330.0, 240.0), "alto": 1.5},
-        # La cuerda de algodón con su refuerzo, junto al ojal 7 de la lona.
-        "algodon": {"mira": (-133.7, 121.1, 175.1), "pos": (-118.2, 193.7, 185.5), "alto": 1.3},
-        "algodon-cerca": {"mira": (-133.7, 121.1, 175.1), "pos": (-127.0, 148.0, 180.0), "alto": 1.3},
-        "ojal-algodon": {"mira": (-133.7, 121.1, 170.0), "pos": (-90.0, 260.0, 200.0), "alto": 1.4},
+        # La cuerda de algodón con su refuerzo, junto al ojal 7 de la lona. El ojal, con la lona relajada, queda a
+        # unos 1,5 m, y la punta con su refuerzo cuelga unos 15 d más abajo: el foco del lugar (175) es el del toldo
+        # sin relajar.
+        "algodon": {"mira": (-134.0, 123.0, 142.0), "pos": (-120.0, 188.0, 150.0), "alto": 1.3},
+        "algodon-cerca": {"mira": (-134.0, 123.0, 142.0), "pos": (-127.0, 154.0, 146.0), "alto": 1.3},
+        "ojal-algodon": {"mira": (-134.0, 123.0, 150.0), "pos": (-100.0, 245.0, 168.0), "alto": 1.4},
     },
     "cocina": {
         # La junta de la pata explicada, acostada: su `mira` la da el cuadro (`_mira_junta`).
