@@ -1622,7 +1622,7 @@ def test_la_olla_cuelga_de_la_cadena_bajo_el_amarre(lugares):
     # La olla, entre las patas y sobre las llamas.
     for p in tri["patas"]:
         assert _al_eje(asa, p).min() > 20.0
-    assert fondo[2] > l.objeto("fuego").datos["alto"] + 20.0
+    assert fondo[2] > l.objeto("fuego").datos["alto"] + 8.0      # las llamas, más altas, no llegan a la olla
 
 
 def test_la_copia_del_tripode_en_las_patas_abiertas(preparado, monkeypatch):

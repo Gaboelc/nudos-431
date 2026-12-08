@@ -90,8 +90,8 @@ TIPOS = {
     "tapa": "la tapa de la olla, de metal tiznado, apoyada en la tierra, sin choque",
     "lena-fogon": "la leña del fuego, en estrella: pedazos con corteza y la punta de adentro carbonizada y comida por el "
                   "fuego, sin choque",
-    "fuego": "el fuego: el montón de ceniza, las brasas, los carboncitos y las llamas (tarjetas con un ruido, que miran "
-             "a la cámara), con su luz; sin choque",
+    "fuego": "el fuego: el montón de ceniza y la tierra quemada de todo el aro, las brasas, los carboncitos, las llamas "
+             "con volumen (lenguas de fuego) y el humo leve, con su luz; sin choque",
     "piedra": "una piedra suelta en la tierra (el modelo rock_moss_set_01), sin choque",
 }
 
@@ -3253,7 +3253,8 @@ TAPA_EN = (100.0, 215.0, -45.0)   # la tapa de la olla, en la tierra junto al ba
 FUEGO = (7, 46.0, (3.0, 4.6), 9.0)   # la leña en estrella: cuántos pedazos, hasta dónde llegan desde el centro, su
                                      # radio y dónde empiezan (las puntas de adentro, sobre las brasas)
 BRASAS = (60, 15.0, (0.9, 2.4), 28.0)   # las brasas: cuántas, hasta dónde, su tamaño y el radio de la ceniza
-LLAMAS = (5, 46.0, 34.0)      # las llamas: cuántas tarjetas (miran a la cámara), lo alto y lo ancho de las grandes
+LLAMAS = (5, 47.0, 7.5)       # las llamas: cuántas lenguas grandes, lo alto de la más alta y su radio (d; con volumen,
+                              # en render/blender/lugares.py: las medianas salen de las puntas de la leña)
 TRONCOS_FOGON = ((180.0, 20.0, 150.0), (100.0, 18.0, 140.0), (-105.0, 20.0, 150.0))
 #   los tres troncos para sentarse, a 2 m del centro: hacia dónde (grados desde la cara de la ficha), su radio y su largo
 FOGON_TRONCOS_A = 250.0
@@ -3597,7 +3598,7 @@ def fogon() -> Lugar:
     nl, al, an = LLAMAS
     objetos.append(Objeto("fuego", "fuego", {"centro": [0.0, 0.0, 1.0], "brasas": brasas, "ceniza": ceniza,
                                              "llamas": nl, "alto": al, "ancho": an, "semilla": 7,
-                                             "luz": [0.0, 0.0, 22.0]}))
+                                             "luz": [0.0, 0.0, 24.0], "puntas": [p["b"] for p in lena_]}))
     giro = frente + ARO_GIRO
     en = -(_giro_de_modelo(giro, 0.0) @ np.r_[ARO_CENTRO, 0.0])
     objetos.append(modelo("aro", ARO_FOGON, en, giro, aparta=FOGON_TAPADO + 3.0))
@@ -3659,7 +3660,7 @@ def fogon() -> Lugar:
         Toma("lugares-fogon-fuego", "El fuego",
              "La leña en estrella, con las puntas carbonizadas sobre las brasas y el montón de ceniza, y las llamas, "
              "dentro del aro de piedras.",
-             cerca={"mira": (0.0, 0.0, 14.0), "dist": 115.0, "elev": 14.0, "giro": -25.0}, fov=36.0),
+             cerca={"mira": (0.0, 0.0, 18.0), "dist": 115.0, "elev": 14.0, "giro": -25.0}, fov=36.0),
         Toma("lugares-fogon-pata", "Una pata en la tierra",
              "La pata de delante entra 3 cm en la tierra, afuera del aro de piedras, y una piedra la traba "
              "por fuera: lo que dice la precaución de la ficha.",

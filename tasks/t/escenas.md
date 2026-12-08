@@ -1052,3 +1052,23 @@ Gabriel vio la página (b63fe28 y d51be7c) y pidió cambios («Pedir cambios», 
 - La tapa no sale en la toma de los troncos (ya estaba así).
 
 **Las pruebas:** dos nuevas: la pila suelta (en su caja, pedazos distintos y cerrados hacia afuera, sin meterse unos en otros, lo partido ondulado) y, en la de la cadena, los eslabones acostados y parados en lo derecho. Pasan las 51 sin Blender y las 2 con Blender.
+
+### El fogón, el suelo y el fuego con volumen (7 dic)
+
+Gabriel vio d4a701c: «El fogon con el suelo arreglado y el fuego se ve como un .png puesto, me gustaría que se viera más realista y un poco más grande» (docs/decisiones.md, 6d63efa). La olla, la pila y la cadena quedaron aprobadas. Sin descargas nuevas.
+
+**El suelo:** la tierra quemada llega bajo las piedras del aro (`TIERRA_QUEMADA`, 80 d, con la orilla en parches de 74 a 86). Así, adentro no queda pasto ni musgo de la foto de la tierra. Es oscura y de grano grueso, con piedritas, ceniza suelta en manchas y los carboncitos; el montón de ceniza sigue en el medio.
+
+**El fuego** (`_lengua` y `material_llama`): las tarjetas se reemplazan por lenguas de fuego en 3D, todas en una malla. Hay cinco grandes en el medio, juntas y apenas corridas, hasta 47 d (antes, 46 en una tarjeta; se ven más altas y anchas). Hay siete medianas que salen de las puntas de la leña (`puntas`, en el fuego) y se inclinan hacia el medio, y dieciséis chicas sobre las brasas. Cada lengua es un tubo que sube, se mece, se hincha cerca de la base y se afina hasta la punta, con la orilla abollada. El material la deja llena en el medio de lo que se ve y transparente donde la superficie se ve de canto, así que desde cualquier toma se lee redonda. Hacia la punta se apaga, un ruido que sube (distinto en cada lengua) la rompe, y el color es de lo caliente: amarillo abajo, rojo naranja en las puntas. Brilla poco: con más, el naranja se destiñe a durazno con el tono de la imagen. Encima, un humo leve: un volumen que se abre hacia arriba, se corre con el aire y se deshace en jirones. EEVEE dibuja volúmenes solo hasta `volumetric_end`, que aquí se sube a 3000 d. Hay una segunda luz, la de las brasas, baja (2500 W), y la del fuego sube a 5000 W. La toma del fuego mira 4 d más arriba, para que quepan las llamas.
+
+**Lo que vi al dibujarlo:**
+- Las lenguas casi opacas y con mucho brillo salían como una escultura de durazno.
+- Con poca opacidad, el pasto de atrás las ensuciaba.
+- Quedaron con 0,8 de opacidad en el medio, que baja hacia la punta.
+
+**Lo que todavía se ve mal o no está probado.**
+- El fuego es una masa con lenguas arriba. Desde arriba (la toma desde el tronco) se ve bien, pero no tiene chispas ni el temblor del aire caliente.
+- El humo apenas se ve: una columna clara sobre el trípode, de lejos.
+- La toma del fuego corta la punta de afuera del pedazo de leña de delante (miraba 4 d más abajo).
+
+**Las pruebas:** pasan las 51 sin Blender y las 2 con Blender; la de la olla ahora pide que quede a 8 d o más sobre la llama más alta (antes, 20).

@@ -1467,19 +1467,28 @@ _tierra = U.tierra
 
 # --- El fogón (Gabriel, 7 dic: «Pedir cambios»; las llamas parecían velas, las brasas una red, la ceniza un disco, los
 # troncos sin quemar y la olla, la de cerámica del comedor)
-LLAMA = ((0.45, 0.04, 0.005), (1.0, 0.16, 0.01), (1.0, 0.34, 0.03), (1.0, 0.52, 0.08), (1.0, 0.7, 0.24))
+LLAMA = ((0.4, 0.03, 0.0), (1.0, 0.12, 0.0), (1.0, 0.3, 0.02), (1.0, 0.5, 0.06), (1.0, 0.68, 0.2))
 #   el color de las llamas, de lo más frío (la orilla y las puntas, rojo oscuro) a lo más caliente (abajo, en el medio)
-LLAMA_FUERZA = (0.8, 2.0)     # lo que brillan: lo más frío y, además, lo más caliente
+LLAMA_FUERZA = (0.5, 1.3)     # lo que brillan: lo más frío y, además, lo más caliente (más, y el naranja se destiñe)
 BRASA = ((0.7, 0.05, 0.005), (1.0, 0.26, 0.02), 3.5)   # las brasas: el rojo de lo que apenas brilla, el naranja de lo vivo
                                                     # y su fuerza
 QUEMADA = (0.016, 0.014, 0.012)                     # el carbón, casi negro
 TOSTADA = (0.055, 0.034, 0.02)                      # la corteza tostada, antes del carbón
-CENIZA = ((0.22, 0.212, 0.2), (0.075, 0.072, 0.068), (0.05, 0.039, 0.027))   # la ceniza: la blanca, la gris y la tierra
+CENIZA = ((0.22, 0.212, 0.2), (0.075, 0.072, 0.068), (0.034, 0.029, 0.024))   # la ceniza: la blanca, la gris y la tierra
                                                                           # quemada de alrededor
 CENIZA_ALTO = 5.0             # d: lo alto del montón de ceniza en el medio (4 cm)
-TIERRA_QUEMADA = 1.8          # hasta dónde llega la tierra quemada, por el radio de la ceniza (adentro del aro)
+TIERRA_QUEMADA = 80.0         # d: hasta dónde llega la tierra quemada (en parches, de 74 a 86): todo lo de adentro del
+                              # aro, bajo sus piedras (Gabriel, 7 dic: sin pasto ni musgo adentro)
 CARBONES = (90, (0.4, 1.4), (6.0, 50.0))   # los carboncitos apagados sobre la ceniza: cuántos, su tamaño y dónde
-FUEGO_LUZ = ((1.0, 0.55, 0.25), 3000.0, 12.0)            # la luz del fuego: su color, su fuerza (W) y su radio (d)
+FUEGO_LUZ = ((1.0, 0.55, 0.25), 5000.0, 12.0)            # la luz del fuego: su color, su fuerza (W) y su radio (d)
+BRASAS_LUZ = ((1.0, 0.42, 0.12), 2500.0, 9.0, 7.0)       # la de las brasas, baja: pinta lo de adentro de las piedras; y
+                                                         # su alto (d)
+LENGUAS = ((7, (0.45, 0.72), (3.2, 4.8)), (16, (0.1, 0.28), (1.5, 2.8)))
+#   las lenguas de fuego medianas (de las puntas de la leña) y las chicas (sobre las brasas): cuántas, lo alto (por el
+#   de la más alta) y su radio (d)
+HUMO = ((0.62, 0.63, 0.66), 0.006, (55.0, 260.0), 14.0, 25.0)
+#   el humo, leve: su color, su densidad, de qué alto a qué alto, su radio abajo (se abre hacia arriba) y lo que lo
+#   corre el aire arriba (d)
 OLLA_METAL = (0.36, 0.36, 0.37)                          # el aluminio de la olla, gris mate
 HOLLIN = (0.012, 0.011, 0.01)                            # el hollín
 BRONCE = (0.3, 0.17, 0.08)                               # el metal quemado, entre el hollín y lo limpio
@@ -1631,6 +1640,9 @@ def material_ceniza(nombre):
     piedrita = nn.math("SUBTRACT", 1.0, U.suave(nn, grano.outputs["Distance"], 0.0, 0.32))
     tierra = U.brillo(nn, CENIZA[2], nn.math("MULTIPLY", nn.math("ADD", 0.55, nn.math("MULTIPLY", f, 0.9)),
                                              nn.math("ADD", 0.7, nn.math("MULTIPLY", U.rojo(nn, grano.outputs["Color"]), 0.7))))
+    suelta = nn.math("MULTIPLY", U.suave(nn, nn.math("ADD", U.ruido_n(nn, p, 0.3, 3.0, 0.6),
+                                                     nn.math("MULTIPLY", polvo, 0.15)), 0.55, 0.72), 0.7)
+    tierra = U.mezclar(nn, suelta, tierra, CENIZA[1])
     col = U.mezclar(nn, orilla, col, tierra)
     nn.l.new(U.brillo(nn, col, nn.math("ADD", 0.9, nn.math("MULTIPLY", polvo, 0.2))), bsdf.inputs["Base Color"])
     bsdf.inputs["Roughness"].default_value = 1.0
@@ -1644,46 +1656,43 @@ def material_ceniza(nombre):
 
 
 def material_llama(nombre):
-    """Las llamas en una tarjeta: una masa de fuego ancha abajo que se parte hacia arriba en lenguas sueltas, torcidas
-    por un ruido que sube, con el color de lo caliente (rojo oscuro en la orilla y en las puntas, amarillo abajo en el
-    medio) y transparentes donde se apagan. La uv va de 0 a 1 (u, a lo ancho; v, hacia arriba); cada tarjeta tiene su
-    `semilla`."""
+    """Las lenguas de fuego, con volumen: llenas en el medio de lo que se ve y transparentes donde su superficie se ve
+    de canto (así cada lengua se ve redonda desde cualquier lado), más tenues hacia la punta (el atributo `t`, de 0
+    abajo a 1 en la punta) y rotas por un ruido que sube, distinto en cada lengua (`semilla`); con el color de lo
+    caliente: amarillo abajo en el medio, rojo oscuro en la orilla y en las puntas."""
     m, nn, _ = U.principled(nombre)
     for x in list(m.node_tree.nodes):
         if x.bl_idname == "ShaderNodeBsdfPrincipled":
             m.node_tree.nodes.remove(x)
-    _, sep = U.coords(nn, "UV")
-    X = nn.math("MULTIPLY", nn.math("SUBTRACT", sep.outputs["X"], 0.5), 2.0)
-    Y = sep.outputs["Y"]
-    semilla = U.atributo(nn, "semilla", "OBJECT")
-    # El fuego se mece: lo de arriba, más.
-    w1 = U.ruido_n(nn, U.vector(nn, nn.math("MULTIPLY", X, 1.2), nn.math("MULTIPLY", Y, 1.1), semilla), 1.0, 2.0, 0.5)
-    w2 = U.ruido_n(nn, U.vector(nn, nn.math("MULTIPLY", X, 3.0), nn.math("MULTIPLY", Y, 2.6),
-                                nn.math("ADD", semilla, 5.0)), 1.0, 2.0, 0.5)
-    mece = nn.math("ADD", nn.math("MULTIPLY", nn.math("SUBTRACT", w1, 0.5), nn.math("MULTIPLY", nn.math("POWER", Y, 1.2), 0.9)),
-                   nn.math("MULTIPLY", nn.math("SUBTRACT", w2, 0.5), nn.math("MULTIPLY", Y, 0.3)))
-    x1 = nn.math("ADD", X, mece)
-    # Lo ancho, de la base a la punta, y las lenguas: arriba solo quedan las más fuertes, y se sueltan.
-    ancho = nn.math("ADD", nn.math("MULTIPLY", nn.math("POWER", nn.math("SUBTRACT", 1.0, Y, clamp=True), 0.55), 0.62), 0.02)
-    fuera = nn.math("DIVIDE", nn.math("ABSOLUTE", x1), ancho)
-    centro = nn.math("SUBTRACT", 1.0, fuera, clamp=True)
-    lenguas = U.ruido_n(nn, U.vector(nn, nn.math("MULTIPLY", x1, 3.4), nn.math("MULTIPLY", Y, 1.3),
-                                     nn.math("ADD", semilla, 11.0)), 1.0, 5.0, 0.62)
-    chispa = U.ruido_n(nn, U.vector(nn, nn.math("MULTIPLY", x1, 9.0), nn.math("MULTIPLY", Y, 4.0),
-                                    nn.math("ADD", semilla, 23.0)), 1.0, 3.0, 0.55)
-    # Lo del medio pesa menos hacia arriba: arriba, solo quedan las lenguas más fuertes, sueltas.
-    campo = nn.math("ADD", nn.math("MULTIPLY", centro, nn.math("SUBTRACT", 1.3, nn.math("MULTIPLY", Y, 0.95))),
-                    nn.math("ADD", nn.math("MULTIPLY", nn.math("SUBTRACT", lenguas, 0.5), 1.7),
-                            nn.math("MULTIPLY", nn.math("SUBTRACT", chispa, 0.5), 0.5)))
-    campo = nn.math("SUBTRACT", campo, nn.math("ADD", nn.math("MULTIPLY", Y, 0.9), 0.1))
-    campo = nn.math("SUBTRACT", campo, nn.math("MULTIPLY", nn.math("MAXIMUM", nn.math("SUBTRACT", fuera, 1.0), 0.0), 1.5))
-    campo = nn.math("MULTIPLY", campo, U.suave(nn, Y, 0.0, 0.08))
-    alfa = U.suave(nn, campo, 0.0, 0.22)
-    calor = nn.math("ADD", nn.math("MULTIPLY", campo, 1.1), nn.math("MULTIPLY", nn.math("SUBTRACT", 1.0, Y), 0.25))
+    tc, sep = U.coords(nn, "Object")
+    capa = nn.nuevo("ShaderNodeLayerWeight")
+    capa.inputs["Blend"].default_value = 0.5
+    medio = nn.math("SUBTRACT", 1.0, capa.outputs["Facing"])
+    t = U.atributo(nn, "t")
+    semilla = nn.math("MULTIPLY", U.atributo(nn, "semilla"), 7.0)
+    sube = U.vector(nn, sep.outputs["X"], sep.outputs["Y"], nn.math("MULTIPLY", sep.outputs["Z"], 0.45))
+
+    def ruido4(escala, detalle, rugos):
+        x = nn.nuevo("ShaderNodeTexNoise", noise_dimensions="4D")
+        x.inputs["Scale"].default_value = escala
+        x.inputs["Detail"].default_value = detalle
+        x.inputs["Roughness"].default_value = rugos
+        nn.l.new(sube, x.inputs["Vector"])
+        nn.l.new(semilla, x.inputs["W"])
+        return x.outputs["Fac"]
+
+    ruido, fino = ruido4(0.13, 4.0, 0.6), ruido4(0.5, 2.0, 0.5)
+    campo = nn.math("ADD", nn.math("MULTIPLY", medio, 1.25),
+                    nn.math("ADD", nn.math("MULTIPLY", nn.math("SUBTRACT", ruido, 0.5), 1.9),
+                            nn.math("MULTIPLY", nn.math("SUBTRACT", fino, 0.5), 0.5)))
+    campo = nn.math("SUBTRACT", campo, nn.math("ADD", nn.math("MULTIPLY", t, 0.85), 0.2))
+    alfa = nn.math("MULTIPLY", U.suave(nn, campo, 0.0, 0.35), nn.math("SUBTRACT", 0.82, nn.math("MULTIPLY", t, 0.35)))
+    calor = nn.math("ADD", nn.math("ADD", nn.math("MULTIPLY", medio, 0.5), nn.math("MULTIPLY", nn.math("SUBTRACT", 1.0, t), 0.85)),
+                    nn.math("SUBTRACT", nn.math("MULTIPLY", nn.math("SUBTRACT", ruido, 0.5), 0.4), 0.35))
     emi = nn.nuevo("ShaderNodeEmission")
     nn.l.new(nn.rampa(calor, [(0.0, LLAMA[0]), (0.25, LLAMA[1]), (0.5, LLAMA[2]), (0.8, LLAMA[3]), (1.0, LLAMA[4])]),
              emi.inputs["Color"])
-    nn.l.new(nn.math("ADD", LLAMA_FUERZA[0], nn.math("MULTIPLY", U.suave(nn, calor, 0.1, 1.0), LLAMA_FUERZA[1])),
+    nn.l.new(nn.math("ADD", LLAMA_FUERZA[0], nn.math("MULTIPLY", U.suave(nn, calor, 0.3, 1.0), LLAMA_FUERZA[1])),
              emi.inputs["Strength"])
     tr = nn.nuevo("ShaderNodeBsdfTransparent")
     mz = nn.nuevo("ShaderNodeMixShader")
@@ -1692,23 +1701,70 @@ def material_llama(nombre):
     nn.l.new(emi.outputs["Emission"], mz.inputs[2])
     nn.l.new(mz.outputs[0], U.salida_de(m).inputs["Surface"])
     U.recortada(m)
+    m.use_backface_culling = False
     return m
 
 
-def _camara():
-    """La cámara de las tomas (la de render/blender/utileria.py, `camara`): si todavía no está, se hace aquí, con su
-    nombre, para que las llamas la miren."""
-    cam = U.bpy.data.objects.get("camara")
-    if cam is None:
-        cam = U.bpy.data.objects.new("camara", U.bpy.data.cameras.new("camara"))
-        U.bpy.context.scene.collection.objects.link(cam)
-    return cam
+def _lengua(base, alto, r0, rng, inclina, lados=18, filas=28):
+    """Una lengua de fuego: un tubo que sube desde `base`, se mece, se corre hacia `inclina` (lo que se corre arriba,
+    en horizontal), se hincha cerca de la base y se afina hasta la punta, con su orilla abollada. Da sus vértices, sus
+    caras y lo alto de cada vértice en la lengua (0 abajo, 1 en la punta)."""
+    t = np.linspace(0.0, 1.0, filas)
+    f1, f2, f3, q = rng.uniform(0.0, 2 * math.pi, 4)
+    ex, ey = np.array([math.cos(q), math.sin(q), 0.0]), np.array([-math.sin(q), math.cos(q), 0.0])
+    mece = (alto * 0.08 * np.sin(2.3 * math.pi * t + f1) * t ** 1.2)[:, None] * ex \
+        + (alto * 0.05 * np.sin(3.4 * math.pi * t + f2) * t)[:, None] * ey
+    C = np.asarray(base, float) + (t * alto)[:, None] * np.array([0.0, 0.0, 1.0]) + mece \
+        + (t ** 1.6)[:, None] * np.asarray(inclina, float)
+    rad = r0 * (0.6 + 0.4 * np.sin(np.minimum(t / 0.25, 1.0) * math.pi / 2)) * (1 - t) ** 0.85
+    rad[-1] = 0.02
+    T = np.gradient(C, axis=0)
+    T /= np.linalg.norm(T, axis=1, keepdims=True)
+    a = np.linspace(0.0, 2 * math.pi, lados, endpoint=False)
+    e, _, _ = _base(T[0])
+    V = []
+    for k in range(filas):
+        e = e - T[k] * (e @ T[k])
+        e /= np.linalg.norm(e)
+        f = np.cross(T[k], e)
+        abolla = 1 + 0.2 * np.sin(3 * a + 6 * t[k] + f3) + 0.12 * np.sin(5 * a - 9 * t[k] + f1)
+        V.append(C[k] + (rad[k] * abolla)[:, None] * (np.cos(a)[:, None] * e + np.sin(a)[:, None] * f))
+    return np.vstack(V), U.rejilla(filas, lados), np.repeat(t, lados)
+
+
+def material_humo(nombre, alto, radio, corre):
+    """El humo leve que sube del fuego: un volumen gris claro, apenas denso, que se abre hacia arriba, se corre con el
+    aire y se deshace en jirones (un ruido); empieza sobre las llamas y se apaga arriba. Las coordenadas, las del
+    objeto, con el centro del fuego en el origen."""
+    color, densidad, (z0, z1), _, _ = HUMO
+    m, nn, _ = U.principled(nombre)
+    for x in list(m.node_tree.nodes):
+        if x.bl_idname == "ShaderNodeBsdfPrincipled":
+            m.node_tree.nodes.remove(x)
+    tc, sep = U.coords(nn, "Object")
+    X, Y, Zc = sep.outputs["X"], sep.outputs["Y"], sep.outputs["Z"]
+    h = nn.math("DIVIDE", nn.math("SUBTRACT", Zc, z0), z1 - z0)
+    x_ = nn.math("SUBTRACT", X, nn.math("MULTIPLY", nn.math("MULTIPLY", h, h), corre))
+    ancho = nn.math("ADD", radio, nn.math("MULTIPLY", h, radio * 1.8))
+    rho = nn.math("DIVIDE", nn.math("SQRT", nn.math("ADD", nn.math("MULTIPLY", x_, x_), nn.math("MULTIPLY", Y, Y))), ancho)
+    jirones = U.ruido_n(nn, U.vector(nn, x_, Y, nn.math("MULTIPLY", Zc, 0.6)), 0.05, 4.0, 0.6)
+    pluma = nn.math("MULTIPLY", nn.math("SUBTRACT", 1.0, U.suave(nn, rho, 0.3, 1.0)),
+                    nn.math("MULTIPLY", U.suave(nn, h, 0.0, 0.15), nn.math("SUBTRACT", 1.0, U.suave(nn, h, 0.5, 1.0))))
+    pluma = nn.math("MULTIPLY", pluma, U.suave(nn, jirones, 0.4, 0.72))
+    vol = nn.nuevo("ShaderNodeVolumePrincipled")
+    vol.inputs["Color"].default_value = U.c4(color)
+    vol.inputs["Anisotropy"].default_value = 0.3
+    nn.l.new(nn.math("MULTIPLY", pluma, densidad), vol.inputs["Density"])
+    nn.l.new(vol.outputs[0], U.salida_de(m).inputs["Volume"])
+    return m
 
 
 def fuego(o, a):
-    """El fuego: el montón de ceniza (con sus grumos y la orilla despareja, que se hunde en la tierra), las brasas
-    (terrones de carbón con su brillo) y los carboncitos apagados encima, las llamas (tarjetas que miran a la cámara de
-    cada toma, girando solo alrededor de z, cada una con su fuego) y su luz, naranja."""
+    """El fuego: el montón de ceniza (con sus grumos) y la tierra quemada, que llega bajo las piedras del aro y se
+    hunde en parches; las brasas (terrones de carbón con su brillo) y los carboncitos apagados encima; las llamas, con
+    volumen (lenguas de fuego, `_lengua`: las grandes en el medio, las medianas de las puntas de la leña y las chicas
+    sobre las brasas); el humo leve, y su luz, naranja, con la de las brasas, baja (Gabriel, 7 dic: las tarjetas se
+    veían como un png puesto)."""
     cx, cy, cz = o["centro"]
     r = float(o["ceniza"])
     rng = np.random.default_rng(o.get("semilla", 7))
@@ -1724,18 +1780,18 @@ def fuego(o, a):
         perfil = np.clip(1.0 - rr * rr, 0.0, None) ** 1.3
         grumos = U.ruido(x, y, sem, ((0.15, 1.0), (0.4, 0.5), (1.1, 0.25)))
         parches = U.ruido(x, y, sem + 1, ((0.12, 1.0), (0.35, 0.5), (0.8, 0.3)))
-        hunde = np.clip((rr - TIERRA_QUEMADA + 0.35 + 0.3 * parches) / 0.05, 0.0, 1.0)
+        hunde = np.clip((np.hypot(x, y) - TIERRA_QUEMADA * (1 + 0.07 * parches)) / 2.0, 0.0, 1.0)
         return (CENIZA_ALTO * perfil + 0.4 * CENIZA_ALTO * grumos * np.clip(perfil * 3, 0.0, 1.0)
                 + 0.08 + 0.25 * np.clip(grumos, 0.0, None) - 0.5 * hunde), rr
 
-    nr, nt = 36, 128
-    rr_, tt = np.meshgrid(np.linspace(TIERRA_QUEMADA, 0.0, nr), np.linspace(0.0, 2 * math.pi, nt, endpoint=False),
-                          indexing="ij")
+    nr, nt = 64, 144
+    rr_, tt = np.meshgrid(np.linspace(1.15 * TIERRA_QUEMADA / r, 0.0, nr), np.linspace(0.0, 2 * math.pi, nt,
+                                                                                     endpoint=False), indexing="ij")
     X = (rr_ * r * borde(tt) * np.cos(tt)).ravel()
     Y = (rr_ * r * borde(tt) * np.sin(tt)).ravel()
     Zc, orilla = monton(X, Y)
     me = U.malla("ceniza", np.column_stack([X + cx, Y + cy, Zc]), U.rejilla(nr, nt))
-    U.escribir(me, {"orilla": np.clip(orilla, 0.0, 2.0), "calor": np.clip(1.0 - orilla / 0.35, 0.0, 1.0)},
+    U.escribir(me, {"orilla": np.clip(orilla, 0.0, 4.0), "calor": np.clip(1.0 - orilla / 0.35, 0.0, 1.0)},
                ("orilla", "calor"))
     ceniza = U.objeto(f"{o['nombre']}-ceniza", me, [U.mat("ceniza", lambda: material_ceniza("ceniza"))])
     # Las brasas y los carboncitos, sobre la ceniza.
@@ -1760,28 +1816,63 @@ def fuego(o, a):
     me = U.malla(f"{o['nombre']}-brasas", np.vstack(Vs), np.vstack(Fs))
     U.escribir(me, {"brillo": np.concatenate(brillos)}, ("brillo",))
     U.objeto(f"{o['nombre']}-brasas", me, [U.mat("brasa", lambda: material_brasa("brasa"))])
-    # Las llamas: las dos primeras, las grandes, en el medio; las demás, más chicas y corridas.
-    llama = U.mat("llama", lambda: material_llama("llama"))
-    cam = _camara()
-    n, alto, ancho = int(o["llamas"]), float(o["alto"]), float(o["ancho"])
+    # Las llamas: las lenguas grandes en el medio, apenas corridas y juntas; las medianas, de las puntas de la leña,
+    # hacia el medio; las chicas, sobre las brasas. Todas en una malla.
+    n, alto, r0 = int(o["llamas"]), float(o["alto"]), float(o["ancho"])
+    Vs, Fs, ts, semillas = [], [], [], []
+
+    def lengua(base, al, ra, inclina):
+        V, F, t = _lengua(base, al, ra, rng, inclina)
+        Fs.append(F + sum(len(v) for v in Vs))
+        Vs.append(V)
+        ts.append(t)
+        semillas.append(np.full(len(V), rng.uniform(0.0, 100.0)))
+
+    base_z = CENIZA_ALTO * 0.7
     for k in range(n):
-        f = 1.0 if k < 2 else rng.uniform(0.55, 0.8)
-        al, an = alto * f, ancho * (1.0 if k < 2 else rng.uniform(0.5, 0.75))
-        dx, dy = (0.0, 0.0) if k < 2 else rng.uniform(-6.0, 6.0, 2)
-        V = np.array([[-an / 2, 0.0, 0.0], [an / 2, 0.0, 0.0], [an / 2, 0.0, al], [-an / 2, 0.0, al]])
-        ob = U.objeto(f"{o['nombre']}-llama-{k}", U.malla("llama", V, np.array([[0, 1, 2, 3]]),
-                                                          np.array([[0, 0], [1, 0], [1, 1], [0, 1]], float)), [llama])
-        ob.location = (cx + dx, cy + dy, CENIZA_ALTO * 0.6)
-        ob["semilla"] = float(rng.uniform(0.0, 100.0))
-        ob.visible_shadow = False
-        mira = ob.constraints.new("LOCKED_TRACK")
-        mira.target, mira.track_axis, mira.lock_axis = cam, "TRACK_NEGATIVE_Y", "LOCK_Z"
-    luz = U.bpy.data.lights.new(f"{o['nombre']}-luz", "POINT")
-    luz.color, luz.energy, luz.shadow_soft_size = FUEGO_LUZ
-    ob = U.bpy.data.objects.new(f"{o['nombre']}-luz", luz)
-    U.bpy.context.scene.collection.objects.link(ob)
-    ob.location = tuple(o["luz"])
-    U.S.excluir.append((cx, cy, r * TIERRA_QUEMADA + 2.0))
+        q = 2 * math.pi * k / n + rng.uniform(-0.4, 0.4)
+        d = rng.uniform(3.0, 8.0)
+        base = [cx + d * math.cos(q), cy + d * math.sin(q), base_z]
+        lengua(base, alto * rng.uniform(0.72, 1.0), r0 * rng.uniform(0.75, 1.0),
+               -rng.uniform(0.0, 4.0) * np.array([math.cos(q), math.sin(q), 0.0]))
+    (n_m, (h0, h1), (m0, m1)), (n_c, (c0, c1), (q0, q1)) = LENGUAS
+    puntas = [np.asarray(p_, float) for p_ in o.get("puntas", [])]
+    for k in range(min(n_m, len(puntas))):
+        b = puntas[k]
+        hacia = -np.r_[b[:2], 0.0] / max(np.hypot(*b[:2]), 1e-6)
+        lengua([cx + b[0], cy + b[1], b[2]], alto * rng.uniform(h0, h1), rng.uniform(m0, m1), hacia * rng.uniform(3.0, 7.0))
+    for _ in range(n_c):
+        d, q = 13.0 * math.sqrt(rng.uniform()), rng.uniform(0.0, 2 * math.pi)
+        x, y = d * math.cos(q), d * math.sin(q)
+        lengua([cx + x, cy + y, float(monton(x, y)[0]) + 0.5], alto * rng.uniform(c0, c1), rng.uniform(q0, q1),
+               rng.normal(0.0, 1.5, 3) * [1.0, 1.0, 0.0])
+    me = U.malla(f"{o['nombre']}-llamas", np.vstack(Vs), np.vstack(Fs))
+    U.escribir(me, {"t": np.concatenate(ts), "semilla": np.concatenate(semillas)}, ("t", "semilla"))
+    llamas = U.objeto(f"{o['nombre']}-llamas", me, [U.mat("llama", lambda: material_llama("llama"))])
+    llamas.visible_shadow = False
+    # El humo, leve, en un volumen sobre las llamas.
+    _, _, (z0, z1), rh, corre = HUMO
+    caja = 2.0 * (rh * 2.8 + abs(corre))
+    Vh = np.array([[x, y, z] for z in (z0, z1) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))], float)
+    Vh[:, :2] *= caja / 2
+    Fh = np.array([[0, 3, 2, 1], [4, 5, 6, 7], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7]])
+    humo = U.objeto(f"{o['nombre']}-humo", U.malla("humo", Vh, Fh),
+                    [U.mat("humo", lambda: material_humo("humo", alto, rh, corre))])
+    humo.location = (cx, cy, 0.0)
+    escena = U.bpy.context.scene
+    for prop, valor in (("volumetric_end", 3000.0), ("volumetric_start", 5.0), ("volumetric_tile_size", "4"),
+                        ("volumetric_samples", 96)):
+        if hasattr(escena.eevee, prop):
+            setattr(escena.eevee, prop, valor)
+    for nombre_, (color, energia, radio), donde in ((f"{o['nombre']}-luz", FUEGO_LUZ, tuple(o["luz"])),
+                                                     (f"{o['nombre']}-luz-brasas", BRASAS_LUZ[:3],
+                                                      (cx, cy, BRASAS_LUZ[3]))):
+        luz = U.bpy.data.lights.new(nombre_, "POINT")
+        luz.color, luz.energy, luz.shadow_soft_size = color, energia, radio
+        ob = U.bpy.data.objects.new(nombre_, luz)
+        U.bpy.context.scene.collection.objects.link(ob)
+        ob.location = donde
+    U.S.excluir.append((cx, cy, 1.1 * TIERRA_QUEMADA))
     return ceniza
 
 
