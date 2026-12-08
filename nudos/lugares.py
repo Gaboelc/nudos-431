@@ -4491,10 +4491,44 @@ def tapado_del_cauce() -> list:
     return out
 
 
+AGUA_CIELO = ((60.0, 90.0, 120.0), (12.0, 18.0, 24.0), (38.0, 46.0, 54.0),
+              (6.0, 12.0, 20.0, 30.0, 45.0, 65.0, 90.0, 130.0))
+#   lo que el agua ve del cielo, para su reflejo (`cielo_del_agua`): hacia dónde (grados; las tomas miran desde la orilla
+#   de adelante, así que el agua les refleja lo que está hacia la del fondo, +y); en qué alturas, las bajas (lo que
+#   refleja vista de lejos) y las altas (vista de cerca, desde arriba) (grados); y a qué distancias se busca lo que lo
+#   tapa (d). De lejos, sin esto, el agua reflejaba el cielo claro aun bajo el puente y frente a la orilla: se veía como
+#   una franja lechosa
+
+
+def cielo_del_agua(x, y) -> tuple[np.ndarray, np.ndarray]:
+    """Lo que se ve del cielo desde el agua en (x, y), en las alturas bajas y en las altas de AGUA_CIELO (de 0 a 1): lo
+    tapan la tierra (la orilla y el pasto, con `hondo_del_cauce`) y el puente (una caja, de lo de abajo de los palos a lo
+    de arriba del piso)."""
+    rumbos, bajas, altas, pasos = AGUA_CIELO
+    x, y = np.asarray(x, float).ravel(), np.asarray(y, float).ravel()
+    t = np.asarray(pasos, float)
+    z0, z1 = 2 * DURMIENTE[0], 2 * DURMIENTE[0] + 2 * LARGUERO[0] + 2 * PISO[0][1]
+    out = []
+    for alturas in (bajas, altas):
+        libre = np.zeros(len(x))
+        for a in rumbos:
+            for e in alturas:
+                c, s, k = math.cos(math.radians(a)), math.sin(math.radians(a)), math.tan(math.radians(e))
+                X, Y = x[:, None] + t * c, y[:, None] + t * s
+                tapa = np.any(AGUA_Z + t * k < hondo_del_cauce(X, Y), axis=1)
+                tp = np.linspace((z0 - AGUA_Z) / k, (z1 - AGUA_Z) / k, 6)
+                X, Y = x[:, None] + tp * c, y[:, None] + tp * s
+                tapa |= np.any((np.abs(X) < PISO[2]) & (np.abs(Y) < PISO[3]), axis=1)
+                libre += ~tapa
+        out.append(libre / (len(rumbos) * len(alturas)))
+    return out[0], out[1]
+
+
 def malla_agua(paso: float = 4.0, filas: int = 25) -> dict:
     """El agua del arroyo, a AGUA_Z: una cinta a lo largo del medio del cauce, más ancha que el agua (la orilla la tapa:
     ahí está la orilla del agua). Su uv, en d: a lo largo del cauce (desde el puente) y a lo ancho (desde el medio), para
-    la onda que avanza. Y lo hondo del agua en cada vértice (d; 0 bajo la orilla), para lo turbio."""
+    la onda que avanza. Y en cada vértice, lo hondo del agua (d; 0 bajo la orilla), para lo turbio, y lo que ve del cielo
+    (`cielo_del_agua`), para su reflejo."""
     x = np.arange(-CAUCE_X, CAUCE_X + 1e-6, paso)
     yc, dy = medio_del_cauce(x)
     s = np.concatenate([[0.0], np.cumsum(np.hypot(np.diff(x), np.diff(yc)))])
@@ -4503,7 +4537,9 @@ def malla_agua(paso: float = 4.0, filas: int = 25) -> dict:
     Y = yc[:, None] + v[None] * np.where(v[None] >= 0, ancho_del_cauce(x, 1)[:, None], ancho_del_cauce(x, -1)[:, None])
     P = np.stack([np.repeat(x[:, None], filas, 1), Y, np.full(Y.shape, AGUA_Z)], -1)
     V, F, uv = _rejilla(P, np.stack([np.repeat(s[:, None], filas, 1), Y - yc[:, None]], -1))
-    return {"V": V, "F": F, "uv": uv, "hondo": np.maximum(AGUA_Z - hondo_del_cauce(V[:, 0], V[:, 1]), 0.0)}
+    bajo, alto = cielo_del_agua(V[:, 0], V[:, 1])
+    return {"V": V, "F": F, "uv": uv, "hondo": np.maximum(AGUA_Z - hondo_del_cauce(V[:, 0], V[:, 1]), 0.0),
+            "cielo_bajo": bajo, "cielo_alto": alto}
 
 
 def _guardar_arroyo(o: dict, carpeta: Path) -> None:
@@ -4512,7 +4548,7 @@ def _guardar_arroyo(o: dict, carpeta: Path) -> None:
     m = malla_agua()
     ruta = carpeta / f"{o['nombre']}.npz"
     np.savez(ruta, vertices=m["V"].astype(np.float32), caras=m["F"].astype(np.int32), uv=m["uv"].astype(np.float32),
-             hondo=m["hondo"].astype(np.float32))
+             **{k: m[k].astype(np.float32) for k in ("hondo", "cielo_bajo", "cielo_alto")})
     o["malla"] = str(ruta)
 
 
@@ -5149,6 +5185,43 @@ def piedras_del_arroyo(semilla: int = 431) -> list[tuple]:
     return out
 
 
+PIEDRAS_FONDO = (5, (-215.0, -85.0), (0.44, 0.62), (0.035, 0.07), 0.4)
+# Unas piedras sueltas más en la orilla del fondo, frente a las tomas del agua y de las sardinas (`piedras_del_fondo`):
+# cuántas, entre qué x, dónde a lo ancho (por uno de la mitad de la orilla: el agua llega a unos 0,46, así que unas
+# quedan en el borde), su escala (más chicas que grandes) y cuánto de su alto se hunde. Van aparte de
+# `piedras_del_arroyo`, de las que se apartan las sardinas y las plantas: así ellas no cambian.
+
+
+def piedras_del_fondo(semilla: int = 431) -> list[tuple]:
+    """Las piedras sueltas de la orilla del fondo (PIEDRAS_FONDO), como las de `piedras_del_arroyo`: cuál, x, y, z, escala
+    y giro. Lejos de las demás piedras, de las plantas y del cardumen."""
+    rng = np.random.default_rng((semilla, 97))
+    cuantas, (x0, x1), (v0, v1), (e0, e1), hunde = PIEDRAS_FONDO
+    cuales = [f"rock_moss_set_01_rock0{k}" for k in range(1, 7)]
+    otras = [(x, y, 125.0 * e) for _, x, y, _, e, _ in piedras_del_arroyo()]
+    radio = {c: r for c, *_, r in PLANTAS_ORILLA}
+    plantas = [(x, y, radio[c] * e) for c, x, y, _, _, e, _ in plantas_del_arroyo()]
+    peces = [(x, y, largo) for x, y, _, _, largo, *_ in peces_del_arroyo()]
+    out = []
+    for _ in range(400):
+        if len(out) == cuantas:
+            break
+        x, v = float(rng.uniform(x0, x1)), float(rng.uniform(v0, v1))
+        e = float(e0 + (e1 - e0) * rng.uniform() ** 2)
+        g = float(rng.uniform(0.0, 360.0))
+        y = float(medio_del_cauce(x)[0] + v * ancho_del_cauce(x, 1))
+        r = 125.0 * e
+        if any(math.hypot(x - q[0], y - q[1]) < r + q[2] + 4.0 for q in otras):
+            continue
+        if any(math.hypot(x - q[0], y - q[1]) < r + 0.5 * q[2] for q in plantas):
+            continue
+        if any(math.hypot(x - q[0], y - q[1]) < r + q[2] for q in peces):
+            continue
+        out.append((cuales[int(rng.integers(len(cuales)))], x, y, float(hondo_del_cauce(x, y)) - hunde * r, e, g))
+        otras.append((x, y, r))
+    return out
+
+
 PLANTAS_ORILLA = (("fern_02", 26, (0.55, 1.08), (0.5, 0.9), 50.0),
                   ("calathea_orbifolia_01", 14, (0.5, 0.74), (0.8, 1.2), 32.0),
                   ("anthurium_botany_01", 12, (0.58, 0.92), (0.65, 1.0), 45.0))
@@ -5224,6 +5297,9 @@ def arroyo() -> Lugar:
     objetos += [balde_, asa_]
     for k, (cual, x, y, z, escala, g) in enumerate(piedras_del_arroyo()):
         objetos.append(Objeto(f"piedra-{k + 1}", "piedra", {"cual": cual, "escala": escala, "giro": g, "en": [x, y, z]}))
+    for k, (cual, x, y, z, escala, g) in enumerate(piedras_del_fondo()):
+        objetos.append(Objeto(f"piedra-fondo-{k + 1}", "piedra", {"cual": cual, "escala": escala, "giro": g,
+                                                                   "en": [x, y, z]}))
     objetos.append(Objeto("plantas", "plantas-orilla", {"plantas": [list(q) for q in plantas_del_arroyo()]}))
     objetos.append(Objeto("peces", "peces", {}))
     l.objetos = objetos

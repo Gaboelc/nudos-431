@@ -1895,24 +1895,45 @@ LECHO = "texturas/river_small_rocks/river_small_rocks_{}_2k.jpg"
 LECHO_LADO = 125.0            # d: lo que mide un cuadro de la foto del lecho (1 m)
 LECHO_CAJA = 0.3              # la foto del lecho se proyecta de frente en cada pared de la barranca (en caja, con
                               # este borde suave), no desde arriba: desde arriba se estiraba en lo empinado
-LECHO_MOJADO = (8.0, 0.45, 0.5)   # d: hasta dónde sube lo mojado sobre el agua; y cuánto se oscurece y se alisa ahí
-LECHO_HONDO = ((0.42, 0.55, 0.46), 40.0)   # lo que el agua tiñe el lecho (verdoso y más oscuro) y a qué hondo del agua
-                                           # llega a tanto (d)
+LECHO_MOJADO = (8.0, 0.5, 0.2)    # d: hasta dónde sube lo mojado sobre el agua; y cuánto se oscurece y se alisa ahí.
+                                  # Más lisa, de lejos la orilla mojada reflejaba el cielo: una raya pálida junto al agua
+LECHO_HONDO = ((0.3, 0.4, 0.33), 32.0, 0.7, 12.0)   # lo que el agua tiñe el lecho (verdoso y más oscuro: la luz del
+                                                   # sol llega a él por el agua, y el agua se la come) y a qué hondo
+                                                   # del agua llega a tanto (d); la tierra de la orilla bajo el agua,
+                                                   # también, y más oscura (lodo mojado), ya a este hondo: con el
+                                                   # tinte del lecho, el musgo bajo el agua se veía seco. Más claro,
+                                                   # de lejos el lecho se veía a través del agua como piedrilla
+                                                   # pálida
 LECHO_SECO = 2.0              # d bajo el agua: de aquí para abajo, el lecho no brilla
-LECHO_HASTA = (1.0, 5.0, 3.0, 0.03)   # d sobre el agua: las piedritas del lecho llegan enteras hasta aquí y se acaban
-                                      # aquí; esa línea sube y baja tanto, con un ruido de esta escala (por d)
+LECHO_HASTA = (-15.0, -8.0, 3.0, 0.03)   # d sobre el agua (bajo ella, negativo): las piedritas del lecho llegan enteras
+                                         # hasta aquí y se acaban aquí; esa línea sube y baja tanto, con un ruido de
+                                         # esta escala (por d). Más arriba, la orilla es de tierra con musgo, también
+                                         # bajo el agua: con las piedritas hasta sobre el agua, la orilla del fondo se
+                                         # leía como un muro de piedra
 ORILLA = "texturas/brown_mud_leaves_01/brown_mud_leaves_01_{}_2k.jpg"   # la tierra de la orilla, con musgo y plantitas
 ORILLA_LADO = 162.5           # d: lo que mide un cuadro de la foto de la orilla (1,3 m)
-AGUA_ARROYO = ((0.86, 0.92, 0.87), (0.05, 0.065, 0.04), 45.0)   # el agua del arroyo: lo que deja pasar (algo verdoso),
-                                                                # el color de lo turbio (verde oliva oscuro) y en
-                                                                # cuánto camino por el agua lo turbio tapa el lecho en
-                                                                # 1 − 1/e (d): clara en la orilla, verdosa en el medio
-                                                                # y más mirada de lado
-AGUA_REFLEJO = (1.33, 0.02)   # el agua refleja como el agua (su índice) y casi como un espejo
-ONDAS = ((0.022, 0.3, 2.5), (0.09, 0.1, 1.4), (0.35, 0.03, 1.0))
+AGUA_ARROYO = ((0.68, 0.74, 0.68), (0.018, 0.028, 0.018), 32.0)   # el agua del arroyo: lo que deja pasar (algo
+                                                                  # verdoso), el color de lo turbio (verde oliva
+                                                                  # oscuro) y en cuánto camino por el agua lo turbio
+                                                                  # tapa el lecho en 1 − 1/e (d): clara en la orilla,
+                                                                  # oscura en el medio y más mirada de lado. Más clara,
+                                                                  # de lejos el lecho se veía gris a través del agua
+AGUA_REFLEJO = (1.33, 0.04, 0.05)   # el agua refleja como el agua (su índice), casi como un espejo, y al menos tanto:
+                                     # desde arriba, con lo que refleja el agua de veras (el 2 %), no se veía su
+                                     # superficie
+AGUA_TAPADO = (0.2, 0.25)     # lo que refleja el agua donde la orilla o el puente le tapan el cielo (`cielo_del_agua`):
+                              # su tierra y su madera, más oscuras que el cielo; y lo que dejan ver del cielo bajo los
+                              # árboles del lugar (en la foto del fondo): de lejos, con el cielo bajo entero, el agua se
+                              # veía como una franja lechosa
+ONDAS = ((0.022, 0.6, 2.5), (0.09, 0.35, 1.4), (0.35, 0.03, 1.0))
 #   las ondas del agua, de la grande a la chica: su escala (por d), su alto (d) y cuánto se alargan a lo largo del cauce.
-#   Bajas: el agua quieta de un arroyo chico refleja el cielo y los árboles casi enteros
+#   Suaves, las de la corriente: las dos grandes, el doble y el triple de las de antes, con las que el agua, vista desde
+#   arriba, casi no se veía; la chica, igual: más alta, de lejos el agua brillaba como escarcha
 ONDAS_CAMBIAN = 0.25          # lo que cambian las ondas mientras avanzan, por segundo
+ONDAS_LEJOS = (150.0, 450.0, 0.12)   # d: de lejos las ondas no se distinguen: entre estas distancias de la cámara se
+                                     # aplanan y el reflejo se hace así de áspero. Si no, cada onda reflejaba otra
+                                     # altura de la foto del lugar (árboles o cielo) y de lejos el agua salía granulada,
+                                     # como un camino de piedrilla
 CAUCES = set()                # los lugares del lote que llevan el cauce del arroyo (`escenas_del_lote`)
 
 
@@ -1964,7 +1985,7 @@ def lecho(ob):
     # Las piedritas, abajo.
     bsdf = nn.nuevo("ShaderNodeBsdfPrincipled")
     dif, nor, rug, alt = _fotos_en_caja(nn, m, LECHO, LECHO_LADO, tc, sep, 0.0)
-    tinte, hondo = LECHO_HONDO
+    tinte, hondo, lodo, hondo_t = LECHO_HONDO
     bajo = U.suave(nn, nn.math("SUBTRACT", NL.AGUA_Z, z_), 0.0, hondo)
     col = U.brillo(nn, dif, nn.math("SUBTRACT", 1.0, nn.math("MULTIPLY", mojado, oscuro)))
     col = U.mezclar(nn, bajo, col, U.multiplicar(nn, col, tinte))
@@ -1979,7 +2000,10 @@ def lecho(ob):
     # La tierra de la orilla, encima.
     tierra = nn.nuevo("ShaderNodeBsdfPrincipled")
     dif_t, nor_t, rug_t, alt_t = _fotos_en_caja(nn, m, ORILLA, ORILLA_LADO, tc, sep, 0.5)
-    nn.l.new(U.brillo(nn, dif_t, nn.math("SUBTRACT", 1.0, nn.math("MULTIPLY", mojado, oscuro))), tierra.inputs["Base Color"])
+    col_t = U.brillo(nn, dif_t, nn.math("SUBTRACT", 1.0, nn.math("MULTIPLY", mojado, oscuro)))
+    bajo_t = U.suave(nn, nn.math("SUBTRACT", NL.AGUA_Z, z_), 0.0, hondo_t)
+    nn.l.new(U.mezclar(nn, bajo_t, col_t, U.multiplicar(nn, col_t, tuple(lodo * c for c in tinte))),
+             tierra.inputs["Base Color"])   # bajo el agua
     nn.l.new(nn.math("MULTIPLY", U.rojo(nn, rug_t), nn.math("SUBTRACT", 1.0, nn.math("MULTIPLY", mojado, liso))),
              tierra.inputs["Roughness"])
     U.relieve(nn, tierra, U.rojo(nn, alt_t), 0.6, 0.8, U.normales(nn, nor_t))
@@ -1998,13 +2022,18 @@ def lecho(ob):
     nn.l.new(mz.outputs[0], salida.inputs["Surface"])
 
 
+def _incoming_z(nn):
+    """La z de la dirección hacia la cámara (`Incoming`): el seno de la altura de la vista sobre el agua."""
+    vista = nn.nuevo("ShaderNodeSeparateXYZ")
+    nn.l.new(nn.nuevo("ShaderNodeNewGeometry").outputs["Incoming"], vista.inputs[0])
+    return vista.outputs["Z"]
+
+
 def _cos_en_el_agua(nn):
     """El coseno del rayo de la vista (`Incoming`) ya quebrado por el agua (AGUA_REFLEJO), no menos de 0,3: el camino de
     la vista por el agua hasta lo que está a un hondo h bajo ella es h sobre él."""
     ior = AGUA_REFLEJO[0]
-    vista = nn.nuevo("ShaderNodeSeparateXYZ")
-    nn.l.new(nn.nuevo("ShaderNodeNewGeometry").outputs["Incoming"], vista.inputs[0])
-    cos_i = nn.math("ABSOLUTE", vista.outputs["Z"])
+    cos_i = nn.math("ABSOLUTE", _incoming_z(nn))
     cos_t = nn.math("SQRT", nn.math("SUBTRACT", 1.0, nn.math("DIVIDE", nn.math("SUBTRACT", 1.0,
                                                                                  nn.math("MULTIPLY", cos_i, cos_i)),
                                                                  ior * ior)))
@@ -2012,14 +2041,15 @@ def _cos_en_el_agua(nn):
 
 
 def material_agua_arroyo(nombre, corre):
-    """El agua del arroyo: deja ver el lecho y refleja el cielo de lado (Fresnel), turbia según lo que la vista anda por
-    ella hasta el lecho (AGUA_ARROYO: clara en la orilla, verdosa en el medio y más de lado), con ondas
+    """El agua del arroyo: deja ver el lecho y refleja el cielo de lado (Fresnel), menos donde la orilla o el puente se lo
+    tapan (`cielo_del_agua`, AGUA_TAPADO), turbia según lo que la vista anda por ella hasta el lecho (AGUA_ARROYO: clara
+    en la orilla, oscura en el medio y más de lado), con ondas
     que avanzan a lo largo del cauce a `corre` d por segundo (la uv de la cinta va en d: a lo largo y a lo ancho) y
     cambian mientras avanzan. Sin trazado de rayos también: es transparencia, no refracción."""
     m, nn, bsdf = U.principled(nombre)
     salida = U.salida_de(m)
     m.node_tree.nodes.remove(bsdf)
-    ior, rugos = AGUA_REFLEJO
+    ior, rugos, minimo = AGUA_REFLEJO
     deja, turbio, lejos = AGUA_ARROYO
     # Lo turbio: el camino de la vista por el agua hasta el lecho (lo hondo de la malla, `malla_agua`, sobre el coseno
     # del rayo ya quebrado por el agua), y lo que ese camino tapa del lecho.
@@ -2043,23 +2073,39 @@ def material_agua_arroyo(nombre, corre):
     bump = nn.nuevo("ShaderNodeBump")
     bump.inputs["Distance"].default_value = 1.0
     nn.l.new(alto, bump.inputs["Height"])
+    d0, d1, aspera = ONDAS_LEJOS
+    lejos_ = U.suave(nn, nn.nuevo("ShaderNodeCameraData").outputs["View Distance"], d0, d1)
+    nn.l.new(nn.math("SUBTRACT", 1.0, lejos_), bump.inputs["Strength"])
     fresnel = nn.nuevo("ShaderNodeFresnel")
     fresnel.inputs["IOR"].default_value = ior
     nn.l.new(bump.outputs["Normal"], fresnel.inputs["Normal"])
     pasa = nn.nuevo("ShaderNodeBsdfTransparent")
     pasa.inputs["Color"].default_value = U.c4(deja)
     brillo = nn.nuevo("ShaderNodeBsdfGlossy")
-    brillo.inputs["Roughness"].default_value = rugos
+    nn.l.new(nn.math("ADD", rugos, nn.math("MULTIPLY", lejos_, aspera)), brillo.inputs["Roughness"])
     nn.l.new(bump.outputs["Normal"], brillo.inputs["Normal"])
+    # El reflejo: lo que el agua ve del cielo a la altura de la vista (de lejos, las alturas bajas; de cerca, las altas;
+    # `cielo_del_agua`); donde la orilla o el puente lo tapan, refleja lo de ellos, más oscuro (AGUA_TAPADO).
+    cos_i = nn.math("ABSOLUTE", _incoming_z(nn))
+    de_arriba = U.suave(nn, cos_i, math.sin(math.radians(20.0)), math.sin(math.radians(40.0)))
+    tapado, arboles = AGUA_TAPADO
+    bajo = nn.math("MULTIPLY", U.atributo(nn, "cielo_bajo"), arboles)
+    cielo = nn.math("ADD", bajo, nn.math("MULTIPLY", de_arriba, nn.math("SUBTRACT", U.atributo(nn, "cielo_alto"), bajo)))
+    ve = nn.math("ADD", tapado, nn.math("MULTIPLY", 1.0 - tapado, cielo))
+    g = nn.nuevo("ShaderNodeCombineColor")
+    for s in g.inputs[:3]:
+        nn.poner(s, ve)
+    nn.l.new(g.outputs[0], brillo.inputs["Color"])
+    # Lo turbio está en el agua, no en su superficie: sin las ondas. Con ellas, el sol bajo lo aclaraba y lo oscurecía
+    # onda por onda, y de lejos el agua se veía gris y granulada, como un camino de piedrilla.
     lodo = nn.nuevo("ShaderNodeBsdfDiffuse")
     lodo.inputs["Color"].default_value = U.c4(turbio)
-    nn.l.new(bump.outputs["Normal"], lodo.inputs["Normal"])
     a = nn.nuevo("ShaderNodeMixShader")
     nn.l.new(tapa, a.inputs[0])
     nn.l.new(pasa.outputs[0], a.inputs[1])
     nn.l.new(lodo.outputs[0], a.inputs[2])
     b = nn.nuevo("ShaderNodeMixShader")
-    nn.l.new(fresnel.outputs[0], b.inputs[0])
+    nn.l.new(nn.math("ADD", minimo, nn.math("MULTIPLY", 1.0 - minimo, fresnel.outputs[0])), b.inputs[0])
     nn.l.new(a.outputs[0], b.inputs[1])
     nn.l.new(brillo.outputs[0], b.inputs[2])
     nn.l.new(b.outputs[0], salida.inputs["Surface"])
@@ -2074,7 +2120,8 @@ def agua_arroyo(o, a):
     en el lecho."""
     z = np.load(o["malla"])
     me = U.malla(o["nombre"], z["vertices"], z["caras"], z["uv"])
-    U.escribir(me, {"hondo": z["hondo"]}, ("hondo",))
+    claves = ("hondo", "cielo_bajo", "cielo_alto")
+    U.escribir(me, {k: z[k] for k in claves}, claves)
     ob = U.objeto(o["nombre"], me,
                   [U.mat("agua-arroyo", lambda: material_agua_arroyo("agua-arroyo", float(o["corre"])))])
     ob.visible_shadow = False

@@ -1440,3 +1440,44 @@ Gabriel dejó los peces, pero «casi no se ven» («Sí dejalos pero casi no se 
 - **El agua:** las nueve sardinas plateadas, con el lomo oscuro, juntas contra la corriente sobre el lecho de piedritas.
 - **Las sardinas:** el cardumen llena el cuadro, cada una con el ojo, la mancha del hombro y las aletas amarillentas, que dejan ver a través. Tienen el grano de lo que se ve a través del agua.
 - **De lejos:** no se ven, porque el puente tapa esa agua.
+
+### Las sardinas aprobadas, y el agua y la orilla del fondo (8 dic)
+
+Gabriel aprobó los peces tal como están («Sí, así quedan», 8 dic; en `docs/decisiones.md`, «Los peces del arroyo, aprobados»). Después pidió arreglar el agua y la orilla del fondo («Sí, arréglalas»; «El agua y la orilla del fondo del arroyo, a arreglar»):
+- **El agua:** de lejos se veía como una franja lechosa y pálida bajo el puente, y de cerca casi no tenía superficie. Que refleje un poco el cielo y los árboles, con ondas suaves de la corriente, y que se vea más oscura y transparente, sin que las sardinas dejen de verse.
+- **La orilla del fondo:** en la toma del agua se leía como un muro de piedra alto. Que sea más baja, de tierra con musgo como la de adelante, con algunas piedras sueltas.
+
+Sin descargas nuevas. Las sardinas, las plantas, el puente y el balde no cambian. Las órdenes de Blender corrieron dentro del candado de videos-scout.
+
+**Lo que se encontró:**
+- **El muro:** en la toma del agua, lo que se leía como muro es la orilla de enfrente, bajo el agua. Va del lecho a la superficie, unos 23 d en 300 px de la foto, vista casi de frente a través del agua clara, con la foto de las piedritas del lecho, que llegaba hasta 5 d sobre el agua.
+  - No se puede hacer más suave sin mover el agua hacia afuera, y las sardinas y las plantas aprobadas dependen de dónde está.
+  - Por eso cambia lo que la cubre: arriba del agua, tierra con musgo y piedras sueltas; bajo el agua, lodo oscuro y el reflejo encima.
+- **Lo gris de lejos:** con el agua pintada de rojo (una corrida de diagnóstico, ya deshecha) se vio que la franja granulada sí es el agua: es el lecho de piedritas a través de ella. Lo pálido era la orilla mojada junto al agua, que, lisa, reflejaba el cielo: una raya clara en los dos bordes.
+  - Pasar el agua a transparencia mezclada (BLENDED) no cambió nada, y se deshizo.
+  - Las ondas que se aplanan de lejos tampoco cambiaron la toma de lejos. Se quedan, porque de lejos no se distinguen.
+
+**Los cambios:**
+- **El reflejo** (`cielo_del_agua`, `AGUA_CIELO`; atributos `cielo_bajo` y `cielo_alto` del agua):
+  - Para cada punto del agua se busca, con rayos hacia la orilla del fondo, qué tapan la tierra y el puente del cielo, en las alturas bajas (de lejos) y en las altas (de cerca).
+  - Donde algo lo tapa, el agua refleja lo de ellos, más oscuro (`AGUA_TAPADO`); y del cielo bajo, los árboles del lugar dejan ver una cuarta parte. Bajo el puente, desde arriba, ve el 9 % del cielo; sobre el cardumen, todo.
+  - El agua refleja al menos el 5 % (`AGUA_REFLEJO`): con el 2 % de veras, desde arriba no se veía su superficie.
+- **Más oscura** (`AGUA_ARROYO`): deja pasar menos, es un poco más turbia (32 d), y lo turbio es más oscuro y sin las ondas. El lecho se oscurece más con lo hondo, porque el agua se come la luz del sol que baja hasta él (`LECHO_HONDO`).
+- **Las ondas** (`ONDAS`, `ONDAS_LEJOS`): las dos grandes, el doble y el triple de alto. Entre 150 y 450 d de la cámara se aplanan y el reflejo se hace más áspero.
+- **La orilla del fondo:**
+  - Las piedritas llegan solo hasta 8 d bajo el agua (`LECHO_HASTA`). Más arriba, también bajo el agua, va la tierra con musgo, más oscura con lo hondo (lodo mojado).
+  - Lo mojado sobre el agua es menos liso (`LECHO_MOJADO`), y se fue la raya pálida de los bordes.
+  - Hay 5 piedras sueltas más en la orilla del fondo, frente a la toma del agua (`piedras_del_fondo`, `PIEDRAS_FONDO`). Van aparte de `piedras_del_arroyo`, así que las sardinas y las plantas no cambian.
+
+**Las corridas:** fueron diez, de 45 a 57 s de Blender cada una, más la espera del candado (hasta 12 min). La gestora pidió mandar la mejor entre la novena y la décima, que casi no se distinguen; va la décima.
+
+**Lo que se ve:**
+- **De lejos:** bajo el puente, el agua ya no es una franja pálida: es más oscura (de 62 a 46 en la foto, a la par del pasto a la sombra). Se fue la raya clara de los bordes, y a la izquierda del puente se ve agua oscura.
+- **El agua:** la orilla del fondo es tierra con musgo y piedras sueltas, y baja al agua como lodo oscuro. Encima va el velo del reflejo. Las sardinas se siguen viendo.
+- **Las sardinas:** igual que antes, sobre un lecho más oscuro.
+
+**Lo que todavía no convence:**
+- De lejos, a la derecha del puente, el agua se sigue viendo gris y granulada: es el lecho de piedritas a través del agua clara.
+- De cerca, las ondas casi no se notan: el cielo que refleja, a esa altura, es parejo.
+
+**Las pruebas:** son nuevas las de lo que el agua ve del cielo (en `test_el_agua_del_arroyo`) y `test_las_piedras_de_la_orilla_del_fondo`.

@@ -2211,6 +2211,47 @@ def test_el_agua_del_arroyo():
     assert np.all(hondo >= 0.0) and np.all(hondo[orilla.reshape(-1, 25)] == 0.0)
     cerca = np.abs(V.reshape(-1, 25, 3)[:, 12, 0]) < L.CAUCE_FIN[0]
     assert np.all((hondo[cerca, 12] > 18.0) & (hondo[cerca, 12] < 32.0))
+    # Lo que ve del cielo, para su reflejo: bajo el puente, casi nada desde arriba; en el agua de las sardinas, todo
+    # desde arriba, y de lado la orilla del fondo le tapa más junto a ella que en el medio.
+    bajo, alto = m["cielo_bajo"], m["cielo_alto"]
+    assert np.all((bajo >= 0.0) & (bajo <= 1.0) & (alto >= 0.0) & (alto <= 1.0))
+    agua = m["hondo"] > 0.0
+    u = (V[:, 1] - yc) / np.where(lado > 0, L.ancho_del_cauce(V[:, 0], 1), L.ancho_del_cauce(V[:, 0], -1))
+    puente = agua & (np.abs(V[:, 0]) < 40.0) & (np.abs(u) < 0.3)
+    assert puente.sum() > 50 and alto[puente].mean() < 0.3
+    peces = agua & (V[:, 0] > L.PECES[1][0]) & (V[:, 0] < L.PECES[1][1])
+    assert alto[peces & (np.abs(u) < 0.3)].min() > 0.9
+    assert bajo[peces & (u > 0.3)].mean() < bajo[peces & (np.abs(u) < 0.1)].mean() - 0.2
+
+
+def test_las_piedras_de_la_orilla_del_fondo(lugares):
+    """Unas piedras sueltas más en la orilla del fondo, frente a la toma del agua, aparte de las del arroyo: no cambian
+    dónde nadan las sardinas ni dónde nacen las plantas."""
+    p = L.piedras_del_fondo()
+    cuantas, (x0, x1), (v0, v1), (e0, e1), _ = L.PIEDRAS_FONDO
+    assert p == L.piedras_del_fondo() and len(p) == cuantas
+    assert len(L.piedras_del_arroyo()) == sum(g[0] for g in L.PIEDRAS_ARROYO)
+    X = np.array([q[1:5] for q in p])
+    u = (X[:, 1] - L.medio_del_cauce(X[:, 0])[0]) / L.ancho_del_cauce(X[:, 0], 1)
+    assert np.all((X[:, 0] >= x0) & (X[:, 0] <= x1) & (u >= v0) & (u <= v1) & (X[:, 3] >= e0) & (X[:, 3] <= e1))
+    r = 125.0 * X[:, 3]
+    otras = [(q[1], q[2], 125.0 * q[4]) for q in L.piedras_del_arroyo()] + [(x, y, rr) for (x, y, *_), rr in zip(X, r)]
+    radio = {c: rr for c, *_, rr in L.PLANTAS_ORILLA}
+    for (x, y, *_), rr in zip(X, r):
+        assert all(math.hypot(x - a, y - b) >= rr + c + 4.0 for a, b, c in otras if (a, b) != (x, y))
+        assert all(math.hypot(x - q[1], y - q[2]) >= rr + 0.5 * radio[q[0]] * q[5] for q in L.plantas_del_arroyo())
+        assert all(math.hypot(x - q[0], y - q[1]) >= rr + q[4] for q in L.peces_del_arroyo())
+    # Se ven en la toma del agua, y van en el lugar.
+    t = next(t for t in lugares["arroyo"].tomas if t.nombre == "lugares-arroyo-agua")
+    pos, mira = np.array(t.camara["pos"], float), np.array(t.camara["mira"], float)
+    f = (mira - pos) / np.linalg.norm(mira - pos)
+    der = np.cross(f, [0.0, 0.0, 1.0])
+    der /= np.linalg.norm(der)
+    arriba, k = np.cross(der, f), math.tan(math.radians(t.fov / 2))
+    for q in X[:, :3] - pos:
+        assert abs(q @ der) / (q @ f) < k * 16 / 9 and abs(q @ arriba) / (q @ f) < k
+    l = lugares["arroyo"]
+    assert [l.objeto(f"piedra-fondo-{k + 1}").datos["en"] for k in range(cuantas)] == [list(q[1:4]) for q in p]
 
 
 def test_el_puente_del_arroyo(lugares):
