@@ -187,6 +187,12 @@ def modelo_as_de_guia():
 
 
 @pytest.fixture(scope="session")
+def modelo_ocho_doble():
+    """El ocho doble, que se ata con la cuerda doblada (el seno), construido una sola vez."""
+    return _MODELOS["ocho-doble"]
+
+
+@pytest.fixture(scope="session")
 def modelo_ballestrinque():
     """El ballestrinque sobre el poste, construido una sola vez."""
     return _MODELOS["ballestrinque"]

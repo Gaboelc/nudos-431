@@ -16,8 +16,9 @@ from nudos.animar import (ALCANCE_FRENO, ALTO_MANO, BOLSA_RAMPA, GAZA_ARRIBA, RA
                           TOL_FICHA, _al_alcance, _bajo_solido, _cola, _entrada, _inflar, _mapa_pose,
                           _par_imposible, _por_largo, _recorrido_largo, _solido_libre,
                           _tramo_largo_enhebrar, _tramo_largo_firme, _tramo_largo_gaza,
-                          _tramo_largo_punta, animar_largo, comprobar_poses, poses_video,
-                          radio_minimo)
+                          _tramo_largo_punta, _tramo_largo_seno, animar_largo, comprobar_poses,
+                          poses_video, radio_minimo, SENO_GOTA_R, SENO_PASO, _patas,
+                          _punta_derecha)
 from nudos.cruces import encontrar_cruces, secuencia_obtenida
 from nudos.fisica.asentar import separar
 from nudos.fisica.atar import FPS
@@ -390,3 +391,44 @@ def test_el_as_de_guia_no_cambia_con_el_tablon(modelo_as_de_guia):
     PV = poses_video(modelo_as_de_guia)
     assert len(PV[0].X) == 550
     assert all(_mapa_pose(modelo_as_de_guia.spec, p) is None for p in PV)
+
+
+def test_el_seno_gira_por_donde_pasa_sobre_menos_cuerda(modelo_ocho_doble):
+    # Paso 3 del ocho doble: «sube con el seno por la derecha y cruza el firme por encima». Por el
+    # lado más corto giraba a la izquierda, barría la vuelta del paso 2 y quedaba del otro lado
+    # del firme. El paso 2 gira a la derecha, como en la previa que aprobó Gabriel (7 dic).
+    PV = {p.n: p for p in poses_video(modelo_ocho_doble)}
+    giros = {n: _tramo_largo_seno(PV[n - 1], PV[n]).seno["giro"] for n in (2, 3)}
+    assert giros[2] < 0 < giros[3]
+
+
+def test_la_gota_del_seno_va_derecha_y_de_su_largo():
+    # Sobre una vuelta, la cuerda de lo que se endereza mide menos que la gota: la punta sube lo
+    # que falta, y la gota no se aprieta (el caracol de la segunda previa del ocho doble).
+    t = np.linspace(0.0, math.pi / 2, 200)
+    vuelta = np.column_stack([3 * np.sin(t), 3 - 3 * np.cos(t), np.zeros_like(t)])
+    recta = np.column_stack([np.linspace(-6.0, 0.0, 120)[:-1], np.zeros(119), np.zeros(119)])
+    C, u = _por_largo(np.vstack([recta, vuelta]), SENO_PASO)
+    largo = 4.0
+    D = _punta_derecha(C, u, largo)
+    k = int(np.searchsorted(u, u[-1] - largo))
+    tramos = np.linalg.norm(np.diff(D[k:], axis=0), axis=1)
+    assert np.sum(tramos) == pytest.approx(u[-1] - u[k], rel=0.02)
+    assert D[-1, 2] > 1.0
+    assert np.allclose(D[:k + 1], C[:k + 1])
+
+
+@pytest.mark.parametrize("abre", [0.0, 1.0])
+def test_la_gota_del_seno_se_cierra_para_pasar_por_debajo(abre):
+    # Abierta (3,7 d en el ocho doble), pasaba por debajo de la cuerda apretada en la esquina del
+    # lazo y se doblaba raro (tercera previa, 7 dic): cerrada mide lo de su media vuelta.
+    C = np.column_stack([np.linspace(0.0, 12.0, 241), np.zeros(241), np.zeros(241)])
+    O = np.tile([0.0, -0.53, 0.0], (241, 1))
+    gd = np.linspace(0.0, 8.0, 50)
+    gota = (gd, 1.85 * np.sqrt(np.sin(np.pi * gd / 8.0).clip(0.0)))
+    P = _patas(C, O, np.zeros(241), 1.06, -1.0, gota=gota, abre=abre)
+    ancho = float(np.ptp(P[:, 1]))
+    if abre == 0.0:
+        assert ancho <= 2 * SENO_GOTA_R + 1e-6
+    else:
+        assert ancho > 3.0

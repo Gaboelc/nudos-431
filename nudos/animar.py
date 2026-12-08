@@ -2349,6 +2349,618 @@ def _area(P) -> float:
     return 0.5 * float(np.sum(x * np.roll(y, -1) - np.roll(x, -1) * y))
 
 
+# ==========================================================================
+# Enhebrar un seno (el atado de los 33; Gabriel lo aprobó el 7 dic)
+# ==========================================================================
+# En el ocho doble se ata con la cuerda doblada: lo que la mano lleva y enhebra es la punta del
+# seno, con las dos patas juntas detrás. Moviendo cada nodo en línea recta (`_tramo_largo_firme`),
+# la cuerda doble se cruzaba consigo misma por todos lados. Aquí la guía es la línea central del
+# seno: la mano levanta su punta, la lleva por el aire hasta donde se cierra el lazo y la pasa por
+# el camino nuevo, y las dos patas van a cada lado de la línea central, a lo que se separan en la
+# ficha. La gota de la punta va derecha y de su largo: donde el camino se curva, la mano la levanta.
+# Gabriel aprobó el movimiento en la tercera previa del paso 2 del ocho doble (7 dic).
+# La punta del chicote no se mueve (así está en las fichas): la cuerda que el seno gana entra por
+# el firme y corre por la vuelta del seno.
+SENO_PAR = 2.0         # d: dos nodos de patas distintas a menos de esto van juntos (el doble)
+SENO_JUNTOS = 0.6      # de los nodos que cambian, los que tienen pareja: con menos, no es un seno
+SENO_PUNTA = 1.6       # d: a menos de esto de la punta del seno, las patas ya no van derechas
+SENO_PASO = 0.05       # d: cada cuánto va la línea central
+CORRIGE = 0.15         # de los cuadros: lo que tarda en irse lo que la línea central no da de A
+                       # (y en llegar lo de B)
+
+
+@dataclass
+class _Seno:
+    """Un seno en una pose: la pata de ida va del nodo `p` (donde se separa del firme) a la punta
+    `v` (fraccionaria) y la de regreso, de `v` a `q`, que ya no se mueve. `C` es la línea central,
+    de entre p y q a la punta (cada SENO_PASO), `O` dónde va la pata de regreso respecto de ella
+    en cada punto, a lo largo, a la izquierda y hacia arriba (`_a_local`; la de ida, al revés),
+    `sep` lo que se separan las patas, `lado` de qué lado va la de regreso (+1: a la izquierda de
+    C) y `gota`, el perfil de su punta (`_gota_de`)."""
+    p: int
+    q: int
+    v: float
+    C: np.ndarray
+    O: np.ndarray
+    sep: float
+    lado: float
+    gota: tuple = None
+
+
+def _seno_de(X, h: float, p: int, q: int):
+    """El seno de la cuerda X entre los nodos p y q, o None si no es una cuerda doblada."""
+    from scipy.spatial import cKDTree
+    if q - p < 40:
+        return None
+    idx = np.arange(p, q + 1)
+    arbol = cKDTree(X[idx])
+    T = np.gradient(X, axis=0)
+    T /= np.maximum(np.linalg.norm(T, axis=1, keepdims=True), 1e-12)
+    pares = []
+    for i in idx:
+        # La pareja va al revés que el nodo (en un cruce del seno consigo mismo, los dos tramos
+        # se juntan de costado: no es pareja).
+        cerca = [int(idx[j]) for j in arbol.query_ball_point(X[i], SENO_PAR)
+                 if abs(int(idx[j]) - i) > 15 and float(np.dot(T[i], T[int(idx[j])])) < -0.8]
+        if cerca:
+            pares.append((i, min(cerca, key=lambda j: np.linalg.norm(X[j] - X[i]))))
+    if len(pares) < SENO_JUNTOS * len(idx):
+        return None
+    # La punta: donde la pareja pasa de ir después del nodo (la ida) a ir antes (el regreso).
+    I = np.array([a for a, _ in pares])
+    J = np.array([b for _, b in pares])
+    ida = J > I
+    malos = [int(np.sum(~ida[I < c]) + np.sum(ida[I >= c])) for c in I]
+    c = int(I[int(np.argmin(malos))])
+    junto = np.argsort(np.abs(I - c))[:6]
+    v = float(np.mean((I[junto] + J[junto]) / 2))
+    if not p + 10 < v < q - 10:
+        return None
+    # De qué lado va el regreso, mirando hacia la punta: lo que dicen más parejas.
+    reg = I > v
+    d = -T[I[reg], :2]
+    izq = np.column_stack([-d[:, 1], d[:, 0]])
+    lado = 1.0 if float(np.sum(np.sign(np.sum((X[I[reg], :2] - X[J[reg], :2]) * izq, axis=1)))) > 0 else -1.0
+    # La línea central: el punto medio de cada nodo de regreso y el lugar más cercano de la ida,
+    # que avanza con él (donde el seno se cruza consigo mismo, el más cercano es el de otro tramo).
+    fina, _ = _por_largo(X[p:int(math.floor(v)) + 1], SENO_PASO)
+    M, O, anchos = [], [], []
+    j = int(np.argmin(np.linalg.norm(fina - X[q], axis=1)))
+    atras, adelante = int(0.5 / SENO_PASO), int(2.0 / SENO_PASO)
+    for i in range(q, int(math.ceil(v)) - 1, -1):
+        if (i - v) * h < SENO_PUNTA:
+            break
+        a, b = max(0, j - atras), min(len(fina), j + adelante + 1)
+        j = a + int(np.argmin(np.linalg.norm(fina[a:b] - X[i], axis=1)))
+        M.append((X[i] + fina[j]) / 2)
+        O.append(X[i] - M[-1])
+        anchos.append(2.0 * float(np.linalg.norm(X[i] - M[-1])))
+    if len(M) < 5:
+        return None
+    sep = float(np.median(anchos))
+    M.append(_en(X, h, v * h))
+    O.append(np.zeros(3))
+    C, O = _por_largo_con(np.array(M), np.array(O), SENO_PASO)
+    return _Seno(p, q, v, C, _a_local(C, O), sep, lado, _gota_de(C, O, sep))
+
+
+SENO_GOTA = 8.0        # d: lo de la punta del seno que lleva la forma de su gota
+
+
+def _gota_de(C, O, sep):
+    """El perfil de la gota de la punta del seno: lo que se aparta cada pata de la línea central C
+    (horizontal) a cada distancia de la punta, hasta SENO_GOTA, y donde no hay pareja (a menos de
+    SENO_PUNTA de la punta), un cuarto de elipse que cierra. En el ocho doble, la gota mide hasta
+    3,7 d de ancho."""
+    l = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))])
+    d = l[-1] - l
+    a = np.linalg.norm(O[:, :2], axis=1)
+    conocido = (d <= SENO_GOTA) & (a > 1e-6)
+    if not conocido.any():
+        return None
+    dd, aa = d[conocido][::-1], a[conocido][::-1]          # de la punta hacia atrás
+    d0, a0 = float(dd[0]), float(aa[0])
+    x = np.linspace(0.0, d0, 12)[:-1]
+    cierre = a0 * np.sqrt(np.clip(1.0 - (1.0 - x / max(d0, 1e-9)) ** 2, 0.0, 1.0))
+    return np.concatenate([x, dd]), np.concatenate([cierre, aa])
+
+
+def _marco(C):
+    """En cada punto de la línea central C, hacia dónde va (en planta) y su costado izquierdo."""
+    t = np.gradient(C[:, :2], axis=0)
+    t /= np.maximum(np.linalg.norm(t, axis=1, keepdims=True), 1e-12)
+    t3 = np.column_stack([t, np.zeros(len(t))])
+    n = np.column_stack([-t[:, 1], t[:, 0], np.zeros(len(t))])
+    return t3, n
+
+
+def _a_local(C, O):
+    """El desvío O de la pata de regreso, de la cuerda a la línea central C, en lo que va a lo
+    largo de C, a su izquierda y hacia arriba. Mezclando en el mundo, donde la línea central de A y
+    la de B van en sentidos distintos, el desvío pasaba por cero y las patas se atravesaban (paso 3
+    del ocho doble, en el aire)."""
+    t3, n = _marco(C)
+    return np.column_stack([np.sum(O * t3, axis=1), np.sum(O * n, axis=1), O[:, 2]])
+
+
+def _por_largo_con(P, V, paso: float):
+    """P remuestreada cada `paso` a lo largo de ella (`_por_largo`) y V (lo que va con cada punto,
+    (M,) o (M, k)) en esos mismos lugares."""
+    l = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))])
+    Q, u = _por_largo(P, paso)
+    V = np.asarray(V, float)
+    if V.ndim == 1:
+        return Q, np.interp(u, l, V)
+    return Q, np.column_stack([np.interp(u, l, V[:, k]) for k in range(V.shape[1])])
+
+
+def _senos(A: PoseVideo, B: PoseVideo):
+    """Los senos de A y B si el paso enhebra un seno (la punta del chicote quieta y el firme que
+    se corre por su camino), y cuántos nodos entran por el firme; None si no."""
+    h, N = B.h, len(B.X)
+    D = int(round((A.o - B.o) / h))
+    if D < 0 or len(A.X) != N:
+        return None
+    # El último nodo de regreso que no cambia (q) y el último del firme que solo se corre (p). Los
+    # dos se mueven un poco (hasta ALINEAR: la cuerda se asienta distinto en cada paso).
+    dif = np.linalg.norm(A.X[::-1] - B.X[::-1], axis=1) > ALINEAR
+    pre = np.linalg.norm(B.X[:N - D] - A.X[D:], axis=1) > ALINEAR
+    if not dif.any() or not pre.any():
+        return None
+    q = N - int(np.argmax(dif))
+    p = int(np.argmax(pre)) - 1
+    if p < 1 or q > N - 1:
+        return None
+    sA, sB = _seno_de(A.X, h, p + D, q), _seno_de(B.X, h, p, q)
+    if sA is None or sB is None or sA.lado != sB.lado:
+        return None
+    return sA, sB, D
+
+
+def _ancho_punta(u, L, sep):
+    """Lo que se separa cada pata de la línea central a u de su salida (que mide L): sep/2, y en
+    la punta, media vuelta."""
+    r = sep / 2
+    x = np.clip((u - (L - r)) / max(r, 1e-9), 0.0, 1.0)
+    return r * np.sqrt(np.clip(1.0 - x * x, 0.0, 1.0))
+
+
+SENO_UNION = 3.0       # d: lo que tardan las patas en llegar justo a donde el seno sale
+SENO_COMUN = 5.0       # d: lo del comienzo del seno que de A a B se mueve menos que esto va en línea
+                       # recta, como la vuelta del ocho doble que se cierra alrededor del seno
+SENO_BOLSA = 0.0       # d: lo más que espera en la bolsa; lo demás vuelve por el firme y sale al enhebrar.
+                       # Sin bolsa: `_inflar` conserva lo que gira el camino, y la vuelta del paso 2 del
+                       # ocho doble, con 2,4 d de más, se enrollaba en un caracol (segunda previa, 7 dic)
+SENO_HOLGURA = 0.2     # d: lo que la cuerda que cruza pasa por encima de la otra (HOLGURA, 1 d, en el
+                       # ocho doble tallado, a 1 d, subía todo el nudo en cadena)
+SENO_CRUCE = 6.0       # d: dos lugares de la cuerda más cerca que esto a lo largo de ella no se cruzan
+
+
+SENO_VEL_AIRE = 5.0    # d/s: la mano que lleva el seno por el aire (con VEL_AIRE, la punta se quedaba
+                       # atrás y se arrugaba al llegar; la primera previa del ocho doble, 7 dic)
+SENO_ALTO = 2.5       # d: lo que la mano levanta la punta del seno en el aire («Levantar la punta», 7 dic)
+SENO_SUBE = 0.25       # del aire: lo que tarda la mano en levantar la punta
+SENO_BAJA = 0.2        # del aire: lo que tarda en bajarla al llegar
+SENO_ABRE = 12.0       # d: antes de llegar a su lugar, la punta empieza a abrir la gota
+SENO_RESORTE = 25.0    # N/d: los resortes del seno mientras la mano lo lleva
+SENO_GOTA_R = 1.0      # d: el radio de la punta del seno (en las poses del ocho doble, la gota mide
+                       # hasta 3,7 d de ancho)
+SENO_GOTA_T = 2.0      # d: lo que tarda la gota en angostarse hasta el ancho de las patas
+
+
+def _punta_derecha(C, u, largo: float, alza: float = 1.0):
+    """La línea central C (cada SENO_PASO, en u) con sus últimos `largo` derechos, hacia donde
+    termina: la gota de la punta va sobre ese eje. Sobre la línea central doblada (la de la gota
+    de A, o la que se curva al girar), sus desvíos se doblaban sobre sí mismos y la punta de la
+    guía era un bulto arrugado que la cuerda no podía seguir: se quedaba colgando mientras las
+    patas se iban (la primera previa del ocho doble, 7 dic)."""
+    k = int(np.searchsorted(u, u[-1] - largo))
+    if k >= len(C) - 2:
+        return C
+    d = C[-1, :2] - C[k, :2]
+    L = float(np.linalg.norm(d))
+    if L < 1e-6:
+        return C
+    C = C.copy()
+    s = (u[k:] - u[k]) / max(u[-1] - u[k], 1e-9)
+    C[k:, :2] = C[k, :2] + s[:, None] * d
+    # Derecha en el espacio y de su largo: donde el camino se curva, la cuerda de lo que se
+    # endereza mide menos que la gota, y la mano levanta la punta lo que falta. Acostada en esa
+    # cuerda, la gota se apretaba y la cuerda se enrollaba en un caracol sobre la vuelta del lazo
+    # (la segunda previa del ocho doble; «Levantar la punta», 7 dic).
+    # Con `alza` menos que 1, la punta baja a la mesa y lo que sobra se levanta en medio de la gota,
+    # en un arco: la punta tiene que pasar por debajo del cruce, y bajándola entera la gota se
+    # volvía a apretar dentro del lazo (v10, 7 dic).
+    arc = u[-1] - u[k]
+    dz = float(C[-1, 2] - C[k, 2])
+    forma = alza * s + (1.0 - alza) * np.sin(np.pi * s)
+    def largo_con(H):
+        z = s * dz + H * forma
+        return float(np.sum(np.sqrt((L * np.diff(s)) ** 2 + np.diff(z) ** 2)))
+    lo_, hi_ = 0.0, arc
+    if largo_con(0.0) < arc:
+        for _ in range(40):
+            mid = (lo_ + hi_) / 2
+            lo_, hi_ = (mid, hi_) if largo_con(mid) < arc else (lo_, mid)
+    else:
+        lo_ = 0.0
+    C[k:, 2] = C[k, 2] + s * dz + lo_ * forma
+    return C
+
+
+def _patas(C, O, alfa, sep, lado, Xq=None, Xp=None, gota=None, alza=1.0, abre=1.0):
+    """El camino de la cuerda alrededor de la línea central C: la pata de regreso, de la salida a
+    la punta, y la de ida, de vuelta a la salida (cada SENO_PASO). Cada pata va donde dice O (la
+    de regreso; la de ida, al revés), y donde `alfa` es 1, a sep/2 de costado, de su `lado`, con
+    media vuelta en la punta: así va la bolsa, que no tiene patas conocidas. Con Xq y Xp, las patas
+    salen justo de ahí (el nodo q del regreso y el p de la ida), corridas en sus primeros
+    SENO_UNION."""
+    l = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))])
+    C, u = _por_largo(C, SENO_PASO)
+    O = np.column_stack([np.interp(u, l, O[:, k]) for k in range(3)])
+    alfa = np.interp(u, l, alfa)[:, None]
+    C = _punta_derecha(C, u, SENO_GOTA if gota is not None else SENO_GOTA_R + SENO_GOTA_T, alza)
+    t3, n = _marco(C)
+    O = O[:, :1] * t3 + O[:, 1:2] * n + O[:, 2:] * np.array([0.0, 0.0, 1.0])
+    w = _ancho_punta(u, u[-1], sep)[:, None]
+    off = (1.0 - alfa) * O + alfa * lado * w * n
+    # La punta es una gota: media vuelta de SENO_GOTA_R de radio (o del ancho que tienen ahí las
+    # patas, si es más: a mitad del camino, la mano va donde en B la gaza está abierta), que se
+    # angosta en SENO_GOTA_T hasta el ancho de las patas. Con media vuelta del ancho de las patas
+    # (1 d), la punta era más cerrada de lo que se dobla la cuerda, y en el motor se rizaba en un
+    # nudito (la primera previa del ocho doble, 7 dic).
+    d = u[-1] - u
+    # La gota cerrada: media vuelta de SENO_GOTA_R que se angosta en SENO_GOTA_T hasta las patas.
+    r = max(SENO_GOTA_R, float(np.linalg.norm(off[max(0, len(u) - 1 - int(sep / SENO_PASO)), :2])))
+    if gota is not None:
+        r = SENO_GOTA_R
+    ancho_c = np.where(d <= r, np.sqrt(np.clip(r * r - (r - d) ** 2, 0.0, None)),
+                       sep / 2 + (r - sep / 2) * _suave(np.clip((r + SENO_GOTA_T - d) / SENO_GOTA_T, 0.0, 1.0)))
+    g_c = _suave(np.clip((r + SENO_GOTA_T - d) / (SENO_GOTA_T / 2), 0.0, 1.0))[:, None]
+    if gota is not None:
+        # Con `abre` menos que 1, la gota de la pose se cierra hacia la de las patas juntas: abierta,
+        # pasaba por debajo de la cuerda apretada en la esquina del lazo y se doblaba raro («se sigue
+        # doblando raro al pasar por debajo», tercera previa, 7 dic).
+        gd, ga = gota
+        g_a = _suave(np.clip((float(gd[-1]) - d) / (float(gd[-1]) / 2), 0.0, 1.0))[:, None]
+        ancho = abre * np.interp(d, gd, ga) + (1.0 - abre) * ancho_c
+        g = abre * g_a + (1.0 - abre) * g_c
+    else:
+        ancho, g = ancho_c, g_c
+    off = (1.0 - g) * off + g * lado * ancho[:, None] * n
+    reg = C + off
+    ida = C - off
+    if Xq is not None:
+        f = _suave(np.clip(1.0 - u / SENO_UNION, 0.0, 1.0))[:, None]
+        reg = reg + f * (np.asarray(Xq, float) - reg[0])
+        ida = ida + f * (np.asarray(Xp, float) - ida[0])
+    return np.vstack([reg, ida[::-1][1:]])
+
+
+def _nodos_seno(Lp, h, q, firme, D, pB, N, corre=None):
+    """Los nodos de la cuerda con el seno en el camino Lp (de q a donde se separa del firme): de q
+    hacia atrás por Lp, a h cada uno, y antes, el firme corrido por su camino (`firme`, A.X: el
+    nodo pB de B está donde estaba el pB + D de A), y con `corre`, corrido eso junto al seno (en
+    SENO_UNION). Da los nodos y el nodo (fraccionario) donde se separa."""
+    G = np.zeros((N, 3))
+    L = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(Lp, axis=0), axis=1))])
+    i_sep = q - float(L[-1]) / h
+    ii = np.arange(N, dtype=float)
+    dentro = (ii <= q) & (ii >= i_sep)
+    lam = (q - ii[dentro]) * h
+    for k in range(3):
+        G[dentro, k] = np.interp(lam, L, Lp[:, k])
+    antes = np.flatnonzero(ii < i_sep)
+    j = ii[antes] + (pB - i_sep) + D
+    sA = np.arange(len(firme), dtype=float)
+    for k in range(3):
+        G[antes, k] = np.interp(j, sA, firme[:, k])
+    fuera = j < 0                                # antes del comienzo de A: derecho hacia atrás
+    if fuera.any():
+        t0 = firme[0] - firme[1]
+        G[antes[fuera]] = firme[0] + (-j[fuera])[:, None] * t0
+    if corre is not None:
+        f = _suave(np.clip(1.0 - (i_sep - ii[antes]) * h / SENO_UNION, 0.0, 1.0))
+        G[antes] += f[:, None] * np.asarray(corre, float)
+    return G, i_sep
+
+
+def _largo_de(P) -> float:
+    return float(np.sum(np.linalg.norm(np.diff(P, axis=0), axis=1)))
+
+
+def _remuestrear(P, m: int, V=None):
+    """P repartida en m puntos iguales a lo largo de ella (y con V, V en esos lugares)."""
+    l = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))])
+    s = np.linspace(0.0, l[-1], m)
+    Q = np.column_stack([np.interp(s, l, P[:, k]) for k in range(3)])
+    if V is None:
+        return Q
+    return Q, np.column_stack([np.interp(s, l, V[:, k]) for k in range(V.shape[1])])
+
+
+def _bolsa_de(plano, bolsa, largo: float):
+    """Entre el camino `plano` y la `bolsa` (con los mismos puntos a lo largo), la mezcla que
+    mide `largo`, y cuánto tiene de la bolsa (de 0 a 1)."""
+    if largo <= _largo_de(plano) + 1e-9:
+        return plano, 0.0
+    if largo >= _largo_de(bolsa) - 1e-9:
+        return bolsa, 1.0
+    a, b = 0.0, 1.0
+    for _ in range(30):
+        g = (a + b) / 2
+        if _largo_de(plano + g * (bolsa - plano)) < largo:
+            a = g
+        else:
+            b = g
+    g = (a + b) / 2
+    return plano + g * (bolsa - plano), g
+
+
+def _ang(v):
+    return math.atan2(float(v[1]), float(v[0]))
+
+
+SENO_EJE = 3.0         # d: hacia dónde sale el seno: la dirección de sus primeros SENO_EJE
+
+
+def _eje(P) -> float:
+    """Hacia dónde sale de su salida la forma P (puntos iguales a lo largo): a su punto a
+    SENO_EJE, o a la mitad si es más corta. Con la cuerda de la salida a la punta, en el paso 2 del
+    ocho doble la cola que cuelga y el gancho de la bolsa apuntaban casi al revés (168°)."""
+    L = _largo_de(P)
+    k = int(round(min(SENO_EJE, L / 2) / max(L, 1e-9) * (len(P) - 1)))
+    return _ang(P[max(k, 1), :2] - P[0, :2])
+
+
+def _giro_corto(P, Q) -> float:
+    """Lo que gira la salida del seno de la forma P a la Q, por el lado más corto."""
+    return (_eje(Q) - _eje(P) + math.pi) % (2 * math.pi) - math.pi
+
+
+def _cortes_planta(P, R) -> int:
+    """Cuántas veces se cortan en planta la polilínea P y los tramos de R (lista de polilíneas)."""
+    a, b = P[:-1, :2], P[1:, :2]
+    n = 0
+    for Q in R:
+        c, d = Q[:-1, :2], Q[1:, :2]
+        r = (b - a)[:, None, :]
+        q = (d - c)[None, :, :]
+        den = r[..., 0] * q[..., 1] - r[..., 1] * q[..., 0]
+        w = c[None, :, :] - a[:, None, :]
+        with np.errstate(divide="ignore", invalid="ignore"):
+            t = (w[..., 0] * q[..., 1] - w[..., 1] * q[..., 0]) / den
+            u = (w[..., 0] * r[..., 1] - w[..., 1] * r[..., 0]) / den
+        n += int(np.sum((np.abs(den) > 1e-12) & (t >= 0) & (t < 1) & (u >= 0) & (u < 1)))
+    return n
+
+
+SENO_GIRO_MUESTRAS = (0.2, 0.35, 0.5, 0.65, 0.8)
+
+
+def _giro_que_menos_cruza(restoA, bolsa_m, base_de, resto) -> float:
+    """El giro de la salida del seno, por el lado en que el seno pasa sobre menos cuerda: por el más
+    corto, en el paso 3 del ocho doble, el seno barría el lazo del paso 2 y terminaba del otro lado
+    del firme, que en la pose cruza por encima (v12, 7 dic)."""
+    g = _giro_corto(restoA, bolsa_m)
+    mejor = None
+    for gi in (g, g - math.copysign(2 * math.pi, g)):
+        n = 0
+        for w in SENO_GIRO_MUESTRAS:
+            c = _girar(restoA, bolsa_m, w, gi)
+            b = base_de(w)
+            n += _cortes_planta(np.vstack([b, c + (b[-1] - c[0])])[::4], resto)
+        if mejor is None or n < mejor[0]:
+            mejor = (n, gi)
+    return mejor[1]
+
+
+def _girar(P, Q, w: float, giro: float):
+    """Entre las formas P y Q (los mismos puntos a lo largo, de la salida a la punta), la que va a
+    `w`: cada una vista desde su salida, de cara a su punta, se mezcla así, y se gira `giro` por
+    `w`. Mezclando en línea recta, el seno se doblaba sobre sí mismo encima del nudo."""
+    def rot(a):
+        c, s = math.cos(a), math.sin(a)
+        return np.array([[c, -s], [s, c]])
+    a_P, a_Q = _eje(P), _eje(Q)
+    qP = (P[:, :2] - P[0, :2]) @ rot(-a_P).T
+    qQ = (Q[:, :2] - Q[0, :2]) @ rot(-a_Q).T
+    q = qP + w * (qQ - qP)
+    R = np.empty_like(P)
+    R[:, :2] = P[0, :2] + w * (Q[0, :2] - P[0, :2]) + q @ rot(a_P + w * giro).T
+    R[:, 2] = P[:, 2] + w * (Q[:, 2] - P[:, 2])
+    return R
+
+
+SENO_PAR_CRUCES = 3.0  # d: dos cruces más cerca que esto en los dos tramos son el mismo pellizco
+
+
+def _sin_pares_imposibles(cr):
+    """Los cruces sin los pares que se contradicen: dos cruces casi en el mismo lugar de los dos
+    tramos, uno encima y el otro debajo. Las patas del seno se pellizcan al pasar (paso 4 del ocho
+    doble, cuadro 135), y levantando las dos cosas las alturas subían en cadena hasta 10 d."""
+    norm = [(min(c[0], c[1]), max(c[0], c[1]), bool(c[3]) == (c[0] < c[1])) for c in cr]
+    fuera = set()
+    for i in range(len(cr)):
+        for j in range(i + 1, len(cr)):
+            a, b = norm[i], norm[j]
+            if (abs(a[0] - b[0]) < SENO_PAR_CRUCES and abs(a[1] - b[1]) < SENO_PAR_CRUCES
+                    and a[2] != b[2]):
+                fuera.update((i, j))
+    return [c for k, c in enumerate(cr) if k not in fuera]
+
+
+def _tramo_largo_seno(A: PoseVideo, B: PoseVideo):
+    """La guía del paso A al B cuando se enhebra un seno (ver arriba), o None si el paso no es
+    eso. La mano levanta la punta del seno y la lleva por el aire hasta la entrada al camino nuevo
+    de la línea central (ENTRADA antes de su primer cruce nuevo por debajo); ahí la baja, cierra la
+    gota para pasar por debajo y la lleva por el camino, y la vuelve a abrir al llegar. La cuerda
+    de más vuelve por el firme (SENO_BOLSA)."""
+    ss = _senos(A, B)
+    if ss is None:
+        return None
+    sA, sB, D = ss
+    h, N = B.h, len(B.X)
+    CA, OA, CB, OB = sA.C, sA.O, sB.C, sB.O
+    uA = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(CA, axis=0), axis=1))])
+    uB = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(CB, axis=0), axis=1))])
+    lA, lB = float(uA[-1]), float(uB[-1])
+    # Donde se separan las líneas centrales de A y de B.
+    m = min(len(CA), len(CB))
+    lejos = np.linalg.norm(CA[:m, :2] - CB[:m, :2], axis=1) > SENO_COMUN
+    k_dep = int(np.argmax(lejos)) if lejos.any() else m - 1
+    u_dep = float(uB[k_dep])
+
+    def u_de(sig):
+        i = sig / h
+        if sB.v <= i <= sB.q:
+            return (sB.q - i) * h
+        if sB.p <= i < sB.v:
+            return (i - sB.p) * h
+        return None
+    # La entrada: ENTRADA antes del primer cruce nuevo en que el seno pasa por debajo (por encima
+    # lo lleva el aire). En un cruce del seno consigo mismo, cuenta el tramo que llega después.
+    primero = math.inf
+    for sa, sb, enc in _referencia(B.X, h):
+        ua, ub = u_de(sa), u_de(sb)
+        if ua is not None and (ub is None or ua >= ub):
+            u, arriba = ua, enc
+        elif ub is not None:
+            u, arriba = ub, not enc
+        else:
+            continue
+        if u > u_dep + h and not arriba:
+            primero = min(primero, u)
+    u_e = max(min(max(u_dep + ENTRADA_MIN, primero - ENTRADA), lB - 1.0), u_dep)
+    k_e = int(min(np.searchsorted(uB, u_e), len(CB) - 1))
+    # Las bolsas: el camino de B de la salida a la entrada, plano o inflado con la cuerda de A.
+    plano = CB[k_dep:k_e + 1]
+    sobra = min(max(lA - u_dep - _largo_de(plano), 0.0), SENO_BOLSA)
+    bolsa = _inflar(plano, sobra) if sobra > 0.5 and len(plano) > 3 else None
+    M_b = 200
+    plano_m, O_plano = _remuestrear(plano, M_b, OB[k_dep:k_e + 1])
+    bolsa_m = plano_m if bolsa is None else _remuestrear(bolsa, M_b)
+    es_bolsa = 0.0 if bolsa is None else 1.0
+    largo_bolsa, largo_plano = _largo_de(bolsa_m), _largo_de(plano_m)
+    restoA, O_restoA = _remuestrear(CA[k_dep:], M_b, OA[k_dep:])
+    # Lo que no es del seno (el firme hasta donde sale y lo de después del regreso), como está en B.
+    resto = [B.X[:max(sB.p - 3, 2)][::2], B.X[min(sB.q + 3, N - 2):][::2]]
+    giro = _giro_que_menos_cruza(restoA, bolsa_m,
+                                 lambda w: CA[:k_dep + 1] + _suave5(w) * (CB[:k_dep + 1] - CA[:k_dep + 1]), resto)
+    # El recorrido de la mano: por el aire (de la punta del seno de A a la entrada) y por el camino.
+    la = max(float(np.linalg.norm(CA[-1, :2] - CB[k_e, :2])) * 1.3, 2.0)
+    U = _recorrido_largo(0.0, la + (lB - u_e), lambda u: SENO_VEL_AIRE if u < la else VEL)
+    F = len(U) - 1
+    sube = _suave(np.linspace(0.0, 1.0, M_b))
+    constr, prios, cortes = [], [], []
+    for f, u in enumerate(U):
+        wc = float(_suave5(f / max(F, 1)))
+        # Lo común llega a B con la mano: la punta llega a donde se cierra el lazo con el lazo ya
+        # abierto (con wc, el lazo seguía chico al llegar y la punta se enrollaba adentro: el
+        # caracol de la segunda previa, 7 dic).
+        wb = float(_suave5(u / la)) if u < la else 1.0
+        base = CA[:k_dep + 1] + wb * (CB[:k_dep + 1] - CA[:k_dep + 1])
+        O_base = OA[:k_dep + 1] + wb * (OB[:k_dep + 1] - OA[:k_dep + 1])
+        if u < la:
+            w = float(_suave5(u / la))
+            cuerpo = _girar(restoA, bolsa_m, w, giro)
+            # La mano levanta la punta, la lleva arriba y la baja solo al llegar a donde se cierra el
+            # lazo: con sin(πw), la punta ya iba por la mesa en la última parte («Levantar la
+            # punta», 7 dic).
+            r = u / la
+            alto = float(_suave(min(r / SENO_SUBE, 1.0)) * _suave(min((1.0 - r) / SENO_BAJA, 1.0)))
+            cuerpo[:, 2] += SENO_ALTO * alto * sube
+            O_c = O_restoA + w * (O_plano - O_restoA)
+            a_c = np.full(M_b, w * es_bolsa)
+            alza = abre = 1.0
+        else:
+            uh = u_e + (u - la)
+            # La mano baja la punta mientras llega al cruce por el que pasa por debajo: levantada,
+            # se enredaba con lo que pasa por encima (v9, 7 dic).
+            alza = float(_suave(np.clip(1.0 - (uh - u_e) / ENTRADA, 0.0, 1.0)))
+            # La gota se cierra mientras llega al cruce y se vuelve a abrir al acercarse a su lugar.
+            abre = max(float(_suave(np.clip(1.0 - (uh - u_e) / ENTRADA, 0.0, 1.0))),
+                       float(_suave(np.clip((uh - (lB - SENO_ABRE)) / (SENO_ABRE - 2.0), 0.0, 1.0))))
+            pr = (uh - u_e) / max(lB - u_e, 1e-9)
+            cuerpo, g = _bolsa_de(plano_m, bolsa_m, largo_bolsa + (largo_plano - largo_bolsa) * pr)
+            O_c, a_c = O_plano, np.full(M_b, g * es_bolsa)
+            k_h = int(min(np.searchsorted(uB, uh), len(CB) - 1))
+            if k_h > k_e:
+                cuerpo = np.vstack([cuerpo, CB[k_e + 1:k_h + 1]])
+                O_c = np.vstack([O_c, OB[k_e + 1:k_h + 1]])
+                a_c = np.concatenate([a_c, np.zeros(k_h - k_e)])
+        # La bolsa sale de donde termina lo común (entre A y B: salen de lugares un poco distintos,
+        # por la pareja del primer nodo), corrida en sus primeros SENO_UNION.
+        uc = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(cuerpo, axis=0), axis=1))])
+        cuerpo = cuerpo + _suave(np.clip(1.0 - uc / SENO_UNION, 0.0, 1.0))[:, None] * (base[-1] - cuerpo[0])
+        # Lo que el seno deja (el chicote y el borde del firme) va de A a B con el cuadro.
+        cola = A.X[sB.q:] + wc * (B.X[sB.q:] - A.X[sB.q:])
+        corre = wc * (B.X[sB.p] - A.X[sB.p + D])
+        Lp = _patas(np.vstack([base, cuerpo[1:]]), np.vstack([O_base, O_c[1:]]),
+                    np.concatenate([np.zeros(len(base)), a_c[1:]]), sB.sep, sB.lado, cola[0],
+                    A.X[sB.p + D] + corre, sB.gota, alza, abre)
+        G, i_sep = _nodos_seno(Lp, h, sB.q, A.X, D, sB.p, N, corre)
+        G[sB.q:] = cola
+        constr.append(G)
+        # En un cruce que nace en el tramo, va encima lo del seno más cerca de su punta, que es lo
+        # que lleva la mano (de una pata o de la otra): sin eso, el seno que se cruza consigo
+        # mismo pedía encimas en círculo y las alturas subían sin fin.
+        ii = np.arange(N, dtype=float)
+        lam = (sB.q - ii) * h
+        mitad = (sB.q - i_sep) * h / 2
+        pr = np.where(lam <= mitad, lam, 2 * mitad - lam)
+        prios.append(np.where((ii >= i_sep) & (ii <= sB.q), 1.0 + pr, 0.0))
+        cortes.append(i_sep)
+    # Lo que la línea central no da: lo de A se va al empezar y lo de B llega al terminar.
+    dA, dB = A.X - constr[0], B.X - constr[-1]
+    nC = max(1, int(round(CORRIGE * F)))
+    borr = []
+    for f, G in enumerate(constr):
+        a = float(_suave5(1.0 - f / nC)) if f < nC else 0.0
+        b = float(_suave5((f - (F - nC)) / nC)) if f > F - nC else 0.0
+        env = math.sin(math.pi * f / max(F, 1))
+        borr.append(_Borrador(G=G + a * dA + b * dB, n=N, manos=[0, N - 1], hasta=(N - 1) * h,
+                              mov=prios[f], holgura=lambda a_, b_, env=env: (SENO_HOLGURA * env, 1.0),
+                              exacto=B.X if f == F else (A.X if f == 0 else None)))
+    cruces = _seguir_cruces(borr, h, _referencia(A.X, h), _referencia(B.X, h), True)
+    guia = []
+    for f, (b, cr) in enumerate(zip(borr, cruces)):
+        G = b.G.copy()
+        # Las dos patas del seno a la misma distancia de su salida no se cruzan: se tocan al dar la
+        # vuelta en la punta, o donde el seno dobla más cerrado que su ancho.
+        s_q, mitad = sB.q * h, (sB.q - cortes[f]) * h / 2
+
+        def u_seno(s):
+            lam = s_q - s
+            return None if not 0.0 <= lam <= 2 * mitad else min(lam, 2 * mitad - lam)
+        # Y sin preparar los cruces antes de que aparezcan (los de peso menor que 1): la cuerda se
+        # corre a lo largo del seno, y el mismo cruce, preparado en el σ donde iba a nacer en cada
+        # cuadro, se apilaba en una escalera de subidas.
+        cr = [c for c in cr if c[4] >= 1.0 and abs(c[0] - c[1]) >= SENO_CRUCE
+              and not (u_seno(c[0]) is not None and u_seno(c[1]) is not None
+                       and abs(u_seno(c[0]) - u_seno(c[1])) < SENO_CRUCE)]
+        cr = _sin_pares_imposibles(cr)
+        G[:, 2] = alturas(G, h, cr, b.holgura)
+        if b.exacto is not None:
+            G = b.exacto.copy()
+        # El seno, de su salida al chicote, con resortes más firmes: con RESORTE, el motor se
+        # quedaba hasta 10 d atrás de la guía en el aire y la cuerda se enredaba persiguiéndola
+        # (la primera previa del ocho doble, 7 dic).
+        k = np.full(N, RESORTE)
+        if 0 < f < F:
+            k[int(math.floor(cortes[f])):] = SENO_RESORTE
+        guia.append(_cuadro_largo(G, h, k, [0, N - 1], suelto=False,
+                                  largos=_largos_de(A, B, f / max(F, 1))))
+    n_aire = int(np.searchsorted(U, la))
+    fases = {"aire": (0, n_aire), "enhebrar": (n_aire, F)}
+    guia += _asentado(A, B)
+    fases["asentar"] = (F + 1, len(guia) - 1)
+    tr = Tramo(B.n, "seno", A.X.copy(), B.X.copy(), guia, fases)
+    tr.seno = dict(giro=math.degrees(giro), u_dep=u_dep, u_e=u_e, lA=lA, lB=lB, sobra=sobra,
+                   k_dep=k_dep, k_e=k_e, la=la, bolsa=bolsa is not None)
+    return tr
+
+
 def _tramo_largo_gaza(A: PoseVideo, B: PoseVideo) -> Tramo | None:
     """La guía del paso A al B cuando la cuerda que entra por el firme forma una gaza con un cruce
     nuevo, como la gaza pequeña del as de guía (T21c). Un lazo no sale de una cuerda acostada sin
@@ -2573,7 +3185,8 @@ def animar_largo(A: PoseVideo, B: PoseVideo, solido=None, buscar=None) -> Animad
     elif B.modo == "punta" and (B.enhebra or solido is not None):
         tr = _tramo_largo_enhebrar(A, B, solido)
     else:
-        tr = ((_tramo_largo_gaza(A, B) if B.modo == "firme" and solido is None else None)
+        libre = B.modo == "firme" and solido is None
+        tr = ((libre and (_tramo_largo_seno(A, B) or _tramo_largo_gaza(A, B)))
               or _tramo_largo_firme(A, B, mano=B.modo == "punta"))
     c = seguir(tr.x0, tr.guia, solido)
     fases = dict(tr.fases)
