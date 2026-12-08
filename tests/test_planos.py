@@ -18,7 +18,8 @@ ARBOLES = ("mariposa-alpina", "margarita", "puno-de-mono")
 TIENDA = ("ballestrinque", "tensor-ajustable", "nudo-de-liberacion-rapida", "pescador", "media-llave-y-dos-cotes",
           "presilla-de-alondra", "rizo", "cabeza-de-turco")
 ASTA = ("ocho", "nudo-aguja", "vuelta-de-cornamusa", "amarre-redondo")
-LOS_33 = ARBOLES + TIENDA + ASTA
+COMEDOR = ("simple", "ocho-doble", "vuelta-de-escota", "pescador-doble", "prusik", "tensor", "refuerzo-de-cabo")
+LOS_33 = ARBOLES + TIENDA + ASTA + COMEDOR
 CON_PLANOS = PILOTOS + LOS_33
 T0 = 100.0
 CORTE = T0 + MO.CORTE
@@ -145,13 +146,36 @@ def _redondo(mueve: bool = True) -> dict:
                           "izar": [1740, 2040]}, 2040, mueve)
 
 
-VIENTO = {"nudo-aguja": _aguja, "vuelta-de-cornamusa": _cornamusa, "amarre-redondo": _redondo,
+def _simple(mueve: bool = True) -> dict:
+    return _viento_desde({**_pasos(3), "apretar": [360, 540], "correr": [540, 720]}, 720, mueve)
+
+
+def _escota(mueve: bool = True) -> dict:
+    return _viento_desde({**_pasos(4), "apretar": [480, 660]}, 660, mueve)
+
+
+def _pescador_doble(mueve: bool = True) -> dict:
+    return _viento_desde({**_pasos(6), "apretar": [720, 900]}, 900, mueve)
+
+
+def _prusik(mueve: bool = True) -> dict:
+    return _viento_desde({**_pasos(4), "correr": [480, 720], "tensar": [720, 900]}, 900, mueve)
+
+
+def _tensor(mueve: bool = True) -> dict:
+    return _viento_desde(_pasos(6), 720, mueve)
+
+
+VIENTO = {"simple": _simple, "vuelta-de-escota": _escota, "pescador-doble": _pescador_doble, "prusik": _prusik,
+          "tensor": _tensor, "nudo-aguja": _aguja, "vuelta-de-cornamusa": _cornamusa, "amarre-redondo": _redondo,
           "mariposa-alpina": _argollas, "tensor-ajustable": _estaca, "nudo-de-liberacion-rapida": _anilla,
           "pescador": _roto, "media-llave-y-dos-cotes": _al_arbol}
 AP = {"as-de-guia": lambda: _arbol(15.0, True), "amarre-cuadrado": lambda: _mesa(7.2), "eslinga-de-andamio": _repisa,
       "margarita": _largo, "puno-de-mono": _rama, "ballestrinque": _perimetro, "presilla-de-alondra": _con("colgar"),
       "rizo": _con("empujar"), "cabeza-de-turco": lambda: _fases({"subir": [0, 180]}),
       "ocho": lambda: _fases({**_pasos(3), "apretar": [360, 540], "correr": [540, 840], "tiron": [840, 960]}),
+      "ocho-doble": lambda: _fases({**_pasos(4), "enganchar": [480, 600], "apretar": [600, 780], "colgar": [780, 960]}),
+      "refuerzo-de-cabo": lambda: _fases({**_pasos(7), "pasar": [840, 1200]}),
       **VIENTO}
 
 
@@ -769,8 +793,10 @@ def _segmentos(hp: PL.Horario) -> dict:
 
 USO = {"mariposa-alpina": "colgar", "margarita": "ropa", "puno-de-mono": "lanzar", "ballestrinque": "tensar",
        "presilla-de-alondra": "colgar", "rizo": "empujar", "cabeza-de-turco": "subir", "ocho": "correr",
-       "nudo-aguja": "izar", **dict.fromkeys(("tensor-ajustable", "nudo-de-liberacion-rapida", "pescador",
-                                              "media-llave-y-dos-cotes", "vuelta-de-cornamusa", "amarre-redondo"),
+       "nudo-aguja": "izar", "simple": "correr", "ocho-doble": "colgar", "tensor": "paso 6",
+       "refuerzo-de-cabo": "pasar", **dict.fromkeys(("tensor-ajustable", "nudo-de-liberacion-rapida", "pescador",
+                                              "media-llave-y-dos-cotes", "vuelta-de-cornamusa", "amarre-redondo",
+                                              "vuelta-de-escota", "pescador-doble", "prusik"),
                                              "viento")}
 
 
@@ -826,6 +852,14 @@ def test_en_el_amarre_redondo_los_ahorcados_van_con_su_palabra():
     assert s["paso 4"][1][3] <= 3.0 and s["paso 4"][0] >= _palabra(hp, "y los ahorcados,") - PL.CON_LA_VOZ - 1e-3
     assert s["el otro amarre"][0] >= _palabra(hp, "Con la cuerda tensa") - PL.CON_LA_VOZ - 1e-3
     assert s["parar el asta"][0] + PL.dura(s["parar el asta"][1]) <= _plano(hp, "por-que").hasta + 1e-6
+
+
+def test_en_el_tensor_la_cumbrera_sube_y_sopla_cuando_la_voz_lo_dice():
+    hp = _horario("tensor", _tensor())
+    s = _segmentos(hp)
+    assert s["paso 5"][1][3] <= 3.0 and s["paso 6"][1][3] == 1.0
+    assert s["paso 6"][0] >= _palabra(hp, "Tiras del chicote,") - PL.CON_LA_VOZ - 1e-3
+    assert s["viento"][0] >= _palabra(hp, "Sopla el viento,") - PL.CON_LA_VOZ - 1e-3
 
 
 def test_el_de_liberacion_rapida_aguanta_y_despues_se_suelta_con_el_tiron():
@@ -893,7 +927,10 @@ CERCA = {
                "cabeza-de-turco": ("panoleta", "anillo-a", "anillo-b", "anillo-c")},
     "asta": {"ocho": ("ocho", "ocho-cerca"), "nudo-aguja": ("aguja", "aguja-cerca"),
              "vuelta-de-cornamusa": ("cornamusa", "cornamusa-cerca"),
-             "amarre-redondo": ("amarres", "amarres-cerca", "asta-medio")}}
+             "amarre-redondo": ("amarres", "amarres-cerca", "asta-medio")},
+    "comedor": {"ocho-doble": ("farol", "farol-cerca", "mesa-farol"),
+                "vuelta-de-escota": ("escota", "escota-cerca", "esquina-c"),
+                "refuerzo-de-cabo": ("algodon", "algodon-cerca", "ojal-algodon")}}
 
 
 @pytest.mark.parametrize("clave", sorted(CERCA))

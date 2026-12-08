@@ -8,7 +8,7 @@ Gabriel (8 dic), a «¿Abro ya la sesión de los planos de T19?»: «Sí, ábrel
 
 ## Estado
 
-Abierta el 8 dic. **La tienda y los árboles, escritos (8 dic),** cada uno con su hoja, esperando que Gabriel los vea. **El asta, escrita** (8 dic, la gestora: «sigue con el asta»), sin hoja: se dibuja cuando la gestora dé la ventana. La tienda va primero: de sus 8 nudos atan 5 (el tensor ajustable, el ballestrinque, la media llave y dos cotes, la presilla de alondra y el de liberación rápida; la gestora, 8 dic). De los árboles ata solo la margarita: se escribieron antes de saberlo. Los demás lugares, sin empezar.
+Abierta el 8 dic. **La tienda, aprobada** (Gabriel, 8 dic, con la hoja: «Sí, apruebo»; `docs/decisiones.md`, «Los planos de la tienda, aprobados»). El rizo y la cabeza de turco se miran otra vez cuando estén sus objetos. **Los árboles, escritos,** con su hoja, esperando que Gabriel los vea. Desde el 8 dic la gestora deja escribir el lugar siguiente mientras Gabriel mira uno; las hojas se le muestran de a una, y si pide cambios en el orden común de los planos, van a todos los lugares escritos. **El asta y el comedor, escritos** (8 dic, la gestora: «sigue con el asta. Después va el comedor»), sin hoja: se dibujan cuando la gestora dé la ventana. Faltan la leña, la cocina, el fogón, el almacén y el arroyo. La tienda va primero: de sus 8 nudos atan 5 (el tensor ajustable, el ballestrinque, la media llave y dos cotes, la presilla de alondra y el de liberación rápida; la gestora, 8 dic). De los árboles ata solo la margarita: se escribieron antes de saberlo. Los demás lugares, sin empezar.
 
 **Lo que ata hoy, por lugar** (la gestora, 8 dic, con la rama del atado): la tienda 5, el asta 2 (el ocho y el amarre redondo), el comedor 1 y medio (el simple; el ocho doble, hasta el paso 3), los árboles 1 (la margarita), el fogón 1 (el trípode), la leña medio (el fugitivo, hasta el paso 3), y la cocina, el arroyo y el almacén, ninguno.
 
@@ -32,6 +32,14 @@ Abierta el 8 dic. **La tienda y los árboles, escritos (8 dic),** cada uno con s
 - `driza-en-la-cornamusa` (vuelta de cornamusa): «izar» (a 4 veces), «paso 1» a «paso 6», «tirar» (la driza tira), «viento» (que termina quieto), «soltar» (con «sacas el cote») y «bajar» (la bandera baja).
 - `asta-de-dos-palos` (amarre redondo): «paso 1» a «paso 3» (las vueltas), «paso 4» a «paso 7» (los ahorcados, con «y los ahorcados», y el cierre, a 3 veces), «el otro amarre», «parar el asta», «izar» (a 2 veces) y «viento» (que mueve el asta).
 
+- `ojal-del-toldo` (simple): «paso 1» a «paso 3», «apretar», «correr» (la cuerda corre por el ojal hasta que el nudo topa) y «viento».
+- `farol-del-comedor` (ocho doble): «paso 1» a «paso 4», «enganchar» (el mosquetón en la gaza), «apretar» y «colgar» (el farol, que se mece de haberlo colgado). Sin viento.
+- `cuerda-del-toldo` (vuelta de escota): «paso 1» a «paso 4», «apretar» y «viento» (que nunca deja la cuerda floja).
+- `anillo-del-prusik` (pescador doble): «paso 1» a «paso 6», «apretar» (los dos nudos se juntan) y «viento».
+- `esquina-en-la-cumbrera` (prusik): «paso 1» a «paso 4», «correr» (sin carga, a 2 veces), «tensar» y «viento».
+- `cumbrera-tensa` (tensor): «paso 1» a «paso 4», «paso 5» (a 3 veces; la cumbrera sigue floja), «paso 6» (con «Tiras del chicote», a velocidad real) y «viento» (con «Sopla el viento»).
+- `punta-por-el-ojal` (refuerzo de cabo): «paso 1» a «paso 5», «paso 6» (a velocidad real), «paso 7» y «pasar» (la punta por el ojal, unas cuantas veces: el plano espera unos 6 s). Sin viento.
+
 El viento de cada escena dura lo que el video necesita, hasta unos 25 s en el reel con «por-que» alargado.
 
 **Los árboles, plano por plano** (con la voz estimada: la mariposa 45 s, la margarita 40 y el puño 35):
@@ -54,6 +62,18 @@ El viento de cada escena dura lo que el video necesita, hasta unos 25 s en el re
 - **Nudo aguja:** atar («aguja») · por qué («aguja-cerca») · la bandera (uso; sube y gira; «bandera-medio») · el nudo en el viento («aguja-cerca») · de lejos, callado (no lleva cierre; «aguja» → «bandera»).
 - **Vuelta de cornamusa** (el ejemplo 2): atar (la bandera sube a 4 veces y la vuelta se hace; «cornamusa») · por qué («cornamusa-cerca») · ráfaga («bandera-medio») · la cornamusa en el viento · soltar, con el cierre (se suelta con «sacas el cote» y la bandera baja; «cornamusa» → «asta-baja»).
 - **Amarre redondo:** atar (las vueltas; «amarre») · por qué (los ahorcados a 3 veces con «y los ahorcados», y con «Con la cuerda tensa» el otro amarre y el asta que se para; «amarre-cerca» → «amarres») · viento (la bandera sube a 2 veces y el viento mueve el asta; «asta-medio») · los amarres en el viento · de lejos («amarres» → «bandera»). El diseño ata los palos acostados; en el lugar el asta ya está parada, así que «amarre» y «amarre-cerca» miran el amarre de abajo parado. Si el motor los ata acostados, esas dos tomas siguen a la junta, como las de la mesa (`_mira_junta`).
+
+**El comedor, plano por plano** (el sol viene de +y; las tomas nuevas van en `TOMAS["comedor"]` junto a las del as de guía, que no cambian):
+- **Simple:** atar («ojal», con el sol de lado) · por qué («ojal-cerca») · correr (uso; «esquina-poste») · topado (sin voz; «ojal-cerca») · de lejos («esquina-poste» → «poste-lejos»).
+- **Ocho doble:** atar y enganchar («farol») · por qué («farol-cerca») · colgar («mesa-farol») · la gaza quieta · de lejos («farol» → «comedor-mesa»).
+- **Vuelta de escota:** atar («escota») · por qué («escota-cerca») · ráfaga («esquina-c») · en el viento · de lejos («esquina-c» → «arbol-c»).
+- **Pescador doble:** atar («anillo») · por qué («anillo-cerca») · ráfaga («esquina-a») · en el viento · de lejos («esquina-a» → «toldo-a»).
+- **Prusik:** atar y correr («prusik») · por qué («prusik-cerca») · ráfaga («esquina-a») · en el viento · de lejos («esquina-a» → «toldo-a»).
+- **Tensor:** atar («tensor-b») · por qué («tensor-b-cerca») · tensar, con la voz del uso («cumbrera-b») · en el viento · de lejos («cumbrera-b» → «toldo-b»). El cierre se dice y no se muestra.
+- **Refuerzo de cabo:** atar («algodon») · por qué («algodon-cerca») · pasar («ojal-algodon») · la punta entera · de lejos, callado, acercándose a la punta (no lleva cierre).
+- «toldo-a» y «toldo-b» son el toldo de lejos desde cada lado de la cumbrera, más cerca que «toldo»: desde una esquina, la cámara se alejaba de golpe.
+
+**La prueba del suelo** (`tests/test_suelo.py`) recorría las claves de `PL.TOMAS` con los lugares de la utilería, que son solo el comedor y la cocina. Ahora toma los lugares de T19 de `nudos/lugares.py`, con las tablas de `escenas.py` que traen en el lote, como hace `render/blender/lugares.py`. Así las tomas de los 33 también pasan por «no salta en ninguna toma». Tarda unos 6 minutos.
 
 **El reel de los 33** lo arma `_reel_33`: la prueba con la frase del reel y de lejos, callado; con «por-que», el nudo de cerca en medio.
 

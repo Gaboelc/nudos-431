@@ -23,11 +23,31 @@ def ut(monkeypatch):
     return modulo("utileria", monkeypatch)
 
 
+def _lugar(clave: str):
+    """El lugar de unas tomas de planos.py: el de la utilería (los pilotos) o uno de los de T19 (nudos/lugares.py)."""
+    if clave in U.LUGARES:
+        return U.lugar(clave)
+    from nudos import lugares
+    return lugares.lugar(clave)
+
+
 @pytest.fixture(scope="module")
 def suelos():
-    """El suelo de cada lugar, con un relieve de mentira."""
+    """El suelo de cada lugar, con un relieve de mentira. Los de T19 traen sus tablas de nudos/escenas.py en el lote, y
+    render/blender/lugares.py las pone antes de armarlos (`escenas_del_lote`): aquí también."""
+    from nudos import lugares
+    from nudos import pasto as P
     r = np.random.default_rng(1).uniform(0, 1, (64, 64)).astype(np.float32)
-    return {clave: E.suelo(clave, [o.para_blender() for o in U.lugar(clave).objetos], r) for clave in PL.TOMAS}
+    out = {}
+    with pytest.MonkeyPatch.context() as mp:
+        for clave in PL.TOMAS:
+            l = _lugar(clave)
+            for modulo, tablas in lugares.escenas_de(l).items():
+                for tabla, valor in tablas.items():
+                    mp.setitem(getattr({"formas": E, "donde": P}[modulo], tabla), clave, valor)
+            out[clave] = E.suelo(clave, [o.para_blender() for o in l.objetos], r)
+            out[clave]["finos"] = E.FINOS[clave]
+    return out
 
 
 def _en_planta(d):
@@ -65,7 +85,7 @@ def test_los_pedazos_chicos_llegan_hasta_donde_se_ve_de_cerca(suelos, clave):
     x = np.unique(suelos[clave]["V"][:, 0])
     assert np.diff(x[np.abs(x) <= 340.0]).max() < 4.0 and np.diff(x[np.abs(x) <= 750.0]).max() <= 10.0 + 1e-6
     assert np.diff(x).max() <= 25.0 + 1e-6
-    fx, _, paso = E.FINOS[clave]
+    fx, _, paso = suelos[clave]["finos"]
     assert np.diff(x[(x >= fx[0]) & (x <= fx[1])]).max() <= paso + 1e-3
 
 
@@ -202,7 +222,7 @@ def test_no_salta_en_ninguna_toma(suelos, clave, asp):
     """En todas las tomas de «En la práctica», del video y del reel, con la cámara moviéndose como en un plano casi quieto. Una
     escena nueva con la cámara en otro lugar pasa por aquí."""
     Vt, F = _en_planta(suelos[clave])
-    for nombre, c in PL.tomas(U.lugar(clave), None, asp, None).items():
+    for nombre, c in PL.tomas(_lugar(clave), None, asp, None).items():
         p, m = np.asarray(c["pos"]), np.asarray(c["target"])
         lado = np.cross(m - p, [0.0, 0.0, 1.0])
         lado *= 0.01 * np.linalg.norm(m - p) / np.linalg.norm(lado)

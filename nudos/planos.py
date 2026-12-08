@@ -364,6 +364,89 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
         Plano("lejos", (Voz("cierre"),), (), ((0.0, "amarres"), (1.0, "bandera")), minimo=6.0, cola=FIN_CAPITULO,
               pide="viento"),
     ),
+    # El comedor, con el toldo del as de guía. El nudo simple: el tope de la cuerda del poste en el ojal de su esquina;
+    # el toldo tira, la cuerda corre por el ojal y el nudo topa, y las ráfagas lo aprietan contra la lona.
+    "ojal-del-toldo": (
+        Plano("atar", (Voz("para"), Voz("hace")), (Motor("paso 1", 4.0, a="paso 3", rampa=True),), ((0.0, "ojal"),),
+              minimo=8.0),
+        Plano("por-que", (Voz("por-que"),), (Motor("apretar", 1.0),), ((0.0, "ojal-cerca"),), minimo=5.0, cola=0.4),
+        Plano("correr", (Voz("uso"),), (Motor("correr", 1.0, espera=0.4), *_VIENTO), ((0.0, "esquina-poste"),),
+              minimo=3.0, sigue=True, pide="viento"),
+        Plano("topado", (), (), ((0.0, "ojal-cerca"),), minimo=4.0, silencio=SILENCIO, pide="viento"),
+        Plano("lejos", (Voz("cierre"),), (), ((0.0, "esquina-poste"), (1.0, "poste-lejos")), minimo=6.0,
+              cola=FIN_CAPITULO, pide="viento"),
+    ),
+    # El ocho doble: la gaza en la punta del cordel que baja de la cumbrera, el mosquetón que se engancha, el peso que
+    # la aprieta, el farol que cuelga y se mece, y el farol sobre la mesa. Sin viento: se mece de haberlo colgado.
+    "farol-del-comedor": (
+        Plano("atar", (Voz("para"), Voz("hace")),
+              (Motor("paso 1", 4.0, a="paso 4", rampa=True), Motor("enganchar", 2.0, espera=0.0)),
+              ((0.0, "farol"),), minimo=8.0),
+        Plano("por-que", (Voz("por-que"),), (Motor("apretar", 1.0),), ((0.0, "farol-cerca"),), minimo=5.0, cola=0.4),
+        Plano("colgar", (Voz("uso"),), (Motor("colgar", 1.0, espera=0.4),), ((0.0, "mesa-farol"),), minimo=3.0,
+              sigue=True),
+        Plano("gaza-quieta", (), (), ((0.0, "farol-cerca"),), minimo=4.0, silencio=SILENCIO),
+        Plano("lejos", (Voz("cierre"),), (), ((0.0, "farol"), (1.0, "comedor-mesa")), minimo=6.0, cola=FIN_CAPITULO),
+    ),
+    # La vuelta de escota: el cordel que alarga la cuerda de la esquina hasta el árbol C, la ráfaga que tira sin dejar
+    # la cuerda floja (su ficha), y el cordel hasta el árbol con el toldo armado.
+    "cuerda-del-toldo": (
+        Plano("atar", (Voz("para"), Voz("hace")), (Motor("paso 1", 4.0, a="paso 4", rampa=True),), ((0.0, "escota"),),
+              minimo=8.0),
+        Plano("por-que", (Voz("por-que"),), (Motor("apretar", 1.0),), ((0.0, "escota-cerca"),), minimo=5.0, cola=0.4),
+        Plano("rafaga", (Voz("uso"),), _VIENTO, ((0.0, "esquina-c"),), minimo=3.0, sigue=True, pide="viento"),
+        Plano("escota-en-el-viento", (), (), ((0.0, "escota-cerca"),), minimo=4.0, silencio=SILENCIO, pide="viento"),
+        Plano("lejos", (Voz("cierre"),), (), ((0.0, "esquina-c"), (1.0, "arbol-c")), minimo=6.0, cola=FIN_CAPITULO,
+              pide="viento"),
+    ),
+    # El pescador doble, en el anillo de cordino del prusik de la esquina de A.
+    "anillo-del-prusik": (
+        Plano("atar", (Voz("para"), Voz("hace")), (Motor("paso 1", 4.0, a="paso 6", rampa=True),), ((0.0, "anillo"),),
+              minimo=8.0),
+        Plano("por-que", (Voz("por-que"),), (Motor("apretar", 1.0),), ((0.0, "anillo-cerca"),), minimo=5.0, cola=0.4),
+        Plano("rafaga", (Voz("uso"),), _VIENTO, ((0.0, "esquina-a"),), minimo=3.0, sigue=True, pide="viento"),
+        Plano("anillo-en-el-viento", (), (), ((0.0, "anillo-cerca"),), minimo=4.0, silencio=SILENCIO, pide="viento"),
+        Plano("lejos", (Voz("cierre"),), (), ((0.0, "esquina-a"), (1.0, "toldo-a")), minimo=6.0, cola=FIN_CAPITULO,
+              pide="viento"),
+    ),
+    # El prusik de la esquina de A en la cumbrera: se corre sin carga hasta su lugar, a 2 veces; los tramos se tensan y
+    # las vueltas aprietan; la esquina tira con el viento y no se corre.
+    "esquina-en-la-cumbrera": (
+        Plano("atar", (Voz("para"), Voz("hace")),
+              (Motor("paso 1", 4.0, a="paso 4", rampa=True), Motor("correr", 2.0, espera=0.0)), ((0.0, "prusik"),),
+              minimo=8.0),
+        Plano("por-que", (Voz("por-que"),), (Motor("tensar", 1.0),), ((0.0, "prusik-cerca"),), minimo=5.0, cola=0.4),
+        Plano("rafaga", (Voz("uso"),), _VIENTO, ((0.0, "esquina-a"),), minimo=3.0, sigue=True, pide="viento"),
+        Plano("prusik-en-el-viento", (), (), ((0.0, "prusik-cerca"),), minimo=4.0, silencio=SILENCIO, pide="viento"),
+        Plano("lejos", (Voz("cierre"),), (), ((0.0, "esquina-a"), (1.0, "toldo-a")), minimo=6.0, cola=FIN_CAPITULO,
+              pide="viento"),
+    ),
+    # El tensor en el árbol B: los dos lazos, la cuerda que rodea el árbol y sube por el seno (a 3 veces; la cumbrera
+    # sigue floja), y con la voz del uso, la cumbrera que sube y el viento. El cierre se dice y no se muestra.
+    "cumbrera-tensa": (
+        Plano("atar", (Voz("para"), Voz("hace")), (Motor("paso 1", 4.0, a="paso 4", rampa=True),),
+              ((0.0, "tensor-b"),), minimo=8.0),
+        Plano("por-que", (Voz("por-que"),), (Motor("paso 5", 3.0),), ((0.0, "tensor-b-cerca"),), minimo=5.0, cola=0.4),
+        Plano("tensar", (Voz("uso"),),
+              (Motor("paso 6", 1.0, con=("uso", 1, 0)), Motor("viento", 1.0, con=("uso", 2, 0), sigue=True, espera=0.0)),
+              ((0.0, "cumbrera-b"),), minimo=6.0, sigue=True, pide="viento"),
+        Plano("tensor-en-el-viento", (), (), ((0.0, "tensor-b-cerca"),), minimo=4.0, silencio=SILENCIO, pide="viento"),
+        Plano("lejos", (Voz("cierre"),), (), ((0.0, "cumbrera-b"), (1.0, "toldo-b")), minimo=6.0, cola=FIN_CAPITULO,
+              pide="viento"),
+    ),
+    # El refuerzo de cabo, en la punta de la cuerda de algodón junto al ojal 7 de la lona: no lleva carga, su prueba es
+    # su oficio. Sin cierre: al final la cámara se acerca a la punta, callada.
+    "punta-por-el-ojal": (
+        Plano("atar", (Voz("para"), Voz("hace")), (Motor("paso 1", 4.0, a="paso 5", rampa=True),),
+              ((0.0, "algodon"),), minimo=8.0),
+        Plano("por-que", (Voz("por-que"),), (Motor("paso 6", 1.0), Motor("paso 7", 2.0, espera=0.0)),
+              ((0.0, "algodon-cerca"),), minimo=5.0, cola=0.4),
+        # La punta pasa por el ojal unas cuantas veces: unos 6 s.
+        Plano("pasar", (Voz("uso"),), (Motor("pasar", 1.0, espera=0.4),), ((0.0, "ojal-algodon"),), minimo=6.5,
+              sigue=True),
+        Plano("punta-entera", (), (), ((0.0, "algodon-cerca"),), minimo=4.0, silencio=SILENCIO),
+        Plano("lejos", (), (), ((0.0, "algodon"), (1.0, "algodon-cerca")), minimo=4.0),
+    ),
 }
 
 # Los del reel: la primera frase («para») sobre la prueba y de lejos, hasta USO_REEL s después de la voz;
@@ -442,6 +525,15 @@ REEL.update({
     "driza-en-la-cornamusa": _reel_33(_VIENTO, "bandera-medio", "cornamusa-cerca", "asta-entera", "viento"),
     "asta-de-dos-palos": _reel_33((Motor("izar", 2.0, espera=0.1), *_VIENTO), "asta-medio", "amarres-cerca",
                                   "asta-entera", "viento"),
+    "ojal-del-toldo": _reel_33((Motor("correr", 1.0, espera=0.1), *_VIENTO), "esquina-poste", "ojal-cerca",
+                               "poste-lejos", "viento"),
+    "farol-del-comedor": _reel_33((Motor("colgar", 1.0, espera=0.1),), "mesa-farol", "farol-cerca", "comedor-mesa"),
+    "cuerda-del-toldo": _reel_33(_VIENTO, "esquina-c", "escota-cerca", "arbol-c", "viento"),
+    "anillo-del-prusik": _reel_33(_VIENTO, "esquina-a", "anillo-cerca", "toldo-a", "viento"),
+    "esquina-en-la-cumbrera": _reel_33(_VIENTO, "esquina-a", "prusik-cerca", "toldo-a", "viento"),
+    "cumbrera-tensa": _reel_33((Motor("paso 6", 1.0, espera=0.1), *_VIENTO), "cumbrera-b", "tensor-b-cerca", "toldo-b",
+                               "viento"),
+    "punta-por-el-ojal": _reel_33((Motor("pasar", 1.0, espera=0.1),), "ojal-algodon", "algodon-cerca", "algodon"),
 })
 
 
@@ -451,7 +543,9 @@ LUGAR = {"tendedero-de-argollas": "arboles", "tendedero-largo": "arboles", "rama
                           "viento-al-arbol", "linterna-en-la-entrada", "colchoneta-enrollada", "anillo-de-panoleta"),
                          "tienda"),
          **dict.fromkeys(("driza-en-la-roldana", "destorcedor-de-la-bandera", "driza-en-la-cornamusa",
-                          "asta-de-dos-palos"), "asta")}
+                          "asta-de-dos-palos"), "asta"),
+         **dict.fromkeys(("ojal-del-toldo", "farol-del-comedor", "cuerda-del-toldo", "anillo-del-prusik",
+                          "esquina-en-la-cumbrera", "cumbrera-tensa", "punta-por-el-ojal"), "comedor")}
 
 # Lo que el motor todavía no tiene de cada escena, dicho como lo muestra la tarjeta del hueco.
 PIDE = {"viento": "Pendiente: el viento que tira de la cuerda, con el motor",
@@ -713,6 +807,42 @@ TOMAS = {
         "esquina-viento": {"mira": (-297.0, -1.0, 231.5), "pos": (-266.3, 80.5, 254.5), "alto": 1.3},
         "nudo-viento": {"mira": (-310.5, -1.0, 231.0), "pos": (-291.7, 48.9, 246.1), "alto": 1.3},
         "comedor": {"mira": (-20.0, 20.0, 160.0), "pos": (-900.0, 790.0, 225.0), "alto": 1.7},
+        # Las de los otros siete nudos del comedor (nudos/lugares.py, `comedor`), con el sol de +y. El toldo es un rombo:
+        # sus esquinas, en la cumbrera hacia A (−265, 0) y hacia B (265, 0), hacia el poste (0, −240) y hacia el árbol C
+        # (0, 240), a 1,4 m.
+        # El ocho doble y el farol, sobre la mesa (en el centro).
+        "farol": {"mira": (0.0, 0.0, 149.0), "pos": (87.3, 56.5, 163.6), "alto": 1.3},
+        "farol-cerca": {"mira": (0.0, 0.0, 153.0), "pos": (28.0, 38.0, 158.0), "alto": 1.3},
+        "mesa-farol": {"mira": (0.0, 0.0, 115.0), "pos": (190.0, 150.0, 150.0), "alto": 1.5},
+        "comedor-mesa": {"mira": (0.0, 0.0, 120.0), "pos": (120.0, 430.0, 190.0), "alto": 1.6},
+        # El nudo simple en el ojal de la esquina del poste, con el sol de lado.
+        "ojal": {"mira": (0.0, -243.0, 138.0), "pos": (60.0, -222.0, 150.0), "alto": 1.3},
+        "ojal-cerca": {"mira": (0.0, -243.0, 138.0), "pos": (35.0, -232.0, 145.0), "alto": 1.3},
+        "esquina-poste": {"mira": (0.0, -320.0, 110.0), "pos": (230.0, -200.0, 190.0), "alto": 1.5},
+        "poste-lejos": {"mira": (0.0, -280.0, 110.0), "pos": (420.0, -40.0, 230.0), "alto": 1.6},
+        # La vuelta de escota, en la cuerda de la esquina del árbol C.
+        "escota": {"mira": (40.3, 343.1, 109.5), "pos": (-47.5, 376.9, 122.7), "alto": 1.3},
+        "escota-cerca": {"mira": (40.3, 343.1, 109.5), "pos": (-12.0, 363.0, 116.0), "alto": 1.3},
+        "esquina-c": {"mira": (30.0, 300.0, 120.0), "pos": (-160.0, 420.0, 170.0), "alto": 1.5},
+        "arbol-c": {"mira": (40.0, 250.0, 130.0), "pos": (-330.0, 700.0, 220.0), "alto": 1.6},
+        # El prusik de la esquina de A, a 25 cm de ella en la cumbrera, y su anillo con el pescador doble.
+        "prusik": {"mira": (-276.0, 0.0, 237.0), "pos": (-306.8, 58.1, 260.9), "alto": 1.3},
+        "prusik-cerca": {"mira": (-276.0, 0.0, 237.0), "pos": (-292.0, 30.0, 248.0), "alto": 1.3},
+        "anillo": {"mira": (-270.0, 0.0, 236.0), "pos": (-290.0, 40.0, 250.0), "alto": 1.3},
+        "anillo-cerca": {"mira": (-270.0, 0.0, 236.0), "pos": (-280.0, 22.0, 243.0), "alto": 1.3},
+        "esquina-a": {"mira": (-265.0, 0.0, 225.0), "pos": (-240.0, 230.0, 250.0), "alto": 1.5},
+        # El toldo de lejos, desde cada lado de la cumbrera: más cerca que «toldo», para que la cámara no se aleje de
+        # golpe desde una esquina.
+        "toldo-a": {"mira": (-80.0, 20.0, 170.0), "pos": (-360.0, 520.0, 215.0), "alto": 1.6},
+        "toldo-b": {"mira": (80.0, 20.0, 170.0), "pos": (330.0, 530.0, 215.0), "alto": 1.6},
+        # El tensor en el árbol B, a 60 cm del tronco.
+        "tensor-b": {"mira": (380.4, 0.0, 230.0), "pos": (293.3, 164.2, 269.5), "alto": 1.3},
+        "tensor-b-cerca": {"mira": (380.4, 0.0, 232.0), "pos": (350.0, 70.0, 245.0), "alto": 1.3},
+        "cumbrera-b": {"mira": (300.0, 0.0, 225.0), "pos": (150.0, 330.0, 240.0), "alto": 1.5},
+        # La cuerda de algodón con su refuerzo, junto al ojal 7 de la lona.
+        "algodon": {"mira": (-133.7, 121.1, 175.1), "pos": (-118.2, 193.7, 185.5), "alto": 1.3},
+        "algodon-cerca": {"mira": (-133.7, 121.1, 175.1), "pos": (-127.0, 148.0, 180.0), "alto": 1.3},
+        "ojal-algodon": {"mira": (-133.7, 121.1, 170.0), "pos": (-90.0, 260.0, 200.0), "alto": 1.4},
     },
     "cocina": {
         # La junta de la pata explicada, acostada: su `mira` la da el cuadro (`_mira_junta`).
