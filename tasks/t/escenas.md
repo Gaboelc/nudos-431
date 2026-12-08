@@ -1099,3 +1099,15 @@ Gabriel vio el fogón de 4123174 y eligió «Simulación de fuego» (docs/decisi
 - La llama, de 36 d, es más baja que las lenguas de antes (47 d); entre 1,2 y 1,5 hay margen para subirla sin pasar de 47.
 - En un clon nuevo, `prueba-lugares` calcula el de prueba (48): el de 160 hay que calcularlo con `python -m nudos fuego`.
 - Los cálculos de prueba (48 y 96, unos 15 MB) y el primero de 160 (18 MB) quedaron en el caché; borrarlos se le pide a Gabriel.
+
+### El fogón, con la llama más alta (7 dic)
+
+Gabriel vio las tomas de 37947bf y eligió «Con la llama más alta» (docs/decisiones.md, 271fb7e). La quema baja de 1,5 a 1,35 (`FUEGO_SIM`); lo demás del fogón no cambia.
+
+**El cálculo** (en la ventana de la gestora): a 160 tardó 3 min 8 s y dejó un OpenVDB de 18 MB. La llama llega a 47 d (38 cm), más de los 44 que se esperaban, pero no pasa del alto que tenía. Llega a 47 d incluso con el umbral más bajo (0,05), así que corta parejo. El fondo de la olla está a 68 d, así que quedan 20 d (16 cm) de aire entre la llama y la olla. El humo sube hasta 111 d.
+
+**Lo que se ve:** en la toma del fuego, las lenguas suben más y la punta se afina y se rompe sobre el centro claro. En la toma de lejos y en la de los troncos, el fuego queda bajo la olla, y en la de la olla solo llega el humo.
+
+**Lo que todavía se ve mal o no está probado:**
+- Sigue siendo un solo cuadro quieto.
+- Hay tres cálculos de 160 en el caché (el de 1,2, el de 1,5 y este), más los de prueba: unos 62 MB en total, de los que 44 son de cálculos viejos. Borrarlos se le pide a Gabriel.
