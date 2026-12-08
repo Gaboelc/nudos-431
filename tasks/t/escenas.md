@@ -1111,3 +1111,36 @@ Gabriel vio las tomas de 37947bf y eligió «Con la llama más alta» (docs/deci
 **Lo que todavía se ve mal o no está probado:**
 - Sigue siendo un solo cuadro quieto.
 - Hay tres cálculos de 160 en el caché (el de 1,2, el de 1,5 y este), más los de prueba: unos 62 MB en total, de los que 44 son de cálculos viejos. Borrarlos se le pide a Gabriel.
+
+### El almacén (7 dic)
+
+Gabriel aprobó el fogón con la llama más alta (docs/decisiones.md, 98a3a78). La gestora pidió seguir con el almacén y después con el arroyo.
+
+**Lo que hay** (`nudos/lugares.py`, `almacen`):
+- **El perchero:** dos palos clavados, con la viga a 1,8 m delante de ellos, atada a cada uno con la copia del amarre cuadrado de la ficha, como los travesaños de la mesa.
+- **Las adujas:** cinco ganchos en S en la viga (`gancho_en_s`, con curvas más grandes, para que la de arriba pase por encima del palo). De cada gancho cuelga una aduja de su color: blanca, azul, negra, ámbar y crema (`ADUJAS`). La del medio, la negra, es la de la escena (`ADUJA_FOCO`), y debajo de ella no hay nada, porque por ahí cae.
+- **El toldo:** un toldo chico de lona verde olivo de 3 × 2 m, quieto (`malla_toldo`). Va en cuatro palos de 4 cm que lo atraviesan en sus esquinas, como los de la tienda, a 2,32 m adelante y 2,16 atrás, para que el agua caiga atrás. Cada orilla cuelga 5 cm en medio, y el centro, el doble. Se ve desde abajo, a la sombra, así que su tela deja pasar más luz que la de la tienda (`TOLDO_TRASLUZ`).
+- **A los lados:** el bidón, el balde y el saco.
+- **La luz:** la toma de referencia mira desde adelante a la derecha. Así el sol (atrás a la izquierda de esa toma) da en el frente del perchero, donde cuelgan las adujas.
+
+**Un cambio respecto del diseño (T22c, 28 nov):** el diseño pedía palos de 8 cm y la viga de 6. Van de 4 cm, el palo de la ficha del amarre cuadrado: así la viga se ata con la copia de ese amarre. Con 8 y 6 cm no hay amarre del libro que calce, y uno inventado sería un nudo mal hecho a la vista. Lo tiene que ver Gabriel.
+
+**La aduja colgada** (`aduja_colgada`). El adujado no tiene forma apretada con el motor: su plantilla lo deja suelto (`APRETAR = False`). Por eso se cuelga el último paso de su ficha (`aduja_de_la_ficha`), que es una aduja acostada en la mesa, con un ojo en cada punta.
+- Se cuelga por el ojo de +x. La parte de arriba de ese ojo se junta sobre el seno de adentro, alrededor de su centro (`ojo_de_arriba`), hasta 55° desde lo más alto, y vuelve a como estaba en la ficha a 120°. Los senos quedan uno junto al otro a lo largo del alambre, 1,2 d cada uno (`ADUJA_CAPA`), según de qué seno es cada punto a lo largo de la cuerda.
+- El chicote, que en la ficha sale de lado, cae por delante de la aduja (`chicote_que_cae`) sin cambiar su largo.
+- La aduja cuelga con su centro debajo del gancho. Su matriz es solo un giro.
+- Las pruebas comprueban tres cosas: nada queda por encima del alambre, la cuerda no se atraviesa a sí misma (a menos de 0,9 d) y ninguna aduja toca a la de al lado.
+
+**Lo que se probó:**
+- Primero junté solo un tramo de cada seno alrededor de lo más alto. Los senos de afuera salían como orejas por encima del gancho.
+- Después los junté hacia el de adentro según su distancia al centro. Como los senos no son círculos, la cuerda se atravesaba (0,38 d).
+- Con la capa según el seno de cada punto, no se atraviesa. Desde 55° hasta 120°, cada seno baja en forma de gota desde el gancho.
+
+**Lo que vi al dibujarlo** (en la ventana de la gestora, unos 40 s por corrida):
+- El toldo, oscuro y a la vista desde abajo, tapaba media toma del perchero. Lo subí 15 d, la toma del perchero se cerró a 24°, y la lona quedó más clara y con más luz que pasa.
+- El chicote salía de lado, tieso. Ahora cae.
+
+**Lo que todavía se ve mal o no está probado:**
+- **Las cajas:** esperan la respuesta de Gabriel sobre la descarga (`wooden_crate_01`, recomendada, o `wooden_crate_02`, la del plan).
+- **El seno que abraza la aduja** se ve como un marco plano a los lados de las vueltas. Es la forma de la ficha, acostada.
+- **El toldo** es una superficie lisa, sin arrugas, y sus palos se sostienen solos, sin vientos.

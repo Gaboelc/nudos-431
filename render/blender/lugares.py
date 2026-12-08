@@ -95,9 +95,9 @@ def material_manta(nombre, vueltas=2.0, largo=75.0 / HESSIAN_LADO):
     return m
 
 
-def material_tienda(nombre, rgb):
+def material_tienda(nombre, rgb, trasluz=0.2):
     """La lona de la tienda, con la uv en d: el tejido fotografiado (`book_pattern`, como la lona del toldo), su color con
-    manchas grandes y sus hilos, y la luz que pasa por la tela a contraluz."""
+    manchas grandes y sus hilos, y la luz que pasa por la tela a contraluz (`trasluz`, de lo que se ve)."""
     m, nn, bsdf = U.principled(nombre)
     _, sep = U.coords(nn, "UV")
     X, Y = sep.outputs["X"], sep.outputs["Y"]
@@ -120,7 +120,7 @@ def material_tienda(nombre, rgb):
     nn.l.new(U.brillo(nn, col, 1.25), tr.inputs["Color"])
     nn.l.new(bump.outputs["Normal"], tr.inputs["Normal"])
     mez = nn.nuevo("ShaderNodeMixShader")
-    mez.inputs[0].default_value = 0.2
+    mez.inputs[0].default_value = trasluz
     salida = U.salida_de(m)
     nn.l.new(bsdf.outputs["BSDF"], mez.inputs[1])
     nn.l.new(tr.outputs["BSDF"], mez.inputs[2])
@@ -651,9 +651,16 @@ def lona_pila(o, a):
     return ob
 
 
+TOLDO_TRASLUZ = 0.45          # el toldo del almacén se ve desde abajo, a la sombra: la luz que pasa por la lona lo ilumina
+
+
 def toldo_quieto(o, a):
-    """El toldo chico del almacén, quieto como lo dejó nudos/lugares.py (`malla_toldo`), con la tela de la tienda."""
-    return lona_pila(o, a)
+    """El toldo chico del almacén, quieto como lo dejó nudos/lugares.py (`malla_toldo`), con la tela de la tienda; como
+    se ve desde abajo, deja pasar más luz."""
+    z = np.load(o["malla"])
+    color = tuple(o["color"])
+    lona = U.mat(f"toldo-{color}", lambda: material_tienda(f"toldo-{color}", color, TOLDO_TRASLUZ))
+    return U.objeto(o["nombre"], U.malla(o["nombre"], z["vertices"], z["caras"], z["uv"]), [lona])
 
 
 def piedra(nombre, cual, en, escala, giro):

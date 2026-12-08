@@ -3804,13 +3804,14 @@ ADUJA_FOCO = 2                # la aduja del medio, la negra: la de la escena, q
 ADUJA_CAPA = 1.2              # d: lo que se aparta un seno del de al lado a lo largo del alambre del gancho, donde se apoyan
 ADUJA_JUNTA = (55.0, 120.0)   # grados, desde lo más alto del ojo de arriba: hasta dónde se juntan los senos, y desde
                               # dónde la aduja sigue como en la ficha
-ADUJA_CHICOTE = 16.0          # d: el chicote de la aduja, lo último de la cuerda: queda encima de los senos juntos
+ADUJA_CHICOTE = 13.0          # d: el chicote de la aduja, lo último de la cuerda: lo que sale de lado en la ficha
+ADUJA_CAE = 0.8               # lo que el chicote cae hacia abajo, de lo que le falta para colgar derecho
 TOLDO_LONA = ((-187.5, 187.5), (-130.0, 120.0))   # d: la lona del toldo chico, de 3 × 2 m: de dónde a dónde en x y en y
 TOLDO_PALOS = 4.0             # d: lo que entra cada palo desde las orillas de la lona, donde la atraviesa
-TOLDO_ALTO = (275.0, 255.0)   # d: la lona en los palos de adelante y en los de atrás (2,2 y 2,04 m): el agua cae atrás
+TOLDO_ALTO = (290.0, 270.0)   # d: la lona en los palos de adelante y en los de atrás (2,32 y 2,16 m): el agua cae atrás
 TOLDO_COMBA = 6.0             # d: lo que cuelga en medio cada orilla entre dos palos (el medio de la lona, el doble)
 PALO_TOLDO_R = 2.5            # d: los palos del toldo, de 4 cm
-VERDE = (84, 98, 66)          # la lona verde olivo del toldo
+VERDE = (104, 118, 80)        # la lona verde olivo del toldo, desteñida por el sol
 FINOS_ALMACEN = ((-280.0, 280.0), (-320.0, 200.0), 2.0)   # nudos/escenas.py: el suelo fino, lo de las tomas de cerca
 
 
@@ -3855,14 +3856,41 @@ def ojo_de_arriba(X, k: int, baja: float = 6.0) -> tuple[np.ndarray, float]:
     return c, float(np.linalg.norm(X[k, :2] - c))
 
 
+def chicote_que_cae(X, ch, abajo, gira: float = ADUJA_CAE, libre: float = 1.05) -> np.ndarray:
+    """La cuerda X con su chicote (los puntos `ch`, del último) doblado hacia `abajo` (en el plano de la aduja), `gira`
+    de lo que le falta para llegar, cada vez más hacia la punta, sin cambiar su largo; y apoyado por delante (−z) de lo
+    que tiene detrás, a `libre` d, sin saltos."""
+    X = np.asarray(X, float).copy()
+    P = X[ch].copy()
+    dP = np.diff(P, axis=0)
+    t, b = P[-1, :2] - P[0, :2], np.asarray(abajo, float)[:2]
+    ang = math.atan2(t[0] * b[1] - t[1] * b[0], t @ b)
+    u = np.linspace(0.0, 1.0, len(dP))
+    phi = gira * ang * np.minimum(1.0, 2.0 * u) ** 2
+    co, si = np.cos(phi), np.sin(phi)
+    dP[:, 0], dP[:, 1] = co * dP[:, 0] - si * dP[:, 1], si * dP[:, 0] + co * dP[:, 1]
+    P[1:] = P[0] + np.cumsum(dP, axis=0)
+    Q = np.delete(X, ch, axis=0)
+    D = np.hypot(P[:, None, 0] - Q[None, :, 0], P[:, None, 1] - Q[None, :, 1])
+    tope = np.where(D < libre + 0.3, Q[None, :, 2], np.inf).min(axis=1) - libre
+    z = np.minimum(P[:, 2], tope)
+    w = max(1, len(z) // 8)
+    for _ in range(3):                                         # sin saltos: suavizado, sin volver a entrar
+        z = np.minimum(np.convolve(np.pad(z, w, mode="edge"), np.ones(2 * w + 1) / (2 * w + 1), "valid"), tope)
+    sube = np.minimum(1.0, 4.0 * u)
+    P[1:, 2] = P[0, 2] + (z[1:] - P[0, 2]) * sube
+    X[ch] = P
+    return X
+
+
 def aduja_colgada(X, W, h, capa: float = ADUJA_CAPA, junta=ADUJA_JUNTA, chicote: float = ADUJA_CHICOTE
                   ) -> tuple[np.ndarray, np.ndarray]:
     """La aduja de la ficha (X, acostada) colgada de un gancho por su ojo de +x: W es la línea del centro del alambre en lo
     más bajo del gancho, y h, hacia dónde va ese alambre (horizontal). En la mitad de arriba del ojo, los senos se juntan
     sobre el de adentro, uno junto al otro a lo largo del alambre (`capa`, por seno), como caen con su peso: ninguno pasa
     por encima del gancho. Más abajo, desde `junta` (grados desde lo más alto, alrededor del centro del seno de adentro),
-    la aduja vuelve a como la dejó la ficha. El chicote (lo último de la cuerda, `chicote` d) queda encima de los senos
-    juntos. Cuelga con su centro debajo del gancho. Da la cuerda juntada (en el marco de la ficha) y su matriz, que es solo un giro: lo que era
+    la aduja vuelve a como la dejó la ficha. El chicote (lo último de la cuerda, `chicote` d), que en la ficha sale de
+    lado, cae con su peso por delante de la aduja (`chicote_que_cae`). Cuelga con su centro debajo del gancho. Da la cuerda juntada (en el marco de la ficha) y su matriz, que es solo un giro: lo que era
     +x sube, y el alambre pasa a lo largo de z de la ficha."""
     X = np.asarray(X, float).copy()
     tops = cimas(X)
@@ -3882,9 +3910,6 @@ def aduja_colgada(X, W, h, capa: float = ADUJA_CAPA, junta=ADUJA_JUNTA, chicote:
         while i1 < len(X) - 1 and f[i1 + 1] > 0:
             i1 += 1
         seno[i0:i1 + 1] = k
-    # El chicote, lo último de la cuerda, queda encima de los senos juntos.
-    s = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(X, axis=0), axis=1))])
-    seno[s > s[-1] - chicote] = len(tops)
     rho = rho - np.maximum(rho - r0, 0.0) * f
     X[:, 0], X[:, 1] = c[0] + rho * np.cos(th), c[1] + rho * np.sin(th)
     X[:, 2] += seno * capa * f
@@ -3894,6 +3919,9 @@ def aduja_colgada(X, W, h, capa: float = ADUJA_CAPA, junta=ADUJA_JUNTA, chicote:
     v = X.mean(axis=0)[:2] - apoyo[:2]
     a = math.pi - math.atan2(v[1], v[0])                       # el giro que deja el centro debajo del apoyo
     Rz = np.array([[math.cos(a), -math.sin(a), 0.0], [math.sin(a), math.cos(a), 0.0], [0.0, 0.0, 1.0]])
+    # El chicote, que en la ficha sale de lado, cae con su peso y se apoya por delante de la aduja.
+    s = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(X, axis=0), axis=1))])
+    X = chicote_que_cae(X, np.flatnonzero(s > s[-1] - chicote), Rz.T @ [-1.0, 0.0, 0.0])
     h = U._unitario(np.asarray(h, float) * [1.0, 1.0, 0.0])
     R = np.column_stack([Z, np.cross(h, Z), h]) @ Rz
     return X, _matriz(R, np.asarray(W, float) - R @ apoyo)
@@ -3983,7 +4011,7 @@ def almacen() -> Lugar:
              "La viga de 4 cm, atada a cada palo con la copia del amarre cuadrado apretado de la ficha, y los cinco ganchos "
              "en S de alambre de acero. De cada uno cuelga una aduja: la del adujado de la ficha, colgada de su ojo, con "
              "los senos juntos sobre el alambre.",
-             camara={"pos": (0.0, -360.0, 175.0), "mira": (0.0, yv, 190.0)}, fov=38.0),
+             camara={"pos": (0.0, -400.0, 190.0), "mira": (0.0, yv, 182.0)}, fov=24.0),
         Toma("lugares-almacen-aduja", "La aduja del medio, de cerca",
              "La aduja negra, la de la escena: el gancho pasa por encima de la viga y por el ojo de la aduja; las vueltas "
              "la aprietan por la mitad, y abajo cuelga el extremo del principio.",
