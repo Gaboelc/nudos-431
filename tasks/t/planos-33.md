@@ -13,7 +13,7 @@ Abierta el 8 dic. Sin empezar.
 ## Para la próxima sesión
 
 1. Lee el diseño de los 33 en `tasks/t/practica.md`: «La regla para los 36» y las tres tandas («La primera tanda de los 33», «La segunda…», «La tercera…»). Cada tanda dice qué se ve en cada idea. En `tasks/t/t22c.md` («Diseño») y en `tasks/t/escenas.md` («Los lugares de T19» y lo que sigue) están los lugares y sus tomas. Mira cómo están hechos los planos de los pilotos en `nudos/planos.py`.
-2. Agrupa los 33 por lugar y empieza por el lugar con más nudos que ya atan. Hoy atan sin fallas con el motor el amarre redondo y el trípode; en la rama del atado de los 33 (`claude/atado-33-b2f9cc`, sin integrar), también la margarita, el puño, la mariposa y los pasos 2 y 3 del fugitivo. Pregúntale a la gestora cuáles van al día.
+2. Agrupa los 33 por lugar y empieza por el lugar con más nudos que ya atan. Hoy atan sin fallas con `main` el amarre redondo y el trípode; en la rama del atado de los 33 (`claude/atado-33-b2f9cc`, sin integrar), también el tensor ajustable, el ocho, el simple, la ballestrinque, la media llave y dos cotes, la presilla de alondra, la liberación rápida y la margarita, y los pasos 2 y 3 del fugitivo y del ocho doble (8 dic). La mariposa y el puño de mono no atan. Pregúntale a la gestora cuáles van al día.
 3. Escribe los planos de un lugar, con sus pruebas. Dibuja una hoja con un cuadro quieto de cada toma, en baja resolución y con la ventana de la tarjeta, y pídele a la gestora que se la muestre a Gabriel. Sigue con el lugar siguiente solo cuando Gabriel lo apruebe.
 
 ## Qué falta
