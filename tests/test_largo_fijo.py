@@ -19,7 +19,8 @@ from nudos.animar import (ALCANCE_FRENO, ALTO_MANO, BOLSA_RAMPA, GAZA_ARRIBA, RA
                           _tramo_largo_punta, _tramo_largo_seno, animar_largo, comprobar_poses,
                           poses_video, radio_minimo, SENO_GOTA_R, SENO_PASO, _patas,
                           _punta_derecha, _tramo_largo_vuelta, _vuelta_y_seno, VUELTA_NUDOS,
-                          SENO_CRUCE, _seno_en_poste, _tramo_largo_seno_poste)
+                          SENO_CRUCE, _seno_en_poste, _tramo_largo_seno_poste, GAZA_QUIETO,
+                          _entra_por_el_chicote)
 from nudos.cruces import encontrar_cruces, secuencia_obtenida
 from nudos.fisica.asentar import separar
 from nudos.fisica.atar import FPS
@@ -666,3 +667,48 @@ def test_si_no_se_estira_no_se_repite(monkeypatch):
     # Si lento no ayuda, queda el primero.
     pedidos, a = _tirar_con_motor_falso(monkeypatch, lambda lento: 0.03 if lento else 0.02)
     assert len(pedidos) == 2 and "1.0200" in a.fallas[0]
+
+
+@pytest.fixture(scope="module")
+def tensor_atado():
+    """El tensor con las poses del motor, las mismas con que se ata."""
+    from nudos.prueba_blender import construir_pilotos
+    m = construir_pilotos(["tensor"])["tensor"]
+    return m, {p.n: p for p in poses_video(m)}
+
+
+def test_el_lazo_en_el_firme_del_tensor_se_tuerce_en_su_lugar(tensor_atado):
+    # Paso 2 del tensor: por «punta», la mano enhebraba el chicote por todo el camino nuevo (unos
+    # 145 d) y la cuerda suelta le caía encima al lazo (8 dic). La cuerda del lazo entra por el
+    # chicote: la bolsa sale junto al cruce, se voltea y crece mientras la cola se corre por su
+    # camino, y el firme queda quieto.
+    m, PV = tensor_atado
+    A, B = PV[1], PV[2]
+    poste = _solido_libre(m.spec, 2)
+    assert abs(_entra_por_el_chicote(A, B) - 17.4) < 0.5
+    tr = _tramo_largo_gaza(A, B, por_chicote=True, solido=poste)
+    assert tr is not None and tr.modo == "gaza-chicote"
+    assert {"bolsa", "voltear", "crecer", "asentar"} <= set(tr.fases)
+    G = _sin_saltos(tr, A, B, "crecer")
+    h = B.h
+    for g in G[:tr.fases["bolsa"][1] + 1]:
+        assert not encontrar_cruces(g, h)                     # la bolsa no se cruza
+    (c,) = encontrar_cruces(B.X, h)
+    firme = int(min(c.sa, c.sb) / h) - int(round(GAZA_ARRIBA / h)) - 1
+    for g in G:
+        assert np.max(np.linalg.norm(g[:firme] - A.X[:firme], axis=1)) < GAZA_QUIETO
+        assert poste.penetracion(g) == 0.0
+    a, b = B.tramo_ficha()
+    xs = G[-1][a:b + 1]
+    assert list(secuencia_obtenida(xs, h, encontrar_cruces(xs, h))) == list(B.esperada)
+
+
+def test_la_gaza_por_el_chicote_es_solo_del_lazo_en_el_firme(tensor_atado, modelo_as_de_guia):
+    # En el as de guía, la cuerda de la gaza pequeña entra por el firme, y los demás pasos del
+    # tensor no forman una sola gaza: ninguno va por el chicote. En los 36 nudos, solo el paso 2
+    # del tensor (8 dic).
+    m, PV = tensor_atado
+    pasos = [(PV[n - 1], PV[n]) for n in (3, 4, 5, 6)]
+    PA = poses_video(modelo_as_de_guia)
+    pasos += list(zip(PA[:-1], PA[1:]))
+    assert all(_tramo_largo_gaza(A, B, por_chicote=True) is None for A, B in pasos)
