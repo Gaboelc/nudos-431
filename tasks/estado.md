@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 9 dic de 2026, 1:13. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 9 dic de 2026, 1:16. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5. Los tres pilotos están terminados: el 4K, el reel y la copia del visor, aprobados («Ya los ví, está bien», 3 dic) y en el sitio. Ahora, los otros 33 (T19): los lugares, aprobados y en `main` (a9bc237, 8 dic); el atado de los 33, en su rama (el fugitivo 3, a ver en su previa); después, los planos de cada nudo y la cola de videos.
 
