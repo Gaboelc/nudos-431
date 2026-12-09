@@ -20,9 +20,9 @@ Para hacer él, sin prisa:
 Gabriel (29 nov): «está bien».
 
 - **La utilería** (`tasks/t/t22c.md`): las descargas de los demás lugares, y el emblema de la pañoleta (el bordado, la flor de lis con el 431, o el logo del libro).
-- **El texto de las fichas** de T5 (el ballestrinque), T6 (la vuelta de escota) y T6b (los tres nudos de T6b): revisarlo.
+- **El texto de las fichas** de T5 (el ballestrinque), T6 (la vuelta de escota) y T6b (los tres nudos de T6b): revisarlo. Generadas de nuevo el 9 dic y mandadas a Gabriel: `build/ballestrinque/ficha.pdf`, `build/vuelta-de-escota/ficha.pdf` y `build/as-de-guia/ficha.pdf`.
 - **El paso de preparar del ocho** (abierto desde la tanda 1).
 - **Si el visor anima los pasos en 3D** (`tasks/t/t24.md`).
 - **Antes de T19:** todo decidido (3 dic): las fallas con cuerda, los dos errores que no fallan, los ahorcados del diagonal, `relajar()` y el reel del tensor ajustable.
 - **Ramas que no se borran:** `claude/ahorcados` y `claude/t8-anillo-0fda7b`, en GitHub: sus commits 2e88d85 y 519c634 son las fichas del filtro 1 que nombran dos especificaciones.
-- **Limpieza, hecha el 3 dic** (unos 54 GB): quedan las ramas de GitHub ya enteras en `main`, si quiere borrarlas, y los 9,4 GB de datos de la medida de los tres ajustes, después de la de «En la práctica».
+- **Limpieza, hecha el 3 dic** (unos 54 GB) y el 9 dic («Te doy permiso de borrar render 2021, las ramas viejas»): borrados `D:/nudos/render2021` (3,3 GB) y 35 ramas de GitHub ya enteras en `main` (la lista con sus commits, en el scratchpad de la gestora, `ramas-borradas.txt`). Quedan los 9,4 GB de datos de la medida de los tres ajustes, después de la de «En la práctica».
