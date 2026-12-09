@@ -529,6 +529,46 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
         Plano("lejos", (Voz("cierre"),), (), ((0.0, "tripode"), (1.0, "fogon-lejos")), minimo=6.0,
               cola=FIN_CAPITULO),
     ),
+    # La cocina (la de los pilotos, con lo de T19). El amarre diagonal en las diagonales de las patas 1 y 3: la vuelta
+    # de braza y las vueltas (a 4 veces), los ahorcados con «y los ahorcados aprietan todo» (a 3) y el ballestrinque
+    # de cierre; las ollas bajan a la mesa una tras otra, el cruce quieto, y la mesa cargada de lejos.
+    "diagonales-de-la-mesa": (
+        Plano("atar", (Voz("para"), Voz("hace")), (Motor("paso 1", 4.0, a="paso 4", rampa=True),),
+              ((0.0, "diagonal"),), minimo=8.0),
+        Plano("por-que", (Voz("por-que"),),
+              (Motor("paso 5", 3.0, a="paso 6", con=("por-que", 1, 1)), Motor("paso 7", 3.0, espera=0.0)),
+              ((0.0, "diagonal-cerca"),), minimo=10.0, cola=0.4),
+        Plano("ollas", (Voz("uso"),), (Motor("ollas", 1.0, espera=0.4),), ((0.0, "mesa-diagonal"),), minimo=6.0,
+              sigue=True),
+        Plano("cruce-quieto", (), (), ((0.0, "diagonal-cerca"),), minimo=4.0, silencio=SILENCIO),
+        Plano("lejos", (Voz("cierre"),), (), ((0.0, "mesa-diagonal"), (1.0, "mesa-lejos")), minimo=6.0,
+              cola=FIN_CAPITULO),
+    ),
+    # El ballestrinque doble en el poste de la repisa, con las dos vueltas hacia abajo: el firme que tira hacia abajo
+    # (a velocidad real) y las aprieta, el balde que se llena, el nudo quieto, y la cocina.
+    "balde-en-el-poste": (
+        Plano("atar", (Voz("para"), Voz("hace")), (Motor("paso 1", 4.0, a="paso 6", rampa=True),),
+              ((0.0, "poste-balde"),), minimo=8.0),
+        Plano("por-que", (Voz("por-que"),), (Motor("apretar", 1.0),), ((0.0, "poste-balde-cerca"),), minimo=5.0,
+              cola=0.4),
+        Plano("llenar", (Voz("uso"),), (Motor("llenar", 1.0, espera=0.4),), ((0.0, "balde-colgado"),), minimo=5.0,
+              sigue=True),
+        Plano("nudo-quieto", (), (), ((0.0, "poste-balde-cerca"),), minimo=4.0, silencio=SILENCIO),
+        Plano("lejos", (Voz("cierre"),), (), ((0.0, "balde-colgado"), (1.0, "balde-lejos")), minimo=7.0,
+              cola=FIN_CAPITULO),
+    ),
+    # El constrictor en la boca del saco: los dos extremos que tiran (a velocidad real) y la tela que se cierra, el
+    # saco que sube tomado de la tela por encima del nudo (Gabriel, 30 nov), la boca cerrada, y la cocina.
+    "saco-de-arroz": (
+        Plano("atar", (Voz("para"), Voz("hace")), (Motor("paso 1", 4.0, a="paso 5", rampa=True),), ((0.0, "saco"),),
+              minimo=8.0),
+        Plano("por-que", (Voz("por-que"),), (Motor("apretar", 1.0),), ((0.0, "saco-cerca"),), minimo=5.0, cola=0.4),
+        Plano("levantar", (Voz("uso"),), (Motor("levantar", 1.0, espera=0.4),), ((0.0, "saco-sube"),), minimo=4.0,
+              sigue=True),
+        Plano("boca-cerrada", (), (), ((0.0, "saco-cerca"),), minimo=4.0, silencio=SILENCIO),
+        Plano("lejos", (Voz("cierre"),), (), ((0.0, "saco-sube"), (1.0, "saco-lejos")), minimo=6.0,
+              cola=FIN_CAPITULO),
+    ),
 }
 
 # Los del reel: la primera frase («para») sobre la prueba y de lejos, hasta USO_REEL s después de la voz;
@@ -623,6 +663,11 @@ REEL.update({
     "tronco-disparejo": _reel_33((Motor("arrastrar", 1.0, espera=0.1),), "silla-tira", "silla-cerca", "lena-norte"),
     "lona-de-la-lena": _reel_33(_VIENTO, "lona-viento", "poste-cerca", "pila-lona", "viento"),
     "tripode-del-fogon": _reel_33((Motor("llenar", 1.0, espera=0.1),), "tripode", "amarre-cerca", "fogon-lejos"),
+    "diagonales-de-la-mesa": _reel_33((Motor("ollas", 1.0, espera=0.1),), "mesa-diagonal", "diagonal-cerca",
+                                      "mesa-lejos"),
+    "balde-en-el-poste": _reel_33((Motor("llenar", 1.0, espera=0.1),), "balde-colgado", "poste-balde-cerca",
+                                  "balde-lejos"),
+    "saco-de-arroz": _reel_33((Motor("levantar", 1.0, espera=0.1),), "saco-sube", "saco-cerca", "saco-lejos"),
 })
 
 
@@ -637,7 +682,8 @@ LUGAR = {"tendedero-de-argollas": "arboles", "tendedero-largo": "arboles", "rama
                           "esquina-en-la-cumbrera", "cumbrera-tensa", "punta-por-el-ojal"), "comedor"),
          **dict.fromkeys(("tronco-levantado", "atado-de-lena", "tronco-entre-varios", "tronco-disparejo",
                           "lona-de-la-lena"), "lena"),
-         "tripode-del-fogon": "fogon"}
+         "tripode-del-fogon": "fogon",
+         **dict.fromkeys(("diagonales-de-la-mesa", "balde-en-el-poste", "saco-de-arroz"), "cocina")}
 
 # Lo que el motor todavía no tiene de cada escena, dicho como lo muestra la tarjeta del hueco.
 PIDE = {"viento": "Pendiente: el viento que tira de la cuerda, con el motor",
@@ -968,6 +1014,24 @@ TOMAS = {
         "repisa-media": {"tabla": (4.0, 0.0, 16.0), "pos": (170.0, 130.0, 34.0), "alto": 2.4},
         # La repisa y, a la izquierda, la mesa con sus ollas.
         "cocina-repisa": {"tabla": (-6.0, 0.0, 40.0), "pos": (355.0, 240.0, 85.0), "alto": 1.6},
+        # Las de los 33 (nudos/lugares.py, `cocina`; el sol viene de −x +y). El cruce de las diagonales, en el lado
+        # corto de las patas 1 y 3: «diagonal» es la del lugar aprobado.
+        "diagonal": {"mira": (-60.5, 0.0, 38.0), "pos": (-224.3, 10.3, 55.2), "alto": 1.3},
+        "diagonal-cerca": {"mira": (-60.5, 0.0, 38.0), "pos": (-150.0, 30.0, 52.0), "alto": 1.3},
+        "mesa-diagonal": {"mira": (-30.0, 5.0, 65.0), "pos": (-300.0, 125.0, 145.0), "alto": 1.5},
+        "mesa-lejos": {"mira": (-20.0, 10.0, 60.0), "pos": (-430.0, 210.0, 190.0), "alto": 1.6},
+        # El ballestrinque doble no está en el lugar (lo ata el motor): va en el poste 1 de la repisa, a 1 m, sobre
+        # el balde.
+        "poste-balde": {"mira": (-87.5, 235.0, 100.0), "dist": 75.0, "elev": 8.0, "giro": -25.0, "alto": 1.3},
+        "poste-balde-cerca": {"mira": (-87.5, 235.0, 100.0), "dist": 50.0, "elev": 8.0, "giro": -25.0,
+                              "alto": 1.3},
+        "balde-colgado": {"mira": (-92.0, 232.0, 68.0), "dist": 220.0, "elev": 8.0, "giro": -25.0, "alto": 1.5},
+        "balde-lejos": {"mira": (-70.0, 190.0, 70.0), "dist": 470.0, "elev": 13.0, "giro": -25.0, "alto": 1.6},
+        # El constrictor en la boca del saco: «saco» es la del lugar aprobado.
+        "saco": {"mira": (-140.0, 160.0, 44.0), "pos": (-161.0, 202.3, 52.3), "alto": 1.3},
+        "saco-cerca": {"mira": (-140.0, 160.0, 44.0), "pos": (-153.0, 186.0, 49.0), "alto": 1.3},
+        "saco-sube": {"mira": (-140.0, 160.0, 60.0), "pos": (-213.0, 305.0, 90.0), "alto": 1.5},
+        "saco-lejos": {"mira": (-120.0, 130.0, 60.0), "pos": (-290.0, 470.0, 150.0), "alto": 1.6},
     },
     "arboles": {
         # Las del lugar aprobado (nudos/lugares.py, `arboles`), con el sol detrás: del lado de +y. El tendedero de
