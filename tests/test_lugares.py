@@ -1097,7 +1097,7 @@ def test_el_asta_sus_dos_palos_y_sus_amarres_redondos(lugares):
     assert all(o.tipo in L.TIPOS for o in l.objetos) and len({o.nombre for o in l.objetos}) == len(l.objetos)
     assert {s for _, s, _ in l.nudos} == {"amarre-redondo", "vuelta-de-cornamusa", "tensor-ajustable"}
     assert {"amarre-redondo", "nudo-aguja", "ocho", "vuelta-de-cornamusa"} <= set(l.focos)
-    assert len(l.tomas) == 11 and all(t.nombre.startswith("lugares-asta") for t in l.tomas)
+    assert len(l.tomas) == 12 and all(t.nombre.startswith("lugares-asta") for t in l.tomas)
     pa = Palos(cargar("amarre-redondo").anfitrion)
     ab, ar = (l.objeto(n).datos for n in ("asta-abajo", "asta-arriba"))
     # Los palos de la ficha (4 cm), parados uno junto al otro con el hueco de la ficha, de 3 m, traslapados 60 cm.
@@ -1163,10 +1163,26 @@ def test_la_driza_sube_por_la_roldana_y_cuelga_con_el_ocho(preparado):
     # aguja, recortado, llega por abajo (el de la ficha seguía 25 d y subía más que la roldana).
     arriba = P[:, 2] > S[2] + 0.01
     assert np.linalg.norm(P[arriba] - S, axis=1).max() < rol["radio"] + L.DRIZA_R + 0.05
-    # Empieza en el nudo aguja del destorcedor de arriba y termina en el ocho, pasado el ojo del de abajo: la driza
-    # pasa por dentro de los dos ojos (Gabriel, 6 dic: «el nudo de aguja debería pasar por el aro»).
+    # Una cuerda con dos puntas (Gabriel, 9 dic): empieza en la cola corta que cuelga del destorcedor de abajo, tras su
+    # ocho, y termina en el ocho de la punta, que cuelga de la cornamusa. Pasa por dentro de los dos ojos (Gabriel,
+    # 6 dic: «el nudo de aguja debería pasar por el aro»).
     des, db = l.objeto("destorcedor").datos, l.objeto("destorcedor-abajo").datos
-    assert np.linalg.norm(P[0] - des["centro"]) < 30.0 and np.linalg.norm(P[-1] - L.ocho_en(db)) < L.OCHO_RECORTA + 3.0
+    cor = l.objeto("cornamusa").datos
+    centro = np.asarray(cor["base"]) + np.asarray(cor["R"]) @ [0.0, 0.0, cor["zc"]]
+    O = L.ocho_de_la_punta(cor)
+    assert np.linalg.norm(P[-1] - O) < L.OCHO_RECORTA + 3.0 and 30.0 < centro[2] - O[2] < 55.0
+    assert np.hypot(P[-40:, 0], P[-40:, 1] - y0).min() > r + 1.0
+    j = int(np.flatnonzero(np.linalg.norm(P - centro, axis=1) < cor["largo"] / 2)[-1])
+    # De la cornamusa ya no vuelve a subir a la bandera: la punta cuelga junto al palo.
+    assert P[j:, 2].max() < centro[2] + 10.0 and np.hypot(P[j:, 0], P[j:, 1] - y0).max() < 12.0
+    ojo_b = np.asarray(db["ojo"]["centro"])
+    assert L.COLA_BANDERA - 3.0 < ojo_b[2] - P[0, 2] < L.COLA_BANDERA + 5.0
+    assert (P[0] - ojo_b) @ np.asarray(db["ojo"]["normal"]) > db["ojo"]["alambre"] + 2.0
+    # Entre los dos destorcedores, la driza baja derecha junto a la orilla de la bandera.
+    b = l.objeto("bandera").datos
+    m = ((P[:, 2] > b["abajo"][2]) & (P[:, 2] < b["arriba"][2])
+         & (np.abs(P[:, 1] - (b["arriba"][1] - L.JUNTO_A_LA_BANDERA)) < 0.1))
+    assert np.ptp(P[m, 2]) > b["arriba"][2] - b["abajo"][2] - 2.0 and np.abs(P[m, 0] - b["arriba"][0]).max() < 1.5
     for d in (des, db):
         o = d["ojo"]
         c, n = np.asarray(o["centro"]), np.asarray(o["normal"])
@@ -1174,18 +1190,13 @@ def test_la_driza_sube_por_la_roldana_y_cuelga_con_el_ocho(preparado):
         q = np.flatnonzero(np.sign(sd[:-1]) != np.sign(sd[1:]))
         X = P[q] + (P[q + 1] - P[q]) * (sd[q] / (sd[q] - sd[q + 1]))[:, None]
         assert np.linalg.norm(X - c, axis=1).min() <= o["radio"] - o["alambre"] - L.DRIZA_R + 1e-6
-    # El ocho queda del otro lado del ojo: no deja salir la driza.
+    # El ocho del destorcedor de abajo queda del otro lado del ojo: no deja salir la driza.
     o = db["ojo"]
-    assert (P[-1] - np.asarray(o["centro"])) @ np.asarray(o["normal"]) > o["alambre"] + 2.0
-    # Lo que vuelve de la cornamusa sube por fuera de los amarres y de la pasada de adentro.
-    m = (P[:, 2] > za + min(L.AMARRES_ASTA) - 11) & (P[:, 2] < za + max(L.AMARRES_ASTA) + 11)
-    assert np.sum(P[m, 0] < -L.LASHING_LIBRE - L.VUELVE_AFUERA + 0.5) > 10
+    assert (L.ocho_en(db) - np.asarray(o["centro"])) @ np.asarray(o["normal"]) > o["alambre"] + 2.0
+    assert np.linalg.norm(P - L.ocho_en(db), axis=1).min() < 1.5
     # La bandera, entre los dos destorcedores, no toca la driza ni el asta.
     V = L.malla_bandera(l.objeto("bandera").datos)["V"]
     assert min(float(np.linalg.norm(P - v, axis=1).min()) for v in V[::3]) > 2.0
-    cor = l.objeto("cornamusa").datos
-    centro = np.asarray(cor["base"]) + np.asarray(cor["R"]) @ [0.0, 0.0, cor["zc"]]
-    assert np.linalg.norm(P - centro, axis=1).min() < cor["largo"] / 2
     assert abs(np.linalg.norm(P - S, axis=1).argmin() - k) < 30
     # Las copias de la driza van en su cuerda; la única aparte es la de los dos amarres redondos, con sus remates.
     assert set(copias) == {"amarres"} and copias["amarres"].M.shape == (2, 4, 4) and copias["amarres"].remates
