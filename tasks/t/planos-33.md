@@ -8,7 +8,7 @@ Gabriel (8 dic), a «¿Abro ya la sesión de los planos de T19?»: «Sí, ábrel
 
 ## Estado
 
-Abierta el 8 dic. **La tienda, aprobada** (Gabriel, 8 dic, con la hoja: «Sí, apruebo»; `docs/decisiones.md`, «Los planos de la tienda, aprobados»). El rizo y la cabeza de turco se miran otra vez cuando estén sus objetos. **Los árboles, escritos,** con su hoja, esperando que Gabriel los vea. Desde el 8 dic la gestora deja escribir el lugar siguiente mientras Gabriel mira uno; las hojas se le muestran de a una, y si pide cambios en el orden común de los planos, van a todos los lugares escritos. **El asta y el comedor, escritos** (8 dic, la gestora: «sigue con el asta. Después va el comedor»), sin hoja: se dibujan cuando la gestora dé la ventana. Faltan la leña, la cocina, el fogón, el almacén y el arroyo. La tienda va primero: de sus 8 nudos atan 5 (el tensor ajustable, el ballestrinque, la media llave y dos cotes, la presilla de alondra y el de liberación rápida; la gestora, 8 dic). De los árboles ata solo la margarita: se escribieron antes de saberlo. Los demás lugares, sin empezar.
+Abierta el 8 dic. **La tienda, aprobada** (Gabriel, 8 dic, con la hoja: «Sí, apruebo»; `docs/decisiones.md`, «Los planos de la tienda, aprobados»). El rizo y la cabeza de turco se miran otra vez cuando estén sus objetos. **Los árboles, aprobados** (Gabriel, 8 dic, con la hoja: «Sí, apruebo»; `docs/decisiones.md`, «Los planos de los árboles, aprobados»). **El asta, aprobada** (Gabriel, 8 dic, con la hoja: «Sí, apruebo»; `docs/decisiones.md`, «Los planos del asta, aprobados»): la driza floja de las tomas de lejos queda como está, y el ocho no se toca hasta que Gabriel conteste lo de la voz y la roldana. Desde el 8 dic la gestora deja escribir el lugar siguiente mientras Gabriel mira uno; las hojas se le muestran de a una, y si pide cambios en el orden común de los planos, van a todos los lugares escritos. **El comedor, escrito** (8 dic), con su hoja, esperando que Gabriel lo vea. **La leña, escrita** (8 dic), sin hoja: se dibuja cuando la gestora dé la ventana. Faltan la cocina, el fogón, el almacén y el arroyo. La tienda va primero: de sus 8 nudos atan 5 (el tensor ajustable, el ballestrinque, la media llave y dos cotes, la presilla de alondra y el de liberación rápida; la gestora, 8 dic). De los árboles ata solo la margarita: se escribieron antes de saberlo. Los demás lugares, sin empezar.
 
 **Lo que ata hoy, por lugar** (la gestora, 8 dic, con la rama del atado): la tienda 5, el asta 2 (el ocho y el amarre redondo), el comedor 1 y medio (el simple; el ocho doble, hasta el paso 3), los árboles 1 (la margarita), el fogón 1 (el trípode), la leña medio (el fugitivo, hasta el paso 3), y la cocina, el arroyo y el almacén, ninguno.
 
@@ -39,6 +39,12 @@ Abierta el 8 dic. **La tienda, aprobada** (Gabriel, 8 dic, con la hoja: «Sí, a
 - `esquina-en-la-cumbrera` (prusik): «paso 1» a «paso 4», «correr» (sin carga, a 2 veces), «tensar» y «viento».
 - `cumbrera-tensa` (tensor): «paso 1» a «paso 4», «paso 5» (a 3 veces; la cumbrera sigue floja), «paso 6» (con «Tiras del chicote», a velocidad real) y «viento» (con «Sopla el viento»).
 - `punta-por-el-ojal` (refuerzo de cabo): «paso 1» a «paso 5», «paso 6» (a velocidad real), «paso 7» y «pasar» (la punta por el ojal, unas cuantas veces: el plano espera unos 6 s). Sin viento.
+
+- `tronco-levantado` (as de guía español): «paso 1» a «paso 7», «poner las gazas» (una en cada punta del tronco acostado), «apretar» (los firmes tiran) y «levantar» (el tronco sube horizontal desde la rama, unos 5 s). Sin viento.
+- `atado-de-lena` (vuelta de braza): «paso 1» a «paso 5», «apretar», «subir» (el atado sube y queda quieto en el aire), «bajar» (con «Cuando el atado vuelve al suelo») y «deshacer» (la cuerda se afloja y la vuelta se deshace sola). Sin viento.
+- `tronco-entre-varios` (arnés de hombre): «paso 1» a «paso 5» (una gaza), «apretar» (la gaza tira hacia su costado) y «arrastrar» (las tres gazas tiran y el tronco avanza, unos 5 s). Las otras dos gazas ya están hechas: no hay idea «arma».
+- `tronco-disparejo` (silla de bombero): «paso 1» a «paso 5», «ajustar» (cada gaza a su punta, la grande en la gruesa), «paso 6» y «paso 7» (los cotes, a velocidad real, con el porqué) y «arrastrar» (unos 5 s). Sin viento.
+- `lona-de-la-lena` (fugitivo): «paso 1» a «paso 4», «apretar», «viento» (una sola ráfaga que solo crece y termina quieta: con tirones que van y vienen se afloja) y «soltar» (con «un tirón del chicote», justo después del viento; la lona sigue tirando).
 
 El viento de cada escena dura lo que el video necesita, hasta unos 25 s en el reel con «por-que» alargado.
 
@@ -72,6 +78,13 @@ El viento de cada escena dura lo que el video necesita, hasta unos 25 s en el re
 - **Tensor:** atar («tensor-b») · por qué («tensor-b-cerca») · tensar, con la voz del uso («cumbrera-b») · en el viento · de lejos («cumbrera-b» → «toldo-b»). El cierre se dice y no se muestra.
 - **Refuerzo de cabo:** atar («algodon») · por qué («algodon-cerca») · pasar («ojal-algodon») · la punta entera · de lejos, callado, acercándose a la punta (no lleva cierre).
 - «toldo-a» y «toldo-b» son el toldo de lejos desde cada lado de la cumbrera, más cerca que «toldo»: desde una esquina, la cámara se alejaba de golpe.
+
+**La leña, plano por plano** (el sol viene de −x, y las tomas de cerca van de ese lado):
+- **As de guía español:** atar y poner las gazas («espanol») · por qué («espanol-cerca») · levantar (uso; «tronco-sube») · el tronco en el aire (sin voz; «espanol-arriba») · de lejos, callado («tronco-sube» → «rama-lejos»).
+- **Vuelta de braza:** atar («braza») · por qué («braza-cerca») · subir (la primera frase del uso; «atado-sube») · arriba, callado (4 s; «braza-arriba») · soltar (la segunda frase: baja y se deshace; «atado-sube») · de lejos, callado («atado-sube» → «lena-oeste»).
+- **Arnés de hombre:** atar una gaza («arnes») · por qué («arnes-cerca», y abre a «arneses» con las otras dos ya hechas) · arrastrar (uso; «arneses-tiran») · la gaza que tira (sin voz; «arnes-cerca») · de lejos, con el cierre («arneses-tiran» → «lena-sur»).
+- **Silla de bombero:** atar y ajustar («silla») · por qué, con los cotes a velocidad real («silla-cerca») · arrastrar («silla-tira») · las gazas que tiran («silla-cerca») · de lejos, con el cierre («silla-tira» → «lena-norte»).
+- **Fugitivo:** atar («poste») · por qué («poste-cerca») · viento (la primera frase del uso; «lona-viento») · aguanta (sin voz; «poste-cerca») · soltar (la segunda frase, con «un tirón del chicote»; «poste») · de lejos, callado («lona-viento» → «pila-lona»).
 
 **La prueba del suelo** (`tests/test_suelo.py`) recorría las claves de `PL.TOMAS` con los lugares de la utilería, que son solo el comedor y la cocina. Ahora toma los lugares de T19 de `nudos/lugares.py`, con las tablas de `escenas.py` que traen en el lote, como hace `render/blender/lugares.py`. Así las tomas de los 33 también pasan por «no salta en ninguna toma». Tarda unos 6 minutos.
 
