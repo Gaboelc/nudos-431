@@ -957,6 +957,7 @@ COLA_AIRE_SOBRE = 2.0  # d: la cola que va por el aire (`_cola_aire`), sobre lo 
 COLA_AIRE_LIBRE = 1.2  # d: lo más cerca que pasa de la cuerda, en el espacio
 CAMARA_AZ = -0.32      # la cámara de los nudos libres (`video.AZ`): mira desde el frente, un poco a la izquierda
 COLA_ATRAS = math.radians(45)   # la cola que cae encima prueba al final las que van a menos de esto de alejarse de ella
+COLA_ATRAS_ACOSTADA = math.radians(30)   # y la acostada, a menos de esto (`_giros_cola`)
 COLA_ENCIMA = 1.05     # d: la cola que cae encima de la cuerda (`_cola_encima`) va a esto de su eje
 COLA_CAIDA = 0.15      # 1/d: donde cruza, cae en una parábola z = alto − COLA_CAIDA·u² (radio 3,3 d)
 COLA_SUBE = 0.6        # 1/d: y sube a cruzar en una más cerrada (1 d en 1,3 d): la punta la sostiene
@@ -999,6 +1000,7 @@ ENTRA = 1.0            # d: lo que tarda en entrar el resorte de la cuerda que p
 ASENTAR = 0.4          # s: al final, los resortes suben hasta RESORTE_FIN
 RESORTE_FIN = 50.0     # N/d
 ACERCAR_FIN = 0.15     # s: de donde quedó la cuerda a la pose exacta
+REBOTE = 1.0           # d: si la punta del motor se aparta más de esto de la de la guía, rebota
 LIMITE_FIN = 0.3       # d: lo más lejos de la pose que puede quedar antes de acercarla
 ASENTAR_MAS = (0.6, 1.4)   # s: si al asentarse la cuerda queda más lejos que eso, sigue asentándose
                        # lo primero más con RESORTE_FIN (la cuerda suelta que se corrió mientras pasaba
@@ -1081,21 +1083,58 @@ def _direccion(X, h, punta: bool, largo: float = 0.6) -> np.ndarray:
     return d / max(float(np.linalg.norm(d)), 1e-12)
 
 
-def _giros_cola(t0) -> list[float]:
-    """Las direcciones en que se prueba la cola que cae encima (`_cola_encima`): seguir derecho, o
-    doblar de a 15° a un lado y al otro, y al final las que terminan a menos de COLA_ATRAS de
-    alejarse derecho de la cámara (`video.AZ`): así acostada, en el video parece un palo parado (el
-    chicote del paso 3 del nudo aguja, Gabriel, 9 dic). La cola acostada (`_cola`) no la usa: con
-    ella cambiaban las poses de 15 nudos, el tensor entre ellos."""
-    giros = [0.0] + [s * math.radians(a) for a in range(15, 181, 15) for s in (1.0, -1.0)]
-    base = math.atan2(t0[1], t0[0])
+def _atras(t0, g: float, margen: float) -> bool:
+    """Si la cola que sale con la dirección t0 y dobla `g` termina a menos de `margen` de alejarse
+    derecho de la cámara de los nudos libres (`video.AZ`)."""
     lejos = math.atan2(math.cos(CAMARA_AZ), -math.sin(CAMARA_AZ))
+    d = (math.atan2(t0[1], t0[0]) + g - lejos + math.pi) % (2 * math.pi) - math.pi
+    return abs(d) < margen
 
-    def atras(g):
-        d = (base + g - lejos + math.pi) % (2 * math.pi) - math.pi
-        return abs(d) < COLA_ATRAS
 
-    return sorted(giros, key=atras)
+def _giros_cola(t0, margen: float) -> list[float]:
+    """Las direcciones en que se prueba una cola (`_cola`, `_cola_encima`): seguir derecho, o
+    doblar de a 15° a un lado y al otro, y al final las que terminan a menos de `margen` de alejarse
+    derecho de la cámara: así acostada, en el video parece un palo parado (el chicote del paso 3 del
+    nudo aguja y el del paso 4 del ballestrinque doble). Gabriel, 9 dic: en la que cae encima, con
+    COLA_ATRAS («Sí, apruebo», en el nudo aguja), y en la acostada, con COLA_ATRAS_ACOSTADA («Sí, en
+    los 15»: cambian 15 nudos, solo en el video)."""
+    giros = [0.0] + [s * math.radians(a) for a in range(15, 181, 15) for s in (1.0, -1.0)]
+    if not _atras(t0, 0.0, margen):
+        return sorted(giros, key=lambda g: _atras(t0, g, margen))
+    # Si seguir derecho se aleja de la cámara, todas las poses salen hacia el mismo lado (a la
+    # izquierda, vista desde ella): en el tensor, la cola de la pose 1 salía a 42° y la de la 2 a
+    # 108°, y en el paso 2 la mano barría los 111 d de cola por un arco, a 58 d/s.
+    lejos = math.atan2(math.cos(CAMARA_AZ), -math.sin(CAMARA_AZ))
+    base = math.atan2(t0[1], t0[0])
+
+    def derecha(g):
+        return (base + g - lejos + math.pi) % (2 * math.pi) - math.pi < 0
+
+    return sorted(giros, key=lambda g: (_atras(t0, g, margen), derecha(g)))
+
+
+def _giros_fuera(solido, p0, t0, largo: float, giros, apoyo: float) -> list[float]:
+    """Con la punta sobre el anfitrión, la cola acostada prueba primero las direcciones que lo
+    dejan antes (vistas desde arriba, de a 1 d); entre ellas, las que salen de costado (doblando
+    cerca de 90°) y, al final, la que viene hacia la cámara (hacia quien ata). En el paso 1 del
+    ballestrinque doble, la cola seguía el palo y salía por su punta, y en el paso 2 la mano la
+    traía de vuelta por todo el palo (Gabriel, 9 dic: «directo alrededor del palo»). Así baja por
+    el costado, junto a la punta, y se aleja del palo derecho. Solo en el palo acostado (`Poste`):
+    en la eslinga de barril cambiaba la pose 2, que el motor tarda horas en atar."""
+    hacia = math.atan2(-math.cos(CAMARA_AZ), math.sin(CAMARA_AZ))
+    base = math.atan2(t0[1], t0[0])
+
+    def clave(g):
+        # Primero las que dejan el palo antes, después las que no se alejan de la cámara
+        # (`_giros_cola`), las que salen de costado y la que viene hacia ella.
+        pts, u = _camino_cola(p0, t0, min(largo, 12.0), g, paso=0.25)
+        fuera = [_bajo_solido(solido, np.array([[*q, apoyo]])) <= 0.0 for q in pts]
+        sale = float(u[fuera.index(True)]) if True in fuera else math.inf
+        d = abs((base + g - hacia + math.pi) % (2 * math.pi) - math.pi)
+        return (math.ceil(sale) if math.isfinite(sale) else math.inf, _atras(t0, g, COLA_ATRAS_ACOSTADA),
+                round(abs(abs(g) - math.pi / 2), 3), d)
+
+    return sorted(giros, key=clave)
 
 
 def _camino_cola(p0, t0, largo: float, giro: float, radio: float = COLA_RADIO, paso: float = 0.05):
@@ -1174,7 +1213,7 @@ def _cola(Xf, hf, largo: float, otros, solido=None):
     lejos = int(round(3.0 / hf))
     duros = [Xf[:max(0, len(Xf) - 1 - lejos)]] + [np.asarray(o, float) for o in otros if len(o)]
     duros = np.vstack(duros)
-    giros = [0.0] + [s * math.radians(a) for a in range(15, 181, 15) for s in (1.0, -1.0)]
+    giros = _giros_cola(t0, COLA_ATRAS_ACOSTADA)
 
     def a_la_mesa(u):
         """La altura de la cola acostada: sale con la pendiente de la punta y se apoya en la
@@ -1192,6 +1231,9 @@ def _cola(Xf, hf, largo: float, otros, solido=None):
     # ya bajo su borde), salvo en la vuelta del comienzo, que dobla COLA_RADIO: en el paso 1 del
     # ballestrinque, la punta mira al poste a 0,9 d de él, y la cola vuelve hacia quien ata.
     hondo = _bajo_solido(solido, Xf[-1:]) + 0.05
+    from .anfitrion import Poste
+    if isinstance(solido, Poste) and _debajo(solido, Xf[-1]) is False:
+        giros = _giros_fuera(solido, p0, t0, largo, giros, apoyo)
     for g in giros:
         pts, u = _camino_cola(p0, t0, largo, g)
         pide = COLA_JUNTO + (COLA_LIBRE - COLA_JUNTO) * np.clip(u / COLA_ARRANQUE, 0, 1)
@@ -1240,7 +1282,7 @@ def _cola_encima(Xf, hf, largo: float, otros, solido=None):
     # nudo aguja, la punta queda junto al otro tramo del seno, y la cola que subía de una a cruzarlo
     # despegaba la punta 0,2 d de la ficha.
     r0 = min(float(plano.query(Xf[-1, :2])[0]), COLA_ENCIMA)
-    giros = _giros_cola(t0)
+    giros = _giros_cola(t0, COLA_ATRAS)
     # Lo último de la ficha, para ver que la cola no vuelva sobre ella en horquilla (`horquilla`).
     fin = Xf[max(0, len(Xf) - 1 - int(round(4.0 / hf))):]
     s_fin = _largos_acum(fin)
@@ -2094,7 +2136,7 @@ LAZO_MIN = 4.0         # d: con menos cuerda de más que esto entre el nudo y la
 
 
 def _entrada(refs_B, s0: float, u_ficha: float, u_fin: float, h: float, solido=None,
-             V=None, resto_A=None) -> float:
+             V=None, resto_A=None, suave: bool = False) -> float:
     """La entrada al camino de B (en u): ENTRADA antes del primer cruce nuevo y al menos
     ENTRADA_JUSTA después de donde B se separa de A (s0); sin cruces nuevos, ENTRADA_MIN después
     de s0. Con ENTRADA_MIN también con un cruce, en el paso 3 del simple (el cruce, 1,8 d después
@@ -2113,6 +2155,16 @@ def _entrada(refs_B, s0: float, u_ficha: float, u_fin: float, h: float, solido=N
         for i in range(max(0, int(math.ceil(s0 / h))), min(len(V), int(s_ent / h) + 1)):
             if _debajo(solido, V[i]):
                 return max(i * h - ENTRADA_JUSTA, min(s0 + ENTRADA_JUSTA, s_ent))
+    if suave and solido is not None and V is not None:
+        # Con `suave`: si ahí el camino todavía sube por el costado del anfitrión, la punta entra donde deja de
+        # subir (hasta ENTRADA_JUSTA antes del cruce, o del final de la ficha): la mano que bajaba
+        # del aire a la entrada y volvía a subir por el camino hacía una V que el motor no seguía, y
+        # la punta se veía rebotar contra el palo (el paso 5 del ballestrinque doble, Gabriel, 9 dic).
+        lim = min(u_fin, (primero if primero is not None else u_ficha) - ENTRADA_JUSTA)
+        i = int(round(s_ent / h))
+        while i + 1 < len(V) and (i + 1) * h <= lim + 1e-9 and V[i + 1, 2] > V[i, 2] + 1e-3:
+            i += 1
+        s_ent = max(s_ent, i * h)
     return s_ent
 
 
@@ -2277,14 +2329,15 @@ def _tramo_largo_barrido(A: PoseVideo, B: PoseVideo) -> Tramo | None:
 
 
 def _tramo_largo_enhebrar(A: PoseVideo, B: PoseVideo, solido=None, lento: float = 0.0,
-                          tirante: bool = False) -> Tramo:
+                          tirante: bool = False, suave: bool = False) -> Tramo:
     """La guía de un paso «punta» en que la punta pasa por algún cruce nuevo, por la primera
     manera que sirve: si la punta de A ya está en el camino de B, la cinta (la bolsa de A se achica
     mientras la mano tira); si no, el lazo (la cola se dobla en una bolsa junto a la entrada y
     después se achica), el barrido (la cola gira entera por debajo de lo que cruza) y, si nada de
     eso cabe o hay un anfitrión (que ni la bolsa ni el barrido conocen), por el aire con lo de
     detrás suelto (`_tramo_largo_punta`). Con `lento`, los últimos `lento` d de tirar van a
-    VEL_TIRAR_LENTO, y con `tirante`, la mano no se aleja del nudo (`_tramo_largo_punta`)."""
+    VEL_TIRAR_LENTO; con `tirante`, la mano no se aleja del nudo, y con `suave`, la mano no rebota
+    contra el anfitrión (`_tramo_largo_punta`)."""
     h, N, o = B.h, len(B.X), B.o
     nV = int(math.floor(((N - 1) * h - o) / h + 1e-9)) + 1
     V = np.array([_en(B.X, h, o + i * h) for i in range(nV)])
@@ -2293,7 +2346,7 @@ def _tramo_largo_enhebrar(A: PoseVideo, B: PoseVideo, solido=None, lento: float 
         tr = _tramo_largo_lazo(A, B, lento) or _tramo_largo_barrido(A, B)
         if tr is not None:
             return tr
-    return _tramo_largo_punta(A, B, solido, cinta=cinta, lento=lento, tirante=tirante)
+    return _tramo_largo_punta(A, B, solido, cinta=cinta, lento=lento, tirante=tirante, suave=suave)
 
 
 def _tramo_largo_lazo(A: PoseVideo, B: PoseVideo, lento: float = 0.0) -> Tramo | None:
@@ -2324,7 +2377,7 @@ def _tramo_largo_lazo(A: PoseVideo, B: PoseVideo, lento: float = 0.0) -> Tramo |
 
 
 def _tramo_largo_punta(A: PoseVideo, B: PoseVideo, solido=None, cinta=None,
-                       lento: float = 0.0, tirante: bool = False) -> Tramo:
+                       lento: float = 0.0, tirante: bool = False, suave: bool = False) -> Tramo:
     """La guía del paso A al B con largo fijo, cuando B sigue el camino de A desde el firme y
     cambia hacia la punta (T21c). La mano toma la cuerda a PINZA de la punta, la lleva por el aire
     hasta el camino nuevo, la enhebra por él (los tramos de encima suben con `alturas`, como en
@@ -2338,7 +2391,9 @@ def _tramo_largo_punta(A: PoseVideo, B: PoseVideo, solido=None, cinta=None,
     guiada hasta la forma de B (la gaza grande del as de guía al subir el chicote por la gaza
     pequeña). Con `lento`, la mano tira los últimos `lento` d a VEL_TIRAR_LENTO. Con `tirante`, lo
     que lleva la mano no se aleja del nudo más que al salir (`_al_alcance`), aunque salga con
-    holgura."""
+    holgura. Con `suave`, lo que la mano lleva por el aire no entra en el anfitrión y la punta no
+    entra al camino donde todavía sube por su costado (`_entrada`): sin eso, la punta rebotaba
+    contra el palo (`animar_largo`)."""
     h, N, o = B.h, len(B.X), B.o
     s_tip = (N - 1) * h
     u_fin = s_tip - o
@@ -2363,7 +2418,7 @@ def _tramo_largo_punta(A: PoseVideo, B: PoseVideo, solido=None, cinta=None,
     cerca = [max(a, b) for a, b, _ in nuevos]
     if cinta is None:
         s_ent = _entrada(refs_B, s0, u_ficha, u_fin, h, solido, V,
-                         A.X[int(math.floor((o + s0) / h)):])
+                         A.X[int(math.floor((o + s0) / h)):], suave=suave)
         # El aire: de la punta, donde está, a la entrada, levantada ALTO_MANO.
         m = max(1, int(round(0.6 / h)))
         t_ini = A.X[-1] - A.X[-1 - m]
@@ -2485,6 +2540,7 @@ def _tramo_largo_punta(A: PoseVideo, B: PoseVideo, solido=None, cinta=None,
         # más alto (sube sobre un cruce): los últimos MEZCLA d del aire se acomodan a él en cada
         # cuadro. Si no, la punta y, 1,5 d después, la mano saltaban al entrar.
         junta = _en(Vf, h, s_ent) - E
+        en_aire = np.zeros(N, bool)
         for j in np.flatnonzero(sel):
             u = uj[j]
             if u >= s_ent - 1e-9:
@@ -2492,9 +2548,16 @@ def _tramo_largo_punta(A: PoseVideo, B: PoseVideo, solido=None, cinta=None,
             elif u >= u_ini:
                 p = np.array([np.interp(u - u_ini, lq, Q[:, i]) for i in range(3)])
                 p = p + junta * float(_suave5((u - (s_ent - MEZCLA)) / MEZCLA))
+                en_aire[j] = True
             else:
                 p = _en(A.X, h, s_tip - (u_ini - u))
             G[j] = p
+        # Con `suave`, lo que la mano lleva por el aire no entra en el anfitrión: en el paso 5 del ballestrinque
+        # doble, al juntarse con el camino, la mano bajaba 0,48 d dentro del palo; el motor no la
+        # seguía, la punta resbalaba por encima y volvía, y se veía rebotar contra el palo (Gabriel,
+        # 9 dic). Se corre afuera, como el anfitrión aparta a la cuerda (`empujar`).
+        if suave and solido is not None and en_aire.any() and hasattr(solido, "empujar"):
+            solido.empujar(G, en_aire)
         # Lo que lleva la mano no se aleja del nudo más de lo que da la cuerda suelta
         # (`_al_alcance`): se corre entero hacia el nudo, medido en su primer nodo.
         lleva = sel & punta
@@ -4020,13 +4083,19 @@ def animar_largo(A: PoseVideo, B: PoseVideo, solido=None, buscar=None,
         return max(abs(float(np.sum(np.linalg.norm(np.diff(y, axis=0), axis=1))) / nominal - 1)
                    for y in c.X)
 
+    def rebota(tr, c):
+        """Lo más que la punta del motor se aparta de la de la guía."""
+        n = min(len(tr.guia), len(c.X))
+        return max(float(np.linalg.norm(tr.guia[f].G[-1] - c.X[f][-1])) for f in range(n))
+
     c, fases = atar(tr)
+    usado = {}
     # Si al tirar la cuerda se estiró, se repite con el final de tirar más lento (TIRAR_LENTO).
     if tira and estira(c) > 0.005:
         tr2 = _tramo_largo_enhebrar(A, B, solido, lento=TIRAR_LENTO)
         c2, fases2 = atar(tr2)
         if estira(c2) < estira(c):
-            tr, c, fases = tr2, c2, fases2
+            tr, c, fases, usado = tr2, c2, fases2, {"lento": TIRAR_LENTO}
     # Si todavía se estira y la mano lleva la punta por el aire, se repite con la mano que no se
     # aleja del nudo (`_al_alcance` con `tirante`): en el paso 2 del ballestrinque doble, la cola
     # sale del poste por su borde y sigue derecho en la mesa; la mano la llevaba hacia fuera, el roce
@@ -4036,7 +4105,17 @@ def animar_largo(A: PoseVideo, B: PoseVideo, solido=None, buscar=None,
         tr3 = _tramo_largo_enhebrar(A, B, solido, lento=TIRAR_LENTO, tirante=True)
         c3, fases3 = atar(tr3)
         if estira(c3) < estira(c):
-            tr, c, fases = tr3, c3, fases3
+            tr, c, fases, usado = tr3, c3, fases3, {"lento": TIRAR_LENTO, "tirante": True}
+    # Si la punta del motor se aparta de la guía más de REBOTE, con un anfitrión, se repite con la
+    # mano `suave`: en el paso 5 del ballestrinque doble, la guía bajaba la mano por el costado del
+    # palo y volvía a subir; el motor no la seguía (hasta 2,3 d), la punta resbalaba por encima y
+    # volvía, y se veía rebotar contra el palo (Gabriel, 9 dic). Solo entonces: los pasos que siguen
+    # su guía no cambian.
+    if tira and solido is not None and tr.modo in ("punta", "cinta") and rebota(tr, c) > REBOTE:
+        tr4 = _tramo_largo_enhebrar(A, B, solido, suave=True, **usado)
+        c4, fases4 = atar(tr4)
+        if rebota(tr4, c4) < rebota(tr, c) and estira(c4) <= max(estira(c), 0.005):
+            tr, c, fases = tr4, c4, fases4
     fallas = []
     medidas = {"cuadros_guia": len(tr.guia), "esperas": c.esperas, "newton": c.newton,
                "segundos_seguir": round(time.time() - t0, 1)}

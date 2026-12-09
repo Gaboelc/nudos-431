@@ -644,7 +644,7 @@ def _tirar_con_motor_falso(monkeypatch, estira, estira_tirante=None):
                   resaltado=None, esperada=None, modo="punta", enhebra=True)
     pedidos = []
 
-    def enhebrar(A, B, solido=None, lento=0.0, tirante=False):
+    def enhebrar(A, B, solido=None, lento=0.0, tirante=False, suave=False):
         pedidos.append("tirante" if tirante else lento)
         guia = [types.SimpleNamespace(lento=lento, tirante=tirante) for _ in range(30)]
         return Tramo(2, "punta", X.copy(), X.copy(), guia, {"tirar": (0, 9), "asentar": (10, 29)})
