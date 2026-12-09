@@ -955,6 +955,8 @@ COLA_JUNTO = 1.05      # d: lo que puede acercarse en su comienzo, junto a la pu
 COLA_ARRANQUE = 2.0    # d: lo que tarda en apartarse hasta COLA_LIBRE
 COLA_AIRE_SOBRE = 2.0  # d: la cola que va por el aire (`_cola_aire`), sobre lo más alto de la cuerda
 COLA_AIRE_LIBRE = 1.2  # d: lo más cerca que pasa de la cuerda, en el espacio
+CAMARA_AZ = -0.32      # la cámara de los nudos libres (`video.AZ`): mira desde el frente, un poco a la izquierda
+COLA_ATRAS = math.radians(45)   # la cola que cae encima prueba al final las que van a menos de esto de alejarse de ella
 COLA_ENCIMA = 1.05     # d: la cola que cae encima de la cuerda (`_cola_encima`) va a esto de su eje
 COLA_CAIDA = 0.15      # 1/d: donde cruza, cae en una parábola z = alto − COLA_CAIDA·u² (radio 3,3 d)
 COLA_SUBE = 0.6        # 1/d: y sube a cruzar en una más cerrada (1 d en 1,3 d): la punta la sostiene
@@ -1077,6 +1079,23 @@ def _direccion(X, h, punta: bool, largo: float = 0.6) -> np.ndarray:
     d = (X[-1] - X[-1 - m]) if punta else (X[0] - X[m])
     d = np.asarray(d[:2], float)
     return d / max(float(np.linalg.norm(d)), 1e-12)
+
+
+def _giros_cola(t0) -> list[float]:
+    """Las direcciones en que se prueba la cola que cae encima (`_cola_encima`): seguir derecho, o
+    doblar de a 15° a un lado y al otro, y al final las que terminan a menos de COLA_ATRAS de
+    alejarse derecho de la cámara (`video.AZ`): así acostada, en el video parece un palo parado (el
+    chicote del paso 3 del nudo aguja, Gabriel, 9 dic). La cola acostada (`_cola`) no la usa: con
+    ella cambiaban las poses de 15 nudos, el tensor entre ellos."""
+    giros = [0.0] + [s * math.radians(a) for a in range(15, 181, 15) for s in (1.0, -1.0)]
+    base = math.atan2(t0[1], t0[0])
+    lejos = math.atan2(math.cos(CAMARA_AZ), -math.sin(CAMARA_AZ))
+
+    def atras(g):
+        d = (base + g - lejos + math.pi) % (2 * math.pi) - math.pi
+        return abs(d) < COLA_ATRAS
+
+    return sorted(giros, key=atras)
 
 
 def _camino_cola(p0, t0, largo: float, giro: float, radio: float = COLA_RADIO, paso: float = 0.05):
@@ -1221,7 +1240,7 @@ def _cola_encima(Xf, hf, largo: float, otros, solido=None):
     # nudo aguja, la punta queda junto al otro tramo del seno, y la cola que subía de una a cruzarlo
     # despegaba la punta 0,2 d de la ficha.
     r0 = min(float(plano.query(Xf[-1, :2])[0]), COLA_ENCIMA)
-    giros = [0.0] + [s * math.radians(a) for a in range(15, 181, 15) for s in (1.0, -1.0)]
+    giros = _giros_cola(t0)
     # Lo último de la ficha, para ver que la cola no vuelva sobre ella en horquilla (`horquilla`).
     fin = Xf[max(0, len(Xf) - 1 - int(round(4.0 / hf))):]
     s_fin = _largos_acum(fin)
