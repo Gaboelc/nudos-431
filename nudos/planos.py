@@ -1102,7 +1102,7 @@ TOMAS = {
         # trípode y el fogón de lejos, en la misma dirección: la cámara se aleja sin girar.
         "amarre": {"mira": (0.0, 0.0, 188.9), "dist": 78.0, "elev": 6.0, "giro": 0.0, "alto": 1.3},
         "amarre-cerca": {"mira": (0.0, 0.0, 190.0), "dist": 52.0, "elev": 6.0, "giro": 15.0, "alto": 1.3},
-        "tripode": {"mira": (0.0, 0.0, 105.0), "dist": 400.0, "elev": 10.0, "giro": 35.0, "alto": 1.5},
+        "tripode": {"mira": (0.0, 0.0, 125.0), "dist": 450.0, "elev": 10.0, "giro": 35.0, "alto": 1.5},
         "fogon-lejos": {"mira": (0.0, 0.0, 90.0), "dist": 620.0, "elev": 14.0, "giro": 35.0, "alto": 1.6},
     },
 }
