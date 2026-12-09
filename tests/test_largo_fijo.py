@@ -171,6 +171,9 @@ def test_por_el_aire_la_mano_no_pide_mas_cuerda_de_la_que_hay():
         assert (_al_alcance(x + e, r0, largo) - _al_alcance(x - e, r0, largo)) / (2 * e) == pytest.approx(1.0, abs=1e-3)
     holgura = 0.98 * largo                                    # el paso 3 del tensor sale con 1,2 %
     assert _al_alcance(1.1 * largo, holgura, largo) == 1.1 * largo
+    # Con `tirante` (el paso se estiró: el 2 del ballestrinque doble), frena aunque salga con holgura.
+    assert _al_alcance(1.1 * largo, holgura, largo, tirante=True) <= holgura + w + 1e-9
+    assert _al_alcance(holgura - 1.0, holgura, largo, tirante=True) == holgura - 1.0
 
 
 def test_un_barrido_no_hace_nacer_dos_cruces_con_el_encima_distinto():

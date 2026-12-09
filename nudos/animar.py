@@ -1787,7 +1787,7 @@ def _aire(p0, t0, p1, t1, alto: float) -> np.ndarray:
     return np.vstack([a, b[1:]])
 
 
-def _al_alcance(r: float, r0: float, largo: float) -> float:
+def _al_alcance(r: float, r0: float, largo: float, tirante: bool = False) -> float:
     """La distancia r de lo que lleva la mano a lo último que la guía sostiene antes de la cuerda
     suelta, sin pasar de ALCANCE veces el `largo` de cuerda que hay entre los dos, si la cola sale
     tirante (r0, al salir, ya casi en el límite). Con la cola acostada en línea recta, la mano la
@@ -1795,9 +1795,10 @@ def _al_alcance(r: float, r0: float, largo: float) -> float:
     2 % (el tensor ajustable y los pasos 2 sobre el poste, el atado de los 33, 6 dic). Donde se
     pasaría, frena en ALCANCE_FRENO del largo, con la velocidad continua, y el límite es lo que mide
     al salir más el freno. Si sale con holgura, no frena: la cuerda guiada la da (el ballestrinque
-    pide hasta un 20 % de más y ata), y frenada, la cola se enredaba (el paso 3 del tensor)."""
+    pide hasta un 20 % de más y ata), y frenada, la cola se enredaba (el paso 3 del tensor).
+    Con `tirante`, frena aunque salga con holgura (`animar_largo`: el paso se estiró)."""
     w = ALCANCE_FRENO * largo
-    if r0 < ALCANCE * largo - w:
+    if r0 < ALCANCE * largo - w and not tirante:
         return r
     rodilla = r0
     if r <= rodilla:
@@ -2146,14 +2147,15 @@ def _tramo_largo_barrido(A: PoseVideo, B: PoseVideo) -> Tramo | None:
     return _mezcla_angular(A, B, ia, maximo=BARRIDO_MAX)
 
 
-def _tramo_largo_enhebrar(A: PoseVideo, B: PoseVideo, solido=None, lento: float = 0.0) -> Tramo:
+def _tramo_largo_enhebrar(A: PoseVideo, B: PoseVideo, solido=None, lento: float = 0.0,
+                          tirante: bool = False) -> Tramo:
     """La guía de un paso «punta» en que la punta pasa por algún cruce nuevo, por la primera
     manera que sirve: si la punta de A ya está en el camino de B, la cinta (la bolsa de A se achica
     mientras la mano tira); si no, el lazo (la cola se dobla en una bolsa junto a la entrada y
     después se achica), el barrido (la cola gira entera por debajo de lo que cruza) y, si nada de
     eso cabe o hay un anfitrión (que ni la bolsa ni el barrido conocen), por el aire con lo de
     detrás suelto (`_tramo_largo_punta`). Con `lento`, los últimos `lento` d de tirar van a
-    VEL_TIRAR_LENTO."""
+    VEL_TIRAR_LENTO, y con `tirante`, la mano no se aleja del nudo (`_tramo_largo_punta`)."""
     h, N, o = B.h, len(B.X), B.o
     nV = int(math.floor(((N - 1) * h - o) / h + 1e-9)) + 1
     V = np.array([_en(B.X, h, o + i * h) for i in range(nV)])
@@ -2162,7 +2164,7 @@ def _tramo_largo_enhebrar(A: PoseVideo, B: PoseVideo, solido=None, lento: float 
         tr = _tramo_largo_lazo(A, B, lento) or _tramo_largo_barrido(A, B)
         if tr is not None:
             return tr
-    return _tramo_largo_punta(A, B, solido, cinta=cinta, lento=lento)
+    return _tramo_largo_punta(A, B, solido, cinta=cinta, lento=lento, tirante=tirante)
 
 
 def _tramo_largo_lazo(A: PoseVideo, B: PoseVideo, lento: float = 0.0) -> Tramo | None:
@@ -2193,7 +2195,7 @@ def _tramo_largo_lazo(A: PoseVideo, B: PoseVideo, lento: float = 0.0) -> Tramo |
 
 
 def _tramo_largo_punta(A: PoseVideo, B: PoseVideo, solido=None, cinta=None,
-                       lento: float = 0.0) -> Tramo:
+                       lento: float = 0.0, tirante: bool = False) -> Tramo:
     """La guía del paso A al B con largo fijo, cuando B sigue el camino de A desde el firme y
     cambia hacia la punta (T21c). La mano toma la cuerda a PINZA de la punta, la lleva por el aire
     hasta el camino nuevo, la enhebra por él (los tramos de encima suben con `alturas`, como en
@@ -2205,7 +2207,9 @@ def _tramo_largo_punta(A: PoseVideo, B: PoseVideo, solido=None, cinta=None,
     Si la punta de A ya está en el camino de B (`_cinta`, o la que se le da), no hay aire: la
     mano la toma ahí y tira, y la cuerda que todavía no pasó es la bolsa de A, que se achica
     guiada hasta la forma de B (la gaza grande del as de guía al subir el chicote por la gaza
-    pequeña). Con `lento`, la mano tira los últimos `lento` d a VEL_TIRAR_LENTO."""
+    pequeña). Con `lento`, la mano tira los últimos `lento` d a VEL_TIRAR_LENTO. Con `tirante`, lo
+    que lleva la mano no se aleja del nudo más que al salir (`_al_alcance`), aunque salga con
+    holgura."""
     h, N, o = B.h, len(B.X), B.o
     s_tip = (N - 1) * h
     u_fin = s_tip - o
@@ -2368,7 +2372,7 @@ def _tramo_largo_punta(A: PoseVideo, B: PoseVideo, solido=None, cinta=None,
         if lleva.any():
             dv = G[j_lleva] - G[i_ancla]
             r = float(np.linalg.norm(dv))
-            r2 = _al_alcance(r, r0_lleva, largo_lleva)
+            r2 = _al_alcance(r, r0_lleva, largo_lleva, tirante)
             if r2 < r:
                 G[lleva] += dv * ((r2 - r) / r)
         k = np.zeros(N)
@@ -3894,6 +3898,16 @@ def animar_largo(A: PoseVideo, B: PoseVideo, solido=None, buscar=None,
         c2, fases2 = atar(tr2)
         if estira(c2) < estira(c):
             tr, c, fases = tr2, c2, fases2
+    # Si todavía se estira y la mano lleva la punta por el aire, se repite con la mano que no se
+    # aleja del nudo (`_al_alcance` con `tirante`): en el paso 2 del ballestrinque doble, la cola
+    # sale del poste por su borde y sigue derecho en la mesa; la mano la llevaba hacia fuera, el roce
+    # con el poste no la dejaba correr y la cuerda se estiraba un 1,4 %. Solo entonces: los pasos que
+    # atan no cambian.
+    if tira and tr.modo in ("punta", "cinta") and estira(c) > 0.005:
+        tr3 = _tramo_largo_enhebrar(A, B, solido, lento=TIRAR_LENTO, tirante=True)
+        c3, fases3 = atar(tr3)
+        if estira(c3) < estira(c):
+            tr, c, fases = tr3, c3, fases3
     fallas = []
     medidas = {"cuadros_guia": len(tr.guia), "esperas": c.esperas, "newton": c.newton,
                "segundos_seguir": round(time.time() - t0, 1)}
