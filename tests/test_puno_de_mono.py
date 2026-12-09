@@ -395,6 +395,9 @@ def test_al_apretar_el_chicote_entra_y_lo_que_sobra_se_corre_hacia_el_firme(pose
     tr = _tramo_plantilla(A, B)
     F1, F = tr.fases["meter"][1], len(tr.guia) - 1
     assert tr.fases == {"meter": (0, F1), "apretar": (F1, F)}
+    # Meter el chicote casi no se ve: va rápido (Gabriel, 9 dic: «Acortar el meter»).
+    from nudos.fisica.atar import FPS
+    assert F1 / FPS < 5.0
     nA = visibles(A.visible, h, N)
     assert np.allclose(tr.guia[0].G, A.X[:nA]) and np.allclose(tr.guia[-1].G, B.X)
     assert tr.visible[0] == A.visible and set(tr.visible[F1:]) == {B.visible}
