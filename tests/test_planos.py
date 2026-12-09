@@ -20,7 +20,8 @@ TIENDA = ("ballestrinque", "tensor-ajustable", "nudo-de-liberacion-rapida", "pes
 ASTA = ("ocho", "nudo-aguja", "vuelta-de-cornamusa", "amarre-redondo")
 COMEDOR = ("simple", "ocho-doble", "vuelta-de-escota", "pescador-doble", "prusik", "tensor", "refuerzo-de-cabo")
 LENA = ("as-de-guia-espanol", "vuelta-de-braza", "arnes-de-hombre", "silla-de-bombero", "fugitivo")
-LOS_33 = ARBOLES + TIENDA + ASTA + COMEDOR + LENA
+FOGON = ("amarre-tripode",)
+LOS_33 = ARBOLES + TIENDA + ASTA + COMEDOR + LENA + FOGON
 CON_PLANOS = PILOTOS + LOS_33
 T0 = 100.0
 CORTE = T0 + MO.CORTE
@@ -191,6 +192,7 @@ AP = {"as-de-guia": lambda: _arbol(15.0, True), "amarre-cuadrado": lambda: _mesa
       "as-de-guia-espanol": lambda: _fases({**_pasos(7), "poner las gazas": [840, 960], "apretar": [960, 1140],
                                             "levantar": [1140, 1440]}),
       "vuelta-de-braza": _braza,
+      "amarre-tripode": lambda: _fases({**_pasos(7), "llenar": [840, 1140]}),
       "arnes-de-hombre": lambda: _fases({**_pasos(5), "apretar": [600, 780], "arrastrar": [780, 1080]}),
       "silla-de-bombero": lambda: _fases({**_pasos(5), "ajustar": [600, 720], "paso 6": [720, 840],
                                           "paso 7": [840, 960], "arrastrar": [960, 1260]}),
@@ -813,7 +815,7 @@ USO = {"mariposa-alpina": "colgar", "margarita": "ropa", "puno-de-mono": "lanzar
        "presilla-de-alondra": "colgar", "rizo": "empujar", "cabeza-de-turco": "subir", "ocho": "correr",
        "nudo-aguja": "izar", "simple": "correr", "ocho-doble": "colgar", "tensor": "paso 6",
        "refuerzo-de-cabo": "pasar", "as-de-guia-espanol": "levantar", "vuelta-de-braza": "subir",
-       "arnes-de-hombre": "arrastrar", "silla-de-bombero": "arrastrar",
+       "arnes-de-hombre": "arrastrar", "silla-de-bombero": "arrastrar", "amarre-tripode": "llenar",
        **dict.fromkeys(("fugitivo", "tensor-ajustable", "nudo-de-liberacion-rapida", "pescador",
                                               "media-llave-y-dos-cotes", "vuelta-de-cornamusa", "amarre-redondo",
                                               "vuelta-de-escota", "pescador-doble", "prusik"),
@@ -917,6 +919,16 @@ def test_en_la_silla_de_bombero_se_ajustan_las_gazas_antes_de_trabarlas():
     assert s["paso 6"][1][3] == 1.0 and s["paso 6"][0] >= _plano(hp, "por-que").desde - 1e-6
 
 
+def test_en_el_tripode_los_ahorcados_van_con_su_palabra_y_las_patas_se_abren_antes_de_la_olla():
+    hp = _horario("amarre-tripode", AP["amarre-tripode"]())
+    s = _segmentos(hp)
+    assert s["paso 4"][1][3] <= 3.0
+    assert s["paso 4"][0] >= _palabra(hp, "Lo que aprieta son los ahorcados,") - PL.CON_LA_VOZ - 1e-3
+    llenar = _plano(hp, "llenar")
+    assert s["paso 7"][0] == pytest.approx(llenar.desde)
+    assert s["llenar"][0] >= s["paso 7"][0] + PL.dura(s["paso 7"][1]) - 1e-6 and s["llenar"][1][3] == 1.0
+
+
 def test_la_mariposa_aguanta_el_viento_y_lo_que_le_falta_queda_marcado():
     hp = _horario("mariposa-alpina", _argollas())
     s = _segmentos(hp)
@@ -979,7 +991,8 @@ CERCA = {
                 "vuelta-de-escota": ("escota", "escota-cerca", "esquina-c")},
     "lena": {"as-de-guia-espanol": ("espanol", "espanol-cerca"), "vuelta-de-braza": ("braza", "braza-cerca"),
              "arnes-de-hombre": ("arnes", "arnes-cerca", "arneses"), "silla-de-bombero": ("silla", "silla-cerca"),
-             "fugitivo": ("poste", "poste-cerca")}}
+             "fugitivo": ("poste", "poste-cerca")},
+    "fogon": {"amarre-tripode": ("amarre", "amarre-cerca", "tripode")}}
 # El refuerzo de cabo no va: su foco en el lugar es el del toldo sin relajar, unos 30 d más arriba de su punta.
 
 

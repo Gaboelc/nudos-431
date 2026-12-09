@@ -514,6 +514,21 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
               ((0.0, "poste"),), minimo=4.0, silencio=SILENCIO, pide="viento"),
         Plano("lejos", (), (), ((0.0, "lona-viento"), (1.0, "pila-lona")), minimo=6.0, pide="viento"),
     ),
+    # El fogón. El amarre trípode: las vueltas (a 4 veces), los ahorcados con «Lo que aprieta son los ahorcados» (a 3)
+    # y el ballestrinque de cierre; al abrir la prueba (no hay idea «arma»), las patas se abren y el trípode se para,
+    # la olla se llena, el amarre de cerca, quieto, y de lejos, el fogón.
+    "tripode-del-fogon": (
+        Plano("atar", (Voz("para"), Voz("hace")), (Motor("paso 1", 4.0, a="paso 3", rampa=True),),
+              ((0.0, "amarre"),), minimo=8.0),
+        Plano("por-que", (Voz("por-que"),),
+              (Motor("paso 4", 3.0, a="paso 5", con=("por-que", 1, 0)), Motor("paso 6", 3.0, espera=0.0)),
+              ((0.0, "amarre-cerca"),), minimo=10.0, cola=0.4),
+        Plano("llenar", (Voz("uso"),), (Motor("paso 7", 2.0, espera=0.0), Motor("llenar", 1.0, espera=0.4)),
+              ((0.0, "tripode"),), minimo=6.5, sigue=True),
+        Plano("amarre-cargado", (), (), ((0.0, "amarre"),), minimo=4.0, silencio=SILENCIO),
+        Plano("lejos", (Voz("cierre"),), (), ((0.0, "tripode"), (1.0, "fogon-lejos")), minimo=6.0,
+              cola=FIN_CAPITULO),
+    ),
 }
 
 # Los del reel: la primera frase («para») sobre la prueba y de lejos, hasta USO_REEL s después de la voz;
@@ -607,6 +622,7 @@ REEL.update({
                                     "lena-sur"),
     "tronco-disparejo": _reel_33((Motor("arrastrar", 1.0, espera=0.1),), "silla-tira", "silla-cerca", "lena-norte"),
     "lona-de-la-lena": _reel_33(_VIENTO, "lona-viento", "poste-cerca", "pila-lona", "viento"),
+    "tripode-del-fogon": _reel_33((Motor("llenar", 1.0, espera=0.1),), "tripode", "amarre-cerca", "fogon-lejos"),
 })
 
 
@@ -620,7 +636,8 @@ LUGAR = {"tendedero-de-argollas": "arboles", "tendedero-largo": "arboles", "rama
          **dict.fromkeys(("ojal-del-toldo", "farol-del-comedor", "cuerda-del-toldo", "anillo-del-prusik",
                           "esquina-en-la-cumbrera", "cumbrera-tensa", "punta-por-el-ojal"), "comedor"),
          **dict.fromkeys(("tronco-levantado", "atado-de-lena", "tronco-entre-varios", "tronco-disparejo",
-                          "lona-de-la-lena"), "lena")}
+                          "lona-de-la-lena"), "lena"),
+         "tripode-del-fogon": "fogon"}
 
 # Lo que el motor todavía no tiene de cada escena, dicho como lo muestra la tarjeta del hueco.
 PIDE = {"viento": "Pendiente: el viento que tira de la cuerda, con el motor",
@@ -1051,9 +1068,10 @@ TOMAS = {
         # en x = 51). Las tomas de cerca van del lado del sol.
         "espanol": {"mira": (130.6, 150.3, 22.0), "pos": (60.0, 175.0, 55.0), "alto": 1.3},
         "espanol-cerca": {"mira": (130.6, 150.3, 22.0), "pos": (85.0, 165.0, 40.0), "alto": 1.3},
-        "tronco-sube": {"mira": (130.0, 150.0, 100.0), "pos": (-200.0, 240.0, 150.0), "alto": 1.5},
+        "tronco-sube": {"mira": (130.0, 150.0, 100.0), "pos": (-120.0, -60.0, 130.0), "alto": 1.5},
         "espanol-arriba": {"mira": (130.6, 150.3, 60.0), "pos": (40.0, 180.0, 80.0), "alto": 1.3},
-        "rama-lejos": {"mira": (100.0, 150.0, 230.0), "pos": (-500.0, 350.0, 230.0), "alto": 1.6},
+        # De lejos, la rama se mira de lado, desde −y: de punta no se ve.
+        "rama-lejos": {"mira": (100.0, 150.0, 210.0), "pos": (-380.0, -330.0, 230.0), "alto": 1.6},
         "braza": {"mira": (51.4, 150.3, 7.5), "pos": (-12.1, 110.2, 47.4), "alto": 1.3},
         "braza-cerca": {"mira": (51.4, 150.3, 8.0), "pos": (20.0, 130.0, 25.0), "alto": 1.3},
         "atado-sube": {"mira": (51.0, 150.0, 60.0), "pos": (-150.0, 190.0, 90.0), "alto": 1.5},
@@ -1063,18 +1081,29 @@ TOMAS = {
         "arnes": {"mira": (130.0, -282.5, 2.0), "pos": (85.0, -300.0, 40.0), "alto": 1.3},
         "arnes-cerca": {"mira": (130.0, -282.5, 2.0), "pos": (100.0, -292.0, 22.0), "alto": 1.3},
         "arneses": {"mira": (130.0, -252.5, 1.5), "pos": (35.9, -338.1, 81.0), "alto": 1.4},
-        "arneses-tiran": {"mira": (130.0, -200.0, 10.0), "pos": (-150.0, -150.0, 110.0), "alto": 1.5},
-        "lena-sur": {"mira": (100.0, -300.0, 20.0), "pos": (-450.0, -500.0, 200.0), "alto": 1.6},
+        # Por encima del tocón (−40, −250), que no tapa la cuerda.
+        "arneses-tiran": {"mira": (130.0, -300.0, 5.0), "pos": (-120.0, -330.0, 200.0), "alto": 1.5},
+        "lena-sur": {"mira": (130.0, -300.0, 20.0), "pos": (-300.0, -560.0, 280.0), "alto": 1.6},
         # La silla de bombero en el tronco disparejo (y = 320), con sus chicotes hacia +y.
         "silla": {"mira": (60.0, 325.0, 15.0), "pos": (0.0, 345.0, 55.0), "alto": 1.3},
         "silla-cerca": {"mira": (60.0, 322.0, 17.0), "pos": (25.0, 338.0, 40.0), "alto": 1.3},
         "silla-tira": {"mira": (60.0, 360.0, 10.0), "pos": (-150.0, 420.0, 110.0), "alto": 1.5},
         "lena-norte": {"mira": (60.0, 400.0, 20.0), "pos": (-420.0, 620.0, 200.0), "alto": 1.6},
         # El fugitivo en el poste (−50, 95), a 70 cm, con la esquina de la lona de la pila hacia −x −y.
-        "poste": {"mira": (-50.0, 95.0, 70.0), "pos": (-115.0, 80.0, 85.0), "alto": 1.3},
-        "poste-cerca": {"mira": (-50.0, 95.0, 70.0), "pos": (-90.0, 85.0, 78.0), "alto": 1.3},
+        # Desde −x +y, para que el árbol no quede detrás del poste.
+        "poste": {"mira": (-50.0, 95.0, 70.0), "pos": (-112.0, 125.0, 88.0), "alto": 1.3},
+        "poste-cerca": {"mira": (-50.0, 95.0, 70.0), "pos": (-88.0, 113.0, 80.0), "alto": 1.3},
         "lona-viento": {"mira": (-90.0, 60.0, 60.0), "pos": (-260.0, 140.0, 140.0), "alto": 1.5},
         "pila-lona": {"mira": (-180.0, -20.0, 60.0), "pos": (-520.0, -150.0, 160.0), "alto": 1.6},
+    },
+    "fogon": {
+        # El fogón (nudos/lugares.py, `fogon`): el amarre trípode en (0, 0, 195), sobre el aro de piedras. Todas con el
+        # sol detrás (`dist`, `elev` y `giro`, como las de cerca del lugar); «amarre» es la del lugar aprobado. El
+        # trípode y el fogón de lejos, en la misma dirección: la cámara se aleja sin girar.
+        "amarre": {"mira": (0.0, 0.0, 188.9), "dist": 78.0, "elev": 6.0, "giro": 0.0, "alto": 1.3},
+        "amarre-cerca": {"mira": (0.0, 0.0, 190.0), "dist": 52.0, "elev": 6.0, "giro": 15.0, "alto": 1.3},
+        "tripode": {"mira": (0.0, 0.0, 105.0), "dist": 400.0, "elev": 10.0, "giro": 35.0, "alto": 1.5},
+        "fogon-lejos": {"mira": (0.0, 0.0, 90.0), "dist": 620.0, "elev": 14.0, "giro": 35.0, "alto": 1.6},
     },
 }
 
