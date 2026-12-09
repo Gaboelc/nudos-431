@@ -602,3 +602,67 @@ def test_si_ya_quedo_cerca_no_se_asienta_de_mas(monkeypatch):
     n1 = round(0.6 * FPS)
     largos, a = _asentar_con_motor_falso(monkeypatch, lambda n: 0.4 if n < 30 + n1 else 0.1)
     assert largos == [30, 30 + n1]
+
+
+def test_con_lento_la_mano_tira_mas_despacio_al_final(fugitivo_atado):
+    # La cornamusa 3 se estiraba un 2,7 % al tirar, con la cuerda atrasada alrededor del cuerno;
+    # con los últimos 12 d a 2,5 d/s, un 0,16 % (8 dic). Sin `lento`, la guía no cambia.
+    from nudos.animar import (ARRANQUE_LARGO, TIRAR_LENTO, VEL_TIRAR, VEL_TIRAR_LENTO,
+                              _solido_libre)
+    PV = {p.n: p for p in poses_video(fugitivo_atado)}
+    A, B, poste = PV[1], PV[2], _solido_libre(fugitivo_atado.spec, 2)
+    tr0, tr = (_tramo_largo_enhebrar(A, B, poste, lento=v) for v in (0.0, TIRAR_LENTO))
+    assert all(np.array_equal(a.G, b.G) for a, b in zip(tr0.guia, _tramo_largo_enhebrar(A, B, poste).guia))
+    assert len(tr.guia) > len(tr0.guia)
+
+    def vel(t):
+        a, b = t.fases["tirar"]
+        punta = np.array([g.G[-1] for g in t.guia[a:b + 1]])
+        paso = np.linalg.norm(np.diff(punta, axis=0), axis=1)
+        return paso * FPS, np.cumsum(paso)
+    v, lleva = vel(tr)
+    # En el último medio segundo la mano baja la punta a la pose: eso no cuenta.
+    final = lleva > lleva[-1] - TIRAR_LENTO / 2
+    final[len(final) - int(ARRANQUE_LARGO * FPS) - 1:] = False
+    assert np.max(v[final]) < VEL_TIRAR_LENTO * 1.2
+    v0, _ = vel(tr0)
+    assert np.max(v0) > VEL_TIRAR * 0.8 and np.max(v) > VEL_TIRAR * 0.8
+
+
+def _tirar_con_motor_falso(monkeypatch, estira):
+    """animar_largo con un motor de mentira en un paso «punta»: la cuerda se estira
+    estira(lento) del largo nominal."""
+    import nudos.animar as an
+    import nudos.fisica.atar as atar
+    from nudos.animar import PoseVideo, Tramo
+    X = np.column_stack([np.arange(20) * 0.2, np.zeros(20), np.full(20, 0.5)])
+    B = PoseVideo(n=2, X=X, h=0.2, o=0.0, largo=3.8, cola=0.0, ficha=X, h_ficha=0.2,
+                  resaltado=None, esperada=None, modo="punta", enhebra=True)
+    pedidos = []
+
+    def enhebrar(A, B, solido=None, lento=0.0):
+        pedidos.append(lento)
+        guia = [types.SimpleNamespace(lento=lento) for _ in range(30)]
+        return Tramo(2, "punta", X.copy(), X.copy(), guia, {"tirar": (0, 9), "asentar": (10, 29)})
+    monkeypatch.setattr(an, "_tramo_largo_enhebrar", enhebrar)
+
+    def seguir(x0, g, solido=None):
+        Y = X * np.array([1.0 + estira(g[0].lento), 1.0, 1.0])
+        return types.SimpleNamespace(X=[X, Y, X], esperas=0, newton=0, medio=None)
+    monkeypatch.setattr(atar, "seguir", seguir)
+    monkeypatch.setattr(atar, "comprobar", lambda *a, **k: [])
+    return pedidos, animar_largo(B, B)
+
+
+def test_si_al_tirar_se_estira_se_repite_mas_lento(monkeypatch):
+    from nudos.animar import TIRAR_LENTO
+    pedidos, a = _tirar_con_motor_falso(monkeypatch, lambda lento: 0.0016 if lento else 0.027)
+    assert pedidos == [0.0, TIRAR_LENTO] and a.fallas == []
+
+
+def test_si_no_se_estira_no_se_repite(monkeypatch):
+    pedidos, a = _tirar_con_motor_falso(monkeypatch, lambda lento: 0.004)
+    assert pedidos == [0.0] and a.fallas == []
+    # Si lento no ayuda, queda el primero.
+    pedidos, a = _tirar_con_motor_falso(monkeypatch, lambda lento: 0.03 if lento else 0.02)
+    assert len(pedidos) == 2 and "1.0200" in a.fallas[0]

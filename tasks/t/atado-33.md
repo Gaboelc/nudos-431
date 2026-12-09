@@ -34,7 +34,7 @@ Y tres más, el 7 dic (corridas `r7` y `r8`):
 | Nudo | En `main` fallan | Con la rama fallan | Qué pasa |
 |---|---|---|---|
 | constrictor | 2, 5 | 5 | el 5 deja un cruce al revés |
-| vuelta de cornamusa | 2, 3, 4, 6 | 3 | el 3 se estira un 3 % al tirar, alrededor del cuerno |
+| vuelta de cornamusa | 2, 3, 4, 6 | — | el 3 ata repitiendo el final de tirar más lento (`TIRAR_LENTO`) |
 | fugitivo | 2, 3, 4 | 4 | el 2 ata asentándose en dos tandas; el 3, con el seno que sube por el poste (previa aprobada); el 4 deja los cruces 3 y 4 al revés |
 | tensor | 2, 4, 5, 6 | 2, 4, 5 | terminan lejos de la pose (2,2 a 9,5 d); sin mirar a fondo |
 | margarita | 4, 6 | — | atan con la vuelta sobre el seno (previa aprobada) |
@@ -44,7 +44,7 @@ Y tres más, el 7 dic (corridas `r7` y `r8`):
 
 - **El lazo con el poste** (probado, no hizo falta): en el paso 2 de la presilla, `_inflar` tendría que estirar 1,3 d hasta 45 d, y la bolsa sale pegada al nudo y bajo el poste.
 - **El paso 5 del constrictor** (8 dic, 4 min por corrida): la punta pasa bajo la diagonal, pero sobre la primera vuelta (el cruce con el nodo 136 no se forma) y la corre de lado 2,3 d. La guía levanta bien la vuelta (r 4,7) para que la punta pase por debajo, pero en el motor la vuelta, apretada alrededor del palo delgado, solo sube a r 2,5–2,75, y la punta llega a r 2,5–3,0: pasa encima. Probado darle resorte 4 veces más firme a lo que la guía levanta sobre el poste (`D:/nudos/atar-33/sesion/levanta_k.patch`, sin commit): sube a r 3,0 y nada más (además `_aflojar` deja esos resortes en 0,004–20); sigue igual. Es lo mismo que en el paso 4 del fugitivo: despegar del palo una cuerda apretada para que otra pase por debajo, y haría falta que la mano la levante dándole cuerda de los lados.
-- **El paso 3 de la cornamusa:** al final de «tirar», el tramo que acaba de pasar el cuerno (σ 39 a 49) se estira hasta un 9 % en unos 60 cuadros, y al asentar vuelve a su largo y a la pose (0,03 d). Parece el roce alrededor del cuerno contra los resortes que llevan la cuerda por el camino, o la pierna que vuelve a su lugar cuando faltan FLOJO d.
+- **El paso 3 de la cornamusa (resuelto, 8 dic):** al final de «tirar», la pierna (del nudo a la entrada) vuelve a su lugar cuando faltan FLOJO d, pero la cuerda que da la vuelta al cuerno se atrasa por el roce: el motor iba unos 2,5 d detrás de la guía, a lo largo de la cuerda, y la pierna se estiraba parejo hasta un 7 % por tramo (el largo, hasta 1,0265). Con los últimos 8 d a 2,5 d/s, 1,0055; con los últimos 12 d, 1,0016 y sin fallas (unos 7 s más de video). Va como `ASENTAR_MAS`: `animar_largo` repite el paso con `TIRAR_LENTO` solo si al tirar la cuerda se estiró más del ±0,5 %, así que los pasos que ya ataban no cambian.
 
 **Enhebrar un seno** (`_tramo_largo_seno`, en `animar.py` desde el 7 dic; antes de `_tramo_largo_gaza` en los pasos «firme» sin anfitrión). En el ocho doble se ata con la cuerda doble: la guía es la línea central del seno, la mano lleva su punta y las dos patas van a cada lado, a lo que se separan en la ficha. Gabriel vio tres previas del paso 2 (`D:/nudos/atar-33/sesion/previa-seno*`):
 
