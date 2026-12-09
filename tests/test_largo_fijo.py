@@ -712,3 +712,21 @@ def test_la_gaza_por_el_chicote_es_solo_del_lazo_en_el_firme(tensor_atado, model
     PA = poses_video(modelo_as_de_guia)
     pasos += list(zip(PA[:-1], PA[1:]))
     assert all(_tramo_largo_gaza(A, B, por_chicote=True) is None for A, B in pasos)
+
+
+def test_con_anfitrion_la_vuelta_se_lleva_por_el_lado_del_chicote(tensor_atado):
+    # Paso 4 del tensor: el lado libre más cercano a la vuelta era el firme, que sube a lo que se
+    # sujeta, y la mano llevaba con la vuelta también el seno (8 dic). Con el poste, el libre es
+    # el chicote, y el seno (el primer lazo) se queda donde está.
+    m, PV = tensor_atado
+    A, B = PV[3], PV[4]
+    N = len(B.X)
+    assert _vuelta_y_seno(A, B)[5] == 0
+    a, b, pata1, pata2, punta, libre, D = _vuelta_y_seno(A, B, firme_quieto=True)
+    assert libre == N - 1
+    tr = _tramo_largo_vuelta(A, B, _solido_libre(m.spec, 4))
+    assert tr is not None and tr.vuelta["j0"] > max(pata2)
+    seno = slice(min(pata1) - 20, max(pata2) + 20)
+    a0, a1 = tr.fases["aire"]
+    for g in tr.guia[a0:a1 + 1]:
+        assert np.max(np.linalg.norm(g.G[seno] - A.X[seno], axis=1)) < 1.0
