@@ -4,7 +4,6 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-- **La cola por el aire, del atado de los 33** (previas y tiras en `D:/nudos/atar-33/sesion/previa-cola/`; 45d189e y 69f9f4e, `claude/atado-33-b2f9cc`), una pregunta a la vez: el ballestrinque doble, paso 2 (la cola sale por el borde del poste y la mano la trae sin alejarla). Destraba el atado de esos dos nudos.
 
 Los lugares de T19, retomados (3 dic): cada descarga se le pide de a una (Poly Haven, CC0). El farol, la manta del saco, el termo, el bidón y la tabla de picar, aprobados (3 dic); las de los lugares que siguen (la tienda, la leña, el asta…), cuando lleguen.
 
