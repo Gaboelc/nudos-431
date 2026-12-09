@@ -569,6 +569,37 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
         Plano("lejos", (Voz("cierre"),), (), ((0.0, "saco-sube"), (1.0, "saco-lejos")), minimo=6.0,
               cola=FIN_CAPITULO),
     ),
+    # El almacén. El adujado: los senos en cámara rápida, con la cuerda extendida en la tierra (pasos 1 y 2); el porqué,
+    # desde arriba, en dos senos seguidos (no se mueve nada); al abrir la prueba la aduja ya cuelga del gancho (no hay
+    # idea «arma»: los pasos 3 a 7 y el colgarla quedan en el corte), y se suelta como dice su ficha, cada cosa con su
+    # palabra: el seno de la punta, las vueltas, y la cuerda que cae. De lejos, la cámara sigue la cuerda hasta el suelo.
+    "cuerda-en-el-gancho": (
+        Plano("atar", (Voz("para"), Voz("hace")), (Motor("paso 1", 4.0, a="paso 2", rampa=True),),
+              ((0.0, "aduja-suelo"),), minimo=8.0),
+        Plano("por-que", (Voz("por-que"),), (), ((0.0, "aduja-arriba"),), minimo=6.0, cola=0.4),
+        Plano("soltar", (Voz("uso"),),
+              # La aduja colgada: el último cuadro de «colgar», donde empieza a soltarse.
+              (Motor("colgar", 1.0, fin=True, espera=0.0), Motor("sacar el seno", 1.0, con=("uso", 0, 0)),
+               Motor("deshacer", 1.0, con=("uso", 0, 1), espera=0.0),
+               Motor("caer", 1.0, con=("uso", 0, 2), espera=0.0)),
+              ((0.0, "aduja-cae"),), minimo=6.0, sigue=True),
+        Plano("cuerda-en-el-suelo", (), (), ((0.0, "cuerda-suelo"),), minimo=4.0, silencio=SILENCIO),
+        Plano("lejos", (Voz("cierre"),), (), ((0.0, "aduja-cae"), (1.0, "almacen-lejos")), minimo=6.0,
+              cola=FIN_CAPITULO),
+    ),
+    # El arroyo. La eslinga de barril en el balde lleno de la orilla: el medio nudo que se abre y baja por el borde
+    # (a 4 veces), la cuerda que se tensa desde el puente y engancha el anillo (a velocidad real), el balde que se
+    # despega y queda quieto en el aire, y de lejos, la cámara que sube con el balde hasta el puente.
+    "balde-del-arroyo": (
+        Plano("atar", (Voz("para"), Voz("hace")), (Motor("paso 1", 4.0, a="paso 4", rampa=True),),
+              ((0.0, "balde"),), minimo=8.0),
+        Plano("por-que", (Voz("por-que"),), (Motor("tensar", 1.0),), ((0.0, "balde-cerca"),), minimo=5.0, cola=0.4),
+        Plano("despegar", (Voz("uso"),), (Motor("despegar", 1.0, espera=0.4),), ((0.0, "balde-sube"),), minimo=4.0,
+              sigue=True),
+        Plano("balde-en-el-aire", (), (), ((0.0, "balde-aire"),), minimo=4.0, silencio=SILENCIO),
+        Plano("lejos", (Voz("cierre"),), (Motor("subir", 1.0, espera=0.0),),
+              ((0.0, "balde-sube"), (1.0, "puente-lejos")), minimo=6.0, cola=FIN_CAPITULO),
+    ),
 }
 
 # Los del reel: la primera frase («para») sobre la prueba y de lejos, hasta USO_REEL s después de la voz;
@@ -668,6 +699,9 @@ REEL.update({
     "balde-en-el-poste": _reel_33((Motor("llenar", 1.0, espera=0.1),), "balde-colgado", "poste-balde-cerca",
                                   "balde-lejos"),
     "saco-de-arroz": _reel_33((Motor("levantar", 1.0, espera=0.1),), "saco-sube", "saco-cerca", "saco-lejos"),
+    "cuerda-en-el-gancho": _reel_33((Motor("sacar el seno", 1.0, espera=0.1), Motor("deshacer", 1.0, espera=0.0),
+                                     Motor("caer", 1.0, espera=0.0)), "aduja-cae", "cuerda-suelo", "almacen-lejos"),
+    "balde-del-arroyo": _reel_33((Motor("despegar", 1.0, espera=0.1),), "balde-sube", "balde-aire", "puente-lejos"),
 })
 
 
@@ -683,7 +717,8 @@ LUGAR = {"tendedero-de-argollas": "arboles", "tendedero-largo": "arboles", "rama
          **dict.fromkeys(("tronco-levantado", "atado-de-lena", "tronco-entre-varios", "tronco-disparejo",
                           "lona-de-la-lena"), "lena"),
          "tripode-del-fogon": "fogon",
-         **dict.fromkeys(("diagonales-de-la-mesa", "balde-en-el-poste", "saco-de-arroz"), "cocina")}
+         **dict.fromkeys(("diagonales-de-la-mesa", "balde-en-el-poste", "saco-de-arroz"), "cocina"),
+         "cuerda-en-el-gancho": "almacen", "balde-del-arroyo": "arroyo"}
 
 # Lo que el motor todavía no tiene de cada escena, dicho como lo muestra la tarjeta del hueco.
 PIDE = {"viento": "Pendiente: el viento que tira de la cuerda, con el motor",
@@ -1169,6 +1204,28 @@ TOMAS = {
         "amarre-cerca": {"mira": (0.0, 0.0, 190.0), "dist": 52.0, "elev": 6.0, "giro": 15.0, "alto": 1.3},
         "tripode": {"mira": (0.0, 0.0, 125.0), "dist": 450.0, "elev": 10.0, "giro": 35.0, "alto": 1.5},
         "fogon-lejos": {"mira": (0.0, 0.0, 90.0), "dist": 620.0, "elev": 14.0, "giro": 35.0, "alto": 1.6},
+    },
+    "almacen": {
+        # El almacén (nudos/lugares.py, `almacen`): la aduja de la escena cuelga del gancho del medio (0, −5, 215), y
+        # debajo no hay nada, porque por ahí cae. El sol viene de −x −y: da en el frente del perchero. Todas con el
+        # sol detrás (`dist`, `elev` y `giro`). La cuerda extendida no está en el lugar (la ata el motor): se supone en
+        # la tierra, delante del perchero, debajo del gancho.
+        "aduja-suelo": {"mira": (0.0, -40.0, 2.0), "dist": 90.0, "elev": 40.0, "giro": 0.0, "alto": 1.3},
+        "aduja-arriba": {"mira": (0.0, -40.0, 2.0), "dist": 55.0, "elev": 70.0, "giro": 0.0, "alto": 1.3},
+        # La aduja y la cuerda que cae, de medio plano, con el palo del toldo de −x fuera de la línea.
+        "aduja-cae": {"mira": (0.0, -5.0, 150.0), "dist": 340.0, "elev": 5.0, "giro": 20.0, "alto": 1.5},
+        "cuerda-suelo": {"mira": (0.0, -30.0, 5.0), "dist": 110.0, "elev": 35.0, "giro": 20.0, "alto": 1.3},
+        "almacen-lejos": {"mira": (0.0, -20.0, 90.0), "dist": 520.0, "elev": 10.0, "giro": 20.0, "alto": 1.6},
+    },
+    "arroyo": {
+        # El arroyo (nudos/lugares.py, `arroyo`): el balde lleno en la orilla de adelante (−100, −145), a la izquierda
+        # del puente, con la cuerda que sube al pasamanos. El sol viene de −x; las tomas van desde la orilla, del lado
+        # del sol. «balde» y «balde-cerca» son las del lugar aprobado (el balde y la eslinga de cerca).
+        "balde": {"mira": (-100.0, -145.0, 31.85), "pos": (-193.0, -258.5, 63.0), "alto": 1.3},
+        "balde-cerca": {"mira": (-100.0, -162.5, 27.85), "pos": (-110.0, -223.0, 36.5), "alto": 1.3},
+        "balde-sube": {"mira": (-100.0, -145.0, 50.0), "pos": (-305.0, -395.0, 105.0), "alto": 1.5},
+        "balde-aire": {"mira": (-100.0, -145.0, 60.0), "pos": (-150.0, -225.0, 85.0), "alto": 1.3},
+        "puente-lejos": {"mira": (-70.0, -140.0, 110.0), "pos": (-330.0, -420.0, 230.0), "alto": 1.6},
     },
 }
 
