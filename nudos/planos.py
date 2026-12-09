@@ -447,6 +447,73 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
         Plano("punta-entera", (), (), ((0.0, "algodon-cerca"),), minimo=4.0, silencio=SILENCIO),
         Plano("lejos", (), (), ((0.0, "algodon"), (1.0, "algodon-cerca")), minimo=4.0),
     ),
+    # La leña. El as de guía español: el nudo sobre el tronco de 10 cm, con una gaza en cada punta; los firmes que
+    # tiran, el tronco que sube horizontal desde la rama, y colgado. Sin cierre.
+    "tronco-levantado": (
+        Plano("atar", (Voz("para"), Voz("hace")),
+              (Motor("paso 1", 4.0, a="paso 7", rampa=True), Motor("poner las gazas", 2.0, espera=0.0)),
+              ((0.0, "espanol"),), minimo=8.0),
+        Plano("por-que", (Voz("por-que"),), (Motor("apretar", 1.0),), ((0.0, "espanol-cerca"),), minimo=5.0, cola=0.4),
+        Plano("levantar", (Voz("uso"),), (Motor("levantar", 1.0, espera=0.4),), ((0.0, "tronco-sube"),), minimo=5.0,
+              sigue=True),
+        Plano("tronco-en-el-aire", (), (), ((0.0, "espanol-arriba"),), minimo=4.0, silencio=SILENCIO),
+        Plano("lejos", (), (), ((0.0, "tronco-sube"), (1.0, "rama-lejos")), minimo=6.0),
+    ),
+    # La vuelta de braza en el atado de leña menuda: primero aguanta (sube y queda quieto en el aire, callado) y
+    # después, con «Cuando el atado vuelve al suelo», baja y la vuelta se deshace sola. Sin cierre.
+    "atado-de-lena": (
+        Plano("atar", (Voz("para"), Voz("hace")), (Motor("paso 1", 4.0, a="paso 5", rampa=True),), ((0.0, "braza"),),
+              minimo=8.0),
+        Plano("por-que", (Voz("por-que"),), (Motor("apretar", 1.0),), ((0.0, "braza-cerca"),), minimo=5.0, cola=0.4),
+        Plano("subir", (Voz("uso", 0),), (Motor("subir", 1.0, espera=0.4),), ((0.0, "atado-sube"),), minimo=3.0,
+              sigue=True),
+        Plano("atado-en-el-aire", (), (), ((0.0, "braza-arriba"),), minimo=4.0, silencio=SILENCIO),
+        Plano("soltar", (Voz("uso", 1),),
+              (Motor("bajar", 1.0, con=("uso", 1, 0)), Motor("deshacer", 1.0, espera=0.0)),
+              ((0.0, "atado-sube"),), minimo=4.0, silencio=SILENCIO),
+        Plano("lejos", (), (), ((0.0, "atado-sube"), (1.0, "lena-oeste")), minimo=7.0),
+    ),
+    # El arnés de hombre: una gaza atada de cerca, sus patas que quedan apretadas al tirar hacia su costado y, al abrir
+    # (no hay idea «arma»), las otras dos ya hechas; las tres tiran hacia fuera del cuadro y el tronco se arrastra.
+    "tronco-entre-varios": (
+        Plano("atar", (Voz("para"), Voz("hace")), (Motor("paso 1", 4.0, a="paso 5", rampa=True),), ((0.0, "arnes"),),
+              minimo=8.0),
+        Plano("por-que", (Voz("por-que"),), (Motor("apretar", 1.0),),
+              ((0.0, "arnes-cerca"), (("por-que", 1, 0), "arneses")), minimo=6.0, cola=0.4),
+        Plano("arrastrar", (Voz("uso"),), (Motor("arrastrar", 1.0, espera=0.4),), ((0.0, "arneses-tiran"),),
+              minimo=5.0, sigue=True),
+        Plano("gaza-tira", (), (), ((0.0, "arnes-cerca"),), minimo=4.0, silencio=SILENCIO),
+        Plano("lejos", (Voz("cierre"),), (), ((0.0, "arneses-tiran"), (1.0, "lena-sur")), minimo=6.0,
+              cola=FIN_CAPITULO),
+    ),
+    # La silla de bombero en el tronco disparejo: las gazas se ajustan a cada punta antes de trabarlas, los cotes se
+    # cierran contra el nudo (a velocidad real), y el tronco se arrastra parejo.
+    "tronco-disparejo": (
+        Plano("atar", (Voz("para"), Voz("hace")),
+              (Motor("paso 1", 4.0, a="paso 5", rampa=True), Motor("ajustar", 2.0, espera=0.0)), ((0.0, "silla"),),
+              minimo=8.0),
+        Plano("por-que", (Voz("por-que"),), (Motor("paso 6", 1.0, a="paso 7"),), ((0.0, "silla-cerca"),), minimo=5.0,
+              cola=0.4),
+        Plano("arrastrar", (Voz("uso"),), (Motor("arrastrar", 1.0, espera=0.4),), ((0.0, "silla-tira"),),
+              minimo=5.0, sigue=True),
+        Plano("gazas-tiran", (), (), ((0.0, "silla-cerca"),), minimo=4.0, silencio=SILENCIO),
+        Plano("lejos", (Voz("cierre"),), (), ((0.0, "silla-tira"), (1.0, "lena-norte")), minimo=6.0,
+              cola=FIN_CAPITULO),
+    ),
+    # El fugitivo en el poste de la lona de la leña: primero aguanta (la ráfaga solo crece: su ficha dice que con
+    # tirones que van y vienen se afloja) y, con «un tirón del chicote», se suelta entero. Sin cierre.
+    "lona-de-la-lena": (
+        Plano("atar", (Voz("para"), Voz("hace")), (Motor("paso 1", 4.0, a="paso 4", rampa=True),), ((0.0, "poste"),),
+              minimo=8.0),
+        Plano("por-que", (Voz("por-que"),), (Motor("apretar", 1.0),), ((0.0, "poste-cerca"),), minimo=5.0, cola=0.4),
+        Plano("viento", (Voz("uso", 0),), _VIENTO, ((0.0, "lona-viento"),), minimo=3.0, sigue=True, pide="viento"),
+        Plano("aguanta", (), (), ((0.0, "poste-cerca"),), minimo=4.0, silencio=SILENCIO, pide="viento"),
+        # El viento queda en su último cuadro, donde empieza el tirón; la lona sigue tirando en «soltar».
+        Plano("soltar", (Voz("uso", 1),),
+              (Motor("viento", 1.0, fin=True, espera=0.0), Motor("soltar", 1.0, con=("uso", 1, 1))),
+              ((0.0, "poste"),), minimo=4.0, silencio=SILENCIO, pide="viento"),
+        Plano("lejos", (), (), ((0.0, "lona-viento"), (1.0, "pila-lona")), minimo=6.0, pide="viento"),
+    ),
 }
 
 # Los del reel: la primera frase («para») sobre la prueba y de lejos, hasta USO_REEL s después de la voz;
@@ -534,6 +601,12 @@ REEL.update({
     "cumbrera-tensa": _reel_33((Motor("paso 6", 1.0, espera=0.1), *_VIENTO), "cumbrera-b", "tensor-b-cerca", "toldo-b",
                                "viento"),
     "punta-por-el-ojal": _reel_33((Motor("pasar", 1.0, espera=0.1),), "ojal-algodon", "algodon-cerca", "algodon"),
+    "tronco-levantado": _reel_33((Motor("levantar", 1.0, espera=0.1),), "tronco-sube", "espanol-arriba", "rama-lejos"),
+    "atado-de-lena": _reel_33((Motor("subir", 1.0, espera=0.1),), "atado-sube", "braza-arriba", "lena-oeste"),
+    "tronco-entre-varios": _reel_33((Motor("arrastrar", 1.0, espera=0.1),), "arneses-tiran", "arnes-cerca",
+                                    "lena-sur"),
+    "tronco-disparejo": _reel_33((Motor("arrastrar", 1.0, espera=0.1),), "silla-tira", "silla-cerca", "lena-norte"),
+    "lona-de-la-lena": _reel_33(_VIENTO, "lona-viento", "poste-cerca", "pila-lona", "viento"),
 })
 
 
@@ -545,7 +618,9 @@ LUGAR = {"tendedero-de-argollas": "arboles", "tendedero-largo": "arboles", "rama
          **dict.fromkeys(("driza-en-la-roldana", "destorcedor-de-la-bandera", "driza-en-la-cornamusa",
                           "asta-de-dos-palos"), "asta"),
          **dict.fromkeys(("ojal-del-toldo", "farol-del-comedor", "cuerda-del-toldo", "anillo-del-prusik",
-                          "esquina-en-la-cumbrera", "cumbrera-tensa", "punta-por-el-ojal"), "comedor")}
+                          "esquina-en-la-cumbrera", "cumbrera-tensa", "punta-por-el-ojal"), "comedor"),
+         **dict.fromkeys(("tronco-levantado", "atado-de-lena", "tronco-entre-varios", "tronco-disparejo",
+                          "lona-de-la-lena"), "lena")}
 
 # Lo que el motor todavía no tiene de cada escena, dicho como lo muestra la tarjeta del hueco.
 PIDE = {"viento": "Pendiente: el viento que tira de la cuerda, con el motor",
@@ -969,6 +1044,37 @@ TOMAS = {
         "asta-medio": {"mira": (-20.0, 0.0, 420.0), "pos": (-260.0, 560.0, 340.0), "alto": 1.5},
         # La parte de abajo del asta, con la cornamusa y la bandera que baja, del lado de la cornamusa.
         "asta-baja": {"mira": (-10.0, 0.0, 235.0), "pos": (-400.0, -255.0, 215.0), "alto": 1.5},
+    },
+    "lena": {
+        # La leña (nudos/lugares.py, `lena`), con el sol de −x. La rama del árbol, a 3 m, va de x = 271 a −77 en
+        # y = 150: de ella cuelgan el tronco de 10 cm (el as de guía español, en x = 130) y el atado (la vuelta de braza,
+        # en x = 51). Las tomas de cerca van del lado del sol.
+        "espanol": {"mira": (130.6, 150.3, 22.0), "pos": (60.0, 175.0, 55.0), "alto": 1.3},
+        "espanol-cerca": {"mira": (130.6, 150.3, 22.0), "pos": (85.0, 165.0, 40.0), "alto": 1.3},
+        "tronco-sube": {"mira": (130.0, 150.0, 100.0), "pos": (-200.0, 240.0, 150.0), "alto": 1.5},
+        "espanol-arriba": {"mira": (130.6, 150.3, 60.0), "pos": (40.0, 180.0, 80.0), "alto": 1.3},
+        "rama-lejos": {"mira": (100.0, 150.0, 230.0), "pos": (-500.0, 350.0, 230.0), "alto": 1.6},
+        "braza": {"mira": (51.4, 150.3, 7.5), "pos": (-12.1, 110.2, 47.4), "alto": 1.3},
+        "braza-cerca": {"mira": (51.4, 150.3, 8.0), "pos": (20.0, 130.0, 25.0), "alto": 1.3},
+        "atado-sube": {"mira": (51.0, 150.0, 60.0), "pos": (-150.0, 190.0, 90.0), "alto": 1.5},
+        "braza-arriba": {"mira": (51.0, 150.0, 40.0), "pos": (-10.0, 170.0, 55.0), "alto": 1.3},
+        "lena-oeste": {"mira": (-40.0, 40.0, 70.0), "pos": (-650.0, 260.0, 240.0), "alto": 1.6},
+        # Los arneses de hombre, acostados en la tierra en la cuerda que sale del tronco de 15 cm hacia −y.
+        "arnes": {"mira": (130.0, -282.5, 2.0), "pos": (85.0, -300.0, 40.0), "alto": 1.3},
+        "arnes-cerca": {"mira": (130.0, -282.5, 2.0), "pos": (100.0, -292.0, 22.0), "alto": 1.3},
+        "arneses": {"mira": (130.0, -252.5, 1.5), "pos": (35.9, -338.1, 81.0), "alto": 1.4},
+        "arneses-tiran": {"mira": (130.0, -200.0, 10.0), "pos": (-150.0, -150.0, 110.0), "alto": 1.5},
+        "lena-sur": {"mira": (100.0, -300.0, 20.0), "pos": (-450.0, -500.0, 200.0), "alto": 1.6},
+        # La silla de bombero en el tronco disparejo (y = 320), con sus chicotes hacia +y.
+        "silla": {"mira": (60.0, 325.0, 15.0), "pos": (0.0, 345.0, 55.0), "alto": 1.3},
+        "silla-cerca": {"mira": (60.0, 322.0, 17.0), "pos": (25.0, 338.0, 40.0), "alto": 1.3},
+        "silla-tira": {"mira": (60.0, 360.0, 10.0), "pos": (-150.0, 420.0, 110.0), "alto": 1.5},
+        "lena-norte": {"mira": (60.0, 400.0, 20.0), "pos": (-420.0, 620.0, 200.0), "alto": 1.6},
+        # El fugitivo en el poste (−50, 95), a 70 cm, con la esquina de la lona de la pila hacia −x −y.
+        "poste": {"mira": (-50.0, 95.0, 70.0), "pos": (-115.0, 80.0, 85.0), "alto": 1.3},
+        "poste-cerca": {"mira": (-50.0, 95.0, 70.0), "pos": (-90.0, 85.0, 78.0), "alto": 1.3},
+        "lona-viento": {"mira": (-90.0, 60.0, 60.0), "pos": (-260.0, 140.0, 140.0), "alto": 1.5},
+        "pila-lona": {"mira": (-180.0, -20.0, 60.0), "pos": (-520.0, -150.0, 160.0), "alto": 1.6},
     },
 }
 

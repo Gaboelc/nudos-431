@@ -19,7 +19,8 @@ TIENDA = ("ballestrinque", "tensor-ajustable", "nudo-de-liberacion-rapida", "pes
           "presilla-de-alondra", "rizo", "cabeza-de-turco")
 ASTA = ("ocho", "nudo-aguja", "vuelta-de-cornamusa", "amarre-redondo")
 COMEDOR = ("simple", "ocho-doble", "vuelta-de-escota", "pescador-doble", "prusik", "tensor", "refuerzo-de-cabo")
-LOS_33 = ARBOLES + TIENDA + ASTA + COMEDOR
+LENA = ("as-de-guia-espanol", "vuelta-de-braza", "arnes-de-hombre", "silla-de-bombero", "fugitivo")
+LOS_33 = ARBOLES + TIENDA + ASTA + COMEDOR + LENA
 CON_PLANOS = PILOTOS + LOS_33
 T0 = 100.0
 CORTE = T0 + MO.CORTE
@@ -166,7 +167,18 @@ def _tensor(mueve: bool = True) -> dict:
     return _viento_desde(_pasos(6), 720, mueve)
 
 
-VIENTO = {"simple": _simple, "vuelta-de-escota": _escota, "pescador-doble": _pescador_doble, "prusik": _prusik,
+def _fugitivo(mueve: bool = True) -> dict:
+    """La lona que levanta el viento y, al final, el tirón del chicote."""
+    return _viento_desde({**_pasos(4), "apretar": [480, 660]}, 660, mueve, {"soltar": [2460, 2580]})
+
+
+def _braza() -> dict:
+    """El atado sube, baja y la vuelta se deshace."""
+    return _fases({**_pasos(5), "apretar": [600, 780], "subir": [780, 1020], "bajar": [1020, 1200],
+                   "deshacer": [1200, 1380]})
+
+
+VIENTO = {"fugitivo": _fugitivo, "simple": _simple, "vuelta-de-escota": _escota, "pescador-doble": _pescador_doble, "prusik": _prusik,
           "tensor": _tensor, "nudo-aguja": _aguja, "vuelta-de-cornamusa": _cornamusa, "amarre-redondo": _redondo,
           "mariposa-alpina": _argollas, "tensor-ajustable": _estaca, "nudo-de-liberacion-rapida": _anilla,
           "pescador": _roto, "media-llave-y-dos-cotes": _al_arbol}
@@ -176,6 +188,12 @@ AP = {"as-de-guia": lambda: _arbol(15.0, True), "amarre-cuadrado": lambda: _mesa
       "ocho": lambda: _fases({**_pasos(3), "apretar": [360, 540], "correr": [540, 840], "tiron": [840, 960]}),
       "ocho-doble": lambda: _fases({**_pasos(4), "enganchar": [480, 600], "apretar": [600, 780], "colgar": [780, 960]}),
       "refuerzo-de-cabo": lambda: _fases({**_pasos(7), "pasar": [840, 1200]}),
+      "as-de-guia-espanol": lambda: _fases({**_pasos(7), "poner las gazas": [840, 960], "apretar": [960, 1140],
+                                            "levantar": [1140, 1440]}),
+      "vuelta-de-braza": _braza,
+      "arnes-de-hombre": lambda: _fases({**_pasos(5), "apretar": [600, 780], "arrastrar": [780, 1080]}),
+      "silla-de-bombero": lambda: _fases({**_pasos(5), "ajustar": [600, 720], "paso 6": [720, 840],
+                                          "paso 7": [840, 960], "arrastrar": [960, 1260]}),
       **VIENTO}
 
 
@@ -794,7 +812,9 @@ def _segmentos(hp: PL.Horario) -> dict:
 USO = {"mariposa-alpina": "colgar", "margarita": "ropa", "puno-de-mono": "lanzar", "ballestrinque": "tensar",
        "presilla-de-alondra": "colgar", "rizo": "empujar", "cabeza-de-turco": "subir", "ocho": "correr",
        "nudo-aguja": "izar", "simple": "correr", "ocho-doble": "colgar", "tensor": "paso 6",
-       "refuerzo-de-cabo": "pasar", **dict.fromkeys(("tensor-ajustable", "nudo-de-liberacion-rapida", "pescador",
+       "refuerzo-de-cabo": "pasar", "as-de-guia-espanol": "levantar", "vuelta-de-braza": "subir",
+       "arnes-de-hombre": "arrastrar", "silla-de-bombero": "arrastrar",
+       **dict.fromkeys(("fugitivo", "tensor-ajustable", "nudo-de-liberacion-rapida", "pescador",
                                               "media-llave-y-dos-cotes", "vuelta-de-cornamusa", "amarre-redondo",
                                               "vuelta-de-escota", "pescador-doble", "prusik"),
                                              "viento")}
@@ -870,6 +890,33 @@ def test_el_de_liberacion_rapida_aguanta_y_despues_se_suelta_con_el_tiron():
     assert t >= _plano(hp, "anilla-en-el-viento").hasta and t + PL.dura(soltar) <= hp.fin
 
 
+def test_la_vuelta_de_braza_aguanta_callada_y_se_deshace_cuando_la_voz_lo_dice():
+    hp = _horario("vuelta-de-braza", _braza())
+    s = _segmentos(hp)
+    arriba = _plano(hp, "atado-en-el-aire")
+    assert s["subir"][0] + PL.dura(s["subir"][1]) <= arriba.desde + 1e-6
+    t, bajar = s["bajar"]
+    assert bajar[3] == 1.0 and t >= _palabra(hp, "Cuando el atado vuelve al suelo,") - PL.CON_LA_VOZ - 1e-3
+    assert t >= arriba.hasta and arriba.hasta - arriba.desde >= 2.0
+    assert s["deshacer"][0] == pytest.approx(t + PL.dura(bajar)) and s["deshacer"][1][3] == 1.0
+    assert s["deshacer"][0] + PL.dura(s["deshacer"][1]) <= _plano(hp, "soltar").hasta + 1e-6
+
+
+def test_el_fugitivo_aguanta_la_lona_y_se_suelta_con_el_tiron_del_chicote():
+    hp = _horario("fugitivo", _fugitivo())
+    s = _segmentos(hp)
+    t, soltar = s["soltar"]
+    assert soltar[3] == 1.0 and t >= _palabra(hp, "un tirón del chicote:") - PL.CON_LA_VOZ - 1e-3
+    assert t >= _plano(hp, "aguanta").hasta and t + PL.dura(soltar) <= _plano(hp, "soltar").hasta + 1e-6
+
+
+def test_en_la_silla_de_bombero_se_ajustan_las_gazas_antes_de_trabarlas():
+    hp = _horario("silla-de-bombero", AP["silla-de-bombero"]())
+    s = _segmentos(hp)
+    assert s["ajustar"][0] + PL.dura(s["ajustar"][1]) <= _plano(hp, "por-que").desde + 1e-6
+    assert s["paso 6"][1][3] == 1.0 and s["paso 6"][0] >= _plano(hp, "por-que").desde - 1e-6
+
+
 def test_la_mariposa_aguanta_el_viento_y_lo_que_le_falta_queda_marcado():
     hp = _horario("mariposa-alpina", _argollas())
     s = _segmentos(hp)
@@ -929,7 +976,10 @@ CERCA = {
              "vuelta-de-cornamusa": ("cornamusa", "cornamusa-cerca"),
              "amarre-redondo": ("amarres", "amarres-cerca", "asta-medio")},
     "comedor": {"ocho-doble": ("farol", "farol-cerca", "mesa-farol"),
-                "vuelta-de-escota": ("escota", "escota-cerca", "esquina-c")}}
+                "vuelta-de-escota": ("escota", "escota-cerca", "esquina-c")},
+    "lena": {"as-de-guia-espanol": ("espanol", "espanol-cerca"), "vuelta-de-braza": ("braza", "braza-cerca"),
+             "arnes-de-hombre": ("arnes", "arnes-cerca", "arneses"), "silla-de-bombero": ("silla", "silla-cerca"),
+             "fugitivo": ("poste", "poste-cerca")}}
 # El refuerzo de cabo no va: su foco en el lugar es el del toldo sin relajar, unos 30 d más arriba de su punta.
 
 
