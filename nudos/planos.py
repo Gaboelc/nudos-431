@@ -1019,7 +1019,7 @@ TOMAS = {
         "diagonal": {"mira": (-60.5, 0.0, 38.0), "pos": (-224.3, 10.3, 55.2), "alto": 1.3},
         "diagonal-cerca": {"mira": (-60.5, 0.0, 38.0), "pos": (-150.0, 30.0, 52.0), "alto": 1.3},
         "mesa-diagonal": {"mira": (-30.0, 5.0, 65.0), "pos": (-300.0, 125.0, 145.0), "alto": 1.5},
-        "mesa-lejos": {"mira": (-20.0, 10.0, 60.0), "pos": (-430.0, 210.0, 190.0), "alto": 1.6},
+        "mesa-lejos": {"mira": (-20.0, 10.0, 60.0), "pos": (-470.0, 120.0, 190.0), "alto": 1.6},
         # El ballestrinque doble no está en el lugar (lo ata el motor): va en el poste 1 de la repisa, a 1 m, sobre
         # el balde.
         "poste-balde": {"mira": (-87.5, 235.0, 100.0), "dist": 75.0, "elev": 8.0, "giro": -25.0, "alto": 1.3},
@@ -1029,9 +1029,10 @@ TOMAS = {
         "balde-lejos": {"mira": (-70.0, 190.0, 70.0), "dist": 470.0, "elev": 13.0, "giro": -25.0, "alto": 1.6},
         # El constrictor en la boca del saco: «saco» es la del lugar aprobado.
         "saco": {"mira": (-140.0, 160.0, 44.0), "pos": (-161.0, 202.3, 52.3), "alto": 1.3},
-        "saco-cerca": {"mira": (-140.0, 160.0, 44.0), "pos": (-153.0, 186.0, 49.0), "alto": 1.3},
-        "saco-sube": {"mira": (-140.0, 160.0, 60.0), "pos": (-213.0, 305.0, 90.0), "alto": 1.5},
-        "saco-lejos": {"mira": (-120.0, 130.0, 60.0), "pos": (-290.0, 470.0, 150.0), "alto": 1.6},
+        # Las demás, desde −x: desde +y el balde quedaba delante y el bidón llenaba medio cuadro.
+        "saco-cerca": {"mira": (-140.0, 160.0, 44.0), "pos": (-158.0, 181.5, 49.0), "alto": 1.3},
+        "saco-sube": {"mira": (-140.0, 160.0, 38.0), "pos": (-295.0, 238.0, 95.0), "alto": 1.5},
+        "saco-lejos": {"mira": (-120.0, 140.0, 60.0), "pos": (-420.0, 300.0, 160.0), "alto": 1.6},
     },
     "arboles": {
         # Las del lugar aprobado (nudos/lugares.py, `arboles`), con el sol detrás: del lado de +y. El tendedero de
