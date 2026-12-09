@@ -326,3 +326,89 @@ def test_la_cuerda_de_la_variante_es_solo_la_del_tercer_juego():
     assert set(c.orden) == {"vuelta-3-1", "vuelta-3-2", "vuelta-3-3"}
     with pytest.raises(ValueError):
         c.trazo("apretar", None)
+
+
+# --- El apretado en el video: lo que sobra sale por el firme (Gabriel, 9 dic) -----------------
+def test_a_medio_apretar_las_vueltas_no_se_atraviesan():
+    """Entre el puño suelto en los dedos (con el chicote ya en el centro) y el apretado, la cuerda se
+    acorta parejo, sin saltos, con los mismos cruces, y nada pasa a menos de un diámetro."""
+    from scipy.spatial import cKDTree
+
+    from nudos.plantillas.puno_apretar import apretando
+    p = PunoDeMono(3)
+    sec = apretando(p, 0.0)["secuencia"]
+    largos = []
+    for w in np.linspace(0.0, 1.0, 101):
+        d = apretando(p, w)
+        P = d["P"]
+        largos.append(float(np.sum(np.linalg.norm(np.diff(P, axis=0), axis=1))))
+        if round(w * 100) % 10 == 0:
+            assert d["secuencia"] == sec
+            pares = cKDTree(P).query_pairs(1.0, output_type="ndarray")
+            assert not np.any(np.abs(pares[:, 0] - pares[:, 1]) * 0.1 > 3.0)
+    assert np.all(np.diff(largos) < 0.0) and np.max(-np.diff(largos)) < 1.0
+    assert largos[-1] == pytest.approx(398.7, abs=0.1)
+    # Suelto, el puño es el del tercer juego en los dedos: solo cambia el chicote.
+    d0, d5 = apretando(p, 0.0), Cuerda(p, solo=("vuelta-3-3",)).paso("vuelta-3-3")
+    k = d0["marcas"]["C3"] + 1
+    assert np.allclose(d0["P"][:k], d5["P"][:k])
+
+
+@pytest.fixture(scope="module")
+def poses(modelo):
+    from nudos.animar import poses_plantilla
+    return poses_plantilla(modelo)
+
+
+def test_al_apretar_el_firme_se_alarga(modelo, poses):
+    """Con la cuerda de largo fijo, la del video es la más larga (la del tercer juego), y al apretar
+    lo que sobra sale por el firme: sigue derecho antes del de la ficha, 81 d más largo."""
+    from nudos.animar import comprobar_poses_plantilla
+    A, B = poses[4], poses[5]
+    N, h = len(B.X), B.h
+    assert {len(p.X) for p in poses} == {N}
+    Lf = [(len(r.puntos) - 1) * r.h for r in modelo.pasos]
+    assert (N - 1) * h == pytest.approx(max(Lf), abs=h)
+    assert B.o == pytest.approx((N - 1) * h - Lf[-1], abs=1e-6) and B.o > 80.0
+    assert [p.o for p in poses[:5]] == [0.0] * 5
+    assert B.aprieta == modelo.spec.plantilla and getattr(A, "aprieta", None) is None
+    # El firme de más va derecho, sobre la mesa, y la ficha queda como está.
+    i = int(B.o / h)
+    D = np.diff(B.X[:i], axis=0)
+    D = D / np.linalg.norm(D, axis=1)[:, None]
+    assert np.allclose(D, D[0], atol=1e-6) and np.ptp(B.X[:i, 2]) < 1e-9
+    ficha = np.asarray(modelo.pasos[-1].puntos, float)
+    assert np.allclose(B.X[-1], ficha[-1]) and np.allclose(B.X[-200:], ficha[-200:], atol=0.01)
+    assert comprobar_poses_plantilla(poses, None) == []
+
+
+def test_al_apretar_el_chicote_entra_y_lo_que_sobra_se_corre_hacia_el_firme(poses):
+    """La guía del paso 6, sin el motor: primero la mano mete el chicote en el centro (el nudo simple se
+    forma al pasar la punta), después el puño se aprieta y el firme se alarga. Empieza en A y termina en
+    B, sin que un nodo salte, con el largo fijo y sin que la cuerda se acerque a sí misma."""
+    from scipy.spatial import cKDTree
+
+    from nudos.animar import _recta_desde, _tramo_plantilla, visibles
+    from nudos.fisica.atar import SALTO
+    A, B = poses[4], poses[5]
+    N, h = len(B.X), B.h
+    tr = _tramo_plantilla(A, B)
+    F1, F = tr.fases["meter"][1], len(tr.guia) - 1
+    assert tr.fases == {"meter": (0, F1), "apretar": (F1, F)}
+    nA = visibles(A.visible, h, N)
+    assert np.allclose(tr.guia[0].G, A.X[:nA]) and np.allclose(tr.guia[-1].G, B.X)
+    assert tr.visible[0] == A.visible and set(tr.visible[F1:]) == {B.visible}
+    assert set(tr.mezcla[:F1]) == {0.0} and set(tr.mezcla[F1:]) == {1.0}
+    salto = max(float(np.max(np.linalg.norm(b.G[:len(a.G)] - a.G[:len(b.G)], axis=1)))
+                for a, b in zip(tr.guia[:-1], tr.guia[1:]))
+    assert salto < SALTO
+    for f in range(0, F + 1, 25):
+        G = tr.guia[f].G
+        X = np.vstack([G, _recta_desde(G, h, N - len(G)) if tr.mezcla[f] < 1.0 else B.X[len(G):]])
+        largo = float(np.sum(np.linalg.norm(np.diff(X, axis=0), axis=1)))
+        assert largo == pytest.approx((N - 1) * h, rel=0.005)
+        pares = cKDTree(G).query_pairs(0.9, output_type="ndarray")
+        assert not np.any(np.abs(pares[:, 0] - pares[:, 1]) * h > 2.0), f
+    # El firme se alarga lo que sobra: su punta se aleja por la mesa (un poco menos, porque el puño
+    # apretado queda más cerca de ella).
+    assert np.linalg.norm(tr.guia[-1].G[0] - A.X[0]) > 0.9 * B.o

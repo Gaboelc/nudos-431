@@ -349,8 +349,9 @@ def test_un_paso_que_rehace_lo_que_ya_se_ve_tiene_sus_poses():
 
 
 def test_si_la_cuerda_queda_mas_corta_lo_dice():
-    # Apretar quitando cuerda (el puño de mono) o cortar las puntas (el refuerzo de cabo): con la cuerda
-    # de largo fijo, el video no lo sabe hacer.
+    # Cortar las puntas (el refuerzo de cabo), o apretar quitando cuerda en una plantilla que no dice
+    # por dónde sale lo que sobra: con la cuerda de largo fijo, el video no lo sabe hacer. El puño de
+    # mono lo saca por el firme (test_puno_de_mono.py).
     with pytest.raises(TrazadoError, match="más corta"):
         poses_plantilla(_plantilla_de_juguete(L_final=50.0))
 

@@ -4281,7 +4281,7 @@ def poses_plantilla(modelo) -> list[PoseVideo]:
     if any(not hitos[k] < vis[k] <= hitos[k + 1] - UNION_HITO for k in range(K - 1)):
         # Un paso que no tiende cuerda nueva desde la mano: lo hace otra cuenta, y los nudos en que
         # cada paso avanza siguen como siempre.
-        return _poses_plantilla_rehace(P)
+        return _poses_plantilla_rehace(P, _aprieta(modelo))
     VIS = []
     for k in range(K):
         s = sig[:visibles(vis[k], h, N)]
@@ -4318,7 +4318,20 @@ def _recta_desde(X, h: float, n: int) -> np.ndarray:
     return X[-1] + h * np.arange(1, n + 1)[:, None] * d
 
 
-def _poses_plantilla_rehace(P) -> list[PoseVideo]:
+def _aprieta(modelo):
+    """La plantilla, si el último paso de `modelo` aprieta quitando cuerda y lo que sobra sale por el
+    firme (`plantillas.puno_apretar.APRIETA`: el puño de mono; Gabriel, 9 dic, «Por el firme»); si no,
+    None."""
+    from .plantillas.puno_apretar import APRIETA
+    pl = getattr(modelo.spec, "plantilla", None)
+    hito = APRIETA.get(getattr(pl, "tipo", None))
+    pasos = getattr(modelo.spec, "pasos", None)
+    if hito is None or not pasos or not modelo.pasos:
+        return None
+    return pl if pasos[modelo.pasos[-1].n - 1].hasta == hito else None
+
+
+def _poses_plantilla_rehace(P, aprieta=None) -> list[PoseVideo]:
     """`poses_plantilla` cuando algún paso no tiende cuerda nueva desde la mano (el atado de los 33,
     8 dic): rehace lo que ya está (en el adujado, el seno que pasa por encima de la punta y el
     chicote que se tira), lo hace con el comienzo de la cuerda (en el refuerzo de cabo, el seno con
@@ -4328,13 +4341,18 @@ def _poses_plantilla_rehace(P) -> list[PoseVideo]:
     COLA_MANO más, salvo antes de un paso que no avanza lo bastante (`rehace`): ahí, hasta el hito, sin
     unión con el paso que sigue, y lo que la mano todavía lleva sigue derecho; al atarlo, lo que se ve y lo que está en la mano van de una pose a la otra
     (`_tramo_plantilla`). Si la cuerda queda más corta que lo que ya se vio (apretar quitando cuerda,
-    cortar las puntas), TrazadoError: con la cuerda de largo fijo, el video no lo sabe hacer."""
+    cortar las puntas), TrazadoError: con la cuerda de largo fijo, el video no lo sabe hacer. Salvo
+    con `aprieta` (la plantilla, `_aprieta`): el último paso aprieta quitando cuerda, la cuerda del
+    video es la más larga de las fichas, y lo que sobra al apretar sale por el firme, que sigue derecho
+    antes del de la ficha (el puño de mono, de 479,8 a 398,7 d: el firme se alarga 81,1 d)."""
     K = len(P)
     h = float(P[-1].h)
     Xf = [np.asarray(r.puntos, float) for r in P]
     hf = [float(r.h) for r in P]
     Lf = [(len(x) - 1) * hk for x, hk in zip(Xf, hf)]
     N = len(Xf[-1])
+    if aprieta is not None:
+        N = max(N, int(round(max(Lf) / h)) + 1)
     L = (N - 1) * h
     sig = np.arange(N) * h
     # Solo un paso que trabaja con el comienzo (lo resaltado empieza en él) toma cuerda por ahí: en el
@@ -4345,6 +4363,8 @@ def _poses_plantilla_rehace(P) -> list[PoseVideo]:
         comienzo = bool(P[k].resaltado) and float(P[k].resaltado[0]) <= hf[k]
         gan.append(gan[-1] + (Lf[k] - Lf[k - 1] if modo == "firme" and comienzo else 0.0))
     o = [gan[-1] - g for g in gan]
+    if aprieta is not None:
+        o[-1] = L - Lf[-1]
     hitos = [o[k] + (float(r.resaltado[1]) if r.resaltado and k < K - 1 else Lf[k]) for k, r in enumerate(P)]
     frente = list(np.maximum.accumulate(hitos))
     for k in range(K - 1):
@@ -4405,6 +4425,8 @@ def _poses_plantilla_rehace(P) -> list[PoseVideo]:
         p = PoseVideo(r.n, X, h, o[k], frente[k] - o[k] if k < K - 1 else Lf[k], vis[k] - frente[k] if k < K - 1
                       else 0.0, Xf[k], hf[k], res, r.esperada, "mano", visible=vis[k])
         p.rehace = not avanza[k]
+        if aprieta is not None and k == K - 1:
+            p.aprieta = aprieta
         out.append(p)
     return out
 
@@ -4549,6 +4571,8 @@ def _tramo_plantilla(A: PoseVideo, B: PoseVideo, serie: bool = False) -> Tramo:
     antes de que salga (`_llega_plantilla`). Cada cuadro guía solo lo que se ve, hasta el último nodo
     antes de la mano. Con los resortes firmes, no hace falta asentar al final."""
     h = B.h
+    if getattr(B, "aprieta", None) is not None:
+        return _tramo_plantilla_aprieta(A, B)
     if B.rehace:
         return _tramo_plantilla_rehace(A, B, serie)
     U = _recorrido_plantilla(B.X, h, A.visible, B.visible, VEL_SERIE if serie else VEL_REPETIR)
@@ -4591,6 +4615,112 @@ def _tramo_plantilla_rehace(A: PoseVideo, B: PoseVideo, serie: bool = False) -> 
             vis.append(float(u))
             mezcla.append(1.0)
         fases["tender"] = (F, len(guia) - 1)
+    tr = Tramo(B.n, "mano", A.X[:nA].copy(), B.X.copy(), guia, fases, visible=vis)
+    tr.mezcla = mezcla
+    return tr
+
+
+def _en_curva(P, x) -> np.ndarray:
+    """Los puntos de la poligonal P a la distancia x de su primer punto, medida por ella (x entre 0 y
+    su largo)."""
+    P = np.asarray(P, float)
+    s = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))])
+    x = np.clip(np.asarray(x, float), 0.0, s[-1])
+    return np.column_stack([np.interp(x, s, P[:, i]) for i in range(3)])
+
+
+def _largo_de(P) -> float:
+    return float(np.sum(np.linalg.norm(np.diff(np.asarray(P, float), axis=0), axis=1)))
+
+
+def _derecho_antes(P, h: float, x) -> np.ndarray:
+    """La cuerda que sigue derecha antes del primer punto de P, a la distancia -x (x < 0), como el
+    depósito (`_deposito`): a la misma altura y en la dirección con que sale el firme."""
+    d = _direccion(P, h, False, largo=h)
+    x = np.asarray(x, float)
+    X = np.empty((len(x), 3))
+    X[:, :2] = P[0, :2] - x[:, None] * d
+    X[:, 2] = P[0, 2]
+    return X
+
+
+def _tramo_plantilla_aprieta(A: PoseVideo, B: PoseVideo) -> Tramo:
+    """La guía del último paso del puño de mono, que aprieta quitando cuerda (`_aprieta`; Gabriel,
+    9 dic, «Por el firme»), en dos fases, con la cuerda corriendo a lo largo de sí misma.
+
+    «meter»: la mano mete el chicote en el centro del puño suelto, por el camino que lleva en la cuerda
+    de `apretando(.., 0)` (el arco hacia adentro y el nudo simple, que se va formando al pasar la
+    punta), a VEL_PLANTILLA en su punto más rápido. Ese camino es más corto que lo que la mano tenía
+    del chicote: lo que falta (9,6 d) sale a la vez por el firme, que sigue derecho antes de la ficha.
+
+    «apretar»: el puño va de suelto a apretado (`apretando(.., w)`, w de 0 a 1), sin que el chicote se
+    mueva a lo largo de la cuerda: todo lo que sobra se corre de él hacia el firme, que se alarga hasta
+    el de B, con el firme a VEL_DESLIZAR en su punto más rápido. La cuerda trazada por la plantilla y
+    las fichas relajadas difieren a lo sumo 0,08 d; la diferencia se reparte en la fase.
+
+    `mezcla` dice, como en `_tramo_plantilla_rehace`, que mientras la mano lleva cuerda la sostiene
+    derecha desde la punta que se ve."""
+    from .plantillas.puno_apretar import apretando
+    h, N = B.h, len(B.X)
+    L = (N - 1) * h
+    sig = np.arange(N) * h
+    nA = visibles(A.visible, h, N)
+    sc = float(A.visible)                       # donde termina el tercer juego y empieza la mano
+    R0 = apretando(B.aprieta, 0.0)["P"]
+    l0 = _largo_de(R0)
+    chicote = l0 - sc                           # el camino del chicote hasta el centro
+    d1 = L - l0                                 # lo que sale por el firme al meterlo
+    largos = np.linalg.norm(np.diff(B.X, axis=0), axis=1)
+    guia, vis, mezcla = [], [], []
+
+    # Meter el chicote: la forma es el puño de A hasta sc y el camino de R0 después; cada nodo σ va
+    # en x = σ - δ de esa forma, y lo que queda antes de x = 0 sigue derecho.
+    F1 = max(round(LLEGA_MIN * FPS), math.ceil(1.875 * max(chicote, 0.0) / VEL_PLANTILLA * FPS))
+    for f in range(F1 + 1):
+        u = float(_suave5(f / F1))
+        delta = d1 * u
+        v = sc + chicote * u + delta
+        n = visibles(v, h, N)
+        x = sig[:n] - delta
+        G = np.empty((n, 3))
+        antes, puno = x < 0.0, (x >= 0.0) & (x <= sc)
+        G[antes] = _derecho_antes(A.X, h, x[antes])
+        G[puno] = _en_v(A.X, h, x[puno])
+        resto = ~(antes | puno)
+        G[resto] = _en_curva(R0, x[resto])
+        guia.append(_cuadro_plantilla(G, largos[:n - 1]))
+        vis.append(float(v))
+        mezcla.append(0.0 if f < F1 else 1.0)
+    fases = {"meter": (0, F1)}
+
+    # Apretar: cada nodo, a la misma distancia del chicote en la cuerda a medio apretar. Lo que difiere
+    # de las fichas relajadas, al principio (A hasta sc) y al final (B), se reparte con w.
+    y = L - sig                                 # la distancia de cada nodo a la punta del chicote
+    x0 = l0 - y
+    c0 = np.zeros((N, 3))
+    p = (x0 >= 0.0) & (x0 <= sc)
+    c0[p] = _en_v(A.X, h, x0[p]) - _en_curva(R0, x0[p])
+    c0[x0 < 0.0] = _en_v(A.X, h, [0.0]) - R0[0]
+    R1 = apretando(B.aprieta, 1.0)["P"]
+    l1 = _largo_de(R1)
+    x1 = l1 - y
+    c1 = np.zeros((N, 3))
+    q = x1 >= 0.0
+    c1[q] = B.X[q] - _en_curva(R1, x1[q])
+    c1[~q] = B.X[~q] - _derecho_antes(R1, h, x1[~q])
+    F2 = max(round(LLEGA_MIN * FPS), math.ceil(1.875 * max(l0 - l1, 0.0) / VEL_DESLIZAR * FPS))
+    for f in range(1, F2 + 1):
+        w = float(_suave5(f / F2))
+        R = apretando(B.aprieta, w)["P"]
+        x = _largo_de(R) - y
+        G = np.empty((N, 3))
+        G[x >= 0.0] = _en_curva(R, x[x >= 0.0])
+        G[x < 0.0] = _derecho_antes(R, h, x[x < 0.0])
+        G += (1.0 - w) * c0 + w * c1
+        guia.append(_cuadro_plantilla(G, largos))
+        vis.append(float(L))
+        mezcla.append(1.0)
+    fases["apretar"] = (F1, F1 + F2)
     tr = Tramo(B.n, "mano", A.X[:nA].copy(), B.X.copy(), guia, fases, visible=vis)
     tr.mezcla = mezcla
     return tr
