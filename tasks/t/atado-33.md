@@ -36,7 +36,7 @@ Y tres más, el 7 dic (corridas `r7` y `r8`):
 | constrictor | 2, 5 | 5 | el 5 deja un cruce al revés |
 | vuelta de cornamusa | 2, 3, 4, 6 | — | el 3 ata repitiendo el final de tirar más lento (`TIRAR_LENTO`) |
 | fugitivo | 2, 3, 4 | 4 | el 2 ata asentándose en dos tandas; el 3, con el seno que sube por el poste (previa aprobada); el 4 deja los cruces 3 y 4 al revés |
-| tensor | 2, 4, 5, 6 | 5 | el 2 ata con la gaza por el chicote (falta la previa); el 4 ata metiendo la punta del lazo (falta la previa); el 5 termina a 5,2 d, sin mirar a fondo |
+| tensor | 2, 4, 5, 6 | — | el 2 ata con la gaza por el chicote (falta la previa); el 4 ata metiendo la punta del lazo (falta la previa); el 5 ya ata (8 dic, 30 min: se repite con el final de tirar lento), a 0,19 d de la pose |
 | margarita | 4, 6 | — | atan con la vuelta sobre el seno (previa aprobada) |
 | ocho doble | 2, 3, 4 | 4 | el 4 aprieta el nudo mientras pasa el seno |
 
