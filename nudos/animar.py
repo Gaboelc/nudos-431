@@ -4748,13 +4748,17 @@ def _derecho_antes(P, h: float, x) -> np.ndarray:
     return X
 
 
+VEL_METER = 12.0       # d/s: la punta del chicote que entra al centro del puño, en su punto más rápido. A
+                       # VEL_PLANTILLA tardaba 10 s y casi no se ve (Gabriel, 9 dic: «Acortar el meter»)
+
+
 def _tramo_plantilla_aprieta(A: PoseVideo, B: PoseVideo) -> Tramo:
     """La guía del último paso del puño de mono, que aprieta quitando cuerda (`_aprieta`; Gabriel,
     9 dic, «Por el firme»), en dos fases, con la cuerda corriendo a lo largo de sí misma.
 
     «meter»: la mano mete el chicote en el centro del puño suelto, por el camino que lleva en la cuerda
     de `apretando(.., 0)` (el arco hacia adentro y el nudo simple, que se va formando al pasar la
-    punta), a VEL_PLANTILLA en su punto más rápido. Ese camino es más corto que lo que la mano tenía
+    punta), a VEL_METER en su punto más rápido. Ese camino es más corto que lo que la mano tenía
     del chicote: lo que falta (9,6 d) sale a la vez por el firme, que sigue derecho antes de la ficha.
 
     «apretar»: el puño va de suelto a apretado (`apretando(.., w)`, w de 0 a 1), sin que el chicote se
@@ -4779,7 +4783,7 @@ def _tramo_plantilla_aprieta(A: PoseVideo, B: PoseVideo) -> Tramo:
 
     # Meter el chicote: la forma es el puño de A hasta sc y el camino de R0 después; cada nodo σ va
     # en x = σ - δ de esa forma, y lo que queda antes de x = 0 sigue derecho.
-    F1 = max(round(LLEGA_MIN * FPS), math.ceil(1.875 * max(chicote, 0.0) / VEL_PLANTILLA * FPS))
+    F1 = max(round(LLEGA_MIN * FPS), math.ceil(1.875 * max(chicote, 0.0) / VEL_METER * FPS))
     for f in range(F1 + 1):
         u = float(_suave5(f / F1))
         delta = d1 * u
