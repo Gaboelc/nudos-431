@@ -435,17 +435,18 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
               pide="viento"),
     ),
     # El refuerzo de cabo, en la punta de la cuerda de algodón junto al ojal 7 de la lona: no lleva carga, su prueba es
-    # su oficio. Sin cierre: al final la cámara se acerca a la punta, callada.
+    # su oficio. El video termina en el paso 6: el 7 (cortar las puntas) va solo en la ficha (Gabriel, 9 dic). Sin
+    # cierre: al final la cámara se abre, callada, hasta el toldo entero, como en los otros nudos del comedor (Gabriel,
+    # 9 dic).
     "punta-por-el-ojal": (
         Plano("atar", (Voz("para"), Voz("hace")), (Motor("paso 1", 4.0, a="paso 5", rampa=True),),
               ((0.0, "algodon"),), minimo=8.0),
-        Plano("por-que", (Voz("por-que"),), (Motor("paso 6", 1.0), Motor("paso 7", 2.0, espera=0.0)),
-              ((0.0, "algodon-cerca"),), minimo=5.0, cola=0.4),
+        Plano("por-que", (Voz("por-que"),), (Motor("paso 6", 1.0),), ((0.0, "algodon-cerca"),), minimo=5.0, cola=0.4),
         # La punta pasa por el ojal unas cuantas veces: unos 6 s.
         Plano("pasar", (Voz("uso"),), (Motor("pasar", 1.0, espera=0.4),), ((0.0, "ojal-algodon"),), minimo=6.5,
               sigue=True),
         Plano("punta-entera", (), (), ((0.0, "algodon-cerca"),), minimo=4.0, silencio=SILENCIO),
-        Plano("lejos", (), (), ((0.0, "algodon"), (1.0, "algodon-cerca")), minimo=4.0),
+        Plano("lejos", (), (), ((0.0, "algodon"), (1.0, "toldo-a")), minimo=7.5),
     ),
     # La leña. El as de guía español: el nudo sobre el tronco de 10 cm, con una gaza en cada punta; los firmes que
     # tiran, el tronco que sube horizontal desde la rama, y colgado. Sin cierre.
