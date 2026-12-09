@@ -2091,8 +2091,11 @@ ROLDANA = (2.4, 1.3, 0.35, 1.2)   # la roldana: su radio (al fondo de la gargant
 GRILLETE = (1.1, 0.3)         # el anillo de la caja, que cuelga del ojo del cáncamo: su radio y el de su alambre
 DRIZA_R = 0.5                 # la driza, de 8 mm: la cuerda de las fichas
 CORNAMUSA_ALTO = 150.0        # la cornamusa, a 1,2 m, en el palo de abajo, del lado de la driza
-OCHO_RECORTA = 5.0            # del centro del ocho a donde se recortan sus dos puntas: tras el ojo del destorcedor
-                              # de abajo, solo el nudo y un chicote corto
+OCHO_RECORTA = 5.0            # del centro de cada ocho a donde se recortan sus dos puntas: el nudo y un chicote corto
+COLA_BANDERA = 30.0           # la cola corta que cuelga tras el ocho del destorcedor de abajo: 24 cm
+OCHO_PUNTA = (-0.6, -5.25, -46.0)   # del pie de la cornamusa al centro del ocho de la punta de la driza, que cuelga
+                                    # de la vuelta de cornamusa unos 30 cm, junto al palo (Gabriel, 9 dic)
+JUNTO_A_LA_BANDERA = 5.3      # la driza que baja del nudo aguja al destorcedor de abajo, a esta distancia de la tela
 AGUJA_BAJA = 42.0             # del centro de la roldana al ojo del destorcedor (34 cm); el nudo aguja queda a 22 cm
 AGUJA_ENTRA = 13.0            # del centro del nudo aguja a donde se recorta su firme, un poco más allá de su chicote
 AGUJA_SALE = (1.9, 2.8)       # medido en el apretado del nudo aguja: dónde queda la punta de su firme recortado, de
@@ -2116,7 +2119,6 @@ BANDERA_TELA = (0.005, 0.06, 0.01, 1500, 12)   # su peso (d por paso²), cuánto
 BANDERA_FRANJAS = (1, 1, 2, 1, 1)      # la de Costa Rica, la civil, sin escudo (Gabriel, 28 nov): azul, blanco, rojo,
 BANDERA_COLORES = ((0, 43, 127), (255, 255, 255), (206, 17, 38))   # azul, blanco y rojo
 LASHING_LIBRE = 5.2           # la driza pasa por fuera de los amarres redondos, a esta distancia del eje del asta
-VUELVE_AFUERA = 3.3           # lo que la driza que vuelve de la cornamusa pasa más afuera que LASHING_LIBRE
 VIENTOS_ASTA = ((395.0, 0.0), (415.0, 120.0), (435.0, 240.0))   # a qué altura sale cada viento del palo de arriba y
                                                                 # hacia dónde va (grados desde x); la bandera, hacia -x
 VIENTO_ASTA_LEJOS = 300.0     # las estacas de los vientos, a 2,4 m del asta
@@ -2316,10 +2318,10 @@ def malla_bandera(d: dict, n: tuple = BANDERA_REJILLA) -> dict:
 
 
 def pasa_por_el_ojo(des: dict) -> np.ndarray:
-    """Donde la driza cruza el ojo de un destorcedor colgado al revés (el de abajo): apoyada en el alambre de abajo,
-    por dentro."""
+    """Donde la driza cruza el ojo de un destorcedor colgado al revés (el de abajo): la driza llega de arriba, del nudo
+    aguja, y queda apoyada en el alambre de arriba, por dentro."""
     o = des["ojo"]
-    return (np.asarray(o["centro"], float) - (o["radio"] - o["alambre"] - DRIZA_R) * np.asarray(des["baja"], float))
+    return (np.asarray(o["centro"], float) + (o["radio"] - o["alambre"] - DRIZA_R) * np.asarray(des["baja"], float))
 
 
 def ocho_en(des: dict) -> np.ndarray:
@@ -2327,13 +2329,20 @@ def ocho_en(des: dict) -> np.ndarray:
     return pasa_por_el_ojo(des) + OCHO_RECORTA * np.asarray(des["ojo"]["normal"], float)
 
 
+def ocho_de_la_punta(cor: dict) -> np.ndarray:
+    """Dónde queda el ocho de la punta de la driza: colgando de la vuelta de cornamusa, junto al palo."""
+    return np.asarray(cor["base"], float) + OCHO_PUNTA
+
+
 def asta() -> Lugar:
     """El asta de la bandera: dos palos de 4 cm y 3 m, uno junto al otro, traslapados 60 cm y unidos con dos copias
     del amarre redondo; arriba, el cáncamo con la roldana en su caja. La driza sube de la cornamusa (a 1,2 m, con la
     copia de la vuelta de cornamusa), pasa por la roldana y baja al destorcedor de arriba de la bandera, atada con la
-    copia del nudo aguja; de la cornamusa, la driza vuelve a subir hasta el destorcedor de abajo, pasa por su ojo y la
-    copia del ocho no la deja salir: la bandera va sujeta de sus dos esquinas, como una de verdad (Gabriel, 6 dic), por
-    dos ojales de latón como los del toldo, donde se engancha la argolla de cada destorcedor (Gabriel, 7 dic). Es la de
+    copia del nudo aguja; del nudo aguja baja junto a la bandera hasta el destorcedor de abajo, pasa por su ojo y la
+    copia del ocho no la deja salir, con una cola corta que cuelga: la bandera va sujeta de sus dos esquinas, como una
+    de verdad (Gabriel, 6 dic), por dos ojales de latón como los del toldo, donde se engancha la argolla de cada
+    destorcedor (Gabriel, 7 dic). La otra punta de la driza cuelga de la cornamusa, con la copia del ocho: cuando se
+    saca el cote y la bandera baja, la driza corre hacia arriba y el ocho se traba en la roldana (Gabriel, 9 dic). Es la de
     Costa Rica, la civil, de tela, al viento. Tres vientos sujetan el asta: cada uno sale de la copia de la media llave
     y dos cotes en el palo de arriba (su ficha es en un poste de 4 cm, como el asta) y llega a la copia del tensor
     ajustable de su estaca."""
@@ -2392,7 +2401,7 @@ def asta() -> Lugar:
     medio = za + sum(AMARRES_ASTA) / 2
     l.focos = {"amarre-redondo": [0.0, 0.0, medio],
                "nudo-aguja": des.datos["centro"],
-               "ocho": ocho_en(des_b.datos).tolist(),
+               "ocho": ocho_de_la_punta(cor).tolist(),
                "vuelta-de-cornamusa": (np.asarray(cor["base"]) + np.asarray(cor["R"]) @ [0.0, 0.0, cor["zc"]]).tolist()}
     l.hierba = [(-60.0, -80.0)] + [tuple(VIENTO_ASTA_LEJOS * np.array([math.cos(math.radians(g)), math.sin(math.radians(g))]))
                                     for _, g in VIENTOS_ASTA]
@@ -2400,6 +2409,7 @@ def asta() -> Lugar:
     # queda bajo lo que trae la foto (escenas.FRANJA, 40°); más arriba, la pared muestra el pasto.
     l.referencia = {"pos": (-805.0, -956.0, 275.0), "mira": (0.0, 0.0, 330.0)}
     C, E, O = (np.asarray(l.focos[k]) for k in ("vuelta-de-cornamusa", "nudo-aguja", "ocho"))
+    D = ocho_en(des_b.datos)
     # La bandera, de frente y con el sol detrás de la cámara, desde 8 m y a la altura de una persona, con un lente largo:
     # se ve entera, con sus dos destorcedores, y nada de lo que se ve de la pared del tazón pasa de la foto.
     B = gancho + [-50.0, 0.0, -32.0]
@@ -2427,29 +2437,33 @@ def asta() -> Lugar:
              camara={"pos": tuple(S + [-62.0, -54.0, 6.0]), "mira": tuple(S + [0.0, 0.0, -14.0])}, fov=34.0),
         Toma("lugares-asta-bandera", "La bandera en sus dos destorcedores",
              "La bandera de Costa Rica, la civil, de tela, al viento: arriba cuelga del destorcedor que la copia del "
-             "nudo aguja ata a la driza, y abajo, del destorcedor por cuyo ojo pasa la driza que vuelve de la cornamusa, "
-             "con la copia del ocho.",
+             "nudo aguja ata a la driza, y abajo, del destorcedor por cuyo ojo pasa la driza que baja del nudo aguja, "
+             "con la copia del ocho y una cola corta.",
              camara={"pos": tuple(pos_b), "mira": tuple(B)}, fov=8.5),
         Toma("lugares-asta-ojal-arriba", "El ojal de arriba de la bandera",
              "La argolla del destorcedor de arriba pasa por el ojal de latón de la bandera, en la orilla doblada de la "
              "tela, y la sostiene de ahí (Gabriel, 7 dic).",
              camara={"pos": tuple(ojal_a + mira_ojal), "mira": tuple(ojal_a + [0.0, 0.0, 1.2])}, fov=30.0),
         Toma("lugares-asta-ojal-abajo", "El ojal de abajo de la bandera",
-             "La argolla del destorcedor de abajo pasa por el otro ojal; debajo, la driza que vuelve de la cornamusa "
-             "pasa por el ojo del destorcedor, con la copia del ocho.",
+             "La argolla del destorcedor de abajo pasa por el otro ojal; debajo, la driza que baja del nudo aguja "
+             "pasa por el ojo del destorcedor, con la copia del ocho y una cola corta que cuelga.",
              camara={"pos": tuple(ojal_b + mira_ojal), "mira": tuple(ojal_b + [0.0, 0.0, -1.2])}, fov=30.0),
         Toma("lugares-asta-aguja", "El nudo aguja, de cerca",
              "La copia del nudo aguja: su gaza pasa por el ojo del destorcedor de arriba, y sus vueltas, en el firme, "
-             "que sube a la roldana.",
-             camara={"pos": tuple(E + [-40.0, 16.0, 6.0]), "mira": tuple(E + [0.0, 0.0, 8.0])}, fov=34.0),
+             "que sube a la roldana. Su chicote da la vuelta y baja junto a la bandera hasta el destorcedor de abajo.",
+             camara={"pos": tuple(E + [-58.0, 24.0, 16.0]), "mira": tuple(E + [0.0, -1.5, 14.0])}, fov=34.0),
+        Toma("lugares-asta-destorcedor-abajo", "El destorcedor de abajo, atado a la driza",
+             "La driza que baja del nudo aguja pasa por el ojo del destorcedor de abajo; la copia del ocho no la deja "
+             "salir y, tras él, cuelga una cola corta.",
+             camara={"pos": tuple(D + [-92.0, 68.0, 4.0]), "mira": tuple(D + [0.0, 0.0, -12.0])}, fov=34.0),
         Toma("lugares-asta-cornamusa", "La vuelta de cornamusa",
              "La cornamusa a 1,2 m, con la copia de la vuelta de cornamusa apretada de la ficha: la driza llega de "
-             "arriba, y lo que sigue vuelve a subir hasta el destorcedor de abajo de la bandera.",
+             "arriba, y su punta cuelga, con la copia del ocho.",
              camara={"pos": tuple(C + [-50.0, -32.0, 6.0]), "mira": tuple(C)}, fov=34.0),
-        Toma("lugares-asta-ocho", "El ocho en el destorcedor de abajo",
-             "La driza que vuelve de la cornamusa pasa por el ojo del destorcedor de abajo de la bandera, y la copia "
-             "del ocho no la deja salir.",
-             camara={"pos": tuple(O + [-16.0, 26.0, 5.0]), "mira": tuple(O + [0.0, -2.0, 1.0])}, fov=30.0),
+        Toma("lugares-asta-ocho", "El ocho en la punta de la driza",
+             "La punta de la driza cuelga de la vuelta de cornamusa, unos 30 cm, con la copia del ocho: cuando la "
+             "bandera baja, la driza corre hacia arriba y el ocho se traba en la roldana.",
+             camara={"pos": tuple(O + [-110.0, 70.0, 26.0]), "mira": tuple(O + [0.0, 2.0, 22.0])}, fov=34.0),
         Toma("lugares-asta-viento", "Un viento en lo alto del asta",
              "El viento de la estaca 3 sale del palo de arriba, a 3,5 m, con la copia de la media llave y dos cotes.",
              camara={"pos": (70.0 * u3[1], y1 - 70.0 * u3[0], z3 - 15.0), "mira": (0.0, y1, z3 - 4.0)}, fov=34.0),
@@ -2499,11 +2513,12 @@ def _arco_en(c, rho: float, eje, de, a, n: int = 40, lado: int = 1) -> np.ndarra
 
 
 def _poner_driza(nombre: str, slug: str, p: dict, l: Lugar, datos: dict, carpeta: Path, aviso) -> None:
-    """La driza entera, una sola cuerda: la copia del nudo aguja en el ojo del destorcedor de arriba (su firme sube
-    derecho), la pasada de afuera hasta la roldana, la vuelta por su garganta, la pasada de adentro (por fuera de los
-    amarres redondos) hasta la copia de la vuelta de cornamusa, y lo que sigue, que vuelve a subir por fuera de los
-    amarres hasta el destorcedor de abajo, pasa por su ojo apoyada en el alambre de abajo y termina en la copia del
-    ocho, que no la deja salir. Cada copia es la de su ficha, quieta en el marco de su anfitrión."""
+    """La driza entera, una sola cuerda con dos puntas (Gabriel, 9 dic): empieza en la cola corta que cuelga del
+    destorcedor de abajo, tras la copia del ocho que no la deja salir de su ojo; pasa por el ojo apoyada en el alambre
+    de arriba y sube junto a la bandera hasta la copia del nudo aguja en el ojo del destorcedor de arriba (su firme sube
+    derecho); la pasada de afuera hasta la roldana, la vuelta por su garganta, la pasada de adentro (por fuera de los
+    amarres redondos) hasta la copia de la vuelta de cornamusa, y la punta, que cuelga con la otra copia del ocho.
+    Cada copia es la de su ficha, quieta en el marco de su anfitrión."""
     des, rol, cor, db = (l.objeto(p[k]).datos for k in ("destorcedor", "roldana", "cornamusa", "abajo"))
     # El nudo aguja: la driza empieza en su chicote. Su firme, que en la ficha sigue 25 d, se recorta un poco más allá
     # de la punta del chicote; de ahí sube a la roldana.
@@ -2517,8 +2532,8 @@ def _poner_driza(nombre: str, slug: str, p: dict, l: Lugar, datos: dict, carpeta
     Xc = _firme_primero(Xc)
     Rc, tc = np.asarray(cor["R"], float), np.asarray(cor["base"], float)
     C_ = Xc @ Rc.T + tc
-    # El ocho, pasado el ojo del destorcedor de abajo: solo el nudo y un chicote corto, con su firme (en la ficha, hacia
-    # +x) de vuelta hacia el ojo.
+    # Los dos ochos: solo el nudo y un chicote corto, con su firme (en la ficha, hacia +x). El del destorcedor de abajo,
+    # pasado su ojo, con el firme de vuelta hacia el ojo; tras él, la cola corta, que cuelga.
     Xo, ho = U.apretado("ocho", aviso=aviso)
     Xo = _firme_primero(Xo)
     co = nucleo(Xo)
@@ -2526,12 +2541,24 @@ def _poner_driza(nombre: str, slug: str, p: dict, l: Lugar, datos: dict, carpeta
     hueco = np.asarray(db["ojo"]["normal"], float)
     Ro = _marco(-hueco, np.cross(Z, -hueco), Z)
     O_ = (Xo - co) @ Ro.T + ocho_en(db)
-    # La vuelta por el alambre de abajo del ojo: sube por el lado de -hueco y entra al ojo por encima del alambre.
+    cola = _tramo(O_[-1], _hacia(O_, -4, -1), O_[-1] + 1.5 * hueco - COLA_BANDERA * Z, -Z, 0.0, 40, mano=2.5)
+    # La vuelta por el alambre de arriba del ojo: la driza baja por el lado de -hueco y entra al ojo por debajo del
+    # alambre (la bandera cuelga del destorcedor; la driza la sujeta de arriba).
     ojo, baja_b = np.asarray(db["ojo"]["centro"], float), np.asarray(db["baja"], float)
-    W = ojo - db["ojo"]["radio"] * baja_b
+    W = ojo + db["ojo"]["radio"] * baja_b
     ro = db["ojo"]["alambre"] + DRIZA_R
-    de, a = W - ro * hueco, W + ro * baja_b
+    de, a = W - ro * hueco, W - ro * baja_b
     envuelve = _arco_en(W, ro, np.cross(de - W, a - W), de, a, 20, lado=1)
+    # Del chicote del nudo aguja, que sale hacia arriba junto al firme, la driza da la vuelta hacia -y y baja derecha,
+    # junto a la orilla de la bandera (a JUNTO_A_LA_BANDERA de la tela), hasta el ojo del destorcedor de abajo.
+    y_ = float(l.objeto("bandera").datos["arriba"][1]) - JUNTO_A_LA_BANDERA
+    K0 = np.array([A_[0, 0], y_, A_[0, 2] - 4.0])
+    K1 = np.array([de[0], y_, W[2] + 9.0])
+    rabiza = _unir(_tramo(A_[0], _hacia(A_, 3, 0), K0, -Z, 0.0, 40, mano=3.0), _linea(K0, K1, 200),
+                   _tramo(K1, -Z, de, -Z, 0.0, 40, mano=4.0))
+    # La punta: cuelga de la vuelta de cornamusa, con el firme del ocho hacia arriba y el nudo mirando hacia -x.
+    Rp = _marco(Z, [0.0, 1.0, 0.0], [-1.0, 0.0, 0.0])
+    O2 = (Xo - co) @ Rp.T + ocho_de_la_punta(cor)
     # La roldana: la driza toca su garganta a rho del centro, en el plano normal a su eje.
     S, n = np.asarray(rol["centro"], float), np.asarray(rol["eje"], float)
     rho = rol["radio"] + DRIZA_R
@@ -2551,17 +2578,9 @@ def _poner_driza(nombre: str, slug: str, p: dict, l: Lugar, datos: dict, carpeta
     sube = _tramo(A_[-1], _hacia(A_, -4, -1), afuera, U._unitario(afuera - A_[-1]), 0.0, 60)
     baja = _unir(_linea(adentro, K1, 120), _linea(K1, K2, 40),
                  _tramo(K2, U._unitario(K2 - K1), C_[0], _hacia(C_, 0, 4), 0.0, 80))
-    # De la cornamusa vuelve a subir: el chicote de la copia baja, da la vuelta por debajo y sube por fuera de ella
-    # (VUELVE_AFUERA d del eje del asta); pasada la cornamusa va hacia el destorcedor de abajo, siempre por fuera de los
-    # amarres redondos y más lejos que la pasada de adentro.
-    t_c = _hacia(C_, -4, -1)
-    x_ = -LASHING_LIBRE - VUELVE_AFUERA
-    Q1 = np.array([C_[:, 0].min() - 2.0, C_[-1, 1], C_[-1, 2] - 6.0])
-    Q2 = np.array([Q1[0], Q1[1], C_[:, 2].max() + 6.0])
-    K3, K4 = np.array([x_, de[1], abajo_am]), np.array([x_, de[1], arriba_am])
-    vuelve = _unir(_tramo(C_[-1], t_c, Q1, Z, 0.0, 40, mano=4.0), _linea(Q1, Q2, 20),
-                   _tramo(Q2, Z, K3, Z, 0.0, 60, mano=20.0), _linea(K3, K4, 40), _tramo(K4, Z, de, Z, 0.0, 160, mano=40.0))
-    P = _unir(A_, sube, vuelta, baja, C_, vuelve, envuelve, O_)
+    # De la cornamusa, la punta cuelga derecha hasta el ocho.
+    cuelga = _tramo(C_[-1], _hacia(C_, -4, -1), O2[0], -Z, 0.0, 80, mano=6.0)
+    P = _unir(cola[::-1], O_[::-1], envuelve[::-1], rabiza[::-1], A_, sube, vuelta, baja, C_, cuelga, O2)
     datos["cuerdas"].append(_malla(nombre, P, carpeta, 1.0, DRIZA_ESTILO, min(ha, hc, ho)))
 
 

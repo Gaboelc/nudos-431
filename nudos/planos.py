@@ -304,7 +304,7 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
         Plano("anillo-quieto", (), (), ((0.0, "anillo-a"),), minimo=4.0, silencio=SILENCIO),
         Plano("lejos", (Voz("cierre"),), (), ((0.0, "panoleta"), (1.0, "entrada")), minimo=5.0, cola=FIN_CAPITULO),
     ),
-    # El asta. El ocho: el tope de la driza junto al destorcedor de abajo, los dos lazos que se aprietan, la driza que
+    # El asta. El ocho: el tope en la punta de la driza, junto a la cornamusa, los dos lazos que se aprietan, la driza que
     # corre hacia arriba con la cámara detrás hasta la roldana, el segundo tirón y el asta entera. Sin viento.
     "driza-en-la-roldana": (
         Plano("atar", (Voz("para"), Voz("hace")), (Motor("paso 1", 4.0, a="paso 3", rampa=True),), ((0.0, "ocho"),),
@@ -1140,9 +1140,10 @@ TOMAS = {
     "asta": {
         # El asta (nudos/lugares.py, `asta`): dos palos parados en x = 0, unidos por los amarres redondos a 2,66 y
         # 3,09 m; la roldana arriba, a 6,04 m, y la bandera hacia −x, de los destorcedores a 5,59 y 4,64 m. El sol
-        # viene de +y. Ninguna mira tan alto que se vea la pared del tazón por encima de la foto.
-        "ocho": {"mira": (-9.7, 3.8, 464.2), "pos": (-25.7, 31.8, 468.2), "alto": 1.3},
-        "ocho-cerca": {"mira": (-9.7, 3.8, 464.2), "pos": (-20.0, 21.0, 467.0), "alto": 1.3},
+        # viene de +y. Ninguna mira tan alto que se vea la pared del tazón por encima de la foto. El ocho cuelga de la
+        # cornamusa, en la punta de la driza (Gabriel, 9 dic): se mira desde +y, con el palo detrás.
+        "ocho": {"mira": (-3.1, -8.3, 104.0), "pos": (-19.1, 19.7, 108.0), "alto": 1.3},
+        "ocho-cerca": {"mira": (-3.1, -8.3, 104.0), "pos": (-13.4, 8.9, 106.8), "alto": 1.3},
         "roldana": {"mira": (-8.7, 3.0, 604.0), "pos": (-60.0, 55.0, 616.0), "alto": 1.3},
         "roldana-cerca": {"mira": (-8.7, 3.0, 606.0), "pos": (-35.0, 30.0, 610.0), "alto": 1.3},
         "asta-entera": {"mira": (-20.0, 0.0, 345.0), "pos": (-460.0, 1100.0, 330.0), "alto": 1.3},
