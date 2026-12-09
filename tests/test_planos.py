@@ -191,7 +191,7 @@ AP = {"as-de-guia": lambda: _arbol(15.0, True), "amarre-cuadrado": lambda: _mesa
       "rizo": _con("empujar"), "cabeza-de-turco": lambda: _fases({"subir": [0, 180]}),
       "ocho": lambda: _fases({**_pasos(3), "apretar": [360, 540], "correr": [540, 840], "tiron": [840, 960]}),
       "ocho-doble": lambda: _fases({**_pasos(4), "enganchar": [480, 600], "apretar": [600, 780], "colgar": [780, 960]}),
-      "refuerzo-de-cabo": lambda: _fases({**_pasos(7), "pasar": [840, 1200]}),
+      "refuerzo-de-cabo": lambda: _fases({**_pasos(6), "pasar": [720, 1080]}),
       "as-de-guia-espanol": lambda: _fases({**_pasos(7), "poner las gazas": [840, 960], "apretar": [960, 1140],
                                             "levantar": [1140, 1440]}),
       "vuelta-de-braza": _braza,
