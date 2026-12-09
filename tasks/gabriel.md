@@ -4,7 +4,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-- **La cola del video, del atado de los 33** (`claude/atado-33-b2f9cc`), una pregunta a la vez: las previas nuevas del ballestrinque doble, pasos 2 y 5, cuando lleguen.
+- **La cola del video, del atado de los 33** (`claude/atado-33-b2f9cc`), una pregunta a la vez: el ballestrinque doble, paso 2 (previa en `D:/nudos/atar-33/sesion/previa-bd/`; preguntado el 9 dic); después, con la regla de la cámara (b074774), los movimientos ya aprobados que cambian solo en la cola: el tensor 2 y 4 y el fugitivo 3 (previas en `D:/nudos/atar-33/sesion/previa-camara/`).
 
 Los lugares de T19, retomados (3 dic): cada descarga se le pide de a una (Poly Haven, CC0). El farol, la manta del saco, el termo, el bidón y la tabla de picar, aprobados (3 dic); las de los lugares que siguen (la tienda, la leña, el asta…), cuando lleguen.
 
