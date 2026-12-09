@@ -10,7 +10,8 @@ import types
 import numpy as np
 import pytest
 
-from nudos.animar import (COLA_MANO, VEL_SERIE, PoseVideo, _serie, _tramo_plantilla, animar_plantilla,
+from nudos.animar import (COLA_MANO, LLEGA_MIN, VEL_SERIE, PoseVideo, TrazadoError, _serie, _tramo_plantilla,
+                          animar_plantilla,
                           comprobar_poses_plantilla, cuerda_visible, de_plantilla, poses_plantilla,
                           visibles)
 from nudos.fisica.atar import FPS, CuadroGuia, comprobar, seguir
@@ -33,6 +34,8 @@ def test_las_poses_del_amarre_miden_lo_mismo(modelo_amarre_cuadrado, poses_amarr
         assert p.resaltado[1] == pytest.approx(p.largo)
     assert PP[-1].visible == pytest.approx(total) and PP[-1].cola == 0.0
     assert [p.visible for p in PP] == sorted(p.visible for p in PP)
+    # Cada paso tiende cuerda nueva desde la mano: ninguno rehace lo que ya se veía.
+    assert not any(p.rehace for p in PP)
     solido, _ = de_plantilla(modelo_amarre_cuadrado.spec, 2)
     # Lo que está en la mano en una pose es lo mismo en la siguiente: al salir no salta.
     assert comprobar_poses_plantilla(PP, solido) == []
@@ -307,3 +310,64 @@ def test_el_largo_del_apretado_de_una_plantilla_no_cambia():
     rango, fallas = _largo_fijo(X, 0.2)
     assert rango == (1.0, 1.008) and len(fallas) == 1 and "largo" in fallas[0]
     assert _largo_fijo(X[:3], 0.2)[1] == []
+
+
+def _plantilla_de_juguete(L_final=90.0, h=0.2):
+    """Cuatro pasos de una cuerda derecha: el 1 y el 2 la tienden; el 3 rehace lo que ya se veía (corre
+    3 d de lado lo que va de 38 a 60 d, y tiende solo 1 d más); el 4 la tiende hasta `L_final`."""
+    def ficha(L, corre):
+        x = np.arange(int(round(L / h)) + 1) * h
+        y = 3.0 * np.clip((x - 38.0) / 4.0, 0.0, 1.0) if corre else np.zeros_like(x)
+        X = np.column_stack([x, y, np.full_like(x, 0.5)])
+        # Cada nodo a h del anterior, a lo largo de la cuerda.
+        l = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(X, axis=0), axis=1))])
+        u = np.arange(int(l[-1] / h) + 1) * h
+        return np.column_stack([np.interp(u, l, X[:, i]) for i in range(3)])
+    pasos = [types.SimpleNamespace(n=1, puntos=ficha(30.0, False), h=h, resaltado=(0.0, 26.0), esperada=None),
+             types.SimpleNamespace(n=2, puntos=ficha(60.0, False), h=h, resaltado=(26.0, 56.0), esperada=None),
+             types.SimpleNamespace(n=3, puntos=ficha(60.0, True), h=h, resaltado=(38.0, 57.0), esperada=None),
+             types.SimpleNamespace(n=4, puntos=ficha(L_final, True), h=h, resaltado=(57.0, L_final), esperada=None)]
+    return types.SimpleNamespace(spec=types.SimpleNamespace(plantilla=object()), pasos=pasos)
+
+
+def test_un_paso_que_rehace_lo_que_ya_se_ve_tiene_sus_poses():
+    # El paso 3 tiende 1 d, menos que la cola en la mano y la unión: antes, TrazadoError; ahora rehace lo
+    # que ya se veía, y solo él (el atado de los 33, 8 dic: el adujado, el puño de mono, el refuerzo).
+    PP = poses_plantilla(_plantilla_de_juguete())
+    assert [p.rehace for p in PP] == [False, False, True, False]
+    N, h = len(PP[0].X), PP[0].h
+    assert {len(p.X) for p in PP} == {N}
+    # Lo que se ve llega a lo más lejos que llegó un hito y la cola en la mano, salvo antes del paso que
+    # rehace: ahí la mano no muestra cola.
+    assert [p.visible for p in PP] == pytest.approx([30.0, 56.0, 61.0, (N - 1) * h])
+    # El paso 2 no se une al 3: es su ficha, derecha, sin el corrimiento.
+    n2 = visibles(PP[1].visible, h, N)
+    assert np.allclose(PP[1].X[:n2, 1], 0.0)
+    # Sin huecos ni amontonamientos, ni aun donde lo de la mano no espera lo mismo en el paso 3.
+    assert comprobar_poses_plantilla(PP, None) == []
+    assert np.max(np.abs(PP[1].X[n2:] - PP[2].X[n2:])) > 1.0
+
+
+def test_si_la_cuerda_queda_mas_corta_lo_dice():
+    # Apretar quitando cuerda (el puño de mono) o cortar las puntas (el refuerzo de cabo): con la cuerda
+    # de largo fijo, el video no lo sabe hacer.
+    with pytest.raises(TrazadoError, match="más corta"):
+        poses_plantilla(_plantilla_de_juguete(L_final=50.0))
+
+
+def test_al_rehacer_toda_la_cuerda_va_de_una_pose_a_la_otra():
+    PP = poses_plantilla(_plantilla_de_juguete())
+    A, B = PP[1], PP[2]
+    tr = _tramo_plantilla(A, B)
+    N, h = len(B.X), B.h
+    # Primero lo que ya se ve va de A a B, sin que la mano suelte cuerda; después la mano tiende lo que
+    # B ve de más por su camino.
+    F = tr.fases["rehacer"][1]
+    assert F >= round(LLEGA_MIN * FPS) and tr.fases["tender"] == (F, len(tr.guia) - 1)
+    assert tr.mezcla[0] == 0.0 and tr.mezcla[F] == 1.0 and set(tr.mezcla[F:]) == {1.0}
+    nA = visibles(A.visible, h, N)
+    assert all(len(g.G) == nA for g in tr.guia[:F + 1]) and set(tr.visible[:F + 1]) == {A.visible}
+    assert np.allclose(tr.guia[0].G, A.X[:nA]) and np.allclose(tr.guia[F].G, B.X[:nA])
+    nB = visibles(B.visible, h, N)
+    assert len(tr.guia[-1].G) == nB and np.allclose(tr.guia[-1].G, B.X[:nB])
+    assert tr.visible[-1] == pytest.approx(B.visible)
