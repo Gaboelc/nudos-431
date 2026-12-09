@@ -4,7 +4,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-- **La cola del video, del atado de los 33** (`claude/atado-33-b2f9cc`), una pregunta a la vez: el puño de mono 6 «Por el firme» vuelve con otra previa (pidió acortar el «meter» y achicar arriba y abajo al tirar, 9 dic; antes, una imagen de cómo lo entiende el atado). El ballestrinque doble 2 vuelve con otra previa (pidió cambios otra vez el 9 dic), con el lazo guiado sin saltar sobre el palo («En todos», 9 dic).
+- **La cola del video, del atado de los 33** (`claude/atado-33-b2f9cc`), una pregunta a la vez: el puño de mono 6 «Por el firme» vuelve con otra previa (pidió acortar el «meter» y achicar arriba y abajo al tirar, 9 dic; antes, preguntado el 9 dic con `D:/nudos/atar-33/sesion/previa-puno/puno-arriba-abajo.png`: ¿es eso, y la ficha 6 pasa al puño más chico, radio 5,0 en vez de 5,5? Cambia la imagen impresa del paso 6, el terminado y el visor, y la próxima suite reconstruye los modelos; el atado y la gestora recomiendan que sí). El ballestrinque doble 2 vuelve con otra previa (pidió cambios otra vez el 9 dic), con el lazo guiado sin saltar sobre el palo («En todos», 9 dic).
 
 Los lugares de T19, retomados (3 dic): cada descarga se le pide de a una (Poly Haven, CC0). El farol, la manta del saco, el termo, el bidón y la tabla de picar, aprobados (3 dic); las de los lugares que siguen (la tienda, la leña, el asta…), cuando lleguen.
 
