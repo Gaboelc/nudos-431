@@ -704,10 +704,12 @@ def test_el_lazo_recogido_mide_lo_que_la_cuerda_y_llega_a_la_pierna():
     assert np.allclose(_recogido(L0, LB, LB[0], LB[-1], x, 2.0, h), LB, atol=1e-6)
 
 
-def test_si_al_tirar_el_motor_lanza_el_lazo_se_repite_recogiendolo(monkeypatch):
+@pytest.mark.parametrize("lejos", [False, True])
+def test_si_al_tirar_el_motor_lanza_el_lazo_se_repite_recogiendolo(monkeypatch, lejos):
     # El paso 2 del ballestrinque doble (Gabriel, 9 dic): al tirar, el lazo suelto saltaba encima del
     # palo y volvía a caer. Se repite con el lazo guiado desde el cuadro más bajo antes del salto. Solo
-    # sobre el palo acostado: sin él, no se repite.
+    # sobre el palo acostado: sin él, no se repite. Y si lo repetido no llega a la pose (el paso 3 del
+    # tensor terminaba a 1,1 d), queda el primero.
     import nudos.animar as an
     import nudos.fisica.atar as atar
     from nudos.animar import PoseVideo, Tramo
@@ -735,8 +737,10 @@ def test_si_al_tirar_el_motor_lanza_el_lazo_se_repite_recogiendolo(monkeypatch):
     monkeypatch.setattr(an, "_tramo_largo_enhebrar", enhebrar)
 
     def seguir(x0, g, solido=None):
-        return types.SimpleNamespace(X=[cuadro(f, g[0].recoger) for f in range(len(g))], esperas=0,
-                                     newton=0, medio=None)
+        Xs = [cuadro(f, g[0].recoger) for f in range(len(g))]
+        if lejos and g[0].recoger is not None:
+            Xs[-1] = Xs[-1] + [0.0, 1.0, 0.0]
+        return types.SimpleNamespace(X=Xs, esperas=0, newton=0, medio=None)
     monkeypatch.setattr(atar, "seguir", seguir)
     monkeypatch.setattr(atar, "comprobar", lambda *a, **k: [])
     from nudos.anfitrion import Poste
@@ -745,7 +749,7 @@ def test_si_al_tirar_el_motor_lanza_el_lazo_se_repite_recogiendolo(monkeypatch):
     assert pedidos[0] is None and len(pedidos) == 2
     f, Xr = pedidos[1]
     assert f == 2 and np.allclose(Xr[5:12, 2], 0.0)
-    assert max(float(np.max(x[5:12, 2])) for x in a.X) < 1.0
+    assert (max(float(np.max(x[5:12, 2])) for x in a.X) < 1.0) is not lejos
     pedidos.clear()
     an.animar_largo(B, B, solido=None)
     assert pedidos == [None]
