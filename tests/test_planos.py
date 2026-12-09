@@ -22,7 +22,9 @@ COMEDOR = ("simple", "ocho-doble", "vuelta-de-escota", "pescador-doble", "prusik
 LENA = ("as-de-guia-espanol", "vuelta-de-braza", "arnes-de-hombre", "silla-de-bombero", "fugitivo")
 FOGON = ("amarre-tripode",)
 COCINA = ("amarre-diagonal", "ballestrinque-doble", "constrictor")
-LOS_33 = ARBOLES + TIENDA + ASTA + COMEDOR + LENA + FOGON + COCINA
+ALMACEN = ("adujado",)
+ARROYO = ("eslinga-de-barril",)
+LOS_33 = ARBOLES + TIENDA + ASTA + COMEDOR + LENA + FOGON + COCINA + ALMACEN + ARROYO
 CON_PLANOS = PILOTOS + LOS_33
 T0 = 100.0
 CORTE = T0 + MO.CORTE
@@ -197,6 +199,10 @@ AP = {"as-de-guia": lambda: _arbol(15.0, True), "amarre-cuadrado": lambda: _mesa
       "amarre-diagonal": lambda: _fases({**_pasos(7), "ollas": [840, 1200]}),
       "ballestrinque-doble": lambda: _fases({**_pasos(6), "apretar": [720, 900], "llenar": [900, 1200]}),
       "constrictor": lambda: _fases({**_pasos(5), "apretar": [600, 780], "levantar": [780, 1020]}),
+      "eslinga-de-barril": lambda: _fases({**_pasos(4), "tensar": [480, 660], "despegar": [660, 900],
+                                           "subir": [900, 1260]}),
+      "adujado": lambda: _fases({**_pasos(7), "colgar": [840, 960], "sacar el seno": [960, 1050], "deshacer": [1050, 1200],
+                                 "caer": [1200, 1380]}),
       "arnes-de-hombre": lambda: _fases({**_pasos(5), "apretar": [600, 780], "arrastrar": [780, 1080]}),
       "silla-de-bombero": lambda: _fases({**_pasos(5), "ajustar": [600, 720], "paso 6": [720, 840],
                                           "paso 7": [840, 960], "arrastrar": [960, 1260]}),
@@ -820,7 +826,7 @@ USO = {"mariposa-alpina": "colgar", "margarita": "ropa", "puno-de-mono": "lanzar
        "nudo-aguja": "izar", "simple": "correr", "ocho-doble": "colgar", "tensor": "paso 6",
        "refuerzo-de-cabo": "pasar", "as-de-guia-espanol": "levantar", "vuelta-de-braza": "subir",
        "arnes-de-hombre": "arrastrar", "silla-de-bombero": "arrastrar", "amarre-tripode": "llenar",
-       "amarre-diagonal": "ollas", "ballestrinque-doble": "llenar", "constrictor": "levantar",
+       "amarre-diagonal": "ollas", "ballestrinque-doble": "llenar", "constrictor": "levantar", "adujado": "sacar el seno", "eslinga-de-barril": "despegar",
        **dict.fromkeys(("fugitivo", "tensor-ajustable", "nudo-de-liberacion-rapida", "pescador",
                                               "media-llave-y-dos-cotes", "vuelta-de-cornamusa", "amarre-redondo",
                                               "vuelta-de-escota", "pescador-doble", "prusik"),
@@ -942,6 +948,26 @@ def test_en_el_amarre_diagonal_los_ahorcados_van_con_su_palabra():
     assert s["paso 7"][0] + PL.dura(s["paso 7"][1]) <= _plano(hp, "por-que").hasta + 1e-6
 
 
+def test_el_adujado_se_suelta_como_dice_su_ficha_cada_cosa_con_su_palabra():
+    hp = _horario("adujado", AP["adujado"]())
+    s = _segmentos(hp)
+    # Los senos, en cámara rápida en el primer plano; las vueltas y el colgarla quedan en el corte.
+    assert s["paso 1"][0] + PL.dura(s["paso 1"][1]) <= _plano(hp, "por-que").desde + 1e-6 and "paso 3" not in s
+    for fase, dicho in (("sacar el seno", "Sacas el seno"), ("deshacer", "deshaces las vueltas,"),
+                        ("caer", "y la cuerda cae")):
+        assert s[fase][1][3] == 1.0 and s[fase][0] >= _palabra(hp, dicho) - PL.CON_LA_VOZ - 1e-3, fase
+    assert s["caer"][0] >= s["deshacer"][0] + PL.dura(s["deshacer"][1]) - 1e-6
+
+
+def test_de_lejos_la_camara_sube_con_el_balde_hasta_el_puente():
+    hp = _horario("eslinga-de-barril", AP["eslinga-de-barril"]())
+    s = _segmentos(hp)
+    lejos = _plano(hp, "lejos")
+    assert s["subir"][0] == pytest.approx(lejos.desde) and s["subir"][1][3] == 1.0
+    assert s["subir"][0] + PL.dura(s["subir"][1]) <= lejos.hasta + 1e-6
+    assert s["tensar"][1][3] == 1.0 and s["tensar"][0] >= _plano(hp, "por-que").desde - 1e-6
+
+
 def test_la_mariposa_aguanta_el_viento_y_lo_que_le_falta_queda_marcado():
     hp = _horario("mariposa-alpina", _argollas())
     s = _segmentos(hp)
@@ -1007,7 +1033,9 @@ CERCA = {
              "fugitivo": ("poste", "poste-cerca")},
     "fogon": {"amarre-tripode": ("amarre", "amarre-cerca", "tripode")},
     "cocina": {"amarre-diagonal": ("diagonal", "diagonal-cerca", "mesa-diagonal"),
-               "constrictor": ("saco", "saco-cerca", "saco-sube")}}
+               "constrictor": ("saco", "saco-cerca", "saco-sube")},
+    "almacen": {"adujado": ("aduja-cae",)},
+    "arroyo": {"eslinga-de-barril": ("balde", "balde-cerca", "balde-sube")}}
 # El ballestrinque doble no va: no está en el lugar (lo ata el motor) y no tiene foco.
 # El refuerzo de cabo no va: su foco en el lugar es el del toldo sin relajar, unos 30 d más arriba de su punta.
 
