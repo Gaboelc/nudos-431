@@ -4,6 +4,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
+- **La cola del video, del atado de los 33** (`claude/atado-33-b2f9cc`), una pregunta a la vez: el nudo aguja, paso 3, la mano deja caer el chicote (previa en `D:/nudos/atar-33/sesion/previa-cola2/`; preguntado el 9 dic); después, si toda cola acostada deja de alejarse derecho hacia atrás de la cámara (cambia el video de 15 nudos, ningún piloto ni amarre ni ficha; imagen en `D:/nudos/atar-33/sesion/nudo-aguja-paso3-antes-despues.png`); y las previas nuevas del ballestrinque doble, pasos 2 y 5, cuando lleguen.
 
 Los lugares de T19, retomados (3 dic): cada descarga se le pide de a una (Poly Haven, CC0). El farol, la manta del saco, el termo, el bidón y la tabla de picar, aprobados (3 dic); las de los lugares que siguen (la tienda, la leña, el asta…), cuando lleguen.
 
