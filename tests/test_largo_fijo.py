@@ -770,3 +770,65 @@ def test_meter_la_punta_es_solo_con_anfitrion(tensor_atado):
         assert _tramo_largo_meter(PV[n - 1], PV[n], _solido_libre(m.spec, n)) is None
     A, B = PV[3], PV[4]
     assert _tramo_largo_meter(A, B, None) is None
+
+
+def test_la_cola_que_no_cabe_acostada_va_por_el_aire():
+    # La punta termina dentro de un anillo de cuerda (como en el paso 3 del nudo aguja, dentro de un
+    # seno cerrado): acostada no sale en ninguna dirección, y por el aire pasa sobre el anillo y se
+    # acuesta afuera (el atado de los 33, 8 dic).
+    from scipy.spatial import cKDTree
+
+    from nudos.animar import COLA_AIRE_LIBRE, COLA_AIRE_SOBRE, COLA_LIBRE, _cola, _cola_aire
+    h = 0.2
+    x = np.linspace(-3.0, 0.0, 16)
+    Xf = np.column_stack([x, np.zeros_like(x), np.linspace(2.0, 0.55, 16)])
+    a = np.arange(0.0, 2 * np.pi, h / 6.0)
+    anillo = np.column_stack([6.0 * np.cos(a), 6.0 * np.sin(a), np.full_like(a, 0.55)])
+    assert _cola(Xf, h, 24.0, [anillo]) is None
+    P, largo = _cola_aire(Xf, h, 24.0, [anillo])
+    assert np.allclose(P[0], Xf[-1]) and largo[-1] >= 24.0
+    # Pasa sobre el anillo por lo menos COLA_AIRE_SOBRE más alto que él, y lejos de él en el espacio.
+    assert P[:, 2].max() >= 0.55 + COLA_AIRE_SOBRE - 1e-6
+    assert cKDTree(anillo).query(P)[0].min() >= COLA_AIRE_LIBRE - 1e-9
+    # Termina acostada afuera, a COLA_LIBRE del anillo vista desde arriba.
+    fin = P[-20:]
+    assert np.allclose(fin[:, 2], fin[-1, 2]) and fin[-1, 2] <= 0.6
+    assert np.linalg.norm(fin[:, :2], axis=1).min() >= 6.0 + COLA_LIBRE
+
+
+def test_la_cola_no_baja_a_la_mesa_por_dentro_del_anfitrion():
+    # La punta descansa sobre el poste, a lo largo de él (como en el paso 1 del ballestrinque doble):
+    # la cola que sigue derecho bajaba por dentro del poste (0,82 d). Baja por otro lado.
+    from nudos.anfitrion import Poste
+    from nudos.animar import _cola
+    from nudos.spec import Anfitrion
+    poste = Poste(Anfitrion("poste", radio=1.5, desde=-14, hasta=14))
+    h = 0.2
+    x = np.linspace(0.5, -2.5, 16)
+    Xf = poste.punto(x, np.full_like(x, -36.0))
+    assert poste.penetracion(Xf) < 1e-6
+    P, largo = _cola(Xf, h, 30.0, [], poste)
+    assert np.allclose(P[0], Xf[-1]) and largo[-1] >= 30.0
+    assert poste.penetracion(P) <= 0.05
+
+
+def test_la_cola_por_el_aire_no_vuelve_sobre_la_punta():
+    # La punta baja empinada dentro de un anillo (como en el paso 2 de la vuelta de braza, que baja
+    # del palo): la cola que subía en 1 d volvía sobre ella, y el contacto veía chocar dos puntos a
+    # más de VECINOS a lo largo de la cuerda.
+    from scipy.spatial import cKDTree
+
+    from nudos.animar import _cola_aire, _largos_acum, _uniforme
+    from nudos.fisica.contacto import DMIN, VECINOS
+    t = np.linspace(0.0, 1.0, 201)
+    Xf = np.column_stack([-3.0 + 3.0 * t, np.zeros_like(t), 10.0 - 2.0 * t ** 2])
+    M = int(round(_largos_acum(Xf)[-1] / 0.2)) + 1
+    Xf = _uniforme(Xf, M)
+    h = float(np.mean(np.linalg.norm(np.diff(Xf, axis=0), axis=1)))
+    a = np.arange(0.0, 2 * np.pi, h / 6.0)
+    anillo = np.column_stack([6.0 * np.cos(a), 6.0 * np.sin(a), np.full_like(a, 0.55)])
+    P, largo = _cola_aire(Xf, h, 30.0, [anillo])
+    Q = np.vstack([Xf[:-1], P])
+    s = np.concatenate([np.arange(len(Xf) - 1) * h, (len(Xf) - 1) * h + _largos_acum(P)])
+    pares = cKDTree(Q).query_pairs(DMIN, output_type="ndarray")
+    assert not np.any(np.abs(s[pares[:, 0]] - s[pares[:, 1]]) > VECINOS)
