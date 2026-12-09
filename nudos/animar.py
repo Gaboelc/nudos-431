@@ -3193,6 +3193,130 @@ def _tramo_largo_vuelta(A: PoseVideo, B: PoseVideo, solido=None):
 
 
 # ==========================================================================
+# Meter la punta de un lazo en otro (tensor, paso 4)
+# ==========================================================================
+# Es la vuelta de la margarita vista al revés: la punta del lazo (la vuelta de `_vuelta_y_seno`)
+# entra en el otro (el seno) por encima de un borde y por debajo del otro. Deslizando la vuelta
+# sobre la punta del seno, los dos cruces nacían casi en el mismo punto, uno con la vuelta encima
+# y el otro debajo, y `alturas` los daba vuelta de un cuadro al siguiente (8 dic). Aquí la mano
+# lleva el lazo, recortado, hasta que su punta queda METE_MARGEN antes del borde que tiene que
+# pasar por debajo (por encima del otro pasa ya en el aire), y después lo mete: el lazo crece por
+# su camino, con la cuerda que entra por el chicote, y su punta pasa bajo ese borde.
+METE_MARGEN = 1.0      # d: en el aire, la punta del lazo queda esto antes del borde de arriba
+METE_VEL = 2.5         # d/s: la punta que se mete
+METE_VEL_AIRE = 5.0    # d/s: la mano que lleva el lazo
+METE_ALTO = 3.0        # d: lo que la mano levanta el lazo en el aire
+METE_ALZA = 6.0        # d: lo que tarda en subir la cuerda que llega al lazo
+METE_RESORTE = 25.0    # N/d: los resortes de lo que lleva la mano
+METE_SUJETA = 0.4      # d: lo que se mueve un nodo que ya está sujeto (no se lleva)
+
+
+def _tramo_largo_meter(A: PoseVideo, B: PoseVideo, solido) -> Tramo | None:
+    """La guía del paso A al B cuando la punta de un lazo entra en otro (ver arriba), con un
+    anfitrión (el firme queda quieto y la cuerda entra por el chicote), o None si el paso no es
+    eso, si el lazo recortado no cabe o si la guía entra en el anfitrión."""
+    if solido is None:
+        return None
+    vs = _vuelta_y_seno(A, B, firme_quieto=True)
+    if vs is None:
+        return None
+    a, b, pata1, pata2, _, _, _ = vs
+    h, N = B.h, len(B.X)
+    base = (B.X[a] + B.X[b]) / 2
+    t = a + int(np.argmax(np.linalg.norm(B.X[a:b + 1, :2] - base[:2], axis=1)))
+    eje = B.X[t, :2] - base[:2]
+    eje = eje / max(float(np.linalg.norm(eje)), 1e-12)
+
+    def pr(P):
+        return (P[:, :2] - base[:2]) @ eje
+    # La pata del seno que en B va encima del lazo: la punta pasa por debajo de ella al meterse.
+    refs = [(int(round(x / h)), int(round(y / h)), e) for x, y, e in _referencia(B.X, h)]
+
+    def encima_del_lazo(pata):
+        for x, y, e in refs:
+            if x in pata and a <= y <= b:
+                return e
+            if y in pata and a <= x <= b:
+                return not e
+        return None
+    arriba = [pt for pt in (pata1, pata2) if encima_del_lazo(pt)]
+    if len(arriba) != 1:
+        return None
+    borde = float(pr(B.X[min(arriba[0]):max(arriba[0]) + 1]).min()) - METE_MARGEN
+
+    def puesto(delta):
+        """B con el lazo recortado `delta` de cada lado de la punta: lo que sobra va a la cola."""
+        if delta < 1e-3:
+            return B.X.copy()
+        s1, s2 = t * h - delta, t * h + delta
+        P1, P2 = _en(B.X, h, s1), _en(B.X, h, s2)
+        T1 = P1 - _en(B.X, h, s1 - 0.3)
+        T2 = _en(B.X, h, s2 + 0.3) - P2
+        T1, T2 = T1 / np.linalg.norm(T1), T2 / np.linalg.norm(T2)
+        sep = float(np.linalg.norm(P2[:2] - P1[:2]))
+        U = _hermite(P1, P2, T1 * sep * 1.6, T2 * sep * 1.6, 40)
+        U[:, 2] = np.linspace(P1[2], P2[2], len(U))
+        Q = np.vstack([B.X[a:int(math.floor(s1 / h)) + 1], U, B.X[int(math.ceil(s2 / h)):]])
+        G = B.X.copy()
+        G[a:] = _a_lo_largo(Q, h, N - a)
+        return G
+    mitad = a + (b - a) // 2
+    dmax, L1 = 0.0, (t - a) * h
+    while float(pr(puesto(dmax)[a:mitad]).max()) > borde:
+        dmax += 0.1
+        if dmax >= L1 - 1.0:
+            return None
+    Ap = puesto(dmax)
+    mov = np.linalg.norm(Ap - A.X, axis=1)
+    j0 = a
+    while j0 > 0 and mov[j0 - 1] > METE_SUJETA:
+        j0 -= 1
+    c = np.zeros(N)
+    c[a:] = 1.0
+    if a > j0:
+        c[j0:a] = _suave(np.linspace(0.0, 1.0, a - j0 + 1)[1:])
+    alza = np.zeros(N)
+    alza[a:] = 1.0
+    n_alza = min(int(round(METE_ALZA / h)), a)
+    alza[a - n_alza:a] = _suave(np.linspace(0.0, 1.0, n_alza + 1)[1:])
+    F1 = max(2, int(round(float(np.max(mov[a:b + 1])) / METE_VEL_AIRE * FPS)))
+    F2 = max(2, int(round(dmax / METE_VEL * FPS)))
+    F = F1 + F2
+    borr = []
+    for f in range(F + 1):
+        if f <= F1:
+            w = float(_suave5(f / F1))
+            G = A.X + w * (Ap - A.X)
+            G[:, 2] += METE_ALTO * math.sin(math.pi * w) * alza
+        else:
+            G = puesto(dmax * (1.0 - float(_suave5((f - F1) / F2))))
+        borr.append(_Borrador(G=G, n=N, manos=[0, N - 1], hasta=(N - 1) * h, mov=c,
+                              holgura=lambda a_, b_: (SENO_HOLGURA, 1.0),
+                              exacto=B.X if f == F else (A.X if f == 0 else None)))
+    cruces = _seguir_cruces(borr, h, _referencia(A.X, h), _referencia(B.X, h), True,
+                            breves=VUELTA_ROCE)
+    guia = []
+    for f, (bo, cr) in enumerate(zip(borr, cruces)):
+        G = bo.G.copy()
+        G[:, 2] = alturas(G, h, cr, bo.holgura)
+        if bo.exacto is not None:
+            G = bo.exacto.copy()
+        if solido.penetracion(G) > 0.0:
+            return None
+        k = np.full(N, RESORTE)
+        if 0 < f < F:
+            k[c > 0] = METE_RESORTE
+        guia.append(_cuadro_largo(G, h, k, [0, N - 1], suelto=False,
+                                  largos=_largos_de(A, B, f / F)))
+    fases = {"aire": (0, F1), "meter": (F1, F)}
+    guia += _asentado(A, B)
+    fases["asentar"] = (F + 1, len(guia) - 1)
+    tr = Tramo(B.n, "meter", A.X.copy(), B.X.copy(), guia, fases)
+    tr.meter = dict(a=a, b=b, punta=t, recorte=dmax, j0=j0, F1=F1, F2=F2)
+    return tr
+
+
+# ==========================================================================
 # Formar un seno sobre el poste (fugitivo, paso 3)
 # ==========================================================================
 # El firme se dobla en un seno que sube por la cara del poste y entra por debajo de lo que ya
@@ -3626,7 +3750,8 @@ def animar_largo(A: PoseVideo, B: PoseVideo, solido=None, buscar=None,
     función de `_mapa_pose`), en el mapa del anfitrión. Con `vuelta`, una vuelta que pasa sobre la
     punta de un seno va por `_tramo_largo_vuelta` (solo en los nudos de VUELTA_NUDOS), y un seno
     del firme que se forma sobre el poste, por `_tramo_largo_seno_poste`. Un lazo en el firme con
-    la cuerda que entra por el chicote va por `_tramo_largo_gaza` con `por_chicote`. Si al tirar de la cola
+    la cuerda que entra por el chicote va por `_tramo_largo_gaza` con `por_chicote`, y la punta de
+    un lazo que entra en otro, con un anfitrión, por `_tramo_largo_meter`. Si al tirar de la cola
     la cuerda se estira más del ±0,5 %, se repite con el final de tirar más lento (TIRAR_LENTO)."""
     import time
 
@@ -3647,6 +3772,7 @@ def animar_largo(A: PoseVideo, B: PoseVideo, solido=None, buscar=None,
     elif B.modo == "punta" and (B.enhebra or solido is not None):
         tr = ((vuelta and _tramo_largo_vuelta(A, B, solido))
               or _tramo_largo_gaza(A, B, por_chicote=True, solido=solido)
+              or _tramo_largo_meter(A, B, solido)
               or _tramo_largo_enhebrar(A, B, solido))
         tira = tr.modo in ("punta", "cinta", "lazo")
     else:
