@@ -4,7 +4,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-- **La cola del video, del atado de los 33** (`claude/atado-33-b2f9cc`), una pregunta a la vez: el puño de mono 6 «Por el firme», con su previa (Gabriel eligió el puño el 9 dic; la eslinga espera). El ballestrinque doble 2 vuelve con otra previa (pidió cambios otra vez el 9 dic); antes, preguntado el 9 dic con `D:/nudos/atar-33/sesion/previa-bd/ballestrinque-doble-paso2-cambio.png` (713652a): ¿el lazo que salta sobre el palo se guía en todos los pasos donde pasa (también constrictor 3, liberación rápida 2, tensor 3 y vuelta de braza 2 y 3) o solo en el ballestrinque doble 2? El atado y la gestora recomiendan todos.
+- **La cola del video, del atado de los 33** (`claude/atado-33-b2f9cc`), una pregunta a la vez: el puño de mono 6 «Por el firme», con su previa (Gabriel eligió el puño el 9 dic; la eslinga espera). El ballestrinque doble 2 vuelve con otra previa (pidió cambios otra vez el 9 dic), con el lazo guiado sin saltar sobre el palo («En todos», 9 dic).
 
 Los lugares de T19, retomados (3 dic): cada descarga se le pide de a una (Poly Haven, CC0). El farol, la manta del saco, el termo, el bidón y la tabla de picar, aprobados (3 dic); las de los lugares que siguen (la tienda, la leña, el asta…), cuando lleguen.
 
