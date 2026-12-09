@@ -633,9 +633,9 @@ def test_con_lento_la_mano_tira_mas_despacio_al_final(fugitivo_atado):
     assert np.max(v0) > VEL_TIRAR * 0.8 and np.max(v) > VEL_TIRAR * 0.8
 
 
-def _tirar_con_motor_falso(monkeypatch, estira):
+def _tirar_con_motor_falso(monkeypatch, estira, estira_tirante=None):
     """animar_largo con un motor de mentira en un paso «punta»: la cuerda se estira
-    estira(lento) del largo nominal."""
+    estira(lento) del largo nominal, y con la mano tirante, estira_tirante (si no, igual)."""
     import nudos.animar as an
     import nudos.fisica.atar as atar
     from nudos.animar import PoseVideo, Tramo
@@ -644,14 +644,15 @@ def _tirar_con_motor_falso(monkeypatch, estira):
                   resaltado=None, esperada=None, modo="punta", enhebra=True)
     pedidos = []
 
-    def enhebrar(A, B, solido=None, lento=0.0):
-        pedidos.append(lento)
-        guia = [types.SimpleNamespace(lento=lento) for _ in range(30)]
+    def enhebrar(A, B, solido=None, lento=0.0, tirante=False):
+        pedidos.append("tirante" if tirante else lento)
+        guia = [types.SimpleNamespace(lento=lento, tirante=tirante) for _ in range(30)]
         return Tramo(2, "punta", X.copy(), X.copy(), guia, {"tirar": (0, 9), "asentar": (10, 29)})
     monkeypatch.setattr(an, "_tramo_largo_enhebrar", enhebrar)
 
     def seguir(x0, g, solido=None):
-        Y = X * np.array([1.0 + estira(g[0].lento), 1.0, 1.0])
+        e = estira_tirante if g[0].tirante and estira_tirante else estira
+        Y = X * np.array([1.0 + e(g[0].lento), 1.0, 1.0])
         return types.SimpleNamespace(X=[X, Y, X], esperas=0, newton=0, medio=None)
     monkeypatch.setattr(atar, "seguir", seguir)
     monkeypatch.setattr(atar, "comprobar", lambda *a, **k: [])
@@ -665,11 +666,20 @@ def test_si_al_tirar_se_estira_se_repite_mas_lento(monkeypatch):
 
 
 def test_si_no_se_estira_no_se_repite(monkeypatch):
+    from nudos.animar import TIRAR_LENTO
     pedidos, a = _tirar_con_motor_falso(monkeypatch, lambda lento: 0.004)
     assert pedidos == [0.0] and a.fallas == []
-    # Si lento no ayuda, queda el primero.
+    # Si ni lento ni tirante ayudan, queda el primero.
     pedidos, a = _tirar_con_motor_falso(monkeypatch, lambda lento: 0.03 if lento else 0.02)
-    assert len(pedidos) == 2 and "1.0200" in a.fallas[0]
+    assert pedidos == [0.0, TIRAR_LENTO, "tirante"] and "1.0200" in a.fallas[0]
+
+
+def test_si_todavia_se_estira_se_repite_con_la_mano_tirante(monkeypatch):
+    # El paso 2 del ballestrinque doble (9 dic): lento no ayuda; con la mano que no aleja la cola
+    # del nudo, ata.
+    from nudos.animar import TIRAR_LENTO
+    pedidos, a = _tirar_con_motor_falso(monkeypatch, lambda lento: 0.014, lambda lento: 0.0016)
+    assert pedidos == [0.0, TIRAR_LENTO, "tirante"] and a.fallas == []
 
 
 @pytest.fixture(scope="module")
@@ -799,6 +809,33 @@ def test_la_cola_que_no_cabe_acostada_va_por_el_aire():
     assert np.linalg.norm(fin[:, :2], axis=1).min() >= 6.0 + COLA_LIBRE
 
 
+def test_la_cola_que_no_cabe_acostada_cae_encima_de_lo_que_cruza():
+    # La punta termina dentro de un anillo de cuerda (como en el paso 3 del nudo aguja, dentro de un
+    # seno cerrado): acostada no sale en ninguna dirección. La mano la deja caer (Gabriel, 9 dic):
+    # pasa encima del anillo, apoyada en él, y se acuesta afuera.
+    from scipy.spatial import cKDTree
+
+    from nudos.animar import COLA_ENCIMA, COLA_LIBRE, _cola, _cola_encima
+    from nudos.fisica.contacto import DMIN
+    h = 0.2
+    x = np.linspace(-3.0, 0.0, 16)
+    Xf = np.column_stack([x, np.zeros_like(x), np.linspace(2.0, 0.55, 16)])
+    a = np.arange(0.0, 2 * np.pi, h / 6.0)
+    anillo = np.column_stack([6.0 * np.cos(a), 6.0 * np.sin(a), np.full_like(a, 0.55)])
+    assert _cola(Xf, h, 24.0, [anillo]) is None
+    P, largo = _cola_encima(Xf, h, 24.0, [anillo])
+    assert np.allclose(P[0], Xf[-1]) and largo[-1] >= 24.0
+    # Cruza el anillo encima de él, apoyada: ni a menos de dmin ni en el aire.
+    assert cKDTree(anillo).query(P)[0].min() >= DMIN - 1e-9
+    assert P[:, 2].max() <= 0.55 + COLA_ENCIMA + 1e-6
+    sobre = np.abs(np.linalg.norm(P[:, :2], axis=1) - 6.0) < 0.05
+    assert sobre.any() and P[sobre, 2].min() >= 0.55 + DMIN
+    # Termina acostada afuera, a COLA_LIBRE del anillo vista desde arriba.
+    fin = P[-20:]
+    assert np.allclose(fin[:, 2], fin[-1, 2]) and fin[-1, 2] <= 0.6
+    assert np.linalg.norm(fin[:, :2], axis=1).min() >= 6.0 + COLA_LIBRE
+
+
 def test_la_cola_no_baja_a_la_mesa_por_dentro_del_anfitrion():
     # La punta descansa sobre el poste, a lo largo de él (como en el paso 1 del ballestrinque doble):
     # la cola que sigue derecho bajaba por dentro del poste (0,82 d). Baja por otro lado.
@@ -815,13 +852,13 @@ def test_la_cola_no_baja_a_la_mesa_por_dentro_del_anfitrion():
     assert poste.penetracion(P) <= 0.05
 
 
-def test_la_cola_por_el_aire_no_vuelve_sobre_la_punta():
+def test_la_cola_que_cae_encima_no_vuelve_sobre_la_punta():
     # La punta baja empinada dentro de un anillo (como en el paso 2 de la vuelta de braza, que baja
-    # del palo): la cola que subía en 1 d volvía sobre ella, y el contacto veía chocar dos puntos a
+    # del palo): una cola que subía en 1 d volvía sobre ella, y el contacto veía chocar dos puntos a
     # más de VECINOS a lo largo de la cuerda.
     from scipy.spatial import cKDTree
 
-    from nudos.animar import _cola_aire, _largos_acum, _uniforme
+    from nudos.animar import _cola_encima, _largos_acum, _uniforme
     from nudos.fisica.contacto import DMIN, VECINOS
     t = np.linspace(0.0, 1.0, 201)
     Xf = np.column_stack([-3.0 + 3.0 * t, np.zeros_like(t), 10.0 - 2.0 * t ** 2])
@@ -830,7 +867,7 @@ def test_la_cola_por_el_aire_no_vuelve_sobre_la_punta():
     h = float(np.mean(np.linalg.norm(np.diff(Xf, axis=0), axis=1)))
     a = np.arange(0.0, 2 * np.pi, h / 6.0)
     anillo = np.column_stack([6.0 * np.cos(a), 6.0 * np.sin(a), np.full_like(a, 0.55)])
-    P, largo = _cola_aire(Xf, h, 30.0, [anillo])
+    P, largo = _cola_encima(Xf, h, 30.0, [anillo])
     Q = np.vstack([Xf[:-1], P])
     s = np.concatenate([np.arange(len(Xf) - 1) * h, (len(Xf) - 1) * h + _largos_acum(P)])
     pares = cKDTree(Q).query_pairs(DMIN, output_type="ndarray")

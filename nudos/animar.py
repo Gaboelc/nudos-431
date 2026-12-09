@@ -955,6 +955,9 @@ COLA_JUNTO = 1.05      # d: lo que puede acercarse en su comienzo, junto a la pu
 COLA_ARRANQUE = 2.0    # d: lo que tarda en apartarse hasta COLA_LIBRE
 COLA_AIRE_SOBRE = 2.0  # d: la cola que va por el aire (`_cola_aire`), sobre lo más alto de la cuerda
 COLA_AIRE_LIBRE = 1.2  # d: lo más cerca que pasa de la cuerda, en el espacio
+COLA_ENCIMA = 1.05     # d: la cola que cae encima de la cuerda (`_cola_encima`) va a esto de su eje
+COLA_CAIDA = 0.15      # 1/d: donde cruza, cae en una parábola z = alto − COLA_CAIDA·u² (radio 3,3 d)
+COLA_SUBE = 0.6        # 1/d: y sube a cruzar en una más cerrada (1 d en 1,3 d): la punta la sostiene
 SOLIDO_ALTO = 30.0     # d: hasta esta altura se mira si la cola pasa bajo el anfitrión
 TOL_FICHA = 0.02       # d: el tramo de la ficha, a esto de la ficha (fuera de la bolsa)
 # La bolsa (T21c). Antes, la cola que no cabía en la mesa subía en arco fuera del cuadro: en el
@@ -1041,7 +1044,8 @@ class PoseVideo:
                                        # de después está todavía en la mano
     paso: object | None = None         # el paso de su trazado, si no es el de la especificación: los
                                        # del nudo terminado con el error (`error.terminado`)
-    aire: bool = False                 # si la cola de más va por el aire (`_cola_aire`)
+    encima: bool = False               # si la cola de más cae encima de lo que cruza (`_cola_encima`)
+    aire: bool = False                 # o, si ni así cabe, va por el aire (`_cola_aire`)
     rehace: bool = False               # en una plantilla, si se llega rehaciendo lo que ya se veía, y no
                                        # tendiendo cuerda nueva desde la mano (`_poses_plantilla_rehace`)
 
@@ -1188,9 +1192,107 @@ def _cola(Xf, hf, largo: float, otros, solido=None):
     return None
 
 
-def _cola_aire(Xf, hf, largo: float, otros, solido=None):
+def _cola_encima(Xf, hf, largo: float, otros, solido=None):
     """La cola de más que no cabe acostada ni en una bolsa (el atado de los 33, 8 dic): la mano la
-    lleva por el aire, COLA_AIRE_SOBRE más alto que todo lo que ya está (si no cabe, el doble, o el
+    deja caer (Gabriel, 9 dic: en el paso 3 del nudo aguja, «Que lo deje caer»), y queda acostada
+    en la primera dirección que cabe, como `_cola`, pero encima de lo que cruza: de la cuerda, a
+    COLA_ENCIMA de su eje, y del anfitrión, apoyada en él. Donde cruza, sube y baja en una
+    parábola (COLA_CAIDA), sin codos. En el nudo aguja, la punta queda dentro de un seno cerrado, y
+    la cola sale por encima de él; en la vuelta de braza, la eslinga de barril y el ballestrinque
+    doble la punta está sobre el palo o el barril, y la cola baja apoyada en él. No pasa a menos de
+    dmin de la cuerda (salvo al arrancar, que puede ir tan cerca como la punta) ni entra en el
+    anfitrión. Da los puntos (M, 3) y su largo desde la punta, o None."""
+    from scipy.spatial import cKDTree
+
+    from .fisica.contacto import DMIN, VECINOS
+    p0, t0, z0 = Xf[-1, :2], _direccion(Xf, hf, True, largo=hf), float(Xf[-1, 2])
+    # Sale con la pendiente de la punta: en el paso 2 de la vuelta de braza, la punta baja del palo,
+    # y la cola que salía horizontal hacía un codo que apartaba la cuerda 0,04 d de la ficha.
+    pend0 = float(np.clip((Xf[-1, 2] - Xf[-2, 2]) / max(np.linalg.norm(Xf[-1, :2] - Xf[-2, :2]), 1e-9),
+                          -3.0, 3.0))
+    sobre_mesa = Xf[Xf[:, 2] < 0.6, 2]
+    apoyo = float(np.clip(np.median(sobre_mesa), 0.5, 0.6)) if len(sobre_mesa) else 0.5
+    lejos = int(round(3.0 / hf))
+    duros = np.vstack([Xf[:max(0, len(Xf) - 1 - lejos)]] + [np.asarray(o, float) for o in otros if len(o)])
+    plano, espacio = cKDTree(duros[:, :2]), cKDTree(duros)
+    d0 = float(espacio.query(Xf[-1])[0])
+    # Junto a la punta, la cola puede ir tan cerca de lo que tiene al lado como la punta misma (vista
+    # desde arriba), y se aparta hasta COLA_ENCIMA en COLA_ARRANQUE, como `_cola`: en el paso 3 del
+    # nudo aguja, la punta queda junto al otro tramo del seno, y la cola que subía de una a cruzarlo
+    # despegaba la punta 0,2 d de la ficha.
+    r0 = min(float(plano.query(Xf[-1, :2])[0]), COLA_ENCIMA)
+    giros = [0.0] + [s * math.radians(a) for a in range(15, 181, 15) for s in (1.0, -1.0)]
+    # Lo último de la ficha, para ver que la cola no vuelva sobre ella en horquilla (`horquilla`).
+    fin = Xf[max(0, len(Xf) - 1 - int(round(4.0 / hf))):]
+    s_fin = _largos_acum(fin)
+    fin, s_fin = fin[:-1], s_fin[:-1] - s_fin[-1]
+    alturas = np.arange(apoyo, SOLIDO_ALTO, 0.1)
+
+    def horquilla(P, u):
+        """Si, junto a la punta, dos puntos a más de VECINOS a lo largo de la cuerda quedan a menos
+        de dmin: el contacto los ve chocar. En el paso 2 de la vuelta de braza, la punta baja
+        empinada y una cola que subía en 1 d volvía sobre ella a 0,68 d."""
+        cerca = u <= COLA_ARRANQUE + 4.0
+        Q, s = np.vstack([fin, P[cerca]]), np.concatenate([s_fin, _largos_acum(P[cerca])])
+        pares = cKDTree(Q).query_pairs(DMIN, output_type="ndarray")
+        return len(pares) and bool(np.any(np.abs(s[pares[:, 0]] - s[pares[:, 1]]) > VECINOS))
+
+    def sobre_solido(q) -> float:
+        """La altura más baja, desde la mesa, a la que el punto q (visto desde arriba) no entra en
+        el anfitrión: encima de él, o la mesa si no está debajo."""
+        if solido is None or _bajo_solido(solido, np.array([[*q, apoyo]])) <= 0.0:
+            return apoyo
+        Q = np.column_stack([np.repeat(q[None], len(alturas), axis=0), alturas])
+        for i in range(len(alturas) - 1, -1, -1):
+            if float(solido.penetracion(Q[i:i + 1])) > 0.0:
+                return float(alturas[min(i + 1, len(alturas) - 1)])
+        return apoyo
+
+    for g in giros:
+        pts, u = _camino_cola(p0, t0, largo, g)
+        # Lo que pide cada punto (cada 0,25 d): sobre la cuerda que cruza y sobre el anfitrión.
+        m = np.arange(0, len(u), 5)
+        R = r0 + (COLA_ENCIMA - r0) * np.clip(u[m] / COLA_ARRANQUE, 0.0, 1.0)
+        d, j = plano.query(pts[m], k=12, distance_upper_bound=COLA_ENCIMA)
+        ok = np.isfinite(d) & (d < R[:, None])
+        zc = np.where(ok, duros[np.minimum(j, len(duros) - 1), 2]
+                      + np.sqrt(np.maximum(R[:, None] ** 2 - np.where(ok, d, 0.0) ** 2, 0.0)), -np.inf)
+        pide = np.maximum(np.max(zc, axis=1), apoyo)
+        if solido is not None:
+            # Junto a la punta no: puede estar apoyada al costado del anfitrión (en el paso 1 de la
+            # eslinga de barril, en el borde de la tapa), y lo de encima pedía despegarla 0,7 d. Que
+            # no entre en él lo mira la comprobación de abajo.
+            pide = np.maximum(pide, [sobre_solido(pts[i]) if u[i] >= COLA_ARRANQUE else apoyo for i in m])
+        # Cae en parábolas desde lo más alto que pide cada punto, y sube a él en otras más cerradas:
+        # sin codos.
+        pide[0] = max(pide[0], z0)
+        alto = pide > apoyo + 1e-9
+        z = np.full(len(u), apoyo)
+        if alto.any():
+            du = u[None, :] - u[m][alto][:, None]
+            z = np.maximum(z, np.max(pide[alto][:, None] - np.where(du >= 0, COLA_CAIDA, COLA_SUBE) * du ** 2,
+                                     axis=0))
+        if z[-1] > apoyo + 1e-6 or z[0] > z0 + 0.05:
+            continue                   # no llega a la mesa, o despega la punta
+        # Desde la punta sale con su pendiente, y en COLA_ARRANQUE pasa a lo de arriba: con lo más alto
+        # de las dos, se juntaban en una V (en el paso 2 de la vuelta de braza, a 0,90 d de sí misma).
+        w = _suave5(u / COLA_ARRANQUE)
+        z = np.maximum(apoyo, (1 - w) * (z0 + pend0 * u) + w * z)
+        P = np.column_stack([pts, z])
+        pide_d = np.where(u < COLA_ARRANQUE, min(DMIN, 0.9 * d0), DMIN)
+        if np.any(espacio.query(P)[0] < pide_d - 1e-6):
+            continue
+        if solido is not None and float(solido.penetracion(P)) > 0.05:
+            continue
+        if horquilla(P, u):
+            continue
+        return P, _largos_acum(P)
+    return None
+
+
+def _cola_aire(Xf, hf, largo: float, otros, solido=None):
+    """La cola de más que no cabe acostada, ni en una bolsa, ni encima (`_cola_encima`; el atado de
+    los 33, 8 dic): la mano la lleva por el aire, COLA_AIRE_SOBRE más alto que todo lo que ya está (si no cabe, el doble, o el
     cuádruple), hasta donde, vista desde arriba, ya no pasa a menos de COLA_LIBRE de la cuerda ni
     sobre el anfitrión, y ahí la deja acostada en la mesa, en la primera dirección que cabe, como
     `_cola`. En la vuelta de braza, la eslinga de barril y el ballestrinque doble la punta queda
@@ -1465,12 +1567,12 @@ def _deposito(Xf, hf, o: float, N: int, h: float) -> np.ndarray:
     return X
 
 
-def _pose_video(Xf, hf, o, largo, cola, N, h, bolsa=None, solido=None, aire=False):
+def _pose_video(Xf, hf, o, largo, cola, N, h, bolsa=None, solido=None, encima=False, aire=False):
     """La cuerda del video de una pose: el depósito sigue derecho al firme de la ficha, la ficha
     va remuestreada en la grilla del video y la cola sale de su punta, acostada (`_cola`). Con
     `bolsa` (a, b, Y, sf), no hay cola: el tramo de a a b de la ficha va inflado (Y, en los puntos
-    sf de la ficha) y mide `cola` más. Con `aire`, la cola va por el aire hasta donde cabe acostada
-    (`_cola_aire`). Da la cuerda y el mapa σ de la ficha → σ (None sin bolsa)."""
+    sf de la ficha) y mide `cola` más. Con `encima`, la cola cae encima de lo que cruza
+    (`_cola_encima`), y con `aire`, va por el aire (`_cola_aire`). Da la cuerda y el mapa σ de la ficha → σ (None sin bolsa)."""
     sig = np.arange(N) * h
     X = np.empty((N, 3))
     dep = sig < o - 1e-9
@@ -1495,9 +1597,10 @@ def _pose_video(Xf, hf, o, largo, cola, N, h, bolsa=None, solido=None, aire=Fals
         else:
             X[j] = _en(Xf, hf, s)
     if co.any():
-        C = (_cola_aire if aire else _cola)(Xf, hf, cola + h, [X[dep]], solido)
+        C = (_cola_encima if encima else _cola_aire if aire else _cola)(Xf, hf, cola + h, [X[dep]], solido)
         if C is None:
-            raise TrazadoError("la cola de más no cabe " + ("por el aire" if aire else "acostada"))
+            raise TrazadoError("la cola de más no cabe " + ("encima" if encima else "por el aire" if aire
+                                                            else "acostada"))
         C, l = C
         uu = sig[co] - fin
         for i in range(3):
@@ -1574,6 +1677,7 @@ def poses_video(modelo, deposito: float = DEPOSITO_FINAL) -> list[PoseVideo]:
         g.append(k)
     grupos.append(g)
     bolsas = {}
+    encima = [False] * len(P)
     aire = [False] * len(P)
     for g in grupos:
         if all(acostada[k] for k in g):
@@ -1584,22 +1688,28 @@ def poses_video(modelo, deposito: float = DEPOSITO_FINAL) -> list[PoseVideo]:
         try:
             bolsas.update(_bolsas(g, Xf, hf, o, L, cola, dep, h, desde))
         except TrazadoError as e:
-            # Ni acostada ni en una bolsa: la mano la lleva por el aire (`_cola_aire`). Solo entonces:
-            # los nudos en que cabía no cambian.
+            # Ni acostada ni en una bolsa: la mano la deja caer encima de lo que cruza (`_cola_encima`;
+            # Gabriel, 9 dic) o, si ni así cabe, la lleva por el aire (`_cola_aire`: en el paso 1 de
+            # la eslinga de barril, la punta queda contra el costado del barril, bajo el borde, y
+            # mirando hacia él). Solo entonces: los nudos en que cabía no cambian.
             sin = [k for k in g if not acostada[k]]
-            if not all(_cola_aire(Xf[k], hf[k], cola[k] + h, [dep[k]], sol[k]) is not None for k in sin):
+            if all(_cola_encima(Xf[k], hf[k], cola[k] + h, [dep[k]], sol[k]) is not None for k in sin):
+                for k in sin:
+                    encima[k] = True
+            elif all(_cola_aire(Xf[k], hf[k], cola[k] + h, [dep[k]], sol[k]) is not None for k in sin):
+                for k in sin:
+                    aire[k] = True
+            else:
                 raise TrazadoError(f"Pasos {', '.join(str(P[k].n) for k in g)}: {e}") from e
-            for k in sin:
-                aire[k] = True
     out = []
     for k, r in enumerate(P):
         b = bolsas.get(k)
         try:
-            X, mapa = _pose_video(Xf[k], hf[k], o[k], L[k], cola[k], N, h, b, sol[k], aire[k])
+            X, mapa = _pose_video(Xf[k], hf[k], o[k], L[k], cola[k], N, h, b, sol[k], encima[k], aire[k])
         except TrazadoError as e:
             raise TrazadoError(f"Paso {r.n}: {e}") from e
         p = PoseVideo(r.n, X, h, o[k], L[k], 0.0 if b else cola[k], Xf[k], hf[k], None, r.esperada,
-                      modos[k], r1s[k], mapa=mapa, enhebra=enhebra[k], aire=aire[k])
+                      modos[k], r1s[k], mapa=mapa, enhebra=enhebra[k], encima=encima[k], aire=aire[k])
         if b:
             p.bolsa = (p.en_video(b[0]), p.en_video(b[1]), cola[k])
             p.bolsa_ficha = (b[0], b[1])
@@ -4477,13 +4587,13 @@ def pose_con_ficha(P: PoseVideo, r, previa=None) -> PoseVideo:
         if Y is None or not _bolsa_cabe(Y, T, resto, h):
             raise TrazadoError(f"Paso {r.n}: la cuerda de más no cabe en la bolsa con esta ficha")
         bolsa = (a_f, b_f, Y, sf)
-    X, mapa = _pose_video(Xf, hf, P.o, L, cola, N, h, bolsa, aire=P.aire)
+    X, mapa = _pose_video(Xf, hf, P.o, L, cola, N, h, bolsa, encima=P.encima, aire=P.aire)
     if previa is None:
         modo, r1, enhebra = P.modo, P.r1, P.enhebra
     else:
         modo, r1, enhebra = _modo_de(np.asarray(previa, float), Xf, hf, r.resaltado)
     p = PoseVideo(r.n, X, h, P.o, L, 0.0 if bolsa else cola, Xf, hf, None, r.esperada, modo, r1,
-                  mapa=mapa, enhebra=enhebra, aire=P.aire)
+                  mapa=mapa, enhebra=enhebra, encima=P.encima, aire=P.aire)
     if bolsa:
         p.bolsa = (p.en_video(bolsa[0]), p.en_video(bolsa[1]), cola)
         p.bolsa_ficha = (bolsa[0], bolsa[1])
@@ -4506,11 +4616,11 @@ def pose_con_trazado(P: PoseVideo, r, paso, previa=None) -> PoseVideo:
         raise TrazadoError(f"Paso {r.n} con el error: su trazado mide {L:.2f} d y la cuerda del video tiene "
                            f"{(N - 1) * h - P.o:.2f}")
     cola = max(0.0, cola)
-    X, mapa = _pose_video(Xf, hf, P.o, L, cola, N, h, None, aire=P.aire)
+    X, mapa = _pose_video(Xf, hf, P.o, L, cola, N, h, None, encima=P.encima, aire=P.aire)
     modo, r1, enhebra = (P.modo, P.r1, P.enhebra) if previa is None else _modo_de(
         np.asarray(previa, float), Xf, hf, r.resaltado)
     p = PoseVideo(r.n, X, h, P.o, L, cola, Xf, hf, None, r.esperada, modo, r1, mapa=mapa, enhebra=enhebra,
-                  paso=paso, aire=P.aire)
+                  paso=paso, encima=P.encima, aire=P.aire)
     if r.resaltado:
         fin = (N - 1) * h if r.resaltado[1] >= L - hf else p.en_video(r.resaltado[1])
         p.resaltado = (p.en_video(r.resaltado[0]), fin)
