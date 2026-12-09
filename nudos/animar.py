@@ -2317,6 +2317,10 @@ GAZA_TIEMPO = 1.75     # el paso dura esto por lo que tarda el firme en correr a
 GAZA_TRAMOS = (0.6, 1.4)   # lo más corto y lo más largo que puede quedar un tramo de la guía, en h
 GAZA_HOLGURA = 0.3     # d: el volteo ya separa los dos tramos del cruce; con HOLGURA, el que va
                        # encima subía más sobre el que ya se levantaba, y se estiraba
+GAZA_TRAMOS_CHICOTE = (0.6, 1.6)   # con la cuerda que entra por el chicote: el seno de A y el de B
+                       # no tienen la misma forma, y al mezclarlos la guía del paso 2 del tensor
+                       # estiraba hasta 1,56 h un tramo de la bolsa (8 dic)
+GAZA_SIGUE = 2.0       # d: pasado el cruce, la cuerda de B va a menos de esto del camino de A
 
 
 def _desde_punta(P, n: int, h: float) -> np.ndarray | None:
@@ -3367,7 +3371,27 @@ def _tramo_largo_seno_poste(A: PoseVideo, B: PoseVideo, poste):
     return tr
 
 
-def _tramo_largo_gaza(A: PoseVideo, B: PoseVideo) -> Tramo | None:
+def _entra_por_el_chicote(A: PoseVideo, B: PoseVideo) -> float | None:
+    """Lo que entra en la gaza nueva de B por el lado del chicote: lo que su cuerda, pasado el
+    cruce nuevo, está corrida por el camino de A (de 2 a 12 d después del cruce). None si B no
+    suma un solo cruce o si esa cuerda se aparta del camino de A más de GAZA_SIGUE."""
+    from scipy.spatial import cKDTree
+    h = B.h
+    refs_A, refs_B = _referencia(A.X, h), _referencia(B.X, h)
+    nuevos = [r for r in refs_B if _buscar(refs_A, r[0], r[1]) is None]
+    if len(nuevos) != 1 or len(refs_B) != len(refs_A) + 1:
+        return None
+    s_hi = max(nuevos[0][0], nuevos[0][1])
+    i0, i1 = int(round((s_hi + 2.0) / h)), int(round((s_hi + 12.0) / h))
+    if i1 > len(B.X):
+        return None
+    d, j = cKDTree(A.X).query(B.X[i0:i1])
+    if float(np.max(d)) > GAZA_SIGUE:
+        return None
+    return float(np.median(np.arange(i0, i1) - j)) * h
+
+
+def _tramo_largo_gaza(A: PoseVideo, B: PoseVideo, por_chicote: bool = False, solido=None) -> Tramo | None:
     """La guía del paso A al B cuando la cuerda que entra por el firme forma una gaza con un cruce
     nuevo, como la gaza pequeña del as de guía (T21c). Un lazo no sale de una cuerda acostada sin
     levantarla: en línea recta, nodo a nodo, el firme se ondulaba y la gaza nacía de un gancho.
@@ -3379,9 +3403,24 @@ def _tramo_largo_gaza(A: PoseVideo, B: PoseVideo) -> Tramo | None:
     que el firme corre a lo largo de sí mismo; de ahí en adelante cada nodo va de A a B, y un
     ajuste suave deja el primer cuadro en A y el último en B. None si B no suma una sola gaza con
     la cuerda que entra por el firme, si la bolsa no se infla o no queda del lado del lazo, o si la
-    guía estira o encoge algún tramo más de GAZA_TRAMOS."""
+    guía estira o encoge algún tramo más de GAZA_TRAMOS.
+
+    Con `por_chicote`, la cuerda de la gaza entra por el lado del chicote (`_entra_por_el_chicote`) y
+    el firme queda quieto: el paso 2 del tensor, «haz un lazo en el firme». La mano tuerce el lazo
+    en su lugar mientras la cola se corre por su camino; es lo mismo con la cuerda al revés. Antes,
+    por «punta», la mano enhebraba el chicote por todo el camino nuevo (unos 145 d) y la cuerda
+    suelta le caía encima al lazo (8 dic). Con `solido`, None si la guía entra en él."""
     h, N = B.h, len(B.X)
-    entra = A.o - B.o
+    A0, B0 = A, B
+    if por_chicote:
+        import dataclasses
+        entra = _entra_por_el_chicote(A, B)
+        if entra is None:
+            return None
+        A = dataclasses.replace(A, X=A.X[::-1].copy())
+        B = dataclasses.replace(B, X=B.X[::-1].copy())
+    else:
+        entra = A.o - B.o
     if entra < BOLSA_MIN:
         return None
     refs_A, refs_B = _referencia(A.X, h), _referencia(B.X, h)
@@ -3500,15 +3539,20 @@ def _tramo_largo_gaza(A: PoseVideo, B: PoseVideo) -> Tramo | None:
         if b.exacto is not None:
             G = b.exacto.copy()
         tramos = np.linalg.norm(np.diff(G, axis=0), axis=1) / h
-        if tramos.min() < GAZA_TRAMOS[0] or tramos.max() > GAZA_TRAMOS[1]:
+        lim = GAZA_TRAMOS_CHICOTE if por_chicote else GAZA_TRAMOS
+        if tramos.min() < lim[0] or tramos.max() > lim[1]:
+            return None
+        if por_chicote:
+            G = G[::-1].copy()
+        if solido is not None and solido.penetracion(G) > 0.0:
             return None
         guia.append(_cuadro_largo(G, h, np.full(N, RESORTE), manos, suelto=False,
-                                  largos=_largos_de(A, B, float(_suave5(f / nf)))))
+                                  largos=_largos_de(A0, B0, float(_suave5(f / nf)))))
     a2, a3 = (int(round(GAZA_FASES[k][0] * nf)) for k in ("voltear", "crecer"))
     fases = {"bolsa": (0, a2 - 1), "voltear": (a2, a3 - 1), "crecer": (a3, nf)}
-    guia += _asentado(A, B)
+    guia += _asentado(A0, B0)
     fases["asentar"] = (nf + 1, len(guia) - 1)
-    return Tramo(B.n, "gaza", A.X.copy(), B.X.copy(), guia, fases)
+    return Tramo(B.n, "gaza-chicote" if por_chicote else "gaza", A0.X.copy(), B0.X.copy(), guia, fases)
 
 
 def _tramo_largo_firme(A: PoseVideo, B: PoseVideo, mano: bool = False, asentar: bool = True,
@@ -3575,7 +3619,8 @@ def animar_largo(A: PoseVideo, B: PoseVideo, solido=None, buscar=None,
     secuencia declarada del tramo de la ficha al terminar: desde arriba o, con `buscar` (la primera
     función de `_mapa_pose`), en el mapa del anfitrión. Con `vuelta`, una vuelta que pasa sobre la
     punta de un seno va por `_tramo_largo_vuelta` (solo en los nudos de VUELTA_NUDOS), y un seno
-    del firme que se forma sobre el poste, por `_tramo_largo_seno_poste`. Si al tirar de la cola
+    del firme que se forma sobre el poste, por `_tramo_largo_seno_poste`. Un lazo en el firme con
+    la cuerda que entra por el chicote va por `_tramo_largo_gaza` con `por_chicote`. Si al tirar de la cola
     la cuerda se estira más del ±0,5 %, se repite con el final de tirar más lento (TIRAR_LENTO)."""
     import time
 
@@ -3595,6 +3640,7 @@ def animar_largo(A: PoseVideo, B: PoseVideo, solido=None, buscar=None,
         tr = tramo_mapa(A, B, solido)
     elif B.modo == "punta" and (B.enhebra or solido is not None):
         tr = ((vuelta and solido is None and _tramo_largo_vuelta(A, B))
+              or _tramo_largo_gaza(A, B, por_chicote=True, solido=solido)
               or _tramo_largo_enhebrar(A, B, solido))
         tira = tr.modo in ("punta", "cinta", "lazo")
     else:
