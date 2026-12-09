@@ -1001,6 +1001,8 @@ ASENTAR = 0.4          # s: al final, los resortes suben hasta RESORTE_FIN
 RESORTE_FIN = 50.0     # N/d
 ACERCAR_FIN = 0.15     # s: de donde quedó la cuerda a la pose exacta
 REBOTE = 1.0           # d: si la punta del motor se aparta más de esto de la de la guía, rebota
+LANZA = 2.0            # d: si al tirar la cuerda suelta sube más que esto por encima de donde estaba al
+                       # empezar y de donde queda, el motor la lanzó (`animar_largo`)
 LIMITE_FIN = 0.3       # d: lo más lejos de la pose que puede quedar antes de acercarla
 ASENTAR_MAS = (0.6, 1.4)   # s: si al asentarse la cuerda queda más lejos que eso, sigue asentándose
                        # lo primero más con RESORTE_FIN (la cuerda suelta que se corrió mientras pasaba
@@ -2347,15 +2349,16 @@ def _tramo_largo_barrido(A: PoseVideo, B: PoseVideo) -> Tramo | None:
 
 
 def _tramo_largo_enhebrar(A: PoseVideo, B: PoseVideo, solido=None, lento: float = 0.0,
-                          tirante: bool = False, suave: bool = False) -> Tramo:
+                          tirante: bool = False, suave: bool = False, recoger=None) -> Tramo:
     """La guía de un paso «punta» en que la punta pasa por algún cruce nuevo, por la primera
     manera que sirve: si la punta de A ya está en el camino de B, la cinta (la bolsa de A se achica
     mientras la mano tira); si no, el lazo (la cola se dobla en una bolsa junto a la entrada y
     después se achica), el barrido (la cola gira entera por debajo de lo que cruza) y, si nada de
     eso cabe o hay un anfitrión (que ni la bolsa ni el barrido conocen), por el aire con lo de
     detrás suelto (`_tramo_largo_punta`). Con `lento`, los últimos `lento` d de tirar van a
-    VEL_TIRAR_LENTO; con `tirante`, la mano no se aleja del nudo, y con `suave`, la mano no rebota
-    contra el anfitrión (`_tramo_largo_punta`)."""
+    VEL_TIRAR_LENTO; con `tirante`, la mano no se aleja del nudo; con `suave`, la mano no rebota
+    contra el anfitrión, y con `recoger`, el lazo suelto se achica guiado al tirar
+    (`_tramo_largo_punta`)."""
     h, N, o = B.h, len(B.X), B.o
     nV = int(math.floor(((N - 1) * h - o) / h + 1e-9)) + 1
     V = np.array([_en(B.X, h, o + i * h) for i in range(nV)])
@@ -2364,7 +2367,8 @@ def _tramo_largo_enhebrar(A: PoseVideo, B: PoseVideo, solido=None, lento: float 
         tr = _tramo_largo_lazo(A, B, lento) or _tramo_largo_barrido(A, B)
         if tr is not None:
             return tr
-    return _tramo_largo_punta(A, B, solido, cinta=cinta, lento=lento, tirante=tirante, suave=suave)
+    return _tramo_largo_punta(A, B, solido, cinta=cinta, lento=lento, tirante=tirante, suave=suave,
+                              recoger=recoger)
 
 
 def _tramo_largo_lazo(A: PoseVideo, B: PoseVideo, lento: float = 0.0) -> Tramo | None:
@@ -2395,7 +2399,8 @@ def _tramo_largo_lazo(A: PoseVideo, B: PoseVideo, lento: float = 0.0) -> Tramo |
 
 
 def _tramo_largo_punta(A: PoseVideo, B: PoseVideo, solido=None, cinta=None,
-                       lento: float = 0.0, tirante: bool = False, suave: bool = False) -> Tramo:
+                       lento: float = 0.0, tirante: bool = False, suave: bool = False,
+                       recoger=None) -> Tramo:
     """La guía del paso A al B con largo fijo, cuando B sigue el camino de A desde el firme y
     cambia hacia la punta (T21c). La mano toma la cuerda a PINZA de la punta, la lleva por el aire
     hasta el camino nuevo, la enhebra por él (los tramos de encima suben con `alturas`, como en
@@ -2411,7 +2416,13 @@ def _tramo_largo_punta(A: PoseVideo, B: PoseVideo, solido=None, cinta=None,
     que lleva la mano no se aleja del nudo más que al salir (`_al_alcance`), aunque salga con
     holgura. Con `suave`, lo que la mano lleva por el aire no entra en el anfitrión y la punta no
     entra al camino donde todavía sube por su costado (`_entrada`): sin eso, la punta rebotaba
-    contra el palo (`animar_largo`)."""
+    contra el palo (`animar_largo`).
+
+    Con `recoger` (un cuadro f, ya tirando, y la cuerda del motor en él, en un intento anterior con
+    la misma guía hasta ahí), lo que todavía no pasó deja de ir suelto desde f: el lazo se achica
+    guiado, de donde lo dejó el motor a la pierna de B (`_recogido`), por fuera del anfitrión. Suelto, en el
+    paso 2 del ballestrinque doble, el lazo saltaba encima del palo y volvía a caer (Gabriel,
+    9 dic: «la cuerda parece que rebota y no se mueve natural»)."""
     h, N, o = B.h, len(B.X), B.o
     s_tip = (N - 1) * h
     u_fin = s_tip - o
@@ -2518,6 +2529,10 @@ def _tramo_largo_punta(A: PoseVideo, B: PoseVideo, solido=None, cinta=None,
     j_lleva = int(np.flatnonzero(punta)[0])
     largo_lleva = float(sig[j_lleva] - sig[i_ancla])
     r0_lleva = float(np.linalg.norm(A.X[j_lleva] - A.X[i_ancla]))
+    # Con `recoger`: desde su cuadro, el lazo va de L0 (donde lo dejó el motor) a la pierna de B, LB.
+    i_rec, X_rec = recoger if recoger is not None else (F + 1, None)
+    L0 = None
+    LB = B.X[i_ancla:int(np.flatnonzero(pierna_toda)[-1]) + 2] if pierna_toda.any() else None
     guia = []
     for f, (b, cr) in enumerate(zip(borr, cruces)):
         ut = float(U[f])
@@ -2591,7 +2606,18 @@ def _tramo_largo_punta(A: PoseVideo, B: PoseVideo, solido=None, cinta=None,
         recien = enhebrado & ~punta
         k[recien] *= _suave(np.clip((uj[recien] - s_ent) / ENTRA, 0.0, 1.0))
         pierna = pierna_toda & ~sel
-        if pierna.any():
+        libre = ~prefijo & ~sel
+        if f >= i_rec and not cinta and libre.any():
+            # Lo suelto va de lo último del prefijo al primer nodo que ya entró al camino.
+            je = int(np.flatnonzero(sel & (sig > sig[i_ancla]))[0])
+            if L0 is None:
+                L0 = np.asarray(X_rec, float)[i_ancla:je + 1]
+            G[libre] = _recogido(L0, LB, G[i_ancla], G[je], sig[libre] - sig[i_ancla],
+                                 (je - i_ancla) * h, h)
+            if solido is not None and hasattr(solido, "empujar"):
+                solido.empujar(G, libre)
+            k[libre] = RESORTE * float(_suave(min(1.0, (f - i_rec) / (RECOGER_ENTRA * FPS))))
+        elif pierna.any():
             k[pierna] = RESORTE * _rampa((FLOJO - (u_fin - ut)) / FLOJO)
             G[pierna] = [_en(Vf, h, s - o) for s in sig[pierna]]
         guia.append(_cuadro_largo(G, h, k, manos, largos=_largos_de(A, B, w_f)))
@@ -2603,6 +2629,43 @@ def _tramo_largo_punta(A: PoseVideo, B: PoseVideo, solido=None, cinta=None,
     guia += _asentado(A, B)
     fases["asentar"] = (F + 1, len(guia) - 1)
     return Tramo(B.n, "cinta" if cinta else "punta", A.X.copy(), B.X.copy(), guia, fases)
+
+
+def _recogido(L0, LB, P0, P1, x, largo: float, h: float) -> np.ndarray:
+    """El lazo suelto a medio recoger (`_tramo_largo_punta` con `recoger`): la cuerda de `largo` que
+    va de P0 (lo último guiado antes de él) a P1 (donde entra al camino), en los puntos que están a x
+    de P0 por ella. Su forma está entre la del lazo L0 y la de la pierna LB (nodos cada h), punto a
+    punto a la misma fracción del largo de cada una, corrida para empezar en P0 y terminar en P1, y
+    tan cerca de LB como deja su largo: mezclando por el largo, la curva quedaba un 1,5 % más corta
+    que la cuerda."""
+    def en(L, t):
+        c = _largos_acum(L)
+        return np.column_stack([np.interp(t * c[-1], c, L[:, i]) for i in range(3)])
+    t = np.linspace(0.0, 1.0, 401)
+    A0, AB = en(L0, t), en(LB, t)
+
+    def curva(lam):
+        P = (1 - lam) * A0 + lam * AB
+        return P + (1 - t)[:, None] * (P0 - P[0]) + t[:, None] * (P1 - P[-1])
+
+    lo, hi = 0.0, 1.0
+    if float(_largos_acum(curva(1.0))[-1]) < largo:
+        for _ in range(40):
+            mid = (lo + hi) / 2
+            if float(_largos_acum(curva(mid))[-1]) >= largo:
+                lo = mid
+            else:
+                hi = mid
+        lam = lo
+    else:
+        lam = 1.0
+    P = curva(lam)
+    c = _largos_acum(P)
+    xs = np.clip(np.asarray(x, float) * c[-1] / largo, 0.0, c[-1])
+    return np.column_stack([np.interp(xs, c, P[:, i]) for i in range(3)])
+
+
+RECOGER_ENTRA = 0.5    # s: lo que tarda el resorte del lazo en llegar a RESORTE, al empezar a guiarlo
 
 
 VEL_DESLIZAR = 8.0     # d/s: el firme que corre a lo largo de sí mismo
@@ -4106,6 +4169,36 @@ def animar_largo(A: PoseVideo, B: PoseVideo, solido=None, buscar=None,
         n = min(len(tr.guia), len(c.X))
         return max(float(np.linalg.norm(tr.guia[f].G[-1] - c.X[f][-1])) for f in range(n))
 
+    def subidas(tr, c):
+        """Por cuadro al tirar: (el cuadro, lo más que sube un nodo suelto, sin resorte en la guía,
+        por encima de donde estaba al empezar a tirar y de donde queda al terminar, y lo más alto que
+        va lo suelto)."""
+        if "tirar" not in tr.fases:
+            return []
+        i0, i1 = tr.fases["tirar"]
+        i1 = min(i1, len(tr.guia) - 1, len(c.X) - 1)
+        tope = np.maximum(c.X[i0][:, 2], c.X[i1][:, 2])
+        out = []
+        for f in range(i0, i1 + 1):
+            k = getattr(tr.guia[f], "k", None)
+            libre = None if k is None else np.asarray(k) <= 0.0
+            if libre is not None and libre.any():
+                z = c.X[f][libre, 2]
+                out.append((f, float(np.max(z - tope[libre])), float(np.max(z))))
+        return out
+
+    def lanza(tr, c):
+        return max((s for _, s, _ in subidas(tr, c)), default=0.0)
+
+    def recoge(tr, c):
+        """Desde dónde se guía el lazo: el cuadro, antes de que el motor lo lance más alto, en que lo
+        suelto va más bajo (en el paso 2 del ballestrinque doble, el lazo todavía caía del aire al
+        empezar a tirar), y la cuerda del motor en él."""
+        S = subidas(tr, c)
+        pico = max(range(len(S)), key=lambda i: S[i][1])
+        f = min(S[:pico + 1], key=lambda x: x[2])[0]
+        return f, c.X[f].copy()
+
     c, fases = atar(tr)
     usado = {}
     # Si al tirar la cuerda se estiró, se repite con el final de tirar más lento (TIRAR_LENTO).
@@ -4133,7 +4226,18 @@ def animar_largo(A: PoseVideo, B: PoseVideo, solido=None, buscar=None,
         tr4 = _tramo_largo_enhebrar(A, B, solido, suave=True, **usado)
         c4, fases4 = atar(tr4)
         if rebota(tr4, c4) < rebota(tr, c) and estira(c4) <= max(estira(c), 0.005):
-            tr, c, fases = tr4, c4, fases4
+            tr, c, fases, usado = tr4, c4, fases4, {**usado, "suave": True}
+    # Si al tirar, sobre el palo acostado, el motor lanza por el aire la cuerda que todavía no pasó, se
+    # repite con ella guiada desde que va más baja (`recoger`): en el paso 2 del ballestrinque doble, el
+    # lazo saltaba encima del palo y volvía a caer (Gabriel, 9 dic). Hasta ahí, la guía y el motor son
+    # los mismos del intento anterior. Solo entonces, y solo con el palo: los pasos que no la lanzan no
+    # cambian, ni el paso 3 del nudo aguja (sobre el destorcedor, aprobado, la cola sube 3,2 d).
+    from .anfitrion import Poste
+    if tira and tr.modo == "punta" and isinstance(solido, Poste) and lanza(tr, c) > LANZA:
+        tr5 = _tramo_largo_enhebrar(A, B, solido, recoger=recoge(tr, c), **usado)
+        c5, fases5 = atar(tr5)
+        if lanza(tr5, c5) < lanza(tr, c) and estira(c5) <= max(estira(c), 0.005):
+            tr, c, fases = tr5, c5, fases5
     fallas = []
     medidas = {"cuadros_guia": len(tr.guia), "esperas": c.esperas, "newton": c.newton,
                "segundos_seguir": round(time.time() - t0, 1)}

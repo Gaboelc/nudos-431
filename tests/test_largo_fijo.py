@@ -644,7 +644,7 @@ def _tirar_con_motor_falso(monkeypatch, estira, estira_tirante=None):
                   resaltado=None, esperada=None, modo="punta", enhebra=True)
     pedidos = []
 
-    def enhebrar(A, B, solido=None, lento=0.0, tirante=False, suave=False):
+    def enhebrar(A, B, solido=None, lento=0.0, tirante=False, suave=False, recoger=None):
         pedidos.append("tirante" if tirante else lento)
         guia = [types.SimpleNamespace(lento=lento, tirante=tirante) for _ in range(30)]
         return Tramo(2, "punta", X.copy(), X.copy(), guia, {"tirar": (0, 9), "asentar": (10, 29)})
@@ -680,6 +680,75 @@ def test_si_todavia_se_estira_se_repite_con_la_mano_tirante(monkeypatch):
     from nudos.animar import TIRAR_LENTO
     pedidos, a = _tirar_con_motor_falso(monkeypatch, lambda lento: 0.014, lambda lento: 0.0016)
     assert pedidos == [0.0, TIRAR_LENTO, "tirante"] and a.fallas == []
+
+
+def test_el_lazo_recogido_mide_lo_que_la_cuerda_y_llega_a_la_pierna():
+    """`_recogido`: el lazo suelto a medio recoger va de lo último guiado a la entrada, mide lo que la
+    cuerda que todavía no pasó, y con el largo de la pierna de B es la pierna."""
+    from nudos.animar import _largos_acum, _recogido
+    h = 0.2
+    # Un lazo de unos 31 d que sale de (0, 0) y vuelve junto a él, a (0, 2), por la vuelta larga.
+    r, a = math.hypot(5.0, 1.0), math.atan2(1.0, 5.0)
+    t = np.linspace(-a, -2 * math.pi + a, 401)
+    L0 = np.column_stack([-5 + r * np.cos(t), 1 + r * np.sin(t), np.full_like(t, 0.5)])
+    L0 = np.column_stack([np.interp(np.arange(0, _largos_acum(L0)[-1], h), _largos_acum(L0), L0[:, i])
+                          for i in range(3)])
+    LB = np.column_stack([np.zeros(11), np.linspace(0.0, 2.0, 11), np.full(11, 0.5)])     # 2 d derecho
+    P0, P1 = L0[0], L0[-1] + np.array([0.0, 0.3, 0.0])
+    for largo in (25.0, 12.0, 4.0):
+        x = np.arange(0.0, largo + 1e-9, h)
+        P = _recogido(L0, LB, P0, P1, x, largo, h)
+        assert np.allclose(P[0], P0) and np.allclose(P[-1], P1, atol=1e-6)
+        assert float(_largos_acum(P)[-1]) == pytest.approx(largo, rel=0.01)
+    x = np.arange(0.0, 2.0 + 1e-9, h)
+    assert np.allclose(_recogido(L0, LB, LB[0], LB[-1], x, 2.0, h), LB, atol=1e-6)
+
+
+def test_si_al_tirar_el_motor_lanza_el_lazo_se_repite_recogiendolo(monkeypatch):
+    # El paso 2 del ballestrinque doble (Gabriel, 9 dic): al tirar, el lazo suelto saltaba encima del
+    # palo y volvía a caer. Se repite con el lazo guiado desde el cuadro más bajo antes del salto. Solo
+    # sobre el palo acostado: sin él, no se repite.
+    import nudos.animar as an
+    import nudos.fisica.atar as atar
+    from nudos.animar import PoseVideo, Tramo
+    X = np.column_stack([np.arange(20) * 0.2, np.zeros(20), np.full(20, 0.5)])
+    B = PoseVideo(n=2, X=X, h=0.2, o=0.0, largo=3.8, cola=0.0, ficha=X, h_ficha=0.2,
+                  resaltado=None, esperada=None, modo="punta", enhebra=True)
+    pedidos = []
+    k = np.full(20, 1.0)
+    k[5:12] = 0.0                                  # lo suelto, al tirar
+
+    # La cuerda baja 0,5 d en los cuadros 1 a 3 (cae del aire), y sin recoger sube 3 d en el 6 (toda,
+    # para que no cambie su largo). La punta sigue a la guía: no rebota.
+    alto = [0.0, -0.3, -0.5, -0.5, 0.0, 1.5, 3.0, 1.5]
+
+    def cuadro(f, recoger):
+        dz = alto[f] if f < len(alto) else 0.0
+        y = X.copy()
+        y[:, 2] += dz if recoger is None or f < 3 else min(dz, 0.0)
+        return y
+
+    def enhebrar(A, B, solido=None, lento=0.0, tirante=False, suave=False, recoger=None):
+        pedidos.append(recoger)
+        guia = [types.SimpleNamespace(G=cuadro(f, recoger), k=k.copy(), recoger=recoger) for f in range(12)]
+        return Tramo(2, "punta", X.copy(), X.copy(), guia, {"tirar": (0, 9), "asentar": (10, 11)})
+    monkeypatch.setattr(an, "_tramo_largo_enhebrar", enhebrar)
+
+    def seguir(x0, g, solido=None):
+        return types.SimpleNamespace(X=[cuadro(f, g[0].recoger) for f in range(len(g))], esperas=0,
+                                     newton=0, medio=None)
+    monkeypatch.setattr(atar, "seguir", seguir)
+    monkeypatch.setattr(atar, "comprobar", lambda *a, **k: [])
+    from nudos.anfitrion import Poste
+    poste = Poste(types.SimpleNamespace(radio=1.5, desde=-14.0, hasta=14.0))
+    a = an.animar_largo(B, B, solido=poste)
+    assert pedidos[0] is None and len(pedidos) == 2
+    f, Xr = pedidos[1]
+    assert f == 2 and np.allclose(Xr[5:12, 2], 0.0)
+    assert max(float(np.max(x[5:12, 2])) for x in a.X) < 1.0
+    pedidos.clear()
+    an.animar_largo(B, B, solido=None)
+    assert pedidos == [None]
 
 
 @pytest.fixture(scope="module")
