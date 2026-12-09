@@ -1193,14 +1193,16 @@ def _primero_debajo(solido, P) -> bool:
     return False
 
 
-def _cola(Xf, hf, largo: float, otros, solido=None):
+def _cola(Xf, hf, largo: float, otros, solido=None, camara: bool = True):
     """La cola de más que sale de la punta de la ficha Xf, con la dirección de su último tramo,
     acostada sobre la mesa en la primera dirección (seguir derecho, o doblar de a 15° a un lado y
     al otro) que, vista desde arriba, no pasa a menos de COLA_LIBRE de la cuerda ni, donde ya está
     sobre la mesa, bajo el anfitrión (`solido`): en el paso 1 del ballestrinque, la cola pasaba
     bajo el poste, y la primera vuelta quedaba enredada en él (el atado de los 33, 6 dic). Da los
     puntos (M, 3) y su largo desde la punta (en el espacio), o None si no cabe en ninguna:
-    entonces la cuerda de más espera en una bolsa (`_bolsas`)."""
+    entonces la cuerda de más espera en una bolsa (`_bolsas`). Sin `camara`, prueba las
+    direcciones en orden, sin dejar al final las que se alejan de la cámara (`_giros_cola`): la
+    cola que va bajo el poste porque el paso siguiente empieza por ahí (`poses_video`)."""
     from scipy.spatial import cKDTree
     p0, t0, z0 = Xf[-1, :2], _direccion(Xf, hf, True, largo=hf), float(Xf[-1, 2])
     # La pendiente con que llega la punta (la que baja de un cruce): la cola la sigue, sin codo.
@@ -1213,7 +1215,7 @@ def _cola(Xf, hf, largo: float, otros, solido=None):
     lejos = int(round(3.0 / hf))
     duros = [Xf[:max(0, len(Xf) - 1 - lejos)]] + [np.asarray(o, float) for o in otros if len(o)]
     duros = np.vstack(duros)
-    giros = _giros_cola(t0, COLA_ATRAS_ACOSTADA)
+    giros = _giros_cola(t0, COLA_ATRAS_ACOSTADA if camara else 0.0)
 
     def a_la_mesa(u):
         """La altura de la cola acostada: sale con la pendiente de la punta y se apoya en la
@@ -1628,7 +1630,8 @@ def _deposito(Xf, hf, o: float, N: int, h: float) -> np.ndarray:
     return X
 
 
-def _pose_video(Xf, hf, o, largo, cola, N, h, bolsa=None, solido=None, encima=False, aire=False):
+def _pose_video(Xf, hf, o, largo, cola, N, h, bolsa=None, solido=None, encima=False, aire=False,
+                camara=True):
     """La cuerda del video de una pose: el depósito sigue derecho al firme de la ficha, la ficha
     va remuestreada en la grilla del video y la cola sale de su punta, acostada (`_cola`). Con
     `bolsa` (a, b, Y, sf), no hay cola: el tramo de a a b de la ficha va inflado (Y, en los puntos
@@ -1658,7 +1661,10 @@ def _pose_video(Xf, hf, o, largo, cola, N, h, bolsa=None, solido=None, encima=Fa
         else:
             X[j] = _en(Xf, hf, s)
     if co.any():
-        C = (_cola_encima if encima else _cola_aire if aire else _cola)(Xf, hf, cola + h, [X[dep]], solido)
+        if encima or aire:
+            C = (_cola_encima if encima else _cola_aire)(Xf, hf, cola + h, [X[dep]], solido)
+        else:
+            C = _cola(Xf, hf, cola + h, [X[dep]], solido, camara=camara)
         if C is None:
             raise TrazadoError("la cola de más no cabe " + ("encima" if encima else "por el aire" if aire
                                                             else "acostada"))
@@ -1725,10 +1731,21 @@ def poses_video(modelo, deposito: float = DEPOSITO_FINAL) -> list[PoseVideo]:
     # ahí: en la presilla de alondra, la media llave y la liberación rápida, el chicote pasa primero
     # por debajo del poste, y la cola que ya va por debajo es la que lo deja hacer.
     sol = [_solido_libre(spec, r.n) for r in P]
-    sol = [None if k + 1 < len(P) and modos[k + 1] == "punta"
-           and _primero_debajo(sol[k], Xf[k + 1][max(0, r1s[k + 1] - 1):]) else sol[k]
-           for k in range(len(P))]
-    acostada = [cola[k] <= 1e-9 or _cola(Xf[k], hf[k], cola[k] + h, [dep[k]], sol[k]) is not None
+    debajo = [k + 1 < len(P) and modos[k + 1] == "punta"
+              and _primero_debajo(sol[k], Xf[k + 1][max(0, r1s[k + 1] - 1):]) for k in range(len(P))]
+
+    def bajo_poste(k):
+        """Si la cola, en el orden de siempre, queda acostada bajo el anfitrión."""
+        C = _cola(Xf[k], hf[k], cola[k] + h, [dep[k]], None, camara=False)
+        return C is not None and _bajo_solido(sol[k], C[0][C[0][:, 2] < 0.8]) > 0.0
+
+    # Esa cola, la que ya va por debajo del poste, sale en el orden de siempre, sin la regla de la
+    # cámara (`_giros_cola`): en la presilla de alondra, la media llave y la liberación rápida, la
+    # que salía en diagonal no dejaba atar el paso 2 (9 dic). Donde no queda bajo él, la regla sigue.
+    camara = [not (debajo[k] and cola[k] > 1e-9 and bajo_poste(k)) for k in range(len(P))]
+    sol = [None if debajo[k] else sol[k] for k in range(len(P))]
+    acostada = [cola[k] <= 1e-9 or _cola(Xf[k], hf[k], cola[k] + h, [dep[k]], sol[k],
+                                         camara=camara[k]) is not None
                 for k in range(len(P))]
     grupos, g = [], []
     for k in range(len(P)):
@@ -1766,7 +1783,8 @@ def poses_video(modelo, deposito: float = DEPOSITO_FINAL) -> list[PoseVideo]:
     for k, r in enumerate(P):
         b = bolsas.get(k)
         try:
-            X, mapa = _pose_video(Xf[k], hf[k], o[k], L[k], cola[k], N, h, b, sol[k], encima[k], aire[k])
+            X, mapa = _pose_video(Xf[k], hf[k], o[k], L[k], cola[k], N, h, b, sol[k], encima[k], aire[k],
+                                  camara=camara[k])
         except TrazadoError as e:
             raise TrazadoError(f"Paso {r.n}: {e}") from e
         p = PoseVideo(r.n, X, h, o[k], L[k], 0.0 if b else cola[k], Xf[k], hf[k], None, r.esperada,
