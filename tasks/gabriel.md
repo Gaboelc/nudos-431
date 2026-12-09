@@ -4,7 +4,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-- **La cola del video, del atado de los 33** (`claude/atado-33-b2f9cc`), una pregunta a la vez: ¿el atado sigue con la eslinga de barril (pasos 2 a 4 fallan; cada prueba cuesta de 8 a 13 h y pide una guía propia para las vueltas sobre la tapa) o pasa al puño de mono 6 «Por el firme», con su previa? (preguntado el 9 dic, con el paso 3 de la ficha de la eslinga). El atado y la gestora recomiendan el puño. El ballestrinque doble 2 vuelve con otra previa (pidió cambios otra vez el 9 dic).
+- **La cola del video, del atado de los 33** (`claude/atado-33-b2f9cc`), una pregunta a la vez: el puño de mono 6 «Por el firme», con su previa (Gabriel eligió el puño el 9 dic; la eslinga espera). El ballestrinque doble 2 vuelve con otra previa (pidió cambios otra vez el 9 dic).
 
 Los lugares de T19, retomados (3 dic): cada descarga se le pide de a una (Poly Haven, CC0). El farol, la manta del saco, el termo, el bidón y la tabla de picar, aprobados (3 dic); las de los lugares que siguen (la tienda, la leña, el asta…), cuando lleguen.
 
