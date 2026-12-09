@@ -20,7 +20,7 @@ from nudos.animar import (ALCANCE_FRENO, ALTO_MANO, BOLSA_RAMPA, GAZA_ARRIBA, RA
                           poses_video, radio_minimo, SENO_GOTA_R, SENO_PASO, _patas,
                           _punta_derecha, _tramo_largo_vuelta, _vuelta_y_seno, VUELTA_NUDOS,
                           SENO_CRUCE, _seno_en_poste, _tramo_largo_seno_poste, GAZA_QUIETO,
-                          _entra_por_el_chicote)
+                          _entra_por_el_chicote, _tramo_largo_meter)
 from nudos.cruces import encontrar_cruces, secuencia_obtenida
 from nudos.fisica.asentar import separar
 from nudos.fisica.atar import FPS
@@ -730,3 +730,43 @@ def test_con_anfitrion_la_vuelta_se_lleva_por_el_lado_del_chicote(tensor_atado):
     a0, a1 = tr.fases["aire"]
     for g in tr.guia[a0:a1 + 1]:
         assert np.max(np.linalg.norm(g.G[seno] - A.X[seno], axis=1)) < 1.0
+
+
+def test_la_punta_del_lazo_se_mete_por_encima_de_un_borde_y_por_debajo_del_otro(tensor_atado):
+    # Paso 4 del tensor: deslizando la vuelta sobre la punta del seno, dos cruces nacían casi en
+    # el mismo punto con el encima opuesto y la guía los daba vuelta (8 dic). La mano lleva el
+    # lazo hasta que su punta pasa sobre el borde de abajo y queda antes del de arriba, y después
+    # lo mete: los cruces con el borde de arriba nacen solo al meterlo.
+    m, PV = tensor_atado
+    A, B = PV[3], PV[4]
+    poste = _solido_libre(m.spec, 4)
+    tr = _tramo_largo_meter(A, B, poste)
+    assert tr is not None and tr.modo == "meter"
+    assert {"aire", "meter", "asentar"} <= set(tr.fases)
+    G = _sin_saltos(tr, A, B, "meter")
+    h = B.h
+    a, b, pata1, pata2, *_ = _vuelta_y_seno(A, B, firme_quieto=True)
+    lazo = range(a, b + 1)
+    arriba = range(min(pata2) - 3, max(pata2) + 4)
+
+    def con_arriba(g):
+        return [c for c in encontrar_cruces(g, h)
+                if (round(c.sa / h) in lazo and round(c.sb / h) in arriba)
+                or (round(c.sb / h) in lazo and round(c.sa / h) in arriba)]
+    assert not con_arriba(G[tr.fases["aire"][1]])
+    assert len(con_arriba(G[tr.fases["meter"][1]])) == 2
+    for g in G:
+        assert poste.penetracion(g) == 0.0
+    f0, f1 = B.tramo_ficha()
+    xs = G[-1][f0:f1 + 1]
+    assert list(secuencia_obtenida(xs, h, encontrar_cruces(xs, h))) == list(B.esperada)
+
+
+def test_meter_la_punta_es_solo_con_anfitrion(tensor_atado):
+    # En los 36 nudos, solo el paso 4 del tensor (8 dic): la margarita, sin anfitrión, sigue con
+    # la vuelta, y los demás pasos del tensor no meten un lazo en otro.
+    m, PV = tensor_atado
+    for n in (2, 3, 5, 6):
+        assert _tramo_largo_meter(PV[n - 1], PV[n], _solido_libre(m.spec, n)) is None
+    A, B = PV[3], PV[4]
+    assert _tramo_largo_meter(A, B, None) is None
