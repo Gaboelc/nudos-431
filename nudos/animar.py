@@ -4236,7 +4236,10 @@ def animar_largo(A: PoseVideo, B: PoseVideo, solido=None, buscar=None,
     if tira and tr.modo == "punta" and isinstance(solido, Poste) and lanza(tr, c) > LANZA:
         tr5 = _tramo_largo_enhebrar(A, B, solido, recoger=recoge(tr, c), **usado)
         c5, fases5 = atar(tr5)
-        if lanza(tr5, c5) < lanza(tr, c) and estira(c5) <= max(estira(c), 0.005):
+        # Y solo si llega a la pose: en el paso 3 del tensor, el lazo guiado terminaba a 1,1 d de ella,
+        # con un cruce al revés.
+        llega = float(np.max(np.linalg.norm(c5.X[-1] - B.X, axis=1))) <= LIMITE_FIN
+        if llega and lanza(tr5, c5) < lanza(tr, c) and estira(c5) <= max(estira(c), 0.005):
             tr, c, fases = tr5, c5, fases5
     fallas = []
     medidas = {"cuadros_guia": len(tr.guia), "esperas": c.esperas, "newton": c.newton,
