@@ -3002,10 +3002,13 @@ VUELTA_NUDOS = {"margarita"}   # los nudos cuya vuelta sobre el seno vio y aprob
 VUELTA_SUJETA = 0.4       # d: lo que se mueve un nodo que ya está sujeto (no se lleva)
 
 
-def _vuelta_y_seno(A: PoseVideo, B: PoseVideo):
+def _vuelta_y_seno(A: PoseVideo, B: PoseVideo, firme_quieto: bool = False):
     """La vuelta de B que pasa sobre la punta de un seno, o None: (a, b) los nodos de su cruce
     consigo misma, los nodos de las dos patas que cruza, la punta del seno (nodo), el lado
-    libre (0 o N - 1) y D (lo que se corre el firme, en nodos)."""
+    libre (0 o N - 1) y D (lo que se corre el firme, en nodos). El lado libre es el más cercano a
+    la vuelta; con `firme_quieto` (con un anfitrión, el firme sube a lo que se sujeta), el del
+    chicote: en el paso 4 del tensor, el más cercano era el firme, y la mano llevaba con la vuelta
+    también el seno, que tenía que quedarse (8 dic)."""
     h, N = B.h, len(B.X)
     if len(A.X) != N:
         return None
@@ -3037,7 +3040,7 @@ def _vuelta_y_seno(A: PoseVideo, B: PoseVideo):
         if len(entre) < 5:
             continue
         punta = int(entre[np.argmax(np.linalg.norm(B.X[entre, :2] - centro, axis=1))])
-        libre = N - 1 if (N - 1 - b) < a else 0
+        libre = N - 1 if firme_quieto or (N - 1 - b) < a else 0
         return a, b, pata1, pata2, punta, libre, D
     return None
 
@@ -3077,10 +3080,11 @@ def _a_lo_largo(Q, h: float, n: int):
     return P
 
 
-def _tramo_largo_vuelta(A: PoseVideo, B: PoseVideo):
+def _tramo_largo_vuelta(A: PoseVideo, B: PoseVideo, solido=None):
     """La guía del paso A al B cuando una vuelta pasa sobre la punta de un seno (ver arriba), o
-    None si el paso no es eso."""
-    vs = _vuelta_y_seno(A, B)
+    None si el paso no es eso. Con `solido` (un anfitrión), el firme queda quieto y la guía no
+    puede entrar en él."""
+    vs = _vuelta_y_seno(A, B, firme_quieto=solido is not None)
     if vs is None:
         return None
     a, b, pata1, pata2, punta, libre, D = vs
@@ -3172,6 +3176,8 @@ def _tramo_largo_vuelta(A: PoseVideo, B: PoseVideo):
         G[:, 2] = alturas(G, h, cr, bo.holgura)
         if bo.exacto is not None:
             G = bo.exacto.copy()
+        if solido is not None and solido.penetracion(G) > 0.0:
+            return None
         k = np.full(N, RESORTE)
         if 0 < f < F:
             k[lleva] = SENO_RESORTE
@@ -3639,7 +3645,7 @@ def animar_largo(A: PoseVideo, B: PoseVideo, solido=None, buscar=None,
         from .guia_mapa import tramo as tramo_mapa
         tr = tramo_mapa(A, B, solido)
     elif B.modo == "punta" and (B.enhebra or solido is not None):
-        tr = ((vuelta and solido is None and _tramo_largo_vuelta(A, B))
+        tr = ((vuelta and _tramo_largo_vuelta(A, B, solido))
               or _tramo_largo_gaza(A, B, por_chicote=True, solido=solido)
               or _tramo_largo_enhebrar(A, B, solido))
         tira = tr.modo in ("punta", "cinta", "lazo")
