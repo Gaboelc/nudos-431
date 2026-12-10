@@ -1004,7 +1004,8 @@ REBOTE = 1.0           # d: si la punta del motor se aparta más de esto de la d
 LANZA = 2.0            # d: si al tirar la cuerda suelta sube más que esto por encima de donde estaba al
                        # empezar y de donde queda, el motor la lanzó (`animar_largo`)
 LIMITE_FIN = 0.3       # d: lo más lejos de la pose que puede quedar antes de acercarla
-ASENTAR_MAS = (0.6, 1.4)   # s: si al asentarse la cuerda queda más lejos que eso, sigue asentándose
+ASENTAR_MAS = (0.6, 1.4, 3.0)   # s: si al asentarse la cuerda queda más lejos que eso, sigue asentándose (la
+                               # tercera tanda, por el fugitivo 4: quedaba a 0,31 d, 9 dic)
                        # lo primero más con RESORTE_FIN (la cuerda suelta que se corrió mientras pasaba
                        # la punta, como en el paso 4 de la liberación rápida), y si todavía, lo segundo
                        # (en el paso 2 del fugitivo, la cuerda que baja por detrás del palo se acercaba
@@ -2663,6 +2664,7 @@ def _tramo_largo_punta(A: PoseVideo, B: PoseVideo, solido=None, cinta=None,
             k[pierna] = RESORTE * _rampa((FLOJO - (u_fin - ut)) / FLOJO)
             G[pierna] = [_en(Vf, h, s - o) for s in sig[pierna]]
         guia.append(_cuadro_largo(G, h, k, manos, largos=_largos_de(A, B, w_f)))
+    _dar_holgura(guia, h, solido)
     i_ent, i_ficha = int(np.searchsorted(U, s_ent)), int(np.searchsorted(U, u_ficha))
     if cinta:
         fases = {"enhebrar": (0, i_ficha), "tirar": (i_ficha, F)}
@@ -2708,6 +2710,62 @@ def _recogido(L0, LB, P0, P1, x, largo: float, h: float) -> np.ndarray:
 
 
 RECOGER_ENTRA = 0.5    # s: lo que tarda el resorte del lazo en llegar a RESORTE, al empezar a guiarlo
+HOLGURA_MIN = 6.0      # d: sobre un palo, si lo que la guía levanta pide más cuerda que esto, se la da.
+                       # El constrictor 5 y el fugitivo 4 piden 7,3; otros siete pasos, de 2 a 5, y atan
+                       # sin ella (9 dic: no se mueven antes de integrar)
+HOLGURA_SUAVE = 20.0   # cuadros: y lo que se corre la cuerda para darla va suavizado así en el tiempo
+
+
+def _recolocar(P, a: int, hasta: int, h: float) -> np.ndarray:
+    """Los nodos de P desde a hacia los dos lados (hacia adelante, hasta `hasta`), sobre la misma
+    curva, cada uno a la distancia del anterior que da su tramo sin pasar de h: donde la guía estira
+    la cuerda, lo de más allá se corre hacia ahí. Lo que pasa del final de la curva sigue derecho."""
+    out = np.array(P, float)
+    for idx in (np.arange(a, -1, -1), np.arange(a, hasta + 1)):
+        if len(idx) < 2:
+            continue
+        C = out[idx].copy()
+        seg = np.linalg.norm(np.diff(C, axis=0), axis=1)
+        acum = np.r_[0.0, np.cumsum(seg)]
+        quiere = np.r_[0.0, np.cumsum(np.minimum(seg, h))]
+        fin = C[-1] - C[-2]
+        fin = fin / max(float(np.linalg.norm(fin)), 1e-12)
+        dentro = quiere <= acum[-1]
+        out[idx[dentro]] = np.column_stack([np.interp(quiere[dentro], acum, C[:, c]) for c in range(3)])
+        out[idx[~dentro]] = C[-1] + fin * (quiere[~dentro] - acum[-1])[:, None]
+    return out
+
+
+def _dar_holgura(guia, h: float, solido) -> None:
+    """Sobre un palo acostado, la cuerda que pide lo que la guía levanta para que pase la punta (las
+    vueltas apretadas contra el palo, que suben sobre `alturas`) sale de los lados, como la daría una
+    mano: lo de antes se corre hacia ahí desde el firme y lo de después, desde la cuerda suelta. Sin
+    eso, en el paso 5 del constrictor la guía pedía 6,7 d de más, el motor dejaba las vueltas pegadas
+    al palo y la punta pasaba por encima (20 fallas). Se reparte desde el nodo que deja la mitad de
+    lo que falta a cada lado, solo si falta más de HOLGURA_MIN, y lo que se corre cada nodo va
+    suavizado en el tiempo (HOLGURA_SUAVE): de golpe, el firme se estiraba al entrar."""
+    from scipy.ndimage import gaussian_filter1d
+
+    from .anfitrion import Poste
+    if not isinstance(solido, Poste) or not guia:
+        return
+    P = np.array([g.G for g in guia], float)
+    K = np.array([g.k for g in guia], float)
+    seg = np.linalg.norm(np.diff(P, axis=1), axis=2)
+    guiado = (K[:, :-1] > 0.0) & (K[:, 1:] > 0.0)
+    falta = np.where(guiado, np.maximum(seg - h, 0.0), 0.0)
+    f = int(np.argmax(falta.sum(axis=1)))
+    total = float(falta[f].sum())
+    if total <= HOLGURA_MIN:
+        return
+    c = np.cumsum(falta[f])
+    a = int(np.argmin(np.abs(2.0 * c - total)))
+    sueltos = np.flatnonzero((K[f] <= 0.0) & (np.arange(len(K[f])) > a))
+    hasta = int(sueltos[0]) - 1 if len(sueltos) else len(K[f]) - 1
+    Q = np.array([_recolocar(p, a, hasta, h) for p in P])
+    D = gaussian_filter1d(Q - P, HOLGURA_SUAVE, axis=0, mode="nearest")
+    for g, p, d in zip(guia, P, D):
+        g.G[:] = p + d
 
 
 VEL_DESLIZAR = 8.0     # d/s: el firme que corre a lo largo de sí mismo
@@ -4147,6 +4205,18 @@ def _tramo_largo_firme(A: PoseVideo, B: PoseVideo, mano: bool = False, asentar: 
     return Tramo(B.n, "mano" if mano else "firme", S.copy(), Bx.copy(), guia, fases)
 
 
+CRUCE_SEPARACION = 1.0   # d: lo menos que hay de cuerda entre las dos pasadas de un cruce
+
+
+def _sin_cruces_pegados(cruces, alturas):
+    """Sin los cruces cuyas dos pasadas están a menos de CRUCE_SEPARACION de cuerda: una de 1 d de
+    grueso no se cruza consigo misma tan cerca. Donde cuelga casi vertical, desde arriba sus
+    segmentos miden 0,02 d y un temblor cruzaba dos a 0,2 d de cuerda (el fugitivo 4, 10 dic)."""
+    ok = [abs(c.sb - c.sa) >= CRUCE_SEPARACION for c in cruces]
+    return ([c for c, k in zip(cruces, ok) if k],
+            None if alturas is None else [a for a, k in zip(alturas, ok) if k])
+
+
 def animar_largo(A: PoseVideo, B: PoseVideo, solido=None, buscar=None,
                  vuelta: bool = False) -> Animado:
     """El tramo de la pose A a la B con largo fijo (T21): la guía, los cuadros del motor, el
@@ -4296,6 +4366,7 @@ def animar_largo(A: PoseVideo, B: PoseVideo, solido=None, buscar=None,
         a, b = B.tramo_ficha()
         xs = x[a:b + 1]
         cruces, alturas = (encontrar_cruces(xs, B.h), None) if buscar is None else buscar(xs)
+        cruces, alturas = _sin_cruces_pegados(cruces, alturas)
         obtenida = secuencia_obtenida(xs, B.h, cruces, alturas)
         if list(obtenida) != list(B.esperada):
             fallas.append(f"Paso {B.n}: al terminar de atarlo, la secuencia es {' '.join(obtenida)} "

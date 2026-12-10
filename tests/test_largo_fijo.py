@@ -591,13 +591,16 @@ def _asentar_con_motor_falso(monkeypatch, lejos):
     return largos, a
 
 
-def test_si_queda_lejos_sigue_asentandose_en_dos_tandas(monkeypatch):
-    # El paso 2 del fugitivo quedaba a 0,39 d con 0,6 s de más; con 2 s, a 0,03 d (8 dic).
+def test_si_queda_lejos_sigue_asentandose_en_tandas(monkeypatch):
+    # El paso 2 del fugitivo quedaba a 0,39 d con 0,6 s de más; con 2 s, a 0,03 d (8 dic). El 4, con
+    # la cuerda que se da sobre el palo, a 0,31 d tras las dos primeras (9 dic): hay una tercera.
     from nudos.animar import ASENTAR_MAS
-    n1, n2 = (round(s * FPS) for s in ASENTAR_MAS)
+    n1, n2, n3 = (round(s * FPS) for s in ASENTAR_MAS)
     largos, a = _asentar_con_motor_falso(monkeypatch, lambda n: 0.4 if n < 30 + n1 + n2 else 0.05)
     assert largos == [30, 30 + n1, 30 + n1 + n2]
     assert a.fallas == [] and a.fases["asentar"] == (10, 30 + n1 + n2 - 1)
+    largos, a = _asentar_con_motor_falso(monkeypatch, lambda n: 0.4 if n < 30 + n1 + n2 + n3 else 0.05)
+    assert largos == [30, 30 + n1, 30 + n1 + n2, 30 + n1 + n2 + n3] and a.fallas == []
 
 
 def test_si_ya_quedo_cerca_no_se_asienta_de_mas(monkeypatch):
@@ -970,3 +973,60 @@ def test_la_punta_cruza_el_palo_sin_tocar_la_cuerda_que_esta_encima():
     # Llegando a la entrada, la punta pasa junto a lo que cruza: ahí no cambia.
     corto = Q[:52]
     assert _alejar_aire(corto, quieta, poste) is corto
+
+
+def test_sobre_el_palo_la_cuerda_que_pide_lo_levantado_sale_de_los_lados():
+    # El paso 5 del constrictor (9 dic): la guía levantaba las vueltas apretadas contra el palo para
+    # que pasara la punta, pero pedía 6,7 d de cuerda de más y el motor las dejaba pegadas al palo.
+    from nudos.anfitrion import Poste
+    from nudos.animar import HOLGURA_MIN, _dar_holgura, _recolocar
+    h = 0.2
+    n = 201
+    x = (np.arange(n) - 100) * h
+    recta = np.column_stack([x, np.zeros(n), np.full(n, 0.5)])
+    # Dos jorobas que estiran la cuerda 2x: una antes del nodo 100 y otra después.
+    G = recta.copy()
+    for c in (60, 140):
+        G[c - 10:c + 11, 2] += 1.5 * np.sin(np.linspace(0, np.pi, 21))
+    Q = _recolocar(G, 100, n - 1, h)
+    seg = np.linalg.norm(np.diff(Q, axis=0), axis=1)
+    assert seg.max() <= h + 1e-6                           # nada se estira
+    assert np.allclose(Q[100], G[100])                      # el nodo del medio no se mueve
+    assert Q[0, 0] > G[0, 0] + 0.5 and Q[-1, 0] < G[-1, 0] - 0.5   # los lados entran
+    # En la guía: solo sobre el palo y solo si falta más de HOLGURA_MIN.
+    poste = Poste(types.SimpleNamespace(radio=1.5, desde=-14.0, hasta=14.0))
+    k = np.full(n, 5.0)
+    def guia(alto):
+        H = recta.copy()
+        for c in (60, 140):
+            H[c - 10:c + 11, 2] += alto * np.sin(np.linspace(0, np.pi, 21))
+        return [types.SimpleNamespace(G=H.copy(), k=k.copy()) for _ in range(5)]
+    falta = lambda g: float(np.maximum(np.linalg.norm(np.diff(g[0].G, axis=0), axis=1) - h, 0).sum())
+    mucha, poca = guia(4.0), guia(0.6)
+    assert falta(mucha) > HOLGURA_MIN > falta(poca)
+    antes = [g.G.copy() for g in poca]
+    _dar_holgura(poca, h, poste)
+    assert all(np.array_equal(g.G, a) for g, a in zip(poca, antes))
+    _dar_holgura(mucha, h, poste)
+    assert falta(mucha) < 0.5
+    sin_palo = guia(4.0)
+    antes = [g.G.copy() for g in sin_palo]
+    _dar_holgura(sin_palo, h, None)
+    assert all(np.array_equal(g.G, a) for g, a in zip(sin_palo, antes))
+
+
+def test_la_cuerda_que_cuelga_casi_vertical_no_se_cruza_consigo_misma():
+    # Desde arriba, sus segmentos miden 0,02 d y un temblor de 0,02 d cruzaba dos a 0,2 d de cuerda
+    # (el fugitivo 4, 10 dic). Uno de 1 d de grueso no se cruza consigo mismo tan cerca; los de
+    # verdad se quedan.
+    from nudos.animar import _sin_cruces_pegados
+    from nudos.cruces import encontrar_cruces
+    z = np.arange(8) * -0.2
+    x = np.array([0, 0, 0.02, -0.01, 0.01, 0.0, 0, 0])
+    y = np.array([0, 0, 0.0, 0.01, 0.0, -0.01, 0, 0]) + np.arange(8) * 0.001
+    cuelga = encontrar_cruces(np.column_stack([x, y, z]), 0.2)
+    assert cuelga and _sin_cruces_pegados(cuelga, None) == ([], None)
+    t = np.linspace(0, 2 * np.pi, 80)
+    lazo = np.column_stack([np.sin(2 * t) * 3, np.sin(t) * 3, np.zeros_like(t)])   # un ocho
+    cruces = encontrar_cruces(lazo, float(np.linalg.norm(lazo[1] - lazo[0])))
+    assert len(cruces) == 1 and _sin_cruces_pegados(cruces, [(1.0, 2.0)]) == (cruces, [(1.0, 2.0)])
