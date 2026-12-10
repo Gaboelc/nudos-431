@@ -4,7 +4,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-- **La cola del video, del atado de los 33** (`claude/atado-33-b2f9cc`), una pregunta a la vez: 1) El ballestrinque doble 2 con la mano que cruza el palo sin tocar la cuerda de encima («Sí, así», 9 dic): previa, tira y la vuelta de cerca (`vuelta-cerca.png`, para comparar con `bd2-choque.png`) en `D:/nudos/atar-33/sesion/previa-bd2d/`; ata sin fallas (preguntado el 9 dic).
+- **El atado de los 33** (`claude/atado-33-b2f9cc`): nada en fila; lo próximo que necesite a Gabriel llega una pregunta a la vez, con su imagen.
 
 Los lugares de T19, retomados (3 dic): cada descarga se le pide de a una (Poly Haven, CC0). El farol, la manta del saco, el termo, el bidón y la tabla de picar, aprobados (3 dic); las de los lugares que siguen (la tienda, la leña, el asta…), cuando lleguen.
 
