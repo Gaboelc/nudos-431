@@ -1978,6 +1978,39 @@ def _aire(p0, t0, p1, t1, alto: float) -> np.ndarray:
     return np.vstack([a, b[1:]])
 
 
+AIRE_CERCA = 1.5       # d: si la punta, por el aire, pasa a menos de esto (de eje a eje) de la cuerda que
+AIRE_LEJOS = 2.5       # ya está sobre el palo, la mano cruza el palo esto más lejos de esa cuerda, a lo
+AIRE_ARRIBA = 1.5      # largo del palo, y esto más alta (Gabriel, 9 dic: «Sí, así»)
+
+
+def _alejar_aire(Q, quieta, solido) -> np.ndarray:
+    """El camino de la punta por el aire (`_aire`), sin tocar la cuerda que ya está sobre un palo
+    acostado (`quieta`: lo que no se mueve en el paso). En el paso 2 del ballestrinque doble, la
+    punta pasaba sobre el palo pegada al firme y arrastraba 5 d el comienzo de la cola, que después
+    volvía. Si pasa a menos de AIRE_CERCA, el camino sube AIRE_ARRIBA y se corre AIRE_LEJOS a lo
+    largo del palo, alejándose de esa cuerda, del todo donde pasaba más cerca y nada en sus dos
+    extremos: sale de la punta y llega a la entrada como antes. Si no, devuelve el mismo Q."""
+    from .anfitrion import Poste
+    if not isinstance(solido, Poste) or len(quieta) == 0:
+        return Q
+    x, _, r = solido.cilindricas(quieta)
+    sobre = ((r < solido.rb + 0.3) & (x > solido.desde) & (x < solido.hasta)
+             & (quieta[:, 2] > solido.zc))
+    P = quieta[sobre]
+    if not len(P):
+        return Q
+    D = np.linalg.norm(Q[:, None, :] - P[None, :, :], axis=2).min(axis=1)
+    k = int(np.argmin(D))
+    if D[k] >= AIRE_CERCA:
+        return Q
+    signo = 1.0 if Q[k, 0] >= float(P[:, 0].mean()) else -1.0
+    s = _largos_acum(Q)
+    sk, L = float(s[k]), float(s[-1])
+    w = np.where(s <= sk, _suave(np.clip(s / max(sk, 1e-9), 0.0, 1.0)),
+                 _suave(np.clip((L - s) / max(L - sk, 1e-9), 0.0, 1.0)))
+    return Q + w[:, None] * np.array([signo * AIRE_LEJOS, 0.0, AIRE_ARRIBA])
+
+
 def _al_alcance(r: float, r0: float, largo: float, tirante: bool = False) -> float:
     """La distancia r de lo que lleva la mano a lo último que la guía sostiene antes de la cuerda
     suelta, sin pasar de ALCANCE veces el `largo` de cuerda que hay entre los dos, si la cola sale
@@ -2459,6 +2492,9 @@ def _tramo_largo_punta(A: PoseVideo, B: PoseVideo, solido=None, cinta=None,
         nudo = A.X[sig <= o + s0 + 1e-9]
         alto = max(float(np.max(nudo[:, 2])) + 1.5, float(A.X[-1, 2]) + 1.0, float(E[2]) + 0.5)
         Q, lq = _por_largo(_aire(A.X[-1], t_ini, E, t_ent, alto))
+        Q2 = _alejar_aire(Q, nudo, solido)
+        if Q2 is not Q:
+            Q, lq = _por_largo(Q2)
         u_ini = s_ent - float(lq[-1])
     else:
         s_ent, u_ini = cinta.s_ent, cinta.u_ini
