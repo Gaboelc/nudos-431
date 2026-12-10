@@ -969,6 +969,11 @@ def test_en_el_lazo_recogido_lo_de_encima_pasa_sobre_lo_de_abajo_antes_de_tocarl
     G[60:, 0] -= 2.0
     _levantar_cruces(G, sobre, bajo, libre, h)
     assert G[90, 2] - G[60, 2] >= CRUCE_LEVANTA - 1e-6        # encima, del todo, al llegar
+    # Aunque lo de abajo ya esté en el camino (no suelto), lo de encima sube.
+    G3 = antes.copy(); G3[60:, 0] -= 2.0
+    solo = np.zeros(120, bool); solo[80:110] = True
+    _levantar_cruces(G3, sobre, bajo, solo, h)
+    assert G3[90, 2] - G3[60, 2] >= CRUCE_LEVANTA - 1e-6 and np.allclose(G3[~solo], (antes - [0, 0, 0])[~solo] - np.where(np.arange(120)[:, None] >= 60, [2.0, 0, 0], 0)[~solo])
     # Sin cruces del lazo consigo mismo, la guía no cambia.
     G2 = antes.copy()
     _levantar_cruces(G2, np.zeros(0, int), np.zeros(0, int), libre, h)
@@ -995,3 +1000,6 @@ def test_la_punta_cruza_el_palo_sin_tocar_la_cuerda_que_esta_encima():
     lejos = Q + np.array([-8.0, 0.0, 0.0])
     assert _alejar_aire(lejos, quieta, poste) is lejos
     assert _alejar_aire(Q, quieta, None) is Q
+    # Llegando a la entrada, la punta pasa junto a lo que cruza: ahí no cambia.
+    corto = Q[:52]
+    assert _alejar_aire(corto, quieta, poste) is corto
