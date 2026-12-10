@@ -4,7 +4,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-- **El atado de los 33** (`claude/atado-33-b2f9cc`), una pregunta a la vez: el fugitivo 4 (preguntado el 10 dic) (12 s de enhebrar y unos 6 s con la punta fuera de cuadro; si es largo, acortar el aire o bajar la punta), previas y hojas en `D:/nudos/atar-33/sesion/previa-holgura/`, con 4b605f9.
+- **El atado de los 33** (`claude/atado-33-b2f9cc`): el fugitivo 4 vuelve con otra previa (pidió que la punta no salga de cuadro y un aire más corto, 10 dic).
 - **El fin de semana:** Gabriel se va el viernes 11 dic a las 4:30 a. m. (lo dijo el 9 dic), así que lo que quede corriendo se lanza el jueves 10 en la noche. El atado se integra el jueves con lo que ya ata («Sí, el jueves», 9 dic). Horario aprobado («Sí, así», 9 dic, 094efbd): el atado corta a las 18:00; de 18:00 a 21:30, referencia, sellado y suite; de 21:30 a 2:00, el atado completo; de 2:00 a 3:00, la tabla y la integración; antes de las 4:30, las previas. El jueves en la tarde, la gestora le pregunta si se lanzan las previas de prueba de los nudos que atan enteros, con la lista y lo que tarda. Revisado (9 dic): las 36 especificaciones tienen su guion entero (la `voz` de cada paso y el bloque `video`); la locución se genera al hacer la previa con Qwen3-TTS en la tarjeta y queda en el caché de la voz, así que la que falte suma tiempo de tarjeta.
 
 Los lugares de T19, retomados (3 dic): cada descarga se le pide de a una (Poly Haven, CC0). El farol, la manta del saco, el termo, el bidón y la tabla de picar, aprobados (3 dic); las de los lugares que siguen (la tienda, la leña, el asta…), cuando lleguen.
