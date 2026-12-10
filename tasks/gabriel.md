@@ -4,7 +4,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-- **La cola del video, del atado de los 33** (`claude/atado-33-b2f9cc`), una pregunta a la vez: 1) el puño de mono 6 con el puño más chico («Sí, cámbiala», 9 dic): el radio 5,0 aprobado no pasa la construcción (tramos a 0,95 d, la cuerda se estira más de 2 %); con 5,2 sí (12,5 d en vez de 12,1, un 5 % más chico en vez de un 8 %). Con su previa, su tira y la imagen impresa del paso 6: ¿le basta el 5,2 o se rehace el camino del chicote para llegar a 5,0? El atado y la gestora recomiendan el 5,2. 2) El ballestrinque doble 2 con la mano que cruza el palo sin tocar la cuerda de encima («Sí, así», 9 dic): su previa y su tira nuevas. 3) La previa del tensor 3 con el lazo recogido (el atado levanta el lado del lazo que va por encima para que llegue a la pose; cumple el «En todos», sin pregunta nueva).
+- **La cola del video, del atado de los 33** (`claude/atado-33-b2f9cc`), una pregunta a la vez: 1) El ballestrinque doble 2 con la mano que cruza el palo sin tocar la cuerda de encima («Sí, así», 9 dic): su previa y su tira nuevas. 2) La previa del tensor 3 con el lazo recogido (el atado levanta el lado del lazo que va por encima para que llegue a la pose; cumple el «En todos», sin pregunta nueva).
 
 Los lugares de T19, retomados (3 dic): cada descarga se le pide de a una (Poly Haven, CC0). El farol, la manta del saco, el termo, el bidón y la tabla de picar, aprobados (3 dic); las de los lugares que siguen (la tienda, la leña, el asta…), cuando lleguen.
 
