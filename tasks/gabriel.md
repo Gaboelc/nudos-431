@@ -5,7 +5,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 ## Ahora
 
 - **El atado de los 33** (`claude/atado-33-b2f9cc`): nada en fila; lo próximo que necesite a Gabriel llega una pregunta a la vez, con su imagen.
-- **El fin de semana (viernes 11 dic en la noche):** el atado se integra el jueves con lo que ya ata («Sí, el jueves», 9 dic). Antes del viernes, la gestora le pregunta si se lanzan las previas de prueba de los nudos que atan enteros, con la lista y lo que tarda. Revisado (9 dic): las 36 especificaciones tienen su guion entero (la `voz` de cada paso y el bloque `video`); la locución se genera al hacer la previa con Qwen3-TTS en la tarjeta y queda en el caché de la voz, así que la que falte suma tiempo de tarjeta.
+- **El fin de semana:** Gabriel se va el viernes 11 dic a las 4:30 a. m. (lo dijo el 9 dic), así que lo que quede corriendo se lanza el jueves 10 en la noche. El atado se integra el jueves con lo que ya ata («Sí, el jueves», 9 dic). El jueves en la tarde, la gestora le pregunta si se lanzan las previas de prueba de los nudos que atan enteros, con la lista y lo que tarda. Revisado (9 dic): las 36 especificaciones tienen su guion entero (la `voz` de cada paso y el bloque `video`); la locución se genera al hacer la previa con Qwen3-TTS en la tarjeta y queda en el caché de la voz, así que la que falte suma tiempo de tarjeta.
 
 Los lugares de T19, retomados (3 dic): cada descarga se le pide de a una (Poly Haven, CC0). El farol, la manta del saco, el termo, el bidón y la tabla de picar, aprobados (3 dic); las de los lugares que siguen (la tienda, la leña, el asta…), cuando lleguen.
 
