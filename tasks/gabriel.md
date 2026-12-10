@@ -5,6 +5,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 ## Ahora
 
 - **El atado de los 33** (`claude/atado-33-b2f9cc`): nada en fila; lo próximo que necesite a Gabriel llega una pregunta a la vez, con su imagen.
+- **El fin de semana (viernes 11 dic en la noche):** el atado se integra el jueves con lo que ya ata («Sí, el jueves», 9 dic). Antes del viernes, la gestora le pregunta si se lanzan las previas de prueba de los nudos que atan enteros, con la lista y lo que tarda.
 
 Los lugares de T19, retomados (3 dic): cada descarga se le pide de a una (Poly Haven, CC0). El farol, la manta del saco, el termo, el bidón y la tabla de picar, aprobados (3 dic); las de los lugares que siguen (la tienda, la leña, el asta…), cuando lleguen.
 
