@@ -346,8 +346,8 @@ def test_a_medio_apretar_las_vueltas_no_se_atraviesan():
             assert d["secuencia"] == sec
             pares = cKDTree(P).query_pairs(1.0, output_type="ndarray")
             assert not np.any(np.abs(pares[:, 0] - pares[:, 1]) * 0.1 > 3.0)
-    assert np.all(np.diff(largos) < 0.0) and np.max(-np.diff(largos)) < 1.0
-    assert largos[-1] == pytest.approx(398.7, abs=0.1)
+    assert np.all(np.diff(largos) < 0.0) and np.max(-np.diff(largos)) < 2 * (largos[0] - largos[-1]) / 100
+    assert largos[-1] == pytest.approx(381.3, abs=0.1)   # radio 5,2 (Gabriel, 9 dic: «Sí, cámbiala»)
     # Suelto, el puño es el del tercer juego en los dedos: solo cambia el chicote.
     d0, d5 = apretando(p, 0.0), Cuerda(p, solo=("vuelta-3-3",)).paso("vuelta-3-3")
     k = d0["marcas"]["C3"] + 1
@@ -362,7 +362,7 @@ def poses(modelo):
 
 def test_al_apretar_el_firme_se_alarga(modelo, poses):
     """Con la cuerda de largo fijo, la del video es la más larga (la del tercer juego), y al apretar
-    lo que sobra sale por el firme: sigue derecho antes del de la ficha, 81 d más largo."""
+    lo que sobra sale por el firme: sigue derecho antes del de la ficha, 98 d más largo."""
     from nudos.animar import comprobar_poses_plantilla
     A, B = poses[4], poses[5]
     N, h = len(B.X), B.h

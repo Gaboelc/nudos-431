@@ -2533,6 +2533,8 @@ def _tramo_largo_punta(A: PoseVideo, B: PoseVideo, solido=None, cinta=None,
     i_rec, X_rec = recoger if recoger is not None else (F + 1, None)
     L0 = None
     LB = B.X[i_ancla:int(np.flatnonzero(pierna_toda)[-1]) + 2] if pierna_toda.any() else None
+    sobre, bajo = (_cruces_propios(B.X, i_ancla, i_ancla + len(LB), h) if recoger is not None and LB is not None
+                   else (np.zeros(0, int), np.zeros(0, int)))
     guia = []
     for f, (b, cr) in enumerate(zip(borr, cruces)):
         ut = float(U[f])
@@ -2614,6 +2616,7 @@ def _tramo_largo_punta(A: PoseVideo, B: PoseVideo, solido=None, cinta=None,
                 L0 = np.asarray(X_rec, float)[i_ancla:je + 1]
             G[libre] = _recogido(L0, LB, G[i_ancla], G[je], sig[libre] - sig[i_ancla],
                                  (je - i_ancla) * h, h)
+            _levantar_cruces(G, sobre, bajo, libre, h)
             if solido is not None and hasattr(solido, "empujar"):
                 solido.empujar(G, libre)
             k[libre] = RESORTE * float(_suave(min(1.0, (f - i_rec) / (RECOGER_ENTRA * FPS))))
@@ -2666,6 +2669,43 @@ def _recogido(L0, LB, P0, P1, x, largo: float, h: float) -> np.ndarray:
 
 
 RECOGER_ENTRA = 0.5    # s: lo que tarda el resorte del lazo en llegar a RESORTE, al empezar a guiarlo
+CRUCE_LEVANTA = 1.0    # d: en el lazo recogido, lo que va encima de un cruce consigo mismo pasa esto más
+CRUCE_CERCA = 3.0      # alto que lo de abajo desde que están a esto (de lado), y del todo desde 1 d
+CRUCE_ANCHO = 1.5      # d: a cada lado del nodo de encima, la cuerda que se levanta con él
+
+
+def _cruces_propios(X, i0: int, i1: int, h: float) -> tuple[np.ndarray, np.ndarray]:
+    """Los cruces de la cuerda X[i0:i1] consigo misma: los pares de nodos (encima, debajo), lejos por
+    la cuerda, que vistos desde arriba quedan a menos de un diámetro, el primero más alto."""
+    idx = np.arange(i0, min(i1, len(X)))
+    P = np.asarray(X, float)[idx]
+    D = np.linalg.norm(P[:, None, :2] - P[None, :, :2], axis=2)
+    lejos = np.abs(idx[:, None] - idx[None, :]) * h > 4.0
+    a, b = np.nonzero(lejos & (D < 1.0) & (P[:, None, 2] - P[None, :, 2] > 0.5))
+    return idx[a], idx[b]
+
+
+def _levantar_cruces(G, sobre, bajo, mascara, h: float) -> None:
+    """En el lazo recogido, levanta en G (los nodos de `mascara`) lo que va encima de cada cruce del
+    lazo consigo mismo (`_cruces_propios` de la pose) para que pase CRUCE_LEVANTA sobre lo de abajo
+    antes de tocarlo. La guía juntaba los dos lados casi a la misma altura y el motor elegía el lado
+    (el paso 3 del tensor quedaba con el cruce al revés)."""
+    m = mascara[sobre] & mascara[bajo]
+    if not m.any():
+        return
+    a, b = sobre[m], bajo[m]
+    d = np.linalg.norm(G[a, :2] - G[b, :2], axis=1)
+    peso = _suave(np.clip((CRUCE_CERCA - d) / (CRUCE_CERCA - 1.0), 0.0, 1.0))
+    falta = np.maximum(0.0, G[b, 2] + CRUCE_LEVANTA - G[a, 2]) * peso
+    if not np.any(falta > 0.0):
+        return
+    w = max(1, int(round(CRUCE_ANCHO / h)))
+    sube = np.zeros(len(G))
+    for i, df in zip(a, falta):
+        if df > 0.0:
+            j = np.arange(max(0, i - w), min(len(G), i + w + 1))
+            sube[j] = np.maximum(sube[j], df * 0.5 * (1.0 + np.cos(np.pi * (j - i) / (w + 1))))
+    G[:, 2] += np.where(mascara, sube, 0.0)
 
 
 VEL_DESLIZAR = 8.0     # d/s: el firme que corre a lo largo de sí mismo
