@@ -973,3 +973,25 @@ def test_en_el_lazo_recogido_lo_de_encima_pasa_sobre_lo_de_abajo_antes_de_tocarl
     G2 = antes.copy()
     _levantar_cruces(G2, np.zeros(0, int), np.zeros(0, int), libre, h)
     assert np.array_equal(G2, antes)
+
+
+def test_la_punta_cruza_el_palo_sin_tocar_la_cuerda_que_esta_encima():
+    # El paso 2 del ballestrinque doble (Gabriel, 9 dic: «Sí, así»): la punta pasaba sobre el palo
+    # pegada al firme y arrastraba el comienzo de la cola. Ahora cruza más lejos y más alta.
+    from nudos.anfitrion import Poste
+    from nudos.animar import AIRE_ARRIBA, AIRE_CERCA, _alejar_aire
+    poste = Poste(types.SimpleNamespace(radio=1.5, desde=-14.0, hasta=14.0))
+    arriba = poste.zc + poste.rb
+    quieta = np.column_stack([np.linspace(1.0, 13.0, 61), np.zeros(61), np.full(61, arriba)])
+    y = np.linspace(5.0, -5.0, 101)
+    Q = np.column_stack([np.full(101, 0.3), y, arriba + 0.8 * np.exp(-(y / 3.0) ** 2)])
+    Q2 = _alejar_aire(Q, quieta, poste)
+    d = np.linalg.norm(Q2[:, None] - quieta[None], axis=2).min()
+    assert d >= AIRE_CERCA
+    assert np.allclose(Q2[[0, -1]], Q[[0, -1]])            # sale de la punta y llega a la entrada
+    k = int(np.argmin(np.abs(y)))
+    assert Q2[k, 0] < Q[k, 0] - 2.0 and Q2[k, 2] >= Q[k, 2] + AIRE_ARRIBA - 1e-6
+    # Lejos de la cuerda, o sin palo, el camino no cambia.
+    lejos = Q + np.array([-8.0, 0.0, 0.0])
+    assert _alejar_aire(lejos, quieta, poste) is lejos
+    assert _alejar_aire(Q, quieta, None) is Q
