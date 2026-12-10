@@ -1112,12 +1112,15 @@ def punta_suave(X, h: float, largo: float = PUNTA[0], umbral: float = PUNTA[1]) 
 
 
 def _preparar_malla(X, tramos, ruta: str, h: float, velocidad=None, estilo: str = "real", s=None,
-                    cuerpos: dict | None = None, trenza: tuple[int, int] | None = None) -> None:
+                    cuerpos: dict | None = None, trenza: tuple[int, int] | None = None, radio: float = 0.5,
+                    grosor: float = 1.0, otras=()) -> None:
     """La malla de la cuerda de un cuadro, con la trenza en la geometría (T20b) y la velocidad de
     cada vértice, en un npz que Blender espera: se escribe con otro nombre y se renombra, para
     que Blender nunca lea uno a medias. `s` es el σ de cada punto (por omisión, j·h). Con `cuerpos`, los
     sólidos que se mueven van donde están en el cuadro. `trenza`: los anillos por tramo y los lados de cada anillo (por
-    omisión, los de siempre: `armado.TRENZA` los baja en la previa)."""
+    omisión, los de siempre: `armado.TRENZA` los baja en la previa). En un nudo de varias cuerdas
+    (`dos_cuerdas.piezas`), `radio` y `grosor` son los de esta cuerda y `otras`, las demás, que la aplastan donde
+    aprietan (como en `blender.malla_trenza`)."""
     from . import blender
     from .cuerpos_video import solidos_movidos
     from .trenza import ESTILOS
@@ -1126,7 +1129,8 @@ def _preparar_malla(X, tramos, ruta: str, h: float, velocidad=None, estilo: str 
     # de la cuerda, así que la trenza va pegada a ella aunque se mueva. En una plantilla (T21d),
     # la punta que sale de la mano va en su σ, entre dos nodos.
     s = np.arange(len(X)) * h if s is None else np.asarray(s, float)
-    m = blender.malla_trenza(X, tramos=tramos, mosaico=ESTILOS[estilo].mosaico, otras=[(X, s, 0.5, True)],
+    m = blender.malla_trenza(X, radio=radio, grosor=grosor, tramos=tramos, mosaico=ESTILOS[estilo].mosaico,
+                             otras=[(X, s, radio, True), *otras],
                              solidos=_SOLIDOS if _SOLIDOS is None else solidos_movidos(_SOLIDOS, _CUERPOS, cuerpos),
                              velocidad=velocidad, s=s,
                              **({} if trenza is None else {"sub": trenza[0], "lados": trenza[1]}))
