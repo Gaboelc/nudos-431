@@ -372,3 +372,32 @@ def test_al_rehacer_toda_la_cuerda_va_de_una_pose_a_la_otra():
     nB = visibles(B.visible, h, N)
     assert len(tr.guia[-1].G) == nB and np.allclose(tr.guia[-1].G, B.X[:nB])
     assert tr.visible[-1] == pytest.approx(B.visible)
+
+
+def test_un_par_de_la_pose_a_menos_de_dmin_se_separa_sin_cambiar_el_largo():
+    # En la pose 3 del amarre diagonal quedaban dos tramos a 0,941 d: el paso 3 terminaba a 0,939 y
+    # el 4 no podía empezar (10 dic). Una pose sin pares tan cerca no cambia.
+    from scipy.spatial import cKDTree
+    from nudos.animar import DESPEGAR_A, _despegar
+    from nudos.fisica.contacto import DMIN, VECINOS
+    h = 0.2
+
+    def cuerda(encima):
+        # Por la mesa hasta (20, 0), una vuelta amplia y por encima de lo primero en (10, 0).
+        P = np.array([[0, 0], [20, 0], [20, -10], [10, -10], [10, 10]], float)
+        L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
+        s = np.arange(0, L[-1], h)
+        X = np.column_stack([np.interp(s, L, P[:, 0]), np.interp(s, L, P[:, 1]), np.full_like(s, 0.5)])
+        ultimo = s > L[-2]
+        X[ultimo, 2] += encima * np.exp(-(X[ultimo, 1] / 1.5) ** 2)
+        return X
+
+    largo = lambda P: np.linalg.norm(np.diff(P, axis=0), axis=1).sum()
+    X = cuerda(0.94)
+    Y = _despegar(X, h)
+    pares = cKDTree(Y).query_pairs(DMIN, output_type="ndarray")
+    assert not len(pares[np.abs(pares[:, 0] - pares[:, 1]) * h > VECINOS])
+    assert np.abs(Y - X).max() == pytest.approx((DESPEGAR_A - 0.94) / 2, abs=0.003)
+    assert abs(largo(Y) / largo(X) - 1) < 5e-4   # el motor admite ±0,5 %
+    lejos = cuerda(1.0)
+    assert np.array_equal(_despegar(lejos, h), lejos)

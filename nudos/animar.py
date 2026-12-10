@@ -4523,9 +4523,46 @@ def poses_plantilla(modelo) -> list[PoseVideo]:
         for k2 in range(k + 1, K):
             X[len(VIS[k2 - 1]):len(VIS[k2])] = VIS[k2][len(VIS[k2 - 1]):]
         res = (float(r.resaltado[0]), float(r.resaltado[1])) if r.resaltado else None
+        X[:len(VIS[k])] = _despegar(X[:len(VIS[k])], h)
         out.append(PoseVideo(r.n, X, h, 0.0, hitos[k], vis[k] - hitos[k], Xf[k], hf[k], res, r.esperada,
                              "mano", visible=vis[k]))
     return out
+
+
+DESPEGAR_A = 0.97      # d: un par de la pose a menos de dmin se separa hasta esto
+DESPEGAR_ANCHO = 1.0   # d: y lo que se mueve se reparte así a lo largo de la cuerda, para no doblarla
+
+
+def _despegar(X, h: float, vueltas: int = 100) -> np.ndarray:
+    """X con los pares a menos de DMIN separados hasta DESPEGAR_A. El motor no puede partir de dos
+    tramos a menos de dmin ni llegar a ellos: en la pose 3 del amarre diagonal quedaban dos a 0,941 d
+    (10 dic), y el paso 3 terminaba a 0,939 y el 4 no podía empezar. Se mueven solo los nodos de
+    cerca del par, unos 0,015 d, sin cambiar el largo. Sin pares tan cerca, X no cambia."""
+    from scipy.spatial import cKDTree
+    from .fisica.contacto import DMIN, VECINOS
+    X = np.asarray(X, float)
+    s = np.arange(len(X)) * h
+    for _ in range(vueltas):
+        pares = cKDTree(X).query_pairs(DMIN, output_type="ndarray")
+        pares = pares[np.abs(pares[:, 0] - pares[:, 1]) * h > VECINOS] if len(pares) else pares
+        if not len(pares):
+            return X
+        if _ == 0:
+            X = X.copy()
+        # Cada nodo, el promedio de lo que le piden los pares de cerca por el peso del más cercano: un
+        # par solo se mueve lo justo, y dos tramos paralelos no suman lo de todos sus pares.
+        suma, pesos, mayor = np.zeros_like(X), np.zeros(len(X)), np.zeros(len(X))
+        for i, j in pares:
+            u = X[i] - X[j]
+            d = float(np.linalg.norm(u))
+            u = u / max(d, 1e-9) * (DESPEGAR_A - d) / 2
+            for k, signo in ((i, 1.0), (j, -1.0)):
+                w = np.exp(-((s - s[k]) / DESPEGAR_ANCHO) ** 2 / 2)
+                suma += w[:, None] * signo * u
+                pesos += w
+                mayor = np.maximum(mayor, w)
+        X += suma / np.maximum(pesos, 1e-12)[:, None] * mayor[:, None]
+    return X
 
 
 def _recta_desde(X, h: float, n: int) -> np.ndarray:
