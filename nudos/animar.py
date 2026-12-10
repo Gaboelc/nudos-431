@@ -1981,6 +1981,7 @@ def _aire(p0, t0, p1, t1, alto: float) -> np.ndarray:
 AIRE_CERCA = 1.5       # d: si la punta, por el aire, pasa a menos de esto (de eje a eje) de la cuerda que
 AIRE_LEJOS = 2.5       # ya está sobre el palo, la mano cruza el palo esto más lejos de esa cuerda, a lo
 AIRE_ARRIBA = 1.5      # largo del palo, y esto más alta (Gabriel, 9 dic: «Sí, así»)
+AIRE_ENTRADA = 4.0     # d: salvo en esto antes de la entrada, donde la punta llega a la cuerda que cruza
 
 
 def _alejar_aire(Q, quieta, solido) -> np.ndarray:
@@ -1989,7 +1990,8 @@ def _alejar_aire(Q, quieta, solido) -> np.ndarray:
     punta pasaba sobre el palo pegada al firme y arrastraba 5 d el comienzo de la cola, que después
     volvía. Si pasa a menos de AIRE_CERCA, el camino sube AIRE_ARRIBA y se corre AIRE_LEJOS a lo
     largo del palo, alejándose de esa cuerda, del todo donde pasaba más cerca y nada en sus dos
-    extremos: sale de la punta y llega a la entrada como antes. Si no, devuelve el mismo Q."""
+    extremos: sale de la punta y llega a la entrada como antes. Si no, o si donde pasa más cerca
+    está a menos de AIRE_ENTRADA de la entrada, devuelve el mismo Q."""
     from .anfitrion import Poste
     if not isinstance(solido, Poste) or len(quieta) == 0:
         return Q
@@ -2006,6 +2008,10 @@ def _alejar_aire(Q, quieta, solido) -> np.ndarray:
     signo = 1.0 if Q[k, 0] >= float(P[:, 0].mean()) else -1.0
     s = _largos_acum(Q)
     sk, L = float(s[k]), float(s[-1])
+    if L - sk < AIRE_ENTRADA:
+        # Llegando a la entrada, la punta tiene que pasar junto a lo que cruza (13 pasos sobre el
+        # palo, 9 dic); en el ballestrinque doble 2, pasaba más cerca 8,7 d antes.
+        return Q
     w = np.where(s <= sk, _suave(np.clip(s / max(sk, 1e-9), 0.0, 1.0)),
                  _suave(np.clip((L - s) / max(L - sk, 1e-9), 0.0, 1.0)))
     return Q + w[:, None] * np.array([signo * AIRE_LEJOS, 0.0, AIRE_ARRIBA])
@@ -2726,7 +2732,9 @@ def _levantar_cruces(G, sobre, bajo, mascara, h: float) -> None:
     lazo consigo mismo (`_cruces_propios` de la pose) para que pase CRUCE_LEVANTA sobre lo de abajo
     antes de tocarlo. La guía juntaba los dos lados casi a la misma altura y el motor elegía el lado
     (el paso 3 del tensor quedaba con el cruce al revés)."""
-    m = mascara[sobre] & mascara[bajo]
+    # Solo se levanta lo de encima, que es lo suelto; lo de abajo puede estar ya en el camino (en el
+    # paso 3 del tensor, los dos lados se juntan cuando el de abajo ya entró).
+    m = mascara[sobre]
     if not m.any():
         return
     a, b = sobre[m], bajo[m]
