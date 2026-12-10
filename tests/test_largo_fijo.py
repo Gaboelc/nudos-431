@@ -644,7 +644,7 @@ def _tirar_con_motor_falso(monkeypatch, estira, estira_tirante=None):
                   resaltado=None, esperada=None, modo="punta", enhebra=True)
     pedidos = []
 
-    def enhebrar(A, B, solido=None, lento=0.0, tirante=False, suave=False, recoger=None):
+    def enhebrar(A, B, solido=None, lento=0.0, tirante=False, suave=False, recoger=None, levantar=False):
         pedidos.append("tirante" if tirante else lento)
         guia = [types.SimpleNamespace(lento=lento, tirante=tirante) for _ in range(30)]
         return Tramo(2, "punta", X.copy(), X.copy(), guia, {"tirar": (0, 9), "asentar": (10, 29)})
@@ -730,7 +730,7 @@ def test_si_al_tirar_el_motor_lanza_el_lazo_se_repite_recogiendolo(monkeypatch, 
         y[:, 2] += dz if recoger is None or f < 3 else min(dz, 0.0)
         return y
 
-    def enhebrar(A, B, solido=None, lento=0.0, tirante=False, suave=False, recoger=None):
+    def enhebrar(A, B, solido=None, lento=0.0, tirante=False, suave=False, recoger=None, levantar=False):
         pedidos.append(recoger)
         guia = [types.SimpleNamespace(G=cuadro(f, recoger), k=k.copy(), recoger=recoger) for f in range(12)]
         return Tramo(2, "punta", X.copy(), X.copy(), guia, {"tirar": (0, 9), "asentar": (10, 11)})
@@ -746,7 +746,8 @@ def test_si_al_tirar_el_motor_lanza_el_lazo_se_repite_recogiendolo(monkeypatch, 
     from nudos.anfitrion import Poste
     poste = Poste(types.SimpleNamespace(radio=1.5, desde=-14.0, hasta=14.0))
     a = an.animar_largo(B, B, solido=poste)
-    assert pedidos[0] is None and len(pedidos) == 2
+    # Si el lazo recogido no llega, se prueba una vez más levantando los cruces del lazo.
+    assert pedidos[0] is None and len(pedidos) == (3 if lejos else 2)
     f, Xr = pedidos[1]
     assert f == 2 and np.allclose(Xr[5:12, 2], 0.0)
     assert (max(float(np.max(x[5:12, 2])) for x in a.X) < 1.0) is not lejos
