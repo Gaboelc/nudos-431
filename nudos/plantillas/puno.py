@@ -41,7 +41,9 @@ ESFERA, CENTRO, FUERA = 10, 11, 12
 PASO_VUELTA = 1.1      # entre dos vueltas vecinas de un juego
 CAPA = 1.05            # cuánto más lejos del centro va una vuelta donde pasa por encima
 HOLGURA = 0.9          # más allá de la vuelta de afuera del otro juego, la cara sigue entera
-RADIO = {3: 5.5, 4: 6.5}           # apretado: la distancia del centro a la capa de adentro
+RADIO = {3: 5.2, 4: 6.5}           # apretado: la distancia del centro a la capa de adentro. Con 3 juegos,
+                                   # 5,2 (12,5 d de alto; con 5,5 apretar casi no lo achicaba: Gabriel, 9 dic; con
+                                   # 5,0 o 5,1, la cuerda se dobla o se estira de más junto al chicote)
 # Suelto, en los dedos: cada juego es una vuelta redondeada alrededor de lo que rodea.
 ESQUINA = 2.5          # radio de las esquinas de las vueltas del segundo y el tercer juego
 HOLGURA_A = 3.0        # del tercer juego a los costados del primero, entre los dedos
