@@ -101,6 +101,8 @@ Lo que se vio de los que faltan:
 
 ## Para la próxima sesión
 
+**Lo primero después del corte (Gabriel, 10 dic: «Después del corte»): el camino nuevo de la punta por el aire.** Hoy la punta sube a la altura del nudo más 1,5 d a mitad de camino, lejos del nudo, y va a `VEL_AIRE` (10 d/s); en el fugitivo 4 viene de 45 d y queda 5,5 s fuera de cuadro. El camino nuevo va bajo (unos 2 d sobre la mesa, sin rozar la cola), a unos 25 d/s, y sube solo al llegar, para pasar sobre el nudo y bajar a la entrada: en el fugitivo 4, 4,0 s de aire y 2,1 s fuera de cuadro (imagen en `D:/nudos/atar-33/sesion/previa-holgura/fugitivo4-aire-propuesta.png`; el cálculo, `aire_calcular.py` en el scratchpad de la sesión del 10 dic). Se aplica a todos los pasos con aire largo (medidos el 10 dic: 14 con más de 50 d, unos 25 con más de 25 d). Vuelven a Gabriel el ballestrinque doble 2 y el nudo aguja 3, aprobados, y el fugitivo 4 (sin aprobar, fuera de las previas del fin de semana del 12 dic). Para el corte del 10 dic, el aire no se toca.
+
 Orden que recomendó la gestora, de lo más barato a lo más caro:
 
 1. El tensor ajustable: una sola falla, el largo de la cuerda en el paso 2 (de 0,9990 a 1,0127 del nominal; el máximo es ±0,5 %).
