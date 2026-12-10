@@ -16,7 +16,7 @@ Buscado y medido en parte por la gestora (1 dic). Lo de antes está en `tasks/t/
 ## Qué falta
 
 1. Después del 4K: el motor en dos grupos (T8), la 29 y la 32, y la 31 y la 33. (La 20 y la 21: Gabriel no vio diferencia a ciegas y no se aplican.)
-2. Después del 4K, con la tarjeta sola: medir sin trazado, el enfoque sin temblor y, ya sin temblor, 24 muestras, encima de la 28 y la 34, con pares a ciegas y el parpadeo, para los otros 33 («Sí, después del 4K», 3 dic; «Sí, que la prepare», 3 dic). Medida el 3 dic: «Los tres ajustes, medidos». Gabriel: «Sí, los tres» (3 dic). Programados en `claude/tres-ajustes-33` («Los tres ajustes, programados»): falta integrarlos. En «En la práctica», Gabriel: «Sí, medirlos» (3 dic). Medida el 4 dic con el grupo 2 («En la práctica» con los tres ajustes, medida»): con los tres juntos ahorra del 27 al 35 % y no sube el parpadeo. Gabriel, después de los 14 pares a ciegas: «Todos menos el del trazado» (4 dic). Programado en `claude/tres-practica` («En la práctica» con dos ajustes, programada»): falta su suite entera e integrarlo.
+2. Después del 4K, con la tarjeta sola: medir sin trazado, el enfoque sin temblor y, ya sin temblor, 24 muestras, encima de la 28 y la 34, con pares a ciegas y el parpadeo, para los otros 33 («Sí, después del 4K», 3 dic; «Sí, que la prepare», 3 dic). Medida el 3 dic: «Los tres ajustes, medidos». Gabriel: «Sí, los tres» (3 dic). Programados en `claude/tres-ajustes-33` («Los tres ajustes, programados»): falta integrarlos. En «En la práctica», Gabriel: «Sí, medirlos» (3 dic). Medida el 4 dic con el grupo 2 («En la práctica» con los tres ajustes, medida»): con los tres juntos ahorra del 27 al 35 % y no sube el parpadeo. Gabriel, después de los 14 pares a ciegas: «Todos menos el del trazado» (4 dic). Programado en `claude/tres-practica` («En la práctica» con dos ajustes, programada») y en `main` (6418fe5, 4 dic). El guion corrió en un Blender de verdad, sin dibujar, el 9 dic, y pone lo que tiene que poner («El guion de «En la práctica», en un Blender de verdad»). Falta mirar el primer cuadro de verdad, cuando el primero de los 33 tenga su escena de «En la práctica».
 3. La memoria con dos Blender en 4K pasa de 2 × `MEMORIA_GRANDE` en el amarre («Los tres ajustes, medidos»). Gabriel: «Sí, a 5500» (3 dic): `MEMORIA_GRANDE` pasa de 5200 a 5500, en `claude/tres-ajustes-33`.
 
 ## Qué espera a Gabriel
@@ -169,6 +169,27 @@ Gabriel: «Sí, los tres» (3 dic). Sobre `main` (88a5a3a), con T8 y el grupo 1 
 - **Nada corrió en la tarjeta.** Que Blender 5.2 pone esos dos ajustes así ya se vio en la medida: `dentro.py` los ponía y los leía en cada corrida. Lo que no corrió nunca en un Blender de verdad es el guion: que importe `video.py` y cambie su `asp.motor`. Las pruebas lo cargan con un `bpy` de mentira.
 - **Las pruebas:** tres nuevas en `tests/test_armado.py`: el guion pone los dos ajustes, cada uno por su lado, y deja lo demás de la 28; los ajustes van en el 4K y el reel de los 33 y no en los pilotos ni en las previas, con la base de antes bit a bit donde no van; y Blender se abre con el guion que toca. La de la memoria, con los números nuevos. Los 17 errores a propósito sobre el código nuevo se notan (dos sobrevivían hasta que las pruebas pusieron cada ajuste solo). Pasan los cuatro módulos que lo tocan (`test_armado`, `test_video`, `test_color` y `test_suelo`) con `-k "not blender"`, en un proceso. La suite entera, la gestora.
 
+## El guion de «En la práctica», en un Blender de verdad (9 dic, sin dibujar)
+
+Gabriel aprobó la primera corrida real del guion («Sí, las dos», 9 dic). La idea era dibujar un cuadro de «En la práctica» de uno de los 33, pero ninguno puede todavía, y tampoco podrá después de integrar el atado. «En la práctica» solo existe para los nudos de `utileria.LUGAR_DE`, que son los tres pilotos, con las escenas `toldo`, `mesa-de-campamento` y `repisa-colgante`. Los 33 piden cada uno su escena, 33 distintas, y ninguna está en `practica.PRACTICAS` ni en `repisa.PRACTICAS`: `video.practica` da None. Las escenas del motor de los 33 van en una sesión nueva después de integrar el atado (Gabriel, «Sí, después», 9 dic). La gestora aprobó, en vez del cuadro, comprobar el guion en Blender sin dibujar.
+
+- **Cómo:**
+  - `comprobar_guion.py` corre dentro de Blender 5.2.0 LTS, con la orden que usa el video (`--gpu-backend vulkan --background --factory-startup`) y dentro del candado de la tarjeta (`videoscout con gpu`).
+  - Carga el guion como lo carga el video, pero sin correr su `main`. Después corre `utileria.main` con el lote de cada caso, armado como en `armado._dibujar_practica` (motor, ajustes y guion).
+  - Un espía en `asp.motor` anota con qué quedó la escena y qué motor la puso, y para antes de dibujar.
+  - Sin motor de nudos, sin piezas, sin `D:\nudos\cuadros`, y con `main` en 13d9363.
+- **Con `utileria_ajustes.py`:**
+  - el guion importa `utileria.py`, `aspecto.py` y `video_ajustes.py`, todos de `render/blender`;
+  - `utileria.main` llama a `asp.motor`, y ese es el de `video_ajustes`;
+  - el amarre redondo, en 4K y en el reel, queda con EEVEE, 24 muestras, sin temblor y con el trazado (`SCREEN`), como pidió Gabriel;
+  - el control: con el lote de un piloto, el mismo guion deja el temblor y 32 muestras, porque el lote no los pide.
+- **Con `utileria.py`, el de los pilotos y las previas:** el motor es el de `aspecto`. En el 4K y el reel del as de guía, 32 muestras, con temblor y con el trazado; en las previas del as de guía y del amarre redondo, 64. Como antes.
+- **El error a propósito:** con una copia del guion sin la línea que importa `video_ajustes` (borrada al terminar), el motor fue el de `aspecto` y el temblor quedó puesto. La comprobación lo marca.
+- **El tiempo:** 2,4 s y 2,2 s de Blender, con la espera del candado (estaba libre). No hubo errores ni avisos en sus registros.
+- **Lo que falta:** el primer cuadro de verdad, cuando el primero de los 33 tenga su escena; esa corrida mira un cuadro antes de seguir. Lo que no se comprobó aquí: que la escena entera se arme y se dibuje con esos ajustes (lo hace `utileria.main` después de `asp.motor`, con el mismo código de siempre).
+
+Guiones y registros: `D:\nudos\velocidad\tres-practica\blender\` (`correr.py`, `comprobar_guion.py`, `correr.log`, `resultado.json` y los `blender-*.log`).
+
 ## «En la práctica» con dos ajustes, programada (4 dic, en `claude/tres-practica`)
 
 Gabriel vio los 14 pares a ciegas. En los 12 de verdad eligió 3 veces el ajuste, 1 la base y 8 sin diferencia; en los dos de control, una vez «No veo diferencia» y otra «B». Su decisión: «Todos menos el del trazado» (4 dic). «El del trazado» es el trazado de rayos de EEVEE (`use_raytracing`), que se queda prendido. Sobre `main` 994f874, con el grupo 2 del motor.
@@ -180,7 +201,7 @@ Gabriel vio los 14 pares a ciegas. En los 12 de verdad eligió 3 veces el ajuste
   - **El control:** en la rama, con los ajustes prendidos también en los pilotos, cambian justo los cuadros de «En la práctica», todos y solo esos, y los quietos no.
 
   Guion y registro: `D:\nudos\velocidad\tres-practica\seco\` (`rutas_pilotos.py`, `correr.sh`, `correr.log`).
-- **Nada corrió en la tarjeta.** Que Blender 5.2 pone el enfoque sin temblor y 24 muestras en «En la práctica» se vio en la medida. Lo que no corrió nunca en un Blender de verdad es el guion: que importe `utileria.py` y `video_ajustes.py`, y que `utileria.main` llame al `motor` de este. Las pruebas lo cargan con un `bpy` de mentira.
+- **Nada corrió en la tarjeta.** Que Blender 5.2 pone el enfoque sin temblor y 24 muestras en «En la práctica» se vio en la medida. Lo que no corrió nunca en un Blender de verdad es el guion: que importe `utileria.py` y `video_ajustes.py`, y que `utileria.main` llame al `motor` de este. Las pruebas lo cargan con un `bpy` de mentira. (Corrió el 9 dic, sin dibujar: «El guion de «En la práctica», en un Blender de verdad».)
 - **Las pruebas:** tres nuevas en `tests/test_armado.py`:
   - el guion pone sin temblor y 24 muestras y deja el trazado, y sin ajustes deja lo de antes;
   - los ajustes van en el 4K y el reel de los 33 y no en los pilotos ni en las previas, con la base de antes bit a bit donde no van; si cambian los ajustes o el código de los dos guiones, cambia solo la base de los 33;
