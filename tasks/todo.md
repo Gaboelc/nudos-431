@@ -42,3 +42,4 @@ Espera a que cierre la fase 5 (Gabriel, 29 nov): `tasks/t/fase-6.md`.
 - [ ] T12 Los anexos de la Wak y de la Tropa
 - [ ] T13 La edición 1
 - [ ] El punto de control final
+- [ ] Los nudos de dos cuerdas en el video (vuelta de escota, pescador, pescador doble, rizo y prusik): `tasks/t/dos-cuerdas.md`
