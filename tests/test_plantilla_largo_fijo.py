@@ -356,6 +356,20 @@ def test_si_la_cuerda_queda_mas_corta_lo_dice():
         poses_plantilla(_plantilla_de_juguete(L_final=50.0))
 
 
+def test_si_el_ultimo_paso_corta_las_puntas_el_video_termina_antes():
+    # El refuerzo de cabo: el video termina en el paso 6 y el corte va solo en la ficha (Gabriel, 9 dic).
+    m = _plantilla_de_juguete(L_final=50.0)
+    m.spec = types.SimpleNamespace(plantilla=types.SimpleNamespace(tipo="refuerzo-de-cabo"),
+                                   pasos=[types.SimpleNamespace(hasta=x) for x in ("a", "b", "c", "cortar")])
+    PP = poses_plantilla(m)
+    assert [p.n for p in PP] == [1, 2, 3]
+    assert PP[-1].visible == pytest.approx((len(PP[-1].X) - 1) * PP[-1].h)
+    # Si el último paso no corta, sigue diciéndolo.
+    m.spec.pasos[-1].hasta = "otro"
+    with pytest.raises(TrazadoError, match="más corta"):
+        poses_plantilla(m)
+
+
 def test_al_rehacer_toda_la_cuerda_va_de_una_pose_a_la_otra():
     PP = poses_plantilla(_plantilla_de_juguete())
     A, B = PP[1], PP[2]
@@ -372,6 +386,40 @@ def test_al_rehacer_toda_la_cuerda_va_de_una_pose_a_la_otra():
     nB = visibles(B.visible, h, N)
     assert len(tr.guia[-1].G) == nB and np.allclose(tr.guia[-1].G, B.X[:nB])
     assert tr.visible[-1] == pytest.approx(B.visible)
+
+
+def test_si_el_paso_recoge_la_mano_junta_la_cuerda_y_la_vuelve_a_tender(monkeypatch):
+    # El paso 6 del adujado: el seno pasa por encima de la punta, y mezclado nodo a nodo se metía por la
+    # aduja. La mano lo recoge por donde está, lo que queda se acomoda y la mano lo tiende por B.
+    from nudos import animar
+    from nudos.animar import RECOGE_MUEVE, _recoge
+    assert animar.RECOGE == {}   # apagado hasta atar el adujado 6 con el motor
+    monkeypatch.setitem(animar.RECOGE, "adujado", ("por-encima",))
+    m = _plantilla_de_juguete()
+    m.spec = types.SimpleNamespace(plantilla=types.SimpleNamespace(tipo="adujado"),
+                                   pasos=[types.SimpleNamespace(hasta=x) for x in ("a", "b", "por-encima", "c")])
+    assert _recoge(m) == {3}
+    PP = poses_plantilla(m)
+    assert [p.recoge for p in PP] == [False, False, True, False]
+    A, B = PP[1], PP[2]
+    tr = _tramo_plantilla(A, B)
+    N, h = len(B.X), B.h
+    nA, nB = visibles(A.visible, h, N), visibles(B.visible, h, N)
+    nr = int(np.flatnonzero(np.linalg.norm(B.X[:nA] - A.X[:nA], axis=1) > RECOGE_MUEVE)[0])
+    r0, r1 = tr.fases["recoger"]
+    assert r0 == 0 and tr.fases["rehacer"][0] == r1 and tr.fases["tender"] == (tr.fases["rehacer"][1], len(tr.guia) - 1)
+    # Al recoger, lo que se ve es A hasta la mano, que quita a lo sumo un nodo por cuadro.
+    assert np.allclose(tr.guia[0].G, A.X[:nA]) and tr.guia[0].cambio == 0
+    for g0, g1 in zip(tr.guia[r0:r1], tr.guia[r0 + 1:r1 + 1]):
+        assert g1.cambio == len(g1.G) - len(g0.G) and -1 <= g1.cambio <= 0
+        assert np.allclose(g1.G, A.X[:len(g1.G)])
+    assert len(tr.guia[r1].G) == nr and set(tr.mezcla[:r1 + 1]) == {0.0}
+    # Al final, B entera hasta donde se ve.
+    assert len(tr.guia[-1].G) == nB and np.allclose(tr.guia[-1].G, B.X[:nB]) and tr.mezcla[-1] == 1.0
+    assert tr.visible[-1] == pytest.approx(B.visible)
+    # Sin `recoge`, el paso rehace como siempre.
+    B.recoge = False
+    assert "recoger" not in _tramo_plantilla(A, B).fases
 
 
 def test_un_par_de_la_pose_a_menos_de_dmin_se_separa_sin_cambiar_el_largo():

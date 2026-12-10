@@ -1055,6 +1055,8 @@ class PoseVideo:
     aire: bool = False                 # o, si ni así cabe, va por el aire (`_cola_aire`)
     rehace: bool = False               # en una plantilla, si se llega rehaciendo lo que ya se veía, y no
                                        # tendiendo cuerda nueva desde la mano (`_poses_plantilla_rehace`)
+    recoge: bool = False               # y si para eso la mano recoge la cuerda y la vuelve a tender
+                                       # (`_tramo_plantilla_recoge`)
 
     @property
     def puntos(self) -> np.ndarray:
@@ -4488,7 +4490,7 @@ def poses_plantilla(modelo) -> list[PoseVideo]:
     cola va tensa, y la ficha dobla ahí hacia lo que cae a la mesa). El último paso se ve entero. Lo que todavía está en la mano (después de `visible`)
     espera donde lo va a dejar el paso que lo tiende: lo que no se ve de una pose es lo mismo que en
     la siguiente."""
-    P = modelo.pasos
+    P = _sin_corte(modelo)
     K = len(P)
     h = float(P[-1].h)
     Xf = [np.asarray(r.puntos, float) for r in P]
@@ -4501,7 +4503,7 @@ def poses_plantilla(modelo) -> list[PoseVideo]:
     if any(not hitos[k] < vis[k] <= hitos[k + 1] - UNION_HITO for k in range(K - 1)):
         # Un paso que no tiende cuerda nueva desde la mano: lo hace otra cuenta, y los nudos en que
         # cada paso avanza siguen como siempre.
-        return _poses_plantilla_rehace(P, _aprieta(modelo))
+        return _poses_plantilla_rehace(P, _aprieta(modelo), _recoge(modelo))
     VIS = []
     for k in range(K):
         s = sig[:visibles(vis[k], h, N)]
@@ -4588,7 +4590,40 @@ def _aprieta(modelo):
     return pl if pasos[modelo.pasos[-1].n - 1].hasta == hito else None
 
 
-def _poses_plantilla_rehace(P, aprieta=None) -> list[PoseVideo]:
+# Los pasos de una plantilla que rehacen lo que ya se veía por otro camino, por su hito: la mano recoge
+# la cuerda y la vuelve a tender (`_tramo_plantilla_recoge`). Va vacío hasta atarlo con el motor: el
+# paso 6 del adujado («por-encima») tiene la guía (10 dic) y todavía no se ató.
+RECOGE: dict = {}
+
+
+def _recoge(modelo) -> set:
+    """Los números de los pasos de `modelo` que van con `_tramo_plantilla_recoge` (`RECOGE`)."""
+    pl = getattr(modelo.spec, "plantilla", None)
+    hitos = RECOGE.get(getattr(pl, "tipo", None), ())
+    pasos = getattr(modelo.spec, "pasos", None)
+    if not hitos or not pasos:
+        return set()
+    return {r.n for r in modelo.pasos if pasos[r.n - 1].hasta in hitos}
+
+
+# Las plantillas cuyo último paso corta las puntas, y el hito de ese paso: el video termina en el paso
+# de antes, y el corte va solo en la ficha impresa, con su imagen (Gabriel, 9 dic: «Sí, en el 6»).
+CORTA = {"refuerzo-de-cabo": "cortar"}
+
+
+def _sin_corte(modelo) -> list:
+    """Los pasos de `modelo` que anima el video: todos, salvo el último si corta las puntas (`CORTA`).
+    Con la cuerda de largo fijo, el video no sabe cortar: en el refuerzo de cabo, la del paso 7 es
+    24,7 d más corta que lo que ya se vio en el 5."""
+    pl = getattr(modelo.spec, "plantilla", None)
+    hito = CORTA.get(getattr(pl, "tipo", None))
+    pasos = getattr(modelo.spec, "pasos", None)
+    if hito is None or not pasos or len(modelo.pasos) < 2 or pasos[modelo.pasos[-1].n - 1].hasta != hito:
+        return list(modelo.pasos)
+    return list(modelo.pasos[:-1])
+
+
+def _poses_plantilla_rehace(P, aprieta=None, recoge=()) -> list[PoseVideo]:
     """`poses_plantilla` cuando algún paso no tiende cuerda nueva desde la mano (el atado de los 33,
     8 dic): rehace lo que ya está (en el adujado, el seno que pasa por encima de la punta y el
     chicote que se tira), lo hace con el comienzo de la cuerda (en el refuerzo de cabo, el seno con
@@ -4684,6 +4719,7 @@ def _poses_plantilla_rehace(P, aprieta=None) -> list[PoseVideo]:
         p.rehace = not avanza[k]
         if aprieta is not None and k == K - 1:
             p.aprieta = aprieta
+        p.recoge = p.rehace and r.n in recoge
         out.append(p)
     return out
 
@@ -4830,6 +4866,8 @@ def _tramo_plantilla(A: PoseVideo, B: PoseVideo, serie: bool = False) -> Tramo:
     h = B.h
     if getattr(B, "aprieta", None) is not None:
         return _tramo_plantilla_aprieta(A, B)
+    if getattr(B, "recoge", False):
+        return _tramo_plantilla_recoge(A, B, serie)
     if B.rehace:
         return _tramo_plantilla_rehace(A, B, serie)
     U = _recorrido_plantilla(B.X, h, A.visible, B.visible, VEL_SERIE if serie else VEL_REPETIR)
@@ -4872,6 +4910,62 @@ def _tramo_plantilla_rehace(A: PoseVideo, B: PoseVideo, serie: bool = False) -> 
             vis.append(float(u))
             mezcla.append(1.0)
         fases["tender"] = (F, len(guia) - 1)
+    tr = Tramo(B.n, "mano", A.X[:nA].copy(), B.X.copy(), guia, fases, visible=vis)
+    tr.mezcla = mezcla
+    return tr
+
+
+RECOGE_MUEVE = 2.0     # d: la mano recoge la cuerda hasta el primer nodo que se mueve más que esto
+VEL_RECOGER = 10.0     # d/s: la mano recoge a lo sumo un nodo por cuadro (h · FPS = 12 d/s)
+
+
+def _tramo_plantilla_recoge(A: PoseVideo, B: PoseVideo, serie: bool = False) -> Tramo:
+    """La guía del paso A al B de una plantilla cuando B rehace lo que ya se veía por otro camino, que
+    mezclado nodo a nodo atraviesa lo demás (`RECOGE`; en el paso 6 del adujado, el seno que pasa por
+    encima de la punta: mezclado, se metía por la aduja, y no hay cómo pasarlo alrededor de ella sin
+    apretarla, porque el seno es más corto que la vuelta a la aduja). En tres fases. «recoger»: la
+    mano junta la cuerda por donde está, desde la punta hasta el primer nodo que se mueve más de
+    RECOGE_MUEVE, a VEL_RECOGER. «rehacer»: lo que queda se acomoda en B, como en
+    `_tramo_plantilla_rehace`. «tender»: la mano tiende el resto por el camino de B, como en cualquier
+    paso. Lo que recoge y lo que tiende pasa solo por lugares de A y de B, que no se tocan."""
+    h, N = B.h, len(B.X)
+    nA = visibles(A.visible, h, N)
+    d = np.linalg.norm(B.X[:nA] - A.X[:nA], axis=1)
+    lejos = np.flatnonzero(d > RECOGE_MUEVE)
+    nr = max(2, int(lejos[0])) if len(lejos) else nA
+    sr = (nr - 1) * h
+    guia, vis, mezcla = [], [], []
+    largos_A, largos_B = _largos_de(A, B, 0.0), _largos_de(A, B, 1.0)
+    # Recoger: la mano va hacia atrás por la cuerda de A, y cada nodo que alcanza deja de verse.
+    U = _recorrido_plantilla(A.X, h, sr, float(A.visible), VEL_RECOGER)[::-1]
+    antes = nA
+    for u in U:
+        n = max(nr, visibles(u, h, N))
+        g = _cuadro_plantilla(A.X[:n], largos_A[:n - 1])
+        g.cambio = n - antes if guia else 0
+        guia.append(g)
+        vis.append(float(u))
+        mezcla.append(0.0)
+        antes = n
+    fases = {"recoger": (0, len(guia) - 1)}
+    # Rehacer lo que queda.
+    F0 = len(guia) - 1
+    F = max(round(LLEGA_MIN * FPS), math.ceil(float(d[:nr].max(initial=0.0)) / VEL_REHACER * FPS))
+    for f in range(1, F + 1):
+        w = float(_suave5(f / F))
+        guia.append(_cuadro_plantilla(A.X[:nr] + w * (B.X[:nr] - A.X[:nr]), _largos_de(A, B, w)[:nr - 1]))
+        vis.append(sr)
+        mezcla.append(w)
+    fases["rehacer"] = (F0, len(guia) - 1)
+    # Tender lo demás por el camino de B.
+    F0 = len(guia) - 1
+    U = _recorrido_plantilla(B.X, h, sr, float(B.visible), VEL_SERIE if serie else VEL_REPETIR)
+    for u in U[1:]:
+        n = visibles(u, h, N)
+        guia.append(_cuadro_plantilla(B.X[:n], largos_B[:n - 1]))
+        vis.append(float(u))
+        mezcla.append(1.0)
+    fases["tender"] = (F0, len(guia) - 1)
     tr = Tramo(B.n, "mano", A.X[:nA].copy(), B.X.copy(), guia, fases, visible=vis)
     tr.mezcla = mezcla
     return tr
@@ -5012,8 +5106,9 @@ def animar_plantilla(A: PoseVideo, B: PoseVideo, solido=None, serie: bool = Fals
                       f"{LIMITE_FIN}.")
     n_motor = len(c.X)
     Y = list(c.X) + recta(x, B.X[:n], max(1, int(round(ACERCAR_FIN * FPS))))
-    fallas += [f"Paso {B.n}: {f}" for f in comprobar(Y, solido, medio=c.medio, anadido=c.anadido)]
-    sal = saltos(Y, anadido=c.anadido)
+    fallas += [f"Paso {B.n}: {f}" for f in comprobar(Y, solido, quitado=c.quitado, medio=c.medio,
+                                                       anadido=c.anadido)]
+    sal = saltos(Y, quitado=c.quitado, anadido=c.anadido)
     medidas["salto_max"] = round(max(sal, default=0.0), 3)
     if max(sal, default=0.0) > SALTO:
         fallas.append(f"Paso {B.n}: un nodo salta {max(sal):.2f} d de un cuadro al siguiente; el máximo "
