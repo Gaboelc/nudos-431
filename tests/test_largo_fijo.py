@@ -644,7 +644,7 @@ def _tirar_con_motor_falso(monkeypatch, estira, estira_tirante=None):
                   resaltado=None, esperada=None, modo="punta", enhebra=True)
     pedidos = []
 
-    def enhebrar(A, B, solido=None, lento=0.0, tirante=False, suave=False, recoger=None, levantar=False):
+    def enhebrar(A, B, solido=None, lento=0.0, tirante=False, suave=False, recoger=None):
         pedidos.append("tirante" if tirante else lento)
         guia = [types.SimpleNamespace(lento=lento, tirante=tirante) for _ in range(30)]
         return Tramo(2, "punta", X.copy(), X.copy(), guia, {"tirar": (0, 9), "asentar": (10, 29)})
@@ -730,7 +730,7 @@ def test_si_al_tirar_el_motor_lanza_el_lazo_se_repite_recogiendolo(monkeypatch, 
         y[:, 2] += dz if recoger is None or f < 3 else min(dz, 0.0)
         return y
 
-    def enhebrar(A, B, solido=None, lento=0.0, tirante=False, suave=False, recoger=None, levantar=False):
+    def enhebrar(A, B, solido=None, lento=0.0, tirante=False, suave=False, recoger=None):
         pedidos.append(recoger)
         guia = [types.SimpleNamespace(G=cuadro(f, recoger), k=k.copy(), recoger=recoger) for f in range(12)]
         return Tramo(2, "punta", X.copy(), X.copy(), guia, {"tirar": (0, 9), "asentar": (10, 11)})
@@ -746,8 +746,7 @@ def test_si_al_tirar_el_motor_lanza_el_lazo_se_repite_recogiendolo(monkeypatch, 
     from nudos.anfitrion import Poste
     poste = Poste(types.SimpleNamespace(radio=1.5, desde=-14.0, hasta=14.0))
     a = an.animar_largo(B, B, solido=poste)
-    # Si el lazo recogido no llega, se prueba una vez más levantando los cruces del lazo.
-    assert pedidos[0] is None and len(pedidos) == (3 if lejos else 2)
+    assert pedidos[0] is None and len(pedidos) == 2
     f, Xr = pedidos[1]
     assert f == 2 and np.allclose(Xr[5:12, 2], 0.0)
     assert (max(float(np.max(x[5:12, 2])) for x in a.X) < 1.0) is not lejos
@@ -946,39 +945,6 @@ def test_la_cola_que_cae_encima_no_vuelve_sobre_la_punta():
     s = np.concatenate([np.arange(len(Xf) - 1) * h, (len(Xf) - 1) * h + _largos_acum(P)])
     pares = cKDTree(Q).query_pairs(DMIN, output_type="ndarray")
     assert not np.any(np.abs(s[pares[:, 0]] - s[pares[:, 1]]) > VECINOS)
-
-
-def test_en_el_lazo_recogido_lo_de_encima_pasa_sobre_lo_de_abajo_antes_de_tocarlo():
-    # El paso 3 del tensor (9 dic): la guía juntaba los dos lados del lazo casi a la misma altura y
-    # el motor pasaba por debajo lo que va encima. Gabriel ya había dicho «En todos».
-    from nudos.animar import CRUCE_LEVANTA, _cruces_propios, _levantar_cruces
-    h = 0.2
-    # La pose: una cuerda que va por x y vuelve cruzándose encima de sí misma en (0, 0).
-    t = np.arange(120) * h
-    B = np.column_stack([t - 12.0, np.zeros(120), np.full(120, 0.5)])
-    B[60:, :] = np.column_stack([np.zeros(60), t[:60] - 6.0, np.full(60, 0.5)])
-    B[85:95, 2] = 1.5                                   # el lado del 90 pasa encima del 60
-    sobre, bajo = _cruces_propios(B, 0, 120, h)
-    assert len(sobre) and set(sobre) <= set(range(85, 95)) and set(bajo) <= set(range(50, 70))
-    # A medio recoger: los dos lados a 2 d de lado y a la misma altura.
-    G = B.copy(); G[60:, 0] += 2.0; G[85:95, 2] = 0.5
-    libre = np.zeros(120, bool); libre[40:110] = True
-    antes = G.copy()
-    _levantar_cruces(G, sobre, bajo, libre, h)
-    assert G[90, 2] - G[60, 2] > 0.25 * CRUCE_LEVANTA       # ya va subiendo
-    assert np.allclose(G[~libre], antes[~libre]) and np.allclose(G[:, :2], antes[:, :2])
-    G[60:, 0] -= 2.0
-    _levantar_cruces(G, sobre, bajo, libre, h)
-    assert G[90, 2] - G[60, 2] >= CRUCE_LEVANTA - 1e-6        # encima, del todo, al llegar
-    # Aunque lo de abajo ya esté en el camino (no suelto), lo de encima sube.
-    G3 = antes.copy(); G3[60:, 0] -= 2.0
-    solo = np.zeros(120, bool); solo[80:110] = True
-    _levantar_cruces(G3, sobre, bajo, solo, h)
-    assert G3[90, 2] - G3[60, 2] >= CRUCE_LEVANTA - 1e-6 and np.allclose(G3[~solo], (antes - [0, 0, 0])[~solo] - np.where(np.arange(120)[:, None] >= 60, [2.0, 0, 0], 0)[~solo])
-    # Sin cruces del lazo consigo mismo, la guía no cambia.
-    G2 = antes.copy()
-    _levantar_cruces(G2, np.zeros(0, int), np.zeros(0, int), libre, h)
-    assert np.array_equal(G2, antes)
 
 
 def test_la_punta_cruza_el_palo_sin_tocar_la_cuerda_que_esta_encima():

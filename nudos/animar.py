@@ -2388,8 +2388,7 @@ def _tramo_largo_barrido(A: PoseVideo, B: PoseVideo) -> Tramo | None:
 
 
 def _tramo_largo_enhebrar(A: PoseVideo, B: PoseVideo, solido=None, lento: float = 0.0,
-                          tirante: bool = False, suave: bool = False, recoger=None,
-                          levantar: bool = False) -> Tramo:
+                          tirante: bool = False, suave: bool = False, recoger=None) -> Tramo:
     """La guía de un paso «punta» en que la punta pasa por algún cruce nuevo, por la primera
     manera que sirve: si la punta de A ya está en el camino de B, la cinta (la bolsa de A se achica
     mientras la mano tira); si no, el lazo (la cola se dobla en una bolsa junto a la entrada y
@@ -2397,8 +2396,7 @@ def _tramo_largo_enhebrar(A: PoseVideo, B: PoseVideo, solido=None, lento: float 
     eso cabe o hay un anfitrión (que ni la bolsa ni el barrido conocen), por el aire con lo de
     detrás suelto (`_tramo_largo_punta`). Con `lento`, los últimos `lento` d de tirar van a
     VEL_TIRAR_LENTO; con `tirante`, la mano no se aleja del nudo; con `suave`, la mano no rebota
-    contra el anfitrión, y con `recoger`, el lazo suelto se achica guiado al tirar, y con
-    `levantar`, además, lo que va encima de sus cruces sube antes de tocar lo de abajo
+    contra el anfitrión, y con `recoger`, el lazo suelto se achica guiado al tirar
     (`_tramo_largo_punta`)."""
     h, N, o = B.h, len(B.X), B.o
     nV = int(math.floor(((N - 1) * h - o) / h + 1e-9)) + 1
@@ -2409,7 +2407,7 @@ def _tramo_largo_enhebrar(A: PoseVideo, B: PoseVideo, solido=None, lento: float 
         if tr is not None:
             return tr
     return _tramo_largo_punta(A, B, solido, cinta=cinta, lento=lento, tirante=tirante, suave=suave,
-                              recoger=recoger, levantar=levantar)
+                              recoger=recoger)
 
 
 def _tramo_largo_lazo(A: PoseVideo, B: PoseVideo, lento: float = 0.0) -> Tramo | None:
@@ -2441,7 +2439,7 @@ def _tramo_largo_lazo(A: PoseVideo, B: PoseVideo, lento: float = 0.0) -> Tramo |
 
 def _tramo_largo_punta(A: PoseVideo, B: PoseVideo, solido=None, cinta=None,
                        lento: float = 0.0, tirante: bool = False, suave: bool = False,
-                       recoger=None, levantar: bool = False) -> Tramo:
+                       recoger=None) -> Tramo:
     """La guía del paso A al B con largo fijo, cuando B sigue el camino de A desde el firme y
     cambia hacia la punta (T21c). La mano toma la cuerda a PINZA de la punta, la lleva por el aire
     hasta el camino nuevo, la enhebra por él (los tramos de encima suben con `alturas`, como en
@@ -2577,9 +2575,6 @@ def _tramo_largo_punta(A: PoseVideo, B: PoseVideo, solido=None, cinta=None,
     i_rec, X_rec = recoger if recoger is not None else (F + 1, None)
     L0 = None
     LB = B.X[i_ancla:int(np.flatnonzero(pierna_toda)[-1]) + 2] if pierna_toda.any() else None
-    sobre, bajo = (_cruces_propios(B.X, i_ancla, i_ancla + len(LB), h)
-                   if levantar and recoger is not None and LB is not None
-                   else (np.zeros(0, int), np.zeros(0, int)))
     guia = []
     for f, (b, cr) in enumerate(zip(borr, cruces)):
         ut = float(U[f])
@@ -2661,13 +2656,9 @@ def _tramo_largo_punta(A: PoseVideo, B: PoseVideo, solido=None, cinta=None,
                 L0 = np.asarray(X_rec, float)[i_ancla:je + 1]
             G[libre] = _recogido(L0, LB, G[i_ancla], G[je], sig[libre] - sig[i_ancla],
                                  (je - i_ancla) * h, h)
-            sube = _levantar_cruces(G, sobre, bajo, libre, h)
             if solido is not None and hasattr(solido, "empujar"):
                 solido.empujar(G, libre)
             k[libre] = RESORTE * float(_suave(min(1.0, (f - i_rec) / (RECOGER_ENTRA * FPS))))
-            # Lo que sube sobre lo de abajo lleva un resorte más firme: con RESORTE, la cuerda se
-            # quedaba en el suelo por su peso y lo de abajo se le subía encima (el tensor 3).
-            k[sube > 0.0] = np.maximum(k[sube > 0.0], CRUCE_RESORTE * RESORTE)
         elif pierna.any():
             k[pierna] = RESORTE * _rampa((FLOJO - (u_fin - ut)) / FLOJO)
             G[pierna] = [_en(Vf, h, s - o) for s in sig[pierna]]
@@ -2717,51 +2708,6 @@ def _recogido(L0, LB, P0, P1, x, largo: float, h: float) -> np.ndarray:
 
 
 RECOGER_ENTRA = 0.5    # s: lo que tarda el resorte del lazo en llegar a RESORTE, al empezar a guiarlo
-CRUCE_LEVANTA = 1.0    # d: en el lazo recogido, lo que va encima de un cruce consigo mismo pasa esto más
-CRUCE_CERCA = 6.0      # alto que lo de abajo desde que están a esto (de lado), y del todo desde 3 d: el motor
-CRUCE_JUNTO = 3.0      # va hasta 4 d detrás de la guía cuando los dos lados se juntan (el tensor 3)
-CRUCE_ANCHO = 1.5      # d: a cada lado del nodo de encima, la cuerda que se levanta con él
-CRUCE_RESORTE = 4.0    # veces RESORTE: el resorte de lo que se levanta
-
-
-def _cruces_propios(X, i0: int, i1: int, h: float) -> tuple[np.ndarray, np.ndarray]:
-    """Los cruces de X[i0:i1] (el lazo) con la cuerda, el lazo incluido: los pares de nodos (encima,
-    debajo), lejos por la cuerda, que vistos desde arriba quedan a menos de un diámetro, el primero
-    del lazo y más alto. Lo de abajo puede ser cuerda que ya está en el camino (el tensor 3)."""
-    X = np.asarray(X, float)
-    idx = np.arange(i0, min(i1, len(X)))
-    todos = np.arange(len(X))
-    D = np.linalg.norm(X[idx, None, :2] - X[None, :, :2], axis=2)
-    lejos = np.abs(idx[:, None] - todos[None, :]) * h > 4.0
-    a, b = np.nonzero(lejos & (D < 1.0) & (X[idx, None, 2] - X[None, :, 2] > 0.5))
-    return idx[a], todos[b]
-
-
-def _levantar_cruces(G, sobre, bajo, mascara, h: float) -> np.ndarray:
-    """En el lazo recogido, levanta en G (los nodos de `mascara`) lo que va encima de cada cruce del
-    lazo consigo mismo (`_cruces_propios` de la pose) para que pase CRUCE_LEVANTA sobre lo de abajo
-    antes de tocarlo. La guía juntaba los dos lados casi a la misma altura y el motor elegía el lado
-    (el paso 3 del tensor quedaba con el cruce al revés). Devuelve lo que subió cada nodo."""
-    # Solo se levanta lo de encima, que es lo suelto; lo de abajo puede estar ya en el camino (en el
-    # paso 3 del tensor, los dos lados se juntan cuando el de abajo ya entró).
-    m = mascara[sobre]
-    sube = np.zeros(len(G))
-    if not m.any():
-        return sube
-    a, b = sobre[m], bajo[m]
-    d = np.linalg.norm(G[a, :2] - G[b, :2], axis=1)
-    peso = _suave(np.clip((CRUCE_CERCA - d) / (CRUCE_CERCA - CRUCE_JUNTO), 0.0, 1.0))
-    falta = np.maximum(0.0, G[b, 2] + CRUCE_LEVANTA - G[a, 2]) * peso
-    if not np.any(falta > 0.0):
-        return sube
-    w = max(1, int(round(CRUCE_ANCHO / h)))
-    for i, df in zip(a, falta):
-        if df > 0.0:
-            j = np.arange(max(0, i - w), min(len(G), i + w + 1))
-            sube[j] = np.maximum(sube[j], df * 0.5 * (1.0 + np.cos(np.pi * (j - i) / (w + 1))))
-    sube = np.where(mascara, sube, 0.0)
-    G[:, 2] += sube
-    return sube
 
 
 VEL_DESLIZAR = 8.0     # d/s: el firme que corre a lo largo de sí mismo
@@ -4334,15 +4280,8 @@ def animar_largo(A: PoseVideo, B: PoseVideo, solido=None, buscar=None,
         c5, fases5 = atar(tr5)
         # Y solo si llega a la pose: en el paso 3 del tensor, el lazo guiado terminaba a 1,1 d de ella,
         # con un cruce al revés.
-        def llega(c5):
-            return float(np.max(np.linalg.norm(c5.X[-1] - B.X, axis=1))) <= LIMITE_FIN
-        if not llega(c5):
-            # Si no llega, otra vez levantando lo de encima de los cruces del lazo (el tensor 3: la
-            # guía juntaba los dos lados casi a la misma altura y el motor elegía el lado). Solo
-            # entonces, para que los pasos que ya llegan no cambien.
-            tr5 = _tramo_largo_enhebrar(A, B, solido, recoger=recoge(tr, c), levantar=True, **usado)
-            c5, fases5 = atar(tr5)
-        if llega(c5) and lanza(tr5, c5) < lanza(tr, c) and estira(c5) <= max(estira(c), 0.005):
+        llega = float(np.max(np.linalg.norm(c5.X[-1] - B.X, axis=1))) <= LIMITE_FIN
+        if llega and lanza(tr5, c5) < lanza(tr, c) and estira(c5) <= max(estira(c), 0.005):
             tr, c, fases = tr5, c5, fases5
     fallas = []
     medidas = {"cuadros_guia": len(tr.guia), "esperas": c.esperas, "newton": c.newton,
