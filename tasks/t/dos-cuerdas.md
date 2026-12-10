@@ -16,7 +16,37 @@ Abierta el 10 dic. Lo que vio el atado de los 33 (`claude/atado-33-b2f9cc`, `tas
 
 Lo que ya existe: la ficha y el asentado manejan dos cuerdas; el integrador y el contacto ya aceptan varias varillas (`cortes`, `nodos_por_cuerda`).
 
-El prusik tiene además un cruce al revés en los dos pasos, que espera a Gabriel (con imagen, de a uno).
+El prusik tenía además un cruce al revés en los dos pasos. Con cada cuerda por separado no aparece (`cruces_al_reves`, 10 dic): venía de juntar las cuerdas, porque al entrar cordino por su firme se corría también la gruesa. Se vuelve a revisar en la fase 2, con el cordino que entra por sus dos tramos; por ahora no hay nada que preguntarle a Gabriel.
+
+**La fase 1 está hecha (10 dic), sin tocar `animar.py` ni `fisica/`:** `nudos/dos_cuerdas.py`, el dibujo en `armado.py`, `prueba_atar.py` y `video._preparar_malla`, y 34 pruebas en `tests/test_dos_cuerdas.py` (4,6 s, sin el motor ni Blender). Pasan también las de `test_armado.py` y `test_video.py` sin Blender (116). El caché de los modelos y la huella del atado no ven el módulo nuevo (`cache.cierre`), y la huella de los cuadros de una cuerda no cambia. Lo que hace:
+- **Las poses** (`poses_cuerdas`): cada cuerda con `animar.poses_video`, como un nudo de una cuerda, con su depósito, su cola y su largo fijo. Juntas en `X`, repartidas por `cortes`, que no cambian en todo el video (vuelta de escota: 269 y 325 nodos; pescador, 334 y 334; pescador doble, 499 y 499; rizo, 239 y 239; prusik, 406 y 860). Cuatro arreglos que una cuerda sola no necesitaba:
+  - la cola de cada cuerda se vuelve a acostar lejos también de la otra (`_acostar_colas`, probando los dos órdenes); si no cabe, pasa por encima de ella (`_cola_encima`, la versión corta de la del atado: el rizo 1, con las dos puntas frente a frente, y el pescador doble 3);
+  - la cola de la cuerda que no se mueve en un paso queda como en el siguiente (`_colas_quietas`): la cuerda quieta cambia a lo más 1,06 d, lo que su ficha se asienta distinto donde la otra le pasa por debajo;
+  - lo que la pose agrega a la gruesa (1,5) descansa a su altura y no a 0,5 d (`_apoyar`);
+  - la cuerda quieta de un paso «firme» recibe el poco depósito que le falta por el h de cada paso (0,03 d en el pescador doble).
+- **La revisión** (`comprobar_cuerdas`): por cuerda, los mismos nodos en todos los pasos, el tramo de la ficha a menos de TOL_FICHA, los cruces del tramo de la ficha con su encima y su debajo en el orden de la ficha (también los de una cuerda con la otra), lo agregado solo por encima, y el contacto con los dos grosores. Los cinco, sin fallas. `cruces_al_reves`: los cruces que cambian de encima a debajo de un paso al siguiente; ninguno en los cinco.
+- **El dibujo** (`reparto_video`, `piezas`, `escena_cuerdas`): una malla por cuerda, con su radio (la gruesa, 0,75), su estilo (la azul, «real»; la crema, «real-claro»), su parte del resaltado y la otra cuerda que la aplasta donde aprietan. Va en `armado.blender` (el video y la previa) y en `prueba_atar.renderizar_cuadros`; `video.dibujar`, que nadie llama, quedó con una cuerda. Si el cuadro no trae los nodos de las cuerdas, es un ValueError: hasta la fase 2, los cuadros del video salen todavía de la polilínea junta.
+
+## Diseño: el motor y la guía con dos cuerdas (fase 2)
+
+Lo que vale en los cinco: **en cada paso se mueve una sola cuerda** (`PoseCuerdas.mueve`, la del resaltado), y la otra queda quieta (a lo más 1,06 d). La única excepción es «Junta los nudos» del pescador (paso 6, sin resaltado), donde se tira de los dos firmes y las dos se mueven 4 d. Así, la guía de cada paso es la de una cuerda, la que ya existe, con la otra como algo que está ahí.
+
+1. **Las poses.** `animar.poses_atado(modelo)` da `dos_cuerdas.poses_cuerdas(modelo)` si `es_de_varias(modelo)`. Una `PoseCuerdas` tiene `X`, `puntos`, `n` y `resaltado` como una `PoseVideo`, así que la línea de tiempo no cambia. Dos cosas más:
+   - Cambiar la `_cola_encima` corta de `dos_cuerdas.py` por la del atado (`animar._cola_encima(Xf, hf, largo, otros, solido)`), con las otras cuerdas en `otros`; y la de `_cola_aire` si tampoco cabe.
+   - **El prusik:** el cordino es un anillo (`dos_firmes`), y hoy todo lo que gana entra por un solo tramo (123,6 d de depósito en el paso 1, que corren por la gruesa). De verdad entra por los dos: la mitad por cada tramo. Con un `dos_firmes`, la pose lleva dos depósitos (el del firme y otro que sigue derecho al último tramo, sin cola), y la mano lleva la gaza (lo resaltado, en el medio), no una cola. Después, `cruces_al_reves` otra vez.
+2. **El motor (`fisica/atar.seguir`).** El `CuadroGuia` lleva `cortes` y `grosores` (None: una cuerda, como hoy, idéntico bit a bit).
+   - Una `Varilla` por cuerda, cada una con su material (`asentar.material_de(grosor)`), sus largos (sin el segmento entre cuerdas) y su curvatura; `Sistema(varillas, …)`, que ya acepta varias.
+   - El contacto, `asentar.contacto(x, cortes, grosores, solido)` en vez de `_mesa_y_anfitrion`, que es de una cuerda.
+   - La memoria de lo suelto (`suelto`, `Varilla.curvatura_de`), por cuerda.
+   - Todo lo que mira la mano en `x[-1]` (MANO_ATRAS, el tramo de la mano, `recoge`) mira la punta de la cuerda que se mueve: `x[cortes[m+1] - 1]`. Con largo fijo, `cambio` es siempre 0: con `cortes`, un `cambio` es un ValueError.
+   - `comprobar`: los cruces con `seguido` (sin el segmento entre cuerdas), el contacto con los dos grosores y el largo a ±0,5 % por cuerda.
+3. **La guía, y la mano en la cola.** Un `animar_cuerdas(A, B, solido)` (en `dos_cuerdas.py`) arma cada paso:
+   - **La cuerda que se mueve** (m = `B.mueve`) va con la guía de siempre (`animar_largo` y sus `_tramo_largo_*`) sobre `A.cuerdas[m]` y `B.cuerdas[m]`. La mano en la cola es la de esa cuerda: su último nodo, `cortes[m+1] - 1`, no `X[-1]`. La guía tiene que ver la otra cuerda donde hoy mira la propia: las colas (`_cola`, `_cola_encima`, `_cola_aire`), lo alto del aire (COLA_AIRE_SOBRE, «sobre lo más alto de la cuerda») y `_al_alcance`. Va como un argumento nuevo, `otras`, y no como un `solido`: un `solido` cambia el camino de `animar_largo` (`B.enhebra or solido is not None`, `libre = … and solido is None`).
+   - **La cuerda quieta:** su guía es su pose, de A a B en línea recta a lo largo del paso (su ficha se mueve hasta 1,06 d), con el resorte suave de lo que ya está asentado, y una mano en su firme (el nodo `cortes[j]`). Su cola descansa en la mesa, sin mano.
+   - Los dos cuadros de guía se juntan en uno (G, k, largos y curvatura por cuerda; las manos, corridas por `cortes`). En `animar_largo`, `rebota`, `estira` (el largo nominal, por cuerda) y la secuencia del final (`secuencia_obtenida`, por cuerda) cambian igual.
+   - **Pescador 6 («Junta los nudos»):** las dos manos en los firmes tiran a la vez (`_tramo_largo_firme`, con dos manos), y los dos medios nudos se deslizan hasta juntarse.
+4. **La cámara y el foco.** `aspecto.focos` sigue `X[-1]` si el cuadro no trae `foco`: en un nudo de dos cuerdas, el cuadro lleva `foco` = la punta de la cuerda que se mueve. Revisar también que `prueba_atar.tomas` no tome `X[-1]` por la punta.
+5. **El orden:** la vuelta de escota (la gruesa no se mueve después del paso 1), el rizo, el pescador, el pescador doble y el prusik al final (el anillo). Una corrida del motor a la vez, con la ventana de la gestora. `referencia` y `comparar`: con `cortes=None`, ningún nudo de una cuerda se mueve.
 
 ## Las dos fases
 
@@ -26,14 +56,14 @@ El prusik tiene además un cruce al revés en los dos pasos, que espera a Gabrie
 
 ## Qué falta
 
-- [ ] Fase 1: poses, dibujo, revisión y diseño, con sus pruebas.
+- [x] Fase 1: poses, dibujo, revisión y diseño, con sus pruebas (10 dic).
 - [ ] Fase 2: el motor y la guía; los cinco atan sin fallas.
 - [ ] `referencia` y `comparar`: ningún nudo hecho se mueve.
 - [ ] La suite entera, sola, con la ventana de la gestora.
 
 ## Qué espera a Gabriel
 
-- El cruce del prusik, con su imagen.
+- El cruce del prusik, solo si vuelve a aparecer en la fase 2 (con el cordino que entra por sus dos tramos), con su imagen.
 - Las previas de los cinco, una a la vez.
 
 ## Archivos y órdenes
@@ -42,3 +72,4 @@ El prusik tiene además un cruce al revés en los dos pasos, que espera a Gabrie
 - Las especificaciones: `specs/vuelta-de-escota.yaml`, `specs/pescador.yaml`, `specs/pescador-doble.yaml`, `specs/rizo.yaml`, `specs/prusik.yaml`.
 - El motor del video: `nudos/fisica/` (`seguir`); la guía: `nudos/animar.py`; las poses: `poses_video`.
 - La máquina: una corrida pesada en el procesador y otra en la tarjeta a la vez; la suite y `referencia` van solas. Todo lo de Blender, dentro del candado: `"A:/Scouts/06 Identidad/Diseños Propios/Videos Scout/.venv/Scripts/python" -m videoscout con gpu -- <orden>`.
+- Las poses, la revisión y el dibujo de dos cuerdas: `nudos/dos_cuerdas.py`; sus pruebas, `python -m pytest tests/test_dos_cuerdas.py` (4,6 s, sin el motor ni Blender).

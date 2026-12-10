@@ -1,0 +1,252 @@
+"""Los nudos de dos cuerdas en el video (nudos/dos_cuerdas.py, tasks/t/dos-cuerdas.md, fase 1): las
+poses con cada cuerda por separado, la revisión por cuerda y el dibujo con dos grosores y dos
+colores. Sin el motor ni Blender: los modelos salen del caché."""
+import json
+
+import numpy as np
+import pytest
+
+from nudos.construir import construir
+from nudos.dos_cuerdas import (comprobar_cuerdas, cruces_al_reves, cuerdas_del_cuadro, escena_cuerdas, es_de_varias, lote,
+                               partir, piezas, poses_cuerdas, preparar_mallas, reparto_video, resaltado_de)
+from nudos.spec import cargar
+
+DOS = ("vuelta-de-escota", "pescador", "pescador-doble", "rizo", "prusik")
+
+
+@pytest.fixture(scope="module")
+def modelos():
+    return {slug: construir(cargar(slug)) for slug in DOS}
+
+
+@pytest.fixture(scope="module")
+def poses(modelos):
+    return {slug: poses_cuerdas(m) for slug, m in modelos.items()}
+
+
+# --------------------------------------------------------------------------
+# Las poses
+# --------------------------------------------------------------------------
+@pytest.mark.parametrize("slug", DOS)
+def test_cada_cuerda_mide_lo_mismo_en_todos_los_pasos(poses, modelos, slug):
+    P = poses[slug]
+    assert len(P) == len(modelos[slug].pasos)
+    nodos = [len(q.X) for q in P[0].cuerdas]
+    assert len(nodos) == 2
+    for p in P:
+        assert [len(q.X) for q in p.cuerdas] == nodos
+        assert list(p.cortes) == [0, nodos[0], sum(nodos)]
+        assert len(p.X) == sum(nodos)
+
+
+@pytest.mark.parametrize("slug", DOS)
+def test_la_revision_no_encuentra_fallas(poses, modelos, slug):
+    assert comprobar_cuerdas(poses[slug], modelos[slug].pasos) == []
+
+
+def test_no_hay_tramo_falso_entre_las_cuerdas(poses):
+    """La vuelta de escota del 10 dic: una sola polilínea, con 18 d entre el chicote de la gruesa y el
+    firme de la delgada. Aquí ese segmento no es cuerda, y cada cuerda tiene sus tramos de h."""
+    for p in poses["vuelta-de-escota"]:
+        corte = int(p.cortes[1])
+        assert not p.seguido[corte - 1]
+        assert p.seguido.sum() == len(p.X) - 2
+        for q in p.cuerdas:
+            largos = np.linalg.norm(np.diff(q.X, axis=0), axis=1)
+            assert largos.max() < 1.5 * q.h
+
+
+def test_grosor_color_y_resaltado_de_cada_cuerda(poses):
+    P = poses["vuelta-de-escota"]
+    assert P[0].nombres == ("gruesa", "delgada")
+    assert P[0].grosores == (1.5, 1.0)
+    assert P[0].colores == ("azul", "crema")
+    # Desde el paso 2 solo se mueve la delgada, y su resaltado cae en ella.
+    for p in P[1:]:
+        assert p.mueve == 1
+        assert p.resaltado[0] >= p.cortes[1] * p.h - 1e-9
+        assert p.resaltado[1] <= (p.cortes[2] - 1) * p.h + 1e-9
+
+
+def test_la_gruesa_descansa_sobre_la_mesa_con_su_grosor(poses):
+    """Lo que la pose agrega a la ficha de la gruesa (1,5) no queda a 0,5 d, hundido en la mesa."""
+    for p in poses["vuelta-de-escota"]:
+        g = p.cuerdas[0]
+        assert g.X[:, 2].min() > 0.7
+
+
+def test_la_cola_no_pasa_bajo_la_otra_cuerda(poses):
+    """En el paso 1 del rizo, las puntas quedan frente a frente: la cola de la derecha pasa por encima
+    de la izquierda. En el paso 2 del pescador, la cola de la azul se acuesta lejos de la crema."""
+    from nudos.cruces import encontrar_cruces
+    for slug, n in (("rizo", 1), ("pescador", 2), ("pescador-doble", 3)):
+        p = next(q for q in poses[slug] if q.n == n)
+        s = np.arange(len(p.X)) * p.h
+        for c in encontrar_cruces(p.X, p.h, p.seguido):
+            for sx, so in ((c.sa, c.sb), (c.sb, c.sa)):
+                k = int(np.searchsorted(p.cortes, int(round(sx / p.h)), side="right") - 1)
+                q = p.cuerdas[k]
+                sk = sx - p.cortes[k] * p.h
+                if sk > q.fin + 1e-6:   # en la cola
+                    assert np.interp(sx, s, p.X[:, 2]) > np.interp(so, s, p.X[:, 2])
+
+
+@pytest.mark.parametrize("slug", DOS)
+def test_la_cuerda_que_no_se_mueve_queda_quieta(poses, slug):
+    """En cada paso se mueve una cuerda (la del resaltado); la otra cambia lo que su ficha se asienta
+    distinto (hasta 1,06 d, donde la otra le pasa por debajo), y su cola no gira: en el paso 2 del
+    pescador, la de la azul giraba 13 d. El paso 6 del pescador tira de las dos."""
+    for A, B in zip(poses[slug], poses[slug][1:]):
+        if B.mueve is None:
+            continue
+        for j, (qa, qb) in enumerate(zip(A.cuerdas, B.cuerdas)):
+            if j != B.mueve:
+                assert np.linalg.norm(qa.X - qb.X, axis=1).max() < 1.1, (A.n, B.n, j)
+
+
+def test_es_de_varias(modelos):
+    assert all(es_de_varias(m) for m in modelos.values())
+    assert reparto_video(construir(cargar("as-de-guia"))) is None
+
+
+# --------------------------------------------------------------------------
+# La revisión encuentra lo que está mal
+# --------------------------------------------------------------------------
+def _copia(P):
+    import copy
+    return copy.deepcopy(P)
+
+
+def test_revision_otro_largo(poses, modelos):
+    P = _copia(poses["rizo"])
+    q = P[2].cuerdas[1]
+    q.X = q.X[:-3]
+    f = comprobar_cuerdas(P, modelos["rizo"].pasos)
+    assert any("Paso 3: la derecha tiene" in x for x in f)
+
+
+def test_revision_cruce_al_reves(poses, modelos):
+    """Un cruce entre las dos cuerdas con el encima y el debajo cambiados: lo ve en las dos."""
+    from nudos.cruces import encontrar_cruces
+    P = _copia(poses["vuelta-de-escota"])
+    p = P[1]
+    c = encontrar_cruces(p.X, p.h, p.seguido)[0]
+    for q, corte in zip(p.cuerdas, p.cortes):
+        s = (np.arange(len(q.X)) + corte) * p.h
+        for sx in (c.sa, c.sb):
+            cerca = np.abs(s - sx) < 1.0
+            q.X[cerca, 2] = np.where(q.X[cerca, 2] > 1.0, 0.75, 2.0)
+    f = comprobar_cuerdas(P, modelos["vuelta-de-escota"].pasos)
+    assert any("Paso 2: la gruesa pasa por los cruces" in x for x in f)
+    assert any("Paso 2: la delgada pasa por los cruces" in x for x in f)
+
+
+def test_revision_cola_bajo_la_otra(poses, modelos):
+    """La cola del paso 1 del rizo, acostada sobre la mesa a través de la izquierda."""
+    P = _copia(poses["rizo"])
+    q = P[0].cuerdas[1]
+    a, b = q.tramo_ficha()
+    q.X[b + 1:, 2] = 0.5
+    f = comprobar_cuerdas(P, modelos["rizo"].pasos)
+    assert any("lo agregado a la ficha pasa por debajo" in x for x in f)
+
+
+@pytest.mark.parametrize("slug", DOS)
+def test_ningun_cruce_queda_al_reves_entre_pasos(poses, slug):
+    """El atado de los 33 vio en el prusik un cruce al revés de un paso al siguiente, con las dos
+    cuerdas en una polilínea: al entrar cordino por su firme, se corría también la gruesa. Con cada
+    cuerda por separado no queda ninguno."""
+    assert cruces_al_reves(poses[slug]) == []
+
+
+def test_un_cruce_al_reves_se_ve(poses):
+    """El primer cruce del paso 3 de la vuelta de escota, al revés en el paso 4."""
+    from nudos.dos_cuerdas import _cruces_por_cuerda
+    P = _copia(poses["vuelta-de-escota"])
+    arriba, abajo, xy = _cruces_por_cuerda(P[2])[0]
+    p = P[3]
+    for (k, s), z in ((arriba, 0.5), (abajo, 2.5)):
+        q = p.cuerdas[k]
+        cerca = np.abs(np.arange(len(q.X)) * p.h - s) < 0.8
+        q.X[cerca, 2] = z * p.grosores[k]
+    r = cruces_al_reves(P)
+    assert [(a, b) for a, b, *_ in r] == [(3, 4)]
+    assert r[0][2][0] == arriba[0] and r[0][3][0] == abajo[0]
+
+
+# --------------------------------------------------------------------------
+# El dibujo
+# --------------------------------------------------------------------------
+def test_partir_y_resaltado():
+    X = np.arange(30).reshape(10, 3).astype(float)
+    a, b = partir(X, [0, 4, 10])
+    assert len(a) == 4 and len(b) == 6 and np.all(b[0] == X[4])
+    h = 0.5
+    assert resaltado_de((2.5, 4.0), [0, 4, 10], h, 1) == (0.5, 2.0)
+    assert resaltado_de((2.5, 4.0), [0, 4, 10], h, 0) is None
+    assert resaltado_de(None, [0, 4, 10], h, 0) is None
+
+
+def test_cuerdas_del_cuadro(poses):
+    p = poses["vuelta-de-escota"][3]
+    dib = cuerdas_del_cuadro(p.X, p.cortes, p.h, p.grosores, p.colores, p.resaltado)
+    assert [c.color for c in dib] == ["azul", "crema"]
+    assert [c.radio for c in dib] == [0.75, 0.5]
+    assert [c.grosor for c in dib] == [1.5, 1.0]
+    assert dib[0].resaltado is None and dib[1].resaltado is not None
+    assert np.allclose(dib[1].X, p.cuerdas[1].X)
+    una = cuerdas_del_cuadro(p.X, None, p.h, (), (), p.resaltado)
+    assert len(una) == 1 and una[0].radio == 0.5
+
+
+def test_piezas_y_escena(poses, modelos):
+    m = modelos["vuelta-de-escota"]
+    rep = reparto_video(m)
+    assert rep["estilos"] == ["real", "real-claro"]
+    p = poses["vuelta-de-escota"][3]
+    pz = piezas(p.X, p.h, p.resaltado, False, rep)
+    assert [len(x["X"]) for x in pz] == [len(q.X) for q in p.cuerdas]
+    # El resaltado (material 1) solo en la delgada.
+    assert not any(t[2] == 1 for t in pz[0]["tramos"])
+    assert any(t[2] == 1 for t in pz[1]["tramos"])
+    # Cada una aplasta a la otra, con su radio.
+    assert pz[0]["otras"][0][2] == 0.5 and pz[1]["otras"][0][2] == 0.75
+    esc = escena_cuerdas(p.X, p.h, p.resaltado, False, rep)
+    assert [c["color"] for c in esc] == ["azul", "crema"]
+    assert [c["radio"] for c in esc] == [0.75, 0.5]
+    with pytest.raises(ValueError):
+        piezas(p.X[:-1], p.h, p.resaltado, False, rep)
+    assert [c["estilo"] for c in lote(rep, "real-ambar")] == ["real", "real-claro"]
+
+
+def test_las_mallas_de_las_dos_cuerdas(poses, modelos, tmp_path):
+    """Las mallas del video de un cuadro: dos archivos, la gruesa con su radio."""
+    m = modelos["vuelta-de-escota"]
+    rep = reparto_video(m)
+    p = poses["vuelta-de-escota"][0]
+    rutas = [str(tmp_path / f"c-{j}.npz") for j in range(2)]
+    preparar_mallas(piezas(p.X, p.h, p.resaltado, False, rep), rutas, p.h)
+    from scipy.spatial import cKDTree
+    radios = []
+    for ruta, q in zip(rutas, p.cuerdas):
+        d = np.load(ruta)
+        V = d["vertices"] if "vertices" in d.files else d[d.files[0]]
+        # La distancia de cada vértice al eje (la cuerda, cada h/20).
+        t = np.linspace(0, 1, 20, endpoint=False)[None, :, None]
+        eje = (q.X[:-1, None, :] + t * np.diff(q.X, axis=0)[:, None, :]).reshape(-1, 3)
+        radios.append(float(np.median(cKDTree(eje).query(V)[0])))
+    assert radios[0] / radios[1] == pytest.approx(1.5, abs=0.1)
+
+
+def test_el_lote_de_blender_lleva_dos_cuerdas(tmp_path, modelos):
+    from nudos.armado import _lote
+    rep = reparto_video(modelos["pescador"])
+    info = {"ajustes": {}, "motor": "CYCLES", "aspecto": {}, "estilo": "real", "resaltado": "real-ambar",
+            "cuerdas": rep}
+    ruta = _lote(info, (16, 9), 15, None, [], tmp_path / "lote.json", tmp_path / "escena.json")
+    datos = json.loads(ruta.read_text(encoding="utf-8"))
+    assert [c["estilo"] for c in datos["cuerdas"]] == ["real", "real-claro"]
+    del info["cuerdas"]
+    datos = json.loads(_lote(info, (16, 9), 15, None, [], tmp_path / "uno.json", tmp_path / "e.json")
+                       .read_text(encoding="utf-8"))
+    assert datos["cuerdas"] == [{"estilo": "real", "resaltado": "real-ambar"}]

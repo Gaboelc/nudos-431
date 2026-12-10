@@ -140,6 +140,12 @@ def info_escena(modelo, mo, escena: str, mallas) -> dict:
     f["radio"] = float(max(f["radio"], lejos + 20.0 - f["curva"]))
     f["alto"] = float(max(f["alto"], float(pos[:, 2].max()) + 40.0))
     info = {**lote, **esc, "estilo": estilo_video(color), "resaltado": VIDEO[escena].resaltado, "escena": escena}
+    # Un nudo de varias cuerdas se dibuja con una malla por cuerda, cada una con su grosor y su color
+    # (nudos/dos_cuerdas.py). Solo entonces va en `info`: la huella de los cuadros de una cuerda no cambia.
+    from .dos_cuerdas import reparto_video
+    reparto = reparto_video(modelo)
+    if reparto is not None:
+        info["cuerdas"] = reparto
     info["base"] = _base(mo.formato, mallas, info)
     return info
 
@@ -442,9 +448,11 @@ def _lote(info: dict, tam, fps: int, muestras, trabajos: list, ruta: Path, escen
     ajustes = {**info["ajustes"], "umbral": CYCLES["umbral_adaptativo"]}
     if muestras:
         ajustes["muestras"] = muestras
+    from .dos_cuerdas import lote as lote_cuerdas
+    cuerdas = ([{"estilo": info["estilo"], "resaltado": info["resaltado"]}] if "cuerdas" not in info
+               else lote_cuerdas(info["cuerdas"], info["resaltado"]))
     ruta.write_text(json.dumps({"ancho": tam[0], "alto": tam[1], "fps": fps, "motor": info["motor"], "ajustes": ajustes,
-                                "aspecto": info["aspecto"], "escena": str(escena),
-                                "cuerdas": [{"estilo": info["estilo"], "resaltado": info["resaltado"]}],
+                                "aspecto": info["aspecto"], "escena": str(escena), "cuerdas": cuerdas,
                                 "desenfoque": True, "obturador": 0.5, "trabajos": trabajos}), encoding="utf-8")
     return ruta
 
@@ -458,6 +466,7 @@ def blender(pendientes: list, info: dict, tam, fps: int, muestras, h: float, dos
     from concurrent.futures import ProcessPoolExecutor
 
     from . import blender as B
+    from .dos_cuerdas import piezas, preparar_mallas
     from .prueba_atar import _tramos
     from .video import ADELANTE, GPU_VIDEO, _datos_camara, _iniciar_mallas, _preparar_malla, _procesos, velocidad_vista, visto
     if not pendientes:
@@ -469,8 +478,16 @@ def blender(pendientes: list, info: dict, tam, fps: int, muestras, h: float, dos
                        encoding="utf-8")
         with ProcessPoolExecutor(_procesos(), mp_context=_Contexto(), initializer=_iniciar_mallas,
                                  initargs=(str(esc), B.APLASTAR)) as pool:
+            reparto = info.get("cuerdas")   # varias cuerdas: una malla por cuerda (nudos/dos_cuerdas.py)
+            cuantas = 1 if reparto is None else len(reparto["grosores"])
+
+            def nombres_mallas(cual, k):
+                if reparto is None:
+                    return [{"malla": str(tmp / f"{cual}-{k:05d}.npz")}]
+                return [{"malla": str(tmp / f"{cual}-{k:05d}-{j}.npz")} for j in range(cuantas)]
+
             def abrir(parte, cual, grupo):
-                trabajos = [{"cuerdas": [{"malla": str(tmp / f"{cual}-{k:05d}.npz")}], "camara": _datos_camara(c.camara),
+                trabajos = [{"cuerdas": nombres_mallas(cual, k), "camara": _datos_camara(c.camara),
                              "foco": foco, "salida": str(_escribe(ruta)),
                              # En una falla con cuerpos, dónde va cada uno.
                              "cuerpos": {n: np.asarray(M, float).tolist() for n, M in (c.cuerpos or {}).items()}}
@@ -478,7 +495,8 @@ def blender(pendientes: list, info: dict, tam, fps: int, muestras, h: float, dos
                 lote = _lote(info, tam, fps, muestras, trabajos, tmp / f"{cual}.json", esc)
 
                 def soltar(k):
-                    Path(trabajos[k]["cuerdas"][0]["malla"]).unlink(missing_ok=True)
+                    for m in trabajos[k]["cuerdas"]:
+                        Path(m["malla"]).unlink(missing_ok=True)
 
                 def dar(b):
                     for k, (ruta, c, lista, j, foco) in enumerate(parte):
@@ -486,6 +504,11 @@ def blender(pendientes: list, info: dict, tam, fps: int, muestras, h: float, dos
                             return
                         X, s = visto(c, h)
                         vel = velocidad_vista(lista, j, fps, h) if lista is not None else np.zeros_like(X)
+                        if reparto is not None:
+                            f = pool.submit(preparar_mallas, piezas(X, h, c.resaltado, dos, reparto, vel),
+                                            [m["malla"] for m in trabajos[k]["cuerdas"]], h, c.cuerpos, trenza)
+                            f.add_done_callback(grupo.al_terminar())
+                            continue
                         f = pool.submit(_preparar_malla, np.asarray(X, np.float32), _tramos(len(X), h, c.resaltado, dos),
                                         trabajos[k]["cuerdas"][0]["malla"], h, vel, info["estilo"],
                                         None if c.visible is None else s, c.cuerpos, *(() if trenza is None else (trenza,)))

@@ -270,8 +270,11 @@ def _tramos(N: int, h: float, resaltado, dos_remates: bool) -> list:
 
 
 def renderizar_cuadros(cuadros: list[Cuadro], h: float, mallas: list[dict], dos_remates: bool,
-                       salida: Path, tam, muestras: int, fps: int) -> dict:
-    """Dibuja los cuadros con Blender y arma el video con ffmpeg. Devuelve los tiempos."""
+                       salida: Path, tam, muestras: int, fps: int, reparto: dict | None = None) -> dict:
+    """Dibuja los cuadros con Blender y arma el video con ffmpeg. Devuelve los tiempos. Con
+    `reparto` (`dos_cuerdas.reparto_video`), un nudo de varias cuerdas: una malla por cuerda, cada
+    una con su grosor y su color."""
+    from .dos_cuerdas import escena_cuerdas
     from . import blender
     t0 = time.time()
     ancho, alto = tam
@@ -285,16 +288,22 @@ def renderizar_cuadros(cuadros: list[Cuadro], h: float, mallas: list[dict], dos_
         from .animar import cuerda_visible
         for k, c in enumerate(cuadros):
             X = cuerda_visible(c.X, h, getattr(c, "visible", None))[0]
-            esc = {"cuerdas": [{"espina": X.ravel().tolist(), "radio": 0.5, "grosor": 1.0,
-                                "color": "azul", "tramos": _tramos(len(X), h, c.resaltado, dos_remates)}],
-                   "mallas": mallas}
-            m = blender.malla_cuerda(0, esc, solidos=solidos)
-            ruta = tmp / f"c{k:05d}.npz"
-            np.savez(ruta, vertices=m.vertices.astype(np.float32), caras=m.caras.astype(np.int32),
-                     uv=m.uv.astype(np.float32), material=m.material, s=m.s.astype(np.float32))
+            if reparto is None:
+                cuerdas = [{"espina": X.ravel().tolist(), "radio": 0.5, "grosor": 1.0,
+                            "color": "azul", "tramos": _tramos(len(X), h, c.resaltado, dos_remates)}]
+            else:
+                cuerdas = escena_cuerdas(X, h, c.resaltado, dos_remates, reparto)
+            esc = {"cuerdas": cuerdas, "mallas": mallas}
+            hechas = []
+            for j, cu in enumerate(cuerdas):
+                m = blender.malla_cuerda(j, esc, solidos=solidos)
+                ruta = tmp / (f"c{k:05d}.npz" if reparto is None else f"c{k:05d}-{j}.npz")
+                np.savez(ruta, vertices=m.vertices.astype(np.float32), caras=m.caras.astype(np.int32),
+                         uv=m.uv.astype(np.float32), material=m.material, s=m.s.astype(np.float32))
+                hechas.append({"malla": str(ruta), "color": cu["color"], "grosor": cu["grosor"],
+                               "aplastado": float(m.aplastado.max())})
             trabajos.append({"escena": str(base),
-                             "cuerdas": [{"malla": str(ruta), "color": "azul", "grosor": 1.0,
-                                          "aplastado": float(m.aplastado.max())}],
+                             "cuerdas": hechas,
                              "camara": _datos_camara(c.camara), "centro": c.camara["centro"],
                              "extension": c.camara["extension"],
                              "salida": str(tmp / f"r{k:05d}.png")})
@@ -362,19 +371,21 @@ def _videos(slug, m, cuadros, destino, video: bool, previa: bool) -> dict:
     dos = m.spec.plantilla is not None
     h = m.pasos[-1].h
     mallas = mallas_anfitrion(m)
+    from .dos_cuerdas import reparto_video
+    reparto = reparto_video(m)
     if video:
         asp = PRUEBA["tam"][0] / PRUEBA["tam"][1]
         poner_camaras(cuadros, tomas(m.spec, m, cuadros, asp))
         sel = ventana(cuadros, slug, PRUEBA["fps"], PRUEBA["segundos"])
         out["prueba"] = renderizar_cuadros(sel, h, mallas, dos, destino / f"{slug}-prueba.mp4",
-                                           PRUEBA["tam"], PRUEBA["muestras"], PRUEBA["fps"])
+                                           PRUEBA["tam"], PRUEBA["muestras"], PRUEBA["fps"], reparto)
         print(f"  {slug}, prueba: {out['prueba']}", flush=True)
     if previa:
         asp = PREVIA["tam"][0] / PREVIA["tam"][1]
         poner_camaras(cuadros, tomas(m.spec, m, cuadros, asp))
         sel = cuadros[::FPS // PREVIA["fps"]]
         out["previa"] = renderizar_cuadros(sel, h, mallas, dos, destino / f"{slug}-previa.mp4",
-                                           PREVIA["tam"], PREVIA["muestras"], PREVIA["fps"])
+                                           PREVIA["tam"], PREVIA["muestras"], PREVIA["fps"], reparto)
         print(f"  {slug}, previa: {out['previa']}", flush=True)
     return out
 
