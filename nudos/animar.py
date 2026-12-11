@@ -1057,6 +1057,8 @@ class PoseVideo:
                                        # tendiendo cuerda nueva desde la mano (`_poses_plantilla_rehace`)
     recoge: bool = False               # y si para eso la mano recoge la cuerda y la vuelve a tender
                                        # (`_tramo_plantilla_recoge`)
+    arco: bool = False                 # si la punta que viene de lejos va por el arco de siempre y no
+                                       # por lo bajo (`AIRE_ARCO`)
 
     @property
     def puntos(self) -> np.ndarray:
@@ -2009,6 +2011,17 @@ def _radio_min(Q, paso: float = 0.2) -> float:
     return float(np.min(((l[1:] + l[:-1]) / 2) / np.maximum(giro, 1e-12)))
 
 
+# Los pasos en que la punta que viene de lejos va por el arco de siempre, aunque quepa por lo bajo.
+# Liberación rápida 4 (11 dic): con lo bajo, el motor llegó al enhebrado con la cola que la punta
+# arrastra corrida 9 d de lado sobre la mesa; el firme del cruce 3, que la guía levanta a 2,9 d para que
+# la punta pase por debajo, solo subió a 1,9, la punta chocó con él a 2,0, quedó 1,8 d atrás de la guía,
+# y el firme bajó debajo de ella (3U en vez de 3O, 19 fallas). La guía del enhebrado es la misma con el
+# arco (solo empieza 23 cuadros antes), y en main ataba entero. Lo bajo pasa sobre la cola arrastrada
+# en los 23 pasos que van por ahí (de 0,6 a 3,2 d en 3D; en la liberación, 1,7), así que eso no la separa
+# de los que atan.
+AIRE_ARCO = {("nudo-de-liberacion-rapida", 4)}
+
+
 def _aire_bajo_juntar(p0, t0, p1, arco, sube: float):
     """El camino de `_aire_bajo` que se junta con `arco` a `sube` de la entrada: (camino, lo bajo,
     joroba), con la joroba lo que sube desde que deja lo bajo sobre lo bajo y la entrada; o None."""
@@ -2619,7 +2632,7 @@ def _tramo_largo_punta(A: PoseVideo, B: PoseVideo, solido=None, cinta=None,
         t_ent = t_ent / max(float(np.linalg.norm(t_ent)), 1e-12)
         nudo = A.X[sig <= o + s0 + 1e-9]
         alto = max(float(np.max(nudo[:, 2])) + 1.5, float(A.X[-1, 2]) + 1.0, float(E[2]) + 0.5)
-        bajo = _aire_bajo(A.X[-1], t_ini, E, t_ent, alto, nudo, solido)
+        bajo = None if B.arco else _aire_bajo(A.X[-1], t_ini, E, t_ent, alto, nudo, solido)
         Q, lq = _por_largo(_aire(A.X[-1], t_ini, E, t_ent, alto) if bajo is None else bajo)
         Q2 = _alejar_aire(Q, nudo, solido)
         if Q2 is not Q:
@@ -4523,6 +4536,9 @@ def _solido_libre(spec, n: int):
 
 def _animar_largo_paso(spec, A: PoseVideo, B: PoseVideo) -> Animado:
     mapa = _mapa_pose(spec, B)
+    if (spec.slug, B.n) in AIRE_ARCO:
+        import dataclasses
+        B = dataclasses.replace(B, arco=True)
     return animar_largo(A, B, _solido_libre(spec, B.n), None if mapa is None else mapa[0],
                         vuelta=spec.slug in VUELTA_NUDOS)
 
