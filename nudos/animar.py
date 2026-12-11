@@ -1984,7 +1984,9 @@ def _aire(p0, t0, p1, t1, alto: float) -> np.ndarray:
 AIRE_BAJO_DESDE = 25.0  # d: desde esto (visto desde arriba) hasta la entrada, la punta va por el aire bajo
 AIRE_BAJO = 3.0         # d: así de alta sobre donde estaba la punta (con 2, la vuelta de la salida se cerraba a 0,7 d)
 AIRE_SALE = 6.0         # d: a esto de donde estaba (visto desde arriba, hacia la entrada) ya va a AIRE_BAJO
-AIRE_SUBE = 12.0        # d: a esto de la entrada se junta con el arco de siempre, que la lleva a la entrada
+AIRE_SUBE = 12.0        # d: a lo sumo a esto de la entrada se junta con el arco de siempre, que la lleva a la entrada
+AIRE_SUBE_MIN = 5.0     # d: y a lo menos a esto (más cerca, en el fugitivo 2 entraba en el palo 0,4 d más que el arco)
+AIRE_JOROBA = 0.3       # d: se junta lo más lejos que pueda sin subir más que esto sobre lo bajo y la entrada
 AIRE_TREPA = 12.0       # d: y sube a juntarse en esto (con 6, en dos pasos se doblaba más que el arco)
 AIRE_HOLGURA = 1.5      # d: lo bajo pasa por lo menos a esto (de eje a eje) de la cuerda que no se mueve
 AIRE_RADIO = 1.0        # d: y no se dobla más cerrado que esto, salvo que el arco se doble más
@@ -2005,28 +2007,15 @@ def _radio_min(Q, paso: float = 0.2) -> float:
     return float(np.min(((l[1:] + l[:-1]) / 2) / np.maximum(giro, 1e-12)))
 
 
-def _aire_bajo(p0, t0, p1, t1, alto: float, quieta, solido=None) -> np.ndarray | None:
-    """El camino de la punta por el aire cuando viene de lejos (Gabriel, 10 dic: «Después del corte»).
-    Con el arco de `_aire`, la punta subía a mitad de camino, lejos del nudo, y salía de cuadro (en el
-    fugitivo 4, 5,4 s). Ahora sale dando la vuelta hacia arriba, como el arco (la punta casi siempre
-    mira lejos de la entrada: la cola acostada sale derecha del nudo), va baja, AIRE_BAJO sobre donde
-    estaba, y sube en AIRE_TREPA a juntarse con el arco a AIRE_SUBE de la entrada; desde ahí es el
-    arco, que llega a la entrada como siempre (en el fugitivo 4 la entrada está bajo el palo, y
-    bajando por otro lado la punta atravesaba el palo 3,2 d). None si la punta viene de menos de
-    AIRE_BAJO_DESDE; si lo bajo pasa a menos de AIRE_HOLGURA de la cuerda `quieta`; si el camino entra
-    en el anfitrión más que el arco, o si se dobla más cerrado que AIRE_RADIO y que el arco: ahí va
-    el arco entero."""
-    p0, p1 = np.asarray(p0, float), np.asarray(p1, float)
-    dxy = (p1 - p0)[:2]
-    D = float(np.linalg.norm(dxy))
-    if D < AIRE_BAJO_DESDE:
-        return None
-    d = dxy / D
-    arco = _aire(p0, t0, p1, t1, alto)
+def _aire_bajo_juntar(p0, t0, p1, arco, sube: float):
+    """El camino de `_aire_bajo` que se junta con `arco` a `sube` de la entrada: (camino, lo bajo,
+    joroba), con la joroba lo que sube desde que deja lo bajo sobre lo bajo y la entrada; o None."""
     lejos = np.linalg.norm(arco[:, :2] - p1[:2], axis=1)
-    j = int(np.argmax(lejos <= AIRE_SUBE))
+    j = int(np.argmax(lejos <= sube))
     if j < 2 or j > len(arco) - 2:
         return None
+    d = (p1 - p0)[:2]
+    d = d / np.linalg.norm(d)
     A = arco[j]
     tA = arco[j + 1] - arco[j - 1]
     tA = tA / max(float(np.linalg.norm(tA)), 1e-12)
@@ -2041,9 +2030,35 @@ def _aire_bajo(p0, t0, p1, t1, alto: float, quieta, solido=None) -> np.ndarray |
     l0, l1, l2 = (float(np.linalg.norm(q)) for q in (R - p0, K - R, A - K))
     bajo = np.vstack([_hermite(p0, R, m0 * 1.2 * l0, hacia * 1.2 * l0),
                       _hermite(R, K, hacia * 0.5 * l1, txy * 0.5 * l1, n=max(60, int(l1 / 0.5)))[1:]])
-    Q = np.vstack([bajo, _hermite(K, A, txy * 0.8 * l2, tA * 0.8 * l2)[1:], arco[j + 1:]])
-    if _radio_min(Q) < min(AIRE_RADIO, _radio_min(arco)):
+    llega = np.vstack([_hermite(K, A, txy * 0.8 * l2, tA * 0.8 * l2)[1:], arco[j + 1:]])
+    return np.vstack([bajo, llega]), bajo, float(llega[:, 2].max()) - max(float(K[2]), float(p1[2]))
+
+
+def _aire_bajo(p0, t0, p1, t1, alto: float, quieta, solido=None) -> np.ndarray | None:
+    """El camino de la punta por el aire cuando viene de lejos (Gabriel, 10 dic: «Después del corte»).
+    Con el arco de `_aire`, la punta subía a mitad de camino, lejos del nudo, y salía de cuadro (en el
+    fugitivo 4, 5,4 s). Ahora sale dando la vuelta hacia arriba, como el arco (la punta casi siempre
+    mira lejos de la entrada: la cola acostada sale derecha del nudo), va baja, AIRE_BAJO sobre donde
+    estaba, y sube en AIRE_TREPA a juntarse con el arco cerca de la entrada; desde ahí es el arco,
+    que llega a la entrada como siempre (en el fugitivo 4 la entrada está bajo el palo, y bajando por
+    otro lado la punta atravesaba el palo 3,2 d). Se junta lo más lejos que puede, entre AIRE_SUBE y
+    AIRE_SUBE_MIN, sin subir más de AIRE_JOROBA sobre lo bajo y la entrada (juntándose a 12 d del
+    fugitivo 4, donde el arco ya va alto, la punta subía 3,8 d y volvía a bajar: «un movimiento
+    raro») y sin doblarse más cerrado que AIRE_RADIO y que el arco. None si no hay dónde; si la punta
+    viene de menos de AIRE_BAJO_DESDE; si lo bajo pasa a menos de AIRE_HOLGURA de la cuerda `quieta`,
+    o si el camino entra en el anfitrión más que el arco: ahí va el arco entero."""
+    p0, p1 = np.asarray(p0, float), np.asarray(p1, float)
+    if float(np.linalg.norm((p1 - p0)[:2])) < AIRE_BAJO_DESDE:
         return None
+    arco = _aire(p0, t0, p1, t1, alto)
+    radio = min(AIRE_RADIO, _radio_min(arco))
+    for sube in np.arange(AIRE_SUBE, AIRE_SUBE_MIN - 1e-9, -1.0):
+        c = _aire_bajo_juntar(p0, t0, p1, arco, float(sube))
+        if c is not None and c[2] <= AIRE_JOROBA and _radio_min(c[0]) >= radio:
+            break
+    else:
+        return None
+    Q, bajo, _ = c
     # Lo bajo, salvo el arranque: la punta sale de junto a lo que estaba.
     s = _largos_acum(bajo)
     mira, _ = _por_largo(bajo[s >= min(AIRE_SALE + 1.0, 0.5 * float(s[-1]))], 0.25)
