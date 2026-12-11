@@ -975,6 +975,50 @@ def test_la_punta_cruza_el_palo_sin_tocar_la_cuerda_que_esta_encima():
     assert _alejar_aire(corto, quieta, poste) is corto
 
 
+def test_la_punta_que_viene_de_lejos_va_baja_y_sube_recien_al_llegar():
+    # Gabriel, 10 dic («Después del corte»): en el fugitivo 4 la punta subía a mitad de camino, lejos
+    # del nudo, y quedaba 5,5 s fuera de cuadro. Ahora va baja y sube sobre el nudo al llegar.
+    from nudos.anfitrion import Poste
+    from nudos.animar import AIRE_BAJO, AIRE_BAJO_DESDE, AIRE_HOLGURA, AIRE_RADIO, AIRE_SUBE, _aire, _aire_bajo, _radio_min
+    p0, p1 = np.array([-40.0, 3.0, 0.5]), np.array([0.0, 0.0, 1.5])
+    t0, t1 = np.array([1.0, 0.0, 0.0]), np.array([0.0, 1.0, 0.0])
+    alto = 5.0
+    Q = _aire_bajo(p0, t0, p1, t1, alto, np.zeros((0, 3)))
+    assert np.allclose(Q[0], p0) and np.allclose(Q[-1], p1)
+    # Lejos de la entrada, a lo sumo AIRE_BAJO sobre la punta; sube recién a AIRE_SUBE de ella, sobre el nudo.
+    lejos = np.linalg.norm(Q[:, :2] - p1[:2], axis=1) > AIRE_SUBE + 0.5
+    assert Q[lejos, 2].max() <= p0[2] + AIRE_BAJO + 0.05
+    assert Q[:, 2].max() == pytest.approx(alto, abs=0.3)
+    k = int(np.argmax(Q[:, 2]))
+    assert np.linalg.norm(Q[k, :2] - p1[:2]) < AIRE_SUBE
+    # Llega horizontal, con la dirección de la entrada.
+    t = Q[-1] - Q[-2]
+    assert abs(t[2]) / np.linalg.norm(t) < 0.05 and np.dot(t[:2] / np.linalg.norm(t[:2]), t1[:2]) > 0.99
+    # Sin ganchos: no se dobla más cerrado que AIRE_RADIO; si la entrada mira hacia atrás, más abierto
+    # que el arco, porque gira casi todo por lo bajo.
+    assert _radio_min(Q) >= AIRE_RADIO
+    atras = np.array([-1.0, 0.0, 0.0])
+    Q2 = _aire_bajo(p0, t0, p1, atras, alto, np.zeros((0, 3)))
+    assert Q2 is not None and _radio_min(Q2) > _radio_min(_aire(p0, t0, p1, atras, alto))
+    # La punta casi siempre sale mirando lejos de la entrada: da la vuelta hacia arriba, sin gancho.
+    Q3 = _aire_bajo(p0, -t0, p1, t1, alto, np.zeros((0, 3)))
+    assert Q3 is not None and _radio_min(Q3) >= AIRE_RADIO
+    assert Q3[:, 0].min() > p0[0] - 0.5                    # casi no va hacia atrás
+    # De cerca, el arco de siempre.
+    assert _aire_bajo(p1 - [AIRE_BAJO_DESDE - 1.0, 0, 0], t0, p1, t1, alto, np.zeros((0, 3))) is None
+    # Si lo bajo pasa sobre cuerda que no se mueve a menos de AIRE_HOLGURA, o por el anfitrión, tampoco.
+    alla = (Q[:, 2] > p0[2] + AIRE_BAJO - 0.1) & (np.linalg.norm(Q[:, :2] - p1[:2], axis=1) > AIRE_SUBE + 1.0)
+    assert alla.sum() > 5
+    debajo = Q[alla] - [0.0, 0.0, AIRE_HOLGURA - 0.2]
+    assert _aire_bajo(p0, t0, p1, t1, alto, debajo) is None
+    abajo = Q[alla] - [0.0, 0.0, AIRE_HOLGURA + 0.2]
+    assert _aire_bajo(p0, t0, p1, t1, alto, abajo) is not None
+    poste = Poste(types.SimpleNamespace(radio=1.5, desde=-14.0, hasta=14.0))
+    p0p, p1p = np.array([3.0, -40.0, 0.5]), np.array([0.0, 20.0, 0.5])   # el palo, a lo ancho de lo bajo
+    assert _aire_bajo(p0p, t0, p1p, t1, alto, np.zeros((0, 3)), poste) is None
+    assert _aire_bajo(p0p, t0, p1p, t1, alto, np.zeros((0, 3))) is not None
+
+
 def test_sobre_el_palo_la_cuerda_que_pide_lo_levantado_sale_de_los_lados():
     # El paso 5 del constrictor (9 dic): la guía levantaba las vueltas apretadas contra el palo para
     # que pasara la punta, pero pedía 6,7 d de cuerda de más y el motor las dejaba pegadas al palo.
