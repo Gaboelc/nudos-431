@@ -27,6 +27,16 @@ El prusik tenía además un cruce al revés en los dos pasos. Con cada cuerda po
 - **La revisión** (`comprobar_cuerdas`): por cuerda, los mismos nodos en todos los pasos, el tramo de la ficha a menos de TOL_FICHA, los cruces del tramo de la ficha con su encima y su debajo en el orden de la ficha (también los de una cuerda con la otra), lo agregado solo por encima, y el contacto con los dos grosores. Los cinco, sin fallas. `cruces_al_reves`: los cruces que cambian de encima a debajo de un paso al siguiente; ninguno en los cinco.
 - **El dibujo** (`reparto_video`, `piezas`, `escena_cuerdas`): una malla por cuerda, con su radio (la gruesa, 0,75), su estilo (la azul, «real»; la crema, «real-claro»), su parte del resaltado y la otra cuerda que la aplasta donde aprietan. Va en `armado.blender` (el video y la previa) y en `prueba_atar.renderizar_cuadros`; `video.dibujar`, que nadie llama, quedó con una cuerda. Si el cuadro no trae los nodos de las cuerdas, es un ValueError: hasta la fase 2, los cuadros del video salen todavía de la polilínea junta.
 
+**La fase 2, el código (11 dic), rebasada sobre `main` con el atado de los 33 (511a325); sin el motor en un nudo de verdad, que espera la ventana de la gestora:**
+- **El motor** (`fisica/atar.py`): `seguir` y `comprobar` llevan `cortes` y `grosores` (como argumentos, no en cada `CuadroGuia`). Una `Varilla` por cuerda con `material_de(grosor)`, el contacto de `asentar.contacto` entre las dos, la memoria de lo suelto por cuerda y el primer nodo de cada cuerda como la mano que sostiene. Con varias cuerdas, la guía va con largo fijo y sin cambiar de nodos (si no, ValueError). Sin `cortes`, nada cambia: las 13 pruebas de `test_atar.py` pasan, y 3 nuevas atan dos cuerdas cortas de 1,5 y 1 d (77 s todas).
+- **La guía** (`dos_cuerdas.animar_cuerdas`): la cuerda que se mueve va con la guía de siempre (`animar._tramo_atado`, sacada de `animar_largo` sin cambiarla), con su mano en su propia punta; la quieta, de su pose A a la B en línea recta, con su firme en la mano (`_quieta`); y las dos se juntan (`_juntar`). Los cruces entre las cuerdas se siguen cuadro a cuadro con su encima (el de B, el de A o, si nace en el paso, la que se mueve encima; uno de A que llega a B al revés es una TrazadoError) y el tramo de encima sube sobre el otro la suma de los radios y HOLGURA_ENTRE (`_seguir_entre`, `_alturas_entre`). Armada sin el motor en los 20 pasos de los cinco, todos los cruces entre cuerdas quedan separados (lo peor, 0,01 d menos que la suma de los radios, en las poses). Dos arreglos: la subida no llega a donde la misma cuerda pasa por debajo de otro cruce (en la vuelta de escota 2, dos cruces a 3 d se subían uno sobre otro hasta 15 d), y un cruce que renace toma el encima de B o de A a TOL_PISTA.
+- **El cordino del prusik** (`_dos_firmes`): gana mitad por cada firme, con un segundo depósito que sigue derecho al último tramo y sin cola. El medio de la gaza es siempre el mismo pedazo (85,9 d en el paso 1, 86,1 en el 4). Sin fallas y sin cruces al revés: no hay nada que preguntarle a Gabriel.
+- **El foco**: `PoseCuerdas.tramo_ficha()` y `.punta` son los de la cuerda que se mueve, y `video.simulacion` sigue esa punta al atar.
+- **La entrada**: `animar.poses_atado` y `animar.animar` llevan los cinco por `poses_cuerdas` y `animar_cuerdas_paso`.
+- `_cola_encima` de aquí se queda: la del atado pasa a 1,05 d de un eje de 1 d, y la gruesa mide 1,5.
+- Pruebas: 40 en `test_dos_cuerdas.py` (7 s, sin el motor ni Blender).
+- Lo que no hace todavía: el video de dos cuerdas no aprieta el nudo terminado (el apretado de la ficha tiene otros nodos que el video, así que `apretado_quieto` da True y `animar_apretado`, None).
+
 ## Diseño: el motor y la guía con dos cuerdas (fase 2)
 
 Lo que vale en los cinco: **en cada paso se mueve una sola cuerda** (`PoseCuerdas.mueve`, la del resaltado), y la otra queda quieta (a lo más 1,06 d). La única excepción es «Junta los nudos» del pescador (paso 6, sin resaltado), donde se tira de los dos firmes y las dos se mueven 4 d. Así, la guía de cada paso es la de una cuerda, la que ya existe, con la otra como algo que está ahí.
@@ -57,7 +67,9 @@ Lo que vale en los cinco: **en cada paso se mueve una sola cuerda** (`PoseCuerda
 ## Qué falta
 
 - [x] Fase 1: poses, dibujo, revisión y diseño, con sus pruebas (10 dic).
-- [ ] Fase 2: el motor y la guía; los cinco atan sin fallas.
+- [x] Fase 2, el código: el motor, la guía, el cordino y el foco, con pruebas livianas (11 dic).
+- [ ] Atar los cinco con `prueba-atar <slug> --sin-video`, uno a la vez, con la ventana de la gestora, y arreglar lo que falle.
+- [ ] El apretado del nudo terminado con dos cuerdas.
 - [ ] `referencia` y `comparar`: ningún nudo hecho se mueve.
 - [ ] La suite entera, sola, con la ventana de la gestora.
 

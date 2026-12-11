@@ -95,8 +95,41 @@ def _varilla(largos, material, curvatura) -> Varilla:
     return Varilla(np.asarray(largos, float), material, curvatura=curvatura)
 
 
-def _mesa_y_anfitrion(X, solido):
-    return contacto(X, np.array([0, len(X)]), [1.0], solido)
+def _mesa_y_anfitrion(X, solido, cortes=None, grosores=None):
+    """El contacto de la cuerda con la mesa y el anfitrión o, con `cortes` y `grosores`, el de
+    varias cuerdas (sus nodos seguidos en X, un grosor por cuerda), también entre sí."""
+    if cortes is None:
+        return contacto(X, np.array([0, len(X)]), [1.0], solido)
+    return contacto(X, np.asarray(cortes, int), grosores, solido)
+
+
+def _libre(malla, x0, x1, factor: float) -> float:
+    """`paso_libre` con `factor`·dmin de distancia mínima, con una cuerda o con varias de
+    distinto grosor (un ContactoCompuesto, que tiene una dmin por malla)."""
+    if hasattr(malla, "partes"):
+        return min(m.paso_libre(malla._sub(x0, n), malla._sub(x1, n), m.dmin * factor)
+                   for m, n, _, _ in malla.partes)
+    return malla.paso_libre(x0, x1, malla.dmin * factor)
+
+
+def _curvatura(x, cortes=None) -> np.ndarray:
+    """`Varilla.curvatura_de` de cada cuerda, seguidas como los nodos interiores de X entero: con
+    varias cuerdas, las filas de los nodos que quedan entre dos cuerdas van en cero y no se usan."""
+    if cortes is None:
+        return Varilla.curvatura_de(x)
+    out = np.zeros((len(x) - 2, 3))
+    for a, b in zip(cortes[:-1], cortes[1:]):
+        out[a:b - 2] = Varilla.curvatura_de(x[a:b])
+    return out
+
+
+def _varillas(largos, cortes, materiales, curvatura) -> list:
+    """Una Varilla por cuerda: con `cortes`, los largos (N − 1) y la curvatura (N − 2) de X
+    entero se reparten por cuerda, sin el tramo ni los nodos que quedan entre dos."""
+    if cortes is None:
+        return [_varilla(largos, materiales[0], curvatura)]
+    return [_varilla(largos[a:b - 1], mat, None if curvatura is None else curvatura[a:b - 2])
+            for a, b, mat in zip(cortes[:-1], cortes[1:], materiales)]
 
 
 def _partir(x, v, frac):
@@ -109,15 +142,33 @@ def _partir(x, v, frac):
 
 
 def seguir(x0, guia, solido=None, material=None, resorte: float = RESORTE,
-           subpasos: int = SUBPASOS, fps: int = FPS, registro=None) -> Cuadros:
+           subpasos: int = SUBPASOS, fps: int = FPS, registro=None, cortes=None,
+           grosores=None) -> Cuadros:
     """Los cuadros de la cuerda que parte de x0 y sigue la guía (una lista de CuadroGuia, la
-    primera es la de x0). `registro(i, x)` se llama en cada cuadro."""
-    material = material or material_de(1.0)
+    primera es la de x0). `registro(i, x)` se llama en cada cuadro.
+
+    Con `cortes` y `grosores`, son varias cuerdas (los nudos de dos cuerdas): sus nodos van
+    seguidos en x0 y en la guía (la cuerda k, de cortes[k] a cortes[k + 1]), cada una con su
+    Varilla y su material (`material_de(grosor)`) y con el contacto entre ellas. Los largos y la
+    curvatura de la guía son los de X entero: lo que queda entre dos cuerdas no se usa. El primer
+    nodo de cada cuerda, si es una mano, sostiene, como el firme de una cuerda. Tienen que ir con
+    largo fijo y sin cambiar de nodos."""
     dt = 1.0 / (fps * subpasos)
     x = np.array(x0, float)
+    if cortes is None:
+        materiales = [material or material_de(1.0)]
+        primeros = np.array([0])
+    else:
+        cortes = np.asarray(cortes, int)
+        if len(grosores) != len(cortes) - 1 or cortes[-1] != len(x):
+            raise ValueError("los cortes y los grosores no son los de la cuerda")
+        if any(g.cambio or g.recoge or not g.largo_fijo for g in guia):
+            raise ValueError("con varias cuerdas, la guía va con largo fijo y sin cambiar de nodos")
+        materiales = [material_de(g) for g in grosores]
+        primeros = cortes[:-1]
     v = np.zeros_like(x)
     out = Cuadros(X=[x.copy()])
-    malla = _mesa_y_anfitrion(x, solido)
+    malla = _mesa_y_anfitrion(x, solido, cortes, grosores)
     kappa = rigidez_barrera(max(1.0, resorte * 1.0))
     previo = guia[0]
     # La memoria de la cuerda suelta (T21): la curvatura que tenía cada nodo al soltarse, que
@@ -172,7 +223,7 @@ def seguir(x0, guia, solido=None, material=None, resorte: float = RESORTE,
         curvatura = g.curvatura
         if g.suelto is not None and np.any(np.asarray(g.suelto, float)[1:-1] > 0):
             p = np.clip(np.asarray(g.suelto, float), 0.0, 1.0)
-            actual = Varilla.curvatura_de(x)
+            actual = _curvatura(x, cortes)
             if memoria_suelta is None:
                 memoria_suelta = actual.copy()
             memoria_suelta = memoria_suelta * decae
@@ -184,7 +235,7 @@ def seguir(x0, guia, solido=None, material=None, resorte: float = RESORTE,
             suelto_antes = p
         else:
             suelto_antes = np.zeros(len(x))
-        var = _varilla(largos, material, curvatura)
+        varillas = _varillas(largos, cortes, materiales, curvatura)
         visc = VISCOSIDAD if g.viscosidad is None else np.asarray(g.viscosidad, float)
         # Solo donde hay cuerda suelta: con la cuerda toda guiada (la gaza pequeña del as de guía,
         # con el firme corriendo), frenaba el estiramiento detrás de la mano y la cuerda se
@@ -194,8 +245,9 @@ def seguir(x0, guia, solido=None, material=None, resorte: float = RESORTE,
         # fuerte: así el contacto puede apartarlas un poco y ninguna se traba contra la cuerda
         # que ya está, que es lo que hace una mano de verdad.
         todas = np.asarray(g.manos, int)
-        manos = todas[todas == 0]
-        tiran = todas[todas != 0]
+        sostiene = np.isin(todas, primeros)
+        manos = todas[sostiene]
+        tiran = todas[~sostiene]
         if len(previo.G) == len(g.G):
             G0 = previo.G
         else:
@@ -206,8 +258,8 @@ def seguir(x0, guia, solido=None, material=None, resorte: float = RESORTE,
         k = np.array(g.k, float)
         k[tiran] = RESORTE_MANO
 
-        def armar(metas, var=var, k=k, manos=manos):
-            return Sistema([var], malla, fijos=manos, kappa=kappa, roce=True,
+        def armar(metas, varillas=varillas, k=k, manos=manos):
+            return Sistema(varillas, malla, fijos=manos, kappa=kappa, roce=True,
                            resortes=(k, metas), tol_fuerza=TOL_ATAR)
 
         def metas_en(t, todas=todas, G0=G0, g=g):
@@ -332,7 +384,7 @@ def _subpaso(armar, m0, m1, malla, x, y, v, dt, out, i, ultimo, nivel=0, visc=VI
     sis = armar(m1)
     r = sis.paso(y, v, dt=dt, viscosidad=visc, rayleigh=rayleigh)
     out.newton += r.iteraciones
-    if nivel < SUBDIVIDIR and malla.paso_libre(y, r.x, malla.dmin * DMIN_MOVIMIENTO) < 1.0:
+    if nivel < SUBDIVIDIR and _libre(malla, y, r.x, DMIN_MOVIMIENTO) < 1.0:
         manos = sis.fijos
         mm = (m0 + m1) / 2
         mitad = x.copy()
@@ -386,21 +438,25 @@ def recta(x, B, cuadros: int):
     return [x + (j / cuadros) * (B - x) for j in range(1, cuadros)] + [B.copy()]
 
 
-def comprobar(X: list, solido=None, partido=None, quitado=None, medio=None, anadido=None) -> list[str]:
+def comprobar(X: list, solido=None, partido=None, quitado=None, medio=None, anadido=None,
+              cortes=None, grosores=None) -> list[str]:
     """Las fallas de una lista de cuadros: un cuadro con un par a menos de dmin (de la cuerda
     o con la mesa y el anfitrión), o un cuadro al siguiente en que el movimiento en línea recta
     acerca dos tramos a menos de DMIN_MOVIMIENTO·dmin (la CCD). Donde la cuerda cambia de nodos, el cuadro de antes
     se parte o se recorta igual que al seguir, o gana los nodos que salieron de la mano
     (`anadido`, T21d) donde esperaban. Con `medio` (los subpasos de `seguir`), el movimiento se
-    comprueba de subpaso en subpaso, que es lo que el motor dio."""
+    comprueba de subpaso en subpaso, que es lo que el motor dio. Con `cortes` y `grosores`, son
+    varias cuerdas (`seguir`), y dmin es la de cada par de grosores."""
     partido, quitado, medio, anadido = partido or {}, quitado or {}, medio or {}, anadido or {}
     fallas = []
     malla = None
     for i, x in enumerate(X):
         if malla is None or malla.N != len(x):
-            malla = _mesa_y_anfitrion(x, solido)
+            malla = _mesa_y_anfitrion(x, solido, cortes, grosores)
         m = malla.margen(x)
-        if m < -1e-9:
+        if m < -1e-9 and cortes is not None:
+            fallas.append(f"cuadro {i}: un par queda {-m:.3f} d más cerca que dmin")
+        elif m < -1e-9:
             fallas.append(f"cuadro {i}: un par queda a {m + malla.dmin:.3f}, menos de dmin")
         if i == 0:
             continue
@@ -415,8 +471,8 @@ def comprobar(X: list, solido=None, partido=None, quitado=None, medio=None, anad
             fallas.append(f"cuadro {i}: cambia de {len(X[i - 1])} a {len(x)} nodos sin decir cómo")
             continue
         cadena = [a, *medio.get(i, ()), x]
-        dm = malla.dmin * DMIN_MOVIMIENTO
-        if min(malla.paso_libre(p, q, dm) for p, q in zip(cadena[:-1], cadena[1:])) < 1.0:
+        if min(_libre(malla, p, q, DMIN_MOVIMIENTO) for p, q in zip(cadena[:-1], cadena[1:])) < 1.0:
+            dm = DMIN_MOVIMIENTO if cortes is not None else malla.dmin * DMIN_MOVIMIENTO
             fallas.append(f"cuadro {i}: entre el cuadro {i - 1} y este, dos tramos pasan a menos "
-                          f"de {dm:.2f} d")
+                          f"de {dm:.2f} {'dmin' if cortes is not None else 'd'}")
     return fallas

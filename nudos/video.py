@@ -524,6 +524,7 @@ def simulacion(modelo, tramos: list[Tramo]) -> tuple[list[Cuadro], np.ndarray]:
         apretar = t.modo == "apretar"
         res = None if apretar else P[t.n].resaltado
         destino = None if apretar else _foco_de(P[t.n])
+        punta = None if apretar else getattr(P[t.n], "punta", None)
         fase_de = {}
         for nombre, (f0, f1) in t.fases.items():
             for f in range(f0, f1 + 1):
@@ -539,8 +540,10 @@ def simulacion(modelo, tramos: list[Tramo]) -> tuple[list[Cuadro], np.ndarray]:
                 if (len(X) - N0) * h >= LENTO:
                     v = MUY_RAPIDO if _es_serie(spec, t.n) else RAPIDO
             vi = None if vis is None else float(vis[i])
+            # Con varias cuerdas, la mano lleva la punta de la que se mueve (`PoseCuerdas.punta`).
+            en_mano = mano(X, h, vi) if punta is None else np.asarray(X[punta], float)
             out.append(Cuadro(np.asarray(X, float), t.n, fase, res, 0 if apretar else t.n,
-                              foco=_foco_mano(mano(X, h, vi), destino), visible=vi))
+                              foco=_foco_mano(en_mano, destino), visible=vi))
             vel.append(v)
         if apretar:
             pausa(t.X[-1], t.n, PAUSA_FINAL, None, 0)

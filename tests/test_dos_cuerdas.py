@@ -250,3 +250,108 @@ def test_el_lote_de_blender_lleva_dos_cuerdas(tmp_path, modelos):
     datos = json.loads(_lote(info, (16, 9), 15, None, [], tmp_path / "uno.json", tmp_path / "e.json")
                        .read_text(encoding="utf-8"))
     assert datos["cuerdas"] == [{"estilo": "real", "resaltado": "real-ambar"}]
+
+
+# --------------------------------------------------------------------------
+# La guía de las dos cuerdas (fase 2, sin el motor)
+# --------------------------------------------------------------------------
+@pytest.fixture(scope="module")
+def guias_escota(poses):
+    """La guía de cada paso de la vuelta de escota (la delgada se mueve, la gruesa queda)."""
+    from nudos.animar import _tramo_atado
+    from nudos.dos_cuerdas import _cuerda_que_mueve, guia_cuerdas
+    P = poses["vuelta-de-escota"]
+    out = {}
+    for A, B in zip(P, P[1:]):
+        m = _cuerda_que_mueve(A, B)
+        tr, _ = _tramo_atado(A.cuerdas[m], B.cuerdas[m])
+        out[B.n] = (A, B, m, tr, guia_cuerdas(A, B, tr, m))
+    return out
+
+
+def test_juntar_reparte_largos_curvatura_y_manos(guias_escota):
+    A, B, m, tr, guia = guias_escota[2]
+    N, cortes = len(B.X), B.cortes
+    for g in guia[:: max(1, len(guia) // 10)]:
+        assert g.G.shape == (N, 3) and len(g.k) == N and len(g.largos) == N - 1
+        assert g.curvatura.shape == (N - 2, 3) and g.largo_fijo
+        # La gruesa, en la mano por su firme; la delgada, con las manos de su guía, corridas.
+        assert cortes[0] in g.manos and np.all(g.manos < N)
+    assert set(guia[0].manos[guia[0].manos >= cortes[1]] - cortes[1]) == set(tr.guia[0].manos)
+
+
+def test_la_guia_parte_de_A_y_llega_a_B(guias_escota):
+    for n, (A, B, m, tr, guia) in guias_escota.items():
+        a, b = B.cortes[m], B.cortes[m + 1]
+        assert np.allclose(guia[0].G[a:b], tr.x0)
+        assert float(np.abs(guia[-1].G - B.X).max()) < 1e-9
+        # La gruesa va de su pose A a la B, y sobre la mesa se mueve poco (es la que no se mueve):
+        # solo sube donde la delgada pasa por debajo de ella.
+        q = slice(B.cortes[1 - m], B.cortes[2 - m])
+        assert np.allclose(guia[0].G[q], A.X[q])
+        assert max(float(np.linalg.norm(g.G[q, :2] - A.X[q, :2], axis=1).max()) for g in guia) < 1.2
+
+
+def test_los_cruces_entre_las_cuerdas_van_separados(guias_escota):
+    """En cada cuadro de la guía, el tramo de encima de un cruce entre la gruesa y la delgada pasa
+    sobre el de abajo al menos casi la suma de sus radios: así el motor no tiene que decidir de qué
+    lado queda."""
+    from nudos.dos_cuerdas import _cruces_entre
+    for n, (A, B, m, tr, guia) in guias_escota.items():
+        sep = 0.5 * sum(B.grosores)
+        h, cortes = B.h, B.cortes
+        s = np.arange(len(B.X)) * h
+        peor = min((abs(np.interp(sa, s, g.G[:, 2]) - np.interp(sb, s, g.G[:, 2])) - sep
+                    for g in guia for sa, sb, _ in _cruces_entre(g.G, h, cortes)), default=0.0)
+        assert peor > -0.3, (n, peor)
+
+
+def test_un_cruce_entre_cuerdas_al_reves_no_se_ata(poses):
+    """Si el encima de un cruce entre las cuerdas cambia de A a B, atarlo pide que una atraviese a
+    la otra: TrazadoError, antes del motor."""
+    from nudos.dos_cuerdas import _referencia_entre, _seguir_entre
+    from nudos.libre import TrazadoError
+    P = poses["vuelta-de-escota"]
+    A = P[-1]
+    X = A.X.copy()
+    sa, sb, enc = _referencia_entre(X, A.h, A.cortes)[0]
+    Y = X.copy()
+    s = np.arange(len(X)) * A.h
+    i = int(round((sa if enc else sb) / A.h))
+    Y[i - 2:i + 3, 2] -= 3.0   # el de encima, abajo
+    with pytest.raises(TrazadoError):
+        _seguir_entre([X, Y], A.h, A.cortes, X, Y, 1)
+
+
+def test_el_foco_va_a_la_punta_de_la_cuerda_que_se_mueve(poses):
+    """En la pausa, el foco va a la punta de la ficha de la cuerda que se movió (`video._foco_de`),
+    y al atar, a su punta (`PoseCuerdas.punta`), no a la de la última cuerda de X."""
+    from nudos.video import _foco_de
+    P = poses["vuelta-de-escota"]
+    B = P[1]                       # se mueve la delgada, la segunda
+    a, b = B.tramo_ficha()
+    assert B.cortes[1] <= a < b < B.cortes[2]
+    assert np.allclose(_foco_de(B), B.X[b]) and B.punta == B.cortes[2] - 1
+    R = poses["rizo"]
+    C = next(p for p in R if p.mueve == 0)     # en el rizo, la izquierda se mueve en un paso
+    a, b = C.tramo_ficha()
+    assert 0 <= a < b < C.cortes[1] and C.punta == C.cortes[1] - 1
+
+
+def test_el_cordino_gana_cuerda_por_sus_dos_firmes(poses):
+    """El cordino del prusik termina en dos firmes: lo que gana en cada paso entra mitad por cada uno,
+    así que el medio de lo resaltado (la gaza que da las vueltas) es siempre el mismo pedazo de
+    cordino, y no hay cola que acostar."""
+    P = poses["prusik"]
+    k = P[0].nombres.index("cordino")
+    medios = [0.5 * sum(p.cuerdas[k].resaltado) for p in P if p.cuerdas[k].resaltado is not None]
+    assert max(medios) - min(medios) < 0.5
+    for p in P:
+        q = p.cuerdas[k]
+        resto = (len(q.X) - 1) * q.h - q.largo
+        assert q.cola == 0.0 and abs(q.o - resto / 2) < 1e-9
+        # El segundo depósito sigue derecho al último tramo de la ficha.
+        fuera = q.X[np.arange(len(q.X)) * q.h > q.o + q.largo + 1e-9]
+        if len(fuera) > 2:
+            d = np.diff(fuera[:, :2], axis=0)
+            assert np.allclose(d[:-1, 0] * d[1:, 1] - d[:-1, 1] * d[1:, 0], 0.0, atol=1e-9)
