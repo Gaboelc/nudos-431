@@ -979,8 +979,8 @@ def test_la_punta_que_viene_de_lejos_va_baja_y_sube_recien_al_llegar():
     # Gabriel, 10 dic («Después del corte»): en el fugitivo 4 la punta subía a mitad de camino, lejos
     # del nudo, y quedaba 5,4 s fuera de cuadro. Ahora va baja y se junta con el arco al llegar.
     from nudos.anfitrion import Poste
-    from nudos.animar import (AIRE_BAJO, AIRE_BAJO_DESDE, AIRE_HOLGURA, AIRE_RADIO, AIRE_SALE, AIRE_SUBE,
-                              AIRE_TREPA, _aire, _aire_bajo, _radio_min)
+    from nudos.animar import (AIRE_BAJO, AIRE_BAJO_DESDE, AIRE_HOLGURA, AIRE_JOROBA, AIRE_RADIO, AIRE_SALE,
+                              AIRE_SUBE, AIRE_SUBE_MIN, AIRE_TREPA, _aire, _aire_bajo, _radio_min)
     p0, p1 = np.array([-40.0, 3.0, 0.5]), np.array([0.0, 0.0, 1.5])
     t0, t1 = np.array([-1.0, 0.0, 0.0]), np.array([0.0, 1.0, 0.0])    # la punta mira lejos de la entrada
     alto = 5.0
@@ -992,8 +992,11 @@ def test_la_punta_que_viene_de_lejos_va_baja_y_sube_recien_al_llegar():
     lejos = hz(Q) > AIRE_SUBE + AIRE_TREPA + 0.5
     assert Q[lejos, 2].max() <= p0[2] + AIRE_BAJO + 0.05
     assert arco[hz(arco) > AIRE_SUBE + AIRE_TREPA + 0.5, 2].max() > p0[2] + AIRE_BAJO + 1.0
-    # Los últimos AIRE_SUBE son los del arco: llega a la entrada como siempre.
-    assert np.allclose(Q[hz(Q) < AIRE_SUBE - 0.5][-5:], arco[hz(arco) < AIRE_SUBE - 0.5][-5:])
+    # Al llegar es el arco: llega a la entrada como siempre.
+    assert np.allclose(Q[hz(Q) < AIRE_SUBE_MIN - 0.5][-5:], arco[hz(arco) < AIRE_SUBE_MIN - 0.5][-5:])
+    # Y no sube para volver a bajar: se junta donde el arco ya bajó (el fugitivo 4 subía 3,8 d).
+    assert Q[~lejos, 2].max() <= max(p0[2] + AIRE_BAJO, p1[2]) + AIRE_JOROBA + 0.05
+    assert arco[hz(arco) < AIRE_SUBE, 2].max() > max(p0[2] + AIRE_BAJO, p1[2]) + 0.5
     # Sale dando la vuelta hacia arriba, sin gancho y casi sin ir hacia atrás.
     assert _radio_min(Q) >= min(AIRE_RADIO, _radio_min(arco))
     assert _radio_min(Q[hz(Q) > AIRE_SUBE + AIRE_TREPA]) >= AIRE_RADIO
