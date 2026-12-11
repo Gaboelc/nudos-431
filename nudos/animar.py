@@ -1983,9 +1983,9 @@ def _aire(p0, t0, p1, t1, alto: float) -> np.ndarray:
 
 AIRE_BAJO_DESDE = 25.0  # d: desde esto (visto desde arriba) hasta la entrada, la punta va por el aire bajo
 AIRE_BAJO = 3.0         # d: así de alta sobre donde estaba la punta (con 2, la vuelta de la salida se cerraba a 0,7 d)
-AIRE_SUBE = 12.0        # d: y sube recién a esto de la entrada, para pasar sobre el nudo
 AIRE_SALE = 6.0         # d: a esto de donde estaba (visto desde arriba, hacia la entrada) ya va a AIRE_BAJO
-AIRE_GIRO = 0.7         # lo que gira hacia la dirección de la entrada por lo bajo (lo demás, al subir)
+AIRE_SUBE = 12.0        # d: a esto de la entrada se junta con el arco de siempre, que la lleva a la entrada
+AIRE_TREPA = 12.0       # d: y sube a juntarse en esto (con 6, en dos pasos se doblaba más que el arco)
 AIRE_HOLGURA = 1.5      # d: lo bajo pasa por lo menos a esto (de eje a eje) de la cuerda que no se mueve
 AIRE_RADIO = 1.0        # d: y no se dobla más cerrado que esto, salvo que el arco se doble más
 VEL_AIRE_BAJO = 18.0    # d/s: lo bajo, rápido (a 60 cuadros por segundo, 0,30 d por cuadro: SALTO es 0,35)
@@ -2006,42 +2006,43 @@ def _radio_min(Q, paso: float = 0.2) -> float:
 
 
 def _aire_bajo(p0, t0, p1, t1, alto: float, quieta, solido=None) -> np.ndarray | None:
-    """El camino de la punta por el aire cuando viene de lejos (Gabriel, 10 dic: «Después del corte»):
-    bajo, AIRE_BAJO sobre donde estaba, hasta AIRE_SUBE antes de la entrada; ahí sube a `alto` sobre
-    el nudo y baja a la entrada, horizontal, con la dirección t1. Por lo bajo, que es largo, gira
-    AIRE_GIRO de lo que hay entre la dirección en que viene y la de la entrada; al subir, lo demás.
-    Con el arco de `_aire`, la punta subía a mitad de camino, lejos del nudo, y salía de cuadro (en
-    el fugitivo 4, 5,5 s). None si la punta viene de menos de AIRE_BAJO_DESDE; si lo bajo pasa a
-    menos de AIRE_HOLGURA de la cuerda `quieta` o toca el anfitrión, o si el camino se dobla más
-    cerrado que AIRE_RADIO y que el arco: ahí va el arco de siempre."""
+    """El camino de la punta por el aire cuando viene de lejos (Gabriel, 10 dic: «Después del corte»).
+    Con el arco de `_aire`, la punta subía a mitad de camino, lejos del nudo, y salía de cuadro (en el
+    fugitivo 4, 5,4 s). Ahora sale dando la vuelta hacia arriba, como el arco (la punta casi siempre
+    mira lejos de la entrada: la cola acostada sale derecha del nudo), va baja, AIRE_BAJO sobre donde
+    estaba, y sube en AIRE_TREPA a juntarse con el arco a AIRE_SUBE de la entrada; desde ahí es el
+    arco, que llega a la entrada como siempre (en el fugitivo 4 la entrada está bajo el palo, y
+    bajando por otro lado la punta atravesaba el palo 3,2 d). None si la punta viene de menos de
+    AIRE_BAJO_DESDE; si lo bajo pasa a menos de AIRE_HOLGURA de la cuerda `quieta`; si el camino entra
+    en el anfitrión más que el arco, o si se dobla más cerrado que AIRE_RADIO y que el arco: ahí va
+    el arco entero."""
     p0, p1 = np.asarray(p0, float), np.asarray(p1, float)
     dxy = (p1 - p0)[:2]
     D = float(np.linalg.norm(dxy))
     if D < AIRE_BAJO_DESDE:
         return None
     d = dxy / D
-    e = np.asarray(t1, float)[:2]
-    e = e / max(float(np.linalg.norm(e)), 1e-12)
-    th = AIRE_GIRO * math.atan2(d[0] * e[1] - d[1] * e[0], float(d @ e))
-    a = np.array([math.cos(th) * d[0] - math.sin(th) * d[1], math.sin(th) * d[0] + math.cos(th) * d[1]])
-    K = np.r_[p1[:2] - AIRE_SUBE * a, float(p0[2]) + AIRE_BAJO]
-    T = np.r_[p1[:2] - 0.45 * AIRE_SUBE * a, alto]       # la cima, sobre el nudo
-    # Sale subiendo, como el arco: la punta casi siempre mira lejos de la entrada (la cola acostada
-    # sale derecha del nudo), y da la vuelta hacia arriba, no de lado. A AIRE_SALE ya va baja, hacia K.
+    arco = _aire(p0, t0, p1, t1, alto)
+    lejos = np.linalg.norm(arco[:, :2] - p1[:2], axis=1)
+    j = int(np.argmax(lejos <= AIRE_SUBE))
+    if j < 2 or j > len(arco) - 2:
+        return None
+    A = arco[j]
+    tA = arco[j + 1] - arco[j - 1]
+    tA = tA / max(float(np.linalg.norm(tA)), 1e-12)
+    txy = np.r_[tA[:2], 0.0]
+    txy = txy / max(float(np.linalg.norm(txy)), 1e-12)
+    K = np.r_[A[:2] - AIRE_TREPA * txy[:2], float(p0[2]) + AIRE_BAJO]
     R = np.r_[p0[:2] + AIRE_SALE * d, float(p0[2]) + AIRE_BAJO]
     hacia = np.r_[(K - R)[:2], 0.0]
     hacia = hacia / max(float(np.linalg.norm(hacia)), 1e-12)
     m0 = np.r_[0.5 * np.asarray(t0, float)[:2], 1.0]
     m0 = m0 / np.linalg.norm(m0)
-    sube = np.r_[a, 0.35]
-    sube = sube / np.linalg.norm(sube)
-    l0, l1, l2, l3 = (float(np.linalg.norm(q)) for q in (R - p0, K - R, T - K, p1 - T))
+    l0, l1, l2 = (float(np.linalg.norm(q)) for q in (R - p0, K - R, A - K))
     bajo = np.vstack([_hermite(p0, R, m0 * 1.2 * l0, hacia * 1.2 * l0),
-                      _hermite(R, K, hacia * 0.5 * l1, sube * 0.5 * l1, n=max(60, int(l1 / 0.5)))[1:]])
-    Q = np.vstack([bajo,
-                   _hermite(K, T, sube * 0.8 * l2, np.r_[a, 0.0] * 0.8 * l2)[1:],
-                   _hermite(T, p1, np.r_[a, 0.0] * 0.8 * l3, np.r_[e, 0.0] * 0.8 * l3)[1:]])
-    if _radio_min(Q) < min(AIRE_RADIO, _radio_min(_aire(p0, t0, p1, t1, alto))):
+                      _hermite(R, K, hacia * 0.5 * l1, txy * 0.5 * l1, n=max(60, int(l1 / 0.5)))[1:]])
+    Q = np.vstack([bajo, _hermite(K, A, txy * 0.8 * l2, tA * 0.8 * l2)[1:], arco[j + 1:]])
+    if _radio_min(Q) < min(AIRE_RADIO, _radio_min(arco)):
         return None
     # Lo bajo, salvo el arranque: la punta sale de junto a lo que estaba.
     s = _largos_acum(bajo)
@@ -2051,9 +2052,9 @@ def _aire_bajo(p0, t0, p1, t1, alto: float, quieta, solido=None) -> np.ndarray |
         from scipy.spatial import cKDTree
         if float(cKDTree(quieta).query(mira)[0].min()) < AIRE_HOLGURA:
             return None
-    # El anfitrión, solo en lo bajo: al subir y bajar a la entrada, como el arco (en el fugitivo 4 la
-    # entrada está bajo el palo, y los dos caminos lo atraviesan al llegar).
-    if solido is not None and hasattr(solido, "penetracion") and float(solido.penetracion(mira)) > 0.0:
+    if solido is not None and hasattr(solido, "penetracion") and (
+            float(solido.penetracion(mira)) > 0.0
+            or float(solido.penetracion(_por_largo(Q, 0.1)[0])) > float(solido.penetracion(_por_largo(arco, 0.1)[0])) + 0.05):
         return None
     return Q
 
