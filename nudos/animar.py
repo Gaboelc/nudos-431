@@ -1991,6 +1991,8 @@ AIRE_TREPA = 12.0       # d: y sube a juntarse en esto (con 6, en dos pasos se d
 AIRE_HOLGURA = 1.5      # d: lo bajo pasa por lo menos a esto (de eje a eje) de la cuerda que no se mueve
 AIRE_RADIO = 1.0        # d: y no se dobla más cerrado que esto, salvo que el arco se doble más
 VEL_AIRE_BAJO = 18.0    # d/s: lo bajo, rápido (a 60 cuadros por segundo, 0,30 d por cuadro: SALTO es 0,35)
+AIRE_RECTO = 10.0       # grados: y rápido solo donde va derecho; en las curvas la cuerda que la mano lleva
+                        # por delante barre más que la mano (en la cornamusa 5, al salir, 0,45 d por cuadro)
 
 
 def _radio_min(Q, paso: float = 0.2) -> float:
@@ -2072,6 +2074,30 @@ def _aire_bajo(p0, t0, p1, t1, alto: float, quieta, solido=None) -> np.ndarray |
             or float(solido.penetracion(_por_largo(Q, 0.1)[0])) > float(solido.penetracion(_por_largo(arco, 0.1)[0])) + 0.05):
         return None
     return Q
+
+
+def _tramo_recto(Q, margen: float) -> tuple[float, float]:
+    """El tramo más largo de `Q` (en largo desde su comienzo) donde, desde `margen` antes hasta
+    `margen` después, la dirección no se aparta más de AIRE_RECTO grados; (0, 0) si no hay."""
+    P, l = _por_largo(Q, 0.5)
+    T = np.diff(P, axis=0)
+    T = T / np.maximum(np.linalg.norm(T, axis=1, keepdims=True), 1e-12)
+    lt = 0.5 * (l[1:] + l[:-1])
+    k = max(1, int(round(margen / 0.5)))
+    cmin = math.cos(math.radians(AIRE_RECTO))
+    ok = np.array([float((T[max(0, i - k):i + k + 1] @ T[i]).min()) >= cmin for i in range(len(T))])
+    mejor, i = (0.0, 0.0), 0
+    while i < len(ok):
+        if not ok[i]:
+            i += 1
+            continue
+        j = i
+        while j + 1 < len(ok) and ok[j + 1]:
+            j += 1
+        if lt[j] - lt[i] > mejor[1] - mejor[0]:
+            mejor = (float(lt[i]), float(lt[j]))
+        i = j + 1
+    return mejor
 
 
 AIRE_CERCA = 1.5       # d: si la punta, por el aire, pasa a menos de esto (de eje a eje) de la cuerda que
@@ -2599,15 +2625,18 @@ def _tramo_largo_punta(A: PoseVideo, B: PoseVideo, solido=None, cinta=None,
         if Q2 is not Q:
             Q, lq = _por_largo(Q2)
         u_ini = s_ent - float(lq[-1])
-        # Por lo bajo, rápido; desde un poco antes de que suba, a VEL_AIRE.
-        rapido = u_ini + float(lq[-1]) - 1.3 * AIRE_SUBE if bajo is not None else -math.inf
+        # Por lo bajo, rápido, solo donde va derecho: con margen para la cuerda que la mano lleva por
+        # delante (ANTES_CRUCE + RAMPA) y para el reparto de los cambios de velocidad (dos SUAVIZAR).
+        # Antes iba rápido hasta 15,6 d de la entrada, y juntándose con el arco a 5 d, ya subía.
+        rapido = (0.0, 0.0) if bajo is None else _tramo_recto(Q, ANTES_CRUCE + RAMPA + 2 * SUAVIZAR)
+        rapido = (u_ini + rapido[0], u_ini + rapido[1])
     else:
         s_ent, u_ini = cinta.s_ent, cinta.u_ini
-        rapido = -math.inf
+        rapido = (0.0, 0.0)
 
     def vel(u):
         if u < s_ent:
-            return VEL_AIRE_BAJO if u < rapido else VEL_AIRE
+            return VEL_AIRE_BAJO if rapido[0] <= u < rapido[1] else VEL_AIRE
         if u <= u_ficha:
             return VEL_CRUCE if min((abs(u - c) for c in cerca), default=math.inf) < CERCA_CRUCE else VEL
         return VEL_TIRAR_LENTO if u > u_fin - lento else VEL_TIRAR
