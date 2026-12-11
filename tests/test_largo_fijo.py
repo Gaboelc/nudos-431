@@ -1017,6 +1017,18 @@ def test_la_punta_que_viene_de_lejos_va_baja_y_sube_recien_al_llegar():
     assert _aire_bajo(p0p, t0p, p1p, t1, alto, np.zeros((0, 3))) is not None
 
 
+def test_por_lo_bajo_la_mano_va_rapida_solo_donde_va_derecho():
+    # En las curvas, la cuerda que la mano lleva por delante barre más que la mano: a 18 d/s, en la
+    # salida de la cornamusa 5 pasaba 0,45 d por cuadro (SALTO es 0,35).
+    from nudos.animar import _tramo_recto
+    recta = np.c_[np.linspace(0, 40, 401), np.zeros(401), np.zeros(401)]
+    vuelta = np.c_[40 + 3 * np.sin(np.linspace(0, np.pi, 60)), 3 - 3 * np.cos(np.linspace(0, np.pi, 60)), np.zeros(60)]
+    Q = np.vstack([recta, vuelta[1:], recta[::-1][1:] + [0, 6, 0]])
+    a, b = _tramo_recto(Q, 5.0)
+    assert 0 <= a <= 1.0 and 34.0 <= b <= 36.0          # la primera recta, salvo los 5 d antes de la vuelta
+    assert _tramo_recto(vuelta, 5.0) == (0.0, 0.0)
+
+
 def test_sobre_el_palo_la_cuerda_que_pide_lo_levantado_sale_de_los_lados():
     # El paso 5 del constrictor (9 dic): la guía levantaba las vueltas apretadas contra el palo para
     # que pasara la punta, pero pedía 6,7 d de cuerda de más y el motor las dejaba pegadas al palo.
