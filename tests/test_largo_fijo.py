@@ -1017,6 +1017,36 @@ def test_la_punta_que_viene_de_lejos_va_baja_y_sube_recien_al_llegar():
     assert _aire_bajo(p0p, t0p, p1p, t1, alto, np.zeros((0, 3))) is not None
 
 
+def test_en_la_liberacion_4_la_punta_va_por_el_arco_de_siempre(monkeypatch):
+    # 11 dic: con lo bajo, el cruce 3 salía al revés en el enhebrado (AIRE_ARCO). La guía es la de antes.
+    from nudos import animar
+    from nudos.fisica import atar
+    from nudos.prueba_blender import construir_pilotos
+    m = construir_pilotos(["nudo-de-liberacion-rapida"])["nudo-de-liberacion-rapida"]
+    PV = {p.n: p for p in animar.poses_video(m)}
+
+    class Corte(BaseException):
+        pass
+
+    def guia(desde):
+        cap = {}
+
+        def corta(x0, g, *a, **k):
+            cap["g"] = g
+            raise Corte()
+        monkeypatch.setattr(atar, "seguir", corta)
+        monkeypatch.setattr(animar, "AIRE_BAJO_DESDE", desde)
+        with pytest.raises(Corte):
+            animar._animar_largo_paso(m.spec, PV[3], PV[4])
+        return np.array([x.G[-1] for x in cap["g"]])
+
+    desde = animar.AIRE_BAJO_DESDE
+    hoy = guia(1e9)
+    assert np.array_equal(guia(desde), hoy)
+    monkeypatch.setattr(animar, "AIRE_ARCO", set())
+    assert len(guia(desde)) != len(hoy)                  # sin la excepción, iría por lo bajo
+
+
 def test_por_lo_bajo_la_mano_va_rapida_solo_donde_va_derecho():
     # En las curvas, la cuerda que la mano lleva por delante barre más que la mano: a 18 d/s, en la
     # salida de la cornamusa 5 pasaba 0,45 d por cuadro (SALTO es 0,35).
