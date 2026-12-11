@@ -585,6 +585,9 @@ def lote(reparto: dict, resaltado: str) -> list[dict]:
 HOLGURA_ENTRE = 1.0   # d: a mitad del paso, la cuerda de encima pasa esto sobre la otra (animar.HOLGURA)
 SALTO_ENTRE = 1.0     # d: un cruce se sigue de un cuadro al siguiente si se corre menos que esto
 TOL_PISTA = 4.0       # d: un cruce que nace o muere en medio del paso es el de A o el de B a esto
+JUNTO_ENTRE = 1.0     # d: dos cruces a menos de esto en una cuerda son la misma pasada entre dos tramos de
+                      # la otra (en el pescador doble 3, la crema pasa bajo la azul y sobre su cola en el
+                      # mismo punto): no se limitan el ancho de la subida (`_alturas_entre`)
 
 
 def _cuerda_de_nodo(cortes) -> np.ndarray:
@@ -701,7 +704,7 @@ def _alturas_entre(G, h: float, cortes, grosores, cruces, holgura: float) -> np.
             if sube <= 1e-9:
                 continue
             w = float(np.clip(2.6 / max(seno, 0.25), 2.6, 5.0)) + holgura
-            w = min([w] + [abs(so - b) / 2 for b in abajo if abs(so - b) > 1e-9 and
+            w = min([w] + [abs(so - b) / 2 for b in abajo if abs(so - b) > JUNTO_ENTRE and
                            cuerda[min(int(b / h), ult)] == ko])
             z = z + sube * _suave((1.0 - np.abs(s - so) / w) / 0.65) * (cuerda == ko)
     return z
