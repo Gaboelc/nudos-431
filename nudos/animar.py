@@ -1981,6 +1981,83 @@ def _aire(p0, t0, p1, t1, alto: float) -> np.ndarray:
     return np.vstack([a, b[1:]])
 
 
+AIRE_BAJO_DESDE = 25.0  # d: desde esto (visto desde arriba) hasta la entrada, la punta va por el aire bajo
+AIRE_BAJO = 3.0         # d: así de alta sobre donde estaba la punta (con 2, la vuelta de la salida se cerraba a 0,7 d)
+AIRE_SUBE = 12.0        # d: y sube recién a esto de la entrada, para pasar sobre el nudo
+AIRE_SALE = 6.0         # d: a esto de donde estaba (visto desde arriba, hacia la entrada) ya va a AIRE_BAJO
+AIRE_GIRO = 0.7         # lo que gira hacia la dirección de la entrada por lo bajo (lo demás, al subir)
+AIRE_HOLGURA = 1.5      # d: lo bajo pasa por lo menos a esto (de eje a eje) de la cuerda que no se mueve
+AIRE_RADIO = 1.0        # d: y no se dobla más cerrado que esto, salvo que el arco se doble más
+VEL_AIRE_BAJO = 18.0    # d/s: lo bajo, rápido (a 60 cuadros por segundo, 0,30 d por cuadro: SALTO es 0,35)
+
+
+def _radio_min(Q, paso: float = 0.2) -> float:
+    """El radio de la curva Q donde más se dobla (d), medido cada `paso` a lo largo de ella."""
+    P, _ = _por_largo(np.asarray(Q, float), paso)
+    d = np.diff(P, axis=0)
+    l = np.linalg.norm(d, axis=1)
+    keep = l > 1e-9
+    d, l = d[keep], l[keep]
+    if len(l) < 2:
+        return math.inf
+    u = d / l[:, None]
+    giro = np.arccos(np.clip(np.einsum("ij,ij->i", u[1:], u[:-1]), -1.0, 1.0))
+    return float(np.min(((l[1:] + l[:-1]) / 2) / np.maximum(giro, 1e-12)))
+
+
+def _aire_bajo(p0, t0, p1, t1, alto: float, quieta, solido=None) -> np.ndarray | None:
+    """El camino de la punta por el aire cuando viene de lejos (Gabriel, 10 dic: «Después del corte»):
+    bajo, AIRE_BAJO sobre donde estaba, hasta AIRE_SUBE antes de la entrada; ahí sube a `alto` sobre
+    el nudo y baja a la entrada, horizontal, con la dirección t1. Por lo bajo, que es largo, gira
+    AIRE_GIRO de lo que hay entre la dirección en que viene y la de la entrada; al subir, lo demás.
+    Con el arco de `_aire`, la punta subía a mitad de camino, lejos del nudo, y salía de cuadro (en
+    el fugitivo 4, 5,5 s). None si la punta viene de menos de AIRE_BAJO_DESDE; si lo bajo pasa a
+    menos de AIRE_HOLGURA de la cuerda `quieta` o toca el anfitrión, o si el camino se dobla más
+    cerrado que AIRE_RADIO y que el arco: ahí va el arco de siempre."""
+    p0, p1 = np.asarray(p0, float), np.asarray(p1, float)
+    dxy = (p1 - p0)[:2]
+    D = float(np.linalg.norm(dxy))
+    if D < AIRE_BAJO_DESDE:
+        return None
+    d = dxy / D
+    e = np.asarray(t1, float)[:2]
+    e = e / max(float(np.linalg.norm(e)), 1e-12)
+    th = AIRE_GIRO * math.atan2(d[0] * e[1] - d[1] * e[0], float(d @ e))
+    a = np.array([math.cos(th) * d[0] - math.sin(th) * d[1], math.sin(th) * d[0] + math.cos(th) * d[1]])
+    K = np.r_[p1[:2] - AIRE_SUBE * a, float(p0[2]) + AIRE_BAJO]
+    T = np.r_[p1[:2] - 0.45 * AIRE_SUBE * a, alto]       # la cima, sobre el nudo
+    # Sale subiendo, como el arco: la punta casi siempre mira lejos de la entrada (la cola acostada
+    # sale derecha del nudo), y da la vuelta hacia arriba, no de lado. A AIRE_SALE ya va baja, hacia K.
+    R = np.r_[p0[:2] + AIRE_SALE * d, float(p0[2]) + AIRE_BAJO]
+    hacia = np.r_[(K - R)[:2], 0.0]
+    hacia = hacia / max(float(np.linalg.norm(hacia)), 1e-12)
+    m0 = np.r_[0.5 * np.asarray(t0, float)[:2], 1.0]
+    m0 = m0 / np.linalg.norm(m0)
+    sube = np.r_[a, 0.35]
+    sube = sube / np.linalg.norm(sube)
+    l0, l1, l2, l3 = (float(np.linalg.norm(q)) for q in (R - p0, K - R, T - K, p1 - T))
+    bajo = np.vstack([_hermite(p0, R, m0 * 1.2 * l0, hacia * 1.2 * l0),
+                      _hermite(R, K, hacia * 0.5 * l1, sube * 0.5 * l1, n=max(60, int(l1 / 0.5)))[1:]])
+    Q = np.vstack([bajo,
+                   _hermite(K, T, sube * 0.8 * l2, np.r_[a, 0.0] * 0.8 * l2)[1:],
+                   _hermite(T, p1, np.r_[a, 0.0] * 0.8 * l3, np.r_[e, 0.0] * 0.8 * l3)[1:]])
+    if _radio_min(Q) < min(AIRE_RADIO, _radio_min(_aire(p0, t0, p1, t1, alto))):
+        return None
+    # Lo bajo, salvo el arranque: la punta sale de junto a lo que estaba.
+    s = _largos_acum(bajo)
+    mira, _ = _por_largo(bajo[s >= min(AIRE_SALE + 1.0, 0.5 * float(s[-1]))], 0.25)
+    quieta = np.asarray(quieta, float).reshape(-1, 3)
+    if len(quieta):
+        from scipy.spatial import cKDTree
+        if float(cKDTree(quieta).query(mira)[0].min()) < AIRE_HOLGURA:
+            return None
+    # El anfitrión, solo en lo bajo: al subir y bajar a la entrada, como el arco (en el fugitivo 4 la
+    # entrada está bajo el palo, y los dos caminos lo atraviesan al llegar).
+    if solido is not None and hasattr(solido, "penetracion") and float(solido.penetracion(mira)) > 0.0:
+        return None
+    return Q
+
+
 AIRE_CERCA = 1.5       # d: si la punta, por el aire, pasa a menos de esto (de eje a eje) de la cuerda que
 AIRE_LEJOS = 2.5       # ya está sobre el palo, la mano cruza el palo esto más lejos de esa cuerda, a lo
 AIRE_ARRIBA = 1.5      # largo del palo, y esto más alta (Gabriel, 9 dic: «Sí, así»)
@@ -2500,17 +2577,21 @@ def _tramo_largo_punta(A: PoseVideo, B: PoseVideo, solido=None, cinta=None,
         t_ent = t_ent / max(float(np.linalg.norm(t_ent)), 1e-12)
         nudo = A.X[sig <= o + s0 + 1e-9]
         alto = max(float(np.max(nudo[:, 2])) + 1.5, float(A.X[-1, 2]) + 1.0, float(E[2]) + 0.5)
-        Q, lq = _por_largo(_aire(A.X[-1], t_ini, E, t_ent, alto))
+        bajo = _aire_bajo(A.X[-1], t_ini, E, t_ent, alto, nudo, solido)
+        Q, lq = _por_largo(_aire(A.X[-1], t_ini, E, t_ent, alto) if bajo is None else bajo)
         Q2 = _alejar_aire(Q, nudo, solido)
         if Q2 is not Q:
             Q, lq = _por_largo(Q2)
         u_ini = s_ent - float(lq[-1])
+        # Por lo bajo, rápido; desde un poco antes de que suba, a VEL_AIRE.
+        rapido = u_ini + float(lq[-1]) - 1.3 * AIRE_SUBE if bajo is not None else -math.inf
     else:
         s_ent, u_ini = cinta.s_ent, cinta.u_ini
+        rapido = -math.inf
 
     def vel(u):
         if u < s_ent:
-            return VEL_AIRE
+            return VEL_AIRE_BAJO if u < rapido else VEL_AIRE
         if u <= u_ficha:
             return VEL_CRUCE if min((abs(u - c) for c in cerca), default=math.inf) < CERCA_CRUCE else VEL
         return VEL_TIRAR_LENTO if u > u_fin - lento else VEL_TIRAR
