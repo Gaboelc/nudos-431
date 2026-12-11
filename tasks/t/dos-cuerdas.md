@@ -35,7 +35,7 @@ El prusik tenía además un cruce al revés en los dos pasos. Con cada cuerda po
 - **La entrada**: `animar.poses_atado` y `animar.animar` llevan los cinco por `poses_cuerdas` y `animar_cuerdas_paso`.
 - `_cola_encima` de aquí se queda: la del atado pasa a 1,05 d de un eje de 1 d, y la gruesa mide 1,5.
 - Pruebas: 40 en `test_dos_cuerdas.py` (7 s, sin el motor ni Blender).
-- Lo que no hace todavía: el video de dos cuerdas no aprieta el nudo terminado (el apretado de la ficha tiene otros nodos que el video, así que `apretado_quieto` da True y `animar_apretado`, None).
+- Lo que no hace todavía: el video no aprieta el nudo terminado. No es de las dos cuerdas: ningún nudo libre lo aprieta con largo fijo (abajo, «El apretado en el video»).
 
 ## Diseño: el motor y la guía con dos cuerdas (fase 2)
 
@@ -58,6 +58,23 @@ Lo que vale en los cinco: **en cada paso se mueve una sola cuerda** (`PoseCuerda
 4. **La cámara y el foco.** `aspecto.focos` sigue `X[-1]` si el cuadro no trae `foco`: en un nudo de dos cuerdas, el cuadro lleva `foco` = la punta de la cuerda que se mueve. Revisar también que `prueba_atar.tomas` no tome `X[-1]` por la punta.
 5. **El orden:** la vuelta de escota (la gruesa no se mueve después del paso 1), el rizo, el pescador, el pescador doble y el prusik al final (el anillo). Una corrida del motor a la vez, con la ventana de la gestora. `referencia` y `comparar`: con `cortes=None`, ningún nudo de una cuerda se mueve.
 
+## El apretado en el video (diseño, 11 dic; sin el motor)
+
+**Lo que hay:** el video no aprieta ningún nudo libre. En los 23 de una cuerda con apretado, y en los cinco de dos, el apretado de la ficha tiene otros nodos que el último paso, porque se remuestrea al terminar: el as de guía pasa de 550 a 474, y la vuelta de escota de 594 a 564 (la delgada, de 325 a 294). `animar.apretado_quieto` da True y `animar_apretado`, None, así que el video termina en el último paso, sin apretarlo. Solo aprietan las plantillas talladas y el puño de mono 6, que lo hace como un paso más. Si el video tiene que apretar los nudos libres, lo decide Gabriel; si dice que sí, sirve para los 28 a la vez.
+
+**Cómo sería con largo fijo** (en `animar_apretado`, para una cuerda o varias):
+1. Los estados son los de `apretar._con_motor(..., trayectoria=tray)`: el motor en modo 2, con el firme sostenido y los chicotes tirados, y con los mismos nodos de la ficha del último paso. Con varias cuerdas va por su `reparto`, que el motor ya acepta. No se usa `modelo.apretado`, que viene remuestreado.
+2. Cada estado pasa a la cuerda del video, cuerda por cuerda:
+   - el tramo de la ficha (`reparto.tramos[k]`) va al tramo de la ficha de su pose (de `o` a `fin`), por σ;
+   - el depósito no se mueve, porque el firme está sostenido;
+   - la cola sigue al chicote: se corre lo que se corre la punta de la ficha, como si la mano la jalara.
+
+   El largo de cada cuerda no cambia, porque el motor conserva los nodos.
+3. El cordino del prusik tiene dos firmes y ningún chicote: hay que ver qué manos le pone `para_apretar`. Si las dos son firmes, no se aprieta tirando de él, y su apretado sería otro.
+4. Los cuadros salen con `_repartir_apretado` y se revisan con `comprobar(X, cortes=, grosores=)`, el largo por cuerda y `saltos`. La pausa final es el último estado, en su pose de video.
+5. `video.atar` deja de dar el VideoError de «depósito o cuerda de más» del último paso.
+6. Costo: una corrida del motor en modo 2 por nudo, unos minutos. Cambia la huella del atado y el final de todos los videos de nudos libres.
+
 ## Las dos fases
 
 **Fase 1, hasta que el atado de los 33 entre a `main` (viernes 11 dic, de madrugada):** sin tocar el motor ni lo que cambia el atado (`nudos/animar.py`, `nudos/fisica/`). Las poses del video con cada cuerda por separado; el dibujo con dos grosores y dos colores; la revisión de largo y de cruces por cuerda; y el diseño escrito de cómo el motor y la guía (sobre todo la mano en la cola) llevan dos cuerdas. Pruebas livianas, de los archivos que toques; nada pesado en el procesador. El jueves 10 de 18:00 a 2:00 corren solas la referencia, la suite y el atado completo: en esa ventana, nada que gaste procesador ni tarjeta.
@@ -69,7 +86,7 @@ Lo que vale en los cinco: **en cada paso se mueve una sola cuerda** (`PoseCuerda
 - [x] Fase 1: poses, dibujo, revisión y diseño, con sus pruebas (10 dic).
 - [x] Fase 2, el código: el motor, la guía, el cordino y el foco, con pruebas livianas (11 dic).
 - [ ] Atar los cinco con `prueba-atar <slug> --sin-video`, uno a la vez, con la ventana de la gestora, y arreglar lo que falle.
-- [ ] El apretado del nudo terminado con dos cuerdas.
+- [ ] El apretado en el video, si Gabriel lo quiere para los nudos libres (diseño arriba).
 - [ ] `referencia` y `comparar`: ningún nudo hecho se mueve.
 - [ ] La suite entera, sola, con la ventana de la gestora.
 
