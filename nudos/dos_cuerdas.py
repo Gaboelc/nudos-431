@@ -10,11 +10,13 @@ cuerda (T21b). Las cuerdas van una detrás de otra en `X`, repartidas por `corte
 todo el video: el motor arma una varilla por cuerda (`cortes`, como `asentar.contacto`), y el dibujo
 una malla por cuerda, con su grosor y su color (`cuerdas_del_cuadro`).
 
-Fase 1 (10 dic): las poses, el dibujo y la revisión. El motor y la guía con dos cuerdas van en la
-fase 2, después del atado de los 33; su diseño está en la tarea.
+Fase 1 (10 dic): las poses, el dibujo y la revisión. Fase 2 (11 dic): el motor y la guía con dos
+cuerdas (`animar_cuerdas`): la que se mueve va con la guía de siempre y la otra de pose a pose, y el
+motor las ata juntas con una varilla por cuerda (`fisica.atar.seguir` con `cortes`).
 """
 from __future__ import annotations
 
+import math
 import types
 from dataclasses import dataclass
 
@@ -59,6 +61,23 @@ class PoseCuerdas:
     def cortes(self) -> np.ndarray:
         """El primer nodo de cada cuerda en X y, al final, la cantidad de nodos."""
         return np.cumsum([0, *(len(p.X) for p in self.cuerdas)])
+
+    def _de_la_mano(self) -> int:
+        """La cuerda que lleva la mano: la que se mueve o, sin resaltado, la última."""
+        return len(self.cuerdas) - 1 if self.mueve is None else self.mueve
+
+    def tramo_ficha(self) -> tuple[int, int]:
+        """El tramo de la ficha de la cuerda que se mueve, en nodos de X (como
+        `PoseVideo.tramo_ficha`): su último nodo es donde va el foco en la pausa (`video._foco_de`)."""
+        k = self._de_la_mano()
+        a, b = self.cuerdas[k].tramo_ficha()
+        return int(self.cortes[k] + a), int(self.cortes[k] + b)
+
+    @property
+    def punta(self) -> int:
+        """El nodo de X donde va la mano mientras se ata: la punta de la cuerda que se mueve (con
+        una cuerda, el último nodo)."""
+        return int(self.cortes[self._de_la_mano() + 1] - 1)
 
     @property
     def seguido(self) -> np.ndarray:
@@ -137,8 +156,9 @@ def _cola_encima(q, otras, grosor: float, grosores) -> tuple[np.ndarray, np.ndar
     parábola (COLA_CAIDA) que sube y baja sin codos. En el paso 1 del rizo, las dos puntas quedan
     frente a frente y la cola de la derecha cruza por encima de la izquierda.
 
-    Es la versión corta de la del atado de los 33 (`animar._cola_encima`, en su rama, para la cola
-    que la mano deja caer): en la fase 2 se cambia por esa, con las otras cuerdas en `otros`."""
+    Es la versión corta de la del atado de los 33 (`animar._cola_encima`, la cola que la mano deja
+    caer), y se queda: esa pasa a COLA_ENCIMA de un eje de 1 d, y aquí la gruesa de la vuelta de
+    escota mide 1,5 d."""
     from scipy.spatial import cKDTree
 
     from .animar import COLA_ARRANQUE, COLA_JUNTO, COLA_LIBRE, _camino_cola, _direccion
@@ -226,6 +246,29 @@ def _acostar_colas(cuerdas, nombres, grosores) -> None:
                        "ni por encima de la otra cuerda.")
 
 
+def _dos_firmes(poses, pasos) -> None:
+    """La cuerda que termina en otro firme (`dos_firmes`, el cordino del prusik): lo que gana en
+    cada paso entra mitad por cada firme. `animar.poses_video` le daba un solo depósito, como a un
+    nudo con chicote: en el prusik, los 123,6 d que el cordino gana en el nudo entraban por un tramo y
+    corrían por las vueltas alrededor de la gruesa. Aquí lleva dos, el del firme (σ < o) y otro que
+    sigue derecho al último tramo de la ficha, del mismo largo; sin cola. Así el medio del anillo (la
+    gaza que pasa alrededor de la gruesa) es siempre el mismo pedazo de cordino."""
+    from .animar import _direccion, _en, _pose_video
+    for p, r in zip(poses, pasos):
+        N = len(p.X)
+        total = (N - 1) * p.h
+        o = 0.5 * (total - p.largo)
+        X, _ = _pose_video(p.ficha, p.h_ficha, o, p.largo, 0.0, N, p.h)
+        sig = np.arange(N) * p.h
+        fin = sig > o + p.largo + 1e-9
+        d = _direccion(p.ficha, p.h_ficha, True, largo=p.h_ficha)
+        X[fin, :2] = p.ficha[-1, :2] + (sig[fin] - o - p.largo)[:, None] * d
+        X[fin, 2] = p.ficha[-1, 2]
+        p.X, p.o, p.cola = X, o, 0.0
+        if r.resaltado is not None:
+            p.resaltado = (o + r.resaltado[0], o + r.resaltado[1])
+
+
 def poses_cuerdas(modelo, deposito: float | None = None) -> list[PoseCuerdas]:
     """Las poses de los pasos en el video de un nudo de varias cuerdas: las de cada cuerda con
     `animar.poses_video`, como si fuera un nudo de una cuerda, juntas en cada paso. Cada cuerda
@@ -251,6 +294,8 @@ def poses_cuerdas(modelo, deposito: float | None = None) -> list[PoseCuerdas]:
                 poses = poses_video(falso, deposito + falta)
         except TrazadoError as e:
             raise TrazadoError(f"La cuerda {c.nombre}: {e}") from e
+        if c.dos_firmes:
+            _dos_firmes(poses, falso.pasos)
         por_cuerda.append(poses)
     out = []
     for i, r in enumerate(modelo.pasos):
@@ -526,3 +571,298 @@ def preparar_mallas(piezas_cuadro: list[dict], rutas: list[str], h: float, cuerp
 def lote(reparto: dict, resaltado: str) -> list[dict]:
     """Las cuerdas del lote de render/blender/video.py: el estilo de cada una y el del resaltado."""
     return [{"estilo": e, "resaltado": resaltado} for e in reparto["estilos"]]
+
+
+# --------------------------------------------------------------------------
+# Atar con el motor (fase 2)
+# --------------------------------------------------------------------------
+# En cada paso se mueve una sola cuerda (`PoseCuerdas.mueve`, la del resaltado), y la otra queda
+# quieta (a lo más 1,06 d). La que se mueve va con la guía de siempre (`animar._tramo_atado`), con su
+# mano en su propia punta; la quieta va de su pose A a la B en línea recta, con el resorte de la guía
+# y su firme en la mano. Las dos se juntan en una guía (`_juntar`), con los cruces entre ellas
+# levantados como los de una cuerda consigo misma (`_seguir_entre`, `_alturas_entre`), y el motor las
+# ata juntas, cada una con su varilla y su grosor (`fisica.atar.seguir` con `cortes`).
+HOLGURA_ENTRE = 1.0   # d: a mitad del paso, la cuerda de encima pasa esto sobre la otra (animar.HOLGURA)
+SALTO_ENTRE = 1.0     # d: un cruce se sigue de un cuadro al siguiente si se corre menos que esto
+TOL_PISTA = 4.0       # d: un cruce que nace o muere en medio del paso es el de A o el de B a esto
+
+
+def _cuerda_de_nodo(cortes) -> np.ndarray:
+    return np.repeat(np.arange(len(cortes) - 1), np.diff(cortes))
+
+
+def _seguido(cortes) -> np.ndarray:
+    out = np.ones(int(cortes[-1]) - 1, bool)
+    out[np.asarray(cortes[1:-1], int) - 1] = False
+    return out
+
+
+def _cruces_entre(G, h: float, cortes) -> list[tuple]:
+    """Los cruces de G vista desde arriba entre dos cuerdas distintas: (sa, sb, seno), en σ de G."""
+    cuerda = _cuerda_de_nodo(cortes)
+    ult = len(G) - 1
+
+    def k(s):
+        return cuerda[min(int(s / h), ult)]
+    return [(c.sa, c.sb, c.seno) for c in encontrar_cruces(G, h, _seguido(cortes)) if k(c.sa) != k(c.sb)]
+
+
+def _referencia_entre(X, h: float, cortes) -> list[tuple]:
+    """Los cruces entre cuerdas de la pose X: (sa, sb, la primera encima), como `animar._referencia`."""
+    s = np.arange(len(X)) * h
+    return [(sa, sb, bool(np.interp(sa, s, X[:, 2]) > np.interp(sb, s, X[:, 2])))
+            for sa, sb, _ in _cruces_entre(X, h, cortes)]
+
+
+def _seguir_entre(Gs, h: float, cortes, XA, XB, mueve: int) -> list[list[tuple]]:
+    """Los cruces entre las cuerdas en cada cuadro de la guía, seguidos de un cuadro al siguiente,
+    con su encima para toda su vida, como `animar._seguir_cruces`: el de B si llega hasta el final,
+    el de A si está desde el principio y, si no, la cuerda que se mueve va encima (lo que se mueve
+    pasa sobre lo que está). Uno de A que llega a B al revés es una TrazadoError. Da, por cuadro,
+    (sa, sb, seno, primera encima, peso), con el peso que sube en ANTICIPA cuadros antes de que
+    aparezca y baja después de que desaparece."""
+    from .animar import ANTICIPA, _buscar
+    por = [_cruces_entre(G, h, cortes) for G in Gs]
+    refA, refB = _referencia_entre(XA, h, cortes), _referencia_entre(XB, h, cortes)
+    cuerda = _cuerda_de_nodo(cortes)
+    pistas, activas = [], []
+    for f, cruces in enumerate(por):
+        nuevas, libres = [], list(range(len(activas)))
+        for i, (sa, sb, _) in enumerate(cruces):
+            mejor, dmin = None, SALTO_ENTRE
+            for j in libres:
+                ta, tb = activas[j][3]
+                d = abs(sa - ta) + abs(sb - tb)
+                if d < dmin:
+                    mejor, dmin = j, d
+            if mejor is None:
+                p = [f, f, [(f, i)], (sa, sb)]
+                pistas.append(p)
+            else:
+                libres.remove(mejor)
+                p = activas[mejor]
+                p[1], p[3] = f, (sa, sb)
+                p[2].append((f, i))
+            nuevas.append(p)
+        activas = nuevas
+    ultimo = len(Gs) - 1
+    enc, extra = {}, [[] for _ in Gs]
+    for f0, f1, ocur, _ in pistas:
+        c0, c1 = por[f0][ocur[0][1]], por[f1][ocur[-1][1]]
+        e_b = _buscar(refB, c1[0], c1[1]) if f1 == ultimo else None
+        e_a = _buscar(refA, c0[0], c0[1]) if f0 == 0 else None
+        if e_a is not None and e_b is not None and e_a != e_b:
+            raise TrazadoError(f"el cruce entre las cuerdas a {c1[0]:.1f} y {c1[1]:.1f} d está al revés "
+                               "en los dos pasos: atarlo pide que una cuerda atraviese a la otra")
+        e = e_b if e_b is not None else e_a
+        if e is None:
+            # Un cruce casi paralelo corre más de SALTO_ENTRE en un cuadro, su pista se corta y renace:
+            # lleva el encima del cruce de B (o de A) de esas mismas dos pasadas, si lo hay. Si no, la
+            # pista nueva lo decidía por su cuenta, y en el paso 2 de la vuelta de escota las dos
+            # cuerdas quedaban a la misma altura cuatro cuadros.
+            e = _buscar(refB, c1[0], c1[1], tol=TOL_PISTA)
+            e = _buscar(refA, c0[0], c0[1], tol=TOL_PISTA) if e is None else e
+        if e is None:
+            e = bool(cuerda[min(int(c0[0] / h), len(cuerda) - 1)] == mueve)
+        for f, i in ocur:
+            enc[(f, i)] = e
+        if f0 > 0:
+            for f in range(max(0, f0 - ANTICIPA), f0):
+                extra[f].append((*c0, e, (f - f0 + ANTICIPA) / ANTICIPA))
+        if f1 < ultimo:
+            for f in range(f1 + 1, min(ultimo, f1 + ANTICIPA) + 1):
+                extra[f].append((*c1, e, (f1 + ANTICIPA - f) / ANTICIPA))
+    return [[(*c, enc[(f, i)], 1.0) for i, c in enumerate(cr)] + extra[f] for f, cr in enumerate(por)]
+
+
+def _alturas_entre(G, h: float, cortes, grosores, cruces, holgura: float) -> np.ndarray:
+    """La altura de G con el tramo de encima de cada cruce entre cuerdas subido sobre el de abajo, a
+    la suma de sus radios más `holgura`, como `animar.alturas`: solo sube la cuerda de encima."""
+    from .animar import _rampa
+    from .libre import _suave
+    z = G[:, 2].copy()
+    s = np.arange(len(G)) * h
+    cuerda = _cuerda_de_nodo(cortes)
+    ult = len(G) - 1
+    plan = []
+    for sa, sb, seno, e, w in cruces:
+        so, su = (sa, sb) if e else (sb, sa)
+        peso = _rampa(w)
+        if peso > 0:
+            ko, ku = cuerda[min(int(so / h), ult)], cuerda[min(int(su / h), ult)]
+            plan.append((so, su, seno, 0.5 * (grosores[ko] + grosores[ku]), peso, ko))
+    # La subida no llega a donde la misma cuerda pasa por debajo de otro cruce, como en `alturas`: en
+    # el paso 2 de la vuelta de escota, la delgada pasa bajo un tramo de la gaza y sobre el otro a 3 d,
+    # y cada uno subía sobre el otro hasta 15 d.
+    abajo = [su for _, su, *_ in plan]
+    for _ in range(4):
+        for so, su, seno, sep, peso, ko in plan:
+            sube = peso * (np.interp(su, s, z) + sep + holgura - np.interp(so, s, z))
+            if sube <= 1e-9:
+                continue
+            w = float(np.clip(2.6 / max(seno, 0.25), 2.6, 5.0)) + holgura
+            w = min([w] + [abs(so - b) / 2 for b in abajo if abs(so - b) > 1e-9 and
+                           cuerda[min(int(b / h), ult)] == ko])
+            z = z + sube * _suave((1.0 - np.abs(s - so) / w) / 0.65) * (cuerda == ko)
+    return z
+
+
+def _quieta(A, B, cuadros: int, llega: int, resorte) -> list:
+    """La guía de la cuerda que no se mueve en el paso (dos `animar.PoseVideo` de la misma cuerda):
+    de A a B en línea recta, con arranque y frenado de quinto grado, hasta el cuadro `llega`, y con
+    su firme (el nodo 0) en la mano. Su cola descansa en la mesa, sin mano. `resorte(f)` es el
+    resorte de la guía en el cuadro f (el de la cuerda que se mueve: al final sube con el asentado)."""
+    from .animar import _cuadro_largo, _largos_de, _suave5
+    out = []
+    for f in range(cuadros):
+        u = 1.0 if f >= llega else float(_suave5(f / max(llega, 1)))
+        G = A.X + u * (B.X - A.X)
+        out.append(_cuadro_largo(G, B.h, np.full(len(G), resorte(f)), [0], suelto=False,
+                                 largos=_largos_de(A, B, u)))
+    return out
+
+
+def _juntar(cuadros: list, cortes, h: float):
+    """Un CuadroGuia de varias cuerdas, con el de cada una seguidos como sus nodos en X. Lo que queda
+    entre dos cuerdas (un largo y dos filas de curvatura) no se usa (`fisica.atar.seguir`)."""
+    from .fisica.atar import VISCOSIDAD, CuadroGuia
+    n = np.diff(cortes)
+    G = np.vstack([c.G for c in cuadros])
+    k = np.concatenate([np.asarray(c.k, float) for c in cuadros])
+    manos = np.concatenate([np.asarray(c.manos, int) + cortes[i] for i, c in enumerate(cuadros)])
+    largos, curv = [], []
+    for i, c in enumerate(cuadros):
+        if i:
+            largos.append([h])
+            curv.append(np.zeros((2, 3)))
+        largos.append(np.asarray(c.largos, float))
+        curv.append(np.zeros((n[i] - 2, 3)) if c.curvatura is None else np.asarray(c.curvatura, float))
+    visc = suelto = None
+    if any(c.viscosidad is not None for c in cuadros):
+        visc = np.concatenate([np.full(n[i], VISCOSIDAD) if c.viscosidad is None else np.asarray(c.viscosidad, float)
+                               for i, c in enumerate(cuadros)])
+    if any(c.suelto is not None for c in cuadros):
+        suelto = np.concatenate([np.zeros(n[i]) if c.suelto is None else np.asarray(c.suelto, float)
+                                 for i, c in enumerate(cuadros)])
+    return CuadroGuia(G=G, k=k, manos=manos, largos=np.concatenate(largos), curvatura=np.vstack(curv),
+                      largo_fijo=True, viscosidad=visc, suelto=suelto)
+
+
+def guia_cuerdas(A: PoseCuerdas, B: PoseCuerdas, tr, m: int) -> list:
+    """La guía de las cuerdas juntas en el paso de A a B: la de la cuerda m (el tramo `tr`, de
+    `animar._tramo_atado`) y la de las otras (`_quieta`), con los cruces entre ellas levantados."""
+    from .animar import RESORTE
+    cortes, h = B.cortes, B.h
+    F = len(tr.guia)
+    llega = tr.fases["asentar"][0] - 1 if "asentar" in tr.fases else F - 1
+
+    def resorte(f):
+        return RESORTE if f <= llega else float(np.max(tr.guia[f].k))
+    por = [tr.guia if j == m else _quieta(A.cuerdas[j], B.cuerdas[j], F, llega, resorte)
+           for j in range(len(B.cuerdas))]
+    guia = [_juntar([p[f] for p in por], cortes, h) for f in range(F)]
+    cruces = _seguir_entre([g.G for g in guia], h, cortes, A.X, B.X, m)
+    # El primer cuadro es la pose A, ya con sus alturas, salvo que la guía de la cuerda que se mueve
+    # no parta de ella (al enhebrar, en el paso 3 del pescador, la cola ya va levantada).
+    desde = 0 if not np.allclose(tr.guia[0].G, tr.x0) else 1
+    for f, (g, cr) in enumerate(zip(guia, cruces)):
+        if desde <= f < llega and cr:
+            g.G = g.G.copy()
+            g.G[:, 2] = _alturas_entre(g.G, h, cortes, B.grosores, cr,
+                                       HOLGURA_ENTRE * math.sin(math.pi * f / llega))
+    return guia
+
+
+def _cuerda_que_mueve(A: PoseCuerdas, B: PoseCuerdas) -> int:
+    """La cuerda que se mueve de A a B: la del resaltado de B o, sin resaltado (el paso 6 del
+    pescador, en que se tira de los dos firmes), la que más se mueve."""
+    if B.mueve is not None:
+        return B.mueve
+    return int(np.argmax([float(np.mean(np.linalg.norm(b.X - a.X, axis=1)))
+                          for a, b in zip(A.cuerdas, B.cuerdas)]))
+
+
+def animar_cuerdas(A: PoseCuerdas, B: PoseCuerdas, vuelta: bool = False) -> "Animado":
+    """El tramo de la pose A a la B de un nudo de varias cuerdas, como `animar.animar_largo`: la
+    guía (`guia_cuerdas`), los cuadros del motor con una varilla por cuerda, el acercamiento final
+    a la pose exacta y la comprobación de todos los cuadros: nada a menos de dmin (con los grosores
+    de las dos), la cantidad de nodos fija, el largo de cada cuerda a ±0,5 % y, al terminar, cada
+    cuerda pasando por los cruces del tramo de su ficha como en la pose B. Si al tirar de la cola la
+    cuerda se estira más del ±0,5 %, se repite con el final de tirar más lento (TIRAR_LENTO)."""
+    import time
+
+    from .animar import (ACERCAR_FIN, ASENTAR_MAS, FPS, LIMITE_FIN, TIRAR_LENTO, Animado, _tramo_atado,
+                         _tramo_largo_enhebrar)
+    from .fisica.atar import comprobar, recta, seguir
+    t0 = time.time()
+    cortes, h, grosores = B.cortes, B.h, list(B.grosores)
+    if list(A.cortes) != list(cortes):
+        raise ValueError(f"Paso {B.n}: las cuerdas cambian de nodos de un paso al siguiente")
+    m = _cuerda_que_mueve(A, B)
+    tr, tira = _tramo_atado(A.cuerdas[m], B.cuerdas[m], None, vuelta)
+    x0 = np.vstack([tr.x0 if j == m else A.cuerdas[j].X for j in range(len(B.cuerdas))])
+    nominal = np.diff(cortes - np.arange(len(cortes))) * h    # (N_k − 1)·h de cada cuerda
+
+    def atar(tr):
+        guia = guia_cuerdas(A, B, tr, m)
+        fases = dict(tr.fases)
+        c = seguir(x0, guia, None, cortes=cortes, grosores=grosores)
+        for mas_s in ASENTAR_MAS:
+            if np.max(np.linalg.norm(c.X[-1] - B.X, axis=1)) <= LIMITE_FIN or "asentar" not in fases:
+                break
+            guia = guia + [guia[-1]] * max(1, int(round(mas_s * FPS)))
+            c = seguir(x0, guia, None, cortes=cortes, grosores=grosores)
+            fases["asentar"] = (fases["asentar"][0], len(guia) - 1)
+        return c, fases, guia
+
+    def largos(X):
+        return np.array([[float(np.sum(np.linalg.norm(np.diff(y[a:b], axis=0), axis=1)))
+                          for a, b in zip(cortes[:-1], cortes[1:])] for y in X]) / nominal
+
+    def estira(c):
+        return float(np.max(np.abs(largos(c.X) - 1)))
+
+    c, fases, guia = atar(tr)
+    if tira and estira(c) > 0.005:
+        tr2 = _tramo_largo_enhebrar(A.cuerdas[m], B.cuerdas[m], None, lento=TIRAR_LENTO)
+        c2, fases2, guia2 = atar(tr2)
+        if estira(c2) < estira(c):
+            tr, c, fases, guia = tr2, c2, fases2, guia2
+    fallas = []
+    medidas = {"cuadros_guia": len(guia), "esperas": c.esperas, "newton": c.newton,
+               "segundos_seguir": round(time.time() - t0, 1), "mueve": B.nombres[m]}
+    x = c.X[-1]
+    d = float(np.max(np.linalg.norm(x - B.X, axis=1)))
+    medidas["distancia_final"] = round(d, 4)
+    if d > LIMITE_FIN:
+        fallas.append(f"Paso {B.n}: al final las cuerdas quedan a {d:.2f} d de la pose; el máximo es "
+                      f"{LIMITE_FIN}.")
+    seq_x, seq_b = (_secuencias(y, h, [c_ for c_ in encontrar_cruces(y, h, B.seguido)
+                                      if _lado(B, c_.sa)[2] and _lado(B, c_.sb)[2]],
+                                lambda s: _lado(B, s)[0]) for y in (x, B.X))
+    for k, nombre in enumerate(B.nombres):
+        v, e = "".join(seq_x.get(k, [])), "".join(seq_b.get(k, []))
+        if v != e:
+            fallas.append(f"Paso {B.n}: al terminar de atarlo, la {nombre} pasa por los cruces «{v or '-'}» "
+                          f"y en la pose, por «{e or '-'}».")
+    n_motor = len(c.X)
+    X = list(c.X) + recta(x, B.X, max(1, int(round(ACERCAR_FIN * FPS))))
+    fallas += [f"Paso {B.n}: {f}" for f in comprobar(X, None, medio=c.medio, cortes=cortes, grosores=grosores)]
+    if any(len(y) != len(B.X) for y in X):
+        fallas.append(f"Paso {B.n}: las cuerdas cambian de cantidad de nodos.")
+    L = largos(X)
+    medidas["largo"] = [(round(float(L[:, k].min()), 4), round(float(L[:, k].max()), 4))
+                        for k in range(len(B.cuerdas))]
+    for k, nombre in enumerate(B.nombres):
+        if L[:, k].min() < 0.995 or L[:, k].max() > 1.005:
+            fallas.append(f"Paso {B.n}: el largo de la {nombre} va de {L[:, k].min():.4f} a "
+                          f"{L[:, k].max():.4f} del nominal; el máximo es ±0,5 %.")
+    fases["acercar"] = (n_motor, len(X) - 1)
+    medidas["segundos_motor"] = round(time.time() - t0, 1)
+    return Animado(B.n, tr.modo, X, {}, {}, fases, fallas, medidas)
+
+
+def animar_cuerdas_paso(spec, A: PoseCuerdas, B: PoseCuerdas) -> "Animado":
+    """`animar_cuerdas` de un paso, para `animar.animar` (en un proceso, como `_animar_largo_paso`)."""
+    from .animar import VUELTA_NUDOS
+    return animar_cuerdas(A, B, vuelta=spec.slug in VUELTA_NUDOS)

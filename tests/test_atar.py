@@ -157,3 +157,66 @@ def test_con_la_tolerancia_de_atar_la_cuerda_queda_donde_quedaba(gancho, monkeyp
     assert len(hoy.X) == len(antes.X) and hoy.partido == antes.partido and hoy.quitado == antes.quitado
     assert 0 < max(float(np.abs(a - b).max()) for a, b in zip(hoy.X, antes.X)) < 1e-4
     assert hoy.medidas["newton"] < antes.medidas["newton"]
+
+
+# --------------------------------------------------------------------------
+# Dos cuerdas (los nudos de dos cuerdas, fase 2): una varilla por cuerda
+# --------------------------------------------------------------------------
+def _dos_cuerdas(cuadros: int = 40):
+    """Una cuerda gruesa (1,5 d) quieta a lo largo de x y una delgada (1 d) paralela, en y = 4, que
+    la mano lleva por encima de la gruesa hasta y = −4. Sostenidas por su primer nodo."""
+    from nudos.fisica.atar import CuadroGuia
+    h, n = 0.5, 21
+    t = np.linspace(-5.0, 5.0, n)
+    gruesa = np.column_stack([t, np.zeros(n), np.full(n, 0.75)])
+    A = np.column_stack([t, np.full(n, 4.0), np.full(n, 0.5)])
+    B = A.copy()
+    B[:, 1] = -4.0
+    x0 = np.vstack([gruesa, A])
+    cortes, grosores = np.array([0, n, 2 * n]), (1.5, 1.0)
+    guia = []
+    for f in range(cuadros + 1):
+        u = 0.5 - 0.5 * np.cos(np.pi * f / cuadros)
+        D = A + u * (B - A)
+        D[:, 2] += 2.5 * np.sin(np.pi * u)
+        G = np.vstack([gruesa, D])
+        guia.append(CuadroGuia(G=G, k=np.full(2 * n, 5.0), manos=np.array([0, n, 2 * n - 1]),
+                               largos=np.full(2 * n - 1, h), curvatura=np.zeros((2 * n - 2, 3)),
+                               largo_fijo=True))
+    return x0, guia, cortes, grosores, B
+
+
+def test_dos_cuerdas_cada_una_con_su_varilla_y_su_contacto():
+    x0, guia, cortes, grosores, B = _dos_cuerdas()
+    c = seguir(x0, guia, cortes=cortes, grosores=grosores)
+    assert len(c.X) == len(guia) and all(len(x) == len(x0) for x in c.X)
+    assert comprobar(c.X, cortes=cortes, grosores=grosores, medio=c.medio) == []
+    n = cortes[1]
+    # La delgada llegó al otro lado y la gruesa, que nadie movió, sigue donde estaba.
+    assert np.max(np.linalg.norm(c.X[-1][n:] - B, axis=1)) < 0.5
+    assert np.max(np.linalg.norm(c.X[-1][:n] - x0[:n], axis=1)) < 0.2
+    # Cada cuerda mide lo que medía: el tramo entre las dos no es cuerda.
+    for a, b in zip(cortes[:-1], cortes[1:]):
+        largo = float(np.sum(np.linalg.norm(np.diff(c.X[-1][a:b], axis=0), axis=1)))
+        assert abs(largo / 10.0 - 1) < 0.005
+
+
+def test_dos_cuerdas_la_comprobacion_ve_una_que_atraviesa_a_la_otra():
+    x0, _, cortes, grosores, _ = _dos_cuerdas()
+    n = cortes[1]
+    D = x0.copy()
+    D[n:, 1] = -4.0     # la delgada pasa de un lado al otro por dentro de la gruesa
+    fallas = comprobar([x0, D], cortes=cortes, grosores=grosores)
+    assert fallas == ["cuadro 1: entre el cuadro 0 y este, dos tramos pasan a menos de 0.95 dmin"]
+    E = x0.copy()
+    E[n:, 1] = 0.6      # la delgada, pegada a la gruesa: a 0,6 d de eje a eje, y dmin es 1,19
+    assert comprobar([E], cortes=cortes, grosores=grosores)[0].startswith("cuadro 0: un par queda ")
+
+
+def test_dos_cuerdas_sin_cambiar_de_nodos():
+    from dataclasses import replace
+    x0, guia, cortes, grosores, _ = _dos_cuerdas(4)
+    with pytest.raises(ValueError):
+        seguir(x0, [guia[0], replace(guia[1], largo_fijo=False)], cortes=cortes, grosores=grosores)
+    with pytest.raises(ValueError):
+        seguir(x0, guia, cortes=cortes, grosores=(1.0,))

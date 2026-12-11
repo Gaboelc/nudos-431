@@ -666,8 +666,14 @@ def animar(spec, modelo, pasos=None) -> list[Animado]:
     """Los tramos animados de un nudo ya construido con el motor (`modelo`): del paso 1 al 2,
     del 2 al 3… (o solo los que terminan en los pasos de `pasos`), cada uno en un proceso, con
     largo fijo (T21): un nudo libre, entre las poses de `poses_video()`; una plantilla, entre las
-    de `poses_plantilla()`, con la cuerda que sale de la mano (T21d)."""
+    de `poses_plantilla()`, con la cuerda que sale de la mano (T21d); uno de varias cuerdas, entre
+    las de `dos_cuerdas.poses_cuerdas()`, con una varilla por cuerda."""
     from .procesos import mapa
+    from .dos_cuerdas import animar_cuerdas_paso, es_de_varias, poses_cuerdas
+    if es_de_varias(modelo):
+        PC = poses_cuerdas(modelo)
+        args = [(spec, A, B) for A, B in zip(PC[:-1], PC[1:]) if pasos is None or B.n in pasos]
+        return [f.result() for f in mapa(animar_cuerdas_paso, args)]
     if spec.plantilla is None:
         PV = poses_video(modelo)
         args = [(spec, A, B) for A, B in zip(PV[:-1], PV[1:]) if pasos is None or B.n in pasos]
@@ -1809,7 +1815,11 @@ def poses_video(modelo, deposito: float = DEPOSITO_FINAL) -> list[PoseVideo]:
 
 def poses_atado(modelo) -> list:
     """Las poses de las pausas del video, entre las que se ata, con largo fijo (T21): las de
-    `poses_video` en un nudo libre y las de `poses_plantilla` en una plantilla (T21d)."""
+    `poses_video` en un nudo libre, las de `poses_plantilla` en una plantilla (T21d) y las de
+    `dos_cuerdas.poses_cuerdas` en uno de varias cuerdas."""
+    from .dos_cuerdas import es_de_varias, poses_cuerdas
+    if es_de_varias(modelo):
+        return poses_cuerdas(modelo)
     return poses_plantilla(modelo) if modelo.spec.plantilla is not None else poses_video(modelo)
 
 
@@ -4219,31 +4229,18 @@ def _sin_cruces_pegados(cruces, alturas):
             None if alturas is None else [a for a, k in zip(alturas, ok) if k])
 
 
-def animar_largo(A: PoseVideo, B: PoseVideo, solido=None, buscar=None,
-                 vuelta: bool = False) -> Animado:
-    """El tramo de la pose A a la B con largo fijo (T21): la guía, los cuadros del motor, el
-    acercamiento final a la pose exacta y la comprobación de todos los cuadros: nada a menos de
-    dmin ni atravesándose, la cantidad de nodos fija, el largo a ±0,5 % y, en un nudo libre, la
-    secuencia declarada del tramo de la ficha al terminar: desde arriba o, con `buscar` (la primera
-    función de `_mapa_pose`), en el mapa del anfitrión. Con `vuelta`, una vuelta que pasa sobre la
-    punta de un seno va por `_tramo_largo_vuelta` (solo en los nudos de VUELTA_NUDOS), y un seno
-    del firme que se forma sobre el poste, por `_tramo_largo_seno_poste`. Un lazo en el firme con
-    la cuerda que entra por el chicote va por `_tramo_largo_gaza` con `por_chicote`, y la punta de
-    un lazo que entra en otro, con un anfitrión, por `_tramo_largo_meter`. Si al tirar de la cola
-    la cuerda se estira más del ±0,5 %, se repite con el final de tirar más lento (TIRAR_LENTO)."""
-    import time
-
+def _tramo_atado(A: PoseVideo, B: PoseVideo, solido=None, vuelta: bool = False) -> tuple[Tramo, bool]:
+    """La guía del paso de A a B con largo fijo, la que elige `animar_largo`, y si la mano tira de
+    la cola por `_tramo_largo_punta` (entonces, si la cuerda se estira, se repite con TIRAR_LENTO).
+    También la de la cuerda que se mueve en un nudo de dos cuerdas (`dos_cuerdas.animar_cuerdas`)."""
     from .anfitrion import Tablon
-    from .cruces import secuencia_obtenida
-    from .fisica.atar import comprobar, recta, seguir
-    t0 = time.time()
     # Sobre el tablón (la eslinga de andamio), la guía va en su mapa, para que ninguna recta lo
     # atraviese (T21e, nudos/guia_mapa.py).
     # Si la punta no pasa por ningún cruce nuevo, la mano la lleva y todo va guiado nodo a nodo;
     # con un anfitrión no, que la recta lo atravesaría.
     # Si el firme forma una gaza, se forma volteando una bolsa (sin un anfitrión, que la bolsa no
     # conoce); si no, lo que cambia va guiado nodo a nodo.
-    tira = False      # la mano tira de la cola por `_tramo_largo_punta` (TIRAR_LENTO)
+    tira = False
     if isinstance(solido, Tablon):
         from .guia_mapa import tramo as tramo_mapa
         tr = tramo_mapa(A, B, solido)
@@ -4259,6 +4256,27 @@ def animar_largo(A: PoseVideo, B: PoseVideo, solido=None, buscar=None,
                           or _tramo_largo_gaza(A, B)))
               or (B.modo == "firme" and _tramo_largo_seno_poste(A, B, solido))
               or _tramo_largo_firme(A, B, mano=B.modo == "punta"))
+    return tr, tira
+
+
+def animar_largo(A: PoseVideo, B: PoseVideo, solido=None, buscar=None,
+                 vuelta: bool = False) -> Animado:
+    """El tramo de la pose A a la B con largo fijo (T21): la guía, los cuadros del motor, el
+    acercamiento final a la pose exacta y la comprobación de todos los cuadros: nada a menos de
+    dmin ni atravesándose, la cantidad de nodos fija, el largo a ±0,5 % y, en un nudo libre, la
+    secuencia declarada del tramo de la ficha al terminar: desde arriba o, con `buscar` (la primera
+    función de `_mapa_pose`), en el mapa del anfitrión. Con `vuelta`, una vuelta que pasa sobre la
+    punta de un seno va por `_tramo_largo_vuelta` (solo en los nudos de VUELTA_NUDOS), y un seno
+    del firme que se forma sobre el poste, por `_tramo_largo_seno_poste`. Un lazo en el firme con
+    la cuerda que entra por el chicote va por `_tramo_largo_gaza` con `por_chicote`, y la punta de
+    un lazo que entra en otro, con un anfitrión, por `_tramo_largo_meter`. Si al tirar de la cola
+    la cuerda se estira más del ±0,5 %, se repite con el final de tirar más lento (TIRAR_LENTO)."""
+    import time
+
+    from .cruces import secuencia_obtenida
+    from .fisica.atar import comprobar, recta, seguir
+    t0 = time.time()
+    tr, tira = _tramo_atado(A, B, solido, vuelta)
     nominal = (len(B.X) - 1) * B.h
 
     def atar(tr):
