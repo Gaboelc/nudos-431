@@ -61,7 +61,7 @@ Lo que vale en los cinco: **en cada paso se mueve una sola cuerda** (`PoseCuerda
 ## El apretado en el video (11 dic, corregido el 14 dic; sin el motor)
 
 **Corrección.** El 11 dic escribí aquí que el video no aprieta ningún nudo libre. Era falso: había construido los modelos sin el motor, y ese apretado viene remuestreado, con otra cantidad de nodos. El video construye con NUDOS_MOTOR=1, y con el motor el apretado tiene los mismos nodos que el último paso. Leídos del caché del motor (sin correrlo):
-- `animar_apretado` corre en 26 de los 28 nudos libres, y lo aprieta todo el nudo (de 1,0 d en la cornamusa a 29,8 d en la vuelta de braza).
+- `animar_apretado` corre en 27 de los 29 nudos libres (22 de una cuerda y los 5 de dos), y aprieta todo el nudo (de 1,0 d en la cornamusa a 29,8 d en la vuelta de braza).
 - No corre en la eslinga de andamio (`apretado_quieto`: su apretado es el último paso) ni en la cabeza de turco (sin apretado).
 
 Coincide con las previas del 10 dic: el nudo aguja, la media llave y la vuelta de braza fallaron en «Apretado» por un nodo que salta.
