@@ -98,7 +98,7 @@ Sirve también para un nudo de una cuerda que termine con cola. La alternativa e
 - [x] Fase 2, el código: el motor, la guía, el cordino y el foco, con pruebas livianas (11 dic).
 - [ ] Atar los cinco con `prueba-atar <slug> --sin-video`, uno a la vez, con la ventana de la gestora, y arreglar lo que falle.
 - [x] El apretado en el video con dos cuerdas: `video.atar` por cuerda y `comprobar` con cortes (14 dic).
-- [ ] La cola del pescador y el pescador doble al apretar (propuesta arriba, espera a la gestora).
+- [x] El depósito y la cola de la última pose al apretar (`_apretado_en_la_pose`, 14 dic): cambian el pescador, el pescador doble, la vuelta de escota y el as de guía español; los demás nudos, igual.
 - [ ] `referencia` y `comparar`: ningún nudo hecho se mueve.
 - [ ] La suite entera, sola, con la ventana de la gestora.
 
