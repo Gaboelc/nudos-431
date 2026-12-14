@@ -355,3 +355,33 @@ def test_el_cordino_gana_cuerda_por_sus_dos_firmes(poses):
         if len(fuera) > 2:
             d = np.diff(fuera[:, :2], axis=0)
             assert np.allclose(d[:-1, 0] * d[1:, 1] - d[:-1, 1] * d[1:, 0], 0.0, atol=1e-9)
+
+
+# --------------------------------------------------------------------------
+# El apretado del video (sin el motor)
+# --------------------------------------------------------------------------
+def test_el_apretado_se_revisa_con_las_cuerdas_de_la_ficha(modelos):
+    """`animar_apretado` revisa los cuadros con los cortes y los grosores de la ficha: el tramo que va
+    del final de una cuerda al comienzo de la otra no es cuerda. Con una cuerda, nada cambia."""
+    from nudos.animar import _cuerdas_de_la_ficha
+    from nudos.fisica.atar import comprobar
+    final = modelos["vuelta-de-escota"].pasos[-1]
+    c = _cuerdas_de_la_ficha(final)
+    assert list(c["cortes"]) == [0, 269, 594] and list(c["grosores"]) == [1.5, 1.0]
+    X = np.asarray(final.puntos, float)
+    assert comprobar([X, X], None, **c) == []
+    assert _cuerdas_de_la_ficha(construir(cargar("as-de-guia")).pasos[-1]) == {}
+
+
+def test_el_video_mira_la_cuerda_de_mas_de_cada_cuerda(modelos, monkeypatch):
+    """`video.atar` pregunta por cada cuerda si la última pose lleva depósito o cuerda de más (una
+    `PoseCuerdas` no tiene `o` ni `cola`). El pescador termina con 2 d de cola en cada una: el
+    VideoError de siempre, antes de atar nada. La vuelta de escota termina con 0,013 d de depósito en la
+    gruesa (lo que le faltaba por el h de cada paso), que no cuenta: no pasa de TOL_FICHA."""
+    from nudos.animar import TOL_FICHA
+    from nudos import animar, video
+    monkeypatch.setattr(animar, "apretado_quieto", lambda m: False)
+    with pytest.raises(video.VideoError, match="cuerda de más"):
+        video.atar(modelos["pescador"])
+    P = poses_cuerdas(modelos["vuelta-de-escota"])[-1]
+    assert all(q.o <= TOL_FICHA and q.cola <= TOL_FICHA and q.bolsa is None for q in P.cuerdas)

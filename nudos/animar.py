@@ -696,6 +696,18 @@ def apretado_quieto(modelo) -> bool:
     return float(np.max(np.linalg.norm(Z - A, axis=1))) < 1e-6
 
 
+def _cuerdas_de_la_ficha(r) -> dict:
+    """Los `cortes` y `grosores` de `fisica.atar.comprobar` para la ficha r de un nudo de varias
+    cuerdas (por su `reparto`, como `asentar.apretar`), o nada con una cuerda: así el tramo que va
+    del final de una cuerda al comienzo de la siguiente no cuenta como cuerda."""
+    from .fisica.asentar import _cortes_y_grosores
+    rep = getattr(r, "reparto", None)
+    if rep is None or len(rep.tramos) < 2:
+        return {}
+    cortes, grosores = _cortes_y_grosores(len(r.puntos), rep)
+    return {"cortes": cortes, "grosores": grosores}
+
+
 def animar_apretado(spec, modelo) -> Animado | None:
     """El nudo terminado apretándose, del último paso a `modelo.apretado`, en APRETAR s (T18; en un
     amarre tallado, unos cuadros más si hace falta para que nada salte ni brinque, `_cuadros_tallado`).
@@ -751,7 +763,7 @@ def animar_apretado(spec, modelo) -> Animado | None:
     else:
         estados.append(Z)
         X = _repartir_apretado(estados)
-    fallas += [f"Apretado: {f}" for f in comprobar(X, solido)]
+    fallas += [f"Apretado: {f}" for f in comprobar(X, solido, **_cuerdas_de_la_ficha(final))]
     sal = saltos(X)
     if max(sal, default=0.0) > SALTO:
         no_cabe = "" if reparto is None or reparto["cabe"] else f"no cabe ni en {reparto['segundos']:.2f} s: "
