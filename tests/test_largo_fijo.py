@@ -1114,3 +1114,19 @@ def test_la_cuerda_que_cuelga_casi_vertical_no_se_cruza_consigo_misma():
     lazo = np.column_stack([np.sin(2 * t) * 3, np.sin(t) * 3, np.zeros_like(t)])   # un ocho
     cruces = encontrar_cruces(lazo, float(np.linalg.norm(lazo[1] - lazo[0])))
     assert len(cruces) == 1 and _sin_cruces_pegados(cruces, [(1.0, 2.0)]) == (cruces, [(1.0, 2.0)])
+
+
+def test_el_apretado_largo_dura_lo_que_haga_falta_para_que_nada_salte():
+    # 14 dic: en 1,5 s, el nudo aguja, la media llave y la vuelta de braza saltaban 0,38, 0,36 y
+    # 0,54 d de un cuadro al siguiente al apretarse en el video (SALTO es 0,35).
+    from nudos.animar import APRETAR, APRETAR_MARGEN, _repartir_apretado
+    from nudos.fisica.atar import FPS, SALTO, saltos
+    base = np.c_[np.linspace(0, 20, 101), np.zeros(101), np.zeros(101)]
+    corto = [base, base + [0, 0.5, 0], base + [0, 0.5, 4.0]]          # 4,5 d: como siempre
+    X = _repartir_apretado(corto)
+    assert len(X) == round(APRETAR * FPS) + 1 and max(saltos(X)) <= SALTO
+    largo = [base, base + [0, 12.0, 0], base + [0, 12.0, 20.0], base + [0, 0, 20.0]]   # 44 d
+    X = _repartir_apretado(largo)
+    assert len(X) > round(APRETAR * FPS) + 1
+    assert max(saltos(X)) <= APRETAR_MARGEN * SALTO + 1e-9
+    assert np.allclose(X[0], largo[0]) and np.allclose(X[-1], largo[-1])

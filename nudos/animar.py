@@ -697,8 +697,9 @@ def apretado_quieto(modelo) -> bool:
 
 
 def animar_apretado(spec, modelo) -> Animado | None:
-    """El nudo terminado apretándose, del último paso a `modelo.apretado`, en APRETAR s (T18; en un
-    amarre tallado, unos cuadros más si hace falta para que nada salte ni brinque, `_cuadros_tallado`).
+    """El nudo terminado apretándose, del último paso a `modelo.apretado`, en APRETAR s (T18; unos
+    cuadros más si hace falta para que nada salte: en un nudo libre, `_repartir_apretado`; en un
+    amarre tallado, para que nada salte ni brinque, `_cuadros_tallado`).
 
     En un nudo libre son los pasos del modo 2 del motor (`apretar`, el mismo cálculo que da el
     apretado de la ficha), repartidos en el tiempo con arranque y frenado suaves. En un amarre
@@ -911,15 +912,26 @@ def _mov_y_acel(X) -> tuple[np.ndarray, np.ndarray]:
     return mov, np.linalg.norm(P[2:] - 2 * P[1:-1] + P[:-2], axis=2).max(axis=1)
 
 
+APRETAR_MARGEN = 0.95  # el apretado de un nudo libre dura más que APRETAR si hace falta para que ningún
+                       # nodo pase de esto de SALTO de un cuadro al siguiente (`_repartir_apretado`)
+
+
 def _repartir_apretado(estados: list) -> list:
     """Los cuadros del apretado: los estados, repartidos en APRETAR s por lo que avanzan (lo más
     que se mueve un nodo de uno al siguiente), con arranque y frenado suaves y en línea recta
-    entre dos estados seguidos. El primero es el primer estado."""
-    from .fisica.atar import FPS as _FPS
+    entre dos estados seguidos. El primero es el primer estado. Si en APRETAR s un nodo saltaría
+    más de APRETAR_MARGEN·SALTO de un cuadro al siguiente, dura lo justo para que no: con el
+    arranque y el frenado suaves, en el medio va a 1,5 veces el promedio, y el nudo aguja (0,38 d),
+    la media llave (0,36) y la vuelta de braza (0,54) fallaban en el video (14 dic). Un nodo avanza
+    de un cuadro al siguiente a lo sumo lo que avanza el que más avanza, por lo que avanzan todos
+    juntos, por la parte del recorrido de ese cuadro."""
+    from .fisica.atar import FPS as _FPS, SALTO
     d = np.array([0.0] + [float(np.max(np.linalg.norm(b - a, axis=1)))
                           for a, b in zip(estados[:-1], estados[1:])])
     s = np.cumsum(d) / max(float(d.sum()), 1e-12)
     nf = max(2, int(round(APRETAR * _FPS)))
+    while float(d.sum()) * float(np.max(np.diff(_suave_t(nf + 1)))) > APRETAR_MARGEN * SALTO:
+        nf += 1
     X = [estados[0]]
     for u in _suave_t(nf + 1)[1:]:
         k = int(np.clip(np.searchsorted(s, u, side="right") - 1, 0, len(estados) - 2))
