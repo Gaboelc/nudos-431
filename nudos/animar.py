@@ -708,6 +708,66 @@ def _cuerdas_de_la_ficha(r) -> dict:
     return {"cortes": cortes, "grosores": grosores}
 
 
+COLA_APRETAR = 0.3     # de lo que avanza el apretado: en esto, la cola acostada de la pose pasa a salir
+                       # derecha del chicote (`_apretado_en_la_pose`)
+
+
+def _apretado_en_la_pose(estados: list, final, pose) -> list:
+    """Los estados del apretado (con los nodos de la ficha del último paso `final`) llevados a la cuerda
+    del video de la última pose (`pose`, una PoseVideo o una PoseCuerdas), cuerda por cuerda:
+
+    - el tramo de la ficha va donde lo pone el motor, remuestreado en los σ de la pose (σ − o, como
+      `_pose_video`);
+    - el depósito se corre con el firme, que el motor sostiene;
+    - la cola sale derecha del chicote, en la dirección de su último tramo, y baja a la mesa en 1 d.
+      En el primer COLA_APRETAR de lo que avanza el apretado, pasa de la cola acostada de la pose
+      (corrida con el chicote) a esa.
+
+    El primer estado es la pose, tal cual. Si la pose no lleva nada de más (sin depósito, sin cola y
+    con los nodos de la ficha), los estados quedan como están. Con una bolsa, ValueError (`video.atar`
+    no deja llegar aquí). En el pescador, cada cuerda termina con 2,0 d de cola, y sin esto el video no
+    lo apretaba."""
+    cuerdas = list(getattr(pose, "cuerdas", (pose,)))
+    rep = getattr(final, "reparto", None)
+    tramos = (list(rep.tramos) if rep is not None and len(rep.tramos) == len(cuerdas)
+              else [(0, len(final.puntos) - 1)])
+    if len(tramos) != len(cuerdas):
+        raise ValueError(f"Paso {final.n}: la ficha y la pose no tienen las mismas cuerdas")
+    if any(q.bolsa is not None for q in cuerdas):
+        raise ValueError(f"Paso {final.n}: la pose guarda cuerda de más en una bolsa")
+    if all(q.o == 0 and q.cola == 0 and len(q.X) == b - a + 1 for q, (a, b) in zip(cuerdas, tramos)):
+        return estados
+    hf = float(final.h)
+    F = np.asarray(estados[0], float)
+    d = np.array([0.0] + [float(np.max(np.linalg.norm(np.asarray(y) - np.asarray(x), axis=1)))
+                          for x, y in zip(estados[:-1], estados[1:])])
+    avance = np.cumsum(d) / d.sum() if d.sum() > 0 else np.zeros(len(d))
+    out = []
+    for i, Y in enumerate(estados):
+        Y = np.asarray(Y, float)
+        w = float(_suave(np.clip(avance[i] / COLA_APRETAR, 0.0, 1.0)))
+        partes = []
+        for q, (a, b) in zip(cuerdas, tramos):
+            Yk, Fk = Y[a:b + 1], F[a:b + 1]
+            sig = np.arange(len(q.X)) * q.h
+            fin = q.o + (len(Yk) - 1) * hf
+            dep, co = sig < q.o - 1e-9, sig > fin + 1e-9
+            X = np.empty_like(q.X)
+            X[dep] = q.X[dep] + (Yk[0] - Fk[0])
+            X[~dep & ~co] = _en_v(Yk, hf, sig[~dep & ~co] - q.o)
+            if co.any():
+                u = sig[co] - fin
+                t = _direccion(Yk, hf, True, largo=hf)
+                derecha = np.empty((len(u), 3))
+                derecha[:, :2] = Yk[-1, :2] + u[:, None] * t
+                derecha[:, 2] = Yk[-1, 2] + (q.X[-1, 2] - Yk[-1, 2]) * _suave(np.clip(u, 0.0, 1.0))
+                X[co] = (1.0 - w) * (q.X[co] + (Yk[-1] - Fk[-1])) + w * derecha
+            partes.append(X)
+        out.append(np.vstack(partes))
+    out[0] = np.vstack([q.X for q in cuerdas])
+    return out
+
+
 def animar_apretado(spec, modelo) -> Animado | None:
     """El nudo terminado apretándose, del último paso a `modelo.apretado`, en APRETAR s (T18; unos
     cuadros más si hace falta para que nada salte: en un nudo libre, `_repartir_apretado`; en un
@@ -724,7 +784,8 @@ def animar_apretado(spec, modelo) -> Animado | None:
     último paso al apretado, que es poco (la tensión cambia, no el camino). En todos, `comprobar`
     revisa todos los cuadros. En un amarre tallado, las medidas dicen además cómo quedó el reparto
     (`reparto`, de `_cuadros_tallado`), y si un nodo salta porque ni en 2·APRETAR cabe, la falla lo
-    dice. Sin apretado (o igual al último paso), None."""
+    dice. Sin apretado (o igual al último paso), None. En un nudo libre, los estados van a la cuerda de
+    la última pose del video, con su depósito y su cola (`_apretado_en_la_pose`)."""
     from .fisica.atar import SALTO, comprobar, saltos
     if apretado_quieto(modelo):
         return None
@@ -763,8 +824,13 @@ def animar_apretado(spec, modelo) -> Animado | None:
         estados += crudos
     else:
         estados.append(Z)
+        pose = poses_atado(modelo)[-1] if spec.plantilla is None else None
+        if pose is not None:
+            estados = _apretado_en_la_pose(estados, final, pose)
         X = _repartir_apretado(estados)
-    fallas += [f"Apretado: {f}" for f in comprobar(X, solido, **_cuerdas_de_la_ficha(final))]
+    cuerdas = ({"cortes": pose.cortes, "grosores": list(pose.grosores)} if hasattr(pose, "cuerdas")
+               else _cuerdas_de_la_ficha(final))
+    fallas += [f"Apretado: {f}" for f in comprobar(X, solido, **cuerdas)]
     sal = saltos(X)
     if max(sal, default=0.0) > SALTO:
         no_cabe = "" if reparto is None or reparto["cabe"] else f"no cabe ni en {reparto['segundos']:.2f} s: "

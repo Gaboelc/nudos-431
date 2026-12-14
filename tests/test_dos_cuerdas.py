@@ -373,15 +373,100 @@ def test_el_apretado_se_revisa_con_las_cuerdas_de_la_ficha(modelos):
     assert _cuerdas_de_la_ficha(construir(cargar("as-de-guia")).pasos[-1]) == {}
 
 
-def test_el_video_mira_la_cuerda_de_mas_de_cada_cuerda(modelos, monkeypatch):
-    """`video.atar` pregunta por cada cuerda si la última pose lleva depósito o cuerda de más (una
-    `PoseCuerdas` no tiene `o` ni `cola`). El pescador termina con 2 d de cola en cada una: el
-    VideoError de siempre, antes de atar nada. La vuelta de escota termina con 0,013 d de depósito en la
-    gruesa (lo que le faltaba por el h de cada paso), que no cuenta: no pasa de TOL_FICHA."""
-    from nudos.animar import TOL_FICHA
+def test_el_video_aprieta_con_la_cola_y_no_con_una_bolsa(modelos, monkeypatch, tmp_path):
+    """`video.atar` deja pasar al apretado la última pose con depósito o cola (el pescador termina con
+    2 d de cola en cada cuerda), que `_apretado_en_la_pose` lleva, y da el VideoError con una bolsa.
+    Antes de atar nada: `animar` no corre, y no lee ni escribe los cuadros guardados."""
+    import types
+
     from nudos import animar, video
+
+    class Llego(Exception):
+        pass
+
+    def no_atar(*a, **k):
+        raise Llego
     monkeypatch.setattr(animar, "apretado_quieto", lambda m: False)
-    with pytest.raises(video.VideoError, match="cuerda de más"):
+    monkeypatch.setattr(animar, "animar", no_atar)
+    monkeypatch.setattr(video, "carpeta_cuadros", lambda slug: tmp_path)
+    with pytest.raises(Llego):
         video.atar(modelos["pescador"])
-    P = poses_cuerdas(modelos["vuelta-de-escota"])[-1]
-    assert all(q.o <= TOL_FICHA and q.cola <= TOL_FICHA and q.bolsa is None for q in P.cuerdas)
+    P = poses_cuerdas(modelos["pescador"])
+    con_bolsa = types.SimpleNamespace(cuerdas=[types.SimpleNamespace(o=0.0, cola=0.0, bolsa=(1.0, 2.0, 3.0))])
+    monkeypatch.setattr(animar, "poses_atado", lambda m: [*P[:-1], con_bolsa])
+    with pytest.raises(video.VideoError, match="bolsa"):
+        video.atar(modelos["pescador"])
+
+
+# Dos cuerdas derechas de 21 nodos (10 d) en la ficha: la primera con 1 d de depósito detrás del
+# firme en la pose, la segunda con 2 d de cola acostada que dobla hacia y.
+def _ficha_y_pose():
+    import types
+    h = 0.5
+    t = np.arange(21) * h
+    F = np.vstack([np.column_stack([t, np.zeros(21), np.full(21, 0.5)]),
+                   np.column_stack([t, np.full(21, 5.0), np.full(21, 0.5)])])
+    final = types.SimpleNamespace(n=7, h=h, puntos=F, reparto=types.SimpleNamespace(tramos=[(0, 20), (21, 41)]))
+    dep = np.column_stack([[-1.0, -0.5], [0.0, 0.0], [0.5, 0.5]])
+    q0 = types.SimpleNamespace(X=np.vstack([dep, F[:21]]), h=h, o=1.0, cola=0.0, bolsa=None)
+    ang = np.linspace(0.3, 1.2, 4)
+    cola = F[41] + np.column_stack([np.cumsum(np.cos(ang)) * h, np.cumsum(np.sin(ang)) * h, np.zeros(4)])
+    q1 = types.SimpleNamespace(X=np.vstack([F[21:], cola]), h=h, o=0.0, cola=2.0, bolsa=None)
+    return final, types.SimpleNamespace(cuerdas=[q0, q1])
+
+
+def test_el_apretado_va_a_la_pose_con_su_deposito_y_su_cola():
+    from nudos.animar import COLA_APRETAR, _apretado_en_la_pose
+    final, pose = _ficha_y_pose()
+    q0, q1 = pose.cuerdas
+    F = final.puntos
+    # El motor aprieta: el chicote de la segunda se corre 1 d en x, de a poco; el firme de la primera,
+    # sostenido, no se mueve.
+    estados = [F]
+    for k in range(1, 11):
+        Y = F.copy()
+        Y[21:, 0] += 0.1 * k * np.linspace(0, 1, 21)
+        estados.append(Y)
+    out = _apretado_en_la_pose(estados, final, pose)
+    assert len(out) == len(estados) and all(x.shape == (23 + 25, 3) for x in out)
+    assert np.array_equal(out[0], np.vstack([q0.X, q1.X]))
+    for Y, X in zip(estados, out):
+        assert np.allclose(X[:2], q0.X[:2])                     # el depósito, quieto con el firme
+        assert np.allclose(X[2:23], Y[:21]) and np.allclose(X[23:44], Y[21:])   # la ficha, la del motor
+    # Al final, la cola sale derecha del chicote, en la dirección de su último tramo, a su largo.
+    Y, X = estados[-1], out[-1]
+    t = (Y[41, :2] - Y[40, :2]) / np.linalg.norm(Y[41, :2] - Y[40, :2])
+    u = np.arange(1, 5) * 0.5
+    assert np.allclose(X[44:, :2], Y[41, :2] + u[:, None] * t)
+    assert np.allclose(X[44:, 2], 0.5)
+    # Al empezar, es la cola acostada de la pose, corrida con el chicote.
+    i = 1
+    assert 0 < (i / 10) < COLA_APRETAR
+    assert not np.allclose(out[i][44:], X[44:])
+
+
+def test_sin_nada_de_mas_el_apretado_no_cambia():
+    import types
+
+    from nudos.animar import _apretado_en_la_pose
+    final, pose = _ficha_y_pose()
+    sin = types.SimpleNamespace(cuerdas=[types.SimpleNamespace(X=final.puntos[:21], h=0.5, o=0.0, cola=0.0, bolsa=None),
+                                         types.SimpleNamespace(X=final.puntos[21:], h=0.5, o=0.0, cola=0.0, bolsa=None)])
+    estados = [final.puntos, final.puntos + 0.1]
+    assert _apretado_en_la_pose(estados, final, sin) is estados
+    pose.cuerdas[1].bolsa = (1.0, 2.0, 0.5)
+    with pytest.raises(ValueError):
+        _apretado_en_la_pose(estados, final, pose)
+
+
+@pytest.mark.parametrize("slug", DOS)
+def test_la_pose_sale_de_su_ficha_en_el_apretado(poses, modelos, slug):
+    """Con el apretado quieto (los dos estados, la ficha del último paso), lo que da
+    `_apretado_en_la_pose` es la última pose del video tal cual: el depósito, la ficha en los σ de la pose
+    y la cola acostada."""
+    from nudos.animar import _apretado_en_la_pose
+    final, P = modelos[slug].pasos[-1], poses[slug][-1]
+    F = np.asarray(final.puntos, float)
+    out = _apretado_en_la_pose([F, F.copy()], final, P)
+    assert len(out[-1]) == len(P.X)
+    assert np.allclose(out[-1], P.X, atol=1e-9)
