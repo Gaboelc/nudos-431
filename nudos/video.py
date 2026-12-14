@@ -154,18 +154,15 @@ class Tramo:
 def atar(modelo, rehacer: bool = False) -> tuple[list[Tramo], str]:
     """Los tramos atados del nudo, desde lo guardado si la huella coincide. Da también la
     huella."""
-    from .animar import TOL_FICHA, animar, animar_apretado, apretado_quieto, poses_atado
+    from .animar import animar, animar_apretado, apretado_quieto, poses_atado
     P = poses_atado(modelo)
-    # La cuerda de más de la última pose solo estorba si el video aprieta el nudo terminado: en la eslinga
-    # de andamio, el motor no lo aprieta (`apretado_quieto`) y su cola acostada se queda como está (T21e).
-    # Con varias cuerdas, la de cada una (`PoseCuerdas.cuerdas`), sin contar lo que no pasa de TOL_FICHA:
-    # la cuerda quieta de un paso recibe el poco depósito que le falta por el h de cada paso, y en la vuelta
-    # de escota la gruesa termina con 0,013 d (`dos_cuerdas.poses_cuerdas`).
-    if modelo.spec.plantilla is None and modelo.apretado is not None and not apretado_quieto(modelo) and (
-            any(q.o > TOL_FICHA or q.cola > TOL_FICHA or q.bolsa is not None for q in P[-1].cuerdas)
-            if hasattr(P[-1], "cuerdas") else (P[-1].o > 0 or P[-1].cola > 0 or P[-1].bolsa is not None)):
-        raise VideoError(f"{modelo.spec.slug}: el último paso lleva depósito o cuerda de más, y el "
-                         "apretado del video todavía no los sabe llevar")
+    # El depósito y la cola de la última pose van con el apretado (`animar._apretado_en_la_pose`, cuerda
+    # por cuerda); la bolsa no. Solo estorba si el video aprieta el nudo terminado: en la eslinga de
+    # andamio, el motor no lo aprieta (`apretado_quieto`) y su cola acostada se queda como está (T21e).
+    if modelo.spec.plantilla is None and modelo.apretado is not None and not apretado_quieto(modelo) and any(
+            q.bolsa is not None for q in getattr(P[-1], "cuerdas", (P[-1],))):
+        raise VideoError(f"{modelo.spec.slug}: el último paso guarda cuerda de más en una bolsa, y el "
+                         "apretado del video todavía no la sabe llevar")
     ap = modelo.apretado.puntos if modelo.apretado is not None else np.zeros((0, 3))
     huella = _huella(*[p.puntos for p in P], ap, codigo_atar())
     dest = carpeta_cuadros(modelo.spec.slug)
