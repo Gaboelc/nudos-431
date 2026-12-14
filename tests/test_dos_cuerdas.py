@@ -500,3 +500,40 @@ def test_el_sandwich_entre_dos_pasadas_sube_ancho():
     z = _alturas_entre(G, 0.5, cortes, [1.0, 1.0], cruces, 1.0)
     s = np.arange(len(G)) * 0.5
     assert z[np.argmin(np.abs(s - 12.0))] > 1.0      # a 1,5 d del cruce sigue subida
+
+
+def test_lo_que_sube_un_cruce_no_salta_ni_baja_de_lo_pedido():
+    from nudos.dos_cuerdas import _sin_saltos
+    sube = np.zeros((12, 3))
+    sube[5, 0] = 3.0            # un cruce nace y muere en un cuadro
+    sube[3:9, 1] = 0.2          # uno que ya cambia despacio
+    out = _sin_saltos(sube, 0.35)
+    assert np.all(out >= sube)
+    assert np.abs(np.diff(out, axis=0)).max() <= 0.35 + 1e-12
+    assert np.allclose(out[:, 1], sube[:, 1]) and np.allclose(out[:, 2], 0.0)
+    assert out[5, 0] == 3.0 and out[4, 0] == pytest.approx(2.65)
+
+
+def test_la_guia_sube_la_quieta_sin_saltos_y_con_una_mano(guias_escota):
+    """Lo que la guía sube la gruesa (la quieta) para que la delgada pase por debajo no salta de un
+    cuadro al siguiente, y donde sube del todo la tira un resorte de mano (RESORTE_LEVANTA). La
+    delgada, la que se mueve, lleva los resortes de su guía."""
+    from nudos.animar import RESORTE
+    from nudos.dos_cuerdas import LEVANTA_LLENO, RESORTE_LEVANTA, SALTO_ALTURAS, _quieta
+    levantada = False
+    for n, (A, B, m, tr, guia) in guias_escota.items():
+        a, b = B.cortes[m], B.cortes[m + 1]
+        q = np.r_[0:a, b:len(B.X)]
+        z = np.array([g.G[q, 2] for g in guia])
+        assert np.abs(np.diff(z, axis=0)).max() < SALTO_ALTURAS + 0.15, n
+        for g, t in zip(guia, tr.guia):
+            assert np.allclose(g.k[a:b], t.k)
+        llega = tr.fases["asentar"][0] - 1
+        quieta = _quieta(A.cuerdas[1 - m], B.cuerdas[1 - m], len(guia), llega, lambda f: RESORTE)
+        for f in range(1, llega):
+            arriba = guia[f].G[q, 2] - quieta[f].G[:, 2] >= LEVANTA_LLENO
+            if arriba.any():
+                levantada = True
+                assert np.all(guia[f].k[q][arriba] >= RESORTE_LEVANTA - 1e-9)
+            assert np.all(guia[f].k[q] >= RESORTE - 1e-9)
+    assert levantada

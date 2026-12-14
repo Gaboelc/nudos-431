@@ -585,6 +585,10 @@ def lote(reparto: dict, resaltado: str) -> list[dict]:
 HOLGURA_ENTRE = 1.0   # d: a mitad del paso, la cuerda de encima pasa esto sobre la otra (animar.HOLGURA)
 SALTO_ENTRE = 1.0     # d: un cruce se sigue de un cuadro al siguiente si se corre menos que esto
 TOL_PISTA = 4.0       # d: un cruce que nace o muere en medio del paso es el de A o el de B a esto
+SALTO_ALTURAS = 0.35  # d: lo más que cambia de un cuadro al siguiente lo que sube un cruce entre cuerdas
+                      # (atar.SALTO); antes, al nacer o morir un cruce, la guía saltaba hasta 3,8 d
+RESORTE_LEVANTA = 50.0   # N/d: el resorte de la cuerda quieta donde la guía la sube del todo
+LEVANTA_LLENO = 1.0   # d: lo que tiene que subir para llevar todo RESORTE_LEVANTA
 JUNTO_ENTRE = 1.0     # d: dos cruces a menos de esto en una cuerda son la misma pasada entre dos tramos de
                       # la otra (en el pescador doble 3, la crema pasa bajo la azul y sobre su cola en el
                       # mismo punto): no se limitan el ancho de la subida (`_alturas_entre`)
@@ -774,12 +778,37 @@ def guia_cuerdas(A: PoseCuerdas, B: PoseCuerdas, tr, m: int) -> list:
     # El primer cuadro es la pose A, ya con sus alturas, salvo que la guía de la cuerda que se mueve
     # no parta de ella (al enhebrar, en el paso 3 del pescador, la cola ya va levantada).
     desde = 0 if not np.allclose(tr.guia[0].G, tr.x0) else 1
+    sube = np.zeros((F, len(B.X)))
     for f, (g, cr) in enumerate(zip(guia, cruces)):
         if desde <= f < llega and cr:
+            sube[f] = _alturas_entre(g.G, h, cortes, B.grosores, cr,
+                                     HOLGURA_ENTRE * math.sin(math.pi * f / llega)) - g.G[:, 2]
+    sube[desde:llega] = _sin_saltos(sube[desde:llega], SALTO_ALTURAS)
+    quieta = _cuerda_de_nodo(cortes) != m
+    for f in range(desde, llega):
+        if np.any(sube[f] > 0):
+            g = guia[f]
             g.G = g.G.copy()
-            g.G[:, 2] = _alturas_entre(g.G, h, cortes, B.grosores, cr,
-                                       HOLGURA_ENTRE * math.sin(math.pi * f / llega))
+            g.G[:, 2] += sube[f]
+            # Una mano levanta la cuerda que está quieta para que la otra pase por debajo: con el
+            # resorte de la guía, en el paso 2 del pescador la azul se hundía 1 d y la crema le
+            # pasaba al lado.
+            k = np.array(g.k, float)
+            k[quieta] = np.maximum(k[quieta], RESORTE + (RESORTE_LEVANTA - RESORTE) *
+                                   np.clip(sube[f, quieta] / LEVANTA_LLENO, 0.0, 1.0))
+            g.k = k
     return guia
+
+
+def _sin_saltos(sube, salto: float) -> np.ndarray:
+    """Lo que suben los nodos en cada cuadro (cuadros × nodos), sin que nada cambie más de `salto` de
+    un cuadro al siguiente y sin bajar de lo pedido: sube antes y baja después."""
+    out = np.array(sube, float)
+    for f in range(1, len(out)):
+        out[f] = np.maximum(out[f], out[f - 1] - salto)
+    for f in range(len(out) - 2, -1, -1):
+        out[f] = np.maximum(out[f], out[f + 1] - salto)
+    return out
 
 
 def _cuerda_que_mueve(A: PoseCuerdas, B: PoseCuerdas) -> int:
