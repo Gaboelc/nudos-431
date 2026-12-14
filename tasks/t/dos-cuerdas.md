@@ -73,6 +73,19 @@ Coincide con las previas del 10 dic: el nudo aguja, la media llave y la vuelta d
 
 `prueba-atar` no aprieta: nada de esto la toca.
 
+**Hecho (14 dic, f07b293):** los puntos 1 y 2.
+- `video.atar` pregunta por la cuerda de más de cada cuerda. Con varias cuerdas no cuenta lo que no pasa de TOL_FICHA: la gruesa de la vuelta de escota termina con 0,013 d de depósito.
+- `animar_apretado` revisa con `_cuerdas_de_la_ficha`, que da los cortes y grosores de `asentar._cortes_y_grosores`.
+- Con una cuerda, nada cambia. Hay 2 pruebas livianas.
+- Probado con b6def91 (el apretado que dura lo que haga falta, `claude/atado-33-aire`), que se aplica limpio encima.
+
+**Propuesta para el punto 3, sin programar.** El pescador termina con 2,0 d de cola por cuerda, y el pescador doble con 0,03–0,04 de depósito y 0,16–0,17 de cola. Los estados del apretado irían a la pose del video, cuerda por cuerda:
+- el tramo de la ficha se remuestrea en los σ de la pose;
+- el depósito no se mueve;
+- la cola sale derecha de la punta del chicote, y en los primeros cuadros pasa de acostada a derecha.
+
+Sirve también para un nudo de una cuerda que termine con cola. La alternativa es no apretar esos dos.
+
 ## Las dos fases
 
 **Fase 1, hasta que el atado de los 33 entre a `main` (viernes 11 dic, de madrugada):** sin tocar el motor ni lo que cambia el atado (`nudos/animar.py`, `nudos/fisica/`). Las poses del video con cada cuerda por separado; el dibujo con dos grosores y dos colores; la revisión de largo y de cruces por cuerda; y el diseño escrito de cómo el motor y la guía (sobre todo la mano en la cola) llevan dos cuerdas. Pruebas livianas, de los archivos que toques; nada pesado en el procesador. El jueves 10 de 18:00 a 2:00 corren solas la referencia, la suite y el atado completo: en esa ventana, nada que gaste procesador ni tarjeta.
@@ -84,7 +97,8 @@ Coincide con las previas del 10 dic: el nudo aguja, la media llave y la vuelta d
 - [x] Fase 1: poses, dibujo, revisión y diseño, con sus pruebas (10 dic).
 - [x] Fase 2, el código: el motor, la guía, el cordino y el foco, con pruebas livianas (11 dic).
 - [ ] Atar los cinco con `prueba-atar <slug> --sin-video`, uno a la vez, con la ventana de la gestora, y arreglar lo que falle.
-- [ ] El apretado en el video con dos cuerdas: `video.atar` por cuerda, `comprobar` con cortes y la cola del pescador y el pescador doble.
+- [x] El apretado en el video con dos cuerdas: `video.atar` por cuerda y `comprobar` con cortes (14 dic).
+- [ ] La cola del pescador y el pescador doble al apretar (propuesta arriba, espera a la gestora).
 - [ ] `referencia` y `comparar`: ningún nudo hecho se mueve.
 - [ ] La suite entera, sola, con la ventana de la gestora.
 
