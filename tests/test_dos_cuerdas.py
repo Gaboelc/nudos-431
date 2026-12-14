@@ -470,3 +470,33 @@ def test_la_pose_sale_de_su_ficha_en_el_apretado(poses, modelos, slug):
     out = _apretado_en_la_pose([F, F.copy()], final, P)
     assert len(out[-1]) == len(P.X)
     assert np.allclose(out[-1], P.X, atol=1e-9)
+
+
+def _dos_derechas(n=61, h=0.5, dy=0.05):
+    """Dos cuerdas derechas de n nodos en la mesa, casi una encima de la otra en la proyección."""
+    t = np.arange(n) * h
+    G = np.vstack([np.column_stack([t, np.zeros(n), np.full(n, 0.5)]),
+                   np.column_stack([t, np.full(n, dy), np.full(n, 0.5)])])
+    return G, np.array([0, n, 2 * n]), n * h
+
+
+def test_dos_cruces_del_mismo_par_de_tramos_no_se_suben_uno_al_otro():
+    """Las dos cuerdas casi paralelas se cruzan dos veces a 0,6 d, la segunda encima en uno y la primera
+    en el otro (el paso 3 del rizo, a la mitad). Sin límite, cada subida levantaba el punto de abajo
+    de la otra, y la guía llegaba a 15 d."""
+    from nudos.dos_cuerdas import _alturas_entre
+    G, cortes, L = _dos_derechas()
+    cruces = [(10.0, L + 10.0, 0.3, False, 1.0), (10.6, L + 10.6, 0.3, True, 1.0)]
+    z = _alturas_entre(G, 0.5, cortes, [1.0, 1.0], cruces, 1.0)
+    assert z.max() < 0.5 + 2 * (1.0 + 1.0)
+
+
+def test_el_sandwich_entre_dos_pasadas_sube_ancho():
+    """La primera pasa bajo un tramo de la segunda y, a 0,5 d, sobre otro tramo de ella, a 20 d por su
+    largo (el pescador doble 3): es otra pasada, así que la subida sobre ese tramo no se achica."""
+    from nudos.dos_cuerdas import _alturas_entre
+    G, cortes, L = _dos_derechas()
+    cruces = [(10.0, L + 10.0, 0.9, False, 1.0), (10.5, L + 30.0, 0.9, True, 1.0)]
+    z = _alturas_entre(G, 0.5, cortes, [1.0, 1.0], cruces, 1.0)
+    s = np.arange(len(G)) * 0.5
+    assert z[np.argmin(np.abs(s - 12.0))] > 1.0      # a 1,5 d del cruce sigue subida

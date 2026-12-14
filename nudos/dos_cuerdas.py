@@ -697,15 +697,21 @@ def _alturas_entre(G, h: float, cortes, grosores, cruces, holgura: float) -> np.
     # La subida no llega a donde la misma cuerda pasa por debajo de otro cruce, como en `alturas`: en
     # el paso 2 de la vuelta de escota, la delgada pasa bajo un tramo de la gaza y sobre el otro a 3 d,
     # y cada uno subía sobre el otro hasta 15 d.
-    abajo = [su for _, su, *_ in plan]
+    # Un cruce a menos de JUNTO_ENTRE no limita la subida solo si su tramo de encima es otra pasada de
+    # la otra cuerda (el sándwich del pescador doble 3). Si es el mismo tramo, las dos cuerdas casi
+    # paralelas se cruzan dos veces, una encima y otra debajo, y sin límite cada subida levantaba la
+    # otra: en el paso 3 del rizo, en el 2 de la vuelta de escota y en los del prusik, la guía subía
+    # hasta 15 o 18 d y bajaba de golpe, y el motor dejaba el cruce al revés.
+    abajo = [(su, so) for so, su, *_ in plan]
     for _ in range(4):
         for so, su, seno, sep, peso, ko in plan:
             sube = peso * (np.interp(su, s, z) + sep + holgura - np.interp(so, s, z))
             if sube <= 1e-9:
                 continue
             w = float(np.clip(2.6 / max(seno, 0.25), 2.6, 5.0)) + holgura
-            w = min([w] + [abs(so - b) / 2 for b in abajo if abs(so - b) > JUNTO_ENTRE and
-                           cuerda[min(int(b / h), ult)] == ko])
+            w = min([w] + [abs(so - b) / 2 for b, pareja in abajo if abs(so - b) > 1e-9 and
+                           cuerda[min(int(b / h), ult)] == ko and
+                           (abs(so - b) > JUNTO_ENTRE or abs(pareja - su) <= JUNTO_ENTRE)])
             z = z + sube * _suave((1.0 - np.abs(s - so) / w) / 0.65) * (cuerda == ko)
     return z
 
