@@ -811,6 +811,7 @@ def animar_apretado(spec, modelo) -> Animado | None:
         if apretado_con_motor(spec, trayectoria=tray) is None:
             raise TrazadoError("el apretado del video necesita el motor (NUDOS_MOTOR=1)")
     tallado = spec.plantilla is not None and bool(tray)
+    pose = None
     if tallado:
         # Los estados del tallado son las cuerdas del motor, sin remuestrear: la última,
         # remuestreada, es el apretado de la ficha, calculado otra vez.
