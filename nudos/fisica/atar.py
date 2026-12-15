@@ -88,6 +88,13 @@ class Cuadros:
                                                    # donde esperaban
     esperas: int = 0                               # subpasos en que una mano tuvo que esperar
     newton: int = 0
+    # Cómo quedó el motor en el último cuadro, para seguir desde ahí (`seguir` con `desde`). Se usa una
+    # sola vez: el contacto guarda lo que buscó en los últimos cuadros, y sigue cambiando.
+    estado: dict | None = field(default=None, repr=False, compare=False)
+
+    def __getstate__(self):
+        # Sin el estado: el contacto de ipctk no se guarda ni pasa a otro proceso.
+        return {**self.__dict__, "estado": None}
 
 
 
@@ -109,23 +116,41 @@ def _partir(x, v, frac):
 
 
 def seguir(x0, guia, solido=None, material=None, resorte: float = RESORTE,
-           subpasos: int = SUBPASOS, fps: int = FPS, registro=None) -> Cuadros:
+           subpasos: int = SUBPASOS, fps: int = FPS, registro=None, desde: Cuadros | None = None) -> Cuadros:
     """Los cuadros de la cuerda que parte de x0 y sigue la guía (una lista de CuadroGuia, la
-    primera es la de x0). `registro(i, x)` se llama en cada cuadro."""
+    primera es la de x0). `registro(i, x)` se llama en cada cuadro.
+
+    Con `desde` (lo que dio `seguir` con los mismos argumentos y una guía que es el comienzo de esta),
+    sigue desde su último cuadro en vez de volver a empezar: cada cuadro depende solo de los de antes
+    y del estado del motor, que va en `desde.estado`, así que da byte a byte lo mismo que atar la guía
+    entera. Es lo que hace `animar_largo` al asentar en tandas (la media llave 2 se ataba 4 veces
+    entera, 14 dic). El estado de `desde` se gasta: no se puede seguir dos veces desde él."""
     material = material or material_de(1.0)
     dt = 1.0 / (fps * subpasos)
-    x = np.array(x0, float)
-    v = np.zeros_like(x)
-    out = Cuadros(X=[x.copy()])
-    malla = _mesa_y_anfitrion(x, solido)
-    kappa = rigidez_barrera(max(1.0, resorte * 1.0))
-    previo = guia[0]
-    # La memoria de la cuerda suelta (T21): la curvatura que tenía cada nodo al soltarse, que
-    # se va enderezando.
-    memoria_suelta = None
-    suelto_antes = np.zeros(len(x))
     decae = math.exp(-1.0 / (fps * ENDEREZAR))
-    for i, g in enumerate(guia[1:], start=1):
+    kappa = rigidez_barrera(max(1.0, resorte * 1.0))
+    e = None if desde is None else desde.estado
+    if e is not None and len(desde.X) <= len(guia):
+        desde.estado = None
+        x, v, malla = e["x"], e["v"], e["malla"]
+        memoria_suelta, suelto_antes = e["memoria_suelta"], e["suelto_antes"]
+        out = Cuadros(X=list(desde.X), partido=dict(desde.partido), quitado=dict(desde.quitado),
+                      medio=dict(desde.medio), anadido=dict(desde.anadido), esperas=desde.esperas,
+                      newton=desde.newton)
+        i0 = len(desde.X)
+        previo = guia[i0 - 1]
+    else:
+        x = np.array(x0, float)
+        v = np.zeros_like(x)
+        out = Cuadros(X=[x.copy()])
+        malla = _mesa_y_anfitrion(x, solido)
+        i0 = 1
+        previo = guia[0]
+        # La memoria de la cuerda suelta (T21): la curvatura que tenía cada nodo al soltarse, que
+        # se va enderezando.
+        memoria_suelta = None
+        suelto_antes = np.zeros(len(x))
+    for i, g in enumerate(guia[i0:], start=i0):
         if g.cambio > 0:
             atras = float(np.linalg.norm(x[-1] - previo.G[-1]))
             if atras > MANO_ATRAS:
@@ -238,6 +263,8 @@ def seguir(x0, guia, solido=None, material=None, resorte: float = RESORTE,
         if registro is not None:
             registro(i, x)
         previo = g
+    out.estado = {"x": x, "v": v, "malla": malla, "memoria_suelta": memoria_suelta,
+                  "suelto_antes": suelto_antes}
     return out
 
 

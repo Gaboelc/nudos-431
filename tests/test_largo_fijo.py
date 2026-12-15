@@ -566,8 +566,9 @@ def test_el_firme_corre_parejo_mientras_sube_el_seno(seno_fugitivo):
     assert np.abs(np.diff(v)).max() * FPS < 100.0
 
 
-def _asentar_con_motor_falso(monkeypatch, lejos):
-    """animar_largo con un motor de mentira: la cuerda queda a lejos(cuadros de la guía) d de B."""
+def _asentar_con_motor_falso(monkeypatch, lejos, desdes=None):
+    """animar_largo con un motor de mentira: la cuerda queda a lejos(cuadros de la guía) d de B. En
+    `desdes` van, por cada llamada, el resultado desde el que sigue (o None) y el que da."""
     import nudos.animar as an
     import nudos.fisica.atar as atar
     from nudos.animar import PoseVideo, Tramo
@@ -581,10 +582,13 @@ def _asentar_con_motor_falso(monkeypatch, lejos):
     monkeypatch.setattr(an, "_tramo_largo_firme", lambda *a, **k: tr)
     largos = []
 
-    def seguir(x0, g, solido=None):
+    def seguir(x0, g, solido=None, desde=None):
         largos.append(len(g))
         Y = X + np.array([lejos(len(g)), 0.0, 0.0])
-        return types.SimpleNamespace(X=[X, Y], esperas=0, newton=0, medio=None)
+        c = types.SimpleNamespace(X=[X, Y], esperas=0, newton=0, medio=None)
+        if desdes is not None:
+            desdes.append((desde, c))
+        return c
     monkeypatch.setattr(atar, "seguir", seguir)
     monkeypatch.setattr(atar, "comprobar", lambda *a, **k: [])
     a = animar_largo(B, B)
@@ -601,6 +605,15 @@ def test_si_queda_lejos_sigue_asentandose_en_tandas(monkeypatch):
     assert a.fallas == [] and a.fases["asentar"] == (10, 30 + n1 + n2 - 1)
     largos, a = _asentar_con_motor_falso(monkeypatch, lambda n: 0.4 if n < 30 + n1 + n2 + n3 else 0.05)
     assert largos == [30, 30 + n1, 30 + n1 + n2, 30 + n1 + n2 + n3] and a.fallas == []
+
+
+def test_cada_tanda_de_asentar_sigue_desde_la_anterior(monkeypatch):
+    # La media llave 2 se ataba 4 veces entera, una por tanda (14 dic): cada tanda sigue desde donde
+    # quedó el motor (`seguir` con `desde`), que da lo mismo que atar la guía alargada.
+    desdes = []
+    _asentar_con_motor_falso(monkeypatch, lambda n: 0.4, desdes)
+    assert len(desdes) == 4 and desdes[0][0] is None
+    assert all(desdes[k][0] is desdes[k - 1][1] for k in range(1, 4))
 
 
 def test_si_ya_quedo_cerca_no_se_asienta_de_mas(monkeypatch):
@@ -653,7 +666,7 @@ def _tirar_con_motor_falso(monkeypatch, estira, estira_tirante=None):
         return Tramo(2, "punta", X.copy(), X.copy(), guia, {"tirar": (0, 9), "asentar": (10, 29)})
     monkeypatch.setattr(an, "_tramo_largo_enhebrar", enhebrar)
 
-    def seguir(x0, g, solido=None):
+    def seguir(x0, g, solido=None, desde=None):
         e = estira_tirante if g[0].tirante and estira_tirante else estira
         Y = X * np.array([1.0 + e(g[0].lento), 1.0, 1.0])
         return types.SimpleNamespace(X=[X, Y, X], esperas=0, newton=0, medio=None)
@@ -675,6 +688,34 @@ def test_si_no_se_estira_no_se_repite(monkeypatch):
     # Si ni lento ni tirante ayudan, queda el primero.
     pedidos, a = _tirar_con_motor_falso(monkeypatch, lambda lento: 0.03 if lento else 0.02)
     assert pedidos == [0.0, TIRAR_LENTO, "tirante"] and "1.0200" in a.fallas[0]
+
+
+def test_un_reintento_con_la_misma_guia_no_se_vuelve_a_atar(monkeypatch):
+    # Con la mano por lo bajo, `tirante` no cambia la guía de `lento`: la media llave 2 y el tensor 5 ataban
+    # dos veces lo mismo (14 dic). Se usa lo ya atado, y el paso termina igual.
+    import nudos.animar as an
+    import nudos.fisica.atar as atar
+    from nudos.animar import TIRAR_LENTO, PoseVideo, Tramo
+    X = np.column_stack([np.arange(20) * 0.2, np.zeros(20), np.full(20, 0.5)])
+    B = PoseVideo(n=2, X=X, h=0.2, o=0.0, largo=3.8, cola=0.0, ficha=X, h_ficha=0.2,
+                  resaltado=None, esperada=None, modo="punta", enhebra=True)
+    pedidos, atados = [], []
+
+    def enhebrar(A, B, solido=None, lento=0.0, tirante=False, suave=False, recoger=None):
+        pedidos.append("tirante" if tirante else lento)
+        guia = [types.SimpleNamespace(lento=lento) for _ in range(30)]       # tirante no cambia nada
+        return Tramo(2, "punta", X.copy(), X.copy(), guia, {"tirar": (0, 9), "asentar": (10, 29)})
+    monkeypatch.setattr(an, "_tramo_largo_enhebrar", enhebrar)
+
+    def seguir(x0, g, solido=None, desde=None):
+        atados.append(g[0].lento)
+        Y = X * np.array([1.0 + (0.03 if g[0].lento else 0.02), 1.0, 1.0])
+        return types.SimpleNamespace(X=[X, Y, X], esperas=0, newton=0, medio=None)
+    monkeypatch.setattr(atar, "seguir", seguir)
+    monkeypatch.setattr(atar, "comprobar", lambda *a, **k: [])
+    a = animar_largo(B, B)
+    assert pedidos == [0.0, TIRAR_LENTO, "tirante"] and atados == [0.0, TIRAR_LENTO]
+    assert "1.0200" in a.fallas[0]
 
 
 def test_si_todavia_se_estira_se_repite_con_la_mano_tirante(monkeypatch):
@@ -739,7 +780,7 @@ def test_si_al_tirar_el_motor_lanza_el_lazo_se_repite_recogiendolo(monkeypatch, 
         return Tramo(2, "punta", X.copy(), X.copy(), guia, {"tirar": (0, 9), "asentar": (10, 11)})
     monkeypatch.setattr(an, "_tramo_largo_enhebrar", enhebrar)
 
-    def seguir(x0, g, solido=None):
+    def seguir(x0, g, solido=None, desde=None):
         Xs = [cuadro(f, g[0].recoger) for f in range(len(g))]
         if lejos and g[0].recoger is not None:
             Xs[-1] = Xs[-1] + [0.0, 1.0, 0.0]
