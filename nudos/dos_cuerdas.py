@@ -592,9 +592,6 @@ LEVANTA_LLENO = 1.0   # d: lo que tiene que subir para llevar todo RESORTE_LEVAN
 JUNTO_ENTRE = 1.0     # d: dos cruces a menos de esto en una cuerda son la misma pasada entre dos tramos de
                       # la otra (en el pescador doble 3, la crema pasa bajo la azul y sobre su cola en el
                       # mismo punto): no se limitan el ancho de la subida (`_alturas_entre`)
-LAZO_METE = 0.5       # d: el lazo que mete una cuerda en la otra más que esto en la guía no sirve
-                      # (`_tramo_que_mueve`): en el pescador 2 y 4, 0,91 y 0,94; en el pescador doble 2
-                      # y 5, que atan enteros con el lazo, 0,27 y 0,29
 
 
 def _cuerda_de_nodo(cortes) -> np.ndarray:
@@ -823,46 +820,6 @@ def _cuerda_que_mueve(A: PoseCuerdas, B: PoseCuerdas) -> int:
                           for a, b in zip(A.cuerdas, B.cuerdas)]))
 
 
-def _se_mete(guia, cortes, grosores) -> float:
-    """Lo más que la guía mete una cuerda en otra, en d: la suma de los radios menos la distancia
-    entre dos nodos de cuerdas distintas, en el peor cuadro (0 si nunca se acercan tanto)."""
-    from scipy.spatial import cKDTree
-    de = _cuerda_de_nodo(cortes)
-    gr = np.asarray(grosores, float)
-    peor = 0.0
-    for g in guia:
-        X = g.G
-        pares = cKDTree(X).query_pairs(float(gr.max()), output_type="ndarray")
-        if not len(pares):
-            continue
-        a, b = pares[:, 0], pares[:, 1]
-        otra = de[a] != de[b]
-        if otra.any():
-            a, b = a[otra], b[otra]
-            pide = (gr[de[a]] + gr[de[b]]) / 2
-            peor = max(peor, float(np.max(pide - np.linalg.norm(X[a] - X[b], axis=1))))
-    return peor
-
-
-def _tramo_que_mueve(A: PoseCuerdas, B: PoseCuerdas, m: int, vuelta: bool = False,
-                     lento: float = 0.0) -> tuple:
-    """El tramo de la cuerda m de A a B y si la mano tira de la cola, como `animar._tramo_atado` (con
-    `lento`, como `animar._tramo_largo_enhebrar` con ese final de tirar más lento). Salvo el lazo que
-    mete la otra cuerda más de LAZO_METE en la guía (`_se_mete`): el lazo dobla la cola junto a la
-    entrada sin conocer la otra cuerda, y en el pescador 2 y 4 la barría a la misma altura, y el
-    motor la dejaba al revés (la atada del 14 dic). Entonces va por el aire, como con un anfitrión,
-    que el lazo tampoco conoce (`_tramo_largo_punta`)."""
-    from .animar import _tramo_atado, _tramo_largo_enhebrar, _tramo_largo_punta
-    a, b = A.cuerdas[m], B.cuerdas[m]
-    if lento:
-        tr, tira = _tramo_largo_enhebrar(a, b, None, lento=lento), True
-    else:
-        tr, tira = _tramo_atado(a, b, None, vuelta)
-    if tr.modo == "lazo" and _se_mete(guia_cuerdas(A, B, tr, m), B.cortes, B.grosores) > LAZO_METE:
-        tr, tira = _tramo_largo_punta(a, b, None, lento=lento), True
-    return tr, tira
-
-
 def animar_cuerdas(A: PoseCuerdas, B: PoseCuerdas, vuelta: bool = False) -> "Animado":
     """El tramo de la pose A a la B de un nudo de varias cuerdas, como `animar.animar_largo`: la
     guía (`guia_cuerdas`), los cuadros del motor con una varilla por cuerda, el acercamiento final
@@ -872,14 +829,15 @@ def animar_cuerdas(A: PoseCuerdas, B: PoseCuerdas, vuelta: bool = False) -> "Ani
     cuerda se estira más del ±0,5 %, se repite con el final de tirar más lento (TIRAR_LENTO)."""
     import time
 
-    from .animar import ACERCAR_FIN, ASENTAR_MAS, FPS, LIMITE_FIN, TIRAR_LENTO, Animado
+    from .animar import (ACERCAR_FIN, ASENTAR_MAS, FPS, LIMITE_FIN, TIRAR_LENTO, Animado, _tramo_atado,
+                         _tramo_largo_enhebrar)
     from .fisica.atar import comprobar, recta, seguir
     t0 = time.time()
     cortes, h, grosores = B.cortes, B.h, list(B.grosores)
     if list(A.cortes) != list(cortes):
         raise ValueError(f"Paso {B.n}: las cuerdas cambian de nodos de un paso al siguiente")
     m = _cuerda_que_mueve(A, B)
-    tr, tira = _tramo_que_mueve(A, B, m, vuelta)
+    tr, tira = _tramo_atado(A.cuerdas[m], B.cuerdas[m], None, vuelta)
     x0 = np.vstack([tr.x0 if j == m else A.cuerdas[j].X for j in range(len(B.cuerdas))])
     nominal = np.diff(cortes - np.arange(len(cortes))) * h    # (N_k − 1)·h de cada cuerda
 
@@ -906,7 +864,7 @@ def animar_cuerdas(A: PoseCuerdas, B: PoseCuerdas, vuelta: bool = False) -> "Ani
 
     c, fases, guia = atar(tr)
     if tira and estira(c) > 0.005:
-        tr2, _ = _tramo_que_mueve(A, B, m, lento=TIRAR_LENTO)
+        tr2 = _tramo_largo_enhebrar(A.cuerdas[m], B.cuerdas[m], None, lento=TIRAR_LENTO)
         c2, fases2, guia2 = atar(tr2)
         if estira(c2) < estira(c):
             tr, c, fases, guia = tr2, c2, fases2, guia2
