@@ -499,6 +499,10 @@ SALTO_ENTRE = 1.0     # d: un cruce se sigue de un cuadro al siguiente si se cor
 TOL_PISTA = 4.0       # d: un cruce que nace o muere en medio del paso es el de A o el de B a esto
 SALTO_ALTURAS = 0.35  # d: lo más que cambia de un cuadro al siguiente lo que sube un cruce entre cuerdas
                       # (atar.SALTO); antes, al nacer o morir un cruce, la guía saltaba hasta 3,8 d
+SALTO_CORRE = 0.1     # d: lo mismo, en la cuerda quieta, cuando su guía conserva su largo (`_corre`): en el paso
+                      # 2 del pescador, la azul subía 2,3 d en 12 cuadros y su firme corría hasta 0,47 d por
+                      # cuadro; el motor no alcanzaba a deslizarla y la estiraba 0,96 %. Con esto, 0,155 d por
+                      # cuadro, como en el paso 3, donde sirvió (0,174)
 RESORTE_LEVANTA = 50.0   # N/d: el resorte de la cuerda quieta donde la guía la sube del todo
 LEVANTA_LLENO = 1.0   # d: lo que tiene que subir para llevar todo RESORTE_LEVANTA
 JUNTO_ENTRE = 1.0     # d: dos cruces a menos de esto en una cuerda son la misma pasada entre dos tramos de
@@ -690,7 +694,8 @@ def guia_cuerdas(A: PoseCuerdas, B: PoseCuerdas, tr, m: int, sin_sueltos: bool =
     `sin_sueltos` (la cuerda m con la otra de anfitrión, `_tramo_que_mueve`), no se siguen ni se levantan
     los cruces de lo que la guía de la cuerda m no lleva (k 0). Solo ahí: en el paso 3 del pescador
     doble, que ata entero, la guía cambiaba. Con `corre`, la cuerda quieta que se levanta conserva su
-    largo (`_corre`): es el reintento de `animar_cuerdas` cuando la quieta queda estirada."""
+    largo (`_corre`) y sube más despacio (SALTO_CORRE): es el reintento de `animar_cuerdas` cuando la quieta
+    queda estirada."""
     from .animar import RESORTE
     cortes, h = B.cortes, B.h
     F = len(tr.guia)
@@ -717,8 +722,8 @@ def guia_cuerdas(A: PoseCuerdas, B: PoseCuerdas, tr, m: int, sin_sueltos: bool =
         if desde <= f < llega and cr:
             sube[f] = _alturas_entre(g.G, h, cortes, B.grosores, cr,
                                      HOLGURA_ENTRE * math.sin(math.pi * f / llega)) - g.G[:, 2]
-    sube[desde:llega] = _sin_saltos(sube[desde:llega], SALTO_ALTURAS)
     quieta = _cuerda_de_nodo(cortes) != m
+    sube[desde:llega] = _suavizar_subidas(sube[desde:llega], quieta, corre)
     for f in range(desde, llega):
         if np.any(sube[f] > 0):
             g = guia[f]
@@ -738,6 +743,15 @@ def guia_cuerdas(A: PoseCuerdas, B: PoseCuerdas, tr, m: int, sin_sueltos: bool =
                                    np.clip(sube[f, quieta] / LEVANTA_LLENO, 0.0, 1.0))
             g.k = k
     return guia
+
+
+def _suavizar_subidas(sube, quieta, corre: bool) -> np.ndarray:
+    """Lo que suben los nodos en cada cuadro (cuadros × nodos) sin saltos (`_sin_saltos`): a lo más
+    SALTO_ALTURAS por cuadro y, en la cuerda quieta (`quieta`, por nodo) con `corre`, SALTO_CORRE."""
+    out = _sin_saltos(sube, SALTO_ALTURAS)
+    if corre and np.any(quieta):
+        out[:, quieta] = _sin_saltos(np.asarray(sube)[:, quieta], SALTO_CORRE)
+    return out
 
 
 def _sin_saltos(sube, salto: float) -> np.ndarray:

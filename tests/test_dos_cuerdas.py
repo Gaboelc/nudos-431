@@ -775,6 +775,25 @@ def test_la_quieta_estirada_se_ata_otra_vez_dejandola_correr(poses, monkeypatch,
     assert all(0.995 <= v <= 1.005 for v in r.medidas["largo"][j]) == sirve
 
 
+def test_con_corre_la_quieta_sube_mas_despacio():
+    """`_suavizar_subidas`: sin saltos de más de SALTO_ALTURAS por cuadro y, con `corre`, la quieta a lo más
+    SALTO_CORRE: empieza a subir antes y nunca queda por debajo de lo pedido. La que se mueve, igual con o sin
+    `corre`. En el paso 2 del pescador, la azul subía 2,3 d en 12 cuadros y el motor la estiraba al correr."""
+    from nudos.dos_cuerdas import SALTO_ALTURAS, SALTO_CORRE, _suavizar_subidas
+    F, N = 60, 6
+    sube = np.zeros((F, N))
+    sube[30:40, :] = 2.5                            # un cruce que pide 2,5 d de golpe en los cuadros 30 a 39
+    quieta = np.array([True, True, True, False, False, False])
+    hoy, corre = _suavizar_subidas(sube, quieta, False), _suavizar_subidas(sube, quieta, True)
+    for out, s_q in ((hoy, SALTO_ALTURAS), (corre, SALTO_CORRE)):
+        assert np.all(out >= sube - 1e-12)
+        assert np.abs(np.diff(out[:, quieta], axis=0)).max() <= s_q + 1e-12
+        assert np.abs(np.diff(out[:, ~quieta], axis=0)).max() <= SALTO_ALTURAS + 1e-12
+    assert np.array_equal(corre[:, ~quieta], hoy[:, ~quieta])
+    empieza = [int(np.argmax(out[:, 0] > 0)) for out in (hoy, corre)]
+    assert empieza[1] < empieza[0] - 10
+
+
 def test_la_quieta_que_se_levanta_conserva_su_largo():
     """`_corre`: la cuerda quieta levantada por la guía queda con el largo que tiene sin levantar, y lo pone la
     punta más cercana a la subida, que corre por su camino; la otra punta y lo de más allá de la subida quedan."""
