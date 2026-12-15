@@ -924,6 +924,8 @@ def animar_cuerdas(A: PoseCuerdas, B: PoseCuerdas, vuelta: bool = False) -> "Ani
     # con lo suelto guiado al tirar desde que va más bajo (`recoger`, como en `animar_largo`), y la otra
     # cuerda lo aparta (`CuerdaQuieta.empujar`): en los pasos 3 del rizo y 2 de la vuelta de escota, la
     # pierna suelta entraba al final por dentro de la otra cuerda. Solo entonces, y solo si mejora.
+    # medidas["recoger"]: None si no se intentó; si no, desde qué cuadro y si se quedó con él.
+    recogido = None
     if quieta is not None and tr.modo == "punta":
         malo, d = al_terminar(c)
         rec = _recoge(tr, c, cortes, m) if malo else None
@@ -931,10 +933,12 @@ def animar_cuerdas(A: PoseCuerdas, B: PoseCuerdas, vuelta: bool = False) -> "Ani
             tr5 = _tramo_largo_enhebrar(A.cuerdas[m], B.cuerdas[m], quieta, recoger=rec, **usado)
             c5, fases5, guia5 = atar(tr5)
             malo5, d5 = al_terminar(c5)
-            if (len(malo5), d5) < (len(malo), d) and estira(c5) <= max(estira(c), 0.005):
+            sirve = (len(malo5), d5) < (len(malo), d) and estira(c5) <= max(estira(c), 0.005)
+            recogido = {"desde": int(rec[0]), "sirvio": bool(sirve)}
+            if sirve:
                 tr, c, fases, guia = tr5, c5, fases5, guia5
     medidas = {"cuadros_guia": len(guia), "esperas": c.esperas, "newton": c.newton,
-               "segundos_seguir": round(time.time() - t0, 1), "mueve": B.nombres[m]}
+               "segundos_seguir": round(time.time() - t0, 1), "mueve": B.nombres[m], "recoger": recogido}
     fallas, d = al_terminar(c)
     x = c.X[-1]
     medidas["distancia_final"] = round(d, 4)
