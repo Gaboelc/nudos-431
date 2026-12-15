@@ -1215,3 +1215,32 @@ def test_en_el_cierre_del_as_de_guia_la_previa_y_el_4k_eligen_el_mismo_lado():
     # El sol de los amarres es el mismo.
     from nudos.spec import cargar
     assert MO._sol(cargar("amarre-cuadrado"), 0.4) == MO._sol_campamento(0.4) and MO._sol(cargar("as-de-guia"), 0.4) is None
+
+
+@pytest.mark.parametrize("slug", ["vuelta-de-escota", "pescador", "pescador-doble", "rizo", "prusik"])
+def test_lo_que_mira_la_revision_en_un_nudo_de_dos_cuerdas(slug):
+    """La previa del pescador doble del 15 dic: «'PoseCuerdas' object has no attribute 'en_video'». En un nudo de dos
+    cuerdas, lo que mira cada cosa de la revisión cae en una sola cuerda (un punto no se sale de ella con su margen) y
+    en el tramo de su ficha, en el σ de X de la última pose. Sin el motor: el modelo sale del caché."""
+    from nudos.construir import construir
+    from nudos.dos_cuerdas import poses_cuerdas
+    from nudos.spec import cargar
+    modelo = construir(cargar(slug))
+    P = {p.n: p for p in poses_cuerdas(modelo)}
+    pose = P[max(P)]
+    miras = [r.mira for r in modelo.spec.video.verificacion if r.mira is not None]
+    assert miras
+    for mira in miras:
+        s0, s1 = MO.region_mira(modelo, P, mira)
+        assert s0 < s1, mira
+        k = int(np.searchsorted(pose.cortes, s0 / pose.h, side="right")) - 1
+        assert pose.cortes[k] * pose.h - 1e-9 <= s0 and s1 <= (pose.cortes[k + 1] - 1) * pose.h + 1e-9, mira
+        q = pose.cuerdas[k]
+        # Un segmento, entero en la ficha; un punto, su centro: su margen puede seguir a la cola, como con una cuerda.
+        if mira.endswith("]"):
+            X = pose.X[[int(round((s0 + s1) / 2 / pose.h))]]
+        else:
+            X = pose.X[int(math.ceil(s0 / pose.h - 1e-9)):int(s1 / pose.h + 1e-9) + 1]
+        assert len(X), mira
+        lejos = np.linalg.norm(X[:, None, :] - q.ficha[None, :, :], axis=2).min(axis=1).max()
+        assert lejos < q.h_ficha, (mira, lejos)
