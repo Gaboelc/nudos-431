@@ -688,21 +688,38 @@ def _region_en_paso(modelo, P: dict, ultimo: int, mira: str) -> tuple[float, flo
     else:
         return None
     paso = spec.pasos[ultimo - 1]
+    reparto, h = None, 1.0
     if spec.anfitrion is not None and not spec.anfitrion.en_la_mesa:
         from .anfitrion import _curva, sobre_superficie
         _, _, ctrl_s, _ = _curva(paso, sobre_superficie(spec.anfitrion))
     else:
         from .libre import _curva
-        _, _, ctrl_s, _ = _curva(paso, spec.cuerdas)
+        _, h, ctrl_s, reparto = _curva(paso, spec.cuerdas)
     pose = P[ultimo]
     if isinstance(sel, int):
         i = sel if sel >= 0 else sel + len(_indices_completos(spec.slug, nombre))
         if i not in indices:
             return None
-        s = float(ctrl_s[base + indices.index(i)])
-        return pose.en_video(s) - 0.8, pose.en_video(s) + 0.8
-    s0, s1 = float(ctrl_s[base]), float(ctrl_s[base + len(indices) - 1])
-    return pose.en_video(s0), pose.en_video(s1)
+        s, (lo, hi) = _en_video(pose, reparto, h, float(ctrl_s[base + indices.index(i)]))
+        return max(lo, s - 0.8), min(hi, s + 0.8)
+    s0, _ = _en_video(pose, reparto, h, float(ctrl_s[base]))
+    s1, _ = _en_video(pose, reparto, h, float(ctrl_s[base + len(indices) - 1]))
+    return s0, s1
+
+
+def _en_video(pose, reparto, h: float, s: float) -> tuple[float, tuple[float, float]]:
+    """El σ del video del punto a s a lo largo de la ficha, y el tramo de σ de su cuerda. Con varias
+    cuerdas (`dos_cuerdas.PoseCuerdas`), la ficha es una polilínea con las cuerdas una detrás de otra
+    (σ = índice × h, `libre._curva`) y el video también, cada una con su depósito y su cola: el punto
+    va a su cuerda (`reparto`), al σ de ella (`PoseVideo.en_video`) y de ahí al σ de X. Con una
+    cuerda, el de `PoseVideo.en_video`, sin tope."""
+    if reparto is None or not hasattr(pose, "cuerdas"):
+        return pose.en_video(s), (-math.inf, math.inf)
+    k = int(reparto.cuerda[min(max(int(round(s / h)), 0), len(reparto.cuerda) - 1)])
+    a, _ = reparto.tramos[k]
+    q = pose.cuerdas[k]
+    o = float(pose.cortes[k]) * pose.h
+    return o + q.en_video(s - a * h), (o, o + (len(q.X) - 1) * pose.h)
 
 
 def _indices_completos(slug: str, nombre: str) -> list:
