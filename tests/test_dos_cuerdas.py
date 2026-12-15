@@ -780,9 +780,9 @@ def test_con_corre_la_quieta_sube_mas_despacio():
     SALTO_CORRE: empieza a subir antes y nunca queda por debajo de lo pedido. La que se mueve, igual con o sin
     `corre`. En el paso 2 del pescador, la azul subía 2,3 d en 12 cuadros y el motor la estiraba al correr."""
     from nudos.dos_cuerdas import SALTO_ALTURAS, SALTO_CORRE, _suavizar_subidas
-    F, N = 60, 6
+    F, N = 120, 6
     sube = np.zeros((F, N))
-    sube[30:40, :] = 2.5                            # un cruce que pide 2,5 d de golpe en los cuadros 30 a 39
+    sube[70:80, :] = 2.48                           # un cruce que pide 2,48 d de golpe en los cuadros 70 a 79
     quieta = np.array([True, True, True, False, False, False])
     hoy, corre = _suavizar_subidas(sube, quieta, False), _suavizar_subidas(sube, quieta, True)
     for out, s_q in ((hoy, SALTO_ALTURAS), (corre, SALTO_CORRE)):
@@ -791,7 +791,7 @@ def test_con_corre_la_quieta_sube_mas_despacio():
         assert np.abs(np.diff(out[:, ~quieta], axis=0)).max() <= SALTO_ALTURAS + 1e-12
     assert np.array_equal(corre[:, ~quieta], hoy[:, ~quieta])
     empieza = [int(np.argmax(out[:, 0] > 0)) for out in (hoy, corre)]
-    assert empieza[1] < empieza[0] - 10
+    assert empieza == [70 - int(2.48 // SALTO_ALTURAS), 70 - int(2.48 // SALTO_CORRE)]
 
 
 def test_la_quieta_que_se_levanta_conserva_su_largo():

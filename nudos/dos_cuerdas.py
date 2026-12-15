@@ -499,10 +499,10 @@ SALTO_ENTRE = 1.0     # d: un cruce se sigue de un cuadro al siguiente si se cor
 TOL_PISTA = 4.0       # d: un cruce que nace o muere en medio del paso es el de A o el de B a esto
 SALTO_ALTURAS = 0.35  # d: lo más que cambia de un cuadro al siguiente lo que sube un cruce entre cuerdas
                       # (atar.SALTO); antes, al nacer o morir un cruce, la guía saltaba hasta 3,8 d
-SALTO_CORRE = 0.1     # d: lo mismo, en la cuerda quieta, cuando su guía conserva su largo (`_corre`): en el paso
+SALTO_CORRE = 0.05    # d: lo mismo, en la cuerda quieta, cuando su guía conserva su largo (`_corre`): en el paso
                       # 2 del pescador, la azul subía 2,3 d en 12 cuadros y su firme corría hasta 0,47 d por
-                      # cuadro; el motor no alcanzaba a deslizarla y la estiraba 0,96 %. Con esto, 0,155 d por
-                      # cuadro, como en el paso 3, donde sirvió (0,174)
+                      # cuadro; el motor no alcanzaba a deslizarla y la estiraba 0,96 %. Con 0,1 corría a 0,155 d
+                      # por cuadro y la estiraba 0,60 % (en el paso 3, donde sirvió, 0,174 y 0,41 %)
 RESORTE_LEVANTA = 50.0   # N/d: el resorte de la cuerda quieta donde la guía la sube del todo
 LEVANTA_LLENO = 1.0   # d: lo que tiene que subir para llevar todo RESORTE_LEVANTA
 JUNTO_ENTRE = 1.0     # d: dos cruces a menos de esto en una cuerda son la misma pasada entre dos tramos de
