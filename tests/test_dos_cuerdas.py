@@ -596,3 +596,55 @@ def test_el_lazo_que_se_mete_en_la_otra_cuerda_la_toma_de_anfitrion(poses):
     A, B = _paso(poses["pescador-doble"], 5)
     tr, tira, quieta = _tramo_que_mueve(A, B, _cuerda_que_mueve(A, B))
     assert tr.modo == "lazo" and quieta is None and LAZO_METE == 0.5
+
+
+def test_los_cruces_de_lo_suelto_no_se_siguen():
+    """`_seguir_entre` con `sueltos`: un cruce en que la cuerda que se mueve va suelta (k 0 en su guía)
+    no se sigue ni se levanta: su lugar en la guía es el de B, no uno real. En el paso 5 del rizo hacía
+    un par de cruces con el encima distinto."""
+    from nudos.dos_cuerdas import _seguir_entre
+    h = 0.5
+    x = np.arange(-5.0, 5.0 + 1e-9, h)
+    quieta = np.column_stack([x, np.zeros_like(x), np.full_like(x, 0.5)])
+    mueve = np.column_stack([np.zeros_like(x), x, np.full_like(x, 1.5)])
+    G = np.vstack([quieta, mueve])
+    cortes = np.array([0, len(x), 2 * len(x)])
+    Gs = [G, G, G]
+    assert all(len(c) == 1 for c in _seguir_entre(Gs, h, cortes, G, G, 1))
+    sueltos = np.zeros(len(G), bool)
+    sueltos[len(x):] = True
+    assert all(len(c) == 0 for c in _seguir_entre(Gs, h, cortes, G, G, 1, [sueltos] * 3))
+
+
+def test_lo_suelto_se_recoge_desde_que_va_mas_bajo():
+    """`_recoge`: al tirar, el cuadro en que lo suelto de la cuerda que se mueve va más bajo antes de
+    que el motor lo suba más, y esa cuerda del motor en él (solo sus nodos)."""
+    from types import SimpleNamespace
+
+    from nudos.dos_cuerdas import _recoge
+    n, F = 4, 6
+    cortes = np.array([0, 3, 3 + n])
+    k = np.array([5.0, 0.0, 0.0, 5.0])
+    tr = SimpleNamespace(fases={"tirar": (1, 5)}, guia=[SimpleNamespace(k=k) for _ in range(F)])
+    alto = [0.0, 1.0, 0.4, 0.8, 3.0, 0.5]       # lo suelto baja en el 2 y sube hasta el 4
+    X = []
+    for z in alto:
+        Y = np.zeros((3 + n, 3))
+        Y[3 + 1:3 + 3, 2] = z
+        X.append(Y)
+    f, Xf = _recoge(tr, SimpleNamespace(X=X), cortes, 1)
+    assert f == 2 and Xf.shape == (n, 3) and Xf[1, 2] == 0.4
+    tr.guia = [SimpleNamespace(k=np.full(n, 5.0)) for _ in range(F)]
+    assert _recoge(tr, SimpleNamespace(X=X), cortes, 1) is None
+
+
+def test_la_mano_que_se_mete_en_la_otra_cuerda_la_toma_de_anfitrion(poses):
+    """En el paso 5 del rizo, la mano acomodaba la derecha nodo a nodo de lado contra la izquierda: con
+    la izquierda de anfitrión, la punta enhebra. El paso 2, que no se mete, sigue con la mano."""
+    from nudos.dos_cuerdas import CuerdaQuieta, _cuerda_que_mueve, _tramo_que_mueve
+    A, B = _paso(poses["rizo"], 5)
+    tr, _, quieta = _tramo_que_mueve(A, B, _cuerda_que_mueve(A, B))
+    assert isinstance(quieta, CuerdaQuieta) and tr.modo == "punta"
+    A, B = _paso(poses["rizo"], 2)
+    tr, _, quieta = _tramo_que_mueve(A, B, _cuerda_que_mueve(A, B))
+    assert quieta is None and tr.modo == "mano"
