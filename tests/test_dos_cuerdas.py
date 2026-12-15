@@ -389,6 +389,9 @@ def test_el_video_aprieta_con_la_cola_y_no_con_una_bolsa(modelos, monkeypatch, t
     monkeypatch.setattr(animar, "apretado_quieto", lambda m: False)
     monkeypatch.setattr(animar, "animar", no_atar)
     monkeypatch.setattr(video, "carpeta_cuadros", lambda slug: tmp_path)
+    # Sin la huella del código: con un archivo del cierre guardado menos de cache.MARGEN antes de
+    # arrancar (justo después de aplicar commits) daría el VideoError de «el código cambió».
+    monkeypatch.setattr(video, "codigo_atar", lambda: "atar")
     with pytest.raises(Llego):
         video.atar(modelos["pescador"])
     P = poses_cuerdas(modelos["pescador"])
