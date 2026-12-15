@@ -7,8 +7,9 @@ import numpy as np
 import pytest
 
 from nudos.construir import construir
-from nudos.dos_cuerdas import (comprobar_cuerdas, cruces_al_reves, cuerdas_del_cuadro, escena_cuerdas, es_de_varias, lote,
-                               partir, piezas, poses_cuerdas, preparar_mallas, reparto_video, resaltado_de)
+from nudos.dos_cuerdas import comprobar_cuerdas, cruces_al_reves, es_de_varias, poses_cuerdas
+from nudos.dos_cuerdas_dibujo import (cuerdas_del_cuadro, escena_cuerdas, lote, partir, piezas, preparar_mallas,
+                                      reparto_video, resaltado_de)
 from nudos.spec import cargar
 
 DOS = ("vuelta-de-escota", "pescador", "pescador-doble", "rizo", "prusik")

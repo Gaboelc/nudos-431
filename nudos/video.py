@@ -1123,7 +1123,7 @@ def _preparar_malla(X, tramos, ruta: str, h: float, velocidad=None, estilo: str 
     que Blender nunca lea uno a medias. `s` es el σ de cada punto (por omisión, j·h). Con `cuerpos`, los
     sólidos que se mueven van donde están en el cuadro. `trenza`: los anillos por tramo y los lados de cada anillo (por
     omisión, los de siempre: `armado.TRENZA` los baja en la previa). En un nudo de varias cuerdas
-    (`dos_cuerdas.piezas`), `radio` y `grosor` son los de esta cuerda y `otras`, las demás, que la aplastan donde
+    (`dos_cuerdas_dibujo.piezas`), `radio` y `grosor` son los de esta cuerda y `otras`, las demás, que la aplastan donde
     aprietan (como en `blender.malla_trenza`)."""
     from . import blender
     from .cuerpos_video import solidos_movidos

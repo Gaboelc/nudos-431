@@ -141,8 +141,8 @@ def info_escena(modelo, mo, escena: str, mallas) -> dict:
     f["alto"] = float(max(f["alto"], float(pos[:, 2].max()) + 40.0))
     info = {**lote, **esc, "estilo": estilo_video(color), "resaltado": VIDEO[escena].resaltado, "escena": escena}
     # Un nudo de varias cuerdas se dibuja con una malla por cuerda, cada una con su grosor y su color
-    # (nudos/dos_cuerdas.py). Solo entonces va en `info`: la huella de los cuadros de una cuerda no cambia.
-    from .dos_cuerdas import reparto_video
+    # (nudos/dos_cuerdas_dibujo.py). Solo entonces va en `info`: la huella de los cuadros de una cuerda no cambia.
+    from .dos_cuerdas_dibujo import reparto_video
     reparto = reparto_video(modelo)
     if reparto is not None:
         info["cuerdas"] = reparto
@@ -448,7 +448,7 @@ def _lote(info: dict, tam, fps: int, muestras, trabajos: list, ruta: Path, escen
     ajustes = {**info["ajustes"], "umbral": CYCLES["umbral_adaptativo"]}
     if muestras:
         ajustes["muestras"] = muestras
-    from .dos_cuerdas import lote as lote_cuerdas
+    from .dos_cuerdas_dibujo import lote as lote_cuerdas
     cuerdas = ([{"estilo": info["estilo"], "resaltado": info["resaltado"]}] if "cuerdas" not in info
                else lote_cuerdas(info["cuerdas"], info["resaltado"]))
     ruta.write_text(json.dumps({"ancho": tam[0], "alto": tam[1], "fps": fps, "motor": info["motor"], "ajustes": ajustes,
@@ -466,7 +466,7 @@ def blender(pendientes: list, info: dict, tam, fps: int, muestras, h: float, dos
     from concurrent.futures import ProcessPoolExecutor
 
     from . import blender as B
-    from .dos_cuerdas import piezas, preparar_mallas
+    from .dos_cuerdas_dibujo import piezas, preparar_mallas
     from .prueba_atar import _tramos
     from .video import ADELANTE, GPU_VIDEO, _datos_camara, _iniciar_mallas, _preparar_malla, _procesos, velocidad_vista, visto
     if not pendientes:
@@ -478,7 +478,7 @@ def blender(pendientes: list, info: dict, tam, fps: int, muestras, h: float, dos
                        encoding="utf-8")
         with ProcessPoolExecutor(_procesos(), mp_context=_Contexto(), initializer=_iniciar_mallas,
                                  initargs=(str(esc), B.APLASTAR)) as pool:
-            reparto = info.get("cuerdas")   # varias cuerdas: una malla por cuerda (nudos/dos_cuerdas.py)
+            reparto = info.get("cuerdas")   # varias cuerdas: una malla por cuerda (nudos/dos_cuerdas_dibujo.py)
             cuantas = 1 if reparto is None else len(reparto["grosores"])
 
             def nombres_mallas(cual, k):

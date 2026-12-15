@@ -272,9 +272,9 @@ def _tramos(N: int, h: float, resaltado, dos_remates: bool) -> list:
 def renderizar_cuadros(cuadros: list[Cuadro], h: float, mallas: list[dict], dos_remates: bool,
                        salida: Path, tam, muestras: int, fps: int, reparto: dict | None = None) -> dict:
     """Dibuja los cuadros con Blender y arma el video con ffmpeg. Devuelve los tiempos. Con
-    `reparto` (`dos_cuerdas.reparto_video`), un nudo de varias cuerdas: una malla por cuerda, cada
+    `reparto` (`dos_cuerdas_dibujo.reparto_video`), un nudo de varias cuerdas: una malla por cuerda, cada
     una con su grosor y su color."""
-    from .dos_cuerdas import escena_cuerdas
+    from .dos_cuerdas_dibujo import escena_cuerdas
     from . import blender
     t0 = time.time()
     ancho, alto = tam
@@ -371,7 +371,7 @@ def _videos(slug, m, cuadros, destino, video: bool, previa: bool) -> dict:
     dos = m.spec.plantilla is not None
     h = m.pasos[-1].h
     mallas = mallas_anfitrion(m)
-    from .dos_cuerdas import reparto_video
+    from .dos_cuerdas_dibujo import reparto_video
     reparto = reparto_video(m)
     if video:
         asp = PRUEBA["tam"][0] / PRUEBA["tam"][1]
