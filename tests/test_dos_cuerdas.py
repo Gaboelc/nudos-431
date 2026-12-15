@@ -541,3 +541,58 @@ def test_la_guia_sube_la_quieta_sin_saltos_y_con_una_mano(guias_escota):
                 assert np.all(guia[f].k[q][arriba] >= RESORTE_LEVANTA - 1e-9)
             assert np.all(guia[f].k[q] >= RESORTE - 1e-9)
     assert levantada
+
+
+def test_la_cuerda_quieta_es_un_tubo_que_empuja_afuera():
+    """La otra cuerda como anfitrión de la guía (`CuerdaQuieta`): un tubo a lo largo de la quieta, de
+    radio la suma de los dos radios. `penetracion` es lo más que algo entra en él, y `empujar` saca solo
+    lo que se le pide, hasta su borde."""
+    from types import SimpleNamespace
+
+    from nudos.dos_cuerdas import CuerdaQuieta
+    h = 0.2
+    x = np.arange(0.0, 10.0 + 1e-9, h)
+    quieta = np.column_stack([x, np.zeros_like(x), np.full_like(x, 0.5)])
+    otra = quieta + np.array([0.0, 5.0, 0.0])
+    B = SimpleNamespace(cuerdas=[SimpleNamespace(X=quieta), SimpleNamespace(X=otra)], grosores=[1.0, 0.6], h=h)
+    tubo = CuerdaQuieta(B, 1)                          # se mueve la 1: el tubo es la 0, de radio 0,8
+    assert tubo.penetracion([[5.0, 0.3, 0.5]]) == pytest.approx(0.5, abs=1e-6)
+    assert tubo.penetracion([[5.0, 2.0, 0.5], [5.0, 0.0, 1.4]]) == 0.0
+    X = np.array([[5.0, 0.3, 0.5], [5.0, 0.2, 0.5], [5.0, 3.0, 0.5]])
+    tubo.empujar(X, np.array([True, False, True]))
+    assert X[0] == pytest.approx([5.0, 0.8, 0.5], abs=1e-6)
+    assert X[1] == pytest.approx([5.0, 0.2, 0.5]) and X[2] == pytest.approx([5.0, 3.0, 0.5])
+
+
+def test_lo_metido_entre_cuerdas_cuenta_solo_lo_guiado():
+    """`_metido`: lo más que una cuerda entra en otra en la guía, entre nodos con resorte; lo suelto (k 0)
+    lo lleva el motor y no cuenta."""
+    from types import SimpleNamespace
+
+    from nudos.dos_cuerdas import _metido
+    G = np.array([[0, 0, 0], [1, 0, 0], [2, 0, 0], [0, 0.4, 0], [1, 5, 0], [2, 5, 0]], float)
+    cortes, grosores = np.array([0, 3, 6]), [1.0, 1.0]
+    assert _metido([SimpleNamespace(G=G, k=np.ones(6))], cortes, grosores) == pytest.approx(0.6)
+    k = np.ones(6)
+    k[3] = 0.0
+    assert _metido([SimpleNamespace(G=G, k=k)], cortes, grosores) == 0.0
+
+
+def _paso(P, n):
+    i = [p.n for p in P].index(n)
+    return P[i - 1], P[i]
+
+
+def test_el_lazo_que_se_mete_en_la_otra_cuerda_la_toma_de_anfitrion(poses):
+    """En el paso 2 del pescador, el lazo de la crema se mete 0,9 d en la azul y deja la vuelta alrededor
+    de ella en la pierna suelta: al tirar, la crema se le subía encima. Con la azul de anfitrión, la punta
+    va por el aire y enhebra. En el paso 5 del pescador doble, el lazo apenas toca la otra cuerda
+    (0,3 d) y se queda: ese nudo ya ata entero."""
+    from nudos.dos_cuerdas import LAZO_METE, CuerdaQuieta, _cuerda_que_mueve, _tramo_que_mueve
+    A, B = _paso(poses["pescador"], 2)
+    tr, tira, quieta = _tramo_que_mueve(A, B, _cuerda_que_mueve(A, B))
+    assert isinstance(quieta, CuerdaQuieta)
+    assert tr.modo == "punta" and "aire" in tr.fases and tira
+    A, B = _paso(poses["pescador-doble"], 5)
+    tr, tira, quieta = _tramo_que_mueve(A, B, _cuerda_que_mueve(A, B))
+    assert tr.modo == "lazo" and quieta is None and LAZO_METE == 0.5
