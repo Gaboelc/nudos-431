@@ -2120,7 +2120,11 @@ def _radio_min(Q, paso: float = 0.2) -> float:
 # arco (solo empieza 23 cuadros antes), y en main ataba entero. Lo bajo pasa sobre la cola arrastrada
 # en los 23 pasos que van por ahí (de 0,6 a 3,2 d en 3D; en la liberación, 1,7), así que eso no la separa
 # de los que atan.
-AIRE_ARCO = {("nudo-de-liberacion-rapida", 4)}
+# Media llave 2 (Gabriel, 14 dic: «Sí, al arco»): por lo bajo, en el motor la cuerda se estiraba un 3,2 %
+# y quedaba tirante contra algo, cada vez más con cada tanda de asentar, sin llegar a la pose (150 min sin
+# terminar); por el arco, en main, un 0,17 % y ataba entero. La guía casi no cambia: en este paso el arco
+# también va bajo, a 2 d desde la mitad (`D:/nudos/atar-33/sesion/aire-nuevo/media-llave-2-aire.png`).
+AIRE_ARCO = {("nudo-de-liberacion-rapida", 4), ("media-llave-y-dos-cotes", 2)}
 
 
 def _aire_bajo_juntar(p0, t0, p1, arco, sube: float):
