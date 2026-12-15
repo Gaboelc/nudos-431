@@ -154,8 +154,8 @@ def _cola_encima(q, otras, grosor: float, grosores) -> tuple[np.ndarray, np.ndar
     """La cola de la pose q que no cabe acostada junto a las otras cuerdas: acostada como la de
     `animar._cola` (lejos de su propia cuerda), en la dirección que pasa menos largo sobre las
     otras, y encima de ellas donde las cruza, a COLA_ENCIMA de la suma de los radios, con una
-    parábola (COLA_CAIDA) que sube y baja sin codos. En el paso 1 del rizo, las dos puntas quedan
-    frente a frente y la cola de la derecha cruza por encima de la izquierda.
+    parábola (COLA_CAIDA) que sube y baja sin codos, y que empieza en la punta. En el paso 1 del
+    rizo, las dos puntas quedan frente a frente y la cola de la derecha cruza por encima de la izquierda.
 
     Es la versión corta de la del atado de los 33 (`animar._cola_encima`, la cola que la mano deja
     caer), y se queda: esa pasa a COLA_ENCIMA de un eje de 1 d, y aquí la gruesa de la vuelta de
@@ -199,6 +199,14 @@ def _cola_encima(q, otras, grosor: float, grosores) -> tuple[np.ndarray, np.ndar
     z = apoyo + (z0 - apoyo) * (1 - t * t * (3 - 2 * t))
     for i in np.flatnonzero(sobre):
         z = np.maximum(z, sobre[i] - COLA_CAIDA * (u - u[i]) ** 2)
+    # La cola sale de la punta. Si la otra cuerda pasa cerca, la envolvente subía también el primer punto: en el
+    # paso 1 del rizo, la izquierda pasa a 1,37 d de la punta y la cola de la derecha empezaba 0,83 d más arriba,
+    # en un tramo de 4,5 h que el motor soltaba estirando la derecha 1,4 % en el paso 2. Ahí sube en línea recta
+    # desde la punta, con la menor pendiente que pasa sobre la otra cuerda, hasta juntarse con la envolvente.
+    if z[0] > z0 + 1e-9:
+        i = np.flatnonzero((sobre > 0) & (u > 1e-9))
+        pendiente = max(0.0, float(np.max((sobre[i] - z0) / u[i]))) if len(i) else 0.0
+        z = np.minimum(z, z0 + pendiente * u)
     P = np.column_stack([pts, z])
     return P, np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))])
 
