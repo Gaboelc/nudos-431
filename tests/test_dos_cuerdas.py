@@ -57,6 +57,31 @@ def test_no_hay_tramo_falso_entre_las_cuerdas(poses):
             assert largos.max() < 1.5 * q.h
 
 
+@pytest.mark.parametrize("slug", DOS)
+def test_ninguna_pose_trae_un_salto_ni_una_cuerda_estirada(poses, slug):
+    """El rizo de la atada del 15 dic: en la pose del paso 1, la cola de la derecha empezaba 0,83 d sobre la punta
+    (`_cola_encima`), en un tramo de 4,5 h, y el motor la soltaba estirando la derecha 1,4 % en el paso 2. Hoy lo
+    más largo es un tramo de 1,2 h, en el pescador doble 5 (`_colas_quietas`)."""
+    for p in poses[slug]:
+        for nombre, q in zip(p.nombres, p.cuerdas):
+            tramos = np.linalg.norm(np.diff(q.X, axis=0), axis=1) / q.h
+            assert tramos.max() < 1.5, (p.n, nombre, int(np.argmax(tramos)), round(float(tramos.max()), 2))
+            assert tramos.mean() < 1.005, (p.n, nombre)
+
+
+def test_la_cola_que_pasa_encima_sale_de_la_punta_y_no_toca_la_otra(poses):
+    """En el paso 1 del rizo, la cola de la derecha pasa encima de la izquierda (`_cola_encima`): sale de la
+    punta de su ficha a su altura, sube y pasa sobre la izquierda sin tocarla (la suma de los radios)."""
+    p = poses["rizo"][0]
+    q, otra = p.cuerdas[1], p.cuerdas[0]
+    a, b = q.tramo_ficha()
+    assert np.linalg.norm(q.X[b + 1] - q.ficha[-1]) < 1.05 * q.h
+    cola = q.X[b + 1:]
+    assert cola[:, 2].max() > q.ficha[-1, 2] + 0.9          # pasa por encima
+    d = np.linalg.norm(cola[:, None, :] - otra.X[None, :, :], axis=2)
+    assert d.min() >= 0.98 * 0.5 * sum(p.grosores), round(float(d.min()), 3)
+
+
 def test_grosor_color_y_resaltado_de_cada_cuerda(poses):
     P = poses["vuelta-de-escota"]
     assert P[0].nombres == ("gruesa", "delgada")
