@@ -719,10 +719,13 @@ def test_las_medidas_dicen_si_se_recogio_lo_suelto(poses, monkeypatch, anfitrion
     assert r.medidas["alcanza"] is None and r.medidas["corre"] is None
 
 
-def test_la_quieta_estirada_se_ata_otra_vez_dejandola_correr(poses, monkeypatch):
+@pytest.mark.parametrize("sirve", [True, False])
+def test_la_quieta_estirada_se_ata_otra_vez_dejandola_correr(poses, monkeypatch, sirve):
     """`animar_cuerdas`: si la cuerda quieta queda estirada más del ±0,5 %, se ata otra vez con la guía que la deja
     correr (`guia_cuerdas` con `corre`), y se queda con ese intento si la estira menos. `medidas["corre"]` dice
-    cuánto corrió su punta y si sirvió. Con un motor de mentira que estira la quieta 1 % la primera vez."""
+    cuánto corrió su punta, si sirvió y los números de los dos intentos, también del que se descarta (en el paso 2
+    del pescador, `corre` no sirvió y no se sabía por qué). Con un motor de mentira que estira la quieta 1 % la
+    primera vez y, la segunda, nada o 2 %."""
     from types import SimpleNamespace
 
     import nudos.dos_cuerdas as dc
@@ -749,7 +752,9 @@ def test_la_quieta_estirada_se_ata_otra_vez_dejandola_correr(poses, monkeypatch)
         X = B.X.copy()
         if not pedidos[-1]:
             X[a:b] = X[a] + (X[a:b] - X[a]) * 1.01
-        return SimpleNamespace(X=[X for _ in range(5)], esperas=0, newton=0, medio=None)
+        elif not sirve:
+            X[a:b] = X[a] + (X[a:b] - X[a]) * 1.02
+        return SimpleNamespace(X=[B.X] + [X for _ in range(4)], esperas=0, newton=0, medio=None)
 
     monkeypatch.setattr(dc, "_tramo_que_mueve", lambda A, B, m, vuelta=False: (tr, False, None))
     monkeypatch.setattr(dc, "guia_cuerdas", guia_cuerdas)
@@ -757,8 +762,17 @@ def test_la_quieta_estirada_se_ata_otra_vez_dejandola_correr(poses, monkeypatch)
     monkeypatch.setattr(atar, "comprobar", lambda *a, **kw: [])
     r = dc.animar_cuerdas(A, B)
     assert pedidos == [False, True]
-    assert r.medidas["corre"] == {"cuanto": 0.4, "sirvio": True} and r.medidas["alcanza"] is None
-    assert all(0.995 <= v <= 1.005 for v in r.medidas["largo"][j])
+    corre = r.medidas["corre"]
+    assert corre["cuanto"] == 0.4 and corre["sirvio"] is sirve and r.medidas["alcanza"] is None
+    antes, intento = corre["antes"], corre["intento"]
+    assert antes["largo"][j][1] == pytest.approx(1.01, abs=2e-3) and antes["peor_cuadro"][j] == 1
+    assert intento["largo"][j][1] == pytest.approx(1.0 if sirve else 1.02, abs=2e-3)
+    assert antes["fallas"] >= 1 and antes["distancia"] > 0.0
+    if sirve:
+        assert intento["fallas"] == 0 and intento["distancia"] == 0.0
+    else:
+        assert intento["fallas"] >= antes["fallas"] and intento["distancia"] > antes["distancia"]
+    assert all(0.995 <= v <= 1.005 for v in r.medidas["largo"][j]) == sirve
 
 
 def test_la_quieta_que_se_levanta_conserva_su_largo():

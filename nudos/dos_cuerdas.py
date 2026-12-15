@@ -931,8 +931,9 @@ def animar_cuerdas(A: PoseCuerdas, B: PoseCuerdas, vuelta: bool = False) -> "Ani
     cuerda se estira más del ±0,5 %, se repite con el final de tirar más lento (TIRAR_LENTO). Si la que
     se mueve queda estirada, se repite con la punta del aire a lo que le alcanza la cuerda (`_que_alcance`);
     si la quieta queda estirada, con la quieta que conserva su largo al levantarse (`_corre`). En las
-    medidas, `alcanza` y `corre`: None si no se intentó; si no, si sirvió (y en `corre`, cuánto corrió la
-    punta de la quieta, en d)."""
+    medidas, `alcanza` y `corre`: None si no se intentó; si no, si sirvió, los números del intento de antes
+    y del reintento (`antes` e `intento`: el largo de cada cuerda, su peor cuadro, las fallas al terminar y la
+    distancia a la pose) y, en `corre`, cuánto corrió la punta de la quieta, en d."""
     import time
 
     from .animar import ACERCAR_FIN, ASENTAR_MAS, FPS, LIMITE_FIN, TIRAR_LENTO, Animado, _tramo_largo_enhebrar
@@ -1018,6 +1019,16 @@ def animar_cuerdas(A: PoseCuerdas, B: PoseCuerdas, vuelta: bool = False) -> "Ani
     def mejor(c_nuevo, c_viejo, cuerdas):
         return (estira_de(c_nuevo, cuerdas) < estira_de(c_viejo, cuerdas)
                 and len(al_terminar(c_nuevo)[0]) <= len(al_terminar(c_viejo)[0]))
+
+    def numeros(c):
+        """Lo que se compara de un intento, para las medidas: el largo de cada cuerda (el menor y el mayor), el
+        cuadro donde más se aparta del nominal, las fallas al terminar y la distancia a la pose. Un reintento que
+        se descarta no se guarda: en el paso 2 del pescador, `corre` no sirvió y no se sabía por qué."""
+        L = largos(c.X)
+        malo, d = al_terminar(c)
+        return {"largo": [(round(float(L[:, k].min()), 4), round(float(L[:, k].max()), 4)) for k in range(L.shape[1])],
+                "peor_cuadro": [int(np.argmax(np.abs(L[:, k] - 1))) for k in range(L.shape[1])],
+                "fallas": len(malo), "distancia": round(d, 4)}
     # La que se mueve, con la punta del aire a lo que le alcanza la cuerda (`_que_alcance`): el paso 3 de
     # la vuelta de escota.
     alcanza = None
@@ -1025,7 +1036,7 @@ def animar_cuerdas(A: PoseCuerdas, B: PoseCuerdas, vuelta: bool = False) -> "Ani
         tr6 = _que_alcance(tr, h)
         if tr6 is not None:
             c6, fases6, guia6 = atar(tr6)
-            alcanza = {"sirvio": bool(mejor(c6, c, [m]))}
+            alcanza = {"sirvio": bool(mejor(c6, c, [m])), "antes": numeros(c), "intento": numeros(c6)}
             if alcanza["sirvio"]:
                 tr, c, fases, guia = tr6, c6, fases6, guia6
     # La quieta que la guía levanta, con su largo: corre la punta más cercana (`_corre`). Los pasos 2 y 3
@@ -1036,7 +1047,8 @@ def animar_cuerdas(A: PoseCuerdas, B: PoseCuerdas, vuelta: bool = False) -> "Ani
         c7, fases7, guia7 = atar(tr, corre=True)
         cuanto = max(float(np.linalg.norm(g7.G[i] - g.G[i]))
                      for g7, g in zip(guia7, guia) for j in otras for i in (cortes[j], cortes[j + 1] - 1))
-        corrida = {"cuanto": round(cuanto, 3), "sirvio": bool(mejor(c7, c, otras))}
+        corrida = {"cuanto": round(cuanto, 3), "sirvio": bool(mejor(c7, c, otras)), "antes": numeros(c),
+                   "intento": numeros(c7)}
         if corrida["sirvio"]:
             c, fases, guia = c7, fases7, guia7
     medidas = {"cuadros_guia": len(guia), "esperas": c.esperas, "newton": c.newton,
