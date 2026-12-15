@@ -724,6 +724,88 @@ def _cuerda_que_mueve(A: PoseCuerdas, B: PoseCuerdas) -> int:
                           for a, b in zip(A.cuerdas, B.cuerdas)]))
 
 
+LAZO_METE = 0.5   # d: el lazo o el barrido de la cuerda que se mueve se queda si en la guía no se mete más
+#                   que esto en la otra cuerda (pescador doble 2 y 5: 0,27 y 0,29; pescador 2 y 4: 0,91 y 0,94)
+
+
+class CuerdaQuieta:
+    """La otra cuerda como anfitrión de la guía de la que se mueve (`animar._tramo_atado` con `solido`):
+    un tubo a lo largo de cada cuerda quieta en la pose B, de radio la suma de los radios de las dos. Con
+    él la punta enhebra, la entrada queda antes de donde pasa por debajo de la otra cuerda
+    (`animar._entrada`) y no hay lazo ni barrido, que no la conocen. Tiene solo lo que la guía le pide a
+    cualquier anfitrión (`penetracion`, `empujar`): lo propio del poste no se activa. El motor no lo usa:
+    ya lleva la otra cuerda como varilla."""
+
+    def __init__(self, B: PoseCuerdas, m: int):
+        from scipy.spatial import cKDTree
+        g = np.asarray(B.grosores, float)
+        ejes, radios = [], []
+        for j, c in enumerate(B.cuerdas):
+            if j == m:
+                continue
+            X = np.asarray(c.X, float)
+            l = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(X, axis=0), axis=1))])
+            u = np.arange(0.0, l[-1] + 1e-9, B.h / 4)
+            ejes.append(np.column_stack([np.interp(u, l, X[:, i]) for i in range(3)]))
+            radios.append(np.full(len(u), (g[m] + g[j]) / 2))
+        self.P = np.vstack(ejes)
+        self.rb = np.concatenate(radios)
+        self._arbol = cKDTree(self.P)
+
+    def penetracion(self, X) -> float:
+        """Lo más que entra X en el tubo (0 si no entra)."""
+        X = np.asarray(X, float).reshape(-1, 3)
+        if not len(X):
+            return 0.0
+        d, i = self._arbol.query(X)
+        return float(max(0.0, np.max(self.rb[i] - d)))
+
+    def empujar(self, X, libre) -> None:
+        """Saca del tubo los puntos de `libre` que entraron, desde el punto más cercano de su eje."""
+        idx = np.flatnonzero(libre)
+        if not len(idx):
+            return
+        d, i = self._arbol.query(X[idx])
+        dentro = d < self.rb[i]
+        if dentro.any():
+            j, ii = idx[dentro], i[dentro]
+            X[j] = self.P[ii] + (X[j] - self.P[ii]) * (self.rb[ii] / np.maximum(d[dentro], 1e-9))[:, None]
+
+
+def _metido(guia, cortes, grosores) -> float:
+    """Lo más que una cuerda se mete en otra en la guía de varias cuerdas, entre nodos guiados (k > 0)."""
+    from scipy.spatial import cKDTree
+    de = _cuerda_de_nodo(cortes)
+    gr = np.asarray(grosores, float)
+    peor = 0.0
+    for c in guia:
+        X, k = np.asarray(c.G, float), np.asarray(c.k, float)
+        pares = cKDTree(X).query_pairs(float(gr.max()), output_type="ndarray")
+        if not len(pares):
+            continue
+        a, b = pares[:, 0], pares[:, 1]
+        sel = (de[a] != de[b]) & (k[a] > 0) & (k[b] > 0)
+        if sel.any():
+            a, b = a[sel], b[sel]
+            peor = max(peor, float(np.max((gr[de[a]] + gr[de[b]]) / 2 - np.linalg.norm(X[a] - X[b], axis=1))))
+    return peor
+
+
+def _tramo_que_mueve(A: PoseCuerdas, B: PoseCuerdas, m: int, vuelta: bool = False):
+    """El tramo de la cuerda m (`animar._tramo_atado`), su `tira` y el anfitrión de su guía (None o la
+    `CuerdaQuieta`). Un lazo o un barrido que en la guía se mete más de LAZO_METE en la otra cuerda se
+    cambia por el camino con la otra cuerda de anfitrión: en el paso 2 del pescador, el lazo dejaba la
+    vuelta de la crema alrededor de la azul en la pierna suelta, más allá de la entrada, y al tirar la
+    crema se le subía encima."""
+    from .animar import _tramo_atado
+    tr, tira = _tramo_atado(A.cuerdas[m], B.cuerdas[m], None, vuelta)
+    if tr.modo in ("lazo", "barrido") and _metido(guia_cuerdas(A, B, tr, m), B.cortes, B.grosores) > LAZO_METE:
+        quieta = CuerdaQuieta(B, m)
+        tr, tira = _tramo_atado(A.cuerdas[m], B.cuerdas[m], quieta, vuelta)
+        return tr, tira, quieta
+    return tr, tira, None
+
+
 def animar_cuerdas(A: PoseCuerdas, B: PoseCuerdas, vuelta: bool = False) -> "Animado":
     """El tramo de la pose A a la B de un nudo de varias cuerdas, como `animar.animar_largo`: la
     guía (`guia_cuerdas`), los cuadros del motor con una varilla por cuerda, el acercamiento final
@@ -733,15 +815,14 @@ def animar_cuerdas(A: PoseCuerdas, B: PoseCuerdas, vuelta: bool = False) -> "Ani
     cuerda se estira más del ±0,5 %, se repite con el final de tirar más lento (TIRAR_LENTO)."""
     import time
 
-    from .animar import (ACERCAR_FIN, ASENTAR_MAS, FPS, LIMITE_FIN, TIRAR_LENTO, Animado, _tramo_atado,
-                         _tramo_largo_enhebrar)
+    from .animar import ACERCAR_FIN, ASENTAR_MAS, FPS, LIMITE_FIN, TIRAR_LENTO, Animado, _tramo_largo_enhebrar
     from .fisica.atar import comprobar, recta, seguir
     t0 = time.time()
     cortes, h, grosores = B.cortes, B.h, list(B.grosores)
     if list(A.cortes) != list(cortes):
         raise ValueError(f"Paso {B.n}: las cuerdas cambian de nodos de un paso al siguiente")
     m = _cuerda_que_mueve(A, B)
-    tr, tira = _tramo_atado(A.cuerdas[m], B.cuerdas[m], None, vuelta)
+    tr, tira, quieta = _tramo_que_mueve(A, B, m, vuelta)
     x0 = np.vstack([tr.x0 if j == m else A.cuerdas[j].X for j in range(len(B.cuerdas))])
     nominal = np.diff(cortes - np.arange(len(cortes))) * h    # (N_k − 1)·h de cada cuerda
 
@@ -768,7 +849,7 @@ def animar_cuerdas(A: PoseCuerdas, B: PoseCuerdas, vuelta: bool = False) -> "Ani
 
     c, fases, guia = atar(tr)
     if tira and estira(c) > 0.005:
-        tr2 = _tramo_largo_enhebrar(A.cuerdas[m], B.cuerdas[m], None, lento=TIRAR_LENTO)
+        tr2 = _tramo_largo_enhebrar(A.cuerdas[m], B.cuerdas[m], quieta, lento=TIRAR_LENTO)
         c2, fases2, guia2 = atar(tr2)
         if estira(c2) < estira(c):
             tr, c, fases, guia = tr2, c2, fases2, guia2
