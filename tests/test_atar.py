@@ -88,6 +88,46 @@ def test_atar_dos_veces_da_lo_mismo(gancho):
     assert all(np.array_equal(a, b) for a, b in zip(c1.X, c2.X))
 
 
+def _iguales(c1, c2):
+    """Los mismos cuadros, byte a byte, y lo mismo en lo que `comprobar` y las medidas usan."""
+    assert len(c1.X) == len(c2.X)
+    assert all(np.array_equal(a, b) for a, b in zip(c1.X, c2.X))
+    assert c1.medio.keys() == c2.medio.keys()
+    assert all(len(c1.medio[k]) == len(c2.medio[k])
+               and all(np.array_equal(a, b) for a, b in zip(c1.medio[k], c2.medio[k])) for k in c1.medio)
+    assert (c1.partido, c1.quitado, c1.anadido.keys(), c1.esperas, c1.newton) == \
+        (c2.partido, c2.quitado, c2.anadido.keys(), c2.esperas, c2.newton)
+
+
+@pytest.mark.parametrize("suelto", [False, True])
+def test_seguir_desde_donde_quedo_da_lo_mismo_que_atar_entero(gancho, suelto):
+    # Al asentar en tandas, `animar_largo` volvía a atar el paso entero en cada una: la media llave 2, 4
+    # veces (14 dic). Con `desde`, el motor sigue desde su último cuadro con su estado entero (la cuerda,
+    # las velocidades, el contacto y la memoria de lo suelto), y da lo mismo que atar la guía alargada.
+    import dataclasses
+    A, B, h, resaltado = gancho[True]
+    tr = tramo(2, A, B, h, resaltado)
+    guia = tr.guia[:40]
+    if suelto:
+        # Con cuerda suelta, la memoria de su forma también va en el estado.
+        def soltar(g):
+            s = np.zeros(len(g.G))
+            s[3:12] = 1.0
+            return dataclasses.replace(g, suelto=s)
+        guia = [guia[0]] + [soltar(g) for g in guia[1:]]
+    larga = guia + [guia[-1]] * 6 + [guia[-1]] * 9
+    entera = seguir(tr.x0, larga)
+    c = seguir(tr.x0, guia[:25])          # a media guía, como un corte cualquiera
+    c = seguir(tr.x0, guia, desde=c)
+    c = seguir(tr.x0, larga[:46], desde=c)
+    primera = c
+    c = seguir(tr.x0, larga, desde=c)
+    _iguales(entera, c)
+    # El estado se gasta: desde el mismo resultado no se sigue dos veces, se empieza de nuevo.
+    assert primera.estado is None
+    _iguales(entera, seguir(tr.x0, larga, desde=primera))
+
+
 def test_la_comprobacion_ve_una_cuerda_que_atraviesa_a_otra(gancho):
     _, B, h, _ = gancho[True]
     assert comprobar([B, B]) == []
@@ -199,6 +239,29 @@ def test_dos_cuerdas_cada_una_con_su_varilla_y_su_contacto():
     for a, b in zip(cortes[:-1], cortes[1:]):
         largo = float(np.sum(np.linalg.norm(np.diff(c.X[-1][a:b], axis=0), axis=1)))
         assert abs(largo / 10.0 - 1) < 0.005
+
+
+@pytest.mark.parametrize("suelto", [False, True])
+def test_dos_cuerdas_seguir_desde_donde_quedo_da_lo_mismo_que_atar_entero(suelto):
+    # Como con una cuerda (`desde`), con el estado de las dos: cada varilla, el contacto entre ellas y la
+    # memoria de lo suelto. Se corta a media pasada, con la delgada sobre la gruesa.
+    import dataclasses
+    x0, guia, cortes, grosores, _ = _dos_cuerdas()
+    n = cortes[1]
+    if suelto:
+        def soltar(g):
+            s = np.zeros(len(g.G))
+            s[n + 6:n + 15] = 1.0
+            k = np.array(g.k, float)
+            k[n + 6:n + 15] = 0.0
+            return dataclasses.replace(g, suelto=s, k=k)
+        guia = [guia[0]] + [soltar(g) for g in guia[1:]]
+    larga = guia + [guia[-1]] * 8
+    entera = seguir(x0, larga, cortes=cortes, grosores=grosores)
+    c = seguir(x0, guia[:21], cortes=cortes, grosores=grosores)
+    c = seguir(x0, guia, cortes=cortes, grosores=grosores, desde=c)
+    c = seguir(x0, larga, cortes=cortes, grosores=grosores, desde=c)
+    _iguales(entera, c)
 
 
 def test_dos_cuerdas_la_comprobacion_ve_una_que_atraviesa_a_la_otra():

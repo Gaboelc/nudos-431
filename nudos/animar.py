@@ -4459,6 +4459,18 @@ def _sin_cruces_pegados(cruces, alturas):
             None if alturas is None else [a for a, k in zip(alturas, ok) if k])
 
 
+def _huella_guia(tr) -> str:
+    """La huella de lo que el motor ata en un tramo: de dónde parte la cuerda, cada cuadro de la guía y
+    sus fases. Dos tramos con la misma huella dan los mismos cuadros (`seguir` no tiene azar)."""
+    import hashlib
+    import pickle
+    h = hashlib.sha256(np.ascontiguousarray(np.asarray(tr.x0, float)).tobytes())
+    h.update(pickle.dumps(sorted(tr.fases.items()), protocol=5))
+    for g in tr.guia:
+        h.update(pickle.dumps(g, protocol=5))
+    return h.hexdigest()
+
+
 def _tramo_atado(A: PoseVideo, B: PoseVideo, solido=None, vuelta: bool = False) -> tuple[Tramo, bool]:
     """La guía del paso de A a B con largo fijo, la que elige `animar_largo`, y si la mano tira de
     la cola por `_tramo_largo_punta` (entonces, si la cuerda se estira, se repite con TIRAR_LENTO).
@@ -4509,17 +4521,31 @@ def animar_largo(A: PoseVideo, B: PoseVideo, solido=None, buscar=None,
     tr, tira = _tramo_atado(A, B, solido, vuelta)
     nominal = (len(B.X) - 1) * B.h
 
+    # Lo ya atado en este paso, por la huella de su guía: un reintento con la misma guía da lo mismo, y no
+    # se vuelve a atar (con la mano por lo bajo, `tirante` no cambia la guía de `lento`: la media llave 2 y
+    # el tensor 5 ataban dos veces lo mismo, 14 dic).
+    hechos = {}
+
     def atar(tr):
+        clave = _huella_guia(tr)
+        if clave in hechos:
+            guia, c, fases = hechos[clave]
+            tr.guia = list(guia)
+            return c, dict(fases)
         c = seguir(tr.x0, tr.guia, solido)
         fases = dict(tr.fases)
         for mas_s in ASENTAR_MAS:
             if np.max(np.linalg.norm(c.X[-1] - B.X, axis=1)) <= LIMITE_FIN or "asentar" not in fases:
                 break
-            # Se repite entero, para que la cuerda siga sin un tirón en el cuadro donde se juntan.
+            # Sigue desde donde quedó el motor, con su estado entero: es lo mismo que atar otra vez la guía
+            # alargada (la cuerda sigue sin un tirón en el cuadro donde se juntan), sin repetir lo hecho.
             mas = [tr.guia[-1]] * max(1, int(round(mas_s * FPS)))
             tr.guia = tr.guia + mas
-            c = seguir(tr.x0, tr.guia, solido)
+            c = seguir(tr.x0, tr.guia, solido, desde=c)
             fases["asentar"] = (fases["asentar"][0], len(tr.guia) - 1)
+        if getattr(c, "estado", None) is not None:
+            c.estado = None       # de aquí no se sigue: no se guarda el contacto de cada intento
+        hechos[clave] = (list(tr.guia), c, dict(fases))
         return c, fases
 
     def estira(c):
