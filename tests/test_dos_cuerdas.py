@@ -705,7 +705,7 @@ def test_las_medidas_dicen_si_se_recogio_lo_suelto(poses, monkeypatch, anfitrion
 
     monkeypatch.setattr(dc, "_tramo_que_mueve",
                         lambda A, B, m, vuelta=False: (tr, False, dc.CuerdaQuieta(B, m) if anfitrion else None))
-    monkeypatch.setattr(dc, "guia_cuerdas", lambda A, B, tr, m, sin_sueltos=False: list(range(5)))
+    monkeypatch.setattr(dc, "guia_cuerdas", lambda A, B, tr, m, sin_sueltos=False, corre=False: list(range(5)))
     monkeypatch.setattr(animar, "_tramo_largo_enhebrar", lambda *a, **kw: tr5)
     monkeypatch.setattr(atar, "seguir", seguir)
     monkeypatch.setattr(atar, "comprobar", lambda *a, **kw: [])
@@ -715,3 +715,106 @@ def test_las_medidas_dicen_si_se_recogio_lo_suelto(poses, monkeypatch, anfitrion
         assert r.medidas["distancia_final"] == 0.0
     else:
         assert r.medidas["recoger"] is None and len(intentos) == 1
+    # Ninguna cuerda queda estirada: ni el reintento de la punta que alcanza ni el de la quieta que corre.
+    assert r.medidas["alcanza"] is None and r.medidas["corre"] is None
+
+
+def test_la_quieta_estirada_se_ata_otra_vez_dejandola_correr(poses, monkeypatch):
+    """`animar_cuerdas`: si la cuerda quieta queda estirada más del ±0,5 %, se ata otra vez con la guía que la deja
+    correr (`guia_cuerdas` con `corre`), y se queda con ese intento si la estira menos. `medidas["corre"]` dice
+    cuánto corrió su punta y si sirvió. Con un motor de mentira que estira la quieta 1 % la primera vez."""
+    from types import SimpleNamespace
+
+    import nudos.dos_cuerdas as dc
+    import nudos.fisica.atar as atar
+    A, B = _paso(poses["pescador"], 2)
+    m = dc._cuerda_que_mueve(A, B)
+    j = 1 - m
+    a, b = B.cortes[j], B.cortes[j + 1]
+    n = B.cortes[m + 1] - B.cortes[m]
+    tr = SimpleNamespace(modo="punta", fases={"asentar": (4, 4)}, x0=A.cuerdas[m].X,
+                         guia=[SimpleNamespace(k=np.ones(n)) for _ in range(5)])
+    pedidos = []
+
+    def guia_cuerdas(A, B, tr, m, sin_sueltos=False, corre=False):
+        pedidos.append(corre)
+        G = B.X.copy()
+        if corre:
+            G[a] += np.array([0.4, 0.0, 0.0])
+        return [SimpleNamespace(G=G) for _ in range(5)]
+
+    def seguir(x0, guia, solido, cortes=None, grosores=None, desde=None):
+        if desde is not None:
+            return desde
+        X = B.X.copy()
+        if not pedidos[-1]:
+            X[a:b] = X[a] + (X[a:b] - X[a]) * 1.01
+        return SimpleNamespace(X=[X for _ in range(5)], esperas=0, newton=0, medio=None)
+
+    monkeypatch.setattr(dc, "_tramo_que_mueve", lambda A, B, m, vuelta=False: (tr, False, None))
+    monkeypatch.setattr(dc, "guia_cuerdas", guia_cuerdas)
+    monkeypatch.setattr(atar, "seguir", seguir)
+    monkeypatch.setattr(atar, "comprobar", lambda *a, **kw: [])
+    r = dc.animar_cuerdas(A, B)
+    assert pedidos == [False, True]
+    assert r.medidas["corre"] == {"cuanto": 0.4, "sirvio": True} and r.medidas["alcanza"] is None
+    assert all(0.995 <= v <= 1.005 for v in r.medidas["largo"][j])
+
+
+def test_la_quieta_que_se_levanta_conserva_su_largo():
+    """`_corre`: la cuerda quieta levantada por la guía queda con el largo que tiene sin levantar, y lo pone la
+    punta más cercana a la subida, que corre por su camino; la otra punta y lo de más allá de la subida quedan."""
+    from nudos.dos_cuerdas import _corre
+    h, N = 0.2, 101
+    Q0 = np.column_stack([np.arange(N) * h, np.zeros(N), np.full(N, 0.5)])
+
+    def largo(Q):
+        return float(np.sum(np.linalg.norm(np.diff(Q, axis=0), axis=1)))
+    for centro, corre, queda in ((4.0, 0, -1), (16.0, -1, 0)):     # la subida, cerca del firme o de la otra punta
+        Q = Q0.copy()
+        Q[:, 2] += 2.0 * np.exp(-((Q0[:, 0] - centro) / 1.0) ** 2)
+        R = _corre(Q0, Q)
+        assert largo(Q) > largo(Q0) + 0.5
+        assert largo(R) == pytest.approx(largo(Q0), rel=0.005)     # el ±0,5 % del motor; lo curvo acorta un poco
+        assert np.allclose(R[queda], Q[queda])
+        assert np.linalg.norm(R[corre] - Q0[corre]) == pytest.approx(largo(Q) - largo(Q0), rel=0.05)
+        lejos = np.abs(Q0[:, 0] - centro) > 4.0
+        lado = (Q0[:, 0] > centro) if corre == 0 else (Q0[:, 0] < centro)
+        assert np.allclose(R[lejos & lado], Q[lejos & lado], atol=1e-9)
+    # Sin subida, igual.
+    assert np.array_equal(_corre(Q0, Q0), Q0)
+
+
+def test_la_punta_del_aire_va_a_lo_que_le_alcanza_la_cuerda():
+    """`_que_alcance`: mientras va por el aire, la punta guiada no se aleja del último nodo guiado de la pierna más
+    que ALCANZA de la cuerda suelta entre los dos; fuera del aire, y si alcanza, la guía no cambia."""
+    from dataclasses import dataclass
+
+    from nudos.dos_cuerdas import ALCANZA, _que_alcance
+    from nudos.fisica.atar import CuadroGuia
+    h, N = 0.2, 40
+    k = np.zeros(N)
+    k[:10], k[35:] = 5.0, 5.0                      # guiados 0..9 y 35..39; sueltos 10..34 (25 tramos: 5 d)
+
+    def cuadro(lejos):
+        G = np.column_stack([np.arange(N) * h, np.zeros(N), np.full(N, 0.5)])
+        G[35:, 0] = 1.8 + 26 * h + lejos + np.arange(5) * h   # la punta, `lejos` más allá de la cuerda recta
+        return CuadroGuia(G=G, k=k.copy(), manos=np.array([39]), largos=np.full(N - 1, h), curvatura=None)
+    guia = [cuadro(-1.0), cuadro(3.0), cuadro(1.0), cuadro(3.0)]
+
+    @dataclass
+    class T:
+        guia: list
+        fases: dict
+    nuevo = _que_alcance(T(guia, {"aire": (0, 2), "enhebrar": (3, 3)}), h)
+    for f, c in enumerate(nuevo.guia):
+        d = float(np.linalg.norm(c.G[35] - c.G[9]))
+        if f in (1, 2):
+            assert d == pytest.approx(ALCANZA * 26 * h)
+            assert np.allclose(c.G[36:] - c.G[35], guia[f].G[36:] - guia[f].G[35])   # la punta, entera
+            assert np.array_equal(c.G[:35], guia[f].G[:35])
+        else:
+            assert c is guia[f]                     # alcanza (0) o no va por el aire (3)
+    assert guia[1].G[35, 0] == pytest.approx(1.8 + 26 * h + 3.0)    # el tramo de antes no cambia
+    assert _que_alcance(T([cuadro(-1.0)], {"aire": (0, 0)}), h) is None
+    assert _que_alcance(T(guia, {"enhebrar": (0, 3)}), h) is None

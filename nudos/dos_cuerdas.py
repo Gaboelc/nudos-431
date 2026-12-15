@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import math
 import types
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 
@@ -683,12 +683,14 @@ def _juntar(cuadros: list, cortes, h: float):
                       largo_fijo=True, viscosidad=visc, suelto=suelto)
 
 
-def guia_cuerdas(A: PoseCuerdas, B: PoseCuerdas, tr, m: int, sin_sueltos: bool = False) -> list:
+def guia_cuerdas(A: PoseCuerdas, B: PoseCuerdas, tr, m: int, sin_sueltos: bool = False,
+                 corre: bool = False) -> list:
     """La guía de las cuerdas juntas en el paso de A a B: la de la cuerda m (el tramo `tr`, de
     `animar._tramo_atado`) y la de las otras (`_quieta`), con los cruces entre ellas levantados. Con
     `sin_sueltos` (la cuerda m con la otra de anfitrión, `_tramo_que_mueve`), no se siguen ni se levantan
     los cruces de lo que la guía de la cuerda m no lleva (k 0). Solo ahí: en el paso 3 del pescador
-    doble, que ata entero, la guía cambiaba."""
+    doble, que ata entero, la guía cambiaba. Con `corre`, la cuerda quieta que se levanta conserva su
+    largo (`_corre`): es el reintento de `animar_cuerdas` cuando la quieta queda estirada."""
     from .animar import RESORTE
     cortes, h = B.cortes, B.h
     F = len(tr.guia)
@@ -720,8 +722,14 @@ def guia_cuerdas(A: PoseCuerdas, B: PoseCuerdas, tr, m: int, sin_sueltos: bool =
     for f in range(desde, llega):
         if np.any(sube[f] > 0):
             g = guia[f]
+            antes = g.G
             g.G = g.G.copy()
             g.G[:, 2] += sube[f]
+            if corre:
+                for j in range(len(B.cuerdas)):
+                    a, b = cortes[j], cortes[j + 1]
+                    if j != m and np.any(sube[f, a:b] > 0):
+                        g.G[a:b] = _corre(antes[a:b], g.G[a:b])
             # Una mano levanta la cuerda que está quieta para que la otra pase por debajo: con el
             # resorte de la guía, en el paso 2 del pescador la azul se hundía 1 d y la crema le
             # pasaba al lado.
@@ -741,6 +749,58 @@ def _sin_saltos(sube, salto: float) -> np.ndarray:
     for f in range(len(out) - 2, -1, -1):
         out[f] = np.maximum(out[f], out[f + 1] - salto)
     return out
+
+
+def _corre(Q0, Q) -> np.ndarray:
+    """La cuerda quieta Q, levantada por la guía, con el largo que tiene sin levantar (Q0, los mismos
+    nodos): lo que pide la subida lo da la punta más cercana a ella, que corre por su mismo camino hacia
+    la subida, como la mano que la sostiene y la deja correr. En los pasos 2 y 3 del pescador, la guía
+    subía la azul 2,1 y 2,4 d para que la crema pasara por debajo y medía 4 % más que la cuerda: con el
+    firme en la mano y el nudo quieto, el motor la estiraba 0,55 %."""
+    s0 = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(Q0, axis=0), axis=1))])
+    s1 = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(Q, axis=0), axis=1))])
+    e = s1 - s0                                   # lo que la subida agrega hasta cada nodo
+    if e[-1] <= 1e-9:
+        return Q
+    centro = float(np.sum(np.arange(1, len(Q)) * np.diff(e)) / e[-1])   # el nodo donde, en promedio, se agrega
+    t = s1 + (e[-1] - e) if centro < (len(Q) - 1) / 2 else s1 - e
+    return np.column_stack([np.interp(t, s1, Q[:, i]) for i in range(3)])
+
+
+ALCANZA = 0.97   # en el aire, la punta va a lo más a esto de la cuerda que tiene suelta (`_que_alcance`)
+
+
+def _que_alcance(tr, h: float):
+    """El tramo `tr` con la punta, mientras va por el aire, a lo más a ALCANZA de la cuerda suelta que
+    tiene detrás: entre dos nodos guiados con sueltos en medio, la recta no pasa de lo que mide la cuerda
+    entre ellos, y los guiados de más allá se acercan. En el paso 3 de la vuelta de escota, la mano llevaba
+    la punta 31,5 d lejos del último nodo guiado de la pierna, y la cuerda entre los dos mide 29,6: la
+    delgada, pegada a la gruesa, no corría y el motor la estiraba 0,78 %. None si ningún cuadro cambia.
+    Es el reintento de `animar_cuerdas`: a ocho de los doce pasos con punta les falta así cuerda en el
+    aire, y el motor la saca de lo suelto sin estirarla."""
+    if "aire" not in tr.fases:
+        return None
+    a0, a1 = tr.fases["aire"]
+    guia, cambia = list(tr.guia), False
+    for f in range(a0, min(a1 + 1, len(guia))):
+        G, k = np.asarray(guia[f].G, float), np.asarray(guia[f].k, float)
+        g = np.flatnonzero(k > 0)
+        nuevo = None
+        for i, j in zip(g[:-1], g[1:]):
+            if j - i < 2:
+                continue
+            X = G if nuevo is None else nuevo
+            v = X[j] - X[i]
+            d, hay = float(np.linalg.norm(v)), ALCANZA * (j - i) * h
+            if d > hay:
+                nuevo = X.copy() if nuevo is None else nuevo
+                mas = np.zeros(len(G), bool)
+                mas[j:] = k[j:] > 0
+                nuevo[mas] -= v / d * (d - hay)
+        if nuevo is not None:
+            guia[f] = replace(guia[f], G=nuevo)
+            cambia = True
+    return replace(tr, guia=guia) if cambia else None
 
 
 def _cuerda_que_mueve(A: PoseCuerdas, B: PoseCuerdas) -> int:
@@ -868,7 +928,11 @@ def animar_cuerdas(A: PoseCuerdas, B: PoseCuerdas, vuelta: bool = False) -> "Ani
     a la pose exacta y la comprobación de todos los cuadros: nada a menos de dmin (con los grosores
     de las dos), la cantidad de nodos fija, el largo de cada cuerda a ±0,5 % y, al terminar, cada
     cuerda pasando por los cruces del tramo de su ficha como en la pose B. Si al tirar de la cola la
-    cuerda se estira más del ±0,5 %, se repite con el final de tirar más lento (TIRAR_LENTO)."""
+    cuerda se estira más del ±0,5 %, se repite con el final de tirar más lento (TIRAR_LENTO). Si la que
+    se mueve queda estirada, se repite con la punta del aire a lo que le alcanza la cuerda (`_que_alcance`);
+    si la quieta queda estirada, con la quieta que conserva su largo al levantarse (`_corre`). En las
+    medidas, `alcanza` y `corre`: None si no se intentó; si no, si sirvió (y en `corre`, cuánto corrió la
+    punta de la quieta, en d)."""
     import time
 
     from .animar import ACERCAR_FIN, ASENTAR_MAS, FPS, LIMITE_FIN, TIRAR_LENTO, Animado, _tramo_largo_enhebrar
@@ -882,8 +946,8 @@ def animar_cuerdas(A: PoseCuerdas, B: PoseCuerdas, vuelta: bool = False) -> "Ani
     x0 = np.vstack([tr.x0 if j == m else A.cuerdas[j].X for j in range(len(B.cuerdas))])
     nominal = np.diff(cortes - np.arange(len(cortes))) * h    # (N_k − 1)·h de cada cuerda
 
-    def atar(tr):
-        guia = guia_cuerdas(A, B, tr, m, sin_sueltos=quieta is not None)
+    def atar(tr, corre=False):
+        guia = guia_cuerdas(A, B, tr, m, sin_sueltos=quieta is not None, corre=corre)
         fases = dict(tr.fases)
         c = seguir(x0, guia, None, cortes=cortes, grosores=grosores)
         for mas_s in ASENTAR_MAS:
@@ -945,8 +1009,39 @@ def animar_cuerdas(A: PoseCuerdas, B: PoseCuerdas, vuelta: bool = False) -> "Ani
             recogido = {"desde": int(rec[0]), "sirvio": bool(sirve)}
             if sirve:
                 tr, c, fases, guia = tr5, c5, fases5, guia5
+
+    # Dos reintentos más, como TIRAR_LENTO: solo si una cuerda quedó estirada más del ±0,5 %, y se quedan
+    # solo si la estiran menos sin que termine peor. Los pasos que hoy pasan no cambian.
+    def estira_de(c, cuerdas):
+        return float(np.max(np.abs(largos(c.X)[:, cuerdas] - 1)))
+
+    def mejor(c_nuevo, c_viejo, cuerdas):
+        return (estira_de(c_nuevo, cuerdas) < estira_de(c_viejo, cuerdas)
+                and len(al_terminar(c_nuevo)[0]) <= len(al_terminar(c_viejo)[0]))
+    # La que se mueve, con la punta del aire a lo que le alcanza la cuerda (`_que_alcance`): el paso 3 de
+    # la vuelta de escota.
+    alcanza = None
+    if estira_de(c, [m]) > 0.005:
+        tr6 = _que_alcance(tr, h)
+        if tr6 is not None:
+            c6, fases6, guia6 = atar(tr6)
+            alcanza = {"sirvio": bool(mejor(c6, c, [m]))}
+            if alcanza["sirvio"]:
+                tr, c, fases, guia = tr6, c6, fases6, guia6
+    # La quieta que la guía levanta, con su largo: corre la punta más cercana (`_corre`). Los pasos 2 y 3
+    # del pescador.
+    corrida = None
+    otras = [j for j in range(len(B.cuerdas)) if j != m]
+    if estira_de(c, otras) > 0.005:
+        c7, fases7, guia7 = atar(tr, corre=True)
+        cuanto = max(float(np.linalg.norm(g7.G[i] - g.G[i]))
+                     for g7, g in zip(guia7, guia) for j in otras for i in (cortes[j], cortes[j + 1] - 1))
+        corrida = {"cuanto": round(cuanto, 3), "sirvio": bool(mejor(c7, c, otras))}
+        if corrida["sirvio"]:
+            c, fases, guia = c7, fases7, guia7
     medidas = {"cuadros_guia": len(guia), "esperas": c.esperas, "newton": c.newton,
-               "segundos_seguir": round(time.time() - t0, 1), "mueve": B.nombres[m], "recoger": recogido}
+               "segundos_seguir": round(time.time() - t0, 1), "mueve": B.nombres[m], "recoger": recogido,
+               "alcanza": alcanza, "corre": corrida}
     fallas, d = al_terminar(c)
     x = c.X[-1]
     medidas["distancia_final"] = round(d, 4)
