@@ -540,3 +540,48 @@ def test_la_guia_sube_la_quieta_sin_saltos_y_con_una_mano(guias_escota):
                 assert np.all(guia[f].k[q][arriba] >= RESORTE_LEVANTA - 1e-9)
             assert np.all(guia[f].k[q] >= RESORTE - 1e-9)
     assert levantada
+
+
+def test_la_mano_sostiene_la_quieta_donde_va_encima():
+    """`_sostener`: en cada cuadro desde `desde`, los nodos de la quieta a menos de MANO_CERCA de un
+    cruce donde va encima de la que se mueve llevan RESORTE_LEVANTA (con el peso del cruce); los de
+    la que se mueve, lo de lejos y los cruces donde la quieta va debajo no cambian."""
+    import types
+
+    from nudos.animar import RESORTE, _rampa
+    from nudos.dos_cuerdas import MANO_CERCA, RESORTE_LEVANTA, _sostener
+    G, cortes, L = _dos_derechas(n=41, dy=1.0)
+    guia = [types.SimpleNamespace(G=G, k=np.full(len(G), RESORTE)) for _ in range(3)]
+    encima = (10.0, L + 10.0, 1.0, True, 1.0)            # la quieta (0) encima de la que se mueve (1)
+    debajo = (15.0, L + 15.0, 1.0, False, 1.0)
+    medio = (5.0, L + 5.0, 1.0, True, 0.5)
+    _sostener(guia, [[encima], [encima, debajo], [medio]], 0.5, cortes, 1, desde=1)
+    s = np.arange(41) * 0.5
+    assert np.all(guia[0].k == RESORTE)                   # antes de `desde`
+    k = guia[1].k
+    cerca = np.abs(s - 10.0) <= MANO_CERCA
+    assert np.all(k[:41][cerca] == RESORTE_LEVANTA) and np.all(k[:41][~cerca] == RESORTE)
+    assert np.all(k[41:] == RESORTE)                      # la que se mueve no cambia
+    esperado = RESORTE + (RESORTE_LEVANTA - RESORTE) * _rampa(0.5)
+    assert guia[2].k[10] == pytest.approx(esperado) and guia[2].k[20] == RESORTE
+
+
+def test_al_terminar_de_llegar_la_mano_sigue_sosteniendo_la_quieta(guias_escota):
+    """En el último cuadro antes de asentar, donde la subida de la guía ya se apagó (en el pescador 2,
+    al tirar, el resorte de la azul bajaba a 5), la gruesa (la quieta) lleva RESORTE_LEVANTA junto a
+    cada cruce donde va encima de la delgada."""
+    from nudos.dos_cuerdas import MANO_CERCA, RESORTE_LEVANTA, _cuerda_de_nodo, _referencia_entre
+    vistos = 0
+    for n, (A, B, m, tr, guia) in guias_escota.items():
+        f = tr.fases["asentar"][0] - 2
+        G = guia[f].G
+        cuerda = _cuerda_de_nodo(B.cortes)
+        s = np.arange(len(G)) * B.h
+        for sa, sb, e in _referencia_entre(G, B.h, B.cortes):
+            so = sa if e else sb
+            ko = cuerda[min(int(so / B.h), len(G) - 1)]
+            if ko != m:
+                cerca = (cuerda == ko) & (np.abs(s - so) <= MANO_CERCA)
+                assert np.all(np.asarray(guia[f].k)[cerca] >= RESORTE_LEVANTA - 1e-9), (n, so)
+                vistos += 1
+    assert vistos

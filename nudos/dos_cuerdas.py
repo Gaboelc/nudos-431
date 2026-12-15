@@ -589,6 +589,7 @@ SALTO_ALTURAS = 0.35  # d: lo más que cambia de un cuadro al siguiente lo que s
                       # (atar.SALTO); antes, al nacer o morir un cruce, la guía saltaba hasta 3,8 d
 RESORTE_LEVANTA = 50.0   # N/d: el resorte de la cuerda quieta donde la guía la sube del todo
 LEVANTA_LLENO = 1.0   # d: lo que tiene que subir para llevar todo RESORTE_LEVANTA
+MANO_CERCA = 2.0      # d: la mano sostiene la quieta hasta esto de donde va encima de la otra (`_sostener`)
 JUNTO_ENTRE = 1.0     # d: dos cruces a menos de esto en una cuerda son la misma pasada entre dos tramos de
                       # la otra (en el pescador doble 3, la crema pasa bajo la azul y sobre su cola en el
                       # mismo punto): no se limitan el ancho de la subida (`_alturas_entre`)
@@ -797,7 +798,32 @@ def guia_cuerdas(A: PoseCuerdas, B: PoseCuerdas, tr, m: int) -> list:
             k[quieta] = np.maximum(k[quieta], RESORTE + (RESORTE_LEVANTA - RESORTE) *
                                    np.clip(sube[f, quieta] / LEVANTA_LLENO, 0.0, 1.0))
             g.k = k
+    _sostener(guia, cruces, h, cortes, m, desde)
     return guia
+
+
+def _sostener(guia, cruces, h: float, cortes, m: int, desde: int) -> None:
+    """La mano sostiene la cuerda quieta donde va encima de la que se mueve, en todo el paso: sus nodos
+    a menos de MANO_CERCA de cada uno de esos cruces llevan al menos RESORTE_LEVANTA (con el peso del
+    cruce al nacer o morir, `animar._rampa`). Al tirar, la subida de la guía se apaga, y en el paso 2
+    del pescador el resorte de la azul bajaba a 5: la crema, tirada de lado, se le subía encima y el
+    cruce quedaba al revés (la atada del 14 dic, con el lazo y por el aire)."""
+    from .animar import RESORTE, _rampa
+    cuerda = _cuerda_de_nodo(cortes)
+    s = np.arange(len(cuerda)) * h
+    ult = len(cuerda) - 1
+    for f in range(desde, len(guia)):
+        lleva = np.zeros(len(cuerda))
+        for sa, sb, _, e, w in cruces[f]:
+            so = sa if e else sb
+            ko = cuerda[min(int(so / h), ult)]
+            if ko != m:
+                cerca = (cuerda == ko) & (np.abs(s - so) <= MANO_CERCA)
+                lleva[cerca] = np.maximum(lleva[cerca], _rampa(w))
+        if np.any(lleva > 0):
+            g = guia[f]
+            g.k = np.maximum(np.asarray(g.k, float), np.where(
+                lleva > 0, RESORTE + (RESORTE_LEVANTA - RESORTE) * lleva, 0.0))
 
 
 def _sin_saltos(sube, salto: float) -> np.ndarray:
