@@ -1244,3 +1244,34 @@ def test_lo_que_mira_la_revision_en_un_nudo_de_dos_cuerdas(slug):
         assert len(X), mira
         lejos = np.linalg.norm(X[:, None, :] - q.ficha[None, :, :], axis=2).min(axis=1).max()
         assert lejos < q.h_ficha, (mira, lejos)
+
+
+@pytest.mark.parametrize("slug", ["vuelta-de-escota", "pescador", "pescador-doble", "rizo", "prusik"])
+def test_el_quieto_del_error_en_un_nudo_de_dos_cuerdas(slug):
+    """La previa del pescador doble del 15 dic: «el cuadro tiene 799 nodos y sus cuerdas suman 998». Sin error atado,
+    el cuadro quieto del error dibujaba la ficha del error, con las dos cuerdas seguidas y sin depósito ni cola. Ahora
+    es la pose del video del paso del error con la ficha del error (`dos_cuerdas_dibujo.pose_error_cuerdas`): los
+    nodos del video, cada cuerda con su largo y el tramo de su ficha sobre la del error. Sin el motor."""
+    from nudos.construir import construir
+    from nudos.dos_cuerdas import _de_la_cuerda, poses_cuerdas
+    from nudos.spec import cargar
+    modelo = construir(cargar(slug))
+    P = {p.n: p for p in poses_cuerdas(modelo)}
+    B = P[modelo.spec.error.paso]
+    q, _ = MO._quieto("error", modelo, P, None, None, None, None, {}, 10, 30, 16 / 9, None, None, 0.0,
+                      lambda *a: {"toma": True})
+    assert q.X.shape == B.X.shape and q.escena == "estudio"
+    cambia = 0
+    for k, (a, b) in enumerate(zip(B.cortes[:-1], B.cortes[1:])):
+        Y = q.X[a:b]
+        tramos = np.linalg.norm(np.diff(Y, axis=0), axis=1) / B.h
+        assert tramos.max() < 1.5 and abs(tramos.mean() - 1) < 0.005, (k, tramos.max(), tramos.mean())
+        F = _de_la_cuerda(modelo.error, k).puntos
+        lejos = np.linalg.norm(F[:, None, :] - Y[None, :, :], axis=2).min(axis=1).max()
+        assert lejos < 1.5 * B.cuerdas[k].h_ficha, (k, lejos)        # toda la ficha del error está en la cuerda
+        cambia += not np.array_equal(Y, B.cuerdas[k].X)
+    assert cambia >= 1
+    if modelo.error.resaltado is not None:
+        s0, s1 = q.resaltado
+        k = int(np.searchsorted(B.cortes, s0 / B.h, side="right")) - 1
+        assert B.cortes[k] * B.h <= s0 < s1 <= (B.cortes[k + 1] - 1) * B.h + 1e-9
