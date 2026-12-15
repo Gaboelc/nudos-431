@@ -648,3 +648,45 @@ def test_la_mano_que_se_mete_en_la_otra_cuerda_la_toma_de_anfitrion(poses):
     A, B = _paso(poses["rizo"], 2)
     tr, _, quieta = _tramo_que_mueve(A, B, _cuerda_que_mueve(A, B))
     assert quieta is None and tr.modo == "mano"
+
+
+@pytest.mark.parametrize("anfitrion", [True, False])
+def test_las_medidas_dicen_si_se_recogio_lo_suelto(poses, monkeypatch, anfitrion):
+    """`medidas["recoger"]` de `animar_cuerdas`: con la otra cuerda de anfitrión, si el primer intento no
+    llega a la pose, desde qué cuadro se guió lo suelto y si se quedó con ese intento; sin anfitrión,
+    None. Con un motor de mentira, que no llega la primera vez y llega la segunda."""
+    from types import SimpleNamespace
+
+    import nudos.animar as animar
+    import nudos.dos_cuerdas as dc
+    import nudos.fisica.atar as atar
+    A, B = _paso(poses["rizo"], 5)
+    m = dc._cuerda_que_mueve(A, B)
+    a, b = B.cortes[m], B.cortes[m + 1]
+    k = np.full(b - a, 5.0)
+    k[: (b - a) // 2] = 0.0
+    tr = SimpleNamespace(modo="punta", fases={"tirar": (1, 3), "asentar": (4, 4)}, x0=A.cuerdas[m].X,
+                         guia=[SimpleNamespace(k=k) for _ in range(5)])
+    tr5 = SimpleNamespace(**{**vars(tr), "modo": "punta"})
+    intentos = []
+
+    def seguir(x0, guia, solido, cortes=None, grosores=None, desde=None):
+        if desde is not None:
+            return desde
+        intentos.append(len(intentos))
+        lejos = 1.0 if len(intentos) == 1 else 0.0
+        return SimpleNamespace(X=[B.X + np.array([0.0, lejos, 0.0]) for _ in range(5)], esperas=0, newton=0,
+                               medio=None)
+
+    monkeypatch.setattr(dc, "_tramo_que_mueve",
+                        lambda A, B, m, vuelta=False: (tr, False, dc.CuerdaQuieta(B, m) if anfitrion else None))
+    monkeypatch.setattr(dc, "guia_cuerdas", lambda A, B, tr, m, sin_sueltos=False: list(range(5)))
+    monkeypatch.setattr(animar, "_tramo_largo_enhebrar", lambda *a, **kw: tr5)
+    monkeypatch.setattr(atar, "seguir", seguir)
+    monkeypatch.setattr(atar, "comprobar", lambda *a, **kw: [])
+    r = dc.animar_cuerdas(A, B)
+    if anfitrion:
+        assert r.medidas["recoger"] == {"desde": 1, "sirvio": True} and len(intentos) == 2
+        assert r.medidas["distancia_final"] == 0.0
+    else:
+        assert r.medidas["recoger"] is None and len(intentos) == 1
