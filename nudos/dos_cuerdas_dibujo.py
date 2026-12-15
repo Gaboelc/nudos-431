@@ -62,6 +62,32 @@ def reparto_video(modelo) -> dict | None:
             "estilos": [estilo_video(c) for c in p.colores]}
 
 
+def pose_error_cuerdas(modelo, P) -> tuple[np.ndarray, tuple | None]:
+    """La pose del error en el video de un nudo de varias cuerdas, para su cuadro quieto (`montaje._quieto`): la
+    del paso del error (P, de `poses_cuerdas`) con la ficha de cada cuerda cambiada por la del error, como
+    `animar.pose_error` en un nudo de una cuerda (`animar.pose_con_ficha`: los mismos nodos, el mismo depósito y
+    la cuerda de más acostada después de la punta). La cuerda cuya ficha no cambia queda como en P. Da los puntos,
+    con los nodos del video, y el resaltado, en σ de X. TrazadoError si la ficha del error de una cuerda no mide
+    lo mismo que la del paso."""
+    from .animar import pose_con_ficha
+    from .dos_cuerdas import _de_la_cuerda
+    r, h = modelo.error, P.h
+    partes, resaltado = [], None
+    for k, q in enumerate(P.cuerdas):
+        sub = _de_la_cuerda(r, k)
+        if sub.puntos.shape == q.ficha.shape and np.allclose(sub.puntos, q.ficha) and abs(sub.h - q.h_ficha) < 1e-9:
+            Xk = q.X
+            rk = None if sub.resaltado is None else (q.en_video(sub.resaltado[0]), q.en_video(sub.resaltado[1]))
+        else:
+            p = pose_con_ficha(q, sub)
+            Xk, rk = p.X, p.resaltado
+        if rk is not None and resaltado is None:
+            o = float(P.cortes[k]) * h
+            resaltado = (o + rk[0], o + rk[1])
+        partes.append(np.asarray(Xk, float))
+    return np.vstack(partes), resaltado
+
+
 def piezas(X, h: float, resaltado, dos: bool, reparto: dict, velocidad=None) -> list[dict]:
     """Lo que `video._preparar_malla` necesita para la malla de cada cuerda de un cuadro: sus nodos,
     sus tramos de material (`prueba_atar._tramos`, con su parte del resaltado), su velocidad, su

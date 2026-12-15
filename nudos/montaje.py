@@ -1469,14 +1469,20 @@ def _quieto(clave, modelo, P, X_f, vis_f, nudo_f, centro_f, camaras_de, n, fps, 
         return Quieto(X_f, _ancho(cam, 1.0), "campamento", None, vis_f, centro_f, Z), sube
     spec = modelo.spec
     if clave == "error" and modelo.error is not None:
-        X = np.asarray(modelo.error.puntos, float)
+        X, resaltado = np.asarray(modelo.error.puntos, float), modelo.error.resaltado
+        from .dos_cuerdas import es_de_varias
+        if es_de_varias(modelo):
+            # La ficha del error es una polilínea con las cuerdas una detrás de otra y sin depósito ni cola: en el
+            # pescador doble, 799 nodos, y el video dibuja 998 (la previa del 15 dic). Va la pose del video.
+            from .dos_cuerdas_dibujo import pose_error_cuerdas
+            X, resaltado = pose_error_cuerdas(modelo, P[spec.error.paso])
         e = spec.error.encuadre or spec.encuadre
         pts = X
         if e is not None:
             dentro = ((X[:, 0] > e.x[0]) & (X[:, 0] < e.x[1]) & (X[:, 1] > e.y[0]) & (X[:, 1] < e.y[1]))
             pts = X[dentro] if dentro.any() else X
         c = toma_nudo(X, POLAR, az_base, area, 6.0, pts)
-        return Quieto(X, c, "estudio", modelo.error.resaltado, None, None, float(sube[-1])), sube
+        return Quieto(X, c, "estudio", resaltado, None, None, float(sube[-1])), sube
     otro = (otros or {}).get(clave.removesuffix("-bien"))
     if otro is not None:
         # «Otro error» que no lleva falla: su variante y, en el otro plano, el mismo paso bien hecho, con la
