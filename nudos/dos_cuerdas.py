@@ -848,8 +848,10 @@ def animar_cuerdas(A: PoseCuerdas, B: PoseCuerdas, vuelta: bool = False) -> "Ani
         for mas_s in ASENTAR_MAS:
             if np.max(np.linalg.norm(c.X[-1] - B.X, axis=1)) <= LIMITE_FIN or "asentar" not in fases:
                 break
+            # Sigue desde donde quedó el motor (`seguir` con `desde`): lo mismo que atar otra vez la guía
+            # alargada, sin repetir lo hecho.
             guia = guia + [guia[-1]] * max(1, int(round(mas_s * FPS)))
-            c = seguir(x0, guia, None, cortes=cortes, grosores=grosores)
+            c = seguir(x0, guia, None, cortes=cortes, grosores=grosores, desde=c)
             fases["asentar"] = (fases["asentar"][0], len(guia) - 1)
         return c, fases, guia
 
