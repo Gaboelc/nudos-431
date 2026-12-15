@@ -1174,3 +1174,78 @@ def test_el_apretado_largo_dura_lo_que_haga_falta_para_que_nada_salte():
     assert len(X) > round(APRETAR * FPS) + 1
     assert max(saltos(X)) <= APRETAR_MARGEN * SALTO + 1e-9
     assert np.allclose(X[0], largo[0]) and np.allclose(X[-1], largo[-1])
+
+
+def _guia_del_paso(monkeypatch, slug, n):
+    """La guía con que `_animar_largo_paso` ataría el paso n, sin el motor, y las poses de A y B."""
+    from nudos import animar
+    from nudos.fisica import atar
+    from nudos.prueba_blender import construir_pilotos
+    m = construir_pilotos([slug])[slug]
+    PV = {p.n: p for p in animar.poses_video(m)}
+
+    class Corte(BaseException):
+        pass
+    cap = {}
+
+    def corta(x0, g, *a, **k):
+        cap["x0"], cap["g"] = x0, g
+        raise Corte()
+    monkeypatch.setattr(atar, "seguir", corta)
+    with pytest.raises(Corte):
+        animar._animar_largo_paso(m.spec, PV[n - 1], PV[n])
+    return cap["x0"], cap["g"], PV[n - 1], PV[n]
+
+
+def test_la_margarita_se_dobla_en_tres_sin_que_le_sobre_cuerda(monkeypatch):
+    # Gabriel, 15 dic: el paso 2 se arrugaba en ondas y en un acordeón de rollitos; «tiene que doblarse
+    # como con la mano». Llevando cada nodo en línea recta, la guía medía a mitad de camino 0,846 de la
+    # cuerda. Doblándola (`_tramo_largo_doblar`), mide lo que la cuerda en cada cuadro, va por la mesa y
+    # sin saltos, y empieza y termina en las poses.
+    from nudos.animar import DOBLAR_VEL
+    x0, guia, A, B = _guia_del_paso(monkeypatch, "margarita", 2)
+    N, h = len(B.X), B.h
+    largos = np.array([np.linalg.norm(np.diff(g.G, axis=0), axis=1).sum() for g in guia]) / ((N - 1) * h)
+    assert largos.min() > 0.995 and largos.max() < 1.005
+    v = max(np.linalg.norm(guia[i].G - guia[i - 1].G, axis=1).max() for i in range(1, len(guia))) * FPS
+    assert v < 2 * DOBLAR_VEL
+    alto = max(A.X[:, 2].max(), B.X[:, 2].max())
+    assert max(g.G[:, 2].max() for g in guia) < alto + 0.01        # por la mesa
+    assert np.array_equal(x0, A.X) and np.array_equal(guia[0].G, A.X) and np.array_equal(guia[-1].G, B.X)
+
+
+def test_el_paso_3_de_la_margarita_hace_la_vuelta_en_su_lugar(monkeypatch):
+    # Gabriel, 15 dic: «al pasar el seno entra muy violento». El final de la margarita es otro firme, y
+    # no un chicote: la mano no lleva ese extremo por el aire sobre el seno (subía a 9 d) para
+    # enhebrarlo. La vuelta se hace en su lugar, como la del paso 5, con la cuerda que corre desde el
+    # final (`FIRME_AL_FINAL`).
+    x0, guia, A, B = _guia_del_paso(monkeypatch, "margarita", 3)
+    assert max(g.G[:, 2].max() for g in guia) < 3.0
+    fin = np.array([g.G[-1] for g in guia])
+    assert np.abs(fin[:, 2] - fin[0, 2]).max() < 1e-6          # el extremo no se levanta
+    avance = np.linalg.norm(np.diff(fin[:, :2], axis=0), axis=1).sum()
+    assert avance < np.linalg.norm(fin[-1, :2] - fin[0, :2]) + 0.5   # y corre derecho, sin ir y volver
+    assert np.array_equal(x0, A.X) and np.array_equal(guia[-1].G, B.X)
+
+
+def test_la_guia_de_la_cuerda_al_reves_es_la_misma_guia():
+    # `_guia_al_reves`: cada cuadro, con los nodos dados vuelta, es el que daría `_cuadro_largo` con la
+    # cuerda recorrida al revés (la curvatura de la memoria cambia de signo).
+    from nudos.animar import Tramo, _cuadro_largo, _guia_al_reves
+    t = np.linspace(0, 3 * np.pi, 120)
+    G = np.c_[t * 2.0, np.sin(t) * 1.2, 0.5 + 0.3 * np.cos(2 * t)]
+    h = float(np.linalg.norm(np.diff(G, axis=0), axis=1).mean())
+    k = np.linspace(10.0, 30.0, len(G))
+    largos = np.linspace(0.9, 1.1, len(G) - 1) * h
+    g = _cuadro_largo(G, h, k, [0, 5, 119], suelto=True, largos=largos)
+    r = _guia_al_reves(Tramo(2, "firme", G, G, [g], {})).guia[0]
+    q = _cuadro_largo(G[::-1].copy(), h, k[::-1].copy(), [0, 114, 119], suelto=True, largos=largos[::-1].copy())
+    for campo in ("G", "k", "manos", "largos", "curvatura", "viscosidad", "suelto"):
+        assert np.allclose(getattr(r, campo), getattr(q, campo)), campo
+
+
+def test_doblar_y_el_final_como_firme_son_solo_de_la_margarita():
+    # Gabriel vio y pidió estos dos cambios solo en la margarita (15 dic). La mariposa alpina y el arnés
+    # de hombre también llevan el extremo de un firme como chicote; se miran con sus previas.
+    from nudos.animar import DOBLAR, FIRME_AL_FINAL
+    assert DOBLAR == {("margarita", 2)} and FIRME_AL_FINAL == {("margarita", 3)}

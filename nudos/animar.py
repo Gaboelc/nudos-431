@@ -1156,6 +1156,9 @@ class PoseVideo:
                                        # (`_tramo_plantilla_recoge`)
     arco: bool = False                 # si la punta que viene de lejos va por el arco de siempre y no
                                        # por lo bajo (`AIRE_ARCO`)
+    doblar: bool = False               # si se llega doblando la cuerda en Z (`DOBLAR`)
+    al_final: bool = False             # si la cuerda que gana entra por el final, que es otro firme
+                                       # (`FIRME_AL_FINAL`)
 
     @property
     def puntos(self) -> np.ndarray:
@@ -4451,6 +4454,196 @@ def _tramo_largo_firme(A: PoseVideo, B: PoseVideo, mano: bool = False, asentar: 
     return Tramo(B.n, "mano" if mano else "firme", S.copy(), Bx.copy(), guia, fases)
 
 
+# ==========================================================================
+# Un nudo en medio de la cuerda: el otro extremo también es un firme
+# ==========================================================================
+# En un nudo con dos firmes (`dos_firmes`), el final de la cuerda no es un chicote: la cuerda que gana un
+# paso del lado del final entra por ese firme. `poses_video` le deja la cuerda de más como cola, igual que a
+# un chicote, y `animar_largo` llevaba ese extremo por el aire y lo enhebraba: en el paso 3 de la margarita,
+# la punta pasaba sobre el seno y se clavaba junto a él, con un lazo de pie de 9 d (Gabriel, 15 dic: «al
+# pasar el seno entra muy violento»). Esos pasos van como el paso «firme» del otro lado, con la cuerda al
+# revés: la vuelta se hace en su lugar y la cuerda que pide corre desde el final (`_tramo_al_reves`).
+FIRME_AL_FINAL = {("margarita", 3)}   # (nudo, paso): el paso 3 de la margarita, como su paso 5
+
+
+def _volteada(p: PoseVideo) -> PoseVideo:
+    """La pose con la cuerda recorrida al revés: el depósito de firme es la cola, y la cola, el depósito."""
+    import dataclasses
+    return dataclasses.replace(p, X=p.X[::-1].copy(), o=p.cola, cola=p.o)
+
+
+def _guia_al_reves(tr: Tramo) -> Tramo:
+    """El tramo de una cuerda recorrida al revés, con los nodos en su orden. La curvatura de la memoria
+    cambia de signo: es 2 e × f / (|e| |f| + e · f), y al revés e y f se cambian y se invierten."""
+    import dataclasses
+    N = len(tr.x0)
+
+    def rev(a):
+        return None if a is None else np.asarray(a)[::-1].copy()
+    guia = [dataclasses.replace(g, G=rev(g.G), k=rev(g.k), manos=np.sort(N - 1 - np.asarray(g.manos, int)),
+                                largos=rev(g.largos),
+                                curvatura=None if g.curvatura is None else -rev(g.curvatura),
+                                viscosidad=rev(g.viscosidad), suelto=rev(g.suelto))
+            for g in tr.guia]
+    return Tramo(tr.n, tr.modo, rev(tr.x0), rev(tr.B), guia, dict(tr.fases))
+
+
+def _tramo_al_reves(A: PoseVideo, B: PoseVideo) -> Tramo:
+    """El paso de A a B en que la cuerda que gana entra por el final, que es otro firme: el paso
+    «firme» (`_tramo_largo_firme`) con la cuerda al revés."""
+    return _guia_al_reves(_tramo_largo_firme(_volteada(A), _volteada(B)))
+
+
+# ==========================================================================
+# Doblar la cuerda en tres, en Z (margarita, paso 2)
+# ==========================================================================
+# De la cuerda estirada a tres tramos juntos y paralelos con un seno en cada punta. Llevando cada nodo
+# en línea recta, la guía medía a mitad de camino un 15 % menos que la cuerda, y el motor metía lo que
+# sobraba en ondas y en un acordeón de rollitos (Gabriel, 15 dic: «tiene que doblarse como con la
+# mano: un seno y luego el otro, sin rollos»). Aquí la mano toma la cuerda donde va la punta del seno
+# del final y la lleva a lo largo de la cuerda, hacia el firme del comienzo: la cuerda dobla donde
+# empieza a volver (el otro seno, que corre a la mitad de la velocidad de la mano), y lo que sigue a la
+# mano corre detrás, a lo largo de sí mismo. Los dos senos tienen la forma de los de la ficha, y nacen
+# chicos: crecen mientras la mano se aleja. En cada cuadro, la guía mide lo que la cuerda.
+DOBLAR = {("margarita", 2)}   # (nudo, paso)
+DOBLAR_VEL = VEL              # d/s: la mano que lleva la punta del seno
+DOBLAR_LINEA = 0.12           # d: un nodo a menos de esto de la línea de su tramo, y paralelo, ya es el tramo
+DOBLAR_CRECE = 1.6            # los senos llegan a su tamaño cuando la mano lleva esto por lo que miden
+
+
+def _doblar_senos(B: PoseVideo, e, n_, Q):
+    """Los dos senos de la Z de B: (primer nodo, último nodo) de cada uno, de su forma, sin los tramos
+    derechos. Un tramo es la línea paralela a `e` a 0, 1 o 2 separaciones de la de arriba; el seno
+    del comienzo dobla entre los tramos 0 y 1, y el del final, entre el 1 y el 2."""
+    a, b = B.tramo_ficha()
+    X = B.X
+    xi = (X[:, :2] - Q[:2]) @ e
+    off = (X[:, :2] - Q[:2]) @ n_
+    T = np.gradient(X[:, :2], axis=0)
+    T /= np.maximum(np.linalg.norm(T, axis=1, keepdims=True), 1e-12)
+    # La cuerda se aleja del firme (T · e < 0), vuelve por el tramo del medio (T · e > 0) y se aleja
+    # otra vez: la punta de cada seno es lo más lejos (o lo más cerca) del firme en cada vuelta.
+    te = T @ e
+    i1 = a + int(np.argmax(te[a:b + 1] > 0.5))
+    i2 = i1 + int(np.argmax(te[i1:b + 1] < -0.5))
+    if not (a < i1 < i2 <= b):
+        raise TrazadoError(f"Paso {B.n}: la cuerda no está doblada en Z")
+    iF = a + int(np.argmin(xi[a:i1 + 1]))          # la punta del seno del comienzo
+    iP = i1 + int(np.argmax(xi[i1:i2 + 1]))        # la del final
+    paralelo = np.abs(T @ e) > 0.99
+    arriba = float(np.median(off[a:iF]))
+    sep = float(np.median(off[iF:iP])) - arriba
+
+    def en_linea(i, k):
+        return paralelo[i] and abs(off[i] - arriba - k * sep) < DOBLAR_LINEA
+
+    def extremos(i, k0, k1):
+        p = i
+        while p > a and not en_linea(p, k0):
+            p -= 1
+        q = i
+        while q < b and not en_linea(q, k1):
+            q += 1
+        return p, q
+    return extremos(iF, 0, 1), extremos(iP, 1, 2), iF, iP, arriba, sep
+
+
+def _tramo_largo_doblar(A: PoseVideo, B: PoseVideo) -> Tramo:
+    """La guía del paso A (la cuerda estirada) al B (la cuerda doblada en Z), con la mano en la punta
+    del seno del final (ver arriba)."""
+    h, N = B.h, len(B.X)
+    sig = np.arange(N) * h
+    # El marco: e, a lo largo de la cuerda estirada hacia el firme del comienzo; n_, hacia donde quedan
+    # los tramos que vuelven. Q, donde está en A la punta del seno del final.
+    d = A.X[0, :2] - A.X[-1, :2]
+    e = d / np.linalg.norm(d)
+    n_ = np.array([-e[1], e[0]])
+    a, b = B.tramo_ficha()
+    if float(np.median((B.X[a:b + 1, :2] - A.X[a:b + 1, :2]) @ n_)) < 0:
+        n_ = -n_
+    (pF, qF), (pH, qH), iF, iP, _, sep = _doblar_senos(B, e, n_, A.X[0])
+    Q = A.X[iP].copy()
+    # La forma de cada seno, desde donde deja su primer tramo, y lo que mide.
+    DF = B.X[pF:qF + 1, :2] - B.X[pF, :2]
+    DH = B.X[pH:qH + 1, :2] - B.X[pH, :2]
+    LF, LH = (qF - pF) * h, (qH - pH) * h
+    aH = (iP - pH) * h                        # de donde empieza el seno del final a su punta
+    dxF = float(DF[-1] @ e)                   # lo que corre el seno del comienzo a lo largo de e
+    dxH = float(DH[-1] @ e)
+    K = aH + LF - dxF                         # ver abajo: σ_f = σ_P − (ξ + λ K) / 2
+    Kmedio = aH + LF + dxF                    # el tramo del medio mide (ξ − λ Kmedio) / 2
+    # Hasta dónde va la mano: donde el primer tramo termina como en B.
+    xi1 = 2 * (iP * h - pF * h) - K
+    z0 = float(A.X[iP, 2])
+
+    def forma(D, u, L, lam):
+        """El punto a u (0 a λL) de la forma D, achicada a λ."""
+        if lam <= 1e-9:
+            return np.zeros((len(np.atleast_1d(u)), 2))
+        uu = np.clip(np.atleast_1d(u) / lam, 0.0, L)
+        k = uu / h
+        i0 = np.minimum(np.floor(k).astype(int), len(D) - 2)
+        f = (k - i0)[:, None]
+        return lam * (D[i0] * (1 - f) + D[i0 + 1] * f)
+
+    def cuadro(xi):
+        lam = float(_suave(min(1.0, xi / (DOBLAR_CRECE * max(Kmedio, 1e-9)))))
+        s_f = iP * h - (xi + lam * K) / 2           # donde el primer tramo deja de estar quieto
+        xi_f = iP * h - s_f
+        G = A.X.copy()
+        quieto = sig <= s_f
+        pos = np.zeros((N, 2))
+        # El seno del comienzo.
+        P0 = Q[:2] + xi_f * e
+        u = sig - s_f
+        m = ~quieto & (u <= lam * LF)
+        pos[m] = P0 + forma(DF, u[m], LF, lam)
+        # El tramo del medio, desde donde termina el seno.
+        xi_m0 = xi_f + lam * dxF
+        Lm = max(0.0, (xi - lam * Kmedio) / 2)
+        u2 = u - lam * LF
+        m2 = ~quieto & (u2 > 0) & (u2 <= Lm)
+        pos[m2] = Q[:2] + (xi_m0 + u2[m2])[:, None] * e + lam * sep * n_
+        # El seno del final, con la mano en su punta.
+        P2 = Q[:2] + (xi_m0 + Lm) * e + lam * sep * n_
+        u3 = u2 - Lm
+        m3 = ~quieto & (u3 > 0) & (u3 <= lam * LH)
+        pos[m3] = P2 + forma(DH, u3[m3], LH, lam)
+        # Lo que sigue a la mano, por la línea del tercer tramo.
+        P3 = P2 + lam * DH[-1]
+        u4 = u3 - lam * LH
+        m4 = ~quieto & (u4 > 0)
+        pos[m4] = P3 - u4[m4][:, None] * e
+        G[~quieto, :2] = pos[~quieto]
+        G[~quieto, 2] = z0
+        return G
+    U = _recorrido_largo(0.0, xi1, lambda u: DOBLAR_VEL)
+    F = len(U) - 1
+    C = [cuadro(float(x)) for x in U]
+    # Lo que la Z no da: lo de A se va al empezar y lo de B llega al terminar.
+    dA, dB = A.X - C[0], B.X - C[-1]
+    nC = max(1, int(round(CORRIGE * F)))
+    manos = [0, iP - 1, iP, iP + 1, N - 1]
+    guia = []
+    for f, G in enumerate(C):
+        wa = float(_suave5(1.0 - f / nC)) if f < nC else 0.0
+        wb = float(_suave5((f - (F - nC)) / nC)) if f > F - nC else 0.0
+        G = G + wa * dA + wb * dB
+        if f == 0:
+            G = A.X.copy()
+        elif f == F:
+            G = B.X.copy()
+        guia.append(_cuadro_largo(G, h, np.full(N, RESORTE), manos, suelto=False,
+                                  largos=_largos_de(A, B, f / max(F, 1))))
+    fases = {"doblar": (0, F)}
+    guia += _asentado(A, B)
+    fases["asentar"] = (F + 1, len(guia) - 1)
+    tr = Tramo(B.n, "doblar", A.X.copy(), B.X.copy(), guia, fases)
+    tr.doblar = dict(iF=iF, iP=iP, senos=((pF, qF), (pH, qH)), mano=xi1, sep=sep, corrige_A=float(np.abs(dA).max()),
+                     corrige_B=float(np.abs(dB).max()))
+    return tr
+
+
 CRUCE_SEPARACION = 1.0   # d: lo menos que hay de cuerda entre las dos pasadas de un cruce
 
 
@@ -4487,7 +4680,11 @@ def _tramo_atado(A: PoseVideo, B: PoseVideo, solido=None, vuelta: bool = False) 
     # Si el firme forma una gaza, se forma volteando una bolsa (sin un anfitrión, que la bolsa no
     # conoce); si no, lo que cambia va guiado nodo a nodo.
     tira = False
-    if isinstance(solido, Tablon):
+    if B.doblar:
+        tr = _tramo_largo_doblar(A, B)
+    elif B.al_final:
+        tr = _tramo_al_reves(A, B)
+    elif isinstance(solido, Tablon):
         from .guia_mapa import tramo as tramo_mapa
         tr = tramo_mapa(A, B, solido)
     elif B.modo == "punta" and (B.enhebra or solido is not None):
@@ -4674,10 +4871,14 @@ def _solido_libre(spec, n: int):
 
 
 def _animar_largo_paso(spec, A: PoseVideo, B: PoseVideo) -> Animado:
+    import dataclasses
     mapa = _mapa_pose(spec, B)
     if (spec.slug, B.n) in AIRE_ARCO:
-        import dataclasses
         B = dataclasses.replace(B, arco=True)
+    if (spec.slug, B.n) in DOBLAR:
+        B = dataclasses.replace(B, doblar=True)
+    if (spec.slug, B.n) in FIRME_AL_FINAL:
+        B = dataclasses.replace(B, al_final=True)
     return animar_largo(A, B, _solido_libre(spec, B.n), None if mapa is None else mapa[0],
                         vuelta=spec.slug in VUELTA_NUDOS)
 
