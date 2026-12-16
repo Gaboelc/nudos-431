@@ -8,6 +8,9 @@ slug: tensor-ajustable
 nombre: Tensor ajustable
 familia: De sujeción
 abok: 1800
+# El paso 4 cambió el 16 dic de 2026: el chicote del remate pasa por debajo del tramo que sube al firme
+# (cruce 8; Gabriel: «Sí, apruebo el cambio»). El filtro 1 del 16 nov ya no vale para ese paso: espera
+# uno nuevo con la ficha nueva. Sigue en `publicado` porque su visor sigue en el sitio, con la ficha de antes.
 estado: publicado
 
 # El filtro 1: Gabriel ata cada paso con cuerda real, con la ficha impresa.
@@ -163,15 +166,15 @@ pasos:
   - titulo: Remata con una vuelta más
     texto: >-
       Vuelve con el chicote por encima del firme, hacia la estaca, y sácalo hacia la tienda
-      por encima del tramo que sube al firme. Aprieta las vueltas y corre el nudo para
+      por debajo del tramo que sube al firme. Aprieta las vueltas y corre el nudo para
       tensar la cuerda.
     voz: >-
       Último paso. Vuelve con el chicote por encima del firme, hacia la estaca, y sácalo hacia
-      la tienda, por encima del tramo que sube al firme. Aprieta las vueltas, y corre el nudo
+      la tienda, por debajo del tramo que sube al firme. Aprieta las vueltas, y corre el nudo
       para tensar la cuerda. Listo.
     trazado: [firme, firme-afuera, firme-junto, firme-torcido, firme-llega, vuelta, vuelve,
               sube, vueltas, sale, cruza-vuelve, sube-afuera, tercera, remata]
-    secuencia: "6O 7U 1O 2U 3O 4U 5O 1U 2O 3U 4O 5U 8U 6U 7O 8O"
+    secuencia: "6O 7U 1O 2U 3O 4U 5O 1U 2O 3U 4O 5U 8O 6U 7O 8U"
     resaltar: {desde: "tercera[0]", hasta: fin}
 
 error:

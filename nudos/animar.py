@@ -2551,12 +2551,13 @@ def _largos_de(A: PoseVideo, B: PoseVideo, w: float) -> np.ndarray:
     return LA + w * (LB - LA)
 
 
-def _tramo_apretar(A: PoseVideo, B: PoseVideo) -> Tramo:
+def _tramo_apretar(A: PoseVideo, B: PoseVideo, firme: bool = False) -> Tramo:
     """La guía del nudo terminado que se aprieta (`APRETAR_COMO_FICHA`): por los estados de `B.apretar`
     (el primero es A), repartidos como en `_repartir_apretado`, pero sin que ningún nodo pase de
     VEL_TIRAR, la mano que tira. El motor la sigue y el contacto separa lo que, en línea recta de un
     estado al siguiente, se cruzaría. Las manos, en el firme (que corre con la cuerda que sale del
-    nudo) y en el chicote."""
+    nudo) y en el chicote. Con `firme`, cada cuadro sin aflojar donde dobla cerrado (`_asentado`): los
+    estados son cuerdas que el motor puede tomar (`animar_largo`)."""
     estados = [np.asarray(x, float) for x in B.apretar]
     d = np.array([0.0] + [float(np.max(np.linalg.norm(b - a, axis=1))) for a, b in zip(estados[:-1], estados[1:])])
     s = np.cumsum(d) / max(float(d.sum()), 1e-12)
@@ -2565,29 +2566,40 @@ def _tramo_apretar(A: PoseVideo, B: PoseVideo) -> Tramo:
         nf += 1
     N = len(B.X)
     largos = np.linalg.norm(np.diff(A.X, axis=0), axis=1)
-    guia = [_cuadro_largo(A.X.copy(), B.h, np.full(N, RESORTE), [0, N - 1], suelto=False, largos=largos)]
+    def cuadro(G):
+        c = _cuadro_largo(G, B.h, np.full(N, RESORTE), [0, N - 1], suelto=False, largos=largos)
+        if firme:
+            c.k = np.full(N, RESORTE)
+            c.curvatura = _curvatura_segura(G)
+        return c
+    guia = [cuadro(A.X.copy())]
     for u in _suave_t(nf + 1)[1:]:
         k = int(np.clip(np.searchsorted(s, u, side="right") - 1, 0, len(estados) - 2))
         t = 0.0 if s[k + 1] <= s[k] else float(np.clip((u - s[k]) / (s[k + 1] - s[k]), 0.0, 1.0))
         G = estados[k] + t * (estados[k + 1] - estados[k])
-        guia.append(_cuadro_largo(G, B.h, np.full(N, RESORTE), [0, N - 1], suelto=False, largos=largos))
-    guia[-1] = _cuadro_largo(B.X.copy(), B.h, np.full(N, RESORTE), [0, N - 1], suelto=False, largos=largos)
+        guia.append(cuadro(G))
+    guia[-1] = cuadro(B.X.copy())
     fases = {"apretar": (0, nf)}
-    guia += _asentado(A, B)
+    guia += _asentado(A, B, firme=firme)
     fases["asentar"] = (nf + 1, len(guia) - 1)
     return Tramo(B.n, "apretar", A.X.copy(), B.X.copy(), guia, fases)
 
 
-def _asentado(A: PoseVideo, B: PoseVideo) -> list[CuadroGuia]:
+def _asentado(A: PoseVideo, B: PoseVideo, firme: bool = False) -> list[CuadroGuia]:
     """El final de cada tramo: la guía en la pose de llegada y los resortes subiendo hasta
-    RESORTE_FIN en ASENTAR s (reemplaza a `encajar`). La mano ya soltó."""
+    RESORTE_FIN en ASENTAR s (reemplaza a `encajar`). La mano ya soltó. Con `firme`, sin aflojar
+    donde la pose dobla cerrado vista desde arriba (`_aflojar`): la pose es una cuerda que el motor
+    puede tomar, sin cúspides, así que el resorte entero y la curva de la pose (`animar_largo`)."""
     out = []
     nA = max(1, int(round(ASENTAR * FPS)))
     largos = _largos_de(A, B, 1.0)
     for i in range(1, nA + 1):
         kk = RESORTE + (RESORTE_FIN - RESORTE) * (i / nA) ** 2
-        out.append(_cuadro_largo(B.X.copy(), B.h, np.full(len(B.X), kk), [0], suelto=False,
-                                 largos=largos))
+        c = _cuadro_largo(B.X.copy(), B.h, np.full(len(B.X), kk), [0], suelto=False, largos=largos)
+        if firme:
+            c.k = np.full(len(B.X), kk)
+            c.curvatura = _curvatura_segura(B.X)
+        out.append(c)
     return out
 
 
@@ -4893,6 +4905,27 @@ def animar_largo(A: PoseVideo, B: PoseVideo, solido=None, buscar=None,
         llega = float(np.max(np.linalg.norm(c5.X[-1] - B.X, axis=1))) <= LIMITE_FIN
         if llega and lanza(tr5, c5) < lanza(tr, c) and estira(c5) <= max(estira(c), 0.005):
             tr, c, fases = tr5, c5, fases5
+    # Si en el apretado de la ficha (`APRETAR_COMO_FICHA`) un nodo salta más de SALTO, se repite firme
+    # (`_tramo_apretar`): en el tensor con el remate por debajo, las vueltas al firme saltaban 0,36 d en
+    # el primer cuadro, sueltas de su pose porque el resorte se aflojaba. Solo entonces: la presilla no cambia.
+    from .fisica.atar import SALTO, saltos
+    if B.apretar is not None and max(saltos(c.X), default=0.0) > SALTO:
+        tr7 = _tramo_apretar(A, B, firme=True)
+        c7, fases7 = atar(tr7)
+        if max(saltos(c7.X), default=0.0) < max(saltos(c.X), default=0.0):
+            tr, c, fases = tr7, c7, fases7
+    # Si al asentarse la cuerda no llega a la pose, se repite con el asentado firme (`_asentado`):
+    # en el paso 4 del tensor ajustable con el remate por debajo (16 dic), las vueltas al firme se
+    # corren 0,6 d de la pausa 3 a la 4; vistas desde arriba doblan cerrado, el resorte quedaba en
+    # 0,84 de 50 y la cuerda paraba a 0,49 d de la pose. Solo entonces: los pasos que llegan no cambian.
+    if "asentar" in tr.fases and float(np.max(np.linalg.norm(c.X[-1] - B.X, axis=1))) > LIMITE_FIN:
+        i0 = tr.fases["asentar"][0]
+        tr6 = Tramo(tr.n, tr.modo, tr.x0, tr.B, tr.guia[:i0] + _asentado(A, B, firme=True),
+                    dict(tr.fases), tr.visible)
+        tr6.fases["asentar"] = (i0, len(tr6.guia) - 1)
+        c6, fases6 = atar(tr6)
+        if float(np.max(np.linalg.norm(c6.X[-1] - B.X, axis=1))) < float(np.max(np.linalg.norm(c.X[-1] - B.X, axis=1))):
+            tr, c, fases = tr6, c6, fases6
     fallas = []
     medidas = {"cuadros_guia": len(tr.guia), "esperas": c.esperas, "newton": c.newton,
                "segundos_seguir": round(time.time() - t0, 1)}
