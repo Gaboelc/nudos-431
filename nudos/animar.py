@@ -768,6 +768,55 @@ def _apretado_en_la_pose(estados: list, final, pose) -> list:
     return out
 
 
+# Los nudos cuyo apretado del video termina como el terminado de la ficha impresa (el apretado sin
+# el motor, `apretar.apretar`), y no como el del motor, que se detiene antes (Gabriel, 16 dic, del
+# tensor ajustable: «Que quede más ajustado»). En el tensor, el del motor dejaba 74,6 d de cuerda
+# entre las vueltas, abiertas, y el de la ficha impresa deja 67,1, cerradas sobre el firme.
+APRETAR_COMO_FICHA = {"tensor-ajustable"}
+
+
+def _rondas_como_ficha(spec, final) -> list[np.ndarray]:
+    """Las rondas del apretado sin el motor (las de `apretar.apretar`, hasta la más apretada que cumple la
+    secuencia y los límites), cada una con los nodos de la ficha del último paso (`final`): la cuerda
+    que el apretado le quita al nudo sale por el firme, derecha, y el chicote queda donde lo deja la
+    ronda. Así cada ronda mide lo que la ficha, y `_apretado_en_la_pose` corre el depósito con ella."""
+    from .apretar import RONDAS, _mesa, _partes, _remuestrear, _ronda
+    from .libre import Reparto, _resultado
+    paso = spec.pasos[-1]
+    kw = _mesa(spec, paso)
+    anfitrion, gravedad, buscar, medir = (kw.get(k) for k in ("anfitrion", "gravedad", "buscar", "medir"))
+    rep0 = final.reparto or Reparto.una(len(final.puntos))
+    h0 = float(final.h)
+    F = np.asarray(final.puntos, float)
+    Nf, L = len(F), (len(F) - 1) * h0
+    u0 = np.arange(Nf) * h0
+    cruces0 = encontrar_cruces(F, h0, rep0.seguido) if buscar is None else buscar(F, h0, u0)[0]
+    partes0 = _partes(F, h0, rep0, cruces0)
+    X, u, rep, h = F.copy(), u0.copy(), rep0, h0
+    rondas, mejor, mejor_largo = [], 0, None
+    for _ in range(RONDAS):
+        parte = partes0[np.clip(np.round(u / h0).astype(int), 0, len(partes0) - 1)]
+        _ronda(X, h, rep, parte, anfitrion, gravedad)
+        X, u, rep, h = _remuestrear(X, u, rep, h)
+        hh, uu = h, u
+        a = _resultado(final.n, X.copy(), h, paso.secuencia, None,
+                       buscar=None if buscar is None else (lambda Y: buscar(Y, hh, uu)),
+                       medir=medir, reparto=None if final.reparto is None else rep, pasadas=paso.pasadas)
+        # Con los nodos de la ficha: la cuerda que falta, por el firme, en la dirección de su primer tramo.
+        Y = np.asarray(X, float)
+        falta = max(0.0, L - float(np.sum(np.linalg.norm(np.diff(Y, axis=0), axis=1))))
+        hacia = Y[0] - Y[1]
+        hacia = hacia / max(float(np.linalg.norm(hacia)), 1e-12)
+        k = max(2, int(math.ceil(falta / h0)) + 1)
+        ext = Y[0] + np.linspace(falta, 0.0, k)[:, None] * hacia
+        rondas.append(_uniforme(np.vstack([ext[:-1], Y]), Nf))
+        if not a.fallas and (mejor_largo is None or a.medidas["largo"] < mejor_largo):
+            mejor, mejor_largo = len(rondas), a.medidas["largo"]
+    if mejor == 0:
+        raise TrazadoError(f"{spec.slug}: ninguna ronda del apretado cumple la secuencia y los límites")
+    return rondas[:mejor]
+
+
 def animar_apretado(spec, modelo) -> Animado | None:
     """El nudo terminado apretándose, del último paso a `modelo.apretado`, en APRETAR s (T18; unos
     cuadros más si hace falta para que nada salte: en un nudo libre, `_repartir_apretado`; en un
@@ -797,7 +846,13 @@ def animar_apretado(spec, modelo) -> Animado | None:
     fallas = []
     tray: list = []
     reparto = None
-    if spec.plantilla is None:
+    if spec.plantilla is None and spec.slug in APRETAR_COMO_FICHA:
+        estados += _rondas_como_ficha(spec, final)
+        Z = estados[-1]
+        if spec.anfitrion is not None and solido is None:
+            from .libre import _en_la_mesa
+            solido = _en_la_mesa(spec.anfitrion, final.n).get("anfitrion")
+    elif spec.plantilla is None:
         from .apretar import _con_motor
         paso = spec.pasos[-1]
         if _con_motor(spec, paso, final, paso.secuencia, trayectoria=tray) is None:
@@ -828,6 +883,15 @@ def animar_apretado(spec, modelo) -> Animado | None:
         pose = poses_atado(modelo)[-1] if spec.plantilla is None else None
         if pose is not None:
             estados = _apretado_en_la_pose(estados, final, pose)
+        if spec.slug in APRETAR_COMO_FICHA:
+            # El motor sigue los estados: en línea recta de una ronda a la siguiente, la cuerda
+            # cortaba camino y dos tramos pasaban a 0,7 d.
+            import dataclasses
+            B = dataclasses.replace(pose, X=np.asarray(estados[-1], float).copy(), apretar=estados[:-1] + [estados[-1]])
+            a = _animar_largo_paso(spec, pose, B)
+            return Animado(final.n + 1, "apretar", a.X, {}, {}, {"apretar": (1, len(a.X) - 1)}, a.fallas,
+                           {**a.medidas, "estados": len(estados),
+                            "distancia": round(float(np.max(np.linalg.norm(Z - A, axis=1))), 3)})
         X = _repartir_apretado(estados)
     cuerdas = ({"cortes": pose.cortes, "grosores": list(pose.grosores)} if hasattr(pose, "cuerdas")
                else _cuerdas_de_la_ficha(final))
@@ -1156,6 +1220,8 @@ class PoseVideo:
                                        # (`_tramo_plantilla_recoge`)
     arco: bool = False                 # si la punta que viene de lejos va por el arco de siempre y no
                                        # por lo bajo (`AIRE_ARCO`)
+    apretar: list | None = None        # el nudo terminado apretándose: los estados que sigue la guía
+                                       # (`_tramo_apretar`, `APRETAR_COMO_FICHA`)
 
     @property
     def puntos(self) -> np.ndarray:
@@ -2320,6 +2386,33 @@ def _largos_de(A: PoseVideo, B: PoseVideo, w: float) -> np.ndarray:
     LA = np.linalg.norm(np.diff(A.X, axis=0), axis=1)
     LB = np.linalg.norm(np.diff(B.X, axis=0), axis=1)
     return LA + w * (LB - LA)
+
+
+def _tramo_apretar(A: PoseVideo, B: PoseVideo) -> Tramo:
+    """La guía del nudo terminado que se aprieta (`APRETAR_COMO_FICHA`): por los estados de `B.apretar`
+    (el primero es A), repartidos como en `_repartir_apretado`, pero sin que ningún nodo pase de
+    VEL_TIRAR, la mano que tira. El motor la sigue y el contacto separa lo que, en línea recta de un
+    estado al siguiente, se cruzaría. Las manos, en el firme (que corre con la cuerda que sale del
+    nudo) y en el chicote."""
+    estados = [np.asarray(x, float) for x in B.apretar]
+    d = np.array([0.0] + [float(np.max(np.linalg.norm(b - a, axis=1))) for a, b in zip(estados[:-1], estados[1:])])
+    s = np.cumsum(d) / max(float(d.sum()), 1e-12)
+    nf = max(2, int(round(APRETAR * FPS)))
+    while float(d.sum()) * float(np.max(np.diff(_suave_t(nf + 1)))) * FPS > VEL_TIRAR:
+        nf += 1
+    N = len(B.X)
+    largos = np.linalg.norm(np.diff(A.X, axis=0), axis=1)
+    guia = [_cuadro_largo(A.X.copy(), B.h, np.full(N, RESORTE), [0, N - 1], suelto=False, largos=largos)]
+    for u in _suave_t(nf + 1)[1:]:
+        k = int(np.clip(np.searchsorted(s, u, side="right") - 1, 0, len(estados) - 2))
+        t = 0.0 if s[k + 1] <= s[k] else float(np.clip((u - s[k]) / (s[k + 1] - s[k]), 0.0, 1.0))
+        G = estados[k] + t * (estados[k + 1] - estados[k])
+        guia.append(_cuadro_largo(G, B.h, np.full(N, RESORTE), [0, N - 1], suelto=False, largos=largos))
+    guia[-1] = _cuadro_largo(B.X.copy(), B.h, np.full(N, RESORTE), [0, N - 1], suelto=False, largos=largos)
+    fases = {"apretar": (0, nf)}
+    guia += _asentado(A, B)
+    fases["asentar"] = (nf + 1, len(guia) - 1)
+    return Tramo(B.n, "apretar", A.X.copy(), B.X.copy(), guia, fases)
 
 
 def _asentado(A: PoseVideo, B: PoseVideo) -> list[CuadroGuia]:
@@ -4487,7 +4580,9 @@ def _tramo_atado(A: PoseVideo, B: PoseVideo, solido=None, vuelta: bool = False) 
     # Si el firme forma una gaza, se forma volteando una bolsa (sin un anfitrión, que la bolsa no
     # conoce); si no, lo que cambia va guiado nodo a nodo.
     tira = False
-    if isinstance(solido, Tablon):
+    if B.apretar is not None:
+        tr = _tramo_apretar(A, B)
+    elif isinstance(solido, Tablon):
         from .guia_mapa import tramo as tramo_mapa
         tr = tramo_mapa(A, B, solido)
     elif B.modo == "punta" and (B.enhebra or solido is not None):
