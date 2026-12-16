@@ -610,10 +610,12 @@ def test_si_queda_lejos_sigue_asentandose_en_tandas(monkeypatch):
 def test_cada_tanda_de_asentar_sigue_desde_la_anterior(monkeypatch):
     # La media llave 2 se ataba 4 veces entera, una por tanda (14 dic): cada tanda sigue desde donde
     # quedó el motor (`seguir` con `desde`), que da lo mismo que atar la guía alargada.
+    # Como el motor de mentira nunca llega, después va el reintento con el asentado firme (16 dic), que
+    # empieza de cero y también sigue tanda a tanda.
     desdes = []
     _asentar_con_motor_falso(monkeypatch, lambda n: 0.4, desdes)
-    assert len(desdes) == 4 and desdes[0][0] is None
-    assert all(desdes[k][0] is desdes[k - 1][1] for k in range(1, 4))
+    assert len(desdes) == 8 and desdes[0][0] is None and desdes[4][0] is None
+    assert all(desdes[k][0] is desdes[k - 1][1] for k in (1, 2, 3, 5, 6, 7))
 
 
 def test_si_ya_quedo_cerca_no_se_asienta_de_mas(monkeypatch):
@@ -1298,3 +1300,19 @@ def test_la_cola_de_la_presilla_va_en_u_junto_al_nudo():
         assert np.mean(cola[:, 1] < -1.5) > 0.8          # del lado de quien ata, delante del poste
         assert np.linalg.norm(p.X[-1, :2] - B.ficha[B.r1 - 1, :2]) < 7.0
     assert P[3].X[-1, 1] > 1.5                            # la 4, detrás del poste
+
+
+def test_el_asentado_firme_no_afloja_donde_la_pose_dobla_cerrado():
+    # El reintento de `animar_largo` cuando la cuerda no llega a la pose (el tensor 4 con el remate por
+    # debajo, 16 dic): el resorte entero y la curva de la pose, también donde dobla cerrado desde arriba.
+    from nudos import animar
+    t = np.linspace(0, 2 * np.pi, 80)
+    X = np.column_stack([0.6 * np.cos(t), 0.6 * np.sin(t), np.linspace(0, 4, 80)])
+    B = animar.PoseVideo.__new__(animar.PoseVideo)
+    B.X, B.h = X, float(np.linalg.norm(X[1] - X[0]))
+    normal = animar._asentado(B, B)
+    firme = animar._asentado(B, B, firme=True)
+    assert len(normal) == len(firme)
+    assert np.min(normal[-1].k) < 0.5 * animar.RESORTE_FIN
+    assert np.allclose(firme[-1].k, animar.RESORTE_FIN)
+    assert np.allclose(firme[-1].curvatura, animar._curvatura_segura(X))
