@@ -1229,15 +1229,16 @@ def test_solo_el_tensor_y_la_presilla_se_aprietan_como_la_ficha_impresa():
     # todos los nudos se le pregunta aparte.
     from nudos.animar import APRETAR_COMO_FICHA, COLA_EN_U
     assert APRETAR_COMO_FICHA == {"tensor-ajustable", "presilla-de-alondra"}
-    assert COLA_EN_U == {"presilla-de-alondra", "ballestrinque"}
+    assert COLA_EN_U == {"presilla-de-alondra", "ballestrinque", "constrictor"}
 
 
-def test_solo_el_paso_4_del_ballestrinque_va_por_el_aire_pegado():
+def test_solo_el_ballestrinque_4_y_el_constrictor_3_y_4_van_por_el_aire_pegado():
     # Gabriel, 16 dic, del ballestrinque: «Pido el mismo cambio» que en la presilla (el movimiento
     # alrededor del poste). En el paso 4, la punta, detrás del palo, subía a 6 d para bajar por detrás
-    # de él a la entrada, sin pasar por encima de nada.
+    # de él a la entrada, sin pasar por encima de nada. Del constrictor, el mismo cambio: los pasos 3 y 4
+    # (el 2 ya va a lo mínimo; el 5, aprobado el 10 dic, no cambia).
     from nudos.animar import AIRE_PEGADO
-    assert AIRE_PEGADO == {("ballestrinque", 4)}
+    assert AIRE_PEGADO == {("ballestrinque", 4), ("constrictor", 3), ("constrictor", 4)}
 
 
 def test_el_aire_pegado_no_sube_mas_de_lo_que_pide_lo_que_hay_debajo():
@@ -1253,6 +1254,26 @@ def test_el_aire_pegado_no_sube_mas_de_lo_que_pide_lo_que_hay_debajo():
     Q, l = animar._por_largo(animar._aire(p0, t, p1, t, a), 0.1)
     lejos = l < l[-1] - animar.AIRE_ENTRADA
     assert np.min(np.linalg.norm(Q[lejos][:, None] - quieta[None], axis=2)) >= animar.AIRE_HOLGURA
+
+
+def test_el_aire_pegado_no_cuenta_el_anfitrion_donde_sale_la_punta():
+    # En el constrictor 3 la punta sale de junto al palo y el arco lo roza al subir, a cualquier altura:
+    # eso no lo sube. Lo que entra en el anfitrión más adelante, sí.
+    from nudos import animar
+
+    class Bola:
+        def __init__(self, c, r):
+            self.c, self.r = np.asarray(c, float), r
+
+        def penetracion(self, X):
+            X = np.atleast_2d(X)
+            return float(max(0.0, self.r - np.min(np.linalg.norm(X - self.c, axis=1))))
+
+    p0, p1 = np.array([0.0, 0.0, 0.6]), np.array([10.0, 0.0, 1.6])
+    t = np.array([1.0, 0.0, 0.0])
+    sin = np.zeros((0, 3))
+    assert animar._alto_pegado(p0, t, p1, t, 6.0, sin, Bola([0.5, 0.0, 0.0], 1.0)) == pytest.approx(2.1)
+    assert animar._alto_pegado(p0, t, p1, t, 6.0, sin, Bola([5.0, 0.0, 1.5], 1.5)) > 2.1
 
 
 def test_la_cola_de_la_presilla_va_en_u_junto_al_nudo():
