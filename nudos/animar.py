@@ -1120,7 +1120,7 @@ def _largo_fijo(X: list, h: float) -> tuple[tuple[float, float], list[str]]:
 DEPOSITO_FINAL = 0.0   # d de firme fuera del encuadre en el último paso, además de lo que el firme
                        # gana en el nudo (en el as de guía, 16,6 d al formar la gaza pequeña)
 COLA_RADIO = 2.0       # d: el radio con que la cola de más dobla hacia su dirección
-COLA_EN_U = {"presilla-de-alondra", "ballestrinque"}   # la cola de más, en U junto al nudo (`_cola_u`; Gabriel, 16 dic)
+COLA_EN_U = {"presilla-de-alondra", "ballestrinque", "constrictor"}   # la cola de más, en U junto al nudo (`_cola_u`; Gabriel, 16 dic)
 COLA_U_MIN = 10.0      # d: la cola más corta que va en U; la de menos sigue acostada derecha (`_cola`)
 COLA_U_MARGEN = 14.0   # d: la U no sale de lo que ocupa el nudo terminado, visto desde arriba, más esto
 COLA_U_RADIOS = (3.0, 4.0, 5.0)   # d: el radio de la vuelta de la U
@@ -2324,8 +2324,10 @@ AIRE_ARCO = {("nudo-de-liberacion-rapida", 4), ("media-llave-y-dos-cotes", 2)}
 # Los pasos en que la punta va por el aire lo más baja que puede (`_alto_pegado`), y no a AIRE_SOBRE
 # por encima de lo más alto del nudo. Ballestrinque 4 (Gabriel, 16 dic, del movimiento alrededor del
 # poste): la punta, detrás del palo, subía a 5,4 d (la cuerda sobre el palo, a 4,5, más 1,5) para
-# bajar enseguida por detrás de él a la entrada, sin pasar por encima de nada.
-AIRE_PEGADO = {("ballestrinque", 4)}
+# bajar enseguida por detrás de él a la entrada, sin pasar por encima de nada. Constrictor 3 y 4 (Gabriel,
+# 16 dic: «Pido el mismo cambio»): la punta subía a 6,0 y 6,4 d; el 2 ya va a lo mínimo, la entrada
+# más 0,5 (lo alto de ese paso es la punta dando la vuelta encima del palo, ya enhebrando).
+AIRE_PEGADO = {("ballestrinque", 4), ("constrictor", 3), ("constrictor", 4)}
 AIRE_SOBRE = 1.5        # d: el arco de siempre pasa esto sobre lo más alto del nudo
 AIRE_PEGADO_PASO = 0.25 # d: `_alto_pegado` prueba las alturas de a esto
 
@@ -2335,7 +2337,9 @@ def _alto_pegado(p0, t0, p1, t1, alto: float, quieta, solido) -> float:
     y la de la entrada más 0,5) hasta `alto`, de a AIRE_PEGADO_PASO, con la que el camino no entra en
     el anfitrión ni pasa a menos de AIRE_HOLGURA (de eje a eje) de la cuerda que no se mueve (`quieta`),
     salvo en los últimos AIRE_ENTRADA, donde la punta llega a lo que cruza (en el ballestrinque 4, la
-    entrada queda contra el costado del palo, 0,15 d dentro de él). Si ninguna sirve, `alto`."""
+    entrada queda contra el costado del palo, 0,15 d dentro de él). Del anfitrión tampoco cuentan los
+    primeros AIRE_ENTRADA, donde la punta sale de junto a él (en el constrictor 3, el arco de siempre
+    roza el costado del palo 0,04 d, a cualquier altura). Si ninguna sirve, `alto`."""
     from scipy.spatial import cKDTree
     minimo = max(float(p0[2]) + 1.0, float(p1[2]) + 0.5)
     arbol = cKDTree(quieta) if len(quieta) else None
@@ -2343,7 +2347,8 @@ def _alto_pegado(p0, t0, p1, t1, alto: float, quieta, solido) -> float:
         Q = _alejar_aire(_aire(p0, t0, p1, t1, float(a)), quieta, solido)
         Q, l = _por_largo(Q, 0.1)
         lejos = l < l[-1] - AIRE_ENTRADA
-        if solido is not None and lejos.any() and float(solido.penetracion(Q[lejos])) > 0.0:
+        medio = lejos & (l > AIRE_ENTRADA)
+        if solido is not None and medio.any() and float(solido.penetracion(Q[medio])) > 0.0:
             continue
         if arbol is not None and lejos.any() and float(arbol.query(Q[lejos])[0].min()) < AIRE_HOLGURA:
             continue
