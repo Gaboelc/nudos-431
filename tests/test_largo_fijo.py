@@ -1189,7 +1189,9 @@ def test_el_tensor_ajustable_se_aprieta_como_el_terminado_de_la_ficha_impresa(mo
     spec, final = m.spec, m.pasos[-1]
     F = np.asarray(final.puntos, float)
     L = (len(F) - 1) * final.h
-    rondas = animar._rondas_como_ficha(spec, final)
+    mapa = []
+    rondas = animar._rondas_como_ficha(spec, final, mapa)
+    assert len(mapa) == 1 and len(mapa[0][0]) == len(mapa[0][1])
     for Y in rondas:
         assert len(Y) == len(F)
         assert abs(np.linalg.norm(np.diff(Y, axis=0), axis=1).sum() / L - 1) < 1e-3
@@ -1222,7 +1224,33 @@ def test_el_tensor_ajustable_se_aprieta_como_el_terminado_de_la_ficha_impresa(mo
     assert np.array_equal(cap["x0"], pose.X) and np.allclose(g[0], pose.X)
 
 
-def test_solo_el_tensor_ajustable_se_aprieta_como_la_ficha_impresa():
-    # Gabriel, 16 dic, del tensor. La regla para todos los nudos se le pregunta aparte.
-    from nudos.animar import APRETAR_COMO_FICHA
-    assert APRETAR_COMO_FICHA == {"tensor-ajustable"}
+def test_solo_el_tensor_y_la_presilla_se_aprietan_como_la_ficha_impresa():
+    # Gabriel, 16 dic, del tensor («Que quede más ajustado») y de la presilla de alondra. La regla para
+    # todos los nudos se le pregunta aparte.
+    from nudos.animar import APRETAR_COMO_FICHA, COLA_EN_U
+    assert APRETAR_COMO_FICHA == {"tensor-ajustable", "presilla-de-alondra"}
+    assert COLA_EN_U == {"presilla-de-alondra"}
+
+
+def test_la_cola_de_la_presilla_va_en_u_junto_al_nudo():
+    # Gabriel, 16 dic: «el movimiento cuando pasa por el poste se ve poco natural y cuando pasa por debajo
+    # del firme también». La cola acostada derecha salía hasta 43 d del poste (detrás de él en la pausa
+    # 1, por la regla del 9 dic) y la mano la traía de vuelta: la punta recorría 95 d en el paso 2. En
+    # U, la cola de las pausas 1 a 3 queda del lado de quien ata (salvo la vuelta junto a la punta),
+    # dentro de lo que ocupa el nudo terminado más COLA_U_MARGEN, y su punta, cerca de donde empieza el
+    # paso siguiente. La 4, corta, sigue derecha detrás del poste, donde empieza el paso 5.
+    from nudos import animar
+    from nudos.prueba_blender import construir_pilotos
+    m = construir_pilotos(["presilla-de-alondra"])["presilla-de-alondra"]
+    P = animar.poses_atado(m)
+    assert animar.comprobar_poses(P, animar._solido_libre(m.spec, 5), m.spec) == []
+    F = np.asarray(m.pasos[-1].puntos, float)[:, :2]
+    lo, hi = F.min(axis=0) - animar.COLA_U_MARGEN, F.max(axis=0) + animar.COLA_U_MARGEN
+    for k in range(3):
+        p, B = P[k], P[k + 1]
+        cola = p.X[int(round((p.o + p.largo) / p.h)) + 1:]
+        assert len(cola) * p.h > animar.COLA_U_MIN
+        assert np.all((cola[:, :2] >= lo) & (cola[:, :2] <= hi))
+        assert np.mean(cola[:, 1] < -1.5) > 0.8          # del lado de quien ata, delante del poste
+        assert np.linalg.norm(p.X[-1, :2] - B.ficha[B.r1 - 1, :2]) < 7.0
+    assert P[3].X[-1, 1] > 1.5                            # la 4, detrás del poste
