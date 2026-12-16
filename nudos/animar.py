@@ -1120,7 +1120,7 @@ def _largo_fijo(X: list, h: float) -> tuple[tuple[float, float], list[str]]:
 DEPOSITO_FINAL = 0.0   # d de firme fuera del encuadre en el último paso, además de lo que el firme
                        # gana en el nudo (en el as de guía, 16,6 d al formar la gaza pequeña)
 COLA_RADIO = 2.0       # d: el radio con que la cola de más dobla hacia su dirección
-COLA_EN_U = {"presilla-de-alondra"}   # la cola de más, en U junto al nudo (`_cola_u`; Gabriel, 16 dic)
+COLA_EN_U = {"presilla-de-alondra", "ballestrinque"}   # la cola de más, en U junto al nudo (`_cola_u`; Gabriel, 16 dic)
 COLA_U_MIN = 10.0      # d: la cola más corta que va en U; la de menos sigue acostada derecha (`_cola`)
 COLA_U_MARGEN = 14.0   # d: la U no sale de lo que ocupa el nudo terminado, visto desde arriba, más esto
 COLA_U_RADIOS = (3.0, 4.0, 5.0)   # d: el radio de la vuelta de la U
@@ -1233,6 +1233,7 @@ class PoseVideo:
                                        # (`_tramo_plantilla_recoge`)
     arco: bool = False                 # si la punta que viene de lejos va por el arco de siempre y no
                                        # por lo bajo (`AIRE_ARCO`)
+    pegado: bool = False               # si la punta va por el aire lo más baja que puede (`AIRE_PEGADO`)
     apretar: list | None = None        # el nudo terminado apretándose: los estados que sigue la guía
                                        # (`_tramo_apretar`, `APRETAR_COMO_FICHA`)
 
@@ -2320,6 +2321,35 @@ def _radio_min(Q, paso: float = 0.2) -> float:
 # también va bajo, a 2 d desde la mitad (`D:/nudos/atar-33/sesion/aire-nuevo/media-llave-2-aire.png`).
 AIRE_ARCO = {("nudo-de-liberacion-rapida", 4), ("media-llave-y-dos-cotes", 2)}
 
+# Los pasos en que la punta va por el aire lo más baja que puede (`_alto_pegado`), y no a AIRE_SOBRE
+# por encima de lo más alto del nudo. Ballestrinque 4 (Gabriel, 16 dic, del movimiento alrededor del
+# poste): la punta, detrás del palo, subía a 5,4 d (la cuerda sobre el palo, a 4,5, más 1,5) para
+# bajar enseguida por detrás de él a la entrada, sin pasar por encima de nada.
+AIRE_PEGADO = {("ballestrinque", 4)}
+AIRE_SOBRE = 1.5        # d: el arco de siempre pasa esto sobre lo más alto del nudo
+AIRE_PEGADO_PASO = 0.25 # d: `_alto_pegado` prueba las alturas de a esto
+
+
+def _alto_pegado(p0, t0, p1, t1, alto: float, quieta, solido) -> float:
+    """La altura más baja del arco (`_aire`, con `_alejar_aire`), de la mínima (la de la punta más 1 d
+    y la de la entrada más 0,5) hasta `alto`, de a AIRE_PEGADO_PASO, con la que el camino no entra en
+    el anfitrión ni pasa a menos de AIRE_HOLGURA (de eje a eje) de la cuerda que no se mueve (`quieta`),
+    salvo en los últimos AIRE_ENTRADA, donde la punta llega a lo que cruza (en el ballestrinque 4, la
+    entrada queda contra el costado del palo, 0,15 d dentro de él). Si ninguna sirve, `alto`."""
+    from scipy.spatial import cKDTree
+    minimo = max(float(p0[2]) + 1.0, float(p1[2]) + 0.5)
+    arbol = cKDTree(quieta) if len(quieta) else None
+    for a in np.arange(minimo, alto, AIRE_PEGADO_PASO):
+        Q = _alejar_aire(_aire(p0, t0, p1, t1, float(a)), quieta, solido)
+        Q, l = _por_largo(Q, 0.1)
+        lejos = l < l[-1] - AIRE_ENTRADA
+        if solido is not None and lejos.any() and float(solido.penetracion(Q[lejos])) > 0.0:
+            continue
+        if arbol is not None and lejos.any() and float(arbol.query(Q[lejos])[0].min()) < AIRE_HOLGURA:
+            continue
+        return float(a)
+    return alto
+
 
 def _aire_bajo_juntar(p0, t0, p1, arco, sube: float):
     """El camino de `_aire_bajo` que se junta con `arco` a `sube` de la entrada: (camino, lo bajo,
@@ -2957,7 +2987,9 @@ def _tramo_largo_punta(A: PoseVideo, B: PoseVideo, solido=None, cinta=None,
         t_ent[2] = 0.0
         t_ent = t_ent / max(float(np.linalg.norm(t_ent)), 1e-12)
         nudo = A.X[sig <= o + s0 + 1e-9]
-        alto = max(float(np.max(nudo[:, 2])) + 1.5, float(A.X[-1, 2]) + 1.0, float(E[2]) + 0.5)
+        alto = max(float(np.max(nudo[:, 2])) + AIRE_SOBRE, float(A.X[-1, 2]) + 1.0, float(E[2]) + 0.5)
+        if B.pegado:
+            alto = _alto_pegado(A.X[-1], t_ini, E, t_ent, alto, nudo, solido)
         bajo = None if B.arco else _aire_bajo(A.X[-1], t_ini, E, t_ent, alto, nudo, solido)
         Q, lq = _por_largo(_aire(A.X[-1], t_ini, E, t_ent, alto) if bajo is None else bajo)
         Q2 = _alejar_aire(Q, nudo, solido)
@@ -4901,6 +4933,9 @@ def _animar_largo_paso(spec, A: PoseVideo, B: PoseVideo) -> Animado:
     if (spec.slug, B.n) in AIRE_ARCO:
         import dataclasses
         B = dataclasses.replace(B, arco=True)
+    if (spec.slug, B.n) in AIRE_PEGADO:
+        import dataclasses
+        B = dataclasses.replace(B, pegado=True)
     return animar_largo(A, B, _solido_libre(spec, B.n), None if mapa is None else mapa[0],
                         vuelta=spec.slug in VUELTA_NUDOS)
 
