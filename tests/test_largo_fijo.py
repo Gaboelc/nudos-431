@@ -1174,3 +1174,55 @@ def test_el_apretado_largo_dura_lo_que_haga_falta_para_que_nada_salte():
     assert len(X) > round(APRETAR * FPS) + 1
     assert max(saltos(X)) <= APRETAR_MARGEN * SALTO + 1e-9
     assert np.allclose(X[0], largo[0]) and np.allclose(X[-1], largo[-1])
+
+
+def test_el_tensor_ajustable_se_aprieta_como_el_terminado_de_la_ficha_impresa(monkeypatch):
+    # Gabriel, 16 dic: «Que quede más ajustado». El apretado del motor dejaba 74,6 d de cuerda entre las
+    # vueltas, abiertas; el de la ficha impresa (sin el motor), 67,1. El video va por las rondas de ese
+    # apretado (`_rondas_como_ficha`), cada una con los nodos de la ficha: la cuerda que sale del nudo
+    # corre por el firme, y la última es el apretado de la ficha.
+    from nudos import animar
+    from nudos.apretar import _mesa, apretar
+    from nudos.fisica import atar
+    from nudos.prueba_blender import construir_pilotos
+    m = construir_pilotos(["tensor-ajustable"])["tensor-ajustable"]
+    spec, final = m.spec, m.pasos[-1]
+    F = np.asarray(final.puntos, float)
+    L = (len(F) - 1) * final.h
+    rondas = animar._rondas_como_ficha(spec, final)
+    for Y in rondas:
+        assert len(Y) == len(F)
+        assert abs(np.linalg.norm(np.diff(Y, axis=0), axis=1).sum() / L - 1) < 1e-3
+    ficha = apretar(final, spec.pasos[-1].secuencia, spec.pasos[-1].pasadas, **_mesa(spec, spec.pasos[-1]))
+    Z = np.asarray(ficha.puntos, float)
+    # El apretado de la ficha es el final de la última ronda, desde el chicote.
+    largo_Z = np.linalg.norm(np.diff(Z, axis=0), axis=1).sum()
+    Y = rondas[-1]
+    u = np.r_[0, np.cumsum(np.linalg.norm(np.diff(Y, axis=0), axis=1))]
+    uz = L - largo_Z + np.r_[0, np.cumsum(np.linalg.norm(np.diff(Z, axis=0), axis=1))]
+    Yz = np.column_stack([np.interp(uz, u, Y[:, i]) for i in range(3)])
+    assert np.max(np.linalg.norm(Yz - Z, axis=1)) < 0.1      # 0,04 d en la mediana: el remuestreo
+    assert largo_Z < L - 10.0
+
+    # La guía que sigue el motor: del último paso al apretado, sin que nada pase de la mano que tira.
+    class Corte(BaseException):
+        pass
+    cap = {}
+
+    def corta(x0, g, *a, **k):
+        cap["x0"], cap["g"] = x0, g
+        raise Corte()
+    monkeypatch.setattr(atar, "seguir", corta)
+    with pytest.raises(Corte):
+        animar.animar_apretado(spec, m)
+    g = [c.G for c in cap["g"]]
+    v = max(np.linalg.norm(g[i] - g[i - 1], axis=1).max() for i in range(1, len(g))) * FPS
+    assert v <= animar.VEL_TIRAR + 1e-6
+    pose = animar.poses_atado(m)[-1]
+    assert np.array_equal(cap["x0"], pose.X) and np.allclose(g[0], pose.X)
+
+
+def test_solo_el_tensor_ajustable_se_aprieta_como_la_ficha_impresa():
+    # Gabriel, 16 dic, del tensor. La regla para todos los nudos se le pregunta aparte.
+    from nudos.animar import APRETAR_COMO_FICHA
+    assert APRETAR_COMO_FICHA == {"tensor-ajustable"}
