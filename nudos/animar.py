@@ -1120,7 +1120,7 @@ def _largo_fijo(X: list, h: float) -> tuple[tuple[float, float], list[str]]:
 DEPOSITO_FINAL = 0.0   # d de firme fuera del encuadre en el último paso, además de lo que el firme
                        # gana en el nudo (en el as de guía, 16,6 d al formar la gaza pequeña)
 COLA_RADIO = 2.0       # d: el radio con que la cola de más dobla hacia su dirección
-COLA_EN_U = {"presilla-de-alondra", "ballestrinque", "constrictor"}   # la cola de más, en U junto al nudo (`_cola_u`; Gabriel, 16 dic)
+COLA_EN_U = {"presilla-de-alondra", "ballestrinque", "constrictor", "vuelta-de-cornamusa"}   # la cola de más, en U junto al nudo (`_cola_u`; Gabriel, 16 dic)
 COLA_U_MIN = 10.0      # d: la cola más corta que va en U; la de menos sigue acostada derecha (`_cola`)
 COLA_U_MARGEN = 14.0   # d: la U no sale de lo que ocupa el nudo terminado, visto desde arriba, más esto
 COLA_U_RADIOS = (3.0, 4.0, 5.0)   # d: el radio de la vuelta de la U
@@ -2328,7 +2328,10 @@ AIRE_ARCO = {("nudo-de-liberacion-rapida", 4), ("media-llave-y-dos-cotes", 2)}
 # bajar enseguida por detrás de él a la entrada, sin pasar por encima de nada. Constrictor 3 y 4 (Gabriel,
 # 16 dic: «Pido el mismo cambio»): la punta subía a 6,0 y 6,4 d; el 2 ya va a lo mínimo, la entrada
 # más 0,5 (lo alto de ese paso es la punta dando la vuelta encima del palo, ya enhebrando).
-AIRE_PEGADO = {("ballestrinque", 4), ("constrictor", 3), ("constrictor", 4)}
+# Vuelta de cornamusa 4 a 6 (Gabriel, 16 dic: «Lo mismo»): con la cola en U, los arcos de los pasos 2 y 3
+# ya van a 2,1 y 2,6 d; el del 6 bajaba de 6,1 a 4,6.
+AIRE_PEGADO = {("ballestrinque", 4), ("constrictor", 3), ("constrictor", 4),
+               ("vuelta-de-cornamusa", 4), ("vuelta-de-cornamusa", 5), ("vuelta-de-cornamusa", 6)}
 AIRE_SOBRE = 1.5        # d: el arco de siempre pasa esto sobre lo más alto del nudo
 AIRE_PEGADO_PASO = 0.25 # d: `_alto_pegado` prueba las alturas de a esto
 

@@ -1231,7 +1231,7 @@ def test_solo_el_tensor_y_la_presilla_se_aprietan_como_la_ficha_impresa():
     # todos los nudos se le pregunta aparte.
     from nudos.animar import APRETAR_COMO_FICHA, COLA_EN_U
     assert APRETAR_COMO_FICHA == {"tensor-ajustable", "presilla-de-alondra"}
-    assert COLA_EN_U == {"presilla-de-alondra", "ballestrinque", "constrictor"}
+    assert COLA_EN_U == {"presilla-de-alondra", "ballestrinque", "constrictor", "vuelta-de-cornamusa"}
 
 
 def test_solo_el_ballestrinque_4_y_el_constrictor_3_y_4_van_por_el_aire_pegado():
@@ -1240,7 +1240,8 @@ def test_solo_el_ballestrinque_4_y_el_constrictor_3_y_4_van_por_el_aire_pegado()
     # de él a la entrada, sin pasar por encima de nada. Del constrictor, el mismo cambio: los pasos 3 y 4
     # (el 2 ya va a lo mínimo; el 5, aprobado el 10 dic, no cambia).
     from nudos.animar import AIRE_PEGADO
-    assert AIRE_PEGADO == {("ballestrinque", 4), ("constrictor", 3), ("constrictor", 4)}
+    assert AIRE_PEGADO == {("ballestrinque", 4), ("constrictor", 3), ("constrictor", 4),
+                           ("vuelta-de-cornamusa", 4), ("vuelta-de-cornamusa", 5), ("vuelta-de-cornamusa", 6)}
 
 
 def test_el_aire_pegado_no_sube_mas_de_lo_que_pide_lo_que_hay_debajo():

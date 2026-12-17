@@ -62,11 +62,15 @@ GIRO = math.radians(8)     # el giro lento a lo largo de un paso
 POLAR, AZ, FOV = 0.68, -0.32, 30.0   # la vista «3d» de render/escena.js
 ANTES_DEL_NUDO = 6.0       # d: la toma empieza tanto antes del primer cruce
 SEMIANCHO_MIN = 8.0        # d
-# Los nudos en que la toma de un paso sin cruces propios empieza en el primer cruce del primer paso que
-# sigue y los tiene (`tomas`), y no en el comienzo de la ficha. Media llave y dos cotes (Gabriel, 16 dic:
-# «Acercar la camara»): en el paso 2, las dos vueltas al poste no cruzan la cuerda y la toma iba desde
-# el firme, a 36 d del poste; la cámara quedaba a 94 d, y en los pasos 3 a 5, a 60 o 67.
-ENCUADRE_DEL_SIGUIENTE = {"media-llave-y-dos-cotes"}
+# Los nudos con la cámara cerca (`tomas`; Gabriel, 16 dic, de la media llave: «Acercar la camara»; de la
+# cornamusa: «Lo mismo»). Dos cosas: (1) la toma de un paso sin cruces propios empieza en el primer cruce
+# del primer paso que sigue y los tiene, y no en el comienzo de la ficha (en el paso 2 de la media llave
+# las vueltas al poste no cruzan la cuerda y la toma iba desde el firme, a 36 d del poste); (2) de los
+# cuadros del motor cuenta solo lo que pasa a ENCUADRE_MARGEN de la caja de las dos pausas, vista desde
+# arriba: la cola que se recoge y la punta en el aire la abrían (en la cornamusa, de 42 a 50 d con las
+# pausas a 71 a 80 con el motor; con el margen, de 47 a 56).
+ENCUADRE_CERCA = {"media-llave-y-dos-cotes", "vuelta-de-cornamusa"}
+ENCUADRE_MARGEN = 3.0      # d
 LENTO = 6.0                # d: en una plantilla, la primera cuerda nueva de cada paso va a 1×
 RAPIDO, MUY_RAPIDO = 3.0, 5.0   # lo demás de cada paso, y lo de un paso que repite (T18)
 RAMPA_VEL = 0.5            # s: lo que tarda un cambio de velocidad
@@ -736,15 +740,20 @@ def tomas(modelo, sim: list[Cuadro], formato: str, continuo: float | None = None
             pa = P[n - 1] if n - 1 in P else P[n]
             pb = P[n] if n in P else pa
             sB = _sigma_primer_cruce(pb)
-            if sB is None and spec.slug in ENCUADRE_DEL_SIGUIENTE:
+            cerca = spec.slug in ENCUADRE_CERCA
+            if sB is None and cerca:
                 sB = next((x for k in sorted(P) if k > pb.n and (x := _sigma_primer_cruce(P[k])) is not None),
                           None)
             ia = _nudo_del_video(pa, sB)
             ib = _nudo_del_video(pb, sB)
             i0, i1 = min(ia[0], ib[0]), max(ia[1], ib[1])
             partes = [pa.X[ia[0]:ia[1] + 1], pb.X[ib[0]:ib[1] + 1]]
-            partes += [np.asarray(x)[i0:i1 + 1] for x in Xs[::10]]
-            pts = _con_minimo(np.vstack(partes))
+            pausas = np.vstack(partes)
+            mov = np.vstack([np.asarray(x)[i0:i1 + 1] for x in Xs[::10]])
+            if cerca:
+                lo, hi = pausas[:, :2].min(axis=0) - ENCUADRE_MARGEN, pausas[:, :2].max(axis=0) + ENCUADRE_MARGEN
+                mov = mov[np.all((mov[:, :2] >= lo) & (mov[:, :2] <= hi), axis=1)]
+            pts = _con_minimo(np.vstack([pausas, mov]))
         else:
             pts = np.vstack([A, B] + [np.asarray(x) for x in Xs[::10]])
             e = spec.encuadre
