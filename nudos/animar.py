@@ -768,11 +768,14 @@ def _apretado_en_la_pose(estados: list, final, pose) -> list:
     return out
 
 
-# Los nudos cuyo apretado del video termina como el terminado de la ficha impresa (el apretado sin
-# el motor, `apretar.apretar`), y no como el del motor, que se detiene antes (Gabriel, 16 dic, del
-# tensor ajustable: «Que quede más ajustado»). En el tensor, el del motor dejaba 74,6 d de cuerda
-# entre las vueltas, abiertas, y el de la ficha impresa deja 67,1, cerradas sobre el firme.
-APRETAR_COMO_FICHA = {"tensor-ajustable", "presilla-de-alondra"}
+# El apretado del video termina como el terminado de la ficha impresa (el apretado sin el motor,
+# `apretar.apretar`), y no como el del motor, que se detiene antes o sigue de más. Empezó en el tensor
+# ajustable (Gabriel, 16 dic: «Que quede más ajustado»: el del motor dejaba 74,6 d de cuerda entre las
+# vueltas, abiertas, y el de la ficha 67,1, cerradas sobre el firme) y la presilla, y vale para todos
+# (Gabriel, 17 dic: «Sí, en todos»): los nudos libres de una cuerda. Los amarres ya siguen el cálculo de
+# la ficha (`plantillas.pasos.apretado_con_motor`), y los de dos cuerdas van aparte.
+def aprieta_como_ficha(spec) -> bool:
+    return spec.plantilla is None and not spec.cuerdas
 
 
 def _rondas_como_ficha(spec, final, mapa: list | None = None) -> list[np.ndarray]:
@@ -853,8 +856,17 @@ def animar_apretado(spec, modelo) -> Animado | None:
     tray: list = []
     reparto = None
     mapa_ficha: list = []
-    if spec.plantilla is None and spec.slug in APRETAR_COMO_FICHA:
-        estados += _rondas_como_ficha(spec, final, mapa_ficha)
+    como_ficha = aprieta_como_ficha(spec)
+    if como_ficha:
+        # Si desde el último paso del video ninguna ronda cumple la secuencia y los límites (17 dic: el
+        # ballestrinque doble, el constrictor, la eslinga de barril, el fugitivo y la vuelta de braza),
+        # el apretado del motor, como antes.
+        try:
+            rondas = _rondas_como_ficha(spec, final, mapa_ficha)
+        except TrazadoError:
+            como_ficha, mapa_ficha = False, []
+    if como_ficha:
+        estados += rondas
         Z = estados[-1]
         if spec.anfitrion is not None and solido is None:
             from .libre import _en_la_mesa
@@ -890,7 +902,7 @@ def animar_apretado(spec, modelo) -> Animado | None:
         pose = poses_atado(modelo)[-1] if spec.plantilla is None else None
         if pose is not None:
             estados = _apretado_en_la_pose(estados, final, pose)
-        if spec.slug in APRETAR_COMO_FICHA:
+        if como_ficha:
             # El motor sigue los estados: en línea recta de una ronda a la siguiente, la cuerda
             # cortaba camino y dos tramos pasaban a 0,7 d.
             import dataclasses
@@ -1236,7 +1248,7 @@ class PoseVideo:
                                        # por lo bajo (`AIRE_ARCO`)
     pegado: bool = False               # si la punta va por el aire lo más baja que puede (`AIRE_PEGADO`)
     apretar: list | None = None        # el nudo terminado apretándose: los estados que sigue la guía
-                                       # (`_tramo_apretar`, `APRETAR_COMO_FICHA`)
+                                       # (`_tramo_apretar`, `aprieta_como_ficha`)
 
     @property
     def puntos(self) -> np.ndarray:
@@ -2556,7 +2568,7 @@ def _largos_de(A: PoseVideo, B: PoseVideo, w: float) -> np.ndarray:
 
 
 def _tramo_apretar(A: PoseVideo, B: PoseVideo, firme: bool = False) -> Tramo:
-    """La guía del nudo terminado que se aprieta (`APRETAR_COMO_FICHA`): por los estados de `B.apretar`
+    """La guía del nudo terminado que se aprieta (`aprieta_como_ficha`): por los estados de `B.apretar`
     (el primero es A), repartidos como en `_repartir_apretado`, pero sin que ningún nodo pase de
     VEL_TIRAR, la mano que tira. El motor la sigue y el contacto separa lo que, en línea recta de un
     estado al siguiente, se cruzaría. Las manos, en el firme (que corre con la cuerda que sale del
@@ -4909,7 +4921,7 @@ def animar_largo(A: PoseVideo, B: PoseVideo, solido=None, buscar=None,
         llega = float(np.max(np.linalg.norm(c5.X[-1] - B.X, axis=1))) <= LIMITE_FIN
         if llega and lanza(tr5, c5) < lanza(tr, c) and estira(c5) <= max(estira(c), 0.005):
             tr, c, fases = tr5, c5, fases5
-    # Si en el apretado de la ficha (`APRETAR_COMO_FICHA`) un nodo salta más de SALTO, se repite firme
+    # Si en el apretado de la ficha (`aprieta_como_ficha`) un nodo salta más de SALTO, se repite firme
     # (`_tramo_apretar`): en el tensor con el remate por debajo, las vueltas al firme saltaban 0,36 d en
     # el primer cuadro, sueltas de su pose porque el resorte se aflojaba. Solo entonces: la presilla no cambia.
     from .fisica.atar import SALTO, saltos

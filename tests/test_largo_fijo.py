@@ -1226,12 +1226,23 @@ def test_el_tensor_ajustable_se_aprieta_como_el_terminado_de_la_ficha_impresa(mo
     assert np.array_equal(cap["x0"], pose.X) and np.allclose(g[0], pose.X)
 
 
-def test_solo_el_tensor_y_la_presilla_se_aprietan_como_la_ficha_impresa():
-    # Gabriel, 16 dic, del tensor («Que quede más ajustado») y de la presilla de alondra. La regla para
-    # todos los nudos se le pregunta aparte.
-    from nudos.animar import APRETAR_COMO_FICHA, COLA_EN_U
-    assert APRETAR_COMO_FICHA == {"tensor-ajustable", "presilla-de-alondra"}
+def test_los_nudos_con_la_cola_en_u():
+    from nudos.animar import COLA_EN_U
     assert COLA_EN_U == {"presilla-de-alondra", "ballestrinque", "constrictor", "vuelta-de-cornamusa"}
+
+
+def test_todos_los_nudos_libres_de_una_cuerda_se_aprietan_como_la_ficha_impresa():
+    # Gabriel, 16 dic, del tensor («Que quede más ajustado») y de la presilla; 17 dic, de todos: «Sí, en
+    # todos». Los amarres ya siguen el cálculo de la ficha; los de dos cuerdas van aparte.
+    from pathlib import Path
+    from nudos.animar import aprieta_como_ficha
+    from nudos.spec import cargar
+    specs = [cargar(p.stem) for p in sorted(Path("specs").glob("*.yaml"))]
+    libres = [s.slug for s in specs if aprieta_como_ficha(s)]
+    assert {"tensor-ajustable", "presilla-de-alondra", "as-de-guia", "ocho", "simple"} <= set(libres)
+    assert all(s.plantilla is None and not s.cuerdas for s in specs if s.slug in libres)
+    assert not any(aprieta_como_ficha(s) for s in specs if s.plantilla is not None or s.cuerdas)
+    assert any(s.plantilla is not None for s in specs) and any(s.cuerdas for s in specs)
 
 
 def test_solo_el_ballestrinque_4_y_el_constrictor_3_y_4_van_por_el_aire_pegado():
