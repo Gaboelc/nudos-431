@@ -1045,6 +1045,14 @@ def apretar_paso(paso: Paso, anfitrion: Anfitrion, final: Resultado, rondas: int
     apretado lo toma de donde estaba ahí, por su coordenada material, aunque la cuerda se
     acorte."""
     from .apretar import apretar
+    return apretar(final, paso.secuencia, rondas=rondas, registro=registro,
+                   **para_apretar(paso, anfitrion, final))
+
+
+def para_apretar(paso: Paso, anfitrion: Anfitrion, final: Resultado) -> dict:
+    """Lo que `apretar.apretar` necesita para el último paso sobre el poste (`apretar_paso`): el
+    poste, dónde no hay gravedad, cómo buscar los cruces en sus dos mapas y qué medir. También lo usan
+    las rondas del apretado del video (`animar._rondas_como_ficha`)."""
     poste = sobre_superficie(anfitrion)
     X, h, _, sobre = _curva(paso, poste)
     if len(X) != len(final.puntos) or h != final.h:
@@ -1053,9 +1061,8 @@ def apretar_paso(paso: Paso, anfitrion: Anfitrion, final: Resultado, rondas: int
     def buscar(Y, hY, u):
         return _buscar(Y, hY, sobre[np.clip(np.round(u / h).astype(int), 0, len(sobre) - 1)], poste)
 
-    return apretar(final, paso.secuencia, rondas=rondas, anfitrion=poste,
-                   gravedad=lambda Y: poste.cilindricas(Y)[2] > poste.rb + DISTANCIA_SIN_GRAVEDAD,
-                   buscar=buscar, medir=_medir(paso.n, poste), registro=registro)
+    return dict(anfitrion=poste, gravedad=lambda Y: poste.cilindricas(Y)[2] > poste.rb + DISTANCIA_SIN_GRAVEDAD,
+                buscar=buscar, medir=_medir(paso.n, poste))
 
 
 # --------------------------------------------------------------------------
