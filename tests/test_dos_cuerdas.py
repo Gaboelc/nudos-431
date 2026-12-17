@@ -961,3 +961,13 @@ def test_la_toma_del_anillo_no_llega_al_final_del_otro_tramo(poses):
                 assert p.X[i0:i1 + 1, 0].min() > -15.0       # los tramos, desde 6 d antes del primer cruce
             else:
                 assert not _es_anillo(p) and i1 == b
+
+
+@pytest.mark.parametrize("n", [2, 3, 4])
+def test_la_cuerda_de_la_gaza_no_corre_mas_rapido_que_la_mano_del_firme(poses, n):
+    """La cuerda corre por su camino a GAZA_CORRE como mucho: la mano que sostiene el primer firme avanzaba unos
+    0,2 d por cuadro, y con la guía a 0,24 o 0,34 se quedaba hasta 6 d atrás (17 dic)."""
+    from nudos.dos_cuerdas import GAZA_CORRE, guia_gaza
+    P = {p.n: p for p in poses["prusik"]}
+    _, _, med = guia_gaza(P[n - 1], P[n], P[n].mueve)
+    assert np.max(np.abs(np.diff(np.array(med["hebras"]), axis=0))) <= GAZA_CORRE + 0.005
