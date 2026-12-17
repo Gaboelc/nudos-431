@@ -1226,6 +1226,28 @@ def test_el_tensor_ajustable_se_aprieta_como_el_terminado_de_la_ficha_impresa(mo
     assert np.array_equal(cap["x0"], pose.X) and np.allclose(g[0], pose.X)
 
 
+def test_sobre_el_poste_las_rondas_buscan_los_cruces_como_la_ficha(monkeypatch):
+    # 17 dic: con lo de la mesa, el poste del constrictor, la braza, el fugitivo, la eslinga de barril y
+    # el ballestrinque doble se miraba desde arriba, y ninguna ronda cumplía la secuencia. Van con lo
+    # mismo que el apretado de la ficha (`anfitrion.apretar_paso`).
+    from nudos import anfitrion, animar
+    from nudos.spec import cargar
+
+    class Corte(Exception):
+        pass
+    pedidos = []
+
+    def para_apretar(paso, a, final):
+        pedidos.append((paso.n, a.tipo))
+        raise Corte()
+    monkeypatch.setattr(anfitrion, "para_apretar", para_apretar)
+    for slug in ("constrictor", "eslinga-de-barril"):
+        spec = cargar(slug)
+        with pytest.raises(Corte):
+            animar._rondas_como_ficha(spec, None)
+    assert pedidos == [(len(cargar("constrictor").pasos), "poste"), (len(cargar("eslinga-de-barril").pasos), "barril")]
+
+
 def test_los_nudos_con_la_cola_en_u():
     from nudos.animar import COLA_EN_U
     assert COLA_EN_U == {"presilla-de-alondra", "ballestrinque", "constrictor", "vuelta-de-cornamusa"}

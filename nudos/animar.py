@@ -789,7 +789,14 @@ def _rondas_como_ficha(spec, final, mapa: list | None = None) -> list[np.ndarray
     from .apretar import RONDAS, _mesa, _partes, _remuestrear, _ronda
     from .libre import Reparto, _resultado
     paso = spec.pasos[-1]
-    kw = _mesa(spec, paso)
+    if spec.anfitrion is not None and not spec.anfitrion.en_la_mesa:
+        # Sobre un poste, como la ficha (`anfitrion.apretar_paso`): los cruces, en sus dos mapas. Con lo de
+        # la mesa, vistos desde arriba, la cuerda de encima y la de abajo del poste se cruzaban, y en el
+        # constrictor ninguna ronda cumplía la secuencia (17 dic).
+        from .anfitrion import para_apretar
+        kw = para_apretar(paso, spec.anfitrion, final)
+    else:
+        kw = _mesa(spec, paso)
     anfitrion, gravedad, buscar, medir = (kw.get(k) for k in ("anfitrion", "gravedad", "buscar", "medir"))
     rep0 = final.reparto or Reparto.una(len(final.puntos))
     h0 = float(final.h)
@@ -858,9 +865,8 @@ def animar_apretado(spec, modelo) -> Animado | None:
     mapa_ficha: list = []
     como_ficha = aprieta_como_ficha(spec)
     if como_ficha:
-        # Si desde el último paso del video ninguna ronda cumple la secuencia y los límites (17 dic: el
-        # ballestrinque doble, el constrictor, la eslinga de barril, el fugitivo y la vuelta de braza),
-        # el apretado del motor, como antes.
+        # Si desde el último paso del video ninguna ronda cumple la secuencia y los límites, el apretado
+        # del motor, como antes. (17 dic: hoy cumplen todos los nudos libres de una cuerda que se aprietan.)
         try:
             rondas = _rondas_como_ficha(spec, final, mapa_ficha)
         except TrazadoError:
