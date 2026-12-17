@@ -62,6 +62,11 @@ GIRO = math.radians(8)     # el giro lento a lo largo de un paso
 POLAR, AZ, FOV = 0.68, -0.32, 30.0   # la vista «3d» de render/escena.js
 ANTES_DEL_NUDO = 6.0       # d: la toma empieza tanto antes del primer cruce
 SEMIANCHO_MIN = 8.0        # d
+# Los nudos en que la toma de un paso sin cruces propios empieza en el primer cruce del primer paso que
+# sigue y los tiene (`tomas`), y no en el comienzo de la ficha. Media llave y dos cotes (Gabriel, 16 dic:
+# «Acercar la camara»): en el paso 2, las dos vueltas al poste no cruzan la cuerda y la toma iba desde
+# el firme, a 36 d del poste; la cámara quedaba a 94 d, y en los pasos 3 a 5, a 60 o 67.
+ENCUADRE_DEL_SIGUIENTE = {"media-llave-y-dos-cotes"}
 LENTO = 6.0                # d: en una plantilla, la primera cuerda nueva de cada paso va a 1×
 RAPIDO, MUY_RAPIDO = 3.0, 5.0   # lo demás de cada paso, y lo de un paso que repite (T18)
 RAMPA_VEL = 0.5            # s: lo que tarda un cambio de velocidad
@@ -731,6 +736,9 @@ def tomas(modelo, sim: list[Cuadro], formato: str, continuo: float | None = None
             pa = P[n - 1] if n - 1 in P else P[n]
             pb = P[n] if n in P else pa
             sB = _sigma_primer_cruce(pb)
+            if sB is None and spec.slug in ENCUADRE_DEL_SIGUIENTE:
+                sB = next((x for k in sorted(P) if k > pb.n and (x := _sigma_primer_cruce(P[k])) is not None),
+                          None)
             ia = _nudo_del_video(pa, sB)
             ib = _nudo_del_video(pb, sB)
             i0, i1 = min(ia[0], ib[0]), max(ia[1], ib[1])

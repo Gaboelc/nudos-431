@@ -610,8 +610,8 @@ def test_si_queda_lejos_sigue_asentandose_en_tandas(monkeypatch):
 def test_cada_tanda_de_asentar_sigue_desde_la_anterior(monkeypatch):
     # La media llave 2 se ataba 4 veces entera, una por tanda (14 dic): cada tanda sigue desde donde
     # quedó el motor (`seguir` con `desde`), que da lo mismo que atar la guía alargada.
-    # Como el motor de mentira nunca llega, después va el reintento con el asentado firme (16 dic), que
-    # empieza de cero y también sigue tanda a tanda.
+    # Como el motor de mentira nunca llega (y queda cerca, a menos de ASENTAR_FIRME_HASTA), después va el
+    # reintento con el asentado firme (16 dic), que empieza de cero y también sigue tanda a tanda.
     desdes = []
     _asentar_con_motor_falso(monkeypatch, lambda n: 0.4, desdes)
     assert len(desdes) == 8 and desdes[0][0] is None and desdes[4][0] is None
@@ -1316,3 +1316,10 @@ def test_el_asentado_firme_no_afloja_donde_la_pose_dobla_cerrado():
     assert np.min(normal[-1].k) < 0.5 * animar.RESORTE_FIN
     assert np.allclose(firme[-1].k, animar.RESORTE_FIN)
     assert np.allclose(firme[-1].curvatura, animar._curvatura_segura(X))
+
+
+def test_lejos_de_la_pose_no_se_repite_con_el_asentado_firme(monkeypatch):
+    # La media llave 2 con la cola en U quedaba a 5,9 d: el asentado firme no lo arregla (16 dic).
+    desdes = []
+    _asentar_con_motor_falso(monkeypatch, lambda n: 2.0, desdes)
+    assert len(desdes) == 4

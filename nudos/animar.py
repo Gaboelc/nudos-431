@@ -1178,6 +1178,7 @@ REBOTE = 1.0           # d: si la punta del motor se aparta más de esto de la d
 LANZA = 2.0            # d: si al tirar la cuerda suelta sube más que esto por encima de donde estaba al
                        # empezar y de donde queda, el motor la lanzó (`animar_largo`)
 LIMITE_FIN = 0.3       # d: lo más lejos de la pose que puede quedar antes de acercarla
+ASENTAR_FIRME_HASTA = 1.0  # d: el asentado firme se prueba solo si la cuerda queda a esto o menos (`animar_largo`)
 ASENTAR_MAS = (0.6, 1.4, 3.0)   # s: si al asentarse la cuerda queda más lejos que eso, sigue asentándose (la
                                # tercera tanda, por el fugitivo 4: quedaba a 0,31 d, 9 dic)
                        # lo primero más con RESORTE_FIN (la cuerda suelta que se corrió mientras pasaba
@@ -4917,8 +4918,11 @@ def animar_largo(A: PoseVideo, B: PoseVideo, solido=None, buscar=None,
     # Si al asentarse la cuerda no llega a la pose, se repite con el asentado firme (`_asentado`):
     # en el paso 4 del tensor ajustable con el remate por debajo (16 dic), las vueltas al firme se
     # corren 0,6 d de la pausa 3 a la 4; vistas desde arriba doblan cerrado, el resorte quedaba en
-    # 0,84 de 50 y la cuerda paraba a 0,49 d de la pose. Solo entonces: los pasos que llegan no cambian.
-    if "asentar" in tr.fases and float(np.max(np.linalg.norm(c.X[-1] - B.X, axis=1))) > LIMITE_FIN:
+    # 0,84 de 50 y la cuerda paraba a 0,49 d de la pose. Solo entonces: los pasos que llegan no cambian. Y
+    # solo cerca (ASENTAR_FIRME_HASTA): más lejos, es otra cosa la que falla, y repetir el paso entero no
+    # la arregla (la media llave 2 con la cola en U quedaba a 5,9 d y se ataba dos veces, en 7 horas).
+    lejos_fin = float(np.max(np.linalg.norm(c.X[-1] - B.X, axis=1)))
+    if "asentar" in tr.fases and LIMITE_FIN < lejos_fin <= ASENTAR_FIRME_HASTA:
         i0 = tr.fases["asentar"][0]
         tr6 = Tramo(tr.n, tr.modo, tr.x0, tr.B, tr.guia[:i0] + _asentado(A, B, firme=True),
                     dict(tr.fases), tr.visible)
