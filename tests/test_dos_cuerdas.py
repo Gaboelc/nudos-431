@@ -917,3 +917,30 @@ def test_la_mano_lleva_la_gaza_por_encima_detras_y_debajo_de_la_gruesa(poses, n)
         L = np.linalg.norm(np.diff(G[a:b], axis=0), axis=1)[s] / B.h
         assert np.all(np.abs(L - 1) < 0.08)
     assert np.allclose(np.asarray(guia[-1].G, float), B.X, atol=1e-6)
+
+
+@pytest.mark.parametrize("n", [2, 3, 4])
+def test_las_vueltas_se_aflojan_mientras_corre_la_cuerda(poses, n):
+    """Mientras la cuerda corre por las vueltas que ya están (y hasta que la mano llega), lo guiado del cordino no
+    queda apretado contra la gruesa (GAZA_HOLGURA) y los tramos se abren para dejar pasar la mano (GAZA_ABRE). Con
+    las vueltas apretadas, el motor paraba la mano del firme y el cordino se estiraba un 2,5 % (17 dic)."""
+    from scipy.spatial import cKDTree
+
+    from nudos.dos_cuerdas import GAZA_SUELTA_T, guia_gaza
+    from nudos.fisica.atar import FPS
+    P = {p.n: p for p in poses["prusik"]}
+    A, B = P[n - 1], P[n]
+    m = B.mueve
+    g = 1 - m
+    guia, fases, med = guia_gaza(A, B, m)
+    a, b = int(B.cortes[m]), int(B.cortes[m + 1])
+    ga, gb = int(B.cortes[g]), int(B.cortes[g + 1])
+    medio = (b - a) // 2 - 1
+    radios = 0.5 * (B.grosores[m] + B.grosores[g])
+    for f in range(int(round(GAZA_SUELTA_T * FPS)), fases["enhebrar"][1] + 1):
+        G, k = np.asarray(guia[f].G, float), np.asarray(guia[f].k, float)
+        gu = np.flatnonzero(k[a:b] > 0)
+        gu = gu[(gu != medio) & (gu != medio + 1)]
+        d, _ = cKDTree(G[ga:gb]).query(G[a + gu])
+        assert d.min() > radios + 0.05, f
+        assert np.linalg.norm(G[a + gu] - med["mano"][f], axis=1).min() > B.grosores[m], f
