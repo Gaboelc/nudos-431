@@ -942,7 +942,7 @@ def test_las_vueltas_se_aflojan_mientras_corre_la_cuerda(poses, n):
         gu = np.flatnonzero(k[a:b] > 0)
         gu = gu[(gu != medio) & (gu != medio + 1)]
         d, _ = cKDTree(G[ga:gb]).query(G[a + gu])
-        assert d.min() > radios + 0.05, f
+        assert d.min() > radios + 0.02, f     # con las vueltas viejas levantadas, 0,024 d como poco
         assert np.linalg.norm(G[a + gu] - med["mano"][f], axis=1).min() > B.grosores[m], f
 
 
@@ -971,3 +971,24 @@ def test_la_cuerda_de_la_gaza_no_corre_mas_rapido_que_la_mano_del_firme(poses, n
     P = {p.n: p for p in poses["prusik"]}
     _, _, med = guia_gaza(P[n - 1], P[n], P[n].mueve)
     assert np.max(np.abs(np.diff(np.array(med["hebras"]), axis=0))) <= GAZA_CORRE + 0.005
+
+
+@pytest.mark.parametrize("n", [3, 4])
+def test_el_gorro_pasa_por_debajo_de_las_vueltas_viejas(poses, n):
+    """En los pasos 3 y 4, mientras la mano da la vuelta y vuelve por debajo, lo que las vueltas que ya están
+    llevan debajo de la gruesa sube GAZA_VIEJAS con ella: el gorro, sobre la mesa, pasa por debajo. Si no, pasaba
+    entre la gruesa y la vuelta vieja y quedaba enganchado en el tramo que une la vuelta nueva con la vieja (paso
+    3, 17 dic)."""
+    from nudos.dos_cuerdas import guia_gaza
+    P = {p.n: p for p in poses["prusik"]}
+    A, B = P[n - 1], P[n]
+    guia, fases, med = guia_gaza(A, B, B.mueve)
+    a, b = int(B.cortes[1]), int(B.cortes[2])
+    viejas = np.abs(A.X[a:b, 1])[np.abs(A.X[a:b, 0] - A.X[:a][np.argmin(np.abs(A.X[:a, 1])), 0]) < 0.6].max()
+    for f in range(fases["aire"][1] - 30, fases["enhebrar"][1] + 1):
+        G, k = np.asarray(guia[f].G, float), np.asarray(guia[f].k, float)
+        H = G[:a][np.argsort(G[:a, 1])]
+        C = G[a:b][k[a:b] > 0]
+        ex, ez = np.interp(C[:, 1], H[:, 1], H[:, 0]), np.interp(C[:, 1], H[:, 1], H[:, 2])
+        bajo = (np.abs(C[:, 0] - ex) < 0.6) & (C[:, 2] < ez) & (np.abs(C[:, 1]) > 1.0) & (np.abs(C[:, 1]) < viejas - 1.0)
+        assert np.all(C[bajo, 2] > 1.5), f
