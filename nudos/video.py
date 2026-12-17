@@ -60,6 +60,7 @@ QUIETA = 0.5               # s de la pausa antes de que la cámara se mueva
 CAMBIO = 0.8               # s que tarda la cámara en ir de una toma a la siguiente
 GIRO = math.radians(8)     # el giro lento a lo largo de un paso
 POLAR, AZ, FOV = 0.68, -0.32, 30.0   # la vista «3d» de render/escena.js
+MARGEN_ANILLO = 3.0        # d: en un anillo (`_es_anillo`), lo que la toma deja alrededor del nudo de llegada
 ANTES_DEL_NUDO = 6.0       # d: la toma empieza tanto antes del primer cruce
 SEMIANCHO_MIN = 8.0        # d
 LENTO = 6.0                # d: en una plantilla, la primera cuerda nueva de cada paso va a 1×
@@ -678,13 +679,25 @@ def _sigma_primer_cruce(p) -> float | None:
     return None if c is None else a * p.h + c
 
 
+def _es_anillo(p) -> bool:
+    """Si la cuerda de la toma es un anillo con sus dos firmes (el cordino del prusik): su ficha no termina en
+    una punta, sino en el otro firme."""
+    df = getattr(p, "dos_firmes", ())
+    return bool(df) and bool(df[p._de_la_mano()])
+
+
 def _nudo_del_video(p, s_otro=None) -> tuple[int, int]:
     """Los nodos de una pose con largo fijo que encuadra la cámara: desde ANTES_DEL_NUDO antes
-    de su primer cruce (sin cruces, del `s_otro` del paso siguiente) hasta la punta de la ficha."""
+    de su primer cruce (sin cruces, del `s_otro` del paso siguiente) hasta la punta de la ficha. En un anillo
+    (`_es_anillo`), lo mismo desde el otro firme, porque su ficha va y vuelve: en el prusik, la toma llegaba
+    hasta el final del otro tramo, a 25 d del nudo, y el nudo se veía chico (17 dic)."""
     a, b = p.tramo_ficha()
     s = _sigma_primer_cruce(p)
     s = s_otro if s is None else s
-    return (a if s is None else max(a, int((s - ANTES_DEL_NUDO) / p.h))), b
+    i = a if s is None else max(a, int((s - ANTES_DEL_NUDO) / p.h))
+    if _es_anillo(p):
+        b = max(i, a + b - i)
+    return i, b
 
 
 def _poses_de_la_toma(P: dict, n: int) -> tuple:
@@ -750,7 +763,15 @@ def tomas(modelo, sim: list[Cuadro], formato: str, continuo: float | None = None
             i0, i1 = min(ia[0], ib[0]), max(ia[1], ib[1])
             partes = [pa.X[ia[0]:ia[1] + 1], pb.X[ib[0]:ib[1] + 1]]
             partes += [np.asarray(x)[i0:i1 + 1] for x in Xs[::10]]
-            pts = _con_minimo(np.vstack(partes))
+            todos = np.vstack(partes)
+            if _es_anillo(pb):
+                # En un anillo, la cuerda corre por los dos firmes: en el prusik, los tramos entran 20 d por la
+                # mesa en cada paso, y la toma los seguía hasta afuera del nudo. Solo lo que queda cerca del nudo
+                # en la pose de llegada (a MARGEN_ANILLO).
+                caja = pb.X[ib[0]:ib[1] + 1, :2]
+                lo, hi = caja.min(axis=0) - MARGEN_ANILLO, caja.max(axis=0) + MARGEN_ANILLO
+                todos = todos[np.all((todos[:, :2] >= lo) & (todos[:, :2] <= hi), axis=1)]
+            pts = _con_minimo(todos)
         else:
             pts = np.vstack([A, B] + [np.asarray(x) for x in Xs[::10]])
             e = spec.encuadre

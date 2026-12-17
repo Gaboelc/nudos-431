@@ -944,3 +944,20 @@ def test_las_vueltas_se_aflojan_mientras_corre_la_cuerda(poses, n):
         d, _ = cKDTree(G[ga:gb]).query(G[a + gu])
         assert d.min() > radios + 0.05, f
         assert np.linalg.norm(G[a + gu] - med["mano"][f], axis=1).min() > B.grosores[m], f
+
+
+def test_la_toma_del_anillo_no_llega_al_final_del_otro_tramo(poses):
+    """`video._nudo_del_video` en un anillo (el cordino del prusik): la toma va de ANTES_DEL_NUDO antes del primer
+    cruce hasta lo mismo desde el otro firme, en espejo, y no hasta el final del otro tramo, que queda a 25 d del
+    nudo (17 dic). En los demás nudos, hasta la punta de la ficha, como antes."""
+    from nudos.video import _es_anillo, _nudo_del_video, _sigma_primer_cruce
+    for slug, P in poses.items():
+        for p in P[1:]:
+            a, b = p.tramo_ficha()
+            i0, i1 = _nudo_del_video(p, _sigma_primer_cruce(p))
+            if slug == "prusik":
+                assert _es_anillo(p)
+                assert i1 == a + b - i0 and i1 < b
+                assert p.X[i0:i1 + 1, 0].min() > -15.0       # los tramos, desde 6 d antes del primer cruce
+            else:
+                assert not _es_anillo(p) and i1 == b
