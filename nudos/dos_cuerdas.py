@@ -947,6 +947,9 @@ def _recoge(tr, c, cortes, m: int):
 # lado de la gruesa y se corría de costado sobre ella, y terminaba por debajo donde iba por encima (65
 # fallas en los pasos 2 a 4, 15 dic).
 GAZA_VEL = 6.0         # d/s: la mano que lleva la gaza
+GAZA_CORRE = 0.15      # d por cuadro: lo más rápido que corre la cuerda por su camino. La mano que sostiene el
+                       # primer firme (`fisica.atar`) avanzaba unos 0,2 d por cuadro, y con la guía a 0,24 o 0,34
+                       # se quedaba hasta 6 d atrás y el cordino se estiraba un 2,6 % (17 dic)
 GAZA_SUELTA = 3.0      # d: lo suelto entre la mano y cada hebra llega hasta esto antes de donde la hebra pasa
                        # por debajo de la gruesa en B, la primera vez desde el medio
 GAZA_FRENTE = 1.3      # d: la mano sube frente a la gruesa, a esto de su eje (con 1,1 entraba 0,2 d en ella): ahí
@@ -1101,6 +1104,12 @@ def guia_gaza(A: PoseCuerdas, B: PoseCuerdas, m: int) -> tuple[list, dict, dict]
     def curva_t(f, F):
         return float(_suave5(f / max(F, 1)))
     nF = max(2, int(math.ceil(S / GAZA_VEL * FPS)))
+    # La cuerda no corre más rápido que GAZA_CORRE: si no, el paso dura más (la mano va más despacio).
+    f_ = np.arange(nF + 1)
+    rapido = max(float(np.max(np.abs(np.diff(np.interp(S * _suave5(f_ / nF), *hb["horario"])))))
+                 for hb in hebras)
+    if rapido > GAZA_CORRE:
+        nF = int(math.ceil(nF * rapido / GAZA_CORRE))
     nb = max(1, int(round(GAZA_ARRANCA * FPS)))
     nC = max(1, int(round(GAZA_ACOMODA * FPS)))
     nA = max(1, int(round(ASENTAR * FPS)))
