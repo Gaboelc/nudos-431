@@ -871,3 +871,49 @@ def test_la_toma_de_un_paso_encuadra_solo_la_cuerda_que_se_mueve(poses):
             assert a <= i0 <= i1 < b, (n, i0, i1, a, b)
         assert np.array_equal(pa.X, P[n - 1].X)
     assert P[1].mueve != P[2].mueve and P[4].mueve != P[5].mueve
+
+
+# --------------------------------------------------------------------------
+# La gaza del prusik (Gabriel, 17 dic: «Sí, así»)
+# --------------------------------------------------------------------------
+def test_solo_el_cordino_del_prusik_es_una_gaza(poses):
+    from nudos.dos_cuerdas import es_gaza
+    gazas = {(slug, p.n) for slug, P in poses.items() for p in P[1:] if p.mueve is not None and es_gaza(p, p.mueve)}
+    assert gazas == {("prusik", 2), ("prusik", 3), ("prusik", 4)}
+
+
+@pytest.mark.parametrize("n", [2, 3, 4])
+def test_la_mano_lleva_la_gaza_por_encima_detras_y_debajo_de_la_gruesa(poses, n):
+    """La mano pasa por encima de la gruesa, baja detrás de ella, vuelve por debajo y llega a la pose B; lo
+    guiado del cordino no entra en la gruesa ni se estira, y el último cuadro de la guía es la pose B."""
+    from nudos.dos_cuerdas import guia_gaza
+    P = {p.n: p for p in poses["prusik"]}
+    A, B = P[n - 1], P[n]
+    m = B.mueve
+    g = 1 - m
+    guia, fases, med = guia_gaza(A, B, m)
+    a, b = int(B.cortes[m]), int(B.cortes[m + 1])
+    ga, gb = int(B.cortes[g]), int(B.cortes[g + 1])
+    H = B.X[ga:gb]
+    eje = H[np.argmin(np.abs(H[:, 1]))]
+    mano = np.array(med["mano"])
+    arriba = int(np.argmax(mano[:, 2]))
+    assert mano[arriba, 2] > eje[2] + 0.5 * B.grosores[g] + 1.0
+    detras = int(np.argmax(mano[:, 0]))
+    assert detras > arriba and mano[detras, 0] > eje[0] + 2.0
+    # Después, por debajo de la gruesa: a su altura o más abajo, del otro lado.
+    debajo = [f for f in range(detras, len(mano)) if abs(mano[f, 0] - eje[0]) < 0.3]
+    assert debajo and all(mano[f, 2] <= eje[2] + 0.05 for f in debajo)
+    medio = (b - a) // 2 - 1
+    assert np.linalg.norm(mano[-1] - 0.5 * (B.X[a + medio] + B.X[a + medio + 1])) < 1e-6
+    radios = 0.5 * (B.grosores[m] + B.grosores[g])
+    from scipy.spatial import cKDTree
+    for c in guia[: fases["enhebrar"][1] + 1]:
+        G, k = np.asarray(c.G, float), np.asarray(c.k, float)
+        gu = a + np.flatnonzero(k[a:b] > 0)
+        d, _ = cKDTree(G[ga:gb]).query(G[gu])
+        assert d.min() > radios - 0.2
+        s = (k[a:b - 1] > 0) & (k[a + 1:b] > 0)
+        L = np.linalg.norm(np.diff(G[a:b], axis=0), axis=1)[s] / B.h
+        assert np.all(np.abs(L - 1) < 0.08)
+    assert np.allclose(np.asarray(guia[-1].G, float), B.X, atol=1e-6)
