@@ -851,3 +851,23 @@ def test_la_punta_del_aire_va_a_lo_que_le_alcanza_la_cuerda():
     assert guia[1].G[35, 0] == pytest.approx(1.8 + 26 * h + 3.0)    # el tramo de antes no cambia
     assert _que_alcance(T([cuadro(-1.0)], {"aire": (0, 0)}), h) is None
     assert _que_alcance(T(guia, {"enhebrar": (0, 3)}), h) is None
+
+
+def test_la_toma_de_un_paso_encuadra_solo_la_cuerda_que_se_mueve(poses):
+    """`video._poses_de_la_toma`: la pose de antes encuadra la cuerda que se mueve en el paso. En el pescador
+    doble, en los pasos 2 y 5 la de antes llevaba la otra, y los nodos de la toma iban de una cuerda a la otra:
+    entraban el depósito y la cola de las dos, y la cámara quedaba a 192 y 159 d (Gabriel, 17 dic)."""
+    from nudos.video import _nudo_del_video, _poses_de_la_toma, _sigma_primer_cruce
+    P = {p.n: p for p in poses["pescador-doble"]}
+    for n in sorted(P)[1:]:
+        pa, pb = _poses_de_la_toma(P, n)
+        k = pb.mueve
+        if k is None:
+            continue
+        a, b = pb.cortes[k], pb.cortes[k + 1]
+        sB = _sigma_primer_cruce(pb)
+        for p in (pa, pb):
+            i0, i1 = _nudo_del_video(p, sB)
+            assert a <= i0 <= i1 < b, (n, i0, i1, a, b)
+        assert np.array_equal(pa.X, P[n - 1].X)
+    assert P[1].mueve != P[2].mueve and P[4].mueve != P[5].mueve

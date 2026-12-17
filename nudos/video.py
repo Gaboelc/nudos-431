@@ -687,6 +687,21 @@ def _nudo_del_video(p, s_otro=None) -> tuple[int, int]:
     return (a if s is None else max(a, int((s - ANTES_DEL_NUDO) / p.h))), b
 
 
+def _poses_de_la_toma(P: dict, n: int) -> tuple:
+    """Las poses de antes y de después del paso n con que se encuadra su toma. En un nudo de varias
+    cuerdas, la de antes encuadra la cuerda que se mueve en el paso n: con la suya, que puede ser la otra,
+    los nodos de la toma iban de una cuerda a la otra. En el pescador doble, en los pasos 2 y 5 (el
+    primero de cada cuerda), entraban el depósito y la cola de las dos, y la cámara quedaba a 192 y 159 d;
+    en los demás, a 56 u 80."""
+    import dataclasses
+    pa = P[n - 1] if n - 1 in P else P[n]
+    pb = P[n] if n in P else pa
+    mueve = getattr(pb, "mueve", None)
+    if mueve is not None and getattr(pa, "mueve", mueve) != mueve:
+        pa = dataclasses.replace(pa, mueve=mueve)
+    return pa, pb
+
+
 def _con_minimo(pts: np.ndarray) -> np.ndarray:
     """Los puntos, con una caja de SEMIANCHO_MIN d como mínimo alrededor de su centro."""
     c = (pts[:, :2].min(axis=0) + pts[:, :2].max(axis=0)) / 2
@@ -728,8 +743,7 @@ def tomas(modelo, sim: list[Cuadro], formato: str, continuo: float | None = None
             # Con largo fijo (T21), los mismos nodos son la misma cuerda en todos los pasos: la
             # toma va de ANTES_DEL_NUDO antes del primer cruce a la punta de la ficha, sin el
             # depósito ni la cola de más.
-            pa = P[n - 1] if n - 1 in P else P[n]
-            pb = P[n] if n in P else pa
+            pa, pb = _poses_de_la_toma(P, n)
             sB = _sigma_primer_cruce(pb)
             ia = _nudo_del_video(pa, sB)
             ib = _nudo_del_video(pb, sB)
