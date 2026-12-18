@@ -768,20 +768,49 @@ def _apretado_en_la_pose(estados: list, final, pose) -> list:
     return out
 
 
-# El apretado del video termina como el terminado de la ficha impresa (el apretado sin el motor,
-# `apretar.apretar`), y no como el del motor, que se detiene antes o sigue de más. Empezó en el tensor
-# ajustable (Gabriel, 16 dic: «Que quede más ajustado»: el del motor dejaba 74,6 d de cuerda entre las
-# vueltas, abiertas, y el de la ficha 67,1, cerradas sobre el firme) y la presilla, y vale para todos
-# (Gabriel, 17 dic: «Sí, en todos»): los nudos libres de una cuerda. Los amarres ya siguen el cálculo de
-# la ficha (`plantillas.pasos.apretado_con_motor`), y los de dos cuerdas van aparte.
-#
-# Salvo el constrictor (Gabriel, 18 dic: «me gusta que quede bien apretado, como en la vida real»): su
-# ficha no lo aprieta (el apretado es el último paso), y el del motor cierra las vueltas sobre el poste.
+# El apretado del video nunca termina más flojo que el terminado de la ficha impresa (el apretado sin el
+# motor, `apretar.apretar`), y donde el motor aprieta más, termina como el del motor: el más apretado de
+# los dos. Empezó en el tensor ajustable (Gabriel, 16 dic: «Que quede más ajustado»: el del motor dejaba
+# 74,6 d de cuerda entre las vueltas, abiertas, y el de la ficha 67,1, cerradas sobre el firme) y la
+# presilla; el 17 dic, en todos, como la ficha («Sí, en todos»), y el 18, el más apretado de los dos
+# («me gusta que quede bien apretado, como en la vida real»; «bien apretado» en todos: «Sí, en todos»).
+# Vale para los nudos libres de una cuerda: los amarres ya siguen el cálculo de la ficha
+# (`plantillas.pasos.apretado_con_motor`), y los de dos cuerdas van aparte. El constrictor va siempre
+# con el del motor (Gabriel lo vio el 18 dic; su ficha no se aprieta: el apretado es el último paso).
 APRETAR_CON_EL_MOTOR = {"constrictor"}
+CONTACTO = 1.25        # d: dos nodos de la cuerda a menos de esto se tocan (el grueso es 1 d)
+CONTACTO_LEJOS = 4.0   # d: a lo largo de la cuerda, lo menos que separa a dos nodos que se tocan (los
+                       # vecinos siempre están cerca)
 
 
 def aprieta_como_ficha(spec) -> bool:
+    """Si el apretado del video puede terminar como el de la ficha (`_rondas_como_ficha`): los nudos
+    libres de una cuerda, salvo los de APRETAR_CON_EL_MOTOR. Termina así si el del motor no aprieta
+    más (`aprieta_mas_el_motor`)."""
     return spec.plantilla is None and not spec.cuerdas and spec.slug not in APRETAR_CON_EL_MOTOR
+
+
+def cuerpo(X) -> float:
+    """El largo del cuerpo del nudo X: la cuerda del primer al último nodo que toca a otro (a menos de
+    CONTACTO, separados más de CONTACTO_LEJOS a lo largo de ella). Más corto, más apretado. Sobre un
+    poste sirve igual: la cuerda pegada al poste engaña, porque cuenta la cola que cae junto a él (en el
+    constrictor, la diferencia entre el motor y la ficha era casi toda el chicote en el aire). Sin
+    contactos, infinito."""
+    from scipy.spatial import cKDTree
+    X = np.asarray(X, float)
+    L = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(X, axis=0), axis=1))]
+    pares = cKDTree(X).query_pairs(CONTACTO, output_type="ndarray")
+    if len(pares):
+        pares = pares[np.abs(L[pares[:, 0]] - L[pares[:, 1]]) > CONTACTO_LEJOS]
+    if not len(pares):
+        return math.inf
+    return float(L[pares.max()] - L[pares.min()])
+
+
+def aprieta_mas_el_motor(motor, ficha) -> bool:
+    """Si el apretado del motor (`motor`) queda más apretado que el de las rondas de la ficha
+    (`ficha`): su cuerpo es más corto (`cuerpo`)."""
+    return cuerpo(motor) < cuerpo(ficha)
 
 
 def _rondas_como_ficha(spec, final, mapa: list | None = None) -> list[np.ndarray]:
@@ -876,6 +905,12 @@ def animar_apretado(spec, modelo) -> Animado | None:
         try:
             rondas = _rondas_como_ficha(spec, final, mapa_ficha)
         except TrazadoError:
+            como_ficha, mapa_ficha = False, []
+    if como_ficha:
+        # Con el motor, el apretado del modelo es el del motor (`apretar.apretado_delante`), desde el
+        # mismo último paso: si aprieta más que las rondas, el del motor (18 dic: el más apretado).
+        from .fisica import usar_motor
+        if usar_motor() and aprieta_mas_el_motor(Z, rondas[-1]):
             como_ficha, mapa_ficha = False, []
     if como_ficha:
         estados += rondas

@@ -1248,6 +1248,69 @@ def test_sobre_el_poste_las_rondas_buscan_los_cruces_como_la_ficha(monkeypatch):
     assert pedidos == [(len(cargar("ballestrinque").pasos), "poste"), (len(cargar("eslinga-de-barril").pasos), "barril")]
 
 
+def _vueltas(radio, vueltas=3, cola=10.0, h=0.2):
+    """Una cuerda con una cola derecha, `vueltas` vueltas de radio `radio` juntas (paso de 1 d, se
+    tocan) y otra cola derecha."""
+    t = np.arange(0.0, 2 * np.pi * vueltas, h / radio)
+    helice = np.column_stack([radio * np.cos(t), radio * np.sin(t), t / (2 * np.pi)])
+    antes = helice[0] + np.outer(np.arange(cola, 0, -h), [0.0, -1.0, 0.0])
+    despues = helice[-1] + np.outer(np.arange(h, cola + h, h), [0.0, 1.0, 0.0])
+    return np.vstack([antes, helice, despues])
+
+
+def test_el_mas_apretado_es_el_de_cuerpo_mas_corto():
+    # Gabriel, 18 dic: «me gusta que quede bien apretado, como en la vida real», y «Sí, en todos»: el
+    # video termina con el más apretado entre el de la ficha y el del motor. Más apretado: del primer
+    # al último contacto de la cuerda consigo misma hay menos cuerda; las colas no cuentan.
+    from nudos.animar import aprieta_mas_el_motor, cuerpo
+    cerrado, abierto = _vueltas(2.0), _vueltas(2.6)
+    assert cuerpo(cerrado) < cuerpo(abierto)
+    assert 3 * 2 * np.pi * 2.0 < cuerpo(cerrado) < 3 * 2 * np.pi * 2.0 + 6.0   # las tres vueltas: cada una toca la siguiente
+    assert cuerpo(_vueltas(2.0, cola=30.0)) == pytest.approx(cuerpo(cerrado), abs=0.01)
+    assert aprieta_mas_el_motor(cerrado, abierto) and not aprieta_mas_el_motor(abierto, cerrado)
+    assert not aprieta_mas_el_motor(cerrado, cerrado)
+    derecha = np.c_[np.linspace(0, 20, 101), np.zeros(101), np.zeros(101)]
+    assert cuerpo(derecha) == math.inf and not aprieta_mas_el_motor(derecha, cerrado)
+
+
+def test_el_video_se_aprieta_con_el_motor_solo_donde_el_motor_aprieta_mas(monkeypatch):
+    # Sin el motor: el «simple» construido sin él, y el camino del motor y el de la ficha cortados
+    # donde empiezan a atar.
+    from nudos import animar, apretar, fisica
+    from nudos.fisica import atar
+    from nudos.procesos import construir_varios
+    from nudos.spec import cargar
+    monkeypatch.delenv("NUDOS_MOTOR", raising=False)
+    import copy
+    m = copy.copy(construir_varios([cargar("simple")])[0])
+    # Sin el motor, el apretado de la ficha acorta la cuerda (otros nodos) y el video no lo aprieta
+    # (`apretado_quieto`); con el motor, tiene los nodos del último paso.
+    F = np.asarray(m.pasos[-1].puntos, float)
+    m.apretado = types.SimpleNamespace(puntos=F + [0.0, 0.0, 0.01])
+
+    class PorElMotor(BaseException):
+        pass
+
+    class PorLaFicha(BaseException):
+        pass
+
+    def motor(*a, **k):
+        raise PorElMotor()
+
+    def seguir(*a, **k):
+        raise PorLaFicha()
+    monkeypatch.setattr(apretar, "_con_motor", motor)
+    monkeypatch.setattr(atar, "seguir", seguir)
+    pedidos = []
+    for con_motor, gana in ((True, True), (True, False), (False, True)):
+        monkeypatch.setattr(fisica, "usar_motor", lambda c=con_motor: c)
+        monkeypatch.setattr(animar, "aprieta_mas_el_motor", lambda Z, R, g=gana: pedidos.append(len(R)) or g)
+        with pytest.raises(PorElMotor if con_motor and gana else PorLaFicha):
+            animar.animar_apretado(m.spec, m)
+    # Se compara con la última ronda, en los nodos de la ficha; sin el motor, ni se compara.
+    assert pedidos == [len(m.pasos[-1].puntos)] * 2
+
+
 def test_los_nudos_con_la_cola_en_u():
     from nudos.animar import COLA_EN_U
     assert COLA_EN_U == {"presilla-de-alondra", "ballestrinque", "constrictor", "vuelta-de-cornamusa"}
