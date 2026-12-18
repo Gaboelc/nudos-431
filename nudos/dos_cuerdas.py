@@ -32,6 +32,9 @@ COLA_ENCIMA = 1.05   # la cola que pasa encima de la otra cuerda va a esto de la
 COLA_CAIDA = 0.15    # 1/d: donde la cruza, sube y baja en la parábola z = alto − COLA_CAIDA·u²
 COLA_EN_U = {"pescador-doble"}   # la cola larga, en U junto al nudo (`_cola_u_entre`; Gabriel, 17 dic: «aplicale lo
                                  # mismo a todos los que consideres», y la gestora puso el pescador doble)
+COLA_U_MIN_CUERDAS = 20.0   # d: la cola más corta que va en U con dos cuerdas. La de 10,3 d del pescador doble
+                            # (la azul en la pausa 3) daba la vuelta pegada a la punta, donde al tirar todavía
+                            # estaba suelta la azul, y el motor la cruzaba por encima (16 fallas en el paso 3)
 
 
 @dataclass
@@ -364,10 +367,10 @@ def poses_cuerdas(modelo, deposito: float | None = None) -> list[PoseCuerdas]:
 
 def _colas_en_u(spec, por_cuerda) -> list[dict]:
     """En los nudos de COLA_EN_U, de cada pausa, las cuerdas cuya cola larga va en U (`_cola_u_entre`),
-    como en `animar.poses_video`: la de COLA_U_MIN o más, con la punta hacia donde empieza el siguiente
+    como en `animar.poses_video`: la de COLA_U_MIN_CUERDAS o más, con la punta hacia donde empieza el siguiente
     paso de esa cuerda (en el pescador doble, la crema espera de la pausa 1 a la 4 y se mueve en el
     paso 5), dentro del nudo terminado más COLA_U_MARGEN, visto desde arriba."""
-    from .animar import COLA_U_MARGEN, COLA_U_MIN
+    from .animar import COLA_U_MARGEN
     n = len(por_cuerda[0])
     out = [{} for _ in range(n)]
     if spec.slug not in COLA_EN_U:
@@ -378,7 +381,7 @@ def _colas_en_u(spec, por_cuerda) -> list[dict]:
         for i in range(n - 1):
             sig = next((j for j in range(i + 1, n) if poses[j].resaltado is not None), None)
             if (sig is None or poses[sig].modo != "punta" or poses[sig].r1 is None
-                    or poses[i].cola < COLA_U_MIN or poses[i].bolsa is not None):
+                    or poses[i].cola < COLA_U_MIN_CUERDAS or poses[i].bolsa is not None):
                 continue
             out[i][k] = (poses[sig].ficha[max(0, poses[sig].r1 - 1), :2], (x0, x1, y0, y1))
     return out
