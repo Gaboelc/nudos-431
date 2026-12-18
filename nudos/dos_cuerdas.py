@@ -1421,6 +1421,8 @@ def guia_gaza(A: PoseCuerdas, B: PoseCuerdas, m: int) -> tuple[list, dict, dict]
                     s_c = L_c - (u_ref - u_g) * max(1.0, L_c / max(u_ref, 1e-9))
                     l_c = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(camino, axis=0), axis=1))])
                     G_ = np.column_stack([np.interp(np.clip(s_c, 0.0, None), l_c, camino[:, j]) for j in range(3)])
+                    # Donde el gorro llega a la pista y vuelve por ella (en PB), una gaza: sueltos a 1,5 d.
+                    pliegue = _suave5((np.abs(s_c - largo(base)) - 1.5) / 0.5) if len(cola) else 1.0
                     C[ig] = G_
                     # Junto a la mano, sueltos: los tramos se abren para dejarla pasar.
                     k[ig] = RESORTE * _suave5((s_c - 1.2) / 1.0)
@@ -1428,6 +1430,7 @@ def guia_gaza(A: PoseCuerdas, B: PoseCuerdas, m: int) -> tuple[list, dict, dict]
                     k[ig] *= float(_suave5((f - nb) / nb))
                     # Y junto a lo suelto, también sueltos: ahí la cuerda vuelve por la pista (una gaza cerrada).
                     k[ig] *= _suave5((u_ref - u_g - 0.8) / 0.6)
+                    k[ig] *= pliegue
                     # Donde el camino dobla tan cerrado que los nodos se juntarían (una gaza que se forma), sueltos.
                     Lg = np.linalg.norm(np.diff(G_, axis=0), axis=1) / h
                     malo = np.zeros(len(ig), bool)
