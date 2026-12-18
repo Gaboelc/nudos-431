@@ -1037,6 +1037,14 @@ GAZA_GIRO_DENTRO = 0.05  # lo que gira el gorro entre las vueltas viejas, contra
 GAZA_GIRO_ANTES = 1.5    # d: empieza a girar esto antes de donde terminan las vueltas viejas (`v_fin`)
 GAZA_DENTRO_DESDE = 2.5   # d: el gorro pasa por dentro de cada vuelta vieja desde esto después de donde pasa por debajo de
 #                          la gruesa (antes, por fuera: si no, la pierna quedaba enganchada debajo de ella al final)
+# Gabriel, 18 dic («A, por encima»): al pie de la vuelta vieja, donde sube el tramo que la une con la vuelta nueva, la
+# gaza que entra por dentro cruza ese tramo por encima y queda entre él y la gruesa. Antes, el gorro y ese tramo subían
+# en X por delante de la gruesa a la misma altura, y se metían hasta 0,74 d uno en el otro (cuadros 194 a 213 del paso 3).
+GAZA_PIE_DESDE = 1.0     # d: el gorro va pegado a la gruesa desde esto después de lo más adelante de la vuelta vieja
+                         # (`v_fin`) hasta donde empieza lo de dentro (GAZA_DENTRO_DESDE)
+GAZA_PIE_LEJOS = 2.0     # d: salvo a menos de esto de PB, donde el gorro llega a la pista (ahí un nodo saltaba 1,8 d)
+GAZA_FLOJA_GRADOS = 270.0   # lo flojo de la vuelta vieja llega hasta esto desde su punto más alto (antes 225: el
+                            # tramo del pie subía pegado a la gruesa, y el gorro no cabía por dentro de él)
 GAZA_LEVANTA_DENTRO = 2.2  # d: lo que se levanta la gruesa en los pasos 3 y 4: por debajo de ella pasa la gaza, por
                        # dentro de las vueltas que ya están, que cuelgan hasta la mesa
 GAZA_ABRE = 0.15       # d: lo que queda entre la mano y los tramos que se abren para dejarla pasar
@@ -1192,6 +1200,9 @@ def guia_gaza(A: PoseCuerdas, B: PoseCuerdas, m: int) -> tuple[list, dict, dict]
             # pierna en la pose B.
             hb["por_dentro_v"] = [(cu + GAZA_DENTRO_DESDE, min(c for c, e in cr if e and c > cu)) for cu in bajo
                                   if any(e and c > cu for c, e in cr)] + [(hb["v_top"], hb["v_top"] + 8.0)]
+            # El pie de la primera vuelta vieja, de lo más adelante (v_fin) a donde empieza lo de dentro: el gorro
+            # también va por dentro ahí («A, por encima»; GAZA_PIE_DESDE).
+            hb["pie_v"] = (hb["v_fin"] + GAZA_PIE_DESDE, bajo[0] + GAZA_DENTRO_DESDE)
     lev = GAZA_LEVANTA_DENTRO if dentro else GAZA_LEVANTA
     # Hasta dónde, a lo largo, se levanta la gruesa: hasta la vuelta nueva y, en los pasos 3 y 4, también sobre las
     # vueltas viejas (el gorro pasa por debajo de ella entre ellas y la gruesa).
@@ -1237,7 +1248,7 @@ def guia_gaza(A: PoseCuerdas, B: PoseCuerdas, m: int) -> tuple[list, dict, dict]
         y_, t_, r_ = cil(Pts, w)
         psi = np.unwrap(t_[::-1])[::-1]
         ref = psi[int(np.argmin(np.abs(np.asarray(vv) - v_top)))]
-        lim = ref - math.radians(225.0 + 360.0 * (viejas - 1))     # hasta un poco antes de cerrarse, por delante
+        lim = ref - math.radians(GAZA_FLOJA_GRADOS + 360.0 * (viejas - 1))     # hasta el pie, por delante
         return _suave5((psi - lim) / 0.3)
 
     def sobre_la_gruesa(P, w, wh, mano=None, v=None, v_fin=None, wf=0.0, ancla=0):
@@ -1328,7 +1339,7 @@ def guia_gaza(A: PoseCuerdas, B: PoseCuerdas, m: int) -> tuple[list, dict, dict]
         ez = np.interp(y, hy, hz) + levanta(y, w)
         return np.column_stack([ex + rho * np.cos(th), y, ez + rho * np.sin(th)])
 
-    def por_dentro(hb, Hm, PB, w, lam=1.0):
+    def por_dentro(hb, Hm, PB, w, lam=1.0, mu=1.0):
         """El gorro de una hebra, de la mano (Hm) a PB: gira alrededor de la gruesa de la mano a PB; cerca de las
         vueltas que ya están (en y y en ángulo), va pegado a ella, por dentro de ellas, y lejos de ellas va por fuera
         de lo flojo (y de la vuelta nueva)."""
@@ -1366,6 +1377,14 @@ def guia_gaza(A: PoseCuerdas, B: PoseCuerdas, m: int) -> tuple[list, dict, dict]
                           * _suave5((0.55 - dt) / 0.3), axis=1)
         else:
             zona = np.zeros_like(ay)
+        yo, to, po = hb.get("pie_ahora", (np.zeros(0), np.zeros(0), np.zeros(0)))
+        if yo.size:
+            dt = np.abs((th[:, None] - to[None, :] + math.pi) % (2 * math.pi) - math.pi)
+            z_pie = np.max(po[None, :] * _suave5((1.4 - np.abs(ay[:, None] - yo[None, :])) / 0.4)
+                           * _suave5((0.55 - dt) / 0.3), axis=1)
+            P0 = de_cil(y, th, rho, w)
+            lb = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(P0, axis=0), axis=1))])
+            zona = np.maximum(zona, mu * z_pie * _suave5((lb[-1] - lb - GAZA_PIE_LEJOS) / 0.6))
         rho = rho - np.clip(rho - cerca, 0.0, None) * zona
         # Donde no hay vueltas viejas, lejos de la gruesa: por fuera de la vuelta nueva (como la pierna en B), salvo
         # junto a la mano y al llegar a la pista.
@@ -1451,6 +1470,11 @@ def guia_gaza(A: PoseCuerdas, B: PoseCuerdas, m: int) -> tuple[list, dict, dict]
                     peso_ = peso_ * _suave5((radios + GAZA_FLOJA + GAZA_HOLGURA + 0.6 - rv_) / 0.5 + 0.5)
                     vie_ = peso_ > 1e-3
                     hb["viejas_ahora"] = (np.abs(yv_[vie_]), tv_[vie_], peso_[vie_])
+                    cu, co = hb["pie_v"]
+                    peso_ = (_suave5((vv_ - cu) / 0.6 + 0.5) * _suave5((co - vv_) / 0.6 + 0.5)
+                             * _suave5((radios + GAZA_FLOJA + GAZA_HOLGURA + 0.6 - rv_) / 0.5 + 0.5))
+                    vie_ = peso_ > 1e-3
+                    hb["pie_ahora"] = (np.abs(yv_[vie_]), tv_[vie_], peso_[vie_])
                     # El gorro: de la mano por dentro de las vueltas viejas hasta la pista, y por ella hasta lo suelto.
                     # Lo que sobra de cuerda va en un bucle hacia afuera, donde no hay vueltas viejas.
                     if sL <= hb["v_fin"]:
@@ -1477,6 +1501,20 @@ def guia_gaza(A: PoseCuerdas, B: PoseCuerdas, m: int) -> tuple[list, dict, dict]
                         hb["t_prev"] = t_ant
                         base = por_dentro(hb, Hm, antes[-1], w, lo_)
                         hb["t_prev"] = t_nuevo
+                        if lo_ <= 0.0 and largo(base) > tope_c:
+                            # Ni sin el bucle cabe: el gorro tirante deja también de ir pegado a la gruesa en el pie de
+                            # la vuelta vieja (al llegar la mano a su lugar, la pierna va derecha por la mesa).
+                            lo_, hi_ = 0.0, 1.0
+                            for _ in range(14):
+                                mid_ = 0.5 * (lo_ + hi_)
+                                hb["t_prev"] = t_ant
+                                if largo(por_dentro(hb, Hm, antes[-1], w, 0.0, mid_)) > tope_c:
+                                    hi_ = mid_
+                                else:
+                                    lo_ = mid_
+                            hb["t_prev"] = t_ant
+                            base = por_dentro(hb, Hm, antes[-1], w, 0.0, lo_)
+                            hb["t_prev"] = t_nuevo
                     camino = np.vstack([base, cola])
                     L_c = largo(camino)
                     ig = hb["idx"][(hb["u"] > 0) & ~sel]

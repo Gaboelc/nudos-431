@@ -969,6 +969,29 @@ def test_las_vueltas_se_aflojan_mientras_corre_la_cuerda(poses, n):
         assert np.linalg.norm(G[a + gu] - med["mano"][f], axis=1).min() > B.grosores[m], f
 
 
+def test_al_pie_de_la_vuelta_vieja_el_gorro_pasa_por_encima_del_tramo(poses):
+    """Gabriel, 18 dic («A, por encima»): en el paso 3 del prusik, al pie de la vuelta vieja, la gaza cruza el tramo
+    que sube por encima y queda entre él y la gruesa. Antes, el gorro y ese tramo subían en X por delante de la
+    gruesa a la misma altura y se metían hasta 0,74 d uno en el otro (cuadros 194 a 213). En la guía, ningún par de
+    tramos guiados del cordino que no son vecinos se mete más de 0,3 d, y el gorro no mide más que su cuerda."""
+    from scipy.spatial import cKDTree
+
+    from nudos.dos_cuerdas import guia_gaza
+    P = {p.n: p for p in poses["prusik"]}
+    A, B = P[2], P[3]
+    guia, fases, medidas = guia_gaza(A, B, 1)
+    a, b = int(B.cortes[1]), int(B.cortes[2])
+    peor = 0.0
+    for cu in guia:
+        G, k = np.asarray(cu.G, float), np.asarray(cu.k, float)
+        gu = np.flatnonzero(k[a:b] > 1.0) + a
+        for i, j in cKDTree(G[gu]).query_pairs(0.95):
+            if abs(int(gu[i]) - int(gu[j])) > 5:
+                peor = max(peor, 1.0 - float(np.linalg.norm(G[gu[i]] - G[gu[j]])))
+    assert peor < 0.3, peor
+    assert max(max(x) for x in medidas["gorro"] if x) < 1.03
+
+
 @pytest.mark.parametrize("n", [3, 4])
 def test_el_gorro_pasa_por_dentro_de_las_vueltas_viejas(poses, n):
     """Pasos 3 y 4 del prusik («Sí, por dentro», Gabriel, 18 dic): mientras la mano da la vuelta, el gorro (lo guiado
