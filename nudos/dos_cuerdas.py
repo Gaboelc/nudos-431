@@ -966,9 +966,6 @@ GAZA_ACOMODA = 1.0     # s: al final, la gaza suelta va a su lugar y la gruesa b
 GAZA_HOLGURA = 0.4     # d: lo que se aflojan, hacia afuera, las vueltas que abrazan la gruesa mientras la cuerda
                        # corre por ellas
 GAZA_SUELTA_T = 0.5    # s: lo que tardan en aflojarse al arrancar
-GAZA_VIEJAS = 1.3      # d: lo que suben las vueltas que ya están (pasos 3 y 4), con la gruesa, mientras la mano da
-                       # la vuelta: el gorro pasa por debajo de ellas
-GAZA_MARGEN = 0.2      # d: lo que pasa sobre la gruesa levantada va esto más arriba de lo justo
 GAZA_ABRE = 0.15       # d: lo que queda entre la mano y los tramos que se abren para dejarla pasar
 GAZA_PASA = 1.5        # d: cada hebra espera a esto de donde pasa por encima o por debajo de la gruesa hasta
                        # que la mano está detrás de ella o ya pasó por debajo
@@ -1074,16 +1071,8 @@ def guia_gaza(A: PoseCuerdas, B: PoseCuerdas, m: int) -> tuple[list, dict, dict]
     puntos = [cA]
     if cA[0] < x0 - GAZA_FRENTE - 0.5:
         puntos.append([x0 - GAZA_FRENTE, 0.0, mesa])
-    # Las vueltas que ya están (las de la pose A): hasta dónde llegan, a lo largo de la gruesa. Mientras la mano
-    # da la vuelta, suben GAZA_VIEJAS con la gruesa, y el gorro pasa por debajo de ellas.
-    y_vieja = 0.0
-    for arriba in (True, False):
-        idx_a = np.arange(medio, -1, -1) if arriba else np.arange(medio + 1, n)
-        for u_, encima in _cruces_de_hebra(A, m, medio, arriba):
-            y_vieja = max(y_vieja, abs(float(CA[idx_a[min(len(idx_a) - 1, int(round(u_ / h)))], 1])))
-    viejas = GAZA_VIEJAS if y_vieja > 0 else 0.0
-    puntos += [[x0 - GAZA_FRENTE, 0.0, alto + 1.0 + viejas], [x0 - 0.5, 0.0, alto + GAZA_ALTO + viejas],
-               [x0 + 1.2, 0.0, alto + GAZA_ALTO + viejas], [x0 + GAZA_DETRAS, 0.0, alto + 0.6 + viejas],
+    puntos += [[x0 - GAZA_FRENTE, 0.0, alto + 1.0], [x0 - 0.5, 0.0, alto + GAZA_ALTO],
+               [x0 + 1.2, 0.0, alto + GAZA_ALTO], [x0 + GAZA_DETRAS, 0.0, alto + 0.6],
                [x0 + GAZA_DETRAS, 0.0, mesa + 0.1], [x0 + 1.4, 0.0, mesa], [x0 - GAZA_FRENTE, 0.0, mesa], cB]
     Q, lq, hitos = _camino_mano(puntos)
     s_arriba = float(lq[hitos[-6]])        # la mano pasa sobre la gruesa
@@ -1127,23 +1116,8 @@ def guia_gaza(A: PoseCuerdas, B: PoseCuerdas, m: int) -> tuple[list, dict, dict]
     qa, qb = A.cuerdas[m], B.cuerdas[m]
     ra, rb = A.cuerdas[g], B.cuerdas[g]
 
-    def levanta(y, w, wv=0.0):
-        """Lo que sube la gruesa en y: GAZA_LEVANTA (con w) a lo largo de la vuelta nueva, y GAZA_VIEJAS (con wv) a
-        lo largo de las que ya están."""
-        bv = bajo_viejas(y, wv)
-        # Donde están las vueltas viejas, la gruesa sube solo con ellas: si subía además GAZA_LEVANTA, pasaba junto
-        # al tramo que las une con la vuelta nueva y entraba 0,13 d en él (paso 3).
-        # La holgura (GAZA_HOLGURA, que también la separa de lo que pasa por debajo) se queda.
-        resto = 1.0 - bv / viejas if viejas > 0 else 1.0
-        base = GAZA_LEVANTA * w
-        hol = min(base, GAZA_HOLGURA * wv)
-        return (hol + (base - hol) * resto) * _suave5((y_vuelta + 1.5 + GAZA_BORDE - np.abs(y)) / GAZA_BORDE) + bv
-
-    def bajo_viejas(y, wv):
-        """Lo que suben, en y, las vueltas que ya están (y la gruesa con ellas)."""
-        if viejas <= 0 or wv <= 0:
-            return 0.0 * np.asarray(y, float)
-        return viejas * wv * _suave5((y_vieja + 5.5 - np.abs(y)) / 5.0)     # con poca pendiente: 1,3 d en 5 d
+    def levanta(y, w):
+        return GAZA_LEVANTA * w * _suave5((y_vuelta + 1.5 + GAZA_BORDE - np.abs(y)) / GAZA_BORDE)
 
     def repartir(v, r):
         """v (por nodo, una o varias columnas) con su máximo y su promedio en r nodos a cada lado."""
@@ -1159,27 +1133,15 @@ def guia_gaza(A: PoseCuerdas, B: PoseCuerdas, m: int) -> tuple[list, dict, dict]
         de ella hacia el costado: los tramos se abren para que pase la gaza."""
         if w <= 0 and wh <= 0 and mano is None:
             return P
-        P = np.asarray(P, float)
         ex = np.interp(P[:, 1], hy, hx)
         ez = np.interp(P[:, 1], hy, hz)
         r = max(1, int(round(0.5 / h)))
         Q = P.copy()
-        bv = bajo_viejas(P[:, 1], wh)
-        if viejas > 0 and wh > 0:
-            # Las vueltas que ya están suben enteras con la gruesa (GAZA_VIEJAS), por arriba, por los lados y por
-            # debajo: el gorro pasa por debajo de ellas. Si no, pasaba entre la gruesa y la vuelta vieja, y al final
-            # quedaba enganchado en el tramo que une la vuelta nueva con la vieja por delante (paso 3, 17 dic).
-            cerca = _suave5((radios + 1.5 - np.abs(P[:, 0] - ex)) / 0.8)
-            Q[:, 2] += repartir(cerca * bv, r)
         if w > 0:
-            # Con un margen que crece con lo levantado (en la pose B, lo que va sobre la gruesa la toca justo), y
-            # que cubre lo que baja al repartir todo al final.
-            mg = GAZA_MARGEN * w
-            tope = ez + levanta(P[:, 1], w, wh) + np.sqrt(np.clip((radios + mg) ** 2 - (Q[:, 0] - ex) ** 2,
+            # Con un margen que crece con lo levantado: en la pose B, lo que va sobre la gruesa la toca justo.
+            tope = ez + levanta(P[:, 1], w) + np.sqrt(np.clip((radios + 0.05 * w) ** 2 - (P[:, 0] - ex) ** 2,
                                                               0.0, None))
-            # Solo lo que pasa sobre ella, visto desde arriba: lo de al lado no se sube hasta su eje.
-            sobre = (Q[:, 2] > ez + bv) & (np.abs(Q[:, 0] - ex) < radios + mg)
-            falta = np.where(sobre, np.clip(tope - Q[:, 2], 0.0, None), 0.0)
+            falta = np.where(P[:, 2] > ez, np.clip(tope - P[:, 2], 0.0, None), 0.0)
             Q[:, 2] += repartir(falta, r)
         if wh > 0:
             # La holgura: lo que abraza la gruesa (levantada) se aparta de su eje, en x y hacia arriba, nunca hacia
@@ -1187,7 +1149,7 @@ def guia_gaza(A: PoseCuerdas, B: PoseCuerdas, m: int) -> tuple[list, dict, dict]
             # paraba la mano del firme (`atar.HOLGURA_MANO`) y el cordino se estiraba un 2,5 % (17 dic).
             # Solo lo que va por encima y a los lados: lo de abajo ya lo afloja la gruesa que sube, y su dirección
             # cambiaría de lado de un nodo al siguiente.
-            ezl = ez + levanta(P[:, 1], w, wh)
+            ezl = ez + levanta(P[:, 1], w) if w > 0 else ez
             dx, dz = Q[:, 0] - ex, Q[:, 2] - ezl
             rr = np.hypot(dx, dz)
             cuanto = (GAZA_HOLGURA * wh * _suave5((radios + GAZA_HOLGURA - rr) / GAZA_HOLGURA)
@@ -1206,10 +1168,6 @@ def guia_gaza(A: PoseCuerdas, B: PoseCuerdas, m: int) -> tuple[list, dict, dict]
             Q[:, 1] += repartir(np.clip(falta, 0.0, None), r) * np.where(d[:, 1] >= 0, 1.0, -1.0)
         if np.allclose(Q, P):
             return P
-        # Todo lo que se movió, repartido otra vez en 1 d a lo largo: donde la holgura y la subida de las vueltas
-        # viejas se juntan quedaba una punta, y un tramo se acortaba un 18 % (paso 3, 17 dic).
-        from scipy.ndimage import uniform_filter1d
-        Q = P + uniform_filter1d(Q - P, 2 * r + 1, axis=0, mode="nearest")
         # Más allá del firme, derecho: subir lo que baja detrás de la gruesa también puede acortarla.
         d = Q[-1] - Q[-2]
         Q = np.vstack([Q, Q[-1] + d * (10.0 / max(float(np.linalg.norm(d)), 1e-12))])
@@ -1257,7 +1215,7 @@ def guia_gaza(A: PoseCuerdas, B: PoseCuerdas, m: int) -> tuple[list, dict, dict]
             k[:] = RESORTE + (RESORTE_FIN - RESORTE) * ((f - nF - nC + 1) / nA) ** 2
         # La gruesa: de A a B, levantada.
         Gg = HA + (HB - HA) * wAB
-        Gg[:, 2] += levanta(Gg[:, 1], w, wh)
+        Gg[:, 2] += levanta(Gg[:, 1], w)
         kg = np.full(gb - ga, RESORTE if f < nF + nC else float(k.max()))
         # Al arrancar, de la pose A a su camino.
         if f < nb:
