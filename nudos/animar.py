@@ -1241,7 +1241,10 @@ def _largo_fijo(X: list, h: float) -> tuple[tuple[float, float], list[str]]:
 DEPOSITO_FINAL = 0.0   # d de firme fuera del encuadre en el último paso, además de lo que el firme
                        # gana en el nudo (en el as de guía, 16,6 d al formar la gaza pequeña)
 COLA_RADIO = 2.0       # d: el radio con que la cola de más dobla hacia su dirección
-COLA_EN_U = {"presilla-de-alondra", "ballestrinque", "constrictor", "vuelta-de-cornamusa"}   # la cola de más, en U junto al nudo (`_cola_u`; Gabriel, 16 dic)
+COLA_EN_U = {"presilla-de-alondra", "ballestrinque", "constrictor", "vuelta-de-cornamusa",
+             "ballestrinque-doble"}   # la cola de más, en U junto al nudo (`_cola_u`; Gabriel, 16 dic)
+COLA_U_DESDE = {"ballestrinque-doble": 3}   # la primera pausa con la cola en U: en el ballestrinque doble,
+                                           # los pasos 3 a 5; el 2, aprobado el 9 dic, no cambia
 COLA_U_MIN = 10.0      # d: la cola más corta que va en U; la de menos sigue acostada derecha (`_cola`)
 COLA_U_MARGEN = 14.0   # d: la U no sale de lo que ocupa el nudo terminado, visto desde arriba, más esto
 COLA_U_RADIOS = (3.0, 4.0, 5.0)   # d: el radio de la vuelta de la U
@@ -2153,7 +2156,8 @@ def poses_video(modelo, deposito: float = DEPOSITO_FINAL) -> list[PoseVideo]:
         x0, y0 = Xf[-1][:, :2].min(axis=0) - COLA_U_MARGEN
         x1, y1 = Xf[-1][:, :2].max(axis=0) + COLA_U_MARGEN
         for k in range(len(P) - 1):
-            if modos[k + 1] == "punta" and cola[k] >= COLA_U_MIN:
+            if (modos[k + 1] == "punta" and cola[k] >= COLA_U_MIN
+                    and P[k].n >= COLA_U_DESDE.get(spec.slug, 1)):
                 en_u[k] = (Xf[k + 1][max(0, r1s[k + 1] - 1), :2], (x0, x1, y0, y1))
                 debajo[k] = False
 

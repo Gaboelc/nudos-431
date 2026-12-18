@@ -1336,8 +1336,33 @@ def test_el_chicote_del_constrictor_cae_a_la_mesa_sin_mover_el_nudo():
 
 
 def test_los_nudos_con_la_cola_en_u():
-    from nudos.animar import COLA_EN_U
-    assert COLA_EN_U == {"presilla-de-alondra", "ballestrinque", "constrictor", "vuelta-de-cornamusa"}
+    from nudos.animar import COLA_EN_U, COLA_U_DESDE
+    assert COLA_EN_U == {"presilla-de-alondra", "ballestrinque", "constrictor", "vuelta-de-cornamusa",
+                         "ballestrinque-doble"}
+    # En el ballestrinque doble, solo desde la pausa 3 (Gabriel pidió el cambio en los pasos 3 a 5; el 2,
+    # aprobado el 9 dic, no cambia).
+    assert COLA_U_DESDE == {"ballestrinque-doble": 3}
+
+
+def test_la_cola_del_ballestrinque_doble_va_en_u_solo_desde_la_pausa_3(monkeypatch):
+    # Las pausas 1 y 2 quedan como sin la U, así que el paso 2 aprobado no cambia; la 3 y la 4 van en U
+    # junto al nudo (medido sin el motor el 18 dic: la punta recorre 39 d en el paso 4, antes 59, y 30 en
+    # el 5, antes 37).
+    from nudos import animar
+    from nudos.prueba_blender import construir_pilotos
+    m = construir_pilotos(["ballestrinque-doble"])["ballestrinque-doble"]
+    P = animar.poses_atado(m)
+    monkeypatch.setattr(animar, "COLA_EN_U", animar.COLA_EN_U - {"ballestrinque-doble"})
+    H = animar.poses_atado(m)
+    assert animar.comprobar_poses(P, animar._solido_libre(m.spec, P[-1].n), m.spec) == []
+    for a, b in zip(H, P):
+        igual = a.X.shape == b.X.shape and np.allclose(a.X, b.X)
+        assert igual == (a.n not in (3, 4)), a.n
+    F = np.asarray(m.pasos[-1].puntos, float)[:, :2]
+    lo, hi = F.min(axis=0) - animar.COLA_U_MARGEN, F.max(axis=0) + animar.COLA_U_MARGEN
+    for p in P[2:4]:
+        c = p.X[int(round((p.o + p.largo) / p.h)):, :2]
+        assert np.all(c >= lo - 1e-6) and np.all(c <= hi + 1e-6)
 
 
 def test_todos_los_nudos_libres_de_una_cuerda_se_aprietan_como_la_ficha_impresa():
