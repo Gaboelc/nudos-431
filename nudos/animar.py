@@ -5160,6 +5160,15 @@ def animar_largo(A: PoseVideo, B: PoseVideo, solido=None, buscar=None,
         hechos[clave] = (list(tr.guia), c, dict(fases))
         return c, fases
 
+    def reintentar(tr):
+        """Un reintento con `atar`, o (None, None) si el motor no lo puede seguir (la cuerda llega a una
+        energía que no es finita y `seguir` se cae): queda el intento anterior. En el fugitivo 2 y la
+        liberación rápida 4 con la cola en U (18 dic), el primer intento ataba y un reintento botaba el paso."""
+        try:
+            return atar(tr)
+        except ValueError:
+            return None, None
+
     def estira(c):
         return max(abs(float(np.sum(np.linalg.norm(np.diff(y, axis=0), axis=1))) / nominal - 1)
                    for y in c.X)
@@ -5204,8 +5213,8 @@ def animar_largo(A: PoseVideo, B: PoseVideo, solido=None, buscar=None,
     # Si al tirar la cuerda se estiró, se repite con el final de tirar más lento (TIRAR_LENTO).
     if tira and estira(c) > 0.005:
         tr2 = _tramo_largo_enhebrar(A, B, solido, lento=TIRAR_LENTO)
-        c2, fases2 = atar(tr2)
-        if estira(c2) < estira(c):
+        c2, fases2 = reintentar(tr2)
+        if c2 is not None and estira(c2) < estira(c):
             tr, c, fases, usado = tr2, c2, fases2, {"lento": TIRAR_LENTO}
     # Si todavía se estira y la mano lleva la punta por el aire, se repite con la mano que no se
     # aleja del nudo (`_al_alcance` con `tirante`): en el paso 2 del ballestrinque doble, la cola
@@ -5214,8 +5223,8 @@ def animar_largo(A: PoseVideo, B: PoseVideo, solido=None, buscar=None,
     # atan no cambian.
     if tira and tr.modo in ("punta", "cinta") and estira(c) > 0.005:
         tr3 = _tramo_largo_enhebrar(A, B, solido, lento=TIRAR_LENTO, tirante=True)
-        c3, fases3 = atar(tr3)
-        if estira(c3) < estira(c):
+        c3, fases3 = reintentar(tr3)
+        if c3 is not None and estira(c3) < estira(c):
             tr, c, fases, usado = tr3, c3, fases3, {"lento": TIRAR_LENTO, "tirante": True}
     # Si la punta del motor se aparta de la guía más de REBOTE, con un anfitrión, se repite con la
     # mano `suave`: en el paso 5 del ballestrinque doble, la guía bajaba la mano por el costado del
@@ -5224,8 +5233,8 @@ def animar_largo(A: PoseVideo, B: PoseVideo, solido=None, buscar=None,
     # su guía no cambian.
     if tira and solido is not None and tr.modo in ("punta", "cinta") and rebota(tr, c) > REBOTE:
         tr4 = _tramo_largo_enhebrar(A, B, solido, suave=True, **usado)
-        c4, fases4 = atar(tr4)
-        if rebota(tr4, c4) < rebota(tr, c) and estira(c4) <= max(estira(c), 0.005):
+        c4, fases4 = reintentar(tr4)
+        if c4 is not None and rebota(tr4, c4) < rebota(tr, c) and estira(c4) <= max(estira(c), 0.005):
             tr, c, fases, usado = tr4, c4, fases4, {**usado, "suave": True}
     # Si al tirar, sobre el palo acostado, el motor lanza por el aire la cuerda que todavía no pasó, se
     # repite con ella guiada desde que va más baja (`recoger`): en el paso 2 del ballestrinque doble, el
@@ -5235,10 +5244,10 @@ def animar_largo(A: PoseVideo, B: PoseVideo, solido=None, buscar=None,
     from .anfitrion import Poste
     if tira and tr.modo == "punta" and isinstance(solido, Poste) and lanza(tr, c) > LANZA:
         tr5 = _tramo_largo_enhebrar(A, B, solido, recoger=recoge(tr, c), **usado)
-        c5, fases5 = atar(tr5)
+        c5, fases5 = reintentar(tr5)
         # Y solo si llega a la pose: en el paso 3 del tensor, el lazo guiado terminaba a 1,1 d de ella,
         # con un cruce al revés.
-        llega = float(np.max(np.linalg.norm(c5.X[-1] - B.X, axis=1))) <= LIMITE_FIN
+        llega = c5 is not None and float(np.max(np.linalg.norm(c5.X[-1] - B.X, axis=1))) <= LIMITE_FIN
         if llega and lanza(tr5, c5) < lanza(tr, c) and estira(c5) <= max(estira(c), 0.005):
             tr, c, fases = tr5, c5, fases5
     # Si en el apretado de la ficha (`aprieta_como_ficha`) un nodo salta más de SALTO, se repite firme
@@ -5247,8 +5256,8 @@ def animar_largo(A: PoseVideo, B: PoseVideo, solido=None, buscar=None,
     from .fisica.atar import SALTO, saltos
     if B.apretar is not None and max(saltos(c.X), default=0.0) > SALTO:
         tr7 = _tramo_apretar(A, B, firme=True)
-        c7, fases7 = atar(tr7)
-        if max(saltos(c7.X), default=0.0) < max(saltos(c.X), default=0.0):
+        c7, fases7 = reintentar(tr7)
+        if c7 is not None and max(saltos(c7.X), default=0.0) < max(saltos(c.X), default=0.0):
             tr, c, fases = tr7, c7, fases7
     # Si al asentarse la cuerda no llega a la pose, se repite con el asentado firme (`_asentado`):
     # en el paso 4 del tensor ajustable con el remate por debajo (16 dic), las vueltas al firme se
@@ -5262,8 +5271,8 @@ def animar_largo(A: PoseVideo, B: PoseVideo, solido=None, buscar=None,
         tr6 = Tramo(tr.n, tr.modo, tr.x0, tr.B, tr.guia[:i0] + _asentado(A, B, firme=True),
                     dict(tr.fases), tr.visible)
         tr6.fases["asentar"] = (i0, len(tr6.guia) - 1)
-        c6, fases6 = atar(tr6)
-        if float(np.max(np.linalg.norm(c6.X[-1] - B.X, axis=1))) < float(np.max(np.linalg.norm(c.X[-1] - B.X, axis=1))):
+        c6, fases6 = reintentar(tr6)
+        if c6 is not None and float(np.max(np.linalg.norm(c6.X[-1] - B.X, axis=1))) < float(np.max(np.linalg.norm(c.X[-1] - B.X, axis=1))):
             tr, c, fases = tr6, c6, fases6
     fallas = []
     medidas = {"cuadros_guia": len(tr.guia), "esperas": c.esperas, "newton": c.newton,

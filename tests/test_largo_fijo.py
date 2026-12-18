@@ -566,9 +566,10 @@ def test_el_firme_corre_parejo_mientras_sube_el_seno(seno_fugitivo):
     assert np.abs(np.diff(v)).max() * FPS < 100.0
 
 
-def _asentar_con_motor_falso(monkeypatch, lejos, desdes=None):
+def _asentar_con_motor_falso(monkeypatch, lejos, desdes=None, rompe=None):
     """animar_largo con un motor de mentira: la cuerda queda a lejos(cuadros de la guía) d de B. En
-    `desdes` van, por cada llamada, el resultado desde el que sigue (o None) y el que da."""
+    `desdes` van, por cada llamada, el resultado desde el que sigue (o None) y el que da. Si
+    rompe(llamada) es verdad, esa llamada se cae como el motor con una energía que no es finita."""
     import nudos.animar as an
     import nudos.fisica.atar as atar
     from nudos.animar import PoseVideo, Tramo
@@ -584,6 +585,8 @@ def _asentar_con_motor_falso(monkeypatch, lejos, desdes=None):
 
     def seguir(x0, g, solido=None, desde=None):
         largos.append(len(g))
+        if rompe is not None and rompe(len(largos)):
+            raise ValueError("zero-dimensional arrays cannot be concatenated")
         Y = X + np.array([lejos(len(g)), 0.0, 0.0])
         c = types.SimpleNamespace(X=[X, Y], esperas=0, newton=0, medio=None)
         if desdes is not None:
@@ -616,6 +619,17 @@ def test_cada_tanda_de_asentar_sigue_desde_la_anterior(monkeypatch):
     _asentar_con_motor_falso(monkeypatch, lambda n: 0.4, desdes)
     assert len(desdes) == 8 and desdes[0][0] is None and desdes[4][0] is None
     assert all(desdes[k][0] is desdes[k - 1][1] for k in (1, 2, 3, 5, 6, 7))
+
+
+def test_si_un_reintento_se_cae_queda_el_intento_anterior(monkeypatch):
+    # En el fugitivo 2 y la liberación rápida 4 con la cola en U (18 dic), el primer intento ataba y un
+    # reintento llegaba a una energía que no es finita: el motor se caía y botaba el paso entero. Aquí,
+    # el reintento con el asentado firme (la quinta llamada) se cae: queda el primero, con sus tandas.
+    largos, a = _asentar_con_motor_falso(monkeypatch, lambda n: 0.4, rompe=lambda k: k == 5)
+    assert len(largos) == 5 and a.fases["asentar"][1] == largos[3] - 1
+    # El primer intento no es un reintento: si se cae, se cae el paso.
+    with pytest.raises(ValueError):
+        _asentar_con_motor_falso(monkeypatch, lambda n: 0.4, rompe=lambda k: k == 1)
 
 
 def test_si_ya_quedo_cerca_no_se_asienta_de_mas(monkeypatch):
