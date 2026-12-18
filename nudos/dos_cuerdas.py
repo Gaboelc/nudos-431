@@ -968,6 +968,8 @@ GAZA_HOLGURA = 0.4     # d: lo que se aflojan, hacia afuera, las vueltas que abr
 GAZA_SUELTA_T = 0.5    # s: lo que tardan en aflojarse al arrancar
 GAZA_FLOJA = 1.2       # d: lo que se aflojan, hacia afuera, las vueltas que ya están (pasos 3 y 4): la gaza pasa por
                        # dentro de ellas (Gabriel, 18 dic: «Sí, por dentro»)
+GAZA_GIRO_DENTRO = 0.05  # lo que gira el gorro entre las vueltas viejas, contra lo que gira más allá de ellas
+GAZA_GIRO_ANTES = 1.5    # d: empieza a girar esto antes de donde terminan las vueltas viejas (`v_fin`)
 GAZA_DENTRO_DESDE = 2.5   # d: el gorro pasa por dentro de cada vuelta vieja desde esto después de donde pasa por debajo de
 #                          la gruesa (antes, por fuera: si no, la pierna quedaba enganchada debajo de ella al final)
 GAZA_LEVANTA_DENTRO = 2.2  # d: lo que se levanta la gruesa en los pasos 3 y 4: por debajo de ella pasa la gaza, por
@@ -1054,7 +1056,7 @@ def guia_gaza(A: PoseCuerdas, B: PoseCuerdas, m: int) -> tuple[list, dict, dict]
     de donde pasa por debajo cuando la mano ya pasó por debajo. Entre la mano y cada hebra, la gaza va suelta. Mientras pasa por debajo, la
     gruesa se levanta GAZA_LEVANTA a lo largo de la vuelta nueva, y lo que va encima de ella sube con
     ella. Al final, la gaza suelta va a su lugar y la gruesa baja (GAZA_ACOMODA), y se asienta."""
-    from .animar import ASENTAR, RESORTE_FIN, _cuadro_largo, _largos_de, _suave5
+    from .animar import ASENTAR, RESORTE_FIN, _cuadro_largo, _largos_de, _suave5, _suelto_y_visc
     from .fisica.atar import FPS, RESORTE
     h, cortes = B.h, B.cortes
     g = 1 - m
@@ -1119,6 +1121,7 @@ def guia_gaza(A: PoseCuerdas, B: PoseCuerdas, m: int) -> tuple[list, dict, dict]
             Pv = hb["pista"](vv)
             hb["v_fin"] = float(vv[int(np.argmin(Pv[:, 0] - np.interp(Pv[:, 1], hy, hx)))])
             hb["v_top"] = max(c for c, e in cr if e)
+            hb["y_fin"] = abs(float(hb["pista"](np.array([hb["v_fin"]]))[0, 1]))
             # Lo que el gorro pasa por dentro: de cada vuelta vieja, de donde pasa por debajo de la gruesa a donde
             # pasa por encima (por debajo, por detrás y por arriba). Por delante, donde bajan, va por fuera, como la
             # pierna en la pose B.
@@ -1282,6 +1285,9 @@ def guia_gaza(A: PoseCuerdas, B: PoseCuerdas, m: int) -> tuple[list, dict, dict]
         # mesa, el gorro no pasa por debajo (paso 4, al empezar: entre las vueltas viejas).
         ez_ = np.interp(y, hy, hz) + levanta(y, w)
         om = 0.03 + _suave5((ez_ - mesa_c - radios - 0.05) / 0.3)
+        # Y más allá de las vueltas viejas: entre ellas, el gorro va al ángulo de la mano (si no, iba a lo largo
+        # del fondo de la gruesa, junto al de la vuelta vieja, y el motor lo dejaba enganchado ahí).
+        om = om * (GAZA_GIRO_DENTRO + _suave5((np.abs(y) - hb["y_fin"] + GAZA_GIRO_ANTES) / 1.0))
         F = np.concatenate([[0.0], np.cumsum(0.5 * (om[1:] + om[:-1]))])
         th = dH + (dB - dH) * F / F[-1]
         rho = rH + (rB - rH) * sg
@@ -1346,6 +1352,7 @@ def guia_gaza(A: PoseCuerdas, B: PoseCuerdas, m: int) -> tuple[list, dict, dict]
         # Las hebras, por su camino.
         lleva_de = []
         gorros = []
+        fuerza = []
         for hb in hebras:
             sL = float(np.interp(sH, *hb["horario"])) if f <= nF else hb["suelta"]
             sel = hb["u"] >= hb["suelta"] - 1e-9
@@ -1428,6 +1435,7 @@ def guia_gaza(A: PoseCuerdas, B: PoseCuerdas, m: int) -> tuple[list, dict, dict]
                     malo[1:] |= np.abs(Lg - 1.0) > 0.05
                     from scipy.ndimage import binary_dilation
                     k[ig[binary_dilation(malo, iterations=2)]] = 0.0
+                    fuerza.append((ig, k[ig].copy()))
                     gorros.append(round(L_c / max(u_ref, 1e-9), 3))
             k[i] = RESORTE
             lleva_de.append(float(sL))
@@ -1448,6 +1456,16 @@ def guia_gaza(A: PoseCuerdas, B: PoseCuerdas, m: int) -> tuple[list, dict, dict]
         cuadros = [None, None]
         cuadros[m] = _cuadro_largo(C, h, k, [0, n - 1] + list(mano), suelto=f < nF + nC,
                                    largos=_largos_de(qa, qb, wAB))
+        if fuerza:
+            # El gorro (pasos 3 y 4) da la vuelta a la gruesa: visto desde arriba va y vuelve, y `_aflojar` le
+            # quitaba el resorte (solo 6 a 38 de sus 95 nodos quedaban guiados) y el motor lo dejaba enganchado.
+            # En 3D esa vuelta no tiene punta: su resorte, el que pide la guía.
+            kk = np.asarray(cuadros[m].k, float).copy()
+            for ii, kv in fuerza:
+                kk[ii] = np.maximum(kk[ii], kv)
+            manos_m = [0, n - 1] + list(mano)
+            p_, visc_ = _suelto_y_visc(kk, manos_m) if cuadros[m].suelto is not None else (None, None)
+            cuadros[m] = replace(cuadros[m], k=kk, suelto=p_, viscosidad=visc_)
         cuadros[g] = _cuadro_largo(Gg, h, kg, [0], suelto=False, largos=_largos_de(ra, rb, wAB))
         guia.append(_juntar(cuadros, cortes, h))
         medidas["mano"].append(Hm.copy())
