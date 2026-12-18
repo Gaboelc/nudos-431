@@ -1352,11 +1352,12 @@ def test_el_chicote_del_constrictor_cae_a_la_mesa_sin_mover_el_nudo():
 def test_los_nudos_con_la_cola_en_u():
     from nudos.animar import COLA_EN_U, COLA_U_PAUSAS
     assert COLA_EN_U == {"presilla-de-alondra", "ballestrinque", "constrictor", "vuelta-de-cornamusa",
-                         "ballestrinque-doble", "nudo-de-liberacion-rapida", "fugitivo", "media-llave-y-dos-cotes"}
+                         "ballestrinque-doble", "nudo-de-liberacion-rapida", "media-llave-y-dos-cotes"}
     # En el ballestrinque doble, solo desde la pausa 3 (Gabriel pidió el cambio en los pasos 3 a 5; el 2,
-    # aprobado el 9 dic, no cambia). En el fugitivo, solo la 1: el paso 3, entre la 2 y la 3, está aprobado.
-    # En la media llave, desde la 2: con la U en la 1, el motor no ataba el paso 2.
-    assert COLA_U_PAUSAS == {"ballestrinque-doble": {3, 4, 5}, "fugitivo": {1}, "media-llave-y-dos-cotes": {2, 3, 4}}
+    # aprobado el 9 dic, no cambia). En la media llave, desde la 2, y en la liberación, la 1 y la 2: con la U
+    # en la 1 de la media llave y en la 3 de la liberación, el motor no ataba el paso siguiente.
+    assert COLA_U_PAUSAS == {"ballestrinque-doble": {3, 4, 5}, "media-llave-y-dos-cotes": {2, 3, 4},
+                             "nudo-de-liberacion-rapida": {1, 2}}
 
 
 def test_la_cola_del_ballestrinque_doble_va_en_u_solo_desde_la_pausa_3(monkeypatch):

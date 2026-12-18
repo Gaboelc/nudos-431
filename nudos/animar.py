@@ -1244,12 +1244,14 @@ COLA_RADIO = 2.0       # d: el radio con que la cola de más dobla hacia su dire
 # La cola de más, en U junto al nudo (`_cola_u`; Gabriel, 16 dic, y el 17: «aplicale lo mismo a todos los
 # que consideres»).
 COLA_EN_U = {"presilla-de-alondra", "ballestrinque", "constrictor", "vuelta-de-cornamusa",
-             "ballestrinque-doble", "nudo-de-liberacion-rapida", "fugitivo", "media-llave-y-dos-cotes"}
+             "ballestrinque-doble", "nudo-de-liberacion-rapida", "media-llave-y-dos-cotes"}
 # Las pausas con la cola en U, si no son todas. Ballestrinque doble, desde la 3: el paso 2, aprobado el 9 dic,
-# no cambia. Fugitivo, solo la 1: la 2 y la 3 son el comienzo y el final del paso 3, aprobado el 9 dic.
-# Media llave y dos cotes, desde la 2: con la U en la 1, el motor no ataba el paso 2 (la segunda vuelta al
-# poste se zafaba, a 5,9 d de la pose; 16 dic).
-COLA_U_PAUSAS = {"ballestrinque-doble": {3, 4, 5}, "fugitivo": {1}, "media-llave-y-dos-cotes": {2, 3, 4}}
+# no cambia. Media llave y dos cotes, desde la 2: con la U en la 1, el motor no ataba el paso 2 (la segunda
+# vuelta al poste se zafaba, a 5,9 d de la pose; 16 dic). Liberación rápida, la 1 y la 2: con la U en la 3,
+# en el paso 4 la cuerda se estiraba un 1,3 % (18 dic). El fugitivo no va en U: la 2 y la 3 son el comienzo y
+# el final del paso 3, aprobado el 9 dic, y con la U en la 1 el paso 2 quedaba a 10 d de la pose (18 dic).
+COLA_U_PAUSAS = {"ballestrinque-doble": {3, 4, 5}, "media-llave-y-dos-cotes": {2, 3, 4},
+                 "nudo-de-liberacion-rapida": {1, 2}}
 COLA_U_MIN = 10.0      # d: la cola más corta que va en U; la de menos sigue acostada derecha (`_cola`)
 COLA_U_MARGEN = 14.0   # d: la U no sale de lo que ocupa el nudo terminado, visto desde arriba, más esto
 COLA_U_RADIOS = (3.0, 4.0, 5.0)   # d: el radio de la vuelta de la U
