@@ -1241,11 +1241,11 @@ def test_sobre_el_poste_las_rondas_buscan_los_cruces_como_la_ficha(monkeypatch):
         pedidos.append((paso.n, a.tipo))
         raise Corte()
     monkeypatch.setattr(anfitrion, "para_apretar", para_apretar)
-    for slug in ("constrictor", "eslinga-de-barril"):
+    for slug in ("ballestrinque", "eslinga-de-barril"):
         spec = cargar(slug)
         with pytest.raises(Corte):
             animar._rondas_como_ficha(spec, None)
-    assert pedidos == [(len(cargar("constrictor").pasos), "poste"), (len(cargar("eslinga-de-barril").pasos), "barril")]
+    assert pedidos == [(len(cargar("ballestrinque").pasos), "poste"), (len(cargar("eslinga-de-barril").pasos), "barril")]
 
 
 def test_los_nudos_con_la_cola_en_u():
@@ -1263,6 +1263,11 @@ def test_todos_los_nudos_libres_de_una_cuerda_se_aprietan_como_la_ficha_impresa(
     libres = [s.slug for s in specs if aprieta_como_ficha(s)]
     assert {"tensor-ajustable", "presilla-de-alondra", "as-de-guia", "ocho", "simple"} <= set(libres)
     assert all(s.plantilla is None and not s.cuerdas for s in specs if s.slug in libres)
+    # Salvo el constrictor, que queda bien apretado con el motor (Gabriel, 18 dic: «me gusta que quede
+    # bien apretado, como en la vida real»).
+    assert "constrictor" not in libres
+    otros = {s.slug for s in specs if s.plantilla is None and not s.cuerdas} - set(libres)
+    assert otros == {"constrictor"}
     assert not any(aprieta_como_ficha(s) for s in specs if s.plantilla is not None or s.cuerdas)
     assert any(s.plantilla is not None for s in specs) and any(s.cuerdas for s in specs)
 

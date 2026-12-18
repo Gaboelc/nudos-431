@@ -774,8 +774,14 @@ def _apretado_en_la_pose(estados: list, final, pose) -> list:
 # vueltas, abiertas, y el de la ficha 67,1, cerradas sobre el firme) y la presilla, y vale para todos
 # (Gabriel, 17 dic: «Sí, en todos»): los nudos libres de una cuerda. Los amarres ya siguen el cálculo de
 # la ficha (`plantillas.pasos.apretado_con_motor`), y los de dos cuerdas van aparte.
+#
+# Salvo el constrictor (Gabriel, 18 dic: «me gusta que quede bien apretado, como en la vida real»): su
+# ficha no lo aprieta (el apretado es el último paso), y el del motor cierra las vueltas sobre el poste.
+APRETAR_CON_EL_MOTOR = {"constrictor"}
+
+
 def aprieta_como_ficha(spec) -> bool:
-    return spec.plantilla is None and not spec.cuerdas
+    return spec.plantilla is None and not spec.cuerdas and spec.slug not in APRETAR_CON_EL_MOTOR
 
 
 def _rondas_como_ficha(spec, final, mapa: list | None = None) -> list[np.ndarray]:
