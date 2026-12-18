@@ -796,21 +796,81 @@ def cuerpo(X) -> float:
     poste sirve igual: la cuerda pegada al poste engaña, porque cuenta la cola que cae junto a él (en el
     constrictor, la diferencia entre el motor y la ficha era casi toda el chicote en el aire). Sin
     contactos, infinito."""
+    pares, L = _contactos(X)
+    if not len(pares):
+        return math.inf
+    return float(L[pares.max()] - L[pares.min()])
+
+
+def _contactos(X) -> tuple[np.ndarray, np.ndarray]:
+    """Los pares de nodos de X que se tocan (`cuerpo`) y el largo de la cuerda hasta cada nodo."""
     from scipy.spatial import cKDTree
     X = np.asarray(X, float)
     L = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(X, axis=0), axis=1))]
     pares = cKDTree(X).query_pairs(CONTACTO, output_type="ndarray")
     if len(pares):
         pares = pares[np.abs(L[pares[:, 0]] - L[pares[:, 1]]) > CONTACTO_LEJOS]
-    if not len(pares):
-        return math.inf
-    return float(L[pares.max()] - L[pares.min()])
+    return pares, L
 
 
 def aprieta_mas_el_motor(motor, ficha) -> bool:
     """Si el apretado del motor (`motor`) queda más apretado que el de las rondas de la ficha
     (`ficha`): su cuerpo es más corto (`cuerpo`)."""
     return cuerpo(motor) < cuerpo(ficha)
+
+
+# Gabriel, 18 dic, del constrictor: el apretado del motor dejaba el chicote derecho en el aire, 7 d sobre
+# el palo a la altura de la vuelta de arriba (desde la cámara, parado). Al final, la cuerda suelta
+# después del último contacto cae como en la última pausa, sin que se mueva nada del nudo.
+CHICOTE_A_LA_MESA = {"constrictor"}
+CHICOTE_SUELTO = 0.5   # d: el chicote se dobla desde esto después del último contacto
+CHICOTE_ESTADOS = 8    # estados en que cae (`_repartir_apretado` les da el tiempo)
+
+
+def _chicote_a_la_mesa(Y, P, estados: int = CHICOTE_ESTADOS) -> list[np.ndarray]:
+    """Los estados en que el chicote del apretado Y cae como el de la pose P (la última pausa, con los
+    mismos nodos): desde CHICOTE_SUELTO después del último contacto, la cola de P, girada alrededor de
+    la vertical hacia donde va la de Y, estirada para abajo hasta la mesa de P (sale más alto) y con
+    el mismo largo. Nada antes de ahí se mueve. Sin contactos, o si la cola de Y es muy corta, nada."""
+    Y, P = np.asarray(Y, float), np.asarray(P, float)
+    (py, Ly), (pp, Lp) = _contactos(Y), _contactos(P)
+    if not len(py) or not len(pp):
+        return []
+    a = int(np.searchsorted(Ly, Ly[py.max()] + CHICOTE_SUELTO))
+    b = int(np.searchsorted(Lp, Lp[pp.max()] + CHICOTE_SUELTO))
+    if a >= len(Y) - 2 or b >= len(P) - 2:
+        return []
+    s = Ly[a:] - Ly[a]
+    T0, T1 = Y[a:] - Y[a], P[b:] - P[b]
+    g = math.atan2(T0[-1, 1], T0[-1, 0]) - math.atan2(T1[-1, 1], T1[-1, 0])
+    rot = np.array([[math.cos(g), -math.sin(g), 0.0], [math.sin(g), math.cos(g), 0.0], [0.0, 0.0, 1.0]])
+    T1 = T1 @ rot.T
+    # Cae hasta la mesa de P: el chicote del motor sale más alto que el de la pausa.
+    mesa, bajo = float(P[b:, 2].min()) - Y[a, 2], float(T1[:, 2].min())
+    if mesa < 0.0 and bajo < 0.0:
+        T1[:, 2] *= mesa / bajo
+    T1 = _con_largos(T1, s)
+    T1[:, 2] = np.maximum(T1[:, 2], mesa)
+    out = []
+    for k in range(1, estados + 1):
+        w = float(_suave(k / estados))
+        Z = Y.copy()
+        Z[a:] = Y[a] + _con_largos((1.0 - w) * T0 + w * T1, s)
+        out.append(Z)
+    return out
+
+
+def _con_largos(C, s) -> np.ndarray:
+    """La curva C (que empieza en 0) con sus nodos a los largos s de su comienzo; si es más corta, sigue
+    derecho en la dirección de su último tramo."""
+    C = np.asarray(C, float)
+    u = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))]
+    t = C[-1] - C[-2]
+    t = t / (np.linalg.norm(t) + 1e-12)
+    out = np.column_stack([np.interp(s, u, C[:, j]) for j in range(3)])
+    mas = s > u[-1]
+    out[mas] = C[-1] + (s[mas] - u[-1])[:, None] * t
+    return out
 
 
 def _rondas_como_ficha(spec, final, mapa: list | None = None) -> list[np.ndarray]:
@@ -960,6 +1020,8 @@ def animar_apretado(spec, modelo) -> Animado | None:
             return Animado(final.n + 1, "apretar", a.X, {}, {}, {"apretar": (1, len(a.X) - 1)}, a.fallas,
                            {**a.medidas, "estados": len(estados),
                             "distancia": round(float(np.max(np.linalg.norm(Z - A, axis=1))), 3)})
+        if pose is not None and spec.slug in CHICOTE_A_LA_MESA:
+            estados += _chicote_a_la_mesa(estados[-1], pose.X)
         X = _repartir_apretado(estados)
     cuerdas = ({"cortes": pose.cortes, "grosores": list(pose.grosores)} if hasattr(pose, "cuerdas")
                else _cuerdas_de_la_ficha(final))
