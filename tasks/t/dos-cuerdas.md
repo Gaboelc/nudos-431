@@ -99,6 +99,7 @@ Sirve también para un nudo de una cuerda que termine con cola. La alternativa e
 - [ ] Atar los cinco con `prueba-atar <slug> --sin-video`, uno a la vez, con la ventana de la gestora, y arreglar lo que falle.
 - [x] El apretado en el video con dos cuerdas: `video.atar` por cuerda y `comprobar` con cortes (14 dic).
 - [x] El depósito y la cola de la última pose al apretar (`_apretado_en_la_pose`, 14 dic): cambian el pescador, el pescador doble, la vuelta de escota y el as de guía español; los demás nudos, igual.
+- [ ] El pescador doble con la cola en U (`_cola_u_entre`, 18 dic; Gabriel, 17 dic: «aplicale lo mismo a todos los que consideres»). Sin el motor: la punta viaja 66, 45, 24, 69 y 26 d en los pasos 2 a 6 (antes 264, 88, 36, 225 y 38), y la guía no se mete más que antes. Falta atarlo con la ventana de la gestora y su previa corta.
 - [ ] `referencia` y `comparar`: ningún nudo hecho se mueve.
 - [ ] La suite entera, sola, con la ventana de la gestora.
 

@@ -30,6 +30,8 @@ ALTURA_MESA = 0.6   # d: lo de la ficha más bajo que esto descansa sobre la mes
 COLA_CERCA = 3.0    # d: junto a la punta, la cola no mira la otra cuerda (como `animar._cola` la suya)
 COLA_ENCIMA = 1.05   # la cola que pasa encima de la otra cuerda va a esto de la suma de los radios
 COLA_CAIDA = 0.15    # 1/d: donde la cruza, sube y baja en la parábola z = alto − COLA_CAIDA·u²
+COLA_EN_U = {"pescador-doble"}   # la cola larga, en U junto al nudo (`_cola_u_entre`; Gabriel, 17 dic: «aplicale lo
+                                 # mismo a todos los que consideres», y la gestora puso el pescador doble)
 
 
 @dataclass
@@ -151,6 +153,32 @@ def _cola_entre(q, otras):
     return None
 
 
+def _cola_u_entre(q, otras, meta, caja):
+    """La cola de la pose q en U junto al nudo (`animar._cola_u`), lejos también de `otras`, como
+    `_cola_entre`: con la punta lo más cerca de `meta`, donde la mano la toma en el siguiente paso de esta
+    cuerda, y dentro de `caja`. Acostada derecha, la del pescador doble salía 22 d del nudo (la azul, en la
+    pausa 1) y 27 d (la crema, en las pausas 1 a 4), y la mano la traía: la punta viajaba 103 d en el paso
+    2 y 183 d en el 5.
+
+    La punta de la crema queda entre las vueltas de la azul, a 2,4 d, y la U no cabe si la mira desde
+    COLA_CERCA: no la mira hasta 2·COLA_CERCA, y después la U no pasa a menos de COLA_JUNTO de ella (pasa a
+    1,24 d, como la cola derecha). A `_cola_u` le llega primero la propia cuerda, el depósito seguido de la
+    ficha, porque toma la dirección del firme de sus primeros nodos (el depósito del pescador doble es de un
+    nodo, y le seguía la otra cuerda). None si no cabe."""
+    from .animar import COLA_JUNTO, _cola_u
+    sig = np.arange(len(q.X)) * q.h
+    propia = np.vstack([q.X[sig < q.o - 1e-9], q.ficha[:max(0, len(q.ficha) - 1 - int(round(3.0 / q.h_ficha)))]])
+    punta = q.ficha[-1, :2]
+    for cerca in (COLA_CERCA, 2 * COLA_CERCA):
+        otros = [propia] + [P[np.linalg.norm(P[:, :2] - punta, axis=1) > cerca] for P in otras]
+        C = _cola_u(q.ficha, q.h_ficha, q.cola + q.h, otros, None, meta, caja)
+        if C is None or any(_cruza(C[0], P) for P in otras):
+            continue
+        if all(np.min(np.linalg.norm(C[0][:, None, :2] - P[None, :, :2], axis=2)) >= COLA_JUNTO for P in otras):
+            return C
+    return None
+
+
 def _cola_encima(q, otras, grosor: float, grosores) -> tuple[np.ndarray, np.ndarray] | None:
     """La cola de la pose q que no cabe acostada junto a las otras cuerdas: acostada como la de
     `animar._cola` (lejos de su propia cuerda), en la dirección que pasa menos largo sobre las
@@ -221,13 +249,14 @@ def _poner_cola(q, C) -> None:
         q.X[co, i] = np.interp(uu, l, C[:, i])
 
 
-def _acostar_colas(cuerdas, nombres, grosores) -> None:
+def _acostar_colas(cuerdas, nombres, grosores, en_u=None) -> None:
     """Vuelve a acostar la cola de cada cuerda lejos también de las otras (`_cola_entre`): la
     pose de cada una la acostaba sin verlas, y en el paso 2 del pescador la cola de la azul pasaba
     sobre la crema, las dos sobre la mesa. Una por una, cada cola evita lo que las otras ya
     tienen puesto: la ficha, el depósito y las colas ya acostadas. Si en un orden alguna no cabe, se
     prueba en otro. Si en ninguno caben todas, la que no cabe pasa por encima de las otras
-    (`_cola_encima`): en el paso 1 del rizo y en el 3 del pescador doble."""
+    (`_cola_encima`): en el paso 1 del rizo y en el 3 del pescador doble. Con `en_u` (cuerda → meta,
+    caja), esa cola prueba antes ir en U (`_cola_u_entre`)."""
     import itertools
     con_cola = [k for k, q in enumerate(cuerdas) if q.cola > 1e-9 and q.bolsa is None
                 and q.fin < (len(q.X) - 1) * q.h - 1e-9]
@@ -240,7 +269,11 @@ def _acostar_colas(cuerdas, nombres, grosores) -> None:
             colas = {}
             for k in orden:
                 otras = [j for j in range(len(cuerdas)) if j != k]
-                C = _cola_entre(cuerdas[k], [puestas[j] for j in otras])
+                C = None
+                if en_u and en_u.get(k) is not None:
+                    C = _cola_u_entre(cuerdas[k], [puestas[j] for j in otras], *en_u[k])
+                if C is None:
+                    C = _cola_entre(cuerdas[k], [puestas[j] for j in otras])
                 if C is None and encima:
                     C = _cola_encima(cuerdas[k], [puestas[j] for j in otras], grosores[k],
                                      [grosores[j] for j in otras])
@@ -307,10 +340,12 @@ def poses_cuerdas(modelo, deposito: float | None = None) -> list[PoseCuerdas]:
         if c.dos_firmes:
             _dos_firmes(poses, falso.pasos)
         por_cuerda.append(poses)
+    en_u = _colas_en_u(spec, por_cuerda)
     out = []
     for i, r in enumerate(modelo.pasos):
         cuerdas = tuple(poses[i] for poses in por_cuerda)
-        _acostar_colas(cuerdas, [c.nombre for c in spec.cuerdas], [float(c.grosor) for c in spec.cuerdas])
+        _acostar_colas(cuerdas, [c.nombre for c in spec.cuerdas], [float(c.grosor) for c in spec.cuerdas],
+                       en_u[i])
         for p, c in zip(cuerdas, spec.cuerdas):
             _apoyar(p, float(c.grosor))
         mueve = next((k for k, p in enumerate(cuerdas) if p.resaltado is not None), None)
@@ -324,6 +359,28 @@ def poses_cuerdas(modelo, deposito: float | None = None) -> list[PoseCuerdas]:
                                tuple(r.esperada) if r.esperada is not None else None, mueve, resaltado,
                                tuple(bool(c.dos_firmes) for c in spec.cuerdas)))
     _colas_quietas(out)
+    return out
+
+
+def _colas_en_u(spec, por_cuerda) -> list[dict]:
+    """En los nudos de COLA_EN_U, de cada pausa, las cuerdas cuya cola larga va en U (`_cola_u_entre`),
+    como en `animar.poses_video`: la de COLA_U_MIN o más, con la punta hacia donde empieza el siguiente
+    paso de esa cuerda (en el pescador doble, la crema espera de la pausa 1 a la 4 y se mueve en el
+    paso 5), dentro del nudo terminado más COLA_U_MARGEN, visto desde arriba."""
+    from .animar import COLA_U_MARGEN, COLA_U_MIN
+    n = len(por_cuerda[0])
+    out = [{} for _ in range(n)]
+    if spec.slug not in COLA_EN_U:
+        return out
+    fin = np.vstack([poses[-1].ficha[:, :2] for poses in por_cuerda])
+    (x0, y0), (x1, y1) = fin.min(axis=0) - COLA_U_MARGEN, fin.max(axis=0) + COLA_U_MARGEN
+    for k, poses in enumerate(por_cuerda):
+        for i in range(n - 1):
+            sig = next((j for j in range(i + 1, n) if poses[j].resaltado is not None), None)
+            if (sig is None or poses[sig].modo != "punta" or poses[sig].r1 is None
+                    or poses[i].cola < COLA_U_MIN or poses[i].bolsa is not None):
+                continue
+            out[i][k] = (poses[sig].ficha[max(0, poses[sig].r1 - 1), :2], (x0, x1, y0, y1))
     return out
 
 
