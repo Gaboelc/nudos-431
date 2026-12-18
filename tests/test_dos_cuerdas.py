@@ -119,27 +119,25 @@ def test_la_cola_no_pasa_bajo_la_otra_cuerda(poses):
 
 def test_la_cola_del_pescador_doble_va_en_u_junto_al_nudo(poses):
     """La cola larga del pescador doble va en U junto al nudo (`dos_cuerdas._cola_u_entre`), dentro del nudo
-    terminado más COLA_U_MARGEN, visto desde arriba, y no pasa a menos de COLA_JUNTO de la otra cuerda. La de
-    menos de COLA_U_MIN_CUERDAS sigue derecha.
+    terminado más COLA_U_MARGEN, visto desde arriba, y no pasa a menos de COLA_JUNTO de la otra cuerda. Solo
+    antes del primer paso de cada cuerda; después, la cola sigue derecha.
     Acostada derecha, la de la crema salía 27 d del nudo en las pausas 1 a 4, y la punta viajaba 225 d en el
     paso 5 (69 d en U)."""
     from nudos.animar import COLA_JUNTO, COLA_U_MARGEN
-    from nudos.dos_cuerdas import COLA_U_MIN_CUERDAS
     P = poses["pescador-doble"]
     fin = np.vstack([q.ficha[:, :2] for q in P[-1].cuerdas])
     lo, hi = fin.min(axis=0) - COLA_U_MARGEN, fin.max(axis=0) + COLA_U_MARGEN
-    vistas = 0
-    for p in P[:-1]:
-        for k, q in enumerate(p.cuerdas):
-            if q.cola < COLA_U_MIN_CUERDAS:
-                continue
-            vistas += 1
-            C = q.X[np.arange(len(q.X)) * q.h > q.fin + 1e-9]
-            assert np.all((C[:, :2] >= lo - 1e-6) & (C[:, :2] <= hi + 1e-6)), (p.n, q.cola)
-            otra = p.cuerdas[1 - k].X
-            d = np.linalg.norm(C[:, None, :2] - otra[None, :, :2], axis=2).min()
-            assert d >= COLA_JUNTO - 1e-6, (p.n, k, d)
-    assert vistas == 6   # la azul en las pausas 1 y 2, la crema en las 1 a 4
+    for p, k in [(P[0], 0)] + [(P[i], 1) for i in range(4)]:   # la azul en la pausa 1, la crema en las 1 a 4
+        q = p.cuerdas[k]
+        C = q.X[np.arange(len(q.X)) * q.h > q.fin + 1e-9]
+        assert np.all((C[:, :2] >= lo - 1e-6) & (C[:, :2] <= hi + 1e-6)), (p.n, q.cola)
+        otra = p.cuerdas[1 - k].X
+        d = np.linalg.norm(C[:, None, :2] - otra[None, :, :2], axis=2).min()
+        assert d >= COLA_JUNTO - 1e-6, (p.n, k, d)
+    # La azul en la pausa 2, ya atada en el paso 2, sigue derecha.
+    q = P[1].cuerdas[0]
+    C = q.X[np.arange(len(q.X)) * q.h > q.fin + 1e-9]
+    assert C[:, 0].max() > hi[0]
 
 
 @pytest.mark.parametrize("slug", DOS)
