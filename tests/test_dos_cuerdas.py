@@ -117,6 +117,29 @@ def test_la_cola_no_pasa_bajo_la_otra_cuerda(poses):
                     assert np.interp(sx, s, p.X[:, 2]) > np.interp(so, s, p.X[:, 2])
 
 
+def test_la_cola_del_pescador_doble_va_en_u_junto_al_nudo(poses):
+    """La cola larga del pescador doble va en U junto al nudo (`dos_cuerdas._cola_u_entre`), dentro del nudo
+    terminado más COLA_U_MARGEN, visto desde arriba, y no pasa a menos de COLA_JUNTO de la otra cuerda.
+    Acostada derecha, la de la crema salía 27 d del nudo en las pausas 1 a 4, y la punta viajaba 225 d en el
+    paso 5 (69 d en U)."""
+    from nudos.animar import COLA_JUNTO, COLA_U_MARGEN, COLA_U_MIN
+    P = poses["pescador-doble"]
+    fin = np.vstack([q.ficha[:, :2] for q in P[-1].cuerdas])
+    lo, hi = fin.min(axis=0) - COLA_U_MARGEN, fin.max(axis=0) + COLA_U_MARGEN
+    vistas = 0
+    for p in P[:-1]:
+        for k, q in enumerate(p.cuerdas):
+            if q.cola < COLA_U_MIN:
+                continue
+            vistas += 1
+            C = q.X[np.arange(len(q.X)) * q.h > q.fin + 1e-9]
+            assert np.all((C[:, :2] >= lo - 1e-6) & (C[:, :2] <= hi + 1e-6)), (p.n, q.cola)
+            otra = p.cuerdas[1 - k].X
+            d = np.linalg.norm(C[:, None, :2] - otra[None, :, :2], axis=2).min()
+            assert d >= COLA_JUNTO - 1e-6, (p.n, k, d)
+    assert vistas == 8   # la azul en las pausas 1 a 3, la crema en las 1 a 5
+
+
 @pytest.mark.parametrize("slug", DOS)
 def test_la_cuerda_que_no_se_mueve_queda_quieta(poses, slug):
     """En cada paso se mueve una cuerda (la del resaltado); la otra cambia lo que su ficha se asienta
