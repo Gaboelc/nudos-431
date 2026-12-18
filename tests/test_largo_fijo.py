@@ -1311,6 +1311,30 @@ def test_el_video_se_aprieta_con_el_motor_solo_donde_el_motor_aprieta_mas(monkey
     assert pedidos == [len(m.pasos[-1].puntos)] * 2
 
 
+def test_el_chicote_del_constrictor_cae_a_la_mesa_sin_mover_el_nudo():
+    # Gabriel, 18 dic, del constrictor: lo quiere bien apretado, y el motor deja el chicote derecho en
+    # el aire sobre el palo. Al final cae como en la última pausa; el nudo no se mueve.
+    from nudos.animar import CHICOTE_A_LA_MESA, CHICOTE_ESTADOS, _chicote_a_la_mesa, cuerpo
+    assert CHICOTE_A_LA_MESA == {"constrictor"}
+    Y = _vueltas(2.0, cola=8.0)                   # la cola sale derecha a z = 3 (arriba de las vueltas)
+    P = Y.copy()
+    fin = int(np.argmax(np.arange(len(Y)) * 0.2 > len(Y) * 0.2 - 8.0))
+    u = np.linalg.norm(P[fin:] - P[fin], axis=1)
+    P[fin:, 2] = np.maximum(P[fin, 2] - u, 0.5)   # en la pausa, la cola cae a la mesa (z = 0,5)
+    estados = _chicote_a_la_mesa(Y, P)
+    assert len(estados) == CHICOTE_ESTADOS
+    largo = np.linalg.norm(np.diff(Y, axis=0), axis=1).sum()
+    quietos = np.all(np.isclose(estados[-1], Y), axis=1)
+    a = int(np.argmin(quietos))
+    assert quietos[:a].all() and a > len(Y) - 8.0 / 0.2 - 5
+    for Z in estados:
+        assert np.all(np.isclose(Z[:a], Y[:a]))
+        assert abs(np.linalg.norm(np.diff(Z, axis=0), axis=1).sum() / largo - 1) < 2e-3
+    assert estados[-1][-1, 2] == pytest.approx(0.5, abs=0.05) and Y[-1, 2] > 2.9
+    assert cuerpo(estados[-1]) == pytest.approx(cuerpo(Y))
+    assert _chicote_a_la_mesa(np.c_[np.linspace(0, 20, 101), np.zeros(101), np.zeros(101)], P) == []
+
+
 def test_los_nudos_con_la_cola_en_u():
     from nudos.animar import COLA_EN_U
     assert COLA_EN_U == {"presilla-de-alondra", "ballestrinque", "constrictor", "vuelta-de-cornamusa"}
