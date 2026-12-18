@@ -1241,10 +1241,15 @@ def _largo_fijo(X: list, h: float) -> tuple[tuple[float, float], list[str]]:
 DEPOSITO_FINAL = 0.0   # d de firme fuera del encuadre en el último paso, además de lo que el firme
                        # gana en el nudo (en el as de guía, 16,6 d al formar la gaza pequeña)
 COLA_RADIO = 2.0       # d: el radio con que la cola de más dobla hacia su dirección
+# La cola de más, en U junto al nudo (`_cola_u`; Gabriel, 16 dic, y el 17: «aplicale lo mismo a todos los
+# que consideres»).
 COLA_EN_U = {"presilla-de-alondra", "ballestrinque", "constrictor", "vuelta-de-cornamusa",
-             "ballestrinque-doble"}   # la cola de más, en U junto al nudo (`_cola_u`; Gabriel, 16 dic)
-COLA_U_DESDE = {"ballestrinque-doble": 3}   # la primera pausa con la cola en U: en el ballestrinque doble,
-                                           # los pasos 3 a 5; el 2, aprobado el 9 dic, no cambia
+             "ballestrinque-doble", "nudo-de-liberacion-rapida", "fugitivo", "media-llave-y-dos-cotes"}
+# Las pausas con la cola en U, si no son todas. Ballestrinque doble, desde la 3: el paso 2, aprobado el 9 dic,
+# no cambia. Fugitivo, solo la 1: la 2 y la 3 son el comienzo y el final del paso 3, aprobado el 9 dic.
+# Media llave y dos cotes, desde la 2: con la U en la 1, el motor no ataba el paso 2 (la segunda vuelta al
+# poste se zafaba, a 5,9 d de la pose; 16 dic).
+COLA_U_PAUSAS = {"ballestrinque-doble": {3, 4, 5}, "fugitivo": {1}, "media-llave-y-dos-cotes": {2, 3, 4}}
 COLA_U_MIN = 10.0      # d: la cola más corta que va en U; la de menos sigue acostada derecha (`_cola`)
 COLA_U_MARGEN = 14.0   # d: la U no sale de lo que ocupa el nudo terminado, visto desde arriba, más esto
 COLA_U_RADIOS = (3.0, 4.0, 5.0)   # d: el radio de la vuelta de la U
@@ -2157,7 +2162,7 @@ def poses_video(modelo, deposito: float = DEPOSITO_FINAL) -> list[PoseVideo]:
         x1, y1 = Xf[-1][:, :2].max(axis=0) + COLA_U_MARGEN
         for k in range(len(P) - 1):
             if (modos[k + 1] == "punta" and cola[k] >= COLA_U_MIN
-                    and P[k].n >= COLA_U_DESDE.get(spec.slug, 1)):
+                    and P[k].n in COLA_U_PAUSAS.get(spec.slug, {P[k].n})):
                 en_u[k] = (Xf[k + 1][max(0, r1s[k + 1] - 1), :2], (x0, x1, y0, y1))
                 debajo[k] = False
 
@@ -2458,8 +2463,13 @@ AIRE_ARCO = {("nudo-de-liberacion-rapida", 4), ("media-llave-y-dos-cotes", 2)}
 # más 0,5 (lo alto de ese paso es la punta dando la vuelta encima del palo, ya enhebrando).
 # Vuelta de cornamusa 4 a 6 (Gabriel, 16 dic: «Lo mismo»): con la cola en U, los arcos de los pasos 2 y 3
 # ya van a 2,1 y 2,6 d; el del 6 bajaba de 6,1 a 4,6.
+# Liberación rápida 3 (Gabriel, 17 dic: «aplicale lo mismo a todos los que consideres»): con la cola en U,
+# la punta subía a 7,0 d; pegada, a 2,6. En el 2, lo alto (6,5 d) no es el arco, y el 4 va por el arco.
+# Media llave y dos cotes 3 y 5 (Gabriel, 16 dic: «lo mismo que con el ballestrinque»): la punta subía a
+# 8 d en los dos cotes; pegada, a 2,8 y 2,9. El 2, que rodea el poste, va por el arco (`AIRE_ARCO`).
 AIRE_PEGADO = {("ballestrinque", 4), ("constrictor", 3), ("constrictor", 4),
-               ("vuelta-de-cornamusa", 4), ("vuelta-de-cornamusa", 5), ("vuelta-de-cornamusa", 6)}
+               ("vuelta-de-cornamusa", 4), ("vuelta-de-cornamusa", 5), ("vuelta-de-cornamusa", 6),
+               ("nudo-de-liberacion-rapida", 3), ("media-llave-y-dos-cotes", 3), ("media-llave-y-dos-cotes", 5)}
 AIRE_SOBRE = 1.5        # d: el arco de siempre pasa esto sobre lo más alto del nudo
 AIRE_PEGADO_PASO = 0.25 # d: `_alto_pegado` prueba las alturas de a esto
 

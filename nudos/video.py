@@ -68,8 +68,12 @@ SEMIANCHO_MIN = 8.0        # d
 # las vueltas al poste no cruzan la cuerda y la toma iba desde el firme, a 36 d del poste); (2) de los
 # cuadros del motor cuenta solo lo que pasa a ENCUADRE_MARGEN de la caja de las dos pausas, vista desde
 # arriba: la cola que se recoge y la punta en el aire la abrían (en la cornamusa, de 42 a 50 d con las
-# pausas a 71 a 80 con el motor; con el margen, de 47 a 56).
-ENCUADRE_CERCA = {"media-llave-y-dos-cotes", "vuelta-de-cornamusa"}
+# pausas a 71 a 80 con el motor; con el margen, de 47 a 56). Un nudo entero, o (nudo, paso) si son solo
+# algunos pasos: la liberación rápida 1 a 3 y el fugitivo 1, 2 y 4, donde el nudo queda chico (Gabriel,
+# 17 dic: «aplicale lo mismo a todos los que consideres»).
+ENCUADRE_CERCA = {"media-llave-y-dos-cotes", "vuelta-de-cornamusa",
+                  ("nudo-de-liberacion-rapida", 1), ("nudo-de-liberacion-rapida", 2),
+                  ("nudo-de-liberacion-rapida", 3), ("fugitivo", 1), ("fugitivo", 2), ("fugitivo", 4)}
 ENCUADRE_MARGEN = 3.0      # d
 LENTO = 6.0                # d: en una plantilla, la primera cuerda nueva de cada paso va a 1×
 RAPIDO, MUY_RAPIDO = 3.0, 5.0   # lo demás de cada paso, y lo de un paso que repite (T18)
@@ -754,7 +758,7 @@ def tomas(modelo, sim: list[Cuadro], formato: str, continuo: float | None = None
             # depósito ni la cola de más.
             pa, pb = _poses_de_la_toma(P, n)
             sB = _sigma_primer_cruce(pb)
-            cerca = spec.slug in ENCUADRE_CERCA
+            cerca = spec.slug in ENCUADRE_CERCA or (spec.slug, n) in ENCUADRE_CERCA
             if sB is None and cerca:
                 sB = next((x for k in sorted(P) if k > pb.n and (x := _sigma_primer_cruce(P[k])) is not None),
                           None)
