@@ -946,6 +946,42 @@ def test_las_vueltas_se_aflojan_mientras_corre_la_cuerda(poses, n):
         assert np.linalg.norm(G[a + gu] - med["mano"][f], axis=1).min() > B.grosores[m], f
 
 
+@pytest.mark.parametrize("n", [3, 4])
+def test_el_gorro_pasa_por_dentro_de_las_vueltas_viejas(poses, n):
+    """Pasos 3 y 4 del prusik («Sí, por dentro», Gabriel, 18 dic): mientras la mano da la vuelta, el gorro (lo guiado
+    entre la mano y lo suelto) pasa entre la gruesa y las vueltas que ya están, no por fuera de ellas: en algún
+    cuadro, un nodo guiado del gorro queda debajo de uno de la pista (cerca en y y en ángulo alrededor de la gruesa,
+    y más cerca de su eje). Con el gorro suelto (antes del 18 dic) no había ninguno."""
+    from nudos.dos_cuerdas import guia_gaza
+    P = {p.n: p for p in poses["prusik"]}
+    A, B = P[n - 1], P[n]
+    m = B.mueve
+    g = 1 - m
+    guia, fases, med = guia_gaza(A, B, m)
+    a = int(B.cortes[m])
+    ga, gb = int(B.cortes[g]), int(B.cortes[g + 1])
+    radios = 0.5 * (B.grosores[m] + B.grosores[g])
+    debajo = 0
+    for c in guia[: fases["aire"][1] + 1]:
+        G, k = np.asarray(c.G, float), np.asarray(c.k, float)
+        H = G[ga:gb]
+        o = np.argsort(H[:, 1])
+
+        def cil(Q):
+            ex, ez = np.interp(Q[:, 1], H[o, 1], H[o, 0]), np.interp(Q[:, 1], H[o, 1], H[o, 2])
+            return Q[:, 1], np.arctan2(Q[:, 2] - ez, Q[:, 0] - ex), np.hypot(Q[:, 0] - ex, Q[:, 2] - ez)
+        for hb in med["hebras_datos"]:
+            idx, u = np.asarray(hb["idx"]), np.asarray(hb["u"])
+            gorro = idx[(u > 0) & (u < hb["suelta"]) & (k[a + idx] > 1.0)]
+            pista = idx[u >= hb["suelta"]]
+            yc, tc, rc = cil(G[a + gorro])
+            yp, tp, rp = cil(G[a + pista])
+            cerca = ((np.abs(yc[:, None] - yp[None, :]) < 0.8)
+                     & (np.abs((tc[:, None] - tp[None, :] + np.pi) % (2 * np.pi) - np.pi) < 0.4)
+                     & (rp[None, :] < radios + 3.0))
+            debajo += int(np.sum(cerca & (rc[:, None] + 0.8 < rp[None, :])))
+    assert debajo > 0
+
 def test_la_toma_del_anillo_no_llega_al_final_del_otro_tramo(poses):
     """`video._nudo_del_video` en un anillo (el cordino del prusik): la toma va de ANTES_DEL_NUDO antes del primer
     cruce hasta lo mismo desde el otro firme, en espejo, y no hasta el final del otro tramo, que queda a 25 d del
