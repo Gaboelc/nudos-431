@@ -778,6 +778,11 @@ def _apretado_en_la_pose(estados: list, final, pose) -> list:
 # (`plantillas.pasos.apretado_con_motor`), y los de dos cuerdas van aparte. El constrictor va siempre
 # con el del motor (Gabriel lo vio el 18 dic; su ficha no se aprieta: el apretado es el último paso).
 APRETAR_CON_EL_MOTOR = {"constrictor"}
+# De los de dos cuerdas, los que ya siguen la regla: las rondas de la ficha, cuerda por cuerda, con la cuerda que
+# sale del nudo por el firme de cada una (`_rondas_como_ficha`), y los cuadros entre ronda y ronda en línea recta
+# (`_repartir_apretado`). El pescador doble (Gabriel, 19 dic, «Sí, los tres»: «que termine bien apretado»): con el
+# apretado del motor, cada cuerda dejaba 77,3 d dentro del nudo, y la ficha impresa, 59,1. Los demás se ven aparte.
+APRETAR_COMO_FICHA_CUERDAS = {"pescador-doble"}
 CONTACTO = 1.25        # d: dos nodos de la cuerda a menos de esto se tocan (el grueso es 1 d)
 CONTACTO_LEJOS = 4.0   # d: a lo largo de la cuerda, lo menos que separa a dos nodos que se tocan (los
                        # vecinos siempre están cerca)
@@ -786,8 +791,12 @@ CONTACTO_LEJOS = 4.0   # d: a lo largo de la cuerda, lo menos que separa a dos n
 def aprieta_como_ficha(spec) -> bool:
     """Si el apretado del video puede terminar como el de la ficha (`_rondas_como_ficha`): los nudos
     libres de una cuerda, salvo los de APRETAR_CON_EL_MOTOR. Termina así si el del motor no aprieta
-    más (`aprieta_mas_el_motor`)."""
-    return spec.plantilla is None and not spec.cuerdas and spec.slug not in APRETAR_CON_EL_MOTOR
+    más (`aprieta_mas_el_motor`). De los de dos cuerdas, los de APRETAR_COMO_FICHA_CUERDAS."""
+    if spec.plantilla is not None:
+        return False
+    if spec.cuerdas:
+        return spec.slug in APRETAR_COMO_FICHA_CUERDAS
+    return spec.slug not in APRETAR_CON_EL_MOTOR
 
 
 def cuerpo(X) -> float:
@@ -813,10 +822,35 @@ def _contactos(X) -> tuple[np.ndarray, np.ndarray]:
     return pares, L
 
 
-def aprieta_mas_el_motor(motor, ficha) -> bool:
+def aprieta_mas_el_motor(motor, ficha, tramos=None) -> bool:
     """Si el apretado del motor (`motor`) queda más apretado que el de las rondas de la ficha
-    (`ficha`): su cuerpo es más corto (`cuerpo`)."""
+    (`ficha`): su cuerpo es más corto (`cuerpo`). Con varias cuerdas (`tramos`, (a, b) de cada una), la
+    suma de lo que cada una deja dentro del nudo (`cuerpo_cuerdas`)."""
+    if tramos is not None:
+        return sum(cuerpo_cuerdas(motor, tramos)) < sum(cuerpo_cuerdas(ficha, tramos))
     return cuerpo(motor) < cuerpo(ficha)
+
+
+def cuerpo_cuerdas(X, tramos) -> list[float]:
+    """Lo que cada cuerda deja dentro del nudo: de su primer a su último nodo que toca a otra cuerda o a otro
+    tramo de sí misma (a menos de CONTACTO, separados más de CONTACTO_LEJOS a lo largo de ella). Con `cuerpo`, en
+    un nudo de dos cuerdas contaba también, entre las dos, el chicote de una y el firme de la otra: el pescador
+    doble daba 154 d con la ficha y 187 con el motor, y por cuerda son 59,1 y 77,3. Sin contactos, infinito."""
+    from scipy.spatial import cKDTree
+    X = np.asarray(X, float)
+    L = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(X, axis=0), axis=1))]
+    pares = cKDTree(X).query_pairs(CONTACTO, output_type="ndarray")
+    cuerda = np.full(len(X), -1)
+    for k, (a, b) in enumerate(tramos):
+        cuerda[a:b + 1] = k
+    out = []
+    for k, (a, b) in enumerate(tramos):
+        toca = set()
+        for i, j in pares:
+            if cuerda[i] != cuerda[j] or abs(L[i] - L[j]) > CONTACTO_LEJOS:
+                toca.update(x for x in (i, j) if cuerda[x] == k)
+        out.append(float(L[max(toca)] - L[min(toca)]) if toca else math.inf)
+    return out
 
 
 # Gabriel, 18 dic, del constrictor: el apretado del motor dejaba el chicote derecho en el aire, 7 d sobre
@@ -910,15 +944,21 @@ def _rondas_como_ficha(spec, final, mapa: list | None = None) -> list[np.ndarray
         a = _resultado(final.n, X.copy(), h, paso.secuencia, None,
                        buscar=None if buscar is None else (lambda Y: buscar(Y, hh, uu)),
                        medir=medir, reparto=None if final.reparto is None else rep, pasadas=paso.pasadas)
-        # Con los nodos de la ficha: la cuerda que falta, por el firme, en la dirección de su primer tramo.
-        Y = np.asarray(X, float)
-        falta = max(0.0, L - float(np.sum(np.linalg.norm(np.diff(Y, axis=0), axis=1))))
-        hacia = Y[0] - Y[1]
-        hacia = hacia / max(float(np.linalg.norm(hacia)), 1e-12)
-        k = max(2, int(math.ceil(falta / h0)) + 1)
-        ext = Y[0] + np.linspace(falta, 0.0, k)[:, None] * hacia
-        rondas.append(_uniforme(np.vstack([ext[:-1], Y]), Nf))
-        mapas.append((u.copy(), falta + np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(Y, axis=0), axis=1))]))
+        # Con los nodos de la ficha: la cuerda que falta, por el firme, en la dirección de su primer tramo. Con
+        # varias cuerdas, cada una por el suyo (su primer nodo), con los nodos que tiene en la ficha.
+        partes_y = []
+        for k_, ((a0, b0), (a1, b1)) in enumerate(zip(rep0.tramos, rep.tramos)):
+            Y = np.asarray(X[a1:b1 + 1], float)
+            falta = max(0.0, (b0 - a0) * h0 - float(np.sum(np.linalg.norm(np.diff(Y, axis=0), axis=1))))
+            hacia = Y[0] - Y[1]
+            hacia = hacia / max(float(np.linalg.norm(hacia)), 1e-12)
+            k = max(2, int(math.ceil(falta / h0)) + 1)
+            ext = Y[0] + np.linspace(falta, 0.0, k)[:, None] * hacia
+            partes_y.append(_uniforme(np.vstack([ext[:-1], Y]), b0 - a0 + 1))
+            if k_ == 0:
+                mapas.append((u[a1:b1 + 1].copy(),
+                              falta + np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(Y, axis=0), axis=1))]))
+        rondas.append(np.vstack(partes_y))
         if not a.fallas and (mejor_largo is None or a.medidas["largo"] < mejor_largo):
             mejor, mejor_largo = len(rondas), a.medidas["largo"]
     if mejor == 0:
@@ -970,7 +1010,9 @@ def animar_apretado(spec, modelo) -> Animado | None:
         # Con el motor, el apretado del modelo es el del motor (`apretar.apretado_delante`), desde el
         # mismo último paso: si aprieta más que las rondas, el del motor (18 dic: el más apretado).
         from .fisica import usar_motor
-        if usar_motor() and aprieta_mas_el_motor(Z, rondas[-1]):
+        tramos = list(final.reparto.tramos) if final.reparto is not None else []
+        if usar_motor() and (aprieta_mas_el_motor(Z, rondas[-1], tramos=tramos) if len(tramos) > 1
+                             else aprieta_mas_el_motor(Z, rondas[-1])):
             como_ficha, mapa_ficha = False, []
     if como_ficha:
         estados += rondas
@@ -1009,9 +1051,10 @@ def animar_apretado(spec, modelo) -> Animado | None:
         pose = poses_atado(modelo)[-1] if spec.plantilla is None else None
         if pose is not None:
             estados = _apretado_en_la_pose(estados, final, pose)
-        if como_ficha:
+        if como_ficha and not hasattr(pose, "cuerdas"):
             # El motor sigue los estados: en línea recta de una ronda a la siguiente, la cuerda
-            # cortaba camino y dos tramos pasaban a 0,7 d.
+            # cortaba camino y dos tramos pasaban a 0,7 d. Con varias cuerdas (APRETAR_COMO_FICHA_CUERDAS),
+            # todavía en línea recta: `comprobar` revisa todos los cuadros.
             import dataclasses
             sf, sr = mapa_ficha[0]
             B = dataclasses.replace(pose, X=np.asarray(estados[-1], float).copy(), apretar=estados[:-1] + [estados[-1]],
@@ -1023,6 +1066,8 @@ def animar_apretado(spec, modelo) -> Animado | None:
         if pose is not None and spec.slug in CHICOTE_A_LA_MESA:
             estados += _chicote_a_la_mesa(estados[-1], pose.X)
         X = _repartir_apretado(estados)
+        if como_ficha and hasattr(pose, "cuerdas"):
+            X = _apartar(X, float(pose.h), pose.cortes, pose.grosores, solido)
     cuerdas = ({"cortes": pose.cortes, "grosores": list(pose.grosores)} if hasattr(pose, "cuerdas")
                else _cuerdas_de_la_ficha(final))
     fallas += [f"Apretado: {f}" for f in comprobar(X, solido, **cuerdas)]
@@ -1211,6 +1256,40 @@ def _repartir_apretado(estados: list) -> list:
         t = 0.0 if s[k + 1] <= s[k] else (u - s[k]) / (s[k + 1] - s[k])
         X.append(estados[k] + float(np.clip(t, 0, 1)) * (estados[k + 1] - estados[k]))
     return X
+
+
+APARTAR_A = 0.965     # de la suma de los radios: a esto se apartan dos tramos que se acercan de más (`_apartar`)
+APARTAR_VUELTAS = 20
+
+
+def _apartar(X: list, h: float, cortes, grosores, solido=None) -> list:
+    """Los cuadros X de varias cuerdas, con lo justo apartado donde un par queda a menos de dmin
+    (`fisica.atar.comprobar`): en línea recta entre dos rondas del apretado, dos tramos apretados uno contra
+    otro bajan unas milésimas (en el pescador doble, 0,005 d en dos cuadros). Cada par se aparta a
+    APARTAR_A de la suma de sus radios, y el largo de cada tramo vuelve a h; los firmes no se mueven."""
+    from .fisica.atar import _mesa_y_anfitrion
+    from .libre import Reparto, _colisiones, _largos
+    cortes = np.asarray(cortes, int)
+    cuerda = np.concatenate([np.full(b - a, k) for k, (a, b) in enumerate(zip(cortes[:-1], cortes[1:]))])
+    rep = Reparto(cuerda, np.asarray(grosores, float)[cuerda])
+    salto, radio, seguido = rep.salto(h), rep.radio, rep.seguido
+    libre = np.ones(len(cuerda), bool)
+    libre[rep.inicios] = False
+    malla = None
+    out = []
+    for x in X:
+        x = np.asarray(x, float)
+        if malla is None or malla.N != len(x):
+            malla = _mesa_y_anfitrion(x, solido, cortes, grosores)
+        if malla.margen(x) < 1e-9:
+            x = x.copy()
+            for _ in range(APARTAR_VUELTAS):
+                _colisiones(x, salto, libre, rep, radio * APARTAR_A)
+                _largos(x, h, libre, pasadas=4, seguido=seguido)
+                if malla.margen(x) >= 1e-9:
+                    break
+        out.append(x)
+    return out
 
 
 def _largo_fijo(X: list, h: float) -> tuple[tuple[float, float], list[str]]:
