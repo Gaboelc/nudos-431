@@ -1005,14 +1005,13 @@ def test_el_gorro_pasa_por_dentro_de_las_vueltas_viejas(poses, n):
             debajo += int(np.sum(cerca & (rc[:, None] + 0.8 < rp[None, :])))
     assert debajo > 0
 
-def test_en_el_paso_6_del_pescador_doble_la_punta_va_por_el_aire_en_arcos_anchos(modelos):
-    """Paso 6 del pescador doble (Gabriel, 19 dic: «Sí, los tres»): por el aire, la punta sale hacia un costado en un
-    arco ancho y llega a la entrada en otro (`animar._aire_girando`): visto desde arriba, su camino no dobla más cerrado
-    que GIRA_RADIO (salvo al juntarse con la entrada), y lo que lleva la mano, que va por él, pasa de mirar hacia atrás
-    a mirar hacia el nudo por un costado. Con el camino de siempre doblaba con radio 0,25 d, la mano daba vuelta la
-    punta parada y la cuerda le llegaba de lado: un gancho."""
+def test_en_el_paso_6_del_pescador_doble_la_mano_no_da_vuelta_la_punta(modelos):
+    """Paso 6 del pescador doble (Gabriel, 19 dic: «Sí, los tres»): por el aire, la mano lleva la punta derecho a la
+    entrada y gira de lado, parejo, lo que lleva (sus últimos 2 d), acostado, de hacia donde miraba a la dirección de
+    la entrada (`animar._aire_derecho`): no la da vuelta, y la cuerda que la sigue se afloja en una U abierta en la mesa.
+    Con el camino de siempre la daba vuelta por arriba (en el cuadro 24 apuntaba hacia arriba, z 0,85) y la cuerda,
+    tirante, le llegaba de lado: un gancho."""
     import nudos.dos_cuerdas as dc
-    from nudos.animar import GIRA_RADIO, MEZCLA
     P = dc.poses_cuerdas(modelos["pescador-doble"])
     A, B = P[4], P[5]
     assert B.cuerdas[0].gira and B.cuerdas[1].gira and not any(c.gira for c in A.cuerdas)
@@ -1021,15 +1020,15 @@ def test_en_el_paso_6_del_pescador_doble_la_punta_va_por_el_aire_en_arcos_anchos
     tr, _, quieta = dc._tramo_que_mueve(A, B, m, False)
     guia = dc.guia_cuerdas(A, B, tr, m, sin_sueltos=quieta is not None)
     b = int(B.cortes[m + 1])
-    T = np.array([np.asarray(guia[f].G, float)[b - 1, :2] for f in range(tr.fases["aire"][1] + 1)])
-    l = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(T, axis=0), axis=1))]
-    s = np.arange(0.0, l[-1] - MEZCLA, 0.1)
-    Q = np.column_stack([np.interp(s, l, T[:, i]) for i in range(2)])
-    t = np.gradient(Q, s, axis=0)
-    t /= np.linalg.norm(t, axis=1, keepdims=True)
-    kap = np.linalg.norm(np.gradient(t, s, axis=0), axis=1)
-    assert 1.0 / kap[5:].max() > 0.85 * GIRA_RADIO
-    assert t[1, 0] < -0.9 and np.abs(t[:, 1]).max() > 0.9 and t[:, 0].max() > 0.9
+    mira = []
+    for f in range(tr.fases["aire"][1] - 10):
+        G = np.asarray(guia[f].G, float)
+        d = G[b - 1] - G[b - 11]
+        mira.append(d / np.linalg.norm(d))
+    mira = np.array(mira)
+    assert np.abs(mira[:, 2]).max() < 0.5                    # acostado (en A ya va a 0,31; antes llegaba a 0,85)
+    assert (mira @ mira[0]).min() > 0.5                                     # no la da vuelta
+    assert np.degrees(np.arccos(np.clip((mira[1:] * mira[:-1]).sum(1), -1, 1))).max() < 5.0   # parejo
 
 
 def test_en_el_paso_3_del_prusik_la_gaza_no_atraviesa_nada(poses):
