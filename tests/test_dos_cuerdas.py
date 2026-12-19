@@ -1015,7 +1015,9 @@ def test_en_el_paso_6_del_pescador_doble_la_mano_no_da_vuelta_la_punta(modelos):
     P = dc.poses_cuerdas(modelos["pescador-doble"])
     A, B = P[4], P[5]
     assert B.cuerdas[0].gira and B.cuerdas[1].gira and not any(c.gira for c in A.cuerdas)
-    assert dc.GIRA == {("pescador-doble", 6)}
+    # Donde hay gancho (Gabriel, 19 dic: «Sí, donde hay gancho»); el pescador simple no da vuelta la punta y queda igual.
+    assert dc.GIRA == {("pescador-doble", 3), ("pescador-doble", 4), ("pescador-doble", 6), ("vuelta-de-escota", 2),
+                       ("vuelta-de-escota", 3), ("rizo", 3), ("rizo", 5)}
     m = dc._cuerda_que_mueve(A, B)
     tr, _, quieta = dc._tramo_que_mueve(A, B, m, False)
     guia = dc.guia_cuerdas(A, B, tr, m, sin_sueltos=quieta is not None)
