@@ -193,14 +193,35 @@ def _contactos(k: int, cuerdas: list[dict], solidos) -> list[list[tuple[np.ndarr
                 dist = float(np.linalg.norm(d))
                 if 1e-9 < dist < R + Ro:
                     out[i].append((d / dist, dist * R / (R + Ro)))
-    # Cada sólido, por el punto de su superficie más cercano al eje: el plano de contacto es el
-    # tangente ahí, con la normal de la superficie. (Los planos tangentes de puntos más lejanos no
-    # sirven: el sólido es convexo y la cuerda los cruza sin tocarlo.)
+    # Cada sólido, por el punto de su superficie más cercano al eje (`_planos_solido`).
     for Ps, Ns in solidos:
-        _, q = cKDTree(Ps).query(P)
-        h = np.einsum("ij,ij->i", P - Ps[q], Ns[q])   # del eje al plano tangente
-        for i in np.nonzero((h > 0) & (h < R))[0]:
-            out[i].append((-Ns[q[i]], float(h[i])))
+        for i, n, h in _planos_solido(P, Ps, Ns, R):
+            out[i].append((n, h))
+    return out
+
+
+def _planos_solido(P, Ps, Ns, R: float):
+    """Los planos de contacto de los puntos P del eje contra un sólido (las muestras Ps de su
+    superficie, con su normal Ns): (i, n, h), la dirección hacia el sólido y la distancia del eje al
+    plano. En una cara, el plano es el tangente en el punto más cercano, con la normal de la
+    superficie. (Los planos tangentes de puntos más lejanos no sirven: el sólido es convexo y la
+    cuerda los cruza sin tocarlo.) En un canto, el más cercano está lejos de su plano tangente: la
+    cuerda que pasa junto al extremo de un palo, sin tocarlo, quedaba recortada hasta el eje por el
+    plano de la tapa (la liberación rápida, Gabriel, 19 dic: «la cuerda choca»). Ahí el plano es el
+    perpendicular a la recta del eje al canto, y cuenta solo si el canto está a menos de R."""
+    from scipy.spatial import cKDTree
+    _, q = cKDTree(Ps).query(P)
+    v = P - Ps[q]
+    h = np.einsum("ij,ij->i", v, Ns[q])               # del eje al plano tangente
+    d = np.linalg.norm(v, axis=1)                     # del eje al punto más cercano
+    canto = d - h > PASO_ANFITRION
+    out = []
+    for i in np.nonzero(h > 0)[0]:
+        if canto[i]:
+            if d[i] < R:
+                out.append((i, -v[i] / d[i], float(d[i])))
+        elif h[i] < R:
+            out.append((i, -Ns[q[i]], float(h[i])))
     return out
 
 
@@ -364,10 +385,8 @@ def _planos_densos(P, s, R, otras, solidos) -> list[list[tuple[np.ndarray, float
                 if 1e-9 < dist < R + Ro:
                     out[i].append((d / dist, dist * R / (R + Ro)))
     for Ps, Ns in solidos or []:
-        _, q = cKDTree(Ps).query(P)
-        h = np.einsum("ij,ij->i", P - Ps[q], Ns[q])
-        for i in np.nonzero((h > 0) & (h < R))[0]:
-            out[i].append((-Ns[q[i]], float(h[i])))
+        for i, n, h in _planos_solido(P, Ps, Ns, R):
+            out[i].append((n, h))
     return out
 
 

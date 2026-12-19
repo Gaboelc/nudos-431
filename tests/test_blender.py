@@ -77,6 +77,19 @@ def test_una_cuerda_se_aplasta_contra_la_madera_y_no_contra_la_mesa():
     assert blender.malla_cuerda(0, escena).aplastado.max() == 0
 
 
+def test_junto_al_canto_de_un_solido_la_cuerda_se_aplasta_solo_si_lo_toca():
+    # La liberación rápida (Gabriel, 19 dic: «la cuerda choca»): la cuerda que pasaba junto al extremo
+    # del palo, sin tocarlo, quedaba recortada hasta el eje por el plano de la tapa. La tabla va de
+    # x = -5 a 5, con la cara de arriba en z = 0.
+    lejos = _cuerda(_recta([5.6, -3, 0.3], [5.6, 3, 0.3]))     # a 0,67 del canto: no lo toca
+    escena = {"cuerdas": [lejos], "mallas": [_plano(0.0)]}
+    assert blender.malla_cuerda(0, escena).aplastado.max() == 0
+    # La que sí toca el canto (a 0,36) se aplasta contra él, no contra el plano de la cara (0,2).
+    cerca = _cuerda(_recta([5.3, -3, 0.2], [5.3, 3, 0.2]))
+    m = blender.malla_cuerda(0, {"cuerdas": [cerca], "mallas": [_plano(0.0)]})
+    assert m.aplastado.max() == pytest.approx(1 - np.hypot(0.3, 0.2) / 0.5, abs=0.03)
+
+
 def test_la_cuerda_no_se_aplasta_contra_si_misma_a_lo_largo():
     # Una curva cerrada (radio 0,8): los puntos vecinos a lo largo están a menos de un diámetro,
     # pero no se tocan.
