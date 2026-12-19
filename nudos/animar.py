@@ -1308,6 +1308,11 @@ ACERCAR_FIN = 0.15     # s: de donde quedó la cuerda a la pose exacta
 REBOTE = 1.0           # d: si la punta del motor se aparta más de esto de la de la guía, rebota
 LANZA = 2.0            # d: si al tirar la cuerda suelta sube más que esto por encima de donde estaba al
                        # empezar y de donde queda, el motor la lanzó (`animar_largo`)
+# Los pasos en que eso se mide, y la cuerda suelta se guía, ya desde el enhebrar. Fugitivo 2 (Gabriel, 19
+# dic: «el movimiento se ve poco natural»; «Sí, el B»): al subir la punta sobre el palo para enhebrar, el
+# motor lanzaba la cuerda que todavía no pasó (87 d, suelta) a 16,7 d de alto, unos 6 s; con la mano más
+# despacio por lo bajo, igual (17,0 d).
+RECOGER_ENHEBRAR = {("fugitivo", 2)}
 LIMITE_FIN = 0.3       # d: lo más lejos de la pose que puede quedar antes de acercarla
 ASENTAR_FIRME_HASTA = 1.0  # d: el asentado firme se prueba solo si la cuerda queda a esto o menos (`animar_largo`)
 ASENTAR_MAS = (0.6, 1.4, 3.0)   # s: si al asentarse la cuerda queda más lejos que eso, sigue asentándose (la
@@ -1366,6 +1371,8 @@ class PoseVideo:
     arco: bool = False                 # si la punta que viene de lejos va por el arco de siempre y no
                                        # por lo bajo (`AIRE_ARCO`)
     pegado: bool = False               # si la punta va por el aire lo más baja que puede (`AIRE_PEGADO`)
+    recoge_antes: bool = False         # si la cuerda suelta se guía ya desde el enhebrar, y no solo al
+                                       # tirar (`RECOGER_ENHEBRAR`)
     apretar: list | None = None        # el nudo terminado apretándose: los estados que sigue la guía
                                        # (`_tramo_apretar`, `aprieta_como_ficha`)
     doblar: bool = False               # si se llega doblando la cuerda en Z (`DOBLAR`)
@@ -3236,6 +3243,7 @@ def _tramo_largo_punta(A: PoseVideo, B: PoseVideo, solido=None, cinta=None,
     i_rec, X_rec = recoger if recoger is not None else (F + 1, None)
     L0 = None
     LB = B.X[i_ancla:int(np.flatnonzero(pierna_toda)[-1]) + 2] if pierna_toda.any() else None
+    recogidos = []
     guia = []
     for f, (b, cr) in enumerate(zip(borr, cruces)):
         ut = float(U[f])
@@ -3320,11 +3328,17 @@ def _tramo_largo_punta(A: PoseVideo, B: PoseVideo, solido=None, cinta=None,
             if solido is not None and hasattr(solido, "empujar"):
                 solido.empujar(G, libre)
             k[libre] = RESORTE * float(_suave(min(1.0, (f - i_rec) / (RECOGER_ENTRA * FPS))))
+            recogidos.append((f, libre))
         elif pierna.any():
             k[pierna] = RESORTE * _rampa((FLOJO - (u_fin - ut)) / FLOJO)
             G[pierna] = [_en(Vf, h, s - o) for s in sig[pierna]]
         guia.append(_cuadro_largo(G, h, k, manos, largos=_largos_de(A, B, w_f)))
     _dar_holgura(guia, h, solido)
+    # Guiado desde el enhebrar (`recoge_antes`), la holgura corría el lazo hasta 0,5 d dentro del palo
+    # (en el fugitivo 2): se vuelve a sacar.
+    if B.recoge_antes and solido is not None and hasattr(solido, "empujar"):
+        for f, libre in recogidos:
+            solido.empujar(guia[f].G, libre)
     i_ent, i_ficha = int(np.searchsorted(U, s_ent)), int(np.searchsorted(U, u_ficha))
     if cinta:
         fases = {"enhebrar": (0, i_ficha), "tirar": (i_ficha, F)}
@@ -5180,13 +5194,16 @@ def animar_largo(A: PoseVideo, B: PoseVideo, solido=None, buscar=None,
         n = min(len(tr.guia), len(c.X))
         return max(float(np.linalg.norm(tr.guia[f].G[-1] - c.X[f][-1])) for f in range(n))
 
+    # Desde dónde se mide si el motor lanza la cuerda suelta: al tirar o, en RECOGER_ENHEBRAR, al enhebrar.
+    desde = "enhebrar" if B.recoge_antes else "tirar"
+
     def subidas(tr, c):
-        """Por cuadro al tirar: (el cuadro, lo más que sube un nodo suelto, sin resorte en la guía,
-        por encima de donde estaba al empezar a tirar y de donde queda al terminar, y lo más alto que
-        va lo suelto)."""
-        if "tirar" not in tr.fases:
+        """Por cuadro, desde `desde` hasta terminar de tirar: (el cuadro, lo más que sube un nodo
+        suelto, sin resorte en la guía, por encima de donde estaba al empezar y de donde queda al
+        terminar, y lo más alto que va lo suelto)."""
+        if "tirar" not in tr.fases or desde not in tr.fases:
             return []
-        i0, i1 = tr.fases["tirar"]
+        i0, i1 = tr.fases[desde][0], tr.fases["tirar"][1]
         i1 = min(i1, len(tr.guia) - 1, len(c.X) - 1)
         tope = np.maximum(c.X[i0][:, 2], c.X[i1][:, 2])
         out = []
@@ -5204,7 +5221,8 @@ def animar_largo(A: PoseVideo, B: PoseVideo, solido=None, buscar=None,
     def recoge(tr, c):
         """Desde dónde se guía el lazo: el cuadro, antes de que el motor lo lance más alto, en que lo
         suelto va más bajo (en el paso 2 del ballestrinque doble, el lazo todavía caía del aire al
-        empezar a tirar), y la cuerda del motor en él."""
+        empezar a tirar), y la cuerda del motor en él. En el fugitivo 2 (`RECOGER_ENHEBRAR`), uno del
+        enhebrar."""
         S = subidas(tr, c)
         pico = max(range(len(S)), key=lambda i: S[i][1])
         f = min(S[:pico + 1], key=lambda x: x[2])[0]
@@ -5324,6 +5342,8 @@ def _animar_largo_paso(spec, A: PoseVideo, B: PoseVideo) -> Animado:
     if (spec.slug, B.n) in AIRE_PEGADO:
         import dataclasses
         B = dataclasses.replace(B, pegado=True)
+    if (spec.slug, B.n) in RECOGER_ENHEBRAR:
+        B = dataclasses.replace(B, recoge_antes=True)
     if (spec.slug, B.n) in DOBLAR:
         B = dataclasses.replace(B, doblar=True)
     if (spec.slug, B.n) in FIRME_AL_FINAL:

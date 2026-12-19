@@ -1567,3 +1567,28 @@ def test_doblar_y_el_final_como_firme_son_solo_de_la_margarita():
     # de hombre también llevan el extremo de un firme como chicote; se miran con sus previas.
     from nudos.animar import DOBLAR, FIRME_AL_FINAL
     assert DOBLAR == {("margarita", 2)} and FIRME_AL_FINAL == {("margarita", 3)}
+
+
+def test_en_el_fugitivo_2_la_cuerda_suelta_se_guia_desde_el_enhebrar():
+    # Gabriel, 19 dic, del fugitivo: «el movimiento se ve poco natural», y «Sí, el B». Al subir la punta
+    # sobre el palo para enhebrar, el motor lanzaba la cuerda suelta a 16,7 d. Con `recoge_antes`, el
+    # lazo se guía desde el enhebrar (`recoger`), bajo lo alto del palo y por fuera de él.
+    import dataclasses
+    from nudos import animar
+    from nudos.prueba_blender import construir_pilotos
+    assert animar.RECOGER_ENHEBRAR == {("fugitivo", 2)}
+    m = construir_pilotos(["fugitivo"])["fugitivo"]
+    PV = {p.n: p for p in animar.poses_video(m)}
+    A, B, poste = PV[1], dataclasses.replace(PV[2], recoge_antes=True), animar._solido_libre(m.spec, 2)
+    sin = animar._tramo_largo_enhebrar(A, B, poste)
+    i0, i1 = sin.fases["enhebrar"][0], sin.fases["tirar"][1]
+    con = animar._tramo_largo_enhebrar(A, B, poste, recoger=(i0, A.X.copy()))
+    entra = i0 + int(animar.RECOGER_ENTRA * FPS)
+    for f in range(entra, i1):
+        suelto = np.asarray(sin.guia[f].k) <= 0.0
+        if not suelto.any():
+            continue
+        assert (np.asarray(con.guia[f].k)[suelto] > 0.0).all()
+        G = np.asarray(con.guia[f].G)
+        assert G[suelto, 2].max() <= poste.zc + poste.radio
+        assert poste.penetracion(G[suelto]) <= 0.1
