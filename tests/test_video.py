@@ -189,8 +189,10 @@ def test_los_nudos_y_pasos_con_la_camara_cerca():
     # Gabriel, 16 dic: «Acercar la camara» (media llave) y «Lo mismo» (cornamusa). En el paso 2 de la
     # media llave la toma iba desde el firme, a 36 d del poste; en la cornamusa, la cola que se recoge
     # abría la toma de los pasos 3 a 6. El 17 dic, «aplicale lo mismo a todos los que consideres»: la
-    # liberación rápida en los pasos 1 a 3 y el fugitivo en el 1, el 2 y el 4, donde el nudo queda chico.
+    # liberación rápida en los pasos 1 a 3 y el fugitivo en el 1, el 2 y el 4, donde el nudo queda chico. El 19
+    # dic, la liberación 4 también («Sí, acércala»).
     from nudos.video import ENCUADRE_CERCA
     assert ENCUADRE_CERCA == {"media-llave-y-dos-cotes", "vuelta-de-cornamusa",
                               ("nudo-de-liberacion-rapida", 1), ("nudo-de-liberacion-rapida", 2),
-                              ("nudo-de-liberacion-rapida", 3), ("fugitivo", 1), ("fugitivo", 2), ("fugitivo", 4)}
+                              ("nudo-de-liberacion-rapida", 3), ("nudo-de-liberacion-rapida", 4),
+                              ("fugitivo", 1), ("fugitivo", 2), ("fugitivo", 4)}
