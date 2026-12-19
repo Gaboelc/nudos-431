@@ -1005,6 +1005,52 @@ def test_el_gorro_pasa_por_dentro_de_las_vueltas_viejas(poses, n):
             debajo += int(np.sum(cerca & (rc[:, None] + 0.8 < rp[None, :])))
     assert debajo > 0
 
+def test_en_el_paso_3_del_prusik_la_gaza_no_atraviesa_nada(poses):
+    """Paso 3 del prusik (Gabriel, 19 dic: «Sí, la 2»): la gaza pasa entre la vuelta vieja y la mesa (GAZA_POR_DEBAJO).
+    Entre dos cuadros seguidos de la guía, ningún segmento del cordino pasa a través de la gruesa ni de otro del
+    cordino: el signo de su distancia por la normal común no cambia con los puntos más cercanos por dentro de los dos.
+    Con el comienzo de «por dentro» justo en lo más alto de la vuelta vieja, el gorro la atravesaba en el cuadro 149."""
+    from scipy.spatial import cKDTree
+
+    from nudos.dos_cuerdas import guia_gaza
+    P = {p.n: p for p in poses["prusik"]}
+    A, B = P[2], P[3]
+    m = B.mueve
+    guia, _, _ = guia_gaza(A, B, m)
+    a, b = int(B.cortes[m]), int(B.cortes[m + 1])
+    ga, gb = int(B.cortes[1 - m]), int(B.cortes[2 - m])
+
+    def normal(X, i, j):
+        d1, d2, r = X[i + 1] - X[i], X[j + 1] - X[j], X[j] - X[i]
+        a11, a22, a12 = (d1 * d1).sum(1), (d2 * d2).sum(1), (d1 * d2).sum(1)
+        den = np.maximum(a11 * a22 - a12 ** 2, 1e-12)
+        s = ((r * d1).sum(1) * a22 - (r * d2).sum(1) * a12) / den
+        t = ((r * d1).sum(1) * a12 - (r * d2).sum(1) * a11) / den
+        n = np.cross(d1, d2)
+        nn = np.linalg.norm(n, axis=1)
+        z = (r * n).sum(1) / np.maximum(nn, 1e-12)
+        ok = (s > 0) & (s < 1) & (t > 0) & (t < 1) & (nn / np.sqrt(np.maximum(a11 * a22, 1e-12)) > 0.3)
+        return z, ok & (np.abs(z) > 1e-6)
+
+    ic = np.arange(a, b - 1)
+    atraviesa = []
+    for f in range(1, len(guia)):
+        X0, X1 = np.asarray(guia[f - 1].G, float), np.asarray(guia[f].G, float)
+        for J, propio in ((np.arange(ga, gb - 1), False), (ic, True)):
+            mI, mJ = 0.5 * (X1[ic] + X1[ic + 1]), 0.5 * (X1[J] + X1[J + 1])
+            pr = np.array([(ic[x], J[y]) for x, ys in enumerate(cKDTree(mJ).query_ball_point(mI, 2.5)) for y in ys],
+                          int).reshape(-1, 2)
+            if propio:
+                pr = pr[pr[:, 1] > pr[:, 0] + 3]
+            if not len(pr):
+                continue
+            z0, ok0 = normal(X0, pr[:, 0], pr[:, 1])
+            z1, ok1 = normal(X1, pr[:, 0], pr[:, 1])
+            q = ok0 & ok1 & (np.sign(z0) != np.sign(z1)) & (np.abs(z0) + np.abs(z1) < 2.5)
+            atraviesa += [(f, int(i - a), int(j)) for i, j in pr[q]]
+    assert atraviesa == []
+
+
 def test_la_toma_del_anillo_no_llega_al_final_del_otro_tramo(poses):
     """`video._nudo_del_video` en un anillo (el cordino del prusik): la toma va de ANTES_DEL_NUDO antes del primer
     cruce hasta lo mismo desde el otro firme, en espejo, y no hasta el final del otro tramo, que queda a 25 d del
