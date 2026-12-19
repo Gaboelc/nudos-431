@@ -1576,7 +1576,7 @@ def test_en_el_fugitivo_2_la_cuerda_suelta_se_guia_desde_el_enhebrar():
     import dataclasses
     from nudos import animar
     from nudos.prueba_blender import construir_pilotos
-    assert animar.RECOGER_ENHEBRAR == {("fugitivo", 2)}
+    assert animar.RECOGER_ENHEBRAR == {("fugitivo", 2), ("nudo-de-liberacion-rapida", 4)}
     m = construir_pilotos(["fugitivo"])["fugitivo"]
     PV = {p.n: p for p in animar.poses_video(m)}
     A, B, poste = PV[1], dataclasses.replace(PV[2], recoge_antes=True), animar._solido_libre(m.spec, 2)
@@ -1592,3 +1592,14 @@ def test_en_el_fugitivo_2_la_cuerda_suelta_se_guia_desde_el_enhebrar():
         G = np.asarray(con.guia[f].G)
         assert G[suelto, 2].max() <= poste.zc + poste.radio
         assert poste.penetracion(G[suelto]) <= 0.1
+
+
+def test_en_la_liberacion_4_el_lazo_se_toma_cuando_ya_subio_desde_el_valle():
+    # Gabriel, 19 dic, de la liberación rápida 4: «Sí, con el B». El lazo empieza a subir antes de enhebrar;
+    # tomado desde lo más bajo, pasaba por debajo de la cuerda del cruce 3. Se toma cuando ya subió
+    # RECOGER_SUBIDO desde el valle de justo antes del pico, no desde lo más bajo del aire.
+    from nudos import animar
+    assert animar.RECOGER_AIRE == {("nudo-de-liberacion-rapida", 4)} <= animar.RECOGER_ENHEBRAR
+    z = [0.6, 1.1, 3.7, 3.4, 2.9, 2.6, 2.5, 2.44, 2.47, 2.9, 4.0, 5.4, 6.8, 7.6]
+    assert animar._desde_el_valle(z, 1.5) == 10
+    assert animar._desde_el_valle([1.0, 2.0, 3.0], 5.0) == 2

@@ -1311,8 +1311,16 @@ LANZA = 2.0            # d: si al tirar la cuerda suelta sube más que esto por 
 # Los pasos en que eso se mide, y la cuerda suelta se guía, ya desde el enhebrar. Fugitivo 2 (Gabriel, 19
 # dic: «el movimiento se ve poco natural»; «Sí, el B»): al subir la punta sobre el palo para enhebrar, el
 # motor lanzaba la cuerda que todavía no pasó (87 d, suelta) a 16,7 d de alto, unos 6 s; con la mano más
-# despacio por lo bajo, igual (17,0 d).
-RECOGER_ENHEBRAR = {("fugitivo", 2)}
+# despacio por lo bajo, igual (17,0 d). Liberación rápida 4 (Gabriel, 19 dic: «Sí, con el B»): al enhebrar,
+# la cuerda que todavía no pasó subía en un lazo alto, a 7,6 d.
+RECOGER_ENHEBRAR = {("fugitivo", 2), ("nudo-de-liberacion-rapida", 4)}
+# De ellos, los que lo miden ya desde el aire: en la liberación rápida 4, el lazo empieza a subir mientras
+# la punta baja hacia el palo, antes de enhebrar; medido desde el enhebrar, ya iba a 5,6 d y subía solo
+# 2,1 d más. Ahí la guía lo toma cuando ya subió RECOGER_SUBIDO desde el valle antes de subir del todo
+# (`_desde_el_valle`): tomado desde lo más bajo (0,1 s) o antes de 4,9 s, el lazo pasaba por debajo de la
+# cuerda del cruce 3 y terminaba encima de ella, a 1,3 d de la pose; desde 4,9 s, bien.
+RECOGER_AIRE = {("nudo-de-liberacion-rapida", 4)}
+RECOGER_SUBIDO = 1.5   # d
 LIMITE_FIN = 0.3       # d: lo más lejos de la pose que puede quedar antes de acercarla
 ASENTAR_FIRME_HASTA = 1.0  # d: el asentado firme se prueba solo si la cuerda queda a esto o menos (`animar_largo`)
 ASENTAR_MAS = (0.6, 1.4, 3.0)   # s: si al asentarse la cuerda queda más lejos que eso, sigue asentándose (la
@@ -1373,6 +1381,7 @@ class PoseVideo:
     pegado: bool = False               # si la punta va por el aire lo más baja que puede (`AIRE_PEGADO`)
     recoge_antes: bool = False         # si la cuerda suelta se guía ya desde el enhebrar, y no solo al
                                        # tirar (`RECOGER_ENHEBRAR`)
+    recoge_aire: bool = False          # y si ya desde el aire (`RECOGER_AIRE`)
     apretar: list | None = None        # el nudo terminado apretándose: los estados que sigue la guía
                                        # (`_tramo_apretar`, `aprieta_como_ficha`)
     doblar: bool = False               # si se llega doblando la cuerda en Z (`DOBLAR`)
@@ -5197,8 +5206,9 @@ def animar_largo(A: PoseVideo, B: PoseVideo, solido=None, buscar=None,
         n = min(len(tr.guia), len(c.X))
         return max(float(np.linalg.norm(tr.guia[f].G[-1] - c.X[f][-1])) for f in range(n))
 
-    # Desde dónde se mide si el motor lanza la cuerda suelta: al tirar o, en RECOGER_ENHEBRAR, al enhebrar.
-    desde = "enhebrar" if B.recoge_antes else "tirar"
+    # Desde dónde se mide si el motor lanza la cuerda suelta: al tirar o, en RECOGER_ENHEBRAR, al enhebrar
+    # (en RECOGER_AIRE, desde el aire).
+    desde = "aire" if B.recoge_aire else "enhebrar" if B.recoge_antes else "tirar"
 
     def subidas(tr, c):
         """Por cuadro, desde `desde` hasta terminar de tirar: (el cuadro, lo más que sube un nodo
@@ -5228,7 +5238,10 @@ def animar_largo(A: PoseVideo, B: PoseVideo, solido=None, buscar=None,
         enhebrar."""
         S = subidas(tr, c)
         pico = max(range(len(S)), key=lambda i: S[i][1])
-        f = min(S[:pico + 1], key=lambda x: x[2])[0]
+        if B.recoge_aire:
+            f = S[_desde_el_valle([z for _, _, z in S[:pico + 1]], RECOGER_SUBIDO)][0]
+        else:
+            f = min(S[:pico + 1], key=lambda x: x[2])[0]
         return f, c.X[f].copy()
 
     c, fases = atar(tr)
@@ -5330,6 +5343,15 @@ def animar_largo(A: PoseVideo, B: PoseVideo, solido=None, buscar=None,
     return Animado(B.n, tr.modo, X, {}, {}, fases, fallas, medidas)
 
 
+def _desde_el_valle(z, subido: float) -> int:
+    """De lo más alto de la cuerda suelta en cada cuadro hasta el pico (el último), el primer cuadro en
+    que ya subió `subido` desde el valle de justo antes del pico (`RECOGER_AIRE`)."""
+    v = len(z) - 1
+    while v > 0 and z[v - 1] <= z[v]:
+        v -= 1
+    return next((i for i in range(v, len(z)) if z[i] >= z[v] + subido), len(z) - 1)
+
+
 def _solido_libre(spec, n: int):
     if spec.anfitrion is None:
         return None
@@ -5346,7 +5368,7 @@ def _animar_largo_paso(spec, A: PoseVideo, B: PoseVideo) -> Animado:
         import dataclasses
         B = dataclasses.replace(B, pegado=True)
     if (spec.slug, B.n) in RECOGER_ENHEBRAR:
-        B = dataclasses.replace(B, recoge_antes=True)
+        B = dataclasses.replace(B, recoge_antes=True, recoge_aire=(spec.slug, B.n) in RECOGER_AIRE)
     if (spec.slug, B.n) in DOBLAR:
         B = dataclasses.replace(B, doblar=True)
     if (spec.slug, B.n) in FIRME_AL_FINAL:
