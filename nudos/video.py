@@ -70,10 +70,12 @@ SEMIANCHO_MIN = 8.0        # d
 # arriba: la cola que se recoge y la punta en el aire la abrían (en la cornamusa, de 42 a 50 d con las
 # pausas a 71 a 80 con el motor; con el margen, de 47 a 56). Un nudo entero, o (nudo, paso) si son solo
 # algunos pasos: la liberación rápida 1 a 3 y el fugitivo 1, 2 y 4, donde el nudo queda chico (Gabriel,
-# 17 dic: «aplicale lo mismo a todos los que consideres»).
+# 17 dic: «aplicale lo mismo a todos los que consideres»). La liberación 4 también (Gabriel, 19 dic: «Sí,
+# acércala»): la cámara iba a 101–87 d.
 ENCUADRE_CERCA = {"media-llave-y-dos-cotes", "vuelta-de-cornamusa",
                   ("nudo-de-liberacion-rapida", 1), ("nudo-de-liberacion-rapida", 2),
-                  ("nudo-de-liberacion-rapida", 3), ("fugitivo", 1), ("fugitivo", 2), ("fugitivo", 4)}
+                  ("nudo-de-liberacion-rapida", 3), ("nudo-de-liberacion-rapida", 4),
+                  ("fugitivo", 1), ("fugitivo", 2), ("fugitivo", 4)}
 ENCUADRE_MARGEN = 3.0      # d
 LENTO = 6.0                # d: en una plantilla, la primera cuerda nueva de cada paso va a 1×
 RAPIDO, MUY_RAPIDO = 3.0, 5.0   # lo demás de cada paso, y lo de un paso que repite (T18)
