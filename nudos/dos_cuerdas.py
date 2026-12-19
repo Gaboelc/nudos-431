@@ -1468,6 +1468,13 @@ def guia_gaza(A: PoseCuerdas, B: PoseCuerdas, m: int) -> tuple[list, dict, dict]
                                        wf=wf, ancla=len(v_a) - 1, v_lev=(hb["v_fin"], hb["v_top"]) if GAZA_POR_DEBAJO else None)
                 C[i] = todo[len(v_a) - 1:]
                 antes = todo[len(v_a) - 1::-1]
+                if GAZA_POR_DEBAJO and f < nF + nC:
+                    # La vuelta vieja que sube con la gruesa (`v_lev`), con su resorte: vista desde arriba dobla
+                    # cerrado alrededor de ella y `_aflojar` se lo quitaba (k 0 a 2). El motor la dejaba hasta 1,8 d
+                    # más abajo, y la pierna del gorro, que pasa por debajo de ella hacia la mesa, la topaba y quedaba
+                    # encima (19 dic, atado con 02ecbb9). En 3D no tiene punta.
+                    vuelta = (v >= hb["v_fin"] - GAZA_DEBAJO_RAMPA) & (v <= hb["v_top"] + GAZA_DEBAJO_RAMPA)
+                    fuerza.append((i[vuelta], np.full(int(vuelta.sum()), RESORTE)))
                 if f <= nF:
                     # Dónde están ahora las vueltas viejas (flojas, alrededor de la gruesa levantada).
                     Pv_ = np.vstack([C[i], antes])
