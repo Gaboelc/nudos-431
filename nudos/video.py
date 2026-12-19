@@ -80,6 +80,12 @@ ENCUADRE_MARGEN = 3.0      # d
 LENTO = 6.0                # d: en una plantilla, la primera cuerda nueva de cada paso va a 1×
 RAPIDO, MUY_RAPIDO = 3.0, 5.0   # lo demás de cada paso, y lo de un paso que repite (T18)
 RAMPA_VEL = 0.5            # s: lo que tarda un cambio de velocidad
+# Al asentarse, la cuerda que ya casi no se mueve va a MUY_RAPIDO (`_asentar_quieto`; Gabriel, 19 dic, del
+# fugitivo: «el movimiento se ve poco natural»). En el paso 4 del fugitivo, la cuerda quedaba 3,5 s casi
+# quieta al final (menos de 0,13 d/s).
+ASENTAR_QUIETA = 0.2       # d/s: más lento que esto, en todos los nodos, es casi quieta
+ASENTAR_VENTANA = 0.25     # s: la velocidad se mide en lo que sigue
+ASENTAR_QUIETA_MIN = 1.0   # s: solo si está casi quieta tanto seguido (los 0,4 s de asentar de cada paso no cambian)
 FUNDIDO = 0.25             # s: los títulos
 AVISO_CADA = 10            # cuadros: cada cuántos imprime el avance
 
@@ -547,9 +553,10 @@ def simulacion(modelo, tramos: list[Tramo]) -> tuple[list[Cuadro], np.ndarray]:
                 fase_de[f] = nombre
         N0 = len(t.X[0])
         vis = getattr(t, "visible", None)
+        quieto = set() if apretar or "asentar" not in t.fases else _asentar_quieto(t.X, *t.fases["asentar"])
         for i, X in enumerate(t.X[1:], start=1):
             fase = fase_de.get(i, "recta")
-            v = 1.0
+            v = MUY_RAPIDO if i in quieto else 1.0
             # La cámara rápida de T18, en una plantilla que todavía da cuerda; con la cuerda que sale
             # de la mano (T21d), el motor ya va a la velocidad del video.
             if spec.plantilla is not None and vis is None and fase in ("enhebrar", "recoger") and not apretar:
@@ -575,6 +582,30 @@ def simulacion(modelo, tramos: list[Tramo]) -> tuple[list[Cuadro], np.ndarray]:
     # El promedio de unos da 0,9999999999999999, y `retiempo` corría un cuadro cada tanto.
     v = np.where(np.abs(v - 1.0) < 1e-9, 1.0, v)
     return out, v
+
+
+def _asentar_quieto(X: list, f0: int, f1: int) -> set[int]:
+    """Los cuadros del asentado (de f0 a f1) en que la cuerda casi no se mueve: ningún nodo va más
+    rápido que ASENTAR_QUIETA en los ASENTAR_VENTANA s que siguen (sin pasar de f1), y así por lo
+    menos ASENTAR_QUIETA_MIN s seguidos."""
+    w = max(1, int(round(ASENTAR_VENTANA * FPS)))
+    quietos = set()
+    for i in range(max(f0, 1), min(f1, len(X) - 1) + 1):
+        j = min(i + w, f1, len(X) - 1)
+        if j <= i or len(X[j]) != len(X[i]):
+            continue
+        vel = float(np.max(np.linalg.norm(np.asarray(X[j], float) - np.asarray(X[i], float), axis=1))) * FPS / (j - i)
+        if vel < ASENTAR_QUIETA:
+            quietos.add(i)
+    largos, tramo = set(), []
+    for i in sorted(quietos) + [None]:
+        if tramo and (i is None or i != tramo[-1] + 1):
+            if len(tramo) >= ASENTAR_QUIETA_MIN * FPS:
+                largos.update(tramo)
+            tramo = []
+        if i is not None:
+            tramo.append(i)
+    return largos
 
 
 def retiempo(sim: list[Cuadro], vel: np.ndarray, fps: int) -> list[Cuadro]:

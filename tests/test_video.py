@@ -196,3 +196,25 @@ def test_los_nudos_y_pasos_con_la_camara_cerca():
                               ("nudo-de-liberacion-rapida", 1), ("nudo-de-liberacion-rapida", 2),
                               ("nudo-de-liberacion-rapida", 3), ("nudo-de-liberacion-rapida", 4),
                               ("fugitivo", 1), ("fugitivo", 2), ("fugitivo", 4)}
+
+
+def test_al_asentarse_la_cuerda_casi_quieta_va_rapido():
+    # Gabriel, 19 dic, del fugitivo: «el movimiento se ve poco natural». En el paso 4, la cuerda quedaba
+    # 3,5 s casi quieta al final del asentado. Solo lo quieto por lo menos ASENTAR_QUIETA_MIN s seguidos:
+    # los 0,4 s de asentar de cada paso no cambian.
+    from nudos.video import ASENTAR_QUIETA, ASENTAR_QUIETA_MIN, ASENTAR_VENTANA, FPS, _asentar_quieto
+    base = np.zeros((5, 3))
+    lento = ASENTAR_QUIETA / 4 / FPS          # d por cuadro, casi quieta
+    rapido = ASENTAR_QUIETA * 4 / FPS
+    X = [base]
+    for i in range(1, 6 * FPS):
+        X.append(X[-1] + (rapido if i < FPS else lento))
+    q = _asentar_quieto(X, 1, len(X) - 1)
+    assert q and min(q) >= FPS - ASENTAR_VENTANA * FPS and max(q) <= len(X) - 1
+    assert len(q) >= 4 * FPS
+    # Corta, no: menos de ASENTAR_QUIETA_MIN s quieta.
+    corto = X[:FPS + int(ASENTAR_QUIETA_MIN * FPS / 2)]
+    assert _asentar_quieto(corto, 1, len(corto) - 1) == set()
+    # Si se mueve todo el tiempo, tampoco.
+    Y = [base + i * rapido for i in range(3 * FPS)]
+    assert _asentar_quieto(Y, 1, len(Y) - 1) == set()
