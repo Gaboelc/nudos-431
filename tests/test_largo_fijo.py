@@ -1399,8 +1399,8 @@ def test_todos_los_nudos_libres_de_una_cuerda_se_aprietan_como_la_ficha_impresa(
     assert otros == {"constrictor"}
     assert not any(aprieta_como_ficha(s) for s in specs if s.plantilla is not None)
     assert any(s.plantilla is not None for s in specs) and any(s.cuerdas for s in specs)
-    # De los de dos cuerdas, el pescador doble (Gabriel, 19 dic: «que termine bien apretado») y el pescador (19 dic:
-    # «Sí, el pescador»): en los demás, el del motor aprieta más que la ficha.
+    # De los de dos cuerdas, el pescador doble (Gabriel, 19 dic: «que termine bien apretado») y, por la misma regla, el
+    # pescador: en los demás, el del motor aprieta más que la ficha.
     assert {s.slug for s in specs if s.cuerdas and aprieta_como_ficha(s)} == {"pescador", "pescador-doble"}
 
 
@@ -1434,7 +1434,7 @@ def test_con_dos_cuerdas_el_cuerpo_se_mide_por_cuerda():
 @pytest.mark.parametrize("slug", ["pescador-doble", "pescador"])
 def test_el_pescador_se_aprieta_como_la_ficha_cuerda_por_cuerda(slug):
     # Gabriel, 19 dic, del pescador doble («Sí, los tres»: «que termine bien apretado»; regla del 18 dic: nunca más
-    # flojo que la ficha) y del pescador («Sí, el pescador»). Las rondas del apretado de la ficha, con la cuerda que
+    # flojo que la ficha) y, por la misma regla, del pescador. Las rondas del apretado de la ficha, con la cuerda que
     # sale del nudo por el firme de cada cuerda: cada una mide lo que en la ficha y queda con sus nodos, y al final
     # deja dentro del nudo lo que la ficha impresa (por cuerda, 59,1 d y 26,3; con el motor quedaban 77,3 y 55,3).
     from nudos import animar

@@ -782,8 +782,8 @@ APRETAR_CON_EL_MOTOR = {"constrictor"}
 # sale del nudo por el firme de cada una (`_rondas_como_ficha`), y los cuadros entre ronda y ronda en línea recta
 # (`_repartir_apretado`). El pescador doble (Gabriel, 19 dic, «Sí, los tres»: «que termine bien apretado»): con el
 # apretado del motor, cada cuerda dejaba 77,3 d dentro del nudo, y la ficha impresa, 59,1. El pescador, por la misma
-# regla con dos cuerdas (Gabriel, 19 dic: «Sí, el pescador»): con el motor, 55,3 d por cuerda, y la ficha, 26,3. En los
-# demás de dos cuerdas el del motor aprieta más (19 dic, por cuerda: la vuelta de escota 20,2 contra 24,8; el rizo 11,4
+# regla con dos cuerdas (pedido de la gestora, 19 dic; falta que Gabriel lo vea): con el motor, 55,3 d por cuerda, y la
+# ficha, 26,3. En los demás de dos cuerdas el del motor aprieta más (19 dic, por cuerda: la vuelta de escota 20,2 contra 24,8; el rizo 11,4
 # contra 16,6 y 14,4; el prusik, el cordino 10,6 contra 126,5) y queda el del motor.
 APRETAR_COMO_FICHA_CUERDAS = {"pescador", "pescador-doble"}
 CONTACTO = 1.25        # d: dos nodos de la cuerda a menos de esto se tocan (el grueso es 1 d)
