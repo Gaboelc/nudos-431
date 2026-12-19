@@ -72,8 +72,10 @@ SEMIANCHO_MIN = 8.0        # d
 # pausas a 71 a 80 con el motor; con el margen, de 47 a 56). Un nudo entero, o (nudo, paso) si son solo
 # algunos pasos: la liberación rápida 1 a 3 y el fugitivo 1, 2 y 4, donde el nudo queda chico (Gabriel,
 # 17 dic: «aplicale lo mismo a todos los que consideres»). La liberación 4 también (Gabriel, 19 dic: «Sí,
-# acércala»): la cámara iba a 101–87 d.
-ENCUADRE_CERCA = {"media-llave-y-dos-cotes", "vuelta-de-cornamusa",
+# acércala»): la cámara iba a 101–87 d. El pescador doble, desde el 19 dic («Sí, los tres»: la cámara cerca
+# en los pasos del medio, donde el nudo quedaba chico): en los pasos 2, 3 y 5, de 87, 85 y 118 d a 50, 55 y
+# 51; los pasos 4 y 6 quedan igual (58 a 57 d).
+ENCUADRE_CERCA = {"media-llave-y-dos-cotes", "vuelta-de-cornamusa", "pescador-doble",
                   ("nudo-de-liberacion-rapida", 1), ("nudo-de-liberacion-rapida", 2),
                   ("nudo-de-liberacion-rapida", 3), ("nudo-de-liberacion-rapida", 4),
                   ("fugitivo", 1), ("fugitivo", 2), ("fugitivo", 4)}
