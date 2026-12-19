@@ -1390,14 +1390,83 @@ def test_todos_los_nudos_libres_de_una_cuerda_se_aprietan_como_la_ficha_impresa(
     specs = [cargar(p.stem) for p in sorted(Path("specs").glob("*.yaml"))]
     libres = [s.slug for s in specs if aprieta_como_ficha(s)]
     assert {"tensor-ajustable", "presilla-de-alondra", "as-de-guia", "ocho", "simple"} <= set(libres)
-    assert all(s.plantilla is None and not s.cuerdas for s in specs if s.slug in libres)
+    assert all(s.plantilla is None and (not s.cuerdas or s.slug == "pescador-doble") for s in specs if s.slug in libres)
     # Salvo el constrictor, que queda bien apretado con el motor (Gabriel, 18 dic: «me gusta que quede
     # bien apretado, como en la vida real»).
     assert "constrictor" not in libres
     otros = {s.slug for s in specs if s.plantilla is None and not s.cuerdas} - set(libres)
     assert otros == {"constrictor"}
-    assert not any(aprieta_como_ficha(s) for s in specs if s.plantilla is not None or s.cuerdas)
+    assert not any(aprieta_como_ficha(s) for s in specs if s.plantilla is not None)
     assert any(s.plantilla is not None for s in specs) and any(s.cuerdas for s in specs)
+    # De los de dos cuerdas, por ahora solo el pescador doble (Gabriel, 19 dic: «que termine bien apretado»).
+    assert {s.slug for s in specs if s.cuerdas and aprieta_como_ficha(s)} == {"pescador-doble"}
+
+
+def test_con_dos_cuerdas_el_cuerpo_se_mide_por_cuerda():
+    # En un nudo de dos cuerdas, `cuerpo` contaba también, entre las dos, el chicote de una y el firme de la otra:
+    # en el pescador doble, 154 d en la ficha y 187 con el motor. Por cuerda (`cuerpo_cuerdas`), lo que cada una
+    # deja dentro del nudo: 59,1 y 77,3 d.
+    from nudos.animar import aprieta_mas_el_motor, cuerpo_cuerdas
+    cerrado, abierto = _vueltas(2.0), _vueltas(2.6)
+    lejos = np.c_[np.linspace(0, 20, 101), np.full(101, 100.0), np.zeros(101)]
+    dos = np.vstack([cerrado, lejos])
+    tramos = [(0, len(cerrado) - 1), (len(cerrado), len(dos) - 1)]
+    c = cuerpo_cuerdas(dos, tramos)
+    assert 3 * 2 * np.pi * 2.0 < c[0] < 3 * 2 * np.pi * 2.0 + 6.0 and c[1] == math.inf
+    # La otra cuerda, tocando a la primera en un solo tramo: cuenta para las dos.
+    junto = np.c_[np.linspace(-10, 10, 101), np.full(101, -2.0 - 1.0), np.full(101, 0.5)]
+    dos = np.vstack([cerrado, junto])
+    c = cuerpo_cuerdas(dos, [(0, len(cerrado) - 1), (len(cerrado), len(dos) - 1)])
+    assert c[1] < 20.0
+    # El más apretado, por la suma de las cuerdas, y una cola más larga no cuenta.
+    a, b = np.vstack([cerrado, junto]), np.vstack([abierto, junto])
+    tr = [(0, len(cerrado) - 1), (len(cerrado), len(a) - 1)]
+    trb = [(0, len(abierto) - 1), (len(abierto), len(b) - 1)]
+    assert sum(cuerpo_cuerdas(a, tr)) < sum(cuerpo_cuerdas(b, trb))
+    largo = np.vstack([_vueltas(2.0, cola=30.0), junto])
+    trl = [(0, len(largo) - len(junto) - 1), (len(largo) - len(junto), len(largo) - 1)]
+    assert sum(cuerpo_cuerdas(largo, trl)) == pytest.approx(sum(cuerpo_cuerdas(a, tr)), abs=0.5)
+    assert not aprieta_mas_el_motor(a, a, tr)
+
+
+def test_el_pescador_doble_se_aprieta_como_la_ficha_cuerda_por_cuerda():
+    # Gabriel, 19 dic («Sí, los tres»: «que termine bien apretado»; regla del 18 dic: nunca más flojo que la
+    # ficha). Las rondas del apretado de la ficha, con la cuerda que sale del nudo por el firme de cada cuerda:
+    # cada una mide lo que en la ficha y queda con sus nodos, y al final deja dentro del nudo lo que la ficha
+    # impresa (59,1 d por cuerda; con el motor quedaban 77,3).
+    from nudos import animar
+    from nudos.construir import construir
+    from nudos.spec import cargar
+    m = construir(cargar("pescador-doble"))
+    final = m.pasos[-1]
+    tramos = list(final.reparto.tramos)
+    rondas = animar._rondas_como_ficha(m.spec, final)
+    for Y in rondas:
+        assert len(Y) == len(final.puntos)
+        for a, b in tramos:
+            assert abs(np.linalg.norm(np.diff(Y[a:b + 1], axis=0), axis=1).sum() / ((b - a) * final.h) - 1) < 2e-3
+    dentro = animar.cuerpo_cuerdas(rondas[-1], tramos)
+    ficha = animar.cuerpo_cuerdas(m.apretado.puntos, list(m.apretado.reparto.tramos))
+    assert all(abs(x - y) < 1.0 for x, y in zip(dentro, ficha))
+    assert all(x < y - 15.0 for x, y in zip(dentro, animar.cuerpo_cuerdas(final.puntos, tramos)))
+
+
+def test_apartar_quita_lo_que_dos_cuerdas_bajan_de_dmin():
+    # En línea recta entre dos rondas del apretado, dos tramos apretados uno contra otro bajaban 0,005 d de dmin
+    # (pescador doble, cuadros 9 y 10). `_apartar` los separa lo justo y no mueve los firmes.
+    from nudos.animar import _apartar
+    from nudos.fisica.atar import comprobar
+    h = 0.2
+    a = np.c_[np.linspace(0, 20, 101), np.zeros(101), np.full(101, 0.5)]
+    x = np.linspace(0, 20, 101)
+    b = np.c_[x, 1.2 - 0.26 * np.exp(-((x - 10.0) / 2.0) ** 2), np.full(101, 0.5)]   # a 0,94 en el medio
+    X = [np.vstack([a, b])]
+    cortes, grosores = [0, 101, 202], [1.0, 1.0]
+    assert comprobar(X, None, cortes=cortes, grosores=grosores)
+    Y = _apartar(X, h, cortes, grosores)
+    assert not comprobar(Y, None, cortes=cortes, grosores=grosores)
+    assert np.max(np.linalg.norm(Y[0] - X[0], axis=1)) < 0.05
+    assert np.allclose(Y[0][[0, 101]], X[0][[0, 101]])
 
 
 def test_solo_el_ballestrinque_4_y_el_constrictor_3_y_4_van_por_el_aire_pegado():
