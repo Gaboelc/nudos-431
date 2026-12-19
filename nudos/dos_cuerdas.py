@@ -1061,6 +1061,16 @@ GAZA_DEBAJO_VENTANA = (1.4, 0.3)   # d y rad: más allá de lo más alto de la v
 #                                    (con 0,55 rad, como por dentro, se metía por la vuelta vieja que sube por detrás)
 GAZA_DEBAJO_ANTES = 1.0   # d: y empieza esto antes de lo más alto: justo ahí, el gorro junto a la mano pasaba a través
 #                          de la vuelta vieja (de por dentro a por fuera) cuando la gruesa empezaba a subir (cuadro 149)
+# Paso 3: la mano espera detrás de la gruesa, en la mesa (por fuera), y pasa por debajo cuando la vuelta vieja ya está en
+# lo alto (Gabriel, 19 dic: «Un intento más»). Pasaba con la cuerda corriendo, junto a la mano, y la pierna del gorro
+# pasaba bajo la vuelta vieja que baja por delante (el conector) a 1,85 d de centro a centro (cuadro 196): el motor
+# deja el conector más abajo y la pierna más arriba, y la pierna quedaba encima de él (02ecbb9, cdc7354).
+# Apagado: atado con {3}, 13 fallas y los mismos cruces de más (D:/nudos/dos-cuerdas/prusik-espera). Mientras la mano
+# espera, la cuerda corre y tira del gorro por debajo de la gruesa, contra la vuelta vieja (en la guía, 79 cuadros con
+# tramos guiados metidos uno en otro, hasta 0,91 d; antes, 4). Que la cuerda espere a la mano deja el hueco como antes.
+GAZA_ESPERA: set = set()   # pasos del prusik (el único con gaza) en que la mano espera
+GAZA_ESPERA_FALTA = 1.0    # d: la mano pasa por debajo cuando a la cuerda le falta esto por correr
+GAZA_ESPERA_SUAVE = 0.2    # s: lo que tarda la mano en frenar y en arrancar
 GAZA_ABRE = 0.15       # d: lo que queda entre la mano y los tramos que se abren para dejarla pasar
 GAZA_PASA = 1.5        # d: cada hebra espera a esto de donde pasa por encima o por debajo de la gruesa hasta
                        # que la mano está detrás de ella o ya pasó por debajo
@@ -1238,6 +1248,27 @@ def guia_gaza(A: PoseCuerdas, B: PoseCuerdas, m: int) -> tuple[list, dict, dict]
                  for hb in hebras)
     if rapido > GAZA_CORRE:
         nF = int(math.ceil(nF * rapido / GAZA_CORRE))
+    # El reloj de la mano (`sM`); el de la cuerda que corre y la gruesa que sube (`sH`) es el de siempre, de nF0 cuadros.
+    nF0 = nF
+    sH_ = S * _suave5(np.arange(nF0 + 1) / nF0)
+    sM_ = sH_.copy()
+    if dentro and B.n in GAZA_ESPERA:
+        # La mano baja detrás de la gruesa, a la mesa, espera ahí y pasa por debajo cuando a la cuerda le falta
+        # GAZA_ESPERA_FALTA por correr: desde ahí, a GAZA_VEL de promedio.
+        falta = np.max([np.interp(sH_, *hb["horario"]) - hb["suelta"] for hb in hebras], axis=0)
+        f_d = int(np.searchsorted(sH_, s_detras))
+        f0 = int(np.argmax(falta <= GAZA_ESPERA_FALTA))
+        if f0 > f_d:
+            n_pasa = int(math.ceil((S - s_detras) / GAZA_VEL * FPS))
+            nF = max(nF0, f0 + n_pasa)
+            f_ = np.arange(nF + 1)
+            sM_ = np.where(f_ <= f_d, sH_[np.minimum(f_, nF0)], s_detras)
+            sM_ = np.where(f_ >= f0, s_detras + (S - s_detras) * _suave5((f_ - f0) / max(nF - f0, 1)), sM_)
+            from scipy.ndimage import uniform_filter1d
+            r_ = max(1, int(round(GAZA_ESPERA_SUAVE * FPS / 2)))
+            for _ in range(2):
+                sM_ = uniform_filter1d(sM_, 2 * r_ + 1, mode="nearest")
+            sM_[-1] = S
     nb = max(1, int(round(GAZA_ARRANCA * FPS)))
     nC = max(1, int(round(GAZA_ACOMODA * FPS)))
     nA = max(1, int(round(ASENTAR * FPS)))
@@ -1430,8 +1461,7 @@ def guia_gaza(A: PoseCuerdas, B: PoseCuerdas, m: int) -> tuple[list, dict, dict]
 
     guia, medidas = [], {"mano": [], "hebras": [], "levanta": [], "gorro": []}
     for f in range(nF + nC + nA):
-        t = min(f, nF) / nF
-        sH = S * curva_t(t * nF, nF)
+        sH = float(sH_[min(f, nF0)])
         # La gruesa se levanta desde que la mano pasa sobre ella hasta que baja detrás, y vuelve a la mesa
         # mientras la gaza se acomoda.
         if f <= nF:
@@ -1445,11 +1475,11 @@ def guia_gaza(A: PoseCuerdas, B: PoseCuerdas, m: int) -> tuple[list, dict, dict]
         w = max(w, wh * GAZA_HOLGURA / lev)
         # Por dentro (pasos 3 y 4): las vueltas viejas, flojas mientras la mano da la vuelta.
         wf = wh if dentro else 0.0
-        wAB = curva_t(min(f, nF), nF)
+        wAB = curva_t(min(f, nF0), nF0)
         C = CB.copy()
         k = np.zeros(n)
         # La mano.
-        Hm = _en_camino(Q, lq, sH) if f <= nF else cB
+        Hm = _en_camino(Q, lq, float(sM_[f])) if f <= nF else cB
         C[mano] = Hm + forma_A + (forma_B - forma_A) * wAB
         k[mano] = RESORTE
         # Las hebras, por su camino.
@@ -1588,7 +1618,7 @@ def guia_gaza(A: PoseCuerdas, B: PoseCuerdas, m: int) -> tuple[list, dict, dict]
         medidas["hebras"].append(lleva_de)
         medidas["levanta"].append(w)
         medidas["gorro"].append(gorros)
-    paso = min(nF, int(np.searchsorted(S * _suave5(np.arange(nF + 1) / nF), s_paso)))
+    paso = min(nF, int(np.searchsorted(sM_, s_paso)))
     fases = {"aire": (0, paso), "enhebrar": (paso + 1, nF), "acomodar": (nF + 1, nF + nC - 1),
              "asentar": (nF + nC, nF + nC + nA - 1)}
     medidas.update(camino=Q, hitos=hitos, y_vuelta=y_vuelta,
