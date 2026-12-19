@@ -1039,6 +1039,19 @@ GAZA_DENTRO_DESDE = 2.5   # d: el gorro pasa por dentro de cada vuelta vieja des
 #                          la gruesa (antes, por fuera: si no, la pierna quedaba enganchada debajo de ella al final)
 GAZA_LEVANTA_DENTRO = 2.2  # d: lo que se levanta la gruesa en los pasos 3 y 4: por debajo de ella pasa la gaza, por
                        # dentro de las vueltas que ya están, que cuelgan hasta la mesa
+# Pasos 3 y 4: la gaza pasa entre la vuelta vieja y la mesa (Gabriel, 19 dic, del paso 3: «Sí, la 2»). La mano levanta
+# la vuelta vieja con la gruesa (desde el frente, `v_fin`, también por debajo de ella) y la gaza va por fuera de las
+# vueltas viejas: por debajo, contra la mesa, y sale por debajo del pie. Por dentro de ellas, entre ellas y la gruesa,
+# la gaza quedaba encima del pie, y el cruce no se iba sin atravesar la gruesa: con la vuelta nueva, el gorro y la
+# hebra le dan la vuelta (19 dic, enlace −1,0).
+GAZA_POR_DEBAJO = True
+GAZA_DEBAJO_RAMPA = 2.0   # d: a lo largo de la hebra, lo que tarda en subir con la gruesa desde el frente y en dejar
+#                          de subir en lo más alto de la vuelta vieja (`v_top`)
+GAZA_DEBAJO_VENTANA = (1.4, 0.3)   # d y rad: más allá de lo más alto de la vuelta vieja (junto a la mano: el cruce de la
+#                                    ficha), el gorro va por dentro de lo que le queda así de cerca, en y y en ángulo
+#                                    (con 0,55 rad, como por dentro, se metía por la vuelta vieja que sube por detrás)
+GAZA_DEBAJO_ANTES = 1.0   # d: y empieza esto antes de lo más alto: justo ahí, el gorro junto a la mano pasaba a través
+#                          de la vuelta vieja (de por dentro a por fuera) cuando la gruesa empezaba a subir (cuadro 149)
 GAZA_ABRE = 0.15       # d: lo que queda entre la mano y los tramos que se abren para dejarla pasar
 GAZA_PASA = 1.5        # d: cada hebra espera a esto de donde pasa por encima o por debajo de la gruesa hasta
                        # que la mano está detrás de ella o ya pasó por debajo
@@ -1240,16 +1253,28 @@ def guia_gaza(A: PoseCuerdas, B: PoseCuerdas, m: int) -> tuple[list, dict, dict]
         lim = ref - math.radians(225.0 + 360.0 * (viejas - 1))     # hasta un poco antes de cerrarse, por delante
         return _suave5((psi - lim) / 0.3)
 
-    def sobre_la_gruesa(P, w, wh, mano=None, v=None, v_fin=None, wf=0.0, ancla=0):
+    def sobre_la_gruesa(P, w, wh, mano=None, v=None, v_fin=None, wf=0.0, ancla=0, v_lev=None):
         """Lo guiado de una hebra (P, desde lo suelto hacia el firme) con lo que va sobre la gruesa subido sobre
         ella levantada (`levanta`, con w), lo justo para no entrar, y lo que la abraza apartado GAZA_HOLGURA (con
         wh), hacia afuera de su eje; repartido en 1 d a lo largo y vuelto a repartir de a lo que medía, desde lo
         suelto, para que no se estire (lo de más sale por el firme). Con la `mano`, lo que le queda cerca se aparta
-        de ella hacia el costado: los tramos se abren para que pase la gaza."""
+        de ella hacia el costado: los tramos se abren para que pase la gaza. Con `v_lev` (y `v`), (desde, hasta), ahí
+        la hebra sube con la gruesa, también por debajo de ella (GAZA_POR_DEBAJO)."""
         if w <= 0 and wh <= 0 and mano is None and wf <= 0:
             return P
         ex = np.interp(P[:, 1], hy, hx)
         ez = np.interp(P[:, 1], hy, hz)
+        sube = np.zeros(len(P))
+        P0 = P
+        if v_lev is not None and v is not None and w > 0:
+            # La vuelta vieja, desde el frente, sube con la gruesa: la gaza pasa entre ella y la mesa.
+            v_ = np.asarray(v)
+            # GAZA_HOLGURA menos que la gruesa: por debajo cuelga un poco, sin tocarla (lo de encima lo sube `tope`); con
+            # la gruesa apenas levantada, nada, y la gaza le pasa por debajo sin tocarla (GAZA_HOLGURA).
+            sube = (np.clip(levanta(P[:, 1], w) - GAZA_HOLGURA, 0.0, None)
+                    * _suave5((v_ - v_lev[0]) / GAZA_DEBAJO_RAMPA + 0.5) * _suave5((v_lev[1] - v_) / GAZA_DEBAJO_RAMPA + 0.5))
+            P = P.copy()
+            P[:, 2] += sube
         r = max(1, int(round(0.5 / h)))
         Q = P.copy()
         if w > 0:
@@ -1258,7 +1283,7 @@ def guia_gaza(A: PoseCuerdas, B: PoseCuerdas, m: int) -> tuple[list, dict, dict]
                                                               0.0, None))
             # Pasos 3 y 4: solo lo que pasa sobre ella, visto desde arriba (el tramo que va por la mesa no sube con
             # GAZA_LEVANTA_DENTRO). El paso 2 queda como estaba.
-            sobre = (P[:, 2] > ez) * (_suave5((radios + 0.4 - np.abs(P[:, 0] - ex)) / 0.8) if dentro else 1.0)
+            sobre = (P[:, 2] > ez + sube) * (_suave5((radios + 0.4 - np.abs(P[:, 0] - ex)) / 0.8) if dentro else 1.0)
             falta = sobre * np.clip(tope - P[:, 2], 0.0, None)
             Q[:, 2] += repartir(falta, r)
         if wh > 0:
@@ -1286,6 +1311,9 @@ def guia_gaza(A: PoseCuerdas, B: PoseCuerdas, m: int) -> tuple[list, dict, dict]
             rr = np.hypot(dx, dz)
             cuanto = (GAZA_FLOJA * wf * primera_vuelta(Q, w, v, v_fin)
                       * _suave5((radios + GAZA_HOLGURA + 1.0 - rr) / 0.8))
+            if GAZA_POR_DEBAJO:
+                # Por debajo de la gruesa no se aflojan hacia la mesa: suben con ella (`v_lev`) y la gaza pasa por debajo.
+                cuanto = cuanto * _suave5((dz + 0.7 * radios) / (0.5 * radios))
             mueve = uniform_filter1d((cuanto / np.maximum(rr, 1e-9))[:, None] * np.column_stack([dx, dz]),
                                      2 * r + 1, axis=0, mode="nearest")
             Q[:, 0] += mueve[:, 0]
@@ -1308,7 +1336,7 @@ def guia_gaza(A: PoseCuerdas, B: PoseCuerdas, m: int) -> tuple[list, dict, dict]
         # Más allá del firme, derecho: subir lo que baja detrás de la gruesa también puede acortarla.
         d = Q[-1] - Q[-2]
         Q = np.vstack([Q, Q[-1] + d * (10.0 / max(float(np.linalg.norm(d)), 1e-12))])
-        P = np.vstack([P, Q[-1:]])
+        P = np.vstack([P0, Q[-1:]])      # lo que medía, sin lo que sube con la gruesa
         l0 = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))])[:-1]
         l1 = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(Q, axis=0), axis=1))])
         # Desde el punto `ancla` (lo suelto): lo de antes, hacia el medio, y lo de después, hacia el firme.
@@ -1362,8 +1390,9 @@ def guia_gaza(A: PoseCuerdas, B: PoseCuerdas, m: int) -> tuple[list, dict, dict]
         yo, to, po = hb.get("viejas_ahora", (np.zeros(0), np.zeros(0), np.zeros(0)))
         if yo.size:
             dt = np.abs((th[:, None] - to[None, :] + math.pi) % (2 * math.pi) - math.pi)
-            zona = np.max(po[None, :] * _suave5((1.4 - np.abs(ay[:, None] - yo[None, :])) / 0.4)
-                          * _suave5((0.55 - dt) / 0.3), axis=1)
+            vy, vt = GAZA_DEBAJO_VENTANA if GAZA_POR_DEBAJO else (1.4, 0.55)
+            zona = np.max(po[None, :] * _suave5((vy - np.abs(ay[:, None] - yo[None, :])) / 0.4)
+                          * _suave5((vt - dt) / 0.3), axis=1)
         else:
             zona = np.zeros_like(ay)
         rho = rho - np.clip(rho - cerca, 0.0, None) * zona
@@ -1436,7 +1465,7 @@ def guia_gaza(A: PoseCuerdas, B: PoseCuerdas, m: int) -> tuple[list, dict, dict]
                     v_a = np.array([sL, sL - 1e-3])
                 v_t = np.concatenate([v_a[:0:-1], v])
                 todo = sobre_la_gruesa(hb["pista"](v_t), w, wh, Hm if f <= nF else None, v=v_t, v_fin=hb["v_top"],
-                                       wf=wf, ancla=len(v_a) - 1)
+                                       wf=wf, ancla=len(v_a) - 1, v_lev=(hb["v_fin"], hb["v_top"]) if GAZA_POR_DEBAJO else None)
                 C[i] = todo[len(v_a) - 1:]
                 antes = todo[len(v_a) - 1::-1]
                 if f <= nF:
@@ -1446,7 +1475,10 @@ def guia_gaza(A: PoseCuerdas, B: PoseCuerdas, m: int) -> tuple[list, dict, dict]
                     yv_, tv_, rv_ = cil(Pv_, w)
                     # Con pesos suaves (en v y en el radio): con bordes duros, el gorro cambiaba de un cuadro a otro.
                     peso_ = np.zeros(len(vv_))
-                    for cu, co in hb["por_dentro_v"]:
+                    # Con GAZA_POR_DEBAJO, el fondo de la primera vuelta vieja no: ahí la gaza pasa por debajo, contra
+                    # la mesa. Más allá de lo alto de ella (junto a la mano, el cruce de la ficha), por dentro.
+                    for cu, co in ([(c - GAZA_DEBAJO_ANTES, e) for c, e in hb["por_dentro_v"][-1:]] if GAZA_POR_DEBAJO
+                                   else hb["por_dentro_v"]):
                         peso_ = np.maximum(peso_, _suave5((vv_ - cu) / 0.6 + 0.5) * _suave5((co - vv_) / 0.6 + 0.5))
                     peso_ = peso_ * _suave5((radios + GAZA_FLOJA + GAZA_HOLGURA + 0.6 - rv_) / 0.5 + 0.5)
                     vie_ = peso_ > 1e-3
