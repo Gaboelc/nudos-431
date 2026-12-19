@@ -2476,9 +2476,12 @@ AIRE_ARCO = {("nudo-de-liberacion-rapida", 4), ("media-llave-y-dos-cotes", 2)}
 # la punta subía a 7,0 d; pegada, a 2,6. En el 2, lo alto (6,5 d) no es el arco, y el 4 va por el arco.
 # Media llave y dos cotes 3 y 5 (Gabriel, 16 dic: «lo mismo que con el ballestrinque»): la punta subía a
 # 8 d en los dos cotes; pegada, a 2,8 y 2,9. El 2, que rodea el poste, va por el arco (`AIRE_ARCO`).
+# Liberación rápida 4 (Gabriel, 19 dic: «Sí, el 1 y el 3»): la mano subía la punta a 7,3 d y la cola larga
+# del paso 3 se arrugaba en S; por el arco (sigue en `AIRE_ARCO`), pegada, a 4,6.
 AIRE_PEGADO = {("ballestrinque", 4), ("constrictor", 3), ("constrictor", 4),
                ("vuelta-de-cornamusa", 4), ("vuelta-de-cornamusa", 5), ("vuelta-de-cornamusa", 6),
-               ("nudo-de-liberacion-rapida", 3), ("media-llave-y-dos-cotes", 3), ("media-llave-y-dos-cotes", 5)}
+               ("nudo-de-liberacion-rapida", 3), ("nudo-de-liberacion-rapida", 4),
+               ("media-llave-y-dos-cotes", 3), ("media-llave-y-dos-cotes", 5)}
 AIRE_SOBRE = 1.5        # d: el arco de siempre pasa esto sobre lo más alto del nudo
 AIRE_PEGADO_PASO = 0.25 # d: `_alto_pegado` prueba las alturas de a esto
 

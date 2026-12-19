@@ -1408,8 +1408,8 @@ def test_solo_el_ballestrinque_4_y_el_constrictor_3_y_4_van_por_el_aire_pegado()
     from nudos.animar import AIRE_PEGADO
     assert AIRE_PEGADO == {("ballestrinque", 4), ("constrictor", 3), ("constrictor", 4),
                            ("vuelta-de-cornamusa", 4), ("vuelta-de-cornamusa", 5), ("vuelta-de-cornamusa", 6),
-                           ("nudo-de-liberacion-rapida", 3), ("media-llave-y-dos-cotes", 3),
-                           ("media-llave-y-dos-cotes", 5)}
+                           ("nudo-de-liberacion-rapida", 3), ("nudo-de-liberacion-rapida", 4),
+                           ("media-llave-y-dos-cotes", 3), ("media-llave-y-dos-cotes", 5)}
 
 
 def test_el_aire_pegado_no_sube_mas_de_lo_que_pide_lo_que_hay_debajo():
