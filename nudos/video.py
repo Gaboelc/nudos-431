@@ -69,8 +69,10 @@ SEMIANCHO_MIN = 8.0        # d
 # las vueltas al poste no cruzan la cuerda y la toma iba desde el firme, a 36 d del poste); (2) de los
 # cuadros del motor cuenta solo lo que pasa a ENCUADRE_MARGEN de la caja de las dos pausas, vista desde
 # arriba: la cola que se recoge y la punta en el aire la abrían (en la cornamusa, de 42 a 50 d con las
-# pausas a 71 a 80 con el motor; con el margen, de 47 a 56).
-ENCUADRE_CERCA = {"media-llave-y-dos-cotes", "vuelta-de-cornamusa"}
+# pausas a 71 a 80 con el motor; con el margen, de 47 a 56). El pescador doble, desde el 19 dic («Sí, los tres»: la
+# cámara cerca en los pasos del medio, donde el nudo quedaba chico): en los pasos 2, 3 y 5, de 87, 85 y 118 d a 50, 55
+# y 51; los pasos 4 y 6 quedan igual (58 a 57 d).
+ENCUADRE_CERCA = {"media-llave-y-dos-cotes", "vuelta-de-cornamusa", "pescador-doble"}
 ENCUADRE_MARGEN = 3.0      # d
 LENTO = 6.0                # d: en una plantilla, la primera cuerda nueva de cada paso va a 1×
 RAPIDO, MUY_RAPIDO = 3.0, 5.0   # lo demás de cada paso, y lo de un paso que repite (T18)

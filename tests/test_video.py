@@ -185,9 +185,10 @@ def test_se_reparte_tambien_el_cuadro_en_que_la_mano_da_cuerda():
     assert list(p) == [1] and nuevo[1] == len(Y) - 1
 
 
-def test_solo_la_media_llave_y_la_cornamusa_van_con_la_camara_cerca():
+def test_solo_la_media_llave_la_cornamusa_y_el_pescador_doble_van_con_la_camara_cerca():
     # Gabriel, 16 dic: «Acercar la camara» (media llave) y «Lo mismo» (cornamusa). En el paso 2 de la
     # media llave la toma iba desde el firme, a 36 d del poste; en la cornamusa, la cola que se recoge
-    # abría la toma de los pasos 3 a 6. Los demás nudos se preguntan aparte.
+    # abría la toma de los pasos 3 a 6. El 19 dic, del pescador doble: la cámara cerca en los pasos del
+    # medio, donde el nudo quedaba chico («Sí, los tres»). Los demás nudos se preguntan aparte.
     from nudos.video import ENCUADRE_CERCA
-    assert ENCUADRE_CERCA == {"media-llave-y-dos-cotes", "vuelta-de-cornamusa"}
+    assert ENCUADRE_CERCA == {"media-llave-y-dos-cotes", "vuelta-de-cornamusa", "pescador-doble"}
