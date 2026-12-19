@@ -1366,6 +1366,8 @@ class PoseVideo:
     arco: bool = False                 # si la punta que viene de lejos va por el arco de siempre y no
                                        # por lo bajo (`AIRE_ARCO`)
     pegado: bool = False               # si la punta va por el aire lo más baja que puede (`AIRE_PEGADO`)
+    despacio: bool = False             # si por lo bajo la mano va a VEL_AIRE y no a VEL_AIRE_BAJO
+                                       # (`AIRE_DESPACIO`)
     apretar: list | None = None        # el nudo terminado apretándose: los estados que sigue la guía
                                        # (`_tramo_apretar`, `aprieta_como_ficha`)
     doblar: bool = False               # si se llega doblando la cuerda en Z (`DOBLAR`)
@@ -2472,6 +2474,10 @@ AIRE_ARCO = {("nudo-de-liberacion-rapida", 4), ("media-llave-y-dos-cotes", 2)}
 AIRE_PEGADO = {("ballestrinque", 4), ("constrictor", 3), ("constrictor", 4),
                ("vuelta-de-cornamusa", 4), ("vuelta-de-cornamusa", 5), ("vuelta-de-cornamusa", 6),
                ("nudo-de-liberacion-rapida", 3), ("media-llave-y-dos-cotes", 3), ("media-llave-y-dos-cotes", 5)}
+# Los pasos en que la punta va por lo bajo a VEL_AIRE y no a VEL_AIRE_BAJO. Fugitivo 2 (Gabriel, 19 dic: «el
+# movimiento se ve poco natural»): la mano arrastraba por la mesa, a 18 d/s, la cuerda que todavía no pasó
+# (87 d, suelta), y al subir al palo el motor la lanzaba a 15–16,7 d de alto, 5 a 7 d sobre el palo.
+AIRE_DESPACIO = {("fugitivo", 2)}
 AIRE_SOBRE = 1.5        # d: el arco de siempre pasa esto sobre lo más alto del nudo
 AIRE_PEGADO_PASO = 0.25 # d: `_alto_pegado` prueba las alturas de a esto
 
@@ -3168,7 +3174,7 @@ def _tramo_largo_punta(A: PoseVideo, B: PoseVideo, solido=None, cinta=None,
 
     def vel(u):
         if u < s_ent:
-            return VEL_AIRE_BAJO if rapido[0] <= u < rapido[1] else VEL_AIRE
+            return VEL_AIRE_BAJO if rapido[0] <= u < rapido[1] and not B.despacio else VEL_AIRE
         if u <= u_ficha:
             return VEL_CRUCE if min((abs(u - c) for c in cerca), default=math.inf) < CERCA_CRUCE else VEL
         return VEL_TIRAR_LENTO if u > u_fin - lento else VEL_TIRAR
@@ -5324,6 +5330,8 @@ def _animar_largo_paso(spec, A: PoseVideo, B: PoseVideo) -> Animado:
     if (spec.slug, B.n) in AIRE_PEGADO:
         import dataclasses
         B = dataclasses.replace(B, pegado=True)
+    if (spec.slug, B.n) in AIRE_DESPACIO:
+        B = dataclasses.replace(B, despacio=True)
     if (spec.slug, B.n) in DOBLAR:
         B = dataclasses.replace(B, doblar=True)
     if (spec.slug, B.n) in FIRME_AL_FINAL:
