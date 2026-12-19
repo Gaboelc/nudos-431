@@ -109,7 +109,9 @@ Sirve también para un nudo de una cuerda que termine con cola. La alternativa e
 ## Qué espera a Gabriel
 
 - El cruce del prusik, solo si vuelve a aparecer en la fase 2 (con el cordino que entra por sus dos tramos), con su imagen.
-- Las previas de los cinco, una a la vez.
+- Las previas de los cinco, una a la vez. El pescador doble: Gabriel aprobó la cámara cerca en los pasos 2, 3 y 5 (12909b4) y el apretado de dos cuerdas (394f843): «Sí, apruebo» (19 dic, docs/decisiones.md, 8963aa7).
+- Del pescador doble, en su fila (19 dic): el paso 6 sin gancho (e812937, previa en D:/nudos/dos-cuerdas/pescador-doble-derecho); si la U queda parada, como en la previa, o acostada (la punta más baja: otro atado y otra previa); y si `dos_cuerdas.GIRA` se extiende a los otros pasos por el aire de dos cuerdas (escota 2 y 3, pescador 2 a 5, pescador doble 3 y 4, rizo 3 y 5: todos hay que volver a atarlos).
+- Del prusik, en su fila (19 dic): si sigue o se para. Pasos 3 y 4 por debajo (02ecbb9, cdc7354): el paso 3 sigue con 10 fallas y los mismos cruces de más; la pierna topa el conector en el cuadro 192 de la guía. Siguiente idea, si sigue: que la pierna baje a la mesa por fuera y pase cuando el conector está en lo alto.
 
 ## Archivos y órdenes
 
