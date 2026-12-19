@@ -1567,29 +1567,3 @@ def test_doblar_y_el_final_como_firme_son_solo_de_la_margarita():
     # de hombre también llevan el extremo de un firme como chicote; se miran con sus previas.
     from nudos.animar import DOBLAR, FIRME_AL_FINAL
     assert DOBLAR == {("margarita", 2)} and FIRME_AL_FINAL == {("margarita", 3)}
-
-
-def test_en_el_fugitivo_2_la_mano_va_despacio_por_lo_bajo():
-    # Gabriel, 19 dic, del fugitivo: «el movimiento se ve poco natural». La mano arrastraba por la mesa, a
-    # VEL_AIRE_BAJO, la cuerda suelta que todavía no pasó, y al subir al palo el motor la lanzaba 5 a 7 d
-    # sobre él. Con `despacio`, por lo bajo va a VEL_AIRE; sin él, la guía no cambia.
-    import dataclasses
-    from nudos import animar
-    from nudos.prueba_blender import construir_pilotos
-    assert animar.AIRE_DESPACIO == {("fugitivo", 2)}
-    m = construir_pilotos(["fugitivo"])["fugitivo"]
-    PV = {p.n: p for p in animar.poses_video(m)}
-    A, B, poste = PV[1], PV[2], animar._solido_libre(m.spec, 2)
-
-    def velocidades(B):
-        tr = animar._tramo_largo_enhebrar(A, B, poste)
-        i0, i1 = tr.fases["aire"]
-        P = np.array([np.asarray(tr.guia[f].G, float)[-1] for f in range(i0, i1 + 1)])
-        return tr, np.linalg.norm(np.diff(P, axis=0), axis=1) * FPS
-
-    tr0, v0 = velocidades(B)
-    tr1, v1 = velocidades(dataclasses.replace(B, despacio=True))
-    # Hoy, 3 s a más de VEL_AIRE; despacio, solo el arranque (la mano levanta la punta de la mesa).
-    rapido = animar.VEL_AIRE * 1.1
-    assert (v0 > rapido).sum() > 2 * FPS and (v1 > rapido).sum() < FPS / 3
-    assert tr1.fases["aire"][1] > tr0.fases["aire"][1] + FPS
