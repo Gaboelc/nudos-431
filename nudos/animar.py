@@ -1359,6 +1359,16 @@ ENTRADA = 2.5          # d: la punta entra al camino nuevo esto antes de su prim
 ENTRADA_MIN = 1.5      # d: y al menos esto después de donde el paso se separa del anterior
 ENTRADA_JUSTA = 0.5    # d: con un cruce nuevo cerca, la entrada puede quedar a esto (`_entrada`)
 MEZCLA = 2.0           # d: lo que tarda el aire en juntarse con el camino a la entrada
+# Con `PoseVideo.gira` (los nudos de dos cuerdas; Gabriel, 19 dic, del pescador doble: «Sí, los tres»): por el aire, lo
+# que lleva la mano va acostado, a la altura de la punta, y la mano lo gira de lado (alrededor de la vertical) mientras
+# avanza: la U de la cuerda que la sigue queda abierta y acostada en la mesa. Antes iba por el camino del aire, que sale
+# subiendo y da la vuelta por arriba con radio 0,25 a 1,1 d: la mano daba vuelta la punta parada y la cuerda suelta le
+# llegaba de lado, hasta 99° en el paso 6 del pescador doble (un gancho).
+GIRA_SALE = 8.0        # d: lo que anda la punta por el aire mientras gira hacia donde va el camino
+GIRA_LLEGA = 9.0       # d: y antes de la entrada, mientras gira hacia la entrada
+GIRA_CAMINO = 4.0      # d: el camino va hacia donde apunta aquí, pasada la vuelta del arranque
+GIRA_ACUESTA = 1.0     # d: lo que anda la punta mientras lo que lleva la mano se acuesta
+GIRA_JUNTA = 2.0       # d: y antes de la entrada, mientras se junta con el camino (que ahí ya va hacia la entrada)
 ALCANCE = 0.995        # por el aire, con la cola tirante, la punta no se aleja del nudo más que
                        # esto del largo de la cuerda suelta que va entre los dos (`_al_alcance`)
 ALCANCE_FRENO = 0.002  # y frena en esto del largo antes de llegar ahí
@@ -1443,6 +1453,8 @@ class PoseVideo:
     doblar: bool = False               # si se llega doblando la cuerda en Z (`DOBLAR`)
     al_final: bool = False             # si la cuerda que gana entra por el final, que es otro firme
                                        # (`FIRME_AL_FINAL`)
+    gira: bool = False                 # si la mano gira la punta de lado por el aire (`GIRA_SALE`): solo en
+                                       # los nudos de dos cuerdas
 
     @property
     def puntos(self) -> np.ndarray:
@@ -3228,9 +3240,11 @@ def _tramo_largo_punta(A: PoseVideo, B: PoseVideo, solido=None, cinta=None,
         # Antes iba rápido hasta 15,6 d de la entrada, y juntándose con el arco a 5 d, ya subía.
         rapido = (0.0, 0.0) if bajo is None else _tramo_recto(Q, ANTES_CRUCE + RAMPA + 2 * SUAVIZAR)
         rapido = (u_ini + rapido[0], u_ini + rapido[1])
+        rumbo = _rumbo_girando(A.X, h, Q, lq, t_ent) if B.gira else None
     else:
         s_ent, u_ini = cinta.s_ent, cinta.u_ini
         rapido = (0.0, 0.0)
+        rumbo = None
 
     def vel(u):
         if u < s_ent:
@@ -3354,6 +3368,17 @@ def _tramo_largo_punta(A: PoseVideo, B: PoseVideo, solido=None, cinta=None,
             else:
                 p = _en(A.X, h, s_tip - (u_ini - u))
             G[j] = p
+        if rumbo is not None and en_aire[-1]:
+            # Lo que lleva la mano (también lo que todavía no salió del camino de A), acostado y girando de lado
+            # (`GIRA_SALE`) hasta la entrada, donde ya apunta por el camino.
+            l_t = ut - u_ini
+            th = rumbo(l_t)
+            d_ = np.array([math.cos(th), math.sin(th), 0.0])
+            js = np.flatnonzero(punta & ~enhebrado & ~prefijo)
+            recta_ = G[-1] + (sig[js] - s_tip)[:, None] * d_
+            b_ = (float(_suave5(l_t / GIRA_ACUESTA))
+                  * float(_suave5((s_ent - ut) / GIRA_JUNTA)))
+            G[js] = G[js] + (recta_ - G[js]) * b_
         # Con `suave`, lo que la mano lleva por el aire no entra en el anfitrión: en el paso 5 del ballestrinque
         # doble, al juntarse con el camino, la mano bajaba 0,48 d dentro del palo; el motor no la
         # seguía, la punta resbalaba por encima y volvía, y se veía rebotar contra el palo (Gabriel,
@@ -3399,6 +3424,37 @@ def _tramo_largo_punta(A: PoseVideo, B: PoseVideo, solido=None, cinta=None,
     guia += _asentado(A, B)
     fases["asentar"] = (F + 1, len(guia) - 1)
     return Tramo(B.n, "cinta" if cinta else "punta", A.X.copy(), B.X.copy(), guia, fases)
+
+
+def _rumbo_girando(X, h, Q, lq, t_ent):
+    """Hacia dónde apunta (en la mesa, en radianes) lo que lleva la mano por el aire con `PoseVideo.gira`, según lo
+    que anda la punta por el camino Q (largos lq): de hacia donde apunta la punta en X, gira en GIRA_SALE hacia donde
+    va el camino pasada la vuelta del arranque (GIRA_CAMINO), y en los últimos GIRA_LLEGA, hacia la entrada (t_ent).
+    Los dos giros van para el mismo lado, el del segundo: una sola vuelta de la mano."""
+    m = max(1, int(round(PUNTA_GUIA / h)))
+    t0 = X[-1] - X[-1 - m]
+    th0 = math.atan2(t0[1], t0[0])
+    lc = min(GIRA_CAMINO, 0.4 * float(lq[-1]))
+    i = int(np.searchsorted(lq, lc))
+    i = min(max(i, 1), len(Q) - 1)
+    tc = Q[min(i + 2, len(Q) - 1)] - Q[max(i - 2, 0)]
+    thc = math.atan2(tc[1], tc[0])
+    th1 = math.atan2(t_ent[1], t_ent[0])
+
+    def envolver(a):
+        return (a + math.pi) % (2 * math.pi) - math.pi
+    d2 = envolver(th1 - thc)
+    d1 = envolver(thc - th0)
+    if abs(d1) > math.radians(120.0) and abs(d2) > math.radians(10.0) and d1 * d2 < 0:
+        d1 -= math.copysign(2 * math.pi, d1)
+    largo = float(lq[-1])
+    sale = min(GIRA_SALE, 0.45 * largo)
+    llega = min(GIRA_LLEGA, 0.45 * largo)
+
+    def rumbo(l):
+        return (th0 + d1 * float(_suave5(l / sale))
+                + d2 * float(_suave5((l - (largo - llega)) / llega)))
+    return rumbo
 
 
 def _recogido(L0, LB, P0, P1, x, largo: float, h: float) -> np.ndarray:
