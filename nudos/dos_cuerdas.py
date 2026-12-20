@@ -315,9 +315,11 @@ def _dos_firmes(poses, pasos) -> None:
 # Los pasos de dos cuerdas en que la mano lleva la punta derecho por el aire y la gira de lado (`animar._aire_derecho`):
 # donde hay gancho (Gabriel, 19 dic: «Sí, donde hay gancho»; el paso 6 del pescador doble, «Sí, los tres»). Por el camino de
 # siempre dan vuelta la punta unos 180° con la cuerda casi tirante (atados: el pescador doble 3, 111°, y 4, 99°). El
-# pescador simple no la da vuelta (33° a 71°) y queda como está.
-GIRA = {("pescador-doble", 3), ("pescador-doble", 4), ("pescador-doble", 6), ("vuelta-de-escota", 2),
-        ("vuelta-de-escota", 3), ("rizo", 3), ("rizo", 5)}
+# pescador simple no la da vuelta (33° a 71°) y queda como está. La vuelta de escota 3 y el rizo 3 y 5 volvieron al
+# camino de siempre, con su gancho chico (Gabriel, 20 dic: «Sí, los tres»): con el giro, la cuerda suelta, derecha de la
+# mano al nudo, se paraba en un rollo detrás de la mano (`rollo_parado`: 9,2, 4,2 y 1,6 d; sin el giro, 1,1 d o menos).
+# La vuelta de escota 2 sigue con el giro: su vuelta queda acostada en la mesa, como la gota del pescador doble.
+GIRA = {("pescador-doble", 3), ("pescador-doble", 4), ("pescador-doble", 6), ("vuelta-de-escota", 2)}
 
 
 def poses_cuerdas(modelo, deposito: float | None = None) -> list[PoseCuerdas]:

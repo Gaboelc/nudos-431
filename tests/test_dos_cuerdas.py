@@ -1016,8 +1016,8 @@ def test_en_el_paso_6_del_pescador_doble_la_mano_no_da_vuelta_la_punta(modelos):
     A, B = P[4], P[5]
     assert B.cuerdas[0].gira and B.cuerdas[1].gira and not any(c.gira for c in A.cuerdas)
     # Donde hay gancho (Gabriel, 19 dic: «Sí, donde hay gancho»); el pescador simple no da vuelta la punta y queda igual.
-    assert dc.GIRA == {("pescador-doble", 3), ("pescador-doble", 4), ("pescador-doble", 6), ("vuelta-de-escota", 2),
-                       ("vuelta-de-escota", 3), ("rizo", 3), ("rizo", 5)}
+    # La vuelta de escota 3 y el rizo 3 y 5 volvieron al gancho chico (20 dic: «Sí, los tres»; ver la prueba de abajo).
+    assert dc.GIRA == {("pescador-doble", 3), ("pescador-doble", 4), ("pescador-doble", 6), ("vuelta-de-escota", 2)}
     m = dc._cuerda_que_mueve(A, B)
     tr, _, quieta = dc._tramo_que_mueve(A, B, m, False)
     guia = dc.guia_cuerdas(A, B, tr, m, sin_sueltos=quieta is not None)
@@ -1150,3 +1150,17 @@ def test_el_rollo_parado_ve_la_cuerda_suelta_que_se_para_sobre_la_mano():
                            range(2))[0] < 0.1
     # Sin cuadros, nada.
     assert dc.rollo_parado([X0], cortes, 1, h, []) == (0.0, -1)
+
+
+def test_la_escota_3_y_el_rizo_3_y_5_vuelven_al_gancho_chico_y_la_escota_2_sigue_con_el_giro(poses):
+    """Gabriel, 20 dic: «Sí, los tres». Con el giro, en la vuelta de escota 3 y el rizo 3 y 5 la cuerda suelta se paraba
+    en un rollo detrás de la mano (`rollo_parado`): vuelven al camino de siempre, con su gancho chico. La escota 2 sigue con
+    el giro: su vuelta queda acostada en la mesa, como la gota del pescador doble."""
+    import nudos.dos_cuerdas as dc
+    for slug, n in (("vuelta-de-escota", 3), ("rizo", 3), ("rizo", 5)):
+        assert (slug, n) not in dc.GIRA
+    assert ("vuelta-de-escota", 2) in dc.GIRA
+    P = {p.n: p for p in poses["vuelta-de-escota"]}
+    assert all(c.gira for c in P[2].cuerdas) and not any(c.gira for c in P[3].cuerdas)
+    P = {p.n: p for p in poses["rizo"]}
+    assert not any(c.gira for p in P.values() for c in p.cuerdas)
