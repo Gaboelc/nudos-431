@@ -1627,6 +1627,44 @@ def guia_gaza(A: PoseCuerdas, B: PoseCuerdas, m: int) -> tuple[list, dict, dict]
     return guia, fases, medidas
 
 
+# El rollo parado (Gabriel, 20 dic: «Buscar la causa»): con el giro, en la vuelta de escota y el rizo, la cuerda suelta se
+# paraba en un rollo detrás de la mano. La punta solo (`gancho`, los últimos 30 nodos) no lo veía. Colgando de la mano, la
+# cuerda suelta no sube más de lo que subió la mano: lo que pasa de eso se paró sola. Atados: sin el giro, la escota y el
+# rizo, hasta 1,1 d; el pescador doble con el giro, aprobado, hasta 1,8 d (su U se levanta un poco al acostarse); con el
+# giro, la escota 3, 9,2 d, el rizo 3, 4,2 d (los rollos) y el rizo 5, 1,6 d (un aro chico, que esto no ve).
+ROLLO_PARADO = 2.0   # d: con más que esto, la cuerda suelta se paró en un rollo
+ROLLO_TOCA = 1.2     # d: no cuenta la cuerda que va a esto de la otra (se apoya en ella, en el nudo)
+
+
+def rollo_parado(X, cortes, m: int, h: float, cuadros) -> tuple[float, int]:
+    """Lo más que se para la cuerda m, suelta, en los cuadros `cuadros` (los del aire) de X: en cada cuadro, lo que sube
+    cada nodo suyo sobre lo más alto que fue lo que lleva la mano (`animar.PUNTA_GUIA` desde la punta) hasta ese cuadro
+    y sobre donde estaba él en el primero; sin lo que lleva la mano ni lo que va a ROLLO_TOCA de otra cuerda. Devuelve
+    lo más que sube (d) y en qué cuadro (−1 sin cuadros). Con más de ROLLO_PARADO hay un rollo parado."""
+    from .animar import PUNTA_GUIA
+    cuadros = [f for f in cuadros if 0 <= f < len(X)]
+    if not cuadros:
+        return 0.0, -1
+    a, b = int(cortes[m]), int(cortes[m + 1])
+    q = max(1, int(round(PUNTA_GUIA / h)))
+    otras = [j for j in range(len(cortes) - 1) if j != m]
+    z0 = np.asarray(X[cuadros[0]], float)[a:b - q, 2]
+    mano, mejor = -math.inf, (-math.inf, -1)
+    for f in cuadros:
+        x = np.asarray(X[f], float)
+        R = x[a:b]
+        mano = max(mano, float(R[-q:, 2].max()))
+        F = R[:-q]
+        sube = F[:, 2] - np.maximum(mano, z0)
+        if otras:
+            O = np.vstack([x[cortes[j]:cortes[j + 1]] for j in otras])
+            lejos = np.min(np.linalg.norm(F[:, None, :] - O[None, :, :], axis=2), axis=1) > ROLLO_TOCA
+            sube = sube[lejos]
+        if len(sube) and float(sube.max()) > mejor[0]:
+            mejor = (float(sube.max()), f)
+    return (max(0.0, mejor[0]), mejor[1]) if mejor[1] >= 0 else (0.0, -1)
+
+
 def animar_cuerdas(A: PoseCuerdas, B: PoseCuerdas, vuelta: bool = False) -> "Animado":
     """El tramo de la pose A a la B de un nudo de varias cuerdas, como `animar.animar_largo`: la
     guía (`guia_cuerdas`), los cuadros del motor con una varilla por cuerda, el acercamiento final
@@ -1638,8 +1676,9 @@ def animar_cuerdas(A: PoseCuerdas, B: PoseCuerdas, vuelta: bool = False) -> "Ani
     si la quieta queda estirada, con la quieta que conserva su largo al levantarse (`_corre`). En las
     medidas, `alcanza` y `corre`: None si no se intentó; si no, si sirvió, los números del intento de antes
     y del reintento (`antes` e `intento`: el largo de cada cuerda, su peor cuadro, las fallas al terminar y la
-    distancia a la pose) y, en `corre`, cuánto corrió la punta de la quieta, en d. La gaza del prusik
-    (`es_gaza`) va con su propia guía (`guia_gaza`) y sin esos reintentos."""
+    distancia a la pose) y, en `corre`, cuánto corrió la punta de la quieta, en d. Con el aire, en `rollo_parado`, lo
+    más que se para la cuerda suelta y en qué cuadro (`rollo_parado`). La gaza del prusik (`es_gaza`) va con su propia
+    guía (`guia_gaza`) y sin esos reintentos."""
     import time
 
     from .animar import ACERCAR_FIN, ASENTAR_MAS, FPS, LIMITE_FIN, TIRAR_LENTO, Animado, _tramo_largo_enhebrar
@@ -1785,6 +1824,9 @@ def animar_cuerdas(A: PoseCuerdas, B: PoseCuerdas, vuelta: bool = False) -> "Ani
             fallas.append(f"Paso {B.n}: el largo de la {nombre} va de {L[:, k].min():.4f} a "
                           f"{L[:, k].max():.4f} del nominal; el máximo es ±0,5 %.")
     fases["acercar"] = (n_motor, len(X) - 1)
+    if "aire" in fases:
+        sube, f_sube = rollo_parado(X, cortes, m, h, range(fases["aire"][0], fases["aire"][1] + 1))
+        medidas["rollo_parado"] = (round(sube, 2), f_sube)
     medidas["segundos_motor"] = round(time.time() - t0, 1)
     return Animado(B.n, "gaza" if gaza else tr.modo, X, {}, {}, fases, fallas, medidas)
 
