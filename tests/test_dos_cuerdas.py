@@ -1104,3 +1104,49 @@ def test_la_cuerda_de_la_gaza_no_corre_mas_rapido_que_la_mano_del_firme(poses, n
     P = {p.n: p for p in poses["prusik"]}
     _, _, med = guia_gaza(P[n - 1], P[n], P[n].mueve)
     assert np.max(np.abs(np.diff(np.array(med["hebras"]), axis=0))) <= GAZA_CORRE + 0.005
+
+
+
+def _rollo_cuerda(puntos, n: int) -> np.ndarray:
+    """La cuerda de n nodos por la poligonal `puntos`, a pasos iguales por su largo."""
+    P = np.asarray(puntos, float)
+    s = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))])
+    u = np.linspace(0.0, s[-1], n)
+    return np.column_stack([np.interp(u, s, P[:, k]) for k in range(3)])
+
+
+def test_el_rollo_parado_ve_la_cuerda_suelta_que_se_para_sobre_la_mano():
+    """`dos_cuerdas.rollo_parado` (Gabriel, 20 dic: «Buscar la causa»): en la vuelta de escota y el rizo con el giro, la
+    cuerda suelta se paraba en un rollo detrás de la mano, y el ángulo de la punta no lo veía. Colgando de la mano no sube
+    más de lo que subió ella: acostada en la mesa, nada; con un rollo de radio 2 d parado detrás de la mano, lo que pasa
+    de la mano."""
+    import nudos.dos_cuerdas as dc
+    h, n = 0.2, 201                                      # 40 d de cuerda
+    quieta = np.column_stack([np.linspace(-20, 20, 151), np.full(151, -20.0), np.full(151, 0.5)])
+    cortes = np.array([0, 151, 151 + n])
+    def cuadro(puntos, otra=quieta):
+        return np.vstack([otra, _rollo_cuerda(puntos, n)])
+    # Primer cuadro del aire: acostada en la mesa, derecha.
+    X0 = cuadro([[0, 0, 0.5], [40, 0, 0.5]])
+    # La mano trajo la punta a 30 d y la levanta a 1,5 d: lo que sobra, acostado en una U en la mesa.
+    u = [[0, 0, 0.5], [20, 0, 0.5], [24, 3, 0.5], [20, 6, 0.5], [16, 6, 0.5], [26, 6, 0.5], [28, 6, 1.5], [30, 6, 1.5]]
+    X1 = cuadro(u)
+    assert dc.rollo_parado([X0, X1], cortes, 1, h, range(2))[0] < 0.1
+    # Lo mismo, pero lo que sobra se para en un rollo de radio 2 d a los 12 d: sube 4,5 d, 3 más que la mano.
+    t = np.linspace(0, 2 * np.pi, 60)
+    aro = np.column_stack([12 + 2 * np.sin(t), np.zeros_like(t), 0.5 + 2 * (1 - np.cos(t))])
+    r = [[0, 0, 0.5], *aro.tolist(), [24, 0, 0.5], [28, 0, 1.5], [30, 0, 1.5]]
+    X2 = cuadro(r)
+    sube, f = dc.rollo_parado([X0, X1, X2], cortes, 1, h, range(3))
+    assert f == 2 and sube == pytest.approx(3.0, abs=0.1) and sube > dc.ROLLO_PARADO
+    # La mano que subió antes a 4 d (cuadro 1) lo deja en 0,5 d: colgando de ahí, la cuerda pudo quedar arriba.
+    X1b = cuadro([p[:2] + [4.0 if p[0] > 26 else p[2]] for p in u])
+    sube_b = dc.rollo_parado([X0, X1b, X2], cortes, 1, h, range(3))[0]
+    assert sube_b == pytest.approx(0.5, abs=0.1) and sube_b < dc.ROLLO_PARADO
+    # Lo que va junto a la otra cuerda no cuenta: si la vuelta se envuelve en ella (como en un nudo, la otra pasa por
+    # dentro, a 1 d), no es un rollo.
+    envuelta = _rollo_cuerda(aro + [0.0, 1.0, 0.0], 151)
+    assert dc.rollo_parado([cuadro([[0, 0, 0.5], [40, 0, 0.5]], envuelta), cuadro(r, envuelta)], cortes, 1, h,
+                           range(2))[0] < 0.1
+    # Sin cuadros, nada.
+    assert dc.rollo_parado([X0], cortes, 1, h, []) == (0.0, -1)
