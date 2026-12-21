@@ -4,6 +4,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
+- **La liberación rápida entera** (21 dic): la previa `D:/nudos/atar-33/sesion/tiras21c/nudo-de-liberacion-rapida-fila-previa.mp4` (51,8 s) y su tira `liberacion-tira-21dic.png` (`claude/atado-33-21dic`, 9edeefb). El paso 2: la cola sale derecha y se dobla en una U chica junto al nudo; la punta ya no pasa por la vuelta en gancho (27° como mucho, antes 54°). El paso 4, el del 19 dic («Sí, vuelve»). Ata sin fallas; la referencia y el comparar contra `main` dan el nudo igual. Recomendación del atado y de la gestora: aprobarla.
 - **El prusik, el filtro 1 de los pasos 3 y 4: no pasa** (21 dic): «El prusik no se entiende y la etiqueta estorba». A «¿En qué paso te perdiste?»: «en todo». La sesión propone otra manera de mostrar los pasos 3 y 4, con imagen; la etiqueta «CORDINO» se quita de encima del nudo.
 - **El paso 3 del fugitivo** (en la fila): la cola de la pausa 3 en U junto al nudo, con el seno de hoy y la cola acostada después; cambia el paso 3 aprobado. La imagen: `D:/nudos/atar-33/sesion/fug21/fugitivo-3-cola-en-u.png`. Recomendación del atado: sí. Va después de los nudos que no atan (21 dic).
 - **Las previas que vayan llegando**, una a la vez: la liberación (pasos 2 y 4) y el fugitivo (2 y 4) del atado; los nudos que no atan; el prusik; y la propuesta de piezas comunes de las escenas de los 33.
