@@ -8,6 +8,7 @@ pide al motor»), con piezas comunes:
 - `levantar`: la pieza 3, un cuerpo que lleva una mano;
 - `viento`: la pieza 4, el viento en la cuerda;
 - `roldana`: el ocho en la punta de la driza, que corre por la roldana (la pieza 5) hasta que topa;
+- `tendedero`: la margarita en el tendedero largo, que se tensa, con la ropa (piezas 1 y 2);
 - `tensor`: el tensor ajustable en la estaca, que corre por la línea (la pieza 5) y la tienda tensa;
 - `ojal`: el simple que corre por el ojal del toldo (la pieza 5), sin enchufar hasta que Gabriel elija el toldo;
 - `dibujo`: la escena dibujada en su lugar, con Blender.
@@ -41,13 +42,18 @@ def _tensor(spec, modelo, tramos, aviso=print) -> Escena33:
     return escena(spec, modelo, tramos, aviso)
 
 
+def _tendedero(spec, modelo, tramos, aviso=print) -> Escena33:
+    from .tendedero import escena
+    return escena(spec, modelo, tramos, aviso)
+
+
 def _roldana(spec, modelo, tramos, aviso=print) -> Escena33:
     from .roldana import escena
     return escena(spec, modelo, tramos, aviso)
 
 
 ESCENAS = {"perimetro-de-estacas": _perimetro, "linterna-en-la-entrada": _linterna, "saco-de-arroz": _saco,
-           "viento-a-la-estaca": _tensor, "driza-en-la-roldana": _roldana}
+           "viento-a-la-estaca": _tensor, "driza-en-la-roldana": _roldana, "tendedero-largo": _tendedero}
 # Las que ya entran al video (`video.practica`): las que el video sabe dibujar en su lugar de nudos/lugares.py. Hasta
 # entonces el video deja el hueco, como hoy: con la pieza puesta, `armado` la buscaría en los lugares de los pilotos.
 EN_EL_VIDEO: frozenset = frozenset()
