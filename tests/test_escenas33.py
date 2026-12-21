@@ -157,7 +157,7 @@ def test_el_nudo_de_la_estaca_2_no_se_mueve_despues_del_apretado(escena):
 
 def test_la_escena_esta_en_ESCENAS():
     assert {"perimetro-de-estacas", "linterna-en-la-entrada", "saco-de-arroz", "viento-a-la-estaca",
-            "driza-en-la-roldana", "tendedero-largo"} <= set(ESCENAS)
+            "driza-en-la-roldana", "tendedero-largo", "tripode-del-fogon"} <= set(ESCENAS)
 
 
 def test_tensar_con_el_motor_deja_la_cuerda_mas_tensa_y_quieta_en_su_principio():
@@ -811,3 +811,78 @@ def test_la_ropa_espera_lejos_y_termina_en_su_lugar(tendedero):
     # La media se cuelga después de la toalla.
     llega = {n: int(np.argmax(e.movimientos[n][:, 2, 3] > ETe.LEJOS)) for n in ("toalla-1", "media-4")}
     assert llega["media-4"] > llega["toalla-1"]
+
+
+# --------------------------------------------------------------------------
+# El amarre trípode: se ata acostado, se para, se abren las patas y la olla se llena
+# --------------------------------------------------------------------------
+from nudos.escenas33 import tripode as ETr   # noqa: E402
+
+_YS, _ZC, _RB = (-6.1, 0.0, 6.1), 4.6, 3.0
+
+
+def _amarre_falso(n: int = 1200) -> np.ndarray:
+    """Cuatro vueltas alrededor de los tres palos juntos de la ficha (a lo largo de x, en y = −6,1, 0 y 6,1, con su
+    eje a 4,6 de la mesa): una elipse que los abraza, que avanza en x."""
+    t = np.linspace(0.0, 8 * np.pi, n)
+    return np.column_stack([np.linspace(-4.0, 4.0, n), 9.0 * np.cos(t), _ZC + 3.0 * np.sin(t)])
+
+
+@pytest.fixture(scope="module")
+def tripode():
+    from nudos import lugares as L
+    X = _amarre_falso()
+    Xs = [X] * 8
+    fases = {**{f"paso {i}": (i - 1, i) for i in range(1, 8)}, "apretar": (6, 7)}
+    T = L.patas_del_tripode(159.0)
+    # La copia de mentira: la cuerda llevada a las patas abiertas, sin relajar.
+    W = ETr.pesos(X, _YS, _ZC, L.TRIPODE_MEZCLA)
+    copia = sum(W[:, [i]] * (X @ np.asarray(p["M"])[:3, :3].T + np.asarray(p["M"])[:3, 3])
+                for i, p in enumerate(T["patas"]))
+    return ETr.armar(Xs, fases, [], T, copia, _YS, _ZC, _RB, L.TRIPODE_MEZCLA, aviso=lambda *a: None), T, copia
+
+
+def test_el_tripode_tiene_las_fases_que_piden_sus_planos(tripode):
+    e, _, _ = tripode
+    assert e.fallas == []
+    assert e.fases["paso 6"] == (e.fases["paso 6"][0], 7)
+    assert e.fases["paso 7"][0] == 7
+    assert e.fases["llenar"] == (e.fases["paso 7"][1], len(e.X) - 1)
+
+
+def test_el_tripode_se_ata_acostado_y_termina_en_la_copia(tripode):
+    e, T, copia = tripode
+    # Acostados: el eje de cada palo, a lo largo de la tierra, a la misma altura.
+    for k, p in enumerate(T["patas"]):
+        m = e.movimientos[f"pata-{k}"]
+        ab = np.array([p["a"] + [1.0], p["b"] + [1.0]]) @ m[0].T
+        assert ab[0, 2] == pytest.approx(ab[1, 2], abs=1e-6)
+        assert np.allclose(m[-1], np.eye(4), atol=1e-9)
+    assert e.medidas["suelo_en_la_ficha"] == pytest.approx(_ZC - 3.0 - ETr.RADIO, abs=0.05)
+    assert e.datos["junta"][0][2] < 10.0
+    assert np.linalg.norm(e.datos["junta"][-1] - T["centro"]) < 3.0
+    assert np.allclose(e.X[-1], copia)
+
+
+def test_las_patas_se_abren_sin_tocarse_ni_entrar_en_la_tierra(tripode):
+    e, _, _ = tripode
+    assert e.medidas["patas_mas_cerca"] >= 2 * 2.5
+    assert e.medidas["pie_mas_bajo"] > -0.5
+
+
+def test_la_olla_baja_al_final_y_se_llena(tripode):
+    e, _, _ = tripode
+    a, b = e.fases["paso 7"]
+    for nombre in ETr.COLGADO:
+        m = e.movimientos[nombre]
+        assert m[a][2, 3] == ETr.LEJOS
+        assert np.allclose(m[b], np.eye(4))
+    assert e.datos["agua"][b] == 0.0 and e.datos["agua"][-1] == pytest.approx(1.0)
+
+
+def test_la_cuerda_acostada_no_pasa_bajo_la_tierra():
+    X = np.column_stack([np.linspace(0.0, 10.0, 101), np.zeros(101), np.linspace(-2.0, 6.0, 101)])
+    Y = ETr.al_suelo(X, 1.0)
+    assert Y[:, 2].min() > 1.0 + ETr.RADIO
+    alto = X[:, 2] >= 1.0 + ETr.RADIO + ETr.SUAVE_SUELO
+    assert np.array_equal(Y[alto], X[alto])
