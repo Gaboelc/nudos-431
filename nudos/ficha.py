@@ -157,6 +157,9 @@ def html_ficha(modelo: Modelo, imagenes: str = "impresion") -> str:
     como_leer = ("Ves las cuerdas sobre la mesa, como las verías desde tu silla, cada una con su "
                  "nombre junto a su firme." if s.cuerdas else
                  "Ves la cuerda sobre la mesa, como la verías desde tu silla.")
+    # Solo en un nudo con números en sus pasos (formato v2.2), como el prusik (Gabriel, 21 dic: «Sí, agrégala»).
+    numeros = (" Los números son las vueltas, en el orden en que las das."
+               if any(p.numeros for p in s.pasos) else "")
     url = url_visor(s.slug)
     logo = "data:image/svg+xml;base64," + base64.b64encode((LIBRO / "logo-431.svg").read_bytes()).decode("ascii")
     css = "\n".join((LIBRO / n).read_text(encoding="utf-8") for n in ("base.css", "ficha.css"))
@@ -170,6 +173,8 @@ def html_ficha(modelo: Modelo, imagenes: str = "impresion") -> str:
         "usos": esc(s.usos),
         "materiales": esc(s.materiales),
         "como_leer": como_leer,
+        "numeros": numeros,
+        "clase_intro": " con-numeros" if numeros else "",
         "qr": "      " + qr_svg(url),
         "url_corta": esc(url.removeprefix("https://").rstrip("/")),
         "pasos_izq": "\n".join(paso(p) for p in s.pasos[:PASOS_IZQUIERDA]),

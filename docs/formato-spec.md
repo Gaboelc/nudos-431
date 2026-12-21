@@ -494,7 +494,7 @@ pasos:
 - **`giro`** gira el nudo, no la cámara: la luz, la mesa y la vista son las de todos. Los segmentos y los encuadres se escriben sin girar. Vale para todas las imágenes de la ficha: los pasos, el error común y el terminado. Por detrás, el nudo se voltea como una página tal como se ve por delante.
 - **`numeros`** es una lista. Cada `numero`, de 1 a 9, lleva en `en` los puntos de la cuerda donde va, como `vuelta[3]`; puede ir en varios, si la vuelta queda a los dos lados. El que cae en lo que se mueve en el paso (`resaltar`) va en ámbar, y los demás en blanco. El punto dice a qué vuelta pertenece: el lugar exacto, cerca de él y sin tapar ninguna cuerda, lo busca la escena, como el de los nombres.
 - **`flecha`** rodea una cuerda en el punto `alrededor`: pasa por encima de ella hacia su `derecha` o su `izquierda`, siguiéndola desde su comienzo, baja por detrás y vuelve por debajo. Lo que queda detrás va a trazos. Se dibuja abierta a lo largo de la cuerda y más arriba que ella, para que no tape lo que pasa por delante (`FLECHA_ABRE` y `FLECHA_SUBE`, en `render/escena.js`).
-- Van en la imagen de cada paso, no en las del error común ni en las del terminado. En el visor se apagan con «Nombres».
+- Van en la imagen de cada paso, no en las del error común ni en las del terminado. En el visor se apagan con «Nombres». Si algún paso lleva `numeros`, «Cómo leer las imágenes» los explica en la ficha.
 
 ### El anillo
 
