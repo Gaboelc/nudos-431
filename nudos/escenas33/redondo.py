@@ -37,13 +37,12 @@ OTRO = 8.0              # s: el otro amarre (la escena lo pasa además a 4 veces
 QUIETO = 0.3            # s: entre una cosa y otra
 LEVANTA = 2.4           # s: el asta, de acostada a parada sobre la orilla de su hoyo
 METE = 0.5              # s: y entra en él
-RECOGE = 0.6            # s: una mano toma la punta de un viento y la lleva a su estaca
+RECOGE = 1.4            # s: una mano toma la punta de un viento y la lleva a su estaca, hasta media vuelta al asta
 ATA = 2.0               # s: el tensor ajustable de cada viento, en cámara rápida
 TURNO = 0.6             # s: cada viento empieza esto después del anterior
 TENSA = 0.8             # s: y se tensa
 FLOJO = 14.0            # d: lo que cuelga un viento atado y sin tensar
 IZA = 3.6               # s: la bandera sube
-AMARRA = 0.5            # s: la punta de la driza vuelve a la cornamusa (bajo el cuadro)
 VIENTO_S = 15.0         # s
 LEJOS = -3000.0         # d: dónde espera la bandera hasta que sube (fuera de todo cuadro)
 MANO = 190.0            # d: hasta dónde alcanza la mano la otra punta de la driza (1,5 m)
@@ -52,9 +51,10 @@ ESTELA = {1: 5.0, 2: -150.0, 3: -125.0}   # grados desde x: cómo quedan los vie
 ROCE = 0.6              # el de la cuerda con el pasto
 H_SUELTA = 3.0          # d: entre nodo y nodo de la cuerda suelta, para calcularla
 H_VIENTO = 0.4          # d: y de los vientos que se dibujan
+H_DRIZA = 0.25          # d: y de la driza, que lleva las copias de dos nudos y dobla más cerrado en ellas
 H_LINEA = 3.0           # d: la línea de cada viento en el motor
 SALE_DEL_NUDO = 25.0    # d: lo que tarda la cuerda suelta en pasar de la dirección con que sale del nudo a la que cuelga
-TENSION = 8.0           # N: la de un viento tenso
+RADIO_SALIDA = 3.0      # d: con lo que dobla un viento al salir de su nudo
 MUEVE = 0.8             # d: lo que se corre la punta del asta con el viento medio; con el doble de viento, cuatro veces
 LATE = 1.2              # Hz: el vaivén del asta
 AMORTIGUA = 0.15
@@ -176,8 +176,24 @@ def desde_el_nudo(Q, p, w) -> np.ndarray:
     s = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(Q, axis=0), axis=1))]
     i = min(max(int(np.searchsorted(s, SALE_DEL_NUDO)), 1), len(Q) - 2)
     from ..utileria import _bezier
-    B = _bezier(np.asarray(p, float), _u(w), Q[i], _u(Q[i + 1] - Q[i - 1]), 60)
-    return sobre_la_tierra(np.vstack([B, Q[i + 1:]]))
+    # Primero dobla con su radio hacia donde cuelga: una sola curva hacía una esquina cuando cuelga hacia atrás.
+    p, w = np.asarray(p, float), _u(w)
+    A, q, t = P.arco(p, w, _u(Q[i] - p), RADIO_SALIDA, lado=Z)
+    B = _bezier(q, t, Q[i], _u(Q[i + 1] - Q[i - 1]), 60)
+    return sobre_la_tierra(P.unir(A, B, Q[i:]))
+
+
+def linea(p, w, q, t, comba: float) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Un viento de p, donde sale de su nudo con la dirección w, a q, donde llega al otro con la dirección t: el doblez
+    en cada nudo, con su radio, y entre los dos el tramo derecho, que cuelga `comba` d. Da las tres partes. (En el
+    lugar va en una sola curva, arqueada 41 d: tensa no se vería así.)"""
+    p, q = np.asarray(p, float), np.asarray(q, float)
+    a, b = p, q
+    for _ in range(8):
+        A, a, _ = P.arco(p, w, _u(b - a), RADIO_SALIDA, lado=Z)
+        B, b, _ = P.arco(q, -np.asarray(t, float), _u(a - b), RADIO_SALIDA, lado=Z)
+    u = np.linspace(0.0, 1.0, 200)[:, None]
+    return A, (1 - u) * a + u * b - 4 * comba * u * (1 - u) * Z, B[::-1]
 
 
 def _acimut(v) -> float:
@@ -193,6 +209,12 @@ def rodea(A, B, s: float) -> np.ndarray:
     # Su principio no se mueve: lo que lo corre el giro se reparte en los primeros nodos.
     k = np.clip(1.0 - np.linspace(0.0, 8.0, len(Q)), 0.0, 1.0)
     return Q + k[:, None] * (((1 - s) * A[0] + s * B[0]) - Q[0])
+
+
+def tension_de(L0, comba: float) -> float:
+    """La tensión (N) con que la cuerda L0, con su peso, cuelga `comba` d."""
+    from ..fisica.materiales import CUERDA_8MM
+    return CUERDA_8MM.peso_por_d * float(np.linalg.norm(L0[-1] - L0[0])) ** 2 / (8.0 * comba)
 
 
 def campo():
@@ -241,6 +263,8 @@ class Driza:
     def __init__(self, d: dict):
         from .roldana import BAJA_K2, LIBRE_X, colgada
         self.lado = P.unir(*(d[k] for k in ("cola", "ocho-abajo", "envuelve", "rabiza", "aguja")))
+        # Dónde la rabiza de la bandera entra a la copia del nudo aguja (en el lugar, una esquina de 37°).
+        self.junta = P.largo(P.unir(*(d[k] for k in ("cola", "ocho-abajo", "envuelve", "rabiza"))))
         self.sube = np.asarray(d["sube"], float)
         baja, K2 = np.asarray(d["baja"], float), np.asarray(d["K2"], float)
         i = int(np.argmin(np.linalg.norm(baja - K2, axis=1)))
@@ -373,11 +397,11 @@ def armar(Xs, visible, fases, fallas, lugar: dict, arriba: list, Xt: list, driza
         p = nudo[-1]
         _, Mt = L._en_la_estaca(Xt[-1], e, p)
 
-        def linea(Y, comba):
-            return P.curva(p, w, Y[0], _u(Y[3] - Y[0]), comba=comba)
+        def tramo(Y, comba) -> np.ndarray:
+            return P.unir(*linea(p, w, Y[0], _u(Y[3] - Y[0]), comba))
 
         Yf = _aplicar(Mt, Xt[-1])
-        final = linea(Yf, L.VIENTO_COMBA)
+        final = tramo(Yf, L.VIENTO_COMBA)
         largo = P.largo(final) + P.largo(Yf)
         n = int(round((P.largo(nudo) + largo) / H_VIENTO)) + 1
         suelta = Arrastrada(sobre_la_tierra(_aplicar(acostada, p[None]))[0], ESTELA[k + 1], largo)
@@ -393,25 +417,26 @@ def armar(Xs, visible, fases, fallas, lugar: dict, arriba: list, Xt: list, driza
         # A su estaca: la mano lleva la punta alrededor del asta hasta donde empieza el tensor.
         Y0 = _aplicar(Mt, Xt[0])
         m = max(int(round(largo / H_VIENTO)), 2)
-        A, B = en_n(libre, m), en_n(P.unir(linea(Y0, FLOJO), Y0), m)
+        A, B = en_n(libre, m), en_n(P.unir(tramo(Y0, FLOJO), Y0), m)
         for f in range(1, _q(RECOGE) + 1):
             pos.append(en_n(P.unir(nudo, rodea(A, B, float(P.suave(f / _q(RECOGE))))), n))
         for i in idx:
             Y = _aplicar(Mt, Xt[i])
-            pos.append(en_n(P.unir(nudo, linea(Y, FLOJO), Y), n))
+            pos.append(en_n(P.unir(nudo, tramo(Y, FLOJO), Y), n))
         atado = len(pos) - 1
         for f in range(1, _q(TENSA) + 1):
             s = float(P.suave(f / _q(TENSA)))
-            pos.append(en_n(P.unir(nudo, linea(Yf, (1 - s) * FLOJO + s * L.VIENTO_COMBA), Yf), n))
+            pos.append(en_n(P.unir(nudo, tramo(Yf, (1 - s) * FLOJO + s * L.VIENTO_COMBA), Yf), n))
         pos += [pos[-1]] * (fin_izar + 1 - len(pos))
         # El viento: la línea, con el motor; su punta de arriba va con el asta.
-        L0 = en_n(final, int(round(P.largo(final) / H_LINEA)) + 1)
-        v = al_viento(L0, aire, VIENTO_S, tension=TENSION)
+        sale, recto, llega = linea(p, w, Yf[0], _u(Yf[3] - Yf[0]), L.VIENTO_COMBA)
+        L0 = en_n(recto, int(round(P.largo(recto) / H_LINEA)) + 1)
+        v = al_viento(L0, aire, VIENTO_S, tension=tension_de(L0, L.VIENTO_COMBA))
         baja = np.linspace(1.0, 0.0, len(L0))[:, None]
         for f in range(1, n_v + 1):
             B_ = T[fin_izar + f]
-            q = v.X[min(f, len(v.X) - 1)] + baja * (_aplicar(B_, p[None])[0] - p)
-            pos.append(en_n(P.unir(_aplicar(B_, nudo), q, Yf), n))
+            q = v.X[min(f, len(v.X) - 1)] + baja * (_aplicar(B_, L0[:1])[0] - L0[0])
+            pos.append(en_n(P.unir(_aplicar(B_, nudo), _aplicar(B_, sale), q, llega, Yf), n))
         nombre = a["nombre"]
         cuerdas[nombre] = {"desde": 0, "pos": pos}
         largos = [P.largo(q) for q in pos[sube0:fin_izar:10]]
@@ -422,14 +447,19 @@ def armar(Xs, visible, fases, fallas, lugar: dict, arriba: list, Xt: list, driza
 
     # La bandera y su driza.
     BAJA = driza.baja(lugar["bandera"])
-    n_d = int(round(driza.largo / H_VIENTO)) + 1
-    n_iza, n_am = _q(IZA), _q(AMARRA)
-    s_iza = np.array([BAJA * (1.0 - float(P.suave(f / (n_iza - n_am)))) for f in range(n_iza + 1)])
-    quieta, ultima = en_n(driza.quieta, n_d), en_n(driza.libre(0.0), n_d)
-    pos = []
-    for f in range(n_iza + 1):
-        c = float(P.suave((f - (n_iza - n_am)) / n_am))
-        pos.append((1 - c) * (en_n(driza.libre(s_iza[f]), n_d) if s_iza[f] > 0 else ultima) + c * quieta)
+    n_d = int(round(driza.largo / H_DRIZA)) + 1
+    n_iza = _q(IZA)
+    s_iza = np.array([BAJA * (1.0 - float(P.suave(f / n_iza))) for f in range(n_iza + 1)])
+    i_d = int(round(driza.junta / driza.largo * (n_d - 1)))
+
+    def redonda(Q) -> np.ndarray:
+        """La driza en n_d nodos, sin la esquina con que la rabiza entra al nudo aguja."""
+        m = int(round(2.5 / H_DRIZA))
+        return P.redondear(en_n(Q, n_d), i_d - m, i_d + m)
+
+    # Al final, la punta suelta pasa de un cuadro al otro a la cornamusa: queda bajo el cuadro de la toma.
+    quieta = redonda(driza.quieta)
+    pos = [redonda(driza.libre(b)) for b in s_iza[:-1]] + [quieta]
     pos += [_aplicar(T[f], quieta) for f in range(fin_izar + 1, F)]
     cuerdas["driza"] = {"desde": fin_parar, "pos": pos}
 
