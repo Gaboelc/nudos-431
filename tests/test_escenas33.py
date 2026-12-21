@@ -159,3 +159,25 @@ def test_tensar_con_el_motor_deja_la_cuerda_mas_tensa_y_quieta_en_su_principio()
     assert r.fallas == []
     assert comba(r.X[-1]) < comba(Q) - 2.0
     assert np.linalg.norm(r.X[-1][0] - Q[0]) < 0.1
+
+
+def test_caer_deja_el_nudo_conserva_el_largo_y_baja_las_puntas():
+    W = P.en_el_mundo(P.matriz(np.column_stack([[0, 0, 1.0], [0, 1.0, 0], [-1.0, 0, 0]]), [0, 0, 50.0]), _nudo(0.6))
+    c = W[60:220].mean(axis=0)
+    Y = P.caer(W, c)
+    cerca = np.linalg.norm(W - c, axis=1) < P.CAE_DESDE
+    assert np.allclose(Y[cerca], W[cerca])
+    largo = lambda Q: np.linalg.norm(np.diff(Q, axis=0), axis=1).sum()   # noqa: E731
+    assert largo(Y) == pytest.approx(largo(W), rel=1e-9)
+    assert Y[0, 2] < W[0, 2] - 2.0 and Y[-1, 2] <= W[-1, 2] + 1e-9
+
+
+def test_caer_no_brinca_si_la_cuerda_no_brinca():
+    """El peso de cada tramo depende de dónde está, no de qué nodo es el último dentro del nudo."""
+    M = P.matriz(np.column_stack([[0, 0, 1.0], [0, 1.0, 0], [-1.0, 0, 0]]), [0, 0, 50.0])
+    cuadros = [P.en_el_mundo(M, _nudo(a)) for a in np.linspace(0, 1, 40)]
+    c = cuadros[-1][60:220].mean(axis=0)
+    antes = max(np.abs(b - a).max() for a, b in zip(cuadros, cuadros[1:]))
+    caidos = [P.caer(W, c) for W in cuadros]
+    despues = max(np.abs(b - a).max() for a, b in zip(caidos, caidos[1:]))
+    assert despues < 3 * antes + 0.05
