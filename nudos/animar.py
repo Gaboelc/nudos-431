@@ -6381,8 +6381,10 @@ DOBLA_ANCHO = 20       # nodos: ...y de cada lado de la curva, lo que pasa de gi
 def _doblez(A: PoseVideo, B: PoseVideo, nA: int):
     """Lo que ya se ve, de A a B, doblado hacia atrás como una página (`REHACE_DOBLA`): lo que va del
     comienzo de la cuerda hasta la curva del seno de B gira media vuelta hacia arriba alrededor de un eje
-    horizontal, de través a esa cuerda, que pasa a medio camino entre A y B por el nodo de la curva, y se
-    acomoda en B mientras gira; lo que sigue hasta el primer nodo que se mueve menos que DOBLA_QUIETO va
+    horizontal, de través a esa cuerda, que pasa a medio camino entre A y B por el nodo de la curva: A
+    girada hacia adelante y B, hacia atrás, mezcladas en el mismo giro, así que cada tramo mide casi lo
+    mismo (sumando a A girada lo que le falta para B, a mitad de camino había tramos de 0,64 a 1,52 h); lo
+    que sigue hasta el primer nodo que se mueve menos que DOBLA_QUIETO va
     derecho, y alrededor de la curva, en DOBLA_ANCHO nodos de cada lado, pasa de uno a otro. Da la
     función w ↦ cuadro, o None si el comienzo de la cuerda no se mueve."""
     XA, XB = A.X[:nA], B.X[:nA]
@@ -6400,8 +6402,9 @@ def _doblez(A: PoseVideo, B: PoseVideo, nA: int):
         return V * np.cos(th) + np.cross(eje, V) * np.sin(th) + np.outer(V @ eje, eje) * (1 - np.cos(th))
     a = np.clip((kc + DOBLA_ANCHO - np.arange(nA)) / (2 * DOBLA_ANCHO), 0.0, 1.0)
     a = (a * a * (3 - 2 * a))[:, None]
-    E = XB - (p + girar(XA - p, np.pi))
-    return lambda w: a * (p + girar(XA - p, w * np.pi) + w * E) + (1 - a) * (XA + w * (XB - XA))
+    Bd = girar(XB - p, -np.pi)                              # B sin doblar
+    return lambda w: (a * (p + girar((1 - w) * (XA - p) + w * Bd, w * np.pi))
+                      + (1 - a) * (XA + w * (XB - XA)))
 
 
 RECOGE_MUEVE = 2.0     # d: la mano recoge la cuerda hasta el primer nodo que se mueve más que esto
