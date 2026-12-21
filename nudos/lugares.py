@@ -2513,8 +2513,20 @@ def _arco_en(c, rho: float, eje, de, a, n: int = 40, lado: int = 1) -> np.ndarra
 
 
 def _poner_driza(nombre: str, slug: str, p: dict, l: Lugar, datos: dict, carpeta: Path, aviso) -> None:
-    """La driza entera, una sola cuerda con dos puntas (Gabriel, 9 dic): empieza en la cola corta que cuelga del
-    destorcedor de abajo, tras la copia del ocho que no la deja salir de su ojo; pasa por el ojo apoyada en el alambre
+    """La driza entera (`partes_de_la_driza`), una sola cuerda."""
+    d = partes_de_la_driza(slug, p, l, aviso)
+    P = _unir(*(d[k] for k in DRIZA_PARTES))
+    datos["cuerdas"].append(_malla(nombre, P, carpeta, 1.0, DRIZA_ESTILO, d["h"]))
+
+
+DRIZA_PARTES = ("cola", "ocho-abajo", "envuelve", "rabiza", "aguja", "sube", "vuelta", "baja", "cornamusa", "cuelga",
+                "ocho")
+
+
+def partes_de_la_driza(slug: str, p: dict, l: Lugar, aviso=print) -> dict:
+    """Las partes de la driza (`DRIZA_PARTES`, en orden; también las usa la escena del ocho), una sola cuerda con dos
+    puntas (Gabriel, 9 dic): empieza en la cola corta que cuelga del destorcedor de abajo, tras la copia del ocho que no
+    la deja salir de su ojo; pasa por el ojo apoyada en el alambre
     de arriba y sube junto a la bandera hasta la copia del nudo aguja en el ojo del destorcedor de arriba (su firme sube
     derecho); la pasada de afuera hasta la roldana, la vuelta por su garganta, la pasada de adentro (por fuera de los
     amarres redondos) hasta la copia de la vuelta de cornamusa, y la punta, que cuelga con la otra copia del ocho.
@@ -2580,8 +2592,9 @@ def _poner_driza(nombre: str, slug: str, p: dict, l: Lugar, datos: dict, carpeta
                  _tramo(K2, U._unitario(K2 - K1), C_[0], _hacia(C_, 0, 4), 0.0, 80))
     # De la cornamusa, la punta cuelga derecha hasta el ocho.
     cuelga = _tramo(C_[-1], _hacia(C_, -4, -1), O2[0], -Z, 0.0, 80, mano=6.0)
-    P = _unir(cola[::-1], O_[::-1], envuelve[::-1], rabiza[::-1], A_, sube, vuelta, baja, C_, cuelga, O2)
-    datos["cuerdas"].append(_malla(nombre, P, carpeta, 1.0, DRIZA_ESTILO, min(ha, hc, ho)))
+    return {"cola": cola[::-1], "ocho-abajo": O_[::-1], "envuelve": envuelve[::-1], "rabiza": rabiza[::-1], "aguja": A_,
+            "sube": sube, "vuelta": vuelta, "baja": baja, "cornamusa": C_, "cuelga": cuelga, "ocho": O2,
+            "h": min(ha, hc, ho), "K1": K1, "K2": K2, "afuera": afuera, "adentro": adentro}
 
 
 def _poner_vientos_asta(nombre: str, slug: str, p: dict, l: Lugar, datos: dict, carpeta: Path, aviso) -> None:
