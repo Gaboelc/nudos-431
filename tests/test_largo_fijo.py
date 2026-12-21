@@ -1725,7 +1725,8 @@ def test_en_la_liberacion_2_la_vuelta_de_la_u_se_forma_detras_de_la_punta():
     assert animar._vuelta_u(V[:int(round(25.0 / h))], h, 10.0) is None
 
 
-def test_la_liberacion_4_y_el_fugitivo_4_enhebran_sin_frenar_en_cada_cruce():
-    # Gabriel, 21 dic: «Liberación y fugitivo». Enhebrar duraba 12 y 12,5 s, la mitad del camino a VEL_CRUCE.
+def test_el_fugitivo_4_enhebra_sin_frenar_en_cada_cruce_y_la_liberacion_4_no():
+    # Gabriel, 21 dic: «Liberación y fugitivo». En el fugitivo 4 enhebrar duraba 12,5 s, la mitad del camino a
+    # VEL_CRUCE. En la liberación 4 así la cuerda suelta se amontonaba en un rollo: «Sí, vuelve», al del 19 dic.
     from nudos import animar
-    assert animar.ENHEBRA_SEGUIDO == {("nudo-de-liberacion-rapida", 4), ("fugitivo", 4)}
+    assert animar.ENHEBRA_SEGUIDO == {("fugitivo", 4)}
