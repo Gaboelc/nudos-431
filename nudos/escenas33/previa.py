@@ -37,6 +37,7 @@ LINEAS = {
         "fases": [(("paso 1", "paso 3"), 4.0, "ojal"), ("apretar", 1.0, "ojal-cerca"), ("correr", 1.0, "esquina-poste"),
                   ("viento", 1.0, "ojal-cerca")],
         "final": ["esquina-alta", "poste-lejos"],
+        "final_con": "viento",      # la lona se ve moverse en todo el plano (Gabriel, 21 dic)
     },
 }
 LINEAS["saco-de-arroz"] = {
@@ -98,8 +99,12 @@ def linea(e, escena: str) -> list[tuple[int, str]]:
         n = int(round((f1 - f0) / FPS / vel * FPS_PREVIA))
         out += [(int(round(f0 + (f1 - f0) * i / max(n, 1))), toma) for i in range(n)]
     ultimo = len(e.X) - 1
-    for toma in L["final"]:
-        out += [(ultimo, toma)] * int(round(QUIETO * FPS_PREVIA))
+    n = int(round(QUIETO * FPS_PREVIA))
+    # Con `final_con` (una fase), las tomas del final muestran lo último de ella, en vez de la escena quieta.
+    f0 = e.fases[L["final_con"]][0] if "final_con" in L else ultimo
+    for i in range(n * len(L["final"])):
+        faltan = (n * len(L["final"]) - 1 - i) * FPS / FPS_PREVIA
+        out.append((max(int(round(ultimo - faltan)), f0), L["final"][i // n]))
     return out
 
 

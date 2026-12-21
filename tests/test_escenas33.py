@@ -1421,3 +1421,22 @@ def test_el_tensor_viejo_no_ata_los_vientos(monkeypatch, modelo_tensor_ajustable
     _voltear(tr[-2], modelo_tensor_ajustable, tr[-2].n, 0)
     with pytest.raises(AD.AtadoViejo):
         RE.tensor_al_dia("una-carpeta", aviso=lambda *a: None)
+
+
+def test_el_final_del_ojal_sigue_con_el_viento_y_los_demas_se_quedan_quietos():
+    """Gabriel (21 dic): que la lona se vea en todo el plano, con el viento."""
+    from nudos.escenas33 import previa as PV
+    from nudos.escenas33.pieza import Escena33
+    X = [np.zeros((2, 3))] * 1201
+
+    def final(escena):
+        L = PV.LINEAS[escena]
+        nombres = [f for de, *_ in L["fases"] for f in ([de] if isinstance(de, str) else de)]
+        e = Escena33(X, {**{f: (0, 0) for f in nombres}, "viento": (0, 1200)}, [], {}, h=0.2)
+        n = int(PV.QUIETO * PV.FPS_PREVIA)
+        lin = PV.linea(e, escena)[-n * len(L["final"]):]
+        assert [t for _, t in lin[::n]] == L["final"] and lin[-1][0] == 1200
+        return [k for k, _ in lin]
+
+    assert set(np.diff(final("ojal-del-toldo"))) == {2}
+    assert set(final("asta-de-dos-palos")) == {1200}
