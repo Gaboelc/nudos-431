@@ -53,7 +53,7 @@ LINEAS["viento-a-la-estaca"] = {
 }
 LINEAS["driza-en-la-roldana"] = {
     "lugar": "asta",
-    "fases": [(("paso 1", "paso 3"), 4.0, "ocho"), ("apretar", 1.0, "ocho-cerca"), ("correr", 1.0, "asta-medio"),
+    "fases": [(("paso 1", "paso 3"), 4.0, "ocho"), ("apretar", 1.0, "ocho-cerca"), ("correr", 1.0, "roldana"),
               ("tiron", 0.5, "roldana-cerca")],
     "final": ["asta-medio", "asta-entera"],
 }
