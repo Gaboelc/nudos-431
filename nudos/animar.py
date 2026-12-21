@@ -1341,11 +1341,11 @@ COLA_U_PAUSAS = {"ballestrinque-doble": {3, 4, 5}, "media-llave-y-dos-cotes": {2
 COLA_U_DOBLA = {("nudo-de-liberacion-rapida", 2)}
 DOBLA_DESDE = 0.3     # la U chica que se dobla, en parte de la U entera (`_doblado`)
 DOBLA_RECTO = 7.0     # d: lo que sale derecho más allá de donde se dobla, antes de doblar
-# Los pasos en que la punta enhebra sin ir más despacio junto a los cruces (VEL_CRUCE). Liberación rápida 4
-# (Gabriel, 21 dic: «Liberación y fugitivo»): sus seis cruces nuevos van en dos grupos, y la punta pasaba
-# 22 d de los 40 que enhebra a VEL_CRUCE: enhebrar duraba 12 s. Fugitivo 4 (lo mismo): nueve cruces nuevos en
-# 48 d, y la punta pasaba 6 s dando vueltas sobre el palo; enhebrar duraba 12,5 s.
-ENHEBRA_SEGUIDO = {("nudo-de-liberacion-rapida", 4), ("fugitivo", 4)}
+# Los pasos en que la punta enhebra sin ir más despacio junto a los cruces (VEL_CRUCE). Fugitivo 4 (Gabriel,
+# 21 dic: «Liberación y fugitivo»): nueve cruces nuevos en 48 d, y la punta pasaba 6 s dando vueltas sobre el
+# palo; enhebrar duraba 12,5 s. La liberación rápida 4 no: así enhebraba en 8 s en vez de 12, pero al empezar
+# la cuerda suelta guiada se amontonaba en un rollo 2,5 s (Gabriel, 21 dic: «Sí, vuelve», al del 19 dic).
+ENHEBRA_SEGUIDO = {("fugitivo", 4)}
 DOBLA_VEL = 4.0       # d/s: la mano que tira mientras se dobla (la punta, que vuelve, va unas 2,5 veces más rápido)
 COLA_U_MIN = 10.0      # d: la cola más corta que va en U; la de menos sigue acostada derecha (`_cola`)
 COLA_U_MARGEN = 14.0   # d: la U no sale de lo que ocupa el nudo terminado, visto desde arriba, más esto
