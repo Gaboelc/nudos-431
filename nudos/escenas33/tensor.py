@@ -35,6 +35,7 @@ VIENTO_S = 15.0         # s: el viento (las tomas de la ráfaga, del tensor en e
 H_MOTOR = 0.6           # d: los nodos de la línea en el motor
 QUIETOS = 4             # nodos de cada punta de la línea que no se mueven en el motor (el nudo y el seno)
 DERECHO = 12.0          # grados: la cuerda que vuelve de la estaca va por la línea
+ENTRA = 1.5             # d: antes de las vueltas, donde el firme ya empieza a doblar por ellas
 APOYO = 2.6             # d: del eje de la estaca, lo que está apoyado en ella (la vuelta)
 VIENTO_COMBA = 1.5      # d: lo que cuelga un viento tenso (`lugares.VIENTO_COMBA`)
 ACORTA_MAX = 0.006      # lo más que la tienda acorta la línea al tensarla (0,9 d en 150)
@@ -68,8 +69,9 @@ def derecho(X, a: int, b: int) -> tuple[int, int]:
 def corrido(Xf, s: float, a: int, b: int, n: int) -> np.ndarray:
     """El tensor de la ficha con el nudo corrido s d por la línea (+x): las vueltas, el cote y el chicote (desde b)
     van s; la cuerda que vuelve de la estaca (de a a b) se estira, de 0 a s, donde va derecha por la línea (`derecho`):
-    estirarla donde ya dobla para entrar al nudo le hacía una esquina. La línea y la vuelta a la estaca, quietas. Con sus
-    n nodos repartidos de nuevo a lo largo."""
+    estirarla donde ya dobla para entrar al nudo le hacía una esquina. En el firme, la onda que le hacen las vueltas va
+    con ellas (`_onda`): quieta, quedaba ondulado de la estaca al nudo, con la línea tensa. Su punta y la vuelta a la
+    estaca, quietas. Con sus n nodos repartidos de nuevo a lo largo."""
     Xf = np.asarray(Xf, float)
     w = np.zeros(len(Xf))
     i, j = derecho(Xf, a, b)
@@ -77,8 +79,20 @@ def corrido(Xf, s: float, a: int, b: int, n: int) -> np.ndarray:
     w[i:j + 1] = s_ij / s_ij[-1]
     w[j:b] = 1.0
     w[b:] = 1.0
+    f = int(np.nonzero(np.hypot(Xf[:, 0], Xf[:, 1]) < APOYO)[0][0])
+    w[:f] = _onda(Xf, s, b, f)
     C = Xf + s * w[:, None] * np.array([1.0, 0.0, 0.0])
     return _repartida(C, n)
+
+
+def _onda(Xf, s: float, b: int, f: int) -> np.ndarray:
+    """La parte de s que va cada nodo del firme (de su punta al nodo f, donde llega a la estaca): todo entre las
+    vueltas; de ellas a la estaca se estira, y de ellas a la punta, que no se mueve, se acorta."""
+    x = Xf[:f, 0]
+    entra, sale = float(Xf[b:, 0].min()) - ENTRA, float(Xf[b:, 0].max())
+    sale = max(min(sale, float(x[0]) - s - ENTRA), entra + 0.1)
+    return np.interp(x, [float(x[-1]), max(entra, float(x[-1]) + 0.1), sale, max(float(x[0]), sale + 0.1)],
+                     [0.0, 1.0, 1.0, 0.0])
 
 
 def _repartida(C, n: int) -> np.ndarray:
