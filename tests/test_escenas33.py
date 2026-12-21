@@ -157,7 +157,7 @@ def test_el_nudo_de_la_estaca_2_no_se_mueve_despues_del_apretado(escena):
 
 def test_la_escena_esta_en_ESCENAS():
     assert {"perimetro-de-estacas", "linterna-en-la-entrada", "saco-de-arroz", "viento-a-la-estaca",
-            "driza-en-la-roldana"} <= set(ESCENAS)
+            "driza-en-la-roldana", "tendedero-largo"} <= set(ESCENAS)
 
 
 def test_tensar_con_el_motor_deja_la_cuerda_mas_tensa_y_quieta_en_su_principio():
@@ -737,3 +737,77 @@ def test_la_driza_suelta_dobla_sin_puntas():
     a, _ = P.quiebre(P.remuestrear(C, 0.2))
     assert a < 15.0
     assert C[-1][0] == pytest.approx(-10.0, abs=0.5) and C[-1][2] < 0
+
+
+# --------------------------------------------------------------------------
+# La margarita en el tendedero largo: se ata con la cuerda floja, se tensa y se cuelga la ropa
+# --------------------------------------------------------------------------
+from nudos.escenas33 import tendedero as ETe   # noqa: E402
+
+
+def _margarita_falsa(n: int = 401) -> tuple[np.ndarray, np.ndarray]:
+    """Una cuerda de 80 d derecha a lo largo de x, y la misma doblada en una S (tres tramos y dos medias vueltas de
+    radio 1,5), con sus puntas hacia afuera: lo que toma una margarita. Las dos empiezan por la punta de −x (la que va
+    al árbol B)."""
+    L = 80.0
+    derecha = np.column_stack([np.linspace(L / 2, -L / 2, n), np.zeros(n), np.full(n, 0.5)])
+    a = (L - 2 * np.pi * 1.5) / 3
+    phi = np.linspace(-np.pi / 2, np.pi / 2, 40)[1:-1]
+    S = np.vstack([np.column_stack([np.linspace(a, 0.0, 100), np.full(100, -3.0), np.zeros(100)]),
+                   np.column_stack([-1.5 * np.cos(phi), -1.5 + 1.5 * np.sin(phi), np.zeros(len(phi))]),
+                   np.column_stack([np.linspace(0.0, a, 100), np.zeros(100), np.zeros(100)]),
+                   np.column_stack([a + 1.5 * np.cos(phi), 1.5 + 1.5 * np.sin(phi), np.zeros(len(phi))]),
+                   np.column_stack([np.linspace(a, 0.0, 100), np.full(100, 3.0), np.zeros(100)])])
+    S = S - [a / 2, 0.0, -0.5]
+    S = P.remuestrear(S, P.largo(S) / (n - 1), n)
+    return derecha[::-1], S[::-1]
+
+
+@pytest.fixture(scope="module")
+def tendedero():
+    derecha, S = _margarita_falsa()
+    Xs = [derecha] * 3 + [S] * 3
+    fases = {"paso 1": (0, 2), "apretar": (2, 5)}
+    B1, C1 = np.array([0.0, 0.0, 195.0]), np.array([500.0, 0.0, 195.0])
+    # Las vueltas de mentira llegan a su ancla de lado, como las del lugar (que doblan en seco ahí).
+    vb = B1 + np.column_stack([np.zeros(40), np.linspace(-8.0, 0.0, 40), np.zeros(40)])
+    vc = C1 + np.column_stack([np.zeros(40), np.linspace(0.0, 8.0, 40), np.zeros(40)])
+    ten = ETe.Tendedero(B1, C1, vb, vc, 0.2)
+    ropa = [{"nombre": "toalla-1", "prenda": "toalla", "medio": [100.0, 0.0, 193.0],
+             "prensas": [("prensa-1-1", [90.0, 0.0, 194.0])]},
+            {"nombre": "media-4", "prenda": "media", "medio": [400.0, 0.0, 193.0], "prensas": []}]
+    return ETe.armar(Xs, fases, [], ten, np.eye(3), np.array([0.0, 0.0, 0.5]), ropa, 0.2), ten
+
+
+def test_el_tendedero_tiene_las_fases_que_piden_sus_planos(tendedero):
+    e, _ = tendedero
+    assert e.fallas == []
+    assert e.fases["tensar el tendedero"][0] == e.fases["apretar"][1]
+    assert e.fases["ropa"] == (e.fases["tensar el tendedero"][1], len(e.X) - 1)
+
+
+def test_la_cuerda_no_se_estira_mientras_se_ata_y_empieza_floja(tendedero):
+    e, _ = tendedero
+    a = e.fases["apretar"][1]
+    assert P.largo(e.X[0]) == pytest.approx(P.largo(e.X[a]), rel=0.005)
+    assert min(e.medidas["flojo_al_empezar"]) > 5.0
+
+
+def test_al_tensar_el_nudo_sube_y_con_la_ropa_vuelve_a_la_copia(tendedero):
+    e, ten = tendedero
+    from nudos.lugares import LARGO_COMBA
+    medio = lambda x: x[np.argmin(np.abs(x[:, 0] - 250.0)), 2]   # noqa: E731  (el alto del nudo)
+    a, t = e.fases["apretar"][1], e.fases["tensar el tendedero"][1]
+    assert medio(e.X[t]) > medio(e.X[a]) + 2.0
+    assert medio(e.X[-1]) == pytest.approx(ten.medio(LARGO_COMBA)[2], abs=1.0)
+
+
+def test_la_ropa_espera_lejos_y_termina_en_su_lugar(tendedero):
+    e, _ = tendedero
+    for nombre in ("toalla-1", "prensa-1-1", "media-4"):
+        m = e.movimientos[nombre]
+        assert m[0][2, 3] == ETe.LEJOS
+        assert np.allclose(m[-1], np.eye(4), atol=1e-6)
+    # La media se cuelga después de la toalla.
+    llega = {n: int(np.argmax(e.movimientos[n][:, 2, 3] > ETe.LEJOS)) for n in ("toalla-1", "media-4")}
+    assert llega["media-4"] > llega["toalla-1"]

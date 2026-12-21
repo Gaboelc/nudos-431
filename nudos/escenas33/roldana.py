@@ -52,22 +52,6 @@ def marco_del_ocho(core, en) -> np.ndarray:
     return P.matriz(R, np.asarray(en, float) - R @ np.asarray(core, float))
 
 
-def _arco(p, t0, t1, radio: float, lado=None, paso: float = 0.05) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """La cuerda que sale de p con la dirección t0 y dobla, con `radio`, hasta ir hacia t1 (si t0 y t1 son opuestas,
-    dobla hacia `lado`). Da sus puntos, su punta y su dirección al final (t1)."""
-    t0, t1 = (np.asarray(v, float) / np.linalg.norm(v) for v in (t0, t1))
-    ang = float(np.arccos(np.clip(t0 @ t1, -1.0, 1.0)))
-    if ang < 1e-6:
-        return np.asarray(p, float)[None], np.asarray(p, float), t1
-    gira = t1 - (t1 @ t0) * t0
-    if np.linalg.norm(gira) < 1e-6:
-        gira = np.asarray(lado, float) - (np.asarray(lado, float) @ t0) * t0
-    gira = gira / np.linalg.norm(gira)
-    phi = np.linspace(0.0, ang, max(2, int(np.ceil(radio * ang / paso)) + 1))
-    C = np.asarray(p, float) + radio * (np.sin(phi)[:, None] * t0 + (1 - np.cos(phi))[:, None] * gira)
-    return C, C[-1], t1
-
-
 def colgada(F, tF, destino) -> np.ndarray:
     """La driza que cuelga suelta desde F (por donde sale, con la dirección tF): dobla con radio `DOBLA` hasta bajar
     un poco de lado, hacia la vertical de `destino`; al llegar a ella, dobla otra vez y baja derecha, hasta bajo la
@@ -79,7 +63,7 @@ def colgada(F, tF, destino) -> np.ndarray:
     lado = lado / lejos if lejos > 1e-6 else np.array([-1.0, 0.0, 0.0])
     t1 = -Z + (LADEA * lado if lejos > 2 * DOBLA else 0.0)
     t1 = t1 / np.linalg.norm(t1)
-    a1, p1, _ = _arco(F, tF, t1, DOBLA, lado)
+    a1, p1, _ = P.arco(F, tF, t1, DOBLA, lado)
     # Lo que falta de lado hasta la vertical de `destino`, sin lo que corre la segunda vuelta.
     falta = destino - p1
     falta[2] = 0.0
@@ -87,7 +71,7 @@ def colgada(F, tF, destino) -> np.ndarray:
     resto = float(np.linalg.norm(falta)) - DOBLA * (1 - float(t1 @ -Z))
     L1 = max(resto, 0.0) / sen if sen > 1e-6 else 0.0
     p2 = p1 + L1 * t1
-    a2, p3, _ = _arco(p2, t1, -Z, DOBLA, lado)
+    a2, p3, _ = P.arco(p2, t1, -Z, DOBLA, lado)
     return P.unir(a1, np.linspace(p1, p2, max(2, int(L1 / 0.1) + 1)), a2, np.linspace(p3, p3 - 900.0 * Z, 900))
 
 

@@ -55,6 +55,12 @@ LINEAS["driza-en-la-roldana"] = {
               ("tiron", 0.5, "roldana-cerca")],
     "final": ["roldana", "asta-entera"],
 }
+LINEAS["tendedero-largo"] = {
+    "lugar": "arboles",
+    "fases": [(("paso 1", "paso 6"), 4.0, "margarita"), ("apretar", 1.0, "margarita-punta"),
+              ("tensar el tendedero", 1.0, "ropa"), ("ropa", 1.0, "ropa")],
+    "final": ["margarita-tensa", "largo-lejos"],
+}
 MANTA = (0.80, 0.74, 0.62)
 BANDERA = (0.15, 0.25, 0.65)
 ESQUINA = 25.0          # d: la mitad del pedazo de lona de la previa del ojal, que llega 5 d más allá del ojal
@@ -151,6 +157,30 @@ def objetos_previa(escena: str, e, cuadros: list[int]) -> list[dict]:
         for (z0, z1, r) in ((0.0, 33.0, 12.4), (33.0, 41.0, 7.5), (41.0, 50.0, 1.5)):
             out.append({"tipo": "cilindro", "a": (en + [0.0, 0.0, z0]).tolist(), "b": (en + [0.0, 0.0, z1]).tolist(),
                         "r": r, "color": MANTA, "matriz": mov})
+    if escena == "tendedero-largo":
+        # Los árboles B y C, y cada prenda (una caja de su ancho y lo que cuelga) y sus prensas, que se mueven.
+        from .. import lugares as L
+        l = L.lugar("arboles")
+        p = next(q for nombre, slug, q in l.nudos if slug == "margarita")
+        for nombre in p["arboles"]:
+            o = l.objeto(nombre).datos
+            out.append({"tipo": "cilindro", "a": [*o["en"], 0.0], "b": [*o["en"], 400.0], "r": o["r"], "color": MADERA,
+                        "matriz": quieto})
+        for nombre, mov in e.movimientos.items():
+            o = l.objeto(nombre).datos
+            w = np.asarray(o["w"], float)
+            G = np.eye(4)
+            G[:3, :3] = np.column_stack([w, np.cross([0.0, 0.0, 1.0], w), [0.0, 0.0, 1.0]])
+            if nombre.startswith("prensa"):
+                c, medio, color = np.asarray(o["en"], float) + [0.0, 0.0, 0.5], [0.6, 0.5, 3.5], MADERA
+            else:
+                c = np.asarray(o["medio"], float) - [0.0, 0.0, o["alto"] / 2]
+                medio, color = [o["ancho"] / 2, 0.5, o["alto"] / 2], [v / 255 for v in o["color"]]
+            # La caja va derecha en el origen y se gira y se lleva a su lugar: G, alrededor de su centro.
+            T = np.eye(4)
+            T[:3, 3] = c
+            out.append({"tipo": "caja", "centro": [0.0, 0.0, 0.0], "medio": medio, "color": color,
+                        "matriz": np.asarray([np.asarray(mov)[k] @ T @ G for k in cuadros])})
     if escena == "driza-en-la-roldana":
         # El asta (sus dos palos), la roldana, la cornamusa y la bandera, que baja con la driza.
         from .. import lugares as L
