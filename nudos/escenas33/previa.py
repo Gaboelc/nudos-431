@@ -70,6 +70,12 @@ LINEAS["tripode-del-fogon"] = {
     # Mientras el amarre está acostado, estas tomas lo siguen (`datos["junta"]`), desde más arriba: dist, elev, giro.
     "junta": {"amarre": (70.0, 35.0, 0.0), "amarre-cerca": (48.0, 35.0, 15.0)},
 }
+LINEAS["diagonales-de-la-mesa"] = {
+    "lugar": "cocina",
+    "fases": [(("paso 1", "paso 4"), 4.0, "diagonal"), (("paso 5", "paso 7"), 3.0, "diagonal-cerca"),
+              ("ollas", 1.0, "mesa-diagonal")],
+    "final": ["diagonal-cerca", "mesa-lejos"],
+}
 MANTA = (0.80, 0.74, 0.62)
 BANDERA = (0.15, 0.25, 0.65)
 ESQUINA = 25.0          # d: la mitad del pedazo de lona de la previa del ojal, que llega 5 d más allá del ojal
@@ -104,7 +110,10 @@ def cuerdas_previa(e, cuadros: list[int]) -> list:
     previa, o −1 si todavía no está, y su matriz, la identidad)."""
     F = len(cuadros)
     M = np.repeat(np.eye(4)[None], F, axis=0)
-    out = [(np.asarray([e.X[k] for k in cuadros]), np.arange(F), M)]
+    n = len(e.X[0])
+    # Lo que todavía no se ve de la cuerda (`visible`), en su punta.
+    entera = [np.vstack([c, np.repeat(c[-1:], n - len(c), axis=0)]) for c in (e.cuerda(k) for k in cuadros)]
+    out = [(np.asarray(entera), np.arange(F), M)]
     for c in e.cuerdas.values():
         d = int(c["desde"])
         X = np.asarray([_sin_nan(c["pos"][max(k - d, 0)]) for k in cuadros])
@@ -244,6 +253,19 @@ def objetos_previa(escena: str, e, cuadros: list[int]) -> list[dict]:
         arriba = np.asarray(l.objeto("cadena").datos["eslabones"][0], float).mean(axis=0)
         out.append({"tipo": "cilindro", "a": (en + [0.0, 0.0, 30.0]).tolist(), "b": arriba.tolist(), "r": 0.5,
                     "color": (0.3, 0.3, 0.32), "matriz": mov})
+    if escena == "diagonales-de-la-mesa":
+        # La mesa entera con sus diagonales, y las ollas y la taza, que bajan.
+        from .. import lugares as L
+        l = L.lugar("cocina")
+        for o in l.objetos:
+            if o.tipo == "palo" and o.nombre != "palo-repisa":
+                out.append({"tipo": "cilindro", "a": o.datos["a"], "b": o.datos["b"], "r": o.datos["r"],
+                            "color": MADERA, "matriz": quieto})
+        for nombre, mov in e.movimientos.items():
+            o = l.objeto(nombre).datos
+            en = np.asarray(o["en"], float)
+            out.append({"tipo": "cilindro", "a": en.tolist(), "b": (en + [0.0, 0.0, o.get("alto", 6.0)]).tolist(),
+                        "r": o["r"], "color": BANDERA, "matriz": np.asarray(mov)[cuadros]})
     if escena == "perimetro-de-estacas":
         from .. import lugares as L
         l = L.lugar("tienda")

@@ -157,7 +157,8 @@ def test_el_nudo_de_la_estaca_2_no_se_mueve_despues_del_apretado(escena):
 
 def test_la_escena_esta_en_ESCENAS():
     assert {"perimetro-de-estacas", "linterna-en-la-entrada", "saco-de-arroz", "viento-a-la-estaca",
-            "driza-en-la-roldana", "tendedero-largo", "tripode-del-fogon"} <= set(ESCENAS)
+            "driza-en-la-roldana", "tendedero-largo", "tripode-del-fogon",
+            "diagonales-de-la-mesa", "ojal-del-toldo"} <= set(ESCENAS)
 
 
 def test_tensar_con_el_motor_deja_la_cuerda_mas_tensa_y_quieta_en_su_principio():
@@ -364,11 +365,11 @@ def test_el_lugar_del_dibujo_no_trae_la_copia_del_nudo():
 
 
 def test_las_cuerdas_de_un_cuadro_y_su_malla_repetida(tmp_path):
-    from types import SimpleNamespace
+    from nudos.escenas33.pieza import Escena33
     X = np.column_stack([np.linspace(0, 20, 60), np.zeros(60), np.full(60, 50.0)])
     tramo = np.full((3, 40, 3), np.nan)
     tramo[:, :30] = np.column_stack([np.linspace(20, 40, 30), np.zeros(30), np.full(30, 50.0)])
-    e = SimpleNamespace(X=[X, X, X], cuerdas={"tramo-1-2": {"desde": 1, "pos": tramo[:2]}})
+    e = Escena33([X, X, X], {}, [], {}, cuerdas={"tramo-1-2": {"desde": 1, "pos": tramo[:2]}})
     hechas: dict = {}
     c0 = DI.cuadros_de(e, 0, tmp_path, "real-claro", hechas)
     c1 = DI.cuadros_de(e, 1, tmp_path, "real-claro", hechas)
@@ -444,6 +445,19 @@ def test_el_simple_no_tiene_fallas(simple):
     assert simple.medidas["quiebre"] < P.QUIEBRE
 
 
+def test_el_nudo_topa_con_el_aro_del_ojal(simple):
+    """Con la curva suave con que el firme llega al nudo, el nudo se quedaba a casi 6 d del ojal (21 dic)."""
+    f = simple.fases["correr"][1]
+    X = np.asarray(simple.X[f])
+    i, j = EO.cuerpo(X, 0.2)
+    c, n = (np.asarray(simple.datos["ojal"][k][f]) for k in ("c", "n"))
+    d = X[i:j + 1] - c
+    z = d @ n
+    al_aro = np.hypot(np.linalg.norm(d - z[:, None] * n, axis=1) - 1.33, z).min() - 0.33 - 0.5
+    assert -0.1 < al_aro < 1.0, al_aro
+    assert -0.1 < simple.medidas["hueco_al_topar"] < 1.0
+
+
 def test_la_cuerda_corre_por_el_ojal_hasta_que_el_nudo_topa(simple):
     def libre(f):
         c, n = np.array(simple.datos["ojal"]["c"][f]), np.array(simple.datos["ojal"]["n"][f])
@@ -468,6 +482,18 @@ def test_el_nudo_trabado_va_con_el_ojal(simple):
     c0, c1 = np.array(simple.datos["ojal"]["c"][f0]), np.array(simple.datos["ojal"]["c"][f1])
     assert np.linalg.norm(c1 - c0) > 1.0
     assert np.allclose(simple.X[f1] - c1, simple.X[f0] - c0, atol=0.05)
+
+
+@pytest.mark.parametrize("asp, area", [(16 / 9, None), (9 / 16, (0.05, 0.22, 0.95, 0.62))])
+def test_la_toma_de_cerca_del_ojal_ve_el_nudo_en_todo_el_viento(asp, area):
+    """Lo más lejos que llega el medio del nudo con el viento del toldo del as de guía y, en el video, donde se aprieta."""
+    from nudos import lugares as L, montaje as MO, planos as PL
+    cam = PL.tomas(L.lugar("comedor"), None, asp, area)["ojal-cerca"]
+    W, H = (1920, 1080) if asp > 1 else (1080, 1920)
+    lejos = [[-5.0, -238.0, 142.0], [-8.0, -254.0, 183.0]]
+    for p in lejos + ([[-1.0, -223.0, 143.0]] if asp > 1 else []):
+        x, y = MO._proyectar(cam, np.asarray(p, float), (W, H))
+        assert 0.03 < x / W < 0.97 and 0.03 < y / H < 0.97, p
 
 
 # --------------------------------------------------------------------------
@@ -886,3 +912,97 @@ def test_la_cuerda_acostada_no_pasa_bajo_la_tierra():
     assert Y[:, 2].min() > 1.0 + ETr.RADIO
     alto = X[:, 2] >= 1.0 + ETr.RADIO + ETr.SUAVE_SUELO
     assert np.array_equal(Y[alto], X[alto])
+
+
+# --------------------------------------------------------------------------
+# El amarre diagonal: se ata en el cruce de las diagonales y las ollas cargan la mesa
+# --------------------------------------------------------------------------
+from nudos.escenas33 import diagonal as EDi   # noqa: E402
+
+
+@pytest.fixture(scope="module")
+def diagonal():
+    from nudos import lugares as L
+    from nudos.practica import cosas_de_la_mesa
+    l = L.lugar("cocina")
+    M = np.asarray(next(p["matriz"] for _, slug, p in l.nudos if slug == "amarre-diagonal"), float)
+    X = _amarre_falso()
+    fases = {**{f"paso {i}": (i - 1, i) for i in range(1, 8)}, "apretar": (7, 8)}
+    cosas = cosas_de_la_mesa(l)
+    return EDi.armar([X] * 9, fases, [], M, cosas, aviso=lambda *a: None), M, X, cosas, l
+
+
+def test_el_diagonal_tiene_las_fases_que_piden_sus_planos(diagonal):
+    e, _, _, _, _ = diagonal
+    assert e.fallas == []
+    assert set(e.fases) == {f"paso {i}" for i in range(1, 8)} | {"ollas"}
+    assert e.fases["paso 7"] == (6, 8)
+    assert e.fases["ollas"] == (8, len(e.X) - 1)
+    assert (e.fases["ollas"][1] - e.fases["ollas"][0]) / P.FPS == pytest.approx(6.0)
+
+
+def test_el_cruce_no_se_mueve_y_es_la_copia_del_lugar(diagonal):
+    e, M, X, _, _ = diagonal
+    copia = X @ M[:3, :3].T + M[:3, 3]
+    a, b = e.fases["ollas"]
+    assert all(np.allclose(e.X[f], copia) for f in range(a, b + 1))
+
+
+def test_las_ollas_bajan_una_tras_otra_sin_atravesarse(diagonal):
+    from nudos.practica import OLLAS_ESPERAN, choques_de_mesa
+    e, _, _, cosas, l = diagonal
+    assert len(cosas) == 4 and cosas[-1] == "olla-4"     # la grande, al final
+    llega = []
+    for nombre in cosas:
+        m = e.movimientos[nombre]
+        assert m[0][2, 3] == OLLAS_ESPERAN
+        assert np.allclose(m[-1], np.eye(4))
+        llega.append(int(np.flatnonzero(m[:, 2, 3] == 0.0)[0]))
+    assert llega == sorted(llega) and len(set(llega)) == 4
+    F = len(e.X)
+    quietos = {o.nombre: np.repeat(np.eye(4)[None], F, axis=0) for o in l.objetos if o.nombre.startswith("tablero-")}
+    choca = choques_de_mesa({**quietos, **e.movimientos}, F, l, cada=6)
+    assert not [par for par in choca if any(n in cosas for n in par)]
+
+
+# --------------------------------------------------------------------------
+# La cuerda que crece: los amarres guardan hasta dónde se ve (`visible`)
+# --------------------------------------------------------------------------
+def _tramos_que_crecen(X, h: float) -> list:
+    """Los siete tramos de un amarre de siete pasos: la cuerda entera en cada cuadro y lo que se ve, que crece."""
+    L = (len(X) - 1) * h
+    v = np.linspace(0.1 * L, L, 7)
+    tr = []
+    for k in range(7):
+        t = _Tramo(k + 2, [X] * 5, [])
+        t.visible = np.linspace(v[k], v[min(k + 1, 6)], 5).tolist()
+        tr.append(t)
+    return tr
+
+
+@pytest.mark.parametrize("slug", ["amarre-tripode", "amarre-diagonal"])
+def test_en_los_amarres_la_cuerda_crece_mientras_se_ata(slug, monkeypatch):
+    """La previa y el dibujo muestran solo lo que ya se ató: con la cuerda entera, el amarre salía terminado desde el
+    paso 1 (la primera previa del trípode, 21 dic)."""
+    from types import SimpleNamespace
+
+    from nudos import lugares as L
+    from nudos.escenas33 import ESCENAS, previa as EPv
+    from nudos.spec import cargar
+    spec = cargar(slug)
+    X = _amarre_falso()
+    h = P.largo(X) / (len(X) - 1)
+    tr = _tramos_que_crecen(X, h)
+    monkeypatch.setattr(L, "tripode_abierto", lambda X, T, h, pa: X @ np.asarray(T["patas"][1]["M"])[:3, :3].T
+                        + np.asarray(T["patas"][1]["M"])[:3, 3])
+    escena = spec.video.aplicacion.escena
+    e = ESCENAS[escena](spec, SimpleNamespace(pasos=[SimpleNamespace(h=h)]), tr, lambda *a: None)
+    F = len(e.X)
+    assert len(e.visible) == F and e.extra(escena)["visible"] is e.visible
+    largos = [P.largo(e.cuerda(k)) for k in (0, e.fases["paso 3"][0], e.fases["paso 5"][0], F - 1)]
+    assert largos[0] < 0.15 * largos[-1] and largos == sorted(largos)
+    assert len(e.cuerda(F - 1)) == len(X)
+    dibujada = EPv.cuerdas_previa(e, [0, F - 1])[0][0]
+    assert P.largo(dibujada[0]) == pytest.approx(largos[0])
+    with pytest.raises(ValueError, match="crece"):
+        P.seguidos(tr, 7, h)

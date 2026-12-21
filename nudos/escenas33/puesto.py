@@ -27,14 +27,25 @@ SUELO = 0.5             # d: el eje de una cuerda acostada en la tierra
 def seguidos(tramos, n_pasos: int, h: float, quieto: float = PASO_1) -> tuple[list, dict, list]:
     """Los tramos del atado uno detrás de otro (`practica.seguidos`), con el paso 1 quieto `quieto` s al principio:
     sus cuadros (en el marco de la ficha), las fases («paso 1» a «paso N» y «apretar») y las fallas."""
+    X, visible, fases, fallas = seguidos_creciendo(tramos, n_pasos, h, quieto)
+    if visible is not None:
+        raise ValueError("este atado es de una plantilla: la cuerda crece (`visible`), y la escena no la lleva; "
+                         "usa `seguidos_creciendo`")
+    return X, fases, fallas
+
+
+def seguidos_creciendo(tramos, n_pasos: int, h: float, quieto: float = PASO_1) -> tuple[list, list | None, dict, list]:
+    """Como `seguidos`, con `visible`: en las plantillas (los amarres), hasta dónde se ve la cuerda en cada cuadro
+    (`animar.cuerda_visible`); sin plantilla, None. Los cuadros traen siempre la cuerda entera, con lo que todavía no
+    se ata ya en su lugar: dibujarlos sin `visible` muestra el amarre terminado desde el paso 1."""
     from ..practica import seguidos as en_fila
     X, visible, fases, fallas = en_fila(tramos, n_pasos, h)
-    if visible is not None:
-        raise ValueError("las escenas de los 33 todavía no saben de una plantilla con la cuerda en la mano")
     n0 = int(round(quieto * FPS))
     X = [X[0]] * n0 + X
+    if visible is not None:
+        visible = [visible[0]] * n0 + list(visible)
     fases = {"paso 1": (0, n0), **{k: (a + n0, b + n0) for k, (a, b) in fases.items()}}
-    return X, fases, fallas
+    return X, visible, fases, fallas
 
 
 def en_el_mundo(M, X) -> np.ndarray:
