@@ -46,7 +46,7 @@ def cuadros_de(e, k: int, carpeta: Path, estilo: str, hechas: dict) -> list[dict
     cuadro de antes usa la misma malla (`hechas`)."""
     from .. import utileria as U
     out = []
-    piezas = [("cuerda", np.asarray(e.X[k], float), MALLA)]
+    piezas = [("cuerda", e.cuerda(k), MALLA)]
     for nombre, c in e.cuerdas.items():
         i = k - int(c["desde"])
         if 0 <= i < len(c["pos"]):
