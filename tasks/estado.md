@@ -36,8 +36,8 @@ Es una estimación de la gestora por el trabajo que pide cada parte, no una medi
 | La previa y el 4K de los tres pilotos | 5 | 3 | 100 | La previa con todo lo nuevo y el 4K, hechos y aprobados («Ya los ví, está bien», 3 dic) |
 | Los lugares y los planos de los otros 33 | 5 | 8 | 50 | Los 33 textos y los lugares (comedor, cocina, tienda, leña, asta, árboles, fogón, almacén y arroyo), aprobados y en `main` (8 dic); faltan los planos de cada nudo |
 | Los 36 videos (T19) | 5 | 9 | 0 | Los pilotos, aprobados (3 dic); espera lo de después de los pilotos |
-| El material inicial del libro (T11) | 6 | 4 | 0 | Espera a la fase 5 |
-| Los anexos de la Wak y de la Tropa (T12) | 6 | 5 | 0 | Espera a la fase 5 |
+| El material inicial del libro (T11) | 6 | 4 | 100 | En `main` desde el 2 dic (4c7564b), con la portada D2; aprobado por Gabriel |
+| Los anexos de la Wak y de la Tropa (T12) | 6 | 5 | 100 | En `main` desde el 2 dic (4c7564b), «Sí, como están»; lo que responda la dirigencia de la Tropa entra antes de T13 |
 | La edición 1 y la imprenta (T13) | 6 | 9 | 0 | Espera a la fase 5 |
 
 ## El próximo punto de control
