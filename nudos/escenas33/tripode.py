@@ -119,9 +119,10 @@ def pesos(X, ys, zc: float, mezcla: float) -> np.ndarray:
 
 
 def armar(Xs, fases, fallas, tripode: dict, copia, ys, zc: float, rb: float, mezcla: float,
-          aviso=print) -> Escena33:
+          aviso=print, visible=None, h: float = 0.2) -> Escena33:
     """La escena con los cuadros del atado `Xs` (en la ficha), las patas del lugar (`lugares.patas_del_tripode`) y
-    `copia`, la cuerda en las patas abiertas (la del lugar)."""
+    `copia`, la cuerda en las patas abiertas (la del lugar). `visible`, hasta dónde se ve la cuerda en cada cuadro del
+    atado, con sus nodos cada h."""
     Xs = [np.asarray(x, float) for x in Xs]
     n_atado = len(Xs)
     patas = tripode["patas"]
@@ -239,16 +240,20 @@ def armar(Xs, fases, fallas, tripode: dict, copia, ys, zc: float, rb: float, mez
                       for i, j in ((0, 1), (0, 2), (1, 2)))
     bajo = min(float(_aplicar(m[i], np.array([[x_pie[i], ys[i], zc]]))[0, 2]) for m in Ms[n_atado:] for i in range(3))
     # También mientras se ata: la tierra cambia la cuerda del atado donde llega a ella (`al_suelo`).
-    con_quiebre, peor = P.quiebres(X, {}, F, [("X", False)])
-    medidas = {"cuadros": F, "segundos": round((F - 1) / P.FPS, 2), "cuadros_atado": n_atado,
+    if visible is not None:
+        visible = list(visible) + [visible[-1]] * (F - n_atado)
+    e = Escena33(X, fases_out, [], {}, movimientos=movimientos, datos={"junta": junta, "agua": agua}, visible=visible,
+                 h=h)
+    con_quiebre, peor = P.quiebres([e.cuerda(f) for f in range(F)], {}, F, [("X", False)])
+    e.fallas = list(fallas) + con_quiebre
+    e.medidas = {"cuadros": F, "segundos": round((F - 1) / P.FPS, 2), "cuadros_atado": n_atado,
                "suelo_en_la_ficha": round(g, 2), "estira_al_abrir": round(estira, 3),
                "patas_mas_cerca": round(patas_cerca, 2), "pie_mas_bajo": round(bajo, 2),
                "copia_al_final": round(float(np.abs(X[-1] - Y_fin).max()), 4),
                "quiebre": max((ang for nombre, (ang, _) in peor.items() if not nombre.endswith(P.EN_EL_ATADO)),
                               default=0.0),
                "quiebres": peor}
-    return Escena33(X, fases_out, list(fallas) + con_quiebre, medidas, movimientos=movimientos,
-                    datos={"junta": junta, "agua": agua})
+    return e
 
 
 def escena(spec, modelo, tramos, aviso=print) -> Escena33:
@@ -259,7 +264,8 @@ def escena(spec, modelo, tramos, aviso=print) -> Escena33:
     tripode = L.patas_del_tripode(p["frente"])
     pa = L._palos_de_la_ficha(spec.slug)
     h = float(modelo.pasos[-1].h)
-    Xs, fases, fallas = P.seguidos(tramos, len(spec.pasos), h)
+    Xs, visible, fases, fallas = P.seguidos_creciendo(tramos, len(spec.pasos), h)
     aviso("  la cuerda en las patas abiertas (la copia del lugar, unos 15 s)")
     copia = L.tripode_abierto(np.asarray(Xs[-1], float), tripode, h, pa)
-    return armar(Xs, fases, fallas, tripode, copia, pa.ys, pa.zc, pa.rb, L.TRIPODE_MEZCLA, aviso=aviso)
+    return armar(Xs, fases, fallas, tripode, copia, pa.ys, pa.zc, pa.rb, L.TRIPODE_MEZCLA, aviso=aviso,
+                 visible=visible, h=h)
