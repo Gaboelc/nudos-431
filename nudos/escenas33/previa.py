@@ -1,0 +1,95 @@
+"""La previa de una escena de los 33, sola (960 × 540, 30 cuadros por segundo): para revisar el movimiento.
+
+Cada fase va a la velocidad que le dan sus planos y con la toma de su plano (`planos.TOMAS` del lugar), con un corte
+entre una y otra, y al final la escena quieta, de cerca y de lejos. Las cuerdas son tubos de un diámetro y los objetos,
+cilindros y cajas: la dibuja `prueba_falla.previa_escena`, la de la repisa (render/blender/previa_escena.py). No es el
+lugar dibujado: eso viene cuando Gabriel apruebe la primera escena de cada pieza.
+
+Usa la tarjeta: se corre dentro del candado de videos-scout.
+"""
+from __future__ import annotations
+
+from pathlib import Path
+
+import numpy as np
+
+FPS_PREVIA = 30
+FPS = 60
+QUIETO = 3.0            # s de cada toma con la escena quieta, al final
+MADERA, LONA = (0.57, 0.55, 0.51), (0.55, 0.50, 0.36)
+
+# La de cada escena: (fase o (fase, hasta), velocidad, toma), y las tomas del final, quieta.
+LINEAS = {
+    "perimetro-de-estacas": {
+        "lugar": "tienda",
+        "fases": [(("paso 1", "paso 5"), 4.0, "estaca"), ("apretar", 1.0, "estaca-cerca"),
+                  ("las otras estacas", 4.0, "perimetro"), ("tensar", 1.0, "perimetro-tenso")],
+        "final": ["estaca-cerca", "perimetro-lejos"],
+    },
+}
+
+
+def linea(e, escena: str) -> list[tuple[int, str]]:
+    """El cuadro de la escena y la toma de cada cuadro de la previa."""
+    L = LINEAS[escena]
+    out = []
+    for fase, vel, toma in L["fases"]:
+        de, a = (fase, fase) if isinstance(fase, str) else fase
+        f0, f1 = e.fases[de][0], e.fases[a][1]
+        n = int(round((f1 - f0) / FPS / vel * FPS_PREVIA))
+        out += [(int(round(f0 + (f1 - f0) * i / max(n, 1))), toma) for i in range(n)]
+    ultimo = len(e.X) - 1
+    for toma in L["final"]:
+        out += [(ultimo, toma)] * int(round(QUIETO * FPS_PREVIA))
+    return out
+
+
+def _sin_nan(P) -> np.ndarray:
+    """Los puntos de una cuerda con los NaN de la punta (lo que está en la mano) en el último que se ve."""
+    P = np.array(P, float)
+    ok = np.all(np.isfinite(P), axis=1)
+    i = np.flatnonzero(ok)
+    P[~ok] = P[i[-1]] if len(i) else 0.0
+    return P
+
+
+def cuerdas_previa(e, cuadros: list[int]) -> list:
+    """Las cuerdas de la escena como las toma `previa_escena`: (sus cuadros, el que muestra en cada cuadro de la
+    previa, o −1 si todavía no está, y su matriz, la identidad)."""
+    F = len(cuadros)
+    M = np.repeat(np.eye(4)[None], F, axis=0)
+    out = [(np.asarray([e.X[k] for k in cuadros]), np.arange(F), M)]
+    for c in e.cuerdas.values():
+        d = int(c["desde"])
+        X = np.asarray([_sin_nan(c["pos"][max(k - d, 0)]) for k in cuadros])
+        out.append((X, np.array([i if k >= d else -1 for i, k in enumerate(cuadros)]), M))
+    return out
+
+
+def objetos_previa(escena: str, e, F: int) -> list[dict]:
+    """Lo que la previa dibuja del lugar: las estacas y, para ubicarse, la tienda como una caja."""
+    quieto = np.repeat(np.eye(4)[None], F, axis=0)
+    out = []
+    if escena == "perimetro-de-estacas":
+        from .. import lugares as L
+        l = L.lugar("tienda")
+        for o in l.objetos:
+            if o.tipo == "estaca":
+                out.append({"tipo": "cilindro", "a": o.datos["a"], "b": o.datos["b"], "r": o.datos["r"],
+                            "color": MADERA, "matriz": quieto})
+        out.append({"tipo": "caja", "centro": [0.0, 0.0, 90.0], "medio": [137.5, 112.5, 90.0], "color": LONA,
+                    "matriz": quieto})
+    return out
+
+
+def previa(e, escena: str, destino: Path, nombre: str | None = None, aviso=print) -> Path:
+    """La previa de la escena `e` (una `Escena33`) en `destino`/<nombre>.mp4."""
+    from .. import planos as PL
+    from ..prueba_falla import previa_escena
+    lin = linea(e, escena)
+    cuadros = [k for k, _ in lin]
+    tomas = PL.TOMAS[LINEAS[escena]["lugar"]]
+    camara = np.array([[*tomas[t]["pos"], *tomas[t]["mira"]] for _, t in lin], float)
+    aviso(f"  previa de {escena}: {len(lin)} cuadros")
+    return previa_escena(cuerdas_previa(e, cuadros), objetos_previa(escena, e, len(lin)), camara, Path(destino),
+                         nombre or escena, aviso)
