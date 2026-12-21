@@ -1493,6 +1493,7 @@ class PoseVideo:
                                        # (`_tramo_apretar`, `aprieta_como_ficha`)
     doblar: bool = False               # si se llega doblando la cuerda en Z (`DOBLAR`)
     barre: bool = False                # si la cola gira entera, aunque sea más de media vuelta (`BARRER`)
+    gaza_arco: bool = False            # si la gaza por el chicote cambia también el arco hasta la cola (`GAZA_CON_ARCO`)
     al_final: bool = False             # si la cuerda que gana entra por el final, que es otro firme
                                        # (`FIRME_AL_FINAL`)
     corre: bool = False                # si en el modo «firme» va con la cuerda que corre por su camino
@@ -4963,7 +4964,8 @@ def _entra_por_el_chicote(A: PoseVideo, B: PoseVideo) -> float | None:
     return float(np.median(np.arange(i0, i1) - j)) * h
 
 
-def _tramo_largo_gaza(A: PoseVideo, B: PoseVideo, por_chicote: bool = False, solido=None) -> Tramo | None:
+def _tramo_largo_gaza(A: PoseVideo, B: PoseVideo, por_chicote: bool = False, solido=None,
+                      sin_lazo: bool = False) -> Tramo | np.ndarray | None:
     """La guía del paso A al B cuando la cuerda que entra por el firme forma una gaza con un cruce
     nuevo, como la gaza pequeña del as de guía (T21c). Un lazo no sale de una cuerda acostada sin
     levantarla: en línea recta, nodo a nodo, el firme se ondulaba y la gaza nacía de un gancho.
@@ -4981,19 +4983,22 @@ def _tramo_largo_gaza(A: PoseVideo, B: PoseVideo, por_chicote: bool = False, sol
     el firme queda quieto: el paso 2 del tensor, «haz un lazo en el firme». La mano tuerce el lazo
     en su lugar mientras la cola se corre por su camino; es lo mismo con la cuerda al revés. Antes,
     por «punta», la mano enhebraba el chicote por todo el camino nuevo (unos 145 d) y la cuerda
-    suelta le caía encima al lazo (8 dic). Con `solido`, None si la guía entra en él."""
+    suelta le caía encima al lazo (8 dic). Con `solido`, None si la guía entra en él.
+    Con `sin_lazo`, solo la cuerda del primer cuadro antes de corregirlo hacia A: la forma de B sin el lazo,
+    con la bolsa sin inflar y la cuerda puesta cada h desde el otro lado del cruce (`_tramo_largo_gaza_con_arco`);
+    sin medir lo que entra."""
     h, N = B.h, len(B.X)
     A0, B0 = A, B
     if por_chicote:
         import dataclasses
         entra = _entra_por_el_chicote(A, B)
-        if entra is None:
+        if entra is None and not sin_lazo:
             return None
         A = dataclasses.replace(A, X=A.X[::-1].copy())
         B = dataclasses.replace(B, X=B.X[::-1].copy())
     else:
         entra = A.o - B.o
-    if entra < BOLSA_MIN:
+    if not sin_lazo and entra < BOLSA_MIN:
         return None
     refs_A, refs_B = _referencia(A.X, h), _referencia(B.X, h)
     nuevos = [r for r in refs_B if _buscar(refs_A, r[0], r[1]) is None]
@@ -5006,7 +5011,7 @@ def _tramo_largo_gaza(A: PoseVideo, B: PoseVideo, por_chicote: bool = False, sol
     ell = s_hi - s_lo
     j_bot = int(math.ceil((s_hi + GAZA_ABAJO) / h - 1e-9))
     s_top, s_m1, s_m2, s_bot = s_lo - GAZA_ARRIBA, s_lo - GAZA_BOCA, s_hi + GAZA_BOCA, j_bot * h
-    if abs(ell - entra) > 3.0 or s_top < h or j_bot >= N - 1:
+    if (not sin_lazo and abs(ell - entra) > 3.0) or s_top < h or j_bot >= N - 1:
         return None
     if float(np.max(np.linalg.norm(A.X[j_bot:] - B.X[j_bot:], axis=1))) > GAZA_QUIETO:
         return None
@@ -5068,6 +5073,9 @@ def _tramo_largo_gaza(A: PoseVideo, B: PoseVideo, por_chicote: bool = False, sol
         G[:j_bot + 1] = nodos
         return G
 
+    if sin_lazo:
+        G0 = curva(0.0)
+        return None if G0 is None else (G0[::-1].copy() if por_chicote else G0)
     seg = max(ACOMODAR_MIN, GAZA_TIEMPO * entra / VEL_DESLIZAR)
     nf = max(int(round(seg * FPS)), 2)
     G0, G1 = curva(0.0), curva(1.0)
@@ -5125,6 +5133,41 @@ def _tramo_largo_gaza(A: PoseVideo, B: PoseVideo, por_chicote: bool = False, sol
     guia += _asentado(A0, B0)
     fases["asentar"] = (nf + 1, len(guia) - 1)
     return Tramo(B.n, "gaza-chicote" if por_chicote else "gaza", A0.X.copy(), B0.X.copy(), guia, fases)
+
+
+# La gaza que también cambia el arco hasta la cola (no-atan, 21 dic). En el paso 3 del tensor («Haz un lazo del
+# otro lado»), la cuerda del lazo nuevo entra por el chicote, como en el paso 2, pero el arco que va del lazo a la
+# cola también cambia: el lazo mide 14 d y la cola corre 25. `_tramo_largo_gaza` no lo toma (pasado el cruce, la
+# cuerda de B se aparta 5 d del camino de A) y, sin esas condiciones, estiraba un tramo hasta 12 veces su largo: a la
+# bolsa entraban nodos que traían el cambio del arco junto a otros que no. Por la punta, la mano enhebraba el chicote
+# por todo el camino nuevo y el motor terminaba a 1,12 d, con un cruce al revés (19 fallas). Partida en dos: primero
+# el arco se acomoda y la cola corre, sin el lazo (`_tramo_al_reves`, hasta la pose de donde la guía de la gaza saca
+# su bolsa, `sin_lazo`); después, la gaza por el chicote de siempre. Sin fallas, a 0,016 d de la pose.
+GAZA_CON_ARCO = {("tensor", 3)}   # (nudo, paso)
+
+
+def _tramo_largo_gaza_con_arco(A: PoseVideo, B: PoseVideo, solido=None) -> Tramo | None:
+    """La guía del paso A al B cuando la gaza por el chicote cambia también el arco hasta la cola
+    (`GAZA_CON_ARCO`): hasta la cuerda de B sin el lazo y, de ahí, la gaza por el chicote. None si alguna de
+    las dos no se puede, o si la primera entra en `solido`."""
+    import dataclasses
+    sin = _tramo_largo_gaza(A, B, por_chicote=True, solido=solido, sin_lazo=True)
+    if sin is None:
+        return None
+    P = dataclasses.replace(A, X=sin)
+    gaza = _tramo_largo_gaza(P, B, por_chicote=True, solido=solido)
+    if gaza is None:
+        return None
+    try:
+        arco = _tramo_al_reves(A, P)
+    except TrazadoError:
+        return None
+    i0 = arco.fases["asentar"][0]
+    if solido is not None and any(solido.penetracion(c.G) > 0.0 for c in arco.guia[:i0]):
+        return None
+    fases = {"arco": (0, i0 - 1)}
+    fases.update({k: (a + i0, b + i0) for k, (a, b) in gaza.fases.items()})
+    return Tramo(B.n, gaza.modo, A.X.copy(), B.X.copy(), arco.guia[:i0] + gaza.guia, fases)
 
 
 # La cuerda que corre por su camino (no-atan, 21 dic). En la mariposa 5, la silla 4, el arnés 4 y el as de
@@ -5560,6 +5603,7 @@ def _tramo_atado(A: PoseVideo, B: PoseVideo, solido=None, vuelta: bool = False) 
         tr = tramo_mapa(A, B, solido)
     elif B.modo == "punta" and (B.enhebra or solido is not None):
         tr = ((vuelta and _tramo_largo_vuelta(A, B, solido))
+              or (B.gaza_arco and _tramo_largo_gaza_con_arco(A, B, solido))
               or _tramo_largo_gaza(A, B, por_chicote=True, solido=solido)
               or _tramo_largo_meter(A, B, solido)
               or _tramo_largo_enhebrar(A, B, solido))
@@ -5830,6 +5874,8 @@ def _animar_largo_paso(spec, A: PoseVideo, B: PoseVideo) -> Animado:
         B = dataclasses.replace(B, al_final=True)
     if (spec.slug, B.n) in FIRME_CORRE:
         B = dataclasses.replace(B, corre=True)
+    if (spec.slug, B.n) in GAZA_CON_ARCO:
+        B = dataclasses.replace(B, gaza_arco=True)
     return animar_largo(A, B, _solido_libre(spec, B.n), None if mapa is None else mapa[0],
                         vuelta=spec.slug in VUELTA_NUDOS)
 
