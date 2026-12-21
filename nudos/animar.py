@@ -6303,7 +6303,7 @@ def _tramo_plantilla_rehace(A: PoseVideo, B: PoseVideo, serie: bool = False) -> 
     más, por su camino, como en cualquier paso. En el paso 3 del adujado (juntar la aduja y dar la
     primera vuelta), mezclar también la cuerda nueva desde la recta de la mano la hacía atravesar los
     senos. Si B.corre (`REHACE_CORRE`), lo que ya se ve no va en línea recta: corre por su camino,
-    como en el paso «firme» (`_corrimiento_rehace`), y si B.dobla_atras (`REHACE_DOBLA`), se dobla hacia
+    como en el paso «firme» (`_corrimiento_rehace`), con los ángulos mezclados (`_corre_por_angulos`), y si B.dobla_atras (`REHACE_DOBLA`), se dobla hacia
     atrás (`_doblez`). `mezcla` dice cuánto de B lleva cada cuadro."""
     h, N = B.h, len(B.X)
     nA = visibles(A.visible, h, N)
@@ -6311,7 +6311,7 @@ def _tramo_plantilla_rehace(A: PoseVideo, B: PoseVideo, serie: bool = False) -> 
     F = max(round(LLEGA_MIN * FPS), math.ceil(mov / VEL_REHACER * FPS))
     d = _corrimiento_rehace(A, B) if getattr(B, "corre", False) else None
     doblez = _doblez(A, B, nA) if getattr(B, "dobla_atras", False) else None
-    s, Bv = np.arange(nA) * h, B.X[:visibles(B.visible, h, N)]
+    Bv = B.X[:visibles(B.visible, h, N)]
     guia, vis, mezcla = [], [], []
     for f in range(F + 1):
         w = float(_suave5(f / F))
@@ -6320,7 +6320,7 @@ def _tramo_plantilla_rehace(A: PoseVideo, B: PoseVideo, serie: bool = False) -> 
         elif d is None:
             G = A.X[:nA] + w * (B.X[:nA] - A.X[:nA])
         else:
-            G = (1.0 - w) * _en_v_largo(A.X[:nA], h, s + w * d) + w * _en_v_largo(Bv, h, s - (1.0 - w) * d)
+            G = _corre_por_angulos(A.X[:nA], Bv, h, d, w)
         guia.append(_cuadro_plantilla(G, _largos_de(A, B, w)[:nA - 1]))
         vis.append(float(A.visible))
         mezcla.append(w)
@@ -6350,6 +6350,28 @@ def _corrimiento_rehace(A: PoseVideo, B: PoseVideo) -> np.ndarray | None:
     if not anclas:
         return None
     return np.interp(np.arange(nA) * h, [0.0] + [s for s, _ in anclas], [A.o - B.o] + [d for _, d in anclas])
+
+
+def _corre_por_angulos(XA, XB, h: float, d: np.ndarray, w: float) -> np.ndarray:
+    """La cuerda a w de A a B, corriendo d por su camino (`_corrimiento_rehace`), armada tramo a tramo con
+    los ángulos de A y de B mezclados, como en `_mezcla_angular`. Mezclando los lugares, donde la cuerda
+    gira mucho de A a B la guía quedaba más corta (en el adujado 3, a mitad de camino, tramos de 0,74 h) y
+    el motor metía lo que sobraba en ondas. Se arma desde el comienzo de la cuerda, y lo que no cierra al
+    final se reparte a lo largo de ella. En w = 0 es A, y en w = 1, B."""
+    s = np.arange(len(d)) * h
+    P = _en_v_largo(XA, h, s + w * d)
+    Q = _en_v_largo(XB, h, s - (1.0 - w) * d)
+    M = (1.0 - w) * P + w * Q
+    dP, dQ = np.diff(P[:, :2], axis=0), np.diff(Q[:, :2], axis=0)
+    tP = np.unwrap(np.arctan2(dP[:, 1], dP[:, 0]))
+    tQ = np.unwrap(np.arctan2(dQ[:, 1], dQ[:, 0]))
+    tQ = tQ - 2 * math.pi * np.round((tQ - tP) / (2 * math.pi))      # cada tramo gira por el lado corto
+    th = (1.0 - w) * tP + w * tQ
+    l3 = (1.0 - w) * np.linalg.norm(np.diff(P, axis=0), axis=1) + w * np.linalg.norm(np.diff(Q, axis=0), axis=1)
+    lxy = np.sqrt(np.maximum(l3 ** 2 - np.diff(M[:, 2]) ** 2, 1e-12))
+    G = M.copy()
+    G[1:, :2] = M[0, :2] + np.cumsum(lxy[:, None] * np.column_stack([np.cos(th), np.sin(th)]), axis=0)
+    return G - np.outer(np.linspace(0.0, 1.0, len(G)), G[-1] - M[-1])
 
 
 DOBLA_QUIETO = 2.0     # d: lo que se mueve menos que esto al rehacer no entra en el doblez...
