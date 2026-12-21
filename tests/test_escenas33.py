@@ -1486,3 +1486,30 @@ def test_al_correr_el_tensor_la_onda_del_firme_va_con_las_vueltas(modelo_tensor_
     assert cerca(C) == pytest.approx(cerca(X), abs=0.05)
     assert np.allclose(C[0], X[0]) and np.allclose(C[f - 1], X[f - 1])
     assert np.all(np.diff(C[:f, 0]) < 0.05)                 # el firme no se devuelve
+
+
+@pytest.mark.parametrize("al_reves", [False, True])
+def test_el_apretado_sobre_un_palo_se_lee_por_su_distancia_a_el(modelo_ballestrinque, al_reves):
+    """Al apretar, la cuerda se corre a lo largo de sí misma y el mapa de la pose ya no dice qué va sobre el palo (la
+    presilla de alondra del 21 dic). Un cruce al revés se sigue viendo."""
+    from nudos.escenas33 import al_dia as AD
+    from nudos.animar import poses_atado
+    B = poses_atado(modelo_ballestrinque)[-1]
+    X = np.array(B.X, float)
+    k = 15                                                                  # 3 d más de firme y 3 d menos de chicote
+    X = np.vstack([X[0] - np.arange(k, 0, -1)[:, None] * (X[1] - X[0]), X[:-k]])
+    if al_reves:
+        # Las dos cuerdas del primer cruce cambian su distancia al palo.
+        from nudos.anfitrion import _buscar, sobre_superficie
+        poste = sobre_superficie(modelo_ballestrinque.spec.anfitrion)
+        i, j = B.tramo_ficha()
+        x, th, r = poste.cilindricas(X[i:j + 1])
+        sobre = (r < poste.rb + AD.EN_EL_PALO) & (x > poste.desde) & (x < poste.hasta)
+        c = _buscar(X[i:j + 1], B.h, sobre, poste)[0][0]
+        s = np.arange(len(r)) * B.h
+        ra, rb = np.interp(c.sa, s, r), np.interp(c.sb, s, r)
+        r = r + (rb - ra) * np.exp(-((s - c.sa) / 0.5) ** 2) + (ra - rb) * np.exp(-((s - c.sb) / 0.5) ** 2)
+        X[i:j + 1][sobre] = poste.punto(x[sobre], np.degrees(th[sobre]), r[sobre])
+    leidos = AD._leidos_apretado(X, B, modelo_ballestrinque.spec)
+    assert (leidos == list(B.esperada)) != al_reves
+    assert len(leidos) == len(B.esperada)
