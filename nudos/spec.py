@@ -27,9 +27,15 @@ ESTADOS = ("borrador", "modelado", "cuerda-ok", "publicado")
 _CAMPOS = {"slug", "nombre", "otros_nombres", "familia", "abok", "usos", "materiales",
            "verificacion", "precauciones", "alternativas", "seguridad", "encuadre", "anfitrion",
            "cuerdas", "segmentos", "plantilla", "pasos", "error", "terminado", "filtros",
-           "estado", "dos_firmes", "video"}
+           "estado", "dos_firmes", "video", "giro"}
 _CAMPOS_ALTERNATIVA = {"nudo", "cuando"}
-_CAMPOS_PASO = {"titulo", "texto", "voz", "trazado", "secuencia", "resaltar"}
+_CAMPOS_PASO = {"titulo", "texto", "voz", "trazado", "secuencia", "resaltar", "numeros", "flecha"}
+# Lo que se dibuja encima de la imagen de un paso (formato v2.2): un número en cada vuelta y una flecha que
+# rodea una cuerda. Y cuánto se gira el nudo en las imágenes (`giro`), en cuartos de vuelta.
+_CAMPOS_NUMERO = {"numero", "en"}
+_CAMPOS_FLECHA = {"alrededor", "hacia"}
+GIROS = (0, 90, 180, 270)
+HACIA = ("derecha", "izquierda")
 _CAMPOS_PASO_PLANTILLA = {"titulo", "texto", "voz", "hasta"}
 # El último paso de un nudo que termina en un anillo (v1.17): no lleva trazado, es el paso anterior.
 _CAMPOS_PASO_ANILLO = {"titulo", "texto", "voz", "anillo"}
@@ -117,6 +123,14 @@ class SpecError(ValueError):
 
 
 @dataclass(frozen=True)
+class Flecha:
+    """La flecha que rodea una cuerda en la imagen de un paso: por encima de ella hacia un lado, por detrás y
+    de vuelta por debajo."""
+    punto: int    # índice del punto de control de la cuerda que rodea
+    hacia: str    # uno de HACIA: el lado al que va por encima, siguiendo la cuerda desde su comienzo
+
+
+@dataclass(frozen=True)
 class Paso:
     n: int
     titulo: str
@@ -142,6 +156,10 @@ class Paso:
     # El último paso de un nudo que termina en un anillo: el radio del eje de la cuerda de adentro.
     # Sus puntos y su secuencia son los del paso anterior, y nudos/anillo.py lo enrolla.
     anillo: float | None = None
+    # Encima de la imagen del paso (formato v2.2): cada número con el índice del punto de control donde va, y
+    # la flecha que rodea una cuerda.
+    numeros: tuple[tuple[int, int], ...] = ()
+    flecha: Flecha | None = None
 
 
 @dataclass(frozen=True)
@@ -368,6 +386,9 @@ class Spec:
     # Un nudo en medio de la cuerda, como la mariposa alpina: la cuerda termina en otro firme y
     # no en un chicote, así que en las imágenes su final también lleva «Firme».
     dos_firmes: bool = False
+    # Cuánto se gira el nudo sobre la mesa en las imágenes de la ficha y en el visor, en grados y en contra
+    # del reloj visto desde arriba (formato v2.2). La cuerda, los cruces y el video no cambian.
+    giro: int = 0
     # Lo que dice la voz en el video, fuera de los pasos y los errores (T22). Como el texto de
     # la ficha, es opcional al cargar; `python -m nudos guion` dice qué falta.
     video: Video = Video()
@@ -503,8 +524,14 @@ def desde_datos(datos, origen: str = "especificación") -> Spec:
         filtros=_filtros(datos.get("filtros"), falla),
         estado=_estado(datos.get("estado"), falla),
         dos_firmes=_dos_firmes(datos.get("dos_firmes"), cuerdas, plantilla, falla),
+        giro=_giro(datos.get("giro"), falla),
         video=_video(datos.get("video"), segmentos, plantilla, falla),
     )
+    if (plantilla is not None or anfitrion is not None or spec.en_anillo) and (
+            spec.giro or any(p.numeros or p.flecha for p in spec.pasos)):
+        # Con el primer nudo que lo pida: habría que girar también el anfitrión.
+        raise falla("por ahora, «giro», «numeros» y «flecha» van solo en un nudo sin anfitrión, sin "
+                    "plantilla y sin anillo")
     if spec.en_anillo:
         _comprobar_anillo(spec, falla)
     if plantilla is not None:
@@ -1141,6 +1168,50 @@ def _encuadre(datos, falla) -> Encuadre | None:
     return Encuadre(x, y)
 
 
+def _giro(datos, falla) -> int:
+    if datos is None:
+        return 0
+    if isinstance(datos, bool) or datos not in GIROS:
+        raise falla(f"giro es uno de: {', '.join(map(str, GIROS))}")
+    return int(datos)
+
+
+def _numeros(datos, partes, segmentos, pf) -> tuple[tuple[int, int], ...]:
+    """Los números que van encima de la imagen del paso, cada uno con el punto de control donde va. Un mismo
+    número puede ir en varios puntos: una vuelta a cada lado de los tramos."""
+    if datos is None:
+        return ()
+    if not isinstance(datos, list) or not datos:
+        raise pf("«numeros» es una lista, y cada uno lleva «numero» y «en»")
+    out: list[tuple[int, int]] = []
+    vistos: set[int] = set()
+    for x in datos:
+        if not isinstance(x, dict) or set(x) != _CAMPOS_NUMERO:
+            raise pf("cada uno de «numeros» lleva «numero» y «en», y nada más")
+        k, en = x["numero"], x["en"]
+        if not isinstance(k, int) or isinstance(k, bool) or not 1 <= k <= 9:
+            raise pf("en numeros, «numero» es un entero de 1 a 9")
+        if k in vistos:
+            raise pf(f"en numeros, el {k} aparece dos veces; sus puntos van juntos en «en»")
+        vistos.add(k)
+        if not isinstance(en, list) or not en:
+            raise pf(f"en numeros, «en» del {k} es una lista de puntos, como [vuelta[3]]")
+        out += [(k, _punto(ref, partes, segmentos, None, pf, "numeros")) for ref in en]
+    if len({p for _, p in out}) != len(out):
+        raise pf("en numeros, un mismo punto lleva dos números")
+    return tuple(out)
+
+
+def _flecha(datos, partes, segmentos, pf) -> Flecha | None:
+    if datos is None:
+        return None
+    if not isinstance(datos, dict) or set(datos) != _CAMPOS_FLECHA:
+        raise pf("flecha lleva «alrededor» y «hacia»")
+    if datos["hacia"] not in HACIA:
+        raise pf(f"en flecha, «hacia» es uno de: {', '.join(HACIA)}")
+    return Flecha(_punto(datos["alrededor"], partes, segmentos, None, pf, "flecha"), datos["hacia"])
+
+
 def _paso(n: int, datos, segmentos: dict[str, Segmento], cuerdas: tuple[Cuerda, ...],
           duenos: dict[str, tuple[int, int]], falla, barril: bool = False) -> Paso:
     """`duenos` guarda, de un paso al siguiente, en qué cuerda y en qué paso apareció por
@@ -1233,6 +1304,8 @@ def _paso(n: int, datos, segmentos: dict[str, Segmento], cuerdas: tuple[Cuerda, 
         cuerda=cuerda if cuerdas else None,
         pasadas=tuple(len(sec) for sec in leidas.values()) if cuerdas else None,
         voz=_voz(datos, "voz", pf),
+        numeros=_numeros(datos.get("numeros"), partes, segmentos, pf),
+        flecha=_flecha(datos.get("flecha"), partes, segmentos, pf),
     )
 
 
@@ -1329,14 +1402,14 @@ def _resaltar(datos, partes, segmentos, cuerda: np.ndarray, pf) -> tuple[int, in
     return a, b
 
 
-def _punto(ref, partes, segmentos, fin: int, pf) -> int:
+def _punto(ref, partes, segmentos, fin: int | None, pf, donde: str = "resaltar") -> int:
     """Índice, dentro del paso, del punto al que apunta una referencia. `fin` es el
-    índice al que apunta «fin»."""
-    if ref == "fin":
+    índice al que apunta «fin»; None donde «fin» no va. `donde` es el campo, para el error."""
+    if ref == "fin" and fin is not None:
         return fin
     nombre, sel = _ref(ref, pf)
     if not isinstance(sel, int):
-        raise pf(f"«{ref}»: en resaltar va un punto, como segmento[0] o segmento[-1]")
+        raise pf(f"«{ref}»: en {donde} va un punto, como segmento[0] o segmento[-1]")
     base = 0
     for usado, indices, _ in partes:
         if usado == nombre:
