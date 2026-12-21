@@ -1079,6 +1079,23 @@ def test_en_el_paso_3_del_prusik_la_gaza_no_atraviesa_nada(poses):
     assert atraviesa == []
 
 
+@pytest.mark.xfail(strict=True, reason="21 dic: la guía de la gaza atraviesa el cordino (pasos 3 y 4) y la gruesa (paso 2); "
+                   "espera la pregunta a Gabriel por dónde queda la vuelta nueva (tasks/t/dos-cuerdas.md)")
+@pytest.mark.parametrize("n", [2, 3, 4])
+def test_la_guia_de_la_gaza_no_atraviesa_nada(poses, n):
+    """Los pasos 2 a 4 del prusik: entre dos cuadros seguidos de la guía, ningún tramo guiado del cordino ni de la
+    gruesa pasa a través de otro (`atraviesa.en_la_guia`, sin filtro de ángulo). El motor no deja atravesar: con la
+    guía del 19 dic, el gorro atravesaba la vuelta vieja en los cuadros 154 y 155 del paso 3, quedaba enganchado de
+    ella y el paso terminaba con 10 fallas y 8 cruces de más (21 dic)."""
+    from nudos.atraviesa import en_la_guia
+    from nudos.dos_cuerdas import guia_gaza
+    P = {p.n: p for p in poses["prusik"]}
+    A, B = P[n - 1], P[n]
+    guia, _, _ = guia_gaza(A, B, B.mueve)
+    ev = en_la_guia(guia, B.cortes)
+    assert [(f, a.i, a.j) for f, a in ev] == []
+
+
 def test_la_toma_del_anillo_no_llega_al_final_del_otro_tramo(poses):
     """`video._nudo_del_video` en un anillo (el cordino del prusik): la toma va de ANTES_DEL_NUDO antes del primer
     cruce hasta lo mismo desde el otro firme, en espejo, y no hasta el final del otro tramo, que queda a 25 d del
