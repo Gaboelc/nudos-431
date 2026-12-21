@@ -667,6 +667,39 @@ def test_el_tensor_tiene_sus_fases_seguidas(tensor):
     assert tensor.fases["viento"] == (tensor.fases["tensar"][1], len(tensor.X) - 1)
 
 
+def test_el_nudo_se_cierra_al_tensar():
+    """Lo pidió Gabriel (21 dic): antes, el nudo ya estaba apretado cuando la línea se tensaba."""
+    X = _tensor_falso()
+    # Un apretado de mentira: la cuerda sale del nudo por el firme, 8 d, y al final se queda quieto.
+    apretado = [X + np.outer(np.linspace(1, 0, len(X)) ** 8, [8.0 * P.suave(k / 80), 0, 0]) for k in range(81)]
+    apretado += [apretado[-1]] * 20
+    Xs = [X] * 10 + apretado
+    fases = {"paso 1": (0, 2), "paso 4": (2, 10), "apretar": (10, len(Xs) - 1)}
+    mano, cierra = ET.en_dos(Xs, fases)
+    assert mano[-1][0, 0] - X[0, 0] == pytest.approx(8.0 * ET.A_MANO, abs=0.3)
+    assert np.allclose(cierra[-1], Xs[-1], atol=0.02) and len(cierra) < 1.5 * 81
+    M = np.eye(4)
+    M[:3, 3] = [0.0, -300.0, 0.0]
+    seno = np.array([[30.0, -150.0, 40.0], [30.0, -152.0, 40.0]])
+    e = ET.armar(Xs, fases, [], M, seno, [0.0, -1.0, 0.0], 0.2)
+    a, b = e.fases["tensar"]
+    firme = [e.X[f][0, 0] for f in (a, a + len(cierra), b)]
+    assert firme[1] - firme[0] == pytest.approx(e.medidas["cierra"], abs=0.05) and e.medidas["cierra"] > 3.0
+    assert firme[2] == pytest.approx(firme[1])
+    # Lo que sale del nudo lo corre: la línea no se afloja al cerrarlo.
+    assert e.medidas["corre"] == pytest.approx(ET.CORRE + e.medidas["cierra"], abs=0.05)
+    assert max(np.linalg.norm(e.X[f + 1] - e.X[f], axis=1).max() for f in range(a, b)) < 0.5
+
+
+def test_al_correr_solo_se_estira_lo_que_va_derecho():
+    """Estirar la cuerda donde ya dobla para entrar al nudo hacía una esquina de 57° (21 dic)."""
+    X = _tensor_falso()
+    a, b = ET.partes(X)
+    i, j = ET.derecho(X, a, b)
+    assert a <= i < j <= b
+    assert P.quiebre(ET.corrido(X, 15.0, a, b, len(X)))[0] < P.quiebre(X)[0] + 5.0
+
+
 def test_el_tensor_no_se_mueve_al_tensar_ni_con_el_viento(tensor):
     assert tensor.fallas == []
     a = tensor.fases["tensar"][0]
