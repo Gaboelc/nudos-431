@@ -36,7 +36,7 @@ LINEAS = {
         "lugar": "comedor",
         "fases": [(("paso 1", "paso 3"), 4.0, "ojal"), ("apretar", 1.0, "ojal-cerca"), ("correr", 1.0, "esquina-poste"),
                   ("viento", 1.0, "ojal-cerca")],
-        "final": ["esquina-poste", "poste-lejos"],
+        "final": ["esquina-alta", "poste-lejos"],
     },
 }
 LINEAS["saco-de-arroz"] = {
