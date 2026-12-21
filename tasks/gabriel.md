@@ -4,7 +4,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-- **La propuesta de las escenas de los 33:** Gabriel vio la primera previa: «En varias zonas la cuerda que ve cortada» (21 dic, 6ad172a). La sesión quita los quiebres, enchufa la cola que cae y saca otra previa; ahí se le vuelve a preguntar si aprueba partir del atado guardado. Propuesta en `D:/nudos/escenas-33/propuesta.md`.
+- **La propuesta de las escenas de los 33:** la previa 4 del ballestrinque en el perímetro, sin los quiebres que marcó Gabriel y con la cola que cae (`D:/nudos/escenas-33/perimetro-previa-4.mp4` y `tira-antes-ahora.png`; 4de863e, `claude/escenas-33-549ea1`). El peor quiebre baja de 40° a 95° a 20°, dentro del nudo; la escena tensa con 9 N en vez de 18. Se le vuelve a preguntar si aprueba partir del atado guardado. Propuesta en `D:/nudos/escenas-33/propuesta.md`.
 - **El prusik, pasos 3 y 4:** «Junto a los tramos» (21 dic): la ficha cambia; la sesión propone la ficha nueva con imagen, y después el filtro 1 de esos pasos con cuerda real.
 - **El paso 3 del fugitivo** (en la fila): la cola de la pausa 3 en U junto al nudo, con el seno de hoy y la cola acostada después; cambia el paso 3 aprobado. La imagen: `D:/nudos/atar-33/sesion/fug21/fugitivo-3-cola-en-u.png`. Recomendación del atado: sí. Va después de los nudos que no atan (21 dic).
 - **Las previas que vayan llegando**, una a la vez: la liberación (pasos 2 y 4) y el fugitivo (2 y 4) del atado; los nudos que no atan; el prusik; y la propuesta de piezas comunes de las escenas de los 33.
