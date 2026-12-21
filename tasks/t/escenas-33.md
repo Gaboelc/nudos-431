@@ -13,6 +13,13 @@ Abierta el 21 dic. Lo que hay:
 - **Las escenas de los tres pilotos, hechas y aprobadas** (T21e, `tasks/t/t21e.md`): el as de guía en el árbol del comedor (`nudos/practica.py`, `nudos/fisica/tela.py`), la mesa del amarre cuadrado (`practica.mesa_de_campamento`), la repisa (`nudos/repisa.py`) y el viento. Son el modelo a seguir y las piezas que se reusan.
 - **Los guiones de los 33**, en sus especificaciones, aprobados por Gabriel (28 nov).
 
+Avance (21 dic), en `nudos/escenas33/`: la pieza 0 (`puesto`: el atado en su lugar, con la cola que cae), la 1 (`tensar`) y la escena del ballestrinque en el perímetro (`perimetro`), con su previa (`previa`). El enchufe de `video.practica` está cerrado (`EN_EL_VIDEO` vacío) hasta que exista el dibujo en su lugar. Gabriel vio la previa 3: «En varias zonas la cuerda que ve cortada». Lo que la cortaba, y que ya no está:
+- la comba se restaba como una parábola, cuya pendiente en las puntas le ganaba a la dirección con que la cuerda sale del nudo: ahora va con pendiente cero en las puntas (`puesto.curva`);
+- con asas cortas y una curva larga, la cuerda doblaba de golpe al salir del nudo: ahora las asas se alargan hasta que no dobla más cerrado que `puesto.RADIO`;
+- la cuerda se cortaba en seco contra la tierra: ahora se asienta doblando (`puesto.tierra`);
+- las direcciones de las juntas se medían en la ficha y no en la cuerda del mundo; la mano empezaba a llevar la cuerda con la cola todavía colgando; la cola acomodada se remuestreaba a 1 d; y la mano del motor doblaba la cuerda de golpe donde la toma (`puesto.redondear`).
+La medida es `puesto.quiebre` (el ángulo más grande entre tramos vecinos) y `perimetro.quiebres`, que la toma en cada cuadro, en cada cuerda y en cada junta. Un ángulo de más de `QUIEBRE` (25°) es una falla.
+
 ## Para la próxima sesión
 
 1. Lee `tasks/t/planos-33.md` entero (es corto en lo que importa: «Cómo van los 33» y «Las fases…»), `tasks/t/t21e.md` hasta «Archivos y órdenes» y `tasks/t/practica.md`.
