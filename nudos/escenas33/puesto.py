@@ -43,6 +43,56 @@ def en_el_mundo(M, X) -> np.ndarray:
     return np.asarray(X, float) @ M[:3, :3].T + M[:3, 3]
 
 
+CAE_DESDE = 6.0         # d: la cuerda a más de esto del centro del nudo empieza a caer
+CAE_ANCHO = 14.0        # d: y cae entera a esto más allá
+CAE_PESO = 0.85         # lo más que cae: la parte del giro de cada tramo hacia abajo
+
+
+def _hacia_abajo(u, w: float) -> np.ndarray:
+    """La dirección u girada la parte w de su ángulo con la vertical hacia abajo (de una esfera, por el camino corto)."""
+    a = np.array([0.0, 0.0, -1.0])
+    c = float(np.clip(u @ a, -1.0, 1.0))
+    th = math.acos(c)
+    if th < 1e-9 or w <= 0.0:
+        return u
+    if math.pi - th < 1e-3:              # derecho hacia arriba: cae hacia un lado cualquiera
+        lado = np.cross(u, [1.0, 0.0, 0.0])
+        lado = lado if np.linalg.norm(lado) > 1e-6 else np.cross(u, [0.0, 1.0, 0.0])
+        u = math.cos(1e-3) * u + math.sin(1e-3) * lado / np.linalg.norm(lado)
+        th = math.acos(float(np.clip(u @ a, -1.0, 1.0)))
+    return (math.sin((1 - w) * th) * u + math.sin(w * th) * a) / math.sin(th)
+
+
+def caer(W, centro, desde: float = CAE_DESDE, ancho: float = CAE_ANCHO, peso: float = CAE_PESO) -> np.ndarray:
+    """La cuerda W de un nudo (en el mundo) con sus dos puntas cayendo: cada tramo de cuerda que está a más de
+    `desde` del centro del nudo gira hacia abajo, más mientras más lejos, como cuelga una cuerda que nadie sostiene
+    tensa. El nudo no cambia, y cada tramo conserva su largo. Como el giro depende de dónde está cada nodo y no de su
+    número, una cuerda que se mueve sin brincos sigue sin brincos. Lo que llegaría bajo la tierra queda en ella.
+
+    En la ficha, lo que está lejos del nudo va acostado en la mesa; en el lugar, la mesa no está y su plano puede quedar
+    parado junto a la estaca: así, la cola ya no se queda en el aire."""
+    W = np.asarray(W, float)
+    r = np.linalg.norm(W - np.asarray(centro, float), axis=1)
+    s = suave((r - desde) / ancho)
+    # Un tramo cae solo si toda la cuerda de ahí a la punta está lejos del nudo: lo que entra al nudo después (la
+    # punta que se enhebra) no se mueve. Con el mínimo de lo que sigue, el peso cambia sin saltos.
+    hacia_chicote = peso * np.minimum.accumulate(s[::-1])[::-1]
+    hacia_firme = peso * np.minimum.accumulate(s)
+    out = W.copy()
+    for w, orden in ((hacia_chicote, range(1, len(W))), (hacia_firme, range(len(W) - 2, -1, -1))):
+        Y = out.copy()
+        paso = 1 if orden.step > 0 else -1
+        for j in orden:
+            d = Y[j] - Y[j - paso]
+            L = float(np.linalg.norm(d))
+            if L > 0 and w[j] > 0:
+                out[j] = out[j - paso] + L * _hacia_abajo(d / L, float(w[j]))
+            else:
+                out[j] = out[j - paso] + d
+    out[:, 2] = np.maximum(out[:, 2], SUELO)
+    return out
+
+
 def matriz(R, t) -> np.ndarray:
     M = np.eye(4)
     M[:3, :3] = R
