@@ -1477,6 +1477,7 @@ class PoseVideo:
     apretar: list | None = None        # el nudo terminado apretándose: los estados que sigue la guía
                                        # (`_tramo_apretar`, `aprieta_como_ficha`)
     doblar: bool = False               # si se llega doblando la cuerda en Z (`DOBLAR`)
+    barre: bool = False                # si la cola gira entera, aunque sea más de media vuelta (`BARRER`)
     al_final: bool = False             # si la cuerda que gana entra por el final, que es otro firme
                                        # (`FIRME_AL_FINAL`)
     corre: bool = False                # si en el modo «firme» va con la cuerda que corre por su camino
@@ -3138,7 +3139,7 @@ def _par_imposible(nacidos) -> bool:
     return False
 
 
-def _tramo_largo_barrido(A: PoseVideo, B: PoseVideo) -> Tramo | None:
+def _tramo_largo_barrido(A: PoseVideo, B: PoseVideo, maximo: float = BARRIDO_MAX) -> Tramo | None:
     """La guía del paso A al B por un barrido (T21c): la cola gira entera, como un
     limpiaparabrisas, hasta su lugar en B (`_mezcla_angular`), y pasa por debajo (o por encima)
     de lo que cruza, que sube mientras pasa. Es pasar el chicote por debajo del firme en el paso
@@ -3146,7 +3147,7 @@ def _tramo_largo_barrido(A: PoseVideo, B: PoseVideo) -> Tramo | None:
     Traer la punta junto al nudo la amontonaba en un rollo, y con dos puntas casi paralelas junto
     al nudo la bolsa del lazo se cruzaba a sí misma (Gabriel, 27 nov). None si la cola gira más
     que BARRIDO_MAX (no es un barrido), si A y B no tienen el mismo depósito o si al girar la cola
-    pediría atravesarse (`_par_imposible`)."""
+    pediría atravesarse (`_par_imposible`). Con `maximo`, gira hasta eso (`BARRER`)."""
     h, N, o = B.h, len(B.X), B.o
     if abs(A.o - o) > 1e-9:
         return None
@@ -3154,7 +3155,7 @@ def _tramo_largo_barrido(A: PoseVideo, B: PoseVideo) -> Tramo | None:
     ia = int(math.ceil((o + s0) / h - 1e-9))
     if ia > N - 4:
         return None
-    return _mezcla_angular(A, B, ia, maximo=BARRIDO_MAX)
+    return _mezcla_angular(A, B, ia, maximo=maximo)
 
 
 def _tramo_largo_enhebrar(A: PoseVideo, B: PoseVideo, solido=None, lento: float = 0.0,
@@ -5215,6 +5216,12 @@ def _tramo_al_reves(A: PoseVideo, B: PoseVideo) -> Tramo:
 # mano corre detrás, a lo largo de sí mismo. Los dos senos tienen la forma de los de la ficha, y nacen
 # chicos: crecen mientras la mano se aleja. En cada cuadro, la guía mide lo que la cuerda.
 DOBLAR = {("margarita", 2)}   # (nudo, paso)
+# Los pasos en que la cola gira entera, como un limpiaparabrisas (`_tramo_largo_barrido`), aunque gire más de
+# BARRIDO_MAX. En el paso 2 de la mariposa alpina («Lleva el otro firme hacia el fondo, dale la vuelta… y
+# bájalo en diagonal»), la cola de 69 d da casi una vuelta entera; nodo a nodo, con la mano, la guía medía a
+# mitad de camino un 36 % menos que la cuerda, y el motor metía lo que sobraba en ondas y en un rollo
+# (la previa del 21 dic, no-atan). Girando, la guía mide lo que la cuerda.
+BARRER = {("mariposa-alpina", 2)}   # (nudo, paso)
 # Los pasos «firme» que van con la cuerda que corre por su camino (`_corrimiento`) aunque en línea recta no den
 # un cruce al revés: el arnés 5, «pasa la punta del seno por encima del lado izquierdo de la vuelta y sácala», y
 # la mariposa 7, «saca la gaza». Nodo a nodo, la gaza que sale se aplastaba hasta un punto al cruzar lo que tiene
@@ -5400,6 +5407,8 @@ def _tramo_atado(A: PoseVideo, B: PoseVideo, solido=None, vuelta: bool = False) 
         tr = _tramo_largo_doblar(A, B)
     elif B.al_final:
         tr = _tramo_al_reves(A, B)
+    elif B.barre and (barrido := _tramo_largo_barrido(A, B, maximo=2 * math.pi)) is not None:
+        tr = barrido
     elif isinstance(solido, Tablon):
         from .guia_mapa import tramo as tramo_mapa
         tr = tramo_mapa(A, B, solido)
@@ -5665,6 +5674,8 @@ def _animar_largo_paso(spec, A: PoseVideo, B: PoseVideo) -> Animado:
         B = dataclasses.replace(B, recoge_antes=True, recoge_aire=(spec.slug, B.n) in RECOGER_AIRE)
     if (spec.slug, B.n) in DOBLAR:
         B = dataclasses.replace(B, doblar=True)
+    if (spec.slug, B.n) in BARRER:
+        B = dataclasses.replace(B, barre=True)
     if (spec.slug, B.n) in FIRME_AL_FINAL:
         B = dataclasses.replace(B, al_final=True)
     if (spec.slug, B.n) in FIRME_CORRE:
