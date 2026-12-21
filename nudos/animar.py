@@ -4105,6 +4105,36 @@ def _sin_pares_imposibles(cr):
     return [c for k, c in enumerate(cr) if k not in fuera]
 
 
+CORRE_VENTANA = 6.0     # d: hasta aquí se busca, a lo largo de la cuerda, el lugar de cada nodo (`_corre_al_final`)
+CORRE_SUAVE = 15        # nodos: la mediana con que se alisa lo que corre cada nodo
+
+
+def _corre_al_final(C, X, h: float):
+    """Lo que la cuerda C corre por su camino para llegar a X (d, por nodo) y lo que queda después (por
+    nodo): en el ocho doble 4, al terminar de pasar el seno, la línea que arma `_tramo_largo_seno` iba hasta
+    2,7 d atrasada por su camino entre la vuelta y el rodeo, y sumándole eso en línea recta, la guía se
+    estiraba un 29 %. Cada nodo de X busca el punto de C más cerca a menos de CORRE_VENTANA a lo largo de
+    la cuerda, en un tramo que va para el mismo lado que el suyo (la otra cuerda del seno, a 1 d, va para el
+    otro), y lo que corre se alisa con una mediana."""
+    from scipy.ndimage import median_filter
+    C, X = np.asarray(C, float), np.asarray(X, float)
+    N = len(X)
+    w = int(round(CORRE_VENTANA / h))
+    tX = np.gradient(X, axis=0)
+    d = np.zeros(N)
+    for i in range(N):
+        a, b = max(0, i - w), min(N - 2, i + w)
+        P, Q = C[a:b + 1], C[a + 1:b + 2]
+        v = Q - P
+        t = np.clip(np.einsum("ij,ij->i", X[i] - P, v) / np.maximum(np.einsum("ij,ij->i", v, v), 1e-12), 0.0, 1.0)
+        lejos = np.linalg.norm(P + t[:, None] * v - X[i], axis=1)
+        lejos[v @ tX[i] <= 0.0] = np.inf
+        k = int(np.argmin(lejos))
+        d[i] = (a + k + t[k] - i) * h if np.isfinite(lejos[k]) else 0.0
+    d = median_filter(d, size=CORRE_SUAVE, mode="nearest")
+    return d, X - _en_v_largo(C, h, np.arange(N) * h + d)
+
+
 def _tramo_largo_seno(A: PoseVideo, B: PoseVideo):
     """La guía del paso A al B cuando se enhebra un seno (ver arriba), o None si el paso no es
     eso. La mano levanta la punta del seno y la lleva por el aire hasta la entrada al camino nuevo
@@ -4226,15 +4256,22 @@ def _tramo_largo_seno(A: PoseVideo, B: PoseVideo):
         pr = np.where(lam <= mitad, lam, 2 * mitad - lam)
         prios.append(np.where((ii >= i_sep) & (ii <= sB.q), 1.0 + pr, 0.0))
         cortes.append(i_sep)
-    # Lo que la línea central no da: lo de A se va al empezar y lo de B llega al terminar.
+    # Lo que la línea central no da: lo de A se va al empezar y lo de B llega al terminar. Con
+    # B.corre, lo de B llega corriendo la cuerda por su camino (`_corre_al_final`).
     dA, dB = A.X - constr[0], B.X - constr[-1]
+    al_final = _corre_al_final(constr[-1], B.X, h) if B.corre else None
+    sig_n = np.arange(N) * h
     nC = max(1, int(round(CORRIGE * F)))
     borr = []
     for f, G in enumerate(constr):
         a = float(_suave5(1.0 - f / nC)) if f < nC else 0.0
         b = float(_suave5((f - (F - nC)) / nC)) if f > F - nC else 0.0
         env = math.sin(math.pi * f / max(F, 1))
-        borr.append(_Borrador(G=G + a * dA + b * dB, n=N, manos=[0, N - 1], hasta=(N - 1) * h,
+        llega = dB
+        if al_final is not None and b > 0.0:
+            d, llega = al_final
+            G = _en_v_largo(G, h, sig_n + b * d)
+        borr.append(_Borrador(G=G + a * dA + b * llega, n=N, manos=[0, N - 1], hasta=(N - 1) * h,
                               mov=prios[f], holgura=lambda a_, b_, env=env: (SENO_HOLGURA * env, 1.0),
                               exacto=B.X if f == F else (A.X if f == 0 else None)))
     cruces = _seguir_cruces(borr, h, _referencia(A.X, h), _referencia(B.X, h), True)
