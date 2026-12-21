@@ -171,6 +171,12 @@ def test_el_adujado_3_aprieta_la_aduja_con_la_cuerda_que_corre():
     tr = an._tramo_plantilla(PV[2], PV[3])
     assert _lo_mas_cerca(tr.guia) >= 0.9
     assert np.allclose(tr.guia[-1].G, PV[3].X[:len(tr.guia[-1].G)])
+    # Con los ángulos mezclados, cada tramo mide h: mezclando los lugares, a mitad de camino había tramos
+    # de 0,74 h y el motor ondulaba los senos (la previa del 21 dic).
+    F = tr.fases["rehacer"][1]
+    for c in tr.guia[:F + 1:10]:
+        seg = np.linalg.norm(np.diff(c.G, axis=0), axis=1) / PV[3].h
+        assert seg.min() > 0.98 and seg.max() < 1.02
     recta = an._tramo_plantilla(PV[2], dataclasses.replace(PV[3], corre=False))
     assert _lo_mas_cerca(recta.guia[:tr.fases["rehacer"][1] + 1]) < 0.1
 
