@@ -1539,3 +1539,17 @@ def test_la_camara_sube_con_el_ocho_de_una_toma_a_la_otra():
     alto = lejos * np.tan(np.radians(17.0))                       # la mitad de lo que ve la cámara (34°)
     assert np.all(np.abs(C[:, 5] - z) < alto)                     # el ocho, siempre en el cuadro
     assert np.abs(np.diff(C, axis=0)).max() < 4.0                 # y la cámara, sin saltos
+
+
+def test_el_firme_del_tensor_corrido_va_derecho_de_la_linea_al_nudo():
+    """Un brinco de 0,1 d del firme flojo se marcaba al acortarse, con la línea tensa (45° en 1,5 d)."""
+    x = np.linspace(30.0, 0.0, 151)
+    firme = np.column_stack([x, 0.05 * np.sin(x), 0.12 * np.exp(-((x - 22.0) / 0.5) ** 2)])
+    nudo = np.column_stack([np.full(20, 12.0), np.linspace(-1.0, 1.0, 20), np.full(20, 1.0)])    # le cruza por encima
+    C = np.vstack([firme, nudo])
+    D = ET._enderezado(C, 151, 151, 1.0)
+    lejos = x > 12.0 + ET.ENTRA_AL_NUDO + 1.5
+    recta = D[0] + ((x[lejos] - x[0]) / (x[lejos][-1] - x[0]))[:, None] * (D[:151][lejos][-1] - D[0])
+    assert np.abs(D[:151][lejos] - recta).max() < 1e-6
+    assert np.allclose(D[151:], nudo) and np.allclose(D[:151][x < 11.0], firme[x < 11.0]) and np.allclose(D[0], C[0])
+    assert ET._enderezado(C, 151, 151, 0.0) is C              # sin correr, como se ató

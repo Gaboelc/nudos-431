@@ -36,6 +36,9 @@ H_MOTOR = 0.6           # d: los nodos de la línea en el motor
 QUIETOS = 4             # nodos de cada punta de la línea que no se mueven en el motor (el nudo y el seno)
 DERECHO = 12.0          # grados: la cuerda que vuelve de la estaca va por la línea
 ENTRA = 1.5             # d: antes de las vueltas, donde el firme ya empieza a doblar por ellas
+ENDEREZA = 3.0          # d: con lo que corre el nudo, el firme queda derecho de la línea a las vueltas
+TOCA = 1.6              # d: a menos de esto de lo demás del nudo, el firme ya entró en él
+ENTRA_AL_NUDO = 4.0     # d: lo que tarda el firme en pasar de la recta a como entra al nudo
 APOYO = 2.6             # d: del eje de la estaca, lo que está apoyado en ella (la vuelta)
 VIENTO_COMBA = 1.5      # d: lo que cuelga un viento tenso (`lugares.VIENTO_COMBA`)
 ACORTA_MAX = 0.006      # lo más que la tienda acorta la línea al tensarla (0,9 d en 150)
@@ -82,7 +85,7 @@ def corrido(Xf, s: float, a: int, b: int, n: int) -> np.ndarray:
     f = int(np.nonzero(np.hypot(Xf[:, 0], Xf[:, 1]) < APOYO)[0][0])
     w[:f] = _onda(Xf, s, b, f)
     C = Xf + s * w[:, None] * np.array([1.0, 0.0, 0.0])
-    return _repartida(C, n)
+    return _repartida(_enderezado(C, b, f, float(P.suave(min(s / ENDEREZA, 1.0)))), n)
 
 
 def _onda(Xf, s: float, b: int, f: int) -> np.ndarray:
@@ -93,6 +96,23 @@ def _onda(Xf, s: float, b: int, f: int) -> np.ndarray:
     sale = max(min(sale, float(x[0]) - s - ENTRA), entra + 0.1)
     return np.interp(x, [float(x[-1]), max(entra, float(x[-1]) + 0.1), sale, max(float(x[0]), sale + 0.1)],
                      [0.0, 1.0, 1.0, 0.0])
+
+
+def _enderezado(C, b: int, f: int, g: float) -> np.ndarray:
+    """La cuerda C con su firme, de la punta a donde entra al nudo, llevado a la recta en la parte g: ahí se acorta al
+    correr el nudo, y lo que tenía de ondulado se marcaba con la línea tensa. En los últimos `ENTRA_AL_NUDO` d antes
+    del nudo pasa poco a poco de la recta a como entra."""
+    from scipy.spatial import cKDTree
+    cerca = np.nonzero(cKDTree(C[b:]).query(C[:f])[0] < TOCA)[0]
+    if not len(cerca) or cerca[0] < 4 or g <= 0:
+        return C
+    k = int(cerca[0])
+    x = C[:k + 1, 0]
+    u = np.clip((x - x[-1]) / ENTRA_AL_NUDO, 0.0, 1.0)
+    recta = C[0, 1:] + ((x - x[0]) / (x[-1] - x[0]))[:, None] * (C[k, 1:] - C[0, 1:])
+    C = C.copy()
+    C[:k + 1, 1:] += (g * P.suave(u))[:, None] * (recta - C[:k + 1, 1:])
+    return C
 
 
 def _repartida(C, n: int) -> np.ndarray:
