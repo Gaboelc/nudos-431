@@ -1,14 +1,16 @@
 """Imágenes de impresión. Las pruebas que dibujan necesitan Chrome; sin él se saltan."""
 import hashlib
 
+import numpy as np
 import pytest
 from PIL import Image
 
+from nudos import SPECS
 from nudos.construir import construir
-from nudos.exportar import datos_visor
+from nudos.exportar import datos_visor, girar, girar_encuadre
 from nudos.imprimir import (CELDA_MM, PPP, _servidor, chrome, dibujar, espejo, imagenes, nombres,
                             px, trabajo)
-from nudos.spec import Encuadre, desde_datos
+from nudos.spec import Encuadre, cargar, desde_datos
 
 
 def test_tamano_impreso_a_300_ppp():
@@ -111,48 +113,96 @@ def _nombres_visibles(img) -> list[str]:
             contexto.close()
 
 
-def _etiquetas_y_cuerdas(img) -> tuple[list[dict], list[tuple[float, float, float]]]:
-    """Las etiquetas a la vista (su texto y su caja en px) y el eje de cada cuerda en pantalla, con el radio en px de
-    la cuerda más gruesa, en la página de impresión."""
+def _lo_dibujado(imgs) -> list[dict]:
+    """De cada imagen, lo que se ve en la página de impresión: las cajas de los nombres y de los números, los
+    trazos de la flecha y el eje de cada cuerda en pantalla con su radio en px."""
     with _servidor() as base, chrome() as navegador:
-        contexto = navegador.new_context(viewport={"width": px(CELDA_MM[0]), "height": px(CELDA_MM[1])})
-        try:
+        out = []
+        for img in imgs:
+            contexto = navegador.new_context(viewport={"width": px(CELDA_MM[0]), "height": px(CELDA_MM[1])})
             pagina = contexto.new_page()
             pagina.goto(base + "index.html", wait_until="load")
             pagina.wait_for_function("window.impresionLista === true", timeout=30000)
             pagina.evaluate("t => window.dibujar(t)", trabajo(img))
-            return pagina.evaluate("""() => {
-                const e = window.escenaActual, ex = e.exportar(), pts = [];
-                for (const c of ex.cuerdas) {
-                  const a = e.proyectar({ x: c.espina[0], y: c.espina[1], z: c.espina[2] });
-                  const b = e.proyectar({ x: c.espina[0] + c.radio, y: c.espina[1], z: c.espina[2] });
-                  const r = Math.hypot(b.x - a.x, b.y - a.y);
+            out.append(pagina.evaluate("""() => {
+                const e = window.escenaActual, pts = [];
+                const pr = (x, y, z) => e.proyectar({ x, y, z });
+                for (const c of e.exportar().cuerdas) {
+                  const [x, y, z] = c.espina, a = pr(x, y, z), b = pr(x + c.radio, y, z), d = pr(x, y + c.radio, z);
+                  const r = Math.max(Math.hypot(b.x - a.x, b.y - a.y), Math.hypot(d.x - a.x, d.y - a.y));
                   for (let i = 0; i < c.espina.length; i += 3) {
-                    const p = e.proyectar({ x: c.espina[i], y: c.espina[i + 1], z: c.espina[i + 2] });
+                    const p = pr(c.espina[i], c.espina[i + 1], c.espina[i + 2]);
                     pts.push([p.x, p.y, r]);
                   }
                 }
-                const tags = [...document.querySelectorAll('.tag')].filter((t) => !t.hidden).map((t) => {
+                const cajas = (s) => [...document.querySelectorAll(s)].filter((t) => !t.hidden).map((t) => {
                   const q = t.getBoundingClientRect();
-                  return { texto: t.textContent, x0: q.left, x1: q.right, y0: q.top, y1: q.bottom };
+                  return { texto: t.textContent, nuevo: t.classList.contains("nuevo"),
+                    x0: q.left, x1: q.right, y0: q.top, y1: q.bottom };
                 });
-                return [tags, pts];
-            }""")
-        finally:
+                return { nombres: cajas(".tag"), numeros: cajas(".numero"), pts,
+                  flecha: [...document.querySelectorAll(".flecha")].filter((p) => p.getAttribute("visibility") === "visible").length };
+            }"""))
             contexto.close()
+        return out
 
 
-@pytest.mark.parametrize("n", [3, 4])
-def test_en_el_prusik_ninguna_etiqueta_tapa_una_cuerda(con_chrome, modelos, n):
+def test_en_el_prusik_nada_tapa_una_cuerda(con_chrome, modelos):
     """Gabriel, en el filtro 1 de los pasos 3 y 4 del prusik (21 dic): «la etiqueta estorba». El firme del cordino
     entra al encuadre junto al nudo, y ningún lugar alrededor de ese punto quedaba libre: «Cordino» tapaba el nudo.
-    Ahora el nombre se busca también más afuera a lo largo del firme (`escena.js`, `firmeEn`)."""
-    img = next(i for i in imagenes(modelos["prusik"]) if i.nombre == f"paso-{n}")
-    tags, pts = _etiquetas_y_cuerdas(img)
-    assert {t["texto"] for t in tags} == {"Gruesa", "Cordino"}
-    for t in tags:
-        tapa = [(x, y) for x, y, r in pts if t["x0"] - r < x < t["x1"] + r and t["y0"] - r < y < t["y1"] + r]
-        assert tapa == [], t["texto"]
+    Ahora el nombre se busca también más lejos y a lo largo del firme (`escena.js`, `firmeEn`), y los números de las
+    vueltas buscan su lugar igual. En los pasos y en el terminado, ninguna etiqueta tapa una cuerda ni otra etiqueta."""
+    imgs = {i.nombre: i for i in imagenes(modelos["prusik"]) if not i.nombre.startswith("error")}
+    ancho, alto = px(CELDA_MM[0]), px(CELDA_MM[1])
+    # De cada lado de los tramos, las vueltas de afuera hacia adentro; la nueva, en ámbar.
+    esperados = {"paso-2": "1 1", "paso-3": "1 2 2 1", "paso-4": "1 2 3 3 2 1"}
+    for nombre, v in zip(imgs, _lo_dibujado(imgs.values())):
+        assert {c["texto"] for c in v["nombres"]} == {"Gruesa", "Cordino"}, nombre
+        cajas = v["nombres"] + v["numeros"]
+        for c in cajas:
+            assert c["x0"] >= 0 and c["y0"] >= 0 and c["x1"] <= ancho and c["y1"] <= alto, (nombre, c)
+            tapa = [p for p in v["pts"] if c["x0"] < p[0] < c["x1"] and c["y0"] < p[1] < c["y1"]]
+            assert tapa == [], (nombre, c["texto"])
+        for i, a in enumerate(cajas):
+            for b in cajas[:i]:
+                assert (a["x1"] <= b["x0"] or b["x1"] <= a["x0"] or a["y1"] <= b["y0"] or b["y1"] <= a["y0"]), \
+                    (nombre, a["texto"], b["texto"])
+        numeros = sorted(v["numeros"], key=lambda c: c["x0"])
+        assert " ".join(c["texto"] for c in numeros) == esperados.get(nombre, ""), nombre
+        mayor = max((c["texto"] for c in numeros), default=None)
+        assert all(c["nuevo"] == (c["texto"] == mayor) for c in numeros), nombre
+        # Los cuatro trazos de la flecha: su borde, lo de detrás, lo de delante y la punta.
+        assert v["flecha"] == (4 if nombre in esperados else 0), nombre
+
+
+def test_girar_es_exacto():
+    X = np.array([[1.25, -3.5, 0.7], [0.1, 0.2, 0.3]])
+    assert girar(X, 90).tolist() == [[3.5, 1.25, 0.7], [-0.2, 0.1, 0.3]]
+    assert np.array_equal(girar(girar(X, 90), -90), X) and np.array_equal(girar(girar(X, 180), 180), X)
+    assert girar_encuadre(Encuadre((-10.0, 5.0), (-28.0, 20.0)), 90) == Encuadre((-20.0, 28.0), (-10.0, 5.0))
+    assert girar_encuadre(None, 90) is None
+
+
+def test_el_prusik_va_girado_y_por_detras_tambien(modelos):
+    """La gruesa atravesada delante de quien ata y los tramos hacia él (Gabriel, 21 dic: «Apruebo»), en todas las
+    imágenes. Por detrás se voltea como una página: los tramos siguen hacia quien ata."""
+    m = modelos["prusik"]
+    assert m.spec.giro == 90
+    for img in imagenes(m):
+        gruesa, cordino = (np.array(c["p"]).reshape(-1, 3) for c in img.escena["pasos"][0]["cuerdas"])
+        assert np.ptp(gruesa[:, 0]) > 60 and np.ptp(gruesa[:, 1]) < 6, img.nombre
+        assert cordino[0, 1] < -20 and cordino[-1, 1] < -20, img.nombre
+    con = {i.nombre: "flecha" in i.escena["pasos"][i.indice - 1] for i in imagenes(m)}
+    assert [n for n, v in con.items() if v] == ["paso-2", "paso-3", "paso-4"]
+
+
+def test_los_demas_nudos_no_llevan_giro_ni_marcas(modelo_as_de_guia):
+    """Sin los campos de la v2.2, lo que recibe la escena es lo de siempre."""
+    for ruta in SPECS.glob("*.yaml"):
+        s = cargar(ruta)
+        con = bool(s.giro) or any(p.numeros or p.flecha for p in s.pasos)
+        assert con == (s.slug == "prusik"), s.slug
+    assert all(set(p) == {"n", "hl", "p"} for p in datos_visor(modelo_as_de_guia)["pasos"])
 
 
 def test_en_medio_de_la_cuerda_las_imagenes_dicen_firme_dos_veces(con_chrome, en_medio):

@@ -26,6 +26,7 @@ Los ejemplos son los nudos publicados: `specs/as-de-guia.yaml`, el más completo
 | `alternativas` | para la ficha | Lista de otros nudos que convienen en su lugar, cada uno con `nudo` (su nombre) y `cuando` (en qué caso conviene más que este). Si el otro nudo está en el libro, usa el mismo nombre de su ficha. |
 | `seguridad` | no | Solo cuando aplica. Si el nudo tiene usos con personas, sigue la postura de seguridad del libro (D1 del plan). |
 | `encuadre` | no | Zona de la mesa que se muestra, como `x: [mín, máx]` e `y: [mín, máx]`. Si falta, se calcula con todos los pasos. |
+| `giro` | no | Cuánto se gira el nudo sobre la mesa en las imágenes de la ficha y en el visor: 0, 90, 180 o 270 grados, en contra del reloj visto desde arriba (ver «El giro, los números y la flecha»). Sin él, 0. |
 | `anfitrion` | no | El objeto alrededor del que se ata el nudo, por ejemplo un poste o los dos palos de un amarre (ver abajo). |
 | `dos_firmes` | no | Solo en un nudo que se ata en medio de la cuerda, como la mariposa alpina: `true` dice que la cuerda termina en otro firme y no en un chicote (ver «En medio de la cuerda»). Sin él, `false`. |
 | `cuerdas` | no | Solo en los nudos de dos o más cuerdas: el nombre, el grosor y el color de cada una (ver abajo). Un nudo de una sola cuerda no lo lleva. |
@@ -468,10 +469,32 @@ Lo que hace la plantilla (`nudos/plantillas/puno.py`; ver «El puño de mono» e
 | `trazado` | Segmentos o tramos en el orden de la cuerda. Cada segmento aparece una sola vez. Con varias cuerdas, un mapa por cuerda (ver arriba). |
 | `secuencia` | La secuencia de cruces (ver abajo). Si el paso no tiene cruces, se escribe `""`. Con varias cuerdas, un mapa por cuerda. |
 | `resaltar` | Opcional. Con `desde` y `hasta` marca el tramo que se mueve en este paso. |
+| `numeros` | Opcional. Los números que van encima de la imagen, uno por vuelta (ver abajo). |
+| `flecha` | Opcional. La flecha que rodea una cuerda en la imagen (ver abajo). |
 | `anillo` | Solo en el último paso de un nudo que termina en un anillo, en lugar de `trazado`, `secuencia` y `resaltar`: `{radio: 4}` (ver «El anillo»). |
 | `hasta` | Solo en un nudo de plantilla, en lugar de `trazado`, `secuencia` y `resaltar`: hasta dónde llega el paso (ver arriba). El tramo que se mueve es lo que agrega el paso. |
 
 En un nudo de plantilla, el paso lleva `titulo`, `texto`, `voz` y `hasta`.
+
+### El giro, los números y la flecha
+
+Son para un nudo que no se entiende con la vista de siempre, como el prusik (v2.2). Cambian solo cómo se ve en la ficha y en el visor: la cuerda, los cruces, el `modelo.json`, la hoja de revisión y el video son los mismos. Por ahora van solo en un nudo sin anfitrión, sin plantilla y sin anillo.
+
+```yaml
+giro: 90
+pasos:
+  - titulo: Da la vuelta 2
+    …
+    numeros:
+      - {numero: 1, en: ["arriba-1-3[8]", "abajo-1-3[9]"]}
+      - {numero: 2, en: ["arriba-2-3[8]", "abajo-2-3[9]"]}
+    flecha: {alrededor: "gruesa[66]", hacia: derecha}
+```
+
+- **`giro`** gira el nudo, no la cámara: la luz, la mesa y la vista son las de todos. Los segmentos y los encuadres se escriben sin girar. Vale para todas las imágenes de la ficha: los pasos, el error común y el terminado. Por detrás, el nudo se voltea como una página tal como se ve por delante.
+- **`numeros`** es una lista. Cada `numero`, de 1 a 9, lleva en `en` los puntos de la cuerda donde va, como `vuelta[3]`; puede ir en varios, si la vuelta queda a los dos lados. El que cae en lo que se mueve en el paso (`resaltar`) va en ámbar, y los demás en blanco. El punto dice a qué vuelta pertenece: el lugar exacto, cerca de él y sin tapar ninguna cuerda, lo busca la escena, como el de los nombres.
+- **`flecha`** rodea una cuerda en el punto `alrededor`: pasa por encima de ella hacia su `derecha` o su `izquierda`, siguiéndola desde su comienzo, baja por detrás y vuelve por debajo. Lo que queda detrás de la cuerda va a trazos.
+- Van en la imagen de cada paso, no en las del error común ni en las del terminado. En el visor se apagan con «Nombres».
 
 ### El anillo
 
@@ -736,6 +759,7 @@ Fuera del formato, la hoja de revisión (`python -m nudos hoja` y `revision`) di
 - **v1.17** (30 de noviembre de 2026, con el diseño del código de T8): `anillo` en el último paso, que enrolla el anterior en un anillo parado, y `apretar` en `terminado`, para la cabeza de turco. Es un cambio compatible: ninguna especificación anterior los usa, y los demás nudos dan el mismo `modelo.json` y las mismas imágenes.
 - **v2** (30 de noviembre de 2026): se elimina el filtro 2 («Mejor eliminemos del todo el filtro 2 del proyecto», Gabriel): el valor 2 de `filtro`, sus campos `rol` y `codigo` y el estado `novato-ok`. Es un cambio incompatible, con su migración en `scripts/migrar_v2.py`. Ninguno de esos campos entra al `modelo.json`, así que los nudos dan el mismo. Los nudos con el filtro 1 y su visor en el sitio pasan a `publicado`, menos la cabeza de turco, que gana el anillo y repite el filtro 1.
 - **v2.1** (21 de diciembre de 2026; Gabriel la aprobó para el ocho doble): `video.intermedias`, las posiciones por las que pasa la cuerda del video entre dos pasos. Es un cambio compatible: es un campo opcional que no entra al `modelo.json` ni a la ficha, y sin él, el video se ata igual que antes.
+- **v2.2** (21 de diciembre de 2026; Gabriel aprobó la ficha del prusik que los usa): `giro`, y `numeros` y `flecha` en cada paso. Es un cambio compatible: son campos opcionales que no entran al `modelo.json`, y sin ellos las imágenes son las mismas.
 - **El borrado de lo provisional** (30 de noviembre de 2026): salen la plantilla `cabeza-de-turco`, con su variante `empieza-por-encima`, y el anfitrión `tubo`, que nunca entraron a v1 y que ninguna especificación usa: la cabeza de turco se ata plana y termina en un anillo (v1.17). No lleva migración.
 - **v1.13** (23 de noviembre de 2026): el anfitrión `barril`, una cubeta parada con los bordes redondeados, y sus segmentos `{barril: …}` por el costado y `{tapa: …}` por la tapa, para la eslinga de barril (fase 4, tanda 5). Es un cambio compatible.
 - **v1.12** (23 de noviembre de 2026): el anfitrión `cornamusa`, una barra con dos cuernos sobre un pie, y sus segmentos `{cornamusa: …}`, para la vuelta de cornamusa (fase 4, tanda 5). Es un cambio compatible.
