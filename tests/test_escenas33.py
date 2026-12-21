@@ -1228,3 +1228,196 @@ def test_un_amarre_guardado_es_el_de_hoy(modelo_amarre_diagonal):
     assert AD.revisar(modelo_amarre_diagonal, tr)[0] == []
     tr[3].X[-1] = tr[3].X[-1] + [0.5, 0.0, 0.0]
     assert "paso 5" in AD.revisar(modelo_amarre_diagonal, tr)[0][0]
+
+
+# --------------------------------------------------------------------------
+# El amarre redondo: el asta que se para con sus vientos, y la bandera que sube
+# --------------------------------------------------------------------------
+from nudos.escenas33 import redondo as RE   # noqa: E402
+
+
+def test_el_asta_acostada_queda_en_la_tierra_con_la_cara_de_la_ficha_hacia_arriba():
+    M = RE.postura(0.0, 0.0, 3.5, 50.0)
+    pie, punta = RE._aplicar(M, np.array([[0.0, 0.0, -50.0], [0.0, 0.0, 625.0]]))
+    assert pie == pytest.approx([0.0, 0.0, 3.5], abs=1e-9) and punta[2] == pytest.approx(3.5, abs=1e-9)
+    assert np.degrees(np.arctan2(punta[1], punta[0])) == pytest.approx(RE.ACUESTA)
+    assert M[:3, :3] @ [-1.0, 0.0, 0.0] == pytest.approx([0.0, 0.0, 1.0], abs=1e-9)
+    # Parada y dentro del hoyo, está en su lugar; en el camino, nada baja de la tierra.
+    assert np.allclose(RE.postura(1.0, 1.0, 3.5, 50.0), np.eye(4), atol=1e-9)
+    for s in np.linspace(0, 1, 9):
+        z = RE._aplicar(RE.postura(s, 0.0, 3.5, 50.0), np.array([[0.0, 0.0, -50.0], [0.0, 0.0, 625.0]]))[:, 2]
+        assert z.min() > -1e-9
+
+
+def test_un_viento_suelto_cuelga_del_asta_y_se_arrastra_sin_estirarse():
+    A = RE.Arrastrada([200.0, -350.0, 4.0], 5.0, 560.0)
+    puntas = [A.cuadro([200.0, -350.0, 4.0])[-1].copy()]
+    antes = None
+    for u in np.linspace(0.0, 1.0, 120):
+        p = np.array([200.0 * (1 - u), -350.0 * (1 - u), 4.0 + 440.0 * u])
+        Q = A.cuadro(p)
+        assert np.allclose(Q[0], p) and Q[:, 2].min() >= P.SUELO - 1e-9
+        assert P.largo(Q) == pytest.approx(560.0, rel=0.03)
+        if antes is not None:
+            assert np.linalg.norm(Q - antes, axis=1).max() < 25.0           # no va a saltos (la punta sube 5 d)
+        antes = Q
+        puntas.append(Q[-1].copy())
+    assert np.linalg.norm(puntas[1] - puntas[0]) < 1e-6                     # al empezar, su punta no se mueve
+    assert np.linalg.norm(puntas[-1] - puntas[0]) > 50.0                    # y al final se arrastró
+    # La que no se mueve se queda como estaba.
+    quieta = A.cuadro(p)
+    assert np.allclose(quieta, A.cuadro(p), atol=0.5)
+    with pytest.raises(ValueError, match="mide"):
+        A.cuadro([0.0, 0.0, 700.0])
+
+
+def test_la_mano_lleva_el_viento_alrededor_del_asta_y_no_a_traves():
+    """De un lado del asta al otro: la cuerda no pasa por el palo, que está en el origen."""
+    s = np.linspace(0.0, 1.0, 200)[:, None]
+    A = np.array([4.0, 0.0, 400.0]) * (1 - s) + np.array([200.0, 0.0, 0.5]) * s
+    B = np.array([-3.0, 2.5, 400.0]) * (1 - s) + np.array([-150.0, 260.0, 2.0]) * s
+    assert np.allclose(RE.rodea(A, B, 0.0), A) and np.allclose(RE.rodea(A, B, 1.0), B)
+    for u in np.linspace(0.05, 0.95, 19):
+        Q = RE.rodea(A, B, u)
+        assert np.hypot(Q[100:, 0], Q[100:, 1]).min() > 60.0
+        assert Q[0] == pytest.approx((1 - u) * A[0] + u * B[0])
+
+
+class _DrizaDeMentira:
+    """Una driza derecha junto al asta; la bandera, 150 d más abajo al empezar."""
+    quieta = np.linspace([-11.6, 0.0, 420.0], [-5.0, 0.0, 100.0], 400)
+    largo = float(np.linalg.norm(quieta[-1] - quieta[0]))
+
+    def baja(self, bandera):
+        return 150.0
+
+    def libre(self, s):
+        return self.quieta + [0.0, 0.0, -s * 0.2]
+
+
+@pytest.fixture(scope="module")
+def redondo():
+    from nudos import lugares as L, planos as PL
+    # Un amarre de mentira: seis vueltas a los dos palos, a lo largo de x, que crecen.
+    t = np.linspace(0.0, 12 * np.pi, 1500)
+    X = P.remuestrear(np.column_stack([t / 3 - 6.0, 6.0 * np.cos(t), 4.0 + 3.4 * np.sin(t)]), 0.2)
+    n = 40
+    visible = np.linspace(5.0, (len(X) - 1) * 0.2, n)
+    fases = {f"paso {k}": (5 * (k - 1), 5 * k) for k in range(1, 8)}
+    fases["apretar"] = (35, n - 1)
+    R = np.column_stack([[0.0, 0.0, 1.0], [0.0, 1.0, 0.0], [-1.0, 0.0, 0.0]])
+    amarres = [P.matriz(R, [4.0, 0.0, z]) for z in (266.0, 309.0)]
+    l = L.lugar("asta")
+    lugar = {"amarres": amarres, "zc": 4.0, "ys": [-2.7, 2.7], "rb": 2.5, "entierra": 50.0,
+             "bandera": l.objeto("bandera").datos, "tomas": PL.tomas(l, None, 16 / 9)}
+    arriba = []
+    for k, (z, g) in enumerate(L.VIENTOS_ASTA, 1):
+        u = RE._hacia(g)
+        sale = RE._u(u * 0.6 - RE.Z)
+        en = np.array([0.0, 0.0, z]) + 3.0 * u
+        arriba.append({"nombre": f"viento-{k}", "nudo": np.linspace(en, en + 6.0 * sale, 31), "sale": sale,
+                       "estaca": l.objeto(f"estaca-{k}").datos})
+    tensor = [_tensor_falso()] * 4
+    return RE.armar([X] * n, visible, fases, [], lugar, arriba, tensor, _DrizaDeMentira(), 0.2), lugar
+
+
+def test_el_asta_tiene_las_fases_que_piden_sus_planos(redondo):
+    e, _ = redondo
+    orden = [f"paso {k}" for k in range(1, 8)] + ["el otro amarre", "parar el asta", "izar", "viento"]
+    assert list(e.fases) == orden
+    assert all(e.fases[a][1] == e.fases[b][0] for a, b in zip(orden, orden[1:]))
+    assert e.fases["viento"][1] == len(e.X) - 1
+    for nombre, c in e.cuerdas.items():
+        assert int(c["desde"]) + len(c["pos"]) == len(e.X), nombre
+        assert len({len(q) for q in c["pos"]}) == 1, nombre                 # la previa los pide parejos
+    assert all(len(M) == len(e.X) for M in e.movimientos.values())
+
+
+def test_los_vientos_van_atados_arriba_desde_el_principio_y_terminan_en_su_estaca(redondo):
+    """Gabriel (21 dic): «A, atados arriba»."""
+    from nudos import lugares as L
+    e, _ = redondo
+    palo = e.movimientos["asta-arriba"]
+    for k, (z, g) in enumerate(L.VIENTOS_ASTA, 1):
+        pos = e.cuerdas[f"viento-{k}"]["pos"]
+        sale = np.array([0.0, 0.0, z]) + 3.0 * RE._hacia(g)
+        for f in range(0, len(pos), 40):
+            assert np.linalg.norm(pos[f][0] - RE._aplicar(palo[f], sale[None])[0]) < 6.0, (k, f)
+            assert pos[f][:, 2].min() > P.SUELO - 1.0
+        # Antes de pararse, su punta está suelta en el pasto; al final, en su estaca.
+        pie = np.asarray(L.lugar("asta").objeto(f"estaca-{k}").datos["pie"], float)
+        assert np.linalg.norm(pos[0][-1] - pie) > 60.0 and pos[0][-1][2] < 1.0
+        assert np.linalg.norm(pos[-1] - pie, axis=1).min() < 6.0
+        a = e.fases["parar el asta"][0]
+        salto = max(np.linalg.norm(pos[f + 1] - pos[f], axis=1).max() for f in range(a, e.fases["izar"][0]))
+        assert salto < 40.0, k                                              # el asta sube hasta 11 d por cuadro
+
+
+def test_la_bandera_no_esta_hasta_que_sube_y_nunca_toca_el_suelo(redondo):
+    """Gabriel (21 dic): «una bandera nunca puede tocar suelo»."""
+    e, lugar = redondo
+    M = e.movimientos["bandera"]
+    i0, i1 = e.fases["izar"]
+    b = lugar["bandera"]
+    assert np.all(M[:i0, 2, 3] == RE.LEJOS) and e.cuerdas["driza"]["desde"] == i0
+    assert np.all(np.diff(M[i0:i1 + 1, 2, 3]) >= -1e-9)                     # solo sube
+    assert np.allclose(M[i1], np.eye(4))
+    assert float(b["abajo"][2]) + M[i0:, 2, 3].min() - float(b["largo"]) > 10.0
+
+
+def test_la_bandera_empieza_donde_la_mano_alcanza_la_driza():
+    from nudos.escenas33 import roldana as ER
+    d = _driza_falsa()
+    d = {**d, "sube": np.linspace([-11.6, 0.0, 560.0], d["afuera"], 60),
+         "cola": np.linspace([-11.6, 0.0, 440.0], [-11.6, 0.0, 480.0], 20),
+         "ocho-abajo": np.linspace([-11.6, 0.0, 480.0], [-11.6, 0.0, 485.0], 5),
+         "envuelve": np.linspace([-11.6, 0.0, 485.0], [-11.6, 0.0, 487.0], 3),
+         "rabiza": np.linspace([-11.6, 0.0, 487.0], [-11.6, 0.0, 545.0], 40),
+         "aguja": np.linspace([-11.6, 0.0, 545.0], [-11.6, 0.0, 560.0], 20),
+         "cuelga": np.linspace(d["cornamusa"][-1], d["cornamusa"][-1] - [0.0, 0.0, 6.0], 10),
+         "ocho": np.linspace(d["cornamusa"][-1] - [0.0, 0.0, 6.0], d["cornamusa"][-1] - [0.0, 0.0, 26.0], 20)}
+    D = RE.Driza(d)
+    s = D.baja({"abajo": [0.0, 0.0, 464.0], "largo": 125.0})
+    assert 0.0 < s <= 464.0 - 125.0 - RE.LIBRE_SUELO
+    for baja in (0.0, 0.5 * s, s):
+        Q = D.libre(baja)
+        assert P.largo(Q) == pytest.approx(D.largo, rel=0.005)              # es una sola cuerda
+        assert Q[0] == pytest.approx(D.lado[0] - [0.0, 0.0, baja])
+    assert D.libre(s)[-1][2] < RE.MANO + 5.0
+    assert ER.LIBRE_X > 0
+
+
+def test_las_tomas_siguen_al_amarre_y_terminan_en_la_aprobada(redondo):
+    e, lugar = redondo
+    izar = e.fases["izar"][0]
+    for toma, c in e.datos["sigue"].items():
+        t = lugar["tomas"][toma]
+        assert len(c) == len(e.X)
+        assert np.allclose(c[izar:], [*t["pos"], *t["target"]], atol=1e-6), toma
+        assert c[0][2] > c[0][5] + 25.0, toma                               # acostado, se mira desde arriba
+    # La cámara de cerca mira al amarre de abajo, donde está de verdad.
+    J = RE._aplicar(np.asarray(e.movimientos["asta-abajo"][0]) @ lugar["amarres"][0], np.array([[0.0, 0.0, 4.0]]))[0]
+    assert e.datos["sigue"]["amarre"][0][3:] == pytest.approx(J, abs=0.1)
+
+
+def test_el_viento_mueve_el_asta_un_poco(redondo):
+    e, _ = redondo
+    assert 0.3 < e.medidas["punta_se_corre"] < 12.0
+    assert 0.0 < e.medidas["bandera_gira"] < 45.0
+    a = e.fases["viento"][0]
+    M = e.movimientos["asta-arriba"]
+    assert np.allclose(e.X[-1], e.X[a] @ M[-1][:3, :3].T + M[-1][:3, 3], atol=1e-6)     # el amarre va con el palo
+
+
+def test_el_tensor_viejo_no_ata_los_vientos(monkeypatch, modelo_tensor_ajustable):
+    """El del 14 dic lleva el chicote por encima en el cruce 8."""
+    from nudos import construir as CO
+    from nudos.escenas33 import al_dia as AD
+    tr = _tramos_de_las_poses(modelo_tensor_ajustable)
+    monkeypatch.setattr(CO, "construir", lambda spec: modelo_tensor_ajustable)
+    monkeypatch.setattr(AD, "guardados", lambda carpeta: tr)
+    Xs = RE.tensor_al_dia("una-carpeta", aviso=lambda *a: None)
+    assert Xs[-1][0, 0] > Xs[-1][-1, 0]                                     # del firme al chicote
+    _voltear(tr[-2], modelo_tensor_ajustable, tr[-2].n, 0)
+    with pytest.raises(AD.AtadoViejo):
+        RE.tensor_al_dia("una-carpeta", aviso=lambda *a: None)

@@ -12,6 +12,7 @@ pide al motor»), con piezas comunes:
 - `tensor`: el tensor ajustable en la estaca, que corre por la línea (la pieza 5) y la tienda tensa;
 - `diagonal`: el amarre diagonal en las patas de la mesa, con las ollas que la cargan;
 - `tripode`: el amarre trípode, que se ata acostado y se para, con la olla que se llena;
+- `redondo`: el amarre redondo, que se ata acostado, y el asta que se para con sus vientos y su bandera;
 - `ojal`: el simple que corre por el ojal del toldo (la pieza 5), con el toldo del as de guía;
 - `al_dia`: si los cruces del atado guardado son los de la especificación de hoy; una escena no se arma si no lo son;
 - `dibujo`: la escena dibujada en su lugar, con Blender.
@@ -70,10 +71,15 @@ def _roldana(spec, modelo, tramos, aviso=print) -> Escena33:
     return escena(spec, modelo, tramos, aviso)
 
 
+def _redondo(spec, modelo, tramos, aviso=print) -> Escena33:
+    from .redondo import escena
+    return escena(spec, modelo, tramos, aviso)
+
+
 ESCENAS = {"perimetro-de-estacas": _perimetro, "linterna-en-la-entrada": _linterna, "saco-de-arroz": _saco,
            "viento-a-la-estaca": _tensor, "driza-en-la-roldana": _roldana, "tendedero-largo": _tendedero,
            "tripode-del-fogon": _tripode, "diagonales-de-la-mesa": _diagonal,
-           "ojal-del-toldo": _ojal}
+           "ojal-del-toldo": _ojal, "asta-de-dos-palos": _redondo}
 # Las que ya entran al video (`video.practica`): las que el video sabe dibujar en su lugar de nudos/lugares.py. Hasta
 # entonces el video deja el hueco, como hoy: con la pieza puesta, `armado` la buscaría en los lugares de los pilotos.
 EN_EL_VIDEO: frozenset = frozenset()

@@ -76,6 +76,13 @@ LINEAS["diagonales-de-la-mesa"] = {
               ("ollas", 1.0, "mesa-diagonal")],
     "final": ["diagonal-cerca", "mesa-lejos"],
 }
+LINEAS["asta-de-dos-palos"] = {
+    "lugar": "asta",
+    "fases": [(("paso 1", "paso 3"), 4.0, "amarre"), (("paso 4", "paso 7"), 3.0, "amarre-cerca"),
+              ("el otro amarre", 4.0, "amarres"), ("parar el asta", 2.0, "asta-se-para"), ("izar", 2.0, "asta-medio"),
+              ("viento", 1.0, "asta-medio")],
+    "final": ["amarres-cerca", "amarres", "bandera"],
+}
 MANTA = (0.80, 0.74, 0.62)
 BANDERA = (0.15, 0.25, 0.65)
 ESQUINA = 25.0          # d: la mitad del pedazo de lona de la previa del ojal, que llega 5 d más allá del ojal
@@ -94,6 +101,29 @@ def linea(e, escena: str) -> list[tuple[int, str]]:
     for toma in L["final"]:
         out += [(ultimo, toma)] * int(round(QUIETO * FPS_PREVIA))
     return out
+
+
+def camaras(e, escena: str, lugar, lin: list, tomas: dict) -> np.ndarray:
+    """La posición y la mira de la cámara en cada (cuadro de la escena, toma) de `lin`: la de la toma (`planos.tomas`) o,
+    mientras un amarre se ata acostado, la que lo sigue: la que da la escena (`datos["sigue"]`) o la de `LINEAS`."""
+    camara = np.array([[*tomas[t]["pos"], *tomas[t]["target"]] for _, t in lin], float)
+    for i, (k, t) in enumerate(lin):
+        if t in e.datos.get("sigue", {}):
+            camara[i] = e.datos["sigue"][t][k]
+    siguen = LINEAS[escena].get("junta", {})
+    if siguen:
+        from ..utileria import sol_en_planta
+        sol = sol_en_planta(lugar)
+        J = np.asarray(e.datos["junta"], float)
+        for i, (k, t) in enumerate(lin):
+            if t in siguen and np.linalg.norm(J[k] - J[-1]) > 1.0:
+                dist, elev, giro = siguen[t]
+                g, el = math.radians(giro), math.radians(elev)
+                hz = np.array([sol[0] * math.cos(g) - sol[1] * math.sin(g), sol[0] * math.sin(g) + sol[1] * math.cos(g)])
+                mira = J[k] + (np.asarray(tomas[t]["target"], float) - J[-1])
+                camara[i] = [*(mira + dist * np.array([hz[0] * math.cos(el), hz[1] * math.cos(el), math.sin(el)])),
+                             *mira]
+    return camara
 
 
 def _sin_nan(P) -> np.ndarray:
@@ -215,6 +245,31 @@ def objetos_previa(escena: str, e, cuadros: list[int]) -> list[dict]:
         base = np.asarray(k["base"], float)
         out.append({"tipo": "caja", "centro": (base + [-2.5, 0.0, 0.0]).tolist(), "medio": [2.5, 1.0, 8.0],
                     "color": (0.3, 0.3, 0.32), "matriz": quieto})
+    if escena == "asta-de-dos-palos":
+        # Los dos palos, la roldana, la cornamusa y la bandera, que se mueven, y las tres estacas.
+        from .. import lugares as L
+        l = L.lugar("asta")
+        for nombre in ("asta-abajo", "asta-arriba"):
+            p = l.objeto(nombre).datos
+            out.append({"tipo": "cilindro", "a": p["a"], "b": p["b"], "r": p["r"], "color": MADERA,
+                        "matriz": np.asarray(e.movimientos[nombre])[cuadros]})
+        r = l.objeto("roldana").datos
+        c, n = np.asarray(r["centro"], float), np.asarray(r["eje"], float)
+        ancho = r["ancho"] / 2 + r["cachete"]
+        out.append({"tipo": "cilindro", "a": (c - ancho * n).tolist(), "b": (c + ancho * n).tolist(),
+                    "r": r["radio"] + r["sale"], "color": (0.55, 0.55, 0.58),
+                    "matriz": np.asarray(e.movimientos["roldana"])[cuadros]})
+        base = np.asarray(l.objeto("cornamusa").datos["base"], float)
+        out.append({"tipo": "caja", "centro": (base + [-2.5, 0.0, 0.0]).tolist(), "medio": [2.5, 1.0, 8.0],
+                    "color": (0.3, 0.3, 0.32), "matriz": np.asarray(e.movimientos["cornamusa"])[cuadros]})
+        b = l.objeto("bandera").datos
+        arriba, abajo = np.asarray(b["arriba"], float), np.asarray(b["abajo"], float)
+        out.append({"tipo": "caja", "centro": [arriba[0] - b["largo"] / 2, arriba[1], (arriba[2] + abajo[2]) / 2],
+                    "medio": [b["largo"] / 2, 0.3, (arriba[2] - abajo[2]) / 2 + b["borde"]], "color": BANDERA,
+                    "matriz": np.asarray(e.movimientos["bandera"])[cuadros]})
+        for k in (1, 2, 3):
+            p = l.objeto(f"estaca-{k}").datos
+            out.append({"tipo": "cilindro", "a": p["a"], "b": p["b"], "r": p["r"], "color": MADERA, "matriz": quieto})
     if escena == "viento-a-la-estaca":
         from .. import lugares as L
         from .tensor import VIENTO
@@ -281,20 +336,7 @@ def previa(e, escena: str, destino: Path, nombre: str | None = None, aviso=print
     from .. import lugares as L
     lugar = L.lugar(LINEAS[escena]["lugar"])
     tomas = PL.tomas(lugar, None, 16 / 9)     # también las de `dist`, `elev` y `giro`
-    camara = np.array([[*tomas[t]["pos"], *tomas[t]["target"]] for _, t in lin], float)
-    siguen = LINEAS[escena].get("junta", {})
-    if siguen:
-        from ..utileria import sol_en_planta
-        sol = sol_en_planta(lugar)
-        J = np.asarray(e.datos["junta"], float)
-        for i, (k, t) in enumerate(lin):
-            if t in siguen and np.linalg.norm(J[k] - J[-1]) > 1.0:
-                dist, elev, giro = siguen[t]
-                g, el = math.radians(giro), math.radians(elev)
-                hz = np.array([sol[0] * math.cos(g) - sol[1] * math.sin(g), sol[0] * math.sin(g) + sol[1] * math.cos(g)])
-                mira = J[k] + (np.asarray(tomas[t]["target"], float) - J[-1])
-                camara[i] = [*(mira + dist * np.array([hz[0] * math.cos(el), hz[1] * math.cos(el), math.sin(el)])),
-                             *mira]
+    camara = camaras(e, escena, lugar, lin, tomas)
     aviso(f"  previa de {escena}: {len(lin)} cuadros")
     return previa_escena(cuerdas_previa(e, cuadros), objetos_previa(escena, e, cuadros), camara, Path(destino),
                          nombre or escena, aviso)

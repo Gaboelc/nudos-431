@@ -18,7 +18,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .previa import FPS_PREVIA, linea
+from .previa import FPS_PREVIA, camaras, linea
 
 # El estilo de la cuerda de cada escena: el de la copia de su lugar.
 ESTILO = {"perimetro-de-estacas": "real-claro", "linterna-en-la-entrada": "crema"}
@@ -30,7 +30,8 @@ MALLA = {"h": 0.2, "sub": 3, "lados": 64}
 # Lo demás que una escena no muestra de su lugar: las cuerdas (`Lugar.nudos`) que también trae ella, y los objetos. En la
 # del ocho, la driza va sola: la bandera, con lo que la lleva, ya está guardada (Gabriel, 21 dic).
 SIN = {"driza-en-la-roldana": {"nudos": ("driza",), "objetos": ("bandera", "destorcedor", "destorcedor-abajo",
-                                                                "ojal-bandera-arriba", "ojal-bandera-abajo")}}
+                                                                "ojal-bandera-arriba", "ojal-bandera-abajo")},
+       "asta-de-dos-palos": {"nudos": ("driza", "vientos")}}
 
 
 def _sin_nan(P) -> np.ndarray:
@@ -60,12 +61,14 @@ def cuadros_de(e, k: int, carpeta: Path, estilo: str, hechas: dict) -> list[dict
         i = k - int(c["desde"])
         if 0 <= i < len(c["pos"]):
             piezas.append((nombre, _sin_nan(c["pos"][i]), MALLA))
+    estilos = e.datos.get("estilos", {})        # el de cada cuerda, si no es el de la escena
     for nombre, P, como in piezas:
         if len(P) < 2:
             continue
         clave = (nombre, P.tobytes())
         if clave not in hechas:
-            hechas[clave] = U.malla_cuerda(f"{nombre}-{k:05d}", P, carpeta, 1.0, estilo, remates=0, **como)
+            hechas[clave] = U.malla_cuerda(f"{nombre}-{k:05d}", P, carpeta, 1.0, estilos.get(nombre, estilo), remates=0,
+                                            **como)
         out.append(hechas[clave])
     return out
 
@@ -88,11 +91,12 @@ def lote(e, escena: str, slug: str, carpeta: Path, cuadros: list[tuple[int, str]
     estilo = ESTILO.get(escena, "real")
     hechas: dict = {}
     trabajos = []
+    camara = camaras(e, escena, l, cuadros, tomas)
     for i, (k, toma) in enumerate(cuadros):
         c = tomas[toma]
         t = {"k": int(k), "toma": toma, "titulo": "", "salida": str(salida / f"f{i:05d}.png"),
              "cuerdas": cuadros_de(e, k, carpeta / "mallas-cuadros", estilo, hechas),
-             "camara": {"pos": [float(v) for v in c["pos"]], "mira": [float(v) for v in c["target"]],
+             "camara": {"pos": camara[i, :3].tolist(), "mira": camara[i, 3:].tolist(),
                         "fov": float(c["fov"])}}
         if e.movimientos:
             t["movimientos"] = {n: np.asarray(M[k], float).tolist() for n, M in e.movimientos.items()}

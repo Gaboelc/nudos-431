@@ -1167,6 +1167,9 @@ TOMAS = {
         "amarres": {"mira": (2.0, 0.0, 287.5), "pos": (110.0, 180.0, 286.0), "alto": 1.3},
         "amarres-cerca": {"mira": (2.0, 0.0, 287.5), "pos": (70.0, 115.0, 287.0), "alto": 1.3},
         "asta-medio": {"mira": (-20.0, 0.0, 420.0), "pos": (-260.0, 560.0, 340.0), "alto": 1.5},
+        # El asta que se para, entera, de acostada a parada, con las estacas de sus tres vientos (Gabriel, 21 dic): por
+        # ahora solo la usa la previa de la escena; «amarres» no ve las estacas.
+        "asta-se-para": {"mira": (95.0, -165.0, 300.0), "pos": (1084.0, 407.0, 415.0), "alto": 1.5},
         # La parte de abajo del asta, con la cornamusa y la bandera que baja, del lado de la cornamusa.
         "asta-baja": {"mira": (-10.0, 0.0, 235.0), "pos": (-400.0, -255.0, 215.0), "alto": 1.5},
     },
