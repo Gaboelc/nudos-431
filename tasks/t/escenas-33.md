@@ -34,7 +34,8 @@ Queda 1,5 d más abajo que la copia del lugar, porque el cordón cargado se ende
 - **Aprobadas, con el nudo viejo:** la linterna (la presilla es más floja), el saco (el chicote quedaba en el aire; en el dibujo final, las vueltas pegadas a la tela de la boca) y el perímetro (cambia el movimiento del ballestrinque).
 - **Con su previa en la fila de Gabriel:** la margarita (ba51f41), también con el nudo viejo.
 - **Trípode:** aprobado por Gabriel («Apruebo», 21 dic) con `tripode-previa-2.mp4` (c927794). Queda como está, también el chicote largo del final. Falta el dibujo en Blender, en la ventana que dé la gestora.
-- **Con previa lista para la fila:** el diagonal (`diagonal-previa-2.mp4`) y el simple en el ojal (`ojal-previa-3.mp4`), con el toldo del as de guía (la A, 21 dic).
+- **Diagonal:** aprobado por Gabriel («Apruebo», 21 dic) con `diagonal-previa-2.mp4` (c927794), visto por detrás. Queda como está. Falta el dibujo en Blender, en la ventana que dé la gestora.
+- **En la fila de Gabriel:** el simple en el ojal (`ojal-previa-3.mp4`), con el toldo del as de guía (la A, 21 dic).
 - **Ocho en la roldana:** Gabriel eligió la A1 (21 dic): la driza va sola, sin la bandera, que ya está guardada. Escrito (`roldana.py`): una mano jala el otro tramo a brazadas, el ocho sube y se traba, y con el segundo tirón afloja 3 d y vuelve a trabarse. En el dibujo se quitan del asta la bandera, sus dos destorcedores y sus ojales (`dibujo.SIN`). **Sin correr todavía:** ni sus pruebas ni la escena; cuando el atado avise que terminó la suite, `pytest tests/test_escenas33.py`, armarla y la previa. Las tomas no cambian; «asta-medio» y «asta-entera» encuadraban la bandera y ahora se ven sin ella.
 - **Ninguna bandera toca el suelo,** ni al subir ni al bajar: vale también para el nudo aguja, la vuelta de cornamusa y el amarre redondo.
 - **Amarre redondo:** espera la respuesta de los vientos del asta (`asta-vientos-opciones.png`).
@@ -50,7 +51,7 @@ Antes de mandar una previa se compara cada paso con la imagen de su ficha (`*-co
 
 **Los cruces del atado contra la especificación de hoy** (`nudos/escenas33/al_dia.py`): `aplicacion` no arma la escena si no coinciden. Para verlo sin armar nada: `python -m nudos.escenas33.al_dia` (las escenas hechas) o `… al_dia tensor-ajustable=tensor-ajustable-21dic` (otra carpeta). El 21 dic solo falla el tensor del 14 dic, en el cruce 8. Con los mismos cruces, avisa si los pasos no terminan en las poses de hoy: el ballestrinque, el constrictor y la presilla. No ve si el nudo apretado es más flojo que el aprobado (la margarita): eso sale de la lista del atado.
 
-**El diagonal se ve por el reverso:** su matriz en `lugares.py` pone la cara de la ficha hacia adentro de la mesa, y la toma aprobada mira desde afuera: la vuelta de braza sale al otro lado que en la ficha. En la fila de Gabriel, con la recomendación de darle media vuelta; `lugares.py` no se cambia hasta que conteste.
+**El diagonal se ve por el reverso:** su matriz en `lugares.py` pone la cara de la ficha hacia adentro de la mesa, y la toma aprobada mira desde afuera: la vuelta de braza sale al otro lado que en la ficha. Gabriel eligió dejarlo así («B, dejarlo así», 21 dic): `lugares.py` no cambia.
 
 **`ojal-cerca` se abrió bastante:** de 36 a 95 d del nudo, y mira a otro punto. Es lo mínimo para que el nudo quepa con todo el viento, también en el reel. El nudo se ve más chico, también en el plano que explica por qué funciona. Si a Gabriel no le gusta, la otra salida es una cámara que siga al ojal, y eso se le pregunta.
 
