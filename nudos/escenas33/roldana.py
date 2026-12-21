@@ -1,18 +1,20 @@
 """«En la práctica» del ocho: el tope de la driza, que se traba en la roldana (`driza-en-la-roldana`).
 
-En el asta (`lugares.asta`), la punta de la driza cuelga de la vuelta de cornamusa con el ocho (Gabriel, 9 dic).
+En el asta (`lugares.asta`), la punta de la driza cuelga de la vuelta de cornamusa con el ocho (Gabriel, 9 dic). La
+bandera ya está guardada: la driza va sola, porque una bandera nunca toca el suelo (Gabriel, 21 dic).
 Lo que se ve (los planos aprobados, `tasks/t/planos-33.md`):
 1. **Los pasos** del ocho, donde está su copia del lugar, junto a la cornamusa: su firme sube a la cornamusa y su
    chicote cuelga.
 2. **Correr** (pieza 5, la cuerda corre por una guía): la driza se suelta de la cornamusa (`SOLTAR`) y la punta
-   cuelga derecha, por delante de ella; la bandera baja y la driza corre por su camino: sube por el asta, pasa por la
-   garganta de la roldana y baja por el otro lado. El ocho sube con ella hasta que topa en la caja de la roldana.
-3. **El tirón:** la bandera rebota, la driza afloja `REBOTE` d y vuelve a tirar: el ocho topa otra vez y se queda.
+   cuelga derecha, por delante de ella; una mano jala el otro tramo, a brazadas, y la driza corre por su camino: sube
+   por el asta, pasa por la garganta de la roldana y baja por el otro lado. El ocho sube con ella hasta que topa en la
+   caja de la roldana.
+3. **El tirón:** la mano afloja `REBOTE` d y jala otra vez: el ocho topa de nuevo y se queda.
 
-La driza es una sola cuerda y no se estira: cada punto suyo avanza lo mismo por el camino. La pieza: la driza de la
-aguja a la punta (la parte que corre, con el ocho) en `X`; la de la bandera (de la cola del destorcedor de abajo a la
-aguja), que baja con la bandera sin cambiar de forma, en `cuerdas["bandera"]`; y la bandera con sus destorcedores y
-ojales, en `movimientos`. El ocho, ya apretado, va entero como un cuerpo por el camino.
+La driza es una sola cuerda y no se estira: cada punto suyo avanza lo mismo por el camino. El otro tramo baja de la
+roldana casi derecho a la mano (`MANO`), y de ahí a la tierra, donde lo que ya bajó se queda como cayó (`monton`). La
+pieza: la driza de un poco antes de la roldana a la punta, con el ocho, en `X`; y la de antes, hasta la otra punta,
+en `cuerdas["tramo"]`. El ocho, ya apretado, va entero como un cuerpo por el camino.
 """
 from __future__ import annotations
 
@@ -30,15 +32,23 @@ LADEA = 0.35            # lo que baja de lado la driza suelta hasta quedar por d
 JUNTA = 12              # nodos de la driza que se redondean donde llega al firme del ocho, mientras se ata
 LIBRE_X = 10.0          # d: la punta suelta cuelga a esto del eje del asta, por delante de la cornamusa
 BAJA_K2 = 15.0          # d: bajo la última vuelta de la driza a los amarres, la punta suelta ya cuelga derecha
-ACELERA = 1.0           # s: lo que tarda la bandera en tomar su velocidad
-VEL = 110.0             # d/s: la bandera que baja (88 cm por segundo)
+MANO = (22.0, 130.0)    # d: la mano que jala el otro tramo, afuera de donde baja de la roldana, y su altura (1,04 m)
+ARRIBA = 40.0           # d: lo que `X` lleva del otro tramo, bajo la roldana, antes de jalar
+EN_TIERRA = 40.0        # d: lo que ya está en la tierra del otro tramo, antes de jalar
+ACELERA = 0.8           # s: lo que tarda la mano en tomar su ritmo
+VEL = 120.0             # d/s: lo más rápido de cada brazada
+BRAZADA = 0.8           # s: de una brazada a la siguiente
+MENGUA = 0.5            # la parte de la velocidad que baja al cambiar de mano
+FILA = (13.0, 6.0, 18)  # d: cómo cae la driza en la tierra: la mitad de cada ida, de una ida a la otra y cuántas
+CAE = 10.0              # d: el asa con que la driza llega a la tierra
 NUCLEO_R = 2.5          # d: del centro del ocho a donde empieza su firme
 REDONDEA = 12           # nodos del firme, antes del ocho, en que se reparte lo que dobla al entrar al nudo
 TOPA = 0.5              # d: el ocho topa en la caja de la roldana con su orilla (el radio de la cuerda)
-REBOTE = 3.0            # d: lo que la driza afloja cuando la bandera rebota
-REBOTE_S = 0.22         # s: lo que dura el rebote
+ESPERA = 0.3            # s: trabado, antes del segundo tirón
+REBOTE = 3.0            # d: lo que la mano afloja antes del segundo tirón
+AFLOJA = 0.35           # s: lo que tarda en aflojar
+JALA = 0.15             # s: el segundo tirón
 QUIETO = 0.8            # s: trabado, al final
-SE_MUEVEN = ("destorcedor", "destorcedor-abajo", "bandera", "ojal-bandera-arriba", "ojal-bandera-abajo")
 
 
 def _q(s: float) -> int:
@@ -75,30 +85,86 @@ def colgada(F, tF, destino) -> np.ndarray:
     return P.unir(a1, np.linspace(p1, p2, max(2, int(L1 / 0.1) + 1)), a2, np.linspace(p3, p3 - 900.0 * Z, 900))
 
 
+def la_mano(d: dict) -> np.ndarray:
+    """Dónde jala la mano el otro tramo: bajo donde sale de la roldana, un poco hacia afuera del asta."""
+    a = np.asarray(d["afuera"], float)
+    return np.array([a[0] - MANO[0], a[1], MANO[1]])
+
+
+def jalado(d: dict) -> tuple[np.ndarray, float]:
+    """El otro tramo, de la mano a la roldana y por su garganta hasta la pasada de adentro, y lo que mide de la mano a
+    la roldana. Sale de la garganta donde va derecho hacia la mano."""
+    v = np.asarray(d["vuelta"], float)
+    m = la_mano(d)
+    t = np.gradient(v, axis=0)
+    va = v - m
+    alinea = (t * va).sum(axis=1) / (np.linalg.norm(t, axis=1) * np.linalg.norm(va, axis=1))
+    i = int(np.argmax(alinea[:len(v) // 2]))
+    return P.unir(np.linspace(m, v[i], 500), v[i:]), float(np.linalg.norm(v[i] - m))
+
+
+def monton(en) -> np.ndarray:
+    """La driza que ya bajó a la tierra, como queda ahí, desde su punta: idas y vueltas flojas alrededor de `en` (la
+    vertical de la mano), sin pasar por encima de sí misma."""
+    ancho, paso, filas = FILA
+    x0, y0 = float(en[0]), float(en[1]) - paso * (filas - 1) / 2
+    a = np.linspace(0.0, np.pi, 24)
+    partes, antes = [], np.array([x0 + ancho, y0, P.SUELO])
+    for k in range(filas):
+        lado = -1.0 if k % 2 == 0 else 1.0
+        fin = np.array([x0 + lado * (ancho + 3.0 * np.sin(2.1 * k)), y0 + k * paso, P.SUELO])
+        r = paso / 2
+        partes += [np.linspace(antes, fin, 40),
+                   fin + np.column_stack([lado * r * np.sin(a), r * (1 - np.cos(a)), np.zeros(len(a))])]
+        antes = partes[-1][-1]
+    return P.unir(*partes)
+
+
+class BajoLaMano:
+    """El otro tramo de la mano a su punta. Lo que ya está en la tierra no se mueve: la driza que baja llega al montón
+    donde va la última, y sigue por él hasta la punta."""
+
+    def __init__(self, m):
+        self.m = np.asarray(m, float)
+        self.D = Camino(monton(self.m))
+        self.u = np.arange(0.0, self.D.w[-1] - 1.0, 1.0)
+        self.mide = np.maximum.accumulate([u + P.largo(self._cae(u)) for u in self.u])
+
+    def _cae(self, u: float) -> np.ndarray:
+        """De la mano a donde llega a la tierra, con u d ya acostados."""
+        return P.curva(self.m, -Z, self.D(u)[0], -self.D.tangente(u, 0.2), mano=CAE, n=200)
+
+    def __call__(self, w, total: float) -> np.ndarray:
+        """Los puntos a w d de la mano (hacia la punta), con `total` d de la mano a la punta."""
+        if not self.mide[0] <= total <= self.mide[-1]:
+            raise ValueError(f"bajo la mano van {total:.0f} d y el montón es para {self.mide[0]:.0f} a "
+                             f"{self.mide[-1]:.0f}")
+        w = np.asarray(w, float)
+        u = float(np.interp(total, self.mide, self.u))
+        C = Camino(self._cae(u))
+        return np.where((total - w <= u)[:, None], self.D(total - w), C(w * C.w[-1] / (total - u)))
+
+
 def camino(d: dict) -> np.ndarray:
-    """El camino por donde corre la driza suelta, desde el nudo aguja: sube a la roldana, la rodea, baja por fuera de
-    los amarres redondos y, bajo el último, cuelga derecha por delante de la cornamusa, hasta bajo la tierra."""
+    """El camino por donde corre la driza suelta, desde la mano: sube a la roldana, la rodea, baja por fuera de los
+    amarres redondos y, bajo el último, cuelga derecha por delante de la cornamusa, hasta bajo la tierra."""
     baja = np.asarray(d["baja"], float)
     K2 = np.asarray(d["K2"], float)
     i = int(np.argmin(np.linalg.norm(baja - K2, axis=1)))
     t = (baja[i] - baja[i - 1]) / np.linalg.norm(baja[i] - baja[i - 1])
-    return P.unir(d["sube"], d["vuelta"], baja[:i + 1], colgada(K2, t, [-LIBRE_X, K2[1], K2[2] - BAJA_K2]))
+    return P.unir(jalado(d)[0], baja[:i + 1], colgada(K2, t, [-LIBRE_X, K2[1], K2[2] - BAJA_K2]))
 
 
 class Camino:
-    """El camino G medido a lo largo (w, desde su principio). Antes de su principio sigue derecho hacia atrás."""
+    """El camino G medido a lo largo (w, desde su principio)."""
 
     def __init__(self, G):
         self.G = np.asarray(G, float)
         self.w = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(self.G, axis=0), axis=1))]
-        self.t0 = (self.G[1] - self.G[0]) / np.linalg.norm(self.G[1] - self.G[0])
 
     def __call__(self, w) -> np.ndarray:
         w = np.atleast_1d(np.asarray(w, float))
-        Q = np.column_stack([np.interp(w, self.w, self.G[:, k]) for k in range(3)])
-        antes = w < 0
-        Q[antes] = self.G[0] + w[antes, None] * self.t0
-        return Q
+        return np.column_stack([np.interp(w, self.w, self.G[:, k]) for k in range(3)])
 
     def tangente(self, w: float, paso: float = 1.0) -> np.ndarray:
         a, b = self([w - paso, w + paso])
@@ -116,19 +182,17 @@ def _giro(a, b) -> np.ndarray:
 
 
 def corrida(s_max: float) -> tuple[np.ndarray, int]:
-    """Lo que corre la driza en cada cuadro, desde que sale de la cornamusa: acelera, corre y topa (el cuadro en que
-    topa, el segundo de la tupla); rebota y topa otra vez, y se queda."""
-    a = VEL / ACELERA
-    s_a = 0.5 * a * ACELERA ** 2
-    t_topa = (ACELERA + (s_max - s_a) / VEL) if s_max > s_a else (2 * s_max / a) ** 0.5
-    n = _q(t_topa)
-    t = np.arange(1, n + 1) / P.FPS
-    s = np.where(t < ACELERA, 0.5 * a * t ** 2, s_a + VEL * (t - ACELERA))
-    s = np.minimum(s, s_max)
+    """Lo que corre la driza en cada cuadro, desde que sale de la cornamusa: la mano la jala a brazadas hasta que el
+    ocho topa (el cuadro en que topa, el segundo de la tupla); espera, afloja, jala otra vez y se queda."""
+    t = np.arange(1, _q(60.0) + 1) / P.FPS
+    v = VEL * P.suave(t / ACELERA) * (1 - MENGUA * (1 - np.cos(2 * np.pi * t / BRAZADA)) / 2)
+    s = np.cumsum(v) / P.FPS
+    n = int(np.argmax(s >= s_max)) + 1
+    s = s[:n]
     s[-1] = s_max
-    r = np.arange(1, _q(2 * REBOTE_S + QUIETO) + 1) / P.FPS
-    rebote = np.where(r < 2 * REBOTE_S, REBOTE * np.sin(np.pi * np.minimum(r / (2 * REBOTE_S), 1.0)), 0.0)
-    return np.r_[s, s_max - rebote], n
+    r = np.arange(1, _q(ESPERA + AFLOJA + JALA + QUIETO) + 1) / P.FPS - ESPERA
+    afloja = REBOTE * P.suave(r / AFLOJA) * (1 - np.clip((r - AFLOJA) / JALA, 0.0, 1.0) ** 2)
+    return np.r_[s, s_max - afloja], n
 
 
 def armar(Xs: list, fases: dict, fallas: list, d: dict, rol: dict, h: float, aviso=print) -> Escena33:
@@ -140,14 +204,15 @@ def armar(Xs: list, fases: dict, fallas: list, d: dict, rol: dict, h: float, avi
     C_ = np.asarray(d["cornamusa"], float)
     t_c = (C_[-1] - C_[-4]) / np.linalg.norm(C_[-1] - C_[-4])
     cuelga = P.curva(C_[-1], t_c, W[0], (W[3] - W[0]) / np.linalg.norm(W[3] - W[0]), mano=6.0, n=80)
-    quieta = P.remuestrear(P.unir(d["sube"], d["vuelta"], d["baja"], C_, cuelga), h)
+    sube, hasta_la_roldana = jalado(d)
+    quieta = P.remuestrear(P.unir(sube, d["baja"], C_, cuelga), h)          # desde la mano
     quieta[-1] = W[0]
     quieta = quieta[:-1]
     n_q = len(quieta)
     # Mientras se ata, el firme del ocho cambia de dirección donde llega la driza: la junta se redondea.
     X = [P.redondear(np.vstack([quieta, x]), n_q - JUNTA, n_q + 2) for x in Xs]
 
-    # Lo que mide cada nodo desde la aguja (la cuerda no se estira) y el camino de la driza suelta.
+    # Lo que mide cada nodo desde la mano (la cuerda no se estira) y el camino de la driza suelta.
     Xf = X[-1]
     q = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(Xf, axis=0), axis=1))]
     G = Camino(camino(d))
@@ -165,8 +230,21 @@ def armar(Xs: list, fases: dict, fallas: list, d: dict, rol: dict, h: float, avi
         R = _giro(abajo, H.tangente(q_top - f))
         return P.redondear(np.vstack([Q, H(q_top - f)[0] + ocho @ R.T]), n_c - REDONDEA, n_c + 2)
 
+    # Bajo la mano, hasta la otra punta: nodos cada h, y los que la driza pasa de la mano al correr.
+    bajo = BajoLaMano(la_mano(d))
+    n_b = int((bajo.mide[0] + EN_TIERRA) / h)
+    q_b = np.arange(n_b, 0, -1) * h
+
+    def pasados(w, s: float) -> np.ndarray:
+        """Los nodos que ya pasaron la mano, a w d de ella."""
+        return bajo(w, q_b[0] + s)
+
     def en(s: float) -> np.ndarray:
-        return junto(G(q[:n_c] - s), G, s)
+        w = q[:n_c] - s
+        Q = G(w)
+        if (w < 0).any():
+            Q[w < 0] = pasados(-w[w < 0], s)
+        return junto(Q, G, s)
 
     # Hasta dónde corre: el ocho topa en la caja de la roldana con su orilla.
     S = np.asarray(rol["centro"], float)
@@ -208,24 +286,22 @@ def armar(Xs: list, fases: dict, fallas: list, d: dict, rol: dict, h: float, avi
     fases["tiron"] = (soltar + n_topa, F - 1)
     corre = np.r_[np.zeros(soltar + 1), s]
 
-    # La bandera y lo que la lleva bajan lo que corre la driza, por la pasada de afuera.
-    bandera = P.remuestrear(P.unir(*(d[k] for k in ("cola", "ocho-abajo", "envuelve", "rabiza", "aguja"))), h)
-    bandera[-1] = Xf[0]
-    baja = -corre[:, None] * G.t0
-    pos = bandera[None] + baja[:, None]
-    mov = np.repeat(np.eye(4)[None], F, axis=0)
-    mov[:, :3, 3] = baja
-    cuerdas = {"bandera": {"desde": 0, "pos": pos}}
-    con_quiebre, peor = P.quiebres(X, cuerdas, F, [("bandera", False), ("X", False)], atado=n_atado - 1)
+    # `X` va desde un poco antes de la roldana; lo de antes, hasta la otra punta, es otra pieza de la misma cuerda.
+    k0 = max(int((hasta_la_roldana - ARRIBA) / h), 1)
+    pos = np.empty((F, n_b + k0 + 1, 3))
+    for f, sf in enumerate(corre):
+        pos[f] = np.vstack([pasados(q_b + sf, sf), X[f][:k0 + 1]]) if f == 0 or sf != corre[f - 1] else pos[f - 1]
+    X = [x[k0:] for x in X]
+    cuerdas = {"tramo": {"desde": 0, "pos": pos}}
+    con_quiebre, peor = P.quiebres(X, cuerdas, F, [("tramo", False), ("X", False)], atado=n_atado - 1)
     medidas = {"cuadros": F, "segundos": round((F - 1) / P.FPS, 2), "cuadros_atado": n_atado, "corre": round(s_max, 1),
-               "topa_en": round(float(np.linalg.norm(en(s_max)[n_c] - S)), 2),
+               "topa_en": round(float(np.linalg.norm(X[soltar + n_topa][n_c - k0] - S)), 2),
                "segundos_corriendo": round(n_topa / P.FPS, 2),
-               "lo_mas_bajo_de_la_bandera": round(float(np.nanmin(pos[-1][:, 2])), 1),
+               "bajo_la_mano": round(float(q_b[0] + s_max), 1),
                "quiebre": max((ang for nombre, (ang, _) in peor.items() if not nombre.endswith(P.EN_EL_ATADO)),
                               default=0.0),
                "quiebres": peor}
-    return Escena33(X, fases, list(fallas) + con_quiebre, medidas, cuerdas=cuerdas,
-                    movimientos={k: mov for k in SE_MUEVEN})
+    return Escena33(X, fases, list(fallas) + con_quiebre, medidas, cuerdas=cuerdas)
 
 
 def escena(spec, modelo, tramos, aviso=print) -> Escena33:
