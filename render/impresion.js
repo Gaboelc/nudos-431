@@ -6,7 +6,7 @@
    los nombres. «mejoras» son las de T7b (nudos/imprimir.py, MEJORAS); el supermuestreo no
    llega aquí: lo hace nudos/imprimir.py dibujando al doble y reduciendo.
    Con Blender (T16), nudos/blender.py pide después window.exportar() y window.soloNombres(). */
-import { crearEscena, nombresDe } from "./recursos/escena.js";
+import { crearEscena, crearMarcas, nombresDe } from "./recursos/escena.js";
 
 /* Las mejoras de la lista, como las recibe crearEscena. Sin ninguna, la escena de antes de T7b. */
 function opcionesMejoras(lista) {
@@ -68,12 +68,15 @@ window.dibujar = async function (trabajo) {
   const usar = trabajo.nombres || [];
   const [rw, rh] = trabajo.reservado || [0, 0];
   agregarNombres(trabajo.modelo);
+  const marcas = crearMarcas(document.querySelector(".tags"), trabajo.modelo);
+  if (marcas) await document.fonts.load('500 10px "IBM Plex Mono"');
   let escena = null;
   escena = crearEscena(stage, trabajo.modelo, {
     interactiva: false,
     movimientoReducido: true,
     reservado: rw && rh ? [{ x0: 0, y0: 0, x1: rw, y1: rh }] : [],
     mejoras: opcionesMejoras(trabajo.mejoras || []),
+    marcas,
     alRenderizar: () => escena && colocar(escena, usar),
     medidasNombres: () => Object.fromEntries(
       Object.entries(tags).map(([k, [el]]) => [k, usar.includes(k) ? medir(el) : { w: 0, h: 0 }])),

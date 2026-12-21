@@ -15,7 +15,12 @@ const RADIO = 0.5;        // la cuerda mide un diámetro
 const REMATE = 0.8;       // largo del remate en el chicote
 const ALTO = 1.6;         // alto mínimo que se considera al encuadrar: una cuerda sobre otra
 const MARGEN = 1.0;       // margen alrededor de la cuerda al encuadrar
-const AFUERA_PASO = 2.5, AFUERA_MAX = 30;   // el nombre de un firme sin lugar junto al nudo: más afuera, cada 2,5 d y hasta 30 d
+// La flecha que rodea una cuerda (formato v2.2): su radio y el largo de su punta, en diámetros, y de dónde a
+// dónde va, en grados: 0 es el lado de donde sale, 90 arriba, 180 el lado al que va y 270 abajo.
+const FLECHA_RADIO = 4.5, FLECHA_PUNTA = 1.5, FLECHA_DESDE = -45, FLECHA_HASTA = 282;
+// Donde se busca el nombre de un firme si junto a él no hay lugar: a qué distancias de la cuerda, cada cuánto
+// a lo largo de ella y hasta dónde, en diámetros.
+const OTROS_RADIOS = [2.8, 4.5, 6.5, 8.5, 10.5, 12.5], OTRO_PASO = 2.5, OTRO_MAX = 30;
 // Colores de cuerda (los de nudos/spec.py COLORES): claro, medio y oscuro de la trenza, y el
 // hilo trazador. En gris, la crema queda clara, el ámbar del resaltado medio y el azul oscuro.
 const COLORES = {
@@ -242,6 +247,64 @@ export function nombresDe(modelo) {
   return [...firmes, { clave: "chicote", texto: "Chicote" }];
 }
 
+/* Las marcas de los pasos (formato v2.2): un número en cada vuelta («numeros») y la flecha que rodea una
+   cuerda («flecha»). Van encima de la imagen, como los nombres, en `caja` (.tags, con su svg.lineas). La
+   escena dice dónde va cada una (`poner`) y mide un número para buscarle lugar (`medida`). Si ningún paso
+   lleva marcas, no se crea nada y devuelve null. */
+export function crearMarcas(caja, modelo) {
+  const cuantos = Math.max(0, ...modelo.pasos.map((p) => (p.numeros || []).length));
+  const conFlecha = modelo.pasos.some((p) => p.flecha);
+  if (!cuantos && !conFlecha) return null;
+  const svg = caja.querySelector(".lineas");
+  const trazo = (clase) => {
+    const el = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    el.setAttribute("class", clase); el.setAttribute("visibility", "hidden");
+    svg.append(el);
+    return el;
+  };
+  // El borde claro va debajo de toda la flecha: se distingue también donde pasa sobre una cuerda oscura.
+  const flecha = conFlecha ? { borde: trazo("flecha borde"), detras: trazo("flecha detras"),
+    delante: trazo("flecha"), punta: trazo("flecha punta") } : null;
+  const numeros = Array.from({ length: cuantos }, () => {
+    const el = document.createElement("span");
+    el.className = "numero"; el.hidden = true;
+    caja.append(el);
+    return el;
+  });
+  let ver = true;
+  return {
+    ver(si) { ver = si; },
+    medida() {
+      const el = numeros[0];
+      if (!el) return { w: 0, h: 0 };
+      const oculto = el.hidden;
+      if (oculto) { el.style.visibility = "hidden"; el.hidden = false; }
+      const m = { w: el.offsetWidth, h: el.offsetHeight };
+      if (oculto) { el.hidden = true; el.style.visibility = ""; }
+      return m;
+    },
+    poner(m) {
+      numeros.forEach((el, k) => {
+        const n = ver && m ? m.numeros[k] : null;
+        el.hidden = !n || !n.visible;
+        if (el.hidden) return;
+        el.textContent = n.texto;
+        el.classList.toggle("nuevo", n.nuevo);
+        el.style.transform = `translate(${n.x}px, ${n.y}px) translate(-50%, -50%)`;
+      });
+      if (!flecha) return;
+      const f = ver && m ? m.flecha : null;
+      const d = (lineas) => lineas.map((l) => "M" + l.map((p) => `${p.x} ${p.y}`).join("L")).join("");
+      for (const el of Object.values(flecha)) el.setAttribute("visibility", f ? "visible" : "hidden");
+      if (!f) return;
+      flecha.delante.setAttribute("d", d(f.delante));
+      flecha.detras.setAttribute("d", d(f.detras));
+      flecha.punta.setAttribute("d", d([f.punta]) + "Z");
+      flecha.borde.setAttribute("d", d([...f.delante, ...f.detras]) + d([f.punta]) + "Z");
+    },
+  };
+}
+
 /* La caja que se encuadra: la parte de la cuerda que queda dentro del encuadre de la
    especificación, en todos los pasos, con un margen. Sin encuadre, toda la cuerda. Con «encuadra»
    (nudos/girado.py), la de esos pasos en lugar de los que se dibujan. El paso del anillo, «parado»
@@ -299,7 +362,7 @@ function rol(material, nombre) {
   return material;
 }
 
-export function crearEscena(contenedor, modelo, { interactiva = true, movimientoReducido = false, alRenderizar = null, medidasNombres = null, reservado = [], mejoras = {}, fisico = null } = {}) {
+export function crearEscena(contenedor, modelo, { interactiva = true, movimientoReducido = false, alRenderizar = null, medidasNombres = null, reservado = [], mejoras = {}, fisico = null, marcas = null } = {}) {
   // Si el navegador no tiene WebGL, esto lanza una excepción y quien llama muestra el aviso.
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: !interactiva });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -674,20 +737,28 @@ export function crearEscena(contenedor, modelo, { interactiva = true, movimiento
       todos.push(...pts);
       const lleva = (clave) => !c.nombres || c.nombres.includes(clave);
       // El firme: el primer punto dentro del encuadre, con la cuerda que sigue hacia el nudo. Si
-      // ahí no hay lugar libre, más afuera a lo largo del firme (`afuera`, hacia la punta de la
-      // cuerda), cada AFUERA_PASO diámetros, mientras se vea: en el prusik, el firme del cordino
-      // entra al encuadre junto al nudo y su nombre lo tapaba (Gabriel, 21 dic: «la etiqueta estorba»).
+      // cerca de ahí no hay lugar libre, el nombre se busca más lejos de ese punto, después más
+      // afuera a lo largo del firme (`afuera`, hacia la punta de la cuerda) y por último hacia
+      // adentro, cada OTRO_PASO diámetros: en el prusik, el firme del cordino entra al encuadre
+      // junto al nudo y su nombre lo tapaba (Gabriel, 21 dic: «la etiqueta estorba»).
       const firmeEn = (k, siguiente, afuera) => {
         const t = plano(siguiente.clone().sub(pts[k]));
         const candidatos = alrededor(pts[k], t, [1.9, 2.8, 3.8, 5.0], [90, -90, 135, -135, 45, -45]);
-        let andado = 0;
-        for (let i = k + afuera, meta = AFUERA_PASO; i >= 0 && i < pts.length && meta <= AFUERA_MAX; i += afuera) {
-          andado += pts[i].distanceTo(pts[i - afuera]);
-          if (andado < meta) continue;
-          // Con su propio punto de la cuerda, para que la línea hasta la etiqueta sea corta.
-          for (const c of alrededor(pts[i], plano(pts[i - afuera].clone().sub(pts[i])), [2.8, 4.5, 6.5, 8.5],
-            [90, -90, 45, -45, 135, -135])) candidatos.push(Object.assign(c, { ancla: pts[i].clone() }));
-          meta += AFUERA_PASO;
+        // Cada lugar lleva su punto de la cuerda, para que la línea hasta el nombre sea corta.
+        const otros = (i, dir) => {
+          for (const c of alrededor(pts[i], dir, OTROS_RADIOS, [90, -90, 45, -45, 135, -135])) {
+            candidatos.push(Object.assign(c, { ancla: pts[i].clone() }));
+          }
+        };
+        otros(k, t);
+        for (const hacia of [afuera, -afuera]) {
+          let andado = 0, meta = OTRO_PASO;
+          for (let i = k + hacia; i >= 0 && i < pts.length && meta <= OTRO_MAX; i += hacia) {
+            andado += pts[i].distanceTo(pts[i - hacia]);
+            if (andado < meta) continue;
+            otros(i, plano(pts[i - hacia].clone().sub(pts[i])));
+            meta += OTRO_PASO;
+          }
         }
         const f = { punto: pts[k].clone(), firme: pts[k].clone(), candidatos };
         f.etiqueta = f.candidatos[0];
@@ -710,7 +781,11 @@ export function crearEscena(contenedor, modelo, { interactiva = true, movimiento
     });
     if (chicote) nombres.chicote = chicote;
     if (vertexColors) sombraDeContacto(geos, ejesDedos.length ? ejesPalos.concat(ejesDedos) : ejesPalos);
-    return { grupo, tubos, pts: todos, nombres };
+    const numeros = (paso.numeros || []).map((x) => {
+      const punto = new THREE.Vector3(...x.p);
+      return { texto: x.texto, nuevo: x.nuevo, punto, lugar: punto.clone() };
+    });
+    return { grupo, tubos, pts: todos, nombres, marcas: { numeros, flecha: paso.flecha || null } };
   }
 
   function mostrarPaso(n) {
@@ -807,6 +882,96 @@ export function crearEscena(contenedor, modelo, { interactiva = true, movimiento
     return activo ? activo.nombres : null;
   }
 
+  /* La flecha del paso, en el mundo: una vuelta alrededor de la cuerda, en el plano que la corta. Sale de
+     abajo, sube por el lado contrario al que va, pasa por encima, baja por detrás y vuelve por debajo. */
+  function vueltaDeFlecha(f) {
+    const c = new THREE.Vector3(...f.p), lado = new THREE.Vector3(f.lado[0], f.lado[1], 0);
+    const pts = [];
+    for (let g = FLECHA_DESDE; g <= FLECHA_HASTA; g += 3) {
+      const a = (g * Math.PI) / 180;
+      const q = c.clone().addScaledVector(lado, -FLECHA_RADIO * Math.cos(a));
+      q.z += FLECHA_RADIO * Math.sin(a);
+      pts.push(q);
+    }
+    return { c, pts };
+  }
+
+  /* La flecha en pantalla: lo que queda de este lado de la cuerda («delante», continuo), lo que pasa por
+     detrás («detras», a trazos) y la punta. */
+  function flechaEnPantalla(f) {
+    const { c, pts } = vueltaDeFlecha(f);
+    const ve = pts.map((p) => p.clone().sub(c).dot(camera.position.clone().sub(p)) > 0);
+    const s = pts.map((p) => proyectar(p));
+    const lineas = { delante: [], detras: [] };
+    let actual = null;
+    for (let k = 1; k < s.length; k++) {
+      const cual = ve[k - 1] && ve[k] ? "delante" : "detras";
+      if (!actual || actual.cual !== cual) { actual = { cual, l: [s[k - 1]] }; lineas[cual].push(actual.l); }
+      actual.l.push(s[k]);
+    }
+    const fin = s[s.length - 1], antes = s[s.length - 4];
+    const d = Math.hypot(fin.x - antes.x, fin.y - antes.y) || 1;
+    const ux = (fin.x - antes.x) / d, uy = (fin.y - antes.y) / d;
+    const L = FLECHA_PUNTA * pxPorDiametro();
+    const punta = [{ x: fin.x + ux * L, y: fin.y + uy * L }, { x: fin.x - uy * L * 0.5, y: fin.y + ux * L * 0.5 },
+      { x: fin.x + uy * L * 0.5, y: fin.y - ux * L * 0.5 }];
+    return { ...lineas, punta };
+  }
+
+  function pxPorDiametro() {
+    const derecha = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
+    const a = proyectar(centroFit), b = proyectar(centroFit.clone().add(derecha));
+    return Math.hypot(b.x - a.x, b.y - a.y);
+  }
+
+  /* Dónde va cada número del paso: el lugar libre más cercano a su vuelta, y primero hacia arriba de la
+     imagen. Se guarda en el mundo, para que siga a su vuelta al girar la cámara. */
+  function colocarNumeros(numeros, obstaculos, r, puestos, w, h, enReservado) {
+    const m = marcas.medida();
+    if (!m.w) return;
+    const hw = m.w / 2 + 2, hh = m.h / 2 + 2, u = pxPorDiametro();
+    const derecha = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
+    const arriba = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1);
+    const lugares = [];
+    for (let d = 1.2; d <= 8; d += 0.4) for (let g = 0; g <= 180; g += 15) for (const lado of g % 180 ? [1, -1] : [1]) {
+      const a = (g * lado * Math.PI) / 180;
+      lugares.push({ x: d * Math.sin(a), y: d * Math.cos(a), costo: d + g / 40 });
+    }
+    lugares.sort((a, b) => a.costo - b.costo);
+    for (const n of numeros) {
+      const q0 = proyectar(n.punto);
+      let mejor = null, mejorD = -Infinity;
+      for (const l of lugares) {
+        const q = { x: q0.x + l.x * u, y: q0.y - l.y * u };
+        if (q.x - hw < 0 || q.x + hw > w || q.y - hh < 0 || q.y + hh > h || enReservado(q, hw, hh)) continue;
+        let d = Infinity;
+        for (const o of puestos) {
+          const dx = Math.max(Math.abs(o.x - q.x) - hw - o.hw, 0), dy = Math.max(Math.abs(o.y - q.y) - hh - o.hh, 0);
+          d = Math.min(d, Math.hypot(dx, dy) - 2);
+        }
+        for (const p of obstaculos) {
+          if (d < mejorD) break;
+          const dx = Math.max(Math.abs(p.x - q.x) - hw, 0), dy = Math.max(Math.abs(p.y - q.y) - hh, 0);
+          d = Math.min(d, Math.hypot(dx, dy) - (p.r ?? r));
+        }
+        if (d > mejorD) { mejor = { l, q }; mejorD = d; }
+        if (d >= 0) break;
+      }
+      if (!mejor) continue;
+      n.lugar = n.punto.clone().addScaledVector(derecha, mejor.l.x).addScaledVector(arriba, mejor.l.y);
+      puestos.push({ x: mejor.q.x, y: mejor.q.y, hw, hh });
+    }
+  }
+
+  function ponerMarcas() {
+    if (!activo) return;
+    const { numeros, flecha } = activo.marcas;
+    marcas.poner({
+      numeros: numeros.map((n) => ({ texto: n.texto, nuevo: n.nuevo, ...proyectar(n.lugar) })),
+      flecha: flecha ? flechaEnPantalla(flecha) : null,
+    });
+  }
+
   /* Elige en pantalla dónde va cada nombre: el primer lugar, de cerca hacia afuera, donde la
      etiqueta entra completa en el escenario, fuera de las zonas reservadas, sin tapar ningún
      tramo. Si no hay ninguno, el menos tapado. Se recalcula cuando la cámara se queda quieta, no mientras se mueve, para
@@ -826,6 +991,13 @@ export function crearEscena(contenedor, modelo, { interactiva = true, movimiento
     const a = pantalla(centroFit), b = pantalla(centroFit.clone().addScaledVector(derecha, RADIO * grosorMax));
     const r = Math.hypot(b.x - a.x, b.y - a.y);   // radio de la cuerda más gruesa en px
     const puestos = [];   // etiquetas ya colocadas: tampoco se pueden tapar entre sí
+    if (marcas) {
+      // La flecha y los números van primero: están pegados a su vuelta. Los nombres los esquivan.
+      const { numeros, flecha } = activo.marcas;
+      if (flecha) P.push(...vueltaDeFlecha(flecha).pts.map((p) => ({ ...pantalla(p), r: 0.35 * r })));
+      const reservada = (q, hw, hh) => reservado.some((z) => q.x + hw > z.x0 && q.x - hw < z.x1 && q.y + hh > z.y0 && q.y - hh < z.y1);
+      colocarNumeros(numeros, P, r, puestos, w, h, reservada);
+    }
     for (const [clave, nom] of Object.entries(activo.nombres)) {
       const m = medidas[clave];
       if (!m || !m.w) continue;
@@ -844,7 +1016,7 @@ export function crearEscena(contenedor, modelo, { interactiva = true, movimiento
         for (const p of P) {
           if (d < mejorD) break;   // ya no puede ganar
           const dx = Math.max(Math.abs(p.x - q.x) - hw, 0), dy = Math.max(Math.abs(p.y - q.y) - hh, 0);
-          d = Math.min(d, Math.hypot(dx, dy) - r);
+          d = Math.min(d, Math.hypot(dx, dy) - (p.r ?? r));
         }
         if (d >= 0) { mejor = c; mejorQ = q; break; }
         if (d > mejorD) { mejor = c; mejorD = d; mejorQ = q; }
@@ -861,6 +1033,7 @@ export function crearEscena(contenedor, modelo, { interactiva = true, movimiento
     if (fisico) fisico.renderizar(!anim && !enMovimiento);
     else renderer.render(scene, camera);
     pendiente = false;
+    if (marcas) ponerMarcas();
     if (alRenderizar) alRenderizar();
   }
 
