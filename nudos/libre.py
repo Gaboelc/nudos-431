@@ -41,6 +41,10 @@ LIMITES = {
 # contra otra (T15g dibuja la sección aplastada). El 0,97 de siempre cuida a la relajación, que
 # no garantiza nada.
 LIMITES_MOTOR = {**LIMITES, "separacion_min": 0.95}
+# Lo más que doblan dos tramos vecinos (de largo H), en grados. La curvatura se mide saltando un
+# tramo y no ve una cuerda en sierra, que dobla a un lado y al otro: la del tensor ajustable 4 con
+# el motor doblaba 81° en cada nodo y cumplía. En los otros 35 nudos, lo más es 23° (21 dic).
+SIERRA_MAX = 40.0
 
 
 class TrazadoError(ValueError):
@@ -178,7 +182,8 @@ def asentar_o_relajar(X, h, reparto: Reparto | None = None, anfitrion=None, moto
     choques, o si el paso asentado queda fuera de los límites, el paso se asienta otra vez desde
     la cuerda relajada, la de las fichas sin el motor, y sin separarla: relajar() ya la deja sin
     choques ni dobleces. Antes de T19 pasaba en 15 de los 36 nudos, donde la cuerda va apretada:
-    las correcciones de largo de separar la arrugaban en zigzag, o separar dejaba dobleces que
+    las correcciones de largo de separar la arrugaban en zigzag (el tensor ajustable 4 cumplía los
+    límites así, y ahora se mira también la sierra: `_sierra`), o separar dejaba dobleces que
     la memoria guardaba (ver «Antes de T19» en tasks/plan.md). Si tampoco así se puede, queda
     lo del primer intento. Los pasos que salían bien con el motor salen igual."""
     from .fisica import usar_motor
@@ -204,7 +209,8 @@ def asentar_o_relajar(X, h, reparto: Reparto | None = None, anfitrion=None, moto
 
 def cumple_limites(Xr, h, reparto: Reparto | None, limites: dict) -> bool:
     """Si la cuerda cumple la separación, la curvatura y el estiramiento de `limites`, medidos
-    como en _resultado (la secuencia y el anfitrión los mide quien la construye)."""
+    como en _resultado, y no va en sierra (la secuencia y el anfitrión los mide quien la
+    construye)."""
     rep = reparto or Reparto.una(len(Xr))
     radio = math.inf
     for k in range(len(rep.inicios)):
@@ -214,7 +220,19 @@ def cumple_limites(Xr, h, reparto: Reparto | None, limites: dict) -> bool:
     largos = np.linalg.norm(np.diff(Xr, axis=0), axis=1)[rep.seguido]
     return (_separacion(Xr, h, rep)[0] >= limites["separacion_min"]
             and radio >= limites["curvatura_min"]
-            and float(np.abs(largos / h - 1).max()) <= limites["estiramiento_max"])
+            and float(np.abs(largos / h - 1).max()) <= limites["estiramiento_max"]
+            and _sierra(Xr, rep)[0] <= SIERRA_MAX)
+
+
+def _sierra(X, reparto: Reparto | None = None) -> tuple[float, np.ndarray]:
+    """Lo más que doblan dos tramos vecinos de una misma cuerda, en grados, y dónde."""
+    rep = reparto or Reparto.una(len(X))
+    t = np.diff(X, axis=0)
+    t = t / np.maximum(np.linalg.norm(t, axis=1, keepdims=True), 1e-12)
+    ang = np.degrees(np.arccos(np.clip((t[1:] * t[:-1]).sum(1), -1.0, 1.0)))
+    ang[~rep.interior[1:-1]] = 0.0   # entre una cuerda y la siguiente no hay tramo
+    i = int(ang.argmax())
+    return float(ang[i]), X[i + 1]
 
 
 def _en_la_mesa(anfitrion: Anfitrion | None, n: int) -> dict:
@@ -335,6 +353,10 @@ def _resultado(n: int, Xr, h: float, secuencia, resaltado, buscar=None, medir=No
     if medir is not None:
         extra, otras = medir(Xr)
         medidas.update(extra)
+    sierra, donde_sierra = _sierra(Xr, rep)
+    if sierra > SIERRA_MAX:
+        otras = [*otras, f"Paso {n}: la cuerda va en sierra: dos tramos vecinos doblan {sierra:.0f}°; el "
+                         f"máximo es {SIERRA_MAX:.0f}°. Cerca de ({donde_sierra[0]:.1f}, {donde_sierra[1]:.1f})."]
     return Resultado(
         n=n,
         puntos=Xr,
