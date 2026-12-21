@@ -76,7 +76,7 @@ El viento de cada escena dura lo que el video necesita, hasta unos 25 s en el re
 - **Amarre redondo:** atar (las vueltas; «amarre») · por qué (los ahorcados a 3 veces con «y los ahorcados», y con «Con la cuerda tensa» el otro amarre y el asta que se para; «amarre-cerca» → «amarres») · viento (la bandera sube a 2 veces y el viento mueve el asta; «asta-medio») · los amarres en el viento · de lejos («amarres» → «bandera»). El diseño ata los palos acostados; en el lugar el asta ya está parada, así que «amarre» y «amarre-cerca» miran el amarre de abajo parado. Si el motor los ata acostados, esas dos tomas siguen a la junta, como las de la mesa (`_mira_junta`).
 
 **El comedor, plano por plano** (el sol viene de +y; las tomas nuevas van en `TOMAS["comedor"]` junto a las del as de guía, que no cambian):
-- **Simple:** atar («ojal», con el sol de lado) · por qué («ojal-cerca») · correr (uso; «esquina-poste») · topado (sin voz; «ojal-cerca») · de lejos («esquina-poste» → «poste-lejos»).
+- **Simple:** atar («ojal», con el sol de lado) · por qué («ojal-cerca») · correr (uso; «esquina-poste») · topado (sin voz; «ojal-cerca») · de lejos («esquina-alta» → «poste-lejos», más altas; Gabriel, 21 dic).
 - **Ocho doble:** atar y enganchar («farol») · por qué («farol-cerca») · colgar («mesa-farol») · la gaza quieta · de lejos («farol» → «comedor-mesa»).
 - **Vuelta de escota:** atar («escota») · por qué («escota-cerca») · ráfaga («esquina-c») · en el viento · de lejos («esquina-c» → «arbol-c»).
 - **Pescador doble:** atar («anillo») · por qué («anillo-cerca») · ráfaga («esquina-a») · en el viento · de lejos («esquina-a» → «toldo-a»).
