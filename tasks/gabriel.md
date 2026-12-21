@@ -4,13 +4,12 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-- **Los videos en 4K:** no se corren todavía («Entonces si no son el video final para que lo voy a correr?», 10 dic); `D:/nudos/render-4k.ps1` queda listo para cuando Gabriel apruebe las previas (la gestora lo pone al día antes). El fin de semana va al aire nuevo, las dos cuerdas y las previas que cambien («Sí, úsalo así», 10 dic).
-- **Las previas del fin de semana:** aprobadas («Sí, lánzalas», 10 dic); la gestora las lanza antes de las 4:30 con los que aten enteros esta noche. Gabriel deja la computadora encendida y sin suspender. Después del corte, el aire nuevo de la punta en unos 25 pasos («Después del corte», 10 dic).
-- **El fin de semana:** Gabriel se va el viernes 11 dic a las 4:30 a. m. (lo dijo el 9 dic), así que lo que quede corriendo se lanza el jueves 10 en la noche. El atado se integra el jueves con lo que ya ata («Sí, el jueves», 9 dic). Horario aprobado («Sí, así», 9 dic, 094efbd): el atado corta a las 18:00; de 18:00 a 21:30, referencia, sellado y suite; de 21:30 a 2:00, el atado completo; de 2:00 a 3:00, la tabla y la integración; antes de las 4:30, las previas. El jueves en la tarde, la gestora le pregunta si se lanzan las previas de prueba de los nudos que atan enteros, con la lista y lo que tarda. Revisado (9 dic): las 36 especificaciones tienen su guion entero (la `voz` de cada paso y el bloque `video`); la locución se genera al hacer la previa con Qwen3-TTS en la tarjeta y queda en el caché de la voz, así que la que falte suma tiempo de tarjeta.
+- **El paso 3 del fugitivo** (en la fila): la cola de la pausa 3 en U junto al nudo, con el seno de hoy y la cola acostada después; cambia el paso 3 aprobado. La imagen: `D:/nudos/atar-33/sesion/fug21/fugitivo-3-cola-en-u.png`. Recomendación del atado: sí. Va después de los nudos que no atan (21 dic).
+- **Las previas que vayan llegando**, una a la vez: la liberación (pasos 2 y 4) y el fugitivo (2 y 4) del atado; los nudos que no atan; el prusik; y la propuesta de piezas comunes de las escenas de los 33.
+- **Los cruces que haya que cambiar** en la mariposa, la silla de bombero, el arnés y el as de guía español, con su imagen, de a uno.
+- **Los videos en 4K:** no se corren hasta que estén las previas de los 36 y T19 («Entonces si no son el video final para que lo voy a correr?», 10 dic); `D:/nudos/render-4k.ps1` se pone al día antes.
 
-Los lugares de T19, retomados (3 dic): cada descarga se le pide de a una (Poly Haven, CC0). El farol, la manta del saco, el termo, el bidón y la tabla de picar, aprobados (3 dic); las de los lugares que siguen (la tienda, la leña, el asta…), cuando lleguen.
-
-Para hacer él, sin prisa:
+Para hacer él, cuanto antes (21 dic, para no esperar a la imprenta al final):
 - Preguntarle a la imprenta el sangrado, el perfil de color y el formato del archivo (D8, antes de T13): el mensaje y dos PDF de muestra, en `D:/nudos/imprenta`.
 
 ## Cuando estén

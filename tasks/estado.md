@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 21 dic de 2026, 1:33. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 21 dic de 2026, 1:36. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5. Los tres pilotos están terminados: el 4K, el reel y la copia del visor, aprobados («Ya los ví, está bien», 3 dic) y en el sitio. Ahora, los otros 33 (T19): los lugares, aprobados y en `main` (a9bc237, 8 dic); el atado de los 33, en su rama (el fugitivo 3, a ver en su previa); después, los planos de cada nudo y la cola de videos.
 
@@ -111,7 +111,7 @@ Desde el 21 dic («Acelera con este plan…»): el motor, en varias sesiones a l
 | T8: el grupo 2 del motor y los pilotos | El grupo 2, en `main` (de234f0), y sus piezas en `D:/nudos/cuadros`. Le queda el video del paso 6 (del nudo plano al anillo), pieza aparte | Quieta | local_c2de7ba4-81be-4f9d-9e5c-13ca39d8efab |
 | YouTube: subir los videos y crecer en vistas | La frase del cierre del reel: Gabriel eligió la de la revisión (4 dic). Quieta: Gabriel sube el as de guía; Analytics del 24 al 31 dic | Quieta | local_a60b4d76-d16d-48b3-87cb-e69861dc82bd |
 
-La gestora: la que abrió Gabriel el 29 nov, 22:30.
+La gestora: la que abrió Gabriel el 29 nov, 22:30, se cierra el 21 dic (Gabriel quiere sesiones nuevas en lugar de las largas). **Para la gestora que sigue:** lo primero, mándale tu id con SendMessage a las cuatro sesiones activas (el atado local_9ece8602, no-atan local_bf30ee69, prusik local_56a42590 y escenas-33 local_da61a81c), porque sus instrucciones nombran a la gestora vieja (local_718573e6); pídeles que te manden ahí sus avisos. La fila de Gabriel está al día en `tasks/gabriel.md`. La sesión vieja de dos cuerdas (local_34d597a9) quedó archivada («Si, archivala», 21 dic). El tablero: el artifact 217303e3-c4bc-43ec-9237-778d90c09755, con `tablero.py` y el html envuelto en su esqueleto.
 
 ## La fila de Gabriel (los primeros)
 
