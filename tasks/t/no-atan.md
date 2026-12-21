@@ -38,7 +38,7 @@ El prusik no es de esta sesión (va en dos cuerdas). La cabeza de turco y la esl
 | ocho doble | 20 fallas (el 4) | Sin cambio. El paso 4 pasa el seno y aprieta el nudo a la vez, y la guía cierra la vuelta antes de que pase el seno (76 cambios de encima en la guía). Lo natural: pasar el seno con el nudo abierto y apretar después; pide una pose intermedia solo en el video, o partir el paso de la ficha (eso se le pregunta a Gabriel). Probado y descartado: el seno más abierto (peor: 10,65 d). |
 | silla de bombero | 20 fallas (el 4) | La cuerda que corre le da guía (antes, `TrazadoError`), pero el cruce 8 queda al revés (2,87 d). Cada gaza tendría que tirar la cuerda desde su lado; hoy `poses_video` pone toda la cuerda de más en el firme del comienzo (`o`) en los nudos de dos firmes, y habría que repartirla entre los dos. |
 
-Las previas (960 × 540, dentro del candado): el arnés y la mariposa, mandadas a la gestora; el adujado y el refuerzo, en la fila. Comprobado: las huellas de las guías de los 36 (los libres y las 7 plantillas) son iguales a las de `main` en 125 pasos, y cambian solo los pasos de arriba. `referencia` y `comparar` del arnés y la mariposa contra `main`: 2 de 2 iguales. Las pruebas: `test_corre_por_su_camino.py` (nueva), `test_largo_fijo.py`, `test_plantilla_largo_fijo.py`, `test_dos_cuerdas.py` y `test_puno_de_mono.py` pasan. Las salidas, en `D:/nudos/no-atan/` (las tiras de antes y ahora, en `tiras/`).
+Las previas (960 × 540, dentro del candado): las cuatro, mandadas a la gestora. Comprobado: las huellas de las guías de los 36 (los libres y las 7 plantillas) son iguales a las de `main` en 125 pasos, y cambian solo los pasos de arriba. `referencia` y `comparar` del arnés y la mariposa contra `main`: 2 de 2 iguales. Las pruebas: `test_corre_por_su_camino.py` (nueva), `test_largo_fijo.py`, `test_plantilla_largo_fijo.py`, `test_dos_cuerdas.py` y `test_puno_de_mono.py` pasan. Las salidas, en `D:/nudos/no-atan/` (las tiras de antes y ahora, en `tiras/`).
 
 ## Para la próxima sesión
 
@@ -53,8 +53,8 @@ Las previas (960 × 540, dentro del candado): el arnés y la mariposa, mandadas 
 - [ ] Ocho doble (el 4) y tensor (el 3) atan sin fallas.
 - [x] Mariposa alpina, silla de bombero, arnés de hombre y as de guía español: el diagnóstico de cada cruce (ninguno cambia; 21 dic). Atan la mariposa y el arnés.
 - [ ] Silla de bombero (el 4) y as de guía español (2, 4, 5 y 6) atan sin fallas.
-- [ ] `referencia` y `comparar` de cada nudo arreglado: el arnés y la mariposa, iguales; el adujado y el refuerzo, en la fila del candado.
-- [ ] Una previa por nudo cuando ate (960 × 540), mandada a la gestora con su tira: el arnés y la mariposa (la segunda, sin el rollo del paso 2), mandadas (21 dic); el adujado y el refuerzo, en la fila del candado.
+- [x] `referencia` y `comparar` de cada nudo arreglado contra `main`: «4 de 4 nudos iguales» (el arnés, la mariposa, el adujado y el refuerzo; 21 dic).
+- [x] Una previa por nudo cuando ate (960 × 540), mandada a la gestora con su tira: el arnés, la mariposa (la segunda, sin el rollo del paso 2), el adujado (la segunda, sin ondas) y el refuerzo (21 dic). En el refuerzo 3, el extremo se ve algo ondulado en el aire: la guía lo estira hasta un 16 % donde se junta con lo que queda sobre el cabo. Armarla tramo a tramo hace que el codo entre en el cabo (0,1 d) o se encoja (0,73 h).
 
 ## Qué espera a Gabriel
 
