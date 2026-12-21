@@ -156,7 +156,8 @@ def test_el_nudo_de_la_estaca_2_no_se_mueve_despues_del_apretado(escena):
 
 
 def test_la_escena_esta_en_ESCENAS():
-    assert {"perimetro-de-estacas", "linterna-en-la-entrada", "saco-de-arroz", "viento-a-la-estaca"} <= set(ESCENAS)
+    assert {"perimetro-de-estacas", "linterna-en-la-entrada", "saco-de-arroz", "viento-a-la-estaca",
+            "driza-en-la-roldana"} <= set(ESCENAS)
 
 
 def test_tensar_con_el_motor_deja_la_cuerda_mas_tensa_y_quieta_en_su_principio():
@@ -647,3 +648,92 @@ def test_el_tensor_no_se_mueve_al_tensar_ni_con_el_viento(tensor):
     L = tensor.cuerdas["linea"]["pos"]
     fin = L[-1][np.all(np.isfinite(L[-1]), axis=1)]
     assert np.linalg.norm(fin[-1] - tensor.X[-1][0]) < 0.3
+
+
+# --------------------------------------------------------------------------
+# El ocho en la punta de la driza, que corre por la roldana hasta que topa
+# --------------------------------------------------------------------------
+from nudos.escenas33 import roldana as ER   # noqa: E402
+
+_S = np.array([-8.7, 0.0, 600.0])           # la roldana de mentira, como la del asta: su eje es y
+
+
+def _driza_falsa() -> dict:
+    """Una asta de mentira, como la del lugar (el palo en x = 0, la driza por −x): la driza sube por fuera a la
+    roldana, la rodea por arriba, baja junto al palo hasta la cornamusa (dos vueltas de mentira) y su punta cuelga;
+    la bandera, del otro lado."""
+    rho = 2.9
+    phi = np.linspace(np.pi, 0.0, 40)
+    vuelta = _S + rho * np.column_stack([np.cos(phi), np.zeros(40), np.sin(phi)])
+    K1, K2, C0 = np.array([-5.2, 0.0, 320.0]), np.array([-5.2, 0.0, 250.0]), np.array([-4.0, 0.0, 160.0])
+    baja = P.unir(np.linspace(vuelta[-1], K1, 200), np.linspace(K1, K2, 60), np.linspace(K2, C0, 80))
+    u = np.linspace(0.0, 1.0, 200)          # dos vueltas de mentira, sin esquinas: sale y llega derecha hacia abajo
+    cornamusa = C0 + np.column_stack([-3.0 * np.sin(2 * np.pi * u) ** 2, 1.5 * np.sin(2 * np.pi * u) ** 2, -20.0 * u])
+    x = _S[0] - rho
+    aguja = np.linspace([x, 0.0, 545.0], [x, 0.0, 560.0], 20)
+    return {"sube": np.linspace(aguja[-1], vuelta[0], 60), "vuelta": vuelta, "baja": baja, "cornamusa": cornamusa,
+            "cola": np.linspace([x, 0.0, 450.0], [x, 0.0, 480.0], 20),
+            "ocho-abajo": np.linspace([x, 0.0, 480.0], [x, 0.0, 485.0], 5),
+            "envuelve": np.linspace([x, 0.0, 485.0], [x, 0.0, 487.0], 3),
+            "rabiza": np.linspace([x, 0.0, 487.0], [x, 0.0, 545.0], 40), "aguja": aguja,
+            "K1": K1, "K2": K2, "adentro": vuelta[-1], "afuera": vuelta[0]}
+
+
+def _ocho_falso(arriba) -> np.ndarray:
+    """Un ocho de mentira, ya en el asta y sin esquinas: el firme baja 20 d desde `arriba`, da una vuelta entera de
+    radio 1,5 (corrida 1 d de lado, para no cruzarse) y el chicote cuelga 15 d."""
+    arriba = np.asarray(arriba, float)
+    firme = np.linspace(arriba, arriba - [0.0, 0.0, 20.0], 101)
+    p0 = firme[-1]
+    th = np.linspace(np.pi, 3 * np.pi, 200)[1:]
+    vuelta = p0 + [1.5, 0.0, 0.0] + np.column_stack([1.5 * np.cos(th), (th - np.pi) / (2 * np.pi), 1.5 * np.sin(th)])
+    chicote = np.linspace(vuelta[-1], vuelta[-1] - [0.0, 0.0, 15.0], 76)[1:]
+    return P.remuestrear(np.vstack([firme, vuelta, chicote]), 0.2)
+
+
+@pytest.fixture(scope="module")
+def roldana():
+    d = _driza_falsa()
+    W = _ocho_falso(d["cornamusa"][-1] - [0.0, 0.0, 6.0])
+    fases = {"paso 1": (0, 1), "paso 2": (1, 2), "paso 3": (2, 3), "apretar": (3, 4)}
+    rol = {"centro": _S.tolist(), "radio": 2.4, "sale": 1.2}
+    return ER.armar([W] * 5, fases, [], d, rol, 0.2), d
+
+
+def test_el_ocho_tiene_las_fases_que_piden_sus_planos(roldana):
+    e, _ = roldana
+    assert e.fallas == []
+    assert e.fases["correr"][0] == e.fases["apretar"][1]
+    assert e.fases["tiron"] == (e.fases["correr"][1], len(e.X) - 1)
+
+
+def test_el_ocho_topa_en_la_caja_de_la_roldana_por_su_lado(roldana):
+    e, _ = roldana
+    assert e.medidas["topa_en"] == pytest.approx(2.4 + 1.2 + ER.TOPA, abs=0.05)
+    final = e.X[-1]
+    assert np.linalg.norm(final - _S, axis=1).min() > 2.0        # la cuerda pasa por la garganta, no por el eje
+    ocho = final[-60:]
+    assert ocho[:, 0].min() > _S[0] and ocho[:, 2].max() < _S[2]    # bajo la roldana, del lado de la punta
+
+
+def test_la_driza_no_se_estira_al_correr(roldana):
+    e, _ = roldana
+    L0 = P.largo(e.X[e.fases["apretar"][1]])
+    for k in range(e.fases["correr"][0], len(e.X), 15):
+        assert P.largo(e.X[k]) == pytest.approx(L0, rel=0.01)
+
+
+def test_la_bandera_baja_lo_que_corre_la_driza(roldana):
+    e, d = roldana
+    baja = e.cuerdas["bandera"]["pos"][-1] - e.cuerdas["bandera"]["pos"][0]
+    assert np.allclose(baja, baja[0])
+    assert baja[0][2] == pytest.approx(-e.medidas["corre"], abs=0.5)
+    assert np.allclose(e.movimientos["bandera"][-1][:3, 3], baja[0])
+    assert np.linalg.norm(e.cuerdas["bandera"]["pos"][-1][-1] - e.X[-1][0]) < 0.3     # sigue unida a la que corre
+
+
+def test_la_driza_suelta_dobla_sin_puntas():
+    C = ER.colgada([0.0, 0.0, 100.0], [0.0, 0.0, 1.0], [-10.0, 0.0, 85.0])
+    a, _ = P.quiebre(P.remuestrear(C, 0.2))
+    assert a < 15.0
+    assert C[-1][0] == pytest.approx(-10.0, abs=0.5) and C[-1][2] < 0
