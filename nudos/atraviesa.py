@@ -16,6 +16,7 @@ del video: no cambia la huella del caché.
 """
 from __future__ import annotations
 
+from contextlib import contextmanager
 from dataclasses import dataclass
 
 import numpy as np
@@ -163,3 +164,86 @@ def en_la_guia(cuadros, cortes=None, guiados: bool = True, **kw) -> list[tuple[i
                 out.append((f, a))
         previo = X
     return out
+
+
+# ==========================================================================
+# Los triángulos alternados (no-atan, 21 dic)
+# ==========================================================================
+# Tres tramos que se cruzan de a dos forman un triángulo, visto desde arriba. Si los encimas van en ciclo (a
+# sobre b, b sobre c y c sobre a), el triángulo no se puede cerrar: para juntar los tres cruces en un punto, una
+# cuerda tiene que atravesar a otra, y no hay alturas que lo cumplan (`nudos.animar.alturas`, con más pasadas,
+# se dispara; con las de siempre, el orden cambia de un cuadro a otro y la cuerda se atraviesa). Una guía que
+# cierra un triángulo así tiene que llevar el tramo por otro camino o en otro orden: en la silla de bombero 4 y
+# en el as de guía español 4 y 6. Lo encima de cada cruce es el que la guía le pide a `alturas`, no el que
+# resulta: por eso se buscan con `cruces_de_alturas`.
+CERCA_TRIANGULO = 1.5   # d: tres cruces a menos de esto entre sí, vistos desde arriba, forman un triángulo cerrado
+MISMO_TRAMO = 3.0       # d: dos pasadas a menos de esto a lo largo de la cuerda son del mismo tramo
+
+
+@dataclass(frozen=True)
+class Triangulo:
+    """Tres tramos (σ de una de sus pasadas) con los encimas en ciclo: a va sobre b, b sobre c y c sobre a,
+    con los tres cruces cerca de `punto` (visto desde arriba)."""
+    a: float
+    b: float
+    c: float
+    punto: tuple[float, float]
+
+
+def triangulos(X, h: float, cruces, cerca: float = CERCA_TRIANGULO,
+               mismo: float = MISMO_TRAMO) -> list[Triangulo]:
+    """Los triángulos alternados de un cuadro: X (nodos × 3, cada h) y sus cruces, cada uno (sa, sb, encima)
+    con `encima` si va encima el tramo de sa, o como los recibe `alturas` (sa, sb, seno, encima, peso): los de
+    peso menor que 1, que todavía se preparan, no cuentan."""
+    X = np.asarray(X, float)
+    s = np.arange(len(X)) * h
+    cs = []
+    for c in cruces:
+        sa, sb, enc = (c[0], c[1], c[2]) if len(c) == 3 else (c[0], c[1], c[3])
+        if len(c) == 5 and c[4] < 1.0:
+            continue
+        so, su = (sa, sb) if enc else (sb, sa)
+        cs.append((float(so), float(su), np.array([np.interp(sa, s, X[:, 0]), np.interp(sa, s, X[:, 1])])))
+    out = []
+    for p in range(len(cs)):
+        for q in range(p + 1, len(cs)):
+            if np.linalg.norm(cs[p][2] - cs[q][2]) > cerca:
+                continue
+            for r in range(q + 1, len(cs)):
+                tres = (cs[p], cs[q], cs[r])
+                if max(np.linalg.norm(x[2] - y[2]) for x, y in ((cs[p], cs[r]), (cs[q], cs[r]))) > cerca:
+                    continue
+                # En ciclo: el tramo de encima de cada cruce va debajo en uno solo de los otros dos, y encima en
+                # ninguno de ellos.
+                if all(sum(abs(x[0] - y[1]) < mismo for y in tres) == 1
+                       and sum(abs(x[0] - y[0]) < mismo for y in tres) == 1 for x in tres):
+                    centro = np.mean([x[2] for x in tres], axis=0)
+                    out.append(Triangulo(tres[0][0], tres[1][0], tres[2][0], (float(centro[0]), float(centro[1]))))
+    return out
+
+
+def triangulos_en_la_guia(registro, h: float, **kw) -> list[tuple[int, Triangulo]]:
+    """Los triángulos alternados de una guía, de lo que guardó `cruces_de_alturas` mientras se armaba: (número de
+    la llamada a `alturas`, Triangulo). En `_tramo_largo_firme`, la llamada k es el cuadro k de la guía."""
+    out = []
+    for f, (G, cr) in enumerate(registro):
+        out += [(f, t) for t in triangulos(G, h, cr, **kw)]
+    return out
+
+
+@contextmanager
+def cruces_de_alturas():
+    """Mientras dura, guarda lo que recibe cada llamada a `nudos.animar.alturas`: (G, cruces), en orden; G es el
+    cuadro antes de sus alturas. No cambia nada de animar: la función de siempre vuelve al salir."""
+    from . import animar
+    guardado = []
+    original = animar.alturas
+
+    def alturas(G, h, cruces, holgura=None):
+        guardado.append((np.array(G, float), list(cruces)))
+        return original(G, h, cruces, holgura)
+    animar.alturas = alturas
+    try:
+        yield guardado
+    finally:
+        animar.alturas = original
