@@ -1634,11 +1634,14 @@ def test_la_guia_de_la_cuerda_al_reves_es_la_misma_guia():
         assert np.allclose(getattr(r, campo), getattr(q, campo)), campo
 
 
-def test_doblar_y_el_final_como_firme_son_solo_de_la_margarita():
-    # Gabriel vio y pidió estos dos cambios solo en la margarita (15 dic). La mariposa alpina y el arnés
-    # de hombre también llevan el extremo de un firme como chicote; se miran con sus previas.
+def test_doblar_y_el_final_como_firme_son_de_la_margarita_y_la_mariposa_6():
+    # Gabriel vio y pidió estos dos cambios en la margarita (15 dic). La mariposa alpina y el arnés de
+    # hombre también llevan el extremo de un firme como chicote: el paso 6 de la mariposa va con el final
+    # como firme desde el 21 dic (no-atan), porque así ata, y Gabriel lo mira con su previa. El arnés ata
+    # sin esto.
     from nudos.animar import DOBLAR, FIRME_AL_FINAL
-    assert DOBLAR == {("margarita", 2)} and FIRME_AL_FINAL == {("margarita", 3)}
+    assert DOBLAR == {("margarita", 2)}
+    assert FIRME_AL_FINAL == {("margarita", 3), ("mariposa-alpina", 6)}
 
 
 def test_en_el_fugitivo_2_la_cuerda_suelta_se_guia_desde_el_enhebrar():
