@@ -15,6 +15,7 @@ const RADIO = 0.5;        // la cuerda mide un diámetro
 const REMATE = 0.8;       // largo del remate en el chicote
 const ALTO = 1.6;         // alto mínimo que se considera al encuadrar: una cuerda sobre otra
 const MARGEN = 1.0;       // margen alrededor de la cuerda al encuadrar
+const AFUERA_PASO = 2.5, AFUERA_MAX = 30;   // el nombre de un firme sin lugar junto al nudo: más afuera, cada 2,5 d y hasta 30 d
 // Colores de cuerda (los de nudos/spec.py COLORES): claro, medio y oscuro de la trenza, y el
 // hilo trazador. En gris, la crema queda clara, el ámbar del resaltado medio y el azul oscuro.
 const COLORES = {
@@ -672,21 +673,34 @@ export function crearEscena(contenedor, modelo, { interactiva = true, movimiento
       tubos.push({ malla: tubo, n, L, grosor: c.grosor });
       todos.push(...pts);
       const lleva = (clave) => !c.nombres || c.nombres.includes(clave);
-      // El firme: el primer punto dentro del encuadre, con la cuerda que sigue hacia el nudo.
-      const firmeEn = (k, siguiente) => {
+      // El firme: el primer punto dentro del encuadre, con la cuerda que sigue hacia el nudo. Si
+      // ahí no hay lugar libre, más afuera a lo largo del firme (`afuera`, hacia la punta de la
+      // cuerda), cada AFUERA_PASO diámetros, mientras se vea: en el prusik, el firme del cordino
+      // entra al encuadre junto al nudo y su nombre lo tapaba (Gabriel, 21 dic: «la etiqueta estorba»).
+      const firmeEn = (k, siguiente, afuera) => {
         const t = plano(siguiente.clone().sub(pts[k]));
-        const f = { punto: pts[k].clone(), candidatos: alrededor(pts[k], t, [1.9, 2.8, 3.8, 5.0], [90, -90, 135, -135, 45, -45]) };
+        const candidatos = alrededor(pts[k], t, [1.9, 2.8, 3.8, 5.0], [90, -90, 135, -135, 45, -45]);
+        let andado = 0;
+        for (let i = k + afuera, meta = AFUERA_PASO; i >= 0 && i < pts.length && meta <= AFUERA_MAX; i += afuera) {
+          andado += pts[i].distanceTo(pts[i - afuera]);
+          if (andado < meta) continue;
+          // Con su propio punto de la cuerda, para que la línea hasta la etiqueta sea corta.
+          for (const c of alrededor(pts[i], plano(pts[i - afuera].clone().sub(pts[i])), [2.8, 4.5, 6.5, 8.5],
+            [90, -90, 45, -45, 135, -135])) candidatos.push(Object.assign(c, { ancla: pts[i].clone() }));
+          meta += AFUERA_PASO;
+        }
+        const f = { punto: pts[k].clone(), firme: pts[k].clone(), candidatos };
         f.etiqueta = f.candidatos[0];
         return f;
       };
       let k = 0;
       while (k < pts.length - 2 && !dentro(pts[k])) k++;
-      if (lleva(c.clave)) nombres[c.clave] = firmeEn(k, pts[k + 1]);
+      if (lleva(c.clave)) nombres[c.clave] = firmeEn(k, pts[k + 1], -1);
       if (c.claveFin && lleva(c.claveFin)) {
         // El otro firme se busca igual, desde el final de la cuerda hacia atrás.
         let j = pts.length - 1;
         while (j > 1 && !dentro(pts[j])) j--;
-        nombres[c.claveFin] = firmeEn(j, pts[j - 1]);
+        nombres[c.claveFin] = firmeEn(j, pts[j - 1], 1);
       }
       if (c.chicote && lleva("chicote")) {
         const fin = curva.getPointAt(1), tanFin = plano(curva.getTangentAt(1));
@@ -836,6 +850,7 @@ export function crearEscena(contenedor, modelo, { interactiva = true, movimiento
         if (d > mejorD) { mejor = c; mejorD = d; mejorQ = q; }
       }
       nom.etiqueta = mejor || nom.candidatos[0];
+      if (nom.firme) nom.punto = (nom.etiqueta.ancla || nom.firme).clone();
       if (mejorQ) puestos.push({ x: mejorQ.x, y: mejorQ.y, hw, hh });
     }
     pedirCuadro();
