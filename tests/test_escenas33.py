@@ -1467,3 +1467,22 @@ def test_un_viento_dobla_en_sus_nudos_y_va_derecho_entre_ellos():
     d = recto - recto[0]
     assert np.linalg.norm(d - (d @ u)[:, None] * u, axis=1).max() < 1.6
     assert P.largo(A) + P.largo(B) < 15.0
+
+
+def test_al_correr_el_tensor_la_onda_del_firme_va_con_las_vueltas(modelo_tensor_ajustable):
+    """Quieta, el firme quedaba ondulado de la estaca al nudo, con la línea tensa, y las vueltas lo atravesaban."""
+    from nudos.animar import poses_video
+    X = np.asarray(poses_video(modelo_tensor_ajustable)[-1].X, float)
+    X = X if X[0, 0] > X[-1, 0] else X[::-1]
+    a, b = ET.partes(X)
+    s = 5.0
+    f = int(np.nonzero(np.hypot(X[:, 0], X[:, 1]) < ET.APOYO)[0][0])
+    # Lo que las vueltas tienen de más cerca al firme no cambia al correrlas.
+    C = X + s * np.r_[ET._onda(X, s, b, f), np.zeros(b - f), np.ones(len(X) - b)][:, None] * [1.0, 0.0, 0.0]
+
+    def cerca(Q):
+        return np.linalg.norm(Q[b:, None] - Q[None, :f], axis=2).min()
+
+    assert cerca(C) == pytest.approx(cerca(X), abs=0.05)
+    assert np.allclose(C[0], X[0]) and np.allclose(C[f - 1], X[f - 1])
+    assert np.all(np.diff(C[:f, 0]) < 0.05)                 # el firme no se devuelve
