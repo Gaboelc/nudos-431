@@ -991,7 +991,8 @@ TOMAS = {
         "comedor-mesa": {"mira": (0.0, 0.0, 120.0), "pos": (120.0, 430.0, 190.0), "alto": 1.6},
         # El nudo simple en el ojal de la esquina del poste. Desde arriba (Gabriel, 21 dic: de canto no se leían el lazo
         # ni los cruces), con el firme hacia arriba a la izquierda, casi como en la ficha.
-        "ojal": {"mira": (3.0, -228.0, 138.0), "pos": (24.0, -210.5, 202.4), "alto": 1.3},
+        "ojal": {"mira": (3.0, -228.0, 138.0), "pos": (24.0, -210.5, 202.4), "alto": 1.3,
+                 "desde_arriba": True},
         # «ojal-cerca» se abrió (Gabriel, 21 dic: el toldo se mueve): con el viento, el ojal sube 40 d y se corre 22, y
         # el nudo cabe entero en todo el viento, también en el reel.
         "ojal-cerca": {"mira": (-7.0, -236.0, 163.0), "pos": (86.0, -255.0, 174.0), "alto": 1.8},
@@ -1267,7 +1268,12 @@ def tomas(lugar, ap: dict | None, asp: float, area=None) -> dict:
                 # Lo que mira sube en el cuadro de su medio al medio del área: la cámara entera baja.
                 d = float(np.linalg.norm(pos - mira))
                 baja = ((area[1] + area[3]) / 2 - 0.5) * 2 * d * math.tan(math.radians(FOV) / 2)
-                mira, pos = mira + [0.0, 0.0, baja], pos + [0.0, 0.0, baja]
+                hacia = np.array([0.0, 0.0, 1.0])
+                if t.get("desde_arriba"):       # mirando casi a plomo, bajar no corre el cuadro: se corre hacia su pie
+                    f = (mira - pos) / d
+                    hacia = hacia - (hacia @ f) * f
+                    hacia /= np.linalg.norm(hacia)
+                mira, pos = mira + baja * hacia, pos + baja * hacia
         out[nombre] = {"pos": pos.tolist(), "target": mira.tolist(), "fov": FOV, "aspecto": asp}
     return out
 
