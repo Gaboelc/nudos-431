@@ -9,6 +9,7 @@ Usa la tarjeta: se corre dentro del candado de videos-scout.
 """
 from __future__ import annotations
 
+import math
 from pathlib import Path
 
 import numpy as np
@@ -60,6 +61,14 @@ LINEAS["tendedero-largo"] = {
     "fases": [(("paso 1", "paso 6"), 4.0, "margarita"), ("apretar", 1.0, "margarita-punta"),
               ("tensar el tendedero", 1.0, "ropa"), ("ropa", 1.0, "ropa")],
     "final": ["margarita-tensa", "largo-lejos"],
+}
+LINEAS["tripode-del-fogon"] = {
+    "lugar": "fogon",
+    "fases": [(("paso 1", "paso 3"), 4.0, "amarre"), (("paso 4", "paso 5"), 3.0, "amarre-cerca"),
+              ("paso 6", 3.0, "amarre-cerca"), ("paso 7", 2.0, "tripode"), ("llenar", 1.0, "tripode")],
+    "final": ["amarre", "fogon-lejos"],
+    # Mientras el amarre está acostado, estas tomas lo siguen (`datos["junta"]`), desde más arriba: dist, elev, giro.
+    "junta": {"amarre": (70.0, 35.0, 0.0), "amarre-cerca": (48.0, 35.0, 15.0)},
 }
 MANTA = (0.80, 0.74, 0.62)
 BANDERA = (0.15, 0.25, 0.65)
@@ -217,6 +226,24 @@ def objetos_previa(escena: str, e, cuadros: list[int]) -> list[dict]:
         alto = float(hi[2]) + 10.0
         out.append({"tipo": "caja", "centro": [*((lo[:2] + hi[:2]) / 2).tolist(), alto / 2],
                     "medio": [*((hi[:2] - lo[:2]) / 2 - 0.5).tolist(), alto / 2], "color": LONA, "matriz": quieto})
+    if escena == "tripode-del-fogon":
+        # Las tres patas, que se mueven; el aro de piedras, para ubicarse; la olla y su cadena, que bajan.
+        from .. import lugares as L
+        l = L.lugar("fogon")
+        for k in range(3):
+            p = l.objeto(f"pata-{k}").datos
+            out.append({"tipo": "cilindro", "a": p["a"], "b": p["b"], "r": p["r"], "color": MADERA,
+                        "matriz": np.asarray(e.movimientos[f"pata-{k}"])[cuadros]})
+        out.append({"tipo": "cilindro", "a": [0.0, 0.0, 0.0], "b": [0.0, 0.0, 10.0], "r": 60.0,
+                    "color": (0.5, 0.5, 0.5), "matriz": quieto})
+        o = l.objeto("olla").datos
+        en = np.asarray(o["en"], float)
+        mov = np.asarray(e.movimientos["olla"])[cuadros]
+        out.append({"tipo": "cilindro", "a": en.tolist(), "b": (en + [0.0, 0.0, 22.0]).tolist(), "r": o["r"],
+                    "color": (0.25, 0.25, 0.27), "matriz": mov})
+        arriba = np.asarray(l.objeto("cadena").datos["eslabones"][0], float).mean(axis=0)
+        out.append({"tipo": "cilindro", "a": (en + [0.0, 0.0, 30.0]).tolist(), "b": arriba.tolist(), "r": 0.5,
+                    "color": (0.3, 0.3, 0.32), "matriz": mov})
     if escena == "perimetro-de-estacas":
         from .. import lugares as L
         l = L.lugar("tienda")
@@ -235,8 +262,23 @@ def previa(e, escena: str, destino: Path, nombre: str | None = None, aviso=print
     from ..prueba_falla import previa_escena
     lin = linea(e, escena)
     cuadros = [k for k, _ in lin]
-    tomas = PL.TOMAS[LINEAS[escena]["lugar"]]
-    camara = np.array([[*tomas[t]["pos"], *tomas[t]["mira"]] for _, t in lin], float)
+    from .. import lugares as L
+    lugar = L.lugar(LINEAS[escena]["lugar"])
+    tomas = PL.tomas(lugar, None, 16 / 9)     # también las de `dist`, `elev` y `giro`
+    camara = np.array([[*tomas[t]["pos"], *tomas[t]["target"]] for _, t in lin], float)
+    siguen = LINEAS[escena].get("junta", {})
+    if siguen:
+        from ..utileria import sol_en_planta
+        sol = sol_en_planta(lugar)
+        J = np.asarray(e.datos["junta"], float)
+        for i, (k, t) in enumerate(lin):
+            if t in siguen and np.linalg.norm(J[k] - J[-1]) > 1.0:
+                dist, elev, giro = siguen[t]
+                g, el = math.radians(giro), math.radians(elev)
+                hz = np.array([sol[0] * math.cos(g) - sol[1] * math.sin(g), sol[0] * math.sin(g) + sol[1] * math.cos(g)])
+                mira = J[k] + (np.asarray(tomas[t]["target"], float) - J[-1])
+                camara[i] = [*(mira + dist * np.array([hz[0] * math.cos(el), hz[1] * math.cos(el), math.sin(el)])),
+                             *mira]
     aviso(f"  previa de {escena}: {len(lin)} cuadros")
     return previa_escena(cuerdas_previa(e, cuadros), objetos_previa(escena, e, cuadros), camara, Path(destino),
                          nombre or escena, aviso)
