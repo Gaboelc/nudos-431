@@ -43,6 +43,12 @@ LINEAS["saco-de-arroz"] = {
     "fases": [(("paso 1", "paso 5"), 4.0, "saco"), ("apretar", 1.0, "saco-cerca"), ("levantar", 1.0, "saco-sube")],
     "final": ["saco-cerca", "saco-lejos"],
 }
+LINEAS["viento-a-la-estaca"] = {
+    "lugar": "tienda",
+    "fases": [(("paso 1", "paso 4"), 4.0, "tensor"), ("correr", 2.0, "tensor"), ("tensar", 1.0, "tensor-cerca"),
+              ("viento", 1.0, "viento-tela")],
+    "final": ["tensor-cerca", "tienda-costado"],
+}
 MANTA = (0.80, 0.74, 0.62)
 ESQUINA = 25.0          # d: la mitad del pedazo de lona de la previa del ojal, que llega 5 d más allá del ojal
 
@@ -104,8 +110,12 @@ def objetos_previa(escena: str, e, cuadros: list[int]) -> list[dict]:
         out.append({"tipo": "caja", "centro": [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2],
                     "medio": [(x1 - x0) / 2, (y1 - y0) / 2, (z1 - z0) / 2], "color": LINTERNA,
                     "matriz": np.asarray([mov[k] @ M for k in cuadros])})
-        out.append({"tipo": "caja", "centro": [0.0, 0.0, 90.0], "medio": [125.0, 112.5, 90.0], "color": LONA,
-                    "matriz": quieto})
+        # La tienda, una caja hasta las anillas del alero (la del viento queda en su cara).
+        A = np.array([o.datos["centro"] for o in l.objetos if o.nombre.startswith("anilla-alero")])
+        lo, hi = A.min(axis=0), A.max(axis=0)
+        alto = float(hi[2]) + 10.0
+        out.append({"tipo": "caja", "centro": [*((lo[:2] + hi[:2]) / 2).tolist(), alto / 2],
+                    "medio": [*((hi[:2] - lo[:2]) / 2 - 0.5).tolist(), alto / 2], "color": LONA, "matriz": quieto})
     if escena == "ojal-del-toldo":
         from .. import lugares as L
         from .ojal import hacia
@@ -134,6 +144,20 @@ def objetos_previa(escena: str, e, cuadros: list[int]) -> list[dict]:
         for (z0, z1, r) in ((0.0, 33.0, 12.4), (33.0, 41.0, 7.5), (41.0, 50.0, 1.5)):
             out.append({"tipo": "cilindro", "a": (en + [0.0, 0.0, z0]).tolist(), "b": (en + [0.0, 0.0, z1]).tolist(),
                         "r": r, "color": MANTA, "matriz": mov})
+    if escena == "viento-a-la-estaca":
+        from .. import lugares as L
+        from .tensor import VIENTO
+        l = L.lugar("tienda")
+        p = next(q for nombre, slug, q in l.nudos if slug == "tensor-ajustable")
+        v = next(v for v in p["vientos"] if v["nombre"] == VIENTO)
+        e_ = l.objeto(v["estaca"]).datos
+        out.append({"tipo": "cilindro", "a": e_["a"], "b": e_["b"], "r": e_["r"], "color": MADERA, "matriz": quieto})
+        # La tienda, una caja hasta las anillas del alero (la del viento queda en su cara).
+        A = np.array([o.datos["centro"] for o in l.objetos if o.nombre.startswith("anilla-alero")])
+        lo, hi = A.min(axis=0), A.max(axis=0)
+        alto = float(hi[2]) + 10.0
+        out.append({"tipo": "caja", "centro": [*((lo[:2] + hi[:2]) / 2).tolist(), alto / 2],
+                    "medio": [*((hi[:2] - lo[:2]) / 2 - 0.5).tolist(), alto / 2], "color": LONA, "matriz": quieto})
     if escena == "perimetro-de-estacas":
         from .. import lugares as L
         l = L.lugar("tienda")
