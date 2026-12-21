@@ -30,11 +30,12 @@ Queda 1,5 d más abajo que la copia del lugar, porque el cordón cargado se ende
 **Cómo va cada escena (21 dic):**
 - **Perímetro (ballestrinque):** su dibujo en Blender, aprobado por Gabriel («Apruebo»). Las demás se dibujan igual cuando él apruebe cada una. Sus mallas ya están borradas.
 - **El dibujo en Blender espera** (gestora, 21 dic), también el del saco: varias piezas de `D:/nudos/cuadros` son viejas. El atado las vuelve a atar en carpetas nuevas; al llegar cada una se rehace la previa sencilla y se dice en qué cambia frente a la aprobada.
-- **Tensor:** aprobado con cambios: el chicote por debajo en el cruce 8 (la pieza nueva, `tensor-ajustable-21dic`), que el nudo se cierre al tensar y sin las ondas del paso 2 (el atado las está quitando).
+- **Tensor ajustable:** aprobado con cambios. Hechos (68296f4): el chicote por debajo en el cruce 8, con la pieza `tensor-ajustable-21dic`, y el nudo que se cierra al tensar (corre 14,6 d, contra 5 de antes, para que la línea no quede floja). Falta: las ondas del paso 2, que las quita el atado, y su previa (`tensor-previa-3`), que se paró para dejar sola la suite; se lanza cuando el atado avise que terminó.
 - **Aprobadas, con el nudo viejo:** la linterna (la presilla es más floja), el saco (el chicote quedaba en el aire; en el dibujo final, las vueltas pegadas a la tela de la boca) y el perímetro (cambia el movimiento del ballestrinque).
 - **Con su previa en la fila de Gabriel:** la margarita (ba51f41), también con el nudo viejo.
 - **Con previa lista para la fila:** el trípode (`tripode-previa-2.mp4`; la 1 estaba mal), el diagonal (`diagonal-previa-2.mp4`) y el simple en el ojal (`ojal-previa-3.mp4`), con el toldo del as de guía (la A, 21 dic).
-- **Ocho en la roldana:** lo común está (878d739). La bandera espera su respuesta (`ocho-bandera-opciones.png`).
+- **Ocho en la roldana:** lo común está (878d739). Gabriel (21 dic): «A pero una bandera nunca puede tocar suelo»: el asta no cambia y el ocho se traba con el tirón de una mano. No armar todavía lo de la bandera: falta su respuesta sobre si la driza va sola o si unas manos reciben la bandera en el aire.
+- **Ninguna bandera toca el suelo,** ni al subir ni al bajar: vale también para el nudo aguja, la vuelta de cornamusa y el amarre redondo.
 - **Amarre redondo:** espera la respuesta de los vientos del asta (`asta-vientos-opciones.png`).
 - **Media llave, ballestrinque doble y liberación:** esperan el atado nuevo.
 - **Pescador:** espera su atado guardado.
@@ -48,7 +49,7 @@ Antes de mandar una previa se compara cada paso con la imagen de su ficha (`*-co
 
 **Los cruces del atado contra la especificación de hoy** (`nudos/escenas33/al_dia.py`): `aplicacion` no arma la escena si no coinciden. Para verlo sin armar nada: `python -m nudos.escenas33.al_dia` (las escenas hechas) o `… al_dia tensor-ajustable=tensor-ajustable-21dic` (otra carpeta). El 21 dic solo falla el tensor del 14 dic, en el cruce 8. Con los mismos cruces, avisa si los pasos no terminan en las poses de hoy: el ballestrinque, el constrictor y la presilla. No ve si el nudo apretado es más flojo que el aprobado (la margarita): eso sale de la lista del atado.
 
-**El diagonal se ve por el reverso:** su matriz en `lugares.py` pone la cara de la ficha hacia adentro de la mesa, y la toma aprobada mira desde afuera: la vuelta de braza sale al otro lado que en la ficha. Por preguntar a Gabriel; sin cambiar nada todavía.
+**El diagonal se ve por el reverso:** su matriz en `lugares.py` pone la cara de la ficha hacia adentro de la mesa, y la toma aprobada mira desde afuera: la vuelta de braza sale al otro lado que en la ficha. En la fila de Gabriel, con la recomendación de darle media vuelta; `lugares.py` no se cambia hasta que conteste.
 
 **`ojal-cerca` se abrió bastante:** de 36 a 95 d del nudo, y mira a otro punto. Es lo mínimo para que el nudo quepa con todo el viento, también en el reel. El nudo se ve más chico, también en el plano que explica por qué funciona. Si a Gabriel no le gusta, la otra salida es una cámara que siga al ojal, y eso se le pregunta.
 
