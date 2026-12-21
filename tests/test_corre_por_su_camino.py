@@ -205,6 +205,14 @@ def test_el_refuerzo_3_dobla_el_extremo_corto_hacia_atras_por_encima():
     for c in rehacer:
         seg = np.linalg.norm(np.diff(c.G, axis=0), axis=1) / PV[3].h
         assert seg.min() > 0.85 and seg.max() < 1.2
+    # Por el aire va liso, sin los altibajos con que se apoya en las vueltas (Gabriel, 21 dic): lo que gira la
+    # cuerda de más, comparado con lo que gira de punta a punta (sin alisar, de 46 a 114° en la segunda mitad).
+    for k in range(F // 5, int(0.7 * F), F // 10):
+        P = tr.guia[k].G[:int(round(20.0 / PV[3].h)):5]
+        T = np.diff(P, axis=0)
+        T /= np.linalg.norm(T, axis=1, keepdims=True)
+        gira = np.arccos(np.clip((T[1:] * T[:-1]).sum(1), -1, 1)).sum() - np.arccos(np.clip(T[0] @ T[-1], -1, 1))
+        assert np.degrees(gira) < 45.0
     recta = an._tramo_plantilla(PV[2], dataclasses.replace(PV[3], dobla_atras=False))
     assert _lo_mas_cerca(recta.guia[:F + 1:5]) < 0.1
 
