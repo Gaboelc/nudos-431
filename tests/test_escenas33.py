@@ -1524,3 +1524,18 @@ def test_el_ocho_flojo_se_ata_apartado_del_palo_y_al_apretarlo_vuelve():
     assert np.allclose(corre[:3], [-ER.SEPARA, 0.0, -6.0], atol=0.05) and np.allclose(corre[-1], 0.0)
     assert np.all(np.diff([c[0] for c in corre]) >= 0)
     assert np.allclose(ER.al_atar([W] * 3, {"paso 3": (0, 2)}), 0.0)        # sin apretado, en su lugar
+
+
+def test_la_camara_sube_con_el_ocho_de_una_toma_a_la_otra():
+    """Con la curva sola de los planos, el ocho quedaba fuera del cuadro casi todo el camino."""
+    tomas = {"ocho": {"pos": [-19.0, 20.0, 108.0], "target": [-3.0, -8.0, 104.0]},
+             "roldana": {"pos": [-60.0, 55.0, 616.0], "target": [-9.0, 3.0, 604.0]}}
+    z = np.r_[np.full(100, 104.0), 104.0 - 70.0 * P.suave(np.linspace(0, 1, 60)), np.linspace(34.0, 600.0, 400), np.full(50, 600.0)]
+    O = np.column_stack([np.full(len(z), -5.0), np.zeros(len(z)), z])
+    C = ER.siguiendo(O, 100, 560, tomas)
+    a, b = ([*tomas[t]["pos"], *tomas[t]["target"]] for t in ("ocho", "roldana"))
+    assert np.allclose(C[:101], a) and np.allclose(C[560:], b)
+    lejos = np.linalg.norm(C[:, :3] - C[:, 3:], axis=1)
+    alto = lejos * np.tan(np.radians(17.0))                       # la mitad de lo que ve la cámara (34°)
+    assert np.all(np.abs(C[:, 5] - z) < alto)                     # el ocho, siempre en el cuadro
+    assert np.abs(np.diff(C, axis=0)).max() < 4.0                 # y la cámara, sin saltos

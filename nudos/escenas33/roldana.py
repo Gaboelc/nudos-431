@@ -50,6 +50,8 @@ REBOTE = 3.0            # d: lo que la mano afloja antes del segundo tirón
 AFLOJA = 0.35           # s: lo que tarda en aflojar
 JALA = 0.15             # s: el segundo tirón
 QUIETO = 0.8            # s: trabado, al final
+SIGUE = 0.15            # s: lo que se suaviza la cámara que sube con el ocho, para que no dé tirones
+ALEJA = 0.5             # s: lo que tarda la cámara en apartarse de donde se ata a lo lejos que está en la roldana
 
 
 def _q(s: float) -> int:
@@ -209,6 +211,27 @@ def alto_del_nudo(X) -> float:
     return float(z.min() + z.max()) / 2
 
 
+def siguiendo(O, n0: int, n1: int, tomas: dict) -> np.ndarray:
+    """La cámara (posición y mira) de cada cuadro mientras la driza corre, del cuadro n0 al n1: sale de la toma «ocho» y
+    llega a «roldana» con el ocho, que va por `O`, en el cuadro. Con la curva sola de los planos, la cámara sube antes
+    que él y lo deja fuera casi todo el camino. Antes de n0 y después de n1, las dos tomas."""
+    from scipy.ndimage import gaussian_filter1d
+    O = np.asarray(O, float)
+    a, b = (np.array([tomas[t]["pos"], tomas[t]["target"]], float) for t in ("ocho", "roldana"))
+    n = n1 - n0
+    J = gaussian_filter1d(O[n0:n1 + 1], SIGUE * P.FPS, axis=0, mode="nearest")
+    x = np.linspace(0.0, 1.0, n + 1)
+    # En las puntas, la toma: lo que la mira de cada una se aparta del ocho (suavizado) se reparte por el camino.
+    u = P.suave(x)[:, None]
+    mira = J + (1 - u) * (a[1] - J[0]) + u * (b[1] - J[-1])
+    v = P.suave(np.clip(x * n / (ALEJA * P.FPS), 0.0, 1.0))[:, None]
+    pos = mira + (1 - v) * (a[0] - a[1]) + v * (b[0] - b[1])
+    out = np.empty((len(O), 6))
+    out[:n0], out[n1 + 1:] = a.reshape(-1), b.reshape(-1)
+    out[n0:n1 + 1] = np.hstack([pos, mira])
+    return out
+
+
 def al_atar(Xs: list, fases: dict) -> list[np.ndarray]:
     """Lo que se corre el ocho en cada cuadro del atado: flojo es más grande que la copia del lugar, y se ata `SEPARA` d
     más afuera del palo y con su centro donde estará el de ella, que es a donde mira la toma. Al apretarlo, vuelve."""
@@ -219,9 +242,11 @@ def al_atar(Xs: list, fases: dict) -> list[np.ndarray]:
     return [(1.0 - float(P.suave((f - i0) / (i1 - i0)))) * flojo for f in range(len(Xs))]
 
 
-def armar(Xs: list, fases: dict, fallas: list, d: dict, rol: dict, h: float, aviso=print) -> Escena33:
+def armar(Xs: list, fases: dict, fallas: list, d: dict, rol: dict, h: float, aviso=print,
+          tomas: dict | None = None) -> Escena33:
     """La escena con los cuadros del atado del ocho `Xs` (ya en el asta, del firme al chicote, con sus fases y fallas),
-    las partes de la driza del lugar `d` (`lugares.partes_de_la_driza`) y la roldana `rol`. Los nodos, cada h."""
+    las partes de la driza del lugar `d` (`lugares.partes_de_la_driza`) y la roldana `rol`. Los nodos, cada h. Con las
+    `tomas` del lugar, la cámara que sube con el ocho (`datos["sigue"]`)."""
     Xs = [np.asarray(x, float) for x in Xs]
     W = Xs[-1]
     n_atado = len(Xs)
@@ -338,7 +363,11 @@ def armar(Xs: list, fases: dict, fallas: list, d: dict, rol: dict, h: float, avi
                "quiebre": max((ang for nombre, (ang, _) in peor.items() if not nombre.endswith(P.EN_EL_ATADO)),
                               default=0.0),
                "quiebres": peor}
-    return Escena33(X, fases, list(fallas) + con_quiebre, medidas, cuerdas=cuerdas)
+    datos = {}
+    if tomas:
+        O = np.array([x[n_c - k0] for x in X])
+        datos["sigue"] = {"roldana": siguiendo(O, *fases["correr"], tomas)}
+    return Escena33(X, fases, list(fallas) + con_quiebre, medidas, cuerdas=cuerdas, datos=datos)
 
 
 def escena(spec, modelo, tramos, aviso=print) -> Escena33:
@@ -354,4 +383,5 @@ def escena(spec, modelo, tramos, aviso=print) -> Escena33:
         Xs = [np.asarray(x, float)[::-1] for x in Xs]
     M = marco_del_ocho(L.nucleo(Xs[-1]), L.ocho_de_la_punta(l.objeto("cornamusa").datos))
     Xs = [P.en_el_mundo(M, x) for x in Xs]
-    return armar(Xs, fases, fallas, d, l.objeto("roldana").datos, h, aviso=aviso)
+    from .. import planos as PL
+    return armar(Xs, fases, fallas, d, l.objeto("roldana").datos, h, aviso=aviso, tomas=PL.tomas(l, None, 16 / 9))
