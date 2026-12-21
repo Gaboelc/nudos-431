@@ -4,7 +4,9 @@ Cada escena hace las fases que piden sus planos aprobados (`tasks/t/planos-33.md
 pide al motor»), con piezas comunes:
 - `puesto`: la pieza 0, el atado del video puesto en su lugar;
 - `tensar`: la pieza 1, la cuerda que se tensa con el motor;
-- `colgar`: la pieza 2, el peso que cuelga.
+- `colgar`: la pieza 2, el peso que cuelga;
+- `viento`: la pieza 4, el viento en la cuerda;
+- `dibujo`: la escena dibujada en su lugar, con Blender.
 
 `ESCENAS` dice qué función arma cada escena: recibe la especificación, el modelo y los tramos del atado del video
 (`video.atar`) y da una `Escena33` (`pieza.py`). Estos módulos no tocan los de los pilotos (`nudos/practica.py`,
