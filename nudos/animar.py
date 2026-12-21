@@ -1496,6 +1496,7 @@ class PoseVideo:
     gaza_arco: bool = False            # si la gaza por el chicote cambia también el arco hasta la cola (`GAZA_CON_ARCO`)
     torcer: bool = False               # si el lazo da media vuelta y los firmes se cruzan en el cuello (`TORCER_LAZO`)
     saca: bool = False                 # si salen gazas que crecen con la cuerda del firme (`SACAR_GAZAS`)
+    intermedia: object | None = None   # la pose por la que se llega a esta (`video.intermedias`, `_pose_intermedia`)
     al_final: bool = False             # si la cuerda que gana entra por el final, que es otro firme
                                        # (`FIRME_AL_FINAL`)
     corre: bool = False                # si en el modo «firme» va con la cuerda que corre por su camino
@@ -2368,7 +2369,37 @@ def poses_video(modelo, deposito: float = DEPOSITO_FINAL) -> list[PoseVideo]:
             fin = total if r.resaltado[1] >= L[k] - hf[k] else p.en_video(r.resaltado[1])
             p.resaltado = (p.en_video(r.resaltado[0]), fin)
         out.append(p)
+    video = getattr(spec, "video", None)
+    for x in getattr(video, "intermedias", ()):
+        i = next((i for i, p in enumerate(out) if p.n == x.paso and i > 0), None)
+        if i is not None:
+            out[i].intermedia = _pose_intermedia(spec, x, out[i - 1], out[i])
     return out
+
+
+def _pose_intermedia(spec, x, previa: PoseVideo, P: PoseVideo) -> PoseVideo:
+    """La pose de una intermedia del video (`video.intermedias`, formato v2.1; Gabriel, 21 dic: «Apruebo») entre
+    `previa` y P, el paso al que lleva: la ficha de su trazado, construida como un paso, en la cuerda de P. Lo
+    que su trazado mide de más o de menos sale por el firme: de ella a P la cuerda corre por su camino, y las
+    demás poses no cambian (en el ocho doble 4, la vuelta abierta pide 4,4 d más, que vuelven por el firme al
+    cerrarla). Por eso su depósito puede ser negativo: en ella el firme se ve un poco más corto."""
+    from .libre import construir_paso
+    r = construir_paso(x.como, spec.anfitrion, spec.cuerdas)
+    if r.fallas:
+        raise TrazadoError(f"Intermedia del paso {x.paso}: {r.fallas[0]}")
+    Xf, hf = np.asarray(r.puntos, float), float(r.h)
+    L = (len(Xf) - 1) * hf
+    N, h = len(P.X), P.h
+    o = P.o + P.largo - L
+    cola = max(0.0, (N - 1) * h - o - L)
+    X, mapa = _pose_video(Xf, hf, o, L, cola, N, h, None, encima=P.encima, aire=P.aire)
+    modo, r1, enhebra = _modo_de(previa.ficha, Xf, hf, r.resaltado)
+    p = PoseVideo(r.n, X, h, o, L, cola, Xf, hf, None, r.esperada, modo, r1, mapa=mapa, enhebra=enhebra,
+                  paso=x.como, encima=P.encima, aire=P.aire)
+    if r.resaltado:
+        fin = (N - 1) * h if r.resaltado[1] >= L - hf else p.en_video(r.resaltado[1])
+        p.resaltado = (p.en_video(r.resaltado[0]), fin)
+    return p
 
 
 def poses_atado(modelo) -> list:
@@ -5765,6 +5796,25 @@ def _huella_guia(tr) -> str:
     return h.hexdigest()
 
 
+def _tramo_por_intermedia(A: PoseVideo, B: PoseVideo, solido=None, vuelta: bool = False) -> Tramo:
+    """La guía del paso A al B por su posición intermedia (`video.intermedias`), en un solo tramo: hasta ella,
+    con la guía que le toca y lo último corriendo por su camino (`_corre_al_final`), y de ella a B, «cerrar»,
+    con la cuerda que corre entre los cruces, que son los mismos (`_corrimiento_rehace`). En el ocho doble 4,
+    el seno pasa por la vuelta todavía abierta, y la vuelta se cierra alrededor de él; de una vez, pasaba por
+    una vuelta que se cerraba a la vez, y el motor no lo dejaba (20 fallas)."""
+    import dataclasses
+    M = B.intermedia
+    ida, _ = _tramo_atado(A, dataclasses.replace(M, corre=True), solido, vuelta)
+    d = _corrimiento_rehace(M, B)
+    cierre = _tramo_largo_firme_o_corre(M, B) if d is None else _tramo_largo_firme(M, B, deslizar=d)
+    n = len(ida.guia)
+    fases = {k: v for k, v in ida.fases.items() if k != "asentar"}
+    ultima = max(fases, key=lambda k: fases[k][1])
+    fases[ultima] = (fases[ultima][0], n - 1)       # lo que se asienta en la intermedia es parte de llegar a ella
+    fases.update({"cerrar" if k == "acomodar" else k: (a + n, b + n) for k, (a, b) in cierre.fases.items()})
+    return Tramo(B.n, ida.modo, A.X.copy(), B.X.copy(), ida.guia + cierre.guia, fases)
+
+
 def _tramo_atado(A: PoseVideo, B: PoseVideo, solido=None, vuelta: bool = False) -> tuple[Tramo, bool]:
     """La guía del paso de A a B con largo fijo, la que elige `animar_largo`, y si la mano tira de
     la cola por `_tramo_largo_punta` (entonces, si la cuerda se estira, se repite con TIRAR_LENTO).
@@ -5777,7 +5827,9 @@ def _tramo_atado(A: PoseVideo, B: PoseVideo, solido=None, vuelta: bool = False) 
     # Si el firme forma una gaza, se forma volteando una bolsa (sin un anfitrión, que la bolsa no
     # conoce); si no, lo que cambia va guiado nodo a nodo.
     tira = False
-    if B.apretar is not None:
+    if B.intermedia is not None:
+        tr = _tramo_por_intermedia(A, B, solido, vuelta)
+    elif B.apretar is not None:
         tr = _tramo_apretar(A, B)
     elif B.doblar:
         tr = _tramo_largo_doblar(A, B)
