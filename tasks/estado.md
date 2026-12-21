@@ -111,7 +111,7 @@ Desde el 21 dic («Acelera con este plan…»): el motor, en varias sesiones a l
 | T8: el grupo 2 del motor y los pilotos | El grupo 2, en `main` (de234f0), y sus piezas en `D:/nudos/cuadros`. Le queda el video del paso 6 (del nudo plano al anillo), pieza aparte | Quieta | local_c2de7ba4-81be-4f9d-9e5c-13ca39d8efab |
 | YouTube: subir los videos y crecer en vistas | La frase del cierre del reel: Gabriel eligió la de la revisión (4 dic). Quieta: Gabriel sube el as de guía; Analytics del 24 al 31 dic | Quieta | local_a60b4d76-d16d-48b3-87cb-e69861dc82bd |
 
-La gestora: la que abrió Gabriel el 29 nov se cerró el 21 dic; la nueva abrió el 21 dic en la mañana, y las sesiones del atado, el prusik y las escenas ya le mandan sus avisos (no-atan todavía no lee el mensaje). Cuando confirmen las cuatro, se le pregunta a Gabriel si archiva la gestora anterior (local_718573e6) y su copia «Gestión de agentes (fork)» (local_87aa7d00). El tablero: el artifact 217303e3-c4bc-43ec-9237-778d90c09755, con `tablero.py` y el html envuelto en su esqueleto.
+La gestora: la que abrió Gabriel el 29 nov se cerró el 21 dic; la nueva abrió el 21 dic en la mañana y las cuatro sesiones activas (atado, no-atan, prusik y escenas-33) ya le mandan sus avisos. La anterior y su copia «Gestión de agentes (fork)», archivadas («Sí, archívalas», 21 dic), después de soltar sus ocho sesiones para que no se archivaran con ella. El tablero: el artifact 217303e3-c4bc-43ec-9237-778d90c09755, con `tablero.py` y el html envuelto en su esqueleto.
 
 ## La fila de Gabriel (los primeros)
 
