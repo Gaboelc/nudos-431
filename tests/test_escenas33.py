@@ -4,6 +4,8 @@ vueltas alrededor del poste de la ficha con su firme y su chicote, atado en unos
 `tensar` corre el motor, con un tramo corto."""
 from dataclasses import dataclass
 
+from pathlib import Path
+
 import numpy as np
 import pytest
 
@@ -346,3 +348,30 @@ def test_el_viento_mueve_la_cuerda_y_sus_puntas_no_se_mueven():
     assert r.medidas["mueve"] > 0.5
     assert np.allclose(r.X[-1][[0, -1]], Q[[0, -1]])
     assert max(P.quiebre(x)[0] for x in r.X) < P.QUIEBRE
+
+
+# --------------------------------------------------------------------------
+# El dibujo en su lugar (sin Blender)
+# --------------------------------------------------------------------------
+from nudos.escenas33 import dibujo as DI   # noqa: E402
+
+
+def test_el_lugar_del_dibujo_no_trae_la_copia_del_nudo():
+    l = DI.lugar_sin_su_nudo("perimetro-de-estacas", "ballestrinque")
+    assert all(n[1] != "ballestrinque" for n in l.nudos)
+    assert any(n[1] == "tensor-ajustable" for n in l.nudos)
+
+
+def test_las_cuerdas_de_un_cuadro_y_su_malla_repetida(tmp_path):
+    from types import SimpleNamespace
+    X = np.column_stack([np.linspace(0, 20, 60), np.zeros(60), np.full(60, 50.0)])
+    tramo = np.full((3, 40, 3), np.nan)
+    tramo[:, :30] = np.column_stack([np.linspace(20, 40, 30), np.zeros(30), np.full(30, 50.0)])
+    e = SimpleNamespace(X=[X, X, X], cuerdas={"tramo-1-2": {"desde": 1, "pos": tramo[:2]}})
+    hechas: dict = {}
+    c0 = DI.cuadros_de(e, 0, tmp_path, "real-claro", hechas)
+    c1 = DI.cuadros_de(e, 1, tmp_path, "real-claro", hechas)
+    assert [c["nombre"] for c in c0] == ["cuerda-00000"]
+    # La cuerda del nudo no cambió: usa la misma malla; el tramo aparece en el cuadro 1, sin los NaN.
+    assert [c["nombre"] for c in c1] == ["cuerda-00000", "tramo-1-2-00001"]
+    assert len(hechas) == 2 and all(Path(c["malla"]).exists() for c in c1)
