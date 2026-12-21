@@ -602,6 +602,25 @@ video:
 | `seguridad` | Lo que dice sobre seguridad. Si la ficha tiene `seguridad`, va y dice todo lo que dice ella. Un nudo sin `seguridad` lo puede llevar igual, sacado de sus precauciones, como el amarre cuadrado. |
 | `cierre` | Lo último que dice. Termina con el nudo que sigue, sacado de las alternativas, para la pantalla final de YouTube. |
 | `reel` | Opcional. `gancho` y `cierre` del reel vertical, si no son la primera frase de la apertura (hasta los dos puntos) y la primera del cierre. |
+| `intermedias` | Opcional (v2.1). Las posiciones por las que pasa la cuerda del video entre un paso y el siguiente. Ver «Las posiciones intermedias». |
+
+### Las posiciones intermedias
+
+`video.intermedias` es una lista de posiciones por las que pasa la cuerda del video antes de llegar a un paso, cuando de una ficha a la otra no hay cómo llevarla de una vez. No es un paso: no va en la ficha, ni en el libro, ni en el visor, y la voz no la nombra.
+
+```yaml
+video:
+  intermedias:
+    - paso: 4
+      trazado: [firme, doble-ida, vuelta-abierta-ida, rodeo-ida, pasa-ida, gaza, …]
+```
+
+| Campo | Qué es |
+|---|---|
+| `paso` | El paso al que se llega por ella, desde el 2. Por ahora va una sola por paso. |
+| `trazado` | El trazado de la cuerda en esa posición, con los segmentos del nudo, distinto del trazado del paso. |
+
+No lleva `secuencia` ni `resaltar`: usa los del paso al que lleva, así que entre la posición intermedia y él no cambia ningún cruce. Se construye como un paso, y si tiene fallas, el video no se arma. Por ahora es solo de los nudos de una cuerda que no son de plantilla. En el ocho doble, el seno pasa por la vuelta todavía abierta de los pasos 2 y 3, y después la vuelta se cierra alrededor de él.
 
 ### La voz de «En la práctica»
 
@@ -716,6 +735,7 @@ Fuera del formato, la hoja de revisión (`python -m nudos hoja` y `revision`) di
 - **v1.16** (29 de noviembre de 2026; Gabriel la aprobó con el diseño de «En la práctica» con más presencia): `video.aplicacion.voz` puede ser la lista de las ideas que dice la voz, cada una con `idea` y `dice`. Y, de T21e y el amarre flojo: `error.terminado`; los usos `empujar`, `levantar-de-una-punta` y `ninguno`; `variante` en cada uno de `otros`, y la variante `floja` de los cuatro amarres. `empujar` reemplaza a `empujar-el-palo` y `correr-el-palo`, que ninguna especificación llegó a usar. Es un cambio compatible: un texto solo se carga igual, y ninguno de estos campos entra al `modelo.json`. El de un amarre cambia porque cambia su error, no por el formato.
 - **v1.17** (30 de noviembre de 2026, con el diseño del código de T8): `anillo` en el último paso, que enrolla el anterior en un anillo parado, y `apretar` en `terminado`, para la cabeza de turco. Es un cambio compatible: ninguna especificación anterior los usa, y los demás nudos dan el mismo `modelo.json` y las mismas imágenes.
 - **v2** (30 de noviembre de 2026): se elimina el filtro 2 («Mejor eliminemos del todo el filtro 2 del proyecto», Gabriel): el valor 2 de `filtro`, sus campos `rol` y `codigo` y el estado `novato-ok`. Es un cambio incompatible, con su migración en `scripts/migrar_v2.py`. Ninguno de esos campos entra al `modelo.json`, así que los nudos dan el mismo. Los nudos con el filtro 1 y su visor en el sitio pasan a `publicado`, menos la cabeza de turco, que gana el anillo y repite el filtro 1.
+- **v2.1** (21 de diciembre de 2026; Gabriel la aprobó para el ocho doble): `video.intermedias`, las posiciones por las que pasa la cuerda del video entre dos pasos. Es un cambio compatible: es un campo opcional que no entra al `modelo.json` ni a la ficha, y sin él, el video se ata igual que antes.
 - **El borrado de lo provisional** (30 de noviembre de 2026): salen la plantilla `cabeza-de-turco`, con su variante `empieza-por-encima`, y el anfitrión `tubo`, que nunca entraron a v1 y que ninguna especificación usa: la cabeza de turco se ata plana y termina en un anillo (v1.17). No lleva migración.
 - **v1.13** (23 de noviembre de 2026): el anfitrión `barril`, una cubeta parada con los bordes redondeados, y sus segmentos `{barril: …}` por el costado y `{tapa: …}` por la tapa, para la eslinga de barril (fase 4, tanda 5). Es un cambio compatible.
 - **v1.12** (23 de noviembre de 2026): el anfitrión `cornamusa`, una barra con dos cuernos sobre un pie, y sus segmentos `{cornamusa: …}`, para la vuelta de cornamusa (fase 4, tanda 5). Es un cambio compatible.

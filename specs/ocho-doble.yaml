@@ -102,6 +102,11 @@ video:
   cierre: >-
     Ya sabes hacer el ocho doble. Y si necesitas la gaza en medio de la cuerda, el que sigue es
     la mariposa alpina.
+  # Solo en el video (formato v2.1): el seno pasa por la vuelta todavía abierta, la de los pasos 2 y 3, y
+  # después la vuelta se cierra alrededor de él. Los cruces son los del paso 4. Gabriel, 21 dic de 2026: «Apruebo».
+  intermedias:
+    - paso: 4
+      trazado: [firme, doble-ida, vuelta-abierta-ida, rodeo-ida, pasa-ida, gaza, pasa-regreso, rodeo-regreso, vuelta-abierta-regreso, doble-regreso]
 
 # Estado de producción (ver «Estado» en docs/formato-spec.md).
 estado: publicado
