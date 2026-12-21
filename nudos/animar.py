@@ -1493,8 +1493,12 @@ class PoseVideo:
                                        # (`_tramo_apretar`, `aprieta_como_ficha`)
     doblar: bool = False               # si se llega doblando la cuerda en Z (`DOBLAR`)
     al_final: bool = False             # si la cuerda que gana entra por el final, que es otro firme
-    corre: bool = False                # si en el modo «firme» va con la cuerda que corre por su camino (`FIRME_CORRE`)
                                        # (`FIRME_AL_FINAL`)
+    corre: bool = False                # si en el modo «firme» va con la cuerda que corre por su camino
+                                       # (`FIRME_CORRE`), o en una plantilla, si así rehace lo que ya
+                                       # se veía (`REHACE_CORRE`)
+    dobla_atras: bool = False          # en una plantilla, si lo que ya se veía se dobla hacia atrás
+                                       # (`REHACE_DOBLA`, `_doblez`)
     gira: bool = False                 # si la mano lleva la punta derecho y la gira de lado (`_aire_derecho`): solo en
                                        # los nudos de dos cuerdas
 
@@ -5273,7 +5277,10 @@ def _tramo_largo_firme(A: PoseVideo, B: PoseVideo, mano: bool = False, asentar: 
 # la punta pasaba sobre el seno y se clavaba junto a él, con un lazo de pie de 9 d (Gabriel, 15 dic: «al
 # pasar el seno entra muy violento»). Esos pasos van como el paso «firme» del otro lado, con la cuerda al
 # revés: la vuelta se hace en su lugar y la cuerda que pide corre desde el final (`_tramo_al_reves`).
-FIRME_AL_FINAL = {("margarita", 3)}   # (nudo, paso): el paso 3 de la margarita, como su paso 5
+# En el paso 6 de la mariposa alpina («Súbelo por debajo») el seno también sale del firme del final; como
+# paso «firme» de punta daba un cruce al revés, y al revés la cuerda corre por su camino (21 dic, no-atan).
+FIRME_AL_FINAL = {("margarita", 3),   # (nudo, paso): el paso 3 de la margarita, como su paso 5
+                  ("mariposa-alpina", 6)}
 
 
 def _volteada(p: PoseVideo) -> PoseVideo:
@@ -5300,8 +5307,9 @@ def _guia_al_reves(tr: Tramo) -> Tramo:
 
 def _tramo_al_reves(A: PoseVideo, B: PoseVideo) -> Tramo:
     """El paso de A a B en que la cuerda que gana entra por el final, que es otro firme: el paso
-    «firme» (`_tramo_largo_firme`) con la cuerda al revés."""
-    return _guia_al_reves(_tramo_largo_firme(_volteada(A), _volteada(B)))
+    «firme» (`_tramo_largo_firme`, o con la cuerda que corre si da un cruce al revés) con la cuerda al
+    revés."""
+    return _guia_al_reves(_tramo_largo_firme_o_corre(_volteada(A), _volteada(B)))
 
 
 # ==========================================================================
@@ -5880,7 +5888,8 @@ def poses_plantilla(modelo) -> list[PoseVideo]:
     if any(not hitos[k] < vis[k] <= hitos[k + 1] - UNION_HITO for k in range(K - 1)):
         # Un paso que no tiende cuerda nueva desde la mano: lo hace otra cuenta, y los nudos en que
         # cada paso avanza siguen como siempre.
-        return _poses_plantilla_rehace(P, _aprieta(modelo), _recoge(modelo))
+        return _poses_plantilla_rehace(P, _aprieta(modelo), _recoge(modelo), _recoge(modelo, REHACE_CORRE),
+                                       _recoge(modelo, REHACE_DOBLA))
     VIS = []
     for k in range(K):
         s = sig[:visibles(vis[k], h, N)]
@@ -5968,17 +5977,28 @@ def _aprieta(modelo):
 
 
 # Los pasos de una plantilla que rehacen lo que ya se veía por otro camino, por su hito: la mano recoge
-# la cuerda y la vuelve a tender (`_tramo_plantilla_recoge`). Va vacío hasta atarlo con el motor: el
-# paso 6 del adujado («por-encima») tiene la guía (10 dic) y todavía no se ató.
+# la cuerda y la vuelve a tender (`_tramo_plantilla_recoge`). El paso 6 del adujado («por-encima») tiene
+# la guía desde el 10 dic y ata sin fallas con el motor desde el 21 dic (no-atan).
 RECOGE: dict = {"adujado": ("por-encima",)}
 
+# Los pasos de una plantilla que rehacen lo que ya se veía con la cuerda que corre por su camino, por su
+# hito (`_tramo_plantilla_rehace`). En el paso 3 del adujado («vuelta-1»), la aduja se aprieta y cada seno
+# pide más cuerda, que corre desde la mano por debajo del extremo: nodo a nodo, la punta que lleva la mano
+# pasaba a través del extremo y dos senos se atravesaban (a 0,04 d), y el motor la hacía saltar 0,67 d.
+REHACE_CORRE: dict = {"adujado": ("vuelta-1",)}
+
+# Los pasos de una plantilla en que lo que ya se ve se dobla hacia atrás, por su hito (`_doblez`). En el
+# paso 3 del refuerzo de cabo («seno»), el extremo corto, que sale por la punta del cabo, se dobla hacia
+# atrás sobre las vueltas: nodo a nodo, pasaba por dentro del cabo y de las vueltas (a 0,014 d de ellas),
+# y el motor llegaba al tope de 150 min sin salida.
+REHACE_DOBLA: dict = {"refuerzo-de-cabo": ("seno",)}
 
 
-
-def _recoge(modelo) -> set:
-    """Los números de los pasos de `modelo` que van con `_tramo_plantilla_recoge` (`RECOGE`)."""
+def _recoge(modelo, tabla: dict | None = None) -> set:
+    """Los números de los pasos de `modelo` que van con `_tramo_plantilla_recoge` (`RECOGE`), o los que
+    dice otra tabla por hito, como `REHACE_CORRE`."""
     pl = getattr(modelo.spec, "plantilla", None)
-    hitos = RECOGE.get(getattr(pl, "tipo", None), ())
+    hitos = (RECOGE if tabla is None else tabla).get(getattr(pl, "tipo", None), ())
     pasos = getattr(modelo.spec, "pasos", None)
     if not hitos or not pasos:
         return set()
@@ -6002,7 +6022,7 @@ def _sin_corte(modelo) -> list:
     return list(modelo.pasos[:-1])
 
 
-def _poses_plantilla_rehace(P, aprieta=None, recoge=()) -> list[PoseVideo]:
+def _poses_plantilla_rehace(P, aprieta=None, recoge=(), corre=(), dobla=()) -> list[PoseVideo]:
     """`poses_plantilla` cuando algún paso no tiende cuerda nueva desde la mano (el atado de los 33,
     8 dic): rehace lo que ya está (en el adujado, el seno que pasa por encima de la punta y el
     chicote que se tira), lo hace con el comienzo de la cuerda (en el refuerzo de cabo, el seno con
@@ -6099,6 +6119,8 @@ def _poses_plantilla_rehace(P, aprieta=None, recoge=()) -> list[PoseVideo]:
         if aprieta is not None and k == K - 1:
             p.aprieta = aprieta
         p.recoge = p.rehace and r.n in recoge
+        p.corre = p.rehace and r.n in corre
+        p.dobla_atras = p.rehace and r.n in dobla
         out.append(p)
     return out
 
@@ -6269,15 +6291,26 @@ def _tramo_plantilla_rehace(A: PoseVideo, B: PoseVideo, serie: bool = False) -> 
     VEL_REHACER en promedio (y en no menos de LLEGA_MIN s). Después la mano tiende lo que B ve de
     más, por su camino, como en cualquier paso. En el paso 3 del adujado (juntar la aduja y dar la
     primera vuelta), mezclar también la cuerda nueva desde la recta de la mano la hacía atravesar los
-    senos. `mezcla` dice cuánto de B lleva cada cuadro."""
+    senos. Si B.corre (`REHACE_CORRE`), lo que ya se ve no va en línea recta: corre por su camino,
+    como en el paso «firme» (`_corrimiento_rehace`), y si B.dobla_atras (`REHACE_DOBLA`), se dobla hacia
+    atrás (`_doblez`). `mezcla` dice cuánto de B lleva cada cuadro."""
     h, N = B.h, len(B.X)
     nA = visibles(A.visible, h, N)
     mov = float(np.max(np.linalg.norm(B.X[:nA] - A.X[:nA], axis=1)))
     F = max(round(LLEGA_MIN * FPS), math.ceil(mov / VEL_REHACER * FPS))
+    d = _corrimiento_rehace(A, B) if getattr(B, "corre", False) else None
+    doblez = _doblez(A, B, nA) if getattr(B, "dobla_atras", False) else None
+    s, Bv = np.arange(nA) * h, B.X[:visibles(B.visible, h, N)]
     guia, vis, mezcla = [], [], []
     for f in range(F + 1):
         w = float(_suave5(f / F))
-        guia.append(_cuadro_plantilla(A.X[:nA] + w * (B.X[:nA] - A.X[:nA]), _largos_de(A, B, w)[:nA - 1]))
+        if doblez is not None:
+            G = doblez(w)
+        elif d is None:
+            G = A.X[:nA] + w * (B.X[:nA] - A.X[:nA])
+        else:
+            G = (1.0 - w) * _en_v_largo(A.X[:nA], h, s + w * d) + w * _en_v_largo(Bv, h, s - (1.0 - w) * d)
+        guia.append(_cuadro_plantilla(G, _largos_de(A, B, w)[:nA - 1]))
         vis.append(float(A.visible))
         mezcla.append(w)
     fases = {"rehacer": (0, F)}
@@ -6292,6 +6325,50 @@ def _tramo_plantilla_rehace(A: PoseVideo, B: PoseVideo, serie: bool = False) -> 
     tr = Tramo(B.n, "mano", A.X[:nA].copy(), B.X.copy(), guia, fases, visible=vis)
     tr.mezcla = mezcla
     return tr
+
+
+def _corrimiento_rehace(A: PoseVideo, B: PoseVideo) -> np.ndarray | None:
+    """Lo que corre cada nodo de lo que ya se ve, en el paso A a B de una plantilla que lo rehace: entre
+    los cruces que están en A y en B en el mismo lugar y con el mismo encima (`_anclas_de_cruces`), la
+    cuerda que en B pasa por ahí es la que pasaba en A, y en el comienzo corre lo que entra por él
+    (A.o − B.o; en el adujado, nada). None si no hay ningún cruce así."""
+    import dataclasses
+    h, N = B.h, len(B.X)
+    nA, nB = visibles(A.visible, h, N), visibles(B.visible, h, N)
+    anclas = sorted(_anclas_de_cruces(dataclasses.replace(A, X=A.X[:nA]), dataclasses.replace(B, X=B.X[:nB])))
+    if not anclas:
+        return None
+    return np.interp(np.arange(nA) * h, [0.0] + [s for s, _ in anclas], [A.o - B.o] + [d for _, d in anclas])
+
+
+DOBLA_QUIETO = 2.0     # d: lo que se mueve menos que esto al rehacer no entra en el doblez...
+DOBLA_ANCHO = 20       # nodos: ...y de cada lado de la curva, lo que pasa de girar a ir derecho
+
+
+def _doblez(A: PoseVideo, B: PoseVideo, nA: int):
+    """Lo que ya se ve, de A a B, doblado hacia atrás como una página (`REHACE_DOBLA`): lo que va del
+    comienzo de la cuerda hasta la curva del seno de B gira media vuelta hacia arriba alrededor de un eje
+    horizontal, de través a esa cuerda, que pasa a medio camino entre A y B por el nodo de la curva, y se
+    acomoda en B mientras gira; lo que sigue hasta el primer nodo que se mueve menos que DOBLA_QUIETO va
+    derecho, y alrededor de la curva, en DOBLA_ANCHO nodos de cada lado, pasa de uno a otro. Da la
+    función w ↦ cuadro, o None si el comienzo de la cuerda no se mueve."""
+    XA, XB = A.X[:nA], B.X[:nA]
+    kq = int(np.argmax(np.linalg.norm(XB - XA, axis=1) < DOBLA_QUIETO))
+    if kq == 0:
+        return None
+    u = XA[0] - XA[kq]
+    u[2] = 0.0
+    u /= max(float(np.linalg.norm(u)), 1e-9)
+    kc = int(np.argmax((XB[:kq + 1] - XB[kq]) @ u))        # la curva del seno: lo más lejos hacia u
+    p = (XA[kc] + XB[kc]) / 2
+    eje = np.cross(u, [0.0, 0.0, 1.0])                      # gira u hacia arriba
+
+    def girar(V, th):
+        return V * np.cos(th) + np.cross(eje, V) * np.sin(th) + np.outer(V @ eje, eje) * (1 - np.cos(th))
+    a = np.clip((kc + DOBLA_ANCHO - np.arange(nA)) / (2 * DOBLA_ANCHO), 0.0, 1.0)
+    a = (a * a * (3 - 2 * a))[:, None]
+    E = XB - (p + girar(XA - p, np.pi))
+    return lambda w: a * (p + girar(XA - p, w * np.pi) + w * E) + (1 - a) * (XA + w * (XB - XA))
 
 
 RECOGE_MUEVE = 2.0     # d: la mano recoge la cuerda hasta el primer nodo que se mueve más que esto

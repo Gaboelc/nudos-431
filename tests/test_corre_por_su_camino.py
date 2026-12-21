@@ -107,6 +107,22 @@ def test_la_cuerda_que_corre_tambien_va_en_los_pasos_de_firme_corre():
     assert an.FIRME_CORRE == {("arnes-de-hombre", 5), ("mariposa-alpina", 7)}
 
 
+def test_la_mariposa_6_sube_el_seno_desde_el_firme_del_final():
+    # «Súbelo por debajo»: el seno sale del firme del final. Al revés y en línea recta, el cruce al revés
+    # en los dos pasos; al revés y con la cuerda que corre, la guía llega a B con sus cruces.
+    assert ("mariposa-alpina", 6) in an.FIRME_AL_FINAL
+    from nudos.prueba_blender import construir_pilotos
+    m = construir_pilotos(["mariposa-alpina"])["mariposa-alpina"]
+    PV = {p.n: p for p in poses_video(m)}
+    A, B = PV[5], dataclasses.replace(PV[6], al_final=True)
+    with pytest.raises(TrazadoError):
+        _tramo_largo_firme(an._volteada(A), an._volteada(B))
+    tr, _ = _tramo_atado(A, B, an._solido_libre(m.spec, 6), False)
+    assert tr.modo == "firme"
+    assert max(float(c.G[:, 2].max()) for c in tr.guia) < 8.0
+    assert len(encontrar_cruces(tr.guia[-1].G, B.h)) == len(encontrar_cruces(B.X, B.h))
+
+
 @pytest.fixture(scope="module")
 def arnes_5():
     from nudos.prueba_blender import construir_pilotos
@@ -129,3 +145,55 @@ def test_los_cruces_que_estan_en_a_y_en_b_quedan_en_su_lugar(arnes_5):
         xy = [q.xy for q in encontrar_cruces(c.G, B.h)]
         for x, y in fijos:
             assert min(np.hypot(x - a, y - b) for a, b in xy) < 1.5
+
+
+def _lo_mas_cerca(guia, vecinos=8) -> float:
+    """Lo más cerca que pasan dos nodos de la guía que no son vecinos a lo largo de la cuerda."""
+    from scipy.spatial import cKDTree
+    peor = 9.9
+    for c in guia:
+        pares = cKDTree(c.G).query_pairs(0.9, output_type="ndarray")
+        if len(pares):
+            pares = pares[np.abs(pares[:, 0] - pares[:, 1]) > vecinos]
+        if len(pares):
+            peor = min(peor, float(np.linalg.norm(c.G[pares[:, 0]] - c.G[pares[:, 1]], axis=1).min()))
+    return peor
+
+
+def test_el_adujado_3_aprieta_la_aduja_con_la_cuerda_que_corre():
+    # Al apretar la aduja, cada seno pide más cuerda, que corre desde la mano por debajo del extremo. Nodo
+    # a nodo, dos senos se atravesaban; con la cuerda que corre, nada pasa a menos de 0,9 d.
+    assert an.REHACE_CORRE == {"adujado": ("vuelta-1",)}
+    from nudos.prueba_blender import construir_pilotos
+    m = construir_pilotos(["adujado"])["adujado"]
+    PV = {p.n: p for p in an.poses_plantilla(m)}
+    assert [n for n, p in PV.items() if p.corre] == [3]
+    tr = an._tramo_plantilla(PV[2], PV[3])
+    assert _lo_mas_cerca(tr.guia) >= 0.9
+    assert np.allclose(tr.guia[-1].G, PV[3].X[:len(tr.guia[-1].G)])
+    recta = an._tramo_plantilla(PV[2], dataclasses.replace(PV[3], corre=False))
+    assert _lo_mas_cerca(recta.guia[:tr.fases["rehacer"][1] + 1]) < 0.1
+
+
+def test_el_refuerzo_3_dobla_el_extremo_corto_hacia_atras_por_encima():
+    # «Dobla el extremo corto hacia atrás, sobre las vueltas»: nodo a nodo, el extremo pasaba por dentro
+    # del cabo y de las vueltas; doblado como una página, nada pasa a menos de 0,9 d ni entra en el cabo
+    # más que en A y en B.
+    assert an.REHACE_DOBLA == {"refuerzo-de-cabo": ("seno",)}
+    from nudos.prueba_blender import construir_pilotos
+    m = construir_pilotos(["refuerzo-de-cabo"])["refuerzo-de-cabo"]
+    PV = {p.n: p for p in an.poses_plantilla(m)}
+    assert [n for n, p in PV.items() if p.dobla_atras] == [3]
+    cabo, _ = an.de_plantilla(m.spec, 3)
+    tr = an._tramo_plantilla(PV[2], PV[3])
+    F = tr.fases["rehacer"][1]
+    rehacer = tr.guia[:F + 1:5]
+    assert _lo_mas_cerca(rehacer) >= 0.9
+    nA = len(tr.guia[0].G)
+    tope = max(cabo.penetracion(PV[2].X[:nA]), cabo.penetracion(PV[3].X[:nA])) + 1e-3
+    assert max(cabo.penetracion(c.G) for c in rehacer) <= tope
+    # Sube por encima: a mitad del doblez, el extremo va por arriba del cabo.
+    assert tr.guia[F // 2].G[0, 2] > cabo.zc + cabo.rb
+    assert np.allclose(tr.guia[F].G, PV[3].X[:nA])
+    recta = an._tramo_plantilla(PV[2], dataclasses.replace(PV[3], dobla_atras=False))
+    assert _lo_mas_cerca(recta.guia[:F + 1:5]) < 0.1
