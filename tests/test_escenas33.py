@@ -496,6 +496,25 @@ def test_la_toma_de_cerca_del_ojal_ve_el_nudo_en_todo_el_viento(asp, area):
         assert 0.03 < x / W < 0.97 and 0.03 < y / H < 0.97, p
 
 
+def _de_canto(cam, c, n) -> float:
+    """Los grados entre la lona (con normal n, en c) y la línea por la que la mira la cámara: con 0 se ve de canto y con
+    menos se ve por debajo."""
+    v = np.asarray(cam["pos"], float) - np.asarray(c, float)
+    return float(np.degrees(np.arcsin(np.dot(v, n) / np.linalg.norm(v) / np.linalg.norm(n))))
+
+
+@pytest.mark.parametrize("toma, desde", [("ojal", 40.0), ("esquina-alta", 20.0), ("poste-lejos", 20.0)])
+def test_la_lona_del_ojal_no_se_ve_de_canto(toma, desde):
+    """Gabriel (21 dic): de canto no se leían los pasos y, de lejos, la lona desaparecía. Quieta baja 22° hacia el poste;
+    con el viento su esquina sube hasta 183 d y queda casi a nivel."""
+    from nudos import lugares as L, planos as PL
+    cam = PL.tomas(L.lugar("comedor"), None, 16 / 9)[toma]
+    baja = np.radians(22.0)
+    assert _de_canto(cam, [0.0, -232.0, 141.0], [0.0, -np.sin(baja), np.cos(baja)]) > desde
+    if toma != "ojal":                         # se ata sin viento
+        assert _de_canto(cam, [-8.0, -254.0, 183.0], [0.0, 0.0, 1.0]) > desde
+
+
 # --------------------------------------------------------------------------
 # La pieza 3 (levantar) y el constrictor en el saco
 # --------------------------------------------------------------------------

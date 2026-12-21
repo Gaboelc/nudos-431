@@ -373,7 +373,7 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
         Plano("correr", (Voz("uso"),), (Motor("correr", 1.0, espera=0.4), *_VIENTO), ((0.0, "esquina-poste"),),
               minimo=3.0, sigue=True, pide="viento"),
         Plano("topado", (), (), ((0.0, "ojal-cerca"),), minimo=4.0, silencio=SILENCIO, pide="viento"),
-        Plano("lejos", (Voz("cierre"),), (), ((0.0, "esquina-poste"), (1.0, "poste-lejos")), minimo=6.0,
+        Plano("lejos", (Voz("cierre"),), (), ((0.0, "esquina-alta"), (1.0, "poste-lejos")), minimo=6.0,
               cola=FIN_CAPITULO, pide="viento"),
     ),
     # El ocho doble: la gaza en la punta del cordel que baja de la cumbrera, el mosquetón que se engancha, el peso que
@@ -989,13 +989,17 @@ TOMAS = {
         "farol-cerca": {"mira": (0.0, 0.0, 153.0), "pos": (28.0, 38.0, 158.0), "alto": 1.3},
         "mesa-farol": {"mira": (0.0, 0.0, 115.0), "pos": (190.0, 150.0, 150.0), "alto": 1.5},
         "comedor-mesa": {"mira": (0.0, 0.0, 120.0), "pos": (120.0, 430.0, 190.0), "alto": 1.6},
-        # El nudo simple en el ojal de la esquina del poste, con el sol de lado: desde +y la cámara queda bajo la lona.
-        "ojal": {"mira": (3.0, -228.0, 138.0), "pos": (68.0, -240.0, 145.0), "alto": 1.3},
+        # El nudo simple en el ojal de la esquina del poste. Desde arriba (Gabriel, 21 dic: de canto no se leían el lazo
+        # ni los cruces), con el firme hacia arriba a la izquierda, casi como en la ficha.
+        "ojal": {"mira": (3.0, -228.0, 138.0), "pos": (24.0, -210.5, 202.4), "alto": 1.3},
         # «ojal-cerca» se abrió (Gabriel, 21 dic: el toldo se mueve): con el viento, el ojal sube 40 d y se corre 22, y
         # el nudo cabe entero en todo el viento, también en el reel.
         "ojal-cerca": {"mira": (-7.0, -236.0, 163.0), "pos": (86.0, -255.0, 174.0), "alto": 1.8},
         "esquina-poste": {"mira": (0.0, -320.0, 110.0), "pos": (230.0, -200.0, 190.0), "alto": 1.5},
-        "poste-lejos": {"mira": (0.0, -280.0, 110.0), "pos": (420.0, -40.0, 230.0), "alto": 1.6},
+        # De lejos, desde arriba y del lado del poste, hacia donde baja la lona: desde +y quedaba de canto y casi
+        # no se veía (Gabriel, 21 dic). «esquina-alta» es donde empieza ese plano.
+        "esquina-alta": {"mira": (0.0, -290.0, 125.0), "pos": (200.0, -370.0, 300.0), "alto": 1.5},
+        "poste-lejos": {"mira": (0.0, -280.0, 110.0), "pos": (340.0, -480.0, 390.0), "alto": 1.6},
         # La vuelta de escota, en la cuerda de la esquina del árbol C.
         "escota": {"mira": (40.3, 343.1, 109.5), "pos": (-47.5, 376.9, 122.7), "alto": 1.3},
         "escota-cerca": {"mira": (40.3, 343.1, 109.5), "pos": (-12.0, 363.0, 116.0), "alto": 1.3},
