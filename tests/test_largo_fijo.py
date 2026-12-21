@@ -1675,3 +1675,57 @@ def test_en_la_liberacion_4_el_lazo_se_toma_cuando_ya_subio_desde_el_valle():
     z = [0.6, 1.1, 3.7, 3.4, 2.9, 2.6, 2.5, 2.44, 2.47, 2.9, 4.0, 5.4, 6.8, 7.6]
     assert animar._desde_el_valle(z, 1.5) == 10
     assert animar._desde_el_valle([1.0, 2.0, 3.0], 5.0) == 2
+
+
+def _camino_u(h=0.2):
+    """Un camino como el de un paso con la cola en U: 10 d de ficha en línea recta, 20 d de cola derecha, una
+    vuelta de 180° con radio 3 y 18 d de vuelta, nodo a nodo cada h, sobre la mesa."""
+    from nudos import animar
+    Q, _ = animar._camino_tramos(np.zeros(2), np.array([1.0, 0.0]),
+                                 [("recto", 30.0), ("giro", math.pi, 3.0), ("recto", 18.0)], paso=0.05)
+    P = np.column_stack([Q, np.full(len(Q), 0.5)])
+    s = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
+    u = np.arange(0.0, s[-1] + 1e-9, h)
+    return np.column_stack([np.interp(u, s, P[:, i]) for i in range(3)]), h
+
+
+def test_en_la_liberacion_2_la_vuelta_de_la_u_se_forma_detras_de_la_punta():
+    # Gabriel, 21 dic: «Liberación y fugitivo». Al tirar en la liberación 2, la punta recorría la U de la cola y se
+    # doblaba en un gancho al pasar por la vuelta. Ahora la cola sale derecha, su final se dobla en una U chica y la
+    # U se alarga con la punta casi quieta: la punta no pasa por la vuelta, y al final queda el camino de siempre.
+    from nudos import animar
+    assert animar.COLA_U_DOBLA == {("nudo-de-liberacion-rapida", 2)}
+    V, h = _camino_u()
+    vu = animar._vuelta_u(V, h, 10.0)
+    assert vu is not None
+    u0, R, giro = vu[:3]
+    assert u0 == pytest.approx(30.0, abs=2 * h) and R == pytest.approx(3.0, abs=0.3)
+    assert abs(giro) == pytest.approx(math.pi, abs=math.radians(6))
+    vu = vu + (10.0,)
+    u_fin = (len(V) - 1) * h
+    assert np.allclose(animar._doblado(V, h, vu, u_fin), V)
+    la, lb = animar._doblado_limites(vu)
+    # Antes de doblar, la cola es el camino de siempre (derecha).
+    assert np.allclose(animar._doblado(V, h, vu, 10.0 + la - 0.5), V)
+
+    def giro_punta(G, ut, largo=4.0):
+        k = int(round(ut / h))
+        P = G[k - int(round(largo / h)):k + 1, :2]
+        t = np.diff(P, axis=0)
+        a = np.unwrap(np.arctan2(t[:, 1], t[:, 0]))
+        return abs(math.degrees(a[-1] - a[0]))
+    # Hoy, al pasar por la vuelta, los últimos 4 d de la cola se doblan casi 80°; con el doblado, la punta va derecha.
+    assert giro_punta(V, u0 + 4.0) > 60
+    for ut in np.arange(10.0 + la, u_fin, 1.0):
+        assert giro_punta(animar._doblado(V, h, vu, float(ut)), float(ut)) < 5, ut
+    # Mientras la U se alarga, la punta casi no se mueve.
+    puntas = [animar._doblado(V, h, vu, float(ut))[int(round(ut / h)), :2] for ut in np.arange(10.0 + lb, u_fin, 1.0)]
+    assert max(float(np.linalg.norm(p - puntas[-1])) for p in puntas) < 3.0
+    # Sin vuelta en U (una cola derecha), nada.
+    assert animar._vuelta_u(V[:int(round(25.0 / h))], h, 10.0) is None
+
+
+def test_la_liberacion_4_y_el_fugitivo_4_enhebran_sin_frenar_en_cada_cruce():
+    # Gabriel, 21 dic: «Liberación y fugitivo». Enhebrar duraba 12 y 12,5 s, la mitad del camino a VEL_CRUCE.
+    from nudos import animar
+    assert animar.ENHEBRA_SEGUIDO == {("nudo-de-liberacion-rapida", 4), ("fugitivo", 4)}
