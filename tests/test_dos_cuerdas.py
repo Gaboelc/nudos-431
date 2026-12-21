@@ -970,40 +970,38 @@ def test_las_vueltas_se_aflojan_mientras_corre_la_cuerda(poses, n):
 
 
 @pytest.mark.parametrize("n", [3, 4])
-def test_el_gorro_pasa_por_dentro_de_las_vueltas_viejas(poses, n):
-    """Pasos 3 y 4 del prusik («Sí, por dentro», Gabriel, 18 dic): mientras la mano da la vuelta, el gorro (lo guiado
-    entre la mano y lo suelto) pasa entre la gruesa y las vueltas que ya están, no por fuera de ellas: en algún
-    cuadro, un nodo guiado del gorro queda debajo de uno de la pista (cerca en y y en ángulo alrededor de la gruesa,
-    y más cerca de su eje). Con el gorro suelto (antes del 18 dic) no había ninguno."""
-    from nudos.dos_cuerdas import guia_gaza
+def test_las_vueltas_viejas_se_corren_hacia_afuera_antes_de_la_mano(poses, n):
+    """Pasos 3 y 4 del prusik (Gabriel, 21 dic: «Junto a los tramos»; la ficha nueva): antes de que la mano dé la vuelta
+    nueva, con la mano quieta, las vueltas viejas se corren hacia afuera por la gruesa. Al comienzo, lo guiado del
+    cordino cruza la gruesa donde la cruza en A; al terminar de correrse, donde la cruza en B, salvo la vuelta nueva,
+    que es la primera desde el medio (junto a los tramos)."""
+    import types
+
+    from nudos.dos_cuerdas import _cruces_de_hebra, guia_gaza
     P = {p.n: p for p in poses["prusik"]}
     A, B = P[n - 1], P[n]
     m = B.mueve
-    g = 1 - m
     guia, fases, med = guia_gaza(A, B, m)
+    f0, f1 = med["corre"]
+    assert f0 == 0 and fases["aire"][0] == 0 and f1 < fases["aire"][1]
+    mano = np.array(med["mano"])
+    assert np.allclose(mano[: f1 + 1], mano[0])
     a = int(B.cortes[m])
-    ga, gb = int(B.cortes[g]), int(B.cortes[g + 1])
-    radios = 0.5 * (B.grosores[m] + B.grosores[g])
-    debajo = 0
-    for c in guia[: fases["aire"][1] + 1]:
-        G, k = np.asarray(c.G, float), np.asarray(c.k, float)
-        H = G[ga:gb]
-        o = np.argsort(H[:, 1])
+    medio = (int(B.cortes[m + 1]) - a) // 2 - 1
 
-        def cil(Q):
-            ex, ez = np.interp(Q[:, 1], H[o, 1], H[o, 0]), np.interp(Q[:, 1], H[o, 1], H[o, 2])
-            return Q[:, 1], np.arctan2(Q[:, 2] - ez, Q[:, 0] - ex), np.hypot(Q[:, 0] - ex, Q[:, 2] - ez)
-        for hb in med["hebras_datos"]:
-            idx, u = np.asarray(hb["idx"]), np.asarray(hb["u"])
-            gorro = idx[(u > 0) & (u < hb["suelta"]) & (k[a + idx] > 1.0)]
-            pista = idx[u >= hb["suelta"]]
-            yc, tc, rc = cil(G[a + gorro])
-            yp, tp, rp = cil(G[a + pista])
-            cerca = ((np.abs(yc[:, None] - yp[None, :]) < 0.8)
-                     & (np.abs((tc[:, None] - tp[None, :] + np.pi) % (2 * np.pi) - np.pi) < 0.4)
-                     & (rp[None, :] < radios + 3.0))
-            debajo += int(np.sum(cerca & (rc[:, None] + 0.8 < rp[None, :])))
-    assert debajo > 0
+    def donde(X, arriba, desde=0):
+        """El y de donde la hebra cruza la gruesa, (y, encima), desde el medio, saltando los `desde` primeros."""
+        p = types.SimpleNamespace(X=X, h=B.h, cortes=B.cortes)
+        idx = np.arange(medio, -1, -1) if arriba else np.arange(medio + 1, int(B.cortes[m + 1]) - a)
+        return [(round(float(X[a + idx[int(round(u / B.h))], 1]), 1), e)
+                for u, e in _cruces_de_hebra(p, m, medio, arriba)[desde:]]
+    for arriba in (True, False):
+        antes, despues = donde(np.asarray(guia[f0].G, float), arriba), donde(np.asarray(guia[f1].G, float), arriba)
+        assert [e for _, e in antes] == [e for _, e in donde(A.X, arriba)]
+        assert [e for _, e in despues] == [e for _, e in donde(B.X, arriba, 2)]
+        assert np.allclose([y for y, _ in antes], [y for y, _ in donde(A.X, arriba)], atol=0.6)
+        assert np.allclose([y for y, _ in despues], [y for y, _ in donde(B.X, arriba, 2)], atol=0.6)
+
 
 def test_en_el_paso_6_del_pescador_doble_la_mano_no_da_vuelta_la_punta(modelos):
     """Paso 6 del pescador doble (Gabriel, 19 dic: «Sí, los tres»): por el aire, la mano lleva la punta derecho a la
@@ -1033,60 +1031,13 @@ def test_en_el_paso_6_del_pescador_doble_la_mano_no_da_vuelta_la_punta(modelos):
     assert np.degrees(np.arccos(np.clip((mira[1:] * mira[:-1]).sum(1), -1, 1))).max() < 5.0   # parejo
 
 
-def test_en_el_paso_3_del_prusik_la_gaza_no_atraviesa_nada(poses):
-    """Paso 3 del prusik (Gabriel, 19 dic: «Sí, la 2»): la gaza pasa entre la vuelta vieja y la mesa (GAZA_POR_DEBAJO).
-    Entre dos cuadros seguidos de la guía, ningún segmento del cordino pasa a través de la gruesa ni de otro del
-    cordino: el signo de su distancia por la normal común no cambia con los puntos más cercanos por dentro de los dos.
-    Con el comienzo de «por dentro» justo en lo más alto de la vuelta vieja, el gorro la atravesaba en el cuadro 149."""
-    from scipy.spatial import cKDTree
-
-    from nudos.dos_cuerdas import guia_gaza
-    P = {p.n: p for p in poses["prusik"]}
-    A, B = P[2], P[3]
-    m = B.mueve
-    guia, _, _ = guia_gaza(A, B, m)
-    a, b = int(B.cortes[m]), int(B.cortes[m + 1])
-    ga, gb = int(B.cortes[1 - m]), int(B.cortes[2 - m])
-
-    def normal(X, i, j):
-        d1, d2, r = X[i + 1] - X[i], X[j + 1] - X[j], X[j] - X[i]
-        a11, a22, a12 = (d1 * d1).sum(1), (d2 * d2).sum(1), (d1 * d2).sum(1)
-        den = np.maximum(a11 * a22 - a12 ** 2, 1e-12)
-        s = ((r * d1).sum(1) * a22 - (r * d2).sum(1) * a12) / den
-        t = ((r * d1).sum(1) * a12 - (r * d2).sum(1) * a11) / den
-        n = np.cross(d1, d2)
-        nn = np.linalg.norm(n, axis=1)
-        z = (r * n).sum(1) / np.maximum(nn, 1e-12)
-        ok = (s > 0) & (s < 1) & (t > 0) & (t < 1) & (nn / np.sqrt(np.maximum(a11 * a22, 1e-12)) > 0.3)
-        return z, ok & (np.abs(z) > 1e-6)
-
-    ic = np.arange(a, b - 1)
-    atraviesa = []
-    for f in range(1, len(guia)):
-        X0, X1 = np.asarray(guia[f - 1].G, float), np.asarray(guia[f].G, float)
-        for J, propio in ((np.arange(ga, gb - 1), False), (ic, True)):
-            mI, mJ = 0.5 * (X1[ic] + X1[ic + 1]), 0.5 * (X1[J] + X1[J + 1])
-            pr = np.array([(ic[x], J[y]) for x, ys in enumerate(cKDTree(mJ).query_ball_point(mI, 2.5)) for y in ys],
-                          int).reshape(-1, 2)
-            if propio:
-                pr = pr[pr[:, 1] > pr[:, 0] + 3]
-            if not len(pr):
-                continue
-            z0, ok0 = normal(X0, pr[:, 0], pr[:, 1])
-            z1, ok1 = normal(X1, pr[:, 0], pr[:, 1])
-            q = ok0 & ok1 & (np.sign(z0) != np.sign(z1)) & (np.abs(z0) + np.abs(z1) < 2.5)
-            atraviesa += [(f, int(i - a), int(j)) for i, j in pr[q]]
-    assert atraviesa == []
-
-
-@pytest.mark.xfail(strict=True, reason="21 dic: la guía de la gaza atraviesa el cordino (pasos 3 y 4) y la gruesa (paso 2); "
-                   "espera la pregunta a Gabriel por dónde queda la vuelta nueva (tasks/t/dos-cuerdas.md)")
 @pytest.mark.parametrize("n", [2, 3, 4])
 def test_la_guia_de_la_gaza_no_atraviesa_nada(poses, n):
     """Los pasos 2 a 4 del prusik: entre dos cuadros seguidos de la guía, ningún tramo guiado del cordino ni de la
     gruesa pasa a través de otro (`atraviesa.en_la_guia`, sin filtro de ángulo). El motor no deja atravesar: con la
-    guía del 19 dic, el gorro atravesaba la vuelta vieja en los cuadros 154 y 155 del paso 3, quedaba enganchado de
-    ella y el paso terminaba con 10 fallas y 8 cruces de más (21 dic)."""
+    guía del 19 dic y la ficha de antes, el gorro atravesaba la vuelta vieja en los cuadros 154 y 155 del paso 3,
+    quedaba enganchado de ella y el paso terminaba con 10 fallas y 8 cruces de más (21 dic). Con la ficha nueva y
+    las vueltas viejas que se corren antes, nada (21 dic)."""
     from nudos.atraviesa import en_la_guia
     from nudos.dos_cuerdas import guia_gaza
     P = {p.n: p for p in poses["prusik"]}
