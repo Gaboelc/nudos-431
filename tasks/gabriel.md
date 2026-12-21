@@ -7,7 +7,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 - **La propuesta de las escenas de los 33** (lo primero, 21 dic): 9 piezas comunes y el orden (empieza por el ballestrinque), en `D:/nudos/escenas-33/propuesta.md`; y si las escenas parten del atado del video ya guardado y puesto en su lugar, sin volver a atar. Recomendación de la sesión y de la gestora: sí. La sesión espera esta respuesta para programar. El dibujo en su lugar con Blender es de esa sesión, no de T19 (lo decidió la gestora).
 - **El paso 3 del fugitivo** (en la fila): la cola de la pausa 3 en U junto al nudo, con el seno de hoy y la cola acostada después; cambia el paso 3 aprobado. La imagen: `D:/nudos/atar-33/sesion/fug21/fugitivo-3-cola-en-u.png`. Recomendación del atado: sí. Va después de los nudos que no atan (21 dic).
 - **Las previas que vayan llegando**, una a la vez: la liberación (pasos 2 y 4) y el fugitivo (2 y 4) del atado; los nudos que no atan; el prusik; y la propuesta de piezas comunes de las escenas de los 33.
-- **Los cruces que haya que cambiar** en la mariposa, la silla de bombero, el arnés y el as de guía español, con su imagen, de a uno.
+- **La mariposa, la silla de bombero, el arnés y el as de guía español:** no hay cruces que cambiar (21 dic): sus especificaciones están bien y la falla es de la guía «firme»; no-atan la arregla en `nudos/animar.py`, con una guía propia que solo entra cuando la de hoy falla.
 - **Los videos en 4K:** no se corren hasta que estén las previas de los 36 y T19 («Entonces si no son el video final para que lo voy a correr?», 10 dic); `D:/nudos/render-4k.ps1` se pone al día antes.
 
 Para hacer él, cuanto antes (21 dic, para no esperar a la imprenta al final):
