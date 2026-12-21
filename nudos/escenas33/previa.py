@@ -16,7 +16,7 @@ import numpy as np
 FPS_PREVIA = 30
 FPS = 60
 QUIETO = 3.0            # s de cada toma con la escena quieta, al final
-MADERA, LONA = (0.57, 0.55, 0.51), (0.55, 0.50, 0.36)
+MADERA, LONA, LINTERNA = (0.57, 0.55, 0.51), (0.55, 0.50, 0.36), (0.20, 0.35, 0.60)
 
 # La de cada escena: (fase o (fase, hasta), velocidad, toma), y las tomas del final, quieta.
 LINEAS = {
@@ -25,6 +25,11 @@ LINEAS = {
         "fases": [(("paso 1", "paso 5"), 4.0, "estaca"), ("apretar", 1.0, "estaca-cerca"),
                   ("las otras estacas", 4.0, "perimetro"), ("tensar", 1.0, "perimetro-tenso")],
         "final": ["estaca-cerca", "perimetro-lejos"],
+    },
+    "linterna-en-la-entrada": {
+        "lugar": "tienda",
+        "fases": [(("paso 1", "paso 5"), 4.0, "palo"), ("apretar", 1.0, "palo-cerca"), ("colgar", 1.0, "linterna")],
+        "final": ["palo-cerca", "tienda-lejos"],
     },
 }
 
@@ -66,10 +71,28 @@ def cuerdas_previa(e, cuadros: list[int]) -> list:
     return out
 
 
-def objetos_previa(escena: str, e, F: int) -> list[dict]:
-    """Lo que la previa dibuja del lugar: las estacas y, para ubicarse, la tienda como una caja."""
+def objetos_previa(escena: str, e, cuadros: list[int]) -> list[dict]:
+    """Lo que la previa dibuja del lugar, en los `cuadros` de la escena: las estacas o el palo de la entrada y la
+    linterna, que se mueve, y, para ubicarse, la tienda como una caja."""
+    F = len(cuadros)
     quieto = np.repeat(np.eye(4)[None], F, axis=0)
     out = []
+    if escena == "linterna-en-la-entrada":
+        from .. import lugares as L
+        l = L.lugar("tienda")
+        p = l.objeto("palo-adelante").datos
+        out.append({"tipo": "cilindro", "a": p["a"], "b": p["b"], "r": p["r"], "color": MADERA, "matriz": quieto})
+        d = e.datos["linterna"]
+        M = np.eye(4)
+        M[:3, :3] = L._giro_de_modelo(d["giro"], d["inclina"])
+        M[:3, 3] = d["en"]
+        (x0, x1), (y0, y1), (z0, z1) = L.LINTERNA_CAJA
+        mov = np.asarray(e.movimientos["linterna"])
+        out.append({"tipo": "caja", "centro": [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2],
+                    "medio": [(x1 - x0) / 2, (y1 - y0) / 2, (z1 - z0) / 2], "color": LINTERNA,
+                    "matriz": np.asarray([mov[k] @ M for k in cuadros])})
+        out.append({"tipo": "caja", "centro": [0.0, 0.0, 90.0], "medio": [125.0, 112.5, 90.0], "color": LONA,
+                    "matriz": quieto})
     if escena == "perimetro-de-estacas":
         from .. import lugares as L
         l = L.lugar("tienda")
@@ -91,5 +114,5 @@ def previa(e, escena: str, destino: Path, nombre: str | None = None, aviso=print
     tomas = PL.TOMAS[LINEAS[escena]["lugar"]]
     camara = np.array([[*tomas[t]["pos"], *tomas[t]["mira"]] for _, t in lin], float)
     aviso(f"  previa de {escena}: {len(lin)} cuadros")
-    return previa_escena(cuerdas_previa(e, cuadros), objetos_previa(escena, e, len(lin)), camara, Path(destino),
+    return previa_escena(cuerdas_previa(e, cuadros), objetos_previa(escena, e, cuadros), camara, Path(destino),
                          nombre or escena, aviso)

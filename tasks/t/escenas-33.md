@@ -18,7 +18,14 @@ Avance (21 dic), en `nudos/escenas33/`: la pieza 0 (`puesto`: el atado en su lug
 - con asas cortas y una curva larga, la cuerda doblaba de golpe al salir del nudo: ahora las asas se alargan hasta que no dobla más cerrado que `puesto.RADIO`;
 - la cuerda se cortaba en seco contra la tierra: ahora se asienta doblando (`puesto.tierra`);
 - las direcciones de las juntas se medían en la ficha y no en la cuerda del mundo; la mano empezaba a llevar la cuerda con la cola todavía colgando; la cola acomodada se remuestreaba a 1 d; y la mano del motor doblaba la cuerda de golpe donde la toma (`puesto.redondear`).
-La medida es `puesto.quiebre` (el ángulo más grande entre tramos vecinos) y `perimetro.quiebres`, que la toma en cada cuadro, en cada cuerda y en cada junta. Un ángulo de más de `QUIEBRE` (25°) es una falla.
+La medida es `puesto.quiebre` (el ángulo más grande entre tramos vecinos) y `puesto.quiebres`, que la toma en cada cuadro, en cada cuerda y en cada junta. Un ángulo de más de `QUIEBRE` (25°) es una falla. Lo que mide en los cuadros del atado mismo va aparte, sin falla: es de ese atado.
+
+Gabriel aprobó la propuesta, partiendo del atado guardado (21 dic). La escena 2, la presilla de alondra con la linterna (`linterna`), estrena la pieza 2 (`colgar`):
+- la mano sube la linterna desde la tierra;
+- las patas bajan por debajo de la barra, con holgura;
+- al soltarla, el motor la baja con 8 N como mucho, hasta que el cordón aguanta.
+
+Queda 1,5 d más abajo que la copia del lugar, porque el cordón cargado se endereza.
 
 ## Para la próxima sesión
 
