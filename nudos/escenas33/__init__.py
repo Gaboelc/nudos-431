@@ -1,0 +1,36 @@
+"""«En la práctica» de los 33 nudos que no son pilotos, con el motor.
+
+Cada escena hace las fases que piden sus planos aprobados (`tasks/t/planos-33.md`, «Las fases que cada escena le
+pide al motor»), con piezas comunes:
+- `puesto`: la pieza 0, el atado del video puesto en su lugar;
+- `tensar`: la pieza 1, la cuerda que se tensa con el motor.
+
+`ESCENAS` dice qué función arma cada escena: recibe la especificación, el modelo y los tramos del atado del video
+(`video.atar`) y da una `Escena33` (`pieza.py`). Estos módulos no tocan los de los pilotos (`nudos/practica.py`,
+`nudos/utileria.py`, `nudos/animar.py`): solo los usan.
+"""
+from __future__ import annotations
+
+from .pieza import Escena33
+
+
+def _perimetro(spec, modelo, tramos, aviso=print) -> Escena33:
+    from .perimetro import escena
+    return escena(spec, modelo, tramos, aviso)
+
+
+ESCENAS = {"perimetro-de-estacas": _perimetro}
+# Las que ya entran al video (`video.practica`): las que el video sabe dibujar en su lugar de nudos/lugares.py. Hasta
+# entonces el video deja el hueco, como hoy: con la pieza puesta, `armado` la buscaría en los lugares de los pilotos.
+EN_EL_VIDEO: frozenset = frozenset()
+
+
+def tiene(spec) -> bool:
+    """Si la escena de «En la práctica» del nudo ya está en el motor y entra al video."""
+    ap = spec.video.aplicacion if spec.video is not None else None
+    return ap is not None and ap.escena in ESCENAS and ap.escena in EN_EL_VIDEO
+
+
+def aplicacion(spec, modelo, tramos, aviso=print) -> Escena33:
+    """La escena de «En la práctica» del nudo, con los tramos de su atado."""
+    return ESCENAS[spec.video.aplicacion.escena](spec, modelo, tramos, aviso)

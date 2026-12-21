@@ -1,0 +1,161 @@
+"""Las escenas de «En la práctica» de los 33 (nudos/escenas33): el atado puesto en su lugar (la pieza 0), la cuerda que
+se tensa (la pieza 1) y la escena del ballestrinque en el perímetro. Sin el atado del motor: un nudo de mentira, unas
+vueltas alrededor del poste de la ficha con su firme y su chicote, atado en unos pocos cuadros. Solo la prueba de
+`tensar` corre el motor, con un tramo corto."""
+from dataclasses import dataclass
+
+import numpy as np
+import pytest
+
+from nudos import lugares as L
+from nudos import planos as PL
+from nudos.escenas33 import ESCENAS, perimetro as E, puesto as P
+from nudos.escenas33.tensar import Tensada, comba, tensar
+
+
+@dataclass
+class _Tramo:
+    n: int
+    X: list
+    fallas: list
+    visible: list | None = None
+
+
+def _nudo(apretado: float) -> np.ndarray:
+    """Un nudo de mentira en el marco de la ficha: el firme llega acostado, da dos vueltas al poste (eje x, a zc) y el
+    chicote sale; con `apretado` de 0 a 1 las vueltas se cierran sobre el poste."""
+    zc, r = 2.5, 2.0 + 1.5 * (1 - apretado)
+    t = np.linspace(0, 4 * np.pi, 160)
+    vueltas = np.column_stack([np.linspace(-3, 3, len(t)), -r * np.sin(t), zc + r * np.cos(t)])
+    firme = np.linspace([16.0, -12.5, 0.5], vueltas[0], 60, endpoint=False)
+    chicote = np.linspace(vueltas[-1], vueltas[-1] + [-2.0, 9.0, 2.0], 30)[1:]
+    return np.vstack([firme, vueltas, chicote])
+
+
+def _tramos(n_pasos: int = 3, cuadros: int = 5) -> list:
+    out = []
+    pasos = np.linspace(0, 1, n_pasos + 1)
+    for k in range(n_pasos):
+        n = k + 2
+        a, b = pasos[k], pasos[k + 1]
+        out.append(_Tramo(n, [_nudo(a + (b - a) * i / (cuadros - 1)) for i in range(cuadros)], []))
+    return out
+
+
+def _pies():
+    l = L.lugar("tienda")
+    return [l.objeto(f"perimetro-{k}").datos["pie"] for k in range(1, 9)]
+
+
+def _sin_motor(Q):
+    """Tensar sin el motor: la cuerda sube recta de golpe en unos cuadros, con los mismos nodos."""
+    Q = np.asarray(Q, float)
+    recta = np.linspace(Q[0], Q[-1], len(Q))
+    return Tensada([Q + (recta - Q) * w for w in np.linspace(0, 1, 6)], [], {"termina": "detenida"})
+
+
+@pytest.fixture(scope="module")
+def escena():
+    tramos = _tramos(4)
+    tramos.append(_Tramo(6, [_nudo(1.0)] * 3, []))   # el apretado
+    Xs, fases, fallas = P.seguidos(tramos, 5, 0.2)
+    return E.armar(Xs, fases, fallas, _pies(), 2.5, L.PERIMETRO_ALTO, L.PERIMETRO_COMBA, tensar=_sin_motor,
+                   aviso=lambda *_: None)
+
+
+def test_seguidos_pone_el_paso_1_quieto_al_principio():
+    Xs, fases, _ = P.seguidos(_tramos(3, 5), 4, 0.2)
+    n0 = int(round(P.PASO_1 * P.FPS))
+    assert fases["paso 1"] == (0, n0)
+    assert fases["paso 2"] == (n0, n0 + 4)
+    assert fases["paso 4"][1] == len(Xs) - 1
+    assert all(np.array_equal(Xs[i], Xs[0]) for i in range(n0 + 1))
+
+
+def test_repartir_va_de_punta_a_punta_con_nan_al_final():
+    C = np.linspace([0.0, 0.0, 0.0], [10.0, 0.0, 0.0], 50)
+    Q = P.repartir(C, 1.5, 12)
+    ok = np.all(np.isfinite(Q), axis=1)
+    assert ok[:8].all() and not ok[8:].any()
+    assert np.allclose(Q[0], C[0]) and np.allclose(Q[7], C[-1])
+    assert np.diff(Q[:8, 0]).max() <= 1.5 + 1e-9
+    with pytest.raises(ValueError):
+        P.repartir(C, 1.5, 5)
+
+
+def test_la_curva_no_baja_de_la_tierra():
+    C = P.curva([0, 0, 50.0], [1, 0, 0], [400, 0, 50.0], [1, 0, 0], comba=200.0)
+    assert C[:, 2].min() >= P.SUELO - 1e-12
+
+
+def test_cada_ballestrinque_queda_en_su_estaca_con_las_puntas_hacia_las_de_al_lado(escena):
+    Xf = _nudo(1.0)
+    i_f, i_c = P.cortes(Xf)
+    pies = _pies()
+    for k, M in enumerate(E.matrices(Xf, i_f, i_c, 2.5, pies, L.PERIMETRO_ALTO)):
+        assert np.allclose(M[:3, :3] @ M[:3, :3].T, np.eye(3)) and np.linalg.det(M[:3, :3]) > 0.999   # sin espejo
+        eje = P.en_el_mundo(M, [[-3, 0, 2.5], [3, 0, 2.5]])
+        assert np.allclose(eje[:, :2], np.asarray(pies[k])[:2])                                         # en la estaca
+        antes = np.asarray(pies[k - 1]) - pies[k]
+        f = M[:3, :3] @ P.salida(Xf, i_f, -1)
+        assert f[:2] @ antes[:2] > 0                                                         # el firme, hacia la de antes
+
+
+def test_la_escena_tiene_las_fases_que_piden_sus_planos(escena):
+    motores = [m for p in PL.PLANOS["perimetro-de-estacas"] for m in p.motor]
+    motores += [m for planos in PL.REEL["perimetro-de-estacas"] for p in planos for m in p.motor]
+    for m in motores:
+        assert PL.fase({"fases": escena.fases}, m.de) is not None, m.de
+        assert PL.fase({"fases": escena.fases}, m.a or m.de) is not None, m.a
+
+
+def test_las_fases_van_seguidas_y_cubren_la_escena(escena):
+    orden = ["paso 1", "paso 2", "paso 3", "paso 4", "paso 5", "apretar", "las otras estacas", "tensar"]
+    for a, b in zip(orden, orden[1:]):
+        assert escena.fases[a][1] == escena.fases[b][0]
+    assert escena.fases["tensar"][1] == len(escena.X) - 1
+
+
+def test_las_cuerdas_se_juntan_y_cubren_hasta_el_final(escena):
+    assert escena.fallas == []
+    F = len(escena.X)
+    nombres = {f"nudo-{k}" for k in E.ORDEN} | {"llega"}
+    assert nombres <= set(escena.cuerdas)
+    for c in escena.cuerdas.values():
+        assert c["desde"] + len(c["pos"]) == F
+        assert np.all(np.isfinite(c["pos"][:, 0]))        # el principio de cada cuerda siempre se ve
+
+
+def test_al_final_todos_los_tramos_quedan_con_su_comba(escena):
+    for nombre, c in escena.cuerdas.items():
+        if nombre.startswith("tramo-") and nombre != f"tramo-{E.FOCAL}-{E.ORDEN[0]}":
+            assert comba(c["pos"][-1]) == pytest.approx(L.PERIMETRO_COMBA, abs=0.3), nombre
+    floja = escena.cuerdas[f"tramo-{E.FOCAL}-{E.ORDEN[0]}"]
+    antes = floja["pos"][escena.fases["tensar"][0] - floja["desde"]]
+    assert comba(antes) == pytest.approx(E.FLOJA, abs=1.0)
+
+
+def test_el_nudo_de_la_estaca_2_no_se_mueve_despues_del_apretado(escena):
+    """Su cola se acomoda hacia la estaca 3 mientras la mano camina; el nudo, no."""
+    f = escena.fases["apretar"][1]
+    i_f, i_c = P.cortes(_nudo(1.0))
+    j = i_c - i_f
+    assert all(np.array_equal(escena.X[k][:j + 1], escena.X[f][:j + 1]) for k in range(f, len(escena.X)))
+    g = escena.medidas["linea"][f"caminar {E.ORDEN[0]}"][1]
+    assert all(np.array_equal(escena.X[k], escena.X[g]) for k in range(g, len(escena.X)))
+    cola = escena.X[g][j:]
+    assert np.diff(cola, axis=0)[-1] @ [1.0, 0.0, 0.0] > 0          # termina derecho hacia la estaca 3 (+x)
+
+
+def test_la_escena_esta_en_ESCENAS():
+    assert "perimetro-de-estacas" in ESCENAS
+
+
+def test_tensar_con_el_motor_deja_la_cuerda_mas_tensa_y_quieta_en_su_principio():
+    a, b = np.array([0.0, 0.0, 50.0]), np.array([60.0, 0.0, 50.0])
+    Q = P.repartir(P.curva(a, [1, 0, 0], b, [1, 0, 0], comba=6.0, mano=4.0), 1.5, 60)
+    Q = Q[np.all(np.isfinite(Q), axis=1)]
+    r = tensar(Q, fuerza=8.0, maximo=3.0)
+    assert r.fallas == []
+    assert comba(r.X[-1]) < comba(Q) - 2.0
+    assert np.linalg.norm(r.X[-1][0] - Q[0]) < 0.1
