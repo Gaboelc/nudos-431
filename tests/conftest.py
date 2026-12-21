@@ -226,3 +226,9 @@ def modelo_amarre_cuadrado():
 def modelo_amarre_diagonal():
     """El amarre diagonal, construido una sola vez."""
     return _MODELOS["amarre-diagonal"]
+
+
+@pytest.fixture(scope="session")
+def modelo_amarre_tripode():
+    """El amarre trípode, construido una sola vez."""
+    return _MODELOS["amarre-tripode"]

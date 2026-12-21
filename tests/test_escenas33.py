@@ -1006,3 +1006,63 @@ def test_en_los_amarres_la_cuerda_crece_mientras_se_ata(slug, monkeypatch):
     assert P.largo(dibujada[0]) == pytest.approx(largos[0])
     with pytest.raises(ValueError, match="crece"):
         P.seguidos(tr, 7, h)
+
+
+def _amarre_de_verdad(modelo, de: str):
+    """Un amarre de verdad, ya construido: su especificación, las poses de su ficha y sus tramos. `de`: «poses», del paso
+    n − 1 al n con las poses de la especificación (atarlos tarda cerca de un minuto cada uno); «atado», los que
+    guardó `video.atar`."""
+    import json
+
+    from nudos.animar import poses_plantilla
+    from nudos.video import Tramo, carpeta_cuadros
+    spec, slug = modelo.spec, modelo.spec.slug
+    PP = poses_plantilla(modelo)
+    if de == "poses":
+        tr = [Tramo(B.n, "mano", [A.puntos, A.puntos, B.puntos], {}, [], {}, [A.visible, A.visible, B.visible])
+              for A, B in zip(PP[:-1], PP[1:])]
+        # El apretado, como lo da `animar.animar_apretado`: sin `visible`.
+        tr.append(Tramo(len(spec.pasos) + 1, "apretar", [PP[-1].puntos] * 3, {}, [], {}, None))
+        return spec, PP, tr
+    d = carpeta_cuadros(slug)
+    if not (d / "atado.json").exists() or not (d / "atado.npz").exists():
+        pytest.skip(f"no hay atado guardado de {slug} en {d}")
+    info = json.loads((d / "atado.json").read_text(encoding="utf-8"))
+    with np.load(d / "atado.npz") as z:
+        tr = [Tramo(t["n"], t["modo"], [z[f"t{k}c{i}"].astype(float) for i in range(t["cuadros"])], t["fases"],
+                    t["fallas"], t["medidas"], z[f"t{k}v"].tolist() if t.get("visible") else None)
+              for k, t in enumerate(info["tramos"])]
+    return spec, PP, tr
+
+
+@pytest.mark.parametrize("de", ["poses", "atado"])
+@pytest.mark.parametrize("slug", ["amarre-tripode", "amarre-diagonal"])
+def test_la_escena_de_un_amarre_muestra_cada_paso_de_su_ficha(slug, de, monkeypatch, modelo_amarre_tripode,
+                                                              modelo_amarre_diagonal):
+    """Con los tramos de verdad: al final de cada paso, en la escena se ve la misma cuerda que en ese paso de la
+    ficha, y nada de los siguientes. Un atado falso sin `visible` no lo notaba (21 dic)."""
+    from nudos import lugares as L
+    from nudos.animar import cuerda_visible
+    from nudos.escenas33 import ESCENAS, previa as EPv
+    modelo = {"amarre-tripode": modelo_amarre_tripode, "amarre-diagonal": modelo_amarre_diagonal}[slug]
+    spec, PP, tr = _amarre_de_verdad(modelo, de)
+    # La copia con las patas abiertas (15 s) no cambia lo que se ve de la cuerda.
+    monkeypatch.setattr(L, "tripode_abierto", lambda X, T, h, pa: X @ np.asarray(T["patas"][1]["M"])[:3, :3].T
+                        + np.asarray(T["patas"][1]["M"])[:3, 3])
+    e = ESCENAS[spec.video.aplicacion.escena](spec, modelo, tr, lambda *a: None)
+    assert len(e.visible) == len(e.X)
+    # En el trípode, el paso 6 de la escena es el cierre entero (los pasos 6 y 7 de la ficha).
+    finales = {n: e.fases[f"paso {n}"][1] for n in range(1, 6)}
+    if slug == "amarre-diagonal":
+        finales[6] = e.fases["paso 6"][1]
+    for n, k in finales.items():
+        assert PP[n - 1].n == n
+        assert e.visible[k] == pytest.approx(PP[n - 1].visible, abs=0.05), (n, k)
+        ficha = cuerda_visible(PP[n - 1].puntos, PP[n - 1].h, PP[n - 1].visible)[0]
+        for vista in (e.cuerda(k), EPv.cuerdas_previa(e, [k])[0][0][0]):
+            # En el trípode, la cuerda que se asienta en la tierra se acorta hasta 1 % (`tripode.al_suelo`).
+            assert P.largo(vista) == pytest.approx(P.largo(ficha), rel=0.02), (n, k)
+    vistos = [e.visible[k] for k in finales.values()]
+    assert all(a + 5.0 < b for a, b in zip(vistos, vistos[1:] + [e.visible[-1]]))
+    assert np.all(np.diff(e.visible) >= -1e-6)
+    assert e.visible[-1] == pytest.approx(PP[-1].visible, abs=0.05)

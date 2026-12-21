@@ -30,7 +30,8 @@ Queda 1,5 d más abajo que la copia del lugar, porque el cordón cargado se ende
 **Cómo va cada escena (21 dic):**
 - **Perímetro (ballestrinque):** su dibujo en Blender, aprobado por Gabriel («Apruebo»). Las demás se dibujan igual cuando él apruebe cada una. Sus mallas ya están borradas.
 - **Aprobadas, por dibujar en Blender:** la linterna (presilla) y el tensor (bca9230).
-- **Con su previa en la fila de Gabriel:** el saco (bbbc257) y la margarita (ba51f41).
+- **Aprobado, con un pedido para el dibujo:** el saco (bbbc257). En Blender, las vueltas van pegadas a la tela de la boca (en la previa se ven separadas por la derecha, en el segundo 14), sin tocar el atado guardado ni los cruces.
+- **Con su previa en la fila de Gabriel:** la margarita (ba51f41).
 - **Con previa lista para la fila:** el trípode (`tripode-previa-2.mp4`; la 1 estaba mal), el diagonal (`diagonal-previa-2.mp4`) y el simple en el ojal (`ojal-previa-3.mp4`), con el toldo del as de guía (la A, 21 dic).
 - **Ocho en la roldana:** lo común está (878d739). La bandera espera su respuesta (`ocho-bandera-opciones.png`).
 - **Amarre redondo:** espera la respuesta de los vientos del asta (`asta-vientos-opciones.png`).
@@ -41,6 +42,10 @@ Queda 1,5 d más abajo que la copia del lugar, porque el cordón cargado se ende
 **Dos cosas que las previas enseñaron (21 dic):**
 - En los amarres (una plantilla), los cuadros del atado traen la cuerda entera desde el paso 1, y `visible` dice hasta dónde se ve. Sin él, el amarre sale terminado desde el primer cuadro y ninguna medida lo nota. Las escenas de amarres usan `puesto.seguidos_creciendo` y dibujan `Escena33.cuerda(k)`, nunca `X[k]`. El script que arme una escena con lo guardado tiene que leer `t{k}v` de `atado.npz`.
 - En el simple, el firme llega al nudo con una curva de casi 6 d: correr hasta donde el firme deja de ir derecho dejaba el nudo lejos del ojal. Ahora corre hasta el aro (`ojal.Corre`), y la cuerda pasa por encima del aro, no por dentro.
+
+Antes de mandar una previa se compara cada paso con la imagen de su ficha (`*-contra-ficha.png`), y `test_la_escena_de_un_amarre_muestra_cada_paso_de_su_ficha` lo comprueba con los amarres de verdad.
+
+**El diagonal se ve por el reverso:** su matriz en `lugares.py` pone la cara de la ficha hacia adentro de la mesa, y la toma aprobada mira desde afuera: la vuelta de braza sale al otro lado que en la ficha. Por preguntar a Gabriel; sin cambiar nada todavía.
 
 **`ojal-cerca` se abrió bastante:** de 36 a 95 d del nudo, y mira a otro punto. Es lo mínimo para que el nudo quepa con todo el viento, también en el reel. El nudo se ve más chico, también en el plano que explica por qué funciona. Si a Gabriel no le gusta, la otra salida es una cámara que siga al ojal, y eso se le pregunta.
 
