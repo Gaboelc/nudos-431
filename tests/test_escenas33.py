@@ -156,7 +156,7 @@ def test_el_nudo_de_la_estaca_2_no_se_mueve_despues_del_apretado(escena):
 
 
 def test_la_escena_esta_en_ESCENAS():
-    assert {"perimetro-de-estacas", "linterna-en-la-entrada", "saco-de-arroz"} <= set(ESCENAS)
+    assert {"perimetro-de-estacas", "linterna-en-la-entrada", "saco-de-arroz", "viento-a-la-estaca"} <= set(ESCENAS)
 
 
 def test_tensar_con_el_motor_deja_la_cuerda_mas_tensa_y_quieta_en_su_principio():
@@ -562,3 +562,88 @@ def test_el_saco_sube_con_el_nudo_y_vuelve_a_su_lugar(saco):
     assert np.allclose(saco.X[alto], quieto @ M[alto][:3, :3].T + M[alto][:3, 3])
     assert np.allclose(M[-1], np.eye(4)) and np.allclose(saco.X[-1], quieto)
     assert saco.medidas["dentro_del_saco"] == 0.0
+
+
+# --------------------------------------------------------------------------
+# El tensor ajustable en la estaca (correr por la línea, tensar quieta y el viento)
+# --------------------------------------------------------------------------
+from nudos.escenas33 import tensor as ET   # noqa: E402
+
+
+def _tensor_falso() -> np.ndarray:
+    """Un tensor de mentira en el marco de la ficha (la estaca parada en el origen): la línea llega por +x a y = 2, da
+    media vuelta a la estaca, vuelve por y = −2 hasta x = 14, se da vuelta (más alto) y el chicote vuelve hacia −x."""
+    from nudos.utileria import _bezier
+    linea = np.column_stack([np.linspace(30.0, 0.0, 151), np.full(151, 2.0), np.full(151, 0.5)])
+    a = np.linspace(np.pi / 2, 3 * np.pi / 2, 60)[1:]
+    vuelta = np.column_stack([2.0 * np.cos(a), 2.0 * np.sin(a), np.full(len(a), 0.5)])
+    vuelve = np.column_stack([np.linspace(0.0, 14.0, 71)[1:], np.full(70, -2.0), np.full(70, 0.5)])
+    c = np.linspace(-np.pi / 2, np.pi / 2, 50)[1:]
+    da_vuelta = np.column_stack([14.0 + 2.5 * np.cos(c), 0.5 + 2.5 * np.sin(c), 0.5 + 1.0 * (1 + np.sin(c))])
+    chicote = np.column_stack([np.linspace(14.0, 5.0, 46)[1:], np.full(45, 3.0), np.full(45, 2.5)])
+    return P.remuestrear(np.vstack([linea, vuelta, vuelve, da_vuelta, chicote]), 0.2)
+
+
+def test_partes_del_tensor():
+    X = _tensor_falso()
+    a, b = ET.partes(X)
+    assert np.hypot(*X[a, :2]) < ET.APOYO and X[a, 1] < 0
+    assert X[b, 0] == pytest.approx(16.5, abs=0.3)
+
+
+def test_correr_el_nudo_lo_lleva_por_la_linea_y_alarga_la_vuelta():
+    X = _tensor_falso()
+    a, b = ET.partes(X)
+    C = ET.corrido(X, 5.0, a, b, len(X))
+    assert len(C) == len(X)
+    assert np.allclose(C[0], X[0]) and np.allclose(C[-1], X[-1] + [5.0, 0.0, 0.0], atol=1e-6)
+    # Se alarga lo que corre, menos lo que la vuelta de mentira se curva antes de b.
+    assert P.largo(X) + 4.0 < P.largo(C) <= P.largo(X) + 5.0 + 1e-6
+
+
+def test_la_linea_tiene_el_largo_pedido_y_tensar_la_deja_con_menos_comba():
+    # Como un viento: de la anilla, a 40 d, baja derecho a la estaca, a 150 d.
+    X0 = np.array([0.0, -150.0, 1.0])
+    d0 = (X0 - [0.0, -2.0, 40.0]) / np.linalg.norm(X0 - [0.0, -2.0, 40.0])
+    seno = np.array([[0.0, 0.0, 40.0] - 2.0 * d0, [0.0, -2.0, 40.0]])
+    largo = ET.largo_con_comba(seno, d0, X0, d0, ET.FLOJA)
+    C = ET.linea(seno, d0, X0, d0, largo)
+    assert P.largo(C) == pytest.approx(largo, rel=1e-3)
+    L0 = P.remuestrear(C, 1.0)
+    T, m = ET.tensar_quieta(L0, ET.VIENTO_COMBA, ET.TENSAR, ET.ASIENTA)
+    from nudos.escenas33.tensar import comba
+    assert comba(L0) > ET.VIENTO_COMBA + 1.5        # la comba de `P.curva` no es la que mide `comba`: va de cerca
+    assert m["llega"] is not None
+    assert comba(T[-1]) == pytest.approx(ET.VIENTO_COMBA, abs=0.3)
+    assert np.allclose(T[-1][:ET.QUIETOS], L0[:ET.QUIETOS]) and np.allclose(T[-1][-ET.QUIETOS:], L0[-ET.QUIETOS:])
+    assert m["tension"] > 0
+
+
+@pytest.fixture(scope="module")
+def tensor():
+    X = _tensor_falso()
+    tr = [_Tramo(k + 2, [X] * 3, []) for k in range(3)] + [_Tramo(5, [X] * 3, [])]
+    tr[-1] = _Tramo(5, [X] * 3, [])
+    Xs, fases, fallas = P.seguidos(tr[:3], 4, 0.2)
+    fases = {**fases, "paso 4": fases["paso 3"]}
+    M = np.eye(4)
+    M[:3, 3] = [0.0, -300.0, 0.0]
+    seno = np.array([[30.0, -150.0, 40.0], [30.0, -152.0, 40.0]])
+    return ET.armar(Xs, fases, [], M, seno, [0.0, -1.0, 0.0], 0.2)
+
+
+def test_el_tensor_tiene_sus_fases_seguidas(tensor):
+    for f in ("paso 1", "correr", "tensar", "viento"):
+        assert f in tensor.fases
+    assert "apretar" not in tensor.fases
+    assert tensor.fases["tensar"][0] == tensor.fases["correr"][1]
+    assert tensor.fases["viento"] == (tensor.fases["tensar"][1], len(tensor.X) - 1)
+
+
+def test_el_tensor_no_se_mueve_al_tensar_ni_con_el_viento(tensor):
+    assert tensor.fallas == []
+    a = tensor.fases["tensar"][0]
+    assert all(np.allclose(x, tensor.X[a]) for x in tensor.X[a:])
+    L = tensor.cuerdas["linea"]["pos"]
+    fin = L[-1][np.all(np.isfinite(L[-1]), axis=1)]
+    assert np.linalg.norm(fin[-1] - tensor.X[-1][0]) < 0.3

@@ -7,6 +7,7 @@ pide al motor»), con piezas comunes:
 - `colgar`: la pieza 2, el peso que cuelga;
 - `levantar`: la pieza 3, un cuerpo que lleva una mano;
 - `viento`: la pieza 4, el viento en la cuerda;
+- `tensor`: el tensor ajustable en la estaca, que corre por la línea (la pieza 5) y la tienda tensa;
 - `ojal`: el simple que corre por el ojal del toldo (la pieza 5), sin enchufar hasta que Gabriel elija el toldo;
 - `dibujo`: la escena dibujada en su lugar, con Blender.
 
@@ -34,7 +35,13 @@ def _saco(spec, modelo, tramos, aviso=print) -> Escena33:
     return escena(spec, modelo, tramos, aviso)
 
 
-ESCENAS = {"perimetro-de-estacas": _perimetro, "linterna-en-la-entrada": _linterna, "saco-de-arroz": _saco}
+def _tensor(spec, modelo, tramos, aviso=print) -> Escena33:
+    from .tensor import escena
+    return escena(spec, modelo, tramos, aviso)
+
+
+ESCENAS = {"perimetro-de-estacas": _perimetro, "linterna-en-la-entrada": _linterna, "saco-de-arroz": _saco,
+           "viento-a-la-estaca": _tensor}
 # Las que ya entran al video (`video.practica`): las que el video sabe dibujar en su lugar de nudos/lugares.py. Hasta
 # entonces el video deja el hueco, como hoy: con la pieza puesta, `armado` la buscaría en los lugares de los pilotos.
 EN_EL_VIDEO: frozenset = frozenset()

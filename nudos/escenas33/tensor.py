@@ -1,0 +1,231 @@
+"""«En la práctica» del tensor ajustable: el viento del alero, a su estaca (`viento-a-la-estaca`).
+
+El viento del alero 1 de la tienda va de su anilla (con el seno provisional del lugar, `lugares.seno_en_la_anilla`) a
+la estaca 1, donde está el tensor ajustable, puesto con la matriz de la copia del lugar (`lugares._en_la_estaca`).
+Lo que se ve (los planos aprobados, `tasks/t/planos-33.md`):
+1. **Los pasos,** al pie de la estaca, con la línea a la anilla floja.
+2. **Correr** (pieza 5, el nudo corre por una guía): después del apretado del atado, la mano corre el nudo por la
+   línea, alejándolo de la estaca `CORRE` d. Las vueltas, el cote de afuera y el chicote van con él, y la vuelta que
+   vuelve de la estaca se alarga eso mismo; la línea a la anilla lo pierde, y su comba baja.
+3. **Tensar:** la tienda tira: con el motor, con las dos puntas de la línea quietas (el nudo no se corre y la anilla
+   no se mueve), su largo de reposo baja hasta que el motor mide la comba de los vientos del lugar (`VIENTO_COMBA`).
+4. **Viento** (pieza 4): las ráfagas mueven la línea, tensa; el nudo no se mueve.
+
+La pieza: la cuerda del atado (su firme, que llega por la línea, hasta el chicote) en `X`, y la línea de la anilla
+al firme, con su seno, en `cuerdas["linea"]`.
+"""
+from __future__ import annotations
+
+import numpy as np
+
+from . import puesto as P
+from .pieza import Escena33
+
+ESCENA = "viento-a-la-estaca"
+VIENTO = "viento-alero-1"
+CORRE = 5.0             # d: lo que la mano corre el nudo por la línea
+FLOJA = 4.0             # d: la comba de la línea al terminar de correr; tensar la lleva a la del lugar
+CORRER = 1.2            # s
+TENSAR = 1.0            # s: lo que tarda la tienda en tensarla
+ASIENTA = 0.5           # s: tensa, hasta quedar quieta
+VIENTO_S = 15.0         # s: el viento (las tomas de la ráfaga, del tensor en el viento y de lejos)
+H_MOTOR = 0.6           # d: los nodos de la línea en el motor
+QUIETOS = 4             # nodos de cada punta de la línea que no se mueven en el motor (el nudo y el seno)
+APOYO = 2.6             # d: del eje de la estaca, lo que está apoyado en ella (la vuelta)
+VIENTO_COMBA = 1.5      # d: lo que cuelga un viento tenso (`lugares.VIENTO_COMBA`)
+ACORTA_MAX = 0.006      # lo más que la tienda acorta la línea al tensarla (0,9 d en 150)
+
+
+def _q(s: float) -> int:
+    return int(round(s * P.FPS))
+
+
+def partes(X) -> tuple[int, int]:
+    """En el tensor apretado de la ficha (la estaca parada en el origen, el firme llega por +x): el último nodo de la
+    vuelta a la estaca y el nodo donde la cuerda que vuelve de ella llega a las vueltas (donde x deja de crecer)."""
+    X = np.asarray(X, float)
+    r = np.hypot(X[:, 0], X[:, 1])
+    apoyada = np.nonzero(r < APOYO)[0]
+    a = int(apoyada[-1])
+    dx = np.diff(X[a:, 0])
+    b = a + int(np.argmax(dx < -0.02))
+    return a, b
+
+
+def corrido(Xf, s: float, a: int, b: int, n: int) -> np.ndarray:
+    """El tensor de la ficha con el nudo corrido s d por la línea (+x): las vueltas, el cote y el chicote (desde b)
+    van s; la cuerda que vuelve de la estaca (de a a b) se estira, de 0 a s; la línea y la vuelta a la estaca, quietas.
+    Con sus n nodos repartidos de nuevo a lo largo."""
+    Xf = np.asarray(Xf, float)
+    w = np.zeros(len(Xf))
+    s_ab = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(Xf[a:b + 1], axis=0), axis=1))]
+    w[a:b + 1] = s_ab / s_ab[-1]
+    w[b:] = 1.0
+    C = Xf + s * w[:, None] * np.array([1.0, 0.0, 0.0])
+    return _repartida(C, n)
+
+
+def _repartida(C, n: int) -> np.ndarray:
+    """La curva C en n puntos repartidos de punta a punta, a lo largo."""
+    C = np.asarray(C, float)
+    s = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))]
+    t = np.linspace(0.0, s[-1], n)
+    return np.column_stack([np.interp(t, s, C[:, k]) for k in range(3)])
+
+
+def linea(seno, w, X0, d0, largo: float) -> np.ndarray:
+    """La línea de la anilla al nudo, sin el seno: de su punta (saliendo hacia `w`) hasta X0 (llegando con d0), con la
+    comba que le da `largo` d."""
+    p0 = np.asarray(seno[-1], float)
+
+    def con(comba):
+        return P.curva(p0, w, X0, d0, comba=comba, n=600)
+
+    if P.largo(con(0.0)) >= largo:
+        C = con(0.0)
+    else:
+        a, b = 0.0, 1.0
+        while P.largo(con(b)) < largo and b < 400.0:
+            a, b = b, 2.0 * b
+        for _ in range(40):
+            m = 0.5 * (a + b)
+            a, b = (m, b) if P.largo(con(m)) < largo else (a, m)
+        C = con(0.5 * (a + b))
+    return C
+
+
+def largo_con_comba(seno, w, X0, d0, comba: float) -> float:
+    return P.largo(P.curva(np.asarray(seno[-1], float), w, X0, d0, comba=comba, n=600))
+
+
+def tensar_quieta(P0, comba_final: float, segundos: float, asienta: float) -> tuple[list, dict]:
+    """La línea P0 (sus puntas quietas, `QUIETOS` nodos de cada una) con el motor: su largo de reposo se acorta,
+    parejo, hasta que lo que cuelga baja a `comba_final` (lo mide el motor), en a lo más `segundos`; y `asienta` s más,
+    quieta. Acorta a lo más `ACORTA_MAX`. Da sus cuadros (a 60 por segundo) y medidas."""
+    from ..fisica.conjunto import Conjunto, PiezaCuerda
+    from ..fisica.materiales import CUERDA_8MM
+    from ..fisica.varilla import Varilla
+    from .tensar import comba
+    P0 = np.asarray(P0, float)
+    n = len(P0)
+    l0 = np.linalg.norm(np.diff(P0, axis=0), axis=1)
+    pieza = PiezaCuerda(Varilla(l0, CUERDA_8MM))
+    fijos = list(range(QUIETOS)) + list(range(n - QUIETOS, n))
+    c = Conjunto([(pieza, P0)], fijos=fijos)
+    sub = 2
+    dt = 1.0 / (P.FPS * sub)
+    out = [P0.copy()]
+    q = max(_q(segundos), 1)
+    acorta, listo = 0.0, None
+    for f in range(1, q + _q(asienta) + 1):
+        if listo is None and f <= q:
+            if comba(c.x) <= comba_final:
+                listo = f
+            else:
+                acorta = ACORTA_MAX * f / q
+                pieza.reposo(l0 * (1.0 - acorta))
+        for _ in range(sub):
+            c.paso(dt)
+        out.append(c.x.copy())
+    x = out[-1]
+    return out[1:], {"tension": round(float(pieza.tension(x).mean()), 2), "sin_converger": c.sin_converger,
+                     "acorta": round(acorta * float(l0.sum()), 3), "llega": listo,
+                     "comba": round(float(comba(x)), 2),
+                     "mueve_al_final": round(float(np.linalg.norm(out[-1] - out[-2], axis=1).max()), 4)}
+
+
+def campo():
+    """El viento de la escena: de la tienda hacia afuera (+x), de través a la línea, con tres ráfagas."""
+    from ..fisica.viento import Campo, Racha
+    return Campo(np.array([1.0, 0.0, 0.0]), media=4.0, desde=0.0, subir=1.0,
+                 rachas=(Racha(2.0, 2.0, 4.0), Racha(6.5, 2.5, 5.0), Racha(11.0, 2.0, 4.0)))
+
+
+def armar(Xs: list, fases: dict, fallas: list, M, seno, w, h: float, aviso=print) -> Escena33:
+    """La escena con los cuadros del atado `Xs` (en el marco de la ficha, con sus fases y fallas), la matriz de la copia
+    del lugar `M`, el seno del viento en su anilla (`seno`, de la punta hacia el viento) y hacia dónde tira la anilla
+    (`w`). Los nodos, cada h."""
+    from .viento import al_viento
+    M = np.asarray(M, float)
+    seno = np.asarray(seno, float)
+    w = np.asarray(w, float)
+    Xf = np.asarray(Xs[-1], float)
+    n = len(Xf)
+    a, b = partes(Xf)
+    fases = {k: v for k, v in fases.items() if k != "apretar"}
+    n_atado = len(Xs)
+    correr = _q(CORRER)
+
+    def en_mundo(Q):
+        return P.en_el_mundo(M, np.asarray(Q, float))
+
+    def llega(W):
+        return (W[1] - W[0]) / np.linalg.norm(W[1] - W[0])
+
+    # El largo de la línea: al terminar de correr, con la comba FLOJA; antes, con lo que el nudo todavía no corrió.
+    Wfin = en_mundo(corrido(Xf, CORRE, a, b, n))
+    largo_fin = largo_con_comba(seno, w, Wfin[0], llega(Wfin), FLOJA)
+    X, lineas = [], []
+    for i, Q in enumerate(Xs):
+        W = en_mundo(Q)
+        X.append(W)
+        lineas.append(linea(seno, w, W[0], llega(W), largo_fin + CORRE))
+    for k in range(1, correr + 1):
+        s = CORRE * P.suave(k / correr)
+        W = en_mundo(corrido(Xf, s, a, b, n))
+        X.append(W)
+        lineas.append(linea(seno, w, W[0], llega(W), largo_fin + CORRE - s))
+    fases["correr"] = (fases["paso 4"][1], len(X) - 1)
+
+    # Tensar y el viento, con el motor, en nodos cada H_MOTOR; se dibuja cada h.
+    W = X[-1]
+    # El motor mueve solo la línea: el seno, que rodea el alambre de la anilla, queda quieto.
+    L0 = P.remuestrear(lineas[-1], H_MOTOR)
+    L0[-1] = W[0]
+    tensas, med_t = tensar_quieta(L0, VIENTO_COMBA, TENSAR, ASIENTA)
+    lineas += tensas
+    X += [W] * len(tensas)
+    fases["tensar"] = (fases["correr"][1], len(X) - 1)
+    T = max(med_t["tension"], 0.5)
+    v = al_viento(tensas[-1], campo(), VIENTO_S, tension=T,
+                  fijos=list(range(QUIETOS)) + list(range(len(L0) - QUIETOS, len(L0))))
+    lineas += v.X[1:]
+    X += [W] * (len(v.X) - 1)
+    fases["viento"] = (fases["tensar"][1], len(X) - 1)
+    F = len(X)
+    lineas = [P.remuestrear(P.unir(seno, np.asarray(q, float)), h) for q in lineas]
+    n_l = max(len(q) for q in lineas) + 2
+    pos = np.full((F, n_l, 3), np.nan)
+    for f, q in enumerate(lineas):
+        pos[f, :len(q)] = q[:n_l]
+    cuerdas = {"linea": {"desde": 0, "pos": pos}}
+    con_quiebre, peor = P.quiebres(X, cuerdas, F, [("linea", False), ("X", False)], atado=n_atado - 1)
+    medidas = {"cuadros": F, "segundos": round((F - 1) / P.FPS, 2), "cuadros_atado": n_atado,
+               "corre": CORRE, "tensar": med_t, "viento": v.medidas,
+               "comba_floja": FLOJA, "comba_tensa": round(_comba_de(tensas[-1]), 2),
+               "quiebre": max((ang for nombre, (ang, _) in peor.items() if not nombre.endswith(P.EN_EL_ATADO)),
+                              default=0.0),
+               "quiebres": peor}
+    return Escena33(X, fases, list(fallas) + con_quiebre + [f"viento: {x}" for x in v.fallas], medidas,
+                    cuerdas=cuerdas, datos={"seno": seno.tolist()})
+
+
+def _comba_de(L) -> float:
+    from .tensar import comba
+    return comba(L)
+
+
+def escena(spec, modelo, tramos, aviso=print) -> Escena33:
+    """La escena del tensor ajustable con los tramos del atado del video (`video.atar`)."""
+    from .. import lugares as L
+    l = L.lugar("tienda")
+    p = next(q for nombre, slug, q in l.nudos if slug == "tensor-ajustable")
+    v = next(v for v in p["vientos"] if v["nombre"] == VIENTO)
+    an = l.objeto(v["anilla"])
+    h = float(modelo.pasos[-1].h)
+    Xs, fases, fallas = P.seguidos(tramos, len(spec.pasos), h)
+    # El firme llega por +x en la ficha, como la copia del lugar: se decide con el apretado, para todos los cuadros.
+    al_reves = Xs[-1][0, 0] < Xs[-1][-1, 0]
+    Xs = [np.asarray(x, float)[::-1] if al_reves else np.asarray(x, float) for x in Xs]
+    _, M = L._en_la_estaca(Xs[-1], l.objeto(v["estaca"]).datos, an.datos["centro"])
+    return armar(Xs, fases, fallas, M, L.seno_en_la_anilla(an), an.datos["tira"], h, aviso=aviso)
