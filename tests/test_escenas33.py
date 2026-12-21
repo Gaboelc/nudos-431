@@ -1066,3 +1066,77 @@ def test_la_escena_de_un_amarre_muestra_cada_paso_de_su_ficha(slug, de, monkeypa
     assert all(a + 5.0 < b for a, b in zip(vistos, vistos[1:] + [e.visible[-1]]))
     assert np.all(np.diff(e.visible) >= -1e-6)
     assert e.visible[-1] == pytest.approx(PP[-1].visible, abs=0.05)
+
+
+# --------------------------------------------------------------------------
+# El atado guardado, con los cruces de la especificación de hoy (`al_dia`)
+# --------------------------------------------------------------------------
+def _tramos_de_las_poses(modelo) -> list:
+    """Un atado con las poses de hoy de un nudo de una cuerda: un cuadro por paso y el apretado."""
+    from nudos.animar import poses_video
+    from nudos.video import Tramo
+    PV = poses_video(modelo)
+    tr = [Tramo(B.n, "punta", [np.array(B.X)], {}, [], {}) for B in PV[1:]]
+    return tr + [Tramo(PV[-1].n + 1, "apretar", [np.array(PV[-1].X)], {}, [], {})]
+
+
+def _voltear(tramo, modelo, n: int, k: int) -> None:
+    """Pone al revés el cruce k del paso n: el tramo de encima pasa por debajo, por el mismo camino visto desde
+    arriba."""
+    from nudos.animar import poses_video
+    from nudos.cruces import encontrar_cruces
+    B = next(p for p in poses_video(modelo) if p.n == n)
+    X = tramo.X[-1]
+    a, b = B.tramo_ficha()
+    c = encontrar_cruces(X[a:b + 1], B.h)[k]
+    s = (np.arange(len(X)) - a) * B.h
+    za, zb = np.interp(c.sa, s, X[:, 2]), np.interp(c.sb, s, X[:, 2])
+    for en, sube in ((c.sa, zb - za), (c.sb, za - zb)):
+        X[:, 2] += sube * np.exp(-((s - en) / 0.5) ** 2)
+
+
+def test_un_atado_con_los_cruces_de_hoy_pasa(modelo_tensor_ajustable):
+    from nudos.escenas33 import al_dia as AD
+    tr = _tramos_de_las_poses(modelo_tensor_ajustable)
+    fallas, distancias = AD.revisar(modelo_tensor_ajustable, tr)
+    assert fallas == []
+    assert set(distancias) == {f"paso {t.n}" for t in tr[:-1]} and max(distancias.values()) == 0.0
+
+
+@pytest.mark.parametrize("cual", ["ultimo paso", "apretado"])
+def test_un_atado_con_un_cruce_al_reves_detiene_la_escena(modelo_tensor_ajustable, cual):
+    """El tensor ajustable del 14 dic, con el chicote por encima en el cruce 8, entró a una previa después de que
+    Gabriel aprobara pasarlo por debajo (21 dic)."""
+    from nudos.escenas33 import al_dia as AD, aplicacion
+    tr = _tramos_de_las_poses(modelo_tensor_ajustable)
+    k = -2 if cual == "ultimo paso" else -1
+    _voltear(tr[k], modelo_tensor_ajustable, tr[-2].n, 0)
+    fallas, _ = AD.revisar(modelo_tensor_ajustable, tr)
+    assert len(fallas) == 1 and ("apretado" in fallas[0]) == (cual == "apretado")
+    with pytest.raises(AD.AtadoViejo, match="volver a atarlo"):
+        aplicacion(modelo_tensor_ajustable.spec, modelo_tensor_ajustable, tr, lambda *a: None)
+
+
+def test_un_atado_que_solo_se_mueve_distinto_se_avisa(modelo_tensor_ajustable):
+    from nudos.escenas33 import al_dia as AD
+    tr = _tramos_de_las_poses(modelo_tensor_ajustable)
+    tr[0].X[-1] += [2.0, 0.0, 0.0]
+    dicho = []
+    AD.exigir(modelo_tensor_ajustable, tr, dicho.append)
+    assert len(dicho) == 1 and f"paso {tr[0].n} a 2.0 d" in dicho[0]
+
+
+def test_un_atado_sin_un_paso_o_con_otra_cuerda_no_pasa(modelo_tensor_ajustable):
+    from nudos.escenas33 import al_dia as AD
+    tr = _tramos_de_las_poses(modelo_tensor_ajustable)
+    assert "faltan" in AD.revisar(modelo_tensor_ajustable, tr[1:])[0][0]
+    tr[0].X[-1] = tr[0].X[-1][:-3]
+    assert "nodos" in AD.revisar(modelo_tensor_ajustable, tr)[0][0]
+
+
+def test_un_amarre_guardado_es_el_de_hoy(modelo_amarre_diagonal):
+    from nudos.escenas33 import al_dia as AD
+    _, _, tr = _amarre_de_verdad(modelo_amarre_diagonal, "poses")
+    assert AD.revisar(modelo_amarre_diagonal, tr)[0] == []
+    tr[3].X[-1] = tr[3].X[-1] + [0.5, 0.0, 0.0]
+    assert "paso 5" in AD.revisar(modelo_amarre_diagonal, tr)[0][0]

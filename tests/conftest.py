@@ -232,3 +232,9 @@ def modelo_amarre_diagonal():
 def modelo_amarre_tripode():
     """El amarre trípode, construido una sola vez."""
     return _MODELOS["amarre-tripode"]
+
+
+@pytest.fixture(scope="session")
+def modelo_tensor_ajustable():
+    """El tensor ajustable, construido una sola vez."""
+    return _MODELOS["tensor-ajustable"]
