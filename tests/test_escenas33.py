@@ -1286,6 +1286,7 @@ def test_la_mano_lleva_el_viento_alrededor_del_asta_y_no_a_traves():
 class _DrizaDeMentira:
     """Una driza derecha junto al asta; la bandera, 150 d más abajo al empezar."""
     quieta = np.linspace([-11.6, 0.0, 420.0], [-5.0, 0.0, 100.0], 400)
+    junta = 20.0
     largo = float(np.linalg.norm(quieta[-1] - quieta[0]))
 
     def baja(self, bandera):
@@ -1440,3 +1441,29 @@ def test_el_final_del_ojal_sigue_con_el_viento_y_los_demas_se_quedan_quietos():
 
     assert set(np.diff(final("ojal-del-toldo"))) == {2}
     assert set(final("asta-de-dos-palos")) == {1200}
+
+
+def test_la_cuerda_suelta_sale_de_su_nudo_sin_esquina_aunque_cuelgue_hacia_atras():
+    Q = np.column_stack([-np.linspace(0.0, 80.0, 200), np.zeros(200), 300.0 - np.linspace(0.0, 200.0, 200)])
+    C = P.remuestrear(RE.desde_el_nudo(Q, Q[0], [1.0, 0.0, -0.5]), RE.H_VIENTO)
+    assert C[0] == pytest.approx(Q[0]) and C[-1] == pytest.approx(Q[-1], abs=0.5)
+    assert P.quiebre(C)[0] < 15.0
+
+
+def test_un_viento_tenso_se_queda_cerca_de_su_comba_con_el_viento(redondo):
+    """Con 8 N, su peso solo ya lo hundía casi 95 d (21 dic)."""
+    e, _ = redondo
+    for nombre, m in e.medidas["vientos"].items():
+        assert 0.2 < m["viento"]["mueve"] < 10.0, nombre
+
+
+def test_un_viento_dobla_en_sus_nudos_y_va_derecho_entre_ellos():
+    p, q = np.array([3.0, 0.0, 400.0]), np.array([280.0, 0.0, 10.0])
+    A, recto, B = RE.linea(p, [0.6, 0.0, 0.8], q, [1.0, 0.0, 0.0], 1.5)
+    C = P.unir(A, recto, B)
+    assert C[0] == pytest.approx(p) and C[-1] == pytest.approx(q)
+    assert P.quiebre(P.remuestrear(C, RE.H_VIENTO))[0] < 15.0
+    u = RE._u(recto[-1] - recto[0])
+    d = recto - recto[0]
+    assert np.linalg.norm(d - (d @ u)[:, None] * u, axis=1).max() < 1.6
+    assert P.largo(A) + P.largo(B) < 15.0
