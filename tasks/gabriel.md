@@ -4,7 +4,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-- **El prusik, el filtro 1 de los pasos 3 y 4** (cuando llegue la hoja): la ficha nueva, aprobada («Sí, apruebo», 21 dic); la sesión cambia la especificación y manda la hoja para imprimir. Gabriel ata los pasos 3 y 4 con cuerda real.
+- **El prusik, el filtro 1 de los pasos 3 y 4** (21 dic): la ficha nueva ya está en `specs/prusik.yaml` (9b231e6, `claude/prusik-38d3b2`). Imprimir `D:/nudos/prusik/filtro-1/prusik-ficha-filtro-1.pdf` (dos páginas carta; los pasos 3 y 4 en la página 1; sueltas `paso-3.png` y `paso-4.png`) y atar los pasos 3 y 4 con cuerda real. Ojo: la etiqueta «CORDINO» tapa una parte del nudo, donde el tramo sube por fuera; si tapa algo que hace falta para atarlo, decirlo. Hasta que lo apruebe, el prusik no se publica con esta especificación (sigue «publicado» con el filtro 1 de la ficha vieja, 516a24c).
 - **El paso 3 del fugitivo** (en la fila): la cola de la pausa 3 en U junto al nudo, con el seno de hoy y la cola acostada después; cambia el paso 3 aprobado. La imagen: `D:/nudos/atar-33/sesion/fug21/fugitivo-3-cola-en-u.png`. Recomendación del atado: sí. Va después de los nudos que no atan (21 dic).
 - **Las previas que vayan llegando**, una a la vez: la liberación (pasos 2 y 4) y el fugitivo (2 y 4) del atado; los nudos que no atan; el prusik; y la propuesta de piezas comunes de las escenas de los 33.
 - **La mariposa, la silla de bombero, el arnés y el as de guía español:** no hay cruces que cambiar (21 dic): sus especificaciones están bien y la falla es de la guía «firme»; no-atan la arregla en `nudos/animar.py`, con una guía propia que solo entra cuando la de hoy falla.
