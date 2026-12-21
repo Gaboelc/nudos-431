@@ -197,3 +197,24 @@ def test_el_refuerzo_3_dobla_el_extremo_corto_hacia_atras_por_encima():
     assert np.allclose(tr.guia[F].G, PV[3].X[:nA])
     recta = an._tramo_plantilla(PV[2], dataclasses.replace(PV[3], dobla_atras=False))
     assert _lo_mas_cerca(recta.guia[:F + 1:5]) < 0.1
+
+
+def test_la_mariposa_2_barre_la_cola_entera_sin_encogerla():
+    # «Lleva el otro firme hacia el fondo, dale la vuelta… y bájalo en diagonal»: la cola de 69 d da casi
+    # una vuelta. Nodo a nodo, la guía medía a mitad de camino un 36 % menos que la cuerda y el motor la
+    # enrollaba; girando entera (el barrido, aunque pase de BARRIDO_MAX), mide lo que la cuerda.
+    assert an.BARRER == {("mariposa-alpina", 2)}
+    from nudos.prueba_blender import construir_pilotos
+    m = construir_pilotos(["mariposa-alpina"])["mariposa-alpina"]
+    PV = {p.n: p for p in poses_video(m)}
+    A, B = PV[1], PV[2]
+    assert an._tramo_largo_barrido(A, B) is None          # gira más que BARRIDO_MAX
+    L0 = (len(B.X) - 1) * B.h
+
+    def largos(tr):
+        return [float(np.sum(np.linalg.norm(np.diff(c.G, axis=0), axis=1))) / L0 for c in tr.guia]
+    tr, _ = _tramo_atado(A, dataclasses.replace(B, barre=True), an._solido_libre(m.spec, 2), False)
+    assert tr.modo == "barrido"
+    assert min(largos(tr)) > 0.995 and max(largos(tr)) < 1.005
+    antes, _ = _tramo_atado(A, B, an._solido_libre(m.spec, 2), False)
+    assert min(largos(antes)) < 0.7
