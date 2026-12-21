@@ -245,6 +245,22 @@ def redondear(P, a: int, b: int) -> np.ndarray:
     return P
 
 
+def arco(p, t0, t1, radio: float, lado=None, paso: float = 0.05) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """La cuerda que sale de p con la dirección t0 y dobla, con `radio`, hasta ir hacia t1 (si t0 y t1 son opuestas,
+    dobla hacia `lado`). Da sus puntos, su punta y su dirección al final (t1)."""
+    t0, t1 = (np.asarray(v, float) / np.linalg.norm(v) for v in (t0, t1))
+    ang = float(np.arccos(np.clip(t0 @ t1, -1.0, 1.0)))
+    if ang < 1e-6:
+        return np.asarray(p, float)[None], np.asarray(p, float), t1
+    gira = t1 - (t1 @ t0) * t0
+    if np.linalg.norm(gira) < 1e-6:
+        gira = np.asarray(lado, float) - (np.asarray(lado, float) @ t0) * t0
+    gira = gira / np.linalg.norm(gira)
+    phi = np.linspace(0.0, ang, max(2, int(np.ceil(radio * ang / paso)) + 1))
+    C = np.asarray(p, float) + radio * (np.sin(phi)[:, None] * t0 + (1 - np.cos(phi))[:, None] * gira)
+    return C, C[-1], t1
+
+
 def unir(*partes) -> np.ndarray:
     """Las cuerdas `partes` (sin sus NaN) una detrás de otra, como una sola: donde una empieza en la punta de la
     anterior, el nodo repetido va una vez. Para medir los quiebres en las juntas."""
