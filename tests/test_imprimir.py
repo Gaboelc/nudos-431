@@ -113,19 +113,24 @@ def _nombres_visibles(img) -> list[str]:
             contexto.close()
 
 
-def _lo_dibujado(imgs) -> list[dict]:
+def _lo_dibujado(imgs, puntos=None) -> list[dict]:
     """De cada imagen, lo que se ve en la página de impresión: las cajas de los nombres y de los números, los
-    trazos de la flecha y el eje de cada cuerda en pantalla con su radio en px."""
+    trazos de la flecha, con los puntos de su borde, y el eje de cada cuerda en pantalla con su radio en px. Con
+    `puntos`, una lista de [x, y, z] del mundo por imagen, dónde caen en ella."""
     with _servidor() as base, chrome() as navegador:
         out = []
-        for img in imgs:
+        for k, img in enumerate(imgs):
             contexto = navegador.new_context(viewport={"width": px(CELDA_MM[0]), "height": px(CELDA_MM[1])})
             pagina = contexto.new_page()
             pagina.goto(base + "index.html", wait_until="load")
             pagina.wait_for_function("window.impresionLista === true", timeout=30000)
             pagina.evaluate("t => window.dibujar(t)", trabajo(img))
-            out.append(pagina.evaluate("""() => {
+            out.append(pagina.evaluate("""(puntos) => {
                 const e = window.escenaActual, pts = [];
+                const borde = document.querySelector(".flecha.borde"), trazo = [];
+                if (borde && borde.getAttribute("visibility") === "visible") {
+                  for (const m of borde.getAttribute("d").matchAll(/([-\\d.]+) ([-\\d.]+)/g)) trazo.push([+m[1], +m[2]]);
+                }
                 const pr = (x, y, z) => e.proyectar({ x, y, z });
                 for (const c of e.exportar().cuerdas) {
                   const [x, y, z] = c.espina, a = pr(x, y, z), b = pr(x + c.radio, y, z), d = pr(x, y + c.radio, z);
@@ -140,9 +145,10 @@ def _lo_dibujado(imgs) -> list[dict]:
                   return { texto: t.textContent, nuevo: t.classList.contains("nuevo"),
                     x0: q.left, x1: q.right, y0: q.top, y1: q.bottom };
                 });
-                return { nombres: cajas(".tag"), numeros: cajas(".numero"), pts,
+                return { nombres: cajas(".tag"), numeros: cajas(".numero"), pts, trazo,
+                  puntos: puntos.map((p) => { const q = pr(...p); return [q.x, q.y]; }),
                   flecha: [...document.querySelectorAll(".flecha")].filter((p) => p.getAttribute("visibility") === "visible").length };
-            }"""))
+            }""", [] if puntos is None else puntos[k]))
             contexto.close()
         return out
 
@@ -173,6 +179,32 @@ def test_en_el_prusik_nada_tapa_una_cuerda(con_chrome, modelos):
         assert all(c["nuevo"] == (c["texto"] == mayor) for c in numeros), nombre
         # Los cuatro trazos de la flecha: su borde, lo de detrás, lo de delante y la punta.
         assert v["flecha"] == (4 if nombre in esperados else 0), nombre
+
+
+def test_la_flecha_del_prusik_no_tapa_por_donde_pasa_la_gaza(con_chrome, modelos):
+    """La gestora, con el borrador de la ficha (21 dic): la flecha tapaba el centro del nudo, donde la gaza pasa por
+    debajo de los tramos. Rodea la gruesa, sube por encima de ella y se queda lejos de los cruces del cordino consigo
+    mismo y del medio de la gaza."""
+    m = modelos["prusik"]
+    imgs = {i.nombre: i for i in imagenes(m)}
+    lista, lejos_de = [], []
+    for r in m.pasos[1:]:
+        lista.append(imgs[f"paso-{r.n}"])
+        gruesa, cordino = (np.array(c["p"]).reshape(-1, 3) for c in lista[-1].escena["pasos"][r.n - 1]["cuerdas"])
+        # Los cruces del cordino consigo mismo: sus dos pasadas están en la secuencia del cordino.
+        paso = m.spec.pasos[r.n - 1]
+        suyas = [t[:-1] for t in paso.secuencia[-paso.pasadas[1]:]]
+        cruces = girar([r.cruces[e] for e in set(suyas) if suyas.count(e) == 2], m.spec.giro)
+        en_medio = gruesa[np.argmin(np.abs(gruesa[:, 0]))]
+        lejos_de.append([en_medio.tolist(), cordino[len(cordino) // 2].tolist()] + [[x, y, 0.8] for x, y in cruces])
+    for img, v in zip(lista, _lo_dibujado(lista, lejos_de)):
+        trazo, (gruesa, *otros) = np.array(v["trazo"]), v["puntos"]
+        radio = min(r for _, _, r in v["pts"])
+        # Rodea la gruesa: queda de los dos lados y casi toda por encima. En pantalla, y crece hacia abajo.
+        sobre, bajo = gruesa[1] - trazo[:, 1].min(), trazo[:, 1].max() - gruesa[1]
+        assert sobre > 4 * bajo and bajo > 2 * radio, img.nombre
+        for p in otros:
+            assert np.hypot(*(trazo - p).T).min() > 2 * radio, (img.nombre, p)
 
 
 def test_girar_es_exacto():

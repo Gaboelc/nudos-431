@@ -15,9 +15,12 @@ const RADIO = 0.5;        // la cuerda mide un diámetro
 const REMATE = 0.8;       // largo del remate en el chicote
 const ALTO = 1.6;         // alto mínimo que se considera al encuadrar: una cuerda sobre otra
 const MARGEN = 1.0;       // margen alrededor de la cuerda al encuadrar
-// La flecha que rodea una cuerda (formato v2.2): su radio y el largo de su punta, en diámetros, y de dónde a
-// dónde va, en grados: 0 es el lado de donde sale, 90 arriba, 180 el lado al que va y 270 abajo.
-const FLECHA_RADIO = 4.5, FLECHA_PUNTA = 1.5, FLECHA_DESDE = -45, FLECHA_HASTA = 282;
+// La flecha que rodea una cuerda (formato v2.2), en diámetros: su radio, el largo de su punta, cuánto se abre a lo
+// largo de la cuerda (sin eso, la cámara de los pasos la ve casi de canto) y cuánto sube en la imagen, para no
+// tapar lo que pasa delante de la cuerda. Y de dónde a dónde va, en grados: 0 es el lado de donde sale, 90
+// arriba, 180 el lado al que va y 270 abajo.
+const FLECHA_RADIO = 4.6, FLECHA_PUNTA = 1.35, FLECHA_ABRE = 1.3, FLECHA_SUBE = 3.3;
+const FLECHA_DESDE = -45, FLECHA_HASTA = 278;
 // Donde se busca el nombre de un firme si junto a él no hay lugar: a qué distancias de la cuerda, cada cuánto
 // a lo largo de ella y hasta dónde, en diámetros.
 const OTROS_RADIOS = [2.8, 4.5, 6.5, 8.5, 10.5, 12.5], OTRO_PASO = 2.5, OTRO_MAX = 30;
@@ -882,16 +885,19 @@ export function crearEscena(contenedor, modelo, { interactiva = true, movimiento
     return activo ? activo.nombres : null;
   }
 
-  /* La flecha del paso, en el mundo: una vuelta alrededor de la cuerda, en el plano que la corta. Sale de
-     abajo, sube por el lado contrario al que va, pasa por encima, baja por detrás y vuelve por debajo. */
+  /* La flecha del paso, en el mundo: una vuelta alrededor de la cuerda, abierta a lo largo de ella y subida
+     en la imagen. Sale de abajo, sube por el lado contrario al que va, pasa por encima, baja por detrás y
+     vuelve por debajo. */
   function vueltaDeFlecha(f) {
-    const c = new THREE.Vector3(...f.p), lado = new THREE.Vector3(f.lado[0], f.lado[1], 0);
+    const lado = new THREE.Vector3(f.lado[0], f.lado[1], 0), eje = new THREE.Vector3(f.lado[1], -f.lado[0], 0);
+    const c = new THREE.Vector3(...f.p)
+      .addScaledVector(new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1), FLECHA_SUBE);
     const pts = [];
     for (let g = FLECHA_DESDE; g <= FLECHA_HASTA; g += 3) {
       const a = (g * Math.PI) / 180;
       const q = c.clone().addScaledVector(lado, -FLECHA_RADIO * Math.cos(a));
       q.z += FLECHA_RADIO * Math.sin(a);
-      pts.push(q);
+      pts.push(q.addScaledVector(eje, FLECHA_ABRE * Math.cos(a - Math.PI / 4)));
     }
     return { c, pts };
   }
