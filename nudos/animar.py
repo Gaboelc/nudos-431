@@ -6539,6 +6539,20 @@ def _corre_por_angulos(XA, XB, h: float, d: np.ndarray, w: float) -> np.ndarray:
 
 DOBLA_QUIETO = 2.0     # d: lo que se mueve menos que esto al rehacer no entra en el doblez...
 DOBLA_ANCHO = 20       # nodos: ...y de cada lado de la curva, lo que pasa de girar a ir derecho
+# El extremo va liso por el aire (Gabriel, 21 dic: «Pide que la alisen»): doblado tal cual, llevaba desde el
+# comienzo los altibajos con que en B se apoya en las vueltas, y lo que le sobraba de largo el motor lo metía en
+# ondas (a mitad del doblez giraba de más 140°; ahora, 25°). Más liso (5 y 8 d), volvía a girar más.
+DOBLA_LISO = 3.0       # d: lo que se alisa, a lo largo de la cuerda, el extremo en el aire
+DOBLA_LEJOS = 3.0      # d: a menos de esto de la curva del seno no se alisa, y en otro tanto se alisa entero
+DOBLA_BORDE = 0.15     # del doblez: en esto, al salir de A y al llegar a B, pasa de no alisarse a alisarse
+
+
+def _alisar_cuerda(P, sigma: float) -> np.ndarray:
+    """P alisada a lo largo (gaussiana de `sigma` nodos), con cada punta reflejada por ella misma: no se encoge."""
+    from scipy.ndimage import gaussian_filter1d
+    n = min(len(P) - 1, int(4 * sigma) + 1)
+    Q = np.vstack([2 * P[0] - P[n:0:-1], P, 2 * P[-1] - P[-2:-n - 2:-1]])
+    return gaussian_filter1d(Q, sigma, axis=0)[n:n + len(P)]
 
 
 def _doblez(A: PoseVideo, B: PoseVideo, nA: int):
@@ -6548,8 +6562,9 @@ def _doblez(A: PoseVideo, B: PoseVideo, nA: int):
     girada hacia adelante y B, hacia atrás, mezcladas en el mismo giro, así que cada tramo mide casi lo
     mismo (sumando a A girada lo que le falta para B, a mitad de camino había tramos de 0,64 a 1,52 h); lo
     que sigue hasta el primer nodo que se mueve menos que DOBLA_QUIETO va
-    derecho, y alrededor de la curva, en DOBLA_ANCHO nodos de cada lado, pasa de uno a otro. Da la
-    función w ↦ cuadro, o None si el comienzo de la cuerda no se mueve."""
+    derecho, y alrededor de la curva, en DOBLA_ANCHO nodos de cada lado, pasa de uno a otro. En el aire,
+    el extremo se alisa (DOBLA_LISO), y la cuerda va cada h desde ese primer nodo quieto: la punta es
+    libre, y nada sobra ni falta. Da la función w ↦ cuadro, o None si el comienzo no se mueve."""
     XA, XB = A.X[:nA], B.X[:nA]
     kq = int(np.argmax(np.linalg.norm(XB - XA, axis=1) < DOBLA_QUIETO))
     if kq == 0:
@@ -6566,8 +6581,30 @@ def _doblez(A: PoseVideo, B: PoseVideo, nA: int):
     a = np.clip((kc + DOBLA_ANCHO - np.arange(nA)) / (2 * DOBLA_ANCHO), 0.0, 1.0)
     a = (a * a * (3 - 2 * a))[:, None]
     Bd = girar(XB - p, -np.pi)                              # B sin doblar
-    return lambda w: (a * (p + girar((1 - w) * (XA - p) + w * Bd, w * np.pi))
-                      + (1 - a) * (XA + w * (XB - XA)))
+
+    def pagina(w):
+        return (a * (p + girar((1 - w) * (XA - p) + w * Bd, w * np.pi))
+                + (1 - a) * (XA + w * (XB - XA)))
+    h = B.h
+    liso = np.clip((kc - DOBLA_LEJOS / h - np.arange(nA)) / (DOBLA_LEJOS / h), 0.0, 1.0)
+    liso = (liso * liso * (3 - 2 * liso))[:, None]
+
+    def cada_h(G):
+        """G con los nodos hasta kq puestos cada h desde él hacia la punta, que sigue derecho si falta."""
+        d = (G[0] - G[3]) / np.linalg.norm(G[0] - G[3])
+        H = G.copy()
+        H[:kq + 1] = _desde_punta(np.vstack([G[0] + d * 10.0, G[:kq + 1]]), kq + 1, h)
+        return H
+    D0, D1 = XA - cada_h(pagina(0.0)), XB - cada_h(pagina(1.0))
+
+    def cuadro(w):
+        if w <= 0.0 or w >= 1.0:
+            return pagina(w)
+        G = pagina(w)
+        fuerza = float(_suave5(min(1.0, w / DOBLA_BORDE)) * _suave5(min(1.0, (1.0 - w) / DOBLA_BORDE)))
+        G = G + liso * fuerza * (_alisar_cuerda(G, DOBLA_LISO / h) - G)
+        return cada_h(G) + (1 - w) * D0 + w * D1
+    return cuadro
 
 
 RECOGE_MUEVE = 2.0     # d: la mano recoge la cuerda hasta el primer nodo que se mueve más que esto
