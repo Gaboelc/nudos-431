@@ -45,6 +45,15 @@ Queda 1,5 d más abajo que la copia del lugar, porque el cordón cargado se ende
 - **Pescador:** espera su atado guardado.
 - **Pescador doble:** su atado también es viejo; espera el nuevo. La vuelta de escota espera el suyo.
 
+**Cuando el atado avise que terminó la suite** (orden de la gestora, 21 dic): de a un proceso, con más de 8 GB libres, y cada previa se manda sola, con su tira y la comparación con la ficha.
+1. Las pruebas de las escenas (`tests/test_escenas33.py`).
+2. La previa del tensor ajustable; en la tira se dice que las ondas del paso 2 siguen ahí.
+3. El simple en el ojal (`ojal-previa-4`), con la medida de que la lona se vea en todo el viento.
+4. El ocho en la roldana, con las dos tomas del final y una recomendación.
+5. El amarre redondo, con «asta-se-para», y un cuadro del mismo momento con «amarres» para que Gabriel compare.
+
+En la tarjeta va antes el video del ocho doble, de la sesión de los que no atan. El dibujo en Blender de los amarres acostados se prueba en la ventana que dé la gestora.
+
 **Dos cosas que las previas enseñaron (21 dic):**
 - En los amarres (una plantilla), los cuadros del atado traen la cuerda entera desde el paso 1, y `visible` dice hasta dónde se ve. Sin él, el amarre sale terminado desde el primer cuadro y ninguna medida lo nota. Las escenas de amarres usan `puesto.seguidos_creciendo` y dibujan `Escena33.cuerda(k)`, nunca `X[k]`. El script que arme una escena con lo guardado tiene que leer `t{k}v` de `atado.npz`.
 - En el simple, el firme llega al nudo con una curva de casi 6 d: correr hasta donde el firme deja de ir derecho dejaba el nudo lejos del ojal. Ahora corre hasta el aro (`ojal.Corre`), y la cuerda pasa por encima del aro, no por dentro.
