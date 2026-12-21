@@ -44,7 +44,10 @@ USOS = ("tirar-del-firme", "empujar", "subir-la-tabla", "levantar-de-una-punta",
 # Lo que cambia del nudo bien hecho en un error sin imagen (`otros`), para su falla.
 CAMBIOS = ("floja", "lejos", "sola")
 # El video (T22, formato v1.14): lo que dice la voz fuera de los pasos y los errores.
-_CAMPOS_VIDEO = {"apertura", "materiales", "verificacion", "aplicacion", "seguridad", "cierre", "reel"}
+_CAMPOS_VIDEO = {"apertura", "materiales", "verificacion", "aplicacion", "seguridad", "cierre", "reel",
+                 "intermedias"}
+# Una posición por la que pasa la cuerda del video entre dos pasos (formato v2.1).
+_CAMPOS_INTERMEDIA = {"paso", "trazado"}
 _CAMPOS_REVISA = {"voz", "mira", "lado", "etiqueta"}
 _CAMPOS_APLICACION = {"escena", "titulo", "voz"}
 # Lo que dice la voz en «En la práctica», idea por idea y en este orden (formato v1.16): para qué sirve
@@ -306,6 +309,14 @@ class Reel:
 
 
 @dataclass(frozen=True)
+class Intermedia:
+    """Una posición del video por la que pasa la cuerda antes de llegar a un paso (formato v2.1): no va en la
+    ficha. `como` es ese paso con el trazado de la intermedia, y con sus mismos cruces."""
+    paso: int
+    como: Paso
+
+
+@dataclass(frozen=True)
 class Video:
     """Lo que dice la voz en el video del nudo fuera de los pasos y los errores (T22)."""
     apertura: str | None = None
@@ -315,6 +326,7 @@ class Video:
     seguridad: str | None = None
     cierre: str | None = None
     reel: Reel = Reel()
+    intermedias: tuple[Intermedia, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -503,7 +515,8 @@ def desde_datos(datos, origen: str = "especificación") -> Spec:
         filtros=_filtros(datos.get("filtros"), falla),
         estado=_estado(datos.get("estado"), falla),
         dos_firmes=_dos_firmes(datos.get("dos_firmes"), cuerdas, plantilla, falla),
-        video=_video(datos.get("video"), segmentos, plantilla, falla),
+        video=_video(datos.get("video"), segmentos, plantilla, falla,
+                     lambda lista, vf: _intermedias(lista, datos["pasos"], segmentos, cuerdas, plantilla, anfitrion, vf)),
     )
     if spec.en_anillo:
         _comprobar_anillo(spec, falla)
@@ -827,9 +840,39 @@ def _voz(datos: dict, clave: str, falla) -> str | None:
     return " ".join(_texto(datos, clave, falla).split())
 
 
-def _video(datos, segmentos: dict | None, plantilla, falla) -> Video:
+def _intermedias(lista, pasos: list, segmentos: dict | None, cuerdas, plantilla, anfitrion, falla
+                 ) -> tuple[Intermedia, ...]:
+    """`video.intermedias` (formato v2.1): por cada una, el paso al que se llega por ella, con su trazado. La
+    secuencia y lo resaltado son los del paso: entre la intermedia y él no cambia ningún cruce."""
+    if lista is None:
+        return ()
+    if plantilla is not None or cuerdas:
+        raise falla("«intermedias» es, por ahora, de los nudos de una cuerda que no son de plantilla")
+    if not isinstance(lista, list) or not lista:
+        raise falla("«intermedias» es una lista de posiciones, cada una con «paso» y «trazado»")
+    out: list[Intermedia] = []
+    for i, x in enumerate(lista, 1):
+        def f(msg: str, i=i) -> SpecError:
+            return falla(f"intermedia {i}: {msg}")
+        if not isinstance(x, dict) or set(x) != _CAMPOS_INTERMEDIA:
+            raise f("es un mapa con «paso» y «trazado», y nada más")
+        n = x["paso"]
+        if not isinstance(n, int) or isinstance(n, bool) or not 2 <= n <= len(pasos):
+            raise f(f"«paso» es el paso al que se llega por ella, de 2 a {len(pasos)}")
+        if any(y.paso == n for y in out):
+            raise f(f"el paso {n} ya tiene una; por ahora va una sola por paso")
+        if "trazado" not in pasos[n - 1]:
+            raise f(f"el paso {n} no lleva trazado")
+        if x["trazado"] == pasos[n - 1]["trazado"]:
+            raise f(f"su trazado es el mismo del paso {n}")
+        barril = anfitrion is not None and anfitrion.tipo == "barril"
+        out.append(Intermedia(n, _paso(n, {**pasos[n - 1], "trazado": x["trazado"]}, segmentos, cuerdas, {}, f, barril)))
+    return tuple(out)
+
+
+def _video(datos, segmentos: dict | None, plantilla, falla, intermedias=lambda lista, vf: ()) -> Video:
     """El bloque `video` (formato v1.14). `mira` se comprueba contra los segmentos del nudo o,
-    en un nudo de plantilla, contra sus hitos."""
+    en un nudo de plantilla, contra sus hitos. `intermedias` lee las posiciones intermedias."""
     if datos is None:
         return Video()
 
@@ -885,7 +928,8 @@ def _video(datos, segmentos: dict | None, plantilla, falla) -> Video:
         reel = Reel(gancho=_voz(reel, "gancho", vf), cierre=_voz(reel, "cierre", vf))
     return Video(apertura=_voz(datos, "apertura", vf), materiales=_voz(datos, "materiales", vf),
                  verificacion=tuple(lista), aplicacion=aplicacion, seguridad=_voz(datos, "seguridad", vf),
-                 cierre=_voz(datos, "cierre", vf), reel=reel or Reel())
+                 cierre=_voz(datos, "cierre", vf), reel=reel or Reel(),
+                 intermedias=intermedias(datos.get("intermedias"), vf))
 
 
 def _voz_aplicacion(datos: dict, falla) -> tuple[str, tuple[Idea, ...]]:
