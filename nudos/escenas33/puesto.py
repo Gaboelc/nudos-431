@@ -262,3 +262,67 @@ def unir(*partes) -> np.ndarray:
 def suave(x):
     x = np.clip(np.asarray(x, float), 0.0, 1.0)
     return x * x * (3 - 2 * x)
+
+
+def mezcla(A, B, w: float, h: float, n: int) -> np.ndarray:
+    """Entre la curva A y la B (de la misma punta de partida), por la parte de su largo: la cuerda va de una forma a la
+    otra, con sus nodos cada h y NaN en los que no caben."""
+    m = 200
+    A, B = (np.asarray(C, float)[np.all(np.isfinite(C), axis=1)] for C in (A, B))
+    # Una curva de un solo punto (la cuerda que todavía no sale) es ese punto repetido.
+    a, b = (remuestrear(C, largo(C) / (m - 1)) if largo(C) > 1e-9 else np.repeat(C[:1], m, axis=0) for C in (A, B))
+    k = min(len(a), len(b))
+    return repartir((1 - w) * a[:k] + w * b[:k], h, n)
+
+
+EN_EL_ATADO = " (en el atado)"
+
+
+def quiebres(X, cuerdas: dict, F: int, piezas: list, cerrada: bool = False, atado: int = 0) -> tuple[list[str], dict]:
+    """Los quiebres de una escena (`quiebre`), en cada cuadro: en cada cuerda sola y en cada junta, donde una cuerda
+    sigue en la siguiente. `piezas` son las cuerdas en el orden de la cuerda, («X» o el nombre de una de `cuerdas`,
+    si va al revés); con `cerrada`, la última sigue en la primera. Las fallas, una por cuerda o junta con un ángulo
+    de más de `QUIEBRE`, y el peor ángulo de cada una, con su cuadro. Antes del cuadro `atado`, la cuerda es la del
+    atado del video tal cual: lo que se mide ahí va aparte (`EN_EL_ATADO`), sin falla, porque es de ese atado."""
+    def en(nombre, al_reves, fr):
+        if nombre == "X":
+            T = np.asarray(X[fr], float)
+        else:
+            c = cuerdas[nombre]
+            if not 0 <= fr - c["desde"] < len(c["pos"]):
+                return None
+            T = c["pos"][fr - c["desde"]]
+            T = T[np.all(np.isfinite(T), axis=1)]
+        return T[::-1] if al_reves else T
+
+    nombres = [n for n, _ in piezas]
+    peor = {}
+
+    def mira(nombre, ang, fr):
+        nombre = nombre if fr >= atado else nombre + EN_EL_ATADO
+        if ang > peor.get(nombre, (-1.0, 0))[0]:
+            peor[nombre] = (round(ang, 1), fr)
+
+    for fr in range(F):
+        cs = [en(n, r, fr) for n, r in piezas]
+        for nombre, C in zip(nombres, cs):
+            if C is not None and len(C) > 2:
+                mira(nombre, quiebre(C)[0], fr)
+        pares = list(zip(range(len(cs)), cs, cs[1:] + (cs[:1] if cerrada else [None])))
+        for i, A, B in pares:
+            if A is not None and B is not None and len(A) and len(B) and np.linalg.norm(A[-1] - B[0]) < 0.06:
+                mira(f"{nombres[i]} / {nombres[(i + 1) % len(nombres)]}", quiebre(unir(A[-4:], B[:4]))[0], fr)
+    fallas = [f"quiebre de {a:.0f}° en {n}, en el cuadro {fr}" for n, (a, fr) in peor.items()
+              if a > QUIEBRE and not n.endswith(EN_EL_ATADO)]
+    return fallas, peor
+
+
+def prefijo(C, ell: float) -> np.ndarray:
+    """La curva C hasta `ell` de largo desde su principio (toda, si es más corta)."""
+    C = np.asarray(C, float)
+    s = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))])
+    if ell >= s[-1]:
+        return C
+    k = int(np.searchsorted(s, ell, side="right"))
+    fin = np.array([np.interp(ell, s, C[:, j]) for j in range(3)])
+    return np.vstack([C[:k], fin])

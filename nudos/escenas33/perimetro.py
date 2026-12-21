@@ -82,16 +82,6 @@ def _mano(a, b, u: float) -> np.ndarray:
     return (1 - s) * np.asarray(a, float) + s * np.asarray(b, float) + [0.0, 0.0, 4 * LEVANTA_MANO * s * (1 - s)]
 
 
-def _mezcla(A, B, w: float, h: float, n: int) -> np.ndarray:
-    """Entre la curva A y la B (de la misma punta de partida), por la parte de su largo: la cuerda va de una forma a la
-    otra, con sus nodos cada h y NaN en los que no caben."""
-    m = 200
-    A, B = (np.asarray(C, float)[np.all(np.isfinite(C), axis=1)] for C in (A, B))
-    a, b = P.remuestrear(A, P.largo(A) / (m - 1)), P.remuestrear(B, P.largo(B) / (m - 1))
-    k = min(len(a), len(b))
-    return P.repartir((1 - w) * a[:k] + w * b[:k], h, n)
-
-
 def armar(Xs: list, fases: dict, fallas: list, pies: list, zc: float, alto: float, comba: float,
           tensar=None, aviso=print) -> Escena33:
     """La escena con los cuadros del atado `Xs` (en el marco de la ficha, con sus fases y fallas), las estacas en
@@ -202,7 +192,7 @@ def armar(Xs: list, fases: dict, fallas: list, pies: list, zc: float, alto: floa
             t3 = -t3
             tensa = _tensa(p0, s0, p3, t3, meta)
             w = 1.0 if fr >= l1 else float(P.suave((fr - l0) / max(l1 - l0, 1)))
-            pos.append(_mezcla(_acostada(p0, s0, p3, t3), tensa, w, H_TRAMO, n_k))
+            pos.append(P.mezcla(_acostada(p0, s0, p3, t3), tensa, w, H_TRAMO, n_k))
         cuerdas[f"tramo-{prev}-{k}"] = {"desde": a0, "pos": np.asarray(pos)}
         prev = k
 
@@ -212,7 +202,7 @@ def armar(Xs: list, fases: dict, fallas: list, pies: list, zc: float, alto: floa
         p3, s3 = punta(ORDEN[-1], fr)
         tensa = _tensa(*firme(FOCAL, fr), p3, -s3, comba)
         w = float(P.suave((fr - c0) / max(c1 - c0, 1)))
-        llega[fr] = _mezcla(llega[c0 - 1], tensa, w, H_TRAMO, n_llega)
+        llega[fr] = P.mezcla(llega[c0 - 1], tensa, w, H_TRAMO, n_llega)
 
     # Tensar, con el motor: la cuerda entre la estaca 2 y la 3, tirada desde la 3.
     clave = f"tramo-{FOCAL}-{ORDEN[0]}"
@@ -326,42 +316,14 @@ def juntas(X, cuerdas: dict, F: int, hasta: dict | None = None) -> list[str]:
 
 
 def quiebres(X, cuerdas: dict, F: int) -> tuple[list[str], dict]:
-    """Los quiebres de la escena (`puesto.quiebre`), en cada cuadro: en cada cuerda sola y en cada junta, donde una
-    cuerda sigue en la siguiente, en el orden de la cuerda (la cuerda del nudo de la estaca 2, el tramo a la 3, su
-    nudo… y la que llega, al revés). Las fallas, una por cuerda o junta con un ángulo de más de `puesto.QUIEBRE`,
-    y el peor ángulo de cada una."""
+    """Los quiebres de la escena (`puesto.quiebres`), en el orden de la cuerda: la cuerda del nudo de la estaca 2, el
+    tramo a la 3, su nudo… y la que llega, al revés, que vuelve al principio."""
     cadena = (FOCAL, *ORDEN)
-    piezas = ["X"]
+    piezas = [("X", False)]
     for a, b in zip(cadena, cadena[1:]):
-        piezas += [f"tramo-{a}-{b}", f"nudo-{b}"]
-    piezas.append("llega")
-
-    def en(nombre, fr):
-        if nombre == "X":
-            return np.asarray(X[fr], float)
-        c = cuerdas[nombre]
-        if not 0 <= fr - c["desde"] < len(c["pos"]):
-            return None
-        T = c["pos"][fr - c["desde"]]
-        T = T[np.all(np.isfinite(T), axis=1)]
-        return T[::-1] if nombre == "llega" else T
-
-    peor = {}
-
-    def mira(nombre, ang, fr):
-        if ang > peor.get(nombre, (-1.0, 0))[0]:
-            peor[nombre] = (round(ang, 1), fr)
-
-    for fr in range(F):
-        cs = [en(n, fr) for n in piezas]
-        for nombre, C in zip(piezas, cs):
-            if C is not None and len(C) > 2:
-                mira(nombre, P.quiebre(C)[0], fr)
-        for i, (A, B) in enumerate(zip(cs, cs[1:] + cs[:1])):
-            if A is not None and B is not None and len(A) and len(B) and np.linalg.norm(A[-1] - B[0]) < 0.06:
-                mira(f"{piezas[i]} / {piezas[(i + 1) % len(piezas)]}", P.quiebre(P.unir(A[-4:], B[:4]))[0], fr)
-    fallas = [f"quiebre de {a:.0f}° en {n}, en el cuadro {fr}" for n, (a, fr) in peor.items() if a > P.QUIEBRE]
-    return fallas, peor
+        piezas += [(f"tramo-{a}-{b}", False), (f"nudo-{b}", False)]
+    piezas.append(("llega", True))
+    return P.quiebres(X, cuerdas, F, piezas, cerrada=True)
 
 
 def escena(spec, modelo, tramos, aviso=print) -> Escena33:
