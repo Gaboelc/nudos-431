@@ -1513,3 +1513,14 @@ def test_el_apretado_sobre_un_palo_se_lee_por_su_distancia_a_el(modelo_ballestri
     leidos = AD._leidos_apretado(X, B, modelo_ballestrinque.spec)
     assert (leidos == list(B.esperada)) != al_reves
     assert len(leidos) == len(B.esperada)
+
+
+def test_el_ocho_flojo_se_ata_apartado_del_palo_y_al_apretarlo_vuelve():
+    """Donde está la copia del lugar, el ocho flojo entraba 0,9 d en el palo y se salía por arriba de la toma."""
+    W = _ocho_falso([-4.0, 0.0, 134.0])
+    alto = W + [0.0, 0.0, 6.0]                              # flojo, con su centro 6 d más arriba
+    fases = {"paso 3": (0, 2), "apretar": (2, 6)}
+    corre = ER.al_atar([alto] * 3 + [W] * 4, fases)
+    assert np.allclose(corre[:3], [-ER.SEPARA, 0.0, -6.0], atol=0.05) and np.allclose(corre[-1], 0.0)
+    assert np.all(np.diff([c[0] for c in corre]) >= 0)
+    assert np.allclose(ER.al_atar([W] * 3, {"paso 3": (0, 2)}), 0.0)        # sin apretado, en su lugar
