@@ -319,3 +319,30 @@ def test_colgar_con_el_motor_baja_hasta_que_el_cordon_aguanta():
     assert r.baja[-1] > 0.3
     assert np.array_equal(r.X[-1][:3], Q[:3]) and np.array_equal(r.X[-1][-3:], Q[-3:])
     assert max(P.quiebre(X)[0] for X in r.X) < P.QUIEBRE
+
+
+# --------------------------------------------------------------------------
+# La pieza 4: el viento en la cuerda
+# --------------------------------------------------------------------------
+from nudos.escenas33 import viento as VI   # noqa: E402
+from nudos.fisica.viento import Campo, Racha   # noqa: E402
+
+
+def test_gira_hace_girar_el_viento():
+    base = Campo(np.array([1.0, 0, 0]), media=5.0, desde=0.0, subir=0.1, modos=0)
+    g = VI.Gira(base, lambda t: np.pi / 2)
+    v = g.velocidad(np.array([[0.0, 0.0, 150.0]]), 1.0)[0]
+    assert v[1] > 4.0 and abs(v[0]) < 1e-6
+
+
+def test_el_viento_mueve_la_cuerda_y_sus_puntas_no_se_mueven():
+    a, b = np.array([0.0, 0, 150]), np.array([120.0, 0, 150])
+    Q = P.repartir(P.curva(a, [1, 0, 0], b, [1, 0, 0], comba=2.0), 1.5, 100)
+    Q = Q[np.all(np.isfinite(Q), axis=1)]
+    campo = VI.Gira(Campo(np.array([0.0, 1, 0]), media=5.0, desde=0.0, subir=0.5, rachas=(Racha(1.0, 1.5, 4.0),)),
+                    lambda t: 0.6 * np.sin(np.pi * t))
+    r = VI.al_viento(Q, campo, 2.0, tension=15.0)
+    assert r.fallas == []
+    assert r.medidas["mueve"] > 0.5
+    assert np.allclose(r.X[-1][[0, -1]], Q[[0, -1]])
+    assert max(P.quiebre(x)[0] for x in r.X) < P.QUIEBRE
