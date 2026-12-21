@@ -1495,6 +1495,7 @@ class PoseVideo:
     barre: bool = False                # si la cola gira entera, aunque sea más de media vuelta (`BARRER`)
     gaza_arco: bool = False            # si la gaza por el chicote cambia también el arco hasta la cola (`GAZA_CON_ARCO`)
     torcer: bool = False               # si el lazo da media vuelta y los firmes se cruzan en el cuello (`TORCER_LAZO`)
+    saca: bool = False                 # si salen gazas que crecen con la cuerda del firme (`SACAR_GAZAS`)
     al_final: bool = False             # si la cuerda que gana entra por el final, que es otro firme
                                        # (`FIRME_AL_FINAL`)
     corre: bool = False                # si en el modo «firme» va con la cuerda que corre por su camino
@@ -5244,6 +5245,118 @@ def _tramo_largo_torcer(A: PoseVideo, B: PoseVideo) -> Tramo | None:
     return Tramo(B.n, "firme", A.X.copy(), B.X.copy(), guia, fases)
 
 
+# Las gazas que salen por un lazo (no-atan, 21 dic). En el paso 4 de la silla de bombero («Saca las gazas»), cada
+# gaza gana 32 d de cuerda que entra por el firme, y lo de más allá del firme no se mueve. La cuerda que corre por
+# su camino (`_corrimiento`) no agranda un lazo: un pedazo de la guía quedaba entre 0,06 y 10 veces su largo, y
+# nodo a nodo la guía cerraba triángulos alternados (`nudos.atraviesa.triangulos`): las alturas se apilaban hasta
+# 24 d y la cuerda se atravesaba (20 fallas). Pero B es el camino de A con las gazas metidas: cada gaza de B está
+# en lugar de un pedazo corto de A (3,6 y 4,4 d), y sus dos bocas no se mueven. Así que la forma de cada gaza crece
+# entre sus bocas (de ese pedazo de A a la gaza de B, punto a punto por la fracción de su largo), una después de la
+# otra, y la cuerda va cada h desde el final quieto (`_desde_punta`): lo que gana la gaza entra por el firme, y la
+# pata de afuera no corre. Sale primero la gaza más cerca del final quieto (en la silla, la izquierda, como dice
+# la ficha). Lo que B se aparta del camino de A sin ser gaza (hasta 1,1 d, donde un tramo sube sobre otro) y lo
+# que no da el largo de la curva lo corrige el final, como en la guía de la gaza.
+SACAR_GAZAS = {("silla-de-bombero", 4)}   # (nudo, paso)
+SACAR_LEJOS = 0.5       # d: un nodo de B a más de esto del camino de A está fuera de él
+SACAR_GAZA = 3.0        # d: lo que tiene que apartarse del camino de A un pedazo de B para ser una gaza
+SACAR_JUNTAR = 5.0      # d: dos pedazos de B fuera del camino, más cerca que esto, son la misma gaza
+SACAR_MARGEN = 1.5      # d: cada gaza empieza y termina esto antes y después de salirse del camino
+SACAR_PUNTOS = 400      # puntos de la forma de cada gaza
+
+
+def _sacar_gazas(A: PoseVideo, B: PoseVideo) -> list[dict]:
+    """Las gazas de B fuera del camino de A, por a0: cada una de g0 a g1 en B, en lugar del pedazo de a0 a a1
+    de A (σ)."""
+    from scipy.spatial import cKDTree
+    h = B.h
+    arbol = cKDTree(A.X)
+    d, _ = arbol.query(B.X)
+    tramos, ini = [], None
+    for i, fuera in enumerate(list(d > SACAR_LEJOS) + [False]):
+        if fuera and ini is None:
+            ini = i
+        elif not fuera and ini is not None:
+            if tramos and (ini - tramos[-1][1]) * h < SACAR_JUNTAR:
+                tramos[-1][1:] = [i - 1, max(tramos[-1][2], float(d[ini:i].max()))]
+            else:
+                tramos.append([ini, i - 1, float(d[ini:i].max())])
+            ini = None
+    gazas = []
+    for i0, i1, lejos in tramos:
+        if lejos < SACAR_GAZA:
+            continue
+        g0, g1 = i0 * h - SACAR_MARGEN, i1 * h + SACAR_MARGEN
+        k0, k1 = (int(arbol.query(_en(B.X, h, g))[1]) for g in (g0, g1))
+        gazas.append(dict(g0=g0, g1=g1, a0=k0 * h, a1=k1 * h))
+    return sorted(gazas, key=lambda g: g["a0"])
+
+
+def _sacar_curva(A: PoseVideo, B: PoseVideo, gazas: list[dict], crece: list[float]) -> np.ndarray:
+    """El camino de A con cada gaza crecida lo que dice `crece` (0: el pedazo de A; 1: la gaza de B), y el
+    depósito que sigue derecho antes del primer nodo."""
+    h = B.h
+
+    def pedazo(X, a, b, n=None):
+        return np.array([_en(X, h, s) for s in np.linspace(a, b, n or max(int(round((b - a) / (h / 4))), 2))])
+    piezas, s = [], 0.0
+    for g, c in zip(gazas, crece):
+        piezas.append(pedazo(A.X, s, g["a0"]))
+        piezas.append((1 - c) * pedazo(A.X, g["a0"], g["a1"], SACAR_PUNTOS)
+                      + c * pedazo(B.X, g["g0"], g["g1"], SACAR_PUNTOS))
+        s = g["a1"]
+    piezas.append(pedazo(A.X, s, (len(A.X) - 1) * h))
+    R = np.vstack(piezas)
+    lejos = (A.X[0] - A.X[3]) / np.linalg.norm(A.X[0] - A.X[3])
+    return np.vstack([R[0] + lejos * (len(A.X) * h), R])
+
+
+def _tramo_largo_sacar(A: PoseVideo, B: PoseVideo) -> Tramo | None:
+    """La guía del paso A al B cuando salen gazas que crecen con la cuerda del firme (`SACAR_GAZAS`). None si B
+    no tiene gazas fuera del camino de A, si alguna no está en lugar de un pedazo de A o si no entra cuerda."""
+    h, N = B.h, len(B.X)
+    gazas = _sacar_gazas(A, B)
+    if not gazas or A.o <= B.o or any(g["a1"] <= g["a0"] for g in gazas):
+        return None
+    k = len(gazas)
+    orden = list(range(k))[::-1]          # primero la más cerca del final quieto
+    seg = max(ACOMODAR_MIN, GAZA_TIEMPO * (A.o - B.o) / VEL_DESLIZAR)
+    nf = max(int(round(seg * FPS)), 2)
+    G0 = _desde_punta(_sacar_curva(A, B, gazas, [0.0] * k), N, h)
+    G1 = _desde_punta(_sacar_curva(A, B, gazas, [1.0] * k), N, h)
+    if G0 is None or G1 is None:
+        return None
+    D0, D1 = A.X - G0, B.X - G1
+    mov = np.linalg.norm(B.X - A.X, axis=1)
+    borr = []
+    for f in range(nf + 1):
+        u = f / nf
+        crece = [0.0] * k
+        for r, i in enumerate(orden):
+            crece[i] = float(_suave5(min(1.0, max(0.0, u * k - r))))
+        G = _desde_punta(_sacar_curva(A, B, gazas, crece), N, h)
+        if G is None:
+            return None
+        w = float(_suave5(u))
+        env = math.sin(math.pi * w)
+        borr.append(_Borrador(G=G + (1 - w) * D0 + w * D1, n=N, manos=[0, N - 1], hasta=(N - 1) * h, mov=mov,
+                              holgura=lambda a, b, env=env: (HOLGURA * env, 1.0),
+                              exacto=B.X if f == nf else (A.X if f == 0 else None)))
+    cruces = _seguir_cruces(borr, h, _referencia(A.X, h), _referencia(B.X, h), True,
+                            salto=DESLIZA_SALTO, breves=VUELTA_ROCE)
+    guia = []
+    for f, (b, cr) in enumerate(zip(borr, cruces)):
+        G = b.G.copy()
+        G[:, 2] = alturas(G, h, cr, b.holgura)
+        if b.exacto is not None:
+            G = b.exacto.copy()
+        guia.append(_cuadro_largo(G, h, np.full(N, RESORTE), [0, N - 1], suelto=False,
+                                  largos=_largos_de(A, B, float(_suave5(f / nf)))))
+    fases = {"sacar": (0, nf)}
+    guia += _asentado(A, B)
+    fases["asentar"] = (nf + 1, len(guia) - 1)
+    return Tramo(B.n, "firme", A.X.copy(), B.X.copy(), guia, fases)
+
+
 # La cuerda que corre por su camino (no-atan, 21 dic). En la mariposa 5, la silla 4, el arnés 4 y el as de
 # guía español 7, la cuerda que gana el paso entra por el firme y corre por todo el nudo hasta lo nuevo (de
 # 10,6 a 64,8 d), y lo de después queda quieto. Cada nodo en línea recta arrastraba un cruce hasta el lugar de
@@ -5685,6 +5798,7 @@ def _tramo_atado(A: PoseVideo, B: PoseVideo, solido=None, vuelta: bool = False) 
     else:
         libre = B.modo == "firme" and solido is None
         tr = ((B.torcer and _tramo_largo_torcer(A, B))
+              or (B.saca and _tramo_largo_sacar(A, B))
               or (libre and ((vuelta and _tramo_largo_vuelta(A, B)) or _tramo_largo_seno(A, B)
                           or _tramo_largo_gaza(A, B)))
               or (B.modo == "firme" and _tramo_largo_seno_poste(A, B, solido))
@@ -5953,6 +6067,8 @@ def _animar_largo_paso(spec, A: PoseVideo, B: PoseVideo) -> Animado:
         B = dataclasses.replace(B, gaza_arco=True)
     if (spec.slug, B.n) in TORCER_LAZO:
         B = dataclasses.replace(B, torcer=True)
+    if (spec.slug, B.n) in SACAR_GAZAS:
+        B = dataclasses.replace(B, saca=True)
     return animar_largo(A, B, _solido_libre(spec, B.n), None if mapa is None else mapa[0],
                         vuelta=spec.slug in VUELTA_NUDOS)
 
