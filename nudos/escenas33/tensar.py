@@ -21,6 +21,7 @@ SOSTIENE = 400.0        # N: la fuerza máxima de lo que sostiene el principio: 
 VEL = 4.0               # d/s: la mano que tira
 FUERZA = 18.0           # N: la fuerza máxima de la mano (con 18, 3,6 m de cuerda quedan con 6,2 d de comba)
 RECORRIDO = 12.0        # d: lo más que tira
+REPARTE = 6             # nodos antes de la mano en que se reparte el doblez de la cuerda donde la mano la toma
 
 
 @dataclass
@@ -47,6 +48,7 @@ def tensar(P0, hacia=None, fuerza: float = FUERZA, vel: float = VEL, recorrido: 
     """El tramo P0 (del principio, que no se mueve, a la punta) tirado de su punta hacia `hacia` (por omisión, la
     dirección con que llega a la punta) con `fuerza` N como mucho, hasta que la cuerda la aguanta."""
     from ..fisica.usar import Mano, usar
+    from . import puesto as P
     P0 = np.asarray(P0, float)
     n = len(P0)
     if hacia is None:
@@ -54,5 +56,8 @@ def tensar(P0, hacia=None, fuerza: float = FUERZA, vel: float = VEL, recorrido: 
     quietos = Mano(np.arange(QUIETOS), hacia, velocidad=0.0, fuerza=SOSTIENE)
     mano = Mano(np.arange(n - TOMA, n), hacia, velocidad=vel, fuerza=fuerza, recorrido=recorrido)
     u = usar(P0, [quietos, mano], solido=None, maximo=maximo)
-    medidas = {**u.medidas, "comba_antes": round(comba(P0), 2), "comba_despues": round(comba(u.X[-1]), 2)}
-    return Tensada(u.X, list(u.fallas), medidas)
+    # La mano mueve sus nodos juntos, sin doblarlos: la cuerda tensa dobla de golpe donde la mano la toma. Ese doblez
+    # se reparte en los `REPARTE` nodos de antes, para que no se vea una esquina.
+    X = [P.redondear(Q, n - TOMA - REPARTE, n - TOMA) for Q in u.X]
+    medidas = {**u.medidas, "comba_antes": round(comba(P0), 2), "comba_despues": round(comba(X[-1]), 2)}
+    return Tensada(X, list(u.fallas), medidas)
