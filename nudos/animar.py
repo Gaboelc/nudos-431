@@ -1334,6 +1334,19 @@ COLA_EN_U = {"presilla-de-alondra", "ballestrinque", "constrictor", "vuelta-de-c
 # el final del paso 3, aprobado el 9 dic, y con la U en la 1 el paso 2 quedaba a 10 d de la pose (18 dic).
 COLA_U_PAUSAS = {"ballestrinque-doble": {3, 4, 5}, "media-llave-y-dos-cotes": {2, 3, 4},
                  "nudo-de-liberacion-rapida": {1, 2}}
+# Los pasos en que la vuelta de la U se forma quieta, detrás de la punta (`_vuelta_u`, `_doblado`), y no
+# corriendo la cuerda por ella. Liberación rápida 2 (Gabriel, 21 dic: «Liberación y fugitivo»): al tirar,
+# la punta recorría la horquilla de la cola de la pausa 2 (unos 25 d de ida y otros tantos de vuelta) y se
+# doblaba en un gancho al pasar por su vuelta.
+COLA_U_DOBLA = {("nudo-de-liberacion-rapida", 2)}
+DOBLA_DESDE = 0.3     # la U chica que se dobla, en parte de la U entera (`_doblado`)
+DOBLA_RECTO = 7.0     # d: lo que sale derecho más allá de donde se dobla, antes de doblar
+# Los pasos en que la punta enhebra sin ir más despacio junto a los cruces (VEL_CRUCE). Liberación rápida 4
+# (Gabriel, 21 dic: «Liberación y fugitivo»): sus seis cruces nuevos van en dos grupos, y la punta pasaba
+# 22 d de los 40 que enhebra a VEL_CRUCE: enhebrar duraba 12 s. Fugitivo 4 (lo mismo): nueve cruces nuevos en
+# 48 d, y la punta pasaba 6 s dando vueltas sobre el palo; enhebrar duraba 12,5 s.
+ENHEBRA_SEGUIDO = {("nudo-de-liberacion-rapida", 4), ("fugitivo", 4)}
+DOBLA_VEL = 4.0       # d/s: la mano que tira mientras se dobla (la punta, que vuelve, va unas 2,5 veces más rápido)
 COLA_U_MIN = 10.0      # d: la cola más corta que va en U; la de menos sigue acostada derecha (`_cola`)
 COLA_U_MARGEN = 14.0   # d: la U no sale de lo que ocupa el nudo terminado, visto desde arriba, más esto
 COLA_U_RADIOS = (3.0, 4.0, 5.0)   # d: el radio de la vuelta de la U
@@ -1474,6 +1487,8 @@ class PoseVideo:
     recoge_antes: bool = False         # si la cuerda suelta se guía ya desde el enhebrar, y no solo al
                                        # tirar (`RECOGER_ENHEBRAR`)
     recoge_aire: bool = False          # y si ya desde el aire (`RECOGER_AIRE`)
+    dobla_u: bool = False              # si la vuelta de la cola en U se forma quieta (`COLA_U_DOBLA`)
+    seguido: bool = False              # si enhebra sin ir más despacio junto a los cruces (`ENHEBRA_SEGUIDO`)
     apretar: list | None = None        # el nudo terminado apretándose: los estados que sigue la guía
                                        # (`_tramo_apretar`, `aprieta_como_ficha`)
     doblar: bool = False               # si se llega doblando la cuerda en Z (`DOBLAR`)
@@ -3237,6 +3252,11 @@ def _tramo_largo_punta(A: PoseVideo, B: PoseVideo, solido=None, cinta=None,
     nV = int(math.floor(u_fin / h + 1e-9)) + 1
     V = np.array([_en(B.X, h, o + i * h) for i in range(nV)])
     cinta = cinta or _cinta(A, B, V)
+    vuelta_u = _vuelta_u(V, h, u_ficha) if B.dobla_u and cinta is None else None
+    dobla = (math.inf, -math.inf)
+    if vuelta_u is not None:
+        vuelta_u = vuelta_u + (u_ficha,)
+        dobla = tuple(u_ficha + x for x in _doblado_limites(vuelta_u))
     # Los cruces de A que cuentan son los del tramo que ya está donde va a quedar (hasta s0): lo
     # que sigue (la punta vieja y la cola de más) cambia de lugar, y un cruce suyo por encima
     # puede ser, en B, uno por debajo en el mismo lugar de la cuerda. Lo de B, sin el depósito,
@@ -3289,7 +3309,11 @@ def _tramo_largo_punta(A: PoseVideo, B: PoseVideo, solido=None, cinta=None,
         if u < s_ent:
             return VEL_AIRE_BAJO if rapido[0] <= u < rapido[1] else VEL_AIRE
         if u <= u_ficha:
+            if B.seguido:
+                return VEL
             return VEL_CRUCE if min((abs(u - c) for c in cerca), default=math.inf) < CERCA_CRUCE else VEL
+        if dobla[0] <= u <= dobla[1]:
+            return DOBLA_VEL
         return VEL_TIRAR_LENTO if u > u_fin - lento else VEL_TIRAR
 
     U = _recorrido_largo(u_ini, u_fin, vel)
@@ -3308,6 +3332,8 @@ def _tramo_largo_punta(A: PoseVideo, B: PoseVideo, solido=None, cinta=None,
         mv = np.zeros(n_v)
         mv[min(n_v, max(0, int(mueve / h))):] = 1.0
         G = V[:n_v].copy()
+        if vuelta_u is not None:
+            G = _doblado(G, h, vuelta_u, ut)
         # La mano lleva la punta levantada ALTO_MANO, y lo de detrás baja en DETRAS_MANO: va en
         # la guía antes de las alturas, para que el tramo de encima de un cruce suba por encima
         # de la punta levantada (como en T17). Si no, quedaban tocándose y la punta se trababa.
@@ -3469,6 +3495,89 @@ def _tramo_largo_punta(A: PoseVideo, B: PoseVideo, solido=None, cinta=None,
     guia += _asentado(A, B)
     fases["asentar"] = (F + 1, len(guia) - 1)
     return Tramo(B.n, "cinta" if cinta else "punta", A.X.copy(), B.X.copy(), guia, fases)
+
+
+def _vuelta_u(V, h: float, u_desde: float):
+    """La vuelta de la cola en U del camino V (`_cola_u`), después de `u_desde`: (u donde empieza, su radio,
+    el giro con signo, en radianes, dónde empieza y con qué dirección, vistos desde arriba, y el largo de
+    ahí al final del camino), mirando desde la punta hacia atrás: lo recto del final y después lo que
+    dobla con el radio de una de COLA_U_RADIOS. None si no hay."""
+    P = V[:, :2]
+    t = np.diff(P, axis=0)
+    th = np.unwrap(np.arctan2(t[:, 1], t[:, 0]))
+    kap = np.abs(np.diff(th)) / h                  # en el nodo i + 1
+    i = len(kap) - 1
+    i0 = int(math.ceil(u_desde / h)) + 1
+    curva = 0.5 / max(COLA_U_RADIOS)
+    while i > i0 and kap[i] < curva:
+        i -= 1
+    fin = i
+    while i > i0 and kap[i] >= curva:
+        i -= 1
+    if fin - i < 3:
+        return None
+    u0, u1 = (i + 1) * h, (fin + 1) * h
+    giro = float(th[fin] - th[i])
+    R = (u1 - u0) / max(abs(giro), 1e-9)
+    if not (min(COLA_U_RADIOS) - 0.5 <= R <= max(COLA_U_RADIOS) + 0.5) or abs(giro) < math.radians(90):
+        return None
+    T = _en(V, h, u0)[:2]
+    d = _en(V, h, u0 + h)[:2] - _en(V, h, u0 - h)[:2]
+    return u0, R, giro, T, d / max(float(np.linalg.norm(d)), 1e-12), (len(V) - 1) * h - u0
+
+
+def _doblado_limites(vuelta):
+    """Entre qué largos de cola, desde la punta de la ficha, se dobla la U chica (`_doblado`)."""
+    u0, R, giro, _, _, Lr, uf = vuelta
+    A0, arco = u0 - uf, R * abs(giro)
+    return DOBLA_DESDE * A0 + DOBLA_RECTO, DOBLA_DESDE * A0 + arco + DOBLA_DESDE * (Lr - arco)
+
+
+def _doblado(G, h: float, vuelta, ut: float):
+    """El camino G (la ficha y la cola, nodo a nodo en u = i·h) con la cola en U a medio formar, con la
+    punta en ut (`COLA_U_DOBLA`). La cola sale derecha por su camino hasta DOBLA_RECTO más allá de
+    DOBLA_DESDE de la U, ahí su final se dobla en una U chica (la punta vuelve hacia el nudo), y después
+    la U se alarga hacia afuera, con la punta casi quieta, como un seno del que tira la mano, hasta la U
+    entera. La punta no pasa por la vuelta. `vuelta`, de `_vuelta_u`, con la u de la punta de la ficha.
+    Lo que la vuelta medida no da exacto se va sumando mientras la U se alarga, para terminar en G."""
+    u0, R, giro, T, d, Lr, uf = vuelta
+    n = len(G)
+    A0, arco = u0 - uf, R * abs(giro)
+    r2 = Lr - arco
+    Af = DOBLA_DESDE * A0
+    la, lb = _doblado_limites(vuelta)
+    ell = ut - uf
+    if ell <= la:
+        return G
+    if ell <= lb:
+        A, phi, w = Af, giro * float(_suave5((ell - la) / (lb - la))), 0.0
+    else:
+        lam = min(1.0, (ell - arco) / (A0 + r2))
+        A, phi, w = lam * A0, giro, (lam - DOBLA_DESDE) / (1.0 - DOBLA_DESDE)
+    izq = np.array([-d[1], d[0]]) * (1.0 if giro > 0 else -1.0)
+
+    def dobla(A, phi):
+        i0 = int(math.floor((uf + A) / h))
+        s = np.arange(i0 + 1, n) * h - (uf + A)
+        T_A = T - (A0 - A) * d
+        c = T_A + izq * R
+        r0 = T_A - c
+        arco_ = abs(phi) * R
+        a = np.sign(giro) * np.minimum(s, arco_) / R
+        ca, sa = np.cos(a), np.sin(a)
+        pos = c + np.column_stack([ca * r0[0] - sa * r0[1], sa * r0[0] + ca * r0[1]])
+        dfin = np.array([math.cos(phi) * d[0] - math.sin(phi) * d[1], math.sin(phi) * d[0] + math.cos(phi) * d[1]])
+        return i0, pos + np.maximum(s - arco_, 0.0)[:, None] * dfin
+
+    i0, pos = dobla(A, phi)
+    if i0 + 1 >= n:
+        return G
+    out = G.copy()
+    out[i0 + 1:, :2] = pos
+    if w > 0:
+        j0, fin = dobla(A0, giro)
+        out[j0 + 1:, :2] += (G[j0 + 1:, :2] - fin) * w
+    return out
 
 
 def _aire_derecho(p0, p1, t1, alto: float) -> np.ndarray:
@@ -5509,6 +5618,10 @@ def _animar_largo_paso(spec, A: PoseVideo, B: PoseVideo) -> Animado:
         B = dataclasses.replace(B, pegado=True)
     if (spec.slug, B.n) in RECOGER_ENHEBRAR:
         B = dataclasses.replace(B, recoge_antes=True, recoge_aire=(spec.slug, B.n) in RECOGER_AIRE)
+    if (spec.slug, B.n) in COLA_U_DOBLA:
+        B = dataclasses.replace(B, dobla_u=True)
+    if (spec.slug, B.n) in ENHEBRA_SEGUIDO:
+        B = dataclasses.replace(B, seguido=True)
     if (spec.slug, B.n) in DOBLAR:
         B = dataclasses.replace(B, doblar=True)
     if (spec.slug, B.n) in FIRME_AL_FINAL:
