@@ -381,12 +381,23 @@ CODIGO_TOLDO = ("nudos/practica.py", "nudos/diagnostico.py", "nudos/toldo.py", "
                 "nudos/fisica/viento.py", "nudos/fisica/conjunto.py", "nudos/fisica/acoplado.py")
 
 
+def codigo_33() -> tuple[str, ...]:
+    """El código de las escenas de los 33 (nudos/escenas33), los lugares de T19 de donde toman sus objetos y
+    `practica.seguidos`, con el que siguen el atado. La previa no cuenta: no cambia lo que hace el motor."""
+    escenas = sorted(f"nudos/escenas33/{p.name}" for p in (RAIZ / "nudos" / "escenas33").glob("*.py")
+                     if p.name != "previa.py")
+    return (*escenas, "nudos/lugares.py", "nudos/practica.py")
+
+
 def codigo_practica(escena: str | None = None) -> str:
     """La huella del código de «En la práctica»: la del atado (`codigo_atar`: el cierre de nudos/animar.py,
     con el motor) y la de nudos/practica.py, los lugares de la utilería y el diagnóstico que usa; la del
-    toldo, CODIGO_TOLDO. No es la del cierre entero de nudos/practica.py: por sus importaciones ese cierre llega al
-    video y al montaje, y a las variables de los recursos y de las entradas, y cada cambio del montaje
-    volvía a atar «En la práctica» (51 min en el as de guía)."""
+    toldo, CODIGO_TOLDO; la de una escena de los 33, `codigo_33`. No es la del cierre entero de nudos/practica.py:
+    por sus importaciones ese cierre llega al video y al montaje, y a las variables de los recursos y de las
+    entradas, y cada cambio del montaje volvía a atar «En la práctica» (51 min en el as de guía)."""
+    from .escenas33 import ESCENAS
+    if escena in ESCENAS:
+        return _huella(codigo_atar(), _codigo(*codigo_33()))
     return _huella(codigo_atar(), _codigo(*(CODIGO_TOLDO if escena == "toldo" else CODIGO_PRACTICA)))
 
 
@@ -398,7 +409,8 @@ def practica(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = F
     las cuerdas de los lados (`cuerdas`); en la mesa (el
     amarre cuadrado), los cuadros del amarre de la pata explicada (`X` y `visible`), las juntas, los
     movimientos de la utilería y los cuadros de la escena (`cuadros_escena`). None si su escena todavía
-    no tiene «En la práctica» con la utilería (practica.PRACTICAS y utileria.LUGAR_DE): el video deja
+    no tiene «En la práctica» con la utilería (practica.PRACTICAS y utileria.LUGAR_DE) ni en las de los 33
+    (nudos/escenas33: el atado del video puesto en su lugar, con las demás cuerdas en `cuerdas`): el video deja
     el hueco. Atarla toma cerca de una hora en el as de guía; con `solo_guardado`, None si no está
     guardada."""
     from . import firme
@@ -408,15 +420,20 @@ def practica(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = F
     from . import utileria as U
     from .animar import poses_atado
     spec = modelo.spec
+    from . import escenas33 as E33
     ap = spec.video.aplicacion if spec.video is not None else None
     repisa = ap is not None and ap.escena in RP.PRACTICAS
-    if ap is None or not (repisa or ap.escena in PR.PRACTICAS) or spec.slug not in U.LUGAR_DE:
+    # Las de los 33 (nudos/escenas33) parten del atado del video, puesto en su lugar de nudos/lugares.py.
+    de_33 = ap is not None and E33.tiene(spec) and spec.slug not in U.LUGAR_DE
+    if not de_33 and (ap is None or not (repisa or ap.escena in PR.PRACTICAS) or spec.slug not in U.LUGAR_DE):
         return None
     P = poses_atado(modelo)
     # De la aplicación, solo la escena: la voz y el título no cambian lo que hace el motor, y con ellos en la
-    # huella cambiar una palabra volvía a atarla (51 min en el as de guía).
+    # huella cambiar una palabra volvía a atarla (51 min en el as de guía). Las de los 33 llevan también el
+    # apretado: con las poses y el código del atado, es la huella de su atado (`atar`).
     huella = _huella(*[p.puntos for p in P], ap.escena, codigo_practica(ap.escena),
-                     *([_codigo("nudos/repisa.py")] if repisa else []))
+                     *([_codigo("nudos/repisa.py")] if repisa else []),
+                     *([modelo.apretado.puntos if modelo.apretado is not None else np.zeros((0, 3))] if de_33 else []))
     dest = carpeta_cuadros(spec.slug)
     carpeta = dest / "practica"
     ruta_huella = carpeta / "huella.txt"
@@ -427,7 +444,10 @@ def practica(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = F
         return None
     t = time.time()
     aviso(f"  {spec.slug}: atando «En la práctica» con el motor (cerca de una hora)")
-    p = RP.PRACTICAS[ap.escena](spec, modelo, aviso) if repisa else PR.aplicacion(spec, modelo)
+    if de_33:
+        p = E33.aplicacion(spec, modelo, atar(modelo)[0], aviso)
+    else:
+        p = RP.PRACTICAS[ap.escena](spec, modelo, aviso) if repisa else PR.aplicacion(spec, modelo)
     if p.fallas:
         raise VideoError(f"{spec.slug}: «En la práctica» tiene fallas con el motor:\n  " + "\n  ".join(p.fallas))
     # Como la guarda prueba-falla (T21e): la mesa del amarre (`Mesa`), con sus juntas y sus movimientos, o el
