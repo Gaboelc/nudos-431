@@ -15,7 +15,7 @@ materiales: >-
   Una cuerda de 10 a 12 mm, tendida, y 1,5 m de cordino de 5 o 6 mm cerrado con un
   pescador doble.
 verificacion:
-  - Tres vueltas arriba y tres abajo de los tramos, lado a lado.
+  - Tres vueltas a cada lado de los tramos, lado a lado.
   - Los tramos salen del medio.
   - Al tirar de los tramos, el nudo agarra y no se corre.
 precauciones:
@@ -42,10 +42,10 @@ video:
     o seis milímetros, cerrado en anillo con un pescador doble.
   verificacion:
     - voz: >-
-        Para revisarlo, mira que haya tres vueltas arriba y tres abajo de los tramos, lado a
-        lado.
+        Para revisarlo, mira que haya tres vueltas a cada lado de los tramos, una junto a la
+        otra.
       mira: arriba-2
-      etiqueta: Tres vueltas arriba y abajo
+      etiqueta: Tres vueltas a cada lado
     - voz: Los tramos salen del medio.
       mira: gaza-3
       etiqueta: Los tramos salen del medio
@@ -108,8 +108,14 @@ encuadre:
   x: [-10.0, 5.0]
   y: [-28.0, 28.0]
 
+# En la ficha y en el visor, girado un cuarto de vuelta (Gabriel, 21 dic: «Apruebo»): la gruesa
+# atravesada delante de quien ata y los tramos hacia él. Aquí abajo todo va sin girar.
+giro: 90
+
 # La gruesa, recta. El cordino es un anillo: sus dos tramos llegan desde la izquierda,
-# desde el pescador doble, que queda fuera del encuadre, y la gaza es su otro extremo.
+# desde el pescador doble, que queda fuera del encuadre, y la gaza es su otro extremo. Los
+# tramos siguen hasta 45 d del medio para que sus puntas no se vean en la ficha: cortadas,
+# parecían dos chicotes.
 # Cada vuelta cruza la gruesa en diagonal, a 50°, primero por encima y luego por debajo;
 # las vueltas de arriba y las de abajo son una el espejo de la otra.
 # Pasos 3 y 4 (Gabriel, 21 dic: «Junto a los tramos»; ficha nueva aprobada el mismo día): cada
@@ -126,7 +132,7 @@ encuadre:
 # y bajar sobre el cordino, y al relajar queda recta en la mesa.
 segmentos:
   gruesa: [[0.0, -40.0], [0.0, -39.0], [0.0, -38.0], [0.0, -37.0], [0.0, -36.0], [0.0, -35.0], [0.0, -34.0], [0.0, -33.0], [0.0, -32.0], [0.0, -31.0], [0.0, -30.0], [0.0, -29.0], [0.0, -28.0], [0.0, -27.0], [0.0, -26.0], [0.0, -25.5], [0.0, -25.0], [0.04, -24.5], [0.17, -24.0], [0.28, -23.5], [0.36, -23.0], [0.4, -22.5], [0.39, -22.0], [0.33, -21.5], [0.24, -21.0], [0.11, -20.5], [-0.02, -20.0], [-0.16, -19.5], [-0.27, -19.0], [-0.36, -18.5], [-0.4, -18.0], [-0.39, -17.5], [-0.34, -17.0], [-0.25, -16.5], [-0.13, -16.0], [0.01, -15.5], [0.14, -15.0], [0.26, -14.5], [0.35, -14.0], [0.39, -13.5], [0.39, -13.0], [0.35, -12.5], [0.26, -12.0], [0.14, -11.5], [0.0, -11.0], [-0.13, -10.5], [-0.25, -10.0], [-0.34, -9.5], [-0.39, -9.0], [-0.4, -8.5], [-0.35, -8.0], [-0.27, -7.5], [-0.15, -7.0], [-0.02, -6.5], [0.12, -6.0], [0.24, -5.5], [0.33, -5.0], [0.39, -4.5], [0.4, -4.0], [0.36, -3.5], [0.28, -3.0], [0.16, -2.5], [0.03, -2.0], [-0.13, -1.5], [-0.27, -1.0], [-0.37, -0.5], [-0.4, 0.0], [-0.37, 0.5], [-0.27, 1.0], [-0.13, 1.5], [0.03, 2.0], [0.16, 2.5], [0.28, 3.0], [0.36, 3.5], [0.4, 4.0], [0.39, 4.5], [0.33, 5.0], [0.24, 5.5], [0.12, 6.0], [-0.02, 6.5], [-0.15, 7.0], [-0.27, 7.5], [-0.35, 8.0], [-0.4, 8.5], [-0.39, 9.0], [-0.34, 9.5], [-0.25, 10.0], [-0.13, 10.5], [0.0, 11.0], [0.14, 11.5], [0.26, 12.0], [0.35, 12.5], [0.39, 13.0], [0.39, 13.5], [0.35, 14.0], [0.26, 14.5], [0.14, 15.0], [0.01, 15.5], [-0.13, 16.0], [-0.25, 16.5], [-0.34, 17.0], [-0.39, 17.5], [-0.4, 18.0], [-0.36, 18.5], [-0.27, 19.0], [-0.16, 19.5], [-0.02, 20.0], [0.11, 20.5], [0.24, 21.0], [0.33, 21.5], [0.39, 22.0], [0.4, 22.5], [0.36, 23.0], [0.28, 23.5], [0.17, 24.0], [0.04, 24.5], [0.0, 25.0], [0.0, 25.5], [0.0, 26.0], [0.0, 27.0], [0.0, 28.0], [0.0, 29.0], [0.0, 30.0], [0.0, 31.0], [0.0, 32.0], [0.0, 33.0], [0.0, 34.0], [0.0, 35.0], [0.0, 36.0], [0.0, 37.0], [0.0, 38.0], [0.0, 39.0], [0.0, 40.0]]
-  tramo-1: [[-25.0, 0.65], [-24.0, 0.65], [-23.0, 0.65], [-22.0, 0.65], [-21.0, 0.65], [-20.0, 0.65], [-19.0, 0.65], [-18.0, 0.65], [-17.0, 0.65], [-16.0, 0.65], [-15.0, 0.65], [-14.0, 0.65], [-13.0, 0.65], [-12.0, 0.65], [-11.0, 0.65], [-10.0, 0.65], [-9.0, 0.65], [-8.0, 0.65]]
+  tramo-1: [[-45.0, 0.65], [-44.0, 0.65], [-43.0, 0.65], [-42.0, 0.65], [-41.0, 0.65], [-40.0, 0.65], [-39.0, 0.65], [-38.0, 0.65], [-37.0, 0.65], [-36.0, 0.65], [-35.0, 0.65], [-34.0, 0.65], [-33.0, 0.65], [-32.0, 0.65], [-31.0, 0.65], [-30.0, 0.65], [-29.0, 0.65], [-28.0, 0.65], [-27.0, 0.65], [-26.0, 0.65], [-25.0, 0.65], [-24.0, 0.65], [-23.0, 0.65], [-22.0, 0.65], [-21.0, 0.65], [-20.0, 0.65], [-19.0, 0.65], [-18.0, 0.65], [-17.0, 0.65], [-16.0, 0.65], [-15.0, 0.65], [-14.0, 0.65], [-13.0, 0.65], [-12.0, 0.65], [-11.0, 0.65], [-10.0, 0.65], [-9.0, 0.65], [-8.0, 0.65]]
   gaza-suelta: [[-7.5, 0.65], [-7.01, 0.7], [-6.54, 0.84], [-6.11, 1.07], [-5.73, 1.38], [-5.33, 1.69], [-4.86, 1.89], [-4.35, 1.95], [-3.84, 1.89], [-3.37, 1.69], [-2.97, 1.38], [-2.66, 0.98], [-2.46, 0.51], [-2.4, 0.0], [-2.46, -0.51], [-2.66, -0.98], [-2.97, -1.38], [-3.37, -1.69], [-3.84, -1.89], [-4.35, -1.95], [-4.86, -1.89], [-5.33, -1.69], [-5.73, -1.38], [-6.11, -1.07], [-6.54, -0.84], [-7.01, -0.7], [-7.5, -0.65]]
   llega: [[-7.0, 0.65], [-6.52, 0.65], [-6.04, 0.65], [-5.56, 0.65], [-5.08, 0.65], [-4.6, 0.65], [-4.12, 0.65], [-3.64, 0.65], [-3.16, 0.65], [-2.68, 0.65], [-2.2, 0.65], [-1.74, 0.7], [-1.3, 0.86], [-0.91, 1.12]]
   arriba-1: [[-0.55, 1.42], [-0.19, 1.72], [0.17, 2.02], [0.53, 2.33], [0.89, 2.63], [1.22, 2.99], [1.46, 3.43], [1.58, 3.91], [1.58, 4.41], [1.46, 4.89], [1.22, 5.33], [0.89, 5.69], [0.53, 5.99], [0.18, 6.29], [-0.18, 6.58], [-0.53, 6.88], [-0.89, 7.18]]
@@ -139,7 +145,7 @@ segmentos:
   abajo-2: [[-0.89, -16.28], [-0.53, -15.98], [-0.18, -15.68], [0.18, -15.39], [0.53, -15.09], [0.89, -14.79], [1.22, -14.43], [1.46, -13.99], [1.58, -13.51], [1.58, -13.01], [1.46, -12.53], [1.22, -12.09], [0.89, -11.73], [0.53, -11.43], [0.17, -11.12], [-0.19, -10.82], [-0.55, -10.52]]
   abajo-1: [[-0.53, -6.88], [-0.18, -6.58], [0.18, -6.29], [0.53, -5.99], [0.89, -5.69], [1.22, -5.33], [1.46, -4.89], [1.58, -4.41], [1.58, -3.91], [1.46, -3.43], [1.22, -2.99], [0.89, -2.63], [0.53, -2.33], [0.17, -2.02], [-0.19, -1.72], [-0.55, -1.42], [-0.91, -1.12]]
   sale: [[-1.3, -0.86], [-1.74, -0.7], [-2.2, -0.65], [-2.68, -0.65], [-3.16, -0.65], [-3.64, -0.65], [-4.12, -0.65], [-4.6, -0.65], [-5.08, -0.65], [-5.56, -0.65], [-6.04, -0.65], [-6.52, -0.65], [-7.0, -0.65]]
-  tramo-2: [[-8.0, -0.65], [-9.0, -0.65], [-10.0, -0.65], [-11.0, -0.65], [-12.0, -0.65], [-13.0, -0.65], [-14.0, -0.65], [-15.0, -0.65], [-16.0, -0.65], [-17.0, -0.65], [-18.0, -0.65], [-19.0, -0.65], [-20.0, -0.65], [-21.0, -0.65], [-22.0, -0.65], [-23.0, -0.65], [-24.0, -0.65], [-25.0, -0.65]]
+  tramo-2: [[-8.0, -0.65], [-9.0, -0.65], [-10.0, -0.65], [-11.0, -0.65], [-12.0, -0.65], [-13.0, -0.65], [-14.0, -0.65], [-15.0, -0.65], [-16.0, -0.65], [-17.0, -0.65], [-18.0, -0.65], [-19.0, -0.65], [-20.0, -0.65], [-21.0, -0.65], [-22.0, -0.65], [-23.0, -0.65], [-24.0, -0.65], [-25.0, -0.65], [-26.0, -0.65], [-27.0, -0.65], [-28.0, -0.65], [-29.0, -0.65], [-30.0, -0.65], [-31.0, -0.65], [-32.0, -0.65], [-33.0, -0.65], [-34.0, -0.65], [-35.0, -0.65], [-36.0, -0.65], [-37.0, -0.65], [-38.0, -0.65], [-39.0, -0.65], [-40.0, -0.65], [-41.0, -0.65], [-42.0, -0.65], [-43.0, -0.65], [-44.0, -0.65], [-45.0, -0.65]]
   llega-3: [[-7.8, 0.65], [-7.34, 0.74], [-6.95, 1.0], [-6.69, 1.39], [-6.6, 1.85], [-6.6, 2.34], [-6.6, 2.83], [-6.6, 3.32], [-6.6, 3.81], [-6.6, 4.3], [-6.6, 4.79], [-6.6, 5.28], [-6.6, 5.77], [-6.6, 6.26], [-6.6, 6.75], [-6.54, 7.23], [-6.37, 7.69], [-6.09, 8.09], [-5.72, 8.41], [-5.28, 8.63], [-4.85, 8.79], [-4.41, 8.95], [-3.97, 9.11], [-3.53, 9.26], [-3.1, 9.42], [-2.66, 9.58], [-2.22, 9.74], [-1.78, 9.9], [-1.35, 10.06], [-0.91, 10.22]]
   arriba-1-3: [[-0.55, 10.52], [-0.19, 10.82], [0.17, 11.12], [0.53, 11.43], [0.89, 11.73], [1.22, 12.09], [1.46, 12.53], [1.58, 13.01], [1.58, 13.51], [1.46, 13.99], [1.22, 14.43], [0.89, 14.79], [0.53, 15.09], [0.18, 15.39], [-0.18, 15.68], [-0.53, 15.98], [-0.89, 16.28]]
   vuelve-3: [[-1.27, 16.52], [-1.7, 16.64], [-2.15, 16.63], [-2.58, 16.5], [-2.96, 16.26], [-3.25, 15.92], [-3.44, 15.51], [-3.5, 15.06], [-3.5, 14.58], [-3.5, 14.09], [-3.5, 13.61], [-3.5, 13.12], [-3.5, 12.63], [-3.5, 12.15], [-3.5, 11.66], [-3.5, 11.18], [-3.5, 10.69], [-3.5, 10.21], [-3.5, 9.72], [-3.5, 9.23], [-3.5, 8.75], [-3.5, 8.26], [-3.5, 7.78], [-3.5, 7.29], [-3.5, 6.81], [-3.5, 6.32], [-3.5, 5.84], [-3.5, 5.35], [-3.5, 4.86], [-3.5, 4.38], [-3.5, 3.89], [-3.5, 3.41], [-3.5, 2.92], [-3.5, 2.44], [-3.5, 1.95], [-3.44, 1.55], [-3.25, 1.19], [-2.96, 0.9], [-2.6, 0.71], [-2.2, 0.65], [-1.74, 0.7], [-1.3, 0.86], [-0.91, 1.12]]
@@ -160,11 +166,11 @@ segmentos:
 pasos:
   - titulo: Prepara el anillo
     texto: >-
-      Pon el anillo junto a la gruesa, con el pescador doble lejos. Los tramos que van al
-      pescador quedan quietos: trabajas con la gaza.
+      Pon la gruesa atravesada delante de ti. Acerca el anillo con los tramos hacia ti y el
+      pescador doble lejos: la punta del anillo, la gaza, queda junto a la gruesa.
     voz: >-
-      Primero, pon el anillo junto a la gruesa, con el pescador doble lejos. Los tramos que van
-      al pescador quedan quietos: trabajas con la gaza.
+      Primero, pon la gruesa atravesada delante de ti. Acerca el anillo con los tramos hacia ti y
+      el pescador doble lejos: la punta del anillo, la gaza, queda junto a la gruesa.
     trazado:
       gruesa: [gruesa]
       cordino: [tramo-1, gaza-suelta, tramo-2]
@@ -173,13 +179,14 @@ pasos:
       cordino: ""
     resaltar: {desde: "gaza-suelta[0]", hasta: "gaza-suelta[-1]"}
 
-  - titulo: Da la primera vuelta
+  - titulo: Da la vuelta 1
     texto: >-
-      Pasa la gaza por encima de la gruesa, por detrás y sácala por debajo de los tramos.
-      Deja una hebra arriba de los tramos y otra abajo.
+      Pasa la gaza por encima de la gruesa, bájala por detrás y tráela hacia ti por debajo.
+      Pásala por debajo de los tramos. Queda la vuelta 1 a cada lado de los tramos.
     voz: >-
-      Paso 2 de 4: la primera vuelta. Pasa la gaza por encima de la gruesa, por detrás, y sácala
-      por debajo de los tramos. Queda una hebra arriba de los tramos, y otra abajo.
+      Paso 2 de 4: la vuelta uno. Pasa la gaza por encima de la gruesa, bájala por detrás, y
+      tráela hacia ti por debajo. Pásala por debajo de los tramos. Queda la vuelta uno a cada lado
+      de los tramos.
     trazado:
       gruesa: [gruesa]
       cordino: [tramo-1, llega, arriba-1, gaza-1, abajo-1, sale, tramo-2]
@@ -187,14 +194,17 @@ pasos:
       gruesa: "5O 6U 2U 3O"
       cordino: "1O 2O 3U 1U 4U 5U 6O 4O"
     resaltar: {desde: "arriba-1[0]", hasta: "abajo-1[-1]"}
+    numeros:
+      - {numero: 1, en: ["arriba-1[8]", "abajo-1[8]"]}
+    flecha: {alrededor: "gruesa[66]", hacia: derecha}
 
-  - titulo: Da la segunda vuelta
+  - titulo: Da la vuelta 2
     texto: >-
-      Repite: por encima, por detrás y por debajo de los tramos. La vuelta nueva queda junto
-      a los tramos y empuja la primera hacia afuera.
+      Igual otra vez: por encima, por detrás, hacia ti y por debajo de los tramos. La vuelta 2
+      queda junto a los tramos y empuja la 1 hacia afuera.
     voz: >-
-      Ahora repite: por encima, por detrás, y por debajo de los tramos. La vuelta nueva queda
-      junto a los tramos, y empuja la primera hacia afuera.
+      Ahora, igual otra vez: por encima, por detrás, hacia ti, y por debajo de los tramos. La
+      vuelta dos queda junto a los tramos, y empuja la uno hacia afuera.
     trazado:
       gruesa: [gruesa]
       cordino: [tramo-1, llega-3, arriba-1-3, vuelve-3, arriba-2-3, gaza-2, abajo-2-3,
@@ -203,14 +213,18 @@ pasos:
       gruesa: "9O 10U 5O 6U 2U 3O 7U 8O"
       cordino: "15O 7O 8U 15U 17O 2O 3U 17U 18U 5U 6O 18O 16U 9U 10O 16O"
     resaltar: {desde: "arriba-2-3[0]", hasta: "abajo-2-3[-1]"}
+    numeros:
+      - {numero: 1, en: ["arriba-1-3[8]", "abajo-1-3[9]"]}
+      - {numero: 2, en: ["arriba-2-3[8]", "abajo-2-3[9]"]}
+    flecha: {alrededor: "gruesa[66]", hacia: derecha}
 
-  - titulo: Da la tercera vuelta y aprieta
+  - titulo: Da la vuelta 3 y aprieta
     texto: >-
-      Repite otra vez: la vuelta nueva también queda junto a los tramos. Junta las vueltas
-      lado a lado, con los tramos al medio, y tira de los tramos.
+      Igual otra vez: la 3 queda junto a los tramos, y la 2 y la 1, hacia afuera. Junta las
+      vueltas lado a lado y tira de los tramos.
     voz: >-
-      Último paso. Repite otra vez: la vuelta nueva también queda junto a los tramos. Junta
-      las vueltas lado a lado, con los tramos al medio. Tira de los tramos, y listo.
+      Último paso. Igual otra vez: la vuelta tres queda junto a los tramos, y la dos y la uno,
+      hacia afuera. Junta las vueltas lado a lado. Tira de los tramos, y listo.
     trazado:
       gruesa: [gruesa]
       cordino: [tramo-1, llega-4, arriba-1-4, vuelve-1-4, arriba-2, vuelve-2-4, arriba-3,
@@ -221,6 +235,11 @@ pasos:
       cordino: "19O 11O 12U 19U 15O 7O 8U 15U 17O 2O 3U 17U 18U 5U 6O 18O 16U 9U 10O 16O 20U 13U 14O
         20O"
     resaltar: {desde: "arriba-3[0]", hasta: "abajo-3[-1]"}
+    numeros:
+      - {numero: 1, en: ["arriba-1-4[8]", "abajo-1-4[9]"]}
+      - {numero: 2, en: ["arriba-2[8]", "abajo-2[9]"]}
+      - {numero: 3, en: ["arriba-3[8]", "abajo-3[9]"]}
+    flecha: {alrededor: "gruesa[66]", hacia: derecha}
 
 # El error más común: la gaza queda por encima de los tramos y no los traba.
 error:
