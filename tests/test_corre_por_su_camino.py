@@ -201,6 +201,10 @@ def test_el_refuerzo_3_dobla_el_extremo_corto_hacia_atras_por_encima():
     # Sube por encima: a mitad del doblez, el extremo va por arriba del cabo.
     assert tr.guia[F // 2].G[0, 2] > cabo.zc + cabo.rb
     assert np.allclose(tr.guia[F].G, PV[3].X[:nA])
+    # Cada tramo mide casi h (sumando a A girada lo que le falta para B, de 0,64 a 1,52 h).
+    for c in rehacer:
+        seg = np.linalg.norm(np.diff(c.G, axis=0), axis=1) / PV[3].h
+        assert seg.min() > 0.85 and seg.max() < 1.2
     recta = an._tramo_plantilla(PV[2], dataclasses.replace(PV[3], dobla_atras=False))
     assert _lo_mas_cerca(recta.guia[:F + 1:5]) < 0.1
 
