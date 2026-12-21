@@ -30,6 +30,7 @@ ENTRA = 6               # cuadros en que la punta pasa de como cuelga atada a co
 DOBLA = 1.5             # d: el radio con que dobla la driza suelta donde sale (sobre un cuerno de la cornamusa)
 LADEA = 0.35            # lo que baja de lado la driza suelta hasta quedar por delante de la cornamusa
 JUNTA = 12              # nodos de la driza que se redondean donde llega al firme del ocho, mientras se ata
+SEPARA = 1.0            # d: lo que el ocho flojo se aparta del palo mientras se ata; pegado a él, entraba 0,9 d
 LIBRE_X = 10.0          # d: la punta suelta cuelga a esto del eje del asta, por delante de la cornamusa
 BAJA_K2 = 15.0          # d: bajo la última vuelta de la driza a los amarres, la punta suelta ya cuelga derecha
 MANO = (22.0, 130.0)    # d: la mano que jala el otro tramo, afuera de donde baja de la roldana, y su altura (1,04 m)
@@ -195,6 +196,29 @@ def corrida(s_max: float) -> tuple[np.ndarray, int]:
     return np.r_[s, s_max - afloja], n
 
 
+def alto_del_nudo(X) -> float:
+    """La altura del medio del ocho X (en el asta, con su cara hacia −x): entre lo más alto y lo más bajo de la cuerda
+    que va de su primer cruce al último."""
+    from ..cruces import encontrar_cruces
+    X = np.asarray(X, float)
+    h = float(np.median(np.linalg.norm(np.diff(X, axis=0), axis=1)))
+    c = encontrar_cruces(X[:, 1:], h)
+    if not c:
+        return float(X[:, 2].mean())
+    z = X[int(min(k.sa for k in c) / h):int(max(k.sb for k in c) / h) + 2, 2]
+    return float(z.min() + z.max()) / 2
+
+
+def al_atar(Xs: list, fases: dict) -> list[np.ndarray]:
+    """Lo que se corre el ocho en cada cuadro del atado: flojo es más grande que la copia del lugar, y se ata `SEPARA` d
+    más afuera del palo y con su centro donde estará el de ella, que es a donde mira la toma. Al apretarlo, vuelve."""
+    i0, i1 = fases.get("apretar", (len(Xs) - 1, len(Xs) - 1))
+    if i1 <= i0:
+        return [np.zeros(3)] * len(Xs)
+    flojo = np.array([-SEPARA, 0.0, alto_del_nudo(Xs[-1]) - alto_del_nudo(Xs[i0])])
+    return [(1.0 - float(P.suave((f - i0) / (i1 - i0)))) * flojo for f in range(len(Xs))]
+
+
 def armar(Xs: list, fases: dict, fallas: list, d: dict, rol: dict, h: float, aviso=print) -> Escena33:
     """La escena con los cuadros del atado del ocho `Xs` (ya en el asta, del firme al chicote, con sus fases y fallas),
     las partes de la driza del lugar `d` (`lugares.partes_de_la_driza`) y la roldana `rol`. Los nodos, cada h."""
@@ -203,14 +227,27 @@ def armar(Xs: list, fases: dict, fallas: list, d: dict, rol: dict, h: float, avi
     n_atado = len(Xs)
     C_ = np.asarray(d["cornamusa"], float)
     t_c = (C_[-1] - C_[-4]) / np.linalg.norm(C_[-1] - C_[-4])
-    cuelga = P.curva(C_[-1], t_c, W[0], (W[3] - W[0]) / np.linalg.norm(W[3] - W[0]), mano=6.0, n=80)
     sube, hasta_la_roldana = jalado(d)
-    quieta = P.remuestrear(P.unir(sube, d["baja"], C_, cuelga), h)          # desde la mano
+
+    def cuelga(x) -> np.ndarray:
+        """Lo que cuelga de la cornamusa hasta el firme del ocho x."""
+        return P.curva(C_[-1], t_c, x[0], (x[3] - x[0]) / np.linalg.norm(x[3] - x[0]), mano=6.0, n=80)
+
+    quieta = P.remuestrear(P.unir(sube, d["baja"], C_, cuelga(W)), h)          # desde la mano
     quieta[-1] = W[0]
-    quieta = quieta[:-1]
-    n_q = len(quieta)
-    # Mientras se ata, el firme del ocho cambia de dirección donde llega la driza: la junta se redondea.
-    X = [P.redondear(np.vstack([quieta, x]), n_q - JUNTA, n_q + 2) for x in Xs]
+    n_q = len(quieta) - 1
+    i_c = int(np.ceil(P.largo(P.unir(sube, d["baja"], C_)) / h))        # el primer nodo de lo que cuelga
+    X = []
+    for x, corrido in zip(Xs, al_atar(Xs, fases)):
+        Q = quieta
+        if np.any(corrido):
+            x = x + corrido
+            G = P.unir(quieta[i_c - 1][None], cuelga(x)[1:])
+            u = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(G, axis=0), axis=1))]
+            t = np.linspace(0.0, u[-1], n_q + 2 - i_c)
+            Q = np.vstack([quieta[:i_c - 1], np.column_stack([np.interp(t, u, G[:, k]) for k in range(3)])])
+        # Mientras se ata, el firme del ocho cambia de dirección donde llega la driza: la junta se redondea.
+        X.append(P.redondear(np.vstack([Q[:-1], x]), n_q - JUNTA, n_q + 2))
 
     # Lo que mide cada nodo desde la mano (la cuerda no se estira) y el camino de la driza suelta.
     Xf = X[-1]
