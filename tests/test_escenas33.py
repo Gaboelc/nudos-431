@@ -23,12 +23,16 @@ class _Tramo:
 
 def _nudo(apretado: float) -> np.ndarray:
     """Un nudo de mentira en el marco de la ficha: el firme llega acostado, da dos vueltas al poste (eje x, a zc) y el
-    chicote sale; con `apretado` de 0 a 1 las vueltas se cierran sobre el poste."""
+    chicote sale; con `apretado` de 0 a 1 las vueltas se cierran sobre el poste. Sin esquinas: el firme entra a las
+    vueltas y el chicote sale de ellas con su dirección."""
+    from nudos.utileria import _bezier
     zc, r = 2.5, 2.0 + 1.5 * (1 - apretado)
     t = np.linspace(0, 4 * np.pi, 160)
     vueltas = np.column_stack([np.linspace(-3, 3, len(t)), -r * np.sin(t), zc + r * np.cos(t)])
-    firme = np.linspace([16.0, -12.5, 0.5], vueltas[0], 60, endpoint=False)
-    chicote = np.linspace(vueltas[-1], vueltas[-1] + [-2.0, 9.0, 2.0], 30)[1:]
+    entra = (vueltas[1] - vueltas[0]) / np.linalg.norm(vueltas[1] - vueltas[0])
+    sale = (vueltas[-1] - vueltas[-2]) / np.linalg.norm(vueltas[-1] - vueltas[-2])
+    firme = _bezier([16.0, -12.5, 0.5], [-1.0, 0, 0], vueltas[0], entra, 60)[:-1]
+    chicote = vueltas[-1] + np.linspace(0, 9.0, 30)[1:, None] * sale
     return np.vstack([firme, vueltas, chicote])
 
 
@@ -47,11 +51,13 @@ def _pies():
     return [l.objeto(f"perimetro-{k}").datos["pie"] for k in range(1, 9)]
 
 
-def _sin_motor(Q):
-    """Tensar sin el motor: la cuerda sube recta de golpe en unos cuadros, con los mismos nodos."""
+def _sin_motor(Q, **_):
+    """Tensar sin el motor: la cuerda sube hacia la recta de golpe en unos cuadros, con los mismos nodos, sin mover sus
+    puntas ni la dirección con que llega a ellas."""
     Q = np.asarray(Q, float)
     recta = np.linspace(Q[0], Q[-1], len(Q))
-    return Tensada([Q + (recta - Q) * w for w in np.linspace(0, 1, 6)], [], {"termina": "detenida"})
+    cerca = np.sin(np.linspace(0, np.pi, len(Q)))[:, None] ** 2
+    return Tensada([Q + (recta - Q) * cerca * w for w in np.linspace(0, 0.8, 6)], [], {"termina": "detenida"})
 
 
 @pytest.fixture(scope="module")
@@ -181,3 +187,55 @@ def test_caer_no_brinca_si_la_cuerda_no_brinca():
     caidos = [P.caer(W, c) for W in cuadros]
     despues = max(np.abs(b - a).max() for a, b in zip(caidos, caidos[1:]))
     assert despues < 3 * antes + 0.05
+
+
+def test_quiebre_mide_el_angulo_entre_tramos_vecinos():
+    esquina = np.array([[0.0, 0, 0], [1, 0, 0], [2, 0, 0], [2, 1, 0], [2, 2, 0]])
+    assert P.quiebre(esquina) == (pytest.approx(90.0), 2)
+    t = np.linspace(0, np.pi, 200)
+    arco = np.column_stack([10 * np.cos(t), 10 * np.sin(t), np.zeros_like(t)])
+    assert P.quiebre(arco)[0] < 1.0
+    con_nan = np.vstack([esquina, np.full((3, 3), np.nan)])
+    assert P.quiebre(con_nan)[0] == pytest.approx(90.0)
+    # Un nodo repetido (una junta) no cuenta como tramo.
+    assert P.quiebre(P.unir(esquina[:3], esquina[2:]))[0] == pytest.approx(90.0)
+
+
+def test_la_curva_sale_y_llega_con_sus_direcciones_sin_esquinas():
+    """Con asas cortas y una curva larga, la cuerda doblaba de golpe en la punta; ahora las asas se alargan."""
+    a, b = np.array([0.0, 0.0, 50.0]), np.array([400.0, 0.0, 50.0])
+    C = P.curva(a, [0, 0.6, 0.8], b, [0, 0.6, -0.8], comba=6.0, mano=10.0)
+    for punta, t in ((C[1] - C[0], [0, 0.6, 0.8]), (C[-1] - C[-2], [0, 0.6, -0.8])):
+        assert punta / np.linalg.norm(punta) @ t > 0.99
+    assert P.quiebre(P.remuestrear(C, 1.5))[0] < P.QUIEBRE
+    # La que baja a la tierra se asienta en ella doblando.
+    C = P.curva(a, [1, 0, 0], b, [1, 0, 0], comba=200.0, mano=15.0)
+    assert C[:, 2].min() >= P.SUELO - 1e-9
+    assert P.quiebre(P.remuestrear(C, 1.5))[0] < P.QUIEBRE
+
+
+def test_la_escena_no_tiene_quiebres(escena):
+    assert escena.medidas["quiebre"] < P.QUIEBRE
+    assert {"X", "llega", "llega / X", f"X / tramo-{E.FOCAL}-{E.ORDEN[0]}"} <= set(escena.medidas["quiebres"])
+
+
+def test_quiebres_encuentra_una_esquina_en_una_junta(escena):
+    """Una esquina donde la cuerda del nudo de la estaca 2 sigue en el tramo a la 3, en un solo cuadro."""
+    clave = f"tramo-{E.FOCAL}-{E.ORDEN[0]}"
+    c = escena.cuerdas[clave]
+    fr = c["desde"] + len(c["pos"]) // 2
+    pos = c["pos"].copy()
+    T = pos[fr - c["desde"]]
+    T[1] = T[0] + 1.5 * np.cross(T[1] - T[0], [0, 0, 1.0]) / np.linalg.norm(np.cross(T[1] - T[0], [0, 0, 1.0]))
+    cuerdas = {**escena.cuerdas, clave: {**c, "pos": pos}}
+    fallas, peor = E.quiebres(escena.X, cuerdas, len(escena.X))
+    assert peor[f"X / {clave}"][1] == fr and peor[f"X / {clave}"][0] > 60
+    assert any(f"X / {clave}" in f for f in fallas)
+
+
+def test_tensar_reparte_el_doblez_donde_la_mano_toma_la_cuerda():
+    a, b = np.array([0.0, 0.0, 50.0]), np.array([60.0, 0.0, 50.0])
+    Q = P.repartir(P.curva(a, [1, 0, 0], b, [0.6, 0.8, 0], comba=6.0, mano=4.0), 1.5, 60)   # como en una esquina
+    Q = Q[np.all(np.isfinite(Q), axis=1)]
+    r = tensar(Q, fuerza=8.0, maximo=3.0)
+    assert max(P.quiebre(X)[0] for X in r.X) < P.QUIEBRE

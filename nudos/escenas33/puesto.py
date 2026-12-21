@@ -48,26 +48,29 @@ CAE_ANCHO = 14.0        # d: y cae entera a esto más allá
 CAE_PESO = 0.85         # lo más que cae: la parte del giro de cada tramo hacia abajo
 
 
-def _hacia_abajo(u, w: float) -> np.ndarray:
-    """La dirección u girada la parte w de su ángulo con la vertical hacia abajo (de una esfera, por el camino corto)."""
+def _hacia_abajo(U, w) -> np.ndarray:
+    """Las direcciones U (una por fila) giradas la parte w de su ángulo con la vertical hacia abajo (de una esfera, por
+    el camino corto)."""
+    U = np.array(U, float)
+    w = np.broadcast_to(np.asarray(w, float), (len(U),))
     a = np.array([0.0, 0.0, -1.0])
-    c = float(np.clip(u @ a, -1.0, 1.0))
-    th = math.acos(c)
-    if th < 1e-9 or w <= 0.0:
-        return u
-    if math.pi - th < 1e-3:              # derecho hacia arriba: cae hacia un lado cualquiera
-        lado = np.cross(u, [1.0, 0.0, 0.0])
-        lado = lado if np.linalg.norm(lado) > 1e-6 else np.cross(u, [0.0, 1.0, 0.0])
-        u = math.cos(1e-3) * u + math.sin(1e-3) * lado / np.linalg.norm(lado)
-        th = math.acos(float(np.clip(u @ a, -1.0, 1.0)))
-    return (math.sin((1 - w) * th) * u + math.sin(w * th) * a) / math.sin(th)
+    arriba = U @ a < -1 + 5e-7                 # derecho hacia arriba: cae hacia un lado cualquiera
+    if arriba.any():
+        U[arriba] = math.cos(1e-3) * U[arriba] + math.sin(1e-3) * np.array([1.0, 0.0, 0.0])
+    th = np.arccos(np.clip(U @ a, -1.0, 1.0))
+    gira = (th > 1e-9) & (w > 0)
+    out = U.copy()
+    t, ww = th[gira], w[gira]
+    out[gira] = (np.sin((1 - ww) * t)[:, None] * U[gira] + np.sin(ww * t)[:, None] * a) / np.sin(t)[:, None]
+    return out
 
 
 def caer(W, centro, desde: float = CAE_DESDE, ancho: float = CAE_ANCHO, peso: float = CAE_PESO) -> np.ndarray:
     """La cuerda W de un nudo (en el mundo) con sus dos puntas cayendo: cada tramo de cuerda que está a más de
     `desde` del centro del nudo gira hacia abajo, más mientras más lejos, como cuelga una cuerda que nadie sostiene
     tensa. El nudo no cambia, y cada tramo conserva su largo. Como el giro depende de dónde está cada nodo y no de su
-    número, una cuerda que se mueve sin brincos sigue sin brincos. Lo que llegaría bajo la tierra queda en ella.
+    número, una cuerda que se mueve sin brincos sigue sin brincos. Lo que llegaría bajo la tierra se asienta en ella
+    (`tierra`).
 
     En la ficha, lo que está lejos del nudo va acostado en la mesa; en el lugar, la mesa no está y su plano puede quedar
     parado junto a la estaca: así, la cola ya no se queda en el aire."""
@@ -79,18 +82,34 @@ def caer(W, centro, desde: float = CAE_DESDE, ancho: float = CAE_ANCHO, peso: fl
     hacia_chicote = peso * np.minimum.accumulate(s[::-1])[::-1]
     hacia_firme = peso * np.minimum.accumulate(s)
     out = W.copy()
-    for w, orden in ((hacia_chicote, range(1, len(W))), (hacia_firme, range(len(W) - 2, -1, -1))):
-        Y = out.copy()
-        paso = 1 if orden.step > 0 else -1
-        for j in orden:
-            d = Y[j] - Y[j - paso]
-            L = float(np.linalg.norm(d))
-            if L > 0 and w[j] > 0:
-                out[j] = out[j - paso] + L * _hacia_abajo(d / L, float(w[j]))
-            else:
-                out[j] = out[j - paso] + d
-    out[:, 2] = np.maximum(out[:, 2], SUELO)
+    if len(W) < 2:
+        return out
+    # Cada tramo gira solo, sin que importe lo que giró el anterior; la cuerda es la suma de sus tramos girados.
+    d = np.diff(out, axis=0)
+    L = np.linalg.norm(d, axis=1)
+    ok = L > 0
+    d[ok] = L[ok, None] * _hacia_abajo(d[ok] / L[ok, None], hacia_chicote[1:][ok])
+    out[1:] = out[0] + np.cumsum(d, axis=0)
+    d = out[:-1] - out[1:]
+    L = np.linalg.norm(d, axis=1)
+    ok = L > 0
+    d[ok] = L[ok, None] * _hacia_abajo(d[ok] / L[ok, None], hacia_firme[:-1][ok])
+    out[:-1] = out[-1] + np.cumsum(d[::-1], axis=0)[::-1]
+    out[:, 2] = tierra(out[:, 2])
     return out
+
+
+ASIENTA = 6.0           # d: lo que tarda en asentarse en la tierra la cuerda que baja a ella
+
+
+def tierra(z) -> np.ndarray:
+    """La altura z de una cuerda que no baja de la tierra: lo que llegaría más abajo queda acostado en ella, y la cuerda
+    se asienta doblando, en unos `ASIENTA` d, y no cortada en seco contra ella. A más de 4 `ASIENTA` de la tierra no
+    cambia nada."""
+    h = np.asarray(z, float) - SUELO
+    blanda = 0.5 * (h + np.sqrt(h * h + ASIENTA * ASIENTA))
+    w = suave(h / (4 * ASIENTA))
+    return SUELO + w * h + (1 - w) * blanda
 
 
 def matriz(R, t) -> np.ndarray:
@@ -152,17 +171,92 @@ def repartir(P, h: float, n: int) -> np.ndarray:
     return remuestrear(P, largo(P) / (m - 1), n) if m > 1 else np.vstack([P[:1], np.full((n - 1, 3), np.nan)])
 
 
+RADIO = 5.0             # d: la cuerda que pone la escena no dobla más cerrado que esto
+
+
 def curva(p0, t0, p3, t3, comba: float = 0.0, mano: float | None = None, n: int = 400) -> np.ndarray:
     """De p0, saliendo con la dirección t0, a p3, llegando con la dirección t3, con `comba` d hacia abajo en el medio,
-    sin bajar de la tierra: lo que llegaría más abajo queda acostado en ella. Como `lugares._tramo`, pero la comba
-    va repartida por el largo de la curva y no por su parámetro: con asas cortas (`mano`), el parámetro corre despacio
-    en las puntas, y la cuerda caía casi a plomo al salir del nudo."""
-    from ..lugares import _tramo
-    P = _tramo(p0, t0, p3, t3, 0.0, n, mano=mano)
+    sin bajar de la tierra: lo que llegaría más abajo queda acostado en ella. Como `lugares._tramo`, con tres
+    cambios para que la cuerda no haga esquinas:
+
+    - las asas miden `mano` (o un tercio de la distancia, sin `mano`), pero nunca tan poco que la cuerda doble en la
+      punta más cerrado que `RADIO`: con asas cortas y una curva larga, la cuerda doblaba de golpe al salir del nudo;
+    - la comba va repartida por el largo de la curva y con pendiente cero en las puntas (16 u² (1 − u)²), así no
+      cambia la dirección con que la cuerda sale del nudo ni la con que llega; y no pasa de la que dobla la cuerda
+      con `RADIO` en las puntas;
+    - la cuerda se asienta en la tierra doblando, en unos `ASIENTA` d, y no se corta en seco contra ella."""
+    p0, p3 = np.asarray(p0, float), np.asarray(p3, float)
+    t0, t3 = np.asarray(t0, float), np.asarray(t3, float)
+    L = float(np.linalg.norm(p3 - p0))
+    m0 = m3 = L / 3 if mano is None else min(L / 3, mano)
+    # En la punta de una Bézier, la curvatura es 2/3 · D · sen θ / m², con D lo que hay de un asa a la otra y θ lo que
+    # dobla la cuerda de la dirección de la punta a la de D: se alargan las asas hasta que no pase de 1 / RADIO.
+    for _ in range(5):
+        D = (p3 - m3 * t3) - (p0 + m0 * t0)
+        Dn = float(np.linalg.norm(D))
+        if Dn < 1e-9:
+            break
+        sen = [float(np.linalg.norm(np.cross(t, D / Dn))) for t in (t0, t3)]
+        m0, m3 = (min(L / 3, max(m, math.sqrt(2 / 3 * Dn * s * RADIO))) for m, s in zip((m0, m3), sen))
+    q = np.linspace(0, 1, n)[:, None]
+    p1, p2 = p0 + m0 * t0, p3 - m3 * t3
+    P = (1 - q) ** 3 * p0 + 3 * (1 - q) ** 2 * q * p1 + 3 * (1 - q) * q ** 2 * p2 + q ** 3 * p3
     s = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))])
-    u = s / s[-1]
-    P[:, 2] = np.maximum(P[:, 2] - 4 * comba * u * (1 - u), SUELO)
+    u = s / max(s[-1], 1e-9)
+    comba = min(comba, s[-1] ** 2 / (32 * RADIO))
+    z0 = P[[0, -1], 2]
+    P[:, 2] = tierra(P[:, 2] - 16 * comba * (u * (1 - u)) ** 2)
+    # La tierra suave levanta un poco la cuerda que va cerca de ella: las puntas vuelven a su lugar, en 4 `ASIENTA` d.
+    ell = max(min(4 * ASIENTA, s[-1] / 3), 1e-9)
+    P[:, 2] += (z0[0] - P[0, 2]) * (1 - suave(s / ell)) + (z0[1] - P[-1, 2]) * (1 - suave((s[-1] - s) / ell))
     return P
+
+
+QUIEBRE = 25.0          # grados: un ángulo entre dos tramos vecinos más grande que esto se ve como una esquina
+
+
+def quiebre(P) -> tuple[float, int]:
+    """El peor quiebre de una cuerda P (sin sus NaN ni sus nodos repetidos): el ángulo más grande entre dos tramos
+    vecinos, en grados, y el nodo donde está (contado entre los que quedan)."""
+    P = np.asarray(P, float)
+    P = P[np.all(np.isfinite(P), axis=1)]
+    d = np.diff(P, axis=0)
+    L = np.linalg.norm(d, axis=1)
+    d, L = d[L > 0.02], L[L > 0.02]       # un tramo más corto no se ve: es un nodo repetido
+    if len(d) < 2:
+        return 0.0, 0
+    u = d / L[:, None]
+    ang = np.degrees(np.arccos(np.clip((u[1:] * u[:-1]).sum(axis=1), -1.0, 1.0)))
+    k = int(np.argmax(ang))
+    return float(ang[k]), k + 1
+
+
+def redondear(P, a: int, b: int) -> np.ndarray:
+    """La cuerda P con sus nodos de a a b (sin contarlos) puestos en una curva que sale de a con la dirección con que
+    la cuerda llega a él y entra a b con la con que sale de él, a la misma distancia uno de otro: un quiebre entre a y
+    b queda repartido entre todos esos nodos. Los demás nodos no se mueven."""
+    P = np.array(P, float)
+    if a < 1 or b > len(P) - 2 or b - a < 2:
+        return P
+    t0, t3 = P[a] - P[a - 1], P[b + 1] - P[b]
+    C = curva(P[a], t0 / np.linalg.norm(t0), P[b], t3 / np.linalg.norm(t3), n=100)
+    P[a:b + 1] = remuestrear(C, largo(C) / (b - a))[:b - a + 1] if largo(C) > 0 else P[a:b + 1]
+    P[b] = C[-1]
+    return P
+
+
+def unir(*partes) -> np.ndarray:
+    """Las cuerdas `partes` (sin sus NaN) una detrás de otra, como una sola: donde una empieza en la punta de la
+    anterior, el nodo repetido va una vez. Para medir los quiebres en las juntas."""
+    out = []
+    for p in partes:
+        p = np.asarray(p, float)
+        p = p[np.all(np.isfinite(p), axis=1)]
+        if out and len(p) and np.linalg.norm(p[0] - out[-1][-1]) < 0.06:
+            p = p[1:]
+        if len(p):
+            out.append(p)
+    return np.vstack(out)
 
 
 def suave(x):
