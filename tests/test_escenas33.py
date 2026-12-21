@@ -239,3 +239,83 @@ def test_tensar_reparte_el_doblez_donde_la_mano_toma_la_cuerda():
     Q = Q[np.all(np.isfinite(Q), axis=1)]
     r = tensar(Q, fuerza=8.0, maximo=3.0)
     assert max(P.quiebre(X)[0] for X in r.X) < P.QUIEBRE
+
+
+# --------------------------------------------------------------------------
+# La pieza 2 (colgar) y la escena de la presilla con la linterna
+# --------------------------------------------------------------------------
+from nudos.escenas33 import colgar as C, linterna as EL   # noqa: E402
+
+
+def _colgar_sin_motor(P0, nodos, peso, recorrido):
+    """Colgar sin el motor: la cuerda baja junto con lo que cuelga, en unos cuadros, sin mover sus puntas."""
+    P0 = np.asarray(P0, float)
+    n = len(P0)
+    i = np.arange(n)
+    lejos = np.minimum(i, n - 1 - i) / max(min(nodos.min(), n - 1 - nodos.max()), 1)
+    w = np.clip(lejos, 0, 1) ** 2 * (3 - 2 * np.clip(lejos, 0, 1))
+    baja = list(np.linspace(0, EL.ALZA, 8))
+    return C.Colgada([P0 - b * w[:, None] * [0, 0, 1.0] for b in baja], baja, [], {"baja": EL.ALZA})
+
+
+@pytest.fixture(scope="module")
+def presilla():
+    tramos = _tramos(4)
+    tramos.append(_Tramo(6, [_nudo(1.0)] * 3, []))
+    Xs, fases, fallas = P.seguidos(tramos, 5, 0.2)
+    l = L.lugar("tienda")
+    return EL.armar(Xs, fases, fallas, l.objeto("palo-adelante").datos, L.PRESILLA_ALTO, 2.5,
+                    l.objeto("linterna").datos, 0.2, colgar=_colgar_sin_motor, aviso=lambda *_: None)
+
+
+def test_la_presilla_tiene_las_fases_que_piden_sus_planos(presilla):
+    motores = [m for p in PL.PLANOS[EL.ESCENA] for m in p.motor]
+    motores += [m for planos in PL.REEL[EL.ESCENA] for p in planos for m in p.motor]
+    for m in motores:
+        assert PL.fase({"fases": presilla.fases}, m.de) is not None, m.de
+    assert presilla.fases["colgar"][1] == len(presilla.X) - 1
+    assert presilla.fases["apretar"][1] == presilla.fases["colgar"][0]
+
+
+def test_la_presilla_no_tiene_fallas_y_sus_patas_se_juntan_bajo_la_barra(presilla):
+    assert presilla.fallas == []
+    assert presilla.medidas["quiebre"] < P.QUIEBRE
+    F = len(presilla.X)
+    for c in presilla.cuerdas.values():
+        assert c["desde"] + len(c["pos"]) == F
+    fin = [T[np.all(np.isfinite(T), axis=1)][-1] for T in (c["pos"][-1] for c in presilla.cuerdas.values())]
+    assert np.linalg.norm(fin[0] - fin[1]) < 1e-6
+
+
+def test_la_presilla_no_se_mueve_al_colgar_la_linterna(presilla):
+    a = presilla.fases["colgar"][0]
+    assert all(np.array_equal(presilla.X[k], presilla.X[a]) for k in range(a, len(presilla.X)))
+
+
+def test_la_linterna_sube_desde_la_tierra_y_baja_lo_que_da_el_cordon(presilla):
+    mov = presilla.movimientos["linterna"]
+    a0, a1 = presilla.medidas["linea"]["traer"]
+    assert mov[0][2, 3] < -50 and mov[a1][2, 3] == pytest.approx(EL.ALZA)
+    assert np.allclose(mov[-1], np.eye(4))           # sin motor, baja justo lo que subió: queda en su lugar
+
+
+def test_en_su_lugar_la_linterna_queda_sobre_la_tierra():
+    l = L.lugar("tienda")
+    assert EL._mas_bajo(l.objeto("linterna").datos) > 30.0
+
+
+def test_colgar_con_el_motor_baja_hasta_que_el_cordon_aguanta():
+    """Un cordón en U, con holgura, del que cuelga algo de 5 N por su fondo: baja, y sus puntas no se mueven."""
+    t = np.linspace(0, np.pi, 40)
+    fondo = np.column_stack([3 * np.cos(t), np.zeros_like(t), 40 - 3 * np.sin(t)])
+    r2 = np.sqrt(0.5)
+    U = P.unir(P.curva([3.0, 0, 60], [r2, 0, -r2], fondo[0], [0, 0, -1], n=100), fondo,     # abierto: con holgura
+               P.curva(fondo[-1], [0, 0, 1], [-3.0, 0, 60], [r2, 0, r2], n=100))
+    Q = P.repartir(U, 0.4, 200)
+    Q = Q[np.all(np.isfinite(Q), axis=1)]
+    nodos = C.debajo(Q, fondo, cerca=0.5)
+    r = C.colgar(Q, nodos, 5.0, 6.0, maximo=3.0)
+    assert r.fallas == []
+    assert r.baja[-1] > 0.3
+    assert np.array_equal(r.X[-1][:3], Q[:3]) and np.array_equal(r.X[-1][-3:], Q[-3:])
+    assert max(P.quiebre(X)[0] for X in r.X) < P.QUIEBRE
