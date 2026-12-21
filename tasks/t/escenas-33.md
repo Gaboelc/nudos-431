@@ -27,6 +27,25 @@ Gabriel aprobó la propuesta, partiendo del atado guardado (21 dic). La escena 2
 
 Queda 1,5 d más abajo que la copia del lugar, porque el cordón cargado se endereza.
 
+**Cómo va cada escena (21 dic):**
+- **Perímetro (ballestrinque):** su dibujo en Blender, aprobado por Gabriel («Apruebo»). Las demás se dibujan igual cuando él apruebe cada una. Sus mallas ya están borradas.
+- **Aprobadas, por dibujar en Blender:** la linterna (presilla) y el tensor (bca9230).
+- **Con su previa en la fila de Gabriel:** el saco (bbbc257) y la margarita (ba51f41).
+- **Con previa lista para la fila:** el trípode (`tripode-previa-2.mp4`; la 1 estaba mal), el diagonal (`diagonal-previa-2.mp4`) y el simple en el ojal (`ojal-previa-3.mp4`), con el toldo del as de guía (la A, 21 dic).
+- **Ocho en la roldana:** lo común está (878d739). La bandera espera su respuesta (`ocho-bandera-opciones.png`).
+- **Amarre redondo:** espera la respuesta de los vientos del asta (`asta-vientos-opciones.png`).
+- **Media llave, ballestrinque doble y liberación:** esperan el atado nuevo.
+- **Pescador:** espera su atado guardado.
+- **Sigue:** el pescador doble en el comedor, que ya tiene su atado. La vuelta de escota espera el suyo.
+
+**Dos cosas que las previas enseñaron (21 dic):**
+- En los amarres (una plantilla), los cuadros del atado traen la cuerda entera desde el paso 1, y `visible` dice hasta dónde se ve. Sin él, el amarre sale terminado desde el primer cuadro y ninguna medida lo nota. Las escenas de amarres usan `puesto.seguidos_creciendo` y dibujan `Escena33.cuerda(k)`, nunca `X[k]`. El script que arme una escena con lo guardado tiene que leer `t{k}v` de `atado.npz`.
+- En el simple, el firme llega al nudo con una curva de casi 6 d: correr hasta donde el firme deja de ir derecho dejaba el nudo lejos del ojal. Ahora corre hasta el aro (`ojal.Corre`), y la cuerda pasa por encima del aro, no por dentro.
+
+**`ojal-cerca` se abrió bastante:** de 36 a 95 d del nudo, y mira a otro punto. Es lo mínimo para que el nudo quepa con todo el viento, también en el reel. El nudo se ve más chico, también en el plano que explica por qué funciona. Si a Gabriel no le gusta, la otra salida es una cámara que siga al ojal, y eso se le pregunta.
+
+Los croquis y las previas están en `D:/nudos/escenas-33/`.
+
 ## Para la próxima sesión
 
 1. Lee `tasks/t/planos-33.md` entero (es corto en lo que importa: «Cómo van los 33» y «Las fases…»), `tasks/t/t21e.md` hasta «Archivos y órdenes» y `tasks/t/practica.md`.
@@ -36,14 +55,13 @@ Queda 1,5 d más abajo que la copia del lugar, porque el cordón cargado se ende
 
 ## Qué falta
 
-- [ ] La propuesta de piezas comunes y el orden, aprobada por Gabriel.
+- [x] La propuesta de piezas comunes y el orden, aprobada por Gabriel.
 - [ ] Cada escena de los 33 con sus fases en el motor, su prueba y su previa vista.
 - [ ] `referencia` y `comparar`: ningún nudo hecho se mueve, y las escenas de los tres pilotos no cambian.
 
 ## Qué espera a Gabriel
 
-- La propuesta de piezas comunes y orden.
-- La primera previa de cada grupo de escenas.
+- Las previas y las preguntas de «Cómo va cada escena».
 
 ## Archivos y órdenes
 
