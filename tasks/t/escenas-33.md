@@ -1,0 +1,41 @@
+# Las escenas de «En la práctica» de los 33, en el motor
+
+## Objetivo
+
+Que cada uno de los 33 nudos que no son pilotos tenga su escena de «En la práctica» movida por el motor: las fases que sus planos le piden (apretar, viento, colgar, tensar, correr, izar…), para que en T19 ningún plano se quede quieto. Hoy el motor no tiene la escena de ninguno de los 33: el montaje deja el hueco con los tiempos de los planos (`planos.horario` con `ap` None), y un plano sin su fase dura lo mismo, quieto.
+
+Gabriel (21 dic): «Es que quiero terminar esto lo más pronto posible, entonces me gustaría acelerar las cosas», y «Acelera con este plan, con las sesiones nuevas como te dije». En `docs/decisiones.md`, «Acelerar: varias sesiones con el motor a la vez, y sesiones nuevas». Lo que es «más presencia» (la voz explica por qué y se ve el resultado en uso) está en `tasks/t/practica.md` y en `docs/decisiones.md`.
+
+## Estado
+
+Abierta el 21 dic. Lo que hay:
+- **Los planos de los 33, aprobados** (9 dic, `tasks/t/planos-33.md`): cada escena con sus `PLANOS`, su `REEL`, sus tomas y su lugar aprobado, en `nudos/planos.py`. **«Las fases que cada escena le pide al motor (T21e)»**, en ese archivo, dice escena por escena qué fases van, a qué velocidad y cuánto duran: es el pedido de esta sesión.
+- **Las escenas de los tres pilotos, hechas y aprobadas** (T21e, `tasks/t/t21e.md`): el as de guía en el árbol del comedor (`nudos/practica.py`, `nudos/fisica/tela.py`), la mesa del amarre cuadrado (`practica.mesa_de_campamento`), la repisa (`nudos/repisa.py`) y el viento. Son el modelo a seguir y las piezas que se reusan.
+- **Los guiones de los 33**, en sus especificaciones, aprobados por Gabriel (28 nov).
+
+## Para la próxima sesión
+
+1. Lee `tasks/t/planos-33.md` entero (es corto en lo que importa: «Cómo van los 33» y «Las fases…»), `tasks/t/t21e.md` hasta «Archivos y órdenes» y `tasks/t/practica.md`.
+2. Antes de programar, agrupa las fases que se repiten entre escenas (apretar con los dos firmes, tensar hacia un punto, correr por una cuerda o un ojal, colgar un objeto, izar, viento que mueve la cuerda) y propón a la gestora qué pieza común sale de cada grupo y en qué orden van las escenas, de la más sencilla y repetida a la más rara. La gestora se lo muestra a Gabriel.
+3. Una escena a la vez: su código, su prueba y una previa de la escena sola (960 × 540), mandada a la gestora. Gabriel ve la primera de cada grupo; las demás del mismo grupo, en tanda.
+4. Las escenas de los nudos que todavía no atan (tensor, adujado, ocho doble, refuerzo de cabo, mariposa alpina, silla de bombero, arnés de hombre, as de guía español, prusik) van al final: parten del nudo atado.
+
+## Qué falta
+
+- [ ] La propuesta de piezas comunes y el orden, aprobada por Gabriel.
+- [ ] Cada escena de los 33 con sus fases en el motor, su prueba y su previa vista.
+- [ ] `referencia` y `comparar`: ningún nudo hecho se mueve, y las escenas de los tres pilotos no cambian.
+
+## Qué espera a Gabriel
+
+- La propuesta de piezas comunes y orden.
+- La primera previa de cada grupo de escenas.
+
+## Archivos y órdenes
+
+- `nudos/planos.py` (`PLANOS`, `REEL`, `TOMAS`, `horario`), `nudos/practica.py`, `nudos/repisa.py`, `nudos/fisica/` (la tela, el viento), `nudos/lugares.py`, `render/blender/lugares.py`.
+- **Cuidado con la huella:** `nudos/utileria.py` entra en la huella de «En la práctica» de los pilotos: cambiarlo vuelve a atar los pilotos y deja sin servir las piezas de `D:/nudos/cuadros`. Las escenas nuevas van en archivos propios o en funciones nuevas, sin tocar lo que usan los pilotos; si hace falta tocarlo, pregúntale a la gestora antes. `nudos/animar.py` es del atado de los 33 y de los nudos que no atan: no lo toques.
+- **La máquina:** esta sesión usa hasta 2 nudos o escenas a la vez en el motor (CLAUDE.md, la regla del 21 dic); antes de lanzar, la memoria libre (con menos de 6 GB, espera). La tarjeta, solo dentro del candado de videos-scout. Desde un worktree, usa el venv de A: con `PYTHONPATH` al worktree e imprime `nudos.__file__` para comprobar que corre tu código (`docs/entorno.md`, los worktrees).
+- Las salidas grandes, en `D:/nudos/escenas-33/`.
+- D1: nada que sostenga, suba o baje a una persona; en YouTube, ni «rescate» ni «escalada».
+- Los commits, en tu rama; la gestora integra. Nunca force push. Todo en español.

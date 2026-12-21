@@ -43,3 +43,5 @@ Espera a que cierre la fase 5 (Gabriel, 29 nov): `tasks/t/fase-6.md`.
 - [ ] T13 La edición 1
 - [ ] El punto de control final
 - [ ] Los nudos de dos cuerdas en el video (vuelta de escota, pescador, pescador doble, rizo y prusik): `tasks/t/dos-cuerdas.md`
+- [ ] Los nudos que todavía no atan (tensor, adujado, ocho doble, refuerzo, mariposa, silla de bombero, arnés y as de guía español): `tasks/t/no-atan.md`
+- [ ] Las escenas de «En la práctica» de los 33, en el motor: `tasks/t/escenas-33.md`
