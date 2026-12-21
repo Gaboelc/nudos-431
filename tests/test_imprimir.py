@@ -111,6 +111,50 @@ def _nombres_visibles(img) -> list[str]:
             contexto.close()
 
 
+def _etiquetas_y_cuerdas(img) -> tuple[list[dict], list[tuple[float, float, float]]]:
+    """Las etiquetas a la vista (su texto y su caja en px) y el eje de cada cuerda en pantalla, con el radio en px de
+    la cuerda más gruesa, en la página de impresión."""
+    with _servidor() as base, chrome() as navegador:
+        contexto = navegador.new_context(viewport={"width": px(CELDA_MM[0]), "height": px(CELDA_MM[1])})
+        try:
+            pagina = contexto.new_page()
+            pagina.goto(base + "index.html", wait_until="load")
+            pagina.wait_for_function("window.impresionLista === true", timeout=30000)
+            pagina.evaluate("t => window.dibujar(t)", trabajo(img))
+            return pagina.evaluate("""() => {
+                const e = window.escenaActual, ex = e.exportar(), pts = [];
+                for (const c of ex.cuerdas) {
+                  const a = e.proyectar({ x: c.espina[0], y: c.espina[1], z: c.espina[2] });
+                  const b = e.proyectar({ x: c.espina[0] + c.radio, y: c.espina[1], z: c.espina[2] });
+                  const r = Math.hypot(b.x - a.x, b.y - a.y);
+                  for (let i = 0; i < c.espina.length; i += 3) {
+                    const p = e.proyectar({ x: c.espina[i], y: c.espina[i + 1], z: c.espina[i + 2] });
+                    pts.push([p.x, p.y, r]);
+                  }
+                }
+                const tags = [...document.querySelectorAll('.tag')].filter((t) => !t.hidden).map((t) => {
+                  const q = t.getBoundingClientRect();
+                  return { texto: t.textContent, x0: q.left, x1: q.right, y0: q.top, y1: q.bottom };
+                });
+                return [tags, pts];
+            }""")
+        finally:
+            contexto.close()
+
+
+@pytest.mark.parametrize("n", [3, 4])
+def test_en_el_prusik_ninguna_etiqueta_tapa_una_cuerda(con_chrome, modelos, n):
+    """Gabriel, en el filtro 1 de los pasos 3 y 4 del prusik (21 dic): «la etiqueta estorba». El firme del cordino
+    entra al encuadre junto al nudo, y ningún lugar alrededor de ese punto quedaba libre: «Cordino» tapaba el nudo.
+    Ahora el nombre se busca también más afuera a lo largo del firme (`escena.js`, `firmeEn`)."""
+    img = next(i for i in imagenes(modelos["prusik"]) if i.nombre == f"paso-{n}")
+    tags, pts = _etiquetas_y_cuerdas(img)
+    assert {t["texto"] for t in tags} == {"Gruesa", "Cordino"}
+    for t in tags:
+        tapa = [(x, y) for x, y, r in pts if t["x0"] - r < x < t["x1"] + r and t["y0"] - r < y < t["y1"] + r]
+        assert tapa == [], t["texto"]
+
+
 def test_en_medio_de_la_cuerda_las_imagenes_dicen_firme_dos_veces(con_chrome, en_medio):
     assert _nombres_visibles(imagenes(en_medio)[0]) == ["Firme", "Firme"]
     assert _nombres_visibles(imagenes(recta(False))[0]) == ["Firme", "Chicote"]
