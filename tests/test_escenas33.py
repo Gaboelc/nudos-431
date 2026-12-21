@@ -375,3 +375,95 @@ def test_las_cuerdas_de_un_cuadro_y_su_malla_repetida(tmp_path):
     # La cuerda del nudo no cambió: usa la misma malla; el tramo aparece en el cuadro 1, sin los NaN.
     assert [c["nombre"] for c in c1] == ["cuerda-00000", "tramo-1-2-00001"]
     assert len(hechas) == 2 and all(Path(c["malla"]).exists() for c in c1)
+
+
+# --------------------------------------------------------------------------
+# El simple en el ojal del toldo (pieza 5, correr por el ojal)
+# --------------------------------------------------------------------------
+from nudos.escenas33 import ojal as EO   # noqa: E402
+
+
+def _simple(apretado: float) -> np.ndarray:
+    """Un simple de mentira en el marco de la ficha, acostado en la mesa: el firme recto desde (0, 20) hacia −y, una
+    vuelta tangente a él, que se cierra con `apretado`, y el chicote que sale con su dirección; sin esquinas."""
+    firme = np.column_stack([np.zeros(81), np.linspace(20.0, 4.0, 81), np.full(81, 0.5)])
+    r = 2.5 - apretado
+    th = np.pi + np.linspace(0, 1.8 * np.pi, 120)[1:]
+    vuelta = np.column_stack([r + r * np.cos(th), 4.0 + r * np.sin(th), 0.5 + 0.5 * (1 - np.cos(th - np.pi))])
+    sale = np.array([-np.sin(th[-1]), np.cos(th[-1]), 0.0])
+    chicote = vuelta[-1] + np.linspace(0, 10.0, 40)[1:, None] * sale
+    return P.remuestrear(np.vstack([firme, vuelta, chicote]), 0.2)
+
+
+def _toldo_quieto(jala: int = 60):
+    """Un toldo de mentira: la lona plana, el ojal quieto mientras se ata y corre, y después `jala` cuadros en que la
+    esquina va 4 d hacia el poste, con la cuerda del motor recta del ojal al ancla."""
+    from nudos import utileria as U
+    n = np.array([0.0, 0.1, 1.0]) / np.linalg.norm([0.0, 0.1, 1.0])
+    c0 = np.array([0.0, -240.0, 140.0])
+    a = np.array([1.0, 0.0, 0.0])
+    b = np.cross(n, a)
+    g = np.linspace(-60, 60, 25)
+    lona0 = np.array([c0 + x * a + y * b for x in g for y in g])
+    ancla = np.array([0.0, -425.0, 94.0])
+    fin = U.vuelta((0.0, -430.0), 4.375, ancla[2], tuple(ancla[:2]))
+
+    def toldo_de(n_atado, correr):
+        quietos = n_atado + correr - 1
+        cs, ns, lonas, abajos = [], [], [], []
+        for f in range(quietos + jala):
+            m = 0.0 if f < quietos else 4.0 * (f - quietos) / (jala - 1)
+            c = c0 + m * np.array([0.0, -1.0, -0.25]) / np.linalg.norm([0.0, -1.0, -0.25])
+            cs.append(c)
+            ns.append(n)
+            lonas.append(lona0 + (c - c0))
+            abajos.append(None if f < quietos else np.linspace(c, ancla, 30))
+        return EO.Toldo(cs, ns, lonas, abajos, ancla, fin), quietos + jala // 2
+
+    return toldo_de
+
+
+@pytest.fixture(scope="module")
+def simple():
+    tr = [_Tramo(k + 2, [_simple(a + (b - a) * i / 4) for i in range(5)], [])
+          for k, (a, b) in enumerate(zip(np.linspace(0, 1, 4)[:-1], np.linspace(0, 1, 4)[1:]))]
+    Xs, fases, fallas = P.seguidos(tr, 3, 0.2)
+    return EO.armar(Xs, fases, fallas, _toldo_quieto(), 0.2)
+
+
+def test_el_simple_tiene_las_fases_que_piden_sus_planos(simple):
+    for f in ("paso 1", "paso 3", "apretar", "correr", "viento"):
+        assert f in simple.fases
+    assert simple.fases["correr"][1] == simple.fases["viento"][0] == simple.fases["correr"][1]
+    assert simple.fases["viento"][1] == len(simple.X) - 1
+
+
+def test_el_simple_no_tiene_fallas(simple):
+    assert simple.fallas == []
+    assert simple.medidas["quiebre"] < P.QUIEBRE
+
+
+def test_la_cuerda_corre_por_el_ojal_hasta_que_el_nudo_topa(simple):
+    def libre(f):
+        c, n = np.array(simple.datos["ojal"]["c"][f]), np.array(simple.datos["ojal"]["n"][f])
+        u = EO.hacia(c, n, np.array([0.0, -425.0, 94.0]))
+        return float(np.linalg.norm(EO.entrada(c, n, u) - simple.X[f][0]))
+    a = simple.fases["correr"][0]
+    assert abs(libre(a) - EO.LIBRE) < 0.6
+    assert libre(len(simple.X) - 1) < EO.SOBRE_EL_ARO + 0.1
+
+
+def test_el_firme_pasa_por_el_ojal_y_baja_al_poste(simple):
+    for f in (0, simple.fases["correr"][0] + 10, len(simple.X) - 1):
+        Q = simple.cuerdas["firme"]["pos"][f]
+        Q = Q[np.all(np.isfinite(Q), axis=1)]
+        c = np.array(simple.datos["ojal"]["c"][f])
+        assert np.linalg.norm(Q - c, axis=1).min() < 0.5          # por el agujero
+        assert np.linalg.norm(Q[-1][:2] - [0.0, -430.0]) < 6.0    # termina dando la vuelta al poste
+
+
+def test_el_nudo_trabado_va_con_el_ojal(simple):
+    f0, f1 = simple.fases["viento"][0], len(simple.X) - 1
+    c0, c1 = np.array(simple.datos["ojal"]["c"][f0]), np.array(simple.datos["ojal"]["c"][f1])
+    assert np.linalg.norm(c1 - c0) > 1.0
+    assert np.allclose(simple.X[f1] - c1, simple.X[f0] - c0, atol=0.05)
