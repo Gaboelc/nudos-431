@@ -36,6 +36,9 @@ h1 { margin: 2mm 0 1.2mm; font: 800 34pt/0.88 var(--display); text-transform: up
 .hechos dt { font: 400 6.4pt/1 var(--mono); text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
 .hechos dd { margin: 0; font: 500 6.8pt/1 var(--mono); text-transform: uppercase; letter-spacing: 0.06em; }
 .intro { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; }
+/* Con la línea que explica los números de las vueltas (el prusik), la segunda columna va más ancha: con las dos
+   iguales, la línea agregaba un renglón y la página no alcanzaba. */
+.intro.con-numeros { grid-template-columns: 1fr 1.12fr; }
 .intro > div > p + h2 { margin-top: 2.5mm; }
 .muestra { display: inline-block; width: 6mm; height: 2.2mm; border-radius: 1.1mm; background: var(--accent); vertical-align: 0.1mm; }
 .qr { text-align: center; }
