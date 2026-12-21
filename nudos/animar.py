@@ -1482,6 +1482,8 @@ class PoseVideo:
     torcer: bool = False               # si el lazo da media vuelta y los firmes se cruzan en el cuello (`TORCER_LAZO`)
     saca: bool = False                 # si salen gazas que crecen con la cuerda del firme (`SACAR_GAZAS`)
     intermedia: object | None = None   # la pose por la que se llega a esta (`video.intermedias`, `_pose_intermedia`)
+    sigue: object | None = None        # en una plantilla, los estados de `intermedia` (la de la ficha) a esta, que
+                                       # sigue apretando (`_pose_que_sigue`)
     al_final: bool = False             # si la cuerda que gana entra por el final, que es otro firme
                                        # (`FIRME_AL_FINAL`)
     corre: bool = False                # si en el modo «firme» va con la cuerda que corre por su camino
@@ -6115,7 +6117,7 @@ def poses_plantilla(modelo) -> list[PoseVideo]:
         # Un paso que no tiende cuerda nueva desde la mano: lo hace otra cuenta, y los nudos en que
         # cada paso avanza siguen como siempre.
         return _poses_plantilla_rehace(P, _aprieta(modelo), _recoge(modelo), _recoge(modelo, REHACE_CORRE),
-                                       _recoge(modelo, REHACE_DOBLA))
+                                       _recoge(modelo, REHACE_DOBLA), _sigue(modelo, P))
     VIS = []
     for k in range(K):
         s = sig[:visibles(vis[k], h, N)]
@@ -6248,7 +6250,7 @@ def _sin_corte(modelo) -> list:
     return list(modelo.pasos[:-1])
 
 
-def _poses_plantilla_rehace(P, aprieta=None, recoge=(), corre=(), dobla=()) -> list[PoseVideo]:
+def _poses_plantilla_rehace(P, aprieta=None, recoge=(), corre=(), dobla=(), sigue=None) -> list[PoseVideo]:
     """`poses_plantilla` cuando algún paso no tiende cuerda nueva desde la mano (el atado de los 33,
     8 dic): rehace lo que ya está (en el adujado, el seno que pasa por encima de la punta y el
     chicote que se tira), lo hace con el comienzo de la cuerda (en el refuerzo de cabo, el seno con
@@ -6261,7 +6263,9 @@ def _poses_plantilla_rehace(P, aprieta=None, recoge=(), corre=(), dobla=()) -> l
     cortar las puntas), TrazadoError: con la cuerda de largo fijo, el video no lo sabe hacer. Salvo
     con `aprieta` (la plantilla, `_aprieta`): el último paso aprieta quitando cuerda, la cuerda del
     video es la más larga de las fichas, y lo que sobra al apretar sale por el firme, que sigue derecho
-    antes del de la ficha (el puño de mono, de 479,8 a 398,7 d: el firme se alarga 81,1 d)."""
+    antes del de la ficha (el puño de mono, de 479,8 a 398,7 d: el firme se alarga 81,1 d). Con `sigue`
+    (`_sigue`: el refuerzo de cabo), la cuerda lleva COLA_SIGUE de más, acostada después de la punta, y el
+    último paso no termina en la pose de la ficha: pasa por ella y sigue apretando (`_pose_que_sigue`)."""
     K = len(P)
     h = float(P[-1].h)
     Xf = [np.asarray(r.puntos, float) for r in P]
@@ -6270,6 +6274,8 @@ def _poses_plantilla_rehace(P, aprieta=None, recoge=(), corre=(), dobla=()) -> l
     N = len(Xf[-1])
     if aprieta is not None:
         N = max(N, int(round(max(Lf) / h)) + 1)
+    if sigue is not None:
+        N += int(round(COLA_SIGUE / h))
     L = (N - 1) * h
     sig = np.arange(N) * h
     # Solo un paso que trabaja con el comienzo (lo resaltado empieza en él) toma cuerda por ahí: en el
@@ -6348,6 +6354,82 @@ def _poses_plantilla_rehace(P, aprieta=None, recoge=(), corre=(), dobla=()) -> l
         p.corre = p.rehace and r.n in corre
         p.dobla_atras = p.rehace and r.n in dobla
         out.append(p)
+    if sigue is not None:
+        out[-1].cola = L - o[-1] - Lf[-1]
+        out[-1] = _pose_que_sigue(out[-1], *sigue)
+    return out
+
+
+# El último paso que sigue apretando después de la pose de la ficha (no-atan, 21 dic). El refuerzo de cabo
+# terminaba en la del paso 6, con la curva del seno afuera y las vueltas separadas, y Gabriel pidió «que quede más
+# apretado» (21 dic, y «A»: que la curva entre bajo las vueltas). Es solo del video: la ficha no cambia.
+COLA_SIGUE = 12.0      # d: el chicote de más que lleva el video, que entra al apretar (14 d, con lo que suben las vueltas)
+SIGUE_ESTADOS = 60     # los estados a medio apretar que se trazan
+SIGUE_SUAVE = 1.5      # estados: lo que se suaviza de uno a otro (al pasar la curva bajo una vuelta, la vuelta sube)
+VEL_SIGUE = 5.0        # d/s: lo que más se mueve la cuerda al seguir apretando
+
+
+def _sigue(modelo, P):
+    """(plantilla, sólido) si el último paso del video de `modelo` (P[-1]) sigue apretando después de la pose de
+    la ficha (`plantillas.refuerzo_apretar.SIGUE`), o None."""
+    from .plantillas.refuerzo_apretar import SIGUE
+    pl = getattr(modelo.spec, "plantilla", None)
+    hito = SIGUE.get(getattr(pl, "tipo", None))
+    pasos = getattr(modelo.spec, "pasos", None)
+    if hito is None or not pasos or getattr(pasos[P[-1].n - 1], "hasta", None) != hito:
+        return None
+    return pl, de_plantilla(modelo.spec, P[-1].n)[0]
+
+
+def _pose_que_sigue(M: PoseVideo, plantilla, cabo) -> PoseVideo:
+    """La pose M de la ficha, apretada (`plantillas.refuerzo_apretar.apretando`): la primera vuelta no se corre, y
+    cada nodo va cada h desde ella, así que lo que sale por el extremo corto y lo que entra del chicote corren por
+    su camino. Lleva los estados por los que pasa (`sigue`) y a M como `intermedia`."""
+    import dataclasses
+    from scipy.ndimage import gaussian_filter1d
+    from .plantillas.refuerzo_apretar import apretando
+    h, N, K = M.h, len(M.X), SIGUE_ESTADOS
+    P0, s0 = apretando(plantilla, cabo, 0.0)
+    k = int(np.argmin(np.linalg.norm(M.X - _en_curva(P0, [s0])[0], axis=1)))
+    sig = (np.arange(N) - k) * h
+    E = np.empty((K + 1, N, 3))
+    for i in range(K + 1):
+        P, s0 = apretando(plantilla, cabo, i / K)
+        L = float(np.sum(np.linalg.norm(np.diff(P, axis=0), axis=1)))
+        x = s0 + sig
+        antes, despues = x < 0.0, x > L
+        E[i, antes] = _derecho_antes(P, h, x[antes])
+        E[i, ~antes] = _en_curva(P, x[~antes])
+        d = P[-1] - P[-4]
+        d[2] = 0.0
+        E[i, despues] = P[-1] + (x[despues] - L)[:, None] * d / np.linalg.norm(d)
+    S = gaussian_filter1d(E, SIGUE_SUAVE, axis=0, mode="nearest")
+    w = np.linspace(0.0, 1.0, K + 1)[:, None, None]
+    S = S + (1 - w) ** 4 * (E[0] - S[0]) + w ** 4 * (E[-1] - S[-1])
+    S = S + (1 - w) ** 2 * (M.X - S[0])            # lo que la ficha, relajada, se aparta de la trazada
+    S[-1] = _despegar(S[-1], h)
+    return dataclasses.replace(M, X=S[-1].copy(), intermedia=M, sigue=S)
+
+
+def _tramo_plantilla_sigue(A: PoseVideo, B: PoseVideo, serie: bool = False) -> Tramo:
+    """La guía del paso A al B cuando B sigue apretando después de la pose de la ficha (`_pose_que_sigue`): la de
+    siempre hasta ella y, de ahí, «apretar», por sus estados, sin que ningún nodo pase de VEL_SIGUE."""
+    M, S = B.intermedia, B.sigue
+    tr = _tramo_plantilla(A, M, serie)
+    t = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(S, axis=0), axis=2).max(axis=1))]
+    F = max(round(LLEGA_MIN * FPS), math.ceil(1.875 * t[-1] / VEL_SIGUE * FPS))
+    F0 = len(tr.guia) - 1
+    guia, vis = list(tr.guia), list(tr.visible)
+    for f in range(1, F + 1):
+        w = float(_suave5(f / F))
+        q = float(np.interp(w * t[-1], t, np.arange(len(S))))
+        i = min(int(q), len(S) - 2)
+        guia.append(_cuadro_plantilla(S[i] + (q - i) * (S[i + 1] - S[i]), _largos_de(M, B, w)))
+        vis.append(float(B.visible))
+    out = Tramo(B.n, tr.modo, tr.x0, B.X.copy(), guia, {**tr.fases, "apretar": (F0, F0 + F)}, visible=vis)
+    mezcla = getattr(tr, "mezcla", None)
+    if mezcla is not None:
+        out.mezcla = list(mezcla) + [1.0] * F
     return out
 
 
@@ -6367,7 +6449,9 @@ def comprobar_poses_plantilla(poses: list[PoseVideo], solido=None) -> list[str]:
         ultimo = i == len(poses) - 1
         fin = p.largo - (0.0 if ultimo else UNION_HITO)
         F = p.ficha[np.arange(len(p.ficha)) * p.h_ficha <= fin + 1e-9]
-        d = _distancia_a(F, X[:visibles(p.o + fin, h, N) + 1])
+        # Un paso que sigue apretando (`_pose_que_sigue`) pasa por la ficha y no termina en ella.
+        en_la_ficha = X if p.sigue is None else p.intermedia.X
+        d = _distancia_a(F, en_la_ficha[:visibles(p.o + fin, h, N) + 1])
         if d > TOL_FICHA:
             fallas.append(f"Paso {p.n}: la ficha queda a {d:.3f} d de ella.")
         l = np.linalg.norm(np.diff(X, axis=0), axis=1)
@@ -6491,6 +6575,8 @@ def _tramo_plantilla(A: PoseVideo, B: PoseVideo, serie: bool = False) -> Tramo:
     antes de que salga (`_llega_plantilla`). Cada cuadro guía solo lo que se ve, hasta el último nodo
     antes de la mano. Con los resortes firmes, no hace falta asentar al final."""
     h = B.h
+    if B.sigue is not None:
+        return _tramo_plantilla_sigue(A, B, serie)
     if getattr(B, "aprieta", None) is not None:
         return _tramo_plantilla_aprieta(A, B)
     if getattr(B, "recoge", False):
@@ -6860,12 +6946,14 @@ def animar_plantilla(A: PoseVideo, B: PoseVideo, solido=None, serie: bool = Fals
     # Toda la cuerda: lo que la mano todavía lleva espera donde lo deja B. Si B rehace lo que ya se
     # veía, mientras lo rehace la mano lo sostiene derecho desde lo que se ve: mezclado entre A y B,
     # en el adujado medía hasta un 7 % menos.
+    # Un paso que sigue apretando (`_pose_que_sigue`) la tiende por la pose de la ficha, y cuando aprieta ya se ve toda.
+    espera = B.X if B.sigue is None else B.intermedia.X
     mezcla = getattr(tr, "mezcla", None)
     if mezcla is None:
-        X = [np.vstack([y, B.X[len(y):]]) for y in Y]
+        X = [np.vstack([y, espera[len(y):]]) for y in Y]
     else:
         w = list(mezcla) + [1.0] * (len(Y) - len(mezcla))
-        X = [np.vstack([y, B.X[len(y):] if wf >= 1.0 else _recta_desde(y, B.h, len(B.X) - len(y))])
+        X = [np.vstack([y, espera[len(y):] if wf >= 1.0 else _recta_desde(y, B.h, len(B.X) - len(y))])
              for y, wf in zip(Y, w)]
     vis = list(tr.visible) + [float(B.visible)] * (len(Y) - n_motor)
     nominal = (len(B.X) - 1) * B.h
