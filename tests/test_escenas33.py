@@ -719,8 +719,7 @@ _S = np.array([-8.7, 0.0, 600.0])           # la roldana de mentira, como la del
 
 def _driza_falsa() -> dict:
     """Una asta de mentira, como la del lugar (el palo en x = 0, la driza por −x): la driza sube por fuera a la
-    roldana, la rodea por arriba, baja junto al palo hasta la cornamusa (dos vueltas de mentira) y su punta cuelga;
-    la bandera, del otro lado."""
+    roldana, la rodea por arriba, baja junto al palo hasta la cornamusa (dos vueltas de mentira) y su punta cuelga."""
     rho = 2.9
     phi = np.linspace(np.pi, 0.0, 40)
     vuelta = _S + rho * np.column_stack([np.cos(phi), np.zeros(40), np.sin(phi)])
@@ -728,13 +727,7 @@ def _driza_falsa() -> dict:
     baja = P.unir(np.linspace(vuelta[-1], K1, 200), np.linspace(K1, K2, 60), np.linspace(K2, C0, 80))
     u = np.linspace(0.0, 1.0, 200)          # dos vueltas de mentira, sin esquinas: sale y llega derecha hacia abajo
     cornamusa = C0 + np.column_stack([-3.0 * np.sin(2 * np.pi * u) ** 2, 1.5 * np.sin(2 * np.pi * u) ** 2, -20.0 * u])
-    x = _S[0] - rho
-    aguja = np.linspace([x, 0.0, 545.0], [x, 0.0, 560.0], 20)
-    return {"sube": np.linspace(aguja[-1], vuelta[0], 60), "vuelta": vuelta, "baja": baja, "cornamusa": cornamusa,
-            "cola": np.linspace([x, 0.0, 450.0], [x, 0.0, 480.0], 20),
-            "ocho-abajo": np.linspace([x, 0.0, 480.0], [x, 0.0, 485.0], 5),
-            "envuelve": np.linspace([x, 0.0, 485.0], [x, 0.0, 487.0], 3),
-            "rabiza": np.linspace([x, 0.0, 487.0], [x, 0.0, 545.0], 40), "aguja": aguja,
+    return {"vuelta": vuelta, "baja": baja, "cornamusa": cornamusa,
             "K1": K1, "K2": K2, "adentro": vuelta[-1], "afuera": vuelta[0]}
 
 
@@ -782,13 +775,56 @@ def test_la_driza_no_se_estira_al_correr(roldana):
         assert P.largo(e.X[k]) == pytest.approx(L0, rel=0.01)
 
 
-def test_la_bandera_baja_lo_que_corre_la_driza(roldana):
+def test_la_driza_va_sola_y_el_otro_tramo_pasa_por_la_mano(roldana):
+    """Una bandera nunca toca el suelo (Gabriel, 21 dic): aquí ya está guardada, y la driza la jala una mano."""
     e, d = roldana
-    baja = e.cuerdas["bandera"]["pos"][-1] - e.cuerdas["bandera"]["pos"][0]
-    assert np.allclose(baja, baja[0])
-    assert baja[0][2] == pytest.approx(-e.medidas["corre"], abs=0.5)
-    assert np.allclose(e.movimientos["bandera"][-1][:3, 3], baja[0])
-    assert np.linalg.norm(e.cuerdas["bandera"]["pos"][-1][-1] - e.X[-1][0]) < 0.3     # sigue unida a la que corre
+    assert e.movimientos == {} and set(e.cuerdas) == {"tramo"}
+    T, mano = e.cuerdas["tramo"]["pos"], ER.la_mano(d)
+    assert np.isfinite(T).all() and len(T) == len(e.X)
+    L0 = P.largo(T[0])
+
+    def entera(k):
+        return np.vstack([T[k], e.X[k][1:]])
+
+    for k in range(0, len(T), 20):
+        assert np.linalg.norm(T[k][-1] - e.X[k][0]) < 1e-9          # es la misma cuerda que `X`
+        assert np.linalg.norm(entera(k) - mano, axis=1).min() < 0.2      # pasa por la mano
+        assert T[k][:, 2].min() > P.SUELO - 0.05                    # no baja de la tierra
+        assert P.largo(T[k]) == pytest.approx(L0, rel=0.01)
+    # Lo que paso la mano es lo que corrió la driza.
+    paso = [int(np.argmin(np.linalg.norm(entera(k) - mano, axis=1))) * 0.2 for k in (0, e.fases["correr"][1])]
+    assert paso[1] - paso[0] == pytest.approx(e.medidas["corre"], abs=2.0)
+
+
+def test_lo_que_ya_cayo_en_la_tierra_no_se_mueve(roldana):
+    e, _ = roldana
+    T = e.cuerdas["tramo"]["pos"]
+    n = int((ER.EN_TIERRA - 10.0) / 0.2)
+    assert np.allclose(T[:, :n], T[0, :n], atol=0.02) and np.allclose(T[0, :n, 2], P.SUELO, atol=0.02)
+    D = ER.monton([0.0, 0.0, 130.0])
+    assert P.quiebre(P.remuestrear(D, 0.2))[0] < 10.0
+
+
+def test_la_mano_jala_a_brazadas_y_el_ocho_aguanta_el_segundo_tiron(roldana):
+    s, n = ER.corrida(490.0)
+    v = np.diff(s[:n - 1])
+    assert v.min() >= 0.0 and v.max() <= ER.VEL / P.FPS + 1e-9
+    assert s[:n].max() == s[n - 1] == 490.0
+    assert 3.0 < n / P.FPS < 8.0
+    # Afloja REBOTE y vuelve a quedar trabado, quieto.
+    assert s[n:].min() == pytest.approx(490.0 - ER.REBOTE, abs=0.1)
+    assert np.allclose(s[-int(0.5 * P.FPS):], 490.0)
+    e, _ = roldana
+    assert np.allclose(e.X[-1], e.X[e.fases["tiron"][0]])
+
+
+def test_el_asta_del_ocho_no_dibuja_la_bandera():
+    from nudos.escenas33 import dibujo as DI
+    l = DI.lugar_sin_su_nudo("driza-en-la-roldana", "ocho")
+    nombres = {o.nombre for o in l.objetos}
+    assert not any("bandera" in n or "destorcedor" in n for n in nombres)
+    assert {"asta-abajo", "asta-arriba", "roldana", "cornamusa"} <= nombres
+    assert [n[0] for n in l.nudos] == ["amarres", "vientos"]        # la driza entera la trae la escena
 
 
 def test_la_driza_suelta_dobla_sin_puntas():

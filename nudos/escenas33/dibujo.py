@@ -27,17 +27,26 @@ ESTILO = {"perimetro-de-estacas": "real-claro", "linterna-en-la-entrada": "crema
 MALLA = {"h": 0.2, "sub": 3, "lados": 64}
 
 
+# Lo demás que una escena no muestra de su lugar: las cuerdas (`Lugar.nudos`) que también trae ella, y los objetos. En la
+# del ocho, la driza va sola: la bandera, con lo que la lleva, ya está guardada (Gabriel, 21 dic).
+SIN = {"driza-en-la-roldana": {"nudos": ("driza",), "objetos": ("bandera", "destorcedor", "destorcedor-abajo",
+                                                                "ojal-bandera-arriba", "ojal-bandera-abajo")}}
+
+
 def _sin_nan(P) -> np.ndarray:
     P = np.asarray(P, float)
     return P[np.all(np.isfinite(P), axis=1)]
 
 
 def lugar_sin_su_nudo(escena: str, slug: str):
-    """El lugar de la escena sin la copia de su nudo (`Lugar.nudos`): esa cuerda la trae la escena."""
+    """El lugar de la escena sin la copia de su nudo (`Lugar.nudos`), porque esa cuerda la trae la escena, ni lo que
+    ella no muestra (`SIN`)."""
     from .. import lugares as L
     from .. import planos as PL
     l = L.lugar(PL.LUGAR[escena])
-    l.nudos = [n for n in l.nudos if n[1] != slug]
+    sin = SIN.get(escena, {})
+    l.nudos = [n for n in l.nudos if n[1] != slug and n[0] not in sin.get("nudos", ())]
+    l.objetos = [o for o in l.objetos if o.nombre not in sin.get("objetos", ())]
     return l
 
 

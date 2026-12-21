@@ -200,7 +200,7 @@ def objetos_previa(escena: str, e, cuadros: list[int]) -> list[dict]:
             out.append({"tipo": "caja", "centro": [0.0, 0.0, 0.0], "medio": medio, "color": color,
                         "matriz": np.asarray([np.asarray(mov)[k] @ T @ G for k in cuadros])})
     if escena == "driza-en-la-roldana":
-        # El asta (sus dos palos), la roldana, la cornamusa y la bandera, que baja con la driza.
+        # El asta (sus dos palos), la roldana y la cornamusa. La driza va sola: la bandera ya está guardada.
         from .. import lugares as L
         l = L.lugar("asta")
         for nombre in ("asta-abajo", "asta-arriba"):
@@ -215,12 +215,6 @@ def objetos_previa(escena: str, e, cuadros: list[int]) -> list[dict]:
         base = np.asarray(k["base"], float)
         out.append({"tipo": "caja", "centro": (base + [-2.5, 0.0, 0.0]).tolist(), "medio": [2.5, 1.0, 8.0],
                     "color": (0.3, 0.3, 0.32), "matriz": quieto})
-        b = l.objeto("bandera").datos
-        arriba, abajo = np.asarray(b["arriba"], float), np.asarray(b["abajo"], float)
-        alto = arriba[2] - abajo[2] + 2 * b["borde"]
-        out.append({"tipo": "caja", "centro": [arriba[0] - b["largo"] / 2, arriba[1], (arriba[2] + abajo[2]) / 2],
-                    "medio": [b["largo"] / 2, 0.3, alto / 2], "color": BANDERA,
-                    "matriz": np.asarray(e.movimientos["bandera"])[cuadros]})
     if escena == "viento-a-la-estaca":
         from .. import lugares as L
         from .tensor import VIENTO
