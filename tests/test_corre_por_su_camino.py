@@ -228,3 +228,26 @@ def test_la_mariposa_2_barre_la_cola_entera_sin_encogerla():
     assert min(largos(tr)) > 0.995 and max(largos(tr)) < 1.005
     antes, _ = _tramo_atado(A, B, an._solido_libre(m.spec, 2), False)
     assert min(largos(antes)) < 0.7
+
+
+def test_lo_que_corre_al_final_se_encuentra_por_su_camino_y_no_en_la_otra_cuerda():
+    # Una cuerda doble: ida y vuelta a 1 d, en sentidos contrarios. X es C corrida por su camino hasta 2,5 d,
+    # un poco movida. `_corre_al_final` encuentra lo que corre (sin saltar a la otra cuerda, que está más
+    # cerca que lo que corre) y lo que queda, que es poco; corrida eso y con lo que queda, C es X.
+    h = 0.2
+    s = np.arange(0.0, 60.0 + h / 2, h)
+    def camino(u):
+        u = np.asarray(u, float)
+        ida = np.column_stack([u, np.zeros_like(u), np.zeros_like(u)])
+        ang = np.clip(u - 30.0, 0.0, np.pi * 0.5) / 0.5      # media vuelta de radio 0,5
+        curva = np.column_stack([30.0 + 0.5 * np.sin(ang), 0.5 - 0.5 * np.cos(ang), np.zeros_like(u)])
+        vuelta = np.column_stack([30.0 - (u - 30.0 - np.pi * 0.5), np.ones_like(u), np.zeros_like(u)])
+        return np.where((u < 30.0)[:, None], ida, np.where((u < 30.0 + np.pi * 0.5)[:, None], curva, vuelta))
+    C = camino(s)
+    corre = 2.5 * np.sin(np.pi * s / s[-1]) ** 2
+    X = an._en_v_largo(C, h, s + corre) + np.array([0.0, 0.0, 0.05])
+    d, resto = an._corre_al_final(C, X, h)
+    lejos = (s > 3.0) & (s < s[-1] - 3.0)
+    assert np.abs(d - corre)[lejos].max() < 0.3
+    assert np.linalg.norm(resto, axis=1)[lejos].max() < 0.4
+    assert np.allclose(an._en_v_largo(C, h, s + d) + resto, X)
