@@ -1,0 +1,132 @@
+"""El dibujo de una escena de los 33 en su lugar (`nudos/lugares.py`, con render/blender/lugares.py).
+
+El lugar se arma quieto una vez (`lugares.preparar`), sin la copia del nudo de la escena, porque la trae la escena, y en
+cada cuadro cambian las cuerdas de la escena (la del nudo, `X`, y las de `cuerdas`), los objetos que mueve
+(`movimientos`, sobre su lugar) y la cámara de su toma (`planos.tomas`). Es lo que hace `armado._dibujar_practica` con los
+pilotos, sin tocar `nudos/utileria.py` ni render/blender/utileria.py: solo los usa.
+
+La previa del dibujo va a 30 cuadros por segundo, con los cuadros y las tomas de la previa sencilla (`previa.linea`).
+Usa la tarjeta: se corre dentro del candado de videos-scout.
+"""
+from __future__ import annotations
+
+import json
+import shutil
+import subprocess
+import time
+from pathlib import Path
+
+import numpy as np
+
+from .previa import FPS_PREVIA, linea
+
+# El estilo de la cuerda de cada escena: el de la copia de su lugar.
+ESTILO = {"perimetro-de-estacas": "real-claro", "linterna-en-la-entrada": "crema"}
+# Todas las cuerdas de la escena con la misma malla: con menos lados (`utileria.POR_CUADRO`) la marca roja no se ve y la
+# misma cuerda parecería dos.
+MALLA = {"h": 0.2, "sub": 3, "lados": 64}
+
+
+def _sin_nan(P) -> np.ndarray:
+    P = np.asarray(P, float)
+    return P[np.all(np.isfinite(P), axis=1)]
+
+
+def lugar_sin_su_nudo(escena: str, slug: str):
+    """El lugar de la escena sin la copia de su nudo (`Lugar.nudos`): esa cuerda la trae la escena."""
+    from .. import lugares as L
+    from .. import planos as PL
+    l = L.lugar(PL.LUGAR[escena])
+    l.nudos = [n for n in l.nudos if n[1] != slug]
+    return l
+
+
+def cuadros_de(e, k: int, carpeta: Path, estilo: str, hechas: dict) -> list[dict]:
+    """Las mallas de las cuerdas de la escena `e` en su cuadro k, en `carpeta`. Una cuerda que no cambió desde el
+    cuadro de antes usa la misma malla (`hechas`)."""
+    from .. import utileria as U
+    out = []
+    piezas = [("cuerda", np.asarray(e.X[k], float), MALLA)]
+    for nombre, c in e.cuerdas.items():
+        i = k - int(c["desde"])
+        if 0 <= i < len(c["pos"]):
+            piezas.append((nombre, _sin_nan(c["pos"][i]), MALLA))
+    for nombre, P, como in piezas:
+        if len(P) < 2:
+            continue
+        clave = (nombre, P.tobytes())
+        if clave not in hechas:
+            hechas[clave] = U.malla_cuerda(f"{nombre}-{k:05d}", P, carpeta, 1.0, estilo, remates=0, **como)
+        out.append(hechas[clave])
+    return out
+
+
+def lote(e, escena: str, slug: str, carpeta: Path, cuadros: list[tuple[int, str]], ancho: int, alto: int,
+         muestras: int, aviso=print) -> Path:
+    """El lote de render/blender/lugares.py con la escena `e` en su lugar: un cuadro por cada (cuadro de la escena,
+    toma) de `cuadros`, en `carpeta`/cuadros/f00000.png…"""
+    from .. import lugares as L
+    from .. import planos as PL
+    from ..aspecto import AJUSTES_MOTOR, MOTOR_VIDEO, motor_y_muestras
+    t0 = time.time()
+    l = lugar_sin_su_nudo(escena, slug)
+    datos = L.preparar(l, carpeta / "mallas", aviso)
+    datos["tomas"] = []
+    tomas = PL.tomas(l, None, ancho / alto)
+    salida = carpeta / "cuadros"
+    salida.mkdir(parents=True, exist_ok=True)
+    (carpeta / "mallas-cuadros").mkdir(parents=True, exist_ok=True)
+    estilo = ESTILO.get(escena, "real")
+    hechas: dict = {}
+    trabajos = []
+    for i, (k, toma) in enumerate(cuadros):
+        c = tomas[toma]
+        t = {"k": int(k), "toma": toma, "titulo": "", "salida": str(salida / f"f{i:05d}.png"),
+             "cuerdas": cuadros_de(e, k, carpeta / "mallas-cuadros", estilo, hechas),
+             "camara": {"pos": [float(v) for v in c["pos"]], "mira": [float(v) for v in c["target"]],
+                        "fov": float(c["fov"])}}
+        if e.movimientos:
+            t["movimientos"] = {n: np.asarray(M[k], float).tolist() for n, M in e.movimientos.items()}
+        trabajos.append(t)
+    datos["cuadros"] = {"toldo": None, "trabajos": trabajos}
+    motor, _ = motor_y_muestras(MOTOR_VIDEO)
+    ruta = carpeta / "lote.json"
+    ruta.write_text(json.dumps({"motor": motor, "ajustes": {**AJUSTES_MOTOR[motor], "muestras": muestras},
+                                "ancho": ancho, "alto": alto, "salida": str(carpeta), "lugares": [datos]}),
+                    encoding="utf-8")
+    aviso(f"  {escena} en su lugar: {len(trabajos)} cuadros, {len(hechas)} mallas, {time.time() - t0:.0f} s")
+    return ruta
+
+
+def dibujar(ruta: Path, aviso=print) -> None:
+    """Llama a Blender con el lote (render/blender/lugares.py)."""
+    from ..blender import ejecutable
+    from ..lugares import RENDER_LUGARES
+    orden = [ejecutable(), "--background", "--factory-startup", "--python-exit-code", "1", "--python",
+             str(RENDER_LUGARES), "--", "--lote", str(ruta)]
+    t0 = time.time()
+    with open(ruta.parent / "blender.log", "w", encoding="utf-8") as log:
+        r = subprocess.run(orden, stdout=log, stderr=subprocess.STDOUT)
+    if r.returncode:
+        raise RuntimeError(f"Blender falló con el dibujo ({r.returncode}); ver {ruta.parent / 'blender.log'}")
+    aviso(f"  Blender en {time.time() - t0:.0f} s")
+
+
+def previa(e, escena: str, slug: str, destino: Path, nombre: str, ancho: int = 960, alto: int = 540,
+           muestras: int = 16, solo: list[int] | None = None, aviso=print) -> Path:
+    """La previa del dibujo de la escena en su lugar, en `destino`/<nombre>.mp4, con los cuadros y las tomas de la
+    previa sencilla. Con `solo`, solo esos cuadros de la previa, como imágenes."""
+    destino = Path(destino)
+    trabajo = destino / f"{nombre}-trabajo"
+    shutil.rmtree(trabajo, ignore_errors=True)
+    lin = linea(e, escena)
+    if solo is not None:
+        lin = [lin[i] for i in solo]
+    dibujar(lote(e, escena, slug, trabajo, lin, ancho, alto, muestras, aviso), aviso)
+    if solo is not None:
+        return trabajo / "cuadros"
+    salida = destino / f"{nombre}.mp4"
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(FPS_PREVIA), "-i",
+                    str(trabajo / "cuadros" / "f%05d.png"), "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18",
+                    "-movflags", "+faststart", str(salida)], check=True)
+    return salida
