@@ -5,7 +5,9 @@ pide al motor»), con piezas comunes:
 - `puesto`: la pieza 0, el atado del video puesto en su lugar;
 - `tensar`: la pieza 1, la cuerda que se tensa con el motor;
 - `colgar`: la pieza 2, el peso que cuelga;
+- `levantar`: la pieza 3, un cuerpo que lleva una mano;
 - `viento`: la pieza 4, el viento en la cuerda;
+- `ojal`: el simple que corre por el ojal del toldo (la pieza 5), sin enchufar hasta que Gabriel elija el toldo;
 - `dibujo`: la escena dibujada en su lugar, con Blender.
 
 `ESCENAS` dice qué función arma cada escena: recibe la especificación, el modelo y los tramos del atado del video
@@ -27,7 +29,12 @@ def _linterna(spec, modelo, tramos, aviso=print) -> Escena33:
     return escena(spec, modelo, tramos, aviso)
 
 
-ESCENAS = {"perimetro-de-estacas": _perimetro, "linterna-en-la-entrada": _linterna}
+def _saco(spec, modelo, tramos, aviso=print) -> Escena33:
+    from .saco import escena
+    return escena(spec, modelo, tramos, aviso)
+
+
+ESCENAS = {"perimetro-de-estacas": _perimetro, "linterna-en-la-entrada": _linterna, "saco-de-arroz": _saco}
 # Las que ya entran al video (`video.practica`): las que el video sabe dibujar en su lugar de nudos/lugares.py. Hasta
 # entonces el video deja el hueco, como hoy: con la pieza puesta, `armado` la buscaría en los lugares de los pilotos.
 EN_EL_VIDEO: frozenset = frozenset()

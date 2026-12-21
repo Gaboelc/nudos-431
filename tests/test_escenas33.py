@@ -156,7 +156,7 @@ def test_el_nudo_de_la_estaca_2_no_se_mueve_despues_del_apretado(escena):
 
 
 def test_la_escena_esta_en_ESCENAS():
-    assert "perimetro-de-estacas" in ESCENAS
+    assert {"perimetro-de-estacas", "linterna-en-la-entrada", "saco-de-arroz"} <= set(ESCENAS)
 
 
 def test_tensar_con_el_motor_deja_la_cuerda_mas_tensa_y_quieta_en_su_principio():
@@ -467,3 +467,98 @@ def test_el_nudo_trabado_va_con_el_ojal(simple):
     c0, c1 = np.array(simple.datos["ojal"]["c"][f0]), np.array(simple.datos["ojal"]["c"][f1])
     assert np.linalg.norm(c1 - c0) > 1.0
     assert np.allclose(simple.X[f1] - c1, simple.X[f0] - c0, atol=0.05)
+
+
+# --------------------------------------------------------------------------
+# La pieza 3 (levantar) y el constrictor en el saco
+# --------------------------------------------------------------------------
+from nudos.escenas33 import levantar as LV, saco as ES   # noqa: E402
+
+
+def test_levantar_sube_lo_pedido_y_se_aquieta():
+    M, m = LV.levantar([0.0, 0.0, 55.0], 37.0, 30.0, [8.0, 0.0, 0.0], 2.0, 2.0)
+    assert len(M) == 240
+    assert m["sube"] == pytest.approx(30.0)
+    assert 0.05 < m["inclina"] < 5.0
+    assert m["mece_al_final"] < 0.2
+    # La mano lleva el agarre por su camino, y el cuerpo cuelga de él.
+    assert np.allclose((M[-1] @ [0.0, 0.0, 55.0, 1.0])[:3], [8.0, 0.0, 85.0], atol=1e-6)
+
+
+def test_al_acelerar_de_lado_el_fondo_se_queda_atras():
+    M, _ = LV.levantar([0.0, 0.0, 55.0], 37.0, 0.0, [10.0, 0.0, 0.0], 1.0, 0.0)
+    k = 15                                     # todavía acelerando hacia +x
+    mano = (M[k] @ [0.0, 0.0, 55.0, 1.0])[:3]
+    fondo = (M[k] @ [0.0, 0.0, 18.0, 1.0])[:3]
+    assert fondo[0] < mano[0]
+
+
+def _saco_falso():
+    return L.lugar("cocina").objeto("saco").datos
+
+
+def test_sobre_el_saco_saca_la_cuerda_hasta_la_tela():
+    sa = _saco_falso()
+    en = np.asarray(sa["en"])
+    W = np.array([en + [3.0, 0.0, 20.0], en + [30.0, 0.0, 20.0]])
+    S = ES.sobre_el_saco(W, sa, 1.0)
+    r = np.linalg.norm(S[:, :2] - en[:2], axis=1)
+    assert r[0] == pytest.approx(ES.radio_del_saco(sa["perfil"], 20.0) + ES.SOBRE)
+    assert np.allclose(S[1], W[1])
+
+
+def test_la_punta_colgada_tiene_su_largo_baja_y_no_entra_en_el_saco():
+    sa = _saco_falso()
+    en = np.asarray(sa["en"])
+    p0 = en + [2.5, 0.0, 46.0]
+    C = ES.colgada(p0, [0.0, 0.0, 1.0], 20.0, 0.2, sa)       # sale hacia arriba, por la boca
+    assert len(C) == 101 and np.allclose(C[0], p0)
+    assert C[-1][2] < p0[2] - 8.0
+    assert ES._dentro(C, sa) <= 1e-9
+    assert P.quiebre(C)[0] < P.QUIEBRE
+
+
+def _constrictor_falso(apretado: float) -> np.ndarray:
+    """Un nudo de mentira alrededor del poste de la ficha (eje x, a zc = 2,5): el firme llega desde +x (hacia arriba en el
+    saco), da dos vueltas y el chicote sale; sin esquinas."""
+    zc, r = 2.5, 2.0 + 1.0 * (1 - apretado)
+    t = np.linspace(0, 4 * np.pi, 160)
+    vueltas = np.column_stack([np.linspace(1.2, -1.2, len(t)), -r * np.sin(t), zc + r * np.cos(t)])
+    entra = (vueltas[1] - vueltas[0]) / np.linalg.norm(vueltas[1] - vueltas[0])
+    sale = (vueltas[-1] - vueltas[-2]) / np.linalg.norm(vueltas[-1] - vueltas[-2])
+    firme = vueltas[0] - np.linspace(20.0, 0.0, 100)[:-1, None] * entra
+    chicote = vueltas[-1] + np.linspace(0, 8.0, 40)[1:, None] * sale
+    return P.remuestrear(np.vstack([firme, vueltas, chicote]), 0.2)
+
+
+@pytest.fixture(scope="module")
+def saco():
+    l = L.lugar("cocina")
+    p = next(q for nombre, slug, q in l.nudos if slug == "constrictor")
+    tr = [_Tramo(k + 2, [_constrictor_falso(a + (b - a) * i / 4) for i in range(5)], [])
+          for k, (a, b) in enumerate(zip(np.linspace(0, 1, 6)[:-1], np.linspace(0, 1, 6)[1:]))]
+    Xs, fases, fallas = P.seguidos(tr, 5, 0.2)
+    return ES.armar(Xs, fases, fallas, p["matriz"], l.objeto("saco").datos, p["centro"])
+
+
+def test_el_saco_tiene_las_fases_que_piden_sus_planos(saco):
+    for f in ("paso 1", "paso 5", "apretar", "levantar"):
+        assert f in saco.fases
+    assert saco.fases["levantar"] == (saco.fases["apretar"][1], len(saco.X) - 1)
+
+
+def test_el_saco_sube_con_el_nudo_y_vuelve_a_su_lugar(saco):
+    assert saco.fallas == []
+    assert all(np.all(np.isfinite(x)) for x in saco.X)
+    a = saco.fases["levantar"][0]
+    M = np.asarray(saco.movimientos["saco"])
+    # Lo que sube, medido en el agarre (la traslación de M incluye lo que la inclinación mueve el origen).
+    g = np.append(np.asarray(saco.datos["saco"]["en"], float) + [0.0, 0.0, ES.AGARRE], 1.0)
+    sube = (M @ g)[:, 2] - g[2]
+    alto = int(np.argmax(sube))
+    assert np.allclose(M[a], np.eye(4)) and sube[alto] == pytest.approx(ES.SUBE, abs=0.5)
+    # El nudo va con el saco, y al final el saco queda donde estaba, con el nudo como al soltarlo.
+    quieto = saco.X[a + ES._q(ES.ESPERA)]
+    assert np.allclose(saco.X[alto], quieto @ M[alto][:3, :3].T + M[alto][:3, 3])
+    assert np.allclose(M[-1], np.eye(4)) and np.allclose(saco.X[-1], quieto)
+    assert saco.medidas["dentro_del_saco"] == 0.0

@@ -38,6 +38,12 @@ LINEAS = {
         "final": ["esquina-poste", "poste-lejos"],
     },
 }
+LINEAS["saco-de-arroz"] = {
+    "lugar": "cocina",
+    "fases": [(("paso 1", "paso 5"), 4.0, "saco"), ("apretar", 1.0, "saco-cerca"), ("levantar", 1.0, "saco-sube")],
+    "final": ["saco-cerca", "saco-lejos"],
+}
+MANTA = (0.80, 0.74, 0.62)
 ESQUINA = 25.0          # d: la mitad del pedazo de lona de la previa del ojal, que llega 5 d más allá del ojal
 
 
@@ -120,6 +126,14 @@ def objetos_previa(escena: str, e, cuadros: list[int]) -> list[dict]:
             mats.append(M)
         out.append({"tipo": "caja", "centro": [0.0, 0.0, 0.0], "medio": [ESQUINA, ESQUINA, 0.15], "color": LONA,
                     "matriz": np.asarray(mats)})
+    if escena == "saco-de-arroz":
+        # El saco, como tres cilindros de su perfil (el cuerpo, el hombro y la boca), que se mueven con él.
+        sa = e.datos["saco"]
+        en = np.asarray(sa["en"], float)
+        mov = np.asarray(e.movimientos["saco"])[cuadros]
+        for (z0, z1, r) in ((0.0, 33.0, 12.4), (33.0, 41.0, 7.5), (41.0, 50.0, 1.5)):
+            out.append({"tipo": "cilindro", "a": (en + [0.0, 0.0, z0]).tolist(), "b": (en + [0.0, 0.0, z1]).tolist(),
+                        "r": r, "color": MANTA, "matriz": mov})
     if escena == "perimetro-de-estacas":
         from .. import lugares as L
         l = L.lugar("tienda")
