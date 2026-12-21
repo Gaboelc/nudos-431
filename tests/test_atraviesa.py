@@ -1,7 +1,7 @@
 """`nudos.atraviesa`: dónde una cuerda pasa a través de sí misma o de otra de un cuadro al siguiente."""
 import numpy as np
 
-from nudos.atraviesa import atraviesa, en_la_guia
+from nudos.atraviesa import atraviesa, cruces_de_alturas, en_la_guia, triangulos, triangulos_en_la_guia
 
 
 def _recta(a, b, n=11):
@@ -86,3 +86,76 @@ def test_en_la_guia_lo_suelto_no_cuenta():
     # Con arreglos (sin k), cuenta todo; el número es el del cuadro de después.
     ev = en_la_guia([X0, X0, X1], cortes=[0, 11, 22])
     assert [f for f, _ in ev] == [2]
+
+
+# Los triángulos alternados: una cuerda que pasa tres veces cerca del origen, por tres rectas a 60° entre sí.
+H = 0.2
+
+
+def _tres_pasadas(radio: float = 0.4):
+    """Una cuerda que pasa tres veces cerca del origen, por rectas a 0°, 60° y 120° corridas `radio` del origen
+    (los tres cruces forman un triángulo de lado 2√3·radio); entre una pasada y otra da la vuelta lejos. Da la
+    cuerda (cada H) y los σ de los tres cruces de las pasadas: {(p, q): (σ en p, σ en q)}."""
+    rectas, pts, inicio = [], [], []
+    for k, ang in enumerate((0.0, 60.0, 120.0)):
+        t = np.radians(ang)
+        d, n = np.array([np.cos(t), np.sin(t)]), np.array([-np.sin(t), np.cos(t)])
+        c = radio * n
+        inicio.append(len(pts))
+        pts += [c - 10.0 * d, c + 10.0 * d]
+        rectas.append((c - 10.0 * d, d))
+        if k < 2:
+            pts.append(c + 10.0 * d + np.array([0.0, 40.0]))
+    P = np.array(pts)
+    L = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))])
+    s = np.arange(0.0, L[-1], H)
+    X = np.column_stack([np.interp(s, L, P[:, 0]), np.interp(s, L, P[:, 1]), np.zeros_like(s)])
+    sig = {}
+    for p in range(3):
+        for q in range(p + 1, 3):
+            (a, u), (b, v) = rectas[p], rectas[q]
+            tp, tq = np.linalg.solve(np.column_stack([u, -v]), b - a)
+            sig[(p, q)] = (L[inicio[p]] + tp, L[inicio[q]] + tq)
+    return X, sig
+
+
+def _cruces(sig, encimas):
+    """Los tres cruces (0-1, 0-2, 1-2), con el encima dado para cada uno: True si va encima la pasada de σ
+    menor."""
+    return [(*sig[pq], e) for pq, e in zip(((0, 1), (0, 2), (1, 2)), encimas)]
+
+
+def test_un_triangulo_alternado_se_encuentra():
+    X, sig = _tres_pasadas()
+    # 0 sobre 1, 1 sobre 2 y 2 sobre 0: en ciclo.
+    tri = triangulos(X, H, _cruces(sig, (True, False, True)))
+    assert len(tri) == 1
+    assert np.linalg.norm(tri[0].punto) < 1.0
+
+
+def test_un_tramo_encima_de_los_otros_dos_no_es_un_triangulo_alternado():
+    X, sig = _tres_pasadas()
+    assert triangulos(X, H, _cruces(sig, (True, True, True))) == []
+
+
+def test_un_triangulo_grande_no_cuenta():
+    X, sig = _tres_pasadas(radio=3.0)
+    assert triangulos(X, H, _cruces(sig, (True, False, True))) == []
+
+
+def test_los_cruces_que_se_preparan_no_cuentan():
+    X, sig = _tres_pasadas()
+    cr = [(sa, sb, 0.5, e, 1.0 if k else 0.5) for k, (sa, sb, e) in enumerate(_cruces(sig, (True, False, True)))]
+    assert triangulos(X, H, cr) == []
+
+
+def test_cruces_de_alturas_guarda_lo_que_recibe_y_deja_animar_como_estaba():
+    from nudos import animar
+    original = animar.alturas
+    X, sig = _tres_pasadas()
+    cr = [(sa, sb, 0.5, e, 1.0) for sa, sb, e in _cruces(sig, (True, False, True))]
+    with cruces_de_alturas() as reg:
+        animar.alturas(X, H, cr)
+    assert animar.alturas is original
+    assert len(reg) == 1 and reg[0][1] == cr
+    assert [f for f, _ in triangulos_en_la_guia(reg, H)] == [0]
