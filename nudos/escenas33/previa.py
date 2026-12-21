@@ -31,7 +31,14 @@ LINEAS = {
         "fases": [(("paso 1", "paso 5"), 4.0, "palo"), ("apretar", 1.0, "palo-cerca"), ("colgar", 1.0, "linterna")],
         "final": ["palo-cerca", "tienda-lejos"],
     },
+    "ojal-del-toldo": {
+        "lugar": "comedor",
+        "fases": [(("paso 1", "paso 3"), 4.0, "ojal"), ("apretar", 1.0, "ojal-cerca"), ("correr", 1.0, "esquina-poste"),
+                  ("viento", 1.0, "ojal-cerca")],
+        "final": ["esquina-poste", "poste-lejos"],
+    },
 }
+ESQUINA = 25.0          # d: la mitad del pedazo de lona de la previa del ojal, que llega 5 d más allá del ojal
 
 
 def linea(e, escena: str) -> list[tuple[int, str]]:
@@ -93,6 +100,26 @@ def objetos_previa(escena: str, e, cuadros: list[int]) -> list[dict]:
                     "matriz": np.asarray([mov[k] @ M for k in cuadros])})
         out.append({"tipo": "caja", "centro": [0.0, 0.0, 90.0], "medio": [125.0, 112.5, 90.0], "color": LONA,
                     "matriz": quieto})
+    if escena == "ojal-del-toldo":
+        from .. import lugares as L
+        from .ojal import hacia
+        l = L.lugar("comedor")
+        p = l.objeto("poste").datos
+        out.append({"tipo": "cilindro", "a": [p["en"][0], p["en"][1], 0.0], "b": [p["en"][0], p["en"][1], p["alto"]],
+                    "r": p["r"], "color": MADERA, "matriz": quieto})
+        # La lona, un pedazo de la esquina que sigue al ojal: en su marco (a lo ancho, hacia el poste y su normal).
+        from ..utileria import anclas_comedor
+        ancla = np.asarray(anclas_comedor(l)[0], float)
+        mats = []
+        for k in cuadros:
+            c, n = np.asarray(e.datos["ojal"]["c"][k], float), np.asarray(e.datos["ojal"]["n"][k], float)
+            u = hacia(c, n, ancla)
+            M = np.eye(4)
+            M[:3, :3] = np.column_stack([np.cross(u, n), u, n])
+            M[:3, 3] = c - (ESQUINA - 5.0) * u - 0.2 * n
+            mats.append(M)
+        out.append({"tipo": "caja", "centro": [0.0, 0.0, 0.0], "medio": [ESQUINA, ESQUINA, 0.15], "color": LONA,
+                    "matriz": np.asarray(mats)})
     if escena == "perimetro-de-estacas":
         from .. import lugares as L
         l = L.lugar("tienda")
