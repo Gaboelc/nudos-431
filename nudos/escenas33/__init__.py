@@ -13,6 +13,7 @@ pide al motor»), con piezas comunes:
 - `diagonal`: el amarre diagonal en las patas de la mesa, con las ollas que la cargan;
 - `tripode`: el amarre trípode, que se ata acostado y se para, con la olla que se llena;
 - `ojal`: el simple que corre por el ojal del toldo (la pieza 5), con el toldo del as de guía;
+- `al_dia`: si los cruces del atado guardado son los de la especificación de hoy; una escena no se arma si no lo son;
 - `dibujo`: la escena dibujada en su lugar, con Blender.
 
 `ESCENAS` dice qué función arma cada escena: recibe la especificación, el modelo y los tramos del atado del video
@@ -85,5 +86,8 @@ def tiene(spec) -> bool:
 
 
 def aplicacion(spec, modelo, tramos, aviso=print) -> Escena33:
-    """La escena de «En la práctica» del nudo, con los tramos de su atado."""
+    """La escena de «En la práctica» del nudo, con los tramos de su atado. Si el atado tiene otros cruces que la
+    especificación de hoy, no la arma (`al_dia.AtadoViejo`)."""
+    from .al_dia import exigir
+    exigir(modelo, tramos, aviso)
     return ESCENAS[spec.video.aplicacion.escena](spec, modelo, tramos, aviso)
