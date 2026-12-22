@@ -1869,7 +1869,7 @@ def test_la_cola_anota_lo_de_siempre_y_deja_el_avance_terminado(tmp_path, monkey
     monkeypatch.setattr(V, "preparar", lambda slug: SimpleNamespace(slug=slug))
     monkeypatch.setattr(V, "adelantar", lambda slug, aviso: True)      # la 33: sin el otro proceso
 
-    def video(modelo, previa, solo, aviso, estimadas):
+    def video(modelo, previa, solo, aviso, estimadas, con_ondas):
         aviso(f"  {modelo.slug}: un hecho")
         if modelo.slug == "malo":
             raise V.VideoError("se cayó\nBlender")

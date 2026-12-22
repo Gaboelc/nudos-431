@@ -1567,12 +1567,21 @@ def ya_armado(salida: Path, sello: dict, firma: str, n_cuadros: int) -> bool:
     return "imagen" not in sello and "firma" in sello and cuadros_del_video(salida) == n_cuadros
 
 
-def video(modelo, previa: bool = False, solo: str | None = None, aviso=print, estimadas: bool = False) -> dict:
+def ondas_del_atado(slug: str, tramos: list[Tramo]) -> list[str]:
+    """Los pasos del atado donde la cuerda se arruga en ondas (`prueba_atar.fallas_de_ondas`): el nudo, el
+    paso y los cuadros de cada uno."""
+    from .prueba_atar import fallas_de_ondas
+    return [f"{slug}, {'el apretado' if t.modo == 'apretar' else f'paso {t.n}'}: {f}"
+            for t in tramos for f in fallas_de_ondas(t.X, t.visible)]
+
+
+def video(modelo, previa: bool = False, solo: str | None = None, aviso=print, estimadas: bool = False,
+          con_ondas: bool = False) -> dict:
     """El video completo de un nudo ya construido con el motor (T22b, nudos/armado.py): los
     capítulos de T22a con la voz, la música y las tarjetas, el reel vertical, los subtítulos, los
     capítulos para YouTube y la copia del visor. Con `previa`, en 960 × 540. Da un informe."""
     from .armado import hacer
-    return hacer(modelo, previa=previa, solo=solo, aviso=aviso, estimadas=estimadas)
+    return hacer(modelo, previa=previa, solo=solo, aviso=aviso, estimadas=estimadas, con_ondas=con_ondas)
 
 
 def video_pasos(modelo, previa: bool = False, solo: str | None = None, aviso=print) -> dict:
@@ -1721,9 +1730,11 @@ def todos() -> list[str]:
     return nudos_hechos()
 
 
-def cola(slugs: list[str], previa: bool = False, solo: str | None = None, estimadas: bool = False) -> int:
+def cola(slugs: list[str], previa: bool = False, solo: str | None = None, estimadas: bool = False,
+         con_ondas: bool = False) -> int:
     """Los videos de varios nudos, uno tras otro. Un nudo que falla no detiene la cola; cada
-    uno se anota en NUDOS_VIDEOS/cola.txt. Da cuántos fallaron."""
+    uno se anota en NUDOS_VIDEOS/cola.txt. Al final repite las ondas de los que se dibujaron con ellas.
+    Da cuántos fallaron."""
     os.environ["NUDOS_MOTOR"] = "1"     # el apretado del video es el del motor, como el de la ficha
     slugs = list(dict.fromkeys(slugs))
     registro = carpeta_videos() / "cola.txt"
@@ -1739,7 +1750,7 @@ def cola(slugs: list[str], previa: bool = False, solo: str | None = None, estima
             f.write(texto + "\n")
 
     anotar(f"\n{datetime.datetime.now():%Y-%m-%d %H:%M}: cola de {len(slugs)} nudos: {' '.join(slugs)}")
-    malos = 0
+    malos, ondas = 0, []
     # Mientras Blender dibuja un nudo (la tarjeta), el siguiente se construye y se ata con el motor (el procesador),
     # con su error y su «En la práctica» (la 33): en otro proceso (`adelantar`), y el nudo, cuando le toca, sale de
     # lo guardado. El primero, sin nada que dibujar al lado, se prepara aquí, con todos los procesos.
@@ -1761,7 +1772,8 @@ def cola(slugs: list[str], previa: bool = False, solo: str | None = None, estima
                 hecho = futuros.pop(slug).result()
                 modelo = hecho if i == 0 else preparar(slug)
                 pedir(i + 1)
-                inf = video(modelo, previa=previa, solo=solo, aviso=av, estimadas=estimadas)
+                inf = video(modelo, previa=previa, solo=solo, aviso=av, estimadas=estimadas, con_ondas=con_ondas)
+                ondas += inf.get("ondas", [])
                 hechos = ", ".join(f"{k} {v['segundos']} s" for k, v in inf.items()
                                    if isinstance(v, dict) and "segundos" in v)
                 av.marcar("nudo_listo", ok=True)
@@ -1775,6 +1787,8 @@ def cola(slugs: list[str], previa: bool = False, solo: str | None = None, estima
         adelante.shutdown()
         av.marcar("fin")
         anotar(f"{datetime.datetime.now():%Y-%m-%d %H:%M}: cola terminada, {malos} con fallas")
+        if ondas:
+            anotar("\nOJO: LA CUERDA SE ARRUGA EN ONDAS. Revísalo antes del 4K:\n" + "\n".join(f"  {o}" for o in ondas))
     finally:
         if not av.terminado:
             av.marcar("fin", cortada=True)
