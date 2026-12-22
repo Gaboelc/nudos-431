@@ -1069,7 +1069,9 @@ TOMAS = {
         "mesa-lejos": {"mira": (-20.0, 10.0, 60.0), "pos": (-470.0, 120.0, 190.0), "alto": 1.6},
         # El ballestrinque doble no está en el lugar (lo ata el motor): va en el poste 1 de la repisa, a 1 m, sobre
         # el balde.
-        "poste-balde": {"mira": (-87.5, 235.0, 100.0), "dist": 75.0, "elev": 8.0, "giro": -25.0, "alto": 1.3},
+        # Al principio, más lejos: el lazo del paso 2 pasa por encima de las vueltas, y la cola todavía es larga.
+        "poste-balde": {"mira": (-87.5, 235.0, 100.0), "dist": 75.0, "elev": 8.0, "giro": -25.0, "alto": 1.3,
+                        "acerca_ancho": (1.39, 6.7, 9.2), "acerca": (1.8, 14.4, 17.0)},
         "poste-balde-cerca": {"mira": (-87.5, 235.0, 100.0), "dist": 50.0, "elev": 8.0, "giro": -25.0,
                               "alto": 1.3},
         "balde-colgado": {"mira": (-92.0, 232.0, 68.0), "dist": 220.0, "elev": 8.0, "giro": -25.0, "alto": 1.5},
@@ -1312,8 +1314,13 @@ def tomas(lugar, ap: dict | None, asp: float, area=None) -> dict:
 def entrando(camara, toma: dict, s: float, asp: float) -> np.ndarray:
     """La cámara (posición y mira) de una de `TOMAS` a los `s` segundos de empezar. Con `entra` (cuántos anchos del cuadro y
     cuántos segundos) en el vertical, o `entra_ancho` en el horizontal, arranca corrida a la izquierda y llega a la suya
-    sin girar, saliendo pronto y frenando suave; las demás no cambian."""
+    sin girar, saliendo pronto y frenando suave. Con `acerca` (vertical) o `acerca_ancho` (horizontal), (veces, desde, hasta),
+    empieza esas veces más lejos de lo que mira y llega a la suya entre esos segundos, una sola vez. Las demás no cambian."""
     c = np.array(camara, float)
+    veces, desde, hasta = toma.get("acerca_ancho" if asp >= 1.0 else "acerca", (1.0, 0.0, 0.0))
+    if s < hasta:
+        u = max((s - desde) / (hasta - desde), 0.0)
+        c[:3] = c[3:] + (c[:3] - c[3:]) * (veces - (veces - 1.0) * u * u * (3.0 - 2.0 * u))
     anchos, dura = toma.get("entra_ancho" if asp >= 1.0 else "entra", (0.0, 0.0))
     if s >= dura:
         return c
