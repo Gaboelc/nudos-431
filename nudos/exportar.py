@@ -9,6 +9,8 @@ from collections.abc import Iterable
 from pathlib import Path
 from urllib.parse import urlparse
 
+import yaml
+
 from . import RAIZ, SPECS, URL_BASE
 from .construir import Modelo
 from .anfitrion import solido
@@ -19,6 +21,7 @@ from .spec import Cuerda, Encuadre, cargar
 SITIO = RAIZ / "sitio"
 ESCENA = RAIZ / "render" / "escena.js"
 PUBLICADOS = RAIZ / "publicados.txt"
+AVISOS = RAIZ / "config" / "avisos.yaml"     # las páginas en corrección (Gabriel, 22 dic)
 
 # Lo único que puede tener el sitio. Ninguna imagen: así no se cuela ninguna de las fuentes. El
 # video de cada nudo (T18) sale de videos/<slug>.mp4, que arma `python -m nudos video`.
@@ -245,6 +248,18 @@ def pagina_nudo(modelo: Modelo, video: bool = False) -> str:
     })
 
 
+def leer_avisos(ruta: Path = AVISOS) -> dict[str, str]:
+    """El aviso de cada página en corrección, por slug."""
+    return (yaml.safe_load(ruta.read_text(encoding="utf-8")) or {}) if ruta.is_file() else {}
+
+
+def pagina_en_correccion(s, aviso: str) -> str:
+    """La página de un nudo con un error: el aviso en lugar del visor y de los pasos, en la misma dirección."""
+    return rellenar((SITIO / "correccion.html").read_text(encoding="utf-8"), {
+        "titulo": html.escape(s.nombre), "descripcion": html.escape(f"{s.nombre}: ficha en corrección."),
+        "url": html.escape(f"{URL_BASE}{s.slug}/"), "aviso": html.escape(aviso)})
+
+
 def lista_o(nombres) -> str:
     """«a», «a o b», «a, b o c»."""
     nombres = list(nombres)
@@ -330,8 +345,13 @@ def construir_sitio(destino: Path, modelos: list[Modelo] | None = None,
     shutil.copy2(SITIO / "visor.js", recursos / "visor.js")
     shutil.copy2(SITIO / "fisico.js", recursos / "fisico.js")
     shutil.copy2(SITIO / "visor.css", recursos / "visor.css")
+    avisos = leer_avisos()
     for m in modelos:
         (destino / m.spec.slug).mkdir()
+        if m.spec.slug in avisos:
+            (destino / m.spec.slug / "index.html").write_text(
+                pagina_en_correccion(m.spec, avisos[m.spec.slug]), encoding="utf-8")
+            continue
         video = VIDEOS / f"{m.spec.slug}.mp4"
         if video.is_file():
             mb = video.stat().st_size / 1e6
