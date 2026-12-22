@@ -98,6 +98,11 @@ GUION_AJUSTES = "render/blender/video_ajustes.py"
 # también en las previas. Los tres pilotos, la ficha y el visor siguen con la roja: aquí, y no en nudos/aspecto.py ni en
 # render/blender/aspecto.py, la huella de los cuadros de los pilotos no cambia.
 CINTA_33 = (236, 233, 226)
+# En la cuerda crema la blanca casi se pierde: ahí va una azul marino (Gabriel, «C, azul marino», 22 dic). La pone
+# render/blender/cinta_clara.py, según el estilo de cada cuerda («cintas»).
+CINTA_CLARA_33 = (20, 38, 92)
+ESTILOS_CLAROS = ("crema", "real-claro")
+GUION_CINTA = "render/blender/cinta_clara.py"
 
 
 class ArmadoError(RuntimeError):
@@ -107,10 +112,13 @@ class ArmadoError(RuntimeError):
 # --------------------------------------------------------------------------
 # Lo que dibuja Blender
 # --------------------------------------------------------------------------
-def _cinta(slug: str) -> dict:
-    """La cinta de la punta de un nudo, para el aspecto que lee render/blender/aspecto.py (`materiales`): CINTA_33 en los 33;
-    en los pilotos, nada, que es la de siempre."""
-    return {} if slug in PILOTOS_HECHOS else {"cinta": list(CINTA_33)}
+def _cinta(slug: str, estilos=ESTILOS_CLAROS) -> dict:
+    """La cinta de la punta de un nudo, para el aspecto que leen aspecto.py y cinta_clara.py: en los 33, CINTA_33 y, en las
+    cuerdas claras que haya entre `estilos`, CINTA_CLARA_33; en los pilotos, nada, que es la de siempre."""
+    if slug in PILOTOS_HECHOS:
+        return {}
+    claras = {e: list(CINTA_CLARA_33) for e in ESTILOS_CLAROS if e in estilos}
+    return {"cinta": list(CINTA_33), **({"cintas": claras} if claras else {})}
 
 
 def info_escena(modelo, mo, escena: str, mallas) -> dict:
@@ -127,7 +135,6 @@ def info_escena(modelo, mo, escena: str, mallas) -> dict:
     lote = lote_video(escena, az)
     if mo.formato in FORMATOS_AJUSTES and modelo.spec.slug not in PILOTOS_HECHOS:
         lote["ajustes"].update(TRES_AJUSTES)
-    lote["aspecto"].update(_cinta(modelo.spec.slug))
     if escena == "campamento":
         lote["aspecto"]["hdri_inclinacion"] = inclinacion_fondo(c0)
     color = modelo.spec.cuerdas[0].color if modelo.spec.cuerdas else "azul"
@@ -158,31 +165,33 @@ def info_escena(modelo, mo, escena: str, mallas) -> dict:
     reparto = reparto_video(modelo)
     if reparto is not None:
         info["cuerdas"] = reparto
+    info["aspecto"].update(_cinta(modelo.spec.slug, (reparto or {}).get("estilos", [info["estilo"]])))
     info["base"] = _base(mo.formato, mallas, info)
     return info
 
 
 def _base(formato: str, mallas, info: dict) -> str:
     """La base de la huella de los cuadros de una escena. Con la malla chica de la previa (TRENZA) lleva también la malla,
-    y con los tres ajustes (TRES_AJUSTES, que van en `info`), el código que los pone; sin ellos, la de antes."""
+    y con los tres ajustes (TRES_AJUSTES, que van en `info`) o la cinta de una cuerda clara, el código que los pone; sin ellos,
+    la de antes."""
     from . import blender
     from .video import CODIGO_RENDER, CYCLES, FORMATOS, GPU_VIDEO, PUNTA, _codigo, _huella
     F = FORMATOS[formato]
     extra = [("trenza", list(TRENZA[formato]))] if formato in TRENZA else []
     if _con_ajustes(info):
-        extra.append(_codigo(GUION_AJUSTES))
+        extra.append(_codigo(GUION_AJUSTES, GUION_CINTA))
     return _huella(mallas, F["muestras"], F["tam"], _codigo(*CODIGO_RENDER), blender.APLASTAR, CYCLES, PUNTA,
                    "tapas", "sigma", {k: v for k, v in info.items() if k != "base"}, "T22b", GPU_VIDEO, *extra)
 
 
 def _con_ajustes(info: dict) -> bool:
-    """Si los cuadros de una escena llevan los dos de TRES_AJUSTES que solo pone GUION_AJUSTES."""
-    return bool({"sin_trazado", "sin_temblor"} & info.get("ajustes", {}).keys())
+    """Si los cuadros de una escena llevan algo que solo pone GUION_AJUSTES: dos de TRES_AJUSTES o la cinta de una cuerda clara."""
+    return bool({"sin_trazado", "sin_temblor"} & info.get("ajustes", {}).keys()) or "cintas" in info.get("aspecto", {})
 
 
 def guion(info: dict) -> Path:
-    """El guion de Blender que dibuja los cuadros de una escena: render/blender/video.py o, con los tres ajustes,
-    GUION_AJUSTES."""
+    """El guion de Blender que dibuja los cuadros de una escena: render/blender/video.py o, con los tres ajustes
+    o con la cinta de una cuerda clara, GUION_AJUSTES."""
     from .video import RAIZ, RENDER_VIDEO
     return RAIZ / GUION_AJUSTES if _con_ajustes(info) else RENDER_VIDEO
 
@@ -547,12 +556,13 @@ GUION_UTILERIA_AJUSTES = "render/blender/utileria_ajustes.py"
 # veces la de antes, sin tocar el sol (nudos/luz_practica.py). Va en todos los formatos, también en las previas, y por eso
 # todos los de los 33 se dibujan con GUION_UTILERIA_AJUSTES. En los pilotos, la de siempre.
 RELLENO_33 = 1.6
-CODIGO_PRACTICA_33 = (GUION_UTILERIA_AJUSTES, GUION_AJUSTES, "render/blender/luz_practica.py", "nudos/luz_practica.py")
+CODIGO_PRACTICA_33 = (GUION_UTILERIA_AJUSTES, GUION_AJUSTES, GUION_CINTA, "render/blender/luz_practica.py", "nudos/luz_practica.py")
 
 
 def aspecto_practica(slug: str) -> dict:
-    """Lo que «En la práctica» de un nudo le cambia al aspecto de su lugar: en los 33, la cinta blanca de la punta y la luz de
-    relleno; en los pilotos, nada. La luz la pone render/blender/luz_practica.py: el guion que dibuje tiene que importarlo."""
+    """Lo que «En la práctica» de un nudo le cambia al aspecto de su lugar: en los 33, las cintas de la punta y la luz de
+    relleno; en los pilotos, nada. La cinta de la cuerda clara y la luz las pone render/blender/luz_practica.py: el guion que
+    dibuje tiene que importarlo."""
     return {} if slug in PILOTOS_HECHOS else {**_cinta(slug), "relleno": RELLENO_33}
 
 

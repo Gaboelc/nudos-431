@@ -13,9 +13,10 @@ import sys
 
 import numpy as np
 
-from .armado import CINTA_33, RELLENO_33
+from .armado import CINTA_33, CINTA_CLARA_33, RELLENO_33
 
-OPCIONES = [("blanca", "Blanca", list(CINTA_33)), ("hoy", "La de hoy", [226, 92, 22]), ("marino", "Azul marino", [20, 38, 92]),
+OPCIONES = [("blanca", "Blanca", list(CINTA_33)), ("hoy", "La de hoy", [226, 92, 22]),
+            ("marino", "Azul marino", list(CINTA_CLARA_33)),
             ("negra", "Negra", [24, 24, 28])]
 MESA = "brillo-pescador"      # la punta de la crema, con el tramo resaltado hasta la cinta
 VIENTO, TOMA = "viento-alero-1", "lugares-tienda-tensor"
@@ -51,7 +52,7 @@ def dibujar(que: str) -> None:
     from . import prueba_aspecto_videos as P
     from .prueba_luz import _blender, _carpeta
     if que == "mesa":
-        ops = [{"clave": c, "resaltado": "real-vivo", "aspecto": {"cinta": list(CINTA_33), "cinta_clara": rgb}}
+        ops = [{"clave": c, "resaltado": "real-vivo", "aspecto": {"cinta": list(CINTA_33), "cintas": {"real-claro": rgb}}}
                for c, _, rgb in OPCIONES]
         P.dibujar([MESA], ops, "cinta", True, (3840, 2160))
     else:

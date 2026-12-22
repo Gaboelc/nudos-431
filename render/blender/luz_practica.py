@@ -14,6 +14,7 @@ import bpy
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import cinta_clara  # noqa: E402,F401  (la cinta de la cuerda crema: así las escenas la toman con la misma línea)
 import utileria as U  # noqa: E402
 from nudos.luz_practica import factores as cuenta  # noqa: E402
 

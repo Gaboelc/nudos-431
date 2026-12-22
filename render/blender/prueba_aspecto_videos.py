@@ -51,10 +51,8 @@ def armar(escena, t: dict, o: dict, motor: str) -> None:
     asp.entorno(escena, a, t, motor)
     seg._PUESTAS.clear()        # las cuerdas de la opción anterior ya no están
     for k, c in enumerate(t.get("cuerdas") or [{"malla": t["malla"], "estilo": o.get("estilo", t["estilo"])}]):
-        # La opción puede traer otra cinta para la cuerda clara («cinta_clara»).
-        suyo = {**a, "cinta": a["cinta_clara"]} if c["estilo"] == "real-claro" and "cinta_clara" in a else a
         nombre = f"cuerda-{k}" if k else "cuerda"
-        mat = asp.materiales(suyo, c["estilo"], o.get("resaltado", t["resaltado"]), nombre[6:])
+        mat = asp.materiales(a, c["estilo"], o.get("resaltado", t["resaltado"]), nombre[6:])
         asp.con_desenfoque(seg.poner_cuerda(nombre, c["malla"], mat))
     asp.camara(escena, t["camara"], t["foco"], a.get("fstop"))
 
