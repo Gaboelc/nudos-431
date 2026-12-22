@@ -7,7 +7,8 @@ Que las previas de `prueba-atar` se dibujen unas 10 veces más rápido, sin toca
 ## Qué falta
 
 - [x] Que Gabriel vea la comparación y diga si se queda el dibujo nuevo: «Sí, la rápida» (22 dic). El de antes sigue con `NUDOS_PREVIA=cycles`.
-- [ ] La gestora: `NUDOS_PREVIA` en `docs/comandos.md` (`prueba-atar`), la ventana de la suite entera e integrar la rama `claude/previa-rapida-sobre-main`.
+- [x] La suite entera e integrar en `main` (22 dic).
+- [ ] La gestora: `NUDOS_PREVIA` en `docs/comandos.md` (`prueba-atar`).
 
 ## Lo hecho
 
@@ -44,7 +45,7 @@ A 960 × 540, 16 muestras, siempre dentro del candado, con otras sesiones usando
 - **El corte y el aviso, con el Blender de verdad:** Blender suspendido 5 s en el cuadro 25 dio el aviso a los 3 s; muerto en el 60, se redibujaron solo los 40 que faltaban; muerta la orden entera en el 40, Blender se cerró en 0,2 s y la corrida siguiente dibujó solo los otros 60. El cuadro que sigue a una caída también se avisa como lento: es lo que tarda Blender en abrir.
 - **El prusik** se dibujó con el atado guardado (`D:/nudos/dos-cuerdas/prusik-final`), que es de una especificación anterior: tiene 706 y 1382 nodos, y el modelo de ahora 707 y 1277. El reparto se le puso a mano, y el resaltado puede quedar un poco corrido. Con el reparto de ahora el dibujo se niega y lo dice.
 - **En la eslinga** la cuerda se ve delgada en el canto de la tabla: en el atado, su centro va a unos 0,2 d de la madera. No es del dibujo.
-- **Sin comprobar:** la suite entera.
+- **La suite entera** (22 dic, 5:26 a 5:44): 3126 pasan y 61 se saltan, casi todas porque en este worktree no está `recursos/`.
 
 ## Las muestras
 
