@@ -1517,12 +1517,33 @@ def test_el_chicote_del_constrictor_cae_a_la_mesa_sin_mover_el_nudo():
 def test_los_nudos_con_la_cola_en_u():
     from nudos.animar import COLA_EN_U, COLA_U_PAUSAS
     assert COLA_EN_U == {"presilla-de-alondra", "ballestrinque", "constrictor", "vuelta-de-cornamusa",
-                         "ballestrinque-doble", "nudo-de-liberacion-rapida", "media-llave-y-dos-cotes"}
+                         "ballestrinque-doble", "nudo-de-liberacion-rapida", "media-llave-y-dos-cotes",
+                         "tensor-ajustable"}
     # En el ballestrinque doble, solo desde la pausa 3 (Gabriel pidió el cambio en los pasos 3 a 5; el 2,
     # aprobado el 9 dic, no cambia). En la media llave, desde la 2, y en la liberación, la 1 y la 2: con la U
-    # en la 1 de la media llave y en la 3 de la liberación, el motor no ataba el paso siguiente.
+    # en la 1 de la media llave y en la 3 de la liberación, el motor no ataba el paso siguiente. En el tensor
+    # ajustable, solo la 1 (Gabriel, 21 dic).
     assert COLA_U_PAUSAS == {"ballestrinque-doble": {3, 4, 5}, "media-llave-y-dos-cotes": {2, 3, 4},
-                             "nudo-de-liberacion-rapida": {1, 2}}
+                             "nudo-de-liberacion-rapida": {1, 2}, "tensor-ajustable": {1}}
+
+
+def test_la_cola_del_tensor_ajustable_va_en_u_solo_en_la_pausa_1(monkeypatch):
+    # Gabriel, 21 dic: «A» (la cola en U junto a la estaca desde el final del paso 1). Las demás pausas y la
+    # cuerda de la ficha de la 1 no se mueven, y la punta espera más cerca de la entrada del paso 2.
+    from nudos import animar
+    from nudos.prueba_blender import construir_pilotos
+    m = construir_pilotos(["tensor-ajustable"])["tensor-ajustable"]
+    P = animar.poses_atado(m)
+    monkeypatch.setattr(animar, "COLA_EN_U", animar.COLA_EN_U - {"tensor-ajustable"})
+    H = animar.poses_atado(m)
+    assert animar.comprobar_poses(P, animar._solido_libre(m.spec, P[-1].n), m.spec) == []
+    for a, b in zip(H, P):
+        assert (a.X.shape == b.X.shape and np.allclose(a.X, b.X)) == (a.n != 1), a.n
+    a, b = H[0], P[0]
+    k = int((a.o + a.largo) / a.h)
+    assert np.allclose(a.X[:k], b.X[:k])
+    entrada = m.pasos[1].puntos[-1][:2]
+    assert np.linalg.norm(b.X[-1, :2] - entrada) < 0.6 * np.linalg.norm(a.X[-1, :2] - entrada)
 
 
 def test_la_cola_del_ballestrinque_doble_va_en_u_solo_desde_la_pausa_3(monkeypatch):
