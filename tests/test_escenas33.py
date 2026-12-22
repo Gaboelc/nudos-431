@@ -2486,3 +2486,15 @@ def test_el_firme_del_puno_cuelga_a_plomo_sin_mover_las_vueltas():
     assert np.abs(np.linalg.norm(np.diff(Q, axis=0), axis=1) - np.linalg.norm(np.diff(W, axis=0), axis=1)).max() < 1e-9
     bajo = np.flatnonzero(Q[:, 2] < 160.0 - ERa.CAE_DESDE - 2 * ERa.CAE_ANCHO)
     assert len(bajo) and np.linalg.norm(Q[bajo, :2] - Q[bajo[-1], :2], axis=1).max() < 0.5
+
+
+def test_una_cuerda_que_se_arruga_en_ondas_y_vuelve_es_una_falla():
+    h, t = 0.2, np.linspace(0.0, 2 * np.pi, 1000)
+    aro = np.column_stack([32 * np.cos(t), 32 * np.sin(t), 0 * t])
+    def cuadro(ondas, achica=1.0):
+        return aro * (achica * (1 + ondas * np.sin(40 * t) / 32))[:, None]
+    visible = [None] * 200
+    assert ERa.con_ondas([cuadro(0.0, 1 - 0.002 * k) for k in range(200)], visible, h) == []            # se aprieta
+    assert ERa.con_ondas([cuadro(0.3 * k / 200) for k in range(200)], visible, h) == []                 # se dobla y se queda
+    con = [cuadro(0.5 * np.exp(-((k - 100) / 20.0) ** 2)) for k in range(200)]
+    assert "se ondula" in ERa.con_ondas(con, visible, h)[0]
