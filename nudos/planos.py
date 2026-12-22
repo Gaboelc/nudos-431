@@ -1119,8 +1119,8 @@ TOMAS = {
                             "pos": (-110.0, -525.0, 90.0), "alto": 1.5},
         # La mira, bajo el suelo: así entran enteros los dos nudos de la estaca 1 y sus chicotes (Gabriel, 21 dic: la B).
         # En el horizontal, más abajo todavía, para que haya suelo bajo el pie de la estaca.
-        "perimetro-lejos": {"mira": (0.0, -150.0, -20.0), "ancho": (0.0, -150.0, -32.0), "pos": (-760.0, -760.0, 330.0),
-                            "alto": 1.75},
+        "perimetro-lejos": {"mira": (0.0, -150.0, -20.0), "ancho": (0.0, -150.0, -32.0), "angosto": (-32.3, -109.7, -20.0),
+                            "pos": (-760.0, -760.0, 330.0), "alto": 1.45},
         # El viento del alero de la esquina −y de la puerta: el nudo de liberación rápida en su anilla y el tensor
         # ajustable en el pie de su estaca.
         "tensor": {"mira": (137.5, -272.0, 8.0), "angosto": (133.8, -267.3, 8.0), "pos": (95.0, -306.0, 28.0),
@@ -1166,7 +1166,7 @@ TOMAS = {
         "ocho-cerca": {"mira": (-3.1, -8.3, 104.0), "pos": (-13.4, 8.9, 106.8), "alto": 1.3},
         "roldana": {"mira": (-8.7, 3.0, 604.0), "pos": (-60.0, 55.0, 616.0), "alto": 1.3},
         "roldana-cerca": {"mira": (-8.7, 3.0, 606.0), "pos": (-35.0, 30.0, 610.0), "alto": 1.3},
-        "asta-entera": {"mira": (-20.0, 0.0, 345.0), "pos": (-460.0, 1100.0, 330.0), "alto": 1.3},
+        "asta-entera": {"mira": (-20.0, 0.0, 345.0), "pos": (-460.0, 1100.0, 330.0), "alto": 1.2},
         "aguja": {"mira": (-9.7, 0.8, 567.4), "pos": (-49.7, 16.8, 565.4), "alto": 1.3},
         "aguja-cerca": {"mira": (-9.7, 0.8, 565.0), "pos": (-36.0, 11.0, 566.0), "alto": 1.3},
         "bandera-medio": {"mira": (-45.0, 0.0, 515.0), "pos": (-150.0, 330.0, 470.0), "alto": 1.4},
@@ -1181,8 +1181,10 @@ TOMAS = {
         "amarres-cerca": {"mira": (2.0, 0.0, 287.5), "pos": (70.0, 115.0, 287.0), "alto": 1.3},
         "asta-medio": {"mira": (-20.0, 0.0, 420.0), "pos": (-260.0, 560.0, 340.0), "alto": 1.5},
         # El asta que se para, entera, de acostada a parada, con las estacas de sus tres vientos, que «amarres» no ve.
-        # Gabriel: «A, de lejos» (21 dic).
-        "asta-se-para": {"mira": (0.0, -180.0, 280.0), "pos": (1211.0, 695.0, 433.0), "alto": 1.5},
+        # Gabriel: «A, de lejos» (21 dic). El vertical la mira desde otro lado: desde este no cabía y quedaba detrás del
+        # fondo (22 dic).
+        "asta-se-para": {"mira": (0.0, -180.0, 280.0), "pos": (1211.0, 695.0, 433.0), "angosto": (65.4, -147.8, 320.5),
+                         "lado": (-65.4, 1597.8, 359.7), "alto": 1.0914},
         # La parte de abajo del asta, con la cornamusa y la bandera que baja, del lado de la cornamusa.
         "asta-baja": {"mira": (-10.0, 0.0, 235.0), "pos": (-400.0, -255.0, 215.0), "alto": 1.5},
     },
@@ -1260,7 +1262,8 @@ def tomas(lugar, ap: dict | None, asp: float, area=None) -> dict:
     """Las tomas de un lugar como cámaras del video (pos, target, fov y aspecto), todas con el mismo campo
     de visión. En el vertical (`asp` < 1) se alejan su `alto` y suben lo que mira, para que quede en el
     medio de `area` (el nudo, entre el 22 % y el 62 % del alto). `ancho`: la mira del horizontal, si es otra. `angosto`: la del vertical,
-    si es otra; la cámara entera se corre con ella, sin girar."""
+    si es otra; la cámara entera se corre con ella, sin girar. `lado`: hacia dónde queda la cámara del vertical desde lo que
+    mira, si lo ve desde otro lado."""
     from . import utileria as U
     out = {}
     for nombre, t in TOMAS[lugar.clave].items():
@@ -1279,6 +1282,8 @@ def tomas(lugar, ap: dict | None, asp: float, area=None) -> dict:
             pos = np.asarray(c["pos"], float)
         if asp < 1.0:
             va = (pos - mira) * t["alto"]
+            if "lado" in t:
+                va = np.asarray(t["lado"], float) * np.linalg.norm(va) / np.linalg.norm(t["lado"])
             mira = np.asarray(t.get("angosto", mira), float)
             pos = mira + va
             if area is not None:
