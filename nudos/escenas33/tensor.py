@@ -41,6 +41,7 @@ TOCA = 1.6              # d: a menos de esto de lo demás del nudo, el firme ya 
 ENTRA_AL_NUDO = 4.0     # d: lo que tarda el firme en pasar de la recta a como entra al nudo
 APOYO = 2.6             # d: del eje de la estaca, lo que está apoyado en ella (la vuelta)
 VIENTO_COMBA = 1.5      # d: lo que cuelga un viento tenso (`lugares.VIENTO_COMBA`)
+SIGUE = 0.25            # s: lo que se suaviza el nudo que la cámara sigue
 ACORTA_MAX = 0.006      # lo más que la tienda acorta la línea al tensarla (0,9 d en 150)
 
 
@@ -297,6 +298,29 @@ def armar(Xs: list, fases: dict, fallas: list, M, seno, w, h: float, aviso=print
                "quiebres": peor}
     return Escena33(X, fases, list(fallas) + con_quiebre + [f"viento: {x}" for x in v.fallas], medidas,
                     cuerdas=cuerdas, datos={"seno": seno.tolist()})
+
+
+def centro_del_nudo(X, pie) -> np.ndarray:
+    """El centro del tensor en la cuerda X: el de sus nodos que tocan otra parte de ella, sin contar los de la estaca."""
+    X = np.asarray(X, float)
+    i = np.arange(len(X))
+    D = np.linalg.norm(X[:, None] - X[None], axis=2)
+    D[np.abs(i[:, None] - i[None]) < 20] = np.inf
+    return X[(D.min(axis=1) < 1.3) & (np.linalg.norm(X - np.asarray(pie, float), axis=1) > 4.0)].mean(axis=0)
+
+
+def siguiendo(X: list, desde: int, toma: dict, pie) -> np.ndarray:
+    """La cámara (posición y mira) de cada cuadro de la escena para la toma de cerca, desde el cuadro `desde`: la de
+    `toma`, con el nudo en el medio, que va con él cuando corre. Quieta, en el horizontal él queda en el borde y en el vertical se sale."""
+    from scipy.ndimage import gaussian_filter1d
+    K, hechos = [], {}
+    for W in X[desde:]:
+        if id(W) not in hechos:
+            hechos[id(W)] = centro_del_nudo(W, pie)
+        K.append(hechos[id(W)])
+    mira = gaussian_filter1d(np.asarray(K), SIGUE * P.FPS, axis=0, mode="nearest")
+    out = np.hstack([mira + np.asarray(toma["pos"], float) - np.asarray(toma["target"], float), mira])
+    return np.vstack([np.repeat(out[:1], desde, axis=0), out])
 
 
 def _comba_de(L) -> float:
