@@ -306,7 +306,8 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
     ),
     # El asta. El ocho: el tope en la punta de la driza, junto a la cornamusa, los dos lazos que se aprietan, la driza que
     # corre hacia arriba hasta la roldana, el segundo tirón y el asta entera. Sin viento. Mientras corre, la cámara sube
-    # con el ocho de «ocho» a «roldana» (Gabriel, 21 dic: «A»): la da la escena, `escenas33.roldana.siguiendo`.
+    # con el ocho de «ocho» a «roldana» (Gabriel, 21 dic: «A»): la da la escena, `escenas33.roldana.siguiendo`. Al
+    # final, el ocho topado, en «roldana», y un corte al asta entera (Gabriel, 21 dic: «A»).
     "driza-en-la-roldana": (
         Plano("atar", (Voz("para"), Voz("hace")), (Motor("paso 1", 4.0, a="paso 3", rampa=True),), ((0.0, "ocho"),),
               minimo=8.0),
@@ -315,8 +316,8 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
               cola=0.0),
         Plano("trabado", (), (Motor("tiron", 1.0, espera=0.5),), ((0.0, "roldana-cerca"),), minimo=3.0,
               silencio=SILENCIO),
-        Plano("lejos", (Voz("cierre"),), (), ((0.0, "asta-medio"), (1.0, "asta-entera")), minimo=7.0,
-              cola=FIN_CAPITULO),
+        Plano("topado", (), (), ((0.0, "roldana"),), minimo=2.5),
+        Plano("lejos", (Voz("cierre"),), (), ((0.0, "asta-entera"),), minimo=4.5, cola=FIN_CAPITULO),
     ),
     # El nudo aguja en el destorcedor de arriba: la bandera se engancha y sube, el viento la hace girar con el
     # destorcedor, y de lejos sube hasta la bandera, callado (no lleva cierre).
