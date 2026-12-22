@@ -390,4 +390,4 @@ def previa(e, escena: str, destino: Path, nombre: str | None = None, aviso=print
     camara = camaras(e, escena, lugar, lin, tomas)
     aviso(f"  previa de {escena}: {len(lin)} cuadros")
     return previa_escena(cuerdas_previa(e, cuadros), objetos_previa(escena, e, cuadros), camara, Path(destino),
-                         nombre or escena, aviso)
+                         nombre or escena, aviso, fov=PL.FOV)

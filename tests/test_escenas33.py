@@ -2178,3 +2178,28 @@ def test_el_aro_del_motor_deja_la_cuerda_tocando_el_alambre_por_dentro():
     r = np.hypot(V[:, 0], V[:, 1])
     # La barrera deja el eje a 1 d de la malla: por dentro queda a 0,75 del eje del alambre, donde se tocan.
     assert ANILLA["R"] - (r.min() - 1.0) == pytest.approx(ANILLA["r"] + 0.5, abs=0.06)
+
+
+def test_la_previa_lleva_la_lente_del_video_solo_si_se_la_piden(monkeypatch, tmp_path):
+    """Los pilotos salen como siempre: su lote no la nombra, y Blender usa la fija de antes."""
+    import json
+
+    from nudos import blender, prueba_falla as PF
+    lotes = []
+
+    class Blender:
+        stdout = ()
+
+        def __init__(self, orden, **_):
+            lotes.append(json.loads(Path(orden[orden.index("--lote") + 1]).read_text(encoding="utf-8")))
+
+        def wait(self):
+            return 0
+    monkeypatch.setattr(blender, "ejecutable", lambda: "blender")
+    monkeypatch.setattr(PF.subprocess, "Popen", Blender)
+    monkeypatch.setattr(PF.subprocess, "run", lambda *a, **k: None)
+    cuerdas = [(np.zeros((1, 2, 3)), np.zeros(1, int), np.eye(4)[None])]
+    PF.previa_escena(cuerdas, [], np.zeros((1, 6)), tmp_path, "x")
+    PF.previa_escena(cuerdas, [], np.zeros((1, 6)), tmp_path, "x", fov=PL.FOV)
+    sin, con = ({k: v for k, v in q.items() if k not in ("datos", "salida")} for q in lotes)
+    assert "fov" not in sin and con == {**sin, "fov": PL.FOV}
