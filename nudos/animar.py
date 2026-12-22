@@ -1330,8 +1330,8 @@ COLA_EN_U = {"presilla-de-alondra", "ballestrinque", "constrictor", "vuelta-de-c
 # Las pausas con la cola en U, si no son todas. Ballestrinque doble, desde la 3: el paso 2, aprobado el 9 dic,
 # no cambia. Media llave y dos cotes, desde la 2: con la U en la 1, el motor no ataba el paso 2 (la segunda
 # vuelta al poste se zafaba, a 5,9 d de la pose; 16 dic). Liberación rápida, la 1 y la 2: con la U en la 3,
-# en el paso 4 la cuerda se estiraba un 1,3 % (18 dic). El fugitivo no va en U: la 2 y la 3 son el comienzo y
-# el final del paso 3, aprobado el 9 dic, y con la U en la 1 el paso 2 quedaba a 10 d de la pose (18 dic).
+# en el paso 4 la cuerda se estiraba un 1,3 % (18 dic). El fugitivo no va aquí: con la U en la 1 el paso 2
+# quedaba a 10 d de la pose (18 dic), en la 2 no cabe, y la de la 3 se acuesta al final (`COLA_U_AL_FINAL`).
 COLA_U_PAUSAS = {"ballestrinque-doble": {3, 4, 5}, "media-llave-y-dos-cotes": {2, 3, 4},
                  "nudo-de-liberacion-rapida": {1, 2}}
 # Los pasos en que la vuelta de la U se forma quieta, detrás de la punta (`_vuelta_u`, `_doblado`), y no
@@ -1339,6 +1339,16 @@ COLA_U_PAUSAS = {"ballestrinque-doble": {3, 4, 5}, "media-llave-y-dos-cotes": {2
 # la punta recorría la horquilla de la cola de la pausa 2 (unos 25 d de ida y otros tantos de vuelta) y se
 # doblaba en un gancho al pasar por su vuelta.
 COLA_U_DOBLA = {("nudo-de-liberacion-rapida", 2)}
+# Los pasos en que la cola acostada dobla más abierta que COLA_RADIO, y con qué radio. Ocho 2: la cola va hacia
+# un lado 45° justo donde termina la ficha, y en la roldana, casi de canto, se veía una esquina (21 dic).
+COLA_ABIERTA = {("ocho", 2): 8.0}
+# Los pasos que terminan acostando la cola en U: el paso, igual que siempre, y después la mano toma la punta y
+# dobla la cola junto al nudo (`_acostar_u`). Fugitivo 3 (Gabriel, 21 dic: «Con el fugitivo, sí»): el seno del
+# paso 3 no mueve la cola, y en el 4 la punta volvía desde 40 d detrás del palo.
+COLA_U_AL_FINAL = {("fugitivo", 3)}
+ACOSTAR_VEL = 14.0    # d/s: la mano que dobla la cola (`_acostar_u`), que no enseña nada: la U tarda unos 4,5 s
+ACOSTAR_ARRANCA = 0.5 # s: lo que tarda en llegar a esa velocidad, y en parar
+ACOSTAR_PUNTA = 3.0   # d: lo que la mano ya lleva de vuelta de la U al terminar de doblarla
 DOBLA_DESDE = 0.3     # la U chica que se dobla, en parte de la U entera (`_doblado`)
 DOBLA_RECTO = 7.0     # d: lo que sale derecho más allá de donde se dobla, antes de doblar
 # Los pasos en que la punta enhebra sin ir más despacio junto a los cruces (VEL_CRUCE). Fugitivo 4 (Gabriel,
@@ -1488,6 +1498,7 @@ class PoseVideo:
                                        # tirar (`RECOGER_ENHEBRAR`)
     recoge_aire: bool = False          # y si ya desde el aire (`RECOGER_AIRE`)
     dobla_u: bool = False              # si la vuelta de la cola en U se forma quieta (`COLA_U_DOBLA`)
+    sin_u: np.ndarray | None = None    # en COLA_U_AL_FINAL, la pose antes de acostar la cola en U
     seguido: bool = False              # si enhebra sin ir más despacio junto a los cruces (`ENHEBRA_SEGUIDO`)
     apretar: list | None = None        # el nudo terminado apretándose: los estados que sigue la guía
                                        # (`_tramo_apretar`, `aprieta_como_ficha`)
@@ -1649,7 +1660,7 @@ def _primero_debajo(solido, P) -> bool:
     return False
 
 
-def _cola(Xf, hf, largo: float, otros, solido=None, camara: bool = True):
+def _cola(Xf, hf, largo: float, otros, solido=None, camara: bool = True, radio: float = COLA_RADIO):
     """La cola de más que sale de la punta de la ficha Xf, con la dirección de su último tramo,
     acostada sobre la mesa en la primera dirección (seguir derecho, o doblar de a 15° a un lado y
     al otro) que, vista desde arriba, no pasa a menos de COLA_LIBRE de la cuerda ni, donde ya está
@@ -1658,7 +1669,8 @@ def _cola(Xf, hf, largo: float, otros, solido=None, camara: bool = True):
     puntos (M, 3) y su largo desde la punta (en el espacio), o None si no cabe en ninguna:
     entonces la cuerda de más espera en una bolsa (`_bolsas`). Sin `camara`, prueba las
     direcciones en orden, sin dejar al final las que se alejan de la cámara (`_giros_cola`): la
-    cola que va bajo el poste porque el paso siguiente empieza por ahí (`poses_video`)."""
+    cola que va bajo el poste porque el paso siguiente empieza por ahí (`poses_video`). `radio` es
+    el de la curva con que toma su dirección (`COLA_ABIERTA`)."""
     from scipy.spatial import cKDTree
     p0, t0, z0 = Xf[-1, :2], _direccion(Xf, hf, True, largo=hf), float(Xf[-1, 2])
     # La pendiente con que llega la punta (la que baja de un cruce): la cola la sigue, sin codo.
@@ -1693,15 +1705,15 @@ def _cola(Xf, hf, largo: float, otros, solido=None, camara: bool = True):
     if isinstance(solido, Poste) and _debajo(solido, Xf[-1]) is False:
         giros = _giros_fuera(solido, p0, t0, largo, giros, apoyo)
     for g in giros:
-        pts, u = _camino_cola(p0, t0, largo, g)
+        pts, u = _camino_cola(p0, t0, largo, g, radio)
         pide = COLA_JUNTO + (COLA_LIBRE - COLA_JUNTO) * np.clip(u / COLA_ARRANQUE, 0, 1)
         if plano is None or np.all(plano.query(pts)[0] >= pide):
             P = np.column_stack([pts, a_la_mesa(u)])
             if solido is not None:
                 mesa = P[:, 2] <= apoyo + 0.25
-                vuelta = u <= abs(g) * COLA_RADIO
+                vuelta = u <= abs(g) * radio
                 if (_bajo_solido(solido, P[mesa & ~vuelta]) > hondo
-                        or _bajo_solido(solido, P[mesa & vuelta]) > hondo + COLA_RADIO):
+                        or _bajo_solido(solido, P[mesa & vuelta]) > hondo + radio):
                     continue
                 # Ni al bajar a la mesa entra en él: en el paso 1 del ballestrinque doble, la punta
                 # está sobre el poste, y la cola que seguía derecho bajaba por dentro de él (0,82 d).
@@ -2187,13 +2199,13 @@ def _deposito(Xf, hf, o: float, N: int, h: float) -> np.ndarray:
 
 
 def _pose_video(Xf, hf, o, largo, cola, N, h, bolsa=None, solido=None, encima=False, aire=False,
-                camara=True, u=None):
+                camara=True, u=None, radio=COLA_RADIO):
     """La cuerda del video de una pose: el depósito sigue derecho al firme de la ficha, la ficha
     va remuestreada en la grilla del video y la cola sale de su punta, acostada (`_cola`). Con
     `bolsa` (a, b, Y, sf), no hay cola: el tramo de a a b de la ficha va inflado (Y, en los puntos
     sf de la ficha) y mide `cola` más. Con `encima`, la cola cae encima de lo que cruza
     (`_cola_encima`), y con `aire`, va por el aire (`_cola_aire`). Con `u` (meta, caja), va en U
-    (`_cola_u`). Da la cuerda y el mapa σ de la ficha → σ (None sin bolsa)."""
+    (`_cola_u`). `radio` es el de la curva de la cola acostada. Da la cuerda y el mapa σ de la ficha → σ (None sin bolsa)."""
     sig = np.arange(N) * h
     X = np.empty((N, 3))
     dep = sig < o - 1e-9
@@ -2223,7 +2235,7 @@ def _pose_video(Xf, hf, o, largo, cola, N, h, bolsa=None, solido=None, encima=Fa
         else:
             C = None if u is None else _cola_u(Xf, hf, cola + h, [X[dep]], solido, *u)
             if C is None:
-                C = _cola(Xf, hf, cola + h, [X[dep]], solido, camara=camara)
+                C = _cola(Xf, hf, cola + h, [X[dep]], solido, camara=camara, radio=radio)
         if C is None:
             raise TrazadoError("la cola de más no cabe " + ("encima" if encima else "por el aire" if aire
                                                             else "acostada"))
@@ -2297,12 +2309,10 @@ def poses_video(modelo, deposito: float = DEPOSITO_FINAL) -> list[PoseVideo]:
     # detrás de él (Gabriel, 16 dic).
     en_u = [None] * len(P)
     if spec.slug in COLA_EN_U:
-        x0, y0 = Xf[-1][:, :2].min(axis=0) - COLA_U_MARGEN
-        x1, y1 = Xf[-1][:, :2].max(axis=0) + COLA_U_MARGEN
         for k in range(len(P) - 1):
             if (modos[k + 1] == "punta" and cola[k] >= COLA_U_MIN
                     and P[k].n in COLA_U_PAUSAS.get(spec.slug, {P[k].n})):
-                en_u[k] = (Xf[k + 1][max(0, r1s[k + 1] - 1), :2], (x0, x1, y0, y1))
+                en_u[k] = (Xf[k + 1][max(0, r1s[k + 1] - 1), :2], _caja_u(Xf[-1]))
                 debajo[k] = False
 
     def bajo_poste(k):
@@ -2315,9 +2325,10 @@ def poses_video(modelo, deposito: float = DEPOSITO_FINAL) -> list[PoseVideo]:
     # que salía en diagonal no dejaba atar el paso 2 (9 dic). Donde no queda bajo él, la regla sigue.
     camara = [not (debajo[k] and cola[k] > 1e-9 and bajo_poste(k)) for k in range(len(P))]
     sol = [None if debajo[k] else sol[k] for k in range(len(P))]
+    radio = [COLA_ABIERTA.get((spec.slug, r.n), COLA_RADIO) for r in P]
     acostada = [cola[k] <= 1e-9
                 or (en_u[k] is not None and _cola_u(Xf[k], hf[k], cola[k] + h, [dep[k]], sol[k], *en_u[k]) is not None)
-                or _cola(Xf[k], hf[k], cola[k] + h, [dep[k]], sol[k], camara=camara[k]) is not None
+                or _cola(Xf[k], hf[k], cola[k] + h, [dep[k]], sol[k], camara=camara[k], radio=radio[k]) is not None
                 for k in range(len(P))]
     grupos, g = [], []
     for k in range(len(P)):
@@ -2356,7 +2367,7 @@ def poses_video(modelo, deposito: float = DEPOSITO_FINAL) -> list[PoseVideo]:
         b = bolsas.get(k)
         try:
             X, mapa = _pose_video(Xf[k], hf[k], o[k], L[k], cola[k], N, h, b, sol[k], encima[k], aire[k],
-                                  camara=camara[k], u=en_u[k])
+                                  camara=camara[k], u=en_u[k], radio=radio[k])
         except TrazadoError as e:
             raise TrazadoError(f"Paso {r.n}: {e}") from e
         p = PoseVideo(r.n, X, h, o[k], L[k], 0.0 if b else cola[k], Xf[k], hf[k], None, r.esperada,
@@ -2370,6 +2381,11 @@ def poses_video(modelo, deposito: float = DEPOSITO_FINAL) -> list[PoseVideo]:
             # paso 4 del as de guía, lo resaltado iba detrás, por el fondo de la gaza grande).
             fin = total if r.resaltado[1] >= L[k] - hf[k] else p.en_video(r.resaltado[1])
             p.resaltado = (p.en_video(r.resaltado[0]), fin)
+        if (spec.slug, r.n) in COLA_U_AL_FINAL and k + 1 < len(P) and modos[k + 1] == "punta":
+            u = (Xf[k + 1][max(0, r1s[k + 1] - 1), :2], _caja_u(Xf[-1]))
+            solido = _solido_libre(spec, r.n)
+            if _cola_u(Xf[k], hf[k], cola[k] + h, [dep[k]], solido, *u) is not None:
+                p.sin_u, p.X = X, _pose_video(Xf[k], hf[k], o[k], L[k], cola[k], N, h, None, solido, u=u)[0]
         out.append(p)
     video = getattr(spec, "video", None)
     for x in getattr(video, "intermedias", ()):
@@ -2402,6 +2418,13 @@ def _pose_intermedia(spec, x, previa: PoseVideo, P: PoseVideo) -> PoseVideo:
         fin = (N - 1) * h if r.resaltado[1] >= L - hf else p.en_video(r.resaltado[1])
         p.resaltado = (p.en_video(r.resaltado[0]), fin)
     return p
+
+
+def _caja_u(X):
+    """Hasta dónde puede ir la cola en U (`_cola_u`): lo que ocupa el nudo terminado X, y COLA_U_MARGEN más."""
+    x0, y0 = X[:, :2].min(axis=0) - COLA_U_MARGEN
+    x1, y1 = X[:, :2].max(axis=0) + COLA_U_MARGEN
+    return x0, x1, y0, y1
 
 
 def poses_atado(modelo) -> list:
@@ -2580,6 +2603,21 @@ def _aire(p0, t0, p1, t1, alto: float) -> np.ndarray:
     m1 = np.r_[t1[:2], 0.0] * 0.6 * escala
     a, b = _hermite(p0, pm, m0, mm), _hermite(pm, p1, mm, m1)
     return np.vstack([a, b[1:]])
+
+
+AIRE_U_SUBE = 0.4       # cuánto sube la punta al salir de la U, contra lo que avanza
+AIRE_U_CURVA = 1.1      # y qué tan abierta es la curva (la tangente de las dos puntas, contra la distancia)
+
+
+def _aire_desde_u(p0, t0, p1, t1) -> np.ndarray:
+    """El camino de la punta cuando el paso anterior terminó acostando la cola en U
+    (COLA_U_AL_FINAL): la punta ya está junto a la entrada y mirando hacia ella, y va derecho, en una
+    sola curva y sin subir. En el fugitivo 4 la entrada está bajo el palo: con el arco de `_aire`, la
+    punta pasaba por encima, quedaba montada en el palo y el nudo salía mal (21 dic)."""
+    p0, p1 = np.asarray(p0, float), np.asarray(p1, float)
+    k = AIRE_U_CURVA * float(np.linalg.norm(p1 - p0))
+    m0 = np.r_[np.asarray(t0, float)[:2], AIRE_U_SUBE]
+    return _hermite(p0, p1, m0 / np.linalg.norm(m0) * k, np.r_[np.asarray(t1, float)[:2], 0.0] * k)
 
 
 AIRE_BAJO_DESDE = 25.0  # d: desde esto (visto desde arriba) hasta la entrada, la punta va por el aire bajo
@@ -3330,8 +3368,9 @@ def _tramo_largo_punta(A: PoseVideo, B: PoseVideo, solido=None, cinta=None,
             bajo = None
             Q, lq = _por_largo(_aire_derecho(A.X[-1], E, t_ent, alto))
         else:
-            bajo = None if B.arco else _aire_bajo(A.X[-1], t_ini, E, t_ent, alto, nudo, solido)
-            Q, lq = _por_largo(_aire(A.X[-1], t_ini, E, t_ent, alto) if bajo is None else bajo)
+            bajo = None if B.arco or A.sin_u is not None else _aire_bajo(A.X[-1], t_ini, E, t_ent, alto, nudo, solido)
+            Q, lq = _por_largo(_aire_desde_u(A.X[-1], t_ini, E, t_ent) if A.sin_u is not None
+                               else _aire(A.X[-1], t_ini, E, t_ent, alto) if bajo is None else bajo)
         Q2 = _alejar_aire(Q, nudo, solido)
         if Q2 is not Q:
             Q, lq = _por_largo(Q2)
@@ -4979,6 +5018,63 @@ def _tramo_largo_seno_poste(A: PoseVideo, B: PoseVideo, poste):
     return tr
 
 
+def _acostar_u(B: PoseVideo) -> list[CuadroGuia] | None:
+    """La mano que acuesta la cola en U, de `B.sin_u` a `B.X` (`COLA_U_AL_FINAL`): dobla la punta hacia atrás y la
+    trae de vuelta junto al nudo, y la vuelta de la U corre con ella hacia el nudo; de ahí en adelante, la cola
+    sale hacia donde va la U. Lo demás queda quieto, y nada pasa sobre la otra mitad de la cola. None si la cola
+    no termina en una U o no salía derecha."""
+    A, h, N = B.sin_u, B.h, len(B.X)
+    co = np.flatnonzero(np.arange(N) * h > B.fin + 1e-9)
+    if len(co) < 10:
+        return None
+    u = co * h - B.fin
+    p0, t0 = B.ficha[-1, :2], _direccion(B.ficha, B.h_ficha, True, largo=B.h_ficha)
+    vuelta = _vuelta_u(B.X[co], h, COLA_RADIO)
+    if vuelta is None:
+        return None
+    u0, R, g2, _, d, Lr = vuelta
+    fin_A = _direccion(A, h, True, largo=5.0)
+    if float(np.max(np.abs(_direccion(A[:co[-1] - int(10.0 / h)], h, True, largo=5.0) - fin_A))) > 0.02:
+        return None
+
+    def giro(v):
+        return math.atan2(t0[0] * v[1] - t0[1] * v[0], float(t0 @ v))
+    gA, gB, largo = giro(fin_A), giro(d), float(u[-1])
+    r2 = Lr - R * abs(g2)
+
+    def forma(s):
+        """La cola con la U a medio acostar, vista desde arriba."""
+        g1 = gA + (gB - gA) * float(_suave5(s))
+        ang = g2 * float(_suave5(min(1.0, s / 0.35)))
+        vuelve = ACOSTAR_PUNTA + (r2 - ACOSTAR_PUNTA) * float(_suave5(max(0.0, (s - 0.15) / 0.85)))
+        r1 = largo - COLA_RADIO * abs(g1) - R * abs(ang) - vuelve
+        Q, l = _camino_tramos(p0, t0, [("giro", g1, COLA_RADIO), ("recto", r1), ("giro", ang, R), ("recto", vuelve)],
+                              paso=0.05)
+        return np.column_stack([np.interp(u, l, Q[:, i]) for i in (0, 1)])
+    S = np.linspace(0.0, 1.0, 241)
+    formas = np.array([forma(s) for s in S])
+    # Lo que la forma no da exacto de las dos poses, repartido entre una y otra.
+    w = _suave5(S)[:, None, None]
+    formas = formas + (1.0 - w) * (A[co, :2] - formas[0]) + w * (B.X[co, :2] - formas[-1])
+    avance = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(formas, axis=0), axis=2).max(axis=1))])
+    dura = avance[-1] / ACOSTAR_VEL + ACOSTAR_ARRANCA
+    F = max(2, int(math.ceil(dura * FPS)))
+    t = np.arange(F + 1) / F * dura
+    vel = _suave(np.clip(np.minimum(t, dura - t) / ACOSTAR_ARRANCA, 0.0, 1.0))
+    hecho = np.concatenate([[0.0], np.cumsum((vel[1:] + vel[:-1]) / 2)])
+    guia, k = [], np.full(N, RESORTE)
+    LA, LB = (np.linalg.norm(np.diff(x, axis=0), axis=1) for x in (A, B.X))
+    for a in hecho[1:] / hecho[-1] * avance[-1]:
+        s = float(np.interp(a, avance, S))
+        j = min(int(s * (len(S) - 1)), len(S) - 2)
+        f = s * (len(S) - 1) - j
+        ws = float(_suave5(s))
+        G = A + ws * (B.X - A)
+        G[co, :2] = (1.0 - f) * formas[j] + f * formas[j + 1]
+        guia.append(_cuadro_largo(G, h, k, [0, N - 1], suelto=False, largos=LA + ws * (LB - LA)))
+    return guia
+
+
 def _entra_por_el_chicote(A: PoseVideo, B: PoseVideo) -> float | None:
     """Lo que entra en la gaza nueva de B por el lado del chicote: lo que su cuerda, pasado el
     cruce nuevo, está corrida por el camino de A (de 2 a 12 d después del cruce). None si B no
@@ -5942,7 +6038,18 @@ def _tramo_atado(A: PoseVideo, B: PoseVideo, solido=None, vuelta: bool = False) 
     # Si el firme forma una gaza, se forma volteando una bolsa (sin un anfitrión, que la bolsa no
     # conoce); si no, lo que cambia va guiado nodo a nodo.
     tira = False
-    if B.intermedia is not None:
+    if B.sin_u is not None:
+        import dataclasses
+        tr, tira = _tramo_atado(A, dataclasses.replace(B, X=B.sin_u, sin_u=None), solido, vuelta)
+        cola = _acostar_u(B)
+        if cola is None:
+            raise TrazadoError(f"Paso {B.n}: la cola no se puede acostar en U al final.")
+        n = tr.fases["asentar"][0]
+        fin = _asentado(A, B)
+        tr.guia = tr.guia[:n] + cola + fin
+        tr.fases.update(acostar=(n - 1, n + len(cola) - 1), asentar=(n + len(cola), n + len(cola) + len(fin) - 1))
+        tr.B = B.X.copy()
+    elif B.intermedia is not None:
         tr = _tramo_por_intermedia(A, B, solido, vuelta)
     elif B.apretar is not None:
         tr = _tramo_apretar(A, B)

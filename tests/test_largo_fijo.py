@@ -513,9 +513,15 @@ def fugitivo_atado():
     return construir_pilotos(["fugitivo"])["fugitivo"]
 
 
+def _antes_de_la_u(p):
+    """La pose antes de acostar la cola en U (`COLA_U_AL_FINAL`): hasta ahí llega el seno sobre el poste."""
+    import dataclasses
+    return p if p.sin_u is None else dataclasses.replace(p, X=p.sin_u, sin_u=None)
+
+
 @pytest.fixture(scope="module")
 def seno_fugitivo(fugitivo_atado):
-    PV = {p.n: p for p in poses_video(fugitivo_atado)}
+    PV = {p.n: _antes_de_la_u(p) for p in poses_video(fugitivo_atado)}
     sol = _solido_libre(fugitivo_atado.spec, 3)
     return PV[3], sol, _tramo_largo_seno_poste(PV[2], PV[3], sol)
 
@@ -523,7 +529,7 @@ def seno_fugitivo(fugitivo_atado):
 def test_el_seno_sobre_el_poste_es_el_paso_3_del_fugitivo(fugitivo_atado, seno_fugitivo):
     # De los nudos sobre un poste que se construyen, solo el paso 3 del fugitivo es un paso
     # «firme» (8 dic); sin el poste, el seno no va por aquí.
-    PV = {p.n: p for p in poses_video(fugitivo_atado)}
+    PV = {p.n: _antes_de_la_u(p) for p in poses_video(fugitivo_atado)}
     con = [n for n in sorted(PV)[1:]
            if _seno_en_poste(PV[n - 1], PV[n], _solido_libre(fugitivo_atado.spec, n)) is not None]
     assert con == [3]
@@ -564,6 +570,79 @@ def test_el_firme_corre_parejo_mientras_sube_el_seno(seno_fugitivo):
     X = np.array([c.G[0] for c in tr.guia])
     v = np.linalg.norm(np.diff(X, axis=0), axis=1) * FPS
     assert np.abs(np.diff(v)).max() * FPS < 100.0
+
+
+def test_el_fugitivo_3_termina_acostando_la_cola_en_u(fugitivo_atado, seno_fugitivo):
+    # Gabriel, 21 dic: «Con el fugitivo, sí». El seno sube igual que siempre y después la mano dobla la cola junto
+    # al nudo: en el paso 4 la punta ya no vuelve desde 40 d detrás del palo.
+    from scipy.spatial import cKDTree
+
+    from nudos import animar
+    assert animar.COLA_U_AL_FINAL == {("fugitivo", 3)}
+    PV = {p.n: p for p in poses_video(fugitivo_atado)}
+    A, B, (_, sol, seno) = PV[2], PV[3], seno_fugitivo
+    assert [n for n in PV if PV[n].sin_u is not None] == [3]
+    tr, _ = animar._tramo_atado(A, B, sol)
+    G = np.array([c.G for c in tr.guia])
+    a, b = tr.fases["acostar"]
+    assert a == seno.fases["subir"][1] and tr.fases["asentar"] == (b + 1, len(G) - 1)
+    assert np.array_equal(G[:a + 1], np.array([c.G for c in seno.guia[:a + 1]]))
+    assert np.allclose(G[b:], B.X)
+    acuesta = G[a:b + 1]
+    assert 3.5 < (b - a) / FPS < 5.5
+    assert np.linalg.norm(np.diff(acuesta, axis=0), axis=2).max() < 0.35            # nada brinca
+    largo = np.linalg.norm(np.diff(acuesta, axis=1), axis=2)
+    assert 0.95 * B.h < largo.min() and largo.max() < 1.05 * B.h                    # ni se estira
+    co = int(np.ceil(B.fin / B.h))
+    assert np.abs(acuesta[:, :co] - acuesta[0, :co]).max() < 1e-9                   # el nudo queda quieto
+    lejos = int(round(3.0 / B.h))
+    assert min(cKDTree(g[:co - lejos]).query(g[co:])[0].min() for g in acuesta) > 1.5
+    assert np.linalg.norm(B.X[-1, :2] - PV[4].X[-1, :2]) < np.linalg.norm(B.sin_u[-1, :2] - PV[4].X[-1, :2]) / 2
+
+
+def test_el_fugitivo_4_sale_de_la_u_por_debajo_del_palo(fugitivo_atado):
+    # Con la U, la punta queda junto a la entrada, que está bajo el palo. El arco de siempre la pasaba por
+    # encima, y con el motor quedaba montada en el palo y el nudo salía mal (21 dic).
+    import dataclasses
+    from nudos import animar
+    PV = {p.n: p for p in poses_video(fugitivo_atado)}
+    sol, B = animar._solido_libre(fugitivo_atado.spec, 4), dataclasses.replace(PV[4], seguido=True)
+    entra, aire = {}, {}
+    for nombre, A in (("u", PV[3]), ("derecha", _antes_de_la_u(PV[3]))):
+        tr, _ = animar._tramo_atado(A, B, sol)
+        a, b = tr.fases["aire"]
+        P = np.array([c.G[-1] for c in tr.guia])[a:b + 1]
+        entra[nombre], aire[nombre] = max(sol.penetracion(p[None]) for p in P), P
+    P = aire["u"]
+    assert P[:, 2].max() < 2.0 < sol.zc                   # va bajo, nunca por encima del palo
+    assert entra["u"] < entra["derecha"] + 0.05           # y entra como el paso aprobado: el motor la baja
+    assert np.linalg.norm(np.diff(P, axis=0), axis=1).sum() < 10.0
+    assert np.allclose(P[-1], aire["derecha"][-1], atol=0.7)
+
+
+def test_la_cola_del_ocho_2_no_hace_esquina(monkeypatch):
+    # La cola que agrega el video doblaba 45° en 1,6 d donde termina la ficha, y en la roldana se veía una esquina
+    # (21 dic). Ahora dobla abierta; la cuerda de la ficha y los otros pasos no cambian.
+    from nudos import animar
+    from nudos.construir import construir
+    from nudos.spec import cargar
+    assert set(animar.COLA_ABIERTA) == {("ocho", 2)}
+    modelo = construir(cargar("ocho"))
+    hoy = {p.n: p for p in poses_video(modelo)}
+    monkeypatch.setattr(animar, "COLA_ABIERTA", {})
+    antes = {p.n: p for p in poses_video(modelo)}
+
+    def dobla(p):
+        """Lo más que dobla la cola en 1 d, en grados."""
+        k = int(round(1.0 / p.h))
+        t = np.diff(p.X[int(p.fin / p.h) - k:], axis=0)
+        t /= np.linalg.norm(t, axis=1)[:, None]
+        return float(np.degrees(np.arccos(np.clip((t[k:] * t[:-k]).sum(1), -1, 1))).max())
+
+    assert dobla(antes[2]) > 25 and dobla(hoy[2]) < 12
+    n = int(hoy[2].fin / hoy[2].h)
+    assert np.array_equal(hoy[2].X[:n], antes[2].X[:n]) and not np.allclose(hoy[2].X, antes[2].X)
+    assert all(np.array_equal(hoy[q].X, antes[q].X) for q in (1, 3))
 
 
 def _asentar_con_motor_falso(monkeypatch, lejos, desdes=None, rompe=None):
