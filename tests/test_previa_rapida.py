@@ -136,7 +136,8 @@ def test_una_escena_para_todos_y_los_cuadros_iguales_una_vez(blenders, tmp_path)
     assert cuantos_cuadros(tmp_path / "x-previa.mp4") == 17
     assert [p.name for p in tmp_path.iterdir()] == ["x-previa.mp4"]             # los cuadros sueltos se borran
     # El avance: cuadro, total y lo que falta.
-    assert any("10/12 cuadros" in t and "faltan" in t for t in dichos)
+    assert any("cuadro 1 de 12" in t and "faltan" not in t for t in dichos)     # el primero no dice cuánto falta
+    assert "cuadro 12 de 12 (100 %)" in dichos[-1] and "faltan 0 min 00 s" in dichos[-1]
 
 
 @con_ffmpeg
@@ -144,7 +145,7 @@ def test_varias_cuerdas_una_malla_por_cuerda_con_su_grosor_y_su_color(blenders, 
     b = blenders()
     dibuja(cuadros(3, cuerdas=2), tmp_path / "x.mp4", REPARTO)
     (_, lote), = b.lotes
-    assert [c["estilo"] for c in lote["cuerdas"]] == ["real", "real-claro"]
+    assert [c["estilo"] for c in lote["cuerdas"]] == ["azul", "crema"]       # los de la ficha
     assert all(len(t["cuerdas"]) == 2 for t in lote["trabajos"])
     gruesa, fina = (np.ptp(V_[:, 2]) for V_ in b.mallas[0])
     assert 0.9 < gruesa < 1.2 and 0.5 < fina < 0.75
