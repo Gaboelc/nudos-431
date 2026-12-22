@@ -76,6 +76,8 @@ Queda 1,5 d más abajo que la copia del lugar, porque el cordón cargado se ende
 
 **Tres cámaras del vertical quedan detrás del fondo, o casi** (22 dic): `perimetro-lejos`, `asta-se-para` y `asta-entera`. Las propuestas, en `verticales-sin-correr-el-fondo.png`, esperan a Gabriel; el fondo (`escenas.ATRAS`) no se toca, porque lo ven tomas aprobadas. Al aprobarlas entran en `planos.TOMAS` y se vacía `DETRAS_DEL_FONDO` en `tests/test_escenas33.py`: `perimetro-lejos`, `alto` 1,45 y `angosto` (−32,3, −109,7, −20); `asta-entera`, `alto` 1,2; `asta-se-para`, desde (0, 1450, 600) hacia (65,4, −147,8, 240,3), que pide una posición propia del vertical.
 
+**El trípode al pararse, en vertical** (Gabriel, 22 dic: «Prueba 2»): la toma `tripode` lleva `entra` (1 ancho, 2 s) en `planos.TOMAS`; la mueve `planos.entrando` y la usa `previa.camaras`, que sirve a la previa y al dibujo en Blender. **El video todavía no la usa:** cuando los 33 entren en `EN_EL_VIDEO`, su cámara (`planos.metas`) también tiene que pasar por `entrando`, solo en el plano «llenar» y no en «lejos».
+
 **Lo que sigue** (21 dic): rehacer cada previa cuando el atado mande su pieza (tensor sin ondas, constrictor, margarita, ballestrinques, pescador doble, liberación, cornamusa, nudo aguja), de a un proceso y con más de 8 GB libres. El dibujo en Blender de los amarres acostados y de lo aprobado, en la ventana que dé la gestora. Antes de integrar, la suite entera, también en su ventana: no se ha corrido con lo de hoy.
 
 **Dos cosas que las previas enseñaron (21 dic):**
