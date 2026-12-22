@@ -131,7 +131,8 @@ def tomas(casos=CASOS) -> None:
 # --------------------------------------------------------------------------
 # Blender
 # --------------------------------------------------------------------------
-def dibujar(casos=CASOS, opciones=OPCIONES, nombre: str = "mesa", medir: bool = True) -> None:
+def dibujar(casos=CASOS, opciones=OPCIONES, nombre: str = "mesa", medir: bool = True, tam=TAM,
+            largo: bool = False) -> None:
     """Todos los casos con todas las opciones en un solo Blender, con los ajustes del 4K de los 33."""
     from .armado import TRES_AJUSTES
     from .video import orden_blender
@@ -139,7 +140,7 @@ def dibujar(casos=CASOS, opciones=OPCIONES, nombre: str = "mesa", medir: bool = 
     salida = TRABAJO / nombre
     salida.mkdir(exist_ok=True)
     lote = TRABAJO / f"{nombre}-lote.json"
-    lote.write_text(json.dumps({"ancho": TAM[0], "alto": TAM[1], "fps": ts[0]["fps"], "motor": ts[0]["motor"],
+    lote.write_text(json.dumps({"ancho": tam[0], "alto": tam[1], "largo": largo, "fps": ts[0]["fps"], "motor": ts[0]["motor"],
                                 "ajustes": {**ts[0]["ajustes"], **TRES_AJUSTES}, "salida": str(salida), "tomas": ts,
                                 "opciones": opciones, "estilos": ESTILOS, "medir": medir}), encoding="utf-8")
     r = subprocess.run(orden_blender(GUION, lote), capture_output=True, text=True, encoding="utf-8", errors="replace")

@@ -65,13 +65,14 @@ def choca(caja, centro, radio: float) -> bool:
     return math.hypot(x - min(max(x, caja[0]), caja[2]), y - min(max(y, caja[1]), caja[3])) < radio
 
 
-def al_lado(pasos: list[dict[str, dict]]) -> list[str]:
+def al_lado(pasos: list[dict[str, dict]], hoy: list[dict]) -> list[str]:
     """El lado de la tarjeta en cada paso, siempre abajo: se queda donde estaba, salvo que tape y al otro lado tape menos de la
-    mitad (GANA). Así no salta por todo el cuadro."""
+    mitad (GANA). Así no salta por todo el cuadro. Nunca va a un lado en que tape lo resaltado más que la de `hoy`."""
     esta, out = ESQUINAS[0], []
-    for p in pasos:
+    for p, a in zip(pasos, hoy):
+        peor = {e: p[e]["resaltada"] > a["resaltada"] for e in ESQUINAS}
         otro = next(e for e in ESQUINAS if e != esta)
-        if costo(p[otro]) < GANA * costo(p[esta]):
+        if not peor[otro] and (peor[esta] or costo(p[otro]) < GANA * costo(p[esta])):
             esta = otro
         out.append(esta)
     return out
@@ -201,7 +202,7 @@ def medir(slug: str) -> dict:
     mal = {n: franja(area, v["caja"], css) for n, v in out.items() if v["A"]["resaltada"] or v["A"]["otra"]}
     otro = montado(slug, mal)[1] if mal else mo
     rehacer = {"rehacer": cambian(mo, otro), "cuadros": len(mo.cuadros)}
-    for t, lado in zip((t for t in otro.tarjetas if t["tipo"] == "paso"), al_lado([v["por"] for v in out.values()])):
+    for t, lado in zip((t for t in otro.tarjetas if t["tipo"] == "paso"), al_lado([v["por"] for v in out.values()], [v["A"] for v in out.values()])):
         v = out[t["n"]]
         v["esquina"], v["B"] = lado, v["por"][lado]
         v["C"] = {**tapados(otro, t, {"C": v["ajustada"]}, css, palo)["C"], **rehacer}

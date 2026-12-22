@@ -108,29 +108,41 @@ def preparar() -> None:
 
 def dibujar(clave_lugar: str, opciones=OPCIONES) -> None:
     """Un lugar con cada relleno, en un solo Blender."""
+    from .prueba_aspecto_videos import TAM
+    _blender(clave_lugar, None, [(clave, {"relleno": k}) for clave, _, k in opciones], _carpeta(), TAM)
+
+
+def dibujar_aspectos(clave_lugar: str, toma: str, opciones: list, salida, tam) -> None:
+    """Una toma con la luz de hoy y otros valores del aspecto: [(clave, {valor: …})]. Deja `<salida>/practica-<clave>.png`."""
+    _blender(clave_lugar, toma, [(clave, {"relleno": 0.0, **a}) for clave, a in opciones], salida, tam, "practica")
+
+
+def _blender(clave_lugar: str, toma, opciones: list, salida, tam, nombre: str = "") -> None:
     from . import RAIZ
     from .aspecto import AJUSTES_MOTOR, MOTOR_VIDEO, motor_y_muestras
-    from .prueba_aspecto_videos import TAM
     from .video import orden_blender
     base = _carpeta()
+    salida.mkdir(parents=True, exist_ok=True)
     motor, _ = motor_y_muestras(MOTOR_VIDEO)
     ls = []
-    for clave, _, k in opciones:
+    for clave, a in opciones:
         for x in json.loads((base / "lugares.json").read_text(encoding="utf-8")):
             if x["clave"] != clave_lugar:
                 continue
-            x["aspecto"]["relleno"] = k
+            x["aspecto"].update(a)
+            if toma and x.get("cuadros"):
+                x["cuadros"]["trabajos"] = [t for t in x["cuadros"]["trabajos"] if t["toma"] == toma]
             for t in (x.get("cuadros") or {}).get("trabajos", []):
-                t["salida"] = str(base / f"{t['toma']}-{clave}.png")
+                t["salida"] = str(salida / f"{nombre or t['toma']}-{clave}.png")
             for t in x["tomas"]:
                 t["nombre"] += f"-{clave}"
             ls.append(x)
-    lote = base / f"lote-{clave_lugar}.json"
-    lote.write_text(json.dumps({"motor": motor, "ajustes": {**AJUSTES_MOTOR[motor], **AJUSTES}, "ancho": TAM[0], "alto": TAM[1],
-                                "salida": str(base), "lugares": ls}), encoding="utf-8")
+    lote = salida / f"lote-{clave_lugar}.json"
+    lote.write_text(json.dumps({"motor": motor, "ajustes": {**AJUSTES_MOTOR[motor], **AJUSTES}, "ancho": tam[0], "alto": tam[1],
+                                "salida": str(salida), "lugares": ls}), encoding="utf-8")
     r = subprocess.run(orden_blender(RAIZ / "render" / "blender" / "prueba_luz.py", lote), capture_output=True, text=True,
                        encoding="utf-8", errors="replace")
-    (base / f"blender-{clave_lugar}.log").write_text(r.stdout + "\n" + r.stderr, encoding="utf-8")
+    (salida / f"blender-{clave_lugar}.log").write_text(r.stdout + "\n" + r.stderr, encoding="utf-8")
     print("\n".join(x for x in r.stdout.splitlines() if x.startswith(("listo:", "tierra", "relleno"))), flush=True)
     if r.returncode:
         raise SystemExit("\n".join((r.stdout + r.stderr).splitlines()[-30:]))

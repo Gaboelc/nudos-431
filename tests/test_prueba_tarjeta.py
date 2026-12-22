@@ -18,12 +18,12 @@ def por(**kw):
 def test_la_tarjeta_se_queda_donde_estaba_si_no_tapa():
     izq, der = T.ESQUINAS
     tapa_izq, tapa_der, nada = por(abajo_izquierda={"resaltada": 5.0}), por(abajo_derecha={"otra": 5.0}), por()
-    assert T.al_lado([nada, tapa_izq, nada, tapa_der, nada]) == [izq, der, der, izq, izq]
+    assert T.al_lado([nada, tapa_izq, nada, tapa_der, nada], [{"resaltada": 9.0}] * 5) == [izq, der, der, izq, izq]
 
 
 def test_no_se_muda_si_no_gana_la_mitad_ni_encima_de_un_numero():
-    assert T.al_lado([por(abajo_izquierda={"resaltada": 3.0}, abajo_derecha={"resaltada": 2.0})]) == ["abajo-izquierda"]
-    assert T.al_lado([por(abajo_izquierda={"otra": 4.0}, abajo_derecha={"numeros": 1.0})]) == ["abajo-izquierda"]
+    assert T.al_lado([por(abajo_izquierda={"resaltada": 3.0}, abajo_derecha={"resaltada": 2.0})], [{"resaltada": 3.0}]) == ["abajo-izquierda"]
+    assert T.al_lado([por(abajo_izquierda={"otra": 4.0}, abajo_derecha={"numeros": 1.0})], [{"resaltada": 0.0}]) == ["abajo-izquierda"]
     assert T.choca(CAJA, (1050, 900), 30) and not T.choca(CAJA, (1080, 900), 30) and T.choca(CAJA, (500, 900), 30)
 
 
@@ -39,3 +39,9 @@ def test_las_muestras_del_palo_van_en_su_superficie_segun_el_area():
     P = T.muestras([{"pos": grande, "idx": [0, 1, 2]}, {"pos": chico, "idx": [0, 1, 2]}])
     assert np.allclose(P[:, 2], 0) and (P[:, 0] + P[:, 1] <= 21.001).all() and (P[:, 0] >= 20).mean() < 0.03
     assert len(T.muestras([])) == 0
+
+
+def test_nunca_tapa_lo_resaltado_mas_que_la_de_hoy():
+    izq, der = T.ESQUINAS
+    pasos = [por(abajo_izquierda={"resaltada": 5.0}), por(abajo_izquierda={"resaltada": 2.2}, abajo_derecha={"resaltada": 4.0})]
+    assert T.al_lado(pasos, [{"resaltada": 5.0}, {"resaltada": 2.2}]) == [der, izq]

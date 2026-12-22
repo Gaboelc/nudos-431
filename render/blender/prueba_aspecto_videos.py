@@ -8,6 +8,8 @@ para el aspecto (o un estilo de cuerda más), que se ponen al dibujar.
 
 De cada toma escribe `<toma>-<opción>.png` y, para medir el color sin contar bordes ni sombras:
 - `<toma>-zonas.png`: cada cosa de un color plano (ZONAS), sin suavizar ni desenfocar;
+- `<toma>-largo.npy`, si el lote pide `largo`: en cada píxel de la cuerda, por dónde va a lo largo (la u de su textura), y
+  NaN en lo demás. Donde salta de un píxel al de al lado, un tramo pasa por encima de otro;
 - `<toma>-sin-sombra.png`: la primera opción con las luces sin sombra. Donde sale igual que con sombra, no la hay.
 """
 from __future__ import annotations
@@ -20,6 +22,7 @@ import sys
 import time
 
 import bpy
+import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import aspecto as asp  # noqa: E402
@@ -86,6 +89,41 @@ def zonas(escena, salida: str) -> None:
     r.filter_size, r.dither_intensity, r.use_motion_blur, ee.taa_render_samples = antes
 
 
+def largo(escena, salida: str) -> None:
+    """La escena ya armada, con cada píxel de la cuerda pintado de su lugar a lo largo. Va después de `zonas`, que ya le quitó
+    el desenfoque a la cámara."""
+    marca = 7.0         # en el verde y el azul: así se sabe qué es cuerda
+    p = bpy.data.materials.new("largo")
+    p.use_nodes = True
+    n, l = p.node_tree.nodes, p.node_tree.links
+    n.clear()
+    uv, sep = n.new("ShaderNodeUVMap"), n.new("ShaderNodeSeparateXYZ")
+    com, em, sal = n.new("ShaderNodeCombineXYZ"), n.new("ShaderNodeEmission"), n.new("ShaderNodeOutputMaterial")
+    uv.uv_map = "UVMap"
+    com.inputs["Y"].default_value = com.inputs["Z"].default_value = marca
+    l.new(uv.outputs["UV"], sep.inputs[0])
+    l.new(sep.outputs["X"], com.inputs["X"])
+    l.new(com.outputs[0], em.inputs["Color"])
+    l.new(em.outputs[0], sal.inputs["Surface"])
+    for i in range(len(bpy.data.objects["cuerda"].data.materials)):
+        bpy.data.objects["cuerda"].data.materials[i] = p
+    r, ee, im = escena.render, escena.eevee, escena.render.image_settings
+    antes = r.filter_size, r.use_motion_blur, ee.taa_render_samples
+    r.filter_size, r.use_motion_blur, ee.taa_render_samples = 0.01, False, 1
+    im.file_format, im.color_depth = "OPEN_EXR", "32"
+    render(escena, salida[:-4] + ".exr")
+    im.file_format, im.color_depth = "PNG", "8"
+    r.filter_size, r.use_motion_blur, ee.taa_render_samples = antes
+    foto = bpy.data.images.load(salida[:-4] + ".exr")
+    foto.colorspace_settings.name = "Non-Color"
+    w, h = foto.size
+    px = np.empty(w * h * foto.channels, np.float32)
+    foto.pixels.foreach_get(px)
+    px = px.reshape(h, w, foto.channels)[::-1]
+    np.save(salida, np.where(np.abs(px[..., 1:3] - marca).max(-1) < 1e-3, px[..., 0], np.nan).astype(np.float32))
+    bpy.data.images.remove(foto)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--lote", required=True)
@@ -116,6 +154,8 @@ def main():
                     luz.use_shadow = False
                 render(escena, f"{base}-sin-sombra.png")
                 zonas(escena, f"{base}-zonas.png")
+                if lote.get("largo"):
+                    largo(escena, f"{base}-largo.npy")
 
 
 if __name__ == "__main__":
