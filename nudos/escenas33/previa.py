@@ -110,25 +110,42 @@ def linea(e, escena: str) -> list[tuple[int, str]]:
 
 def camaras(e, escena: str, lugar, lin: list, tomas: dict) -> np.ndarray:
     """La posición y la mira de la cámara en cada (cuadro de la escena, toma) de `lin`: la de la toma (`planos.tomas`) o,
-    mientras un amarre se ata acostado, la que lo sigue: la que da la escena (`datos["sigue"]`) o la de `LINEAS`."""
+    si la toma sigue algo, la de ese cuadro: la que da la escena (`datos["sigue"]`) o, mientras un amarre se ata
+    acostado, la de `LINEAS`. Las que siguen son del horizontal; con las tomas del vertical, se pasan a él."""
+    from .. import planos as PL
     camara = np.array([[*tomas[t]["pos"], *tomas[t]["target"]] for _, t in lin], float)
-    for i, (k, t) in enumerate(lin):
-        if t in e.datos.get("sigue", {}):
-            camara[i] = e.datos["sigue"][t][k]
-    siguen = LINEAS[escena].get("junta", {})
+    sigue, siguen = e.datos.get("sigue", {}), LINEAS[escena].get("junta", {})
+    if not sigue and not siguen:
+        return camara
+    base = PL.tomas(lugar, None, 16 / 9)
     if siguen:
         from ..utileria import sol_en_planta
         sol = sol_en_planta(lugar)
         J = np.asarray(e.datos["junta"], float)
-        for i, (k, t) in enumerate(lin):
-            if t in siguen and np.linalg.norm(J[k] - J[-1]) > 1.0:
-                dist, elev, giro = siguen[t]
-                g, el = math.radians(giro), math.radians(elev)
-                hz = np.array([sol[0] * math.cos(g) - sol[1] * math.sin(g), sol[0] * math.sin(g) + sol[1] * math.cos(g)])
-                mira = J[k] + (np.asarray(tomas[t]["target"], float) - J[-1])
-                camara[i] = [*(mira + dist * np.array([hz[0] * math.cos(el), hz[1] * math.cos(el), math.sin(el)])),
-                             *mira]
+    for i, (k, t) in enumerate(lin):
+        if t in sigue:
+            c = sigue[t][k]
+        elif t in siguen and np.linalg.norm(J[k] - J[-1]) > 1.0:
+            dist, elev, giro = siguen[t]
+            g, el = math.radians(giro), math.radians(elev)
+            hz = np.array([sol[0] * math.cos(g) - sol[1] * math.sin(g), sol[0] * math.sin(g) + sol[1] * math.cos(g)])
+            mira = J[k] + (np.asarray(base[t]["target"], float) - J[-1])
+            c = [*(mira + dist * np.array([hz[0] * math.cos(el), hz[1] * math.cos(el), math.sin(el)])), *mira]
+        else:
+            continue
+        camara[i] = como_la_toma(c, base[t], tomas[t])
     return camara
+
+
+def como_la_toma(c, base: dict, toma: dict) -> np.ndarray:
+    """La cámara `c` (posición y mira) que sigue algo desde la toma `base`, del horizontal, llevada a `toma`, la misma en
+    el formato que se dibuja: se aleja y corre lo que mira tanto como ella."""
+    pos, mira = np.asarray(c, float).reshape(2, 3)
+    p0, m0, p1, m1 = (np.asarray(x, float) for x in (base["pos"], base["target"], toma["pos"], toma["target"]))
+    d0, d1 = np.linalg.norm(p0 - m0), np.linalg.norm(p1 - m1)
+    va = (pos - mira) * d1 / d0
+    m = mira + (m1 - m0) * np.linalg.norm(va) / d1
+    return np.r_[m + va, m]
 
 
 def _sin_nan(P) -> np.ndarray:
