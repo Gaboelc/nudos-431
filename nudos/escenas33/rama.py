@@ -78,6 +78,8 @@ EN_SU_LUGAR = 10.0      # d: lo más que el puño queda corrido, a lo largo de l
 GANCHO = 3.0            # d: lo más que la cuerda puede volver a subir en su camino de la rama a la mano
 ONDULA = 1.3            # veces: lo más que un cuadro va más ondulado que los de antes y los de después
 ONDULA_VECINOS = 90     # cuadros: hasta dónde se miran
+LADO = (45.0, 30.0)     # grados a la derecha y hacia arriba del frente de la ficha: la esquina del puño donde se cruzan los tres
+                        # juegos de vueltas. De frente se le ven los huecos, y apretado parece flojo (la gestora, 22 dic)
 LIBRA = PUNO_R + 0.5      # d: el radio del puño y un poco más: lo que tiene que pasar del centro del puño a la rama
 
 
@@ -406,9 +408,15 @@ def _gira(a, b) -> np.ndarray:
     return np.eye(3) + K + K @ K / (1 + c)
 
 
-def con_el_nudo(tiro: list, Xf, h: float, mira) -> tuple[list, list]:
+def cara() -> np.ndarray:
+    """El lado del puño que se mira (`LADO`), en el marco de la ficha."""
+    g, e = np.radians(LADO)
+    return np.array([np.sin(g) * np.cos(e), np.sin(e), np.cos(g) * np.cos(e)])
+
+
+def con_el_nudo(tiro: list, Xf, h: float, mira, cara=(0.0, 0.0, 1.0)) -> tuple[list, list]:
     """El nudo terminado Xf (del firme al chicote, sus nodos cada h) en cada cuadro del tiro, y lo que sigue de la
-    cuerda. El puño va entero, donde lo lleva la cuerda del motor, y termina con la cara de la ficha hacia `mira`."""
+    cuerda. El puño va entero, donde lo lleva la cuerda del motor, y termina con el lado `cara` de la ficha hacia `mira`."""
     from ..lugares import giro_que_lleva
     Xf = np.asarray(Xf, float)
     c, i0 = centro_del_puno(Xf)
@@ -421,7 +429,7 @@ def con_el_nudo(tiro: list, Xf, h: float, mira) -> tuple[list, list]:
         return np.column_stack([np.interp(s, a, q[:, j]) for j in range(3)])
 
     D = [_u(en(q, [BOLA])[0] - q[0]) for q in cuerdas]
-    R = giro_que_lleva([sale, [0.0, 0.0, 1.0]], [D[-1], np.asarray(mira, float)])
+    R = giro_que_lleva([sale, np.asarray(cara, float)], [D[-1], np.asarray(mira, float)])
     giros = [R]
     for a, b in zip(D[::-1], D[-2::-1]):
         R = _gira(a, b) @ R
@@ -445,9 +453,10 @@ def con_el_nudo(tiro: list, Xf, h: float, mira) -> tuple[list, list]:
 
 
 def armar(Xs: list, visible: list, fases: dict, fallas: list, s: Rama, foco, toma, h: float, bola=None, tira=tirar,
-          aviso=print) -> Escena33:
+          mira=None, aviso=print) -> Escena33:
     """La escena con los cuadros del atado `Xs` (en el marco de la ficha, del firme al chicote, con lo `visible`, sus fases
-    y fallas), la rama (en el mundo), donde cuelga el puño (`foco`) y la toma en que se ata."""
+    y fallas), la rama (en el mundo), donde cuelga el puño (`foco`) y la toma en que se ata. Colgado, el
+    puño muestra su lado `LADO` hacia `mira`."""
     foco = np.asarray(foco, float)
     c, i0 = centro_del_puno(Xs[-1])
     M = marco_del_atado(c, foco, toma)
@@ -459,7 +468,7 @@ def armar(Xs: list, visible: list, fases: dict, fallas: list, s: Rama, foco, tom
     aqui = Rama(tuple(np.asarray(s.centro, float) - O), s.eje, s.radio, s.perfil)
     t = tira(aqui, float(foco[2]), h * (len(Xs[-1]) - 1 - i0) if bola is None else bola, aviso=aviso)
     cola = np.linspace([0.0, PISA + 1.0, P.SUELO], [0.0, PISA + COLA, P.SUELO], int(COLA))
-    nudo, sigue = con_el_nudo([np.asarray(q, float) + O for q in t.X], Xs[-1], h, _u(np.cross(Z, s.eje)))
+    nudo, sigue = con_el_nudo([np.asarray(q, float) + O for q in t.X], Xs[-1], h, _u(np.cross(Z, s.eje) if mira is None else np.asarray(mira, float)), cara())
     corte = len(X)
     fases["lanzar"] = (corte, corte + len(nudo) - 1)
     X += nudo
@@ -495,5 +504,6 @@ def escena(spec, modelo, tramos, aviso=print) -> Escena33:
     p = next(q for _, slug, q in l.nudos if slug == "puno-de-mono")
     h = float(modelo.pasos[-1].h)
     Xs, visible, fases, fallas = P.seguidos_creciendo(tramos, len(spec.pasos), h)
-    return armar(Xs, visible, fases, fallas, la_del_lugar(l), p["puno"],
-                 PL.tomas(l, None, 16 / 9)["puno"], h, aviso=aviso)
+    T = PL.tomas(l, None, 16 / 9)
+    desde = np.subtract(T["puno-colgado"]["pos"], T["puno-colgado"]["target"])
+    return armar(Xs, visible, fases, fallas, la_del_lugar(l), p["puno"], T["puno"], h, mira=desde, aviso=aviso)
