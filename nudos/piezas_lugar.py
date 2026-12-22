@@ -479,11 +479,70 @@ class Receta:
     tension: tuple | None = None
 
 
+PALO_ARBOL = (-60.0, 60.0)   # el tronco de la tienda es más largo que esto a los dos lados del nudo
+CRUCE_PEGADO = 2.0           # d: un cruce de la cuerda consigo misma tan cerca no es un cruce, es una bajada en picada
+ARCO_SALE, ARCO_BAJA = 25.0, 60.0   # d: hasta dónde la mano sale por el arco de siempre, y en cuánto baja a su altura
+DOBLA_ARRIBA = 5.0           # d: el radio con que la mano, que llega de atrás, dobla hacia arriba junto a la corteza
+
+
+def _llega_por_detras(Q) -> np.ndarray:
+    """El camino de la mano `Q`, desde la punta (sobre la mesa, lejos, detrás del tronco) hasta la entrada (detrás, a media
+    altura): sale en arco, como siempre; pasado ARCO_SALE baja derecho hacia el tronco y dobla hacia arriba junto a la
+    corteza."""
+    Q = np.asarray(Q, float)
+    i, e = int(np.argmax(Q[:, 1] < Q[0, 1] - ARCO_SALE)), Q[-1]
+    alto = e[2] - DOBLA_ARRIBA
+    y = np.linspace(Q[i, 1], e[1] + DOBLA_ARRIBA, 800)
+    dz = (Q[i, 2] - Q[i - 1, 2]) / (Q[i - 1, 1] - Q[i, 1])           # lo que sube por d al llegar ahí
+    w = _suave5(np.clip((Q[i, 1] - y) / ARCO_BAJA, 0.0, 1.0))
+    z = (Q[i, 2] + dz * (Q[i, 1] - y)) * (1.0 - w) + alto * w
+    t = np.linspace(0.0, np.pi / 2, 60)[1:]
+    y, z = np.r_[y, e[1] + DOBLA_ARRIBA * (1.0 - np.sin(t))], np.r_[z, alto + DOBLA_ARRIBA * (1.0 - np.cos(t))]
+    x = Q[i, 0] + (e[0] - Q[i, 0]) * (Q[i, 1] - y) / (Q[i, 1] - e[1])
+    return np.vstack([Q[:i], np.column_stack([x, y, z])])
+
+
+def _paso_media_llave(n: int):
+    """El paso 2 alrededor del árbol, que tiene cinco veces el radio del palo de la ficha (22 dic):
+
+    - El tronco va entero (PALO_ARBOL): con las puntas del palo de la ficha, 18 d de largo, el lazo suelto se salía
+      por una de ellas al tirar, y la cuerda quedaba enredada a 12 d de la pose.
+    - La punta entra al camino detrás del tronco, a media altura (`_llega_por_detras`): la cuerda ya pasa por debajo desde
+      el paso 1. De ahí enhebra las dos vueltas.
+    - Vista desde arriba, la bajada por la corteza va en picada, y ahí se contaban dos cruces de la cuerda consigo misma
+      (CRUCE_PEGADO): la punta entraba al final de la segunda vuelta, la mano daba una sola y, al asentar, el motor jalaba
+      de golpe la que faltaba (7 % de estirón, a 27 d de la pose).
+    - Lo que lleva la mano se saca del tronco, y no se reparte cuerda (`animar._dar_holgura`): el primer nodo que entra
+      al camino queda lejos de los que lleva la mano, con el resorte todavía en casi nada, y se contaba como cuerda que
+      falta: el firme corría hasta 32 d."""
+    if n != 2:
+        return contextlib.nullcontext()
+    enhebrar, cruces, alturas = an._tramo_largo_enhebrar, an._referencia, an.alturas
+
+    def reales(cc):
+        return [c for c in cc if abs(c[0] - c[1]) > CRUCE_PEGADO]
+
+    def tramo(A, B, solido=None, *a, **k):
+        palo_r = solido.radio
+        X = np.asarray(B.X, float)
+        entra = float(np.argmax((X[:, 1] > palo_r) & (X[:, 2] >= palo_r))) * B.h - B.o
+        with _con(an, _entrada=lambda *_, **__: entra):
+            return enhebrar(A, B, solido, *a, **k)
+
+    def afuera(guia, h, palo):
+        for g in guia:
+            palo.empujar(g.G, np.asarray(g.k) > 0.0)
+    return _con(an, _solido_libre=_palo(*PALO_ARBOL), _tramo_largo_enhebrar=tramo, _dar_holgura=afuera,
+                _alejar_aire=lambda Q, *_: _llega_por_detras(Q),
+                _referencia=lambda X, h: reales(cruces(X, h)),
+                alturas=lambda G, h, cc, holgura=None: alturas(G, h, reales(cc), holgura))
+
+
 RECETAS = {
     "ballestrinque-doble": Receta(5.0, poses=_poses_ballestrinque_doble, paso=_paso_ballestrinque_doble,
                                   cuadros=redondear_codo, aprieta=apretar_vueltas,
                                   tension=TENSION),                              # el poste de la repisa
-    "media-llave-y-dos-cotes": Receta(12.5, margen=10.0),                        # el árbol de la tienda
+    "media-llave-y-dos-cotes": Receta(12.5, margen=10.0, paso=_paso_media_llave),  # el árbol de la tienda
     "nudo-de-liberacion-rapida": Receta(1.0, paso=_paso_liberacion, apretado=apretado_corto),   # la anilla
 }
 
