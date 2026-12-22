@@ -36,6 +36,7 @@ A 960 × 540, 16 muestras, siempre dentro del candado, con otras sesiones usando
 | Prusik, un tramo del paso 3 | 100 | 0,46 | 0,34 |
 | Eslinga, con su tabla, un tramo | 102 de 110 | 0,90 | 0,45 |
 | Cornamusa, un tramo del paso 4 | 100 | 0,30 | 0,22 |
+| Ocho doble a 1280 × 720, 64 muestras y 30 cuadros por segundo (como `-prueba.mp4`), 2 s | 60 | 0,90 | 0,73 |
 
 - **La corrida lenta de las 3:45 no volvió** en ninguna de las corridas de después, y no se sabe qué usaba la máquina en ese momento.
 - **Saltos:** la diferencia entre cada cuadro y el siguiente, en el ocho doble entero, el rizo y el amarre, no tiene ninguno suelto; el cambio más grande del ocho doble cae en el mismo cuadro (204) que en la previa de Cycles.
@@ -43,7 +44,7 @@ A 960 × 540, 16 muestras, siempre dentro del candado, con otras sesiones usando
 - **El corte y el aviso, con el Blender de verdad:** Blender suspendido 5 s en el cuadro 25 dio el aviso a los 3 s; muerto en el 60, se redibujaron solo los 40 que faltaban; muerta la orden entera en el 40, Blender se cerró en 0,2 s y la corrida siguiente dibujó solo los otros 60. El cuadro que sigue a una caída también se avisa como lento: es lo que tarda Blender en abrir.
 - **El prusik** se dibujó con el atado guardado (`D:/nudos/dos-cuerdas/prusik-final`), que es de una especificación anterior: tiene 706 y 1382 nodos, y el modelo de ahora 707 y 1277. El reparto se le puso a mano, y el resaltado puede quedar un poco corrido. Con el reparto de ahora el dibujo se niega y lo dice.
 - **En la eslinga** la cuerda se ve delgada en el canto de la tabla: en el atado, su centro va a unos 0,2 d de la madera. No es del dibujo.
-- **Sin comprobar:** los 10 s de `-prueba.mp4` a 1280 × 720 y la suite entera.
+- **Sin comprobar:** la suite entera.
 
 ## Las muestras
 
