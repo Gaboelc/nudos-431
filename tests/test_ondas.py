@@ -1,4 +1,5 @@
 """Las ondas de una cuerda atada (`prueba_atar.fallas_de_ondas`), sin motor."""
+import json
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -50,18 +51,25 @@ def test_no_cuenta_lo_que_todavia_lleva_la_mano():
     assert fallas_de_ondas(X, visible=[15.0] * 61) == []
 
 
-def _puno_viejo() -> Path:
-    """La pieza que se arrugaba. Pasa al respaldo cuando la buena toma su carpeta (22 dic)."""
-    guardada = Path("D:/nudos/respaldo/cuadros-puno-de-mono-vieja")
-    return guardada if guardada.exists() else Path("D:/nudos/cuadros/puno-de-mono")
+PUNO_VIEJO = "2dd776ea7d73f7c1"      # la huella de la pieza que se arrugaba
 
 
-@pytest.mark.parametrize("carpeta, mal", [(_puno_viejo(), True), (Path("D:/nudos/cuadros/puno-de-mono-22dic-c"), False)],
-                         ids=["antes", "ahora"])
-def test_el_puno_de_mono_antes_y_ahora(carpeta, mal):
+def _puno_viejo() -> Path | None:
+    """La pieza que se arrugaba: en su carpeta o, desde que la buena la ocupa, en el respaldo. Se reconoce por su
+    huella, para no tomar la buena por ella si algún día se borra el respaldo."""
+    for c in ("D:/nudos/respaldo/cuadros-puno-de-mono-vieja", "D:/nudos/cuadros/puno-de-mono"):
+        info = Path(c) / "atado.json"
+        if info.exists() and json.loads(info.read_text(encoding="utf-8")).get("huella") == PUNO_VIEJO:
+            return Path(c)
+    return None
+
+
+@pytest.mark.parametrize("cual, mal", [("antes", True), ("ahora", False)])
+def test_el_puno_de_mono_antes_y_ahora(cual, mal):
+    carpeta = _puno_viejo() if cual == "antes" else Path("D:/nudos/cuadros/puno-de-mono-22dic-c")
+    if carpeta is None or not (carpeta / "atado.npz").exists():
+        pytest.skip(f"la pieza guardada del puño de mono ({cual}) no está en esta computadora")
     ruta = carpeta / "atado.npz"
-    if not ruta.exists():
-        pytest.skip("la pieza guardada no está en esta computadora")
     with np.load(ruta) as z:
         X = [z[f"t2c{i}"].astype(float) for i in range(457)]
         assert bool(fallas_de_ondas(X, z["t2v"])) == mal
