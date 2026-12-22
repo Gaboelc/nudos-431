@@ -35,7 +35,8 @@ from .procesos import _Contexto
 
 PROCESOS = 3               # los que preparan las mallas: la computadora se comparte
 AVANCE = 5.0               # s entre dos líneas de avance
-MESA = {"madera_claro": (212, 214, 216), "madera_oscuro": (196, 198, 200), "barniz": 0.0, "papel": (222, 222, 222)}
+MESA = {"madera_claro": (238, 239, 240), "madera_oscuro": (226, 227, 228), "barniz": 0.0, "papel": (236, 236, 236),
+        "exposicion": 0.5}
 MESA_SEMI = 80.0           # d: media mesa, como poco, para que el canto quede fuera del cuadro
 RESALTADO = "ambar"
 AJUSTES = {"sin_trazado": True, "sin_temblor": True}
