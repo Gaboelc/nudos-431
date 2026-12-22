@@ -90,6 +90,11 @@ LINEAS["asta-de-dos-palos"] = {
               ("viento", 1.0, "asta-medio")],
     "final": ["amarres-cerca", "amarres", "bandera"],
 }
+LINEAS["rama-alta"] = {
+    "lugar": "arboles",
+    "fases": [(("paso 1", "paso 5"), 4.0, "puno"), ("apretar", 3.0, "puno-cerca"), ("lanzar", 1.0, "rama")],
+    "final": ["puno-colgado", "rama-lejos"],
+}
 MANTA = (0.80, 0.74, 0.62)
 BANDERA = (0.15, 0.25, 0.65)
 ESQUINA = 25.0          # d: la mitad del pedazo de lona de la previa del ojal, que llega 5 d más allá del ojal
@@ -366,6 +371,18 @@ def objetos_previa(escena: str, e, cuadros: list[int]) -> list[dict]:
             en = np.asarray(o["en"], float)
             out.append({"tipo": "cilindro", "a": en.tolist(), "b": (en + [0.0, 0.0, o.get("alto", 6.0)]).tolist(),
                         "r": o["r"], "color": BANDERA, "matriz": np.asarray(mov)[cuadros]})
+    if escena == "rama-alta":
+        # El árbol A y su rama, con el grosor que tiene donde pasa la cuerda.
+        from .. import lugares as L
+        from .. import utileria as U
+        l = L.lugar("arboles")
+        T = U.Tronco(l.objeto("arbol-a").datos)
+        x, y = (float(v) for v in T.eje(300.0))
+        out.append({"tipo": "cilindro", "a": [x, y, 0.0], "b": [x, y, 700.0], "r": float(l.objeto("arbol-a").datos["r"]),
+                    "color": MADERA, "matriz": quieto})
+        r = l.objeto("rama").datos
+        out.append({"tipo": "cilindro", "a": r["a"], "b": r["b"], "r": L.en_la_rama(r, L.PUNO_EN)[1], "color": MADERA,
+                    "matriz": quieto})
     if escena == "perimetro-de-estacas":
         from .. import lugares as L
         l = L.lugar("tienda")
