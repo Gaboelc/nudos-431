@@ -861,14 +861,17 @@ def cuerpo_cuerdas(X, tramos) -> list[float]:
 # después del último contacto cae como en la última pausa, sin que se mueva nada del nudo.
 CHICOTE_A_LA_MESA = {"constrictor"}
 CHICOTE_SUELTO = 0.5   # d: el chicote se dobla desde esto después del último contacto
+CHICOTE_DOBLA = 2.5    # d: en esto pasa de ir derecho a caer, y otra vez de caer a acostarse. Antes giraba entero
+                       # en un nodo, 63°, y en la escena del saco se veía una esquina (21 dic)
+CHICOTE_BAJA = math.radians(60.0)   # la pendiente con que cae
 CHICOTE_ESTADOS = 8    # estados en que cae (`_repartir_apretado` les da el tiempo)
 
 
 def _chicote_a_la_mesa(Y, P, estados: int = CHICOTE_ESTADOS) -> list[np.ndarray]:
-    """Los estados en que el chicote del apretado Y cae como el de la pose P (la última pausa, con los
-    mismos nodos): desde CHICOTE_SUELTO después del último contacto, la cola de P, girada alrededor de
-    la vertical hacia donde va la de Y, estirada para abajo hasta la mesa de P (sale más alto) y con
-    el mismo largo. Nada antes de ahí se mueve. Sin contactos, o si la cola de Y es muy corta, nada."""
+    """Los estados en que el chicote del apretado Y cae a la mesa de la pose P (la última pausa): desde
+    CHICOTE_SUELTO después del último contacto, sale como va, baja con CHICOTE_BAJA y se acuesta, doblando
+    de a poco (CHICOTE_DOBLA), sin girar visto desde arriba y con el mismo largo. Nada antes de ahí se
+    mueve. Sin contactos, o si la cola de Y es muy corta, nada."""
     Y, P = np.asarray(Y, float), np.asarray(P, float)
     (py, Ly), (pp, Lp) = _contactos(Y), _contactos(P)
     if not len(py) or not len(pp):
@@ -877,36 +880,28 @@ def _chicote_a_la_mesa(Y, P, estados: int = CHICOTE_ESTADOS) -> list[np.ndarray]
     b = int(np.searchsorted(Lp, Lp[pp.max()] + CHICOTE_SUELTO))
     if a >= len(Y) - 2 or b >= len(P) - 2:
         return []
-    s = Ly[a:] - Ly[a]
-    T0, T1 = Y[a:] - Y[a], P[b:] - P[b]
-    g = math.atan2(T0[-1, 1], T0[-1, 0]) - math.atan2(T1[-1, 1], T1[-1, 0])
-    rot = np.array([[math.cos(g), -math.sin(g), 0.0], [math.sin(g), math.cos(g), 0.0], [0.0, 0.0, 1.0]])
-    T1 = T1 @ rot.T
-    # Cae hasta la mesa de P: el chicote del motor sale más alto que el de la pausa.
-    mesa, bajo = float(P[b:, 2].min()) - Y[a, 2], float(T1[:, 2].min())
-    if mesa < 0.0 and bajo < 0.0:
-        T1[:, 2] *= mesa / bajo
-    T1 = _con_largos(T1, s)
-    T1[:, 2] = np.maximum(T1[:, 2], mesa)
+    ds = np.diff(Ly[a:])
+    s = Ly[a:-1] - Ly[a] + ds / 2
+    t0 = np.diff(Y[a:], axis=0) / ds[:, None]
+
+    def cae(w: float, hasta: float) -> np.ndarray:
+        """El chicote a w de la caída, que se empieza a acostar a `hasta` d."""
+        baja = w * CHICOTE_BAJA * (_suave(np.clip(s / CHICOTE_DOBLA, 0.0, 1.0))
+                                   - _suave(np.clip((s - hasta) / CHICOTE_DOBLA, 0.0, 1.0)))
+        d = t0 * np.cos(baja)[:, None] - np.outer(np.sin(baja), [0.0, 0.0, 1.0])
+        d /= np.linalg.norm(d, axis=1, keepdims=True)
+        return Y[a] + np.vstack([np.zeros(3), np.cumsum(d * ds[:, None], axis=0)])
+
+    # Se acuesta donde llega a la mesa de P (el chicote del motor sale más alto que el de la pausa).
+    mesa, corto, largo = float(P[b:, 2].min()), 0.0, float(s[-1])
+    for _ in range(30):
+        medio = (corto + largo) / 2.0
+        corto, largo = (medio, largo) if float(cae(1.0, medio)[:, 2].min()) > mesa else (corto, medio)
     out = []
     for k in range(1, estados + 1):
-        w = float(_suave(k / estados))
         Z = Y.copy()
-        Z[a:] = Y[a] + _con_largos((1.0 - w) * T0 + w * T1, s)
+        Z[a:] = cae(float(_suave(k / estados)), corto)
         out.append(Z)
-    return out
-
-
-def _con_largos(C, s) -> np.ndarray:
-    """La curva C (que empieza en 0) con sus nodos a los largos s de su comienzo; si es más corta, sigue
-    derecho en la dirección de su último tramo."""
-    C = np.asarray(C, float)
-    u = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))]
-    t = C[-1] - C[-2]
-    t = t / (np.linalg.norm(t) + 1e-12)
-    out = np.column_stack([np.interp(s, u, C[:, j]) for j in range(3)])
-    mas = s > u[-1]
-    out[mas] = C[-1] + (s[mas] - u[-1])[:, None] * t
     return out
 
 
