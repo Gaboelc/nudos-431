@@ -39,7 +39,8 @@ MESA = {"madera_claro": (238, 239, 240), "madera_oscuro": (226, 227, 228), "barn
         "exposicion": 0.5}
 MESA_SEMI = 80.0           # d: media mesa, como poco, para que el canto quede fuera del cuadro
 RESALTADO = "ambar"
-AJUSTES = {"sin_trazado": True, "sin_temblor": True}
+AJUSTES = {"sin_trazado": True, "sin_temblor": True,
+           "rayos_sombra": 4}  # sin el grano de la sombra; no tarda más
 LENTO = 5.0                # veces la mediana: un cuadro que tarda más se avisa
 LENTO_MINIMO = 3.0         # s: menos que esto no se avisa (el primero de cada render animado arranca más despacio)
 MIRA = 0.5                 # s entre dos miradas al cuadro en curso
