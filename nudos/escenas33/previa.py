@@ -372,7 +372,7 @@ def objetos_previa(escena: str, e, cuadros: list[int]) -> list[dict]:
             out.append({"tipo": "cilindro", "a": en.tolist(), "b": (en + [0.0, 0.0, o.get("alto", 6.0)]).tolist(),
                         "r": o["r"], "color": BANDERA, "matriz": np.asarray(mov)[cuadros]})
     if escena == "rama-alta":
-        # El árbol A y su rama, con el grosor que tiene donde pasa la cuerda.
+        # El árbol A y su rama, con su grosor.
         from .. import lugares as L
         from .. import utileria as U
         l = L.lugar("arboles")
@@ -380,9 +380,11 @@ def objetos_previa(escena: str, e, cuadros: list[int]) -> list[dict]:
         x, y = (float(v) for v in T.eje(300.0))
         out.append({"tipo": "cilindro", "a": [x, y, 0.0], "b": [x, y, 700.0], "r": float(l.objeto("arbol-a").datos["r"]),
                     "color": MADERA, "matriz": quieto})
+        # La rama, que se afina: en pedazos de 5 d, cada uno con el grosor de su medio.
         r = l.objeto("rama").datos
-        out.append({"tipo": "cilindro", "a": r["a"], "b": r["b"], "r": L.en_la_rama(r, L.PUNO_EN)[1], "color": MADERA,
-                    "matriz": quieto})
+        for q in np.arange(-15.0, 220.0, 5.0):
+            (a, _, _), (b, _, _), g = (L.en_la_rama(r, v) for v in (q, q + 5.0, max(q + 2.5, 0.0)))
+            out.append({"tipo": "cilindro", "a": a.tolist(), "b": b.tolist(), "r": g[1], "color": MADERA, "matriz": quieto})
     if escena == "perimetro-de-estacas":
         from .. import lugares as L
         l = L.lugar("tienda")

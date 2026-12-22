@@ -5,10 +5,10 @@ Lo que se ve (los planos aprobados, `tasks/t/planos-33.md`):
 2. **Lanzar,** con el motor: el puño sale de la mano, del lado de +y, y la cuerda sale detrás. Pasa por encima de la
    rama, la cuerda cae sobre ella, y el puño baja del otro lado con su peso hasta donde cuelga la copia del lugar.
 
-Quien lanza no se ve, y hace cuatro cosas: pisa la cuerda donde la del lugar llega a la tierra (`PISA`), que es lo que
+Quien lanza no se ve, y hace cinco cosas: pisa la cuerda donde la del lugar llega a la tierra (`PISA`), que es lo que
 detiene al puño; tiene la cuerda en adujas en la otra mano, abajo, donde ninguna de las tomas del tiro la ve (`ADUJAS`), y
-la suelta vuelta por vuelta; lanza con el brazo estirado; y, cuando la cuerda ya está en la rama, la toma con la mano en
-alto y le da cuerda al puño para que baje despacio. Sin eso, el roce con la rama lo deja arriba.
+la suelta vuelta por vuelta; lanza con el brazo estirado; cierra la mano de abajo cuando el puño ya cruzó; y, con la cuerda
+en la rama, la toma tensa con la otra, sube la mano por ella y le da cuerda al puño para que baje despacio. Sin eso, el roce con la rama lo deja arriba.
 
 El puño se ata junto a donde va a colgar y se lanza desde el otro lado: entre «apretar» y «lanzar» hay un corte, y por eso
 «lanzar» empieza un cuadro después. En el motor es el peso de su cuerda, repartido en lo que mide (`BOLA`); en la escena,
@@ -41,18 +41,21 @@ H = 1.25                # d: los tramos de la cuerda en el motor. Más largos qu
 BOLA = 12.0             # d: lo que mide el puño a lo largo de la cuerda, y donde va repartido su peso
 DESDE_Y = 95.0          # d: de la rama a donde el puño sale de la mano, y su altura (2,1 m: con el brazo estirado)
 DESDE_Z = 260.0
-DESDE_X = -50.0         # d: a lo largo de la rama. Mientras la cuerda corre, el roce no la detiene de lado, y baja por la
+DESDE_X = -42.0         # d: a lo largo de la rama. Mientras la cuerda corre, el roce no la detiene de lado, y baja por la
                         # rama, que está inclinada: sale de más arriba para terminar donde cuelga la copia del lugar
-TIRO = (-290.0, 1160.0)  # d/s: hacia la rama y hacia arriba: 9,6 m/s. Cruza 28 d por encima de la rama (22 dic, corrida 9)
+TIRO = (-290.0, 1160.0)  # d/s: hacia la rama y hacia arriba: 9,6 m/s. Cruza 28 d por encima de la rama (22 dic, corrida 11)
 ADUJAS = (120.0, 90.0)  # d: la otra mano, de la rama y del suelo: las tomas «lanzar» y «rama» no ven tan abajo
 ADUJA_R = (14.0, 24.0)  # d: el radio de las adujas
 ADUJA_PASO = 1.6        # d: lo que cada vuelta se corre de la de antes
 AGARRE = 0.002          # N/d: con qué sujeta la mano cada nodo de las adujas, además de sostener su peso
 SUELTA = 1.5            # d: lo que un nodo se aparta de su aduja antes de que la mano lo suelte
-MANO_ALTO = (150.0, 265.0)      # d: la mano que toma la cuerda al pasar el puño, y la levanta (1,2 y 2,1 m)
-LEVANTA = (0.8, 1.3)    # s: cuándo la levanta
+FRENA = 0.60            # s: con el puño ya del otro lado, la mano de abajo cierra y la cuerda deja de salir: sin eso sigue
+                        # subiendo floja, y de la rama a la mano hace un gancho en el aire
+APRIETA = 1.0           # N/d: con qué la tiene
+MANO_ALTO = (95.0, 265.0)       # d: después la otra mano toma la cuerda, tensa, donde la tiene la de abajo, y sube por ella
+LEVANTA = (0.95, 1.5)    # s: cuándo
 BAJA_A = 160.0          # d/s: lo más rápido que deja bajar al puño (1,3 m/s); al llegar, más despacio
-EN_CURVA = 3.0          # d: lo que la cuerda gasta en curvarse donde se pisa (medido: sin eso, el puño queda 3 d más arriba)
+EN_CURVA = 5.5          # d: lo que la cuerda gasta en curvarse donde se pisa (medido: sin eso, el puño queda más arriba)
 BAJA_MANO = 1.0         # s: lo que tarda en bajarla, con el puño ya abajo
 PISA = 140.0            # d: de la rama a donde la cuerda del lugar llega a la tierra (`lugares._poner_puno`)
 COLA = 80.0             # d: y lo que sigue por la tierra
@@ -69,28 +72,43 @@ AL_PUNO = 9.0           # d: del centro del puño a donde empieza su firme (`lug
 REPARTE = 6.0           # d: junto al puño, donde se reparte lo que el firme se aparta de la cuerda del motor
 RAMA_LARGO = 170.0      # d: el pedazo de la rama que choca, alrededor de donde pasa la cuerda
 PUNO_R = 6.25           # d: el radio del puño
-EMPUJA = 0.2            # N/d: con qué el puño aparta su propia cuerda, si se topa con ella
+EMPUJA = 1.0            # N/d: con qué el puño aparta su propia cuerda, si se topa con ella
 CERCA_DEL_PUNO = 16.0   # d: la cuerda que sale del puño, que no cuenta como tope
 EN_SU_LUGAR = 10.0      # d: lo más que el puño queda corrido, a lo largo de la rama, de donde cuelga la copia
+GANCHO = 3.0            # d: lo más que la cuerda puede volver a subir en su camino de la rama a la mano
 LIBRA = PUNO_R + 0.5      # d: el radio del puño y un poco más: lo que tiene que pasar del centro del puño a la rama
 
 
 @dataclass(frozen=True)
 class Rama:
-    """El pedazo de la rama por donde pasa la cuerda, para el motor."""
+    """El pedazo de la rama por donde pasa la cuerda, para el motor. `perfil`: los radios (d desde `centro` hacia la punta,
+    radio) de la rama que se afina; sin él, `radio` en todo el largo."""
     centro: tuple
     eje: tuple
     radio: float
+    perfil: tuple = ()
+
+    def radio_en(self, s) -> np.ndarray:
+        """El radio a `s` d del centro, hacia la punta."""
+        if not self.perfil:
+            return np.full(np.shape(s), self.radio, float)
+        P_ = np.asarray(self.perfil, float)
+        return np.interp(s, P_[:, 0], P_[:, 1])
 
     def mallas_motor(self, adentro: float) -> list:
-        from ..fisica.contacto import cilindro
-        return [cilindro(self.centro, self.eje, self.radio - adentro, RAMA_LARGO, 48)]
+        from ..fisica.contacto import Solido, cilindro
+        c, u = np.asarray(self.centro, float), np.asarray(self.eje, float)
+        S = cilindro(c, u, 1.0, RAMA_LARGO, 48, anillos=18 if self.perfil else 2)
+        t = (S.V - c) @ u
+        eje = c + t[:, None] * u
+        return [Solido(eje + (S.V - eje) * (self.radio_en(t) - adentro)[:, None], S.F, S.mu)]
 
     def distancia(self, p) -> np.ndarray:
         """De los puntos p a la corteza."""
         D = np.asarray(p, float) - np.asarray(self.centro, float)
         u = np.asarray(self.eje, float)
-        return np.linalg.norm(D - (D @ u)[..., None] * u, axis=-1) - self.radio
+        t = D @ u
+        return np.linalg.norm(D - t[..., None] * u, axis=-1) - self.radio_en(t)
 
 
 def _u(v) -> np.ndarray:
@@ -169,7 +187,8 @@ def tirar(s: Rama, cuelga: float, bola: float, tiro=TIRO, h: float = H, maximo: 
     # Al peso de la cuerda que ya está en esos nodos se le suma lo que falta para el del puño.
     extra = np.zeros(n)
     extra[:nb] = max(bola - BOLA, 0.0) * mat.peso_por_d / nb
-    # El brazo lleva el puño un buen trecho antes de soltarlo: la cuerda de una mano a la otra, tensa, ya sube con él.
+    # Un supuesto (de acuerdo la gestora, 22 dic): el brazo lleva el puño un buen trecho antes de soltarlo, y la cuerda de una
+    # mano a la otra, tensa, ya sube con él. Con ella casi quieta, el tirón le quita más de un cuarto de la velocidad.
     v = np.outer(np.arange(n) < i0, [0.0, *tiro]).astype(float)
     fijos = np.arange(n - 2, n)
     malla, kappa = _mesa_y_anfitrion(x, s), rigidez_barrera(max(1.0, SOSTIENE * h))
@@ -183,7 +202,7 @@ def tirar(s: Rama, cuelga: float, bola: float, tiro=TIRO, h: float = H, maximo: 
     peso = Varilla(largos, mat).peso_nodo
     masa = mat.peso_por_d * h / G + extra / G
     out = Cuadros(X=[x.copy()])
-    llego, por = None, "tiempo"
+    llego, por, cierra, donde = None, "tiempo", None, None
     for i in range(1, _q(maximo) + 1):
         t = i / P.FPS
         mano = MANO_ALTO[0] + (MANO_ALTO[1] - MANO_ALTO[0]) * float(P.suave((t - LEVANTA[0]) / (LEVANTA[1] - LEVANTA[0])))
@@ -193,6 +212,9 @@ def tirar(s: Rama, cuelga: float, bola: float, tiro=TIRO, h: float = H, maximo: 
         if llego is not None:
             da = 1.0 - float(P.suave((t - llego) / BAJA_MANO))
         visc = AIRE + (0.0 if llego is None else 2.0 * CALMA * masa)
+        if t >= FRENA and cierra is None:
+            k = int(np.flatnonzero((x[:, 2] > MANO_ALTO[0]) & (x[:, 1] > s.radio))[-1])
+            cierra, donde = np.arange(k - 4, k + 1), x[k - 4:k + 1].copy()
         for j in range(1, SUBPASOS + 1):
             aparta = np.linalg.norm(x[libre:i1] - metas[libre:i1], axis=1) > SUELTA
             if aparta.any():
@@ -216,6 +238,9 @@ def tirar(s: Rama, cuelga: float, bola: float, tiro=TIRO, h: float = H, maximo: 
 
             # El puño, en el motor un pedazo de cuerda, aparta la suya con su tamaño de verdad, y ella lo empuja a él.
             k_nodo, meta = np.where(en_aduja, agarre, 0.0), metas.copy()
+            suelta = float(P.suave((t - LEVANTA[0]) / (LEVANTA[1] - LEVANTA[0])))
+            if cierra is not None and suelta < 1.0:
+                k_nodo[cierra], meta[cierra] = APRIETA * (1.0 - suelta) ** 2, donde
             c = x[en_bola] + v[en_bola] * dt
             D = x[otra:] + v[otra:] * dt - c
             lejos = np.linalg.norm(D, axis=1)
@@ -243,11 +268,11 @@ def tirar(s: Rama, cuelga: float, bola: float, tiro=TIRO, h: float = H, maximo: 
             break
     fallas = comprobar(out.X, s, medio=out.medio)
     B = np.array([q[en_bola] for q in out.X])
-    fallas += mal_tirado(B, s, cuelga) + se_mete(out.X, en_bola, h)
+    fallas += mal_tirado(B, s, cuelga) + se_mete(out.X, en_bola, h) + con_gancho(out.X, s)
     med = {"cuadros": len(out.X), "segundos": round((len(out.X) - 1) / P.FPS, 2), "termina": por,
            "alto": round(float(B[:, 2].max()), 1), "llega": None if llego is None else round(llego, 2),
            "vacias": None if vacias is None else round(vacias, 2),
-           "queda": B[-1].round(2).tolist(), "newton": out.newton}
+           "gancho": round(float(gancho(out.X, s).max()), 1), "queda": B[-1].round(2).tolist(), "newton": out.newton}
     return Tiro(out.X, fallas, med)
 
 
@@ -271,6 +296,25 @@ def mal_tirado(B, s: Rama, cuelga: float) -> list[str]:
     elif abs(B[-1, 0] - C[0]) > EN_SU_LUGAR:
         fallas.append(f"el puño queda corrido {B[-1, 0] - C[0]:.0f} d a lo largo de la rama")
     return fallas
+
+
+def gancho(X, s: Rama) -> np.ndarray:
+    """En cada cuadro, cuántos d vuelve a subir la cuerda en su camino de lo alto a la mano de abajo, del lado de quien
+    lanza: una cuerda que cuelga o que va tensa solo baja. Lo que queda más abajo no lo ven las tomas del tiro."""
+    out = []
+    for x in X:
+        x = np.asarray(x, float)
+        k = int(x[:, 2].argmax())
+        z = x[k:, 2][x[k:, 2] > ADUJAS[1] + 2.0]
+        out.append(float((z - np.minimum.accumulate(z)).max()) if len(z) else 0.0)
+    return np.array(out)
+
+
+def con_gancho(X, s: Rama) -> list[str]:
+    """La falla si la cuerda hace un gancho en el aire."""
+    g = gancho(X, s)
+    malos = np.flatnonzero(g > GANCHO)
+    return [f"la cuerda hace un gancho en el aire en {len(malos)} cuadros, desde el {malos[0]}: sube {g.max():.0f} d"] if len(malos) else []
 
 
 def se_mete(X, en_bola: int, h: float) -> list[str]:
@@ -380,7 +424,7 @@ def armar(Xs: list, visible: list, fases: dict, fallas: list, s: Rama, foco, tom
     fases = {("apretar" if k == "paso 6" else k): v for k, v in fases.items()}
     # El tiro, con el origen en la tierra debajo de la rama: la mesa del motor llega a 500 d del suyo.
     O = np.array([s.centro[0], s.centro[1], 0.0])
-    aqui = Rama(tuple(np.asarray(s.centro, float) - O), s.eje, s.radio)
+    aqui = Rama(tuple(np.asarray(s.centro, float) - O), s.eje, s.radio, s.perfil)
     t = tira(aqui, float(foco[2]), h * (len(Xs[-1]) - 1 - i0) if bola is None else bola, aviso=aviso)
     cola = np.linspace([0.0, PISA + 1.0, P.SUELO], [0.0, PISA + COLA, P.SUELO], int(COLA))
     nudo, sigue = con_el_nudo([np.asarray(q, float) + O for q in t.X], Xs[-1], h, _u(np.cross(Z, s.eje)))
@@ -402,14 +446,22 @@ def armar(Xs: list, visible: list, fases: dict, fallas: list, s: Rama, foco, tom
                     datos={"corte": corte, "centro": foco.tolist()}, visible=visible, h=h)
 
 
+def la_del_lugar(l) -> Rama:
+    """La rama de los árboles, que se afina hacia la punta, con el centro donde cuelga la copia."""
+    from .. import lugares as L
+    p = next(q for _, slug, q in l.nudos if slug == "puno-de-mono")
+    d = l.objeto(p["rama"]).datos
+    C, r, u = L.en_la_rama(d, p["en"])
+    return Rama(tuple(C), tuple(u), float(r), tuple((float(a) - p["en"], float(q)) for a, q in d["perfil"]))
+
+
 def escena(spec, modelo, tramos, aviso=print) -> Escena33:
     """La escena del puño de mono con los tramos de su atado."""
     from .. import lugares as L
     from .. import planos as PL
     l = L.lugar("arboles")
     p = next(q for _, slug, q in l.nudos if slug == "puno-de-mono")
-    C, r, u = L.en_la_rama(l.objeto(p["rama"]).datos, p["en"])
     h = float(modelo.pasos[-1].h)
     Xs, visible, fases, fallas = P.seguidos_creciendo(tramos, len(spec.pasos), h)
-    return armar(Xs, visible, fases, fallas, Rama(tuple(C), tuple(u), float(r)), p["puno"],
+    return armar(Xs, visible, fases, fallas, la_del_lugar(l), p["puno"],
                  PL.tomas(l, None, 16 / 9)["puno"], h, aviso=aviso)
