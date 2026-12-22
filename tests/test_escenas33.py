@@ -1458,7 +1458,7 @@ def test_un_viento_tenso_se_queda_cerca_de_su_comba_con_el_viento(redondo):
 
 
 def test_las_dos_puntas_de_la_margarita_tensa_quedan_en_la_linea_del_tendedero():
-    """Con el giro de la copia del lugar, un firme salía más abajo que la línea y el otro más arriba."""
+    """Con el giro de la copia recortada del lugar, un firme salía más abajo que la línea y el otro más arriba."""
     from nudos.escenas33.tendedero import en_linea
     x = np.linspace(-28.0, 28.0, 281)
     Xf = np.column_stack([x, 1.6 * np.tanh(x / 10.0), 0.5 + 2.0 * np.exp(-(x / 6.0) ** 2)])

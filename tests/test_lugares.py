@@ -1272,12 +1272,41 @@ def test_los_tres_vientos_del_asta(preparado):
         assert cuerdas[f"viento-{k}"].estilo == L.VIENTO_ASTA_ESTILO and P[:, 2].min() > 0.5
         assert np.linalg.norm(np.diff(P, axis=0), axis=1).max() < 5.0
         # Empieza en el palo de arriba, a su altura, y termina en su estaca: el firme del tensor llega desde el asta.
-        assert abs(np.hypot(P[0, 0], P[0, 1] - y1) - r) < 6.0 and abs(P[0, 2] - alto) < 12.0
-        assert np.linalg.norm(P[-1, :2] - np.asarray(e["pie"][:2])) < 12.0 and P[-1, 2] < 15.0
+        # Su chicote cuelga junto al palo.
+        assert abs(np.hypot(P[0, 0], P[0, 1] - y1) - r) < 6.0 and alto - 30.0 < P[0, 2] < alto
+        assert np.any((np.hypot(P[:, 0], P[:, 1] - y1) < r + 0.7) & (np.abs(P[:, 2] - alto) < 4.0))
+        assert np.linalg.norm(P[-1, :2] - np.asarray(e["pie"][:2])) < 18.0 and P[-1, 2] < 15.0
         assert np.hypot(P[:, 0], P[:, 1] - y1).min() >= r + 0.5 - 0.02
         assert np.linalg.norm(P[::3, None] - driza[None, ::3], axis=2).min() > 1.0
         for Q in todos[k:]:
             assert np.linalg.norm(P[::3, None] - Q[None, ::3], axis=2).min() > 1.0
+
+
+def test_los_vientos_del_asta_van_derechos_entre_sus_dos_nudos(preparado):
+    """Colgaban arqueados 41 d: sus dos nudos no miraban a la línea (Gabriel, 21 dic)."""
+    from nudos.escenas33.puesto import quiebre, remuestrear
+    l, _, cuerdas, _ = preparado("asta")
+    for k in (1, 2, 3):
+        P = remuestrear(cuerdas[f"viento-{k}"].P, 0.3)
+        e = l.objeto(f"estaca-{k}").datos
+        pie = np.asarray(e["pie"], float)
+        i = int(np.argmax(np.linalg.norm(P[:, :2], axis=1) > 25.0))
+        j = int(np.argmax(np.linalg.norm(P - pie, axis=1) < 45.0))
+        a, b = P[i], P[j]
+        u = (b - a) / np.linalg.norm(b - a)
+        d = P[i:j] - a
+        assert np.linalg.norm(d - (d @ u)[:, None] * u, axis=1).max() < L.VIENTO_COMBA + 0.5
+        assert quiebre(P[i - 20:j])[0] < 10.0                        # sin codo al salir de los cotes
+        assert min(_distancia_a_segmento(p, e["a"], e["b"]) for p in P[j:]) > e["r"] + 0.4
+
+
+def test_el_tensor_de_la_ficha_no_usa_el_motor(monkeypatch):
+    import os
+    monkeypatch.setenv("NUDOS_MOTOR", "1")
+    X = L.tensor_de_la_ficha()
+    assert os.environ["NUDOS_MOTOR"] == "1" and X[0, 0] > X[-1, 0]
+    monkeypatch.delenv("NUDOS_MOTOR")
+    assert np.allclose(L.tensor_de_la_ficha(), X)
 
 
 def test_el_asta_trae_sus_escenas_sin_tocar_las_tablas(lugares):

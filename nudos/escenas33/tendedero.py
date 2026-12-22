@@ -237,9 +237,9 @@ def armar(Xs: list, fases: dict, fallas: list, ten: Tendedero, R, centro, ropa: 
 
 def en_linea(Xf, centro, wl) -> tuple[np.ndarray, np.ndarray]:
     """El giro y el centro con que las dos puntas de la margarita apretada `Xf` quedan en la línea del tendedero (hacia
-    `wl`), con la z de la ficha hacia adelante: tensa, gira hasta que sus dos firmes van en línea. En la copia del lugar
-    (`lugares._poner_largo`) uno sale 1,3 d más abajo que la línea y el otro 1,9 d más arriba, y la cuerda tensa hacía un
-    quiebre a cada lado del nudo."""
+    `wl`), con la z de la ficha hacia adelante: tensa, gira hasta que sus dos firmes van en línea. El giro de la copia del
+    lugar (`lugares._poner_largo`) es para una cuerda recortada junto al nudo; con la cuerda entera, un firme salía 1,3 d
+    más abajo que la línea y el otro 1,9 d más arriba, con un quiebre a cada lado."""
     from .. import lugares as L
     from .. import utileria as U
     Xf = np.asarray(Xf, float)
