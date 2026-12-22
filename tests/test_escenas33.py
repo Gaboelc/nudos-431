@@ -1883,6 +1883,24 @@ def test_en_la_toma_final_la_estaca_1_y_sus_dos_chicotes_se_ven_enteros(escena, 
         assert np.abs(Q @ x / alto / asp).max() < 0.42 and np.abs(Q @ np.cross(x, f) / alto).max() < 0.42
 
 
+@pytest.mark.parametrize("asp, area", [(16 / 9, None), (9 / 16, (0.0, 0.22, 1.0, 0.62))])
+def test_en_la_toma_final_hay_suelo_bajo_la_estaca_1_y_la_tienda_se_ve_entera(asp, area):
+    l = L.lugar("tienda")
+    c = PL.tomas(l, None, asp, area)["perimetro-lejos"]
+    pos, mira = np.asarray(c["pos"], float), np.asarray(c["target"], float)
+    f = (mira - pos) / np.linalg.norm(mira - pos)
+    x = np.cross(f, [0.0, 0.0, 1.0])
+    x /= np.linalg.norm(x)
+
+    def en_cuadro(Q):
+        Q = np.asarray(Q, float) - pos
+        alto = 2 * (Q @ f) * np.tan(np.radians(c["fov"]) / 2)
+        return 0.5 + Q @ x / alto / asp, 0.5 - Q @ np.cross(x, f) / alto
+    assert en_cuadro(l.objeto("perimetro-1").datos["pie"])[1] <= 0.97                   # un 3 % de suelo debajo
+    tienda = [en_cuadro((a, *b)) for a in (-137.5, 137.5) for b in ((-112.5, 0.0), (112.5, 0.0), (0.0, 180.0))]
+    assert np.min(tienda) > 0.02 and np.max(tienda) < 0.98
+
+
 def test_la_camara_que_sigue_al_tensor_lo_deja_en_el_medio():
     """La cuerda va y vuelve pegada a sí misma (el nudo) y corre 15 d por la línea: la mira va con ella, sin tirones."""
     s = np.arange(0.0, 6.0, 0.2)[:, None]
