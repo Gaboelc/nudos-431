@@ -61,7 +61,7 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 | El ballestrinque doble y la liberación rápida, atados en su lugar | hecho | «El atado de los 33» | 0 |
 | Las escenas de «En la práctica» de los 33 | ahora | «Las escenas de “En la práctica” de los 33» | 0 |
 | La previa rápida, en `main` | hecho | «La previa rápida de cada nudo» | 0 |
-| El aspecto: la mesa, la cinta, la luz y la tarjeta, elegidas; el brillo espera a Gabriel | ahora | Gabriel | 0 |
+| El aspecto: la mesa, la cinta, la luz, la tarjeta y el brillo, elegidos; se programan y se ven en movimiento | ahora | «El aspecto de los videos» | 0 |
 | El atado de los 33, en `main` | hecho | «El atado de los 33» | 0 |
 | Las escenas de los 33, en `main` y apagadas | hecho | «Las escenas de “En la práctica” de los 33» | 0 |
 | El as de guía español, la silla y el arnés, en `main` | hecho | «Los nudos que todavía no atan» | 0 |
@@ -77,7 +77,7 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 | Los nudos de dos cuerdas | `tasks/t/dos-cuerdas.md` | El prusik, en `claude/prusik-sobre-main-2`: la ficha y el movimiento, aprobados | El filtro 1 con cuerda |
 | Los nudos que no ataban | `tasks/t/no-atan.md` | Los ocho, en `main` (7a4da749). Falta la eslinga de barril, que nunca ató: su guía propia, sin motor por ahora | La guía, y después el motor (de 8 a 13 h cada prueba) |
 | Las escenas de los 33 | `tasks/t/escenas-33.md` | En `main` (e973f4a3), apagadas. La subida del saco, aprobada. El perímetro se queda con la pieza vieja, la que Gabriel aprobó, y la nueva va solo en el video del ballestrinque; la liberación, aprobada con el nudo más apretado; el atado de leña, el balde y el puño de mono, aprobados | Lo que diga Gabriel y conectar el dibujo de cada una en el video |
-| El aspecto de los videos | `tasks/t/aspecto-videos.md` (en su rama) | La mesa, la cinta (blanca en la negra, azul marino en la crema), la luz C y la tarjeta al lado libre, elegidas; el brillo, en la fila | Lo que elija Gabriel |
+| El aspecto de los videos | `tasks/t/aspecto-videos.md` (en su rama) | La mesa, la cinta (blanca en la negra, azul marino en la crema), la luz C, la tarjeta al lado libre y el brillo B, elegidos | Lo que elija Gabriel |
 | El atado por paso y lo que queda de la suite | `tasks/t/revision-22dic.md` | Aprobados | Las integraciones |
 | YouTube | `tasks/t/youtube.md` | Gabriel sube el as de guía; los números, del 24 al 31 dic | Gabriel |
 | El libro | `tasks/t/fase-6.md` | T11 y T12, en `main` | T13 espera a los videos y a la imprenta (D8) |
