@@ -57,7 +57,9 @@ Las previas (960 × 540, dentro del candado): las cuatro, mandadas a la gestora.
 - [x] Las huellas de los 36: 129 de 140 iguales a main; distintas, solo el español 3 a 7 y la silla 2 a 7. La cámara de la silla, como en main o más cerca, salvo el 6 en vertical, un 8 % más lejos.
 - [x] El apretado del arnés de hombre, aprobado por Gabriel (22 dic): «B, como la ficha» (`APRETAR_POR_RONDAS`, 2,4 s). El del motor lo torcía.
 - [ ] La silla de bombero, con Gabriel: la previa entera con su apretado nuevo, que sostiene las gazas (4,2 s). Entre los nudos queda un tramo recto: no se trabaja hasta que él lo pida.
-- [ ] `comparar` del español y de la silla, y la suite entera.
+- [x] `comparar` del español y de la silla con main (22 dic, main 0d7c50b8): iguales. La ficha y el visor no cambian; lo nuevo es solo del video.
+- [x] Las previas enteras con su apretado, con la previa rápida: `D:/nudos/no-atan/previas/`. Revisadas; la de la silla, esperando a Gabriel.
+- [ ] La suite entera, en la ventana que dé la gestora (después de la silla y del atado).
 - [x] `prueba-atar` corre también el apretado, avisa si el final elegido no es el que más aprieta y deja los dos lado a lado (22 dic). La tabla de los 36: `D:/nudos/no-atan/tabla-apretados.md`; por mirar, la eslinga de barril.
 - [x] Refuerzo de cabo: los dos cambios de Gabriel (21 dic), solo en el video, atados enteros con 0 fallas. Aprobado, con la previa v4 («Apruebo el refuerzo de cabo así», 21 dic).
 - [x] Las previas aprobadas por Gabriel el 21 dic: arnés de hombre, mariposa alpina, adujado, tensor, ocho doble (v2) y refuerzo de cabo (v4).
