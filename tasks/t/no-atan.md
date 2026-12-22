@@ -21,7 +21,7 @@ Abierta el 21 dic. Sale de `tasks/t/atado-33.md`, que sigue siendo de la sesión
 | arnés de hombre | sin salida | Lo mismo |
 | as de guía español | `TrazadoError`: el cruce de 45,8 y 111,5 d está al revés en los dos pasos | Lo mismo |
 
-El prusik no es de esta sesión (va en dos cuerdas). La cabeza de turco y la eslinga de barril no se atan aquí.
+El prusik no es de esta sesión (va en dos cuerdas). La cabeza de turco no se ata aquí. La eslinga de barril se sumó el 22 dic: mira «La eslinga de barril».
 
 ### Lo hecho (21 dic, rama `claude/no-atan-bb76b7`, de 6bd2cc5 a acfe01e)
 
@@ -76,6 +76,30 @@ Las previas (960 × 540, dentro del candado): las cuatro, mandadas a la gestora.
 - [x] El naranja de las previas salía corrido lo que el video lleva de firme de más (`prueba_atar.cargar_cuadros`, corregido el 22 dic; el video final lo toma de las poses). De las aprobadas: mariposa alpina 2 a 6, arnés 2 a 4, ocho doble 2 y 3, refuerzo 1 y 2, y el final del tensor 5. El adujado, bien.
 - [x] `referencia` y `comparar` de cada nudo arreglado contra `main`: «4 de 4 nudos iguales» (el arnés, la mariposa, el adujado y el refuerzo; 21 dic).
 - [x] Una previa por nudo cuando ate (960 × 540), mandada a la gestora con su tira: el arnés, la mariposa (la segunda, sin el rollo del paso 2), el adujado (la segunda, sin ondas) y el refuerzo (21 dic). En el refuerzo 3, el extremo se ve algo ondulado en el aire: la guía lo estira hasta un 16 % donde se junta con lo que queda sobre el cabo. Armarla tramo a tramo hace que el codo entre en el cabo (0,1 d) o se encoja (0,73 h).
+
+## La eslinga de barril (22 dic, rama `claude/eslinga-de-barril-guia`)
+
+**El paso 4, corregido** (Gabriel: «Sí, corregirlo»): la secuencia es «3O 4U 5U 6O 4O 3U 6U 5O», con las puntas por fuera del anillo. El texto y el QR, iguales. Construye sin fallas sin el motor. Está en `modelado` hasta que Gabriel repita el filtro 1.
+
+**La guía propia de los pasos 2 a 4** (`nudos/barril.py`), sin atar todavía:
+
+- La cuerda de más va repartida entre las dos puntas, y el centro queda quieto bajo el barril (se corre 0,07 d como mucho; antes, de 4 a 14 d en cada paso). Con eso se van también los 2,7 d que faltaban al comienzo del firme.
+- Cada cuadro es una cuerda entera, tendida desde el centro hacia cada punta: no falta ni sobra, así que no se arruga.
+- Paso 2 (10,4 s): el firme va a su lugar, sube la punta del chicote, pasa por encima del firme, vuelve por debajo y la mano tira. Paso 3 (2,1 s): se abre. Paso 4 (7,1 s): el anillo baja por el borde, los dos lados a la vez, y después las puntas suben por fuera.
+- Medido sin el motor en todos los cuadros: nada se atraviesa, sin ondas, tramos de 0,96 a 1,04 h, 0,025 d adentro del barril como mucho y 236 d/s² (el límite es 300). El radio más cerrado, 0,82 d (el límite de la ficha es 0,9), un momento del paso 2, cuando el seno se acorta sobre la tapa.
+- La previa y la tira: `D:/nudos/no-atan/barril/guia-previa.mp4` y `guia-tira.png`. Muestra la guía; el motor la puede mover un poco.
+
+**Por qué tardaba tanto cada prueba** (medido sobre los cuadros del 9 dic): nueve décimas del tiempo eran el roce con el barril. Su malla llevaba un punto cada 0,25 d también en lo recto (5763 vértices); con 1091 la superficie es la misma, y cada vuelta del cálculo baja de 72-91 ms a 31-35 (`barril.Ligero`; solo para atar el video, así los modelos de los 36 no cambian). Además, la guía de antes metía la cuerda en el barril y la hacía correr por debajo.
+
+**Por tramos cortos, sí se puede:** cada cuadro es una cuerda entera, así que el motor puede empezar en cualquiera. `D:/nudos/no-atan/barril/atar_tramo.py <paso> <i> <j>`. Los momentos difíciles: el 2, cuadros 430 a 602 (la punta pasa por debajo del firme), y el 4, 120 a 205 (los dos lados pasan el borde).
+
+Falta:
+
+- [ ] El visto bueno de la previa, y el turno del motor: primero los dos tramos cortos, después los tres pasos enteros.
+- [ ] La ficha corregida, con el motor (el modelo tardó 22 min la vez pasada), y mandársela a la gestora para Gabriel. Después, el filtro 1.
+- [ ] La escena del arroyo y el visor, con el paso 4 corregido.
+- [ ] El video del error (las asas sin enganchar): con esta guía la cuerda se atraviesa una vez. Nunca se ha atado.
+- [ ] El apretado, cuando Gabriel conteste. No se pone la línea en `APRETAR_POR_RONDAS` hasta entonces.
 
 ## Qué espera a Gabriel
 
