@@ -734,7 +734,6 @@ PALO_TIENDA_R = 1.5           # los palos de 2,4 cm
 ESPIGA = 8.0                  # lo que cada palo sale por encima de la cumbrera
 ANILLA_R, ANILLA_ALAMBRE = 1.625, 0.25   # la anilla de 3 cm por fuera, de alambre de 4 mm
 CINTA = (2.5, 6.0)            # la cinta cosida que tiene la anilla: su ancho (2 cm) y su largo
-SENO = 10.0                   # lo que sigue la punta del viento después de su seno en la anilla (provisional)
 VIENTO_ESTACA = 150.0         # de la tienda a la estaca de cada viento, 1,2 m
 VIENTO_COMBA = 1.5            # lo que cuelga un viento tenso
 ESTACA_VIENTO = (31.0, 25.0)  # las estacas de los vientos: lo que sale (25 cm) y lo que entra en la tierra
@@ -884,19 +883,6 @@ def anilla(nombre: str, cosida, tira) -> Objeto:
                                      "r": ANILLA_ALAMBRE, "cinta": {"desde": cosida.tolist(), "ancho": CINTA[0]}},
                   Choque("toro", {"centro": c.tolist(), "normal": n.tolist(), "R": ANILLA_R, "r": ANILLA_ALAMBRE},
                          metal=True))
-
-
-def seno_en_la_anilla(o: Objeto | dict) -> np.ndarray:
-    """La punta de un viento en su anilla, por ahora sin nudo (provisional, hasta que el motor tenga la anilla de
-    anfitrión): pasa por adentro, rodea el alambre del lado del viento y sigue SENO d junto a sí misma. Va de la punta
-    hacia el viento."""
-    d = o.datos if isinstance(o, Objeto) else o
-    c, w, n = (np.asarray(d[k], float) for k in ("centro", "tira", "normal"))
-    rho = ANILLA_ALAMBRE + 0.5
-    F = c + ANILLA_R * w
-    phi = np.linspace(0, math.pi, 24)[:, None]
-    vuelta_ = F - rho * (np.cos(phi) * n + np.sin(phi) * w)
-    return _unir(_linea(F - rho * n + SENO * w, F - rho * n, 40), vuelta_[1:-1], _linea(F + rho * n, F + rho * n + 3.0 * w, 12))
 
 
 def _linea(a, b, n: int = 40) -> np.ndarray:
@@ -1069,14 +1055,15 @@ def tensor_hacia(X, e: dict, p) -> np.ndarray:
 
 
 def _poner_vientos(nombre: str, slug: str, p: dict, l: Lugar, datos: dict, carpeta: Path, aviso) -> None:
-    """Los ocho vientos de la tienda: cada uno sale del seno en su anilla y termina en la copia del tensor ajustable de
+    """Los ocho vientos de la tienda: cada uno sale de su anilla, atado con el nudo de liberación rápida, y termina en la copia del tensor ajustable de
     su estaca (el firme, que en la ficha llega por +x, hacia la anilla). El roto tiene en el medio la copia del
     pescador, y el de atrás del palo le da una vuelta al árbol."""
+    from .escenas33.puntas import en_la_anilla
     X, h = U.apretado(slug, aviso=aviso)
     X = X if X[0, 0] >= X[-1, 0] else X[::-1]       # el firme llega por +x (la ficha)
     for v in p["vientos"]:
         a = l.objeto(v["anilla"])
-        seno = seno_en_la_anilla(a)
+        seno = en_la_anilla(a)
         w = np.asarray(a.datos["tira"], float)
         if v["estaca"] is None:
             o = l.objeto("arbol").datos
@@ -1110,11 +1097,15 @@ def _poner_vientos(nombre: str, slug: str, p: dict, l: Lugar, datos: dict, carpe
 def _poner_perimetro(nombre: str, slug: str, p: dict, l: Lugar, datos: dict, carpeta: Path, aviso) -> None:
     """La cuerda del perímetro a PERIMETRO_ALTO, con la copia del ballestrinque apretado de la ficha en cada estaca: el
     poste de la ficha es la estaca, y la copia, sin lo que sobra de sus puntas, gira alrededor de ella para que sus dos
-    puntas vayan hacia las estacas de al lado. Entre dos copias, la cuerda dobla enseguida y cuelga un poco."""
+    puntas vayan hacia las estacas de al lado. En la estaca 1 hay dos, el del principio y el del final, cada uno con su
+    chicote (Gabriel, 21 dic), y cada uno va en la cuerda que sale de él. Entre dos nudos, la cuerda dobla enseguida y
+    cuelga un poco."""
     from .anfitrion import Poste
+    from .escenas33.perimetro import JUNTOS, con_chicote, en_la_punta
     from .spec import cargar
     X, h = U.apretado(slug, aviso=aviso)
     zc = Poste(cargar(slug).anfitrion).zc
+    Xf, i_f = X, entra(X, nucleo(X), PERIMETRO_ENTRA)
     X = recortar(X, nucleo(X), PERIMETRO_ENTRA)
     sale = [U._unitario(X[0] - X[min(6, len(X) - 1)]), U._unitario(X[-1] - X[max(len(X) - 7, 0)])]
     ang = [math.atan2(s[2], s[1]) for s in sale]
@@ -1122,6 +1113,14 @@ def _poner_perimetro(nombre: str, slug: str, p: dict, l: Lugar, datos: dict, car
     n = len(pies)
     matrices, puntas = [], []
     for k, e in enumerate(pies):
+        if k == 0:
+            de_la_1 = []
+            for otra, alto in ((pies[1], PERIMETRO_ALTO + JUNTOS), (pies[-1], PERIMETRO_ALTO - JUNTOS)):
+                M = en_la_punta(Xf, i_f, zc, e, otra, alto)
+                de_la_1.append(con_chicote(Xf[i_f:] @ M[:3, :3].T + M[:3, 3], M[:3, :3] @ nucleo(Xf) + M[:3, 3]))
+            principio, final = de_la_1
+            puntas.append({"despues": (principio[0], _hacia(principio, 6, 0)), "antes": (final[0], _hacia(final, 6, 0))})
+            continue
         antes, despues = (math.atan2(*(pies[(k + d) % n] - e)[[1, 0]]) for d in (-1, 1))
         mejor = None
         for i, j in ((0, 1), (1, 0)):
@@ -1141,8 +1140,10 @@ def _poner_perimetro(nombre: str, slug: str, p: dict, l: Lugar, datos: dict, car
     for k in range(n):
         (p0, t0), (p3, t3) = puntas[k]["despues"], puntas[(k + 1) % n]["antes"]
         P = _tramo(p0, t0, p3, -t3, PERIMETRO_COMBA, 400, mano=4.0)
+        # Las dos de la estaca 1 terminan en su chicote, con su cinta.
+        P = _unir(P[::-1], principio) if k == 0 else _unir(P, final) if k == n - 1 else P
         datos["cuerdas"].append(U.malla_cuerda(f"{nombre}-{k + 1}", P, carpeta, 1.0, PERIMETRO_ESTILO,
-                                               h=min(h, U.H_CUERDA), remates=0, lados=32, sub=2))
+                                               h=min(h, U.H_CUERDA), remates=int(k in (0, n - 1)), lados=32, sub=2))
 
 
 def _guardar_tienda(o: dict, carpeta: Path) -> None:
@@ -3089,6 +3090,7 @@ def arboles() -> Lugar:
     largo, tenso con la margarita en medio, con la ropa colgada de sus prensas: la toalla, la camisa, la pañoleta y las
     medias. En el árbol A, la rama alta a 3,5 m (`rama_alta`): por encima pasa la cuerda del puño de mono, que cuelga
     del otro lado. Cada árbol, con la copa en sus ramas altas."""
+    from .escenas33.puntas import tendido
     objetos = [U.arbol(n, en, ARBOLES_R, 21 + k) for k, (n, en) in enumerate(ARBOLES_EN.items())]
     a, b, c = (o.datos for o in objetos)
     rama_ = rama_alta("rama", objetos[0], *RAMA_ARBOLES)
@@ -3119,7 +3121,7 @@ def arboles() -> Lugar:
             objetos.append(farol("farol", W + (GANCHO[1] + FAROL_ALAMBRE) * Z, math.degrees(math.atan2(w[1], w[0]))))
         argollas.append({"centro": M.tolist(), "gaza": G.tolist(), "que": que})
     # El tendedero largo, tenso, con la ropa: la cuerda es la recta con su comba, salvo en la margarita.
-    B1, C1 = ancla_en(b, LARGO_ALTO, c["en"]), ancla_en(c, LARGO_ALTO, b["en"])
+    B1, C1 = tendido(b, c, LARGO_ALTO)
     wl = U._unitario((C1 - B1) * [1.0, 1.0, 0.0])
     L_ = float(np.linalg.norm((C1 - B1)[:2]))
     eb_ = np.array([*b["en"], 0.0])
@@ -3238,13 +3240,14 @@ def _poner_argollas(nombre: str, slug: str, p: dict, l: Lugar, datos: dict, carp
 
 
 def _poner_largo(nombre: str, slug: str, p: dict, l: Lugar, datos: dict, carpeta: Path, aviso) -> None:
-    """El tendedero largo, de una vuelta en el árbol B a otra en el C: la recta con su comba, y en medio la copia de la
-    margarita, que le quitó lo que sobraba: sus dos tramos van hacia cada árbol, y sus senos, de lado (su cara, de
+    """El tendedero largo, atado al árbol B y al C con una media llave y dos cotes (Gabriel, 21 dic): la recta con su comba,
+    y en medio la copia de la margarita, que le quitó lo que sobraba: sus dos tramos van hacia cada árbol, y sus senos, de lado (su cara, de
     frente a quien mira el tendedero)."""
+    from .escenas33.puntas import en_el_arbol, tendido
     X, h = U.apretado(slug, aviso=aviso)
     c, R_ = margarita_en(X)
     b, c_ = (l.objeto(n).datos for n in p["arboles"])
-    B1, C1 = ancla_en(b, p["alto"], c_["en"]), ancla_en(c_, p["alto"], b["en"])
+    B1, C1 = tendido(b, c_, p["alto"])
     linea = U.recta(B1, C1, LARGO_COMBA, 400)
     M = linea[len(linea) // 2]
     dentro = np.flatnonzero(np.linalg.norm(X - c, axis=1) < R_)
@@ -3257,8 +3260,8 @@ def _poner_largo(nombre: str, slug: str, p: dict, l: Lugar, datos: dict, carpeta
     j0, j1 = int(np.flatnonzero(cerca)[0]), int(np.flatnonzero(cerca)[-1])
     antes = _tramo(linea[j0], _hacia(linea, j0 - 3, j0), Y[0], _hacia(Y, 0, 3), 0.0, 30, mano=3.0)
     despues = _tramo(Y[-1], _hacia(Y, -4, -1), linea[j1], _hacia(linea, j1, j1 + 3), 0.0, 30, mano=3.0)
-    P = _unir(U.vuelta(b["en"], b["r"], p["alto"], tuple(c_["en"]), tronco=U.Tronco(b))[::-1], linea[:j0 + 1], antes, Y,
-              despues, linea[j1:], U.vuelta(c_["en"], c_["r"], p["alto"], tuple(b["en"]), tronco=U.Tronco(c_)))
+    P = _unir(en_el_arbol(b, p["alto"], C1), linea[:j0 + 1], antes, Y, despues, linea[j1:],
+              en_el_arbol(c_, p["alto"], B1)[::-1])
     datos["cuerdas"].append(_malla(nombre, P, carpeta, 1.0, TENDEDERO_ESTILO, h))
 
 

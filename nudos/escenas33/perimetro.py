@@ -2,12 +2,13 @@
 
 Lo que se ve (los planos aprobados el 8 dic, `tasks/t/planos-33.md`, y su diseño, `tasks/t/practica.md`):
 1. **Los pasos y el apretado,** en la estaca 2, la del medio del lado −y (la de las tomas «estaca» y «estaca-cerca»):
-   el atado del video puesto en la estaca (`puesto`). El principio de la cuerda viene acostado en la tierra desde la
-   estaca 1; lo que sigue del chicote está en la mano.
+   el atado del video puesto en la estaca (`puesto`). La cuerda viene acostada en la tierra desde la estaca 1, donde su
+   principio ya está atado; lo que sigue del chicote está en la mano.
 2. **Las otras estacas,** en cámara rápida: la mano lleva la cuerda a la estaca siguiente y la va dejando en la
    tierra (`CAMINAR`), la levanta hasta su comba (`LEVANTAR`) y ata el ballestrinque, con los mismos cuadros del
-   atado `RAPIDO` veces más rápido, en el orden de la cuerda: 3, 4, 5, 6, 7, 8 y 1. Al final, el principio de la
-   cuerda sube de la tierra a su comba, de la estaca 1 a la 2. Entre la 2 y la 3 la cuerda queda floja (`FLOJA`):
+   atado `RAPIDO` veces más rápido, en el orden de la cuerda: 3, 4, 5, 6, 7, 8 y 1. En la 1 quedan dos juntos, el del
+   principio y, debajo, el del final, cada uno con su chicote (Gabriel, 21 dic: «A, pero también el perímetro»). Al
+   final, la cuerda de la estaca 1 a la 2 sube de la tierra a su comba. Entre la 2 y la 3 la cuerda queda floja (`FLOJA`):
    «la cuerda queda floja hacia la siguiente».
 3. **Tensar,** con el motor (`tensar`): la mano tira de la cuerda en la estaca 3 hasta que queda con la comba del
    lugar; el ballestrinque de la estaca 2 no se corre.
@@ -16,8 +17,8 @@ Los ballestrinques quedan como la copia del lugar (`lugares._poner_perimetro`): 
 el nudo gira alrededor de ella para que sus dos puntas vayan hacia las estacas de al lado. Aquí el firme va siempre
 hacia la estaca de antes y el chicote hacia la de después, porque la cuerda corre en ese orden.
 
-La pieza: la cuerda del ballestrinque de la estaca 2 en el mundo (`X`) y las demás en `cuerdas`: «llega» (de la estaca
-1 a la 2), «tramo-<k>-<k+1>» (de cada nudo al siguiente) y «nudo-<k>» (el ballestrinque de cada otra estaca), cada una
+La pieza: la cuerda del ballestrinque de la estaca 2 en el mundo (`X`) y las demás en `cuerdas`: «principio» (el nudo
+con que empieza, en la estaca 1), «llega» (de la 2 a él), «tramo-<k>-<k+1>» (de cada nudo al siguiente) y «nudo-<k>» (el ballestrinque de cada otra estaca), cada una
 desde el cuadro en que aparece, con NaN en los nodos que todavía están en la mano.
 """
 from __future__ import annotations
@@ -45,7 +46,10 @@ FLOJA = 20.0             # d: la comba de la cuerda entre la estaca 2 y la 3 ant
 TENSA_FUERZA = 9.0       # N: con esto la mano deja ese tramo con la comba del lugar (6,3 d, medido el 21 dic)
 TENSA_MAXIMO = 8.0       # s: lo más que dura tensar
 H_TRAMO = 1.5            # d: entre nodo y nodo de las cuerdas de un nudo a otro
-HACIA_1 = 0.75           # el principio de la cuerda llega acostado hasta esta parte del camino a la estaca 1
+JUNTOS = 2.2             # d: en la estaca 1, el nudo del principio queda esto más arriba de la cuerda, y el del final, más
+                         # abajo: encima, el chicote que cuelga mientras se ata pasaba por el del principio
+CHICOTE = 8.0            # d: lo que se alargan los chicotes de esos dos nudos: el de la ficha termina a 7 d de la estaca
+SUELTA = 0.6             # el chicote del final sale de la mano en lo que queda de su atado desde esta parte
 
 
 def _q(s: float) -> int:
@@ -68,6 +72,26 @@ def matrices(Xf, i_f: int, i_c: int, zc: float, pies: list, alto: float) -> list
         R = np.column_stack([Z, u, np.cross(Z, u)])
         out.append(P.matriz(R, np.array([e[0], e[1], alto]) - zc * R[:, 2]))
     return out
+
+
+def en_la_punta(Xf, i_f: int, zc: float, pie, otra, alto: float) -> np.ndarray:
+    """La matriz del ballestrinque Xf en una punta de la cuerda: en la estaca de `pie`, a `alto`, con el firme hacia la
+    estaca de `otra`."""
+    Z = np.array([0.0, 0.0, 1.0])
+    s, v = P.salida(Xf, i_f, -1), np.asarray(otra, float) - np.asarray(pie, float)
+    phi = math.atan2(v[1], v[0]) - math.atan2(s[2], s[1])
+    u = np.array([math.cos(phi), math.sin(phi), 0.0])
+    R = np.column_stack([Z, u, np.cross(Z, u)])
+    return P.matriz(R, np.array([pie[0], pie[1], alto]) - zc * R[:, 2])
+
+
+def con_chicote(W, centro) -> np.ndarray:
+    """La cuerda W de un nudo (en el mundo, del firme al chicote) con el chicote `CHICOTE` d más largo, y sus puntas
+    cayendo (`puesto.caer`)."""
+    W = np.asarray(W, float)
+    h = float(np.linalg.norm(W[-1] - W[-2]))
+    sigue = np.arange(1, int(CHICOTE / h) + 1)[:, None] * h * P.salida(W, len(W) - 1, +1)
+    return P.caer(np.vstack([W, W[-1] + sigue]), centro)
 
 
 def _acostada(p0, t0, p3, t3) -> np.ndarray:
@@ -95,9 +119,14 @@ def armar(Xs: list, fases: dict, fallas: list, pies: list, zc: float, alto: floa
     Ms = matrices(Xf, i_f, i_c, zc, pies, alto)
     Mk = {k + 1: M for k, M in enumerate(Ms)}
     n = len(pies)
+    # La estaca 1: el nudo del final, con el firme hacia la última, debajo del del principio, con el suyo hacia la 2.
+    ultima = ORDEN[-1]
+    Mk[ultima] = en_la_punta(Xf, i_f, zc, pies[0], pies[-1], alto - JUNTOS)
+    M1 = en_la_punta(Xf, i_f, zc, pies[0], pies[1], alto + JUNTOS)
     hacia = {k + 1: _horizontal(np.asarray(pies[(k + 1) % n], float) - pies[k]) for k in range(n)}
     from ..lugares import nucleo
     centro = {k: P.en_el_mundo(M, nucleo(Xf)) for k, M in Mk.items()}
+    principio = con_chicote(P.en_el_mundo(M1, Xf[i_f:]), P.en_el_mundo(M1, nucleo(Xf)))
     n_atado = len(Xs)
 
     # La línea de tiempo: el atado en la estaca 2 y, en cada otra, caminar, levantar y atar.
@@ -119,21 +148,29 @@ def armar(Xs: list, fases: dict, fallas: list, pies: list, zc: float, alto: floa
     cadena = (FOCAL, *ORDEN)
     sube = _q(CAMINAR * SUBE_COLA)
     suelta = {k: (t[f"caminar {sig}"][0], t[f"caminar {sig}"][0] + sube) for k, sig in zip(cadena, cadena[1:])}
-    suelta[ORDEN[-1]] = t["levantar el principio"]
 
     def cuadro(k, fr):
         return min(n_atado - 1, max(0, (fr - inicio[k]) * rapidez[k]))
 
     caidos = {}
+    n_nudo = len(Xf) - i_f                # los nodos de la cuerda de cada copia, sin alargar su chicote
 
     def caido(k, i):
         """El cuadro i del atado puesto en la estaca k, con sus puntas cayendo (`puesto.caer`)."""
         if (k, i) not in caidos:
-            caidos[k, i] = P.caer(P.en_el_mundo(Mk[k], np.asarray(Xs[i], float)[i_f:]), centro[k])
+            W = P.en_el_mundo(Mk[k], np.asarray(Xs[i], float)[i_f:])
+            caidos[k, i] = con_chicote(W, centro[k]) if k == ultima else P.caer(W, centro[k])
         return caidos[k, i]
 
     def cuerda_nudo(k, fr):
         W = caido(k, cuadro(k, fr))
+        if k == ultima:
+            # Su chicote sale de la mano al terminar de atarlo.
+            u = (cuadro(k, fr) / (n_atado - 1) - SUELTA) / (1.0 - SUELTA)
+            queda = int(round((1.0 - float(P.suave(u))) * (len(W) - n_nudo)))
+            W = W.copy()
+            W[len(W) - queda:] = np.nan
+            return W
         a, b = suelta[k]
         if fr > a:
             W = _cola_hacia(W, j_c, hacia[k], float(P.suave((fr - a) / max(b - a, 1))))
@@ -157,13 +194,9 @@ def armar(Xs: list, fases: dict, fallas: list, pies: list, zc: float, alto: floa
 
     cuerdas = {}
     F_antes = fin_estacas + 1
-    # El principio de la cuerda, acostado de la estaca 2 hacia la 1 hasta que se ata la 1.
-    p_llega = firme(FOCAL, 0)[0]
-    pie1 = np.asarray(pies[0], float)
-    fin_1 = p_llega + HACIA_1 * (np.array([pie1[0], pie1[1], P.SUELO]) - p_llega)
-    fin_1[2] = P.SUELO
-    hacia_1 = P.salida(np.array([p_llega, fin_1]), 0, +1, nodos=1)
-    n_llega = n_de(p_llega, pie1)
+    # La cuerda del nudo del principio a la estaca 2, acostada hasta que se ata la última. Va de la 2 a la 1.
+    fin_1, hacia_1 = principio[0], -P.salida(principio, 0, -1, nodos=JUNTA_NODOS)
+    n_llega = n_de(firme(FOCAL, 0)[0], fin_1)
     llega = []
     for fr in range(F_antes):
         llega.append(P.repartir(_acostada(*firme(FOCAL, fr), fin_1, hacia_1), H_TRAMO, n_llega))
@@ -196,11 +229,10 @@ def armar(Xs: list, fases: dict, fallas: list, pies: list, zc: float, alto: floa
         cuerdas[f"tramo-{prev}-{k}"] = {"desde": a0, "pos": np.asarray(pos)}
         prev = k
 
-    # El principio sube de la tierra a su comba, del nudo de la estaca 1 al de la 2.
+    # Y sube de la tierra a su comba.
     c0, c1 = t["levantar el principio"]
     for fr in range(c0, F_antes):
-        p3, s3 = punta(ORDEN[-1], fr)
-        tensa = _tensa(*firme(FOCAL, fr), p3, -s3, comba)
+        tensa = _tensa(*firme(FOCAL, fr), fin_1, hacia_1, comba)
         w = float(P.suave((fr - c0) / max(c1 - c0, 1)))
         llega[fr] = P.mezcla(llega[c0 - 1], tensa, w, H_TRAMO, n_llega)
 
@@ -224,6 +256,7 @@ def armar(Xs: list, fases: dict, fallas: list, pies: list, zc: float, alto: floa
             c["pos"] = np.concatenate([c["pos"], np.repeat(c["pos"][-1:], falta, axis=0)])
     cuerdas["llega"] = {"desde": 0, "pos": np.concatenate(
         [np.asarray(llega), np.repeat(np.asarray(llega[-1:]), F - len(llega), axis=0)])}
+    cuerdas["principio"] = {"desde": 0, "pos": np.repeat(principio[None], F, axis=0)}
     # Los nudos de las otras estacas aparecen con su paso 1 cuando llega la mano, y se atan desde que empieza su
     # «atar».
     for k in ORDEN:
@@ -286,7 +319,7 @@ JUNTA_NODOS = 2          # la dirección de una cuerda de nudo en su punta se mi
 
 def juntas(X, cuerdas: dict, F: int, hasta: dict | None = None) -> list[str]:
     """Que cada tramo empiece donde termina el nudo de antes y termine donde empieza el de después, y que la cuerda
-    que llega empiece en el firme del nudo de la estaca 2, en cada cuadro en que los dos se ven. `hasta` dice, de
+    que llega vaya del firme del nudo de la estaca 2 al del nudo del principio, en cada cuadro en que los dos se ven. `hasta` dice, de
     un tramo, hasta qué cuadro se mira su punta (después, la mano la mete en el nudo)."""
     hasta = hasta or {}
 
@@ -299,7 +332,7 @@ def juntas(X, cuerdas: dict, F: int, hasta: dict | None = None) -> list[str]:
     def ultimo(T):
         return T[np.flatnonzero(np.all(np.isfinite(T), axis=1))[-1]]
 
-    pares = [("llega", lambda T: T[0], "X", lambda A: A[0])]
+    pares = [("llega", lambda T: T[0], "X", lambda A: A[0]), ("llega", ultimo, "principio", lambda A: A[0])]
     for nombre in cuerdas:
         if nombre.startswith("tramo-"):
             a, b = nombre.split("-")[1:]
@@ -316,14 +349,13 @@ def juntas(X, cuerdas: dict, F: int, hasta: dict | None = None) -> list[str]:
 
 
 def quiebres(X, cuerdas: dict, F: int) -> tuple[list[str], dict]:
-    """Los quiebres de la escena (`puesto.quiebres`), en el orden de la cuerda: la cuerda del nudo de la estaca 2, el
-    tramo a la 3, su nudo… y la que llega, al revés, que vuelve al principio."""
+    """Los quiebres de la escena (`puesto.quiebres`), en el orden de la cuerda: el nudo del principio y la que llega de él,
+    los dos al revés, la cuerda del nudo de la estaca 2, el tramo a la 3, su nudo… y el nudo del final."""
     cadena = (FOCAL, *ORDEN)
-    piezas = [("X", False)]
+    piezas = [("principio", True), ("llega", True), ("X", False)]
     for a, b in zip(cadena, cadena[1:]):
         piezas += [(f"tramo-{a}-{b}", False), (f"nudo-{b}", False)]
-    piezas.append(("llega", True))
-    return P.quiebres(X, cuerdas, F, piezas, cerrada=True)
+    return P.quiebres(X, cuerdas, F, piezas)
 
 
 def escena(spec, modelo, tramos, aviso=print) -> Escena33:
