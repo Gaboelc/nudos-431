@@ -53,7 +53,7 @@ OPCIONES = [
     {"clave": "D", "nombre": "La de hoy, naranja más vivo", "resaltado": "real-vivo"},
 ]
 # El color plano de cada zona (render/blender/prueba_aspecto_videos.ZONAS).
-ZONAS = {"azul": (255, 0, 0), "naranja": (0, 255, 0), "mesa": (255, 255, 0), "palos": (255, 0, 255)}
+ZONAS = {"azul": (255, 0, 0), "crema": (0, 0, 0), "naranja": (0, 255, 0), "mesa": (255, 255, 0), "palos": (255, 0, 255)}
 CINTA = (0, 0, 255)
 PARES = (("naranja", "mesa", "Naranja y mesa"), ("azul", "mesa", "Cuerda y mesa"), ("palos", "mesa", "Palos y mesa"))
 SIN_SOMBRA = 0.04       # lo más que cambia el brillo (0-1) un pixel sin sombra al apagar las sombras
@@ -108,11 +108,19 @@ def guardar_toma(caso: str, modelo, mo, k: int) -> str:
                                "luz": info["luz"]}), encoding="utf-8")
     V._iniciar_mallas(str(esc), blender.APLASTAR)
     X, s = V.visto(c, mo.h)
-    malla = TRABAJO / f"{caso}-cuerda.npz"
-    V._preparar_malla(np.asarray(X, np.float32), _tramos(len(X), mo.h, c.resaltado, modelo.spec.plantilla is not None),
-                      str(malla), mo.h, V.velocidad_vista(lista, j, mo.fps, mo.h), info["estilo"],
-                      None if c.visible is None else s)
-    datos = {"nombre": caso, "escena": str(esc), "malla": str(malla), "camara": V._datos_camara(c.camara),
+    malla, vel, dos = TRABAJO / f"{caso}-cuerda.npz", V.velocidad_vista(lista, j, mo.fps, mo.h), modelo.spec.plantilla is not None
+    cuerdas = []
+    if "cuerdas" in info:
+        # Un nudo de dos cuerdas: una malla por cuerda, cada una con su grosor y su color, como en el video.
+        from . import dos_cuerdas_dibujo as D
+        ps = D.piezas(X, mo.h, c.resaltado, dos, info["cuerdas"], vel)
+        cuerdas = [{"malla": str(TRABAJO / f"{caso}-cuerda-{i}.npz"), "estilo": p["estilo"]} for i, p in enumerate(ps)]
+        D.preparar_mallas(ps, [x["malla"] for x in cuerdas], mo.h)
+    else:
+        V._preparar_malla(np.asarray(X, np.float32), _tramos(len(X), mo.h, c.resaltado, dos), str(malla), mo.h, vel, info["estilo"],
+                          None if c.visible is None else s)
+    datos = {"nombre": caso, "escena": str(esc), "malla": str(malla), "cuerdas": cuerdas,
+             "camara": V._datos_camara(c.camara),
              "foco": focos(lista, mo.fps)[j], "aspecto": info["aspecto"], "estilo": info["estilo"],
              "resaltado": info["resaltado"], "motor": info["motor"], "ajustes": info["ajustes"], "fps": mo.fps}
     (TRABAJO / f"{caso}.json").write_text(json.dumps(datos), encoding="utf-8")

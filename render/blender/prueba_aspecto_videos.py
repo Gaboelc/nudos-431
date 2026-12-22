@@ -30,8 +30,9 @@ import escena as e  # noqa: E402
 import seguidos as seg  # noqa: E402
 import video_ajustes  # noqa: E402,F401  (los tres ajustes del 4K de los 33: cambia asp.motor)
 
-# El comienzo del nombre del material → su color plano. Con ceros y unos, ninguna vista los mueve.
-ZONAS = {"cuerda": (1, 0, 0), "resaltado": (0, 1, 0), "cinta": (0, 0, 1), "madera": (1, 1, 0), "palo": (1, 0, 1),
+# El comienzo del nombre del material → su color plano. Con ceros y unos, ninguna vista los mueve. La segunda cuerda de un
+# nudo de dos (la crema) va antes que la primera, porque sus nombres empiezan igual.
+ZONAS = {"cuerda-1": (0, 0, 0), "cuerda": (1, 0, 0), "resaltado": (0, 1, 0), "cinta": (0, 0, 1), "madera": (1, 1, 0), "palo": (1, 0, 1),
          "testa": (1, 0, 1), "papel": (0, 1, 1)}
 
 
@@ -49,9 +50,12 @@ def armar(escena, t: dict, o: dict, motor: str) -> None:
     e.vaciar()
     asp.entorno(escena, a, t, motor)
     seg._PUESTAS.clear()        # las cuerdas de la opción anterior ya no están
-    mat = asp.materiales(a, o.get("estilo", t["estilo"]), o.get("resaltado", t["resaltado"]))
-    ob = seg.poner_cuerda("cuerda", t["malla"], mat)
-    asp.con_desenfoque(ob)
+    for k, c in enumerate(t.get("cuerdas") or [{"malla": t["malla"], "estilo": o.get("estilo", t["estilo"])}]):
+        # La opción puede traer otra cinta para la cuerda clara («cinta_clara»).
+        suyo = {**a, "cinta": a["cinta_clara"]} if c["estilo"] == "real-claro" and "cinta_clara" in a else a
+        nombre = f"cuerda-{k}" if k else "cuerda"
+        mat = asp.materiales(suyo, c["estilo"], o.get("resaltado", t["resaltado"]), nombre[6:])
+        asp.con_desenfoque(seg.poner_cuerda(nombre, c["malla"], mat))
     asp.camara(escena, t["camara"], t["foco"], a.get("fstop"))
 
 
@@ -90,23 +94,26 @@ def zonas(escena, salida: str) -> None:
 
 
 def largo(escena, salida: str) -> None:
-    """La escena ya armada, con cada píxel de la cuerda pintado de su lugar a lo largo. Va después de `zonas`, que ya le quitó
+    """La escena ya armada, con cada píxel de la cuerda pintado de su lugar a lo largo (el de la segunda, desde 1000). Va después de `zonas`, que ya le quitó
     el desenfoque a la cámara."""
     marca = 7.0         # en el verde y el azul: así se sabe qué es cuerda
-    p = bpy.data.materials.new("largo")
-    p.use_nodes = True
-    n, l = p.node_tree.nodes, p.node_tree.links
-    n.clear()
-    uv, sep = n.new("ShaderNodeUVMap"), n.new("ShaderNodeSeparateXYZ")
-    com, em, sal = n.new("ShaderNodeCombineXYZ"), n.new("ShaderNodeEmission"), n.new("ShaderNodeOutputMaterial")
-    uv.uv_map = "UVMap"
-    com.inputs["Y"].default_value = com.inputs["Z"].default_value = marca
-    l.new(uv.outputs["UV"], sep.inputs[0])
-    l.new(sep.outputs["X"], com.inputs["X"])
-    l.new(com.outputs[0], em.inputs["Color"])
-    l.new(em.outputs[0], sal.inputs["Surface"])
-    for i in range(len(bpy.data.objects["cuerda"].data.materials)):
-        bpy.data.objects["cuerda"].data.materials[i] = p
+    for ob in [x for x in bpy.data.objects if x.name.startswith("cuerda")]:
+        p = bpy.data.materials.new("largo")
+        p.use_nodes = True
+        n, l = p.node_tree.nodes, p.node_tree.links
+        n.clear()
+        uv, sep, mas = n.new("ShaderNodeUVMap"), n.new("ShaderNodeSeparateXYZ"), n.new("ShaderNodeMath")
+        com, em, sal = n.new("ShaderNodeCombineXYZ"), n.new("ShaderNodeEmission"), n.new("ShaderNodeOutputMaterial")
+        uv.uv_map = "UVMap"
+        mas.inputs[1].default_value = 1000.0 * int(ob.name[7:] or 0)
+        com.inputs["Y"].default_value = com.inputs["Z"].default_value = marca
+        l.new(uv.outputs["UV"], sep.inputs[0])
+        l.new(sep.outputs["X"], mas.inputs[0])
+        l.new(mas.outputs[0], com.inputs["X"])
+        l.new(com.outputs[0], em.inputs["Color"])
+        l.new(em.outputs[0], sal.inputs["Surface"])
+        for i in range(len(ob.data.materials)):
+            ob.data.materials[i] = p
     r, ee, im = escena.render, escena.eevee, escena.render.image_settings
     antes = r.filter_size, r.use_motion_blur, ee.taa_render_samples
     r.filter_size, r.use_motion_blur, ee.taa_render_samples = 0.01, False, 1
