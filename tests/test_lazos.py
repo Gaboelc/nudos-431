@@ -44,8 +44,8 @@ def test_el_lazo_gira_por_encima_sin_atravesar_nada(modelos, slug, n, fase, alto
     assert z[:, 0].min() >= 0.49 and 3.0 < z[:, 1].max() < alto
 
 
-@pytest.mark.parametrize("slug, n", [("as-de-guia-espanol", 4), ("as-de-guia-espanol", 5)])
-def test_la_pagina_mide_lo_que_mide_la_cuerda(modelos, slug, n):
+@pytest.mark.parametrize("slug, n", [("silla-de-bombero", 2), ("as-de-guia-espanol", 4), ("as-de-guia-espanol", 5)])
+def test_el_lazo_que_gira_mide_lo_que_mide_la_cuerda(modelos, slug, n):
     # Mezcladas, las dos formas son más cortas que la cuerda, y el motor arrugaba lo que sobraba (tramos de 0,4 h).
     _, B, tr = _tramo(modelos, slug, n)
     for c in tr.guia:

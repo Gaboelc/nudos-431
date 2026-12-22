@@ -125,7 +125,7 @@ def _torcer_con_ejes(A, B, pie: float):
         P = Y - m[0]
         return np.column_stack([P @ m[1], P @ m[2], Y[:, 2]])
     nf = max(int(round(max(an.ACOMODAR_MIN, an.TORCER_SEG) * an.FPS)), 2)
-    cuadros = []
+    cuadros, LA, LB = [], _largo(A.X), _largo(B.X)
     for f in range(nf + 1):
         w = float(an._suave5(f / nf))
         a = _torcer(an._en_v_largo(A.X, h, sig + w * d), mA, signo * math.pi * w, es)
@@ -134,9 +134,17 @@ def _torcer_con_ejes(A, B, pie: float):
         ang, o = aA + w * (aB - aA), (1 - w) * mA[0] + w * mB[0]
         ey = np.array([math.cos(ang), math.sin(ang), 0.0])
         ex = np.array([-ey[1], ey[0], 0.0])
-        G = o * [1, 1, 0] + np.outer(L[:, 0], ex) + np.outer(L[:, 1], ey) + np.outer(L[:, 2], ARRIBA)
         cerca = _suave((TORCER_CERCA[1] - np.hypot(L[:, 0], L[:, 1])) / (TORCER_CERCA[1] - TORCER_CERCA[0]))[:, None]
-        cuadros.append(cerca * G + (1 - cerca) * ((1 - w) * a + w * b))
+        lejos_ = (1 - cerca) * ((1 - w) * a + w * b)
+
+        def forma(mu):
+            # El lazo, mu veces más grande desde el cuello; lo de antes del cuello no se corre.
+            m = 1.0 + (mu - 1.0) * es * _suave(L[:, 1] / 2.0)
+            return (cerca * (o * [1, 1, 0] + np.outer(m * L[:, 0], ex) + np.outer(m * L[:, 1], ey)
+                             + np.outer(L[:, 2], ARRIBA)) + lejos_)
+        # Mezclados, la U y el lazo miden menos que la cuerda, y el motor arrugaba lo que sobraba: el lazo crece hasta
+        # medir lo que ella, que va cada h desde el final.
+        cuadros.append(_a_la_medida(forma, (1 - w) * LA + w * LB, N, h))
     return _armar(A, B, cuadros, "torcer")
 
 
@@ -152,6 +160,18 @@ def _girar_pagina(X, eje: float, th) -> np.ndarray:
 
 def _largo(P) -> float:
     return float(np.linalg.norm(np.diff(P, axis=0), axis=1).sum())
+
+
+def _a_la_medida(forma, meta: float, N: int, h: float) -> np.ndarray:
+    """forma(mu) con el mu (de 0,6 a 3) en que mide `meta`, y los N nodos cada h desde el final."""
+    from .animar import _desde_punta
+    lo, hi = 0.6, 3.0
+    for _ in range(26):
+        mu = (lo + hi) / 2
+        lo, hi = (mu, hi) if _largo(forma(mu)) < meta else (lo, mu)
+    C = forma(mu)
+    lejos = (C[0] - C[3]) / np.linalg.norm(C[0] - C[3])
+    return _desde_punta(np.vstack([C[0] + lejos * 5.0, C]), N, h)
 
 
 def _pagina(A, B, eje: float):
@@ -179,13 +199,7 @@ def _pagina(A, B, eje: float):
     cuadros = []
     for f in range(nf + 1):
         w = float(an._suave5(f / nf))
-        meta, lo, hi = (1 - w) * LA + w * LB, 0.6, 3.0
-        for _ in range(26):
-            mu = (lo + hi) / 2
-            lo, hi = (mu, hi) if _largo(forma(w, mu)) < meta else (lo, mu)
-        C = forma(w, mu)
-        lejos = (C[0] - C[3]) / np.linalg.norm(C[0] - C[3])
-        cuadros.append(an._desde_punta(np.vstack([C[0] + lejos * 5.0, C]), N, h))
+        cuadros.append(_a_la_medida(lambda mu: forma(w, mu), (1 - w) * LA + w * LB, N, h))
     return _armar(A, B, cuadros, "doblar")
 
 
