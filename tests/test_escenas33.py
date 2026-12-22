@@ -1317,7 +1317,7 @@ def redondo():
         sale = RE._u(u * 0.6 - RE.Z)
         en = np.array([0.0, 0.0, z]) + 3.0 * u
         arriba.append({"nombre": f"viento-{k}", "nudo": np.linspace(en, en + 6.0 * sale, 31), "sale": sale,
-                       "estaca": l.objeto(f"estaca-{k}").datos})
+                       "estaca": l.objeto(f"estaca-{k}").datos, "eje": np.zeros(3)})
     tensor = [_tensor_falso()] * 4
     return RE.armar([X] * n, visible, fases, [], lugar, arriba, tensor, _DrizaDeMentira(), 0.2), lugar
 
@@ -1455,6 +1455,50 @@ def test_un_viento_tenso_se_queda_cerca_de_su_comba_con_el_viento(redondo):
     e, _ = redondo
     for nombre, m in e.medidas["vientos"].items():
         assert 0.2 < m["viento"]["mueve"] < 10.0, nombre
+
+
+def test_los_cotes_de_un_viento_van_sobre_su_linea_sin_codo():
+    """En la copia, la línea salía horizontal del palo y doblaba 58° después de los cotes (la gestora, 21 dic)."""
+    eje, w = np.array([0.0, 3.0, 250.0]), np.array([1.0, 0.0, 0.0])
+    g = np.linspace(0.0, 2 * np.pi, 200)
+    vuelta = np.column_stack([3.0 * np.cos(g), 3.0 + 3.0 * np.sin(g), np.full(200, 420.0)])
+    cote = np.column_stack([np.linspace(8.0, 10.0, 200), 3.0 + np.cos(g), 420.0 + np.sin(g)])
+    firme = np.column_stack([np.linspace(0.0, 17.0, 171), np.full(171, 3.0), np.full(171, 420.0)])
+    q = np.array([250.0, 3.0, 20.0])
+    Q = RE.inclinado(np.vstack([vuelta, cote, firme]), w, eje, q)
+    assert np.allclose(Q[:200], np.vstack([vuelta]))                  # las vueltas del palo no cambian
+    sale, linea = RE._u(Q[-1] - Q[-7]), RE._u(q - Q[-1])
+    assert sale @ linea > 0.9999                                      # sale hacia su estaca
+    f = Q[400:]
+    assert abs(P.largo(f) - 17.0) < 0.05                              # el firme no se estira
+    c = f[np.argmin(np.linalg.norm(f - Q[200:400].mean(0), axis=1))]
+    assert np.abs(np.linalg.norm(Q[200:400] - f[:, None], axis=2).min(0) - 1.0).max() < 0.02 and np.linalg.norm(c - Q[200:400].mean(0)) < 0.1
+
+
+def test_el_tensor_de_un_viento_se_inclina_hacia_su_linea():
+    """Perpendicular a la estaca, la línea tensa doblaba 37° después del nudo."""
+    from nudos import lugares as L
+    e = L.lugar("asta").objeto("estaca-1").datos
+    X, p = _tensor_falso(), np.array([15.0, 0.0, 385.0])
+    M = L._en_la_estaca(X, e, p)[1]
+    antes, Y = RE._aplicar(M, X), RE.tensores([X, X], M, e, p)[-1]
+    sale = lambda C: float(RE._u(C[0] - C[4]) @ RE._u(p - C[0]))
+    assert sale(antes) < np.cos(np.radians(25.0)) and sale(Y) > np.cos(np.radians(1.0))
+    u, o = M[:3, 0], M[:3, 3]
+    junto = (antes - o) @ u < float(e["r"]) + 0.5
+    assert np.allclose(Y[junto], antes[junto])                        # la vuelta de la estaca no cambia
+
+
+def test_el_chicote_de_un_viento_cuelga_de_los_cotes():
+    """Inclinado con los cotes, quedaba tieso hacia afuera, como una antena."""
+    firme = np.column_stack([np.linspace(0.0, 17.0, 171), np.zeros(171), np.linspace(400.0, 383.0, 171)])
+    g = np.linspace(0.0, 2 * np.pi, 126)
+    cote = np.column_stack([np.full(126, 8.0), np.cos(g), 392.0 + np.sin(g)])
+    chicote = np.array([8.0, 1.0, 392.0]) + np.linspace(20.0, 0.0, 201)[:-1, None] * RE._u(np.array([1.0, 0.0, 0.5]))
+    X = np.vstack([chicote, cote, firme])
+    Q = RE.chicote_colgado(X, np.array([1.0, 0.0, 0.0]))
+    assert abs(P.largo(Q) - P.largo(X)) < 0.3 and np.allclose(Q[-297:], X[-297:])
+    assert RE._u(Q[0] - Q[20])[2] < -0.999 and Q[0][2] < X[0][2] - 20.0
 
 
 def test_un_viento_dobla_en_sus_nudos_y_va_derecho_entre_ellos():

@@ -354,9 +354,10 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
               ((0.0, "amarre"),), minimo=8.0),
         Plano("por-que", (Voz("por-que"),),
               (Motor("paso 4", 3.0, a="paso 5", con=("por-que", 0, 1)), Motor("paso 6", 3.0, a="paso 7", espera=0.0),
-               Motor("el otro amarre", 4.0, rampa=True, con=("por-que", 1, 0), espera=0.0),
-               Motor("parar el asta", 2.0, espera=0.0)),
-              ((0.0, "amarre-cerca"), (("por-que", 1, 0), "amarres")), minimo=12.0, cola=0.4),
+               Motor("el otro amarre", 4.0, rampa=True, con=("por-que", 1, 0), espera=0.0)),
+              ((0.0, "amarre-cerca"), (("por-que", 1, 0), "amarres")), minimo=8.0, cola=0.4),
+        # De lejos (Gabriel, 21 dic): el asta se para y los vientos llegan a sus estacas.
+        Plano("parar", (), (Motor("parar el asta", 2.0, espera=0.0),), ((0.0, "asta-se-para"),), minimo=4.0),
         Plano("viento", (Voz("uso"),), (Motor("izar", 2.0, espera=0.4), *_VIENTO), ((0.0, "asta-medio"),),
               minimo=3.0, sigue=True, pide="viento"),
         Plano("amarres-en-el-viento", (), (), ((0.0, "amarres-cerca"),), minimo=4.0, silencio=SILENCIO,
@@ -1169,8 +1170,8 @@ TOMAS = {
         "amarres-cerca": {"mira": (2.0, 0.0, 287.5), "pos": (70.0, 115.0, 287.0), "alto": 1.3},
         "asta-medio": {"mira": (-20.0, 0.0, 420.0), "pos": (-260.0, 560.0, 340.0), "alto": 1.5},
         # El asta que se para, entera, de acostada a parada, con las estacas de sus tres vientos, que «amarres» no ve.
-        # Es una propuesta: solo la usa la previa de la escena, hasta que Gabriel conteste.
-        "asta-se-para": {"mira": (95.0, -165.0, 300.0), "pos": (1084.0, 407.0, 415.0), "alto": 1.5},
+        # Gabriel: «A, de lejos» (21 dic).
+        "asta-se-para": {"mira": (0.0, -180.0, 280.0), "pos": (1211.0, 695.0, 433.0), "alto": 1.5},
         # La parte de abajo del asta, con la cornamusa y la bandera que baja, del lado de la cornamusa.
         "asta-baja": {"mira": (-10.0, 0.0, 235.0), "pos": (-400.0, -255.0, 215.0), "alto": 1.5},
     },
