@@ -610,6 +610,34 @@ def test_el_saco_sube_con_el_nudo_y_vuelve_a_su_lugar(saco):
     assert saco.medidas["dentro_del_saco"] == 0.0
 
 
+def test_las_vueltas_hunden_la_tela_del_cuello_sin_que_entre_en_la_cuerda(saco):
+    sa = saco.datos["saco"]
+    W = np.asarray(saco.X[-1], float)
+    c = ES.tela_del_cuello(W, sa)
+    R = np.minimum(c["libre"][:, None], c["tope"])
+    assert R.shape == (len(c["z"]), ES.CUELLO_LADOS) and ES.CUELLO_LADOS % 72 == 0
+    assert R.min() >= sa["perfil"][8][0] - 1e-9            # nunca más adentro que el poste donde se apoya la cuerda
+    th = np.linspace(0, 2 * np.pi, ES.CUELLO_LADOS, endpoint=False)
+    V = np.stack([R * np.cos(th), R * np.sin(th), np.repeat(c["z"][:, None], len(th), 1)], -1).reshape(-1, 3) + sa["en"]
+    Q = P.remuestrear(W, 0.1)
+    d = np.concatenate([np.linalg.norm(v[:, None] - Q[None], axis=2).min(axis=1) for v in np.array_split(V, 40)])
+    assert d.min() > 0.44          # la tela no entra en la cuerda (radio 0,5), salvo un pelo
+    # Las vueltas la aprietan (más adentro que suelta) y, lejos de ellas, queda suelta.
+    assert (c["libre"][:, None] - R).max() > 0.6
+    assert np.allclose(R[0], c["libre"][0]) and np.allclose(R[-1], c["libre"][-1])
+
+
+def test_mientras_lo_levantan_la_tela_del_saco_no_cambia(saco, tmp_path):
+    from nudos.escenas33 import dibujo as DI
+    hechas = {}
+    quieto = saco.fases["levantar"][0] + ES._q(ES.ESPERA) + 1
+    rutas = {DI.telas_de(saco, "saco-de-arroz", k, tmp_path, hechas)["saco"] for k in (quieto, quieto + 60, len(saco.X) - 1)}
+    assert len(rutas) == 1
+    antes = DI.telas_de(saco, "saco-de-arroz", saco.fases["apretar"][0], tmp_path, hechas)["saco"]
+    assert antes not in rutas and np.load(antes)["tope"].shape[1] == ES.CUELLO_LADOS
+    assert DI.telas_de(saco, "perimetro-de-estacas", 0, tmp_path, hechas) == {}
+
+
 # --------------------------------------------------------------------------
 # El tensor ajustable en la estaca (correr por la línea, tensar quieta y el viento)
 # --------------------------------------------------------------------------
