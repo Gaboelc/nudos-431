@@ -1589,7 +1589,6 @@ class PoseVideo:
     doblar: bool = False               # si se llega doblando la cuerda en Z (`DOBLAR`)
     barre: bool = False                # si la cola gira entera, aunque sea más de media vuelta (`BARRER`)
     gaza_arco: bool = False            # si la gaza por el chicote cambia también el arco hasta la cola (`GAZA_CON_ARCO`)
-    torcer: bool = False               # si el lazo da media vuelta y los firmes se cruzan en el cuello (`TORCER_LAZO`)
     saca: bool = False                 # si salen gazas que crecen con la cuerda del firme (`SACAR_GAZAS`)
     lazo: tuple | None = None          # si un lazo entero da media vuelta: cómo, y su medida (`LAZOS`, nudos/lazos.py)
     intermedia: object | None = None   # la pose por la que se llega a esta (`video.intermedias`, `_pose_intermedia`)
@@ -5443,79 +5442,6 @@ def _tramo_largo_gaza_con_arco(A: PoseVideo, B: PoseVideo, solido=None) -> Tramo
     return Tramo(B.n, gaza.modo, A.X.copy(), B.X.copy(), arco.guia[:i0] + gaza.guia, fases)
 
 
-# El lazo que se tuerce (no-atan, 21 dic). En el paso 2 del as de guía español («Cruza los firmes»), los dos
-# firmes van juntos y derechos hasta la punta del seno, y en B se cruzan en el cuello del lazo. Nodo a nodo, los
-# firmes se pasaban de lado uno por dentro del otro: el cruce nacía corriendo más de 1 d por cuadro y
-# `_seguir_cruces` lo tomaba como dos, con encimas contrarios (61 fallas en el nudo; con `salto` de 2, la guía
-# quedaba bien pero el motor se enredaba, a 5,40 d). Como se hace con la mano: lo de más allá del cuello da media
-# vuelta sobre el eje del seno, por rebanadas (en TORCER_RAMPA, a lo largo del eje, pasa de no girar a girar entera,
-# y ahí los firmes se enroscan y se cruzan), y cada rebanada sube lo justo para no bajar de la mesa. Gira hacia el
-# lado que deja encima, en el cuello, el firme que va encima en B. La cuerda que entra por el firme corre por su
-# camino (`_corrimiento`). La guía mezcla A girada hacia adelante y B girada hacia atrás, como `_doblez`.
-TORCER_LAZO = {("as-de-guia-espanol", 2)}   # (nudo, paso)
-TORCER_RAMPA = 2.0     # d: a lo largo del eje, lo que tarda el giro en pasar de nada a entero, centrado en el cuello
-TORCER_SEG = 2.0       # s: lo que tarda la media vuelta
-
-
-def _torcer(X, N, ex, ey, theta, z0: float = 0.5) -> np.ndarray:
-    """X con lo de más allá del cuello N (a lo largo de ey) girado theta alrededor del eje N + t·ey, por rebanadas,
-    cada una levantada lo justo para que su punto más bajo quede en la mesa (z0)."""
-    from scipy.ndimage import maximum_filter1d
-    P = X - N
-    y, x, z = P @ ey, P @ ex, X[:, 2] - z0
-    a = np.clip((y + TORCER_RAMPA / 2) / TORCER_RAMPA, 0.0, 1.0)
-    th = theta * a * a * (3 - 2 * a)
-    xn = x * np.cos(th) - z * np.sin(th)
-    zn = x * np.sin(th) + z * np.cos(th)
-    # Lo más que se aparta del eje la cuerda a ±1 d de cada altura del eje (en cajas de 0,1 d).
-    k = np.floor((y - y.min()) / 0.1).astype(int)
-    caja = np.zeros(k.max() + 1)
-    np.maximum.at(caja, k, np.abs(x))
-    W = maximum_filter1d(caja, size=21, mode="nearest")[k]
-    zn = zn + W * np.abs(np.sin(th))
-    return N * np.array([1.0, 1.0, 0.0]) + np.outer(y, ey) + np.outer(xn, ex) + np.outer(z0 + zn, [0.0, 0.0, 1.0])
-
-
-def _tramo_largo_torcer(A: PoseVideo, B: PoseVideo) -> Tramo | None:
-    """La guía del paso A al B cuando los dos firmes de un seno se cruzan en el cuello del lazo (`TORCER_LAZO`):
-    lo de más allá del cuello da media vuelta sobre el eje del seno. None si B no suma un solo cruce o si la
-    cuerda que entra no corre por su camino."""
-    h, N = B.h, len(B.X)
-    cr = _referencia(B.X, h)
-    if len(cr) != 1 or _referencia(A.X, h):
-        return None
-    d = _corrimiento(A, B)
-    if d is None:
-        return None
-    sa, sb, enc = cr[0]
-    cuello = (_en(B.X, h, sa) + _en(B.X, h, sb)) / 2
-    lazo = np.array([_en(B.X, h, s) for s in np.arange(min(sa, sb), max(sa, sb), h)])
-    punta = lazo[int(np.argmax(np.linalg.norm(lazo[:, :2] - cuello[:2], axis=1)))]
-    ey = np.append((punta - cuello)[:2] / np.linalg.norm((punta - cuello)[:2]), 0.0)
-    ex = np.array([-ey[1], ey[0], 0.0])
-    # Sube, al girar, el lado del eje en que está en A el firme que va encima en B.
-    sig = np.arange(N) * h
-    so = sa if enc else sb
-    signo = 1.0 if float((_en(A.X, h, so + float(np.interp(so, sig, d))) - cuello) @ ex) > 0 else -1.0
-    nf = max(int(round(max(ACOMODAR_MIN, TORCER_SEG) * FPS)), 2)
-    guia = []
-    for f in range(nf + 1):
-        w = float(_suave5(f / nf))
-        S = _en_v_largo(A.X, h, sig + w * d)
-        Bx = _en_v_largo(B.X, h, sig - (1 - w) * d)
-        G = ((1 - w) * _torcer(S, cuello, ex, ey, signo * math.pi * w)
-             + w * _torcer(Bx, cuello, ex, ey, -signo * math.pi * (1 - w)))
-        if f == 0:
-            G = A.X.copy()
-        elif f == nf:
-            G = B.X.copy()
-        guia.append(_cuadro_largo(G, h, np.full(N, RESORTE), [0, N - 1], suelto=False, largos=_largos_de(A, B, w)))
-    fases = {"torcer": (0, nf)}
-    guia += _asentado(A, B)
-    fases["asentar"] = (nf + 1, len(guia) - 1)
-    return Tramo(B.n, "firme", A.X.copy(), B.X.copy(), guia, fases)
-
-
 # Las gazas que salen por un lazo (no-atan, 21 dic). En el paso 4 de la silla de bombero («Saca las gazas»), cada
 # gaza gana 32 d de cuerda que entra por el firme, y lo de más allá del firme no se mueve. La cuerda que corre por
 # su camino (`_corrimiento`) no agranda un lazo: un pedazo de la guía quedaba entre 0,06 y 10 veces su largo, y
@@ -5639,6 +5565,7 @@ LAZOS = {("silla-de-bombero", 2): ("torcer", 2.0),
          ("silla-de-bombero", 3): ("montar-al-final", 3.0),
          ("silla-de-bombero", 6): ("trabar", 5.8),
          ("silla-de-bombero", 7): ("trabar-al-final", 5.8),
+         ("as-de-guia-espanol", 2): ("torcer-un-eje", 0.0),
          ("as-de-guia-espanol", 3): ("por-debajo", 0.0),
          ("as-de-guia-espanol", 4): ("pagina-crece", 0.0),
          ("as-de-guia-espanol", 5): ("pagina", 1.0)}   # (nudo, paso)
@@ -6292,8 +6219,7 @@ def _tramo_atado(A: PoseVideo, B: PoseVideo, solido=None, vuelta: bool = False) 
         tira = tr.modo in ("punta", "cinta", "lazo")
     else:
         libre = B.modo == "firme" and solido is None
-        tr = ((B.torcer and _tramo_largo_torcer(A, B))
-              or (B.saca and _tramo_largo_sacar(A, B))
+        tr = ((B.saca and _tramo_largo_sacar(A, B))
               or (libre and ((vuelta and _tramo_largo_vuelta(A, B)) or _tramo_largo_seno(A, B)
                           or _tramo_largo_gaza(A, B)))
               or (B.modo == "firme" and _tramo_largo_seno_poste(A, B, solido))
@@ -6574,8 +6500,6 @@ def _animar_largo_paso(spec, A: PoseVideo, B: PoseVideo) -> Animado:
         B = dataclasses.replace(B, corre=True)
     if (spec.slug, B.n) in GAZA_CON_ARCO:
         B = dataclasses.replace(B, gaza_arco=True)
-    if (spec.slug, B.n) in TORCER_LAZO:
-        B = dataclasses.replace(B, torcer=True)
     if (spec.slug, B.n) in SACAR_GAZAS:
         B = dataclasses.replace(B, saca=True)
     if (spec.slug, B.n) in LAZOS:

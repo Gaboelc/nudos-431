@@ -3,9 +3,10 @@
 En estos pasos la mano da media vuelta a un lazo entero. Nodo a nodo, el lazo se achicaba hasta pasar por dentro de
 la cuerda de al lado: los cruces nacían con el encima al revés y las alturas los apilaban. Aquí el lazo gira de verdad:
 
-- «torcer»: el paso 2 de la silla de bombero. La U de A y el lazo de B dan media vuelta sobre el eje de cada uno, y
-  la cuerda se cruza en el cuello. Es el giro de `animar._tramo_largo_torcer` (el as de guía español 2), donde la U
-  y el lazo comparten el eje; en la silla, el del lazo está corrido 3,9 d e inclinado.
+- «torcer»: el paso 2 de la silla de bombero. Lo de más allá del cuello da media vuelta, como con la mano, y la cuerda
+  se cruza ahí. La U de A y el lazo de B giran cada uno en su eje: el del lazo está corrido 3,9 d e inclinado.
+- «torcer-un-eje»: el paso 2 del as de guía español («Cruza los firmes»), donde la U y el lazo comparten el eje. Nodo a
+  nodo, los firmes se pasaban de lado uno por dentro del otro, y el cruce se tomaba por dos.
 - «pagina»: el paso 5 del as de guía español, «dobla el lazo grande de la derecha hacia la izquierda, por encima de
   todo». El lazo mide lo mismo antes y después.
 - «pagina-crece»: el paso 4, «como la página de un libro. Queda dentro del otro lazo». El otro crece primero, con la
@@ -23,6 +24,8 @@ import math
 import numpy as np
 
 ARRIBA = np.array([0.0, 0.0, 1.0])
+TORCER_RAMPA = 2.0      # d: a lo largo del eje, lo que tarda el giro en pasar de nada a entero, centrado en el cuello
+TORCER_SEG = 2.0        # s: lo que tarda la media vuelta
 TORCER_SUELTA = 1.5     # d: a lo largo de la cuerda, lo que tarda en dejar de girar fuera del lazo
 TORCER_LADOS = 9.0      # d: los lados de la U, a esto de su punta por la cuerda
 TORCER_CERCA = (8.0, 12.0)   # d del cuello: hasta aquí manda el eje del lazo, y desde aquí, cada nodo va en su lugar
@@ -37,7 +40,7 @@ CRECE_PUNTOS = 400
 def tramo(A, B):
     """La guía del paso A al B con el lazo que dice B.lazo: (cómo, medida). None si no es ese caso."""
     como, medida = B.lazo
-    return {"torcer": _torcer_con_ejes, "pagina": _pagina, "pagina-crece": _pagina_que_crece,
+    return {"torcer": _torcer_con_ejes, "torcer-un-eje": _torcer_un_eje, "pagina": _pagina, "pagina-crece": _pagina_que_crece,
             "por-debajo": _por_debajo, "trabar": _trabar,
             "trabar-al-final": _trabar_al_final, "montar-al-final": _montar_al_final}[como](A, B, medida)
 
@@ -69,10 +72,10 @@ def _marco(origen, punta):
 
 
 def _torcer(X, marco, theta: float, lazo, z0: float = 0.5) -> np.ndarray:
-    """X con el lazo girado theta sobre su eje, por rebanadas, como `animar._torcer`, pero solo la cuerda del lazo
-    (`lazo`, de 0 a 1 por nodo): con el eje inclinado, el firme de al lado también queda más allá del cuello."""
+    """X con el lazo girado theta sobre su eje (`marco`), por rebanadas, cada una levantada lo justo para no bajar de la
+    mesa (z0). Solo la cuerda del lazo (`lazo`, de 0 a 1 por nodo): con el eje inclinado, el firme de al lado también
+    queda más allá del cuello."""
     from scipy.ndimage import maximum_filter1d
-    from .animar import TORCER_RAMPA
     N, ex, ey = marco
     P = X - N
     y, x, z = P @ ey, P @ ex, X[:, 2] - z0
@@ -102,9 +105,10 @@ def _eje_de_la_u(X, h: float, c: float, pie: float):
     return _marco(np.append(o + pie * ey, 0.5), np.append(o + (pie + 1.0) * ey, 0.5))
 
 
-def _torcer_con_ejes(A, B, pie: float):
+def _torcer_con_ejes(A, B, pie: float, un_eje: bool = False):
     """La U de A y el lazo de B dan media vuelta, cada uno en su eje, y el eje va del uno al otro. `pie`: lo que el
-    cuello de la U va por encima de su pie. None si B no suma un solo cruce o si la cuerda no corre por su camino."""
+    cuello de la U va por encima de su pie. Con `un_eje`, la U gira sobre el eje del lazo, y el lazo crece hasta su
+    punta. None si B no suma un solo cruce o si la cuerda no corre por su camino."""
     from . import animar as an
     h, N = B.h, len(B.X)
     cr, d = an._referencia(B.X, h), an._corrimiento(A, B)
@@ -115,7 +119,7 @@ def _torcer_con_ejes(A, B, pie: float):
     lazo = np.array([an._en(B.X, h, s) for s in np.arange(s0, s1, h)])
     cuello = (an._en(B.X, h, sa) + an._en(B.X, h, sb)) / 2
     mB = _marco(cuello, lazo[int(np.argmax(np.linalg.norm(lazo[:, :2] - cuello[:2], axis=1)))])
-    mA = _eje_de_la_u(A.X, h, float(np.mean([s + np.interp(s, sig, d) for s in (sa, sb)])), pie)
+    mA = mB if un_eje else _eje_de_la_u(A.X, h, float(np.mean([s + np.interp(s, sig, d) for s in (sa, sb)])), pie)
     # Sube el lado en que está en A el firme que va encima en B.
     so = sa if enc else sb
     signo = 1.0 if float((an._en(A.X, h, so + float(np.interp(so, sig, d))) - mA[0]) @ mA[1]) > 0 else -1.0
@@ -125,7 +129,7 @@ def _torcer_con_ejes(A, B, pie: float):
     def local(Y, m):
         P = Y - m[0]
         return np.column_stack([P @ m[1], P @ m[2], Y[:, 2]])
-    nf = max(int(round(max(an.ACOMODAR_MIN, an.TORCER_SEG) * an.FPS)), 2)
+    nf = max(int(round(max(an.ACOMODAR_MIN, TORCER_SEG) * an.FPS)), 2)
     cuadros, LA, LB = [], _largo(A.X), _largo(B.X)
     for f in range(nf + 1):
         w = float(an._suave5(f / nf))
@@ -135,7 +139,8 @@ def _torcer_con_ejes(A, B, pie: float):
         ang, o = aA + w * (aB - aA), (1 - w) * mA[0] + w * mB[0]
         ey = np.array([math.cos(ang), math.sin(ang), 0.0])
         ex = np.array([-ey[1], ey[0], 0.0])
-        cerca = _suave((TORCER_CERCA[1] - np.hypot(L[:, 0], L[:, 1])) / (TORCER_CERCA[1] - TORCER_CERCA[0]))[:, None]
+        cerca = 1.0 if un_eje else _suave((TORCER_CERCA[1] - np.hypot(L[:, 0], L[:, 1]))
+                                          / (TORCER_CERCA[1] - TORCER_CERCA[0]))[:, None]
         lejos_ = (1 - cerca) * ((1 - w) * a + w * b)
 
         def forma(mu):
@@ -147,6 +152,13 @@ def _torcer_con_ejes(A, B, pie: float):
         # medir lo que ella, que va cada h desde el final.
         cuadros.append(_a_la_medida(forma, (1 - w) * LA + w * LB, N, h))
     return _armar(A, B, cuadros, "torcer")
+
+
+def _torcer_un_eje(A, B, _):
+    """El paso 2 del as de guía español: el seno es largo y angosto, y `_eje_de_la_u` le daba un eje girado 69°. La U y el
+    lazo comparten el eje, el del lazo. Sin crecer, la guía medía hasta un 8,5 % menos que la cuerda, y el motor la
+    ondulaba 0,25 s (Gabriel, 22 dic: «Sí, el nuevo»)."""
+    return _torcer_con_ejes(A, B, 0.0, un_eje=True)
 
 
 # ==========================================================================
