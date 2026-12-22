@@ -700,15 +700,20 @@ def test_los_vientos_de_la_tienda_se_ponen_al_prepararla(preparado):
         P = cuerdas[v].P
         e = l.objeto(es).datos
         assert np.linalg.norm(P[0] - l.objeto(an).datos["centro"]) < 25.0
-        assert np.linalg.norm(P[-1][:2] - np.asarray(e["pie"])[:2]) < 12
-        assert e["r"] < min(_distancia_a_segmento(p, e["a"], e["b"]) for p in P) < e["r"] + 2.0
+        assert np.linalg.norm(P[-1][:2] - np.asarray(e["pie"])[:2]) < 25       # el chicote del tensor, línea arriba
+        assert e["r"] + 0.4 < min(_distancia_a_segmento(p, e["a"], e["b"]) for p in P) < e["r"] + 2.0
+        # Entre los dos nudos va derecho (Gabriel, 21 dic): antes se arqueaba de lado 8 d, y 19 el de adelante.
+        medio = P[(np.linalg.norm(P - l.objeto(an).datos["centro"], axis=1) > 25.0)
+                  & (np.linalg.norm(P - np.asarray(e["pie"], float), axis=1) > 45.0)]
+        assert len(medio) > 20
+        assert max(_distancia_a_segmento(p, medio[0], medio[-1]) for p in medio) < 2.0
     # El roto: sus dos partes se juntan en la copia del pescador, entre la anilla y la estaca.
     K = np.asarray(l.focos["pescador"])
     a_, b_ = cuerdas["viento-alero-2-a"].P, cuerdas["viento-alero-2-b"].P
     an, es = l.objeto("anilla-alero-2").datos, l.objeto("estaca-2").datos
     assert np.linalg.norm(a_[-1] - K) < 8 and np.linalg.norm(b_[0] - K) < 8
     assert np.linalg.norm(a_[0] - an["centro"]) < 25.0
-    assert np.linalg.norm(b_[-1][:2] - np.asarray(es["pie"])[:2]) < 12
+    assert np.linalg.norm(b_[-1][:2] - np.asarray(es["pie"])[:2]) < 25
     assert _distancia_a_segmento(K, an["centro"], es["pie"]) < 6      # el tensor va al pie de la estaca
     # El de atrás del palo le da una vuelta al árbol a 1 m.
     o = l.objeto("arbol").datos
