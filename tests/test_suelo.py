@@ -147,15 +147,21 @@ def _en_la_tierra(M, P, px):
     return None if d[2] >= 0 else (o - d * o[2] / d[2])[:2]
 
 
-def corrimiento(Vt, F, pos, mira, fov, px):
+def _caras(Vt, F):
+    """Las caras de la tierra en planta, con su caja: se arman una vez por suelo y no en cada punto de la pantalla."""
+    Q = Vt[F][..., :2]
+    return Q, Q.min(1), Q.max(1)
+
+
+def corrimiento(caras, pos, mira, fov, px):
     """Cuánto se corre en la pantalla, por las cuentas en 32 bits, el punto de la tierra que se ve en `px`: los vértices de su
     triángulo llevados a la pantalla, el recorte contra el plano cercano y la interpolación con perspectiva."""
     M, P = _vista(pos, mira, fov)
     p = _en_la_tierra(M, P, px)
     if p is None or np.linalg.norm(p - np.asarray(pos)[:2]) > 900.0:
         return None
-    Q = Vt[F][..., :2]
-    i = np.flatnonzero((Q.min(1) <= p).all(1) & (p <= Q.max(1)).all(1))[0]
+    Q, menor, mayor = caras
+    i = np.flatnonzero((menor <= p).all(1) & (p <= mayor).all(1))[0]
     t = Q[i][[0, 1, 2]] if (Q[i][2] - Q[i][0])[1] * (p - Q[i][0])[0] >= (Q[i][2] - Q[i][0])[0] * (p - Q[i][0])[1] else Q[i][[0, 2, 3]]
     v = np.column_stack([t, np.zeros(3), np.ones(3)]).astype(f32)
     c = ((P.astype(f32) @ (M.astype(f32) @ v.T).astype(f32)).astype(f32)).T
@@ -189,14 +195,14 @@ def corrimiento(Vt, F, pos, mira, fov, px):
 PIXELES = [(480, 500), (200, 420), (700, 350), (100, 250), (860, 500), (480, 300)]
 
 
-def salto(Vt, F, camaras, fov=34.0) -> float:
+def salto(caras, camaras, fov=34.0) -> float:
     """Lo que salta de un cuadro a otro la foto en un plano de diez cuadros (px de la previa): el peor punto de la pantalla."""
     (p0, m0), (p1, m1) = camaras
     u = np.linspace(0, 1, 10)[:, None]
     P, M = np.array(p0) + u * (np.array(p1) - p0), np.array(m0) + u * (np.array(m1) - m0)
     peor = 0.0
     for px in PIXELES:
-        d = [corrimiento(Vt, F, p, m, fov, px) for p, m in zip(P, M)]
+        d = [corrimiento(caras, p, m, fov, px) for p, m in zip(P, M)]
         if any(x is None for x in d):
             continue
         peor = max(peor, float(np.linalg.norm(np.std(d, axis=0))))
@@ -212,8 +218,8 @@ def un_cuadrado():
 def test_la_foto_no_salta(suelos, camaras):
     """Con los vértices a 400 000 d saltaba de 0,1 a 0,5 px entre dos cuadros (medido en la previa); con los del tazón, menos de
     TOPE."""
-    assert salto(*un_cuadrado(), camaras) > 0.1
-    assert salto(*_en_planta(suelos["cocina"]), camaras) < TOPE
+    assert salto(_caras(*un_cuadrado()), camaras) > 0.1
+    assert salto(_caras(*_en_planta(suelos["cocina"])), camaras) < TOPE
 
 
 @pytest.mark.parametrize("clave", sorted(PL.TOMAS))
@@ -221,12 +227,12 @@ def test_la_foto_no_salta(suelos, camaras):
 def test_no_salta_en_ninguna_toma(suelos, clave, asp):
     """En todas las tomas de «En la práctica», del video y del reel, con la cámara moviéndose como en un plano casi quieto. Una
     escena nueva con la cámara en otro lugar pasa por aquí."""
-    Vt, F = _en_planta(suelos[clave])
+    caras = _caras(*_en_planta(suelos[clave]))
     for nombre, c in PL.tomas(_lugar(clave), None, asp, None).items():
         p, m = np.asarray(c["pos"]), np.asarray(c["target"])
         lado = np.cross(m - p, [0.0, 0.0, 1.0])
         lado *= 0.01 * np.linalg.norm(m - p) / np.linalg.norm(lado)
-        assert salto(Vt, F, [(p, m), (p + lado, m)], c["fov"]) < TOPE, nombre
+        assert salto(caras, [(p, m), (p + lado, m)], c["fov"]) < TOPE, nombre
 
 
 # --------------------------------------------------------------------------

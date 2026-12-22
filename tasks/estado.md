@@ -8,7 +8,7 @@ Al 22 dic de 2026, 3:15. Lo edita solo la gestora, y al cerrar lo pone al día, 
 - **El orden para integrar:** el prusik, el atado de los 33, las escenas y la rama nueva de no-atan. Cada una con su suite entera sola y su ventana; el atado, además, con la comparación de los 36.
 - **El sitio:** publicado desde 434696f (`gh-pages` a1a8349, 6 dic), con los 36 nudos y los videos de los tres pilotos.
 - **Las piezas atadas:** en `D:/nudos/cuadros`. Las vigentes de las escenas: `constrictor-21dic-c`, `tensor-ajustable-21dic-c` y `margarita-21dic-b`. Las de los tres pilotos son del 3 dic y su huella ya no coincide con `main`: correr `video` en un piloto lo ata y lo dibuja entero otra vez. No hace falta, porque sus videos están aprobados y el sitio copia `videos/`.
-- **El git, limpio el 22 dic:** 53 ramas locales ya enteras en `main`, borradas, con respaldo (`docs/entorno.md`, «Lo que vive fuera de git»). Las ramas de GitHub, los worktrees y los cuadros viejos esperan el sí de Gabriel.
+- **El git, limpio el 22 dic:** 53 ramas locales ya enteras en `main`, borradas, con respaldo (`docs/entorno.md`, «Lo que vive fuera de git»). Con el sí de Gabriel, también 11 ramas de GitHub, cuatro worktrees viejos y los 168 GB de previas de los tres pilotos: D: quedó con 462 GB libres.
 - **La revisión del proyecto** (22 dic): qué se limpió, qué frena y qué se puede mejorar, en `tasks/t/revision-22dic.md`.
 
 ## Las fases
@@ -59,6 +59,8 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 | El apretado de la silla de bombero y del arnés (el del español, aprobado: la B) | ahora | «Los nudos que todavía no atan» | 0 |
 | El ballestrinque doble y la liberación rápida, atados en su lugar | ahora | «El atado de los 33» | 0 |
 | Las escenas de «En la práctica» de los 33 | ahora | «Las escenas de “En la práctica” de los 33» | 0 |
+| La previa rápida: dibujar las previas de cada nudo como el video | ahora | «La previa rápida de cada nudo» | 0 |
+| El aspecto: la mesa, la luz de «En la práctica», la tarjeta y la cuerda | ahora | «El aspecto de los videos» | 0 |
 | Integrar el atado, las escenas y lo último de no-atan | sigue | Gestora | 0 |
 | Las previas enteras de los 33, vistas por Gabriel | sigue | Todas | 0 |
 | Los 4K de los 33 (estimación del 3 dic) | después | Gabriel, de noche | 160 |
@@ -72,7 +74,9 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 | Los nudos de dos cuerdas | `tasks/t/dos-cuerdas.md` | El prusik, en `claude/prusik-sobre-main-2` | La previa, y el sí de Gabriel al movimiento |
 | Los nudos que no ataban | `tasks/t/no-atan.md` | En `main`; lo nuevo, en `claude/no-atan-silla-espanol` | Los apretados, que Gabriel los vea |
 | Las escenas de los 33 | `tasks/t/escenas-33.md` | En su rama, `claude/escenas-33-549ea1` | Las piezas del atado y la tarjeta |
-| La revisión del proyecto | `tasks/t/revision-22dic.md` | Hecha la primera parte | Lo que decida Gabriel |
+| La previa rápida | `tasks/t/previa-rapida.md` (en su rama) | Empezó el 22 dic | Que Gabriel vea la comparación |
+| El aspecto de los videos | `tasks/t/aspecto-videos.md` (en su rama) | Empezó el 22 dic, por la mesa | La tarjeta, y lo que elija Gabriel |
+| El atado por paso y lo que queda de la suite | `tasks/t/revision-22dic.md` | Aprobados | Las cuatro integraciones |
 | YouTube | `tasks/t/youtube.md` | Gabriel sube el as de guía; los números, del 24 al 31 dic | Gabriel |
 | El libro | `tasks/t/fase-6.md` | T11 y T12, en `main` | T13 espera a los videos y a la imprenta (D8) |
 
@@ -86,6 +90,8 @@ El motor, en varias sesiones a la vez; la tarjeta, de a una (`CLAUDE.md`). Lo qu
 | El atado de los 33 | El ballestrinque doble 2 y la liberación rápida en la anilla | En marcha | local_9ece8602-e5a4-4e6f-900a-e8c484665039 |
 | Los nudos que todavía no atan | Los apretados de la silla y del arnés; el del español, aprobado | En marcha | local_bf30ee69-4618-4038-894c-5b83d5e19692 |
 | Las escenas de «En la práctica» de los 33 | El tendedero, la liberación, el saco en Blender y las tomas del grupo 3 | En marcha | local_da61a81c-0fbc-4731-af40-6c9ed8ace463 |
+| La previa rápida de cada nudo | El dibujo nuevo de las previas y su comparación | En marcha | local_1f238737-561d-4916-a560-3a3561f2560c |
+| El aspecto de los videos: mesa, luz y cuerda | Las láminas para elegir, de a una; primero la mesa | En marcha | local_2c1ac54a-090a-4adb-8b9d-3e4c154c38d5 |
 | YouTube: subir los videos y crecer en vistas | Espera los números del as de guía, del 24 al 31 dic | Quieta | local_a60b4d76-d16d-48b3-87cb-e69861dc82bd |
 | El reel que nombra el nudo; Lugares de T19; T8 | Terminadas, en `main`; se pueden archivar cuando Gabriel diga | Quieta | local_ea872171, local_6f04867b y local_c2de7ba4 |
 
