@@ -74,11 +74,12 @@ SEMIANCHO_MIN = 8.0        # d
 # 17 dic: «aplicale lo mismo a todos los que consideres»). La liberación 4 también (Gabriel, 19 dic: «Sí,
 # acércala»): la cámara iba a 101–87 d. El pescador doble, desde el 19 dic («Sí, los tres»: la cámara cerca
 # en los pasos del medio, donde el nudo quedaba chico): en los pasos 2, 3 y 5, de 87, 85 y 118 d a 50, 55 y
-# 51; los pasos 4 y 6 quedan igual (58 a 57 d).
+# 51; los pasos 4 y 6 quedan igual (58 a 57 d). La silla de bombero 3 (22 dic): la cuerda del segundo lazo entra por el
+# firme de la derecha, y la toma, que la seguía 19 d hacia abajo, se iba de 71 a 92 d. Así queda como estaba.
 ENCUADRE_CERCA = {"media-llave-y-dos-cotes", "vuelta-de-cornamusa", "pescador-doble",
                   ("nudo-de-liberacion-rapida", 1), ("nudo-de-liberacion-rapida", 2),
                   ("nudo-de-liberacion-rapida", 3), ("nudo-de-liberacion-rapida", 4),
-                  ("fugitivo", 1), ("fugitivo", 2), ("fugitivo", 4)}
+                  ("fugitivo", 1), ("fugitivo", 2), ("fugitivo", 4), ("silla-de-bombero", 3)}
 ENCUADRE_MARGEN = 3.0      # d
 LENTO = 6.0                # d: en una plantilla, la primera cuerda nueva de cada paso va a 1×
 RAPIDO, MUY_RAPIDO = 3.0, 5.0   # lo demás de cada paso, y lo de un paso que repite (T18)
