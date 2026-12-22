@@ -40,6 +40,14 @@ def test_el_error_comun_del_prusik_no_queda_trabado():
     assert not paso_trabado(prusik, prusik.pasos[prusik.error.paso - 1], prusik.error.invierte)
 
 
+def test_el_prusik_terminado_con_el_error_no_queda_trabado():
+    """Lo que se suelta en el video. Con los mismos dos cruces al revés en el último paso no bastaba: seguía trabado."""
+    prusik = cargar(SPECS / "prusik.yaml")
+    assert [p.n for p in prusik.error.terminado] == [3, 4]
+    assert not any(paso_trabado(prusik, p) for p in prusik.error.terminado)
+    assert paso_trabado(prusik, prusik.pasos[-1], prusik.error.invierte)
+
+
 def _dos(A, B, encima_en):
     """Dos polilíneas, con un punto cada 0,1, y si la primera pasada de cada cruce va por encima, en su orden."""
     def linea(Q):
