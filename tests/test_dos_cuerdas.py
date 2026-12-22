@@ -1167,6 +1167,68 @@ def test_el_rollo_parado_ve_la_cuerda_suelta_que_se_para_sobre_la_mano():
     assert dc.rollo_parado([X0], cortes, 1, h, []) == (0.0, -1)
 
 
+def test_el_rollo_parado_en_una_gaza_mira_la_mano_del_medio():
+    """En el prusik la mano lleva el medio del cordino. Con la punta, que es el otro firme, quieto en la mesa, contaba
+    como rollo lo que subía la mano (21 dic). Lo que cuenta es lo suelto junto a la mano que se para sobre ella."""
+    import nudos.dos_cuerdas as dc
+    h, n = 0.2, 202
+    quieta = np.column_stack([np.linspace(-20, 20, 151), np.full(151, -20.0), np.full(151, 0.5)])
+    cortes = np.array([0, 151, 151 + n])
+    cuadro = lambda puntos: np.vstack([quieta, _rollo_cuerda(puntos, n)])
+    X0 = cuadro([[0, 0, 0.5], [40, 0, 0.5]])
+    # La mano sube el medio a 4 d y la gaza cuelga de ella: nada, aunque los firmes sigan en la mesa.
+    X1 = cuadro([[0, 0, 0.5], [16, 0, 0.5], [19, 0, 4.0], [21, 0, 4.0], [24, 0, 0.5], [40, 0, 0.5]])
+    assert dc.rollo_parado([X0, X1], cortes, 1, h, range(2))[0] > dc.ROLLO_PARADO          # como se medía antes
+    assert dc.rollo_parado([X0, X1], cortes, 1, h, range(2), gaza=8.0)[0] < 0.3
+    # Con la mano en la mesa (a 20 d por la cuerda), un aro de radio 2 d parado de los 4 a los 16,6 d sí: sube 4 d.
+    t = np.linspace(0, 2 * np.pi, 60)
+    aro = np.column_stack([4 + 2 * np.sin(t), np.zeros_like(t), 0.5 + 2 * (1 - np.cos(t))])
+    X2 = cuadro([[0, 0, 0.5], *aro.tolist(), [40 - 4 * np.pi, 0, 0.5]])
+    sube, f = dc.rollo_parado([X0, X2], cortes, 1, h, range(2), gaza=17.0)
+    assert f == 1 and sube == pytest.approx(4.0, abs=0.1) and sube > dc.ROLLO_PARADO
+    # Lo que está más lejos de la mano que lo suelto no cuenta: ahí la cuerda va guiada.
+    assert dc.rollo_parado([X0, X2], cortes, 1, h, range(2), gaza=3.0)[0] < 0.1
+
+
+@pytest.mark.parametrize("n", [2, 3, 4])
+def test_a_la_gaza_no_le_sobra_cuerda_entre_la_mano_y_las_vueltas(poses, n):
+    """La cuerda entra solo lo que la mano tira de ella (21 dic): le sobraban hasta 7 d de los 8 a 10 que van sueltos, y
+    con el motor la gaza se quebraba en zigzag, se enroscaba y subía en dos rizos. Lo que sobra es el largo suelto menos
+    lo más corto que va de la mano a lo guiado alrededor de la gruesa."""
+    from nudos.dos_cuerdas import _lo_mas_corto, guia_gaza
+    P = {p.n: p for p in poses["prusik"]}
+    A, B = P[n - 1], P[n]
+    m = B.mueve
+    guia, fases, med = guia_gaza(A, B, m)
+    a, ga, gb = int(B.cortes[m]), int(B.cortes[1 - m]), int(B.cortes[2 - m])
+    R = 0.5 * sum(B.grosores)
+    cerca = lambda t, t0: t0 + (t - t0 + np.pi) % (2 * np.pi) - np.pi
+    for hb in med["hebras_datos"]:
+        idx, j = np.asarray(hb["idx"]), int(np.flatnonzero(np.asarray(hb["sel"]))[0])
+        tH = tP = 0.0
+        for f, c in enumerate(guia[:fases["enhebrar"][1] + 1]):
+            G = np.asarray(c.G, float)
+            H, Q, g = G[a + idx[0]], G[a + idx[j]], G[ga:gb]
+            i = int(np.argmin(np.abs(g[:, 1] - 0.5 * (H[1] + Q[1]))))
+            eje = (g[i, 0], g[i, 2])
+            tH, tP = (cerca(np.arctan2(q[2] - eje[1], -(q[0] - eje[0])), t) for q, t in ((H, tH), (Q, tP)))
+            sobra = float(hb["u"][j]) - _lo_mas_corto(Q, H, eje, R, tH - tP)
+            assert -0.1 < sobra < 2.6, (f, sobra)
+
+
+def test_lo_mas_corto_alrededor_de_la_gruesa():
+    """Derecho si no la toca; con media vuelta, tangente, pegado a ella y tangente; y a lo largo de ella, en hélice."""
+    from nudos.dos_cuerdas import _lo_mas_corto
+    eje = (0.0, 0.0)
+    assert _lo_mas_corto([-3, 0, 0], [-1, 0, 5], eje, 1.0, np.radians(80)) == pytest.approx(np.hypot(2, 5), abs=0.15)
+    # De un lado al otro por encima, los dos a 2 radios: dos tangentes de √3 y un tercio de vuelta.
+    lejos = 2 * np.sqrt(3) + np.pi / 3
+    assert _lo_mas_corto([-2, 0, 0], [2, 0, 0], eje, 1.0, np.pi) == pytest.approx(lejos)
+    assert _lo_mas_corto([-2, 0, 0], [2, 4, 0], eje, 1.0, np.pi) == pytest.approx(np.hypot(lejos, 4.0))
+    # Con una vuelta entera más, 2π más de arco.
+    assert _lo_mas_corto([-2, 0, 0], [2, 0, 0], eje, 1.0, 3 * np.pi) == pytest.approx(lejos + 2 * np.pi)
+
+
 def test_la_escota_3_y_el_rizo_3_y_5_vuelven_al_gancho_chico_y_la_escota_2_sigue_con_el_giro(poses):
     """Gabriel, 20 dic: «Sí, los tres». Con el giro, en la vuelta de escota 3 y el rizo 3 y 5 la cuerda suelta se paraba
     en un rollo detrás de la mano (`rollo_parado`): vuelven al camino de siempre, con su gancho chico. La escota 2 sigue con
