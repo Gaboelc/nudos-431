@@ -2330,3 +2330,108 @@ def test_la_previa_lleva_la_lente_del_video_solo_si_se_la_piden(monkeypatch, tmp
     PF.previa_escena(cuerdas, [], np.zeros((1, 6)), tmp_path, "x", fov=PL.FOV)
     sin, con = ({k: v for k, v in q.items() if k not in ("datos", "salida")} for q in lotes)
     assert "fov" not in sin and con == {**sin, "fov": PL.FOV}
+
+
+# --------------------------------------------------------------------------
+# El puño de mono, por encima de la rama alta.
+from nudos.escenas33 import rama as ERa   # noqa: E402
+
+RAMA = ERa.Rama((0.0, 0.0, 454.0), (-0.9945, 0.0, 0.1045), 4.8)
+
+
+def _puno_falso(h: float = 0.2) -> np.ndarray:
+    """Una bola de cuerda en la mesa, con su firme hacia abajo y a la derecha de la ficha."""
+    t = np.linspace(0.0, 1.0, 4000)
+    a = 2 * np.pi * 9 * t
+    z = 0.95 * (1 - 2 * t)
+    bola = 5.75 * np.column_stack([np.sqrt(1 - z * z) * np.cos(a), np.sqrt(1 - z * z) * np.sin(a), z])
+    p, t = bola[0], (bola[8] - bola[0]) / np.linalg.norm(bola[8] - bola[0])
+    firme = P.curva([p[0] + 60.0, p[1] - 60.0, p[2]], [-0.7071, 0.7071, 0.0], p, t)
+    return P.remuestrear(P.unir(firme, bola), h) + [0.0, 0.0, 6.7]
+
+
+def _tiro_falso(s, cuelga, bola, aviso=None):
+    """El puño que sube, pasa a 30 d de la rama y baja del otro lado, con la cuerda detrás, por donde pasó."""
+    f = np.linspace(0.0, np.pi, 60)[:, None]
+    alto, r = s.centro[2], s.radio + 25.0
+    vuelta = np.column_stack([np.zeros(60), r * np.cos(f[:, 0]), alto + r * np.sin(f[:, 0])])
+    camino = P.unir(P.curva([0, ERa.PISA, 0.5], [0, 0, 1.0], vuelta[0], [0, 0, 1.0], n=300), vuelta,
+                    np.linspace(vuelta[-1], [0.0, -r, cuelga - 6.0], 200))
+    L_ = P.largo(camino)
+    X = [P.remuestrear(P.prefijo(camino, a)[::-1], 1.0) for a in np.linspace(260.0, L_, 40)]
+    return ERa.Tiro(X, [], {"termina": "quieto"})
+
+
+@pytest.fixture(scope="module")
+def puno():
+    h = 0.2
+    X = _puno_falso(h)
+    fases = {**{f"paso {k}": (k - 1, k) for k in range(1, 6)}, "paso 6": (5, 9)}
+    visible = [h * (len(X) - 1) * f for f in np.linspace(0.6, 1.0, 10)]
+    s = ERa.Rama((-655.0, -6.0, 454.0), RAMA.eje, RAMA.radio)
+    toma = PL.tomas(L.lugar("arboles"), None, 16 / 9)["puno"]
+    return ERa.armar([X] * 10, visible, fases, [], s, [-655.0, -11.3, 160.0], toma, h, tira=_tiro_falso,
+                     aviso=lambda *a: None)
+
+
+def test_la_cuerda_antes_de_lanzar_mide_lo_que_llega_hasta_donde_cuelga_el_puno():
+    total = ERa.largo_total(RAMA, 160.0)
+    W = ERa.en_la_mano(total)
+    assert abs(P.largo(W) - total) < 1.0
+    assert W[:, 2].min() > P.SUELO - 0.01 and np.allclose(W[-1], [0.0, ERa.PISA, P.SUELO], atol=0.6)
+    assert W[0].tolist() == [0.0, ERa.DESDE_Y, ERa.DESDE_Z]
+    assert P.quiebre(W)[0] < P.QUIEBRE
+    # No se toca a sí misma: dos nodos lejos a lo largo de la cuerda están a más de un grosor.
+    D = np.linalg.norm(W[:, None] - W[None], axis=-1)
+    i, j = np.indices(D.shape)
+    assert D[np.abs(i - j) > 6].min() > 1.5
+
+
+def test_un_mal_tiro_es_una_falla():
+    f = np.linspace(0.0, np.pi, 80)
+    bien = np.column_stack([0 * f, 40 * np.cos(f), 454 + 40 * np.sin(f)])
+    baja = np.array([[0.0, -12.0, 160.0]])
+    assert ERa.mal_tirado(np.vstack([bien, baja]), RAMA, 160.0) == []
+    assert "no pasa al otro lado" in ERa.mal_tirado(bien[:30], RAMA, 160.0)[0]
+    por_debajo = np.column_stack([0 * f, 40 * np.cos(f), 454 - 40 * np.sin(f)])
+    assert any("por debajo" in q for q in ERa.mal_tirado(np.vstack([por_debajo, baja]), RAMA, 160.0))
+    raspa = np.column_stack([0 * f, 9 * np.cos(f), 454 + 9 * np.sin(f)])
+    assert any("se mete" in q for q in ERa.mal_tirado(np.vstack([raspa, baja]), RAMA, 160.0))
+    assert any("no queda colgado" in q for q in ERa.mal_tirado(bien, RAMA, 160.0))
+
+
+def test_el_puno_se_ata_de_cara_a_su_toma_con_el_firme_colgando(puno):
+    a = puno.fases["apretar"][1]
+    X = puno.X[a]
+    foco = np.array([-655.0, -11.3, 160.0])
+    bola = X[np.linalg.norm(X - foco, axis=1) < 7.0]
+    assert np.linalg.norm((bola.min(0) + bola.max(0)) / 2 - foco) < 1.0
+    assert abs(X[0, 2] - X[25, 2]) > 4.7                     # cada nodo, 0,2 d: baja derecho
+    assert X[0, 2] < 120.0
+    assert "paso 6" not in puno.fases and puno.visible[0] < puno.visible[-1]
+
+
+def test_en_el_tiro_el_puno_va_entero_y_termina_donde_cuelga(puno):
+    a, b = puno.fases["lanzar"]
+    assert a == puno.fases["apretar"][1] + 1 and b == len(puno.X) - 1
+    n = len(puno.X[0])
+    _, i0 = ERa.centro_del_puno(_puno_falso())
+    dentro = np.arange(i0 + 20, n, 37)
+    def forma(X):
+        return np.linalg.norm(X[dentro][:, None] - X[dentro][None], axis=-1)
+    F = forma(puno.X[a - 1])
+    for k in (a, (a + b) // 2, b):
+        assert np.abs(forma(puno.X[k]) - F).max() < 0.05
+        assert abs(P.largo(puno.X[k]) - P.largo(puno.X[a - 1])) < 4.0    # lo que el firme se arrima al puño
+        nombres = [q for q, _, _ in puno.piezas(k)]
+        larga = puno.piezas(k)[0][1]
+        assert nombres[0] == "cuerda" and np.linalg.norm(np.diff(larga, axis=0), axis=1).max() < 1.6
+    Q = puno.X[b][i0 + 20:]
+    c = (Q.min(0) + Q.max(0)) / 2
+    assert abs(c[2] - 160.0) < 1.0 and c[1] < -6.0
+    # Con su firme hacia arriba.
+    assert puno.X[b][i0 - 20, 2] > c[2] + 6.0
+
+
+def test_el_tiro_no_tiene_quiebres(puno):
+    assert not [f for f in puno.fallas if "quiebre" in f], puno.fallas
