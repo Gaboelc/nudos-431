@@ -665,7 +665,7 @@ def _reel_33(motor: tuple, prueba: str, cerca: str, lejos: str, pide: str | None
     )
 
 
-AL_PIE = 2.0            # s: lo que se ve el pie del saco, que se despega del pasto, antes de pasar a su nudo
+AL_PIE = 1.4            # s: lo que se ve el pie del saco, que se despega del pasto, antes de pasar a su nudo
 
 
 def _al_pie(planos: tuple, pie: str, nudo: str) -> tuple:
@@ -1109,7 +1109,7 @@ TOMAS = {
         # La subida (Gabriel, 22 dic: «B, más cerca»), sin la boca del saco en ningún cuadro: en el horizontal, el nudo
         # arriba y el pasto abajo, y la cámara sube con el saco (`escenas33/saco.siguiendo`). El vertical va en dos: el pie
         # del saco, con la cámara quieta, y el nudo.
-        "saco-sube-cerca": {"mira": (-140.0, 160.0, 19.4), "pos": (-222.1, 201.3, 38.9), "alto": 1.0},
+        "saco-sube-cerca": {"mira": (-140.0, 160.0, 20.1), "pos": (-222.1, 201.3, 39.6), "alto": 1.0},
         "saco-pie": {"mira": (-140.0, 160.0, 11.7), "pos": (-233.3, 207.0, 30.1), "alto": 1.0},
         "saco-nudo": {"mira": (-140.0, 160.0, 41.2), "pos": (-162.7, 171.4, 46.6), "alto": 1.0},
         "saco-lejos": {"mira": (-120.0, 140.0, 60.0), "pos": (-420.0, 300.0, 160.0), "alto": 1.6},
