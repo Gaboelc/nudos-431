@@ -138,6 +138,11 @@ def main(argv=None) -> int:
     pl.add_argument("lugares", nargs="*", help="los lugares (por omisión, el comedor, la cocina, la tienda, la "
                                                 "leña, «lena», y el asta)")
     pl.add_argument("--rapido", action="store_true", help="8 muestras y 640 × 360, para probar")
+    al = ordenes.add_parser("atar-lugar", help="ata con el motor un nudo como va en su escena de «En la práctica» "
+                                               "(nudos/piezas_lugar.py) y lo guarda en <carpeta>; un nudo sin "
+                                               "receta, como su ficha")
+    al.add_argument("slug")
+    al.add_argument("carpeta", type=Path)
     fg = ordenes.add_parser("fuego", help="calcula el fuego del fogón con la simulación de fuego y humo de Blender "
                                           "(Mantaflow) y lo guarda: las tomas solo lo leen")
     fg.add_argument("--resolucion", type=int, default=None,
@@ -238,6 +243,8 @@ def main(argv=None) -> int:
             return _prueba_utileria(args.lugares, args.rapido, args.aplicacion)
         if args.orden == "prueba-lugares":
             return _prueba_lugares(args.lugares, args.rapido)
+        if args.orden == "atar-lugar":
+            return _atar_lugar(args.slug, args.carpeta)
         if args.orden == "fuego":
             return _fuego(args.resolucion, args.hilos)
         if args.orden == "video":
@@ -304,6 +311,20 @@ def main(argv=None) -> int:
     except SpecError as e:
         print(f"Error en la especificación: {e}", file=sys.stderr)
         return 2
+
+
+def _atar_lugar(slug: str, carpeta: Path) -> int:
+    from .piezas_lugar import atar_lugar
+    try:
+        tramos = atar_lugar(slug, carpeta)
+    except ValueError as e:
+        print(e, file=sys.stderr)
+        return 2
+    fallas = [f for t in tramos for f in t.fallas]
+    print(f"{slug}: {len(tramos)} tramos en {carpeta}; fallas: {len(fallas)}")
+    for f in fallas[:5]:
+        print(f"  {f}")
+    return 1 if fallas else 0
 
 
 def _ficha(slug: str) -> int:
