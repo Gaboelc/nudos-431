@@ -350,8 +350,11 @@ def guardar(slug: str, cuadros: list[Cuadro], animados, destino: Path) -> None:
 
 def cargar_cuadros(slug: str, modelo, destino: Path = DESTINO) -> list[Cuadro]:
     """Los cuadros que guardó `guardar`, con su paso, su movimiento y el resaltado del paso."""
+    from .animar import poses_atado
     info = json.loads((destino / f"{slug}.json").read_text(encoding="utf-8"))
-    P = {r.n: r for r in modelo.pasos}
+    # Lo resaltado, a lo largo de la cuerda del video, que lleva más firme que la ficha: con el de la ficha, la previa
+    # pintaba otro pedazo, tan corrido como el firme de más (en el as de guía español, 80 a 120 d: fuera del cuadro).
+    P = {r.n: r for r in poses_atado(modelo)}
     with np.load(destino / f"{slug}.npz") as z:
         return [Cuadro(z[f"c{k:05d}"].astype(float), c["paso"], c["fase"], P[c["paso"]].resaltado,
                        visible=c.get("visible")) for k, c in enumerate(info["cuadros"])]
