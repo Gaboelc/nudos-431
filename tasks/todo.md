@@ -30,6 +30,7 @@ Una línea por tarea: su estado y su archivo. El detalle va en cada archivo, y e
 - [ ] Pruebas de librerías (LUTs, n8ao, ambientCG, physically-based, los nodos de Blender y Sonniss; libuipc, Newton y OpenSimplex, en el viento): `tasks/t/librerias.md`
 - [x] El campamento aclarado, en `main`: `tasks/historial/campamento.md`
 - [ ] Más rápido, el motor y el render (de la 24 a la 33): buscado y medido en parte (1 dic); falta que Gabriel decida: `tasks/t/velocidad.md`
+- [ ] El prusik se desata: corregir los cruces de la ficha, el error, los textos, la voz y el video; otro filtro 1, con carga; y pasar la prueba de «¿queda trabado?» (`D:/nudos/prusik/se-desata`) a los otros 35 nudos, como comprobación fija
 - [ ] La revisión del proyecto del 22 dic: la limpieza, la previa rápida, el aspecto de los videos y la ventana de código: `tasks/t/revision-22dic.md`
 - [ ] T24, lo opcional: los pasos animados en el visor, si Gabriel lo quiere: `tasks/t/t24.md`
 - [ ] T19 Todos los nudos a la vez, y el punto de control de la fase 5: `tasks/t/t19.md`

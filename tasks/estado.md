@@ -5,7 +5,8 @@ Al 22 dic de 2026, 3:15. Lo edita solo la gestora, y al cerrar lo pone al día, 
 **En una línea:** fase 5. Los tres pilotos están terminados y en el sitio. De los otros 33, los lugares y los planos están en `main`; ahora se termina de atar cada nudo y de armar su escena de «En la práctica», y después vienen las previas enteras y los 4K.
 
 - **`main`:** los ocho nudos que no ataban entraron el 21 dic (928bd784; la suite entera, sola: 3173 pruebas en 94 archivos, 0 fallas). Lo de después, hasta el 22 dic, son documentos y una limpieza chica.
-- **El orden para integrar:** el prusik, el atado de los 33, las escenas y la rama nueva de no-atan. Cada una con su suite entera sola y su ventana; el atado, además, con la comparación de los 36.
+- **El prusik está mal** (Gabriel, 22 dic: «si sigues tirando del firme se desata»): la ficha publicada, la nueva y el video llevan los tramos por encima de la gaza. Parado hasta que Gabriel confirme la forma con cuerda.
+- **El orden para integrar:** el atado de los 33, las escenas, la rama nueva de no-atan y el prusik, cuando esté corregido (sale del primer lugar). Cada una con su suite entera sola y su ventana; el atado, además, con la comparación de los 36.
 - **El sitio:** publicado desde 434696f (`gh-pages` a1a8349, 6 dic), con los 36 nudos y los videos de los tres pilotos.
 - **Las piezas atadas:** en `D:/nudos/cuadros`. Las vigentes de las escenas: `constrictor-21dic-c`, `tensor-ajustable-21dic-c` y `margarita-21dic-b`. Las de los tres pilotos son del 3 dic y su huella ya no coincide con `main`: correr `video` en un piloto lo ata y lo dibuja entero otra vez. No hace falta, porque sus videos están aprobados y el sitio copia `videos/`.
 - **El git, limpio el 22 dic:** 53 ramas locales ya enteras en `main`, borradas, con respaldo (`docs/entorno.md`, «Lo que vive fuera de git»). Con el sí de Gabriel, también 11 ramas de GitHub, cuatro worktrees viejos y los 168 GB de previas de los tres pilotos: D: quedó con 462 GB libres.
@@ -54,8 +55,7 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 | Los tres pilotos: el 4K, el reel y la copia del visor | hecho | Gabriel | 0 |
 | Los lugares y los planos de los 33, en `main` | hecho | «Lugares de T19» y «Los planos de los 33» | 0 |
 | Los ocho nudos que no ataban, en `main` | hecho | «Los nudos que todavía no atan» | 0 |
-| El prusik, atado con cuerda real y aprobado en la ficha | hecho | Gabriel | 0 |
-| La previa del prusik; con el sí de Gabriel, se integra | ahora | «El prusik en el video» | 0 |
+| El prusik: la ficha y el video están mal, se desata; se corrigen los cruces | ahora | «El prusik en el video» | 0 |
 | El apretado de la silla de bombero y del arnés (el del español, aprobado: la B) | ahora | «Los nudos que todavía no atan» | 0 |
 | El ballestrinque doble y la liberación rápida, atados en su lugar | ahora | «El atado de los 33» | 0 |
 | Las escenas de «En la práctica» de los 33 | ahora | «Las escenas de “En la práctica” de los 33» | 0 |
@@ -70,8 +70,8 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 
 | Frente | Archivo | Dónde va | Lo que lo bloquea |
 |---|---|---|---|
-| El atado de los 33 | `tasks/t/atado-33.md` | En su rama, `atado-33-fug3` | El prusik entra antes |
-| Los nudos de dos cuerdas | `tasks/t/dos-cuerdas.md` | El prusik, en `claude/prusik-sobre-main-2` | La previa, y el sí de Gabriel al movimiento |
+| El atado de los 33 | `tasks/t/atado-33.md` | En su rama, `atado-33-fug3` | El ballestrinque doble y la liberación en su lugar |
+| Los nudos de dos cuerdas | `tasks/t/dos-cuerdas.md` | El prusik, en `claude/prusik-sobre-main-2`: parado, se desata | La forma correcta, con cuerda |
 | Los nudos que no ataban | `tasks/t/no-atan.md` | En `main`; lo nuevo, en `claude/no-atan-silla-espanol` | Los apretados, que Gabriel los vea |
 | Las escenas de los 33 | `tasks/t/escenas-33.md` | En su rama, `claude/escenas-33-549ea1` | Las piezas del atado y la tarjeta |
 | La previa rápida | `tasks/t/previa-rapida.md` (en su rama) | Empezó el 22 dic | Que Gabriel vea la comparación |
@@ -86,7 +86,7 @@ El motor, en varias sesiones a la vez; la tarjeta, de a una (`CLAUDE.md`). Lo qu
 
 | Sesión | Qué hace | Tipo | Id |
 |---|---|---|---|
-| El prusik en el video | La previa entera, primera en la fila de la tarjeta | En marcha | local_56a42590-3b12-4691-9aa2-f50a1f167d7b |
+| El prusik en el video | Parada: el nudo se desata; espera la forma correcta | Quieta | local_56a42590-3b12-4691-9aa2-f50a1f167d7b |
 | El atado de los 33 | El ballestrinque doble 2 y la liberación rápida en la anilla | En marcha | local_9ece8602-e5a4-4e6f-900a-e8c484665039 |
 | Los nudos que todavía no atan | Los apretados de la silla y del arnés; el del español, aprobado | En marcha | local_bf30ee69-4618-4038-894c-5b83d5e19692 |
 | Las escenas de «En la práctica» de los 33 | El tendedero, la liberación, el saco en Blender y las tomas del grupo 3 | En marcha | local_da61a81c-0fbc-4731-af40-6c9ed8ace463 |
