@@ -1047,6 +1047,27 @@ def _en_la_estaca(X, e: dict, hacia) -> tuple[np.ndarray, np.ndarray]:
     return np.asarray(X, float) @ R.T + M[:3, 3], M
 
 
+def tensor_de_la_ficha(slug: str = "tensor-ajustable") -> np.ndarray:
+    """El tensor ajustable terminado de la ficha, sin el motor, con su firme primero (en la ficha llega por +x): el que
+    Gabriel aprobó para los vientos del asta (21 dic)."""
+    import os
+    from .construir import construir
+    from .spec import cargar
+    antes = os.environ.pop("NUDOS_MOTOR", None)
+    try:
+        X = np.asarray(construir(cargar(slug)).apretado.puntos, float)
+    finally:
+        if antes is not None:
+            os.environ["NUDOS_MOTOR"] = antes
+    return X if X[0, 0] >= X[-1, 0] else X[::-1]
+
+
+def tensor_hacia(X, e: dict, p) -> np.ndarray:
+    """El tensor X de la ficha en la estaca `e`, inclinado hacia p, de donde baja su línea."""
+    from .escenas33.redondo import tensores
+    return tensores([X], _en_la_estaca(X, e, p)[1], e, p)[0]
+
+
 def _poner_vientos(nombre: str, slug: str, p: dict, l: Lugar, datos: dict, carpeta: Path, aviso) -> None:
     """Los ocho vientos de la tienda: cada uno sale del seno en su anilla y termina en la copia del tensor ajustable de
     su estaca (el firme, que en la ficha llega por +x, hacia la anilla). El roto tiene en el medio la copia del
@@ -2344,7 +2365,7 @@ def asta() -> Lugar:
     destorcedor (Gabriel, 7 dic). La otra punta de la driza cuelga de la cornamusa, con la copia del ocho: cuando se
     saca el cote y la bandera baja, la driza corre hacia arriba y el ocho se traba en la roldana (Gabriel, 9 dic). Es la de
     Costa Rica, la civil, de tela, al viento. Tres vientos sujetan el asta: cada uno sale de la copia de la media llave
-    y dos cotes en el palo de arriba (su ficha es en un poste de 4 cm, como el asta) y llega a la copia del tensor
+    y dos cotes en el palo de arriba (su ficha es en un poste de 4 cm, como el asta) y llega derecho al tensor
     ajustable de su estaca."""
     r, y0, y1 = ejes_del_asta()
     z0 = -ASTA_ENTIERRA
@@ -2468,7 +2489,7 @@ def asta() -> Lugar:
              "El viento de la estaca 3 sale del palo de arriba, a 3,5 m, con la copia de la media llave y dos cotes.",
              camara={"pos": (70.0 * u3[1], y1 - 70.0 * u3[0], z3 - 15.0), "mira": (0.0, y1, z3 - 4.0)}, fov=34.0),
         Toma("lugares-asta-tensor", "El tensor ajustable en su estaca",
-             "La estaca 3, inclinada contra su viento, con la copia del tensor ajustable apretado de la ficha.",
+             "La estaca 3, inclinada contra su viento, con el tensor ajustable terminado de la ficha.",
              camara={"pos": tuple(e3 + 60.0 * np.array([u3[1], -u3[0], 0.0]) + [0.0, 0.0, 30.0]),
                      "mira": tuple(e3 + [0.0, 0.0, 8.0])}, fov=34.0),
     ]
@@ -2598,35 +2619,20 @@ def partes_de_la_driza(slug: str, p: dict, l: Lugar, aviso=print) -> dict:
 
 
 def _poner_vientos_asta(nombre: str, slug: str, p: dict, l: Lugar, datos: dict, carpeta: Path, aviso) -> None:
-    """Los tres vientos del asta, cada uno una cuerda: empieza en la copia de la media llave y dos cotes en el palo de
-    arriba (el poste de su ficha es el palo, y la copia gira alrededor de él hasta que su firme mira a su estaca) y
-    termina en la copia del tensor ajustable de su estaca."""
-    from .anfitrion import Poste
-    from .spec import cargar
-    Xt, ht = U.apretado(slug, aviso=aviso)
-    Xt = Xt if Xt[0, 0] >= Xt[-1, 0] else Xt[::-1]       # el firme llega por +x (la ficha)
-    Xl, hl = U.apretado("media-llave-y-dos-cotes", aviso=aviso)
-    Xl = _firme_primero(Xl)
-    zc = Poste(cargar("media-llave-y-dos-cotes").anfitrion).zc
-    c = nucleo(Xl)
-    Xl = Xl[entra(Xl, c, LLAVE_ENTRA):]
-    s = U._unitario(Xl[0] - Xl[min(6, len(Xl) - 1)])
-    palo_ = l.objeto(p["palo"]).datos
-    eje = np.asarray(palo_["a"], float)
-    for v in p["vientos"]:
-        e = l.objeto(v["estaca"]).datos
-        hacia = np.asarray(e["pie"], float) - eje
-        # x de la ficha (el poste) sube o baja: el firme, que en la ficha sale hacia x, va hacia abajo.
-        xz = Z if s[0] <= 0 else -Z
-        g = math.atan2(hacia[1], hacia[0]) - float(xz[2]) * math.atan2(s[2], s[1])
-        u = np.array([math.cos(g), math.sin(g), 0.0])
-        R = _marco(xz, u, np.cross(xz, u))
-        M = _matriz(R, np.array([eje[0], eje[1], v["alto"]]) - zc * R[:, 2])
-        L_ = Xl @ R.T + M[:3, 3]
-        Y, _ = _en_la_estaca(Xt, e, L_[0])
-        w = U._unitario(L_[0] - L_[min(6, len(L_) - 1)])
-        P = _unir(L_[::-1], _tramo(L_[0], w, Y[0], _hacia(Y, 0, 3), VIENTO_COMBA), Y)
-        datos["cuerdas"].append(_malla(v["nombre"], P, carpeta, 1.0, VIENTO_ASTA_ESTILO, min(ht, hl)))
+    """Los tres vientos del asta, cada uno una cuerda tensa: empieza en la copia de la media llave y dos cotes en el palo
+    de arriba y termina en el tensor ajustable de la ficha en su estaca. Los dos nudos se inclinan hacia la línea, que va
+    derecha entre ellos, y el chicote de arriba cuelga (Gabriel, 21 dic), como en la escena del amarre redondo."""
+    from .escenas33.redondo import chicote_colgado, inclinado, linea, nudos_de_arriba
+    X = tensor_de_la_ficha(slug)
+    h = U.apretado("media-llave-y-dos-cotes", aviso=aviso)[1]
+    for a in nudos_de_arriba(l, p, aviso):
+        N = a["nudo"]
+        for _ in range(3):              # los dos nudos se miran: cada uno se inclina hacia donde queda la punta del otro
+            N = inclinado(a["nudo"], a["sale"], a["eje"], tensor_hacia(X, a["estaca"], N[-1])[0])
+        N = chicote_colgado(N, a["sale"])
+        Y = tensor_hacia(X, a["estaca"], N[-1])
+        P = _unir(N, *linea(N[-1], _hacia(N, -7, -1), Y[0], _hacia(Y, 0, 3), VIENTO_COMBA), Y)
+        datos["cuerdas"].append(_malla(a["nombre"], P, carpeta, 1.0, VIENTO_ASTA_ESTILO, h))
 
 
 def _guardar_asta(o: dict, carpeta: Path) -> None:
