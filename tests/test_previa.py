@@ -68,6 +68,15 @@ def test_avisa_si_termina_con_el_final_menos_apretado(espanol):
     assert "no se aprieta" in pa.decir_apretado(pa.revisar_apretado(espanol, None))[0]
 
 
+def test_no_avisa_si_el_final_de_la_ficha_se_eligio_mirandolo(espanol, monkeypatch):
+    # Como el arnés de hombre: Gabriel eligió el de la ficha, que deja un poco más de cuerda que el del motor.
+    a = _apretado(espanol, "ficha")
+    a.finales = {"motor": a.finales["ficha"], "ficha": a.finales["motor"]}
+    assert "aviso" not in pa.revisar_apretado(espanol, a)
+    monkeypatch.setattr(an, "APRETAR_POR_RONDAS", {})
+    assert "«ficha»" in pa.revisar_apretado(espanol, a)["aviso"]
+
+
 def test_la_imagen_lleva_el_paso_y_los_finales_que_se_compararon(espanol, tmp_path):
     from PIL import Image
 
