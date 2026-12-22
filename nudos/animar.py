@@ -2242,6 +2242,15 @@ def _enhebra(Xf, hf, r1) -> bool:
     return any(max(c.sa, c.sb) >= s0 - hf for c in encontrar_cruces(Xf, hf))
 
 
+# Los pasos en que la cuerda que gana la ficha entra por el firme del final, y no por el del comienzo (no-atan, 21
+# dic). En la silla de bombero 7 («haz lo mismo con el firme de la derecha») los dos firmes quedan como estaban, y
+# `alinear` no puede saber por cuál entra: por el del comienzo, los 18,9 d corrían por todo el nudo hasta el otro lado.
+ENTRA_POR_EL_FINAL = {("silla-de-bombero", 7)}   # (nudo, paso)
+# Los nudos cuyos dos firmes llevan esto de más en todo el video (d). En la silla, el lazo que traba cada gaza se aleja
+# 10 d para pasar su punta, y el firme, que lo sigue, se veía de 5 d.
+FIRMES_DE_MAS = {"silla-de-bombero": 16.0}
+
+
 def poses_video(modelo, deposito: float = DEPOSITO_FINAL) -> list[PoseVideo]:
     """Las poses de los pasos en el video con largo fijo (T21b), de un nudo libre (con o sin
     anfitrión). El depósito R es lo que el firme gana en todo el nudo (los pasos «firme» de
@@ -2264,6 +2273,9 @@ def poses_video(modelo, deposito: float = DEPOSITO_FINAL) -> list[PoseVideo]:
         raise TrazadoError(f"{spec.slug}: el último paso es un anillo (nudos/anillo.py), y el video todavía "
                            "no sabe pasar del nudo plano al anillo.")
     P = modelo.pasos
+    slug = getattr(spec, "slug", None)
+    de_mas = FIRMES_DE_MAS.get(slug, 0.0)
+    deposito += de_mas
     h = float(P[-1].h)
     L = [(len(r.puntos) - 1) * float(r.h) for r in P]
     Xf = [np.asarray(r.puntos, float) for r in P]
@@ -2272,12 +2284,15 @@ def poses_video(modelo, deposito: float = DEPOSITO_FINAL) -> list[PoseVideo]:
     for k in range(1, len(P)):
         r = int(round(P[k].resaltado[0] / P[k].h)) if P[k].resaltado else 0
         modo, valor = alinear(Xf[k - 1], Xf[k], r)
+        if (slug, P[k].n) in ENTRA_POR_EL_FINAL:
+            n = min(len(Xf[k - 1]), len(Xf[k]))
+            modo, valor = "punta", int(np.argmax(np.linalg.norm(Xf[k - 1][:n] - Xf[k][:n], axis=1) > ALINEAR))
         modos.append(modo)
         r1s.append(int(valor) if modo == "punta" else None)
         gan.append(gan[-1] + (L[k] - L[k - 1] if modo == "firme" else 0.0))
         enhebra.append(modo == "punta" and _enhebra(Xf[k], hf[k], int(valor)))
     G = gan[-1]
-    falta = deposito + max(L[k] + G - gan[k] for k in range(len(P)))
+    falta = deposito + max(L[k] + G - gan[k] for k in range(len(P))) + de_mas
     N = int(round(falta / h)) + 1
     if (N - 1) * h < falta - TOL_FICHA:
         # Redondeada hacia abajo, la cuerda le cortaría la punta a la ficha del paso más largo: en la
@@ -5001,7 +5016,7 @@ def _entra_por_el_chicote(A: PoseVideo, B: PoseVideo) -> float | None:
 
 
 def _tramo_largo_gaza(A: PoseVideo, B: PoseVideo, por_chicote: bool = False, solido=None,
-                      sin_lazo: bool = False) -> Tramo | np.ndarray | None:
+                      sin_lazo: bool = False, limites: tuple | None = None) -> Tramo | np.ndarray | None:
     """La guía del paso A al B cuando la cuerda que entra por el firme forma una gaza con un cruce
     nuevo, como la gaza pequeña del as de guía (T21c). Un lazo no sale de una cuerda acostada sin
     levantarla: en línea recta, nodo a nodo, el firme se ondulaba y la gaza nacía de un gancho.
@@ -5022,7 +5037,7 @@ def _tramo_largo_gaza(A: PoseVideo, B: PoseVideo, por_chicote: bool = False, sol
     suelta le caía encima al lazo (8 dic). Con `solido`, None si la guía entra en él.
     Con `sin_lazo`, solo la cuerda del primer cuadro antes de corregirlo hacia A: la forma de B sin el lazo,
     con la bolsa sin inflar y la cuerda puesta cada h desde el otro lado del cruce (`_tramo_largo_gaza_con_arco`);
-    sin medir lo que entra."""
+    sin medir lo que entra. `limites`: otros en vez de GAZA_TRAMOS (`lazos._formar`)."""
     h, N = B.h, len(B.X)
     A0, B0 = A, B
     if por_chicote:
@@ -5155,7 +5170,7 @@ def _tramo_largo_gaza(A: PoseVideo, B: PoseVideo, por_chicote: bool = False, sol
         if b.exacto is not None:
             G = b.exacto.copy()
         tramos = np.linalg.norm(np.diff(G, axis=0), axis=1) / h
-        lim = GAZA_TRAMOS_CHICOTE if por_chicote else GAZA_TRAMOS
+        lim = limites or (GAZA_TRAMOS_CHICOTE if por_chicote else GAZA_TRAMOS)
         if tramos.min() < lim[0] or tramos.max() > lim[1]:
             return None
         if por_chicote:
@@ -5394,8 +5409,11 @@ def _tramo_largo_sacar(A: PoseVideo, B: PoseVideo) -> Tramo | None:
 
 
 # Los pasos en que un lazo entero da media vuelta, torcido sobre su eje o doblado como una página (nudos/lazos.py),
-# con su medida: en «torcer», lo que el cuello va por encima del pie de la U; en las páginas, la x del eje (d).
+# con su medida: en «torcer», lo que el cuello va por encima del pie de la U; en las páginas, la x del eje; en los que
+# traban una gaza, lo que baja el lazo para salir por debajo de ella (d).
 LAZOS = {("silla-de-bombero", 2): ("torcer", 2.0),
+         ("silla-de-bombero", 6): ("trabar", 5.8),
+         ("silla-de-bombero", 7): ("trabar-al-final", 5.8),
          ("as-de-guia-espanol", 4): ("pagina-crece", 0.0),
          ("as-de-guia-espanol", 5): ("pagina", 1.0)}   # (nudo, paso)
 
