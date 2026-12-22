@@ -2136,16 +2136,18 @@ def test_la_escena_de_la_liberacion_va_seguida_y_termina_en_el_tensor_de_la_esta
     def motor(W, s, chicote, maximo):
         pide.append(chicote)
         baja = 0.0 if chicote is None else 1.0
-        # Suelta, la cuerda que cae termina por tiempo o quieta, y eso no es una falla.
         return [W - [0.0, 0.0, 0.1 * k * baja] for k in range(5)], [], {"termina": "tiempo"} if chicote is None else tiron
 
-    e = EAN.armar(Xs, dict(fases), [], ANILLA, Y, 0.5, zc, 0.2, motor=motor)
+    def caida(W, s):
+        return [W - [0.0, 0.0, 0.1 * k] for k in range(5)], [], {"baja": 0.4}
+
+    e = EAN.armar(Xs, dict(fases), [], ANILLA, Y, 0.5, zc, 0.2, motor=motor, caida=caida)
     assert not any("no se suelta" in f for f in e.fallas)
     # Apretado de más, el nudo se traba (22 dic): con 30 N seguía con 8 cruces a los 6 s.
     for tiron in ({"termina": "tiempo", "cruces": (9, 8)}, {"termina": "detenida", "cruces": (9, 9)}):
-        malas = [f for f in EAN.armar(Xs, dict(fases), [], ANILLA, Y, 0.5, zc, 0.2, motor=motor).fallas if "no se suelta" in f]
+        malas = [f for f in EAN.armar(Xs, dict(fases), [], ANILLA, Y, 0.5, zc, 0.2, motor=motor, caida=caida).fallas if "no se suelta" in f]
         assert len(malas) == 1 and malas[0].startswith("tirón: ") and f"de 9 a {tiron['cruces'][1]}" in malas[0]
-    pide = pide[:3]
+    pide = pide[:2]
     assert e.fases["apretar"][0] == 30 and e.fases["apretar"][1] == e.fases["viento"][0]
     assert e.fases["viento"][1] == e.fases["soltar"][0] and e.fases["soltar"][1] == len(e.X) - 1
     L = e.cuerdas["linea"]["pos"]
@@ -2154,12 +2156,22 @@ def test_la_escena_de_la_liberacion_va_seguida_y_termina_en_el_tensor_de_la_esta
         q = L[k][np.isfinite(L[k][:, 0])]
         assert np.allclose(q[0], e.X[k][-1], atol=1e-6) and np.linalg.norm(q[-1] - Y[-1]) < 0.2
     # Solo el tirón lleva mano: hacia el lado del chicote y hacia abajo.
-    assert [m is None for m in pide] == [True, False, True] and pide[1][2] < 0
+    assert [m is None for m in pide] == [True, False] and pide[1][2] < 0
     assert (pide[1] @ (e.X[60][0] - np.asarray(e.datos["centro"]))) > 0
     # La ráfaga mueve la línea, y termina donde empezó.
     a, b = e.fases["viento"]
     mueve = [np.nanmax(np.linalg.norm(L[k] - L[a], axis=1)) for k in range(a, b + 1)]
     assert max(mueve) > 0.3 and mueve[-1] < 1e-6
+
+
+def test_la_cuerda_suelta_cae_hasta_la_tierra():
+    """Con el aire de `usar`, la punta quedaba flotando a 5 d de la tierra (22 dic)."""
+    lejos = EAN.Aro((0.0, 40.0, 30.0), (0.0, 0.0, 1.0), ANILLA["R"], ANILLA["r"])
+    y = np.arange(0.0, 30.01, 0.2)                     # los nodos de las escenas: con menos, el motor no la mueve
+    W = np.column_stack([y, np.zeros_like(y), np.full_like(y, 10.0)])
+    X, fallas, med = EAN.suelta(W, lejos, 1.0)
+    assert fallas == [] and len(X) == 61 and med["baja"] > 9.0
+    assert X[-1][:, 2].min() > 0.4 and np.allclose(X[-1][-EAN.QUIETOS:], W[-EAN.QUIETOS:], atol=1e-6)
 
 
 def test_una_cuerda_que_atraviesa_el_alambre_de_la_anilla_es_una_falla():
