@@ -359,6 +359,11 @@ def test_el_viento_mueve_la_cuerda_y_sus_puntas_no_se_mueven():
 from nudos.escenas33 import dibujo as DI   # noqa: E402
 
 
+def test_el_viento_de_la_tienda_va_del_color_de_los_otros_siete():
+    """El del tensor salía negro y el de la liberación crema, y es la misma cuerda (Gabriel, 22 dic: «Crema»)."""
+    assert DI.ESTILO["viento-a-la-estaca"] == DI.ESTILO["viento-a-la-anilla"] == L.TIENDA_ESTILO == "crema"
+
+
 def test_el_lugar_del_dibujo_no_trae_la_copia_del_nudo():
     l = DI.lugar_sin_su_nudo("perimetro-de-estacas", "ballestrinque")
     assert all(n[1] != "ballestrinque" for n in l.nudos)
