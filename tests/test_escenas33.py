@@ -1972,6 +1972,32 @@ def test_en_el_vertical_el_asta_cabe_entera_mientras_se_para_y_con_la_bandera():
         assert q.min() > 0.02 and q.max() < 0.98, (toma, q.min(axis=0), q.max(axis=0))
 
 
+def test_en_el_vertical_la_margarita_cabe_entera_desde_que_se_dobla():
+    """El doblez del paso 2 viene de la izquierda (+x) y la cámara entra con él; después, la margarita entera, con sus
+    gazas. Las dos puntas del nudo en unos cuadros de la escena, medidas el 22 dic."""
+    tomas = PL.tomas(L.lugar("arboles"), None, 9 / 16, (0.05, 0.22, 0.95, 0.62))
+    atar = {100: ((228.3, 156.0, 193.8), (233.2, 158.9, 194.8)), 200: ((223.0, 152.9, 190.5), (229.8, 156.9, 191.4)),
+            300: ((215.8, 148.7, 190.0), (224.6, 153.9, 194.0)), 480: ((202.8, 141.2, 189.2), (218.8, 150.5, 190.7)),
+            708: ((196.2, 137.3, 192.0), (215.0, 148.3, 193.6)), 1846: ((196.9, 137.8, 188.8), (214.8, 148.2, 193.7))}
+    apretar = {0: atar[1846], 1969: ((197.8, 138.2, 189.1), (214.0, 147.6, 193.4))}
+
+    def a_lo_ancho(toma, puntos, s):
+        c = PL.entrando([*tomas[toma]["pos"], *tomas[toma]["target"]], PL.TOMAS["arboles"][toma], s, 9 / 16)
+        f = (c[3:] - c[:3]) / np.linalg.norm(c[3:] - c[:3])
+        x = np.cross(f, [0.0, 0.0, 1.0])
+        x /= np.linalg.norm(x)
+        Q = np.asarray(puntos, float) - c[:3]
+        return 0.5 + Q @ x / (2 * (Q @ f) * np.tan(np.radians(PL.FOV) / 2)) / (9 / 16)
+    for k, puntos in atar.items():
+        en = a_lo_ancho("margarita", puntos, k / P.FPS / 4.0)          # los pasos van a 4 veces
+        assert en.min() > 0.08 and en.max() < 0.92, (k, en)
+    for k, puntos in apretar.items():
+        en = a_lo_ancho("margarita-punta", puntos, k / P.FPS)
+        assert en.min() > 0.03 and en.max() < 0.97, (k, en)
+    # Sin entrar con él, el doblez empieza fuera del cuadro.
+    assert a_lo_ancho("margarita", atar[100], 9.0).max() < 0.0
+
+
 # Lo que más cerca del borde queda del nudo en cada toma del vertical (a la izquierda y a la derecha; en el saco, también la
 # punta del chicote), medido en la escena, y la cámara del horizontal en las que siguen al amarre acostado.
 VERTICALES = {
