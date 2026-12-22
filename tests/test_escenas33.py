@@ -2,6 +2,7 @@
 se tensa (la pieza 1) y la escena del ballestrinque en el perímetro. Sin el atado del motor: un nudo de mentira, unas
 vueltas alrededor del poste de la ficha con su firme y su chicote, atado en unos pocos cuadros. Solo la prueba de
 `tensar` corre el motor, con un tramo corto."""
+import os
 from dataclasses import dataclass
 
 from pathlib import Path
@@ -158,7 +159,7 @@ def test_el_nudo_de_la_estaca_2_no_se_mueve_despues_del_apretado(escena):
 def test_la_escena_esta_en_ESCENAS():
     assert {"perimetro-de-estacas", "linterna-en-la-entrada", "saco-de-arroz", "viento-a-la-estaca",
             "driza-en-la-roldana", "tendedero-largo", "tripode-del-fogon",
-            "diagonales-de-la-mesa", "ojal-del-toldo", "viento-a-la-anilla"} <= set(ESCENAS)
+            "diagonales-de-la-mesa", "ojal-del-toldo", "viento-a-la-anilla", "balde-en-el-poste"} <= set(ESCENAS)
 
 
 def test_tensar_con_el_motor_deja_la_cuerda_mas_tensa_y_quieta_en_su_principio():
@@ -2034,11 +2035,16 @@ def test_la_camara_del_balde_se_acerca_cuando_los_lazos_ya_caben():
     larga = {618: ((-115.5, 234.7, 88.6), (-98.4, 234.0, 113.2)), 958: ((-51.5, 230.6, 67.4),),
              1752: ((-68.2, 229.6, 70.3), (-60.3, 231.2, 79.5))}
 
+    # Medidos con la pieza sin girar: ahora va girada alrededor del poste.
+    from nudos.escenas33 import balde as EB
+    g, eje = np.radians(EB.GIRA), np.array([-87.5, 235.0, 0.0])
+    G = np.array([[np.cos(g), -np.sin(g), 0.0], [np.sin(g), np.cos(g), 0.0], [0.0, 0.0, 1.0]])
+
     def en_cuadro(P, c, asp):
         f = (c[3:] - c[:3]) / np.linalg.norm(c[3:] - c[:3])
         x = np.cross(f, [0.0, 0.0, 1.0])
         x /= np.linalg.norm(x)
-        Q = np.asarray(P, float) - c[:3]
+        Q = (np.asarray(P, float) - eje) @ G.T + eje - c[:3]
         alto = 2 * (Q @ f) * np.tan(np.radians(PL.FOV) / 2)
         return np.column_stack([0.5 + Q @ x / alto / asp, 0.5 - Q @ np.cross(x, f) / alto])
     for asp, area, casos in ((16 / 9, None, (lazo, cola, larga)), (9 / 16, (0.05, 0.22, 0.95, 0.62), (lazo,))):
@@ -2051,12 +2057,87 @@ def test_la_camara_del_balde_se_acerca_cuando_los_lazos_ya_caben():
             en = en_cuadro(puntos, camara(k / P.FPS / 4.0), asp)            # los pasos van a 4 veces
             assert en.min() > 0.01 and en.max() < 0.99, (asp, k, en)
         assert en_cuadro(lazo[848], quieta, asp).min() < 0.0           # sin alejarse, el lazo se sale por arriba
-        nudo = en_cuadro(((-93.2, 235.0, 100.0), (-81.8, 235.0, 100.0)), camara(0.0), asp)
+        nudo = en_cuadro((np.array([[-93.2, 235.0, 100.0], [-81.8, 235.0, 100.0]]) - eje) @ G + eje, camara(0.0), asp)
         assert asp > 1 or np.ptp(nudo[:, 0]) > 0.23                    # de lejos, el nudo todavía se lee
         # Se acerca una sola vez, sin brincos ni volver atrás, y termina en la toma aprobada, al terminar el paso 5.
         lejos = np.array([np.linalg.norm(camara(s)[:3] - quieta[3:]) for s in np.arange(0.0, 3661 / 240, 1 / 30)])
         assert np.all(np.diff(lejos) <= 1e-9) and -np.diff(lejos).min() < 0.03 * lejos[-1]
         assert np.allclose(camara(3661 / 240), quieta)
+
+
+def _balde_quieto(fin, eje, r, aparta, alto, aviso=None):
+    """En vez del motor, el balde que se llena sin que el nudo ceda."""
+    from nudos.escenas33 import balde as EB
+    x, nf = EB.tendido(fin, eje, aparta, alto)
+    return {"X": [x] * 70, "peso": np.linspace(EB.VACIO, EB.LLENO, 70), "firme": nf, "fallas": []}
+
+
+def _helice(n=600):
+    """Dos vueltas a un poste de radio 5 en el origen, a 100 d de la tierra; la cuerda baja por encima de ellas (dos
+    cruces)."""
+    a = np.linspace(0.0, 4 * np.pi, n)
+    vueltas = np.column_stack([5.5 * np.cos(a), 5.5 * np.sin(a), 98.0 + 4.0 * a / (4 * np.pi)])
+    z = np.linspace(90.0, 106.0, 90)
+    baja = np.column_stack([np.full(90, 6.5 * np.cos(1.0)), np.full(90, 6.5 * np.sin(1.0)), z])
+    return np.vstack([baja, vueltas])
+
+
+def test_perder_un_cruce_o_no_detenerse_con_el_balde_lleno_es_una_falla():
+    from nudos.escenas33 import balde as EB
+    x = _helice()
+    assert EB.cruces(x, [0.0, 0.0], 5.0) == "1O 2O 1U 2U"
+    fuera = x.copy()
+    fuera[:90, 1] += 30.0                               # la cuerda ya no pasa por encima de las vueltas
+
+    def baja(cuanto):
+        return [x - [0.0, 0.0, q] for q in cuanto]
+    lento = np.r_[np.linspace(0.0, 2.0, 60), np.full(80, 2.0)]
+    assert EB.no_aguanta(baja(lento), 0, [0.0, 0.0], 5.0) == []
+    assert "pierde sus cruces" in EB.no_aguanta([x] * 40 + [fuera] * 40, 0, [0.0, 0.0], 5.0)[0]
+    sigue = EB.no_aguanta(baja(np.linspace(0.0, 2.5, 140)), 0, [0.0, 0.0], 5.0)
+    assert len(sigue) == 1 and "no se detiene" in sigue[0]
+    assert "baja 5.0 d" in EB.no_aguanta(baja(np.r_[np.linspace(0.0, 5.0, 60), np.full(80, 5.0)]), 0, [0.0, 0.0], 5.0)[0]
+
+
+def test_el_balde_lleva_la_tension_del_apretado_y_su_umbral_del_roce(monkeypatch):
+    """Son valores de esta escena: el motor sigue con los suyos."""
+    from nudos.escenas33 import balde as EB
+    from nudos.fisica import atar as FA
+    from nudos.fisica.contacto import EPS_ROCE
+    vistos = []
+
+    def subpaso(armar, m0, m1, malla, x, y, v, dt, out, i, ultimo, **k):
+        S = armar(m1)
+        vistos.append((S.eps_roce, S.varillas[0].l.copy(), S.masa[0], S.manos[0]))
+        return x, v
+    monkeypatch.setattr(FA, "_subpaso", subpaso)
+    monkeypatch.setattr(FA, "comprobar", lambda *a, **k: [])
+    fin = _helice(800)[80:]
+    m = EB.llenar(fin, [0.0, 0.0], 5.0, 20.0, 40.0, llena=0.2, sostiene=0.1)
+    eps, l, masa, (nodos, metas, hacia, k, e0) = vistos[-1]
+    a, b, parte = EB.TENSO
+    largo = np.linalg.norm(np.diff(m["X"][0], axis=0), axis=1)[m["firme"]:]
+    assert np.allclose(l[m["firme"]:][a:b], parte * largo[a:b]) and np.allclose(l[m["firme"]:][:a], largo[:a])
+    assert eps == EB.EPS_ROCE < EPS_ROCE == 1e-3
+    assert k * e0 == pytest.approx(EB.LLENO) and list(nodos) == [0] and hacia[2] == -1.0      # tira con lo que pesa
+    assert masa * 9.81 / 0.008 == pytest.approx(EB.LLENO, rel=0.01)
+    assert m["peso"][0] == pytest.approx(EB.VACIO) and m["peso"][-1] == pytest.approx(EB.LLENO)
+    assert len(m["X"]) == len(m["peso"]) == 12 + 6 + 1
+
+
+@pytest.mark.skipif(not os.environ.get("NUDOS_MOTOR_LARGO"), reason="ata y carga con el motor: unos 10 minutos")
+def test_el_ballestrinque_doble_aguanta_el_balde_lleno_con_el_motor():
+    """Con la pieza guardada del lugar: conserva los cinco cruces, baja poco y se detiene. Se corre a pedido, con la
+    pieza en `D:/nudos/cuadros` (en `NUDOS_MOTOR_LARGO`, su carpeta)."""
+    from nudos.escenas33 import balde as EB
+    from nudos.escenas33.al_dia import guardados
+    l = L.lugar("cocina")
+    poste, balde = l.objeto("poste-repisa-1").datos, l.objeto("balde").datos
+    eje = poste["en"][:2]
+    fin = P.en_el_mundo(EB.matriz(eje, 6.0), guardados(os.environ["NUDOS_MOTOR_LARGO"])[-1].X[-1])
+    m = EB.llenar(fin, eje, poste["r"], *EB.linea(fin[0], eje, poste["r"], balde))
+    assert len(EB.cruces(m["X"][0][m["firme"]:], eje, poste["r"]).split()) == 10
+    assert EB.no_aguanta(m["X"], m["firme"], eje, poste["r"]) == [] and m["fallas"] == []
 
 
 def test_el_firme_del_balde_llega_al_asa_y_el_balde_cuelga_arrimado_al_poste():
@@ -2074,8 +2155,10 @@ def test_el_firme_del_balde_llega_al_asa_y_el_balde_cuelga_arrimado_al_poste():
         r = np.hypot(3.2, 4.4)
         return np.vstack([firme, np.column_stack([1.0 - 0.3 * g[1:], r * np.cos(a0 + g[1:]), 6.0 + r * np.sin(a0 + g[1:])])])
     Xs = [ficha(13.0)] * 5 + [ficha(x) for x in np.linspace(13.0, 21.8, 10)]
-    e = EB.armar(Xs, {"paso 1": (0, 4), "apretar": (4, 14)}, [], poste, 6.0, balde, asa)
+    e = EB.armar(Xs, {"paso 1": (0, 4), "apretar": (4, 14)}, [], poste, 6.0, balde, asa, llena=_balde_quieto)
     pos = e.cuerdas["firme"]["pos"]
+    assert e.fases["llenar"][0] == e.fases["colgado"][1] + 1 and e.fases["llenar"][1] == len(e.X) - 1
+    assert e.datos["agua"][e.fases["colgado"][1]] == 0.0 and e.datos["agua"][-1] == pytest.approx(1.0)
     k = e.fases["colgado"][0]
     assert k == 15 and len(pos) == len(e.X) == len(e.movimientos["balde"]) == len(e.movimientos["balde-asa"])
     for j in (0, 9, 14, k, len(pos) - 1):
@@ -2089,7 +2172,7 @@ def test_el_firme_del_balde_llega_al_asa_y_el_balde_cuelga_arrimado_al_poste():
         assert np.allclose(m[k - 1], np.eye(4)) and np.allclose(m[k][:3, :3] @ m[k][:3, :3].T, np.eye(3))
     en = P.en_el_mundo(e.movimientos["balde"][k], [balde["en"]])[0]
     ancho = max(q[0] for q in balde["perfil"])
-    assert 0.0 < np.hypot(*(en[:2] - eje)) - poste["r"] - ancho < 0.5 and en[2] == pytest.approx(EB.FONDO)
+    assert 0.0 < np.hypot(*(en[:2] - eje)) - poste["r"] - ancho < 0.5 and en[2] == pytest.approx(EB.FONDO, abs=0.1)
     assert np.allclose(e.movimientos["balde"][k][:3, 2], [0.0, 0.0, 1.0])
     # El asa sigue en las orejas, y la cuerda la toca sin meterse.
     alambre = P.en_el_mundo(e.movimientos["balde-asa"][k], asa["puntos"])

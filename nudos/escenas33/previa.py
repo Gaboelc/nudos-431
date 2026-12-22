@@ -95,7 +95,14 @@ LINEAS["rama-alta"] = {
     "fases": [(("paso 1", "paso 5"), 4.0, "puno"), ("apretar", 3.0, "puno-cerca"), ("lanzar", 1.0, "rama")],
     "final": ["puno-colgado", "rama-lejos"],
 }
+LINEAS["balde-en-el-poste"] = {
+    "lugar": "cocina",
+    "fases": [(("paso 1", "paso 6"), 4.0, "poste-balde"), ("apretar", 1.0, "poste-balde-cerca"),
+              ("llenar", 1.0, "balde-colgado")],
+    "final": ["poste-balde-cerca", "balde-lejos"],
+}
 MANTA = (0.80, 0.74, 0.62)
+BALDE, ALAMBRE = (0.23, 0.41, 0.63), (0.45, 0.45, 0.47)
 BANDERA = (0.15, 0.25, 0.65)
 ESQUINA = 25.0          # d: la mitad del pedazo de lona de la previa del ojal, que llega 5 d más allá del ojal
 
@@ -241,6 +248,31 @@ def objetos_previa(escena: str, e, cuadros: list[int]) -> list[dict]:
             mats.append(M)
         out.append({"tipo": "caja", "centro": [0.0, 0.0, 0.0], "medio": [ESQUINA, ESQUINA, 0.15], "color": LONA,
                     "matriz": np.asarray(mats)})
+    if escena == "balde-en-el-poste":
+        # Los postes y la tabla de la repisa; el balde, en rodajas de su perfil, y su asa, que se mueven. El agua no se ve.
+        from .. import lugares as L
+        l = L.lugar("cocina")
+        for nombre in ("poste-repisa-1", "poste-repisa-2"):
+            q = l.objeto(nombre).datos
+            x, y = (float(v) for v in q["en"][:2])
+            out.append({"tipo": "cilindro", "a": [x, y, 0.0], "b": [x, y, float(q["alto"])], "r": float(q["r"]),
+                        "color": MADERA, "matriz": quieto})
+        q, t = l.objeto("palo-repisa").datos, l.objeto("tabla-repisa").datos
+        out.append({"tipo": "cilindro", "a": q["a"], "b": q["b"], "r": q["r"], "color": MADERA, "matriz": quieto})
+        out.append({"tipo": "caja", "centro": t["centro"], "medio": [t["largo"] / 2, t["ancho"] / 2, t["grueso"] / 2],
+                    "color": MADERA, "matriz": quieto})
+        mov = {k: np.asarray(e.movimientos[k])[cuadros] for k in ("balde", "balde-asa")}
+        en, perfil = np.asarray(e.datos["balde"]["en"], float), e.datos["balde"]["perfil"][1:6]
+        for (r0, z0), (r1, z1) in zip(perfil[:-1], perfil[1:]):
+            n = max(int(round((z1 - z0) / 1.5)), 1)
+            for i in range(n):
+                za, zb = z0 + (z1 - z0) * i / n, z0 + (z1 - z0) * (i + 1) / n
+                out.append({"tipo": "cilindro", "a": (en + [0.0, 0.0, za]).tolist(), "b": (en + [0.0, 0.0, zb]).tolist(),
+                            "r": float(r0 + (r1 - r0) * (i + 0.5) / n), "color": BALDE, "matriz": mov["balde"]})
+        A = np.asarray(e.datos["asa"]["puntos"], float)[::3]
+        for a, b in zip(A[:-1], A[1:]):
+            out.append({"tipo": "cilindro", "a": a.tolist(), "b": b.tolist(), "r": float(e.datos["asa"]["r"]),
+                        "color": ALAMBRE, "matriz": mov["balde-asa"]})
     if escena == "saco-de-arroz":
         # El saco, como tres cilindros de su perfil (el cuerpo, el hombro y la boca), que se mueven con él.
         sa = e.datos["saco"]
