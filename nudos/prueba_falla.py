@@ -326,7 +326,7 @@ def _anfitrion(modelo) -> list[dict]:
 
 def previa(modelo, nombre: str, p: dict, destino: Path, aviso=print) -> Path:
     """La previa de una pieza en 960 × 540, dibujada con el aspecto de los videos."""
-    from .video import FORMATOS, POLAR, AZ, Cuadro, dibujar, toma
+    from .video import FORMATOS, POLAR, Cuadro, az_de_la_ficha, dibujar, toma
     F = FORMATOS["previa"]
     fps = F["fps"]
     asp = F["tam"][0] / F["tam"][1]
@@ -334,7 +334,7 @@ def previa(modelo, nombre: str, p: dict, destino: Path, aviso=print) -> Path:
     margen = MARGEN / 2 if p.get("solido") else MARGEN
     lo, hi = pts.min(axis=0) - margen, pts.max(axis=0) + margen
     caja = np.array([[x, y, z] for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (0.0, max(hi[2], 1.0))])
-    camara = toma(caja, POLAR, AZ, asp, F["area"])
+    camara = toma(caja, POLAR, az_de_la_ficha(modelo.spec), asp, F["area"])
     foco = (lo + hi) / 2
     foco[2] = 0.5
     mallas = p.get("utileria") or _anfitrion(modelo)

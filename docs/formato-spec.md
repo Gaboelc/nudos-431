@@ -26,7 +26,7 @@ Los ejemplos son los nudos publicados: `specs/as-de-guia.yaml`, el más completo
 | `alternativas` | para la ficha | Lista de otros nudos que convienen en su lugar, cada uno con `nudo` (su nombre) y `cuando` (en qué caso conviene más que este). Si el otro nudo está en el libro, usa el mismo nombre de su ficha. |
 | `seguridad` | no | Solo cuando aplica. Si el nudo tiene usos con personas, sigue la postura de seguridad del libro (D1 del plan). |
 | `encuadre` | no | Zona de la mesa que se muestra, como `x: [mín, máx]` e `y: [mín, máx]`. Si falta, se calcula con todos los pasos. |
-| `giro` | no | Cuánto se gira el nudo sobre la mesa en las imágenes de la ficha y en el visor: 0, 90, 180 o 270 grados, en contra del reloj visto desde arriba (ver «El giro, los números y la flecha»). Sin él, 0. |
+| `giro` | no | Cuánto se gira el nudo sobre la mesa en las imágenes de la ficha, en el visor y en el video: 0, 90, 180 o 270 grados, en contra del reloj visto desde arriba (ver «El giro, los números y la flecha»). Sin él, 0. |
 | `anfitrion` | no | El objeto alrededor del que se ata el nudo, por ejemplo un poste o los dos palos de un amarre (ver abajo). |
 | `dos_firmes` | no | Solo en un nudo que se ata en medio de la cuerda, como la mariposa alpina: `true` dice que la cuerda termina en otro firme y no en un chicote (ver «En medio de la cuerda»). Sin él, `false`. |
 | `cuerdas` | no | Solo en los nudos de dos o más cuerdas: el nombre, el grosor y el color de cada una (ver abajo). Un nudo de una sola cuerda no lo lleva. |
@@ -478,7 +478,7 @@ En un nudo de plantilla, el paso lleva `titulo`, `texto`, `voz` y `hasta`.
 
 ### El giro, los números y la flecha
 
-Son para un nudo que no se entiende con la vista de siempre, como el prusik (v2.2). Cambian solo cómo se ve en la ficha y en el visor: la cuerda, los cruces, el `modelo.json`, la hoja de revisión y el video son los mismos. Por ahora van solo en un nudo sin anfitrión, sin plantilla y sin anillo.
+Son para un nudo que no se entiende con la vista de siempre, como el prusik (v2.2). Cambian solo cómo se ve: la cuerda, los cruces, el `modelo.json`, la hoja de revisión y el atado del video son los mismos. Por ahora van solo en un nudo sin anfitrión, sin plantilla y sin anillo.
 
 ```yaml
 giro: 90
@@ -491,7 +491,7 @@ pasos:
     flecha: {alrededor: "gruesa[66]", hacia: derecha}
 ```
 
-- **`giro`** gira el nudo, no la cámara: la luz, la mesa y la vista son las de todos. Los segmentos y los encuadres se escriben sin girar. Vale para todas las imágenes de la ficha: los pasos, el error común y el terminado. Por detrás, el nudo se voltea como una página tal como se ve por delante.
+- **`giro`** gira el nudo, no la cámara: la luz, la mesa y la vista son las de todos. Los segmentos y los encuadres se escriben sin girar. Vale para todas las imágenes de la ficha: los pasos, el error común y el terminado. Por detrás, el nudo se voltea como una página tal como se ve por delante. El video lo mira desde el mismo lado: ahí gira la cámara alrededor del nudo (`video.az_de_la_ficha`), y en vertical, como en los demás nudos, puede elegir otro lado para acercarse. Por ahora, la revisión del video de un nudo girado no lleva `lado: detras`: `montaje._voltear` lo voltearía sobre el eje sin girar.
 - **`numeros`** es una lista. Cada `numero`, de 1 a 9, lleva en `en` los puntos de la cuerda donde va, como `vuelta[3]`; puede ir en varios, si la vuelta queda a los dos lados. El que cae en lo que se mueve en el paso (`resaltar`) va en ámbar, y los demás en blanco. El punto dice a qué vuelta pertenece: el lugar exacto, cerca de él y sin tapar ninguna cuerda, lo busca la escena, como el de los nombres.
 - **`flecha`** rodea una cuerda en el punto `alrededor`: pasa por encima de ella hacia su `derecha` o su `izquierda`, siguiéndola desde su comienzo, baja por detrás y vuelve por debajo. Lo que queda detrás va a trazos. Se dibuja abierta a lo largo de la cuerda y más arriba que ella, para que no tape lo que pasa por delante (`FLECHA_ABRE` y `FLECHA_SUBE`, en `render/escena.js`).
 - Van en la imagen de cada paso, no en las del error común ni en las del terminado. En el visor se apagan con «Nombres». Si algún paso lleva `numeros`, «Cómo leer las imágenes» los explica en la ficha.
