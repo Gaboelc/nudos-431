@@ -158,7 +158,7 @@ def test_el_nudo_de_la_estaca_2_no_se_mueve_despues_del_apretado(escena):
 def test_la_escena_esta_en_ESCENAS():
     assert {"perimetro-de-estacas", "linterna-en-la-entrada", "saco-de-arroz", "viento-a-la-estaca",
             "driza-en-la-roldana", "tendedero-largo", "tripode-del-fogon",
-            "diagonales-de-la-mesa", "ojal-del-toldo"} <= set(ESCENAS)
+            "diagonales-de-la-mesa", "ojal-del-toldo", "viento-a-la-anilla"} <= set(ESCENAS)
 
 
 def test_tensar_con_el_motor_deja_la_cuerda_mas_tensa_y_quieta_en_su_principio():
@@ -1843,3 +1843,90 @@ def test_la_camara_que_sigue_al_tensor_lo_deja_en_el_medio():
     assert np.allclose(C[0, 3:], K, atol=0.3) and np.allclose(C[-1, 3:], K + [15.0, 0.0, 0.0], atol=0.05)
     assert np.allclose(C[:, :3] - C[:, 3:], [0.0, -30.0, 12.0])        # mira igual que la toma
     assert np.linalg.norm(np.diff(C[20:], 2, axis=0), axis=1).max() < 0.02     # antes del 20 es otra toma
+
+
+# La liberación rápida, en la anilla de la tienda.
+from nudos.escenas33 import anilla as EAN   # noqa: E402
+
+ANILLA = {"centro": [0.0, 0.0, 27.0], "normal": [0.0, -0.14, 0.9901515], "tira": [0.0, -0.9901515, -0.14], "R": 1.625,
+          "r": 0.25}
+
+
+def _liberacion() -> tuple[np.ndarray, float]:
+    """La liberación de su ficha en un poste de radio 0,5, del chicote al firme, y la altura del eje del poste."""
+    from nudos.escenas33 import puntas as PU
+    X, zc = PU.terminado(PU.LIBERACION, PU.RADIO_ANILLA, PU.MARGEN_ANILLA)
+    return np.asarray(X)[::-1], zc
+
+
+def test_el_nudo_de_liberacion_pasa_por_dentro_de_su_anilla_sin_tocarla():
+    X, zc = _liberacion()
+    M, F = EAN.en_la_anilla(ANILLA, X, 0.5, zc)
+    W = P.en_el_mundo(M, X)
+    assert EAN.en_el_alambre([W], ANILLA) == []
+    c, n, w = (np.asarray(ANILLA[k]) for k in ("centro", "normal", "tira"))
+    z = (W - c) @ n
+    q = (W - c) - z[:, None] * n
+    pasa = np.nonzero(z[:-1] * z[1:] < 0)[0]
+    assert (np.linalg.norm(q[pasa], axis=1) < ANILLA["R"]).sum() % 2 == 1                       # y va por dentro del aro
+    assert (P.salida(W, len(W) - 1, +1) @ w) > 0.95                                             # el firme, hacia la estaca
+
+
+def test_mientras_se_ata_cuelga_la_cola_y_no_el_firme():
+    s = np.arange(0.0, 60.0, 0.2)[:, None]
+    W = np.hstack([40.0 - s, 0 * s, 0 * s + 27.0])         # la cola, de x = 40 al nudo, en el origen, y el firme
+    C = EAN.colgado(W, np.array([0.0, 0.0, 27.0]))
+    lejos = W[:, 0] > EAN.CAE_DESDE + 1.0
+    assert np.allclose(C[~lejos & (W[:, 0] < EAN.CAE_DESDE - 1.0)], W[~lejos & (W[:, 0] < EAN.CAE_DESDE - 1.0)])
+    assert C[0, 2] < W[0, 2] - 8.0
+    # Cada tramo conserva su largo.
+    a, b = (np.linalg.norm(np.diff(Q, axis=0), axis=1) for Q in (W, C))
+    assert np.allclose(a, b, atol=0.02)
+
+
+def test_la_escena_de_la_liberacion_va_seguida_y_termina_en_el_tensor_de_la_estaca():
+    X, zc = _liberacion()
+    i = int(np.argmax(X[::-1][:, 1] > -20.0))
+    X = X[:len(X) - i]
+    Xs, fases = [X] * 60, {"paso 1": (0, 10), "paso 2": (10, 30), "apretar": (30, 59)}
+    Y = np.array([[0.0, -110.0, 11.0], [0.0, -110.6, 10.9], [0.0, -111.2, 10.8], [0.0, -111.8, 10.7], [0.0, -118.0, 9.8]])
+    pide = []
+
+    def motor(W, s, chicote, maximo):
+        pide.append(chicote)
+        baja = 0.0 if chicote is None else 1.0
+        return [W - [0.0, 0.0, 0.1 * k * baja] for k in range(5)], [], {}
+
+    e = EAN.armar(Xs, dict(fases), [], ANILLA, Y, 0.5, zc, 0.2, motor=motor)
+    assert e.fases["apretar"][0] == 30 and e.fases["apretar"][1] == e.fases["viento"][0]
+    assert e.fases["viento"][1] == e.fases["soltar"][0] and e.fases["soltar"][1] == len(e.X) - 1
+    L = e.cuerdas["linea"]["pos"]
+    assert len(L) == len(e.X) and len({len(x) for x in e.X}) == 1
+    for k in range(len(e.X)):
+        q = L[k][np.isfinite(L[k][:, 0])]
+        assert np.allclose(q[0], e.X[k][-1], atol=1e-6) and np.linalg.norm(q[-1] - Y[-1]) < 0.2
+    # Solo el tirón lleva mano: hacia el lado del chicote y hacia abajo.
+    assert [m is None for m in pide] == [True, False, True] and pide[1][2] < 0
+    assert (pide[1] @ (e.X[60][0] - np.asarray(e.datos["centro"]))) > 0
+    # La ráfaga mueve la línea, y termina donde empezó.
+    a, b = e.fases["viento"]
+    mueve = [np.nanmax(np.linalg.norm(L[k] - L[a], axis=1)) for k in range(a, b + 1)]
+    assert max(mueve) > 0.3 and mueve[-1] < 1e-6
+
+
+def test_una_cuerda_que_atraviesa_el_alambre_de_la_anilla_es_una_falla():
+    s = np.linspace(-5.0, 5.0, 50)[:, None]
+    n, w = np.asarray(ANILLA["normal"]), np.asarray(ANILLA["tira"])
+    libre = np.asarray(ANILLA["centro"]) + s * n                       # por el medio del hueco
+    choca = libre + ANILLA["R"] * w
+    assert EAN.en_el_alambre([libre, libre], ANILLA) == []
+    f = EAN.en_el_alambre([libre, choca, choca, libre], ANILLA)
+    assert len(f) == 1 and "2 cuadros, del 1 al 2" in f[0]
+
+
+def test_el_aro_del_motor_deja_la_cuerda_tocando_el_alambre_por_dentro():
+    s = EAN.Aro((0.0, 0.0, 27.0), (0.0, 0.0, 1.0), ANILLA["R"] + EAN.POR_FUERA, ANILLA["r"])
+    V = s.mallas_motor(0.56)[0].V
+    r = np.hypot(V[:, 0], V[:, 1])
+    # La barrera deja el eje a 1 d de la malla: por dentro queda a 0,75 del eje del alambre, donde se tocan.
+    assert ANILLA["R"] - (r.min() - 1.0) == pytest.approx(ANILLA["r"] + 0.5, abs=0.06)

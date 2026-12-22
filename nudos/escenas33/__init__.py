@@ -10,6 +10,7 @@ pide al motor»), con piezas comunes:
 - `roldana`: el ocho en la punta de la driza, que corre por la roldana (la pieza 5) hasta que topa;
 - `tendedero`: la margarita en el tendedero largo, que se tensa, con la ropa (piezas 1 y 2);
 - `tensor`: el tensor ajustable en la estaca, que corre por la línea (la pieza 5) y la tienda tensa;
+- `anilla`: el nudo de liberación rápida en la anilla de la tienda, con su ráfaga, que se suelta de un tirón;
 - `diagonal`: el amarre diagonal en las patas de la mesa, con las ollas que la cargan;
 - `tripode`: el amarre trípode, que se ata acostado y se para, con la olla que se llena;
 - `redondo`: el amarre redondo, que se ata acostado, y el asta que se para con sus vientos y su bandera;
@@ -46,6 +47,11 @@ def _tensor(spec, modelo, tramos, aviso=print) -> Escena33:
     return escena(spec, modelo, tramos, aviso)
 
 
+def _anilla(spec, modelo, tramos, aviso=print) -> Escena33:
+    from .anilla import escena
+    return escena(spec, modelo, tramos, aviso)
+
+
 def _tendedero(spec, modelo, tramos, aviso=print) -> Escena33:
     from .tendedero import escena
     return escena(spec, modelo, tramos, aviso)
@@ -77,7 +83,8 @@ def _redondo(spec, modelo, tramos, aviso=print) -> Escena33:
 
 
 ESCENAS = {"perimetro-de-estacas": _perimetro, "linterna-en-la-entrada": _linterna, "saco-de-arroz": _saco,
-           "viento-a-la-estaca": _tensor, "driza-en-la-roldana": _roldana, "tendedero-largo": _tendedero,
+           "viento-a-la-estaca": _tensor, "viento-a-la-anilla": _anilla,
+           "driza-en-la-roldana": _roldana, "tendedero-largo": _tendedero,
            "tripode-del-fogon": _tripode, "diagonales-de-la-mesa": _diagonal,
            "ojal-del-toldo": _ojal, "asta-de-dos-palos": _redondo}
 # Las que ya entran al video (`video.practica`): las que el video sabe dibujar en su lugar de nudos/lugares.py. Hasta
