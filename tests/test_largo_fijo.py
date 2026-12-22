@@ -1390,8 +1390,8 @@ def test_todos_los_nudos_libres_de_una_cuerda_se_aprietan_como_la_ficha_impresa(
     specs = [cargar(p.stem) for p in sorted(Path("specs").glob("*.yaml"))]
     libres = [s.slug for s in specs if aprieta_como_ficha(s)]
     assert {"tensor-ajustable", "presilla-de-alondra", "as-de-guia", "ocho", "simple"} <= set(libres)
-    assert all(s.plantilla is None and (not s.cuerdas or s.slug in {"pescador", "pescador-doble"}) for s in specs
-               if s.slug in libres)
+    assert all(s.plantilla is None and (not s.cuerdas or s.slug in {"pescador", "pescador-doble", "prusik"})
+               for s in specs if s.slug in libres)
     # Salvo el constrictor, que queda bien apretado con el motor (Gabriel, 18 dic: «me gusta que quede
     # bien apretado, como en la vida real»).
     assert "constrictor" not in libres
@@ -1400,8 +1400,9 @@ def test_todos_los_nudos_libres_de_una_cuerda_se_aprietan_como_la_ficha_impresa(
     assert not any(aprieta_como_ficha(s) for s in specs if s.plantilla is not None)
     assert any(s.plantilla is not None for s in specs) and any(s.cuerdas for s in specs)
     # De los de dos cuerdas, el pescador doble (Gabriel, 19 dic: «que termine bien apretado») y, por la misma regla, el
-    # pescador: en los demás, el del motor aprieta más que la ficha.
-    assert {s.slug for s in specs if s.cuerdas and aprieta_como_ficha(s)} == {"pescador", "pescador-doble"}
+    # pescador y el prusik (el motor deja más cordino en las vueltas, 142,5 d contra 117,0, y separa los tramos): en los
+    # demás, el del motor aprieta más que la ficha.
+    assert {s.slug for s in specs if s.cuerdas and aprieta_como_ficha(s)} == {"pescador", "pescador-doble", "prusik"}
 
 
 def test_con_dos_cuerdas_el_cuerpo_se_mide_por_cuerda():
