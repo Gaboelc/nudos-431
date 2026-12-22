@@ -27,6 +27,21 @@ ESTILO = {"perimetro-de-estacas": "real-claro", "linterna-en-la-entrada": "crema
 MALLA = {"h": 0.2, "sub": 3, "lados": 64}
 
 
+def malla(nombre: str, P, antes: float, carpeta: Path, estilo: str) -> dict:
+    """La malla de una cuerda, como `utileria.malla_cuerda` sin cinta en las puntas, con la trenza contada desde `antes`:
+    así va pegada a la cuerda del nudo, aunque la línea que lleva unida se acorte."""
+    from ..blender import guardar_trenza, malla_trenza
+    from ..trenza import ESTILOS
+    from ..utileria import remuestrear
+    X = remuestrear(P, MALLA["h"])
+    s = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(X, axis=0), axis=1))] - antes
+    m = malla_trenza(X, radio=0.5, grosor=1.0, tramos=[[0, len(X) - 1, 0]], s=s, sub=MALLA["sub"], lados=MALLA["lados"],
+                     mosaico=ESTILOS[estilo].mosaico)
+    ruta = carpeta / f"{nombre}.npz"
+    guardar_trenza(m, ruta)
+    return {"nombre": nombre, "malla": str(ruta), "estilo": estilo}
+
+
 # Lo demás que una escena no muestra de su lugar: las cuerdas (`Lugar.nudos`) que también trae ella, y los objetos. En la
 # del ocho, la driza va sola: la bandera, con lo que la lleva, ya está guardada (Gabriel, 21 dic).
 SIN = {"driza-en-la-roldana": {"nudos": ("driza",), "objetos": ("bandera", "destorcedor", "destorcedor-abajo",
@@ -54,21 +69,14 @@ def lugar_sin_su_nudo(escena: str, slug: str):
 def cuadros_de(e, k: int, carpeta: Path, estilo: str, hechas: dict) -> list[dict]:
     """Las mallas de las cuerdas de la escena `e` en su cuadro k, en `carpeta`. Una cuerda que no cambió desde el
     cuadro de antes usa la misma malla (`hechas`)."""
-    from .. import utileria as U
     out = []
-    piezas = [("cuerda", e.cuerda(k), MALLA)]
-    for nombre, c in e.cuerdas.items():
-        i = k - int(c["desde"])
-        if 0 <= i < len(c["pos"]):
-            piezas.append((nombre, _sin_nan(c["pos"][i]), MALLA))
     estilos = e.datos.get("estilos", {})        # el de cada cuerda, si no es el de la escena
-    for nombre, P, como in piezas:
+    for nombre, P, antes in e.piezas(k):
         if len(P) < 2:
             continue
         clave = (nombre, P.tobytes())
         if clave not in hechas:
-            hechas[clave] = U.malla_cuerda(f"{nombre}-{k:05d}", P, carpeta, 1.0, estilos.get(nombre, estilo), remates=0,
-                                            **como)
+            hechas[clave] = malla(f"{nombre}-{k:05d}", P, antes, carpeta, estilos.get(nombre, estilo))
         out.append(hechas[clave])
     return out
 

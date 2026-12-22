@@ -168,14 +168,19 @@ def cuerdas_previa(e, cuadros: list[int]) -> list:
     previa, o −1 si todavía no está, y su matriz, la identidad)."""
     F = len(cuadros)
     M = np.repeat(np.eye(4)[None], F, axis=0)
-    n = len(e.X[0])
-    # Lo que todavía no se ve de la cuerda (`visible`), en su punta.
-    entera = [np.vstack([c, np.repeat(c[-1:], n - len(c), axis=0)]) for c in (e.cuerda(k) for k in cuadros)]
-    out = [(np.asarray(entera), np.arange(F), M)]
-    for c in e.cuerdas.values():
-        d = int(c["desde"])
-        X = np.asarray([_sin_nan(c["pos"][max(k - d, 0)]) for k in cuadros])
-        out.append((X, np.array([i if k >= d else -1 for i, k in enumerate(cuadros)]), M))
+    por_cuadro = [{nombre: P for nombre, P, _ in e.piezas(k)} for k in cuadros]
+    out = []
+    for nombre in ("cuerda", *e.cuerdas):
+        van = [c.get(nombre) for c in por_cuadro]
+        hay = [i for i, P in enumerate(van) if P is not None and len(P)]
+        if not hay:
+            continue
+        # Lo que le falta a un cuadro (lo que todavía no se ve de la cuerda, `visible`), en su punta.
+        n = max(len(van[i]) for i in hay)
+        X = np.asarray([np.vstack([van[i], np.repeat(van[i][-1:], n - len(van[i]), axis=0)]) for i in hay])
+        cual = np.full(F, -1)
+        cual[hay] = np.arange(len(hay))
+        out.append((X, cual, M))
     return out
 
 

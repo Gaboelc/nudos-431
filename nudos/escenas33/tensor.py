@@ -331,6 +331,7 @@ def _comba_de(L) -> float:
 def escena(spec, modelo, tramos, aviso=print) -> Escena33:
     """La escena del tensor ajustable con los tramos del atado del video (`video.atar`)."""
     from .. import lugares as L
+    from .. import planos as PL
     from .puntas import en_la_anilla
     l = L.lugar("tienda")
     p = next(q for nombre, slug, q in l.nudos if slug == "tensor-ajustable")
@@ -341,5 +342,10 @@ def escena(spec, modelo, tramos, aviso=print) -> Escena33:
     # El firme llega por +x en la ficha, como la copia del lugar: se decide con el apretado, para todos los cuadros.
     al_reves = Xs[-1][0, 0] < Xs[-1][-1, 0]
     Xs = [np.asarray(x, float)[::-1] if al_reves else np.asarray(x, float) for x in Xs]
-    _, M = L._en_la_estaca(Xs[-1], l.objeto(v["estaca"]).datos, an.datos["centro"])
-    return armar(Xs, fases, fallas, M, en_la_anilla(an), an.datos["tira"], h, aviso=aviso)
+    estaca = l.objeto(v["estaca"]).datos
+    _, M = L._en_la_estaca(Xs[-1], estaca, an.datos["centro"])
+    e = armar(Xs, fases, fallas, M, en_la_anilla(an), an.datos["tira"], h, aviso=aviso)
+    # La toma de cerca va con el nudo cuando la mano tensa la línea (Gabriel, 22 dic).
+    e.datos["sigue"] = {"tensor-cerca": siguiendo(e.X, e.fases["tensar"][0], PL.tomas(l, None, 16 / 9)["tensor-cerca"],
+                                                  estaca["pie"])}
+    return e
