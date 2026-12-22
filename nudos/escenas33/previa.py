@@ -42,7 +42,9 @@ LINEAS = {
 }
 LINEAS["saco-de-arroz"] = {
     "lugar": "cocina",
-    "fases": [(("paso 1", "paso 5"), 4.0, "saco"), ("apretar", 1.0, "saco-cerca"), ("levantar", 1.0, "saco-sube")],
+    "fases": [(("paso 1", "paso 5"), 4.0, "saco"), ("apretar", 1.0, "saco-cerca"),
+              ("levantar", 1.0, "saco-sube-cerca")],
+    "vertical": {"saco-sube-cerca": ("saco-pie", "saco-nudo")},
     "final": ["saco-cerca", "saco-lejos"],
 }
 LINEAS["viento-a-la-estaca"] = {
@@ -121,15 +123,19 @@ BANDERA = (0.15, 0.25, 0.65)
 ESQUINA = 25.0          # d: la mitad del pedazo de lona de la previa del ojal, que llega 5 d más allá del ojal
 
 
-def linea(e, escena: str) -> list[tuple[int, str]]:
-    """El cuadro de la escena y la toma de cada cuadro de la previa."""
+def linea(e, escena: str, vertical: bool = False) -> list[tuple[int, str]]:
+    """El cuadro de la escena y la toma de cada cuadro de la previa. En el vertical, las tomas de `vertical` se parten en
+    dos: la primera, `planos.AL_PIE` s, y la segunda, lo que queda."""
+    from ..planos import AL_PIE
     L = LINEAS[escena]
+    en_dos = L.get("vertical", {}) if vertical else {}
     out = []
     for fase, vel, toma in L["fases"]:
         de, a = (fase, fase) if isinstance(fase, str) else fase
         f0, f1 = e.fases[de][0], e.fases[a][1]
         n = int(round((f1 - f0) / FPS / vel * FPS_PREVIA))
-        out += [(int(round(f0 + (f1 - f0) * i / max(n, 1))), toma) for i in range(n)]
+        una, otra = en_dos.get(toma, (toma, toma))
+        out += [(int(round(f0 + (f1 - f0) * i / max(n, 1))), una if i < AL_PIE * FPS_PREVIA else otra) for i in range(n)]
     ultimo = len(e.X) - 1
     n = int(round(QUIETO * FPS_PREVIA))
     # Con `final_con` (una fase), las tomas del final muestran lo último de ella, en vez de la escena quieta.
