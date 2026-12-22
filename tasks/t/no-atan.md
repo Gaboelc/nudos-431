@@ -55,7 +55,8 @@ Las previas (960 × 540, dentro del candado): las cuatro, mandadas a la gestora.
 - [x] Silla de bombero y as de guía español atan enteros, con 0 fallas (21 y 22 dic). Con ellos, los ocho nudos de la tarea.
 - [x] El as de guía español, aprobado por Gabriel (22 dic): los pasos, con la previa v2, y el final con el apretado B, «más apretado» que la ficha (`APRETAR_POR_RONDAS`, 90 rondas).
 - [x] Las huellas de los 36: 129 de 140 iguales a main; distintas, solo el español 3 a 7 y la silla 2 a 7. La cámara de la silla, como en main o más cerca, salvo el 6 en vertical, un 8 % más lejos.
-- [ ] La silla de bombero, con Gabriel: la previa v1 y su apretado sosteniendo las gazas. Y el apretado del arnés de hombre, con las rondas de la ficha (los pasos ya los aprobó sin verlo).
+- [x] El apretado del arnés de hombre, aprobado por Gabriel (22 dic): «B, como la ficha» (`APRETAR_POR_RONDAS`, 2,4 s). El del motor lo torcía.
+- [ ] La silla de bombero, con Gabriel: la previa entera con su apretado nuevo, que sostiene las gazas (4,2 s). Entre los nudos queda un tramo recto: no se trabaja hasta que él lo pida.
 - [ ] `comparar` del español y de la silla, y la suite entera.
 - [x] `prueba-atar` corre también el apretado, avisa si el final elegido no es el que más aprieta y deja los dos lado a lado (22 dic). La tabla de los 36: `D:/nudos/no-atan/tabla-apretados.md`; por mirar, la eslinga de barril.
 - [x] Refuerzo de cabo: los dos cambios de Gabriel (21 dic), solo en el video, atados enteros con 0 fallas. Aprobado, con la previa v4 («Apruebo el refuerzo de cabo así», 21 dic).

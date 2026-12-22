@@ -101,8 +101,9 @@ def linea_de_tiempo(modelo, animados) -> list[Cuadro]:
 def revisar_apretado(modelo, a) -> dict:
     """Lo que se dice del apretado `a` (None si el nudo no se aprieta en el video): con qué final termina, cuánta cuerda
     deja dentro cada uno de los que se compararon y, si el elegido no es el que más aprieta, un aviso. No es una falla:
-    sobre un poste la medida es menos segura, y si el nudo queda torcido solo se ve en la imagen."""
-    from .animar import cuerda_dentro
+    sobre un poste la medida es menos segura, y si el nudo queda torcido solo se ve en la imagen. En los nudos de
+    `animar.APRETAR_POR_RONDAS` el de la ficha se eligió mirándolos, así que no se avisa."""
+    from .animar import APRETAR_POR_RONDAS, cuerda_dentro
     if a is None:
         return {"aprieta": False}
     out = {"aprieta": True, "segundos": round(len(a.X) / FPS, 1), "fallas": len(a.fallas), "elige": a.elige}
@@ -111,7 +112,8 @@ def revisar_apretado(modelo, a) -> dict:
         d = {k: cuerda_dentro(X, f.h, f.reparto) for k, X in a.finales.items()}
         out["dentro"] = {k: None if v is None else round(v, 1) for k, v in d.items()}
         otros = {k: v for k, v in d.items() if k != a.elige and v is not None}
-        if d.get(a.elige) is not None and otros and min(otros.values()) < d[a.elige] - DUDA:
+        a_mano = modelo.spec.slug in APRETAR_POR_RONDAS and a.elige == "ficha"
+        if not a_mano and d.get(a.elige) is not None and otros and min(otros.values()) < d[a.elige] - DUDA:
             k = min(otros, key=otros.get)
             out["aviso"] = (f"termina con el final «{a.elige}», que deja {d[a.elige]:.0f} d de cuerda dentro del nudo, y el "
                             f"otro, «{k}», {d[k]:.0f}: mira la imagen de los finales")
