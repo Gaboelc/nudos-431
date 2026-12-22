@@ -40,6 +40,8 @@ TIRON = 14.0            # d/s: la mano que tira del chicote
 TIRON_FUERZA = 20.0     # N: con el apretado corto se suelta entero (Gabriel, 22 dic); con el largo de antes, ni con 30
 TIRON_BAJA = 0.35       # lo que el tirón va hacia abajo por cada d hacia el lado
 CAE_S = 2.5             # s: lo que se ve caer la cuerda suelta
+AIRE = 3e-6             # N·s/d por nodo: el aire mientras cae. Con el de `usar` (0,003, para lo que tira una mano), bajaba a
+                        # 0,1 d/s y la punta quedaba flotando; con este caería, como mucho, a 100 d/s
 ENTRA_MAX = 0.08        # d: lo que la cuerda, que es blanda, se puede hundir en el alambre
 NODOS = 600             # de la línea, para pasar de floja a tensa
 Z = np.array([0.0, 0.0, 1.0])
@@ -142,6 +144,36 @@ def con_motor(W, s: Aro, chicote=None, maximo: float = 8.0) -> tuple[list, list[
     return u.X, list(u.fallas), u.medidas
 
 
+def suelta(W, s: Aro, segundos: float = CAE_S) -> tuple[list, list[str], dict]:
+    """La cuerda W, del chicote al tensor de la estaca, que la sostiene, cuando la mano la suelta: cae con su peso hasta la
+    tierra. Con el motor, como `con_motor`, pero casi sin el freno del aire."""
+    from ..fisica.asentar import material_de
+    from ..fisica.atar import ENDEREZAR, FPS, RAYLEIGH, SUBPASOS, Cuadros, _mesa_y_anfitrion, _subpaso, comprobar
+    from ..fisica.contacto import rigidez_barrera
+    from ..fisica.integrador import Sistema
+    from ..fisica.usar import TOL_USO
+    from ..fisica.varilla import Varilla
+    x = np.array(W, float)
+    v = np.zeros_like(x)
+    fijos = list(range(len(x) - QUIETOS, len(x)))
+    largos = np.linalg.norm(np.diff(x, axis=0), axis=1)
+    malla, kappa = _mesa_y_anfitrion(x, s), rigidez_barrera(max(1.0, SOSTIENE * float(largos.mean())))
+    memoria, decae = Varilla.curvatura_de(x), math.exp(-1.0 / (FPS * ENDEREZAR))
+    out = Cuadros(X=[x.copy()])
+    for i in range(1, int(round(segundos * FPS)) + 1):
+        memoria = memoria * decae
+        var = Varilla(largos, material_de(1.0), curvatura=memoria)
+
+        def armar(_, var=var):
+            return Sistema([var], malla, fijos=fijos, kappa=kappa, roce=True, tol_fuerza=TOL_USO)
+        for j in range(1, SUBPASOS + 1):
+            x, v = _subpaso(armar, x, x, malla, x, x.copy(), v, 1.0 / (FPS * SUBPASOS), out, i, ultimo=j == SUBPASOS,
+                            visc=AIRE, rayleigh=RAYLEIGH)
+        out.X.append(x.copy())
+    baja = float(out.X[0][0, 2] - out.X[-1][0, 2])
+    return out.X, comprobar(out.X, s, medio=out.medio), {"cuadros": len(out.X), "baja": round(baja, 1), "newton": out.newton}
+
+
 def no_se_suelta(med: dict) -> list[str]:
     """La falla si el tirón del chicote (sus medidas, de `con_motor`) no deshizo el nudo: apretado de más, se traba."""
     if med["termina"] == "deshecho":
@@ -151,7 +183,7 @@ def no_se_suelta(med: dict) -> list[str]:
 
 
 def armar(Xs: list, fases: dict, fallas: list, anilla: dict, Y, radio: float, zc: float, h: float, motor=con_motor,
-          aviso=print) -> Escena33:
+          caida=suelta, aviso=print) -> Escena33:
     """La escena con los cuadros del atado `Xs` (en el marco de la ficha, del chicote al firme, con sus fases y fallas), los
     datos de la anilla, el tensor de la estaca `Y` (del firme al chicote), y el radio del poste del atado con la altura
     de su eje. Los nodos, cada h."""
@@ -175,24 +207,24 @@ def armar(Xs: list, fases: dict, fallas: list, anilla: dict, Y, radio: float, zc
     lineas[-1] = P.remuestrear(lineas[-1], h)
     nudo, med, malas = len(X[-1]), {}, []
 
-    def seguir(nombre, fase, chicote=None, maximo=8.0):
-        """El motor mueve el nudo y su línea, en una sola cuerda, desde el último cuadro."""
-        Q, f, med[nombre] = motor(np.vstack([X[-1], lineas[-1][1:]]), s, chicote, maximo)
+    def seguir(nombre, fase, mueve):
+        """`mueve` lleva el nudo y su línea, en una sola cuerda, desde el último cuadro."""
+        Q, f, med[nombre] = mueve(np.vstack([X[-1], lineas[-1][1:]]))
         malas.extend(f"{nombre}: {x}" for x in f)
         fases[fase] = (fases[fase][0] if fase in fases else len(X) - 1, len(X) + len(Q) - 2)
         X.extend(np.asarray(q, float)[:nudo] for q in Q[1:])
         lineas.extend(np.asarray(q, float)[nudo - 1:] for q in Q[1:])
 
-    seguir("cuelga", "apretar", maximo=CUELGA_S)
+    seguir("cuelga", "apretar", lambda W: motor(W, s, None, CUELGA_S))
     sopla, f, med["viento"] = rafaga(lineas[-1])
     malas += [f"viento: {x}" for x in f]
     fases["viento"] = (len(X) - 1, len(X) - 1 + len(sopla))
     X += [X[-1]] * len(sopla)
     lineas += sopla
     lado = math.copysign(1.0, float((X[-1][0] - F) @ eje)) * eje
-    seguir("tirón", "soltar", chicote=lado - TIRON_BAJA * Z)
+    seguir("tirón", "soltar", lambda W: motor(W, s, lado - TIRON_BAJA * Z, 8.0))
     malas += [f"tirón: {x}" for x in no_se_suelta(med["tirón"])]
-    seguir("cae", "soltar", maximo=CAE_S)
+    seguir("cae", "soltar", lambda W: caida(W, s))
 
     lineas = [P.remuestrear(P.unir(q, Y), h) for q in lineas]
     pos = np.full((len(X), max(len(q) for q in lineas), 3), np.nan)
