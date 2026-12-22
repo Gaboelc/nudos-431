@@ -1518,8 +1518,20 @@ class PoseVideo:
     apretar: list | None = None        # el nudo terminado apretándose: los estados que sigue la guía
                                        # (`_tramo_apretar`, `aprieta_como_ficha`)
     doblar: bool = False               # si se llega doblando la cuerda en Z (`DOBLAR`)
+    barre: bool = False                # si la cola gira entera, aunque sea más de media vuelta (`BARRER`)
+    gaza_arco: bool = False            # si la gaza por el chicote cambia también el arco hasta la cola (`GAZA_CON_ARCO`)
+    torcer: bool = False               # si el lazo da media vuelta y los firmes se cruzan en el cuello (`TORCER_LAZO`)
+    saca: bool = False                 # si salen gazas que crecen con la cuerda del firme (`SACAR_GAZAS`)
+    intermedia: object | None = None   # la pose por la que se llega a esta (`video.intermedias`, `_pose_intermedia`)
+    sigue: object | None = None        # en una plantilla, los estados de `intermedia` (la de la ficha) a esta, que
+                                       # sigue apretando (`_pose_que_sigue`)
     al_final: bool = False             # si la cuerda que gana entra por el final, que es otro firme
                                        # (`FIRME_AL_FINAL`)
+    corre: bool = False                # si en el modo «firme» va con la cuerda que corre por su camino
+                                       # (`FIRME_CORRE`), o en una plantilla, si así rehace lo que ya
+                                       # se veía (`REHACE_CORRE`)
+    dobla_atras: bool = False          # en una plantilla, si lo que ya se veía se dobla hacia atrás
+                                       # (`REHACE_DOBLA`, `_doblez`)
     gira: bool = False                 # si la mano lleva la punta derecho y la gira de lado (`_aire_derecho`): solo en
                                        # los nudos de dos cuerdas
 
@@ -2402,6 +2414,11 @@ def poses_video(modelo, deposito: float = DEPOSITO_FINAL) -> list[PoseVideo]:
             if _cola_u(Xf[k], hf[k], cola[k] + h, [dep[k]], solido, *u) is not None:
                 p.sin_u, p.X = X, _pose_video(Xf[k], hf[k], o[k], L[k], cola[k], N, h, None, solido, u=u)[0]
         out.append(p)
+    video = getattr(spec, "video", None)
+    for x in getattr(video, "intermedias", ()):
+        i = next((i for i, p in enumerate(out) if p.n == x.paso and i > 0), None)
+        if i is not None:
+            out[i].intermedia = _pose_intermedia(spec, x, out[i - 1], out[i])
     return out
 
 
@@ -2410,6 +2427,31 @@ def _caja_u(X):
     x0, y0 = X[:, :2].min(axis=0) - COLA_U_MARGEN
     x1, y1 = X[:, :2].max(axis=0) + COLA_U_MARGEN
     return x0, x1, y0, y1
+
+
+def _pose_intermedia(spec, x, previa: PoseVideo, P: PoseVideo) -> PoseVideo:
+    """La pose de una intermedia del video (`video.intermedias`, formato v2.1; Gabriel, 21 dic: «Apruebo») entre
+    `previa` y P, el paso al que lleva: la ficha de su trazado, construida como un paso, en la cuerda de P. Lo
+    que su trazado mide de más o de menos sale por el firme: de ella a P la cuerda corre por su camino, y las
+    demás poses no cambian (en el ocho doble 4, la vuelta abierta pide 4,4 d más, que vuelven por el firme al
+    cerrarla). Por eso su depósito puede ser negativo: en ella el firme se ve un poco más corto."""
+    from .libre import construir_paso
+    r = construir_paso(x.como, spec.anfitrion, spec.cuerdas)
+    if r.fallas:
+        raise TrazadoError(f"Intermedia del paso {x.paso}: {r.fallas[0]}")
+    Xf, hf = np.asarray(r.puntos, float), float(r.h)
+    L = (len(Xf) - 1) * hf
+    N, h = len(P.X), P.h
+    o = P.o + P.largo - L
+    cola = max(0.0, (N - 1) * h - o - L)
+    X, mapa = _pose_video(Xf, hf, o, L, cola, N, h, None, encima=P.encima, aire=P.aire)
+    modo, r1, enhebra = _modo_de(previa.ficha, Xf, hf, r.resaltado)
+    p = PoseVideo(r.n, X, h, o, L, cola, Xf, hf, None, r.esperada, modo, r1, mapa=mapa, enhebra=enhebra,
+                  paso=x.como, encima=P.encima, aire=P.aire)
+    if r.resaltado:
+        fin = (N - 1) * h if r.resaltado[1] >= L - hf else p.en_video(r.resaltado[1])
+        p.resaltado = (p.en_video(r.resaltado[0]), fin)
+    return p
 
 
 def poses_atado(modelo) -> list:
@@ -3229,7 +3271,7 @@ def _par_imposible(nacidos) -> bool:
     return False
 
 
-def _tramo_largo_barrido(A: PoseVideo, B: PoseVideo) -> Tramo | None:
+def _tramo_largo_barrido(A: PoseVideo, B: PoseVideo, maximo: float = BARRIDO_MAX) -> Tramo | None:
     """La guía del paso A al B por un barrido (T21c): la cola gira entera, como un
     limpiaparabrisas, hasta su lugar en B (`_mezcla_angular`), y pasa por debajo (o por encima)
     de lo que cruza, que sube mientras pasa. Es pasar el chicote por debajo del firme en el paso
@@ -3237,7 +3279,7 @@ def _tramo_largo_barrido(A: PoseVideo, B: PoseVideo) -> Tramo | None:
     Traer la punta junto al nudo la amontonaba en un rollo, y con dos puntas casi paralelas junto
     al nudo la bolsa del lazo se cruzaba a sí misma (Gabriel, 27 nov). None si la cola gira más
     que BARRIDO_MAX (no es un barrido), si A y B no tienen el mismo depósito o si al girar la cola
-    pediría atravesarse (`_par_imposible`)."""
+    pediría atravesarse (`_par_imposible`). Con `maximo`, gira hasta eso (`BARRER`)."""
     h, N, o = B.h, len(B.X), B.o
     if abs(A.o - o) > 1e-9:
         return None
@@ -3245,7 +3287,7 @@ def _tramo_largo_barrido(A: PoseVideo, B: PoseVideo) -> Tramo | None:
     ia = int(math.ceil((o + s0) / h - 1e-9))
     if ia > N - 4:
         return None
-    return _mezcla_angular(A, B, ia, maximo=BARRIDO_MAX)
+    return _mezcla_angular(A, B, ia, maximo=maximo)
 
 
 def _tramo_largo_enhebrar(A: PoseVideo, B: PoseVideo, solido=None, lento: float = 0.0,
@@ -4301,6 +4343,36 @@ def _sin_pares_imposibles(cr):
     return [c for k, c in enumerate(cr) if k not in fuera]
 
 
+CORRE_VENTANA = 6.0     # d: hasta aquí se busca, a lo largo de la cuerda, el lugar de cada nodo (`_corre_al_final`)
+CORRE_SUAVE = 15        # nodos: la mediana con que se alisa lo que corre cada nodo
+
+
+def _corre_al_final(C, X, h: float):
+    """Lo que la cuerda C corre por su camino para llegar a X (d, por nodo) y lo que queda después (por
+    nodo): en el ocho doble 4, al terminar de pasar el seno, la línea que arma `_tramo_largo_seno` iba hasta
+    2,7 d atrasada por su camino entre la vuelta y el rodeo, y sumándole eso en línea recta, la guía se
+    estiraba un 29 %. Cada nodo de X busca el punto de C más cerca a menos de CORRE_VENTANA a lo largo de
+    la cuerda, en un tramo que va para el mismo lado que el suyo (la otra cuerda del seno, a 1 d, va para el
+    otro), y lo que corre se alisa con una mediana."""
+    from scipy.ndimage import median_filter
+    C, X = np.asarray(C, float), np.asarray(X, float)
+    N = len(X)
+    w = int(round(CORRE_VENTANA / h))
+    tX = np.gradient(X, axis=0)
+    d = np.zeros(N)
+    for i in range(N):
+        a, b = max(0, i - w), min(N - 2, i + w)
+        P, Q = C[a:b + 1], C[a + 1:b + 2]
+        v = Q - P
+        t = np.clip(np.einsum("ij,ij->i", X[i] - P, v) / np.maximum(np.einsum("ij,ij->i", v, v), 1e-12), 0.0, 1.0)
+        lejos = np.linalg.norm(P + t[:, None] * v - X[i], axis=1)
+        lejos[v @ tX[i] <= 0.0] = np.inf
+        k = int(np.argmin(lejos))
+        d[i] = (a + k + t[k] - i) * h if np.isfinite(lejos[k]) else 0.0
+    d = median_filter(d, size=CORRE_SUAVE, mode="nearest")
+    return d, X - _en_v_largo(C, h, np.arange(N) * h + d)
+
+
 def _tramo_largo_seno(A: PoseVideo, B: PoseVideo):
     """La guía del paso A al B cuando se enhebra un seno (ver arriba), o None si el paso no es
     eso. La mano levanta la punta del seno y la lleva por el aire hasta la entrada al camino nuevo
@@ -4422,15 +4494,22 @@ def _tramo_largo_seno(A: PoseVideo, B: PoseVideo):
         pr = np.where(lam <= mitad, lam, 2 * mitad - lam)
         prios.append(np.where((ii >= i_sep) & (ii <= sB.q), 1.0 + pr, 0.0))
         cortes.append(i_sep)
-    # Lo que la línea central no da: lo de A se va al empezar y lo de B llega al terminar.
+    # Lo que la línea central no da: lo de A se va al empezar y lo de B llega al terminar. Con
+    # B.corre, lo de B llega corriendo la cuerda por su camino (`_corre_al_final`).
     dA, dB = A.X - constr[0], B.X - constr[-1]
+    al_final = _corre_al_final(constr[-1], B.X, h) if B.corre else None
+    sig_n = np.arange(N) * h
     nC = max(1, int(round(CORRIGE * F)))
     borr = []
     for f, G in enumerate(constr):
         a = float(_suave5(1.0 - f / nC)) if f < nC else 0.0
         b = float(_suave5((f - (F - nC)) / nC)) if f > F - nC else 0.0
         env = math.sin(math.pi * f / max(F, 1))
-        borr.append(_Borrador(G=G + a * dA + b * dB, n=N, manos=[0, N - 1], hasta=(N - 1) * h,
+        llega = dB
+        if al_final is not None and b > 0.0:
+            d, llega = al_final
+            G = _en_v_largo(G, h, sig_n + b * d)
+        borr.append(_Borrador(G=G + a * dA + b * llega, n=N, manos=[0, N - 1], hasta=(N - 1) * h,
                               mov=prios[f], holgura=lambda a_, b_, env=env: (SENO_HOLGURA * env, 1.0),
                               exacto=B.X if f == F else (A.X if f == 0 else None)))
     cruces = _seguir_cruces(borr, h, _referencia(A.X, h), _referencia(B.X, h), True)
@@ -5070,7 +5149,8 @@ def _entra_por_el_chicote(A: PoseVideo, B: PoseVideo) -> float | None:
     return float(np.median(np.arange(i0, i1) - j)) * h
 
 
-def _tramo_largo_gaza(A: PoseVideo, B: PoseVideo, por_chicote: bool = False, solido=None) -> Tramo | None:
+def _tramo_largo_gaza(A: PoseVideo, B: PoseVideo, por_chicote: bool = False, solido=None,
+                      sin_lazo: bool = False) -> Tramo | np.ndarray | None:
     """La guía del paso A al B cuando la cuerda que entra por el firme forma una gaza con un cruce
     nuevo, como la gaza pequeña del as de guía (T21c). Un lazo no sale de una cuerda acostada sin
     levantarla: en línea recta, nodo a nodo, el firme se ondulaba y la gaza nacía de un gancho.
@@ -5088,19 +5168,22 @@ def _tramo_largo_gaza(A: PoseVideo, B: PoseVideo, por_chicote: bool = False, sol
     el firme queda quieto: el paso 2 del tensor, «haz un lazo en el firme». La mano tuerce el lazo
     en su lugar mientras la cola se corre por su camino; es lo mismo con la cuerda al revés. Antes,
     por «punta», la mano enhebraba el chicote por todo el camino nuevo (unos 145 d) y la cuerda
-    suelta le caía encima al lazo (8 dic). Con `solido`, None si la guía entra en él."""
+    suelta le caía encima al lazo (8 dic). Con `solido`, None si la guía entra en él.
+    Con `sin_lazo`, solo la cuerda del primer cuadro antes de corregirlo hacia A: la forma de B sin el lazo,
+    con la bolsa sin inflar y la cuerda puesta cada h desde el otro lado del cruce (`_tramo_largo_gaza_con_arco`);
+    sin medir lo que entra."""
     h, N = B.h, len(B.X)
     A0, B0 = A, B
     if por_chicote:
         import dataclasses
         entra = _entra_por_el_chicote(A, B)
-        if entra is None:
+        if entra is None and not sin_lazo:
             return None
         A = dataclasses.replace(A, X=A.X[::-1].copy())
         B = dataclasses.replace(B, X=B.X[::-1].copy())
     else:
         entra = A.o - B.o
-    if entra < BOLSA_MIN:
+    if not sin_lazo and entra < BOLSA_MIN:
         return None
     refs_A, refs_B = _referencia(A.X, h), _referencia(B.X, h)
     nuevos = [r for r in refs_B if _buscar(refs_A, r[0], r[1]) is None]
@@ -5113,7 +5196,7 @@ def _tramo_largo_gaza(A: PoseVideo, B: PoseVideo, por_chicote: bool = False, sol
     ell = s_hi - s_lo
     j_bot = int(math.ceil((s_hi + GAZA_ABAJO) / h - 1e-9))
     s_top, s_m1, s_m2, s_bot = s_lo - GAZA_ARRIBA, s_lo - GAZA_BOCA, s_hi + GAZA_BOCA, j_bot * h
-    if abs(ell - entra) > 3.0 or s_top < h or j_bot >= N - 1:
+    if (not sin_lazo and abs(ell - entra) > 3.0) or s_top < h or j_bot >= N - 1:
         return None
     if float(np.max(np.linalg.norm(A.X[j_bot:] - B.X[j_bot:], axis=1))) > GAZA_QUIETO:
         return None
@@ -5175,6 +5258,9 @@ def _tramo_largo_gaza(A: PoseVideo, B: PoseVideo, por_chicote: bool = False, sol
         G[:j_bot + 1] = nodos
         return G
 
+    if sin_lazo:
+        G0 = curva(0.0)
+        return None if G0 is None else (G0[::-1].copy() if por_chicote else G0)
     seg = max(ACOMODAR_MIN, GAZA_TIEMPO * entra / VEL_DESLIZAR)
     nf = max(int(round(seg * FPS)), 2)
     G0, G1 = curva(0.0), curva(1.0)
@@ -5234,8 +5320,336 @@ def _tramo_largo_gaza(A: PoseVideo, B: PoseVideo, por_chicote: bool = False, sol
     return Tramo(B.n, "gaza-chicote" if por_chicote else "gaza", A0.X.copy(), B0.X.copy(), guia, fases)
 
 
+# La gaza que también cambia el arco hasta la cola (no-atan, 21 dic). En el paso 3 del tensor («Haz un lazo del
+# otro lado»), la cuerda del lazo nuevo entra por el chicote, como en el paso 2, pero el arco que va del lazo a la
+# cola también cambia: el lazo mide 14 d y la cola corre 25. `_tramo_largo_gaza` no lo toma (pasado el cruce, la
+# cuerda de B se aparta 5 d del camino de A) y, sin esas condiciones, estiraba un tramo hasta 12 veces su largo: a la
+# bolsa entraban nodos que traían el cambio del arco junto a otros que no. Por la punta, la mano enhebraba el chicote
+# por todo el camino nuevo y el motor terminaba a 1,12 d, con un cruce al revés (19 fallas). Partida en dos: primero
+# el arco se acomoda y la cola corre, sin el lazo (`_tramo_al_reves`, hasta la pose de donde la guía de la gaza saca
+# su bolsa, `sin_lazo`); después, la gaza por el chicote de siempre. Sin fallas, a 0,016 d de la pose.
+GAZA_CON_ARCO = {("tensor", 3)}   # (nudo, paso)
+
+
+def _tramo_largo_gaza_con_arco(A: PoseVideo, B: PoseVideo, solido=None) -> Tramo | None:
+    """La guía del paso A al B cuando la gaza por el chicote cambia también el arco hasta la cola
+    (`GAZA_CON_ARCO`): hasta la cuerda de B sin el lazo y, de ahí, la gaza por el chicote. None si alguna de
+    las dos no se puede, o si la primera entra en `solido`."""
+    import dataclasses
+    sin = _tramo_largo_gaza(A, B, por_chicote=True, solido=solido, sin_lazo=True)
+    if sin is None:
+        return None
+    P = dataclasses.replace(A, X=sin)
+    gaza = _tramo_largo_gaza(P, B, por_chicote=True, solido=solido)
+    if gaza is None:
+        return None
+    try:
+        arco = _tramo_al_reves(A, P)
+    except TrazadoError:
+        return None
+    i0 = arco.fases["asentar"][0]
+    if solido is not None and any(solido.penetracion(c.G) > 0.0 for c in arco.guia[:i0]):
+        return None
+    fases = {"arco": (0, i0 - 1)}
+    fases.update({k: (a + i0, b + i0) for k, (a, b) in gaza.fases.items()})
+    return Tramo(B.n, gaza.modo, A.X.copy(), B.X.copy(), arco.guia[:i0] + gaza.guia, fases)
+
+
+# El lazo que se tuerce (no-atan, 21 dic). En el paso 2 del as de guía español («Cruza los firmes»), los dos
+# firmes van juntos y derechos hasta la punta del seno, y en B se cruzan en el cuello del lazo. Nodo a nodo, los
+# firmes se pasaban de lado uno por dentro del otro: el cruce nacía corriendo más de 1 d por cuadro y
+# `_seguir_cruces` lo tomaba como dos, con encimas contrarios (61 fallas en el nudo; con `salto` de 2, la guía
+# quedaba bien pero el motor se enredaba, a 5,40 d). Como se hace con la mano: lo de más allá del cuello da media
+# vuelta sobre el eje del seno, por rebanadas (en TORCER_RAMPA, a lo largo del eje, pasa de no girar a girar entera,
+# y ahí los firmes se enroscan y se cruzan), y cada rebanada sube lo justo para no bajar de la mesa. Gira hacia el
+# lado que deja encima, en el cuello, el firme que va encima en B. La cuerda que entra por el firme corre por su
+# camino (`_corrimiento`). La guía mezcla A girada hacia adelante y B girada hacia atrás, como `_doblez`.
+TORCER_LAZO = {("as-de-guia-espanol", 2)}   # (nudo, paso)
+TORCER_RAMPA = 2.0     # d: a lo largo del eje, lo que tarda el giro en pasar de nada a entero, centrado en el cuello
+TORCER_SEG = 2.0       # s: lo que tarda la media vuelta
+
+
+def _torcer(X, N, ex, ey, theta, z0: float = 0.5) -> np.ndarray:
+    """X con lo de más allá del cuello N (a lo largo de ey) girado theta alrededor del eje N + t·ey, por rebanadas,
+    cada una levantada lo justo para que su punto más bajo quede en la mesa (z0)."""
+    from scipy.ndimage import maximum_filter1d
+    P = X - N
+    y, x, z = P @ ey, P @ ex, X[:, 2] - z0
+    a = np.clip((y + TORCER_RAMPA / 2) / TORCER_RAMPA, 0.0, 1.0)
+    th = theta * a * a * (3 - 2 * a)
+    xn = x * np.cos(th) - z * np.sin(th)
+    zn = x * np.sin(th) + z * np.cos(th)
+    # Lo más que se aparta del eje la cuerda a ±1 d de cada altura del eje (en cajas de 0,1 d).
+    k = np.floor((y - y.min()) / 0.1).astype(int)
+    caja = np.zeros(k.max() + 1)
+    np.maximum.at(caja, k, np.abs(x))
+    W = maximum_filter1d(caja, size=21, mode="nearest")[k]
+    zn = zn + W * np.abs(np.sin(th))
+    return N * np.array([1.0, 1.0, 0.0]) + np.outer(y, ey) + np.outer(xn, ex) + np.outer(z0 + zn, [0.0, 0.0, 1.0])
+
+
+def _tramo_largo_torcer(A: PoseVideo, B: PoseVideo) -> Tramo | None:
+    """La guía del paso A al B cuando los dos firmes de un seno se cruzan en el cuello del lazo (`TORCER_LAZO`):
+    lo de más allá del cuello da media vuelta sobre el eje del seno. None si B no suma un solo cruce o si la
+    cuerda que entra no corre por su camino."""
+    h, N = B.h, len(B.X)
+    cr = _referencia(B.X, h)
+    if len(cr) != 1 or _referencia(A.X, h):
+        return None
+    d = _corrimiento(A, B)
+    if d is None:
+        return None
+    sa, sb, enc = cr[0]
+    cuello = (_en(B.X, h, sa) + _en(B.X, h, sb)) / 2
+    lazo = np.array([_en(B.X, h, s) for s in np.arange(min(sa, sb), max(sa, sb), h)])
+    punta = lazo[int(np.argmax(np.linalg.norm(lazo[:, :2] - cuello[:2], axis=1)))]
+    ey = np.append((punta - cuello)[:2] / np.linalg.norm((punta - cuello)[:2]), 0.0)
+    ex = np.array([-ey[1], ey[0], 0.0])
+    # Sube, al girar, el lado del eje en que está en A el firme que va encima en B.
+    sig = np.arange(N) * h
+    so = sa if enc else sb
+    signo = 1.0 if float((_en(A.X, h, so + float(np.interp(so, sig, d))) - cuello) @ ex) > 0 else -1.0
+    nf = max(int(round(max(ACOMODAR_MIN, TORCER_SEG) * FPS)), 2)
+    guia = []
+    for f in range(nf + 1):
+        w = float(_suave5(f / nf))
+        S = _en_v_largo(A.X, h, sig + w * d)
+        Bx = _en_v_largo(B.X, h, sig - (1 - w) * d)
+        G = ((1 - w) * _torcer(S, cuello, ex, ey, signo * math.pi * w)
+             + w * _torcer(Bx, cuello, ex, ey, -signo * math.pi * (1 - w)))
+        if f == 0:
+            G = A.X.copy()
+        elif f == nf:
+            G = B.X.copy()
+        guia.append(_cuadro_largo(G, h, np.full(N, RESORTE), [0, N - 1], suelto=False, largos=_largos_de(A, B, w)))
+    fases = {"torcer": (0, nf)}
+    guia += _asentado(A, B)
+    fases["asentar"] = (nf + 1, len(guia) - 1)
+    return Tramo(B.n, "firme", A.X.copy(), B.X.copy(), guia, fases)
+
+
+# Las gazas que salen por un lazo (no-atan, 21 dic). En el paso 4 de la silla de bombero («Saca las gazas»), cada
+# gaza gana 32 d de cuerda que entra por el firme, y lo de más allá del firme no se mueve. La cuerda que corre por
+# su camino (`_corrimiento`) no agranda un lazo: un pedazo de la guía quedaba entre 0,06 y 10 veces su largo, y
+# nodo a nodo la guía cerraba triángulos alternados (`nudos.atraviesa.triangulos`): las alturas se apilaban hasta
+# 24 d y la cuerda se atravesaba (20 fallas). Pero B es el camino de A con las gazas metidas: cada gaza de B está
+# en lugar de un pedazo corto de A (3,6 y 4,4 d), y sus dos bocas no se mueven. Así que la forma de cada gaza crece
+# entre sus bocas (de ese pedazo de A a la gaza de B, punto a punto por la fracción de su largo), una después de la
+# otra, y la cuerda va cada h desde el final quieto (`_desde_punta`): lo que gana la gaza entra por el firme, y la
+# pata de afuera no corre. Sale primero la gaza más cerca del final quieto (en la silla, la izquierda, como dice
+# la ficha). Lo que B se aparta del camino de A sin ser gaza (hasta 1,1 d, donde un tramo sube sobre otro) y lo
+# que no da el largo de la curva lo corrige el final, como en la guía de la gaza.
+SACAR_GAZAS = {("silla-de-bombero", 4)}   # (nudo, paso)
+SACAR_LEJOS = 0.5       # d: un nodo de B a más de esto del camino de A está fuera de él
+SACAR_GAZA = 3.0        # d: lo que tiene que apartarse del camino de A un pedazo de B para ser una gaza
+SACAR_JUNTAR = 5.0      # d: dos pedazos de B fuera del camino, más cerca que esto, son la misma gaza
+SACAR_MARGEN = 1.5      # d: cada gaza empieza y termina esto antes y después de salirse del camino
+SACAR_PUNTOS = 400      # puntos de la forma de cada gaza
+
+
+def _sacar_gazas(A: PoseVideo, B: PoseVideo) -> list[dict]:
+    """Las gazas de B fuera del camino de A, por a0: cada una de g0 a g1 en B, en lugar del pedazo de a0 a a1
+    de A (σ)."""
+    from scipy.spatial import cKDTree
+    h = B.h
+    arbol = cKDTree(A.X)
+    d, _ = arbol.query(B.X)
+    tramos, ini = [], None
+    for i, fuera in enumerate(list(d > SACAR_LEJOS) + [False]):
+        if fuera and ini is None:
+            ini = i
+        elif not fuera and ini is not None:
+            if tramos and (ini - tramos[-1][1]) * h < SACAR_JUNTAR:
+                tramos[-1][1:] = [i - 1, max(tramos[-1][2], float(d[ini:i].max()))]
+            else:
+                tramos.append([ini, i - 1, float(d[ini:i].max())])
+            ini = None
+    gazas = []
+    for i0, i1, lejos in tramos:
+        if lejos < SACAR_GAZA:
+            continue
+        g0, g1 = i0 * h - SACAR_MARGEN, i1 * h + SACAR_MARGEN
+        k0, k1 = (int(arbol.query(_en(B.X, h, g))[1]) for g in (g0, g1))
+        gazas.append(dict(g0=g0, g1=g1, a0=k0 * h, a1=k1 * h))
+    return sorted(gazas, key=lambda g: g["a0"])
+
+
+def _sacar_curva(A: PoseVideo, B: PoseVideo, gazas: list[dict], crece: list[float]) -> np.ndarray:
+    """El camino de A con cada gaza crecida lo que dice `crece` (0: el pedazo de A; 1: la gaza de B), y el
+    depósito que sigue derecho antes del primer nodo."""
+    h = B.h
+
+    def pedazo(X, a, b, n=None):
+        return np.array([_en(X, h, s) for s in np.linspace(a, b, n or max(int(round((b - a) / (h / 4))), 2))])
+    piezas, s = [], 0.0
+    for g, c in zip(gazas, crece):
+        piezas.append(pedazo(A.X, s, g["a0"]))
+        piezas.append((1 - c) * pedazo(A.X, g["a0"], g["a1"], SACAR_PUNTOS)
+                      + c * pedazo(B.X, g["g0"], g["g1"], SACAR_PUNTOS))
+        s = g["a1"]
+    piezas.append(pedazo(A.X, s, (len(A.X) - 1) * h))
+    R = np.vstack(piezas)
+    lejos = (A.X[0] - A.X[3]) / np.linalg.norm(A.X[0] - A.X[3])
+    return np.vstack([R[0] + lejos * (len(A.X) * h), R])
+
+
+def _tramo_largo_sacar(A: PoseVideo, B: PoseVideo) -> Tramo | None:
+    """La guía del paso A al B cuando salen gazas que crecen con la cuerda del firme (`SACAR_GAZAS`). None si B
+    no tiene gazas fuera del camino de A, si alguna no está en lugar de un pedazo de A o si no entra cuerda."""
+    h, N = B.h, len(B.X)
+    gazas = _sacar_gazas(A, B)
+    if not gazas or A.o <= B.o or any(g["a1"] <= g["a0"] for g in gazas):
+        return None
+    k = len(gazas)
+    orden = list(range(k))[::-1]          # primero la más cerca del final quieto
+    seg = max(ACOMODAR_MIN, GAZA_TIEMPO * (A.o - B.o) / VEL_DESLIZAR)
+    nf = max(int(round(seg * FPS)), 2)
+    G0 = _desde_punta(_sacar_curva(A, B, gazas, [0.0] * k), N, h)
+    G1 = _desde_punta(_sacar_curva(A, B, gazas, [1.0] * k), N, h)
+    if G0 is None or G1 is None:
+        return None
+    D0, D1 = A.X - G0, B.X - G1
+    mov = np.linalg.norm(B.X - A.X, axis=1)
+    borr = []
+    for f in range(nf + 1):
+        u = f / nf
+        crece = [0.0] * k
+        for r, i in enumerate(orden):
+            crece[i] = float(_suave5(min(1.0, max(0.0, u * k - r))))
+        G = _desde_punta(_sacar_curva(A, B, gazas, crece), N, h)
+        if G is None:
+            return None
+        w = float(_suave5(u))
+        env = math.sin(math.pi * w)
+        borr.append(_Borrador(G=G + (1 - w) * D0 + w * D1, n=N, manos=[0, N - 1], hasta=(N - 1) * h, mov=mov,
+                              holgura=lambda a, b, env=env: (HOLGURA * env, 1.0),
+                              exacto=B.X if f == nf else (A.X if f == 0 else None)))
+    cruces = _seguir_cruces(borr, h, _referencia(A.X, h), _referencia(B.X, h), True,
+                            salto=DESLIZA_SALTO, breves=VUELTA_ROCE)
+    guia = []
+    for f, (b, cr) in enumerate(zip(borr, cruces)):
+        G = b.G.copy()
+        G[:, 2] = alturas(G, h, cr, b.holgura)
+        if b.exacto is not None:
+            G = b.exacto.copy()
+        guia.append(_cuadro_largo(G, h, np.full(N, RESORTE), [0, N - 1], suelto=False,
+                                  largos=_largos_de(A, B, float(_suave5(f / nf)))))
+    fases = {"sacar": (0, nf)}
+    guia += _asentado(A, B)
+    fases["asentar"] = (nf + 1, len(guia) - 1)
+    return Tramo(B.n, "firme", A.X.copy(), B.X.copy(), guia, fases)
+
+
+# La cuerda que corre por su camino (no-atan, 21 dic). En la mariposa 5, la silla 4, el arnés 4 y el as de
+# guía español 7, la cuerda que gana el paso entra por el firme y corre por todo el nudo hasta lo nuevo (de
+# 10,6 a 64,8 d), y lo de después queda quieto. Cada nodo en línea recta arrastraba un cruce hasta el lugar de
+# otro (en el arnés, el 3 hasta el 5) y `_seguir_cruces` lo daba al revés en los dos pasos, aunque las
+# etiquetas de la especificación están en el mismo lugar y con el mismo encima en A y en B.
+DESLIZA_TOL = 0.25     # d: hasta aquí, un nodo de B está donde el de A corrido por su camino (o quieto)
+
+
+def _en_v_largo(X, h, s) -> np.ndarray:
+    """`_en_v`, pero antes del primer nodo y después del último sigue derecho por el primer o el último
+    tramo, en vez de quedarse en la punta."""
+    X = np.asarray(X, float)
+    u = np.asarray(s, float) / h
+    i = np.clip(np.floor(u).astype(int), 0, len(X) - 2)
+    return X[i] + (u - i)[:, None] * (X[i + 1] - X[i])
+
+
+DESLIZA_TRAMO = 3.0    # d: lo menos que mide un tramo que corre igual (más corto, es un roce en un cruce)
+DESLIZA_SALTO = 2.0    # d: lo que puede correrse un cruce de un cuadro al siguiente (`_seguir_cruces`)
+
+
+def _corrimiento(A: PoseVideo, B: PoseVideo) -> np.ndarray | None:
+    """Cuánto corre cada nodo a lo largo de la cuerda del paso A al B, si el paso es así: desde el firme, la
+    cuerda de B está donde la de A corrida D = A.o − B.o por su camino; hacia la punta, donde la de A,
+    quieta; y en medio, lo nuevo, que puede dejar tramos que corren igual entre una cosa nueva y otra (en la
+    silla 4, entre las dos gazas, la mitad de D). Busca los tramos de DESLIZA_TRAMO o más en los que B es A
+    corrida lo mismo (de 0 a D, cada h), toma la cadena que cubre más cuerda, de D en el firme a 0 en la
+    punta, y entre un tramo y el siguiente pone una rampa. Da lo que corre cada nodo, o None si el paso no
+    es así."""
+    h, N = B.h, len(B.X)
+    D = A.o - B.o
+    if D <= h or len(A.X) != N:
+        return None
+    sig = np.arange(N) * h
+    L = (N - 1) * h
+    minimo = int(math.ceil(DESLIZA_TRAMO / h))
+    ds = np.unique(np.concatenate([np.arange(0.0, D, h), [D]]))
+    tramos = []          # (primer nodo, último, lo que corre)
+    for d in ds:
+        ok = sig + d <= L
+        bien = np.zeros(N, bool)
+        bien[ok] = np.linalg.norm(B.X[ok] - _en_v(A.X, h, sig[ok] + d), axis=1) <= DESLIZA_TOL
+        cambios = np.flatnonzero(np.diff(np.concatenate([[0], bien.astype(int), [0]])))
+        for a, b in zip(cambios[::2], cambios[1::2] - 1):
+            if b - a + 1 >= minimo:
+                tramos.append((int(a), int(b), float(d)))
+    if not tramos:
+        return None
+    tramos.sort()
+    # La cadena de tramos sin pisarse, de la que empieza en el nodo 0 con D a la que termina en el último
+    # con 0, que cubre más nodos.
+    mejor, previo = [None] * len(tramos), [None] * len(tramos)
+    for k, (a, b, d) in enumerate(tramos):
+        if a == 0 and d == D:
+            mejor[k] = b - a + 1
+        for j in range(k):
+            if mejor[j] is not None and tramos[j][1] < a and mejor[j] + b - a + 1 > (mejor[k] or 0):
+                mejor[k], previo[k] = mejor[j] + b - a + 1, j
+    finales = [k for k, (a, b, d) in enumerate(tramos) if b == N - 1 and d == 0.0 and mejor[k] is not None]
+    if not finales:
+        return None
+    k = max(finales, key=lambda k: mejor[k])
+    xs, ys = [], []
+    while k is not None:
+        a, b, d = tramos[k]
+        xs[:0], ys[:0] = [a * h, b * h], [d, d]
+        k = previo[k]
+    # Entre un tramo y el siguiente, los cruces que están en A y en B en el mismo lugar (con el mismo
+    # encima) dicen qué cuerda de A es cada una de B: corre lo que va del uno al otro. En el arnés 5, lo
+    # nuevo es a la vez el lado de la vuelta que se cierra y la gaza que sale hacia el otro lado, y una
+    # sola rampa mezclaba la cuerda del uno con la del otro: la gaza se aplastaba hasta un punto.
+    tramos_xs = [(xs[i], xs[i + 1]) for i in range(0, len(xs), 2)]
+    for sb, d in _anclas_de_cruces(A, B):
+        if not any(a - h <= sb <= b + h for a, b in tramos_xs):
+            xs.append(sb)
+            ys.append(d)
+    orden = np.argsort(xs, kind="stable")
+    return np.interp(sig, np.asarray(xs)[orden], np.asarray(ys)[orden])
+
+
+ANCLA_CERCA = 1.0      # d: dos cruces de A y B, vistos desde arriba, a menos de esto son el mismo
+
+
+def _anclas_de_cruces(A: PoseVideo, B: PoseVideo) -> list[tuple[float, float]]:
+    """(σ en B, lo que corre) de cada pasada de los cruces que están en A y en B en el mismo lugar y con el
+    mismo encima: la cuerda que en B pasa por ahí es la que pasaba en A, a lo largo de su camino."""
+    h = B.h
+    sA, sB = np.arange(len(A.X)) * h, np.arange(len(B.X)) * h
+    cA, cB = encontrar_cruces(A.X, h), encontrar_cruces(B.X, h)
+
+    def encima(X, s, c):
+        return bool(np.interp(c.sa, s, X[:, 2]) > np.interp(c.sb, s, X[:, 2]))
+    out = []
+    usados = set()
+    for b in cB:
+        cerca = [(float(np.hypot(a.xy[0] - b.xy[0], a.xy[1] - b.xy[1])), i) for i, a in enumerate(cA)
+                 if i not in usados]
+        if not cerca:
+            continue
+        dist, i = min(cerca)
+        a = cA[i]
+        if dist > ANCLA_CERCA or encima(A.X, sA, a) != encima(B.X, sB, b):
+            continue
+        usados.add(i)
+        out += [(b.sa, a.sa - b.sa), (b.sb, a.sb - b.sb)]
+    return out
+
+
 def _tramo_largo_firme(A: PoseVideo, B: PoseVideo, mano: bool = False, asentar: bool = True,
-                       vel: float = VEL) -> Tramo:
+                       vel: float = VEL, deslizar: np.ndarray | None = None) -> Tramo:
     """La guía del paso A al B con largo fijo cuando B sigue igual hacia la punta y la cuerda que
     gana entra por el firme: cada nodo va en línea recta de su lugar en A al de B, con las alturas
     de los cruces y arranque y frenado de quinto grado. Si esa cuerda forma una gaza, como la gaza
@@ -5247,7 +5661,11 @@ def _tramo_largo_firme(A: PoseVideo, B: PoseVideo, mano: bool = False, asentar: 
     lleva levantada hasta ALTO_MANO a mitad de camino, y lo de detrás baja en DETRAS_MANO. Por el
     aire y con lo de detrás suelto, el chicote se doblaba en un gancho (T21c). Sin `asentar`, no
     lleva el asentado del final (lo sigue otro tramo, como en `_tramo_largo_lazo`), y `vel` es la
-    de lo que más se mueve."""
+    de lo que más se mueve.
+
+    Con `deslizar` (lo que corre cada nodo, de `_corrimiento`), el nodo de σ va en el cuadro u a
+    (1 − u)·A(σ + u·d) + u·B(σ − (1 − u)·d): donde la cuerda corre por su camino, la recorre sin
+    salirse de él, y donde queda quieta, va en línea recta como siempre."""
     h, N = B.h, len(B.X)
     S, Bx = A.X, B.X
     sig = np.arange(N) * h
@@ -5269,12 +5687,23 @@ def _tramo_largo_firme(A: PoseVideo, B: PoseVideo, mano: bool = False, asentar: 
     for f in range(nf + 1):
         u = float(_suave5(f / nf))
         env = math.sin(math.pi * u)
-        G = S + u * (Bx - S)
+        if deslizar is None:
+            G = S + u * (Bx - S)
+        else:
+            G = ((1 - u) * _en_v_largo(S, h, sig + u * deslizar)
+                 + u * _en_v_largo(Bx, h, sig - (1 - u) * deslizar))
         G[:, 2] += ALTO_MANO * env * alza
         borr.append(_Borrador(G=G, n=N, manos=manos, hasta=(N - 1) * h, mov=mov,
                               holgura=lambda a, b, env=env: (HOLGURA * env, 1.0),
                               exacto=Bx if f == nf else (S if f == 0 else None)))
-    cruces = _seguir_cruces(borr, h, refs_A, refs_B, True)
+    # Con la cuerda que corre, un cruce de un cuadro es un roce donde nace un par (mariposa 5: con el encima
+    # contrario al de su par, las alturas se apilaban hasta 31 d y la cuerda se estiraba un 2,4 %), y un cruce
+    # casi paralelo se corre más de un diámetro por cuadro a lo largo de las cuerdas (silla 4): con el salto
+    # de siempre, se perdía y volvía a nacer con el encima contrario.
+    if deslizar is None:
+        cruces = _seguir_cruces(borr, h, refs_A, refs_B, True)
+    else:
+        cruces = _seguir_cruces(borr, h, refs_A, refs_B, True, salto=DESLIZA_SALTO, breves=VUELTA_ROCE)
     guia = []
     for f, (b, cr) in enumerate(zip(borr, cruces)):
         G = b.G.copy()
@@ -5299,7 +5728,10 @@ def _tramo_largo_firme(A: PoseVideo, B: PoseVideo, mano: bool = False, asentar: 
 # la punta pasaba sobre el seno y se clavaba junto a él, con un lazo de pie de 9 d (Gabriel, 15 dic: «al
 # pasar el seno entra muy violento»). Esos pasos van como el paso «firme» del otro lado, con la cuerda al
 # revés: la vuelta se hace en su lugar y la cuerda que pide corre desde el final (`_tramo_al_reves`).
-FIRME_AL_FINAL = {("margarita", 3)}   # (nudo, paso): el paso 3 de la margarita, como su paso 5
+# En el paso 6 de la mariposa alpina («Súbelo por debajo») el seno también sale del firme del final; como
+# paso «firme» de punta daba un cruce al revés, y al revés la cuerda corre por su camino (21 dic, no-atan).
+FIRME_AL_FINAL = {("margarita", 3),   # (nudo, paso): el paso 3 de la margarita, como su paso 5
+                  ("mariposa-alpina", 6)}
 
 
 def _volteada(p: PoseVideo) -> PoseVideo:
@@ -5326,8 +5758,9 @@ def _guia_al_reves(tr: Tramo) -> Tramo:
 
 def _tramo_al_reves(A: PoseVideo, B: PoseVideo) -> Tramo:
     """El paso de A a B en que la cuerda que gana entra por el final, que es otro firme: el paso
-    «firme» (`_tramo_largo_firme`) con la cuerda al revés."""
-    return _guia_al_reves(_tramo_largo_firme(_volteada(A), _volteada(B)))
+    «firme» (`_tramo_largo_firme`, o con la cuerda que corre si da un cruce al revés) con la cuerda al
+    revés."""
+    return _guia_al_reves(_tramo_largo_firme_o_corre(_volteada(A), _volteada(B)))
 
 
 # ==========================================================================
@@ -5342,6 +5775,17 @@ def _tramo_al_reves(A: PoseVideo, B: PoseVideo) -> Tramo:
 # mano corre detrás, a lo largo de sí mismo. Los dos senos tienen la forma de los de la ficha, y nacen
 # chicos: crecen mientras la mano se aleja. En cada cuadro, la guía mide lo que la cuerda.
 DOBLAR = {("margarita", 2)}   # (nudo, paso)
+# Los pasos en que la cola gira entera, como un limpiaparabrisas (`_tramo_largo_barrido`), aunque gire más de
+# BARRIDO_MAX. En el paso 2 de la mariposa alpina («Lleva el otro firme hacia el fondo, dale la vuelta… y
+# bájalo en diagonal»), la cola de 69 d da casi una vuelta entera; nodo a nodo, con la mano, la guía medía a
+# mitad de camino un 36 % menos que la cuerda, y el motor metía lo que sobraba en ondas y en un rollo
+# (la previa del 21 dic, no-atan). Girando, la guía mide lo que la cuerda.
+BARRER = {("mariposa-alpina", 2)}   # (nudo, paso)
+# Los pasos «firme» que van con la cuerda que corre por su camino (`_corrimiento`) aunque en línea recta no den
+# un cruce al revés: el arnés 5, «pasa la punta del seno por encima del lado izquierdo de la vuelta y sácala», y
+# la mariposa 7, «saca la gaza». Nodo a nodo, la gaza que sale se aplastaba hasta un punto al cruzar lo que tiene
+# encima o debajo, y el motor terminaba a 6 y a 7 d de la pose.
+FIRME_CORRE = {("arnes-de-hombre", 5), ("mariposa-alpina", 7)}   # (nudo, paso)
 DOBLAR_VEL = VEL              # d/s: la mano que lleva la punta del seno
 DOBLAR_LINEA = 0.12           # d: un nodo a menos de esto de la línea de su tramo, y paralelo, ya es el tramo
 DOBLAR_CRECE = 1.6            # los senos llegan a su tamaño cuando la mano lleva esto por lo que miden
@@ -5504,6 +5948,138 @@ def _huella_guia(tr) -> str:
     return h.hexdigest()
 
 
+# La gaza del seno, sin esquinas, en el tramo hasta una posición intermedia (el ocho doble 4, 21 dic). La gota de la
+# punta pasa de la gaza chica del paso 3 a la grande de la intermedia, y mezclada iba cuadrada por el aire, salía de la
+# vuelta como un rombo, y el motor le sumaba quiebres. Se alisa donde va suelta: por el aire, hasta la mitad, y desde
+# que ya salió. La entrada por la vuelta no se toca: alisada también ahí, el seno se enredaba (19 fallas).
+GAZA_LISA = 1.5        # d: lo que se suavizan, a lo largo de la gaza, los ángulos de su cuerda
+GAZA_CUADROS = 3.0     # cuadros: y, ya afuera, sus lugares en el tiempo (la punta del firme iba y venía 1,9 d)
+GAZA_AIRE = 0.5        # del aire: hasta aquí se alisa
+GAZA_SALE = 0.55       # del enhebrado: desde aquí la gaza ya está afuera
+GAZA_LENTO = 1.8       # y se abre así de más despacio: de golpe, el motor se quedaba atrás y la quebraba
+FIRME_SUELTO = 0.03    # y mientras se abre, los resortes del firme derecho van a esto, con su punta suelta: el motor lleva
+                       # la gaza un poco más corta que la guía, y lo que sobraba arrugaba el firme y el cuello
+GAZA_DOBLA = 75.0      # °: si junto al cuello una pata dobla más que esto en 1 d, se alisa desde después (la rizaba)
+
+
+def _gaza_del_seno(G, h: float):
+    """(i, j, ancho): la gaza de la punta del seno, de un nodo del cuello al otro, y lo más que se abre; None si no
+    hay dos patas que vayan juntas y al revés."""
+    from scipy.spatial import cKDTree
+    T = np.gradient(G, axis=0)
+    T /= np.maximum(np.linalg.norm(T, axis=1, keepdims=True), 1e-9)
+    pares = cKDTree(G).query_pairs(1.35, output_type="ndarray")
+    largo = (pares[:, 1] - pares[:, 0]) * h
+    pares = pares[(largo > 5.0) & (largo < 60.0)]
+    pares = pares[(T[pares[:, 0]] * T[pares[:, 1]]).sum(1) < -0.8]
+    if not len(pares):
+        return None
+    i, j = pares[np.argmin(pares[:, 1] - pares[:, 0])]
+    m = (j - i) // 2
+    return int(i), int(j), float(np.linalg.norm(G[i:i + m] - G[j:j - m:-1], axis=1).max())
+
+
+def _gaza_lisa(G, h: float) -> np.ndarray:
+    """G con la gaza del seno sin esquinas: los ángulos de su cuerda, vista desde arriba, suavizados a lo largo. Cada
+    tramo mide lo mismo, y lo que no cierra se reparte. Una gaza cerrada (de menos de 2 d) no cambia."""
+    from scipy.ndimage import gaussian_filter1d
+    g = _gaza_del_seno(G, h)
+    if g is None:
+        return G
+    i, j, ancho = g
+    fuerza = float(np.clip((ancho - 2.0) / 1.5, 0.0, 1.0))
+    if fuerza <= 0.0:
+        return G
+    k = int(round(2.0 / h))
+    a, b = max(i - k, 0), min(j + k, len(G) - 1)
+    d = np.diff(G[a:b + 1, :2], axis=0)
+    th = np.unwrap(np.arctan2(d[:, 1], d[:, 0]))
+    m, u = len(th), int(round(1.0 / h))
+    fino = gaussian_filter1d(th, 0.6 / h, mode="nearest")       # sin los dientes finos de la guía
+    gira = np.degrees(np.abs(fino[u:] - fino[:-u])) > GAZA_DOBLA
+    izq, der = np.flatnonzero(gira[:3 * k]), np.flatnonzero(gira[max(len(gira) - 3 * k, 0):])
+    a0 = int(izq[-1]) + u if len(izq) else 0
+    b0 = max(len(gira) - 3 * k, 0) + int(der[0]) if len(der) else m - 1
+    if b0 - a0 < 4 * k:
+        return G
+    s = th.copy()
+    s[a0:b0 + 1] = gaussian_filter1d(th[a0:b0 + 1], GAZA_LISA / h, mode="nearest")
+    q = np.arange(m)
+    th = th + fuerza * np.clip(np.minimum(q - a0, b0 - q) / k, 0.0, 1.0) * (s - th)
+    P = np.vstack([G[a, :2], G[a, :2] + np.cumsum(np.linalg.norm(d, axis=1)[:, None]
+                                                  * np.column_stack([np.cos(th), np.sin(th)]), axis=0)])
+    H = G.copy()
+    H[a:b + 1, :2] = P - np.linspace(0, 1, len(P))[:, None] * (P[-1] - G[b, :2])
+    return H
+
+
+def _seno_sin_esquinas(tr: Tramo, h: float) -> Tramo:
+    """La guía del seno `tr` con la gaza lisa por el aire y desde que sale de la vuelta, donde además se abre más
+    despacio. Los demás cuadros son los mismos."""
+    import dataclasses
+    from scipy.ndimage import gaussian_filter1d
+    n_aire, F = tr.fases["aire"][1], tr.fases["enhebrar"][1]
+    f = np.arange(F + 1.0)
+
+    def rampa(x, x0, x1):
+        u = np.clip((x - x0) / (x1 - x0), 0.0, 1.0)
+        return u * u * (3 - 2 * u)
+    sale = n_aire + GAZA_SALE * (F - n_aire)
+    aire = rampa(f, 0, 15) * (1 - rampa(f, GAZA_AIRE * n_aire, GAZA_AIRE * n_aire + 30))
+    fuera = rampa(f, sale, sale + 20) * (1 - rampa(f, F - 15, F))
+    peso = np.maximum(aire, fuera)
+    L = np.array([c.G + w * (_gaza_lisa(c.G, h) - c.G) if w > 0 else c.G for c, w in zip(tr.guia[:F + 1], peso)])
+    L = L + fuera[:, None, None] * (gaussian_filter1d(L, GAZA_CUADROS, axis=0, mode="nearest") - L)
+    guia = [_cuadro_largo(G, h, c.k, c.manos, suelto=False, largos=c.largos) if w > 0 and 0 < q < F else c
+            for q, (G, c, w) in enumerate(zip(L, tr.guia, peso))]
+    # Desde que sale, el tiempo corre 1/GAZA_LENTO, y el cambio se reparte en 20 cuadros.
+    f0 = int(round(sale))
+    x, nueva = float(f0), [guia[f0]]
+    while x < F:
+        x = min(x + 1.0 - (1.0 - 1.0 / GAZA_LENTO) * float(rampa(np.array(len(nueva) / 20.0), 0.0, 1.0)), F)
+        i = min(int(x), F - 1)
+        y, c, d = x - i, guia[i], guia[i + 1]
+        nueva.append(c if y == 0.0 else d if y == 1.0 else
+                     _cuadro_largo((1 - y) * c.G + y * d.G, h, (1 - y) * c.k + y * d.k, c.manos, suelto=False,
+                                   largos=(1 - y) * c.largos + y * d.largos))
+    # El firme, suelto mientras la gaza se abre; se suelta y se vuelve a sujetar de a poco (30 cuadros).
+    n, G = len(nueva), nueva[0].G
+    u = (G[10] - G[0]) / np.linalg.norm(G[10] - G[0])
+    lado = np.linalg.norm((G - G[0]) - np.outer((G - G[0]) @ u, u), axis=1)
+    recto = int(0.9 * np.argmax(lado > 0.5))
+    for q in range(1, n - 1):
+        afloja = float(rampa(np.array(float(q)), 0, 30) * (1 - rampa(np.array(float(q)), n - 31, n - 1)))
+        k = nueva[q].k.copy()
+        k[:recto] *= 1.0 - (1.0 - FIRME_SUELTO) * afloja
+        manos = [m for m in nueva[q].manos if m != 0 or afloja < 0.05]
+        nueva[q] = dataclasses.replace(nueva[q], k=k, manos=np.asarray(manos, int))
+    guia = guia[:f0] + nueva
+    mas = len(guia) - 1 - F
+    fases = {k: (a if a <= f0 else a + mas, b + mas if b >= F else b) for k, (a, b) in tr.fases.items()}
+    return dataclasses.replace(tr, guia=guia + tr.guia[F + 1:], fases=fases)
+
+
+def _tramo_por_intermedia(A: PoseVideo, B: PoseVideo, solido=None, vuelta: bool = False) -> Tramo:
+    """La guía del paso A al B por su posición intermedia (`video.intermedias`), en un solo tramo: hasta ella,
+    con la guía que le toca y lo último corriendo por su camino (`_corre_al_final`), y de ella a B, «cerrar»,
+    con la cuerda que corre entre los cruces, que son los mismos (`_corrimiento_rehace`). En el ocho doble 4,
+    el seno pasa por la vuelta todavía abierta, y la vuelta se cierra alrededor de él; de una vez, pasaba por
+    una vuelta que se cerraba a la vez, y el motor no lo dejaba (20 fallas)."""
+    import dataclasses
+    M = B.intermedia
+    ida, _ = _tramo_atado(A, dataclasses.replace(M, corre=True), solido, vuelta)
+    if ida.modo == "seno":
+        ida = _seno_sin_esquinas(ida, B.h)
+    d = _corrimiento_rehace(M, B)
+    cierre = _tramo_largo_firme_o_corre(M, B) if d is None else _tramo_largo_firme(M, B, deslizar=d)
+    n = len(ida.guia)
+    fases = {k: v for k, v in ida.fases.items() if k != "asentar"}
+    ultima = max(fases, key=lambda k: fases[k][1])
+    fases[ultima] = (fases[ultima][0], n - 1)       # lo que se asienta en la intermedia es parte de llegar a ella
+    fases.update({"cerrar" if k == "acomodar" else k: (a + n, b + n) for k, (a, b) in cierre.fases.items()})
+    return Tramo(B.n, ida.modo, A.X.copy(), B.X.copy(), ida.guia + cierre.guia, fases)
+
+
 def _tramo_atado(A: PoseVideo, B: PoseVideo, solido=None, vuelta: bool = False) -> tuple[Tramo, bool]:
     """La guía del paso de A a B con largo fijo, la que elige `animar_largo`, y si la mano tira de
     la cola por `_tramo_largo_punta` (entonces, si la cuerda se estira, se repite con TIRAR_LENTO).
@@ -5527,28 +6103,52 @@ def _tramo_atado(A: PoseVideo, B: PoseVideo, solido=None, vuelta: bool = False) 
         tr.guia = tr.guia[:n] + cola + fin
         tr.fases.update(acostar=(n - 1, n + len(cola) - 1), asentar=(n + len(cola), n + len(cola) + len(fin) - 1))
         tr.B = B.X.copy()
+    elif B.intermedia is not None:
+        tr = _tramo_por_intermedia(A, B, solido, vuelta)
     elif B.apretar is not None:
         tr = _tramo_apretar(A, B)
     elif B.doblar:
         tr = _tramo_largo_doblar(A, B)
     elif B.al_final:
         tr = _tramo_al_reves(A, B)
+    elif B.barre and (barrido := _tramo_largo_barrido(A, B, maximo=2 * math.pi)) is not None:
+        tr = barrido
     elif isinstance(solido, Tablon):
         from .guia_mapa import tramo as tramo_mapa
         tr = tramo_mapa(A, B, solido)
     elif B.modo == "punta" and (B.enhebra or solido is not None):
         tr = ((vuelta and _tramo_largo_vuelta(A, B, solido))
+              or (B.gaza_arco and _tramo_largo_gaza_con_arco(A, B, solido))
               or _tramo_largo_gaza(A, B, por_chicote=True, solido=solido)
               or _tramo_largo_meter(A, B, solido)
               or _tramo_largo_enhebrar(A, B, solido))
         tira = tr.modo in ("punta", "cinta", "lazo")
     else:
         libre = B.modo == "firme" and solido is None
-        tr = ((libre and ((vuelta and _tramo_largo_vuelta(A, B)) or _tramo_largo_seno(A, B)
+        tr = ((B.torcer and _tramo_largo_torcer(A, B))
+              or (B.saca and _tramo_largo_sacar(A, B))
+              or (libre and ((vuelta and _tramo_largo_vuelta(A, B)) or _tramo_largo_seno(A, B)
                           or _tramo_largo_gaza(A, B)))
               or (B.modo == "firme" and _tramo_largo_seno_poste(A, B, solido))
-              or _tramo_largo_firme(A, B, mano=B.modo == "punta"))
+              or _tramo_largo_firme_o_corre(A, B, mano=B.modo == "punta", corre=B.corre))
     return tr, tira
+
+
+def _tramo_largo_firme_o_corre(A: PoseVideo, B: PoseVideo, mano: bool = False, corre: bool = False) -> Tramo:
+    """`_tramo_largo_firme` y, solo si da un cruce al revés en los dos pasos (o con `corre`, `FIRME_CORRE`) y
+    la cuerda corre por su camino (`_corrimiento`), la misma guía con la cuerda que corre: los pasos que
+    ataban no cambian."""
+    if corre:
+        d = _corrimiento(A, B)
+        if d is not None:
+            return _tramo_largo_firme(A, B, mano=mano, deslizar=d)
+    try:
+        return _tramo_largo_firme(A, B, mano=mano)
+    except TrazadoError:
+        d = _corrimiento(A, B)
+        if d is None:
+            raise
+        return _tramo_largo_firme(A, B, mano=mano, deslizar=d)
 
 
 def animar_largo(A: PoseVideo, B: PoseVideo, solido=None, buscar=None,
@@ -5797,8 +6397,18 @@ def _animar_largo_paso(spec, A: PoseVideo, B: PoseVideo) -> Animado:
         B = dataclasses.replace(B, seguido=True)
     if (spec.slug, B.n) in DOBLAR:
         B = dataclasses.replace(B, doblar=True)
+    if (spec.slug, B.n) in BARRER:
+        B = dataclasses.replace(B, barre=True)
     if (spec.slug, B.n) in FIRME_AL_FINAL:
         B = dataclasses.replace(B, al_final=True)
+    if (spec.slug, B.n) in FIRME_CORRE:
+        B = dataclasses.replace(B, corre=True)
+    if (spec.slug, B.n) in GAZA_CON_ARCO:
+        B = dataclasses.replace(B, gaza_arco=True)
+    if (spec.slug, B.n) in TORCER_LAZO:
+        B = dataclasses.replace(B, torcer=True)
+    if (spec.slug, B.n) in SACAR_GAZAS:
+        B = dataclasses.replace(B, saca=True)
     return animar_largo(A, B, _solido_libre(spec, B.n), None if mapa is None else mapa[0],
                         vuelta=spec.slug in VUELTA_NUDOS)
 
@@ -5905,7 +6515,8 @@ def poses_plantilla(modelo) -> list[PoseVideo]:
     if any(not hitos[k] < vis[k] <= hitos[k + 1] - UNION_HITO for k in range(K - 1)):
         # Un paso que no tiende cuerda nueva desde la mano: lo hace otra cuenta, y los nudos en que
         # cada paso avanza siguen como siempre.
-        return _poses_plantilla_rehace(P, _aprieta(modelo), _recoge(modelo))
+        return _poses_plantilla_rehace(P, _aprieta(modelo), _recoge(modelo), _recoge(modelo, REHACE_CORRE),
+                                       _recoge(modelo, REHACE_DOBLA), _sigue(modelo, P))
     VIS = []
     for k in range(K):
         s = sig[:visibles(vis[k], h, N)]
@@ -5993,15 +6604,28 @@ def _aprieta(modelo):
 
 
 # Los pasos de una plantilla que rehacen lo que ya se veía por otro camino, por su hito: la mano recoge
-# la cuerda y la vuelve a tender (`_tramo_plantilla_recoge`). Va vacío hasta atarlo con el motor: el
-# paso 6 del adujado («por-encima») tiene la guía (10 dic) y todavía no se ató.
-RECOGE: dict = {}
+# la cuerda y la vuelve a tender (`_tramo_plantilla_recoge`). El paso 6 del adujado («por-encima») tiene
+# la guía desde el 10 dic y ata sin fallas con el motor desde el 21 dic (no-atan).
+RECOGE: dict = {"adujado": ("por-encima",)}
+
+# Los pasos de una plantilla que rehacen lo que ya se veía con la cuerda que corre por su camino, por su
+# hito (`_tramo_plantilla_rehace`). En el paso 3 del adujado («vuelta-1»), la aduja se aprieta y cada seno
+# pide más cuerda, que corre desde la mano por debajo del extremo: nodo a nodo, la punta que lleva la mano
+# pasaba a través del extremo y dos senos se atravesaban (a 0,04 d), y el motor la hacía saltar 0,67 d.
+REHACE_CORRE: dict = {"adujado": ("vuelta-1",)}
+
+# Los pasos de una plantilla en que lo que ya se ve se dobla hacia atrás, por su hito (`_doblez`). En el
+# paso 3 del refuerzo de cabo («seno»), el extremo corto, que sale por la punta del cabo, se dobla hacia
+# atrás sobre las vueltas: nodo a nodo, pasaba por dentro del cabo y de las vueltas (a 0,014 d de ellas),
+# y el motor llegaba al tope de 150 min sin salida.
+REHACE_DOBLA: dict = {"refuerzo-de-cabo": ("seno",)}
 
 
-def _recoge(modelo) -> set:
-    """Los números de los pasos de `modelo` que van con `_tramo_plantilla_recoge` (`RECOGE`)."""
+def _recoge(modelo, tabla: dict | None = None) -> set:
+    """Los números de los pasos de `modelo` que van con `_tramo_plantilla_recoge` (`RECOGE`), o los que
+    dice otra tabla por hito, como `REHACE_CORRE`."""
     pl = getattr(modelo.spec, "plantilla", None)
-    hitos = RECOGE.get(getattr(pl, "tipo", None), ())
+    hitos = (RECOGE if tabla is None else tabla).get(getattr(pl, "tipo", None), ())
     pasos = getattr(modelo.spec, "pasos", None)
     if not hitos or not pasos:
         return set()
@@ -6025,7 +6649,7 @@ def _sin_corte(modelo) -> list:
     return list(modelo.pasos[:-1])
 
 
-def _poses_plantilla_rehace(P, aprieta=None, recoge=()) -> list[PoseVideo]:
+def _poses_plantilla_rehace(P, aprieta=None, recoge=(), corre=(), dobla=(), sigue=None) -> list[PoseVideo]:
     """`poses_plantilla` cuando algún paso no tiende cuerda nueva desde la mano (el atado de los 33,
     8 dic): rehace lo que ya está (en el adujado, el seno que pasa por encima de la punta y el
     chicote que se tira), lo hace con el comienzo de la cuerda (en el refuerzo de cabo, el seno con
@@ -6038,7 +6662,9 @@ def _poses_plantilla_rehace(P, aprieta=None, recoge=()) -> list[PoseVideo]:
     cortar las puntas), TrazadoError: con la cuerda de largo fijo, el video no lo sabe hacer. Salvo
     con `aprieta` (la plantilla, `_aprieta`): el último paso aprieta quitando cuerda, la cuerda del
     video es la más larga de las fichas, y lo que sobra al apretar sale por el firme, que sigue derecho
-    antes del de la ficha (el puño de mono, de 479,8 a 398,7 d: el firme se alarga 81,1 d)."""
+    antes del de la ficha (el puño de mono, de 479,8 a 398,7 d: el firme se alarga 81,1 d). Con `sigue`
+    (`_sigue`: el refuerzo de cabo), la cuerda lleva COLA_SIGUE de más, acostada después de la punta, y el
+    último paso no termina en la pose de la ficha: pasa por ella y sigue apretando (`_pose_que_sigue`)."""
     K = len(P)
     h = float(P[-1].h)
     Xf = [np.asarray(r.puntos, float) for r in P]
@@ -6047,6 +6673,8 @@ def _poses_plantilla_rehace(P, aprieta=None, recoge=()) -> list[PoseVideo]:
     N = len(Xf[-1])
     if aprieta is not None:
         N = max(N, int(round(max(Lf) / h)) + 1)
+    if sigue is not None:
+        N += int(round(COLA_SIGUE / h))
     L = (N - 1) * h
     sig = np.arange(N) * h
     # Solo un paso que trabaja con el comienzo (lo resaltado empieza en él) toma cuerda por ahí: en el
@@ -6122,7 +6750,85 @@ def _poses_plantilla_rehace(P, aprieta=None, recoge=()) -> list[PoseVideo]:
         if aprieta is not None and k == K - 1:
             p.aprieta = aprieta
         p.recoge = p.rehace and r.n in recoge
+        p.corre = p.rehace and r.n in corre
+        p.dobla_atras = p.rehace and r.n in dobla
         out.append(p)
+    if sigue is not None:
+        out[-1].cola = L - o[-1] - Lf[-1]
+        out[-1] = _pose_que_sigue(out[-1], *sigue)
+    return out
+
+
+# El último paso que sigue apretando después de la pose de la ficha (no-atan, 21 dic). El refuerzo de cabo
+# terminaba en la del paso 6, con la curva del seno afuera y las vueltas separadas, y Gabriel pidió «que quede más
+# apretado» (21 dic, y «A»: que la curva entre bajo las vueltas). Es solo del video: la ficha no cambia.
+COLA_SIGUE = 12.0      # d: el chicote de más que lleva el video, que entra al apretar (14 d, con lo que suben las vueltas)
+SIGUE_ESTADOS = 60     # los estados a medio apretar que se trazan
+SIGUE_SUAVE = 1.5      # estados: lo que se suaviza de uno a otro (al pasar la curva bajo una vuelta, la vuelta sube)
+VEL_SIGUE = 5.0        # d/s: lo que más se mueve la cuerda al seguir apretando
+
+
+def _sigue(modelo, P):
+    """(plantilla, sólido) si el último paso del video de `modelo` (P[-1]) sigue apretando después de la pose de
+    la ficha (`plantillas.refuerzo_apretar.SIGUE`), o None."""
+    from .plantillas.refuerzo_apretar import SIGUE
+    pl = getattr(modelo.spec, "plantilla", None)
+    hito = SIGUE.get(getattr(pl, "tipo", None))
+    pasos = getattr(modelo.spec, "pasos", None)
+    if hito is None or not pasos or getattr(pasos[P[-1].n - 1], "hasta", None) != hito:
+        return None
+    return pl, de_plantilla(modelo.spec, P[-1].n)[0]
+
+
+def _pose_que_sigue(M: PoseVideo, plantilla, cabo) -> PoseVideo:
+    """La pose M de la ficha, apretada (`plantillas.refuerzo_apretar.apretando`): la primera vuelta no se corre, y
+    cada nodo va cada h desde ella, así que lo que sale por el extremo corto y lo que entra del chicote corren por
+    su camino. Lleva los estados por los que pasa (`sigue`) y a M como `intermedia`."""
+    import dataclasses
+    from scipy.ndimage import gaussian_filter1d
+    from .plantillas.refuerzo_apretar import apretando
+    h, N, K = M.h, len(M.X), SIGUE_ESTADOS
+    P0, s0 = apretando(plantilla, cabo, 0.0)
+    k = int(np.argmin(np.linalg.norm(M.X - _en_curva(P0, [s0])[0], axis=1)))
+    sig = (np.arange(N) - k) * h
+    E = np.empty((K + 1, N, 3))
+    for i in range(K + 1):
+        P, s0 = apretando(plantilla, cabo, i / K)
+        L = float(np.sum(np.linalg.norm(np.diff(P, axis=0), axis=1)))
+        x = s0 + sig
+        antes, despues = x < 0.0, x > L
+        E[i, antes] = _derecho_antes(P, h, x[antes])
+        E[i, ~antes] = _en_curva(P, x[~antes])
+        d = P[-1] - P[-4]
+        d[2] = 0.0
+        E[i, despues] = P[-1] + (x[despues] - L)[:, None] * d / np.linalg.norm(d)
+    S = gaussian_filter1d(E, SIGUE_SUAVE, axis=0, mode="nearest")
+    w = np.linspace(0.0, 1.0, K + 1)[:, None, None]
+    S = S + (1 - w) ** 4 * (E[0] - S[0]) + w ** 4 * (E[-1] - S[-1])
+    S = S + (1 - w) ** 2 * (M.X - S[0])            # lo que la ficha, relajada, se aparta de la trazada
+    S[-1] = _despegar(S[-1], h)
+    return dataclasses.replace(M, X=S[-1].copy(), intermedia=M, sigue=S)
+
+
+def _tramo_plantilla_sigue(A: PoseVideo, B: PoseVideo, serie: bool = False) -> Tramo:
+    """La guía del paso A al B cuando B sigue apretando después de la pose de la ficha (`_pose_que_sigue`): la de
+    siempre hasta ella y, de ahí, «apretar», por sus estados, sin que ningún nodo pase de VEL_SIGUE."""
+    M, S = B.intermedia, B.sigue
+    tr = _tramo_plantilla(A, M, serie)
+    t = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(S, axis=0), axis=2).max(axis=1))]
+    F = max(round(LLEGA_MIN * FPS), math.ceil(1.875 * t[-1] / VEL_SIGUE * FPS))
+    F0 = len(tr.guia) - 1
+    guia, vis = list(tr.guia), list(tr.visible)
+    for f in range(1, F + 1):
+        w = float(_suave5(f / F))
+        q = float(np.interp(w * t[-1], t, np.arange(len(S))))
+        i = min(int(q), len(S) - 2)
+        guia.append(_cuadro_plantilla(S[i] + (q - i) * (S[i + 1] - S[i]), _largos_de(M, B, w)))
+        vis.append(float(B.visible))
+    out = Tramo(B.n, tr.modo, tr.x0, B.X.copy(), guia, {**tr.fases, "apretar": (F0, F0 + F)}, visible=vis)
+    mezcla = getattr(tr, "mezcla", None)
+    if mezcla is not None:
+        out.mezcla = list(mezcla) + [1.0] * F
     return out
 
 
@@ -6142,7 +6848,9 @@ def comprobar_poses_plantilla(poses: list[PoseVideo], solido=None) -> list[str]:
         ultimo = i == len(poses) - 1
         fin = p.largo - (0.0 if ultimo else UNION_HITO)
         F = p.ficha[np.arange(len(p.ficha)) * p.h_ficha <= fin + 1e-9]
-        d = _distancia_a(F, X[:visibles(p.o + fin, h, N) + 1])
+        # Un paso que sigue apretando (`_pose_que_sigue`) pasa por la ficha y no termina en ella.
+        en_la_ficha = X if p.sigue is None else p.intermedia.X
+        d = _distancia_a(F, en_la_ficha[:visibles(p.o + fin, h, N) + 1])
         if d > TOL_FICHA:
             fallas.append(f"Paso {p.n}: la ficha queda a {d:.3f} d de ella.")
         l = np.linalg.norm(np.diff(X, axis=0), axis=1)
@@ -6266,6 +6974,8 @@ def _tramo_plantilla(A: PoseVideo, B: PoseVideo, serie: bool = False) -> Tramo:
     antes de que salga (`_llega_plantilla`). Cada cuadro guía solo lo que se ve, hasta el último nodo
     antes de la mano. Con los resortes firmes, no hace falta asentar al final."""
     h = B.h
+    if B.sigue is not None:
+        return _tramo_plantilla_sigue(A, B, serie)
     if getattr(B, "aprieta", None) is not None:
         return _tramo_plantilla_aprieta(A, B)
     if getattr(B, "recoge", False):
@@ -6292,15 +7002,26 @@ def _tramo_plantilla_rehace(A: PoseVideo, B: PoseVideo, serie: bool = False) -> 
     VEL_REHACER en promedio (y en no menos de LLEGA_MIN s). Después la mano tiende lo que B ve de
     más, por su camino, como en cualquier paso. En el paso 3 del adujado (juntar la aduja y dar la
     primera vuelta), mezclar también la cuerda nueva desde la recta de la mano la hacía atravesar los
-    senos. `mezcla` dice cuánto de B lleva cada cuadro."""
+    senos. Si B.corre (`REHACE_CORRE`), lo que ya se ve no va en línea recta: corre por su camino,
+    como en el paso «firme» (`_corrimiento_rehace`), con los ángulos mezclados (`_corre_por_angulos`), y si B.dobla_atras (`REHACE_DOBLA`), se dobla hacia
+    atrás (`_doblez`). `mezcla` dice cuánto de B lleva cada cuadro."""
     h, N = B.h, len(B.X)
     nA = visibles(A.visible, h, N)
     mov = float(np.max(np.linalg.norm(B.X[:nA] - A.X[:nA], axis=1)))
     F = max(round(LLEGA_MIN * FPS), math.ceil(mov / VEL_REHACER * FPS))
+    d = _corrimiento_rehace(A, B) if getattr(B, "corre", False) else None
+    doblez = _doblez(A, B, nA) if getattr(B, "dobla_atras", False) else None
+    Bv = B.X[:visibles(B.visible, h, N)]
     guia, vis, mezcla = [], [], []
     for f in range(F + 1):
         w = float(_suave5(f / F))
-        guia.append(_cuadro_plantilla(A.X[:nA] + w * (B.X[:nA] - A.X[:nA]), _largos_de(A, B, w)[:nA - 1]))
+        if doblez is not None:
+            G = doblez(w)
+        elif d is None:
+            G = A.X[:nA] + w * (B.X[:nA] - A.X[:nA])
+        else:
+            G = _corre_por_angulos(A.X[:nA], Bv, h, d, w)
+        guia.append(_cuadro_plantilla(G, _largos_de(A, B, w)[:nA - 1]))
         vis.append(float(A.visible))
         mezcla.append(w)
     fases = {"rehacer": (0, F)}
@@ -6315,6 +7036,112 @@ def _tramo_plantilla_rehace(A: PoseVideo, B: PoseVideo, serie: bool = False) -> 
     tr = Tramo(B.n, "mano", A.X[:nA].copy(), B.X.copy(), guia, fases, visible=vis)
     tr.mezcla = mezcla
     return tr
+
+
+def _corrimiento_rehace(A: PoseVideo, B: PoseVideo) -> np.ndarray | None:
+    """Lo que corre cada nodo de lo que ya se ve, en el paso A a B de una plantilla que lo rehace: entre
+    los cruces que están en A y en B en el mismo lugar y con el mismo encima (`_anclas_de_cruces`), la
+    cuerda que en B pasa por ahí es la que pasaba en A, y en el comienzo corre lo que entra por él
+    (A.o − B.o; en el adujado, nada). None si no hay ningún cruce así."""
+    import dataclasses
+    h, N = B.h, len(B.X)
+    nA, nB = visibles(A.visible, h, N), visibles(B.visible, h, N)
+    anclas = sorted(_anclas_de_cruces(dataclasses.replace(A, X=A.X[:nA]), dataclasses.replace(B, X=B.X[:nB])))
+    if not anclas:
+        return None
+    return np.interp(np.arange(nA) * h, [0.0] + [s for s, _ in anclas], [A.o - B.o] + [d for _, d in anclas])
+
+
+def _corre_por_angulos(XA, XB, h: float, d: np.ndarray, w: float) -> np.ndarray:
+    """La cuerda a w de A a B, corriendo d por su camino (`_corrimiento_rehace`), armada tramo a tramo con
+    los ángulos de A y de B mezclados, como en `_mezcla_angular`. Mezclando los lugares, donde la cuerda
+    gira mucho de A a B la guía quedaba más corta (en el adujado 3, a mitad de camino, tramos de 0,74 h) y
+    el motor metía lo que sobraba en ondas. Se arma desde el comienzo de la cuerda, y lo que no cierra al
+    final se reparte a lo largo de ella. En w = 0 es A, y en w = 1, B."""
+    s = np.arange(len(d)) * h
+    P = _en_v_largo(XA, h, s + w * d)
+    Q = _en_v_largo(XB, h, s - (1.0 - w) * d)
+    M = (1.0 - w) * P + w * Q
+    dP, dQ = np.diff(P[:, :2], axis=0), np.diff(Q[:, :2], axis=0)
+    tP = np.unwrap(np.arctan2(dP[:, 1], dP[:, 0]))
+    tQ = np.unwrap(np.arctan2(dQ[:, 1], dQ[:, 0]))
+    tQ = tQ - 2 * math.pi * np.round((tQ - tP) / (2 * math.pi))      # cada tramo gira por el lado corto
+    th = (1.0 - w) * tP + w * tQ
+    l3 = (1.0 - w) * np.linalg.norm(np.diff(P, axis=0), axis=1) + w * np.linalg.norm(np.diff(Q, axis=0), axis=1)
+    lxy = np.sqrt(np.maximum(l3 ** 2 - np.diff(M[:, 2]) ** 2, 1e-12))
+    G = M.copy()
+    G[1:, :2] = M[0, :2] + np.cumsum(lxy[:, None] * np.column_stack([np.cos(th), np.sin(th)]), axis=0)
+    return G - np.outer(np.linspace(0.0, 1.0, len(G)), G[-1] - M[-1])
+
+
+DOBLA_QUIETO = 2.0     # d: lo que se mueve menos que esto al rehacer no entra en el doblez...
+DOBLA_ANCHO = 20       # nodos: ...y de cada lado de la curva, lo que pasa de girar a ir derecho
+# El extremo va liso por el aire (Gabriel, 21 dic: «Pide que la alisen»): doblado tal cual, llevaba desde el
+# comienzo los altibajos con que en B se apoya en las vueltas, y lo que le sobraba de largo el motor lo metía en
+# ondas (a mitad del doblez giraba de más 140°; ahora, 25°). Más liso (5 y 8 d), volvía a girar más.
+DOBLA_LISO = 3.0       # d: lo que se alisa, a lo largo de la cuerda, el extremo en el aire
+DOBLA_LEJOS = 3.0      # d: a menos de esto de la curva del seno no se alisa, y en otro tanto se alisa entero
+DOBLA_BORDE = 0.15     # del doblez: en esto, al salir de A y al llegar a B, pasa de no alisarse a alisarse
+
+
+def _alisar_cuerda(P, sigma: float) -> np.ndarray:
+    """P alisada a lo largo (gaussiana de `sigma` nodos), con cada punta reflejada por ella misma: no se encoge."""
+    from scipy.ndimage import gaussian_filter1d
+    n = min(len(P) - 1, int(4 * sigma) + 1)
+    Q = np.vstack([2 * P[0] - P[n:0:-1], P, 2 * P[-1] - P[-2:-n - 2:-1]])
+    return gaussian_filter1d(Q, sigma, axis=0)[n:n + len(P)]
+
+
+def _doblez(A: PoseVideo, B: PoseVideo, nA: int):
+    """Lo que ya se ve, de A a B, doblado hacia atrás como una página (`REHACE_DOBLA`): lo que va del
+    comienzo de la cuerda hasta la curva del seno de B gira media vuelta hacia arriba alrededor de un eje
+    horizontal, de través a esa cuerda, que pasa a medio camino entre A y B por el nodo de la curva: A
+    girada hacia adelante y B, hacia atrás, mezcladas en el mismo giro, así que cada tramo mide casi lo
+    mismo (sumando a A girada lo que le falta para B, a mitad de camino había tramos de 0,64 a 1,52 h); lo
+    que sigue hasta el primer nodo que se mueve menos que DOBLA_QUIETO va
+    derecho, y alrededor de la curva, en DOBLA_ANCHO nodos de cada lado, pasa de uno a otro. En el aire,
+    el extremo se alisa (DOBLA_LISO), y la cuerda va cada h desde ese primer nodo quieto: la punta es
+    libre, y nada sobra ni falta. Da la función w ↦ cuadro, o None si el comienzo no se mueve."""
+    XA, XB = A.X[:nA], B.X[:nA]
+    kq = int(np.argmax(np.linalg.norm(XB - XA, axis=1) < DOBLA_QUIETO))
+    if kq == 0:
+        return None
+    u = XA[0] - XA[kq]
+    u[2] = 0.0
+    u /= max(float(np.linalg.norm(u)), 1e-9)
+    kc = int(np.argmax((XB[:kq + 1] - XB[kq]) @ u))        # la curva del seno: lo más lejos hacia u
+    p = (XA[kc] + XB[kc]) / 2
+    eje = np.cross(u, [0.0, 0.0, 1.0])                      # gira u hacia arriba
+
+    def girar(V, th):
+        return V * np.cos(th) + np.cross(eje, V) * np.sin(th) + np.outer(V @ eje, eje) * (1 - np.cos(th))
+    a = np.clip((kc + DOBLA_ANCHO - np.arange(nA)) / (2 * DOBLA_ANCHO), 0.0, 1.0)
+    a = (a * a * (3 - 2 * a))[:, None]
+    Bd = girar(XB - p, -np.pi)                              # B sin doblar
+
+    def pagina(w):
+        return (a * (p + girar((1 - w) * (XA - p) + w * Bd, w * np.pi))
+                + (1 - a) * (XA + w * (XB - XA)))
+    h = B.h
+    liso = np.clip((kc - DOBLA_LEJOS / h - np.arange(nA)) / (DOBLA_LEJOS / h), 0.0, 1.0)
+    liso = (liso * liso * (3 - 2 * liso))[:, None]
+
+    def cada_h(G):
+        """G con los nodos hasta kq puestos cada h desde él hacia la punta, que sigue derecho si falta."""
+        d = (G[0] - G[3]) / np.linalg.norm(G[0] - G[3])
+        H = G.copy()
+        H[:kq + 1] = _desde_punta(np.vstack([G[0] + d * 10.0, G[:kq + 1]]), kq + 1, h)
+        return H
+    D0, D1 = XA - cada_h(pagina(0.0)), XB - cada_h(pagina(1.0))
+
+    def cuadro(w):
+        if w <= 0.0 or w >= 1.0:
+            return pagina(w)
+        G = pagina(w)
+        fuerza = float(_suave5(min(1.0, w / DOBLA_BORDE)) * _suave5(min(1.0, (1.0 - w) / DOBLA_BORDE)))
+        G = G + liso * fuerza * (_alisar_cuerda(G, DOBLA_LISO / h) - G)
+        return cada_h(G) + (1 - w) * D0 + w * D1
+    return cuadro
 
 
 RECOGE_MUEVE = 2.0     # d: la mano recoge la cuerda hasta el primer nodo que se mueve más que esto
@@ -6518,12 +7345,14 @@ def animar_plantilla(A: PoseVideo, B: PoseVideo, solido=None, serie: bool = Fals
     # Toda la cuerda: lo que la mano todavía lleva espera donde lo deja B. Si B rehace lo que ya se
     # veía, mientras lo rehace la mano lo sostiene derecho desde lo que se ve: mezclado entre A y B,
     # en el adujado medía hasta un 7 % menos.
+    # Un paso que sigue apretando (`_pose_que_sigue`) la tiende por la pose de la ficha, y cuando aprieta ya se ve toda.
+    espera = B.X if B.sigue is None else B.intermedia.X
     mezcla = getattr(tr, "mezcla", None)
     if mezcla is None:
-        X = [np.vstack([y, B.X[len(y):]]) for y in Y]
+        X = [np.vstack([y, espera[len(y):]]) for y in Y]
     else:
         w = list(mezcla) + [1.0] * (len(Y) - len(mezcla))
-        X = [np.vstack([y, B.X[len(y):] if wf >= 1.0 else _recta_desde(y, B.h, len(B.X) - len(y))])
+        X = [np.vstack([y, espera[len(y):] if wf >= 1.0 else _recta_desde(y, B.h, len(B.X) - len(y))])
              for y, wf in zip(Y, w)]
     vis = list(tr.visible) + [float(B.visible)] * (len(Y) - n_motor)
     nominal = (len(B.X) - 1) * B.h

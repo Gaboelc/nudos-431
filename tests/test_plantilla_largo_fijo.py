@@ -388,13 +388,13 @@ def test_al_rehacer_toda_la_cuerda_va_de_una_pose_a_la_otra():
     assert tr.visible[-1] == pytest.approx(B.visible)
 
 
-def test_si_el_paso_recoge_la_mano_junta_la_cuerda_y_la_vuelve_a_tender(monkeypatch):
+def test_si_el_paso_recoge_la_mano_junta_la_cuerda_y_la_vuelve_a_tender():
     # El paso 6 del adujado: el seno pasa por encima de la punta, y mezclado nodo a nodo se metía por la
     # aduja. La mano lo recoge por donde está, lo que queda se acomoda y la mano lo tiende por B.
     from nudos import animar
     from nudos.animar import RECOGE_MUEVE, _recoge
-    assert animar.RECOGE == {}   # apagado hasta atar el adujado 6 con el motor
-    monkeypatch.setitem(animar.RECOGE, "adujado", ("por-encima",))
+    # Encendido el 21 dic (no-atan): el adujado 6 ata sin fallas con el motor.
+    assert animar.RECOGE == {"adujado": ("por-encima",)}
     m = _plantilla_de_juguete()
     m.spec = types.SimpleNamespace(plantilla=types.SimpleNamespace(tipo="adujado"),
                                    pasos=[types.SimpleNamespace(hasta=x) for x in ("a", "b", "por-encima", "c")])
