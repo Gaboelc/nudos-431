@@ -692,7 +692,8 @@ def test_el_reel_sigue_mostrando_el_uso_despues_de_la_voz(slug, cuadros):
     assert [c for _, c, _ in hp.frases] == ["aplicacion"]
     assert hp.frases[0][2].texto == G.frase_aplicacion_reel(cargar(slug))
     assert hp.fin >= hp.ultima_voz + G.USO_REEL - 1e-3
-    assert [e.clave for e in hp.planos] == ["prueba", "lejos"]
+    # El saco sube en dos planos: su pie, que se despega del pasto, y el nudo (`planos._al_pie`).
+    assert [e.clave for e in hp.planos] == ["prueba", *(["nudo-que-sube"] if slug == "constrictor" else []), "lejos"]
 
 
 @pytest.mark.parametrize("slug", CON_PLANOS)
