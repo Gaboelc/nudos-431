@@ -115,6 +115,8 @@ def main(argv=None) -> int:
                                                 "en video")
     pa.add_argument("slugs", nargs="*", help="los nudos (por omisión, los dos pilotos)")
     pa.add_argument("--sin-video", action="store_true", help="solo los cuadros, sin Blender")
+    pa.add_argument("--sin-apretado", action="store_true",
+                    help="hasta el último paso, sin apretar el nudo terminado (para iterar un paso)")
     pa.add_argument("--solo-video", action="store_true",
                     help="dibuja los videos desde los cuadros ya guardados en build/atar")
     pf = ordenes.add_parser("prueba-falla", help="la prueba de T21e: el error, la falla y la aplicación "
@@ -231,7 +233,7 @@ def main(argv=None) -> int:
             return _prueba_tallado(args.hoy, args.tallado, args.slugs, args.pasos, args.nuevo,
                                    args.pregunta, args.carpeta)
         if args.orden == "prueba-atar":
-            return _prueba_atar(args.slugs, not args.sin_video, args.solo_video)
+            return _prueba_atar(args.slugs, not args.sin_video, args.solo_video, not args.sin_apretado)
         if args.orden == "prueba-falla":
             return _prueba_falla(args.slugs, not args.sin_video, args.solo_video)
         if args.orden == "prueba-utileria":
@@ -535,7 +537,7 @@ def _calidad(slugs) -> int:
     return 0
 
 
-def _prueba_atar(slugs, video: bool, solo_video: bool = False) -> int:
+def _prueba_atar(slugs, video: bool, solo_video: bool = False, apretado: bool = True) -> int:
     from .prueba_atar import DESTINO, PILOTOS, prueba, videos
     if solo_video:
         try:
@@ -546,7 +548,7 @@ def _prueba_atar(slugs, video: bool, solo_video: bool = False) -> int:
         print(f"Videos de la prueba de atar en {DESTINO.relative_to(RAIZ)}")
         return 0
     try:
-        informe = prueba(tuple(slugs) or PILOTOS, video=video, previa=video)
+        informe = prueba(tuple(slugs) or PILOTOS, video=video, previa=video, apretado=apretado)
     except ImpresionError as e:
         print(e, file=sys.stderr)
         return 1

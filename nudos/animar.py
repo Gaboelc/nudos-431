@@ -543,6 +543,8 @@ class Animado:
     fallas: list
     medidas: dict
     visible: list | None = None   # en una plantilla (T21d), hasta dónde se ve la cuerda en cada cuadro (σ)
+    finales: dict | None = None   # en el apretado, los finales que se compararon: «motor» y «ficha», con sus nodos
+    elige: str | None = None      # ...y con cuál termina
 
 
 def animar_tramo(n, A, B, h, resaltado, solido=None, plantilla=None, esperada=None) -> Animado:
@@ -838,6 +840,21 @@ def _contactos(X) -> tuple[np.ndarray, np.ndarray]:
     return pares, L
 
 
+def cuerda_dentro(X, h: float, reparto=None) -> float | None:
+    """La cuerda (d) entre el primer y el último cruce de X, vista desde arriba; con varias cuerdas, la suma. Menos,
+    más apretado. En el as de guía español acierta donde `cuerpo`, que va de contacto a contacto, se equivoca; sobre un
+    poste es menos segura, y ninguna de las dos dice si el nudo queda torcido. None sin cruces. Solo para avisar
+    (`prueba_atar`): el final lo sigue eligiendo `aprieta_mas_el_motor`."""
+    from .cruces import encontrar_cruces, ocurrencias
+    X = np.asarray(X, float)
+    varias = reparto is not None and len(reparto.tramos) > 1
+    s = np.array([q for q, _, _ in ocurrencias(encontrar_cruces(X, h, reparto.seguido) if varias else encontrar_cruces(X, h))])
+    if not len(s):
+        return None
+    grupos = [(a * h, b * h) for a, b in reparto.tramos] if varias else [(-math.inf, math.inf)]
+    return float(sum(np.ptp(s[(s >= a) & (s <= b)]) for a, b in grupos if ((s >= a) & (s <= b)).any()))
+
+
 def aprieta_mas_el_motor(motor, ficha, tramos=None) -> bool:
     """Si el apretado del motor (`motor`) queda más apretado que el de las rondas de la ficha
     (`ficha`): su cuerpo es más corto (`cuerpo`). Con varias cuerdas (`tramos`, (a, b) de cada una), la
@@ -1018,11 +1035,13 @@ def animar_apretado(spec, modelo) -> Animado | None:
     reparto = None
     mapa_ficha: list = []
     como_ficha = aprieta_como_ficha(spec)
+    finales = {} if spec.plantilla is not None else {"motor": Z}      # los que se compararon (`prueba-atar`)
     if como_ficha:
         # Si desde el último paso del video ninguna ronda cumple la secuencia y los límites, el apretado
         # del motor, como antes. (17 dic: hoy cumplen todos los nudos libres de una cuerda que se aprietan.)
         try:
             rondas = _rondas_como_ficha(spec, final, mapa_ficha)
+            finales["ficha"] = rondas[-1]
         except TrazadoError:
             como_ficha, mapa_ficha = False, []
     if como_ficha:
@@ -1034,6 +1053,7 @@ def animar_apretado(spec, modelo) -> Animado | None:
                 aprieta_mas_el_motor(Z, rondas[-1], tramos=tramos) if len(tramos) > 1
                 else aprieta_mas_el_motor(Z, rondas[-1])):
             como_ficha, mapa_ficha = False, []
+    elige = None if not finales else "ficha" if como_ficha else "motor"
     if como_ficha:
         estados += rondas
         Z = estados[-1]
@@ -1082,7 +1102,8 @@ def animar_apretado(spec, modelo) -> Animado | None:
             a = _animar_largo_paso(spec, pose, B)
             return Animado(final.n + 1, "apretar", a.X, {}, {}, {"apretar": (1, len(a.X) - 1)}, a.fallas,
                            {**a.medidas, "estados": len(estados),
-                            "distancia": round(float(np.max(np.linalg.norm(Z - A, axis=1))), 3)})
+                            "distancia": round(float(np.max(np.linalg.norm(Z - A, axis=1))), 3)},
+                           finales=finales, elige=elige)
         if pose is not None and spec.slug in CHICOTE_A_LA_MESA:
             estados += _chicote_a_la_mesa(estados[-1], pose.X)
         X = _repartir_apretado(estados)
@@ -1103,7 +1124,8 @@ def animar_apretado(spec, modelo) -> Animado | None:
         largos, f_largo = _largo_fijo(X, final.h)
         medidas["largo"] = largos
         fallas += [f"Apretado: {f}" for f in f_largo]
-    return Animado(final.n + 1, "apretar", X, {}, {}, {"apretar": (1, len(X) - 1)}, fallas, medidas)
+    return Animado(final.n + 1, "apretar", X, {}, {}, {"apretar": (1, len(X) - 1)}, fallas, medidas, finales=finales,
+                   elige=elige)
 
 
 TALLADO_FINO = 0.05   # d: al repartir el apretado de un amarre tallado, lo más que avanza un nodo
