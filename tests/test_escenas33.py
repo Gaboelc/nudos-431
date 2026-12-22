@@ -1901,6 +1901,44 @@ def test_en_la_toma_final_hay_suelo_bajo_la_estaca_1_y_la_tienda_se_ve_entera(as
     assert np.min(tienda) > 0.02 and np.max(tienda) < 0.98
 
 
+# Lo que más cerca del borde queda del nudo en cada toma del vertical (a la izquierda y a la derecha; en el saco, también la
+# punta del chicote), medido en la escena, y la cámara del horizontal en las que siguen al amarre acostado.
+VERTICALES = {
+    "tienda/tensor": ([(135.5, -249.6, 7.9), (139.7, -270.0, 3.5)], None),
+    "tienda/viento-tela": ([(135.7, -240.1, 9.3), (139.4, -251.1, 6.8)], None),
+    "tienda/tienda-costado": ([(135.7, -240.1, 9.3), (139.4, -251.1, 6.8)], None),
+    "tienda/perimetro": ([(-0.7, -422.1, 51.1), (1.9, -424.3, 49.2)], None),
+    "tienda/perimetro-tenso": ([(-0.8, -422.2, 51.2), (1.9, -424.3, 49.2)], None),
+    "comedor/esquina-poste": ([(-1.7, -247.8, 142.3), (-2.5, -221.1, 143.6)], None),
+    "cocina/saco": ([(-136.6, 163.1, 44.3), (-149.3, 168.0, 26.9), (-148.0, 169.6, 25.6)], None),
+    "asta/amarre-cerca": ([(147.3, -268.8, 3.4), (156.9, -285.3, 3.3)],
+                          (135.61, -286.59, 36.59, 158.0, -273.66, 3.49)),
+    "fogon/amarre-cerca": ([(-70.5, 343.4, 2.9), (-67.7, 324.5, 3.3)], (-98.63, 339.55, 26.19, -59.53, 335.46, -1.34)),
+}
+
+
+@pytest.mark.parametrize("cual", VERTICALES)
+def test_en_el_vertical_el_nudo_cabe_y_la_camara_no_gira(cual):
+    """La cámara del vertical se corre (`angosto`) o se aleja (`alto`), y el horizontal no cambia (Gabriel, 22 dic)."""
+    from nudos.escenas33.previa import como_la_toma
+    lugar, toma = cual.split("/")
+    puntos, base = VERTICALES[cual]
+    l = L.lugar(lugar)
+    asp = 9 / 16
+    h, v = PL.tomas(l, None, 16 / 9)[toma], PL.tomas(l, None, asp, (0.05, 0.22, 0.95, 0.62))[toma]
+    assert np.allclose(h["target"], PL.TOMAS[lugar][toma]["mira"])
+    ejes = [np.subtract(c["target"], c["pos"]) / np.linalg.norm(np.subtract(c["target"], c["pos"])) for c in (h, v)]
+    assert np.allclose(*ejes, atol=1e-6)
+    c = np.r_[v["pos"], v["target"]] if base is None else como_la_toma(base, h, v)
+    f = (c[3:] - c[:3]) / np.linalg.norm(c[3:] - c[:3])
+    x = np.cross(f, [0.0, 0.0, 1.0])
+    x /= np.linalg.norm(x)
+    Q = np.asarray(puntos, float) - c[:3]
+    alto = 2 * (Q @ f) * np.tan(np.radians(v["fov"]) / 2)
+    en = np.column_stack([0.5 + Q @ x / alto / asp, 0.5 - Q @ np.cross(x, f) / alto])
+    assert en.min() > 0.01 and en.max() < 0.99 and en[:, 0].min() > 0.04 and en[:, 0].max() < 0.96
+
+
 def test_la_camara_que_sigue_al_tensor_lo_deja_en_el_medio():
     """La cuerda va y vuelve pegada a sí misma (el nudo) y corre 15 d por la línea: la mira va con ella, sin tirones."""
     s = np.arange(0.0, 6.0, 0.2)[:, None]
