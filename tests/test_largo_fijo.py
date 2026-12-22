@@ -1617,6 +1617,29 @@ def test_con_dos_cuerdas_el_cuerpo_se_mide_por_cuerda():
     assert not aprieta_mas_el_motor(a, a, tr)
 
 
+def test_el_chicote_cae_sin_que_el_nudo_pare_en_seco():
+    # El constrictor (21 dic): el nudo que se cierra y el chicote que cae compartían un arranque y un frenado, y el
+    # nudo entero paraba en seco a la mitad, a la velocidad más alta. Aquí, un tramo recto que se corre 2 d y
+    # cuyo final cae después.
+    from nudos.animar import APRETAR, CHICOTE_ANTES, CHICOTE_CAE, _con_chicote, _repartir_apretado
+    A = np.c_[np.linspace(0, 20, 101), np.zeros(101), np.full(101, 5.0)]
+    Y = A + [2.0, 0.0, 0.0]
+    caida = []
+    for w in np.linspace(0, 1, 9)[1:]:
+        Z = Y.copy()
+        Z[80:, 2] -= w * 0.15 * np.arange(21)
+        caida.append(Z)
+    nudo = _repartir_apretado([A, Y])
+    X = _con_chicote(nudo, caida)
+    assert np.allclose(X[0], A) and np.allclose(X[-1], caida[-1])
+    assert abs((len(X) - 1) / 60 - (APRETAR + CHICOTE_CAE - CHICOTE_ANTES)) < 0.02
+    v = np.array([np.linalg.norm(b - a, axis=1) for a, b in zip(X[:-1], X[1:])])
+    assert np.abs(np.diff(v[:, 40])).max() < 0.003          # el nudo frena de a poco
+    assert np.allclose([x[:80] for x in X[:91]], [x[:80] for x in nudo])      # como sin chicote
+    assert v.max(axis=1)[:-1].min() > 0 and v.max(axis=1)[60:-10].min() > 0.005   # sin pausa entre los dos
+    assert _con_chicote(nudo, []) is nudo
+
+
 def test_la_cuerda_que_sale_al_apretar_no_se_mete_en_la_mesa(monkeypatch):
     # El tensor ajustable (21 dic): el firme de la ficha baja 2° hacia su punta, y la cuerda que sale del nudo, que
     # lo sigue derecho, quedaba en 20 d a 0,3 d bajo la mesa. La mesa paraba la mano y el apretado se trababa.
