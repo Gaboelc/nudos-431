@@ -1834,9 +1834,11 @@ def test_el_paso_3_de_la_margarita_hace_la_vuelta_en_su_lugar(monkeypatch):
     # Gabriel, 15 dic: «al pasar el seno entra muy violento». El final de la margarita es otro firme, y
     # no un chicote: la mano no lleva ese extremo por el aire sobre el seno (subía a 9 d) para
     # enhebrarlo. La vuelta se hace en su lugar, como la del paso 5, con la cuerda que corre desde el
-    # final (`FIRME_AL_FINAL`).
+    # final (`FIRME_AL_FINAL`). El aro del firme se forma en espiral (`ARO_ESPIRAL`) y sube unas 4 veces el grosor
+    # de la cuerda (4,3 d en la guía): Gabriel lo aprobó sabiéndolo (22 dic, «Apruebo»). En línea recta subía a
+    # 2,7 d, pero se arrugaba.
     x0, guia, A, B = _guia_del_paso(monkeypatch, "margarita", 3)
-    assert max(g.G[:, 2].max() for g in guia) < 3.0
+    assert max(g.G[:, 2].max() for g in guia) < 4.5
     fin = np.array([g.G[-1] for g in guia])
     assert np.abs(fin[:, 2] - fin[0, 2]).max() < 1e-6          # el extremo no se levanta
     avance = np.linalg.norm(np.diff(fin[:, :2], axis=0), axis=1).sum()
