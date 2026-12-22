@@ -305,13 +305,14 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
         Plano("lejos", (Voz("cierre"),), (), ((0.0, "panoleta"), (1.0, "entrada")), minimo=5.0, cola=FIN_CAPITULO),
     ),
     # El asta. El ocho: el tope en la punta de la driza, junto a la cornamusa, los dos lazos que se aprietan, la driza que
-    # corre hacia arriba con la cámara detrás hasta la roldana, el segundo tirón y el asta entera. Sin viento.
+    # corre hacia arriba hasta la roldana, el segundo tirón y el asta entera. Sin viento. Mientras corre, la cámara sube
+    # con el ocho de «ocho» a «roldana» (Gabriel, 21 dic: «A»): la da la escena, `escenas33.roldana.siguiendo`.
     "driza-en-la-roldana": (
         Plano("atar", (Voz("para"), Voz("hace")), (Motor("paso 1", 4.0, a="paso 3", rampa=True),), ((0.0, "ocho"),),
               minimo=8.0),
         Plano("por-que", (Voz("por-que"),), (Motor("apretar", 1.0),), ((0.0, "ocho-cerca"),), minimo=5.0, cola=0.4),
-        Plano("correr", (Voz("uso"),), (Motor("correr", 1.0, espera=0.4),), ((0.0, "ocho"), (1.0, "roldana")),
-              minimo=5.0, cola=0.0),
+        Plano("correr", (Voz("uso"),), (Motor("correr", 1.0, espera=0.4),), ((0.0, "roldana"),), minimo=5.0,
+              cola=0.0),
         Plano("trabado", (), (Motor("tiron", 1.0, espera=0.5),), ((0.0, "roldana-cerca"),), minimo=3.0,
               silencio=SILENCIO),
         Plano("lejos", (Voz("cierre"),), (), ((0.0, "asta-medio"), (1.0, "asta-entera")), minimo=7.0,
