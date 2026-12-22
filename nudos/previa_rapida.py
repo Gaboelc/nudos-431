@@ -1,13 +1,14 @@
 """Los videos de `prueba-atar` dibujados con EEVEE y la escena armada una sola vez.
 
 El dibujo de antes (`prueba_atar.renderizar_cuadros` con render/blender/escena.py) usa Cycles y rehace la escena entera
-en cada cuadro: de 2 a 4,6 s por cuadro. Este va por el camino del video final: el mismo aspecto (la cuerda con su trenza,
+en cada cuadro: de 2 a 4,6 s por cuadro. Este va por el camino del video final: la misma escena (la cuerda con su trenza,
 la mesa, el fondo y la luz de `aspecto.lote_video`), el mismo guion de Blender (render/blender/video_ajustes.py) y las
 mismas mallas (`video._preparar_malla`, o `dos_cuerdas_dibujo.preparar_mallas` con varias cuerdas), que se preparan en
 otros procesos mientras Blender dibuja (`armado._Grupo`). En cada cuadro cambian solo la malla de cada cuerda y la cámara.
 
-Va sin desenfoque de movimiento, sin profundidad de campo y sin trazado de rayos: una previa se mira cuadro por cuadro,
-para ver los cruces.
+Una previa se mira para ver los cruces. Por eso va con los colores de la ficha (la cuerda azul o crema y el resaltado
+ámbar) sobre una mesa gris clara: con los del video, la cuerda negra se confunde consigo misma donde se cruza y el
+resaltado, con la madera. Y va sin desenfoque de movimiento, sin profundidad de campo y sin trazado de rayos.
 
 Cada cuadro se guarda en cuanto está, en `<video>-cuadros/`, con la huella de lo que muestra. Si la orden se corta, la
 siguiente sigue desde ahí; cuando el video está entero, esa carpeta se borra. Cuadros iguales (las pausas) se dibujan una
@@ -33,6 +34,10 @@ from . import armado as A
 from .procesos import _Contexto
 
 PROCESOS = 3               # los que preparan las mallas: la computadora se comparte
+AVANCE = 5.0               # s entre dos líneas de avance
+MESA = {"madera_claro": (212, 214, 216), "madera_oscuro": (196, 198, 200), "barniz": 0.0, "papel": (222, 222, 222)}
+MESA_SEMI = 80.0           # d: media mesa, como poco, para que el canto quede fuera del cuadro
+RESALTADO = "ambar"
 AJUSTES = {"sin_trazado": True, "sin_temblor": True}
 LENTO = 5.0                # veces la mediana: un cuadro que tarda más se avisa
 LENTO_MINIMO = 3.0         # s: menos que esto no se avisa (el primero de cada render animado arranca más despacio)
@@ -54,15 +59,27 @@ class Grupo(A._Grupo):
         super().__init__(*a)
         self.tiempos: list[float] = []
         self.ultimo = None          # cuándo terminó el cuadro anterior; None antes del primero, que espera a Blender
-        self.avisado = -1
+        self.avisado, self.dicho = -1, 0.0
         self.fin = threading.Event()
 
     def contar(self) -> None:
         ahora = time.time()
-        if self.ultimo is not None:
-            self.tiempos.append(ahora - self.ultimo)
-        self.ultimo = ahora
-        super().contar()
+        with self.candado:
+            self.listos += 1
+            n = self.listos
+            if self.ultimo is not None:
+                self.tiempos.append(ahora - self.ultimo)
+            self.ultimo = ahora
+        if n < self.total and ahora - self.dicho < AVANCE:
+            return
+        self.dicho = ahora
+        if not self.tiempos:        # el primero lleva lo que tarda Blender en abrir y armar la escena: no dice cuánto falta
+            self.aviso(f"  {self.nombre}: cuadro {n} de {self.total}, a los {ahora - self.t0:.0f} s (con abrir Blender)")
+            return
+        seg = statistics.fmean(self.tiempos)
+        falta = round(seg * (self.total - n))
+        self.aviso(f"  {self.nombre}: cuadro {n} de {self.total} ({100 * n / self.total:.0f} %), {seg:.2f} s cada uno, "
+                   f"faltan {falta // 60} min {falta % 60:02d} s")
 
     def mirar(self, ahora: float) -> None:
         """Avisa una vez por cuadro, sin esperar a que termine: uno trabado no termina nunca."""
@@ -88,21 +105,25 @@ class Grupo(A._Grupo):
 
 
 def informacion(cuadros: list, mallas: list[dict], reparto: dict | None) -> dict:
-    """El aspecto, la mesa, el fondo, la luz y el estilo de cada cuerda: los del paso a paso del video final."""
-    from .aspecto import ESCENA_VIDEO, VIDEO, escenario_video, estilo_video, lote_video
+    """La escena del paso a paso del video final, con la mesa y las cuerdas claras de la previa."""
+    from .aspecto import AJUSTES_CUERDA, ESCENA_VIDEO, escenario_video, lote_video
     from .video import _az_de
     az = _az_de(cuadros)
     esc = escenario_video([c.X for c in cuadros], mallas, az)
     # El fondo de papel encierra todas las cámaras, como en `armado.info_escena`: desde fuera, es negro.
-    f = esc["fondo"]
+    f, semi = esc["fondo"], esc["mesa"]["semi"]
+    esc["mesa"]["semi"] = [max(s, MESA_SEMI) for s in semi]
+    f["radio"] += float(np.hypot(*esc["mesa"]["semi"]) - np.hypot(*semi))
     pos = np.array([np.asarray(c.camara["pos"], float) for c in cuadros])
     lejos = float(np.hypot(pos[:, 0] - f["centro"][0], pos[:, 1] - f["centro"][1]).max())
     f["radio"] = float(max(f["radio"], lejos + 20.0 - f["curva"]))
     f["alto"] = float(max(f["alto"], pos[:, 2].max() + 40.0))
     lote = lote_video(ESCENA_VIDEO, az)
     lote["ajustes"].update(AJUSTES)
-    info = {**lote, **esc, "estilo": estilo_video("azul"), "resaltado": VIDEO[ESCENA_VIDEO].resaltado}
-    return info if reparto is None else {**info, "cuerdas": reparto}
+    lote["aspecto"].update({**AJUSTES_CUERDA["azul"], **MESA})
+    info = {**lote, **esc, "estilo": "azul", "resaltado": RESALTADO}
+    # Con varias cuerdas, cada una con el color de su ficha, que es también el nombre de su estilo (nudos/trenza.py).
+    return info if reparto is None else {**info, "cuerdas": {**reparto, "estilos": list(reparto["colores"])}}
 
 
 def _trenza(tam) -> tuple[int, int] | None:
