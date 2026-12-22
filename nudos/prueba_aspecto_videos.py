@@ -19,7 +19,7 @@ from pathlib import Path
 from unittest import mock
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 from . import RAIZ
 
@@ -40,8 +40,8 @@ CASOS = {
 ESTILOS = {"real-vivo": {"de": "real-ambar", "claro": [255, 190, 96], "medio": [255, 112, 0], "oscuro": [116, 38, 0]}}
 OPCIONES = [
     {"clave": "A", "nombre": "La de hoy"},
-    {"clave": "B", "nombre": "Gris cálido", "aspecto": {"madera_claro": [190, 174, 156], "madera_oscuro": [108, 94, 80]}},
-    {"clave": "C", "nombre": "Gris claro", "aspecto": {"madera_claro": [208, 204, 197], "madera_oscuro": [130, 125, 118]}},
+    {"clave": "B", "nombre": "Gris cálido", "aspecto": {"madera_claro": [222, 206, 186], "madera_oscuro": [150, 130, 110]}},
+    {"clave": "C", "nombre": "Gris casi blanco", "aspecto": {"madera_claro": [236, 232, 225], "madera_oscuro": [176, 171, 163]}},
     {"clave": "D", "nombre": "La de hoy, naranja más vivo", "resaltado": "real-vivo"},
 ]
 # El color plano de cada zona (render/blender/prueba_aspecto_videos.ZONAS).
@@ -49,6 +49,7 @@ ZONAS = {"azul": (255, 0, 0), "naranja": (0, 255, 0), "mesa": (255, 255, 0), "pa
 PARES = (("naranja", "mesa", "Naranja y mesa"), ("azul", "mesa", "Cuerda y mesa"), ("palos", "mesa", "Palos y mesa"))
 SIN_SOMBRA = 0.04       # lo más que cambia el brillo (0-1) un pixel sin sombra al apagar las sombras
 BORDE = 3               # px que se le quitan al borde de cada zona
+CERCA = 90              # px: la mesa que se compara con cada pieza es la que tiene a menos de esto (la luz cae hacia los bordes)
 
 
 # --------------------------------------------------------------------------
@@ -116,7 +117,7 @@ def tomas(casos=CASOS) -> None:
 # --------------------------------------------------------------------------
 # Blender
 # --------------------------------------------------------------------------
-def dibujar(casos=CASOS, opciones=OPCIONES, nombre: str = "mesa") -> None:
+def dibujar(casos=CASOS, opciones=OPCIONES, nombre: str = "mesa", medir: bool = True) -> None:
     """Todos los casos con todas las opciones en un solo Blender, con los ajustes del 4K de los 33."""
     from .armado import TRES_AJUSTES
     from .video import orden_blender
@@ -126,7 +127,7 @@ def dibujar(casos=CASOS, opciones=OPCIONES, nombre: str = "mesa") -> None:
     lote = TRABAJO / f"{nombre}-lote.json"
     lote.write_text(json.dumps({"ancho": TAM[0], "alto": TAM[1], "fps": ts[0]["fps"], "motor": ts[0]["motor"],
                                 "ajustes": {**ts[0]["ajustes"], **TRES_AJUSTES}, "salida": str(salida), "tomas": ts,
-                                "opciones": opciones, "estilos": ESTILOS}), encoding="utf-8")
+                                "opciones": opciones, "estilos": ESTILOS, "medir": medir}), encoding="utf-8")
     r = subprocess.run(orden_blender(GUION, lote), capture_output=True, text=True, encoding="utf-8", errors="replace")
     print("\n".join(x for x in r.stdout.splitlines() if x.startswith("listo:")), flush=True)
     if r.returncode:
@@ -161,11 +162,19 @@ def mascaras(zonas: np.ndarray, con: np.ndarray, sin: np.ndarray) -> dict[str, n
     return {n: encoger((zonas == np.array(c)).all(-1), BORDE) & claro for n, c in ZONAS.items()}
 
 
+def cerca(m: np.ndarray, n: int) -> np.ndarray:
+    """Los píxeles a menos de `n` px de la máscara (en un cuadrado)."""
+    return np.asarray(Image.fromarray(m.astype(np.uint8) * 255).filter(ImageFilter.BoxBlur(n))) > 0
+
+
 def diferencias(im: np.ndarray, ms: dict[str, np.ndarray]) -> dict[str, float]:
-    """La diferencia de color (CIE76) entre la mediana de cada par de zonas que se ven en el cuadro."""
-    L = lab(im)
-    med = {n: np.median(L[m], axis=0) for n, m in ms.items() if m.sum() >= 300}
-    return {f"{a}-{b}": round(float(np.linalg.norm(med[a] - med[b])), 1) for a, b, _ in PARES if a in med and b in med}
+    """La diferencia de color (CIE76) entre la mediana de cada zona y la de la mesa que tiene cerca."""
+    L, out = lab(im), {}
+    for a, b, _ in PARES:
+        junto = ms[b] & cerca(ms[a], CERCA)
+        if ms[a].sum() >= 300 and junto.sum() >= 300:
+            out[f"{a}-{b}"] = round(float(np.linalg.norm(np.median(L[ms[a]], axis=0) - np.median(L[junto], axis=0))), 1)
+    return out
 
 
 def _leer(ruta: Path) -> np.ndarray:
@@ -206,6 +215,7 @@ def lamina(casos=CASOS, opciones=OPCIONES, nombre: str = "mesa", ancho: int = 96
             hoja.paste(im.resize((ancho, alto), Image.Resampling.LANCZOS), (x, y))
             dif = medidas.setdefault(c, {})[o["clave"]] = diferencias(np.asarray(im), ms)
             texto = "     ".join(f"{r}: {dif[f'{a}-{b}']:.0f}" for a, b, r in PARES if f"{a}-{b}" in dif)
+            texto = texto.replace("Palos", "Tabla") if c == "eslinga" else texto
             d.text((x, y + alto + 6), texto, fill="#16202f", font=_letra(32, True))
             if i == 0:
                 d.text((x, y + alto + 46), rotulo + ". Diferencia de color: más alta, se distinguen mejor.",
