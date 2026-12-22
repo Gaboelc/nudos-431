@@ -1349,6 +1349,12 @@ COLA_U_AL_FINAL = {("fugitivo", 3)}
 ACOSTAR_VEL = 14.0    # d/s: la mano que dobla la cola (`_acostar_u`), que no enseña nada: la U tarda unos 4,5 s
 ACOSTAR_ARRANCA = 0.5 # s: lo que tarda en llegar a esa velocidad, y en parar
 ACOSTAR_PUNTA = 3.0   # d: lo que la mano ya lleva de vuelta de la U al terminar de doblarla
+# Los pasos en que, ya enhebrado, la cuerda va a su lugar de a poco, en estos s, antes de asentarse. En el
+# fugitivo 4, el lazo que queda bajo el palo termina a 4,1 d de la pose, y al empezar a asentar saltaba 1,4 d
+# en un cuadro (0,6 en el que aprobó Gabriel). En 0,8 s, 0,26 d; en 1,5 s, 0,17, y va casi a la mitad de la
+# velocidad (21 dic).
+ACOMODA = {("fugitivo", 4): 1.5}
+ACOMODA_ENTRA = 0.2   # s: lo que tarda en entrar el resorte, para no tirar de golpe
 DOBLA_DESDE = 0.3     # la U chica que se dobla, en parte de la U entera (`_doblado`)
 DOBLA_RECTO = 7.0     # d: lo que sale derecho más allá de donde se dobla, antes de doblar
 # Los pasos en que la punta enhebra sin ir más despacio junto a los cruces (VEL_CRUCE). Fugitivo 4 (Gabriel,
@@ -1499,6 +1505,7 @@ class PoseVideo:
     recoge_aire: bool = False          # y si ya desde el aire (`RECOGER_AIRE`)
     dobla_u: bool = False              # si la vuelta de la cola en U se forma quieta (`COLA_U_DOBLA`)
     sin_u: np.ndarray | None = None    # en COLA_U_AL_FINAL, la pose antes de acostar la cola en U
+    acomoda: float = 0.0               # s: lo que tarda la cuerda en ir a su lugar antes de asentarse (`ACOMODA`)
     seguido: bool = False              # si enhebra sin ir más despacio junto a los cruces (`ENHEBRA_SEGUIDO`)
     apretar: list | None = None        # el nudo terminado apretándose: los estados que sigue la guía
                                        # (`_tramo_apretar`, `aprieta_como_ficha`)
@@ -2952,6 +2959,22 @@ def _asentado(A: PoseVideo, B: PoseVideo, firme: bool = False) -> list[CuadroGui
             c.k = np.full(len(B.X), kk)
             c.curvatura = _curvatura_segura(B.X)
         out.append(c)
+    return out
+
+
+def _acomodar(x, A: PoseVideo, B: PoseVideo, solido=None) -> list[CuadroGuia]:
+    """La guía que lleva la cuerda de donde la dejó el motor (x) a la pose de B en `B.acomoda` s, sin meterla
+    en la mesa ni en el anfitrión. Va antes de `_asentado`."""
+    out, n = [], max(1, int(round(B.acomoda * FPS)))
+    largos, todos = _largos_de(A, B, 1.0), np.ones(len(B.X), bool)
+    piso = np.minimum(np.minimum(x[:, 2], B.X[:, 2]), 0.5)
+    for i in range(1, n + 1):
+        G = x + (B.X - x) * float(_suave5(i / n))
+        G[:, 2] = np.maximum(G[:, 2], piso)
+        if solido is not None and hasattr(solido, "empujar"):
+            solido.empujar(G, todos)
+        k = np.full(len(G), RESORTE * min(1.0, i / (ACOMODA_ENTRA * FPS)))
+        out.append(_cuadro_largo(G, B.h, k, [0], suelto=False, largos=largos))
     return out
 
 
@@ -6128,8 +6151,16 @@ def animar_largo(A: PoseVideo, B: PoseVideo, solido=None, buscar=None,
             guia, c, fases = hechos[clave]
             tr.guia = list(guia)
             return c, dict(fases)
-        c = seguir(tr.x0, tr.guia, solido)
         fases = dict(tr.fases)
+        if B.acomoda and "asentar" in fases:
+            # Desde donde el motor dejó la cuerda (`_acomodar`), siguiendo con su estado, como al asentar más.
+            i0 = fases["asentar"][0]
+            c = seguir(tr.x0, tr.guia[:i0], solido)
+            tr.guia = tr.guia[:i0] + _acomodar(c.X[-1], A, B, solido) + tr.guia[i0:]
+            c = seguir(tr.x0, tr.guia, solido, desde=c)
+            fases["asentar"] = (i0, len(tr.guia) - 1)
+        else:
+            c = seguir(tr.x0, tr.guia, solido)
         for mas_s in ASENTAR_MAS:
             if np.max(np.linalg.norm(c.X[-1] - B.X, axis=1)) <= LIMITE_FIN or "asentar" not in fases:
                 break
@@ -6327,6 +6358,8 @@ def _animar_largo_paso(spec, A: PoseVideo, B: PoseVideo) -> Animado:
         B = dataclasses.replace(B, recoge_antes=True, recoge_aire=(spec.slug, B.n) in RECOGER_AIRE)
     if (spec.slug, B.n) in COLA_U_DOBLA:
         B = dataclasses.replace(B, dobla_u=True)
+    if (spec.slug, B.n) in ACOMODA:
+        B = dataclasses.replace(B, acomoda=ACOMODA[spec.slug, B.n])
     if (spec.slug, B.n) in ENHEBRA_SEGUIDO:
         B = dataclasses.replace(B, seguido=True)
     if (spec.slug, B.n) in DOBLAR:
