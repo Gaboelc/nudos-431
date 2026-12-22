@@ -73,7 +73,7 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 | Frente | Archivo | Dónde va | Lo que lo bloquea |
 |---|---|---|---|
 | El atado de los 33 | `tasks/t/atado-33.md` | En `main` (640a7806); ocho piezas listas para el video en `D:/nudos/atar-33/sesion/piezas-a-copiar.md` | La media llave y lo que falta de la fila |
-| Los nudos de dos cuerdas | `tasks/t/dos-cuerdas.md` | El prusik, en `claude/prusik-sobre-main-2`: la ficha, aprobada; el movimiento, propuesto | El filtro 1 con cuerda y lo que diga Gabriel |
+| Los nudos de dos cuerdas | `tasks/t/dos-cuerdas.md` | El prusik, en `claude/prusik-sobre-main-2`: la ficha y el movimiento, aprobados | El filtro 1 con cuerda |
 | Los nudos que no ataban | `tasks/t/no-atan.md` | La silla, el arnés y el as de guía español, aprobados y sin fallas en `claude/no-atan-sobre-main` | Su suite, después de que entren las escenas |
 | Las escenas de los 33 | `tasks/t/escenas-33.md` | En `main` (e973f4a3), apagadas. Aparte, la subida del saco y el perímetro con la cola nueva; en la fila, la liberación, el atado de leña, el balde y el puño de mono | Lo que diga Gabriel y conectar el dibujo de cada una en el video |
 | El aspecto de los videos | `tasks/t/aspecto-videos.md` (en su rama) | La mesa, elegida; la cinta, blanca; la luz, la C; la tarjeta y el brillo, en la fila | Lo que elija Gabriel |
@@ -87,7 +87,7 @@ El motor, en varias sesiones a la vez; la tarjeta, de a una (`CLAUDE.md`). Lo qu
 
 | Sesión | Qué hace | Tipo | Id |
 |---|---|---|---|
-| El prusik en el video | En espera del filtro 1 y de lo que diga Gabriel del movimiento | Quieta | local_56a42590-3b12-4691-9aa2-f50a1f167d7b |
+| El prusik en el video | El movimiento, aprobado; en espera del filtro 1 | Quieta | local_56a42590-3b12-4691-9aa2-f50a1f167d7b |
 | El atado de los 33 | La media llave en el árbol, atada sin fallas: falta verla en movimiento; siguen el fugitivo, los amarres y el as de guía | Quieta | local_9ece8602-e5a4-4e6f-900a-e8c484665039 |
 | Los nudos que todavía no atan | Su suite entera sobre `main`; si pasa, entra | En marcha | local_bf30ee69-4618-4038-894c-5b83d5e19692 |
 | Las escenas de «En la práctica» de los 33 | Las previas de la subida del saco y del perímetro, después de la suite de no-atan | Quieta | local_da61a81c-0fbc-4731-af40-6c9ed8ace463 |
