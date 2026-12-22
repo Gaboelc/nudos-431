@@ -45,7 +45,8 @@ Espera a que cierre la fase 5 (Gabriel, 29 nov): `tasks/t/fase-6.md`.
 - [ ] T13 La edición 1
 - [ ] El punto de control final
 - [ ] Los nudos de dos cuerdas en el video (vuelta de escota, pescador, pescador doble, rizo y prusik): `tasks/t/dos-cuerdas.md`
-- [ ] Los nudos que todavía no atan (tensor, adujado, ocho doble, refuerzo, mariposa, silla de bombero, arnés y as de guía español): `tasks/t/no-atan.md`
+- [x] Los nudos que todavía no atan (tensor, adujado, ocho doble, refuerzo, mariposa, silla de bombero, arnés y as de guía español): `tasks/t/no-atan.md`
+- [ ] La eslinga de barril: con el apretado del motor se afloja el cruce de arriba, y el paso 4 parece tener ondas (`D:/nudos/no-atan/tabla-apretados.md`)
 - [ ] Las escenas de «En la práctica» de los 33, en el motor: `tasks/t/escenas-33.md`
 - [ ] Medir la cuerda suelta sobre la mano en los nudos de una cuerda (más de 2 d): primero anotarla y después que sea falla, cuando estén integrados no-atan, el prusik, el atado y las escenas (gestora, 21 dic). La tabla de hoy: `D:/nudos/prusik/rollo/tabla.md`; la mariposa alpina 3, aprobada, no se toca.
 - [ ] Si matan una orden de video, Blender puede quedar abierto con la tarjeta tomada, fuera del candado: `video.py` y `armado.py` lo abren como lo hacía la previa rápida, que ya lo arregló (`previa_rapida.cerrar_con_este`). Sin probar; mueve las huellas del video, así que va junto con otro cambio que las mueva (22 dic)
