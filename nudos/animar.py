@@ -5289,7 +5289,9 @@ def _tramo_largo_torcer(A: PoseVideo, B: PoseVideo) -> Tramo | None:
 # pata de afuera no corre. Sale primero la gaza más cerca del final quieto (en la silla, la izquierda, como dice
 # la ficha). Lo que B se aparta del camino de A sin ser gaza (hasta 1,1 d, donde un tramo sube sobre otro) y lo
 # que no da el largo de la curva lo corrige el final, como en la guía de la gaza.
-SACAR_GAZAS = {("silla-de-bombero", 4)}   # (nudo, paso)
+# El paso 6 del as de guía español («Sube los lados por los lazos») tiene la misma forma: dos gazas de 33 y 32 d en lugar
+# de pedazos de 6 y 5 d; nodo a nodo, la guía cerraba triángulos alternados en 43 cuadros.
+SACAR_GAZAS = {("silla-de-bombero", 4), ("as-de-guia-espanol", 6)}   # (nudo, paso)
 SACAR_LEJOS = 0.5       # d: un nodo de B a más de esto del camino de A está fuera de él
 SACAR_GAZA = 3.0        # d: lo que tiene que apartarse del camino de A un pedazo de B para ser una gaza
 SACAR_JUNTAR = 5.0      # d: dos pedazos de B fuera del camino, más cerca que esto, son la misma gaza
