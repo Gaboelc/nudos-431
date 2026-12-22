@@ -1993,12 +1993,39 @@ def test_en_el_vertical_la_margarita_cabe_entera_desde_que_se_dobla():
     for k, puntos in atar.items():
         en = a_lo_ancho("margarita", puntos, k / P.FPS / 4.0)          # los pasos van a 4 veces
         assert en.min() > 0.08 and en.max() < 0.92, (k, en)
+        en = a_lo_ancho("margarita", puntos, k / P.FPS / 4.0, 16 / 9)
+        assert en.min() > 0.08 and en.max() < 0.92, ("horizontal", k, en)
     for k, puntos in apretar.items():
         for asp in formatos:                                          # en el horizontal, el seno de la izquierda se salía
             en = a_lo_ancho("margarita-punta", puntos, k / P.FPS, asp)
             assert en.min() > 0.03 and en.max() < 0.97, (asp, k, en)
     # Sin entrar con él, el doblez empieza fuera del cuadro.
-    assert a_lo_ancho("margarita", atar[100], 9.0).max() < 0.0
+    for asp in formatos:
+        assert a_lo_ancho("margarita", atar[100], 9.0, asp).max() < 0.0
+
+
+def test_la_liberacion_cabe_entera_en_los_dos_formatos_mientras_se_ata_y_se_aprieta():
+    """El seno se salía por abajo y, en el vertical, medio nudo por la derecha. Lo más a la izquierda, a la derecha, arriba y
+    abajo que llega el nudo en la escena, medido el 22 dic; en la ráfaga, la anilla y la estaca del viento."""
+    l = L.lugar("tienda")
+    estaca = l.objeto("estaca-1").datos
+    ata = ((123.6, -125.9, 24.2), (158.5, -161.1, 20.6), (158.6, -129.8, 27.6))
+    casos = {"anilla": tuple((asp, ata) for asp in (16 / 9, 9 / 16)),
+             "anilla-cerca": tuple((asp, ((125.4, -138.1, 23.8), (148.0, -140.0, 23.8), (137.8, -129.4, 28.0),
+                                          (125.9, -139.7, 23.6))) for asp in (16 / 9, 9 / 16)),
+             "anilla-tensa": tuple((asp, (l.objeto("anilla-alero-1").datos["centro"], estaca["pie"], estaca["b"]))
+                                   for asp in (16 / 9, 9 / 16))}
+    for toma, formatos in casos.items():
+        for asp, puntos in formatos:
+            c = PL.tomas(l, None, asp, None if asp > 1 else (0.05, 0.22, 0.95, 0.62))[toma]
+            f = np.subtract(c["target"], c["pos"])
+            f = f / np.linalg.norm(f)
+            x = np.cross(f, [0.0, 0.0, 1.0])
+            x /= np.linalg.norm(x)
+            Q = np.asarray(puntos, float) - c["pos"]
+            alto = 2 * (Q @ f) * np.tan(np.radians(PL.FOV) / 2)
+            en = np.column_stack([0.5 + Q @ x / alto / asp, 0.5 - Q @ np.cross(x, f) / alto])
+            assert en.min() > 0.02 and en.max() < 0.98, (toma, asp, en)
 
 
 # Lo que más cerca del borde queda del nudo en cada toma del vertical (a la izquierda y a la derecha; en el saco, también la

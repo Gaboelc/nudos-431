@@ -1094,8 +1094,10 @@ TOMAS = {
         "tendedero-a": {"mira": (-330.0, 0.0, 180.0), "pos": (-470.0, 300.0, 190.0), "alto": 1.6},
         "tendedero-b": {"mira": (-260.0, 0.0, 170.0), "pos": (-430.0, 640.0, 235.0), "alto": 1.7},
         # El tendedero largo va de B a C (hacia 35°) a 1,56 m, con la margarita en medio.
-        # En el vertical, la margarita entera, y la cámara entra con el doblez del paso 2, que viene de la izquierda.
-        "margarita": {"mira": (205.6, 142.8, 190.0), "pos": (180.5, 179.0, 187.0), "alto": 2.1, "entra": (0.9, 3.0)},
+        # En el vertical, la margarita entera. La cámara entra con el doblez del paso 2, que viene de la izquierda, en los
+        # dos formatos (Gabriel, 22 dic: «Apruebo con el arreglo»).
+        "margarita": {"mira": (205.6, 142.8, 190.0), "pos": (180.5, 179.0, 187.0), "alto": 2.1, "entra": (0.9, 3.0),
+                      "entra_ancho": (0.4, 3.0)},
         # Con la margarita entera: con la mira en una punta, el seno de la otra se salía del cuadro (22 dic).
         "margarita-punta": {"mira": (206.4, 141.6, 191.0), "pos": (193.4, 168.6, 193.0), "alto": 2.4},
         "ropa": {"mira": (205.6, 142.8, 156.0), "pos": (17.9, 414.2, 141.0), "alto": 1.6},
@@ -1128,9 +1130,13 @@ TOMAS = {
         "tensor": {"mira": (137.5, -272.0, 8.0), "angosto": (133.8, -267.3, 8.0), "pos": (95.0, -306.0, 28.0),
                    "alto": 1.3},
         "tensor-cerca": {"mira": (137.5, -272.0, 8.0), "pos": (112.0, -293.0, 19.0), "alto": 1.3},
-        "anilla": {"mira": (137.5, -130.0, 26.0), "pos": (100.0, -170.0, 46.0), "alto": 1.3},
-        "anilla-cerca": {"mira": (137.5, -130.0, 26.0), "pos": (117.0, -153.0, 37.0), "alto": 1.3},
-        "anilla-tensa": {"mira": (137.5, -200.0, 18.0), "pos": (20.0, -350.0, 100.0), "alto": 1.4},
+        # El nudo de liberación rápida, entero mientras se ata en los dos formatos; al soltarlo, el chicote sale por el lado.
+        "anilla": {"mira": (144.1, -137.6, 23.2), "angosto": (145.5, -137.5, 26.0), "pos": (106.6, -177.6, 43.2),
+                   "alto": 2.9},
+        "anilla-cerca": {"mira": (139.1, -132.7, 23.2), "angosto": (141.2, -133.3, 26.0), "pos": (118.6, -155.7, 34.2),
+                         "alto": 2.1},
+        "anilla-tensa": {"mira": (137.5, -200.0, 18.0), "angosto": (141.4, -203.1, 18.0), "pos": (20.0, -350.0, 100.0),
+                         "alto": 1.7},
         "viento-tela": {"mira": (110.0, -150.0, 55.0), "angosto": (125.7, -160.5, 55.0), "pos": (-70.0, -420.0, 125.0),
                         "alto": 1.5},
         "tienda-costado": {"mira": (30.0, -80.0, 70.0), "angosto": (84.2, -112.8, 70.0), "pos": (-260.0, -560.0, 200.0),
@@ -1304,11 +1310,11 @@ def tomas(lugar, ap: dict | None, asp: float, area=None) -> dict:
 
 def entrando(camara, toma: dict, s: float, asp: float) -> np.ndarray:
     """La cámara (posición y mira) de una de `TOMAS` a los `s` segundos de empezar. Con `entra` (cuántos anchos del cuadro y
-    cuántos segundos), en el vertical arranca corrida a la izquierda y llega a la suya sin girar, saliendo pronto y frenando
-    suave; las demás no cambian."""
+    cuántos segundos) en el vertical, o `entra_ancho` en el horizontal, arranca corrida a la izquierda y llega a la suya
+    sin girar, saliendo pronto y frenando suave; las demás no cambian."""
     c = np.array(camara, float)
-    anchos, dura = toma.get("entra", (0.0, 0.0))
-    if asp >= 1.0 or s >= dura:
+    anchos, dura = toma.get("entra_ancho" if asp >= 1.0 else "entra", (0.0, 0.0))
+    if s >= dura:
         return c
     f = c[3:] - c[:3]
     derecha = np.cross(f, [0.0, 0.0, 1.0])
