@@ -1617,6 +1617,23 @@ def test_con_dos_cuerdas_el_cuerpo_se_mide_por_cuerda():
     assert not aprieta_mas_el_motor(a, a, tr)
 
 
+def test_la_cuerda_que_sale_al_apretar_no_se_mete_en_la_mesa(monkeypatch):
+    # El tensor ajustable (21 dic): el firme de la ficha baja 2° hacia su punta, y la cuerda que sale del nudo, que
+    # lo sigue derecho, quedaba en 20 d a 0,3 d bajo la mesa. La mesa paraba la mano y el apretado se trababa.
+    from nudos import animar, apretar
+    from nudos.prueba_blender import construir_pilotos
+    m = construir_pilotos(["tensor-ajustable"])["tensor-ajustable"]
+    ronda = apretar._ronda
+
+    def baja(X, *a, **k):
+        r = ronda(X, *a, **k)
+        X[:5, 2] = 0.5 + 0.01 * np.arange(5)      # 0,01 d en cada tramo de 0,2 d: 3°
+        return r
+    monkeypatch.setattr(apretar, "_ronda", baja)
+    rondas = animar._rondas_como_ficha(m.spec, m.pasos[-1])
+    assert min(float(Y[:, 2].min()) for Y in rondas) > 0.49
+
+
 @pytest.mark.parametrize("slug", ["pescador-doble", "pescador"])
 def test_el_pescador_se_aprieta_como_la_ficha_cuerda_por_cuerda(slug):
     # Gabriel, 19 dic, del pescador doble («Sí, los tres»: «que termine bien apretado»; regla del 18 dic: nunca más
