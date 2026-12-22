@@ -1,5 +1,5 @@
 """Los lazos que se tuercen o se doblan como una página (`animar.LAZOS`, nudos/lazos.py): la silla de bombero 2 y el
-as de guía español 4 y 5."""
+as de guía español 4 y 5. Y el lazo que traba una gaza: la silla 6 y 7."""
 import dataclasses
 import math
 
@@ -29,8 +29,8 @@ def _tramo(modelos, slug, n):
     return A, B, tr
 
 
-def test_las_marcas_van_solo_en_esos_tres_pasos():
-    assert set(an.LAZOS) == {(s, n) for s, n, _, _ in CASOS}
+def test_las_marcas_van_solo_en_esos_cinco_pasos():
+    assert set(an.LAZOS) == {(s, n) for s, n, _, _ in CASOS} | {("silla-de-bombero", 6), ("silla-de-bombero", 7)}
 
 
 @pytest.mark.parametrize("slug, n, fase, alto", CASOS)
@@ -66,3 +66,38 @@ def test_una_pagina_gira_por_encima_y_queda_del_otro_lado():
     medio, entera = lazos._girar_pagina(X, 1.0, math.pi / 2), lazos._girar_pagina(X, 1.0, math.pi)
     assert np.allclose(medio, [[1.0, 0.0, 0.5], [1.0, 1.0, 3.5], [1.0, 2.0, 6.5]])
     assert np.allclose(entera, [[1.0, 0.0, 0.5], [-2.0, 1.0, 0.5], [-4.0, 2.0, 1.5]])
+
+
+# --- El lazo que traba una gaza ---------------------------------------------------------------------------------
+@pytest.mark.parametrize("n, fases", [(6, ["trabar", "asentar"]),
+                                      (7, ["bajar", "bolsa", "voltear", "crecer", "trabar", "asentar"])])
+def test_el_lazo_pasa_la_punta_de_la_gaza_y_se_desliza_hasta_el_nudo(modelos, n, fases):
+    A, B, tr = _tramo(modelos, "silla-de-bombero", n)
+    assert list(tr.fases) == fases
+    assert np.allclose(tr.guia[0].G, A.X) and np.allclose(tr.guia[-1].G, B.X)
+    assert en_la_guia(tr.guia) == []
+    # Sin rodeos por arriba: antes, las alturas subían el lazo a 16 y a 92 d.
+    assert max(float(c.G[:, 2].max()) for c in tr.guia) < 4.5
+    # El lazo va más allá de la punta de la gaza, que no se mueve.
+    a, b = tr.fases["trabar"]
+    signo = -1.0 if n == 6 else 1.0
+    punta = float((signo * B.X[:, 0]).max())
+    assert max(float((signo * c.G[:, 0]).max()) for c in tr.guia[a:b]) > punta + 3.0
+    # Sin pliegues: un doblez mal unido encogía los tramos hasta 0,04 h.
+    for c in tr.guia[a:b + 1]:
+        assert np.linalg.norm(np.diff(c.G, axis=0), axis=1).min() / B.h > 0.6
+
+
+def test_en_la_silla_la_cuerda_del_7_entra_por_el_firme_de_la_derecha(modelos):
+    PV = {p.n: p for p in an.poses_video(modelos["silla-de-bombero"])}
+    mas = an.FIRMES_DE_MAS["silla-de-bombero"]
+    assert PV[7].modo == "punta" and PV[7].o == pytest.approx(PV[6].o)
+    assert PV[6].cola - PV[7].cola == pytest.approx(PV[7].largo - PV[6].largo, abs=0.2)
+    # Al final, los dos firmes quedan afuera lo mismo.
+    assert PV[7].o == pytest.approx(mas) and PV[7].cola == pytest.approx(mas, abs=0.2)
+    assert abs(PV[7].X[0, 1] - PV[7].X[-1, 1]) < 0.5
+
+
+def test_los_demas_nudos_no_llevan_firme_de_mas(modelos):
+    assert set(an.FIRMES_DE_MAS) == {"silla-de-bombero"} and an.ENTRA_POR_EL_FINAL == {("silla-de-bombero", 7)}
+    assert an.poses_video(modelos["as-de-guia-espanol"])[-1].o == pytest.approx(an.DEPOSITO_FINAL, abs=0.2)
