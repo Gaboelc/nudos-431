@@ -2474,3 +2474,15 @@ def test_la_rama_del_tiro_se_afina_como_la_del_lugar():
         assert abs(float(s.distancia(C + [0.0, r, 0.0]))) < 1e-6
     V = s.mallas_motor(0.1)[0].V
     assert np.abs(s.distancia(V) + 0.1).max() < 1e-6
+
+
+def test_el_firme_del_puno_cuelga_a_plomo_sin_mover_las_vueltas():
+    foco = np.array([0.0, 0.0, 160.0])
+    X = _puno_falso()
+    c, i0 = ERa.centro_del_puno(X)
+    W = (X - c)[:, [0, 2, 1]] + foco                         # lo de arriba de la ficha, arriba
+    Q = ERa.colgado(W, foco)
+    assert np.abs(Q[i0:] - W[i0:]).max() < 1e-9
+    assert np.abs(np.linalg.norm(np.diff(Q, axis=0), axis=1) - np.linalg.norm(np.diff(W, axis=0), axis=1)).max() < 1e-9
+    bajo = np.flatnonzero(Q[:, 2] < 160.0 - ERa.CAE_DESDE - 2 * ERa.CAE_ANCHO)
+    assert len(bajo) and np.linalg.norm(Q[bajo, :2] - Q[bajo[-1], :2], axis=1).max() < 0.5
