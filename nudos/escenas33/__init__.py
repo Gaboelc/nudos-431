@@ -16,8 +16,8 @@ pide al motor»), con piezas comunes:
 - `redondo`: el amarre redondo, que se ata acostado, y el asta que se para con sus vientos y su bandera;
 - `ojal`: el simple que corre por el ojal del toldo (la pieza 5), con el toldo del as de guía;
 - `rama`: el puño de mono, que se lanza por encima de la rama alta, con el motor;
-- `balde`: el ballestrinque doble en el poste de la repisa, con su firme hasta el asa del balde (falta «llenar», y no está
-  en `ESCENAS`);
+- `balde`: el ballestrinque doble en el poste de la repisa, con su firme hasta el asa del balde, que se llena con el
+  motor;
 - `al_dia`: si los cruces del atado guardado son los de la especificación de hoy; una escena no se arma si no lo son;
 - `dibujo`: la escena dibujada en su lugar, con Blender.
 
@@ -90,12 +90,17 @@ def _rama(spec, modelo, tramos, aviso=print) -> Escena33:
     return escena(spec, modelo, tramos, aviso)
 
 
+def _balde(spec, modelo, tramos, aviso=print) -> Escena33:
+    from .balde import escena
+    return escena(spec, modelo, tramos, aviso)
+
+
 ESCENAS = {"perimetro-de-estacas": _perimetro, "linterna-en-la-entrada": _linterna, "saco-de-arroz": _saco,
            "viento-a-la-estaca": _tensor, "viento-a-la-anilla": _anilla,
            "driza-en-la-roldana": _roldana, "tendedero-largo": _tendedero,
            "tripode-del-fogon": _tripode, "diagonales-de-la-mesa": _diagonal,
            "ojal-del-toldo": _ojal, "asta-de-dos-palos": _redondo,
-           "rama-alta": _rama}
+           "rama-alta": _rama, "balde-en-el-poste": _balde}
 # Las que ya entran al video (`video.practica`): las que el video sabe dibujar en su lugar de nudos/lugares.py. Hasta
 # entonces el video deja el hueco, como hoy: con la pieza puesta, `armado` la buscaría en los lugares de los pilotos.
 EN_EL_VIDEO: frozenset = frozenset()
