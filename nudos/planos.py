@@ -1227,7 +1227,8 @@ TOMAS = {
         "amarre": {"mira": (0.0, 0.0, 188.9), "dist": 78.0, "elev": 6.0, "giro": 0.0, "alto": 1.3},
         "amarre-cerca": {"mira": (0.0, 0.0, 190.0), "angosto": (1.4, -2.5, 192.3), "dist": 52.0, "elev": 6.0,
                          "giro": 15.0, "alto": 1.5},
-        "tripode": {"mira": (0.0, 0.0, 125.0), "dist": 450.0, "elev": 10.0, "giro": 35.0, "alto": 1.5},
+        # Al pararse, el amarre arranca acostado a la izquierda: en el vertical la cámara lo acompaña (Gabriel, 22 dic).
+        "tripode": {"mira": (0.0, 0.0, 125.0), "dist": 450.0, "elev": 10.0, "giro": 35.0, "alto": 1.5, "entra": (1.0, 2.0)},
         "fogon-lejos": {"mira": (0.0, 0.0, 90.0), "dist": 620.0, "elev": 14.0, "giro": 35.0, "alto": 1.6},
     },
     "almacen": {
@@ -1292,6 +1293,23 @@ def tomas(lugar, ap: dict | None, asp: float, area=None) -> dict:
                 mira, pos = mira + baja * hacia, pos + baja * hacia
         out[nombre] = {"pos": pos.tolist(), "target": mira.tolist(), "fov": FOV, "aspecto": asp}
     return out
+
+
+def entrando(camara, toma: dict, s: float, asp: float) -> np.ndarray:
+    """La cámara (posición y mira) de una de `TOMAS` a los `s` segundos de empezar. Con `entra` (cuántos anchos del cuadro y
+    cuántos segundos), en el vertical arranca corrida a la izquierda y llega a la suya sin girar, saliendo pronto y frenando
+    suave; las demás no cambian."""
+    c = np.array(camara, float)
+    anchos, dura = toma.get("entra", (0.0, 0.0))
+    if asp >= 1.0 or s >= dura:
+        return c
+    f = c[3:] - c[:3]
+    derecha = np.cross(f, [0.0, 0.0, 1.0])
+    derecha /= np.linalg.norm(derecha)
+    u = max(s / dura, 0.0) ** 0.7
+    falta = 1.0 - u ** 3 * (10.0 - 15.0 * u + 6.0 * u * u)
+    corre = anchos * falta * 2.0 * math.tan(math.radians(FOV) / 2) * asp * np.linalg.norm(f) * derecha
+    return c - np.r_[corre, corre]
 
 
 def lugar_de(spec):
