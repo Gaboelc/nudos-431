@@ -1076,6 +1076,34 @@ def test_el_tripode_se_ata_acostado_y_termina_en_la_copia(tripode):
     assert np.allclose(e.X[-1], copia)
 
 
+def test_en_el_vertical_la_camara_acompana_al_amarre_cuando_el_tripode_se_para(tripode):
+    """Arranca un ancho a la izquierda y en 2 s llega a la de la toma, sin girar (Gabriel, 22 dic: «Prueba 2»)."""
+    from nudos.escenas33.previa import FPS_PREVIA, camaras, linea
+    e, _, _ = tripode
+    esc, l = "tripode-del-fogon", L.lugar("fogon")
+    lin = [x for x in linea(e, esc) if x[1] == "tripode"]
+    ancho = PL.tomas(l, None, 16 / 9)
+    c = ancho["tripode"]
+    assert np.allclose(camaras(e, esc, l, lin, ancho), [*c["pos"], *c["target"]])
+    asp = 9 / 16
+    tomas = PL.tomas(l, None, asp, (0.05, 0.22, 0.95, 0.62))
+    pos, mira = (np.asarray(tomas["tripode"][q], float) for q in ("pos", "target"))
+    C = camaras(e, esc, l, lin, tomas)
+    corrida = C[:, 3:] - mira
+    assert np.allclose(C[:, :3] - pos, corrida)
+    f = mira - pos
+    dist = np.linalg.norm(f)
+    derecha = np.cross(f / dist, [0.0, 0.0, 1.0])
+    derecha /= np.linalg.norm(derecha)
+    x = corrida @ derecha / (2 * np.tan(np.radians(PL.FOV) / 2) * asp * dist)
+    llega = 2 * FPS_PREVIA
+    assert x[0] == pytest.approx(-1.0) and x[llega // 2] < -0.05 and np.all(np.diff(x) >= -1e-9)
+    assert np.allclose(x[llega:], 0.0, atol=1e-3) and np.abs(np.diff(x)).max() * FPS_PREVIA < 1.5
+    # Al volver a la toma, al final de la escena, ya no entra corrida.
+    ultimo = camaras(e, esc, l, [(len(e.X) - 1, "tripode")], tomas)[0]
+    assert np.allclose(ultimo, np.r_[pos, mira])
+
+
 def test_las_patas_se_abren_sin_tocarse_ni_entrar_en_la_tierra(tripode):
     e, _, _ = tripode
     assert e.medidas["patas_mas_cerca"] >= 2 * 2.5
