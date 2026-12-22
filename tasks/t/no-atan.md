@@ -53,7 +53,11 @@ Las previas (960 × 540, dentro del candado): las cuatro, mandadas a la gestora.
 - [x] Ocho doble (912c195) y tensor (a119d22) atan enteros, con 0 fallas en `prueba-atar`.
 - [x] Mariposa alpina, silla de bombero, arnés de hombre y as de guía español: el diagnóstico de cada cruce (ninguno cambia; 21 dic). Atan la mariposa y el arnés.
 - [x] Silla de bombero y as de guía español atan enteros, con 0 fallas (21 y 22 dic). Con ellos, los ocho nudos de la tarea.
-- [ ] Sus previas, revisadas y con Gabriel; las huellas de los 36, `comparar` y la cámara de la silla.
+- [x] El as de guía español, aprobado por Gabriel (22 dic): los pasos, con la previa v2, y el final con el apretado B, «más apretado» que la ficha (`APRETAR_POR_RONDAS`, 90 rondas).
+- [x] Las huellas de los 36: 129 de 140 iguales a main; distintas, solo el español 3 a 7 y la silla 2 a 7. La cámara de la silla, como en main o más cerca, salvo el 6 en vertical, un 8 % más lejos.
+- [ ] La silla de bombero, con Gabriel: la previa v1 y su apretado sosteniendo las gazas. Y el apretado del arnés de hombre, con las rondas de la ficha (los pasos ya los aprobó sin verlo).
+- [ ] `comparar` del español y de la silla, y la suite entera.
+- [x] `prueba-atar` corre también el apretado, avisa si el final elegido no es el que más aprieta y deja los dos lado a lado (22 dic). La tabla de los 36: `D:/nudos/no-atan/tabla-apretados.md`; por mirar, la eslinga de barril.
 - [x] Refuerzo de cabo: los dos cambios de Gabriel (21 dic), solo en el video, atados enteros con 0 fallas. Aprobado, con la previa v4 («Apruebo el refuerzo de cabo así», 21 dic).
 - [x] Las previas aprobadas por Gabriel el 21 dic: arnés de hombre, mariposa alpina, adujado, tensor, ocho doble (v2) y refuerzo de cabo (v4).
 - [x] La suite entera sobre a40fd6ae: 3173 de 3173 (21 dic, 38 min). Huellas contra main: 125 de 140 iguales; las 15 distintas, solo pasos de los ocho nudos de esta tarea. `comparar`: ocho doble y refuerzo iguales a main.
