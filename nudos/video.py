@@ -635,6 +635,13 @@ def _mirar(pos, target):
     return m(pos, target)
 
 
+def az_de_la_ficha(spec) -> float:
+    """Desde dónde se mira el nudo: la vista «3d» de la ficha (`AZ`) y, si la ficha lo gira (`Spec.giro`, formato
+    v2.2), la cámara gira al revés alrededor de él, que en la imagen es lo mismo (Gabriel, 21 dic, en el prusik: «Sí,
+    girarla»). La cuerda no se toca, así que el atado es el mismo. La luz y las demás cámaras salen de la primera."""
+    return AZ - math.radians(spec.giro) if spec.giro else AZ
+
+
 def toma(puntos, polar, az, aspecto, area=(0.03, 0.03, 0.97, 0.97), fov=FOV) -> dict:
     """La cámara que encuadra la caja de los puntos (de la mesa a lo más alto) dentro del área
     útil del cuadro (x0, y0, x1, y1, en fracciones, con y hacia abajo)."""
@@ -806,15 +813,15 @@ def tomas(modelo, sim: list[Cuadro], formato: str, continuo: float | None = None
                           & (pts[:, 1] > e.y[0] - m) & (pts[:, 1] < e.y[1] + m))
                 pts = pts[dentro]
         pts_de[n] = pts
-    az_libre = AZ
+    az_ficha = az_libre = az_de_la_ficha(spec)
     if spec.plantilla is None and formato == "vertical":
         # El vertical puede girar el nudo hasta 90° respecto de la ficha (Gabriel, 25 nov), para
         # que salga lo más grande posible: el ángulo que deja la cámara más cerca del nudo
         # terminado.
         fin = pts_de[max(pts_de)]
-        cands = [AZ + math.radians(30 * k) for k in range(-3, 4)]
+        cands = [az_ficha + math.radians(30 * k) for k in range(-3, 4)]
         az_libre = min(cands, key=lambda a: (round(toma(fin, POLAR, a, asp, area)["d"], 1),
-                                             abs(a - AZ)))
+                                             abs(a - az_ficha)))
     out = {}
     for n, pts in pts_de.items():
         az = az_libre
