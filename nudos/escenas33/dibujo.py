@@ -73,20 +73,29 @@ def cuadros_de(e, k: int, carpeta: Path, estilo: str, hechas: dict) -> list[dict
     return out
 
 
-def telas_de(e, escena: str, k: int, carpeta: Path, hechas: dict) -> dict:
-    """La tela que la cuerda mueve en el cuadro k (el cuello del saco), en `carpeta`: el objeto y su archivo. La cuerda
-    se lleva al saco parado en su lugar, así que mientras lo levantan la tela es la misma."""
+def telas_de(e, escena: str, cuadros: list[int], carpeta: Path) -> list[dict]:
+    """La tela que la cuerda mueve (el cuello del saco) en cada uno de los `cuadros` que se dibujan, en `carpeta`: el
+    objeto y su archivo. La cuerda se lleva al saco parado en su lugar, así que mientras lo levantan la tela es la
+    misma."""
     if escena != "saco-de-arroz":
-        return {}
-    from .saco import tela_del_cuello
-    M = np.linalg.inv(np.asarray(e.movimientos["saco"][k], float))
-    W = np.round(_sin_nan(e.cuerda(k)) @ M[:3, :3].T + M[:3, 3], 4)
-    clave = ("tela", W.tobytes())
-    if clave not in hechas:
-        ruta = carpeta / f"tela-saco-{k:05d}.npz"
-        np.savez(ruta, **tela_del_cuello(W, e.datos["saco"]))
-        hechas[clave] = str(ruta)
-    return {"saco": hechas[clave]}
+        return [{} for _ in cuadros]
+    from .saco import tela_del_cuello, tela_suave
+    hechas, telas = {}, []
+    for k in cuadros:
+        M = np.linalg.inv(np.asarray(e.movimientos["saco"][k], float))
+        W = np.round(_sin_nan(e.cuerda(k)) @ M[:3, :3].T + M[:3, 3], 4)
+        clave = W.tobytes()
+        if clave not in hechas:
+            hechas[clave] = tela_del_cuello(W, e.datos["saco"])
+        telas.append(hechas[clave])
+    out, rutas = [], {}
+    for i, (t, tope) in enumerate(zip(telas, tela_suave([t["tope"] for t in telas], cuadros))):
+        clave = np.round(tope, 5).tobytes()
+        if clave not in rutas:
+            rutas[clave] = str(carpeta / f"tela-saco-{i:05d}.npz")
+            np.savez(rutas[clave], z=t["z"], libre=t["libre"], tope=tope)
+        out.append({"saco": rutas[clave]})
+    return out
 
 
 def lote(e, escena: str, slug: str, carpeta: Path, cuadros: list[tuple[int, str]], ancho: int, alto: int,
@@ -108,6 +117,10 @@ def lote(e, escena: str, slug: str, carpeta: Path, cuadros: list[tuple[int, str]
     hechas: dict = {}
     trabajos = []
     camara = camaras(e, escena, l, cuadros, tomas)
+    telas = telas_de(e, escena, [k for k, _ in cuadros], carpeta / "mallas-cuadros")
+    for o in datos["objetos"]:
+        if o["nombre"] in telas[0]:
+            o["cuello"] = telas[0][o["nombre"]]
     for i, (k, toma) in enumerate(cuadros):
         c = tomas[toma]
         t = {"k": int(k), "toma": toma, "titulo": "", "salida": str(salida / f"f{i:05d}.png"),
@@ -116,12 +129,8 @@ def lote(e, escena: str, slug: str, carpeta: Path, cuadros: list[tuple[int, str]
                         "fov": float(c["fov"])}}
         if e.movimientos:
             t["movimientos"] = {n: np.asarray(M[k], float).tolist() for n, M in e.movimientos.items()}
-        telas = telas_de(e, escena, k, carpeta / "mallas-cuadros", hechas)
-        if telas:
-            t["telas"] = telas
-            for o in datos["objetos"]:
-                if o["nombre"] in telas:
-                    o.setdefault("cuello", telas[o["nombre"]])
+        if telas[i]:
+            t["telas"] = telas[i]
         trabajos.append(t)
     datos["cuadros"] = {"toldo": None, "trabajos": trabajos}
     motor, _ = motor_y_muestras(MOTOR_VIDEO)

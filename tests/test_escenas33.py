@@ -616,7 +616,8 @@ def test_las_vueltas_hunden_la_tela_del_cuello_sin_que_entre_en_la_cuerda(saco):
     c = ES.tela_del_cuello(W, sa)
     R = np.minimum(c["libre"][:, None], c["tope"])
     assert R.shape == (len(c["z"]), ES.CUELLO_LADOS) and ES.CUELLO_LADOS % 72 == 0
-    assert R.min() >= sa["perfil"][8][0] - 1e-9            # nunca más adentro que el poste donde se apoya la cuerda
+    # Nunca más adentro que el saco donde se apoya la cuerda.
+    assert (R - ES.radio_del_saco(sa["perfil"], c["z"])[:, None]).min() >= -1e-9
     th = np.linspace(0, 2 * np.pi, ES.CUELLO_LADOS, endpoint=False)
     V = np.stack([R * np.cos(th), R * np.sin(th), np.repeat(c["z"][:, None], len(th), 1)], -1).reshape(-1, 3) + sa["en"]
     Q = P.remuestrear(W, 0.1)
@@ -629,13 +630,25 @@ def test_las_vueltas_hunden_la_tela_del_cuello_sin_que_entre_en_la_cuerda(saco):
 
 def test_mientras_lo_levantan_la_tela_del_saco_no_cambia(saco, tmp_path):
     from nudos.escenas33 import dibujo as DI
-    hechas = {}
     quieto = saco.fases["levantar"][0] + ES._q(ES.ESPERA) + 1
-    rutas = {DI.telas_de(saco, "saco-de-arroz", k, tmp_path, hechas)["saco"] for k in (quieto, quieto + 60, len(saco.X) - 1)}
-    assert len(rutas) == 1
-    antes = DI.telas_de(saco, "saco-de-arroz", saco.fases["apretar"][0], tmp_path, hechas)["saco"]
-    assert antes not in rutas and np.load(antes)["tope"].shape[1] == ES.CUELLO_LADOS
-    assert DI.telas_de(saco, "perimetro-de-estacas", 0, tmp_path, hechas) == {}
+    antes, *rutas = [t["saco"] for t in DI.telas_de(saco, "saco-de-arroz", [saco.fases["paso 2"][0], quieto, quieto + 60,
+                                                                            len(saco.X) - 1], tmp_path)]
+    assert len(set(rutas)) == 1 and antes not in rutas
+    assert np.load(antes)["tope"].shape[1] == ES.CUELLO_LADOS
+    assert DI.telas_de(saco, "perimetro-de-estacas", [0, 1], tmp_path) == [{}, {}]
+
+
+def test_la_tela_del_saco_no_salta_ni_pasa_de_su_tope():
+    # Una cuerda que hunde la tela de golpe, un solo cuadro.
+    topes = [np.full((2, 3), 2.0) for _ in range(20)]
+    topes[10] = np.full((2, 3), 1.4)
+    S = ES.tela_suave(topes, list(range(0, 40, 2)))
+    assert all(np.all(s <= t + 1e-12) for s, t in zip(S, topes))
+    v = np.array([s[0, 0] for s in S])
+    assert v[10] == pytest.approx(1.4) and np.abs(np.diff(v)).max() < 0.6 / ES.SUAVE_TELA
+    # Dos cuadros sueltos, lejos uno del otro, no se mezclan.
+    a, b = ES.tela_suave([topes[0], topes[10]], [0, 500])
+    assert np.array_equal(a, topes[0]) and np.array_equal(b, topes[10])
 
 
 # --------------------------------------------------------------------------
@@ -1811,3 +1824,22 @@ def test_en_la_toma_final_la_estaca_1_y_sus_dos_chicotes_se_ven_enteros(escena, 
         Q = Q[np.hypot(*(Q[:, :2] - pie[:2]).T) < 14.0] - pos
         alto = 2 * (Q @ f) * np.tan(np.radians(c["fov"]) / 2)
         assert np.abs(Q @ x / alto / asp).max() < 0.42 and np.abs(Q @ np.cross(x, f) / alto).max() < 0.42
+
+
+def test_la_camara_que_sigue_al_tensor_lo_deja_en_el_medio():
+    """La cuerda va y vuelve pegada a sí misma (el nudo) y corre 15 d por la línea: la mira va con ella, sin tirones."""
+    s = np.arange(0.0, 6.0, 0.2)[:, None]
+    ida = np.hstack([10 + s, 0 * s, 0 * s + 8])
+    vuelta = ida[::-1] + [0.0, 1.0, 0.0]
+    suelta = np.hstack([10 - 4 * s[1:], 1 + 0 * s[1:], 8 + s[1:]])
+    nudo = np.vstack([ida, vuelta, suelta])
+    n = 90
+    X = [nudo] * 30 + [nudo + [15.0 * P.suave(k / n), 0.0, 0.0] for k in range(n + 1)] + [nudo + [15.0, 0.0, 0.0]] * 60
+    toma = {"pos": [0.0, -30.0, 20.0], "target": [0.0, 0.0, 8.0]}
+    C = ET.siguiendo(X, 20, toma, [-60.0, 0.0, 0.0])
+    assert C.shape == (len(X), 6) and np.allclose(C[:20], C[20])
+    K = ET.centro_del_nudo(nudo, [-60.0, 0.0, 0.0])
+    # La cámara sale un poco antes que el nudo: va suavizada.
+    assert np.allclose(C[0, 3:], K, atol=0.3) and np.allclose(C[-1, 3:], K + [15.0, 0.0, 0.0], atol=0.05)
+    assert np.allclose(C[:, :3] - C[:, 3:], [0.0, -30.0, 12.0])        # mira igual que la toma
+    assert np.linalg.norm(np.diff(C[20:], 2, axis=0), axis=1).max() < 0.02     # antes del 20 es otra toma
