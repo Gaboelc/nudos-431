@@ -4,6 +4,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
+- **El movimiento de la eslinga de barril** (22 dic, de no-atan; preguntada): `D:/nudos/no-atan/barril/guia-previa.mp4` (25,6 s, sin motor). Paso 2, 10,4 s; paso 3, 2,1 s; paso 4, 7,1 s: el anillo baja por el borde y las puntas suben por fuera. Recomendación: aprobarlo. De su sí depende atar los tres pasos enteros con el motor.
 - **La ficha corregida de la eslinga de barril** (22 dic; **espera** a no-atan): «Sí, corregirlo». Primero la ve, después la ata con cuerda real (el filtro 1) y al final da el permiso para publicar esa página.
 - **El apretado de la eslinga de barril** (22 dic, de no-atan; **espera** la corrección del paso 4, que cambia los dos finales): `D:/nudos/no-atan/barril/eslinga-de-barril-dos-finales.png`. ¿El video termina como la ficha? Con el del motor, el firme se sale de la tapa y un lado del nudo se corre hacia el fondo; la medida lo daba por más apretado y aquí se equivoca. Recomendación: el de la ficha, como en el arnés de hombre («B, como la ficha»).
 - **La escena de la liberación rápida con el apretado C** (22 dic; **espera** la pieza del atado y la previa de las escenas): eligió la C. Se le muestra la escena con el nudo más apretado, cómo aguanta la ráfaga y cómo se suelta.
