@@ -2,7 +2,7 @@
 pieza que usan las escenas.
 
 El motor no corre: `atar.seguir` se cambia por uno que anota lo que recibe y devuelve los cuadros guardados. Lo que
-recibió entonces está en D:/nudos/respaldo/atado-33-recetas/<slug>.pkl (1 GB): las pausas, la guía de cada intento, el
+recibió entonces está en D:/nudos/respaldo/atado-33-recetas/<slug>.pkl (1 GB; `ARCHIVO`): las pausas, la guía de cada intento, el
 sólido, los parámetros y los cuadros con que siguió. En git queda el resumen (tests/dorados/piezas-lugar.json). Sin D:,
 esas pruebas se saltan. Las pausas (`poses_lugar`) necesitan el motor y tardan de 1 a 5 min: se compararon el 22 dic,
 iguales, y aquí se leen."""
@@ -20,6 +20,9 @@ from nudos.fisica import atar as motor
 from nudos.spec import desde_datos
 
 RECETAS = Path("D:/nudos/respaldo/atado-33-recetas")
+# Si una receta cambia, lo que recibió el motor se guarda con otro nombre: el archivo viejo lo sigue leyendo la prueba
+# de las otras ramas hasta que la nueva entre a `main` (22 dic: cambiarlo en su lugar hizo fallar la suite de otra).
+ARCHIVO = {"media-llave-y-dos-cotes": "media-llave-y-dos-cotes-arbol"}
 CUADROS = Path("D:/nudos/cuadros")
 RESUMEN = json.loads((Path(__file__).parent / "dorados" / "piezas-lugar.json").read_text(encoding="utf-8"))
 CAMPOS = ("G", "k", "manos", "largos", "curvatura", "viscosidad", "suelto")
@@ -70,11 +73,12 @@ def guardados():
     en_memoria = {}
 
     def lee(slug):
-        if not (RECETAS / f"{slug}.pkl").exists():
+        archivo = RECETAS / f"{ARCHIVO.get(slug, slug)}.pkl"
+        if not archivo.exists():
             pytest.skip(f"sin {RECETAS}")
         if slug not in en_memoria:
             en_memoria.clear()
-            en_memoria[slug] = pickle.loads((RECETAS / f"{slug}.pkl").read_bytes())
+            en_memoria[slug] = pickle.loads(archivo.read_bytes())
         return en_memoria[slug]
     return lee
 
