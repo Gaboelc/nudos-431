@@ -1579,10 +1579,9 @@ def test_todos_los_nudos_libres_de_una_cuerda_se_aprietan_como_la_ficha_impresa(
     assert all(s.plantilla is None and (not s.cuerdas or s.slug in {"pescador", "pescador-doble"}) for s in specs
                if s.slug in libres)
     # Salvo el constrictor, que queda bien apretado con el motor (Gabriel, 18 dic: «me gusta que quede
-    # bien apretado, como en la vida real»).
-    assert "constrictor" not in libres
+    # bien apretado, como en la vida real»), y el nudo aguja, que casi empata y con la ficha quedaba abierto (22 dic).
     otros = {s.slug for s in specs if s.plantilla is None and not s.cuerdas} - set(libres)
-    assert otros == {"constrictor"}
+    assert otros == {"constrictor", "nudo-aguja"}
     assert not any(aprieta_como_ficha(s) for s in specs if s.plantilla is not None)
     assert any(s.plantilla is not None for s in specs) and any(s.cuerdas for s in specs)
     # De los de dos cuerdas, el pescador doble (Gabriel, 19 dic: «que termine bien apretado») y, por la misma regla, el

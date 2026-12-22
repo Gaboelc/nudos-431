@@ -1,5 +1,6 @@
 """El final del video de los nudos que aprietan siempre con las rondas de la ficha (`animar.APRETAR_POR_RONDAS`): el as
-de guía español (Gabriel, 22 dic: «lo quiero más apretado»), la silla de bombero y el arnés de hombre."""
+de guía español (Gabriel, 22 dic: «lo quiero más apretado»), la silla de bombero, el arnés de hombre y
+el fugitivo, que empataba con el del motor."""
 import numpy as np
 import pytest
 
@@ -16,11 +17,11 @@ def _dentro(X, h: float) -> float:
 @pytest.fixture(scope="module")
 def modelos():
     from nudos.prueba_blender import construir_pilotos
-    return construir_pilotos(["as-de-guia-espanol", "silla-de-bombero", "arnes-de-hombre"])
+    return construir_pilotos(["as-de-guia-espanol", "silla-de-bombero", "arnes-de-hombre", "fugitivo"])
 
 
-def test_solo_esos_tres_nudos():
-    assert set(an.APRETAR_POR_RONDAS) == {"as-de-guia-espanol", "silla-de-bombero", "arnes-de-hombre"}
+def test_solo_esos_cuatro_nudos():
+    assert set(an.APRETAR_POR_RONDAS) == {"as-de-guia-espanol", "silla-de-bombero", "arnes-de-hombre", "fugitivo"}
 
 
 def test_el_arnes_termina_parejo_y_no_torcido(modelos):
@@ -64,12 +65,15 @@ def test_la_silla_se_cierra_pareja_y_conserva_sus_gazas(modelos):
     assert abs(nudo[:, 0].mean()) < 1.5 and abs(nudo[nudo[:, 0] < 0, 1].mean() - nudo[nudo[:, 0] > 0, 1].mean()) < 1.0
 
 
-def test_no_se_comparan_con_el_motor(modelos, monkeypatch):
-    # La medida del cuerpo daba por más apretado al del motor, que deja los lazos abiertos.
+@pytest.mark.parametrize("slug", ["silla-de-bombero", "fugitivo"])
+def test_no_se_comparan_con_el_motor(modelos, monkeypatch, slug):
+    # En la silla, la medida del cuerpo daba por más apretado al del motor, que deja los lazos abiertos; en el
+    # fugitivo los dos empatan, y al atarlo de nuevo podía salir cualquiera (22 dic).
+    monkeypatch.setenv("NUDOS_MOTOR", "1")
     def no(*a, **k):
         raise AssertionError("se comparó con el motor")
     monkeypatch.setattr(an, "aprieta_mas_el_motor", no)
     monkeypatch.setattr(an, "_animar_largo_paso", lambda spec, A, B: an.Animado(B.n, "x", [A.X, B.X], {}, {}, {}, [], {}))
-    m = modelos["silla-de-bombero"]
+    m = modelos[slug]
     a = an.animar_apretado(m.spec, m)
-    assert a.modo == "apretar" and not a.fallas
+    assert a.modo == "apretar" and a.elige == "ficha" and not a.fallas

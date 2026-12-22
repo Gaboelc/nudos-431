@@ -779,7 +779,10 @@ def _apretado_en_la_pose(estados: list, final, pose) -> list:
 # Vale para los nudos libres de una cuerda: los amarres ya siguen el cálculo de la ficha
 # (`plantillas.pasos.apretado_con_motor`), y los de dos cuerdas van aparte. El constrictor va siempre
 # con el del motor (Gabriel lo vio el 18 dic; su ficha no se aprieta: el apretado es el último paso).
-APRETAR_CON_EL_MOTOR = {"constrictor"}
+# El nudo aguja también: casi empatan (64,7 d de cuerpo con el motor y 63,4 con la ficha), y el de la ficha
+# ganaba con las vueltas abiertas en un rectángulo. Con el del motor quedan ceñidas, como en la previa que Gabriel
+# aprobó el 16 dic; su decisión del 18 dic lo nombra entre los que se quedan con el del motor (la gestora, 22 dic).
+APRETAR_CON_EL_MOTOR = {"constrictor", "nudo-aguja"}
 # De los de dos cuerdas, los que ya siguen la regla: las rondas de la ficha, cuerda por cuerda, con la cuerda que
 # sale del nudo por el firme de cada una (`_rondas_como_ficha`), y los cuadros entre ronda y ronda en línea recta
 # (`_repartir_apretado`). El pescador doble (Gabriel, 19 dic, «Sí, los tres»: «que termine bien apretado»): con el
@@ -789,8 +792,8 @@ APRETAR_CON_EL_MOTOR = {"constrictor"}
 # contra 16,6 y 14,4; el prusik, el cordino 10,6 contra 126,5) y queda el del motor.
 APRETAR_COMO_FICHA_CUERDAS = {"pescador", "pescador-doble"}
 # Los que van siempre con las rondas de la ficha, sin compararlas con el motor, y cómo (Gabriel, 22 dic, del as de guía
-# español: «lo quiero más apretado»). En los tres, el motor tira más de un firme que del otro y deja el nudo torcido, y
-# la medida del cuerpo (`aprieta_mas_el_motor`) lo daba por más apretado:
+# español: «lo quiero más apretado»). En los tres primeros, el motor tira más de un firme que del otro y deja el nudo
+# torcido, y la medida del cuerpo (`aprieta_mas_el_motor`) lo daba por más apretado:
 # - as de guía español: los dos lazos chicos quedaban abiertos (151 d de cuerda entre el primer y el último cruce,
 #   contra 136 con la ficha). Con más rondas que ella (`rondas`) se cierran del todo sobre cada gaza;
 # - silla de bombero: el nudo colgaba de un lado. Sus gazas quedan a menos de 6 d de un cruce, y las rondas se las
@@ -798,10 +801,12 @@ APRETAR_COMO_FICHA_CUERDAS = {"pescador", "pescador-doble"}
 #   lo que en el último paso queda a más de `sostiene` d del medio, a lo largo de x;
 # - arnés de hombre: el nudo se torcía hacia un lado y el lazo de arriba quedaba de canto. Con las rondas de la ficha,
 #   parejo y casi igual de apretado (47 d de cuerda, contra 45). Gabriel vio los dos y eligió este (22 dic: «B, como
-#   la ficha»). Con más rondas no aprieta más: la última que cumple es la 22.
+#   la ficha»). Con más rondas no aprieta más: la última que cumple es la 22;
+# - fugitivo: los dos empatan (94,36 d de cuerpo con el motor y 94,33 con la ficha) y al atarlo
+#   de nuevo podía salir cualquiera. Va el de la ficha (la gestora, 22 dic; falta que Gabriel lo vea).
 # La ficha impresa no cambia: esto es solo del video.
 APRETAR_POR_RONDAS: dict = {"as-de-guia-espanol": {"rondas": 90}, "silla-de-bombero": {"rondas": 45, "sostiene": 12.0},
-                            "arnes-de-hombre": {}}
+                            "arnes-de-hombre": {}, "fugitivo": {}}
 CONTACTO = 1.25        # d: dos nodos de la cuerda a menos de esto se tocan (el grueso es 1 d)
 CONTACTO_LEJOS = 4.0   # d: a lo largo de la cuerda, lo menos que separa a dos nodos que se tocan (los
                        # vecinos siempre están cerca)
