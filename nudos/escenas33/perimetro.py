@@ -85,13 +85,16 @@ def en_la_punta(Xf, i_f: int, zc: float, pie, otra, alto: float) -> np.ndarray:
     return P.matriz(R, np.array([pie[0], pie[1], alto]) - zc * R[:, 2])
 
 
+CAE_TOPE = 100.0        # grados desde abajo: la cola del ballestrinque va en U (`puesto.caer`)
+
+
 def con_chicote(W, centro) -> np.ndarray:
     """La cuerda W de un nudo (en el mundo, del firme al chicote) con el chicote `CHICOTE` d más largo, y sus puntas
     cayendo (`puesto.caer`)."""
     W = np.asarray(W, float)
     h = float(np.linalg.norm(W[-1] - W[-2]))
     sigue = np.arange(1, int(CHICOTE / h) + 1)[:, None] * h * P.salida(W, len(W) - 1, +1)
-    return P.caer(np.vstack([W, W[-1] + sigue]), centro)
+    return P.caer(np.vstack([W, W[-1] + sigue]), centro, tope=CAE_TOPE)
 
 
 def _acostada(p0, t0, p3, t3) -> np.ndarray:
@@ -159,7 +162,7 @@ def armar(Xs: list, fases: dict, fallas: list, pies: list, zc: float, alto: floa
         """El cuadro i del atado puesto en la estaca k, con sus puntas cayendo (`puesto.caer`)."""
         if (k, i) not in caidos:
             W = P.en_el_mundo(Mk[k], np.asarray(Xs[i], float)[i_f:])
-            caidos[k, i] = con_chicote(W, centro[k]) if k == ultima else P.caer(W, centro[k])
+            caidos[k, i] = con_chicote(W, centro[k]) if k == ultima else P.caer(W, centro[k], tope=CAE_TOPE)
         return caidos[k, i]
 
     def cuerda_nudo(k, fr):

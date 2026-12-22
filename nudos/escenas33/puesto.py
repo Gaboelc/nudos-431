@@ -59,12 +59,17 @@ CAE_ANCHO = 14.0        # d: y cae entera a esto más allá
 CAE_PESO = 0.85         # lo más que cae: la parte del giro de cada tramo hacia abajo
 
 
-def _hacia_abajo(U, w) -> np.ndarray:
+def _hacia_abajo(U, w, tope: float | None = None) -> np.ndarray:
     """Las direcciones U (una por fila) giradas la parte w de su ángulo con la vertical hacia abajo (de una esfera, por
-    el camino corto)."""
+    el camino corto). Con `tope` (grados desde abajo), lo que apunta más arriba gira menos mientras más arriba, y lo que
+    apunta derecho hacia arriba no gira: sin él, dos tramos vecinos a un lado y otro de la vertical caen a lados
+    opuestos."""
     U = np.array(U, float)
     w = np.broadcast_to(np.asarray(w, float), (len(U),))
     a = np.array([0.0, 0.0, -1.0])
+    if tope is not None:
+        t = math.radians(tope)
+        w = w * (1 - suave((np.arccos(np.clip(U @ a, -1.0, 1.0)) - t) / (math.pi - t)))
     arriba = U @ a < -1 + 5e-7                 # derecho hacia arriba: cae hacia un lado cualquiera
     if arriba.any():
         U[arriba] = math.cos(1e-3) * U[arriba] + math.sin(1e-3) * np.array([1.0, 0.0, 0.0])
@@ -76,7 +81,8 @@ def _hacia_abajo(U, w) -> np.ndarray:
     return out
 
 
-def caer(W, centro, desde: float = CAE_DESDE, ancho: float = CAE_ANCHO, peso: float = CAE_PESO) -> np.ndarray:
+def caer(W, centro, desde: float = CAE_DESDE, ancho: float = CAE_ANCHO, peso: float = CAE_PESO,
+         tope: float | None = None) -> np.ndarray:
     """La cuerda W de un nudo (en el mundo) con sus dos puntas cayendo: cada tramo de cuerda que está a más de
     `desde` del centro del nudo gira hacia abajo, más mientras más lejos, como cuelga una cuerda que nadie sostiene
     tensa. El nudo no cambia, y cada tramo conserva su largo. Como el giro depende de dónde está cada nodo y no de su
@@ -84,7 +90,8 @@ def caer(W, centro, desde: float = CAE_DESDE, ancho: float = CAE_ANCHO, peso: fl
     (`tierra`).
 
     En la ficha, lo que está lejos del nudo va acostado en la mesa; en el lugar, la mesa no está y su plano puede quedar
-    parado junto a la estaca: así, la cola ya no se queda en el aire."""
+    parado junto a la estaca: así, la cola ya no se queda en el aire. Una cola en U, que sube y vuelve, pide `tope`
+    (`_hacia_abajo`): sin él se dobla en seco donde pasa por la vertical."""
     W = np.asarray(W, float)
     r = np.linalg.norm(W - np.asarray(centro, float), axis=1)
     s = suave((r - desde) / ancho)
@@ -99,12 +106,12 @@ def caer(W, centro, desde: float = CAE_DESDE, ancho: float = CAE_ANCHO, peso: fl
     d = np.diff(out, axis=0)
     L = np.linalg.norm(d, axis=1)
     ok = L > 0
-    d[ok] = L[ok, None] * _hacia_abajo(d[ok] / L[ok, None], hacia_chicote[1:][ok])
+    d[ok] = L[ok, None] * _hacia_abajo(d[ok] / L[ok, None], hacia_chicote[1:][ok], tope)
     out[1:] = out[0] + np.cumsum(d, axis=0)
     d = out[:-1] - out[1:]
     L = np.linalg.norm(d, axis=1)
     ok = L > 0
-    d[ok] = L[ok, None] * _hacia_abajo(d[ok] / L[ok, None], hacia_firme[:-1][ok])
+    d[ok] = L[ok, None] * _hacia_abajo(d[ok] / L[ok, None], hacia_firme[:-1][ok], tope)
     out[:-1] = out[-1] + np.cumsum(d[::-1], axis=0)[::-1]
     out[:, 2] = tierra(out[:, 2])
     return out

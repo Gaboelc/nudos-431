@@ -194,6 +194,31 @@ def test_caer_no_brinca_si_la_cuerda_no_brinca():
     assert despues < 3 * antes + 0.05
 
 
+
+def _cola_en_u(gira: float) -> np.ndarray:
+    """Una cuerda que sube 20 d inclinada `gira` rad, da la vuelta (radio 3 d) y vuelve, en un plano parado."""
+    t = np.linspace(0, np.pi, 48)
+    y = np.concatenate([np.zeros(60), 3 - 3 * np.cos(t), np.full(40, 6.0)])
+    z = np.concatenate([np.linspace(0, 20, 60, endpoint=False), 20 + 3 * np.sin(t), np.linspace(19.8, 13, 40)])
+    c, s = np.cos(gira), np.sin(gira)
+    return np.column_stack([np.zeros_like(y), c * y - s * z, s * y + c * z + 50.0])
+
+
+def test_una_cola_en_u_cae_sin_doblarse_ni_brincar_solo_con_tope():
+    """La cola que sube y vuelve pasa por la vertical: sin `tope`, sus tramos caen a lados opuestos."""
+    from nudos.escenas33.perimetro import CAE_TOPE
+    cuadros, c = [_cola_en_u(g) for g in np.linspace(-0.5, 0.5, 60)], np.array([0.0, 0.0, 50.0])
+    antes = max(np.linalg.norm(b - a, axis=1).max() for a, b in zip(cuadros, cuadros[1:]))
+
+    def mide(tope):
+        caidos = [P.caer(W, c, tope=tope) for W in cuadros]
+        return (max(P.quiebre(W)[0] for W in caidos),
+                max(np.linalg.norm(b - a, axis=1).max() for a, b in zip(caidos, caidos[1:])))
+    dobla, brinca = mide(CAE_TOPE)
+    assert dobla < P.QUIEBRE and brinca < 3 * antes
+    dobla, brinca = mide(None)
+    assert dobla > 2 * P.QUIEBRE and brinca > 3 * antes
+
 def test_quiebre_mide_el_angulo_entre_tramos_vecinos():
     esquina = np.array([[0.0, 0, 0], [1, 0, 0], [2, 0, 0], [2, 1, 0], [2, 2, 0]])
     assert P.quiebre(esquina) == (pytest.approx(90.0), 2)
