@@ -12,7 +12,7 @@ Una línea por tarea: su estado y su archivo. El detalle va en cada archivo, y e
 
 - [x] T1 a T7c, T9 y T10, con sus puntos de control: `tasks/historial/`
 - [x] Las tandas 1 a 5: los 36 nudos en el sitio, con el filtro 1 (el filtro 2 se eliminó el 30 nov)
-- [ ] T8 La cabeza de turco: falta el paso del anillo, en marcha desde el 30 nov; entra a `main` después de los pilotos en 4K: `tasks/t/t8.md`
+- [x] T8 La cabeza de turco, con el paso del anillo: en `main` (3 dic) y en el sitio (6 dic). Queda aparte el video del paso 6: `tasks/t/t8.md`
 
 ## Fase 5: Blender, el motor y los videos
 
@@ -25,11 +25,12 @@ Una línea por tarea: su estado y su archivo. El detalle va en cada archivo, y e
 - [ ] T22b El video completo de los tres pilotos: `tasks/t/t22b.md`
 - [ ] T22c La utilería de «En la práctica»: `tasks/t/t22c.md`
 - [ ] «En la práctica» con más presencia, en los 36. El diseño, el código, los 33 textos y los cuadros de los pilotos, aprobados y en `main` (30 nov); la voz y la previa, aprobadas (1 dic): `tasks/t/practica.md`
-- [x] El viento en el motor: en `main`, con su sonido, aprobado; la comparación con las tres librerías, hecha (1 dic): ninguna vale la pena: `tasks/t/viento.md`
+- [x] El viento en el motor: en `main`, con su sonido, aprobado; la comparación con las tres librerías, hecha (1 dic): ninguna vale la pena: `tasks/historial/viento.md`
 - [ ] El amarre flojo, el error más común de los cuatro amarres, en la ficha y en el video. En `main` (30 nov); el sitio se publicó (no lleva el error); falta el flojo con cuerda, antes de T19: `tasks/t/amarre-flojo.md`
 - [ ] Pruebas de librerías (LUTs, n8ao, ambientCG, physically-based, los nodos de Blender y Sonniss; libuipc, Newton y OpenSimplex, en el viento): `tasks/t/librerias.md`
-- [ ] El campamento aclarado: los cuadros clave, sin empezar: `tasks/t/campamento.md`
+- [x] El campamento aclarado, en `main`: `tasks/historial/campamento.md`
 - [ ] Más rápido, el motor y el render (de la 24 a la 33): buscado y medido en parte (1 dic); falta que Gabriel decida: `tasks/t/velocidad.md`
+- [ ] La revisión del proyecto del 22 dic: la limpieza, la previa rápida, el aspecto de los videos y la ventana de código: `tasks/t/revision-22dic.md`
 - [ ] T24, lo opcional: los pasos animados en el visor, si Gabriel lo quiere: `tasks/t/t24.md`
 - [ ] T19 Todos los nudos a la vez, y el punto de control de la fase 5: `tasks/t/t19.md`
 - [ ] Abierto de T15, sin tarea: en el amarre redondo y el trípode, los ahorcados se ven como grapas sobre una banda plana: `tasks/historial/plan.md`

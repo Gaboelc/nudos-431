@@ -35,7 +35,7 @@ El trabajo se hace desde la pestaña Code de la app de Claude, en la computadora
 
 - **Una sola sesión a la vez trabaja en la carpeta de A:.** Una sesión en paralelo trabaja en su propio worktree de git, con el venv de A: (`A:/Scouts/06 Identidad/Diseños Propios/Libro Nudos/.venv/Scripts/python`) y desde la raíz de su worktree, para que importe su copia de `nudos`. Sus cambios llegan a `main` con un merge o un rebase.
 - **Mientras se itera, solo las pruebas de lo que cambia** (Gabriel, 29 nov): corre los archivos de prueba del código que tocas (`python -m pytest tests/test_<módulo>.py`, o con `-k`), y la suite entera una sola vez, antes de integrar a `main`, como pide la definición de terminado del plan.
-- **Una corrida pesada en el procesador y otra en la tarjeta a la vez** (Gabriel, 30 nov; hasta entonces, una sola). Van solas la suite entera, los videos en 4K y la que use las dos cosas, como un atado con las cinco fallas a la vez mientras dibuja fichas (87 a 99 % del procesador, medido). El motor, Blender y la suite comparten la CPU, la tarjeta y la memoria. Con otra sesión dibujando, la suite tarda varias veces más; dos renders en la misma tarjeta rinden solo un 15 % más que uno, y el 4K se quedó sin memoria al armarse con otras sesiones corriendo. Con Blender dibujando solo, el procesador va al 25 % y quedan 15 GB de RAM libres (medido el 30 nov). Antes de lanzar una corrida larga, mira si ya corre otra que use lo mismo (`Get-Process blender` y los `python` que gastan CPU). Si corre, espera a que termine o pregúntale a la gestora cuál va primero.
+- **El motor, en varias sesiones a la vez, y la tarjeta, de a una** (Gabriel, 21 dic; la regla entera, con los límites, en `CLAUDE.md`, «Cómo se trabaja con sesiones»). Van solas la suite entera, los videos en 4K y la que use las dos cosas, como un atado con las cinco fallas a la vez mientras dibuja fichas (87 a 99 % del procesador, medido). El motor, Blender y la suite comparten la CPU, la tarjeta y la memoria. Con otra sesión dibujando, la suite tarda varias veces más; dos renders en la misma tarjeta rinden solo un 15 % más que uno, y el 4K se quedó sin memoria al armarse con otras sesiones corriendo. Con Blender dibujando solo, el procesador va al 25 % y quedan 15 GB de RAM libres (medido el 30 nov). Antes de lanzar una corrida larga, mira si ya corre otra que use lo mismo (`Get-Process blender` y los `python` que gastan CPU). Si corre, espera a que termine o pregúntale a la gestora cuál va primero.
 
 ## Google Drive
 
@@ -56,12 +56,10 @@ El trabajo se hace desde la pestaña Code de la app de Claude, en la computadora
 
 ## Lo que vive fuera de git
 
-- `D:\nudos\cuadros\<slug>\`: el atado, los errores, «En la práctica» y los cuadros dibujados del video. No se borran: la previa siguiente sale de ahí y dibuja solo lo que cambió.
+- `D:\nudos\cuadros\<slug>\`: el atado, los errores, «En la práctica» y los cuadros dibujados del video. La previa siguiente sale de ahí y dibuja solo lo que cambió. Los cuadros de las previas (`completo-previa*`) se guardan sin comprimir y el programa no borra los que ya no sirven: el 22 dic pesaban más de 400 GB. Los del 4K sí se borran al armar.
 - `D:\nudos\previas\29-nov\`: las tres previas de T22b y `mesa-luz-antes-y-ahora.png`.
+- `D:\nudos\respaldo\git-antes-de-limpiar-22dic.bundle`: todo el git antes de la limpieza del 22 dic; al lado, `ramas-locales-borradas-22dic.txt`. Una rama se recupera con `git branch <nombre> <commit>`, o con `git fetch <bundle> <rama>`.
 - `D:\nudos\publicar`: el clon limpio para publicar.
-- `D:\nudos\ref\`: las referencias para `comparar` (`main-29`, `trepa-29` y sus `-motor`).
-- `D:\nudos\cuadros-ahorcados6`: un atado del amarre con el código final, que `video.atar` reusa si coincide la huella.
-- `D:\nudos\rescate\utileria\` (2,4 GB) y `D:\nudos\rescate\t22b\`: lo rescatado de los worktrees antes de archivarlos.
 - En A::
   - `build\falla\` y `build\atar\`: los cuadros de `prueba-falla` (el as de guía y la mesa) y la previa de la eslinga;
   - `build\utileria\apretados\`: las copias apretadas con el motor (el amarre, el tensor, el prusik y el pescador doble);

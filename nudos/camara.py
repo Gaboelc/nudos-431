@@ -61,20 +61,6 @@ class Metas:
     def __len__(self) -> int:
         return len(self.distancia)
 
-    @classmethod
-    def de_camara(cls, camara: dict, n: int) -> "Metas":
-        """Metas quietas en una cámara {pos, target, fov, aspecto}, para n cuadros."""
-        r, polar, az = angulos(camara)
-        return cls(np.tile(np.asarray(camara["target"], float), (n, 1)), np.full(n, r), np.full(n, polar),
-                   np.full(n, az), float(camara["fov"]), float(camara["aspecto"]))
-
-    @classmethod
-    def unir(cls, partes: list["Metas"]) -> "Metas":
-        a = partes[0]
-        return cls(np.vstack([p.blanco for p in partes]), np.concatenate([p.distancia for p in partes]),
-                   np.concatenate([p.polar for p in partes]), np.concatenate([p.az for p in partes]),
-                   a.fov, a.aspecto)
-
 
 def seguir(metas: np.ndarray, fps: float, retraso: float = RETRASO, sub: int = 4) -> np.ndarray:
     """Un resorte críticamente amortiguado que sigue a `metas` (n, k), cuadro por cuadro. Con una

@@ -58,6 +58,11 @@ Los comentarios del código y de las especificaciones que dicen `tasks/historial
 - `t24.md`: el visor
 - `antes-de-t19.md`: «Antes de T19»: los nudos que fallaban con el motor y los guiones de los 33
 - `cache.md`: el caché de los modelos
+- `escenas.md`: las escenas del campamento más reales, con las texturas y los modelos (pasó de `tasks/t/` el 22 dic; `nudos/lugares.py` la cita)
+- `campamento.md`: el campamento aclarado
+- `viento.md`: el viento en el motor, con la comparación de las tres librerías
+- `abok.md`: las referencias ABOK
+- `sello-4k.md` y `avance-render.md`: que un 4K hecho no se vuelva a dibujar, y el avance en una línea
 
 ## Del plan y de la lista
 

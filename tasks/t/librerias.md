@@ -45,7 +45,7 @@ Lo que decidió Gabriel el 30 nov, y quién prueba cada cosa:
 2. n8ao: no entra. El visor no cambia.
 3. physically-based y ambientCG: elegido, programado y dibujado con el código. Falta que entre a la integración y los cuadros para confirmarlo.
 4. Los sonidos de Sonniss: elegido el ambiente 5, «más bajo», y programado (`nudos/ambiente.py`). Falta integrarlo y oírlo en la previa. Los sueltos se ponen cuando se hagan sus lugares (abajo, en «Diseño», 4).
-5. Lo de la sesión del viento está en `tasks/t/viento.md`.
+5. Lo de la sesión del viento está en `tasks/historial/viento.md`.
 
 6. **SnapPy y Spherogram** (GPL-2+, unos 20 MB; después de integrar, como herramienta aparte, sin entrar al código): reconocer cada nudo por sus cruces. Antes de bajarlas, lo que ya se puede con código propio: el determinante del nudo en unas 40 líneas, en `D:\nudos\librerias\topologia` (`det.py`, `det3d.py`, `cierres.py` y `asdeguia.py`, de la gestora, 30 nov). Da lo esperado en 8 de 9 nudos libres: el simple 3, el ocho 5, y 1 en los seis que se hacen en el seno. En el as de guía el valor depende de cómo se unen las puntas (13 por encima, 9 por debajo), igual que en uno deducido aparte; las fuentes dicen que da el 6₂ (determinante 11), y eso queda por explicar. Un cruce volteado se nota en 65 de 94.
 7. **PyPardiso** (BSD, con MKL; cholespy como alternativa): medir el motor con lo ya guardado, después de integrar. Si entra, cambia las huellas: después de los pilotos.
@@ -176,7 +176,7 @@ Si el sí a las descargas tarda, la mitad se puede hacer antes (`hoy,medidos,esp
 
 - **La inversa del AgX:** ida y vuelta, 1 de 255 como mucho en los quince cuadros; el LUT contra el cálculo exacto, 0,8 de media y 1,4 en el 99 % de los píxeles (hasta 18 en unos pocos). La composición sin LUT contra la previa, de 2,3 a 3,8 de 255: es la compresión de la previa.
 - **El corte** (la media del cuadro con sus tarjetas). Hoy, el as de guía baja de 112 a 73 (−39), y el amarre, de 114 a 58 (−56). La copia de cine, −43 y −62; la escaneada, −37 y −54; Portra, −40 y −61; Pro 400H, −39 y −59; Kodachrome, −43 y −67. **Ninguna lo arregla.**
-- **Aclarar el campamento con la misma inversa,** sin película y sin volver a dibujar: con +0,5 pasos, −29 y −48; con +0,75, −23 y −44; con +1, −18 y −39. Los cuadros están en `lut-con-nombre.html`. Sirve para `tasks/t/campamento.md`.
+- **Aclarar el campamento con la misma inversa,** sin película y sin volver a dibujar: con +0,5 pasos, −29 y −48; con +0,75, −23 y −44; con +1, −18 y −39. Los cuadros están en `lut-con-nombre.html`. Sirve para `tasks/historial/campamento.md`.
 - **El tramo resaltado en gris** (paso 6 del as de guía): hoy, ámbar 73, cuerda 28 y mesa 128. Del ámbar a la cuerda, 45 hoy y de 38 (Kodachrome) a 47 (la escaneada y el cine); del ámbar a la mesa, 55 hoy y de 47 (la escaneada) a 68 (Kodachrome). Se distingue en todas.
 - **Los colores** (ΔE 2000 contra hoy): el azul, de 2 (Portra) a 10 (Kodachrome); el ámbar, de 2 (la escaneada) a 7 (Portra); el granate, de 3 (Pro 400H) a 10 (Kodachrome). Ningún par que haya que distinguir baja de 9; el granate y la cinta de la punta pasan de 17 a 9 en Portra, a 9,6 en Pro 400H y a 10,5 en la escaneada.
 
@@ -238,7 +238,7 @@ Con los lotes rescatados del comedor (toldo, árbol, esquina y ojal) y de la coc
 - **La tabla** de la repisa lleva `Wood096`, algo más oscura y cálida que la foto.
 - **Los recursos:** 15 mapas (22,6 MB) copiados a `recursos/texturas/` de A: (fuera de git): `Foliage001`, `Foliage002` y `LeafSet013` (color, opacidad, aspereza y relieve) y `Wood096` (color, aspereza y altura). La huella de cada uno y la del zip del que salieron están en `config/recursos.yaml`. `preparar` los comprueba como a los demás: en otra computadora, si falta uno, dice de dónde bajarlo.
 - **Pruebas:** `tests/test_pasto.py`, 19, en menos de 35 s, con los recursos y sin ellos. De 25 mutaciones, 24 las detecta alguna y la otra es la de control, que no cambia nada. Se tocó una línea de `tests/test_utileria.py` (el texto que dice Blender). Las vecinas (utilería, aspecto, planos, viento) pasan sin las que llaman a Blender. Falta la suite entera.
-- **Las huellas:** las del dibujo y del aspecto del campamento, y ninguna del motor (la tabla, en `tasks/t/campamento.md`).
+- **Las huellas:** las del dibujo y del aspecto del campamento, y ninguna del motor (la tabla, en `tasks/historial/campamento.md`).
 
 **El código en Blender (30 nov),** con el color A y al lado de lo aprobado y de los cuadros clave (que son con el pasto de hoy). Los lotes son los de los cuadros clave (`D:\nudos\ensayo-cuadros-clave`), el de la página de los materiales y los de `campamento-blender.html`, con el aspecto de `utileria.aspecto_de` y sin ninguna exposición a mano.
 

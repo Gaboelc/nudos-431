@@ -2,12 +2,12 @@
 
 Lo que hace cada orden en detalle: sus opciones, lo que deja y dónde, lo que necesita y las variables que lee en un worktree. `CLAUDE.md` nombra solo las de todos los días: cuando una orden cambie, actualiza aquí su entrada, y si es una de esas y cambia lo que hace, también ahí.
 
-Se corren desde la raíz del repositorio, con Python 3.11 o más reciente; en esta computadora, con el venv (`.venv/Scripts/python -m …`, ver «Dónde vive y cómo se trabaja» en `CLAUDE.md`).
+Se corren desde la raíz del repositorio, con Python 3.11 o más reciente; en esta computadora, con el venv (`.venv/Scripts/python -m …`, ver «Órdenes de todos los días» en `CLAUDE.md`).
 
 ## Instalar, construir y revisar un nudo
 
 - `python -m pip install -e .[dev]`: instala lo necesario.
-- `python -m nudos construir <slug>`: construye y comprueba todos los pasos y escribe `build/<slug>/modelo.json`. Si nada de lo que cambia el modelo cambió, sale del caché de los modelos («El caché de los modelos», en `CLAUDE.md`).
+- `python -m nudos construir <slug>`: construye y comprueba todos los pasos y escribe `build/<slug>/modelo.json`. Si nada de lo que cambia el modelo cambió, sale del caché de los modelos («El caché de los modelos», en `docs/entorno.md`).
 - `python -m nudos --motor <orden> …`: cualquier orden con el motor de física (T15d): los pasos se asientan y el terminado se aprieta con `nudos/fisica/asentar.py` en vez de `relajar()` y `apretar()`. Pone `NUDOS_MOTOR=1`. Sabe de cualquier nudo, libre o de plantilla, sobre cualquier anfitrión (T15f, las mallas en `nudos/fisica/solidos.py`); un anfitrión nuevo sin malla falla. Si `separar` no logra la cuerda de partida de un paso, o el paso queda fuera de los límites, el motor lo asienta otra vez desde la cuerda relajada (`libre.asentar_o_relajar`, antes de T19). Sirve también con `referencia`, que lo anota en `<carpeta>/motor.txt`, y con `comparar`, que avisa si una carpeta se armó con el motor y la otra no. Sin la opción, nada cambia.
 - `python -m nudos diagnostico <slug> [--pasos 2,4-5] [--todo]`: construye solo esos pasos, en segundos, y dice en pocas líneas qué falla o está cerca del límite y cerca de qué punto del YAML, como `gaza[3]`. Con `--todo`, también el error común, el nudo por detrás y los apretados. Los borradores lo usan en vez de scripts propios.
 - `python -m nudos hoja <slug> [--vista arriba|55] [--pasos 2,4-5]`: genera la hoja de revisión en `build/<slug>/`. Con `--pasos`, solo esos pasos. Un nudo que termina en un anillo lleva además el anillo por detrás y desenrollado, con cada cruce.
@@ -30,7 +30,7 @@ Se corren desde la raíz del repositorio, con Python 3.11 o más reciente; en es
 
 - `python -m nudos referencia <carpeta> [slug ...]`: construye a la vez los nudos de `modelado` o más (o los nombrados) y deja en `<carpeta>/<slug>/` su `modelo.json` y sus imágenes de impresión, fuera de `build/`. Conviene una carpeta fuera de A:, porque Drive bloquea borrar.
 - `python -m nudos comparar <antes> <después> [--reimprimir]`: compara dos carpetas de `referencia`, los `modelo.json` byte a byte y las imágenes en RGB, y dice qué cambió y cuánto. Con `--reimprimir`, vuelve a imprimir solos los nudos con el modelo igual y alguna imagen distinta, que suele ser variación del navegador. Para comprobar que un cambio de código no mueve los nudos hechos: `referencia` desde un worktree de `main` antes del código, `referencia` con el código nuevo y `comparar`. No escribas scripts propios para esto. Edge se actualiza solo, y con otra versión todas las imágenes cambian un poco: arma las dos carpetas el mismo día (`comparar` avisa si sus versiones no coinciden).
-- `python -m pytest`: corre todas las pruebas, mejor con `-n 4 --dist loadfile` (pytest-xdist). Si no cambió el código que construye, los modelos salen del caché de los modelos («El caché de los modelos», en `CLAUDE.md`): el 28 nov, con `NUDOS_PROCESOS=4` y la computadora libre, la suite (1085 pruebas) tardó 7 min 50 s con el caché y 19 min sin él. La primera corrida después de cambiar ese código vuelve a construir los nudos (ese día, 8 min). Con otras sesiones dibujando en Blender, todo tarda varias veces más.
+- `python -m pytest`: corre todas las pruebas, mejor con `-n 4 --dist loadfile` (pytest-xdist). Si no cambió el código que construye, los modelos salen del caché de los modelos («El caché de los modelos», en `docs/entorno.md`): el 28 nov, con `NUDOS_PROCESOS=4` y la computadora libre, la suite (1085 pruebas) tardó 7 min 50 s con el caché y 19 min sin él. La primera corrida después de cambiar ese código vuelve a construir los nudos (ese día, 8 min). Con otras sesiones dibujando en Blender, todo tarda varias veces más.
 
 ## El video
 

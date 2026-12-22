@@ -158,7 +158,7 @@ def flujo(E: dict) -> str:
     resumen = (f'<div class="cuenta"><p class="cifra"><b>{pct:.0f} %</b> <span>{hechos} de {len(filas)} pasos hechos</span></p>'
                f'<div class="llena" role="progressbar" aria-label="Pasos hechos" aria-valuemin="0" aria-valuemax="100" '
                f'aria-valuenow="{pct:.0f}"><span style="width:{pct:.1f}%"></span></div>'
-               f'<dl><div><dt>Hasta los pilotos en 4K</dt><dd>unas {cuanto(al_4k)}</dd></div>'
+               f'<dl>{f"<div><dt>Hasta las previas de los 33</dt><dd>unas {cuanto(al_4k)}</dd></div>" if al_4k else ""}'
                f'<div><dt>Hasta terminar los 36 videos</dt><dd>unos {cuanto(todo)}</dd></div></dl>'
                f'<p class="nota">Horas de máquina y de trabajo, estimadas con lo medido; no cuentan lo que tardes en mirar ni las noches '
                f'en que la máquina no corre.</p></div>')
@@ -191,7 +191,7 @@ def pagina() -> str:
     linea = linea[0].upper() + linea[1:]
     notas = [l for l in intro if l.startswith("- ")]
     total, pct, filas = avance(E["El avance"])
-    ahora = sum(1 for l in G["Ahora"] if re.match(r"\d+\. ", l))
+    ahora = sum(1 for l in G["Ahora"] if re.match(r"(\d+\.|-) ", l) and "**espera**" not in l.lower())
     freno = "La gestora no abre sesiones nuevas hasta que bajen de 6." if ahora > 5 else \
         "Con más de 5, la gestora no abre sesiones nuevas."
     cuando = f"<h3>Cuando estén</h3>{bloques(G['Cuando estén'])}" if "Cuando estén" in G else ""
