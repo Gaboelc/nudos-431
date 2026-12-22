@@ -15,7 +15,7 @@ pide al motor»), con piezas comunes:
 - `tripode`: el amarre trípode, que se ata acostado y se para, con la olla que se llena;
 - `redondo`: el amarre redondo, que se ata acostado, y el asta que se para con sus vientos y su bandera;
 - `ojal`: el simple que corre por el ojal del toldo (la pieza 5), con el toldo del as de guía;
-- `rama`: el puño de mono, que se lanza por encima de la rama alta (falta la corrida fina del tiro, y no está en
+- `rama`: el puño de mono, que se lanza por encima de la rama alta (el tiro todavía no pasa, y no está en
   `ESCENAS`);
 - `balde`: el ballestrinque doble en el poste de la repisa, con su firme hasta el asa del balde (falta «llenar», y no está
   en `ESCENAS`);
