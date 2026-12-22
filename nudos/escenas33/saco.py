@@ -41,13 +41,16 @@ DA_VUELTA = 2.0         # d: el radio con que la punta que cuelga se da vuelta h
 
 
 # La tela del cuello en el dibujo: fruncida pero blanda, se abomba entre las vueltas y ellas la hunden. En la escena el
-# cuello es el cilindro del poste de la ficha (1,5 d), donde se apoya la cuerda: la tela nunca queda más adentro.
+# cuello es el cilindro del poste de la ficha (1,5 d), donde se apoya la cuerda: la tela nunca queda más adentro que ese
+# saco, tampoco donde la cuerda del atado, que no conoce el saco, le entra.
 CUELLO = ((33.0, 11.0), (37.5, 7.5), (41.0, 3.9), (43.0, 2.7), (45.0, 2.3), (46.7, 2.25), (48.5, 2.3), (50.0, 2.5),
           (51.5, 3.0), (54.0, 4.6), (56.5, 5.2))     # (altura, radio), d: la tela suelta
 CUELLO_Z = (37.5, 54.0, 0.15)       # d: de dónde a dónde, y cada cuánto un anillo
 CUELLO_LADOS = 144                  # múltiplo de los 72 del resto del saco
 SUBE_LA_TELA = 1.2                  # d que sube la tela por cada d que se aparta, de lado, de la cuerda que la hunde
 CUERDA_R = 0.49                     # d: un pelo menos que la cuerda, para que no quede una raya de luz entre las dos
+SUAVE_TELA = 3                      # cuadros dibujados, a cada lado, en que la tela se acomoda a la cuerda (0,1 s)
+SEGUIDOS = 20                       # cuadros de la escena: dos dibujados más lejos que esto no van seguidos
 
 
 def _q(s: float) -> int:
@@ -99,7 +102,20 @@ def tela_del_cuello(W, saco: dict) -> dict:
         baja = np.sqrt(np.maximum(CUERDA_R ** 2 - s ** 2, 0.0))
         tope[i] = (r[cerca] - baja + SUBE_LA_TELA * np.maximum(s - CUERDA_R, 0.0)).min(axis=1)
     alto, radio = np.asarray(CUELLO, float).T
-    return {"z": z, "libre": PchipInterpolator(alto, radio)(z), "tope": np.maximum(tope, saco["perfil"][8][0])}
+    return {"z": z, "libre": PchipInterpolator(alto, radio)(z), "tope": np.maximum(tope, radio_del_saco(saco["perfil"], z)[:, None])}
+
+
+def tela_suave(topes: list, cuadros: list[int]) -> list:
+    """Los topes de la tela en los `cuadros` que se dibujan, sin saltos de uno a otro: en cada uno, el promedio de sus
+    vecinos del menor tope de los de cada uno. Todos esos menores cuentan al cuadro mismo, así que la tela nunca pasa de
+    su tope: no entra en la cuerda. Los cuadros sueltos no se mezclan."""
+    n, w = len(topes), SUAVE_TELA
+    corte = [0] + [i for i in range(1, n) if abs(cuadros[i] - cuadros[i - 1]) > SEGUIDOS] + [n]
+    out = []
+    for a, b in zip(corte, corte[1:]):
+        menor = [np.min(topes[max(i - w, a):min(i + w + 1, b)], axis=0) for i in range(a, b)]
+        out += [np.mean(menor[max(i - w, 0):i + w + 1], axis=0) for i in range(b - a)]
+    return out
 
 
 def colgada(p0, t0, largo: float, h: float, saco: dict) -> np.ndarray:
