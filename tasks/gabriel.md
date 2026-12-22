@@ -4,6 +4,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
+- **El apretado del as de guía** (22 dic, del atado; preguntada): `D:/nudos/atar-33/sesion/as-de-guia-apretado-a-b.png`. A, el del video aprobado; B, el que gana con la regla del 18 dic («el más apretado de los dos»), 4 % más apretado (66,4 d contra 69,0) pero torcido. Los pasos 2 a 7 no cambian. Recomendación: la A, como en el nudo aguja; el video terminado sigue igual. Frena el sello de todos los nudos.
 - **La ficha corregida de la eslinga de barril** (22 dic; **espera** a no-atan): «Sí, corregirlo». Primero la ve, después la ata con cuerda real (el filtro 1) y al final da el permiso para publicar esa página.
 - **El apretado de la eslinga de barril** (22 dic, de no-atan; **espera** la corrección del paso 4, que cambia los dos finales): `D:/nudos/no-atan/barril/eslinga-de-barril-dos-finales.png`. ¿El video termina como la ficha? Con el del motor, el firme se sale de la tapa y un lado del nudo se corre hacia el fondo; la medida lo daba por más apretado y aquí se equivoca. Recomendación: el de la ficha, como en el arnés de hombre («B, como la ficha»).
 - **La escena de la liberación rápida con el apretado C** (22 dic; **espera** la pieza del atado y la previa de las escenas): eligió la C. Se le muestra la escena con el nudo más apretado, cómo aguanta la ráfaga y cómo se suelta.
