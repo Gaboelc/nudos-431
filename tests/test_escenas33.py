@@ -2453,3 +2453,24 @@ def test_la_cuerda_del_tiro_no_se_roza_con_sus_propios_tramos():
     from nudos.fisica.contacto import DHAT, DMIN
     assert ERa.H > DMIN + DHAT + 0.05
     assert ERa.RAYLEIGH == 0.0                               # el otro freno que no la deja girar
+
+
+def test_una_cuerda_que_hace_un_gancho_en_el_aire_es_una_falla():
+    t = np.linspace(0.0, 1.0, 200)
+    baja = np.column_stack([0 * t, 120 * t, 460 - 440 * t])
+    assert ERa.con_gancho([baja], RAMA) == []
+    con = baja.copy()
+    con[:, 2] += 60 * np.exp(-((t - 0.5) / 0.03) ** 2)
+    assert "gancho" in ERa.con_gancho([baja, con], RAMA)[0]
+
+
+def test_la_rama_del_tiro_se_afina_como_la_del_lugar():
+    l = L.lugar("arboles")
+    s = ERa.la_del_lugar(l)
+    d = l.objeto("rama").datos
+    for q in (100.0, 140.0, 190.0):
+        C, r, u = L.en_la_rama(d, q)
+        assert abs(float(s.radio_en(q - L.PUNO_EN)) - r) < 1e-6
+        assert abs(float(s.distancia(C + [0.0, r, 0.0]))) < 1e-6
+    V = s.mallas_motor(0.1)[0].V
+    assert np.abs(s.distancia(V) + 0.1).max() < 1e-6
