@@ -1321,14 +1321,16 @@ COLA_RADIO = 2.0       # d: el radio con que la cola de más dobla hacia su dire
 # La cola de más, en U junto al nudo (`_cola_u`; Gabriel, 16 dic, y el 17: «aplicale lo mismo a todos los
 # que consideres»).
 COLA_EN_U = {"presilla-de-alondra", "ballestrinque", "constrictor", "vuelta-de-cornamusa",
-             "ballestrinque-doble", "nudo-de-liberacion-rapida", "media-llave-y-dos-cotes"}
+             "ballestrinque-doble", "nudo-de-liberacion-rapida", "media-llave-y-dos-cotes",
+             "tensor-ajustable"}
 # Las pausas con la cola en U, si no son todas. Ballestrinque doble, desde la 3: el paso 2, aprobado el 9 dic,
 # no cambia. Media llave y dos cotes, desde la 2: con la U en la 1, el motor no ataba el paso 2 (la segunda
 # vuelta al poste se zafaba, a 5,9 d de la pose; 16 dic). Liberación rápida, la 1 y la 2: con la U en la 3,
 # en el paso 4 la cuerda se estiraba un 1,3 % (18 dic). El fugitivo no va aquí: con la U en la 1 el paso 2
 # quedaba a 10 d de la pose (18 dic), en la 2 no cabe, y la de la 3 se acuesta al final (`COLA_U_AL_FINAL`).
+# Tensor ajustable, solo la 1 (Gabriel, 21 dic: «A»): el paso 2 traía la punta desde 86 d; ahora, desde 34.
 COLA_U_PAUSAS = {"ballestrinque-doble": {3, 4, 5}, "media-llave-y-dos-cotes": {2, 3, 4},
-                 "nudo-de-liberacion-rapida": {1, 2}}
+                 "nudo-de-liberacion-rapida": {1, 2}, "tensor-ajustable": {1}}
 # Los pasos en que la vuelta de la U se forma quieta, detrás de la punta (`_vuelta_u`, `_doblado`), y no
 # corriendo la cuerda por ella. Liberación rápida 2 (Gabriel, 21 dic: «Liberación y fugitivo»): al tirar,
 # la punta recorría la horquilla de la cola de la pausa 2 (unos 25 d de ida y otros tantos de vuelta) y se
