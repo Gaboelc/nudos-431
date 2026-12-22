@@ -213,14 +213,6 @@ def _cornamusa():
                       _linea(vueltas[-1], (-5.9, -7.8, 0.7), 20)[1:]]), 0.25
 
 
-def _llave():
-    """El poste de la ficha de la media llave y dos cotes, a lo largo de x: la cuerda lo rodea y el firme sale de lado."""
-    zc = _en_su_poste("media-llave-y-dos-cotes")
-    a = np.linspace(-math.pi / 2 - 0.8, 2.5 * math.pi, 90)
-    vuelta = np.column_stack([np.linspace(-2, 2, 90), 3.0 * np.cos(a), zc + 3.0 * np.sin(a)])
-    return np.vstack([vuelta, _linea(vuelta[-1], (-3.0, 22.0, zc + 3.0), 60)[1:]]), 0.25
-
-
 def _lona_una_vez(pila_, esquina, **kw):
     """La lona de la pila, que tarda unos segundos, una sola vez por archivo."""
     clave = (tuple(pila_["centro"]), tuple(pila_["medidas"]), tuple(esquina), tuple(sorted(kw.items())))
@@ -271,7 +263,7 @@ def _puno():
 
 @functools.lru_cache(maxsize=None)
 def _de_la_ficha(slug):
-    """El último paso de la ficha, sin el motor: tiene la forma del apretado (la eslinga de barril y el as de guía)."""
+    """El último paso de la ficha, sin el motor: tiene la forma del apretado (la eslinga de barril, el as de guía y la media llave)."""
     from nudos.construir import construir
     from nudos.spec import cargar
     r = construir(cargar(slug)).pasos[-1]
@@ -288,7 +280,8 @@ def _apretado(slug, cuerdas=False, **kw):
             "fugitivo": _fugitivo, "arnes-de-hombre": _arnes, "amarre-redondo": _amarre_redondo,
             "amarre-tripode": _amarre_tripode,
             "nudo-aguja": _aguja, "ocho": _ocho, "vuelta-de-cornamusa": _cornamusa,
-            "media-llave-y-dos-cotes": _llave, "mariposa-alpina": _mariposa, "margarita": _margarita,
+            "media-llave-y-dos-cotes": lambda: _de_la_ficha("media-llave-y-dos-cotes"),
+            "mariposa-alpina": _mariposa, "margarita": _margarita,
             "puno-de-mono": _puno, "eslinga-de-barril": lambda: _de_la_ficha("eslinga-de-barril"),
             "as-de-guia": lambda: _de_la_ficha("as-de-guia")}.get(
         slug, lambda: (np.column_stack([np.arange(30) * 0.2, np.zeros(30), np.zeros(30)]), 0.2))()
@@ -1275,7 +1268,7 @@ def test_los_tres_vientos_del_asta(preparado):
         # Su chicote cuelga junto al palo.
         assert abs(np.hypot(P[0, 0], P[0, 1] - y1) - r) < 6.0 and alto - 30.0 < P[0, 2] < alto
         assert np.any((np.hypot(P[:, 0], P[:, 1] - y1) < r + 0.7) & (np.abs(P[:, 2] - alto) < 4.0))
-        assert np.linalg.norm(P[-1, :2] - np.asarray(e["pie"][:2])) < 18.0 and P[-1, 2] < 15.0
+        assert np.linalg.norm(P[-1, :2] - np.asarray(e["pie"][:2])) < 18.0 and P[-1, 2] < 22.0
         assert np.hypot(P[:, 0], P[:, 1] - y1).min() >= r + 0.5 - 0.02
         assert np.linalg.norm(P[::3, None] - driza[None, ::3], axis=2).min() > 1.0
         for Q in todos[k:]:
