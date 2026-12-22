@@ -2644,6 +2644,26 @@ def _nudo_de(escena: str) -> str:
     raise AssertionError(f"ningún nudo lleva la escena {escena}")
 
 
+def test_el_perimetro_se_arma_con_su_pieza_y_no_con_la_del_video(monkeypatch, tmp_path):
+    """El video del ballestrinque lleva la cola en U, y la escena aprobada, la que cuelga (22 dic). La escena no mira los
+    tramos que le da el video: lee los de su carpeta."""
+    from types import SimpleNamespace
+
+    from nudos import escenas33 as E33, video
+    from nudos.escenas33 import al_dia
+    from nudos.spec import cargar
+    assert E33.PIEZA == {"perimetro-de-estacas": "ballestrinque-perimetro"}
+    monkeypatch.setattr(video, "carpeta_cuadros", lambda s: tmp_path / s)
+    monkeypatch.setattr(al_dia, "guardados", lambda d: [d.name])
+    pedidos = []
+    monkeypatch.setattr(al_dia, "exigir", lambda modelo, tramos, aviso: pedidos.append(tramos))
+    for escena in ("perimetro-de-estacas", "saco-de-arroz"):
+        monkeypatch.setitem(E33.ESCENAS, escena, lambda spec, modelo, tramos, aviso: tramos)
+        spec = cargar(_nudo_de(escena))
+        assert E33.aplicacion(spec, SimpleNamespace(spec=spec), ["del video"]) == [E33.PIEZA.get(escena, "del video")]
+    assert pedidos == [["ballestrinque-perimetro"], ["del video"]]
+
+
 def test_ninguna_escena_de_los_33_entra_todavia_al_video():
     """Entran a `main` apagadas (22 dic): varias esperan a Gabriel y ninguna tiene su dibujo. Al encender la primera, esta
     prueba pasa a decir cuáles son."""
