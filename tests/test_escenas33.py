@@ -2595,3 +2595,71 @@ def test_el_puno_colgado_muestra_el_lado_en_que_se_cruzan_las_vueltas():
     R = V.T @ np.diag([1, 1, np.sign(np.linalg.det(V.T @ U.T))]) @ U.T
     d = R @ ERa.cara()
     assert abs(d[0] * mira[1] - d[1] * mira[0]) < 0.05 and d @ mira > 0
+
+
+# --------------------------------------------------------------------------
+# Las escenas apagadas: ninguna entra al video sin su dibujo
+# --------------------------------------------------------------------------
+class _Lugar(Exception):
+    """El dibujo del video pidió este lugar."""
+
+
+def _lugar_que_dibuja(slug: str, monkeypatch, tmp_path) -> str | None:
+    """El lugar que el dibujo de «En la práctica» del video (`armado._dibujar_practica`) pide para un nudo, o None si no
+    sabe cuál es: con un cuadro de mentira, hasta que lo pide, sin Blender. Las carpetas, en `tmp_path`: el dibujo borra
+    la suya al empezar."""
+    from types import SimpleNamespace
+
+    from nudos import armado, utileria as U, video
+    from nudos.spec import cargar
+
+    def pide(clave, *_, **__):
+        raise _Lugar(clave)
+    monkeypatch.setattr(video, "carpeta_cuadros", lambda s: tmp_path / s)
+    monkeypatch.setattr(U, "lugar", pide)
+    monkeypatch.setattr(L, "lugar", pide)
+    mo = SimpleNamespace(formato="horizontal", planos=[SimpleNamespace(tipo="practica", desde=0, hasta=1)],
+                         cuadros=[SimpleNamespace(practica=0)], practica={})
+    try:
+        armado._dibujar_practica(SimpleNamespace(spec=cargar(slug)), mo, ["cuadro"], {"cuadro"}, lambda *_: None)
+    except _Lugar as e:
+        return str(e)
+    except KeyError:
+        return None
+    raise AssertionError("el dibujo del video ya no pide su lugar: esta prueba no lo ve")
+
+
+def _nudo_de(escena: str) -> str:
+    from nudos import RAIZ
+    from nudos.spec import cargar
+    for ruta in sorted((RAIZ / "specs").glob("*.yaml")):
+        v = cargar(ruta.stem).video
+        if v is not None and v.aplicacion is not None and v.aplicacion.escena == escena:
+            return ruta.stem
+    raise AssertionError(f"ningún nudo lleva la escena {escena}")
+
+
+def test_ninguna_escena_de_los_33_entra_todavia_al_video():
+    """Entran a `main` apagadas (22 dic): varias esperan a Gabriel y ninguna tiene su dibujo. Al encender la primera, esta
+    prueba pasa a decir cuáles son."""
+    from nudos import RAIZ
+    from nudos import escenas33 as E33
+    from nudos.spec import cargar
+    assert E33.EN_EL_VIDEO == frozenset()
+    assert not [r.stem for r in (RAIZ / "specs").glob("*.yaml") if E33.tiene(cargar(r.stem))]
+
+
+def test_una_escena_entra_al_video_solo_con_su_dibujo_conectado(monkeypatch, tmp_path):
+    from nudos import escenas33 as E33
+    assert E33.EN_EL_VIDEO <= set(ESCENAS)
+    sin_dibujo = [e for e in sorted(E33.EN_EL_VIDEO)
+                  if _lugar_que_dibuja(_nudo_de(e), monkeypatch, tmp_path) != PL.LUGAR[e]]
+    assert not sin_dibujo, f"en EN_EL_VIDEO sin que el video las sepa dibujar en su lugar: {sin_dibujo}"
+
+
+def test_la_prueba_del_dibujo_conectado_distingue(monkeypatch, tmp_path):
+    """El piloto, que el video sí dibuja, pide su lugar; una de los 33 sin conectar, no."""
+    assert _lugar_que_dibuja("as-de-guia", monkeypatch, tmp_path) == "comedor"
+    from nudos.escenas33 import EN_EL_VIDEO
+    for escena in sorted(set(ESCENAS) - EN_EL_VIDEO)[:1]:
+        assert _lugar_que_dibuja(_nudo_de(escena), monkeypatch, tmp_path) is None
