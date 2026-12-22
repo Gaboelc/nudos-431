@@ -70,6 +70,8 @@ Queda 1,5 d más abajo que la copia del lugar, porque el cordón cargado se ende
 
 **La cuerda del nudo, unida a la que sigue** (22 dic): dibujadas aparte, la unión se veía como un corte. `Escena33.piezas(k)` da las cuerdas como se dibujan: la del nudo lleva unidos hasta 170 d de la vecina en cada punta (`JUNTA_LARGO`), y la usan la previa (`previa.cuerdas_previa`) y el dibujo (`dibujo.cuadros_de`, con la trenza contada desde el nudo). Vale para el tensor, el perímetro, el ojal, la roldana y la linterna; las medidas siguen con las cuerdas como están. Quedan uniones solo donde la cuerda se ve muy fina, de lejos, y donde se juntan las dos patas de la linterna.
 
+**Los verticales con la lente del video** (Gabriel, 22 dic: «Apruebo», con `verticales-hoy-y-propuesto.png`): en `planos.TOMAS`, `angosto` es la mira del vertical (la cámara entera se corre, sin girar) y `alto`, cuánto se aleja. Corridas: `tensor`, `viento-tela`, `tienda-costado`, `perimetro`, `perimetro-tenso`, `esquina-poste`; más lejos: `amarre-cerca` del asta y `saco`; las dos cosas: `amarre-cerca` del fogón. El horizontal de las 170 tomas sale idéntico.
+
 **Lo que sigue** (21 dic): rehacer cada previa cuando el atado mande su pieza (tensor sin ondas, constrictor, margarita, ballestrinques, pescador doble, liberación, cornamusa, nudo aguja), de a un proceso y con más de 8 GB libres. El dibujo en Blender de los amarres acostados y de lo aprobado, en la ventana que dé la gestora. Antes de integrar, la suite entera, también en su ventana: no se ha corrido con lo de hoy.
 
 **Dos cosas que las previas enseñaron (21 dic):**
