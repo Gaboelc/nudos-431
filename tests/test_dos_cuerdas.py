@@ -1098,6 +1098,53 @@ def test_el_video_mira_al_prusik_como_su_ficha(modelos, poses):
     assert all(np.array_equal(c.X, p.X) for c, p in zip(sim, P))
 
 
+def test_ninguna_punta_del_prusik_sale_en_el_cuadro(modelos, poses):
+    """La gruesa sigue derecho por los dos lados (TENDIDA) y los tramos, hasta sus 45 d: en la previa del 21 dic se veía
+    una punta de cada una, como si fueran chicotes. Ninguna punta entra en las tomas, ni en horizontal ni en vertical, y
+    lo que se agrega va en la mesa, derecho, sin mover el resto."""
+    from nudos import prueba_atar
+    from nudos.dos_cuerdas import TENDIDA
+    from nudos.video import Cuadro, tomas
+    m, P = modelos["prusik"], poses["prusik"]
+    for p in P:
+        gruesa = p.cuerdas[0]
+        assert np.isclose(gruesa.o, TENDIDA / 2, atol=0.2) and gruesa.cola == 0.0, p.n
+        fuera = gruesa.X[np.abs(gruesa.X[:, 1]) > 41.0]
+        assert np.ptp(fuera[:, 0]) < 0.1 and np.ptp(fuera[:, 2]) < 0.1, p.n
+        assert gruesa.X[0, 1] < -69.0 and gruesa.X[-1, 1] > 69.0, p.n
+    sim = [Cuadro(P[k].X, P[i].n, "aire", None) for i in range(1, len(P)) for k in (i - 1, i)]
+    for formato in ("horizontal", "vertical"):
+        for n, par in tomas(m, sim, formato)[0].items():
+            for c in par:
+                M = prueba_atar._mirar(np.asarray(c["pos"]), np.asarray(c["target"]))
+                th = np.tan(np.radians(c["fov"]) / 2)
+                for q in P[n - 1].cuerdas:
+                    v = (q.X[[0, -1]] - M[:3, 3]) @ M[:3, :3]
+                    fuera = (np.abs(v[:, 0]) > -v[:, 2] * th * c["aspecto"]) | (np.abs(v[:, 1]) > -v[:, 2] * th)
+                    assert np.all(fuera | (v[:, 2] >= 0)), (formato, n)
+
+
+def test_el_prusik_se_aprieta_como_su_ficha_y_la_cuerda_sale_mitad_por_cada_tramo(modelos):
+    """El motor tomaba el segundo firme del cordino por un chicote: lo tiraba de la punta de la última vuelta y lo
+    separaba del otro (21 dic). Con las rondas de su ficha, como el pescador, los tramos salen del medio, y lo que el
+    nudo suelta sale por los dos: el medio de la gaza queda en su lugar."""
+    from nudos import animar
+    m = modelos["prusik"]
+    assert animar.aprieta_como_ficha(m.spec)
+    final = m.pasos[-1]
+    a, b = final.reparto.tramos[1]
+    F = np.asarray(final.puntos)[a:b + 1]
+    Y = animar._rondas_como_ficha(m.spec, final)[-1][a:b + 1]
+    assert len(Y) == len(F)
+    assert abs(np.linalg.norm(np.diff(Y, axis=0), axis=1).sum() / ((b - a) * final.h) - 1) < 5e-3
+    sale = F[[0, -1], 0] - Y[[0, -1], 0]
+    assert sale.min() > 10.0 and abs(sale[0] - sale[1]) < 0.5, sale
+    medio = len(F) // 2
+    assert np.linalg.norm(Y[medio] - F[medio]) < 1.5
+    tramos = Y[(Y[:, 0] < -9.0) & (Y[:, 0] > -40.0)]
+    assert np.abs(tramos[:, 1]).max() < 1.0            # los dos siguen juntos, en el medio
+
+
 def test_sin_giro_la_camara_del_video_es_la_de_siempre(modelos, poses):
     """Los demás nudos no llevan `giro`: la cámara sale de la vista «3d» exacta, sin redondeos."""
     from nudos import SPECS
