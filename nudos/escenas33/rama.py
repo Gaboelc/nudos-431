@@ -31,8 +31,8 @@ Z = np.array([0.0, 0.0, 1.0])
 G = 9.81 / 0.008        # d/s²: la gravedad
 
 # El atado, en el aire
-CAE_DESDE = 19.0        # d: del centro del puño, donde el firme empieza a colgar: las vueltas flojas llegan a 18
-CAE_ANCHO = 12.0
+CAE_DESDE = 8.0         # d: por debajo del centro del puño, donde el firme ya salió de las vueltas y empieza a colgar. En la ficha
+CAE_ANCHO = 5.0         # va acostado en la mesa y dobla de golpe a los 10: en el aire parecía un gancho
 EN_TIERRA = 40.0        # d: lo que se ve del firme en la tierra, mientras se ata
 
 # El tiro
@@ -350,9 +350,17 @@ def marco_del_atado(c, foco, toma) -> np.ndarray:
 
 
 def colgado(W, foco) -> np.ndarray:
-    """La cuerda W (del firme al chicote) mientras se ata: el firme cuelga, y las vueltas quedan como están."""
-    # `caer` deja quieta la punta que ya está en el nudo: con el centro después del chicote, solo cae el firme.
-    return P.caer(np.vstack([np.asarray(W, float), foco]), foco, desde=CAE_DESDE, ancho=CAE_ANCHO, peso=1.0)[:-1]
+    """La cuerda W (del firme al chicote) mientras se ata: el firme cuelga a plomo, y las vueltas quedan como están."""
+    W = np.asarray(W, float)
+    s = np.minimum.accumulate(P.suave((float(foco[2]) - W[:, 2] - CAE_DESDE) / CAE_ANCHO))
+    d = W[:-1] - W[1:]
+    largo = np.linalg.norm(d, axis=1)
+    ok = (largo > 0) & (s[:-1] > 0)
+    d[ok] = largo[ok, None] * P._hacia_abajo(d[ok] / largo[ok, None], s[:-1][ok])
+    X = W.copy()
+    X[:-1] = W[-1] + np.cumsum(d[::-1], axis=0)[::-1]
+    X[:, 2] = P.tierra(X[:, 2])
+    return X
 
 
 def al_suelo(X) -> np.ndarray:
