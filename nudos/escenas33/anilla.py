@@ -33,10 +33,11 @@ CUELGA_S = 1.5          # s: después de apretar, lo que tardan el seno y el chi
 RAFAGA_S = 7.0          # s: el viento, con su ráfaga, hasta quedar quieto
 QUIETOS = 4             # nodos de cada punta de la línea que no se mueven en el viento
 ALAMBRE_MIN = 0.05      # d: el radio de la malla del alambre, que es más fino que lo que el motor mete sus mallas
-POR_FUERA = 0.27        # d: y por eso la malla va esto más afuera: tensa, la cuerda toca el alambre que se dibuja
+POR_FUERA = 0.31        # d: y por eso la malla va esto más afuera: tensa, la cuerda toca el alambre que se dibuja (con 0,27, la del
+                        # apretado corto empezaba 0,02 d adentro y el motor no arranca)
 SOSTIENE = 400.0        # N: lo que aguanta el tensor de la estaca
 TIRON = 14.0            # d/s: la mano que tira del chicote
-TIRON_FUERZA = 30.0     # N
+TIRON_FUERZA = 20.0     # N: con el apretado corto se suelta entero (Gabriel, 22 dic); con el largo de antes, ni con 30
 TIRON_BAJA = 0.35       # lo que el tirón va hacia abajo por cada d hacia el lado
 CAE_S = 2.5             # s: lo que se ve caer la cuerda suelta
 ENTRA_MAX = 0.08        # d: lo que la cuerda, que es blanda, se puede hundir en el alambre
