@@ -1457,6 +1457,20 @@ def test_un_viento_tenso_se_queda_cerca_de_su_comba_con_el_viento(redondo):
         assert 0.2 < m["viento"]["mueve"] < 10.0, nombre
 
 
+def test_las_dos_puntas_de_la_margarita_tensa_quedan_en_la_linea_del_tendedero():
+    """Con el giro de la copia del lugar, un firme salía más abajo que la línea y el otro más arriba."""
+    from nudos.escenas33.tendedero import en_linea
+    x = np.linspace(-28.0, 28.0, 281)
+    Xf = np.column_stack([x, 1.6 * np.tanh(x / 10.0), 0.5 + 2.0 * np.exp(-(x / 6.0) ** 2)])
+    wl = RE._u(np.array([410.0, 287.0, 0.0]))
+    R, centro = en_linea(Xf, np.array([0.5, 0.3, 1.5]), wl)
+    Y = (Xf - centro) @ R.T
+    for punta in (Y[0], Y[-1]):
+        assert np.linalg.norm(punta - (punta @ wl) * wl) < 1e-6
+    assert Y[0] @ wl < 0.0 < Y[-1] @ wl and abs(np.linalg.det(R) - 1.0) < 1e-9
+    assert (R @ np.array([0.0, 0.0, 1.0])) @ np.cross([0.0, 0.0, 1.0], wl) > 0.99      # la cara de la ficha, adelante
+
+
 def test_los_cotes_de_un_viento_van_sobre_su_linea_sin_codo():
     """En la copia, la línea salía horizontal del palo y doblaba 58° después de los cotes (la gestora, 21 dic)."""
     eje, w = np.array([0.0, 3.0, 250.0]), np.array([1.0, 0.0, 0.0])
