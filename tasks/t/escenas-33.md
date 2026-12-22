@@ -49,7 +49,7 @@ Queda 1,5 d más abajo que la copia del lugar, porque el cordón cargado se ende
   - Los vientos, sin codos: los cotes de la media llave (`redondo.inclinado`) y el tensor (`redondo.tensores`) se inclinan con la línea tensa, y los chicotes de arriba cuelgan (`redondo.chicote_colgado`). Antes la línea doblaba 58° junto al palo y 37° junto a la estaca.
   - Por decidir: los vientos del lugar «asta» van arqueados 41 d porque sus dos nudos no miran a la línea. La propuesta, en `asta-vientos-propuesta.png`: derechos, sin codos, con los chicotes caídos y, en la estaca, el terminado del tensor de la ficha, sin el motor (`construir(…).apretado` sin `NUDOS_MOTOR`): cabe en las tres estacas sin tocarlas. En las de la tienda no se ha probado. `lugares.py` no cambia hasta que Gabriel conteste.
   - «amarres» también sigue a los amarres mientras están acostados. La driza y la bandera aparecen en el corte de «izar». La tela de la bandera gira y no ondea.
-- **Media llave, ballestrinque doble y liberación:** esperan el atado nuevo.
+- **Media llave, ballestrinque doble y liberación:** esperan el atado nuevo. La pieza de la liberación en su lugar (`nudo-de-liberacion-rapida-lugar`) no se usa: en el paso 4 la cola va en zigzag, cuadros 60 a 700 de 1028 (`D:/nudos/atar-33/lugar/ondas-fina.png`); el atado la corrige después de la margarita.
 - **Pescador:** espera su atado guardado.
 - **Pescador doble:** su atado también es viejo; espera el nuevo. La vuelta de escota espera el suyo.
 
