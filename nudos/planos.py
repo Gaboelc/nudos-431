@@ -1115,7 +1115,9 @@ TOMAS = {
         "perimetro": {"mira": (200.0, -425.0, 40.0), "pos": (-150.0, -560.0, 110.0), "alto": 1.5},
         "perimetro-tenso": {"mira": (110.0, -425.0, 45.0), "pos": (-110.0, -525.0, 90.0), "alto": 1.5},
         # La mira, bajo el suelo: así entran enteros los dos nudos de la estaca 1 y sus chicotes (Gabriel, 21 dic: la B).
-        "perimetro-lejos": {"mira": (0.0, -150.0, -20.0), "pos": (-760.0, -760.0, 330.0), "alto": 1.6},
+        # En el horizontal, más abajo todavía, para que haya suelo bajo el pie de la estaca.
+        "perimetro-lejos": {"mira": (0.0, -150.0, -20.0), "ancho": (0.0, -150.0, -32.0), "pos": (-760.0, -760.0, 330.0),
+                            "alto": 1.75},
         # El viento del alero de la esquina −y de la puerta: el nudo de liberación rápida en su anilla y el tensor
         # ajustable en el pie de su estaca.
         "tensor": {"mira": (137.5, -272.0, 8.0), "pos": (95.0, -306.0, 28.0), "alto": 1.3},
@@ -1249,7 +1251,7 @@ TOMAS = {
 def tomas(lugar, ap: dict | None, asp: float, area=None) -> dict:
     """Las tomas de un lugar como cámaras del video (pos, target, fov y aspecto), todas con el mismo campo
     de visión. En el vertical (`asp` < 1) se alejan su `alto` y suben lo que mira, para que quede en el
-    medio de `area` (el nudo, entre el 22 % y el 62 % del alto)."""
+    medio de `area` (el nudo, entre el 22 % y el 62 % del alto). `ancho`: la mira del horizontal, si es otra."""
     from . import utileria as U
     out = {}
     for nombre, t in TOMAS[lugar.clave].items():
@@ -1259,7 +1261,7 @@ def tomas(lugar, ap: dict | None, asp: float, area=None) -> dict:
             centro = _centro_tabla(lugar) if "tabla" in t else _centro_palo(lugar)
             mira = centro + np.asarray(t.get("tabla", t.get("palo")))
         else:
-            mira = np.asarray(t["mira"], float)
+            mira = np.asarray(t["ancho"] if asp >= 1.0 and "ancho" in t else t["mira"], float)
         if "pos" in t:
             pos = np.asarray(t["pos"], float) + (centro if "tabla" in t or "palo" in t else 0.0)
         else:
