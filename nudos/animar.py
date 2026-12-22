@@ -952,6 +952,10 @@ def _rondas_como_ficha(spec, final, mapa: list | None = None) -> list[np.ndarray
             hacia = hacia / max(float(np.linalg.norm(hacia)), 1e-12)
             k = max(2, int(math.ceil(falta / h0)) + 1)
             ext = Y[0] + np.linspace(falta, 0.0, k)[:, None] * hacia
+            # Sin meterse en la mesa: en el tensor ajustable, el firme de la ficha baja 2° hacia su punta, y en
+            # 20 d la cuerda que salía quedaba 0,3 d bajo ella. La mesa paraba la mano y el apretado se trababa
+            # (21 dic).
+            ext[:, 2] = np.maximum(ext[:, 2], min(float(Y[0, 2]), 0.5))
             partes_y.append(_uniforme(np.vstack([ext[:-1], Y]), b0 - a0 + 1))
             if k_ == 0:
                 mapas.append((u[a1:b1 + 1].copy(),
