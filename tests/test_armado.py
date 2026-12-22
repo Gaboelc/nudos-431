@@ -1484,23 +1484,23 @@ def test_la_practica_con_ajustes_va_sin_temblor_y_a_24_y_con_el_trazado(monkeypa
 def test_los_ajustes_de_la_practica_van_en_el_4k_y_el_reel_de_los_33_y_no_en_los_pilotos(monkeypatch):
     """Los tres pilotos ya están hechos y no se rehacen: la base de los cuadros de su «En la práctica» es la de antes, bit a
     bit, y así no se vuelven a dibujar. La de los 33 en 4K y en el reel lleva los ajustes y el código de utileria_ajustes.py
-    y video_ajustes.py, que no están en CODIGO_PRACTICA: si cambian, cambia solo la suya. Las previas, como antes."""
+    y video_ajustes.py, que no están en CODIGO_PRACTICA: si cambian, cambia solo la suya. Las previas, sin ajustes: solo con la cinta de los 33."""
     from nudos.video import CODIGO_RENDER, FORMATOS, _codigo, _huella
     for g in (A.GUION_UTILERIA_AJUSTES, A.GUION_AJUSTES):
         assert g not in A.CODIGO_PRACTICA and g not in CODIGO_RENDER
     mo = {f: SimpleNamespace(formato=f, practica={"huella": "h"}) for f in FORMATOS}
 
-    def antes(f):
-        # La de main antes de los ajustes: la de los cuadros de «En la práctica» de los pilotos.
+    def antes(f, slug):
+        # La de main antes de los ajustes: la de los cuadros de «En la práctica» de los pilotos. En los 33, con la cinta.
         return _huella("practica", _codigo(*A.CODIGO_PRACTICA), f, FORMATOS[f]["tam"], A._muestras_practica(f), "h",
-                       A.GPU_PRACTICA)
+                       A.GPU_PRACTICA, *([A._cinta(slug)] if slug == "ocho" else []))
     bases = {}
     for f in FORMATOS:
         for slug in ("ocho", *A.PILOTOS_HECHOS):
             con = f in ("horizontal", "vertical") and slug == "ocho"
             assert A._ajustes_practica(slug, f) == (A.AJUSTES_PRACTICA if con else {}), (slug, f)
             bases[slug, f] = A._base_practica(mo[f], slug)
-            assert (bases[slug, f] == antes(f)) == (not con), (slug, f)
+            assert (bases[slug, f] == antes(f, slug)) == (not con), (slug, f)
     assert "sin_trazado" not in A._ajustes_practica("ocho", "horizontal")
     # La clave de cada cuadro usa la base de su nudo.
     import inspect
@@ -1535,6 +1535,34 @@ def test_la_practica_de_los_33_se_dibuja_con_su_guion_y_sus_ajustes(practica, bl
     motor = MOTOR_VIDEO.split(":")[0]
     assert piloto.lote["ajustes"] == {**AJUSTES_MOTOR[motor], "muestras": 32}
     assert otro.lote["ajustes"] == {**AJUSTES_MOTOR[motor], "muestras": 24, "sin_temblor": True}
+    # Y la cinta de la punta: la del lugar en el piloto, y la blanca en el otro.
+    assert [b.lote["lugares"][0]["aspecto"] for b in (piloto, otro)] == [{}, {"cinta": list(A.CINTA_33)}]
+
+
+# --------------------------------------------------------------------------
+# La cinta de la punta de los 33 (Gabriel: «C, blanca», 22 dic)
+# --------------------------------------------------------------------------
+def test_la_cinta_blanca_va_en_los_33_y_no_en_los_pilotos(monkeypatch):
+    """En todos los formatos, en el estudio y en «En la práctica». La huella de los pilotos no sabe de ella: con otra cinta
+    cambia solo la de los 33. La que se usa por defecto, la de los pilotos, sigue en nudos/aspecto.py."""
+    from nudos.aspecto import lote_video
+    from nudos.video import FORMATOS
+    x = np.linspace(0, 12, 61)
+    X = np.column_stack([x, 0 * x, 0 * x])
+    cam = V.toma(X, 0.7, 0.0, 16 / 9)
+
+    def bases(slug, formato):
+        mo = SimpleNamespace(formato=formato, cuadros=[V.Cuadro(X, 1, "pasar", None, camara=cam)], practica={"huella": "h"})
+        i = A.info_escena(SimpleNamespace(spec=SimpleNamespace(slug=slug, cuerdas=[])), mo, "estudio", [])
+        roja = lote_video("estudio")["aspecto"]["cinta"]
+        assert tuple(i["aspecto"]["cinta"]) == (A.CINTA_33 if slug == "ocho" else roja), (slug, formato)
+        return i["base"], A._base_practica(mo, slug)
+    slugs = ("ocho", *A.PILOTOS_HECHOS)
+    antes = {(s, f): bases(s, f) for s in slugs for f in FORMATOS}
+    monkeypatch.setattr(A, "CINTA_33", (1, 2, 3))
+    for (s, f), (mesa, practica) in antes.items():
+        m, p = bases(s, f)
+        assert (m == mesa, p == practica) == ((s != "ocho",) * 2), (s, f)
 
 
 def test_el_fondo_no_cuenta_la_camara_del_final_que_se_mueve(monkeypatch):
@@ -1557,7 +1585,7 @@ def test_el_fondo_no_cuenta_la_camara_del_final_que_se_mueve(monkeypatch):
         planos = [MO.Plano("cierre", "campamento", "cierre", 0, 20), MO.Plano("cierre", "campamento", tipo, 20, 50)]
         return SimpleNamespace(formato="previa", cuadros=cuadros, planos=planos)
 
-    modelo = SimpleNamespace(spec=SimpleNamespace(cuerdas=[]))
+    modelo = SimpleNamespace(spec=SimpleNamespace(slug="ocho", cuerdas=[]))
     sigue = [cam(109.0 + 4 * j) for j in range(1, 31)]                 # la C: se aleja hasta 229
     quieto, movido = montaje([cam(109.0, 40.0)] * 30, "quieto"), montaje(sigue, "final")  # hoy: el último del cierre, abierto
     a, b = (A.info_escena(modelo, m, "campamento", []) for m in (quieto, movido))

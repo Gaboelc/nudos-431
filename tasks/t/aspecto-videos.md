@@ -4,7 +4,7 @@ Gabriel, 22 dic: «Para que los videos se vean mejor: Me parecen las 3». Salen 
 
 ## Qué falta
 
-1. **La cinta de la punta:** que Gabriel elija en `D:/nudos/aspecto-videos/punta.png`. Con el naranja nuevo, la roja casi se confunde. Recomendada, la C (blanca).
+1. **La cinta de la punta en la cuerda crema:** la blanca ya está elegida y programada (abajo, «La cinta blanca, programada»), pero en la crema casi se pierde. Falta que Gabriel diga qué cinta lleva la crema; recomendada, la negra, con su cuadro de Blender cuando haya ventana.
 2. **La luz de «En la práctica»:** que Gabriel elija en `D:/nudos/aspecto-videos/luz.png`. Recomendada, la C.
 3. **La tarjeta y la cuerda:** (a) que la tarjeta no tape la cuerda: lámina `tarjeta.png` entregada, en la fila de Gabriel; recomendé la B (abajo, «La prueba de la tarjeta»); (b) el brillo de la cuerda: lámina `brillo.png` entregada; recomendé la B (abajo, «La prueba del brillo de la cuerda»).
 4. **Lo elegido entra todo junto al final, una sola vez,** porque `render/blender/aspecto.py` y `nudos/trenza.py` están en la huella de todos los cuadros. `nudos/lugares.py`, `render/blender/lugares.py` y `nudos/video.py` no se tocan hasta que la rama de las escenas (`claude/escenas-33-549ea1`) esté en `main`.
@@ -40,7 +40,20 @@ Cuadros de Blender a 1920 × 1080, con los ajustes del 4K de los 33, el color, l
 
 ### La punta con el naranja nuevo (22 dic)
 
-El as de guía a los 58 s, paso 5: el tramo resaltado llega hasta la cinta. Diferencia de color entre la cinta y el naranja: 22 con el ámbar de antes y **8 con el naranja elegido**. De lejos, la punta se pierde. Salidas, con el naranja elegido: cinta roja oscura (150, 8, 24), 18; **cinta blanca (236, 233, 226), 47**. Un naranja a medio camino (240, 126, 16) llega solo a 14 y se acerca más a la mesa: quedó fuera de la lámina. Ninguna especificación ni guion nombra el color de la cinta. La cinta de «En la práctica» es otra (226, 92, 22) y no tiene este problema, porque ahí no hay tramo resaltado.
+El as de guía a los 58 s, paso 5: el tramo resaltado llega hasta la cinta. Diferencia de color entre la cinta y el naranja: 22 con el ámbar de antes y **8 con el naranja elegido**. De lejos, la punta se pierde. Salidas, con el naranja elegido: cinta roja oscura (150, 8, 24), 18; **cinta blanca (236, 233, 226), 47**. Un naranja a medio camino (240, 126, 16) llega solo a 14 y se acerca más a la mesa: quedó fuera de la lámina. Ninguna especificación ni guion nombra el color de la cinta. La cinta de hoy es (226, 92, 22) en la mesa y en «En la práctica»; ahí no hay tramo resaltado.
+
+### La cinta blanca, programada (22 dic)
+
+Gabriel, 22 dic: «C, blanca». Va en los 33, en todos los formatos (también las previas), en la mesa y en «En la práctica»: `armado.CINTA_33` y `armado._cinta`. No toca ningún archivo de las huellas.
+
+- **Los pilotos no se mueven:** `info_escena` y `_base_practica` dan lo mismo que antes en los tres, en todos los formatos, en el estudio, en el campamento y en «En la práctica» (12 de 12 cada uno). En los 33 cambian todas.
+- **Las escenas de los 33:** `nudos/escenas33/dibujo.py` (en su rama) arma su propio lote y todavía no lee la cinta. Al conectarlas al video hay que sumarle `armado._cinta(slug)` a `datos["aspecto"]`. Varias de sus cuerdas van hoy sin cinta.
+- **`video.video_pasos`**, el de T18, solo con los pasos, sigue con la roja: está en `nudos/video.py`, que no se toca. No es el video que se publica.
+- **En la cuerda negra se ve bien:** 35 de diferencia en el as de guía; junto al naranja, 46.
+- **En la crema casi se pierde:** 7 de diferencia, contra 58 de la roja, y la trenza de la crema sola varía más que eso (unos 19). Medido en el pescador doble, «Cómo saber que quedó bien», sobre un cuadro de la previa del 15 dic con la cinta retocada (`D:/nudos/aspecto-videos/punta-crema.png`), no con un dibujo de Blender. De cerca queda la diferencia de textura, lisa contra trenzada. Donde el tramo resaltado llega a la punta no hay problema.
+  - Nudos: **pescador, pescador doble, rizo y vuelta de escota**, en el chicote de la crema. El prusik también tiene crema, pero sus dos puntas salen del encuadre en lo que se miró.
+  - En «En la práctica», las escenas con la cuerda clara: el perímetro (ballestrinque) y el viento a la anilla (liberación rápida). El cordón de la linterna es un anillo, sin puntas.
+- **Salida recomendada:** cinta negra solo en la cuerda crema. La cuerda negra, que sirve de muestra, se separa 34 de la crema y 45 del naranja. `asp.materiales` lee una sola cinta por lote: para que cada cuerda lleve la suya sin mover la huella de los pilotos hay que ponerla en un guion aparte, como `video_ajustes.py`.
 
 ### 2. La luz (22 dic)
 

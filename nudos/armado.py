@@ -93,6 +93,11 @@ TRES_AJUSTES = {"muestras": 24, "sin_trazado": True, "sin_temblor": True}
 FORMATOS_AJUSTES = ("horizontal", "vertical")
 PILOTOS_HECHOS = ("as-de-guia", "eslinga-de-andamio", "amarre-cuadrado")
 GUION_AJUSTES = "render/blender/video_ajustes.py"
+# La cinta de la punta en los videos de los 33 (Gabriel, «C, blanca», 22 dic), en la mesa y en «En la práctica»: junto al
+# naranja más vivo del tramo resaltado, la roja casi se confunde (tasks/t/aspecto-videos.md). Va en todos los formatos,
+# también en las previas. Los tres pilotos, la ficha y el visor siguen con la roja: aquí, y no en nudos/aspecto.py ni en
+# render/blender/aspecto.py, la huella de los cuadros de los pilotos no cambia.
+CINTA_33 = (236, 233, 226)
 
 
 class ArmadoError(RuntimeError):
@@ -102,6 +107,12 @@ class ArmadoError(RuntimeError):
 # --------------------------------------------------------------------------
 # Lo que dibuja Blender
 # --------------------------------------------------------------------------
+def _cinta(slug: str) -> dict:
+    """La cinta de la punta de un nudo, para el aspecto que lee render/blender/aspecto.py (`materiales`): CINTA_33 en los 33;
+    en los pilotos, nada, que es la de siempre."""
+    return {} if slug in PILOTOS_HECHOS else {"cinta": list(CINTA_33)}
+
+
 def info_escena(modelo, mo, escena: str, mallas) -> dict:
     """El lote de render/blender/video.py de una escena del video: el motor, el aspecto (con el
     HDRI bajado para que la cámara baja vea los árboles), la mesa, el fondo y la luz, que cubren la
@@ -116,6 +127,7 @@ def info_escena(modelo, mo, escena: str, mallas) -> dict:
     lote = lote_video(escena, az)
     if mo.formato in FORMATOS_AJUSTES and modelo.spec.slug not in PILOTOS_HECHOS:
         lote["ajustes"].update(TRES_AJUSTES)
+    lote["aspecto"].update(_cinta(modelo.spec.slug))
     if escena == "campamento":
         lote["aspecto"]["hdri_inclinacion"] = inclinacion_fondo(c0)
     color = modelo.spec.cuerdas[0].color if modelo.spec.cuerdas else "azul"
@@ -549,11 +561,13 @@ def _muestras_practica(formato: str) -> int:
 def _base_practica(mo, slug: str) -> str:
     """La base de la huella de los cuadros de «En la práctica»: el código que los dibuja, el formato y
     la huella de los cuadros del motor (`video.practica`). Con los ajustes (`_ajustes_practica`), también ellos y el
-    código que los pone; sin ellos, la de antes."""
+    código que los pone, y en los 33, la cinta de la punta (`_cinta`); sin nada de eso, la de antes."""
     from .video import FORMATOS, _codigo, _huella
     F = FORMATOS[mo.formato]
     aj = _ajustes_practica(slug, mo.formato)
     extra = [aj, _codigo(GUION_UTILERIA_AJUSTES, GUION_AJUSTES)] if aj else []
+    if cinta := _cinta(slug):
+        extra.append(cinta)
     return _huella("practica", _codigo(*CODIGO_PRACTICA), mo.formato, F["tam"], _muestras_practica(mo.formato),
                    (mo.practica or {}).get("huella"), GPU_PRACTICA, *extra)
 
@@ -619,6 +633,7 @@ def _dibujar_practica(modelo, mo, rr, falta, aviso=print) -> None:
     shutil.rmtree(trabajo, ignore_errors=True)
     l = U.lugar(U.LUGAR_DE[slug])
     datos = U.preparar(l, trabajo / "mallas", aviso, dinamico=True, slug=slug)
+    datos["aspecto"] = {**datos["aspecto"], **_cinta(slug)}
     datos["tomas"] = []
     # Sin cuadros, lo que no cambia entre ellos: la lona.
     datos["cuadros"] = U.preparar_cuadros(l, mo.practica, [], trabajo / "cuadros")
