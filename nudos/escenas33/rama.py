@@ -35,12 +35,14 @@ CAE_ANCHO = 12.0
 EN_TIERRA = 40.0        # d: lo que se ve del firme en la tierra, mientras se ata
 
 # El tiro
-H = 1.0                 # d: los tramos de la cuerda en el motor
+H = 1.25                # d: los tramos de la cuerda en el motor. Más largos que donde empieza el contacto (1,05): si no, cada
+                        # tramo roza con el que sigue al de al lado, y la cuerda queda tiesa en el aire (22 dic, con 1 d)
 BOLA = 12.0             # d: lo que mide el puño a lo largo de la cuerda, y donde va repartido su peso
-DESDE_Y = 90.0          # d: de la rama a donde el puño sale de la mano, y su altura
-DESDE_Z = 150.0
+DESDE_Y = 95.0          # d: de la rama a donde el puño sale de la mano, y su altura
+DESDE_Z = 260.0         # (2,1 m: con el brazo estirado)
 MANO_Y = 25.0           # d: del puño a la otra mano, la que da la cuerda
-TIRO = (-180.0, 1650.0)  # d/s: hacia la rama y hacia arriba (1,4 y 13 m/s)
+TIRO = (-350.0, 1440.0)  # d/s: hacia la rama y hacia arriba: 11,9 m/s. Todavía no pasa: llega a 460 d
+                        # y choca con la rama por debajo (22 dic, corrida 5; `tasks/t/escenas-33.md`)
 LLEVA = 60.0            # d: la cuerda junto al puño que ya sale con él
 MANO_ALTO = (150.0, 265.0)      # d: la mano al lanzar, y levantada para que la cuerda corra (1,2 y 2,1 m)
 LEVANTA = (0.9, 1.5)    # s: cuándo la levanta
@@ -53,7 +55,8 @@ LLEGA = 3.0             # d: el puño llegó: está a esto de donde cuelga, y ya
 CALMA = 1.5             # 1/s: lo que se apaga el mecerse, ya abajo (el de `levantar`)
 QUIETO = 1.0            # d/s: y termina cuando va más despacio que esto
 AIRE = 3e-6             # N·s/d por nodo: el aire, casi nada (`anilla.AIRE`)
-RAYLEIGH = 0.005        # s: la cuerda cambia de forma rápido: la llevan en el aire, no una mano despacio
+RAYLEIGH = 0.0          # s: sin el freno interno del integrador, que no deja girar los tramos: con 0,005, una cuerda que
+                        # se suelta cae la mitad de lo que debe (`guiones/freno_que_traba.py`), y el tiro se queda corto
 SOSTIENE = 20.0         # N: la rigidez del contacto
 AL_PUNO = 9.0           # d: del centro del puño a donde empieza su firme (`lugares.PUNO_ENTRA`)
 REPARTE = 6.0           # d: junto al puño, donde se reparte lo que el firme se aparta de la cuerda del motor
@@ -106,12 +109,12 @@ def en_la_mano(total: float, h: float = H) -> np.ndarray:
     r0, r1 = 0.35 * MANO_Y, 0.15 * MANO_Y                    # el seno entre las dos manos, y la vuelta sobre la segunda
     f = np.linspace(0.0, math.pi, 25)[:, None]
     y = np.array([0.0, 1.0, 0.0])
-    p0 = a - 10.0 * Z
+    p0 = np.array([0.0, DESDE_Y, MANO_ALTO[0] - 10.0])
     seno = p0 + r0 * ((1 - np.cos(f)) * y - np.sin(f) * Z)
     p1 = np.array([0.0, mano - 2 * r1, MANO_ALTO[0]])
     vuelta = p1 + r1 * ((1 - np.cos(f)) * y + np.sin(f) * Z)
-    en_mano = P.unir(np.linspace(a, p0, 12), seno, np.linspace(seno[-1], p1, 12), vuelta)
-    fin, paso = np.array([0.0, PISA, P.SUELO]), 6.0
+    en_mano = P.unir(np.linspace(a, p0, 40), seno, np.linspace(seno[-1], p1, 12), vuelta)
+    fin, paso = np.array([0.0, PISA, P.SUELO]), 7.0
 
     def cuerda(n, medio):
         """Con `n` vueltas en la tierra, cada una hasta `medio` d a cada lado."""
@@ -126,8 +129,9 @@ def en_la_mano(total: float, h: float = H) -> np.ndarray:
         p.append(P.curva(p[-1][-1], [lado, 0.0, 0.0], fin, y))
         return P.unir(en_mano, *p)
 
-    for n in range(2, 12):
-        lo, hi = 20.0, 60.0
+    # Angostas: al jalar la cuerda se levanta de a poco, y no arrastra por la tierra una vuelta larga entera.
+    for n in range(2, 16):
+        lo, hi = 8.0, 20.0
         if not P.largo(cuerda(n, lo)) <= total <= P.largo(cuerda(n, hi)):
             continue
         for _ in range(40):

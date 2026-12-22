@@ -2435,3 +2435,10 @@ def test_en_el_tiro_el_puno_va_entero_y_termina_donde_cuelga(puno):
 
 def test_el_tiro_no_tiene_quiebres(puno):
     assert not [f for f in puno.fallas if "quiebre" in f], puno.fallas
+
+
+def test_la_cuerda_del_tiro_no_se_roza_con_sus_propios_tramos():
+    """Con tramos más cortos que donde empieza el contacto, la cuerda queda tiesa en el aire (22 dic)."""
+    from nudos.fisica.contacto import DHAT, DMIN
+    assert ERa.H > DMIN + DHAT + 0.05
+    assert ERa.RAYLEIGH == 0.0                               # el otro freno que no la deja girar
