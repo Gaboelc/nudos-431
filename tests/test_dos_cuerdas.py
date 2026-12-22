@@ -899,118 +899,12 @@ def test_la_toma_de_un_paso_encuadra_solo_la_cuerda_que_se_mueve(poses):
 
 
 # --------------------------------------------------------------------------
-# La gaza del prusik (Gabriel, 17 dic: «Sí, así»)
+# El anillo del prusik (su guía, en tests/test_guia_tramos.py)
 # --------------------------------------------------------------------------
-# El 22 dic, Gabriel vio que ese prusik se desataba: el corregido se ata pasando los tramos por dentro de la gaza, y no
-# moviendo solo la gaza (specs/prusik.yaml). `guia_gaza` no lo sabe hacer: el video del prusik espera otro movimiento.
-MOVIMIENTO_VIEJO = pytest.mark.skip(reason="el prusik corregido se ata moviendo los tramos: falta su movimiento (22 dic)")
-
-
 def test_solo_el_cordino_del_prusik_es_una_gaza(poses):
     from nudos.dos_cuerdas import es_gaza
     gazas = {(slug, p.n) for slug, P in poses.items() for p in P[1:] if p.mueve is not None and es_gaza(p, p.mueve)}
     assert gazas == {("prusik", 2), ("prusik", 3), ("prusik", 4)}
-
-
-@MOVIMIENTO_VIEJO
-@pytest.mark.parametrize("n", [2, 3, 4])
-def test_la_mano_lleva_la_gaza_por_encima_detras_y_debajo_de_la_gruesa(poses, n):
-    """La mano pasa por encima de la gruesa, baja detrás de ella, vuelve por debajo y llega a la pose B; lo
-    guiado del cordino no entra en la gruesa ni se estira, y el último cuadro de la guía es la pose B."""
-    from nudos.dos_cuerdas import guia_gaza
-    P = {p.n: p for p in poses["prusik"]}
-    A, B = P[n - 1], P[n]
-    m = B.mueve
-    g = 1 - m
-    guia, fases, med = guia_gaza(A, B, m)
-    a, b = int(B.cortes[m]), int(B.cortes[m + 1])
-    ga, gb = int(B.cortes[g]), int(B.cortes[g + 1])
-    H = B.X[ga:gb]
-    eje = H[np.argmin(np.abs(H[:, 1]))]
-    mano = np.array(med["mano"])
-    arriba = int(np.argmax(mano[:, 2]))
-    assert mano[arriba, 2] > eje[2] + 0.5 * B.grosores[g] + 1.0
-    detras = int(np.argmax(mano[:, 0]))
-    assert detras > arriba and mano[detras, 0] > eje[0] + 2.0
-    # Después, por debajo de la gruesa: a su altura o más abajo, del otro lado.
-    debajo = [f for f in range(detras, len(mano)) if abs(mano[f, 0] - eje[0]) < 0.3]
-    assert debajo and all(mano[f, 2] <= eje[2] + 0.05 for f in debajo)
-    medio = (b - a) // 2 - 1
-    assert np.linalg.norm(mano[-1] - 0.5 * (B.X[a + medio] + B.X[a + medio + 1])) < 1e-6
-    radios = 0.5 * (B.grosores[m] + B.grosores[g])
-    from scipy.spatial import cKDTree
-    for c in guia[: fases["enhebrar"][1] + 1]:
-        G, k = np.asarray(c.G, float), np.asarray(c.k, float)
-        gu = a + np.flatnonzero(k[a:b] > 0)
-        d, _ = cKDTree(G[ga:gb]).query(G[gu])
-        assert d.min() > radios - 0.2
-        s = (k[a:b - 1] > 0) & (k[a + 1:b] > 0)
-        L = np.linalg.norm(np.diff(G[a:b], axis=0), axis=1)[s] / B.h
-        assert np.all(np.abs(L - 1) < 0.08)
-    assert np.allclose(np.asarray(guia[-1].G, float), B.X, atol=1e-6)
-
-
-@MOVIMIENTO_VIEJO
-@pytest.mark.parametrize("n", [2, 3, 4])
-def test_las_vueltas_se_aflojan_mientras_corre_la_cuerda(poses, n):
-    """Mientras la cuerda corre por las vueltas que ya están (y hasta que la mano llega), lo guiado del cordino no
-    queda apretado contra la gruesa (GAZA_HOLGURA) y los tramos se abren para dejar pasar la mano (GAZA_ABRE). Con
-    las vueltas apretadas, el motor paraba la mano del firme y el cordino se estiraba un 2,5 % (17 dic)."""
-    from scipy.spatial import cKDTree
-
-    from nudos.dos_cuerdas import GAZA_SUELTA_T, guia_gaza
-    from nudos.fisica.atar import FPS
-    P = {p.n: p for p in poses["prusik"]}
-    A, B = P[n - 1], P[n]
-    m = B.mueve
-    g = 1 - m
-    guia, fases, med = guia_gaza(A, B, m)
-    a, b = int(B.cortes[m]), int(B.cortes[m + 1])
-    ga, gb = int(B.cortes[g]), int(B.cortes[g + 1])
-    medio = (b - a) // 2 - 1
-    radios = 0.5 * (B.grosores[m] + B.grosores[g])
-    for f in range(int(round(GAZA_SUELTA_T * FPS)), fases["enhebrar"][1] + 1):
-        G, k = np.asarray(guia[f].G, float), np.asarray(guia[f].k, float)
-        gu = np.flatnonzero(k[a:b] > 0)
-        gu = gu[(gu != medio) & (gu != medio + 1)]
-        d, _ = cKDTree(G[ga:gb]).query(G[a + gu])
-        assert d.min() > radios + 0.05, f
-        assert np.linalg.norm(G[a + gu] - med["mano"][f], axis=1).min() > B.grosores[m], f
-
-
-@MOVIMIENTO_VIEJO
-@pytest.mark.parametrize("n", [3, 4])
-def test_las_vueltas_viejas_se_corren_hacia_afuera_antes_de_la_mano(poses, n):
-    """Pasos 3 y 4 del prusik (Gabriel, 21 dic: «Junto a los tramos»; la ficha nueva): antes de que la mano dé la vuelta
-    nueva, con la mano quieta, las vueltas viejas se corren hacia afuera por la gruesa. Al comienzo, lo guiado del
-    cordino cruza la gruesa donde la cruza en A; al terminar de correrse, donde la cruza en B, salvo la vuelta nueva,
-    que es la primera desde el medio (junto a los tramos)."""
-    import types
-
-    from nudos.dos_cuerdas import _cruces_de_hebra, guia_gaza
-    P = {p.n: p for p in poses["prusik"]}
-    A, B = P[n - 1], P[n]
-    m = B.mueve
-    guia, fases, med = guia_gaza(A, B, m)
-    f0, f1 = med["corre"]
-    assert f0 == 0 and fases["aire"][0] == 0 and f1 < fases["aire"][1]
-    mano = np.array(med["mano"])
-    assert np.allclose(mano[: f1 + 1], mano[0])
-    a = int(B.cortes[m])
-    medio = (int(B.cortes[m + 1]) - a) // 2 - 1
-
-    def donde(X, arriba, desde=0):
-        """El y de donde la hebra cruza la gruesa, (y, encima), desde el medio, saltando los `desde` primeros."""
-        p = types.SimpleNamespace(X=X, h=B.h, cortes=B.cortes)
-        idx = np.arange(medio, -1, -1) if arriba else np.arange(medio + 1, int(B.cortes[m + 1]) - a)
-        return [(round(float(X[a + idx[int(round(u / B.h))], 1]), 1), e)
-                for u, e in _cruces_de_hebra(p, m, medio, arriba)[desde:]]
-    for arriba in (True, False):
-        antes, despues = donde(np.asarray(guia[f0].G, float), arriba), donde(np.asarray(guia[f1].G, float), arriba)
-        assert [e for _, e in antes] == [e for _, e in donde(A.X, arriba)]
-        assert [e for _, e in despues] == [e for _, e in donde(B.X, arriba, 2)]
-        assert np.allclose([y for y, _ in antes], [y for y, _ in donde(A.X, arriba)], atol=0.6)
-        assert np.allclose([y for y, _ in despues], [y for y, _ in donde(B.X, arriba, 2)], atol=0.6)
 
 
 def test_en_el_paso_6_del_pescador_doble_la_mano_no_da_vuelta_la_punta(modelos):
@@ -1039,23 +933,6 @@ def test_en_el_paso_6_del_pescador_doble_la_mano_no_da_vuelta_la_punta(modelos):
     assert np.abs(mira[:, 2]).max() < 0.5                    # acostado (en A ya va a 0,31; antes llegaba a 0,85)
     assert (mira @ mira[0]).min() > 0.5                                     # no la da vuelta
     assert np.degrees(np.arccos(np.clip((mira[1:] * mira[:-1]).sum(1), -1, 1))).max() < 5.0   # parejo
-
-
-@MOVIMIENTO_VIEJO
-@pytest.mark.parametrize("n", [2, 3, 4])
-def test_la_guia_de_la_gaza_no_atraviesa_nada(poses, n):
-    """Los pasos 2 a 4 del prusik: entre dos cuadros seguidos de la guía, ningún tramo guiado del cordino ni de la
-    gruesa pasa a través de otro (`atraviesa.en_la_guia`, sin filtro de ángulo). El motor no deja atravesar: con la
-    guía del 19 dic y la ficha de antes, el gorro atravesaba la vuelta vieja en los cuadros 154 y 155 del paso 3,
-    quedaba enganchado de ella y el paso terminaba con 10 fallas y 8 cruces de más (21 dic). Con la ficha nueva y
-    las vueltas viejas que se corren antes, nada (21 dic)."""
-    from nudos.atraviesa import en_la_guia
-    from nudos.dos_cuerdas import guia_gaza
-    P = {p.n: p for p in poses["prusik"]}
-    A, B = P[n - 1], P[n]
-    guia, _, _ = guia_gaza(A, B, B.mueve)
-    ev = en_la_guia(guia, B.cortes)
-    assert [(f, a.i, a.j) for f, a in ev] == []
 
 
 def test_la_toma_del_anillo_no_llega_al_final_del_otro_tramo(poses):
@@ -1155,7 +1032,8 @@ def test_los_dos_tramos_del_prusik_van_derechos_y_miden_lo_mismo(modelos, poses)
     rumbo = lambda q: np.degrees(np.abs(np.arctan(np.diff(q[:, 1]) / np.diff(q[:, 0]))))
     for q, ondas in ((X, True), (Y, False), *((p.cuerdas[1].X, False) for p in poses["prusik"])):
         for lado in (q, q[::-1]):
-            tramo = lado[:int(np.argmax(np.abs(lado[:, 0]) < 12.0))]            # en el paso 1 van hacia el otro lado
+            # En el paso 1 van hacia el otro lado. Junto al pescador doble se abren (tests/test_guia_tramos.py).
+            tramo = lado[:int(np.argmax(np.abs(lado[:, 0]) < (12.0 if q is X or q is Y else 15.0)))]
             assert (rumbo(tramo).max() > 4.0) == ondas and (ondas or rumbo(tramo).max() < 0.5)
     rondas = animar._rondas_como_ficha(modelos["prusik"].spec, final)
     ultima = con_tramos_derechos(modelos["prusik"].spec, rondas[-1], final.reparto.tramos)
@@ -1227,18 +1105,6 @@ def test_sin_giro_la_camara_del_video_es_la_de_siempre(modelos, poses):
     assert az == AZ and all(np.isclose(np.mean([_azimut(c) for c in v]), np.degrees(AZ)) for v in ts.values())
 
 
-@MOVIMIENTO_VIEJO
-@pytest.mark.parametrize("n", [2, 3, 4])
-def test_la_cuerda_de_la_gaza_no_corre_mas_rapido_que_la_mano_del_firme(poses, n):
-    """La cuerda corre por su camino a GAZA_CORRE como mucho: la mano que sostiene el primer firme avanzaba unos
-    0,2 d por cuadro, y con la guía a 0,24 o 0,34 se quedaba hasta 6 d atrás (17 dic)."""
-    from nudos.dos_cuerdas import GAZA_CORRE, guia_gaza
-    P = {p.n: p for p in poses["prusik"]}
-    _, _, med = guia_gaza(P[n - 1], P[n], P[n].mueve)
-    assert np.max(np.abs(np.diff(np.array(med["hebras"]), axis=0))) <= GAZA_CORRE + 0.005
-
-
-
 def _rollo_cuerda(puntos, n: int) -> np.ndarray:
     """La cuerda de n nodos por la poligonal `puntos`, a pasos iguales por su largo."""
     P = np.asarray(puntos, float)
@@ -1284,41 +1150,15 @@ def test_el_rollo_parado_ve_la_cuerda_suelta_que_se_para_sobre_la_mano():
     assert dc.rollo_parado([X0], cortes, 1, h, []) == (0.0, -1)
 
 
-def test_el_rollo_parado_en_una_gaza_mira_la_mano_del_medio():
-    """En el prusik la mano lleva el medio del cordino. Con la punta, que es el otro firme, quieto en la mesa, contaba
-    como rollo lo que subía la mano (21 dic). Lo que cuenta es lo suelto junto a la mano que se para sobre ella."""
-    import nudos.dos_cuerdas as dc
-    h, n = 0.2, 202
-    quieta = np.column_stack([np.linspace(-20, 20, 151), np.full(151, -20.0), np.full(151, 0.5)])
-    cortes = np.array([0, 151, 151 + n])
-    cuadro = lambda puntos: np.vstack([quieta, _rollo_cuerda(puntos, n)])
-    X0 = cuadro([[0, 0, 0.5], [40, 0, 0.5]])
-    # La mano sube el medio a 4 d y la gaza cuelga de ella: nada, aunque los firmes sigan en la mesa.
-    X1 = cuadro([[0, 0, 0.5], [16, 0, 0.5], [19, 0, 4.0], [21, 0, 4.0], [24, 0, 0.5], [40, 0, 0.5]])
-    assert dc.rollo_parado([X0, X1], cortes, 1, h, range(2))[0] > dc.ROLLO_PARADO          # como se medía antes
-    assert dc.rollo_parado([X0, X1], cortes, 1, h, range(2), gaza=8.0)[0] < 0.3
-    # Con la mano en la mesa (a 20 d por la cuerda), un aro de radio 2 d parado de los 4 a los 16,6 d sí: sube 4 d.
-    t = np.linspace(0, 2 * np.pi, 60)
-    aro = np.column_stack([4 + 2 * np.sin(t), np.zeros_like(t), 0.5 + 2 * (1 - np.cos(t))])
-    X2 = cuadro([[0, 0, 0.5], *aro.tolist(), [40 - 4 * np.pi, 0, 0.5]])
-    sube, f = dc.rollo_parado([X0, X2], cortes, 1, h, range(2), gaza=17.0)
-    assert f == 1 and sube == pytest.approx(4.0, abs=0.1) and sube > dc.ROLLO_PARADO
-    # Lo que está más lejos de la mano que lo suelto no cuenta: ahí la cuerda va guiada.
-    assert dc.rollo_parado([X0, X2], cortes, 1, h, range(2), gaza=3.0)[0] < 0.1
-
-
-@pytest.mark.parametrize("slug, n", [("prusik", 3), ("pescador", 3)])
-def test_un_rollo_parado_es_una_falla_al_atar(poses, monkeypatch, slug, n):
+def test_un_rollo_parado_es_una_falla_al_atar(poses, monkeypatch):
     """`animar_cuerdas` marca la cuerda suelta que se para a más de ROLLO_PARADO sobre la mano (la gestora, 21 dic). Con un
     motor de mentira, que deja las cuerdas en la pose: sin rollo no dice nada, y con un pedazo de lo suelto levantado, sí."""
     import nudos.dos_cuerdas as dc
     import nudos.fisica.atar as fa
     from types import SimpleNamespace
-    P = {p.n: p for p in poses[slug]}
-    A, B = P[n - 1], P[n]
-    a, b = int(B.cortes[B.mueve]), int(B.cortes[B.mueve + 1])
-    # La cuerda suelta junto a la mano: en el prusik, al lado del medio; en el pescador, antes de la punta.
-    suelta = a + (b - a) // 2 + 12 if slug == "prusik" else b - 60
+    P = {p.n: p for p in poses["pescador"]}
+    A, B = P[2], P[3]
+    suelta = int(B.cortes[B.mueve + 1]) - 60                 # junto a la mano, antes de la punta
     alza = 0.0
 
     def seguir(x0, guia, solido, **kw):
@@ -1334,47 +1174,7 @@ def test_un_rollo_parado_es_una_falla_al_atar(poses, monkeypatch, slug, n):
     alza = 12.0
     r = dc.animar_cuerdas(A, B)
     assert r.medidas["rollo_parado"][1] == 40
-    assert len(dicen(r)) == 1 and dicen(r)[0].startswith(f"Paso {n}: la cuerda suelta se para") and "cuadro 40" in dicen(r)[0]
-
-
-@MOVIMIENTO_VIEJO
-@pytest.mark.parametrize("n", [2, 3, 4])
-def test_a_la_gaza_no_le_sobra_cuerda_entre_la_mano_y_las_vueltas(poses, n):
-    """La cuerda entra solo lo que la mano tira de ella (21 dic): le sobraban hasta 7 d de los 8 a 10 que van sueltos, y
-    con el motor la gaza se quebraba en zigzag, se enroscaba y subía en dos rizos. Lo que sobra es el largo suelto menos
-    lo más corto que va de la mano a lo guiado alrededor de la gruesa."""
-    from nudos.dos_cuerdas import _lo_mas_corto, guia_gaza
-    P = {p.n: p for p in poses["prusik"]}
-    A, B = P[n - 1], P[n]
-    m = B.mueve
-    guia, fases, med = guia_gaza(A, B, m)
-    a, ga, gb = int(B.cortes[m]), int(B.cortes[1 - m]), int(B.cortes[2 - m])
-    R = 0.5 * sum(B.grosores)
-    cerca = lambda t, t0: t0 + (t - t0 + np.pi) % (2 * np.pi) - np.pi
-    for hb in med["hebras_datos"]:
-        idx, j = np.asarray(hb["idx"]), int(np.flatnonzero(np.asarray(hb["sel"]))[0])
-        tH = tP = 0.0
-        for f, c in enumerate(guia[:fases["enhebrar"][1] + 1]):
-            G = np.asarray(c.G, float)
-            H, Q, g = G[a + idx[0]], G[a + idx[j]], G[ga:gb]
-            i = int(np.argmin(np.abs(g[:, 1] - 0.5 * (H[1] + Q[1]))))
-            eje = (g[i, 0], g[i, 2])
-            tH, tP = (cerca(np.arctan2(q[2] - eje[1], -(q[0] - eje[0])), t) for q, t in ((H, tH), (Q, tP)))
-            sobra = float(hb["u"][j]) - _lo_mas_corto(Q, H, eje, R, tH - tP)
-            assert -0.1 < sobra < 2.6, (f, sobra)
-
-
-def test_lo_mas_corto_alrededor_de_la_gruesa():
-    """Derecho si no la toca; con media vuelta, tangente, pegado a ella y tangente; y a lo largo de ella, en hélice."""
-    from nudos.dos_cuerdas import _lo_mas_corto
-    eje = (0.0, 0.0)
-    assert _lo_mas_corto([-3, 0, 0], [-1, 0, 5], eje, 1.0, np.radians(80)) == pytest.approx(np.hypot(2, 5), abs=0.15)
-    # De un lado al otro por encima, los dos a 2 radios: dos tangentes de √3 y un tercio de vuelta.
-    lejos = 2 * np.sqrt(3) + np.pi / 3
-    assert _lo_mas_corto([-2, 0, 0], [2, 0, 0], eje, 1.0, np.pi) == pytest.approx(lejos)
-    assert _lo_mas_corto([-2, 0, 0], [2, 4, 0], eje, 1.0, np.pi) == pytest.approx(np.hypot(lejos, 4.0))
-    # Con una vuelta entera más, 2π más de arco.
-    assert _lo_mas_corto([-2, 0, 0], [2, 0, 0], eje, 1.0, 3 * np.pi) == pytest.approx(lejos + 2 * np.pi)
+    assert len(dicen(r)) == 1 and dicen(r)[0].startswith("Paso 3: la cuerda suelta se para") and "cuadro 40" in dicen(r)[0]
 
 
 def test_la_escota_3_y_el_rizo_3_y_5_vuelven_al_gancho_chico_y_la_escota_2_sigue_con_el_giro(poses):
