@@ -5798,6 +5798,117 @@ def _huella_guia(tr) -> str:
     return h.hexdigest()
 
 
+# La gaza del seno, sin esquinas, en el tramo hasta una posición intermedia (el ocho doble 4, 21 dic). La gota de la
+# punta pasa de la gaza chica del paso 3 a la grande de la intermedia, y mezclada iba cuadrada por el aire, salía de la
+# vuelta como un rombo, y el motor le sumaba quiebres. Se alisa donde va suelta: por el aire, hasta la mitad, y desde
+# que ya salió. La entrada por la vuelta no se toca: alisada también ahí, el seno se enredaba (19 fallas).
+GAZA_LISA = 1.5        # d: lo que se suavizan, a lo largo de la gaza, los ángulos de su cuerda
+GAZA_CUADROS = 3.0     # cuadros: y, ya afuera, sus lugares en el tiempo (la punta del firme iba y venía 1,9 d)
+GAZA_AIRE = 0.5        # del aire: hasta aquí se alisa
+GAZA_SALE = 0.55       # del enhebrado: desde aquí la gaza ya está afuera
+GAZA_LENTO = 1.8       # y se abre así de más despacio: de golpe, el motor se quedaba atrás y la quebraba
+FIRME_SUELTO = 0.03    # y mientras se abre, los resortes del firme derecho van a esto, con su punta suelta: el motor lleva
+                       # la gaza un poco más corta que la guía, y lo que sobraba arrugaba el firme y el cuello
+GAZA_DOBLA = 75.0      # °: si junto al cuello una pata dobla más que esto en 1 d, se alisa desde después (la rizaba)
+
+
+def _gaza_del_seno(G, h: float):
+    """(i, j, ancho): la gaza de la punta del seno, de un nodo del cuello al otro, y lo más que se abre; None si no
+    hay dos patas que vayan juntas y al revés."""
+    from scipy.spatial import cKDTree
+    T = np.gradient(G, axis=0)
+    T /= np.maximum(np.linalg.norm(T, axis=1, keepdims=True), 1e-9)
+    pares = cKDTree(G).query_pairs(1.35, output_type="ndarray")
+    largo = (pares[:, 1] - pares[:, 0]) * h
+    pares = pares[(largo > 5.0) & (largo < 60.0)]
+    pares = pares[(T[pares[:, 0]] * T[pares[:, 1]]).sum(1) < -0.8]
+    if not len(pares):
+        return None
+    i, j = pares[np.argmin(pares[:, 1] - pares[:, 0])]
+    m = (j - i) // 2
+    return int(i), int(j), float(np.linalg.norm(G[i:i + m] - G[j:j - m:-1], axis=1).max())
+
+
+def _gaza_lisa(G, h: float) -> np.ndarray:
+    """G con la gaza del seno sin esquinas: los ángulos de su cuerda, vista desde arriba, suavizados a lo largo. Cada
+    tramo mide lo mismo, y lo que no cierra se reparte. Una gaza cerrada (de menos de 2 d) no cambia."""
+    from scipy.ndimage import gaussian_filter1d
+    g = _gaza_del_seno(G, h)
+    if g is None:
+        return G
+    i, j, ancho = g
+    fuerza = float(np.clip((ancho - 2.0) / 1.5, 0.0, 1.0))
+    if fuerza <= 0.0:
+        return G
+    k = int(round(2.0 / h))
+    a, b = max(i - k, 0), min(j + k, len(G) - 1)
+    d = np.diff(G[a:b + 1, :2], axis=0)
+    th = np.unwrap(np.arctan2(d[:, 1], d[:, 0]))
+    m, u = len(th), int(round(1.0 / h))
+    fino = gaussian_filter1d(th, 0.6 / h, mode="nearest")       # sin los dientes finos de la guía
+    gira = np.degrees(np.abs(fino[u:] - fino[:-u])) > GAZA_DOBLA
+    izq, der = np.flatnonzero(gira[:3 * k]), np.flatnonzero(gira[max(len(gira) - 3 * k, 0):])
+    a0 = int(izq[-1]) + u if len(izq) else 0
+    b0 = max(len(gira) - 3 * k, 0) + int(der[0]) if len(der) else m - 1
+    if b0 - a0 < 4 * k:
+        return G
+    s = th.copy()
+    s[a0:b0 + 1] = gaussian_filter1d(th[a0:b0 + 1], GAZA_LISA / h, mode="nearest")
+    q = np.arange(m)
+    th = th + fuerza * np.clip(np.minimum(q - a0, b0 - q) / k, 0.0, 1.0) * (s - th)
+    P = np.vstack([G[a, :2], G[a, :2] + np.cumsum(np.linalg.norm(d, axis=1)[:, None]
+                                                  * np.column_stack([np.cos(th), np.sin(th)]), axis=0)])
+    H = G.copy()
+    H[a:b + 1, :2] = P - np.linspace(0, 1, len(P))[:, None] * (P[-1] - G[b, :2])
+    return H
+
+
+def _seno_sin_esquinas(tr: Tramo, h: float) -> Tramo:
+    """La guía del seno `tr` con la gaza lisa por el aire y desde que sale de la vuelta, donde además se abre más
+    despacio. Los demás cuadros son los mismos."""
+    import dataclasses
+    from scipy.ndimage import gaussian_filter1d
+    n_aire, F = tr.fases["aire"][1], tr.fases["enhebrar"][1]
+    f = np.arange(F + 1.0)
+
+    def rampa(x, x0, x1):
+        u = np.clip((x - x0) / (x1 - x0), 0.0, 1.0)
+        return u * u * (3 - 2 * u)
+    sale = n_aire + GAZA_SALE * (F - n_aire)
+    aire = rampa(f, 0, 15) * (1 - rampa(f, GAZA_AIRE * n_aire, GAZA_AIRE * n_aire + 30))
+    fuera = rampa(f, sale, sale + 20) * (1 - rampa(f, F - 15, F))
+    peso = np.maximum(aire, fuera)
+    L = np.array([c.G + w * (_gaza_lisa(c.G, h) - c.G) if w > 0 else c.G for c, w in zip(tr.guia[:F + 1], peso)])
+    L = L + fuera[:, None, None] * (gaussian_filter1d(L, GAZA_CUADROS, axis=0, mode="nearest") - L)
+    guia = [_cuadro_largo(G, h, c.k, c.manos, suelto=False, largos=c.largos) if w > 0 and 0 < q < F else c
+            for q, (G, c, w) in enumerate(zip(L, tr.guia, peso))]
+    # Desde que sale, el tiempo corre 1/GAZA_LENTO, y el cambio se reparte en 20 cuadros.
+    f0 = int(round(sale))
+    x, nueva = float(f0), [guia[f0]]
+    while x < F:
+        x = min(x + 1.0 - (1.0 - 1.0 / GAZA_LENTO) * float(rampa(np.array(len(nueva) / 20.0), 0.0, 1.0)), F)
+        i = min(int(x), F - 1)
+        y, c, d = x - i, guia[i], guia[i + 1]
+        nueva.append(c if y == 0.0 else d if y == 1.0 else
+                     _cuadro_largo((1 - y) * c.G + y * d.G, h, (1 - y) * c.k + y * d.k, c.manos, suelto=False,
+                                   largos=(1 - y) * c.largos + y * d.largos))
+    # El firme, suelto mientras la gaza se abre; se suelta y se vuelve a sujetar de a poco (30 cuadros).
+    n, G = len(nueva), nueva[0].G
+    u = (G[10] - G[0]) / np.linalg.norm(G[10] - G[0])
+    lado = np.linalg.norm((G - G[0]) - np.outer((G - G[0]) @ u, u), axis=1)
+    recto = int(0.9 * np.argmax(lado > 0.5))
+    for q in range(1, n - 1):
+        afloja = float(rampa(np.array(float(q)), 0, 30) * (1 - rampa(np.array(float(q)), n - 31, n - 1)))
+        k = nueva[q].k.copy()
+        k[:recto] *= 1.0 - (1.0 - FIRME_SUELTO) * afloja
+        manos = [m for m in nueva[q].manos if m != 0 or afloja < 0.05]
+        nueva[q] = dataclasses.replace(nueva[q], k=k, manos=np.asarray(manos, int))
+    guia = guia[:f0] + nueva
+    mas = len(guia) - 1 - F
+    fases = {k: (a if a <= f0 else a + mas, b + mas if b >= F else b) for k, (a, b) in tr.fases.items()}
+    return dataclasses.replace(tr, guia=guia + tr.guia[F + 1:], fases=fases)
+
+
 def _tramo_por_intermedia(A: PoseVideo, B: PoseVideo, solido=None, vuelta: bool = False) -> Tramo:
     """La guía del paso A al B por su posición intermedia (`video.intermedias`), en un solo tramo: hasta ella,
     con la guía que le toca y lo último corriendo por su camino (`_corre_al_final`), y de ella a B, «cerrar»,
@@ -5807,6 +5918,8 @@ def _tramo_por_intermedia(A: PoseVideo, B: PoseVideo, solido=None, vuelta: bool 
     import dataclasses
     M = B.intermedia
     ida, _ = _tramo_atado(A, dataclasses.replace(M, corre=True), solido, vuelta)
+    if ida.modo == "seno":
+        ida = _seno_sin_esquinas(ida, B.h)
     d = _corrimiento_rehace(M, B)
     cierre = _tramo_largo_firme_o_corre(M, B) if d is None else _tramo_largo_firme(M, B, deslizar=d)
     n = len(ida.guia)
