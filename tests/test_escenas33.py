@@ -1599,6 +1599,42 @@ def test_la_camara_sube_con_el_ocho_de_una_toma_a_la_otra():
     assert np.abs(np.diff(C, axis=0)).max() < 4.0                 # y la cámara, sin saltos
 
 
+def test_la_camara_que_sigue_al_ocho_tambien_va_en_el_vertical():
+    """La que da la escena es la del horizontal: en el vertical salía 1,3 veces más cerca que su toma y sin subir lo que
+    mira, y la cámara brincaba al llegar a la roldana."""
+    from types import SimpleNamespace
+    from nudos import lugares as L, planos as PL
+    from nudos.escenas33.previa import camaras
+    l = L.lugar("asta")
+    area = (0.0, 0.22, 1.0, 0.62)
+    base, tomas = PL.tomas(l, None, 16 / 9), PL.tomas(l, None, 9 / 16, area)
+    a, b = np.array(base["ocho"]["target"]), np.array(base["roldana"]["target"])
+    O = a + np.linspace(0.0, 1.0, 400)[:, None] * (b - a)
+    C = ER.siguiendo(O, 0, 399, base)
+    e = SimpleNamespace(datos={"sigue": {"roldana": C}})
+    lin = [(k, "roldana") for k in range(400)]
+    assert np.allclose(camaras(e, "driza-en-la-roldana", l, lin, base), C)
+    V = camaras(e, "driza-en-la-roldana", l, lin, tomas)
+    for k, t in ((0, "ocho"), (-1, "roldana")):
+        assert np.allclose(V[k], [*tomas[t]["pos"], *tomas[t]["target"]], atol=0.05)
+    pos, mira = V[:, :3], V[:, 3:]
+    f = (mira - pos) / np.linalg.norm(mira - pos, axis=1)[:, None]
+    lado = np.cross(f, [0.0, 0.0, 1.0])
+    lado /= np.linalg.norm(lado, axis=1)[:, None]
+    va = O - pos
+    z = np.sum(va * f, axis=1) * np.tan(np.radians(PL.FOV / 2))
+    x, y = np.sum(va * lado, axis=1) / (z * 9 / 16), np.sum(va * np.cross(lado, f), axis=1) / z
+    assert np.abs(x).max() < 0.7 and np.abs(y).max() < 0.7        # el ocho, siempre en el cuadro
+
+
+def test_la_subida_del_ocho_usa_la_toma_que_lo_sigue():
+    from nudos import planos as PL
+    from nudos.escenas33.previa import LINEAS
+    correr = next(p for p in PL.PLANOS["driza-en-la-roldana"] if p.clave == "correr")
+    assert [t for _, t in correr.camara] == ["roldana"]
+    assert ("correr", 1.0, "roldana") in LINEAS["driza-en-la-roldana"]["fases"]
+
+
 def test_el_firme_del_tensor_corrido_va_derecho_de_la_linea_al_nudo():
     """Un brinco de 0,1 d del firme flojo se marcaba al acortarse, con la línea tensa (45° en 1,5 d)."""
     x = np.linspace(30.0, 0.0, 151)
