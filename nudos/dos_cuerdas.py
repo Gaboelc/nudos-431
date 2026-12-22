@@ -289,6 +289,11 @@ def _acostar_colas(cuerdas, nombres, grosores, en_u=None) -> None:
                        "ni por encima de la otra cuerda.")
 
 
+TENDIDA = 60.0         # d: lo que la cuerda que cruza un anillo (la gruesa del prusik) lleva de más en el video, mitad por
+                       # cada lado, para que sus puntas no salgan en el cuadro. En la ficha llega a 40 d del medio, y la
+                       # cámara, girada como la ficha, la ve hasta 57 (en el paso 4, en vertical).
+
+
 def _dos_firmes(poses, pasos) -> None:
     """La cuerda que termina en otro firme (`dos_firmes`, el cordino del prusik): lo que gana en
     cada paso entra mitad por cada firme. `animar.poses_video` le daba un solo depósito, como a un
@@ -334,20 +339,23 @@ def poses_cuerdas(modelo, deposito: float | None = None) -> list[PoseCuerdas]:
     for r in modelo.pasos:
         if r.reparto is None or len(r.reparto.tramos) != len(spec.cuerdas):
             raise TrazadoError(f"Paso {r.n}: la ficha no trae sus {len(spec.cuerdas)} cuerdas.")
+    anillo = any(c.dos_firmes for c in spec.cuerdas)
     por_cuerda = []
     for k, c in enumerate(spec.cuerdas):
         falso = types.SimpleNamespace(spec=spec, pasos=[_de_la_cuerda(r, k) for r in modelo.pasos])
+        tendida = anillo and not c.dos_firmes       # sigue derecho por los dos lados
+        lleva = deposito + (TENDIDA if tendida else 0.0)
         try:
-            poses = poses_video(falso, deposito)
+            poses = poses_video(falso, lleva)
             # La cuerda que no se mueve en un paso «firme» gana lo que su ficha mide de más o de
             # menos por el h de ese paso: en el pescador doble, la crema empezaba 0,03 d dentro de su
             # ficha en el paso 3 (o < 0). Se le da ese poco más de depósito.
             falta = -min(p.o for p in poses)
             if falta > 1e-9:
-                poses = poses_video(falso, deposito + falta)
+                poses = poses_video(falso, lleva + falta)
         except TrazadoError as e:
             raise TrazadoError(f"La cuerda {c.nombre}: {e}") from e
-        if c.dos_firmes:
+        if c.dos_firmes or tendida:
             _dos_firmes(poses, falso.pasos)
         for p_ in poses:
             p_.gira = (spec.slug, p_.n) in GIRA     # por el aire, derecho y girando de lado (`animar._aire_derecho`)
