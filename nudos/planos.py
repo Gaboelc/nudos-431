@@ -1094,8 +1094,10 @@ TOMAS = {
         "tendedero-a": {"mira": (-330.0, 0.0, 180.0), "pos": (-470.0, 300.0, 190.0), "alto": 1.6},
         "tendedero-b": {"mira": (-260.0, 0.0, 170.0), "pos": (-430.0, 640.0, 235.0), "alto": 1.7},
         # El tendedero largo va de B a C (hacia 35°) a 1,56 m, con la margarita en medio.
-        "margarita": {"mira": (205.6, 142.8, 190.0), "pos": (180.5, 179.0, 187.0), "alto": 1.3},
-        "margarita-punta": {"mira": (199.0, 138.0, 191.0), "pos": (186.0, 165.0, 193.0), "alto": 1.3},
+        # En el vertical, la margarita entera, y la cámara entra con el doblez del paso 2, que viene de la izquierda.
+        "margarita": {"mira": (205.6, 142.8, 190.0), "pos": (180.5, 179.0, 187.0), "alto": 2.1, "entra": (0.9, 3.0)},
+        "margarita-punta": {"mira": (199.0, 138.0, 191.0), "angosto": (206.4, 141.6, 191.0), "pos": (186.0, 165.0, 193.0),
+                            "alto": 2.4},
         "ropa": {"mira": (205.6, 142.8, 156.0), "pos": (17.9, 414.2, 141.0), "alto": 1.6},
         "margarita-tensa": {"mira": (205.6, 142.8, 186.0), "pos": (174.0, 186.0, 176.0), "alto": 1.3},
         "largo-lejos": {"mira": (205.0, 143.0, 150.0), "pos": (-170.0, 640.0, 210.0), "alto": 1.6},
