@@ -21,6 +21,7 @@ import numpy as np
 
 OPCIONES = [("A", "La de hoy", 0.0), ("B", "Relleno suave", 0.7), ("C", "Relleno fuerte", 1.6)]
 SOMBRA, SOL = 0.015, 0.08     # el brillo de la foto (lineal): hasta aquí es sombra y desde aquí es sol
+VELO = (15.0, 50.0)           # grados desde el sol: hasta aquí la foto queda como está y desde aquí lleva todo el relleno
 VENTANA, SUAVE = 12, 0.15     # px de la foto en 4K y contraste (en logaritmo, al cuadrado) que se toma por una misma luz
 # De 255: por debajo, casi negro. El toldo da 33 % sin comprimir y, en el 4K ya hecho, el 38 % de la revisión del 22 dic.
 NEGRO = 24
@@ -55,6 +56,18 @@ def ganancia(brillo: np.ndarray, k: float) -> np.ndarray:
     luz = media(a, VENTANA) * x + media((1.0 - a) * m, VENTANA)
     t = np.clip((luz - np.log(SOMBRA)) / (np.log(SOL) - np.log(SOMBRA)), 0.0, 1.0)
     return (1.0 + k * (1.0 - t * t * (3.0 - 2.0 * t))).astype(np.float32)
+
+
+def lejos_del_sol(brillo: np.ndarray) -> np.ndarray:
+    """Cuánto del relleno va en cada pixel de la foto entera: nada cerca del sol y todo lejos (VELO). La lente ya dejó ahí un
+    velo claro sobre los árboles, que no es sombra: con relleno, se ven lavados."""
+    alto, ancho = brillo.shape
+    i, j = np.unravel_index(np.argmax(brillo), brillo.shape)
+    elev = (np.arange(alto) + 0.5) / alto * np.pi - np.pi / 2
+    giro = (np.arange(ancho) - j) / ancho * 2 * np.pi
+    c = np.sin(elev)[:, None] * np.sin(elev[i]) + np.cos(elev)[:, None] * np.cos(elev[i]) * np.cos(giro)
+    t = np.clip((np.degrees(np.arccos(np.clip(c, -1.0, 1.0))) - VELO[0]) / (VELO[1] - VELO[0]), 0.0, 1.0)
+    return (t * t * (3.0 - 2.0 * t)).astype(np.float32)
 
 
 # --------------------------------------------------------------------------

@@ -25,6 +25,14 @@ def test_el_relleno_guarda_el_contraste_de_las_hojas_y_no_deja_halo():
     assert out[41, 77] / out[41, 41] > 0.9 and abs(out[41, 82] / out[41, 141] - 1) < 0.1
 
 
+def test_cerca_del_sol_no_hay_relleno():
+    im = np.full((90, 180), 0.01)
+    im[60, 30] = 500.0
+    p = P.lejos_del_sol(im)
+    assert p.shape == im.shape and p[60, 30] == 0 and p[62, 33] == 0 and p[60, 120] == 1
+    assert p[60, 29] == 0 and 0 < p[60, 46] < 1
+
+
 def test_media_en_el_borde():
     x = np.arange(20.0).reshape(4, 5)
     m = P.media(x, 1)

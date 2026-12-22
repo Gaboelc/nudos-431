@@ -18,7 +18,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lugares as LG  # noqa: E402
 import seguidos as seg  # noqa: E402
 import video_ajustes  # noqa: E402,F401  (pone en aspecto.motor el que lee «sin_temblor»)
-from nudos.prueba_luz import ganancia  # noqa: E402
+from nudos.prueba_luz import ganancia, lejos_del_sol  # noqa: E402
 
 U = LG.U
 TOPE = 0.3      # del HDRI, lo más que cuenta como relleno: el cielo y las hojas, sin el sol
@@ -57,8 +57,10 @@ def pixeles(img) -> np.ndarray:
 
 def factores() -> np.ndarray:
     """La ganancia de la foto en 4K (la fila 0 es la de abajo)."""
-    return U.mat("ganancia", lambda: ganancia(pixeles(_cielo())[..., :3] @ np.array([0.2126, 0.7152, 0.0722], np.float32),
-                                              U.S.lugar["aspecto"]["relleno"]))
+    def hacer():
+        brillo = pixeles(_cielo())[..., :3] @ np.array([0.2126, 0.7152, 0.0722], np.float32)
+        return 1.0 + (ganancia(brillo, U.S.lugar["aspecto"]["relleno"]) - 1.0) * lejos_del_sol(brillo)
+    return U.mat("ganancia", hacer)
 
 
 def nueva(nombre: str, px: np.ndarray):

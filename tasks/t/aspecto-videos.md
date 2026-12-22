@@ -5,7 +5,7 @@ Gabriel, 22 dic: «Para que los videos se vean mejor: Me parecen las 3». Salen 
 ## Qué falta
 
 1. **La cinta de la punta:** que Gabriel elija en `D:/nudos/aspecto-videos/punta.png`. Con el naranja nuevo, la roja casi se confunde. Recomendada, la C (blanca).
-2. **La luz de «En la práctica»:** ya están los cuadros del as de guía; falta dibujar el asta (`python -m nudos.prueba_luz dibujar asta`, dentro del candado), armar la lámina y que Gabriel elija.
+2. **La luz de «En la práctica»:** que Gabriel elija en `D:/nudos/aspecto-videos/luz.png`. Recomendada, la C.
 3. **La tarjeta y la cuerda:** (a) que la tarjeta no tape la cuerda; (b) menos brillo y más fibra, en un par a ciegas de cerca y uno normal, y que no titile entre cuadros seguidos.
 4. **Lo elegido entra todo junto al final, una sola vez,** porque `render/blender/aspecto.py` y `nudos/trenza.py` están en la huella de todos los cuadros. `nudos/lugares.py`, `render/blender/lugares.py` y `nudos/video.py` no se tocan hasta que la rama de las escenas (`claude/escenas-33-549ea1`) esté en `main`.
 
@@ -42,16 +42,22 @@ Cuadros de Blender a 1920 × 1080, con los ajustes del 4K de los 33, el color, l
 
 El as de guía a los 58 s, paso 5: el tramo resaltado llega hasta la cinta. Diferencia de color entre la cinta y el naranja: 22 con el ámbar de antes y **8 con el naranja elegido**. De lejos, la punta se pierde. Salidas, con el naranja elegido: cinta roja oscura (150, 8, 24), 18; **cinta blanca (236, 233, 226), 47**. Un naranja a medio camino (240, 126, 16) llega solo a 14 y se acerca más a la mesa: quedó fuera de la lámina. Ninguna especificación ni guion nombra el color de la cinta. La cinta de «En la práctica» es otra (226, 92, 22) y no tiene este problema, porque ahí no hay tramo resaltado.
 
-### 2. La luz (22 dic, sin terminar)
+### 2. La luz (22 dic)
 
 - **La mayor parte de lo negro es la foto del lugar** (la loma, los árboles de atrás y el color del suelo), que en la escena es una emisión: ninguna luz le llega. El relleno va por los dos lados: más luz del cielo para los troncos, el toldo y las cuerdas, y la foto multiplicada solo en la sombra. Multiplicar guarda el contraste; sumar es lo que la deja lechosa.
 - «Casi negro» es menos de 24 de 255: en el 4K ya hecho da 38,6 %, como la revisión; en el cuadro sin comprimir, 33 %.
 
-| | Toldo: casi negro, contraste | Nudo de cerca: casi negro, contraste |
-|---|---|---|
-| A, hoy | 33 %, 53 | 21 %, 53 |
-| B, relleno 0,7 | 21 %, 54 | 7 %, 52 |
-| C, relleno 1,6 | 14 %, 54 | 2 %, 51 |
+- **Cerca del sol no hay relleno** (`VELO`, de 15° a 50°): la foto ya trae ahí el velo de la lente, y con relleno los árboles se veían lavados en el asta. Salió al mirar la C a tamaño real; la medida no lo muestra.
+
+| Casi negro y contraste | Toldo | Nudo de cerca | Asta |
+|---|---|---|---|
+| A, hoy | 33 %, 53 | 21 %, 53 | 25 %, 59 |
+| B, relleno 0,7 | 21 %, 54 | 7 %, 52 | 14 %, 58 |
+| **C, relleno 1,6** | 14 %, 54 | 2 %, 51 | 7 %, 57 |
+
+- El brillo medio sube poco (el toldo, de 48 a 52 y 58 de 255) y las sombras largas se quedan: no parece de mediodía.
+- **Sin comprobar:** los otros siete lugares, el fogón entre ellos, y cuadros seguidos en movimiento.
+- **Para que entre:** va en `render/blender/utileria_ajustes.py`, que solo está en la huella de los 33, y no en `utileria.py` ni en `aspecto.py`, que moverían la de los pilotos. Hay que ver cómo lo toma `lugares.py` con la rama de las escenas ya en `main`.
 
 ### 3a. Dónde la tarjeta del paso tapa la cuerda (22 dic)
 
@@ -66,7 +72,7 @@ En los 22 nudos con el atado guardado, solo en el horizontal, con las voces guar
 
 - `nudos/prueba_aspecto_videos.py` (las tomas, la medida y la lámina) y `render/blender/prueba_aspecto_videos.py` (dibuja cada opción sin tocar `aspecto.py`). `python -m nudos.prueba_aspecto_videos tomas`, `dibujar` (dentro del candado: 30 s) y `lamina`.
 - La punta: `tomas-punta`, `dibujar-punta` y `lamina-punta` del mismo módulo.
-- `nudos/prueba_luz.py` y `render/blender/prueba_luz.py`: `python -m nudos.prueba_luz preparar` (1 min 40 s), `dibujar comedor` y `dibujar asta` (dentro del candado: unos 4 min 30 s cada uno) y `lamina`.
+- `nudos/prueba_luz.py` y `render/blender/prueba_luz.py`: `python -m nudos.prueba_luz preparar` (1 min 40 s), `dibujar comedor` y `dibujar asta` (dentro del candado: 4 min 30 s y 2 min 30 s) y `lamina`.
 - `nudos/prueba_tarjeta_tapa.py`: `python -m nudos.prueba_tarjeta_tapa [<slug>…]`, unos 20 s por cada tres nudos. Deja `trabajo/tarjeta.json`.
 - Leen el atado guardado sin mirar su huella y no escriben en `D:/nudos/cuadros`.
 - Pruebas: `tests/test_prueba_aspecto_videos.py`, `tests/test_prueba_luz.py` y `tests/test_prueba_tarjeta_tapa.py`.
