@@ -4,7 +4,6 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-- **Atar el prusik corregido, el filtro 1** (22 dic; la ficha, aprobada: «Apruebo la ficha»; **espera** la hoja de la sesión): atarlo con cuerda real siguiendo solo la hoja y tirar fuerte de los tramos, un rato y hacia los dos lados. Destraba el sitio, la integración y el video.
 - **El prusik de la cumbrera del toldo** (22 dic; **espera** la ficha corregida): la utilería del comedor lleva dos prusiks con la forma vieja; salen en las escenas de ocho nudos y en `videos/as-de-guia.mp4`, que ya está en el sitio. Falta ver cuánto se nota en cada uno.
 - **La silla de bombero entera, con su apretado nuevo** (22 dic, de no-atan; preguntada): `D:/nudos/no-atan/previas/silla-de-bombero-previa.mp4` (62 s, con la previa rápida), y `D:/nudos/no-atan/apretados/silla-para-gabriel.png` para comparar. El apretado de hoy se traga una gaza; el nuevo cierra los tres nudos y conserva las dos, con un tramo recto entre el nudo del medio y los de los lados. Recomendación de la sesión y de la gestora: el nuevo.
 - **La escena del saco con el constrictor, entera en Blender** (22 dic, de las escenas; lista para mostrar después de la silla): `D:/nudos/escenas-33/saco-entero.mp4` (18,8 s, con 16 muestras, no la calidad final). La tela no tiembla y el nudo queda pegado al cuello. Entre los 8 y los 13 s el saco sube solo, sin mano a la vista, como en la previa aprobada; en Blender se nota más. Que Gabriel decida si queda así.
@@ -14,6 +13,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 - **Los videos en 4K:** no se corren hasta que estén las previas de los 36 y T19 («Entonces si no son el video final para que lo voy a correr?», 10 dic); `D:/nudos/render-4k.ps1` se pone al día antes.
 
 Para hacer él, cuanto antes (21 dic, para no esperar a la imprenta al final):
+- **Atar el prusik corregido, el filtro 1** (22 dic; la ficha, aprobada: «Apruebo la ficha»): con cuerda real, siguiendo solo la hoja, que ya tiene: `D:/nudos/prusik/filtro-1/corregido/prusik-filtro-1-hoja.pdf` (tres páginas). Tirar fuerte de los tramos hasta contar 30, hacia él y hacia los dos lados. Destraba el sitio, la integración y el video.
 - Preguntarle a la imprenta el sangrado, el perfil de color y el formato del archivo (D8, antes de T13): el mensaje (`mensaje.txt`, se lo mandé el 21 dic; falta poner cuántos ejemplares) y dos PDF de muestra, en `D:/nudos/imprenta`.
 
 ## Cuando estén
