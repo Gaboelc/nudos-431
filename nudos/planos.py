@@ -567,7 +567,7 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
         Plano("atar", (Voz("para"), Voz("hace")), (Motor("paso 1", 4.0, a="paso 5", rampa=True),), ((0.0, "saco"),),
               minimo=8.0),
         Plano("por-que", (Voz("por-que"),), (Motor("apretar", 1.0),), ((0.0, "saco-cerca"),), minimo=5.0, cola=0.4),
-        Plano("levantar", (Voz("uso"),), (Motor("levantar", 1.0, espera=0.4),), ((0.0, "saco-sube"),), minimo=4.0,
+        Plano("levantar", (Voz("uso"),), (Motor("levantar", 1.0, espera=0.4),), ((0.0, "saco-sube-cerca"),), minimo=4.0,
               sigue=True),
         Plano("boca-cerrada", (), (), ((0.0, "saco-cerca"),), minimo=4.0, silencio=SILENCIO),
         Plano("lejos", (Voz("cierre"),), (), ((0.0, "saco-sube"), (1.0, "saco-lejos")), minimo=6.0,
@@ -659,6 +659,21 @@ def _reel_33(motor: tuple, prueba: str, cerca: str, lejos: str, pide: str | None
     )
 
 
+AL_PIE = 2.0            # s: lo que se ve el pie del saco, que se despega del pasto, antes de pasar a su nudo
+
+
+def _al_pie(planos: tuple, pie: str, nudo: str) -> tuple:
+    """Un reel con su prueba en dos planos: lo que sube, visto desde su pie, AL_PIE s, y el nudo que lo aguanta, en lo que
+    queda del movimiento y de la voz. En el vertical, el nudo y el pasto no caben juntos sin que el nudo quede arriba, donde
+    van las tarjetas y los botones de las aplicaciones (Gabriel, 22 dic: la boca del saco, fuera del cuadro)."""
+    from dataclasses import replace
+    p, m = planos[0], planos[0].motor[-1]
+    return (replace(p, motor=(*p.motor[:-1], replace(m, sigue=True)), camara=((0.0, pie),), minimo=m.espera + AL_PIE,
+                    sigue=True),
+            Plano("nudo-que-sube", (), (), ((0.0, nudo),), minimo=p.minimo, silencio=p.cola, sigue=p.sigue, pide=p.pide),
+            *planos[1:])
+
+
 # Con «por-que», su plano muestra el nudo que ya carga: los firmes tensos, la vuelta sobre su seno, el puño colgado.
 _COLGAR_ARGOLLAS = (Motor("colgar", 1.0, espera=0.1), *_VIENTO)
 REEL.update({
@@ -702,7 +717,8 @@ REEL.update({
                                       "mesa-lejos"),
     "balde-en-el-poste": _reel_33((Motor("llenar", 1.0, espera=0.1),), "balde-colgado", "poste-balde-cerca",
                                   "balde-lejos"),
-    "saco-de-arroz": _reel_33((Motor("levantar", 1.0, espera=0.1),), "saco-sube", "saco-cerca", "saco-lejos"),
+    "saco-de-arroz": tuple(_al_pie(r, "saco-pie", "saco-nudo") for r in _reel_33(
+        (Motor("levantar", 1.0, espera=0.1),), "saco-sube-cerca", "saco-cerca", "saco-lejos")),
     "cuerda-en-el-gancho": _reel_33((Motor("sacar el seno", 1.0, espera=0.1), Motor("deshacer", 1.0, espera=0.0),
                                      Motor("caer", 1.0, espera=0.0)), "aduja-cae", "cuerda-suelo", "almacen-lejos"),
     "balde-del-arroyo": _reel_33((Motor("despegar", 1.0, espera=0.1),), "balde-sube", "balde-aire", "puente-lejos"),
@@ -1084,6 +1100,12 @@ TOMAS = {
         # Las demás, desde −x: desde +y el balde quedaba delante y el bidón llenaba medio cuadro.
         "saco-cerca": {"mira": (-140.0, 160.0, 44.0), "pos": (-158.0, 181.5, 49.0), "alto": 1.3},
         "saco-sube": {"mira": (-140.0, 160.0, 38.0), "pos": (-295.0, 238.0, 95.0), "alto": 1.5},
+        # La subida (Gabriel, 22 dic: «B, más cerca»), sin la boca del saco en ningún cuadro: en el horizontal, el nudo
+        # arriba y el pasto abajo, y la cámara sube con el saco (`escenas33/saco.siguiendo`). El vertical va en dos: el pie
+        # del saco, con la cámara quieta, y el nudo.
+        "saco-sube-cerca": {"mira": (-140.0, 160.0, 19.4), "pos": (-222.1, 201.3, 38.9), "alto": 1.0},
+        "saco-pie": {"mira": (-140.0, 160.0, 11.7), "pos": (-233.3, 207.0, 30.1), "alto": 1.0},
+        "saco-nudo": {"mira": (-140.0, 160.0, 41.2), "pos": (-162.7, 171.4, 46.6), "alto": 1.0},
         "saco-lejos": {"mira": (-120.0, 140.0, 60.0), "pos": (-420.0, 300.0, 160.0), "alto": 1.6},
     },
     "arboles": {
