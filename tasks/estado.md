@@ -60,7 +60,7 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 | El ballestrinque doble y la liberación rápida, atados en su lugar | hecho | «El atado de los 33» | 0 |
 | Las escenas de «En la práctica» de los 33 | ahora | «Las escenas de “En la práctica” de los 33» | 0 |
 | La previa rápida, en `main` | hecho | «La previa rápida de cada nudo» | 0 |
-| El aspecto: la mesa, elegida; la cinta, la luz, la tarjeta y el brillo esperan a Gabriel | ahora | Gabriel | 0 |
+| El aspecto: la mesa y la cinta, elegidas; la luz, la tarjeta y el brillo esperan a Gabriel | ahora | Gabriel | 0 |
 | El atado de los 33, en `main` | hecho | «El atado de los 33» | 0 |
 | Integrar las escenas y lo último de no-atan | ahora | Gestora | 0 |
 | Las previas enteras de los 33, vistas por Gabriel | sigue | Todas | 0 |
@@ -75,7 +75,7 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 | Los nudos de dos cuerdas | `tasks/t/dos-cuerdas.md` | El prusik, en `claude/prusik-sobre-main-2`: la ficha, aprobada; el movimiento, propuesto | El filtro 1 con cuerda y lo que diga Gabriel |
 | Los nudos que no ataban | `tasks/t/no-atan.md` | La silla, el arnés y el as de guía español, aprobados y sin fallas en `claude/no-atan-sobre-main` | Su suite, después de que entren las escenas |
 | Las escenas de los 33 | `tasks/t/escenas-33.md` | En `claude/escenas-33-sobre-main`, sin choques y con los 36 nudos iguales a los de `main`; el saco, la liberación, el atado de leña, el balde y el puño de mono, en la fila | Armar otra vez sus escenas y la suite; lo que diga Gabriel |
-| El aspecto de los videos | `tasks/t/aspecto-videos.md` (en su rama) | La mesa, elegida; la cinta, la luz, la tarjeta y el brillo, en la fila | Lo que elija Gabriel |
+| El aspecto de los videos | `tasks/t/aspecto-videos.md` (en su rama) | La mesa, elegida; la cinta, blanca; la luz, la tarjeta y el brillo, en la fila | Lo que elija Gabriel |
 | El atado por paso y lo que queda de la suite | `tasks/t/revision-22dic.md` | Aprobados | Las integraciones |
 | YouTube | `tasks/t/youtube.md` | Gabriel sube el as de guía; los números, del 24 al 31 dic | Gabriel |
 | El libro | `tasks/t/fase-6.md` | T11 y T12, en `main` | T13 espera a los videos y a la imprenta (D8) |
