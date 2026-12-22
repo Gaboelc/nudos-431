@@ -4,6 +4,7 @@ viñeta y el grano del video, su medida y una lámina para que Gabriel elija. Na
     python -m nudos.prueba_aspecto_videos tomas     # con el procesador: el cuadro de cada caso, del atado guardado
     python -m nudos.prueba_aspecto_videos dibujar   # con la tarjeta: va dentro del candado (docs/comandos.md)
     python -m nudos.prueba_aspecto_videos lamina    # mide y arma la lámina
+    # Y tomas-punta, dibujar-punta y lamina-punta: la cinta del chicote junto al naranja nuevo.
 
 Las tomas salen del atado guardado de los tres pilotos (NUDOS_CUADROS), aunque su huella sea de otro código: para ver un
 color da lo mismo, y no se vuelve a atar ni se escribe nada ahí.
@@ -34,6 +35,13 @@ CASOS = {
     "amarre": ("amarre-cuadrado", 45.0, "Amarre, con sus palos grises"),
     "eslinga": ("eslinga-de-andamio", 47.0, "Eslinga, con su tabla gris"),
 }
+# Donde el tramo resaltado llega hasta la punta: que la cinta se siga distinguiendo del naranja nuevo.
+PUNTA = {"punta": ("as-de-guia", 58.0, "La punta junto al tramo resaltado")}
+OPCIONES_PUNTA = [
+    {"clave": "roja", "nombre": "Cinta roja, la de hoy", "resaltado": "real-vivo"},
+    {"clave": "oscura", "nombre": "Cinta roja oscura", "resaltado": "real-vivo", "aspecto": {"cinta": [150, 8, 24]}},
+    {"clave": "blanca", "nombre": "Cinta blanca", "resaltado": "real-vivo", "aspecto": {"cinta": [236, 233, 226]}},
+]
 
 # La madera de la mesa del estudio (aspecto.AJUSTES_ESCENA): su tono claro y su veta. El naranja más vivo es el del
 # resaltado (trenza.ESTILOS["real-ambar"]), con menos amarillo y más saturado.
@@ -46,6 +54,7 @@ OPCIONES = [
 ]
 # El color plano de cada zona (render/blender/prueba_aspecto_videos.ZONAS).
 ZONAS = {"azul": (255, 0, 0), "naranja": (0, 255, 0), "mesa": (255, 255, 0), "palos": (255, 0, 255)}
+CINTA = (0, 0, 255)
 PARES = (("naranja", "mesa", "Naranja y mesa"), ("azul", "mesa", "Cuerda y mesa"), ("palos", "mesa", "Palos y mesa"))
 SIN_SOMBRA = 0.04       # lo más que cambia el brillo (0-1) un pixel sin sombra al apagar las sombras
 BORDE = 3               # px que se le quitan al borde de cada zona
@@ -79,7 +88,7 @@ def toma(caso: str) -> str:
     from . import video as V
     from .aspecto import focos
     from .prueba_atar import _tramos, mallas_anfitrion
-    slug, seg, _ = CASOS[caso]
+    slug, seg, _ = {**CASOS, **PUNTA}[caso]
     modelo, tramos, err = _guardado(slug)
     partes = guion.revisado(modelo.spec)
     mo = montaje.montar(modelo, tramos, "horizontal", montaje.voces_disponibles(partes), partes, errores=err)
@@ -177,6 +186,13 @@ def diferencias(im: np.ndarray, ms: dict[str, np.ndarray]) -> dict[str, float]:
     return out
 
 
+def cinta_y_naranja(im: np.ndarray, zonas: np.ndarray) -> float:
+    """La diferencia de color (CIE76) entre la cinta de la punta y el tramo resaltado."""
+    L = lab(im)
+    a, b = (encoger((zonas == np.array(c)).all(-1), BORDE) for c in (CINTA, ZONAS["naranja"]))
+    return round(float(np.linalg.norm(np.median(L[a], axis=0) - np.median(L[b], axis=0))), 1)
+
+
 def _leer(ruta: Path) -> np.ndarray:
     with Image.open(ruta) as im:
         return np.asarray(im.convert("RGB"))
@@ -226,5 +242,29 @@ def lamina(casos=CASOS, opciones=OPCIONES, nombre: str = "mesa", ancho: int = 96
     return medidas
 
 
+def lamina_punta(opciones=OPCIONES_PUNTA, ancho: int = 900) -> dict:
+    """La punta con cada cinta: el cuadro entero, de cerca y cuánto se separa del naranja."""
+    carpeta, zonas = TRABAJO / "punta", _leer(TRABAJO / "punta" / "punta-zonas.png")
+    ys, xs = np.nonzero((zonas == np.array(CINTA)).all(-1))
+    w, alto = 480, ancho * TAM[1] // TAM[0]
+    h = w * alto // ancho
+    x0, y0 = int(xs.mean()) - w * 2 // 3, max(int(ys.mean()) - h // 2, 0)
+    m, titulo, pie = 24, 84, 70
+    hoja = Image.new("RGB", (m + (ancho + m) * len(opciones), titulo + 2 * alto + m + pie), "white")
+    d, medidas = ImageDraw.Draw(hoja), {}
+    for i, o in enumerate(opciones):
+        im = terminado(carpeta / f"punta-{o['clave']}.png")
+        x = m + i * (ancho + m)
+        d.text((x, 16), f"{'ABC'[i]}. {o['nombre']}", fill="#16202f", font=_letra(40, True))
+        hoja.paste(im.resize((ancho, alto), Image.Resampling.LANCZOS), (x, titulo))
+        hoja.paste(im.crop((x0, y0, x0 + w, y0 + h)).resize((ancho, alto), Image.Resampling.LANCZOS), (x, titulo + alto + m))
+        medidas[o["clave"]] = v = cinta_y_naranja(np.asarray(im), zonas)
+        d.text((x, titulo + 2 * alto + m + 8), f"Diferencia entre la cinta y el naranja: {v:.0f}", fill="#16202f", font=_letra(32, True))
+    hoja.save(DESTINO / "punta.png")
+    print(medidas)
+    return medidas
+
+
 if __name__ == "__main__":
-    {"tomas": tomas, "dibujar": dibujar, "lamina": lamina}[sys.argv[1]]()
+    {"tomas": tomas, "dibujar": dibujar, "lamina": lamina, "tomas-punta": lambda: tomas(PUNTA),
+     "dibujar-punta": lambda: dibujar(PUNTA, OPCIONES_PUNTA, "punta"), "lamina-punta": lamina_punta}[sys.argv[1]]()
