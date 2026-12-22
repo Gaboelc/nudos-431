@@ -163,10 +163,11 @@ def _marcas(s, r: Resultado) -> dict:
 
     def en(k: int) -> int:
         return int(min(round(float(ctrl_s[k]) / r.h), len(X) - 1))
-    a, b = paso.resaltar or (0, -1)
+    mueve = paso.resaltar or ()
+    nuevo = lambda k: any(a <= k <= b for a, b in zip(mueve[::2], mueve[1::2]))
     out: dict = {}
     if paso.numeros:
-        out["numeros"] = [{"texto": str(num), "p": [round(float(v), 3) for v in X[en(k)]], "nuevo": a <= k <= b}
+        out["numeros"] = [{"texto": str(num), "p": [round(float(v), 3) for v in X[en(k)]], "nuevo": nuevo(k)}
                           for num, k in paso.numeros]
     if paso.flecha is not None:
         i = en(paso.flecha.punto)
@@ -240,8 +241,8 @@ def _cuerda_resaltada(r: Resultado) -> int:
 
 
 def _resaltado(r: Resultado, i0: int, i1: int) -> list[float] | None:
-    """El tramo resaltado como fracción del largo de la cuerda que va de i0 a i1, o None
-    si el resaltado no es de esa cuerda."""
+    """El tramo resaltado (o los dos, uno tras otro) como fracción del largo de la cuerda que va de i0 a i1,
+    o None si el resaltado no es de esa cuerda."""
     if r.resaltado is None:
         return None
     s0, largo = i0 * r.h, (i1 - i0) * r.h

@@ -183,8 +183,8 @@ def test_en_el_prusik_nada_tapa_una_cuerda(con_chrome, modelos):
 
 def test_la_flecha_del_prusik_no_tapa_por_donde_pasa_la_gaza(con_chrome, modelos):
     """La gestora, con el borrador de la ficha (21 dic): la flecha tapaba el centro del nudo, donde la gaza pasa por
-    debajo de los tramos. Rodea la gruesa, sube por encima de ella y se queda lejos de los cruces del cordino consigo
-    mismo y del medio de la gaza."""
+    encima de los tramos (22 dic). Rodea la gruesa, sube por encima de ella y se queda lejos de los cruces del cordino
+    consigo mismo y del medio de la gaza."""
     m = modelos["prusik"]
     imgs = {i.nombre: i for i in imagenes(m)}
     lista, lejos_de = [], []
@@ -202,7 +202,8 @@ def test_la_flecha_del_prusik_no_tapa_por_donde_pasa_la_gaza(con_chrome, modelos
         radio = min(r for _, _, r in v["pts"])
         # Rodea la gruesa: queda de los dos lados y casi toda por encima. En pantalla, y crece hacia abajo.
         sobre, bajo = gruesa[1] - trazo[:, 1].min(), trazo[:, 1].max() - gruesa[1]
-        assert sobre > 4 * bajo and bajo > 2 * radio, img.nombre
+        # Por debajo llega al borde de la gruesa, que mide 1,5 cordinos.
+        assert sobre > 4 * bajo and bajo > 1.45 * radio, img.nombre
         for p in otros:
             assert np.hypot(*(trazo - p).T).min() > 2 * radio, (img.nombre, p)
 
@@ -217,13 +218,16 @@ def test_girar_es_exacto():
 
 def test_el_prusik_va_girado_y_por_detras_tambien(modelos):
     """La gruesa atravesada delante de quien ata y los tramos hacia él (Gabriel, 21 dic: «Apruebo»), en todas las
-    imágenes. Por detrás se voltea como una página: los tramos siguen hacia quien ata."""
+    imágenes menos la del paso 1: ahí el anillo va por debajo de la gruesa, con la gaza hacia él y los tramos del otro
+    lado (22 dic). Por detrás se voltea como una página: los tramos siguen hacia quien ata."""
     m = modelos["prusik"]
     assert m.spec.giro == 90
     for img in imagenes(m):
-        gruesa, cordino = (np.array(c["p"]).reshape(-1, 3) for c in img.escena["pasos"][0]["cuerdas"])
+        gruesa, cordino = (np.array(c["p"]).reshape(-1, 3) for c in img.escena["pasos"][img.indice - 1]["cuerdas"])
         assert np.ptp(gruesa[:, 0]) > 60 and np.ptp(gruesa[:, 1]) < 6, img.nombre
-        assert cordino[0, 1] < -20 and cordino[-1, 1] < -20, img.nombre
+        lado = 1 if img.nombre == "paso-1" else -1
+        assert lado * cordino[0, 1] > 20 and lado * cordino[-1, 1] > 20, img.nombre
+        assert cordino[:, 1].min() < -4, img.nombre           # la gaza, siempre hacia quien ata
     con = {i.nombre: "flecha" in i.escena["pasos"][i.indice - 1] for i in imagenes(m)}
     assert [n for n, v in con.items() if v] == ["paso-2", "paso-3", "paso-4"]
 

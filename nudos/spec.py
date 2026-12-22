@@ -145,7 +145,8 @@ class Paso:
     # Con varias cuerdas, las secuencias de todas, una tras otra en el mismo orden;
     # `pasadas` dice cuántos pasos por cruces lleva cada una.
     secuencia: tuple[str, ...]
-    resaltar: tuple[int, int] | None   # índices de puntos de control, de una misma cuerda
+    # Índices de puntos de control, de una misma cuerda: desde y hasta; y otra vez, si son dos tramos (v2.3).
+    resaltar: tuple[int, ...] | None
     sobre: np.ndarray | None = None    # (N,) True si el punto va sobre el anfitrión
     # (N,) True si el punto va sobre la tapa del barril, como [x, y]; None sin barril.
     tapa: np.ndarray | None = None
@@ -541,10 +542,10 @@ def desde_datos(datos, origen: str = "especificación") -> Spec:
                      lambda lista, vf: _intermedias(lista, datos["pasos"], segmentos, cuerdas, plantilla, anfitrion, vf)),
     )
     if (plantilla is not None or anfitrion is not None or spec.en_anillo) and (
-            spec.giro or any(p.numeros or p.flecha for p in spec.pasos)):
+            spec.giro or any(p.numeros or p.flecha or len(p.resaltar or ()) > 2 for p in spec.pasos)):
         # Con el primer nudo que lo pida: habría que girar también el anfitrión.
-        raise falla("por ahora, «giro», «numeros» y «flecha» van solo en un nudo sin anfitrión, sin "
-                    "plantilla y sin anillo")
+        raise falla("por ahora, «giro», «numeros», «flecha» y «resaltar» con dos tramos van solo en un nudo "
+                    "sin anfitrión, sin plantilla y sin anillo")
     if spec.en_anillo:
         _comprobar_anillo(spec, falla)
     if plantilla is not None:
@@ -1428,11 +1429,19 @@ def _ref(texto, pf):
         raise pf(f"referencia mal escrita: «{texto}»") from None
 
 
-def _resaltar(datos, partes, segmentos, cuerda: np.ndarray, pf) -> tuple[int, int] | None:
+def _resaltar(datos, partes, segmentos, cuerda: np.ndarray, pf) -> tuple[int, ...] | None:
     """Con varias cuerdas, el tramo resaltado va en una sola y «fin» es el último punto
-    de la cuerda donde empieza."""
+    de la cuerda donde empieza. Una lista son dos tramos de la misma cuerda (v2.3), en su orden:
+    (desde, hasta, desde, hasta)."""
     if datos is None:
         return None
+    if isinstance(datos, list):
+        if len(datos) != 2 or None in datos:
+            raise pf("resaltar es un tramo, o una lista de dos")
+        uno, dos = (_resaltar(d, partes, segmentos, cuerda, pf) for d in datos)
+        if cuerda[uno[0]] != cuerda[dos[0]] or dos[0] <= uno[1]:
+            raise pf("en resaltar, los dos tramos van en la misma cuerda, y el segundo, después del primero")
+        return uno + dos
     if not isinstance(datos, dict) or set(datos) != {"desde", "hasta"}:
         raise pf("resaltar lleva «desde» y «hasta»")
     varias = len(set(cuerda.tolist())) > 1

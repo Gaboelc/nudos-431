@@ -216,7 +216,7 @@ function puntos(cuerda) {
   return pts;
 }
 
-/* Las cuerdas de un paso, cada una con sus puntos («p»), su tramo resaltado («hl»), su
+/* Las cuerdas de un paso, cada una con sus puntos («p»), su tramo resaltado («hl», o dos, uno tras otro), su
    grosor, su color, la clave del nombre que va junto a su firme y si lleva el nombre
    «Chicote». Un nudo de una sola cuerda trae los puntos en el paso: es una cuerda azul de
    grosor 1, con «Firme» y «Chicote». En un nudo de plantilla, el paso puede decir qué
@@ -712,16 +712,16 @@ export function crearEscena(contenedor, modelo, { interactiva = true, movimiento
       // El remate va en el chicote, al final; con «remateInicio», también al comienzo.
       const w = Math.max(1, Math.round(((L - REMATE * c.grosor) / L) * T));
       const w0 = c.remateInicio ? Math.min(w, Math.round(((REMATE * c.grosor) / L) * T)) : 0;
-      const a = c.hl ? Math.max(w0, Math.min(w, Math.round(c.hl[0] * T))) : w;
-      const b = c.hl ? Math.max(w0, Math.min(w, Math.round(c.hl[1] * T))) : w;
+      // Los tramos del tubo: [desde, hasta, material], con 0 la cuerda, 1 lo resaltado y 2 el remate.
+      const cortes = [w0, ...(c.hl || []).map((v) => Math.max(w0, Math.min(w, Math.round(v * T)))), w];
+      const tramos = [[0, w0, 2], ...cortes.slice(1).map((s, k) => [cortes[k], s, k % 2]), [w, T, 2]]
+        .filter(([s0, s1]) => s1 > s0);
       geo.clearGroups();
-      [[0, w0, 2], [w0, a, 0], [a, b, 1], [b, w, 0], [w, T, 2]].forEach(([s0, s1, m]) => {
-        if (s1 > s0) geo.addGroup(s0 * porSegmento, (s1 - s0) * porSegmento, m);
-      });
+      tramos.forEach(([s0, s1, m]) => geo.addGroup(s0 * porSegmento, (s1 - s0) * porSegmento, m));
       const tubo = new THREE.Mesh(geo, materiales[n].mats);
       tubo.castShadow = true; tubo.receiveShadow = true;
       // Para el render de las fichas en Blender (exportar): el eje del tubo y sus tramos.
-      tubo.userData.tubo = { curva, T, radio: RADIO * c.grosor, grosor: c.grosor, color: c.color, L, w0, a, b, w };
+      tubo.userData.tubo = { curva, T, radio: RADIO * c.grosor, grosor: c.grosor, color: c.color, L, tramos };
       grupo.add(tubo);
       geos.push({ geo, n, T, L, radio: RADIO * c.grosor, RS });
       const tapa = (t, mat) => {
@@ -1092,7 +1092,7 @@ export function crearEscena(contenedor, modelo, { interactiva = true, movimiento
         for (let i = 0; i <= t.T; i++) { t.curva.getPointAt(i / t.T, v); espina.push(v.x, v.y, v.z); }
         const resaltado = o.material[1] && o.material[1].userData.rol !== "cuerda";
         cuerdasExp.push({ color: t.color, grosor: t.grosor, radio: t.radio, L: t.L, espina,
-          tramos: [[0, t.w0, 2], [t.w0, t.a, 0], [t.a, t.b, resaltado ? 1 : 0], [t.b, t.w, 0], [t.w, t.T, 2]].filter(([s0, s1]) => s1 > s0) });
+          tramos: t.tramos.map(([s0, s1, m]) => [s0, s1, m === 1 && !resaltado ? 0 : m]) });
         return;
       }
       const g = o.geometry, pos = g.attributes.position, nor = g.attributes.normal;

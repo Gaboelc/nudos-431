@@ -468,7 +468,7 @@ Lo que hace la plantilla (`nudos/plantillas/puno.py`; ver «El puño de mono» e
 | `voz` | Para el video. Lo que dice la voz en este paso: lo mismo que `texto`, dicho como lo diría quien enseña al lado (ver «Video»). |
 | `trazado` | Segmentos o tramos en el orden de la cuerda. Cada segmento aparece una sola vez. Con varias cuerdas, un mapa por cuerda (ver arriba). |
 | `secuencia` | La secuencia de cruces (ver abajo). Si el paso no tiene cruces, se escribe `""`. Con varias cuerdas, un mapa por cuerda. |
-| `resaltar` | Opcional. Con `desde` y `hasta` marca el tramo que se mueve en este paso. |
+| `resaltar` | Opcional. Con `desde` y `hasta` marca el tramo que se mueve en este paso. Si son dos tramos de la misma cuerda, una lista de dos, en el orden de la cuerda (v2.3; ver abajo). |
 | `numeros` | Opcional. Los números que van encima de la imagen, uno por vuelta (ver abajo). |
 | `flecha` | Opcional. La flecha que rodea una cuerda en la imagen (ver abajo). |
 | `anillo` | Solo en el último paso de un nudo que termina en un anillo, en lugar de `trazado`, `secuencia` y `resaltar`: `{radio: 4}` (ver «El anillo»). |
@@ -486,15 +486,19 @@ pasos:
   - titulo: Da la vuelta 2
     …
     numeros:
-      - {numero: 1, en: ["arriba-1-3[8]", "abajo-1-3[9]"]}
-      - {numero: 2, en: ["arriba-2-3[8]", "abajo-2-3[9]"]}
-    flecha: {alrededor: "gruesa[66]", hacia: derecha}
+      - {numero: 1, en: ["arriba-2[15]", "abajo-2[7]"]}
+      - {numero: 2, en: ["arriba-1[8]", "abajo-1[7]"]}
+    flecha: {alrededor: "gruesa[66]", hacia: izquierda}
+    resaltar:
+      - {desde: "llega[0]", hasta: "arriba-1[-1]"}
+      - {desde: "abajo-1[0]", hasta: "sale[-1]"}
 ```
 
 - **`giro`** gira el nudo, no la cámara: la luz, la mesa y la vista son las de todos. Los segmentos y los encuadres se escriben sin girar. Vale para todas las imágenes de la ficha: los pasos, el error común y el terminado. Por detrás, el nudo se voltea como una página tal como se ve por delante. El video lo mira desde el mismo lado: ahí gira la cámara alrededor del nudo (`video.az_de_la_ficha`), y en vertical, como en los demás nudos, puede elegir otro lado para acercarse. Por ahora, la revisión del video de un nudo girado no lleva `lado: detras`: `montaje._voltear` lo voltearía sobre el eje sin girar.
 - **`numeros`** es una lista. Cada `numero`, de 1 a 9, lleva en `en` los puntos de la cuerda donde va, como `vuelta[3]`; puede ir en varios, si la vuelta queda a los dos lados. El que cae en lo que se mueve en el paso (`resaltar`) va en ámbar, y los demás en blanco. El punto dice a qué vuelta pertenece: el lugar exacto, cerca de él y sin tapar ninguna cuerda, lo busca la escena, como el de los nombres.
 - **`flecha`** rodea una cuerda en el punto `alrededor`: pasa por encima de ella hacia su `derecha` o su `izquierda`, siguiéndola desde su comienzo, baja por detrás y vuelve por debajo. Lo que queda detrás va a trazos. Se dibuja abierta a lo largo de la cuerda y más arriba que ella, para que no tape lo que pasa por delante (`FLECHA_ABRE` y `FLECHA_SUBE`, en `render/escena.js`).
-- Van en la imagen de cada paso, no en las del error común ni en las del terminado. En el visor se apagan con «Nombres». Si algún paso lleva `numeros`, «Cómo leer las imágenes» los explica en la ficha.
+- **`resaltar` con dos tramos** (v2.3) es para lo que se mueve a la vez en dos partes de la cuerda, como los dos tramos del prusik: la vuelta nueva queda a cada lado de ellos y, entre las dos mitades, están las vueltas viejas y la gaza, que no se mueven. Va solo donde van los números y la flecha. Por ahora, el video usa el primero.
+- Los números y la flecha van en la imagen de cada paso, no en las del error común ni en las del terminado. En el visor se apagan con «Nombres». Si algún paso lleva `numeros`, «Cómo leer las imágenes» los explica en la ficha.
 
 ### El anillo
 
@@ -760,6 +764,7 @@ Fuera del formato, la hoja de revisión (`python -m nudos hoja` y `revision`) di
 - **v2** (30 de noviembre de 2026): se elimina el filtro 2 («Mejor eliminemos del todo el filtro 2 del proyecto», Gabriel): el valor 2 de `filtro`, sus campos `rol` y `codigo` y el estado `novato-ok`. Es un cambio incompatible, con su migración en `scripts/migrar_v2.py`. Ninguno de esos campos entra al `modelo.json`, así que los nudos dan el mismo. Los nudos con el filtro 1 y su visor en el sitio pasan a `publicado`, menos la cabeza de turco, que gana el anillo y repite el filtro 1.
 - **v2.1** (21 de diciembre de 2026; Gabriel la aprobó para el ocho doble): `video.intermedias`, las posiciones por las que pasa la cuerda del video entre dos pasos. Es un cambio compatible: es un campo opcional que no entra al `modelo.json` ni a la ficha, y sin él, el video se ata igual que antes.
 - **v2.2** (21 de diciembre de 2026; Gabriel aprobó la ficha del prusik que los usa): `giro`, y `numeros` y `flecha` en cada paso. Es un cambio compatible: son campos opcionales que no entran al `modelo.json`, y sin ellos las imágenes son las mismas.
+- **v2.3** (22 de diciembre de 2026; por aprobar, con la ficha corregida del prusik): `resaltar` puede ser una lista de dos tramos. Es un cambio compatible: con un tramo, todo sigue igual, y los demás nudos dan el mismo `modelo.json` y las mismas imágenes.
 - **El borrado de lo provisional** (30 de noviembre de 2026): salen la plantilla `cabeza-de-turco`, con su variante `empieza-por-encima`, y el anfitrión `tubo`, que nunca entraron a v1 y que ninguna especificación usa: la cabeza de turco se ata plana y termina en un anillo (v1.17). No lleva migración.
 - **v1.13** (23 de noviembre de 2026): el anfitrión `barril`, una cubeta parada con los bordes redondeados, y sus segmentos `{barril: …}` por el costado y `{tapa: …}` por la tapa, para la eslinga de barril (fase 4, tanda 5). Es un cambio compatible.
 - **v1.12** (23 de noviembre de 2026): el anfitrión `cornamusa`, una barra con dos cuernos sobre un pie, y sus segmentos `{cornamusa: …}`, para la vuelta de cornamusa (fase 4, tanda 5). Es un cambio compatible.

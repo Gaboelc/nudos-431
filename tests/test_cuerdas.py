@@ -232,6 +232,25 @@ def test_la_hoja_dibuja_cada_cuerda_con_su_radio_y_su_color(tejida):
     assert hoja.hoja(datos).size[0] == hoja.COLUMNAS * hoja.ANCHO
 
 
+def test_dos_tramos_resaltados_se_pintan_y_lo_de_en_medio_no(tejida):
+    """La vuelta nueva del prusik, a los dos lados de los tramos (formato v2.3)."""
+    r = tejida.pasos[0]
+    i0, i1 = r.reparto.tramos[1]
+    s0, L = i0 * r.h, (i1 - i0) * r.h
+    dos = replace(r, resaltado=tuple(s0 + f * L for f in (0.1, 0.3, 0.6, 0.8)))
+    gruesa, delgada = datos_escena(tejida, None, [dos])["pasos"][0]["cuerdas"]
+    assert gruesa["hl"] is None and delgada["hl"] == pytest.approx([0.1, 0.3, 0.6, 0.8])
+    datos = {"encuadre": None, "cuerdas": [{"nombre": c.nombre, "grosor": c.grosor, "color": c.color}
+                                          for c in tejida.spec.cuerdas]}
+
+    def ambar(q):
+        img = np.asarray(hoja.hoja({**datos, "pasos": [{"n": 1, **_resultado_json(q)}]}).convert("RGB"), int)
+        return int(((img[..., 0] - img[..., 2] > 90) & (img[..., 0] > 150)).sum())
+    uno, otro = (ambar(replace(r, resaltado=dos.resaltado[k:k + 2])) for k in (0, 2))
+    entero = ambar(replace(r, resaltado=(dos.resaltado[0], dos.resaltado[3])))
+    assert min(uno, otro) > 0 and ambar(dos) == pytest.approx(uno + otro, rel=0.1) and ambar(dos) < 0.9 * entero
+
+
 @pytest.fixture(scope="module")
 def con_chrome():
     try:

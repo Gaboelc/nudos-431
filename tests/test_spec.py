@@ -181,6 +181,7 @@ def test_numeros_y_flecha_mal_escritos(cambio, pista):
     ({"giro": 90}, {}),
     ({}, {"numeros": [{"numero": 1, "en": ["a[0]"]}]}),
     ({}, {"flecha": {"alrededor": "a[0]", "hacia": "derecha"}}),
+    ({}, {"resaltar": [{"desde": "a[0]", "hasta": "a[1]"}, {"desde": "b[0]", "hasta": "fin"}]}),
 ])
 def test_el_giro_y_las_marcas_van_sin_anfitrion_por_ahora(nudo, del_paso):
     anfitrion = {"tipo": "destorcedor", "radio": 1.5, "alto": 2}
@@ -248,6 +249,13 @@ def test_resaltar_en_una_cuerda():
     assert spec.pasos[0].resaltar == (1, 4)
 
 
+def test_resaltar_dos_tramos_de_una_cuerda():
+    """La vuelta nueva del prusik queda mitad a cada lado de los tramos (formato v2.3)."""
+    spec = desde_datos(datos_dos([paso_dos(resaltar=[{"desde": "c[0]", "hasta": "c[1]"}, {"desde": "d[0]", "hasta": "fin"}])]))
+    a, b, c, d = spec.pasos[0].resaltar
+    assert (a, b, d) == (5, 6, 9) and b < c < d
+
+
 def test_el_error_invierte_un_cruce_entre_cuerdas():
     spec = desde_datos(datos_dos(error={"paso": 1, "invierte": [1], "titulo": "T", "texto": "X."}))
     assert spec.error.invierte == ("1",)
@@ -289,6 +297,10 @@ def test_varias_cuerdas_sin_anfitrion_por_ahora():
     ({"secuencia": {"gruesa": "1O", "delgada": "1X"}}, "«1X» en la cuerda delgada"),
     ({"resaltar": {"desde": "a[0]", "hasta": "c[0]"}}, "en la misma cuerda"),
     ({"resaltar": {"desde": "fin", "hasta": "fin"}}, "«fin» va en «hasta»"),
+    ({"resaltar": []}, "una lista de dos"),
+    ({"resaltar": [{"desde": "a[0]", "hasta": "a[1]"}]}, "una lista de dos"),
+    ({"resaltar": [{"desde": "a[0]", "hasta": "a[1]"}, {"desde": "c[0]", "hasta": "fin"}]}, "en la misma cuerda"),
+    ({"resaltar": [{"desde": "d[0]", "hasta": "fin"}, {"desde": "c[0]", "hasta": "c[1]"}]}, "después del primero"),
 ])
 def test_errores_del_paso_con_dos_cuerdas(cambio, pista):
     with pytest.raises(SpecError, match=pista):
