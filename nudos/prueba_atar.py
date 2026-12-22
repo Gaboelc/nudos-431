@@ -395,11 +395,11 @@ def _videos(slug, m, cuadros, destino, video: bool, previa: bool) -> dict:
 # --------------------------------------------------------------------------
 # Una serie de dobleces seguidos, cada uno hacia el lado contrario del anterior, que no está en ninguna
 # de las dos poses del paso: la guía quedó más corta que la cuerda, y el motor metió en ondas lo que
-# sobraba. El puño de mono 4 llegaba a 16 dobleces y duraba 1,2 s; pasar por encima y por debajo al
-# enhebrar da hasta 5, y no es una falla.
+# sobraba. El puño de mono 4 llegaba a 16 dobleces y duraba 1,1 s; pasar por encima y por debajo al
+# enhebrar o en un nudo abierto (el ocho doble, la mariposa) da hasta 7, y no es una falla.
 ONDA_DOBLEZ = math.radians(15)   # lo menos que gira un doblez que cuenta...
 ONDA_JUNTOS = 4.0      # d: ...lo más que hay de uno al siguiente...
-ONDA_CUANTOS = 6       # ...los seguidos que hacen una onda...
+ONDA_CUANTOS = 8       # ...los seguidos que hacen una onda...
 ONDA_DURA = 0.25       # s: ...y lo que tiene que durar para verse
 
 

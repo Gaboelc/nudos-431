@@ -259,3 +259,25 @@ def test_lo_que_corre_al_final_se_encuentra_por_su_camino_y_no_en_la_otra_cuerda
     assert np.abs(d - corre)[lejos].max() < 0.3
     assert np.linalg.norm(resto, axis=1)[lejos].max() < 0.4
     assert np.allclose(an._en_v_largo(C, h, s + d) + resto, X)
+
+
+def test_el_puno_4_sube_con_la_cuerda_que_corre_por_las_vueltas():
+    # El puño sube 2,5 d y toda la cuerda corre 4,25 d por las vueltas: nodo a nodo, la guía medía un 7 %
+    # menos y el motor arrugaba la cuerda entera. Solo ese paso: el 2 también rehace, y sale liso.
+    assert an.REHACE_DESLIZA == {"puno-de-mono": ("vuelta-3-1",)}
+    from nudos.prueba_blender import construir_pilotos
+    m = construir_pilotos(["puno-de-mono"])["puno-de-mono"]
+    PV = {p.n: p for p in an.poses_plantilla(m)}
+    assert [n for n, p in PV.items() if p.desliza] == [4]
+    tr = an._tramo_plantilla(PV[3], PV[4])
+    F = tr.fases["rehacer"][1]
+    n = len(tr.guia[0].G)
+    assert np.allclose(tr.guia[0].G, PV[3].X[:n]) and np.allclose(tr.guia[F].G, PV[4].X[:n])
+
+    def largo(t):
+        return min(np.linalg.norm(np.diff(c.G, axis=0), axis=1).sum() for c in t.guia[:F + 1]) / ((n - 1) * PV[4].h)
+    assert largo(tr) > 0.994
+    assert largo(an._tramo_plantilla(PV[3], dataclasses.replace(PV[4], desliza=False))) < 0.94
+    assert _lo_mas_cerca(tr.guia[:F + 1]) >= 0.95
+    d = an._corrimiento_por_giro(PV[3].X[:n], PV[4].X[:n], PV[4].h)
+    assert np.allclose(d[150:], -4.25, atol=0.1)

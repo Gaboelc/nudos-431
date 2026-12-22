@@ -1561,6 +1561,8 @@ class PoseVideo:
                                        # se veía (`REHACE_CORRE`)
     dobla_atras: bool = False          # en una plantilla, si lo que ya se veía se dobla hacia atrás
                                        # (`REHACE_DOBLA`, `_doblez`)
+    desliza: bool = False              # en una plantilla, si lo que ya se veía corre por su camino mientras
+                                       # se traslada (`REHACE_DESLIZA`, `_deslizado`)
     gira: bool = False                 # si la mano lleva la punta derecho y la gira de lado (`_aire_derecho`): solo en
                                        # los nudos de dos cuerdas
 
@@ -6604,7 +6606,8 @@ def poses_plantilla(modelo) -> list[PoseVideo]:
         # Un paso que no tiende cuerda nueva desde la mano: lo hace otra cuenta, y los nudos en que
         # cada paso avanza siguen como siempre.
         return _poses_plantilla_rehace(P, _aprieta(modelo), _recoge(modelo), _recoge(modelo, REHACE_CORRE),
-                                       _recoge(modelo, REHACE_DOBLA), _sigue(modelo, P))
+                                       _recoge(modelo, REHACE_DOBLA), _sigue(modelo, P),
+                                       _recoge(modelo, REHACE_DESLIZA))
     VIS = []
     for k in range(K):
         s = sig[:visibles(vis[k], h, N)]
@@ -6708,6 +6711,13 @@ REHACE_CORRE: dict = {"adujado": ("vuelta-1",)}
 # y el motor llegaba al tope de 150 min sin salida.
 REHACE_DOBLA: dict = {"refuerzo-de-cabo": ("seno",)}
 
+# Los pasos de una plantilla en que lo que ya se ve corre por su camino mientras se traslada, por su hito
+# (`_deslizado`). En el paso 4 del puño de mono («vuelta-3-1»), el puño sube 2,5 d y toda la cuerda corre 4,25 d
+# por las vueltas: nodo a nodo, a mitad de camino la guía medía un 7 % menos (22 d) y el motor arrugaba toda la
+# cuerda (la gestora, 22 dic). En el paso 2 faltan 1,6 d, no se ve, y sigue como estaba. No va en
+# REHACE_CORRE: entre vueltas paralelas, sus anclas emparejan los cruces de una vuelta con los de otra.
+REHACE_DESLIZA: dict = {"puno-de-mono": ("vuelta-3-1",)}
+
 
 def _recoge(modelo, tabla: dict | None = None) -> set:
     """Los números de los pasos de `modelo` que van con `_tramo_plantilla_recoge` (`RECOGE`), o los que
@@ -6737,7 +6747,8 @@ def _sin_corte(modelo) -> list:
     return list(modelo.pasos[:-1])
 
 
-def _poses_plantilla_rehace(P, aprieta=None, recoge=(), corre=(), dobla=(), sigue=None) -> list[PoseVideo]:
+def _poses_plantilla_rehace(P, aprieta=None, recoge=(), corre=(), dobla=(), sigue=None,
+                            desliza=()) -> list[PoseVideo]:
     """`poses_plantilla` cuando algún paso no tiende cuerda nueva desde la mano (el atado de los 33,
     8 dic): rehace lo que ya está (en el adujado, el seno que pasa por encima de la punta y el
     chicote que se tira), lo hace con el comienzo de la cuerda (en el refuerzo de cabo, el seno con
@@ -6840,6 +6851,7 @@ def _poses_plantilla_rehace(P, aprieta=None, recoge=(), corre=(), dobla=(), sigu
         p.recoge = p.rehace and r.n in recoge
         p.corre = p.rehace and r.n in corre
         p.dobla_atras = p.rehace and r.n in dobla
+        p.desliza = p.rehace and r.n in desliza
         out.append(p)
     if sigue is not None:
         out[-1].cola = L - o[-1] - Lf[-1]
@@ -7092,13 +7104,16 @@ def _tramo_plantilla_rehace(A: PoseVideo, B: PoseVideo, serie: bool = False) -> 
     primera vuelta), mezclar también la cuerda nueva desde la recta de la mano la hacía atravesar los
     senos. Si B.corre (`REHACE_CORRE`), lo que ya se ve no va en línea recta: corre por su camino,
     como en el paso «firme» (`_corrimiento_rehace`), con los ángulos mezclados (`_corre_por_angulos`), y si B.dobla_atras (`REHACE_DOBLA`), se dobla hacia
-    atrás (`_doblez`). `mezcla` dice cuánto de B lleva cada cuadro."""
+    atrás (`_doblez`). Si B.desliza (`REHACE_DESLIZA`), corre por su camino mientras se traslada (`_deslizado`).
+    `mezcla` dice cuánto de B lleva cada cuadro."""
     h, N = B.h, len(B.X)
     nA = visibles(A.visible, h, N)
     mov = float(np.max(np.linalg.norm(B.X[:nA] - A.X[:nA], axis=1)))
     F = max(round(LLEGA_MIN * FPS), math.ceil(mov / VEL_REHACER * FPS))
     d = _corrimiento_rehace(A, B) if getattr(B, "corre", False) else None
     doblez = _doblez(A, B, nA) if getattr(B, "dobla_atras", False) else None
+    if getattr(B, "desliza", False):
+        doblez = _deslizado(A, B, nA)
     Bv = B.X[:visibles(B.visible, h, N)]
     guia, vis, mezcla = [], [], []
     for f in range(F + 1):
@@ -7229,6 +7244,74 @@ def _doblez(A: PoseVideo, B: PoseVideo, nA: int):
         fuerza = float(_suave5(min(1.0, w / DOBLA_BORDE)) * _suave5(min(1.0, (1.0 - w) / DOBLA_BORDE)))
         G = G + liso * fuerza * (_alisar_cuerda(G, DOBLA_LISO / h) - G)
         return cada_h(G) + (1 - w) * D0 + w * D1
+    return cuadro
+
+
+DESLIZA_MAX = 9.0      # d: lo más que se busca que corra la cuerda
+DESLIZA_CAMBIA = 0.05  # lo que cuesta que un nodo corra h/4 más o menos que el anterior, contra lo que se aparta
+                       # la dirección (al cuadrado): en lo derecho, donde da igual, corre como lo de al lado
+DESLIZA_MIRA = 0.6     # d: el pedazo de cuerda con que se mide hacia dónde va
+DESLIZA_LISO = 1.0     # d: lo que se alisa lo que corre, a lo largo de la cuerda
+DESLIZA_IGUAL = 0.05   # d: hasta el último nodo que corre distinto que el final por más que esto, y
+DESLIZA_JUNTA = 3.0    # d: esto más allá, los nodos se vuelven a repartir cada h (`_deslizado`)
+
+
+def _corrimiento_por_giro(XA, XB, h: float) -> np.ndarray:
+    """Lo que corre cada nodo a lo largo de la cuerda, de XA a XB: con eso, la cuerda va en XA hacia donde va
+    en XB, aunque además se haya trasladado. De un nodo al siguiente cambia a lo sumo h/4."""
+    from scipy.ndimage import gaussian_filter1d
+    N, medio = len(XB), DESLIZA_MIRA / 2
+    s = np.arange(N) * h
+    c = np.arange(-DESLIZA_MAX, DESLIZA_MAX + h / 8, h / 4)
+
+    def va(X, x):
+        d = _en_v_largo(X, h, x + medio) - _en_v_largo(X, h, x - medio)
+        return d / np.maximum(np.linalg.norm(d, axis=1), 1e-9)[:, None]
+    tB = va(XB, s)
+    aparta = np.array([((va(XA, s + k) - tB) ** 2).sum(axis=1) for k in c]).T
+    total = aparta[0] + 1e-6 * np.abs(c)
+    viene = np.zeros((N, len(c)), int)
+    for i in range(1, N):
+        op = np.full((3, len(c)), np.inf)
+        op[0, 1:] = total[:-1] + DESLIZA_CAMBIA
+        op[1] = total
+        op[2, :-1] = total[1:] + DESLIZA_CAMBIA
+        k = op.argmin(axis=0)
+        viene[i] = np.arange(len(c)) + k - 1
+        total = aparta[i] + op[k, np.arange(len(c))]
+    j = int(total.argmin())
+    d = np.empty(N)
+    for i in range(N - 1, -1, -1):
+        d[i] = c[j]
+        j = int(viene[i][j])
+    return gaussian_filter1d(d, DESLIZA_LISO / h, mode="nearest")
+
+
+def _deslizado(A: PoseVideo, B: PoseVideo, nA: int):
+    """Lo que ya se ve, de A a B, corriendo por su camino mientras se traslada (`REHACE_DESLIZA`): A corrida
+    w·d y B corrida −(1−w)·d (`_corrimiento_por_giro`) son casi la misma cuerda en otro lugar, y mezclarlas no la
+    acorta. Solo cambia de largo el comienzo, donde no corre toda igual: ahí los nodos van cada h desde lo que
+    corre parejo hacia la punta, que es libre y sigue derecho si falta (repartidos por toda la cuerda, lo que cada
+    vuelta mide de más o de menos se juntaba en la punta, que temblaba 0,05 d de un cuadro a otro). Da la
+    función w ↦ cuadro."""
+    h = B.h
+    XA, XB = A.X[:nA], B.X[:nA]
+    s = np.arange(nA) * h
+    d = _corrimiento_por_giro(XA, XB, h)
+    distinto = np.flatnonzero(np.abs(d - d[-1]) > DESLIZA_IGUAL)
+    n = min(nA, (int(distinto[-1]) + 2 if len(distinto) else 0) + round(DESLIZA_JUNTA / h))
+
+    def corrida(w):
+        G = (1.0 - w) * _en_v_largo(XA, h, s + w * d) + w * _en_v_largo(XB, h, s - (1.0 - w) * d)
+        fuera = (G[0] - G[3]) / np.linalg.norm(G[0] - G[3])
+        G[:n] = _desde_punta(np.vstack([G[0] + fuera * DESLIZA_MAX, G[:n]]), n, h)
+        return G
+    D0, D1 = XA - corrida(0.0), XB - corrida(1.0)
+
+    def cuadro(w):
+        if w <= 0.0 or w >= 1.0:
+            return (XB if w >= 1.0 else XA).copy()
+        return corrida(w) + (1.0 - w) * D0 + w * D1
     return cuadro
 
 
