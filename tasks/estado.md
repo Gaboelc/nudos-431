@@ -115,7 +115,7 @@ La gestora: la que abrió Gabriel el 29 nov se cerró el 21 dic; la nueva abrió
 
 ## La fila de Gabriel (los primeros)
 
-La segunda ronda del 21 dic, terminada (22:45): contestó las doce. Para hacer él: atar el prusik con la hoja nueva (`D:/nudos/prusik/filtro-1/definitiva/prusik-ficha-filtro-1.pdf`), y escribirle a la imprenta (D8), con el mensaje y las muestras de `D:/nudos/imprenta`. Lo que vuelve, de a una: la margarita sin ondas y su tendedero, el prusik entero, el tensor ajustable en su estaca, el ocho en la roldana y las escenas con sus cuerdas atadas. La fila entera está en `tasks/gabriel.md`.
+La segunda ronda del 21 dic, terminada (22:45): contestó las doce. El prusik, atado con cuerda real siguiendo solo la hoja nueva: el filtro 1, aprobado. Para hacer él: escribirle a la imprenta (D8), con el mensaje y las muestras de `D:/nudos/imprenta`. Lo que vuelve, de a una: la margarita sin ondas y su tendedero, el prusik entero, el tensor ajustable en su estaca, el ocho en la roldana y las escenas con sus cuerdas atadas. La fila entera está en `tasks/gabriel.md`.
 
 ## La mudanza a D:
 
