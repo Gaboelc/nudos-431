@@ -1,0 +1,239 @@
+"""Las guías de un lazo que se tuerce o se dobla como la página de un libro (no-atan, 21 dic).
+
+En estos pasos la mano da media vuelta a un lazo entero. Nodo a nodo, el lazo se achicaba hasta pasar por dentro de
+la cuerda de al lado: los cruces nacían con el encima al revés y las alturas los apilaban. Aquí el lazo gira de verdad:
+
+- «torcer»: el paso 2 de la silla de bombero. La U de A y el lazo de B dan media vuelta sobre el eje de cada uno, y
+  la cuerda se cruza en el cuello. Es el giro de `animar._tramo_largo_torcer` (el as de guía español 2), donde la U
+  y el lazo comparten el eje; en la silla, el del lazo está corrido 3,9 d e inclinado.
+- «pagina»: el paso 5 del as de guía español, «dobla el lazo grande de la derecha hacia la izquierda, por encima de
+  todo». El lazo mide lo mismo antes y después.
+- «pagina-crece»: el paso 4, «como la página de un libro. Queda dentro del otro lazo». El otro crece primero, con la
+  cuerda que entra por el firme, y después la página se dobla adentro.
+
+Qué pasos van por aquí lo dice `animar.LAZOS`. Todo se mide en diámetros, con la mesa en z = 0.
+"""
+from __future__ import annotations
+
+import math
+
+import numpy as np
+
+ARRIBA = np.array([0.0, 0.0, 1.0])
+TORCER_SUELTA = 1.5     # d: a lo largo de la cuerda, lo que tarda en dejar de girar fuera del lazo
+TORCER_LADOS = 9.0      # d: los lados de la U, a esto de su punta por la cuerda
+TORCER_CERCA = (8.0, 12.0)   # d del cuello: hasta aquí manda el eje del lazo, y desde aquí, cada nodo va en su lugar
+PAGINA_RAMPA = 4.0      # d: a lo largo de la cuerda, de no girar a girar entera
+PAGINA_SEG = 2.5        # s: lo que tarda la página en dar la vuelta
+PAGINA_MUEVE = 2.0      # d: la página, del primer al último nodo que se mueve más que esto
+CRECE = 0.6             # del paso: lo que tarda en crecer el lazo de afuera, y lo mismo la página, que termina al final
+CRECE_CHICO = (0.15, 0.4)   # de la página del 4: lo primero no gira (el lazo pequeño de abajo) y desde lo segundo, sí
+CRECE_PUNTOS = 400
+
+
+def tramo(A, B):
+    """La guía del paso A al B con el lazo que dice B.lazo: (cómo, medida). None si no es ese caso."""
+    como, medida = B.lazo
+    return {"torcer": _torcer_con_ejes, "pagina": _pagina, "pagina-crece": _pagina_que_crece}[como](A, B, medida)
+
+
+def _suave(x):
+    x = np.clip(x, 0.0, 1.0)
+    return x * x * (3 - 2 * x)
+
+
+def _armar(A, B, cuadros, fase: str):
+    """El Tramo de unos cuadros (nodos × 3), con el primero exactamente en A y el último en B."""
+    from . import animar as an
+    N, F = len(B.X), len(cuadros) - 1
+    guia = []
+    for f, G in enumerate(cuadros):
+        G = A.X.copy() if f == 0 else B.X.copy() if f == F else G
+        guia.append(an._cuadro_largo(G, B.h, np.full(N, an.RESORTE), [0, N - 1], suelto=False,
+                                     largos=an._largos_de(A, B, float(an._suave5(f / F)))))
+    guia += an._asentado(A, B)
+    return an.Tramo(B.n, "firme", A.X.copy(), B.X.copy(), guia, {fase: (0, F), "asentar": (F + 1, len(guia) - 1)})
+
+
+# ==========================================================================
+# El lazo que se tuerce
+# ==========================================================================
+def _marco(origen, punta):
+    ey = np.append((punta - origen)[:2] / np.linalg.norm((punta - origen)[:2]), 0.0)
+    return np.array([origen[0], origen[1], 0.5]), np.array([-ey[1], ey[0], 0.0]), ey
+
+
+def _torcer(X, marco, theta: float, lazo, z0: float = 0.5) -> np.ndarray:
+    """X con el lazo girado theta sobre su eje, por rebanadas, como `animar._torcer`, pero solo la cuerda del lazo
+    (`lazo`, de 0 a 1 por nodo): con el eje inclinado, el firme de al lado también queda más allá del cuello."""
+    from scipy.ndimage import maximum_filter1d
+    from .animar import TORCER_RAMPA
+    N, ex, ey = marco
+    P = X - N
+    y, x, z = P @ ey, P @ ex, X[:, 2] - z0
+    th = theta * _suave((y + TORCER_RAMPA / 2) / TORCER_RAMPA) * lazo
+    k = np.floor((y - y.min()) / 0.1).astype(int)
+    caja = np.zeros(k.max() + 1)
+    np.maximum.at(caja, k, np.abs(x) * (lazo > 0))
+    W = maximum_filter1d(caja, size=21, mode="nearest")[k]
+    xn = x * np.cos(th) - z * np.sin(th)
+    zn = x * np.sin(th) + z * np.cos(th) + W * np.abs(np.sin(th))
+    return N * np.array([1.0, 1.0, 0.0]) + np.outer(y, ey) + np.outer(xn, ex) + np.outer(z0 + zn, ARRIBA)
+
+
+def _eje_de_la_u(X, h: float, c: float, pie: float):
+    """El marco de la U de X cerca de σ = c: su punta es lo más lejos de la recta que une sus dos lados (a
+    TORCER_LADOS de ella por la cuerda), su eje va de través a esa recta, y su origen, `pie` más arriba de ella."""
+    from .animar import _en
+    for _ in range(4):
+        P1, P2 = _en(X, h, c - TORCER_LADOS)[:2], _en(X, h, c + TORCER_LADOS)[:2]
+        u = (P2 - P1) / np.linalg.norm(P2 - P1)
+        n = np.array([-u[1], u[0]])
+        s = np.arange(c - TORCER_LADOS, c + TORCER_LADOS, h)
+        alto = np.array([(_en(X, h, q)[:2] - P1) @ n for q in s])
+        c = float(np.mean(s[np.abs(alto) > np.abs(alto).max() - 0.1]))
+    ey = n * np.sign(alto[int(np.argmax(np.abs(alto)))])
+    o = P1 + u * ((_en(X, h, c)[:2] - P1) @ u)
+    return _marco(np.append(o + pie * ey, 0.5), np.append(o + (pie + 1.0) * ey, 0.5))
+
+
+def _torcer_con_ejes(A, B, pie: float):
+    """La U de A y el lazo de B dan media vuelta, cada uno en su eje, y el eje va del uno al otro. `pie`: lo que el
+    cuello de la U va por encima de su pie. None si B no suma un solo cruce o si la cuerda no corre por su camino."""
+    from . import animar as an
+    h, N = B.h, len(B.X)
+    cr, d = an._referencia(B.X, h), an._corrimiento(A, B)
+    if len(cr) != 1 or an._referencia(A.X, h) or d is None:
+        return None
+    (sa, sb, enc), = cr
+    s0, s1, sig = min(sa, sb), max(sa, sb), np.arange(N) * h
+    lazo = np.array([an._en(B.X, h, s) for s in np.arange(s0, s1, h)])
+    cuello = (an._en(B.X, h, sa) + an._en(B.X, h, sb)) / 2
+    mB = _marco(cuello, lazo[int(np.argmax(np.linalg.norm(lazo[:, :2] - cuello[:2], axis=1)))])
+    mA = _eje_de_la_u(A.X, h, float(np.mean([s + np.interp(s, sig, d) for s in (sa, sb)])), pie)
+    # Sube el lado en que está en A el firme que va encima en B.
+    so = sa if enc else sb
+    signo = 1.0 if float((an._en(A.X, h, so + float(np.interp(so, sig, d))) - mA[0]) @ mA[1]) > 0 else -1.0
+    es = _suave(np.minimum(sig - (s0 - TORCER_SUELTA), (s1 + TORCER_SUELTA) - sig) / TORCER_SUELTA)
+    aA, aB = (math.atan2(m[2][1], m[2][0]) for m in (mA, mB))
+
+    def local(Y, m):
+        P = Y - m[0]
+        return np.column_stack([P @ m[1], P @ m[2], Y[:, 2]])
+    nf = max(int(round(max(an.ACOMODAR_MIN, an.TORCER_SEG) * an.FPS)), 2)
+    cuadros = []
+    for f in range(nf + 1):
+        w = float(an._suave5(f / nf))
+        a = _torcer(an._en_v_largo(A.X, h, sig + w * d), mA, signo * math.pi * w, es)
+        b = _torcer(an._en_v_largo(B.X, h, sig - (1 - w) * d), mB, -signo * math.pi * (1 - w), es)
+        L = (1 - w) * local(a, mA) + w * local(b, mB)
+        ang, o = aA + w * (aB - aA), (1 - w) * mA[0] + w * mB[0]
+        ey = np.array([math.cos(ang), math.sin(ang), 0.0])
+        ex = np.array([-ey[1], ey[0], 0.0])
+        G = o * [1, 1, 0] + np.outer(L[:, 0], ex) + np.outer(L[:, 1], ey) + np.outer(L[:, 2], ARRIBA)
+        cerca = _suave((TORCER_CERCA[1] - np.hypot(L[:, 0], L[:, 1])) / (TORCER_CERCA[1] - TORCER_CERCA[0]))[:, None]
+        cuadros.append(cerca * G + (1 - cerca) * ((1 - w) * a + w * b))
+    return _armar(A, B, cuadros, "torcer")
+
+
+# ==========================================================================
+# El lazo que se dobla como una página
+# ==========================================================================
+def _girar_pagina(X, eje: float, th) -> np.ndarray:
+    """X girada th (por nodo) alrededor de la recta x = eje sobre la mesa, siempre por encima: cada punto sube lo que
+    se aparta del eje, por el seno del giro."""
+    x = X[:, 0] - eje
+    return np.column_stack([eje + x * np.cos(th), X[:, 1], X[:, 2] + np.abs(x) * np.abs(np.sin(th))])
+
+
+def _largo(P) -> float:
+    return float(np.linalg.norm(np.diff(P, axis=0), axis=1).sum())
+
+
+def _pagina(A, B, eje: float):
+    """El lazo que cambia de A a B se dobla sobre x = `eje`: A girada hacia adelante y B hacia atrás, mezcladas en el
+    mismo giro. Mezcladas miden menos que la cuerda, y el motor arrugaba lo que sobraba: en cada cuadro la página se
+    ensancha desde el eje hasta medir lo que mide la cuerda, que va cada h desde el final."""
+    from . import animar as an
+    h, N = B.h, len(B.X)
+    mueve = np.flatnonzero(np.linalg.norm(A.X - B.X, axis=1) > PAGINA_MUEVE)
+    if not len(mueve):
+        return None
+    a, b, q, r = int(mueve[0]), int(mueve[-1]), np.arange(N), PAGINA_RAMPA / h
+    g = _suave(np.minimum(q - (a - r), (b + r) - q) / r)
+
+    def ancha(X, mu):
+        Y = X.copy()
+        Y[:, 0] += (mu - 1.0) * g * (X[:, 0] - eje)
+        return Y
+
+    def forma(w, mu):
+        return ((1 - w) * _girar_pagina(ancha(A.X, mu), eje, g * math.pi * w)
+                + w * _girar_pagina(ancha(B.X, mu), eje, -g * math.pi * (1 - w)))
+    LA, LB = _largo(A.X), _largo(B.X)
+    nf = int(round(PAGINA_SEG * an.FPS))
+    cuadros = []
+    for f in range(nf + 1):
+        w = float(an._suave5(f / nf))
+        meta, lo, hi = (1 - w) * LA + w * LB, 0.6, 3.0
+        for _ in range(26):
+            mu = (lo + hi) / 2
+            lo, hi = (mu, hi) if _largo(forma(w, mu)) < meta else (lo, mu)
+        C = forma(w, mu)
+        lejos = (C[0] - C[3]) / np.linalg.norm(C[0] - C[3])
+        cuadros.append(an._desde_punta(np.vstack([C[0] + lejos * 5.0, C]), N, h))
+    return _armar(A, B, cuadros, "doblar")
+
+
+def _medio_de_abajo(X, h: float, eje: float, desde: float, hasta: float) -> float:
+    """El σ, entre `desde` y `hasta`, en que la cuerda pasa por x = eje a la altura del cruce de los firmes con lo de
+    abajo: donde termina el lazo de un lado y empieza el del otro."""
+    from .animar import _en
+    y = _en(X, h, desde)[1]
+    s = np.arange(desde + 10.0, hasta, 0.05)
+    P = np.array([_en(X, h, q)[:2] for q in s])
+    lado = np.sign(P[:, 0] - eje)
+    k = np.flatnonzero((np.abs(P[:, 1] - y) < 1.0) & (lado != np.roll(lado, -1)))
+    return float(s[k[0]])
+
+
+def _pagina_que_crece(A, B, eje: float):
+    """El lazo de la derecha crece con la cuerda del firme y el de la izquierda se dobla adentro, sobre x = `eje`. La
+    cuerda se parte en el firme, un lazo, el otro y el final, en los mismos lugares en A y en B; cada pedazo va de la
+    forma de A a la de B, y los nodos, cada h desde el final, que no se mueve. None si no entra cuerda."""
+    from . import animar as an
+    h, N = B.h, len(B.X)
+    if A.o <= B.o:
+        return None
+    L, M = (N - 1) * h, CRECE_PUNTOS
+
+    def pedazo(X, u, v, n=M):
+        return np.array([an._en(X, h, s) for s in np.linspace(u, v, n)])
+
+    def partir(P):
+        cr = an._referencia(P.X, h)
+        a, c = min(r[0] for r in cr), max(max(r[:2]) for r in cr)
+        b = _medio_de_abajo(P.X, h, eje, a, c)
+        return pedazo(P.X, a - 30.0, a, 200), pedazo(P.X, a, b), pedazo(P.X, b, c), pedazo(P.X, c, L, 200)
+    (FA, RA, IA, EA), (FB, RB, IB, EB) = partir(A), partir(B)
+    s = np.linspace(0.0, 1.0, M)
+    g = _suave((s - CRECE_CHICO[0]) / (CRECE_CHICO[1] - CRECE_CHICO[0])) * _suave((1.0 - s) / 0.08)
+    lejos = (A.X[0] - A.X[3]) / np.linalg.norm(A.X[0] - A.X[3])
+
+    def curva(u):
+        wr = float(an._suave5(min(1.0, u / CRECE)))
+        wi = float(an._suave5(np.clip((u - (1 - CRECE)) / CRECE, 0.0, 1.0)))
+        pagina = ((1 - wi) * _girar_pagina(IA, eje, -g * math.pi * wi)
+                  + wi * _girar_pagina(IB, eje, g * math.pi * (1 - wi)))
+        C = np.vstack([(1 - wr) * FA + wr * FB, ((1 - wr) * RA + wr * RB)[1:], pagina[1:],
+                       ((1 - wi) * EA + wi * EB)[1:]])
+        return np.vstack([C[0] + lejos * (N * h), C])
+    nf = int(round(max(an.ACOMODAR_MIN, an.GAZA_TIEMPO * (A.o - B.o) / an.VEL_DESLIZAR) * an.FPS))
+    D0, D1 = A.X - an._desde_punta(curva(0.0), N, h), B.X - an._desde_punta(curva(1.0), N, h)
+    cuadros = []
+    for f in range(nf + 1):
+        w = float(an._suave5(f / nf))
+        G = an._desde_punta(curva(f / nf), N, h) + (1 - w) * D0 + w * D1
+        G[:, 2] = np.maximum(G[:, 2], 0.5)
+        cuadros.append(G)
+    return _armar(A, B, cuadros, "doblar")
