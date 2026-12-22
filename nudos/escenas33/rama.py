@@ -76,6 +76,8 @@ EMPUJA = 1.0            # N/d: con qué el puño aparta su propia cuerda, si se 
 CERCA_DEL_PUNO = 16.0   # d: la cuerda que sale del puño, que no cuenta como tope
 EN_SU_LUGAR = 10.0      # d: lo más que el puño queda corrido, a lo largo de la rama, de donde cuelga la copia
 GANCHO = 3.0            # d: lo más que la cuerda puede volver a subir en su camino de la rama a la mano
+ONDULA = 1.3            # veces: lo más que un cuadro va más ondulado que los de antes y los de después
+ONDULA_VECINOS = 90     # cuadros: hasta dónde se miran
 LIBRA = PUNO_R + 0.5      # d: el radio del puño y un poco más: lo que tiene que pasar del centro del puño a la rama
 
 
@@ -317,6 +319,28 @@ def con_gancho(X, s: Rama) -> list[str]:
     return [f"la cuerda hace un gancho en el aire en {len(malos)} cuadros, desde el {malos[0]}: sube {g.max():.0f} d"] if len(malos) else []
 
 
+def onda(X, h: float) -> float:
+    """Lo ondulada que va la cuerda X: cuánto cambia su doblez de un d al siguiente."""
+    p = max(int(round(1.0 / h)), 1)
+    t = np.asarray(X, float)
+    t = t[p:] - t[:-p]
+    t = t / np.maximum(np.linalg.norm(t, axis=1), 1e-9)[:, None]
+    d = np.diff((t[p:] - t[:-p])[::p], axis=0)
+    return float(np.sqrt((d ** 2).sum(1).mean())) if len(d) else 0.0
+
+
+def con_ondas(Xs, visible, h: float) -> list[str]:
+    """La falla si la cuerda se arruga en ondas y vuelve a quedar lisa mientras se ata: ningún cuadro va más ondulado que
+    los de antes y los de después. Una cuerda que se va doblando en el nudo no vuelve atrás, y no cuenta."""
+    o = np.array([onda(x[:int(round(v / h))] if v else x, h) for x, v in zip(Xs, visible)])
+    malos = [k for k in range(1, len(o) - 1)
+             if o[k] > ONDULA * max(o[max(k - ONDULA_VECINOS, 0):k].min(), o[k + 1:k + 1 + ONDULA_VECINOS].min())]
+    if not malos:
+        return []
+    k = max(malos, key=lambda q: o[q])
+    return [f"la cuerda se ondula en {len(malos)} cuadros, del {malos[0]} al {malos[-1]}; lo más, en el {k}"]
+
+
 def se_mete(X, en_bola: int, h: float) -> list[str]:
     """La falla si el puño, con su tamaño, se mete en su propia cuerda más de medio grosor."""
     otra = en_bola + int(round(CERCA_DEL_PUNO / h))
@@ -450,7 +474,7 @@ def armar(Xs: list, visible: list, fases: dict, fallas: list, s: Rama, foco, tom
     medidas = {"cuadros": len(X), "segundos": round((len(X) - 1) / P.FPS, 2), "tiro": t.medidas,
                "quiebre": max((a for q, (a, _) in peor.items() if not q.endswith(P.EN_EL_ATADO)), default=0.0),
                "quiebres": peor}
-    return Escena33(X, fases, list(fallas) + malas + [f"tiro: {f}" for f in t.fallas], medidas, cuerdas=cuerdas,
+    return Escena33(X, fases, list(fallas) + con_ondas(Xs, visible[:corte], h) + malas + [f"tiro: {f}" for f in t.fallas], medidas, cuerdas=cuerdas,
                     datos={"corte": corte, "centro": foco.tolist()}, visible=visible, h=h)
 
 
