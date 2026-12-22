@@ -274,6 +274,9 @@ def renderizar_cuadros(cuadros: list[Cuadro], h: float, mallas: list[dict], dos_
     """Dibuja los cuadros con Blender y arma el video con ffmpeg. Devuelve los tiempos. Con
     `reparto` (`dos_cuerdas_dibujo.reparto_video`), un nudo de varias cuerdas: una malla por cuerda, cada
     una con su grosor y su color."""
+    from . import previa_rapida
+    if previa_rapida.pedida():      # con EEVEE, unas veces más rápido; NUDOS_PREVIA=cycles, el dibujo de aquí abajo
+        return previa_rapida.renderizar_cuadros(cuadros, h, mallas, dos_remates, salida, tam, muestras, fps, reparto)
     from .dos_cuerdas_dibujo import escena_cuerdas
     from . import blender
     t0 = time.time()
