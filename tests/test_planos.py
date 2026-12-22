@@ -884,7 +884,10 @@ def test_en_el_amarre_redondo_los_ahorcados_van_con_su_palabra():
     s = _segmentos(hp)
     assert s["paso 4"][1][3] <= 3.0 and s["paso 4"][0] >= _palabra(hp, "y los ahorcados,") - PL.CON_LA_VOZ - 1e-3
     assert s["el otro amarre"][0] >= _palabra(hp, "Con la cuerda tensa") - PL.CON_LA_VOZ - 1e-3
-    assert s["parar el asta"][0] + PL.dura(s["parar el asta"][1]) <= _plano(hp, "por-que").hasta + 1e-6
+    # El asta se para en su propio plano, de lejos (Gabriel, 21 dic).
+    parar = _plano(hp, "parar")
+    assert [toma for _, toma in parar.camara] == ["asta-se-para"] and s["parar el asta"][0] >= parar.desde - 1e-6
+    assert s["parar el asta"][0] + PL.dura(s["parar el asta"][1]) <= parar.hasta + 1e-6
 
 
 def test_en_el_tensor_la_cumbrera_sube_y_sopla_cuando_la_voz_lo_dice():
