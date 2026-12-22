@@ -55,6 +55,13 @@ Gabriel, 22 dic: «C, blanca». Va en los 33, en todos los formatos (también la
   - En «En la práctica», las escenas con la cuerda clara: el perímetro (ballestrinque) y el viento a la anilla (liberación rápida). El cordón de la linterna es un anillo, sin puntas.
 - **Salida recomendada:** cinta negra solo en la cuerda crema. La cuerda negra, que sirve de muestra, se separa 34 de la crema y 45 del naranja. `asp.materiales` lee una sola cinta por lote: para que cada cuerda lleve la suya sin mover la huella de los pilotos hay que ponerla en un guion aparte, como `video_ajustes.py`.
 
+### La cinta en la cuerda crema (22 dic, sin dibujar todavía)
+
+- La blanca casi se pierde en la crema (diferencia 7, con un cuadro retocado). Se le va a preguntar a Gabriel con `punta-crema.png`: la blanca, la de hoy y una oscura (azul marino o negra).
+- **Punta con cinta en cuerda crema, en la mesa:** pescador, pescador doble, rizo y vuelta de escota. En las escenas de los 33 las cuerdas van hoy sin cinta.
+- **Orden:** `python -m nudos.prueba_cinta preparar`, `dibujar mesa` y `dibujar practica` (dentro del candado), `medir` y `lamina marino` (o `negra`).
+- **Error corregido (cb78bbe7):** las láminas `brillo.png` y `tarjeta.png` tenían el pescador doble con las dos cuerdas negras; una es crema. Las medidas del pescador doble y el titileo del brillo, más abajo, son de antes: hay que repetirlas. Lo que tapa la tarjeta no depende del color.
+
 ### 2. La luz (22 dic)
 
 - **La mayor parte de lo negro es la foto del lugar** (la loma, los árboles de atrás y el color del suelo), que en la escena es una emisión: ninguna luz le llega. El relleno va por los dos lados: más luz del cielo para los troncos, el toldo y las cuerdas, y la foto multiplicada solo en la sombra. Multiplicar guarda el contraste; sumar es lo que la deja lechosa.
@@ -143,6 +150,6 @@ La lámina dice cuál es la de hoy y qué cambia en cada opción, como la pidió
 - `nudos/prueba_luz.py` y `render/blender/prueba_luz.py`: `python -m nudos.prueba_luz preparar` (1 min 40 s), `dibujar comedor` y `dibujar asta` (dentro del candado: 4 min 30 s y 2 min 30 s) y `lamina`.
 - `nudos/prueba_tarjeta_tapa.py`: `python -m nudos.prueba_tarjeta_tapa [<slug>…]`, unos 20 s por cada tres nudos. Deja `trabajo/tarjeta.json`.
 - Leen el atado guardado sin mirar su huella y no escriben en `D:/nudos/cuadros`.
-- Pruebas: `tests/test_prueba_aspecto_videos.py`, `tests/test_prueba_brillo.py`, `tests/test_prueba_luz.py`, `tests/test_prueba_tarjeta.py` y `tests/test_prueba_tarjeta_tapa.py`.
+- Pruebas: `tests/test_prueba_aspecto_videos.py`, `tests/test_prueba_brillo.py`, `tests/test_prueba_cinta.py`, `tests/test_prueba_luz.py`, `tests/test_prueba_tarjeta.py` y `tests/test_prueba_tarjeta_tapa.py`.
 - En un worktree, `NUDOS_ENTRADAS` y `NUDOS_RECURSOS` van a las carpetas de A:, y `PYTHONPATH` al worktree y a Videos Scout.
 - Todo queda en `D:/nudos/aspecto-videos/`; los cuadros sueltos, en `trabajo/mesa/`.
