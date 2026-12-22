@@ -35,6 +35,12 @@ def test_no_es_falla_lo_que_no_se_arruga_ni_lo_que_dura_poco():
     assert fallas_de_ondas(_paso([0.0] * 30 + [0.5] * 6 + [0.0] * 30)) == []
 
 
+@pytest.mark.parametrize("empieza", range(20, 24))
+def test_una_onda_de_un_cuarto_de_segundo_cuenta_empiece_donde_empiece(empieza):
+    X = _paso([0.0] * empieza + [0.5] * 15 + [0.0] * 30)
+    assert fallas_de_ondas(X) and not fallas_de_ondas(X[:empieza + 14] + X[empieza + 15:])
+
+
 def test_no_es_falla_lo_ondulado_que_ya_esta_en_la_pose():
     assert fallas_de_ondas(_paso(np.linspace(0, 0.5, 61))) == []
 

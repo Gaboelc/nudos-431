@@ -440,25 +440,32 @@ def ondas(X, h: float) -> list[tuple[int, int, int]]:
 
 
 def fallas_de_ondas(X, visible=None, cada: int = 3) -> list[str]:
-    """Las ondas de un paso (los cuadros X, del primero al último, y hasta dónde se ve cada uno), en uno de
-    cada `cada` cuadros: una falla si en ONDA_DURA s o más hay ONDA_CUANTOS dobleces alternados seguidos
+    """Las ondas de un paso (los cuadros X, del primero al último, y hasta dónde se ve cada uno). Las busca en uno
+    de cada `cada` cuadros y, donde hay la mitad de los dobleces, las cuenta en todos: una falla si en ONDA_DURA s o más hay ONDA_CUANTOS dobleces alternados seguidos
     donde ninguna de las dos poses los tiene."""
     if len(X) < 2:
         return []
     h = float(np.median(np.linalg.norm(np.diff(np.asarray(X[0], float), axis=0), axis=1)))
-    I = [*range(0, len(X) - 1, cada), len(X) - 1]
-    vistos = [X[i] if visible is None else X[i][:max(12, round(visible[i] / h))] for i in I]
+
+    def visto(i):
+        return X[i] if visible is None else X[i][:max(12, round(visible[i] / h))]
+
+    def dobleces(i):
+        return max([n for a, b, n in ondas(visto(i), h) if en_pose[a:b].mean() < 0.5], default=0)
     en_pose = np.zeros(max(map(len, X)), bool)
     margen = round(2 / h)
-    for x in (vistos[0], vistos[-1]):
-        for a, b, _ in ondas(x, h):
+    for i in (0, len(X) - 1):
+        for a, b, _ in ondas(visto(i), h):
             en_pose[max(0, a - margen):b + margen] = True
-    cuantos = [max([n for a, b, n in ondas(x, h) if en_pose[a:b].mean() < 0.5], default=0) for x in vistos]
-    malos = [i for i, n in zip(I, cuantos, strict=True) if n >= ONDA_CUANTOS]
-    if len(malos) * cada < ONDA_DURA * FPS:
+    cuantos = {i: dobleces(i) for i in range(0, len(X), cada)}
+    cerca = {j for i, n in cuantos.items() if n >= ONDA_CUANTOS // 2 for j in range(i - cada, i + cada + 1) if 0 <= j < len(X)}
+    cuantos.update({j: dobleces(j) for j in sorted(cerca - set(cuantos))})
+    malos = sorted(i for i, n in cuantos.items() if n >= ONDA_CUANTOS)
+    if len(malos) < ONDA_DURA * FPS:
         return []
-    return [f"la cuerda se ondula en {len(malos) * cada / FPS:.1f} s, entre los cuadros {malos[0]} y {malos[-1]}: "
-            f"hasta {max(cuantos)} dobleces alternados seguidos en el cuadro {I[int(np.argmax(cuantos))]}"]
+    peor = max(cuantos, key=cuantos.get)
+    return [f"la cuerda se ondula en {len(malos) / FPS:.2f} s, entre los cuadros {malos[0]} y {malos[-1]}: "
+            f"hasta {cuantos[peor]} dobleces alternados seguidos en el cuadro {peor}"]
 
 
 def prueba(slugs=PILOTOS, destino: Path = DESTINO, video: bool = True, previa: bool = True) -> dict:
