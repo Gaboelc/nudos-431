@@ -55,9 +55,10 @@ Gabriel, 22 dic: «C, blanca». Va en los 33, en todos los formatos (también la
   - En «En la práctica», las escenas con la cuerda clara: el perímetro (ballestrinque) y el viento a la anilla (liberación rápida). El cordón de la linterna es un anillo, sin puntas.
 - **Salida recomendada:** cinta negra solo en la cuerda crema. La cuerda negra, que sirve de muestra, se separa 34 de la crema y 45 del naranja. `asp.materiales` lee una sola cinta por lote: para que cada cuerda lleve la suya sin mover la huella de los pilotos hay que ponerla en un guion aparte, como `video_ajustes.py`.
 
-### La cinta en la cuerda crema (22 dic, sin dibujar todavía)
+### La cinta en la cuerda crema (22 dic, lámina `punta-crema.png`)
 
 - La blanca casi se pierde en la crema (diferencia 7, con un cuadro retocado). Se le va a preguntar a Gabriel con `punta-crema.png`: la blanca, la de hoy y una oscura (azul marino o negra).
+- **Medido en la mesa, con Blender** (diferencia CIE76 contra la crema / contra el naranja): blanca 4 / 50, la de hoy 53 / 12, azul marino 42 / 67, negra 42 / 61. **Recomendé la azul marino solo en la crema.** En el pasto y de lejos se confunde con el fondo oscuro; ahí la de hoy se ve más.
 - **Punta con cinta en cuerda crema, en la mesa:** pescador, pescador doble, rizo y vuelta de escota. En las escenas de los 33 las cuerdas van hoy sin cinta.
 - **Orden:** `python -m nudos.prueba_cinta preparar`, `dibujar mesa` y `dibujar practica` (dentro del candado), `medir` y `lamina marino` (o `negra`).
 - **Error corregido (cb78bbe7):** las láminas `brillo.png` y `tarjeta.png` tenían el pescador doble con las dos cuerdas negras; una es crema. Las medidas del pescador doble y el titileo del brillo, más abajo, son de antes: hay que repetirlas. Lo que tapa la tarjeta no depende del color.

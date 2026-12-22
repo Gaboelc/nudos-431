@@ -17,7 +17,7 @@ from .armado import CINTA_33, RELLENO_33
 
 OPCIONES = [("blanca", "Blanca", list(CINTA_33)), ("hoy", "La de hoy", [226, 92, 22]), ("marino", "Azul marino", [20, 38, 92]),
             ("negra", "Negra", [24, 24, 28])]
-MESA = ("brillo-pescador", "brillo-negro")      # con el tramo resaltado hasta la punta, y sin él
+MESA = "brillo-pescador"      # la punta de la crema, con el tramo resaltado hasta la cinta
 VIENTO, TOMA = "viento-alero-1", "lugares-tienda-tensor"
 CERCA, MEDIA = 22.0, 75.0     # d: de la cámara a la punta
 
@@ -53,7 +53,7 @@ def dibujar(que: str) -> None:
     if que == "mesa":
         ops = [{"clave": c, "resaltado": "real-vivo", "aspecto": {"cinta": list(CINTA_33), "cinta_clara": rgb}}
                for c, _, rgb in OPCIONES]
-        P.dibujar(MESA, ops, "cinta", True, (3840, 2160))
+        P.dibujar([MESA], ops, "cinta", True, (3840, 2160))
     else:
         base = _carpeta() / "cinta"
         _blender("tienda", None, [(c, {"relleno": RELLENO_33, "cinta": rgb}) for c, _, rgb in OPCIONES], base, P.TAM, base=base)
@@ -67,9 +67,9 @@ def cambia(cuadros: list[np.ndarray], minimo: float = 12.0) -> np.ndarray:
     return np.max([np.linalg.norm(c - cuadros[0], axis=-1) for c in cuadros[1:]], axis=0) > minimo
 
 
-def _mesa(t: str) -> tuple[dict, np.ndarray]:
+def _mesa() -> tuple[dict, np.ndarray]:
     from .prueba_aspecto_videos import TRABAJO, encoger, lab, terminado
-    ls = {c: lab(np.asarray(terminado(TRABAJO / "cinta" / f"{t}-{c}.png"))) for c, _, _ in OPCIONES}
+    ls = {c: lab(np.asarray(terminado(TRABAJO / "cinta" / f"{MESA}-{c}.png"))) for c, _, _ in OPCIONES}
     return ls, encoger(cambia(list(ls.values())), 4)
 
 
@@ -77,8 +77,8 @@ def medir() -> dict:
     """La diferencia (CIE76) de cada cinta contra la cuerda crema y contra el naranja, con el color de cada zona en su mediana,
     como sale en el video."""
     from .prueba_aspecto_videos import TRABAJO, ZONAS, _leer, encoger
-    ls, m = _mesa(MESA[0])
-    z = _leer(TRABAJO / "cinta" / f"{MESA[0]}-zonas.png")
+    ls, m = _mesa()
+    z = _leer(TRABAJO / "cinta" / f"{MESA}-zonas.png")
     crema, naranja = (encoger((z == np.array(ZONAS[k])).all(-1), 3) & ~m for k in ("crema", "naranja"))
     print("px de cinta, crema y naranja:", int(m.sum()), int(crema.sum()), int(naranja.sum()))
     out = {}
@@ -99,17 +99,16 @@ def _recorte(centro, ancho: int, tam: tuple[int, int]) -> tuple[int, int, int, i
 
 
 def lamina(oscura: str, ancho: int = 960) -> None:
-    """Una columna por cinta: la punta de un viento de la tienda, de cerca y en toma media, y la mesa con el naranja y sin él."""
+    """Una columna por cinta: la punta de un viento de la tienda, de cerca y en toma media, y la mesa, entera y de cerca."""
     from PIL import Image, ImageDraw
 
     from .prueba_aspecto_videos import DESTINO, TRABAJO, _letra, terminado
     from .prueba_luz import _carpeta
     q = json.loads((TRABAJO / "cinta" / "medidas.json").read_text(encoding="utf-8"))
     cols = [o for o in OPCIONES if o[0] in ("blanca", "hoy", oscura)]
-    centros = {t: np.argwhere(_mesa(t)[1]).mean(0)[::-1] for t in MESA}
+    centro = np.argwhere(_mesa()[1]).mean(0)[::-1]
     filas = [("cerca", None, "«En la práctica», de cerca: un viento de la tienda, con la luz C"), ("media", None, "El mismo, en toma media"),
-             (MESA[0], 1920, "En la mesa: pescador doble, con el tramo resaltado"), (MESA[1], 1920, "En la mesa, sin tramo resaltado"),
-             (MESA[1], 640, "La punta de la crema, de cerca")]
+             (MESA, 1920, "En la mesa: pescador doble, con el tramo resaltado"), (MESA, 640, "La misma punta, de cerca")]
     alto, m, titulo, pie = ancho * 9 // 16, 24, 120, 48
     hoja = Image.new("RGB", (m + (ancho + m) * len(cols), titulo + (alto + pie) * len(filas)), "white")
     d = ImageDraw.Draw(hoja)
@@ -121,7 +120,7 @@ def lamina(oscura: str, ancho: int = 960) -> None:
             y = titulo + f * (alto + pie)
             im = terminado((TRABAJO if corte else _carpeta()) / "cinta" / f"{t}-{c}.png")
             if corte:
-                im = im.crop(_recorte(centros[t], corte, im.size))
+                im = im.crop(_recorte(centro, corte, im.size))
             hoja.paste(im.resize((ancho, alto), Image.Resampling.LANCZOS), (x, y))
             if i == 0:
                 d.text((x, y + alto + 6), rotulo, fill="#586273", font=_letra(26))
