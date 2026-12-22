@@ -17,6 +17,7 @@ import yaml
 
 from nudos import animar as an, piezas_lugar as pl
 from nudos.fisica import atar as motor
+from nudos.spec import desde_datos
 
 RECETAS = Path("D:/nudos/respaldo/atado-33-recetas")
 CUADROS = Path("D:/nudos/cuadros")
@@ -130,6 +131,19 @@ def test_el_apretado_corto_da_la_pieza_de_la_escena():
     antes, escena = _pieza("nudo-de-liberacion-rapida-lugar-b"), _pieza("nudo-de-liberacion-rapida-lugar-c")
     n = max(escena)
     _mismos_cuadros(pl.apretado_corto(antes[n]), escena[n])
+
+
+def test_el_apretado_por_vueltas_da_la_pieza_de_la_escena():
+    """El ballestrinque doble: desde el final del paso 6, sin fallas, con el firme quieto y sin que sobre cuerda."""
+    pieza = _pieza("ballestrinque-doble-lugar-e")
+    antes = pieza[6][-1].astype(float)
+    X = pl.apretar_vueltas(antes)
+    assert max(float(np.abs(x - y).max()) for x, y in zip(X, pieza[7], strict=True)) < 1e-3
+    assert motor.comprobar(X, an._solido_libre(desde_datos(pl.datos_lugar("ballestrinque-doble")[0], "lugar"), 6)) == []
+    a, b = pl.VUELTAS
+    assert np.abs(X[-1][:a] - antes[:a]).max() < 0.02
+    otra = pl._tensada(X[-1], 5.0, a, b)              # tensarla otra vez ya no recoge nada
+    assert np.linalg.norm(otra[b:] - X[-1][b:], axis=1).max() < 0.15
 
 
 def test_el_redondeado_guarda_los_largos_y_no_toca_el_nudo():
