@@ -1477,6 +1477,10 @@ def test_el_chicote_del_constrictor_cae_a_la_mesa_sin_mover_el_nudo():
     for Z in estados:
         assert np.all(np.isclose(Z[:a], Y[:a]))
         assert abs(np.linalg.norm(np.diff(Z, axis=0), axis=1).sum() / largo - 1) < 2e-3
+        # Dobla de a poco: en la escena del saco se veía una esquina de 63° en un solo nodo (21 dic).
+        t = np.diff(Z[a - 5:], axis=0)
+        t /= np.linalg.norm(t, axis=1)[:, None]
+        assert np.degrees(np.arccos(np.clip((t[1:] * t[:-1]).sum(1), -1, 1))).max() < 25
     assert estados[-1][-1, 2] == pytest.approx(0.5, abs=0.05) and Y[-1, 2] > 2.9
     assert cuerpo(estados[-1]) == pytest.approx(cuerpo(Y))
     assert _chicote_a_la_mesa(np.c_[np.linspace(0, 20, 101), np.zeros(101), np.zeros(101)], P) == []
