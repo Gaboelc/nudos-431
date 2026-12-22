@@ -364,13 +364,17 @@ def test_el_lugar_del_dibujo_no_trae_la_copia_del_nudo():
     assert any(n[1] == "tensor-ajustable" for n in l.nudos)
 
 
-def test_en_la_liberacion_solo_se_quita_su_viento_y_va_del_color_de_los_otros():
-    """El lugar mostraba su copia del nudo encima del que se ata, porque los vientos van con el tensor (22 dic)."""
-    from nudos.escenas33.anilla import VIENTO
+@pytest.mark.parametrize("escena, slug", [("viento-a-la-anilla", "nudo-de-liberacion-rapida"),
+                                          ("viento-a-la-estaca", "tensor-ajustable")])
+def test_de_los_vientos_de_la_tienda_solo_se_quita_el_de_la_escena(escena, slug):
+    """Con el nudo de liberación se veía la copia del lugar encima del que se ata; con el tensor, ninguno de los ocho
+    (22 dic)."""
+    from nudos.escenas33 import anilla, tensor
     de = lambda l: [v["nombre"] for n in l.nudos if n[0] == "vientos" for v in n[2]["vientos"]]   # noqa: E731
-    quedan = de(DI.lugar_sin_su_nudo("viento-a-la-anilla", "nudo-de-liberacion-rapida"))
-    assert len(quedan) == 7 and quedan == [v for v in de(L.lugar("tienda")) if v != VIENTO]
-    assert DI.ESTILO["viento-a-la-anilla"] == L.TIENDA_ESTILO
+    l = DI.lugar_sin_su_nudo(escena, slug)
+    assert anilla.VIENTO == tensor.VIENTO
+    assert len(de(l)) == 7 and de(l) == [v for v in de(L.lugar("tienda")) if v != tensor.VIENTO]
+    assert len(l.nudos) == len(L.lugar("tienda").nudos)
 
 
 def test_las_cuerdas_de_un_cuadro_y_su_malla_repetida(tmp_path):
