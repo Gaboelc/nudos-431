@@ -235,6 +235,19 @@ def armar(Xs: list, fases: dict, fallas: list, ten: Tendedero, R, centro, ropa: 
     return Escena33(X, fases, list(fallas) + con_quiebre, medidas, movimientos=movimientos)
 
 
+def en_linea(Xf, centro, wl) -> tuple[np.ndarray, np.ndarray]:
+    """El giro y el centro con que las dos puntas de la margarita apretada `Xf` quedan en la línea del tendedero (hacia
+    `wl`), con la z de la ficha hacia adelante: tensa, gira hasta que sus dos firmes van en línea. En la copia del lugar
+    (`lugares._poner_largo`) uno sale 1,3 d más abajo que la línea y el otro 1,9 d más arriba, y la cuerda tensa hacía un
+    quiebre a cada lado del nudo."""
+    from .. import lugares as L
+    from .. import utileria as U
+    Xf = np.asarray(Xf, float)
+    e = U._unitario(Xf[-1] - Xf[0])
+    centro = Xf[0] + ((np.asarray(centro, float) - Xf[0]) @ e) * e
+    return L.giro_que_lleva([-e, e, Z], [-wl, wl, U._unitario(np.cross(Z, wl))]), centro
+
+
 def escena(spec, modelo, tramos, aviso=print) -> Escena33:
     """La escena de la margarita con los tramos del atado del video (`video.atar`)."""
     from .. import lugares as L
@@ -249,13 +262,8 @@ def escena(spec, modelo, tramos, aviso=print) -> Escena33:
     Xs, fases, fallas = P.seguidos(tramos, len(spec.pasos), h)
     Xs = [np.asarray(x, float) for x in Xs]
     Xf = Xs[-1]
-    # El giro de la copia del lugar (`lugares._poner_largo`).
-    centro, radio = L.margarita_en(Xf)
-    dentro = np.flatnonzero(np.linalg.norm(Xf - centro, axis=1) < radio)
-    i0, i1 = int(dentro[0]), int(dentro[-1])
     wl = U._unitario(C1 - B1)
-    R = L.giro_que_lleva([U._unitario(Xf[i0] - centro), U._unitario(Xf[i1] - centro), Z],
-                         [-wl, wl, U._unitario(np.cross(Z, wl))])
+    R, centro = en_linea(Xf, L.margarita_en(Xf)[0], wl)
     ropa = []
     for nombre in p["ropa"]:
         o = l.objeto(nombre).datos
