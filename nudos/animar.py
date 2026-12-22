@@ -2245,7 +2245,8 @@ def _enhebra(Xf, hf, r1) -> bool:
 # Los pasos en que la cuerda que gana la ficha entra por el firme del final, y no por el del comienzo (no-atan, 21
 # dic). En la silla de bombero 7 («haz lo mismo con el firme de la derecha») los dos firmes quedan como estaban, y
 # `alinear` no puede saber por cuál entra: por el del comienzo, los 18,9 d corrían por todo el nudo hasta el otro lado.
-ENTRA_POR_EL_FINAL = {("silla-de-bombero", 7)}   # (nudo, paso)
+# En el 3 («a la derecha, haz otro lazo»), igual: por la izquierda, la cuerda corría 19 d por el primer lazo.
+ENTRA_POR_EL_FINAL = {("silla-de-bombero", 3), ("silla-de-bombero", 7)}   # (nudo, paso)
 # Los nudos cuyos dos firmes llevan esto de más en todo el video (d). En la silla, el lazo que traba cada gaza se aleja
 # 10 d para pasar su punta, y el firme, que lo sigue, se veía de 5 d.
 FIRMES_DE_MAS = {"silla-de-bombero": 16.0}
@@ -5307,7 +5308,9 @@ def _tramo_largo_torcer(A: PoseVideo, B: PoseVideo) -> Tramo | None:
 # que no da el largo de la curva lo corrige el final, como en la guía de la gaza.
 # El paso 6 del as de guía español («Sube los lados por los lazos») tiene la misma forma: dos gazas de 33 y 32 d en lugar
 # de pedazos de 6 y 5 d; nodo a nodo, la guía cerraba triángulos alternados en 43 cuadros.
-SACAR_GAZAS = {("silla-de-bombero", 4), ("as-de-guia-espanol", 6)}   # (nudo, paso)
+# Y el 7 («tira de las dos puntas»), con las dos gazas que ya asoman: la cuerda que corría por su camino enrollaba la
+# de la derecha.
+SACAR_GAZAS = {("silla-de-bombero", 4), ("as-de-guia-espanol", 6), ("as-de-guia-espanol", 7)}   # (nudo, paso)
 SACAR_LEJOS = 0.5       # d: un nodo de B a más de esto del camino de A está fuera de él
 SACAR_GAZA = 3.0        # d: lo que tiene que apartarse del camino de A un pedazo de B para ser una gaza
 SACAR_JUNTAR = 5.0      # d: dos pedazos de B fuera del camino, más cerca que esto, son la misma gaza
@@ -5410,10 +5413,12 @@ def _tramo_largo_sacar(A: PoseVideo, B: PoseVideo) -> Tramo | None:
 
 # Los pasos en que un lazo entero da media vuelta, torcido sobre su eje o doblado como una página (nudos/lazos.py),
 # con su medida: en «torcer», lo que el cuello va por encima del pie de la U; en las páginas, la x del eje; en los que
-# traban una gaza, lo que baja el lazo para salir por debajo de ella (d).
+# traban una gaza, lo que baja el lazo para salir por debajo de ella; en el que se monta, lo que se hace a un lado (d).
 LAZOS = {("silla-de-bombero", 2): ("torcer", 2.0),
+         ("silla-de-bombero", 3): ("montar-al-final", 3.0),
          ("silla-de-bombero", 6): ("trabar", 5.8),
          ("silla-de-bombero", 7): ("trabar-al-final", 5.8),
+         ("as-de-guia-espanol", 3): ("por-debajo", 0.0),
          ("as-de-guia-espanol", 4): ("pagina-crece", 0.0),
          ("as-de-guia-espanol", 5): ("pagina", 1.0)}   # (nudo, paso)
 

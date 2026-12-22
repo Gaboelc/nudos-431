@@ -10,7 +10,8 @@ from nudos import animar as an
 from nudos import lazos
 from nudos.atraviesa import en_la_guia
 
-CASOS = [("silla-de-bombero", 2, "torcer", 5.0), ("as-de-guia-espanol", 4, "doblar", 10.0),
+CASOS = [("silla-de-bombero", 2, "torcer", 5.0), ("as-de-guia-espanol", 3, "meter", 4.0),
+         ("as-de-guia-espanol", 4, "doblar", 10.0),
          ("as-de-guia-espanol", 5, "doblar", 14.0)]
 
 
@@ -29,8 +30,8 @@ def _tramo(modelos, slug, n):
     return A, B, tr
 
 
-def test_las_marcas_van_solo_en_esos_cinco_pasos():
-    assert set(an.LAZOS) == {(s, n) for s, n, _, _ in CASOS} | {("silla-de-bombero", 6), ("silla-de-bombero", 7)}
+def test_las_marcas_van_solo_en_esos_siete_pasos():
+    assert set(an.LAZOS) == {(s, n) for s, n, _, _ in CASOS} | {("silla-de-bombero", n) for n in (3, 6, 7)}
 
 
 @pytest.mark.parametrize("slug, n, fase, alto", CASOS)
@@ -41,10 +42,11 @@ def test_el_lazo_gira_por_encima_sin_atravesar_nada(modelos, slug, n, fase, alto
     # Nodo a nodo, el lazo pasaba por dentro de la cuerda de al lado, y las alturas lo subían a 16 y a 62 d.
     assert en_la_guia(tr.guia) == []
     z = np.array([[c.G[:, 2].min(), c.G[:, 2].max()] for c in tr.guia])
-    assert z[:, 0].min() >= 0.49 and 3.0 < z[:, 1].max() < alto
+    assert z[:, 0].min() >= 0.49 and 2.5 < z[:, 1].max() < alto
 
 
-@pytest.mark.parametrize("slug, n", [("silla-de-bombero", 2), ("as-de-guia-espanol", 4), ("as-de-guia-espanol", 5)])
+@pytest.mark.parametrize("slug, n", [("silla-de-bombero", 2), ("as-de-guia-espanol", 3), ("as-de-guia-espanol", 4),
+                                     ("as-de-guia-espanol", 5)])
 def test_el_lazo_que_gira_mide_lo_que_mide_la_cuerda(modelos, slug, n):
     # Mezcladas, las dos formas son más cortas que la cuerda, y el motor arrugaba lo que sobraba (tramos de 0,4 h).
     _, B, tr = _tramo(modelos, slug, n)
@@ -88,6 +90,31 @@ def test_el_lazo_pasa_la_punta_de_la_gaza_y_se_desliza_hasta_el_nudo(modelos, n,
         assert np.linalg.norm(np.diff(c.G, axis=0), axis=1).min() / B.h > 0.6
 
 
+def test_en_el_espanol_3_la_punta_pasa_por_la_mesa_debajo_de_los_firmes(modelos):
+    A, B, tr = _tramo(modelos, "as-de-guia-espanol", 3)
+    cuello = np.mean([an._en(A.X, B.h, s) for s in an._referencia(A.X, B.h)[0][:2]], axis=0)
+    k = int(np.argmax(A.X[:, 1]))                 # la punta del lazo
+    pasa = [c.G for c in tr.guia if abs(c.G[k, 1] - cuello[1]) < 0.4]
+    assert pasa and all(G[k, 2] < 0.7 for G in pasa)
+    # Y los firmes, ahí, por encima de ella.
+    for G in pasa:
+        cerca = (np.abs(G[:, 0] - cuello[0]) < 1.5) & (np.abs(G[:, 1] - cuello[1]) < 0.5) & (np.abs(np.arange(len(G)) - k) > 40)
+        assert cerca.any() and G[cerca, 2].min() > 1.4
+
+
+def test_en_la_silla_3_el_lazo_se_hace_a_la_derecha_y_despues_se_monta(modelos):
+    A, B, tr = _tramo(modelos, "silla-de-bombero", 3)
+    assert list(tr.fases) == ["bajar", "bolsa", "voltear", "crecer", "montar", "asentar"]
+    assert np.allclose(tr.guia[0].G, A.X) and np.allclose(tr.guia[-1].G, B.X)
+    assert en_la_guia(tr.guia) == []
+    # Antes de montarse, el lazo nuevo está hecho y no toca al primero: solo se cruza cada uno consigo mismo.
+    assert len(an._referencia(tr.guia[tr.fases["montar"][0] - 1].G, B.h)) == 2
+    assert len(an._referencia(B.X, B.h)) == 4
+    # El primero no se mueve de su lugar: la cuerda entra por el otro firme.
+    quieto = slice(int(100 / B.h), int(138 / B.h))
+    assert max(float(np.linalg.norm(c.G[quieto] - A.X[quieto], axis=1).max()) for c in tr.guia) < 1.5
+
+
 def test_en_la_silla_la_cuerda_del_7_entra_por_el_firme_de_la_derecha(modelos):
     PV = {p.n: p for p in an.poses_video(modelos["silla-de-bombero"])}
     mas = an.FIRMES_DE_MAS["silla-de-bombero"]
@@ -99,5 +126,6 @@ def test_en_la_silla_la_cuerda_del_7_entra_por_el_firme_de_la_derecha(modelos):
 
 
 def test_los_demas_nudos_no_llevan_firme_de_mas(modelos):
-    assert set(an.FIRMES_DE_MAS) == {"silla-de-bombero"} and an.ENTRA_POR_EL_FINAL == {("silla-de-bombero", 7)}
+    assert set(an.FIRMES_DE_MAS) == {"silla-de-bombero"}
+    assert an.ENTRA_POR_EL_FINAL == {("silla-de-bombero", 3), ("silla-de-bombero", 7)}
     assert an.poses_video(modelos["as-de-guia-espanol"])[-1].o == pytest.approx(an.DEPOSITO_FINAL, abs=0.2)
