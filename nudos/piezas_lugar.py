@@ -262,6 +262,106 @@ def redondear_codo(pasos: dict[int, list]) -> dict[int, list]:
                 for f, x in enumerate(X)] for k, X in pasos.items()}
 
 
+# El apretado, vuelta por vuelta (la gestora, 22 dic). El de la ficha aflojaba la última vuelta (sobraban 1,8 d, y 0,3 al
+# terminar el paso 6), y con 111 N el firme se salía de debajo de las dos vueltas antes de 1 s.
+VUELTAS = (118, 680)      # nodos: del último cruce del firme bajo las vueltas a la cola que sale de la diagonal
+APRIETA_CUADROS = 90
+APRIETA_CADA = 0.35       # la parte del apretado que tarda cada tramo en llegar a su lugar
+APRIETA_CERCA = 0.955     # d: lo más que se acercan dos cuerdas mientras se aprieta
+TENSION = (50, 665, 0.997)   # la tensión que le queda: entre esos nodos, el largo de reposo es esa parte del dibujado
+
+
+def _tensada(X, r: float, a: int, b: int) -> np.ndarray:
+    """X con la cuerda de los nodos a al b tensa, sin roce, sobre el poste de radio r y sobre las demás cuerdas; lo demás
+    queda quieto y lo que se recoge sale por la cola."""
+    from scipy.spatial import cKDTree
+    h = float(np.median(np.linalg.norm(np.diff(X, axis=0), axis=1)))
+    zc, rb = r + 1.0, r + 0.5
+
+    def cada(Y, s):
+        t = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(Y, axis=0), axis=1))]
+        return np.column_stack([np.interp(s, t, Y[:, k]) for k in range(3)])
+    paso = 2 * h
+    M = cada(X[a:b + 1], np.linspace(0.0, _largo(X[a:b + 1]), int(_largo(X[a:b + 1]) / paso) + 1))
+    antes, luego = X[:a + 1:2], X[b::2]
+    Y = np.vstack([antes[:-1], M, luego[1:]])
+    i0 = len(antes) - 1
+    i1 = i0 + len(M) - 1
+    mov = np.arange(i0 + 1, i1)
+    w = np.zeros(len(Y))
+    w[mov] = 1.0
+    largo = _largo(M)
+    for it in range(60000):
+        if it % 25 == 0:
+            P = cKDTree(Y).query_pairs(1.35, output_type="ndarray")
+            P = P[(np.abs(P[:, 0] - P[:, 1]) > int(2.2 / paso)) & (w[P].sum(axis=1) > 0)]
+            i, j = P.T
+            peso = w[i] + w[j]
+        Y[mov] += 0.35 * ((Y[mov - 1] + Y[mov + 1]) / 2 - Y[mov])
+        for _ in range(3):
+            d = Y[i] - Y[j]
+            q = np.linalg.norm(d, axis=1)
+            f = 0.6 * np.maximum(1.0 - q, 0.0) / np.maximum(q, 1e-9) / peso
+            np.add.at(Y, i, d * (f * w[i])[:, None])
+            np.add.at(Y, j, -d * (f * w[j])[:, None])
+            e = np.maximum(rb / np.hypot(Y[mov, 1], Y[mov, 2] - zc), 1.0)
+            Y[mov, 1] *= e
+            Y[mov, 2] = zc + (Y[mov, 2] - zc) * e
+        if it % 4000 == 3999:
+            ahora = _largo(Y[i0:i1 + 1])
+            if largo - ahora < 0.004:
+                break
+            largo = ahora
+    M = Y[i0:i1 + 1]
+    n = int(round(_largo(M) / h)) + 1
+    Z = np.vstack([X[:a], cada(M, np.linspace(0.0, _largo(M), n)), X[b + 1:]])
+    s = np.arange(len(X)) * h
+    W = cada(Z, s)
+    falta = s - _largo(Z)                      # lo recogido, derecho en la punta de la cola
+    t = (Z[-1] - Z[-5]) / np.linalg.norm(Z[-1] - Z[-5])
+    W[falta > 0] = Z[-1] + falta[falta > 0, None] * t
+    return W
+
+
+def apretar_vueltas(X) -> list:
+    """El apretado del ballestrinque doble desde X, el final del paso 6: la mano recoge lo que sobra en orden, del firme a
+    la cola (las dos vueltas, la diagonal, la última), y termina con un tirón corto de la cola. Va alrededor del poste, no
+    en línea recta."""
+    from scipy.spatial import cKDTree
+    X = np.asarray(X, float)
+    r = RECETAS["ballestrinque-doble"].radio
+    zc = r + 1.0
+    Z = _tensada(X, r, *VUELTAS)
+
+    def polares(Y):
+        return np.column_stack([Y[:, 0], np.unwrap(np.arctan2(-Y[:, 1], Y[:, 2] - zc)), np.hypot(Y[:, 1], Y[:, 2] - zc)])
+    A, B = polares(X), polares(Z)
+    cuando = np.clip((np.arange(len(X)) - VUELTAS[0]) / (VUELTAS[1] - VUELTAS[0]), 0, 1) * (1 - APRIETA_CADA)
+    out = [X]
+    for f in range(1, APRIETA_CUADROS + 1):
+        u = _suave5(np.clip((f / APRIETA_CUADROS - cuando) / APRIETA_CADA, 0, 1))[:, None]
+        x, fi, q = ((1 - u) * A + u * B).T
+        Y = np.column_stack([x, -q * np.sin(fi), zc + q * np.cos(fi)])
+        # En los cruces, una cuerda llega antes que la otra: la de encima sube lo que le falte para no apretarla de más.
+        for _ in range(20):
+            i, j = cKDTree(Y).query_pairs(APRIETA_CERCA, output_type="ndarray").T
+            k = np.abs(i - j) > 10
+            i, j = i[k], j[k]
+            if not len(i):
+                break
+            ri, rj = (np.hypot(Y[n, 1], Y[n, 2] - zc) for n in (i, j))
+            k = np.where(ri > rj, i, j)
+            falta = np.zeros(len(Y))
+            np.maximum.at(falta, k, APRIETA_CERCA - np.linalg.norm(Y[i] - Y[j], axis=1) + 1e-4)
+            # Repartido hacia los lados, para que no quede un pico.
+            falta = np.max([np.roll(falta, d) * (1 - (d / 9.0) ** 2) ** 2 for d in range(-8, 9)], axis=0)
+            e = 1 + falta / np.hypot(Y[:, 1], Y[:, 2] - zc)
+            Y[:, 1] *= e
+            Y[:, 2] = zc + (Y[:, 2] - zc) * e
+        out.append(Y)
+    return out
+
+
 # --------------------------------------------------------------------------
 # La anilla de la tienda (el nudo de liberación rápida)
 # --------------------------------------------------------------------------
@@ -367,18 +467,22 @@ def apretado_corto(X) -> list:
 class Receta:
     """`radio` es el del poste del lugar (el de la ficha si es None) y `margen`, cuánto más lejos de él queda lo de la
     mesa. `poses(modelo)` da las pausas; `paso(n)`, el bloque en que se ata el paso n; `cuadros({n: cuadros})`, lo que
-    se les hace a los pasos ya atados, y `apretado(cuadros)`, al apretado."""
+    se les hace a los pasos ya atados, y `apretado(cuadros)`, al apretado. Con `aprieta(X)`, el apretado no es el de la
+    ficha: son sus cuadros, desde el último del último paso. `tension` va a lugar.json, para la prueba de carga."""
     radio: float | None = None
     margen: float = 0.0
     poses: object = an.poses_atado
     paso: object = lambda n: contextlib.nullcontext()
     cuadros: object = None
     apretado: object = None
+    aprieta: object = None
+    tension: tuple | None = None
 
 
 RECETAS = {
     "ballestrinque-doble": Receta(5.0, poses=_poses_ballestrinque_doble, paso=_paso_ballestrinque_doble,
-                                  cuadros=redondear_codo),                       # el poste de la repisa
+                                  cuadros=redondear_codo, aprieta=apretar_vueltas,
+                                  tension=TENSION),                              # el poste de la repisa
     "media-llave-y-dos-cotes": Receta(12.5, margen=10.0),                        # el árbol de la tienda
     "nudo-de-liberacion-rapida": Receta(1.0, paso=_paso_liberacion, apretado=apretado_corto),   # la anilla
 }
@@ -448,6 +552,14 @@ def atar_lugar(slug: str, salida: Path) -> list:
                 X = receta.cuadros({a.n: a.X for a in pasos})
                 pasos = [dataclasses.replace(a, X=X[a.n]) for a in pasos]
             cambios["animar"] = lambda *_: list(pasos)
+            if receta.aprieta is not None:
+                def vueltas(spec, m):
+                    X = receta.aprieta(pasos[-1].X[-1])
+                    fallas = [f"Apretado: {f}" for f in motor.comprobar(X, an._solido_libre(spec, pasos[-1].n))]
+                    return an.Animado(pasos[-1].n + 1, "apretar", X, {}, {}, {"apretar": (1, len(X) - 1)}, fallas,
+                                      {"estados": len(X), "salto_max": round(max(motor.saltos(X)), 3),
+                                       "distancia": round(float(np.linalg.norm(X[-1] - X[0], axis=1).max()), 3)})
+                cambios["animar_apretado"] = vueltas
             if receta.apretado is not None:
                 aprieta = an.animar_apretado
 
@@ -464,6 +576,7 @@ def atar_lugar(slug: str, salida: Path) -> list:
         else:
             os.environ["NUDOS_MOTOR"] = antes
     (salida / "lugar.json").write_text(json.dumps(
-        {"slug": slug, "h": modelo.pasos[-1].h, "huella": huella, "fallas": sum(len(t.fallas) for t in tramos)},
+        {"slug": slug, "h": modelo.pasos[-1].h, "huella": huella, "fallas": sum(len(t.fallas) for t in tramos),
+         **({"tension": list(RECETAS[slug].tension)} if slug in RECETAS and RECETAS[slug].tension else {})},
         indent=1), encoding="utf-8")
     return tramos
