@@ -783,9 +783,11 @@ APRETAR_CON_EL_MOTOR = {"constrictor"}
 # (`_repartir_apretado`). El pescador doble (Gabriel, 19 dic, «Sí, los tres»: «que termine bien apretado»): con el
 # apretado del motor, cada cuerda dejaba 77,3 d dentro del nudo, y la ficha impresa, 59,1. El pescador, por la misma
 # regla con dos cuerdas (pedido de la gestora, 19 dic; falta que Gabriel lo vea): con el motor, 55,3 d por cuerda, y la
-# ficha, 26,3. En los demás de dos cuerdas el del motor aprieta más (19 dic, por cuerda: la vuelta de escota 20,2 contra 24,8; el rizo 11,4
-# contra 16,6 y 14,4; el prusik, el cordino 10,6 contra 126,5) y queda el del motor.
-APRETAR_COMO_FICHA_CUERDAS = {"pescador", "pescador-doble"}
+# ficha, 26,3. El prusik, con su ficha nueva (21 dic): el motor toma el segundo firme del cordino por un chicote, lo tira
+# de la punta de la última vuelta y lo separa del otro; con las rondas, los tramos salen del medio, como en el terminado
+# de la ficha. En la vuelta de escota y el rizo el del motor aprieta más (19 dic, por cuerda: 20,2 contra 24,8, y 11,4
+# contra 16,6 y 14,4) y queda el del motor.
+APRETAR_COMO_FICHA_CUERDAS = {"pescador", "pescador-doble", "prusik"}
 CONTACTO = 1.25        # d: dos nodos de la cuerda a menos de esto se tocan (el grueso es 1 d)
 CONTACTO_LEJOS = 4.0   # d: a lo largo de la cuerda, lo menos que separa a dos nodos que se tocan (los
                        # vecinos siempre están cerca)
@@ -914,7 +916,8 @@ def _rondas_como_ficha(spec, final, mapa: list | None = None) -> list[np.ndarray
     """Las rondas del apretado sin el motor (las de `apretar.apretar`, hasta la más apretada que cumple la
     secuencia y los límites), cada una con los nodos de la ficha del último paso (`final`): la cuerda
     que el apretado le quita al nudo sale por el firme, derecha, y el chicote queda donde lo deja la
-    ronda. Así cada ronda mide lo que la ficha, y `_apretado_en_la_pose` corre el depósito con ella.
+    ronda; en una cuerda con dos firmes (el cordino del prusik), sale mitad por cada uno. Así cada ronda
+    mide lo que la ficha, y `_apretado_en_la_pose` corre el depósito con ella.
     En `mapa`, si se da, agrega dónde queda en la última ronda cada punto de la ficha: (s de la ficha,
     σ en la ronda); con él se buscan los cruces sobre el anfitrión (`_mapa_pose`), que se corren con la
     cuerda: en la presilla de alondra, 5 d."""
@@ -953,6 +956,9 @@ def _rondas_como_ficha(spec, final, mapa: list | None = None) -> list[np.ndarray
         for k_, ((a0, b0), (a1, b1)) in enumerate(zip(rep0.tramos, rep.tramos)):
             Y = np.asarray(X[a1:b1 + 1], float)
             falta = max(0.0, (b0 - a0) * h0 - float(np.sum(np.linalg.norm(np.diff(Y, axis=0), axis=1))))
+            if falta > 0 and spec.cuerdas and spec.cuerdas[k_].dos_firmes:
+                falta /= 2
+                Y = np.vstack([Y, Y[-1] + falta * np.r_[_direccion(Y, h, True), 0.0]])
             hacia = Y[0] - Y[1]
             hacia = hacia / max(float(np.linalg.norm(hacia)), 1e-12)
             k = max(2, int(math.ceil(falta / h0)) + 1)
