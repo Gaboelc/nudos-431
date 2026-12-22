@@ -31,7 +31,7 @@ Entra a `main` después de no-atan y del prusik, todo junto, con la suite entera
 | Fugitivo | 2 (28°) |
 | Con la cola en U, al empezar la U | presilla, ballestrinque, constrictor, liberación rápida 1, media llave 4 (la cornamusa, sin medir) |
 
-Otra cosa son la **eslinga de barril 1** (107° en 1 d) y la **vuelta de braza 2** (89°): ahí la cola pasa por encima de otra cuerda (`_cola_encima`), sube y baja en 1 d y hace un pico. En la previa de la braza se nota poco (54 a 57 s) y se queda como está. La eslinga de barril no se ha atado: se mira en su primera previa. No es la de andamio, que es el piloto y no tiene ninguna.
+Otra cosa son la **eslinga de barril 1** (107° en 1 d) y la **vuelta de braza 2** (89°): ahí la cola pasa por encima de otra cuerda (`_cola_encima`), sube y baja en 1 d y hace un pico. En la previa de la braza se nota poco (54 a 57 s) y se queda como está. La eslinga de barril no se ha atado: **antes de atarla por primera vez se le suaviza la joroba** (la gestora, 21 dic), sin mover la cuerda de la ficha ni cambiar los cruces. Va cuando le toque a ese nudo, después de lo que ya está en la fila. No es la de andamio, que es el piloto y no tiene ninguna.
 
 Guiones de esta tanda: `D:/nudos/atar-33/sesion/scripts21/` (`compara36.py` compara los 36 pose por pose contra `main` y se retoma; `atar_aparte.py`, `cuadros_tira.py`, `fug4_*.py`, `ocho*.py`, `colas.py`, `dos.py`). `pytest -v` se cae en `tests/test_armado.py:1695`; con `-q`, no. Se arregla en una línea al integrar.
 
