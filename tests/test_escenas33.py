@@ -2017,14 +2017,16 @@ def test_en_el_vertical_la_margarita_cabe_entera_desde_que_se_dobla():
         assert a_lo_ancho("margarita", atar[100], 9.0, asp).max() < 0.0
 
 
-def test_la_camara_del_balde_se_acerca_cuando_la_cola_ya_cabe():
-    """El lazo del paso 2 se salía por arriba, y la cola de los pasos siguientes, por los lados. Los puntos más afuera del
-    ballestrinque doble en unos cuadros del atado, puesto en el poste 1 de la repisa, medidos el 22 dic. En el vertical,
-    la cola larga del principio no cabe: se pide el lazo, y la cola desde el final del paso 3."""
+def test_la_camara_del_balde_se_acerca_cuando_los_lazos_ya_caben():
+    """El lazo del paso 2 se salía por arriba, y los de los pasos siguientes, por los lados. Los puntos más afuera del
+    ballestrinque doble en unos cuadros del atado, puesto en el poste 1 de la repisa, medidos el 22 dic. En el vertical
+    se piden los lazos de cada vuelta; la cola que espera se sale, para que el nudo se vea grande."""
     l = L.lugar("cocina")
     toma = PL.TOMAS["cocina"]["poste-balde"]
     lazo = {848: ((-93.9, 244.9, 123.8), (-91.0, 247.4, 126.9)), 898: ((-84.0, 240.5, 126.4), (-93.0, 235.1, 99.3)),
-            958: ((-83.7, 239.4, 121.8), (-93.0, 235.1, 99.3))}
+            958: ((-83.7, 239.4, 121.8), (-93.0, 235.1, 99.3)), 2052: ((-76.0, 234.2, 75.2), (-72.2, 238.1, 82.5)),
+            2948: ((-74.3, 233.8, 83.7), (-75.3, 237.0, 83.7)), 3365: ((-81.0, 235.5, 99.2), (-107.7, 229.6, 108.7)),
+            3425: ((-80.9, 235.4, 99.3), (-105.5, 232.7, 106.2)), 3475: ((-80.9, 235.4, 99.4), (-104.0, 236.5, 104.5))}
     cola = {2552: ((-82.7, 232.3, 100.7), (-61.7, 229.5, 83.5), (-58.7, 229.5, 86.6)),
             2748: ((-68.7, 229.7, 84.1), (-63.5, 231.8, 89.4)), 3318: ((-109.3, 229.6, 111.1), (-106.2, 229.6, 114.0)),
             3655: ((-93.0, 235.0, 103.8), (-67.2, 229.5, 101.3)), 3721: ((-68.0, 235.0, 101.3), (-68.0, 235.2, 101.3)),
@@ -2039,7 +2041,7 @@ def test_la_camara_del_balde_se_acerca_cuando_la_cola_ya_cabe():
         Q = np.asarray(P, float) - c[:3]
         alto = 2 * (Q @ f) * np.tan(np.radians(PL.FOV) / 2)
         return np.column_stack([0.5 + Q @ x / alto / asp, 0.5 - Q @ np.cross(x, f) / alto])
-    for asp, area, casos in ((16 / 9, None, (lazo, cola, larga)), (9 / 16, (0.05, 0.22, 0.95, 0.62), (lazo, cola))):
+    for asp, area, casos in ((16 / 9, None, (lazo, cola, larga)), (9 / 16, (0.05, 0.22, 0.95, 0.62), (lazo,))):
         t = PL.tomas(l, None, asp, area)["poste-balde"]
         quieta = np.array([*t["pos"], *t["target"]], float)
 
@@ -2047,12 +2049,58 @@ def test_la_camara_del_balde_se_acerca_cuando_la_cola_ya_cabe():
             return PL.entrando(quieta, toma, s, asp)
         for k, puntos in (x for caso in casos for x in caso.items()):
             en = en_cuadro(puntos, camara(k / P.FPS / 4.0), asp)            # los pasos van a 4 veces
-            assert en.min() > 0.02 and en.max() < 0.98, (asp, k, en)
+            assert en.min() > 0.01 and en.max() < 0.99, (asp, k, en)
         assert en_cuadro(lazo[848], quieta, asp).min() < 0.0           # sin alejarse, el lazo se sale por arriba
-        # Se acerca una sola vez, sin brincos ni volver atrás, y termina en la toma aprobada, antes del final del paso 6.
-        lejos = np.array([np.linalg.norm(camara(s)[:3] - quieta[3:]) for s in np.arange(0.0, 4149 / 240, 1 / 30)])
+        nudo = en_cuadro(((-93.2, 235.0, 100.0), (-81.8, 235.0, 100.0)), camara(0.0), asp)
+        assert asp > 1 or np.ptp(nudo[:, 0]) > 0.23                    # de lejos, el nudo todavía se lee
+        # Se acerca una sola vez, sin brincos ni volver atrás, y termina en la toma aprobada, al terminar el paso 5.
+        lejos = np.array([np.linalg.norm(camara(s)[:3] - quieta[3:]) for s in np.arange(0.0, 3661 / 240, 1 / 30)])
         assert np.all(np.diff(lejos) <= 1e-9) and -np.diff(lejos).min() < 0.03 * lejos[-1]
-        assert np.allclose(camara(4149 / 240), quieta)
+        assert np.allclose(camara(3661 / 240), quieta)
+
+
+def test_el_firme_del_balde_llega_al_asa_y_el_balde_cuelga_arrimado_al_poste():
+    """El firme sale del nudo, primero suelto hasta la tierra y al final atado al asa, sin meterse en el poste ni en el
+    alambre. En vez del atado, una vuelta al poste con el firme donde lo deja la pieza de su lugar."""
+    from nudos.escenas33 import balde as EB
+    l = L.lugar("cocina")
+    poste, balde, asa = (l.objeto(n).datos for n in ("poste-repisa-1", "balde", "balde-asa"))
+    eje = np.asarray(poste["en"], float)[:2]
+    g = np.linspace(0.0, 2 * np.pi, 160)
+    a0 = np.arctan2(4.4, 3.2)
+
+    def ficha(x):                                       # el firme, por el poste, y una vuelta
+        firme = np.column_stack([np.linspace(x, 1.0, 60), np.full(60, 3.2), np.full(60, 6.0 + 4.4)])
+        r = np.hypot(3.2, 4.4)
+        return np.vstack([firme, np.column_stack([1.0 - 0.3 * g[1:], r * np.cos(a0 + g[1:]), 6.0 + r * np.sin(a0 + g[1:])])])
+    Xs = [ficha(13.0)] * 5 + [ficha(x) for x in np.linspace(13.0, 21.8, 10)]
+    e = EB.armar(Xs, {"paso 1": (0, 4), "apretar": (4, 14)}, [], poste, 6.0, balde, asa)
+    pos = e.cuerdas["firme"]["pos"]
+    k = e.fases["colgado"][0]
+    assert k == 15 and len(pos) == len(e.X) == len(e.movimientos["balde"]) == len(e.movimientos["balde-asa"])
+    for j in (0, 9, 14, k, len(pos) - 1):
+        f = pos[j][np.isfinite(pos[j][:, 0])]
+        assert np.linalg.norm(f[0] - e.X[j][0]) < 0.06 and P.quiebre(f)[0] < P.QUIEBRE
+        assert np.hypot(*(f[:, :2] - eje).T).min() > poste["r"] + 0.4, j
+        assert f[:, 2].min() > 0.4                      # no entra en la tierra
+        assert (f[-1, 2] < 1.0) == (j < k)              # suelto llega a la tierra; colgado, no
+    # Hasta el corte, el balde está en su lugar; después cuelga derecho, arrimado al poste y sin tocar la tierra.
+    for m in e.movimientos.values():
+        assert np.allclose(m[k - 1], np.eye(4)) and np.allclose(m[k][:3, :3] @ m[k][:3, :3].T, np.eye(3))
+    en = P.en_el_mundo(e.movimientos["balde"][k], [balde["en"]])[0]
+    ancho = max(q[0] for q in balde["perfil"])
+    assert 0.0 < np.hypot(*(en[:2] - eje)) - poste["r"] - ancho < 0.5 and en[2] == pytest.approx(EB.FONDO)
+    assert np.allclose(e.movimientos["balde"][k][:3, 2], [0.0, 0.0, 1.0])
+    # El asa sigue en las orejas, y la cuerda la toca sin meterse.
+    alambre = P.en_el_mundo(e.movimientos["balde-asa"][k], asa["puntos"])
+    orejas = P.en_el_mundo(e.movimientos["balde"][k], np.asarray(balde["en"], float) + np.outer(
+        [1.0, -1.0], np.linalg.norm(np.subtract(*np.asarray(asa["puntos"], float)[[0, -1]])) / 2 * np.asarray(balde["oreja"]))
+        + [0.0, 0.0, balde["z_oreja"]])
+    assert np.allclose(alambre[[0, -1]], orejas, atol=0.01)
+    fino = P.remuestrear(alambre, 0.05)
+    f = pos[k][np.isfinite(pos[k][:, 0])]
+    cerca = np.linalg.norm(f[:, None] - fino[None], axis=2).min()
+    assert 0.70 < cerca < 0.80                          # se tocan con 0,75
 
 
 def test_la_liberacion_cabe_entera_en_los_dos_formatos_mientras_se_ata_y_se_aprieta():

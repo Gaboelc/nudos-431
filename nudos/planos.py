@@ -1069,9 +1069,10 @@ TOMAS = {
         "mesa-lejos": {"mira": (-20.0, 10.0, 60.0), "pos": (-470.0, 120.0, 190.0), "alto": 1.6},
         # El ballestrinque doble no está en el lugar (lo ata el motor): va en el poste 1 de la repisa, a 1 m, sobre
         # el balde.
-        # Al principio, más lejos: el lazo del paso 2 pasa por encima de las vueltas, y la cola todavía es larga.
+        # Al principio, más lejos, para que quepa el lazo de cada vuelta; la cola que espera se puede salir (la gestora,
+        # 22 dic: que el nudo se lea en el teléfono).
         "poste-balde": {"mira": (-87.5, 235.0, 100.0), "dist": 75.0, "elev": 8.0, "giro": -25.0, "alto": 1.3,
-                        "acerca_ancho": (1.39, 6.7, 9.2), "acerca": (1.8, 14.4, 17.0)},
+                        "acerca_ancho": (1.39, 6.7, 9.2), "acerca": (1.4, 13.6, 15.2)},
         "poste-balde-cerca": {"mira": (-87.5, 235.0, 100.0), "dist": 50.0, "elev": 8.0, "giro": -25.0,
                               "alto": 1.3},
         "balde-colgado": {"mira": (-92.0, 232.0, 68.0), "dist": 220.0, "elev": 8.0, "giro": -25.0, "alto": 1.5},
