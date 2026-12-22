@@ -1,5 +1,5 @@
 """El final del video de los nudos que aprietan siempre con las rondas de la ficha (`animar.APRETAR_POR_RONDAS`): el as
-de guía español (Gabriel, 22 dic: «lo quiero más apretado») y la silla de bombero."""
+de guía español (Gabriel, 22 dic: «lo quiero más apretado»), la silla de bombero y el arnés de hombre."""
 import numpy as np
 import pytest
 
@@ -16,11 +16,25 @@ def _dentro(X, h: float) -> float:
 @pytest.fixture(scope="module")
 def modelos():
     from nudos.prueba_blender import construir_pilotos
-    return construir_pilotos(["as-de-guia-espanol", "silla-de-bombero"])
+    return construir_pilotos(["as-de-guia-espanol", "silla-de-bombero", "arnes-de-hombre"])
 
 
-def test_solo_esos_dos_nudos():
-    assert set(an.APRETAR_POR_RONDAS) == {"as-de-guia-espanol", "silla-de-bombero"}
+def test_solo_esos_tres_nudos():
+    assert set(an.APRETAR_POR_RONDAS) == {"as-de-guia-espanol", "silla-de-bombero", "arnes-de-hombre"}
+
+
+def test_el_arnes_termina_parejo_y_no_torcido(modelos):
+    m = modelos["arnes-de-hombre"]
+    final = m.pasos[-1]
+    F, Z = np.asarray(final.puntos, float), np.asarray(m.apretado.puntos, float)
+    X = an._rondas_como_ficha(m.spec, final)[-1]
+    # Casi tan apretado como el del motor, y con sus dos lazos acostados: el del motor deja uno de canto.
+    assert _dentro(X, final.h) < _dentro(Z, final.h) + 3.0
+
+    def alto(P):
+        s = [q for q, _, _ in ocurrencias(encontrar_cruces(P, final.h))]
+        return float(P[int(min(s) / final.h):int(max(s) / final.h), 2].max())
+    assert alto(X) < alto(Z)
 
 
 def test_el_espanol_termina_mas_apretado_que_la_ficha_impresa(modelos, monkeypatch):
