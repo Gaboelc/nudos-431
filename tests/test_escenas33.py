@@ -1633,6 +1633,8 @@ def test_la_subida_del_ocho_usa_la_toma_que_lo_sigue():
     correr = next(p for p in PL.PLANOS["driza-en-la-roldana"] if p.clave == "correr")
     assert [t for _, t in correr.camara] == ["roldana"]
     assert ("correr", 1.0, "roldana") in LINEAS["driza-en-la-roldana"]["fases"]
+    final = [t for p in PL.PLANOS["driza-en-la-roldana"][-2:] for _, t in p.camara]
+    assert final == LINEAS["driza-en-la-roldana"]["final"] == ["roldana", "asta-entera"]
 
 
 def test_el_firme_del_tensor_corrido_va_derecho_de_la_linea_al_nudo():
