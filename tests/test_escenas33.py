@@ -2101,6 +2101,20 @@ def test_el_firme_del_balde_llega_al_asa_y_el_balde_cuelga_arrimado_al_poste():
     f = pos[k][np.isfinite(pos[k][:, 0])]
     cerca = np.linalg.norm(f[:, None] - fino[None], axis=2).min()
     assert 0.70 < cerca < 0.80                          # se tocan con 0,75
+    # El nudo y el balde entero caben en la toma en que se llena, en los dos formatos.
+    c = np.linspace(0.0, 2 * np.pi, 24)[:, None]
+    aros = np.vstack([np.hstack([q * np.cos(c), q * np.sin(c), np.full_like(c, z)]) for q, z in balde["perfil"][:6]])
+    todo = np.vstack([P.en_el_mundo(e.movimientos["balde"][k], aros + np.asarray(balde["en"], float)), e.X[k], f])
+    for asp, area in ((16 / 9, None), (9 / 16, (0.05, 0.22, 0.95, 0.62))):
+        t = PL.tomas(l, None, asp, area)["balde-colgado"]
+        v = np.subtract(t["target"], t["pos"])
+        v /= np.linalg.norm(v)
+        x = np.cross(v, [0.0, 0.0, 1.0])
+        x /= np.linalg.norm(x)
+        Q = todo - t["pos"]
+        alto = 2 * (Q @ v) * np.tan(np.radians(PL.FOV) / 2)
+        u = np.column_stack([0.5 + Q @ x / alto / asp, 0.5 - Q @ np.cross(x, v) / alto])
+        assert u.min() > 0.05 and u.max() < 0.95, (asp, u.min(axis=0), u.max(axis=0))
 
 
 def test_la_liberacion_cabe_entera_en_los_dos_formatos_mientras_se_ata_y_se_aprieta():
