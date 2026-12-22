@@ -67,7 +67,7 @@ Las previas (960 × 540, dentro del candado): las cuatro, mandadas a la gestora.
 - [x] Los tres nudos atados con la rama nueva (22 dic, ee4b01d8): el español (4,5 min), la silla (5,6 min) y el arnés (1,4 min), con su apretado, 0 fallas y sin ondas. Contra lo que aprobó Gabriel (`D:/nudos/no-atan/aprobados/`), todos los cuadros iguales, a 0,00001 d o menos: los pasos, los apretados y los finales. El español 2 es la pieza nueva que eligió. La imagen: `D:/nudos/no-atan/finales-rama/tres-finales.png`.
 - [x] Las guías de los 36 contra `main` (334437ed): 142 de 154 iguales; distintas, solo las 6 del español y las 6 de la silla. Con los de varias cuerdas, que antes no se comparaban. La cabeza de turco no tiene guías: el video todavía no la ata. No mira el apretado de los demás nudos: eso lo cubre la suite.
 - [x] Las pruebas de los lazos, las gazas, la previa, el apretado, las ondas y el video: 74 de 74 (22 dic).
-- [ ] La suite entera, en la ventana que dé la gestora (después de las escenas).
+- [x] La suite entera sobre `main` con las escenas (22 dic, 93fbfe61): 3449 de 3449, con 1 que se salta sola (ata 10 minutos con el motor); 20 min, 4 archivos a la vez. Después `main` solo cambió documentos y tareas.
 - [x] `prueba-atar` corre también el apretado, avisa si el final elegido no es el que más aprieta y deja los dos lado a lado (22 dic). La tabla de los 36: `D:/nudos/no-atan/tabla-apretados.md`; por mirar, la eslinga de barril.
 - [x] Refuerzo de cabo: los dos cambios de Gabriel (21 dic), solo en el video, atados enteros con 0 fallas. Aprobado, con la previa v4 («Apruebo el refuerzo de cabo así», 21 dic).
 - [x] Las previas aprobadas por Gabriel el 21 dic: arnés de hombre, mariposa alpina, adujado, tensor, ocho doble (v2) y refuerzo de cabo (v4).
