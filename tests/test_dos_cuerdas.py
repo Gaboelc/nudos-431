@@ -515,10 +515,11 @@ def test_sin_nada_de_mas_el_apretado_no_cambia():
 def test_la_pose_sale_de_su_ficha_en_el_apretado(poses, modelos, slug):
     """Con el apretado quieto (los dos estados, la ficha del último paso), lo que da
     `_apretado_en_la_pose` es la última pose del video tal cual: el depósito, la ficha en los σ de la pose
-    y la cola acostada."""
+    y la cola acostada. Los estados llegan con los tramos derechos, como los da `animar_apretado` (el prusik)."""
     from nudos.animar import _apretado_en_la_pose
+    from nudos.dos_cuerdas import con_tramos_derechos
     final, P = modelos[slug].pasos[-1], poses[slug][-1]
-    F = np.asarray(final.puntos, float)
+    F = con_tramos_derechos(modelos[slug].spec, np.asarray(final.puntos, float), final.reparto.tramos)
     out = _apretado_en_la_pose([F, F.copy()], final, P)
     assert len(out[-1]) == len(P.X)
     assert np.allclose(out[-1], P.X, atol=1e-9)
@@ -1122,6 +1123,36 @@ def test_ninguna_punta_del_prusik_sale_en_el_cuadro(modelos, poses):
                     v = (q.X[[0, -1]] - M[:3, 3]) @ M[:3, :3]
                     fuera = (np.abs(v[:, 0]) > -v[:, 2] * th * c["aspecto"]) | (np.abs(v[:, 1]) > -v[:, 2] * th)
                     assert np.all(fuera | (v[:, 2] >= 0)), (formato, n)
+
+
+def test_los_dos_tramos_del_prusik_van_derechos_y_miden_lo_mismo(modelos, poses):
+    """Con el motor, los tramos del paso 4 iban en ondas (la gestora, 22 dic). `tramos_derechos` los deja derechos desde
+    el firme hasta donde entran al nudo, sin cambiar el largo de ningún pedazo ni la forma del nudo, también en el
+    apretado."""
+    from nudos import animar
+    from nudos.dos_cuerdas import con_tramos_derechos, tramos_derechos
+    final = modelos["prusik"].pasos[-1]
+    a, b = final.reparto.tramos[1]
+    F = np.asarray(final.puntos, float)[a:b + 1]
+    X = F.copy()
+    lejos = np.clip((-9.0 - X[:, 0]) / 3.0, 0.0, 1.0)
+    X[:, 1] += 0.08 * lejos * np.sin(X[:, 0] * 2 * np.pi / 5.0)              # las ondas del motor
+    Y = tramos_derechos(X)
+    pedazos = [np.linalg.norm(np.diff(q, axis=0), axis=1) for q in (X, Y)]
+    assert np.allclose(*pedazos, atol=1e-9)
+    nudo = X[:, 0] > -8.0
+    assert np.allclose(Y[nudo], X[nudo], atol=0.01)
+    rumbo = lambda q: np.degrees(np.abs(np.arctan(np.diff(q[:, 1]) / np.diff(q[:, 0]))))
+    for q, ondas in ((X, True), (Y, False), *((p.cuerdas[1].X, False) for p in poses["prusik"])):
+        for lado in (q, q[::-1]):
+            tramo = lado[:int(np.argmax(lado[:, 0] > -12.0))]
+            assert (rumbo(tramo).max() > 4.0) == ondas and (ondas or rumbo(tramo).max() < 0.5)
+    rondas = animar._rondas_como_ficha(modelos["prusik"].spec, final)
+    ultima = con_tramos_derechos(modelos["prusik"].spec, rondas[-1], final.reparto.tramos)
+    assert np.array_equal(ultima[:a], rondas[-1][:a])                       # la gruesa no se toca
+    # Sin cuerdas de dos firmes, nada cambia.
+    rizo = modelos["rizo"].pasos[-1]
+    assert con_tramos_derechos(modelos["rizo"].spec, rizo.puntos, rizo.reparto.tramos) is rizo.puntos
 
 
 def test_el_prusik_se_aprieta_como_su_ficha_y_la_cuerda_sale_mitad_por_cada_tramo(modelos):

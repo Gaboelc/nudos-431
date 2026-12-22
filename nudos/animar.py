@@ -1026,6 +1026,9 @@ def animar_apretado(spec, modelo) -> Animado | None:
                              else aprieta_mas_el_motor(Z, rondas[-1])):
             como_ficha, mapa_ficha = False, []
     if como_ficha:
+        if final.reparto is not None:
+            from .dos_cuerdas import con_tramos_derechos      # como en las poses (`poses_cuerdas`)
+            estados, rondas = ([con_tramos_derechos(spec, Y, final.reparto.tramos) for Y in Q] for Q in (estados, rondas))
         estados += rondas
         Z = estados[-1]
         if spec.anfitrion is not None and solido is None:
