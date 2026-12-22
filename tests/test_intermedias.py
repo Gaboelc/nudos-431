@@ -59,6 +59,18 @@ def test_una_intermedia_igual_al_paso_o_repetida(datos):
         desde_datos(datos)
 
 
+def test_la_intermedia_no_lleva_los_numeros_ni_la_flecha_del_paso(datos):
+    """Los números y la flecha (v2.2) van en la imagen del paso y señalan puntos de su trazado, que la intermedia
+    puede no tener: aquí, «vuelta-ida», que en la intermedia es «vuelta-abierta-ida»."""
+    paso = datos["pasos"][datos["video"]["intermedias"][0]["paso"] - 1]
+    paso["numeros"] = [{"numero": 1, "en": ["vuelta-ida[2]"]}]
+    paso["flecha"] = {"alrededor": "vuelta-ida[3]", "hacia": "derecha"}
+    spec = desde_datos(datos)
+    (x,) = spec.video.intermedias
+    assert spec.pasos[x.paso - 1].numeros and spec.pasos[x.paso - 1].flecha
+    assert x.como.numeros == () and x.como.flecha is None
+
+
 def test_una_plantilla_no_lleva_intermedias():
     datos = yaml.safe_load((RAIZ / "specs" / "adujado.yaml").read_text(encoding="utf-8"))
     datos["video"]["intermedias"] = [{"paso": 2, "trazado": ["firme"]}]

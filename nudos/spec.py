@@ -893,7 +893,9 @@ def _intermedias(lista, pasos: list, segmentos: dict | None, cuerdas, plantilla,
         if x["trazado"] == pasos[n - 1]["trazado"]:
             raise f(f"su trazado es el mismo del paso {n}")
         barril = anfitrion is not None and anfitrion.tipo == "barril"
-        out.append(Intermedia(n, _paso(n, {**pasos[n - 1], "trazado": x["trazado"]}, segmentos, cuerdas, {}, f, barril)))
+        # Los números y la flecha (v2.2) son de la imagen del paso y señalan puntos de su trazado.
+        como = {k: v for k, v in pasos[n - 1].items() if k not in ("numeros", "flecha")}
+        out.append(Intermedia(n, _paso(n, {**como, "trazado": x["trazado"]}, segmentos, cuerdas, {}, f, barril)))
     return tuple(out)
 
 

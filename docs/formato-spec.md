@@ -643,7 +643,7 @@ video:
 | `paso` | El paso al que se llega por ella, desde el 2. Por ahora va una sola por paso. |
 | `trazado` | El trazado de la cuerda en esa posición, con los segmentos del nudo, distinto del trazado del paso. |
 
-No lleva `secuencia` ni `resaltar`: usa los del paso al que lleva, así que entre la posición intermedia y él no cambia ningún cruce. Se construye como un paso, y si tiene fallas, el video no se arma. Por ahora es solo de los nudos de una cuerda que no son de plantilla. En el ocho doble, el seno pasa por la vuelta todavía abierta de los pasos 2 y 3, y después la vuelta se cierra alrededor de él.
+No lleva `secuencia` ni `resaltar`: usa los del paso al que lleva, así que entre la posición intermedia y él no cambia ningún cruce. Tampoco lleva sus `numeros` ni su `flecha` (v2.2), que son de la imagen del paso. Se construye como un paso, y si tiene fallas, el video no se arma. Por ahora es solo de los nudos de una cuerda que no son de plantilla. En el ocho doble, el seno pasa por la vuelta todavía abierta de los pasos 2 y 3, y después la vuelta se cierra alrededor de él.
 
 ### La voz de «En la práctica»
 
