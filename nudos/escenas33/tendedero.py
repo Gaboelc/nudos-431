@@ -1,7 +1,7 @@
 """«En la práctica» de la margarita: el tendedero largo, que se acorta y se tensa, con la ropa (`tendedero-largo`).
 
-En los árboles (`lugares.arboles`), el tendedero largo va de una vuelta en el árbol B a otra en el C, con la copia de
-la margarita en medio (`lugares._poner_largo`). Lo que se ve (los planos aprobados, `tasks/t/planos-33.md`):
+En los árboles (`lugares.arboles`), el tendedero largo va del árbol B al C, atado a cada uno con una media llave y dos
+cotes (`puntas.en_el_arbol`; Gabriel, 21 dic: las cuerdas de las escenas terminan en un nudo), con la copia de la margarita en medio (`lugares._poner_largo`). Lo que se ve (los planos aprobados, `tasks/t/planos-33.md`):
 1. **Los pasos,** en medio del tendedero, con las manos que tienen el nudo a la altura de la copia del lugar (las
    tomas de cerca miran ahí). La cuerda no se estira: la margarita toma la que le sobra al tendedero, y sus dos
    lados, que empiezan flojos, se van templando mientras se ata.
@@ -38,7 +38,7 @@ PESOS = {"toalla": 0.8, "camisa": 0.4, "panoleta": 0.1, "media": 0.05}   # kg: l
 MARGEN = 8.0            # d: de lo que ocupa el nudo a donde empieza la recta (`lugares._poner_largo`)
 JUNTA = 3.0             # d: el radio con que dobla la cuerda que sale del nudo hacia atrás, para ir hacia afuera
 VUELVE = 20.0           # d: lo más que se aleja la recta del nudo cuando una punta del nudo mira hacia atrás
-VUELTA = 15             # nodos a cada lado de donde la cuerda deja el árbol, en que se reparte lo que dobla ahí
+VUELTA = 15             # nodos a cada lado de donde termina el nudo de un árbol, en que se reparte lo que dobla ahí
 
 
 def _q(s: float) -> int:
@@ -55,8 +55,8 @@ def _bulto(C, comba: float) -> np.ndarray:
 
 
 class Tendedero:
-    """El tendedero de B1 a C1 (las anclas en los árboles), con las vueltas `vb` (que termina en B1) y `vc` (que
-    empieza en C1) y el nudo en su medio. `forma` lo arma para unos cuadros del nudo, con su comba y la propia de cada
+    """El tendedero de B1 a C1 (donde terminan los nudos de los árboles), con esos nudos, `vb` (que termina en B1) y `vc` (que
+    empieza en C1), y el nudo en su medio. `forma` lo arma para unos cuadros del nudo, con su comba y la propia de cada
     lado; sus piezas tienen siempre los mismos nodos."""
 
     def __init__(self, B1, C1, vb, vc, h: float):
@@ -70,8 +70,8 @@ class Tendedero:
         return recta(self.B1, self.C1, comba, 400)[200]
 
     def piezas(self, Y, comba: float, bultos=(0.0, 0.0)) -> list:
-        """Las piezas sin remuestrear: la vuelta en B, el lado de B (con su bulto), la junta al nudo, el nudo, la junta,
-        el lado de C y la vuelta en C."""
+        """Las piezas sin remuestrear: el nudo en B, el lado de B (con su bulto), la junta a la margarita, ella, la junta, el
+        lado de C y el nudo en C."""
         from .. import lugares as L
         from ..utileria import recta
         linea = recta(self.B1, self.C1, comba, 400)
@@ -136,7 +136,7 @@ class Tendedero:
         Ar = P.remuestrear(A, sa, self.n[0])
         Br = P.remuestrear(B, sb, self.n[1])
         X = np.vstack([Ar[:-1], Y, Br[1:]])
-        # Donde cada vuelta deja el árbol, la del lugar dobla en seco (sale hacia el otro árbol): se redondea.
+        # Donde cada nudo se une con su lado, la cuerda baja con su comba: se redondea.
         b = int(round(P.largo(vb) / sa))
         c = len(Ar) - 1 + len(Y) - 1 + int(round(P.largo(P.unir(despues, lc)) / sb))
         X = P.redondear(X, b - VUELTA, b + VUELTA)
@@ -252,12 +252,12 @@ def escena(spec, modelo, tramos, aviso=print) -> Escena33:
     """La escena de la margarita con los tramos del atado del video (`video.atar`)."""
     from .. import lugares as L
     from .. import utileria as U
+    from .puntas import en_el_arbol, tendido
     l = L.lugar("arboles")
     p = next(q for nombre, slug, q in l.nudos if slug == "margarita")
     b, c_ = (l.objeto(n).datos for n in p["arboles"])
-    B1, C1 = L.ancla_en(b, p["alto"], c_["en"]), L.ancla_en(c_, p["alto"], b["en"])
-    vb = U.vuelta(b["en"], b["r"], p["alto"], tuple(c_["en"]), tronco=U.Tronco(b))[::-1]
-    vc = U.vuelta(c_["en"], c_["r"], p["alto"], tuple(b["en"]), tronco=U.Tronco(c_))
+    B1, C1 = tendido(b, c_, p["alto"])
+    vb, vc = en_el_arbol(b, p["alto"], C1), en_el_arbol(c_, p["alto"], B1)[::-1]
     h = float(modelo.pasos[-1].h)
     Xs, fases, fallas = P.seguidos(tramos, len(spec.pasos), h)
     Xs = [np.asarray(x, float) for x in Xs]

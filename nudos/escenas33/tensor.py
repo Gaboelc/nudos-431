@@ -1,7 +1,7 @@
 """«En la práctica» del tensor ajustable: el viento del alero, a su estaca (`viento-a-la-estaca`).
 
-El viento del alero 1 de la tienda va de su anilla (con el seno provisional del lugar, `lugares.seno_en_la_anilla`) a
-la estaca 1, donde está el tensor ajustable, puesto con la matriz de la copia del lugar (`lugares._en_la_estaca`).
+El viento del alero 1 de la tienda va de su anilla, atado con el nudo de liberación rápida (`puntas.en_la_anilla`;
+Gabriel, 21 dic: las cuerdas de las escenas terminan en un nudo), a la estaca 1, donde está el tensor ajustable, puesto con la matriz de la copia del lugar (`lugares._en_la_estaca`).
 Lo que se ve (los planos aprobados, `tasks/t/planos-33.md`):
 1. **Los pasos,** al pie de la estaca, con la línea a la anilla floja.
 2. **Correr** (pieza 5, el nudo corre por una guía): la mano ajusta el nudo (la parte `A_MANO` del apretado del
@@ -13,7 +13,7 @@ Lo que se ve (los planos aprobados, `tasks/t/planos-33.md`):
 4. **Viento** (pieza 4): las ráfagas mueven la línea, tensa; el nudo no se mueve.
 
 La pieza: la cuerda del atado (su firme, que llega por la línea, hasta el chicote) en `X`, y la línea de la anilla
-al firme, con su seno, en `cuerdas["linea"]`.
+al firme, con su nudo en la anilla (`seno` en el código), en `cuerdas["linea"]`.
 """
 from __future__ import annotations
 
@@ -219,7 +219,7 @@ def campo():
 
 def armar(Xs: list, fases: dict, fallas: list, M, seno, w, h: float, aviso=print) -> Escena33:
     """La escena con los cuadros del atado `Xs` (en el marco de la ficha, con sus fases y fallas), la matriz de la copia
-    del lugar `M`, el seno del viento en su anilla (`seno`, de la punta hacia el viento) y hacia dónde tira la anilla
+    del lugar `M`, el nudo del viento en su anilla (`seno`, de la punta hacia el viento) y hacia dónde tira la anilla
     (`w`). Los nodos, cada h."""
     from .viento import al_viento
     M = np.asarray(M, float)
@@ -268,7 +268,7 @@ def armar(Xs: list, fases: dict, fallas: list, M, seno, w, h: float, aviso=print
 
     # Tensar y el viento, con el motor, en nodos cada H_MOTOR; se dibuja cada h.
     W = X[-1]
-    # El motor mueve solo la línea: el seno, que rodea el alambre de la anilla, queda quieto.
+    # El motor mueve solo la línea: el nudo de la anilla queda quieto.
     L0 = P.remuestrear(lineas[-1], H_MOTOR)
     L0[-1] = W[0]
     tensas, med_t = tensar_quieta(L0, VIENTO_COMBA, TENSAR, ASIENTA)
@@ -307,6 +307,7 @@ def _comba_de(L) -> float:
 def escena(spec, modelo, tramos, aviso=print) -> Escena33:
     """La escena del tensor ajustable con los tramos del atado del video (`video.atar`)."""
     from .. import lugares as L
+    from .puntas import en_la_anilla
     l = L.lugar("tienda")
     p = next(q for nombre, slug, q in l.nudos if slug == "tensor-ajustable")
     v = next(v for v in p["vientos"] if v["nombre"] == VIENTO)
@@ -317,4 +318,4 @@ def escena(spec, modelo, tramos, aviso=print) -> Escena33:
     al_reves = Xs[-1][0, 0] < Xs[-1][-1, 0]
     Xs = [np.asarray(x, float)[::-1] if al_reves else np.asarray(x, float) for x in Xs]
     _, M = L._en_la_estaca(Xs[-1], l.objeto(v["estaca"]).datos, an.datos["centro"])
-    return armar(Xs, fases, fallas, M, L.seno_en_la_anilla(an), an.datos["tira"], h, aviso=aviso)
+    return armar(Xs, fases, fallas, M, en_la_anilla(an), an.datos["tira"], h, aviso=aviso)

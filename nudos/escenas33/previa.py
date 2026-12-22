@@ -207,8 +207,7 @@ def objetos_previa(escena: str, e, cuadros: list[int]) -> list[dict]:
         out.append({"tipo": "cilindro", "a": [p["en"][0], p["en"][1], 0.0], "b": [p["en"][0], p["en"][1], p["alto"]],
                     "r": p["r"], "color": MADERA, "matriz": quieto})
         # La lona, un pedazo de la esquina que sigue al ojal: en su marco (a lo ancho, hacia el poste y su normal).
-        from ..utileria import anclas_comedor
-        ancla = np.asarray(anclas_comedor(l)[0], float)
+        ancla = np.asarray(e.datos["ancla"], float)
         mats = []
         for k in cuadros:
             c, n = np.asarray(e.datos["ojal"]["c"][k], float), np.asarray(e.datos["ojal"]["n"][k], float)
@@ -230,12 +229,16 @@ def objetos_previa(escena: str, e, cuadros: list[int]) -> list[dict]:
     if escena == "tendedero-largo":
         # Los árboles B y C, y cada prenda (una caja de su ancho y lo que cuelga) y sus prensas, que se mueven.
         from .. import lugares as L
+        from .. import utileria as U
         l = L.lugar("arboles")
         p = next(q for nombre, slug, q in l.nudos if slug == "margarita")
         for nombre in p["arboles"]:
-            o = l.objeto(nombre).datos
-            out.append({"tipo": "cilindro", "a": [*o["en"], 0.0], "b": [*o["en"], 400.0], "r": o["r"], "color": MADERA,
-                        "matriz": quieto})
+            # El tronco no es redondo ni va derecho: el cilindro va por su eje a la altura de la cuerda, con lo que mide ahí
+            # donde es más delgado, para que las vueltas del nudo no queden adentro.
+            T = U.Tronco(l.objeto(nombre).datos)
+            x, y = (float(v) for v in T.eje(p["alto"]))
+            r = min(float(T.radio(a, p["alto"])) for a in np.linspace(0.0, 2 * np.pi, 72))
+            out.append({"tipo": "cilindro", "a": [x, y, 0.0], "b": [x, y, 400.0], "r": r, "color": MADERA, "matriz": quieto})
         for nombre, mov in e.movimientos.items():
             o = l.objeto(nombre).datos
             w = np.asarray(o["w"], float)
@@ -300,6 +303,14 @@ def objetos_previa(escena: str, e, cuadros: list[int]) -> list[dict]:
         v = next(v for v in p["vientos"] if v["nombre"] == VIENTO)
         e_ = l.objeto(v["estaca"]).datos
         out.append({"tipo": "cilindro", "a": e_["a"], "b": e_["b"], "r": e_["r"], "color": MADERA, "matriz": quieto})
+        # Su anilla, en pedacitos rectos.
+        an = l.objeto(v["anilla"]).datos
+        c, n, w = (np.asarray(an[q], float) for q in ("centro", "normal", "tira"))
+        s = np.linspace(0.0, 2 * np.pi, 17)[:, None]
+        aro = c + an["R"] * (np.cos(s) * w + np.sin(s) * np.cross(n, w))
+        for a, b in zip(aro, aro[1:]):
+            out.append({"tipo": "cilindro", "a": a.tolist(), "b": b.tolist(), "r": an["r"], "color": (0.45, 0.46, 0.5),
+                        "matriz": quieto})
         # La tienda, una caja hasta las anillas del alero (la del viento queda en su cara).
         A = np.array([o.datos["centro"] for o in l.objetos if o.nombre.startswith("anilla-alero")])
         lo, hi = A.min(axis=0), A.max(axis=0)

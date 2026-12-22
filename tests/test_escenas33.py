@@ -1649,3 +1649,120 @@ def test_el_firme_del_tensor_corrido_va_derecho_de_la_linea_al_nudo():
     assert np.abs(D[:151][lejos] - recta).max() < 1e-6
     assert np.allclose(D[151:], nudo) and np.allclose(D[:151][x < 11.0], firme[x < 11.0]) and np.allclose(D[0], C[0])
     assert ET._enderezado(C, 151, 151, 0.0) is C              # sin correr, como se ató
+
+
+# --------------------------------------------------------------------------
+# Los nudos en que terminan las cuerdas (Gabriel, 21 dic: «A, pero también el perímetro»)
+# --------------------------------------------------------------------------
+def _sin_roces(Y, salta: float = 3.0) -> float:
+    """Lo más cerca que pasa la cuerda Y de sí misma, sin contar lo que queda a menos de `salta` d a lo largo."""
+    Q = P.remuestrear(Y, 0.2)
+    D = np.linalg.norm(Q[:, None] - Q[None], axis=2)
+    i, j = np.indices(D.shape)
+    return float(D[np.abs(i - j) > salta / 0.2].min())
+
+
+def _cruces_en_su_ficha(Y, R, o, spec, zc: float) -> list:
+    """Los cruces de la cuerda Y (el firme primero), leídos en la mesa de su ficha: R y o la llevaron de ella al lugar."""
+    from nudos.anfitrion import _buscar, Poste
+    from nudos.cruces import secuencia_obtenida
+    poste = Poste(spec.anfitrion)
+    X = P.remuestrear((np.asarray(Y, float) - o) @ R + [0.0, 0.0, zc], 0.2)
+    sobre = poste.cilindricas(X)[2] < poste.rb + 1.2
+    return list(secuencia_obtenida(X, 0.2, *_buscar(X, 0.2, sobre, poste)))
+
+
+def _de_la_ficha(slug: str) -> list:
+    """Los cruces del último paso de la ficha, numerados en el orden en que aparecen, como los leídos."""
+    from nudos.dorados import renumerar
+    from nudos.spec import cargar
+    return list(renumerar([cargar(slug).pasos[-1].secuencia])[0][0])
+
+
+@pytest.mark.parametrize("r, margen, meta", [(4.375, 0.0, (0.0, 200.0, 94.0)), (18.75, 5.0, (0.0, 250.0, 94.0))])
+def test_la_media_llave_agrandada_tiene_los_cruces_de_la_ficha_y_abraza_su_poste(r, margen, meta):
+    from nudos.escenas33 import puntas as Q
+    Y = Q.media_llave((0.0, 0.0), r, 94.0, meta, margen)
+    lejos = np.hypot(Y[:, 0], Y[:, 1])
+    assert lejos.min() == pytest.approx(r + 0.5, abs=0.02)
+    assert _sin_roces(Y) > 1.0 and P.quiebre(P.remuestrear(Y, 0.25))[0] < P.QUIEBRE
+    # El firme termina en su línea, que va hacia `meta`, y el chicote cuelga.
+    t = P.salida(Y, len(Y) - 1, +1)
+    v = np.asarray(meta) - Y[-1]
+    assert t @ v / np.linalg.norm(v) > 0.9995       # a menos de 2°
+    assert Y[0, 2] < 94.0 - 10.0 and P.salida(Y, 0, -1)[2] < -0.99
+    d = Q.hacia((0.0, 0.0), r, meta)
+    Z = np.array([0.0, 0.0, 1.0])
+    _, zc = Q.terminado(Q.LLAVE, r, margen)
+    spec = Q.ficha_en(Q.LLAVE, r, margen)
+    leidos = _cruces_en_su_ficha(Y[::-1], np.column_stack([Z, -d, np.cross(Z, -d)]), np.array([0.0, 0.0, 94.0]), spec, zc)
+    assert leidos == _de_la_ficha(Q.LLAVE)
+
+
+def test_la_media_llave_inclinada_llega_a_una_meta_mas_alta():
+    from nudos.escenas33 import puntas as Q
+    meta = np.array([3.0, 190.0, 140.0])
+    Y = Q.media_llave((0.0, 0.0), 4.375, 94.0, meta)
+    v = (meta - Y[-1]) / np.linalg.norm(meta - Y[-1])
+    assert P.salida(Y, len(Y) - 1, +1) @ v > 0.9995 and _sin_roces(Y) > 1.0
+    assert np.hypot(Y[:, 0], Y[:, 1]).min() > 4.375 + 0.48
+
+
+def test_el_tendedero_se_ata_en_la_corteza_de_los_dos_arboles_con_una_sola_linea():
+    from nudos import utileria as U
+    from nudos.escenas33 import puntas as Q
+    l = L.lugar("arboles")
+    b, c = (l.objeto(n).datos for n in ("arbol-b", "arbol-c"))
+    B1, C1 = Q.tendido(b, c, L.LARGO_ALTO)
+    for o, de, a in ((b, B1, C1), (c, C1, B1)):
+        Y = Q.en_el_arbol(o, L.LARGO_ALTO, a)
+        assert np.linalg.norm(Y[-1] - de) < 0.01
+        assert P.salida(Y, len(Y) - 1, +1) @ (a - de) / np.linalg.norm(a - de) > 0.9995       # a menos de 2°
+        T = U.Tronco(o)
+        d = [np.hypot(*(p[:2] - T.eje(p[2]))) - T.radio(np.arctan2(*(p[:2] - T.eje(p[2]))[::-1]), p[2]) for p in Y[::3]]
+        assert min(d) > 0.45 and _sin_roces(Y) > 1.0
+
+
+def test_el_nudo_de_la_anilla_tiene_los_cruces_de_su_ficha_y_sus_puntas_cuelgan():
+    from nudos.escenas33 import puntas as Q
+    d = L.lugar("tienda").objeto("anilla-alero-1").datos
+    c, w, n = (np.asarray(d[k], float) for k in ("centro", "tira", "normal"))
+    Y = Q.en_la_anilla(d)
+    assert _sin_roces(Y) > 1.0 and P.quiebre(P.remuestrear(Y, 0.2))[0] < P.QUIEBRE
+    assert P.salida(Y, len(Y) - 1, +1) @ w > 0.9995       # a menos de 2°
+    assert (Y[0] - c) @ n < -3.0 and Y[:, 2].min() > 0.5
+    X, zc = Q.terminado(Q.LIBERACION, Q.RADIO_ANILLA, Q.MARGEN_ANILLA)
+    R = np.column_stack([np.cross(-w, n), -w, n])
+    F = c + (d["R"] + Q.RADIO_ANILLA - d["r"]) * w - float(X[X[:, 1] > 0.0][:, 0].mean()) * R[:, 0]
+    spec = Q.ficha_en(Q.LIBERACION, Q.RADIO_ANILLA, Q.MARGEN_ANILLA)
+    assert _cruces_en_su_ficha(Y[::-1], R, F, spec, zc) == _de_la_ficha(Q.LIBERACION)
+    # Control: con la cuerda del otro lado de la mesa, los cruces se voltean y se nota.
+    assert _cruces_en_su_ficha((Y[::-1] - F) @ R * [1, 1, -1] @ R.T + F, R, F, spec, zc) != _de_la_ficha(Q.LIBERACION)
+
+
+def test_una_copia_con_otros_cruces_no_sale(monkeypatch):
+    """La ficha con los cotes demasiado cerca del poste dobla de más: `terminado` lo dice en vez de darla."""
+    from nudos.escenas33 import puntas as Q
+    with pytest.raises(ValueError, match="radio 18.75"):
+        Q.terminado(Q.LLAVE, 18.75, 3.0)
+
+
+def test_la_cuerda_del_toldo_termina_en_el_nudo_del_poste():
+    eje, ancla = np.array([0.0, -430.0]), np.array([-4.0, -407.0, 98.0])
+    motor = P.curva([3.0, -236.0, 140.0], [0.0, -1.0, -0.2], [0.0, -425.0, 94.0], [0.0, -1.0, -0.2], n=200)
+    C = EO.hasta_el_nudo(motor, eje, ancla)
+    assert np.allclose(C[0], motor[0]) and np.allclose(C[-1], ancla)
+    assert P.quiebre(C)[0] < 3.0 and np.abs(P.largo(C) - np.linalg.norm(C[-1] - C[0])) < 2.0
+
+
+def test_en_la_estaca_1_quedan_dos_nudos_con_su_chicote(escena):
+    pie = np.asarray(_pies()[0], float)
+    a, b = escena.cuerdas["principio"]["pos"], escena.cuerdas["nudo-1"]["pos"]
+    assert np.array_equal(a[0], a[-1]) and escena.cuerdas["principio"]["desde"] == 0       # atado desde antes
+    for Q, otra in ((a[-1], _pies()[1]), (b[-1], _pies()[-1])):
+        v = np.asarray(otra, float)[:2] - pie[:2]
+        assert np.all(np.isfinite(Q)) and P.salida(Q, 0, -1)[:2] @ v > 0                    # el firme, hacia su cuerda
+        assert P.salida(Q, len(Q) - 1, +1)[2] < -0.3                                        # y el chicote cuelga
+    assert a[-1][:60, 2].mean() > b[-1][:60, 2].mean() + E.JUNTOS                            # el del final, debajo
+    # El chicote del final sale de la mano mientras se ata.
+    assert np.isnan(b[0][:, 0]).sum() >= int(E.CHICOTE / 0.5) > 0
