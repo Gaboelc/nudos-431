@@ -20,7 +20,8 @@ import numpy as np
 
 from .previa import FPS_PREVIA, camaras, linea
 
-# El estilo de la cuerda de cada escena: el de la copia de su lugar.
+# El estilo de la cuerda de cada escena: el de la copia de su lugar. El del viento de la tienda, el mismo en la liberación
+# y en el tensor (`viento-a-la-estaca`, que va en "real", la negra), está por decidir (Gabriel, con una lámina).
 ESTILO = {"perimetro-de-estacas": "real-claro", "linterna-en-la-entrada": "crema", "viento-a-la-anilla": "crema"}
 # Todas las cuerdas de la escena con la misma malla: con menos lados (`utileria.POR_CUADRO`) la marca roja no se ve y la
 # misma cuerda parecería dos.
@@ -43,12 +44,12 @@ def malla(nombre: str, P, antes: float, carpeta: Path, estilo: str) -> dict:
 
 
 # Lo demás que una escena no muestra de su lugar: las cuerdas (`Lugar.nudos`) que también trae ella, y los objetos. En la
-# del ocho, la driza va sola: la bandera, con lo que la lleva, ya está guardada (Gabriel, 21 dic). En la de la liberación,
-# solo su viento: los otros siete sostienen la tienda.
+# del ocho, la driza va sola: la bandera, con lo que la lleva, ya está guardada (Gabriel, 21 dic). En las del tensor y la
+# liberación, solo su viento (`vientos`): los otros siete sostienen la tienda.
 SIN = {"driza-en-la-roldana": {"nudos": ("driza",), "objetos": ("bandera", "destorcedor", "destorcedor-abajo",
                                                                 "ojal-bandera-arriba", "ojal-bandera-abajo")},
        "asta-de-dos-palos": {"nudos": ("driza", "vientos")},
-       "viento-a-la-anilla": {"vientos": ("viento-alero-1",)}}
+       **dict.fromkeys(("viento-a-la-estaca", "viento-a-la-anilla"), {"vientos": ("viento-alero-1",)})}
 
 
 def _sin_nan(P) -> np.ndarray:
@@ -63,10 +64,11 @@ def lugar_sin_su_nudo(escena: str, slug: str):
     from .. import planos as PL
     l = L.lugar(PL.LUGAR[escena])
     sin = SIN.get(escena, {})
-    l.nudos = [n for n in l.nudos if n[1] != slug and n[0] not in sin.get("nudos", ())]
     if "vientos" in sin:
         l.nudos = [(n, s, {**p, "vientos": [v for v in p["vientos"] if v["nombre"] not in sin["vientos"]]})
                    if n == "vientos" else (n, s, p) for n, s, p in l.nudos]
+    else:
+        l.nudos = [n for n in l.nudos if n[1] != slug and n[0] not in sin.get("nudos", ())]
     l.objetos = [o for o in l.objetos if o.nombre not in sin.get("objetos", ())]
     return l
 
