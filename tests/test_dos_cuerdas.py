@@ -1064,6 +1064,53 @@ def test_la_toma_del_anillo_no_llega_al_final_del_otro_tramo(poses):
                 assert not _es_anillo(p) and i1 == b
 
 
+def _azimut(c) -> float:
+    d = np.asarray(c["pos"], float) - np.asarray(c["target"], float)
+    return float(np.degrees(np.arctan2(d[0], -d[1])))
+
+
+def test_el_video_mira_al_prusik_como_su_ficha(modelos, poses):
+    """La cámara del video gira alrededor del nudo lo que la ficha gira el nudo (`giro`; Gabriel, 21 dic: «Sí,
+    girarla»): la gruesa queda atravesada y los tramos vienen hacia quien mira. La cuerda no se toca. En vertical
+    puede elegir otro lado, como en los demás nudos, a 90° o menos del de la ficha."""
+    from nudos import prueba_atar
+    from nudos.video import AZ, Cuadro, az_de_la_ficha, tomas
+    m, P = modelos["prusik"], poses["prusik"]
+    assert m.spec.giro == 90 and np.isclose(az_de_la_ficha(m.spec), AZ - np.pi / 2)
+    sim = [Cuadro(p.X.copy(), p.n, "aire" if p.n > 1 else "pausa", None) for p in P]
+    ts, _ = tomas(m, sim, "horizontal")
+    for n, (c0, c1) in ts.items():
+        assert np.isclose(np.mean([_azimut(c0), _azimut(c1)]), np.degrees(AZ) - 90.0), n
+        # En la imagen: la gruesa, más ancha que alta, y el tramo baja desde el nudo.
+        gruesa, cordino = P[n - 1].X[:P[n - 1].cortes[1]], P[n - 1].X[P[n - 1].cortes[1]:]
+        M = prueba_atar._mirar(np.asarray(c1["pos"]), np.asarray(c1["target"]))
+        ver = lambda X, M=M: ((X - M[:3, 3]) @ M[:3, :3])                    # x a la derecha, y hacia arriba
+        medio = np.abs(gruesa[:, 1]) < 25.0
+        assert np.ptp(ver(gruesa[medio])[:, 0]) > 2.0 * np.ptp(ver(gruesa[medio])[:, 1]), n
+        lejos, cerca = (ver(cordino[np.argmin(np.abs(cordino[:, 0] - x))][None])[0] for x in (-20.0, -8.0))
+        assert lejos[1] < cerca[1] - 5.0, n
+    assert np.linalg.norm(np.subtract(ts[4][1]["pos"], ts[4][1]["target"])) < 80.0      # con la de antes, 111 d
+    _, vertical = tomas(m, sim, "vertical")
+    assert abs(vertical - az_de_la_ficha(m.spec)) < np.pi / 2 + 1e-9
+    cuadros = [prueba_atar.Cuadro(c.X, c.paso, c.fase, None) for c in sim if c.paso > 1]
+    for c0, c1 in prueba_atar.tomas(m.spec, m, cuadros, 16 / 9).values():
+        assert np.isclose(np.mean([_azimut(c0), _azimut(c1)]), np.degrees(AZ) - 90.0)
+    assert all(np.array_equal(c.X, p.X) for c, p in zip(sim, P))
+
+
+def test_sin_giro_la_camara_del_video_es_la_de_siempre(modelos, poses):
+    """Los demás nudos no llevan `giro`: la cámara sale de la vista «3d» exacta, sin redondeos."""
+    from nudos import SPECS
+    from nudos.spec import cargar
+    from nudos.video import AZ, Cuadro, az_de_la_ficha, tomas
+    for ruta in SPECS.glob("*.yaml"):
+        s = cargar(ruta)
+        assert (az_de_la_ficha(s) == AZ) == (s.slug != "prusik"), s.slug
+    sim = [Cuadro(p.X, p.n, "aire" if p.n > 1 else "pausa", None) for p in poses["vuelta-de-escota"]]
+    ts, az = tomas(modelos["vuelta-de-escota"], sim, "horizontal")
+    assert az == AZ and all(np.isclose(np.mean([_azimut(c) for c in v]), np.degrees(AZ)) for v in ts.values())
+
+
 @pytest.mark.parametrize("n", [2, 3, 4])
 def test_la_cuerda_de_la_gaza_no_corre_mas_rapido_que_la_mano_del_firme(poses, n):
     """La cuerda corre por su camino a GAZA_CORRE como mucho: la mano que sostiene el primer firme avanzaba unos

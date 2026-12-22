@@ -162,6 +162,7 @@ def _tapado(c: dict, puntos, solido) -> float:
 def tomas(spec, modelo, cuadros: list[Cuadro], aspecto) -> dict[int, tuple[dict, dict]]:
     """La toma de cada paso animado: (al empezar, al terminar), con el giro lento entre las dos."""
     from .animar import cuerda_visible, de_plantilla
+    from .video import az_de_la_ficha
     P = {r.n: r for r in modelo.pasos}
     e = spec.encuadre
     out = {}
@@ -177,7 +178,7 @@ def tomas(spec, modelo, cuadros: list[Cuadro], aspecto) -> dict[int, tuple[dict,
             dentro = ((pts[:, 0] > e.x[0] - m) & (pts[:, 0] < e.x[1] + m)
                       & (pts[:, 1] > e.y[0] - m) & (pts[:, 1] < e.y[1] + m))
             pts = pts[dentro]
-        az = AZ
+        az = az_de_la_ficha(spec)
         if spec.plantilla is not None:
             solido, _ = de_plantilla(spec, n)
             r0 = int(round(P[n].resaltado[0] / P[n].h)) if P[n].resaltado else 0
