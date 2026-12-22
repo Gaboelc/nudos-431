@@ -8,6 +8,33 @@ Que los 33 nudos que no son pilotos se aten con el motor de `main`, sin fallas, 
 
 Abierta el 6 dic. El atado de diagnóstico lo corrió Gabriel del 5 dic 20:15 al 6 dic 01:11 con `main` en 6418fe5 (huella del atado 7e5c9c06cc8bb734): solo 2 de 33 atan sin fallas. La tabla por grupos está en `tasks/t/t19.md` («El atado de los 33»), y cada registro en `D:/nudos/atar-33/<nudo>.log`, con `resumen.txt`.
 
+## Lo del 21 dic: rama `atado-33-fug3`, sin integrar
+
+Entra a `main` después de no-atan y del prusik, todo junto, con la suite entera y la comparación de los 36 (las dos piden la ventana). Las huellas se sellan una sola vez, al final.
+
+- **La sierra (`libre.py`: `SIERRA_MAX`, `_sierra`).** El cambio del cruce 8 del tensor ajustable (16 dic) hacía que el motor dejara el paso 4 arrugado: 81° entre dos nodos seguidos, y nada lo medía, porque la curvatura se mide saltando un nodo. Ahora un paso con más de 40° se vuelve a asentar desde la cuerda relajada, y si sigue así es una falla. El paso 4 queda más cerca de la ficha impresa (de 0,48 a 0,28 d); los pasos 1 a 3 no cambian. De las 266 poses con motor de los 36, la que sigue dobla 23°. Si una pose nueva de no-atan o del prusik pasa de 40°, se le dice a la gestora antes de tocar nada.
+- **El fugitivo 3 y 4 (`COLA_U_AL_FINAL`, `_aire_desde_u`).** El 3 termina acostando la cola en U junto al nudo; en el 4, la punta sale de ahí a la entrada por debajo del palo. El 3 ata sin fallas a 0,13 d. El 4 ata sin fallas a 0,2984 d (el máximo es 0,3) y termina en la misma pose que el aprobado, en 12,3 s en vez de 18,9 (se le dice a Gabriel). Falta quitarle un tirón: al empezar a asentar, un nodo salta 1,37 d en un cuadro (en el aprobado, 0,63). La tira de los pasos 3 y 4 va a la gestora antes de integrar.
+- **El ocho 2 (`COLA_ABIERTA`).** La cola del video doblaba 45° en 1,6 d donde termina la ficha (radio 2 d), y en la roldana se veía una esquina. Con 8 d dobla 7° en 1 d. La ficha y los pasos 1 y 3 no cambian. Se atan otra vez el 2 y el 3, al final de la fila; después se avisa a las escenas y va el antes y el después a la gestora.
+- **La onda del tensor ajustable 2.** Lo ya puesto se mezcla de A a B durante todo el paso, y el lazo hacía una onda. Soltar el lazo la quitó, pero dio 14 fallas. Ahora se prueba que el lazo espere y baje en los últimos 2,5 s (`LAZO_TARDE`, solo en `D:/nudos/atar-33/sesion/copia-onda`; el parche es `parche4.py`). Gabriel ve el antes y el ahora antes de que entre. El tensor se ata entero una sola vez, al final.
+- **Las piezas** se atan en carpetas nuevas de `D:/nudos/cuadros/` (`<slug>-21dic` o `<slug>-lugar`), nunca encima de las viejas; la fila está en `D:/nudos/atar-33/fila21/`. De cada una se avisa a la gestora y a las escenas, con la ruta.
+
+**Las colas con la misma curva cerrada que tenía el ocho.** La gestora (21 dic): no se toca ninguna; se arregla solo la que se vea mal en su previa o en su escena. Todas doblan con radio 2 d donde termina la ficha y empieza la cola; entre paréntesis, cuánto dobla en total:
+
+| Nudo | Pasos |
+|---|---|
+| Vuelta de escota | 1 (75°), 2 (30°), 3 (163°) |
+| Ballestrinque doble | 1 (76°), 2 (59°) |
+| Pescador | 1 a 3 (60°) |
+| Pescador doble | 1 a 4 (45°) |
+| Tensor | 1 (45°), 2 a 4 (30°) |
+| As de guía (piloto) | 4 (32°) |
+| Fugitivo | 2 (28°) |
+| Con la cola en U, al empezar la U | presilla, ballestrinque, constrictor, liberación rápida 1, media llave 4 (la cornamusa, sin medir) |
+
+Otra cosa son la **eslinga de barril 1** (107° en 1 d) y la **vuelta de braza 2** (89°): ahí la cola pasa por encima de otra cuerda (`_cola_encima`), sube y baja en 1 d y hace un pico. En la previa de la braza se nota poco (54 a 57 s) y se queda como está. La eslinga de barril no se ha atado: se mira en su primera previa. No es la de andamio, que es el piloto y no tiene ninguna.
+
+Guiones de esta tanda: `D:/nudos/atar-33/sesion/scripts21/` (`compara36.py` compara los 36 pose por pose contra `main` y se retoma; `atar_aparte.py`, `cuadros_tira.py`, `fug4_*.py`, `ocho*.py`, `colas.py`, `dos.py`). `pytest -v` se cae en `tests/test_armado.py:1695`; con `-q`, no. Se arregla en una línea al integrar.
+
 ## Lo que va (sesión del 6 dic, rama `claude/atado-33-b2f9cc`)
 
 Las causas que se encontraron, en `nudos/animar.py`, todas en caminos que los pilotos no usan (sus poses son las mismas bit a bit y sus pasos no van por el aire):
