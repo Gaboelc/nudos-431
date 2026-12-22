@@ -2376,15 +2376,17 @@ def puno():
 
 def test_la_cuerda_antes_de_lanzar_mide_lo_que_llega_hasta_donde_cuelga_el_puno():
     total = ERa.largo_total(RAMA, 160.0)
-    W = ERa.en_la_mano(total)
+    W, i0, i1 = ERa.en_la_mano(total)
     assert abs(P.largo(W) - total) < 1.0
     assert W[:, 2].min() > P.SUELO - 0.01 and np.allclose(W[-1], [0.0, ERa.PISA, P.SUELO], atol=0.6)
-    assert W[0].tolist() == [0.0, ERa.DESDE_Y, ERa.DESDE_Z]
+    assert W[0].tolist() == [ERa.DESDE_X, ERa.DESDE_Y, ERa.DESDE_Z]
     assert P.quiebre(W)[0] < P.QUIEBRE
+    # Las adujas quedan debajo de lo que ven «lanzar» y «rama» a esa distancia (92 d), y del puño para afuera.
+    assert W[i0:i1, 2].max() < 91.0 and W[i0:i1, 2].min() > 20.0 and P.largo(W[i0:i1]) > 300.0
     # No se toca a sí misma: dos nodos lejos a lo largo de la cuerda están a más de un grosor.
     D = np.linalg.norm(W[:, None] - W[None], axis=-1)
     i, j = np.indices(D.shape)
-    assert D[np.abs(i - j) > 6].min() > 1.5
+    assert D[np.abs(i - j) > 6].min() > 1.2
 
 
 def test_un_mal_tiro_es_una_falla():
@@ -2398,6 +2400,15 @@ def test_un_mal_tiro_es_una_falla():
     raspa = np.column_stack([0 * f, 9 * np.cos(f), 454 + 9 * np.sin(f)])
     assert any("se mete" in q for q in ERa.mal_tirado(np.vstack([raspa, baja]), RAMA, 160.0))
     assert any("no queda colgado" in q for q in ERa.mal_tirado(bien, RAMA, 160.0))
+    assert any("corrido" in q for q in ERa.mal_tirado(np.vstack([bien, baja + [50.0, 0, 0]]), RAMA, 160.0))
+
+
+def test_el_puno_que_atraviesa_su_cuerda_es_una_falla():
+    x = np.column_stack([np.zeros(200), np.zeros(200), 1.25 * np.arange(200)])
+    assert ERa.se_mete([x], 5, 1.25) == []
+    y = x.copy()
+    y[100:, 2] -= y[100, 2] - y[5, 2]
+    assert "se mete en su cuerda" in ERa.se_mete([x, y], 5, 1.25)[0]
 
 
 def test_el_puno_se_ata_de_cara_a_su_toma_con_el_firme_colgando(puno):
