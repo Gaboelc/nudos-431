@@ -797,7 +797,8 @@ APRETAR_COMO_FICHA_CUERDAS = {"pescador", "pescador-doble"}
 #   comían en vez de cerrar el nudo (la séptima ya doblaba de más): como a mano, se sostiene la punta de cada una,
 #   lo que en el último paso queda a más de `sostiene` d del medio, a lo largo de x;
 # - arnés de hombre: el nudo se torcía hacia un lado y el lazo de arriba quedaba de canto. Con las rondas de la ficha,
-#   parejo y casi igual de apretado (47 d de cuerda, contra 45).
+#   parejo y casi igual de apretado (47 d de cuerda, contra 45). Gabriel vio los dos y eligió este (22 dic: «B, como
+#   la ficha»). Con más rondas no aprieta más: la última que cumple es la 22.
 # La ficha impresa no cambia: esto es solo del video.
 APRETAR_POR_RONDAS: dict = {"as-de-guia-espanol": {"rondas": 90}, "silla-de-bombero": {"rondas": 45, "sostiene": 12.0},
                             "arnes-de-hombre": {}}
