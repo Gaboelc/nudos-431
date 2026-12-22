@@ -2075,13 +2075,21 @@ def test_la_escena_de_la_liberacion_va_seguida_y_termina_en_el_tensor_de_la_esta
     Xs, fases = [X] * 60, {"paso 1": (0, 10), "paso 2": (10, 30), "apretar": (30, 59)}
     Y = np.array([[0.0, -110.0, 11.0], [0.0, -110.6, 10.9], [0.0, -111.2, 10.8], [0.0, -111.8, 10.7], [0.0, -118.0, 9.8]])
     pide = []
+    tiron = {"termina": "deshecho", "cruces": (9, 0)}
 
     def motor(W, s, chicote, maximo):
         pide.append(chicote)
         baja = 0.0 if chicote is None else 1.0
-        return [W - [0.0, 0.0, 0.1 * k * baja] for k in range(5)], [], {}
+        # Suelta, la cuerda que cae termina por tiempo o quieta, y eso no es una falla.
+        return [W - [0.0, 0.0, 0.1 * k * baja] for k in range(5)], [], {"termina": "tiempo"} if chicote is None else tiron
 
     e = EAN.armar(Xs, dict(fases), [], ANILLA, Y, 0.5, zc, 0.2, motor=motor)
+    assert not any("no se suelta" in f for f in e.fallas)
+    # Apretado de más, el nudo se traba (22 dic): con 30 N seguía con 8 cruces a los 6 s.
+    for tiron in ({"termina": "tiempo", "cruces": (9, 8)}, {"termina": "detenida", "cruces": (9, 9)}):
+        malas = [f for f in EAN.armar(Xs, dict(fases), [], ANILLA, Y, 0.5, zc, 0.2, motor=motor).fallas if "no se suelta" in f]
+        assert len(malas) == 1 and malas[0].startswith("tirón: ") and f"de 9 a {tiron['cruces'][1]}" in malas[0]
+    pide = pide[:3]
     assert e.fases["apretar"][0] == 30 and e.fases["apretar"][1] == e.fases["viento"][0]
     assert e.fases["viento"][1] == e.fases["soltar"][0] and e.fases["soltar"][1] == len(e.X) - 1
     L = e.cuerdas["linea"]["pos"]
