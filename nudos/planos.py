@@ -1114,7 +1114,8 @@ TOMAS = {
         "estaca-cerca": {"mira": (0.0, -425.0, 50.0), "pos": (-27.0, -452.0, 60.0), "alto": 1.3},
         "perimetro": {"mira": (200.0, -425.0, 40.0), "pos": (-150.0, -560.0, 110.0), "alto": 1.5},
         "perimetro-tenso": {"mira": (110.0, -425.0, 45.0), "pos": (-110.0, -525.0, 90.0), "alto": 1.5},
-        "perimetro-lejos": {"mira": (0.0, -150.0, 40.0), "pos": (-760.0, -760.0, 330.0), "alto": 1.6},
+        # La mira, bajo el suelo: así entran enteros los dos nudos de la estaca 1 y sus chicotes (Gabriel, 21 dic: la B).
+        "perimetro-lejos": {"mira": (0.0, -150.0, -20.0), "pos": (-760.0, -760.0, 330.0), "alto": 1.6},
         # El viento del alero de la esquina −y de la puerta: el nudo de liberación rápida en su anilla y el tensor
         # ajustable en el pie de su estaca.
         "tensor": {"mira": (137.5, -272.0, 8.0), "pos": (95.0, -306.0, 28.0), "alto": 1.3},
