@@ -1,15 +1,17 @@
 """La prueba de la luz de «En la práctica» (tasks/t/aspecto-videos.md): la luz de hoy y dos intensidades de relleno, en un
-lugar de árboles y en uno abierto, con su medida y su lámina. Nada de esto entra en los videos.
+lugar de árboles y en uno abierto, con su medida y su lámina. A los videos la lleva nudos/armado.py (RELLENO_33).
 
     python -m nudos.prueba_luz preparar   # con el procesador: las mallas de los dos lugares
     python -m nudos.prueba_luz dibujar comedor   # y asta. Con la tarjeta: va dentro del candado (docs/comandos.md)
     python -m nudos.prueba_luz lamina     # mide y arma la lámina
 
-El relleno `k` es luz de cielo: a la sombra llega `1 + k` veces la luz de hoy, y al sol casi la misma. Entra por dos lados,
-porque el lugar tiene dos partes (render/blender/prueba_luz.py):
-- los troncos, el toldo, las cuerdas y la utilería reciben más luz del cielo, sin tocar el sol;
-- la loma, los árboles de atrás y el color del suelo son la foto del lugar, a la que ninguna luz le llega: ahí se
-  multiplica lo que está a la sombra (`ganancia`). Multiplicar guarda su contraste; sumar es lo que la deja lechosa.
+Y para los otros siete lugares y un trozo en movimiento, la de hoy y la C:
+
+    python -m nudos.prueba_luz preparar-siete ; preparar-movimiento      # con el procesador
+    python -m nudos.prueba_luz dibujar-siete tienda ; dibujar-movimiento  # con la tarjeta, dentro del candado
+    python -m nudos.prueba_luz hoja ; movimiento     # la hoja de los siete, y la medida y el video del trozo
+
+El relleno lo explica nudos/luz_practica.py. La elegida es la C (Gabriel, 22 dic: «C, relleno fuerte»).
 """
 from __future__ import annotations
 
@@ -19,10 +21,9 @@ import sys
 
 import numpy as np
 
-OPCIONES = [("A", "La de hoy", 0.0), ("B", "Relleno suave", 0.7), ("C", "Relleno fuerte", 1.6)]
-SOMBRA, SOL = 0.015, 0.08     # el brillo de la foto (lineal): hasta aquí es sombra y desde aquí es sol
-VELO = (15.0, 50.0)           # grados desde el sol: hasta aquí la foto queda como está y desde aquí lleva todo el relleno
-VENTANA, SUAVE = 12, 0.15     # px de la foto en 4K y contraste (en logaritmo, al cuadrado) que se toma por una misma luz
+from .armado import RELLENO_33
+
+OPCIONES = [("A", "La de hoy", 0.0), ("B", "Relleno suave", 0.7), ("C", "Relleno fuerte", RELLENO_33)]
 # De 255: por debajo, casi negro. El toldo da 33 % sin comprimir y, en el 4K ya hecho, el 38 % de la revisión del 22 dic.
 NEGRO = 24
 AJUSTES = {"muestras": 24, "sin_temblor": True}          # los de «En la práctica» en los 33 (armado.AJUSTES_PRACTICA)
@@ -30,44 +31,13 @@ AJUSTES = {"muestras": 24, "sin_temblor": True}          # los de «En la práct
 FILAS = [("toldo", "Entre árboles: el toldo del as de guía"), ("nudo", "Entre árboles: el nudo de cerca"),
          ("asta", "Lugar abierto: el asta")]
 SEGUNDOS = {"toldo": 157.0, "nudo": 145.0}
-
-
-# --------------------------------------------------------------------------
-# La foto con relleno (solo numpy: también corre dentro de Blender)
-# --------------------------------------------------------------------------
-def media(x: np.ndarray, n: int) -> np.ndarray:
-    """El promedio de cada pixel con sus vecinos, en un cuadrado de `2n + 1` px."""
-    for eje in (0, 1):
-        t = x.shape[eje]
-        s = np.concatenate([np.zeros_like(np.take(x, [0], eje)), np.cumsum(x, eje)], eje)
-        a, b = np.clip(np.arange(t) - n, 0, t), np.clip(np.arange(t) + n + 1, 0, t)
-        forma = (-1, 1) if eje == 0 else (1, -1)
-        x = (np.take(s, b, eje) - np.take(s, a, eje)) / (b - a).reshape(forma)
-    return x
-
-
-def ganancia(brillo: np.ndarray, k: float) -> np.ndarray:
-    """Por cuánto se multiplica cada pixel de la foto: `1 + k` a la sombra y 1 al sol y en el cielo. La sombra se busca en la
-    luz de alrededor sin cruzar los bordes (un filtro guiado), así las hojas guardan su contraste y no queda un halo."""
-    x = np.log(np.maximum(brillo.astype(np.float64), 1e-5))
-    m = media(x, VENTANA)
-    v = media(x * x, VENTANA) - m * m
-    a = v / (v + SUAVE)
-    luz = media(a, VENTANA) * x + media((1.0 - a) * m, VENTANA)
-    t = np.clip((luz - np.log(SOMBRA)) / (np.log(SOL) - np.log(SOMBRA)), 0.0, 1.0)
-    return (1.0 + k * (1.0 - t * t * (3.0 - 2.0 * t))).astype(np.float32)
-
-
-def lejos_del_sol(brillo: np.ndarray) -> np.ndarray:
-    """Cuánto del relleno va en cada pixel de la foto entera: nada cerca del sol y todo lejos (VELO). La lente ya dejó ahí un
-    velo claro sobre los árboles, que no es sombra: con relleno, se ven lavados."""
-    alto, ancho = brillo.shape
-    i, j = np.unravel_index(np.argmax(brillo), brillo.shape)
-    elev = (np.arange(alto) + 0.5) / alto * np.pi - np.pi / 2
-    giro = (np.arange(ancho) - j) / ancho * 2 * np.pi
-    c = np.sin(elev)[:, None] * np.sin(elev[i]) + np.cos(elev)[:, None] * np.cos(elev[i]) * np.cos(giro)
-    t = np.clip((np.degrees(np.arccos(np.clip(c, -1.0, 1.0))) - VELO[0]) / (VELO[1] - VELO[0]), 0.0, 1.0)
-    return (t * t * (3.0 - 2.0 * t)).astype(np.float32)
+# Los otros siete: el lugar de lejos y una toma de cerca donde hay sombra, de las de nudos/lugares.py.
+SIETE = {"cocina": ("La cocina", "lugares-cocina-diagonales"), "tienda": ("La tienda", "lugares-tienda-entrada"),
+         "lena": ("La leña", "lugares-lena-rama"), "arboles": ("Los árboles", "lugares-arboles-argollas"),
+         "fogon": ("El fogón", "lugares-fogon-olla"), "almacen": ("El almacén", "lugares-almacen-perchero"),
+         "arroyo": ("El arroyo", "lugares-arroyo-balde")}
+HOY_Y_C = [("A", "Hoy", 0.0), ("C", "Relleno fuerte", RELLENO_33)]
+MOVIDOS = 48                  # cuadros seguidos (0,8 s) del toldo del as de guía con viento, desde SEGUNDOS["toldo"]
 
 
 # --------------------------------------------------------------------------
@@ -78,32 +48,74 @@ def _carpeta():
     return TRABAJO / "luz"
 
 
-def preparar() -> None:
-    """Los dos lugares y los cuadros del as de guía, con la cámara del video, en TRABAJO/luz/lugares.json."""
-    from . import firme, guion, lugares, montaje
+def _comedor(tomas: dict[str, float], carpeta) -> dict:
+    """El lugar del as de guía con el cuadro del video de cada segundo de `tomas`, con su cámara."""
+    from . import firme, guion, montaje
     from . import utileria as U
     from . import video as V
     from .prueba_aspecto_videos import _guardado
-    base = _carpeta()
-    base.mkdir(parents=True, exist_ok=True)
     slug = "as-de-guia"
     modelo, tramos, err = _guardado(slug)
     ap = firme.en_una_curva({**U.cargar_aplicacion(V.carpeta_cuadros(slug) / "practica"), "huella": "guardada"})
     partes = guion.revisado(modelo.spec)
     mo = montaje.montar(modelo, tramos, "horizontal", montaje.voces_disponibles(partes), partes, errores=err, practica=ap)
     l = U.lugar(U.LUGAR_DE[slug])
-    comedor = U.preparar(l, base / "comedor", dinamico=True, slug=slug)
-    cs = {n: mo.cuadros[int(round(s * mo.fps))] for n, s in SEGUNDOS.items()}
-    cuad = U.preparar_cuadros(l, mo.practica, [(c.practica, n, "") for n, c in cs.items()], base / "cuadros")
+    comedor = U.preparar(l, carpeta / "comedor", dinamico=True, slug=slug)
+    cs = {n: mo.cuadros[int(round(s * mo.fps))] for n, s in tomas.items()}
+    cuad = U.preparar_cuadros(l, mo.practica, [(c.practica, n, "") for n, c in cs.items()], carpeta / "cuadros")
     for t in cuad["trabajos"]:
         c = cs[t["toma"]].camara
         t["camara"] = {"pos": [float(x) for x in c["pos"]], "mira": [float(x) for x in c["target"]], "fov": float(c["fov"])}
-        print(f"{t['toma']}: el cuadro {t['k']} del motor, {SEGUNDOS[t['toma']]} s de {mo.duracion:.1f}", flush=True)
-    a = lugares.lugar("asta")
-    asta = lugares.preparar(a, base / "asta")
-    (base / "lugares.json").write_text(json.dumps([
-        {**comedor, "cuadros": cuad, "tomas": []},
-        {**asta, "tomas": [{"nombre": "asta", "camara": U.camara_de(a, a.tomas[0])}]}]), encoding="utf-8")
+        print(f"{t['toma']}: el cuadro {t['k']} del motor, {tomas[t['toma']]:.2f} s de {mo.duracion:.1f}", flush=True)
+    return {**comedor, "cuadros": cuad, "tomas": []}
+
+
+def _lugar(clave: str, tomas: list[int | str], carpeta) -> dict:
+    """Un lugar de nudos/lugares.py, quieto, con esas tomas (por su número o su nombre)."""
+    from . import lugares
+    from . import utileria as U
+    l = lugares.lugar(clave)
+    por = {**dict(enumerate(l.tomas)), **{t.nombre: t for t in l.tomas}}
+    return {**lugares.preparar(l, carpeta / clave),
+            "tomas": [{"nombre": clave if i == 0 else f"{clave}-cerca", "camara": U.camara_de(l, por[n])}
+                      for i, n in enumerate(tomas)]}
+
+
+def _guardar(datos: list[dict], carpeta) -> None:
+    carpeta.mkdir(parents=True, exist_ok=True)
+    (carpeta / "lugares.json").write_text(json.dumps(datos), encoding="utf-8")
+
+
+def preparar() -> None:
+    """Los dos lugares y los cuadros del as de guía, con la cámara del video, en TRABAJO/luz/lugares.json."""
+    base = _carpeta()
+    base.mkdir(parents=True, exist_ok=True)
+    _guardar([_comedor(SEGUNDOS, base), _lugar("asta", [0], base)], base)
+
+
+def preparar_siete() -> None:
+    base = _carpeta() / "siete"
+    for clave, (_, de_cerca) in SIETE.items():
+        _guardar([_lugar(clave, [0, de_cerca], base)], base / clave)
+        print("listo:", clave, flush=True)
+
+
+def preparar_movimiento() -> None:
+    base = _carpeta() / "movimiento"
+    base.mkdir(parents=True, exist_ok=True)
+    _guardar([_comedor({f"m{i:02d}": SEGUNDOS["toldo"] + i / 60 for i in range(MOVIDOS)}, base)], base)
+
+
+def dibujar_siete(clave: str) -> None:
+    from .prueba_aspecto_videos import TAM
+    base = _carpeta() / "siete" / clave
+    _blender(clave, None, [(c, {"relleno": k}) for c, _, k in HOY_Y_C], base, TAM, base=base)
+
+
+def dibujar_movimiento() -> None:
+    from .prueba_aspecto_videos import TAM
+    base = _carpeta() / "movimiento"
+    _blender("comedor", None, [(c, {"relleno": k}) for c, _, k in HOY_Y_C], base, TAM, base=base)
 
 
 def dibujar(clave_lugar: str, opciones=OPCIONES) -> None:
@@ -117,11 +129,11 @@ def dibujar_aspectos(clave_lugar: str, toma: str, opciones: list, salida, tam) -
     _blender(clave_lugar, toma, [(clave, {"relleno": 0.0, **a}) for clave, a in opciones], salida, tam, "practica")
 
 
-def _blender(clave_lugar: str, toma, opciones: list, salida, tam, nombre: str = "") -> None:
+def _blender(clave_lugar: str, toma, opciones: list, salida, tam, nombre: str = "", base=None) -> None:
     from . import RAIZ
     from .aspecto import AJUSTES_MOTOR, MOTOR_VIDEO, motor_y_muestras
     from .video import orden_blender
-    base = _carpeta()
+    base = base or _carpeta()
     salida.mkdir(parents=True, exist_ok=True)
     motor, _ = motor_y_muestras(MOTOR_VIDEO)
     ls = []
@@ -192,5 +204,62 @@ def lamina(opciones=OPCIONES, filas=FILAS, nombre: str = "luz", ancho: int = 960
     return medidas
 
 
+def hoja(ancho: int = 900) -> dict:
+    """La hoja de los siete lugares: en cada fila, de lejos con la de hoy y con la C, y de cerca con las dos."""
+    from PIL import Image, ImageDraw
+
+    from .prueba_aspecto_videos import DESTINO, _letra, terminado
+    alto, m, titulo, pie = ancho * 9 // 16, 20, 84, 84
+    im_ = Image.new("RGB", (m + 4 * (ancho + m), titulo + (alto + pie) * len(SIETE) + m), "white")
+    d, medidas = ImageDraw.Draw(im_), {}
+    for i in range(4):
+        d.text((m + i * (ancho + m), 18), ("Hoy", "Con la luz C")[i % 2], fill="#16202f", font=_letra(40, True))
+    for f, (clave, (rotulo, _)) in enumerate(SIETE.items()):
+        for i, (toma, op) in enumerate((t, o) for t in (clave, f"{clave}-cerca") for o in ("A", "C")):
+            im = terminado(_carpeta() / "siete" / clave / f"{toma}-{op}.png")
+            x, y = m + i * (ancho + m), titulo + f * (alto + pie)
+            im_.paste(im.resize((ancho, alto), Image.Resampling.LANCZOS), (x, y))
+            q = medidas.setdefault(toma, {})[op] = medida(np.asarray(im))
+            d.text((x, y + alto + 6), f"{rotulo}. Casi negro: {q['negro']:.0f} %     Contraste: {q['contraste']:.0f}",
+                   fill="#16202f", font=_letra(28, True))
+    im_.save(DESTINO / "luz-lugares.png")
+    (_carpeta() / "siete" / "medidas.json").write_text(json.dumps(medidas, indent=1), encoding="utf-8")
+    for toma, q in medidas.items():
+        print(toma, q)
+    return medidas
+
+
+def parpadeo(ls: list[np.ndarray]) -> dict[str, float]:
+    """De los cuadros seguidos (L*, 0-100): `media`, lo que cada uno se aparta de la media del anterior y el que sigue, que
+    casi quita el movimiento parejo; `peor`, el cuadro que más; y `todo`, lo mismo del brillo del cuadro entero, que es lo
+    que se vería como un parpadeo de la luz."""
+    x = [float(np.abs(b - (a + c) / 2).mean()) for a, b, c in zip(ls, ls[1:], ls[2:])]
+    y = [float(v.mean()) for v in ls]
+    z = [abs(b - (a + c) / 2) for a, b, c in zip(y, y[1:], y[2:])]
+    return {"media": round(float(np.mean(x)), 2), "peor": round(max(x), 2), "todo": round(max(z), 3)}
+
+
+def movimiento() -> dict:
+    """Mide el trozo en movimiento y arma su video, hoy a la izquierda y la C a la derecha, a la cuarta parte de la velocidad."""
+    from .color import revelar
+    from .prueba_aspecto_videos import DESTINO, _leer, lab
+    from PIL import Image
+    base, out, por = _carpeta() / "movimiento", {}, {}
+    for op, *_ in HOY_Y_C:
+        por[op] = [np.asarray(revelar(Image.fromarray(_leer(base / f"m{i:02d}-{op}.png")))) for i in range(MOVIDOS)]
+        ls = [lab(x)[..., 0] for x in por[op]]
+        oscuro = np.mean(ls, axis=0) < 35         # la sombra, que es lo que la C aclara
+        out[op] = {**parpadeo(ls), "sombra": parpadeo([np.where(oscuro, v, 0.0) for v in ls])["media"] / float(oscuro.mean())}
+        print(op, out[op], flush=True)
+    for i, (a, c) in enumerate(zip(por["A"], por["C"])):
+        Image.fromarray(np.hstack([a, c])).save(base / f"par-{i:02d}.png")
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", "15", "-i", str(base / "par-%02d.png"), "-c:v", "libx264",
+                    "-pix_fmt", "yuv420p", "-crf", "16", "-movflags", "+faststart", str(DESTINO / "luz-movimiento.mp4")], check=True)
+    (base / "medidas.json").write_text(json.dumps(out, indent=1), encoding="utf-8")
+    return out
+
+
 if __name__ == "__main__":
-    {"preparar": preparar, "dibujar": dibujar, "lamina": lamina}[sys.argv[1]](*sys.argv[2:])
+    {"preparar": preparar, "dibujar": dibujar, "lamina": lamina, "preparar-siete": preparar_siete, "hoja": hoja,
+     "preparar-movimiento": preparar_movimiento, "dibujar-siete": dibujar_siete, "dibujar-movimiento": dibujar_movimiento,
+     "movimiento": movimiento}[sys.argv[1]](*sys.argv[2:])

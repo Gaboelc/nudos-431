@@ -1462,7 +1462,7 @@ def test_la_practica_con_ajustes_va_sin_temblor_y_a_24_y_con_el_trazado(monkeypa
     """render/blender/utileria_ajustes.py corre utileria.py con el `motor` de video_ajustes.py: con los ajustes de «En la
     práctica», el enfoque sin temblor y 24 muestras, y el trazado de rayos sigue prendido (`use_raytracing`). Sin ellos, como
     utileria.py."""
-    antes = {n: sys.modules.get(n) for n in ("utileria", "video_ajustes")}
+    antes = {n: sys.modules.get(n) for n in ("utileria", "video_ajustes", "luz_practica")}
     for n in antes:
         sys.modules.pop(n, None)
     try:
@@ -1471,6 +1471,16 @@ def test_la_practica_con_ajustes_va_sin_temblor_y_a_24_y_con_el_trazado(monkeypa
         for n, m in antes.items():
             sys.modules.pop(n, None) if m is None else sys.modules.__setitem__(n, m)
     assert ua.utileria.asp is ua.video_ajustes.asp and ua.utileria.asp.motor is ua.video_ajustes.motor
+    # Y con la luz de relleno puesta en el lugar (la C, 22 dic): sin «relleno» en el aspecto, hace lo de siempre.
+    luz, llamadas = ua.luz_practica, []
+    assert ua.utileria is luz.U and luz.U.asp.mundo_campamento is luz.mundo
+    assert luz.U.franja is luz.franja and luz.U.cielo is luz.cielo
+    monkeypatch.setattr(luz, "_mundo", lambda *a: llamadas.append(a))
+    monkeypatch.setattr(luz, "_franja", lambda: "la franja")
+    monkeypatch.setattr(luz, "_cielo", lambda: "el cielo")
+    luz.U.S = SimpleNamespace(lugar={"aspecto": {}})
+    luz.mundo("l", {}, "hdri")
+    assert (llamadas, luz.franja(), luz.cielo()) == ([("l", {}, "hdri")], "la franja", "el cielo")
     assert A.AJUSTES_PRACTICA == {"muestras": 24, "sin_temblor": True}               # «Todos menos el del trazado»
     motor, muestras = (MOTOR_VIDEO.split(":")[0], int(MOTOR_VIDEO.split(":")[1]))
     for extra, quedan in (({}, (32, True, True)), (A.AJUSTES_PRACTICA, (24, True, False))):
@@ -1483,33 +1493,41 @@ def test_la_practica_con_ajustes_va_sin_temblor_y_a_24_y_con_el_trazado(monkeypa
 
 def test_los_ajustes_de_la_practica_van_en_el_4k_y_el_reel_de_los_33_y_no_en_los_pilotos(monkeypatch):
     """Los tres pilotos ya están hechos y no se rehacen: la base de los cuadros de su «En la práctica» es la de antes, bit a
-    bit, y así no se vuelven a dibujar. La de los 33 en 4K y en el reel lleva los ajustes y el código de utileria_ajustes.py
-    y video_ajustes.py, que no están en CODIGO_PRACTICA: si cambian, cambia solo la suya. Las previas, sin ajustes: solo con la cinta de los 33."""
+    bit, y así no se vuelven a dibujar. La de los 33 lleva los ajustes (en 4K y en el reel; las previas, no), la cinta blanca,
+    la luz de relleno y su código (CODIGO_PRACTICA_33), que no está en CODIGO_PRACTICA: si cambian, cambia solo la suya."""
     from nudos.video import CODIGO_RENDER, FORMATOS, _codigo, _huella
-    for g in (A.GUION_UTILERIA_AJUSTES, A.GUION_AJUSTES):
+    for g in A.CODIGO_PRACTICA_33:
+        assert (RAIZ / g).exists()
         assert g not in A.CODIGO_PRACTICA and g not in CODIGO_RENDER
     mo = {f: SimpleNamespace(formato=f, practica={"huella": "h"}) for f in FORMATOS}
 
-    def antes(f, slug):
-        # La de main antes de los ajustes: la de los cuadros de «En la práctica» de los pilotos. En los 33, con la cinta.
+    def antes(f):
+        # La de main antes de los ajustes: la de los cuadros de «En la práctica» de los pilotos.
         return _huella("practica", _codigo(*A.CODIGO_PRACTICA), f, FORMATOS[f]["tam"], A._muestras_practica(f), "h",
-                       A.GPU_PRACTICA, *([A._cinta(slug)] if slug == "ocho" else []))
+                       A.GPU_PRACTICA)
     bases = {}
     for f in FORMATOS:
         for slug in ("ocho", *A.PILOTOS_HECHOS):
             con = f in ("horizontal", "vertical") and slug == "ocho"
             assert A._ajustes_practica(slug, f) == (A.AJUSTES_PRACTICA if con else {}), (slug, f)
             bases[slug, f] = A._base_practica(mo[f], slug)
-            assert (bases[slug, f] == antes(f, slug)) == (not con), (slug, f)
+            assert (bases[slug, f] == antes(f)) == (slug != "ocho"), (slug, f)
     assert "sin_trazado" not in A._ajustes_practica("ocho", "horizontal")
     # La clave de cada cuadro usa la base de su nudo.
     import inspect
     assert inspect.getsource(A.rutas).count("base = _base_practica(mo, modelo.spec.slug)") == 1
-    # El código de los dos guiones va solo en la base de los 33.
+    assert A.aspecto_practica("ocho") == {"cinta": list(A.CINTA_33), "relleno": 1.6}
+    assert all(A.aspecto_practica(s) == {} for s in A.PILOTOS_HECHOS)
+    # Su código va solo en la base de los 33.
     codigo = V._codigo
-    monkeypatch.setattr(V, "_codigo", lambda *r: b"otro" if r == (A.GUION_UTILERIA_AJUSTES, A.GUION_AJUSTES) else codigo(*r))
+    monkeypatch.setattr(V, "_codigo", lambda *r: b"otro" if r == A.CODIGO_PRACTICA_33 else codigo(*r))
     for (slug, f), b in bases.items():
-        assert (A._base_practica(mo[f], slug) == b) == (slug != "ocho" or f not in A.FORMATOS_AJUSTES), (slug, f)
+        assert (A._base_practica(mo[f], slug) == b) == (slug != "ocho"), (slug, f)
+    # Y la luz: con otro relleno, solo los 33.
+    monkeypatch.setattr(V, "_codigo", codigo)
+    with monkeypatch.context() as m:
+        m.setattr(A, "RELLENO_33", 0.7)
+        assert [A._base_practica(mo[f], s) == b for (s, f), b in bases.items()] == [s != "ocho" for s, _ in bases]
     # Y los ajustes mismos: con otras muestras, se vuelven a dibujar solo los cuadros de los 33.
     monkeypatch.setattr(V, "_codigo", codigo)
     monkeypatch.setattr(A, "AJUSTES_PRACTICA", {**A.AJUSTES_PRACTICA, "muestras": 20})
@@ -1536,7 +1554,15 @@ def test_la_practica_de_los_33_se_dibuja_con_su_guion_y_sus_ajustes(practica, bl
     assert piloto.lote["ajustes"] == {**AJUSTES_MOTOR[motor], "muestras": 32}
     assert otro.lote["ajustes"] == {**AJUSTES_MOTOR[motor], "muestras": 24, "sin_temblor": True}
     # Y la cinta de la punta: la del lugar en el piloto, y la blanca en el otro.
-    assert [b.lote["lugares"][0]["aspecto"] for b in (piloto, otro)] == [{}, {"cinta": list(A.CINTA_33)}]
+    assert [b.lote["lugares"][0]["aspecto"] for b in (piloto, otro)] == [{}, {"cinta": list(A.CINTA_33), "relleno": A.RELLENO_33}]
+    # La previa de los 33 también lleva la luz, y por eso el mismo guion, pero con sus muestras y sin los ajustes.
+    modelo, mo, rr = practica(4)
+    modelo.spec.slug = "ocho"
+    A._dibujar_practica(modelo, mo, rr, set(rr), lambda *_: None)
+    previa = todos.abiertos[-1]
+    assert Path(previa.orden[previa.orden.index("--python") + 1]) == RAIZ / A.GUION_UTILERIA_AJUSTES
+    assert previa.lote["ajustes"] == {**AJUSTES_MOTOR[motor], "muestras": A.MUESTRAS_PREVIA}
+    assert previa.lote["lugares"][0]["aspecto"]["relleno"] == A.RELLENO_33
 
 
 # --------------------------------------------------------------------------

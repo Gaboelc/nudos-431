@@ -540,9 +540,20 @@ GPU_PRACTICA = "vulkan"   # con qué dibuja Blender «En la práctica» (video.G
 # «En la práctica» de los 33, en el 4K y el reel: el enfoque sin temblor y 24 muestras, y el trazado de rayos se queda
 # (Gabriel, «Todos menos el del trazado», 4 dic). Medido el 4 dic: los dos juntos, del 21 al 22 % menos de render, y el
 # parpadeo del pasto no sube; a ciegas, Gabriel eligió 3 veces el ajuste, 1 la base y 8 sin diferencia (tasks/t/velocidad.md).
-# Los dibuja GUION_UTILERIA_AJUSTES; los tres pilotos y las previas, como antes, con la misma huella en sus cuadros.
+# Los dibuja GUION_UTILERIA_AJUSTES; los tres pilotos, como antes, con la misma huella en sus cuadros, y las previas, sin ellos.
 AJUSTES_PRACTICA = {"muestras": 24, "sin_temblor": True}
 GUION_UTILERIA_AJUSTES = "render/blender/utileria_ajustes.py"
+# La luz de relleno de «En la práctica» de los 33 (Gabriel, «C, relleno fuerte», 22 dic): a la sombra llega 1 + RELLENO_33
+# veces la de antes, sin tocar el sol (nudos/luz_practica.py). Va en todos los formatos, también en las previas, y por eso
+# todos los de los 33 se dibujan con GUION_UTILERIA_AJUSTES. En los pilotos, la de siempre.
+RELLENO_33 = 1.6
+CODIGO_PRACTICA_33 = (GUION_UTILERIA_AJUSTES, GUION_AJUSTES, "render/blender/luz_practica.py", "nudos/luz_practica.py")
+
+
+def aspecto_practica(slug: str) -> dict:
+    """Lo que «En la práctica» de un nudo le cambia al aspecto de su lugar: en los 33, la cinta blanca de la punta y la luz de
+    relleno; en los pilotos, nada. La luz la pone render/blender/luz_practica.py: el guion que dibuje tiene que importarlo."""
+    return {} if slug in PILOTOS_HECHOS else {**_cinta(slug), "relleno": RELLENO_33}
 
 
 def _ajustes_practica(slug: str, formato: str) -> dict:
@@ -560,14 +571,12 @@ def _muestras_practica(formato: str) -> int:
 
 def _base_practica(mo, slug: str) -> str:
     """La base de la huella de los cuadros de «En la práctica»: el código que los dibuja, el formato y
-    la huella de los cuadros del motor (`video.practica`). Con los ajustes (`_ajustes_practica`), también ellos y el
-    código que los pone, y en los 33, la cinta de la punta (`_cinta`); sin nada de eso, la de antes."""
+    la huella de los cuadros del motor (`video.practica`). En los 33, también sus ajustes (`_ajustes_practica`), su aspecto
+    (`aspecto_practica`) y el código que los pone; en los pilotos, la de antes."""
     from .video import FORMATOS, _codigo, _huella
     F = FORMATOS[mo.formato]
-    aj = _ajustes_practica(slug, mo.formato)
-    extra = [aj, _codigo(GUION_UTILERIA_AJUSTES, GUION_AJUSTES)] if aj else []
-    if cinta := _cinta(slug):
-        extra.append(cinta)
+    aspecto = aspecto_practica(slug)
+    extra = [_ajustes_practica(slug, mo.formato), aspecto, _codigo(*CODIGO_PRACTICA_33)] if aspecto else []
     return _huella("practica", _codigo(*CODIGO_PRACTICA), mo.formato, F["tam"], _muestras_practica(mo.formato),
                    (mo.practica or {}).get("huella"), GPU_PRACTICA, *extra)
 
@@ -633,14 +642,14 @@ def _dibujar_practica(modelo, mo, rr, falta, aviso=print) -> None:
     shutil.rmtree(trabajo, ignore_errors=True)
     l = U.lugar(U.LUGAR_DE[slug])
     datos = U.preparar(l, trabajo / "mallas", aviso, dinamico=True, slug=slug)
-    datos["aspecto"] = {**datos["aspecto"], **_cinta(slug)}
+    datos["aspecto"] = {**datos["aspecto"], **aspecto_practica(slug)}
     datos["tomas"] = []
     # Sin cuadros, lo que no cambia entre ellos: la lona.
     datos["cuadros"] = U.preparar_cuadros(l, mo.practica, [], trabajo / "cuadros")
     motor, _ = motor_y_muestras(MOTOR_VIDEO)
     aj = _ajustes_practica(slug, mo.formato)
     ajustes = {**AJUSTES_MOTOR[motor], "muestras": _muestras_practica(mo.formato), **aj}
-    guion_blender = RAIZ / GUION_UTILERIA_AJUSTES if aj else U.RENDER_UTILERIA
+    guion_blender = U.RENDER_UTILERIA if slug in PILOTOS_HECHOS else RAIZ / GUION_UTILERIA_AJUSTES
     with ProcessPoolExecutor(min(_procesos(), PROCESOS_PRACTICA), mp_context=_Contexto(), initializer=_iniciar_practica,
                              initargs=(mo.practica, l.clave)) as pool:
         def abrir(parte, nombre, grupo):

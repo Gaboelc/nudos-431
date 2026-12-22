@@ -5,7 +5,7 @@ Gabriel, 22 dic: «Para que los videos se vean mejor: Me parecen las 3». Salen 
 ## Qué falta
 
 1. **La cinta de la punta en la cuerda crema:** la blanca ya está elegida y programada (abajo, «La cinta blanca, programada»), pero en la crema casi se pierde. Falta que Gabriel diga qué cinta lleva la crema; recomendada, la negra, con su cuadro de Blender cuando haya ventana.
-2. **La luz de «En la práctica»:** que Gabriel elija en `D:/nudos/aspecto-videos/luz.png`. Recomendada, la C.
+2. **La luz de «En la práctica»:** elegida («C, relleno fuerte», Gabriel, 22 dic) y programada (abajo, «La luz C, programada»). Falta ver los otros siete lugares y un trozo en movimiento, con la tarjeta, y conectarla en las escenas de los 33.
 3. **La tarjeta y la cuerda:** (a) que la tarjeta no tape la cuerda: lámina `tarjeta.png` entregada, en la fila de Gabriel; recomendé la B (abajo, «La prueba de la tarjeta»); (b) el brillo de la cuerda: lámina `brillo.png` entregada; recomendé la B (abajo, «La prueba del brillo de la cuerda»).
 4. **Lo elegido entra todo junto al final, una sola vez,** porque `render/blender/aspecto.py` y `nudos/trenza.py` están en la huella de todos los cuadros. `nudos/lugares.py`, `render/blender/lugares.py` y `nudos/video.py` no se tocan hasta que la rama de las escenas (`claude/escenas-33-549ea1`) esté en `main`.
 
@@ -70,7 +70,15 @@ Gabriel, 22 dic: «C, blanca». Va en los 33, en todos los formatos (también la
 
 - El brillo medio sube poco (el toldo, de 48 a 52 y 58 de 255) y las sombras largas se quedan: no parece de mediodía.
 - **Sin comprobar:** los otros siete lugares, el fogón entre ellos, y cuadros seguidos en movimiento.
-- **Para que entre:** va en `render/blender/utileria_ajustes.py`, que solo está en la huella de los 33, y no en `utileria.py` ni en `aspecto.py`, que moverían la de los pilotos. Hay que ver cómo lo toma `lugares.py` con la rama de las escenas ya en `main`.
+
+### La luz C, programada (22 dic)
+
+`armado.RELLENO_33` (1,6), en todos los formatos de los 33. La cuenta de la foto está en `nudos/luz_practica.py`, y lo de Blender en `render/blender/luz_practica.py`, que se pone encima de `utileria.py` sin cambiarlo. `armado.aspecto_practica(slug)` da la cinta blanca y el relleno; en los pilotos, nada. Las previas de los 33 también van ahora con `utileria_ajustes.py`, por la luz, sin los otros ajustes.
+
+- **Los pilotos no se mueven:** 12 de 12 huellas iguales en cada uno, con la cinta y la luz juntas.
+- **La cinta naranja de «En la práctica»** es la misma de la mesa, (226, 92, 22), puesta en T20a para la cuerda real (`aspecto.AJUSTES_CUERDA`): en `punta.png` y en `luz.png` sale del mismo valor. Pasa a blanca en los dos sitios. La roja (214, 52, 32) es la de la cuerda azul de la ficha.
+- **Para las escenas de los 33 hacen falta dos líneas,** en `nudos/escenas33/dibujo.py` (`lote`), `datos["aspecto"].update(armado.aspecto_practica(slug))`, y en `render/blender/lugares.py`, `import luz_practica`. Sin la segunda, el relleno no hace nada.
+- **La prueba de los siete lugares:** `nudos/prueba_luz.py` (`preparar-siete`, `dibujar-siete`, `hoja`) y el trozo en movimiento (`preparar-movimiento`, `dibujar-movimiento`, `movimiento`).
 
 ### 3a. Dónde la tarjeta del paso tapa la cuerda (22 dic)
 
