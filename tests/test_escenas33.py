@@ -1901,6 +1901,28 @@ def test_en_la_toma_final_hay_suelo_bajo_la_estaca_1_y_la_tienda_se_ve_entera(as
     assert np.min(tienda) > 0.02 and np.max(tienda) < 0.98
 
 
+# Las cámaras del vertical que quedan detrás del fondo, o casi: esperan que Gabriel apruebe las nuevas (22 dic). Cuando entren
+# en planos.py, este conjunto queda vacío.
+DETRAS_DEL_FONDO = {"tienda/perimetro-lejos", "asta/asta-se-para", "asta/asta-entera"}
+
+
+def _hasta_el_fondo(clave, pos) -> float:
+    """Cuánto le falta a una cámara, en d, para llegar a la pared del tazón a su altura (negativo si quedó detrás)."""
+    from nudos import escenas as E
+    x, y, z = (float(v) for v in pos)
+    R = E.R1 - E.R0
+    pared = E.R0 + R * np.sqrt(1.0 - (1.0 - min(z / R, 1.0)) ** 2)
+    return float(pared + E.atras(clave, x, y) - np.hypot(x, y))
+
+
+@pytest.mark.parametrize("asp, area", [(16 / 9, None), (9 / 16, (0.05, 0.22, 0.95, 0.62))])
+def test_ninguna_camara_queda_detras_del_fondo_del_lugar(asp, area):
+    """Si no, se ve la foto por afuera (el vertical del final del perímetro, 22 dic). La previa sencilla no dibuja el fondo."""
+    cerca = {f"{clave}/{n}" for clave in sorted(set(PL.LUGAR.values()))
+             for n, c in PL.tomas(L.lugar(clave), None, asp, area).items() if _hasta_el_fondo(clave, c["pos"]) < 30.0}
+    assert cerca == (DETRAS_DEL_FONDO if asp < 1 else set())
+
+
 # Lo que más cerca del borde queda del nudo en cada toma del vertical (a la izquierda y a la derecha; en el saco, también la
 # punta del chicote), medido en la escena, y la cámara del horizontal en las que siguen al amarre acostado.
 VERTICALES = {
