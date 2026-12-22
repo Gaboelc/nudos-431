@@ -21,10 +21,10 @@ La hizo la gestora, con dos auditorías de solo lectura (el código y la velocid
 
 ## Lo que se puede borrar (se le pide a Gabriel)
 
-- **Los cuadros de las previas de los tres pilotos:** 168 GB, `completo-previa` y `completo-previa-vertical` de as de guía, amarre cuadrado y eslinga de andamio, en `D:/nudos/cuadros`. Los videos terminados están aparte. Su sello ya no coincide, así que tampoco sirven para dibujar más rápido.
+- **Los cuadros de las previas de los tres pilotos:** 168 GB, `completo-previa` y `completo-previa-vertical` de as de guía, amarre cuadrado y eslinga de andamio, en `D:/nudos/cuadros`. Son unos 55.000 `.tif` y 38.000 `.png` sueltos, más sus carpetas `tarjetas` y `tramos`. Los 4K y los reels aprobados están aparte, en `D:/nudos/build/videos/<slug>/` (comprobado el 22 dic), y las copias del visor, en `videos/`. Su sello ya no coincide, así que tampoco sirven para dibujar más rápido.
 - **Los de los otros 19 nudos:** 216 GB. Esperan a la decisión de la mesa: si cambia, dejan de servir; si no, ahorran parte de la previa siguiente.
 - **Ramas de GitHub enteras en `main`:** 11 de las 15; las otras cuatro son de las sesiones vivas. No se tocan `claude/ahorcados` ni `claude/t8-anillo-0fda7b` (`tasks/gabriel.md`).
-- **Worktrees sin dueño, limpios:** `wt-fds`, `wt-int` y `wt-int19` (de la gestora anterior) y `competent-yonath-4c7908`. El del scratchpad `055542394556` ya está vacío a medias.
+- **Worktrees sin dueño, limpios:** `wt-fds`, `wt-int` y `wt-int19` (de la gestora anterior) y `competent-yonath-4c7908`. En los tres primeros hay 139 archivos de `build/atar` (resultados de `prueba-atar` del 18 al 20 dic); en el cuarto, nada, y sus commits están en `main` con otro número (`git cherry`). El del scratchpad `055542394556` ya está vacío a medias.
 - **Pruebas viejas,** a mirar por dentro antes: `escenas/trabajo` (17 GB), `librerias/parpadeo` y `cuadro-4k` (10), `t8-ref` y las `ref-*` y `referencia-*` (unos 4).
 - **No se borran:** `escenas/descargas` (los Megascans que bajó Gabriel con su cuenta), `ia`, `sonidos`, `respaldo` ni `Worktrees/render-4k` (lo usa `render-4k.ps1`).
 
