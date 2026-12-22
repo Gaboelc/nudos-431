@@ -393,6 +393,74 @@ def _videos(slug, m, cuadros, destino, video: bool, previa: bool) -> dict:
     return out
 
 
+# --------------------------------------------------------------------------
+# Las ondas
+# --------------------------------------------------------------------------
+# Una serie de dobleces seguidos, cada uno hacia el lado contrario del anterior, que no está en ninguna
+# de las dos poses del paso: la guía quedó más corta que la cuerda, y el motor metió en ondas lo que
+# sobraba. El puño de mono 4 llegaba a 16 dobleces y duraba 1,2 s; pasar por encima y por debajo al
+# enhebrar da hasta 5, y no es una falla.
+ONDA_DOBLEZ = math.radians(15)   # lo menos que gira un doblez que cuenta...
+ONDA_JUNTOS = 4.0      # d: ...lo más que hay de uno al siguiente...
+ONDA_CUANTOS = 6       # ...los seguidos que hacen una onda...
+ONDA_DURA = 0.25       # s: ...y lo que tiene que durar para verse
+
+
+def ondas(X, h: float) -> list[tuple[int, int, int]]:
+    """Las series de 3 dobleces alternados o más de la cuerda X, con sus nodos: (desde, hasta, cuántos)."""
+    from scipy.ndimage import uniform_filter1d
+    d = np.diff(np.asarray(X, float), axis=0)
+    largo = np.linalg.norm(d, axis=1)
+    t = uniform_filter1d(d / np.maximum(largo, 1e-9)[:, None], 2 * max(1, round(0.4 / h)) + 1, axis=0, mode="nearest")
+    t /= np.maximum(np.linalg.norm(t, axis=1), 1e-9)[:, None]
+    giro = np.diff(t, axis=0)
+    corto = largo < 0.3 * h
+    giro[corto[1:] | corto[:-1]] = 0.0
+    # Cada doblez: los nodos seguidos que giran hacia el mismo lado, y lo que giran entre todos.
+    dobleces, suma, a = [], np.zeros(3), 0
+    for i, g in enumerate(giro):
+        if g @ suma < 0 and np.linalg.norm(suma) > 1e-3:
+            dobleces.append((a, i, suma))
+            suma, a = g.copy(), i
+        else:
+            suma = suma + g
+    dobleces = [q for q in [*dobleces, (a, len(giro), suma)] if np.linalg.norm(q[2]) > ONDA_DOBLEZ]
+    series, serie = [], []
+    for q in [*dobleces, None]:
+        if q is not None and serie:
+            p = serie[-1]
+            contrario = q[2] @ p[2] < -0.5 * np.linalg.norm(q[2]) * np.linalg.norm(p[2])
+            if contrario and (q[0] + q[1] - p[0] - p[1]) / 2 * h < ONDA_JUNTOS:
+                serie.append(q)
+                continue
+        if len(serie) >= 3:
+            series.append((serie[0][0], serie[-1][1], len(serie)))
+        serie = [q]
+    return series
+
+
+def fallas_de_ondas(X, visible=None, cada: int = 3) -> list[str]:
+    """Las ondas de un paso (los cuadros X, del primero al último, y hasta dónde se ve cada uno), en uno de
+    cada `cada` cuadros: una falla si en ONDA_DURA s o más hay ONDA_CUANTOS dobleces alternados seguidos
+    donde ninguna de las dos poses los tiene."""
+    if len(X) < 2:
+        return []
+    h = float(np.median(np.linalg.norm(np.diff(np.asarray(X[0], float), axis=0), axis=1)))
+    I = [*range(0, len(X) - 1, cada), len(X) - 1]
+    vistos = [X[i] if visible is None else X[i][:max(12, round(visible[i] / h))] for i in I]
+    en_pose = np.zeros(max(map(len, X)), bool)
+    margen = round(2 / h)
+    for x in (vistos[0], vistos[-1]):
+        for a, b, _ in ondas(x, h):
+            en_pose[max(0, a - margen):b + margen] = True
+    cuantos = [max([n for a, b, n in ondas(x, h) if en_pose[a:b].mean() < 0.5], default=0) for x in vistos]
+    malos = [i for i, n in zip(I, cuantos, strict=True) if n >= ONDA_CUANTOS]
+    if len(malos) * cada < ONDA_DURA * FPS:
+        return []
+    return [f"la cuerda se ondula en {len(malos) * cada / FPS:.1f} s, entre los cuadros {malos[0]} y {malos[-1]}: "
+            f"hasta {max(cuantos)} dobleces alternados seguidos en el cuadro {I[int(np.argmax(cuantos))]}"]
+
+
 def prueba(slugs=PILOTOS, destino: Path = DESTINO, video: bool = True, previa: bool = True) -> dict:
     from .animar import animar
     from .prueba_blender import construir_pilotos
@@ -407,7 +475,8 @@ def prueba(slugs=PILOTOS, destino: Path = DESTINO, video: bool = True, previa: b
         animados = animar(m.spec, m)
         cuadros = linea_de_tiempo(m, animados)
         guardar(slug, cuadros, animados, destino)
-        fallas = [f for a in animados for f in a.fallas]
+        fallas = [f for a in animados for f in
+                  [*a.fallas, *(f"paso {a.n}: {g}" for g in fallas_de_ondas(a.X, getattr(a, "visible", None)))]]
         informe[slug] = {"segundos_motor": round(time.time() - t, 1),
                          "segundos_video": round(len(cuadros) / FPS, 1), "fallas": fallas,
                          "tramos": {a.n: a.medidas for a in animados}}
