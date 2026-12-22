@@ -1667,7 +1667,7 @@ def guia_gaza(A: PoseCuerdas, B: PoseCuerdas, m: int) -> tuple[list, dict, dict]
 # cuerda suelta no sube más de lo que subió la mano: lo que pasa de eso se paró sola. Atados: sin el giro, la escota y el
 # rizo, hasta 1,1 d; el pescador doble con el giro, aprobado, hasta 1,8 d (su U se levanta un poco al acostarse); con el
 # giro, la escota 3, 9,2 d, el rizo 3, 4,2 d (los rollos) y el rizo 5, 1,6 d (un aro chico, que esto no ve).
-ROLLO_PARADO = 2.0   # d: con más que esto, la cuerda suelta se paró en un rollo
+ROLLO_PARADO = 2.0   # d: con más que esto, la cuerda suelta se paró en un rollo, y es una falla (`animar_cuerdas`)
 ROLLO_TOCA = 1.2     # d: no cuenta la cuerda que va a esto de la otra (se apoya en ella, en el nudo)
 
 
@@ -1878,6 +1878,11 @@ def animar_cuerdas(A: PoseCuerdas, B: PoseCuerdas, vuelta: bool = False) -> "Ani
         kw = dict(gaza=min(suelta), toca=ROLLO_TOCA * 0.5 * sum(grosores)) if gaza else {}
         sube, f_sube = rollo_parado(X, cortes, m, h, range(fases["aire"][0], hasta + 1), **kw)
         medidas["rollo_parado"] = (round(sube, 2), f_sube)
+        if sube > ROLLO_PARADO:
+            # Antes solo se anotaba, y el zigzag y los rizos de la gaza del prusik pasaron sin aviso (21 dic). Lo aprobado
+            # llega a 1,89 d (la escota 3). En las de una cuerda no se mide todavía.
+            fallas.append(f"Paso {B.n}: la cuerda suelta se para {sube:.2f} d sobre la mano en el cuadro {f_sube}; "
+                          f"el máximo es {ROLLO_PARADO}.")
     medidas["segundos_motor"] = round(time.time() - t0, 1)
     return Animado(B.n, "gaza" if gaza else tr.modo, X, {}, {}, fases, fallas, medidas)
 
