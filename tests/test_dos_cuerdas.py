@@ -1190,6 +1190,36 @@ def test_el_rollo_parado_en_una_gaza_mira_la_mano_del_medio():
     assert dc.rollo_parado([X0, X2], cortes, 1, h, range(2), gaza=3.0)[0] < 0.1
 
 
+@pytest.mark.parametrize("slug, n", [("prusik", 3), ("pescador", 3)])
+def test_un_rollo_parado_es_una_falla_al_atar(poses, monkeypatch, slug, n):
+    """`animar_cuerdas` marca la cuerda suelta que se para a más de ROLLO_PARADO sobre la mano (la gestora, 21 dic). Con un
+    motor de mentira, que deja las cuerdas en la pose: sin rollo no dice nada, y con un pedazo de lo suelto levantado, sí."""
+    import nudos.dos_cuerdas as dc
+    import nudos.fisica.atar as fa
+    from types import SimpleNamespace
+    P = {p.n: p for p in poses[slug]}
+    A, B = P[n - 1], P[n]
+    a, b = int(B.cortes[B.mueve]), int(B.cortes[B.mueve + 1])
+    # La cuerda suelta junto a la mano: en el prusik, al lado del medio; en el pescador, antes de la punta.
+    suelta = a + (b - a) // 2 + 12 if slug == "prusik" else b - 60
+    alza = 0.0
+
+    def seguir(x0, guia, solido, **kw):
+        X = [B.X.copy() for _ in range(60)]
+        X[40][suelta:suelta + 8, 2] += alza
+        return SimpleNamespace(X=X, esperas=0, newton=0, medio={}, anadido={})
+    monkeypatch.setattr(fa, "seguir", seguir)
+    monkeypatch.setattr(dc, "guia_cuerdas", lambda A, B, *a, **kw: [
+        SimpleNamespace(G=B.X, k=np.ones(len(B.X)))] * 400)      # la de verdad tarda, y aquí no se sigue
+    dicen = lambda r: [f for f in r.fallas if "se para" in f]
+    r = dc.animar_cuerdas(A, B)
+    assert r.medidas["rollo_parado"][0] < dc.ROLLO_PARADO and dicen(r) == []
+    alza = 12.0
+    r = dc.animar_cuerdas(A, B)
+    assert r.medidas["rollo_parado"][1] == 40
+    assert len(dicen(r)) == 1 and dicen(r)[0].startswith(f"Paso {n}: la cuerda suelta se para") and "cuadro 40" in dicen(r)[0]
+
+
 @pytest.mark.parametrize("n", [2, 3, 4])
 def test_a_la_gaza_no_le_sobra_cuerda_entre_la_mano_y_las_vueltas(poses, n):
     """La cuerda entra solo lo que la mano tira de ella (21 dic): le sobraban hasta 7 d de los 8 a 10 que van sueltos, y
