@@ -61,7 +61,7 @@ Gabriel, 22 dic: «C, blanca». Va en los 33, en todos los formatos (también la
 - **Medido en la mesa, con Blender** (diferencia CIE76 contra la crema / contra el naranja): blanca 4 / 50, la de hoy 53 / 12, azul marino 42 / 67, negra 42 / 61. **Recomendé la azul marino solo en la crema.** En el pasto y de lejos se confunde con el fondo oscuro; ahí la de hoy se ve más.
 - **Punta con cinta en cuerda crema, en la mesa:** pescador, pescador doble, rizo y vuelta de escota. En las escenas de los 33 las cuerdas van hoy sin cinta.
 - **Orden:** `python -m nudos.prueba_cinta preparar`, `dibujar mesa` y `dibujar practica` (dentro del candado), `medir` y `lamina marino` (o `negra`).
-- **Error corregido (cb78bbe7):** las láminas `brillo.png` y `tarjeta.png` tenían el pescador doble con las dos cuerdas negras; una es crema. Las medidas del pescador doble y el titileo del brillo, más abajo, son de antes: hay que repetirlas. Lo que tapa la tarjeta no depende del color.
+- **Error corregido (cb78bbe7):** las láminas `brillo.png` y `tarjeta.png` tenían el pescador doble con las dos cuerdas negras; una es crema. La del brillo ya se repitió, con sus medidas; la de la tarjeta no. Lo que tapa la tarjeta no depende del color.
 
 ### 2. La luz (22 dic)
 
@@ -133,14 +133,14 @@ La lámina dice cuál es la de hoy y qué cambia en cada opción, como la pidió
 
 | | Bordes de cruce poco claros (as de guía / pescador doble / pescador ya apretado, sin naranja) | Reflejo casi blanco (los mismos) | Titileo en 4K / en 1080p |
 |---|---|---|---|
-| A | 34 / 9 / 10 % | 9 / 6 / 3 % | 2,0 / 1,6 |
-| B | 27 / 8 / 6 % | 1 / 1 / 1 % | 1,7 / 1,2 |
-| C | 23 / 9 / 6 % | 0 / 1 / 3 % | 1,8 / 1,2 |
+| A | 34 / 43 / 34 % | 9 / 6 / 4 % | 2,2 / 1,7 |
+| B | 27 / 44 / 33 % | 1 / 1 / 1 % | 2,0 / 1,4 |
+| C | 23 / 45 / 34 % | 0 / 1 / 3 % | 2,2 / 1,4 |
 
 - **Borde de cruce poco claro:** donde un tramo pasa sobre otro del mismo color y la diferencia entre los dos no llega a lo que varía la trenza a cada lado. Es una medida para comparar opciones; no dice cuántos cruces entiende una persona.
 - **Titileo:** lo que cambia la luz (L*) de la cuerda entre 6 cuadros seguidos, sin el movimiento parejo de la cámara: pescador doble 5, a los 89 s, con la cuerda quieta.
 - **«En la práctica»** se miró, no se midió. De cerca, la A tiene manchas blancas sobre el nudo; la B y la C, no.
-- **Recomendé la B:** lee los cruces mejor que hoy, casi quita el reflejo blanco y titila menos; la C no mejora a la B en los cruces apretados y deja la cuerda más oscura en el as de guía (21 de luz contra 24 y 26).
+- **Recomendé la B:** casi quita el reflejo blanco y titila un poco menos. Los cruces se leen mejor solo en el as de guía; en el pescador doble, igual en las tres. La C deja la cuerda más oscura en el as de guía (21 de luz contra 24 y 26). Medidas repetidas el 22 dic con la cuerda crema (las de antes eran con dos cuerdas negras).
 - **Sin comprobar:** el titileo de «En la práctica» y con la cuerda en movimiento, los otros estilos de cuerda (la cabuya trae su propio brillo) y la compresión de YouTube.
 - **Orden:** `python -m nudos.prueba_brillo preparar` (procesador, unos 8 min), `dibujar mesa`, `dibujar titileo` y `dibujar practica` (dentro del candado; menos de 3 min cada una), `medir` y `lamina`. La toma de «En la práctica» usa lo que deja `nudos.prueba_luz preparar`.
 
