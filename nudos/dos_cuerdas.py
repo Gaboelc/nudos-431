@@ -109,6 +109,53 @@ def _de_la_cuerda(r, k: int):
                                  resaltado=resaltado, esperada=r.esperada)
 
 
+TRAMO_FUERA = 0.2      # d: a más de esto de su recta, el tramo ya entra al nudo
+TRAMO_ENTRA = 3.0      # d: antes de ahí, en lo que pasa de ir derecho a ir como en la ficha
+
+
+def tramos_derechos(X) -> np.ndarray:
+    """La cuerda X de dos firmes con sus dos tramos derechos, de cada firme a donde entra al nudo. En el modelo del
+    paso 4 del prusik con el motor, los tramos de 45 d iban en ondas de unos 0,08 d a los lados (hasta 14° de rumbo), y
+    se veían en todo el apretado (la gestora, 22 dic). Cada pedazo mide lo mismo: lo que las ondas gastaban sale por el
+    firme, 0,1 d. Solo en el video; la ficha no cambia."""
+    X = np.array(X, float)
+    for T in (X, X[::-1]):                                  # del firme al nudo; las dos son vistas de X
+        pasos = np.linalg.norm(np.diff(T, axis=0), axis=1)
+        s = np.r_[0.0, np.cumsum(pasos)]
+        R = T[:, :2] - T[0, :2]
+        k = int(np.searchsorted(s, 4 * TRAMO_ENTRA))
+        d = R[min(k, len(R) - 1)] / max(float(np.linalg.norm(R[min(k, len(R) - 1)])), 1e-12)
+        for _ in range(8):                                  # la recta por el firme que mejor sigue el tramo entero
+            lado = R @ np.array([-d[1], d[0]])
+            fuera = np.nonzero(np.abs(lado) > TRAMO_FUERA)[0]
+            k = int(fuera[0]) if len(fuera) else len(T) - 1
+            g = float(np.sum(s[:k + 1] * lado[:k + 1]) / max(float(np.sum(s[:k + 1] ** 2)), 1e-12))
+            d = np.array([d[0] - g * d[1], d[1] + g * d[0]])
+            d /= np.linalg.norm(d)
+        if s[k] < 2 * TRAMO_ENTRA:
+            continue
+        n = np.array([-d[1], d[0]])
+        u = np.clip(1.0 - (s[k] - s[:k + 1]) / TRAMO_ENTRA, 0.0, 1.0)
+        lado = (R[:k + 1] @ n) * u * u * (3 - 2 * u)
+        lado[-1] = R[k] @ n
+        avanza = np.sqrt(np.maximum(pasos[:k] ** 2 - np.diff(lado) ** 2 - np.diff(T[:k + 1, 2]) ** 2, 0.0))
+        largo = R[k] @ d - np.r_[np.cumsum(avanza[::-1])[::-1], 0.0]
+        T[:k + 1, :2] = T[0, :2] + largo[:, None] * d + lado[:, None] * n
+    return X
+
+
+def con_tramos_derechos(spec, X, tramos) -> np.ndarray:
+    """X, los nodos de todas las cuerdas de un paso (`tramos`, (a, b) de cada una), con `tramos_derechos` en las de dos
+    firmes. Sin ninguna, X tal cual."""
+    if not spec.cuerdas or not any(c.dos_firmes for c in spec.cuerdas):
+        return X
+    X = np.array(X, float)
+    for c, (a, b) in zip(spec.cuerdas, tramos):
+        if c.dos_firmes:
+            X[a:b + 1] = tramos_derechos(X[a:b + 1])
+    return X
+
+
 def _apoyar(p, grosor: float) -> None:
     """Lo que la pose de una cuerda agrega a su ficha (el depósito y la cola) descansa a la
     altura de lo que la ficha de esa cuerda tiene sobre la mesa: con una cuerda más gruesa que 1,
@@ -343,6 +390,9 @@ def poses_cuerdas(modelo, deposito: float | None = None) -> list[PoseCuerdas]:
     por_cuerda = []
     for k, c in enumerate(spec.cuerdas):
         falso = types.SimpleNamespace(spec=spec, pasos=[_de_la_cuerda(r, k) for r in modelo.pasos])
+        if c.dos_firmes:
+            for r in falso.pasos:
+                r.puntos = tramos_derechos(r.puntos)
         tendida = anillo and not c.dos_firmes       # sigue derecho por los dos lados
         lleva = deposito + (TENDIDA if tendida else 0.0)
         try:
