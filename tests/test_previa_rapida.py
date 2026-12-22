@@ -1,7 +1,10 @@
 """Los videos de `prueba-atar` con EEVEE (nudos/previa_rapida.py), con un Blender de mentira."""
+import ctypes
 import json
+import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -251,3 +254,41 @@ def test_una_opcion_que_no_existe_se_dice(monkeypatch):
     with pytest.raises(ValueError, match="NUDOS_PREVIA"):
         R.pedida()
     assert A.GUION_AJUSTES.endswith("video_ajustes.py")
+
+
+MATADA = """
+import os, subprocess, sys
+from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
+from nudos import previa_rapida as R
+from nudos.procesos import _Contexto
+if __name__ == "__main__":
+    b = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"], stdout=subprocess.DEVNULL)
+    R.cerrar_con_este(b)
+    pool = ProcessPoolExecutor(1, mp_context=_Contexto(), initializer=R._iniciar, initargs=(sys.argv[1], False))
+    print(b.pid, pool.submit(os.getpid).result(), flush=True)
+    os._exit(3)
+"""
+
+
+@pytest.mark.skipif(os.name != "nt", reason="el «job object» es de Windows")
+def test_si_matan_la_orden_se_cierran_blender_y_los_de_las_mallas(tmp_path):
+    k = ctypes.WinDLL("kernel32")
+    k.OpenProcess.restype = ctypes.c_void_p
+    k.WaitForSingleObject.argtypes = [ctypes.c_void_p, ctypes.c_uint32]
+    k.CloseHandle.argtypes = [ctypes.c_void_p]
+    (tmp_path / "escena.json").write_text('{"mallas": []}', encoding="utf-8")
+    (tmp_path / "matada.py").write_text(MATADA, encoding="utf-8")
+    raiz = str(Path(R.__file__).parents[1])
+    with open(tmp_path / "sale.txt", "w+", encoding="utf-8") as f:
+        assert POPEN([sys.executable, str(tmp_path / "matada.py"), str(tmp_path / "escena.json")], stdout=f,
+                     env={**os.environ, "PYTHONPATH": raiz}).wait(60) == 3
+        f.seek(0)
+        pids = [int(n) for n in f.read().split()]
+    assert len(pids) == 2
+    for pid in pids:
+        h = k.OpenProcess(0x00100000, False, pid)     # SYNCHRONIZE; None si ya no existe
+        if h:
+            espera = k.WaitForSingleObject(h, 10_000)
+            k.CloseHandle(h)
+            assert espera == 0, f"el proceso {pid} quedó abierto"

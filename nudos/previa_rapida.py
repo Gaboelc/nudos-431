@@ -12,15 +12,20 @@ resaltado, con la madera. Y va sin desenfoque de movimiento, sin profundidad de 
 
 Cada cuadro se guarda en cuanto está, en `<video>-cuadros/`, con la huella de lo que muestra. Si la orden se corta, la
 siguiente sigue desde ahí; cuando el video está entero, esa carpeta se borra. Cuadros iguales (las pausas) se dibujan una
-vez.
+vez. Si matan la orden, se cierran con ella Blender y los procesos de las mallas: si no, Blender esperaría 15 min la
+malla que sigue, con la tarjeta tomada y ya fuera del candado.
 
 `NUDOS_PREVIA=cycles` vuelve al dibujo de antes.
 """
 from __future__ import annotations
 
+import ctypes
+import functools
 import json
+import multiprocessing
 import os
 import statistics
+import struct
 import subprocess
 import tempfile
 import threading
@@ -52,6 +57,42 @@ def pedida() -> bool:
     if valor not in ("", "eevee", "cycles"):
         raise ValueError(f"NUDOS_PREVIA tiene que ser «eevee» o «cycles», no «{valor}».")
     return valor != "cycles"
+
+
+@functools.cache
+def _trabajo():
+    """Un «job object» de Windows que cierra sus procesos cuando se cierra este, también si lo matan. Queda abierto
+    hasta entonces."""
+    k = ctypes.WinDLL("kernel32", use_last_error=True)
+    k.CreateJobObjectW.restype = ctypes.c_void_p
+    k.CreateJobObjectW.argtypes = [ctypes.c_void_p, ctypes.c_wchar_p]
+    k.SetInformationJobObject.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_void_p, ctypes.c_uint32]
+    k.AssignProcessToJobObject.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
+    j = k.CreateJobObjectW(None, None)
+    # JOBOBJECT_EXTENDED_LIMIT_INFORMATION (la 9), de 144 bytes en 64 bits: LimitFlags va en el 16.
+    datos = ctypes.create_string_buffer(144)
+    struct.pack_into("<I", datos, 16, 0x2000)      # JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+    if not j or not k.SetInformationJobObject(j, 9, datos, len(datos)):
+        raise ctypes.WinError(ctypes.get_last_error())
+    return k, j
+
+
+def cerrar_con_este(proc) -> None:
+    """Que el programa `proc` se cierre si se cierra este proceso. Solo en Windows."""
+    if os.name != "nt" or not hasattr(proc, "_handle"):
+        return
+    k, j = _trabajo()
+    if not k.AssignProcessToJobObject(j, int(proc._handle)) and proc.poll() is None:
+        raise ctypes.WinError(ctypes.get_last_error())
+
+
+def _iniciar(*a) -> None:
+    """Un proceso de las mallas: lo de siempre, y se cierra si matan al que lo abrió (si no, se queda esperando)."""
+    from .video import _iniciar_mallas
+    padre = multiprocessing.parent_process()
+    if padre is not None:
+        threading.Thread(target=lambda: (padre.join(), os._exit(1)), daemon=True).start()
+    _iniciar_mallas(*a)
 
 
 class Grupo(A._Grupo):
@@ -150,7 +191,7 @@ def _dibujar(faltan: list, info: dict, tam, muestras: int, fps: int, h: float, d
     from . import blender as B
     from .dos_cuerdas_dibujo import lote as lote_cuerdas, piezas, preparar_mallas
     from .prueba_atar import _tramos
-    from .video import ADELANTE, GPU_VIDEO, _datos_camara, _iniciar_mallas, _preparar_malla, _procesos, visto
+    from .video import ADELANTE, GPU_VIDEO, _datos_camara, _preparar_malla, _procesos, visto
     reparto, trenza = info.get("cuerdas"), _trenza(tam)
     estilos = ([{"estilo": info["estilo"], "resaltado": info["resaltado"]}] if reparto is None
                else lote_cuerdas(reparto, info["resaltado"]))
@@ -158,7 +199,7 @@ def _dibujar(faltan: list, info: dict, tam, muestras: int, fps: int, h: float, d
         tmp = Path(tmp)
         esc = tmp / "escena.json"
         esc.write_text(json.dumps({"mallas": mallas, **{k: info[k] for k in ("mesa", "fondo", "luz")}}), encoding="utf-8")
-        with ProcessPoolExecutor(min(PROCESOS, _procesos()), mp_context=_Contexto(), initializer=_iniciar_mallas,
+        with ProcessPoolExecutor(min(PROCESOS, _procesos()), mp_context=_Contexto(), initializer=_iniciar,
                                  initargs=(str(esc), B.APLASTAR)) as pool:
             def abrir(parte, cual, grupo):
                 trabajos = [{"cuerdas": [{"malla": str(tmp / f"{cual}-{k:05d}-{j}.npz")} for j in range(len(estilos))],
@@ -187,7 +228,13 @@ def _dibujar(faltan: list, info: dict, tam, muestras: int, fps: int, h: float, d
                         else:
                             f = pool.submit(preparar_mallas, piezas(X, h, c.resaltado, dos, reparto), salen, h, None, trenza)
                         f.add_done_callback(grupo.al_terminar())
-                return A._Blender(A.guion(info), lote, [r for r, _ in parte], soltar, GPU_VIDEO), dar
+                b = A._Blender(A.guion(info), lote, [r for r, _ in parte], soltar, GPU_VIDEO)
+                try:
+                    cerrar_con_este(b.proc)
+                except OSError:
+                    b.proc.kill()
+                    raise
+                return b, dar
             grupo = Grupo(aviso, nombre, len(faltan))
             grupo.dibujar(faltan, abrir)
             return grupo
