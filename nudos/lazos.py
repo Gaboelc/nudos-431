@@ -11,6 +11,9 @@ la cuerda de al lado: los cruces nacían con el encima al revés y las alturas l
 - «pagina-crece»: el paso 4, «como la página de un libro. Queda dentro del otro lazo». El otro crece primero, con la
   cuerda que entra por el firme, y después la página se dobla adentro.
 
+- «trabar» y «trabar-al-final»: los pasos 6 y 7 de la silla de bombero, «pasa la gaza por el lazo». El lazo de un
+  firme sale por debajo de la gaza hasta pasar su punta y se desliza sobre ella hasta el nudo.
+
 Qué pasos van por aquí lo dice `animar.LAZOS`. Todo se mide en diámetros, con la mesa en z = 0.
 """
 from __future__ import annotations
@@ -34,7 +37,8 @@ CRECE_PUNTOS = 400
 def tramo(A, B):
     """La guía del paso A al B con el lazo que dice B.lazo: (cómo, medida). None si no es ese caso."""
     como, medida = B.lazo
-    return {"torcer": _torcer_con_ejes, "pagina": _pagina, "pagina-crece": _pagina_que_crece}[como](A, B, medida)
+    return {"torcer": _torcer_con_ejes, "pagina": _pagina, "pagina-crece": _pagina_que_crece, "trabar": _trabar,
+            "trabar-al-final": _trabar_al_final}[como](A, B, medida)
 
 
 def _suave(x):
@@ -237,3 +241,209 @@ def _pagina_que_crece(A, B, eje: float):
         G[:, 2] = np.maximum(G[:, 2], 0.5)
         cuadros.append(G)
     return _armar(A, B, cuadros, "doblar")
+
+
+# ==========================================================================
+# El lazo de un firme que traba una gaza ya hecha
+# ==========================================================================
+# Los pasos 6 y 7 de la silla de bombero: «pasa la gaza por el lazo… ciérralo junto al nudo». La gaza no se puede mover
+# (es la que pasa por los dos lados), así que se mueve el lazo: se agranda, sale por debajo de la gaza hasta pasar su
+# punta, sube, y se desliza sobre ella hasta el nudo, con un lado por encima de las patas y el otro por debajo. Nodo a
+# nodo, el lazo cruzaba la gaza de lado y los encimas salían contrarios (19 y 20 fallas).
+# En el 7 el lazo todavía no está: primero baja el tramo que va al nudo, después se forma un lazo chico como el del
+# paso 5 (`animar._tramo_largo_gaza`) y desde ahí hace el mismo recorrido. Su firme es el del final de la cuerda: todo
+# va con la cuerda al revés.
+TRABA_SEG = 7.0          # s: el recorrido entero
+TRABA_LIBRA = 1.2        # d: lo que el lazo pasa más allá de la punta de la gaza
+TRABA_FIRME = 4.3        # d: el lazo, con esto del firme antes de su cruce
+TRABA_HOLGURA = 0.3      # d: mientras se mueve, los cruces se separan esto de más
+TRABA_LLEGA = 0.15       # del recorrido: en esto sale de la pose de A y llega a la de B. Antes de tiempo, la corrección
+                         # armaba un pliegue de 0,5 d en el doblez del lazo, y su cruce se contaba tres veces
+TRABA_CHICO = (0.6, 1.5)    # el lazo que se forma en el 7: el de B a este tamaño, y esto más abajo (d)
+TRABA_TRAMOS = (0.5, 6.0)   # al formarlo, lo que puede encogerse o estirarse un tramo por unos cuadros: al voltearse, su
+                            # cruce nace con un pico de altura...
+TRABA_CUADROS = 5.0         # ...que se reparte en el tiempo (cuadros)
+
+
+def _puntos(X, h: float, u: float, v: float, n: int) -> np.ndarray:
+    from .animar import _en
+    return np.array([_en(X, h, s) for s in np.linspace(u, v, n)])
+
+
+def _a_ras(T) -> np.ndarray:
+    """El tramo del lazo al nudo a ras de la mesa, y al final a la altura con que entra al nudo: la altura de los
+    cruces la ponen `animar.alturas`. Con la de la pose, al unirlo con el lazo quedaba un escalón de 1 d."""
+    T = T.copy()
+    T[:, 2] = 0.5 + _suave((np.linspace(0.0, 1.0, len(T)) - 0.5) / 0.5) * (T[:, 2] - 0.5)
+    return T
+
+
+class _Traba:
+    """Los pedazos de la cuerda de un lazo que traba una gaza, con el lazo del lado del comienzo: el firme, el lazo, el
+    tramo que va al nudo y lo demás. `abajo`: cuánto baja el lazo para salir por debajo de la gaza."""
+
+    def __init__(self, A, B, abajo: float):
+        from . import animar as an
+        self.A, self.B, self.h, self.N = A, B, B.h, len(B.X)
+        h = self.h
+        self.rA, self.rB = an._referencia(A.X, h), an._referencia(B.X, h)
+        self.propio = min(self.rB, key=lambda r: min(r[:2]))        # el cruce del lazo consigo mismo
+        b1, b2 = sorted(self.propio[:2])
+        self.kB = self._entra_al_nudo(self.rB, b2)
+        en_lazo = sorted(q for r in self.rB for q in r[:2] if b1 < q < b2)
+        self.sirve = len(en_lazo) == 4 and len(self.rB) - len(self.rA) in (4, 5)
+        if not self.sirve:
+            return
+        # Las dos patas de la gaza cruzan el lazo cuatro veces: primero el lado del nudo y después el de afuera.
+        P = [an._en(B.X, h, q)[:2] for q in en_lazo]
+        nudo, afuera = (P[0] + P[1]) / 2, (P[2] + P[3]) / 2
+        self.eje = (afuera - nudo) / np.linalg.norm(afuera - nudo)
+        baja = an._en(B.X, h, b1 - TRABA_FIRME - 6.0)[:2] - (nudo + afuera) / 2
+        baja = baja - self.eje * (baja @ self.eje)
+        self.baja = abajo * baja / np.linalg.norm(baja)
+        self.sale = (float((B.X[:, :2] @ self.eje).max() - nudo @ self.eje) + TRABA_LIBRA) * self.eje
+        self.lejos = (A.X[0] - A.X[3]) / np.linalg.norm(A.X[0] - A.X[3])
+        self.en_B = self._pedazos(B.X, b1 - TRABA_FIRME, b2 + 0.6, self.kB)
+        self.fin = _puntos(B.X, h, self.kB, (self.N - 1) * h, 3000)
+        # En A, si el lazo ya está (chico, junto al nudo)
+        self.en_A = None
+        if len(self.rB) - len(self.rA) == 4:
+            a1, a2 = sorted(min(self.rA, key=lambda r: min(r[:2]))[:2])
+            self.en_A = self._pedazos(A.X, a1 - 4.0, a2 + 1.0, self._entra_al_nudo(self.rA, a2))
+
+    @staticmethod
+    def _entra_al_nudo(refs, s: float) -> float:
+        """El σ en que la cuerda ya pasó el primer cruce del nudo después de s."""
+        return min(q for r in refs for q in r[:2] if q > s + 1.0) + 1.6
+
+    def _pedazos(self, X, f: float, l: float, k: float):
+        F, R, T = (_puntos(X, self.h, *x) for x in ((f - 26.0, f, 200), (f, l, 400), (l, k, 120)))
+        F[:, 2] = R[:, 2] = 0.5
+        return F, R, _a_ras(T)
+
+    def unir(self, F, R, T, fin) -> np.ndarray:
+        """Los nodos cada h desde el final, por esos pedazos y el firme derecho."""
+        from .animar import _desde_punta
+        P = np.vstack([F, R[1:], T[1:], fin[1:]])
+        return _desde_punta(np.vstack([P[0] + self.lejos * (self.N * self.h), P]), self.N, self.h)
+
+    def lugar(self, u: float) -> np.ndarray:
+        """La cuerda a u (0 a 1) del recorrido: el lazo crece y baja, sale, sube y vuelve deslizándose."""
+        from .animar import _suave5
+
+        def z(x):
+            return float(_suave5(np.clip(x, 0.0, 1.0)))
+        crece = z(u / 0.30)
+        F, R, T = ((1 - crece) * a + crece * b for a, b in zip(self.en_A, self.en_B))
+        va = np.append((z(u / 0.45) - z((u - 0.52) / 0.48)) * self.sale + (crece - z((u - 0.40) / 0.20)) * self.baja, 0.0)
+        f, t = np.linspace(0.0, 1.0, len(F))[:, None], np.linspace(0.0, 1.0, len(T))[:, None]
+        return self.unir(F + _suave(f) * va, R + va, T + (1 - _suave(t)) * va, self.fin)
+
+    def recorrido(self) -> list:
+        """Los cuadros de la guía, con los cruces seguidos de A a B."""
+        from . import animar as an
+        A, B, N, h = self.A, self.B, self.N, self.h
+        nf = int(round(TRABA_SEG * an.FPS))
+        D0, D1 = A.X - self.lugar(0.0), B.X - self.lugar(1.0)
+        mov, borr = np.linalg.norm(B.X - A.X, axis=1), []
+        for f in range(nf + 1):
+            u = f / nf
+            G = (self.lugar(u) + float(an._suave5(max(0.0, 1 - u / TRABA_LLEGA))) * D0
+                 + float(an._suave5(max(0.0, (u - 1 + TRABA_LLEGA) / TRABA_LLEGA))) * D1)
+            borr.append(an._Borrador(G=G, n=N, manos=[0, N - 1], hasta=(N - 1) * h, mov=mov,
+                                     holgura=lambda a, b, env=math.sin(math.pi * u) ** 0.5 if 0 < f < nf else 0.0:
+                                     (TRABA_HOLGURA * env, 1.0),
+                                     exacto=B.X if f == nf else (A.X if f == 0 else None)))
+        cruces = an._seguir_cruces(borr, h, self.rA, self.rB, True, salto=an.DESLIZA_SALTO, breves=an.VUELTA_ROCE)
+        guia = []
+        for f, (b, cr) in enumerate(zip(borr, cruces)):
+            G = b.G.copy()
+            G[:, 2] = an.alturas(G, h, cr, b.holgura)
+            guia.append(an._cuadro_largo(G if b.exacto is None else b.exacto.copy(), h, np.full(N, an.RESORTE), [0, N - 1],
+                                         suelto=False, largos=an._largos_de(A, B, float(an._suave5(f / nf)))))
+        return guia
+
+
+def _formar(t: _Traba):
+    """El lazo chico junto al nudo, desde A sin él: (sus cuadros y fases, la pose en que queda), o None."""
+    import dataclasses
+
+    from scipy.ndimage import gaussian_filter1d
+
+    from . import animar as an
+    from .cruces import cruces_2d
+    A, B, h, N = t.A, t.B, t.h, t.N
+    fin = _puntos(A.X, h, min(q for r in t.rA for q in r[:2]) + 1.6, (N - 1) * h, 3000)
+    F, R, T = t.en_B
+    c = an._en(B.X, h, t.propio[0]) * [1, 1, 0]
+    R1 = (R - c) * [TRABA_CHICO[0], TRABA_CHICO[0], 1.0] + c
+    R1[:, :2] += TRABA_CHICO[1] * t.baja / np.linalg.norm(t.baja)
+    f, q = np.linspace(0.0, 1.0, len(F))[:, None], np.linspace(0.0, 1.0, len(T))[:, None]
+    X = t.unir(F + _suave(f) * (R1[0] - F[-1]), R1, T + (1 - _suave(q)) * (R1[-1] - T[0]), fin)
+    # Sus alturas: el cruce del lazo, con el encima que tiene en B; los del nudo, como en A.
+    cruces = []
+    for sa, sb, seno, _ in cruces_2d(X[:, :2], np.ones(N - 1, bool), h):
+        de_A = [r for r in t.rA if max(abs(min(r[:2]) - min(sa, sb)), abs(max(r[:2]) - max(sa, sb))) < 1.5]
+        cruces.append((sa, sb, seno, de_A[0][2] if de_A else t.propio[2], 1.0))
+    if len(cruces) != len(t.rA) + 1:
+        return None
+    X[:, 2] = an.alturas(X, h, cruces, lambda a, b: (0.0, 1.0))
+    # La misma cuerda antes del lazo, con el tramo que va al nudo ya en su lugar.
+    c1, c2 = sorted(min(an._referencia(X, h), key=lambda r: min(r[:2]))[:2])
+    u, v = c1 - an.GAZA_BOCA, c2 + an.GAZA_BOCA
+    M1, M2 = an._en(X, h, u), an._en(X, h, v)
+
+    def hacia(s):
+        d = an._en(X, h, s + 0.3)[:2] - an._en(X, h, s - 0.3)[:2]
+        return np.append(d / np.linalg.norm(d), 0.0) * float(np.linalg.norm(M2[:2] - M1[:2]))
+    une = an._hermite(M1, M2, hacia(u), hacia(v), 60)
+    firme, resto = _puntos(X, h, 0.0, u, 1200), _puntos(X, h, v, (N - 1) * h, 6000)
+    firme[:, 2] = une[:, 2] = 0.5
+    resto[np.linspace(v, (N - 1) * h, len(resto)) < c2 + an.GAZA_ABAJO, 2] = 0.5
+    P = np.vstack([firme, une[1:], resto[1:]])
+    S = dataclasses.replace(A, X=an._desde_punta(np.vstack([P[0] + t.lejos * (N * h), P]), N, h), mapa=None)
+    lazo = dataclasses.replace(A, X=X, o=A.o - float(np.linalg.norm(X[0] - S.X[0])), mapa=None)
+    baja = an._tramo_largo_firme_o_corre(A, S)
+    gaza = an._tramo_largo_gaza(S, lazo, limites=TRABA_TRAMOS)
+    if gaza is None:
+        return None
+    n = baja.fases["asentar"][0]
+    m = gaza.fases["asentar"][0]
+    z = np.array([c.G[:, 2] for c in gaza.guia[:m]])
+    f = np.arange(m)
+    w = _suave(np.minimum(f, f[::-1]) / 15.0)[:, None]
+    z = z + w * (gaussian_filter1d(z, TRABA_CUADROS, axis=0, mode="nearest") - z)
+    guia = [an._cuadro_largo(np.column_stack([c.G[:, :2], zf]), h, c.k, c.manos, suelto=False, largos=c.largos)
+            for c, zf in zip(gaza.guia[:m], z)]
+    fases = {"bajar": (0, n - 1), **{k: (a + n, b + n) for k, (a, b) in gaza.fases.items() if k != "asentar"}}
+    return baja.guia[:n] + guia, fases, lazo
+
+
+def _trabar(A, B, abajo: float):
+    """El lazo del firme del comienzo se pasa por la gaza. None si B no es un lazo que traba una gaza."""
+    from . import animar as an
+    t = _Traba(A, B, abajo)
+    if not t.sirve:
+        return None
+    guia, fases = [], {}
+    if t.en_A is None:
+        hecho = _formar(t)
+        if hecho is None:
+            return None
+        guia, fases, lazo = hecho
+        t = _Traba(lazo, B, abajo)
+        if not t.sirve or t.en_A is None:
+            return None
+    n = len(guia)
+    guia = guia + (t.recorrido()[1:] if n else t.recorrido())
+    fases = {**fases, "trabar": (n, len(guia) - 1)}
+    guia += an._asentado(A, B)
+    fases["asentar"] = (fases["trabar"][1] + 1, len(guia) - 1)
+    return an.Tramo(B.n, "firme", A.X.copy(), B.X.copy(), guia, fases)
+
+
+def _trabar_al_final(A, B, abajo: float):
+    """`_trabar` con el lazo del firme del final: la cuerda al revés."""
+    from . import animar as an
+    tr = _trabar(an._volteada(A), an._volteada(B), abajo)
+    return None if tr is None else an._guia_al_reves(tr)
