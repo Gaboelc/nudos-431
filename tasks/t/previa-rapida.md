@@ -29,7 +29,7 @@ A 960 × 540, 16 muestras, siempre dentro del candado, con otras sesiones usando
 | **Ocho doble entero, nuevo** | 515 distintos de 576 | **0,23 (2 min 3 s en total)** | 0,17 |
 | Ocho doble, los últimos 10 s, nuevo, dos corridas a las 3:29 y 3:37 | 129 de 150 | 0,18 y 0,19 | 0,13 y 0,14 |
 | El mismo tramo a las 3:45, con la mesa más clara | 129 de 150 | 1,41 | 1,33 |
-| Rizo, dos cuerdas, dos corridas | 74 de 95 | la segunda, 0,68 | 0,14 (media a mitad de la corrida) y 0,29 |
+| Rizo, dos cuerdas, dos corridas | 74 de 95 | 0,25 y 0,68 | 0,13 y 0,29 |
 | Amarre redondo, con sus dos palos, dos corridas | 93 de 100 | 0,44 y 0,85 | 0,27 y 0,47 |
 
 - **La corrida lenta de las 3:45 no está explicada.** La previa entera, 5 min después y con el mismo código, fue a 0,23, así que no es la mesa. Las mallas tampoco: 0,1 s cada una, en 3 procesos. Lo probable es otro programa usando la máquina; no se vio cuál.
