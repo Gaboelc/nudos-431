@@ -1929,11 +1929,6 @@ def test_en_la_toma_final_hay_suelo_bajo_la_estaca_1_y_la_tienda_se_ve_entera(as
     assert np.min(tienda) > 0.02 and np.max(tienda) < 0.98
 
 
-# Las cámaras del vertical que quedan detrás del fondo, o casi: esperan que Gabriel apruebe las nuevas (22 dic). Cuando entren
-# en planos.py, este conjunto queda vacío.
-DETRAS_DEL_FONDO = {"tienda/perimetro-lejos", "asta/asta-se-para", "asta/asta-entera"}
-
-
 def _hasta_el_fondo(clave, pos) -> float:
     """Cuánto le falta a una cámara, en d, para llegar a la pared del tazón a su altura (negativo si quedó detrás)."""
     from nudos import escenas as E
@@ -1946,9 +1941,35 @@ def _hasta_el_fondo(clave, pos) -> float:
 @pytest.mark.parametrize("asp, area", [(16 / 9, None), (9 / 16, (0.05, 0.22, 0.95, 0.62))])
 def test_ninguna_camara_queda_detras_del_fondo_del_lugar(asp, area):
     """Si no, se ve la foto por afuera (el vertical del final del perímetro, 22 dic). La previa sencilla no dibuja el fondo."""
-    cerca = {f"{clave}/{n}" for clave in sorted(set(PL.LUGAR.values()))
-             for n, c in PL.tomas(L.lugar(clave), None, asp, area).items() if _hasta_el_fondo(clave, c["pos"]) < 30.0}
-    assert cerca == (DETRAS_DEL_FONDO if asp < 1 else set())
+    cerca = [f"{clave}/{n}" for clave in sorted(set(PL.LUGAR.values()))
+             for n, c in PL.tomas(L.lugar(clave), None, asp, area).items() if _hasta_el_fondo(clave, c["pos"]) < 30.0]
+    assert not cerca
+
+
+def test_en_el_vertical_el_asta_cabe_entera_mientras_se_para_y_con_la_bandera():
+    """`asta-se-para` se mira desde otro lado, con las tres estacas; `asta-entera`, más cerca (Gabriel, 22 dic: «Apruebo»)."""
+    l = L.lugar("asta")
+    tomas = PL.tomas(l, None, 9 / 16, (0.05, 0.22, 0.95, 0.62))
+
+    def cuadro(toma, P):
+        c = tomas[toma]
+        pos, f = np.asarray(c["pos"], float), np.subtract(c["target"], c["pos"])
+        f = f / np.linalg.norm(f)
+        x = np.cross(f, [0.0, 0.0, 1.0])
+        x /= np.linalg.norm(x)
+        Q = np.asarray(P, float) - pos
+        alto = 2 * (Q @ f) * np.tan(np.radians(c["fov"]) / 2)
+        return np.column_stack([0.5 + Q @ x / alto / (9 / 16), 0.5 - Q @ np.cross(x, f) / alto])
+    pie, punta = np.asarray(l.objeto("asta-abajo").datos["a"], float), np.asarray(l.objeto("asta-arriba").datos["b"], float)
+    acostada = np.array([340.0, -583.0, 3.0])          # la punta, medida en la escena
+    g = np.radians(np.arange(0.0, 91.0, 10.0))[:, None]
+    sube = pie + np.cos(g) * (acostada - pie) + np.sin(g) * (punta - pie)
+    estacas = [l.objeto(f"estaca-{i}").datos[q] for i in (1, 2, 3) for q in ("pie", "b")]
+    b = l.objeto("bandera").datos
+    bandera = [b["arriba"], b["abajo"], np.asarray(b["arriba"], float) - [b["largo"], 0.0, 0.0]]
+    for toma, P in (("asta-se-para", np.vstack([pie, sube, estacas])), ("asta-entera", np.vstack([pie, punta, bandera]))):
+        q = cuadro(toma, P)
+        assert q.min() > 0.02 and q.max() < 0.98, (toma, q.min(axis=0), q.max(axis=0))
 
 
 # Lo que más cerca del borde queda del nudo en cada toma del vertical (a la izquierda y a la derecha; en el saco, también la
