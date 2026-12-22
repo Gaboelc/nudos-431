@@ -83,17 +83,22 @@ def _guardado(slug: str):
 def toma(caso: str) -> str:
     """Prepara la toma de un caso: su escena, la malla de la cuerda y su cámara, en TRABAJO/<caso>*."""
     os.environ["NUDOS_MOTOR"] = "1"
-    from . import armado as A
-    from . import blender, guion, montaje
-    from . import video as V
-    from .aspecto import focos
-    from .prueba_atar import _tramos, mallas_anfitrion
+    from . import guion, montaje
     slug, seg, _ = {**CASOS, **PUNTA}[caso]
     modelo, tramos, err = _guardado(slug)
     partes = guion.revisado(modelo.spec)
     mo = montaje.montar(modelo, tramos, "horizontal", montaje.voces_disponibles(partes), partes, errores=err)
+    return guardar_toma(caso, modelo, mo, int(round(seg * mo.fps)))
+
+
+def guardar_toma(caso: str, modelo, mo, k: int) -> str:
+    """El cuadro `k` del montaje `mo`: su escena, la malla de la cuerda y su cámara, en TRABAJO/<caso>*."""
+    from . import armado as A
+    from . import blender
+    from . import video as V
+    from .aspecto import focos
+    from .prueba_atar import _tramos, mallas_anfitrion
     mallas = mallas_anfitrion(modelo)
-    k = int(round(seg * mo.fps))
     p = next(p for p in mo.planos if p.desde <= k < p.hasta)
     lista, j = mo.cuadros[p.desde:p.hasta], k - p.desde
     c = lista[j]
@@ -111,7 +116,7 @@ def toma(caso: str) -> str:
              "foco": focos(lista, mo.fps)[j], "aspecto": info["aspecto"], "estilo": info["estilo"],
              "resaltado": info["resaltado"], "motor": info["motor"], "ajustes": info["ajustes"], "fps": mo.fps}
     (TRABAJO / f"{caso}.json").write_text(json.dumps(datos), encoding="utf-8")
-    return f"{caso}: {slug}, paso {c.paso}, {c.fase}, {seg} s de {mo.duracion:.1f}; resaltado {c.resaltado}"
+    return f"{caso}: {modelo.spec.slug}, paso {c.paso}, {c.fase}, {k / mo.fps:.1f} s de {mo.duracion:.1f}; resaltado {c.resaltado}"
 
 
 def tomas(casos=CASOS) -> None:

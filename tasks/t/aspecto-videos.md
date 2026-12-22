@@ -6,7 +6,7 @@ Gabriel, 22 dic: «Para que los videos se vean mejor: Me parecen las 3». Salen 
 
 1. **La cinta de la punta:** que Gabriel elija en `D:/nudos/aspecto-videos/punta.png`. Con el naranja nuevo, la roja casi se confunde. Recomendada, la C (blanca).
 2. **La luz de «En la práctica»:** que Gabriel elija en `D:/nudos/aspecto-videos/luz.png`. Recomendada, la C.
-3. **La tarjeta y la cuerda:** (a) que la tarjeta no tape la cuerda; (b) menos brillo y más fibra, en un par a ciegas de cerca y uno normal, y que no titile entre cuadros seguidos.
+3. **La tarjeta y la cuerda:** (a) que la tarjeta no tape la cuerda: la prueba está escrita y sin correr (abajo, «La prueba de la tarjeta»); (b) menos brillo y más fibra, en un par a ciegas de cerca y uno normal, y que no titile entre cuadros seguidos.
 4. **Lo elegido entra todo junto al final, una sola vez,** porque `render/blender/aspecto.py` y `nudos/trenza.py` están en la huella de todos los cuadros. `nudos/lugares.py`, `render/blender/lugares.py` y `nudos/video.py` no se tocan hasta que la rama de las escenas (`claude/escenas-33-549ea1`) esté en `main`.
 
 **La mesa ya está elegida** (Gabriel, 22 dic): «La D», la de hoy con el naranja más vivo. La madera no cambia; el naranja (`ESTILOS["real-vivo"]` de la prueba) va solo en los videos de los 33. Al entrar, las huellas de los pilotos, de la ficha y del visor no se pueden mover.
@@ -67,6 +67,16 @@ En los 22 nudos con el atado guardado, solo en el horizontal, con las voces guar
 - **Lo resaltado, menos:** nudo aguja 2 y 3 (4,0 y 3,2), constrictor 2 y 3 (3,6 y 1,6), pescador doble 2, 3 y 4 (2,0, 2,2 y 2,8), ballestrinque 2, 4 y 5 (2,2, 2,4 y 0,4), ocho 2 (2,2), presilla de alondra 3 y 4 (0,4 y 1,0), ballestrinque doble 2 y 3 (0,8 y 0,4), media llave 2 y 3 (0,6 y 0,4) y cornamusa 2 (0,2).
 - **Solo cuerda sin resaltar:** as de guía 5 y 6, eslinga 2, 3 y 4, y amarre cuadrado 6.
 - Los otros 14 nudos no tienen el atado guardado: faltan por medir.
+
+### La prueba de la tarjeta (22 dic, escrita y sin correr)
+
+Espera la ventana de la gestora: ni la medida, ni los cuadros, ni sus pruebas (`tests/test_prueba_tarjeta.py`) se han corrido; solo compila. Tres casos: liberación rápida 3, que es la peor, as de guía 5 y eslinga 4.
+
+- **A, la de hoy.** El área útil del cuadro llega al 78 % del alto (842 px de 1080) y la tarjeta empieza a los 821, o a los 760 si el título va en dos renglones: se meten una en la otra.
+- **B, la tarjeta cambia de esquina** solo en los pasos en que tapa, si en otra tapa menos de la mitad; abajo antes que arriba. Los cuadros de Blender no cambian. Falta mirar que en la esquina nueva no choque con los números de los cruces (`montaje._numeros`).
+- **C, la cámara le deja su franja** en esos pasos: la tarjeta no se mueve, el nudo sale más chico y esos cuadros se dibujan de nuevo.
+- La lámina dice, de cada una, los segundos en que tapa lo resaltado y otra cuerda, y en la C cuánto se achica el nudo.
+- **Orden:** `python -m nudos.prueba_tarjeta medir` (procesador, de a tres nudos), `preparar`, `dibujar` (dentro del candado, 6 cuadros) y `lamina`.
 
 ## Archivos y órdenes
 
