@@ -1,0 +1,220 @@
+"""Las pruebas de aspecto de los videos (tasks/t/aspecto-videos.md): el mismo cuadro con cada opción, con el color, la
+viñeta y el grano del video, su medida y una lámina para que Gabriel elija. Nada de esto entra en los videos.
+
+    python -m nudos.prueba_aspecto_videos tomas     # con el procesador: el cuadro de cada caso, del atado guardado
+    python -m nudos.prueba_aspecto_videos dibujar   # con la tarjeta: va dentro del candado (docs/comandos.md)
+    python -m nudos.prueba_aspecto_videos lamina    # mide y arma la lámina
+
+Las tomas salen del atado guardado de los tres pilotos (NUDOS_CUADROS), aunque su huella sea de otro código: para ver un
+color da lo mismo, y no se vuelve a atar ni se escribe nada ahí.
+"""
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
+from unittest import mock
+
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
+
+from . import RAIZ
+
+DESTINO = Path(os.environ.get("NUDOS_ASPECTO_VIDEOS") or "D:/nudos/aspecto-videos")
+TRABAJO = DESTINO / "trabajo"
+GUION = RAIZ / "render" / "blender" / "prueba_aspecto_videos.py"
+TAM = (1920, 1080)
+
+# Los tres casos: el nudo y el segundo del video (el del 4K aprobado, con sus voces).
+CASOS = {
+    "cuerda": ("as-de-guia", 64.0, "Cuerda sola"),
+    "amarre": ("amarre-cuadrado", 45.0, "Amarre, con sus palos grises"),
+    "eslinga": ("eslinga-de-andamio", 47.0, "Eslinga, con su tabla gris"),
+}
+
+# La madera de la mesa del estudio (aspecto.AJUSTES_ESCENA): su tono claro y su veta. El naranja más vivo es el del
+# resaltado (trenza.ESTILOS["real-ambar"]), con menos amarillo y más saturado.
+ESTILOS = {"real-vivo": {"de": "real-ambar", "claro": [255, 190, 96], "medio": [255, 112, 0], "oscuro": [116, 38, 0]}}
+OPCIONES = [
+    {"clave": "A", "nombre": "La de hoy"},
+    {"clave": "B", "nombre": "Gris cálido", "aspecto": {"madera_claro": [190, 174, 156], "madera_oscuro": [108, 94, 80]}},
+    {"clave": "C", "nombre": "Gris claro", "aspecto": {"madera_claro": [208, 204, 197], "madera_oscuro": [130, 125, 118]}},
+    {"clave": "D", "nombre": "La de hoy, naranja más vivo", "resaltado": "real-vivo"},
+]
+# El color plano de cada zona (render/blender/prueba_aspecto_videos.ZONAS).
+ZONAS = {"azul": (255, 0, 0), "naranja": (0, 255, 0), "mesa": (255, 255, 0), "palos": (255, 0, 255)}
+PARES = (("naranja", "mesa", "Naranja y mesa"), ("azul", "mesa", "Cuerda y mesa"), ("palos", "mesa", "Palos y mesa"))
+SIN_SOMBRA = 0.04       # lo más que cambia el brillo (0-1) un pixel sin sombra al apagar las sombras
+BORDE = 3               # px que se le quitan al borde de cada zona
+
+
+# --------------------------------------------------------------------------
+# Las tomas
+# --------------------------------------------------------------------------
+def _guardado(slug: str):
+    """El modelo del nudo, y el atado y el error guardados, sin mirar si su huella es la del código de ahora."""
+    from . import video as V
+    modelo = V.construir([slug])[slug]
+    dest = V.carpeta_cuadros(slug)
+    info = json.loads((dest / "atado.json").read_text(encoding="utf-8"))
+    with mock.patch.object(V, "_huella", return_value=info["huella"]), mock.patch.object(V, "codigo_atar", return_value=""):
+        tramos, _ = V.atar(modelo)
+    if not (dest / "errores.json").exists():
+        return modelo, tramos, None
+    ei = json.loads((dest / "errores.json").read_text(encoding="utf-8"))
+    with mock.patch.object(V, "huella_errores", return_value=(ei["huella"], ei.get("resaltado"))):
+        err = V.errores(modelo, solo_guardado=True)
+    return modelo, tramos, err
+
+
+def toma(caso: str) -> str:
+    """Prepara la toma de un caso: su escena, la malla de la cuerda y su cámara, en TRABAJO/<caso>*."""
+    os.environ["NUDOS_MOTOR"] = "1"
+    from . import armado as A
+    from . import blender, guion, montaje
+    from . import video as V
+    from .aspecto import focos
+    from .prueba_atar import _tramos, mallas_anfitrion
+    slug, seg, _ = CASOS[caso]
+    modelo, tramos, err = _guardado(slug)
+    partes = guion.revisado(modelo.spec)
+    mo = montaje.montar(modelo, tramos, "horizontal", montaje.voces_disponibles(partes), partes, errores=err)
+    mallas = mallas_anfitrion(modelo)
+    k = int(round(seg * mo.fps))
+    p = next(p for p in mo.planos if p.desde <= k < p.hasta)
+    lista, j = mo.cuadros[p.desde:p.hasta], k - p.desde
+    c = lista[j]
+    info = A.info_escena(modelo, mo, p.escena, list(mallas) + A.utileria(mo, p.escena))
+    esc = TRABAJO / f"{caso}-escena.json"
+    esc.write_text(json.dumps({"mallas": A.mallas_de(mallas, p), "mesa": info["mesa"], "fondo": info["fondo"],
+                               "luz": info["luz"]}), encoding="utf-8")
+    V._iniciar_mallas(str(esc), blender.APLASTAR)
+    X, s = V.visto(c, mo.h)
+    malla = TRABAJO / f"{caso}-cuerda.npz"
+    V._preparar_malla(np.asarray(X, np.float32), _tramos(len(X), mo.h, c.resaltado, modelo.spec.plantilla is not None),
+                      str(malla), mo.h, V.velocidad_vista(lista, j, mo.fps, mo.h), info["estilo"],
+                      None if c.visible is None else s)
+    datos = {"nombre": caso, "escena": str(esc), "malla": str(malla), "camara": V._datos_camara(c.camara),
+             "foco": focos(lista, mo.fps)[j], "aspecto": info["aspecto"], "estilo": info["estilo"],
+             "resaltado": info["resaltado"], "motor": info["motor"], "ajustes": info["ajustes"], "fps": mo.fps}
+    (TRABAJO / f"{caso}.json").write_text(json.dumps(datos), encoding="utf-8")
+    return f"{caso}: {slug}, paso {c.paso}, {c.fase}, {seg} s de {mo.duracion:.1f}; resaltado {c.resaltado}"
+
+
+def tomas(casos=CASOS) -> None:
+    TRABAJO.mkdir(parents=True, exist_ok=True)
+    # Cada caso en su proceso; dentro de cada uno, construir va en uno solo.
+    os.environ["NUDOS_PROCESOS"] = "1"
+    with ProcessPoolExecutor(len(casos)) as pool:
+        for linea in pool.map(toma, casos):
+            print(linea, flush=True)
+
+
+# --------------------------------------------------------------------------
+# Blender
+# --------------------------------------------------------------------------
+def dibujar(casos=CASOS, opciones=OPCIONES, nombre: str = "mesa") -> None:
+    """Todos los casos con todas las opciones en un solo Blender, con los ajustes del 4K de los 33."""
+    from .armado import TRES_AJUSTES
+    from .video import orden_blender
+    ts = [json.loads((TRABAJO / f"{c}.json").read_text(encoding="utf-8")) for c in casos]
+    salida = TRABAJO / nombre
+    salida.mkdir(exist_ok=True)
+    lote = TRABAJO / f"{nombre}-lote.json"
+    lote.write_text(json.dumps({"ancho": TAM[0], "alto": TAM[1], "fps": ts[0]["fps"], "motor": ts[0]["motor"],
+                                "ajustes": {**ts[0]["ajustes"], **TRES_AJUSTES}, "salida": str(salida), "tomas": ts,
+                                "opciones": opciones, "estilos": ESTILOS}), encoding="utf-8")
+    r = subprocess.run(orden_blender(GUION, lote), capture_output=True, text=True, encoding="utf-8", errors="replace")
+    print("\n".join(x for x in r.stdout.splitlines() if x.startswith("listo:")), flush=True)
+    if r.returncode:
+        raise SystemExit("\n".join((r.stdout + r.stderr).splitlines()[-30:]))
+
+
+# --------------------------------------------------------------------------
+# La medida
+# --------------------------------------------------------------------------
+def lab(rgb) -> np.ndarray:
+    """De sRGB (0-255) a CIELAB (D65)."""
+    c = np.asarray(rgb, float) / 255.0
+    c = np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+    m = np.array([[0.4124564, 0.3575761, 0.1804375], [0.2126729, 0.7151522, 0.0721750], [0.0193339, 0.1191920, 0.9503041]])
+    t = c @ m.T / np.array([0.95047, 1.0, 1.08883])
+    f = np.where(t > 216 / 24389, np.cbrt(t), (24389 / 27 * t + 16) / 116)
+    return np.stack([116 * f[..., 1] - 16, 500 * (f[..., 0] - f[..., 1]), 200 * (f[..., 1] - f[..., 2])], axis=-1)
+
+
+def encoger(m: np.ndarray, n: int) -> np.ndarray:
+    """La máscara sin sus `n` px de borde."""
+    for _ in range(n):
+        d = np.zeros_like(m)
+        d[1:-1, 1:-1] = m[1:-1, 1:-1] & m[:-2, 1:-1] & m[2:, 1:-1] & m[1:-1, :-2] & m[1:-1, 2:]
+        m = d
+    return m
+
+
+def mascaras(zonas: np.ndarray, con: np.ndarray, sin: np.ndarray) -> dict[str, np.ndarray]:
+    """Los píxeles de cada zona, sin su borde y sin los que están en sombra (los que cambian al apagarlas)."""
+    claro = np.abs(con.astype(float).mean(-1) - sin.astype(float).mean(-1)) <= SIN_SOMBRA * 255
+    return {n: encoger((zonas == np.array(c)).all(-1), BORDE) & claro for n, c in ZONAS.items()}
+
+
+def diferencias(im: np.ndarray, ms: dict[str, np.ndarray]) -> dict[str, float]:
+    """La diferencia de color (CIE76) entre la mediana de cada par de zonas que se ven en el cuadro."""
+    L = lab(im)
+    med = {n: np.median(L[m], axis=0) for n, m in ms.items() if m.sum() >= 300}
+    return {f"{a}-{b}": round(float(np.linalg.norm(med[a] - med[b])), 1) for a, b, _ in PARES if a in med and b in med}
+
+
+def _leer(ruta: Path) -> np.ndarray:
+    with Image.open(ruta) as im:
+        return np.asarray(im.convert("RGB"))
+
+
+def terminado(ruta: Path) -> Image.Image:
+    """El cuadro como sale en el video: con su color, la viñeta y el grano (`armado._componer`)."""
+    from .aspecto import posproceso_video
+    from .color import revelar
+    with Image.open(ruta) as im:
+        return posproceso_video(revelar(im.convert("RGB")), 0).convert("RGB")
+
+
+# --------------------------------------------------------------------------
+# La lámina
+# --------------------------------------------------------------------------
+def _letra(px: int, fuerte: bool = False) -> ImageFont.FreeTypeFont:
+    return ImageFont.truetype("C:/Windows/Fonts/" + ("segoeuib.ttf" if fuerte else "segoeui.ttf"), px)
+
+
+def lamina(casos=CASOS, opciones=OPCIONES, nombre: str = "mesa", ancho: int = 960) -> dict:
+    """Una columna por opción y una fila por caso, con la medida debajo de cada cuadro."""
+    carpeta, alto = TRABAJO / nombre, ancho * TAM[1] // TAM[0]
+    m, titulo, pie = 24, 84, 84
+    hoja = Image.new("RGB", (m + (ancho + m) * len(opciones), titulo + (alto + pie) * len(casos) + m), "white")
+    d = ImageDraw.Draw(hoja)
+    medidas: dict = {}
+    for i, o in enumerate(opciones):
+        d.text((m + i * (ancho + m), 16), f"{o['clave']}. {o['nombre']}", fill="#16202f", font=_letra(40, True))
+    for f, (c, (_, _, rotulo)) in enumerate(casos.items()):
+        ms = mascaras(_leer(carpeta / f"{c}-zonas.png"), _leer(carpeta / f"{c}-{opciones[0]['clave']}.png"),
+                      _leer(carpeta / f"{c}-sin-sombra.png"))
+        for i, o in enumerate(opciones):
+            im = terminado(carpeta / f"{c}-{o['clave']}.png")
+            x, y = m + i * (ancho + m), titulo + f * (alto + pie)
+            hoja.paste(im.resize((ancho, alto), Image.Resampling.LANCZOS), (x, y))
+            dif = medidas.setdefault(c, {})[o["clave"]] = diferencias(np.asarray(im), ms)
+            texto = "     ".join(f"{r}: {dif[f'{a}-{b}']:.0f}" for a, b, r in PARES if f"{a}-{b}" in dif)
+            d.text((x, y + alto + 6), texto, fill="#16202f", font=_letra(32, True))
+            if i == 0:
+                d.text((x, y + alto + 46), rotulo + ". Diferencia de color: más alta, se distinguen mejor.",
+                       fill="#586273", font=_letra(22))
+    hoja.save(DESTINO / f"{nombre}.png")
+    (carpeta / "medidas.json").write_text(json.dumps(medidas, indent=1), encoding="utf-8")
+    print(json.dumps(medidas, indent=1))
+    return medidas
+
+
+if __name__ == "__main__":
+    {"tomas": tomas, "dibujar": dibujar, "lamina": lamina}[sys.argv[1]]()
