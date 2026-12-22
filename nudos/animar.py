@@ -787,15 +787,18 @@ APRETAR_CON_EL_MOTOR = {"constrictor"}
 # contra 16,6 y 14,4; el prusik, el cordino 10,6 contra 126,5) y queda el del motor.
 APRETAR_COMO_FICHA_CUERDAS = {"pescador", "pescador-doble"}
 # Los que van siempre con las rondas de la ficha, sin compararlas con el motor, y cómo (Gabriel, 22 dic, del as de guía
-# español: «lo quiero más apretado»). En los dos, el motor tira más de un firme que del otro y deja el nudo torcido, y
+# español: «lo quiero más apretado»). En los tres, el motor tira más de un firme que del otro y deja el nudo torcido, y
 # la medida del cuerpo (`aprieta_mas_el_motor`) lo daba por más apretado:
 # - as de guía español: los dos lazos chicos quedaban abiertos (151 d de cuerda entre el primer y el último cruce,
 #   contra 136 con la ficha). Con más rondas que ella (`rondas`) se cierran del todo sobre cada gaza;
 # - silla de bombero: el nudo colgaba de un lado. Sus gazas quedan a menos de 6 d de un cruce, y las rondas se las
 #   comían en vez de cerrar el nudo (la séptima ya doblaba de más): como a mano, se sostiene la punta de cada una,
-#   lo que en el último paso queda a más de `sostiene` d del medio, a lo largo de x.
+#   lo que en el último paso queda a más de `sostiene` d del medio, a lo largo de x;
+# - arnés de hombre: el nudo se torcía hacia un lado y el lazo de arriba quedaba de canto. Con las rondas de la ficha,
+#   parejo y casi igual de apretado (47 d de cuerda, contra 45).
 # La ficha impresa no cambia: esto es solo del video.
-APRETAR_POR_RONDAS: dict = {"as-de-guia-espanol": {"rondas": 90}, "silla-de-bombero": {"rondas": 45, "sostiene": 12.0}}
+APRETAR_POR_RONDAS: dict = {"as-de-guia-espanol": {"rondas": 90}, "silla-de-bombero": {"rondas": 45, "sostiene": 12.0},
+                            "arnes-de-hombre": {}}
 CONTACTO = 1.25        # d: dos nodos de la cuerda a menos de esto se tocan (el grueso es 1 d)
 CONTACTO_LEJOS = 4.0   # d: a lo largo de la cuerda, lo menos que separa a dos nodos que se tocan (los
                        # vecinos siempre están cerca)
