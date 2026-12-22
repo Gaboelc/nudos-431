@@ -30,8 +30,10 @@ def _tramo(modelos, slug, n):
     return A, B, tr
 
 
-def test_las_marcas_van_solo_en_esos_siete_pasos():
-    assert set(an.LAZOS) == {(s, n) for s, n, _, _ in CASOS} | {("silla-de-bombero", n) for n in (3, 6, 7)}
+def test_las_marcas_van_solo_en_esos_ocho_pasos():
+    # El español 2 se prueba en tests/test_torcer_lazo.py.
+    assert set(an.LAZOS) == ({(s, n) for s, n, _, _ in CASOS} | {("silla-de-bombero", n) for n in (3, 6, 7)}
+                             | {("as-de-guia-espanol", 2)})
 
 
 @pytest.mark.parametrize("slug, n, fase, alto", CASOS)
