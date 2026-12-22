@@ -42,7 +42,6 @@ Queda 1,5 d más abajo que la copia del lugar, porque el cordón cargado se ende
   - La cámara mientras corre sigue al ocho (Gabriel, 21 dic: «A»): la toma «roldana» del plan `correr`, que da `roldana.siguiendo` en `datos["sigue"]`. `previa.camaras` la pasa al vertical, como a las demás tomas que siguen algo. Al conectar el video, usar `previa.camaras`, no la toma quieta.
   - El final (Gabriel, 21 dic: «A»): «roldana», con el ocho topado, y un corte a «asta-entera» (planos «topado» y «lejos»). La previa final espera el ocho con la cola abierta.
   - La esquina del chicote al final del paso 2 (42° en 1 d) viene de la pieza atada (`ocho-esquina.png`).
-  - Por decidir: el final. «asta-medio» estaba encuadrado para la bandera; recomendado, «roldana» y «asta-entera» (`roldana-finales-A-B.png`).
 - **Ninguna bandera toca el suelo,** ni al subir ni al bajar: vale también para el nudo aguja, la vuelta de cornamusa y el amarre redondo.
 - **Las cuerdas terminan en un nudo** (Gabriel, 21 dic: «A, pero también el perímetro»), en `nudos/escenas33/puntas.py`; lámina `puntas-con-nudo.png`:
   - Tendedero (los dos árboles) y poste del simple: media llave y dos cotes. Anilla del tensor: el nudo de liberación rápida. Es la especificación de la ficha con el radio del poste del lugar (`ficha_en`), apretada sin el motor: `construir` comprueba los cruces de cada paso, y las pruebas los leen otra vez en la copia ya puesta. No usa el atado del motor, así que no trae el zigzag de la cola.
