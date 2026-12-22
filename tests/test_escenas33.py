@@ -368,7 +368,7 @@ def test_las_cuerdas_de_un_cuadro_y_su_malla_repetida(tmp_path):
     from nudos.escenas33.pieza import Escena33
     X = np.column_stack([np.linspace(0, 20, 60), np.zeros(60), np.full(60, 50.0)])
     tramo = np.full((3, 40, 3), np.nan)
-    tramo[:, :30] = np.column_stack([np.linspace(20, 40, 30), np.zeros(30), np.full(30, 50.0)])
+    tramo[:, :30] = np.column_stack([np.linspace(20, 40, 30), np.full(30, 5.0), np.full(30, 50.0)])
     e = Escena33([X, X, X], {}, [], {}, cuerdas={"tramo-1-2": {"desde": 1, "pos": tramo[:2]}})
     hechas: dict = {}
     c0 = DI.cuadros_de(e, 0, tmp_path, "real-claro", hechas)
@@ -377,6 +377,63 @@ def test_las_cuerdas_de_un_cuadro_y_su_malla_repetida(tmp_path):
     # La cuerda del nudo no cambió: usa la misma malla; el tramo aparece en el cuadro 1, sin los NaN.
     assert [c["nombre"] for c in c1] == ["cuerda-00000", "tramo-1-2-00001"]
     assert len(hechas) == 2 and all(Path(c["malla"]).exists() for c in c1)
+
+
+def _recta(x0: float, x1: float, y: float = 0.0) -> np.ndarray:
+    x = np.linspace(x0, x1, int(abs(x1 - x0) * 5) + 1)
+    return np.column_stack([x, np.full(len(x), y), np.full(len(x), 50.0)])
+
+
+def test_la_cuerda_del_nudo_se_dibuja_unida_a_la_que_sigue():
+    """Las dos puntas juntas se veían como un corte en la cuerda (el tensor con la cámara B, 22 dic)."""
+    from nudos.escenas33 import pieza as PZ
+    X = _recta(0, 20)
+    linea = np.vstack([_recta(-300, 0, 0.2), np.full((3, 3), np.nan)])        # termina a 0,2 d de X, como con el motor
+    corta = _recta(50, 20)                                                      # al revés: su última punta es la de X
+    e = PZ.Escena33([X] * 3, {}, [], {}, cuerdas={"linea": {"desde": 0, "pos": np.asarray([linea] * 3)},
+                                                "corta": {"desde": 1, "pos": np.asarray([corta] * 2)},
+                                                "cruza": {"desde": 0, "pos": np.asarray([_recta(20, 60, 0.3)[::-1] * [1, -1, 1]
+                                                                                          + [0, 9.0, 0]] * 3)}})
+    solo, todo = e.piezas(0), e.piezas(1)
+    assert [n for n, _, _ in solo] == ["cuerda", "linea", "cruza"] and [n for n, _, _ in todo] == ["cuerda", "linea", "cruza"]
+    _, P1, antes = todo[0]
+    assert antes == pytest.approx(PZ.JUNTA_LARGO, abs=0.3)
+    assert P1[0, 0] == pytest.approx(-antes, abs=0.05) and P1[-1, 0] == pytest.approx(50.0)
+    paso = np.linalg.norm(np.diff(P1, axis=0), axis=1)
+    assert paso.min() > 0.15 and paso.max() < 0.25                              # sin puntos repetidos ni huecos
+    assert P.quiebre(P1)[0] < 3.0
+    assert np.allclose(todo[1][1][-1], P1[0])                                    # lo demás de la línea empieza ahí
+    assert len(e.cuerda(1)) == len(X)                                            # la de las medidas no cambia
+
+
+def test_no_se_une_lo_que_no_es_la_misma_cuerda():
+    from nudos.escenas33 import pieza as PZ
+    X = _recta(0, 20)
+    de_lado = X[-1] + np.arange(1.0, 100)[:, None] * [0.0, 0.2, 0.0]
+    for otra, datos in ((de_lado, {}), (_recta(20, 40, 1.0), {}), (_recta(20, 40), {"estilos": {"otra": "crema"}})):
+        e = PZ.Escena33([X], {}, [], {}, cuerdas={"otra": {"desde": 0, "pos": otra[None]}}, datos=datos)
+        assert [len(q) for _, q, _ in e.piezas(0)] == [len(X), len(otra)]
+
+
+def test_la_trenza_va_pegada_al_nudo_aunque_la_linea_se_acorte(tmp_path):
+    X = _recta(0, 20)
+
+    def en_el_nudo(largo, antes):
+        V = np.load(DI.malla("c", np.vstack([_recta(-largo, 0)[:-1], X]), antes, tmp_path, "real-claro")["malla"])["vertices"]
+        return V[(V[:, 0] > 2) & (V[:, 0] < 18)]
+    a = en_el_nudo(40, 40.0)
+    assert len(a) > 1000 and np.allclose(a, en_el_nudo(33, 33.0), atol=1e-3)
+    assert not np.allclose(a, en_el_nudo(33, 0.0), atol=1e-3)           # contada desde la punta de la línea, se corre
+
+
+def test_la_previa_lleva_la_linea_unida_al_nudo_desde_que_aparece():
+    from nudos.escenas33 import pieza as PZ, previa as EPv
+    X = _recta(0, 20)
+    e = PZ.Escena33([X] * 4, {}, [], {}, cuerdas={"tramo": {"desde": 2, "pos": np.asarray([_recta(20, 300)] * 2)}})
+    (C, cual, _), (R, cual_r, _) = EPv.cuerdas_previa(e, [0, 1, 2, 3])
+    assert cual.tolist() == [0, 1, 2, 3] and cual_r.tolist() == [-1, -1, 0, 1]
+    assert P.largo(C[0]) == pytest.approx(20.0) and P.largo(C[3]) == pytest.approx(20 + PZ.JUNTA_LARGO, abs=0.3)
+    assert np.allclose(R[0][0], C[3][-1])
 
 
 # --------------------------------------------------------------------------
