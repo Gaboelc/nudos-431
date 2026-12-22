@@ -74,7 +74,7 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 |---|---|---|---|
 | El atado de los 33 | `tasks/t/atado-33.md` | En `main` (640a7806); ocho piezas listas para el video en `D:/nudos/atar-33/sesion/piezas-a-copiar.md` | La media llave y lo que falta de la fila |
 | Los nudos de dos cuerdas | `tasks/t/dos-cuerdas.md` | El prusik, en `claude/prusik-sobre-main-2`: la ficha y el movimiento, aprobados | El filtro 1 con cuerda |
-| Los nudos que no ataban | `tasks/t/no-atan.md` | Todos, en `main` (7a4da749) | Nada. Aparte, mirar el apretado de la eslinga de barril |
+| Los nudos que no ataban | `tasks/t/no-atan.md` | Los ocho, en `main` (7a4da749). Falta la eslinga de barril, que nunca ató: su guía propia, sin motor por ahora | La guía, y después el motor (de 8 a 13 h cada prueba) |
 | Las escenas de los 33 | `tasks/t/escenas-33.md` | En `main` (e973f4a3), apagadas. Aparte, la subida del saco y el perímetro con la cola nueva; la liberación, aprobada con el nudo más apretado; en la fila, el atado de leña, el balde y el puño de mono | Lo que diga Gabriel y conectar el dibujo de cada una en el video |
 | El aspecto de los videos | `tasks/t/aspecto-videos.md` (en su rama) | La mesa, elegida; la cinta, blanca; la luz, la C; la tarjeta, el brillo y la cinta en la cuerda crema, en la fila | Lo que elija Gabriel |
 | El atado por paso y lo que queda de la suite | `tasks/t/revision-22dic.md` | Aprobados | Las integraciones |
@@ -89,7 +89,7 @@ El motor, en varias sesiones a la vez; la tarjeta, de a una (`CLAUDE.md`). Lo qu
 |---|---|---|---|
 | El prusik en el video | El movimiento, aprobado; en espera del filtro 1 | Quieta | local_56a42590-3b12-4691-9aa2-f50a1f167d7b |
 | El atado de los 33 | La media llave en el árbol, atada sin fallas: falta verla en movimiento; siguen el fugitivo, los amarres y el as de guía | Quieta | local_9ece8602-e5a4-4e6f-900a-e8c484665039 |
-| Los nudos que todavía no atan | Terminada, en `main`; mira el apretado de la eslinga de barril | Quieta | local_bf30ee69-4618-4038-894c-5b83d5e19692 |
+| Los nudos que todavía no atan | Los ocho nudos, en `main`; ahora, la guía propia de la eslinga de barril | En marcha | local_bf30ee69-4618-4038-894c-5b83d5e19692 |
 | Las escenas de «En la práctica» de los 33 | Las previas de la subida del saco y del perímetro; después, cuánto se aprieta la liberación en la anilla | En marcha | local_da61a81c-0fbc-4731-af40-6c9ed8ace463 |
 | La previa rápida de cada nudo | Terminada, en `main`; se puede archivar cuando Gabriel diga | Quieta | local_1f238737-561d-4916-a560-3a3561f2560c |
 | El aspecto de los videos: mesa, luz y cuerda | La cinta blanca y la luz C, programadas (c915fdb1); espera la tarjeta para los siete lugares, la cinta en la crema y el brillo | Quieta | local_2c1ac54a-090a-4adb-8b9d-3e4c154c38d5 |
