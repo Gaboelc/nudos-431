@@ -1,0 +1,144 @@
+"""El lado de la tarjeta del paso en los videos de los 33 (nudos/lado.py): las cuentas, la huella de los pilotos y, con Edge, la
+tarjeta puesta en cada lado."""
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+
+from nudos import lado as L
+from nudos import montaje
+from nudos import tarjetas as T
+from nudos.armado import PILOTOS_HECHOS
+
+CAJA = [96, 760, 1038, 1004]
+CSS = (1920, 1080)
+IZQ, DER = L.LADOS
+
+
+def test_proyecta_como_el_montaje():
+    c = {"pos": [3.0, -40.0, 30.0], "target": [1.0, 2.0, 0.0], "fov": 30.0, "aspecto": 16 / 9}
+    P = np.array([[0.0, 0, 0], [5, 3, 1], [-8, 2, 0.5]])
+    assert np.allclose(L.proyectar(c, P, CSS), [montaje._proyectar(c, p, CSS) for p in P])
+
+
+def test_dentro_de_la_caja():
+    assert L.dentro(np.array([[5.0, 5], [15, 5]]), [0, 0, 10, 10]).tolist() == [True, False]
+
+
+def test_al_otro_lado_guarda_el_margen():
+    assert L.al_otro(CAJA, IZQ, CSS) == CAJA and L.al_otro(CAJA, DER, CSS) == [882, 760, 1824, 1004]
+
+
+def por(izquierda=None, derecha=None):
+    libre = dict.fromkeys(L.CUENTAS, 0.0)
+    return {IZQ: {**libre, **(izquierda or {})}, DER: {**libre, **(derecha or {})}}
+
+
+def test_la_tarjeta_se_queda_donde_estaba_si_no_tapa():
+    tapa_izq, tapa_der, nada = por({"resaltada": 5.0}), por(None, {"otra": 5.0}), por()
+    assert L.elegir([nada, tapa_izq, nada, tapa_der, nada], [{"resaltada": 9.0}] * 5) == [IZQ, DER, DER, IZQ, IZQ]
+
+
+def test_no_se_muda_si_no_gana_la_mitad_ni_encima_de_un_numero():
+    assert L.elegir([por({"resaltada": 3.0}, {"resaltada": 2.0})], [{"resaltada": 3.0}]) == [IZQ]
+    assert L.elegir([por({"otra": 4.0}, {"numeros": 1.0})], [{"resaltada": 0.0}]) == [IZQ]
+    assert L.choca(CAJA, (1050, 900), 30) and not L.choca(CAJA, (1080, 900), 30) and L.choca(CAJA, (500, 900), 30)
+
+
+def test_nunca_tapa_lo_resaltado_mas_que_la_de_siempre():
+    pasos = [por({"resaltada": 5.0}), por({"resaltada": 2.2}, {"resaltada": 4.0})]
+    assert L.elegir(pasos, [{"resaltada": 5.0}, {"resaltada": 2.2}]) == [DER, IZQ]
+
+
+def test_las_muestras_del_palo_van_en_su_superficie_segun_el_area():
+    grande = [0, 0, 0, 10, 0, 0, 0, 10, 0]
+    chico = [20, 0, 0, 21, 0, 0, 20, 1, 0]
+    P = L.muestras([{"pos": grande, "idx": [0, 1, 2]}, {"pos": chico, "idx": [0, 1, 2]}])
+    assert np.allclose(P[:, 2], 0) and (P[:, 0] + P[:, 1] <= 21.001).all() and (P[:, 0] >= 20).mean() < 0.03
+    assert len(L.muestras([])) == 0
+
+
+def _pasos(**mas):
+    return [{"tipo": "paso", "desde": 4.0 * i + 0.5, "hasta": 4.0 * i + 4.0, "n": i + 1, "total": 2, "titulo": t, **mas}
+            for i, t in enumerate(("Pasa la punta por detrás de la cuerda larga", "Aprieta"))]
+
+
+def _montaje(cajas_, monkeypatch, formato="previa"):
+    """Dos pasos con la cuerda, resaltada, donde cae la tarjeta de siempre: abajo a la izquierda."""
+    cam = {"pos": np.array([0.0, -0.01, 40.0]), "target": np.zeros(3), "fov": 30.0, "aspecto": 16 / 9}
+    X = np.column_stack([np.linspace(-14, -8, 31), np.full(31, -7.0), np.zeros(31)])
+    c = SimpleNamespace(camara=cam, X=X, resaltado=(0.0, 6.0), visible=None)
+    monkeypatch.setattr("nudos.video.visto", lambda c, h: (c.X, np.arange(len(c.X)) * h))
+    monkeypatch.setattr(L, "cajas", lambda *a: cajas_)
+    ev = [SimpleNamespace(tipo="tarjeta", t=t["desde"] + montaje.CLIC, x=-0.35) for t in _pasos()]
+    return SimpleNamespace(formato=formato, fps=30, h=0.2, cuadros=[c] * 240, tarjetas=_pasos(), eventos=ev)
+
+
+def test_pone_el_lado_en_los_33_y_no_en_los_pilotos(monkeypatch, tmp_path):
+    cajas_ = {"antes": [CAJA] * 2, "justa": [[96, 760, 700, 1004]] * 2}
+    mo = _montaje(cajas_, monkeypatch)
+    L.poner(SimpleNamespace(spec=SimpleNamespace(slug="ocho")), mo, [], tmp_path / "c.json")
+    assert [t["lado"] for t in mo.tarjetas] == [DER, DER] and [e.x for e in mo.eventos] == [0.35, 0.35]
+    for slug in PILOTOS_HECHOS:
+        mo = _montaje(cajas_, monkeypatch)
+        L.poner(SimpleNamespace(spec=SimpleNamespace(slug=slug)), mo, [], tmp_path / "c.json")
+        assert mo.tarjetas == _pasos() and [e.x for e in mo.eventos] == [-0.35, -0.35]
+
+
+def test_las_cajas_se_miden_una_vez_y_otra_si_cambia_un_titulo(monkeypatch, tmp_path):
+    veces = []
+    monkeypatch.setattr(L, "_medir_cajas", lambda ts, f, css: veces.append(f) or {"antes": [CAJA], "justa": [CAJA]})
+    r, ts = tmp_path / "sub" / "c.json", _pasos()
+    for _ in range(2):
+        L.cajas(ts, "horizontal", CSS, r)
+        L.cajas(ts, "vertical", (1080, 1920), r)
+    assert veces == ["horizontal", "vertical"]
+    # Los tiempos no la cambian; el título, sí.
+    L.cajas([{**t, "desde": t["desde"] + 1} for t in ts], "horizontal", CSS, r)
+    assert len(veces) == 2
+    L.cajas([{**ts[0], "titulo": "Otro"}, ts[1]], "horizontal", CSS, r)
+    assert len(veces) == 3
+
+
+def test_sin_lado_la_pagina_y_la_huella_son_las_de_antes(tmp_path, monkeypatch):
+    """Los pilotos no llevan «lado»: su página y su huella no leen lado.css ni lado.js (la huella de antes, parte por parte, la
+    comprueba test_tarjetas). Con «lado», entran las dos cosas."""
+    args = ("horizontal", (3840, 2160), 60, 480)
+    sin, con = _pasos(), _pasos(lado=DER)
+    archivos = [p.read_text(encoding="utf-8") for p in (T.LADO_CSS, T.LADO_JS)]
+    antes = T.pagina_video(sin, "horizontal"), T.huella_video(sin, *args)
+    assert not any(x in antes[0] for x in archivos) and all(x in T.pagina_video(con, "horizontal") for x in archivos)
+    huella = T.huella_video(con, *args)
+    for nombre in ("LADO_CSS", "LADO_JS"):
+        (tmp_path / nombre).write_text("/* otro */", encoding="utf-8")
+        monkeypatch.setattr(T, nombre, tmp_path / nombre)
+    assert (T.pagina_video(sin, "horizontal"), T.huella_video(sin, *args)) == antes
+    assert T.huella_video(con, *args) != huella
+
+
+@pytest.mark.parametrize("formato, css, margen, y", [("horizontal", CSS, 96, "bottom"), ("vertical", (1080, 1920), 64, "top")])
+def test_edge_ajusta_la_tarjeta_y_la_pone_en_su_lado(con_chrome, formato, css, margen, y):
+    """El título guarda sus renglones y su tamaño; la tarjeta mide lo que su texto, con el mismo margen a cada lado y a la misma
+    altura que la de siempre. En el reel sigue arriba, lejos de los botones."""
+    medir = """(t) => { window.cuadro(t); const q = document.querySelector(".t-paso"), r = document.createRange();
+      r.selectNodeContents(q.querySelector(".titulo")); const b = q.getBoundingClientRect(), xs = [...r.getClientRects()];
+      return { left: b.left, right: b.right, top: b.top, bottom: b.bottom, renglones: new Set(xs.map((c) => Math.round(c.top))).size,
+               sobra: b.right - Math.max(...xs.map((c) => c.right)), avance: q.querySelector(".avance").scrollWidth }; }"""
+    from nudos.imprimir import chrome
+    out = {}
+    with chrome() as nav:
+        for lado in (None, *L.LADOS):
+            pg = nav.new_page(viewport={"width": css[0], "height": css[1]})
+            pg.set_content(T.pagina_video(_pasos(**({"lado": lado} if lado else {})), formato), wait_until="load")
+            pg.evaluate("() => window.listo")
+            out[lado] = [pg.evaluate(medir, t) for t in (2.3, 6.3)]
+    for i in range(2):
+        antes, izq, der = (out[k][i] for k in (None, *L.LADOS))
+        for q in (izq, der):
+            assert q["renglones"] == antes["renglones"] and abs(q[y] - antes[y]) < 1
+            assert q["right"] - q["left"] <= antes["right"] - antes["left"] + 2       # el redondeo
+        assert abs(izq["left"] - margen) < 1 and abs(css[0] - der["right"] - margen) < 1
+        assert abs((izq["right"] - izq["left"]) - (der["right"] - der["left"])) < 1
+    assert out[None][0]["renglones"] == 2 and out[IZQ][0]["sobra"] < 45     # el de dos renglones ya no lleva vidrio vacío
+    if formato == "vertical":
+        assert all(q["bottom"] < 0.25 * css[1] for q in out[DER])

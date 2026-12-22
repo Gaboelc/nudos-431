@@ -1,0 +1,5 @@
+/* La tarjeta del paso ajustada a su texto y del lado libre (Gabriel, «B, al lado libre», 22 dic), con el mismo margen a cada
+   lado. Va aparte de tarjetas.css: ver lado.js. */
+.t-paso.derecha { left: auto; right: 96px; }
+.vertical .t-paso.izquierda { left: 64px; right: auto; }
+.vertical .t-paso.derecha { left: auto; right: 64px; }

@@ -29,6 +29,9 @@ GRUPO = "Grupo Guías y Scouts Huetares 431"
 # video que lo lleva, para que las de los demás (los pilotos, los largos) sigan iguales. Ver llamado.js.
 LLAMADO_CSS = CARPETA / "llamado.css"
 LLAMADO_JS = CARPETA / "llamado.js"
+# La tarjeta del paso ajustada y del lado libre, en los 33: también aparte, solo si alguna trae «lado» (nudos/lado.py).
+LADO_CSS = CARPETA / "lado.css"
+LADO_JS = CARPETA / "lado.js"
 
 ICONOS = {"materiales": "cuerda", "pasos": "pasos", "verificacion": "si", "errores": "no", "aplicacion": "tienda",
           "seguridad": "escudo"}
@@ -386,12 +389,19 @@ def _con_llamado(tarjetas: list[dict]) -> bool:
     return any("llamado" in d for d in tarjetas)
 
 
-def _css_js(llamado: bool) -> tuple[str, str]:
-    """tarjetas.css y tarjetas.js; con `llamado`, seguidos de llamado.css y llamado.js."""
+def _con_lado(tarjetas: list[dict]) -> bool:
+    return any("lado" in d for d in tarjetas)
+
+
+def _css_js(llamado: bool, lado: bool = False) -> tuple[str, str]:
+    """tarjetas.css y tarjetas.js; con `llamado`, seguidos de llamado.css y llamado.js, y con `lado`, de lado.css y lado.js."""
     css, js = ((CARPETA / f"tarjetas.{x}").read_text(encoding="utf-8") for x in ("css", "js"))
     if llamado:
         css += "\n" + LLAMADO_CSS.read_text(encoding="utf-8")
         js += "\n" + LLAMADO_JS.read_text(encoding="utf-8")
+    if lado:
+        css += "\n" + LADO_CSS.read_text(encoding="utf-8")
+        js += "\n" + LADO_JS.read_text(encoding="utf-8")
     return css, js
 
 
@@ -399,7 +409,7 @@ def pagina_video(tarjetas: list[dict], formato: str) -> str:
     """La página que dibuja las tarjetas de un video en Edge: `formato` es «horizontal» (1920 × 1080
     de CSS) o «vertical» (1080 × 1920)."""
     datos = {"formato": formato, "tarjetas": tarjetas, "logo": _datos(LOGO, "image/svg+xml"), "fondo": None}
-    css, js = _css_js(_con_llamado(tarjetas))
+    css, js = _css_js(_con_llamado(tarjetas), _con_lado(tarjetas))
     pagina = PAGINA_VIDEO
     for marca, valor in (("/*FUENTES*/", _fuentes()),
                          ("/*TARJETAS_CSS*/", css),
@@ -412,7 +422,7 @@ def pagina_video(tarjetas: list[dict], formato: str) -> str:
 
 
 def huella_video(tarjetas: list[dict], formato: str, tam, fps: int, n: int) -> str:
-    """Sin llamado, la de siempre: la de los 4K hechos de los pilotos no se mueve (la gestora, 4 dic)."""
+    """Sin llamado ni lado, la de siempre: la de los 4K hechos de los pilotos no se mueve (la gestora, 4 dic)."""
     import hashlib
     h = hashlib.sha256()
     partes = (VERSION_VIDEO, json.dumps(tarjetas, sort_keys=True, ensure_ascii=False), formato, list(tam), fps, n,
@@ -420,6 +430,8 @@ def huella_video(tarjetas: list[dict], formato: str, tam, fps: int, n: int) -> s
               LOGO.read_bytes(), PAGINA_VIDEO)
     if _con_llamado(tarjetas):
         partes += (LLAMADO_CSS.read_bytes(), LLAMADO_JS.read_bytes())
+    if _con_lado(tarjetas):
+        partes += (LADO_CSS.read_bytes(), LADO_JS.read_bytes())
     for parte in partes:
         h.update(parte if isinstance(parte, bytes) else json.dumps(parte, default=str).encode())
     return h.hexdigest()[:16]

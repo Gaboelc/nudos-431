@@ -1205,6 +1205,7 @@ def hacer(modelo, previa: bool = False, solo: str | None = None, aviso=print, es
     segundo; si no, en 4K y en 1080 × 1920 a 60, con la copia del visor. Escribe también los
     subtítulos (.srt) y la descripción con los capítulos para YouTube."""
     from . import guion as G
+    from . import lado
     from . import mezcla as MZ
     from . import montaje as MO
     from .prueba_atar import mallas_anfitrion
@@ -1242,6 +1243,7 @@ def hacer(modelo, previa: bool = False, solo: str | None = None, aviso=print, es
         AV.marcar(aviso, "formato", formato=formato)
         mo = (MO.montar_reel(modelo, tramos, formato, voces_reel, errores=err, practica=pr) if vertical
               else MO.montar(modelo, tramos, formato, voces_video, partes, errores=err, practica=pr))
+        lado.poner(modelo, mo, mallas)       # la tarjeta de cada paso, del lado libre (los 33)
         salida = dest / NOMBRES[formato].format(slug=slug)
         inf = armar(modelo, mo, salida, mallas, aviso)
         p = pista(modelo, mo, mallas, aviso)
