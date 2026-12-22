@@ -1496,6 +1496,7 @@ class PoseVideo:
     gaza_arco: bool = False            # si la gaza por el chicote cambia también el arco hasta la cola (`GAZA_CON_ARCO`)
     torcer: bool = False               # si el lazo da media vuelta y los firmes se cruzan en el cuello (`TORCER_LAZO`)
     saca: bool = False                 # si salen gazas que crecen con la cuerda del firme (`SACAR_GAZAS`)
+    lazo: tuple | None = None          # si un lazo entero da media vuelta: cómo, y su medida (`LAZOS`, nudos/lazos.py)
     intermedia: object | None = None   # la pose por la que se llega a esta (`video.intermedias`, `_pose_intermedia`)
     sigue: object | None = None        # en una plantilla, los estados de `intermedia` (la de la ficha) a esta, que
                                        # sigue apretando (`_pose_que_sigue`)
@@ -5392,6 +5393,13 @@ def _tramo_largo_sacar(A: PoseVideo, B: PoseVideo) -> Tramo | None:
     return Tramo(B.n, "firme", A.X.copy(), B.X.copy(), guia, fases)
 
 
+# Los pasos en que un lazo entero da media vuelta, torcido sobre su eje o doblado como una página (nudos/lazos.py),
+# con su medida: en «torcer», lo que el cuello va por encima del pie de la U; en las páginas, la x del eje (d).
+LAZOS = {("silla-de-bombero", 2): ("torcer", 2.0),
+         ("as-de-guia-espanol", 4): ("pagina-crece", 0.0),
+         ("as-de-guia-espanol", 5): ("pagina", 1.0)}   # (nudo, paso)
+
+
 # La cuerda que corre por su camino (no-atan, 21 dic). En la mariposa 5, la silla 4, el arnés 4 y el as de
 # guía español 7, la cuerda que gana el paso entra por el firme y corre por todo el nudo hasta lo nuevo (de
 # 10,6 a 64,8 d), y lo de después queda quieto. Cada nodo en línea recta arrastraba un cruce hasta el lugar de
@@ -5944,7 +5952,13 @@ def _tramo_atado(A: PoseVideo, B: PoseVideo, solido=None, vuelta: bool = False) 
     # Si el firme forma una gaza, se forma volteando una bolsa (sin un anfitrión, que la bolsa no
     # conoce); si no, lo que cambia va guiado nodo a nodo.
     tira = False
-    if B.intermedia is not None:
+    lazo = None
+    if B.lazo is not None:
+        from .lazos import tramo as tramo_de_lazo
+        lazo = tramo_de_lazo(A, B)
+    if lazo is not None:
+        tr = lazo
+    elif B.intermedia is not None:
         tr = _tramo_por_intermedia(A, B, solido, vuelta)
     elif B.apretar is not None:
         tr = _tramo_apretar(A, B)
@@ -6238,6 +6252,8 @@ def _animar_largo_paso(spec, A: PoseVideo, B: PoseVideo) -> Animado:
         B = dataclasses.replace(B, torcer=True)
     if (spec.slug, B.n) in SACAR_GAZAS:
         B = dataclasses.replace(B, saca=True)
+    if (spec.slug, B.n) in LAZOS:
+        B = dataclasses.replace(B, lazo=LAZOS[(spec.slug, B.n)])
     return animar_largo(A, B, _solido_libre(spec, B.n), None if mapa is None else mapa[0],
                         vuelta=spec.slug in VUELTA_NUDOS)
 
