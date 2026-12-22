@@ -40,6 +40,16 @@ ALISAR = 60             # pasadas con que la punta apoyada salva las esquinas de
 DA_VUELTA = 2.0         # d: el radio con que la punta que cuelga se da vuelta hacia abajo
 
 
+# La tela del cuello en el dibujo: fruncida pero blanda, se abomba entre las vueltas y ellas la hunden. En la escena el
+# cuello es el cilindro del poste de la ficha (1,5 d), donde se apoya la cuerda: la tela nunca queda más adentro.
+CUELLO = ((33.0, 11.0), (37.5, 7.5), (41.0, 3.9), (43.0, 2.7), (45.0, 2.3), (46.7, 2.25), (48.5, 2.3), (50.0, 2.5),
+          (51.5, 3.0), (54.0, 4.6), (56.5, 5.2))     # (altura, radio), d: la tela suelta
+CUELLO_Z = (37.5, 54.0, 0.15)       # d: de dónde a dónde, y cada cuánto un anillo
+CUELLO_LADOS = 144                  # múltiplo de los 72 del resto del saco
+SUBE_LA_TELA = 1.2                  # d que sube la tela por cada d que se aparta, de lado, de la cuerda que la hunde
+CUERDA_R = 0.49                     # d: un pelo menos que la cuerda, para que no quede una raya de luz entre las dos
+
+
 def _q(s: float) -> int:
     return int(round(s * P.FPS))
 
@@ -67,6 +77,29 @@ def sobre_el_saco(W, saco: dict, peso) -> np.ndarray:
     mueve = np.where(dentro, (R - r) * np.asarray(peso, float), 0.0)
     W[:, :2] += hacia * mueve[:, None]
     return W
+
+
+def tela_del_cuello(W, saco: dict) -> dict:
+    """La tela del cuello con la cuerda W encima (con el saco en su lugar): las alturas de sus anillos (`z`, desde el
+    fondo), su radio suelta (`libre`) y hasta dónde la deja llegar la cuerda en cada lado (`tope`, anillos × lados)."""
+    from scipy.interpolate import PchipInterpolator
+    z = np.arange(CUELLO_Z[0], CUELLO_Z[1] + 1e-6, CUELLO_Z[2])
+    th = np.linspace(0.0, 2 * np.pi, CUELLO_LADOS, endpoint=False)
+    Q = P.remuestrear(np.asarray(W, float), 0.1) - np.asarray(saco["en"], float)
+    Q = Q[(Q[:, 2] > z[0] - 3.0) & (Q[:, 2] < z[-1] + 3.0)]
+    tope = np.full((len(z), len(th)), np.inf)
+    r, a = np.hypot(Q[:, 0], Q[:, 1]), np.arctan2(Q[:, 1], Q[:, 0])
+    Q, r, a = Q[r < 8.0], r[r < 8.0], a[r < 8.0]
+    for i, zi in enumerate(z):
+        cerca = np.abs(Q[:, 2] - zi) < 3.0
+        if not cerca.any():
+            continue
+        lado = r[cerca] * np.angle(np.exp(1j * (th[:, None] - a[cerca])))
+        s = np.hypot(lado, zi - Q[cerca, 2])
+        baja = np.sqrt(np.maximum(CUERDA_R ** 2 - s ** 2, 0.0))
+        tope[i] = (r[cerca] - baja + SUBE_LA_TELA * np.maximum(s - CUERDA_R, 0.0)).min(axis=1)
+    alto, radio = np.asarray(CUELLO, float).T
+    return {"z": z, "libre": PchipInterpolator(alto, radio)(z), "tope": np.maximum(tope, saco["perfil"][8][0])}
 
 
 def colgada(p0, t0, largo: float, h: float, saco: dict) -> np.ndarray:

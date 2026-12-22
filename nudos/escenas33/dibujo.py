@@ -73,6 +73,22 @@ def cuadros_de(e, k: int, carpeta: Path, estilo: str, hechas: dict) -> list[dict
     return out
 
 
+def telas_de(e, escena: str, k: int, carpeta: Path, hechas: dict) -> dict:
+    """La tela que la cuerda mueve en el cuadro k (el cuello del saco), en `carpeta`: el objeto y su archivo. La cuerda
+    se lleva al saco parado en su lugar, así que mientras lo levantan la tela es la misma."""
+    if escena != "saco-de-arroz":
+        return {}
+    from .saco import tela_del_cuello
+    M = np.linalg.inv(np.asarray(e.movimientos["saco"][k], float))
+    W = np.round(_sin_nan(e.cuerda(k)) @ M[:3, :3].T + M[:3, 3], 4)
+    clave = ("tela", W.tobytes())
+    if clave not in hechas:
+        ruta = carpeta / f"tela-saco-{k:05d}.npz"
+        np.savez(ruta, **tela_del_cuello(W, e.datos["saco"]))
+        hechas[clave] = str(ruta)
+    return {"saco": hechas[clave]}
+
+
 def lote(e, escena: str, slug: str, carpeta: Path, cuadros: list[tuple[int, str]], ancho: int, alto: int,
          muestras: int, aviso=print) -> Path:
     """El lote de render/blender/lugares.py con la escena `e` en su lugar: un cuadro por cada (cuadro de la escena,
@@ -100,6 +116,12 @@ def lote(e, escena: str, slug: str, carpeta: Path, cuadros: list[tuple[int, str]
                         "fov": float(c["fov"])}}
         if e.movimientos:
             t["movimientos"] = {n: np.asarray(M[k], float).tolist() for n, M in e.movimientos.items()}
+        telas = telas_de(e, escena, k, carpeta / "mallas-cuadros", hechas)
+        if telas:
+            t["telas"] = telas
+            for o in datos["objetos"]:
+                if o["nombre"] in telas:
+                    o.setdefault("cuello", telas[o["nombre"]])
         trabajos.append(t)
     datos["cuadros"] = {"toldo": None, "trabajos": trabajos}
     motor, _ = motor_y_muestras(MOTOR_VIDEO)
