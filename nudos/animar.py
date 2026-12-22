@@ -785,7 +785,9 @@ APRETAR_CON_EL_MOTOR = {"constrictor"}
 # regla con dos cuerdas (pedido de la gestora, 19 dic; falta que Gabriel lo vea): con el motor, 55,3 d por cuerda, y la
 # ficha, 26,3. El prusik, con su ficha nueva (21 dic): el motor toma el segundo firme del cordino por un chicote, lo tira
 # de la punta de la última vuelta y lo separa del otro; con las rondas, los tramos salen del medio, como en el terminado
-# de la ficha. En la vuelta de escota y el rizo el del motor aprieta más (19 dic, por cuerda: 20,2 contra 24,8, y 11,4
+# de la ficha, y aprieta más: entre su primer y su último contacto con la gruesa quedan 117,0 d de cordino, y con el
+# motor, 142,5 (de 156,6). `cuerpo_cuerdas` no sirve para compararlos: cuenta los dos tramos, que van juntos, y la gruesa
+# no se toca a menos de CONTACTO, así que da infinito. En la vuelta de escota y el rizo el del motor aprieta más (19 dic, por cuerda: 20,2 contra 24,8, y 11,4
 # contra 16,6 y 14,4) y queda el del motor.
 APRETAR_COMO_FICHA_CUERDAS = {"pescador", "pescador-doble", "prusik"}
 CONTACTO = 1.25        # d: dos nodos de la cuerda a menos de esto se tocan (el grueso es 1 d)
