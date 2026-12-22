@@ -1075,7 +1075,9 @@ TOMAS = {
                         "acerca_ancho": (1.39, 6.7, 9.2), "acerca": (1.4, 13.6, 15.2)},
         "poste-balde-cerca": {"mira": (-87.5, 235.0, 100.0), "dist": 50.0, "elev": 8.0, "giro": -25.0,
                               "alto": 1.3},
-        "balde-colgado": {"mira": (-92.0, 232.0, 68.0), "dist": 220.0, "elev": 8.0, "giro": -25.0, "alto": 1.5},
+        # En el horizontal, más abajo y más lejos: el fondo del balde colgado se salía del cuadro.
+        "balde-colgado": {"mira": (-92.0, 232.0, 68.0), "ancho": (-92.0, 232.0, 52.0), "dist": 240.0, "elev": 8.0,
+                          "giro": -25.0, "alto": 1.375},
         "balde-lejos": {"mira": (-70.0, 190.0, 70.0), "dist": 470.0, "elev": 13.0, "giro": -25.0, "alto": 1.6},
         # El constrictor en la boca del saco: «saco» es la del lugar aprobado.
         "saco": {"mira": (-140.0, 160.0, 44.0), "pos": (-161.0, 202.3, 52.3), "alto": 1.4},
