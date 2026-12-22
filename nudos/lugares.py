@@ -1055,12 +1055,13 @@ def tensor_hacia(X, e: dict, p) -> np.ndarray:
 
 
 def _poner_vientos(nombre: str, slug: str, p: dict, l: Lugar, datos: dict, carpeta: Path, aviso) -> None:
-    """Los ocho vientos de la tienda: cada uno sale de su anilla, atado con el nudo de liberación rápida, y termina en la copia del tensor ajustable de
-    su estaca (el firme, que en la ficha llega por +x, hacia la anilla). El roto tiene en el medio la copia del
-    pescador, y el de atrás del palo le da una vuelta al árbol."""
+    """Los ocho vientos de la tienda: cada uno sale de su anilla, atado con el nudo de liberación rápida, y termina en su
+    estaca con el tensor ajustable de la ficha, inclinado hacia su línea, que va derecha entre los dos nudos (Gabriel,
+    21 dic), como los del asta. El roto tiene en el medio la copia del pescador, y el de atrás del palo le da una vuelta
+    al árbol."""
     from .escenas33.puntas import en_la_anilla
-    X, h = U.apretado(slug, aviso=aviso)
-    X = X if X[0, 0] >= X[-1, 0] else X[::-1]       # el firme llega por +x (la ficha)
+    from .escenas33.redondo import linea
+    X, h = tensor_de_la_ficha(slug), U.apretado(slug, aviso=aviso)[1]
     for v in p["vientos"]:
         a = l.objeto(v["anilla"])
         seno = en_la_anilla(a)
@@ -1071,9 +1072,9 @@ def _poner_vientos(nombre: str, slug: str, p: dict, l: Lugar, datos: dict, carpe
             P = _unir(seno, _tramo(seno[-1], w, fin[0], _hacia(fin, 0, 2), VIENTO_COMBA), fin)
             datos["cuerdas"].append(_malla(v["nombre"], P, carpeta, 1.0, TIENDA_ESTILO, h))
             continue
-        Y, _ = _en_la_estaca(X, l.objeto(v["estaca"]).datos, a.datos["centro"])
+        Y = tensor_hacia(X, l.objeto(v["estaca"]).datos, seno[-1])
         if not v["roto"]:
-            P = _unir(seno, _tramo(seno[-1], w, Y[0], _hacia(Y, 0, 3), VIENTO_COMBA), Y)
+            P = _unir(seno, *linea(seno[-1], w, Y[0], _hacia(Y, 0, 3), VIENTO_COMBA), Y)
             datos["cuerdas"].append(_malla(v["nombre"], P, carpeta, 1.0, TIENDA_ESTILO, h))
             continue
         # El roto: las dos partes, unidas con la copia del pescador a medio camino, con su cara de lado.
