@@ -39,7 +39,7 @@ Queda 1,5 d más abajo que la copia del lugar, porque el cordón cargado se ende
 - **Diagonal:** aprobado por Gabriel («Apruebo», 21 dic) con `diagonal-previa-2.mp4` (c927794), visto por detrás. Queda como está. Falta el dibujo en Blender, en la ventana que dé la gestora.
 - **Simple en el ojal:** aprobado por Gabriel («Apruebo», 21 dic) con `ojal-previa-4.mp4`: al atarlo se ve desde arriba y en el final la lona se ve todo el viento (32–49° de la cámara). Queda como está. Falta el dibujo en Blender.
 - **Ocho en la roldana:** la A1 (Gabriel, 21 dic), la driza sola. Con su previa (`roldana-previa-5.mp4`), mandada a la gestora. El ocho flojo se ata 1 d apartado del palo y con su centro donde mira «ocho» (`roldana.al_atar`): antes entraba 0,9 d en el palo y se salía del cuadro.
-  - Por decidir: la cámara mientras corre. Con la curva de los planos (`roldana-sube-con-los-planos.mp4`), el ocho queda fuera del cuadro 7,2 de 8 s; la previa lo sigue (`roldana.siguiendo`, en `datos["sigue"]`). Si queda así, al conectar el video hay que usar esa cámara, también en vertical.
+  - La cámara mientras corre sigue al ocho (Gabriel, 21 dic: «A»): la toma «roldana» del plan `correr`, que da `roldana.siguiendo` en `datos["sigue"]`. `previa.camaras` la pasa al vertical, como a las demás tomas que siguen algo. Al conectar el video, usar `previa.camaras`, no la toma quieta.
   - La esquina del chicote al final del paso 2 (42° en 1 d) viene de la pieza atada (`ocho-esquina.png`).
   - Por decidir: el final. «asta-medio» estaba encuadrado para la bandera; recomendado, «roldana» y «asta-entera» (`roldana-finales-A-B.png`).
 - **Ninguna bandera toca el suelo,** ni al subir ni al bajar: vale también para el nudo aguja, la vuelta de cornamusa y el amarre redondo.
