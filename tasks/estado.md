@@ -73,7 +73,7 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 |---|---|---|---|
 | El atado de los 33 | `tasks/t/atado-33.md` | En `main` (640a7806); se sellan las piezas y se ata la media llave en el árbol y los que faltan | La media llave, que todavía no llega a su pose |
 | Los nudos de dos cuerdas | `tasks/t/dos-cuerdas.md` | El prusik, en `claude/prusik-sobre-main-2`: la ficha, aprobada; el movimiento, propuesto | El filtro 1 con cuerda y lo que diga Gabriel |
-| Los nudos que no ataban | `tasks/t/no-atan.md` | La silla y el paso 2 del as de guía español, aprobados; todo en `claude/no-atan-sobre-main` | Volver a atar los tres nudos y su suite, después de las escenas |
+| Los nudos que no ataban | `tasks/t/no-atan.md` | La silla, el arnés y el as de guía español, aprobados y sin fallas en `claude/no-atan-sobre-main` | Su suite, después de que entren las escenas |
 | Las escenas de los 33 | `tasks/t/escenas-33.md` | En `claude/escenas-33-sobre-main`, sin choques y con los 36 nudos iguales a los de `main`; el saco, la liberación, el atado de leña, el balde y el puño de mono, en la fila | Armar otra vez sus escenas y la suite; lo que diga Gabriel |
 | El aspecto de los videos | `tasks/t/aspecto-videos.md` (en su rama) | La mesa, elegida; la cinta, la luz, la tarjeta y el brillo, en la fila | Lo que elija Gabriel |
 | El atado por paso y lo que queda de la suite | `tasks/t/revision-22dic.md` | Aprobados | Las integraciones |
@@ -88,8 +88,8 @@ El motor, en varias sesiones a la vez; la tarjeta, de a una (`CLAUDE.md`). Lo qu
 |---|---|---|---|
 | El prusik en el video | En espera del filtro 1 y de lo que diga Gabriel del movimiento | Quieta | local_56a42590-3b12-4691-9aa2-f50a1f167d7b |
 | El atado de los 33 | Sella las piezas y ata la media llave en el árbol; después, los que faltan para las escenas | En marcha | local_9ece8602-e5a4-4e6f-900a-e8c484665039 |
-| Los nudos que todavía no atan | Ata otra vez el español, la silla y el arnés; después de las escenas, su suite | En marcha | local_bf30ee69-4618-4038-894c-5b83d5e19692 |
-| Las escenas de «En la práctica» de los 33 | Arma otra vez las 13 escenas y dibuja la previa final del ocho; después, la suite | En marcha | local_da61a81c-0fbc-4731-af40-6c9ed8ace463 |
+| Los nudos que todavía no atan | Los tres nudos, atados otra vez y sin cambios; falta su suite, después de las escenas | Quieta | local_bf30ee69-4618-4038-894c-5b83d5e19692 |
+| Las escenas de «En la práctica» de los 33 | Su suite entera, cuando el atado suelte la máquina; si pasa, entra a `main` | En marcha | local_da61a81c-0fbc-4731-af40-6c9ed8ace463 |
 | La previa rápida de cada nudo | Terminada, en `main`; se puede archivar cuando Gabriel diga | Quieta | local_1f238737-561d-4916-a560-3a3561f2560c |
 | El aspecto de los videos: mesa, luz y cuerda | Cuatro láminas listas; espera lo que elija Gabriel | Quieta | local_2c1ac54a-090a-4adb-8b9d-3e4c154c38d5 |
 | YouTube: subir los videos y crecer en vistas | Espera los números del as de guía, del 24 al 31 dic | Quieta | local_a60b4d76-d16d-48b3-87cb-e69861dc82bd |
