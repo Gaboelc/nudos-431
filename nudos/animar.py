@@ -1377,6 +1377,11 @@ COLA_ATRAS_ACOSTADA = math.radians(30)   # y la acostada, a menos de esto (`_gir
 COLA_ENCIMA = 1.05     # d: la cola que cae encima de la cuerda (`_cola_encima`) va a esto de su eje
 COLA_CAIDA = 0.15      # 1/d: donde cruza, cae en una parábola z = alto − COLA_CAIDA·u² (radio 3,3 d)
 COLA_SUBE = 0.6        # 1/d: y sube a cruzar en una más cerrada (1 d en 1,3 d): la punta la sostiene
+# Los pasos en que esa cola, al salir de la punta, sube apoyada en el borde del anfitrión (`_cola_encima` con
+# `borde`). Eslinga de barril 1 (la gestora, 21 dic: suavizar la joroba antes de atarla): la punta queda contra
+# el costado del barril, bajo el borde; seguía con su pendiente hasta 0,7 d sobre la tapa, bajaba a ella y hacía
+# un pico (107° en 1 d). Apoyada en el borde redondo, 55°. No la vuelta de braza 2, que se queda como está.
+COLA_EN_EL_BORDE = {("eslinga-de-barril", 1)}
 SOLIDO_ALTO = 30.0     # d: hasta esta altura se mira si la cola pasa bajo el anfitrión
 TOL_FICHA = 0.02       # d: el tramo de la ficha, a esto de la ficha (fuera de la bolsa)
 # La bolsa (T21c). Antes, la cola que no cabía en la mesa subía en arco fuera del cuadro: en el
@@ -1831,7 +1836,7 @@ def _cola_u(Xf, hf, largo: float, otros, solido, meta, caja):
     return P, _largos_acum(P)
 
 
-def _cola_encima(Xf, hf, largo: float, otros, solido=None):
+def _cola_encima(Xf, hf, largo: float, otros, solido=None, borde=False):
     """La cola de más que no cabe acostada ni en una bolsa (el atado de los 33, 8 dic): la mano la
     deja caer (Gabriel, 9 dic: en el paso 3 del nudo aguja, «Que lo deje caer»), y queda acostada
     en la primera dirección que cabe, como `_cola`, pero encima de lo que cruza: de la cuerda, a
@@ -1840,7 +1845,8 @@ def _cola_encima(Xf, hf, largo: float, otros, solido=None):
     la cola sale por encima de él; en la vuelta de braza, la eslinga de barril y el ballestrinque
     doble la punta está sobre el palo o el barril, y la cola baja apoyada en él. No pasa a menos de
     dmin de la cuerda (salvo al arrancar, que puede ir tan cerca como la punta) ni entra en el
-    anfitrión. Da los puntos (M, 3) y su largo desde la punta, o None."""
+    anfitrión. Con `borde` (COLA_EN_EL_BORDE), al arrancar no sigue con la pendiente de la punta: sube
+    apoyada en el anfitrión. Da los puntos (M, 3) y su largo desde la punta, o None."""
     from scipy.spatial import cKDTree
 
     from .fisica.contacto import DMIN, VECINOS
@@ -1884,7 +1890,11 @@ def _cola_encima(Xf, hf, largo: float, otros, solido=None):
         Q = np.column_stack([np.repeat(q[None], len(alturas), axis=0), alturas])
         for i in range(len(alturas) - 1, -1, -1):
             if float(solido.penetracion(Q[i:i + 1])) > 0.0:
-                return float(alturas[min(i + 1, len(alturas) - 1)])
+                a, b = float(alturas[i]), float(alturas[min(i + 1, len(alturas) - 1)])
+                for _ in range(8 if borde else 0):      # de a 0,1 d, el borde sale en escalones
+                    mid = (a + b) / 2
+                    a, b = (mid, b) if float(solido.penetracion(np.array([[*q, mid]]))) > 0.0 else (a, mid)
+                return b
         return apoyo
 
     for g in giros:
@@ -1916,7 +1926,12 @@ def _cola_encima(Xf, hf, largo: float, otros, solido=None):
         # Desde la punta sale con su pendiente, y en COLA_ARRANQUE pasa a lo de arriba: con lo más alto
         # de las dos, se juntaban en una V (en el paso 2 de la vuelta de braza, a 0,90 d de sí misma).
         w = _suave5(u / COLA_ARRANQUE)
-        z = np.maximum(apoyo, (1 - w) * (z0 + pend0 * u) + w * z)
+        if borde and solido is not None:
+            sube = u < COLA_ARRANQUE
+            z[sube] = np.maximum(z0, [sobre_solido(q) for q in pts[sube]])
+            z[0] = z0
+        else:
+            z = np.maximum(apoyo, (1 - w) * (z0 + pend0 * u) + w * z)
         P = np.column_stack([pts, z])
         pide_d = np.where(u < COLA_ARRANQUE, min(DMIN, 0.9 * d0), DMIN)
         if np.any(espacio.query(P)[0] < pide_d - 1e-6):
@@ -2207,12 +2222,12 @@ def _deposito(Xf, hf, o: float, N: int, h: float) -> np.ndarray:
 
 
 def _pose_video(Xf, hf, o, largo, cola, N, h, bolsa=None, solido=None, encima=False, aire=False,
-                camara=True, u=None, radio=COLA_RADIO):
+                camara=True, u=None, radio=COLA_RADIO, borde=False):
     """La cuerda del video de una pose: el depósito sigue derecho al firme de la ficha, la ficha
     va remuestreada en la grilla del video y la cola sale de su punta, acostada (`_cola`). Con
     `bolsa` (a, b, Y, sf), no hay cola: el tramo de a a b de la ficha va inflado (Y, en los puntos
     sf de la ficha) y mide `cola` más. Con `encima`, la cola cae encima de lo que cruza
-    (`_cola_encima`), y con `aire`, va por el aire (`_cola_aire`). Con `u` (meta, caja), va en U
+    (`_cola_encima`; con `borde`, apoyada en el del anfitrión), y con `aire`, va por el aire (`_cola_aire`). Con `u` (meta, caja), va en U
     (`_cola_u`). `radio` es el de la curva de la cola acostada. Da la cuerda y el mapa σ de la ficha → σ (None sin bolsa)."""
     sig = np.arange(N) * h
     X = np.empty((N, 3))
@@ -2239,7 +2254,8 @@ def _pose_video(Xf, hf, o, largo, cola, N, h, bolsa=None, solido=None, encima=Fa
             X[j] = _en(Xf, hf, s)
     if co.any():
         if encima or aire:
-            C = (_cola_encima if encima else _cola_aire)(Xf, hf, cola + h, [X[dep]], solido)
+            C = (_cola_encima(Xf, hf, cola + h, [X[dep]], solido, borde=borde) if encima
+                 else _cola_aire(Xf, hf, cola + h, [X[dep]], solido))
         else:
             C = None if u is None else _cola_u(Xf, hf, cola + h, [X[dep]], solido, *u)
             if C is None:
@@ -2375,7 +2391,8 @@ def poses_video(modelo, deposito: float = DEPOSITO_FINAL) -> list[PoseVideo]:
         b = bolsas.get(k)
         try:
             X, mapa = _pose_video(Xf[k], hf[k], o[k], L[k], cola[k], N, h, b, sol[k], encima[k], aire[k],
-                                  camara=camara[k], u=en_u[k], radio=radio[k])
+                                  camara=camara[k], u=en_u[k], radio=radio[k],
+                                  borde=(spec.slug, r.n) in COLA_EN_EL_BORDE)
         except TrazadoError as e:
             raise TrazadoError(f"Paso {r.n}: {e}") from e
         p = PoseVideo(r.n, X, h, o[k], L[k], 0.0 if b else cola[k], Xf[k], hf[k], None, r.esperada,
