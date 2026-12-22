@@ -864,6 +864,8 @@ CHICOTE_SUELTO = 0.5   # d: el chicote se dobla desde esto después del último 
 CHICOTE_DOBLA = 2.5    # d: en esto pasa de ir derecho a caer, y otra vez de caer a acostarse. Antes giraba entero
                        # en un nodo, 63°, y en la escena del saco se veía una esquina (21 dic)
 CHICOTE_BAJA = math.radians(60.0)   # la pendiente con que cae
+CHICOTE_CAE = 1.0      # s: lo que tarda en caer
+CHICOTE_ANTES = 0.4    # s: cuánto antes de que el nudo termine de cerrarse empieza a caer
 CHICOTE_ESTADOS = 8    # estados en que cae (`_repartir_apretado` les da el tiempo)
 
 
@@ -903,6 +905,21 @@ def _chicote_a_la_mesa(Y, P, estados: int = CHICOTE_ESTADOS) -> list[np.ndarray]
         Z[a:] = cae(float(_suave(k / estados)), corto)
         out.append(Z)
     return out
+
+
+def _con_chicote(X: list, caida: list) -> list:
+    """Los cuadros X del nudo que se cierra, con el chicote que cae después (`caida`, de `_chicote_a_la_mesa`):
+    cada uno arranca y frena por su cuenta, y el chicote empieza CHICOTE_ANTES s antes de que el nudo
+    termine, cuando ya va frenando. Con un solo arranque y un solo frenado para los dos, el cambio de uno a
+    otro caía a la velocidad más alta: el nudo entero se corría 0,4 d en 4 cuadros y paraba en seco (la sesión de
+    las escenas, 21 dic)."""
+    from .fisica.atar import FPS as _FPS
+    if not caida:
+        return X
+    Y = X[-1]
+    C = _repartir_apretado([Y] + caida, CHICOTE_CAE)
+    k = max(0, len(X) - 1 - int(round(CHICOTE_ANTES * _FPS)))
+    return X[:k] + [X[min(k + i, len(X) - 1)] + (c - Y) for i, c in enumerate(C)]
 
 
 def _rondas_como_ficha(spec, final, mapa: list | None = None) -> list[np.ndarray]:
@@ -1065,9 +1082,11 @@ def animar_apretado(spec, modelo) -> Animado | None:
             return Animado(final.n + 1, "apretar", a.X, {}, {}, {"apretar": (1, len(a.X) - 1)}, a.fallas,
                            {**a.medidas, "estados": len(estados),
                             "distancia": round(float(np.max(np.linalg.norm(Z - A, axis=1))), 3)})
-        if pose is not None and spec.slug in CHICOTE_A_LA_MESA:
-            estados += _chicote_a_la_mesa(estados[-1], pose.X)
         X = _repartir_apretado(estados)
+        if pose is not None and spec.slug in CHICOTE_A_LA_MESA:
+            caida = _chicote_a_la_mesa(estados[-1], pose.X)
+            estados += caida
+            X = _con_chicote(X, caida)
         if como_ficha and hasattr(pose, "cuerdas"):
             X = _apartar(X, float(pose.h), pose.cortes, pose.grosores, solido)
     cuerdas = ({"cortes": pose.cortes, "grosores": list(pose.grosores)} if hasattr(pose, "cuerdas")
@@ -1236,8 +1255,8 @@ APRETAR_MARGEN = 0.95  # el apretado de un nudo libre dura más que APRETAR si h
                        # nodo pase de esto de SALTO de un cuadro al siguiente (`_repartir_apretado`)
 
 
-def _repartir_apretado(estados: list) -> list:
-    """Los cuadros del apretado: los estados, repartidos en APRETAR s por lo que avanzan (lo más
+def _repartir_apretado(estados: list, segundos: float = APRETAR) -> list:
+    """Los cuadros del apretado: los estados, repartidos en `segundos` por lo que avanzan (lo más
     que se mueve un nodo de uno al siguiente), con arranque y frenado suaves y en línea recta
     entre dos estados seguidos. El primero es el primer estado. Si en APRETAR s un nodo saltaría
     más de APRETAR_MARGEN·SALTO de un cuadro al siguiente, dura lo justo para que no: con el
@@ -1249,7 +1268,7 @@ def _repartir_apretado(estados: list) -> list:
     d = np.array([0.0] + [float(np.max(np.linalg.norm(b - a, axis=1)))
                           for a, b in zip(estados[:-1], estados[1:])])
     s = np.cumsum(d) / max(float(d.sum()), 1e-12)
-    nf = max(2, int(round(APRETAR * _FPS)))
+    nf = max(2, int(round(segundos * _FPS)))
     while float(d.sum()) * float(np.max(np.diff(_suave_t(nf + 1)))) > APRETAR_MARGEN * SALTO:
         nf += 1
     X = [estados[0]]
