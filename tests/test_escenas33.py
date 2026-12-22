@@ -2498,3 +2498,17 @@ def test_una_cuerda_que_se_arruga_en_ondas_y_vuelve_es_una_falla():
     assert ERa.con_ondas([cuadro(0.3 * k / 200) for k in range(200)], visible, h) == []                 # se dobla y se queda
     con = [cuadro(0.5 * np.exp(-((k - 100) / 20.0) ** 2)) for k in range(200)]
     assert "se ondula" in ERa.con_ondas(con, visible, h)[0]
+
+
+def test_el_puno_colgado_muestra_el_lado_en_que_se_cruzan_las_vueltas():
+    h, Xf = 0.2, _puno_falso()
+    c, i0 = ERa.centro_del_puno(Xf)
+    z = np.linspace(160.0, 400.0, 241)
+    cuelga = np.column_stack([0 * z, 0 * z, z])                 # del puño hacia arriba
+    mira = np.array([0.6, -0.8, 0.0])
+    X, _ = ERa.con_el_nudo([cuelga], Xf, h, mira, ERa.cara())
+    a, b = Xf[i0:] - Xf[i0:].mean(0), X[-1][i0:] - X[-1][i0:].mean(0)
+    U, _, V = np.linalg.svd(a.T @ b)
+    R = V.T @ np.diag([1, 1, np.sign(np.linalg.det(V.T @ U.T))]) @ U.T
+    d = R @ ERa.cara()
+    assert abs(d[0] * mira[1] - d[1] * mira[0]) < 0.05 and d @ mira > 0
