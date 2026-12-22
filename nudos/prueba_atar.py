@@ -553,6 +553,38 @@ def fallas_de_ondas(X, visible=None, cada: int = 3) -> list[str]:
             f"hasta {cuantos[peor]} dobleces alternados seguidos en el cuadro {peor}"]
 
 
+# El gancho de la punta: en sus últimos GANCHO_LARGO d la cuerda dobla para un lado y enseguida vuelve. En la media llave
+# del árbol (22 dic) la mano llevaba la punta corrida hacia atrás, y se vio 1,1 s; en 16 nudos hechos, lo más es 0,5 s.
+GANCHO_LARGO = 6.0           # d
+GANCHO_DOBLA = 40.0          # grados: lo que dobla para cada lado, menos lo que queda doblada al final
+GANCHO_DURA = 0.8            # s
+
+
+def gancho_punta(X, h: float) -> float:
+    """Cuántos grados dobla la punta de la cuerda X para un lado y vuelve: 0 en una curva o una U, por cerrada que sea."""
+    c = max(1, round(0.6 / h))
+    P = np.asarray(X, float)[-1 - round(GANCHO_LARGO / h):]
+    t = P[c::c] - P[:-c:c]
+    t /= np.maximum(np.linalg.norm(t, axis=1), 1e-9)[:, None]
+    g = np.degrees(np.arccos(np.clip(t @ t.T, -1.0, 1.0)))
+    return max((float((np.minimum(g[:j, j][:, None], g[j, j + 1:][None]) - g[:j, j + 1:]).max())
+                for j in range(1, len(t) - 1)), default=0.0)
+
+
+def avisos_de_punta(X, cada: int = 3) -> list[str]:
+    """Un aviso, no una falla, si la punta va en gancho GANCHO_DURA s o más en los cuadros X de un paso."""
+    if len(X) < 2:
+        return []
+    h = float(np.median(np.linalg.norm(np.diff(np.asarray(X[0], float), axis=0), axis=1)))
+    g = {i: gancho_punta(X[i], h) for i in range(0, len(X), cada)}
+    malos = [i for i, v in g.items() if v > GANCHO_DOBLA]
+    if len(malos) * cada < GANCHO_DURA * FPS:
+        return []
+    peor = max(g, key=g.get)
+    return [f"la punta va doblada en gancho {len(malos) * cada / FPS:.1f} s, entre los cuadros {malos[0]} y {malos[-1]}; "
+            f"mírala en el cuadro {peor}"]
+
+
 def prueba(slugs=PILOTOS, destino: Path = DESTINO, video: bool = True, previa: bool = True,
            apretado: bool = True) -> dict:
     """Ata cada nudo con el motor, guarda sus cuadros y, si se pide, dibuja sus videos. Con `apretado`, también lo
@@ -579,13 +611,16 @@ def prueba(slugs=PILOTOS, destino: Path = DESTINO, video: bool = True, previa: b
         fallas = [f for a in animados for f in
                   [*a.fallas, *(f"{'el apretado' if a.modo == 'apretar' else f'paso {a.n}'}: {g}"
                                for g in fallas_de_ondas(a.X, getattr(a, "visible", None)))]]
+        avisos = [f"paso {a.n}: {g}" for a in animados for g in avisos_de_punta(a.X)]
         informe[slug] = {"segundos_motor": round(time.time() - t, 1),
-                         "segundos_video": round(len(cuadros) / FPS, 1), "fallas": fallas,
+                         "segundos_video": round(len(cuadros) / FPS, 1), "fallas": fallas, "avisos": avisos,
                          "tramos": {a.n: a.medidas for a in animados}}
         print(f"{slug}: {len(cuadros)} cuadros ({len(cuadros) / FPS:.1f} s) en "
               f"{time.time() - t:.0f} s; {len(fallas)} fallas", flush=True)
         for f in fallas:
             print("  -", f, flush=True)
+        for f in avisos:
+            print("  AVISO:", f, flush=True)
         if apretado:
             r = {**revisar_apretado(m, final), "segundos_motor": round(t_final, 1)}
             ruta = imagen_finales(m, final, destino / f"{slug}-finales.png")

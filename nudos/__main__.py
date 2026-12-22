@@ -319,6 +319,7 @@ def main(argv=None) -> int:
 
 def _atar_lugar(slug: str, carpeta: Path) -> int:
     from .piezas_lugar import atar_lugar
+    from .prueba_atar import avisos_de_punta
     try:
         tramos = atar_lugar(slug, carpeta)
     except ValueError as e:
@@ -328,6 +329,9 @@ def _atar_lugar(slug: str, carpeta: Path) -> int:
     print(f"{slug}: {len(tramos)} tramos en {carpeta}; fallas: {len(fallas)}")
     for f in fallas[:5]:
         print(f"  {f}")
+    for t in tramos:
+        for f in avisos_de_punta(t.X):
+            print(f"  AVISO: paso {t.n}: {f}")
     return 1 if fallas else 0
 
 
