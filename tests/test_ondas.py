@@ -41,7 +41,7 @@ def test_no_cuenta_lo_que_todavia_lleva_la_mano():
     assert fallas_de_ondas(X, visible=[15.0] * 61) == []
 
 
-@pytest.mark.parametrize("pieza, mal", [("puno-de-mono", True), ("puno-de-mono-22dic", False)])
+@pytest.mark.parametrize("pieza, mal", [("puno-de-mono", True), ("puno-de-mono-22dic-c", False)])
 def test_el_puno_de_mono_antes_y_ahora(pieza, mal):
     ruta = Path("D:/nudos/cuadros") / pieza / "atado.npz"
     if not ruta.exists():
