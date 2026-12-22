@@ -67,6 +67,12 @@ DEL_ASTA = ("asta-abajo", "asta-arriba", "cancamo", "roldana", "cornamusa")
 # el amarre se vea como en ella; al pararse el asta pasan a la toma aprobada.
 SIGUE = {"amarre": (0, ACUESTA - 90.0, 52.0, 56.0), "amarre-cerca": (0, ACUESTA - 90.0, 52.0, 42.0),
          "amarres": (None, 58.6, 35.0, 211.0)}
+INCLINA_DESDE = 3.0     # d: del eje del palo a donde el firme de la media llave empieza a bajar hacia su estaca
+INCLINA_R = 4.0         # d: y el radio con que dobla: termina antes del primer cote
+TENSOR_R = 10.0         # d: el radio con que el tensor de cada viento dobla hacia su línea, desde la cara de la estaca
+COTES = 12.0            # d: lo que ocupan los dos cotes en el firme, desde donde termina la copia
+CHICOTE_LIBRE = 1.5     # d: lo que sigue derecho el chicote de un viento al salir de los cotes, antes de colgar
+CHICOTE_DOBLA = 1.5     # d: y el radio con que dobla hacia abajo
 
 
 def _q(s: float) -> int:
@@ -196,6 +202,66 @@ def linea(p, w, q, t, comba: float) -> tuple[np.ndarray, np.ndarray, np.ndarray]
     return A, (1 - u) * a + u * b - 4 * comba * u * (1 - u) * Z, B[::-1]
 
 
+def doblado(Q, o, u, v, desde: float, radio: float, ang: float) -> np.ndarray:
+    """La cuerda Q de un nudo con lo que está a más de `desde` de o, en la dirección u, girado `ang` de u hacia v: el
+    doblez va en un arco de `radio`, y lo que sigue no cambia de forma."""
+    d = np.asarray(Q, float) - o
+    x, z = d @ u, d @ v
+    lado = d - x[:, None] * u - z[:, None] * v
+    x = x - desde
+    s = np.clip(x / radio, 0.0, ang)
+    pasa = np.maximum(x - radio * ang, 0.0) + np.minimum(x, 0.0)
+    a = desde + radio * np.sin(s) + pasa * np.cos(s) - z * np.sin(s)
+    b = radio * (1.0 - np.cos(s)) + pasa * np.sin(s) + z * np.cos(s)
+    return o + a[:, None] * u + b[:, None] * v + lado
+
+
+def _hasta(Q, punta: int, q, o, u, v, desde: float, radio: float) -> float:
+    """Cuánto hay que doblar Q (`doblado`) para que su `punta` (0 o -1) salga derecho hacia q."""
+    ang = 0.0
+    for _ in range(6):
+        d = np.asarray(q, float) - doblado(np.asarray(Q)[[punta]], o, u, v, desde, radio, ang)[0]
+        ang = max(math.atan2(float(d @ v), float(d @ u)), 0.0)
+    return ang
+
+
+def inclinado(nudo, w, eje, q) -> np.ndarray:
+    """La media llave y dos cotes `nudo` (del chicote al firme, en un palo parado en `eje`) con los cotes inclinados hacia
+    q, a donde va su línea tensa. En la ficha el firme sale derecho del palo; aquí baja, y los cotes van sobre él: si no,
+    la línea salía horizontal y doblaba 58° después de los cotes. Dobla con radio `INCLINA_R` desde la cara del palo
+    (`INCLINA_DESDE` de su eje): las vueltas del palo no cambian."""
+    nudo = np.asarray(nudo, float)
+    o, u = np.array([eje[0], eje[1], nudo[-1][2]]), _u([w[0], w[1], 0.0])
+    return doblado(nudo, o, u, -Z, INCLINA_DESDE, INCLINA_R, _hasta(nudo, -1, q, o, u, -Z, INCLINA_DESDE, INCLINA_R))
+
+
+def tensores(Xt: list, M, e: dict, p) -> list:
+    """Los cuadros del tensor ajustable en la estaca `e` (con la matriz M), inclinados hacia p, de donde baja su línea. En
+    la copia van perpendiculares a la estaca, y la línea tensa doblaba 37° después del nudo."""
+    Y = [_aplicar(M, X) for X in Xt]
+    M = np.asarray(M, float)
+    u, v, o = M[:3, 0], M[:3, 2], M[:3, 3]
+    desde = float(e["r"]) + 0.5
+    o = o + float((Y[-1][0] - o) @ v) * v
+    ang = _hasta(Y[-1], 0, p, o, u, v, desde, TENSOR_R)
+    return [doblado(y, o, u, v, desde, TENSOR_R, ang) for y in Y]
+
+
+def chicote_colgado(nudo, w) -> np.ndarray:
+    """El `nudo` ya inclinado, con su chicote colgando desde `CHICOTE_LIBRE` d después de salir de los cotes: en la copia
+    sigue derecho 19 cm, tieso, como quedó en la mesa de la ficha. Conserva su largo."""
+    nudo = np.asarray(nudo, float)
+    s = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(nudo, axis=0), axis=1))]
+    firme = nudo[s > s[-1] - COTES][::5]
+    cerca = np.linalg.norm(nudo[:, None] - firme[None], axis=2).min(axis=1) < 2.2
+    j = int(np.searchsorted(s, s[int(np.argmax(cerca))] - CHICOTE_LIBRE))
+    if j < 7:
+        return nudo
+    A, q, _ = P.arco(nudo[j], _u(nudo[j - 6] - nudo[j]), -Z, CHICOTE_DOBLA, lado=np.array([w[0], w[1], 0.0]))
+    baja = np.arange(0.0, max(s[j] - P.largo(A), 0.0), s[-1] / (len(nudo) - 1))[1:, None]
+    return np.vstack([(q - baja * Z)[::-1], A[::-1], nudo[j + 1:]])
+
+
 def _acimut(v) -> float:
     return math.atan2(float(v[1]), float(v[0]))
 
@@ -310,7 +376,8 @@ def nudos_de_arriba(l, p: dict, aviso=print) -> list[dict]:
         u = np.array([math.cos(g), math.sin(g), 0.0])
         R = L._marco(xz, u, np.cross(xz, u))
         Y = X @ R.T + np.array([eje[0], eje[1], v["alto"]]) - zc * R[:, 2]
-        out.append({"nombre": v["nombre"], "nudo": Y[::-1], "sale": _u(Y[0] - Y[min(6, len(Y) - 1)]), "estaca": e})
+        out.append({"nombre": v["nombre"], "nudo": Y[::-1], "sale": _u(Y[0] - Y[min(6, len(Y) - 1)]), "estaca": e,
+                    "eje": eje})
     return out
 
 
@@ -394,13 +461,18 @@ def armar(Xs, visible, fases, fallas, lugar: dict, arriba: list, Xt: list, driza
     idx = np.rint(np.linspace(0, len(Xt) - 1, _q(ATA))).astype(int)
     for k, a in enumerate(arriba):
         nudo, w, e = np.asarray(a["nudo"], float), np.asarray(a["sale"], float), a["estaca"]
-        p = nudo[-1]
-        _, Mt = L._en_la_estaca(Xt[-1], e, p)
+        R = nudo
+        for _ in range(3):              # los dos nudos se miran: cada uno se inclina hacia donde queda la punta del otro
+            Mt = L._en_la_estaca(Xt[-1], e, R[-1])[1]
+            R = inclinado(nudo, w, a["eje"], tensores(Xt[-1:], Mt, e, R[-1])[0][0])
+        nudo = chicote_colgado(R, w)
+        p, w = nudo[-1], _u(nudo[-1] - nudo[-7])
+        Yt = tensores(Xt, L._en_la_estaca(Xt[-1], e, p)[1], e, p)
 
         def tramo(Y, comba) -> np.ndarray:
             return P.unir(*linea(p, w, Y[0], _u(Y[3] - Y[0]), comba))
 
-        Yf = _aplicar(Mt, Xt[-1])
+        Yf = Yt[-1]
         final = tramo(Yf, L.VIENTO_COMBA)
         largo = P.largo(final) + P.largo(Yf)
         n = int(round((P.largo(nudo) + largo) / H_VIENTO)) + 1
@@ -415,13 +487,13 @@ def armar(Xs, visible, fases, fallas, lugar: dict, arriba: list, Xt: list, driza
             pos.append(en_n(P.unir(sobre_la_tierra(_aplicar(T[f], nudo)), libre), n))
         pos += [pos[-1]] * (n_q + k * _q(TURNO))
         # A su estaca: la mano lleva la punta alrededor del asta hasta donde empieza el tensor.
-        Y0 = _aplicar(Mt, Xt[0])
+        Y0 = Yt[0]
         m = max(int(round(largo / H_VIENTO)), 2)
         A, B = en_n(libre, m), en_n(P.unir(tramo(Y0, FLOJO), Y0), m)
         for f in range(1, _q(RECOGE) + 1):
             pos.append(en_n(P.unir(nudo, rodea(A, B, float(P.suave(f / _q(RECOGE))))), n))
         for i in idx:
-            Y = _aplicar(Mt, Xt[i])
+            Y = Yt[i]
             pos.append(en_n(P.unir(nudo, tramo(Y, FLOJO), Y), n))
         atado = len(pos) - 1
         for f in range(1, _q(TENSA) + 1):
