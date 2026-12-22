@@ -6,7 +6,7 @@ Gabriel, 22 dic: «Para que los videos se vean mejor: Me parecen las 3». Salen 
 
 1. **La cinta de la punta:** que Gabriel elija en `D:/nudos/aspecto-videos/punta.png`. Con el naranja nuevo, la roja casi se confunde. Recomendada, la C (blanca).
 2. **La luz de «En la práctica»:** que Gabriel elija en `D:/nudos/aspecto-videos/luz.png`. Recomendada, la C.
-3. **La tarjeta y la cuerda:** (a) que la tarjeta no tape la cuerda: la prueba está escrita y sin correr (abajo, «La prueba de la tarjeta»); (b) menos brillo y más fibra, en un par a ciegas de cerca y uno normal, y que no titile entre cuadros seguidos.
+3. **La tarjeta y la cuerda:** (a) que la tarjeta no tape la cuerda: lámina `tarjeta.png` entregada, en la fila de Gabriel; recomendé la B (abajo, «La prueba de la tarjeta»); (b) menos brillo y más fibra, en un par a ciegas de cerca y uno normal, y que no titile entre cuadros seguidos.
 4. **Lo elegido entra todo junto al final, una sola vez,** porque `render/blender/aspecto.py` y `nudos/trenza.py` están en la huella de todos los cuadros. `nudos/lugares.py`, `render/blender/lugares.py` y `nudos/video.py` no se tocan hasta que la rama de las escenas (`claude/escenas-33-549ea1`) esté en `main`.
 
 **La mesa ya está elegida** (Gabriel, 22 dic): «La D», la de hoy con el naranja más vivo. La madera no cambia; el naranja (`ESTILOS["real-vivo"]` de la prueba) va solo en los videos de los 33. Al entrar, las huellas de los pilotos, de la ficha y del visor no se pueden mover.
@@ -68,15 +68,29 @@ En los 22 nudos con el atado guardado, solo en el horizontal, con las voces guar
 - **Solo cuerda sin resaltar:** as de guía 5 y 6, eslinga 2, 3 y 4, y amarre cuadrado 6.
 - Los otros 14 nudos no tienen el atado guardado: faltan por medir.
 
-### La prueba de la tarjeta (22 dic, escrita y sin correr)
+### La prueba de la tarjeta (22 dic, lámina `tarjeta.png`)
 
-Espera la ventana de la gestora: ni la medida, ni los cuadros, ni sus pruebas (`tests/test_prueba_tarjeta.py`) se han corrido; solo compila. Tres casos: liberación rápida 3, que es la peor, as de guía 5 y eslinga 4.
+Tres casos, los peores entre los 33: liberación rápida 3, pescador doble 5 y cornamusa 4. La eslinga y el as de guía salieron de la lámina porque los pilotos no se rehacen. La tarjeta también se cuenta cuando tapa más del 3 % de lo que se ve del palo o de la tabla.
 
-- **A, la de hoy.** El área útil del cuadro llega al 78 % del alto (842 px de 1080) y la tarjeta empieza a los 821, o a los 760 si el título va en dos renglones: se meten una en la otra.
-- **B, la tarjeta cambia de esquina** solo en los pasos en que tapa, si en otra tapa menos de la mitad; abajo antes que arriba. Los cuadros de Blender no cambian. Falta mirar que en la esquina nueva no choque con los números de los cruces (`montaje._numeros`).
-- **C, la cámara le deja su franja** en esos pasos: la tarjeta no se mueve, el nudo sale más chico y esos cuadros se dibujan de nuevo.
-- La lámina dice, de cada una, los segundos en que tapa lo resaltado y otra cuerda, y en la C cuánto se achica el nudo.
-- **Orden:** `python -m nudos.prueba_tarjeta medir` (procesador, de a tres nudos), `preparar`, `dibujar` (dentro del candado, 6 cuadros) y `lamina`.
+- **A, la de hoy.** Con el título en dos renglones, a la tarjeta le sobra casi la mitad del ancho, y ese vidrio vacío es lo que tapa el lazo de la liberación rápida.
+- **B, ajustada a su texto, abajo y al lado libre.** Se queda en el lado donde estaba, salvo que tape y al otro lado tape menos de la mitad (`al_lado`). Los cuadros de Blender no cambian.
+- **C, ajustada, y la cámara le deja su franja** en los pasos en que hoy tapa cuerda. La punta y el firme salen del área del encuadre, así que casi no arregla lo resaltado.
+
+| 19 nudos medidos de los 33, 99 pasos | Tapa lo resaltado | Otra cuerda | Palo o tabla | Pasos |
+|---|---|---|---|---|
+| A | 70,6 s | 101,8 s | 62,8 s | 46 |
+| B | 14,4 s | 6,4 s | 18,8 s | 21 |
+| C | 44,2 s | 51,0 s | 37,0 s | 33 |
+
+- **Descartado:** arriba. La tarjeta tapa el palo, y en la eslinga choca con los números de las vueltas (hasta 9,8 s en un paso). Abajo no choca con ninguno: 0 s en la A, la B y la C. Solo la eslinga lleva números.
+- **Descartado:** la misma esquina en todo el nudo (`una_sola`, ya sin código): deja 24,2 s de lo resaltado y 69,2 s de otra cuerda.
+- **Lo que cuesta la B:** la tarjeta cambia de lado 25 veces, en 11 de los 19 nudos, siempre entre un paso y otro.
+- **Lo que cuesta la C:** el nudo sale hasta 12 % más chico (6 % en promedio en los pasos que cambian) y se dibujan otra vez 35 269 de 244 518 cuadros, en 11 nudos.
+- **Lo que la B no arregla** (1 s o más de lo resaltado, o 2 s o más de otra cuerda): pescador doble 3 (4,0 s, y hoy son 2,2) y 2 (1,6), cornamusa 4 (3,8, y hoy son 8,0), nudo aguja 3 (1,8) y ballestrinque 4 (3,2 de otra cuerda, y hoy son 2,4 de lo resaltado).
+- **Sin comprobar:** los 14 nudos sin atado guardado, el vertical y la tarjeta en movimiento.
+- **La medida de `trabajo/tarjeta-salidas.json`** se hizo con las cuatro esquinas; el lado de la B se calculó después sobre ella con `al_lado`, sin repetir la corrida.
+
+- **Orden:** `python -m nudos.prueba_tarjeta medir` (procesador, de a dos nudos, unos 16 min), `preparar`, `dibujar` (dentro del candado, 6 cuadros) y `lamina`.
 
 ## Archivos y órdenes
 
@@ -85,6 +99,6 @@ Espera la ventana de la gestora: ni la medida, ni los cuadros, ni sus pruebas (`
 - `nudos/prueba_luz.py` y `render/blender/prueba_luz.py`: `python -m nudos.prueba_luz preparar` (1 min 40 s), `dibujar comedor` y `dibujar asta` (dentro del candado: 4 min 30 s y 2 min 30 s) y `lamina`.
 - `nudos/prueba_tarjeta_tapa.py`: `python -m nudos.prueba_tarjeta_tapa [<slug>…]`, unos 20 s por cada tres nudos. Deja `trabajo/tarjeta.json`.
 - Leen el atado guardado sin mirar su huella y no escriben en `D:/nudos/cuadros`.
-- Pruebas: `tests/test_prueba_aspecto_videos.py`, `tests/test_prueba_luz.py` y `tests/test_prueba_tarjeta_tapa.py`.
+- Pruebas: `tests/test_prueba_aspecto_videos.py`, `tests/test_prueba_luz.py`, `tests/test_prueba_tarjeta.py` y `tests/test_prueba_tarjeta_tapa.py`.
 - En un worktree, `NUDOS_ENTRADAS` y `NUDOS_RECURSOS` van a las carpetas de A:, y `PYTHONPATH` al worktree y a Videos Scout.
 - Todo queda en `D:/nudos/aspecto-videos/`; los cuadros sueltos, en `trabajo/mesa/`.
