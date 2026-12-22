@@ -594,6 +594,7 @@ def atar_lugar(slug: str, salida: Path) -> list:
     antes = os.environ.get("NUDOS_MOTOR")
     os.environ["NUDOS_MOTOR"] = "1"
     try:
+        video.codigo_atar()   # si el código acaba de cambiar no se podría guardar: que lo diga antes de atar
         datos, nota = datos_lugar(slug)
         modelo = modelo_lugar(slug)
         # La escena no usa la variante del error común: sus fallas no detienen el atado.
