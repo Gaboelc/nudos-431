@@ -1130,9 +1130,10 @@ TOMAS = {
         "tensor": {"mira": (137.5, -272.0, 8.0), "angosto": (133.8, -267.3, 8.0), "pos": (95.0, -306.0, 28.0),
                    "alto": 1.3},
         "tensor-cerca": {"mira": (137.5, -272.0, 8.0), "pos": (112.0, -293.0, 19.0), "alto": 1.3},
-        # El nudo de liberación rápida, entero mientras se ata en los dos formatos; al soltarlo, el chicote sale por el lado.
-        "anilla": {"mira": (144.1, -137.6, 23.2), "angosto": (145.5, -137.5, 26.0), "pos": (106.6, -177.6, 43.2),
-                   "alto": 2.9},
+        # El nudo de liberación rápida, entero mientras se ata en los dos formatos. El vertical lo ve más a lo largo del
+        # chicote que sale: así cabe más cerca y, al soltarlo, la punta no deja el cuadro hasta que cae.
+        "anilla": {"mira": (144.1, -137.6, 23.2), "angosto": (136.9, -142.4, 26.0), "pos": (106.6, -177.6, 43.2),
+                   "alto": 2.3, "lado": (-0.749, -0.159, 0.643)},
         "anilla-cerca": {"mira": (139.1, -132.7, 23.2), "angosto": (141.2, -133.3, 26.0), "pos": (118.6, -155.7, 34.2),
                          "alto": 2.1},
         "anilla-tensa": {"mira": (137.5, -200.0, 18.0), "angosto": (141.4, -203.1, 18.0), "pos": (20.0, -350.0, 100.0),
