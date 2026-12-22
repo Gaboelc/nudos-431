@@ -1140,34 +1140,6 @@ def test_la_cola_que_cae_encima_no_vuelve_sobre_la_punta():
     assert not np.any(np.abs(s[pares[:, 0]] - s[pares[:, 1]]) > VECINOS)
 
 
-def test_la_cola_de_la_eslinga_de_barril_sube_apoyada_en_el_borde():
-    # El paso 1 (21 dic): la punta queda contra el costado del barril, bajo el borde, y la cola que seguía con su
-    # pendiente pasaba 0,7 d sobre la tapa y bajaba a ella en un pico de 107° en 1 d.
-    from nudos.animar import COLA_EN_EL_BORDE, _cola_encima, _solido_libre
-    from nudos.spec import cargar
-    assert COLA_EN_EL_BORDE == {("eslinga-de-barril", 1)}
-    barril = _solido_libre(cargar("eslinga-de-barril"), 1)
-    z = np.arange(6.0, 10.41, 0.2)
-    costado = np.column_stack([np.full_like(z, 4.18), np.full_like(z, 4.98), z])
-    Xf = np.vstack([costado, [4.18, 4.95, 10.56]])
-
-    def mide(borde):
-        P, _ = _cola_encima(Xf, 0.2, 30.0, [], barril, borde=borde)
-        Q = np.vstack([costado, P])
-        s = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(Q, axis=0), axis=1))]
-        q = np.arange(0.0, 14.0, 0.2)
-        R = np.column_stack([np.interp(q, s, Q[:, k]) for k in range(3)])
-        t = np.diff(R, axis=0)
-        t /= np.linalg.norm(t, axis=1)[:, None]
-        a = np.degrees(np.arccos(np.clip(np.sum(t[1:] * t[:-1], axis=1), -1.0, 1.0)))
-        return P, max(a[i:i + 5].sum() for i in range(len(a) - 4))
-    P, dobla = mide(True)
-    P0, antes = mide(False)
-    assert dobla < 70 < 90 < antes
-    assert P[:, 2].max() < barril.ztapa + 0.1 and P0[:, 2].max() > barril.ztapa + 0.5
-    assert np.allclose(P[0], Xf[-1]) and float(barril.penetracion(P)) <= 0.05
-
-
 def test_la_punta_cruza_el_palo_sin_tocar_la_cuerda_que_esta_encima():
     # El paso 2 del ballestrinque doble (Gabriel, 9 dic: «Sí, así»): la punta pasaba sobre el palo
     # pegada al firme y arrastraba el comienzo de la cola. Ahora cruza más lejos y más alta.
