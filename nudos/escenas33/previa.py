@@ -51,6 +51,12 @@ LINEAS["viento-a-la-estaca"] = {
               ("viento", 1.0, "viento-tela")],
     "final": ["tensor-cerca", "tienda-costado"],
 }
+LINEAS["viento-a-la-anilla"] = {
+    "lugar": "tienda",
+    "fases": [(("paso 1", "paso 4"), 4.0, "anilla"), ("apretar", 1.0, "anilla-cerca"), ("viento", 1.0, "anilla-tensa"),
+              ("soltar", 1.0, "anilla")],
+    "final": ["anilla-tensa", "tienda-costado"],
+}
 LINEAS["driza-en-la-roldana"] = {
     "lugar": "asta",
     "fases": [(("paso 1", "paso 3"), 4.0, "ocho"), ("apretar", 1.0, "ocho-cerca"), ("correr", 1.0, "roldana"),
@@ -295,7 +301,7 @@ def objetos_previa(escena: str, e, cuadros: list[int]) -> list[dict]:
         for k in (1, 2, 3):
             p = l.objeto(f"estaca-{k}").datos
             out.append({"tipo": "cilindro", "a": p["a"], "b": p["b"], "r": p["r"], "color": MADERA, "matriz": quieto})
-    if escena == "viento-a-la-estaca":
+    if escena in ("viento-a-la-estaca", "viento-a-la-anilla"):
         from .. import lugares as L
         from .tensor import VIENTO
         l = L.lugar("tienda")
