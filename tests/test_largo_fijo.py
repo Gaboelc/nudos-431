@@ -1959,3 +1959,43 @@ def test_el_fugitivo_4_enhebra_sin_frenar_en_cada_cruce_y_la_liberacion_4_no():
     # VEL_CRUCE. En la liberación 4 así la cuerda suelta se amontonaba en un rollo: «Sí, vuelve», al del 19 dic.
     from nudos import animar
     assert animar.ENHEBRA_SEGUIDO == {("fugitivo", 4)}
+
+
+def test_el_aro_de_la_margarita_se_forma_sin_encogerse():
+    """El aro del firme (`ARO_ESPIRAL`): en línea recta, ese pedazo medía 0,65 de la cuerda a mitad de camino y
+    el resto se arrugaba en ondas (la margarita 3 y 5, 21 dic). En la espiral mide siempre lo mismo, no dobla más
+    que en las poses, no baja de la mesa y sale de una pose y llega a la otra."""
+    from nudos import animar as an
+    h, n = 0.2, 300
+    g = np.zeros(n)                                   # el giro acumulado del aro: una vuelta entera de 11 d
+    g[100:155] = np.linspace(0, 2 * np.pi, 55)
+    g[155:] = 2 * np.pi
+    S = np.column_stack([np.arange(n + 1) * h, np.zeros(n + 1), np.full(n + 1, 0.5)])
+    d = np.column_stack([np.cos(g), np.sin(g), np.zeros(n)]) * h
+    B = np.vstack([np.zeros(3), np.cumsum(d, axis=0)]) + [0, 0, 0.5]
+    B += [S[-1, 0] - B[-1, 0], S[-1, 1] - B[-1, 1], 0]
+    s = np.arange(n + 1)
+    B[:, 2] += np.interp(s, [125, 150, 180], [0, 1.1, 0])      # al cerrarse, pasa por encima de sí misma
+    curva = an._guia_aro(S, B, h)
+
+    def dobla(X):
+        t = np.diff(X, axis=0)
+        t /= np.linalg.norm(t, axis=1)[:, None]
+        return np.degrees(np.arccos(np.clip((t[1:] * t[:-1]).sum(1), -1, 1))).max()
+    assert np.abs(curva(0.0) - S).max() < 1e-6 and np.abs(curva(1.0) - B).max() < 1e-6
+    recta = S + 0.5 * (B - S)
+    assert np.linalg.norm(np.diff(recta[100:156], axis=0), axis=1).sum() < 0.7 * 55 * h     # así era antes
+    LA, LB = (np.linalg.norm(np.diff(X, axis=0), axis=1) for X in (S, B))
+    for u in np.linspace(0, 1, 41):
+        X = curva(u)
+        assert np.allclose(np.linalg.norm(np.diff(X, axis=0), axis=1), LA + u * (LB - LA), atol=1e-6)
+        assert dobla(X) < max(dobla(S), dobla(B)) + 1.5
+        assert X[:, 2].min() > 0.45
+        firme = [np.linalg.norm(Y[0] - Y[-1]) for Y in (S, X, B)]
+        assert abs(firme[1] - (firme[0] + u * (firme[2] - firme[0]))) < 0.35   # entra parejo, sin tirón
+    assert an._guia_aro(S, S + [0, 0, 0], h) is None            # sin aro, la guía de siempre
+
+
+def test_el_aro_en_espiral_va_solo_en_la_margarita():
+    from nudos import animar as an
+    assert an.ARO_ESPIRAL == {("margarita", 3), ("margarita", 5)}
