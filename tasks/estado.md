@@ -1,12 +1,12 @@
 # Dónde estamos
 
-Al 22 dic de 2026, 14:15. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 22 dic de 2026, 16:33. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5. Los tres pilotos están terminados y en el sitio. De los otros 33, los lugares y los planos están en `main`; ahora se termina de atar cada nudo y de armar su escena de «En la práctica», y después vienen las previas enteras y los 4K.
 
-- **`main`:** los ocho nudos que no ataban entraron el 21 dic (928bd784; la suite entera, sola: 3173 pruebas en 94 archivos, 0 fallas). El 22 dic entró la previa rápida (43c6982a; la suite entera: 3126 pasan, 61 se saltan porque ese worktree no tiene `recursos/`, 0 fallas en 18 minutos). Y el atado de los 33 (640a7806; la suite entera, sola: 3236 pasan, 0 se saltan; las 2 que fallaron quedaron resueltas y pasan; de los 36, solo cambia la pose del video del tensor ajustable, y lo impreso no cambia en ninguno). Lo demás son documentos, el aviso del sitio y una limpieza chica.
+- **`main`:** los ocho nudos que no ataban entraron el 21 dic (928bd784; la suite entera, sola: 3173 pruebas en 94 archivos, 0 fallas). El 22 dic entró la previa rápida (43c6982a; la suite entera: 3126 pasan, 61 se saltan porque ese worktree no tiene `recursos/`, 0 fallas en 18 minutos). Y el atado de los 33 (640a7806; la suite entera, sola: 3236 pasan, 0 se saltan; las 2 que fallaron quedaron resueltas y pasan; de los 36, solo cambia la pose del video del tensor ajustable, y lo impreso no cambia en ninguno). Y las escenas de los 33 (e973f4a3; la suite entera: 3416 pasan y 1 se salta; la que falló, por un archivo guardado que se cambió antes de tiempo, pasa con el archivo en su lugar): entran apagadas, y ningún video las usa hasta que se conecte su dibujo. Lo demás son documentos, el aviso del sitio y una limpieza chica.
 - **El prusik está mal** (Gabriel, 22 dic: «si sigues tirando del firme se desata»): la ficha publicada, la nueva y el video llevan los tramos por encima de la gaza. La forma correcta, con la gaza cruzada por encima de los tramos («Sí, como la derecha»), ya está en la ficha nueva, que Gabriel aprobó («Apruebo la ficha»); tiene la hoja y falta que la ate con cuerda real. Su página en el sitio muestra desde hoy un aviso en lugar de los pasos («Sí, publícalo»).
-- **El orden para integrar:** la previa rápida y el atado ya entraron; siguen las escenas, la rama nueva de no-atan y el prusik, cuando pase el filtro 1. Cada una con su suite entera sola y su ventana.
+- **El orden para integrar:** la previa rápida, el atado y las escenas ya entraron; siguen la rama de no-atan, que corre su suite, y el prusik, cuando pase el filtro 1.
 - **El sitio:** publicado desde 434696f (6 dic), con los 36 nudos y los videos de los tres pilotos; el 22 dic, solo la página del prusik, con el aviso (`gh-pages` 2680821, comprobado en línea). `main` lleva además el paso 4 nuevo del tensor ajustable, que espera su filtro 1: hasta entonces, se publica con `--solo`.
 - **Las piezas atadas:** en `D:/nudos/cuadros`. Las vigentes de las escenas: `constrictor-21dic-c`, `tensor-ajustable-21dic-c`, `margarita-21dic-b`, `ballestrinque-doble-lugar-e` (sostiene el balde lleno), `puno-de-mono-22dic-c` (el paso 4 sin ondas), `ocho-22dic` (la cola en curva) y `nudo-de-liberacion-rapida-lugar-c` (aguanta la ráfaga de 10 N y se suelta con el tirón de 20 N, según las escenas). El 22 dic se revisaron contra `main`: diez sirven y siete esperan (el as de guía y el nudo aguja se atan otra vez; el tensor ajustable y los amarres cuadrado, redondo, diagonal y trípode cambian muy poco y se comprueban). Las de los tres pilotos son del 3 dic y su huella ya no coincide con `main`: correr `video` en un piloto lo ata y lo dibuja entero otra vez. No hace falta, porque sus videos están aprobados y el sitio copia `videos/`.
 - **El git, limpio el 22 dic:** 53 ramas locales ya enteras en `main`, borradas, con respaldo (`docs/entorno.md`, «Lo que vive fuera de git»). Con el sí de Gabriel, también 11 ramas de GitHub, cuatro worktrees viejos y los 168 GB de previas de los tres pilotos: D: quedó con 462 GB libres.
@@ -62,7 +62,8 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 | La previa rápida, en `main` | hecho | «La previa rápida de cada nudo» | 0 |
 | El aspecto: la mesa, la cinta y la luz, elegidas; la tarjeta y el brillo esperan a Gabriel | ahora | Gabriel | 0 |
 | El atado de los 33, en `main` | hecho | «El atado de los 33» | 0 |
-| Integrar las escenas y lo último de no-atan | ahora | Gestora | 0 |
+| Las escenas de los 33, en `main` y apagadas | hecho | «Las escenas de “En la práctica” de los 33» | 0 |
+| Integrar lo último de no-atan | ahora | «Los nudos que todavía no atan» | 0 |
 | Las previas enteras de los 33, vistas por Gabriel | sigue | Todas | 0 |
 | Los 4K de los 33 (estimación del 3 dic) | después | Gabriel, de noche | 160 |
 | El libro: la edición 1 (T13) | después | «Fase 6» | 9 |
@@ -71,10 +72,10 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 
 | Frente | Archivo | Dónde va | Lo que lo bloquea |
 |---|---|---|---|
-| El atado de los 33 | `tasks/t/atado-33.md` | En `main` (640a7806); se sellan las piezas y se ata la media llave en el árbol y los que faltan | La media llave, que todavía no llega a su pose |
+| El atado de los 33 | `tasks/t/atado-33.md` | En `main` (640a7806); ocho piezas listas para el video en `D:/nudos/atar-33/sesion/piezas-a-copiar.md` | La media llave y lo que falta de la fila |
 | Los nudos de dos cuerdas | `tasks/t/dos-cuerdas.md` | El prusik, en `claude/prusik-sobre-main-2`: la ficha, aprobada; el movimiento, propuesto | El filtro 1 con cuerda y lo que diga Gabriel |
 | Los nudos que no ataban | `tasks/t/no-atan.md` | La silla, el arnés y el as de guía español, aprobados y sin fallas en `claude/no-atan-sobre-main` | Su suite, después de que entren las escenas |
-| Las escenas de los 33 | `tasks/t/escenas-33.md` | En `claude/escenas-33-sobre-main`, sin choques y con los 36 nudos iguales a los de `main`; el saco, la liberación, el atado de leña, el balde y el puño de mono, en la fila | Armar otra vez sus escenas y la suite; lo que diga Gabriel |
+| Las escenas de los 33 | `tasks/t/escenas-33.md` | En `main` (e973f4a3), apagadas. Aparte, la subida del saco y el perímetro con la cola nueva; en la fila, la liberación, el atado de leña, el balde y el puño de mono | Lo que diga Gabriel y conectar el dibujo de cada una en el video |
 | El aspecto de los videos | `tasks/t/aspecto-videos.md` (en su rama) | La mesa, elegida; la cinta, blanca; la luz, la C; la tarjeta y el brillo, en la fila | Lo que elija Gabriel |
 | El atado por paso y lo que queda de la suite | `tasks/t/revision-22dic.md` | Aprobados | Las integraciones |
 | YouTube | `tasks/t/youtube.md` | Gabriel sube el as de guía; los números, del 24 al 31 dic | Gabriel |
@@ -87,11 +88,11 @@ El motor, en varias sesiones a la vez; la tarjeta, de a una (`CLAUDE.md`). Lo qu
 | Sesión | Qué hace | Tipo | Id |
 |---|---|---|---|
 | El prusik en el video | En espera del filtro 1 y de lo que diga Gabriel del movimiento | Quieta | local_56a42590-3b12-4691-9aa2-f50a1f167d7b |
-| El atado de los 33 | Sella las piezas y ata la media llave en el árbol; después, los que faltan para las escenas | En marcha | local_9ece8602-e5a4-4e6f-900a-e8c484665039 |
-| Los nudos que todavía no atan | Los tres nudos, atados otra vez y sin cambios; falta su suite, después de las escenas | Quieta | local_bf30ee69-4618-4038-894c-5b83d5e19692 |
-| Las escenas de «En la práctica» de los 33 | Su suite entera, cuando el atado suelte la máquina; si pasa, entra a `main` | En marcha | local_da61a81c-0fbc-4731-af40-6c9ed8ace463 |
+| El atado de los 33 | La media llave en el árbol, atada sin fallas: falta verla en movimiento; siguen el fugitivo, los amarres y el as de guía | Quieta | local_9ece8602-e5a4-4e6f-900a-e8c484665039 |
+| Los nudos que todavía no atan | Su suite entera sobre `main`; si pasa, entra | En marcha | local_bf30ee69-4618-4038-894c-5b83d5e19692 |
+| Las escenas de «En la práctica» de los 33 | Las previas de la subida del saco y del perímetro, después de la suite de no-atan | Quieta | local_da61a81c-0fbc-4731-af40-6c9ed8ace463 |
 | La previa rápida de cada nudo | Terminada, en `main`; se puede archivar cuando Gabriel diga | Quieta | local_1f238737-561d-4916-a560-3a3561f2560c |
-| El aspecto de los videos: mesa, luz y cuerda | Cuatro láminas listas; espera lo que elija Gabriel | Quieta | local_2c1ac54a-090a-4adb-8b9d-3e4c154c38d5 |
+| El aspecto de los videos: mesa, luz y cuerda | Programa la cinta blanca y la luz C; espera la tarjeta con el texto y el brillo | En marcha | local_2c1ac54a-090a-4adb-8b9d-3e4c154c38d5 |
 | YouTube: subir los videos y crecer en vistas | Espera los números del as de guía, del 24 al 31 dic | Quieta | local_a60b4d76-d16d-48b3-87cb-e69861dc82bd |
 | El reel que nombra el nudo; Lugares de T19; T8 | Terminadas, en `main`; se pueden archivar cuando Gabriel diga | Quieta | local_ea872171, local_6f04867b y local_c2de7ba4 |
 
