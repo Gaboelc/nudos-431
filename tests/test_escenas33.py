@@ -2006,11 +2006,13 @@ def test_en_el_vertical_la_margarita_cabe_entera_desde_que_se_dobla():
 
 def test_la_liberacion_cabe_entera_en_los_dos_formatos_mientras_se_ata_y_se_aprieta():
     """El seno se salía por abajo y, en el vertical, medio nudo por la derecha. Lo más a la izquierda, a la derecha, arriba y
-    abajo que llega el nudo en la escena, medido el 22 dic; en la ráfaga, la anilla y la estaca del viento."""
+    abajo que llega el nudo en la escena, medido el 22 dic; al soltarlo, la punta, que en el vertical se salía por la derecha;
+    en la ráfaga, la anilla y la estaca del viento."""
     l = L.lugar("tienda")
     estaca = l.objeto("estaca-1").datos
     ata = ((123.6, -125.9, 24.2), (158.5, -161.1, 20.6), (158.6, -129.8, 27.6))
-    casos = {"anilla": tuple((asp, ata) for asp in (16 / 9, 9 / 16)),
+    suelta = ((205.2, -139.9, 5.2), (195.9, -138.5, 0.6))     # la punta, cuando la mano la suelta y ya en el suelo
+    casos = {"anilla": tuple((asp, ata + suelta) for asp in (16 / 9, 9 / 16)),
              "anilla-cerca": tuple((asp, ((125.4, -138.1, 23.8), (148.0, -140.0, 23.8), (137.8, -129.4, 28.0),
                                           (125.9, -139.7, 23.6))) for asp in (16 / 9, 9 / 16)),
              "anilla-tensa": tuple((asp, (l.objeto("anilla-alero-1").datos["centro"], estaca["pie"], estaca["b"]))
