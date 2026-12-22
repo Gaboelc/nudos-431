@@ -1794,3 +1794,20 @@ def test_en_la_estaca_1_quedan_dos_nudos_con_su_chicote(escena):
     assert a[-1][:60, 2].mean() > b[-1][:60, 2].mean() + E.JUNTOS                            # el del final, debajo
     # El chicote del final sale de la mano mientras se ata.
     assert np.isnan(b[0][:, 0]).sum() >= int(E.CHICOTE / 0.5) > 0
+
+
+@pytest.mark.parametrize("asp, area", [(16 / 9, None), (9 / 16, None), (9 / 16, (0.0, 0.22, 1.0, 0.62))])
+def test_en_la_toma_final_la_estaca_1_y_sus_dos_chicotes_se_ven_enteros(escena, asp, area):
+    """Gabriel, 21 dic: «B, más abajo». Con margen: un 8 % del cuadro en cada borde."""
+    c = PL.tomas(L.lugar("tienda"), None, asp, area)["perimetro-lejos"]
+    pos, mira = np.asarray(c["pos"], float), np.asarray(c["target"], float)
+    f = (mira - pos) / np.linalg.norm(mira - pos)
+    x = np.cross(f, [0.0, 0.0, 1.0])
+    x /= np.linalg.norm(x)
+    pie = np.asarray(_pies()[0], float)
+    for n in ("principio", "nudo-1"):
+        Q = np.asarray(escena.cuerdas[n]["pos"][-1], float)
+        Q = Q[np.isfinite(Q).all(axis=1)]
+        Q = Q[np.hypot(*(Q[:, :2] - pie[:2]).T) < 14.0] - pos
+        alto = 2 * (Q @ f) * np.tan(np.radians(c["fov"]) / 2)
+        assert np.abs(Q @ x / alto / asp).max() < 0.42 and np.abs(Q @ np.cross(x, f) / alto).max() < 0.42
