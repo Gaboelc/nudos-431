@@ -50,9 +50,16 @@ def test_no_cuenta_lo_que_todavia_lleva_la_mano():
     assert fallas_de_ondas(X, visible=[15.0] * 61) == []
 
 
-@pytest.mark.parametrize("pieza, mal", [("puno-de-mono", True), ("puno-de-mono-22dic-c", False)])
-def test_el_puno_de_mono_antes_y_ahora(pieza, mal):
-    ruta = Path("D:/nudos/cuadros") / pieza / "atado.npz"
+def _puno_viejo() -> Path:
+    """La pieza que se arrugaba. Pasa al respaldo cuando la buena toma su carpeta (22 dic)."""
+    guardada = Path("D:/nudos/respaldo/cuadros-puno-de-mono-vieja")
+    return guardada if guardada.exists() else Path("D:/nudos/cuadros/puno-de-mono")
+
+
+@pytest.mark.parametrize("carpeta, mal", [(_puno_viejo(), True), (Path("D:/nudos/cuadros/puno-de-mono-22dic-c"), False)],
+                         ids=["antes", "ahora"])
+def test_el_puno_de_mono_antes_y_ahora(carpeta, mal):
+    ruta = carpeta / "atado.npz"
     if not ruta.exists():
         pytest.skip("la pieza guardada no está en esta computadora")
     with np.load(ruta) as z:
