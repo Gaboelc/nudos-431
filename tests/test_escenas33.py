@@ -663,6 +663,61 @@ def saco():
     return ES.armar(Xs, fases, fallas, p["matriz"], l.objeto("saco").datos, p["centro"])
 
 
+
+def _en_el_cuadro(Q, c, asp: float) -> np.ndarray:
+    """Los puntos Q en el cuadro de la cámara c (posición y mira): de 0 a 1, de la izquierda y de arriba."""
+    pos, f = np.asarray(c[:3], float), np.asarray(c[3:], float) - np.asarray(c[:3], float)
+    f /= np.linalg.norm(f)
+    der = np.cross(f, [0.0, 0.0, 1.0])
+    der /= np.linalg.norm(der)
+    q = np.asarray(Q, float) - pos
+    t = 2 * np.tan(np.radians(PL.FOV) / 2) * (q @ f)
+    return np.column_stack([0.5 + q @ der / t / asp, 0.5 - q @ np.cross(der, f) / t])
+
+
+@pytest.mark.parametrize("vertical", [False, True])
+def test_la_subida_del_saco_no_muestra_su_boca_y_se_ve_que_se_despega(saco, vertical):
+    """Gabriel (22 dic): «B, más cerca», con la boca fuera del cuadro."""
+    from nudos.escenas33 import previa as PV
+    asp, area = (9 / 16, (0.05, 0.22, 0.95, 0.62)) if vertical else (16 / 9, None)
+    l = L.lugar("cocina")
+    base, tomas = PL.tomas(l, None, 16 / 9), PL.tomas(l, None, asp, area)
+    en, movs = np.asarray(saco.datos["saco"]["en"], float), saco.movimientos["saco"]
+    saco.datos["sigue"] = {t: ES.siguiendo(movs, en, base[t], tarda)
+                           for t, tarda in (("saco-sube-cerca", ES.TARDA), ("saco-nudo", 0.0))}
+    a, b = saco.fases["levantar"]
+    lin = [x for x in PV.linea(saco, "saco-de-arroz", vertical) if a <= x[0] <= b and x[1] not in ("saco-cerca", "saco-lejos")]
+    cams = PV.camaras(saco, "saco-de-arroz", l, lin, tomas)
+    del saco.datos["sigue"]
+    th = np.linspace(0, 2 * np.pi, 24)
+    anillo = lambda z, r: en + np.column_stack([r * np.cos(th), r * np.sin(th), np.full(24, z)])   # noqa: E731
+    boca, nudo, fondo = np.vstack([anillo(50.6, 2.0), anillo(54.0, 4.6), anillo(57.0, 5.2)]), anillo(46.5, 1.5), anillo(0.0, 11.0)
+    vistas = {}
+    for (k, toma), c in zip(lin, cams):
+        va = lambda Q: _en_el_cuadro(P.en_el_mundo(movs[k], Q), c, asp)[:, 1]   # noqa: E731, B023
+        assert va(boca).max() < 0.0, (k, toma)
+        sube = movs[k][2, 3] + (movs[k][2, :3] - [0, 0, 1]) @ en
+        vistas.setdefault(toma, []).append((sube, va(nudo).min(), va(nudo).max(), va(fondo).max()))
+    if vertical:
+        assert list(vistas) == ["saco-pie", "saco-nudo"]
+        assert len(vistas["saco-pie"]) == pytest.approx(PL.AL_PIE * PV.FPS_PREVIA, abs=2)
+        pie, arriba = np.array(vistas["saco-pie"]), np.array(vistas["saco-nudo"])
+        assert pie[0, 3] < 0.75 and pie[:, 3].min() > 0.1 and np.ptp(pie[:, 3]) > 0.3      # se ve subir, hasta el corte
+        assert arriba[:, 1].min() > 0.12 and arriba[:, 2].max() < 0.62
+    else:
+        v = np.array(vistas["saco-sube-cerca"])
+        assert v[:, 1].min() > 0.0 and v[:, 3].max() < 0.97
+        # Al despegarse, el saco le gana a la cámara; después van juntos.
+        quieto, subido = v[v[:, 0] < 0.05, 3].max(), v[v[:, 0] > 10.0, 3]
+        assert quieto - subido.max() > 0.01
+
+
+def test_el_reel_del_saco_pasa_del_pie_al_nudo_sin_parar_el_motor():
+    for planos in PL.REEL["saco-de-arroz"]:
+        assert [p.camara[0][1] for p in planos[:2]] == ["saco-pie", "saco-nudo"]
+        assert planos[0].motor[-1].sigue and planos[0].sigue and not planos[1].motor
+        assert planos[0].voces and planos[1].silencio is not None       # la voz sigue: no se corta con el cambio de toma
+
 def test_el_saco_tiene_las_fases_que_piden_sus_planos(saco):
     for f in ("paso 1", "paso 5", "apretar", "levantar"):
         assert f in saco.fases
