@@ -620,6 +620,38 @@ def test_el_fugitivo_4_sale_de_la_u_por_debajo_del_palo(fugitivo_atado):
     assert np.allclose(P[-1], aire["derecha"][-1], atol=0.7)
 
 
+def test_el_fugitivo_4_acomoda_la_cuerda_antes_de_asentarla(fugitivo_atado):
+    # El lazo que queda bajo el palo termina a 4,1 d de la pose, y al asentar saltaba 1,4 d en un cuadro (21 dic).
+    import dataclasses
+    from nudos import animar
+    assert animar.ACOMODA == {("fugitivo", 4): 1.5}
+    PV = {p.n: p for p in poses_video(fugitivo_atado)}
+    A, sol = PV[3], animar._solido_libre(fugitivo_atado.spec, 4)
+    B = dataclasses.replace(PV[4], acomoda=1.5)
+    s = np.arange(len(B.X)) * B.h
+    x = B.X.copy()
+    x[:, 0] += 4.0 * np.exp(-((s - 94.0) / 10.0) ** 2)      # el lazo, a 4 d de su lugar
+    guia = animar._acomodar(x, A, B, sol)
+    G = np.array([x] + [c.G for c in guia])
+    assert len(guia) == round(1.5 * FPS) and np.allclose(G[-1], B.X, atol=0.05)
+    assert np.linalg.norm(np.diff(G, axis=0), axis=2).max() < 0.2          # nada brinca
+    assert max(sol.penetracion(g) for g in G[1:]) <= sol.penetracion(B.X) + 1e-6
+    k = np.array([c.k.max() for c in guia])
+    assert k[0] < k[-1] / 10 and np.all(np.diff(k) >= 0)                   # el resorte entra de a poco
+
+
+def test_con_acomoda_el_motor_sigue_desde_donde_dejo_la_cuerda(monkeypatch):
+    # `atar` va primero hasta el asentado; con la cuerda que quedó arma la guía que la acomoda, y sigue desde ahí.
+    import dataclasses
+    import nudos.animar as an
+    desdes = []
+    de = an.PoseVideo
+    monkeypatch.setattr(an, "PoseVideo", lambda **k: dataclasses.replace(de(**k), acomoda=0.5))
+    largos, a = _asentar_con_motor_falso(monkeypatch, lambda n: 0.1, desdes)
+    assert largos == [10, 30 + FPS // 2] and desdes[0][0] is None and desdes[1][0] is desdes[0][1]
+    assert a.fases["asentar"] == (10, 30 + FPS // 2 - 1) and a.fallas == []
+
+
 def test_la_cola_del_ocho_2_no_hace_esquina(monkeypatch):
     # La cola que agrega el video doblaba 45° en 1,6 d donde termina la ficha, y en la roldana se veía una esquina
     # (21 dic). Ahora dobla abierta; la cuerda de la ficha y los otros pasos no cambian.
