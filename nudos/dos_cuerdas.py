@@ -96,8 +96,9 @@ def es_de_varias(modelo) -> bool:
     return len(modelo.spec.cuerdas) > 1 and modelo.spec.plantilla is None
 
 
-def _de_la_cuerda(r, k: int):
-    """El paso r de la ficha con solo la cuerda k: sus puntos, su h y su resaltado, si cae en ella."""
+def _de_la_cuerda(r, k: int, puntos=None):
+    """El paso r de la ficha con solo la cuerda k: sus puntos (o los de `puntos`), su h y su resaltado, si cae
+    en ella."""
     a, b = r.reparto.tramos[k]
     h = float(r.h)
     resaltado = None
@@ -105,12 +106,24 @@ def _de_la_cuerda(r, k: int):
         s0, s1 = a * h, b * h
         if s0 - 1e-9 <= r.resaltado[0] <= s1 + 1e-9:
             resaltado = (r.resaltado[0] - s0, min(r.resaltado[1], s1) - s0)
-    return types.SimpleNamespace(n=r.n, puntos=np.asarray(r.puntos[a:b + 1], float), h=h,
+    return types.SimpleNamespace(n=r.n, puntos=np.asarray((r.puntos if puntos is None else puntos)[a:b + 1], float), h=h,
                                  resaltado=resaltado, esperada=r.esperada)
 
 
 TRAMO_FUERA = 0.2      # d: a más de esto de su recta, el tramo ya entra al nudo
 TRAMO_ENTRA = 3.0      # d: antes de ahí, en lo que pasa de ir derecho a ir como en la ficha
+CRUZA_TOCA = 0.2       # d: la cuerda que cruza el anillo entra al nudo donde queda a menos de esto de tocarlo
+CRUZA_ENTRA = 6.0      # d: antes de ahí, en lo que pasa de ir derecha a ir como en la ficha
+
+
+def _derecho(T, k: int, d, lado) -> None:
+    """Pone los nodos 0 a k de T (la cambia) junto a la recta que sale de T[0] hacia `d`, cada uno a `lado` de ella. Cada
+    pedazo mide lo mismo, y el nodo k no se mueve a lo largo: lo que sobra sale por el nodo 0."""
+    n = np.array([-d[1], d[0]])
+    pasos = np.linalg.norm(np.diff(T[:k + 1], axis=0), axis=1)
+    avanza = np.sqrt(np.maximum(pasos ** 2 - np.diff(lado) ** 2 - np.diff(T[:k + 1, 2]) ** 2, 0.0))
+    largo = (T[k, :2] - T[0, :2]) @ d - np.r_[np.cumsum(avanza[::-1])[::-1], 0.0]
+    T[:k + 1, :2] = T[0, :2] + largo[:, None] * d + lado[:, None] * n
 
 
 def tramos_derechos(X) -> np.ndarray:
@@ -138,21 +151,54 @@ def tramos_derechos(X) -> np.ndarray:
         u = np.clip(1.0 - (s[k] - s[:k + 1]) / TRAMO_ENTRA, 0.0, 1.0)
         lado = (R[:k + 1] @ n) * u * u * (3 - 2 * u)
         lado[-1] = R[k] @ n
-        avanza = np.sqrt(np.maximum(pasos[:k] ** 2 - np.diff(lado) ** 2 - np.diff(T[:k + 1, 2]) ** 2, 0.0))
-        largo = R[k] @ d - np.r_[np.cumsum(avanza[::-1])[::-1], 0.0]
-        T[:k + 1, :2] = T[0, :2] + largo[:, None] * d + lado[:, None] * n
+        _derecho(T, k, d, lado)
+    return X
+
+
+def cruza_derecha(X, otra, toca: float) -> np.ndarray:
+    """La cuerda X que cruza el anillo (la gruesa del prusik), derecha de una punta a la otra fuera del nudo: hasta donde
+    queda a menos de `toca` de `otra`, el cordino. Si no lo toca (el paso 1), derecha entera. En la especificación ondula
+    0,4 d a cada lado: es el largo que necesita para subir y bajar sobre el cordino. En la ficha, sin el motor, eso se
+    va al relajar; con el motor, que no la deja encogerse, se quedaba en ondas en todo el video (la gestora, 22 dic).
+    Cada pedazo mide lo mismo, y lo que sobra sale por las dos puntas, 0,5 d, que no se ven."""
+    from scipy.spatial import cKDTree
+    X = np.array(X, float)
+    cerca = np.flatnonzero(cKDTree(np.asarray(otra, float)).query(X)[0] < toca)
+    ult = len(X) - 1
+    d = (X[-1, :2] - X[0, :2]) / max(float(np.linalg.norm(X[-1, :2] - X[0, :2])), 1e-12)
+    if not len(cerca):
+        medio = float((X[ult // 2, :2] - X[0, :2]) @ d)
+        X0 = X[0, :2].copy()
+        _derecho(X, ult, d, np.zeros(ult + 1))
+        X[:, :2] += (medio - float((X[ult // 2, :2] - X0) @ d)) * d          # el medio, donde estaba: sale mitad por cada punta
+        return X
+    for T, k, d in ((X, int(cerca[0]), d), (X[::-1], ult - int(cerca[-1]), -d)):      # de cada punta al nudo
+        if k < 1:
+            continue
+        # Entra al nudo donde y como iba: una cúbica, sin esquinas ni en el nudo ni donde empieza.
+        n = np.array([-d[1], d[0]])
+        v = T[k + 1, :2] - T[k - 1, :2]
+        s = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(T[:k + 1], axis=0), axis=1))]
+        u = np.clip(1.0 - (s[-1] - s) / CRUZA_ENTRA, 0.0, 1.0)
+        lado = (u * u * (3 - 2 * u) * float((T[k, :2] - T[0, :2]) @ n)
+                - u * u * (1 - u) * CRUZA_ENTRA * float(v @ n) / max(float(v @ d), 1e-12))
+        _derecho(T, k, d, lado)
     return X
 
 
 def con_tramos_derechos(spec, X, tramos) -> np.ndarray:
-    """X, los nodos de todas las cuerdas de un paso (`tramos`, (a, b) de cada una), con `tramos_derechos` en las de dos
-    firmes. Sin ninguna, X tal cual."""
+    """X, los nodos de todas las cuerdas de un paso (`tramos`, (a, b) de cada una), si alguna es un anillo (dos firmes):
+    esa, con `tramos_derechos`, y la que lo cruza, con `cruza_derecha`. Sin ningún anillo, X tal cual."""
     if not spec.cuerdas or not any(c.dos_firmes for c in spec.cuerdas):
         return X
-    X = np.array(X, float)
+    X0, X = np.asarray(X, float), np.array(X, float)
     for c, (a, b) in zip(spec.cuerdas, tramos):
         if c.dos_firmes:
-            X[a:b + 1] = tramos_derechos(X[a:b + 1])
+            X[a:b + 1] = tramos_derechos(X0[a:b + 1])
+            continue
+        otras = [(q, t) for q, t in zip(spec.cuerdas, tramos) if q.dos_firmes]
+        X[a:b + 1] = cruza_derecha(X0[a:b + 1], np.vstack([X0[t[0]:t[1] + 1] for _, t in otras]),
+                                   0.5 * (float(c.grosor) + max(float(q.grosor) for q, _ in otras)) + CRUZA_TOCA)
     return X
 
 
@@ -387,12 +433,10 @@ def poses_cuerdas(modelo, deposito: float | None = None) -> list[PoseCuerdas]:
         if r.reparto is None or len(r.reparto.tramos) != len(spec.cuerdas):
             raise TrazadoError(f"Paso {r.n}: la ficha no trae sus {len(spec.cuerdas)} cuerdas.")
     anillo = any(c.dos_firmes for c in spec.cuerdas)
+    puntos = [con_tramos_derechos(spec, r.puntos, r.reparto.tramos) for r in modelo.pasos]
     por_cuerda = []
     for k, c in enumerate(spec.cuerdas):
-        falso = types.SimpleNamespace(spec=spec, pasos=[_de_la_cuerda(r, k) for r in modelo.pasos])
-        if c.dos_firmes:
-            for r in falso.pasos:
-                r.puntos = tramos_derechos(r.puntos)
+        falso = types.SimpleNamespace(spec=spec, pasos=[_de_la_cuerda(r, k, X) for r, X in zip(modelo.pasos, puntos)])
         tendida = anillo and not c.dos_firmes       # sigue derecho por los dos lados
         lleva = deposito + (TENDIDA if tendida else 0.0)
         try:

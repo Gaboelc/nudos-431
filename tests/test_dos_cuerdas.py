@@ -1149,10 +1149,40 @@ def test_los_dos_tramos_del_prusik_van_derechos_y_miden_lo_mismo(modelos, poses)
             assert (rumbo(tramo).max() > 4.0) == ondas and (ondas or rumbo(tramo).max() < 0.5)
     rondas = animar._rondas_como_ficha(modelos["prusik"].spec, final)
     ultima = con_tramos_derechos(modelos["prusik"].spec, rondas[-1], final.reparto.tramos)
-    assert np.array_equal(ultima[:a], rondas[-1][:a])                       # la gruesa no se toca
+    assert np.allclose(ultima[:a], rondas[-1][:a], atol=0.1)                # la gruesa ya va derecha fuera del nudo
     # Sin cuerdas de dos firmes, nada cambia.
     rizo = modelos["rizo"].pasos[-1]
     assert con_tramos_derechos(modelos["rizo"].spec, rizo.puntos, rizo.reparto.tramos) is rizo.puntos
+
+
+def test_la_gruesa_del_prusik_va_derecha_fuera_del_nudo(modelos, poses):
+    """En la previa del 22 dic, la gruesa iba en ondas de 0,4 d a cada lado en los pasos 1 a 3, y la voz la da por
+    tendida. En las poses del video va derecha de cada punta al nudo, y entera en el paso 1; dentro del nudo queda como
+    en la ficha, cada pedazo mide lo mismo, y no se corre de golpe a lo largo entre pasos."""
+    from scipy.spatial import cKDTree
+
+    from nudos.dos_cuerdas import CRUZA_ENTRA, CRUZA_TOCA, cruza_derecha
+    antes = None
+    for r, p in zip(modelos["prusik"].pasos, poses["prusik"]):
+        (a, b), (c, d) = r.reparto.tramos
+        F, C = (np.asarray(r.puntos, float)[i:j + 1] for i, j in ((a, b), (c, d)))
+        toca = 0.5 * sum(p.grosores) + CRUZA_TOCA
+        Y = cruza_derecha(F, C, toca)
+        assert np.allclose(*(np.linalg.norm(np.diff(q, axis=0), axis=1) for q in (F, Y)), atol=1e-9), p.n
+        nudo = np.flatnonzero(cKDTree(C).query(F)[0] < toca)
+        assert len(nudo) == 0 if p.n == 1 else len(nudo) > 0
+        if len(nudo):
+            assert np.allclose(Y[nudo[0]:nudo[-1] + 1], F[nudo[0]:nudo[-1] + 1], atol=1e-9), p.n
+        G = p.cuerdas[0].X
+        y0, y1 = (F[nudo[0], 1], F[nudo[-1], 1]) if len(nudo) else (0.0, 0.0)
+        lejos = (G[:, 1] < y0 - CRUZA_ENTRA) | (G[:, 1] > y1 + CRUZA_ENTRA) if len(nudo) else np.ones(len(G), bool)
+        assert np.abs(G[lejos, 0]).max() < 0.02, p.n
+        rumbo = np.degrees(np.abs(np.arctan2(np.diff(G[:, 0]), np.diff(G[:, 1]))))
+        medio = 0.5 * (G[1:, 1] + G[:-1, 1])
+        assert rumbo[(medio < y0 - 0.2) | (medio > y1 + 0.2)].max() < 10.0, p.n      # antes, hasta 18
+        if antes is not None:
+            assert np.abs(G[:, 1] - antes[:, 1]).max() < 0.5, p.n
+        antes = G
 
 
 def test_el_prusik_se_aprieta_como_su_ficha_y_la_cuerda_sale_mitad_por_cada_tramo(modelos):
