@@ -1380,6 +1380,11 @@ ACOMODA_ENTRA = 0.2   # s: lo que tarda en entrar el resorte, para no tirar de g
 # medía 0,82 de la cuerda, y lo que sobraba se arrugaba en una onda (doblaba 59° en 1,6 d; 21 dic).
 LAZO_GIRA = {("tensor-ajustable", 2)}
 LAZO_GIRA_ANTES = 6.0  # d: desde cuánto antes del lazo
+# (nudo, paso): el firme que forma un aro lo hace torciéndose en una espiral que se cierra (`_guia_aro`). En línea
+# recta de la cuerda estirada al aro, ese pedazo medía 0,65 de la cuerda a mitad de camino, y los 3,8 d que
+# sobraban se arrugaban en tres o cuatro ondas (la margarita en el tendedero, 21 dic).
+ARO_ESPIRAL = {("margarita", 3), ("margarita", 5)}
+ARO_BAJA = 5.0         # d: en cuánto, después del aro, vuelve a la mesa lo que la espiral sube
 DOBLA_DESDE = 0.3     # la U chica que se dobla, en parte de la U entera (`_doblado`)
 DOBLA_RECTO = 7.0     # d: lo que sale derecho más allá de donde se dobla, antes de doblar
 # Los pasos en que la punta enhebra sin ir más despacio junto a los cruces (VEL_CRUCE). Fugitivo 4 (Gabriel,
@@ -1537,6 +1542,7 @@ class PoseVideo:
     sin_u: np.ndarray | None = None    # en COLA_U_AL_FINAL, la pose antes de acostar la cola en U
     acomoda: float = 0.0               # s: lo que tarda la cuerda en ir a su lugar antes de asentarse (`ACOMODA`)
     lazo_gira: bool = False            # si el comienzo del lazo baja girando, sin encogerse (`LAZO_GIRA`)
+    aro_espiral: bool = False          # si el aro del firme se forma en una espiral que se cierra (`ARO_ESPIRAL`)
     seguido: bool = False              # si enhebra sin ir más despacio junto a los cruces (`ENHEBRA_SEGUIDO`)
     apretar: list | None = None        # el nudo terminado apretándose: los estados que sigue la guía
                                        # (`_tramo_apretar`, `aprieta_como_ficha`)
@@ -5671,6 +5677,62 @@ def _anclas_de_cruces(A: PoseVideo, B: PoseVideo) -> list[tuple[float, float]]:
     return out
 
 
+def _guia_aro(S, Bx, h):
+    """La guía de un aro que se forma en el firme (el lado del nodo 0): una función de u, de S (0) a Bx (1).
+    Cada tramo gira alrededor de un eje que va de la propia cuerda a la vertical. Así el aro empieza como una
+    onda ancha, se vuelve una espiral y se cierra, y la cuerda mide siempre lo mismo: el firme entra a lo largo.
+    La espiral sube, y eso vuelve a bajar desde la mitad del aro hacia el nudo: el firme queda en la mesa."""
+    dA, dB = np.diff(S, axis=0), np.diff(Bx, axis=0)
+    LA, LB = np.linalg.norm(dA, axis=1), np.linalg.norm(dB, axis=1)
+    HA, HB = np.linalg.norm(dA[:, :2], axis=1), np.linalg.norm(dB[:, :2], axis=1)
+    a, b = (np.unwrap(np.arctan2(d[:, 1], d[:, 0])) for d in (dA, dB))
+    f = b - a
+    f -= 2 * np.pi * np.round(f[-1] / (2 * np.pi))
+    vuelta = 2 * np.pi * np.round(f[0] / (2 * np.pi))
+    if vuelta == 0:
+        return None
+    t0 = np.column_stack([np.cos(a), np.sin(a), np.zeros(len(a))])
+    aro = np.flatnonzero((np.abs(f) > np.radians(30)) & (np.abs(f - vuelta) > np.radians(30)))
+    i = np.arange(len(f))
+    ancho = ARO_BAJA / h
+    baja = _suave(np.clip((ancho - np.maximum(aro.mean() - i, i - aro[-1])) / ancho, 0, 1))
+
+    def curva(u):
+        """Con el eje que haga entrar el firme lo mismo que en línea recta: con el eje a velocidad pareja, a
+        mitad de camino entraba al doble."""
+        def cuerda(X):
+            return np.linalg.norm((X[0] - X[-1])[:2])
+        lo, hi = 0.0, np.pi / 2
+        abierta, cerrada = cuerda(espiral(u, lo)), cuerda(espiral(u, hi))
+        meta = abierta + u * (cerrada - abierta)
+        for _ in range(24):
+            r = (lo + hi) / 2
+            lo, hi = (r, hi) if cuerda(espiral(u, r)) > meta else (lo, r)
+        return espiral(u, lo + u ** 40 * (np.pi / 2 - lo))      # termina justo en el aro acostado
+
+    def espiral(u, r):
+        eje = np.cos(r) * t0 + np.sin(r) * np.array([0.0, 0.0, 1.0])
+        c, s = np.cos(f)[:, None], np.sin(f)[:, None]
+        t = t0 * c + np.cross(eje, t0) * s + eje * np.cos(r) * (1 - c)
+        L, H = LA + u * (LB - LA), HA + u * (HB - HA)
+        E = t * H[:, None]
+        E[:, 2] += (1 - u) * dA[:, 2] + u * dB[:, 2]
+        fin = S[-1] + u * (Bx[-1] - S[-1])
+        alto = fin[2] - (S[0, 2] + u * (Bx[0, 2] - S[0, 2]))
+
+        def pone(k):
+            F = E.copy()
+            F[:, 2] -= k * baja * H
+            return F * (L / np.linalg.norm(F, axis=1))[:, None]
+        lo, hi = -2.0, 2.0
+        for _ in range(50):
+            k = (lo + hi) / 2
+            lo, hi = (k, hi) if pone(k)[:, 2].sum() > alto else (lo, k)
+        X = np.vstack([np.zeros(3), np.cumsum(pone(k), axis=0)])
+        return X - X[-1] + fin
+    return curva
+
+
 def _tramo_largo_firme(A: PoseVideo, B: PoseVideo, mano: bool = False, asentar: bool = True,
                        vel: float = VEL, deslizar: np.ndarray | None = None) -> Tramo:
     """La guía del paso A al B con largo fijo cuando B sigue igual hacia la punta y la cuerda que
@@ -5707,11 +5769,12 @@ def _tramo_largo_firme(A: PoseVideo, B: PoseVideo, mano: bool = False, asentar: 
     nf = max(int(round(seg * FPS)), 2)
     refs_A, refs_B = _referencia(S, h), _referencia(Bx, h)
     borr = []
+    aro = _guia_aro(S, Bx, h) if B.aro_espiral else None
     for f in range(nf + 1):
         u = float(_suave5(f / nf))
         env = math.sin(math.pi * u)
         if deslizar is None:
-            G = S + u * (Bx - S)
+            G = S + u * (Bx - S) if aro is None else aro(u)
         else:
             G = ((1 - u) * _en_v_largo(S, h, sig + u * deslizar)
                  + u * _en_v_largo(Bx, h, sig - (1 - u) * deslizar))
@@ -6416,6 +6479,8 @@ def _animar_largo_paso(spec, A: PoseVideo, B: PoseVideo) -> Animado:
         B = dataclasses.replace(B, acomoda=ACOMODA[spec.slug, B.n])
     if (spec.slug, B.n) in LAZO_GIRA:
         B = dataclasses.replace(B, lazo_gira=True)
+    if (spec.slug, B.n) in ARO_ESPIRAL:
+        B = dataclasses.replace(B, aro_espiral=True)
     if (spec.slug, B.n) in ENHEBRA_SEGUIDO:
         B = dataclasses.replace(B, seguido=True)
     if (spec.slug, B.n) in DOBLAR:
