@@ -652,6 +652,28 @@ def test_con_acomoda_el_motor_sigue_desde_donde_dejo_la_cuerda(monkeypatch):
     assert a.fases["asentar"] == (10, 30 + FPS // 2 - 1) and a.fallas == []
 
 
+def test_el_lazo_del_tensor_ajustable_2_baja_sin_encogerse(monkeypatch):
+    # Bajando nodo a nodo en línea recta, el comienzo del lazo medía 0,82 de la cuerda a mitad de camino, y lo
+    # que sobraba se arrugaba en una onda junto a la estaca (21 dic). Ahora baja girando y mide siempre lo mismo.
+    import dataclasses
+    from nudos import animar
+    from nudos.construir import construir
+    from nudos.spec import cargar
+    assert animar.LAZO_GIRA == {("tensor-ajustable", 2)}
+    spec = cargar("tensor-ajustable")
+    PV = {p.n: p for p in poses_video(construir(spec))}
+    A, B = PV[1], PV[2]
+    G = {}
+    for gira in (False, True):
+        tr, _ = animar._tramo_atado(A, dataclasses.replace(B, lazo_gira=gira), animar._solido_libre(spec, 2))
+        G[gira] = np.array([c.G for c in tr.guia])
+    a, b = int(38.0 / B.h), int(57.0 / B.h)                    # el comienzo del lazo, ya puesto
+    largo = {g: np.linalg.norm(np.diff(X[:, a:b], axis=1), axis=2) / B.h for g, X in G.items()}
+    assert largo[False].min() < 0.85 and 0.98 < largo[True].min() and largo[True].max() < 1.02
+    assert np.abs(G[True][[0, -1]] - G[False][[0, -1]]).max() < 1e-9      # sale y llega donde siempre
+    assert np.linalg.norm(np.diff(G[True][:, a:b], axis=0), axis=2).max() < 0.15
+
+
 def test_la_cola_del_ocho_2_no_hace_esquina(monkeypatch):
     # La cola que agrega el video doblaba 45° en 1,6 d donde termina la ficha, y en la roldana se veía una esquina
     # (21 dic). Ahora dobla abierta; la cuerda de la ficha y los otros pasos no cambian.

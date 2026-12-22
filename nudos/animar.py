@@ -1355,6 +1355,11 @@ ACOSTAR_PUNTA = 3.0   # d: lo que la mano ya lleva de vuelta de la U al terminar
 # velocidad (21 dic).
 ACOMODA = {("fugitivo", 4): 1.5}
 ACOMODA_ENTRA = 0.2   # s: lo que tarda en entrar el resorte, para no tirar de golpe
+# Los pasos en que el comienzo del lazo donde espera la cuerda de más (la bolsa) baja a su lugar girando,
+# tramo por tramo, y no nodo a nodo en línea recta. Tensor ajustable 2: en línea recta, a mitad de camino
+# medía 0,82 de la cuerda, y lo que sobraba se arrugaba en una onda (doblaba 59° en 1,6 d; 21 dic).
+LAZO_GIRA = {("tensor-ajustable", 2)}
+LAZO_GIRA_ANTES = 6.0  # d: desde cuánto antes del lazo
 DOBLA_DESDE = 0.3     # la U chica que se dobla, en parte de la U entera (`_doblado`)
 DOBLA_RECTO = 7.0     # d: lo que sale derecho más allá de donde se dobla, antes de doblar
 # Los pasos en que la punta enhebra sin ir más despacio junto a los cruces (VEL_CRUCE). Fugitivo 4 (Gabriel,
@@ -1506,6 +1511,7 @@ class PoseVideo:
     dobla_u: bool = False              # si la vuelta de la cola en U se forma quieta (`COLA_U_DOBLA`)
     sin_u: np.ndarray | None = None    # en COLA_U_AL_FINAL, la pose antes de acostar la cola en U
     acomoda: float = 0.0               # s: lo que tarda la cuerda en ir a su lugar antes de asentarse (`ACOMODA`)
+    lazo_gira: bool = False            # si el comienzo del lazo baja girando, sin encogerse (`LAZO_GIRA`)
     seguido: bool = False              # si enhebra sin ir más despacio junto a los cruces (`ENHEBRA_SEGUIDO`)
     apretar: list | None = None        # el nudo terminado apretándose: los estados que sigue la guía
                                        # (`_tramo_apretar`, `aprieta_como_ficha`)
@@ -3486,6 +3492,12 @@ def _tramo_largo_punta(A: PoseVideo, B: PoseVideo, solido=None, cinta=None,
     L0 = None
     LB = B.X[i_ancla:int(np.flatnonzero(pierna_toda)[-1]) + 2] if pierna_toda.any() else None
     recogidos = []
+    # Con `lazo_gira`, los ángulos en A y en B de lo ya puesto, vistos desde arriba, desde el nodo `i_gira`.
+    i_gira = None
+    if B.lazo_gira and B.bolsa is not None:
+        i_gira = max(1, int((B.bolsa[0] - LAZO_GIRA_ANTES) / h))
+        gira = [(np.unwrap(np.arctan2(d_[:, 1], d_[:, 0])), np.linalg.norm(d_, axis=1))
+                for d_ in (np.diff(Y[i_gira:i_ancla + 1, :2], axis=0) for Y in (A.X, B.X))]
     guia = []
     for f, (b, cr) in enumerate(zip(borr, cruces)):
         ut = float(U[f])
@@ -3498,6 +3510,11 @@ def _tramo_largo_punta(A: PoseVideo, B: PoseVideo, solido=None, cinta=None,
         G = B.X.copy()
         G[de_v] = [_en(Vf, h, s - o) for s in sig[de_v]]
         G[prefijo] += (A.X[prefijo] - B.X[prefijo]) * (1 - w_f)
+        if i_gira is not None and 0 < f < F:
+            (th_A, l_A), (th_B, l_B) = gira
+            th_, l_ = th_A + (th_B - th_A) * w_f, l_A + (l_B - l_A) * w_f
+            G[i_gira + 1:i_ancla + 1, :2] = G[i_gira, :2] + np.cumsum(
+                np.column_stack([np.cos(th_), np.sin(th_)]) * l_[:, None], axis=0)
         uj = ut - (s_tip - sig)
         enhebrado = (uj >= s_ent - 1e-9) & ~prefijo
         if cinta:
@@ -6360,6 +6377,8 @@ def _animar_largo_paso(spec, A: PoseVideo, B: PoseVideo) -> Animado:
         B = dataclasses.replace(B, dobla_u=True)
     if (spec.slug, B.n) in ACOMODA:
         B = dataclasses.replace(B, acomoda=ACOMODA[spec.slug, B.n])
+    if (spec.slug, B.n) in LAZO_GIRA:
+        B = dataclasses.replace(B, lazo_gira=True)
     if (spec.slug, B.n) in ENHEBRA_SEGUIDO:
         B = dataclasses.replace(B, seguido=True)
     if (spec.slug, B.n) in DOBLAR:
