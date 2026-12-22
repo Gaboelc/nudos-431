@@ -2017,6 +2017,44 @@ def test_en_el_vertical_la_margarita_cabe_entera_desde_que_se_dobla():
         assert a_lo_ancho("margarita", atar[100], 9.0, asp).max() < 0.0
 
 
+def test_la_camara_del_balde_se_acerca_cuando_la_cola_ya_cabe():
+    """El lazo del paso 2 se salía por arriba, y la cola de los pasos siguientes, por los lados. Los puntos más afuera del
+    ballestrinque doble en unos cuadros del atado, puesto en el poste 1 de la repisa, medidos el 22 dic. En el vertical,
+    la cola larga del principio no cabe: se pide el lazo, y la cola desde el final del paso 3."""
+    l = L.lugar("cocina")
+    toma = PL.TOMAS["cocina"]["poste-balde"]
+    lazo = {848: ((-93.9, 244.9, 123.8), (-91.0, 247.4, 126.9)), 898: ((-84.0, 240.5, 126.4), (-93.0, 235.1, 99.3)),
+            958: ((-83.7, 239.4, 121.8), (-93.0, 235.1, 99.3))}
+    cola = {2552: ((-82.7, 232.3, 100.7), (-61.7, 229.5, 83.5), (-58.7, 229.5, 86.6)),
+            2748: ((-68.7, 229.7, 84.1), (-63.5, 231.8, 89.4)), 3318: ((-109.3, 229.6, 111.1), (-106.2, 229.6, 114.0)),
+            3655: ((-93.0, 235.0, 103.8), (-67.2, 229.5, 101.3)), 3721: ((-68.0, 235.0, 101.3), (-68.0, 235.2, 101.3)),
+            4149: ((-81.1, 235.8, 99.1), (-90.7, 239.4, 87.0), (-95.6, 229.5, 101.5))}
+    larga = {618: ((-115.5, 234.7, 88.6), (-98.4, 234.0, 113.2)), 958: ((-51.5, 230.6, 67.4),),
+             1752: ((-68.2, 229.6, 70.3), (-60.3, 231.2, 79.5))}
+
+    def en_cuadro(P, c, asp):
+        f = (c[3:] - c[:3]) / np.linalg.norm(c[3:] - c[:3])
+        x = np.cross(f, [0.0, 0.0, 1.0])
+        x /= np.linalg.norm(x)
+        Q = np.asarray(P, float) - c[:3]
+        alto = 2 * (Q @ f) * np.tan(np.radians(PL.FOV) / 2)
+        return np.column_stack([0.5 + Q @ x / alto / asp, 0.5 - Q @ np.cross(x, f) / alto])
+    for asp, area, casos in ((16 / 9, None, (lazo, cola, larga)), (9 / 16, (0.05, 0.22, 0.95, 0.62), (lazo, cola))):
+        t = PL.tomas(l, None, asp, area)["poste-balde"]
+        quieta = np.array([*t["pos"], *t["target"]], float)
+
+        def camara(s):
+            return PL.entrando(quieta, toma, s, asp)
+        for k, puntos in (x for caso in casos for x in caso.items()):
+            en = en_cuadro(puntos, camara(k / P.FPS / 4.0), asp)            # los pasos van a 4 veces
+            assert en.min() > 0.02 and en.max() < 0.98, (asp, k, en)
+        assert en_cuadro(lazo[848], quieta, asp).min() < 0.0           # sin alejarse, el lazo se sale por arriba
+        # Se acerca una sola vez, sin brincos ni volver atrás, y termina en la toma aprobada, antes del final del paso 6.
+        lejos = np.array([np.linalg.norm(camara(s)[:3] - quieta[3:]) for s in np.arange(0.0, 4149 / 240, 1 / 30)])
+        assert np.all(np.diff(lejos) <= 1e-9) and -np.diff(lejos).min() < 0.03 * lejos[-1]
+        assert np.allclose(camara(4149 / 240), quieta)
+
+
 def test_la_liberacion_cabe_entera_en_los_dos_formatos_mientras_se_ata_y_se_aprieta():
     """El seno se salía por abajo y, en el vertical, medio nudo por la derecha. Lo más a la izquierda, a la derecha, arriba y
     abajo que llega el nudo en la escena, medido el 22 dic; al soltarlo, la punta, que en el vertical se salía por la derecha;
