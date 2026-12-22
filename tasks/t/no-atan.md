@@ -79,7 +79,13 @@ Las previas (960 × 540, dentro del candado): las cuatro, mandadas a la gestora.
 
 ## La eslinga de barril (22 dic, rama `claude/eslinga-de-barril-guia`)
 
-**El paso 4, corregido** (Gabriel: «Sí, corregirlo»): la secuencia es «3O 4U 5U 6O 4O 3U 6U 5O», con las puntas por fuera del anillo. El texto y el QR, iguales. Construye sin fallas sin el motor. Está en `modelado` hasta que Gabriel repita el filtro 1.
+**El paso 4, corregido** (Gabriel: «Sí, corregirlo»): la secuencia es «3O 4U 5U 6O 4O 3U 6U 5O», con las puntas por fuera del anillo. El texto y el QR, iguales. Está en `modelado` hasta que Gabriel repita el filtro 1, como el prusik.
+
+- La ficha se construye sin el motor, como la publicada: 0 fallas en los pasos, el error, el terminado y los apretados. Los pasos 1 a 3 tienen el modelo igual; en la imagen se corre un pixel la cámara, que es una sola para todos.
+- **El error** sigue siendo el cruce 6 al revés, y sigue siendo de verdad: es lo que queda al bajar el anillo sin haber hecho el medio nudo sobre la tapa, que es lo que manda a rehacer su texto. Ahora el que pasa las dos veces por debajo es el extremo que sube; antes, la punta del chicote.
+- **Las frases** de la ficha, la verificación, la voz y la escena del arroyo siguen ciertas: ninguna dice por dentro o por fuera.
+- **El visor,** revisado paso por paso en computadora y en celular, sin errores.
+- Las imágenes: `D:/nudos/no-atan/barril/ficha/hoy-y-corregida.png` y `ficha/visor/`.
 
 **La guía propia de los pasos 2 a 4** (`nudos/barril.py`), sin atar todavía:
 
@@ -96,8 +102,9 @@ Las previas (960 × 540, dentro del candado): las cuatro, mandadas a la gestora.
 Falta:
 
 - [ ] El visto bueno de la previa, y el turno del motor: primero los dos tramos cortos, después los tres pasos enteros.
-- [ ] La ficha corregida, con el motor (el modelo tardó 22 min la vez pasada), y mandársela a la gestora para Gabriel. Después, el filtro 1.
-- [ ] La escena del arroyo y el visor, con el paso 4 corregido.
+- [ ] Si el nudo publicado sostiene igual: `D:/nudos/no-atan/barril/levanta.py`, listo y sin correr. Dos manos levantan el mismo balde con la ficha de hoy, con la corregida y con el error, que es el control. De eso depende el aviso en el sitio.
+- [ ] El sí de Gabriel a la ficha corregida; después, la hoja del filtro 1, con Blender.
+- [ ] Las piezas del arroyo, con el paso 4 corregido (con el motor).
 - [ ] El video del error (las asas sin enganchar): con esta guía la cuerda se atraviesa una vez. Nunca se ha atado.
 - [ ] El apretado, cuando Gabriel conteste. No se pone la línea en `APRETAR_POR_RONDAS` hasta entonces.
 
