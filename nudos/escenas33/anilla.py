@@ -141,6 +141,14 @@ def con_motor(W, s: Aro, chicote=None, maximo: float = 8.0) -> tuple[list, list[
     return u.X, list(u.fallas), u.medidas
 
 
+def no_se_suelta(med: dict) -> list[str]:
+    """La falla si el tirón del chicote (sus medidas, de `con_motor`) no deshizo el nudo: apretado de más, se traba."""
+    if med["termina"] == "deshecho":
+        return []
+    a, b = med["cruces"]
+    return [f"el nudo no se suelta: el tirón del chicote termina por «{med['termina']}» y sus cruces pasan de {a} a {b}"]
+
+
 def armar(Xs: list, fases: dict, fallas: list, anilla: dict, Y, radio: float, zc: float, h: float, motor=con_motor,
           aviso=print) -> Escena33:
     """La escena con los cuadros del atado `Xs` (en el marco de la ficha, del chicote al firme, con sus fases y fallas), los
@@ -182,6 +190,7 @@ def armar(Xs: list, fases: dict, fallas: list, anilla: dict, Y, radio: float, zc
     lineas += sopla
     lado = math.copysign(1.0, float((X[-1][0] - F) @ eje)) * eje
     seguir("tirón", "soltar", chicote=lado - TIRON_BAJA * Z)
+    malas += [f"tirón: {x}" for x in no_se_suelta(med["tirón"])]
     seguir("cae", "soltar", maximo=CAE_S)
 
     lineas = [P.remuestrear(P.unir(q, Y), h) for q in lineas]
