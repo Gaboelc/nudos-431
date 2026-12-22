@@ -543,6 +543,8 @@ class Animado:
     fallas: list
     medidas: dict
     visible: list | None = None   # en una plantilla (T21d), hasta dónde se ve la cuerda en cada cuadro (σ)
+    finales: dict | None = None   # en el apretado, los finales que se compararon: «motor» y «ficha», con sus nodos
+    elige: str | None = None      # ...y con cuál termina
 
 
 def animar_tramo(n, A, B, h, resaltado, solido=None, plantilla=None, esperada=None) -> Animado:
@@ -786,6 +788,20 @@ APRETAR_CON_EL_MOTOR = {"constrictor"}
 # ficha, 26,3. En los demás de dos cuerdas el del motor aprieta más (19 dic, por cuerda: la vuelta de escota 20,2 contra 24,8; el rizo 11,4
 # contra 16,6 y 14,4; el prusik, el cordino 10,6 contra 126,5) y queda el del motor.
 APRETAR_COMO_FICHA_CUERDAS = {"pescador", "pescador-doble"}
+# Los que van siempre con las rondas de la ficha, sin compararlas con el motor, y cómo (Gabriel, 22 dic, del as de guía
+# español: «lo quiero más apretado»). En los tres, el motor tira más de un firme que del otro y deja el nudo torcido, y
+# la medida del cuerpo (`aprieta_mas_el_motor`) lo daba por más apretado:
+# - as de guía español: los dos lazos chicos quedaban abiertos (151 d de cuerda entre el primer y el último cruce,
+#   contra 136 con la ficha). Con más rondas que ella (`rondas`) se cierran del todo sobre cada gaza;
+# - silla de bombero: el nudo colgaba de un lado. Sus gazas quedan a menos de 6 d de un cruce, y las rondas se las
+#   comían en vez de cerrar el nudo (la séptima ya doblaba de más): como a mano, se sostiene la punta de cada una,
+#   lo que en el último paso queda a más de `sostiene` d del medio, a lo largo de x;
+# - arnés de hombre: el nudo se torcía hacia un lado y el lazo de arriba quedaba de canto. Con las rondas de la ficha,
+#   parejo y casi igual de apretado (47 d de cuerda, contra 45). Gabriel vio los dos y eligió este (22 dic: «B, como
+#   la ficha»). Con más rondas no aprieta más: la última que cumple es la 22.
+# La ficha impresa no cambia: esto es solo del video.
+APRETAR_POR_RONDAS: dict = {"as-de-guia-espanol": {"rondas": 90}, "silla-de-bombero": {"rondas": 45, "sostiene": 12.0},
+                            "arnes-de-hombre": {}}
 CONTACTO = 1.25        # d: dos nodos de la cuerda a menos de esto se tocan (el grueso es 1 d)
 CONTACTO_LEJOS = 4.0   # d: a lo largo de la cuerda, lo menos que separa a dos nodos que se tocan (los
                        # vecinos siempre están cerca)
@@ -823,6 +839,21 @@ def _contactos(X) -> tuple[np.ndarray, np.ndarray]:
     if len(pares):
         pares = pares[np.abs(L[pares[:, 0]] - L[pares[:, 1]]) > CONTACTO_LEJOS]
     return pares, L
+
+
+def cuerda_dentro(X, h: float, reparto=None) -> float | None:
+    """La cuerda (d) entre el primer y el último cruce de X, vista desde arriba; con varias cuerdas, la suma. Menos,
+    más apretado. En el as de guía español acierta donde `cuerpo`, que va de contacto a contacto, se equivoca; sobre un
+    poste es menos segura, y ninguna de las dos dice si el nudo queda torcido. None sin cruces. Solo para avisar
+    (`prueba_atar`): el final lo sigue eligiendo `aprieta_mas_el_motor`."""
+    from .cruces import encontrar_cruces, ocurrencias
+    X = np.asarray(X, float)
+    varias = reparto is not None and len(reparto.tramos) > 1
+    s = np.array([q for q, _, _ in ocurrencias(encontrar_cruces(X, h, reparto.seguido) if varias else encontrar_cruces(X, h))])
+    if not len(s):
+        return None
+    grupos = [(a * h, b * h) for a, b in reparto.tramos] if varias else [(-math.inf, math.inf)]
+    return float(sum(np.ptp(s[(s >= a) & (s <= b)]) for a, b in grupos if ((s >= a) & (s <= b)).any()))
 
 
 def aprieta_mas_el_motor(motor, ficha, tramos=None) -> bool:
@@ -930,7 +961,7 @@ def _rondas_como_ficha(spec, final, mapa: list | None = None) -> list[np.ndarray
     En `mapa`, si se da, agrega dónde queda en la última ronda cada punto de la ficha: (s de la ficha,
     σ en la ronda); con él se buscan los cruces sobre el anfitrión (`_mapa_pose`), que se corren con la
     cuerda: en la presilla de alondra, 5 d."""
-    from .apretar import RONDAS, _mesa, _partes, _remuestrear, _ronda
+    from .apretar import RONDAS, SUJETO, _mesa, _partes, _remuestrear, _ronda
     from .libre import Reparto, _resultado
     paso = spec.pasos[-1]
     if spec.anfitrion is not None and not spec.anfitrion.en_la_mesa:
@@ -949,9 +980,12 @@ def _rondas_como_ficha(spec, final, mapa: list | None = None) -> list[np.ndarray
     u0 = np.arange(Nf) * h0
     cruces0 = encontrar_cruces(F, h0, rep0.seguido) if buscar is None else buscar(F, h0, u0)[0]
     partes0 = _partes(F, h0, rep0, cruces0)
+    marca = APRETAR_POR_RONDAS.get(spec.slug, {})
+    if "sostiene" in marca:
+        partes0[np.abs(F[:, 0]) > marca["sostiene"]] = SUJETO
     X, u, rep, h = F.copy(), u0.copy(), rep0, h0
     rondas, mapas, mejor, mejor_largo = [], [], 0, None
-    for _ in range(RONDAS):
+    for _ in range(marca.get("rondas", RONDAS)):
         parte = partes0[np.clip(np.round(u / h0).astype(int), 0, len(partes0) - 1)]
         _ronda(X, h, rep, parte, anfitrion, gravedad)
         X, u, rep, h = _remuestrear(X, u, rep, h)
@@ -1018,11 +1052,13 @@ def animar_apretado(spec, modelo) -> Animado | None:
     reparto = None
     mapa_ficha: list = []
     como_ficha = aprieta_como_ficha(spec)
+    finales = {} if spec.plantilla is not None else {"motor": Z}      # los que se compararon (`prueba-atar`)
     if como_ficha:
         # Si desde el último paso del video ninguna ronda cumple la secuencia y los límites, el apretado
         # del motor, como antes. (17 dic: hoy cumplen todos los nudos libres de una cuerda que se aprietan.)
         try:
             rondas = _rondas_como_ficha(spec, final, mapa_ficha)
+            finales["ficha"] = rondas[-1]
         except TrazadoError:
             como_ficha, mapa_ficha = False, []
     if como_ficha:
@@ -1030,9 +1066,11 @@ def animar_apretado(spec, modelo) -> Animado | None:
         # mismo último paso: si aprieta más que las rondas, el del motor (18 dic: el más apretado).
         from .fisica import usar_motor
         tramos = list(final.reparto.tramos) if final.reparto is not None else []
-        if usar_motor() and (aprieta_mas_el_motor(Z, rondas[-1], tramos=tramos) if len(tramos) > 1
-                             else aprieta_mas_el_motor(Z, rondas[-1])):
+        if spec.slug not in APRETAR_POR_RONDAS and usar_motor() and (
+                aprieta_mas_el_motor(Z, rondas[-1], tramos=tramos) if len(tramos) > 1
+                else aprieta_mas_el_motor(Z, rondas[-1])):
             como_ficha, mapa_ficha = False, []
+    elige = None if not finales else "ficha" if como_ficha else "motor"
     if como_ficha:
         estados += rondas
         Z = estados[-1]
@@ -1081,7 +1119,8 @@ def animar_apretado(spec, modelo) -> Animado | None:
             a = _animar_largo_paso(spec, pose, B)
             return Animado(final.n + 1, "apretar", a.X, {}, {}, {"apretar": (1, len(a.X) - 1)}, a.fallas,
                            {**a.medidas, "estados": len(estados),
-                            "distancia": round(float(np.max(np.linalg.norm(Z - A, axis=1))), 3)})
+                            "distancia": round(float(np.max(np.linalg.norm(Z - A, axis=1))), 3)},
+                           finales=finales, elige=elige)
         X = _repartir_apretado(estados)
         if pose is not None and spec.slug in CHICOTE_A_LA_MESA:
             caida = _chicote_a_la_mesa(estados[-1], pose.X)
@@ -1104,7 +1143,8 @@ def animar_apretado(spec, modelo) -> Animado | None:
         largos, f_largo = _largo_fijo(X, final.h)
         medidas["largo"] = largos
         fallas += [f"Apretado: {f}" for f in f_largo]
-    return Animado(final.n + 1, "apretar", X, {}, {}, {"apretar": (1, len(X) - 1)}, fallas, medidas)
+    return Animado(final.n + 1, "apretar", X, {}, {}, {"apretar": (1, len(X) - 1)}, fallas, medidas, finales=finales,
+                   elige=elige)
 
 
 TALLADO_FINO = 0.05   # d: al repartir el apretado de un amarre tallado, lo más que avanza un nodo
@@ -1549,8 +1589,8 @@ class PoseVideo:
     doblar: bool = False               # si se llega doblando la cuerda en Z (`DOBLAR`)
     barre: bool = False                # si la cola gira entera, aunque sea más de media vuelta (`BARRER`)
     gaza_arco: bool = False            # si la gaza por el chicote cambia también el arco hasta la cola (`GAZA_CON_ARCO`)
-    torcer: bool = False               # si el lazo da media vuelta y los firmes se cruzan en el cuello (`TORCER_LAZO`)
     saca: bool = False                 # si salen gazas que crecen con la cuerda del firme (`SACAR_GAZAS`)
+    lazo: tuple | None = None          # si un lazo entero da media vuelta: cómo, y su medida (`LAZOS`, nudos/lazos.py)
     intermedia: object | None = None   # la pose por la que se llega a esta (`video.intermedias`, `_pose_intermedia`)
     sigue: object | None = None        # en una plantilla, los estados de `intermedia` (la de la ficha) a esta, que
                                        # sigue apretando (`_pose_que_sigue`)
@@ -2310,6 +2350,16 @@ def _enhebra(Xf, hf, r1) -> bool:
     return any(max(c.sa, c.sb) >= s0 - hf for c in encontrar_cruces(Xf, hf))
 
 
+# Los pasos en que la cuerda que gana la ficha entra por el firme del final, y no por el del comienzo (no-atan, 21
+# dic). En la silla de bombero 7 («haz lo mismo con el firme de la derecha») los dos firmes quedan como estaban, y
+# `alinear` no puede saber por cuál entra: por el del comienzo, los 18,9 d corrían por todo el nudo hasta el otro lado.
+# En el 3 («a la derecha, haz otro lazo»), igual: por la izquierda, la cuerda corría 19 d por el primer lazo.
+ENTRA_POR_EL_FINAL = {("silla-de-bombero", 3), ("silla-de-bombero", 7)}   # (nudo, paso)
+# Los nudos cuyos dos firmes llevan esto de más en todo el video (d). En la silla, el lazo que traba cada gaza se aleja
+# 10 d para pasar su punta, y el firme, que lo sigue, se veía de 5 d.
+FIRMES_DE_MAS = {"silla-de-bombero": 16.0}
+
+
 def poses_video(modelo, deposito: float = DEPOSITO_FINAL) -> list[PoseVideo]:
     """Las poses de los pasos en el video con largo fijo (T21b), de un nudo libre (con o sin
     anfitrión). El depósito R es lo que el firme gana en todo el nudo (los pasos «firme» de
@@ -2332,6 +2382,9 @@ def poses_video(modelo, deposito: float = DEPOSITO_FINAL) -> list[PoseVideo]:
         raise TrazadoError(f"{spec.slug}: el último paso es un anillo (nudos/anillo.py), y el video todavía "
                            "no sabe pasar del nudo plano al anillo.")
     P = modelo.pasos
+    slug = getattr(spec, "slug", None)
+    de_mas = FIRMES_DE_MAS.get(slug, 0.0)
+    deposito += de_mas
     h = float(P[-1].h)
     L = [(len(r.puntos) - 1) * float(r.h) for r in P]
     Xf = [np.asarray(r.puntos, float) for r in P]
@@ -2340,12 +2393,15 @@ def poses_video(modelo, deposito: float = DEPOSITO_FINAL) -> list[PoseVideo]:
     for k in range(1, len(P)):
         r = int(round(P[k].resaltado[0] / P[k].h)) if P[k].resaltado else 0
         modo, valor = alinear(Xf[k - 1], Xf[k], r)
+        if (slug, P[k].n) in ENTRA_POR_EL_FINAL:
+            n = min(len(Xf[k - 1]), len(Xf[k]))
+            modo, valor = "punta", int(np.argmax(np.linalg.norm(Xf[k - 1][:n] - Xf[k][:n], axis=1) > ALINEAR))
         modos.append(modo)
         r1s.append(int(valor) if modo == "punta" else None)
         gan.append(gan[-1] + (L[k] - L[k - 1] if modo == "firme" else 0.0))
         enhebra.append(modo == "punta" and _enhebra(Xf[k], hf[k], int(valor)))
     G = gan[-1]
-    falta = deposito + max(L[k] + G - gan[k] for k in range(len(P)))
+    falta = deposito + max(L[k] + G - gan[k] for k in range(len(P))) + de_mas
     N = int(round(falta / h)) + 1
     if (N - 1) * h < falta - TOL_FICHA:
         # Redondeada hacia abajo, la cuerda le cortaría la punta a la ficha del paso más largo: en la
@@ -5181,7 +5237,7 @@ def _entra_por_el_chicote(A: PoseVideo, B: PoseVideo) -> float | None:
 
 
 def _tramo_largo_gaza(A: PoseVideo, B: PoseVideo, por_chicote: bool = False, solido=None,
-                      sin_lazo: bool = False) -> Tramo | np.ndarray | None:
+                      sin_lazo: bool = False, limites: tuple | None = None) -> Tramo | np.ndarray | None:
     """La guía del paso A al B cuando la cuerda que entra por el firme forma una gaza con un cruce
     nuevo, como la gaza pequeña del as de guía (T21c). Un lazo no sale de una cuerda acostada sin
     levantarla: en línea recta, nodo a nodo, el firme se ondulaba y la gaza nacía de un gancho.
@@ -5202,7 +5258,7 @@ def _tramo_largo_gaza(A: PoseVideo, B: PoseVideo, por_chicote: bool = False, sol
     suelta le caía encima al lazo (8 dic). Con `solido`, None si la guía entra en él.
     Con `sin_lazo`, solo la cuerda del primer cuadro antes de corregirlo hacia A: la forma de B sin el lazo,
     con la bolsa sin inflar y la cuerda puesta cada h desde el otro lado del cruce (`_tramo_largo_gaza_con_arco`);
-    sin medir lo que entra."""
+    sin medir lo que entra. `limites`: otros en vez de GAZA_TRAMOS (`lazos._formar`)."""
     h, N = B.h, len(B.X)
     A0, B0 = A, B
     if por_chicote:
@@ -5335,7 +5391,7 @@ def _tramo_largo_gaza(A: PoseVideo, B: PoseVideo, por_chicote: bool = False, sol
         if b.exacto is not None:
             G = b.exacto.copy()
         tramos = np.linalg.norm(np.diff(G, axis=0), axis=1) / h
-        lim = GAZA_TRAMOS_CHICOTE if por_chicote else GAZA_TRAMOS
+        lim = limites or (GAZA_TRAMOS_CHICOTE if por_chicote else GAZA_TRAMOS)
         if tramos.min() < lim[0] or tramos.max() > lim[1]:
             return None
         if por_chicote:
@@ -5386,79 +5442,6 @@ def _tramo_largo_gaza_con_arco(A: PoseVideo, B: PoseVideo, solido=None) -> Tramo
     return Tramo(B.n, gaza.modo, A.X.copy(), B.X.copy(), arco.guia[:i0] + gaza.guia, fases)
 
 
-# El lazo que se tuerce (no-atan, 21 dic). En el paso 2 del as de guía español («Cruza los firmes»), los dos
-# firmes van juntos y derechos hasta la punta del seno, y en B se cruzan en el cuello del lazo. Nodo a nodo, los
-# firmes se pasaban de lado uno por dentro del otro: el cruce nacía corriendo más de 1 d por cuadro y
-# `_seguir_cruces` lo tomaba como dos, con encimas contrarios (61 fallas en el nudo; con `salto` de 2, la guía
-# quedaba bien pero el motor se enredaba, a 5,40 d). Como se hace con la mano: lo de más allá del cuello da media
-# vuelta sobre el eje del seno, por rebanadas (en TORCER_RAMPA, a lo largo del eje, pasa de no girar a girar entera,
-# y ahí los firmes se enroscan y se cruzan), y cada rebanada sube lo justo para no bajar de la mesa. Gira hacia el
-# lado que deja encima, en el cuello, el firme que va encima en B. La cuerda que entra por el firme corre por su
-# camino (`_corrimiento`). La guía mezcla A girada hacia adelante y B girada hacia atrás, como `_doblez`.
-TORCER_LAZO = {("as-de-guia-espanol", 2)}   # (nudo, paso)
-TORCER_RAMPA = 2.0     # d: a lo largo del eje, lo que tarda el giro en pasar de nada a entero, centrado en el cuello
-TORCER_SEG = 2.0       # s: lo que tarda la media vuelta
-
-
-def _torcer(X, N, ex, ey, theta, z0: float = 0.5) -> np.ndarray:
-    """X con lo de más allá del cuello N (a lo largo de ey) girado theta alrededor del eje N + t·ey, por rebanadas,
-    cada una levantada lo justo para que su punto más bajo quede en la mesa (z0)."""
-    from scipy.ndimage import maximum_filter1d
-    P = X - N
-    y, x, z = P @ ey, P @ ex, X[:, 2] - z0
-    a = np.clip((y + TORCER_RAMPA / 2) / TORCER_RAMPA, 0.0, 1.0)
-    th = theta * a * a * (3 - 2 * a)
-    xn = x * np.cos(th) - z * np.sin(th)
-    zn = x * np.sin(th) + z * np.cos(th)
-    # Lo más que se aparta del eje la cuerda a ±1 d de cada altura del eje (en cajas de 0,1 d).
-    k = np.floor((y - y.min()) / 0.1).astype(int)
-    caja = np.zeros(k.max() + 1)
-    np.maximum.at(caja, k, np.abs(x))
-    W = maximum_filter1d(caja, size=21, mode="nearest")[k]
-    zn = zn + W * np.abs(np.sin(th))
-    return N * np.array([1.0, 1.0, 0.0]) + np.outer(y, ey) + np.outer(xn, ex) + np.outer(z0 + zn, [0.0, 0.0, 1.0])
-
-
-def _tramo_largo_torcer(A: PoseVideo, B: PoseVideo) -> Tramo | None:
-    """La guía del paso A al B cuando los dos firmes de un seno se cruzan en el cuello del lazo (`TORCER_LAZO`):
-    lo de más allá del cuello da media vuelta sobre el eje del seno. None si B no suma un solo cruce o si la
-    cuerda que entra no corre por su camino."""
-    h, N = B.h, len(B.X)
-    cr = _referencia(B.X, h)
-    if len(cr) != 1 or _referencia(A.X, h):
-        return None
-    d = _corrimiento(A, B)
-    if d is None:
-        return None
-    sa, sb, enc = cr[0]
-    cuello = (_en(B.X, h, sa) + _en(B.X, h, sb)) / 2
-    lazo = np.array([_en(B.X, h, s) for s in np.arange(min(sa, sb), max(sa, sb), h)])
-    punta = lazo[int(np.argmax(np.linalg.norm(lazo[:, :2] - cuello[:2], axis=1)))]
-    ey = np.append((punta - cuello)[:2] / np.linalg.norm((punta - cuello)[:2]), 0.0)
-    ex = np.array([-ey[1], ey[0], 0.0])
-    # Sube, al girar, el lado del eje en que está en A el firme que va encima en B.
-    sig = np.arange(N) * h
-    so = sa if enc else sb
-    signo = 1.0 if float((_en(A.X, h, so + float(np.interp(so, sig, d))) - cuello) @ ex) > 0 else -1.0
-    nf = max(int(round(max(ACOMODAR_MIN, TORCER_SEG) * FPS)), 2)
-    guia = []
-    for f in range(nf + 1):
-        w = float(_suave5(f / nf))
-        S = _en_v_largo(A.X, h, sig + w * d)
-        Bx = _en_v_largo(B.X, h, sig - (1 - w) * d)
-        G = ((1 - w) * _torcer(S, cuello, ex, ey, signo * math.pi * w)
-             + w * _torcer(Bx, cuello, ex, ey, -signo * math.pi * (1 - w)))
-        if f == 0:
-            G = A.X.copy()
-        elif f == nf:
-            G = B.X.copy()
-        guia.append(_cuadro_largo(G, h, np.full(N, RESORTE), [0, N - 1], suelto=False, largos=_largos_de(A, B, w)))
-    fases = {"torcer": (0, nf)}
-    guia += _asentado(A, B)
-    fases["asentar"] = (nf + 1, len(guia) - 1)
-    return Tramo(B.n, "firme", A.X.copy(), B.X.copy(), guia, fases)
-
-
 # Las gazas que salen por un lazo (no-atan, 21 dic). En el paso 4 de la silla de bombero («Saca las gazas»), cada
 # gaza gana 32 d de cuerda que entra por el firme, y lo de más allá del firme no se mueve. La cuerda que corre por
 # su camino (`_corrimiento`) no agranda un lazo: un pedazo de la guía quedaba entre 0,06 y 10 veces su largo, y
@@ -5470,7 +5453,11 @@ def _tramo_largo_torcer(A: PoseVideo, B: PoseVideo) -> Tramo | None:
 # pata de afuera no corre. Sale primero la gaza más cerca del final quieto (en la silla, la izquierda, como dice
 # la ficha). Lo que B se aparta del camino de A sin ser gaza (hasta 1,1 d, donde un tramo sube sobre otro) y lo
 # que no da el largo de la curva lo corrige el final, como en la guía de la gaza.
-SACAR_GAZAS = {("silla-de-bombero", 4)}   # (nudo, paso)
+# El paso 6 del as de guía español («Sube los lados por los lazos») tiene la misma forma: dos gazas de 33 y 32 d en lugar
+# de pedazos de 6 y 5 d; nodo a nodo, la guía cerraba triángulos alternados en 43 cuadros.
+# Y el 7 («tira de las dos puntas»), con las dos gazas que ya asoman: la cuerda que corría por su camino enrollaba la
+# de la derecha.
+SACAR_GAZAS = {("silla-de-bombero", 4), ("as-de-guia-espanol", 6), ("as-de-guia-espanol", 7)}   # (nudo, paso)
 SACAR_LEJOS = 0.5       # d: un nodo de B a más de esto del camino de A está fuera de él
 SACAR_GAZA = 3.0        # d: lo que tiene que apartarse del camino de A un pedazo de B para ser una gaza
 SACAR_JUNTAR = 5.0      # d: dos pedazos de B fuera del camino, más cerca que esto, son la misma gaza
@@ -5569,6 +5556,19 @@ def _tramo_largo_sacar(A: PoseVideo, B: PoseVideo) -> Tramo | None:
     guia += _asentado(A, B)
     fases["asentar"] = (nf + 1, len(guia) - 1)
     return Tramo(B.n, "firme", A.X.copy(), B.X.copy(), guia, fases)
+
+
+# Los pasos en que un lazo entero da media vuelta, torcido sobre su eje o doblado como una página (nudos/lazos.py),
+# con su medida: en «torcer», lo que el cuello va por encima del pie de la U; en las páginas, la x del eje; en los que
+# traban una gaza, lo que baja el lazo para salir por debajo de ella; en el que se monta, lo que se hace a un lado (d).
+LAZOS = {("silla-de-bombero", 2): ("torcer", 2.0),
+         ("silla-de-bombero", 3): ("montar-al-final", 3.0),
+         ("silla-de-bombero", 6): ("trabar", 5.8),
+         ("silla-de-bombero", 7): ("trabar-al-final", 5.8),
+         ("as-de-guia-espanol", 2): ("torcer-un-eje", 0.0),
+         ("as-de-guia-espanol", 3): ("por-debajo", 0.0),
+         ("as-de-guia-espanol", 4): ("pagina-crece", 0.0),
+         ("as-de-guia-espanol", 5): ("pagina", 1.0)}   # (nudo, paso)
 
 
 # La cuerda que corre por su camino (no-atan, 21 dic). En la mariposa 5, la silla 4, el arnés 4 y el as de
@@ -6180,6 +6180,10 @@ def _tramo_atado(A: PoseVideo, B: PoseVideo, solido=None, vuelta: bool = False) 
     # Si el firme forma una gaza, se forma volteando una bolsa (sin un anfitrión, que la bolsa no
     # conoce); si no, lo que cambia va guiado nodo a nodo.
     tira = False
+    lazo = None
+    if B.lazo is not None and B.sin_u is None:
+        from .lazos import tramo as tramo_de_lazo
+        lazo = tramo_de_lazo(A, B)
     if B.sin_u is not None:
         import dataclasses
         tr, tira = _tramo_atado(A, dataclasses.replace(B, X=B.sin_u, sin_u=None), solido, vuelta)
@@ -6191,6 +6195,8 @@ def _tramo_atado(A: PoseVideo, B: PoseVideo, solido=None, vuelta: bool = False) 
         tr.guia = tr.guia[:n] + cola + fin
         tr.fases.update(acostar=(n - 1, n + len(cola) - 1), asentar=(n + len(cola), n + len(cola) + len(fin) - 1))
         tr.B = B.X.copy()
+    elif lazo is not None:
+        tr = lazo
     elif B.intermedia is not None:
         tr = _tramo_por_intermedia(A, B, solido, vuelta)
     elif B.apretar is not None:
@@ -6213,8 +6219,7 @@ def _tramo_atado(A: PoseVideo, B: PoseVideo, solido=None, vuelta: bool = False) 
         tira = tr.modo in ("punta", "cinta", "lazo")
     else:
         libre = B.modo == "firme" and solido is None
-        tr = ((B.torcer and _tramo_largo_torcer(A, B))
-              or (B.saca and _tramo_largo_sacar(A, B))
+        tr = ((B.saca and _tramo_largo_sacar(A, B))
               or (libre and ((vuelta and _tramo_largo_vuelta(A, B)) or _tramo_largo_seno(A, B)
                           or _tramo_largo_gaza(A, B)))
               or (B.modo == "firme" and _tramo_largo_seno_poste(A, B, solido))
@@ -6495,10 +6500,10 @@ def _animar_largo_paso(spec, A: PoseVideo, B: PoseVideo) -> Animado:
         B = dataclasses.replace(B, corre=True)
     if (spec.slug, B.n) in GAZA_CON_ARCO:
         B = dataclasses.replace(B, gaza_arco=True)
-    if (spec.slug, B.n) in TORCER_LAZO:
-        B = dataclasses.replace(B, torcer=True)
     if (spec.slug, B.n) in SACAR_GAZAS:
         B = dataclasses.replace(B, saca=True)
+    if (spec.slug, B.n) in LAZOS:
+        B = dataclasses.replace(B, lazo=LAZOS[(spec.slug, B.n)])
     return animar_largo(A, B, _solido_libre(spec, B.n), None if mapa is None else mapa[0],
                         vuelta=spec.slug in VUELTA_NUDOS)
 

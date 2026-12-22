@@ -9,7 +9,7 @@ El lote dice `datos` (un .npz con `cuerda-k` (T, N, 3), `cual-k` (F,), el cuadro
 en cada cuadro de la escena, o −1 si ninguno, `matriz-k` (F, 4, 4), `objeto-k` (F, 4, 4) y `camara`
 (F, 6): de dónde mira y a qué), cuántas `cuerdas`, los `objetos` (un cilindro de `a` a `b` con radio
 `r`, o una caja con su `centro` y sus `medio` lados, y su `color`), `ancho`, `alto`, `muestras` y
-`salida`. Imprime «listo: f» al guardar cada cuadro.
+`salida`; y, si la previa va con la lente del video, `fov` (en grados, a lo alto). Imprime «listo: f» al guardar cada cuadro.
 """
 import json
 import math
@@ -112,6 +112,9 @@ def main():
 
     cam = bpy.data.cameras.new("camara")
     cam.lens = 35
+    if "fov" in lote:                       # la lente del video (en grados, a lo alto), como en utileria.py
+        cam.sensor_fit = "VERTICAL"
+        cam.angle_y = math.radians(lote["fov"])
     cam.clip_start = 1.0
     cam.clip_end = 20000.0
     co = _objeto("camara", cam)

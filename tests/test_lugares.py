@@ -213,14 +213,6 @@ def _cornamusa():
                       _linea(vueltas[-1], (-5.9, -7.8, 0.7), 20)[1:]]), 0.25
 
 
-def _llave():
-    """El poste de la ficha de la media llave y dos cotes, a lo largo de x: la cuerda lo rodea y el firme sale de lado."""
-    zc = _en_su_poste("media-llave-y-dos-cotes")
-    a = np.linspace(-math.pi / 2 - 0.8, 2.5 * math.pi, 90)
-    vuelta = np.column_stack([np.linspace(-2, 2, 90), 3.0 * np.cos(a), zc + 3.0 * np.sin(a)])
-    return np.vstack([vuelta, _linea(vuelta[-1], (-3.0, 22.0, zc + 3.0), 60)[1:]]), 0.25
-
-
 def _lona_una_vez(pila_, esquina, **kw):
     """La lona de la pila, que tarda unos segundos, una sola vez por archivo."""
     clave = (tuple(pila_["centro"]), tuple(pila_["medidas"]), tuple(esquina), tuple(sorted(kw.items())))
@@ -271,7 +263,7 @@ def _puno():
 
 @functools.lru_cache(maxsize=None)
 def _de_la_ficha(slug):
-    """El último paso de la ficha, sin el motor: tiene la forma del apretado (la eslinga de barril y el as de guía)."""
+    """El último paso de la ficha, sin el motor: tiene la forma del apretado (la eslinga de barril, el as de guía y la media llave)."""
     from nudos.construir import construir
     from nudos.spec import cargar
     r = construir(cargar(slug)).pasos[-1]
@@ -288,7 +280,8 @@ def _apretado(slug, cuerdas=False, **kw):
             "fugitivo": _fugitivo, "arnes-de-hombre": _arnes, "amarre-redondo": _amarre_redondo,
             "amarre-tripode": _amarre_tripode,
             "nudo-aguja": _aguja, "ocho": _ocho, "vuelta-de-cornamusa": _cornamusa,
-            "media-llave-y-dos-cotes": _llave, "mariposa-alpina": _mariposa, "margarita": _margarita,
+            "media-llave-y-dos-cotes": lambda: _de_la_ficha("media-llave-y-dos-cotes"),
+            "mariposa-alpina": _mariposa, "margarita": _margarita,
             "puno-de-mono": _puno, "eslinga-de-barril": lambda: _de_la_ficha("eslinga-de-barril"),
             "as-de-guia": lambda: _de_la_ficha("as-de-guia")}.get(
         slug, lambda: (np.column_stack([np.arange(30) * 0.2, np.zeros(30), np.zeros(30)]), 0.2))()
@@ -678,15 +671,18 @@ def test_la_tienda_sus_palos_sus_anillas_y_sus_estacas(lugares):
 
 
 def test_el_viento_pasa_por_su_anilla_sin_entrar_en_el_alambre(lugares):
+    """Atado con el nudo de liberación rápida (Gabriel, 21 dic)."""
+    from nudos.escenas33 import puesto as P
+    from nudos.escenas33.puntas import en_la_anilla
     d = lugares["tienda"].objeto("anilla-alero-1").datos
     c, w, n = (np.asarray(d[k], float) for k in ("centro", "tira", "normal"))
-    S = L.seno_en_la_anilla(d)
+    S = P.remuestrear(en_la_anilla(d), 0.1)
     th = np.linspace(0, 2 * math.pi, 400)
     alambre = c + L.ANILLA_R * (np.cos(th)[:, None] * w + np.sin(th)[:, None] * np.cross(n, w))
     # La cuerda, de 1 d, rodea el alambre sin entrar en él...
-    assert np.linalg.norm(S[:, None] - alambre[None], axis=-1).min() >= L.ANILLA_ALAMBRE + 0.5 - 1e-6
+    assert np.linalg.norm(S[:, None] - alambre[None], axis=-1).min() >= L.ANILLA_ALAMBRE + 0.5 - 0.01
     # ...pasando por adentro de la anilla, y sus dos puntas quedan del lado del viento.
-    en_el_plano = np.abs((S - c) @ n) < 0.1
+    en_el_plano = np.abs((S - c) @ n) < 0.3
     assert np.any(en_el_plano & (np.linalg.norm(S - c, axis=1) < L.ANILLA_R - L.ANILLA_ALAMBRE))
     assert ((S[[0, -1]] - c) @ w > L.ANILLA_R).all()
     assert np.linalg.norm(np.diff(S, axis=0), axis=1).max() < 0.5
@@ -703,16 +699,21 @@ def test_los_vientos_de_la_tienda_se_ponen_al_prepararla(preparado):
     for v, (an, es) in VIENTOS.items():
         P = cuerdas[v].P
         e = l.objeto(es).datos
-        assert np.linalg.norm(P[0] - l.objeto(an).datos["centro"]) < L.ANILLA_R + L.SENO + 1
-        assert np.linalg.norm(P[-1][:2] - np.asarray(e["pie"])[:2]) < 12
-        assert e["r"] < min(_distancia_a_segmento(p, e["a"], e["b"]) for p in P) < e["r"] + 2.0
+        assert np.linalg.norm(P[0] - l.objeto(an).datos["centro"]) < 25.0
+        assert np.linalg.norm(P[-1][:2] - np.asarray(e["pie"])[:2]) < 25       # el chicote del tensor, línea arriba
+        assert e["r"] + 0.4 < min(_distancia_a_segmento(p, e["a"], e["b"]) for p in P) < e["r"] + 2.0
+        # Entre los dos nudos va derecho (Gabriel, 21 dic): antes se arqueaba de lado 8 d, y 19 el de adelante.
+        medio = P[(np.linalg.norm(P - l.objeto(an).datos["centro"], axis=1) > 25.0)
+                  & (np.linalg.norm(P - np.asarray(e["pie"], float), axis=1) > 45.0)]
+        assert len(medio) > 20
+        assert max(_distancia_a_segmento(p, medio[0], medio[-1]) for p in medio) < 2.0
     # El roto: sus dos partes se juntan en la copia del pescador, entre la anilla y la estaca.
     K = np.asarray(l.focos["pescador"])
     a_, b_ = cuerdas["viento-alero-2-a"].P, cuerdas["viento-alero-2-b"].P
     an, es = l.objeto("anilla-alero-2").datos, l.objeto("estaca-2").datos
     assert np.linalg.norm(a_[-1] - K) < 8 and np.linalg.norm(b_[0] - K) < 8
-    assert np.linalg.norm(a_[0] - an["centro"]) < L.ANILLA_R + L.SENO + 1
-    assert np.linalg.norm(b_[-1][:2] - np.asarray(es["pie"])[:2]) < 12
+    assert np.linalg.norm(a_[0] - an["centro"]) < 25.0
+    assert np.linalg.norm(b_[-1][:2] - np.asarray(es["pie"])[:2]) < 25
     assert _distancia_a_segmento(K, an["centro"], es["pie"]) < 6      # el tensor va al pie de la estaca
     # El de atrás del palo le da una vuelta al árbol a 1 m.
     o = l.objeto("arbol").datos
@@ -773,11 +774,11 @@ def test_el_perimetro_lleva_el_ballestrinque_en_cada_estaca(preparado):
     l, _, cuerdas, copias = preparado("tienda")
     zc = Poste(cargar("ballestrinque").anfitrion).zc
     cp = copias["perimetro-nudos"]
-    assert cp.M.shape == (8, 4, 4) and not cp.remates
+    assert cp.M.shape == (7, 4, 4) and not cp.remates       # los dos de la estaca 1 van en sus cuerdas
     X, _ = _ballestrinque()
     pie = lambda k: np.asarray(l.objeto(f"perimetro-{(k - 1) % 8 + 1}").datos["pie"], float)   # noqa: E731
     cos = lambda u, v: u[:2] @ v[:2] / np.linalg.norm(u[:2]) / np.linalg.norm(v[:2])          # noqa: E731
-    for k, M in enumerate(cp.M, 1):
+    for k, M in enumerate(cp.M, 2):
         _rigida(M)
         # El poste de la ficha (su x) es la estaca, parada, con el nudo a 40 cm.
         assert np.allclose(M[:3, 0], [0, 0, 1])
@@ -787,12 +788,22 @@ def test_el_perimetro_lleva_el_ballestrinque_en_cada_estaca(preparado):
         sale, vecinos = (Y[0] - Y[6], Y[-1] - Y[-7]), (pie(k - 1) - pie(k), pie(k + 1) - pie(k))
         assert max(min(cos(sale[0], vecinos[0]), cos(sale[1], vecinos[1])),
                    min(cos(sale[0], vecinos[1]), cos(sale[1], vecinos[0]))) > 0.6
-    # La cuerda va de copia en copia, cerrada, colgando un poco.
+    # La cuerda va de copia en copia, colgando un poco. La primera, de la estaca 2 a su principio, en la 1.
     for k in range(1, 9):
         c = cuerdas[f"perimetro-{k}"]
-        assert c.remates == 0 and c.estilo == L.PERIMETRO_ESTILO
-        assert np.linalg.norm(c.P[0][:2] - pie(k)[:2]) < 20 and np.linalg.norm(c.P[-1][:2] - pie(k + 1)[:2]) < 20
-        assert c.P[len(c.P) // 2, 2] < L.PERIMETRO_ALTO
+        assert c.remates == (k in (1, 8)) and c.estilo == L.PERIMETRO_ESTILO
+        Q = c.P[::-1] if k == 1 else c.P
+        assert np.linalg.norm(Q[0][:2] - pie(k)[:2]) < 20 and np.linalg.norm(Q[-1][:2] - pie(k + 1)[:2]) < 20
+        assert c.P[len(c.P) // 3, 2] < L.PERIMETRO_ALTO
+    # En la estaca 1, dos ballestrinques, uno sobre el otro, sin tocarse, y sus chicotes cuelgan (Gabriel, 21 dic).
+    dos = []
+    for k in (1, 8):
+        Q = cuerdas[f"perimetro-{k}"].P
+        Q = Q[np.linalg.norm(Q[:, :2] - pie(1)[:2], axis=1) < 25.0]
+        assert np.hypot(*(Q[:, :2] - pie(1)[:2]).T).min() > L.ESTACA_R + 0.4
+        assert Q[-1, 2] < L.PERIMETRO_ALTO - 1.0
+        dos.append(Q)
+    assert np.linalg.norm(dos[0][:, None] - dos[1][None], axis=2).min() > 1.0
 
 
 def test_la_tienda_trae_sus_escenas_sin_tocar_las_tablas(lugares):
@@ -1272,12 +1283,41 @@ def test_los_tres_vientos_del_asta(preparado):
         assert cuerdas[f"viento-{k}"].estilo == L.VIENTO_ASTA_ESTILO and P[:, 2].min() > 0.5
         assert np.linalg.norm(np.diff(P, axis=0), axis=1).max() < 5.0
         # Empieza en el palo de arriba, a su altura, y termina en su estaca: el firme del tensor llega desde el asta.
-        assert abs(np.hypot(P[0, 0], P[0, 1] - y1) - r) < 6.0 and abs(P[0, 2] - alto) < 12.0
-        assert np.linalg.norm(P[-1, :2] - np.asarray(e["pie"][:2])) < 12.0 and P[-1, 2] < 15.0
+        # Su chicote cuelga junto al palo.
+        assert abs(np.hypot(P[0, 0], P[0, 1] - y1) - r) < 6.0 and alto - 30.0 < P[0, 2] < alto
+        assert np.any((np.hypot(P[:, 0], P[:, 1] - y1) < r + 0.7) & (np.abs(P[:, 2] - alto) < 4.0))
+        assert np.linalg.norm(P[-1, :2] - np.asarray(e["pie"][:2])) < 18.0 and P[-1, 2] < 22.0
         assert np.hypot(P[:, 0], P[:, 1] - y1).min() >= r + 0.5 - 0.02
         assert np.linalg.norm(P[::3, None] - driza[None, ::3], axis=2).min() > 1.0
         for Q in todos[k:]:
             assert np.linalg.norm(P[::3, None] - Q[None, ::3], axis=2).min() > 1.0
+
+
+def test_los_vientos_del_asta_van_derechos_entre_sus_dos_nudos(preparado):
+    """Colgaban arqueados 41 d: sus dos nudos no miraban a la línea (Gabriel, 21 dic)."""
+    from nudos.escenas33.puesto import quiebre, remuestrear
+    l, _, cuerdas, _ = preparado("asta")
+    for k in (1, 2, 3):
+        P = remuestrear(cuerdas[f"viento-{k}"].P, 0.3)
+        e = l.objeto(f"estaca-{k}").datos
+        pie = np.asarray(e["pie"], float)
+        i = int(np.argmax(np.linalg.norm(P[:, :2], axis=1) > 25.0))
+        j = int(np.argmax(np.linalg.norm(P - pie, axis=1) < 45.0))
+        a, b = P[i], P[j]
+        u = (b - a) / np.linalg.norm(b - a)
+        d = P[i:j] - a
+        assert np.linalg.norm(d - (d @ u)[:, None] * u, axis=1).max() < L.VIENTO_COMBA + 0.5
+        assert quiebre(P[i - 20:j])[0] < 10.0                        # sin codo al salir de los cotes
+        assert min(_distancia_a_segmento(p, e["a"], e["b"]) for p in P[j:]) > e["r"] + 0.4
+
+
+def test_el_tensor_de_la_ficha_no_usa_el_motor(monkeypatch):
+    import os
+    monkeypatch.setenv("NUDOS_MOTOR", "1")
+    X = L.tensor_de_la_ficha()
+    assert os.environ["NUDOS_MOTOR"] == "1" and X[0, 0] > X[-1, 0]
+    monkeypatch.delenv("NUDOS_MOTOR")
+    assert np.allclose(L.tensor_de_la_ficha(), X)
 
 
 def test_el_asta_trae_sus_escenas_sin_tocar_las_tablas(lugares):
@@ -1386,11 +1426,17 @@ def test_el_tendedero_largo_con_la_margarita_y_la_ropa(preparado):
     l, datos, cuerdas, _ = preparado("arboles")
     P = cuerdas["largo"].P
     b, c = (l.objeto(n).datos for n in ("arbol-b", "arbol-c"))
-    for o, Q in ((b, P[:40]), (c, P[-40:])):
-        assert np.hypot(Q[:, 0] - o["en"][0], Q[:, 1] - o["en"][1]).max() < o["r"] + 6.0
+    # Atado a cada árbol con una media llave y dos cotes (Gabriel, 21 dic): el chicote cuelga y las vueltas van en su corteza.
+    for o, Q in ((b, P), (c, P[::-1])):
+        T = U.Tronco(o)
+        lejos = np.array([np.hypot(*(p[:2] - T.eje(p[2]))) for p in Q])
+        ang = np.unwrap([math.atan2(*(p[:2] - T.eje(p[2]))[::-1]) for p in Q[lejos < o["r"] + 1.0]])
+        assert abs(ang[-1] - ang[0]) > 2.5 * math.pi and lejos.min() > 0.94 * o["r"]
+        assert lejos[0] < o["r"] + 30.0 and Q[0, 2] < L.LARGO_ALTO - 10.0
     # Tenso: cuelga LARGO_COMBA en medio, donde va la margarita, que hace que la cuerda vaya y vuelva.
     Mm = np.asarray(l.focos["margarita"])
-    assert P[:, 2].min() > L.LARGO_ALTO - L.LARGO_COMBA - 3.0
+    de_los_arboles = np.min([np.hypot(P[:, 0] - o["en"][0], P[:, 1] - o["en"][1]) for o in (b, c)], axis=0) < 50.0
+    assert P[~de_los_arboles, 2].min() > L.LARGO_ALTO - L.LARGO_COMBA - 3.0
     wl = L.U._unitario((np.asarray(c["en"]) - np.asarray(b["en"])))
     wl = np.array([wl[0], wl[1], 0.0])
     s = (P - Mm) @ wl

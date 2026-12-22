@@ -111,6 +111,38 @@ def test_una_pose_de_antes_no_vale(aparte, monkeypatch):
     assert G.leer(m) is None
 
 
+@pytest.mark.parametrize("motor", [False, True])
+@pytest.mark.parametrize("slug", sorted(G.GIRADOS))
+def test_la_pose_guardada_es_la_del_codigo_de_ahora(monkeypatch, slug, motor):
+    """Un cambio de la física o de la especificación deja vieja la pose guardada, y la ficha no sale hasta
+    sacarla otra vez. Se compara de qué código salió: no construye nada ni usa el motor."""
+    monkeypatch.setenv("NUDOS_MOTOR", "1") if motor else monkeypatch.delenv("NUDOS_MOTOR", raising=False)
+    hay = G.al_dia(cargar(slug))
+    if hay is None:
+        pytest.skip(f"sin poses de {slug} en {G.carpeta()}")
+    orden = f"python -m nudos {'--motor ' if motor else ''}girar {slug}"
+    assert hay, f"la pose del palo girado quedó vieja con este código: sácala con «{orden}» (unos minutos)"
+
+
+def test_al_dia_mira_el_codigo_y_la_especificacion(aparte, monkeypatch):
+    s = cargar("amarre-tripode")
+    monkeypatch.delenv("NUDOS_MOTOR", raising=False)
+    assert G.al_dia(s) is None
+    G.carpeta().mkdir(parents=True)
+    vieja = G.carpeta() / "amarre-tripode-vieja.npz"
+    np.savez_compressed(vieja, cuerda=_cuerda(), matriz=_matriz(-7.5))
+    assert G.al_dia(s) is False                       # las de antes no dicen de qué código salieron
+    np.savez_compressed(vieja, cuerda=_cuerda(), matriz=_matriz(-7.5), origen=G.origen(s))
+    assert G.al_dia(s)
+    monkeypatch.setenv("NUDOS_CHROME", "otro")        # lo que solo dibuja no la deja vieja
+    assert G.al_dia(s)
+    monkeypatch.setenv("NUDOS_MOTOR", "1")
+    assert G.al_dia(s) is False
+    monkeypatch.delenv("NUDOS_MOTOR")
+    monkeypatch.setattr(cache, "huella_codigo", lambda modulo: "otra")
+    assert G.al_dia(s) is False
+
+
 def test_los_demas_nudos_no_llevan_nada(aparte):
     for slug in ("amarre-cuadrado", "amarre-redondo", "amarre-diagonal"):
         assert not G.lleva(cargar(slug))
