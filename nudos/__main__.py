@@ -158,6 +158,8 @@ def main(argv=None) -> int:
     vd.add_argument("--solo", choices=("horizontal", "vertical"), help="solo ese formato")
     vd.add_argument("--estimadas", action="store_true",
                     help="sin generar las voces: el video con lo que durarían, mudo, para revisar los tiempos")
+    vd.add_argument("--con-ondas", action="store_true",
+                    help="dibuja el 4K aunque la cuerda se arrugue en ondas en algún paso (sin esto, se detiene)")
     vd.add_argument("--prueba", action="store_true",
                     help="la prueba del aspecto (T20b): 10 s del paso 4 en 4K, sin audio, en "
                          "<slug>-prueba-4k.mp4")
@@ -250,7 +252,7 @@ def main(argv=None) -> int:
         if args.orden == "video":
             if args.prueba:
                 return _video_prueba(args.slugs)
-            return _video(args.slugs, args.todos, args.previa, args.solo, args.estimadas)
+            return _video(args.slugs, args.todos, args.previa, args.solo, args.estimadas, args.con_ondas)
         if args.orden == "calidad":
             return _calidad(args.slugs)
         if args.orden == "prueba-voz":
@@ -457,7 +459,7 @@ def _video_prueba(slugs) -> int:
     return 0
 
 
-def _video(slugs, todos: bool, previa: bool, solo, estimadas: bool = False) -> int:
+def _video(slugs, todos: bool, previa: bool, solo, estimadas: bool = False, con_ondas: bool = False) -> int:
     from .video import carpeta_videos, cola
     from .video import todos as todos_los
     if todos:
@@ -465,7 +467,7 @@ def _video(slugs, todos: bool, previa: bool, solo, estimadas: bool = False) -> i
     if not slugs:
         print("Di qué nudos o usa --todos.", file=sys.stderr)
         return 2
-    malos = cola(list(slugs), previa=previa, solo=solo, estimadas=estimadas)
+    malos = cola(list(slugs), previa=previa, solo=solo, estimadas=estimadas, con_ondas=con_ondas)
     print(f"Videos en {carpeta_videos()}; {malos} nudos con fallas (ver cola.txt)")
     return 1 if malos else 0
 
