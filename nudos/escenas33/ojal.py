@@ -12,7 +12,8 @@ El toldo (dónde está el ojal, su normal, la lona y la cuerda de abajo en cada 
 as de guía (`toldo_del_piloto`), o uno quieto. La escena no lo mueve: solo lo sigue.
 
 La pieza: la cuerda del nudo, desde un poco antes de donde el firme entra en él, en `X`; y el firme, de ahí al ojal, por
-él, y hasta el poste con su vuelta, en `cuerdas["firme"]`.
+él, y hasta el poste, donde está atado con una media llave y dos cotes (`puntas.media_llave`; Gabriel, 21 dic: las
+cuerdas de las escenas terminan en un nudo), en `cuerdas["firme"]`.
 """
 from __future__ import annotations
 
@@ -46,7 +47,7 @@ ANTES_POSTE, DESPUES_POSTE = 4.0, 2.0   # d: lo que se redondea antes y después
 class Toldo:
     """El toldo en cada cuadro de su escena: el ojal (`c`, su centro, y `n`, su normal hacia arriba), la lona (sus
     vértices) y la cuerda del ojal al poste que da el motor (None si todavía no la mueve). `ancla`, donde la cuerda
-    llega al poste, y `fin`, la vuelta en él, desde el ancla."""
+    llega a su nudo del poste, y `fin`, ese nudo, desde el ancla."""
     c: list
     n: list
     lona: list
@@ -304,7 +305,7 @@ def armar(Xs: list, fases: dict, fallas: list, toldo_de, h: float, aviso=print) 
             largo = (tensa if tensa is not None else 1.02 * float(np.linalg.norm(T.ancla - arco[-1]))) + (pasa.corre - s)
             abajo = _abajo_flojo(c, n, u, T.ancla, llega if llega is not None else -n, largo, alza)
         Fm = P.remuestrear(P.unir(llega_al_ojal, abajo, T.fin), h)
-        # La cuerda del motor llega derecha al poste, y la vuelta de utilería sale de lado: se redondea esa junta.
+        # La cuerda del motor cuelga y la del nudo llega derecha: se redondea esa junta.
         i_a = int(np.argmin(np.linalg.norm(Fm - T.ancla, axis=1)))
         firme.append(P.redondear(Fm, max(i_a - int(ANTES_POSTE / h), 1), min(i_a + int(DESPUES_POSTE / h), len(Fm) - 2)))
     n_f = max(len(q) for q in firme) + 2
@@ -315,8 +316,23 @@ def armar(Xs: list, fases: dict, fallas: list, toldo_de, h: float, aviso=print) 
                "quiebre": max((a for nombre, (a, _) in peor.items() if not nombre.endswith(P.EN_EL_ATADO)), default=0.0),
                "quiebres": peor, "nodos_firme": n_f}
     return Escena33(X, fases, list(fallas) + fallas_q, medidas, cuerdas=cuerdas,
-                    datos={"ojal": {"c": [np.asarray(c, float).tolist() for c in T.c],
+                    datos={"ancla": np.asarray(T.ancla, float).tolist(),
+                           "ojal": {"c": [np.asarray(c, float).tolist() for c in T.c],
                                     "n": [np.asarray(n, float).tolist() for n in T.n]}})
+
+
+def hasta_el_nudo(Q, eje, ancla) -> np.ndarray:
+    """La cuerda Q del motor, del ojal a la cara del poste parado en `eje`, terminada en `ancla`, donde empieza el nudo: sin
+    lo que queda más cerca del poste, y corrida hacia el nudo, que agarra el poste de lado: nada en el ojal y todo en el
+    ancla."""
+    Q = np.asarray(Q, float)
+    lejos = np.linalg.norm(Q[:, :2] - np.asarray(eje, float)[:2], axis=1)
+    fin = float(np.linalg.norm(np.asarray(ancla, float)[:2] - np.asarray(eje, float)[:2]))
+    j = max(int(np.argmax(lejos < fin)), 1)
+    t = (lejos[j - 1] - fin) / (lejos[j - 1] - lejos[j])
+    C = np.vstack([Q[:j], Q[j - 1] + t * (Q[j] - Q[j - 1])])
+    s = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))]
+    return C + (s / s[-1])[:, None] * (np.asarray(ancla, float) - C[-1])
 
 
 def toldo_del_piloto(ap: dict, l):
@@ -325,11 +341,13 @@ def toldo_del_piloto(ap: dict, l):
     Da `toldo_de` para `armar`."""
     from .. import utileria as U
     from ..practica import cuerda_en
+    from .puntas import media_llave
     a, b = (int(v) for v in ap["fases"]["tensar el toldo"])
     v1 = int(ap["fases"]["viento"][1])
     p = l.objeto("poste").datos
-    ancla = np.asarray(U.anclas_comedor(l)[0], float)
-    fin = U.vuelta(p["en"], p["r"], ancla[2], tuple(ancla[:2]))
+    # El nudo mira hacia el ojal con el toldo ya tenso.
+    fin = media_llave(p["en"], p["r"], float(U.anclas_comedor(l)[0][2]), U.ojales_en(ap, b)[1][0])[::-1]
+    ancla = fin[0]
     hechos: dict = {}
 
     def en(k):
@@ -337,7 +355,7 @@ def toldo_del_piloto(ap: dict, l):
             c, n = U.ojales_en(ap, k)[1]
             Q = cuerda_en(ap, "lado-poste", k)
             hechos[k] = (np.asarray(c, float), np.asarray(n, float), U.lona_en(ap, k),
-                         None if Q is None else U.catmull_rom_puntos(Q))
+                         None if Q is None else hasta_el_nudo(U.catmull_rom_puntos(Q), p["en"], ancla))
         return hechos[k]
 
     def toldo_de(n_atado: int, correr: int):

@@ -671,15 +671,18 @@ def test_la_tienda_sus_palos_sus_anillas_y_sus_estacas(lugares):
 
 
 def test_el_viento_pasa_por_su_anilla_sin_entrar_en_el_alambre(lugares):
+    """Atado con el nudo de liberación rápida (Gabriel, 21 dic)."""
+    from nudos.escenas33 import puesto as P
+    from nudos.escenas33.puntas import en_la_anilla
     d = lugares["tienda"].objeto("anilla-alero-1").datos
     c, w, n = (np.asarray(d[k], float) for k in ("centro", "tira", "normal"))
-    S = L.seno_en_la_anilla(d)
+    S = P.remuestrear(en_la_anilla(d), 0.1)
     th = np.linspace(0, 2 * math.pi, 400)
     alambre = c + L.ANILLA_R * (np.cos(th)[:, None] * w + np.sin(th)[:, None] * np.cross(n, w))
     # La cuerda, de 1 d, rodea el alambre sin entrar en él...
-    assert np.linalg.norm(S[:, None] - alambre[None], axis=-1).min() >= L.ANILLA_ALAMBRE + 0.5 - 1e-6
+    assert np.linalg.norm(S[:, None] - alambre[None], axis=-1).min() >= L.ANILLA_ALAMBRE + 0.5 - 0.01
     # ...pasando por adentro de la anilla, y sus dos puntas quedan del lado del viento.
-    en_el_plano = np.abs((S - c) @ n) < 0.1
+    en_el_plano = np.abs((S - c) @ n) < 0.3
     assert np.any(en_el_plano & (np.linalg.norm(S - c, axis=1) < L.ANILLA_R - L.ANILLA_ALAMBRE))
     assert ((S[[0, -1]] - c) @ w > L.ANILLA_R).all()
     assert np.linalg.norm(np.diff(S, axis=0), axis=1).max() < 0.5
@@ -696,7 +699,7 @@ def test_los_vientos_de_la_tienda_se_ponen_al_prepararla(preparado):
     for v, (an, es) in VIENTOS.items():
         P = cuerdas[v].P
         e = l.objeto(es).datos
-        assert np.linalg.norm(P[0] - l.objeto(an).datos["centro"]) < L.ANILLA_R + L.SENO + 1
+        assert np.linalg.norm(P[0] - l.objeto(an).datos["centro"]) < 25.0
         assert np.linalg.norm(P[-1][:2] - np.asarray(e["pie"])[:2]) < 12
         assert e["r"] < min(_distancia_a_segmento(p, e["a"], e["b"]) for p in P) < e["r"] + 2.0
     # El roto: sus dos partes se juntan en la copia del pescador, entre la anilla y la estaca.
@@ -704,7 +707,7 @@ def test_los_vientos_de_la_tienda_se_ponen_al_prepararla(preparado):
     a_, b_ = cuerdas["viento-alero-2-a"].P, cuerdas["viento-alero-2-b"].P
     an, es = l.objeto("anilla-alero-2").datos, l.objeto("estaca-2").datos
     assert np.linalg.norm(a_[-1] - K) < 8 and np.linalg.norm(b_[0] - K) < 8
-    assert np.linalg.norm(a_[0] - an["centro"]) < L.ANILLA_R + L.SENO + 1
+    assert np.linalg.norm(a_[0] - an["centro"]) < 25.0
     assert np.linalg.norm(b_[-1][:2] - np.asarray(es["pie"])[:2]) < 12
     assert _distancia_a_segmento(K, an["centro"], es["pie"]) < 6      # el tensor va al pie de la estaca
     # El de atrás del palo le da una vuelta al árbol a 1 m.
@@ -766,11 +769,11 @@ def test_el_perimetro_lleva_el_ballestrinque_en_cada_estaca(preparado):
     l, _, cuerdas, copias = preparado("tienda")
     zc = Poste(cargar("ballestrinque").anfitrion).zc
     cp = copias["perimetro-nudos"]
-    assert cp.M.shape == (8, 4, 4) and not cp.remates
+    assert cp.M.shape == (7, 4, 4) and not cp.remates       # los dos de la estaca 1 van en sus cuerdas
     X, _ = _ballestrinque()
     pie = lambda k: np.asarray(l.objeto(f"perimetro-{(k - 1) % 8 + 1}").datos["pie"], float)   # noqa: E731
     cos = lambda u, v: u[:2] @ v[:2] / np.linalg.norm(u[:2]) / np.linalg.norm(v[:2])          # noqa: E731
-    for k, M in enumerate(cp.M, 1):
+    for k, M in enumerate(cp.M, 2):
         _rigida(M)
         # El poste de la ficha (su x) es la estaca, parada, con el nudo a 40 cm.
         assert np.allclose(M[:3, 0], [0, 0, 1])
@@ -780,12 +783,22 @@ def test_el_perimetro_lleva_el_ballestrinque_en_cada_estaca(preparado):
         sale, vecinos = (Y[0] - Y[6], Y[-1] - Y[-7]), (pie(k - 1) - pie(k), pie(k + 1) - pie(k))
         assert max(min(cos(sale[0], vecinos[0]), cos(sale[1], vecinos[1])),
                    min(cos(sale[0], vecinos[1]), cos(sale[1], vecinos[0]))) > 0.6
-    # La cuerda va de copia en copia, cerrada, colgando un poco.
+    # La cuerda va de copia en copia, colgando un poco. La primera, de la estaca 2 a su principio, en la 1.
     for k in range(1, 9):
         c = cuerdas[f"perimetro-{k}"]
-        assert c.remates == 0 and c.estilo == L.PERIMETRO_ESTILO
-        assert np.linalg.norm(c.P[0][:2] - pie(k)[:2]) < 20 and np.linalg.norm(c.P[-1][:2] - pie(k + 1)[:2]) < 20
-        assert c.P[len(c.P) // 2, 2] < L.PERIMETRO_ALTO
+        assert c.remates == (k in (1, 8)) and c.estilo == L.PERIMETRO_ESTILO
+        Q = c.P[::-1] if k == 1 else c.P
+        assert np.linalg.norm(Q[0][:2] - pie(k)[:2]) < 20 and np.linalg.norm(Q[-1][:2] - pie(k + 1)[:2]) < 20
+        assert c.P[len(c.P) // 3, 2] < L.PERIMETRO_ALTO
+    # En la estaca 1, dos ballestrinques, uno sobre el otro, sin tocarse, y sus chicotes cuelgan (Gabriel, 21 dic).
+    dos = []
+    for k in (1, 8):
+        Q = cuerdas[f"perimetro-{k}"].P
+        Q = Q[np.linalg.norm(Q[:, :2] - pie(1)[:2], axis=1) < 25.0]
+        assert np.hypot(*(Q[:, :2] - pie(1)[:2]).T).min() > L.ESTACA_R + 0.4
+        assert Q[-1, 2] < L.PERIMETRO_ALTO - 1.0
+        dos.append(Q)
+    assert np.linalg.norm(dos[0][:, None] - dos[1][None], axis=2).min() > 1.0
 
 
 def test_la_tienda_trae_sus_escenas_sin_tocar_las_tablas(lugares):
@@ -1408,11 +1421,17 @@ def test_el_tendedero_largo_con_la_margarita_y_la_ropa(preparado):
     l, datos, cuerdas, _ = preparado("arboles")
     P = cuerdas["largo"].P
     b, c = (l.objeto(n).datos for n in ("arbol-b", "arbol-c"))
-    for o, Q in ((b, P[:40]), (c, P[-40:])):
-        assert np.hypot(Q[:, 0] - o["en"][0], Q[:, 1] - o["en"][1]).max() < o["r"] + 6.0
+    # Atado a cada árbol con una media llave y dos cotes (Gabriel, 21 dic): el chicote cuelga y las vueltas van en su corteza.
+    for o, Q in ((b, P), (c, P[::-1])):
+        T = U.Tronco(o)
+        lejos = np.array([np.hypot(*(p[:2] - T.eje(p[2]))) for p in Q])
+        ang = np.unwrap([math.atan2(*(p[:2] - T.eje(p[2]))[::-1]) for p in Q[lejos < o["r"] + 1.0]])
+        assert abs(ang[-1] - ang[0]) > 2.5 * math.pi and lejos.min() > 0.94 * o["r"]
+        assert lejos[0] < o["r"] + 30.0 and Q[0, 2] < L.LARGO_ALTO - 10.0
     # Tenso: cuelga LARGO_COMBA en medio, donde va la margarita, que hace que la cuerda vaya y vuelva.
     Mm = np.asarray(l.focos["margarita"])
-    assert P[:, 2].min() > L.LARGO_ALTO - L.LARGO_COMBA - 3.0
+    de_los_arboles = np.min([np.hypot(P[:, 0] - o["en"][0], P[:, 1] - o["en"][1]) for o in (b, c)], axis=0) < 50.0
+    assert P[~de_los_arboles, 2].min() > L.LARGO_ALTO - L.LARGO_COMBA - 3.0
     wl = L.U._unitario((np.asarray(c["en"]) - np.asarray(b["en"])))
     wl = np.array([wl[0], wl[1], 0.0])
     s = (P - Mm) @ wl
