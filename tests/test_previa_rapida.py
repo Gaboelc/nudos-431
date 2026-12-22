@@ -50,6 +50,15 @@ class Blenders:
         return Falso(self, lote)
 
 
+def se_lee(ruta) -> bool:
+    """Como `seguidos.se_lee`: en Windows, un archivo recién renombrado puede no dejarse abrir por un momento."""
+    try:
+        with open(ruta, "rb"):
+            return True
+    except (FileNotFoundError, PermissionError):
+        return False
+
+
 class Falso:
     pid = 0
 
@@ -64,7 +73,7 @@ class Falso:
                 self.codigo = 1
                 return
             for m in t["cuerdas"]:
-                while not Path(m["malla"]).exists():
+                while not se_lee(m["malla"]):
                     if self.codigo is not None:
                         return
                     time.sleep(0.002)
