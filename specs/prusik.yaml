@@ -98,6 +98,10 @@ filtros:
     fecha: 2026-11-16
     resultado: aprobado
     ficha: 516a24c
+  - filtro: 1     # la ficha girada, con los números de las vueltas, la flecha y los textos nuevos: todos los pasos
+    fecha: 2026-12-21
+    resultado: aprobado
+    ficha: dbb5375
 
 cuerdas:
   - {nombre: gruesa, grosor: 1.5, color: azul}
