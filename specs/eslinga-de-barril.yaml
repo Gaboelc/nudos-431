@@ -239,11 +239,16 @@ terminado:
     y: [-9.0, 9.0]
 
 # Estado de producción (ver «Estado» en docs/formato-spec.md).
-estado: modelado
+# «publicado» otra vez, cuando el sitio lleve el paso 4 corregido.
+estado: cuerda-ok
 
 # El filtro 1: Gabriel ata cada paso con cuerda real, con la ficha impresa.
 filtros:
-  - filtro: 1     # con el paso 4 de antes, las puntas por dentro del anillo: falta repetirlo con la ficha corregida
+  - filtro: 1     # con el paso 4 de antes, las puntas por dentro del anillo
     fecha: 2026-11-23
     resultado: aprobado
     ficha: a466e91
+  - filtro: 1     # la ficha corregida, con las puntas por fuera del anillo
+    fecha: 2026-12-22
+    resultado: aprobado
+    ficha: 20eace90

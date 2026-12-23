@@ -79,7 +79,7 @@ Las previas (960 × 540, dentro del candado): las cuatro, mandadas a la gestora.
 
 ## La eslinga de barril (22 dic, rama `claude/eslinga-de-barril-guia`)
 
-**El paso 4, corregido** (Gabriel: «Sí, corregirlo»): la secuencia es «3O 4U 5U 6O 4O 3U 6U 5O», con las puntas por fuera del anillo. El texto y el QR, iguales. Está en `modelado` hasta que Gabriel repita el filtro 1, como el prusik.
+**El paso 4, corregido** (Gabriel: «Sí, corregirlo»): la secuencia es «3O 4U 5U 6O 4O 3U 6U 5O», con las puntas por fuera del anillo. El texto y el QR, iguales. Gabriel repitió el filtro 1 con la ficha 20eace90 y pasó (22 dic); no contó detalles de las puntas ni del balde. Está en `cuerda-ok` hasta que el sitio lleve el paso corregido, como el prusik.
 
 - La ficha se construye sin el motor, como la publicada: 0 fallas en los pasos, el error, el terminado y los apretados. Los pasos 1 a 3 tienen el modelo igual; en la imagen se corre un pixel la cámara, que es una sola para todos.
 - **El error** sigue siendo el cruce 6 al revés, y sigue siendo de verdad: es lo que queda al bajar el anillo sin haber hecho el medio nudo sobre la tapa, que es lo que manda a rehacer su texto. Ahora el que pasa las dos veces por debajo es el extremo que sube; antes, la punta del chicote.
@@ -105,7 +105,7 @@ Falta:
 - [ ] Con el motor, cuando la gestora avise: los dos tramos cortos (`fila-2-tramos.sh`), el modelo y la guía medida sobre él, y los tres pasos enteros con el apretado (`prueba-atar eslinga-de-barril --sin-video`). Con más de 8 GB libres y de a un proceso; si pasa de 4 horas, avisar antes.
 - [x] Si el nudo publicado sostiene igual (22 dic, `D:/nudos/no-atan/barril/levanta.py`, con el motor): sí. Dos manos levantan el balde de la ficha, con 20 N, y arriba recibe un empujón de lado de 5 N. La publicada sube 11,3 d y se inclina 0,6°; la corregida, 11,1 d y 1,3°. Con el error, la cuerda se suelta y el balde no sube. No se probaron tirones, más peso ni la cuerda floja. Recomendado a la gestora: sin aviso en el sitio. La imagen: `D:/nudos/no-atan/barril/levantar-el-balde.png`.
 - [x] El sí de Gabriel a la ficha corregida (22 dic: «Apruebo la ficha»).
-- [x] La hoja del filtro 1, con three.js (22 dic): `D:/nudos/filtro-1/eslinga-de-barril/eslinga-de-barril-hoja.pdf`, tres páginas, miradas en el PDF y mandada a la gestora. Se repite con `bash D:/nudos/no-atan/barril/hoja.sh`. Falta que Gabriel ate el nudo con ella.
+- [x] La hoja del filtro 1, con three.js (22 dic): `D:/nudos/filtro-1/eslinga-de-barril/eslinga-de-barril-hoja.pdf`, tres páginas, miradas en el PDF y mandada a la gestora. Se repite con `bash D:/nudos/no-atan/barril/hoja.sh`. Gabriel la ató: «Pasó».
 - [ ] Las piezas del arroyo, con el paso 4 corregido (con el motor).
 - [ ] El video del error (las asas sin enganchar): con esta guía la cuerda se atraviesa una vez. Nunca se ha atado.
 - [ ] El apretado, cuando Gabriel conteste. No se pone la línea en `APRETAR_POR_RONDAS` hasta entonces.
