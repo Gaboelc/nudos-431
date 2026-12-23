@@ -4,11 +4,13 @@ el trazado del video final. Para ver en movimiento si algo titila o si las sombr
 los nudos y no pasa por `video`.
 
     python -m nudos.prueba_junto mesa <slug> <paso>       # con la tarjeta gráfica, dentro del candado
-    python -m nudos.prueba_junto practica <slug> <pkl>    # con la tarjeta gráfica, dentro del candado
+    python -m nudos.prueba_junto preparar <slug> <pkl> <tramo>   # con el procesador: las mallas de un tramo de la escena
+    python -m nudos.prueba_junto dibujar <slug> <tramo>   # con la tarjeta gráfica, dentro del candado
     python -m nudos.prueba_junto unir <slug>              # con el procesador: pega los dos trozos y mide el parpadeo
 
-Con «probar» al final, `mesa` y `practica` dibujan solo unos cuadros, en archivos aparte, para ver que todo anda antes de
-la tanda larga.
+Con «probar» al final, `mesa` dibuja solo unos cuadros, en archivos aparte, para ver que todo anda antes de la tanda larga; en
+la escena, «probar» va en lugar del tramo (0, 1, 2…), y es un cuadro de cada toma. Los tramos son de TRAMO cuadros, con Blender
+abierto de nuevo en cada uno; los cuadros que ya están no se repiten.
 
 La escena es una ya armada (un .pkl de D:/nudos/escenas-33): necesita nudos/escenas33, que está en main.
 """
@@ -24,6 +26,7 @@ from unittest import mock
 import numpy as np
 
 TAM, FPS = (1920, 1080), 30
+TRAMO = 100
 ANTES, DESPUES = 5.0, 15.0        # s de la mesa, a cada lado del cambio de paso
 # Lo que se ve de la escena: lo último de cada toma, en segundos (`escenas33.previa.linea`, la primera vez que sale).
 PRACTICA = {"perimetro-de-estacas": (("estaca", 1.0), ("estaca-cerca", 1.5), ("perimetro", 2.5), ("perimetro-tenso", 2.5),
@@ -82,29 +85,64 @@ def con_aspecto(lote: dict, slug: str, escena: str = "") -> dict:
     return {**lote, "ajustes": {**lote["ajustes"], **AJUSTES_PRACTICA}}
 
 
-def practica(slug: str, pkl: str, probar: str = "") -> None:
-    from . import RAIZ
+def _base(slug: str, tramo: str) -> Path:
+    return _carpeta() / f"practica-{slug}{'-prueba' if tramo == 'probar' else ''}"
+
+
+def del_tramo(cuadros: list, tramo: str) -> tuple[int, list]:
+    """Los cuadros del tramo y el número del primero; «probar», uno de cada toma."""
+    if tramo == "probar":
+        return 0, pocos(cuadros)
+    a = int(tramo) * TRAMO
+    return a, cuadros[a:a + TRAMO]
+
+
+def preparar(slug: str, pkl: str, tramo: str) -> None:
     from .escenas33 import dibujo, previa
     from .spec import cargar
-    from .video import orden_blender
     escena = cargar(slug).video.aplicacion.escena
     e = pickle.loads(Path(pkl).read_bytes())
-    cuadros = trozos(previa.linea(e, escena), PRACTICA[escena])
-    cuadros = pocos(cuadros) if probar else cuadros
-    base = _carpeta() / f"practica-{slug}{'-prueba' if probar else ''}"
-    ruta = dibujo.lote(e, escena, slug, base, cuadros, *TAM, muestras=0)      # las muestras las pone `con_aspecto`
+    todos = trozos(previa.linea(e, escena), PRACTICA[escena])
+    a, cuadros = del_tramo(todos, tramo)
+    base = _base(slug, tramo)
+    ruta = dibujo.lote(e, escena, slug, base / f"tramo-{tramo}", cuadros, *TAM, muestras=0)   # las muestras las pone `con_aspecto`
     lote = con_aspecto(json.loads(ruta.read_text(encoding="utf-8")), slug, escena)
-    if (_carpeta() / FRANJA).exists():
-        for x in lote["lugares"]:
+    (base / "cuadros").mkdir(exist_ok=True)
+    for x in lote["lugares"]:
+        x["por_partes"] = True
+        if (_carpeta() / FRANJA).exists():
             x["franja"] = str(_carpeta() / FRANJA)
+        for i, t in enumerate(x["cuadros"]["trabajos"]):
+            t["salida"] = str(base / "cuadros" / f"f{a + i:05d}.png")
     ruta.write_text(json.dumps(lote), encoding="utf-8")
-    (base / "tomas.json").write_text(json.dumps([t for _, t in cuadros]), encoding="utf-8")
+    (base / "tomas.json").write_text(json.dumps([t for _, t in (cuadros if tramo == "probar" else todos)]), encoding="utf-8")
+    print(len(cuadros), "cuadros, desde el", a, "de", len(todos))
+
+
+def faltan(lote: dict) -> dict:
+    """El lote sin los cuadros que ya están dibujados."""
+    for x in lote["lugares"]:
+        x["cuadros"]["trabajos"] = [t for t in x["cuadros"]["trabajos"] if not Path(t["salida"]).exists()]
+    return lote
+
+
+def dibujar(slug: str, tramo: str) -> None:
+    from . import RAIZ
+    from .video import orden_blender
+    base = _base(slug, tramo) / f"tramo-{tramo}"
+    lote = faltan(json.loads((base / "lote.json").read_text(encoding="utf-8")))
+    n = sum(len(x["cuadros"]["trabajos"]) for x in lote["lugares"])
+    if not n:
+        return print("ya están todos")
+    ruta = base / "faltan.json"
+    ruta.write_text(json.dumps(lote), encoding="utf-8")
     # prueba_luz.py es render/blender/lugares.py con la luz, el naranja y la cinta de los 33.
     with open(base / "blender.log", "w", encoding="utf-8") as log:
         r = subprocess.run(orden_blender(RAIZ / "render" / "blender" / "prueba_luz.py", ruta), stdout=log, stderr=subprocess.STDOUT)
+    print(*(x for x in (base / "blender.log").read_text(encoding="utf-8", errors="replace").splitlines() if x.startswith("memoria:")), sep="\n")
     if r.returncode:
         raise SystemExit(f"Blender falló ({r.returncode}); ver {base / 'blender.log'}")
-    print(len(cuadros), "cuadros en", base / "cuadros")
+    print(n, "cuadros en", base.parent / "cuadros")
 
 
 def unir(slug: str) -> dict:
@@ -140,4 +178,4 @@ def unir(slug: str) -> dict:
 
 
 if __name__ == "__main__":
-    {"mesa": mesa, "practica": practica, "unir": unir}[sys.argv[1]](*sys.argv[2:])
+    {"mesa": mesa, "preparar": preparar, "dibujar": dibujar, "unir": unir}[sys.argv[1]](*sys.argv[2:])

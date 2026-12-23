@@ -34,3 +34,16 @@ def test_la_foto_del_suelo_se_corre_solo_en_la_escena_que_lo_pide():
 def test_la_mesa_va_en_el_horizontal_del_video_en_1080():
     f = J.formato()
     assert f["tam"] == (1920, 1080) and f["css"] == (1920, 1080) and f["escala"] == 1.0 and f["muestras"] is None
+
+
+def test_los_tramos_llevan_todos_los_cuadros_en_orden():
+    todos = [(k, "a" if k < 130 else "b") for k in range(250)]
+    r = [J.del_tramo(todos, str(k)) for k in range(3)]
+    assert [a for a, _ in r] == [0, 100, 200] and sum((c for _, c in r), []) == todos
+    assert J.del_tramo(todos, "probar") == (0, [(0, "a"), (130, "b")])
+
+
+def test_un_tramo_a_medias_sigue_por_los_que_faltan(tmp_path):
+    ts = [{"salida": str(tmp_path / f"f{i}.png")} for i in range(3)]
+    (tmp_path / "f0.png").touch()
+    assert J.faltan({"lugares": [{"cuadros": {"trabajos": ts}}]})["lugares"][0]["cuadros"]["trabajos"] == ts[1:]
