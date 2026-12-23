@@ -39,21 +39,43 @@ Un video corto, lado a lado, de hoy y de la prueba, con la misma toma y el mismo
 
 Abierta el 22 dic, en la rama `claude/prueba-pasto-b9fbac`. **Terminada y medida el 23 dic.** El movimiento está en `nudos/mece.py` y `render/blender/mece.py`; las órdenes, en `nudos/prueba_pasto.py`. Gabriel todavía no la ha visto corriendo.
 
-- **El video:** `D:/nudos/pruebas-motor/pasto/lado-a-lado-un-poco-mas.mp4`: 5 s de la estaca del asta, 1080 a 60 por segundo, quieto a la izquierda y «un poco más» a la derecha.
-- **Los cuadros:** 3,4 GB en `D:/nudos/pruebas-motor/pasto/cuadros/`. Borrarlos lo decide Gabriel.
+- **El video para Gabriel:** `D:/nudos/pruebas-motor/pasto/lado-a-lado-un-poco-mas-parejo-2.mp4`: 5 s de la estaca del asta, 1080 a 60 por segundo, quieto a la izquierda y «un poco más», ya parejo, a la derecha. Muestra la mitad central del cuadro. La toma mecida completa, sola: `toma-completa-un-poco-mas-parejo-2.mp4`.
+- **Los de antes,** para comparar: `lado-a-lado-un-poco-mas.mp4` (desparejo) y `lado-a-lado-un-poco-mas-parejo.mp4` (con los arreglos 1 y 2, del commit aeb63766).
+- **Los cuadros:** en `D:/nudos/pruebas-motor/pasto/cuadros/`; toda la carpeta ocupa 5,5 GB. Borrarlos lo decide Gabriel.
 - **La fuerza:** «un poco más» (la punta de una brizna de 4 cm se inclina 0,2 rad en la ráfaga más fuerte). «Apenas» y «el doble» están programadas y sin dibujar.
 
 ## La recomendación
 
 **Sí, con cambios, si a Gabriel le gusta al verlo corriendo.** En 4K el pasto que se mece no parpadea más de lo que se deja: 0,78 contra 0,60 quieto, con el límite en 1,7. Cuesta 0,06 s por cuadro. Antes de llevarlo a los videos:
 
-1. **Emparejar el movimiento:** que lo corto ceda casi como lo largo (`mece.CEDE`, de (0,35, 1,5) a (0,8, 1,0)). Calculado sin dibujar: en la mitad de abajo, las briznas casi quietas bajan de 21 a 10 %, la derecha pasa de moverse 3,6 veces lo de la izquierda a 2,5, y lo que más se mueve no sube.
-2. **Que también se mezan las plantas de `utileria.plantas`** (celandina, diente de león y `grass_medium_01`), que hoy se quedan quietas.
+1. **El movimiento parejo,** ya hecho en la segunda toma («El movimiento parejo», abajo).
+2. **Otra toma con la cámara moviéndose** antes de integrarlo.
 3. **Dejar las 24 muestras.** Con 48 el parpadeo baja a 0,55, menos que hoy con el pasto quieto, pero cada cuadro tarda un 40 % más. Solo si a Gabriel le molesta el grano.
 4. **Solo en las escenas que ya tienen viento** (el asta y el toldo, y la anilla, el redondo y el tensor ajustable de los 33). En las demás habría que inventarlo.
-5. **Otra toma antes de integrarlo:** con los cambios 1 y 2, y con la cámara moviéndose.
 
 **Lo que esta prueba no dice:** es una sola toma, con la cámara casi quieta. Las tomas de lejos ya pasan el límite sin mover el pasto (3,09, `tasks/t/velocidad.md`), así que ahí habría que medirlo aparte o dejarlo quieto. Si se nota, y si parece una brisa o plantas sueltas, solo lo dice quien lo vea corriendo. El video de la prueba va a 1080, donde el grano es mayor que en el 4K.
+
+## El movimiento parejo (23 dic, pedido por la gestora)
+
+La versión `un-poco-mas-parejo-2`, con la misma fuerza y tres arreglos:
+
+1. **Las briznas:** lo corto cede casi como lo largo (`mece.PAREJO`, (0,8, 1,0)). Las matas, con la misma regla.
+2. **Las plantas sueltas** (`utileria.plantas`: celandina, diente de león y `grass_medium_01`) también se mecen.
+3. **Las matas debajo de la cuerda** (no estaba en el pedido): la calma junto a la cuerda las medía en planta y sin su altura, así que dejaba quietas matas bajas que pasan por debajo sin tocarla. Era lo que más frenaba la izquierda. Ahora la que no llega a la altura de la cuerda se mece, y la que llega se queda quieta (`mece.hueco`).
+
+| A 1080 | Como estaba | Arreglos 1 y 2 | Los tres |
+|---|---|---|---|
+| Briznas casi quietas en la mitad de abajo, según el modelo | 21 % | 10 % | 10 % |
+| Cuadritos de abajo que cambian poco, en los cuadros dibujados | 15 % | 14 % | **9 %** |
+| Lo que cambia la mitad de abajo, izquierda / derecha (0 quieto, 1,41 otra imagen) | 0,49 / 1,06 | 0,51 / 1,04 | 0,57 / 1,06 |
+| Parpadeo, cuadros 200 a 208, a un cuarto / a la mitad | 1,14 / 1,39 | 1,15 / 1,38 | **1,18 / 1,43** |
+| La cuerda y la estaca que cambian, mediana / lo más | 1,0 / 1,7 % | 1,0 / 1,7 % | 1,1 / 1,8 % |
+| Segundos por cuadro | 0,63 | 0,63 | 0,63 |
+
+- **Los arreglos 1 y 2 solos casi no se notan en la imagen,** aunque en el modelo sí: por eso hizo falta el tercero.
+- **La izquierda se sigue moviendo menos que la derecha:** ahí hay menos pasto y más tierra a la vista.
+- **La cuerda y la estaca quedan despejadas:** mirado en seis momentos de la toma. Las espigas que hoy rozan el nudo siguen quietas y ninguna planta estorba.
+- **Sin medir en 4K.** A 1080 el parpadeo sube 0,04 contra la versión de antes, que en 4K da 0,78.
 
 ## Lo que costaría llevarlo a los videos
 
@@ -62,7 +84,7 @@ Abierta el 22 dic, en la rama `claude/prueba-pasto-b9fbac`. **Terminada y medida
 - **El trabajo:** pasar `prueba_pasto.lote_mece` de esta toma a cualquier escena (su viento, el punto que se mira y lo que el pasto no puede atravesar), con sus pruebas, y mirar cada escena una por una para que ninguna brizna tape el nudo.
 - **Los cuadros hechos no se tocan** si va como `utileria_ajustes.py`: un guion aparte, solo en el 4K y el reel de los 33, que todavía no se dibujan. Ponerlo en `nudos/pasto.py`, `nudos/escenas.py` o `utileria.py` cambia `CODIGO_PRACTICA` y vuelve a dibujar todo.
 
-## Lo medido (23 dic)
+## Lo medido con la primera toma, la despareja (23 dic)
 
 **En 4K,** en plena ráfaga (cuadros 200 a 223 para el tiempo y la memoria; 200 a 208 para el parpadeo, contra la misma toma con 256 muestras):
 
@@ -89,9 +111,9 @@ Abierta el 22 dic, en la rama `claude/prueba-pasto-b9fbac`. **Terminada y medida
 | Pico de RAM / de la tarjeta (solo Blender) | 5,5 / 5,7 GB | 5,7 / 5,8 GB |
 
 - **El parpadeo sube, y es grano.** A 1080 se ve más que en 4K. La sombra sobre las briznas trae un grano fino con 24 muestras. Al moverse la brizna, ese grano cambia más de un cuadro al otro. Con 256 muestras no está, y con 48 baja. No es un salto del movimiento: una fila de la imagen seguida en los 300 cuadros da ondas continuas.
-- **El movimiento es desparejo** (lo vio la gestora). El viento sopla casi igual en todo lo que se ve (de 4,0 a 4,8 grados), pero el pasto de la izquierda y del centro es más corto (de 2,4 a 3 d contra 4,1) y en el modelo lo corto cede menos: en la mitad de abajo la punta recorre 2,0 px a la izquierda y 7,5 a la derecha, y el 21 % de las briznas casi no se mueve (menos de 1,5 px).
+- **El movimiento es desparejo** (lo vio la gestora; arreglado en la segunda toma). El viento sopla casi igual en todo lo que se ve (de 4,0 a 4,8 grados), pero el pasto de la izquierda y del centro es más corto (de 2,4 a 3 d contra 4,1) y en el modelo lo corto cede menos: en la mitad de abajo la punta recorre 2,0 px a la izquierda y 7,5 a la derecha, y el 21 % de las briznas casi no se mueve (menos de 1,5 px).
 - **El nudo queda despejado.** Entre lo quieto y lo mecido cambia el 1,0 % de la cuerda y la estaca (lo más, 1,7 %), casi todo por dos plantas que hoy ya están delante de la cuerda, junto a la estaca. Las espigas que hoy rozan el nudo se quedan quietas.
-- **Las matas altas** de `nudos/pasto.py` (las de espiga en estrella) se mecen con el césped. Las plantas de `utileria.plantas` (celandina, diente de león y `grass_medium_01`) no se mueven; en esta toma son pocas. La tierra, las hojas caídas, el tronco y el pasto de más de 300 d no se mueven.
+- **Las matas altas** de `nudos/pasto.py` (las de espiga en estrella) se mecen con el césped. Las plantas de `utileria.plantas` (celandina, diente de león y `grass_medium_01`) no se mueven en esta toma. La tierra, las hojas caídas, el tronco y el pasto de más de 300 d no se mueven.
 
 ## La foto del fondo en 16K: el pico al armar la escena
 
