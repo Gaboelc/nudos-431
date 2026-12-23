@@ -120,6 +120,14 @@ AJUSTES: dict[str, dict] = {
     # El nudo de arriba cerrado y la cuerda derecha hasta el palo; el lazo queda afuera, que es el que se jala para soltarlo.
     "tensor": {"rondas": 32, "tira": 2, "gaza": 21.5, "rectas": ((73, 86), (31, 38), (102, 107), (115, 122))},
 }
+# En un árbol, los cotes quedaban a un palmo de la corteza (Gabriel, 22 dic: «La tercera»): ahí sigue más rondas, según el
+# radio de cada árbol, y los cotes quedan de 2 a 6,7 d de ella. Más cerca, la cuerda dobla a menos de 0,9 d. `cerca` es
+# DISTANCIA_NUDO: en el de la tienda, los cotes empiezan más lejos, y la cuerda que baja del tronco quedaba sujeta y hacía un
+# gancho antes de entrar al nudo.
+EN_UN_ARBOL: dict[str, dict[float, dict]] = {
+    "media-llave-y-dos-cotes": {18.75: {"rondas": 66},                       # los del tendedero
+                                12.5: {"rondas": 102, "cerca": 12.0}},       # el de la tienda
+}
 DERECHO = 0.05             # cuánto se acerca cada punto a la recta, por iteración, donde la cuerda va derecha (`_derechos`)
 # d: la recta termina esto antes del cruce. Con 1,5, la cuerda hacía una S al salir del nudo; con 0,4, los cotes de la
 # silla de bombero quedaban separados del centro.
@@ -128,6 +136,14 @@ DERECHO_BORDE = 0.6
 COLA_RONDAS = 14           # en cuántas rondas sale el chicote que falta (`_con_cola`)
 
 NUDO, COLA, SUJETO = 0, 1, 2
+
+
+def ajuste_de(spec: Spec) -> dict:
+    """La fila de AJUSTES del nudo de `spec`, con lo que cambia en su poste si es un árbol (EN_UN_ARBOL)."""
+    ajuste = AJUSTES.get(spec.slug, {})
+    if spec.anfitrion is None or spec.slug not in EN_UN_ARBOL:
+        return ajuste
+    return {**ajuste, **EN_UN_ARBOL[spec.slug].get(float(spec.anfitrion.radio or 0.0), {})}
 
 
 def _gana(largo: float, mejor: float | None, ajuste: dict) -> bool:
@@ -159,7 +175,7 @@ def apretar(r: Resultado, secuencia, pasadas=None, *, rondas: int = RONDAS, anfi
         cruces0 = encontrar_cruces(r.puntos, h0, rep0.seguido)
     else:
         cruces0, _ = buscar(r.puntos, h0, u0)
-    partes0 = _partes(r.puntos, h0, rep0, cruces0)
+    partes0 = _partes(r.puntos, h0, rep0, cruces0, (ajuste or {}).get("cerca", DISTANCIA_NUDO))
     lleva = _lleva(ajuste or {}, r.puntos, h0, cruces0, partes0)
 
     X, u, rep, h = r.puntos.copy(), u0.copy(), rep0, h0
@@ -226,7 +242,7 @@ def apretado_delante(spec: Spec, final: Resultado, rondas: int = RONDAS) -> Resu
     r = _con_motor(spec, paso, final, paso.secuencia)
     if r is not None:
         return r
-    ajuste = AJUSTES.get(spec.slug, {})
+    ajuste = ajuste_de(spec)
     rondas = ajuste.get("rondas", rondas)
     if spec.anfitrion is not None and not spec.anfitrion.en_la_mesa:
         from .anfitrion import apretar_paso
@@ -299,13 +315,13 @@ def invertida(secuencia) -> tuple[str, ...]:
     return tuple(t[:-1] + ("U" if encima(t) else "O") for t in secuencia)
 
 
-def _partes(X, h, rep: Reparto, cruces) -> np.ndarray:
-    """La parte (NUDO, COLA o SUJETO) de cada punto del último paso. Lo que las cuerdas más
-    gruesas tienen en el nudo queda sujeto: conservan su forma y se ajusta la más delgada."""
+def _partes(X, h, rep: Reparto, cruces, distancia: float = DISTANCIA_NUDO) -> np.ndarray:
+    """La parte (NUDO, COLA o SUJETO) de cada punto del último paso; el nudo llega a `distancia` de un cruce. Lo que
+    las cuerdas más gruesas tienen en el nudo queda sujeto: conservan su forma y se ajusta la más delgada."""
     s_cruces = np.array([s for s, _, _ in ocurrencias(cruces)])
     xy = np.array([c.xy for c in cruces]).reshape(-1, 2)
     if len(xy):
-        cerca = np.linalg.norm(X[:, None, :2] - xy[None, :, :], axis=2).min(axis=1) <= DISTANCIA_NUDO
+        cerca = np.linalg.norm(X[:, None, :2] - xy[None, :, :], axis=2).min(axis=1) <= distancia
     else:
         cerca = np.zeros(len(X), bool)
     s = np.arange(len(X)) * h

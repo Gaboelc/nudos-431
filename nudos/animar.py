@@ -973,8 +973,8 @@ def _rondas_como_ficha(spec, final, mapa: list | None = None) -> list[np.ndarray
     En `mapa`, si se da, agrega dónde queda en la última ronda cada punto de la ficha: (s de la ficha,
     σ en la ronda); con él se buscan los cruces sobre el anfitrión (`_mapa_pose`), que se corren con la
     cuerda: en la presilla de alondra, 5 d."""
-    from .apretar import (AJUSTES, RONDAS, _con_cola, _gana, _lleva, _mesa, _partes, _puntas_derechas, _remuestrear,
-                          _ronda)
+    from .apretar import (DISTANCIA_NUDO, RONDAS, _con_cola, _gana, _lleva, _mesa, _partes, _puntas_derechas,
+                          _remuestrear, _ronda, ajuste_de)
     from .libre import Reparto, _resultado
     paso = spec.pasos[-1]
     if spec.anfitrion is not None and not spec.anfitrion.en_la_mesa:
@@ -992,9 +992,9 @@ def _rondas_como_ficha(spec, final, mapa: list | None = None) -> list[np.ndarray
     Nf, L = len(F), (len(F) - 1) * h0
     u0 = np.arange(Nf) * h0
     cruces0 = encontrar_cruces(F, h0, rep0.seguido) if buscar is None else buscar(F, h0, u0)[0]
-    partes0 = _partes(F, h0, rep0, cruces0)
+    ajuste = ajuste_de(spec)
+    partes0 = _partes(F, h0, rep0, cruces0, ajuste.get("cerca", DISTANCIA_NUDO))
     marca = APRETAR_POR_RONDAS.get(spec.slug, {})
-    ajuste = AJUSTES.get(spec.slug, {})
     lleva = _lleva(ajuste, F, h0, cruces0, partes0)
     X, u, rep, h = F.copy(), u0.copy(), rep0, h0
     rondas, mapas, mejor, mejor_largo = [], [], 0, None

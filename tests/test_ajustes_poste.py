@@ -98,6 +98,38 @@ def test_los_cotes_tambien_en_los_postes_de_las_escenas(radio, margen):
     assert max(abs(c.xy[1]) for c in encontrar_cruces(X, h)) - radio - 1.0 - margen < 4.8
 
 
+@pytest.mark.parametrize("arbol", ["tendedero", "tienda"])
+def test_en_un_arbol_los_cotes_quedan_junto_a_la_corteza(arbol):
+    # Gabriel, 22 dic: «La tercera». Solo en los árboles: la ficha y los demás palos no cambian. `terminado` y la receta
+    # del lugar fallan si un cruce cambia o la cuerda dobla a menos de 0,9 d.
+    from nudos import lugares as L, piezas_lugar as PL
+    from nudos.escenas33 import puntas as Q
+    from nudos.construir import construir
+    from nudos.spec import cargar, desde_datos
+    if arbol == "tendedero":
+        spec = Q.ficha_en(Q.LLAVE, 18.75, Q.MARGEN_ARBOL)
+        X = Q.terminado(Q.LLAVE, 18.75, Q.MARGEN_ARBOL)[0]
+        assert L.ARBOLES_R == 18.75
+    else:
+        spec = desde_datos(PL.datos_lugar(Q.LLAVE)[0], "el árbol de la tienda")
+        final = construir(spec).pasos[-1]
+        r = ap.apretado_delante(spec, final)
+        assert L.ARBOL_TIENDA_R == spec.anfitrion.radio == 12.5
+        assert r is not final and not r.fallas
+        X = np.asarray(r.puntos, float)
+        # Sin el gancho: la cuerda que baja del tronco entra al nudo sin pasarse y volver a subir (con él, 0,42 d).
+        s = np.arange(len(X)) * r.h
+        sale = float(s[np.argmax((s > 0.35 * s[-1]) & (X[:, 1] < -spec.anfitrion.radio - 0.3))])
+        entra = min(q for q, _, _ in ocurrencias(encontrar_cruces(X, r.h)) if q > sale)
+        baja = X[(s >= sale) & (s <= entra), 1]
+        assert baja[-1] - baja.min() < 0.2
+    h = float(np.median(np.linalg.norm(np.diff(X, axis=0), axis=1)))
+    lejos = [-c.xy[1] - spec.anfitrion.radio - 1.0 for c in encontrar_cruces(X, h)]
+    assert max(lejos) < 7.0 and min(q for q in lejos if q > 0.0) < 3.0
+    ficha = cargar(Q.LLAVE)
+    assert ap.ajuste_de(ficha) == ap.AJUSTES[Q.LLAVE] and ap.ajuste_de(Q.ficha_en(Q.LLAVE, 4.375)) == ap.AJUSTES[Q.LLAVE]
+
+
 def test_el_tensor_queda_tenso_y_con_el_lazo_afuera(modelos, antes):
     m = modelos["tensor"]
     r, F = m.apretado, np.asarray(m.pasos[-1].puntos)
