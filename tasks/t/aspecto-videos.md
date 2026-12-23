@@ -227,3 +227,44 @@ Hoy está solo en la prueba (`prueba_luz.por_partes`, si el lugar trae «por_par
 - **Qué huellas mueve:** solo la de «En la práctica» de los 33 (`luz_practica.py` está en `CODIGO_PRACTICA_33`): todos sus cuadros de práctica ya dibujados se volverían a dibujar. No mueve la mesa (`video.CODIGO_RENDER`) ni a los tres pilotos (`CODIGO_PRACTICA` queda igual).
 - **Dónde no:** en `utileria.py`, `seguidos.py` o `aspecto.py` movería también a los pilotos.
 - **Por saber:** cuánto pide el 4K, y si la memoria crece con los cuadros.
+
+### La tarjeta que toca la cuerda, programada (23 dic; Gabriel, «Apruebo con arreglo»)
+
+- **`nudos/lado.arreglo`**, solo en el horizontal de los 33. Mide cada 0,1 s si la cuerda, con su grueso, queda a menos de 16 px de la tarjeta. Si no la toca, nada cambia. Si la toca, prueba en este orden: salir antes; todo el paso al otro lado; esperar hasta 2 s; todo el paso arriba; y donde más dure. En cada lugar baja 24 px solo si así dura más, y no toca números de vuelta ni tapa el palo. Con menos de 4 s entera, la deja como estaba y avisa. El sonido entra con ella.
+- **19 nudos, 99 pasos: 74 sin roce y 25 arreglados; ninguno queda con menos de 4 s.** Calculado con el atado guardado; en movimiento no se ha visto:
+  - ballestrinque-doble 2 (14.7 s): baja 24 px, sale a los 7.4 s; 6.5 s entera.
+  - ballestrinque-doble 3 (12.3 s): baja 24 px, entra a los 3.8 s; 7.6 s entera.
+  - ballestrinque-doble 4 (11.0 s): baja 24 px; 10.1 s entera.
+  - ballestrinque-doble 6 (13.7 s): va a la derecha; 12.8 s entera.
+  - ballestrinque 4 (9.5 s): baja 24 px, sale a los 6.4 s; 5.5 s entera.
+  - ballestrinque 5 (12.8 s): baja 24 px, entra a los 0.5 s; 11.3 s entera.
+  - constrictor 3 (7.7 s): baja 24 px, sale a los 5.6 s; 4.7 s entera.
+  - constrictor 4 (8.8 s): baja 24 px; 7.9 s entera.
+  - media-llave-y-dos-cotes 2 (18.2 s): sale a los 17.8 s; 16.9 s entera.
+  - media-llave-y-dos-cotes 4 (8.8 s): baja 24 px, entra a los 0.4 s, sale a los 7.3 s; 6.0 s entera.
+  - nudo-aguja 1 (9.9 s): baja 24 px; 9.0 s entera.
+  - nudo-aguja 3 (10.9 s): va a la derecha, baja 24 px, entra a los 2.9 s; 7.1 s entera.
+  - nudo-de-liberacion-rapida 1 (11.1 s): baja 24 px, entra a los 1.8 s; 8.4 s entera.
+  - nudo-de-liberacion-rapida 2 (15.7 s): entra a los 0.6 s; 14.2 s entera.
+  - nudo-de-liberacion-rapida 3 (15.2 s): sale a los 13.5 s; 12.6 s entera.
+  - nudo-de-liberacion-rapida 4 (17.4 s): baja 24 px, sale a los 11.8 s; 10.9 s entera.
+  - pescador-doble 1 (9.5 s): baja 24 px, entra a los 4.0 s; 4.6 s entera.
+  - pescador-doble 2 (11.6 s): entra a los 1.8 s; 8.9 s entera.
+  - pescador-doble 3 (11.2 s): baja 24 px, sale a los 6.0 s; 5.1 s entera.
+  - presilla-de-alondra 5 (13.4 s): va a la izquierda; 12.5 s entera.
+  - tensor-ajustable 4 (14.4 s): va a la derecha; 13.4 s entera.
+  - vuelta-de-braza 2 (20.1 s): baja 24 px; 19.2 s entera.
+  - vuelta-de-cornamusa 1 (11.7 s): va arriba a la izquierda; 10.7 s entera.
+  - vuelta-de-cornamusa 2 (10.7 s): va a la izquierda, entra a los 5.2 s; 4.6 s entera.
+  - vuelta-de-cornamusa 4 (12.8 s): va arriba a la izquierda; 11.9 s entera.
+- Los pilotos, sin cambio en sus huellas. En los 33 cambia la de las tarjetas (`lado.css` y `lado.js`), que todavía no tienen video.
+
+### El vertical (propuesta, sin aplicar)
+
+`D:/nudos/aspecto-videos/tarjeta-vertical.png`: la tarjeta más chica en los reels de los 33 (el número y el título en un renglón, 110 px de alto en vez de 171, sin «Paso 3 de 6» ni los puntos; la letra, de 50 a 46 px) y el nudo 50 px más abajo, que es lo que cabe sin llegar a los subtítulos. De 99 pasos:
+
+- Hoy, sin roce: 80. Con la propuesta y el lado libre: 89.
+- Otros 6 quedan bien si además sale antes o entra después, con 2 s enteros por lo menos: ballestrinque-doble 2, liberación rápida 2, pescador-doble 2 y 5, presilla de alondra 2 y vuelta de braza 4.
+- Quedan 4: nudo-aguja 2 y cornamusa 3 (1,9 s entera, casi), y los pasos 1 de ballestrinque-doble y pescador-doble, que duran 1,7 s: ahí iría sin tarjeta, porque el subtítulo ya lo dice.
+- Solo la tarjeta chica, sin mover el nudo: 85 sin roce. Solo mover el nudo: 83.
+- Bajar el nudo cambia el área del reel (`video.FORMATOS`), que comparten los pilotos: tiene que ir solo en los 33.
