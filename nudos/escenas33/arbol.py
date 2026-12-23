@@ -207,7 +207,8 @@ def armar(Xs: list, fases: dict, fallas: list, arbol: dict, z: float, nudo, h: f
                "sube": round(math.degrees(ang), 1), "viento": med,
                "quiebre": max((a for k, (a, _) in peor.items() if not k.endswith(P.EN_EL_ATADO)), default=0.0),
                "quiebres": peor}
-    return Escena33(X, fases, list(fallas) + en_el_tronco(X, o, r) + con_quiebre + [f"viento: {x}" for x in malas], medidas,
+    fallas = list(fallas) + en_el_tronco(X, o, r) + con_quiebre + P.sin_tensar("linea", pos, fases["apretar"][0])
+    return Escena33(X, fases, fallas + [f"viento: {x}" for x in malas], medidas,
                     cuerdas=cuerdas, datos={"centro": o.tolist()})
 
 

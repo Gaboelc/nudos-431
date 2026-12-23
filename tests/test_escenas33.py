@@ -3262,6 +3262,19 @@ def test_la_media_llave_queda_en_el_arbol_a_su_altura_con_el_firme_hacia_la_tien
         assert np.linalg.norm(arbol.X[k][0] - arbol.X[0][0]) < 0.1
 
 
+def test_una_cuerda_atada_en_sus_dos_puntas_que_se_acorta_es_una_falla(arbol):
+    """La regla de las escenas (Gabriel, 23 dic): ninguna cuerda se tensa entre dos nudos ya hechos, salvo con un tensor."""
+    u = np.linspace(0.0, 1.0, 400)
+    cuelga = lambda c: np.column_stack([200.0 * u, 0.0 * u, 100.0 - 4 * c * u * (1 - u)])                        # noqa: E731
+    pos = np.array([cuelga(c) for c in (14.0, 14.0, 10.0, 6.0, 1.0)])
+    falla = P.sin_tensar("linea", pos, 1)
+    assert len(falla) == 1 and falla[0].startswith("linea: se tensa con sus dos nudos hechos") and "cuadro 2" in falla[0]
+    assert P.sin_tensar("linea", pos, 4) == []                                # se tensa antes de cerrar el segundo nudo
+    sopla = np.array([cuelga(3.0) + [0.0, k, 0.0] * np.sin(np.pi * u)[:, None] for k in (0.0, 1.0, 2.0, 0.0)])
+    assert P.sin_tensar("linea", sopla, 0) == []
+    assert P.sin_tensar("linea", arbol.cuerdas["linea"]["pos"], arbol.fases["apretar"][0]) == []
+
+
 def test_al_apretar_en_el_arbol_el_firme_queda_quieto_y_la_cuerda_sale_por_el_chicote():
     """El motor aprieta jalando el firme; con la línea ya tensa, el firme no avanza. La curva del nudo es la del motor."""
     from scipy.spatial import cKDTree
