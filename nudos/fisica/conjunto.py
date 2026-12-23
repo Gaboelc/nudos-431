@@ -136,7 +136,7 @@ class PiezaLona:
         return self.lona.evaluar(x, orden)
 
     def freno(self, x):
-        return None if self.interno <= 0 else self.interno * self.lona.evaluar(x, 2)[2]
+        return None if self.interno <= 0 else self.interno * self.lona.evaluar(x, 2, roce=False)[2]
 
     def aire(self, X, V, campo, t: float, rho: float):
         W = np.zeros_like(X) if campo is None else campo.velocidad(X, t)
@@ -335,6 +335,7 @@ class _Estado:
     dt1: float
     t: float
     bloques: list
+    dobleces: list                       # lo que recuerda cada tela que guarda sus dobleces
 
 
 class Conjunto:
@@ -460,6 +461,11 @@ class Conjunto:
                     Ma[s] = m
         return A, f0, Ma
 
+    def _dobleces(self) -> list:
+        """Las telas que guardan sus dobleces: sus nodos y su `tela.Dobleces`."""
+        return [(p.nodos, p.lona.dobleces) for p in self.piezas
+                if isinstance(p, PiezaLona) and p.lona.dobleces is not None]
+
     # --- El subpaso ---
     def paso(self, dt: float, fuerzas=None) -> int:
         """Un subpaso de dt s, con las `fuerzas` (N, 3) de fuera, si las hay. Da las iteraciones de Newton.
@@ -471,12 +477,15 @@ class Conjunto:
         return self.iteraciones
 
     def _guardado(self) -> _Estado:
-        return _Estado(self.x, self.v, self._x1, self._v1, self._dt1, self.t, [b.estado() for b in self.bloques])
+        return _Estado(self.x, self.v, self._x1, self._v1, self._dt1, self.t, [b.estado() for b in self.bloques],
+                       [q.estado() for _, q in self._dobleces()])
 
     def _volver(self, e: _Estado) -> None:
         self.x, self.v, self._x1, self._v1, self._dt1, self.t = e.x, e.v, e.x1, e.v1, e.dt1, e.t
         for b, s in zip(self.bloques, e.bloques):
             b.volver(s)
+        for (_, q), s in zip(self._dobleces(), e.dobleces):
+            q.volver(s)
 
     def _paso(self, dt: float, fuerzas, nivel: int) -> None:
         e = self._guardado()
@@ -506,6 +515,8 @@ class Conjunto:
             gam, xt, vt = dt, x0, v0
         xh = xt + gam * vt
         t1 = self.t + dt
+        for s, q in self._dobleces():
+            q.empezar(x0[s])
         N, n3 = self.N, 3 * self.N
         A, f0, M = self._aire(x0, v0, t1)
         dg = np.arange(3)
@@ -648,6 +659,8 @@ class Conjunto:
         x1 = (x0r + d[:n3]).reshape(N, 3)
         for bl, q in zip(self.bloques, qs(d).values()):
             bl.terminar(q, dt)
+        for s, q in self._dobleces():
+            q.terminar(x1[s])
         self._x1, self._v1, self._dt1 = x0, v0, dt
         self.x, self.v, self.t = x1, (x1 - xt) / gam, t1
         return converge

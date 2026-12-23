@@ -26,6 +26,12 @@ Una tela que se va a doblar sobre una recta (el toldo, sobre su diagonal) no lle
 cortar que la cruzan: doblada, sus dos puntas quedan juntas, y el resorte empujaría con toda su fuerza
 en cualquier dirección.
 
+**Los dobleces que se guardan** (`Dobleces`; una prueba, apagada: `guarda` = 0). Con la flexión sola, la
+tela vuelve a quedar lisa. Con `guarda`, cada doblez lleva además un roce, el de los hilos entre sí: un
+resorte hasta su ángulo de reposo, que se corre cuando el resorte pasa de su tope. La idea es la de Miguel
+y otros (2013), «Modeling and Estimation of Internal Friction in Cloth», con un tope fijo en vez de su
+curva.
+
 Las unidades son las del motor: largos en d (8 mm) y fuerzas en N. La masa va en N·s²/d (los kg por
 el diámetro en metros), así que una aceleración va en d/s².
 """
@@ -49,6 +55,7 @@ BLANDO = 0.3                     # al comprimirse, los resortes ceden a esta par
 DOBLADILLO = 2 * 3.1             # d: en el borde, dos vueltas más de 2,5 cm
 FLEXION = 0.06                   # N·d: lo que resiste doblarse
 GROSOR = 0.15                    # d: lo que la tela queda afuera de lo que toca (1 mm de lona y margen)
+ROCE_VECES = 4.0                 # el resorte del roce de un doblez, en veces la flexión (solo con `guarda`)
 
 
 # --------------------------------------------------------------------------
@@ -146,14 +153,103 @@ def normales(x, idx) -> np.ndarray:
 
 
 # --------------------------------------------------------------------------
+# Los dobleces que se guardan (prueba)
+# --------------------------------------------------------------------------
+class Dobleces:
+    """El roce interno de una tela, en cada arista con dos caras (`vs`, sus cuatro vértices, y `K` y `coef`,
+    los de la flexión isométrica).
+
+    La medida de un doblez es c = N·Σ Kᵢxᵢ, con N la normal de la arista: su largo por 2·sen(θ/2), con θ lo que
+    dobla. La flexión tira de c hacia 0; el roce, `veces` más duro, hacia su reposo r, y cuando la fuerza llega
+    a su tope, r se corre: es lo que la tela recuerda. El tope es la fuerza de la flexión a la curvatura
+    `guarda` (1/d): suelta y sin peso, la tela se queda con esa curvatura como mucho, en cualquier malla.
+
+    En un subpaso N queda quieta, la del comienzo: c es lineal en las posiciones y la energía es convexa, con
+    el Hessiano semidefinido positivo. r se corre al terminar (`terminar`). Lo que recuerda un subpaso que se
+    deshace vuelve con `estado` y `volver`."""
+
+    def __init__(self, plana, vs, K, coef, flexion: float, guarda: float, veces: float = ROCE_VECES):
+        self.n, self.vs, self.K = len(plana), vs, K
+        self.k = veces * flexion * coef                  # N/d
+        self.tope = guarda * 3.0 / coef / veces          # d: lo que c se aparta de r antes de correrlo
+        self.r, self.c = np.zeros(len(vs)), np.zeros(len(vs))
+        self._lado = np.ones(len(vs))
+        self._lado = np.where(self._normal(plana)[:, 2] < 0, -1.0, 1.0)      # todas hacia el mismo lado
+        i = (3 * vs[:, :, None] + np.arange(3)).reshape(-1, 12)
+        N = 3 * self.n
+        unicos, donde = np.unique((i[:, :, None] * N + i[:, None, :]).ravel(), return_inverse=True)
+        self._i, self._donde = i, donde.ravel()
+        self._indices = (unicos % N).astype(np.int32)
+        self._indptr = np.searchsorted(unicos // N, np.arange(N + 1)).astype(np.int32)
+        self.empezar(plana)
+
+    def _normal(self, X) -> np.ndarray:
+        """La normal de cada arista: la de en medio de sus dos caras. Doblada más de 120°, la recta que parte su
+        ángulo, del lado hacia el que ya doblaba: así sigue bien al llegar a 180°, donde las normales de las dos
+        caras se anulan."""
+        p, q, r, s = (X[self.vs[:, j]] for j in range(4))
+        e = q - p
+        a, b = np.cross(e, r - p), np.cross(s - p, e)
+        a /= np.maximum(np.linalg.norm(a, axis=1), 1e-12)[:, None]
+        b /= np.maximum(np.linalg.norm(b, axis=1), 1e-12)[:, None]
+        N = (a + b) * self._lado[:, None]
+        cerrado = (np.sum(a * b, axis=1) < -0.5) & (self.c != 0)
+        if np.any(cerrado):
+            m = np.einsum("ek,ekc->ec", self.K[cerrado], X[self.vs[cerrado]])
+            N[cerrado] = np.sign(self.c[cerrado])[:, None] * m
+        return N / np.maximum(np.linalg.norm(N, axis=1), 1e-12)[:, None]
+
+    def empezar(self, X) -> None:
+        """El subpaso empieza con la tela en X (n, 3): fija las normales."""
+        X = np.asarray(X, float).reshape(self.n, 3)
+        self._G = (self.K[:, :, None] * self._normal(X)[:, None, :]).reshape(-1, 12)
+        self._GG = None
+
+    def medida(self, x) -> np.ndarray:
+        """c en cada arista, con las normales de `empezar`."""
+        return np.einsum("ei,ei->e", self._G, np.asarray(x, float).ravel()[self._i])
+
+    def terminar(self, x) -> None:
+        """El subpaso termina en x: el reposo de los dobleces que pasaron de su tope se corre."""
+        self.c = self.medida(x)
+        d = self.c - self.r
+        self.r = self.r + d - np.clip(d, -self.tope, self.tope)
+
+    def estado(self) -> tuple:
+        return self.r, self.c
+
+    def volver(self, e: tuple) -> None:
+        self.r, self.c = e
+
+    def evaluar(self, x, orden: int):
+        """La energía del roce en el subpaso; según el orden, su gradiente y su Hessiano."""
+        d = self.medida(x) - self.r
+        a = np.abs(d)
+        pega = a <= self.tope
+        E = float(np.sum(self.k * np.where(pega, 0.5 * d * d, self.tope * (a - 0.5 * self.tope))))
+        if orden == 0:
+            return E
+        f = self.k * np.clip(d, -self.tope, self.tope)
+        g = np.bincount(self._i.ravel(), (f[:, None] * self._G).ravel(), 3 * self.n)
+        if orden == 1:
+            return E, g, None
+        if self._GG is None:
+            self._GG = (self.k[:, None, None] * self._G[:, :, None] * self._G[:, None, :]).reshape(-1, 144)
+        datos = np.bincount(self._donde, weights=(self._GG * pega[:, None]).ravel(), minlength=len(self._indices))
+        return E, g, sp.csr_matrix((datos, self._indices, self._indptr), shape=(3 * self.n, 3 * self.n))
+
+
+# --------------------------------------------------------------------------
 # La lona
 # --------------------------------------------------------------------------
 class Lona:
     """La energía de una tela con la malla `m` (ver arriba). `pliegue` es la recta por la que se va a
-    doblar, como dos puntos de la malla plana."""
+    doblar, como dos puntos de la malla plana. `guarda` (1/d), la curvatura que la tela puede guardar de sus
+    dobleces: con 0, ninguna, como siempre (`Dobleces`; `roce_veces`, lo duro de ese roce)."""
 
     def __init__(self, m: Malla, gramaje: float = GRAMAJE, k_estirar: float = K_ESTIRAR, k_cortar: float = K_CORTAR,
-                 flexion: float = FLEXION, blando: float = BLANDO, dobladillo: float = DOBLADILLO, pliegue=None):
+                 flexion: float = FLEXION, blando: float = BLANDO, dobladillo: float = DOBLADILLO, pliegue=None,
+                 guarda: float = 0.0, roce_veces: float = ROCE_VECES):
         self.m, self.idx, self.n, self.blando = m, m.idx, len(m.P), float(blando)
         usa = np.ones(len(m.pares), bool)
         if pliegue is not None:
@@ -177,6 +273,7 @@ class Lona:
         self.masa = self.area_m2 * gramaje * D_M                                           # N·s²/d
         self.peso = self.area_m2 * gramaje * GRAVEDAD                                      # N
         self.Q = sp.kron(flexion * self._isometrica(plana, tri), sp.identity(3), format="csr")
+        self.dobleces = Dobleces(plana, *self._aristas, flexion, guarda, roce_veces) if guarda > 0 else None
         self._patron()
 
     @staticmethod
@@ -210,6 +307,7 @@ class Lona:
             K.append((c3 + c4, c1 + c2, -c1 - c3, -c2 - c4))
             coef.append(3.0 / (tri[t0] + tri[t1]))
         vs, K = np.array(vs, int).reshape(-1, 4), np.array(K).reshape(-1, 4)
+        self._aristas = vs, K, np.asarray(coef)
         val = np.asarray(coef)[:, None, None] * K[:, :, None] * K[:, None, :]
         fil = np.broadcast_to(vs[:, :, None], val.shape)
         col = np.broadcast_to(vs[:, None, :], val.shape)
@@ -228,9 +326,14 @@ class Lona:
         self._indices = (unicos % N).astype(np.int32)
         self._indptr = np.searchsorted(unicos // N, np.arange(N + 1)).astype(np.int32)
 
-    def evaluar(self, x, orden: int = 2):
+    def evaluar(self, x, orden: int = 2, roce: bool = True):
         """La energía de la tela en x (3n,); con orden 1, también su gradiente, y con 2, su Hessiano
-        (semidefinido positivo)."""
+        (semidefinido positivo). Una tela que guarda sus dobleces suma su roce, salvo con `roce` en falso."""
+        if self.dobleces is not None and roce:
+            a, b = self.evaluar(x, orden, False), self.dobleces.evaluar(x, orden)
+            if orden == 0:
+                return a + b
+            return a[0] + b[0], a[1] + b[1], None if orden == 1 else a[2] + b[2]
         X = np.asarray(x, float).reshape(self.n, 3)
         e = X[self.pares[:, 1]] - X[self.pares[:, 0]]
         L = np.maximum(np.linalg.norm(e, axis=1), 1e-12)
