@@ -120,6 +120,15 @@ En la escena con viento (la mariposa, toma `tendedero-b`) solo entra la toalla, 
 | Toalla | Sí, en la mariposa | Algo: sale en una orilla de la toma | 11 min | Mariposa alpina |
 | Camisa, pañoleta y medias | No: quietas, o apenas con brisa | Mucho, y le quitarían la atención al nudo | 6 min las tres | Margarita, que va sin viento |
 
+**Cómo entraría sin vencer lo ya hecho** (recomendación; no se cambia nada hasta que Gabriel decida, y no está probado):
+
+1. **Lo nuevo del motor, en un archivo propio** (por ejemplo, `nudos/fisica/telas.py`), y `tela.py`, `viento.py` y `conjunto.py` como están en `main`. Así no se repite «En la práctica» del as de guía.
+   - Pasan tal cual: `Apoyo`, `Capas`, `Pano`, `LonaCosida` y `aire_en_cuerpo`.
+   - Lo que hoy está metido en código de antes: los `apoyos` dentro de `Conjunto` (en `_propia` y en `_newton`) y un argumento de más en `Lona._isometrica`. Irían en una clase hija de `Conjunto` y en un método propio de `LonaCosida`.
+2. **Las telas, fuera de `nudos/escenas33/`** (por ejemplo, `nudos/telas33/`): los tres archivos de la prueba.
+3. **Cada tela, en una pieza aparte con su propia huella.** Se corre después de la escena, con el viento de esa escena, y se junta al dibujar. Si la escena la llamara desde su archivo de `escenas33/`, cambiaría la huella de las 33, no solo la de esas nueve.
+4. **La prueba de que entró bien:** `codigo_practica` da lo mismo antes y después, para el toldo y para una escena de los 33, y `tests/test_telas33.py` sigue pasando.
+
 **Aparte, para arreglar aunque no se use el motor: la raya del alero.** En la tienda de hoy se ve una raya fina donde el techo se junta con la pared. La malla del techo no tiene una fila justo en la costura (cae a mitad de camino entre la 23 y la 24), la salta y la pared asoma.
 - Qué cambiar: en `lugares.malla_tienda`, poner la fila más cercana justo en la costura (`hasta`). Es una línea, con su prueba.
 - Dónde sale: la costura entra en alguna toma de las ocho escenas de la tienda. En 4K la raya mide de 1 a 6 píxeles, según la toma: donde más, en `anilla-tensa`, `viento-tela`, `viento-roto` y `entrada`. En la imagen la vi en `tienda-costado`; en las demás está calculada.
