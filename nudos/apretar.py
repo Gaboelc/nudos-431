@@ -40,6 +40,10 @@ Con la opción del motor (T15d), el apretado es el modo 2 del motor (nudos/fisic
 `apretar`): el último paso asentado, con las manos de nudos/fisica/manos.py (`para_apretar`)
 tirando fuerte. Se comprueba como un paso, y sus fallas sí cuentan: el motor no busca la ronda que
 cumple, así que si algo falla, se ve. Sirve con cualquier anfitrión (T15f).
+
+Los nudos de AJUSTES llevan algo propio, y van siempre con estas rondas, también con el motor. En el
+tensor ajustable, una mano corre el remate por el firme hasta tocar las vueltas: al acortar la cuerda
+no se arrima solo, porque la vuelta no corre por el firme.
 """
 from __future__ import annotations
 
@@ -66,12 +70,27 @@ FIJOS = 3                  # los primeros puntos de cada firme no se mueven, com
 CORRECCIONES = 3           # vueltas de curva, choques, mesa y largo por iteración
 PASADAS_LARGO = 8          # correcciones de largo en cada una
 
+# Los nudos que llevan algo propio al apretarse, uno por fila (Gabriel, 22 dic, al revisar los terminados). Van siempre con
+# estas rondas: también con el motor, y en el video (`animar.animar_apretado`), que termina igual que la ficha. Cada fila
+# puede llevar:
+# - `rondas`: cuántas, en vez de RONDAS;
+# - `junta`: una mano corre el remate por el firme (`_remate`, `_mano`). En las primeras `rondas`, `corre` d por iteración
+#   (0,01 son 0,6 d por ronda), hasta que choca con lo demás; en las que siguen, `sigue` d, para sostenerlo contra ello
+#   mientras el nudo se cierra. Deja de llevar la cuerda en los `borde` d antes del remate.
+AJUSTES: dict[str, dict] = {
+    # El remate, junto a las dos vueltas (Gabriel, después de atarlo: «el nudo que se hace con el chicote al final queda
+    # completamente pegado a la vueltas no separado»): quedaba a unos 6 d. Si la mano lo suelta, vuelve 0,3 d hacia
+    # afuera y queda luz; si lo sostiene con 0,006, las vueltas se encaraman unas en otras.
+    "tensor-ajustable": {"junta": {"rondas": 14, "corre": 0.01, "sigue": 0.0025, "borde": 1.5}},
+}
+
 NUDO, COLA, SUJETO = 0, 1, 2
 
 
 def apretar(r: Resultado, secuencia, pasadas=None, *, rondas: int = RONDAS, anfitrion=None,
             gravedad: Callable | None = None, buscar: Callable | None = None,
-            medir: Callable | None = None, registro: list | None = None) -> Resultado:
+            medir: Callable | None = None, registro: list | None = None,
+            junta: dict | None = None) -> Resultado:
     """El último paso `r`, apretado. `secuencia` y `pasadas` son las declaradas del paso.
 
     Devuelve un Resultado como el de un paso, sin resaltado y con su propio número de puntos
@@ -82,7 +101,8 @@ def apretar(r: Resultado, secuencia, pasadas=None, *, rondas: int = RONDAS, anfi
     `gravedad(X)` dice qué puntos pueden caer, `buscar(X, h, u)` busca los cruces (`u` es la
     coordenada material de cada punto: dónde estaba en el último paso, a lo largo de la
     polilínea) y `medir(X)` agrega medidas y fallas propias. `registro`, si se da, recibe
-    una fila por ronda: (ronda, largo, separación, curvatura, estiramiento, cumple)."""
+    una fila por ronda: (ronda, largo, separación, curvatura, estiramiento, cumple). Con `junta`,
+    una mano corre el remate (AJUSTES)."""
     rep0 = r.reparto or Reparto.una(len(r.puntos))
     h0 = r.h
     u0 = np.arange(len(r.puntos)) * h0
@@ -91,12 +111,13 @@ def apretar(r: Resultado, secuencia, pasadas=None, *, rondas: int = RONDAS, anfi
     else:
         cruces0, _ = buscar(r.puntos, h0, u0)
     partes0 = _partes(r.puntos, h0, rep0, cruces0)
+    remate = _remate(r.puntos, h0, cruces0) if junta else None
 
     X, u, rep, h = r.puntos.copy(), u0.copy(), rep0, h0
     mejor, mejor_largo = r, None
     for ronda in range(1, rondas + 1):
         parte = partes0[np.clip(np.round(u / h0).astype(int), 0, len(partes0) - 1)]
-        _ronda(X, h, rep, parte, anfitrion, gravedad)
+        _ronda(X, h, rep, parte, anfitrion, gravedad, _mano(junta, remate, u, ronda))
         X, u, rep, h = _remuestrear(X, u, rep, h)
         hh, uu = h, u
         a = _resultado(r.n, X.copy(), h, secuencia, None,
@@ -153,10 +174,12 @@ def apretado_delante(spec: Spec, final: Resultado, rondas: int = RONDAS) -> Resu
     r = _con_motor(spec, paso, final, paso.secuencia)
     if r is not None:
         return r
+    ajuste = AJUSTES.get(spec.slug, {})
+    rondas, junta = ajuste.get("rondas", rondas), ajuste.get("junta")
     if spec.anfitrion is not None and not spec.anfitrion.en_la_mesa:
         from .anfitrion import apretar_paso
-        return apretar_paso(paso, spec.anfitrion, final, rondas)
-    return apretar(final, paso.secuencia, paso.pasadas, rondas=rondas, **_mesa(spec, paso))
+        return apretar_paso(paso, spec.anfitrion, final, rondas, junta=junta)
+    return apretar(final, paso.secuencia, paso.pasadas, rondas=rondas, junta=junta, **_mesa(spec, paso))
 
 
 def apretado_detras(spec: Spec, reverso: Resultado | None, rondas: int = RONDAS) -> Resultado | None:
@@ -168,16 +191,17 @@ def apretado_detras(spec: Spec, reverso: Resultado | None, rondas: int = RONDAS)
     r = _con_motor(spec, paso, reverso, invertida(paso.secuencia))
     if r is not None:
         return r
-    return apretar(reverso, invertida(paso.secuencia), paso.pasadas, rondas=rondas,
-                   **_mesa(spec, paso))
+    ajuste = AJUSTES.get(spec.slug, {})
+    return apretar(reverso, invertida(paso.secuencia), paso.pasadas, rondas=ajuste.get("rondas", rondas),
+                   junta=ajuste.get("junta"), **_mesa(spec, paso))
 
 
 def _con_motor(spec: Spec, paso: Paso, base: Resultado, secuencia,
                trayectoria: list | None = None) -> Resultado | None:
-    """`base` apretado con el motor, si está la opción; si no, None. Con `trayectoria`, se le
-    agrega la cuerda de cada paso del motor (el video de T18)."""
+    """`base` apretado con el motor, si está la opción; si no, o en un nudo de AJUSTES, None. Con
+    `trayectoria`, se le agrega la cuerda de cada paso del motor (el video de T18)."""
     from .fisica import usar_motor
-    if not usar_motor():
+    if not usar_motor() or spec.slug in AJUSTES:
         return None
     from .fisica.asentar import apretar as apretar_motor
     from .libre import LIMITES_MOTOR
@@ -246,8 +270,29 @@ def _partes(X, h, rep: Reparto, cruces) -> np.ndarray:
     return parte
 
 
-def _ronda(X, h, rep: Reparto, parte, anfitrion, gravedad) -> None:
-    """Una ronda sobre X, en su lugar: se acorta el nudo y después se suelta."""
+def _remate(X, h, cruces) -> tuple[float, np.ndarray]:
+    """El remate: desde dónde, a lo largo de la cuerda, y hacia dónde se corre sobre la mesa. Empieza donde
+    el chicote pasa la primera vez por el último cruce, que es el que cierra su vuelta, y va hasta la punta. Se corre
+    en la dirección del firme, de su punta hacia el nudo."""
+    pasa = ocurrencias(cruces)
+    ultimo = pasa[-1][1]
+    desde = min(s for s, k, _ in pasa if k == ultimo)
+    hacia = X[FIJOS, :2] - X[0, :2]
+    return float(desde), hacia / np.linalg.norm(hacia)
+
+
+def _mano(junta: dict | None, remate, u, ronda: int) -> np.ndarray | None:
+    """Lo que la mano corre cada punto en una iteración de esta ronda, o None. `u`, su coordenada material."""
+    if not junta:
+        return None
+    desde, hacia = remate
+    d = junta["corre"] if ronda <= junta["rondas"] else junta["sigue"]
+    return d * np.clip((u - desde) / junta["borde"] + 1.0, 0.0, 1.0)[:, None] * hacia
+
+
+def _ronda(X, h, rep: Reparto, parte, anfitrion, gravedad, mano=None) -> None:
+    """Una ronda sobre X, en su lugar: se acorta el nudo y después se suelta. `mano` (N, 2), lo que una mano corre
+    cada punto sobre la mesa en cada iteración (`_mano`)."""
     N = len(X)
     nudo, sujeto = parte == NUDO, parte == SUJETO
     libre = np.ones(N, bool)
@@ -260,6 +305,8 @@ def _ronda(X, h, rep: Reparto, parte, anfitrion, gravedad) -> None:
     ancla = X[agarre, :2].copy()
     for it in range(ITERACIONES_ACORTAR + ITERACIONES_SOLTAR):
         acorta = it < ITERACIONES_ACORTAR
+        if mano is not None:
+            X[:, :2] += mano
         if acorta:
             X[1:-1] += TENSION * (X[:-2] + X[2:] - 2 * X[1:-1]) * tensa
             cae = libre & ~sujeto

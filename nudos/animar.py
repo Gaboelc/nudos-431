@@ -817,9 +817,13 @@ CONTACTO_LEJOS = 4.0   # d: a lo largo de la cuerda, lo menos que separa a dos n
 def aprieta_como_ficha(spec) -> bool:
     """Si el apretado del video puede terminar como el de la ficha (`_rondas_como_ficha`): los nudos
     libres de una cuerda, salvo los de APRETAR_CON_EL_MOTOR. Termina así si el del motor no aprieta
-    más (`aprieta_mas_el_motor`). De los de dos cuerdas, los de APRETAR_COMO_FICHA_CUERDAS."""
+    más (`aprieta_mas_el_motor`). De los de dos cuerdas, los de APRETAR_COMO_FICHA_CUERDAS. Los de
+    `apretar.AJUSTES`, siempre."""
     if spec.plantilla is not None:
         return False
+    from .apretar import AJUSTES
+    if spec.slug in AJUSTES:
+        return True
     if spec.cuerdas:
         return spec.slug in APRETAR_COMO_FICHA_CUERDAS
     return spec.slug not in APRETAR_CON_EL_MOTOR
@@ -968,7 +972,7 @@ def _rondas_como_ficha(spec, final, mapa: list | None = None) -> list[np.ndarray
     En `mapa`, si se da, agrega dónde queda en la última ronda cada punto de la ficha: (s de la ficha,
     σ en la ronda); con él se buscan los cruces sobre el anfitrión (`_mapa_pose`), que se corren con la
     cuerda: en la presilla de alondra, 5 d."""
-    from .apretar import RONDAS, SUJETO, _mesa, _partes, _remuestrear, _ronda
+    from .apretar import AJUSTES, RONDAS, SUJETO, _mano, _mesa, _partes, _remate, _remuestrear, _ronda
     from .libre import Reparto, _resultado
     paso = spec.pasos[-1]
     if spec.anfitrion is not None and not spec.anfitrion.en_la_mesa:
@@ -990,11 +994,14 @@ def _rondas_como_ficha(spec, final, mapa: list | None = None) -> list[np.ndarray
     marca = APRETAR_POR_RONDAS.get(spec.slug, {})
     if "sostiene" in marca:
         partes0[np.abs(F[:, 0]) > marca["sostiene"]] = SUJETO
+    ajuste = AJUSTES.get(spec.slug, {})
+    junta = ajuste.get("junta")
+    remate = _remate(F, h0, cruces0) if junta else None
     X, u, rep, h = F.copy(), u0.copy(), rep0, h0
     rondas, mapas, mejor, mejor_largo = [], [], 0, None
-    for _ in range(marca.get("rondas", RONDAS)):
+    for ronda in range(1, marca.get("rondas", ajuste.get("rondas", RONDAS)) + 1):
         parte = partes0[np.clip(np.round(u / h0).astype(int), 0, len(partes0) - 1)]
-        _ronda(X, h, rep, parte, anfitrion, gravedad)
+        _ronda(X, h, rep, parte, anfitrion, gravedad, _mano(junta, remate, u, ronda))
         X, u, rep, h = _remuestrear(X, u, rep, h)
         hh, uu = h, u
         a = _resultado(final.n, X.copy(), h, paso.secuencia, None,
@@ -1071,9 +1078,10 @@ def animar_apretado(spec, modelo) -> Animado | None:
     if como_ficha:
         # Con el motor, el apretado del modelo es el del motor (`apretar.apretado_delante`), desde el
         # mismo último paso: si aprieta más que las rondas, el del motor (18 dic: el más apretado).
+        from .apretar import AJUSTES
         from .fisica import usar_motor
         tramos = list(final.reparto.tramos) if final.reparto is not None else []
-        if spec.slug not in APRETAR_POR_RONDAS and usar_motor() and (
+        if spec.slug not in APRETAR_POR_RONDAS and spec.slug not in AJUSTES and usar_motor() and (
                 aprieta_mas_el_motor(Z, rondas[-1], tramos=tramos) if len(tramos) > 1
                 else aprieta_mas_el_motor(Z, rondas[-1])):
             como_ficha, mapa_ficha = False, []

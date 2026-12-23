@@ -1037,15 +1037,15 @@ def en_la_mesa(a: Anfitrion | None, n: int) -> dict:
 
 
 def apretar_paso(paso: Paso, anfitrion: Anfitrion, final: Resultado, rondas: int,
-                 registro: list | None = None) -> Resultado:
+                 registro: list | None = None, junta: dict | None = None) -> Resultado:
     """El último paso sobre el poste (`final`, ya construido), apretado con nudos/apretar.py.
     Se le pasa lo mismo que a la relajación y a la comprobación del paso: cómo sacar la
     cuerda del poste, dónde no cae (cerca de él no hay gravedad) y cómo buscar los cruces en
     sus dos mapas. Qué puntos van sobre el poste se decide en el último paso: cada punto del
     apretado lo toma de donde estaba ahí, por su coordenada material, aunque la cuerda se
-    acorte."""
+    acorte. `junta`, como en `apretar.AJUSTES`."""
     from .apretar import apretar
-    return apretar(final, paso.secuencia, rondas=rondas, registro=registro,
+    return apretar(final, paso.secuencia, rondas=rondas, registro=registro, junta=junta,
                    **para_apretar(paso, anfitrion, final))
 
 

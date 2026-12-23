@@ -9,7 +9,7 @@ import pytest
 from nudos import apretar as ap, imprimir
 from nudos.anfitrion import PENETRACION_MAX
 from nudos.construir import _resultado_json
-from nudos.cruces import encontrar_cruces, numerada
+from nudos.cruces import encontrar_cruces, numerada, ocurrencias
 from nudos.exportar import _puntos
 from nudos.imprimir import imagenes
 from nudos.libre import LIMITES, construir_paso
@@ -42,6 +42,34 @@ def test_por_detras_el_apretado_tiene_la_secuencia_invertida(nombre, request):
     cumple(m.reverso_apretado)
     al_reves = numerada(ap.invertida(m.pasos[-1].secuencia))
     assert m.reverso_apretado.secuencia == al_reves == m.reverso.secuencia
+
+
+def _remate_y_vueltas(r):
+    """El remate del tensor ajustable (la vuelta que cierra el último cruce) y las dos vueltas de adentro de la gaza."""
+    X = np.asarray(r.puntos)
+    pasa = [s for s, _, _ in ocurrencias(encontrar_cruces(X, r.h))]
+    s = np.arange(len(X)) * r.h
+    return X[(s > pasa[12] + 0.5) & (s < pasa[15] - 0.5)], X[(s > pasa[7] - 1.2) & (s < pasa[10] + 0.8)]
+
+
+def test_el_remate_del_tensor_ajustable_queda_pegado_a_las_vueltas(modelo_tensor_ajustable):
+    # Gabriel, 22 dic, después de atarlo: «el nudo que se hace con el chicote al final queda completamente pegado a la
+    # vueltas no separado». Quedaba a unos 6 d de ellas (de eje a eje).
+    m = modelo_tensor_ajustable
+    for r in (m.apretado, m.reverso_apretado):
+        cumple(r)
+        remate, vueltas = _remate_y_vueltas(r)
+        assert np.linalg.norm(remate[:, None] - vueltas[None], axis=2).min() < 1.15
+        # Por fuera de ellas: más lejos de la estaca, que está en el origen.
+        assert np.abs(remate[:, 0]).mean() > np.abs(vueltas[:, 0]).max()
+    assert m.apretado.secuencia == m.pasos[-1].secuencia
+
+
+def test_con_el_motor_el_tensor_ajustable_tambien_lleva_la_mano(modelo_tensor_ajustable, monkeypatch):
+    # El apretado del motor no corre el remate: ahí también van las rondas de la ficha.
+    monkeypatch.setenv("NUDOS_MOTOR", "1")
+    m = modelo_tensor_ajustable
+    assert ap._con_motor(m.spec, m.spec.pasos[-1], m.pasos[-1], m.spec.pasos[-1].secuencia) is None
 
 
 def test_sobre_el_poste_no_hay_reverso_apretado(modelo_ballestrinque):
