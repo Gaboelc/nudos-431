@@ -75,7 +75,16 @@ La pregunta es de la gestora (22 dic). **Sobre todo, apretar más.** La ficha, c
 | Un poco aplastada, con las mismas 75 rondas | 32,3 / 32,0 | 0,84 / 0,85 | 0,78 / 0,77 | fallan las dos |
 
 - **Con las mismas rondas,** apretar más da 4,5 de los 8 d que se cierran; aplastar, los otros 3,5.
-- **La corrección de la curva hacía zigzag:** `_ronda` corrige de una vez 0,35 del doblez, y por eso se descartaban las rondas más apretadas. Con 0,2 se aceptan casi todas. Es la opción `curva` de `apretar.apretar`.
+- **La corrección de la curva hace zigzag.** En cada vuelta, `_ronda` corrige de una vez una parte del doblez de más; hoy, 0,35. Es mucho: corrige un nodo de más, dobla los vecinos y en la vuelta siguiente pasa al revés. La cuerda queda en sierra fina y la curva mínima baja de 0,9, así que esa ronda se descarta aunque sea de las más apretadas. Con 75 rondas, por delante / por detrás:
+
+  | Holgura | Corrección | Rondas que cumplen | Salto del doblez de un nodo al siguiente |
+  |---|---|---|---|
+  | 1,12 (hoy) | 0,35 (hoy) | 60 / 67 | 11,6° / 10,3° |
+  | 1,12 | 0,2 | 75 / 75 | 6,5° / 6,7° |
+  | 1,03 | 0,35 | 15 / 20 | 12,2° / 11,8° |
+  | 1,03 | 0,2 | 72 / 75 | 6,6° / 6,8° |
+
+- **Los valores exactos de «Redonda y más junta»:** `apretar.apretar(..., rondas=75, holgura=1.03, curva=0.2)`, con los límites de hoy (separación 0,97 y curva 0,9). No se llevan a otros nudos ni a la tabla: quedan aquí para proponérselos a Gabriel.
 - **No se puede aplastar mucho sin pasar la curva de 0,9:** donde una cuerda abraza a otra, su radio es la distancia entre los dos ejes. Lo más que se pudo fue 0,95 d; con menos, el nudo sale más flojo.
 - **«Más aplastada», descartada:** por detrás cuesta seguir los tramos, y la curva baja a 0,71.
 
@@ -91,9 +100,21 @@ Leído del código, del caché y de las huellas, sin correr ningún nudo.
 
 **Apretar más con la cuerda redonda cuesta mucho menos:** va nudo por nudo, en la tabla `AJUSTES`, y solo se vuelve a dibujar ese terminado. También vence las piezas atadas, pero ya lo hace el cambio de `claude/apretar-tres`: si entran juntos, se resella una sola vez. No toca `nudos/blender.py`, así que los cuadros dibujados siguen sirviendo. Le faltan dos claves a la tabla (la holgura y la fuerza de la corrección de la curva).
 
+## Qué cambiaría en la ficha del as de guía
+
+Con «Redonda y más junta», y solo en las dos imágenes del terminado; los siete pasos quedan iguales.
+
+- **Los cruces:** los mismos 7, con las mismas etiquetas y el mismo encima y debajo. Una ronda que cambia uno se descarta.
+- **Los nombres:** FIRME y CHICOTE siguen en las dos vistas. Se colocan solos; por delante, CHICOTE pasa a quedar justo debajo de la punta.
+- **El chicote:** la punta queda en el mismo lugar. Desde el último cruce mide 4,1 d por delante (hoy, 5,2) y 5,3 por detrás (hoy, 5,4). Un poco más corto a la vista por delante; el texto pide que sobre «por lo menos el largo de tu mano», y ninguno de los dos dibujos llega a mostrarlo.
+- **La gaza:** del mismo tamaño (24,2 d contra 25,3 por delante; 24,6 contra 24,9 por detrás). El firme sale más derecho.
+- **¿Atarlo otra vez?** No hace falta por los cruces. La regla de Gabriel es que, si cambia la forma y ningún cruce, aprueba viendo el antes y el después, y se le pregunta si quiere volver a atar (`docs/decisiones.md`, «El filtro 1 sin cambio de cruces»).
+
+**Para los 36, una estimación sin correrlos:** les tocaría a los 27 terminados que la ficha aprieta sin motor, 43 imágenes con los reversos. Todos tienen hoy el mismo aire que el as de guía (1,05 a 1,12 d entre ejes), así que deberían cerrarse parecido, cerca de un 10 % menos de cuerda dentro del nudo; es una suposición a partir de un solo nudo. Los cruces no pueden cambiar. Apretar tarda 45 s por cara en vez de unos 15, y cada uno pediría que Gabriel vea el antes y el después.
+
 ## Recomendación (provisional, hasta ver Blender)
 
 1. **Aplastar la cuerda en los 36: no.** Obliga a aflojar dos límites, vence todo lo atado y dibujado, y da menos de la mitad de lo que se cierra el nudo. En el final del video casi no se nota.
 2. **Apretar más la ficha del as de guía, con la cuerda redonda: sí,** como «Redonda y más junta», si a Gabriel le gusta la forma. Cumple los límites de hoy y se lee mejor.
 3. **El video del as de guía no se toca** (Gabriel, 22 dic: «A, el de hoy»). Cuidado: una fila en `AJUSTES` también cambia el video, porque `animar` mira esa tabla antes que `APRETAR_CON_EL_MOTOR`. Haría falta que la fila valga solo para la ficha.
-4. **En los otros nudos,** la holgura y la corrección más suave pueden servir donde las rondas se descartan por la curva. Solo se probaron en el as de guía.
+4. **En los otros nudos,** la holgura y la corrección más suave pueden servir donde las rondas se descartan por la curva. Solo se probaron en el as de guía, y siete de los diez que se están apretando ya están aprobados como están: no se cambian por esto.
