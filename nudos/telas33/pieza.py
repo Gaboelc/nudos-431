@@ -1,7 +1,7 @@
 """La pieza de cada tela que mueve el viento: una por escena, con su propia huella.
 
 Se corre después de la escena de «En la práctica» (`escenas33`), con su viento y con lo que ella mueve, y se junta con ella al
-dibujarla (`en_el_lote`, y render/blender/telas33.py). La escena no la conoce: su atado, su huella y sus movimientos no cambian.
+dibujarla (`dibujo.py`). La escena no la conoce: su atado, su huella y sus movimientos no cambian.
 
 La tienda, la toalla y la lona están como en su lugar hasta que empieza el viento, y de ahí salen. La bandera va de sus dos
 ojales desde que aparece, con lo que la sube y con lo que se mece el asta.
@@ -180,22 +180,3 @@ def pieza(escena: str, e, carpeta: Path, rehacer: bool = False, solo_guardada: b
     va.unlink(missing_ok=True)
     aviso(f"  {escena}: {TELAS[escena][0]} movida en {(time.time() - t0) / 60:.1f} min, {len(p['X'])} cuadros")
     return leer(carpeta)
-
-
-def en_el_lote(ruta: Path, p: dict) -> None:
-    """Junta la pieza `p` con el lote ya escrito de su escena (`escenas33.dibujo.lote`): en cada cuadro en que la tela se
-    mueve, el archivo de sus vértices (`telas_motor`, para render/blender/telas33.py) y los objetos que van con ella."""
-    ruta = Path(ruta)
-    lote = json.loads(ruta.read_text(encoding="utf-8"))
-    nombre = TELAS[p["escena"]][0]
-    (ruta.parent / "telas").mkdir(exist_ok=True)
-    for t in lote["lugares"][0]["cuadros"]["trabajos"]:
-        i = t["k"] - p["desde"]
-        if i < 0:
-            continue
-        suya = ruta.parent / "telas" / f"{nombre}-{t['k']:05d}.npy"
-        if not suya.exists():
-            np.save(suya, p["X"][i])
-        t["telas_motor"] = {nombre: str(suya)}
-        t["movimientos"] = {**t.get("movimientos", {}), **{n: M[i].tolist() for n, M in p["movimientos"].items()}}
-    ruta.write_text(json.dumps(lote), encoding="utf-8")

@@ -2,7 +2,7 @@
 
     blender --background --factory-startup --python render/blender/telas33.py -- --lote <lote.json>
 
-El lote es el de render/blender/lugares.py. En cada cuadro con «telas_motor» (`pieza.en_el_lote`), la malla de esa tela se pone
+El lote es el de render/blender/lugares.py. En cada cuadro con «telas_motor» (`dibujo.en_el_lote`), la malla de esa tela se pone
 con los vértices del motor; en los demás, como está en su lugar. Las caras y la uv no cambian: el dibujo de la tela (el tejido,
 los ribetes, los dobleces) va pegado a ella.
 

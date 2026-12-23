@@ -16,6 +16,7 @@ from nudos.fisica import conjunto as C
 from nudos.fisica import telas as T
 from nudos.fisica import viento as W
 from nudos.fisica.tela import D_M
+from nudos.telas33 import dibujo as D
 from nudos.telas33 import pieza as P
 from nudos.telas33 import telas as S
 
@@ -342,7 +343,7 @@ def test_la_pieza_se_guarda_se_lee_y_se_junta_con_el_dibujo(monkeypatch, tmp_pat
     trabajos = [{"k": k, "movimientos": {"otro": np.eye(4).tolist()}} for k in (2, 5, 7, 7)]
     ruta = tmp_path / "lote.json"
     ruta.write_text(json.dumps({"lugares": [{"cuadros": {"trabajos": trabajos}}]}), encoding="utf-8")
-    P.en_el_lote(ruta, p)
+    D.en_el_lote(ruta, p)
     t = json.loads(ruta.read_text(encoding="utf-8"))["lugares"][0]["cuadros"]["trabajos"]
     assert t[0] == trabajos[0] and set(t[2]["movimientos"]) == {"otro", "algo"}
     assert np.load(t[2]["telas_motor"]["tienda"]) == pytest.approx(V + [0, 0, 1.0], abs=1e-4)

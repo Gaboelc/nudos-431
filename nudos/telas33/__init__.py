@@ -2,7 +2,8 @@
 toalla y la lona de la leña. La camisa, la pañoleta y las medias se quedan quietas.
 
 - `telas`: cada tela, movida con el motor;
-- `pieza`: qué escena mueve cuál, su pieza guardada con su propia huella, y cómo se junta con el dibujo de la escena.
+- `pieza`: qué escena mueve cuál, y su pieza guardada con su propia huella;
+- `dibujo`: cómo se junta con el dibujo de la escena (render/blender/telas33.py).
 
 **Va aparte de todo lo ya hecho.** Las telas no están en `nudos/escenas33/`, porque un archivo más ahí cambia la huella de las
 33 escenas (`video.codigo_33`), y lo que el motor no traía está en `nudos/fisica/telas.py`, porque `conjunto.py`, `tela.py`
