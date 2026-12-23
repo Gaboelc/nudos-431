@@ -1,0 +1,12 @@
+/* La tarjeta del paso ajustada a su texto y del lado libre (Gabriel, «B, al lado libre», 22 dic), con el mismo margen a cada
+   lado. Va aparte de tarjetas.css: ver lado.js. */
+.t-paso.derecha { left: auto; right: 96px; }
+.t-paso.arriba { top: 76px; bottom: auto; }
+.vertical .t-paso.izquierda { left: 64px; right: auto; }
+.vertical .t-paso.derecha { left: auto; right: 64px; }
+/* La del reel, más chica y en un renglón: el número y el título, sin «Paso 3 de 6» ni los puntos (nudos/lado.REEL_CHICA). */
+.vertical .t-paso.chica { padding: 12px 28px 12px 12px; gap: 20px; border-radius: 28px; }
+.vertical .t-paso.chica .insignia { flex-basis: 84px; height: 84px; border-radius: 20px; }
+.vertical .t-paso.chica .insignia span { font-size: 70px; padding-top: 4px; }
+.vertical .t-paso.chica .de, .vertical .t-paso.chica .avance { display: none; }
+.vertical .t-paso.chica .titulo { font-size: 46px; margin: 0; max-width: 780px; line-height: 1.08; }

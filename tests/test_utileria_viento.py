@@ -240,7 +240,7 @@ def test_cada_prusik_va_en_su_nodo(comedor, k):
     ap["prusiks"]["a"] += 7                 # no donde caería por la distancia: en el nodo que dice el motor
     c, P, b = _prusiks(comedor, ap, k)
     for nombre, nodo in (("prusik-0", ap["X"][k][ap["prusiks"]["a"]]), ("prusik-2", u.punto_en(P, b))):
-        vueltas = c[nombre][0][0][28:300]   # las vueltas, alrededor de la cuerda
+        vueltas = c[nombre][0][0][:len(u.prusik_apretado(nodo, (1.0, 0.0, 0.0), (0.0, 0.0, 1.0))["cuerda"])]
         assert abs(float(vueltas[:, 0].min() + vueltas[:, 0].max()) / 2 - nodo[0]) < 0.6, nombre
         assert np.linalg.norm(vueltas - nodo, axis=1).max() < 4.0
 

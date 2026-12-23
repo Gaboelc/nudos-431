@@ -518,6 +518,24 @@ def test_en_el_vertical_la_toma_se_aleja_y_lo_que_mira_sube_al_medio_de_su_area(
         assert y / 1920 == pytest.approx(0.42, abs=0.02), nombre
 
 
+def test_el_prusik_de_la_cumbrera_cabe_entero_en_sus_tomas():
+    """Quedaba cortado en el borde derecho de «prusik-cerca» y de «anillo»: miraban 16 d más allá (22 dic)."""
+    l = U.lugar("comedor")
+    C = next(c for c in l.cuerdas if c.nombre == "cumbrera").puntos
+    z = l.lona["esquinas"][0]
+    x = z[0] + U.OJAL_BORDE * np.sqrt(2) - U.PRUSIK_DIST
+    O = U.punto_en(C, np.interp(x, C[:, 0], np.arange(len(C))))
+    nudo = U.prusik_apretado(O, (1.0, 0.0, 0.0), (0.0, 0.0, 1.0))["cuerda"]
+    # Quieto y con el viento, que lo baja hasta 7 d y lo corre 1,5 (los cuadros del toldo del as de guía).
+    donde = np.vstack([nudo + d for d in ([0.0, 0.0, 0.0], [1.5, 1.0, -4.0], [1.0, 0.0, -7.0])])
+    for asp, tam, area, nombres in ((16 / 9, (1920, 1080), None, ("prusik", "prusik-cerca", "anillo")),
+                                    (9 / 16, (1080, 1920), (0.05, 0.22, 0.95, 0.62), ("prusik-cerca",))):
+        T = PL.tomas(l, None, asp, area)
+        for nombre in nombres:
+            q = np.array([MO._proyectar(T[nombre], p, tam) for p in donde[::5]]) / tam
+            assert 0.05 < q.min() and q.max() < 0.95, (nombre, asp, q.min(axis=0), q.max(axis=0))
+
+
 def test_las_tomas_de_la_repisa_siguen_a_la_tabla():
     # T22c la baja de 35 a 48 cm bajo el palo: el encuadre va con ella. El de arriba, con el palo.
     antes, despues = (PL.tomas(_lugar("cocina", z), None, 16 / 9) for z in (131.0, 116.0))

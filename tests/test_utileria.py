@@ -187,13 +187,34 @@ def test_el_prusik_apretado_va_lado_a_lado_y_no_se_atraviesa():
     rc = u.CORDINO / 2
     pr = u.prusik_apretado((0.0, 0.0, 0.0), (1.0, 0.0, 0.0), (0.0, 0.0, -1.0))
     P = u.remuestrear(pr["cuerda"], 0.05)
-    assert not _se_atraviesa(P, 2 * rc - 0.04, 1.5)
+    assert not _se_atraviesa(P, 2 * rc - 0.01, 1.5)
     # Abraza la cuerda sin entrar en ella, y es corto: las seis vueltas lado a lado, unos 4 cm.
-    assert np.hypot(P[:, 1], P[:, 2]).min() >= 0.5 + rc - 0.03
-    assert np.ptp(P[:, 0]) < 6.5
-    # Los tramos salen del lado s (abajo), sobre la gaza.
-    for q, _ in (pr["entra"], pr["sale"]):
-        assert q[2] == pytest.approx(-pr["radio_tramos"])
+    assert np.hypot(P[:, 1], P[:, 2]).min() >= 0.5 + rc
+    assert np.ptp(P[:, 0]) < 5.0
+    # Los tramos salen del lado s (abajo), uno a cada lado del centro.
+    for (q, d), lado in ((pr["entra"], 1), (pr["sale"], -1)):
+        assert q[2] < -1.0 and 0 < q[0] * lado < 2 * rc and d[2] * lado > 0.8
+
+
+def test_en_el_prusik_apretado_la_gaza_va_por_encima_de_los_tramos_y_queda_trabado():
+    """Como el terminado de la ficha (Gabriel, 22 dic: «B, juntas»). Aquí iba al revés, con los tramos por encima de la gaza."""
+    from nudos.cruces import encontrar_cruces
+    from nudos.traba import trabadas
+    pr = u.prusik_apretado((0.0, 0.0, 0.0), (0.0, 1.0, 0.0), (1.0, 0.0, 0.0))      # e1, e2 y e3 son x, y, z
+    P = pr["cuerda"]
+    gaza = P[len(P) // 2]
+    assert gaza[1] == pytest.approx(0.0, abs=0.1)
+    f = np.arctan2(gaza[2], gaza[0])
+    for tramo in (P[:60], P[-60:]):
+        bajo = tramo[np.argmin(np.abs(np.arctan2(tramo[:, 2], tramo[:, 0]) - f))]
+        assert np.hypot(*bajo[[0, 2]]) < np.hypot(*gaza[[0, 2]]) - u.CORDINO + 0.05
+    h = 0.05
+    cordino = u.remuestrear(np.vstack([P[0] + [9.0, 0.0, 0.0], P, P[-1] + [9.0, 0.0, 0.0]]), h)
+    cuerda = u.recta((0.0, -6.0, 0.0), (0.0, 6.0, 0.0), n=int(12.0 / h) + 1)
+    Q, cual = np.vstack([cuerda, cordino]), np.r_[np.zeros(len(cuerda), int), np.ones(len(cordino), int)]
+    cruces = encontrar_cruces(Q, h, cual[1:] == cual[:-1])
+    alto = lambda s: Q[min(int(s / h), len(Q) - 1), 2]   # noqa: E731
+    assert trabadas(Q, h, cual, cruces, [alto(c.sa) > alto(c.sb) for c in cruces])
 
 
 def test_el_anillo_del_prusik_cuelga_o_pasa_por_el_ojal():
