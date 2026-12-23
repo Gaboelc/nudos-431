@@ -574,7 +574,7 @@ def pendientes(ruta: Path, lote: dict) -> list:
 
 CEDE_A = "llama-server.exe"  # el PDF2MD de Gabriel: usa la tarjeta casi entera, y si se abre, la corrida se cierra sola
 ARRANCA = 9.0               # GB libres en el equipo para abrir Blender
-CORTA = 3.0                 # GB libres en el equipo: con menos, la corrida se corta sola
+CORTA = 4.0                 # GB libres en el equipo: con menos, la corrida se corta sola
 
 
 def abierto(programa: str) -> bool:
