@@ -37,4 +37,13 @@ Un video corto, lado a lado, de hoy y de la prueba, con la misma toma y el mismo
 
 ## Estado
 
-Abierta el 22 dic. Sin empezar.
+Abierta el 22 dic, en la rama `claude/prueba-pasto-b9fbac`. Están hechos el movimiento (`nudos/mece.py` y `render/blender/mece.py`), las órdenes (`nudos/prueba_pasto.py`) y el dibujo sencillo (`D:/nudos/pruebas-motor/pasto/dibujo-del-movimiento.mp4`). Falta la toma en Blender.
+
+## La foto del fondo en 16K: un pico de memoria que le toca a todas las escenas
+
+Encontrado el 22 dic, al cortarse la primera corrida. **No está en `main`;** la gestora decide si va.
+
+- **Dónde está:** `render/blender/utileria.py`, `franja()`. Abre la foto de 16K entera como imagen de Blender (16 384 × 8 192, 2,1 GB), la copia entera a un arreglo (otros 2,1 GB) y de ahí saca la franja de −30° a 40° (`escenas.FRANJA`, 0,8 GB). Las tres cosas están a la vez en la memoria: 5,1 GB, por cuenta. La usan todas las escenas de «En la práctica».
+- **Lo medido hasta ahora:** la corrida cortada ocupó 5,7 GB (7,7 comprometidos) sin haber terminado de armar la escena.
+- **Cómo se evita:** `prueba_pasto.filas_hdr` lee del `.hdr` solo las filas que hacen falta, línea por línea, fuera de Blender (3,5 s una sola vez), y Blender recibe la franja ya sacada. Para las demás escenas sería la franja entera, 0,8 GB. En esta toma, que mira hacia abajo, basta de −30° a −12°, 0,2 GB.
+- **Falta medir:** el pico nuevo, y si la imagen sale igual que con la foto entera (`toma … --foto-entera`, que también compara los números de la franja).
