@@ -35,7 +35,7 @@ Un video corto, lado a lado, de hoy y de la prueba, con la misma toma y el mismo
 
 ## Estado
 
-22 dic: hechos el código (apagado por defecto: sin las opciones, el apretado sale idéntico al de hoy, punto por punto), las medidas, el costo para los 36 y tres láminas en dibujo sencillo. En la rama `claude/prueba-cuerda-da17da`, subida; nada en `main`. Falta la lámina en Blender (espera el candado y la memoria), para ver la trenza donde más aprieta; la recomendación de abajo es provisional hasta entonces.
+23 dic: terminada. Hechos el código (apagado por defecto: sin las opciones, el apretado sale idéntico al de hoy, punto por punto), las medidas, el costo para los 36, tres láminas en dibujo sencillo y **la lámina en Blender: `D:/nudos/pruebas-motor/cuerda/lamina-ficha.png`**. En la rama `claude/prueba-cuerda-da17da`, subida; nada en `main`. Falta que Gabriel decida, después de ver las cuatro pruebas.
 
 **Cómo se corre:** `python -m nudos.prueba_cuerda {apretar|escenas|medir|sencilla|blender|lamina} [grados]`. Todo sale en `D:/nudos/pruebas-motor/cuerda/`.
 
@@ -88,6 +88,17 @@ La pregunta es de la gestora (22 dic). **Sobre todo, apretar más.** La ficha, c
 - **No se puede aplastar mucho sin pasar la curva de 0,9:** donde una cuerda abraza a otra, su radio es la distancia entre los dos ejes. Lo más que se pudo fue 0,95 d; con menos, el nudo sale más flojo.
 - **«Más aplastada», descartada:** por detrás cuesta seguir los tramos, y la curva baja a 0,71.
 
+## Lo que se ve en Blender
+
+Tres columnas (hoy, redonda y más junta, un poco aplastada), por las dos caras: con la cámara de la ficha, de cerca y donde más aprieta. Son del apretado de la ficha; los grados del motor (el final del video) solo se vieron en dibujo sencillo.
+
+- **Los hilos no se deforman.** En la aplastada, el 98 % de la trenza se ensancha o se angosta a lo ancho un 12 % como mucho, y a lo largo se estira casi lo mismo que hoy en las curvas (de 0,52 a 1,55; hoy, de 0,55 a 1,45). No hay hilos cortados ni manchas. En la redonda, a lo ancho no cambia nada.
+- **La aplastada tiene dientes en el borde,** donde empieza y termina el contacto: la sección salta hasta 0,07 d de un anillo de la malla al siguiente. Se ven en el acercamiento; en la ficha impresa, con la cuerda de 3,2 mm, son unos 0,2 mm. Habría que suavizarlos antes de usarla. La redonda no los tiene.
+- **Se lee por dónde pasa cada tramo en las tres.** Las dos nuevas cierran casi todo el hueco del medio, que es lo que hoy hace ver flojo el nudo.
+- **La redonda se ladea por delante:** la gaza pequeña, la que aprieta al chicote, baja hacia la derecha. En la aplastada queda más pareja, como hoy. Por detrás, las dos se ven derechas.
+
+**La memoria de Blender,** para las próximas tomas: 6 imágenes en 132 a 150 s; pico de 2,8 GB en uso y 4,6 GB reservados. La imagen a un cuarto dio 1,0 y 2,6 GB: se queda corta y no sirve para calcular el pico. Con su cuenta (pico más 3), una corrida arrancó con 6,0 GB y la memoria libre bajó a 3,6 GB. Para esta toma hacen falta 7,6 GB.
+
 ## Qué arrastraría llevarlo a los 36
 
 Leído del código, del caché y de las huellas, sin correr ningún nudo.
@@ -112,9 +123,9 @@ Con «Redonda y más junta», y solo en las dos imágenes del terminado; los sie
 
 **Para los 36, una estimación sin correrlos:** les tocaría a los 27 terminados que la ficha aprieta sin motor, 43 imágenes con los reversos. Todos tienen hoy el mismo aire que el as de guía (1,05 a 1,12 d entre ejes), así que deberían cerrarse parecido, cerca de un 10 % menos de cuerda dentro del nudo; es una suposición a partir de un solo nudo. Los cruces no pueden cambiar. Apretar tarda 45 s por cara en vez de unos 15, y cada uno pediría que Gabriel vea el antes y el después.
 
-## Recomendación (provisional, hasta ver Blender)
+## Recomendación
 
-1. **Aplastar la cuerda en los 36: no.** Obliga a aflojar dos límites, vence todo lo atado y dibujado, y da menos de la mitad de lo que se cierra el nudo. En el final del video casi no se nota.
-2. **Apretar más la ficha del as de guía, con la cuerda redonda: sí,** como «Redonda y más junta», si a Gabriel le gusta la forma. Cumple los límites de hoy y se lee mejor.
+1. **Aplastar la cuerda en los 36: no.** Obliga a aflojar dos límites, vence todo lo atado y dibujado, y da menos de la mitad de lo que se cierra el nudo. En el final del video casi no se nota (en dibujo sencillo). No es por la trenza, que aguanta bien: es por el costo.
+2. **Apretar más la ficha del as de guía, con la cuerda redonda: sí,** como «Redonda y más junta», si a Gabriel le gusta la forma. Cumple los límites de hoy, no tiene dientes y cierra más de la mitad de lo que cierra la aplastada. Lo que tiene que mirar es si le gusta cómo se ladea la gaza pequeña por delante.
 3. **El video del as de guía no se toca** (Gabriel, 22 dic: «A, el de hoy»). Cuidado: una fila en `AJUSTES` también cambia el video, porque `animar` mira esa tabla antes que `APRETAR_CON_EL_MOTOR`. Haría falta que la fila valga solo para la ficha.
 4. **En los otros nudos,** la holgura y la corrección más suave pueden servir donde las rondas se descartan por la curva. Solo se probaron en el as de guía, y siete de los diez que se están apretando ya están aprobados como están: no se cambian por esto.
