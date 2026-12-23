@@ -1,5 +1,6 @@
 """Los nudos que Gabriel pidió apretar más al ver los 36 terminados (22 dic: «le falta apretarlos más») y que van por
-`apretar.AJUSTES`: la mariposa alpina, la silla de bombero y el nudo aguja. El tensor ajustable, en test_apretar.py."""
+`apretar.AJUSTES`: la mariposa alpina, la silla de bombero y el nudo aguja. El tensor ajustable, en test_apretar.py. El
+final del video, de todos los de la tabla."""
 from unittest import mock
 
 import numpy as np
@@ -8,21 +9,23 @@ import pytest
 from nudos import animar as an, apretar as ap
 from nudos.construir import construir
 from nudos.cruces import encontrar_cruces, numerada, ocurrencias
+from nudos.prueba_atar import revisar_apretado
 from nudos.spec import cargar
 
 SLUGS = ("mariposa-alpina", "silla-de-bombero", "nudo-aguja")
+TODOS = sorted(ap.AJUSTES)      # un nudo nuevo de la tabla queda cubierto solo
 
 
 @pytest.fixture(scope="module")
 def modelos():
     """Como van en la ficha impresa, sin el motor: es lo que aprobó Gabriel."""
-    return {s: construir(cargar(s)) for s in SLUGS}
+    return {s: construir(cargar(s)) for s in TODOS}
 
 
 @pytest.fixture(scope="module")
 def del_video():
     from nudos.prueba_blender import construir_pilotos
-    return construir_pilotos(list(SLUGS))
+    return construir_pilotos([*TODOS, "eslinga-de-andamio"])
 
 
 def _pasa(r) -> list[float]:
@@ -64,15 +67,14 @@ def test_mas_apretado_que_sin_su_ajuste(modelos, slug):
     assert _dentro(m.apretado) < _dentro(antes) - 4.0
 
 
-@pytest.mark.parametrize("slug", SLUGS)
+@pytest.mark.parametrize("slug", TODOS)
 def test_el_video_termina_como_la_ficha(modelos, del_video, slug, monkeypatch):
     # Desde el último paso del motor, las mismas rondas; y no se compara con el suyo, que deja el nudo abierto.
-    m = del_video[slug]
-    assert _dentro(m.apretado) < _dentro(modelos[slug].apretado) + 1.0      # nunca más flojo
+    m, f = del_video[slug], del_video[slug].pasos[-1]
+    dentro = an.cuerda_dentro(m.apretado.puntos, m.apretado.h, m.apretado.reparto)
+    ficha = modelos[slug].apretado
+    assert dentro < an.cuerda_dentro(ficha.puntos, ficha.h, ficha.reparto) + 1.0      # nunca más flojo
     assert an.aprieta_como_ficha(m.spec) and slug not in an.APRETAR_POR_RONDAS
-    X = an._rondas_como_ficha(m.spec, m.pasos[-1])[-1]
-    s = [q for q, _, _ in ocurrencias(encontrar_cruces(X, m.pasos[-1].h))]
-    assert abs(max(s) - min(s) - _dentro(m.apretado)) < 0.5
     monkeypatch.setenv("NUDOS_MOTOR", "1")
     assert ap._con_motor(m.spec, m.spec.pasos[-1], m.pasos[-1], m.spec.pasos[-1].secuencia) is None
 
@@ -80,8 +82,20 @@ def test_el_video_termina_como_la_ficha(modelos, del_video, slug, monkeypatch):
         raise AssertionError("se comparó con el motor")
     monkeypatch.setattr(an, "aprieta_mas_el_motor", no)
     monkeypatch.setattr(an, "_animar_largo_paso", lambda spec, A, B: an.Animado(B.n, "x", [A.X, B.X], {}, {}, {}, [], {}))
+    # Su apretado tiene otra cantidad de nodos que el último paso, y el video los daba por quietos: terminaban flojos.
+    assert len(m.apretado.puntos) != len(f.puntos) and not an.apretado_quieto(m)
     a = an.animar_apretado(m.spec, m)
     assert a.modo == "apretar" and a.elige == "ficha" and not a.fallas
+    # `prueba-atar` mide ese final, y no lo compara con uno del motor que no existe.
+    r = revisar_apretado(m, a)
+    assert list(r["dentro"]) == ["ficha"] and "aviso" not in r
+    assert abs(r["dentro"]["ficha"] - dentro) < 0.5
+
+
+def test_la_eslinga_de_andamio_sigue_quieta(del_video):
+    # Por ella existe `apretado_quieto`: su apretado es el último paso, y su cola acostada se queda como está.
+    m = del_video["eslinga-de-andamio"]
+    assert an.apretado_quieto(m) and an.animar_apretado(m.spec, m) is None
 
 
 @pytest.mark.parametrize("slug", SLUGS)
