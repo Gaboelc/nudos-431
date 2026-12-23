@@ -4,6 +4,8 @@ van en «muestras», que ya lee `aspecto.motor`. Corre dentro de Blender 5.2, si
 
     blender --background --factory-startup --python render/blender/video_ajustes.py -- --lote <lote.json>
 
+También dibuja, en todos los formatos, los nudos de los 33, por su naranja y su cinta (cuerda_33.py).
+
 Va aparte para no cambiar render/blender/aspecto.py, que entra en la huella de todos los cuadros (nudos/video.CODIGO_RENDER
 y nudos/armado.CODIGO_PRACTICA): este archivo entra solo en la de los que llevan los tres ajustes (nudos/armado._base), y
 los tres pilotos, ya hechos, siguen con su huella y con su sello.
@@ -15,6 +17,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import aspecto as asp  # noqa: E402
+import cuerda_33  # noqa: E402,F401  (el naranja y la cinta de los 33)
 import video  # noqa: E402
 
 _motor = asp.motor

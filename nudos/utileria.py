@@ -21,11 +21,12 @@ import os
 import subprocess
 import time
 from dataclasses import dataclass, field
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
 
-from . import BUILD, RAIZ
+from . import BUILD, RAIZ, anillo_apretado
 
 DESTINO = BUILD / "utileria"
 RENDER_UTILERIA = RAIZ / "render" / "blender" / "utileria.py"
@@ -958,6 +959,8 @@ ANILLO_COLGADO = 34.0     # d: lo que cuelga el anillo bajo el prusik, antes de 
                           # cordino que después va del prusik al ojal y lo abraza
 PASAR_ANILLO = 120        # cuadros (2 s): lo que tarda el anillo en ir de colgar al ojal, mientras baja la lona
 NUDO_ANILLO = 3 * CORDINO / 2 + 0.04   # d: el radio del pescador doble que cierra el anillo, sin sus puntas
+SALE_TRAMO = 1.2          # d: del eje de la cumbrera a donde cada tramo ya salió de debajo de la gaza del prusik
+PASA_VUELTAS = 3.687      # d: del centro del prusik a donde los tramos que van al ojal dejan de ir sobre sus vueltas
 LLEVAR_ANILLO = 0.8       # la parte de ese rato en que va por el aire; en lo que queda, pasa por el ojal
 
 
@@ -969,48 +972,31 @@ def _marco(t, s) -> tuple:
     return e1, e2, np.cross(e1, e2)
 
 
-def prusik_apretado(O, t, s, rh: float = 0.5, rc: float = CORDINO / 2, vueltas: int = 3) -> dict:
-    """El prusik apretado sobre una cuerda de radio rh, con el trazado de su ficha: tres vueltas arriba y
-    tres abajo de los tramos, una el espejo de la otra, la gaza del lado de los tramos y los tramos por
-    encima de ella. En la ficha las vueltas van separadas, para que se lean (y así queda su apretado: a
-    2/3 mediría 26 cm); aquí van lado a lado, como quedan de verdad. O es el centro, en el eje de la
-    cuerda; t, la dirección de la cuerda, y s, el lado de la gaza y los tramos. Da la cuerda, desde donde
-    el primer tramo cruza sobre la gaza hasta donde la cruza el segundo, con la dirección en esas puntas."""
-    e1, e2, e3 = _marco(t, s)
+@lru_cache(maxsize=None)
+def _prusik_junto(rh: float, rc: float) -> np.ndarray:
+    """El cordino del prusik terminado de la ficha (`anillo_apretado`), sobre una cuerda derecha de radio rh, en el marco de
+    `_marco`: desde que el primer tramo sale de debajo de la gaza hasta que sale el segundo."""
+    d = 2 * rc
+    gruesa, P = anillo_apretado.cuerdas(rh / d, 0.5, (-8.0, 8.0), 8.0)
+    P[:, 2] -= np.interp(P[:, 1], gruesa[:, 1], gruesa[:, 2])        # desde el eje de la cuerda, y no desde la mesa
+    P = P * [-d, d, d]
+    k = int(np.argmax(P[:, 0] < SALE_TRAMO))                         # el mismo punto en los dos tramos: uno es el espejo del otro
+    return P[k:len(P) - k]
+
+
+def prusik_apretado(O, t, s, rh: float = 0.5, rc: float = CORDINO / 2) -> dict:
+    """El prusik apretado sobre una cuerda de radio rh, como el terminado de su ficha (`_prusik_junto`): tres vueltas a cada
+    lado de los tramos, lado a lado, y la gaza por encima de los tramos. O es el centro, en el eje de la cuerda; t, la
+    dirección de la cuerda, y s, el lado de la gaza y los tramos. Da la cuerda, desde donde el primer tramo sale de debajo
+    de la gaza hasta donde sale el segundo, con la dirección en esas puntas, y de dónde cuelga el anillo (`anillo`: el
+    segundo tramo y el primero)."""
+    marco = _marco(t, s)
     O = np.asarray(O, float)
-
-    def pt(R, phi, y):
-        return O + R * (math.cos(phi) * e1 + math.sin(phi) * e3) + y * e2
-
-    Rc = rh + rc                  # el eje del cordino en las vueltas
-    Rg = Rc + 2 * rc + 0.02       # la gaza, encima de las vueltas
-    Rt = Rg + 2 * rc + 0.02       # los tramos, encima de la gaza
-    e = rc + 0.03                 # cada tramo, a un lado del medio
-    paso = 2 * rc + 0.03          # las vueltas, lado a lado
-    phi0, phi_t = 1.2, 0.75       # donde empiezan las vueltas, y por donde bajan los tramos, lejos de la gaza
-    y0 = e + 0.5 * rc
-    phi = np.linspace(phi0, 2 * math.pi * vueltas, 48 * vueltas)
-    y = y0 + paso * (phi - phi0) / (2 * math.pi)
-    # En su última media vuelta, la de arriba sube sobre las vueltas: de ahí sale la gaza (y la de abajo,
-    # su espejo, baja de la gaza a las vueltas).
-    sube = np.clip((phi - (phi[-1] - math.pi)) / math.pi, 0.0, 1.0)
-    R = Rc + (Rg - Rc) * sube * sube * (3 - 2 * sube)
-    arriba = np.array([pt(r, f, yy) for r, f, yy in zip(R, phi, y)])
-    abajo = np.array([pt(r, f, -yy) for r, f, yy in zip(R, phi, y)])[::-1]
-    radial = math.cos(phi_t) * e1 + math.sin(phi_t) * e3
-    arco_t = np.linspace(0.0, phi_t, 12)
-    entra = np.vstack([np.array([pt(Rt, f, e) for f in arco_t]),
-                       _bezier(pt(Rt, phi_t, e), -radial, arriba[0], _unitario(arriba[1] - arriba[0]), 16)[1:]])
-    sale = np.vstack([_bezier(abajo[-1], _unitario(abajo[-1] - abajo[-2]), pt(Rt, phi_t, -e), radial, 16),
-                      np.array([pt(Rt, f, -e) for f in arco_t[::-1]])[1:]])
-    # La gaza: de la última vuelta de arriba baja por encima de las vueltas y entra en la de abajo.
-    g1, g2 = pt(Rg, 0.0, y[-1] - 0.6), pt(Rg, 0.0, -(y[-1] - 0.6))
-    gaza = np.vstack([_bezier(arriba[-1], _unitario(arriba[-1] - arriba[-2]), g1, -e2, 16),
-                      recta(g1, g2, n=int(np.linalg.norm(g2 - g1) / 0.2) + 2)[1:-1],
-                      _bezier(g2, -e2, abajo[0], _unitario(abajo[1] - abajo[0]), 16)])
-    P = np.vstack([entra, arriba[1:], gaza[1:], abajo[1:], sale[1:]])
+    en = lambda Q: O + np.asarray(Q, float) @ np.array(marco)        # noqa: E731
+    P = en(_prusik_junto(rh, rc))
+    lejos, e = rh + 5 * rc + 0.04, rc + 0.03
     return {"cuerda": P, "entra": (P[0], _unitario(P[1] - P[0])), "sale": (P[-1], _unitario(P[-1] - P[-2])),
-            "marco": (e1, e2, e3), "centro": O, "radio_tramos": Rt, "rc": rc, "largo": float(y[-1])}
+            "anillo": (en([lejos, -e, 0.0]), en([lejos, e, 0.0])), "marco": marco, "centro": O, "rc": rc}
 
 
 def _pescador_doble(a, d, rc: float = CORDINO / 2) -> list[np.ndarray]:
@@ -1040,24 +1026,25 @@ def _anillo_tendido(pr: dict, largo: float = ANILLO_COLGADO, alfa: float = 0.0, 
     tramo, con su dirección."""
     e1, e2, e3 = pr["marco"]
     (q2, d2), (q1, d1) = pr["sale"], pr["entra"]
+    a2, a1 = pr["anillo"]
     c, s = math.cos(alfa), math.sin(alfa)
-    h = e2 if meta is None else _unitario(np.asarray(meta, float) - (q1 + q2) / 2)
+    h = e2 if meta is None else _unitario(np.asarray(meta, float) - (a1 + a2) / 2)
     d = e1 if alfa == 0.0 else _unitario(c * e1 + s * h)
     # Los dos tramos se abren un poco: el pescador doble, en el segundo, aparta al primero. Colgando van uno a
     # cada lado del prusik; sobre la cuerda, uno a cada lado de ella.
-    abre = 0.72 - float((q1 - q2) @ e2) / 2
+    abre = 0.72 - float((a1 - a2) @ e2) / 2
     lado = c * e2 + s * e3
     lado = e2 if alfa == 0.0 else _unitario(lado - (lado @ d) * d)
     sale = 2.5 * _unitario(e1 + d)
-    b2, b1 = q2 + sale - abre * lado, q1 + sale + abre * lado
+    b2, b1 = a2 + sale - abre * lado, a1 + sale + abre * lado
     c2, c1 = b2 + (largo - 2.5) * d, b1 + (largo - 2.5) * d
     m, w = (c1 + c2) / 2, c1 - c2
     w = _unitario(w - (w @ d) * d)
     r = float((c1 - c2) @ w) / 2
     th = np.linspace(0.0, math.pi, 24)
     vuelta_ = m + r * (-np.cos(th)[:, None] * w + np.sin(th)[:, None] * d)
-    P = np.vstack([_bezier(q2, d2, b2, d, 12), recta(b2, c2, n=60)[1:], vuelta_[1:], recta(c1, b1, n=60)[1:],
-                   _bezier(b1, -d, q1, d1, 12)[1:]])
+    P = np.vstack([_bezier(q2, d2, b2, d, 18), recta(b2, c2, n=60)[1:], vuelta_[1:], recta(c1, b1, n=60)[1:],
+                   _bezier(b1, -d, q1, d1, 18)[1:]])
     return P, b2 + 0.45 * (c2 - b2), d
 
 
@@ -1094,6 +1081,7 @@ def _anillo_al_ojal(pr: dict, ojal, nor, borde, nor_borde, tela=None) -> tuple[n
     `tela` (la altura de la puntita bajo unos puntos, por una normal), los dos tramos pasan por encima de ella."""
     e1, e2, e3 = pr["marco"]
     (q2, d2), (q1, d1) = pr["sale"], pr["entra"]
+    medio = (pr["anillo"][0] + pr["anillo"][1]) / 2
     O, rc = pr["centro"], pr["rc"]
     G, N = np.asarray(ojal, float), _unitario(nor)
     E, NE = np.asarray(borde, float), _unitario(nor_borde)
@@ -1102,19 +1090,22 @@ def _anillo_al_ojal(pr: dict, ojal, nor, borde, nor_borde, tela=None) -> tuple[n
     if hacia @ e2 < 0:
         raise UtileriaError("el prusik que va al ojal tiene que mirar hacia él (su t, hacia el ojal)")
     sep = rc + 0.03
-    # Los dos tramos cruzan la gaza hacia el mismo lado (−e3) y doblan juntos hacia el ojal, como una cinta:
-    # el primero por dentro y el segundo por fuera. Después van sobre la cumbrera, uno a cada lado.
-    giro, e = 0.45, float((q1 - q2) @ e2) / 2
-    c = (q1 + q2) / 2 + (e + giro) * e2                      # el centro de las dos vueltas
-    th = np.linspace(0.0, math.pi / 2, 14)
-    vuelta1 = c + (giro * (-np.cos(th)[:, None] * e2 - np.sin(th)[:, None] * e3))[::-1]   # llega a q1 hacia e3
-    vuelta2 = c + (giro + 2 * e) * (-np.cos(th)[:, None] * e2 - np.sin(th)[:, None] * e3)  # sale de q2 hacia −e3
+    # Los dos tramos salen de debajo de la gaza hacia arriba y hacia el mismo lado (−e3), y doblan juntos hacia el ojal,
+    # como una cinta: el primero por dentro y el segundo por fuera. Después van sobre la cumbrera, uno a cada lado.
+    sube, th = _unitario(d2 - d1), np.linspace(0.0, math.pi / 2, 14)[:, None]
+    dobla = lambda q, r: np.vstack([q, q + 0.4 * sube + r * ((1 - np.cos(th)) * e2 + np.sin(th) * sube)])   # noqa: E731
+    giro, ancho = 0.7, float((q1 - q2) @ e2)
+    vuelta1, vuelta2 = dobla(q1, giro)[::-1], dobla(q2, giro + ancho)
     alto = 0.5 + rc + 0.05                                   # apoyados en la cumbrera
     lat = _unitario(np.cross(e1, hacia))                     # de lado, del lado del borde
     lat = lat if lat @ w > 0 else -lat
-    Rt, fin = pr["radio_tramos"], pr["largo"] + 1.2          # sobre las vueltas hasta pasar el prusik
-    m1 = vuelta1[0] + (fin - float((vuelta1[0] - O) @ e2)) * e2
-    m2 = vuelta2[-1] + (fin + 0.2 - float((vuelta2[-1] - O) @ e2)) * e2
+    fin = PASA_VUELTAS                                       # sobre las vueltas hasta pasar el prusik
+    m1, m2 = medio + fin * e2 - 0.45 * e3, medio + (fin + 0.2) * e2 - 1.177 * e3
+    # Hasta ahí la cinta gira, de estar de canto a ir acostada, sin que los tramos se junten.
+    junto1, x = _bezier(vuelta1[0], e2, m1, e2, 14), np.linspace(0.0, 1.0, 14)[:, None]
+    canto = math.atan2(-float(sube @ e3), float(sube @ e1))
+    canto = canto + (math.pi / 2 - canto) * x * x * (3 - 2 * x)
+    junto2 = junto1 + (ancho + (0.727 - ancho) * x) * (np.cos(canto) * e1 - np.sin(canto) * e3) + 0.2 * x * e2
     a1 = O + hacia * (fin + 3.5) + e1 * alto + sep * lat
     a2 = O + hacia * (fin + 4.0) + e1 * alto - sep * lat
     llegada = G - hacia * 3.0                                # antes del ojal, ya sobre la tela
@@ -1127,11 +1118,11 @@ def _anillo_al_ojal(pr: dict, ojal, nor, borde, nor_borde, tela=None) -> tuple[n
     # El pescador doble va en el segundo tramo, que se aparta del primero y de la cumbrera donde está.
     nudo = a2 + 0.45 * (b2 - a2) - (1.3 - sep) * lat + (0.9 - alto) * e1
     recto = 3.5 * _unitario(b2 - a2)                         # derecho bajo el nudo, para que no lo atraviese
-    tramo2 = np.vstack([vuelta2, recta(vuelta2[-1], m2, n=12)[1:], _bezier(m2, e2, a2, hacia, 30)[1:],
+    tramo2 = np.vstack([vuelta2, junto2[1:], _bezier(m2, e2, a2, hacia, 30)[1:],
                         catmull_rom_puntos([a2, nudo - recto, nudo, nudo + recto, b2])[1:],
                         _bezier(b2, hacia, k2, hacia, 16)[1:]])
     tramo1 = np.vstack([_bezier(k1, -hacia, b1, -hacia, 16), recta(b1, a1, n=60)[1:],
-                        _bezier(a1, -hacia, m1, -e2, 30)[1:], recta(m1, vuelta1[0], n=12)[1:], vuelta1[1:]])
+                        _bezier(a1, -hacia, m1, -e2, 30)[1:], junto1[::-1][1:], vuelta1[1:]])
     if tela is not None:
         tramo1, tramo2 = (_por_encima(x, tela(x, N), N, rc + 0.1) for x in (tramo1, tramo2))
         k1, k2 = tramo1[0], tramo2[-1]

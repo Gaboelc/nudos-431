@@ -41,6 +41,11 @@ HESSIAN_LADO = 33.6           # d: lo que mide un cuadro de la foto de la manta 
 TEJIDO_LADO = 37.5            # d: lo que mide un cuadro de la foto del tejido de la lona, `book_pattern` (30 cm)
 PISO = (92, 84, 60)           # el piso cosido de la tienda, de lona engomada más oscura
 CINTA = (96, 88, 64)          # las cintas de las anillas
+DOBLEZ = 45.0                 # d: lo que va, más o menos, de un doblez de guardada al otro (36 cm)
+DOBLEZ_LONA = (0.5, 2.4, 0.35)      # los de la lona: lo alto del canto (d), lo ancho de cada lado (d) y lo que queda donde
+#   más se borran (de 0 a 1)
+DOBLEZ_BANDERA = (0.5, 2.4, 0.0)    # los de la bandera, que el viento estira: se borran del todo a pedazos. Con la luz del
+#   asta se notan menos de la mitad que los de la tienda (medido el 23 dic)
 CORDON = (196, 186, 156)      # las amarras de las hojas de la puerta
 PARTIDA = (196, 160, 112)     # la madera recién partida de la leña, más clara y cálida que la tabla
 CORTEZA_LENA = "texturas/bark_brown_02/bark_brown_02_{}_4k.jpg"
@@ -97,9 +102,39 @@ def material_manta(nombre, vueltas=2.0, largo=75.0 / HESSIAN_LADO):
     return m
 
 
-def material_tienda(nombre, rgb, trasluz=0.2):
+def cada_doblez(uv) -> tuple:
+    """Cada cuánto va doblada una tela a lo ancho y a lo alto (d): los pedazos iguales más cerca de DOBLEZ."""
+    lado = np.ptp(np.asarray(uv, float), axis=0)
+    return tuple(float(x) for x in lado / np.maximum(np.round(lado / DOBLEZ), 1.0))
+
+
+def dobleces(nn, X, Y, cada, forma):
+    """Lo alto (d) de los dobleces de una tela que estuvo guardada, para su relieve (Gabriel, 23 dic: «Solo dibujadas»): un
+    canto fino cada `cada` d, a lo ancho y a lo alto, no del todo derecho. Uno sale hacia un lado y el siguiente hacia el
+    otro, y los de lo alto cambian de lado al cruzar los de lo ancho, como queda una tela doblada. Se borran a pedazos,
+    cada uno por su cuenta: parejos, se verían como azulejos. `forma`: DOBLEZ_LONA o DOBLEZ_BANDERA."""
+    alto, ancho, queda = forma
+    total = None
+    for i, (c, otra) in enumerate(((X, Y), (Y, X))):
+        tuerce = U.ruido_n(nn, U.vector(nn, otra, c, 7.0 + i), 0.02, 2.0, 0.5)
+        k = nn.math("DIVIDE", nn.math("ADD", c, nn.math("MULTIPLY", nn.math("SUBTRACT", tuerce, 0.5), 3.0)), cada[i])
+        s = nn.math("MULTIPLY", nn.math("SUBTRACT", k, nn.math("ROUND", k)), cada[i])
+        canto = nn.math("EXPONENT", nn.math("DIVIDE", nn.math("SQRT", nn.math("ADD", nn.math("MULTIPLY", s, s), 0.02)), -ancho))
+        lado = nn.math("COSINE", nn.math("MULTIPLY", k, math.pi))
+        if i:
+            cruza = nn.math("SINE", nn.math("MULTIPLY", otra, math.pi / cada[0]))
+            lado = nn.math("MULTIPLY", lado, nn.math("MAXIMUM", nn.math("MINIMUM", nn.math("MULTIPLY", cruza, 2.0), 1.0), -1.0))
+        gasta = U.suave(nn, U.ruido_n(nn, U.vector(nn, X, Y, 40.0 * (i + 1)), 0.03, 2.0, 0.5), 0.38, 0.62)
+        fuerza = nn.math("ADD", queda, nn.math("MULTIPLY", gasta, 1.0 - queda))
+        h = nn.math("MULTIPLY", nn.math("MULTIPLY", canto, lado), nn.math("MULTIPLY", fuerza, alto))
+        total = h if total is None else nn.math("ADD", total, h)
+    return total
+
+
+def material_tienda(nombre, rgb, trasluz=0.2, cada=None):
     """La lona de la tienda, con la uv en d: el tejido fotografiado (`book_pattern`, como la lona del toldo), su color con
-    manchas grandes y sus hilos, y la luz que pasa por la tela a contraluz (`trasluz`, de lo que se ve)."""
+    manchas grandes y sus hilos, y la luz que pasa por la tela a contraluz (`trasluz`, de lo que se ve). Con `cada`
+    (`cada_doblez`), también sus dobleces de guardada."""
     m, nn, bsdf = U.principled(nombre)
     _, sep = U.coords(nn, "UV")
     X, Y = sep.outputs["X"], sep.outputs["Y"]
@@ -116,8 +151,10 @@ def material_tienda(nombre, rgb, trasluz=0.2):
     nor, rugos, alto = (U.imagen(nn, U.textura(U.TEJIDO.format(k), True), vt).outputs["Color"] for k in ("nor_gl", "rough", "disp"))
     nn.l.new(nn.math("ADD", 0.7, nn.math("MULTIPLY", U.rojo(nn, rugos), 0.28)), bsdf.inputs["Roughness"])
     blando = U.ruido_n(nn, U.vector(nn, X, Y, 0.0), 0.025, 3.0, 0.5)
-    bump = U.relieve(nn, bsdf, nn.math("ADD", nn.math("MULTIPLY", blando, 0.9), nn.math("MULTIPLY", U.rojo(nn, alto), 0.05)),
-                     1.0, 1.0, U.normales(nn, nor, 1.6))
+    hondo = nn.math("ADD", nn.math("MULTIPLY", blando, 0.9), nn.math("MULTIPLY", U.rojo(nn, alto), 0.05))
+    if cada:
+        hondo = nn.math("ADD", hondo, dobleces(nn, X, Y, cada, DOBLEZ_LONA))
+    bump = U.relieve(nn, bsdf, hondo, 1.0, 1.0, U.normales(nn, nor, 1.6))
     tr = nn.nuevo("ShaderNodeBsdfTranslucent")
     nn.l.new(U.brillo(nn, col, 1.25), tr.inputs["Color"])
     nn.l.new(bump.outputs["Normal"], tr.inputs["Normal"])
@@ -499,7 +536,7 @@ def tienda(o, a):
     enrolladas y sus amarras. El pasto no entra: lo aparta su planta, que viene en el lote (`escenas_del_lote`)."""
     z = np.load(o["malla"])
     color = tuple(o["color"])
-    lona = U.mat(f"tienda-{color}", lambda: material_tienda(f"tienda-{color}", color))
+    lona = U.mat(f"tienda-{color}", lambda: material_tienda(f"tienda-{color}", color, cada=cada_doblez(z["uv"])))
     piso = U.mat("piso-tienda", lambda: material_tienda("piso-tienda", PISO))
     me = U.malla(o["nombre"], z["vertices"], z["caras"], z["uv"])
     ob = U.objeto(o["nombre"], me, [lona, piso])
@@ -693,7 +730,7 @@ def lona_pila(o, a):
     que la aprietan."""
     z = np.load(o["malla"])
     color = tuple(o["color"])
-    lona = U.mat(f"tienda-{color}", lambda: material_tienda(f"tienda-{color}", color))
+    lona = U.mat(f"tienda-{color}", lambda: material_tienda(f"tienda-{color}", color, cada=cada_doblez(z["uv"])))
     ob = U.objeto(o["nombre"], U.malla(o["nombre"], z["vertices"], z["caras"], z["uv"]), [lona])
     for k, p in enumerate(o.get("piedras", [])):
         piedra(f"{o['nombre']}-piedra-{k}", p["cual"], p["en"], p["escala"], p["giro"])
@@ -708,7 +745,7 @@ def toldo_quieto(o, a):
     se ve desde abajo, deja pasar más luz."""
     z = np.load(o["malla"])
     color = tuple(o["color"])
-    lona = U.mat(f"toldo-{color}", lambda: material_tienda(f"toldo-{color}", color, TOLDO_TRASLUZ))
+    lona = U.mat(f"toldo-{color}", lambda: material_tienda(f"toldo-{color}", color, TOLDO_TRASLUZ, cada_doblez(z["uv"])))
     return U.objeto(o["nombre"], U.malla(o["nombre"], z["vertices"], z["caras"], z["uv"]), [lona])
 
 
@@ -843,11 +880,12 @@ BANDERA_HILO = 4.0            # d: lo que mide un cuadro de la foto del tejido e
 BANDERA_REFUERZO = 5.0        # d: el ancho de la tela doblada de la orilla del asta, donde van los ojales (4 cm)
 
 
-def material_bandera(nombre, rgb, borde, alto):
+def material_bandera(nombre, rgb, borde, alto, cada=None):
     """La tela de la bandera, de poliéster: su color vivo, apenas disparejo; el tejido fino (la foto de la lona de la
     tienda, a la medida del hilo de una bandera), un poco de brillo de tela, y la luz que pasa por ella a contraluz, del
     color de la franja (Gabriel, 6 dic: no una lámina, ni oscura a contraluz, ni de plástico). En la orilla del asta,
-    la tela doblada con su costura, y los huecos de los dos ojales (a `borde` d de las orillas; la uv va en d)."""
+    la tela doblada con su costura, y los huecos de los dos ojales (a `borde` d de las orillas; la uv va en d). Con `cada`
+    (`cada_doblez`), también sus dobleces de guardada."""
     m, nn, bsdf = U.principled(nombre)
     _, sep = U.coords(nn, "UV")
     X, Y = sep.outputs["X"], sep.outputs["Y"]
@@ -866,6 +904,8 @@ def material_bandera(nombre, rgb, borde, alto):
     vt = U.vector(nn, nn.math("DIVIDE", X, BANDERA_HILO), nn.math("DIVIDE", Y, BANDERA_HILO), 0.0)
     nor = U.imagen(nn, U.textura(U.TEJIDO.format("nor_gl"), True), vt).outputs["Color"]
     normal = U.normales(nn, nor, 0.6)
+    if cada:
+        normal = U.relieve(nn, bsdf, dobleces(nn, X, Y, cada, DOBLEZ_BANDERA), 1.0, 1.0, normal).outputs["Normal"]
     nn.l.new(normal, bsdf.inputs["Normal"])
     tr = nn.nuevo("ShaderNodeBsdfTranslucent")
     nn.l.new(col, tr.inputs["Color"])
@@ -900,7 +940,8 @@ def bandera(o, a):
     """La bandera de Costa Rica de nudos/lugares.py, la tela que cuelga de sus dos destorcedores al viento, por sus dos
     ojales: cada franja con su color."""
     z = np.load(o["malla"])
-    mats = [U.mat(f"bandera-{tuple(c)}", lambda c=tuple(c): material_bandera(f"bandera-{c}", c, o["borde"], o["alto"]))
+    cada = cada_doblez(z["uv"])
+    mats = [U.mat(f"bandera-{tuple(c)}", lambda c=tuple(c): material_bandera(f"bandera-{c}", c, o["borde"], o["alto"], cada))
             for c in o["colores"]]
     me = U.malla(o["nombre"], z["vertices"], z["caras"], z["uv"])
     ob = U.objeto(o["nombre"], me, mats)

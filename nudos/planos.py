@@ -1033,10 +1033,12 @@ TOMAS = {
         "escota-cerca": {"mira": (40.3, 343.1, 109.5), "pos": (-12.0, 363.0, 116.0), "alto": 1.3},
         "esquina-c": {"mira": (30.0, 300.0, 120.0), "pos": (-160.0, 420.0, 170.0), "alto": 1.5},
         "arbol-c": {"mira": (40.0, 250.0, 130.0), "pos": (-330.0, 700.0, 220.0), "alto": 1.6},
-        # El prusik de la esquina de A, a 25 cm de ella en la cumbrera, y su anillo con el pescador doble.
+        # El prusik de la esquina de A, a 25 cm de ella en la cumbrera (x = −292), y su anillo con el pescador doble. En
+        # «prusik-cerca», el nudo cabe entero quieto y con el viento, que lo baja 7 d, también en el reel; en «anillo», el
+        # pescador doble va en el medio y el prusik, entero, a un lado.
         "prusik": {"mira": (-276.0, 0.0, 237.0), "pos": (-306.8, 58.1, 260.9), "alto": 1.3},
-        "prusik-cerca": {"mira": (-276.0, 0.0, 237.0), "pos": (-292.0, 30.0, 248.0), "alto": 1.3},
-        "anillo": {"mira": (-270.0, 0.0, 236.0), "pos": (-290.0, 40.0, 250.0), "alto": 1.3},
+        "prusik-cerca": {"mira": (-289.0, 0.0, 234.5), "pos": (-305.0, 30.0, 245.5), "alto": 1.3},
+        "anillo": {"mira": (-278.0, 0.0, 236.0), "pos": (-298.0, 40.0, 250.0), "alto": 1.3},
         "anillo-cerca": {"mira": (-270.0, 0.0, 236.0), "pos": (-280.0, 22.0, 243.0), "alto": 1.3},
         "esquina-a": {"mira": (-265.0, 0.0, 225.0), "pos": (-240.0, 230.0, 250.0), "alto": 1.5},
         # El toldo de lejos, desde cada lado de la cumbrera: más cerca que «toldo», para que la cámara no se aleje de

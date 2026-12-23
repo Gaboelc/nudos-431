@@ -93,6 +93,23 @@ TRES_AJUSTES = {"muestras": 24, "sin_trazado": True, "sin_temblor": True}
 FORMATOS_AJUSTES = ("horizontal", "vertical")
 PILOTOS_HECHOS = ("as-de-guia", "eslinga-de-andamio", "amarre-cuadrado")
 GUION_AJUSTES = "render/blender/video_ajustes.py"
+# La cinta de la punta en los videos de los 33 (Gabriel, «C, blanca», 22 dic), en la mesa y en «En la práctica»: junto al
+# naranja más vivo del tramo resaltado, la roja casi se confunde (tasks/t/aspecto-videos.md). Va en todos los formatos,
+# también en las previas. Los tres pilotos, la ficha y el visor siguen con la roja: aquí, y no en nudos/aspecto.py ni en
+# render/blender/aspecto.py, la huella de los cuadros de los pilotos no cambia.
+CINTA_33 = (236, 233, 226)
+# En la cuerda crema la blanca casi se pierde: ahí va una azul marino (Gabriel, «C, azul marino», 22 dic). La pone
+# render/blender/cuerda_33.py, según el estilo de cada cuerda («cintas»).
+CINTA_CLARA_33 = (20, 38, 92)
+ESTILOS_CLAROS = ("crema", "real-claro")
+# El tramo resaltado de los 33, con el naranja más vivo (Gabriel, «La D», 22 dic): el de siempre (trenza.ESTILOS["real-ambar"]),
+# con menos amarillo y más saturado. También lo pone render/blender/cuerda_33.py.
+NARANJA_33 = {"claro": [255, 190, 96], "medio": [255, 112, 0], "oscuro": [116, 38, 0]}
+# El brillo de la cuerda de los 33 (Gabriel, «B, menos brillo», 22 dic): menos reflejo blanco y más fibra. Lo lee
+# aspecto.material_cuerda. La cabuya trae los cinco valores propios y no cambia; el mecate trae tres (su rugosidad, su
+# anisotropía y su pelusa) y toma de aquí el especular y los filamentos.
+BRILLO_33 = {"rugosidad": 0.5, "especular": 0.35, "anisotropia": 0.6, "sheen": 0.3, "filamentos": 0.7}
+GUION_CUERDA = "render/blender/cuerda_33.py"
 
 
 class ArmadoError(RuntimeError):
@@ -102,6 +119,15 @@ class ArmadoError(RuntimeError):
 # --------------------------------------------------------------------------
 # Lo que dibuja Blender
 # --------------------------------------------------------------------------
+def _cuerda(slug: str, estilos=ESTILOS_CLAROS) -> dict:
+    """La cuerda de un nudo, para el aspecto que leen aspecto.py y cuerda_33.py: en los 33, su naranja, su brillo y la cinta de
+    la punta, CINTA_33 y, en las cuerdas claras que haya entre `estilos`, CINTA_CLARA_33; en los pilotos, nada: la de siempre."""
+    if slug in PILOTOS_HECHOS:
+        return {}
+    claras = {e: list(CINTA_CLARA_33) for e in ESTILOS_CLAROS if e in estilos}
+    return {**BRILLO_33, "naranja": NARANJA_33, "cinta": list(CINTA_33), **({"cintas": claras} if claras else {})}
+
+
 def info_escena(modelo, mo, escena: str, mallas) -> dict:
     """El lote de render/blender/video.py de una escena del video: el motor, el aspecto (con el
     HDRI bajado para que la cámara baja vea los árboles), la mesa, el fondo y la luz, que cubren la
@@ -146,30 +172,31 @@ def info_escena(modelo, mo, escena: str, mallas) -> dict:
     reparto = reparto_video(modelo, escena)
     if reparto is not None:
         info["cuerdas"] = reparto
+    info["aspecto"].update(_cuerda(modelo.spec.slug, (reparto or {}).get("estilos", [info["estilo"]])))
     info["base"] = _base(mo.formato, mallas, info)
     return info
 
 
 def _base(formato: str, mallas, info: dict) -> str:
     """La base de la huella de los cuadros de una escena. Con la malla chica de la previa (TRENZA) lleva también la malla,
-    y con los tres ajustes (TRES_AJUSTES, que van en `info`), el código que los pone; sin ellos, la de antes."""
+    y en los 33 (TRES_AJUSTES o su cuerda, que van en `info`), el código que los pone; sin ellos, la de antes."""
     from . import blender
     from .video import CODIGO_RENDER, CYCLES, FORMATOS, GPU_VIDEO, PUNTA, _codigo, _huella
     F = FORMATOS[formato]
     extra = [("trenza", list(TRENZA[formato]))] if formato in TRENZA else []
     if _con_ajustes(info):
-        extra.append(_codigo(GUION_AJUSTES))
+        extra.append(_codigo(GUION_AJUSTES, GUION_CUERDA))
     return _huella(mallas, F["muestras"], F["tam"], _codigo(*CODIGO_RENDER), blender.APLASTAR, CYCLES, PUNTA,
                    "tapas", "sigma", {k: v for k, v in info.items() if k != "base"}, "T22b", GPU_VIDEO, *extra)
 
 
 def _con_ajustes(info: dict) -> bool:
-    """Si los cuadros de una escena llevan los dos de TRES_AJUSTES que solo pone GUION_AJUSTES."""
-    return bool({"sin_trazado", "sin_temblor"} & info.get("ajustes", {}).keys())
+    """Si los cuadros de una escena llevan algo que solo pone GUION_AJUSTES: dos de TRES_AJUSTES o el naranja y la cinta de los 33."""
+    return bool({"sin_trazado", "sin_temblor"} & info.get("ajustes", {}).keys()) or "naranja" in info.get("aspecto", {})
 
 
 def guion(info: dict) -> Path:
-    """El guion de Blender que dibuja los cuadros de una escena: render/blender/video.py o, con los tres ajustes,
+    """El guion de Blender que dibuja los cuadros de una escena: render/blender/video.py o, en los 33,
     GUION_AJUSTES."""
     from .video import RAIZ, RENDER_VIDEO
     return RAIZ / GUION_AJUSTES if _con_ajustes(info) else RENDER_VIDEO
@@ -529,9 +556,24 @@ GPU_PRACTICA = "vulkan"   # con qué dibuja Blender «En la práctica» (video.G
 # «En la práctica» de los 33, en el 4K y el reel: el enfoque sin temblor y 24 muestras, y el trazado de rayos se queda
 # (Gabriel, «Todos menos el del trazado», 4 dic). Medido el 4 dic: los dos juntos, del 21 al 22 % menos de render, y el
 # parpadeo del pasto no sube; a ciegas, Gabriel eligió 3 veces el ajuste, 1 la base y 8 sin diferencia (tasks/t/velocidad.md).
-# Los dibuja GUION_UTILERIA_AJUSTES; los tres pilotos y las previas, como antes, con la misma huella en sus cuadros.
+# Los dibuja GUION_UTILERIA_AJUSTES; los tres pilotos, como antes, con la misma huella en sus cuadros, y las previas, sin ellos.
 AJUSTES_PRACTICA = {"muestras": 24, "sin_temblor": True}
 GUION_UTILERIA_AJUSTES = "render/blender/utileria_ajustes.py"
+# La luz de relleno de «En la práctica» de los 33 (Gabriel, «C, relleno fuerte», 22 dic): a la sombra llega 1 + RELLENO_33
+# veces la de antes, sin tocar el sol (nudos/luz_practica.py). Va en todos los formatos, también en las previas, y por eso
+# todos los de los 33 se dibujan con GUION_UTILERIA_AJUSTES. En los pilotos, la de siempre.
+RELLENO_33 = 1.6
+# El reflejo del pasto de los 33 (Gabriel, «Quítalo», 22 dic): con el de siempre, a contraluz sale casi blanco.
+PASTO_BRILLO_33 = 0.0
+CODIGO_PRACTICA_33 = (GUION_UTILERIA_AJUSTES, GUION_AJUSTES, GUION_CUERDA, "render/blender/luz_practica.py", "nudos/luz_practica.py",
+                      "render/blender/por_partes.py")
+
+
+def aspecto_practica(slug: str) -> dict:
+    """Lo que «En la práctica» de un nudo le cambia al aspecto de su lugar: en los 33, su cuerda, la luz de relleno y
+    el pasto sin brillo; en los pilotos, nada. El naranja, la cinta de la cuerda clara, la luz y el pasto los pone
+    render/blender/luz_practica.py: el guion que dibuje tiene que importarlo."""
+    return {} if slug in PILOTOS_HECHOS else {**_cuerda(slug), "relleno": RELLENO_33, "pasto_brillo": PASTO_BRILLO_33}
 
 
 def _ajustes_practica(slug: str, formato: str) -> dict:
@@ -549,12 +591,12 @@ def _muestras_practica(formato: str) -> int:
 
 def _base_practica(mo, slug: str) -> str:
     """La base de la huella de los cuadros de «En la práctica»: el código que los dibuja, el formato y
-    la huella de los cuadros del motor (`video.practica`). Con los ajustes (`_ajustes_practica`), también ellos y el
-    código que los pone; sin ellos, la de antes."""
+    la huella de los cuadros del motor (`video.practica`). En los 33, también sus ajustes (`_ajustes_practica`), su aspecto
+    (`aspecto_practica`) y el código que los pone; en los pilotos, la de antes."""
     from .video import FORMATOS, _codigo, _huella
     F = FORMATOS[mo.formato]
-    aj = _ajustes_practica(slug, mo.formato)
-    extra = [aj, _codigo(GUION_UTILERIA_AJUSTES, GUION_AJUSTES)] if aj else []
+    aspecto = aspecto_practica(slug)
+    extra = [_ajustes_practica(slug, mo.formato), aspecto, _codigo(*CODIGO_PRACTICA_33)] if aspecto else []
     return _huella("practica", _codigo(*CODIGO_PRACTICA), mo.formato, F["tam"], _muestras_practica(mo.formato),
                    (mo.practica or {}).get("huella"), GPU_PRACTICA, *extra)
 
@@ -620,13 +662,14 @@ def _dibujar_practica(modelo, mo, rr, falta, aviso=print) -> None:
     shutil.rmtree(trabajo, ignore_errors=True)
     l = U.lugar(U.LUGAR_DE[slug])
     datos = U.preparar(l, trabajo / "mallas", aviso, dinamico=True, slug=slug)
+    datos["aspecto"] = {**datos["aspecto"], **aspecto_practica(slug)}
     datos["tomas"] = []
     # Sin cuadros, lo que no cambia entre ellos: la lona.
     datos["cuadros"] = U.preparar_cuadros(l, mo.practica, [], trabajo / "cuadros")
     motor, _ = motor_y_muestras(MOTOR_VIDEO)
     aj = _ajustes_practica(slug, mo.formato)
     ajustes = {**AJUSTES_MOTOR[motor], "muestras": _muestras_practica(mo.formato), **aj}
-    guion_blender = RAIZ / GUION_UTILERIA_AJUSTES if aj else U.RENDER_UTILERIA
+    guion_blender = U.RENDER_UTILERIA if slug in PILOTOS_HECHOS else RAIZ / GUION_UTILERIA_AJUSTES
     with ProcessPoolExecutor(min(_procesos(), PROCESOS_PRACTICA), mp_context=_Contexto(), initializer=_iniciar_practica,
                              initargs=(mo.practica, l.clave)) as pool:
         def abrir(parte, nombre, grupo):
@@ -1174,6 +1217,7 @@ def hacer(modelo, previa: bool = False, solo: str | None = None, aviso=print, es
     subtítulos (.srt) y la descripción con los capítulos para YouTube. Si la cuerda se arruga en ondas,
     la previa lo avisa y el 4K se detiene antes de dibujar, salvo con `con_ondas`."""
     from . import guion as G
+    from . import lado
     from . import mezcla as MZ
     from . import montaje as MO
     from .prueba_atar import mallas_anfitrion
@@ -1217,6 +1261,7 @@ def hacer(modelo, previa: bool = False, solo: str | None = None, aviso=print, es
         AV.marcar(aviso, "formato", formato=formato)
         mo = (MO.montar_reel(modelo, tramos, formato, voces_reel, errores=err, practica=pr) if vertical
               else MO.montar(modelo, tramos, formato, voces_video, partes, errores=err, practica=pr))
+        lado.poner(modelo, mo, mallas, aviso=aviso)       # la tarjeta de cada paso, del lado libre (los 33)
         salida = dest / NOMBRES[formato].format(slug=slug)
         inf = armar(modelo, mo, salida, mallas, aviso)
         p = pista(modelo, mo, mallas, aviso)
