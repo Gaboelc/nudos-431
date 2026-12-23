@@ -600,9 +600,10 @@ def tensor_al_dia(carpeta=None, aviso=print) -> list:
     from ..construir import construir
     from ..spec import cargar
     from ..video import carpeta_cuadros
+    from . import TENSOR
     from .al_dia import exigir, guardados
     spec = cargar("tensor-ajustable")
-    tramos = guardados(carpeta or carpeta_cuadros("tensor-ajustable"))
+    tramos = guardados(carpeta or carpeta_cuadros(TENSOR))
     exigir(construir(spec), tramos, aviso)
     Xs, _, _ = P.seguidos(tramos, len(spec.pasos), 0.2, quieto=0.0)
     return [np.asarray(x, float)[::-1] for x in Xs] if Xs[-1][0, 0] < Xs[-1][-1, 0] else Xs
@@ -610,7 +611,7 @@ def tensor_al_dia(carpeta=None, aviso=print) -> list:
 
 def escena(spec, modelo, tramos, aviso=print, tensor=None) -> Escena33:
     """La escena del amarre redondo con los tramos del atado del video (`video.atar`). `tensor`: la carpeta del atado del
-    tensor ajustable de las estacas (sin ella, la del video)."""
+    tensor ajustable de las estacas (sin ella, `TENSOR`)."""
     from .. import lugares as L
     l = L.lugar("asta")
     h = float(modelo.pasos[-1].h)

@@ -1710,13 +1710,17 @@ def test_el_viento_mueve_el_asta_un_poco(redondo):
 
 
 def test_el_tensor_viejo_no_ata_los_vientos(monkeypatch, modelo_tensor_ajustable):
-    """El del 14 dic lleva el chicote por encima en el cruce 8."""
+    """El del 14 dic lleva el chicote por encima en el cruce 8. Sin carpeta, van con el del remate pegado (`TENSOR`)."""
     from nudos import construir as CO
+    from nudos.escenas33 import TENSOR
     from nudos.escenas33 import al_dia as AD
     tr = _tramos_de_las_poses(modelo_tensor_ajustable)
     monkeypatch.setattr(CO, "construir", lambda spec: modelo_tensor_ajustable)
-    monkeypatch.setattr(AD, "guardados", lambda carpeta: tr)
+    leidas = []
+    monkeypatch.setattr(AD, "guardados", lambda carpeta: leidas.append(Path(carpeta).name) or tr)
+    RE.tensor_al_dia(aviso=lambda *a: None)
     Xs = RE.tensor_al_dia("una-carpeta", aviso=lambda *a: None)
+    assert leidas == [TENSOR, "una-carpeta"]
     assert Xs[-1][0, 0] > Xs[-1][-1, 0]                                     # del firme al chicote
     _voltear(tr[-2], modelo_tensor_ajustable, tr[-2].n, 0)
     with pytest.raises(AD.AtadoViejo):
@@ -2807,7 +2811,9 @@ def test_el_perimetro_se_arma_con_su_pieza_y_no_con_la_del_video(monkeypatch, tm
     from nudos.escenas33 import al_dia
     from nudos.spec import cargar
     assert E33.PIEZA == {"perimetro-de-estacas": "ballestrinque-perimetro",
-                         "viento-al-arbol": "media-llave-y-dos-cotes-lugar-f"}
+                         "viento-al-arbol": "media-llave-y-dos-cotes-lugar-f", "viento-a-la-estaca": E33.TENSOR,
+                         "balde-en-el-poste": "ballestrinque-doble-lugar-e",
+                         "viento-a-la-anilla": "nudo-de-liberacion-rapida-lugar-d"}
     monkeypatch.setattr(video, "carpeta_cuadros", lambda s: tmp_path / s)
     monkeypatch.setattr(al_dia, "guardados", lambda d: [d.name])
     pedidos = []
@@ -2821,11 +2827,12 @@ def test_el_perimetro_se_arma_con_su_pieza_y_no_con_la_del_video(monkeypatch, tm
     lugar = tmp_path / "media-llave-y-dos-cotes-lugar-f" / "media-llave-y-dos-cotes-lugar.yaml"
     lugar.parent.mkdir()
     lugar.write_text(yaml.safe_dump(PLu.datos_lugar("media-llave-y-dos-cotes")[0]), encoding="utf-8")
-    for escena in ("perimetro-de-estacas", "viento-al-arbol", "saco-de-arroz"):
+    for escena in ("perimetro-de-estacas", "viento-al-arbol", "viento-a-la-estaca", "saco-de-arroz"):
         monkeypatch.setitem(E33.ESCENAS, escena, lambda spec, modelo, tramos, aviso: tramos)
         spec = cargar(_nudo_de(escena))
         assert E33.aplicacion(spec, SimpleNamespace(spec=spec), ["del video"]) == [E33.PIEZA.get(escena, "del video")]
-    assert pedidos == [["ballestrinque-perimetro"], ["media-llave-y-dos-cotes-lugar-f"], ["del video"]]
+    assert pedidos == [["ballestrinque-perimetro"], ["media-llave-y-dos-cotes-lugar-f"], ["tensor-ajustable-22dic"],
+                       ["del video"]]
     # La del árbol se revisa contra su especificación, con el tronco de 20 cm, y no contra la ficha.
     assert radios[1] == 12.5 != cargar("media-llave-y-dos-cotes").anfitrion.radio
 
