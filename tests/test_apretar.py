@@ -94,14 +94,16 @@ def test_la_gruesa_conserva_su_forma(modelo_vuelta_de_escota):
     (a0, b0), (a1, b1) = r.reparto.tramos
     assert not (partes[a0:b0 + 1] == ap.NUDO).any()
     assert (partes[a1:b1 + 1] == ap.NUDO).sum() > 100
-    # La gruesa conserva su largo, salvo lo que cuesta volver a muestrearla; la delgada se acorta.
-    m = modelo_vuelta_de_escota
+    # La gruesa conserva su largo, salvo lo que cuesta volver a muestrearla; la delgada se acorta. En la ficha, además,
+    # una mano cierra su gaza (AJUSTES, tests/test_apretar_dos_cuerdas.py).
+    paso = modelo_vuelta_de_escota.spec.pasos[-1]
+    a = ap.apretar(r, paso.secuencia, paso.pasadas)
 
     def largo(r, k):
         a, b = r.reparto.tramos[k]
         return float(np.linalg.norm(np.diff(r.puntos[a:b + 1], axis=0), axis=1).sum())
-    assert largo(m.apretado, 0) == pytest.approx(largo(r, 0), abs=0.3)
-    assert largo(m.apretado, 1) < largo(r, 1) - 4
+    assert largo(a, 0) == pytest.approx(largo(r, 0), abs=0.3)
+    assert largo(a, 1) < largo(r, 1) - 4
 
 
 @pytest.mark.parametrize("nombre", ["modelo_as_de_guia", "modelo_ballestrinque"])

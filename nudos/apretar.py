@@ -44,7 +44,9 @@ cumple, así que si algo falla, se ve. Sirve con cualquier anfitrión (T15f).
 Los nudos de AJUSTES llevan algo propio, y van siempre con estas rondas, también con el motor. En el
 tensor ajustable, una mano corre el remate por el firme hasta tocar las vueltas: al acortar la cuerda
 no se arrima solo, porque la vuelta no corre por el firme. En la silla de bombero y el nudo aguja, los
-dedos juntan el nudo hacia su medio mientras se tira de la cuerda, como con las manos.
+dedos juntan el nudo hacia su medio mientras se tira de la cuerda, como con las manos. En los dos
+pescadores, una mano por cuerda lleva las vueltas a su lugar, una al lado de la otra, y los dos nudos
+hasta tocarse. En la vuelta de escota, la mano cierra la gaza de la gruesa, y la delgada se ciñe a ella.
 """
 from __future__ import annotations
 
@@ -86,14 +88,29 @@ PASADAS_LARGO = 8          # correcciones de largo en cada una
 #   por él (`_con_cola`): en el video corre por el nudo. En una sola cuerda;
 # - `sostiene`: lo que en el último paso queda a más de esos d del medio del nudo, a lo largo de x, está sujeto. Es para
 #   las gazas que quedan a menos de DISTANCIA_NUDO de un cruce: las rondas se las comían;
-# - `gaza`: también queda sujeto lo que, entre el primer cruce y el último, pasa de esa y. Es para el lazo de un nudo
+# - `lazo`: también queda sujeto lo que, entre el primer cruce y el último, pasa de esa y. Es para el lazo de un nudo
 #   corredizo, que si nadie lo sostiene se sale del nudo;
 # - `tira`: de cuántas puntas se tira: 1, del firme; 2, también de la otra, en un nudo de dos firmes. Van tensas hasta el
 #   nudo, y la cuerda queda derecha de lo sujeto al cruce más cercano (`_derechos`). Con `rectas`, solo el firme y esos
 #   tramos, en d a lo largo del último paso;
 # - `dedos`: aprietan el nudo hacia su medio, a lo largo de `eje`: `corre` d por iteración en lo que está a `ancho` d o más
 #   de él, y menos hacia el medio, para no doblar la cuerda. Dejan de llevarla en los `borde` d antes del primer cruce.
-#   Con `chicote`, como en `junta`.
+#   Con `chicote`, como en `junta`;
+# - `peina`: en un nudo de dos cuerdas, cada una enrollada sobre las dos, una mano por cuerda lleva cada pasada a su lugar
+#   (`_peina`): derecha, a `paso` d de la otra de su misma cara y con el mismo orden que en el último paso, y las dos
+#   cuerdas hasta tocarse en el medio. `orden` son los d que dejan entre sí una pasada de arriba y una de abajo: con menos,
+#   se tapan y aparecen cruces de más. Un punto corre lo sumo `corre` d por iteración, y la mano deja de llevar la cuerda
+#   en los `borde` d antes de la primera pasada;
+# - `gaza`: la mano cierra la gaza de la cuerda más gruesa, que si no conserva su forma (`_partes`), en las primeras
+#   `rondas` (`_cierra`): la punta, hasta `cierra` de su ancho, y más allá de ella, donde la delgada la rodea, hasta
+#   `cuello`, como la deja el motor. Encoge también los últimos `tramo` d de la gaza, hacia su firme. Los dos lados quedan
+#   donde la mano los pone, y la que cede es la delgada: suelta, la gruesa se doblaba en un punto con radio 0,7 o la gaza
+#   se daba vuelta. `lomo` alisa la altura con que la gruesa pasa sobre la delgada, para que suba y baje de a poco;
+# - `rigidez`: cuánto se resiste la cuerda a doblarse en un solo punto (`_rigidez`). Sin ella, con una mano que la
+#   lleva, el radio de curvatura sube y baja de un punto al siguiente (0,7 y 2,5) y pocas rondas cumplen;
+# - `chicote`: cada chicote queda de `largo` d después de su último cruce. La cuerda que suelta el nudo sale por él hasta
+#   ahí, y el resto, por el firme (`_alarga`). Con `junto`, dobla de a poco hasta seguir al firme de la otra cuerda, que
+#   sale por el mismo lado; si no, sigue derecho.
 AJUSTES: dict[str, dict] = {
     # El remate, junto a las dos vueltas (Gabriel, después de atarlo: «el nudo que se hace con el chicote al final queda
     # completamente pegado a la vueltas no separado»): quedaba a unos 6 d. Si la mano lo suelta, vuelve 0,3 d hacia
@@ -118,7 +135,18 @@ AJUSTES: dict[str, dict] = {
                                 "junta": {"rondas": 12, "corre": 0.005, "sigue": 0.003, "borde": 3.0, "chicote": 0.5,
                                           "pases": 8}},
     # El nudo de arriba cerrado y la cuerda derecha hasta el palo; el lazo queda afuera, que es el que se jala para soltarlo.
-    "tensor": {"rondas": 32, "tira": 2, "gaza": 21.5, "rectas": ((73, 86), (31, 38), (102, 107), (115, 122))},
+    "tensor": {"rondas": 32, "tira": 2, "lazo": 21.5, "rectas": ((73, 86), (31, 38), (102, 107), (115, 122))},
+    # Los tres de dos cuerdas (Gabriel, 22 dic: «las vueltas del pescador doble quedan más juntas y apretadas, similar al
+    # prusik, y el resto que no mencioné le falta apretarlos más»). Con más rondas solas, los dos nudos del pescador doble
+    # quedaban a 6 d uno del otro y sus vueltas, abiertas en un ocho.
+    "pescador-doble": {"rondas": 45, "chicote": {"largo": 7.0, "junto": True}, "rigidez": 0.03,
+                       "peina": {"paso": 1.12, "orden": 0.45, "corre": 0.006, "borde": 3.0}},
+    "pescador": {"rondas": 40, "chicote": {"largo": 6.0, "junto": True}, "rigidez": 0.03,
+                 "peina": {"paso": 1.12, "orden": 0.45, "corre": 0.004, "borde": 3.0}},
+    # Con la gaza cerrada pareja, por detrás se veía abierta y quedaba más floja que con el motor (21,0 d de la delgada
+    # dentro del nudo contra 20,2); con la punta más cerrada que esto, la gruesa se dobla con radio 0,8.
+    "vuelta-de-escota": {"rondas": 100, "chicote": {"largo": 5.0}, "rigidez": 0.05,
+                         "gaza": {"cierra": 0.75, "cuello": 0.55, "tramo": 9.0, "rondas": 45, "corre": 0.02, "lomo": 0.45}},
 }
 # En un árbol, los cotes quedaban a un palmo de la corteza (Gabriel, 22 dic: «La tercera»): ahí sigue más rondas, según el
 # radio de cada árbol, y los cotes quedan de 2 a 6,7 d de ella. Más cerca, la cuerda dobla a menos de 0,9 d. `cerca` es
@@ -128,6 +156,9 @@ EN_UN_ARBOL: dict[str, dict[float, dict]] = {
     "media-llave-y-dos-cotes": {18.75: {"rondas": 66},                       # los del tendedero
                                 12.5: {"rondas": 102, "cerca": 12.0}},       # el de la tienda
 }
+PUNTA = 1.5                # d: el chicote se alarga desde esto antes de su punta (`_alarga`)
+GIRA = 2.0                 # d: el radio con que dobla lo que se alarga
+CUELLO = 3.0, 9.0          # d desde la punta de la gaza: de dónde a dónde se angosta (`_cierra`)
 DERECHO = 0.05             # cuánto se acerca cada punto a la recta, por iteración, donde la cuerda va derecha (`_derechos`)
 # d: la recta termina esto antes del cruce. Con 1,5, la cuerda hacía una S al salir del nudo; con 0,4, los cotes de la
 # silla de bombero quedaban separados del centro.
@@ -175,22 +206,21 @@ def apretar(r: Resultado, secuencia, pasadas=None, *, rondas: int = RONDAS, anfi
         cruces0 = encontrar_cruces(r.puntos, h0, rep0.seguido)
     else:
         cruces0, _ = buscar(r.puntos, h0, u0)
-    partes0 = _partes(r.puntos, h0, rep0, cruces0, (ajuste or {}).get("cerca", DISTANCIA_NUDO))
-    lleva = _lleva(ajuste or {}, r.puntos, h0, cruces0, partes0)
+    ajuste = ajuste or {}
+    partes0 = _partes(r.puntos, h0, rep0, cruces0, ajuste.get("cerca", DISTANCIA_NUDO))
+    lleva = _lleva(ajuste, r.puntos, h0, cruces0, partes0, rep0)
 
     X, u, rep, h = r.puntos.copy(), u0.copy(), rep0, h0
-    mejor, mejor_largo = r, None
+    mejor, mejor_largo, largo0 = r, None, [(b - a) * h0 for a, b in rep0.tramos]
     for ronda in range(1, rondas + 1):
         parte = partes0[np.clip(np.round(u / h0).astype(int), 0, len(partes0) - 1)]
-        _ronda(X, h, rep, parte, anfitrion, gravedad, **lleva(ronda, u, X, h, parte))
+        _ronda(X, h, rep, parte, anfitrion, gravedad, **lleva(ronda, u, X, h, parte, rep))
         X, u, rep, h = _remuestrear(X, u, rep, h)
-        hh, uu, Xv, repv = h, u, _puntas_derechas(X, (ajuste or {}).get("tira", 0)), rep
-        if "cola" in (ajuste or {}):
-            Xv, uu = _con_cola(Xv, u, h, ajuste["cola"], ronda)
-            repv = Reparto.una(len(Xv))
-        a = _resultado(r.n, Xv, h, secuencia, None,
+        P, uu, repP = _terminada(ajuste, X, u, h, rep, largo0, ronda)
+        hh = h
+        a = _resultado(r.n, P, h, secuencia, None,
                        buscar=None if buscar is None else (lambda Y: buscar(Y, hh, uu)),
-                       medir=medir, reparto=None if r.reparto is None else repv, pasadas=pasadas)
+                       medir=medir, reparto=None if r.reparto is None else repP, pasadas=pasadas)
         cumple = not a.fallas
         if registro is not None:
             m = a.medidas
@@ -198,7 +228,7 @@ def apretar(r: Resultado, secuencia, pasadas=None, *, rondas: int = RONDAS, anfi
                              m["estiramiento_max"], cumple))
         # No se para en la primera ronda que falla: la curvatura sube y baja unas centésimas
         # de una ronda a otra.
-        if cumple and _gana(a.medidas["largo"], mejor_largo, ajuste or {}):
+        if cumple and _gana(a.medidas["largo"], mejor_largo, ajuste):
             mejor, mejor_largo = a, a.medidas["largo"]
     return mejor
 
@@ -358,6 +388,105 @@ def _mano(junta: dict | None, remate, u, ronda: int) -> np.ndarray | None:
     return d * np.clip((u - desde) / junta["borde"] + 1.0, 0.0, 1.0)[:, None] * hacia
 
 
+def _pasadas(F, h0: float, rep: Reparto, cruces) -> list[tuple[int, bool, list[float]]]:
+    """Las pasadas de cada cuerda sobre los dos firmes, en su orden: (cuerda, si va por encima, dónde los cruza). De dos
+    cuerdas que se cruzan, la que se enrolla es la que lleva más cuerda desde su firme."""
+    def alto(s):
+        return float(np.interp(s / h0, np.arange(len(F)), F[:, 2]))
+    donde = [(rep.de(c.sa, h0), rep.de(c.sb, h0), c.sa, c.sb) for c in cruces]
+    firme = [a * h0 for a, _ in rep.tramos]
+    out: list[tuple[int, bool, list[float]]] = []
+    for k in range(len(rep.tramos)):
+        otra = []
+        for ka, kb, sa, sb in donde:
+            if ka != kb and k in (ka, kb):
+                mio, suyo = (sa, sb) if ka == k else (sb, sa)
+                if mio - firme[k] > suyo - firme[kb if ka == k else ka]:
+                    otra.append((mio, suyo))
+        if not otra:
+            continue
+        dobla = min(s for s, _ in otra)      # hasta aquí, la cuerda va derecha: es su firme
+        propias = [(max(sa, sb), min(sa, sb)) for ka, kb, sa, sb in donde if ka == kb == k and min(sa, sb) < dobla]
+        pasadas: list[tuple[int, bool, list[float]]] = []
+        for s, q in sorted(otra + propias):
+            encima_ = alto(s) > alto(q)
+            if pasadas and pasadas[-1][1] == encima_:
+                pasadas[-1][2].append(s)
+            else:
+                pasadas.append((k, encima_, [s]))
+        out += pasadas
+    return out
+
+
+def _peina(peina: dict, F, h0: float, rep0: Reparto, cruces) -> Callable:
+    """La mano que lleva cada pasada a su lugar, lado a lado (AJUSTES). El lugar es una distancia al medio de los cruces,
+    a lo largo del firme de la primera cuerda; de cada lado se reparten desde el medio, en el orden en que están."""
+    eje = F[FIJOS, :2] - F[0, :2]
+    eje = eje / np.linalg.norm(eje)
+    medio = np.mean([c.xy for c in cruces], axis=0)
+    pasadas = _pasadas(F, h0, rep0, cruces)
+    ahora = [float(np.mean([[np.interp(s / h0, np.arange(len(F)), F[:, j]) for j in (0, 1)] for s in ss], axis=0) @ eje
+                   - medio @ eje) for _, _, ss in pasadas]
+    lugar = np.zeros(len(pasadas))
+    for lado in (-1, 1):
+        cara = {True: -peina["paso"] / 2, False: -peina["paso"] / 2}
+        antes = -np.inf
+        for i in sorted((i for i, x in enumerate(ahora) if lado * x > 0), key=lambda i: lado * ahora[i]):
+            encima_ = pasadas[i][1]
+            antes = cara[encima_] = max(antes + peina["orden"], cara[encima_] + peina["paso"])
+            lugar[i] = lado * antes
+    controles = [[(s, lugar[i]) for i, (kk, _, ss) in enumerate(pasadas) if kk == k for s in ss] for k in range(len(rep0.tramos))]
+
+    def mano(X, u, rep, ronda):
+        m = np.zeros((len(X), 2))
+        for (a, b), c in zip(rep.tramos, controles):
+            if not c:
+                continue
+            s, meta = np.array(c).T
+            en = slice(a, b + 1)
+            va = np.interp(s, u[en], (X[en, :2] - medio) @ eje)
+            d = np.clip((meta - va) / (ITERACIONES_ACORTAR + ITERACIONES_SOLTAR), -peina["corre"], peina["corre"])
+            m[en] = np.interp(u[en], np.r_[s[0] - peina["borde"], s], np.r_[0.0, d])[:, None] * eje
+        return m
+    return mano
+
+
+def _cierra(gaza: dict, F, h0: float, rep0: Reparto) -> Callable:
+    """La mano que cierra la gaza de la cuerda más gruesa (AJUSTES): su firme no se mueve, y lo demás se le acerca."""
+    k = int(np.argmax([rep0.grosor[a] for a, _ in rep0.tramos]))
+    a0, b0 = rep0.tramos[k]
+    G, u0 = F[a0:b0 + 1, :2].copy(), np.arange(a0, b0 + 1) * h0
+    eje = G[FIJOS] - G[0]
+    eje = eje / np.linalg.norm(eje)
+    lado = np.array([-eje[1], eje[0]])
+    largo, ancho = (G - G[0]) @ eje, (G - G[0]) @ lado
+    desde = largo.max() - gaza["tramo"]
+    # De la punta al cuello, de a poco (una S sin esquinas).
+    x = np.clip((largo.max() - largo - CUELLO[0]) / (CUELLO[1] - CUELLO[0]), 0.0, 1.0)
+    angosta = gaza["cierra"] + (gaza["cuello"] - gaza["cierra"]) * x * x * (3 - 2 * x)
+
+    def mano(X, u, rep, ronda):
+        t = min(1.0, ronda / gaza["rondas"])
+        f = 1.0 + t * (gaza["cierra"] - 1.0)
+        Q = (G[0] + np.outer(np.where(largo > desde, desde + (largo - desde) * f, largo), eje)
+             + np.outer(ancho * (1.0 + t * (angosta - 1.0)), lado))
+        a, b = rep.tramos[k]
+        en = slice(a, b + 1)
+        va = np.column_stack([np.interp(u[en], u0, Q[:, j]) for j in (0, 1)])
+        m = np.zeros((len(X), 2))
+        m[en] = np.clip((va - X[en, :2]) / (ITERACIONES_ACORTAR + ITERACIONES_SOLTAR), -gaza["corre"], gaza["corre"])
+        return m
+    return mano
+
+
+def _rigidez(X, rigidez: float, libre, rep: Reparto) -> None:
+    """Cada punto se acerca a la curva suave que pasa por sus cuatro vecinos: quita las esquinas sin encoger las vueltas,
+    que es lo que haría acercarlo al medio de los dos de al lado."""
+    d = X[:-4] - 4 * X[1:-3] + 6 * X[2:-2] - 4 * X[3:-1] + X[4:]
+    en = libre[2:-2] & (rep.cuerda[:-4] == rep.cuerda[4:])
+    X[2:-2] -= rigidez * d * en[:, None]
+
+
 def _dedos(d: dict, X, h, cruces, dos_firmes: bool) -> np.ndarray:
     """(N, 2): lo que los dedos corren cada punto del último paso en una iteración, hacia el medio del nudo a lo largo
     de `d["eje"]` (AJUSTES). El chicote va con el nudo; un firme, no."""
@@ -386,6 +515,16 @@ def _con_cola(X, u, h: float, cola: float, ronda: int) -> tuple[np.ndarray, np.n
     mas[:, 2] = np.maximum(mas[:, 2], min(float(X[-1, 2]), 0.5))
     k = int(pasa / h)
     return np.vstack([X, mas]), np.concatenate([u[:k], np.linspace(u[k], u[-1], len(X) + n - k)])
+
+
+def _terminada(ajuste: dict, X, u, h: float, rep: Reparto, largo0: list[float], ronda: int):
+    """Lo que se ve de una ronda (X, u, rep): las puntas de las que se tira, derechas, y con el chicote que pide la fila
+    de AJUSTES (`cola` o `chicote`). Las rondas siguen con X. La usa también el video (`animar._rondas_como_ficha`)."""
+    P = _puntas_derechas(X, ajuste.get("tira", 0))
+    if "cola" in ajuste:
+        P, u = _con_cola(P, u, h, ajuste["cola"], ronda)
+        return P, u, Reparto.una(len(P))
+    return _alarga(ajuste.get("chicote"), P, u, h, rep, largo0)
 
 
 def _con_su_vuelta(mano, hacia, corre: float, a: float, u, Y, ultimo: float) -> None:
@@ -424,15 +563,15 @@ def _puntas_derechas(X, tira: int) -> np.ndarray:
     return X
 
 
-def _lleva(ajuste: dict, X, h, cruces, partes) -> Callable:
+def _lleva(ajuste: dict, X, h, cruces, partes, rep: Reparto) -> Callable:
     """Lo propio de un nudo al apretarlo (su fila de AJUSTES), desde el último paso `X`: cambia en su lugar las `partes`
-    y devuelve lo que se le pasa a `_ronda` en cada una: f(ronda, u, X, h, parte). Es para una sola cuerda sobre la mesa,
-    salvo `junta`."""
+    y devuelve lo que se le pasa a `_ronda` en cada una: f(ronda, u, X, h, parte, rep). `sostiene`, `tira` y `dedos` son
+    para una sola cuerda sobre la mesa; `peina` y `gaza`, para dos."""
     junta, dedos, tira = ajuste.get("junta"), ajuste.get("dedos"), ajuste.get("tira", 0)
     pasa = [q for q, _, _ in ocurrencias(cruces)]
     s = np.arange(len(X)) * h
-    if "gaza" in ajuste:
-        partes[(X[:, 1] > ajuste["gaza"]) & (s > min(pasa)) & (s < max(pasa))] = SUJETO
+    if "lazo" in ajuste:
+        partes[(X[:, 1] > ajuste["lazo"]) & (s > min(pasa)) & (s < max(pasa))] = SUJETO
     if "sostiene" in ajuste:
         partes[np.abs(X[:, 0] - np.mean([c.xy[0] for c in cruces])) > ajuste["sostiene"]] = SUJETO
     if tira:
@@ -443,9 +582,13 @@ def _lleva(ajuste: dict, X, h, cruces, partes) -> Callable:
     remate = _remate(X, h, cruces) if junta else None
     entero = _remate(X, h, cruces, junta["pases"]) if junta and "pases" in junta else remate
     corre = _dedos(dedos, X, h, cruces, tira == 2) if dedos else None
+    gaza, rigidez = ajuste.get("gaza"), ajuste.get("rigidez", 0.0)
+    dos = (_peina(ajuste["peina"], X, h, rep, cruces) if "peina" in ajuste else
+           _cierra(gaza, X, h, rep) if gaza else None)
 
-    def lleva(ronda, u, Y, hY, parte) -> dict:
-        mano = _mano(junta, remate if junta and ronda <= junta["rondas"] else entero, u, ronda)
+    def lleva(ronda, u, Y, hY, parte, rep) -> dict:
+        mano = (_mano(junta, remate if junta and ronda <= junta["rondas"] else entero, u, ronda) if dos is None else
+                dos(Y, u, rep, ronda))
         if corre is not None:
             mano = np.stack([np.interp(u, s, corre[:, k]) for k in (0, 1)], axis=1)
             if "chicote" in dedos:
@@ -456,14 +599,53 @@ def _lleva(ajuste: dict, X, h, cruces, partes) -> Callable:
         derechos = _derechos(parte, hY, encontrar_cruces(Y, hY)) if tira else []
         if "rectas" in ajuste:   # el firme, y los tramos que se dicen
             derechos = derechos[:1] + [(int(np.searchsorted(u, a)), int(np.searchsorted(u, b))) for a, b in ajuste["rectas"]]
-        return {"mano": mano, "derechos": derechos}
+        return {"mano": mano, "derechos": derechos, "rigidez": rigidez, "gaza": gaza}
     return lleva
 
 
-def _ronda(X, h, rep: Reparto, parte, anfitrion, gravedad, mano=None, derechos=()) -> None:
+def _alarga(chicote: dict | None, X, u, h, rep: Reparto, largo0: list[float]):
+    """La cuerda (X, u, rep) con cada chicote de `largo` d (`chicote`, en AJUSTES), sin pasar de lo que esa cuerda medía
+    en el último paso (`largo0`): es de lo que soltó el nudo. Sin `chicote`, la misma."""
+    if not chicote:
+        return X, u, rep
+    pasa = np.array([s for s, _, _ in ocurrencias(encontrar_cruces(X, h, rep.seguido))])
+    partes = []
+    for k, ((a, b), largo) in enumerate(zip(rep.tramos, largo0)):
+        en = pasa[(pasa >= a * h) & (pasa <= b * h)]
+        falta = min(chicote["largo"] - (b * h - en.max()), largo - (b - a) * h) if len(en) else 0.0
+        # Sigue desde un poco antes de la punta: el último tramo queda doblado, y a mitad de la cuerda sería una esquina.
+        c = min(b, max(b - int(round(PUNTA / h)), int(en.max() / h) + 2)) if falta > h else b
+        Y, v = X[a:c + 1], u[a:c + 1]
+        if falta > h:
+            m = b - c + int(falta / h)
+            t = X[c] - X[c - 1]
+            plano, rumbo = float(np.hypot(t[0], t[1])), float(np.arctan2(t[1], t[0]))
+            gira = 0.0
+            if chicote.get("junto"):
+                a2 = rep.tramos[1 - k][0]      # el firme de la otra cuerda, hacia afuera
+                f = X[a2, :2] - X[a2 + FIJOS, :2]
+                gira = float((np.arctan2(f[1], f[0]) - rumbo + np.pi) % (2 * np.pi) - np.pi)
+            s = np.arange(1, m + 1) * h
+            r = rumbo + np.sign(gira) * np.minimum(s / GIRA, abs(gira))
+            # Lo que baja se acaba de a poco, y llega a la mesa sin pasarla.
+            sube, alto = float(t[2]) / max(plano, 1e-9), float(X[c, 2] - rep.radio[a])
+            en_ = float(np.clip(alto / -sube, 0.3, GIRA)) if sube < 0 else GIRA / 2
+            z = np.maximum(X[c, 2] + sube * en_ * (1.0 - np.exp(-np.r_[0.0, s] / en_)), rep.radio[a])
+            plano = np.sqrt(np.maximum(h ** 2 - np.diff(z) ** 2, 0.0))
+            Z = np.column_stack([X[c, :2] + np.cumsum(plano[:, None] * np.column_stack([np.cos(r), np.sin(r)]), axis=0), z[1:]])
+            i = np.arange(c + 1, c + m + 1)
+            Y, v = np.vstack([Y, Z]), np.r_[v, np.interp(i, np.arange(a, b + 1), u[a:b + 1]) + np.maximum(i - b, 0) * h]
+        partes.append((Y, v, np.full(len(Y), rep.cuerda[a]), np.full(len(Y), rep.grosor[a])))
+    Y, v, cuerda, grosor = (np.concatenate(p) for p in zip(*partes))
+    return Y, v, Reparto(cuerda, grosor)
+
+
+def _ronda(X, h, rep: Reparto, parte, anfitrion, gravedad, mano=None, derechos=(), rigidez: float = 0.0,
+           gaza: dict | None = None) -> None:
     """Una ronda sobre X, en su lugar: se acorta el nudo y después se suelta. `mano` (N, 2), lo que una mano corre
-    cada punto sobre la mesa en cada iteración (`_mano`, `_dedos`). `derechos`, de qué punto a qué punto va derecha
-    (`_derechos`)."""
+    cada punto sobre la mesa en cada iteración (`_mano`, `_dedos`, `_peina`, `_cierra`). `derechos`, de qué punto a qué
+    punto va derecha (`_derechos`). Con `gaza`, la mano lleva también lo sujeto de la gruesa, y ningún choque lo saca de
+    donde ella lo pone."""
     N = len(X)
     nudo, sujeto = parte == NUDO, parte == SUJETO
     libre = np.ones(N, bool)
@@ -474,10 +656,15 @@ def _ronda(X, h, rep: Reparto, parte, anfitrion, gravedad, mano=None, derechos=(
     nudo_seg = nudo[:-1] | nudo[1:]
     agarre = sujeto & libre
     ancla = X[agarre, :2].copy()
+    gruesa = rep.grosor > rep.grosor.min() if gaza else None
+    if gaza:
+        nudo_seg = nudo_seg | gruesa[1:]     # la cuerda que la gaza suelta sale por su firme
     for it in range(ITERACIONES_ACORTAR + ITERACIONES_SOLTAR):
         acorta = it < ITERACIONES_ACORTAR
         if mano is not None:
             X[:, :2] += mano
+            if gaza:
+                ancla += mano[agarre]
         if acorta:
             X[1:-1] += TENSION * (X[:-2] + X[2:] - 2 * X[1:-1]) * tensa
             cae = libre & ~sujeto
@@ -487,6 +674,11 @@ def _ronda(X, h, rep: Reparto, parte, anfitrion, gravedad, mano=None, derechos=(
         for a, b in derechos:
             X[a:b + 1, :2] += DERECHO * (np.linspace(X[a, :2], X[b, :2], b - a + 1) - X[a:b + 1, :2])
         X[agarre, :2] = ancla
+        if rigidez:
+            _rigidez(X, rigidez, libre & interior, rep)
+        if gaza:
+            alisa = (gruesa & libre & interior)[1:-1]
+            X[1:-1, 2] += gaza["lomo"] * (X[:-2, 2] + X[2:, 2] - 2 * X[1:-1, 2]) * alisa
         for _ in range(CORRECCIONES):
             _limitar_curva(X, h, libre, rmin=1.1, ganancia=0.35, grosor=rep.grosor,
                            interior=interior)
@@ -495,6 +687,8 @@ def _ronda(X, h, rep: Reparto, parte, anfitrion, gravedad, mano=None, derechos=(
             if anfitrion is not None:
                 anfitrion.empujar(X, libre)
             _largos(X, h, libre, nudo_seg, seguido, PASADAS_LARGO, acorta)
+            if gaza:
+                X[agarre, :2] = ancla
 
 
 def _largos(X, h, libre, nudo_seg, seguido, pasadas, acorta) -> None:
