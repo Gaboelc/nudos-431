@@ -12,7 +12,6 @@ Lo que la gestora elige con la opción recomendada mientras no estás («Me teng
 
 Para que lo veas, sin nada que decidir:
 
-- **Las vistas de atrás verdaderas:** en cuatro láminas que aprobaste, la imagen «por detrás» estaba mal dibujada. En la media llave y dos cotes, el tensor y la media llave de la tienda era la de delante, girada de cabeza; en el ballestrinque doble era el otro lado del palo visto desde arriba. Las de delante estaban bien y la forma de los nudos no cambia. Las correctas: `D:/nudos/atar-33/sesion/apretar-9/lamina-dos-caras.png`. Si algo de atrás no te gusta, se cambia.
 - **El final del tensor ajustable en el video:** el remate ya llega despacio hasta las vueltas y termina como la ficha que aprobaste; antes llegaba de un salto. `D:/nudos/atar-33/sesion/apretar-9/tensor-remate-antes-despues.png`.
 - **Las telas que se mueven, ya con los dobleces:** la tienda en una ráfaga, `D:/nudos/pruebas-motor/telas/liberacion-rapida-rafaga.mp4`, y la bandera, `bandera-con-dobleces.mp4`, 4 s cada una. En la tienda se corrigió algo que se veía: la pared de atrás y el palo asomaban por la lona. La bandera nunca baja de 2,3 m del suelo.
 - **El prusik del toldo del comedor, corregido** («Sí, corregirlo», 22 dic): la gaza va por encima de los tramos, como en su ficha, y el nudo entra entero en las dos tomas de cerca; antes quedaba cortado, y en el reel no salía. Antes y ahora, en dibujo sencillo: `D:/nudos/prusik/cumbrera/nudo-antes-y-ahora.png` y `tomas-antes-y-ahora.png`.
