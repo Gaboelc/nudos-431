@@ -4,8 +4,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-- **La mariposa alpina más apretada** (22 dic; preguntada): `D:/nudos/no-atan/apretar/lamina-mariposa-alpina.png` (9258c74b, `claude/apretar-tres`). Recomendación: aprobarla.
-- **El encuadre de la mariposa alpina, más cerca** (22 dic; después de aprobar la forma): `D:/nudos/no-atan/apretar/encuadre-mariposa-alpina.png`. Impresa, la cuerda pasa de unos 2,1 a 3,1 mm y solo se corta el largo de los firmes. Recomendación: más cerca.
+- **El encuadre de la mariposa alpina, más cerca** (22 dic; preguntada): `D:/nudos/no-atan/apretar/encuadre-mariposa-alpina.png`. Impresa, la cuerda pasa de unos 2,1 a 3,1 mm y solo se corta el largo de los firmes. Recomendación: más cerca.
 - **La silla de bombero más apretada** (22 dic; después de la mariposa): `D:/nudos/no-atan/apretar/lamina-silla-de-bombero.png`. Decirle que las gazas quedan más largas y los firmes bajan en diagonal. Recomendación: aprobarla. El encuadre queda como hoy: acercarlo cortaría las gazas.
 - **El nudo aguja más apretado** (22 dic; después de la silla): `D:/nudos/no-atan/apretar/lamina-nudo-aguja.png`. Decirle que queda una rendija angosta entre las dos filas y que el video deja el final que aprobó el 16 dic. Recomendación: aprobarlo.
 - **El tensor ajustable con el remate pegado a las vueltas** (22 dic; **espera** al atado): el terminado de la ficha y el apretado del video, hoy y corregidos. También la frase del paso 4, si cambia.
