@@ -108,7 +108,11 @@ def _libres(**mas):
     (dict(i=(0, 60), i24=(0, 60)), (IZQ, False, 0, 0, 60)),               # bajarla no le da más: no baja
     (dict(i=(0, 60), d=(0, 100)), (IZQ, False, 0, 0, 60)),                # salir antes cambia menos que mudarse
     (dict(i=(0, 40), d=(0, 100)), (DER, False, 0, 0, 100)),               # con menos de 4 s entera, se muda
-    (dict(i=(30, 100), d=(0, 60)), (IZQ, False, 0, 30, 100)),             # o entra después
+    (dict(i=(20, 100), iarriba=(0, 100)), (IZQ, False, 0, 20, 100)),      # o espera un poco
+    (dict(i=(30, 100), iarriba=(0, 100)), (IZQ, True, 0, 0, 100)),        # si espera mucho y arriba cabe todo el paso, arriba
+    (dict(i=(40, 100), d=(35, 100)), (IZQ, False, 0, 40, 100)),           # no se muda por medio segundo
+    (dict(i=(55, 100), d=(50, 100)), (DER, False, 0, 50, 100)),           # salvo que aquí no llegue a los 4 s
+    (dict(i=(50, 100), d=(30, 100)), (DER, False, 0, 30, 100)),           # por dos y medio, sí
     (dict(i=(80, 100), iarriba=(0, 100)), (IZQ, True, 0, 0, 100)),        # o va arriba
 ])
 def test_el_arreglo_que_menos_cambia(libres, sale):

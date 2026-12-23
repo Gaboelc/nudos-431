@@ -29,6 +29,7 @@ AIRE = 16.0            # px de CSS: más cerca que esto, la cuerda, con su grues
 CADA_ROCE = 0.1        # s: cada cuánto se mira si la toca
 BAJA = 24              # px que baja la tarjeta: queda a 52 del borde
 ENTERA = 4.0           # s: lo menos que se ve quieta y completa
+ESPERA = 2.0           # s: lo más que se hace esperar, si arriba cabe todo el paso
 ENTRA, SALE = 0.7, 0.22       # s: lo que tarda en asentarse y en irse (ENTRADA y SALIDA de tarjetas.js)
 CUENTAS = ("resaltada", "otra", "numeros", "palo")
 
@@ -105,23 +106,27 @@ def rato(libres: list[bool]) -> tuple[int, int]:
 def arreglo(libres: dict[tuple, list[bool]], lado: str) -> dict | None:
     """Qué hacer con la tarjeta de un paso en que la cuerda la toca. `libres` dice, en cada lugar (lado, arriba, baja) y cada
     CADA_ROCE s, si ahí no toca nada. Da el lugar y el rato, [desde, hasta) en muestras. Lo que menos cambia va primero: que
-    salga antes; que se quede todo el paso al otro lado; que entre después; otro rato al otro lado; y arriba. En cada uno, baja
-    solo si así dura más. None si en ninguno se ve ENTERA segundos."""
+    salga antes; que se quede todo el paso al otro lado; que espere hasta ESPERA; todo el paso arriba; y, si no, donde más
+    dure, con un segundo de ventaja para el lugar en que está. En cada uno, baja solo si así dura más. None si en ninguno se
+    ve ENTERA segundos."""
     otro = next(e for e in LADOS if e != lado)
     ratos = {}
     for (e, arriba, baja), xs in sorted(libres.items(), key=lambda q: q[0][2]):
         a, b = rato(xs)
-        if (e, arriba) not in ratos or b - a > ratos[e, arriba]["hasta"] - ratos[e, arriba]["desde"]:
-            ratos[e, arriba] = {"lado": e, "arriba": arriba, "baja": baja, "desde": a, "hasta": b, "de": len(xs)}
-    entero = lambda r: r["desde"] == 0 and r["hasta"] == r["de"]  # noqa: E731
-    for e, arriba, sirve in ((lado, False, lambda r: r["desde"] == 0), (otro, False, entero), (lado, False, lambda r: True),
-                             (otro, False, lambda r: True), (lado, True, entero), (otro, True, entero),
-                             (lado, True, lambda r: True), (otro, True, lambda r: True)):
-        r = ratos[e, arriba]
-        dura = (r["hasta"] - r["desde"]) * CADA_ROCE - ENTRA - SALE
-        if sirve(r) and (dura >= ENTERA - 1e-6 or entero(r)):
-            return {k: v for k, v in r.items() if k != "de"}
-    return None
+        r = ratos.get((e, arriba))
+        if r is None or b - a > r["hasta"] - r["desde"]:
+            ratos[e, arriba] = {"lado": e, "arriba": arriba, "baja": baja, "desde": a, "hasta": b}
+    n = len(next(iter(libres.values())))
+    dura = lambda r: (r["hasta"] - r["desde"]) * CADA_ROCE - ENTRA - SALE  # noqa: E731
+    entero = lambda r: (r["desde"], r["hasta"]) == (0, n)  # noqa: E731
+    vale = lambda r: dura(r) >= ENTERA - 1e-6 or entero(r)  # noqa: E731
+    aqui, valen = ratos[lado, False], [r for r in ratos.values() if vale(r)]
+    if not valen:
+        return None
+    orden = [(aqui, aqui["desde"] == 0), (ratos[otro, False], entero(ratos[otro, False])),
+             (aqui, aqui["desde"] * CADA_ROCE <= ESPERA), *((ratos[e, True], entero(ratos[e, True])) for e in (lado, otro)),
+             (max(valen, key=lambda r: dura(r) + (r is aqui)), True)]
+    return next(r for r, sirve in orden if sirve and vale(r))
 
 
 def muestras(mallas: list[dict], n: int = 1500) -> np.ndarray:
