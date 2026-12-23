@@ -37,7 +37,7 @@ POR_FUERA = 0.31        # d: y por eso la malla va esto más afuera: tensa, la c
                         # apretado corto empezaba 0,02 d adentro y el motor no arranca)
 SOSTIENE = 400.0        # N: lo que aguanta el tensor de la estaca
 TIRON = 14.0            # d/s: la mano que tira del chicote
-TIRON_FUERZA = 20.0     # N: con el apretado corto se suelta entero (Gabriel, 22 dic); con el largo de antes, ni con 30
+TIRON_FUERZA = 80.0     # N: unos 8 kg, lo que pide el apretado que eligió Gabriel (22 dic: «C»); con 60 no se soltó en 6,5 s
 TIRON_BAJA = 0.35       # lo que el tirón va hacia abajo por cada d hacia el lado
 CAE_S = 2.5             # s: lo que se ve caer la cuerda suelta
 AIRE = 3e-6             # N·s/d por nodo: el aire mientras cae. Con el de `usar` (0,003, para lo que tira una mano), bajaba a

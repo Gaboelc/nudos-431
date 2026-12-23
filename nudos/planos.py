@@ -1158,9 +1158,13 @@ TOMAS = {
         "pescador-cerca": {"mira": (-2.0, -199.0, 22.0), "pos": (-34.0, -208.0, 32.0), "alto": 1.3},
         "viento-roto": {"mira": (0.0, -165.0, 50.0), "pos": (-200.0, -430.0, 125.0), "alto": 1.5},
         # El viento de atrás va al árbol (−387,5, 0), a 1 m: con el sol de lado, porque el nudo mira a la tienda.
-        "arbol": {"mira": (-377.0, 0.0, 125.0), "pos": (-338.0, -62.0, 140.0), "alto": 1.3},
-        "arbol-cerca": {"mira": (-377.0, 0.0, 125.0), "pos": (-355.0, -40.0, 133.0), "alto": 1.3},
-        "arbol-viento": {"mira": (-260.0, 0.0, 140.0), "pos": (-310.0, -390.0, 175.0), "alto": 1.5},
+        # En un tronco de 20 cm los cotes quedan a unos 28 d de su eje: caben con las vueltas, y en el vertical se miran de
+        # más lejos y más desde la tienda.
+        "arbol": {"mira": (-377.0, 0.0, 125.0), "pos": (-338.0, -62.0, 140.0), "alto": 2.0, "angosto": (-370.5, 0.0, 125.0)},
+        "arbol-cerca": {"mira": (-372.0, 0.0, 125.0), "pos": (-347.0, -45.5, 134.0), "alto": 2.1, "angosto": (-364.0, 0.0, 125.0),
+                        "lado": (1.0, -1.0, 0.25)},
+        "arbol-viento": {"mira": (-260.0, 0.0, 140.0), "angosto": (-320.0, 0.0, 140.0), "pos": (-310.0, -390.0, 175.0),
+                         "alto": 1.5},
         "arbol-lejos": {"mira": (-200.0, 0.0, 90.0), "pos": (-700.0, -560.0, 280.0), "alto": 1.6},
         # La entrada: el palo de adelante (135,4, 0) con la presilla y la linterna, y la colchoneta al lado. La puerta
         # queda a la sombra de la tienda: son las de la página aprobada (4 dic).

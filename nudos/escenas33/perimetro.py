@@ -43,7 +43,9 @@ MANO_CURVA = 15.0        # d: las asas de la cuerda acostada: dobla enseguida ha
 ACOSTADA = 0.6           # la comba de la cuerda acostada, por el largo del tramo: llega a la tierra
 MANO_TENSA = 10.0        # d: las asas de la cuerda tensa: dobla al salir del nudo y sigue derecha
 FLOJA = 20.0             # d: la comba de la cuerda entre la estaca 2 y la 3 antes de tensarla
-TENSA_FUERZA = 9.0       # N: con esto la mano deja ese tramo con la comba del lugar (6,3 d, medido el 21 dic)
+TENSA_FUERZA = 9.0       # N: lo que tira la mano
+TENSA_AIRE = 3e-6        # N·s/d por nodo: casi sin aire (Gabriel, 22 dic: «El de la derecha»): la cuerda queda tensa en 3,2 s y
+                         # con 3,0 d de comba; con el de `usar`, en 6,4 s y con 5,9
 TENSA_MAXIMO = 8.0       # s: lo más que dura tensar
 H_TRAMO = 1.5            # d: entre nodo y nodo de las cuerdas de un nudo a otro
 JUNTOS = 2.2             # d: en la estaca 1, el nudo del principio queda esto más arriba de la cuerda, y el del final, más
@@ -241,7 +243,7 @@ def armar(Xs: list, fases: dict, fallas: list, pies: list, zc: float, alto: floa
     floja = cuerdas[clave]["pos"][-1]
     floja = floja[np.all(np.isfinite(floja), axis=1)]
     aviso(f"  tensar: {len(floja)} nodos, comba {comba_de(floja):.1f} d")
-    ten = tensar(floja, fuerza=TENSA_FUERZA, maximo=TENSA_MAXIMO)
+    ten = tensar(floja, fuerza=TENSA_FUERZA, maximo=TENSA_MAXIMO, aire=TENSA_AIRE)
     fases = dict(fases)
     fases["las otras estacas"] = (n_atado - 1, fin_estacas)
     fases["tensar"] = (fin_estacas, fin_estacas + len(ten.X) - 1)

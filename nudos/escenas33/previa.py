@@ -57,6 +57,12 @@ LINEAS["viento-a-la-anilla"] = {
               ("soltar", 1.0, "anilla")],
     "final": ["anilla-tensa", "tienda-costado"],
 }
+LINEAS["viento-al-arbol"] = {
+    "lugar": "tienda",
+    "fases": [(("paso 1", "paso 5"), 4.0, "arbol"), ("apretar", 1.0, "arbol-cerca"), ("viento", 1.0, "arbol-viento")],
+    "final": ["arbol-cerca", "arbol-lejos"],
+    "final_con": "viento",
+}
 LINEAS["driza-en-la-roldana"] = {
     "lugar": "asta",
     "fases": [(("paso 1", "paso 3"), 4.0, "ocho"), ("apretar", 1.0, "ocho-cerca"), ("correr", 1.0, "roldana"),
@@ -360,6 +366,15 @@ def objetos_previa(escena: str, e, cuadros: list[int]) -> list[dict]:
         for k in (1, 2, 3):
             p = l.objeto(f"estaca-{k}").datos
             out.append({"tipo": "cilindro", "a": p["a"], "b": p["b"], "r": p["r"], "color": MADERA, "matriz": quieto})
+    if escena == "viento-al-arbol":
+        # El árbol, un cilindro (junto al nudo lo es), y la tienda, una caja que termina en el palo de atrás.
+        from .. import lugares as L
+        l = L.lugar("tienda")
+        o, c = l.objeto("arbol").datos, np.asarray(l.objeto("anilla-palo-atras").datos["centro"], float)
+        out.append({"tipo": "cilindro", "a": [*o["en"], 0.0], "b": [*o["en"], 400.0], "r": o["r"], "color": MADERA,
+                    "matriz": quieto})
+        medio = [L.TIENDA_L / 2, L.TIENDA_A / 2, c[2] / 2 - 2.0]
+        out.append({"tipo": "caja", "centro": [0.0, 0.0, medio[2]], "medio": medio, "color": LONA, "matriz": quieto})
     if escena in ("viento-a-la-estaca", "viento-a-la-anilla"):
         from .. import lugares as L
         from .tensor import VIENTO

@@ -4,8 +4,8 @@ vueltas alrededor del poste de la ficha con su firme y su chicote, atado en unos
 `tensar` corre el motor, con un tramo corto."""
 import os
 from dataclasses import dataclass
-
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -160,7 +160,34 @@ def test_la_escena_esta_en_ESCENAS():
     assert {"perimetro-de-estacas", "linterna-en-la-entrada", "saco-de-arroz", "viento-a-la-estaca",
             "driza-en-la-roldana", "tendedero-largo", "tripode-del-fogon",
             "diagonales-de-la-mesa", "ojal-del-toldo", "viento-a-la-anilla", "balde-en-el-poste",
-            "atado-de-lena"} <= set(ESCENAS)
+            "atado-de-lena", "viento-al-arbol"} <= set(ESCENAS)
+
+
+def test_el_perimetro_se_tensa_casi_sin_aire_y_el_del_motor_queda_como_estaba(monkeypatch):
+    """Lo que eligió Gabriel (22 dic) es solo del perímetro: `usar` y las demás escenas siguen con su aire."""
+    from nudos.escenas33 import tensar as TE
+    from nudos.fisica import usar as U
+    visto, hoy = [], U.VISC_USO
+
+    def falso(x, manos, **_):
+        visto.append(U.VISC_USO)
+        if len(visto) == 3:
+            raise RuntimeError("falla")
+        return SimpleNamespace(X=[np.asarray(x, float)] * 2, fallas=[], medidas={})
+
+    monkeypatch.setattr(U, "usar", falso)
+    Q = np.column_stack([np.arange(40.0), np.zeros(40), np.full(40, 50.0)])
+    TE.tensar(Q, aire=E.TENSA_AIRE)
+    TE.tensar(Q)
+    with pytest.raises(RuntimeError):
+        TE.tensar(Q, aire=E.TENSA_AIRE)
+    assert visto == [E.TENSA_AIRE, hoy, E.TENSA_AIRE] and U.VISC_USO == hoy == 0.003
+    pide = []
+    tramos = _tramos(4) + [_Tramo(6, [_nudo(1.0)] * 3, [])]
+    Xs, fases, fallas = P.seguidos(tramos, 5, 0.2)
+    E.armar(Xs, fases, fallas, _pies(), 2.5, L.PERIMETRO_ALTO, L.PERIMETRO_COMBA, aviso=lambda *_: None,
+            tensar=lambda q, **k: pide.append(k) or _sin_motor(q))
+    assert [k["aire"] for k in pide] == [E.TENSA_AIRE]
 
 
 def test_tensar_con_el_motor_deja_la_cuerda_mas_tensa_y_quieta_en_su_principio():
@@ -2853,3 +2880,143 @@ def test_el_puno_colgado_se_ve_entero_desde_que_empieza_la_ultima_toma():
             assert np.abs(q @ np.cross(r, f) / k).max() < 0.95 and np.abs(q @ r / k / asp).max() < 0.95
         if asp < 1.0:
             assert np.allclose(a, np.r_[T["rama"]["pos"], T["rama"]["target"]])     # el vertical no cambia
+
+
+# --------------------------------------------------------------------------
+# La media llave y dos cotes, en el árbol de atrás de la tienda
+def _atado_en_el_tronco() -> tuple[list, dict]:
+    """Un atado de mentira en el tronco de 12,5 d: el firme, dos vueltas y el chicote que rodea el firme. En el paso 2 la cuerda
+    se va moviendo; lo último, casi nada."""
+    g = np.linspace(-np.pi / 2, 3.5 * np.pi, 900)
+    vueltas = np.column_stack([np.linspace(0.0, -2.2, 900), 13.0 * np.cos(g), 13.5 + 13.0 * np.sin(g)])
+    firme = np.column_stack([np.zeros(280), np.linspace(-56.0, -0.2, 280), np.full(280, 0.5)])
+    a = np.linspace(0.0, 2 * np.pi, 60)
+    baja = np.column_stack([np.linspace(-2.2, -2.2, 90), np.linspace(-13.0, -26.0, 90), np.linspace(13.0, 1.2, 90)])
+    cote = np.column_stack([-1.1 * np.cos(a) - 1.1, np.linspace(-26.0, -28.0, 60), 0.5 + 1.1 * np.sin(a) + 0.6])
+    chicote = np.column_stack([np.linspace(-2.4, -20.0, 90), np.full(90, -28.5), np.full(90, 1.1)])
+    X = np.vstack([firme, vueltas, baja, cote, chicote])
+    n = 2145
+    u = np.r_[np.linspace(1.0, 0.02, 1818), np.linspace(0.02, 0.0, n - 1818)]
+    peso = np.linspace(0.0, 1.0, 90)[:, None]
+    Xs = [X] * 19
+    for w in u[1:]:
+        Y = X.copy()
+        Y[-90:] += 20.0 * w * peso * [0.0, -1.0, 0.0]
+        Xs.append(Y)
+    Xs += [X] * 61
+    m = 18 + n - 1
+    return Xs, {"paso 1": (0, 18), "paso 2": (18, m), "paso 3": (m, m + 20), "paso 4": (m + 20, m + 30), "paso 5": (m + 30, m + 40),
+                "apretar": (m + 40, m + 61)}
+
+
+@pytest.fixture(scope="module")
+def arbol():
+    from nudos.escenas33 import arbol as EAr
+    from nudos.escenas33.puntas import en_la_anilla
+    l = L.lugar("tienda")
+    pide = []
+
+    def viento(linea, X, i):
+        pide.append((linea, X, i))
+        return [linea + [0.0, 0.1 * k, 0.0] * np.sin(np.linspace(0, np.pi, len(linea)))[:, None] for k in range(4)], [X] * 4, [], {}
+
+    Xs, fases = _atado_en_el_tronco()
+    e = EAr.armar(Xs, fases, [], l.objeto(EAr.ARBOL).datos, L.ARBOL_NUDO, en_la_anilla(l.objeto(EAr.ANILLA)), 0.2, viento=viento)
+    e.datos["pide"] = pide
+    return e
+
+
+def test_el_paso_2_del_arbol_pasa_rapido_lo_que_no_se_ve_y_llega_al_mismo_nudo():
+    from nudos.escenas33 import arbol as EAr
+    Xs, fases = _atado_en_el_tronco()
+    Ys, f = EAr.mas_seguido(Xs, fases)
+    a, b = f["paso 2"]
+    assert f["paso 1"] == fases["paso 1"] and f["paso 3"][0] == b and f["apretar"][1] == len(Ys) - 1
+    assert np.allclose(Ys[a], Xs[fases["paso 2"][0]]) and np.allclose(Ys[b], Xs[fases["paso 2"][1]])
+    quita = (fases["paso 2"][1] - fases["paso 2"][0]) - (b - a)
+    escondida = EAr.ESCONDIDA[1] - EAr.ESCONDIDA[0]
+    assert 60 * (5.0 + 0.4 * escondida) < quita < 60 * (5.0 + escondida)
+    for x, y in zip(list(f.values()), list(f.values())[1:]):
+        assert x[1] == y[0]
+    # Sin brincos: ningún cuadro avanza más de lo que manda la rapidez.
+    paso = [np.abs(p - q).max() for p, q in zip(Ys[a:b], Ys[a + 1:b + 1])]
+    antes = max(np.abs(p - q).max() for p, q in zip(Xs[18:1900], Xs[19:1901]))
+    assert max(paso) <= 1.05 * EAr.ESCONDIDA_RAPIDO * antes
+
+
+def test_la_media_llave_queda_en_el_arbol_a_su_altura_con_el_firme_hacia_la_tienda(arbol):
+    from nudos.escenas33 import arbol as EAr
+    l = L.lugar("tienda")
+    o = l.objeto(EAr.ARBOL).datos
+    assert [f for f in arbol.fallas if "tronco" in f] == []
+    X = arbol.X[arbol.fases["apretar"][1]]
+    r = np.hypot(X[:, 0] - o["en"][0], X[:, 1] - o["en"][1])
+    assert r.min() == pytest.approx(o["r"] + 0.5, abs=0.1)
+    vueltas = X[r < o["r"] + 1.0]
+    assert np.abs(vueltas[:, 2] - L.ARBOL_NUDO).max() < 4.0
+    assert X[0, 0] > o["en"][0] + 50.0 and X[0, 2] > L.ARBOL_NUDO + 5.0      # sube hacia la tienda
+    assert X[-1, 2] < X[0, 2] - 20.0                                         # y el chicote cuelga
+    # La línea va del nudo de la anilla al firme, en todos los cuadros.
+    c = np.asarray(l.objeto(EAr.ANILLA).datos["centro"])
+    pos = arbol.cuerdas["linea"]["pos"]
+    assert len(pos) == len(arbol.X)
+    for k in (0, 900, arbol.fases["apretar"][1], len(arbol.X) - 1):
+        q = pos[k][np.isfinite(pos[k][:, 0])]
+        assert np.allclose(q[-1], arbol.X[k][0], atol=1e-6) and np.linalg.norm(q - c, axis=1).min() < 3.0
+    # Floja mientras se ata y tensa después.
+    def cuelga(k):
+        q = pos[k][np.isfinite(pos[k][:, 0])]
+        return comba(q[np.linalg.norm(q - c, axis=1) > 25.0])
+    assert cuelga(0) > cuelga(arbol.fases["apretar"][1]) + 3.0
+
+
+def test_la_cola_que_espera_detras_del_arbol_cuelga_y_las_vueltas_no_cambian():
+    from nudos.escenas33 import arbol as EAr
+    o, d, r = np.array([0.0, 0.0, 125.0]), np.array([1.0, 0.0, 0.0]), 12.5
+    cola = np.column_stack([-np.linspace(0.0, 116.0, 500), np.full(500, 13.0), np.full(500, 125.0)])
+    Y = EAr.cola_colgada(cola, o, d, r)
+    cerca = cola[:, 0] > -(r + EAr.DETRAS)
+    assert np.allclose(Y[cerca], cola[cerca]) and EAr.DETRAS > 1.0
+    assert Y[-1, 2] < 60.0 and Y[:, 2].min() > 0.5                            # cuelga, sin llegar a la tierra
+    assert np.allclose(np.linalg.norm(np.diff(Y, axis=0), axis=1), 116.0 / 499, rtol=0.01)
+
+
+def test_el_viento_del_arbol_cambia_de_lado_y_mueve_la_linea_solo_hasta_los_cotes(arbol, monkeypatch):
+    from nudos.escenas33 import arbol as EAr, viento as V
+    P0 = np.array([[-250.0, 0.0, 150.0]])
+    c = EAr.campo()
+    antes, despues = (np.mean([c.velocidad(P0, t)[0, 1] for t in np.linspace(*q, 40)]) for q in ((1.5, 4.0), (10.0, 14.0)))
+    assert antes > 2.0 and despues < -2.0
+    linea, X, i = arbol.datos["pide"][0]
+    assert 100 < i < 220                                                       # el firme, de su punta a los cotes
+
+    def sopla(S, campo, segundos, tension, fijos):
+        w = np.sin(np.linspace(0.0, np.pi, len(S)))[:, None]
+        w[fijos] = 0.0
+        assert tension > 0.5
+        return V.Ventada([S] + [S + [0.0, k, 0.0] * w for k in (1.0, 2.0)], [], {})
+
+    monkeypatch.setattr(V, "al_viento", sopla)
+    ls, xs, fallas, _ = EAr.al_viento(linea, X, i, 1.0)
+    assert fallas == [] and len(ls) == len(xs) == 2
+    for q, Y in zip(ls, xs):
+        assert np.allclose(q[-1], Y[0]) and np.array_equal(Y[i + 1:], X[i + 1:])
+        assert np.abs(Y[i - 3:i + 1] - X[i - 3:i + 1]).max() < 0.1 and np.allclose(q[0], linea[0])
+    assert np.abs(ls[1] - linea).max() > 1.5
+    assert arbol.fases["viento"] == (arbol.fases["apretar"][1], len(arbol.X) - 1)
+
+
+def test_la_media_llave_y_sus_cotes_caben_en_los_dos_formatos(arbol):
+    X = arbol.X[arbol.fases["apretar"][1]]
+    en = np.asarray(L.lugar("tienda").objeto("arbol").datos["en"])
+    cotes = X[np.linalg.norm(X[:, :2] - en, axis=1) > 20.0]
+    cotes = cotes[np.linalg.norm(cotes[:, :2] - en, axis=1) < 31.0]
+    for asp, area in ((16 / 9, None), (9 / 16, (0.05, 0.22, 0.95, 0.62))):
+        T = PL.tomas(L.lugar("tienda"), None, asp, area)
+        for toma in ("arbol", "arbol-cerca"):
+            c, t = np.asarray(T[toma]["pos"]), np.asarray(T[toma]["target"])
+            f = (t - c) / np.linalg.norm(t - c)
+            r = np.cross(f, [0.0, 0.0, 1.0])
+            r /= np.linalg.norm(r)
+            q = cotes - c
+            assert np.abs(q @ r / (q @ f) / np.tan(np.radians(PL.FOV) / 2) / asp).max() < 0.95, (toma, asp)
