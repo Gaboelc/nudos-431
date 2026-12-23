@@ -167,6 +167,25 @@ def test_cada_tramo_se_tensa_antes_de_cerrar_su_nudo_y_despues_no_se_mueve(escen
     assert linea["tensar"][1] == linea[f"atar {E.ORDEN[0]}"][0] and linea["tensar"][0] >= escena.fases["apretar"][1]
 
 
+def test_el_perimetro_deja_ver_la_estaca_a_donde_se_tensa():
+    """En «llevar» y en «tensar» se ven la estaca del nudo y la siguiente, en los dos formatos (en el vertical, la siguiente
+    quedaba fuera justo al tensar)."""
+    l = L.lugar("tienda")
+    for asp, area in ((16 / 9, None), (9 / 16, (0.05, 0.22, 0.95, 0.62))):
+        for toma in ("perimetro", "perimetro-tenso"):
+            c = PL.tomas(l, None, asp, area)[toma]
+            p = np.asarray(c["pos"])
+            f = np.asarray(c["target"]) - p
+            f = f / np.linalg.norm(f)
+            r = np.cross(f, [0, 0, 1])
+            r = r / np.linalg.norm(r)
+            for x, y in ((q[0], q[1]) for q in (l.objeto(f"perimetro-{k}").datos["pie"] for k in (2, 3))):
+                d = np.array([x, y, 50.0]) - p
+                t = float(np.tan(np.radians(c["fov"]) / 2))
+                u, v = d @ r / (d @ f) / t / asp, d @ np.cross(r, f) / (d @ f) / t
+                assert abs(u) < 0.86 and abs(v) < 0.9, (asp, toma, x, u, v)
+
+
 def test_la_cuerda_cuelga_de_la_mano_en_todos_los_tramos(escena):
     """Entre las otras estacas iba acostada: con la mano en el aire hacía un trapecio y una V (la gestora, 23 dic)."""
     linea, cadena = escena.medidas["linea"], (E.FOCAL, *E.ORDEN)

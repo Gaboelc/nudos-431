@@ -1175,8 +1175,10 @@ TOMAS = {
         "estaca-cerca": {"mira": (0.0, -425.0, 50.0), "pos": (-27.0, -452.0, 60.0), "alto": 1.3},
         "perimetro": {"mira": (200.0, -425.0, 40.0), "angosto": (190.1, -399.3, 40.0), "pos": (-150.0, -560.0, 110.0),
                       "alto": 1.5},
-        "perimetro-tenso": {"mira": (110.0, -425.0, 45.0), "angosto": (104.8, -413.5, 45.0),
-                            "pos": (-110.0, -525.0, 90.0), "alto": 1.5},
+        # En el vertical, más a lo largo de la cuerda (`lado`): así caben la estaca que tiene el nudo y la siguiente, a donde
+        # llega y se tensa.
+        "perimetro-tenso": {"mira": (110.0, -425.0, 45.0), "angosto": (110.0, -428.5, 45.0),
+                            "pos": (-110.0, -525.0, 90.0), "lado": (-220.0, -64.0, 45.0), "alto": 1.55},
         # La mira, bajo el suelo: así entran enteros los dos nudos de la estaca 1 y sus chicotes (Gabriel, 21 dic: la B).
         # En el horizontal, más abajo todavía, para que haya suelo bajo el pie de la estaca.
         "perimetro-lejos": {"mira": (0.0, -150.0, -20.0), "ancho": (0.0, -150.0, -32.0), "angosto": (-32.3, -109.7, -20.0),
