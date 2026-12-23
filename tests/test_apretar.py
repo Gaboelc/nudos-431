@@ -2,18 +2,19 @@
 mismos límites, y los pasos de los nudos publicados sin cambios."""
 import hashlib
 import json
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
 
-from nudos import apretar as ap, imprimir
+from nudos import SPECS, animar as an, apretar as ap, imprimir
 from nudos.anfitrion import PENETRACION_MAX
 from nudos.construir import _resultado_json
-from nudos.cruces import encontrar_cruces, numerada
+from nudos.cruces import encontrar_cruces, numerada, ocurrencias
 from nudos.exportar import _puntos
 from nudos.imprimir import imagenes
 from nudos.libre import LIMITES, construir_paso
-from nudos.spec import desde_datos
+from nudos.spec import cargar, desde_datos
 
 MODELOS = ("modelo_as_de_guia", "modelo_ballestrinque", "modelo_vuelta_de_escota")
 
@@ -44,6 +45,34 @@ def test_por_detras_el_apretado_tiene_la_secuencia_invertida(nombre, request):
     assert m.reverso_apretado.secuencia == al_reves == m.reverso.secuencia
 
 
+def _remate_y_vueltas(r):
+    """El remate del tensor ajustable (la vuelta que cierra el último cruce) y las dos vueltas de adentro de la gaza."""
+    X = np.asarray(r.puntos)
+    pasa = [s for s, _, _ in ocurrencias(encontrar_cruces(X, r.h))]
+    s = np.arange(len(X)) * r.h
+    return X[(s > pasa[12] + 0.5) & (s < pasa[15] - 0.5)], X[(s > pasa[7] - 1.2) & (s < pasa[10] + 0.8)]
+
+
+def test_el_remate_del_tensor_ajustable_queda_pegado_a_las_vueltas(modelo_tensor_ajustable):
+    # Gabriel, 22 dic, después de atarlo: «el nudo que se hace con el chicote al final queda completamente pegado a la
+    # vueltas no separado». Quedaba a unos 6 d de ellas (de eje a eje).
+    m = modelo_tensor_ajustable
+    for r in (m.apretado, m.reverso_apretado):
+        cumple(r)
+        remate, vueltas = _remate_y_vueltas(r)
+        assert np.linalg.norm(remate[:, None] - vueltas[None], axis=2).min() < 1.15
+        # Por fuera de ellas: más lejos de la estaca, que está en el origen.
+        assert np.abs(remate[:, 0]).mean() > np.abs(vueltas[:, 0]).max()
+    assert m.apretado.secuencia == m.pasos[-1].secuencia
+
+
+def test_con_el_motor_el_tensor_ajustable_tambien_lleva_la_mano(modelo_tensor_ajustable, monkeypatch):
+    # El apretado del motor no corre el remate: ahí también van las rondas de la ficha.
+    monkeypatch.setenv("NUDOS_MOTOR", "1")
+    m = modelo_tensor_ajustable
+    assert ap._con_motor(m.spec, m.spec.pasos[-1], m.pasos[-1], m.spec.pasos[-1].secuencia) is None
+
+
 def test_sobre_el_poste_no_hay_reverso_apretado(modelo_ballestrinque):
     # Se mira el mismo nudo desde el otro lado, como hoy.
     assert modelo_ballestrinque.reverso is None
@@ -58,6 +87,48 @@ def test_el_as_de_guia_se_aprieta_de_verdad(modelo_as_de_guia):
     assert m.reverso_apretado.medidas["largo"] <= m.reverso.medidas["largo"] - 5
 
 
+def test_la_ficha_del_as_de_guia_queda_mas_junta(modelo_as_de_guia):
+    # Gabriel, 23 dic: «Más junta». Del primer cruce al último, con la gaza, hay 59,6 d de cuerda por delante y 59,9 por
+    # detrás; antes, 65,4 y 64,5. Los mismos cruces y los límites de siempre se prueban arriba, con los demás.
+    m = modelo_as_de_guia
+    for r in (m.apretado, m.reverso_apretado):
+        pasa = [s for s, _, _ in ocurrencias(encontrar_cruces(np.asarray(r.puntos), r.h))]
+        assert max(pasa) - min(pasa) < 61.0
+
+
+def test_el_video_del_as_de_guia_se_sigue_apretando_con_el_motor(modelo_as_de_guia, monkeypatch):
+    # Gabriel, 22 dic: «A, el de hoy». Su fila vale solo para la ficha impresa.
+    from nudos.fisica import asentar
+    m = modelo_as_de_guia
+    assert m.spec.slug not in ap.AJUSTES and not an.aprieta_como_ficha(m.spec)
+
+    def rondas(*a, **k):
+        raise AssertionError("fue por las rondas de la ficha")
+    monkeypatch.setattr(ap, "apretar", rondas)
+    # El motor, sin correrlo: contesta que no aprieta nada, y el apretado es el último paso.
+    llamadas = []
+    monkeypatch.setattr(asentar, "apretar", lambda *a, **k: llamadas.append(a) or SimpleNamespace(aceptado=0))
+    monkeypatch.setenv("NUDOS_MOTOR", "1")
+    assert ap.apretado_delante(m.spec, m.pasos[-1]) is m.pasos[-1]
+    assert ap.apretado_detras(m.spec, m.reverso) is m.reverso
+    assert len(llamadas) == 2
+
+
+def test_los_demas_nudos_se_aprietan_igual_que_antes(simple):
+    # La holgura y la corrección de la curva propias son solo del as de guía.
+    assert set(ap.AJUSTES_FICHA) == {"as-de-guia"} and not set(ap.AJUSTES_FICHA) & set(ap.AJUSTES)
+    for slug in sorted(p.stem for p in SPECS.glob("*.yaml")):
+        if slug not in ap.AJUSTES_FICHA:
+            fila = ap._ajuste_ficha(cargar(slug))
+            assert fila == ap.AJUSTES.get(slug, {}) and not {"holgura", "curva"} & set(fila), slug
+    # Y sin ellas van las de siempre: 1,12 y 0,35.
+    sec = SIMPLE.pasos[0].secuencia
+    sin, con = (ap.apretar(simple, sec, rondas=2, ajuste=a) for a in ({}, {"holgura": 1.12, "curva": 0.35}))
+    assert np.array_equal(sin.puntos, con.puntos)
+    otra = ap.apretar(simple, sec, rondas=2, ajuste=ap.AJUSTES_FICHA["as-de-guia"])
+    assert not np.array_equal(otra.puntos, sin.puntos)
+
+
 def test_la_gruesa_conserva_su_forma(modelo_vuelta_de_escota):
     """Con cuerdas de distinto grosor solo se acorta la más delgada: lo que la gruesa tiene
     en el nudo queda sujeto."""
@@ -66,14 +137,16 @@ def test_la_gruesa_conserva_su_forma(modelo_vuelta_de_escota):
     (a0, b0), (a1, b1) = r.reparto.tramos
     assert not (partes[a0:b0 + 1] == ap.NUDO).any()
     assert (partes[a1:b1 + 1] == ap.NUDO).sum() > 100
-    # La gruesa conserva su largo, salvo lo que cuesta volver a muestrearla; la delgada se acorta.
-    m = modelo_vuelta_de_escota
+    # La gruesa conserva su largo, salvo lo que cuesta volver a muestrearla; la delgada se acorta. En la ficha, además,
+    # una mano cierra su gaza (AJUSTES, tests/test_apretar_dos_cuerdas.py).
+    paso = modelo_vuelta_de_escota.spec.pasos[-1]
+    a = ap.apretar(r, paso.secuencia, paso.pasadas)
 
     def largo(r, k):
         a, b = r.reparto.tramos[k]
         return float(np.linalg.norm(np.diff(r.puntos[a:b + 1], axis=0), axis=1).sum())
-    assert largo(m.apretado, 0) == pytest.approx(largo(r, 0), abs=0.3)
-    assert largo(m.apretado, 1) < largo(r, 1) - 4
+    assert largo(a, 0) == pytest.approx(largo(r, 0), abs=0.3)
+    assert largo(a, 1) < largo(r, 1) - 4
 
 
 @pytest.mark.parametrize("nombre", ["modelo_as_de_guia", "modelo_ballestrinque"])

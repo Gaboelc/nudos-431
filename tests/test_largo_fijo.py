@@ -1359,7 +1359,7 @@ def test_el_tensor_ajustable_se_aprieta_como_el_terminado_de_la_ficha_impresa(mo
     # apretado (`_rondas_como_ficha`), cada una con los nodos de la ficha: la cuerda que sale del nudo
     # corre por el firme, y la última es el apretado de la ficha.
     from nudos import animar
-    from nudos.apretar import _mesa, apretar
+    from nudos.apretar import apretado_delante
     from nudos.fisica import atar
     from nudos.prueba_blender import construir_pilotos
     m = construir_pilotos(["tensor-ajustable"])["tensor-ajustable"]
@@ -1371,8 +1371,9 @@ def test_el_tensor_ajustable_se_aprieta_como_el_terminado_de_la_ficha_impresa(mo
     assert len(mapa) == 1 and len(mapa[0][0]) == len(mapa[0][1])
     for Y in rondas:
         assert len(Y) == len(F)
-        assert abs(np.linalg.norm(np.diff(Y, axis=0), axis=1).sum() / L - 1) < 1e-3
-    ficha = apretar(final, spec.pasos[-1].secuencia, spec.pasos[-1].pasadas, **_mesa(spec, spec.pasos[-1]))
+        # El remuestreo corta las curvas cerradas: con el remate pegado a las vueltas, 1,02 milésimas (22 dic).
+        assert abs(np.linalg.norm(np.diff(Y, axis=0), axis=1).sum() / L - 1) < 1.5e-3
+    ficha = apretado_delante(spec, final)      # con su fila de AJUSTES, como en la ficha impresa
     Z = np.asarray(ficha.puntos, float)
     # El apretado de la ficha es el final de la última ronda, desde el chicote.
     largo_Z = np.linalg.norm(np.diff(Z, axis=0), axis=1).sum()
@@ -1571,23 +1572,24 @@ def test_todos_los_nudos_libres_de_una_cuerda_se_aprietan_como_la_ficha_impresa(
     # Gabriel, 16 dic, del tensor («Que quede más ajustado») y de la presilla; 17 dic, de todos: «Sí, en
     # todos». Los amarres ya siguen el cálculo de la ficha; los de dos cuerdas van aparte.
     from pathlib import Path
+    from nudos.apretar import AJUSTES
     from nudos.animar import aprieta_como_ficha
     from nudos.spec import cargar
     specs = [cargar(p.stem) for p in sorted(Path("specs").glob("*.yaml"))]
     libres = [s.slug for s in specs if aprieta_como_ficha(s)]
     assert {"tensor-ajustable", "presilla-de-alondra", "ocho", "simple"} <= set(libres)
-    assert all(s.plantilla is None and (not s.cuerdas or s.slug in {"pescador", "pescador-doble"}) for s in specs
+    assert all(s.plantilla is None and (not s.cuerdas or s.slug in AJUSTES) for s in specs
                if s.slug in libres)
     # Salvo el constrictor, que queda bien apretado con el motor (Gabriel, 18 dic: «me gusta que quede
-    # bien apretado, como en la vida real»), el nudo aguja, que casi empata y con la ficha quedaba abierto, y el as
-    # de guía, que con la ficha quedaba torcido (Gabriel, 22 dic: «A, el de hoy»).
+    # bien apretado, como en la vida real»), y el as de guía, que con la ficha quedaba torcido (Gabriel, 22 dic: «A, el
+    # de hoy»).
     otros = {s.slug for s in specs if s.plantilla is None and not s.cuerdas} - set(libres)
-    assert otros == {"constrictor", "nudo-aguja", "as-de-guia"}
+    assert otros == {"constrictor", "as-de-guia"}
     assert not any(aprieta_como_ficha(s) for s in specs if s.plantilla is not None)
     assert any(s.plantilla is not None for s in specs) and any(s.cuerdas for s in specs)
-    # De los de dos cuerdas, el pescador doble (Gabriel, 19 dic: «que termine bien apretado») y, por la misma regla, el
-    # pescador: en los demás, el del motor aprieta más que la ficha.
-    assert {s.slug for s in specs if s.cuerdas and aprieta_como_ficha(s)} == {"pescador", "pescador-doble"}
+    # De los de dos cuerdas, los tres que tienen su fila en `apretar.AJUSTES` (Gabriel, 22 dic: «le falta apretarlos
+    # más»): en los demás, el del motor aprieta más que la ficha.
+    assert {s.slug for s in specs if s.cuerdas and aprieta_como_ficha(s)} == {"pescador", "pescador-doble", "vuelta-de-escota"}
 
 
 def test_con_dos_cuerdas_el_cuerpo_se_mide_por_cuerda():
