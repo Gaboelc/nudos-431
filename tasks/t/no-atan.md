@@ -118,8 +118,10 @@ Gabriel, al ver los 36 terminados: «le falta apretarlos más». A esta sesión 
 - **Medido, sin pytest:** 0 fallas por los dos lados y los mismos cruces. La cuerda dentro del nudo: mariposa, de 100,5 a 72,8 d; silla, de 141,4 a 122,2; aguja, de 61,7 a 55,4. Desde el último paso del motor, de donde sale el video: de 116,8 a 70,5; de 134,2 a 121,5; de 63,7 a 55,4.
 - **La recta** desde lo que se sostiene llega a 0,6 d del cruce. Con 1,5, la cuerda hacía una S al salir del nudo; con 0,4, los cotes de la silla quedaban separados del centro.
 - **Guiones e imágenes:** `D:/nudos/no-atan/apretar/` (`real.py`, `video.py`, `medidas.py`, `lamina_simple.py`; `lamina-<slug>.png`).
-- [ ] Lo que diga Gabriel de las tres láminas.
-- [ ] Con el aviso de la gestora: `test_ajustes_apretado`, `test_apretado_por_rondas`, `test_apretar`, `test_largo_fijo`, `test_previa`; y la imagen de la ficha, con three.js (`lamina.py`).
+- [x] La mariposa alpina, aprobada (Gabriel, 22 dic: «Apruebo», con `lamina-mariposa-alpina.png`, 9258c74b).
+- [ ] La silla de bombero y el nudo aguja: la gestora se los muestra a Gabriel con las láminas sencillas.
+- [ ] El encuadre más cerca del terminado de la mariposa, `x: [-7.8, 7.8]`, `y: [-4.8, 17.8]` (la cuerda, de 2,1 a 3,1 mm impresos): va a la especificación solo si Gabriel dice que sí. El de la silla queda como está, porque las gazas ya ocupan todo el ancho.
+- [ ] Con el aviso de la gestora: `test_ajustes_apretado`, `test_apretado_por_rondas`, `test_apretar`, `test_largo_fijo`, `test_previa`; y la imagen de la ficha, con three.js, como una sola comprobación al final. Todo, con la hoja de la eslinga, en `turno.sh`.
 - [ ] En el video del nudo aguja, el firme hace un quiebre leve a la izquierda, lejos del nudo: ver si entra en el cuadro.
 
 ## Qué espera a Gabriel
