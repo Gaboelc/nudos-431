@@ -120,7 +120,8 @@ Gabriel, al ver los 36 terminados: «le falta apretarlos más». A esta sesión 
 - **Guiones e imágenes:** `D:/nudos/no-atan/apretar/` (`real.py`, `video.py`, `medidas.py`, `lamina_simple.py`; `camara.py`, el terminado con la cámara de la ficha, sin navegador; `lamina-<slug>.png`).
 - [x] La mariposa alpina, aprobada (Gabriel, 22 dic: «Apruebo», con `lamina-mariposa-alpina.png`, 9258c74b).
 - [x] La silla de bombero, aprobada (Gabriel, 22 dic: «Apruebo», con `lamina-silla-de-bombero.png`, 9258c74b). Después solo se enderezaron las puntas de sus firmes.
-- [ ] El nudo aguja: la gestora se lo muestra a Gabriel con la lámina sencilla.
+- [x] El nudo aguja, aprobado (Gabriel, 22 dic: «Apruebo», con `lamina-nudo-aguja.png`, 9258c74b), y su final del video, que reemplaza al de la previa del 16 dic. El quiebre del firme en el video ya está corregido.
+- La rama se junta con las otras dos de los nueve, con una sola suite: esta sesión no integra. Si una prueba obliga a cambiar la forma, la lámina va otra vez a la gestora antes de seguir.
 - [x] El terminado de la mariposa, más de cerca (Gabriel, 22 dic: «B, más de cerca»): `x: [-7.8, 7.8]`, `y: [-4.8, 17.8]`, solo en `terminado`. Con la cámara de la ficha, la cuerda pasa de 2,1 a 2,7 mm impresos y los dos firmes salen por el borde. La silla y el nudo aguja se quedan con su encuadre: en la silla, las gazas ya ocupan todo el ancho.
 - [x] Las puntas de los firmes hacían un doblez, porque sus tres últimos puntos se quedan quietos: se enderezan solo en el resultado (`_puntas_derechas`) y el nudo queda idéntico. En el video, el firme del nudo aguja ya no se quiebra.
 - [ ] Con el aviso de la gestora: `test_ajustes_apretado`, `test_apretado_por_rondas`, `test_apretar`, `test_largo_fijo`, `test_previa`; y la imagen de la ficha, con three.js, como una sola comprobación al final. Todo, con la hoja de la eslinga, en `turno.sh`.
