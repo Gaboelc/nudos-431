@@ -140,6 +140,28 @@ def test_la_cola_del_pescador_doble_va_en_u_junto_al_nudo(poses):
     assert C[:, 0].max() > hi[0]
 
 
+def test_la_azul_del_pescador_espera_en_curva_y_no_en_esquina(poses, modelos):
+    """Gabriel, 23 dic: «Con curva suave». Mientras la crema se ata (pausas 1 a 3), la cola de la azul dobla con 10 d de
+    radio; antes, 60° con 2 d justo donde termina la ficha. Solo cambia el video: la ficha sigue entera."""
+    from nudos.dos_cuerdas import COLA_EN_CURVA
+    assert set(COLA_EN_CURVA) == {("pescador", "azul")}
+    radio, antes = COLA_EN_CURVA["pescador", "azul"]
+    for p, r in zip(poses["pescador"], modelos["pescador"].pasos):
+        q = p.cuerdas[0]
+        a, b = r.reparto.tramos[0]
+        F = np.asarray(r.puntos[a:b + 1], float)
+        if p.n > 3:      # la azul ya se ata: su pose llega hasta la punta de la ficha
+            assert np.linalg.norm(q.ficha[-1] - F[-1]) < 0.1
+            continue
+        assert np.linalg.norm(q.ficha[-1] - F[-1]) == pytest.approx(antes, abs=0.15)
+        C = q.X[np.arange(len(q.X)) * q.h > q.fin - 2.0][:, :2]       # la cola, desde un poco antes
+        m = 5
+        u, v = C[m:-m] - C[:-2 * m], C[2 * m:] - C[m:-m]
+        dobla = np.abs(np.arctan2(u[:, 0] * v[:, 1] - u[:, 1] * v[:, 0], (u * v).sum(axis=1)))
+        assert np.degrees(dobla.max()) < 1.15 * np.degrees(m * q.h / radio), (p.n, np.degrees(dobla.max()))
+        assert np.degrees(dobla.sum() / m) > 20, p.n                       # y dobla
+
+
 @pytest.mark.parametrize("slug", DOS)
 def test_la_cuerda_que_no_se_mueve_queda_quieta(poses, slug):
     """En cada paso se mueve una cuerda (la del resaltado); la otra cambia lo que su ficha se asienta
