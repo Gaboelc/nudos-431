@@ -8,7 +8,9 @@ Lo que se ve (los planos aprobados, `tasks/t/planos-33.md`, y la lámina que apr
    demás: la leña rueda, se despega y cuelga de su nudo, con su peso. Parte del nudo apretado en 2, nunca del flojo.
 4. **En el aire:** cuelga, casi quieta.
 5. **Bajar:** la leña vuelve al suelo y el firme queda flojo.
-6. **Deshacer:** una mano toma el lazo con que el chicote abraza el firme y tira de él: el chicote se sale por donde entró.
+6. **Deshacer** (después de otro corte): la mano desenrolla el chicote por donde lo enrolló: los pasos de `DESHACE`, al revés.
+   Con el firme flojo, la vuelta no se cae sola: en el motor, el chicote sigue apretado contra la leña, y tirando del lazo o
+   de una vuelta con 20 a 60 N corre pocos d y se traba (22 dic).
 
 La pieza: la cuerda del nudo en `X`, el firme en `cuerdas` («firme-suelto», mientras se ata; «firme», del nudo a la rama y a
 la tierra del otro lado) y el atado en `movimientos`.
@@ -33,15 +35,13 @@ DEJA = -1.0             # d: la x de la ficha donde el firme deja la leña para 
 DOBLA = 2.5             # d: el radio con que la deja
 FRENTE = 4.0            # d: lo que la mano queda hacia la cámara desde el medio del atado
 MANO = 36.0             # d: la altura de la mano al empezar
-SUBE = 46.0             # d: lo que sube la mano
+SUBE = 52.0             # d: lo que sube la mano
 RAPIDO = 9.0            # d/s: la mano que sube y baja la leña
 FUERZA = 80.0           # N: lo más que tira
 ASIENTA = 1.0           # s: lo que se sigue mirando después de subir, antes del corte
 CUELGA = 4.0            # s: en el aire
 AFLOJA = 14.0           # d: lo que la mano sigue bajando con la leña ya en el suelo
-LAZO = 230              # de los nodos que siguen al firme, el del lazo con que el chicote lo abraza
-SUELTA = 45.0           # d: lo que se tira del lazo para sacar el chicote
-SUELTA_RAPIDO, SUELTA_FUERZA = 16.0, 15.0       # d/s y N
+DESHACE = ("paso 4", "paso 5")  # los pasos del atado que se ven al revés para soltarlo
 LLEGA, INCLINA = 30.0, 12.0     # d y grados: lo menos que sube la leña, y lo más que cuelga inclinada
 SIGUE = 60.0            # d: el firme en la tierra, mientras se ata
 FIRME = 860.0           # d: de la mano a la punta del firme, por encima de la rama
@@ -98,8 +98,8 @@ def cuerpo(atado: dict, r: float, peso: float = PESO):
                   suelo=float(c[2]) - r)
 
 
-def colgar(fin, atado: dict, r: float, aviso=None, deshace: bool = True) -> dict:
-    """La leña que sube, cuelga, baja y se suelta, con el motor. `fin`: el nudo apretado, en el mundo; `r`: el radio del
+def colgar(fin, atado: dict, r: float, aviso=None) -> dict:
+    """La leña que sube, cuelga y baja, con el motor. `fin`: el nudo apretado, en el mundo; `r`: el radio del
     palo de la ficha. Da los cuadros (`X`, de la mano al chicote, y `M`, la matriz del atado), los nodos que el nudo no
     trae (`firme`), dónde empieza cada fase (`fases`) y las fallas."""
     from ..fisica.contacto import EPS_ROCE
@@ -129,13 +129,7 @@ def colgar(fin, atado: dict, r: float, aviso=None, deshace: bool = True) -> dict
     corre("en el aire", CUELGA, [Mano(punta, Z, 0.0, FUERZA, 0.0)])
     baja = float(P.en_el_mundo(Ms[-1], [c])[0, 2] - c[2]) + AFLOJA
     corre("bajar", 0.8 + baja / RAPIDO + 0.7, [Mano(punta, -Z, RAPIDO, FUERZA, baja)])
-    if not deshace:
-        return {"X": X, "M": Ms, "firme": nf, "fases": fases, "fallas": fallas}
-    j = nf + LAZO
-    hacia = 0.5 * Z - Ms[-1][:3, :3] @ GIRO[:, 0]
-    corre("deshacer", 0.8 + SUELTA / SUELTA_RAPIDO + 0.7,
-          [Mano(np.arange(j - 2, j + 3), hacia, SUELTA_RAPIDO, SUELTA_FUERZA, SUELTA), Mano(punta, Z, 0.0, FUERZA, 0.0)])
-    return {"X": X, "M": Ms, "firme": nf, "fases": fases, "fallas": fallas, "lazo": j}
+    return {"X": X, "M": Ms, "firme": nf, "fases": fases, "fallas": fallas}
 
 
 def a_la_rama(p, t, rama: dict, cuelga: float, n: int) -> np.ndarray:
@@ -149,7 +143,7 @@ def a_la_rama(p, t, rama: dict, cuelga: float, n: int) -> np.ndarray:
 
 
 def no_sube(m: dict, atado: dict) -> list[str]:
-    """Las fallas de la leña: si no llega arriba, si cuelga inclinada, si no vuelve al suelo o si el chicote no se sale."""
+    """Las fallas de la leña: si no llega arriba, si cuelga inclinada o si no vuelve al suelo."""
     c, w, _ = centro_y_eje(atado)
     alto = np.array([P.en_el_mundo(M, [c])[0, 2] - c[2] for M in m["M"]])
     k = m["fases"]["en el aire"][1]
@@ -178,10 +172,6 @@ def armar(Xs, fases: dict, fallas: list, atado: dict, rama: dict, zc: float, r: 
         if clave not in hecho:
             hecho[clave] = firme_suelto(W[0], P.salida(W, 0, -1), h)
         sueltos.append(hecho[clave])
-    largo = max(len(f) for f in sueltos)
-    suelto = np.full((n_atado, largo, 3), np.nan)
-    for k, f in enumerate(sueltos):
-        suelto[k, :len(f)] = f
     m = motor(X[-1], atado, r, aviso=aviso)
     cuadros = [np.asarray(x, float) for x in m["X"]]
     corte = len(cuadros[0]) - n                           # de aquí al chicote, los mismos nodos que en el atado
@@ -192,15 +182,19 @@ def armar(Xs, fases: dict, fallas: list, atado: dict, rama: dict, zc: float, r: 
     for x in cuadros:
         arriba = a_la_rama(x[0], P.salida(x, 0, -1), rama, cuelga, n_f)
         firmes.append(np.vstack([x[corte::-1], arriba[1:]]))
-    X += [x[corte:] for x in cuadros]
-    F = len(X)
-    fases = {**fases, **{f: (n_atado + a, n_atado + b) for f, (a, b) in m["fases"].items()}}
+    alreves = list(range(fases[DESHACE[0]][0], fases[DESHACE[1]][1] + 1))[::-1]
+    X += [x[corte:] for x in cuadros] + [X[k] for k in alreves]
+    F, suelta = len(X), n_atado + len(cuadros)
+    fases = {**fases, **{f: (n_atado + a, n_atado + b) for f, (a, b) in m["fases"].items()}, "deshacer": (suelta, F - 1)}
     Ms = np.repeat(np.eye(4)[None], F, axis=0)
-    Ms[n_atado:] = m["M"]
+    Ms[n_atado:suelta] = m["M"]
+    suelto = np.full((F, max(len(f) for f in sueltos), 3), np.nan)
+    for k, i in [*enumerate(range(n_atado)), *enumerate(alreves, suelta)]:
+        suelto[k, :len(sueltos[i])] = sueltos[i]
     cuerdas = {"firme-suelto": {"desde": 0, "pos": suelto}, "firme": {"desde": n_atado, "pos": np.asarray(firmes)}}
     con_quiebre, peor = [], {}
-    for nombre, de, a in (("firme-suelto", 0, n_atado), ("firme", n_atado, F)):
-        q, w = P.quiebres(X[de:a], {nombre: {"desde": 0, "pos": cuerdas[nombre]["pos"]}}, a - de,
+    for nombre, de, a in (("firme-suelto", 0, n_atado), ("firme", n_atado, suelta)):
+        q, w = P.quiebres(X[de:a], {nombre: {"desde": 0, "pos": cuerdas[nombre]["pos"][:a - de]}}, a - de,
                           [(nombre, True), ("X", False)], atado=n_atado if not de else 0)
         con_quiebre += q
         peor[nombre] = w

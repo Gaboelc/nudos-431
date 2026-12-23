@@ -2724,7 +2724,7 @@ def _sube_sin_motor(recibe: list, sube: float = 36.0, vuelve: float = 0.0):
         alto = np.r_[np.linspace(0.0, sube, 8), np.full(4, sube), np.linspace(sube, vuelve, 8), np.full(4, vuelve)]
         Ms = [P.matriz(np.eye(3), [0.0, 0.0, z]) for z in alto]
         return {"X": [x + [0.0, 0.0, z] for z in alto], "M": Ms, "firme": nf, "fallas": [],
-                "fases": {"subir": (0, 7), "en el aire": (7, 11), "bajar": (11, 19), "deshacer": (19, 23)}}
+                "fases": {"subir": (0, 7), "en el aire": (7, 11), "bajar": (11, 23)}}
     return motor
 
 
@@ -2732,7 +2732,7 @@ def _escena_de_la_lena(recibe=None, **kw):
     from nudos.escenas33 import braza as EB
     _, atado, rama = _lena()
     Xs = [_braza_falsa(0.0)] * 5 + [_braza_falsa(w) for w in np.linspace(0.0, 1.0, 10)]
-    return EB.armar(Xs, {"paso 1": (0, 4), "apretar": (4, 14)}, [], atado, rama, 5.5, 5.0, L.CUELGA["braza"],
+    return EB.armar(Xs, {"paso 1": (0, 1), "paso 4": (1, 2), "paso 5": (2, 4), "apretar": (4, 14)}, [], atado, rama, 5.5, 5.0, L.CUELGA["braza"],
                     motor=_sube_sin_motor([] if recibe is None else recibe, **kw)), Xs
 
 
@@ -2758,7 +2758,7 @@ def test_el_nudo_de_la_lena_va_en_el_medio_y_el_firme_sube_desde_el_por_la_rama(
     c, w, largo = EB.centro_y_eje(atado)
     k = e.fases["subir"][0]
     firme = e.cuerdas["firme"]
-    assert firme["desde"] == k and len(firme["pos"]) == len(e.X) - k
+    assert firme["desde"] == k and k + len(firme["pos"]) == e.fases["deshacer"][0] == e.fases["bajar"][1] + 1
     en_la_rama, r, _ = L.en_la_rama(rama, L.CUELGA["braza"])
     largos = []
     for i, f in enumerate(firme["pos"]):
@@ -2776,6 +2776,19 @@ def test_el_nudo_de_la_lena_va_en_el_medio_y_el_firme_sube_desde_el_por_la_rama(
     f = f[np.isfinite(f[:, 0])]
     assert abs((f[-1] - c) @ w) > largo / 2 + 30.0 and f[-1, 2] == pytest.approx(0.5) and f[:, 2].min() > 0.4
     assert np.allclose(e.movimientos["atado"][:k], np.eye(4)) and e.movimientos["atado"][k + 7][2, 3] == pytest.approx(36.0)
+
+
+def test_la_vuelta_de_la_lena_se_deshace_como_se_hizo_al_reves():
+    from nudos.escenas33 import braza as EB
+    e, _ = _escena_de_la_lena()
+    a, b = e.fases["deshacer"]
+    de, hasta = e.fases["paso 4"][0], e.fases["paso 5"][1]
+    assert b == len(e.X) - 1 and b - a == hasta - de
+    assert all(np.array_equal(e.X[a + i], e.X[hasta - i]) for i in range(b - a + 1))
+    assert np.allclose(e.movimientos["atado"][a:], np.eye(4))
+    pos = e.cuerdas["firme-suelto"]["pos"]
+    assert np.array_equal(pos[a], pos[hasta], equal_nan=True) and np.isnan(pos[e.fases["subir"][0]]).all()
+    assert EB.DESHACE == ("paso 4", "paso 5")
 
 
 def test_la_lena_que_no_sube_o_que_no_vuelve_al_suelo_es_una_falla():

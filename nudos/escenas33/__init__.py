@@ -18,8 +18,7 @@ pide al motor»), con piezas comunes:
 - `rama`: el puño de mono, que se lanza por encima de la rama alta, con el motor;
 - `balde`: el ballestrinque doble en el poste de la repisa, con su firme hasta el asa del balde, que se llena con el
   motor;
-- `braza`: la vuelta de braza en el atado de leña, que sube desde la rama, cuelga con su peso, baja y se suelta, con el
-  motor;
+- `braza`: la vuelta de braza en el atado de leña, que sube desde la rama, cuelga con su peso y baja, con el motor;
 - `al_dia`: si los cruces del atado guardado son los de la especificación de hoy; una escena no se arma si no lo son;
 - `dibujo`: la escena dibujada en su lugar, con Blender.
 

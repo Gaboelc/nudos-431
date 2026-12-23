@@ -105,8 +105,8 @@ LINEAS["balde-en-el-poste"] = {
 LINEAS["atado-de-lena"] = {
     "lugar": "lena",
     "fases": [(("paso 1", "paso 5"), 4.0, "braza"), ("apretar", 1.0, "braza-cerca"), ("subir", 1.0, "atado-sube"),
-              ("en el aire", 1.0, "braza-arriba"), ("bajar", 1.0, "atado-sube"), ("deshacer", 1.0, "atado-sube")],
-    "final": ["atado-sube", "lena-oeste"],
+              ("en el aire", 1.0, "braza-arriba"), ("bajar", 1.0, "atado-sube"), ("deshacer", 4.0, "braza-cerca")],
+    "final": ["braza", "lena-oeste"],
 }
 MANTA = (0.80, 0.74, 0.62)
 BALDE, ALAMBRE = (0.23, 0.41, 0.63), (0.45, 0.45, 0.47)
