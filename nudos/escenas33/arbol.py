@@ -163,6 +163,10 @@ def armar(Xs: list, fases: dict, fallas: list, arbol: dict, z: float, nudo, h: f
     X = [cola_colgada(doblado(P.en_el_mundo(M, Q), o, d, v, desde, INCLINA_R, ang), o, d, r) for Q in Xs]
     i0, i1 = fases["apretar"]
     lineas = []
+
+    def entera(C):
+        """La curva con sus puntos cada h o un poco menos, de punta a punta: su final es donde empieza el nudo."""
+        return P.remuestrear(C, P.largo(C) / math.ceil(P.largo(C) / h))
     for k, W in enumerate(X):
         g = float(P.suave((k - i0) / (i1 - i0)))
         w0 = _u(W[0] - W[3])
@@ -170,14 +174,14 @@ def armar(Xs: list, fases: dict, fallas: list, arbol: dict, z: float, nudo, h: f
         tensa = _repartida(P.unir(*linea(W[0], w0, q, -t, COMBA)), NODOS)
         L = g * tensa + (1.0 - g) * _repartida(P.curva(W[0], w0, q, -t, comba=FLOJA), NODOS) if g < 1.0 else tensa
         lineas.append(L[::-1])
-    lineas[-1] = P.remuestrear(lineas[-1], h)
+    lineas[-1] = entera(lineas[-1])
     n_atado = len(X)
     i = donde_empieza_el_nudo(X[-1])
     ls, xs, malas, med = viento(lineas[-1], X[-1], i)
     lineas += ls
     X += xs
     fases["viento"] = (n_atado - 1, len(X) - 1)
-    lineas = [P.remuestrear(P.unir(nudo, L), h) for L in lineas]
+    lineas = [entera(P.unir(nudo, L)) for L in lineas]
     pos = np.full((len(X), max(len(L) for L in lineas), 3), np.nan)
     for k, L in enumerate(lineas):
         pos[k, :len(L)] = L

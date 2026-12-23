@@ -68,7 +68,7 @@ def escena():
     tramos = _tramos(4)
     tramos.append(_Tramo(6, [_nudo(1.0)] * 3, []))   # el apretado
     Xs, fases, fallas = P.seguidos(tramos, 5, 0.2)
-    return E.armar(Xs, fases, fallas, _pies(), 2.5, L.PERIMETRO_ALTO, L.PERIMETRO_COMBA, tensar=_sin_motor,
+    return E.armar(Xs, fases, fallas, _pies(), 2.5, L.PERIMETRO_ALTO, E.COMBA, tensar=_sin_motor,
                    aviso=lambda *_: None)
 
 
@@ -136,9 +136,10 @@ def test_las_cuerdas_se_juntan_y_cubren_hasta_el_final(escena):
 
 
 def test_al_final_todos_los_tramos_quedan_con_su_comba(escena):
+    assert E.COMBA == 3.0 and L.PERIMETRO_COMBA == 6.0        # tensos solo en la escena (Gabriel, 23 dic: «Todos tensos»)
     for nombre, c in escena.cuerdas.items():
         if nombre.startswith("tramo-") and nombre != f"tramo-{E.FOCAL}-{E.ORDEN[0]}":
-            assert comba(c["pos"][-1]) == pytest.approx(L.PERIMETRO_COMBA, abs=0.3), nombre
+            assert comba(c["pos"][-1]) == pytest.approx(E.COMBA, abs=0.3), nombre
     floja = escena.cuerdas[f"tramo-{E.FOCAL}-{E.ORDEN[0]}"]
     antes = floja["pos"][escena.fases["tensar"][0] - floja["desde"]]
     assert comba(antes) == pytest.approx(E.FLOJA, abs=1.0)
@@ -185,7 +186,7 @@ def test_el_perimetro_se_tensa_casi_sin_aire_y_el_del_motor_queda_como_estaba(mo
     pide = []
     tramos = _tramos(4) + [_Tramo(6, [_nudo(1.0)] * 3, [])]
     Xs, fases, fallas = P.seguidos(tramos, 5, 0.2)
-    E.armar(Xs, fases, fallas, _pies(), 2.5, L.PERIMETRO_ALTO, L.PERIMETRO_COMBA, aviso=lambda *_: None,
+    E.armar(Xs, fases, fallas, _pies(), 2.5, L.PERIMETRO_ALTO, E.COMBA, aviso=lambda *_: None,
             tensar=lambda q, **k: pide.append(k) or _sin_motor(q))
     assert [k["aire"] for k in pide] == [E.TENSA_AIRE]
 
