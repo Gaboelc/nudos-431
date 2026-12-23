@@ -73,7 +73,7 @@ La orilla del asta va tensa entre los dos ojales, como una cinta: se aparta 0,5 
 | Lo que recorre la orilla que más se mueve | 78 d (62 cm), a 1,4 m/s como mucho | |
 | A la pila | 0,6 d | 0,6 d |
 | Al suelo | 34 d | |
-| Se atraviesa a sí misma | en 93 de 121 cuadros mirados, hasta 1,7 d, en el pliegue de una esquina que cuelga | no |
+| Se atraviesa a sí misma | en 93 de 121 cuadros mirados, hasta 1,7 d, en el pliegue de una esquina que cuelga; en Blender se ve un par de segundos, como una mancha oscura chica | no |
 | Subpasos sin converger | 0 de 1.680 | |
 | Cuesta | 0,39 s por cuadro (6 min la escena), 8 MB | nada |
 
@@ -86,7 +86,7 @@ La orilla del asta va tensa entre los dos ojales, como una cinta: se aparta 0,5 
 | Pañoleta | 54 d | no | no | 0,09 s por cuadro, 4 MB |
 | Medias (péndulos rígidos) | 30 y 22 d | 0,1 d | 0,1 d | casi nada, 10 MB cada una |
 
-Ningún subpaso sin converger; nada baja de 122 d del suelo ni entra en la cuerda. En la toma del video donde sale el tendedero (`tendedero-b`) hoy solo entra la toalla, en una orilla: la camisa, la pañoleta y las medias no se ven.
+Ningún subpaso sin converger; nada baja de 122 d del suelo ni entra en la cuerda. En la escena con viento (la mariposa, toma `tendedero-b`) solo entra la toalla, en una orilla. Las demás prendas salen en la de la margarita (tomas `ropa` y `largo-lejos`), que según sus planos va sin viento. La toma de esta prueba es `ropa`, donde se ven casi todas.
 
 **Las tomas en Blender** (960 × 540, 16 muestras, 30 cuadros por segundo): dibujar con la tela del motor cuesta lo mismo que hoy (180 cuadros de la bandera, 81 s contra 73 s). `bandera-medio` va sin el pasto en las dos versiones, porque ahí no se ve el suelo: la imagen es la misma y Blender pide 4,9 GB en vez de 6,6.
 
@@ -98,4 +98,11 @@ Ningún subpaso sin converger; nada baja de 122 d del suelo ni entra en la cuerd
 - El dibujo: nada por cuadro. Ningún 4K de los 33 está hecho, así que no se repite ninguno; sí las previas de esos nueve nudos.
 - El código que falta: que cada una de las nueve escenas pida su tela con su propio viento y la entregue por cuadro. El dibujo de las escenas ya recibe telas por cuadro (`dibujo.telas_de`, que hoy usa el saco). Falta también que la tela siga entre fases: la bandera al bajar (cornamusa) y la lona y la tienda después de «soltar», donde la cuerda deja de tirar. Eso no está probado.
 - Lo que no se mueve con la tela: las cuerdas. Aquí cada tela va sujeta a donde está hoy su cuerda.
+
+**La recomendación** (decide Gabriel):
+
+1. **La bandera: sí.** Es donde más se nota: hoy es una tabla que gira. Tres nudos, 0,16 s por cuadro.
+2. **La lona de la leña: sí, con un cambio.** Que choque consigo misma, para quitar la mancha del pliegue. El viento de la prueba lo elegí yo: hay que acordarlo con el de la cuerda.
+3. **La tienda: sí, después de las otras.** Se nota menos: el techo se infla suave, hasta 15 cm. Es la más cara (9 min por escena) y son cuatro nudos. De paso corrige la pared que hoy asoma por el alero.
+4. **La ropa: solo la toalla,** que es lo que se ve en la escena con viento (la mariposa). Las demás salen en la margarita, que va sin viento: moverlas pediría cambiar su plano. La camisa, además, es la más cara (unos 5 s por cuadro).
 
