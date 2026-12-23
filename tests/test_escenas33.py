@@ -1397,7 +1397,9 @@ def test_el_diagonal_tiene_las_fases_que_piden_sus_planos(diagonal):
     assert set(e.fases) == {f"paso {i}" for i in range(1, 8)} | {"ollas"}
     assert e.fases["paso 7"] == (6, 8)
     assert e.fases["ollas"] == (8, len(e.X) - 1)
-    assert (e.fases["ollas"][1] - e.fases["ollas"][0]) / P.FPS == pytest.approx(6.0)
+    assert (e.fases["ollas"][1] - e.fases["ollas"][0]) / P.FPS == pytest.approx(6.1)
+    from nudos.apoyo import llegadas
+    assert max(a.cuadro for a in llegadas({"movimientos": e.movimientos}, diagonal[4])) < e.fases["ollas"][1] - 3
 
 
 def test_el_cruce_no_se_mueve_y_es_la_copia_del_lugar(diagonal):
@@ -3010,8 +3012,8 @@ def test_que_escenas_de_los_33_entran_al_video():
     from nudos import RAIZ
     from nudos import escenas33 as E33
     from nudos.spec import cargar
-    assert E33.EN_EL_VIDEO == {"linterna-en-la-entrada"}
-    assert {r.stem for r in (RAIZ / "specs").glob("*.yaml") if E33.tiene(cargar(r.stem))} == {"presilla-de-alondra"}
+    assert E33.EN_EL_VIDEO == {"linterna-en-la-entrada", "diagonales-de-la-mesa"}
+    assert {r.stem for r in (RAIZ / "specs").glob("*.yaml") if E33.tiene(cargar(r.stem))} == {"presilla-de-alondra", "amarre-diagonal"}
 
 
 def test_una_escena_entra_al_video_solo_con_su_dibujo_conectado(monkeypatch, tmp_path):

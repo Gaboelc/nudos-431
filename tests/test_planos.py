@@ -153,7 +153,8 @@ def _redondo(mueve: bool = True) -> dict:
 
 
 def _simple(mueve: bool = True) -> dict:
-    return _viento_desde({**_pasos(3), "apretar": [360, 540], "correr": [540, 720]}, 720, mueve)
+    return _viento_desde({**_pasos(3), "apretar": [360, 540], "correr": [540, 720], "atar al poste": [720, 1530],
+                          "apretar en el poste": [1530, 1628]}, 1628, mueve)
 
 
 def _escota(mueve: bool = True) -> dict:
@@ -843,7 +844,7 @@ def _segmentos(hp: PL.Horario) -> dict:
 
 USO = {"mariposa-alpina": "colgar", "margarita": "ropa", "puno-de-mono": "lanzar", "ballestrinque": "tensar",
        "presilla-de-alondra": "colgar", "rizo": "empujar", "cabeza-de-turco": "subir", "ocho": "correr",
-       "nudo-aguja": "izar", "simple": "correr", "ocho-doble": "colgar", "tensor": "paso 6",
+       "nudo-aguja": "izar", "simple": "viento", "ocho-doble": "colgar", "tensor": "paso 6",
        "refuerzo-de-cabo": "pasar", "as-de-guia-espanol": "levantar", "vuelta-de-braza": "subir",
        "arnes-de-hombre": "arrastrar", "silla-de-bombero": "arrastrar", "amarre-tripode": "llenar",
        "amarre-diagonal": "ollas", "ballestrinque-doble": "llenar", "constrictor": "levantar", "adujado": "sacar el seno", "eslinga-de-barril": "despegar",

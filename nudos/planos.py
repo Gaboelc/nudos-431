@@ -378,9 +378,13 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
     "ojal-del-toldo": (
         Plano("atar", (Voz("para"), Voz("hace")), (Motor("paso 1", 4.0, a="paso 3", rampa=True),), ((0.0, "ojal"),),
               minimo=8.0),
-        Plano("por-que", (Voz("por-que"),), (Motor("apretar", 1.0),), ((0.0, "ojal-cerca"),), minimo=5.0, cola=0.4),
-        Plano("correr", (Voz("uso"),), (Motor("correr", 1.0, espera=0.4), *_VIENTO), ((0.0, "esquina-poste"),),
-              minimo=3.0, sigue=True, pide="viento"),
+        # El porqué, entero sobre el simple: se aprieta y corre hasta el ojal. La cuerda se tensa y después se ata al poste:
+        # el corte llega con las vueltas puestas, y los dos cotes van callados, unos 5 s (Gabriel, 23 dic: «La B»).
+        Plano("por-que", (Voz("por-que"),), (Motor("apretar", 1.0, a="correr"),), ((0.0, "ojal-cerca"),), minimo=7.5,
+              cola=0.4),
+        Plano("al-poste", (), (Motor("atar al poste", 5.0), Motor("apretar en el poste", 1.0, espera=0.0)),
+              ((0.0, "poste-nudo"),), minimo=5.0),
+        Plano("viento", (Voz("uso"),), _VIENTO, ((0.0, "esquina-poste"),), minimo=3.0, sigue=True, pide="viento"),
         Plano("topado", (), (), ((0.0, "ojal-cerca"),), minimo=4.0, silencio=SILENCIO, pide="viento"),
         Plano("lejos", (Voz("cierre"),), (), ((0.0, "esquina-alta"), (1.0, "poste-lejos")), minimo=6.0,
               cola=FIN_CAPITULO, pide="viento"),
@@ -714,7 +718,7 @@ REEL.update({
     "driza-en-la-cornamusa": _reel_33(_VIENTO, "bandera-medio", "cornamusa-cerca", "asta-entera", "viento"),
     "asta-de-dos-palos": _reel_33((Motor("izar", 2.0, espera=0.1), *_VIENTO), "asta-medio", "amarres-cerca",
                                   "asta-entera", "viento"),
-    "ojal-del-toldo": _reel_33((Motor("correr", 1.0, espera=0.1), *_VIENTO), "esquina-poste", "ojal-cerca",
+    "ojal-del-toldo": _reel_33(_VIENTO, "esquina-poste", "ojal-cerca",
                                "poste-lejos", "viento"),
     "farol-del-comedor": _reel_33((Motor("colgar", 1.0, espera=0.1),), "mesa-farol", "farol-cerca", "comedor-mesa"),
     "cuerda-del-toldo": _reel_33(_VIENTO, "esquina-c", "escota-cerca", "arbol-c", "viento"),
