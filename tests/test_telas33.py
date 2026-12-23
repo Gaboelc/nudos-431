@@ -78,7 +78,7 @@ def test_dos_capas_no_se_cruzan():
     n = lona.n // 2
     abajo, arriba = lona.donde
     X = lona.X0.copy()
-    capas = C.Capas(arriba, abajo, np.full(n, 0.3), lambda X: np.tile(Z, (n, 1)), np.zeros(n, bool), k=10.0, pega=0.05)
+    capas = C.Capas(arriba, abajo, np.full(n, 0.3), lambda X: np.tile(Z, (n, 1)), k=10.0, pega=0.05)
     capas.empezar(X, None)
     X[arriba, 2] = -0.5
     F = _suma(capas, X)
@@ -182,3 +182,16 @@ def test_la_pared_no_asoma_por_el_techo():
     techo, pared = V[:, :1170].reshape(2, 45, 26, 3), V[:, 1170:1485].reshape(2, 45, 7, 3)
     lejos = np.linalg.norm(techo - pared[:, :, :1], axis=3).min(2)
     assert lejos.max() < 1e-3
+
+
+def test_la_espalda_de_la_camisa_sigue_al_frente():
+    """Quieta, la camisa es la de hoy; corrida de lado, se corre entera, con la espalda detrás."""
+    o = next(q for q in L.lugar("arboles").objetos if q.tipo == "ropa" and q.datos["prenda"] == "camisa")
+    V = np.asarray(L.malla_ropa(o.datos)["V"], float)
+    calla = lambda *a, **k: None
+    guarda, S.mover = S.mover, lambda c, *a, **k: ([c.x, c.x + [3.0, 0, 0]], {})
+    try:
+        t = S.prenda(o.datos, S.campo_ropa(o.datos["w"]), 1.0, aviso=calla)
+    finally:
+        S.mover = guarda
+    assert t.X[0] == pytest.approx(V, abs=1e-3) and t.X[1] == pytest.approx(V + [3.0, 0, 0], abs=1e-3)

@@ -27,6 +27,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 import numpy as np
+from scipy.spatial import cKDTree
 
 from .. import lugares as L
 from ..fisica.conjunto import Apoyo, Capas, Conjunto, PiezaLona, Suelo, Union
@@ -441,7 +442,9 @@ def media(d: dict, campo: Campo, segundos: float, previo: float = PREVIO) -> Tel
 
 def prenda(d: dict, campo: Campo, segundos: float, previo: float = PREVIO, asienta: float = 1.0, aviso=print,
            guarda=None) -> Tela:
-    """Una prenda del tendedero largo (los datos de su objeto en `lugares.arboles`) en el viento `campo`."""
+    """Una prenda del tendedero largo (los datos de su objeto en `lugares.arboles`) en el viento `campo`. La camisa va en
+    una sola capa con el peso de las dos: el motor mueve el frente y la espalda lo sigue. Con las dos capas cosidas por los
+    costados se arrugaba como un trapo."""
     if d["prenda"] == "media":
         return media(d, campo, segundos, previo)
     que, ancho = d["prenda"], float(d["ancho"])
@@ -459,24 +462,24 @@ def prenda(d: dict, campo: Campo, segundos: float, previo: float = PREVIO, asien
     P[i, j] = m["V"]
     dentro = np.zeros((nu, nv), bool)
     dentro[i, j] = True
-    lona = LonaCosida([Pano(P, dentro)], gramaje=ROPA_GRAMAJE[que], **ROPA)
+    f = int(np.argmin(np.abs(v - (L.TOALLA_DOBLEZ * largo if que == "toalla" else float(d["alto"])))))
+    una = que == "camisa"
+    lona = LonaCosida([Pano(P, dentro & (np.arange(nv) <= f) if una else dentro)], gramaje=ROPA_GRAMAJE[que] * (1 + una),
+                      **{q: x * (1 + una) if q != "blando" else x for q, x in ROPA.items()})
     D = lona.donde[0].reshape(nu, nv)
     u = np.linspace(-ancho / 2, ancho / 2, nu)
     prensa = np.unique(np.concatenate([np.flatnonzero(np.abs(u - x) <= 1.6) for x in L.prensas_de(que, ancho)]))
     apoyos = [Apoyo(np.arange(lona.n), cilindro(medio, medio + w, L.DRIZA_R + 0.15), mu=0.3)]
-    if doblada:
-        f = int(np.argmin(np.abs(v - (L.TOALLA_DOBLEZ * largo if que == "toalla" else float(d["alto"])))))
-        fijos = D[:, f] if que == "toalla" else D[prensa, f]
+    if una:
+        fijos = D[prensa, f]
+    elif doblada:
+        fijos = D[:, f]
         jj = np.arange(f)
         jj = jj[2 * f - jj < nv]
         a, b = D[:, jj].ravel(), D[:, 2 * f - jj].ravel()
         ok = (a >= 0) & (b >= 0)
         a, b = a[ok], b[ok]
-        cosida = np.zeros(len(a), bool)
         separa = np.minimum(ROPA_SEPARA, np.maximum((lona.X0[a] - lona.X0[b]) @ n_, 0.02))
-        if que == "camisa":
-            # Las orillas de los costados y las mangas, cosidas; lo demás, el frente siempre delante de la espalda.
-            cosida = np.linalg.norm(lona.X0[a] - lona.X0[b], axis=1) < 0.35
         N0 = lona.normales(lona.X0)
         sa, sb = np.sign(N0[a] @ n_), np.sign(N0[b] @ n_)
 
@@ -484,15 +487,29 @@ def prenda(d: dict, campo: Campo, segundos: float, previo: float = PREVIO, asien
             N = lona.normales(X)
             e = sa[:, None] * N[a] + sb[:, None] * N[b]
             return e / np.maximum(np.linalg.norm(e, axis=1), 1e-9)[:, None]
-        apoyos.append(Capas(a, b, separa, normal, cosida, k=10.0, pega=1.0 if que == "camisa" else 0.05))
+        apoyos.append(Capas(a, b, separa, normal, k=10.0, pega=0.05))
     else:
         fijos = D[prensa, 0]
     # Las dos capas juntas reciben el viento de una.
-    pieza = PiezaLona(lona, cn=0.6 if doblada else 1.2, capa=0.1 if doblada else 0.2, interno=0.02)
+    dos = doblada and not una
+    pieza = PiezaLona(lona, cn=0.6 if dos else 1.2, capa=0.1 if dos else 0.2, interno=0.02)
     c = Conjunto([(pieza, lona.X0)], fijos=np.unique(fijos[fijos >= 0]), apoyos=apoyos)
     X, med = mover(c, campo, segundos, previo, None, aviso, asienta, que, guarda=guarda)
-    X = np.asarray(X)[:, D[i, j]]
-    return Tela(que, X, m["F"], medidas=med)
+    X = np.asarray(X)
+    if una:
+        return Tela(que, _con_su_espalda(X, lona, D, P, i, j, f), m["F"], medidas=med)
+    return Tela(que, X[:, D[i, j]], m["F"], medidas=med)
+
+
+def _con_su_espalda(X, lona, D, P, i, j, f: int) -> np.ndarray:
+    """Los vértices (i, j) de una prenda doblada en la fila `f`, con el motor solo en el frente: cada uno de la espalda
+    guarda, sobre el nodo del frente que tiene delante (o el más cercano), la distancia que tenía."""
+    hay = np.argwhere(D >= 0)
+    con = hay[cKDTree(hay).query(np.column_stack([i, np.where(j > f, 2 * f - j, j)]))[1]]
+    n, lejos = D[con[:, 0], con[:, 1]], P[i, j] - P[con[:, 0], con[:, 1]]
+    N0 = lona.normales(lona.X0)[n]
+    fuera = np.einsum("ni,ni->n", lejos, N0)[:, None]
+    return np.stack([x[n] + fuera * lona.normales(x)[n] + (lejos - fuera * N0) for x in X.astype(float)]).astype(np.float32)
 
 
 # --------------------------------------------------------------------------
@@ -548,7 +565,6 @@ class Cruces:
         self.n = n
 
     def en(self, X) -> tuple[int, float]:
-        from scipy.spatial import cKDTree
         X = np.asarray(X, float)
         A, B = X[self.E[:, 0]], X[self.E[:, 1]]
         P, Q, R = (X[self.T[:, k]] for k in range(3))

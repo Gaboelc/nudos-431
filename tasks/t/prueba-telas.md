@@ -39,7 +39,7 @@ Un video corto, lado a lado, de hoy y de la prueba, con la misma toma y el mismo
 
 En curso (22 dic). Rama `claude/prueba-telas-e739f6`, sin PR. Todo va apagado: ninguna escena ni ningún video lo usa.
 
-**El código.** `nudos/escenas33/telas.py` (una función por tela), `telas_dibujo.py` (el dibujo sencillo) y `telas_prueba.py` (las corridas, las medidas y las tomas: `python -m nudos.escenas33.telas_prueba <bandera|tienda|ropa|lona> [motor|mide|dibuja]`). Al motor le hicieron falta tres cosas, que sin pedirlas no cambian nada: los apoyos lisos y las capas de tela (`conjunto.Apoyo`, `Capas`), la tela cosida de varios paños (`tela.LonaCosida`) y el aire sobre un cuerpo cerrado (`viento.aire_en_cuerpo`). En Blender, `con_telas` también mueve estas telas (`MOVIDAS`). Pruebas: `tests/test_telas33.py`.
+**El código.** `nudos/escenas33/telas.py` (una función por tela), `telas_dibujo.py` (el dibujo sencillo) y `telas_prueba.py` (las corridas, las medidas y las tomas: `python -m nudos.escenas33.telas_prueba <bandera|tienda|ropa|lona> [motor|mide|dibuja]`; en Blender, `prepara`, `pinta` y `junta`). Al motor le hicieron falta tres cosas, que sin pedirlas no cambian nada: los apoyos lisos y las capas de tela que no se cruzan (la toalla doblada) (`conjunto.Apoyo`, `Capas`), la tela cosida de varios paños (`tela.LonaCosida`) y el aire sobre un cuerpo cerrado (`viento.aire_en_cuerpo`). En Blender, `con_telas` también mueve estas telas (`MOVIDAS`). Pruebas: `tests/test_telas33.py`.
 
 **La bandera** (izar y 15 s de viento, el de `redondo.campo()`):
 
@@ -82,15 +82,19 @@ La orilla del asta va tensa entre los dos ojales, como una cinta: se aparta 0,5 
 | Prenda | Lo que recorre | Se atraviesa | Hoy | Cuesta |
 | --- | --- | --- | --- | --- |
 | Toalla | 55 d | 0,5 d, entre sus dos mitades | 0,2 d | 0,74 s por cuadro, 12 MB |
-| Camisa | CAMISA | | 0,6 d | unos 5 s por cuadro |
+| Camisa, en una sola capa | 80 d | 0,5 d, el frente con la espalda | 0,3 d | 0,24 s por cuadro, 15 MB |
 | Pañoleta | 54 d | no | no | 0,09 s por cuadro, 4 MB |
 | Medias (péndulos rígidos) | 30 y 22 d | 0,1 d | 0,1 d | casi nada, 10 MB cada una |
 
-Ningún subpaso sin converger; nada baja de 122 d del suelo ni entra en la cuerda. En la escena con viento (la mariposa, toma `tendedero-b`) solo entra la toalla, en una orilla. Las demás prendas salen en la de la margarita (tomas `ropa` y `largo-lejos`), que según sus planos va sin viento. La toma de esta prueba es `ropa`, donde se ven casi todas.
+Ningún subpaso sin converger; nada baja de 107 d del suelo ni entra en la cuerda.
+
+La camisa salió mal la primera vez: con el frente y la espalda cosidos por los costados se arrugó como un trapo (`ropa-camisa-dos-capas-tira.png`) y costó 5 s por cuadro. Lo que sirvió: el motor mueve una sola capa con el peso de las dos, y la espalda sigue al frente.
+
+En la escena con viento (la mariposa, toma `tendedero-b`) solo entra la toalla, en una orilla. Las demás prendas salen en la de la margarita (tomas `ropa` y `largo-lejos`), que según sus planos va sin viento. La toma de esta prueba es `ropa`, donde se ven casi todas.
 
 **Las tomas en Blender** (960 × 540, 16 muestras, 30 cuadros por segundo): dibujar con la tela del motor cuesta lo mismo que hoy (180 cuadros de la bandera, 81 s contra 73 s). `bandera-medio` va sin el pasto en las dos versiones, porque ahí no se ve el suelo: la imagen es la misma y Blender pide 4,9 GB en vez de 6,6.
 
-**Que la tela choque consigo misma.** El motor ya usa `ipctk`, que lo sabe hacer. Medido en la lona, buscar los pares, empujarlos y acortar el paso suma unos 9 ms por iteración de Newton a los 46 que tarda hoy: cerca de un 20 % más. No está medido cuántas iteraciones de más pediría. La malla de partida tiene que venir sin cruces, y hoy la de la camisa, las medias y la toalla ya los traen.
+**Que la tela choque consigo misma.** El motor ya usa `ipctk`, que lo sabe hacer. Medido en la lona, buscar los pares, empujarlos y acortar el paso suma unos 9 ms por iteración de Newton a los 46 que tarda hoy: cerca de un 20 % más. No está medido cuántas iteraciones de más pediría. La malla de partida tiene que venir sin cruces, y hoy las de la camisa, las medias y la toalla ya los traen.
 
 **Lo que costaría llevarlo a los videos.**
 
@@ -105,5 +109,5 @@ Ningún subpaso sin converger; nada baja de 122 d del suelo ni entra en la cuerd
 1. **La bandera: sí.** Es donde más se nota: hoy es una tabla que gira. Tres nudos, 0,16 s por cuadro.
 2. **La lona de la leña: sí, con un cambio.** Que choque consigo misma, para quitar la mancha del pliegue. El viento de la prueba lo elegí yo: hay que acordarlo con el de la cuerda.
 3. **La tienda: sí, después de las otras.** Se nota menos: el techo se infla suave, hasta 15 cm. Es la más cara (9 min por escena) y son cuatro nudos. De paso corrige la pared que hoy asoma por el alero.
-4. **La ropa: solo la toalla,** que es lo que se ve en la escena con viento (la mariposa). Las demás salen en la margarita, que va sin viento: moverlas pediría cambiar su plano. La camisa, además, es la más cara (unos 5 s por cuadro).
+4. **La ropa: solo la toalla,** que es lo que se ve en la escena con viento (la mariposa). Las demás salen en la margarita, que va sin viento: moverlas pediría cambiar su plano.
 

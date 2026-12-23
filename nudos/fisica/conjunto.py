@@ -241,14 +241,13 @@ class Apoyo:
 
 @dataclass(eq=False)
 class Capas:
-    """Dos capas de una tela que no se cruzan (las mitades de una toalla en la cuerda, el frente y la espalda de una
-    camisa): el nodo `i` de cada par va delante del `j`, a `separa` d o más en la dirección que da `normal(X)` al empezar
-    el subpaso. Donde `cosida`, justo a esa distancia. `pega` (N/d) no las deja correrse una sobre otra."""
+    """Dos capas de una tela que no se cruzan (las mitades de una toalla en la cuerda): el nodo `i` de cada par va delante
+    del `j`, a `separa` d o más en la dirección que da `normal(X)` al empezar el subpaso. `pega` (N/d) no las deja correrse
+    una sobre otra."""
     i: np.ndarray
     j: np.ndarray
     separa: np.ndarray
     normal: object
-    cosida: np.ndarray
     k: float = K_APOYO
     pega: float = 0.0
     _n: np.ndarray | None = None
@@ -262,11 +261,10 @@ class Capas:
             self._n = self.normal(X)
         n, e = self._n, X[self.i] - X[self.j]
         falta = np.einsum("ni,ni->n", e, n) - self.separa
-        activa = self.cosida | (falta < 0)
-        k = np.where(activa, self.k, 0.0)
+        k = np.where(falta < 0, self.k, 0.0)
         E = 0.5 * float(k @ falta ** 2)
         nn = n[:, :, None] * n[:, None, :]
-        lado = np.where(self.cosida, self.k, self.pega)[:, None, None] * (np.eye(3) - nn)
+        lado = self.pega * (np.eye(3) - nn)
         fl = np.einsum("nij,nj->ni", lado, e)
         E += 0.5 * float(np.sum(fl * e))
         if orden == 0:
