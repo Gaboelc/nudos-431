@@ -4,7 +4,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-- **¿Una hoja con los 36 nudos terminados?** (22 dic; preguntada): el prusik y el tensor ajustable tenían el terminado más abierto que el nudo de verdad. Una hoja con los 36, dibujada desde `main`, para que marque cuáles no se parecen a los que ata. Recomendación: sí, después de las pruebas del atado; corregirlos antes de los videos finales y de la imprenta.
+- **La hoja con los 36 nudos terminados** (22 dic; **espera** la máquina): «Sí, prepárala». Marca cuáles no se parecen a los que ata.
 - **El tensor ajustable con el remate pegado a las vueltas** (22 dic; **espera** al atado): el terminado de la ficha y el apretado del video, hoy y corregidos. También la frase del paso 4, si cambia.
 - **La previa del prusik** (22 dic; **espera** la suite del atado y el turno de la tarjeta): el movimiento y el apretado, ya aprobados en el dibujo sencillo; ahora, con la imagen del video, en los dos formatos.
 - **La ficha entera del prusik y el permiso para publicar las páginas del prusik y del tensor ajustable** (22 dic; **espera** el PDF con el terminado de las vueltas juntas y la integración): los dos pasaron el filtro 1. En el prusik, la ficha corregida reemplaza el aviso; en el tensor ajustable, el paso 4 con el chicote por debajo. Se piden juntas para publicar una sola vez.
