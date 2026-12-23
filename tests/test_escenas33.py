@@ -3253,11 +3253,44 @@ def test_la_media_llave_queda_en_el_arbol_a_su_altura_con_el_firme_hacia_la_tien
     for k in (0, 900, arbol.fases["apretar"][1], len(arbol.X) - 1):
         q = pos[k][np.isfinite(pos[k][:, 0])]
         assert np.allclose(q[-1], arbol.X[k][0], atol=1e-6) and np.linalg.norm(q - c, axis=1).min() < 3.0
-    # Floja mientras se ata y tensa después.
+    # Tensa desde que se empieza a atar, y quieta hasta el viento (Gabriel, 23 dic: «Sí, ya tensa»).
     def cuelga(k):
         q = pos[k][np.isfinite(pos[k][:, 0])]
         return comba(q[np.linalg.norm(q - c, axis=1) > 25.0])
-    assert cuelga(0) > cuelga(arbol.fases["apretar"][1]) + 3.0
+    for k in (0, 900, arbol.fases["apretar"][1]):
+        assert cuelga(k) == pytest.approx(EAr.COMBA, abs=0.3)
+        assert np.linalg.norm(arbol.X[k][0] - arbol.X[0][0]) < 0.1
+
+
+def test_al_apretar_en_el_arbol_el_firme_queda_quieto_y_la_cuerda_sale_por_el_chicote():
+    """El motor aprieta jalando el firme; con la línea ya tensa, el firme no avanza. La curva del nudo es la del motor."""
+    from scipy.spatial import cKDTree
+    from nudos.escenas33 import arbol as EAr
+    Xs, fases = _atado_en_el_tronco()
+    a, b = fases["apretar"]
+    X = P.remuestrear(Xs[a], 0.2)                             # con sus nodos parejos, como el atado del motor
+    X = X[np.all(np.isfinite(X), axis=1)]
+    Xs[:a + 1] = [X] * (a + 1)
+    s = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(X, axis=0), axis=1))]
+    # Un apretado en que la cuerda entera avanza 18 d por el firme, sin cambiar de curva.
+    antes = X[0] + np.linspace(18.0, 0.0, 91)[:-1, None] * (X[0] - X[3]) / np.linalg.norm(X[0] - X[3])
+    larga = np.vstack([antes, X])
+    sl = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(larga, axis=0), axis=1))]
+    for i, k in enumerate(range(a, b + 1)):
+        c = 18.0 * i / (b - a)
+        Xs[k] = np.column_stack([np.interp(s + 18.0 - c, sl, larga[:, j]) for j in range(3)])
+    Ys = EAr.firme_quieto(Xs, fases)
+    assert all(np.array_equal(p, q) for p, q in zip(Ys[:a + 1], Xs[:a + 1]))
+    assert np.linalg.norm(Xs[b][0] - Xs[a][0]) > 17.0
+    for k in range(a, b + 1):
+        assert len(Ys[k]) == len(X) and np.abs(Ys[k][:250] - X[:250]).max() < 0.05
+    fina = P.remuestrear(X, 0.05)
+    fina = fina[np.all(np.isfinite(fina), axis=1)]
+    d = cKDTree(fina).query(Ys[b])[0]
+    assert d[:-95].max() < 0.1                                # la misma curva; los últimos 18 d siguen derecho
+    cola = np.diff(Ys[b][-88:], axis=0)
+    assert np.allclose(cola / np.linalg.norm(cola, axis=1)[:, None], cola[0] / np.linalg.norm(cola[0]), atol=1e-6)
+    assert np.linalg.norm(np.diff(Ys[b], axis=0), axis=1).sum() == pytest.approx(s[-1], abs=0.2)
 
 
 def test_la_cola_que_espera_detras_del_arbol_cuelga_y_las_vueltas_no_cambian():
