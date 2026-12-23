@@ -195,6 +195,15 @@ def tienda_motor() -> None:
     np.savez_compressed(DESTINO / "tienda-nodos.npz", X=t.nodos)
 
 
+def tienda_malla() -> None:
+    """La malla de la tienda de nuevo, de los nodos guardados, sin repetir la corrida."""
+    with np.load(DESTINO / "tienda-nodos.npz") as z:
+        X = z["X"]
+    k, panos, lona = T.lona_tienda()
+    V, m = T.tienda_en_su_malla(X, lona.X0, panos, lona.donde, k)
+    guardar("tienda", T.Tela("tienda", V, m["F"], medidas=leer("tienda")["medidas"]))
+
+
 def tienda_mide() -> None:
     d, l = leer("tienda"), L.lugar("tienda")
     X, m0 = d["X"].astype(float), L.malla_tienda()
@@ -221,8 +230,9 @@ def tienda_mide() -> None:
             m["palos_d"][o.nombre] = {"motor": round(float(dist.min()), 2),
                                       "hoy": round(float((al_eje(V[cerca], a, b) - r).min()), 2)}
     m["suelo_d"] = round(float(X[:, :, 2].min()), 2)
-    m["se_atraviesa"] = T.se_atraviesa(X, d["F"], cada=15)
-    m["se_atraviesa_hoy"] = T.Cruces(d["F"], len(V)).en(V)[0]
+    lona = d["F"][m0["material"] == 0]                 # sin el piso, que es una sola cara
+    m["se_atraviesa"] = T.se_atraviesa(X, lona, cada=30)
+    m["se_atraviesa_hoy"] = T.Cruces(lona, len(V)).en(V)
     escribir("tienda", m)
 
 

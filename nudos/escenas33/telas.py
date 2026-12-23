@@ -335,21 +335,30 @@ def _a_la_malla(k: dict) -> list[tuple]:
 
 def tienda_en_su_malla(X, X0, panos, donde, k: dict) -> tuple[np.ndarray, dict]:
     """De los nodos del motor (cuadros, n, 3) a los vértices de `lugares.malla_tienda`: la malla de hoy, corrida lo que se
-    corre la lona."""
+    corre la lona. La fila del techo más cercana a la costura del alero va justo en ella: hoy el techo la salta y la pared
+    asoma por él, 0,3 d quieta y 1,5 d con el viento."""
     m = L.malla_tienda()
     V = np.repeat(m["V"][None].astype(np.float32), len(X), axis=0)
     mueve = np.asarray(X, float) - X0
-    for d, (_, P, _), (s, Bi, Bj) in zip(donde, panos, _a_la_malla(k)):
+    for d, (que, P, _), (s, Bi, Bj) in zip(donde, panos, _a_la_malla(k)):
         D = mueve[:, d].reshape(len(X), *P.shape)
         V[:, s] += np.einsum("ai,fijk,bj->fabk", Bi, D, Bj, optimize=True).reshape(len(X), -1, 3).astype(np.float32)
+        if que == "techo":
+            c = len(k["f"]) - 1
+            cerca = int(np.argmin(np.linalg.norm(m["V"][s].reshape(len(Bi), -1, 3)[0] - P[0, c], axis=1)))
+            V[:, s].reshape(len(X), len(Bi), -1, 3)[:, :, cerca] = np.einsum("ai,fik->fak", Bi, P[:, c] + D[:, :, c])
     return V, m
+
+
+def lona_tienda() -> tuple:
+    k = _nudos_tienda()
+    panos = panos_tienda(k)
+    return k, panos, LonaCosida([Pano(P, afuera=a) for _, P, a in panos], **TIENDA)
 
 
 def tienda(campo: Campo, segundos: float, previo: float = PREVIO, asienta: float = 1.0, aviso=print, guarda=None) -> Tela:
     """La lona de la tienda en el viento `campo`. Las cuerdas, los palos y el piso no se mueven."""
-    k = _nudos_tienda()
-    panos = panos_tienda(k)
-    lona = LonaCosida([Pano(P, afuera=a) for _, P, a in panos], **TIENDA)
+    k, panos, lona = lona_tienda()
     X0 = lona.X0
     x, y, z = X0.T
     Lx, A = L.TIENDA_L / 2, L.TIENDA_A / 2
@@ -537,7 +546,10 @@ class Cruces:
         P, Q, R = (X[self.T[:, k]] for k in range(3))
         m, g = (A + B) / 2, (P + Q + R) / 3
         r = float(np.linalg.norm(B - A, axis=1).max()) / 2 + float(np.sqrt(((P - g) ** 2).sum(1)).max())
-        pares = cKDTree(m).sparse_distance_matrix(cKDTree(g), r, output_type="coo_matrix")
+        lados, cs = cKDTree(m), cKDTree(g)
+        if lados.count_neighbors(cs, r) > 2e7:
+            raise ValueError("una cara mucho más grande que las demás: mídela sin ella")
+        pares = lados.sparse_distance_matrix(cs, r, output_type="coo_matrix")
         i, j = pares.row, pares.col
         toca = (self.E[i][:, :, None] == self.T[j][:, None, :]).any((1, 2))
         i, j = i[~toca], j[~toca]

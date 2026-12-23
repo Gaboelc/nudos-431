@@ -161,3 +161,13 @@ def test_la_tienda_del_motor_es_la_de_hoy():
         R = np.einsum("ai,ijk,bj->abk", Bi, P, Bj).reshape(-1, 3)
         bajo = V[s][:, 2] < 160 if que == "frente" else slice(None)
         assert np.linalg.norm(R - V[s], axis=1)[bajo].max() < 0.4
+
+
+def test_la_pared_no_asoma_por_el_techo():
+    """La costura del alero, con una fila del techo justo en ella: la pared cuelga de ahí, quieta y movida."""
+    k, panos, lona = S.lona_tienda()
+    X = np.stack([lona.X0, lona.X0 + 3.0 * np.sin(lona.X0 / 40.0)])
+    V, _ = S.tienda_en_su_malla(X, lona.X0, panos, lona.donde, k)
+    techo, pared = V[:, :1170].reshape(2, 45, 26, 3), V[:, 1170:1485].reshape(2, 45, 7, 3)
+    lejos = np.linalg.norm(techo - pared[:, :, :1], axis=3).min(2)
+    assert lejos.max() < 1e-3
