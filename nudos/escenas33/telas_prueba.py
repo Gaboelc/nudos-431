@@ -412,27 +412,30 @@ BLENDER = {"bandera": (_en_la_bandera, "bandera-medio", 216 + 120, 6.0), "tienda
            "lona": (_quieta_hoy("lena", {"lona-pila": "lona"}), "pila-lona", 120, 6.0)}
 
 
+SIN_SUELO = {"bandera-medio"}       # las tomas donde la tierra no entra: van sin el pasto, que pide casi toda la memoria
+
+
 def blender(tela: str, version: str, toma: str = "", solo: str = "", muestras: int = 16) -> None:
     """Una toma en Blender de la tela, `hoy` o `motor`, a 30 cuadros por segundo; con `solo`, un cuadro cada tantos, en su
-    propia carpeta. Los cuadros más nuevos que la corrida de la tela se quedan: una toma parada sigue donde iba."""
+    propia carpeta."""
+    pinta(prepara(tela, version, toma, solo, muestras))
+
+
+def prepara(tela: str, version: str, toma: str = "", solo: str = "", muestras: int = 16) -> Path:
+    """Los archivos de la toma, sin abrir Blender: su carpeta."""
     from ..aspecto import AJUSTES_MOTOR, MOTOR_VIDEO, motor_y_muestras
-    from .dibujo import dibujar
     en, suya, desde, dura = BLENDER[tela]
     toma = toma or suya
     cuadros = list(range(desde, desde + int(dura * T.FPS), 2 * int(solo or 1)))
     l, partes = en(version, cuadros)
     carpeta = DESTINO / "blender" / f"{tela}-{toma}-{version}{f'-cada{solo}' if solo else ''}"
     (carpeta / "cuadros").mkdir(parents=True, exist_ok=True)
-    corrida = max((q.stat().st_mtime for q in DESTINO.glob(f"{tela}*.npz")), default=0.0)
-    ya = sorted(carpeta.glob("cuadros/f*.png"), key=lambda q: q.stat().st_mtime)
-    ya = {q.name for q in ya[:-1] if q.stat().st_mtime > corrida}          # el último pudo quedar a medias
     datos = L.preparar(l, carpeta / "mallas", print)
     datos["tomas"] = []
+    datos["sin_plantas"] = toma in SIN_SUELO
     c = PL.tomas(l, None, 16 / 9)[toma]
     trabajos = []
     for i, p in enumerate(partes):
-        if f"f{i:05d}.png" in ya:
-            continue
         for n, V in p.get("telas", {}).items():
             ruta = carpeta / f"{n}-{i:04d}.npy"
             np.save(ruta, np.asarray(V, np.float32))
@@ -440,13 +443,30 @@ def blender(tela: str, version: str, toma: str = "", solo: str = "", muestras: i
         trabajos.append({"k": int(cuadros[i]), "toma": toma, "titulo": "", "cuerdas": [], **p,
                          "salida": str(carpeta / "cuadros" / f"f{i:05d}.png"),
                          "camara": {"pos": c["pos"], "mira": c["target"], "fov": float(c["fov"])}})
-    print(f"{len(ya)} cuadros ya están; faltan {len(trabajos)}", flush=True)
     datos["cuadros"] = {"toldo": None, "trabajos": trabajos}
     motor, _ = motor_y_muestras(MOTOR_VIDEO)
     ruta = carpeta / "lote.json"
     ruta.write_text(json.dumps({"motor": motor, "ajustes": {**AJUSTES_MOTOR[motor], "muestras": int(muestras)}, "ancho": 960,
                                 "alto": 540, "salida": str(carpeta), "lugares": [datos]}), encoding="utf-8")
-    dibujar(ruta)
+    print(carpeta, flush=True)
+    return carpeta
+
+
+def pinta(carpeta) -> None:
+    """Los cuadros que le faltan a una toma preparada: los más nuevos que su lote se quedan."""
+    from .dibujo import dibujar
+    carpeta = Path(carpeta)
+    lote = json.loads((carpeta / "lote.json").read_text(encoding="utf-8"))
+    ya = [q for q in carpeta.glob("cuadros/f*.png") if q.stat().st_mtime > (carpeta / "lote.json").stat().st_mtime]
+    ya = {q.name for q in sorted(ya, key=lambda q: q.stat().st_mtime)[:-1]}      # el último pudo quedar a medias
+    d = lote["lugares"][0]["cuadros"]
+    todos = len(d["trabajos"])
+    d["trabajos"] = [t for t in d["trabajos"] if Path(t["salida"]).name not in ya]
+    print(f"{carpeta.name}: faltan {len(d['trabajos'])} cuadros de {todos}", flush=True)
+    if todos - len(ya) > 1 or not ya:
+        ruta = carpeta / "lote-va.json"
+        ruta.write_text(json.dumps(lote), encoding="utf-8")
+        dibujar(ruta)
 
 
 def junta(tela: str, toma: str = "") -> Path:
@@ -473,7 +493,7 @@ PASOS = ("motor", "mide", "dibuja")
 if __name__ == "__main__":
     import nudos
     print(nudos.__file__, flush=True)
-    if sys.argv[1] in ("blender", "junta"):
+    if sys.argv[1] in ("blender", "prepara", "pinta", "junta"):
         globals()[sys.argv[1]](*sys.argv[2:])
         sys.exit()
     tela, pasos = sys.argv[1], [q for q in sys.argv[2:] if "=" not in q] or PASOS

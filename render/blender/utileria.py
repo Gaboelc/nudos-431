@@ -1495,11 +1495,13 @@ def armar(escena, a: dict, lugar: dict, carpeta: str) -> None:
         if o["tipo"] == "palo" and abs(o["a"][2]) < 1 and abs(o["a"][0] - o["b"][0]) < 1e-6 and abs(o["a"][1] - o["b"][1]) < 1e-6:
             S.excluir.append((o["a"][0], o["a"][1], o["r"] + 1.0))
     # El césped y las plantas, sin contar el margen de esas patas: crecen pegadas a ellas.
-    matas(a, lugar)
-    cesped(a, lugar)
-    relleno(a, lugar)
-    plantas(a, lugar)
-    hojas(a, lugar)
+    # Una toma donde el suelo no se ve las puede saltar (`sin_plantas`): son casi toda la memoria del lugar.
+    if not lugar.get("sin_plantas"):
+        matas(a, lugar)
+        cesped(a, lugar)
+        relleno(a, lugar)
+        plantas(a, lugar)
+        hojas(a, lugar)
     print(f"tierra y utilería de {lugar['clave']} en {time.time() - t0:.1f} s", flush=True)
 
 
