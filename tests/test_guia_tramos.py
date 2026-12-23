@@ -60,26 +60,17 @@ def test_los_tramos_se_abren_al_entrar_en_el_pescador_doble(poses):
             assert abs(antes[1]) < 0.75 and antes[2] < 0.6
 
 
-def test_el_anillo_abierto_mide_lo_mismo_y_en_el_apretado_el_pescador_sigue_en_su_cuerda(modelo):
-    """`junto_al_pescador` no estira ningún pedazo ni toca el nudo; con `k`, se abre en ese pedazo del anillo aunque el nudo,
-    al apretarse, haya soltado cuerda y el pescador doble esté más lejos."""
+def test_el_anillo_abierto_mide_lo_mismo_y_no_toca_el_nudo(modelo):
+    """`junto_al_pescador` no estira ningún pedazo ni toca el nudo."""
     from nudos.dos_cuerdas import tramos_derechos
     final = modelo.pasos[-1]
     a, b = final.reparto.tramos[1]
     C = tramos_derechos(np.asarray(final.puntos, float)[a:b + 1])
-    k = gt.hasta_el_pescador(C)
     pedazos = lambda q: np.linalg.norm(np.diff(q, axis=0), axis=1)
     abiertos = gt.junto_al_pescador(C)
     assert np.allclose(pedazos(abiertos), pedazos(C), atol=1e-9)
     nudo = np.abs(C[:, 0]) < gt.JUNTO[-1] - gt.ABRE - 0.5
     assert np.array_equal(abiertos[nudo], C[nudo])
-    # Con 3 d menos dentro del nudo: el mismo nodo entra en él, 3 d más lejos.
-    suelta = C.copy()
-    fuera = C[:, 0] < -9.0
-    suelta[fuera, 0] -= 3.0
-    arriba, _ = gt.nodos_del_medio(len(C))
-    antes, despues = abiertos[arriba[k - 1]], gt.junto_al_pescador(suelta, k)[arriba[k - 1]]
-    assert despues[0] == pytest.approx(antes[0] - 3.0, abs=0.05) and despues[1] == pytest.approx(antes[1], abs=1e-6)
 
 
 # --------------------------------------------------------------------------
@@ -428,13 +419,14 @@ def test_la_gruesa_sigue_derecho_en_el_campamento_solo_en_el_dibujo(modelo, pose
 def test_en_el_campamento_no_se_ve_ninguna_punta_de_la_gruesa(modelo, poses):
     """En la apertura, la aplicación, la seguridad, el cierre y el final, en el video y en el reel, la gruesa sale del cuadro
     por los dos lados: en la tira del 22 dic se le veían las puntas, como si fueran chicotes."""
-    from nudos import guion, montaje, prueba_atar
+    from nudos import animar, guion, montaje, prueba_atar
     from nudos import video as V
     from nudos.dos_cuerdas_dibujo import piezas, reparto_video
     lejos = reparto_video(modelo, "campamento")
     tramos = [V.Tramo(n, "anillo", [poses[n - 1].X] * 20 + [poses[n].X] * 20, {"tirar": (0, 39)}, [], {},
                       [poses[n - 1].visible] * 20 + [poses[n].visible] * 20) for n in PASOS]
-    tramos.append(V.Tramo(5, "apretar", [poses[4].X] * 31, {"apretar": (1, 30)}, [], {}, [poses[4].visible] * 31))
+    ap = animar.animar_apretado(modelo.spec, modelo)
+    tramos.append(V.Tramo(5, "apretar", ap.X, ap.fases, [], {}, ap.visible))
     partes = guion.partes(modelo.spec)
     reel = guion.reel(modelo.spec, por_que=True)
     vistos = set()

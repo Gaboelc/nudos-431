@@ -198,19 +198,17 @@ def cruza_derecha(X, otra, toca: float) -> np.ndarray:
     return X
 
 
-def con_tramos_derechos(spec, X, tramos, desde=None) -> np.ndarray:
+def con_tramos_derechos(spec, X, tramos) -> np.ndarray:
     """X, los nodos de todas las cuerdas de un paso (`tramos`, (a, b) de cada una), si alguna es un anillo (dos firmes):
     esa, con `tramos_derechos` y abierta donde entra en su pescador doble (`guia_tramos.junto_al_pescador`), y la que lo
-    cruza, con `cruza_derecha`. Sin ningún anillo, X tal cual. Con `desde` (los nodos de donde empieza el apretado), el
-    pescador doble sigue en el mismo pedazo del anillo que ahí."""
+    cruza, con `cruza_derecha`. Sin ningún anillo, X tal cual."""
     if not spec.cuerdas or not any(c.dos_firmes for c in spec.cuerdas):
         return X
-    from .guia_tramos import hasta_el_pescador, junto_al_pescador
+    from .guia_tramos import junto_al_pescador
     X0, X = np.asarray(X, float), np.array(X, float)
     for c, (a, b) in zip(spec.cuerdas, tramos):
         if c.dos_firmes:
-            entra = None if desde is None else hasta_el_pescador(tramos_derechos(np.asarray(desde, float)[a:b + 1]))
-            X[a:b + 1] = junto_al_pescador(tramos_derechos(X0[a:b + 1]), entra)
+            X[a:b + 1] = junto_al_pescador(tramos_derechos(X0[a:b + 1]))
             continue
         otras = [(q, t) for q, t in zip(spec.cuerdas, tramos) if q.dos_firmes]
         X[a:b + 1] = cruza_derecha(X0[a:b + 1], np.vstack([X0[t[0]:t[1] + 1] for _, t in otras]),

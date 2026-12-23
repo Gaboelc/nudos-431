@@ -516,7 +516,7 @@ def test_sin_nada_de_mas_el_apretado_no_cambia():
 def test_la_pose_sale_de_su_ficha_en_el_apretado(poses, modelos, slug):
     """Con el apretado quieto (los dos estados, la ficha del último paso), lo que da
     `_apretado_en_la_pose` es la última pose del video tal cual: el depósito, la ficha en los σ de la pose
-    y la cola acostada. Los estados llegan con los tramos derechos, como los da `animar_apretado` (el prusik)."""
+    y la cola acostada. En el prusik, con los tramos derechos, como en sus poses."""
     from nudos.animar import _apretado_en_la_pose
     from nudos.dos_cuerdas import con_tramos_derechos
     final, P = modelos[slug].pasos[-1], poses[slug][-1]
@@ -1022,9 +1022,7 @@ def test_ninguna_punta_del_prusik_sale_en_el_cuadro(modelos, poses):
 
 def test_los_dos_tramos_del_prusik_van_derechos_y_miden_lo_mismo(modelos, poses):
     """Con el motor, los tramos del paso 4 iban en ondas (la gestora, 22 dic). `tramos_derechos` los deja derechos desde
-    el firme hasta donde entran al nudo, sin cambiar el largo de ningún pedazo ni la forma del nudo, también en el
-    apretado."""
-    from nudos import animar
+    el firme hasta donde entran al nudo, sin cambiar el largo de ningún pedazo ni la forma del nudo."""
     from nudos.dos_cuerdas import con_tramos_derechos, tramos_derechos
     final = modelos["prusik"].pasos[-1]
     a, b = final.reparto.tramos[1]
@@ -1043,9 +1041,6 @@ def test_los_dos_tramos_del_prusik_van_derechos_y_miden_lo_mismo(modelos, poses)
             # En el paso 1 van hacia el otro lado. Junto al pescador doble se abren (tests/test_guia_tramos.py).
             tramo = lado[:int(np.argmax(np.abs(lado[:, 0]) < (12.0 if q is X or q is Y else 15.0)))]
             assert (rumbo(tramo).max() > 4.0) == ondas and (ondas or rumbo(tramo).max() < 0.5)
-    rondas = animar._rondas_como_ficha(modelos["prusik"].spec, final)
-    ultima = con_tramos_derechos(modelos["prusik"].spec, rondas[-1], final.reparto.tramos)
-    assert np.allclose(ultima[:a], rondas[-1][:a], atol=0.1)                # la gruesa ya va derecha fuera del nudo
     # Sin cuerdas de dos firmes, nada cambia.
     rizo = modelos["rizo"].pasos[-1]
     assert con_tramos_derechos(modelos["rizo"].spec, rizo.puntos, rizo.reparto.tramos) is rizo.puntos
@@ -1077,27 +1072,6 @@ def test_la_gruesa_del_prusik_va_derecha_fuera_del_nudo(modelos, poses):
         if antes is not None:
             assert np.abs(G[:, 1] - antes[:, 1]).max() < 0.5, p.n
         antes = G
-
-
-def test_el_prusik_se_aprieta_como_su_ficha_y_la_cuerda_sale_mitad_por_cada_tramo(modelos):
-    """El motor tomaba el segundo firme del cordino por un chicote: lo tiraba de la punta de la última vuelta y lo
-    separaba del otro (21 dic). Con las rondas de su ficha, como el pescador, los tramos salen del medio, y lo que el
-    nudo suelta sale por los dos: el medio de la gaza queda en su lugar."""
-    from nudos import animar
-    m = modelos["prusik"]
-    assert animar.aprieta_como_ficha(m.spec)
-    final = m.pasos[-1]
-    a, b = final.reparto.tramos[1]
-    F = np.asarray(final.puntos)[a:b + 1]
-    Y = animar._rondas_como_ficha(m.spec, final)[-1][a:b + 1]
-    assert len(Y) == len(F)
-    assert abs(np.linalg.norm(np.diff(Y, axis=0), axis=1).sum() / ((b - a) * final.h) - 1) < 5e-3
-    sale = F[[0, -1], 0] - Y[[0, -1], 0]
-    assert sale.min() > 2.0 and abs(sale[0] - sale[1]) < 0.5, sale
-    medio = len(F) // 2
-    assert np.linalg.norm(Y[medio] - F[medio]) < 1.5
-    tramos = Y[(Y[:, 0] < -9.0) & (Y[:, 0] > -40.0)]
-    assert np.abs(tramos[:, 1]).max() < 1.0            # los dos siguen juntos, en el medio
 
 
 def test_sin_giro_la_camara_del_video_es_la_de_siempre(modelos, poses):

@@ -784,13 +784,10 @@ APRETAR_CON_EL_MOTOR = {"constrictor"}
 # (`_repartir_apretado`). El pescador doble (Gabriel, 19 dic, «Sí, los tres»: «que termine bien apretado»): con el
 # apretado del motor, cada cuerda dejaba 77,3 d dentro del nudo, y la ficha impresa, 59,1. El pescador, por la misma
 # regla con dos cuerdas (pedido de la gestora, 19 dic; falta que Gabriel lo vea): con el motor, 55,3 d por cuerda, y la
-# ficha, 26,3. El prusik, con su ficha nueva (21 dic): el motor toma el segundo firme del cordino por un chicote, lo tira
-# de la punta de la última vuelta y lo separa del otro; con las rondas, los tramos salen del medio, como en el terminado
-# de la ficha, y aprieta más: entre su primer y su último contacto con la gruesa quedan 117,0 d de cordino, y con el
-# motor, 142,5 (de 156,6). `cuerpo_cuerdas` no sirve para compararlos: cuenta los dos tramos, que van juntos, y la gruesa
-# no se toca a menos de CONTACTO, así que da infinito. En la vuelta de escota y el rizo el del motor aprieta más (19 dic, por cuerda: 20,2 contra 24,8, y 11,4
-# contra 16,6 y 14,4) y queda el del motor.
-APRETAR_COMO_FICHA_CUERDAS = {"pescador", "pescador-doble", "prusik"}
+# ficha, 26,3. En la vuelta de escota y el rizo el del motor aprieta más (19 dic, por cuerda: 20,2 contra 24,8, y 11,4
+# contra 16,6 y 14,4) y queda el del motor. El prusik no va con ninguno de los dos: sus vueltas se juntan lado a lado
+# (`vueltas_juntas`).
+APRETAR_COMO_FICHA_CUERDAS = {"pescador", "pescador-doble"}
 CONTACTO = 1.25        # d: dos nodos de la cuerda a menos de esto se tocan (el grueso es 1 d)
 CONTACTO_LEJOS = 4.0   # d: a lo largo de la cuerda, lo menos que separa a dos nodos que se tocan (los
                        # vecinos siempre están cerca)
@@ -919,8 +916,7 @@ def _rondas_como_ficha(spec, final, mapa: list | None = None) -> list[np.ndarray
     """Las rondas del apretado sin el motor (las de `apretar.apretar`, hasta la más apretada que cumple la
     secuencia y los límites), cada una con los nodos de la ficha del último paso (`final`): la cuerda
     que el apretado le quita al nudo sale por el firme, derecha, y el chicote queda donde lo deja la
-    ronda; en una cuerda con dos firmes (el cordino del prusik), sale mitad por cada uno. Así cada ronda
-    mide lo que la ficha, y `_apretado_en_la_pose` corre el depósito con ella.
+    ronda. Así cada ronda mide lo que la ficha, y `_apretado_en_la_pose` corre el depósito con ella.
     En `mapa`, si se da, agrega dónde queda en la última ronda cada punto de la ficha: (s de la ficha,
     σ en la ronda); con él se buscan los cruces sobre el anfitrión (`_mapa_pose`), que se corren con la
     cuerda: en la presilla de alondra, 5 d."""
@@ -959,9 +955,6 @@ def _rondas_como_ficha(spec, final, mapa: list | None = None) -> list[np.ndarray
         for k_, ((a0, b0), (a1, b1)) in enumerate(zip(rep0.tramos, rep.tramos)):
             Y = np.asarray(X[a1:b1 + 1], float)
             falta = max(0.0, (b0 - a0) * h0 - float(np.sum(np.linalg.norm(np.diff(Y, axis=0), axis=1))))
-            if falta > 0 and spec.cuerdas and spec.cuerdas[k_].dos_firmes:
-                falta /= 2
-                Y = np.vstack([Y, Y[-1] + falta * np.r_[_direccion(Y, h, True), 0.0]])
             hacia = Y[0] - Y[1]
             hacia = hacia / max(float(np.linalg.norm(hacia)), 1e-12)
             k = max(2, int(math.ceil(falta / h0)) + 1)
@@ -997,10 +990,15 @@ def animar_apretado(spec, modelo) -> Animado | None:
     revisa todos los cuadros. En un amarre tallado, las medidas dicen además cómo quedó el reparto
     (`reparto`, de `_cuadros_tallado`), y si un nodo salta porque ni en 2·APRETAR cabe, la falla lo
     dice. Sin apretado (o igual al último paso), None. En un nudo libre, los estados van a la cuerda de
-    la última pose del video, con su depósito y su cola (`_apretado_en_la_pose`)."""
+    la última pose del video, con su depósito y su cola (`_apretado_en_la_pose`). El de un anillo (el
+    prusik) va aparte: `vueltas_juntas.animar_apretado_junto`."""
     from .fisica.atar import SALTO, comprobar, saltos
     if apretado_quieto(modelo):
         return None
+    anillo = next((k for k, c in enumerate(spec.cuerdas or ()) if c.dos_firmes), None)
+    if anillo is not None:
+        from .vueltas_juntas import animar_apretado_junto
+        return animar_apretado_junto(poses_atado(modelo)[-1], anillo)
     final, apretado = modelo.pasos[-1], modelo.apretado
     A = np.asarray(final.puntos, float)
     Z = np.asarray(apretado.puntos, float)
@@ -1027,9 +1025,6 @@ def animar_apretado(spec, modelo) -> Animado | None:
                              else aprieta_mas_el_motor(Z, rondas[-1])):
             como_ficha, mapa_ficha = False, []
     if como_ficha:
-        if final.reparto is not None:
-            from .dos_cuerdas import con_tramos_derechos      # como en las poses (`poses_cuerdas`)
-            estados, rondas = ([con_tramos_derechos(spec, Y, final.reparto.tramos, A) for Y in Q] for Q in (estados, rondas))
         estados += rondas
         Z = estados[-1]
         if spec.anfitrion is not None and solido is None:
@@ -1098,10 +1093,7 @@ def animar_apretado(spec, modelo) -> Animado | None:
         largos, f_largo = _largo_fijo(X, final.h)
         medidas["largo"] = largos
         fallas += [f"Apretado: {f}" for f in f_largo]
-    # Un anillo, hasta el mismo pedazo que en la última pose (`dos_cuerdas.con_tramos_derechos`).
-    vis = getattr(pose, "visible", None)
-    return Animado(final.n + 1, "apretar", X, {}, {}, {"apretar": (1, len(X) - 1)}, fallas, medidas,
-                   None if vis is None else [vis] * len(X))
+    return Animado(final.n + 1, "apretar", X, {}, {}, {"apretar": (1, len(X) - 1)}, fallas, medidas)
 
 
 TALLADO_FINO = 0.05   # d: al repartir el apretado de un amarre tallado, lo más que avanza un nodo

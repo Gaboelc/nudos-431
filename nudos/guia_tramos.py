@@ -108,12 +108,12 @@ def hasta_el_pescador(C) -> int:
     return int(round(np.mean(k)))
 
 
-def junto_al_pescador(C, k: int | None = None) -> np.ndarray:
-    """El anillo C con los dos tramos abiertos hasta LADO y subidos a donde entran en el pescador doble, en ABRE d. De ahí
-    al firme siguen así, derechos (no se ven). Cada pedazo mide lo mismo: lo que cuesta sale por el firme. `k`: a cuántos
-    nodos del medio entran en él; si no, en su lugar de las pausas (`hasta_el_pescador`)."""
+def junto_al_pescador(C) -> np.ndarray:
+    """El anillo C con los dos tramos abiertos hasta LADO y subidos a donde entran en el pescador doble, en ABRE d
+    (`hasta_el_pescador`). De ahí al firme siguen así, derechos (no se ven). Cada pedazo mide lo mismo: lo que cuesta sale por
+    el firme."""
     C = np.array(C, float)
-    k = hasta_el_pescador(C) if k is None else k
+    k = hasta_el_pescador(C)
     j0 = max(1, k - int(round(ABRE / _paso_de(C))))
     for idx in nodos_del_medio(len(C)):
         T = C[idx]

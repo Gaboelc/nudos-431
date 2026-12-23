@@ -727,14 +727,14 @@ def _es_anillo(p) -> bool:
     return bool(df) and bool(df[p._de_la_mano()])
 
 
-def _nudo_del_video(p, s_otro=None) -> tuple[int, int]:
+def _nudo_del_video(p, s_otro=None, visible=None) -> tuple[int, int]:
     """Los nodos de una pose con largo fijo que encuadra la cámara: desde ANTES_DEL_NUDO antes
     de su primer cruce (sin cruces, del `s_otro` del paso siguiente) hasta la punta de la ficha. En un anillo
     (`_es_anillo`), lo que se dibuja: de una punta del pescador doble a la otra, por la gaza (lo que no se ve sigue
-    derecho por donde va él)."""
+    derecho por donde va él), con lo que se ve en la pose o, apretado, con `visible`."""
     if _es_anillo(p):
         from .guia_tramos import ADELANTE, ATRAS
-        nodos, a, b = p.visible
+        nodos, a, b = p.visible if visible is None else visible
         lejos = int(math.ceil(nodos + (ATRAS + ADELANTE) / p.h))
         return max(int(a), int(a + b) // 2 - lejos), min(int(b) - 1, int(a + b) // 2 + lejos)
     a, b = p.tramo_ficha()
@@ -817,6 +817,12 @@ def tomas(modelo, sim: list[Cuadro], formato: str, continuo: float | None = None
             if cerca:
                 lo, hi = pausas[:, :2].min(axis=0) - ENCUADRE_MARGEN, pausas[:, :2].max(axis=0) + ENCUADRE_MARGEN
                 mov = mov[np.all((mov[:, :2] >= lo) & (mov[:, :2] <= hi), axis=1)]
+            if _es_anillo(pb) and n not in P:
+                # Apretado, las vueltas quedan en 8 d de los 53 que tenían: la toma llega cerca del nudo, y el pescador doble
+                # sale del cuadro con el tirón.
+                from .vueltas_juntas import de_cerca
+                pts_de[n] = de_cerca(Xs[-1], pb)
+                continue
             if _es_anillo(pb):
                 # En un anillo, el pescador doble sale siempre en el cuadro (Gabriel, 22 dic: «Apruebo»). Lo que no se ve
                 # ya está recogido en él (`Cuadro`).
@@ -837,7 +843,7 @@ def tomas(modelo, sim: list[Cuadro], formato: str, continuo: float | None = None
         # El vertical puede girar el nudo hasta 90° respecto de la ficha (Gabriel, 25 nov), para
         # que salga lo más grande posible: el ángulo que deja la cámara más cerca del nudo
         # terminado.
-        fin = pts_de[max(pts_de)]
+        fin = pts_de[max(n for n in pts_de if n in P or not justa)]
         cands = [az_ficha + math.radians(30 * k) for k in range(-3, 4)]
         az_libre = min(cands, key=lambda a: (round(toma(fin, POLAR, a, asp, area, justa=justa)["d"], 1),
                                              abs(a - az_ficha)))
@@ -870,6 +876,8 @@ def tomas(modelo, sim: list[Cuadro], formato: str, continuo: float | None = None
             if n not in P:      # el apretado mira como el último paso
                 az = out[max(out)][2] if out else az
         out[n] = (*(toma(pts, POLAR, az + g, asp, area, justa=justa) for g in (-GIRO / 2, GIRO / 2)), az)
+        if justa and n not in P and n - 1 in out:       # el apretado de un anillo sale de la toma del último paso
+            out[n] = (out[n - 1][1], *out[n][1:])
     for n, e in (elegidas or {}).items():
         if "llega" in e and n in out:
             giro, polar = map(math.radians, e["llega"])
