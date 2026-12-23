@@ -37,7 +37,7 @@ Un video corto, lado a lado, de hoy y de la prueba, con la misma toma y el mismo
 
 ## Estado
 
-Abierta el 22 dic, en la rama `claude/prueba-pasto-b9fbac`. **Terminada y medida el 23 dic.** El movimiento está en `nudos/mece.py` y `render/blender/mece.py`; las órdenes, en `nudos/prueba_pasto.py`. Gabriel todavía no la ha visto corriendo.
+Abierta el 22 dic, en la rama `claude/prueba-pasto-b9fbac`. **Terminada y medida el 23 dic.** El movimiento está en `nudos/mece.py` y `render/blender/mece.py`; las órdenes, en `nudos/prueba_pasto.py`. **Cerrada hasta que Gabriel conteste:** el video está en su fila. Si dice que sí, siguen el parpadeo de la versión pareja en 4K y una toma con la cámara moviéndose, juntos.
 
 - **El video para Gabriel:** `D:/nudos/pruebas-motor/pasto/lado-a-lado-un-poco-mas-parejo-2.mp4`: 5 s de la estaca del asta, 1080 a 60 por segundo, quieto a la izquierda y «un poco más», ya parejo, a la derecha. Muestra la mitad central del cuadro. La toma mecida completa, sola: `toma-completa-un-poco-mas-parejo-2.mp4`.
 - **Los de antes,** para comparar: `lado-a-lado-un-poco-mas.mp4` (desparejo) y `lado-a-lado-un-poco-mas-parejo.mp4` (con los arreglos 1 y 2, del commit aeb63766).
@@ -49,7 +49,7 @@ Abierta el 22 dic, en la rama `claude/prueba-pasto-b9fbac`. **Terminada y medida
 **Sí, con cambios, si a Gabriel le gusta al verlo corriendo.** En 4K el pasto que se mece no parpadea más de lo que se deja: 0,78 contra 0,60 quieto, con el límite en 1,7. Cuesta 0,06 s por cuadro. Antes de llevarlo a los videos:
 
 1. **El movimiento parejo,** ya hecho en la segunda toma («El movimiento parejo», abajo).
-2. **Otra toma con la cámara moviéndose** antes de integrarlo.
+2. **Otra toma con la cámara moviéndose** antes de integrarlo, y con ella el parpadeo de la versión pareja en 4K.
 3. **Dejar las 24 muestras.** Con 48 el parpadeo baja a 0,55, menos que hoy con el pasto quieto, pero cada cuadro tarda un 40 % más. Solo si a Gabriel le molesta el grano.
 4. **Solo en las escenas que ya tienen viento** (el asta y el toldo, y la anilla, el redondo y el tensor ajustable de los 33). En las demás habría que inventarlo.
 
@@ -73,9 +73,9 @@ La versión `un-poco-mas-parejo-2`, con la misma fuerza y tres arreglos:
 | Segundos por cuadro | 0,63 | 0,63 | 0,63 |
 
 - **Los arreglos 1 y 2 solos casi no se notan en la imagen,** aunque en el modelo sí: por eso hizo falta el tercero.
-- **La izquierda se sigue moviendo menos que la derecha:** ahí hay menos pasto y más tierra a la vista.
+- **Mejora, pero poco.** La gestora comparó en el video la mitad quieta con la mecida, en plena ráfaga y en la mitad de abajo (en 255 niveles): el tercio izquierdo pasa de 9,3 a 10,4; el del medio, de 9,8 a 10,5; y el derecho, de 17,3 a 18,0. La derecha se sigue moviendo cerca de un 70 % más, porque a la izquierda hay menos pasto y más tierra a la vista.
 - **La cuerda y la estaca quedan despejadas:** mirado en seis momentos de la toma. Las espigas que hoy rozan el nudo siguen quietas y ninguna planta estorba.
-- **Sin medir en 4K.** A 1080 el parpadeo sube 0,04 contra la versión de antes, que en 4K da 0,78.
+- **Falta el parpadeo de esta versión en 4K.** A 1080 el parpadeo sube 0,04 contra la versión de antes, que en 4K da 0,78.
 
 ## Lo que costaría llevarlo a los videos
 
