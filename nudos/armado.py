@@ -564,7 +564,8 @@ GUION_UTILERIA_AJUSTES = "render/blender/utileria_ajustes.py"
 RELLENO_33 = 1.6
 # El reflejo del pasto de los 33 (Gabriel, «Quítalo», 22 dic): con el de siempre, a contraluz sale casi blanco.
 PASTO_BRILLO_33 = 0.0
-CODIGO_PRACTICA_33 = (GUION_UTILERIA_AJUSTES, GUION_AJUSTES, GUION_CUERDA, "render/blender/luz_practica.py", "nudos/luz_practica.py")
+CODIGO_PRACTICA_33 = (GUION_UTILERIA_AJUSTES, GUION_AJUSTES, GUION_CUERDA, "render/blender/luz_practica.py", "nudos/luz_practica.py",
+                      "render/blender/por_partes.py")
 
 
 def aspecto_practica(slug: str) -> dict:

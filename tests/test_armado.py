@@ -1462,7 +1462,7 @@ def test_la_practica_con_ajustes_va_sin_temblor_y_a_24_y_con_el_trazado(monkeypa
     """render/blender/utileria_ajustes.py corre utileria.py con el `motor` de video_ajustes.py: con los ajustes de «En la
     práctica», el enfoque sin temblor y 24 muestras, y el trazado de rayos sigue prendido (`use_raytracing`). Sin ellos, como
     utileria.py."""
-    antes = {n: sys.modules.get(n) for n in ("utileria", "video_ajustes", "luz_practica")}
+    antes = {n: sys.modules.get(n) for n in ("utileria", "seguidos", "video_ajustes", "luz_practica", "por_partes")}
     for n in antes:
         sys.modules.pop(n, None)
     try:
@@ -1481,6 +1481,18 @@ def test_la_practica_con_ajustes_va_sin_temblor_y_a_24_y_con_el_trazado(monkeypa
     luz.U.S = SimpleNamespace(lugar={"aspecto": {}})
     luz.mundo("l", {}, "hdri")
     assert (llamadas, luz.franja(), luz.cielo()) == ([("l", {}, "hdri")], "la franja", "el cielo")
+    # La escena sube por partes antes del primer cuadro, con la cámara y la cuerda del primero, y una sola vez.
+    assert luz.U.seg.dibujar is luz.dibujar
+    orden = []
+    monkeypatch.setattr(luz, "_dibujar", lambda e, ts, poner, nombre: orden.append(("dibuja", ts)))
+    monkeypatch.setattr(luz.por_partes, "por_partes", lambda e, camara: (camara(), orden.append("sube"), 3)[2])
+    luz.dibujar("escena", ["a", "b"], lambda t: orden.append(("pone", t)))
+    assert orden == [("pone", "a"), "sube", ("dibuja", ["a", "b"])]
+    orden.clear()
+    luz.dibujar("escena", [], None)
+    luz.U.S.lugar["por_partes"] = True          # el guion ya la subió al armarla
+    luz.dibujar("escena", ["a"], None)
+    assert orden == [("dibuja", []), ("dibuja", ["a"])]
     assert A.AJUSTES_PRACTICA == {"muestras": 24, "sin_temblor": True}               # «Todos menos el del trazado»
     motor, muestras = (MOTOR_VIDEO.split(":")[0], int(MOTOR_VIDEO.split(":")[1]))
     for extra, quedan in (({}, (32, True, True)), (A.AJUSTES_PRACTICA, (24, True, False))):

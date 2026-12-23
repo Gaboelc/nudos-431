@@ -1,6 +1,7 @@
 """La luz de relleno de «En la práctica» en los 33 (Gabriel, «C, relleno fuerte», 22 dic), sin tocar el sol. Al importarlo,
 render/blender/utileria.py arma cada lugar con el «relleno» de su aspecto (0 o sin él: la luz de siempre). Lo importan
-utileria_ajustes.py y la prueba (prueba_luz.py); la cuenta de la foto está en nudos/luz_practica.py.
+utileria_ajustes.py y la prueba (prueba_luz.py); la cuenta de la foto está en nudos/luz_practica.py. También sube la escena a
+la tarjeta por partes antes del primer cuadro (`dibujar`), que no cambia la imagen y baja el pico de la memoria.
 
 Va aparte para no cambiar utileria.py ni aspecto.py, que están en la huella de los pilotos (nudos/armado.CODIGO_PRACTICA):
 este entra solo en la de los 33 (nudos/armado.CODIGO_PRACTICA_33).
@@ -15,11 +16,12 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cuerda_33  # noqa: E402,F401  (el naranja y la cinta de los 33: así las escenas los toman con la misma línea)
+import por_partes  # noqa: E402
 import utileria as U  # noqa: E402
 from nudos.luz_practica import factores as cuenta  # noqa: E402
 
 TOPE = 0.3      # del HDRI, lo más que cuenta como relleno: el cielo y las hojas, sin el sol
-_mundo, _franja, _cielo, _armar = U.asp.mundo_campamento, U.franja, U.cielo, U.armar
+_mundo, _franja, _cielo, _armar, _dibujar = U.asp.mundo_campamento, U.franja, U.cielo, U.armar, U.seg.dibujar
 
 
 def mundo(l, a, hdri):
@@ -113,4 +115,14 @@ def armar(escena, a, lugar, carpeta):
                     n.inputs["Specular IOR Level"].default_value = a["pasto_brillo"]
 
 
-U.asp.mundo_campamento, U.franja, U.cielo, U.armar = mundo, franja, cielo, armar
+def dibujar(escena, trabajos, poner, nombre=str):
+    """Los cuadros de siempre, con la escena ya en la tarjeta: sin esto, el primero sube todo junto, y a 1080 el perímetro no cabía
+    en la memoria (tasks/t/aspecto-videos.md). Espera la primera tanda, que trae la cámara y la cuerda. Con «por_partes» en el
+    lugar, el guion ya la subió al armarlo (render/blender/mece.py)."""
+    if len(trabajos) and not U.S.lugar.get("por_partes"):
+        n = por_partes.por_partes(escena, lambda: poner(trabajos[0]))
+        print(f"en la tarjeta, en {n} partes", flush=True)
+    _dibujar(escena, trabajos, poner, nombre)
+
+
+U.asp.mundo_campamento, U.franja, U.cielo, U.armar, U.seg.dibujar = mundo, franja, cielo, armar, dibujar

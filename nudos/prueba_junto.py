@@ -109,7 +109,6 @@ def preparar(slug: str, pkl: str, tramo: str) -> None:
     lote = con_aspecto(json.loads(ruta.read_text(encoding="utf-8")), slug, escena)
     (base / "cuadros").mkdir(exist_ok=True)
     for x in lote["lugares"]:
-        x["por_partes"] = True
         if (_carpeta() / FRANJA).exists():
             x["franja"] = str(_carpeta() / FRANJA)
         for i, t in enumerate(x["cuadros"]["trabajos"]):
