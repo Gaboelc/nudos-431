@@ -100,7 +100,9 @@ AJUSTES: dict[str, dict] = {
     "nudo-aguja": {"rondas": 28, "tira": 1, "dedos": {"eje": "y", "corre": 0.002, "ancho": 2.6, "borde": 1.5}},
 }
 DERECHO = 0.05             # cuánto se acerca cada punto a la recta, por iteración, donde la cuerda va derecha (`_derechos`)
-DERECHO_BORDE = 1.5        # d: la recta termina esto antes del cruce, donde la cuerda ya entra al nudo
+# d: la recta termina esto antes del cruce. Con 1,5, la cuerda hacía una S al salir del nudo; con 0,4, los cotes de la
+# silla de bombero quedaban separados del centro.
+DERECHO_BORDE = 0.6
 
 NUDO, COLA, SUJETO = 0, 1, 2
 
@@ -325,7 +327,8 @@ def _dedos(d: dict, X, h, cruces, dos_firmes: bool) -> np.ndarray:
 
 def _derechos(parte, h, cruces) -> list[tuple[int, int]]:
     """De qué punto a qué punto va derecha la cuerda en un nudo del que se tira (`tira`, en AJUSTES): de cada punta de la
-    que se tira, o de donde está sujeta, al cruce más cercano a lo largo de ella, menos DERECHO_BORDE."""
+    que se tira, o de donde está sujeta, al cruce más cercano a lo largo de ella, menos DERECHO_BORDE. También el
+    chicote."""
     pasa = np.array([q for q, _, _ in ocurrencias(cruces)]) / h
     sujeto, N, borde = parte == SUJETO, len(parte), DERECHO_BORDE / h
     cortes = np.concatenate([[0], np.nonzero(sujeto[1:] != sujeto[:-1])[0] + 1, [N]])
@@ -335,8 +338,7 @@ def _derechos(parte, h, cruces) -> list[tuple[int, int]]:
         if sujeto[i] or not len(en):
             continue
         out.append((max(int(i) - 1, FIJOS), int(en.min() - borde)))
-        if j < N:
-            out.append((int(en.max() + borde), int(j)))
+        out.append((int(en.max() + borde), min(int(j), N - 1)))
     return [(a, b) for a, b in out if b - a > 3]
 
 

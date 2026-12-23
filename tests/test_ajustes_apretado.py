@@ -1,5 +1,7 @@
 """Los nudos que Gabriel pidió apretar más al ver los 36 terminados (22 dic: «le falta apretarlos más») y que van por
 `apretar.AJUSTES`: la mariposa alpina, la silla de bombero y el nudo aguja. El tensor ajustable, en test_apretar.py."""
+from unittest import mock
+
 import numpy as np
 import pytest
 
@@ -28,6 +30,14 @@ def _dentro(r) -> float:
 def _tramo(r, desde: float, hasta: float) -> np.ndarray:
     s = np.arange(len(r.puntos)) * r.h
     return np.asarray(r.puntos)[(s > desde) & (s < hasta)]
+
+
+def _se_aparta(tramo) -> float:
+    """Cuánto se aparta de la recta entre sus puntas (d), visto desde arriba."""
+    a, b = tramo[0, :2], tramo[-1, :2]
+    u = (b - a) / np.linalg.norm(b - a)
+    v = tramo[:, :2] - a
+    return float(np.abs(v[:, 0] * u[1] - v[:, 1] * u[0]).max())
 
 
 @pytest.mark.parametrize("slug", SLUGS)
@@ -63,6 +73,16 @@ def test_el_video_termina_como_la_ficha(modelos, slug, monkeypatch):
     monkeypatch.setattr(an, "_animar_largo_paso", lambda spec, A, B: an.Animado(B.n, "x", [A.X, B.X], {}, {}, {}, [], {}))
     a = an.animar_apretado(m.spec, m)
     assert a.modo == "apretar" and a.elige == "ficha" and not a.fallas
+
+
+@pytest.mark.parametrize("slug", SLUGS)
+def test_lo_que_sale_del_nudo_va_derecho(modelos, slug):
+    # La cuerda hacía una S al salir del nudo, por el firme y por el chicote.
+    m = modelos[slug]
+    for r in (m.apretado, m.reverso_apretado):
+        s, fin = _pasa(r), (len(r.puntos) - 1) * r.h
+        for tramo in (_tramo(r, 0.0, min(s) - 1.0), _tramo(r, max(s) + 1.0, fin)):
+            assert _se_aparta(tramo) < 0.3
 
 
 def test_la_mariposa_se_cierra_alrededor_de_la_gaza(modelos):
@@ -104,16 +124,15 @@ def test_las_vueltas_del_nudo_aguja_quedan_juntas(modelos):
 
 
 def test_derechos_va_de_lo_sujeto_al_cruce_mas_cercano():
-    class C:      # un cruce, para `ocurrencias`
-        def __init__(self, i, j):
-            self.i, self.j = i, j
     h = 0.2
     parte = np.full(300, ap.NUDO)
     parte[140:160] = ap.SUJETO
     parte[-ap.FIJOS:] = ap.SUJETO
-    import unittest.mock as mock
     borde = int(ap.DERECHO_BORDE / h)
     with mock.patch.object(ap, "ocurrencias", lambda c: [(s, 0, True) for s in (50 * h, 100 * h, 200 * h, 250 * h)]):
         tramos = ap._derechos(parte, h, None)
     esperado = [(ap.FIJOS, 50 - borde), (100 + borde, 140), (159, 200 - borde), (250 + borde, 297)]
     assert all(abs(a - c) <= 1 and abs(b - d) <= 1 for (a, b), (c, d) in zip(tramos, esperado, strict=True))
+    parte[-ap.FIJOS:] = ap.COLA      # con el chicote libre, la última recta llega a su punta
+    with mock.patch.object(ap, "ocurrencias", lambda c: [(s, 0, True) for s in (50 * h, 100 * h, 200 * h, 250 * h)]):
+        assert ap._derechos(parte, h, None)[-1][1] == 299
