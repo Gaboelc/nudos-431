@@ -18,7 +18,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cuerda_33  # noqa: E402,F401  (el naranja y la cinta de los 33: así las escenas los toman con la misma línea)
 import por_partes  # noqa: E402
 import utileria as U  # noqa: E402
-from nudos.luz_practica import factores as cuenta  # noqa: E402
+from nudos.luz_practica import despejar, factores as cuenta  # noqa: E402
 
 TOPE = 0.3      # del HDRI, lo más que cuenta como relleno: el cielo y las hojas, sin el sol
 _mundo, _franja, _cielo, _armar, _dibujar = U.asp.mundo_campamento, U.franja, U.cielo, U.armar, U.seg.dibujar
@@ -105,6 +105,7 @@ PASTO = ("cesped", "atlas-", "grass_", "m-grass", "m-celandine", "m-dandelion")
 def armar(escena, a, lugar, carpeta):
     """El lugar de siempre y, con «pasto_brillo» en su aspecto, el pasto con ese reflejo: a contraluz, el de siempre (0,3)
     deja las hojas casi blancas, y con cualquiera que no sea 0 pasa casi lo mismo (tasks/t/aspecto-videos.md)."""
+    despejar(lugar["clave"], U.donde.ACOSTADAS, U.formas.MIRAN)
     _armar(escena, a, lugar, carpeta)
     # Desde dónde se mueve cada objeto (`movimientos`). `utileria.armar` lo guarda antes de que Blender calcule lo que se puso con
     # `location`: el asa de la taza que baja a la mesa quedaba en el suelo, en el centro del lugar. `matrix_basis` ya lo sabe.

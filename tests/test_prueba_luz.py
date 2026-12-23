@@ -66,6 +66,66 @@ def test_los_siete_son_los_lugares_que_faltaban():
         assert de_cerca in {t.nombre for t in lugares.lugar(clave).tomas[1:]}
 
 
+# --------------------------------------------------------------------------
+# El pasto delante de los nudos que se atan acostados
+# --------------------------------------------------------------------------
+# De lo que se ata en la tierra, en planta: las esquinas de la cuerda en todos sus pasos, medidas en las escenas (23 dic).
+CUERDA = {"asta": ((147.3, 164.3), (-285.3, -265.7)), "fogon": ((-74.8, -50.2), (320.6, 343.6))}
+ALTO, ALCANCE = 14.0, 7.0            # d: una mata con espiga
+
+
+def _tablas(monkeypatch, despejado: bool):
+    from nudos import escenas, pasto
+    monkeypatch.setattr(pasto, "ACOSTADAS", dict(pasto.ACOSTADAS))
+    monkeypatch.setattr(escenas, "MIRAN", {**escenas.MIRAN, **{c: [(-800.0, -950.0, 275.0, 50.0, 30.0)] for c in L.ACOSTADAS_33}})
+    if despejado:
+        for clave in L.ACOSTADAS_33:
+            L.despejar(clave, pasto.ACOSTADAS, escenas.MIRAN)
+    return pasto, escenas
+
+
+def _delante(pasto, clave: str) -> int:
+    """Cuántas matas pasan por delante de la cuerda, desde alguna de sus cámaras."""
+    sitios, mira, camaras = L.ACOSTADAS_33[clave]
+    m = pasto.pasto(clave, [mira], 420.0, [], [1.0], [(ALTO, ALCANCE)])
+    pie, tam = np.asarray(m["pos"], float)[:, :2], np.asarray(m["tam"], float)
+    (x0, x1), (y0, y1) = CUERDA[clave]
+    tapan = np.zeros(len(pie), bool)
+    for c in np.array(camaras):
+        for q in ((x, y, 3.0) for x in np.linspace(x0, x1, 5) for y in np.linspace(y0, y1, 5)):
+            a = np.linspace(0.05, 1.0, 60)[:, None] * (c - np.array(q)) + np.array(q)       # del nudo a la cámara
+            lejos = np.hypot(pie[:, None, 0] - a[None, :, 0], pie[:, None, 1] - a[None, :, 1])
+            tapan |= ((lejos < 0.5 * ALCANCE * tam[:, None]) & (a[None, :, 2] < 0.8 * ALTO * tam[:, None])).any(axis=1)
+    return int(tapan.sum())
+
+
+@pytest.mark.parametrize("clave", sorted(L.ACOSTADAS_33))
+def test_ninguna_mata_tapa_el_nudo_acostado(clave, monkeypatch):
+    """El amarre redondo salía con tres espigas por delante (23 dic)."""
+    pasto, _ = _tablas(monkeypatch, False)
+    assert _delante(pasto, clave) > 0
+    pasto, _ = _tablas(monkeypatch, True)
+    assert _delante(pasto, clave) == 0
+
+
+@pytest.mark.parametrize("clave", sorted(L.ACOSTADAS_33))
+def test_el_suelo_de_cerca_lleva_cesped_fino(clave, monkeypatch):
+    _, (mx, my), _ = L.ACOSTADAS_33[clave]
+
+    def finas(escenas):
+        return sum(int((np.hypot(x - mx, y - my) < 60.0).sum()) for nivel, x, y, *_ in escenas.matas(clave, escenas.MIRAN[clave], []) if nivel == 0)
+    antes, ahora = finas(_tablas(monkeypatch, False)[1]), finas(_tablas(monkeypatch, True)[1])
+    assert antes == 0 and ahora > 300
+
+
+def test_los_pilotos_no_llevan_nada_nuevo():
+    from nudos import escenas, pasto
+    acostadas, miran = dict(pasto.ACOSTADAS), dict(escenas.MIRAN)
+    for clave in ("cocina", "comedor"):
+        L.despejar(clave, acostadas, miran)
+    assert acostadas == pasto.ACOSTADAS and miran == escenas.MIRAN
+
+
 # La taza en la mesa, armada con el `armar` de verdad y sin nada más: ni tierra, ni pasto, ni luz.
 _LA_TAZA = """
 import json, sys

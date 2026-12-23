@@ -9,6 +9,8 @@ porque el lugar tiene dos partes:
 """
 from __future__ import annotations
 
+import math
+
 import numpy as np
 
 SOMBRA, SOL = 0.015, 0.08     # el brillo de la foto (lineal): hasta aquí es sombra y desde aquí es sol
@@ -54,3 +56,23 @@ def lejos_del_sol(brillo: np.ndarray) -> np.ndarray:
 def factores(brillo: np.ndarray, k: float) -> np.ndarray:
     """La `ganancia` de la foto entera, sin relleno cerca del sol."""
     return 1.0 + (ganancia(brillo, k) - 1.0) * lejos_del_sol(brillo)
+
+
+# Los nudos de los 33 que se atan acostados en la tierra, fuera de la mesa: por lugar, su sitio en planta (nudos/pasto.CUBRE
+# cubre su cuerda en todos los pasos), hacia dónde mira la cámara y desde dónde, en el horizontal y en el vertical. Sin esto, las
+# matas les crecían delante y el suelo de cerca se quedaba sin césped fino. Van aquí porque nudos/pasto.py y nudos/escenas.py
+# están en la huella de los pilotos, y por lugar, no por lote: un video se dibuja en pedazos y el pasto es el mismo en todos.
+ACOSTADAS_33 = {
+    "asta": (((158.0, -279.0),), (158.0, -273.7), ((128.1, -290.9, 47.6), (135.6, -286.6, 36.6), (119.2, -296.1, 60.9), (121.1, -295.0, 58.1))),
+    "fogon": (((-62.0, 326.0), (-64.0, 342.0)), (-59.5, 335.5), ((-113.1, 356.0, 37.7), (-98.6, 339.5, 26.2), (-129.1, 362.1, 49.8), (-116.9, 339.3, 42.1))),
+}
+ANCHO = 29.0                  # grados: la mitad de lo que ve una cámara a lo ancho, como en nudos/escenas.MIRAN
+
+
+def despejar(clave: str, acostadas: dict, miran: dict) -> None:
+    """Suma a las tablas del pasto (nudos/pasto.ACOSTADAS y nudos/escenas.MIRAN) los nudos acostados de un lugar de los 33."""
+    if clave not in ACOSTADAS_33 or clave in acostadas:
+        return
+    sitios, (mx, my), camaras = ACOSTADAS_33[clave]
+    acostadas[clave] = tuple((x, y, camaras) for x, y in sitios)
+    miran[clave] = [*miran[clave], *((x, y, z, math.degrees(math.atan2(my - y, mx - x)), ANCHO) for x, y, z in camaras)]
