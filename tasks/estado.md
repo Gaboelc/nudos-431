@@ -57,7 +57,7 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 | Los lugares y los planos de los 33, en `main` | hecho | «Lugares de T19» y «Los planos de los 33» | 0 |
 | Los ocho nudos que no ataban, en `main` | hecho | «Los nudos que todavía no atan» | 0 |
 | El prusik: la ficha corregida, aprobada; falta que Gabriel la ate con cuerda real | ahora | Gabriel | 0 |
-| La eslinga de barril: corregir el paso 4 de su ficha | ahora | «Los nudos que todavía no atan» | 0 |
+| La eslinga de barril: la ficha corregida, aprobada; falta la hoja y que Gabriel la ate con cuerda real | ahora | «Los nudos que todavía no atan» | 0 |
 | La silla de bombero entera, con el apretado nuevo, aprobada | hecho | Gabriel | 0 |
 | El ballestrinque doble y la liberación rápida, atados en su lugar | hecho | «El atado de los 33» | 0 |
 | Las escenas de «En la práctica» de los 33 | ahora | «Las escenas de “En la práctica” de los 33» | 0 |
