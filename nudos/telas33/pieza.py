@@ -34,7 +34,10 @@ TELAS = {
 }
 OJALES = (("ojal-bandera-arriba", "arriba"), ("ojal-bandera-abajo", "abajo"))
 LIBRE_SUELO = 20.0      # d: ninguna bandera baja de aquí (Gabriel, 21 dic: «una bandera nunca puede tocar suelo»)
-CRUCE = 0.5             # d: lo más que una tela se puede meter en sí misma sin que se vea, su grueso en el dibujo
+# d: lo más que una tela se puede meter en sí misma sin que se vea. En la bandera y la toalla, su grueso en el dibujo; en la
+# tienda, que se ve de cerca, 0,4 d ya asomaban por el techo como una mancha (23 dic).
+CRUCE = {"tienda": 0.1}
+CRUCE_OTRAS = 0.5
 # Lo que cambia el movimiento, además del viento, la malla y lo que mueve la escena.
 CODIGO = ("nudos/telas33/telas.py", "nudos/telas33/pieza.py",
           *(f"nudos/fisica/{n}.py" for n in ("telas", "conjunto", "tela", "viento", "acoplado", "materiales")))
@@ -128,7 +131,7 @@ def revisar(escena: str, p: dict) -> tuple[list[str], dict]:
         if med["primer_cuadro_d"] > 1e-2:
             fallas.append(f"empieza a {med['primer_cuadro_d']} d de la forma aprobada")
     med["se_atraviesa"] = T.se_atraviesa(X, F, cada=5)
-    if med["se_atraviesa"]["peor_d"] > CRUCE:
+    if med["se_atraviesa"]["peor_d"] > CRUCE.get(o.tipo, CRUCE_OTRAS):
         fallas.append(f"se atraviesa {med['se_atraviesa']['peor_d']} d en el cuadro "
                       f"{p['desde'] + med['se_atraviesa']['peor_cuadro']}")
     return fallas, med

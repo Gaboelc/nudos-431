@@ -52,17 +52,17 @@ K_OJAL = 400.0          # N/d
 TIENDA = {"gramaje": 0.30, "k_estirar": 100.0, "k_cortar": 15.0, "flexion": 0.02, "blando": 0.3, "tensa": 0.998}
 TIENDA_N = (29, 16, 2, 4, 13, 9)   # las celdas: a lo largo (más una), en la caída del techo, en el alero, en la pared del
                         # costado, y las de las paredes de los extremos (a lo alto y de la puerta a la orilla)
+ESCUADRA = 3.0          # N/d: lo que las costuras del techo con las paredes de los extremos resisten cerrarse
 COSTURA = 6.0           # lo que la costura de la cumbrera es más rígida que la lona
 PUNTA_PUERTA = 166.0    # d: por encima de aquí, junto a la punta de la puerta y al palo, la lona no se mueve
-# Una lona contra otra, o contra la pila: el roce, y a qué distancia de sí misma se para (d, d y N).
-ROCE = 0.4
-PROPIO = {"dmin": 0.3, "dhat": 0.3, "kappa": 0.2}
 # La toalla: algodón de 450 g/m².
 TOALLA = {"gramaje": 0.45, "k_estirar": 25.0, "k_cortar": 2.5, "flexion": 0.002, "blando": 0.3}
 TOALLA_SEPARA = 0.3     # d: lo que se apartan sus dos mitades
 TOALLA_FUNDE = 2.0      # s: lo que tarda en pasar de la forma aprobada a la suya: colgada con el motor queda a 6 cm de ella
 # La lona de la leña: polietileno de 150 g/m², como el toldo.
 LONA = {"gramaje": 0.15, "k_estirar": 50.0, "k_cortar": 5.0, "flexion": 0.02, "blando": 0.3}
+LONA_ROCE = 0.4
+LONA_PROPIO = {"dmin": 0.3, "dhat": 0.3, "kappa": 0.2}     # d, d y N: a qué distancia de sí misma se para, y con cuánto
 LONA_CUELGA = 10.0      # d: el péndulo más corto con que vuelve a su forma, junto al borde de la pila
 PIEDRA_R = 5.5          # d: lo que aprieta cada piedra a su alrededor
 
@@ -200,26 +200,6 @@ def caja(centro, mitad, canto: float):
         n[hondo, q[hondo].argmax(1)] = 1.0
         return nf + np.minimum(q.max(1), 0.0) - canto, n * s
     return forma
-
-
-class MallaPropia(MallaAcoplada):
-    """Una tela que choca consigo misma: sus nodos `X` y sus triángulos `idx`, a `dmin` d o más. Los pedazos que se tocan
-    por un nodo no chocan; los demás van en la malla más separados que `dmin` + `dhat`."""
-
-    def __init__(self, X, idx, dmin: float, dhat: float, mu: float):
-        X, idx = np.asarray(X, float), np.asarray(idx, np.int32)
-        self.N, self.dmin, self.dhat = len(X), dmin, dhat
-        self.V_fijos, self.bloques, self.rangos = np.zeros((0, 3)), [], []
-        self.mu = np.full(self.N, float(mu))
-        self.malla = ipctk.CollisionMesh(np.asfortranarray(X), ipctk.edges(idx), np.asfortranarray(idx))
-        self._bp, self._ccd = ipctk.LBVH(), ipctk.AdditiveCCD()
-        self._donde = self._col = self._desde = None
-        self._cand = ipctk.Candidates()
-
-
-def choca_consigo(X, idx) -> Contacto:
-    """El contacto de una tela consigo misma, con sus triángulos `idx`."""
-    return Contacto(MallaPropia(X, idx, PROPIO["dmin"], PROPIO["dhat"], ROCE), np.arange(len(X)), kappa=PROPIO["kappa"])
 
 
 # --------------------------------------------------------------------------
@@ -377,10 +357,30 @@ def tienda_en_su_malla(X, panos, donde, k: dict) -> tuple[np.ndarray, dict]:
     return V, m
 
 
+def _escuadras(donde, k: dict) -> np.ndarray:
+    """Los pares de nodos a cada lado de la costura del techo con la pared de atrás y con la de la puerta: el que sigue a la
+    costura en el techo y el que sigue en la pared."""
+    zf = L.TIENDA_H + k["f"] * (L.TIENDA_PARED - L.TIENDA_H)
+    mf, out = len(zf) - 1, []
+    for lado, techo, frente in ((-1, 0, 5), (1, 2, 6)):
+        for i in range(1, mf):
+            out.append((donde[techo][1, i], donde[4][mf + lado * i, -2]))
+            out += [(donde[techo][-2, i], donde[frente][j, -2]) for j in np.flatnonzero(np.isclose(k["z"], zf[i]))]
+    return np.array(out)
+
+
 def lona_tienda() -> tuple:
     k = _nudos_tienda()
     panos = panos_tienda(k)
-    return k, panos, LonaCosida([Pano(P, afuera=a) for _, P, a in panos], **TIENDA)
+    lona = LonaCosida([Pano(P, afuera=a) for _, P, a in panos], **TIENDA)
+    # La costura va doblada y cosida: resiste cerrarse. Sin esto, con una ráfaga fuerte el techo y la pared de atrás quedaban
+    # uno contra el otro como un libro, y al dibujarlos se cruzaban.
+    e = _escuadras([d.reshape(P.shape[:2]) for d, (_, P, _) in zip(lona.donde, panos)], k)
+    lona.pares = np.vstack([lona.pares, e])
+    lona.rigidez = np.r_[lona.rigidez, np.full(len(e), ESCUADRA)]
+    lona.largos = np.r_[lona.largos, np.linalg.norm(lona.X0[e[:, 1]] - lona.X0[e[:, 0]], axis=1)]
+    lona._patron()
+    return k, panos, lona
 
 
 def tienda(campo: Campo, segundos: float, asienta: float = 1.0, aviso=print, guarda=None) -> Tela:
@@ -410,11 +410,7 @@ def tienda(campo: Campo, segundos: float, asienta: float = 1.0, aviso=print, gua
     xp = Lx - L.PALO_TIENDA_R - 0.6
     palos = [Apoyo(np.flatnonzero(np.abs(x - s * Lx) < 1e-6), cilindro([s * xp, 0, 0], [s * xp, 0, 200], L.PALO_TIENDA_R + 0.1))
              for s in (-1, 1)]
-    # Con una ráfaga fuerte el techo y la pared se cierran en su costura, y sin esto se cruzan. Lo cosido a las cuatro esquinas,
-    # que no se mueven, no entra: ahí las filas de los dos paños no coinciden y ya se tocan.
-    esquina = en_punta & (np.abs(np.abs(y) - A) < 1e-6)
-    choca = [choca_consigo(X0, lona.idx[~esquina[lona.idx].any(1)])]
-    c = ConApoyos([(PiezaCerrada(lona), X0)], fijos=np.flatnonzero(fijo), apoyos=palos, contactos=choca)
+    c = ConApoyos([(PiezaCerrada(lona), X0)], fijos=np.flatnonzero(fijo), apoyos=palos)
     X, med = mover(c, campo, segundos, 0.0, None, aviso, asienta, "tienda", guarda=guarda)
     V, m = tienda_en_su_malla(np.asarray(X, float), panos, lona.donde, k)
     return Tela("tienda", V, m["F"], med)
@@ -478,6 +474,21 @@ def campo_lena() -> Campo:
                  rachas=(Racha(3.0, 3.0, 0.5, 0.0, 4.0), Racha(7.5, 3.0, 0.5, 0.0, 4.0)))
 
 
+class MallaPropia(MallaAcoplada):
+    """Una tela que choca consigo misma: sus nodos `X` y sus triángulos `idx`, a `dmin` d o más. Los pedazos que se tocan
+    por un nodo no chocan; los demás van en la malla más separados que `dmin` + `dhat`."""
+
+    def __init__(self, X, idx, dmin: float, dhat: float, mu: float):
+        X, idx = np.asarray(X, float), np.asarray(idx, np.int32)
+        self.N, self.dmin, self.dhat = len(X), dmin, dhat
+        self.V_fijos, self.bloques, self.rangos = np.zeros((0, 3)), [], []
+        self.mu = np.full(self.N, float(mu))
+        self.malla = ipctk.CollisionMesh(np.asfortranarray(X), ipctk.edges(idx), np.asfortranarray(idx))
+        self._bp, self._ccd = ipctk.LBVH(), ipctk.AdditiveCCD()
+        self._donde = self._col = self._desde = None
+        self._cand = ipctk.Candidates()
+
+
 @dataclass(eq=False)
 class Vuelve:
     """La forma aprobada de una tela, `X0`, como la que busca en calma: en vez del peso, que la llevaría a otra, cada nodo
@@ -514,8 +525,9 @@ def lona_de_la_lena(d: dict, campo: Campo, segundos: float, aviso=print, guarda=
     pila = caja([cx, cy, H / 2], np.array([Lp / 2, A / 2, H / 2]) + 0.5, L.CANTO)       # la aprobada va a 0,6
     todos = np.arange(lona.n)
     # Con el peso de lo de arriba, la tela no se corre: el roce.
-    choca = [choca_consigo(lona.X0, donde[triangulos(m["F"])])]
-    c = ConApoyos([(PiezaCerrada(lona), lona.X0)], fijos=np.flatnonzero(fijo), apoyos=[Apoyo(todos, pila, mu=ROCE)],
+    choca = [Contacto(MallaPropia(lona.X0, donde[triangulos(m["F"])], mu=LONA_ROCE,
+                                  **{q: LONA_PROPIO[q] for q in ("dmin", "dhat")}), todos, kappa=LONA_PROPIO["kappa"])]
+    c = ConApoyos([(PiezaCerrada(lona), lona.X0)], fijos=np.flatnonzero(fijo), apoyos=[Apoyo(todos, pila, mu=LONA_ROCE)],
                   suelos=[Suelo(todos, 0.4, k=40.0)], contactos=choca)
     quita = c._propia(lona.X0.ravel(), 1, False)[1].reshape(-1, 3)
     cuelga = np.maximum(lona.X0[:, 2].max() - lona.X0[:, 2], LONA_CUELGA)

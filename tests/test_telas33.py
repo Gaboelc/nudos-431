@@ -206,19 +206,23 @@ def test_la_lona_de_la_lena_sale_de_la_aprobada_y_en_calma_se_queda():
     assert calma.medidas["sin_converger"] == viento.medidas["sin_converger"] == 0
 
 
-def test_la_pared_de_atras_de_la_tienda_no_puede_cruzar_el_techo(monkeypatch):
-    """Con una ráfaga fuerte se cierran en su costura y se cruzaban (23 dic, la liberación rápida). Quieta, la lona no se toca
-    en ninguna parte: el choque no la mueve."""
-    va = []
-    monkeypatch.setattr(S, "mover", lambda c, *a, **k: (va.append(c), ([c.x.reshape(-1, 3)] * 2, {}))[1])
-    S.tienda(W.Campo(np.array([1.0, 0, 0])), 1 / 60)
-    malla, X = va[0].contactos[0].malla, np.asfortranarray(va[0].x.reshape(-1, 3))
-    assert malla.barrera_en(X, 0.2, 0) == 0.0
+def test_la_costura_del_techo_con_la_pared_de_atras_resiste_cerrarse():
+    """Con la ráfaga de la liberación rápida se cerraban como un libro y al dibujarlos se cruzaban (23 dic). Cada escuadra une
+    un nodo del techo con uno de la pared, los dos junto a la misma costura."""
+    k = S._nudos_tienda()
+    panos = S.panos_tienda(k)
     lona = S.lona_tienda()[2]
-    arriba = X[:, 2] > np.ravel(L._alto_de_la_pared(X[:, 1])) - 1e-6
-    empuja = (X[:, 0] < 1e-6 - L.TIENDA_L / 2) & (X[:, 2] > 60.0) & ~arriba
-    Y = np.asfortranarray(X + np.outer(empuja, [4.0, 0.0, 8.0]))
-    assert S.Cruces(lona.idx, lona.n).en(Y)[1] > 1.0 and malla.paso_libre(X, Y) < 0.6
+    e = S._escuadras([d.reshape(P_.shape[:2]) for d, (_, P_, _) in zip(lona.donde, panos)], k)
+    A, B = lona.X0[e[:, 0]], lona.X0[e[:, 1]]
+    assert e.min() >= 0 and set(np.sign(A[:, 0])) == {-1.0, 1.0}
+    assert (np.abs(A[:, 0]) < L.TIENDA_L / 2 - 1).all() and np.allclose(np.abs(B[:, 0]), L.TIENDA_L / 2)
+    assert np.linalg.norm(A - B, axis=1).max() < 20.0
+    # Cada pared, contra el techo: la energía sube bastante más que sin las escuadras.
+    X = lona.X0.copy()
+    X[e[:, 1]] = 0.2 * B + 0.8 * A
+    con = lona.evaluar(X.ravel(), 0)
+    lona.rigidez[-len(e):] = 0.0
+    assert con - lona.evaluar(X.ravel(), 0) > 0.1 * S.ESCUADRA * len(e)
 
 
 def test_la_tienda_y_la_toalla_salen_de_la_aprobada(monkeypatch):
@@ -332,12 +336,15 @@ def test_una_bandera_en_el_suelo_no_se_guarda(monkeypatch, tmp_path):
     assert not (tmp_path / "tela.npz").exists()
 
 
-def test_una_tela_que_no_sale_de_la_aprobada_no_sirve():
+def test_una_tela_que_no_sale_de_la_aprobada_o_se_cruza_no_sirve(monkeypatch):
     _, V, _ = P.del_lugar("viento-a-la-estaca")
     p = {"X": np.stack([V, V]), "desde": 0, "medidas": {"sin_converger": 0}}
     assert P.revisar("viento-a-la-estaca", p)[0] == []
     fallas, _ = P.revisar("viento-a-la-estaca", {**p, "X": p["X"] + [0.1, 0, 0], "medidas": {"sin_converger": 2}})
     assert len(fallas) == 2 and "forma aprobada" in fallas[1]
+    # El techo metido 0,4 d en la pared, que se vio como una mancha, tampoco.
+    monkeypatch.setattr(S, "se_atraviesa", lambda *a, **k: {"peor_d": 0.4, "peor_cuadro": 3})
+    assert "se atraviesa 0.4 d en el cuadro 3" in P.revisar("viento-a-la-estaca", p)[0][0]
 
 
 def test_la_pieza_se_guarda_se_lee_y_se_junta_con_el_dibujo(monkeypatch, tmp_path):
