@@ -203,3 +203,8 @@ La lámina dice cuál es la de hoy y qué cambia en cada opción, como la pidió
 - **El video de la mesa** (20 s, `D:/nudos/aspecto-videos/junto-mesa-ballestrinque.mp4`): 6,2 GB de pico, 6 minutos de tarjeta. No titila: lo único que salta es la tarjeta al entrar. La cinta blanca llega a 205–218 de 255 con luz y baja a unos 95 en la sombra del palo, unos 3 segundos al pasar del paso 2 al 3.
 - **La prueba del perímetro se paró por memoria** con 9,4 GB suyos, con la escena ya armada y antes del primer cuadro.
 - **La franja ya sacada:** `prueba_junto` la pasa a Blender si está `trabajo/junto/franja.npy` (`filas_hdr`, de la rama de la prueba del pasto, de −30° a 40°), y `prueba_luz.py` anota la memoria con la escena armada y en el primer cuadro. Solo en la prueba: los videos siguen abriendo la foto entera.
+- **La franja sacada es idéntica** a la de siempre (0 números distintos de 208 millones). Con ella, la escena armada ocupa 3,9 GB (pico 4,25), pero **el primer cuadro volvió a pararse por memoria** (02:34): lo mío iba en 8,9 GB y subiendo. No se repite sin ventana.
+
+### La tarjeta pegada a la cuerda (23 dic, calculado, sin programar)
+
+En 19 nudos, 99 pasos por formato; roce: la cuerda a menos de 16 px. En el horizontal, 75 sin roce; 5 se arreglan saliendo antes, 5 al otro lado, 7 entrando después, 3 arriba y 4 sin salida. En el vertical, 80, 2, 1, 4, 0 y 12. En el paso 4 del ballestrinque la cuerda va a 2-20 px de la tarjeta casi todo el paso: hace falta bajarla 24 px y que salga a los 6,4 s. Falta el sí de Gabriel por la mesa.
