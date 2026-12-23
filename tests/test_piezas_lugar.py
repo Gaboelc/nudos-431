@@ -6,6 +6,7 @@ recibió entonces está en D:/nudos/respaldo/atado-33-recetas/<slug>.pkl (1 GB; 
 sólido, los parámetros y los cuadros con que siguió. En git queda el resumen (tests/dorados/piezas-lugar.json). Sin D:,
 esas pruebas se saltan. Las pausas (`poses_lugar`) necesitan el motor y tardan de 1 a 5 min: se compararon el 22 dic,
 iguales, y aquí se leen."""
+import dataclasses
 import json
 import pickle
 import types
@@ -170,6 +171,29 @@ def test_la_especificacion_del_lugar_solo_cambia_el_poste():
     ficha, _ = pl.datos_lugar("constrictor")
     assert datos["anfitrion"]["radio"] == 12.5 and "+20.00 d" in nota
     assert ficha == yaml.safe_load((pl.SPECS / "constrictor.yaml").read_text(encoding="utf-8"))
+
+
+def test_el_apretado_de_la_tienda_va_firme_y_con_la_mano_a_su_velocidad():
+    """Con los resortes flojos, la cuerda que baja del tronco hacía un gancho mientras los cotes subían (23 dic)."""
+    receta = pl.RECETAS["media-llave-y-dos-cotes"]
+    assert receta.tira == 15.0 and all(r.tira is None for s, r in pl.RECETAS.items() if s != "media-llave-y-dos-cotes")
+    # Una cuerda con una esquina, donde la guía suelta el resorte, que corre 30 d.
+    h, x = 0.2, np.arange(0, 40, 0.2)
+    X = np.column_stack([np.minimum(x, 20.0), np.maximum(x - 20.0, 0.0), np.full(len(x), 0.5)])
+    estados = [X + [0.0, d, 0.0] for d in np.linspace(0, 30, 7)]
+    A = an.PoseVideo(5, X, h, 0.0, (len(X) - 1) * h, 0.0, X, h, None, None)
+    B = dataclasses.replace(A, X=estados[-1], apretar=estados)
+
+    def medido():
+        t = an._tramo_apretar(A, B)
+        G, k = np.stack([g.G for g in t.guia]), np.stack([g.k for g in t.guia])
+        return np.linalg.norm(np.diff(G, axis=0), axis=2).max() * motor.FPS, k[:t.fases["apretar"][1]].min()
+    flojo = medido()
+    with pl._aprieta_firme(receta.tira):
+        firme = medido()
+    assert flojo[0] <= 10.0 + 1e-6 < firme[0] <= 15.0 + 1e-6
+    assert flojo[1] < an.RESORTE and firme[1] == an.RESORTE
+    assert medido() == flojo
 
 
 def test_una_receta_no_deja_nada_cambiado():

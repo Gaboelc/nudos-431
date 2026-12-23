@@ -19,7 +19,9 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parent.parent
 # Al migrar, la cabeza de turco ganaba un paso, el anillo, y le faltaba repetir el filtro 1. Lo pasó el
 # mismo 30 de noviembre, y su especificación pasó a `publicado` aparte.
-PENDIENTES = ("cabeza-de-turco",)
+# La eslinga de barril y el prusik están publicados con su versión anterior: esperan volver a publicarse con su
+# ficha corregida (23 dic).
+PENDIENTES = ("cabeza-de-turco", "eslinga-de-barril", "prusik")
 COMENTARIO = "# El filtro 1: Gabriel ata cada paso con cuerda real, con la ficha impresa.\n"
 _COMENTARIOS = (
     "# Los filtros humanos. El filtro 2 está en pausa desde el 9 de noviembre de 2026.\n",

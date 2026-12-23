@@ -692,7 +692,8 @@ def test_el_reel_sigue_mostrando_el_uso_despues_de_la_voz(slug, cuadros):
     assert [c for _, c, _ in hp.frases] == ["aplicacion"]
     assert hp.frases[0][2].texto == G.frase_aplicacion_reel(cargar(slug))
     assert hp.fin >= hp.ultima_voz + G.USO_REEL - 1e-3
-    assert [e.clave for e in hp.planos] == ["prueba", "lejos"]
+    # El saco sube en dos planos: su pie, que se despega del pasto, y el nudo (`planos._al_pie`).
+    assert [e.clave for e in hp.planos] == ["prueba", *(["nudo-que-sube"] if slug == "constrictor" else []), "lejos"]
 
 
 @pytest.mark.parametrize("slug", CON_PLANOS)
@@ -976,6 +977,15 @@ def test_de_lejos_la_camara_sube_con_el_balde_hasta_el_puente():
     assert s["tensar"][1][3] == 1.0 and s["tensar"][0] >= _plano(hp, "por-que").desde - 1e-6
 
 
+def test_en_el_arbol_el_tiron_mas_grande_del_viento_se_ve_de_cerca():
+    """La gestora (23 dic): de lejos la línea no se mueve a la vista. En el motor, su tirón más grande es a los 11 s."""
+    hp = _horario("media-llave-y-dos-cotes", AP["media-llave-y-dos-cotes"]())
+    sopla = _segmentos(hp)["viento"][0]
+    de, cerca = _plano(hp, "rafaga"), _plano(hp, "arbol-en-el-viento")
+    assert de.hasta - de.desde <= 4.0 and [t for _, t in cerca.camara] == ["arbol-rafaga"]
+    assert cerca.desde < sopla + 10.5 and cerca.hasta > sopla + 11.6 and hp.planos[-1].hasta - sopla <= 15.0
+
+
 def test_la_mariposa_aguanta_el_viento_y_lo_que_le_falta_queda_marcado():
     hp = _horario("mariposa-alpina", _argollas())
     s = _segmentos(hp)
@@ -1027,7 +1037,7 @@ CERCA = {
                "tensor-ajustable": ("tensor", "tensor-cerca", "anilla-tensa"),
                "nudo-de-liberacion-rapida": ("anilla", "anilla-cerca", "anilla-tensa", "viento-tela"),
                "pescador": ("pescador", "pescador-cerca", "viento-roto"),
-               "media-llave-y-dos-cotes": ("arbol", "arbol-cerca", "arbol-viento"),
+               "media-llave-y-dos-cotes": ("arbol", "arbol-cerca", "arbol-rafaga", "arbol-viento"),
                "presilla-de-alondra": ("palo", "palo-cerca", "linterna"),
                "rizo": ("colchoneta", "colchoneta-arriba"),
                "cabeza-de-turco": ("panoleta", "anillo-a", "anillo-b", "anillo-c")},

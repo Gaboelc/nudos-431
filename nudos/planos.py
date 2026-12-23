@@ -269,8 +269,9 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
               ((0.0, "arbol"),), minimo=8.0),
         Plano("por-que", (Voz("por-que"),), (Motor("apretar", 1.0),), ((0.0, "arbol-cerca"),), minimo=5.0, cola=0.4),
         Plano("rafaga", (Voz("uso"),), _VIENTO, ((0.0, "arbol-viento"),), minimo=3.0, sigue=True, pide="viento"),
-        Plano("arbol-en-el-viento", (), (), ((0.0, "arbol-cerca"),), minimo=4.0, silencio=SILENCIO, pide="viento"),
-        Plano("lejos", (), (), ((0.0, "arbol-viento"), (1.0, "arbol-lejos")), minimo=6.0, pide="viento"),
+        # De los 3 a los 12 s de viento: la línea se corre para un lado y, a los 11 s, da su tirón más grande para el otro.
+        Plano("arbol-en-el-viento", (), (), ((0.0, "arbol-rafaga"),), minimo=9.0, silencio=SILENCIO, pide="viento"),
+        Plano("lejos", (), (), ((0.0, "arbol-lejos"),), minimo=3.0, aleja=ALEJA_PLANO, pide="viento"),
     ),
     # La presilla de alondra: el palo de la entrada, las dos vueltas que aprietan cuando tiran los dos extremos, la
     # linterna que se cuelga y la presilla que no baja por el palo. Sin viento.
@@ -573,7 +574,7 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
         Plano("atar", (Voz("para"), Voz("hace")), (Motor("paso 1", 4.0, a="paso 5", rampa=True),), ((0.0, "saco"),),
               minimo=8.0),
         Plano("por-que", (Voz("por-que"),), (Motor("apretar", 1.0),), ((0.0, "saco-cerca"),), minimo=5.0, cola=0.4),
-        Plano("levantar", (Voz("uso"),), (Motor("levantar", 1.0, espera=0.4),), ((0.0, "saco-sube"),), minimo=4.0,
+        Plano("levantar", (Voz("uso"),), (Motor("levantar", 1.0, espera=0.4),), ((0.0, "saco-sube-cerca"),), minimo=4.0,
               sigue=True),
         Plano("boca-cerrada", (), (), ((0.0, "saco-cerca"),), minimo=4.0, silencio=SILENCIO),
         Plano("lejos", (Voz("cierre"),), (), ((0.0, "saco-sube"), (1.0, "saco-lejos")), minimo=6.0,
@@ -665,6 +666,21 @@ def _reel_33(motor: tuple, prueba: str, cerca: str, lejos: str, pide: str | None
     )
 
 
+AL_PIE = 1.4            # s: lo que se ve el pie del saco, que se despega del pasto, antes de pasar a su nudo
+
+
+def _al_pie(planos: tuple, pie: str, nudo: str) -> tuple:
+    """Un reel con su prueba en dos planos: lo que sube, visto desde su pie, AL_PIE s, y el nudo que lo aguanta, en lo que
+    queda del movimiento y de la voz. En el vertical, el nudo y el pasto no caben juntos sin que el nudo quede arriba, donde
+    van las tarjetas y los botones de las aplicaciones (Gabriel, 22 dic: la boca del saco, fuera del cuadro)."""
+    from dataclasses import replace
+    p, m = planos[0], planos[0].motor[-1]
+    return (replace(p, motor=(*p.motor[:-1], replace(m, sigue=True)), camara=((0.0, pie),), minimo=m.espera + AL_PIE,
+                    sigue=True),
+            Plano("nudo-que-sube", (), (), ((0.0, nudo),), minimo=p.minimo, silencio=p.cola, sigue=p.sigue, pide=p.pide),
+            *planos[1:])
+
+
 # Con «por-que», su plano muestra el nudo que ya carga: los firmes tensos, la vuelta sobre su seno, el puño colgado.
 _COLGAR_ARGOLLAS = (Motor("colgar", 1.0, espera=0.1), *_VIENTO)
 REEL.update({
@@ -677,7 +693,7 @@ REEL.update({
     "viento-a-la-estaca": _reel_33(_VIENTO, "viento-tela", "tensor-cerca", "tienda-costado", "viento"),
     "viento-a-la-anilla": _reel_33(_VIENTO, "anilla-tensa", "anilla-cerca", "tienda-costado", "viento"),
     "viento-roto": _reel_33(_VIENTO, "viento-roto", "pescador-cerca", "tienda-costado", "viento"),
-    "viento-al-arbol": _reel_33(_VIENTO, "arbol-viento", "arbol-cerca", "arbol-lejos", "viento"),
+    "viento-al-arbol": _reel_33(_VIENTO, "arbol-rafaga", "arbol-cerca", "arbol-lejos", "viento"),
     "linterna-en-la-entrada": _reel_33((Motor("colgar", 1.0, espera=0.1),), "linterna", "palo-cerca", "tienda-lejos"),
     "colchoneta-enrollada": _reel_33((Motor("empujar", 1.0, espera=0.1),), "colchoneta", "colchoneta-arriba",
                                      "entrada"),
@@ -708,7 +724,8 @@ REEL.update({
                                       "mesa-lejos"),
     "balde-en-el-poste": _reel_33((Motor("llenar", 1.0, espera=0.1),), "balde-colgado", "poste-balde-cerca",
                                   "balde-lejos"),
-    "saco-de-arroz": _reel_33((Motor("levantar", 1.0, espera=0.1),), "saco-sube", "saco-cerca", "saco-lejos"),
+    "saco-de-arroz": tuple(_al_pie(r, "saco-pie", "saco-nudo") for r in _reel_33(
+        (Motor("levantar", 1.0, espera=0.1),), "saco-sube-cerca", "saco-cerca", "saco-lejos")),
     "cuerda-en-el-gancho": _reel_33((Motor("sacar el seno", 1.0, espera=0.1), Motor("deshacer", 1.0, espera=0.0),
                                      Motor("caer", 1.0, espera=0.0)), "aduja-cae", "cuerda-suelo", "almacen-lejos"),
     "balde-del-arroyo": _reel_33((Motor("despegar", 1.0, espera=0.1),), "balde-sube", "balde-aire", "puente-lejos"),
@@ -1090,6 +1107,12 @@ TOMAS = {
         # Las demás, desde −x: desde +y el balde quedaba delante y el bidón llenaba medio cuadro.
         "saco-cerca": {"mira": (-140.0, 160.0, 44.0), "pos": (-158.0, 181.5, 49.0), "alto": 1.3},
         "saco-sube": {"mira": (-140.0, 160.0, 38.0), "pos": (-295.0, 238.0, 95.0), "alto": 1.5},
+        # La subida (Gabriel, 22 dic: «B, más cerca»), sin la boca del saco en ningún cuadro: en el horizontal, el nudo
+        # arriba y el pasto abajo, y la cámara sube con el saco (`escenas33/saco.siguiendo`). El vertical va en dos: el pie
+        # del saco, con la cámara quieta, y el nudo.
+        "saco-sube-cerca": {"mira": (-140.0, 160.0, 20.1), "pos": (-222.1, 201.3, 39.6), "alto": 1.0},
+        "saco-pie": {"mira": (-140.0, 160.0, 11.7), "pos": (-233.3, 207.0, 30.1), "alto": 1.0},
+        "saco-nudo": {"mira": (-140.0, 160.0, 41.2), "pos": (-162.7, 171.4, 46.6), "alto": 1.0},
         "saco-lejos": {"mira": (-120.0, 140.0, 60.0), "pos": (-420.0, 300.0, 160.0), "alto": 1.6},
     },
     "arboles": {
@@ -1164,9 +1187,13 @@ TOMAS = {
         # El viento de atrás va al árbol (−387,5, 0), a 1 m: con el sol de lado, porque el nudo mira a la tienda.
         # En un tronco de 20 cm los cotes quedan a unos 28 d de su eje: caben con las vueltas, y en el vertical se miran de
         # más lejos y más desde la tienda.
-        "arbol": {"mira": (-377.0, 0.0, 125.0), "pos": (-338.0, -62.0, 140.0), "alto": 2.0, "angosto": (-370.5, 0.0, 125.0)},
+        "arbol": {"mira": (-377.0, 0.0, 125.0), "pos": (-338.0, -62.0, 140.0), "alto": 2.2, "angosto": (-369.0, 0.0, 125.0),
+                  "lado": (1.0, -0.7, 0.25)},
         "arbol-cerca": {"mira": (-372.0, 0.0, 125.0), "pos": (-347.0, -45.5, 134.0), "alto": 2.1, "angosto": (-364.0, 0.0, 125.0),
                         "lado": (1.0, -1.0, 0.25)},
+        # La ráfaga cruza la línea: se nota mirando a lo largo de ella, desde la tienda y desde arriba. La línea sale del
+        # cuadro por debajo del nudo, sin taparlo. Más de lado, el corrimiento va a lo largo de la cuerda y no se ve.
+        "arbol-rafaga": {"mira": (-345.0, 0.0, 130.0), "pos": (-255.2, 12.6, 172.3), "alto": 1.45},
         "arbol-viento": {"mira": (-260.0, 0.0, 140.0), "angosto": (-320.0, 0.0, 140.0), "pos": (-310.0, -390.0, 175.0),
                          "alto": 1.5},
         "arbol-lejos": {"mira": (-200.0, 0.0, 90.0), "pos": (-700.0, -560.0, 280.0), "alto": 1.6},

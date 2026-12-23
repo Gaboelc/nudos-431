@@ -121,16 +121,18 @@ segmentos:
                     [-3.17, -1.71], [-4.22, -1.28], [-5.28, -0.85]]}
 
   # Paso 4: el anillo bajado por el borde. A cada lado, el extremo que sube y el anillo se
-  # enganchan como dos eslabones: dos cruces, uno por encima y otro por debajo.
+  # enganchan como dos eslabones: dos cruces, uno por encima y otro por debajo. Al bajar el anillo
+  # del paso 3, cada punta queda por fuera de él (hasta el 22 dic de 2026 iban por dentro, y así no
+  # se llega sin sacarlas; Gabriel: «Sí, corregirlo»).
   # La punta del firme, sobre la tapa: el firme sube por la derecha, por delante.
   punta-f4: {tapa: [[2.43, 0.59], [3.62, 0.93], [4.75, 1.18]]}
-  # Baja por el costado derecho, por debajo del anillo, y dobla hacia el fondo por encima
+  # Baja por el costado derecho, por encima del anillo, y dobla hacia el fondo por debajo
   # del chicote que sube.
   gancho-f-der: {barril: [[104, 10], [104, 9.2], [104.5, 8.4], [107, 7.8], [112, 7.5], [120, 7.45],
                           [130, 7.5], [142, 7.6]]}
   atras: {barril: [[158, 7.7], [175, 8.2], [195, 8.5], [220, 8.5], [245, 8.5], [265, 8.9],
                    [278, 9.4], [287, 9.6]]}
-  # A la izquierda, por encima del chicote que sube, y baja por debajo del anillo.
+  # A la izquierda, por debajo del chicote que sube, y baja por encima del anillo.
   gancho-f-izq: {barril: [[297, 9.65], [303, 9.55], [307.5, 9.2], [309.5, 8.5], [309.5, 7.6],
                           [309.5, 5.5], [309.5, 2.5]]}
   # El chicote sube por la derecha y dobla hacia delante: es la otra mitad del anillo.
@@ -184,7 +186,7 @@ pasos:
       por encima del barril, levanta despacio, y listo.
     trazado: [punta-f4, gancho-f-der, atras, gancho-f-izq, bajo, gancho-c-der, delante,
               gancho-c-izq, punta-c4]
-    secuencia: "3U 4O 5O 6U 4U 3O 6O 5U"
+    secuencia: "3O 4U 5U 6O 4O 3U 6U 5O"
     resaltar: {desde: "atras[0]", hasta: "delante[-1]"}
 
 # El error más común: a un lado, el extremo y el anillo solo se apoyan, sin engancharse.
@@ -237,11 +239,16 @@ terminado:
     y: [-9.0, 9.0]
 
 # Estado de producción (ver «Estado» en docs/formato-spec.md).
-estado: publicado
+# «publicado» otra vez, cuando el sitio lleve el paso 4 corregido.
+estado: cuerda-ok
 
 # El filtro 1: Gabriel ata cada paso con cuerda real, con la ficha impresa.
 filtros:
-  - filtro: 1
+  - filtro: 1     # con el paso 4 de antes, las puntas por dentro del anillo
     fecha: 2026-11-23
     resultado: aprobado
     ficha: a466e91
+  - filtro: 1     # la ficha corregida, con las puntas por fuera del anillo
+    fecha: 2026-12-22
+    resultado: aprobado
+    ficha: 20eace90

@@ -205,7 +205,7 @@ def _motor_tallado(r, N):
 
 def _modelo_tallado(A, Z, h):
     paso = types.SimpleNamespace(n=7, puntos=A, h=h)
-    spec = types.SimpleNamespace(plantilla=object(), pasos=[types.SimpleNamespace(n=7)])
+    spec = types.SimpleNamespace(plantilla=object(), cuerdas=None, pasos=[types.SimpleNamespace(n=7)])
     return types.SimpleNamespace(spec=spec, pasos=[paso], apretado=types.SimpleNamespace(puntos=Z))
 
 

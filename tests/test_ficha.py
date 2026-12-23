@@ -81,6 +81,15 @@ def test_los_errores_sin_imagen_van_debajo_del_error(modelo_as_de_guia):
     assert "Otro error común" not in texto_visible(html_ficha(modelo_as_de_guia))
 
 
+def test_los_numeros_se_explican_solo_donde_los_hay(modelos, documento):
+    """«Cómo leer las imágenes» explica los números de las vueltas en la ficha que los lleva, la del prusik
+    (Gabriel, 21 dic: «Sí, agrégala»). En las demás, el texto es el de siempre."""
+    linea = "está lo que mueves en cada paso. Los números son las vueltas, en el orden en que las das.</p>"
+    assert linea in html_ficha(modelos["prusik"])
+    assert "Los números son" not in documento and "está lo que mueves en cada paso.</p>" in documento
+    assert '<div class="intro">' in documento
+
+
 @pytest.mark.parametrize("anfitrion, detras", [
     (None, "si lo volteas como la página de un libro"),
     (Anfitrion("poste", 1.5, desde=-14, hasta=14), "desde el otro lado del poste"),

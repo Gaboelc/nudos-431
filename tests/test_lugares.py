@@ -2416,12 +2416,13 @@ def test_la_eslinga_de_barril_en_el_balde():
     assert np.allclose(L.fuera_del_balde(E, c, 0.45), E)
     pares = cKDTree(E).query_pairs(0.95, output_type="ndarray")
     assert not len(pares[np.abs(pares[:, 0] - pares[:, 1]) > 30])
-    # El anillo, por encima de la mitad del balde y debajo de las orejas del asa; las dos puntas, en el costado.
+    # El anillo, por encima de la mitad del balde y debajo de las orejas del asa; las dos puntas, en el costado
+    # o por encima del anillo, a una cuerda de él: desde el 22 dic suben por fuera.
     arriba = E[:, 2] > L.BALDE_SOBRE + L.BALDE[5][1] / 2
     assert E[:, 2].max() < L.BALDE_SOBRE + L.BALDE_OREJA - 1.0 and arriba.sum() > len(E) / 2
     for q in (E[0], E[-1]):
         assert q[2] > L.BALDE_SOBRE + L.BALDE_OREJA - 3.0
-        assert float(_al_eje_del_balde(q[None], c)[0]) == pytest.approx(L._radio_balde(q[2] - L.BALDE_SOBRE) + 0.5, abs=0.3)
+        assert 0.2 < float(_al_eje_del_balde(q[None], c)[0]) - L._radio_balde(q[2] - L.BALDE_SOBRE) < 1.6
     # Cada punto sigue en su ángulo (girado), y donde una vuelta pasa encima de otra en la ficha, sigue encima.
     th = np.degrees(np.arctan2(X[:, 1], X[:, 0]))
     the = np.degrees(np.arctan2(E[:, 1] - c[1], E[:, 0] - c[0])) - giro

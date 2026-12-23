@@ -117,7 +117,7 @@ class Resultado:
     n: int
     puntos: np.ndarray                      # (N, 3) línea central relajada
     h: float                                # separación entre puntos
-    resaltado: tuple[float, float] | None   # tramo resaltado, a lo largo de la cuerda
+    resaltado: tuple[float, ...] | None     # tramo resaltado, a lo largo de la cuerda; cuatro números, si son dos
     cruces: dict[str, tuple[float, float]]  # etiqueta → posición sobre la mesa
     secuencia: list[str]                    # obtenida después de relajar
     esperada: list[str]                     # declarada, numerada igual
@@ -163,8 +163,7 @@ def construir_paso(paso: Paso, anfitrion: Anfitrion | None = None,
     X = elevar(X2, h, cruces, encimas(cruces, paso.secuencia), reparto)
     resaltado = None
     if paso.resaltar is not None:
-        a, b = paso.resaltar
-        resaltado = (float(ctrl_s[a]), float(ctrl_s[b]))
+        resaltado = tuple(float(ctrl_s[i]) for i in paso.resaltar)
     Xr, limites = asentar_o_relajar(X, h, reparto=reparto, anfitrion=mesa.get("anfitrion"))
     return _resultado(paso.n, Xr, h, paso.secuencia, resaltado, medir=mesa.get("medir"),
                       reparto=reparto, pasadas=paso.pasadas, limites=limites)

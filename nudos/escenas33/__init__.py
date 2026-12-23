@@ -116,8 +116,9 @@ ESCENAS = {"perimetro-de-estacas": _perimetro, "linterna-en-la-entrada": _linter
            "atado-de-lena": _braza, "viento-al-arbol": _arbol}
 # La pieza de una escena que no se arma con el atado de su video: su carpeta de `video.carpeta_cuadros`. El video del
 # ballestrinque va con la cola en U (Gabriel, 16 dic: «Sí, apruebo»), y el perímetro que aprobó es el de antes, con la cola
-# que cuelga: se quedan las dos (22 dic).
-PIEZA = {"perimetro-de-estacas": "ballestrinque-perimetro"}
+# que cuelga: se quedan las dos (22 dic). La media llave va en el árbol de la tienda, de 20 cm, con la pieza de
+# `piezas_lugar`: apretada sin el gancho en la cuerda que baja del tronco (23 dic).
+PIEZA = {"perimetro-de-estacas": "ballestrinque-perimetro", "viento-al-arbol": "media-llave-y-dos-cotes-lugar-f"}
 # Las que ya entran al video (`video.practica`): las que el video sabe dibujar en su lugar de nudos/lugares.py. Hasta
 # entonces el video deja el hueco, como hoy: con la pieza puesta, `armado` la buscaría en los lugares de los pilotos.
 EN_EL_VIDEO: frozenset = frozenset()
@@ -131,11 +132,16 @@ def tiene(spec) -> bool:
 
 def aplicacion(spec, modelo, tramos, aviso=print) -> Escena33:
     """La escena de «En la práctica» del nudo, con los tramos de su atado o, si tiene la suya, con los de su `PIEZA`. Si el
-    atado tiene otros cruces que la especificación de hoy, no la arma (`al_dia.AtadoViejo`)."""
-    from .al_dia import exigir, guardados
+    atado tiene otros cruces que la especificación de hoy (la de su lugar, si es una pieza del lugar), no la arma
+    (`al_dia.AtadoViejo`)."""
+    from .al_dia import exigir, guardados, modelo_del_lugar
     escena = spec.video.aplicacion.escena
     if escena in PIEZA:
         from ..video import carpeta_cuadros
-        tramos = guardados(carpeta_cuadros(PIEZA[escena]))
+        carpeta = carpeta_cuadros(PIEZA[escena])
+        tramos = guardados(carpeta)
+        if PIEZA[escena].startswith(f"{spec.slug}-lugar"):      # su poste no es el de la ficha: se revisa contra la suya
+            modelo = modelo_del_lugar(carpeta, spec.slug)
+            spec = modelo.spec
     exigir(modelo, tramos, aviso)
     return ESCENAS[escena](spec, modelo, tramos, aviso)

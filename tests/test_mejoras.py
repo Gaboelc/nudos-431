@@ -67,7 +67,7 @@ def test_con_mejoras_dibujar_dos_veces_da_lo_mismo(con_chrome, modelo_ballestrin
 
 
 def test_la_pagina_del_apretado_compara_hoy_a_medias_y_apretado(
-        modelo_as_de_guia, modelo_ballestrinque, modelo_vuelta_de_escota):
+        modelo_as_de_guia, modelo_ballestrinque, modelo_vuelta_de_escota, modelo_ocho_doble, monkeypatch):
     """T7c: el terminado por delante y por detrás, sin apretar, a medias y apretado, con las
     mejoras de las fichas. El amarre no va: su plantilla ya traza la cuerda tensa."""
     modelos = {"as-de-guia": modelo_as_de_guia, "ballestrinque": modelo_ballestrinque,
@@ -90,7 +90,9 @@ def test_la_pagina_del_apretado_compara_hoy_a_medias_y_apretado(
         ficha = [i for i in imagenes(m) if i.nombre.startswith("terminado")]
         assert sin_nombre(grados[2][1]) == sin_nombre(ficha)
         assert grados[0][0] == ("el último paso, tal cual", "el último paso, tal cual")
-    # El as de guía se aprieta más con todas las rondas que con la mitad.
-    (_, (_, medias, todas)), = [n for n in nudos if n[0] == "as-de-guia"]
+    # Con todas las rondas se aprieta más que con la mitad. Se mira en el ocho doble: el as de guía y la vuelta de
+    # escota tienen sus rondas fijas (`apretar.AJUSTES_FICHA` y `AJUSTES`), y el ballestrinque casi no cambia de largo.
+    monkeypatch.setattr("nudos.mejoras.APRETADOS", ("ocho-doble",))
+    (_, (_, medias, todas)), = lista_apretado({"ocho-doble": modelo_ocho_doble})
     menos = lambda texto: float(texto.split()[0].replace(",", "."))
     assert menos(todas[0][0]) > menos(medias[0][0]) > 5

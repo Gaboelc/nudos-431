@@ -6,15 +6,17 @@ import json
 import re
 import shutil
 from collections.abc import Iterable
+from dataclasses import replace
 from pathlib import Path
 from urllib.parse import urlparse
 
+import numpy as np
 import yaml
 
 from . import RAIZ, SPECS, URL_BASE
 from .construir import Modelo
 from .anfitrion import solido
-from .libre import Resultado
+from .libre import Resultado, _curva
 from .procesos import construir_varios
 from .spec import Cuerda, Encuadre, cargar
 
@@ -65,11 +67,28 @@ def leer_publicados(ruta: Path = PUBLICADOS) -> list[str]:
 
 def datos_visor(modelo: Modelo) -> dict:
     """Lo que necesita el visor: la cuerda de cada paso y el tramo resaltado."""
-    return datos_escena(modelo, modelo.spec.encuadre, modelo.pasos)
+    return datos_escena(modelo, modelo.spec.encuadre, modelo.pasos, marcas=True)
+
+
+def girar(X, grados: int) -> np.ndarray:
+    """Los puntos (N, 2 o 3) girados sobre la mesa, en contra del reloj visto desde arriba, por cuartos de
+    vuelta (`Spec.giro`): exacto, sin redondeos."""
+    X = np.asarray(X, float)
+    c, s = ((1, 0), (0, 1), (-1, 0), (0, -1))[grados // 90 % 4]
+    Y = X.copy()
+    Y[:, 0], Y[:, 1] = c * X[:, 0] - s * X[:, 1], s * X[:, 0] + c * X[:, 1]
+    return Y
+
+
+def girar_encuadre(e: Encuadre | None, grados: int) -> Encuadre | None:
+    if e is None:
+        return None
+    Y = girar([(x, y) for x in e.x for y in e.y], grados)
+    return Encuadre((float(Y[:, 0].min()), float(Y[:, 0].max())), (float(Y[:, 1].min()), float(Y[:, 1].max())))
 
 
 def datos_escena(modelo: Modelo, e: Encuadre | None, resultados: list[Resultado],
-                 anfitrion: dict | None = None) -> dict:
+                 anfitrion: dict | None = None, giro: int | None = None, marcas: bool = False) -> dict:
     """Lo que necesita render/escena.js para dibujar estos resultados del nudo con este
     encuadre. El encuadre se ajusta a la cuerda de todos los resultados juntos. «anfitrion»
     reemplaza al de la especificación: es la cruz, los palos o el tablón volteados del nudo
@@ -88,9 +107,17 @@ def datos_escena(modelo: Modelo, e: Encuadre | None, resultados: list[Resultado]
     también lleva «Firme», y ningún extremo lleva «Chicote».
 
     El paso del anillo (nudos/anillo.py) va «parado»: la escena lo encuadra entero y aparte de los
-    demás, y sus dos extremos, que están cortados, llevan remate."""
+    demás, y sus dos extremos, que están cortados, llevan remate.
+
+    La cuerda y el encuadre van girados sobre la mesa lo que dice `giro` (por omisión, el de la
+    especificación): la luz y la cámara son las de siempre, y es el nudo el que se gira. Con `marcas`,
+    cada paso lleva los números y la flecha que pide la especificación (_marcas)."""
     s = modelo.spec
     mueve = cuerda_que_se_mueve(modelo.pasos)
+    giro = s.giro if giro is None else giro
+    if giro:
+        e = girar_encuadre(e, giro)
+        resultados = [replace(r, puntos=girar(r.puntos, giro)) for r in resultados]
     pasos = []
     for r in resultados:
         if s.plantilla is not None:
@@ -104,6 +131,9 @@ def datos_escena(modelo: Modelo, e: Encuadre | None, resultados: list[Resultado]
         cuerdas = [{"p": _puntos(r.puntos[i0:i1 + 1]), "hl": _resaltado(r, i0, i1)}
                    for i0, i1 in r.reparto.tramos]
         pasos.append({"n": r.n, "cuerdas": cuerdas, "chicote": cuerda_chicote(s, r, mueve)})
+    if marcas:
+        for paso, r in zip(pasos, resultados):
+            paso.update(_marcas(s, r))
     if anfitrion is None and s.anfitrion is not None:
         anfitrion = solido(s.anfitrion).datos()
     datos = {
@@ -120,6 +150,37 @@ def datos_escena(modelo: Modelo, e: Encuadre | None, resultados: list[Resultado]
         datos["cuerdas"] = [{"nombre": c.nombre, "etiqueta": etiqueta(c), "grosor": c.grosor,
                              "color": c.color} for c in s.cuerdas]
     return datos
+
+
+def _marcas(s, r: Resultado) -> dict:
+    """Los números y la flecha de un paso, en su cuerda ya relajada: el punto de control está a la misma
+    distancia a lo largo de la cuerda que en el trazado, como el tramo resaltado. Cada número dice si es
+    de lo que se mueve en el paso («nuevo»). La flecha va por el punto de la cuerda que rodea y
+    el lado hacia donde pasa por encima de ella. Sin números ni flecha, nada."""
+    paso = s.pasos[r.n - 1]
+    if not paso.numeros and paso.flecha is None:
+        return {}
+    X = np.asarray(r.puntos, float)
+    ctrl_s = _curva(paso, s.cuerdas)[2]
+
+    def en(k: int) -> int:
+        return int(min(round(float(ctrl_s[k]) / r.h), len(X) - 1))
+    mueve = paso.resaltar or ()
+    nuevo = lambda k: any(a <= k <= b for a, b in zip(mueve[::2], mueve[1::2]))
+    out: dict = {}
+    if paso.numeros:
+        out["numeros"] = [{"texto": str(num), "p": [round(float(v), 3) for v in X[en(k)]], "nuevo": nuevo(k)}
+                          for num, k in paso.numeros]
+    if paso.flecha is not None:
+        i = en(paso.flecha.punto)
+        i0, i1 = (0, len(X) - 1) if r.reparto is None else next(t for t in r.reparto.tramos if t[0] <= i <= t[1])
+        # La dirección de la cuerda ahí, en un diámetro a cada lado.
+        w = max(1, round(1.0 / r.h))
+        t = X[min(i + w, i1)] - X[max(i - w, i0)]
+        t = t[:2] / np.linalg.norm(t[:2])
+        lado = np.array([t[1], -t[0]]) * (1 if paso.flecha.hacia == "derecha" else -1)
+        out["flecha"] = {"p": [round(float(v), 3) for v in X[i]], "lado": [round(float(v), 4) for v in lado]}
+    return out
 
 
 def _paso_de_plantilla(s, r: Resultado) -> dict:
@@ -182,8 +243,8 @@ def _cuerda_resaltada(r: Resultado) -> int:
 
 
 def _resaltado(r: Resultado, i0: int, i1: int) -> list[float] | None:
-    """El tramo resaltado como fracción del largo de la cuerda que va de i0 a i1, o None
-    si el resaltado no es de esa cuerda."""
+    """El tramo resaltado (o los dos, uno tras otro) como fracción del largo de la cuerda que va de i0 a i1,
+    o None si el resaltado no es de esa cuerda."""
     if r.resaltado is None:
         return None
     s0, largo = i0 * r.h, (i1 - i0) * r.h

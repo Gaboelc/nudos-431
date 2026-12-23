@@ -239,6 +239,7 @@ def _tapado(c: dict, puntos, solido) -> float:
 def tomas(spec, modelo, cuadros: list[Cuadro], aspecto) -> dict[int, tuple[dict, dict]]:
     """La toma de cada paso animado: (al empezar, al terminar), con el giro lento entre las dos."""
     from .animar import cuerda_visible, de_plantilla
+    from .video import az_de_la_ficha
     P = {r.n: r for r in modelo.pasos}
     e = spec.encuadre
     out = {}
@@ -255,7 +256,7 @@ def tomas(spec, modelo, cuadros: list[Cuadro], aspecto) -> dict[int, tuple[dict,
             dentro = ((pts[:, 0] > e.x[0] - m) & (pts[:, 0] < e.x[1] + m)
                       & (pts[:, 1] > e.y[0] - m) & (pts[:, 1] < e.y[1] + m))
             pts = pts[dentro]
-        az = AZ
+        az = az_de_la_ficha(spec)
         if spec.plantilla is not None and apretado:
             az = az_previo                       # mira como el último paso
         elif spec.plantilla is not None:
@@ -376,7 +377,7 @@ def renderizar_cuadros(cuadros: list[Cuadro], h: float, mallas: list[dict], dos_
                 cuerdas = [{"espina": X.ravel().tolist(), "radio": 0.5, "grosor": 1.0,
                             "color": "azul", "tramos": _tramos(len(X), h, c.resaltado, dos_remates)}]
             else:
-                cuerdas = escena_cuerdas(X, h, c.resaltado, dos_remates, reparto)
+                cuerdas = escena_cuerdas(X, h, c.resaltado, dos_remates, reparto, getattr(c, "visible", None))
             esc = {"cuerdas": cuerdas, "mallas": mallas}
             hechas = []
             for j, cu in enumerate(cuerdas):
@@ -422,7 +423,9 @@ def guardar(slug: str, cuadros: list[Cuadro], animados, destino: Path) -> None:
     destino.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(destino / f"{slug}.npz",
                         **{f"c{k:05d}": np.asarray(c.X, np.float32) for k, c in enumerate(cuadros)})
-    info = {"fps": FPS, "cuadros": [{"paso": c.paso, "fase": c.fase, "visible": c.visible} for c in cuadros],
+    info = {"fps": FPS, "cuadros": [{"paso": c.paso, "fase": c.fase,
+                                     "visible": np.asarray(c.visible).tolist() if np.ndim(c.visible) else c.visible}
+                                    for c in cuadros],
             "tramos": [{"paso": a.n, "modo": a.modo, "fases": a.fases, "medidas": a.medidas,
                         "fallas": a.fallas} for a in animados]}
     (destino / f"{slug}.json").write_text(json.dumps(info, indent=1, ensure_ascii=False),
@@ -533,7 +536,12 @@ def fallas_de_ondas(X, visible=None, cada: int = 3) -> list[str]:
     h = float(np.median(np.linalg.norm(np.diff(np.asarray(X[0], float), axis=0), axis=1)))
 
     def visto(i):
-        return X[i] if visible is None else X[i][:max(12, round(visible[i] / h))]
+        if visible is None:
+            return X[i]
+        if np.ndim(visible[i]):             # un anillo (el prusik): lo que no se ve va recogido en su pescador doble
+            from .guia_tramos import recogido
+            return recogido(X[i], visible[i])
+        return X[i][:max(12, round(visible[i] / h))]
 
     def dobleces(i):
         return max([n for a, b, n in ondas(visto(i), h) if en_pose[a:b].mean() < 0.5], default=0)
