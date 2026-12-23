@@ -101,8 +101,9 @@ Las previas (960 × 540, dentro del candado): las cuatro, mandadas a la gestora.
 
 Falta:
 
-- [ ] El visto bueno de la previa, y el turno del motor: primero los dos tramos cortos, después los tres pasos enteros.
-- [ ] Si el nudo publicado sostiene igual: `D:/nudos/no-atan/barril/levanta.py`, listo y sin correr. Dos manos levantan el mismo balde con la ficha de hoy, con la corregida y con el error, que es el control. De eso depende el aviso en el sitio.
+- [x] El movimiento de la previa, aprobado (Gabriel, 22 dic: «Apruebo»).
+- [ ] Con el motor, cuando la gestora avise: los dos tramos cortos (`fila-2-tramos.sh`), el modelo y la guía medida sobre él, y los tres pasos enteros con el apretado (`prueba-atar eslinga-de-barril --sin-video`). Con más de 8 GB libres y de a un proceso; si pasa de 4 horas, avisar antes.
+- [x] Si el nudo publicado sostiene igual (22 dic, `D:/nudos/no-atan/barril/levanta.py`, con el motor): sí. Dos manos levantan el balde de la ficha, con 20 N, y arriba recibe un empujón de lado de 5 N. La publicada sube 11,3 d y se inclina 0,6°; la corregida, 11,1 d y 1,3°. Con el error, la cuerda se suelta y el balde no sube. No se probaron tirones, más peso ni la cuerda floja. Recomendado a la gestora: sin aviso en el sitio. La imagen: `D:/nudos/no-atan/barril/levantar-el-balde.png`.
 - [ ] El sí de Gabriel a la ficha corregida; después, la hoja del filtro 1, con Blender.
 - [ ] Las piezas del arroyo, con el paso 4 corregido (con el motor).
 - [ ] El video del error (las asas sin enganchar): con esta guía la cuerda se atraviesa una vez. Nunca se ha atado.
