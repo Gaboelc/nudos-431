@@ -6,16 +6,21 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 Lo que la gestora eligió con la opción recomendada, para que lo cambies si quieres. Nada de esto está publicado.
 
-- Todavía nada.
+- **Los dobleces dibujados, en las cuatro telas** (05:15): los dejé como salieron. `D:/nudos/pruebas-motor/arrugas/telas/lamina-telas-cerca.png`, hoy y con dobleces. En la tienda se leen bien; en la lona de la leña se ven arriba y al costado; en la bandera son muy suaves, sin los rectángulos del video; en el toldo del almacén casi no se ven, porque en su escena asoma solo una franja. Más o menos marcados es cambiar un número.
+- **El apretado de la mariposa alpina en el video dura 8,3 s** (05:20): antes duraba 4,6, porque ahora aprieta más y la mano va a la misma velocidad. Lo dejé así. `D:/nudos/atar-33/sesion/apretar-9/mariposa-antes-despues.png`; la pieza, `D:/nudos/cuadros/mariposa-alpina-23dic`, con 0 fallas y los pasos 2 a 7 iguales a la previa que aprobaste.
+- **La media llave en el árbol de la tienda, el movimiento** (05:30): va el nuevo. Ya no sale el gancho, el apretado dura 4 s (antes 7,7) y termina en la forma que aprobaste, con 0 fallas. `D:/nudos/atar-33/sesion/apretar-9/media-llave-tienda-f15.mp4`, por delante y por detrás. **Una corrección:** en la lámina que viste el 23 dic, la cuarta imagen, «Corregida, por detrás», estaba mal dibujada: era la de delante, girada de cabeza. La que elegiste está bien. Lo mismo pasó en la columna «Por detrás» de la lámina del tendedero, del 22 dic. La vista de atrás verdadera de la tienda está en `arbol-f15-dos-caras.png`, en 4,0 s.
+
+Para que lo veas, sin nada que decidir:
+
+- **El final del tensor ajustable en el video:** el remate ya llega despacio hasta las vueltas y termina como la ficha que aprobaste; antes llegaba de un salto. `D:/nudos/atar-33/sesion/apretar-9/tensor-remate-antes-despues.png`.
 
 ## Ahora
 
-- **Los dobleces de guardada, dibujados** (23 dic; **espera** la imagen de la prueba de las arrugas): eligió «Solo dibujadas» el 23 dic. Se le enseñan en la tienda, la lona de la leña, el toldo chico del almacén y la bandera, más suaves ahí, antes de usarlos.
-- **La ficha entera del as de guía, con el nudo más junto** (23 dic; **espera** la ficha): eligió «Más junta» el 23 dic, viendo el nudo terminado. Falta que vea la ficha entera, preguntarle si quiere volver a atarla (los cruces no cambian) y el permiso para publicar su página.
+- **La ficha entera del as de guía, con el nudo más junto** (23 dic, de la prueba de la cuerda; lista): `D:/nudos/pruebas-motor/cuerda/ficha-as-de-guia-mas-junta.png` (las dos páginas; el pliego, en `.pdf`) y `ficha-as-de-guia-antes-y-despues.png`. Solo cambian las dos imágenes del terminado: el texto, los pasos, el error y los siete cruces son los mismos, y el visor del QR tampoco cambia. Por delante, la gaza pequeña queda ladeada. Recomendación: aprobarla sin volver a atarla. Falta después el permiso para publicar su página.
 - **La previa del prusik** (22 dic; **espera** la suite del atado y el turno de la tarjeta): el movimiento y el apretado, ya aprobados en el dibujo sencillo; ahora, con la imagen del video, en los dos formatos.
 - **El permiso para publicar las páginas del prusik, del tensor ajustable y de la eslinga de barril** (22 dic; **espera** la integración): los tres pasaron el filtro 1. En el prusik, la ficha corregida reemplaza el aviso; en el tensor ajustable, el paso 4 con el chicote por debajo. Se piden juntas para publicar una sola vez.
 - **El 4K del as de guía con el prusik corregido** (22 dic; el filtro 1 del prusik, pasado; **espera** la integración y el turno de la tarjeta): de 2:41 a 2:47, dibujado otra vez («Sí, corregirlo»). Al mostrárselo, preguntarle si el de antes ya está en YouTube: habría que subirlo de nuevo.
-- **La escena del perímetro, casi sin aire** (23 dic; **espera** las dos previas con los ocho tramos tensos): eligió «Todos tensos» el 23 dic. Las de antes: `perimetro-sin-aire-h.mp4` y `perimetro-sin-aire-v.mp4`.
+- **La escena del perímetro, con todos los tramos tensos** (23 dic, de las escenas; lista): `D:/nudos/escenas-33/perimetro-tenso-h.mp4` y `perimetro-tenso-v.mp4`, 9 s cada una, desde que se tensa la cuerda. Lo único que cambia es que los tramos van casi rectos de estaca a estaca; sin fallas. Recomendación: aprobarla.
 - **Borrar lo que ya no se usa** (22 dic; sin apuro; **espera** a que no-atan cierre la eslinga de barril: `wt-main` todavía cambió hoy a las 17:54): `D:/nudos/no-atan/wt-main` y `wt-previa` (66 MB cada una, dos copias de prueba del código) y, cuando se corrija el video del as de guía, `D:/nudos/prusik/ensayo-corte` (3,7 GB). `wt-previa` tiene cuatro archivos sin guardar en git; la sesión los comparó con `main` y ya están ahí.
 - **Los videos en 4K:** no se corren hasta que estén las previas de los 36 y T19 («Entonces si no son el video final para que lo voy a correr?», 10 dic); `D:/nudos/render-4k.ps1` se pone al día antes.
 
