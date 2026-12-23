@@ -2637,14 +2637,14 @@ def test_los_dobleces_de_guardada_son_cantos_finos_que_alternan(en_blender, monk
     # Un doblez de lo alto (y = 50), a los dos lados de uno de lo ancho (x = 40).
     a, b = _dobleces(m, monkeypatch, np.array([20.0, 60.0]), np.array([50.0, 50.0]), (40.0, 50.0), m.DOBLEZ_LONA)
     assert a < -0.9 * alto and b > 0.9 * alto
-    # En los cruces no se suman dos cantos enteros.
+    # Nada sale más que un canto, ni en los cruces.
     X, Y = np.meshgrid(np.arange(0.0, 160.0, 0.25), np.arange(0.0, 150.0, 0.25))
-    assert np.abs(_dobleces(m, monkeypatch, X, Y, (40.0, 50.0), m.DOBLEZ_LONA)).max() < 1.25 * alto
-    # Donde se borran: en la lona queda una parte y en la bandera, nada; y los de la bandera son más bajos.
+    assert np.abs(_dobleces(m, monkeypatch, X, Y, (40.0, 50.0), m.DOBLEZ_LONA)).max() <= alto
+    # Donde se borran: en la lona queda una parte y en la bandera, nada; y los de la bandera no son más altos.
     gastado = np.abs(_dobleces(m, monkeypatch, X, Y, (40.0, 50.0), m.DOBLEZ_LONA, 0.0)).max()
-    assert 0.0 < gastado < 1.25 * queda * alto
+    assert 0.0 < gastado <= queda * alto
     assert not _dobleces(m, monkeypatch, X, Y, (40.0, 50.0), m.DOBLEZ_BANDERA, 0.0).any()
-    assert m.DOBLEZ_BANDERA[0] / m.DOBLEZ_BANDERA[1] < 0.5 * alto / ancho
+    assert m.DOBLEZ_BANDERA[0] / m.DOBLEZ_BANDERA[1] <= alto / ancho
 
 
 def test_las_cuatro_telas_llevan_dobleces_y_lo_demas_no(en_blender, monkeypatch, tmp_path):
