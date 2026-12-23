@@ -251,6 +251,42 @@ def test_el_vigilante_corta_solo_lo_suyo_y_mide_el_pico():
         otro.kill()
 
 
+def test_el_comando_del_4k_sigue_donde_quedo(tmp_path, monkeypatch, capsys):
+    import json
+
+    from nudos import prueba_pasto as Q
+    for _, orden, corrida, ventanas, _ in Q.DECIDEN:
+        assert set(ventanas) <= set(Q.VENTANAS_CAMARA if orden[0] == "camara" else Q.VENTANAS)
+    monkeypatch.setattr(Q, "SALIDA", tmp_path)
+    monkeypatch.setattr(Q, "_estorba", lambda *a: "")
+    monkeypatch.setattr("nudos.previa_rapida.cerrar_con_este", lambda p: None)      # si no, se cerraría lo que abra pytest
+    corridas, corta = [], [75, 1]
+
+    def hijo(orden, registro, mira=None):
+        if "parpadeo" in orden:
+            c = orden[orden.index("parpadeo") + 1]
+            peor = 1.9 if "camara" in c else 0.8
+            (tmp_path / f"parpadeo-{c}.json").write_text(json.dumps({"cuarto": {"mece/parpadeo": {"peor": peor}}}), encoding="utf-8")
+            return 0, ""
+        assert orden[1:6] == ["-m", "videoscout", "con", "gpu", "--sin-esperar"] and orden[orden.index("--muestras") + 1] == "256"
+        que = orden[orden.index("nudos.prueba_pasto") + 1:]
+        destino = tmp_path / "cuadros" / f"{'camara-' if que[0] == 'camara' else ''}{que[1]}-4k-256"
+        destino.mkdir(parents=True, exist_ok=True)
+        ks = [k for x in que[que.index("--cuadros") + 1].split(",") for k in range(*map(int, x.split(":")))]
+        corridas.append(len([k for k in ks if not (destino / f"{k:04d}.png").exists()]))
+        for k in ks[:5] if corta else ks:
+            (destino / f"{k:04d}.png").touch()
+        return (corta.pop(0), "cortada: quedaban 3,9 GB libres") if corta else (0, "")
+    monkeypatch.setattr(Q, "_hijo", hijo)
+    assert Q.deciden(calma=0.0) == 0
+    dijo = capsys.readouterr().out
+    assert corridas == [27, 22, 22, 18, 27, 18]          # la primera se corta por la memoria, falla una vez y sigue con lo que falta
+    assert "Me detuve: cortada: quedaban 3,9 GB" in dijo and "Falló (1)" in dijo
+    assert "parpadea 1,90 como mucho. PASA" in dijo and "parpadea 0,80 como mucho. Cumple: el límite es 1,7." in dijo
+    corridas.clear()
+    assert Q.deciden(calma=0.0) == 0 and not corridas    # lo dibujado no se repite
+
+
 def test_la_distancia_sin_scipy_es_la_de_siempre():
     from scipy.spatial import cKDTree
     rng = np.random.default_rng(3)

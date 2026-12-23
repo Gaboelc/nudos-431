@@ -7,6 +7,7 @@ una estaca del asta, con el pasto quieto y con el que se mece, y lo que se mide 
     python -m nudos.prueba_pasto camara <quieto|mece> [los mismos]   los de una escena de verdad, con la cámara que se aleja
     python -m nudos.prueba_pasto parpadeo <corrida> [--referencia <corrida>]   cuánto parpadea
     python -m nudos.prueba_pasto video <versión>            lado a lado: quieto y esa versión
+    python -m nudos.prueba_pasto deciden                    lo que falta del 4K, para correrlo a mano (D:/nudos/pasto-4k.ps1)
 
 Las versiones: «quieto», las de `mece.FUERZAS` y las de PAREJAS. `toma` va dentro del candado de la tarjeta. Sale todo en SALIDA.
 
@@ -21,7 +22,9 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 import subprocess
+import sys
 import time
 from pathlib import Path
 
@@ -29,7 +32,7 @@ import numpy as np
 
 from . import RAIZ, camara as K, escenas as E, mece as M, pasto as P, toldo as T
 
-SALIDA = Path("D:/nudos/pruebas-motor/pasto")
+SALIDA = Path(os.environ.get("NUDOS_PASTO", "D:/nudos/pruebas-motor/pasto"))
 LOTE = Path("D:/nudos/aspecto-videos/trabajo/luz/lote-asta.json")
 FPS, SEGUNDOS = 60, 5.0
 CUADROS = int(FPS * SEGUNDOS)
@@ -456,6 +459,7 @@ def toma(version: str, formato: str = "1080", cuadros=range(CUADROS), muestras: 
 def correr(destino: Path, lote: dict, libres: float | None = None, aviso=print) -> Path:
     """Dibuja los cuadros que faltan de un lote con render/blender/mece.py, si hay memoria, y mide lo que gastan."""
     from .blender import BlenderError, ejecutable
+    from .previa_rapida import cerrar_con_este
     from .video import memoria_libre
     ruta = destino / "lote.json"
     faltan = pendientes(ruta, lote)
@@ -476,6 +480,7 @@ def correr(destino: Path, lote: dict, libres: float | None = None, aviso=print) 
     with open(destino / "blender.log", "a", encoding="utf-8") as log:
         r = subprocess.Popen([ejecutable(), "--background", "--factory-startup", "--gpu-backend", "vulkan", "--python-exit-code", "1",
                               "--python", str(GUION), "--", "--lote", str(ruta)], stdout=log, stderr=subprocess.STDOUT)
+        cerrar_con_este(r)                          # con Ctrl+C, o si cierran la terminal, no queda un Blender abierto
         medidas = vigilar(r)
     medidas |= {"segundos": round(time.time() - t0, 1), **tiempos(destino)}
     m = destino / "medidas.json"                    # una por corrida: si se cortó, la siguiente sigue donde iba
@@ -838,6 +843,125 @@ def video(version: str, formato: str = "1080") -> Path:
     return ruta
 
 
+# --------------------------------------------------------------------------
+# Lo que falta del 4K, para correrlo a mano (Gabriel, 23 dic: «yo quiero ejecutar los 4K con un comando»)
+# --------------------------------------------------------------------------
+# Las referencias de 256 muestras de las dos tomas mecidas: qué es, la orden, la corrida que mide, sus ventanas y los GB libres
+# para arrancar. Van por orden de lo que deciden: en la primera caen las tres ventanas de la cámara con pasto que se mece.
+DECIDEN = (("la cámara en movimiento, primera parte", ("camara", "mece"), "camara-mece-4k", (12, 132, 192), 12.8),
+           ("la cámara en movimiento, segunda parte", ("camara", "mece"), "camara-mece-4k", (252, 312), 12.8),
+           ("la estaca, primera parte", ("toma", "un-poco-mas-parejo-2"), "un-poco-mas-parejo-2-4k", (20, 76, 132), 10.0),
+           ("la estaca, segunda parte", ("toma", "un-poco-mas-parejo-2"), "un-poco-mas-parejo-2-4k", (200, 262), 10.0))
+TARJETA = 11000                 # MB libres en la tarjeta para arrancar
+SCOUT = Path("A:/Scouts/06 Identidad/Diseños Propios/Videos Scout/.venv/Scripts/python.exe")     # el del candado
+
+
+_DICHO = {"que": "", "cuando": 0.0}
+
+
+def _di(texto: str, sigue: bool = False) -> None:
+    """Una línea en la pantalla, con la hora. Con `sigue` es algo que se repite: solo sale si cambia algo más que los números, o
+    una vez por minuto."""
+    que = "".join(x for x in texto if not x.isdigit())
+    if sigue and que == _DICHO["que"] and time.time() - _DICHO["cuando"] < 60.0:
+        return
+    _DICHO.update(que=que, cuando=time.time())
+    print(f"{time.strftime('%H:%M')}  {texto}", flush=True)
+
+
+def _estorba(gb: float, tarjeta: int) -> str:
+    """Lo que falta para poder arrancar, dicho para la pantalla; nada si se puede."""
+    from .armado import _memoria_libre
+    from .blender import ejecutable
+    from .video import memoria_libre
+    libre, t = memoria_libre() / 1024, _memoria_libre()
+    return "; ".join(x for x in (
+        f"memoria: hay {libre:.1f} GB libres y hacen falta {gb:g}" if libre < gb else "",
+        f"tarjeta: hay {t / 1024:.1f} GB libres y hacen falta {tarjeta / 1024:.1f}" if t < tarjeta else "",
+        "hay otro Blender dibujando" if abierto(Path(ejecutable()).name) else "",
+        "está abierto el PDF2MD" if abierto(CEDE_A) else "") if x).replace(".", ",")
+
+
+def _esperar(titulo: str, gb: float, tarjeta: int, calma: float, cada: float = 5.0) -> None:
+    """Espera a que se pueda arrancar durante `calma` segundos seguidos, y dice qué espera."""
+    desde = None
+    while True:
+        falta = _estorba(gb, tarjeta)
+        desde = None if falta else desde or time.time()
+        queda = calma if falta else calma - (time.time() - desde)
+        if not falta and queda <= 0:
+            return
+        _di(f"{titulo}. Espero. {falta[0].upper()}{falta[1:]}" if falta else f"{titulo}. Todo libre: arranca en {math.ceil(queda)} s si sigue así", True)
+        time.sleep(min(cada, max(queda, 0.1)))
+
+
+def _hijo(orden: list[str], registro: Path, mira=lambda: None) -> tuple[int, str]:
+    """Corre una orden con su salida en `registro`. Da el código y la última línea que escribió."""
+    with open(registro, "ab") as f:
+        a = f.tell()
+        p = subprocess.Popen(orden, stdout=f, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL)
+        while p.poll() is None:
+            mira()
+            time.sleep(1.0)
+    with open(registro, "rb") as f:
+        f.seek(a)
+        lineas = [x for x in f.read().decode("utf-8", "replace").splitlines() if x.strip()]
+    return p.returncode, lineas[-1].strip() if lineas else ""
+
+
+def deciden(calma: float = 180.0, memoria: float | None = None, tarjeta: int = TARJETA) -> int:
+    """Las corridas de DECIDEN, de a una y dentro del candado; después de cada una, su medida contra LIMITE. Lo dibujado no se
+    repite: si se corta, la misma orden sigue donde quedó."""
+    from types import SimpleNamespace
+
+    from .previa_rapida import cerrar_con_este
+    cerrar_con_este(SimpleNamespace(_handle=-1, poll=lambda: None))     # este y todo lo que abra: si se cierra, se cierran
+    registro, yo = SALIDA / "deciden-4k.log", [sys.executable, "-m", "nudos.prueba_pasto"]
+    fallas = 0
+    for i, (que, orden, corrida, ventanas, gb) in enumerate(DECIDEN, 1):
+        titulo, gb = f"Corrida {i} de {len(DECIDEN)}: {que}", memoria or gb
+        referencia = f"{corrida}-256"
+        cuadros = [SALIDA / "cuadros" / referencia / f"{k:04d}.png" for a in ventanas for k in range(a, a + SEGUIDOS)]
+        tramos = ",".join(f"{a}:{a + SEGUIDOS}" for a in ventanas)
+        hechos = lambda: sum(p.exists() for p in cuadros)               # noqa: E731
+        if hechos() == len(cuadros):
+            _di(f"{titulo}. Ya estaba dibujada.")
+        while hechos() < len(cuadros):
+            _esperar(titulo, gb, tarjeta, calma)
+            t0, n0 = time.time(), hechos()
+            _di(f"{titulo}. Empieza: faltan {len(cuadros) - n0} de {len(cuadros)} cuadros. Con Ctrl+C se corta y no se pierde lo hecho.")
+
+            def mira():
+                n = hechos()
+                _di(f"{titulo}. " + (f"Van {n} de {len(cuadros)} cuadros" if n > n0 else "Preparando la escena, unos 2 minutos"), True)
+            c, dijo = _hijo([str(SCOUT), "-m", "videoscout", "con", "gpu", "--sin-esperar", "--", *yo, *orden, "--formato", "4k", "--muestras", "256",
+                             "--cuadros", tramos, "--libres", str(gb)], registro, mira)
+            if c == 75:                              # el candado ocupado, o se cortó por la memoria o por el PDF2MD
+                por = "la tarjeta la tiene otra sesión" if "ocupada" in dijo else dijo.rstrip(".")
+                _di(f"{titulo}. Me detuve: {por}. Van {hechos()} de {len(cuadros)}; sigo cuando se pueda.")
+                time.sleep(min(60.0, calma))
+            elif c or hechos() < len(cuadros):
+                fallas += 1
+                _di(f"{titulo}. Falló ({c}): {dijo}. El registro: {registro}")
+                if fallas > 1:
+                    _di("Falló dos veces: lo dejo aquí. Lo dibujado queda guardado.")
+                    return 1
+            else:
+                _di(f"{titulo}. Lista en {(time.time() - t0) / 60:.0f} min.")
+        medida = SALIDA / f"parpadeo-{corrida}.json"
+        if not medida.exists() or medida.stat().st_mtime < max(p.stat().st_mtime for p in cuadros):
+            _di(f"{titulo}. Midiendo el parpadeo, menos de un minuto")
+            c, dijo = _hijo([*yo, "parpadeo", corrida, "--referencia", referencia, "--formato", "4k"], registro)
+            if c:
+                _di(f"No pude medir ({c}): {dijo}. El registro: {registro}")
+                return 1
+        r = json.loads(medida.read_text(encoding="utf-8"))["cuarto"]["mece/parpadeo"]
+        _di(f"{que.split(',')[0].capitalize()}: el pasto que se mece parpadea {r['peor']:.2f} como mucho. ".replace(".", ",", 1)
+            + (f"Cumple: el límite es {LIMITE}." if r["peor"] <= LIMITE else f"PASA del límite, que es {LIMITE}.").replace("1.7", "1,7"))
+    _di("Terminó todo. Dile a la gestora que ya están los números.")
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser(prog="python -m nudos.prueba_pasto")
     o = ap.add_subparsers(dest="orden", required=True)
@@ -862,7 +986,17 @@ def main():
     p.add_argument("--abajo", action="store_true", help="mide solo la parte de abajo de un cuadro entero, para compararlas")
     p = o.add_parser("video")
     p.add_argument("version")
+    p = o.add_parser("deciden")
+    p.add_argument("--calma", type=float, default=180.0, help="los segundos seguidos con todo libre antes de arrancar")
+    p.add_argument("--memoria", type=float, help="los GB libres para arrancar, para ensayarla")
+    p.add_argument("--tarjeta", type=int, default=TARJETA, help="los MB libres de la tarjeta para arrancar, para ensayarla")
     a = ap.parse_args()
+    if a.orden == "deciden":
+        try:
+            raise SystemExit(deciden(a.calma, a.memoria, a.tarjeta))
+        except KeyboardInterrupt:
+            print("\nCortado. Lo dibujado queda guardado: con el mismo comando sigue donde quedó.", flush=True)
+            raise SystemExit(130) from None
     import nudos
     print(f"nudos: {nudos.__file__}", flush=True)
     SALIDA.mkdir(parents=True, exist_ok=True)
