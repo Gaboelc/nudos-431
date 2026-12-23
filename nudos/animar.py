@@ -779,12 +779,11 @@ def _apretado_en_la_pose(estados: list, final, pose) -> list:
 # Vale para los nudos libres de una cuerda: los amarres ya siguen el cálculo de la ficha
 # (`plantillas.pasos.apretado_con_motor`), y los de dos cuerdas van aparte. El constrictor va siempre
 # con el del motor (Gabriel lo vio el 18 dic; su ficha no se aprieta: el apretado es el último paso).
-# El nudo aguja también: casi empatan (64,7 d de cuerpo con el motor y 63,4 con la ficha), y el de la ficha
-# ganaba con las vueltas abiertas en un rectángulo. Con el del motor quedan ceñidas, como en la previa que Gabriel
-# aprobó el 16 dic; su decisión del 18 dic lo nombra entre los que se quedan con el del motor (la gestora, 22 dic).
+# El nudo aguja iba aquí, porque con la ficha quedaba abierto en un rectángulo; desde el 22 dic la ficha junta sus vueltas
+# (`apretar.AJUSTES`) y el video termina como ella.
 # Y el as de guía (Gabriel, 22 dic: «A, el de hoy»): con el motor, 69,0 d, queda derecho y parejo; el de la ficha, 66,4,
 # ganaba por poco y dejaba torcidos el firme y el lazo de arriba.
-APRETAR_CON_EL_MOTOR = {"constrictor", "nudo-aguja", "as-de-guia"}
+APRETAR_CON_EL_MOTOR = {"constrictor", "as-de-guia"}
 # De los de dos cuerdas, los que ya siguen la regla: las rondas de la ficha, cuerda por cuerda, con la cuerda que
 # sale del nudo por el firme de cada una (`_rondas_como_ficha`), y los cuadros entre ronda y ronda en línea recta
 # (`_repartir_apretado`). El pescador doble (Gabriel, 19 dic, «Sí, los tres»: «que termine bien apretado»): con el
@@ -794,21 +793,18 @@ APRETAR_CON_EL_MOTOR = {"constrictor", "nudo-aguja", "as-de-guia"}
 # contra 16,6 y 14,4; el prusik, el cordino 10,6 contra 126,5) y queda el del motor.
 APRETAR_COMO_FICHA_CUERDAS = {"pescador", "pescador-doble"}
 # Los que van siempre con las rondas de la ficha, sin compararlas con el motor, y cómo (Gabriel, 22 dic, del as de guía
-# español: «lo quiero más apretado»). En los tres primeros, el motor tira más de un firme que del otro y deja el nudo
+# español: «lo quiero más apretado»). En los dos primeros, el motor tira más de un firme que del otro y deja el nudo
 # torcido, y la medida del cuerpo (`aprieta_mas_el_motor`) lo daba por más apretado:
 # - as de guía español: los dos lazos chicos quedaban abiertos (151 d de cuerda entre el primer y el último cruce,
 #   contra 136 con la ficha). Con más rondas que ella (`rondas`) se cierran del todo sobre cada gaza;
-# - silla de bombero: el nudo colgaba de un lado. Sus gazas quedan a menos de 6 d de un cruce, y las rondas se las
-#   comían en vez de cerrar el nudo (la séptima ya doblaba de más): como a mano, se sostiene la punta de cada una,
-#   lo que en el último paso queda a más de `sostiene` d del medio, a lo largo de x;
 # - arnés de hombre: el nudo se torcía hacia un lado y el lazo de arriba quedaba de canto. Con las rondas de la ficha,
 #   parejo y casi igual de apretado (47 d de cuerda, contra 45). Gabriel vio los dos y eligió este (22 dic: «B, como
 #   la ficha»). Con más rondas no aprieta más: la última que cumple es la 22;
 # - fugitivo: los dos empatan (94,36 d de cuerpo con el motor y 94,33 con la ficha) y al atarlo
 #   de nuevo podía salir cualquiera. Va el de la ficha (la gestora, 22 dic; falta que Gabriel lo vea).
-# La ficha impresa no cambia: esto es solo del video.
-APRETAR_POR_RONDAS: dict = {"as-de-guia-espanol": {"rondas": 90}, "silla-de-bombero": {"rondas": 45, "sostiene": 12.0},
-                            "arnes-de-hombre": {}, "fugitivo": {}}
+# La silla de bombero pasó a `apretar.AJUSTES`: su ficha impresa también se aprieta más. Aquí la ficha no cambia: esto es
+# solo del video.
+APRETAR_POR_RONDAS: dict = {"as-de-guia-espanol": {"rondas": 90}, "arnes-de-hombre": {}, "fugitivo": {}}
 CONTACTO = 1.25        # d: dos nodos de la cuerda a menos de esto se tocan (el grueso es 1 d)
 CONTACTO_LEJOS = 4.0   # d: a lo largo de la cuerda, lo menos que separa a dos nodos que se tocan (los
                        # vecinos siempre están cerca)
@@ -972,7 +968,7 @@ def _rondas_como_ficha(spec, final, mapa: list | None = None) -> list[np.ndarray
     En `mapa`, si se da, agrega dónde queda en la última ronda cada punto de la ficha: (s de la ficha,
     σ en la ronda); con él se buscan los cruces sobre el anfitrión (`_mapa_pose`), que se corren con la
     cuerda: en la presilla de alondra, 5 d."""
-    from .apretar import AJUSTES, RONDAS, SUJETO, _mano, _mesa, _partes, _remate, _remuestrear, _ronda
+    from .apretar import AJUSTES, RONDAS, _lleva, _mesa, _partes, _remuestrear, _ronda
     from .libre import Reparto, _resultado
     paso = spec.pasos[-1]
     if spec.anfitrion is not None and not spec.anfitrion.en_la_mesa:
@@ -992,16 +988,13 @@ def _rondas_como_ficha(spec, final, mapa: list | None = None) -> list[np.ndarray
     cruces0 = encontrar_cruces(F, h0, rep0.seguido) if buscar is None else buscar(F, h0, u0)[0]
     partes0 = _partes(F, h0, rep0, cruces0)
     marca = APRETAR_POR_RONDAS.get(spec.slug, {})
-    if "sostiene" in marca:
-        partes0[np.abs(F[:, 0]) > marca["sostiene"]] = SUJETO
     ajuste = AJUSTES.get(spec.slug, {})
-    junta = ajuste.get("junta")
-    remate = _remate(F, h0, cruces0) if junta else None
+    lleva = _lleva(ajuste, F, h0, cruces0, partes0)
     X, u, rep, h = F.copy(), u0.copy(), rep0, h0
     rondas, mapas, mejor, mejor_largo = [], [], 0, None
     for ronda in range(1, marca.get("rondas", ajuste.get("rondas", RONDAS)) + 1):
         parte = partes0[np.clip(np.round(u / h0).astype(int), 0, len(partes0) - 1)]
-        _ronda(X, h, rep, parte, anfitrion, gravedad, _mano(junta, remate, u, ronda))
+        _ronda(X, h, rep, parte, anfitrion, gravedad, **lleva(ronda, u, X, h, parte))
         X, u, rep, h = _remuestrear(X, u, rep, h)
         hh, uu = h, u
         a = _resultado(final.n, X.copy(), h, paso.secuencia, None,
