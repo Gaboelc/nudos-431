@@ -108,6 +108,28 @@ Los grados que hoy quedan en el doblez de lo ancho no son memoria: es la onda co
 - **Lo que no se probó:** el relieve de esta prueba mueve la malla; en el material de la tienda y de la bandera no se ha puesto.
 - **La opción del motor** puede quedarse en esta rama, sin integrar. Si algún día una escena dobla y cuelga una tela delante de la cámara, va con `guarda` = 0,3 y celdas de 4 d o menos. El toldo tiene celdas de 9 d: bajarlas a 4,5 d haría la tela unas 4 veces más lenta.
 
+## Los dobleces dibujados en las cuatro telas
+
+Encargo de la gestora del 23 dic, después de la decisión de Gabriel («Solo dibujadas»): la tienda, la lona de la leña, el toldo chico del almacén y la bandera. En la rama, sin integrar.
+
+**Qué hace** (`render/blender/lugares.py`: `cada_doblez` y `dobleces`; las alturas, en `DOBLEZ_LONA` y `DOBLEZ_BANDERA`):
+- Un canto fino cada 36 cm más o menos, a lo ancho y a lo alto, en pedazos iguales de cada tela. Uno sale hacia un lado y el siguiente hacia el otro, y se borran a pedazos: parejos, parecían azulejos.
+- Va en el relieve del material y sale solo de la uv. No mueve la malla, no usa nada que dependa de la posición y no toca el motor.
+- En la bandera se borran del todo a pedazos, y por eso no se cierran rectángulos.
+- El piso de la tienda y las cintas de las anillas quedan sin dobleces.
+
+**Lo que se midió:**
+- **Huellas: no se mueve ninguna.** `render/blender/lugares.py` no está en la de ningún atado, ni en `CODIGO_PRACTICA`, `CODIGO_TOLDO` ni `CODIGO_RENDER`; se compararon las de 34 módulos antes y después. Pendiente para quien conecte los 33 al video: ese archivo tiene que entrar en la huella de «En la práctica», porque si no, un cambio en una tela no vuelve a dibujar los cuadros ya hechos.
+- **La altura:** 0,5 d en las cuatro, elegida en Blender entre tres. Con 0,3 las lonas casi no la mostraban; con 0,8 la tienda parecía de baldosas. Con la luz de cada escena, el 1 % de píxeles que más cambia lo hace 20 niveles de 255 en la tienda, 13 en la lona y 9 en la bandera.
+- **El tiempo por cuadro es el mismo** con dobleces y sin ellos.
+- **Memoria de Blender a 1080, por partes:** asta 6,7 a 7,0 GB; leña 7,8; tienda 8,4; almacén 10,6. El almacén es el más pesado, no la tienda.
+
+**Las otras ramas** (23 dic): se junta sin choque con la del aspecto (no toca el archivo), la de las telas y las de las escenas. La sesión de las telas que se mueven sacó lo suyo a `telas33.py` y va a probar que los dobleces no se resbalen con la tela en movimiento; de ese lado falta su respuesta.
+
+**La lámina:** `D:/nudos/pruebas-motor/arrugas/telas/lamina-telas.png` y, de cerca, `lamina-telas-cerca.png`. Con las cámaras de las escenas y la luz elegida para los 33 (la rama del aspecto). El guion y las tomas, en esa misma carpeta; `toma_telas.sh` las dibuja con el candado.
+
 ## Estado
 
-Terminada (23 dic): la opción (apagada, con sus pruebas), las medidas, los dos videos sencillos y la recomendación. Hechas también las dos tomas en Blender. Falta que Gabriel decida, después de ver las cuatro pruebas. Nada de esto está en `main`.
+La prueba, terminada (23 dic): la opción (apagada, con sus pruebas), las medidas, los dos videos sencillos y la recomendación. Hechas también las dos tomas en Blender. Gabriel decidió el 23 dic: «Solo dibujadas». La opción del motor se queda en esta rama.
+
+Los dobleces de las cuatro telas, hechos (23 dic). Falta que Gabriel vea la lámina. Nada de esto está en `main`: entra en la segunda tanda, con el aspecto, el pasto y las telas, y para eso bastan los dos commits de los dobleces, sin el de la opción del motor.
