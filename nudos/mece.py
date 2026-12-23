@@ -47,6 +47,7 @@ ONDA = (0.055, 0.041)     # rad/d: cómo cambia el vaivén de un lugar al de al 
 DESFASA = 0.7             # rad: y lo que se aparta cada una
 ALTO_MATA = 10.0          # d: a esta altura, una mata de pasto.py se dobla lo que dice la fuerza
 CALMA = (0.4, 5.0)        # d: junto a la cuerda, nada; desde aquí, entero
+SE_CORRE = 0.40           # lo más que se corre de lado la punta de una mata, contra su alto, con «un poco más»: a esa distancia, entera
 
 # Las fuerzas para elegir: lo que se inclina la punta de una brizna de 4 cm en la ráfaga más fuerte (rad). La tercera, por si
 # la segunda no se nota a velocidad real.
@@ -169,14 +170,18 @@ def calma(B, estorbos, margen=CALMA) -> np.ndarray:
 def matas(puntos: dict, alcances, estorbos=None, parejo=None, tanda: int = 0) -> np.ndarray:
     """Cuánto cede cada mata (una copia en cada punto): distinta de una a otra, y quieta junto a lo que no se puede tocar.
     `alcances`: el alto y el alcance de cada plantilla (pasto.medidas). `parejo` (PAREJO): la punta se inclina casi lo mismo
-    sea cual sea el alto; sin él, según su altura. `tanda`: 0 las matas de pasto.py; otra, cada planta suelta."""
+    sea cual sea el alto, y la mata que no llega a la altura de la cuerda se mece debajo de ella; sin él, según su altura, y
+    la calma se cuenta en planta. `tanda`: 0 las matas de pasto.py; otra, cada planta suelta."""
     n = len(puntos["pos"])
     cede = np.random.default_rng((SEMILLA, 32, tanda) if tanda else (SEMILLA, 32)).uniform(1 - SUELTA, 1 + SUELTA, n)
     M = np.asarray(alcances, float)[puntos["cual"]] * np.asarray(puntos["tam"], float)[:, None]
     if parejo:
         h = np.maximum(M[:, 0] / ALTO_MATA, 1e-3)
         cede = cede * np.clip(h, *parejo) / h
-    if estorbos and n:
+    if estorbos and n and parejo:
+        for eje, r in estorbos:
+            cede = cede * P.suave(hueco(puntos["pos"], M, eje) - r, CALMA[0], np.maximum(1.5, SE_CORRE * M[:, 0]))
+    elif estorbos and n:
         for eje, r in estorbos:
             eje = np.asarray(eje, float)
             eje = eje[eje[:, 2] < M[:, 0].max() + r + CALMA[1]]
@@ -184,6 +189,17 @@ def matas(puntos: dict, alcances, estorbos=None, parejo=None, tanda: int = 0) ->
                 d = cerca_de(np.asarray(puntos["pos"], float)[:, :2], eje[:, :2], r + M[:, 1].max() + CALMA[1] + 0.1)
                 cede = cede * P.suave(d - r - M[:, 1], *CALMA)
     return cede.astype(np.float32)
+
+
+def hueco(pos, M, eje) -> np.ndarray:
+    """Lo que hay de cada mata, tomada como un cilindro de su alto y su alcance (M), al eje de una cosa."""
+    pos, M, eje = (np.asarray(a, float) for a in (pos, M, eje))
+    eje = eje[::max(1, len(eje) // 400)]
+    out = []
+    for p, m in zip(np.array_split(pos, len(pos) // 1000 + 1), np.array_split(M, len(pos) // 1000 + 1)):
+        plano = np.hypot(p[:, None, 0] - eje[None, :, 0], p[:, None, 1] - eje[None, :, 1])
+        out.append(np.hypot(np.maximum(plano - m[:, 1:], 0), np.maximum(eje[None, :, 2] - p[:, 2:] - m[:, :1], 0)).min(1))
+    return np.concatenate(out)
 
 
 def cede_en_mata(z, cede, tope: float | None = CEDE[1]) -> np.ndarray:

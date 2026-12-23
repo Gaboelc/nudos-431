@@ -141,6 +141,22 @@ def test_parejo_lo_corto_se_inclina_casi_como_lo_largo(cesped):
     assert np.allclose(M.matas(puntos, [(3, 1), (12, 1)]), np.random.default_rng((M.SEMILLA, 32)).uniform(1 - M.SUELTA, 1 + M.SUELTA, 200))
 
 
+def test_una_mata_se_mece_debajo_de_la_cuerda_si_no_llega_a_ella():
+    eje = np.column_stack([np.linspace(-30, 30, 600), np.zeros(600), np.full(600, 9.0)])        # una cuerda acostada a 9 d
+    pos = np.array([[0, 0, 0], [0, 0, 0], [0, 4.0, 0], [0, 40.0, 0], [28.0, 0, 0]], float)
+    medidas = [(3.0, 2.0), (12.0, 5.0)]
+    puntos = {"pos": pos, "tam": np.ones(5), "cual": np.array([0, 1, 1, 1, 0])}
+    libre = M.matas(puntos, medidas, None, M.PAREJO)
+    f = M.matas(puntos, medidas, [(eje, 0.55)], M.PAREJO) / libre
+    assert f == pytest.approx([1, 0, 0, 1, 1])          # la baja, entera; la alta que llega, quieta; la alta de lejos, entera
+    # Y ninguna llega a la cuerda al mecerse: lo que se corre la punta en la peor ráfaga cabe en su hueco.
+    y = np.linspace(5.0, 14.0, 60)
+    puntos = {"pos": np.column_stack([np.zeros(60), y, np.zeros(60)]), "tam": np.ones(60), "cual": np.ones(60, int)}
+    cede = M.matas(puntos, medidas, [(eje, 0.55)], M.PAREJO)
+    corre = 12.0 * np.sin(cede * 12.0 / M.ALTO_MATA * math.radians(14.9) * (1 + M.VAIVEN))
+    assert (corre <= np.maximum(y - 5.0 - 0.55, 0) + 1e-9).all() and corre.max() > 1.5
+
+
 def test_el_viento_del_lote_es_el_de_la_escena():
     m = _mece()
     c = Campo(np.array([-1.0, 0.0, 0.0]), media=T.MEDIA, desde=T.DESDE, subir=T.SUBIR, semilla=T.SEMILLA, intensidad=T.INTENSIDAD,

@@ -34,7 +34,7 @@ FOV = 34.0                        # la de la toma «lugares-asta-tensor»
 FORMATOS = {"1080": (1920, 1080), "4k": (3840, 2160)}
 GUION = RAIZ / "render" / "blender" / "mece.py"
 VERSIONES = ("quieto", *M.FUERZAS)
-PAREJAS = {"un-poco-mas-parejo": "un-poco-mas"}      # con el movimiento parejo y las plantas sueltas (la gestora, 23 dic): su fuerza
+PAREJAS = {"un-poco-mas-parejo-2": "un-poco-mas"}      # con el movimiento parejo y las plantas sueltas (la gestora, 23 dic): su fuerza
 
 
 # --------------------------------------------------------------------------
@@ -151,7 +151,7 @@ def _movimiento(L: dict, version: str) -> M.Mece | None:
 
 
 NOMBRES = {"quieto": "Hoy: quieto", "apenas": "Apenas", "un-poco-mas": "Un poco más", "el-doble": "El doble",
-           "un-poco-mas-parejo": "Un poco más, parejo"}
+           "un-poco-mas-parejo-2": "Un poco más, parejo"}
 
 
 def _escribir_video(ruta: Path, W: int, H: int, fps: int, crf: int = 18):
