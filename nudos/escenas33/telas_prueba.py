@@ -363,10 +363,10 @@ def lona_dibuja() -> None:
     motor = lambda k: [D.tela(d["X"][k], m0["F"], col)] + resto
     tomas = PL.tomas(l, None, 16 / 9)
     cam = {t: D.Camara(tomas[t]) for t in ("lona-viento", "pila-lona")}
-    f = T.FPS
-    D.tira(DESTINO / "lona-dibujo-tira.png", cam["pila-lona"], [0, 3 * f, 5 * f, int(7.5 * f)], hoy, motor)
-    D.video(DESTINO / "lona-dibujo.mp4", cam["pila-lona"], range(0, 9 * f, 2), hoy, motor)
-    D.video(DESTINO / "lona-cerca-dibujo.mp4", cam["lona-viento"], range(0, 9 * f, 2), hoy, motor)
+    f, sol = T.FPS, np.array([-0.62, -0.35, 0.7])         # el sol de la leña viene de −x
+    D.tira(DESTINO / "lona-dibujo-tira.png", cam["pila-lona"], [0, 3 * f, 5 * f, int(7.5 * f)], hoy, motor, sol=sol)
+    D.video(DESTINO / "lona-dibujo.mp4", cam["pila-lona"], range(0, 9 * f, 2), hoy, motor, sol=sol)
+    D.video(DESTINO / "lona-cerca-dibujo.mp4", cam["lona-viento"], range(0, 9 * f, 2), hoy, motor, sol=sol)
 
 
 # --------------------------------------------------------------------------
