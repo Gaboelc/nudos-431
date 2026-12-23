@@ -21,7 +21,7 @@ Abierta el 21 dic. Sale de `tasks/t/atado-33.md`, que sigue siendo de la sesión
 | arnés de hombre | sin salida | Lo mismo |
 | as de guía español | `TrazadoError`: el cruce de 45,8 y 111,5 d está al revés en los dos pasos | Lo mismo |
 
-El prusik no es de esta sesión (va en dos cuerdas). La cabeza de turco y la eslinga de barril no se atan aquí.
+El prusik no es de esta sesión (va en dos cuerdas). La cabeza de turco no se ata aquí. La eslinga de barril se sumó el 22 dic: mira «La eslinga de barril».
 
 ### Lo hecho (21 dic, rama `claude/no-atan-bb76b7`, de 6bd2cc5 a acfe01e)
 
@@ -76,6 +76,59 @@ Las previas (960 × 540, dentro del candado): las cuatro, mandadas a la gestora.
 - [x] El naranja de las previas salía corrido lo que el video lleva de firme de más (`prueba_atar.cargar_cuadros`, corregido el 22 dic; el video final lo toma de las poses). De las aprobadas: mariposa alpina 2 a 6, arnés 2 a 4, ocho doble 2 y 3, refuerzo 1 y 2, y el final del tensor 5. El adujado, bien.
 - [x] `referencia` y `comparar` de cada nudo arreglado contra `main`: «4 de 4 nudos iguales» (el arnés, la mariposa, el adujado y el refuerzo; 21 dic).
 - [x] Una previa por nudo cuando ate (960 × 540), mandada a la gestora con su tira: el arnés, la mariposa (la segunda, sin el rollo del paso 2), el adujado (la segunda, sin ondas) y el refuerzo (21 dic). En el refuerzo 3, el extremo se ve algo ondulado en el aire: la guía lo estira hasta un 16 % donde se junta con lo que queda sobre el cabo. Armarla tramo a tramo hace que el codo entre en el cabo (0,1 d) o se encoja (0,73 h).
+
+## La eslinga de barril (22 dic, rama `claude/eslinga-de-barril-guia`)
+
+**El paso 4, corregido** (Gabriel: «Sí, corregirlo»): la secuencia es «3O 4U 5U 6O 4O 3U 6U 5O», con las puntas por fuera del anillo. El texto y el QR, iguales. Gabriel repitió el filtro 1 con la ficha 20eace90 y pasó (22 dic); no contó detalles de las puntas ni del balde. Está en `cuerda-ok` hasta que el sitio lleve el paso corregido, como el prusik.
+
+- La ficha se construye sin el motor, como la publicada: 0 fallas en los pasos, el error, el terminado y los apretados. Los pasos 1 a 3 tienen el modelo igual; en la imagen se corre un pixel la cámara, que es una sola para todos.
+- **El error** sigue siendo el cruce 6 al revés, y sigue siendo de verdad: es lo que queda al bajar el anillo sin haber hecho el medio nudo sobre la tapa, que es lo que manda a rehacer su texto. Ahora el que pasa las dos veces por debajo es el extremo que sube; antes, la punta del chicote.
+- **Las frases** de la ficha, la verificación, la voz y la escena del arroyo siguen ciertas: ninguna dice por dentro o por fuera.
+- **El visor,** revisado paso por paso en computadora y en celular, sin errores.
+- Las imágenes: `D:/nudos/no-atan/barril/ficha/hoy-y-corregida.png` y `ficha/visor/`.
+
+**La guía propia de los pasos 2 a 4** (`nudos/barril.py`), sin atar todavía:
+
+- La cuerda de más va repartida entre las dos puntas, y el centro queda quieto bajo el barril (se corre 0,07 d como mucho; antes, de 4 a 14 d en cada paso). Con eso se van también los 2,7 d que faltaban al comienzo del firme.
+- Cada cuadro es una cuerda entera, tendida desde el centro hacia cada punta: no falta ni sobra, así que no se arruga.
+- Paso 2 (10,4 s): el firme va a su lugar, sube la punta del chicote, pasa por encima del firme, vuelve por debajo y la mano tira. Paso 3 (2,1 s): se abre. Paso 4 (7,1 s): el anillo baja por el borde, los dos lados a la vez, y después las puntas suben por fuera.
+- Medido sin el motor en todos los cuadros: nada se atraviesa, sin ondas, tramos de 0,96 a 1,04 h, 0,025 d adentro del barril como mucho y 236 d/s² (el límite es 300). El radio más cerrado, 0,82 d (el límite de la ficha es 0,9), un momento del paso 2, cuando el seno se acorta sobre la tapa.
+- La previa y la tira: `D:/nudos/no-atan/barril/guia-previa.mp4` y `guia-tira.png`. Muestra la guía; el motor la puede mover un poco.
+
+**Por qué tardaba tanto cada prueba** (medido sobre los cuadros del 9 dic): nueve décimas del tiempo eran el roce con el barril. Su malla llevaba un punto cada 0,25 d también en lo recto (5763 vértices); con 1091 la superficie es la misma, y cada vuelta del cálculo baja de 72-91 ms a 31-35 (`barril.Ligero`; solo para atar el video, así los modelos de los 36 no cambian). Además, la guía de antes metía la cuerda en el barril y la hacía correr por debajo.
+
+**Por tramos cortos, sí se puede:** cada cuadro es una cuerda entera, así que el motor puede empezar en cualquiera. `D:/nudos/no-atan/barril/atar_tramo.py <paso> <i> <j>`. Los momentos difíciles: el 2, cuadros 430 a 602 (la punta pasa por debajo del firme), y el 4, 120 a 205 (los dos lados pasan el borde).
+
+Falta:
+
+- [x] El movimiento de la previa, aprobado (Gabriel, 22 dic: «Apruebo»).
+- [x] Con el motor (23 dic, `fila-3-tramos.sh` y `fila-4-entera.sh`): los dos tramos cortos, el modelo (490 s) y los tres pasos enteros con el apretado, 2115 cuadros en 515 s, 0 fallas. `build/atar/eslinga-de-barril.npz`; el movimiento, dibujado sin tarjeta, en `D:/nudos/no-atan/barril/motor-previa.mp4` (`motor_ver.py`).
+- [x] El final del video, aprobado (Gabriel, 23 dic: «A, el de la ficha»), con `D:/nudos/no-atan/barril/finales-del-video.png` (`finales_lamina.py`). A, el de la ficha, 78 d de cuerda dentro; B, el del motor, 80 d, con el firme arrastrado por fuera del balde. Es la línea en `APRETAR_POR_RONDAS`. La rama entra después de la junta de los diez, con un atado entero del nudo y la suite en la ventana de la gestora.
+- [x] Al final del paso 4 la cuerda quedaba casi quieta 5,4 s: el roce la sujeta por debajo del balde, a 0,5 d de su pose. `ACOMODA` no sirvió (atado otra vez el paso 4, 304 s, 0 fallas: 5,9 s). Ahora, asentada 0,4 s, va a la pose sin motor en 0,6 s, saliendo y llegando despacio (`ACERCA`, 23 dic): de 5,6 a 1,0 s, 0 fallas, en el mismo sitio, y ya no para en seco (el último cuadro avanzaba 0,033 d; ahora, 0,0001). Comprobado por el camino del código con los cuadros del motor de antes (`paso4_sin_motor.py`), sin atar otra vez el nudo entero. El video de antes y ahora: `D:/nudos/no-atan/barril/paso4-antes-y-ahora.mp4`.
+- [x] Si el nudo publicado sostiene igual (22 dic, `D:/nudos/no-atan/barril/levanta.py`, con el motor): sí. Dos manos levantan el balde de la ficha, con 20 N, y arriba recibe un empujón de lado de 5 N. La publicada sube 11,3 d y se inclina 0,6°; la corregida, 11,1 d y 1,3°. Con el error, la cuerda se suelta y el balde no sube. No se probaron tirones, más peso ni la cuerda floja. Recomendado a la gestora: sin aviso en el sitio. La imagen: `D:/nudos/no-atan/barril/levantar-el-balde.png`.
+- [x] El sí de Gabriel a la ficha corregida (22 dic: «Apruebo la ficha»).
+- [x] La hoja del filtro 1, con three.js (22 dic): `D:/nudos/filtro-1/eslinga-de-barril/eslinga-de-barril-hoja.pdf`, tres páginas, miradas en el PDF y mandada a la gestora. Se repite con `bash D:/nudos/no-atan/barril/hoja.sh`. Gabriel la ató: «Pasó».
+- [ ] Las piezas del arroyo, con el paso 4 corregido (con el motor).
+- [ ] El video del error (las asas sin enganchar): con esta guía la cuerda se atraviesa una vez. Nunca se ha atado.
+- [ ] El apretado, cuando Gabriel conteste. No se pone la línea en `APRETAR_POR_RONDAS` hasta entonces.
+
+## Apretar más tres nudos (22 dic, rama `claude/apretar-tres`, sobre `atado-33-tensor-pegado`)
+
+Gabriel, al ver los 36 terminados: «le falta apretarlos más». A esta sesión le tocan la mariposa alpina, la silla de bombero y el nudo aguja. Van antes que atar la eslinga entera, y se integran con los demás de los nueve, con una sola suite. El código está en `D:/nudos/no-atan/wt-main`.
+
+- **Lo hecho (hasta 777635e5, subida, sin integrar):** cada nudo tiene su fila en `apretar.AJUSTES`, con campos nuevos (`sostiene`, `tira`, `dedos`) explicados en el comentario de la tabla. `apretar(..., junta=)` pasó a `ajuste=`, que recibe la fila entera. La silla salió de `APRETAR_POR_RONDAS` y el nudo aguja, de `APRETAR_CON_EL_MOTOR`: el video usa las rondas de la ficha.
+- **Medido, sin pytest:** 0 fallas por los dos lados y los mismos cruces. La cuerda dentro del nudo: mariposa, de 100,5 a 72,8 d; silla, de 141,4 a 122,2; aguja, de 61,7 a 55,4. Desde el último paso del motor, de donde sale el video: de 116,8 a 70,5; de 134,2 a 121,5; de 63,7 a 55,4.
+- **La recta** desde lo que se sostiene llega a 0,6 d del cruce. Con 1,5, la cuerda hacía una S al salir del nudo; con 0,4, los cotes de la silla quedaban separados del centro.
+- **Guiones e imágenes:** `D:/nudos/no-atan/apretar/` (`real.py`, `video.py`, `medidas.py`, `lamina_simple.py`; `camara.py`, el terminado con la cámara de la ficha, sin navegador; `lamina-<slug>.png`).
+- [x] La mariposa alpina, aprobada (Gabriel, 22 dic: «Apruebo», con `lamina-mariposa-alpina.png`, 9258c74b).
+- [x] La silla de bombero, aprobada (Gabriel, 22 dic: «Apruebo», con `lamina-silla-de-bombero.png`, 9258c74b). Después solo se enderezaron las puntas de sus firmes.
+- [x] El nudo aguja, aprobado (Gabriel, 22 dic: «Apruebo», con `lamina-nudo-aguja.png`, 9258c74b), y su final del video, que reemplaza al de la previa del 16 dic. El quiebre del firme en el video ya está corregido.
+- [ ] **El final del video, sin comprobar por su camino.** Con el motor, `animar.apretado_quieto` da por quieto un apretado con otra cantidad de nodos que el último paso (mariposa, 833 y 597; silla, 935 y 785; aguja, 472 y 383), `animar_apretado` da `None` y el video termina flojo. Lo arregla la sesión del prusik, sobre `claude/apretar-tres`. Las medidas y las vistas `video-*.png` de aquí salieron de `_rondas_como_ficha`, no de `animar_apretado`. Arreglado en 914acb55 (`claude/apretar-dos-cuerdas`), según esa sesión; aquí no se ha corrido. El final de los tres con `NUDOS_MOTOR=1` lo mira el atado cuando junte las ramas.
+- La rama se junta con las otras dos de los nueve, con una sola suite: esta sesión no integra. Si una prueba obliga a cambiar la forma, la lámina va otra vez a la gestora antes de seguir.
+- [x] El terminado de la mariposa, más de cerca (Gabriel, 22 dic: «B, más de cerca»): `x: [-7.8, 7.8]`, `y: [-4.8, 17.8]`, solo en `terminado`. Con la cámara de la ficha, la cuerda pasa de 2,1 a 2,7 mm impresos y los dos firmes salen por el borde. La silla y el nudo aguja se quedan con su encuadre: en la silla, las gazas ya ocupan todo el ancho.
+- [x] Las puntas de los firmes hacían un doblez, porque sus tres últimos puntos se quedan quietos: se enderezan solo en el resultado (`_puntas_derechas`) y el nudo queda idéntico. En el video, el firme del nudo aguja ya no se quiebra.
+- [x] Las pruebas (22 dic, de a un archivo y en un solo proceso, sin la suite entera): 13 archivos. `test_ajustes_apretado`, 13 bien y 3 mal, las del final del video (arriba). `test_largo_fijo`, 101 bien y 1 mal: `test_el_tensor_ajustable_se_aprieta_como_el_terminado_de_la_ficha_impresa`, con 1,01 milésimas de cuerda de menos contra un límite de 1. No es de esta rama: con el código de 570f4636 las 30 rondas salen idénticas, y sin el ajuste del tensor daría 0,88. Se le dijo a la gestora. Los otros once, sin fallas. Guion: `turno-3.sh`.
+- [x] La imagen de la ficha de los tres, con three.js (`ficha-<slug>.png`, 23 dic): iguales a las láminas aprobadas, con las etiquetas libres. En el nudo aguja, al firme se le veía una esquina en el borde: su `terminado` lleva `x: [-21.5, 4.5]`, medio diámetro menos por la izquierda (de2548b5).
 
 ## Qué espera a Gabriel
 

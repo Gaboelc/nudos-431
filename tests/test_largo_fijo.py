@@ -652,6 +652,25 @@ def test_con_acomoda_el_motor_sigue_desde_donde_dejo_la_cuerda(monkeypatch):
     assert a.fases["asentar"] == (10, 30 + FPS // 2 - 1) and a.fallas == []
 
 
+def test_con_acerca_va_despacio_a_la_pose_sin_seguir_asentandose(monkeypatch):
+    # En la eslinga de barril 4, el roce sujeta la cuerda debajo del balde a 0,5 d de la pose, y el motor la acercaba
+    # casi quieta durante 5 s (23 dic).
+    import dataclasses
+    import nudos.animar as an
+    assert an.ACERCA == {("eslinga-de-barril", 4): 0.6}
+    de = an.PoseVideo
+    monkeypatch.setattr(an, "PoseVideo", lambda **k: dataclasses.replace(de(**k), acerca=0.6))
+    largos, a = _asentar_con_motor_falso(monkeypatch, lambda n: 0.5)
+    assert largos == [30] and a.fallas == []                               # ni ASENTAR_MAS ni el asentado firme
+    i0, i1 = a.fases["acercar"]
+    assert i1 - i0 + 1 == round(0.6 * FPS) and np.allclose(a.X[-1], a.X[0])
+    v = np.linalg.norm(np.diff(a.X[i0 - 1:], axis=0), axis=2).max(1)
+    assert v[0] < 0.01 and v[-1] < 0.01 and v.max() < 0.03                 # sale y llega sin un tirón
+    # Y si queda más lejos que ACERCA_HASTA, es una falla, como siempre.
+    _, a = _asentar_con_motor_falso(monkeypatch, lambda n: 0.7)
+    assert any("queda a 0.70 d de la pose; el máximo es 0.6" in f for f in a.fallas)
+
+
 def test_el_lazo_del_tensor_ajustable_2_baja_sin_encogerse(monkeypatch):
     # Bajando nodo a nodo en línea recta, el comienzo del lazo medía 0,82 de la cuerda a mitad de camino, y lo
     # que sobraba se arrugaba en una onda junto a la estaca (21 dic). Ahora baja girando y mide siempre lo mismo.
@@ -1138,34 +1157,6 @@ def test_la_cola_que_cae_encima_no_vuelve_sobre_la_punta():
     s = np.concatenate([np.arange(len(Xf) - 1) * h, (len(Xf) - 1) * h + _largos_acum(P)])
     pares = cKDTree(Q).query_pairs(DMIN, output_type="ndarray")
     assert not np.any(np.abs(s[pares[:, 0]] - s[pares[:, 1]]) > VECINOS)
-
-
-def test_la_cola_de_la_eslinga_de_barril_sube_apoyada_en_el_borde():
-    # El paso 1 (21 dic): la punta queda contra el costado del barril, bajo el borde, y la cola que seguía con su
-    # pendiente pasaba 0,7 d sobre la tapa y bajaba a ella en un pico de 107° en 1 d.
-    from nudos.animar import COLA_EN_EL_BORDE, _cola_encima, _solido_libre
-    from nudos.spec import cargar
-    assert COLA_EN_EL_BORDE == {("eslinga-de-barril", 1)}
-    barril = _solido_libre(cargar("eslinga-de-barril"), 1)
-    z = np.arange(6.0, 10.41, 0.2)
-    costado = np.column_stack([np.full_like(z, 4.18), np.full_like(z, 4.98), z])
-    Xf = np.vstack([costado, [4.18, 4.95, 10.56]])
-
-    def mide(borde):
-        P, _ = _cola_encima(Xf, 0.2, 30.0, [], barril, borde=borde)
-        Q = np.vstack([costado, P])
-        s = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(Q, axis=0), axis=1))]
-        q = np.arange(0.0, 14.0, 0.2)
-        R = np.column_stack([np.interp(q, s, Q[:, k]) for k in range(3)])
-        t = np.diff(R, axis=0)
-        t /= np.linalg.norm(t, axis=1)[:, None]
-        a = np.degrees(np.arccos(np.clip(np.sum(t[1:] * t[:-1], axis=1), -1.0, 1.0)))
-        return P, max(a[i:i + 5].sum() for i in range(len(a) - 4))
-    P, dobla = mide(True)
-    P0, antes = mide(False)
-    assert dobla < 70 < 90 < antes
-    assert P[:, 2].max() < barril.ztapa + 0.1 and P0[:, 2].max() > barril.ztapa + 0.5
-    assert np.allclose(P[0], Xf[-1]) and float(barril.penetracion(P)) <= 0.05
 
 
 def test_la_punta_cruza_el_palo_sin_tocar_la_cuerda_que_esta_encima():
