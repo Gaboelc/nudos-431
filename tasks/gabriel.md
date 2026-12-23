@@ -13,7 +13,7 @@ Lo que la gestora elige con la opción recomendada mientras no estás («Me teng
 
 ## Ahora
 
-- **El 4K del as de guía con el prusik corregido** (22 dic; el filtro 1 del prusik, pasado; el nudo, aprobado el 23 dic; **espera** el turno de la tarjeta): de 2:41 a 2:47, dibujado otra vez («Sí, corregirlo»). Al mostrárselo, preguntarle si el de antes ya está en YouTube: habría que subirlo de nuevo.
+- **Correr el 4K del as de guía con el prusik corregido** (23 dic, listo): `powershell -ExecutionPolicy Bypass -File D:\nudos\prusik\4k-as-de-guia.ps1`. Unos 25 minutos; se corta con Ctrl+C y sigue donde quedó. Cambia solo de 2:41 a 2:47. La prueba de 8 cuadros salió bien (el prusik viejo, igual al 4K aprobado). El video nuevo queda en `D:/nudos/prusik/4k-cumbrera/as-de-guia-4k-prusik-corregido.mp4`; el aprobado no se toca. Al terminar, preguntarle si el de antes ya está en YouTube.
 - **Borrar `D:/nudos/cuadros/simple/completo-horizontal`** (4,5 GB) y `D:/nudos/cuadros/simple/cajas-paso.json` (23 dic): los dejó un ensayo de la sesión del prusik, que por error dibujó con el 4K de verdad del nudo simple de 13:04 a 13:13. Puede tener archivos a medias; no pisó nada. Recomendación: borrarlos antes del 4K del simple.
 - **Borrar `D:/nudos/prusik/ensayo-corte`** (3,7 GB; **espera** a que esté el 4K del as de guía con el prusik corregido).
 - **El perímetro, tensando cada tramo antes de su nudo** (23 dic, de las escenas): `D:/nudos/escenas-33/perimetro-cuelga-h.mp4`, mostrada; la vertical se dibuja de nuevo. Es lo que le falta al ballestrinque, el candidato al primer 4K, junto con su error. Recomendación: aprobarlo.
