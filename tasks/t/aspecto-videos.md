@@ -314,3 +314,24 @@ Hoy está solo en la prueba (`prueba_luz.por_partes`, si el lugar trae «por_par
 - **Al final, después del pasto:** `claude/prusik-cumbrera` (la sube su sesión). Cambia `nudos/utileria.py` y dos tomas de `nudos/planos.py`.
 
 **Junta el 23 dic (10:30) en `claude/junta-segunda`,** en este orden: `main` (f2fb5a43), las telas (95e4c8fc), el pasto (d0fd1c37), `viento33.py` y el prusik (f65db9b3). Contra `main`, no cambia nada de lo que firma el atado. Cambian `video.codigo_33` y, por `nudos/utileria.py`, los cuadros de «En la práctica» de los tres pilotos, cuyos videos no se vuelven a correr.
+
+## Revisión de las escenas de «En la práctica» (23 dic, rama `claude/revision-ocho`)
+
+Siete escenas a 1080 con la luz C, la cinta y las 24 muestras. Lámina parcial: `D:/nudos/aspecto-videos/trabajo/ocho/lamina-parcial.png`.
+
+- **Bien:** diagonal, saco, roldana y puño (la copia quieta no sale; la segunda cuerda es la suya, del otro lado de la rama).
+- **Corregido, el asa de la taza** (`b71be8c5`): se quedaba en el pasto cuando la taza bajaba a la mesa.
+- **Corregido, las matas delante de los amarres acostados** (`54077fb1`): 25 en el asta y 39 en el fogón, según la cuenta de la prueba; ahora, 0. De cerca crece además el césped fino. La tabla (`luz_practica.ACOSTADAS_33`) es por lugar y no por lote, para que el pasto sea el mismo en todos los pedazos de un video. Si cambia una cámara de esas tomas, se actualiza ahí. Falta verlo dibujado.
+- **Falta:** el segundo cuadro de la leña (se cortó con 9,0 GB; espera 14 libres), los dos cuadros con el pasto nuevo y el 4K de la leña.
+- **Sin ver:** la cinta azul marino de las cuerdas claras; en estos cuadros sus puntas quedan fuera.
+
+| Escena | Por cuadro | Blender entero | Pico de memoria | Lo menos libre en la tarjeta |
+|---|---|---|---|---|
+| Diagonal | 0,75 a 0,97 s | 48 s | 8,1 GB | 5,6 GB |
+| Saco | 0,75 a 0,93 s | 48 s | 8,1 GB | 5,5 GB |
+| Roldana | 0,39 a 1,28 s | 41 s | 8,2 GB | 7,0 GB |
+| Trípode | 0,65 a 1,12 s | 35 s | 6,2 GB | 6,3 GB |
+| Puño | 0,80 a 1,84 s | 53 s | 8,9 GB | 5,1 GB |
+| Redondo | 0,53 a 5,42 s | 42 s | 8,9 GB | 6,1 GB |
+
+El primer cuadro de cada corrida tarda más (1,3 a 2 s) y no está en la tabla.
