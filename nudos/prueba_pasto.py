@@ -148,7 +148,7 @@ def _movimiento(L: dict, version: str) -> M.Mece | None:
     return None if m is None else M.de_lote(m)
 
 
-NOMBRES = {"quieto": "Hoy: quieto", "apenas": "Apenas", "un-poco-mas": "Un poco más"}
+NOMBRES = {"quieto": "Hoy: quieto", "apenas": "Apenas", "un-poco-mas": "Un poco más", "el-doble": "El doble"}
 
 
 def _escribir_video(ruta: Path, W: int, H: int, fps: int, crf: int = 18):
@@ -326,12 +326,62 @@ def toma(version: str, formato: str = "1080", cuadros: tuple[int, int] = (0, CUA
     ruta.write_text(json.dumps(lote), encoding="utf-8")
     t0 = time.time()
     with open(destino / "blender.log", "w", encoding="utf-8") as log:
-        r = subprocess.run([ejecutable(), "--background", "--factory-startup", "--gpu-backend", "vulkan", "--python-exit-code", "1",
-                            "--python", str(GUION), "--", "--lote", str(ruta)], stdout=log, stderr=subprocess.STDOUT)
+        r = subprocess.Popen([ejecutable(), "--background", "--factory-startup", "--gpu-backend", "vulkan", "--python-exit-code", "1",
+                              "--python", str(GUION), "--", "--lote", str(ruta)], stdout=log, stderr=subprocess.STDOUT)
+        medidas = vigilar(r)
+    medidas |= {"segundos": round(time.time() - t0, 1), **tiempos(destino)}
+    (destino / "medidas.json").write_text(json.dumps(medidas, indent=1), encoding="utf-8")
+    aviso(f"{version} {formato}: {medidas}")
+    if medidas["cortada"]:
+        raise SystemExit(f"cortada: quedaban menos de {CORTA} GB libres")
     if r.returncode:
         raise BlenderError(f"Blender falló ({r.returncode}); ver {destino / 'blender.log'}")
-    aviso(f"{version} {formato}: {time.time() - t0:.0f} s, {destino}")
     return destino
+
+
+CORTA = 3.0                 # GB libres en el equipo: con menos, la corrida se corta sola
+
+
+def vigilar(proceso, corta: float = CORTA, cada: float = 0.5) -> dict:
+    """Espera a un proceso midiendo la memoria, y lo cierra (solo a él) si al equipo le quedan menos de `corta` GB. Da, en GB,
+    lo libre al empezar y lo menos que hubo, y el pico del proceso: lo que ocupó en la RAM y lo que comprometió; y el de la
+    tarjeta, que cuenta también lo de los demás programas."""
+    import ctypes
+    from ctypes import wintypes
+
+    from .video import memoria_libre
+
+    class Contadores(ctypes.Structure):
+        _fields_ = [("cb", wintypes.DWORD), ("fallos", wintypes.DWORD),
+                    *((n, ctypes.c_size_t) for n in ("pico_ram", "ram", "a", "b", "c", "d", "comprometida", "pico_comprometida"))]
+    leer = ctypes.windll.psapi.GetProcessMemoryInfo
+    leer.argtypes = [wintypes.HANDLE, ctypes.POINTER(Contadores), wintypes.DWORD]
+    G = 1024.0 ** 3
+    c = Contadores()
+    c.cb = ctypes.sizeof(c)
+    libre = memoria_libre() / 1024
+    out = {"libre_al_empezar": libre, "libre_minima": libre, "ram_pico": 0.0, "comprometida_pico": 0.0, "tarjeta_antes": _tarjeta(),
+           "tarjeta_pico": 0.0, "cortada": False}
+    while proceso.poll() is None:
+        libre = memoria_libre() / 1024
+        out["libre_minima"] = min(out["libre_minima"], libre)
+        if leer(int(proceso._handle), ctypes.byref(c), c.cb):
+            out["ram_pico"] = max(out["ram_pico"], c.pico_ram / G)
+            out["comprometida_pico"] = max(out["comprometida_pico"], c.pico_comprometida / G)
+        out["tarjeta_pico"] = max(out["tarjeta_pico"], _tarjeta())
+        if libre < corta:
+            out["cortada"] = True
+            proceso.kill()
+            proceso.wait()
+            break
+        time.sleep(cada)
+    return {k: round(v, 2) if isinstance(v, float) else v for k, v in out.items()}
+
+
+def _tarjeta() -> float:
+    """La memoria de la tarjeta en uso, en GB."""
+    r = subprocess.run(["nvidia-smi", "--query-gpu=memory.used", "--format=csv,noheader,nounits"], capture_output=True, text=True)
+    return float(r.stdout.split()[0]) / 1024 if r.returncode == 0 and r.stdout.strip() else 0.0
 
 
 def tiempos(destino: Path) -> dict:

@@ -43,8 +43,9 @@ DESFASA = 0.7             # rad: y lo que se aparta cada una
 ALTO_MATA = 10.0          # d: a esta altura, una mata de pasto.py se dobla lo que dice la fuerza
 CALMA = (0.4, 5.0)        # d: junto a la cuerda, nada; desde aquí, entero
 
-# Las dos fuerzas para elegir: lo que se inclina la punta de una brizna de 4 cm en la ráfaga más fuerte (rad).
-FUERZAS = {"apenas": 0.10, "un-poco-mas": 0.20}
+# Las fuerzas para elegir: lo que se inclina la punta de una brizna de 4 cm en la ráfaga más fuerte (rad). La tercera, por si
+# la segunda no se nota a velocidad real.
+FUERZAS = {"apenas": 0.10, "un-poco-mas": 0.20, "el-doble": 0.40}
 
 
 @dataclass

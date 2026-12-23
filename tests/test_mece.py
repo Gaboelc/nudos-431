@@ -188,3 +188,23 @@ def test_las_zonas_de_la_toma_no_se_pisan():
     z, _ = Q._zonas(L, Q.camaras(L)[0], 480, 270)
     assert not (z["mece"] & z["atras"]).any() and not (z["mece"] & z["quieto"]).any()
     assert z["mece"].mean() > 0.4 and z["quieto"].mean() > 0.01 and z["atras"].any()
+
+
+def test_el_vigilante_corta_solo_lo_suyo_y_mide_el_pico():
+    import subprocess
+    import sys
+
+    from nudos import prueba_pasto as Q
+    gasta = "x = bytearray(300 * 2 ** 20); import time; time.sleep({})"
+    # El python del venv es un lanzador que abre otro proceso: aquí va el de verdad, como Blender, que es uno solo.
+    python = getattr(sys, "_base_executable", sys.executable)
+    otro = subprocess.Popen([python, "-c", gasta.format(20)])
+    try:
+        normal = Q.vigilar(subprocess.Popen([python, "-c", gasta.format(1)]), corta=0.0, cada=0.1)
+        assert not normal["cortada"] and 0.29 < normal["ram_pico"] < 0.5 and normal["comprometida_pico"] > 0.29
+        assert 0.1 < normal["libre_minima"] <= normal["libre_al_empezar"] < 1000      # en GB
+        p = subprocess.Popen([python, "-c", gasta.format(20)])
+        assert Q.vigilar(p, corta=1e6, cada=0.1)["cortada"] and p.poll() is not None
+        assert otro.poll() is None
+    finally:
+        otro.kill()
