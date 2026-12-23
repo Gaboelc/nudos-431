@@ -2631,6 +2631,99 @@ def test_lo_que_usa_blender_en_los_lugares_esta_en_el_registro():
 
 
 @pytest.fixture
+def en_blender(monkeypatch):
+    """render/blender/lugares.py con un bpy de mentira."""
+    import importlib.util
+    import sys
+    from unittest.mock import MagicMock
+
+    from nudos import RAIZ
+    propios = ("aspecto", "escena", "seguidos", "utileria")
+    for n in ("bpy", "mathutils"):
+        monkeypatch.setitem(sys.modules, n, MagicMock())
+    for n in propios:
+        monkeypatch.delitem(sys.modules, n, raising=False)
+    monkeypatch.setattr(sys, "path", [str(RAIZ / "render" / "blender"), *sys.path])
+    s = importlib.util.spec_from_file_location("lugares_de_prueba", RAIZ / "render" / "blender" / "lugares.py")
+    m = importlib.util.module_from_spec(s)
+    s.loader.exec_module(m)
+    yield m
+    for n in propios:
+        sys.modules.pop(n, None)
+
+
+class _Cuentas:
+    """Los nodos de matemáticas de un material, hechos con numpy: para saber qué alto da un relieve en cada punto."""
+    OPS = {"ADD": np.add, "SUBTRACT": np.subtract, "MULTIPLY": np.multiply, "DIVIDE": np.divide, "MAXIMUM": np.maximum,
+           "MINIMUM": np.minimum, "ROUND": np.round, "SQRT": np.sqrt, "EXPONENT": np.exp, "SINE": np.sin, "COSINE": np.cos}
+
+    def math(self, op, a, b=None):
+        return self.OPS[op](a) if b is None else self.OPS[op](a, b)
+
+
+def _dobleces(m, monkeypatch, X, Y, cada, forma, gasta=1.0):
+    """El alto de los dobleces en (X, Y), con los ruidos parejos: derechos y con la misma fuerza en todas partes."""
+    monkeypatch.setattr(m.U, "vector", lambda nn, *v: v)
+    monkeypatch.setattr(m.U, "ruido_n", lambda nn, v, *_: np.full(np.shape(v[0]), 0.5))
+    monkeypatch.setattr(m.U, "suave", lambda nn, x, a, b: np.full(np.shape(x), gasta))
+    return m.dobleces(_Cuentas(), X, Y, cada, forma)
+
+
+def test_los_dobleces_de_guardada_son_cantos_finos_que_alternan(en_blender, monkeypatch):
+    """Los dobleces dibujados (Gabriel, 23 dic: «Solo dibujadas»): un canto cada `cada` d, que a unos d ya no se nota; uno
+    hacia un lado y el siguiente hacia el otro; y los de lo alto, de lado contrario al cruzar los de lo ancho."""
+    m, (alto, ancho, queda) = en_blender, en_blender.DOBLEZ_LONA
+    x = np.arange(0.0, 200.0, 0.05)
+    # Por el medio entre dos dobleces de lo alto (y = 25, con uno cada 50): solo los de lo ancho.
+    h = _dobleces(m, monkeypatch, x, np.full(len(x), 25.0), (40.0, 50.0), m.DOBLEZ_LONA)
+    cantos = [h[np.argmin(np.abs(x - 40.0 * k))] for k in range(1, 5)]
+    assert np.allclose(np.sign(cantos), [-1, 1, -1, 1]) and np.allclose(np.abs(cantos), alto, atol=0.1 * alto)
+    lejos = np.abs(x / 40.0 - np.round(x / 40.0)) * 40.0 > 5 * ancho
+    assert np.abs(h[lejos]).max() < 0.01 * alto
+    # Un doblez de lo alto (y = 50), a los dos lados de uno de lo ancho (x = 40).
+    a, b = _dobleces(m, monkeypatch, np.array([20.0, 60.0]), np.array([50.0, 50.0]), (40.0, 50.0), m.DOBLEZ_LONA)
+    assert a < -0.9 * alto and b > 0.9 * alto
+    # En los cruces no se suman dos cantos enteros.
+    X, Y = np.meshgrid(np.arange(0.0, 160.0, 0.25), np.arange(0.0, 150.0, 0.25))
+    assert np.abs(_dobleces(m, monkeypatch, X, Y, (40.0, 50.0), m.DOBLEZ_LONA)).max() < 1.25 * alto
+    # Donde se borran: en la lona queda una parte y en la bandera, nada; y los de la bandera son más bajos.
+    gastado = np.abs(_dobleces(m, monkeypatch, X, Y, (40.0, 50.0), m.DOBLEZ_LONA, 0.0)).max()
+    assert 0.0 < gastado < 1.25 * queda * alto
+    assert not _dobleces(m, monkeypatch, X, Y, (40.0, 50.0), m.DOBLEZ_BANDERA, 0.0).any()
+    assert m.DOBLEZ_BANDERA[0] / m.DOBLEZ_BANDERA[1] < 0.5 * alto / ancho
+
+
+def test_las_cuatro_telas_llevan_dobleces_y_lo_demas_no(en_blender, monkeypatch, tmp_path):
+    """La tienda, la lona de la leña, el toldo chico del almacén y la bandera, cada una en pedazos iguales de unos 36 cm;
+    el piso de la tienda y las cintas de las anillas, sin dobleces."""
+    m, hechos = en_blender, {}
+    monkeypatch.setattr(m.U, "mat", lambda clave, f: f())
+    monkeypatch.setattr(m, "material_tienda", lambda nombre, rgb, trasluz=0.2, cada=None: hechos.update({nombre: cada}))
+    monkeypatch.setattr(m, "material_bandera", lambda nombre, rgb, borde, alto, cada=None: hechos.update({nombre: cada}))
+    monkeypatch.setattr(m, "tubo_de_tela", lambda *_: None)
+    monkeypatch.setattr(m, "material_cordon", lambda *_: None)
+
+    for clave, tipo, guardar in (("tienda", "tienda", L._guardar_tienda), ("lena", "lona-pila", L._guardar_lena),
+                                 ("almacen", "toldo-quieto", L._guardar_toldo), ("asta", "bandera", L._guardar_asta)):
+        o = next(o for o in L.lugar(clave).objetos if o.tipo == tipo)
+        datos = {"nombre": o.nombre, "tipo": tipo, **o.datos}
+        guardar(datos, tmp_path)
+        hechos.clear()
+        m.U.CONSTRUYE[tipo]({**datos, "piedras": []}, {})
+        with np.load(datos["malla"]) as z:
+            ancho = np.ptp(z["uv"], axis=0)
+        con = {n: c for n, c in hechos.items() if n != "piso-tienda"}
+        assert len(con) == (3 if tipo == "bandera" else 1), clave
+        for cada in con.values():
+            assert np.allclose(ancho / cada, np.round(ancho / cada)) and min(ancho / cada) > 1.5, (clave, ancho, cada)
+            assert all(30.0 <= c <= 60.0 for c in cada), (clave, cada)
+        assert hechos.get("piso-tienda") is None
+    # La cinta de una anilla no pasa por `cada_doblez`: su material se pide sin `cada`.
+    import inspect
+    assert "cada_doblez" not in inspect.getsource(m.anilla)
+
+
+@pytest.fixture
 def con_blender():
     try:
         blender.ejecutable()
