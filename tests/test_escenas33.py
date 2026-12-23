@@ -2570,7 +2570,8 @@ VERTICALES = {
 
 @pytest.mark.parametrize("cual", VERTICALES)
 def test_en_el_vertical_el_nudo_cabe_y_la_camara_no_gira(cual):
-    """La cámara del vertical se corre (`angosto`) o se aleja (`alto`), y el horizontal no cambia (Gabriel, 22 dic)."""
+    """La cámara del vertical se corre (`angosto`) o se aleja (`alto`), y el horizontal no cambia (Gabriel, 22 dic). Solo gira
+    la del perímetro al tensar (`lado`), para que quepa la estaca a donde va la cuerda (23 dic)."""
     from nudos.escenas33.previa import como_la_toma
     lugar, toma = cual.split("/")
     puntos, base = VERTICALES[cual]
@@ -2579,7 +2580,9 @@ def test_en_el_vertical_el_nudo_cabe_y_la_camara_no_gira(cual):
     h, v = PL.tomas(l, None, 16 / 9)[toma], PL.tomas(l, None, asp, (0.05, 0.22, 0.95, 0.62))[toma]
     assert np.allclose(h["target"], PL.TOMAS[lugar][toma]["mira"])
     ejes = [np.subtract(c["target"], c["pos"]) / np.linalg.norm(np.subtract(c["target"], c["pos"])) for c in (h, v)]
-    assert np.allclose(*ejes, atol=1e-6)
+    lado = PL.TOMAS[lugar][toma].get("lado")
+    assert (lado is not None) == (cual == "tienda/perimetro-tenso")
+    assert np.allclose(ejes[1], ejes[0] if lado is None else np.negative(lado) / np.linalg.norm(lado), atol=1e-6)
     c = np.r_[v["pos"], v["target"]] if base is None else como_la_toma(base, h, v)
     f = (c[3:] - c[:3]) / np.linalg.norm(c[3:] - c[:3])
     x = np.cross(f, [0.0, 0.0, 1.0])
