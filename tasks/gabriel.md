@@ -8,6 +8,7 @@ Lo que la gestora eligió con la opción recomendada, para que lo cambies si qui
 
 - **Los dobleces dibujados, en las cuatro telas** (05:15): los dejé como salieron. `D:/nudos/pruebas-motor/arrugas/telas/lamina-telas-cerca.png`, hoy y con dobleces. En la tienda se leen bien; en la lona de la leña se ven arriba y al costado; en la bandera son muy suaves, sin los rectángulos del video; en el toldo del almacén casi no se ven, porque en su escena asoma solo una franja. Más o menos marcados es cambiar un número.
 - **El apretado de la mariposa alpina en el video dura 8,3 s** (05:20): antes duraba 4,6, porque ahora aprieta más y la mano va a la misma velocidad. Lo dejé así. `D:/nudos/atar-33/sesion/apretar-9/mariposa-antes-despues.png`; la pieza, `D:/nudos/cuadros/mariposa-alpina-23dic`, con 0 fallas y los pasos 2 a 7 iguales a la previa que aprobaste.
+- **La media llave en el árbol de la tienda, el movimiento** (05:30): va el nuevo. Ya no sale el gancho, el apretado dura 4 s (antes 7,7) y termina en la forma que aprobaste, con 0 fallas. `D:/nudos/atar-33/sesion/apretar-9/media-llave-tienda-f15.mp4`, por delante y por detrás. **Una corrección:** en la lámina que viste el 23 dic, la cuarta imagen, «Corregida, por detrás», estaba mal dibujada: era la de delante, girada de cabeza. La que elegiste está bien. Lo mismo pasó en la columna «Por detrás» de la lámina del tendedero, del 22 dic. La vista de atrás verdadera de la tienda está en `arbol-f15-dos-caras.png`, en 4,0 s.
 
 Para que lo veas, sin nada que decidir:
 
