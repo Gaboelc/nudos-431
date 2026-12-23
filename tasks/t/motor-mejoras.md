@@ -1,6 +1,6 @@
 # Mejoras del motor: telas, viento y cuerda
 
-Propuesta de la gestora (22 dic de 2026), pedida por Gabriel: «quiero que revises el motor y que mejores las telas, el viento, las cuerdas, lo que sea, investiga y propon las mejoras en base a lo que veas». Nada está programado: espera su sí.
+Propuesta de la gestora (22 dic de 2026), pedida por Gabriel: «quiero que revises el motor y que mejores las telas, el viento, las cuerdas, lo que sea, investiga y propon las mejoras en base a lo que veas». Gabriel las pidió el 22 dic como pruebas, las cuatro a la vez y sin integrar nada: `prueba-telas.md`, `prueba-pasto.md`, `prueba-cuerda.md` y `prueba-arrugas.md`.
 
 ## Lo que se vio
 

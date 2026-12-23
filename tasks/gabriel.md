@@ -4,7 +4,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-- **Las telas se mueven de verdad en las nueve escenas con viento** (22 dic, preguntada; lo pidió Gabriel): la bandera, la tienda, la ropa y la lona de la leña, con el motor. Con `D:/nudos/motor-mejoras/bandera-hoy-y-motor.mp4`. Recomendación: sí, empezando por la bandera, antes de dibujar esas escenas. Las demás mejoras, en `tasks/t/motor-mejoras.md`.
+- **Las cuatro pruebas del motor** (22 dic; **espera** a las sesiones): las telas que se mueven, el pasto que se mece, la cuerda que se aplasta y la tela que guarda arrugas. De cada una, hoy y la prueba lado a lado, con sus medidas y una recomendación, una por una. Nada entra a `main` sin su sí: `tasks/t/motor-mejoras.md`.
 - **El tensor ajustable con el remate pegado a las vueltas** (22 dic; **espera** al atado): el terminado de la ficha y el apretado del video, hoy y corregidos. También la frase del paso 4, si cambia.
 - **El pescador doble más apretado** (22 dic; después de las telas): `D:/nudos/apretar-3/pescador-doble-hoy-y-corregido.png`. Las cuatro vueltas lado a lado, los dos nudos pegados, los mismos cruces y el encuadre más cerca. Recomendación: aprobarlo.
 - **Los otros cinco nudos más apretados** (22 dic; **espera** a las sesiones): ballestrinque doble, media llave y dos cotes, tensor, pescador y vuelta de escota; cada uno, hoy y corregido, uno por uno.
