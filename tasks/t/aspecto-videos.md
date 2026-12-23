@@ -67,7 +67,7 @@ Gabriel, 22 dic: «C, blanca». Va en los 33, en todos los formatos (también la
 
 ### El naranja y el brillo, programados (22 dic)
 
-`armado.NARANJA_33` y `armado.BRILLO_33`, dentro de `armado._cuerda`: van en el aspecto de la mesa y de «En la práctica», en todos los formatos. El brillo lo lee `aspecto.py` del lote; el naranja lo pone `cuerda_33.py`, como otro estilo (`real-ambar-vivo`), sin tocar `trenza.py`. Todos los cuadros de la mesa de los 33 van ahora con `video_ajustes.py`, también en las previas, donde no cambia las muestras ni el trazado. Los pilotos, 12 de 12 huellas iguales. La cabuya y el mecate siguen con su propio brillo. Vistos en Blender con el código definitivo en `tarjeta-ballestrinque-2.mp4`; la cinta de la crema, no.
+`armado.NARANJA_33` y `armado.BRILLO_33`, dentro de `armado._cuerda`: van en el aspecto de la mesa y de «En la práctica», en todos los formatos. El brillo lo lee `aspecto.py` del lote; el naranja lo pone `cuerda_33.py`, como otro estilo (`real-ambar-vivo`), sin tocar `trenza.py`. Todos los cuadros de la mesa de los 33 van ahora con `video_ajustes.py`, también en las previas, donde no cambia las muestras ni el trazado. Los pilotos, 12 de 12 huellas iguales. La cabuya no cambia nada: trae sus cinco valores. El mecate conserva su rugosidad, su anisotropía y su pelusa, y toma el especular (0,5 → 0,35) y los filamentos (0,4 → 0,7); los dos salen en el almacén, y la cabuya, también en el arroyo. Vistos en Blender con el código definitivo en `tarjeta-ballestrinque-2.mp4`; la cinta de la crema, no.
 
 ### 2. La luz (22 dic)
 
@@ -183,7 +183,8 @@ La lámina dice cuál es la de hoy y qué cambia en cada opción, como la pidió
 - La punta: `tomas-punta`, `dibujar-punta` y `lamina-punta` del mismo módulo.
 - `nudos/prueba_luz.py` y `render/blender/prueba_luz.py`: `python -m nudos.prueba_luz preparar` (1 min 40 s), `dibujar comedor` y `dibujar asta` (dentro del candado: 4 min 30 s y 2 min 30 s) y `lamina`.
 - `nudos/prueba_tarjeta.py`: `python -m nudos.prueba_tarjeta medir [<slug>…]` (procesador, unos 12 min), `resumen` y `mover <slug> <paso>` (dentro del candado). Deja `trabajo/tarjeta/lados.json`. La lámina de las tres salidas se hizo con el código de bff6dfc6.
+- `nudos/prueba_junto.py`, el video corto con todo junto (escrito el 22 dic, sin dibujar): 20 s del ballestrinque en la mesa, del paso 2 al que sigue, y 10 s de su escena, el perímetro de estacas (la aprobada, `D:/nudos/escenas-33/sobre-main/ballestrinque.pkl`), a 1080 y 30 por segundo, con las muestras del video final. `python -m nudos.prueba_junto mesa ballestrinque 2` y `practica ballestrinque <pkl>` (dentro del candado) y `unir ballestrinque`, que mide el parpadeo de cada toma. `practica` necesita `nudos/escenas33`: se corre con la rama unida a `main`.
 - Leen el atado guardado sin mirar su huella y no escriben en `D:/nudos/cuadros`.
-- Pruebas: `tests/test_prueba_aspecto_videos.py`, `tests/test_prueba_brillo.py`, `tests/test_prueba_cinta.py`, `tests/test_prueba_luz.py`, `tests/test_lado.py` y `tests/test_prueba_tarjeta.py`.
+- Pruebas: `tests/test_prueba_aspecto_videos.py`, `tests/test_prueba_brillo.py`, `tests/test_prueba_cinta.py`, `tests/test_prueba_luz.py`, `tests/test_lado.py`, `tests/test_prueba_junto.py` y `tests/test_prueba_tarjeta.py`.
 - En un worktree, `NUDOS_ENTRADAS` y `NUDOS_RECURSOS` van a las carpetas de A:, y `PYTHONPATH` al worktree y a Videos Scout.
 - Todo queda en `D:/nudos/aspecto-videos/`; los cuadros sueltos, en `trabajo/mesa/`.

@@ -1,0 +1,119 @@
+"""El video corto con todo lo elegido junto (tasks/t/aspecto-videos.md): unos 20 s de un nudo en la mesa, con la tarjeta del
+paso cambiando de lado, y 10 s de su escena de «En la práctica», a 1920 × 1080 y 30 cuadros por segundo, con las muestras y
+el trazado del video final. Para ver en movimiento si algo titila o si las sombras parpadean. No escribe en las carpetas de
+los nudos y no pasa por `video`.
+
+    python -m nudos.prueba_junto mesa <slug> <paso>       # con la tarjeta gráfica, dentro del candado
+    python -m nudos.prueba_junto practica <slug> <pkl>    # con la tarjeta gráfica, dentro del candado
+    python -m nudos.prueba_junto unir <slug>              # con el procesador: pega los dos trozos y mide el parpadeo
+
+La escena es una ya armada (un .pkl de D:/nudos/escenas-33): necesita nudos/escenas33, que está en main.
+"""
+from __future__ import annotations
+
+import json
+import pickle
+import subprocess
+import sys
+from pathlib import Path
+from unittest import mock
+
+import numpy as np
+
+TAM, FPS = (1920, 1080), 30
+ANTES, DESPUES = 5.0, 15.0        # s de la mesa, a cada lado del cambio de paso
+# Lo que se ve de la escena: lo último de cada toma, en segundos (`escenas33.previa.linea`, la primera vez que sale).
+PRACTICA = {"perimetro-de-estacas": (("estaca", 1.0), ("estaca-cerca", 1.5), ("perimetro", 2.5), ("perimetro-tenso", 2.5),
+                                     ("perimetro-lejos", 2.5))}
+
+
+def _carpeta() -> Path:
+    from .prueba_aspecto_videos import TRABAJO
+    return TRABAJO / "junto"
+
+
+def formato() -> dict:
+    """El horizontal del video, con sus ajustes, en 1080 y a 30 cuadros por segundo."""
+    from .video import FORMATOS
+    return {**FORMATOS["horizontal"], "tam": TAM, "fps": FPS, "escala": 1.0}
+
+
+def mesa(slug: str, paso: str) -> None:
+    from . import prueba_tarjeta, video
+    _carpeta().mkdir(parents=True, exist_ok=True)
+    with mock.patch.dict(video.FORMATOS, {"horizontal": formato()}):
+        prueba_tarjeta.mover(slug, paso, "horizontal", ANTES, DESPUES, _carpeta() / f"mesa-{slug}.mp4")
+
+
+def trozos(linea: list, tomas) -> list[tuple[int, str]]:
+    """De los (cuadro, toma) de la previa, lo último de cada una de `tomas`, [(nombre, segundos)], la primera vez que sale."""
+    out = []
+    for nombre, s in tomas:
+        i = next(j for j, (_, t) in enumerate(linea) if t == nombre)
+        f = next((j for j in range(i, len(linea)) if linea[j][1] != nombre), len(linea))
+        out += linea[max(i, f - int(round(s * FPS))):f]
+    return out
+
+
+def con_aspecto(lote: dict, slug: str) -> dict:
+    """El lote de una escena con lo elegido para los 33: su cuerda y su luz, y los ajustes del video final."""
+    from .armado import AJUSTES_PRACTICA, aspecto_practica
+    for x in lote["lugares"]:
+        x["aspecto"].update(aspecto_practica(slug))
+    return {**lote, "ajustes": {**lote["ajustes"], **AJUSTES_PRACTICA}}
+
+
+def practica(slug: str, pkl: str) -> None:
+    from . import RAIZ
+    from .escenas33 import dibujo, previa
+    from .spec import cargar
+    from .video import orden_blender
+    escena = cargar(slug).video.aplicacion.escena
+    e = pickle.loads(Path(pkl).read_bytes())
+    cuadros = trozos(previa.linea(e, escena), PRACTICA[escena])
+    base = _carpeta() / f"practica-{slug}"
+    ruta = dibujo.lote(e, escena, slug, base, cuadros, *TAM, muestras=0)      # las muestras las pone `con_aspecto`
+    ruta.write_text(json.dumps(con_aspecto(json.loads(ruta.read_text(encoding="utf-8")), slug)), encoding="utf-8")
+    (base / "tomas.json").write_text(json.dumps([t for _, t in cuadros]), encoding="utf-8")
+    # prueba_luz.py es render/blender/lugares.py con la luz, el naranja y la cinta de los 33.
+    with open(base / "blender.log", "w", encoding="utf-8") as log:
+        r = subprocess.run(orden_blender(RAIZ / "render" / "blender" / "prueba_luz.py", ruta), stdout=log, stderr=subprocess.STDOUT)
+    if r.returncode:
+        raise SystemExit(f"Blender falló ({r.returncode}); ver {base / 'blender.log'}")
+    print(len(cuadros), "cuadros en", base / "cuadros")
+
+
+def unir(slug: str) -> dict:
+    """Los dos trozos en DESTINO/junto-<slug>.mp4, con el color, la viñeta y el grano del video en el segundo (el primero ya
+    los trae), y el parpadeo de cada toma, medido antes del grano."""
+    from PIL import Image
+
+    from .aspecto import posproceso_video
+    from .color import revelar
+    from .prueba_aspecto_videos import DESTINO, lab
+    from .prueba_luz import parpadeo
+    base = _carpeta() / f"practica-{slug}"
+    tomas = json.loads((base / "tomas.json").read_text(encoding="utf-8"))
+    (base / "terminados").mkdir(exist_ok=True)
+    luces: dict[str, list[np.ndarray]] = {}
+    for i, toma in enumerate(tomas):
+        with Image.open(base / "cuadros" / f"f{i:05d}.png") as im:
+            listo = revelar(im.convert("RGB"))
+        luces.setdefault(toma, []).append(lab(np.asarray(listo))[..., 0].astype(np.float32))
+        posproceso_video(listo, i).save(base / "terminados" / f"f{i:05d}.png")
+    medidas = {t: parpadeo(ls) for t, ls in luces.items()}
+    for t, v in medidas.items():
+        print(t, v, flush=True)
+    (base / "parpadeo.json").write_text(json.dumps(medidas, indent=1), encoding="utf-8")
+    salida = DESTINO / f"junto-{slug}.mp4"
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(_carpeta() / f"mesa-{slug}.mp4"), "-framerate", str(FPS),
+                    "-i", str(base / "terminados" / "f%05d.png"), "-filter_complex",
+                    "[0:v]setsar=1,format=yuv420p[a];[1:v]setsar=1,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p[b];"
+                    "[a][b]concat=n=2:v=1", "-c:v", "libx264", "-crf", "16", "-colorspace", "bt709", "-color_primaries", "bt709",
+                    "-color_trc", "bt709", "-movflags", "+faststart", str(salida)], check=True)
+    print(salida)
+    return medidas
+
+
+if __name__ == "__main__":
+    {"mesa": mesa, "practica": practica, "unir": unir}[sys.argv[1]](*sys.argv[2:])

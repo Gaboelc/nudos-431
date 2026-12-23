@@ -123,7 +123,7 @@ def trozo(mo, t0: float, t1: float):
                                capitulos=[], golpe=None)
 
 
-def mover(slug: str, paso: str, formato: str = "previa") -> None:
+def mover(slug: str, paso: str, formato: str = "previa", antes: float = ANTES, despues: float = DESPUES, salida=None) -> None:
     """Un trozo de video, sin sonido, con el cambio del paso `paso` al que sigue, dibujado como en los videos."""
     from . import armado, lado
     from .prueba_aspecto_videos import DESTINO
@@ -132,9 +132,9 @@ def mover(slug: str, paso: str, formato: str = "previa") -> None:
     mallas = mallas_anfitrion(modelo)
     lado.poner(modelo, mo, mallas, _trabajo() / "cajas" / f"{slug}.json")
     t = next(t for t in mo.tarjetas if t["tipo"] == "paso" and t["n"] == int(paso) + 1)["desde"]
-    print("lados:", [x["lado"] for x in mo.tarjetas if x["tipo"] == "paso"], "cambio a los", t, "s", flush=True)
+    print("lados:", [(x["lado"], x["desde"]) for x in mo.tarjetas if x["tipo"] == "paso"], "cambio a los", t, "s", flush=True)
     os.environ["NUDOS_CUADROS"] = str(_trabajo() / "cuadros")
-    print(armado.armar(modelo, trozo(mo, t - ANTES, t + DESPUES), DESTINO / f"tarjeta-{slug}-{paso}.mp4", mallas))
+    print(armado.armar(modelo, trozo(mo, t - antes, t + despues), salida or DESTINO / f"tarjeta-{slug}-{paso}.mp4", mallas))
 
 
 if __name__ == "__main__":

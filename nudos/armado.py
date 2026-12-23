@@ -106,7 +106,8 @@ ESTILOS_CLAROS = ("crema", "real-claro")
 # con menos amarillo y más saturado. También lo pone render/blender/cuerda_33.py.
 NARANJA_33 = {"claro": [255, 190, 96], "medio": [255, 112, 0], "oscuro": [116, 38, 0]}
 # El brillo de la cuerda de los 33 (Gabriel, «B, menos brillo», 22 dic): menos reflejo blanco y más fibra. Lo lee
-# aspecto.material_cuerda; las cuerdas con brillo propio (la cabuya, el mecate) siguen con el suyo.
+# aspecto.material_cuerda. La cabuya trae los cinco valores propios y no cambia; el mecate trae tres (su rugosidad, su
+# anisotropía y su pelusa) y toma de aquí el especular y los filamentos.
 BRILLO_33 = {"rugosidad": 0.5, "especular": 0.35, "anisotropia": 0.6, "sheen": 0.3, "filamentos": 0.7}
 GUION_CUERDA = "render/blender/cuerda_33.py"
 

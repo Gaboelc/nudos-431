@@ -1,0 +1,25 @@
+"""Los cuadros y el aspecto del video corto de nudos/prueba_junto.py, sin montar ni dibujar nada."""
+from nudos import armado
+from nudos import prueba_junto as J
+
+
+def test_los_trozos_son_lo_ultimo_de_cada_toma_la_primera_vez_que_sale():
+    linea = [(k, t) for k, t in enumerate(["lejos"] * 60 + ["cerca"] * 20 + ["lejos"] * 40)]
+    r = J.trozos(linea, (("lejos", 1.0), ("cerca", 1.0)))
+    assert r == linea[30:60] + linea[60:80]             # la segunda, entera: dura menos de lo pedido
+
+
+def test_la_escena_dura_diez_segundos():
+    assert sum(s for _, s in J.PRACTICA["perimetro-de-estacas"]) == 10.0
+
+
+def test_la_escena_lleva_todo_lo_elegido_y_los_ajustes_del_video():
+    lote = {"motor": "CYCLES", "ajustes": {"muestras": 0, "denoiser": "x"}, "lugares": [{"clave": "tienda", "aspecto": {"sol": 1}}]}
+    r = J.con_aspecto(lote, "ballestrinque")
+    assert r["ajustes"] == {"denoiser": "x", **armado.AJUSTES_PRACTICA}
+    assert r["lugares"][0]["aspecto"] == {"sol": 1, **armado.aspecto_practica("ballestrinque")}
+
+
+def test_la_mesa_va_en_el_horizontal_del_video_en_1080():
+    f = J.formato()
+    assert f["tam"] == (1920, 1080) and f["css"] == (1920, 1080) and f["escala"] == 1.0 and f["muestras"] is None
