@@ -58,11 +58,11 @@ Un video corto, lado a lado, de hoy y de la prueba, con la misma toma y el mismo
 
 | Tela | Nudo | Escena | Estado |
 | --- | --- | --- | --- |
-| Bandera | Amarre redondo | `asta-de-dos-palos` | Armada: {asta} |
+| Bandera | Amarre redondo | `asta-de-dos-palos` | Armada, y su bandera ya movida |
 | Bandera | Nudo aguja | `destorcedor-de-la-bandera` | Sin armar |
 | Bandera | Vuelta de cornamusa | `driza-en-la-cornamusa` | Sin armar |
-| Tienda | Tensor ajustable | `viento-a-la-estaca` | Armada: {estaca} |
-| Tienda | Nudo de liberación rápida | `viento-a-la-anilla` | Armada: {anilla} |
+| Tienda | Tensor ajustable | `viento-a-la-estaca` | Armada, y su tienda ya movida |
+| Tienda | Nudo de liberación rápida | `viento-a-la-anilla` | Armada, y su tienda ya movida |
 | Tienda | Media llave y dos cotes | `viento-al-arbol` | Armada en `claude/escenas-33-fila`; se mueve cuando esa rama entre |
 | Tienda | Pescador | `viento-roto` | Sin armar |
 | Toalla | Mariposa alpina | `tendedero-de-argollas` | Sin armar |
@@ -73,6 +73,18 @@ En las «sin armar» no hay viento ni duración todavía, así que su tela no se
 **Por el alero,** cambian de 1 a 6 píxeles en 4K las ocho escenas de la tienda: las cuatro de arriba, ballestrinque (`perimetro-de-estacas`), presilla de alondra (`linterna-en-la-entrada`), rizo (`colchoneta-enrollada`) y cabeza de turco (`anillo-de-panoleta`).
 
 **Para dibujar todo junto hacen falta,** en este orden: la escena sellada, su tela (la pieza) y, al final, el dibujo. Si la escena se vuelve a armar y cambia su viento, su duración o lo que mueve a la bandera, la pieza se vuelve a calcular sola; si no, sirve la misma.
+
+**Las tres que ya se pueden calcular,** movidas con el código cerrado, de a una (23 dic). Están en `D:/nudos/pruebas-motor/telas/piezas/<escena>/tela.npz`; en `D:/nudos/cuadros` no se tocó nada. Salieron de las escenas armadas el 22 y el 23 de diciembre: si el sello vuelve a armar alguna y cambia, se repite.
+
+| Escena | Cuadros | Tarda | Pesa | Sin converger | Se atraviesa | Primer cuadro | Suelo |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `asta-de-dos-palos` | 1.117 | 5,1 min | 10 MB | 0 | 0,41 d, en 6 de 224 mirados, junto al ojal de arriba | ya volando | nunca a menos de 292 d (2,3 m) |
+| `viento-a-la-estaca` | 901 | 10,9 min | 39 MB | 0 | 0,09 d, en las costuras | el aprobado, exacto | |
+| `viento-a-la-anilla` | 949 | 8,4 min | 38 MB | 0 | 0,36 d, en la costura de atrás, por unos cuadros | el aprobado, exacto | |
+
+- **La liberación rápida no pasó a la primera:** su ráfaga llega a 16 m/s, y el techo y la pared de atrás se cruzaban 0,64 d junto a su costura. La tienda ahora choca consigo misma (`telas.choca_consigo`, lo mismo que la lona). En la malla del motor ya no se cruza; en la dibujada, que es más fina, quedan esos 0,36 d (3 mm).
+
+**Los dobleces de la sesión de las arrugas van pegados a la tela.** Junté su rama (`a9e0eccc`) con esta, sin choques, y dibujé en Blender la tienda en la ráfaga del tensor (`tienda-con-dobleces.mp4`): cada línea sigue en su lugar del techo inflado. Van en el material y por la uv, y aquí solo se mueven los vértices. Ella toca `render/blender/lugares.py`; esta sesión, no.
 
 ### Lo que se midió en la prueba
 
