@@ -6,7 +6,8 @@ import math
 import numpy as np
 import pytest
 
-from nudos.fisica.contacto import DHAT, DMIN, MallaContacto, cilindro
+from nudos.fisica.contacto import (DHAT, DMIN, FUERZA_MEDIA_FRANJA, Franja, MallaContacto, cilindro,
+                                   rigidez_barrera)
 
 
 def recta(n=40, h=0.2, origen=(0.0, 0.0, 0.5), direccion=(1.0, 0.0, 0.0)):
@@ -118,3 +119,26 @@ def test_calcular_dos_veces_da_lo_mismo():
         col = m.colisiones(X)
         resultados.append((len(col), m.distancia_minima(X), m.paso_libre(X, X - [0, 0, 1.0])))
     assert resultados[0] == resultados[1]
+
+
+# --- La cuerda que se aplasta (prueba del 22 dic, nudos/prueba_cuerda.py) ---
+
+def test_la_franja_de_siempre_es_la_misma_barrera():
+    # Es una opción: sin franja, la rigidez es la de siempre, bit a bit, y la fuerza a media franja que
+    # se calcula es la que se midió en T15c.
+    f = Franja()
+    assert f.fuerza(1.0) == pytest.approx(FUERZA_MEDIA_FRANJA, abs=1e-4)
+    assert rigidez_barrera(12.0) == 12.0 / FUERZA_MEDIA_FRANJA
+    assert rigidez_barrera(12.0, f) == pytest.approx(rigidez_barrera(12.0), rel=1e-4)
+
+
+@pytest.mark.parametrize("d", [0.85, 0.95])
+def test_la_franja_blanda_empieza_donde_siempre_y_empuja_como_ipctk(d):
+    f = Franja.blanda(0.82)
+    assert f.dmin + f.dhat == pytest.approx(DMIN + DHAT)
+    assert f.dmin < 0.82 and f.fuerza(1.05) == 0.0 and f.fuerza(0.82) > f.fuerza(0.95) > 0
+    # Un nodo a `d` de una tabla, lejos de sus aristas: el empuje es el de la fórmula.
+    X = recta(3, origen=(3.0, 7.0, d))
+    m = MallaContacto(X, altura_mesa=0.0, dmin=f.dmin, dhat=f.dhat, radio_cuerda=f.dmin + f.dhat / 2)
+    g = m.barrera(X, 1.0)[1].reshape(-1, 3)
+    assert -g[:, 2] == pytest.approx(np.full(3, f.fuerza(d)), rel=1e-6)

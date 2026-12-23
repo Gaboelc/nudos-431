@@ -173,3 +173,38 @@ def test_blender_dibuja_y_repite(con_blender, modelos, tmp_path):
     azul = (x[..., 2] > x[..., 0] + 60)
     assert azul.mean() > 0.02
     assert (x[0, -1] >= 245).all()
+
+
+# --- La sección que se ensancha hacia los lados (prueba del 22 dic, nudos/prueba_cuerda.py) ---
+
+def _medidas_del_anillo(m, escena, k):
+    """El grueso y el ancho del anillo más aplastado de la cuerda k, que corre por la mesa."""
+    P = np.asarray(escena["cuerdas"][k]["espina"], float).reshape(-1, 3)
+    i = int(np.argmax(m.aplastado))
+    V = m.vertices[i * blender.LADOS:(i + 1) * blender.LADOS] - P[i]
+    return np.ptp(V[:, 2]), np.ptp(V[:, 1 - k]), V
+
+
+def test_ensanchar_lleva_lo_aplastado_hacia_los_lados():
+    # Los ejes a 0,8: la sección pierde un 20 % de un lado. Sin la opción se ensancha un 3 % parejo.
+    a, b = _cuerda(_recta([-3, 0, 0.5], [3, 0, 0.5])), _cuerda(_recta([0, -3, 1.3], [0, 3, 1.3]))
+    escena = {"cuerdas": [a, b], "mallas": []}
+    hoy, ancha = blender.malla_cuerda(0, escena), blender.malla_cuerda(0, escena, ensanchar=True)
+    alto0, ancho0, _ = _medidas_del_anillo(hoy, escena, 0)
+    alto1, ancho1, V = _medidas_del_anillo(ancha, escena, 0)
+    assert ancho1 > ancho0 + 0.02
+    assert V[:, 2].min() == pytest.approx(-0.5, abs=0.01)      # del otro lado no crece
+    medio = int(np.argmax(ancha.aplastado))
+    assert _area(ancha, medio) == pytest.approx(_area(ancha, 0), rel=0.01)
+    assert ancha.vertices[np.abs(ancha.vertices[:, 0]) < 0.05, 2].max() <= 0.9 + 0.002
+    # Lejos del cruce, la misma cuerda redonda.
+    assert np.array_equal(ancha.vertices[:blender.LADOS], hoy.vertices[:blender.LADOS])
+
+
+def test_lo_que_se_ensancha_no_entra_en_la_cuerda_de_al_lado():
+    # Una cuerda aprieta por encima a dos paralelas que ya se tocan de lado.
+    a = _cuerda(_recta([-3, 0, 0.5], [3, 0, 0.5]))
+    b = _cuerda(_recta([-3, 1.01, 0.5], [3, 1.01, 0.5]))
+    c = _cuerda(_recta([0, -3, 1.3], [0, 4, 1.3]))
+    m = blender.malla_cuerda(0, {"cuerdas": [a, b, c], "mallas": []}, ensanchar=True)
+    assert m.vertices[:, 1].max() <= 0.505 + 1e-3 and m.vertices[:, 1].min() < -0.505

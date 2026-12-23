@@ -55,6 +55,44 @@ AIRE = 0.06    # d: los candidatos de contacto valen mientras ningún vértice s
 EPS_ROCE = 1e-3  # diámetros por paso: debajo de esto, el roce es estático (suavizado)
 
 
+# La cuerda que se aplasta (`Franja.blanda`): cuánto más puede hundirse que lo más apretado, y qué parte
+# de la fuerza con que se calibra la barrera (T·h) lleva el nodo que más aprieta. Medida en el as de guía
+# terminado: con la barrera de siempre lleva entre el 30 y el 42 %, y con una blanda, entre el 15 y el
+# 26 %, porque la cuerda aplastada toca en más nodos y se reparten la fuerza.
+FONDO = 0.25
+CARGA_NUDO = 0.22
+
+
+@dataclass(frozen=True)
+class Franja:
+    """Entre qué distancias de los ejes empuja la barrera, en diámetros: desde dmin + dhat, donde la
+    cuerda se toca, hasta dmin, que no se pasa; y dónde queda (`apretada`) el nodo que lleva la parte
+    `carga` de la fuerza con que se calibra (`rigidez_barrera`). La de siempre es (DMIN, DHAT), con toda
+    la fuerza a media franja."""
+    dmin: float = DMIN
+    dhat: float = DHAT
+    apretada: float = DMIN + DHAT / 2
+    carga: float = 1.0
+
+    @classmethod
+    def blanda(cls, apretada: float) -> "Franja":
+        """La de una cuerda que se aplasta (prueba del 22 dic, `nudos/prueba_cuerda.py`): empieza a
+        empujar donde siempre, y donde más aprieta el nudo los ejes quedan a unos `apretada` diámetros.
+        Lo que solo se toca sigue redondo, y se aplasta más donde más se aprieta."""
+        dmin = apretada - FONDO
+        return cls(dmin, DMIN + DHAT - dmin, apretada, CARGA_NUDO)
+
+    def fuerza(self, d: float) -> float:
+        """La fuerza de la barrera de rigidez 1 con los ejes a `d`, en N: la derivada de la barrera de
+        IPC, −(s − ŝ)²·ln(s/ŝ), con s = d² − dmin² y ŝ = (dmin + dhat)² − dmin². Con la franja de
+        siempre y a la mitad de ella da FUERZA_MEDIA_FRANJA."""
+        s = d ** 2 - self.dmin ** 2
+        tope = (self.dmin + self.dhat) ** 2 - self.dmin ** 2
+        if s >= tope:
+            return 0.0
+        return 2 * d * (2 * (tope - s) * math.log(tope / s) + (tope - s) ** 2 / s)
+
+
 @dataclass(frozen=True)
 class Solido:
     """Un anfitrión fijo, como malla de triángulos: vértices (n, 3) y caras (m, 3), y el roce
@@ -101,11 +139,14 @@ def mesa(altura: float = 0.0, dmin: float = DMIN, dhat: float = DHAT, medio: flo
 FUERZA_MEDIA_FRANJA = 0.5101
 
 
-def rigidez_barrera(fuerza_por_nodo: float) -> float:
+def rigidez_barrera(fuerza_por_nodo: float, franja: Franja | None = None) -> float:
     """La rigidez de la barrera para que un nodo que se apoya con `fuerza_por_nodo` (en N)
     quede a media franja. Una cuerda con tensión T que abraza un palo de radio R aprieta T·h/R
-    por nodo, con h el largo de los tramos; una que descansa, su peso por nodo."""
-    return fuerza_por_nodo / FUERZA_MEDIA_FRANJA
+    por nodo, con h el largo de los tramos; una que descansa, su peso por nodo. Con `franja`, para que
+    quede donde ella dice (`Franja.apretada`)."""
+    if franja is None:
+        return fuerza_por_nodo / FUERZA_MEDIA_FRANJA
+    return fuerza_por_nodo * franja.carga / franja.fuerza(franja.apretada)
 
 
 def _aristas(F: np.ndarray) -> np.ndarray:

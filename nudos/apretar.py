@@ -71,7 +71,8 @@ NUDO, COLA, SUJETO = 0, 1, 2
 
 def apretar(r: Resultado, secuencia, pasadas=None, *, rondas: int = RONDAS, anfitrion=None,
             gravedad: Callable | None = None, buscar: Callable | None = None,
-            medir: Callable | None = None, registro: list | None = None) -> Resultado:
+            medir: Callable | None = None, registro: list | None = None, holgura: float = HOLGURA,
+            limites: dict | None = None) -> Resultado:
     """El último paso `r`, apretado. `secuencia` y `pasadas` son las declaradas del paso.
 
     Devuelve un Resultado como el de un paso, sin resaltado y con su propio número de puntos
@@ -82,7 +83,8 @@ def apretar(r: Resultado, secuencia, pasadas=None, *, rondas: int = RONDAS, anfi
     `gravedad(X)` dice qué puntos pueden caer, `buscar(X, h, u)` busca los cruces (`u` es la
     coordenada material de cada punto: dónde estaba en el último paso, a lo largo de la
     polilínea) y `medir(X)` agrega medidas y fallas propias. `registro`, si se da, recibe
-    una fila por ronda: (ronda, largo, separación, curvatura, estiramiento, cumple)."""
+    una fila por ronda: (ronda, largo, separación, curvatura, estiramiento, cumple). Con otra
+    `holgura` y otros `limites`, la cuerda que se aplasta (prueba del 22 dic, nudos/prueba_cuerda.py)."""
     rep0 = r.reparto or Reparto.una(len(r.puntos))
     h0 = r.h
     u0 = np.arange(len(r.puntos)) * h0
@@ -96,12 +98,13 @@ def apretar(r: Resultado, secuencia, pasadas=None, *, rondas: int = RONDAS, anfi
     mejor, mejor_largo = r, None
     for ronda in range(1, rondas + 1):
         parte = partes0[np.clip(np.round(u / h0).astype(int), 0, len(partes0) - 1)]
-        _ronda(X, h, rep, parte, anfitrion, gravedad)
+        _ronda(X, h, rep, parte, anfitrion, gravedad, holgura)
         X, u, rep, h = _remuestrear(X, u, rep, h)
         hh, uu = h, u
         a = _resultado(r.n, X.copy(), h, secuencia, None,
                        buscar=None if buscar is None else (lambda Y: buscar(Y, hh, uu)),
-                       medir=medir, reparto=None if r.reparto is None else rep, pasadas=pasadas)
+                       medir=medir, reparto=None if r.reparto is None else rep, pasadas=pasadas,
+                       limites=limites)
         cumple = not a.fallas
         if registro is not None:
             m = a.medidas
@@ -173,9 +176,12 @@ def apretado_detras(spec: Spec, reverso: Resultado | None, rondas: int = RONDAS)
 
 
 def _con_motor(spec: Spec, paso: Paso, base: Resultado, secuencia,
-               trayectoria: list | None = None) -> Resultado | None:
+               trayectoria: list | None = None, franja=None,
+               limites: dict | None = None) -> Resultado | None:
     """`base` apretado con el motor, si está la opción; si no, None. Con `trayectoria`, se le
-    agrega la cuerda de cada paso del motor (el video de T18)."""
+    agrega la cuerda de cada paso del motor (el video de T18). Con `franja` (`contacto.Franja`) y sus
+    `limites` (por omisión, LIMITES_MOTOR), la cuerda que se aplasta: solo la prueba del 22 dic
+    (nudos/prueba_cuerda.py)."""
     from .fisica import usar_motor
     if not usar_motor():
         return None
@@ -199,13 +205,13 @@ def _con_motor(spec: Spec, paso: Paso, base: Resultado, secuencia,
 
     def comprobar(Y):
         return _resultado(base.n, Y, base.h, secuencia, None, buscar=buscar, medir=medir,
-                          reparto=base.reparto, pasadas=paso.pasadas, limites=LIMITES_MOTOR)
+                          reparto=base.reparto, pasadas=paso.pasadas, limites=limites or LIMITES_MOTOR)
 
     # Apretado del todo, un nudo se para sobre la mesa y, visto desde arriba, puede mostrar
     # otro diagrama: queda lo más apretado que todavía se ve como en la ficha (la secuencia
     # declarada y los límites), como en apretar().
     r = apretar_motor(base.puntos, base.reparto, solido, base.cruces.values(),
-                      aceptar=lambda Y: not comprobar(Y).fallas, trayectoria=trayectoria)
+                      aceptar=lambda Y: not comprobar(Y).fallas, trayectoria=trayectoria, franja=franja)
     if trayectoria is not None:
         del trayectoria[r.aceptado or 0:]
     return base if r.aceptado == 0 else comprobar(r.X)
@@ -246,7 +252,7 @@ def _partes(X, h, rep: Reparto, cruces) -> np.ndarray:
     return parte
 
 
-def _ronda(X, h, rep: Reparto, parte, anfitrion, gravedad) -> None:
+def _ronda(X, h, rep: Reparto, parte, anfitrion, gravedad, holgura: float = HOLGURA) -> None:
     """Una ronda sobre X, en su lugar: se acorta el nudo y después se suelta."""
     N = len(X)
     nudo, sujeto = parte == NUDO, parte == SUJETO
@@ -270,7 +276,7 @@ def _ronda(X, h, rep: Reparto, parte, anfitrion, gravedad) -> None:
         for _ in range(CORRECCIONES):
             _limitar_curva(X, h, libre, rmin=1.1, ganancia=0.35, grosor=rep.grosor,
                            interior=interior)
-            _colisiones(X, salto, libre, rep, radio * HOLGURA)
+            _colisiones(X, salto, libre, rep, radio * holgura)
             X[:, 2] = np.maximum(X[:, 2], radio)
             if anfitrion is not None:
                 anfitrion.empujar(X, libre)

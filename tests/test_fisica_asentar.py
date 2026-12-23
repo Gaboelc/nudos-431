@@ -8,7 +8,7 @@ import pytest
 
 from nudos.fisica.asentar import (FACTOR_AHORCADO, TENSIONES, apretar, asentar, contacto, material_de,
                                   separar, tensiones_de_amarre)
-from nudos.fisica.contacto import ContactoCompuesto, MallaContacto
+from nudos.fisica.contacto import ContactoCompuesto, Franja, MallaContacto
 from nudos.fisica.manos import Manos, para_apretar, sostener
 from nudos.fisica.materiales import CUERDA_8MM
 from nudos.libre import Reparto
@@ -511,3 +511,30 @@ def test_la_cuerda_tallada_tiene_los_nodos_de_la_de_partida():
     S = np.arange(21) * 0.15
     Y, m, sale = cuerda_tallada(x, 0.2, len(x), u=S)
     assert np.allclose(Y, x) and np.allclose(m, np.arange(21)) and sale == pytest.approx(0.0, abs=1e-12)
+
+
+# --- La cuerda que se aplasta (prueba del 22 dic, nudos/prueba_cuerda.py) ---
+
+def test_con_la_franja_blanda_el_apretado_deja_los_ejes_mas_cerca():
+    from scipy.spatial import cKDTree
+    from nudos.blender import curva_densa
+    a = cuerda_recta((-8, 0, 0.5), (8, 0, 0.5))
+    b = cuerda_recta((0, -8, 0.5), (0, 8, 0.5))
+    b[:, 2] = 0.5 + 1.2 * np.exp(-(b[:, 1] / 3) ** 2)
+    X = np.vstack([a, b])
+    rep = Reparto(np.r_[np.zeros(len(a), int), np.ones(len(b), int)], np.ones(len(X)))
+    Z = {}
+    for nombre, franja in (("hoy", None), ("blanda", Franja.blanda(0.82))):
+        r = apretar(X, rep, None, [(0.0, 0.0)], 20.0, franja=franja).X
+        Z[nombre] = cKDTree(curva_densa(r[:len(a)], 8)).query(curva_densa(r[len(a):], 8))[0].min()
+        print(nombre, Z[nombre], np.median(r[:, 2]))
+        # Sobre la mesa descansa a la misma altura.
+        assert np.median(r[:, 2]) == pytest.approx(0.55, abs=0.03)
+    assert Z["blanda"] < Z["hoy"] - 0.02
+    assert Z["blanda"] > Franja.blanda(0.82).dmin
+
+
+def test_la_cuerda_que_se_aplasta_todavia_no_sabe_de_anfitriones():
+    X = cuerda_recta((0, 0, 0.5), (4, 0, 0.5))
+    with pytest.raises(ValueError, match="anfitriones"):
+        contacto(X, np.array([0, len(X)]), [1.0], solido=object(), franja=Franja.blanda(0.9))

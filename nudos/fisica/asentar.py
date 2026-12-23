@@ -41,7 +41,7 @@ from dataclasses import dataclass, replace
 
 import numpy as np
 
-from .contacto import DHAT, DMIN, VECINOS, ContactoCompuesto, MallaContacto, rigidez_barrera
+from .contacto import DHAT, DMIN, VECINOS, ContactoCompuesto, Franja, MallaContacto, rigidez_barrera
 from .integrador import Sistema
 from .manos import SOSTENIDOS, Manos, cortes_de, para_apretar, sostener
 from .materiales import CUERDA_8MM, Material
@@ -105,9 +105,16 @@ def solidos(solido, grosor: float = 1.0) -> list:
     return mallas(solido, grosor / 2 + holgura * grosor)
 
 
-def contacto(X, cortes, grosores, solido=None):
+def contacto(X, cortes, grosores, solido=None, franja: Franja | None = None):
     """El contacto de las cuerdas de X (sus nodos repartidos por `cortes`, una cuerda por grosor
-    de `grosores`) con la mesa, el anfitrión y entre sí."""
+    de `grosores`) con la mesa, el anfitrión y entre sí. Con `franja`, el de una cuerda que se aplasta
+    (`Franja.blanda`, prueba del 22 dic): sobre la mesa descansa a la misma altura que siempre, que es
+    casi el tope de la franja, porque su peso es poco. Sin anfitrión: sus mallas van metidas en la
+    madera según la franja de siempre (`solidos`)."""
+    if franja is not None and solido is not None:
+        raise ValueError("la cuerda que se aplasta todavía no sabe de anfitriones")
+    dmin, dhat = (DMIN, DHAT) if franja is None else (franja.dmin, franja.dhat)
+    mesa_a = 0.0 if franja is None else (DHAT - dhat) / 2
     X = np.asarray(X, float)
     N = len(X)
     grosores = [float(g) for g in grosores]
@@ -117,8 +124,8 @@ def contacto(X, cortes, grosores, solido=None):
     def malla(nodos, cuerdas, g, con_solidos=True, parches=None, dist=None):
         d = g if dist is None else dist
         return MallaContacto(X[nodos], solidos(solido, g) if con_solidos else (),
-                             altura_mesa=0.0 if con_solidos else None,
-                             dmin=DMIN * d, dhat=DHAT * d, vecinos=VECINOS * d,
+                             altura_mesa=mesa_a * d if con_solidos else None,
+                             dmin=dmin * d, dhat=dhat * d, vecinos=VECINOS * d,
                              nodos_por_cuerda=cuerdas, radio_cuerda=g / 2, parches=parches)
 
     if len(clases) == 1:
@@ -221,7 +228,7 @@ def asentar(X, cortes, grosores, manos: Manos, solido=None, memoria: bool = True
             roce: bool = True, quieto: float = QUIETO, max_pasos: int = MAX_PASOS,
             kappa: float | None = None, largos=None, registro=None,
             amortiguacion: float = AMORTIGUACION, aceptar=None, paciencia: int = 15,
-            trayectoria: list | None = None) -> Asentado:
+            trayectoria: list | None = None, franja: Franja | None = None) -> Asentado:
     """Pasos cuasiestáticos desde X hasta que la cuerda deja de moverse. X ya tiene que estar
     separada (`separar`). `largos` (N,) son los largos de reposo de cada tramo, el que empieza
     en cada nodo (por omisión, los de X): separar estira un poco la cuerda, y ella vuelve a su
@@ -230,7 +237,8 @@ def asentar(X, cortes, grosores, manos: Manos, solido=None, memoria: bool = True
     si ninguno), aunque la cuerda siga moviéndose después: así se aprieta un nudo hasta donde
     se sigue viendo como en su ficha. Si después de cumplir pasan `paciencia` pasos sin que
     vuelva a cumplir, no se sigue. Con `trayectoria` (una lista), se le agrega la cuerda de
-    cada paso: el video (T18) muestra el apretado con ellas."""
+    cada paso: el video (T18) muestra el apretado con ellas. Con `franja`, la cuerda se aplasta
+    (`contacto`)."""
     X = np.asarray(X, float)
     varillas = []
     for k, (a, b) in enumerate(zip(cortes[:-1], cortes[1:])):
@@ -241,7 +249,7 @@ def asentar(X, cortes, grosores, manos: Manos, solido=None, memoria: bool = True
         if manos.tension is not None:
             l = l / (1 + manos.tension[a:b - 1] / mat.EA)
         varillas.append(Varilla(l, mat, curvatura=Varilla.curvatura_de(Xk) if memoria else None))
-    malla = contacto(X, cortes, grosores, solido)
+    malla = contacto(X, cortes, grosores, solido, franja)
     margen = malla.margen(X)
     if margen <= 0:
         # La IPC no puede partir de una cuerda que ya está dentro de la barrera: su energía no
@@ -257,7 +265,7 @@ def asentar(X, cortes, grosores, manos: Manos, solido=None, memoria: bool = True
         h = float(np.mean(np.concatenate([v.l for v in varillas])))
         T = max(float(np.max(np.abs(manos.fuerzas))) if manos.fuerzas.size else 0.0,
                 float(np.max(manos.tension)) if manos.tension is not None and manos.tension.size else 0.0)
-        kappa = rigidez_barrera(max(1.0, T * h))
+        kappa = rigidez_barrera(max(1.0, T * h), franja)
     sis = Sistema(varillas, malla, fijos=manos.fijos, fuerzas=manos.fuerzas, kappa=kappa, roce=roce)
     x = X.copy()
     mov, n_newton, sin_converger = np.inf, 0, 0

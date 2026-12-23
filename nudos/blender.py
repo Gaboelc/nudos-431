@@ -50,6 +50,7 @@ LADOS = 32              # vértices de cada anillo de la cuerda
 # la cuerda es un tubo redondo, como en three.js.
 APLASTAR = True
 ENSANCHE_MAX = 1.12     # lo más que se ensancha la sección para conservar su área
+LADO_MAX = 1.3          # lo mismo cuando se ensancha solo hacia los lados (`_seccion_ancha`)
 VECINOS_ARCO = 1.6      # en diámetros: más cerca que esto a lo largo de la cuerda no se toca
 PASO_ANFITRION = 0.1    # en diámetros: cada cuánto se muestrea la superficie del anfitrión
 # Los papeles de material que son sólidos contra los que la cuerda se aplasta.
@@ -170,9 +171,12 @@ def _muestras_solidos(mallas: list[dict], paso: float = PASO_ANFITRION) -> list[
     return out
 
 
-def _contactos(k: int, cuerdas: list[dict], solidos) -> list[list[tuple[np.ndarray, float]]]:
+def _contactos(k: int, cuerdas: list[dict], solidos,
+               alcance: float = 1.0) -> list[list[tuple[np.ndarray, float]]]:
     """Para cada punto del eje de la cuerda k, los planos de contacto: (n, h), la dirección hacia
-    lo que aprieta y la distancia del eje al plano donde la sección se aplana."""
+    lo que aprieta y la distancia del eje al plano donde la sección se aplana. Con `alcance`, también
+    los de las cuerdas que todavía no se tocan, hasta esas veces la suma de los radios: la sección que
+    se ensancha hacia los lados no puede pasar a la de al lado."""
     from scipy.spatial import cKDTree
     c = cuerdas[k]
     P = np.asarray(c["espina"], float).reshape(-1, 3)
@@ -185,13 +189,13 @@ def _contactos(k: int, cuerdas: list[dict], solidos) -> list[list[tuple[np.ndarr
         Ro = otra["radio"]
         sq = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(Q, axis=0), axis=1))])
         arbol = cKDTree(Q)
-        for i, vecinos in enumerate(arbol.query_ball_point(P, R + Ro)):
+        for i, vecinos in enumerate(arbol.query_ball_point(P, (R + Ro) * alcance)):
             for q in vecinos:
                 if j == k and abs(sq[q] - s[i]) < VECINOS_ARCO * (R + Ro):
                     continue
                 d = Q[q] - P[i]
                 dist = float(np.linalg.norm(d))
-                if 1e-9 < dist < R + Ro:
+                if 1e-9 < dist < (R + Ro) * alcance:
                     out[i].append((d / dist, dist * R / (R + Ro)))
     # Cada sólido, por el punto de su superficie más cercano al eje (`_planos_solido`).
     for Ps, Ns in solidos:
@@ -225,9 +229,10 @@ def _planos_solido(P, Ps, Ns, R: float):
     return out
 
 
-def _seccion(direcciones: np.ndarray, R: float, planos) -> np.ndarray:
+def _seccion(direcciones: np.ndarray, R: float, planos, ensanchar: bool = False) -> np.ndarray:
     """Los radios de un anillo: R, recortados por los planos de contacto y ensanchados donde no
-    tocan, para que la sección conserve el área de la redonda."""
+    tocan, para que la sección conserve el área de la redonda. Con `ensanchar`, solo hacia los lados
+    (`_seccion_ancha`)."""
     if not planos:
         return np.full(len(direcciones), R)
     limite = np.full(len(direcciones), np.inf)
@@ -235,6 +240,8 @@ def _seccion(direcciones: np.ndarray, R: float, planos) -> np.ndarray:
         cos = direcciones @ n
         with np.errstate(divide="ignore"):
             limite = np.minimum(limite, np.where(cos > 1e-6, h / np.maximum(cos, 1e-12), np.inf))
+    if ensanchar:
+        return _seccion_ancha(direcciones, R, limite)
     # El área de un polígono de radios r es ½·sen(2π/n)·Σ r_j·r_(j+1): la del redondo es n·R².
     f = 1.0
     for _ in range(8):
@@ -243,10 +250,32 @@ def _seccion(direcciones: np.ndarray, R: float, planos) -> np.ndarray:
     return np.minimum(R * f, limite)
 
 
+def _seccion_ancha(direcciones: np.ndarray, R: float, limite: np.ndarray) -> np.ndarray:
+    """La sección de una cuerda de verdad (prueba del 22 dic): lo que pierde donde la aprietan sale hacia
+    los lados, a 90° del apretón, y del otro lado no crece. `_seccion` la agranda pareja, así que un
+    18 % de aplastado la ensancha solo un 2 %. Conserva el área, hasta LADO_MAX."""
+    falta = np.maximum(R - limite, 0.0)
+    if not falta.any():
+        return np.minimum(R, limite)
+    # Hacia dónde aprieta: la dirección media de lo recortado, y el ensanche, lo que falta para ella.
+    M = (falta[:, None] * direcciones).T @ direcciones
+    lado = 1.0 - np.einsum("ij,jk,ik->i", direcciones, M, direcciones) / falta.sum()
+    a, b = 0.0, LADO_MAX - 1.0
+    for _ in range(20):
+        g = (a + b) / 2
+        r = np.minimum(R * (1 + g * lado), limite)
+        if np.sum(r * np.roll(r, -1)) < len(r) * R * R:
+            a = g
+        else:
+            b = g
+    return np.minimum(R * (1 + b * lado), limite)
+
+
 def malla_cuerda(k: int, escena: dict, aplastar: bool = APLASTAR, lados: int = LADOS, solidos=None,
-                 tapas: bool = False) -> MallaCuerda:
+                 tapas: bool = False, ensanchar: bool = False) -> MallaCuerda:
     """La malla de la cuerda k de una escena exportada por render/escena.js. Con `tapas`, cierra
-    las dos puntas (el video, que no usa las tapas de escena.js)."""
+    las dos puntas (el video, que no usa las tapas de escena.js). Con `ensanchar`, la sección
+    aplastada se ensancha solo hacia los lados (`_seccion_ancha`)."""
     c = escena["cuerdas"][k]
     P = np.asarray(c["espina"], float).reshape(-1, 3)
     R, grosor = c["radio"], c["grosor"]
@@ -258,10 +287,10 @@ def malla_cuerda(k: int, escena: dict, aplastar: bool = APLASTAR, lados: int = L
     if aplastar:
         if solidos is None:
             solidos = _muestras_solidos(escena["mallas"])
-        planos = _contactos(k, escena["cuerdas"], solidos)
+        planos = _contactos(k, escena["cuerdas"], solidos, LADO_MAX if ensanchar else 1.0)
         for i in range(n):
             if planos[i]:
-                radios[i] = _seccion(dirs[i], R, planos[i])
+                radios[i] = _seccion(dirs[i], R, planos[i], ensanchar)
     aplastado = 1 - radios.min(axis=1) / R
     V = (P[:, None, :] + radios[:, :, None] * dirs).reshape(-1, 3)
     s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))])
@@ -534,14 +563,16 @@ def guardar_trenza(m: MallaTrenza, ruta, velocidad=None) -> None:
 # --------------------------------------------------------------------------
 # Dibujar con Blender
 # --------------------------------------------------------------------------
-def preparar(escena: dict, carpeta: Path, nombre: str, aplastar: bool = APLASTAR) -> dict:
+def preparar(escena: dict, carpeta: Path, nombre: str, aplastar: bool = APLASTAR,
+             ensanchar: bool = False) -> dict:
     """Escribe en `carpeta` lo que Blender necesita para una imagen: la escena sin las cuerdas
-    (JSON) y la malla de cada cuerda (npz). Devuelve el trabajo de esa imagen para el lote."""
+    (JSON) y la malla de cada cuerda (npz). Devuelve el trabajo de esa imagen para el lote. Con
+    `ensanchar`, como en `malla_cuerda`."""
     carpeta.mkdir(parents=True, exist_ok=True)
     solidos = _muestras_solidos(escena["mallas"]) if aplastar else None
     archivos = []
     for k, c in enumerate(escena["cuerdas"]):
-        m = malla_cuerda(k, escena, aplastar, solidos=solidos)
+        m = malla_cuerda(k, escena, aplastar, solidos=solidos, ensanchar=ensanchar)
         ruta = carpeta / f"{nombre}-cuerda-{k}.npz"
         np.savez(ruta, vertices=m.vertices.astype(np.float32), caras=m.caras.astype(np.int32),
                  uv=m.uv.astype(np.float32), material=m.material, s=m.s.astype(np.float32))
