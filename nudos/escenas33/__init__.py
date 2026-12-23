@@ -101,6 +101,10 @@ ESCENAS = {"perimetro-de-estacas": _perimetro, "linterna-en-la-entrada": _linter
            "tripode-del-fogon": _tripode, "diagonales-de-la-mesa": _diagonal,
            "ojal-del-toldo": _ojal, "asta-de-dos-palos": _redondo,
            "rama-alta": _rama, "balde-en-el-poste": _balde}
+# La pieza de una escena que no se arma con el atado de su video: su carpeta de `video.carpeta_cuadros`. El video del
+# ballestrinque va con la cola en U (Gabriel, 16 dic: «Sí, apruebo»), y el perímetro que aprobó es el de antes, con la cola
+# que cuelga: se quedan las dos (22 dic).
+PIEZA = {"perimetro-de-estacas": "ballestrinque-perimetro"}
 # Las que ya entran al video (`video.practica`): las que el video sabe dibujar en su lugar de nudos/lugares.py. Hasta
 # entonces el video deja el hueco, como hoy: con la pieza puesta, `armado` la buscaría en los lugares de los pilotos.
 EN_EL_VIDEO: frozenset = frozenset()
@@ -113,8 +117,12 @@ def tiene(spec) -> bool:
 
 
 def aplicacion(spec, modelo, tramos, aviso=print) -> Escena33:
-    """La escena de «En la práctica» del nudo, con los tramos de su atado. Si el atado tiene otros cruces que la
-    especificación de hoy, no la arma (`al_dia.AtadoViejo`)."""
-    from .al_dia import exigir
+    """La escena de «En la práctica» del nudo, con los tramos de su atado o, si tiene la suya, con los de su `PIEZA`. Si el
+    atado tiene otros cruces que la especificación de hoy, no la arma (`al_dia.AtadoViejo`)."""
+    from .al_dia import exigir, guardados
+    escena = spec.video.aplicacion.escena
+    if escena in PIEZA:
+        from ..video import carpeta_cuadros
+        tramos = guardados(carpeta_cuadros(PIEZA[escena]))
     exigir(modelo, tramos, aviso)
-    return ESCENAS[spec.video.aplicacion.escena](spec, modelo, tramos, aviso)
+    return ESCENAS[escena](spec, modelo, tramos, aviso)
