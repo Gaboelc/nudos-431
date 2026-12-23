@@ -6,7 +6,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 Lo que la gestora eligió con la opción recomendada, para que lo cambies si quieres. Nada de esto está publicado.
 
-- Todavía nada.
+- **Los dobleces dibujados, en las cuatro telas** (05:15): los dejé como salieron. `D:/nudos/pruebas-motor/arrugas/telas/lamina-telas-cerca.png`, hoy y con dobleces. En la tienda se leen bien; en la lona de la leña se ven arriba y al costado; en la bandera son muy suaves, sin los rectángulos del video; en el toldo del almacén casi no se ven, porque en su escena asoma solo una franja. Más o menos marcados es cambiar un número.
 
 Para que lo veas, sin nada que decidir:
 
@@ -14,7 +14,6 @@ Para que lo veas, sin nada que decidir:
 
 ## Ahora
 
-- **Los dobleces de guardada, dibujados** (23 dic; **espera** la imagen de la prueba de las arrugas): eligió «Solo dibujadas» el 23 dic. Se le enseñan en la tienda, la lona de la leña, el toldo chico del almacén y la bandera, más suaves ahí, antes de usarlos.
 - **La ficha entera del as de guía, con el nudo más junto** (23 dic, de la prueba de la cuerda; lista): `D:/nudos/pruebas-motor/cuerda/ficha-as-de-guia-mas-junta.png` (las dos páginas; el pliego, en `.pdf`) y `ficha-as-de-guia-antes-y-despues.png`. Solo cambian las dos imágenes del terminado: el texto, los pasos, el error y los siete cruces son los mismos, y el visor del QR tampoco cambia. Por delante, la gaza pequeña queda ladeada. Recomendación: aprobarla sin volver a atarla. Falta después el permiso para publicar su página.
 - **La previa del prusik** (22 dic; **espera** la suite del atado y el turno de la tarjeta): el movimiento y el apretado, ya aprobados en el dibujo sencillo; ahora, con la imagen del video, en los dos formatos.
 - **El permiso para publicar las páginas del prusik, del tensor ajustable y de la eslinga de barril** (22 dic; **espera** la integración): los tres pasaron el filtro 1. En el prusik, la ficha corregida reemplaza el aviso; en el tensor ajustable, el paso 4 con el chicote por debajo. Se piden juntas para publicar una sola vez.
