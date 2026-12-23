@@ -536,7 +536,12 @@ def fallas_de_ondas(X, visible=None, cada: int = 3) -> list[str]:
     h = float(np.median(np.linalg.norm(np.diff(np.asarray(X[0], float), axis=0), axis=1)))
 
     def visto(i):
-        return X[i] if visible is None else X[i][:max(12, round(visible[i] / h))]
+        if visible is None:
+            return X[i]
+        if np.ndim(visible[i]):             # un anillo (el prusik): lo que no se ve va recogido en su pescador doble
+            from .guia_tramos import recogido
+            return recogido(X[i], visible[i])
+        return X[i][:max(12, round(visible[i] / h))]
 
     def dobleces(i):
         return max([n for a, b, n in ondas(visto(i), h) if en_pose[a:b].mean() < 0.5], default=0)

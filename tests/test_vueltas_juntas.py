@@ -174,3 +174,21 @@ def test_el_pescador_doble_solo_vuelve_cuando_no_se_ve(modelo, apretado, poses):
         cierre = next(p for p in mo.planos if p.tipo == "cierre")
         assert montaje._de_frente(modelo.spec, mo.cuadros[cierre.desde].camara), mo.formato
     assert montaje._de_frente(cargar("rizo"), {"pos": [5.0, 0.0, 5.0], "target": [0.0, 0.0, 0.0]})
+
+
+def test_las_ondas_se_buscan_en_lo_que_se_ve_del_anillo(apretado, poses):
+    """`video` las busca antes de dibujar, y lo que se ve de un anillo no es un número (`guia_tramos.visible_de`): se caía."""
+    from nudos.video import Tramo, ondas_del_atado
+    assert ondas_del_atado("prusik", [Tramo(5, "apretar", apretado.X, apretado.fases, [], {}, apretado.visible)]) == []
+    B = poses[4]
+    a, b, nodos = B.cortes[1], B.cortes[2], int(B.visible[0])
+    medio = (a + b) // 2
+    onda = 0.6 * np.sin(np.arange(b - a) * B.h * np.pi)                   # un doblez cada 1 d
+    def con_onda(i, j):
+        X = np.array(B.X, float)
+        X[i:j, 1] += onda[:j - i]
+        return [B.X, *[X] * 40, B.X]
+    ve = [B.visible] * 42
+    se_nota, = ondas_del_atado("prusik", [Tramo(4, "anillo", con_onda(medio + nodos - 90, medio + nodos - 5), {}, [], {}, ve)])
+    assert se_nota.startswith("prusik, paso 4: ")
+    assert ondas_del_atado("prusik", [Tramo(4, "anillo", con_onda(medio + nodos + 20, b - 5), {}, [], {}, ve)]) == []
