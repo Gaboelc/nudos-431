@@ -1397,8 +1397,8 @@ def test_el_guion_de_los_tres_ajustes_los_pone_sobre_los_de_la_28(monkeypatch):
 
 def test_los_tres_ajustes_van_en_el_4k_y_el_reel_de_los_33_y_no_en_los_pilotos(monkeypatch):
     """Los tres pilotos ya están hechos y no se rehacen: la base de sus cuadros es la de antes, y así su sello sigue valiendo.
-    La de los 33 en 4K y en el reel lleva los ajustes y el código de video_ajustes.py, que no está en CODIGO_RENDER: si
-    cambia, cambia solo la suya. Las previas, como antes."""
+    La de los 33 en 4K y en el reel lleva los ajustes, y en todos los formatos el código de video_ajustes.py, que también pone
+    su naranja y su cinta y no está en CODIGO_RENDER: si cambia, cambia solo la suya."""
     from nudos import blender as B
     from nudos.aspecto import lote_video
     from nudos.video import CODIGO_RENDER, CYCLES, FORMATOS, GPU_VIDEO, PUNTA, _codigo, _huella
@@ -1422,18 +1422,18 @@ def test_los_tres_ajustes_van_en_el_4k_y_el_reel_de_los_33_y_no_en_los_pilotos(m
             i = bases[slug, formato] = info(slug, formato)
             con = formato in ("horizontal", "vertical") and slug == "ocho"
             assert i["ajustes"] == {**lote_video("estudio")["ajustes"], **(A.TRES_AJUSTES if con else {})}, (slug, formato)
-            assert A.guion(i) == (RAIZ / A.GUION_AJUSTES if con else V.RENDER_VIDEO)
+            assert A.guion(i) == (RAIZ / A.GUION_AJUSTES if slug == "ocho" else V.RENDER_VIDEO)
             sin = {**i, "ajustes": lote_video("estudio")["ajustes"]}
-            assert (i["base"] == antes(formato, i)) == (not con) and (i["base"] == antes(formato, sin)) == (not con)
+            assert [i["base"] == antes(formato, x) for x in (i, sin)] == [slug != "ocho"] * 2
     assert bases["ocho", "horizontal"]["ajustes"]["muestras"] == 24 and lote_video("estudio")["ajustes"]["muestras"] == 32
     # Cualquiera de los dos que solo pone video_ajustes.py pide ese guion; las muestras solas, no.
     for aj, con in (({"sin_trazado": True}, True), ({"sin_temblor": True}, True), ({"muestras": 24}, False), ({}, False)):
         assert A.guion({"ajustes": aj}) == (RAIZ / A.GUION_AJUSTES if con else V.RENDER_VIDEO), aj
     # El código de video_ajustes.py va solo en la base de los 33.
     codigo = V._codigo
-    monkeypatch.setattr(V, "_codigo", lambda *r: b"otro" if r == (A.GUION_AJUSTES, A.GUION_CINTA) else codigo(*r))
+    monkeypatch.setattr(V, "_codigo", lambda *r: b"otro" if r == (A.GUION_AJUSTES, A.GUION_CUERDA) else codigo(*r))
     for (slug, formato), i in bases.items():
-        assert (info(slug, formato)["base"] == i["base"]) == (slug != "ocho" or formato not in A.FORMATOS_AJUSTES)
+        assert (info(slug, formato)["base"] == i["base"]) == (slug != "ocho")
 
 
 def test_los_33_se_dibujan_con_el_guion_de_los_tres_ajustes(estudio, blenders):
@@ -1516,7 +1516,7 @@ def test_los_ajustes_de_la_practica_van_en_el_4k_y_el_reel_de_los_33_y_no_en_los
     # La clave de cada cuadro usa la base de su nudo.
     import inspect
     assert inspect.getsource(A.rutas).count("base = _base_practica(mo, modelo.spec.slug)") == 1
-    assert A.aspecto_practica("ocho") == {**A._cinta("ocho"), "relleno": 1.6}
+    assert A.aspecto_practica("ocho") == {**A._cuerda("ocho"), "relleno": 1.6}
     assert all(A.aspecto_practica(s) == {} for s in A.PILOTOS_HECHOS)
     # Su código va solo en la base de los 33.
     codigo = V._codigo
@@ -1554,7 +1554,7 @@ def test_la_practica_de_los_33_se_dibuja_con_su_guion_y_sus_ajustes(practica, bl
     assert piloto.lote["ajustes"] == {**AJUSTES_MOTOR[motor], "muestras": 32}
     assert otro.lote["ajustes"] == {**AJUSTES_MOTOR[motor], "muestras": 24, "sin_temblor": True}
     # Y la cinta de la punta: la del lugar en el piloto, y la blanca en el otro.
-    assert [b.lote["lugares"][0]["aspecto"] for b in (piloto, otro)] == [{}, {**A._cinta("ocho"), "relleno": A.RELLENO_33}]
+    assert [b.lote["lugares"][0]["aspecto"] for b in (piloto, otro)] == [{}, {**A._cuerda("ocho"), "relleno": A.RELLENO_33}]
     # La previa de los 33 también lleva la luz, y por eso el mismo guion, pero con sus muestras y sin los ajustes.
     modelo, mo, rr = practica(4)
     modelo.spec.slug = "ocho"
@@ -1592,11 +1592,11 @@ def test_la_cinta_blanca_va_en_los_33_y_no_en_los_pilotos(monkeypatch):
 
 
 def test_la_cuerda_crema_de_los_33_lleva_la_cinta_azul_marino(monkeypatch):
-    """Gabriel: «C, azul marino» (22 dic). En la mesa, solo si el nudo tiene cuerda crema, y entonces la dibuja GUION_AJUSTES en
-    todos los formatos, porque es el que importa cinta_clara.py; en «En la práctica», siempre: el lugar tiene cuerdas crema."""
+    """Gabriel: «C, azul marino» (22 dic). En la mesa, solo si el nudo tiene cuerda crema; en «En la práctica», siempre: el lugar
+    tiene cuerdas crema."""
     import nudos.dos_cuerdas_dibujo as D
     from nudos.video import CODIGO_RENDER, FORMATOS
-    assert A.GUION_CINTA not in CODIGO_RENDER and A.GUION_CINTA not in A.CODIGO_PRACTICA and A.GUION_CINTA in A.CODIGO_PRACTICA_33
+    assert A.GUION_CUERDA not in CODIGO_RENDER and A.GUION_CUERDA not in A.CODIGO_PRACTICA and A.GUION_CUERDA in A.CODIGO_PRACTICA_33
     x = np.linspace(0, 12, 61)
     X = np.column_stack([x, 0 * x, 0 * x])
     cam = V.toma(X, 0.7, 0.0, 16 / 9)
@@ -1610,7 +1610,6 @@ def test_la_cuerda_crema_de_los_33_lleva_la_cinta_azul_marino(monkeypatch):
     for f in FORMATOS:
         for i in (info("rizo", f, ["real", "real-claro"]), info("ocho", f, color="crema")):
             assert i["aspecto"]["cintas"] == {"real-claro": marino} and tuple(i["aspecto"]["cinta"]) == A.CINTA_33
-            assert A.guion(i) == RAIZ / A.GUION_AJUSTES, f
         assert "cintas" not in info("ocho", f)["aspecto"]
         for s in A.PILOTOS_HECHOS:
             assert "cintas" not in info(s, f, ["real", "real-claro"])["aspecto"]
@@ -1621,14 +1620,61 @@ def test_la_cuerda_crema_de_los_33_lleva_la_cinta_azul_marino(monkeypatch):
     assert [info("rizo", "previa", ["real", "real-claro"])["base"] == antes[0], info("ocho", "previa")["base"] == antes[1]] == [False, True]
 
 
-def test_los_guiones_de_los_33_importan_la_cinta_de_la_crema():
-    """`cinta_clara.py` cambia `aspecto.materiales` al importarlo: sin la línea, la crema saldría con la blanca y sin aviso."""
+def test_los_33_llevan_su_naranja_y_su_brillo_y_los_pilotos_no(monkeypatch):
+    """Gabriel: «La D» y «B, menos brillo» (22 dic). En la mesa y en «En la práctica», en todos los formatos, con el guion que
+    importa cuerda_33.py; con otros valores cambia solo la huella de los 33."""
+    from nudos.video import FORMATOS, RENDER_VIDEO
+    x = np.linspace(0, 12, 61)
+    X = np.column_stack([x, 0 * x, 0 * x])
+    cam = V.toma(X, 0.7, 0.0, 16 / 9)
+
+    def info(slug, formato):
+        mo = SimpleNamespace(formato=formato, cuadros=[V.Cuadro(X, 1, "pasar", None, camara=cam)])
+        return A.info_escena(SimpleNamespace(spec=SimpleNamespace(slug=slug, cuerdas=[])), mo, "estudio", [])
+    antes = {}
+    for f in FORMATOS:
+        for s in ("ocho", *A.PILOTOS_HECHOS):
+            i = antes[s, f] = info(s, f)
+            suyo = {k: i["aspecto"].get(k) for k in A.BRILLO_33}
+            assert (i["aspecto"].get("naranja") == A.NARANJA_33, suyo == A.BRILLO_33) == ((s == "ocho",) * 2), (s, f)
+            assert A.guion(i) == (RAIZ / A.GUION_AJUSTES if s == "ocho" else RENDER_VIDEO), (s, f)
+    practica_ = A.aspecto_practica("ocho")
+    assert practica_["naranja"] == A.NARANJA_33 and practica_["especular"] == A.BRILLO_33["especular"]
+    for nombre, valor in (("NARANJA_33", {"medio": [1, 2, 3]}), ("BRILLO_33", {"rugosidad": 0.9})):
+        with monkeypatch.context() as m:
+            m.setattr(A, nombre, valor)
+            for (s, f), i in antes.items():
+                assert (info(s, f)["base"] == i["base"]) == (s != "ocho"), (nombre, s, f)
+
+
+def test_el_naranja_de_los_33_es_otro_estilo_y_no_cambia_el_de_siempre(monkeypatch):
+    """`cuerda_33.materiales` con el ESTILOS de verdad: el tramo resaltado toma los tres colores y guarda su trenza."""
+    import importlib.util
+    import sys
+    from types import ModuleType
+    from nudos import trenza
+    asp = ModuleType("aspecto")
+    asp.tr = SimpleNamespace(ESTILOS=dict(trenza.ESTILOS))
+    asp.materiales = lambda a, estilo, resaltado, sufijo="": asp.tr.ESTILOS[resaltado]
+    monkeypatch.setitem(sys.modules, "aspecto", asp)
+    monkeypatch.setattr(sys, "path", list(sys.path))
+    m = importlib.util.spec_from_file_location("cuerda_33_prueba", RAIZ / A.GUION_CUERDA)
+    m.loader.exec_module(importlib.util.module_from_spec(m))
+    vivo, siempre = asp.materiales(A._cuerda("ocho"), "real", "real-ambar"), asp.materiales({}, "real", "real-ambar")
+    assert siempre == trenza.ESTILOS["real-ambar"]
+    assert {k: list(getattr(vivo, k)) for k in A.NARANJA_33} == A.NARANJA_33
+    assert (vivo.mosaico, vivo.variacion, vivo.trazador) == (siempre.mosaico, siempre.variacion, siempre.trazador)
+
+
+def test_los_guiones_de_los_33_importan_su_cuerda():
+    """`cuerda_33.py` cambia `aspecto.materiales` al importarlo: sin la línea, el naranja y la cinta de la
+    crema saldrían como los de antes y sin aviso."""
     for g in (A.GUION_AJUSTES, "render/blender/luz_practica.py"):
-        assert "\nimport cinta_clara " in (RAIZ / g).read_text(encoding="utf-8"), g
+        assert "\nimport cuerda_33 " in (RAIZ / g).read_text(encoding="utf-8"), g
 
 
 def test_cada_cuerda_toma_la_cinta_de_su_estilo(monkeypatch):
-    """`cinta_clara.materiales`, con un aspecto.py de mentira: la clara, la suya; la negra y sin «cintas», la del lote."""
+    """`cuerda_33.materiales`, con un aspecto.py de mentira: la clara, la suya; la negra y sin «cintas», la del lote."""
     import importlib.util
     import sys
     from types import ModuleType
@@ -1636,7 +1682,7 @@ def test_cada_cuerda_toma_la_cinta_de_su_estilo(monkeypatch):
     asp.materiales = lambda a, estilo, resaltado, sufijo="": (a.get("cinta"), estilo, resaltado, sufijo)
     monkeypatch.setitem(sys.modules, "aspecto", asp)
     monkeypatch.setattr(sys, "path", list(sys.path))
-    m = importlib.util.spec_from_file_location("cinta_clara_prueba", RAIZ / A.GUION_CINTA)
+    m = importlib.util.spec_from_file_location("cuerda_33_prueba", RAIZ / A.GUION_CUERDA)
     m.loader.exec_module(importlib.util.module_from_spec(m))
     a = {"cinta": "blanca", "cintas": {"crema": "marino"}}
     assert asp.materiales(a, "crema", "r", "-1") == ("marino", "crema", "r", "-1")

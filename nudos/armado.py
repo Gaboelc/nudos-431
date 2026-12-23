@@ -99,10 +99,16 @@ GUION_AJUSTES = "render/blender/video_ajustes.py"
 # render/blender/aspecto.py, la huella de los cuadros de los pilotos no cambia.
 CINTA_33 = (236, 233, 226)
 # En la cuerda crema la blanca casi se pierde: ahí va una azul marino (Gabriel, «C, azul marino», 22 dic). La pone
-# render/blender/cinta_clara.py, según el estilo de cada cuerda («cintas»).
+# render/blender/cuerda_33.py, según el estilo de cada cuerda («cintas»).
 CINTA_CLARA_33 = (20, 38, 92)
 ESTILOS_CLAROS = ("crema", "real-claro")
-GUION_CINTA = "render/blender/cinta_clara.py"
+# El tramo resaltado de los 33, con el naranja más vivo (Gabriel, «La D», 22 dic): el de siempre (trenza.ESTILOS["real-ambar"]),
+# con menos amarillo y más saturado. También lo pone render/blender/cuerda_33.py.
+NARANJA_33 = {"claro": [255, 190, 96], "medio": [255, 112, 0], "oscuro": [116, 38, 0]}
+# El brillo de la cuerda de los 33 (Gabriel, «B, menos brillo», 22 dic): menos reflejo blanco y más fibra. Lo lee
+# aspecto.material_cuerda; las cuerdas con brillo propio (la cabuya, el mecate) siguen con el suyo.
+BRILLO_33 = {"rugosidad": 0.5, "especular": 0.35, "anisotropia": 0.6, "sheen": 0.3, "filamentos": 0.7}
+GUION_CUERDA = "render/blender/cuerda_33.py"
 
 
 class ArmadoError(RuntimeError):
@@ -112,13 +118,13 @@ class ArmadoError(RuntimeError):
 # --------------------------------------------------------------------------
 # Lo que dibuja Blender
 # --------------------------------------------------------------------------
-def _cinta(slug: str, estilos=ESTILOS_CLAROS) -> dict:
-    """La cinta de la punta de un nudo, para el aspecto que leen aspecto.py y cinta_clara.py: en los 33, CINTA_33 y, en las
-    cuerdas claras que haya entre `estilos`, CINTA_CLARA_33; en los pilotos, nada, que es la de siempre."""
+def _cuerda(slug: str, estilos=ESTILOS_CLAROS) -> dict:
+    """La cuerda de un nudo, para el aspecto que leen aspecto.py y cuerda_33.py: en los 33, su naranja, su brillo y la cinta de
+    la punta, CINTA_33 y, en las cuerdas claras que haya entre `estilos`, CINTA_CLARA_33; en los pilotos, nada: la de siempre."""
     if slug in PILOTOS_HECHOS:
         return {}
     claras = {e: list(CINTA_CLARA_33) for e in ESTILOS_CLAROS if e in estilos}
-    return {"cinta": list(CINTA_33), **({"cintas": claras} if claras else {})}
+    return {**BRILLO_33, "naranja": NARANJA_33, "cinta": list(CINTA_33), **({"cintas": claras} if claras else {})}
 
 
 def info_escena(modelo, mo, escena: str, mallas) -> dict:
@@ -165,33 +171,32 @@ def info_escena(modelo, mo, escena: str, mallas) -> dict:
     reparto = reparto_video(modelo)
     if reparto is not None:
         info["cuerdas"] = reparto
-    info["aspecto"].update(_cinta(modelo.spec.slug, (reparto or {}).get("estilos", [info["estilo"]])))
+    info["aspecto"].update(_cuerda(modelo.spec.slug, (reparto or {}).get("estilos", [info["estilo"]])))
     info["base"] = _base(mo.formato, mallas, info)
     return info
 
 
 def _base(formato: str, mallas, info: dict) -> str:
     """La base de la huella de los cuadros de una escena. Con la malla chica de la previa (TRENZA) lleva también la malla,
-    y con los tres ajustes (TRES_AJUSTES, que van en `info`) o la cinta de una cuerda clara, el código que los pone; sin ellos,
-    la de antes."""
+    y en los 33 (TRES_AJUSTES o su cuerda, que van en `info`), el código que los pone; sin ellos, la de antes."""
     from . import blender
     from .video import CODIGO_RENDER, CYCLES, FORMATOS, GPU_VIDEO, PUNTA, _codigo, _huella
     F = FORMATOS[formato]
     extra = [("trenza", list(TRENZA[formato]))] if formato in TRENZA else []
     if _con_ajustes(info):
-        extra.append(_codigo(GUION_AJUSTES, GUION_CINTA))
+        extra.append(_codigo(GUION_AJUSTES, GUION_CUERDA))
     return _huella(mallas, F["muestras"], F["tam"], _codigo(*CODIGO_RENDER), blender.APLASTAR, CYCLES, PUNTA,
                    "tapas", "sigma", {k: v for k, v in info.items() if k != "base"}, "T22b", GPU_VIDEO, *extra)
 
 
 def _con_ajustes(info: dict) -> bool:
-    """Si los cuadros de una escena llevan algo que solo pone GUION_AJUSTES: dos de TRES_AJUSTES o la cinta de una cuerda clara."""
-    return bool({"sin_trazado", "sin_temblor"} & info.get("ajustes", {}).keys()) or "cintas" in info.get("aspecto", {})
+    """Si los cuadros de una escena llevan algo que solo pone GUION_AJUSTES: dos de TRES_AJUSTES o el naranja y la cinta de los 33."""
+    return bool({"sin_trazado", "sin_temblor"} & info.get("ajustes", {}).keys()) or "naranja" in info.get("aspecto", {})
 
 
 def guion(info: dict) -> Path:
-    """El guion de Blender que dibuja los cuadros de una escena: render/blender/video.py o, con los tres ajustes
-    o con la cinta de una cuerda clara, GUION_AJUSTES."""
+    """El guion de Blender que dibuja los cuadros de una escena: render/blender/video.py o, en los 33,
+    GUION_AJUSTES."""
     from .video import RAIZ, RENDER_VIDEO
     return RAIZ / GUION_AJUSTES if _con_ajustes(info) else RENDER_VIDEO
 
@@ -556,14 +561,14 @@ GUION_UTILERIA_AJUSTES = "render/blender/utileria_ajustes.py"
 # veces la de antes, sin tocar el sol (nudos/luz_practica.py). Va en todos los formatos, también en las previas, y por eso
 # todos los de los 33 se dibujan con GUION_UTILERIA_AJUSTES. En los pilotos, la de siempre.
 RELLENO_33 = 1.6
-CODIGO_PRACTICA_33 = (GUION_UTILERIA_AJUSTES, GUION_AJUSTES, GUION_CINTA, "render/blender/luz_practica.py", "nudos/luz_practica.py")
+CODIGO_PRACTICA_33 = (GUION_UTILERIA_AJUSTES, GUION_AJUSTES, GUION_CUERDA, "render/blender/luz_practica.py", "nudos/luz_practica.py")
 
 
 def aspecto_practica(slug: str) -> dict:
-    """Lo que «En la práctica» de un nudo le cambia al aspecto de su lugar: en los 33, las cintas de la punta y la luz de
-    relleno; en los pilotos, nada. La cinta de la cuerda clara y la luz las pone render/blender/luz_practica.py: el guion que
+    """Lo que «En la práctica» de un nudo le cambia al aspecto de su lugar: en los 33, su cuerda y la luz de relleno;
+    en los pilotos, nada. El naranja, la cinta de la cuerda clara y la luz los pone render/blender/luz_practica.py: el guion que
     dibuje tiene que importarlo."""
-    return {} if slug in PILOTOS_HECHOS else {**_cinta(slug), "relleno": RELLENO_33}
+    return {} if slug in PILOTOS_HECHOS else {**_cuerda(slug), "relleno": RELLENO_33}
 
 
 def _ajustes_practica(slug: str, formato: str) -> dict:
