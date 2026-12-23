@@ -2895,6 +2895,39 @@ def test_la_lena_que_no_sube_o_que_no_vuelve_al_suelo_es_una_falla():
     assert any("no vuelve al suelo" in f for f in _escena_de_la_lena(vuelve=3.0)[0].fallas)
 
 
+@pytest.mark.parametrize("cuadro, dice", [(9, "cuelga"), (15, "baja")])
+def test_la_lena_que_se_inclina_en_el_aire_es_una_falla_aunque_termine_pareja(cuadro, dice):
+    """El 22 dic se volteó 41° al bajar y la revisión, que miraba un solo cuadro, no lo dijo (la gestora, 23 dic)."""
+    from nudos.escenas33 import braza as EB
+    _, atado, _ = _lena()
+    m = _sube_sin_motor([])(_braza_falsa(0.0), atado, 5.0)
+    assert EB.no_sube(m, atado) == []
+    for grados, falla in ((8.0, False), (20.0, True), (-41.0, True)):
+        c, w, _ = EB.centro_y_eje(atado)
+        eje, g = np.cross(w, [0.0, 0.0, 1.0]), np.radians(grados)
+        K = np.array([[0.0, -eje[2], eje[1]], [eje[2], 0.0, -eje[0]], [-eje[1], eje[0], 0.0]])
+        R = np.eye(3) + np.sin(g) * K + (1 - np.cos(g)) * K @ K
+        Ms = list(m["M"])
+        Ms[cuadro] = Ms[cuadro] @ P.matriz(R, c - R @ c)
+        f = EB.no_sube({**m, "M": Ms}, atado)
+        assert (len(f) == 1 and f"la leña {dice} inclinada" in f[0]) if falla else f == []
+
+
+def test_al_bajar_la_lena_la_mano_deja_el_firme_apenas_flojo():
+    """Con 5 d de más, el firme quedaba con una onda parada encima de la leña (la gestora, 23 dic)."""
+    from nudos.escenas33 import braza as EB
+    assert 0.0 < EB.AFLOJA <= 1.0
+
+
+def test_en_el_aire_del_motor_la_cuerda_suelta_cae_con_el_de_la_escena_y_flota_con_el_de_siempre():
+    from nudos.escenas33 import braza as EB
+    from nudos.fisica.cuerpos import mover
+    x = np.c_[np.linspace(0.0, 4.0, 21), np.zeros(21), np.full(21, 30.0)]
+    baja = {v: 30.0 - mover(x, [], 12, viscosidad=v).X[-1][:, 2].mean() for v in (None, EB.AIRE)}
+    libre = 0.5 * 9.81 / 0.008 * 0.2 ** 2                    # d: lo que cae sin aire en 0,2 s
+    assert baja[None] < 0.05 * libre and baja[EB.AIRE] > 0.4 * libre
+
+
 def test_el_atado_de_lena_cuelga_con_su_peso():
     from nudos.escenas33 import braza as EB
     _, atado, _ = _lena()

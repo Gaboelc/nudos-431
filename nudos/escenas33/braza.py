@@ -40,9 +40,14 @@ RAPIDO = 9.0            # d/s: la mano que sube y baja la leña
 FUERZA = 80.0           # N: lo más que tira
 ASIENTA = 1.0           # s: lo que se sigue mirando después de subir, antes del corte
 CUELGA = 4.0            # s: en el aire
-AFLOJA = 5.0            # d: lo que la mano sigue bajando con la leña ya en el suelo; con 14, el firme hacía un gancho
+AFLOJA = 0.5            # d: lo que la mano sigue bajando con la leña ya en el suelo; con 14, el firme hacía un gancho, y
+#   con 5, una onda parada en el aire
+AIRE = 3e-6             # N·s/d por nodo: el aire en la cuerda, el de `anilla.AIRE`. Con el de `usar` (3e-3), a 9 d/s cada
+#   nodo se frenaba con 80 veces su peso: el chicote, que cuelga hacia un lado, empujaba la leña con 9 N y la volteaba al
+#   bajar, y lo flojo se quedaba parado en el aire
+EPS_ROCE = 1e-4         # d por paso: con el de siempre (1e-3), la vuelta se corría por la leña mientras colgaba
 DESHACE = ("paso 4", "paso 5")  # los pasos del atado que se ven al revés para soltarlo
-LLEGA, INCLINA = 30.0, 12.0     # d y grados: lo menos que sube la leña, y lo más que cuelga inclinada
+LLEGA, INCLINA = 30.0, 12.0     # d y grados: lo menos que sube la leña, y lo más que se inclina mientras cuelga o baja
 BAJA_EN = 34.0          # d: en lo que el firme, mientras se ata, baja de la punta del atado a la tierra
 SIGUE = 45.0            # d: y lo que sigue por ella
 FIRME = 860.0           # d: de la mano a la punta del firme, por encima de la rama
@@ -103,7 +108,6 @@ def colgar(fin, atado: dict, r: float, aviso=None) -> dict:
     """La leña que sube, cuelga y baja, con el motor. `fin`: el nudo apretado, en el mundo; `r`: el radio del
     palo de la ficha. Da los cuadros (`X`, de la mano al chicote, y `M`, la matriz del atado), los nodos que el nudo no
     trae (`firme`), dónde empieza cada fase (`fases`) y las fallas."""
-    from ..fisica.contacto import EPS_ROCE
     from ..fisica.cuerpos import comprobar, mover
     from ..fisica.usar import Mano
     x, nf = partida(fin, atado)
@@ -121,7 +125,7 @@ def colgar(fin, atado: dict, r: float, aviso=None) -> dict:
                       f"{math.degrees(math.asin(e[2])):5.1f}°")
         de = len(X) - 1
         m = mover(X[-1], [k], _q(segundos), manos=manos, mesa=0.0, fuerza=40.0, eps_roce=EPS_ROCE, arranca=0.3,
-                  registro=registro)
+                  registro=registro, viscosidad=AIRE)
         fases[nombre] = (de, len(X) - 1)
         fallas.extend(f"al {nombre}: {f}" for f in comprobar(m, [k], (), 0.0))
 
@@ -148,12 +152,15 @@ def no_sube(m: dict, atado: dict) -> list[str]:
     c, w, _ = centro_y_eje(atado)
     alto = np.array([P.en_el_mundo(M, [c])[0, 2] - c[2] for M in m["M"]])
     k = m["fases"]["en el aire"][1]
-    inclina = math.degrees(math.asin(float(np.clip((m["M"][k][:3, :3] @ w)[2], -1.0, 1.0))))
+    inclina = np.array([math.degrees(math.asin(float(np.clip((M[:3, :3] @ w)[2], -1.0, 1.0)))) for M in m["M"]])
     fallas = []
     if alto[k] < LLEGA:
         fallas.append(f"la leña sube {alto[k]:.1f} d; por lo menos, {LLEGA}")
-    if abs(inclina) > INCLINA:
-        fallas.append(f"la leña cuelga inclinada {inclina:.0f}°; como mucho, {INCLINA:.0f}°")
+    for fase, dice in (("en el aire", "cuelga"), ("bajar", "baja")):
+        a, b = m["fases"][fase]
+        peor = a + int(np.argmax(np.abs(inclina[a:b + 1])))
+        if abs(inclina[peor]) > INCLINA:
+            fallas.append(f"la leña {dice} inclinada {inclina[peor]:.0f}° (cuadro {peor}); como mucho, {INCLINA:.0f}°")
     if alto[m["fases"]["bajar"][1]] > 0.5:
         fallas.append(f"la leña no vuelve al suelo: queda a {alto[m['fases']['bajar'][1]]:.1f} d")
     return fallas
