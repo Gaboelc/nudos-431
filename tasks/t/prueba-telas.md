@@ -39,7 +39,7 @@ Un video corto, lado a lado, de hoy y de la prueba, con la misma toma y el mismo
 
 En curso (22 dic). Rama `claude/prueba-telas-e739f6`, sin PR. Todo va apagado: ninguna escena ni ningún video lo usa.
 
-**El código.** `nudos/escenas33/telas.py` (una función por tela), `telas_dibujo.py` (el dibujo sencillo) y `telas_prueba.py` (las corridas, las medidas y las tomas: `python -m nudos.escenas33.telas_prueba <bandera|tienda|ropa|lona> [motor|mide|dibuja]`; en Blender, `prepara`, `pinta` y `junta`). Al motor le hicieron falta tres cosas, que sin pedirlas no cambian nada: los apoyos lisos y las capas de tela que no se cruzan (la toalla doblada) (`conjunto.Apoyo`, `Capas`), la tela cosida de varios paños (`tela.LonaCosida`) y el aire sobre un cuerpo cerrado (`viento.aire_en_cuerpo`). En Blender, `con_telas` también mueve estas telas (`MOVIDAS`). Pruebas: `tests/test_telas33.py`.
+**El código.** `nudos/escenas33/telas.py` (una función por tela), `telas_dibujo.py` (el dibujo sencillo) y `telas_prueba.py` (las corridas, las medidas y las tomas: `python -m nudos.escenas33.telas_prueba <bandera|tienda|ropa|lona> [motor|mide|dibuja]`; en Blender, `prepara`, `pinta` y `junta`). Al motor le hicieron falta tres cosas, que sin pedirlas no cambian nada: los apoyos lisos y las capas de tela que no se cruzan, para la toalla doblada (`conjunto.Apoyo`, `Capas`), la tela cosida de varios paños (`tela.LonaCosida`) y el aire sobre un cuerpo cerrado (`viento.aire_en_cuerpo`). En Blender, `con_telas` también mueve estas telas (`MOVIDAS`). Pruebas: `tests/test_telas33.py`.
 
 **La bandera** (izar y 15 s de viento, el de `redondo.campo()`):
 
@@ -86,7 +86,7 @@ La orilla del asta va tensa entre los dos ojales, como una cinta: se aparta 0,5 
 | Pañoleta | 54 d | no | no | 0,09 s por cuadro, 4 MB |
 | Medias (péndulos rígidos) | 30 y 22 d | 0,1 d | 0,1 d | casi nada, 10 MB cada una |
 
-Ningún subpaso sin converger; nada baja de 107 d del suelo ni entra en la cuerda.
+Ningún subpaso sin converger; nada baja de 107 d del suelo ni entra en la cuerda. En Blender los cruces de la toalla y la camisa no se ven, ni de cerca.
 
 La camisa salió mal la primera vez: con el frente y la espalda cosidos por los costados se arrugó como un trapo (`ropa-camisa-dos-capas-tira.png`) y costó 5 s por cuadro. Lo que sirvió: el motor mueve una sola capa con el peso de las dos, y la espalda sigue al frente.
 
@@ -101,7 +101,9 @@ En la escena con viento (la mariposa, toma `tendedero-b`) solo entra la toalla, 
 - El motor: una corrida por nudo, porque cada escena tiene su viento. Tres banderas, cuatro tiendas, la toalla y la lona, de unos 15 s cada una, son cerca de una hora y cuarto de un solo hilo, sin tarjeta. Pesan entre 140 y 230 MB, según se guarden los nodos del motor o las mallas enteras de la tienda.
 - El dibujo: nada por cuadro. Ningún 4K de los 33 está hecho, así que no se repite ninguno; sí las previas de esos nueve nudos.
 - El código que falta: que cada una de las nueve escenas pida su tela con su propio viento y la entregue por cuadro. El dibujo de las escenas ya recibe telas por cuadro (`dibujo.telas_de`, que hoy usa el saco). Falta también que la tela siga entre fases: la bandera al bajar (cornamusa) y la lona y la tienda después de «soltar», donde la cuerda deja de tirar. Eso no está probado.
-- Lo ya guardado: ningún atado se repite. Los archivos del motor que tocó esta prueba no están entre los que sellan el atado (`nudos.animar`), los modelos ni los cuerpos girados.
+- Lo ya guardado: el atado de los nudos, los modelos y los cuerpos girados no se repiten, porque ninguno de los archivos de esta prueba está entre los que los sellan. «En la práctica» sí, en dos casos:
+  - La del as de guía (cerca de una hora). La huella de su toldo (`video.CODIGO_TOLDO`) incluye `fisica/tela.py`, `viento.py` y `conjunto.py`, y esta prueba les agregó código. Se evita pasando lo nuevo a un archivo propio.
+  - Las de los 33. Su huella (`video.codigo_33`) cuenta todo lo que hay en `nudos/escenas33/`, y ahí están los tres archivos de la prueba. En `D:/nudos/cuadros` todavía no hay ninguna guardada, solo las tres de los pilotos. Conviene integrar antes de guardarlas, o poner las telas en otra carpeta.
 - Lo que no se mueve con la tela: las cuerdas. Aquí cada tela va sujeta a donde está hoy su cuerda.
 
 **La recomendación** (decide Gabriel):
