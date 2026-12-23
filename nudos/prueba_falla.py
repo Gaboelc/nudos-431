@@ -52,6 +52,7 @@ def _pieza(X, fases, fallas, medidas, resaltado=None, solido=None, manos=None, e
 
 def _piezas_del_error(modelo, aviso=print) -> dict[str, dict]:
     """El error, el nudo terminado con el error y el uso con el error y bien hecho."""
+    from . import en_su_poste
     from . import fallas as con_cuerpos
     from .animar import (animar_error, falla, pasos_con_error, pose_error, poses_con_error,
                          terminar_con_error)
@@ -82,7 +83,8 @@ def _piezas_del_error(modelo, aviso=print) -> dict[str, dict]:
         out |= _fallas_con_cuerpos(modelo, X[-1], None, aviso)
         return out
     t = time.time()
-    bien, mal = falla(spec, modelo, terminado=X[-1])
+    arma = en_su_poste.falla if en_su_poste.va_en_un_poste(spec) else falla
+    bien, mal = arma(spec, modelo, terminado=X[-1])
     for nombre, u in (("falla-bien", bien), ("falla-mal", mal)):
         out[nombre] = _pieza(u.X, u.fases, u.fallas, u.medidas, solido=u.solido, manos=u.manos,
                              utileria=u.utileria)
