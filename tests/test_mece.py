@@ -1,5 +1,6 @@
 """El pasto que se mece (nudos/mece.py), la prueba del 22 dic: sin Blender y sin motor."""
 import math
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -200,11 +201,14 @@ def test_el_vigilante_corta_solo_lo_suyo_y_mide_el_pico():
     python = getattr(sys, "_base_executable", sys.executable)
     otro = subprocess.Popen([python, "-c", gasta.format(20)])
     try:
-        normal = Q.vigilar(subprocess.Popen([python, "-c", gasta.format(1)]), corta=0.0, cada=0.1)
+        normal = Q.vigilar(subprocess.Popen([python, "-c", gasta.format(1)]), corta=0.0, cada=0.1, cede_a="")
         assert not normal["cortada"] and 0.29 < normal["ram_pico"] < 0.5 and normal["comprometida_pico"] > 0.29
         assert 0.1 < normal["libre_minima"] <= normal["libre_al_empezar"] < 1000      # en GB
         p = subprocess.Popen([python, "-c", gasta.format(20)])
-        assert Q.vigilar(p, corta=1e6, cada=0.1)["cortada"] and p.poll() is not None
+        assert "GB libres" in Q.vigilar(p, corta=1e6, cada=0.1, cede_a="")["cortada"] and p.poll() is not None
+        # Y le cede la tarjeta al programa que se le diga, si se abre.
+        p = subprocess.Popen([python, "-c", gasta.format(20)])
+        assert "se abrió" in Q.vigilar(p, corta=0.0, cada=0.1, cede_a=Path(python).name)["cortada"] and p.poll() is not None
         assert otro.poll() is None
     finally:
         otro.kill()
@@ -276,3 +280,23 @@ def test_una_cuerda_ligera_es_la_misma_con_menos_puntos(tmp_path, monkeypatch):
     assert np.allclose(np.ptp(q[..., 0], 1), 0.8) and (np.linalg.norm(q[:, 1] - q[:, 0], axis=1) < 0.5).all()
     afuera = lambda q: (np.cross(q[:, 1] - q[:, 0], q[:, 3] - q[:, 0]) * (q.mean(1) * [0, 1, 1])).sum(1)   # noqa: E731
     assert (np.sign(afuera(q)) == np.sign(afuera(V[F])[0])).all()
+
+
+def test_una_toma_cortada_sigue_donde_iba(tmp_path):
+    import copy
+    import json
+
+    def lote(ancho=1920):
+        return {"motor": "eevee", "ajustes": {}, "ancho": ancho, "alto": 1080, "salida": "x", "lugares": [
+            {"clave": "asta", "mece": {"fuerza": 0.2, "mapas": "a.npz"},
+             "cuadros": {"toldo": None, "trabajos": [{"k": k, "salida": str(tmp_path / f"{k}.png")} for k in range(4)]}}]}
+    ruta = tmp_path / "lote.json"
+    assert len(PP.pendientes(ruta, lote())) == 4
+    ruta.write_text(json.dumps(lote()), encoding="utf-8")
+    for k in (0, 1):
+        (tmp_path / f"{k}.png").write_bytes(b"x")
+    assert [j["k"] for j in PP.pendientes(ruta, lote())] == [2, 3]
+    # Si cambió algo de la escena o del dibujo, se repiten todos.
+    otro = copy.deepcopy(lote())
+    otro["lugares"][0]["mece"]["fuerza"] = 0.4
+    assert len(PP.pendientes(ruta, otro)) == len(PP.pendientes(ruta, lote(3840))) == 4

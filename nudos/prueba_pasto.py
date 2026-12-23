@@ -433,33 +433,67 @@ def toma(version: str, formato: str = "1080", cuadros: tuple[int, int] = (0, CUA
     lote = {"motor": motor, "ajustes": {**AJUSTES_MOTOR[motor], "muestras": muestras or 24, "sin_temblor": True},
             "ancho": W, "alto": H, "salida": str(destino), "lugares": [L]}
     ruta = destino / "lote.json"
+    faltan = pendientes(ruta, lote)
+    L["cuadros"]["trabajos"] = faltan
+    if not faltan:
+        aviso(f"{version} {formato}: ya están todos los cuadros")
+        return destino
     ruta.write_text(json.dumps(lote), encoding="utf-8")
     libre = memoria_libre() / 1024
     hacen = libres or ARRANCA
+    if abierto(CEDE_A):
+        print(f"está abierto {CEDE_A}: no arranca", flush=True)
+        raise SystemExit(75)
     if libre < hacen:
         print(f"quedan {libre:.1f} GB libres y hacen falta {hacen}: no arranca", flush=True)
         raise SystemExit(75)
     t0 = time.time()
-    with open(destino / "blender.log", "w", encoding="utf-8") as log:
+    with open(destino / "blender.log", "a", encoding="utf-8") as log:
         r = subprocess.Popen([ejecutable(), "--background", "--factory-startup", "--gpu-backend", "vulkan", "--python-exit-code", "1",
                               "--python", str(GUION), "--", "--lote", str(ruta)], stdout=log, stderr=subprocess.STDOUT)
         medidas = vigilar(r)
     medidas |= {"segundos": round(time.time() - t0, 1), **tiempos(destino)}
-    (destino / "medidas.json").write_text(json.dumps(medidas, indent=1), encoding="utf-8")
+    m = destino / "medidas.json"                    # una por corrida: si se cortó, la siguiente sigue donde iba
+    m.write_text(json.dumps([*(json.loads(m.read_text(encoding="utf-8")) if m.exists() else []), medidas], indent=1), encoding="utf-8")
     aviso(f"{version} {formato}: {medidas}")
     if medidas["cortada"]:
-        raise SystemExit(f"cortada: quedaban menos de {CORTA} GB libres")
+        # El cuadro que se estaba escribiendo pudo quedar a medias.
+        hechos = sorted((Path(j["salida"]) for j in faltan if Path(j["salida"]).exists()), key=lambda p: p.stat().st_mtime)
+        for p in hechos[-1:]:
+            p.unlink()
+        print(f"cortada: {medidas['cortada']}", flush=True)
+        raise SystemExit(75)
     if r.returncode:
         raise BlenderError(f"Blender falló ({r.returncode}); ver {destino / 'blender.log'}")
     return destino
 
 
+def pendientes(ruta: Path, lote: dict) -> list:
+    """Los cuadros que faltan de un lote: los ya dibujados con ese mismo lote no se repiten."""
+    def sin_cuadros(x):
+        return [x[k] for k in ("motor", "ajustes", "ancho", "alto")] + [
+            {k: ({**v, "mapas": None} if k == "mece" and v else v) for k, v in L.items() if k != "cuadros"} for L in x["lugares"]]
+    trabajos = lote["lugares"][0]["cuadros"]["trabajos"]
+    if not ruta.exists() or sin_cuadros(json.loads(ruta.read_text(encoding="utf-8"))) != sin_cuadros(json.loads(json.dumps(lote))):
+        for viejo in ("blender.log", "medidas.json"):
+            (ruta.parent / viejo).unlink(missing_ok=True)
+        return trabajos
+    return [j for j in trabajos if not Path(j["salida"]).exists()]
+
+
+CEDE_A = "llama-server.exe"  # el PDF2MD de Gabriel: usa la tarjeta casi entera, y si se abre, la corrida se cierra sola
 ARRANCA = 9.0               # GB libres en el equipo para abrir Blender
 CORTA = 3.0                 # GB libres en el equipo: con menos, la corrida se corta sola
 
 
-def vigilar(proceso, corta: float = CORTA, cada: float = 0.5) -> dict:
-    """Espera a un proceso midiendo la memoria, y lo cierra (solo a él) si al equipo le quedan menos de `corta` GB. Da, en GB,
+def abierto(programa: str) -> bool:
+    r = subprocess.run(["tasklist", "/FI", f"IMAGENAME eq {programa}", "/NH"], capture_output=True, text=True, errors="replace")
+    return programa.lower() in r.stdout.lower()
+
+
+def vigilar(proceso, corta: float = CORTA, cada: float = 0.5, cede_a: str = CEDE_A) -> dict:
+    """Espera a un proceso midiendo la memoria, y lo cierra (solo a él) si al equipo le quedan menos de `corta` GB o si se abre
+    el programa `cede_a`. «cortada» dice por qué, o nada. Da, en GB,
     lo libre al empezar y lo menos que hubo, y el pico del proceso: lo que ocupó en la RAM y lo que comprometió; y el de la
     tarjeta, que cuenta también lo de los demás programas."""
     import ctypes
@@ -477,7 +511,7 @@ def vigilar(proceso, corta: float = CORTA, cada: float = 0.5) -> dict:
     c.cb = ctypes.sizeof(c)
     libre = memoria_libre() / 1024
     out = {"libre_al_empezar": libre, "libre_minima": libre, "ram_pico": 0.0, "comprometida_pico": 0.0, "tarjeta_antes": _tarjeta(),
-           "tarjeta_pico": 0.0, "cortada": False}
+           "tarjeta_pico": 0.0, "cortada": ""}
     while proceso.poll() is None:
         libre = memoria_libre() / 1024
         out["libre_minima"] = min(out["libre_minima"], libre)
@@ -485,8 +519,9 @@ def vigilar(proceso, corta: float = CORTA, cada: float = 0.5) -> dict:
             out["ram_pico"] = max(out["ram_pico"], c.pico_ram / G)
             out["comprometida_pico"] = max(out["comprometida_pico"], c.pico_comprometida / G)
         out["tarjeta_pico"] = max(out["tarjeta_pico"], _tarjeta())
-        if libre < corta:
-            out["cortada"] = True
+        por = f"quedaban {libre:.1f} GB libres" if libre < corta else f"se abrió {cede_a}" if cede_a and abierto(cede_a) else ""
+        if por:
+            out["cortada"] = por
             proceso.kill()
             proceso.wait()
             break
