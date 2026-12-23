@@ -2,6 +2,12 @@
 
 Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y qué destraba. Lo edita solo la gestora. Con más de 5 pendientes en «Ahora», la gestora no abre sesiones nuevas y se lo dice.
 
+## Decidido mientras dormías (23 dic)
+
+Lo que la gestora eligió con la opción recomendada, para que lo cambies si quieres. Nada de esto está publicado.
+
+- Todavía nada.
+
 ## Ahora
 
 - **Los dobleces de guardada, dibujados** (23 dic; **espera** la imagen de la prueba de las arrugas): eligió «Solo dibujadas» el 23 dic. Se le enseñan en la tienda, la lona de la leña, el toldo chico del almacén y la bandera, más suaves ahí, antes de usarlos.
