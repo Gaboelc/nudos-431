@@ -206,20 +206,22 @@ def armar(escena, a, lugar, carpeta):
     img = bpy.data.images.new("mece", M.LADO, M.LADO, alpha=False, float_buffer=True, is_data=True)
     VA["imagen"] = img
     celdas, VA["celdas"] = VA["celdas"], len(VA["celdas"])
-    movidas = 0
+    movidas, movido = 0, None
     for i in range(len(celdas)):
         d, celdas[i] = celdas[i], None                # ya puesto en la malla, no hace falta dos veces
-        if not d[:, 3].any():                         # lejos de todas las cámaras: sin los datos, Blender lee 0 y no se mueve
+        if not d[:, 3].any():                         # lejos de todas las cámaras: sigue con el material de siempre
             continue
-        movidas += 1
         me = bpy.data.objects[f"cesped-{i}"].data
+        if movido is None:
+            movido = me.materials[0].copy()
+            desplazar(movido, False)
+        me.materials[0] = movido
+        movidas += 1
         if len(me.vertices) != len(d):
             raise RuntimeError(f"cesped-{i}: {len(me.vertices)} vértices y {len(d)} raíces")
         me.attributes.new("raiz", "FLOAT_VECTOR", "POINT").data.foreach_set("vector", np.ascontiguousarray(d[:, :3]).ravel())
         for k, clave in ((3, "cede"), (4, "fase")):
             me.attributes.new(clave, "FLOAT", "POINT").data.foreach_set("value", np.ascontiguousarray(d[:, k]))
-    if celdas:
-        desplazar(bpy.data.objects["cesped-0"].data.materials[0], False)
     for m in VA["matas"]:
         desplazar(m, True)
     print(f"el pasto se mece: fuerza {VA['mece'].fuerza} rad, {movidas} de {VA['celdas']} celdas y {len(VA['matas'])} materiales de matas", flush=True)

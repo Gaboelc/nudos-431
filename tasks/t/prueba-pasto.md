@@ -75,6 +75,9 @@ python -m nudos.prueba_pasto camara quieto|mece [--formato 4k] [--muestras 256] 
 python -m nudos.prueba_pasto parpadeo camara-mece-4k --referencia camara-mece-4k-256 --formato 4k
 ```
 
+- **La memoria:** la tienda entera pide mucho más que la toma de la estaca. El primer ensayo (8 cuadros a 1080, 23 dic) llegó a 9,2 GB de RAM y se cortó solo al bajar el equipo de 3 GB libres, antes de terminar el primer cuadro. Las escenas enteras ya gastaban hasta 8,8 GB sin mecer el pasto (`tasks/t/velocidad.md`). Para arrancar pide 12,5 GB libres. Desde ese ensayo, las celdas del césped que no alcanza ninguna cámara conservan su material de siempre, y la toma no arma las que no se ven.
+- **Todavía sin ver en Blender:** el centro del movimiento, que en las escenas va con la cámara. Lo dice el segundo ensayo, que espera memoria en la fila.
+
 Va con `NUDOS_RECURSOS` en `A:/Scouts/06 Identidad/Diseños Propios/Libro Nudos/recursos`, porque el worktree no los tiene.
 
 ## La recomendación

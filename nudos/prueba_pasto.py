@@ -384,13 +384,13 @@ def ligera(malla: str, vueltas: int = 8, lados: int = 2) -> str:
     return str(ruta)
 
 
-def celdas(L: dict) -> list:
-    """Las celdas del césped que salen en la toma o dan sombra en ella."""
+def celdas(L: dict, cams=None, hasta: float = 1500.0) -> list:
+    """Las celdas del césped que salen en la toma (o en la de las cámaras `cams`) o dan sombra en ella."""
     a = np.asarray(L["sol"], float) / np.linalg.norm(L["sol"])
-    x, y = (g.ravel() for g in np.meshgrid(np.arange(-1500, 1500, 4.0), np.arange(-1500, 1500, 4.0)))
+    x, y = (g.ravel() for g in np.meshgrid(np.arange(-hasta, hasta, 4.0), np.arange(-hasta, hasta, 4.0)))
     P_ = np.column_stack([x, y, np.zeros(len(x))])
     ve = np.zeros(len(P_), bool)
-    for c in camaras(L)[::60]:
+    for c in cams or camaras(L)[::60]:
         q, z = proyectar(c, 1920, 1080)(P_)
         ve |= (z > 2) & (np.abs(q - [960, 540]) < [960 + 200, 540 + 200]).all(1)
     P_ = P_[ve, :2]
@@ -529,6 +529,7 @@ def camara(version: str, formato: str = "1080", cuadros=range(LARGO), muestras: 
     L["cuadros"] = {"toldo": None, "trabajos": [
         {"k": k0 + i, "cuerdas": DI.cuadros_de(e, k0 + i, mallas / "cuadros", DI.ESTILO.get(escena, "real"), hechas), "camara": cams[i],
          "salida": str(destino / f"{i:04d}.png")} for i in cuadros]}
+    L["celdas"] = celdas(L, cams[::30] + cams[-1:], 4000.0)
     if version == "mece" and not M3.poner(L, e, escena, destino, W / H, aviso):
         raise SystemExit("en esos cuadros el pasto no se mece")
     (destino / "zonas.json").write_text(json.dumps({"objetos": L["objetos"], "cuerdas": L["cuerdas"], "camaras": cams, "nudo": {
