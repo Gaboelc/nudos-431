@@ -1,0 +1,5 @@
+# La forma de los otros errores, para verlos quietos en el video. Sus textos, en specs/pescador-doble.yaml.
+formas:
+  - titulo: Los chicotes muy cortos
+    paso: 6
+    corta: 0.6            # d después del último cruce: la punta apenas asoma

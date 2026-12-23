@@ -632,7 +632,7 @@ def test_la_tabla_se_inclina_cuando_lo_dice_la_voz():
 def test_la_variante_quieta_lleva_la_x_y_despues_el_paso_correcto():
     spec = cargar(AMARRE)
     pedidas = []
-    o, _ = _otros(spec, _amarre(), variante=lambda v: pedidas.append(v) or SimpleNamespace(n=5))
+    o, _ = _otros(spec, _amarre(), variante=lambda o: pedidas.append(o.variante) or SimpleNamespace(n=5))
     assert pedidas == ["ahorcados-por-fuera"] and o["poses"]["otro-1"].n == 5
     assert [(t, kw["clave"]) for _, t, kw in o["planos"]] == [("quieto", "otro-1"), ("quieto", "otro-1-bien")]
     x, ok = o["tarjetas"]

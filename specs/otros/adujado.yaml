@@ -1,0 +1,5 @@
+# La forma de los otros errores, para verlos quietos en el video. Sus textos, en specs/adujado.yaml.
+formas:
+  - titulo: El seno sin pasar por la punta
+    paso: 6
+    como: {paso: 5}       # el seno por el ojo, y todavía sin pasar por encima de la punta

@@ -545,6 +545,28 @@ En un nudo de plantilla, el error no son cruces al revés sino una variante del 
 
 Las dos imágenes usan el `resaltar` de ese paso. Para que el error se vea, el resaltado debe empezar o terminar fuera del cruce invertido: así un tramo llega azul y el otro resaltado, y se ve cuál va encima.
 
+### Las formas de los otros errores
+
+Un error de `otros` sin animación se ve quieto en el video, con la ✗ mientras la voz lo cuenta y, con su última frase, el paso correcto con la ✓. Su forma va en un archivo aparte, `specs/otros/<slug>.yaml`, que lee `nudos/otros.py`. La especificación manda: el título, el texto y la voz siguen en `otros`, y el archivo solo lleva la forma. Sin forma ni animación, el video deja su tarjeta de «Pendiente».
+
+```yaml
+formas:
+  - titulo: El chicote muy corto   # el mismo de `otros`; si no existe, es un error
+    paso: 3
+    corta: 0.6
+```
+
+| Campo | Qué es |
+|---|---|
+| `titulo` | El título del error en `otros`, igual. |
+| `paso` | El paso bien hecho con el que se compara. Su título es el de la tarjeta con la ✓. |
+| `bien` | Opcional. `terminado`, si se compara con el nudo ya apretado y no con ese paso. |
+| `como` | La forma es la de otro paso: `paso` y, si es de otro nudo, `nudo`. La presilla de alondra con las dos vueltas en el mismo sentido es el ballestrinque terminado. |
+| `corta` | La forma es la del paso, con cada chicote cortado a esos diámetros de su último cruce. |
+| `trazado` | La forma tiene su trazado, con su `secuencia` y, si quiere, `resaltar`, como un paso. `segmentos` trae los que no están en la especificación. |
+
+Lleva una sola de `como`, `corta` y `trazado`. Se encuadra el nudo entero, con el `encuadre` del nudo y no con el del error principal. Una forma no entra al sello del atado ni al `modelo.json`: cambiarla solo vuelve a dibujar la imagen de ese error.
+
 ## Nudo terminado
 
 El último paso se muestra por delante y por detrás, apretado (ver «El nudo apretado», abajo). Sin anfitrión, la vista de detrás se obtiene volteando la cuerda sobre el eje y, como una página, y dejándola asentarse otra vez en la mesa. Al voltear, todos los cruces quedan al revés. Con el destorcedor es igual: se voltea con el nudo y, como está en x = 0, queda en el mismo lugar. Con la estaca también, como si la sacaras, voltearas el nudo y la volvieras a clavar. Sobre un poste el nudo no se voltea: se mira desde el otro lado de la mesa.
@@ -766,6 +788,7 @@ Fuera del formato, la hoja de revisión (`python -m nudos hoja` y `revision`) di
 - **v2.1** (21 de diciembre de 2026; Gabriel la aprobó para el ocho doble): `video.intermedias`, las posiciones por las que pasa la cuerda del video entre dos pasos. Es un cambio compatible: es un campo opcional que no entra al `modelo.json` ni a la ficha, y sin él, el video se ata igual que antes.
 - **v2.2** (21 de diciembre de 2026; Gabriel aprobó la ficha del prusik que los usa): `giro`, y `numeros` y `flecha` en cada paso. Es un cambio compatible: son campos opcionales que no entran al `modelo.json`, y sin ellos las imágenes son las mismas.
 - **v2.3** (22 de diciembre de 2026; Gabriel la aprobó con la ficha corregida del prusik: «Apruebo la ficha»): `resaltar` puede ser una lista de dos tramos. Es un cambio compatible: con un tramo, todo sigue igual, y los demás nudos dan el mismo `modelo.json` y las mismas imágenes.
+- **Las formas de los otros errores** (23 de diciembre de 2026): los archivos de `specs/otros/`, aparte de la especificación, que no cambia de versión.
 - **El borrado de lo provisional** (30 de noviembre de 2026): salen la plantilla `cabeza-de-turco`, con su variante `empieza-por-encima`, y el anfitrión `tubo`, que nunca entraron a v1 y que ninguna especificación usa: la cabeza de turco se ata plana y termina en un anillo (v1.17). No lleva migración.
 - **v1.13** (23 de noviembre de 2026): el anfitrión `barril`, una cubeta parada con los bordes redondeados, y sus segmentos `{barril: …}` por el costado y `{tapa: …}` por la tapa, para la eslinga de barril (fase 4, tanda 5). Es un cambio compatible.
 - **v1.12** (23 de noviembre de 2026): el anfitrión `cornamusa`, una barra con dos cuernos sobre un pie, y sus segmentos `{cornamusa: …}`, para la vuelta de cornamusa (fase 4, tanda 5). Es un cambio compatible.
