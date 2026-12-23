@@ -417,7 +417,7 @@ def test_la_gruesa_sigue_derecho_en_el_campamento_solo_en_el_dibujo(modelo, pose
 
 
 def test_en_el_campamento_no_se_ve_ninguna_punta_de_la_gruesa(modelo, poses):
-    """En la apertura, la aplicación, la seguridad, el cierre y el final, en el video y en el reel, la gruesa sale del cuadro
+    """En la apertura, la seguridad, el cierre y el final, en el video y en el reel, la gruesa sale del cuadro
     por los dos lados: en la tira del 22 dic se le veían las puntas, como si fueran chicotes."""
     from nudos import animar, guion, montaje, prueba_atar
     from nudos import video as V
@@ -433,7 +433,8 @@ def test_en_el_campamento_no_se_ve_ninguna_punta_de_la_gruesa(modelo, poses):
     for mo in (montaje.montar(modelo, tramos, "horizontal", montaje.voces_estimadas(partes), partes),
                montaje.montar_reel(modelo, tramos, "vertical", montaje.voces_estimadas(reel))):
         for plano in mo.planos:
-            if plano.escena != "campamento" or mo.cuadros[plano.desde].practica is not None:
+            # El hueco de «En la práctica» (`pendiente`) sale solo cuando se arma sin su escena, como aquí: en el video va ella.
+            if plano.escena != "campamento" or plano.pendiente or mo.cuadros[plano.desde].practica is not None:
                 continue
             vistos.add((mo.formato, plano.tipo))
             for c in [*mo.cuadros[plano.desde:plano.hasta:40], mo.cuadros[plano.hasta - 1]]:

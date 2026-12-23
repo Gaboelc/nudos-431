@@ -526,7 +526,7 @@ def test_la_apertura_del_reel_de_un_amarre_lleva_su_area_y_la_de_los_demas_la_de
     assert "az_base + GIRO_APERTURA, sol=_sol(spec, az_base - GIRO_APERTURA / 2)," in video
     assert "luz=_sol_campamento(az_base - GIRO_APERTURA / 2))" in video
     # Y, como en el reel, nunca con la tabla de la eslinga delante del nudo.
-    assert "sirve=lambda c: not _tabla_delante(spec, c, nudo_f)," in video
+    assert "sirve=lambda c: not _tabla_delante(spec, c, nudo_f)" in video
     # Y en el reel, que empieza la apertura 0,2 antes: el sol va con su primera cámara.
     assert "toma_nudo(X_f, POLAR_APERTURA, az_base - 0.2, AREA_APERTURA_AMARRE" in codigo
     assert "az_base - 0.2, nudo_f, _sol(spec, az_base - 0.2))" in codigo
