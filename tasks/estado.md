@@ -78,7 +78,7 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 | Los nudos de dos cuerdas | `tasks/t/dos-cuerdas.md` | El prusik, en `claude/prusik-sobre-main-2`: la ficha y el movimiento, aprobados | El filtro 1 con cuerda |
 | Los nudos que no ataban | `tasks/t/no-atan.md` | Los ocho, en `main` (7a4da749). Falta la eslinga de barril, que nunca ató: su guía propia, sin motor por ahora | La guía, y después el motor (de 8 a 13 h cada prueba) |
 | Las escenas de los 33 | `tasks/t/escenas-33.md` | En `main` (e973f4a3), apagadas. El saco, el balde y el puño de mono, aprobados. Se rehacen la liberación (el apretado C), el atado de leña (el nudo en el medio y de frente) y el perímetro (casi sin aire al tensarse), y vuelven a Gabriel | Esas tres previas y conectar el dibujo de cada una en el video |
-| El aspecto de los videos | `tasks/t/aspecto-videos.md` (en su rama) | La mesa, la cinta (blanca en la negra, azul marino en la crema), la luz C, la tarjeta al lado libre y el brillo B, elegidos | Revisar el pasto casi blanco con la luz C, y un video corto con todo junto para Gabriel |
+| El aspecto de los videos | `tasks/t/aspecto-videos.md` (en su rama) | La mesa, la cinta (blanca en la negra, azul marino en la crema), la luz C, la tarjeta al lado libre y el brillo B, elegidos | El turno de la tarjeta para el video corto con todo junto, que ve Gabriel |
 | El atado por paso y lo que queda de la suite | `tasks/t/revision-22dic.md` | Aprobados | Las integraciones |
 | YouTube | `tasks/t/youtube.md` | Gabriel sube el as de guía; los números, del 24 al 31 dic | Gabriel |
 | El libro | `tasks/t/fase-6.md` | T11 y T12, en `main` | T13 espera a los videos y a la imprenta (D8) |
@@ -94,7 +94,7 @@ El motor, en varias sesiones a la vez; la tarjeta, de a una (`CLAUDE.md`). Lo qu
 | Los nudos que todavía no atan | La eslinga de barril: el paso 4, corregido en `claude/eslinga-de-barril-guia` (cb2c49b2), con su guía propia; siguen la ficha y probar los momentos difíciles con el motor | En marcha | local_bf30ee69-4618-4038-894c-5b83d5e19692 |
 | Las escenas de «En la práctica» de los 33 | Sube a `main` la cuerda crema y el saco; después, la liberación con el apretado C, el atado de leña y el perímetro | En marcha | local_da61a81c-0fbc-4731-af40-6c9ed8ace463 |
 | La previa rápida de cada nudo | Terminada, en `main`; se puede archivar cuando Gabriel diga | Quieta | local_1f238737-561d-4916-a560-3a3561f2560c |
-| El aspecto de los videos: mesa, luz y cuerda | El brillo, programado, y el video corto con todo junto, escrito (9cbf82c1); espera lo del pasto y el turno de la tarjeta (unos 40 min) | Quieta | local_2c1ac54a-090a-4adb-8b9d-3e4c154c38d5 |
+| El aspecto de los videos: mesa, luz y cuerda | El brillo, programado, y el video corto con todo junto, escrito (9cbf82c1); enciende el pasto sin brillo y espera el turno de la tarjeta (unos 40 min) | En marcha | local_2c1ac54a-090a-4adb-8b9d-3e4c154c38d5 |
 | YouTube: subir los videos y crecer en vistas | Espera los números del as de guía, del 24 al 31 dic | Quieta | local_a60b4d76-d16d-48b3-87cb-e69861dc82bd |
 | El reel que nombra el nudo; Lugares de T19; T8 | Terminadas, en `main`; se pueden archivar cuando Gabriel diga | Quieta | local_ea872171, local_6f04867b y local_c2de7ba4 |
 
