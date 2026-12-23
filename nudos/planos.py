@@ -199,7 +199,8 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
         Plano("atar", (Voz("para"), Voz("hace")), (Motor("paso 1", 4.0, a="paso 5", rampa=True),),
               ((0.0, "puno"),), minimo=8.0),
         # El apretado termina quieto 1 s; y el tiro pasa a «puno-colgado» cuando el puño sale de «rama» (Gabriel, 22 dic:
-        # «Apruebo»).
+        # «Apruebo»). La última toma empieza en «rama-baja», con el puño entero desde el primer cuadro (Gabriel, 23 dic:
+        # «La nueva»).
         Plano("por-que", (Voz("por-que"),), (Motor("apretar", 3.0),), ((0.0, "puno-cerca"),), minimo=5.0, cola=1.0),
         Plano("lanzar", (Voz("uso"),), (Motor("lanzar", 1.0, espera=0.2),), ((0.0, "lanzar"), (1.0, "rama")),
               minimo=5.0, cola=0.0, sigue=True),
