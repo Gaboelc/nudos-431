@@ -1230,7 +1230,7 @@ TOMAS = {
         # En el vertical, más lejos y corrida hacia el firme, para que el nudo quepa entero.
         "braza-cerca": {"mira": (51.4, 150.3, 8.0), "pos": (20.0, 130.0, 25.0), "alto": 1.7, "angosto": (51.4, 153.3, 8.0)},
         # El chicote que se suelta y queda en la tierra, de este lado. En el vertical, más desde la punta de la leña.
-        "braza-suelta": {"mira": (43.0, 171.0, 3.0), "pos": (-34.0, 128.0, 48.0), "alto": 1.6, "angosto": (41.0, 181.0, 2.0),
+        "braza-suelta": {"mira": (47.0, 166.0, 5.0), "pos": (-18.5, 129.4, 43.2), "alto": 1.75, "angosto": (44.0, 179.0, 6.0),
                          "lado": (-0.62, 0.55, 0.56)},
         # En el horizontal, la mira más abajo: el atado y el chicote caben también al llegar al suelo.
         "atado-sube": {"mira": (51.0, 150.0, 60.0), "ancho": (51.0, 150.0, 42.0), "pos": (-150.0, 190.0, 90.0), "alto": 1.5},
