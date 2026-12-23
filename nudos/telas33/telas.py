@@ -54,14 +54,15 @@ TIENDA_N = (29, 16, 2, 4, 13, 9)   # las celdas: a lo largo (más una), en la ca
                         # costado, y las de las paredes de los extremos (a lo alto y de la puerta a la orilla)
 COSTURA = 6.0           # lo que la costura de la cumbrera es más rígida que la lona
 PUNTA_PUERTA = 166.0    # d: por encima de aquí, junto a la punta de la puerta y al palo, la lona no se mueve
+# Una lona contra otra, o contra la pila: el roce, y a qué distancia de sí misma se para (d, d y N).
+ROCE = 0.4
+PROPIO = {"dmin": 0.3, "dhat": 0.3, "kappa": 0.2}
 # La toalla: algodón de 450 g/m².
 TOALLA = {"gramaje": 0.45, "k_estirar": 25.0, "k_cortar": 2.5, "flexion": 0.002, "blando": 0.3}
 TOALLA_SEPARA = 0.3     # d: lo que se apartan sus dos mitades
 TOALLA_FUNDE = 2.0      # s: lo que tarda en pasar de la forma aprobada a la suya: colgada con el motor queda a 6 cm de ella
 # La lona de la leña: polietileno de 150 g/m², como el toldo.
 LONA = {"gramaje": 0.15, "k_estirar": 50.0, "k_cortar": 5.0, "flexion": 0.02, "blando": 0.3}
-LONA_ROCE = 0.4
-LONA_PROPIO = {"dmin": 0.3, "dhat": 0.3, "kappa": 0.2}     # d, d y N: a qué distancia de sí misma se para, y con cuánto
 LONA_CUELGA = 10.0      # d: el péndulo más corto con que vuelve a su forma, junto al borde de la pila
 PIEDRA_R = 5.5          # d: lo que aprieta cada piedra a su alrededor
 
@@ -120,8 +121,9 @@ def mover(c: Conjunto, campo: Campo, segundos: float, previo: float = PREVIO, an
           nombre: str = "", inicio: float = 0.0, guarda=None) -> tuple[list, dict]:
     """Los cuadros del conjunto en el viento `campo`: primero, si se pide, `asienta` s sin viento y muy frenado, para que
     la malla aprobada encuentre su equilibrio; después, `previo` s de viento que no se ven; y `segundos`, los que se dan.
-    `antes(t)` mueve las anclas antes de cada subpaso. El primer cuadro es el del tiempo `inicio` del viento (0: donde empieza la fase del viento). Con
-    `guarda` (un .npz), cada segundo deja ahí cómo va, y una corrida que se paró sigue desde ahí."""
+    `antes(t)` mueve las anclas antes de cada subpaso. El primer cuadro es el del tiempo `inicio` del viento (0: donde
+    empieza la fase del viento). Con `guarda` (un .npz), cada segundo deja ahí cómo va, y una corrida que se paró sigue
+    desde ahí."""
     dt = 1.0 / (FPS * SUBPASOS)
     t0 = time.time()
     va = _retomar(c, guarda)
@@ -170,7 +172,7 @@ def mover(c: Conjunto, campo: Campo, segundos: float, previo: float = PREVIO, an
 
 
 def cilindro(a, b, r: float):
-    """La `forma` (conjunto.Apoyo) de un palo o una cuerda derecha de a a b, de radio r."""
+    """La `forma` (`fisica.telas.Apoyo`) de un palo o una cuerda derecha de a a b, de radio r."""
     a, b = np.asarray(a, float), np.asarray(b, float)
     w = (b - a) / np.linalg.norm(b - a)
 
@@ -198,6 +200,26 @@ def caja(centro, mitad, canto: float):
         n[hondo, q[hondo].argmax(1)] = 1.0
         return nf + np.minimum(q.max(1), 0.0) - canto, n * s
     return forma
+
+
+class MallaPropia(MallaAcoplada):
+    """Una tela que choca consigo misma: sus nodos `X` y sus triángulos `idx`, a `dmin` d o más. Los pedazos que se tocan
+    por un nodo no chocan; los demás van en la malla más separados que `dmin` + `dhat`."""
+
+    def __init__(self, X, idx, dmin: float, dhat: float, mu: float):
+        X, idx = np.asarray(X, float), np.asarray(idx, np.int32)
+        self.N, self.dmin, self.dhat = len(X), dmin, dhat
+        self.V_fijos, self.bloques, self.rangos = np.zeros((0, 3)), [], []
+        self.mu = np.full(self.N, float(mu))
+        self.malla = ipctk.CollisionMesh(np.asfortranarray(X), ipctk.edges(idx), np.asfortranarray(idx))
+        self._bp, self._ccd = ipctk.LBVH(), ipctk.AdditiveCCD()
+        self._donde = self._col = self._desde = None
+        self._cand = ipctk.Candidates()
+
+
+def choca_consigo(X, idx) -> Contacto:
+    """El contacto de una tela consigo misma, con sus triángulos `idx`."""
+    return Contacto(MallaPropia(X, idx, PROPIO["dmin"], PROPIO["dhat"], ROCE), np.arange(len(X)), kappa=PROPIO["kappa"])
 
 
 # --------------------------------------------------------------------------
@@ -320,7 +342,7 @@ def _cubica(nodos, en) -> np.ndarray:
 
 def _a_la_malla(k: dict) -> list[tuple]:
     """De cada paño del motor a su parte de `lugares.malla_tienda`, en su orden: los vértices de esa parte y las dos
-    matrices (a lo largo de cada lado) que llevan lo que se corre la rejilla del motor a la de hoy."""
+    matrices (a lo largo de cada lado) que llevan lo que se corre la rejilla del motor a la de la malla."""
     caida = math.hypot(L.TIENDA_A / 2, L.TIENDA_H - L.TIENDA_PARED)
     hasta = caida / (caida + L.TIENDA_ALERO)
     # El techo y el alero, cada uno con su curva: en la costura la lona hace un quiebre.
@@ -388,7 +410,11 @@ def tienda(campo: Campo, segundos: float, asienta: float = 1.0, aviso=print, gua
     xp = Lx - L.PALO_TIENDA_R - 0.6
     palos = [Apoyo(np.flatnonzero(np.abs(x - s * Lx) < 1e-6), cilindro([s * xp, 0, 0], [s * xp, 0, 200], L.PALO_TIENDA_R + 0.1))
              for s in (-1, 1)]
-    c = ConApoyos([(PiezaCerrada(lona), X0)], fijos=np.flatnonzero(fijo), apoyos=palos)
+    # Con una ráfaga fuerte el techo y la pared se cierran en su costura, y sin esto se cruzan. Lo cosido a las cuatro esquinas,
+    # que no se mueven, no entra: ahí las filas de los dos paños no coinciden y ya se tocan.
+    esquina = en_punta & (np.abs(np.abs(y) - A) < 1e-6)
+    choca = [choca_consigo(X0, lona.idx[~esquina[lona.idx].any(1)])]
+    c = ConApoyos([(PiezaCerrada(lona), X0)], fijos=np.flatnonzero(fijo), apoyos=palos, contactos=choca)
     X, med = mover(c, campo, segundos, 0.0, None, aviso, asienta, "tienda", guarda=guarda)
     V, m = tienda_en_su_malla(np.asarray(X, float), panos, lona.donde, k)
     return Tela("tienda", V, m["F"], med)
@@ -452,21 +478,6 @@ def campo_lena() -> Campo:
                  rachas=(Racha(3.0, 3.0, 0.5, 0.0, 4.0), Racha(7.5, 3.0, 0.5, 0.0, 4.0)))
 
 
-class MallaPropia(MallaAcoplada):
-    """Una tela que choca consigo misma: sus nodos `X` y sus triángulos `idx`, a `dmin` d o más. Los pedazos que se tocan
-    por un nodo no chocan; los demás van en la malla más separados que `dmin` + `dhat`."""
-
-    def __init__(self, X, idx, dmin: float, dhat: float, mu: float):
-        X, idx = np.asarray(X, float), np.asarray(idx, np.int32)
-        self.N, self.dmin, self.dhat = len(X), dmin, dhat
-        self.V_fijos, self.bloques, self.rangos = np.zeros((0, 3)), [], []
-        self.mu = np.full(self.N, float(mu))
-        self.malla = ipctk.CollisionMesh(np.asfortranarray(X), ipctk.edges(idx), np.asfortranarray(idx))
-        self._bp, self._ccd = ipctk.LBVH(), ipctk.AdditiveCCD()
-        self._donde = self._col = self._desde = None
-        self._cand = ipctk.Candidates()
-
-
 @dataclass(eq=False)
 class Vuelve:
     """La forma aprobada de una tela, `X0`, como la que busca en calma: en vez del peso, que la llevaría a otra, cada nodo
@@ -500,12 +511,11 @@ def lona_de_la_lena(d: dict, campo: Campo, segundos: float, aviso=print, guarda=
     fijo[donde[-1]] = True
     Lp, A, H = d["pila"]["medidas"]
     cx, cy = d["pila"]["centro"]
-    pila = caja([cx, cy, H / 2], np.array([Lp / 2, A / 2, H / 2]) + 0.5, L.CANTO)       # la de hoy va a 0,6
+    pila = caja([cx, cy, H / 2], np.array([Lp / 2, A / 2, H / 2]) + 0.5, L.CANTO)       # la aprobada va a 0,6
     todos = np.arange(lona.n)
     # Con el peso de lo de arriba, la tela no se corre: el roce.
-    choca = [Contacto(MallaPropia(lona.X0, donde[triangulos(m["F"])], mu=LONA_ROCE,
-                                  **{q: LONA_PROPIO[q] for q in ("dmin", "dhat")}), todos, kappa=LONA_PROPIO["kappa"])]
-    c = ConApoyos([(PiezaCerrada(lona), lona.X0)], fijos=np.flatnonzero(fijo), apoyos=[Apoyo(todos, pila, mu=LONA_ROCE)],
+    choca = [choca_consigo(lona.X0, donde[triangulos(m["F"])])]
+    c = ConApoyos([(PiezaCerrada(lona), lona.X0)], fijos=np.flatnonzero(fijo), apoyos=[Apoyo(todos, pila, mu=ROCE)],
                   suelos=[Suelo(todos, 0.4, k=40.0)], contactos=choca)
     quita = c._propia(lona.X0.ravel(), 1, False)[1].reshape(-1, 3)
     cuelga = np.maximum(lona.X0[:, 2].max() - lona.X0[:, 2], LONA_CUELGA)

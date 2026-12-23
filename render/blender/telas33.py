@@ -47,11 +47,10 @@ def poner(nombre: str, ruta) -> None:
 
 
 def dibujar(escena, trabajos, pone, *resto):
-    telas = {n for t in trabajos for n in t.get("telas_motor", {})}
-
     def con_telas(t):
-        for n in telas:
-            poner(n, t.get("telas_motor", {}).get(n))
+        suyas = t.get("telas_motor", {})
+        for n in {*QUIETAS, *suyas}:            # las que ya se movieron y este cuadro no trae, a su lugar
+            poner(n, suyas.get(n))
         pone(t)
     return _dibujar(escena, trabajos, con_telas, *resto)
 

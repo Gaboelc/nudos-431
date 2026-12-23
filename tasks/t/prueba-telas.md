@@ -37,11 +37,46 @@ Un video corto, lado a lado, de hoy y de la prueba, con la misma toma y el mismo
 
 ## Estado
 
-Terminada (23 dic); espera lo que decida Gabriel. Rama `claude/prueba-telas-e739f6`, sin PR. Todo va apagado: ninguna escena ni ningún video lo usa.
+**Gabriel decidió el 23 dic: «Las cuatro».** Se mueven la bandera, la tienda, la toalla y la lona de la leña (la corregida); la camisa, la pañoleta y las medias se quedan quietas. Ya está programado, en la rama `claude/prueba-telas-e739f6`, sin PR y sin integrar.
+
+### Lo programado (23 dic)
+
+- **`nudos/fisica/telas.py`**: lo que al motor le faltaba (los apoyos lisos, las dos capas, la tela de varios paños y el aire sobre un cuerpo cerrado). `conjunto.py`, `tela.py` y `viento.py` quedan como en `main`: cuentan en la huella del toldo del as de guía.
+- **`nudos/telas33/`**, fuera de `nudos/escenas33/`:
+  - `telas.py`: las cuatro telas. La tienda, la toalla y la lona salen de la forma aprobada, exacta. La bandera entra ya volando.
+  - `pieza.py`: qué escena mueve cuál (`TELAS`) y su pieza, guardada con su propia huella. Se corre después de la escena, con su viento y con lo que ella mueve: `python -m nudos.telas33 <escena> <escena.pkl> <carpeta>`. Si la tela no converge, no sale de la aprobada, se cruza más de 0,5 d o la bandera baja a menos de 20 d del suelo, no se guarda.
+  - `dibujo.py`: junta la pieza con el lote de `escenas33.dibujo.lote` (`en_el_lote`) y llama a Blender (`dibujar`).
+- **`render/blender/telas33.py`**: pone los vértices de cada cuadro. Solo usa `lugares.py`, no lo cambia, y basta importarlo después de los otros ajustes (`mece.py`, por ejemplo) para que se sumen.
+- **La raya del alero**, corregida en `lugares.malla_tienda`: una fila de la malla va justo en la costura. Antes la pared cruzaba el techo en 253 lugares, hasta 0,34 d; ahora, 0,0 d.
+- **Lo de la prueba** (`telas_prueba.py`, `telas_dibujo.py`, la camisa, la pañoleta y las medias) ya no está en la punta de la rama: queda en el commit `73035c1c`.
+
+**Las huellas,** comparadas con las de `main`: iguales la del atado, las tres de «En la práctica» de los pilotos, la del dibujo, la del render y la de las fallas. Cambia una sola, la de «En la práctica» de los 33 (`video.codigo_33`), y es por la línea del alero en `nudos/lugares.py`: no hay ninguna guardada en `D:/nudos/cuadros`, pero conviene que entre antes de guardarlas. `tests/test_telas33.py` cuida que ningún archivo de las telas entre en ninguna de esas huellas y que nadie de lo ya hecho las use.
+
+**La bandera nunca toca el suelo** (Gabriel, 21 dic). Hay tres pruebas en la izada: por geometría, con cualquier viento, ningún punto queda a menos de 20 d aunque empiece en lo más bajo que la escena la deja; con el motor, desde ahí, sin viento y con 4 m/s; y una bandera que bajara de más no se guarda.
+
+### Las escenas que cambian
+
+| Tela | Nudo | Escena | Estado |
+| --- | --- | --- | --- |
+| Bandera | Amarre redondo | `asta-de-dos-palos` | Armada: {asta} |
+| Bandera | Nudo aguja | `destorcedor-de-la-bandera` | Sin armar |
+| Bandera | Vuelta de cornamusa | `driza-en-la-cornamusa` | Sin armar |
+| Tienda | Tensor ajustable | `viento-a-la-estaca` | Armada: {estaca} |
+| Tienda | Nudo de liberación rápida | `viento-a-la-anilla` | Armada: {anilla} |
+| Tienda | Media llave y dos cotes | `viento-al-arbol` | Armada en `claude/escenas-33-fila`; se mueve cuando esa rama entre |
+| Tienda | Pescador | `viento-roto` | Sin armar |
+| Toalla | Mariposa alpina | `tendedero-de-argollas` | Sin armar |
+| Lona de la leña | Fugitivo | `lona-de-la-lena` | Sin armar |
+
+En las «sin armar» no hay viento ni duración todavía, así que su tela no se puede calcular. Cuando una se arme, se pone el módulo de su viento en `pieza.TELAS` (una prueba falla si falta) y se corre su pieza.
+
+**Por el alero,** cambian de 1 a 6 píxeles en 4K las ocho escenas de la tienda: las cuatro de arriba, ballestrinque (`perimetro-de-estacas`), presilla de alondra (`linterna-en-la-entrada`), rizo (`colchoneta-enrollada`) y cabeza de turco (`anillo-de-panoleta`).
+
+**Para dibujar todo junto hacen falta,** en este orden: la escena sellada, su tela (la pieza) y, al final, el dibujo. Si la escena se vuelve a armar y cambia su viento, su duración o lo que mueve a la bandera, la pieza se vuelve a calcular sola; si no, sirve la misma.
+
+### Lo que se midió en la prueba
 
 **Los videos lado a lado** (hoy a la izquierda, con el motor a la derecha; 6 s, salvo la izada y la lona corregida, de 3 y 4), en `D:/nudos/pruebas-motor/telas/`: `bandera-bandera-medio-lado-a-lado.mp4`, `izada-bandera-medio-lado-a-lado.mp4` (3 s), `tienda-tienda-costado-lado-a-lado.mp4`, `lona-2-pila-lona-lado-a-lado.mp4` (la corregida; la primera es `lona-pila-lona-lado-a-lado.mp4`) y `ropa-ropa-lado-a-lado.mp4`. Los dibujos sencillos son los `*-dibujo.mp4`, y las medidas, los `*-medidas.json`.
-
-**El código.** `nudos/escenas33/telas.py` (una función por tela), `telas_dibujo.py` (el dibujo sencillo) y `telas_prueba.py` (las corridas, las medidas y las tomas: `python -m nudos.escenas33.telas_prueba <bandera|tienda|ropa|lona> [motor|mide|dibuja]`; en Blender, `prepara`, `pinta` y `junta`, con `bandera`, `izada`, `tienda`, `ropa` o `lona-2`). Al motor le hicieron falta tres cosas, que sin pedirlas no cambian nada: los apoyos lisos y las capas de tela que no se cruzan, para la toalla doblada (`conjunto.Apoyo`, `Capas`), la tela cosida de varios paños (`tela.LonaCosida`) y el aire sobre un cuerpo cerrado (`viento.aire_en_cuerpo`). En Blender, `con_telas` también mueve estas telas (`MOVIDAS`). Pruebas: `tests/test_telas33.py` (16); con las de `conjunto`, `viento` y `tela` pasan las 56. La suite entera no se corrió.
 
 **La bandera** (izar y 15 s de viento, el de `redondo.campo()`):
 
@@ -104,10 +139,7 @@ En la escena con viento (la mariposa, toma `tendedero-b`) solo entra la toalla, 
 
 - El motor: una corrida por nudo, porque cada escena tiene su viento. Tres banderas, cuatro tiendas, la toalla y la lona, de unos 15 s cada una, son cerca de una hora y cuarto de un solo hilo, sin tarjeta. Pesan entre 140 y 230 MB, según se guarden los nodos del motor o las mallas enteras de la tienda.
 - El dibujo: cerca de un 11 % más por cuadro, medido en la bandera. Ningún 4K de los 33 está hecho, así que no se repite ninguno; sí las previas de esos nueve nudos.
-- El código que falta: que cada una de las nueve escenas pida su tela con su propio viento y la entregue por cuadro. El dibujo de las escenas ya recibe telas por cuadro (`dibujo.telas_de`, que hoy usa el saco). Falta también que la tela siga entre fases: la bandera al bajar (cornamusa) y la lona y la tienda después de «soltar», donde la cuerda deja de tirar. Eso no está probado.
-- Lo ya guardado: el atado de los nudos, los modelos y los cuerpos girados no se repiten, porque ninguno de los archivos de esta prueba está entre los que los sellan. «En la práctica» sí, en dos casos:
-  - La del as de guía (cerca de una hora). La huella de su toldo (`video.CODIGO_TOLDO`) incluye `fisica/tela.py`, `viento.py` y `conjunto.py`, y esta prueba les agregó código. Se evita pasando lo nuevo a un archivo propio.
-  - Las de los 33. Su huella (`video.codigo_33`) cuenta todo lo que hay en `nudos/escenas33/`, y ahí están los tres archivos de la prueba. En `D:/nudos/cuadros` todavía no hay ninguna guardada, solo las tres de los pilotos. Conviene integrar antes de guardarlas, o poner las telas en otra carpeta.
+- Lo que falta: que la tela siga entre fases, la bandera al bajar (cornamusa) y la lona y la tienda después de «soltar», donde la cuerda deja de tirar. Eso no está probado.
 - Lo que no se mueve con la tela: las cuerdas. Aquí cada tela va sujeta a donde está hoy su cuerda.
 
 **La lista final** (decide Gabriel). El dibujo costó un 11 % más en la bandera, la única que medí en las dos versiones; en las demás no debería ser distinto, pero no está medido.
@@ -119,17 +151,3 @@ En la escena con viento (la mariposa, toma `tendedero-b`) solo entra la toalla, 
 | Tienda | Sí, después de la bandera | Algo: el techo se infla hasta 15 cm | 9 min | Tensor ajustable, liberación rápida, pescador, y media llave y dos cotes |
 | Toalla | Sí, en la mariposa | Algo: sale en una orilla de la toma | 11 min | Mariposa alpina |
 | Camisa, pañoleta y medias | No: quietas, o apenas con brisa | Mucho, y le quitarían la atención al nudo | 6 min las tres | Margarita, que va sin viento |
-
-**Cómo entraría sin vencer lo ya hecho** (recomendación; no se cambia nada hasta que Gabriel decida, y no está probado):
-
-1. **Lo nuevo del motor, en un archivo propio** (por ejemplo, `nudos/fisica/telas.py`), y `tela.py`, `viento.py` y `conjunto.py` como están en `main`. Así no se repite «En la práctica» del as de guía.
-   - Pasan tal cual: `Apoyo`, `Capas`, `Pano`, `LonaCosida` y `aire_en_cuerpo`.
-   - Lo que hoy está metido en código de antes: los `apoyos` dentro de `Conjunto` (en `_propia` y en `_newton`) y un argumento de más en `Lona._isometrica`. Irían en una clase hija de `Conjunto` y en un método propio de `LonaCosida`.
-2. **Las telas, fuera de `nudos/escenas33/`** (por ejemplo, `nudos/telas33/`): los tres archivos de la prueba.
-3. **Cada tela, en una pieza aparte con su propia huella.** Se corre después de la escena, con el viento de esa escena, y se junta al dibujar. Si la escena la llamara desde su archivo de `escenas33/`, cambiaría la huella de las 33, no solo la de esas nueve.
-4. **La prueba de que entró bien:** `codigo_practica` da lo mismo antes y después, para el toldo y para una escena de los 33, y `tests/test_telas33.py` sigue pasando.
-
-**Aparte, para arreglar aunque no se use el motor: la raya del alero.** En la tienda de hoy se ve una raya fina donde el techo se junta con la pared. La malla del techo no tiene una fila justo en la costura (cae a mitad de camino entre la 23 y la 24), la salta y la pared asoma.
-- Qué cambiar: en `lugares.malla_tienda`, poner la fila más cercana justo en la costura (`hasta`). Es una línea, con su prueba.
-- Dónde sale: la costura entra en alguna toma de las ocho escenas de la tienda. En 4K la raya mide de 1 a 6 píxeles, según la toma: donde más, en `anilla-tensa`, `viento-tela`, `viento-roto` y `entrada`. En la imagen la vi en `tienda-costado`; en las demás está calculada.
-- Qué repite: `nudos/lugares.py` entra en la huella de «En la práctica» de todas las escenas de los 33 (`video.codigo_33`).

@@ -206,6 +206,21 @@ def test_la_lona_de_la_lena_sale_de_la_aprobada_y_en_calma_se_queda():
     assert calma.medidas["sin_converger"] == viento.medidas["sin_converger"] == 0
 
 
+def test_la_pared_de_atras_de_la_tienda_no_puede_cruzar_el_techo(monkeypatch):
+    """Con una ráfaga fuerte se cierran en su costura y se cruzaban (23 dic, la liberación rápida). Quieta, la lona no se toca
+    en ninguna parte: el choque no la mueve."""
+    va = []
+    monkeypatch.setattr(S, "mover", lambda c, *a, **k: (va.append(c), ([c.x.reshape(-1, 3)] * 2, {}))[1])
+    S.tienda(W.Campo(np.array([1.0, 0, 0])), 1 / 60)
+    malla, X = va[0].contactos[0].malla, np.asfortranarray(va[0].x.reshape(-1, 3))
+    assert malla.barrera_en(X, 0.2, 0) == 0.0
+    lona = S.lona_tienda()[2]
+    arriba = X[:, 2] > np.ravel(L._alto_de_la_pared(X[:, 1])) - 1e-6
+    empuja = (X[:, 0] < 1e-6 - L.TIENDA_L / 2) & (X[:, 2] > 60.0) & ~arriba
+    Y = np.asfortranarray(X + np.outer(empuja, [4.0, 0.0, 8.0]))
+    assert S.Cruces(lona.idx, lona.n).en(Y)[1] > 1.0 and malla.paso_libre(X, Y) < 0.6
+
+
 def test_la_tienda_y_la_toalla_salen_de_la_aprobada(monkeypatch):
     """El primer cuadro es la malla de su lugar, aunque el motor las deje colgar un poco distinto; y la toalla llega a la forma
     del motor de a poco."""
