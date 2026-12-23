@@ -4,9 +4,9 @@ Gabriel, 22 dic: «Para que los videos se vean mejor: Me parecen las 3». Salen 
 
 ## Qué falta
 
-Las cinco están elegidas y programadas en los 33 (22 dic): la mesa «La D», la cinta blanca y azul marino, la luz C, la tarjeta «al lado libre» y el brillo «B».
+Todo está elegido y programado en los 33 (22 dic): la mesa «La D», la cinta blanca y azul marino, la luz C, la tarjeta «al lado libre», el brillo «B» y el pasto sin brillo.
 
-1. **El pasto casi blanco** de la tienda (abajo): lámina `pasto.png` entregada; recomendé quitarle el brillo. Si es que sí, falta una línea: «pasto_brillo» en 0 dentro de `armado.aspecto_practica`.
+1. **El video corto con todo junto** (`nudos/prueba_junto.py`, abajo): escrito, sin dibujar. Va en el turno de la gestora, después de la leña: primero la prueba de pocos cuadros y luego las dos tandas. Mirar si la cuerda se pierde en la sombra en las tomas de la estaca.
 2. **La tarjeta en movimiento:** `tarjeta-ballestrinque-2.mp4` entregado (del paso 2 al 3); falta que Gabriel diga si el cambio de lado distrae.
 3. **El brillo en 4K y en movimiento:** en ese mismo trozo, que es una previa chica, se ven bien el naranja, la cinta blanca y el brillo. En 4K, no visto.
 4. **La tarjeta en los 11 nudos que no tienen atado:** adujado, arnés de hombre, as de guía español, cabeza de turco, eslinga de barril, mariposa alpina, ocho doble, prusik, refuerzo de cabo, silla de bombero y tensor.
@@ -151,7 +151,7 @@ Tres casos, los peores entre los 33: liberación rápida 3, pescador doble 5 y c
 - **No lo causa la luz C:** está igual con la luz de hoy, y ya estaba anotado el 4 dic. Es el brillo de las hojas a contraluz (`Specular IOR Level` 0,3 en el césped, las hojas y las plantas de `utileria.py`): sin él, sale verde. El suelo ya lo lleva en 0 por lo mismo.
 - **Bajarlo a medias no sirve:** con 0,15 y 0,08 las hojas siguen casi blancas, porque de costado reflejan casi lo mismo. Hay que ponerlo en 0.
 - **Lo que cuesta:** junto a la estaca, lo casi negro sube de 23 a 37 % (el pasto a la sombra se veía por ese brillo); la tienda, de 11 a 15 %. El fogón, el arroyo, la cocina y los árboles cambian 2 puntos o menos.
-- **Está escrito y apagado:** `luz_practica.armar` lee «pasto_brillo» del aspecto; nadie lo pone todavía. No toca las hojas grandes del arroyo.
+- **Elegido y encendido en los 33** (Gabriel, 22 dic: «Quítalo»): `armado.PASTO_BRILLO_33`, en `aspecto_practica`; lo pone `luz_practica.armar`. No toca las hojas grandes del arroyo. Sin correr todavía: las huellas de los pilotos y las pruebas, por la pausa.
 - **Orden:** `python -m nudos.prueba_luz dibujar-pasto` (dentro del candado, 4 min) y `lamina-pasto`.
 
 ### 3b. La prueba del brillo de la cuerda (22 dic, lámina `brillo.png`)

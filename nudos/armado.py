@@ -562,14 +562,16 @@ GUION_UTILERIA_AJUSTES = "render/blender/utileria_ajustes.py"
 # veces la de antes, sin tocar el sol (nudos/luz_practica.py). Va en todos los formatos, también en las previas, y por eso
 # todos los de los 33 se dibujan con GUION_UTILERIA_AJUSTES. En los pilotos, la de siempre.
 RELLENO_33 = 1.6
+# El reflejo del pasto de los 33 (Gabriel, «Quítalo», 22 dic): con el de siempre, a contraluz sale casi blanco.
+PASTO_BRILLO_33 = 0.0
 CODIGO_PRACTICA_33 = (GUION_UTILERIA_AJUSTES, GUION_AJUSTES, GUION_CUERDA, "render/blender/luz_practica.py", "nudos/luz_practica.py")
 
 
 def aspecto_practica(slug: str) -> dict:
-    """Lo que «En la práctica» de un nudo le cambia al aspecto de su lugar: en los 33, su cuerda y la luz de relleno;
-    en los pilotos, nada. El naranja, la cinta de la cuerda clara y la luz los pone render/blender/luz_practica.py: el guion que
-    dibuje tiene que importarlo."""
-    return {} if slug in PILOTOS_HECHOS else {**_cuerda(slug), "relleno": RELLENO_33}
+    """Lo que «En la práctica» de un nudo le cambia al aspecto de su lugar: en los 33, su cuerda, la luz de relleno y
+    el pasto sin brillo; en los pilotos, nada. El naranja, la cinta de la cuerda clara, la luz y el pasto los pone
+    render/blender/luz_practica.py: el guion que dibuje tiene que importarlo."""
+    return {} if slug in PILOTOS_HECHOS else {**_cuerda(slug), "relleno": RELLENO_33, "pasto_brillo": PASTO_BRILLO_33}
 
 
 def _ajustes_practica(slug: str, formato: str) -> dict:

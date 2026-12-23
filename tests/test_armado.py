@@ -1516,7 +1516,7 @@ def test_los_ajustes_de_la_practica_van_en_el_4k_y_el_reel_de_los_33_y_no_en_los
     # La clave de cada cuadro usa la base de su nudo.
     import inspect
     assert inspect.getsource(A.rutas).count("base = _base_practica(mo, modelo.spec.slug)") == 1
-    assert A.aspecto_practica("ocho") == {**A._cuerda("ocho"), "relleno": 1.6}
+    assert A.aspecto_practica("ocho") == {**A._cuerda("ocho"), "relleno": 1.6, "pasto_brillo": 0.0}
     assert all(A.aspecto_practica(s) == {} for s in A.PILOTOS_HECHOS)
     # Su código va solo en la base de los 33.
     codigo = V._codigo
@@ -1554,7 +1554,7 @@ def test_la_practica_de_los_33_se_dibuja_con_su_guion_y_sus_ajustes(practica, bl
     assert piloto.lote["ajustes"] == {**AJUSTES_MOTOR[motor], "muestras": 32}
     assert otro.lote["ajustes"] == {**AJUSTES_MOTOR[motor], "muestras": 24, "sin_temblor": True}
     # Y la cinta de la punta: la del lugar en el piloto, y la blanca en el otro.
-    assert [b.lote["lugares"][0]["aspecto"] for b in (piloto, otro)] == [{}, {**A._cuerda("ocho"), "relleno": A.RELLENO_33}]
+    assert [b.lote["lugares"][0]["aspecto"] for b in (piloto, otro)] == [{}, A.aspecto_practica("ocho")]
     # La previa de los 33 también lleva la luz, y por eso el mismo guion, pero con sus muestras y sin los ajustes.
     modelo, mo, rr = practica(4)
     modelo.spec.slug = "ocho"
