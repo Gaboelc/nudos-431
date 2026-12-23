@@ -199,6 +199,84 @@ class Suelo:
     k: float = K_SUELO
 
 
+# Lo que sigue es de las telas de las escenas de los 33 (`escenas33/telas.py`): sin `apoyos`, el conjunto no cambia.
+K_APOYO = 40.0                           # N/d: por nodo; con 6 mN de una ráfaga, la tela entra 1e-4 d
+V_ROCE = 0.05                            # d/s: por debajo de esto el roce de un apoyo la sostiene como un freno
+
+
+@dataclass(eq=False)
+class Apoyo:
+    """Un cuerpo liso y quieto contra el que se apoyan unos nodos de una tela (la cuerda del tendedero, un palo, la
+    pila de leña): un resorte de un solo lado, por la normal de su superficie, y un roce `mu` que se calcula con la
+    fuerza y la velocidad del subpaso de antes (así es un freno, y no quita la convergencia). `forma(P)` da la distancia
+    con signo de cada punto a la superficie (negativa, adentro) y su normal hacia afuera."""
+    nodos: np.ndarray
+    forma: object
+    k: float = K_APOYO
+    mu: float = 0.0
+
+    def empezar(self, X, V):
+        """El freno del roce en este subpaso: los nodos y su matriz (3 × 3) por nodo, o None."""
+        if self.mu <= 0:
+            return None
+        d, n = self.forma(X[self.nodos])
+        toca = d < 0
+        if not np.any(toca):
+            return None
+        i, n = np.asarray(self.nodos)[toca], n[toca]
+        P = np.eye(3) - n[:, :, None] * n[:, None, :]
+        v = np.linalg.norm(np.einsum("nij,nj->ni", P, V[i]), axis=1)
+        return i, (self.mu * self.k * -d[toca] / np.maximum(v, V_ROCE))[:, None, None] * P
+
+    def evaluar(self, X, orden: int):
+        """Su energía, la fuerza que le falta a cada nodo (los nodos y su gradiente) y los bloques del Hessiano."""
+        d, n = self.forma(X[self.nodos])
+        toca = d < 0
+        d, n, i = d[toca], n[toca], np.asarray(self.nodos)[toca]
+        E = 0.5 * self.k * float(d @ d)
+        if orden == 0:
+            return E, [], []
+        return E, [(i, self.k * d[:, None] * n)], [(i, i, self.k * n[:, :, None] * n[:, None, :])]
+
+
+@dataclass(eq=False)
+class Capas:
+    """Dos capas de una tela que no se cruzan (las mitades de una toalla en la cuerda, el frente y la espalda de una
+    camisa): el nodo `i` de cada par va delante del `j`, a `separa` d o más en la dirección que da `normal(X)` al empezar
+    el subpaso. Donde `cosida`, justo a esa distancia. `pega` (N/d) no las deja correrse una sobre otra."""
+    i: np.ndarray
+    j: np.ndarray
+    separa: np.ndarray
+    normal: object
+    cosida: np.ndarray
+    k: float = K_APOYO
+    pega: float = 0.0
+    _n: np.ndarray | None = None
+
+    def empezar(self, X, V):
+        self._n = self.normal(X)
+        return None
+
+    def evaluar(self, X, orden: int):
+        if self._n is None:
+            self._n = self.normal(X)
+        n, e = self._n, X[self.i] - X[self.j]
+        falta = np.einsum("ni,ni->n", e, n) - self.separa
+        activa = self.cosida | (falta < 0)
+        k = np.where(activa, self.k, 0.0)
+        E = 0.5 * float(k @ falta ** 2)
+        nn = n[:, :, None] * n[:, None, :]
+        lado = np.where(self.cosida, self.k, self.pega)[:, None, None] * (np.eye(3) - nn)
+        fl = np.einsum("nij,nj->ni", lado, e)
+        E += 0.5 * float(np.sum(fl * e))
+        if orden == 0:
+            return E, [], []
+        f = (k * falta)[:, None] * n + fl
+        B = k[:, None, None] * nn + lado
+        return E, [(self.i, f), (self.j, -f)], [(self.i, self.i, B), (self.j, self.j, B), (self.i, self.j, -B),
+                                                (self.j, self.i, -B)]
+
+
 # --------------------------------------------------------------------------
 # Los contactos
 # --------------------------------------------------------------------------
@@ -340,12 +418,13 @@ class _Estado:
 class Conjunto:
     """Las piezas (pares de pieza y sus posiciones de partida), sus `uniones` y sus `contactos`. `fijos` son
     los nodos que no se mueven solos. `aire` es el `Campo` del viento: sin él, el aire está quieto, y con
-    `rho` = 0 no hay. `suelos`, la tierra para las telas; `bloques`, los cuerpos de T21e que toca la cuerda.
+    `rho` = 0 no hay. `suelos`, la tierra para las telas; `bloques`, los cuerpos de T21e que toca la cuerda;
+    `apoyos`, lo liso y quieto que tocan las telas, y sus capas (`Apoyo`, `Capas`).
     `visc` (N·s/d por nodo, un número o uno por nodo) frena todo: sirve para asentar. Con `bdf2` en falso,
     Euler."""
 
     def __init__(self, piezas=(), uniones=(), contactos=(), fijos=(), aire=None, rho: float = RHO, suelos=(),
-                 bloques=(), visc=0.0, bdf2: bool = True):
+                 bloques=(), visc=0.0, bdf2: bool = True, apoyos=()):
         self.piezas = []
         self.x = np.zeros((0, 3))
         self.v = np.zeros((0, 3))
@@ -355,6 +434,7 @@ class Conjunto:
         self.t = 0.0
         self.uniones, self.contactos = list(uniones), list(contactos)
         self.suelos, self.bloques = list(suelos), list(bloques)
+        self.apoyos = list(apoyos)
         self.fijos = list(fijos)
         self.aire, self.rho, self.visc, self.bdf2 = aire, rho, visc, bdf2
         self.newton = self.sin_converger = self.partidos = 0
@@ -429,6 +509,15 @@ class Conjunto:
                 fil.append(dof)
                 col.append(dof)
                 val.append(np.where(hund < 0, s.k, 0.0))
+        for s in self.apoyos:
+            Ea, fs, Bs = s.evaluar(X, orden)
+            E += Ea
+            for i, f in fs:
+                np.add.at(g.reshape(-1, 3), i, f)
+            for i, j, B in Bs if orden == 2 else ():
+                fil.append((3 * i[:, None] + f9).ravel())
+                col.append((3 * j[:, None] + c9).ravel())
+                val.append(B.ravel())
         if orden == 0:
             return E
         if orden == 1:
@@ -511,6 +600,10 @@ class Conjunto:
         dg = np.arange(3)
         M[:, dg, dg] += self.masa[:, None]
         C = A / gam
+        for s in self.apoyos:
+            r = s.empezar(x0, v0)
+            if r is not None:
+                np.add.at(C, r[0], r[1] / gam)
         if np.any(self.visc):
             C[:, dg, dg] += np.broadcast_to(np.asarray(self.visc, float), (N,))[:, None] / gam
         In = M / gam ** 2

@@ -188,10 +188,11 @@ class Lona:
         w[[0, -1]] += dobladillo
         return w
 
-    def _isometrica(self, X, tri) -> sp.csr_matrix:
-        """La matriz de la flexión isométrica, sobre la tela plana: la de cada arista con dos caras."""
+    def _isometrica(self, X, tri, idx=None) -> sp.csr_matrix:
+        """La matriz de la flexión isométrica, sobre la tela plana: la de cada arista con dos caras. Con `idx`, solo la
+        de esos triángulos (de área `tri`)."""
         lados: dict = {}
-        for t, (a, b, c) in enumerate(self.idx.tolist()):
+        for t, (a, b, c) in enumerate((self.idx if idx is None else idx).tolist()):
             for p, q, o in ((a, b, c), (b, c, a), (c, a, b)):
                 lados.setdefault((min(p, q), max(p, q)), []).append((o, t))
         vs, K, coef = [], [], []
@@ -260,6 +261,99 @@ class Lona:
     def normales(self, X) -> np.ndarray:
         """La normal de cada vértice con la tela en X (n, 3)."""
         return normales(X, self.idx)
+
+
+# --------------------------------------------------------------------------
+# Las telas que no son un rectángulo plano (las de las escenas de los 33, `escenas33/telas.py`)
+# --------------------------------------------------------------------------
+@dataclass
+class Pano:
+    """Un paño de una tela cosida: los puntos `P` (n, m, 3) de su rejilla como va puesto, y cuáles son tela (`dentro`).
+    Con `afuera`, sus caras miran hacia ahí."""
+    P: np.ndarray
+    dentro: np.ndarray | None = None
+    afuera: np.ndarray | None = None
+
+    def partes(self) -> tuple:
+        """Sus triángulos, sus resortes de estirar (los pares y el ancho de tela que les toca) y los de cortar, con los
+        números de su rejilla."""
+        P = np.asarray(self.P, float)
+        n, m = P.shape[:2]
+        dentro = np.ones((n, m), bool) if self.dentro is None else self.dentro
+        v = np.arange(n * m).reshape(n, m)
+        celda = dentro[:-1, :-1] & dentro[1:, :-1] & dentro[1:, 1:] & dentro[:-1, 1:]
+        par = (np.add.outer(np.arange(n - 1), np.arange(m - 1)) % 2 == 0)[celda][:, None]
+        a, b, c, d = (q[celda] for q in (v[:-1, :-1], v[1:, :-1], v[1:, 1:], v[:-1, 1:]))
+        t1 = np.where(par, np.column_stack([a, b, c]), np.column_stack([a, b, d]))
+        t2 = np.where(par, np.column_stack([a, c, d]), np.column_stack([b, c, d]))
+        idx = np.stack([t1, t2], axis=1).reshape(-1, 3)
+        if self.afuera is not None:
+            q = P.reshape(-1, 3)
+            N = np.cross(q[idx[:, 1]] - q[idx[:, 0]], q[idx[:, 2]] - q[idx[:, 0]]).sum(0)
+            idx = idx if N @ np.asarray(self.afuera, float) > 0 else idx[:, ::-1]
+        # A cada lado de una celda le toca la mitad de lo que mide la celda al través.
+        por_i = np.linalg.norm(np.diff(P, axis=0), axis=2)          # (n − 1, m): los lados a lo largo de i
+        por_j = np.linalg.norm(np.diff(P, axis=1), axis=2)
+        wi, wj = np.zeros_like(por_i), np.zeros_like(por_j)
+        w = np.where(celda, (por_j[:-1] + por_j[1:]) / 4, 0.0)
+        wi[:, :-1] += w
+        wi[:, 1:] += w
+        w = np.where(celda, (por_i[:, :-1] + por_i[:, 1:]) / 4, 0.0)
+        wj[:-1] += w
+        wj[1:] += w
+        pares = np.vstack([np.column_stack([v[:-1][wi > 0], v[1:][wi > 0]]),
+                           np.column_stack([v[:, :-1][wj > 0], v[:, 1:][wj > 0]])])
+        cortar = np.stack([np.column_stack([a, c]), np.column_stack([b, d])], axis=1).reshape(-1, 2)
+        return idx, pares, np.concatenate([wi[wi > 0], wj[wj > 0]]), cortar
+
+
+class LonaCosida(Lona):
+    """La energía de una tela de varios paños (`Pano`), cosidos donde sus puntos coinciden, que en reposo mide lo que mide
+    puesta: el largo de cada resorte es el de `P` por `tensa` (menos de 1, la tela puesta ya tira). Cada paño resiste
+    doblarse por dentro; por una costura, no. `X0` son sus nodos puestos, y `donde[k]`, el nodo de cada punto del paño k
+    (−1 donde no hay tela)."""
+
+    def __init__(self, panos, gramaje: float, k_estirar: float, k_cortar: float, flexion: float, blando: float = BLANDO,
+                 tensa: float = 1.0):
+        self.blando = float(blando)
+        todos, por_pano, base = [], [], 0
+        for p in panos:
+            idx, pares, ancho, cortar = p.partes()
+            usa = np.unique(idx)
+            Q = np.asarray(p.P, float).reshape(-1, 3)
+            por_pano.append((idx, pares, ancho, cortar, usa, base, len(Q)))
+            todos.append(Q[usa])
+            base += len(usa)
+        T = np.vstack(todos)
+        _, primero, cual = np.unique(np.round(T, 5) + 0.0, axis=0, return_index=True, return_inverse=True)
+        cual = cual.ravel()
+        self.X0 = T[primero]
+        self.n = len(self.X0)
+        self.donde, idxs, pares, rig, Q = [], [], [], [], sp.csr_matrix((self.n, self.n))
+        for idx, par, ancho, cortar, usa, base, largo in por_pano:
+            d = np.full(largo, -1)
+            d[usa] = cual[base:base + len(usa)]
+            self.donde.append(d)
+            idx = d[idx]
+            tri = self._areas(idx)
+            idxs.append(idx)
+            L = np.linalg.norm(self.X0[d[par[:, 0]]] - self.X0[d[par[:, 1]]], axis=1)
+            pares += [d[par], d[cortar]]
+            rig += [k_estirar * ancho / L, np.full(len(cortar), k_cortar)]
+            Q = Q + flexion * self._isometrica(self.X0, tri, idx)
+        self.idx, self.pares, self.rigidez = np.vstack(idxs), np.vstack(pares), np.concatenate(rig)
+        self.largos = tensa * np.linalg.norm(self.X0[self.pares[:, 1]] - self.X0[self.pares[:, 0]], axis=1)
+        tri = self._areas(self.idx)
+        self.area = sum(np.bincount(self.idx[:, k], tri / 3, self.n) for k in range(3))
+        self.area_m2 = self.area * D_M ** 2
+        self.masa = self.area_m2 * gramaje * D_M
+        self.peso = self.area_m2 * gramaje * GRAVEDAD
+        self.Q = sp.kron(Q, sp.identity(3), format="csr")
+        self._patron()
+
+    def _areas(self, idx) -> np.ndarray:
+        a, b, c = (self.X0[idx[:, k]] for k in range(3))
+        return 0.5 * np.linalg.norm(np.cross(b - a, c - a), axis=1)
 
 
 def deformable(m: Malla, cuadros: list[np.ndarray]) -> dict:

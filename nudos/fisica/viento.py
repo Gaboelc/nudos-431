@@ -168,6 +168,27 @@ def aire_en_tela(normales, area, V, W, rho: float = RHO, cn: float = CN, ct: flo
     return M * D_M, np.einsum("nij,nj->ni", M, W), (rho * capa * area * D_M)[:, None, None] * nn
 
 
+# La presión del viento en un cuerpo cerrado, sobre ½ρ·v², según el coseno entre su normal hacia afuera y el viento: de
+# frente empuja; de lado y por detrás, tira hacia afuera. Redondeada de las paredes y los techos de dos aguas de la
+# EN 1991-1-4 (7.2.2 y 7.2.5): +0,8 de frente, −0,8 de lado y −0,45 por detrás.
+CPE = ((-1.0, 0.8), (-0.7, 0.6), (-0.35, 0.0), (0.0, -0.8), (1.0, -0.45))
+CPI = -0.3                       # adentro, con la puerta del lado de donde el viento se va
+
+
+def aire_en_cuerpo(normales, area, V, W, rho: float = RHO, cn: float = CN, ct: float = CT, capa: float = CAPA,
+                   cpi: float = CPI, cpe: tuple = CPE):
+    """El aire sobre una tela que encierra otro aire (la tienda, la lona sobre la pila), con las `normales` hacia afuera:
+    la diferencia entre la presión de adentro y la de afuera, que infla el techo y las paredes de sotavento, en lugar de
+    la de una placa suelta (`aire_en_tela`), que las empujaría como si el viento pasara por la tela. Al moverse, la frena
+    como a una placa. Da lo mismo que `aire_en_tela`."""
+    A, f0, Ma = aire_en_tela(normales, area, V, W, rho, cn, ct, capa)
+    v = np.linalg.norm(W, axis=1)
+    c = np.einsum("ni,ni->n", W, normales) / np.maximum(v, 1e-9)
+    f0 = f0 - np.einsum("ni,ni->n", f0, normales)[:, None] * normales
+    x, y = np.array(cpe).T
+    return A, f0 + (0.5 * rho * v * v * area * (cpi - np.interp(c, x, y)))[:, None] * normales, Ma
+
+
 def aire_en_cuerda(X, largos, V, W, grosor: float = 1.0, rho: float = RHO, cd: float = CD):
     """El aire sobre una cuerda de `grosor` d con los nodos en X (n, 3), los largos de sus tramos (d), su
     velocidad V (d/s) y la del aire W (m/s). Da A (n, 3, 3) y f0 (n, 3): F = f0 − A·v."""

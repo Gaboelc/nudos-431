@@ -474,6 +474,22 @@ def saco(o, a):
 
 TELAS = {}          # los sacos cuya tela cambia en cada cuadro: el objeto, sus datos y el archivo que muestra
 
+MOVIDAS = {}        # las telas quietas que puede mover el motor (nudos/escenas33/telas.py): sus caras y, de cada uno de sus
+#   objetos, qué vértices de la malla lleva
+
+
+def mover_tela(nombre, ruta):
+    """Pone la tela `nombre` con los vértices de `ruta` (n, 3), en el orden de su malla."""
+    caras, partes = MOVIDAS[nombre]
+    V = np.load(ruta).astype(np.float32)
+    hondo = None
+    for ob, usados in partes:
+        ob.data.vertices.foreach_set("co", V[usados].ravel())
+        if "pliegue" in ob.data.attributes:
+            hondo = _pliegues(V, caras) if hondo is None else hondo
+            ob.data.attributes["pliegue"].data.foreach_set("vector", hondo[usados].astype(np.float32).ravel())
+        ob.data.update()
+
 
 def con_telas(dibujar):
     """`seguidos.dibujar`, que antes de cada cuadro pone la tela que la cuerda hunde en él (`telas`, de
@@ -481,6 +497,9 @@ def con_telas(dibujar):
     def dibujar_con_telas(escena, trabajos, poner, *resto):
         def poner_con_telas(t):
             for nombre, ruta in (t.get("telas") or {}).items():
+                if nombre in MOVIDAS:
+                    mover_tela(nombre, ruta)
+                    continue
                 ob, o, puesta = TELAS[nombre]
                 if puesta[0] != ruta:
                     ob.data.vertices.foreach_set("co", vertices_saco(o, np.load(ruta))[0].astype(np.float32).ravel())
@@ -504,6 +523,7 @@ def tienda(o, a):
     me = U.malla(o["nombre"], z["vertices"], z["caras"], z["uv"])
     ob = U.objeto(o["nombre"], me, [lona, piso])
     me.polygons.foreach_set("material_index", z["material"].astype(np.int32))
+    MOVIDAS[o["nombre"]] = z["caras"], [(ob, slice(None))]
     r = float(z["rollo_r"])
     for k, R in enumerate(z["rollos"]):
         tubo_de_tela(f"{o['nombre']}-hoja-{k}", R, r, [lona])
@@ -695,6 +715,7 @@ def lona_pila(o, a):
     color = tuple(o["color"])
     lona = U.mat(f"tienda-{color}", lambda: material_tienda(f"tienda-{color}", color))
     ob = U.objeto(o["nombre"], U.malla(o["nombre"], z["vertices"], z["caras"], z["uv"]), [lona])
+    MOVIDAS[o["nombre"]] = z["caras"], [(ob, slice(None))]
     for k, p in enumerate(o.get("piedras", [])):
         piedra(f"{o['nombre']}-piedra-{k}", p["cual"], p["en"], p["escala"], p["giro"])
     return ob
@@ -905,6 +926,7 @@ def bandera(o, a):
     me = U.malla(o["nombre"], z["vertices"], z["caras"], z["uv"])
     ob = U.objeto(o["nombre"], me, mats)
     me.polygons.foreach_set("material_index", z["material"].astype(np.int32))
+    MOVIDAS[o["nombre"]] = z["caras"], [(ob, slice(None))]
     return ob
 
 
@@ -1257,6 +1279,7 @@ def ropa(o, a):
         partes = [(o["nombre"], frente, False), (o["nombre"] + "-espalda", ~frente, True)]
         n_ = _unit(np.cross([0.0, 0.0, 1.0], o["w"]))
         adentro = np.where(uv[:, 1] < o["alto"], -1.0, 1.0)[:, None] * n_
+    MOVIDAS[o["nombre"]] = F, []
     for nombre, cuales, sombra in partes:
         Fp = F[cuales]
         usados = np.unique(Fp)
@@ -1268,6 +1291,7 @@ def ropa(o, a):
             if x is not None:
                 me.attributes.new(at, "FLOAT_VECTOR", "POINT").data.foreach_set("vector", x[usados].astype(np.float32).ravel())
         ob = U.objeto(nombre, me, [mt])
+        MOVIDAS[o["nombre"]][1].append((ob, usados))
         ob.visible_shadow = sombra
         if o["prenda"] in ROPA_GROSOR:
             s = ob.modifiers.new("grosor", "SOLIDIFY")
