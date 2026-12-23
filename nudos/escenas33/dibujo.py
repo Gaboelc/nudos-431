@@ -27,18 +27,35 @@ ESTILO = {"perimetro-de-estacas": "real-claro", "linterna-en-la-entrada": "crema
 # Todas las cuerdas de la escena con la misma malla: con menos lados (`utileria.POR_CUADRO`) la marca roja no se ve y la
 # misma cuerda parecería dos.
 MALLA = {"h": 0.2, "sub": 3, "lados": 64}
+# Los chicotes de verdad de las cuerdas claras, que llevan cinta (Gabriel, 22 dic: «C, azul marino»): qué cuerda de la escena
+# («X» es la del nudo) y qué punta. Donde la cuerda sigue en otra o en la mano no hay cinta: en el perímetro, solo la llevan el
+# nudo del principio y el del final, no el de la estaca 2 ni los que se van atando. La linterna no tiene ninguno: su cordón es
+# un anillo. El color lo pone el aspecto del lote, según el estilo de la cuerda.
+CHICOTES = {"perimetro-de-estacas": (("principio", -1), ("nudo-1", -1)),
+            "viento-a-la-estaca": (("linea", 0), ("X", -1)), "viento-a-la-anilla": (("X", 0), ("linea", -1)),
+            "viento-al-arbol": (("linea", 0), ("X", -1))}
 
 
-def malla(nombre: str, P, antes: float, carpeta: Path, estilo: str) -> dict:
-    """La malla de una cuerda, como `utileria.malla_cuerda` sin cinta en las puntas, con la trenza contada desde `antes`:
-    así va pegada a la cuerda del nudo, aunque la línea que lleva unida se acorte."""
+def tramos_con_cinta(n: int, h: float, cintas=(False, False)) -> list:
+    """Los tramos de material de una cuerda de n nodos cada h: la cuerda (0) y, en las puntas que la llevan, la cinta (2), tan
+    larga como la de las demás cuerdas (`prueba_atar.REMATE`)."""
+    from ..prueba_atar import REMATE
+    c, T = max(1, int(round(REMATE / h))), n - 1
+    i = min(c, T) if cintas[0] else 0
+    j = max(i, T - c) if cintas[1] else T
+    return [t for t in ([0, i, 2], [i, j, 0], [j, T, 2]) if t[1] > t[0]]
+
+
+def malla(nombre: str, P, antes: float, carpeta: Path, estilo: str, cintas=(False, False)) -> dict:
+    """La malla de una cuerda, como `utileria.malla_cuerda`, con la trenza contada desde `antes`: así va pegada a la cuerda
+    del nudo, aunque la línea que lleva unida se acorte. `cintas`: si lleva cinta su primera punta y la última."""
     from ..blender import guardar_trenza, malla_trenza
     from ..trenza import ESTILOS
     from ..utileria import remuestrear
     X = remuestrear(P, MALLA["h"])
     s = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(X, axis=0), axis=1))] - antes
-    m = malla_trenza(X, radio=0.5, grosor=1.0, tramos=[[0, len(X) - 1, 0]], s=s, sub=MALLA["sub"], lados=MALLA["lados"],
-                     mosaico=ESTILOS[estilo].mosaico)
+    m = malla_trenza(X, radio=0.5, grosor=1.0, tramos=tramos_con_cinta(len(X), MALLA["h"], cintas), s=s,
+                     sub=MALLA["sub"], lados=MALLA["lados"], mosaico=ESTILOS[estilo].mosaico)
     ruta = carpeta / f"{nombre}.npz"
     guardar_trenza(m, ruta)
     return {"nombre": nombre, "malla": str(ruta), "estilo": estilo}
@@ -74,17 +91,35 @@ def lugar_sin_su_nudo(escena: str, slug: str):
     return l
 
 
-def cuadros_de(e, k: int, carpeta: Path, estilo: str, hechas: dict) -> list[dict]:
-    """Las mallas de las cuerdas de la escena `e` en su cuadro k, en `carpeta`. Una cuerda que no cambió desde el
-    cuadro de antes usa la misma malla (`hechas`)."""
+def chicotes(e, k: int, cuales) -> list[np.ndarray]:
+    """Dónde están, en el cuadro k, las puntas `cuales` (`CHICOTES`) de las cuerdas que ya se ven."""
     out = []
+    for nombre, i in cuales:
+        if nombre == "X":
+            P = e.cuerda(k)
+        else:
+            c = e.cuerdas[nombre]
+            a = k - int(c["desde"])
+            P = _sin_nan(c["pos"][a]) if 0 <= a < len(c["pos"]) else ()
+        if len(P):
+            out.append(np.asarray(P[i], float))
+    return out
+
+
+def cuadros_de(e, k: int, carpeta: Path, estilo: str, hechas: dict, cuales=()) -> list[dict]:
+    """Las mallas de las cuerdas de la escena `e` en su cuadro k, en `carpeta`. Una cuerda que no cambió desde el
+    cuadro de antes usa la misma malla (`hechas`). `cuales`: los chicotes que llevan cinta (`CHICOTES`)."""
+    out = []
+    puntas = chicotes(e, k, cuales)
     estilos = e.datos.get("estilos", {})        # el de cada cuerda, si no es el de la escena
     for nombre, P, antes in e.piezas(k):
         if len(P) < 2:
             continue
-        clave = (nombre, P.tobytes())
+        # Por dónde están y no por su nombre: `piezas` une la cuerda del nudo con la que sigue.
+        cintas = tuple(any(np.linalg.norm(P[i] - q) < 1e-6 for q in puntas) for i in (0, -1))
+        clave = (nombre, P.tobytes(), cintas)
         if clave not in hechas:
-            hechas[clave] = malla(f"{nombre}-{k:05d}", P, antes, carpeta, estilos.get(nombre, estilo))
+            hechas[clave] = malla(f"{nombre}-{k:05d}", P, antes, carpeta, estilos.get(nombre, estilo), cintas)
         out.append(hechas[clave])
     return out
 
@@ -140,7 +175,7 @@ def lote(e, escena: str, slug: str, carpeta: Path, cuadros: list[tuple[int, str]
     for i, (k, toma) in enumerate(cuadros):
         c = tomas[toma]
         t = {"k": int(k), "toma": toma, "titulo": "", "salida": str(salida / f"f{i:05d}.png"),
-             "cuerdas": cuadros_de(e, k, carpeta / "mallas-cuadros", estilo, hechas),
+             "cuerdas": cuadros_de(e, k, carpeta / "mallas-cuadros", estilo, hechas, CHICOTES.get(escena, ())),
              "camara": {"pos": camara[i, :3].tolist(), "mira": camara[i, 3:].tolist(),
                         "fov": float(c["fov"])}}
         if e.movimientos:

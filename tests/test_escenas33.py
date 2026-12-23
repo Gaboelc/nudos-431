@@ -431,6 +431,53 @@ def _recta(x0: float, x1: float, y: float = 0.0) -> np.ndarray:
     return np.column_stack([x, np.full(len(x), y), np.full(len(x), 50.0)])
 
 
+def test_la_cinta_va_solo_en_las_puntas_que_la_llevan():
+    from nudos.prueba_atar import REMATE
+    n = round(REMATE / 0.2)
+    assert DI.tramos_con_cinta(101, 0.2) == [[0, 100, 0]]
+    assert DI.tramos_con_cinta(101, 0.2, (True, False)) == [[0, n, 2], [n, 100, 0]]
+    assert DI.tramos_con_cinta(101, 0.2, (False, True)) == [[0, 100 - n, 0], [100 - n, 100, 2]]
+    assert DI.tramos_con_cinta(101, 0.2, (True, True)) == [[0, n, 2], [n, 100 - n, 0], [100 - n, 100, 2]]
+    assert DI.tramos_con_cinta(4, 0.2, (True, True)) == [[0, 3, 2]]            # más corta que la cinta
+
+
+def _con_cinta(c: dict) -> list[bool]:
+    """Si la malla guardada de una cuerda a lo largo de x lleva cinta en su punta de menos x y en la de más."""
+    with np.load(c["malla"]) as z:
+        V, F, m = z["vertices"], z["caras"], z["material"]
+    x = V[F[m == 2].ravel(), 0]
+    return [bool(len(x)) and bool(np.any(np.abs(x - q) < 1.0)) for q in (V[:, 0].min(), V[:, 0].max())]
+
+
+def test_los_chicotes_de_las_cuerdas_claras_llevan_cinta_y_lo_demas_no(tmp_path):
+    """El viento de la estaca: su línea va unida a la cuerda del nudo, y las dos puntas son chicotes. En el perímetro, la cuerda
+    del nudo sigue en la mano, y solo la llevan el nudo del principio y el del final (Gabriel, 22 dic: «C, azul marino»)."""
+    from nudos.escenas33.pieza import Escena33
+    X = _recta(0, 20)
+    viento = Escena33([X], {}, [], {}, cuerdas={"linea": {"desde": 0, "pos": np.asarray([_recta(-60, 0)])}})
+    for escena, van in (("viento-a-la-estaca", [True, True]), ("linterna-en-la-entrada", [False, False])):
+        (tmp_path / escena).mkdir()
+        (c,) = DI.cuadros_de(viento, 0, tmp_path / escena, "crema", {}, DI.CHICOTES.get(escena, ()))
+        assert _con_cinta(c) == van, escena
+    perimetro = Escena33([X] * 2, {}, [], {}, cuerdas={"principio": {"desde": 0, "pos": np.asarray([_recta(-9, -30, 9.0)] * 2)},
+                                                     "nudo-1": {"desde": 1, "pos": np.asarray([_recta(40, 60, 9.0)])}})
+    hechas: dict = {}
+    c0, c1 = (DI.cuadros_de(perimetro, k, tmp_path, "real-claro", hechas, DI.CHICOTES["perimetro-de-estacas"]) for k in (0, 1))
+    assert {c["nombre"][:-6]: _con_cinta(c) for c in c1} == {"cuerda": [False, False], "principio": [True, False],
+                                                             "nudo-1": [False, True]}
+    assert [c["nombre"] for c in c0] == ["cuerda-00000", "principio-00000"]
+
+
+def test_cada_cuerda_clara_dice_sus_chicotes(arbol):
+    """La linterna no tiene: su cordón es un anillo. En el árbol, la línea sale del nudo de la anilla y el chicote cuelga."""
+    assert set(DI.ESTILO) - set(DI.CHICOTES) == {"linterna-en-la-entrada"} and set(DI.CHICOTES) <= set(DI.ESTILO)
+    k = arbol.fases["apretar"][1]
+    a, b = DI.chicotes(arbol, k, DI.CHICOTES["viento-al-arbol"])
+    puntas = [P[i] for _, P, _ in arbol.piezas(k) for i in (0, -1)]
+    assert all(any(np.allclose(p, q, atol=1e-6) for p in puntas) for q in (a, b))
+    assert np.linalg.norm(a - L.lugar("tienda").objeto("anilla-palo-atras").datos["centro"]) < 60.0 and np.allclose(b, arbol.X[k][-1])
+
+
 def test_la_cuerda_del_nudo_se_dibuja_unida_a_la_que_sigue():
     """Las dos puntas juntas se veían como un corte en la cuerda (el tensor con la cámara B, 22 dic)."""
     from nudos.escenas33 import pieza as PZ
