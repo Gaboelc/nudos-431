@@ -2,9 +2,9 @@
 
 Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y qué destraba. Lo edita solo la gestora. Con más de 5 pendientes en «Ahora», la gestora no abre sesiones nuevas y se lo dice.
 
-## Decidido mientras dormías (23 dic)
+## Decidido mientras no estabas (23 dic)
 
-Lo que la gestora eligió con la opción recomendada, para que lo cambies si quieres. Nada de esto está publicado. Volviste a las 10:03 y **aprobaste las cinco**: los dobleces de las telas, el apretado de la mariposa alpina, el movimiento de la media llave en el árbol de la tienda, la tarjeta más chica de los reels y las dos etiquetas del prusik.
+Lo que la gestora elige con la opción recomendada mientras no estás («Me tengo que ir, mismo protocolo que anoche», 10:49), para que lo cambies si quieres. Todavía nada. Las cinco de la noche ya las aprobaste.
 
 
 Para que lo veas, sin nada que decidir:
@@ -16,7 +16,6 @@ Para que lo veas, sin nada que decidir:
 
 ## Ahora
 
-- **El permiso para publicar cuatro páginas del sitio** (23 dic; listas en `main`): el prusik, con la ficha corregida en lugar del aviso; el tensor ajustable, con el paso 4 por debajo; la eslinga de barril, con el paso 4 corregido; y el puño de mono, con su paso 6 más chico, que aprobaste el 9 dic. Las tres primeras, atadas con cuerda real. El as de guía y los demás nudos más apretados no cambian en el sitio, porque ahí no sale el nudo terminado: su ficha nueva va en el libro. Las direcciones y los QR no cambian. Recomendación: publicarlas.
 - **El 4K del as de guía con el prusik corregido** (22 dic; el filtro 1 del prusik, pasado; **espera** la segunda tanda y el turno de la tarjeta): de 2:41 a 2:47, dibujado otra vez («Sí, corregirlo»). Al mostrárselo, preguntarle si el de antes ya está en YouTube: habría que subirlo de nuevo.
 - **El video corto con todo el aspecto elegido** (23 dic, del aspecto): `D:/nudos/aspecto-videos/junto-ballestrinque-ligero.mp4`, 30 s: 20 de mesa (la que ya aprobaste, sin el arreglo de la tarjeta) y 10 del perímetro, que es lo nuevo. Ahí la cuerda todavía va con comba; los tramos tensos son los de la escena de arriba. Lo que hay que mirar es la luz, el pasto y la cuerda blanca. Recomendación: aprobar el aspecto del perímetro.
 - **El final de la leña, con la punta acostada** (23 dic, de las escenas; listo): `D:/nudos/escenas-33/lena-suelta-2-h.mp4` y `lena-suelta-2-v.mp4`, 10 s cada uno. Desde los 4 s, la mano abre la última vuelta y la suelta, y a los 2 s la cuerda queda acostada en el suelo. Trae una toma que no has visto, un poco más de lejos y centrada. En el vertical, esa toma mira la leña más desde su punta, porque de lado la cuerda no cabe. Lo de antes de los 4 s es igual a lo que aprobaste. Recomendación: aprobar los dos.
