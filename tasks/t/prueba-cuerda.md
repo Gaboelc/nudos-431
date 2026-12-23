@@ -35,4 +35,38 @@ Un video corto, lado a lado, de hoy y de la prueba, con la misma toma y el mismo
 
 ## Estado
 
-Abierta el 22 dic. Sin empezar.
+22 dic: hechos el código (apagado por defecto), las medidas, el costo para los 36 y las dos láminas en dibujo sencillo. En la rama `claude/prueba-cuerda-da17da`, subida; nada en `main`. Falta la lámina en Blender (espera el candado y la memoria) y, con ella vista, la recomendación.
+
+**Cómo se corre:** `python -m nudos.prueba_cuerda {apretar|escenas|medir|sencilla|blender|lamina} [grados]`. Todo sale en `D:/nudos/pruebas-motor/cuerda/`.
+
+## Resultado
+
+**El as de guía tiene dos apretados,** y la prueba cubre los dos: el del motor (el final del video) y el de la ficha impresa, que va sin motor.
+
+- **Con el motor, bajar el límite no bastaba.** El apretado para cuando el nudo se levanta sobre la mesa y cambia el dibujo de sus cruces, antes de llegar al tope: con el límite en 0,90 d, los ejes quedaban en 0,97 d. Hizo falta un contacto más blando (`Franja.blanda`, en `nudos/fisica/contacto.py`), que se hunde de a poco como una cuerda.
+- **En la ficha, bajar solo la holgura deja el nudo más flojo** (100,4 d de cuerda contra 94,7 d), porque la curva mínima de 0,9 rechaza las rondas apretadas. Hay que bajar las dos juntas.
+- **El dibujo no ensanchaba la sección hacia los lados:** la agrandaba pareja, un 2 %. Se probó (`blender.malla_cuerda(ensanchar=True)`); solo lo hace la malla de la ficha, no la del video (`malla_trenza`).
+
+Las medidas, por delante / por detrás, en gruesos de cuerda (d). Los mismos 7 cruces en todos:
+
+| | Ejes, lo más cerca | La sección pierde | Grueso | Ancho | Curva mínima | Largo |
+|---|---|---|---|---|---|---|
+| Motor, hoy | 1,019 / 1,014 | 0 | 1 | 1 | 0,942 / 0,912 | 109,8 |
+| Motor, un poco | 0,914 / 0,892 | 8 / 11 % | 0,93 / 0,91 | 1,06 / 1,07 | 0,955 / 0,904 | 109,8 |
+| Motor, más | 0,855 / 0,839 | 14 / 16 % | 0,87 / 0,86 | 1,13 / 1,15 | 0,916 / 0,903 | 109,8 |
+| Ficha, hoy | 1,073 / 1,081 | 0 | 1 | 1 | 0,966 / 0,911 | 94,7 / 94,2 |
+| Ficha, un poco | 0,840 / 0,838 | 16 / 16 % | 0,85 / 0,86 | 1,15 / 1,17 | 0,782 / 0,807 | 90,2 / 89,4 |
+| Ficha, más | 0,748 / 0,736 | 25 / 26 % | 0,76 / 0,76 | 1,17 / 1,15 | 0,705 / 0,746 | 88,4 / 87,2 |
+
+- **Las comprobaciones:** 0 fallas con los límites de cada grado. Con los de hoy, los cuatro grados aplastados fallan en la separación mínima (0,95 y 0,97), y los dos de la ficha, también en la curva mínima (0,9).
+- **Ninguna cuerda atraviesa a otra** más de 0,0023 d (0,02 mm en una cuerda de 8 mm), lo que da el tamaño de la malla.
+
+## Qué arrastraría llevarlo a los 36
+
+Leído del código, del caché y de las huellas, sin correr ningún nudo.
+
+- **Hoy ninguno se aplasta en el terminado.** En los 27 que la ficha aprieta, los ejes quedan de 1,05 a 1,12 d; con el motor, de 1,015 a 1,04 d.
+- **Las fichas:** se vuelven a dibujar esos 27 terminados, 16 por las dos caras. No cambian los 7 de plantilla (adujado, los 4 amarres, puño de mono y refuerzo de cabo), la cabeza de turco ni el constrictor, que hoy termina igual que su último paso.
+- **Los videos:** cambia el tramo «apretar» de cada nudo que se aprieta, y lo que sale de él: las escenas que muestran el nudo apretado, la falla que lo empuja (`nudos/fallas.py`) y la portada (el rizo).
+- **Las piezas ya atadas:** los pasos sirven como están, y solo se ata otra vez el último tramo. Pero la huella del atado sale de todo el código que importa `nudos/animar.py`: **integrarlo, aunque sea apagado, vence las 52 piezas de `D:/nudos/cuadros`** y hay que resellarlas. Y tocar `nudos/blender.py` vence todos los cuadros ya dibujados.
+- **Lo que falta programar:** el contacto blando con anfitrión (14 nudos libres van sobre un poste, un palo u otra pieza; hoy la opción da un error), el ensanche en la malla del video, y los límites nuevos en `diagnostico` y `revision`.
