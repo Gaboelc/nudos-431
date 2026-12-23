@@ -4,7 +4,10 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Decidido mientras no estabas (23 dic)
 
-Lo que la gestora elige con la opción recomendada mientras no estás («Me tengo que ir, mismo protocolo que anoche», 10:49), para que lo cambies si quieres. Todavía nada. Las cinco de la noche ya las aprobaste.
+Lo que la gestora elige con la opción recomendada mientras no estás («Me tengo que ir, mismo protocolo que anoche», 10:49), para que lo cambies si quieres. Las cinco de la noche ya las aprobaste.
+
+- **Atar otra vez el ballestrinque doble y la media llave de la ficha** (la tomó la gestora): lo guardado para sus videos es de antes de tus cambios. Son unos 36 minutos de motor y no se dibuja ningún video final; el del ballestrinque doble espera tu prueba con el balde.
+- **Marcar como al día el atado del as de guía y del amarre cuadrado** (la tomó la gestora): salen idénticos a los guardados. Se hace con una copia antes, y solo si no obliga a dibujar otra vez los videos.
 
 
 Para que lo veas, sin nada que decidir:
@@ -29,6 +32,8 @@ Para hacer él, cuanto antes (21 dic, para no esperar a la imprenta al final):
 
 ## Cuando estén
 
+- **El paso 4 del ocho doble** (23 dic, del atado): con el código de hoy, entre los segundos 4 y 11 una parte de la cuerda se levanta más que en la previa que aprobaste (hasta 2,7 gruesos de cuerda); empieza y termina igual. Se prepara una previa corta con los dos. Lámina: `D:/nudos/atar-33/sesion/sello-23dic/ocho-doble-4-dos-atados.png`.
+- **El apretado del rizo y el de la liberación rápida en el video** (23 dic, del atado): calculados hoy, sin fallas; se preparan previas cortas.
 - **La previa del pescador** (23 dic; **espera** la junta de los diez): su ficha apretada, aprobada; el movimiento del video todavía no lo ha visto. El atado del 21 dic está en `D:/nudos/dos-cuerdas/pescador-21dic`, sin el apretado; se ata otra vez con el código junto. Los del rizo y la vuelta de escota, aprobados el 20 dic, están en `rizo-final` y `escota-final`, y nunca se guardaron en `D:/nudos/cuadros`.
 - **La promoción pagada en YouTube** (`tasks/t/youtube.md`, «La promoción pagada»): con 5 a 10 videos y la prueba A/B del as de guía terminada, una prueba de $100 ($50 el mejor largo y $50 su short, 7 días, crecimiento del público, español). Lo decide y lo paga él.
 - Los tres pilotos en 4K y en vertical.
