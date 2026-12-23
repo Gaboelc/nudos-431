@@ -1,0 +1,139 @@
+"""Los tres nudos sobre un poste que Gabriel pidió apretar más al ver los 36 terminados (22 dic) y que van por
+`apretar.AJUSTES`: el ballestrinque doble, la media llave y dos cotes y el tensor."""
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+
+from nudos import animar as an, apretar as ap
+from nudos.cruces import encontrar_cruces, ocurrencias
+
+SLUGS = ("ballestrinque-doble", "media-llave-y-dos-cotes", "tensor")
+
+
+@pytest.fixture(scope="module")
+def modelos():
+    from nudos.prueba_blender import construir_pilotos
+    return construir_pilotos(list(SLUGS))
+
+
+@pytest.fixture(scope="module")
+def antes(modelos):
+    """Cada uno apretado sin su fila, como salía."""
+    out = {}
+    for slug in SLUGS:
+        with pytest.MonkeyPatch.context() as mp:
+            mp.delitem(ap.AJUSTES, slug)
+            out[slug] = ap.apretado_delante(modelos[slug].spec, modelos[slug].pasos[-1])
+    return out
+
+
+def _vueltas(r, spec, detras: bool = True) -> np.ndarray:
+    """Dónde pasa la cuerda por el lomo del poste, por detrás o por delante: la x de cada vuelta."""
+    X = np.asarray(r.puntos)
+    y, z = X[:, 1], X[:, 2] - (spec.anfitrion.radio + 1.0)
+    i = np.nonzero((y[:-1] * y[1:] <= 0) & ((z[:-1] > 0) != detras) & (np.abs(z[:-1]) < spec.anfitrion.radio + 1.6))[0]
+    return np.sort(X[i, 0])
+
+
+def _lejos_del_palo(r, spec) -> float:
+    """A cuántos d del palo queda el cruce más lejano."""
+    X = np.asarray(r.puntos)
+    return max(abs(c.xy[1]) for c in encontrar_cruces(X, r.h)) - spec.anfitrion.radio - 1.0
+
+
+def _se_aparta(tramo) -> float:
+    a, b = tramo[0, :2], tramo[-1, :2]
+    u = (b - a) / np.linalg.norm(b - a)
+    v = tramo[:, :2] - a
+    return float(np.abs(v[:, 0] * u[1] - v[:, 1] * u[0]).max())
+
+
+@pytest.mark.parametrize("slug", SLUGS)
+def test_los_mismos_cruces_y_sin_fallas(modelos, slug):
+    m = modelos[slug]
+    assert m.fallas == [] and m.apretado.fallas == [] and m.apretado is not m.pasos[-1]
+    assert m.apretado.secuencia == m.pasos[-1].secuencia
+
+
+@pytest.mark.parametrize("slug", SLUGS)
+def test_mas_apretado_que_sin_su_ajuste(modelos, antes, slug):
+    assert modelos[slug].apretado.medidas["largo"] < antes[slug].medidas["largo"]
+
+
+@pytest.mark.parametrize("slug", SLUGS)
+def test_el_video_termina_como_la_ficha(modelos, slug, monkeypatch):
+    m = modelos[slug]
+    X = an._rondas_como_ficha(m.spec, m.pasos[-1])[-1]
+    F, h = np.asarray(m.apretado.puntos), m.pasos[-1].h
+    X = X[5 - len(F):]      # el firme del video es más largo
+    assert np.linalg.norm(X[:, None] - F[None], axis=2).min(axis=1).max() < h
+    # Con el motor también va por rondas, y el video lo aprieta: antes salía sin apretar (22 dic).
+    monkeypatch.setenv("NUDOS_MOTOR", "1")
+    assert ap._con_motor(m.spec, m.spec.pasos[-1], m.pasos[-1], m.spec.pasos[-1].secuencia) is None
+    assert not an.apretado_quieto(m)
+
+
+def test_el_ultimo_cote_del_ballestrinque_doble_queda_junto_a_las_otras_vueltas(modelos, antes):
+    # «Con el ballestrinque doble, el ultimo nudo que se hace, queda junto al resto del nudo al apretar» (Gabriel).
+    m = modelos["ballestrinque-doble"]
+    hoy, r = antes[m.spec.slug], m.apretado
+    assert len(_vueltas(r, m.spec)) == len(_vueltas(r, m.spec, False)) == 4
+    # Por delante quedaba a 4 d de la más cercana; por detrás, las cuatro se tocan.
+    assert np.diff(_vueltas(hoy, m.spec, False))[0] > 3.5 and np.diff(_vueltas(r, m.spec, False))[0] < 1.8
+    assert np.diff(_vueltas(hoy, m.spec)).max() > 1.8 and np.diff(_vueltas(r, m.spec)).max() < 1.25
+
+
+def test_los_dos_cotes_quedan_juntos_y_contra_el_palo(modelos, antes):
+    m = modelos["media-llave-y-dos-cotes"]
+    assert _lejos_del_palo(antes[m.spec.slug], m.spec) > 10.0 and _lejos_del_palo(m.apretado, m.spec) < 4.8
+
+
+@pytest.mark.parametrize("radio, margen", [(0.5, 0.0), (4.375, 0.0), (18.75, 5.0)])
+def test_los_cotes_tambien_en_los_postes_de_las_escenas(radio, margen):
+    # El asa del balde, los postes de 35 cm y el árbol.
+    from nudos.escenas33 import puntas as Q
+    X, zc = Q.terminado(Q.LLAVE, radio, margen)          # falla si un paso no tiene los cruces de la ficha
+    h = float(np.median(np.linalg.norm(np.diff(X, axis=0), axis=1)))
+    assert max(abs(c.xy[1]) for c in encontrar_cruces(X, h)) - radio - 1.0 - margen < 4.8
+
+
+def test_el_tensor_queda_tenso_y_con_el_lazo_afuera(modelos, antes):
+    m = modelos["tensor"]
+    r, F = m.apretado, np.asarray(m.pasos[-1].puntos)
+    X, s = np.asarray(r.puntos), np.arange(len(r.puntos)) * r.h
+    pasa = [q for q, _, _ in ocurrencias(encontrar_cruces(X, r.h))]
+    assert _se_aparta(X[s < min(pasa) - 1.0]) < 0.3                                 # el firme
+    # La cuerda que baja al palo: del último cruce antes de él, al palo.
+    def baja(q):
+        Y, t = np.asarray(q.puntos), np.arange(len(q.puntos)) * q.h
+        llega = t[np.argmax((t > 60.0) & (Y[:, 1] < m.spec.anfitrion.radio))]
+        return _se_aparta(Y[(t > llega - 10.0) & (t < llega)])
+    assert baja(antes["tensor"]) > 0.8 and baja(r) < 0.4
+    # El lazo no se sale: es el que se jala para soltarlo.
+    lazo = lambda Y: Y[(Y[:, 0] > -1.0) & (Y[:, 0] < 4.0), 1].max()
+    assert lazo(X) > lazo(F) - 1.0
+
+
+def test_gana_la_mas_corta_o_la_ultima():
+    assert ap._gana(10.0, None, {}) and ap._gana(9.0, 10.0, {}) and not ap._gana(11.0, 10.0, {})
+    assert ap._gana(11.0, 10.0, {"ultima": True})
+
+
+def test_el_chicote_va_con_la_vuelta_de_la_que_sale():
+    # La vuelta ya paró (a la altura 2) y el chicote sigue en 1: la mano lo lleva hasta ella, y no más rápido que `corre`.
+    u = np.linspace(0.0, 10.0, 51)
+    Y = np.zeros((51, 3))
+    Y[u <= 6.5, 0] = 2.0
+    Y[u > 6.5, 0] = 1.0
+    mano = np.zeros((51, 2))
+    ap._con_su_vuelta(mano, np.array([1.0, 0.0]), 0.01, 0.4, u, Y, 6.0)
+    assert (mano[u <= 6.0] == 0.0).all() and np.allclose(mano[u > 6.5], [0.01, 0.0])
+    assert np.allclose(mano[(u > 6.0) & (u <= 6.5)], 0.0)
+
+
+def test_apretado_quieto_solo_da_por_apretado_por_rondas_a_los_de_la_tabla():
+    r = lambda n: SimpleNamespace(puntos=np.zeros((n, 3)))
+    m = lambda slug, a, b: SimpleNamespace(spec=SimpleNamespace(slug=slug), pasos=[a], apretado=b)
+    assert an.apretado_quieto(m("rizo", r(10), r(8))) and not an.apretado_quieto(m("tensor", r(10), r(8)))
+    assert an.apretado_quieto(m("tensor", r(10), r(10))) and an.apretado_quieto(m("tensor", r(10), None))

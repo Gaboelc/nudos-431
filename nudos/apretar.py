@@ -75,15 +75,23 @@ PASADAS_LARGO = 8          # correcciones de largo en cada una
 # estas rondas: también con el motor, y en el video (`animar.animar_apretado`), que termina igual que la ficha. Cada fila
 # puede llevar:
 # - `rondas`: cuántas, en vez de RONDAS;
+# - `ultima`: queda la última ronda que cumple, y no la más corta (`_gana`). Es para los nudos en que el remate llega a su
+#   lugar cuando la cuerda ya no se acorta;
 # - `junta`: una mano corre el remate por el firme (`_remate`, `_mano`). En las primeras `rondas`, `corre` d por iteración
 #   (0,01 son 0,6 d por ronda), hasta que choca con lo demás; en las que siguen, `sigue` d, para sostenerlo contra ello
-#   mientras el nudo se cierra. Deja de llevar la cuerda en los `borde` d antes del remate;
+#   mientras el nudo se cierra. Deja de llevar la cuerda en los `borde` d antes del remate. Con `pases`, después de las
+#   primeras `rondas` lleva todo lo que hay desde esos pases por un cruce, contados desde la punta. Con `chicote`, el
+#   chicote va con la vuelta de la que sale, a esos d del último cruce (`_con_su_vuelta`);
 # - `sostiene`: lo que en el último paso queda a más de esos d del medio del nudo, a lo largo de x, está sujeto. Es para
 #   las gazas que quedan a menos de DISTANCIA_NUDO de un cruce: las rondas se las comían;
+# - `gaza`: también queda sujeto lo que, entre el primer cruce y el último, pasa de esa y. Es para el lazo de un nudo
+#   corredizo, que si nadie lo sostiene se sale del nudo;
 # - `tira`: de cuántas puntas se tira: 1, del firme; 2, también de la otra, en un nudo de dos firmes. Van tensas hasta el
-#   nudo, y la cuerda queda derecha de lo sujeto al cruce más cercano (`_derechos`);
+#   nudo, y la cuerda queda derecha de lo sujeto al cruce más cercano (`_derechos`). Con `rectas`, solo el firme y esos
+#   tramos, en d a lo largo del último paso;
 # - `dedos`: aprietan el nudo hacia su medio, a lo largo de `eje`: `corre` d por iteración en lo que está a `ancho` d o más
 #   de él, y menos hacia el medio, para no doblar la cuerda. Dejan de llevarla en los `borde` d antes del primer cruce.
+#   Con `chicote`, como en `junta`.
 AJUSTES: dict[str, dict] = {
     # El remate, junto a las dos vueltas (Gabriel, después de atarlo: «el nudo que se hace con el chicote al final queda
     # completamente pegado a la vueltas no separado»): quedaba a unos 6 d. Si la mano lo suelta, vuelve 0,3 d hacia
@@ -98,6 +106,16 @@ AJUSTES: dict[str, dict] = {
     # Las vueltas de arriba y las de abajo, juntas: si los dedos las sueltan, se vuelven a abrir. Pasada la ronda 30, la
     # última vuelta de abajo se descuelga.
     "nudo-aguja": {"rondas": 28, "tira": 1, "dedos": {"eje": "y", "corre": 0.002, "ancho": 2.6, "borde": 1.5}},
+    # El último cote, junto a las otras vueltas (Gabriel, 22 dic: «el ultimo nudo que se hace, queda junto al resto del nudo
+    # al apretar»): quedaba a 2 d. Pasada la ronda 24, las vueltas aplastan la diagonal.
+    "ballestrinque-doble": {"rondas": 20, "dedos": {"eje": "x", "corre": 0.002, "ancho": 3.0, "borde": 1.5, "chicote": 3.0}},
+    # Los dos cotes, juntos y contra el palo: primero el de afuera contra el otro, y después los dos por el firme. Con la
+    # ronda más corta (la 20) todavía quedaban a 2 o 3 d del palo.
+    "media-llave-y-dos-cotes": {"rondas": 40, "ultima": True, "tira": 1,
+                                "junta": {"rondas": 12, "corre": 0.005, "sigue": 0.003, "borde": 3.0, "chicote": 0.5,
+                                          "pases": 8}},
+    # El nudo de arriba cerrado y la cuerda derecha hasta el palo; el lazo queda afuera, que es el que se jala para soltarlo.
+    "tensor": {"rondas": 32, "tira": 2, "gaza": 21.5, "rectas": ((73, 86), (31, 38), (102, 107), (115, 122))},
 }
 DERECHO = 0.05             # cuánto se acerca cada punto a la recta, por iteración, donde la cuerda va derecha (`_derechos`)
 # d: la recta termina esto antes del cruce. Con 1,5, la cuerda hacía una S al salir del nudo; con 0,4, los cotes de la
@@ -105,6 +123,12 @@ DERECHO = 0.05             # cuánto se acerca cada punto a la recta, por iterac
 DERECHO_BORDE = 0.6
 
 NUDO, COLA, SUJETO = 0, 1, 2
+
+
+def _gana(largo: float, mejor: float | None, ajuste: dict) -> bool:
+    """Si una ronda que cumple, de este largo, le gana a la mejor de las anteriores (None, si no hay): la más corta, o la
+    última si la fila de AJUSTES lo pide. La usa también el video (`animar._rondas_como_ficha`), para terminar igual."""
+    return mejor is None or largo < mejor or bool(ajuste.get("ultima"))
 
 
 def apretar(r: Resultado, secuencia, pasadas=None, *, rondas: int = RONDAS, anfitrion=None,
@@ -150,7 +174,7 @@ def apretar(r: Resultado, secuencia, pasadas=None, *, rondas: int = RONDAS, anfi
                              m["estiramiento_max"], cumple))
         # No se para en la primera ronda que falla: la curvatura sube y baja unas centésimas
         # de una ronda a otra.
-        if cumple and (mejor_largo is None or a.medidas["largo"] < mejor_largo):
+        if cumple and _gana(a.medidas["largo"], mejor_largo, ajuste or {}):
             mejor, mejor_largo = a, a.medidas["largo"]
     return mejor
 
@@ -290,13 +314,13 @@ def _partes(X, h, rep: Reparto, cruces) -> np.ndarray:
     return parte
 
 
-def _remate(X, h, cruces) -> tuple[float, np.ndarray]:
+def _remate(X, h, cruces, pases: int | None = None) -> tuple[float, np.ndarray]:
     """El remate: desde dónde, a lo largo de la cuerda, y hacia dónde se corre sobre la mesa. Empieza donde
-    el chicote pasa la primera vez por el último cruce, que es el que cierra su vuelta, y va hasta la punta. Se corre
-    en la dirección del firme, de su punta hacia el nudo."""
+    el chicote pasa la primera vez por el último cruce, que es el que cierra su vuelta, y va hasta la punta; con
+    `pases`, a esos pases por un cruce de la punta. Se corre en la dirección del firme, de su punta hacia el nudo."""
     pasa = ocurrencias(cruces)
     ultimo = pasa[-1][1]
-    desde = min(s for s, k, _ in pasa if k == ultimo)
+    desde = min(s for s, k, _ in pasa if k == ultimo) if pases is None else pasa[-pases][0]
     hacia = X[FIJOS, :2] - X[0, :2]
     return float(desde), hacia / np.linalg.norm(hacia)
 
@@ -325,6 +349,16 @@ def _dedos(d: dict, X, h, cruces, dos_firmes: bool) -> np.ndarray:
     return out
 
 
+def _con_su_vuelta(mano, hacia, corre: float, a: float, u, Y, ultimo: float) -> None:
+    """El chicote, desde el último cruce (`ultimo`, su coordenada material), va con la vuelta de la que sale: a lo largo
+    de `hacia` se corre a la altura que ella tiene a `a` d del cruce. Sin esto, la mano lo seguía llevando cuando la vuelta
+    ya había chocado con lo demás, y salía en S. Cambia `mano` en su lugar."""
+    cola = u > ultimo
+    p = Y[:, :2] @ hacia
+    falta = np.interp(ultimo + a, u, p) - p[cola]
+    mano[cola] = np.clip(falta / (ITERACIONES_ACORTAR + ITERACIONES_SOLTAR), -corre, corre)[:, None] * hacia
+
+
 def _derechos(parte, h, cruces) -> list[tuple[int, int]]:
     """De qué punto a qué punto va derecha la cuerda en un nudo del que se tira (`tira`, en AJUSTES): de cada punta de la
     que se tira, o de donde está sujeta, al cruce más cercano a lo largo de ella, menos DERECHO_BORDE. También el
@@ -349,6 +383,8 @@ def _lleva(ajuste: dict, X, h, cruces, partes) -> Callable:
     junta, dedos, tira = ajuste.get("junta"), ajuste.get("dedos"), ajuste.get("tira", 0)
     pasa = [q for q, _, _ in ocurrencias(cruces)]
     s = np.arange(len(X)) * h
+    if "gaza" in ajuste:
+        partes[(X[:, 1] > ajuste["gaza"]) & (s > min(pasa)) & (s < max(pasa))] = SUJETO
     if "sostiene" in ajuste:
         partes[np.abs(X[:, 0] - np.mean([c.xy[0] for c in cruces])) > ajuste["sostiene"]] = SUJETO
     if tira:
@@ -357,14 +393,22 @@ def _lleva(ajuste: dict, X, h, cruces, partes) -> Callable:
         partes[s > max(pasa)] = NUDO
         partes[-FIJOS:] = SUJETO
     remate = _remate(X, h, cruces) if junta else None
+    entero = _remate(X, h, cruces, junta["pases"]) if junta and "pases" in junta else remate
     corre = _dedos(dedos, X, h, cruces, tira == 2) if dedos else None
 
     def lleva(ronda, u, Y, hY, parte) -> dict:
-        mano = _mano(junta, remate, u, ronda)
+        mano = _mano(junta, remate if junta and ronda <= junta["rondas"] else entero, u, ronda)
         if corre is not None:
             mano = np.stack([np.interp(u, s, corre[:, k]) for k in (0, 1)], axis=1)
+            if "chicote" in dedos:
+                _con_su_vuelta(mano, np.eye(2)["xy".index(dedos["eje"])], dedos["corre"], dedos["chicote"], u, Y, max(pasa))
+        elif junta and "chicote" in junta:
+            _con_su_vuelta(mano, remate[1], junta["corre"], junta["chicote"], u, Y, max(pasa))
         # La cuerda corre por el nudo, así que los cruces se buscan en cada ronda.
-        return {"mano": mano, "derechos": _derechos(parte, hY, encontrar_cruces(Y, hY)) if tira else ()}
+        derechos = _derechos(parte, hY, encontrar_cruces(Y, hY)) if tira else []
+        if "rectas" in ajuste:   # el firme, y los tramos que se dicen
+            derechos = derechos[:1] + [(int(np.searchsorted(u, a)), int(np.searchsorted(u, b))) for a, b in ajuste["rectas"]]
+        return {"mano": mano, "derechos": derechos}
     return lleva
 
 

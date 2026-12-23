@@ -690,10 +690,14 @@ def apretado_quieto(modelo) -> bool:
     con el mismo del último paso. En la eslinga de andamio, el motor no lo aprieta sin que cambie
     lo que se ve, y su apretado es el paso 4. Entonces `animar_apretado` da None, y la cuerda de más
     que lleva la última pose del video (en la eslinga, 16,6 d de cola acostada después de la punta)
-    se queda como está: no hay apretado que tenga que llevarla."""
+    se queda como está: no hay apretado que tenga que llevarla. Los nudos de `apretar.AJUSTES` se
+    aprietan por rondas también con el motor, y ahí el apretado siempre tiene otra cantidad de nodos."""
+    from .apretar import AJUSTES
     final, apretado = modelo.pasos[-1], modelo.apretado
-    if apretado is None or apretado is final or len(apretado.puntos) != len(final.puntos):
+    if apretado is None or apretado is final:
         return True
+    if len(apretado.puntos) != len(final.puntos):
+        return modelo.spec.slug not in AJUSTES
     Z, A = np.asarray(apretado.puntos, float), np.asarray(final.puntos, float)
     return float(np.max(np.linalg.norm(Z - A, axis=1))) < 1e-6
 
@@ -968,7 +972,7 @@ def _rondas_como_ficha(spec, final, mapa: list | None = None) -> list[np.ndarray
     En `mapa`, si se da, agrega dónde queda en la última ronda cada punto de la ficha: (s de la ficha,
     σ en la ronda); con él se buscan los cruces sobre el anfitrión (`_mapa_pose`), que se corren con la
     cuerda: en la presilla de alondra, 5 d."""
-    from .apretar import AJUSTES, RONDAS, _lleva, _mesa, _partes, _remuestrear, _ronda
+    from .apretar import AJUSTES, RONDAS, _gana, _lleva, _mesa, _partes, _remuestrear, _ronda
     from .libre import Reparto, _resultado
     paso = spec.pasos[-1]
     if spec.anfitrion is not None and not spec.anfitrion.en_la_mesa:
@@ -1019,7 +1023,7 @@ def _rondas_como_ficha(spec, final, mapa: list | None = None) -> list[np.ndarray
                 mapas.append((u[a1:b1 + 1].copy(),
                               falta + np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(Y, axis=0), axis=1))]))
         rondas.append(np.vstack(partes_y))
-        if not a.fallas and (mejor_largo is None or a.medidas["largo"] < mejor_largo):
+        if not a.fallas and _gana(a.medidas["largo"], mejor_largo, ajuste):
             mejor, mejor_largo = len(rondas), a.medidas["largo"]
     if mejor == 0:
         raise TrazadoError(f"{spec.slug}: ninguna ronda del apretado cumple la secuencia y los límites")
@@ -6408,11 +6412,16 @@ def animar_largo(A: PoseVideo, B: PoseVideo, solido=None, buscar=None,
     # Si en el apretado de la ficha (`aprieta_como_ficha`) un nodo salta más de SALTO, se repite firme
     # (`_tramo_apretar`): en el tensor con el remate por debajo, las vueltas al firme saltaban 0,36 d en
     # el primer cuadro, sueltas de su pose porque el resorte se aflojaba. Solo entonces: la presilla no cambia.
+    # También si el nudo se queda sin apretar: el remate del tensor ajustable, que dobla cerrado, paraba a 1,6 d de
+    # las vueltas y llegaba a ellas de un salto, en los últimos 9 cuadros (22 dic).
     from .fisica.atar import SALTO, saltos
-    if B.apretar is not None and max(saltos(c.X), default=0.0) > SALTO:
+    lejos = lambda k: float(np.max(np.linalg.norm(k.X[-1] - B.X, axis=1)))
+    salta = B.apretar is not None and max(saltos(c.X), default=0.0) > SALTO
+    if salta or (B.apretar is not None and lejos(c) > LIMITE_FIN):
         tr7 = _tramo_apretar(A, B, firme=True)
         c7, fases7 = reintentar(tr7)
-        if c7 is not None and max(saltos(c7.X), default=0.0) < max(saltos(c.X), default=0.0):
+        if c7 is not None and (max(saltos(c7.X), default=0.0) < max(saltos(c.X), default=0.0) if salta
+                               else lejos(c7) < lejos(c) and max(saltos(c7.X), default=0.0) <= SALTO):
             tr, c, fases = tr7, c7, fases7
     # Si al asentarse la cuerda no llega a la pose, se repite con el asentado firme (`_asentado`):
     # en el paso 4 del tensor ajustable con el remate por debajo (16 dic), las vueltas al firme se
