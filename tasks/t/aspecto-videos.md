@@ -197,3 +197,9 @@ La lámina dice cuál es la de hoy y qué cambia en cada opción, como la pidió
 - Pruebas: `tests/test_prueba_aspecto_videos.py`, `tests/test_prueba_brillo.py`, `tests/test_prueba_cinta.py`, `tests/test_prueba_luz.py`, `tests/test_lado.py`, `tests/test_prueba_junto.py` y `tests/test_prueba_tarjeta.py`.
 - En un worktree, `NUDOS_ENTRADAS` y `NUDOS_RECURSOS` van a las carpetas de A:, y `PYTHONPATH` al worktree y a Videos Scout.
 - Todo queda en `D:/nudos/aspecto-videos/`; los cuadros sueltos, en `trabajo/mesa/`.
+
+### La franja de la foto de 16K, ya sacada (23 dic)
+
+- **El video de la mesa** (20 s, `D:/nudos/aspecto-videos/junto-mesa-ballestrinque.mp4`): 6,2 GB de pico, 6 minutos de tarjeta. No titila: lo único que salta es la tarjeta al entrar. La cinta blanca llega a 205–218 de 255 con luz y baja a unos 95 en la sombra del palo, unos 3 segundos al pasar del paso 2 al 3.
+- **La prueba del perímetro se paró por memoria** con 9,4 GB suyos, con la escena ya armada y antes del primer cuadro.
+- **La franja ya sacada:** `prueba_junto` la pasa a Blender si está `trabajo/junto/franja.npy` (`filas_hdr`, de la rama de la prueba del pasto, de −30° a 40°), y `prueba_luz.py` anota la memoria con la escena armada y en el primer cuadro. Solo en la prueba: los videos siguen abriendo la foto entera.

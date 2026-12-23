@@ -33,6 +33,9 @@ PRACTICA = {"perimetro-de-estacas": (("estaca", 1.0), ("estaca-cerca", 1.5), ("p
 # comedor (`escenas.CORRIDA`): hacia dónde (grados), cuánto se corre y entre qué distancias pasa de uno al otro (d). Va en el lote de
 # la escena: las otras tomas y las demás escenas de la tienda no cambian.
 CORRIDA = {"perimetro-de-estacas": (200.0, 600.0, 200.0, 360.0)}
+# La franja de la foto de 16K ya sacada (`escenas.FRANJA`, entera), si está en la carpeta: Blender la lee en vez de abrir la foto
+# entera, que ocupa 4,2 GB mientras se arma la escena. La saca `filas_hdr`, de la prueba del pasto (rama prueba-pasto).
+FRANJA = "franja.npy"
 
 
 def _carpeta() -> Path:
@@ -90,7 +93,11 @@ def practica(slug: str, pkl: str, probar: str = "") -> None:
     cuadros = pocos(cuadros) if probar else cuadros
     base = _carpeta() / f"practica-{slug}{'-prueba' if probar else ''}"
     ruta = dibujo.lote(e, escena, slug, base, cuadros, *TAM, muestras=0)      # las muestras las pone `con_aspecto`
-    ruta.write_text(json.dumps(con_aspecto(json.loads(ruta.read_text(encoding="utf-8")), slug, escena)), encoding="utf-8")
+    lote = con_aspecto(json.loads(ruta.read_text(encoding="utf-8")), slug, escena)
+    if (_carpeta() / FRANJA).exists():
+        for x in lote["lugares"]:
+            x["franja"] = str(_carpeta() / FRANJA)
+    ruta.write_text(json.dumps(lote), encoding="utf-8")
     (base / "tomas.json").write_text(json.dumps([t for _, t in cuadros]), encoding="utf-8")
     # prueba_luz.py es render/blender/lugares.py con la luz, el naranja y la cinta de los 33.
     with open(base / "blender.log", "w", encoding="utf-8") as log:
