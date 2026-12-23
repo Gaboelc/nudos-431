@@ -441,7 +441,7 @@ def objetos_previa(escena: str, e, cuadros: list[int]) -> list[dict]:
             out.append({"tipo": "cilindro", "a": (a + c - q["antes"] * w).tolist(), "b": (b + c + q["despues"] * w).tolist(),
                         "r": q["r"], "color": tuple(m * (0.8 + 0.1 * (i % 4)) for m in MADERA), "matriz": mov})
         q = l.objeto("tronco-10").datos
-        out.append({"tipo": "cilindro", "a": q["a"], "b": q["b"], "r": q["r"], "color": MADERA, "matriz": quieto})
+        out.append({"tipo": "cilindro", "a": q["a"], "b": q["b"], "r": float(np.mean(q["r"])), "color": MADERA, "matriz": quieto})
         out.append({"tipo": "cilindro", "a": [*L.ARBOL_LENA, 0.0], "b": [*L.ARBOL_LENA, 700.0], "r": L.ARBOL_LENA_R,
                     "color": MADERA, "matriz": quieto})
         r = l.objeto("rama").datos

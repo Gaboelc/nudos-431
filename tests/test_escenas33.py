@@ -2881,6 +2881,15 @@ def test_la_vuelta_de_la_lena_se_deshace_como_se_hizo_al_reves():
     assert EB.DESHACE == ("paso 4", "paso 5")
 
 
+def test_la_previa_de_la_lena_dibuja_cada_palo_con_un_solo_grosor():
+    """El tronco de al lado trae el radio de cada punta, y Blender no podía dibujar el cilindro (23 dic)."""
+    from nudos.escenas33 import previa as EP
+    e, _ = _escena_de_la_lena()
+    palos = [o for o in EP.objetos_previa("atado-de-lena", e, [0, len(e.X) - 1]) if o["tipo"] == "cilindro"]
+    assert len(palos) > 10
+    assert all(np.ndim(o["r"]) == 0 and o["r"] > 0 for o in palos)
+
+
 def test_la_lena_que_no_sube_o_que_no_vuelve_al_suelo_es_una_falla():
     assert any("sube" in f for f in _escena_de_la_lena(sube=20.0)[0].fallas)
     assert any("no vuelve al suelo" in f for f in _escena_de_la_lena(vuelve=3.0)[0].fallas)
