@@ -205,6 +205,7 @@ error:
     El nudo se termina con el chicote por encima de la diagonal y se tira del firme: el
     chicote no queda atrapado, las vueltas se desenrollan del poste y la cuerda se suelta.
     Después, el ballestrinque bien hecho aprieta el poste y aguanta el mismo tirón.
+  uso: tirar-del-firme
   encuadre:
     x: [-3.5, 3.5]
     y: [-4.5, 3.5]

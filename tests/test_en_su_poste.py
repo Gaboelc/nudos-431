@@ -1,0 +1,125 @@
+"""La falla de un nudo que va en un poste (nudos/en_su_poste.py). La corrida entera es larga: va con
+`python -m nudos prueba-falla`."""
+import math
+from dataclasses import replace
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+
+from nudos import en_su_poste as E
+from nudos.anfitrion import solido
+from nudos.fisica.usar import Usado
+from nudos.spec import cargar
+
+
+def _enrollada(n, r=2.0, zc=2.5):
+    """Una cuerda que da n vueltas a un poste a lo largo de x y sale, derecha, hacia quien mira."""
+    a = np.linspace(0, 2 * math.pi * n, max(2, int(60 * n)))
+    firme = np.column_stack([np.zeros(20), -r - np.linspace(6, 0.3, 20), np.full(20, zc)])
+    return np.vstack([firme, np.column_stack([0.2 * a, -r * np.cos(a), zc + r * np.sin(a)])])
+
+
+def _con(spec, uso):
+    return replace(spec, error=replace(spec.error, uso=uso))
+
+
+def test_cuando_la_falla_va_en_su_poste():
+    """El as de guía sigue con el poste en la gaza (fisica.usar); un nudo que va en un poste usa el suyo."""
+    guia, balle = cargar("as-de-guia"), cargar("ballestrinque")
+    assert guia.error.uso == "tirar-del-firme" and not E.va_en_un_poste(guia)
+    assert E.va_en_un_poste(_con(balle, "tirar-del-firme"))
+    assert not E.va_en_un_poste(_con(balle, None)) and not E.va_en_un_poste(cargar("amarre-cuadrado"))
+    assert not E.va_en_un_poste(replace(balle, error=None))
+
+
+def test_las_vueltas_que_da_al_poste():
+    poste = solido(cargar("ballestrinque").anfitrion)
+    for v in (0.5, 1.0, 2.5):
+        assert E.vueltas(_enrollada(v, zc=poste.zc), poste) == pytest.approx(v, abs=0.02)
+
+
+def _firme_de_lado(n):
+    """La de `_enrollada`, con la punta del firme a un lado del nudo, como en la ficha, y no enfrente."""
+    X = _enrollada(n)
+    k = np.linspace(1, 0, 20)[:, None]
+    X[:20] += k * (14.0, 3.0, -2.0)
+    return X
+
+
+@pytest.mark.parametrize("lado", [1.0, -1.0])
+def test_la_mano_se_pone_enfrente_del_nudo_y_tira_derecho(lado):
+    """Sin giros bruscos, sin estirar el firme antes de llegar y sin que importe de qué lado esté la punta."""
+    poste = solido(cargar("ballestrinque").anfitrion)
+    X = _firme_de_lado(2.0) * (1.0, lado, 1.0)
+    P = E.camino(X, poste)
+    d = np.diff(P, axis=0) / np.linalg.norm(np.diff(P, axis=0), axis=1)[:, None]
+    toca = E.en_el_poste(X, poste)
+    assert np.allclose(P[0], X[:3].mean(axis=0)) and np.allclose(d[-1], (0, -lado, 0)) and np.allclose(P[:, 2], P[0, 2])
+    assert P[-1][0] == pytest.approx(X[toca, 0].mean()) and np.einsum("ij,ij->i", d[1:], d[:-1]).min() > math.cos(0.2)
+    firme = np.linalg.norm(np.diff(X[:toca[0] + 1], axis=0), axis=1).sum()
+    assert np.linalg.norm(P - X[toca[0]], axis=1)[:-2].max() < firme + poste.rb
+    mano = E.ManoEnfrente([0], (1, 0, 0), puntos=P)
+    for avance, k in ((0.0, 0), (1e3, -1)):
+        mano.rapidez(1.0, avance)
+        assert np.allclose(mano.direccion, d[k])
+
+
+def test_tira_hasta_que_la_cuerda_queda_libre(monkeypatch):
+    """Con el poste y el nudo un poco más arriba, para que la mesa no apriete la cuerda, y el poste más largo, para
+    que no salga por la punta. Lo que sale va a la altura de la ficha y se corta con la cuerda ya libre."""
+    anf = cargar("ballestrinque").anfitrion
+    X, visto = _firme_de_lado(2.0), {}
+    lejos = X - (0.0, 30.0, 0.0)
+
+    def usar(x, manos, poste, maximo):
+        visto.update(X=x, mano=manos[0], poste=poste, maximo=maximo, ajustes=(E.U.DESHECHO, E.U.VISC_USO))
+        xs = [x] * 10 + [lejos + (0.0, 0.0, E.ALZA)] * 90
+        return Usado(xs, [[y[0]] for y in xs], poste, {"quieto": (0, 5), "usar": (5, 99)}, [], {"termina": "tiempo"}, ["poste"])
+
+    monkeypatch.setattr(E, "usar", usar)
+    antes = E.U.DESHECHO, E.U.VISC_USO
+    u = E.tirar(X, anf)
+    assert visto["ajustes"][0] > E.MAXIMO == visto["maximo"] and visto["ajustes"][1] == E.AIRE < antes[1]
+    assert (E.U.DESHECHO, E.U.VISC_USO) == antes      # los demás usos siguen con los suyos
+    assert np.allclose(visto["X"] - X, (0, 0, E.ALZA)) and visto["poste"].zc == pytest.approx(solido(anf).zc + E.ALZA)
+    assert (visto["poste"].desde, visto["poste"].hasta) == (anf.desde - E.LARGO, anf.hasta + E.LARGO)
+    assert list(visto["mano"].nodos) == [0, 1, 2] and visto["mano"].fuerza == E.FUERZA
+    n = 10 + int(E.DESPUES * 60) + 1
+    assert len(u.X) == len(u.manos) == u.medidas["cuadros"] == n and u.fases == {"quieto": (0, 5), "usar": (5, n - 1)}
+    assert np.allclose(u.X[0], X) and np.allclose(u.X[-1], lejos) and np.allclose(u.manos[-1][0], lejos[0])
+    assert u.solido is None and u.utileria == [] and u.fallas == [] and u.medidas["libre"] == pytest.approx(10 / 60, abs=0.01)
+    # Si se corre hasta la punta del poste de la ficha, no sirve: saldría por ahí y no por desenrollarse.
+    assert any("se corre por el poste" in f for f in E.tirar(X + (13.0, 0.0, 0.0), anf).fallas)
+    # Si aguanta, no se corta.
+    monkeypatch.setattr(E, "usar", lambda x, *a, **k: Usado([x] * 50, [[x[0]]] * 50, None, {"quieto": (0, 49)}, [], {"termina": "detenida"}))
+    u = E.tirar(X, anf)
+    assert len(u.X) == 50 and u.medidas["libre"] is None and u.medidas["vueltas"] == pytest.approx((2.0, 2.0), abs=0.1)
+
+
+def test_la_falla_tiene_que_verse(monkeypatch):
+    """Bien hecho, el nudo se detiene con sus vueltas; con el error, la cuerda queda libre."""
+    casos = {"b": dict(termina="detenida", vueltas=(2.6, 2.4), libre=None), "m": dict(termina="tiempo", vueltas=(2.6, 0.4), libre=5.0),
+             "corre": dict(termina="tiempo", vueltas=(2.6, 2.5), libre=None), "pierde": dict(termina="detenida", vueltas=(2.6, 1.6), libre=None),
+             "queda": dict(termina="detenida", vueltas=(2.6, 0.4), libre=None)}
+    monkeypatch.setattr(E, "tirar", lambda X, anf: Usado([], [], None, {}, [], dict(casos[X])))
+    for bien, mal, fallas in (("b", "m", 0), ("b", "queda", 1), ("corre", "m", 1), ("pierde", "m", 1), ("m", "b", 2)):
+        ub, um = E.bien_y_mal(bien, mal, None)
+        assert len(ub.fallas) + len(um.fallas) == fallas, (bien, mal)
+
+
+def test_con_que_nudos_se_arma(monkeypatch):
+    """Con la última pose del video y con lo atado con el error o, sin atar, con su última pose."""
+    monkeypatch.setattr("nudos.animar.poses_atado", lambda m: [None, SimpleNamespace(X="bien")])
+    monkeypatch.setattr("nudos.animar.poses_con_error", lambda m, pasos: [None, SimpleNamespace(X="pose")])
+    monkeypatch.setattr(E, "bien_y_mal", lambda b, m, anf: (b, m, anf))
+    spec = SimpleNamespace(anfitrion="poste")
+    assert E.falla(spec, None) == ("bien", "pose", "poste")
+    assert E.falla(spec, None, terminado="atado") == ("bien", "atado", "poste")
+
+
+def test_animar_no_lo_importa():
+    """Agregar o cambiar esta falla no vuelve a atar ningún nudo."""
+    from nudos import cache
+    for modulo in ("nudos.animar", "nudos.construir"):
+        assert "nudos.en_su_poste" not in cache.cierre(modulo)
