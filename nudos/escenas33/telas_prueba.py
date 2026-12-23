@@ -412,7 +412,7 @@ BLENDER = {"bandera": (_en_la_bandera, "bandera-medio", 216 + 120, 6.0), "tienda
            "lona": (_quieta_hoy("lena", {"lona-pila": "lona"}), "pila-lona", 120, 6.0)}
 
 
-SIN_SUELO = {"bandera-medio"}       # las tomas donde la tierra no entra: van sin el pasto, que pide casi toda la memoria
+SIN_SUELO = {"bandera-medio"}       # las tomas donde la tierra no entra: van sin el pasto, que pide cerca de 2 GB
 
 
 def blender(tela: str, version: str, toma: str = "", solo: str = "", muestras: int = 16) -> None:

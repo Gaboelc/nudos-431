@@ -97,6 +97,7 @@ Ningún subpaso sin converger; nada baja de 122 d del suelo ni entra en la cuerd
 - El motor: una corrida por nudo, porque cada escena tiene su viento. Tres banderas, cuatro tiendas, la toalla y la lona, de unos 15 s cada una, son cerca de una hora y cuarto de un solo hilo, sin tarjeta. Pesan entre 140 y 230 MB, según se guarden los nodos del motor o las mallas enteras de la tienda.
 - El dibujo: nada por cuadro. Ningún 4K de los 33 está hecho, así que no se repite ninguno; sí las previas de esos nueve nudos.
 - El código que falta: que cada una de las nueve escenas pida su tela con su propio viento y la entregue por cuadro. El dibujo de las escenas ya recibe telas por cuadro (`dibujo.telas_de`, que hoy usa el saco). Falta también que la tela siga entre fases: la bandera al bajar (cornamusa) y la lona y la tienda después de «soltar», donde la cuerda deja de tirar. Eso no está probado.
+- Lo ya guardado: ningún atado se repite. Los archivos del motor que tocó esta prueba no están entre los que sellan el atado (`nudos.animar`), los modelos ni los cuerpos girados.
 - Lo que no se mueve con la tela: las cuerdas. Aquí cada tela va sujeta a donde está hoy su cuerda.
 
 **La recomendación** (decide Gabriel):
