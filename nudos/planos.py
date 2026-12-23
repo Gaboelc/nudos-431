@@ -222,7 +222,7 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
               sigue=True),
         Plano("estaca-tensa", (), (), ((0.0, "estaca-cerca"),), minimo=4.0, silencio=SILENCIO),
         Plano("lejos", (Voz("cierre"),), (Motor("las otras estacas", 4.0, rampa=True, espera=0.2),),
-              ((0.0, "perimetro"), (0.7, "perimetro-lejos")), minimo=9.5, cola=FIN_CAPITULO),
+              ((0.0, "perimetro"), (0.8, "perimetro-lejos")), minimo=9.5, cola=FIN_CAPITULO),
     ),
     # El tensor ajustable (el ejemplo 1 de la regla): la estaca de cerca, el tensor que se corre por la cuerda floja,
     # las vueltas que se traban cuando la tienda tira, la ráfaga en la tela y en el nudo, y de la estaca a la tienda.
