@@ -137,3 +137,30 @@ def test_apretado_quieto_solo_da_por_apretado_por_rondas_a_los_de_la_tabla():
     m = lambda slug, a, b: SimpleNamespace(spec=SimpleNamespace(slug=slug), pasos=[a], apretado=b)
     assert an.apretado_quieto(m("rizo", r(10), r(8))) and not an.apretado_quieto(m("tensor", r(10), r(8)))
     assert an.apretado_quieto(m("tensor", r(10), r(10))) and an.apretado_quieto(m("tensor", r(10), None))
+
+
+def test_si_el_apretado_no_llega_a_la_ficha_se_repite_firme(monkeypatch):
+    # El remate del tensor ajustable paraba a 1,6 d de las vueltas y llegaba a ellas de un salto, en los últimos cuadros.
+    from nudos.fisica import atar
+    X = np.column_stack([np.arange(20) * 0.2, np.zeros(20), np.full(20, 0.5)])
+    B = an.PoseVideo(n=4, X=X, h=0.2, o=0.0, largo=3.8, cola=0.0, ficha=X, h_ficha=0.2, resaltado=None, esperada=None,
+                     modo="firme", apretar=[X, X])
+    pedidos = []
+
+    def tramo(A, B, firme=False):
+        pedidos.append(firme)
+        return an.Tramo(4, "apretar", X.copy(), X.copy(), [SimpleNamespace(G=X, firme=firme) for _ in range(30)], {"apretar": (0, 29)})
+
+    def seguir(x0, g, solido=None, desde=None):
+        return SimpleNamespace(X=[X, X + [lejos[g[0].firme], 0.0, 0.0]], esperas=0, newton=0, medio=None)
+    monkeypatch.setattr(an, "_tramo_apretar", tramo)
+    monkeypatch.setattr(an, "_huella_guia", lambda tr: tr.guia[0].firme)
+    monkeypatch.setattr(atar, "seguir", seguir)
+    monkeypatch.setattr(atar, "comprobar", lambda *a, **k: [])
+    monkeypatch.setattr(atar, "saltos", lambda Y: [0.0])
+    for lejos, espera in (({False: 0.1, True: 0.0}, [False]), ({False: 1.6, True: 0.05}, [False, True])):
+        pedidos.clear()
+        a = an.animar_largo(B, B)
+        assert pedidos == espera and a.fallas == []
+    lejos = {False: 0.5, True: 0.9}           # si firme queda más lejos, el de antes
+    assert an.animar_largo(B, B).medidas["distancia_final"] == pytest.approx(0.5)
