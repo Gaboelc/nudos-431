@@ -4,7 +4,6 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-- **Cerrar PDF2MD un rato** (22 dic; preguntada): su `llama-server` usa 13,6 GB y quedan 2,9 libres; la suite entera del atado necesita más de 8 y tarda unos 20 minutos. No es de este proyecto y nadie lo toca. Recomendación: cerrarlo cuando termine lo que esté haciendo, unos 30 minutos.
 - **El apretado de la eslinga de barril** (22 dic, de no-atan; **espera** la corrección del paso 4, que cambia los dos finales): `D:/nudos/no-atan/barril/eslinga-de-barril-dos-finales.png`. ¿El video termina como la ficha? Con el del motor, el firme se sale de la tapa y un lado del nudo se corre hacia el fondo; la medida lo daba por más apretado y aquí se equivoca. Recomendación: el de la ficha, como en el arnés de hombre («B, como la ficha»).
 - **La escena de la liberación rápida con el apretado C** (22 dic; **espera** la pieza del atado y la previa de las escenas): eligió la C. Se le muestra la escena con el nudo más apretado, cómo aguanta la ráfaga y cómo se suelta.
 - **El 4K del as de guía con el prusik corregido** (22 dic; **espera** el filtro 1 del prusik): de 2:41 a 2:47, dibujado otra vez («Sí, corregirlo»). Al mostrárselo, preguntarle si el de antes ya está en YouTube: habría que subirlo de nuevo.
