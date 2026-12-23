@@ -133,9 +133,11 @@ def test_cada_cosa_de_la_revision_cae_en_su_lugar_del_nudo_apretado(modelo, apre
     for mira in [r.mira for r in modelo.spec.video.verificacion if r.mira]:
         s = montaje.region_mira(modelo, poses, mira)
         q = vj.donde_queda(B, X, s)
-        assert B.cortes[1] * B.h <= q[0] < q[1] < B.cortes[2] * B.h, mira
+        assert B.cortes[1] * B.h <= q[0] <= q[1] < B.cortes[2] * B.h, mira
         p = en(X, 0.5 * (q[0] + q[1]))
         assert abs(p[1]) < 5.0 and p[0] > -5.0, (mira, p)
+        # En el extremo del nudo hacia donde sale la etiqueta: desde el medio tapaba las vueltas y el cruce de la gaza.
+        assert p[1] < -2.0, (mira, p)
     # En la pose misma no se corre, y lo de la otra cuerda tampoco cambia.
     for u in (2.0, 20.0, 45.0):
         s = 0.5 * (B.cortes[1] + B.cortes[2] - 1) * B.h + np.array([u, u + 1.0])
