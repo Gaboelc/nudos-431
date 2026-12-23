@@ -36,9 +36,17 @@ Abierta el 6 dic. El atado de diagnóstico lo corrió Gabriel del 5 dic 20:15 al
   - **El roce:** 0,27 contra la madera (medido con la cuerda y el palo de Gabriel), 0,35 entre cuerdas y `EPS_ROCE` = 2,5e-4 d por paso (el motor usa 1e-3).
   - **La tensión:** la cuerda en reposo mide 0,997 de lo dibujado, unos 60 N (EA = 20 000 N por 0,3 %; el comentario de `balde.py` dice 100 y está mal, el valor que usa no cambia), entre los nodos 40 y 329 en la de antes y 46 y 325 en la aprobada: desde que el firme empieza a rodear el palo hasta el último punto que lo toca. En la `-lugar-e`, entre el 50 y el 665.
   - **Las dos formas de apretar:** la ficha sigue las rondas de `apretar.AJUSTES` (20, con los dedos que juntan las vueltas a lo largo del palo: `corre` 0,002, `ancho` 3, `borde` 1,5, `chicote` 3). La `-lugar-e` parte del final del paso 6 y recoge lo que sobra alrededor del poste, en orden: las dos vueltas, la diagonal y la última (`piezas_lugar.apretar_vueltas`: 90 cuadros, nodos 118 a 680).
-  - **La comparación con la `-lugar-e` no es pareja:** su poste mide 5 d de radio y el palo de la ficha, 1,5. Tiene más cola (6,6 d contra 3,8) y más cuerda contra el palo (83 % contra 68 %). El giro es el mismo, 3,6 vueltas.
-  - **Apretar la ficha como la `-lugar-e` no parece el arreglo** (`scripts21/ficha_sobra.py`, sin motor): lo que esa forma quita es la cuerda que sobra, y en la ficha no sobra (0,04 d en la de antes, 0,01 en la aprobada). Falta saber si es el palo delgado: se prueba con la forma de la ficha en un poste de 5 d (`escenas33.puntas.ficha_en`) y la misma carga.
-- **Lo que sigue:** la suite entera en la punta de la cadena, `main` y el sello de las 15 piezas, de los diez y de lo que se sume. Después, las piezas de la ficha de los nueve.
+  - **Por qué resbala (23 dic, `scripts21/carga_palo.py`; el dibujo, `apretar-9/carga-palo-tira.png`):** influyen el grueso del palo y la forma de apretar; la cola, no. Con la misma carga, roce y tensión, y sin que sobre cuerda en ninguna (0,01 d; `scripts21/ficha_sobra.py`):
+
+    | Forma | Radio del palo | Cola | A 50 N baja | Con 111 N |
+    |---|---|---|---|---|
+    | Ficha aprobada | 1,5 d | 3,8 d | 2,8 d | se suelta |
+    | Ficha aprobada | 1,5 d | 6,6 d | 2,1 d | se suelta |
+    | Ficha aprobada | 5 d | 6,6 d | 4,7 d | baja 7,0 d, con sus cruces, y casi para |
+    | `-lugar-e` | 5 d | 6,6 d | 0,5 d | baja 2,1 d y para |
+
+  - **Lo que no se sabe:** si el apretado de la `-lugar-e` alcanza en el palo de 1,5 d. No hay una forma así atada en ese palo: `piezas_lugar.apretar_vueltas` está escrita para el poste de 5 d. Tampoco se sabe por qué ayuda, si no es por la cuerda que sobra. Se mira solo si falla la prueba de Gabriel. Con cuerda de 8 mm, los palos miden 2,4 y 8 cm de diámetro.
+- **Lo que sigue:** la suite entera en la punta de la cadena, `main` y el sello de las 15 piezas, de los diez y de lo que se sume. **Se sella solo el atado, sin guardar ninguna «En la práctica» de los 33** (la gestora, 23 dic): la segunda tanda, las telas y el pasto, cambia `video.codigo_33`, y lo guardado antes habría que atarlo otra vez. Los tres pilotos no cambian. Se sella cuando ella avise. Después, las piezas de la ficha de los nueve.
 
 - **La vista de atrás de las láminas (23 dic):** `atras()`, en mis guiones, daba la misma cara girada de cabeza. Estaban mal la media llave y el tensor de la ficha, y la del árbol de la tienda; la forma aprobada, por delante, estaba bien. Las verdaderas: `apretar-9/lamina-dos-caras.png` (`scripts21/caras.py`).
 
