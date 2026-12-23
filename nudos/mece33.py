@@ -22,8 +22,8 @@ import numpy as np
 
 from . import RAIZ, mece as M
 
-GUION = RAIZ / "render" / "blender" / "mece.py"
-CODIGO = ("nudos/mece.py", "nudos/mece33.py", "render/blender/mece.py")
+GUION = RAIZ / "render" / "blender" / "viento33.py"      # el pasto y las telas
+CODIGO = ("nudos/mece.py", "nudos/mece33.py", "render/blender/mece.py", "render/blender/viento33.py")
 FPS = 60
 FUERZA = M.FUERZAS["un-poco-mas"]     # rad: con M.PAREJO, el que Gabriel vio y aprobó
 CERCA, LEJOS = 180.0, 360.0           # d de la cámara: hasta aquí se mece entero, y desde aquí, nada
@@ -221,6 +221,7 @@ def poner(datos: dict, e, escena: str, carpeta: Path, aspecto: float, aviso=prin
 
 
 def guion(lote: Path) -> Path | None:
-    """El guion de Blender de un lote que mece su pasto, o None si no lo mece: entonces, el de siempre."""
+    """El guion de Blender de un lote en que el viento mece el pasto o mueve una tela, o None si no: entonces, el de siempre."""
     d = json.loads(Path(lote).read_text(encoding="utf-8"))
-    return GUION if any(L.get("mece") for L in d["lugares"]) else None
+    mueve = any(L.get("mece") or any(t.get("telas_motor") for t in L["cuadros"]["trabajos"]) for L in d["lugares"])
+    return GUION if mueve else None

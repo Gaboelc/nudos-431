@@ -207,7 +207,7 @@ def lote(e, escena: str, slug: str, carpeta: Path, cuadros: list[tuple[int, str]
 
 
 def dibujar(ruta: Path, aviso=print) -> None:
-    """Llama a Blender con el lote: render/blender/lugares.py o, si mece su pasto, render/blender/mece.py."""
+    """Llama a Blender con el lote: render/blender/lugares.py o, si el viento mueve algo, render/blender/viento33.py."""
     from ..blender import ejecutable
     from ..lugares import RENDER_LUGARES
     orden = [ejecutable(), "--background", "--factory-startup", "--python-exit-code", "1", "--python",

@@ -2,6 +2,7 @@
 (`nudos/fisica/telas.py`): los apoyos lisos, las capas, la tela cosida de varios paños y el aire sobre un cuerpo cerrado."""
 import json
 import re
+import sys
 from types import SimpleNamespace
 
 import numpy as np
@@ -16,6 +17,7 @@ from nudos.fisica import conjunto as C
 from nudos.fisica import telas as T
 from nudos.fisica import viento as W
 from nudos.fisica.tela import D_M
+from nudos.mece33 import guion
 from nudos.telas33 import dibujo as D
 from nudos.telas33 import pieza as P
 from nudos.telas33 import telas as S
@@ -385,7 +387,9 @@ def test_la_pieza_se_guarda_se_lee_y_se_junta_con_el_dibujo(monkeypatch, tmp_pat
     trabajos = [{"k": k, "movimientos": {"otro": np.eye(4).tolist()}} for k in (2, 5, 7, 7)]
     ruta = tmp_path / "lote.json"
     ruta.write_text(json.dumps({"lugares": [{"cuadros": {"trabajos": trabajos}}]}), encoding="utf-8")
+    assert guion(ruta) is None                       # sin tela ni pasto que se muevan, el guion de siempre
     D.en_el_lote(ruta, p)
+    assert guion(ruta).name == "viento33.py"
     t = json.loads(ruta.read_text(encoding="utf-8"))["lugares"][0]["cuadros"]["trabajos"]
     assert t[0] == trabajos[0] and set(t[2]["movimientos"]) == {"otro", "algo"}
     assert np.load(t[2]["telas_motor"]["tienda"]) == pytest.approx(V + [0, 0, 1.0], abs=1e-4)
@@ -394,10 +398,40 @@ def test_la_pieza_se_guarda_se_lee_y_se_junta_con_el_dibujo(monkeypatch, tmp_pat
     assert P.pieza("viento-a-la-estaca", e, tmp_path / "p", solo_guardada=True) is None
 
 
+def test_el_pasto_y_las_telas_se_ponen_en_cada_cuadro_con_un_solo_guion(monkeypatch):
+    """render/blender/viento33.py, con un bpy de mentira: en cada cuadro, primero las telas, luego lo de siempre y el viento del
+    pasto; y sin ninguna de las dos cosas, solo lo de siempre."""
+    from test_armado import modulo
+    nuestros = {p.stem for p in (RAIZ / "render" / "blender").glob("*.py")}
+    antes = {n: m for n, m in sys.modules.items() if n in nuestros}
+    for n in antes:
+        del sys.modules[n]
+    try:
+        v = modulo("viento33", monkeypatch)
+    finally:
+        for n in nuestros & set(sys.modules):
+            del sys.modules[n]
+        sys.modules.update(antes)
+    mece, telas, hecho = v.mece, v.telas33, []
+    U = mece.U
+    assert U is telas.U and U.seg.dibujar is telas.dibujar and telas._dibujar is mece.dibujar
+    monkeypatch.setattr(mece, "_dibujar", lambda escena, ts, poner, *_: [poner(t) for t in ts])
+    monkeypatch.setattr(mece, "poner_viento", lambda i: hecho.append(("pasto", i)))
+    monkeypatch.setattr(mece, "memoria", lambda *_: None)
+    monkeypatch.setattr(telas, "poner", lambda n, ruta: hecho.append((n, ruta)))
+    U.S = SimpleNamespace(lugar={})
+    U.seg.dibujar("escena", [{"k": 0}], lambda t: hecho.append(t["k"]))
+    assert hecho == [0]
+    hecho.clear()
+    mece.VA["imagen"] = "la del viento"
+    U.seg.dibujar("escena", [{"k": 1, "mece": 3, "telas_motor": {"tienda": "t.npy"}}], lambda t: hecho.append(t["k"]))
+    assert hecho == [("tienda", "t.npy"), 1, ("pasto", 3)]
+
+
 # --------------------------------------------------------------------------
 # Lo ya hecho no se vence
 # --------------------------------------------------------------------------
-NUEVOS = ("nudos/fisica/telas.py", "nudos/telas33/", "render/blender/telas33.py")
+NUEVOS = ("nudos/fisica/telas.py", "nudos/telas33/", "render/blender/telas33.py", "render/blender/viento33.py")
 
 
 def test_las_telas_no_entran_en_ninguna_huella_de_lo_ya_hecho():

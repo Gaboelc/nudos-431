@@ -90,7 +90,7 @@ def test_el_dibujo_de_una_escena_con_viento_mece_solo_lo_de_cerca(monkeypatch, t
     texto, guion = _lote(monkeypatch, tmp_path, "viento-a-la-estaca", "tensor-ajustable", cuadros)
     d = json.loads(texto)["lugares"][0]
     assert [j["mece"] for j in d["cuadros"]["trabajos"]] == [0, 1, 2, 0]          # antes del viento y de lejos, el quieto
-    assert guion.endswith("render/blender/mece.py")
+    assert guion.endswith("render/blender/viento33.py")
     with np.load(d["mece"]["mapas"]) as z:
         assert z["mapas"].shape == (3, M.LADO, M.LADO, 2) and not z["mapas"][0].any() and np.abs(z["mapas"][1]).max() > 0.01
         assert z["t"] == pytest.approx([0.0, 2.5, 2.5 + 1 / 60])
