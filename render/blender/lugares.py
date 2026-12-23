@@ -2324,6 +2324,15 @@ U.plantas = al_suelo_del_cauce(U.plantas)
 U.hojas = al_suelo_del_cauce(U.hojas)
 
 
+def si_se_ve_el_suelo(poner):
+    """Una toma donde el suelo no se ve puede ir sin el pasto ni las plantas (`sin_plantas`): piden cerca de 2 GB."""
+    return lambda a, lugar: None if lugar.get("sin_plantas") else poner(a, lugar)
+
+
+for _n in ("matas", "cesped", "relleno", "plantas", "hojas"):
+    setattr(U, _n, si_se_ve_el_suelo(getattr(U, _n)))
+
+
 U.CONSTRUYE.update({"farol": farol, "modelo": modelo, "mosqueton": mosqueton, "asa": asa, "balde": balde, "saco": saco,
                     "tienda": tienda, "estaca": estaca, "anilla": anilla, "tronco": tronco, "rama": rama,
                     "atado": atado, "pila": pila, "lona-pila": lona_pila, "cancamo": cancamo, "roldana": roldana,
