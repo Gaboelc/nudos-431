@@ -2,9 +2,9 @@
 
 Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y qué destraba. Lo edita solo la gestora. Con más de 5 pendientes en «Ahora», la gestora no abre sesiones nuevas y se lo dice.
 
-## Decidido mientras dormías (23 dic)
+## Decidido mientras no estabas (23 dic)
 
-Lo que la gestora eligió con la opción recomendada, para que lo cambies si quieres. Nada de esto está publicado. Volviste a las 10:03 y **aprobaste las cinco**: los dobleces de las telas, el apretado de la mariposa alpina, el movimiento de la media llave en el árbol de la tienda, la tarjeta más chica de los reels y las dos etiquetas del prusik.
+Lo que la gestora elige con la opción recomendada mientras no estás («Me tengo que ir, mismo protocolo que anoche», 10:49), para que lo cambies si quieres. Todavía nada. Las cinco de la noche ya las aprobaste.
 
 
 Para que lo veas, sin nada que decidir:
@@ -16,10 +16,7 @@ Para que lo veas, sin nada que decidir:
 
 ## Ahora
 
-- **La previa del prusik** (23 dic, del prusik; lista en los dos formatos): `D:/nudos/prusik/previa-23dic/videos/prusik/prusik-previa.mp4` (3 min 28 s) y `prusik-previa-vertical.mp4` (59,9 s). Lleva el movimiento y el apretado que aprobaste, ahora con la imagen del video. «Error común», «Otro error» y «En la práctica» salen con su aviso de pendiente. Nadie ha escuchado las voces: mira el video con sonido. Las dos etiquetas de la revisión ya están a la derecha del nudo (1:25 y 1:31). Recomendación: aprobar el movimiento, el apretado y la imagen.
-- **El permiso para publicar las páginas del prusik, del tensor ajustable, de la eslinga de barril y del as de guía** (22 dic; **espera** la integración): los tres pasaron el filtro 1. En el prusik, la ficha corregida reemplaza el aviso; en el tensor ajustable, el paso 4 con el chicote por debajo. En el as de guía, el nudo terminado más junto (ficha aprobada el 23 dic, sin volver a atarla). Se piden juntas para publicar una sola vez.
-- **El 4K del as de guía con el prusik corregido** (22 dic; el filtro 1 del prusik, pasado; **espera** la integración y el turno de la tarjeta): de 2:41 a 2:47, dibujado otra vez («Sí, corregirlo»). Al mostrárselo, preguntarle si el de antes ya está en YouTube: habría que subirlo de nuevo.
-- **La escena del perímetro, con todos los tramos tensos** (23 dic, de las escenas; lista): `D:/nudos/escenas-33/perimetro-tenso-h.mp4` y `perimetro-tenso-v.mp4`, 9 s cada una, desde que se tensa la cuerda. Lo único que cambia es que los tramos van casi rectos de estaca a estaca; sin fallas. Recomendación: aprobarla.
+- **El 4K del as de guía con el prusik corregido** (22 dic; el filtro 1 del prusik, pasado; **espera** la segunda tanda y el turno de la tarjeta): de 2:41 a 2:47, dibujado otra vez («Sí, corregirlo»). Al mostrárselo, preguntarle si el de antes ya está en YouTube: habría que subirlo de nuevo.
 - **El video corto con todo el aspecto elegido** (23 dic, del aspecto): `D:/nudos/aspecto-videos/junto-ballestrinque-ligero.mp4`, 30 s: 20 de mesa (la que ya aprobaste, sin el arreglo de la tarjeta) y 10 del perímetro, que es lo nuevo. Ahí la cuerda todavía va con comba; los tramos tensos son los de la escena de arriba. Lo que hay que mirar es la luz, el pasto y la cuerda blanca. Recomendación: aprobar el aspecto del perímetro.
 - **El final de la leña, con la punta acostada** (23 dic, de las escenas; listo): `D:/nudos/escenas-33/lena-suelta-2-h.mp4` y `lena-suelta-2-v.mp4`, 10 s cada uno. Desde los 4 s, la mano abre la última vuelta y la suelta, y a los 2 s la cuerda queda acostada en el suelo. Trae una toma que no has visto, un poco más de lejos y centrada. En el vertical, esa toma mira la leña más desde su punta, porque de lado la cuerda no cabe. Lo de antes de los 4 s es igual a lo que aprobaste. Recomendación: aprobar los dos.
 - **La media llave en el árbol de la tienda, la escena entera** (23 dic, de las escenas; lista): `D:/nudos/escenas-33/arbol-f-3-h.mp4` y `arbol-f-3-v.mp4`, 31 s cada una, sin voz. Se ata, se aprieta sin el gancho, y a los 19 s una toma nueva mira la cuerda desde arriba durante la ráfaga: el tirón se ve a los 27 s y el nudo no se corre. En esa toma, el nudo se ve pequeño en la horizontal; de cerca está de los 12 a los 16 s. La tienda es una caja quieta: su tela se mueve cuando entre la segunda tanda. Recomendación: aprobar las dos.
