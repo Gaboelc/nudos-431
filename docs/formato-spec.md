@@ -26,6 +26,7 @@ Los ejemplos son los nudos publicados: `specs/as-de-guia.yaml`, el más completo
 | `alternativas` | para la ficha | Lista de otros nudos que convienen en su lugar, cada uno con `nudo` (su nombre) y `cuando` (en qué caso conviene más que este). Si el otro nudo está en el libro, usa el mismo nombre de su ficha. |
 | `seguridad` | no | Solo cuando aplica. Si el nudo tiene usos con personas, sigue la postura de seguridad del libro (D1 del plan). |
 | `encuadre` | no | Zona de la mesa que se muestra, como `x: [mín, máx]` e `y: [mín, máx]`. Si falta, se calcula con todos los pasos. |
+| `giro` | no | Cuánto se gira el nudo sobre la mesa en las imágenes de la ficha, en el visor y en el video: 0, 90, 180 o 270 grados, en contra del reloj visto desde arriba (ver «El giro, los números y la flecha»). Sin él, 0. |
 | `anfitrion` | no | El objeto alrededor del que se ata el nudo, por ejemplo un poste o los dos palos de un amarre (ver abajo). |
 | `dos_firmes` | no | Solo en un nudo que se ata en medio de la cuerda, como la mariposa alpina: `true` dice que la cuerda termina en otro firme y no en un chicote (ver «En medio de la cuerda»). Sin él, `false`. |
 | `cuerdas` | no | Solo en los nudos de dos o más cuerdas: el nombre, el grosor y el color de cada una (ver abajo). Un nudo de una sola cuerda no lo lleva. |
@@ -467,11 +468,37 @@ Lo que hace la plantilla (`nudos/plantillas/puno.py`; ver «El puño de mono» e
 | `voz` | Para el video. Lo que dice la voz en este paso: lo mismo que `texto`, dicho como lo diría quien enseña al lado (ver «Video»). |
 | `trazado` | Segmentos o tramos en el orden de la cuerda. Cada segmento aparece una sola vez. Con varias cuerdas, un mapa por cuerda (ver arriba). |
 | `secuencia` | La secuencia de cruces (ver abajo). Si el paso no tiene cruces, se escribe `""`. Con varias cuerdas, un mapa por cuerda. |
-| `resaltar` | Opcional. Con `desde` y `hasta` marca el tramo que se mueve en este paso. |
+| `resaltar` | Opcional. Con `desde` y `hasta` marca el tramo que se mueve en este paso. Si son dos tramos de la misma cuerda, una lista de dos, en el orden de la cuerda (v2.3; ver abajo). |
+| `numeros` | Opcional. Los números que van encima de la imagen, uno por vuelta (ver abajo). |
+| `flecha` | Opcional. La flecha que rodea una cuerda en la imagen (ver abajo). |
 | `anillo` | Solo en el último paso de un nudo que termina en un anillo, en lugar de `trazado`, `secuencia` y `resaltar`: `{radio: 4}` (ver «El anillo»). |
 | `hasta` | Solo en un nudo de plantilla, en lugar de `trazado`, `secuencia` y `resaltar`: hasta dónde llega el paso (ver arriba). El tramo que se mueve es lo que agrega el paso. |
 
 En un nudo de plantilla, el paso lleva `titulo`, `texto`, `voz` y `hasta`.
+
+### El giro, los números y la flecha
+
+Son para un nudo que no se entiende con la vista de siempre, como el prusik (v2.2). Cambian solo cómo se ve: la cuerda, los cruces, el `modelo.json`, la hoja de revisión y el atado del video son los mismos. Por ahora van solo en un nudo sin anfitrión, sin plantilla y sin anillo.
+
+```yaml
+giro: 90
+pasos:
+  - titulo: Da la vuelta 2
+    …
+    numeros:
+      - {numero: 1, en: ["arriba-2[15]", "abajo-2[7]"]}
+      - {numero: 2, en: ["arriba-1[8]", "abajo-1[7]"]}
+    flecha: {alrededor: "gruesa[66]", hacia: izquierda}
+    resaltar:
+      - {desde: "llega[0]", hasta: "arriba-1[-1]"}
+      - {desde: "abajo-1[0]", hasta: "sale[-1]"}
+```
+
+- **`giro`** gira el nudo, no la cámara: la luz, la mesa y la vista son las de todos. Los segmentos y los encuadres se escriben sin girar. Vale para todas las imágenes de la ficha: los pasos, el error común y el terminado. Por detrás, el nudo se voltea como una página tal como se ve por delante. El video lo mira desde el mismo lado: ahí gira la cámara alrededor del nudo (`video.az_de_la_ficha`), y en vertical, como en los demás nudos, puede elegir otro lado para acercarse. Por ahora, la revisión del video de un nudo girado no lleva `lado: detras`: `montaje._voltear` lo voltearía sobre el eje sin girar.
+- **`numeros`** es una lista. Cada `numero`, de 1 a 9, lleva en `en` los puntos de la cuerda donde va, como `vuelta[3]`; puede ir en varios, si la vuelta queda a los dos lados. El que cae en lo que se mueve en el paso (`resaltar`) va en ámbar, y los demás en blanco. El punto dice a qué vuelta pertenece: el lugar exacto, cerca de él y sin tapar ninguna cuerda, lo busca la escena, como el de los nombres.
+- **`flecha`** rodea una cuerda en el punto `alrededor`: pasa por encima de ella hacia su `derecha` o su `izquierda`, siguiéndola desde su comienzo, baja por detrás y vuelve por debajo. Lo que queda detrás va a trazos. Se dibuja abierta a lo largo de la cuerda y más arriba que ella, para que no tape lo que pasa por delante (`FLECHA_ABRE` y `FLECHA_SUBE`, en `render/escena.js`).
+- **`resaltar` con dos tramos** (v2.3) es para lo que se mueve a la vez en dos partes de la cuerda, como los dos tramos del prusik: la vuelta nueva queda a cada lado de ellos y, entre las dos mitades, están las vueltas viejas y la gaza, que no se mueven. Va solo donde van los números y la flecha. Por ahora, el video usa el primero.
+- Los números y la flecha van en la imagen de cada paso, no en las del error común ni en las del terminado. En el visor se apagan con «Nombres». Si algún paso lleva `numeros`, «Cómo leer las imágenes» los explica en la ficha.
 
 ### El anillo
 
@@ -548,6 +575,7 @@ Cada tramo del último paso conserva el largo que le dio el trazado, así que el
 - **Se aprieta por rondas, 30 como máximo, y cada una se comprueba como un paso:** la secuencia del último paso y los mismos límites (con un anfitrión, también la penetración). El apretado es la ronda más apretada que los cumple. Si ninguna los cumple, es el último paso tal cual, así que el apretado nunca agrega fallas.
 - **Por detrás** es el nudo por detrás de siempre, el último paso volteado y relajado, apretado igual y con la secuencia invertida. Sobre el poste no hay reverso: se mira el mismo nudo apretado desde el otro lado.
 - **Con `apretar: false` no se aprieta:** `apretado` y `reverso_apretado` van en `null`, y el terminado es el último paso.
+- **Un anillo que da vueltas a otra cuerda no se aprieta por rondas.** Es el del prusik: dos cuerdas, una de ellas con `dos_firmes` (ver «Varias cuerdas»). Con las rondas, sus vueltas quedaban separadas, como en el último paso. Su terminado es una forma ya calculada (`nudos/anillo_apretado.py`), con tres vueltas lado a lado a cada lado de los dos tramos y la gaza corta y derecha por encima de ellos, y por detrás, la misma volteada como una página. Las dos cuerdas llegan hasta donde llegan en el último paso. Se comprueba como un paso, y si no cumple, sus fallas se ven. Un nudo con otras vueltas saldría con la secuencia equivocada: le tocaría su propia forma.
 - **Un nudo de plantilla no se aprieta,** porque su plantilla ya traza la cuerda tensa. El amarre terminado sigue siendo el último paso y su volteo rígido.
 
 `modelo.json` lleva los dos aparte, en `apretado` y `reverso_apretado` (`null` donde no hay). Las dos vistas del terminado en la ficha salen del apretado (`TERMINADO_APRETADO` en `nudos/imprimir.py`): Gabriel lo eligió el 11 de noviembre de 2026 con la página de prueba, `build/mejoras/apretado.pdf` de `python -m nudos mejoras`, que compara el terminado sin apretar, a medias y apretado.
@@ -620,7 +648,7 @@ video:
 | `paso` | El paso al que se llega por ella, desde el 2. Por ahora va una sola por paso. |
 | `trazado` | El trazado de la cuerda en esa posición, con los segmentos del nudo, distinto del trazado del paso. |
 
-No lleva `secuencia` ni `resaltar`: usa los del paso al que lleva, así que entre la posición intermedia y él no cambia ningún cruce. Se construye como un paso, y si tiene fallas, el video no se arma. Por ahora es solo de los nudos de una cuerda que no son de plantilla. En el ocho doble, el seno pasa por la vuelta todavía abierta de los pasos 2 y 3, y después la vuelta se cierra alrededor de él.
+No lleva `secuencia` ni `resaltar`: usa los del paso al que lleva, así que entre la posición intermedia y él no cambia ningún cruce. Tampoco lleva sus `numeros` ni su `flecha` (v2.2), que son de la imagen del paso. Se construye como un paso, y si tiene fallas, el video no se arma. Por ahora es solo de los nudos de una cuerda que no son de plantilla. En el ocho doble, el seno pasa por la vuelta todavía abierta de los pasos 2 y 3, y después la vuelta se cierra alrededor de él.
 
 ### La voz de «En la práctica»
 
@@ -684,7 +712,7 @@ Cada nudo avanza así: `borrador → modelado → cuerda-ok → publicado`. El e
    - la secuencia del error, después de relajar, difiere de la del paso correcto exactamente en los cruces de `invierte`; en un nudo de plantilla, es la que la plantilla escribe para la variante;
    - la secuencia del nudo por detrás es la del último paso con todos los cruces al revés. El amarre volteado con sus palos no se construye otra vez: es un giro rígido del último paso.
 6. En un anillo, cada cruce gira hacia el mismo lado que en el paso anterior. Con los senos de adentro abajo saldría el nudo en espejo, que tiene la misma secuencia y cumple los demás límites.
-7. El nudo terminado apretado, por delante y por detrás, tiene la secuencia del último paso (por detrás, invertida) y cumple los mismos límites. Lo garantiza cómo se elige: entre las rondas que los cumplen (ver «El nudo apretado»).
+7. El nudo terminado apretado, por delante y por detrás, tiene la secuencia del último paso (por detrás, invertida) y cumple los mismos límites. Lo garantiza cómo se elige: entre las rondas que los cumplen (ver «El nudo apretado»). El de un anillo que da vueltas a otra cuerda no se elige: se comprueba, y sus fallas son del nudo.
 
 **Dónde se buscan los cruces.** Sobre la mesa, en la proyección vista desde arriba: encima es lo más alto. En el adujado también, aunque la aduja sea de varias capas: la plantilla la traza como una banda plana. Con el destorcedor y la estaca también, porque la cuerda no sale de la mesa. Con varias cuerdas, se buscan dentro de cada una y entre ellas, nunca en el salto entre el final de una cuerda y el comienzo de la siguiente. Sobre el poste, en su superficie desenrollada (x y el arco alrededor del eje, comparando cada par en la vuelta más cercana): encima es lo más lejos del eje. Sobre el cabo, igual, en la superficie desenrollada del cilindro. Sobre el tablón, igual, en su superficie desenrollada (x y el largo a lo largo del contorno), donde encima es lo más lejos de la superficie del tablón. Un tramo cuenta como «sobre el poste» si sale de un segmento sobre el poste. Los cruces entre un tramo del poste y uno de la mesa no se buscan; ahí solo se comprueba la separación. Sobre la cornamusa se buscan todos desde arriba (ver «Anfitrión»). Sobre el barril hay tres zonas: el costado, en su superficie desenrollada (la altura y el arco alrededor del eje), donde encima es lo más lejos de su superficie, y la tapa y la mesa, cada una desde arriba. Entre una zona y otra, y donde la cuerda rodea un borde, no se buscan.
 
@@ -736,6 +764,8 @@ Fuera del formato, la hoja de revisión (`python -m nudos hoja` y `revision`) di
 - **v1.17** (30 de noviembre de 2026, con el diseño del código de T8): `anillo` en el último paso, que enrolla el anterior en un anillo parado, y `apretar` en `terminado`, para la cabeza de turco. Es un cambio compatible: ninguna especificación anterior los usa, y los demás nudos dan el mismo `modelo.json` y las mismas imágenes.
 - **v2** (30 de noviembre de 2026): se elimina el filtro 2 («Mejor eliminemos del todo el filtro 2 del proyecto», Gabriel): el valor 2 de `filtro`, sus campos `rol` y `codigo` y el estado `novato-ok`. Es un cambio incompatible, con su migración en `scripts/migrar_v2.py`. Ninguno de esos campos entra al `modelo.json`, así que los nudos dan el mismo. Los nudos con el filtro 1 y su visor en el sitio pasan a `publicado`, menos la cabeza de turco, que gana el anillo y repite el filtro 1.
 - **v2.1** (21 de diciembre de 2026; Gabriel la aprobó para el ocho doble): `video.intermedias`, las posiciones por las que pasa la cuerda del video entre dos pasos. Es un cambio compatible: es un campo opcional que no entra al `modelo.json` ni a la ficha, y sin él, el video se ata igual que antes.
+- **v2.2** (21 de diciembre de 2026; Gabriel aprobó la ficha del prusik que los usa): `giro`, y `numeros` y `flecha` en cada paso. Es un cambio compatible: son campos opcionales que no entran al `modelo.json`, y sin ellos las imágenes son las mismas.
+- **v2.3** (22 de diciembre de 2026; Gabriel la aprobó con la ficha corregida del prusik: «Apruebo la ficha»): `resaltar` puede ser una lista de dos tramos. Es un cambio compatible: con un tramo, todo sigue igual, y los demás nudos dan el mismo `modelo.json` y las mismas imágenes.
 - **El borrado de lo provisional** (30 de noviembre de 2026): salen la plantilla `cabeza-de-turco`, con su variante `empieza-por-encima`, y el anfitrión `tubo`, que nunca entraron a v1 y que ninguna especificación usa: la cabeza de turco se ata plana y termina en un anillo (v1.17). No lleva migración.
 - **v1.13** (23 de noviembre de 2026): el anfitrión `barril`, una cubeta parada con los bordes redondeados, y sus segmentos `{barril: …}` por el costado y `{tapa: …}` por la tapa, para la eslinga de barril (fase 4, tanda 5). Es un cambio compatible.
 - **v1.12** (23 de noviembre de 2026): el anfitrión `cornamusa`, una barra con dos cuernos sobre un pie, y sus segmentos `{cornamusa: …}`, para la vuelta de cornamusa (fase 4, tanda 5). Es un cambio compatible.

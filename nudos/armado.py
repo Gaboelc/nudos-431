@@ -143,7 +143,7 @@ def info_escena(modelo, mo, escena: str, mallas) -> dict:
     # Un nudo de varias cuerdas se dibuja con una malla por cuerda, cada una con su grosor y su color
     # (nudos/dos_cuerdas_dibujo.py). Solo entonces va en `info`: la huella de los cuadros de una cuerda no cambia.
     from .dos_cuerdas_dibujo import reparto_video
-    reparto = reparto_video(modelo)
+    reparto = reparto_video(modelo, escena)
     if reparto is not None:
         info["cuerdas"] = reparto
     info["base"] = _base(mo.formato, mallas, info)
@@ -466,7 +466,7 @@ def blender(pendientes: list, info: dict, tam, fps: int, muestras, h: float, dos
     from concurrent.futures import ProcessPoolExecutor
 
     from . import blender as B
-    from .dos_cuerdas_dibujo import piezas, preparar_mallas
+    from .dos_cuerdas_dibujo import de_cada_malla, piezas, preparar_mallas, vecinos
     from .prueba_atar import _tramos
     from .video import ADELANTE, GPU_VIDEO, _datos_camara, _iniciar_mallas, _preparar_malla, _procesos, velocidad_vista, visto
     if not pendientes:
@@ -479,7 +479,7 @@ def blender(pendientes: list, info: dict, tam, fps: int, muestras, h: float, dos
         with ProcessPoolExecutor(_procesos(), mp_context=_Contexto(), initializer=_iniciar_mallas,
                                  initargs=(str(esc), B.APLASTAR)) as pool:
             reparto = info.get("cuerdas")   # varias cuerdas: una malla por cuerda (nudos/dos_cuerdas_dibujo.py)
-            cuantas = 1 if reparto is None else len(reparto["grosores"])
+            cuantas = 1 if reparto is None else len(de_cada_malla(reparto, "estilos"))
 
             def nombres_mallas(cual, k):
                 if reparto is None:
@@ -505,7 +505,8 @@ def blender(pendientes: list, info: dict, tam, fps: int, muestras, h: float, dos
                         X, s = visto(c, h)
                         vel = velocidad_vista(lista, j, fps, h) if lista is not None else np.zeros_like(X)
                         if reparto is not None:
-                            f = pool.submit(preparar_mallas, piezas(X, h, c.resaltado, dos, reparto, vel),
+                            f = pool.submit(preparar_mallas, piezas(X, h, c.resaltado, dos, reparto, vel, c.visible,
+                                                                    vecinos(lista, j, fps)),
                                             [m["malla"] for m in trabajos[k]["cuerdas"]], h, c.cuerpos, trenza)
                             f.add_done_callback(grupo.al_terminar())
                             continue

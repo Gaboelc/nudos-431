@@ -388,8 +388,8 @@ def _cuadro(cuerdas, vista, W, H, ppd, centro, luz=(-0.5, 0.6, 1.0), solido=None
     for X, radio, color, resaltado in cuerdas:
         Xd, sd, L = _densificar(X)
         col = np.tile(color, (len(Xd), 1))
-        if resaltado is not None:
-            col[(sd >= resaltado[0]) & (sd <= resaltado[1])] = AMBAR
+        for a, b in zip((resaltado or [])[::2], (resaltado or [])[1::2]):
+            col[(sd >= a) & (sd <= b)] = AMBAR
         col[sd > L - 0.8 * (radio / R)] = REMATE
         partes.append((Xd, col, np.full(len(Xd), radio)))
     if solido is not None:
