@@ -27,7 +27,6 @@ Para hacer él, cuanto antes (21 dic, para no esperar a la imprenta al final):
 
 ## Cuando estén
 
-- **El perímetro que se tensa estaca por estaca** (23 dic, lo pediste; de las escenas): la cuerda se jala antes de cerrar cada ballestrinque, no al final. Se rehace la previa.
 - **La media llave del árbol, con la línea ya tensa** (23 dic, «Sí, ya tensa»): se rehace la previa.
 - **El tendedero, tenso al apretar la margarita** (23 dic, «Sí, cámbialo»): se rehace la previa.
 - **La cuerda del toldo, jalada antes de atarla al poste** (23 dic, «Sí, cámbialo»; el nudo simple): se rehace la previa.
