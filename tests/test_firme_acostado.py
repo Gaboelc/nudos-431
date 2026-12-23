@@ -98,6 +98,8 @@ def test_la_braza_se_termina_con_el_error(monkeypatch):
         # La construida va renumerada: se compara cruce por cruce a lo largo de la cuerda.
         al_reves = [b[:-1] for b, m in zip(p.secuencia, r.secuencia, strict=True) if b[-1] != m[-1]]
         assert al_reves == ["1", "1"], (p.secuencia, r.secuencia)
+        # Sin lo resaltado, el motor no sabe desde dónde se mueve la cuerda en ese paso, y deshace el medio cote.
+        assert r.resaltado is not None and r.resaltado[0] > 0.5 * len(r.puntos) * r.h, r.resaltado
 
 
 def test_la_cola_del_error_pasa_por_encima_del_palo():

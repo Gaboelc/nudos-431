@@ -253,9 +253,11 @@ error:
     - paso: 4
       trazado: [firme, vuelta, medio-cote-error, primera, punta-4]
       secuencia: "2U 1U 3O 1O 2O 3U"
+      resaltar: {desde: "primera[0]", hasta: fin}
     - paso: 5
       trazado: [firme, vuelta, medio-cote-error, primera, vueltas]
       secuencia: "2U 1U 7O 6U 5O 4U 3O 1O 2O 3U 4O 5U 6O 7U"
+      resaltar: {desde: "vueltas[0]", hasta: fin}
   otros:
     - titulo: Pocas vueltas
       texto: >-
