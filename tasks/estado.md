@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 22 dic de 2026, 17:48. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 22 dic de 2026, 20:24. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5. Los tres pilotos están terminados y en el sitio. De los otros 33, los lugares y los planos están en `main`; ahora se termina de atar cada nudo y de armar su escena de «En la práctica», y después vienen las previas enteras y los 4K.
 
@@ -89,7 +89,7 @@ El motor, en varias sesiones a la vez; la tarjeta, de a una (`CLAUDE.md`). Lo qu
 
 | Sesión | Qué hace | Tipo | Id |
 |---|---|---|---|
-| El prusik en el video | Los pasos 2 a 4 atan sin fallas (d6f86c34) y a Gabriel le gustó el movimiento; ahora, el apretado con las vueltas juntas. Lo demás espera el filtro 1 | En marcha | local_56a42590-3b12-4691-9aa2-f50a1f167d7b |
+| El prusik en el video | Los pasos 2 a 4 atan sin fallas (d6f86c34) y Gabriel aprobó el movimiento y el apretado con las vueltas juntas (8ac3f475); ahora, el terminado de la ficha, y después la previa. Lo demás espera el filtro 1 | En marcha | local_56a42590-3b12-4691-9aa2-f50a1f167d7b |
 | El atado de los 33 | La media llave en el árbol otra vez, los amarres y la previa del fugitivo; después sella y ata el as de guía | En marcha | local_9ece8602-e5a4-4e6f-900a-e8c484665039 |
 | Los nudos que todavía no atan | La eslinga de barril: el paso 4, corregido en `claude/eslinga-de-barril-guia` (cb2c49b2), con su guía propia; siguen la ficha y probar los momentos difíciles con el motor | En marcha | local_bf30ee69-4618-4038-894c-5b83d5e19692 |
 | Las escenas de «En la práctica» de los 33 | Sube a `main` la cuerda crema y el saco; después, la liberación con el apretado C, el atado de leña y el perímetro | En marcha | local_da61a81c-0fbc-4731-af40-6c9ed8ace463 |
