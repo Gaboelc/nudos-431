@@ -93,8 +93,9 @@ def ya_sopla(campo: Campo) -> Campo:
 def _guardar(c: Conjunto, ruta, X: list, f: int, dura: float) -> None:
     ruta = Path(ruta)
     nueva = ruta.with_suffix(".nueva.npz")
-    np.savez(nueva, X=np.asarray(X, np.float32).reshape(len(X), c.N, 3), f=f, dura=dura, x=c.x, v=c.v, x1=c._x1, v1=c._v1,
-             dt1=c._dt1, t=c.t, cuenta=[c.newton, c.sin_converger, c.partidos])
+    antes = {} if c._x1 is None else {"x1": c._x1, "v1": c._v1, "dt1": c._dt1}
+    np.savez(nueva, X=np.asarray(X, np.float32).reshape(len(X), c.N, 3), f=f, dura=dura, x=c.x, v=c.v, t=c.t,
+             cuenta=[c.newton, c.sin_converger, c.partidos], **antes)
     nueva.replace(ruta)
 
 
@@ -106,7 +107,9 @@ def _retomar(c: Conjunto, ruta):
         va = {k: z[k] for k in z.files}
     if va["x"].shape != c.x.shape:
         return None
-    c.x, c.v, c._x1, c._v1, c._dt1 = va["x"], va["v"], va["x1"], va["v1"], float(va["dt1"])
+    c.x, c.v = va["x"], va["v"]
+    if "x1" in va:
+        c._x1, c._v1, c._dt1 = va["x1"], va["v1"], float(va["dt1"])
     return va
 
 
@@ -132,6 +135,8 @@ def mover(c: Conjunto, campo: Campo, segundos: float, previo: float = PREVIO, an
     c.newton = c.sin_converger = c.partidos = 0
     n0, n = int(round(previo * FPS)), int(round(segundos * FPS))
     t0, X, ya, f0 = time.time(), [], 0.0, -n0
+    if va is None and guarda is not None and n0:
+        _guardar(c, guarda, X, -n0, 0.0)
     if va is not None:
         X, ya, f0 = list(va["X"]), float(va["dura"]), int(va["f"]) + 1
         c.t = float(va["t"])

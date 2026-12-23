@@ -476,8 +476,9 @@ if __name__ == "__main__":
     if sys.argv[1] in ("blender", "junta"):
         globals()[sys.argv[1]](*sys.argv[2:])
         sys.exit()
-    tela, pasos = sys.argv[1], sys.argv[2:] or PASOS
+    tela, pasos = sys.argv[1], [q for q in sys.argv[2:] if "=" not in q] or PASOS
+    solo = [q.split("=")[1] for q in sys.argv[2:] if q.startswith("solo=")]        # solo=panoleta: esa prenda
     for p in pasos:
         t0 = time.time()
-        globals()[f"{tela}_{p}"]()
+        globals()[f"{tela}_{p}"](*(solo if p == "motor" else ()))
         print(f"{tela} {p}: {time.time() - t0:.0f} s", flush=True)

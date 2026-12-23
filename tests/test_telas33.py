@@ -134,22 +134,23 @@ def test_la_bandera_va_de_sus_ojales():
     assert t.medidas["sin_converger"] == 0
 
 
-def test_una_corrida_que_se_para_sigue_donde_iba(tmp_path):
-    """La misma tela, de una vez y parada a la mitad: los mismos cuadros."""
+@pytest.mark.parametrize("cuando", [-0.4, 0.8])
+def test_una_corrida_que_se_para_sigue_donde_iba(tmp_path, cuando):
+    """La misma tela, de una vez y parada (recién asentada o a la mitad): los mismos cuadros."""
     campo, calla = S.ya_sopla(W.Campo(np.array([1.0, 0, 0]))), (lambda *a, **k: None)
 
     def arma():
         lona = _lona(_pano(4, 4))
         return C.Conjunto([(C.PiezaLona(lona), lona.X0)], fijos=[0, 1])
-    X, _ = S.mover(arma(), campo, 1.5, 0.5, None, calla)
+    X, _ = S.mover(arma(), campo, 1.5, 0.5, None, calla, 0.3)
     ruta = tmp_path / "va.npz"
 
     def para(t):
-        if t > 0.8:
+        if t > cuando:
             raise KeyboardInterrupt
     with pytest.raises(KeyboardInterrupt):
-        S.mover(arma(), campo, 1.5, 0.5, para, calla, guarda=ruta)
-    Y, med = S.mover(arma(), campo, 1.5, 0.5, None, calla, guarda=ruta)
+        S.mover(arma(), campo, 1.5, 0.5, para, calla, 0.3, guarda=ruta)
+    Y, med = S.mover(arma(), campo, 1.5, 0.5, None, calla, 0.3, guarda=ruta)
     assert len(Y) == len(X) == 91 and med["cuadros"] == 91
     assert np.asarray(Y) == pytest.approx(np.asarray(X), abs=1e-4)
 
