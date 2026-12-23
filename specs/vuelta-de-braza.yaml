@@ -137,6 +137,14 @@ segmentos:
             [-2.01, 477.2], [-2.41, 477.2], [-2.81, 477.2], [-3.26, 476.5], [-3.67, 474.3],
             [-4.02, 471.0], [-4.26, 466.6], [-4.40, 461.7], [-4.40, 456.5], [-4.28, 451.5],
             [-4.04, 447.1], [-3.77, 443.4], [-3.50, 439.7], [-3.23, 436.0]]
+  # El medio cote del error, un poco corrido: pasa por encima del firme las dos veces, y con el de arriba las
+  # vueltas del paso 5 no caben junto a él.
+  medio-cote-error:
+    poste: [[1.43, 445.8], [1.12, 449.9], [0.80, 453.9], [0.47, 457.7], [0.13, 461.5],
+            [-0.22, 465.2], [-0.56, 469.0], [-0.95, 472.1], [-1.41, 473.9], [-1.89, 474.4],
+            [-2.30, 474.3], [-2.71, 474.2], [-3.11, 474.2], [-3.55, 473.6], [-3.93, 471.7],
+            [-4.25, 468.7], [-4.45, 464.7], [-4.55, 460.2], [-4.51, 455.4], [-4.35, 450.8],
+            [-4.08, 446.7], [-3.79, 443.2], [-3.50, 439.7], [-3.23, 436.0]]
   punta-3:
     poste: [[-2.97, 432.5], [-2.72, 429.0], [-2.46, 425.5], [-2.20, 422.0]]
   primera:
@@ -239,6 +247,15 @@ error:
     La vuelta se termina con el chicote por encima del firme las dos veces, y se tira del firme:
     el chicote no lo abraza, la vuelta se abre y la cuerda se suelta del palo. Después, la
     vuelta de braza bien hecha se cierra sobre el palo con el mismo tirón.
+  uso: tirar-del-firme
+  # El nudo terminado con el error, para el video.
+  terminado:
+    - paso: 4
+      trazado: [firme, vuelta, medio-cote-error, primera, punta-4]
+      secuencia: "2U 1U 3O 1O 2O 3U"
+    - paso: 5
+      trazado: [firme, vuelta, medio-cote-error, primera, vueltas]
+      secuencia: "2U 1U 7O 6U 5O 4U 3O 1O 2O 3U 4O 5U 6O 7U"
   otros:
     - titulo: Pocas vueltas
       texto: >-

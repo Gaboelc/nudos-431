@@ -184,3 +184,18 @@ def test_la_previa_encuadra_el_nudo_como_el_video():
     p = prueba_falla._pieza([X, X], {}, [], {})
     pts = prueba_falla._puntos_a_encuadrar(SimpleNamespace(spec=cargar("ballestrinque")), "falla-mal", p)
     assert 2 < len(pts) < len(X) and np.abs(pts[:, 1]).max() < 7.5
+
+
+def test_la_braza_se_termina_con_el_error(monkeypatch):
+    """Los pasos 4 y 5 con el medio cote del error, un poco corrido (con el de la ficha, las vueltas no caben junto a él).
+    Solo el cruce del error va al revés; las demás etiquetas conservan su encima o debajo."""
+    from nudos.animar import pasos_con_error
+    monkeypatch.setenv("NUDOS_MOTOR", "1")       # como la ata el video
+    spec = cargar("vuelta-de-braza")
+    pasos = pasos_con_error(spec)
+    assert E.va_en_un_poste(spec) and [r.n for r in pasos] == [4, 5]
+    for r, p in zip(pasos, spec.pasos[3:]):
+        assert r.fallas == []
+        # La construida va renumerada: se compara cruce por cruce a lo largo de la cuerda.
+        al_reves = [b[:-1] for b, m in zip(p.secuencia, r.secuencia, strict=True) if b[-1] != m[-1]]
+        assert al_reves == ["1", "1"], (p.secuencia, r.secuencia)
