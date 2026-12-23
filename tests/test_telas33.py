@@ -347,6 +347,26 @@ def test_una_tela_que_no_sale_de_la_aprobada_o_se_cruza_no_sirve(monkeypatch):
     assert "se atraviesa 0.4 d en el cuadro 3" in P.revisar("viento-a-la-estaca", p)[0][0]
 
 
+def test_el_palo_de_la_tienda_no_asoma_por_la_pared():
+    """En la ráfaga la pared de atrás se apoyaba en su palo y él asomaba como una raya clara (23 dic)."""
+    _, V, _ = P.del_lugar("viento-a-la-estaca")
+    assert np.allclose(S.libra_los_palos(V[None]), S.PALO_AIRE)
+    metida = V.copy()
+    metida[np.abs(V[:, 0] + L.TIENDA_L / 2) < 1e-6, 0] += 0.7
+    p = {"X": np.stack([V, metida]), "desde": 10, "medidas": {"sin_converger": 0}}
+    fallas, med = P.revisar("viento-a-la-estaca", p)
+    assert med["palos_d"] == pytest.approx(-0.1, abs=0.011) and any("en el cuadro 11: asoma" in f for f in fallas)
+    # Aunque la lona del motor se pase, corrida de lado y metida 0,5 d, la dibujada se para antes del palo.
+    k, panos, lona = S.lona_tienda()
+    X = np.stack([lona.X0, lona.X0])
+    atras = np.abs(X[0, :, 0] + L.TIENDA_L / 2) < 1e-6
+    X[1, atras] += np.c_[0.5 + 0.3 * np.abs(X[0, atras, 1]).clip(0, 20), np.full(atras.sum(), -0.4), np.zeros(atras.sum())]
+    V, m = S.tienda_en_su_malla(X, panos, lona.donde, k)
+    assert np.abs(V[0] - m["V"]).max() < 1e-4 and S.libra_los_palos(V)[1] > P.LIBRE_PALO
+    lejos = np.abs(m["V"][:, 1]) > S.PALO_ANCHO
+    assert np.abs(V[1] - V[0])[lejos].max() > 5.0
+
+
 def test_la_pieza_se_guarda_se_lee_y_se_junta_con_el_dibujo(monkeypatch, tmp_path):
     """Con la misma escena no se vuelve a mover; si cambia el viento, sí. En el lote solo cambian los cuadros en que la tela se
     mueve."""

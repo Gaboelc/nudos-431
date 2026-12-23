@@ -54,6 +54,9 @@ TIENDA_N = (29, 16, 2, 4, 13, 9)   # las celdas: a lo largo (más una), en la ca
                         # costado, y las de las paredes de los extremos (a lo alto y de la puerta a la orilla)
 ESCUADRA = 3.0          # N/d: lo que las costuras del techo con las paredes de los extremos resisten cerrarse
 COSTURA = 6.0           # lo que la costura de la cumbrera es más rígida que la lona
+PALO_AIRE = 0.6         # d: lo que hay en la aprobada entre los palos y las paredes de los extremos (`lugares.tienda`)
+PALO_LIBRE = 0.45       # d: a cuánto del palo de atrás se para su pared cuando el viento la empuja
+PALO_ANCHO = 15.0       # d: hasta dónde, a cada lado del palo, llega ese tope en el dibujo
 PUNTA_PUERTA = 166.0    # d: por encima de aquí, junto a la punta de la puerta y al palo, la lona no se mueve
 # La toalla: algodón de 450 g/m².
 TOALLA = {"gramaje": 0.45, "k_estirar": 25.0, "k_cortar": 2.5, "flexion": 0.002, "blando": 0.3}
@@ -354,7 +357,35 @@ def tienda_en_su_malla(X, panos, donde, k: dict) -> tuple[np.ndarray, dict]:
     for d, (_, P, _), (s, Bi, Bj) in zip(donde, panos, _a_la_malla(k)):
         D = mueve[:, d].reshape(len(X), *P.shape)
         V[:, s] += np.einsum("ai,fijk,bj->fabk", Bi, D, Bj, optimize=True).reshape(len(X), -1, 3).astype(np.float32)
+    # El tope del palo de atrás, también aquí: al empezar, la lona del motor ya va un poco corrida de la aprobada. Lo que
+    # la tira del medio se pasa se le quita, y a los lados cada vez menos.
+    s, Bi, Bj = _a_la_malla(k)[4]
+    pared = V[:, s].reshape(len(X), len(Bi), len(Bj), 3)
+    pasa = np.maximum(pared[:, len(Bi) // 2, :, 0] + _tope_de_atras(), 0.0)
+    y = np.abs(m["V"][s, 1]).reshape(len(Bi), len(Bj))
+    pared[..., 0] -= pasa[:, None] * np.maximum(1.0 - y / PALO_ANCHO, 0.0)
+    V[:, s] = pared.reshape(len(X), -1, 3)
     return V, m
+
+
+def _tope_de_atras() -> float:
+    """El |x| en que la pared de atrás se para contra su palo."""
+    return L.TIENDA_L / 2 - PALO_AIRE + PALO_LIBRE
+
+
+def libra_los_palos(X) -> np.ndarray:
+    """Lo más cerca que las paredes de los extremos, ya en su malla (cuadros, n, 3), pasan de los dos palos en cada cuadro;
+    negativo, el palo asoma por la lona."""
+    m = L.malla_tienda()
+    V, Lx, F = m["V"], L.TIENDA_L / 2, m["F"][m["material"] == 0]
+    u = np.linspace(0.0, 1.0, 7)
+    W = np.array([[(1 - a) * (1 - b), a * (1 - b), a * b, (1 - a) * b] for a in u for b in u])
+    libre = []
+    for s in (-1, 1):
+        f = F[(np.abs(V[F][:, :, 0] - s * Lx) < 1e-6).all(1) & (np.abs(V[F][:, :, 1]).min(1) < 4.0)]
+        libre += [[np.hypot(q[..., 0] - s * (Lx - L.PALO_TIENDA_R - PALO_AIRE), q[..., 1]).min() - L.PALO_TIENDA_R
+                   for q in (np.einsum("wk,fkc->fwc", W, x[f]) for x in np.asarray(X, float))]]
+    return np.min(libre, axis=0)
 
 
 def _escuadras(donde, k: dict) -> np.ndarray:
@@ -407,10 +438,12 @@ def tienda(campo: Campo, segundos: float, asienta: float = 1.0, aviso=print, gua
     a, b = lona.pares.T
     costura = cumbre[a] & cumbre[b] & (z[a] > 150) & (z[b] > 150) & ~(en_punta[a] & en_punta[b])
     lona.rigidez[costura] *= COSTURA
-    xp = Lx - L.PALO_TIENDA_R - 0.6
-    palos = [Apoyo(np.flatnonzero(np.abs(x - s * Lx) < 1e-6), cilindro([s * xp, 0, 0], [s * xp, 0, 200], L.PALO_TIENDA_R + 0.1))
-             for s in (-1, 1)]
-    c = ConApoyos([(PiezaCerrada(lona), X0)], fijos=np.flatnonzero(fijo), apoyos=palos)
+    # La pared de atrás se apoya en su palo por la tira del medio. El tope es plano y va apartado: en uno redondo la tira se
+    # resbalaba hacia un lado, y la lona, al doblarse entre un nodo y otro, dejaba asomar el palo.
+    tope = _tope_de_atras()
+    palo = Apoyo(np.flatnonzero((np.abs(x + Lx) < 1e-6) & cumbre),
+                 lambda P: (-P[:, 0] - tope, np.repeat([[-1.0, 0.0, 0.0]], len(P), axis=0)))
+    c = ConApoyos([(PiezaCerrada(lona), X0)], fijos=np.flatnonzero(fijo), apoyos=[palo])
     X, med = mover(c, campo, segundos, 0.0, None, aviso, asienta, "tienda", guarda=guarda)
     V, m = tienda_en_su_malla(np.asarray(X, float), panos, lona.donde, k)
     return Tela("tienda", V, m["F"], med)

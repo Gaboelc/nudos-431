@@ -38,6 +38,7 @@ LIBRE_SUELO = 20.0      # d: ninguna bandera baja de aquí (Gabriel, 21 dic: «u
 # tienda, que se ve de cerca, 0,4 d ya asomaban por el techo como una mancha (23 dic).
 CRUCE = {"tienda": 0.1}
 CRUCE_OTRAS = 0.5
+LIBRE_PALO = 0.05       # d: lo menos que la lona de la tienda pasa de sus palos; en 0, el palo asoma por la pared
 # Lo que cambia el movimiento, además del viento, la malla y lo que mueve la escena.
 CODIGO = ("nudos/telas33/telas.py", "nudos/telas33/pieza.py",
           *(f"nudos/fisica/{n}.py" for n in ("telas", "conjunto", "tela", "viento", "acoplado", "materiales")))
@@ -130,6 +131,11 @@ def revisar(escena: str, p: dict) -> tuple[list[str], dict]:
         med["primer_cuadro_d"] = round(float(np.abs(X[0] - V).max()), 4)
         if med["primer_cuadro_d"] > 1e-2:
             fallas.append(f"empieza a {med['primer_cuadro_d']} d de la forma aprobada")
+    if o.tipo == "tienda":
+        libre = T.libra_los_palos(X)
+        med["palos_d"] = round(float(libre.min()), 2)
+        if med["palos_d"] < LIBRE_PALO:
+            fallas.append(f"un palo queda a {med['palos_d']} d de la lona en el cuadro {p['desde'] + int(libre.argmin())}: asoma")
     med["se_atraviesa"] = T.se_atraviesa(X, F, cada=5)
     if med["se_atraviesa"]["peor_d"] > CRUCE.get(o.tipo, CRUCE_OTRAS):
         fallas.append(f"se atraviesa {med['se_atraviesa']['peor_d']} d en el cuadro "
