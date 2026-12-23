@@ -134,6 +134,13 @@ def franja():
     if not d:
         return _franja()
     px = np.load(d["archivo"])
+    if d.get("entera"):
+        # Como hoy, con la franja entera; y se compara el pedazo sacado con lo que lee Blender.
+        img = _franja()
+        todo = luz_practica.pixeles(img)
+        dif = np.abs(todo[:len(px), :, :3] - px[..., :3])
+        print(f"la foto entera contra el pedazo: {len(px)} filas, diferencia máxima {dif.max():.3g}, media {dif.mean():.3g}", flush=True)
+        return img
     img = bpy.data.images.new("franja", px.shape[1], px.shape[0], alpha=False, float_buffer=True)
     img.pixels.foreach_set(px.ravel())
     img.update()
@@ -166,7 +173,8 @@ def _contando(nombre):
 
 def armar(escena, a, lugar, carpeta):
     U.seg._PUESTAS.clear()
-    U.formas.FRANJA = tuple(lugar["franja"]["grados"]) if lugar.get("franja") else FRANJA
+    d = lugar.get("franja")
+    U.formas.FRANJA = tuple(d["grados"]) if d and not d.get("entera") else FRANJA
     VA.clear()
     if lugar.get("mece"):
         mv = SimpleNamespace(**{k: lugar["mece"][k] for k in ("fuerza", "foco", "cerca", "lejos")})

@@ -357,8 +357,9 @@ def carpeta(version: str, formato: str = "1080", muestras: int | None = None, su
 
 
 def toma(version: str, formato: str = "1080", cuadros: tuple[int, int] = (0, CUADROS), muestras: int | None = None, sufijo: str = "",
-         aviso=print) -> Path:
-    """Los cuadros de una versión, con los ajustes del 4K de los 33 (24 muestras y el enfoque sin temblor)."""
+         libres: float | None = None, entera: bool = False, aviso=print) -> Path:
+    """Los cuadros de una versión, con los ajustes del 4K de los 33 (24 muestras y el enfoque sin temblor). `libres`: los GB
+    libres que hacen falta para arrancar (ARRANCA). `entera`: con la foto de 16K cargada entera, como hoy, para comparar."""
     from .aspecto import AJUSTES_MOTOR, MOTOR_VIDEO, motor_y_muestras
     from .blender import BlenderError, ejecutable
     from .video import memoria_libre
@@ -373,7 +374,7 @@ def toma(version: str, formato: str = "1080", cuadros: tuple[int, int] = (0, CUA
     L["cuadros"] = {"toldo": None, "trabajos": [
         {"k": k, "t": DESDE + k / FPS, "cuerdas": [], "camara": cams[k], "salida": str(destino / f"{k:04d}.png")}
         for k in range(*cuadros)]}
-    L["franja"] = franja(L)
+    L["franja"] = {**franja(L), "entera": entera}
     L["mece"] = lote_mece(L, version)
     if L["mece"]:
         m, ts = M.de_lote(L["mece"]), [j["t"] for j in L["cuadros"]["trabajos"]]
@@ -384,8 +385,9 @@ def toma(version: str, formato: str = "1080", cuadros: tuple[int, int] = (0, CUA
     ruta = destino / "lote.json"
     ruta.write_text(json.dumps(lote), encoding="utf-8")
     libre = memoria_libre() / 1024
-    if libre < ARRANCA:
-        print(f"quedan {libre:.1f} GB libres y hacen falta {ARRANCA}: no arranca", flush=True)
+    hacen = libres or ARRANCA
+    if libre < hacen:
+        print(f"quedan {libre:.1f} GB libres y hacen falta {hacen}: no arranca", flush=True)
         raise SystemExit(75)
     t0 = time.time()
     with open(destino / "blender.log", "w", encoding="utf-8") as log:
@@ -616,6 +618,8 @@ def main():
     p.add_argument("--cuadros", default=f"0:{CUADROS}")
     p.add_argument("--muestras", type=int)
     p.add_argument("--sufijo", default="")
+    p.add_argument("--libres", type=float, help=f"los GB libres para arrancar (por omisión, {ARRANCA})")
+    p.add_argument("--foto-entera", action="store_true", help="carga la foto de 16K entera, como hoy")
     p = o.add_parser("parpadeo")
     p.add_argument("corrida", help="la carpeta de los cuadros, en SALIDA/cuadros")
     p.add_argument("--referencia", help="la misma corrida, con muchas más muestras")
@@ -632,7 +636,7 @@ def main():
         tapa()
     elif a.orden == "toma":
         i, j = (int(x) for x in a.cuadros.split(":"))
-        d = toma(a.version, a.formato, (i, j), a.muestras, a.sufijo)
+        d = toma(a.version, a.formato, (i, j), a.muestras, a.sufijo, a.libres, a.foto_entera)
         print(tiempos(d))
     elif a.orden == "parpadeo":
         c = SALIDA / "cuadros"
