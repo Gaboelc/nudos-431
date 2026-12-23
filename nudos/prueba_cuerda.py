@@ -21,7 +21,7 @@ import math
 import os
 import pickle
 import time
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 import numpy as np
@@ -43,6 +43,7 @@ class Grado:
     ensanchar: bool = False     # si la sección se ensancha hacia los lados
     ficha: bool = False         # el apretado de la ficha impresa, sin el motor
     curva: float = LIMITES["curvatura_min"]     # el radio de curva mínimo que se le acepta
+    ajuste: dict = field(default_factory=dict)  # lo demás que cambia de `apretar.apretar`, sin el motor
 
 
 GRADOS = {
@@ -55,8 +56,20 @@ GRADOS = {
     "ficha-hoy": Grado("La ficha de hoy", None, ficha=True),
     "ficha-poco": Grado("Un poco aplastada", 0.90, True, ficha=True, curva=0.75),
     "ficha-mas": Grado("Más aplastada", 0.82, True, ficha=True, curva=0.65),
+    # Lo que cierra el nudo, ¿es aplastar o apretar más? (la gestora, 22 dic). Las dos primeras, con la cuerda
+    # redonda y los límites de hoy: solo más rondas, como en AJUSTES (rama claude/apretar-tres), y además con menos
+    # holgura y la curva corregida de a poco: con 0,35 la cuerda hace zigzag y las rondas apretadas no se aceptan. La
+    # tercera aplasta lo que deja la curva de hoy: al abrazar a otra, el radio de la cuerda es la distancia entre ejes.
+    "ficha-rondas": Grado("Redonda, con más rondas", None, ficha=True, ajuste={"rondas": 75}),
+    "ficha-junta": Grado("Redonda y más junta", 1.03, ficha=True, ajuste={"rondas": 75, "curva": 0.2}),
+    "ficha-curva": Grado("Aplastada, sin pasar la curva", 1.0, True, ficha=True, ajuste={"rondas": 75, "curva": 0.2}),
 }
 LOS_TRES = ("hoy", "poco", "mas")
+# Lo que se dibuja de cada cara: el terminado con la cámara de la ficha, el nudo de cerca (el mismo ancho en
+# todos los grados, en d) y el cruce donde más se aplasta, el mismo en todos.
+VISTAS = {"entera": "", "nudo": ", de cerca", "detalle": ", donde más aprieta"}
+ANCHO_NUDO, ANCHO_DETALLE = 7.6, 3.4
+DETALLE = {"frente": "ficha-poco", "reverso": "ficha-poco"}      # el grado que dice cuál es ese cruce
 
 
 def _ruta(nombre: str) -> Path:
@@ -73,24 +86,24 @@ def limites(g: Grado) -> dict:
     """Los de la ficha, con la separación que deja esta cuerda: 0,05 d menos que lo más apretado, como hoy
     (1 y 0,95); sin el motor, que no la garantiza, 0,1. La curva, la misma, salvo la que diga el grado."""
     base = LIMITES if g.ficha else LIMITES_MOTOR
-    if g.apretada is None:
+    if g.apretada is None or g.apretada > 1:      # la cuerda sigue redonda
         return base
     return {**base, "separacion_min": round(g.apretada - (0.1 if g.ficha else 0.05), 4), "curvatura_min": g.curva}
 
 
 def apretar(nombre: str, cara: str, **kw) -> Resultado:
     """El terminado del grado `nombre` por esa cara, guardado en datos/."""
-    from .apretar import _con_motor, apretar as sin_motor, invertida
+    from .apretar import HOLGURA, _con_motor, apretar as sin_motor, invertida
     g = GRADOS[nombre]
     m = _modelo(not g.ficha)
     paso = m.spec.pasos[-1]
     base, hoy = (m.pasos[-1], m.apretado) if cara == "frente" else (m.reverso, m.reverso_apretado)
     secuencia = paso.secuencia if cara == "frente" else invertida(paso.secuencia)
     t0 = time.time()
-    if g.apretada is None:
+    if g.apretada is None and not g.ajuste:
         r = hoy
     elif g.ficha:
-        r = sin_motor(base, secuencia, paso.pasadas, holgura=g.apretada, limites=limites(g))
+        r = sin_motor(base, secuencia, paso.pasadas, holgura=g.apretada or HOLGURA, limites=limites(g), **g.ajuste)
     else:
         from .fisica.contacto import Franja
         os.environ["NUDOS_MOTOR"] = "1"
@@ -155,6 +168,17 @@ def atraviesa(malla: blender.MallaCuerda, P: np.ndarray, s: np.ndarray, lados: i
     return peor / 2
 
 
+def cuerpo(r: Resultado) -> tuple[float, list[float]]:
+    """La cuerda que queda dentro del nudo, sin la gaza, y el ancho y el alto de la caja de sus cruces (d)."""
+    from .apretar import NUDO, _partes, encontrar_cruces, ocurrencias
+    from .libre import Reparto
+    cruces = encontrar_cruces(r.puntos, r.h)
+    partes = _partes(r.puntos, r.h, r.reparto or Reparto.una(len(r.puntos)), cruces)
+    pasa = [q for q, _, _ in ocurrencias(cruces)]
+    dentro = (partes == NUDO)[int(min(pasa) / r.h):int(max(pasa) / r.h) + 1].sum() * r.h
+    return round(float(dentro), 1), np.round(np.ptp([c.xy for c in cruces], axis=0), 2).tolist()
+
+
 def medir(nombres) -> dict:
     """Las medidas que pide el encargo, de cada grado y cara, en medidas.json."""
     from scipy.spatial import cKDTree
@@ -179,6 +203,7 @@ def medir(nombres) -> dict:
                 "curva_min": round(r.medidas["curvatura_min"], 3),
                 "estira_max": round(r.medidas["estiramiento_max"], 4),
                 "alto": round(r.medidas["altura_max"], 3),
+                "largo": round(r.medidas["largo"], 1), "nudo": cuerpo(r)[0], "caja": cuerpo(r)[1],
                 "aplastado_max": round(float(malla.aplastado.max()), 4),
                 "grueso_min": round(float(ancho.min()), 4), "ancho_max": round(float(ancho.max()), 4),
                 "cuerda_aplastada_d": round(float(ds[malla.aplastado > 0.03].sum()), 2),
@@ -197,10 +222,34 @@ AZUL, REMATE, TRAZADOR = np.array([62, 104, 212.0]), np.array([120, 60, 40.0]), 
 SOL = np.array([-0.35, 0.45, 0.82]) / np.linalg.norm([-0.35, 0.45, 0.82])
 
 
-def dibujo(nombre: str, cara: str, ancho: int = 900, hondo: int = 2) -> Image.Image:
+def camara(nombre: str, cara: str, vista: str) -> dict:
+    """La cámara de la ficha, o la misma corrida sobre el nudo y con menos ángulo."""
+    e, r = escena(nombre, cara), leer(nombre, cara)
+    if vista == "entera":
+        return e["camara"]
+    if vista == "nudo":
+        xy = np.array(list(r.cruces.values()))
+        donde, ancho = (xy.min(axis=0) + xy.max(axis=0)) / 2, ANCHO_NUDO
+    else:
+        donde, ancho = r.cruces[cruce_mas_aplastado(cara)], ANCHO_DETALLE
+    c = {**e["camara"], "matriz": list(e["camara"]["matriz"])}
+    c["matriz"][12:14] = [float(v) for v in donde]
+    c["fov"] = math.degrees(2 * math.atan(ancho / c["aspecto"] / 2 / (c["matriz"][14] - 1.0)))
+    return c
+
+
+def cruce_mas_aplastado(cara: str) -> str:
+    nombre = DETALLE[cara]
+    e, r = escena(nombre, cara), leer(nombre, cara)
+    P, _ = _eje(e["cuerdas"][0])
+    a = blender.malla_cuerda(0, {"cuerdas": e["cuerdas"], "mallas": []}, ensanchar=True).aplastado
+    return max(r.cruces, key=lambda k: a[np.linalg.norm(P[:, :2] - r.cruces[k], axis=1) < 0.5].mean())
+
+
+def dibujo(nombre: str, cara: str, vista: str = "entera", ancho: int = 900, hondo: int = 2) -> Image.Image:
     """La malla que recibe Blender, con la cámara de la ficha, en PIL: los cuadriláteros de atrás hacia
     adelante, con la luz de lado y el hilo trazador para seguir la trenza."""
-    e = escena(nombre, cara)
+    e = {**escena(nombre, cara), "camara": camara(nombre, cara, vista)}
     g = GRADOS[nombre]
     malla = blender.malla_cuerda(0, {"cuerdas": e["cuerdas"], "mallas": []}, ensanchar=g.ensanchar)
     M = np.asarray(e["camara"]["matriz"], float).reshape(4, 4).T
@@ -236,27 +285,20 @@ def _fuente(n: int, fuerte: bool = False):
     return ImageFont.truetype("arialbd.ttf" if fuerte else "arial.ttf", n)
 
 
-def _caja_del_nudo(im: Image.Image, e: dict, r: Resultado, margen: float = 1.6) -> tuple[int, int, int, int]:
-    """Donde cae el nudo en la imagen: la caja de sus cruces, con un margen en diámetros, cuadrada."""
-    M = np.linalg.inv(np.asarray(e["camara"]["matriz"], float).reshape(4, 4).T)
-    f = 1 / math.tan(math.radians(e["camara"]["fov"]) / 2)
-    xy = np.array(list(r.cruces.values()))
-    lo, hi = xy.min(axis=0) - margen, xy.max(axis=0) + margen
-    esq = np.array([[x, y, 1.0, 1] for x in (lo[0], hi[0]) for y in (lo[1], hi[1])]) @ M.T
-    px = (1 + f / e["camara"]["aspecto"] * esq[:, 0] / -esq[:, 2]) * im.width / 2
-    py = (1 - f * esq[:, 1] / -esq[:, 2]) * im.height / 2
-    c, lado = ((px.min() + px.max()) / 2, (py.min() + py.max()) / 2), max(np.ptp(px), np.ptp(py)) / 2
-    return tuple(int(round(v)) for v in (c[0] - lado, c[1] - lado, c[0] + lado, c[1] + lado))
+def _limites_de_hoy(nombre: str, a: dict, b: dict) -> str:
+    base = LIMITES if GRADOS[nombre].ficha else LIMITES_MOTOR
+    fuera = [texto for k, texto in (("separacion_ejes", "la separación"), ("curva_min", "la curva"))
+             if min(a[k], b[k]) < base["separacion_min" if k == "separacion_ejes" else "curvatura_min"]]
+    return f"Pasa el límite de hoy en {' y '.join(fuera)}." if fuera else "Cumple los límites de hoy."
 
 
 def lamina(nombres, imagenes: dict, salida: str, pie: str, ancho: int = 620) -> Path:
-    """Los grados en columnas: el terminado por delante y por detrás y, debajo de cada uno, el nudo de cerca,
-    recortado de la misma imagen, siempre en el mismo lugar (el del primer grado)."""
+    """Los grados en columnas, con las VISTAS que haya de cada cara (`imagenes`: grado, cara y vista)."""
     medidas = json.loads(_ruta("datos/medidas.json").read_text(encoding="utf-8"))
     alto = round(ancho * MM[1] / MM[0])
-    cab, filas = 150, [("frente", False), ("frente", True), ("reverso", False), ("reverso", True)]
+    cab, filas = 180, [(c, v) for c in CARAS for v in VISTAS if (nombres[0], c, v) in imagenes]
     W = 40 + len(nombres) * (ancho + 20)
-    H = cab + sum((ancho if zoom else alto) + 46 for _, zoom in filas) + 60
+    H = cab + sum((alto if v == "entera" else ancho) + 46 for _, v in filas) + 60
     hoja = Image.new("RGB", (W, H), "white")
     d = ImageDraw.Draw(hoja)
     for j, nombre in enumerate(nombres):
@@ -266,18 +308,18 @@ def lamina(nombres, imagenes: dict, salida: str, pie: str, ancho: int = 620) -> 
         coma = lambda v, n=2: f"{v:.{n}f}".replace(".", ",")
         d.text((x, 68), f"Los ejes, a {coma(min(a['separacion_ejes'], b['separacion_ejes']))} d donde más aprieta.",
                fill=(60, 60, 60), font=_fuente(21))
-        d.text((x, 98), "La cuerda queda redonda." if a["aplastado_max"] == b["aplastado_max"] == 0 else
+        d.text((x, 98), "La cuerda queda redonda." if max(a["aplastado_max"], b["aplastado_max"]) < 0.01 else
                f"Ahí mide {coma(min(a['grueso_min'], b['grueso_min']))} d de grueso y {coma(max(a['ancho_max'], b['ancho_max']))} "
                "d de ancho.", fill=(60, 60, 60), font=_fuente(21))
+        d.text((x, 128), _limites_de_hoy(nombre, a, b), fill=(60, 60, 60), font=_fuente(21))
         y = cab
-        for cara, zoom in filas:
-            im = imagenes[nombre, cara]
-            texto = "Por delante" if cara == "frente" else "Por detrás"
-            if zoom:
-                caja = _caja_del_nudo(im, escena(nombres[0], cara), leer(nombres[0], cara))
-                im, texto = im.crop(caja).resize((ancho, ancho), Image.Resampling.LANCZOS), texto + ", de cerca"
-            else:
-                im = im.resize((ancho, alto), Image.Resampling.LANCZOS)
+        for cara, vista in filas:
+            im = imagenes[nombre, cara, vista]
+            texto = ("Por delante" if cara == "frente" else "Por detrás") + VISTAS[vista]
+            if vista != "entera":       # el cuadrado del medio
+                y0 = (im.height - im.width) // 2
+                im = im.crop((0, y0, im.width, y0 + im.width))
+            im = im.resize((ancho, alto if vista == "entera" else ancho), Image.Resampling.LANCZOS)
             d.text((x, y), texto, fill="black", font=_fuente(22))
             hoja.paste(im, (x, y + 30))
             d.rectangle((x, y + 30, x + ancho - 1, y + 30 + im.height - 1), outline=(200, 205, 210))
@@ -292,21 +334,22 @@ def con_blender(nombres) -> None:
     """Todas las imágenes en una sola corrida de Blender: la ficha tal cual, con otra malla de la cuerda."""
     from .imprimir import _guardar, px
     ancho, alto = px(MM[0]), px(MM[1])
-    trabajos = []
-    for nombre in nombres:
-        for cara in CARAS:
-            t = blender.preparar(escena(nombre, cara), _ruta("datos/blender"), f"{nombre}-{cara}",
-                                 ensanchar=GRADOS[nombre].ensanchar)
-            t["salida"] = str(_ruta(f"datos/blender/{nombre}-{cara}.png"))
-            trabajos.append(t)
+    trabajos, tomas = [], [(n, c, v) for n in nombres for c in CARAS for v in VISTAS]
+    for nombre, cara, vista in tomas:
+        t = blender.preparar(escena(nombre, cara), _ruta("datos/blender"), f"{nombre}-{cara}",
+                             ensanchar=GRADOS[nombre].ensanchar)
+        t["salida"] = str(_ruta(f"datos/blender/{nombre}-{cara}-{vista}.png"))
+        t["camara"] = camara(nombre, cara, vista)
+        trabajos.append(t)
     t0 = time.time()
     blender.renderizar(trabajos, ancho, alto)
     print(f"Blender: {len(trabajos)} imágenes en {time.time() - t0:.0f} s", flush=True)
-    for nombre in nombres:
-        for cara in CARAS:
+    for nombre, cara, vista in tomas:
+        etiquetas = None
+        if vista == "entera":
             etiquetas = Image.open(_ruta(f"datos/nombres-{nombre}-{cara}.png")).convert("RGBA")
-            im = blender.componer(_ruta(f"datos/blender/{nombre}-{cara}.png"), etiquetas, ancho, alto)
-            _guardar(im, _ruta(f"{nombre}-{cara}.png"))
+        im = blender.componer(_ruta(f"datos/blender/{nombre}-{cara}-{vista}.png"), etiquetas, ancho, alto)
+        _guardar(im, _ruta(f"{nombre}-{cara}-{vista}.png"))
 
 
 def _cual(nombres) -> str:
@@ -318,6 +361,8 @@ def main() -> None:
     p.add_argument("orden", choices=("apretar", "escenas", "medir", "sencilla", "blender", "lamina"))
     p.add_argument("grados", nargs="*", default=list(LOS_TRES))
     p.add_argument("--cara", choices=CARAS)
+    p.add_argument("--vistas", nargs="+", choices=VISTAS, default=list(VISTAS))
+    p.add_argument("--salida", help="el nombre de la lámina, sin .png")
     a = p.parse_args()
     import nudos
     print(nudos.__file__, flush=True)
@@ -330,13 +375,15 @@ def main() -> None:
     elif a.orden == "medir":
         medir(a.grados)
     elif a.orden == "sencilla":
-        lamina(a.grados, {(n, c): dibujo(n, c) for n in a.grados for c in CARAS}, f"lamina-sencilla{_cual(a.grados)}.png",
+        ims = {(n, c, v): dibujo(n, c, v) for n in a.grados for c in CARAS for v in a.vistas}
+        lamina(a.grados, ims, f"{a.salida or 'lamina-sencilla' + _cual(a.grados)}.png",
                "Dibujo sencillo de la misma malla que recibe Blender, con la cámara de la ficha. d es el grueso de la cuerda.")
     elif a.orden == "blender":
         con_blender(a.grados)
     else:
-        ims = {(n, c): Image.open(_ruta(f"{n}-{c}.png")).convert("RGB") for n in a.grados for c in CARAS}
-        lamina(a.grados, ims, f"lamina{_cual(a.grados)}.png",
+        ims = {(n, c, v): Image.open(_ruta(f"{n}-{c}-{v}.png")).convert("RGB")
+               for n in a.grados for c in CARAS for v in a.vistas}
+        lamina(a.grados, ims, f"{a.salida or 'lamina' + _cual(a.grados)}.png",
                "As de guía terminado, en Blender y con la cámara de la ficha. d es el grueso de la cuerda.")
 
 

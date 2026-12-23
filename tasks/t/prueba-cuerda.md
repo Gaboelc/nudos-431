@@ -35,7 +35,7 @@ Un video corto, lado a lado, de hoy y de la prueba, con la misma toma y el mismo
 
 ## Estado
 
-22 dic: hechos el código (apagado por defecto), las medidas, el costo para los 36 y las dos láminas en dibujo sencillo. En la rama `claude/prueba-cuerda-da17da`, subida; nada en `main`. Falta la lámina en Blender (espera el candado y la memoria) y, con ella vista, la recomendación.
+22 dic: hechos el código (apagado por defecto: sin las opciones, el apretado sale idéntico al de hoy, punto por punto), las medidas, el costo para los 36 y tres láminas en dibujo sencillo. En la rama `claude/prueba-cuerda-da17da`, subida; nada en `main`. Falta la lámina en Blender (espera el candado y la memoria), para ver la trenza donde más aprieta; la recomendación de abajo es provisional hasta entonces.
 
 **Cómo se corre:** `python -m nudos.prueba_cuerda {apretar|escenas|medir|sencilla|blender|lamina} [grados]`. Todo sale en `D:/nudos/pruebas-motor/cuerda/`.
 
@@ -61,6 +61,24 @@ Las medidas, por delante / por detrás, en gruesos de cuerda (d). Los mismos 7 c
 - **Las comprobaciones:** 0 fallas con los límites de cada grado. Con los de hoy, los cuatro grados aplastados fallan en la separación mínima (0,95 y 0,97), y los dos de la ficha, también en la curva mínima (0,9).
 - **Ninguna cuerda atraviesa a otra** más de 0,0023 d (0,02 mm en una cuerda de 8 mm), lo que da el tamaño de la malla.
 
+## ¿Lo cierra aplastar la cuerda o apretar más?
+
+La pregunta es de la gestora (22 dic). **Sobre todo, apretar más.** La ficha, con «la cuerda dentro del nudo» (sin la gaza) como medida de lo cerrado que queda; por delante / por detrás, los mismos 7 cruces en todas. Lámina: `lamina-sencilla-que-lo-cierra.png`.
+
+| | Dentro del nudo | Ejes, lo más cerca | Curva mínima | Con los límites de hoy |
+|---|---|---|---|---|
+| Hoy (30 rondas, holgura 1,12) | 40,3 / 39,9 | 1,07 / 1,08 | 0,97 / 0,91 | cumple |
+| Redonda, con más rondas (75, como en `AJUSTES`) | 37,9 / 37,1 | 1,07 / 1,07 | 0,94 / 0,93 | cumple |
+| **Redonda y más junta** (75, holgura 1,03, curva 0,2) | 35,7 / 35,5 | 0,99 / 1,00 | 0,96 / 0,98 | cumple |
+| Aplastada sin pasar la curva (75, holgura 1, curva 0,2) | 34,5 / 34,3 | 0,96 / 0,95 | 0,92 / 0,93 | falla la separación |
+| Un poco aplastada (30, holgura 0,9) | 33,2 / 33,0 | 0,84 / 0,84 | 0,78 / 0,81 | fallan las dos |
+| Un poco aplastada, con las mismas 75 rondas | 32,3 / 32,0 | 0,84 / 0,85 | 0,78 / 0,77 | fallan las dos |
+
+- **Con las mismas rondas,** apretar más da 4,5 de los 8 d que se cierran; aplastar, los otros 3,5.
+- **La corrección de la curva hacía zigzag:** `_ronda` corrige de una vez 0,35 del doblez, y por eso se descartaban las rondas más apretadas. Con 0,2 se aceptan casi todas. Es la opción `curva` de `apretar.apretar`.
+- **No se puede aplastar mucho sin pasar la curva de 0,9:** donde una cuerda abraza a otra, su radio es la distancia entre los dos ejes. Lo más que se pudo fue 0,95 d; con menos, el nudo sale más flojo.
+- **«Más aplastada», descartada:** por detrás cuesta seguir los tramos, y la curva baja a 0,71.
+
 ## Qué arrastraría llevarlo a los 36
 
 Leído del código, del caché y de las huellas, sin correr ningún nudo.
@@ -70,3 +88,12 @@ Leído del código, del caché y de las huellas, sin correr ningún nudo.
 - **Los videos:** cambia el tramo «apretar» de cada nudo que se aprieta, y lo que sale de él: las escenas que muestran el nudo apretado, la falla que lo empuja (`nudos/fallas.py`) y la portada (el rizo).
 - **Las piezas ya atadas:** los pasos sirven como están, y solo se ata otra vez el último tramo. Pero la huella del atado sale de todo el código que importa `nudos/animar.py`: **integrarlo, aunque sea apagado, vence las 52 piezas de `D:/nudos/cuadros`** y hay que resellarlas. Y tocar `nudos/blender.py` vence todos los cuadros ya dibujados.
 - **Lo que falta programar:** el contacto blando con anfitrión (14 nudos libres van sobre un poste, un palo u otra pieza; hoy la opción da un error), el ensanche en la malla del video, y los límites nuevos en `diagnostico` y `revision`.
+
+**Apretar más con la cuerda redonda cuesta mucho menos:** va nudo por nudo, en la tabla `AJUSTES`, y solo se vuelve a dibujar ese terminado. También vence las piezas atadas, pero ya lo hace el cambio de `claude/apretar-tres`: si entran juntos, se resella una sola vez. No toca `nudos/blender.py`, así que los cuadros dibujados siguen sirviendo. Le faltan dos claves a la tabla (la holgura y la fuerza de la corrección de la curva).
+
+## Recomendación (provisional, hasta ver Blender)
+
+1. **Aplastar la cuerda en los 36: no.** Obliga a aflojar dos límites, vence todo lo atado y dibujado, y da menos de la mitad de lo que se cierra el nudo. En el final del video casi no se nota.
+2. **Apretar más la ficha del as de guía, con la cuerda redonda: sí,** como «Redonda y más junta», si a Gabriel le gusta la forma. Cumple los límites de hoy y se lee mejor.
+3. **El video del as de guía no se toca** (Gabriel, 22 dic: «A, el de hoy»). Cuidado: una fila en `AJUSTES` también cambia el video, porque `animar` mira esa tabla antes que `APRETAR_CON_EL_MOTOR`. Haría falta que la fila valga solo para la ficha.
+4. **En los otros nudos,** la holgura y la corrección más suave pueden servir donde las rondas se descartan por la curva. Solo se probaron en el as de guía.
