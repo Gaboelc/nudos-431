@@ -44,7 +44,7 @@ Un video corto, lado a lado, de hoy y de la prueba, con la misma toma y el mismo
 - **`nudos/fisica/telas.py`**: lo que al motor le faltaba (los apoyos lisos, las dos capas, la tela de varios paños y el aire sobre un cuerpo cerrado). `conjunto.py`, `tela.py` y `viento.py` quedan como en `main`: cuentan en la huella del toldo del as de guía.
 - **`nudos/telas33/`**, fuera de `nudos/escenas33/`:
   - `telas.py`: las cuatro telas. La tienda, la toalla y la lona salen de la forma aprobada, exacta. La bandera entra ya volando.
-  - `pieza.py`: qué escena mueve cuál (`TELAS`) y su pieza, guardada con su propia huella. Se corre después de la escena, con su viento y con lo que ella mueve: `python -m nudos.telas33 <escena> <escena.pkl> <carpeta>`. Si la tela no converge, no sale de la aprobada, se cruza más de 0,5 d o la bandera baja a menos de 20 d del suelo, no se guarda.
+  - `pieza.py`: qué escena mueve cuál (`TELAS`) y su pieza, guardada con su propia huella. Se corre después de la escena, con su viento y con lo que ella mueve: `python -m nudos.telas33 <escena> <escena.pkl> <carpeta>`. Si la tela no converge, no sale de la aprobada, se cruza más de 0,5 d (la tienda, más de 0,1), un palo de la tienda asoma por la lona o la bandera baja a menos de 20 d del suelo, no se guarda.
   - `dibujo.py`: junta la pieza con el lote de `escenas33.dibujo.lote` (`en_el_lote`) y llama a Blender (`dibujar`).
 - **`render/blender/telas33.py`**: pone los vértices de cada cuadro. Solo usa `lugares.py`, no lo cambia, y basta importarlo después de los otros ajustes (`mece.py`, por ejemplo) para que se sumen.
 - **La raya del alero**, corregida en `lugares.malla_tienda`: una fila de la malla va justo en la costura. Antes la pared cruzaba el techo en 253 lugares, hasta 0,34 d; ahora, 0,0 d.
@@ -78,18 +78,23 @@ En las «sin armar» no hay viento ni duración todavía, así que su tela no se
 
 | Escena | Cuadros | Tarda | Pesa | Sin converger | Se atraviesa | Primer cuadro | Suelo |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `asta-de-dos-palos` | 1.117 | 5,1 min | 10 MB | 0 | 0,41 d, en 6 de 224 mirados, junto al ojal de arriba | ya volando | nunca a menos de 292 d (2,3 m) |
-| `viento-a-la-estaca` | 901 | 10,9 min | 39 MB | 0 | 0,09 d, en las costuras | el aprobado, exacto | |
-| `viento-a-la-anilla` | 949 | 8,4 min | 38 MB | 0 | 0,36 d, en la costura de atrás, por unos cuadros | el aprobado, exacto | |
+| `asta-de-dos-palos` | 1.117 | 5,0 min | 10 MB | 0 | 0,41 d, en 6 de 224 mirados, junto al ojal de arriba | ya volando | nunca a menos de 292 d (2,3 m) |
+| `viento-a-la-estaca` | 901 | 6,7 min | 39 MB | 0 | 0,01 d, en las costuras | el aprobado, exacto | |
+| `viento-a-la-anilla` | 949 | 5,2 min | 38 MB | 0 | 0,02 d, en las costuras | el aprobado, exacto | |
 
-- **La liberación rápida no pasó a la primera:** su ráfaga llega a 16 m/s, y el techo y la pared de atrás se cruzaban 0,64 d junto a su costura. La tienda ahora choca consigo misma (`telas.choca_consigo`, lo mismo que la lona). En la malla del motor ya no se cruza; en la dibujada, que es más fina, quedan esos 0,36 d (3 mm).
+**La ráfaga de la liberación rápida, de 16 m/s, sacó dos defectos de la tienda que se veían en Blender.** Ya corregidos y vistos en la toma (`liberacion-rapida-rafaga.mp4`):
+
+- **La pared de atrás asomaba por el techo**, como una mancha junto a su costura: 0,43 d. Las dos telas se cerraban como un libro. La costura ahora resiste cerrarse (`telas._escuadras`), y el cruce queda en 0,02 d. El choque de la tienda consigo misma no lo evitaba, y se quitó.
+- **El palo de atrás asomaba por la pared**, como una raya clara: 0,5 d aquí, y 0,18 d casi todo el tiempo en `viento-a-la-estaca`. La tira del medio se resbalaba hacia un lado del palo, y la lona le cortaba la esquina. El tope es ahora plano y va también en la malla dibujada (`tienda_en_su_malla`): la lona pasa siempre a 0,14 d o más de los palos en una, y a 0,30 d en la otra. La revisión lo mide (`telas.libra_los_palos`).
 
 **Los dobleces de la sesión de las arrugas van pegados a la tela.** Junté su rama (`a9e0eccc`) con esta, sin choques, y dibujé en Blender la tienda en la ráfaga del tensor (`tienda-con-dobleces.mp4`): cada línea sigue en su lugar del techo inflado. Van en el material y por la uv, y aquí solo se mueven los vértices. Ella toca `render/blender/lugares.py`; esta sesión, no.
 
-**Falta** (23 dic, 06:55):
-- Ver en Blender dos tomas que esperan la tarjeta: la bandera al viento con sus dobleces (`blender/asta33-prueba`) y la liberación rápida en su peor cuadro (`blender/anilla33-prueba`).
-- Juntarlo con el pasto en un solo guion de Blender: `mece.py` y `telas33.py` tienen cada uno su entrada, y el que dibuje tiene que importar los dos. No está probado.
-- La suite entera no se corrió: pasan las de los módulos tocados (`test_telas33`, `test_lugares`, `test_conjunto`, `test_viento`, `test_tela`, `test_toldo` y `test_escenas33`), sin las que abren Blender.
+**La bandera al viento, con sus dobleces, también está vista en Blender** (`bandera-con-dobleces.mp4`): va sujeta de sus dos ojales, no aparece antes de izarla y los dobleces no se resbalan.
+
+**Falta** (23 dic, 08:30):
+- El pasto que se mece y las telas juntos: el guion es `render/blender/viento33.py`, de la sesión del aspecto, en `claude/ensayo-segunda`. Lo prueba ella.
+- `viento-a-la-estaca` está medida con los dos arreglos, pero no se volvió a dibujar en Blender: `tienda-con-dobleces.mp4` es de la pieza anterior. La dibuja la sesión del aspecto con el pasto.
+- La suite entera no se corrió. Con el código final pasan las 29 de `test_telas33`; las de `test_lugares`, `test_conjunto`, `test_viento`, `test_tela`, `test_toldo` y `test_escenas33` pasaron antes de los dos arreglos de la tienda, que no tocan esos módulos.
 
 ### Lo que se midió en la prueba
 
