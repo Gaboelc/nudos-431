@@ -8,6 +8,13 @@ Que los 33 nudos que no son pilotos se aten con el motor de `main`, sin fallas, 
 
 Abierta el 6 dic. El atado de diagnóstico lo corrió Gabriel del 5 dic 20:15 al 6 dic 01:11 con `main` en 6418fe5 (huella del atado 7e5c9c06cc8bb734): solo 2 de 33 atan sin fallas. La tabla por grupos está en `tasks/t/t19.md` («El atado de los 33»), y cada registro en `D:/nudos/atar-33/<nudo>.log`, con `resumen.txt`.
 
+## La media llave del árbol, la liberación C y las escenas: a `main` el 22 dic por la noche
+
+- **La suite entera, sobre c17ccb88 (22 dic, por partes, por la memoria):** 3457 pruebas, 3456 pasan, 0 fallan y 1 se salta: la del ballestrinque doble con el balde lleno, que las escenas midieron aparte (baja 2,41 d; el límite es 3). Primero, 3450 sin Blender (`-n 4`); después, las 6 que lo abren, de a una. Los resultados, prueba por prueba, en `D:/nudos/atar-33/suite22/`.
+- **Pendiente: los nueve lugares de T19 en un mismo Blender** (`test_blender_arma_los_lugares_de_t19`), la próxima vez que haya memoria. Con los nueve juntos se cortó tres veces, al bajar de 2 GB libres: usa más de 11 GB (arrancó con 13,3 libres). Pasaron los nueve, la misma prueba sin cambios, con un lugar cada vez (`scripts21/nueve22b.py` y el complemento `un_lugar22.py`). La que más usa es la tienda: 10 GB. `nudos/lugares.py`, `render/blender/lugares.py` y su prueba son idénticos a los de 7a4da749, que la pasó con los nueve seguidos.
+- **El tensor ajustable pasó el filtro 1 con el paso 4 nuevo:** anotado en su especificación.
+- **Lo que sigue:** sellar las piezas, sin las de los nudos que se aprietan otra vez; y apretar más el tensor ajustable (el remate, pegado a las vueltas), el ballestrinque doble, la media llave y dos cotes, y el tensor, en la rama `atado-33-tensor-pegado` (Gabriel, 22 dic; la tabla `AJUSTES` de `nudos/apretar.py`). De cada uno, una lámina para Gabriel.
+
 ## Lo del 21 y el 22 dic: en `main` desde el 22 dic (640a7806)
 
 La rama `atado-33-fug3` pasó a `atado-33-sobre-main` y entró como avance directo (e61b41e6 → 640a7806). El código del atado queda con la huella 38f2c46a173a.
