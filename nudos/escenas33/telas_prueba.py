@@ -19,8 +19,14 @@ DESTINO = Path("D:/nudos/pruebas-motor/telas")
 Z = np.array([0.0, 0.0, 1.0])
 
 
-def guardar(nombre: str, t: T.Tela, **mas) -> Path:
+def va(nombre: str) -> Path:
+    """Dónde se guarda cómo va la corrida de una tela."""
     DESTINO.mkdir(parents=True, exist_ok=True)
+    return DESTINO / f"{nombre}-va.npz"
+
+
+def guardar(nombre: str, t: T.Tela, **mas) -> Path:
+    va(nombre).unlink(missing_ok=True)
     ruta = DESTINO / f"{nombre}.npz"
     X = np.asarray(t.X, np.float32)
     np.savez_compressed(ruta, X=X, F=t.caras, medidas=json.dumps(t.medidas), **mas)
@@ -117,7 +123,8 @@ class Asta:
 def bandera_motor() -> None:
     a = Asta()
     f = T.FPS
-    t = T.bandera(a.b, a.aire, (a.n - 1) / f, previo=T.PREVIO, anclas=lambda s: a.ojales(s * f + a.n_iza), inicio=-a.n_iza / f)
+    t = T.bandera(a.b, a.aire, (a.n - 1) / f, previo=T.PREVIO, anclas=lambda s: a.ojales(s * f + a.n_iza), inicio=-a.n_iza / f,
+                  guarda=va("bandera"))
     guardar("bandera", t)
 
 
@@ -183,8 +190,9 @@ def bandera_dibuja() -> None:
 # --------------------------------------------------------------------------
 def tienda_motor() -> None:
     from . import tensor
-    t = T.tienda(T.ya_sopla(tensor.campo()), 15.0)
+    t = T.tienda(T.ya_sopla(tensor.campo()), 15.0, guarda=va("tienda"))
     guardar("tienda", t)
+    np.savez_compressed(DESTINO / "tienda-nodos.npz", X=t.nodos)
 
 
 def tienda_mide() -> None:
@@ -241,16 +249,16 @@ def tienda_dibuja() -> None:
     motor = lambda k: [D.tela(d["X"][k], F, col)] + resto
     tomas = PL.tomas(l, None, 16 / 9)
     cam = {t: D.Camara(tomas[t]) for t in ("viento-tela", "tienda-costado", "anilla-tensa")}
-    f = T.FPS
-    D.tira(DESTINO / "tienda-dibujo-tira.png", cam["tienda-costado"], [0, 2 * f, int(6.5 * f), 9 * f], hoy, motor)
-    D.video(DESTINO / "tienda-dibujo.mp4", cam["tienda-costado"], range(0, 9 * f, 2), hoy, motor)
-    D.video(DESTINO / "tienda-cerca-dibujo.mp4", cam["viento-tela"], range(0, 9 * f, 2), hoy, motor)
+    f, sol = T.FPS, np.array([-0.62, -0.35, 0.7])         # el sol de la tienda viene de −x
+    D.tira(DESTINO / "tienda-dibujo-tira.png", cam["tienda-costado"], [0, 2 * f, int(6.5 * f), 9 * f], hoy, motor, sol=sol)
+    D.video(DESTINO / "tienda-dibujo.mp4", cam["tienda-costado"], range(0, 9 * f, 2), hoy, motor, sol=sol)
+    D.video(DESTINO / "tienda-cerca-dibujo.mp4", cam["viento-tela"], range(0, 9 * f, 2), hoy, motor, sol=sol)
 
 
 # --------------------------------------------------------------------------
-# La ropa del tendedero largo (la mariposa alpina) y la lona de la leña (el fugitivo): 10 s
+# La ropa del tendedero largo (la mariposa alpina), 7,5 s, y la lona de la leña (el fugitivo), 10 s
 # --------------------------------------------------------------------------
-QUIETA_S = 10.0
+ROPA_S, ROPA_PREVIO, LONA_S = 7.5, 2.5, 10.0
 
 
 def ropa() -> list:
@@ -260,7 +268,8 @@ def ropa() -> list:
 def ropa_motor(*cuales) -> None:
     for o in ropa():
         if not cuales or o.nombre in cuales or o.datos["prenda"] in cuales:
-            guardar(o.nombre, T.prenda(o.datos, T.campo_ropa(o.datos["w"]), QUIETA_S))
+            guardar(o.nombre, T.prenda(o.datos, T.ya_sopla(T.campo_ropa(o.datos["w"])), ROPA_S, ROPA_PREVIO,
+                                       guarda=va(o.nombre)))
 
 
 def ropa_mide() -> None:
@@ -298,7 +307,7 @@ def ropa_dibuja() -> None:
     cam = {t: D.Camara(c) for t, c in PL.tomas(l, None, 16 / 9).items() if t in ("ropa", "tendedero-b", "largo-lejos")}
     f = T.FPS
     D.tira(DESTINO / "ropa-dibujo-tira.png", cam["ropa"], [0, int(2.5 * f), 5 * f, int(6.5 * f)], hoy, motor)
-    D.video(DESTINO / "ropa-dibujo.mp4", cam["ropa"], range(0, 8 * f, 2), hoy, motor)
+    D.video(DESTINO / "ropa-dibujo.mp4", cam["ropa"], range(0, int(ROPA_S * f), 2), hoy, motor)
     D.cuadro(cam["tendedero-b"], motor(0), "tendedero-b").save(DESTINO / "ropa-en-su-toma.png")
 
 
@@ -307,7 +316,7 @@ def lona_datos() -> dict:
 
 
 def lona_motor() -> None:
-    guardar("lona", T.lona_de_la_lena(lona_datos(), T.campo_lena(), QUIETA_S))
+    guardar("lona", T.lona_de_la_lena(lona_datos(), T.ya_sopla(T.campo_lena()), LONA_S, guarda=va("lona")))
 
 
 def lona_mide() -> None:

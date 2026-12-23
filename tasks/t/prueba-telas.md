@@ -37,4 +37,20 @@ Un video corto, lado a lado, de hoy y de la prueba, con la misma toma y el mismo
 
 ## Estado
 
-Abierta el 22 dic. Sin empezar.
+En curso (22 dic). Rama `claude/prueba-telas-e739f6`, sin PR. Todo va apagado: ninguna escena ni ningún video lo usa.
+
+**El código.** `nudos/escenas33/telas.py` (una función por tela), `telas_dibujo.py` (el dibujo sencillo) y `telas_prueba.py` (las corridas, las medidas y las tomas: `python -m nudos.escenas33.telas_prueba <bandera|tienda|ropa|lona> [motor|mide|dibuja]`). Al motor le hicieron falta tres cosas, que sin pedirlas no cambian nada: los apoyos lisos y las capas de tela (`conjunto.Apoyo`, `Capas`), la tela cosida de varios paños (`tela.LonaCosida`) y el aire sobre un cuerpo cerrado (`viento.aire_en_cuerpo`). En Blender, `con_telas` también mueve estas telas (`MOVIDAS`). Pruebas: `tests/test_telas33.py`.
+
+**La bandera** (izar y 15 s de viento, el de `redondo.campo()`):
+
+| Qué | Con el motor | Hoy |
+| --- | --- | --- |
+| Lo más bajo que llega, izando | 292 d (2,3 m) | 286 d |
+| Lo más bajo en el viento | 449 d (3,6 m) | |
+| A los palos | 4,5 d o más | |
+| A la driza | 1,0 d o más | 1,75 d |
+| Se atraviesa a sí misma | 20 de 559 cuadros mirados, 0,46 d como mucho; no se ve | no |
+| Subpasos sin converger | 0 de 2.712 | |
+| Cuesta | 0,16 s por cuadro (3,6 min la escena), 10 MB | nada |
+
+La orilla del asta va tensa entre los dos ojales, como una cinta: se aparta 0,5 d de la recta. El viento sopla 4 s antes del primer cuadro.

@@ -39,7 +39,7 @@ def linea(Q, radio: float, color) -> dict:
     return {"Q": np.asarray(Q, float), "r": float(radio), "color": tuple(int(c) for c in color)}
 
 
-def cuadro(cam: Camara, cosas: list, titulo: str):
+def cuadro(cam: Camara, cosas: list, titulo: str, sol=SOL):
     from PIL import Image, ImageDraw, ImageFont
     im = Image.new("RGB", (ANCHO * FINO, ALTO * FINO), CIELO)
     d = ImageDraw.Draw(im)
@@ -54,7 +54,7 @@ def cuadro(cam: Camara, cosas: list, titulo: str):
             k = P.shape[1]
             n = np.cross(P[:, 2] - P[:, 0], P[:, k - 1] - P[:, 1])
             n /= np.maximum(np.linalg.norm(n, axis=1), 1e-9)[:, None]
-            a = (n @ SOL) * np.sign(np.einsum("ni,ni->n", n, cam.o - P.mean(1)))
+            a = (n @ sol) * np.sign(np.einsum("ni,ni->n", n, cam.o - P.mean(1)))
             luz = 0.45 + 0.6 * np.clip(a, 0, 1) + 0.2 * np.clip(-a, 0, 1)
             col = np.clip(c["color"] * luz[:, None], 0, 255).astype(int)
             ve = (z[c["F"]] > 2.0).all(1)
@@ -80,13 +80,13 @@ def cuadro(cam: Camara, cosas: list, titulo: str):
     return im
 
 
-def video(ruta, cam, cuadros, hoy, motor, fps: int = 30) -> Path:
+def video(ruta, cam, cuadros, hoy, motor, fps: int = 30, sol=SOL) -> Path:
     """El video lado a lado: `hoy(k)` y `motor(k)` dan las cosas del cuadro k; `cam`, una cámara o una por cuadro."""
     ff = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{2 * ANCHO}x{ALTO}",
                            "-r", str(fps), "-i", "-", "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p", str(ruta)],
                           stdin=subprocess.PIPE)
     for k in cuadros:
-        ff.stdin.write(np.concatenate([np.asarray(cuadro(cam, f(k), t)) for f, t in ((hoy, "Hoy"), (motor, "Con el motor"))],
+        ff.stdin.write(np.concatenate([np.asarray(cuadro(cam, f(k), t, sol)) for f, t in ((hoy, "Hoy"), (motor, "Con el motor"))],
                                       axis=1).tobytes())
     ff.stdin.close()
     if ff.wait():
@@ -94,12 +94,12 @@ def video(ruta, cam, cuadros, hoy, motor, fps: int = 30) -> Path:
     return Path(ruta)
 
 
-def tira(ruta, cam, cuadros, hoy, motor) -> Path:
+def tira(ruta, cam, cuadros, hoy, motor, sol=SOL) -> Path:
     """Los cuadros `cuadros`, uno por fila, lado a lado."""
     from PIL import Image
     T = Image.new("RGB", (2 * ANCHO, ALTO * len(cuadros)))
     for r, k in enumerate(cuadros):
         for j, (f, t) in enumerate(((hoy, "Hoy"), (motor, "Con el motor"))):
-            T.paste(cuadro(cam, f(k), t), (j * ANCHO, r * ALTO))
+            T.paste(cuadro(cam, f(k), t, sol), (j * ANCHO, r * ALTO))
     T.save(ruta)
     return Path(ruta)

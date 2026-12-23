@@ -24,6 +24,7 @@ from __future__ import annotations
 import math
 import time
 from dataclasses import dataclass, field, replace
+from pathlib import Path
 
 import numpy as np
 
@@ -50,7 +51,7 @@ TIENDA_N = (29, 16, 2, 4, 13, 9)   # las celdas: a lo largo (más una), en la ca
 COSTURA = 6.0           # lo que la costura de la cumbrera es más rígida que la lona
 PUNTA_PUERTA = 166.0    # d: por encima de aquí, junto a la punta de la puerta y al palo, la lona no se mueve
 # La ropa: el gramaje de cada tela (kg/m²).
-ROPA_GRAMAJE = {"toalla": 0.45, "camisa": 0.16, "panoleta": 0.13}
+ROPA_GRAMAJE = {"toalla": 0.45, "camisa": 0.18, "panoleta": 0.18}
 ROPA = {"k_estirar": 25.0, "k_cortar": 2.5, "flexion": 0.002, "blando": 0.3}
 ROPA_SEPARA = 0.3       # d: lo que se apartan las dos mitades de la toalla
 MEDIA_PESO = 0.035      # kg
@@ -72,6 +73,7 @@ class Tela:
     caras: np.ndarray
     material: np.ndarray | None = None
     medidas: dict = field(default_factory=dict)
+    nodos: np.ndarray | None = None         # los del motor, si su malla es otra
 
 
 @dataclass(eq=False)
@@ -88,14 +90,36 @@ def ya_sopla(campo: Campo) -> Campo:
     return replace(campo, desde=-1000.0)
 
 
+def _guardar(c: Conjunto, ruta, X: list, f: int, dura: float) -> None:
+    ruta = Path(ruta)
+    nueva = ruta.with_suffix(".nueva.npz")
+    np.savez(nueva, X=np.asarray(X, np.float32).reshape(len(X), c.N, 3), f=f, dura=dura, x=c.x, v=c.v, x1=c._x1, v1=c._v1,
+             dt1=c._dt1, t=c.t, cuenta=[c.newton, c.sin_converger, c.partidos])
+    nueva.replace(ruta)
+
+
+def _retomar(c: Conjunto, ruta):
+    """Pone el conjunto como estaba en `ruta`, si hay, y da lo que se llevaba."""
+    if ruta is None or not Path(ruta).exists():
+        return None
+    with np.load(ruta) as z:
+        va = {k: z[k] for k in z.files}
+    if va["x"].shape != c.x.shape:
+        return None
+    c.x, c.v, c._x1, c._v1, c._dt1 = va["x"], va["v"], va["x1"], va["v1"], float(va["dt1"])
+    return va
+
+
 def mover(c: Conjunto, campo: Campo, segundos: float, previo: float = PREVIO, antes=None, aviso=print, asienta: float = 0.0,
-          nombre: str = "", inicio: float = 0.0) -> tuple[list, dict]:
+          nombre: str = "", inicio: float = 0.0, guarda=None) -> tuple[list, dict]:
     """Los cuadros del conjunto en el viento `campo`: primero, si se pide, `asienta` s sin viento y muy frenado, para que
     la malla de hoy encuentre su equilibrio; después, `previo` s de viento que no se ven; y `segundos`, los que se dan.
-    `antes(t)` mueve las anclas antes de cada subpaso. El primer cuadro es el del tiempo `inicio` del viento (0: donde empieza la fase del viento)."""
+    `antes(t)` mueve las anclas antes de cada subpaso. El primer cuadro es el del tiempo `inicio` del viento (0: donde empieza la fase del viento). Con
+    `guarda` (un .npz), cada segundo deja ahí cómo va, y una corrida que se paró sigue desde ahí."""
     dt = 1.0 / (FPS * SUBPASOS)
     t0 = time.time()
-    if asienta:
+    va = _retomar(c, guarda)
+    if asienta and va is None:
         c.aire = None
         for freno in (200.0, 40.0, 10.0):
             c.visc = freno * c.masa
@@ -107,8 +131,13 @@ def mover(c: Conjunto, campo: Campo, segundos: float, previo: float = PREVIO, an
     c.aire, c.t = campo, inicio - previo
     c.newton = c.sin_converger = c.partidos = 0
     n0, n = int(round(previo * FPS)), int(round(segundos * FPS))
-    t0, X = time.time(), []
-    for f in range(-n0, n + 1):
+    t0, X, ya, f0 = time.time(), [], 0.0, -n0
+    if va is not None:
+        X, ya, f0 = list(va["X"]), float(va["dura"]), int(va["f"]) + 1
+        c.t = float(va["t"])
+        c.newton, c.sin_converger, c.partidos = (int(k) for k in va["cuenta"])
+        aviso(f"  {nombre}: sigue desde {inicio + (f0 - 1) / FPS:.1f} s", flush=True)
+    for f in range(f0, n + 1):
         if f > -n0:
             for _ in range(SUBPASOS):
                 if antes is not None:
@@ -119,9 +148,11 @@ def mover(c: Conjunto, campo: Campo, segundos: float, previo: float = PREVIO, an
         if not np.all(np.isfinite(c.x)):
             raise RuntimeError(f"{nombre}: la tela se rompió en el cuadro {f}")
         if (f + n0) % FPS == 0 and f > -n0:
-            aviso(f"  {nombre}: {inicio + f / FPS:.1f} s, {(time.time() - t0) / (f + n0):.2f} s por cuadro, newton {c.newton}, "
+            if guarda is not None:
+                _guardar(c, guarda, X, f, ya + time.time() - t0)
+            aviso(f"  {nombre}: {inicio + f / FPS:.1f} s, {(ya + time.time() - t0) / (f + n0):.2f} s por cuadro, newton {c.newton}, "
                   f"sin converger {c.sin_converger}, partidos {c.partidos}", flush=True)
-    dura = time.time() - t0
+    dura = ya + time.time() - t0
     return X, {"cuadros": len(X), "nodos": c.N, "s_por_cuadro": round(dura / max(n0 + n, 1), 3),
                "subpasos": SUBPASOS * (n0 + n), "sin_converger": c.sin_converger, "partidos": c.partidos,
                "newton": round(c.newton / max(SUBPASOS * (n0 + n), 1), 2)}
@@ -182,7 +213,7 @@ def lona_bandera(d: dict, n: tuple = L.BANDERA_REJILLA) -> tuple:
 
 
 def bandera(d: dict, campo: Campo, segundos: float, previo: float = PREVIO, anclas=None, n: tuple = L.BANDERA_REJILLA,
-            inicio: float = 0.0, aviso=print) -> Tela:
+            inicio: float = 0.0, aviso=print, guarda=None) -> Tela:
     """La bandera `d` (los datos de su objeto en `lugares.asta`) en el viento `campo`. `anclas(t)` da dónde están sus dos
     ojales en cada tiempo (el asta se mece, la bandera sube): sin ella, quietos."""
     nu, nv = n
@@ -204,7 +235,7 @@ def bandera(d: dict, campo: Campo, segundos: float, previo: float = PREVIO, ancl
     def antes(t):
         for u, a in zip(un, anclas(t)):
             u.ancla = a
-    X, med = mover(c, campo, segundos, previo, antes, aviso, nombre="bandera", inicio=inicio)
+    X, med = mover(c, campo, segundos, previo, antes, aviso, nombre="bandera", inicio=inicio, guarda=guarda)
     X = np.asarray(X).reshape(len(X), nv, nu, 3).transpose(0, 2, 1, 3).reshape(len(X), -1, 3)     # como `malla_bandera`
     i, j = np.meshgrid(np.arange(nu - 1), np.arange(nv - 1), indexing="ij")
     q = (i * nv + j).ravel()
@@ -271,10 +302,11 @@ def panos_tienda(k: dict) -> list[tuple[str, np.ndarray, np.ndarray]]:
 
 
 def _cubica(nodos, en) -> np.ndarray:
-    """La matriz que da en `en` la curva cúbica que pasa por los valores en `nodos` (fuera de ellos, el de la punta)."""
+    """La matriz que da en `en` la curva cúbica (con tres nodos, la parábola) que pasa por los valores en `nodos` (fuera
+    de ellos, el de la punta)."""
     from scipy.interpolate import make_interp_spline
     nodos = np.asarray(nodos, float)
-    return make_interp_spline(nodos, np.eye(len(nodos)), k=3)(np.clip(en, nodos[0], nodos[-1]))
+    return make_interp_spline(nodos, np.eye(len(nodos)), k=min(3, len(nodos) - 1))(np.clip(en, nodos[0], nodos[-1]))
 
 
 def _a_la_malla(k: dict) -> list[tuple]:
@@ -282,10 +314,14 @@ def _a_la_malla(k: dict) -> list[tuple]:
     matrices (a lo largo de cada lado) que llevan lo que se corre la rejilla del motor a la de hoy."""
     caida = math.hypot(L.TIENDA_A / 2, L.TIENDA_H - L.TIENDA_PARED)
     hasta = caida / (caida + L.TIENDA_ALERO)
-    s = np.r_[k["f"] * hasta, hasta + k["g"] * (1 - hasta)]
+    # El techo y el alero, cada uno con su curva: en la costura la lona hace un quiebre.
+    u, nf = np.linspace(0, 1, 26), len(k["f"])
+    baja = np.zeros((26, nf + len(k["g"])))
+    baja[u <= hasta, :nf] = _cubica(k["f"] * hasta, u[u <= hasta])
+    baja[u > hasta, nf - 1:] = _cubica(hasta + np.r_[0.0, k["g"]] * (1 - hasta), u[u > hasta])
     x = np.linspace(-L.TIENDA_L / 2, L.TIENDA_L / 2, 45)
     Bx = _cubica(k["x"], x)
-    techo, pared = (Bx, _cubica(s, np.linspace(0, 1, 26))), (Bx, _cubica(k["w"], np.linspace(0, 1, 7)))
+    techo, pared = (Bx, baja), (Bx, _cubica(k["w"], np.linspace(0, 1, 7)))
     y = np.r_[-k["f"][:0:-1], k["f"]]
     atras = (_cubica(y, np.linspace(-1, 1, 31)), _cubica(k["v"], np.linspace(0, 1, 25)))
     frente = (_cubica(k["z"], np.linspace(0, L.PUERTA[1], 25)), _cubica(k["c"], np.linspace(0, 1, 14)))
@@ -297,7 +333,19 @@ def _a_la_malla(k: dict) -> list[tuple]:
     return out
 
 
-def tienda(campo: Campo, segundos: float, previo: float = PREVIO, asienta: float = 1.0, aviso=print) -> Tela:
+def tienda_en_su_malla(X, X0, panos, donde, k: dict) -> tuple[np.ndarray, dict]:
+    """De los nodos del motor (cuadros, n, 3) a los vértices de `lugares.malla_tienda`: la malla de hoy, corrida lo que se
+    corre la lona."""
+    m = L.malla_tienda()
+    V = np.repeat(m["V"][None].astype(np.float32), len(X), axis=0)
+    mueve = np.asarray(X, float) - X0
+    for d, (_, P, _), (s, Bi, Bj) in zip(donde, panos, _a_la_malla(k)):
+        D = mueve[:, d].reshape(len(X), *P.shape)
+        V[:, s] += np.einsum("ai,fijk,bj->fabk", Bi, D, Bj, optimize=True).reshape(len(X), -1, 3).astype(np.float32)
+    return V, m
+
+
+def tienda(campo: Campo, segundos: float, previo: float = PREVIO, asienta: float = 1.0, aviso=print, guarda=None) -> Tela:
     """La lona de la tienda en el viento `campo`. Las cuerdas, los palos y el piso no se mueven."""
     k = _nudos_tienda()
     panos = panos_tienda(k)
@@ -327,17 +375,12 @@ def tienda(campo: Campo, segundos: float, previo: float = PREVIO, asienta: float
     palos = [Apoyo(np.flatnonzero(np.abs(x - s * Lx) < 1e-6), cilindro([s * xp, 0, 0], [s * xp, 0, 200], L.PALO_TIENDA_R + 0.1))
              for s in (-1, 1)]
     c = Conjunto([(PiezaCerrada(lona), X0)], fijos=np.flatnonzero(fijo), apoyos=palos)
-    X, med = mover(c, campo, segundos, previo, None, aviso, asienta, "tienda")
+    X, med = mover(c, campo, segundos, previo, None, aviso, asienta, "tienda", guarda=guarda)
     X = np.asarray(X, float)
-    m = L.malla_tienda()
-    V = np.repeat(m["V"][None].astype(np.float32), len(X), axis=0)
-    mueve = X - X0
-    for d, (que, P, _), (s, Bi, Bj) in zip(lona.donde, panos, _a_la_malla(k)):
-        D = mueve[:, d].reshape(len(X), *P.shape)
-        V[:, s] += np.einsum("ai,fijk,bj->fabk", Bi, D, Bj, optimize=True).reshape(len(X), -1, 3).astype(np.float32)
-    med["mueve"] = round(float(np.linalg.norm(mueve, axis=2).max()), 2)
+    V, m = tienda_en_su_malla(X, X0, panos, lona.donde, k)
+    med["mueve"] = round(float(np.linalg.norm(X - X0, axis=2).max()), 2)
     med["palo_atras"] = round(float(min(palos[0].forma(q[palos[0].nodos])[0].min() + 0.1 for q in X)), 3)
-    return Tela("tienda", V, m["F"], m["material"], med)
+    return Tela("tienda", V, m["F"], m["material"], med, X.astype(np.float32))
 
 
 # --------------------------------------------------------------------------
@@ -346,7 +389,7 @@ def tienda(campo: Campo, segundos: float, previo: float = PREVIO, asienta: float
 def campo_ropa(w) -> Campo:
     """Un viento suave en el tendedero largo, de través (hacia el lado al que hoy la ropa se ladea), con tres ráfagas."""
     n = np.cross(Z, L.U._unitario(np.asarray(w, float) * [1.0, 1.0, 0.0]))
-    return Campo(n, media=2.5, desde=0.0, subir=1.5,
+    return Campo(n, media=2.0, desde=0.0, subir=1.5,
                  rachas=(Racha(2.5, 2.5, 1.5, 0.0, 4.0), Racha(6.5, 2.5, 2.0, 1.0, 4.0), Racha(11.0, 2.5, 1.5, -1.0, 4.0)))
 
 
@@ -379,7 +422,8 @@ def media(d: dict, campo: Campo, segundos: float, previo: float = PREVIO) -> Tel
     return Tela("media", np.asarray(X), m["F"], medidas={"cuadros": len(X), "sin_converger": 0})
 
 
-def prenda(d: dict, campo: Campo, segundos: float, previo: float = PREVIO, asienta: float = 1.0, aviso=print) -> Tela:
+def prenda(d: dict, campo: Campo, segundos: float, previo: float = PREVIO, asienta: float = 1.0, aviso=print,
+           guarda=None) -> Tela:
     """Una prenda del tendedero largo (los datos de su objeto en `lugares.arboles`) en el viento `campo`."""
     if d["prenda"] == "media":
         return media(d, campo, segundos, previo)
@@ -429,7 +473,7 @@ def prenda(d: dict, campo: Campo, segundos: float, previo: float = PREVIO, asien
     # Las dos capas juntas reciben el viento de una.
     pieza = PiezaLona(lona, cn=0.6 if doblada else 1.2, capa=0.1 if doblada else 0.2, interno=0.02)
     c = Conjunto([(pieza, lona.X0)], fijos=np.unique(fijos[fijos >= 0]), apoyos=apoyos)
-    X, med = mover(c, campo, segundos, previo, None, aviso, asienta, que)
+    X, med = mover(c, campo, segundos, previo, None, aviso, asienta, que, guarda=guarda)
     X = np.asarray(X)[:, D[i, j]]
     return Tela(que, X, m["F"], medidas=med)
 
@@ -445,7 +489,7 @@ def campo_lena() -> Campo:
 
 
 def lona_de_la_lena(d: dict, campo: Campo, segundos: float, previo: float = PREVIO, asienta: float = 1.5,
-                    aviso=print) -> Tela:
+                    aviso=print, guarda=None) -> Tela:
     """La lona café (los datos de su objeto en `lugares.lena`) en el viento `campo`. La cuerda del fugitivo no se mueve."""
     m = L.lona_sobre_la_pila(d["pila"], d["esquina"])
     nx, ny = 41, 31
@@ -462,7 +506,7 @@ def lona_de_la_lena(d: dict, campo: Campo, segundos: float, previo: float = PREV
     # Con el peso de lo de arriba, la tela no se corre: el roce.
     c = Conjunto([(PiezaCerrada(lona), lona.X0)], fijos=np.flatnonzero(fijo), apoyos=[Apoyo(todos, pila, mu=LONA_ROCE)],
                  suelos=[Suelo(todos, 0.4, k=40.0)])
-    X, med = mover(c, campo, segundos, previo, None, aviso, asienta, "lona de la leña")
+    X, med = mover(c, campo, segundos, previo, None, aviso, asienta, "lona de la leña", guarda=guarda)
     X = np.asarray(X)[:, donde]
     med["en_la_pila"] = round(float(min(pila(np.asarray(q, float))[0].min() for q in X)), 3)
     return Tela("lona-pila", X, m["F"], medidas=med)
