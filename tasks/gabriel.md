@@ -4,7 +4,6 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-- **La ficha entera del prusik, con las vueltas juntas** (22 dic; preguntada): `D:/nudos/prusik/ficha-juntas/prusik-ficha-vueltas-juntas.pdf` (e40e2a14, `claude/prusik-sobre-main-2`). Las dos imágenes del terminado son provisionales, sin la tarjeta. Recomendación: aprobarla.
 - **El tensor ajustable con el remate pegado a las vueltas** (22 dic; **espera** al atado): el terminado de la ficha y el apretado del video, hoy y corregidos. También la frase del paso 4, si cambia.
 - **Los nueve nudos más apretados** (22 dic; **espera** a las sesiones): ballestrinque doble, mariposa alpina, media llave y dos cotes, nudo aguja, pescador doble, pescador, silla de bombero, tensor y vuelta de escota; cada uno, hoy y corregido, uno por uno.
 - **La previa del prusik** (22 dic; **espera** la suite del atado y el turno de la tarjeta): el movimiento y el apretado, ya aprobados en el dibujo sencillo; ahora, con la imagen del video, en los dos formatos.
