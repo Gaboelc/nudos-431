@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 23 dic de 2026, 06:29. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 23 dic de 2026, 06:37. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5. Los tres pilotos están terminados y en el sitio. De los otros 33, los lugares y los planos están en `main`; ahora se termina de atar cada nudo y de armar su escena de «En la práctica», y después vienen las previas enteras y los 4K.
 
@@ -106,7 +106,7 @@ El motor, en varias sesiones a la vez; la tarjeta, de a una (`CLAUDE.md`). Lo qu
 | Prueba: la cuerda que se aplasta donde aprieta | El as de guía terminado, en tres grados: `tasks/t/prueba-cuerda.md`. Gabriel eligió «Más junta» (23 dic): no se aplasta, y la ficha del as de guía se aprieta más. Está en la junta de los diez (79cc3178) | Terminada; espera a Gabriel por la ficha entera | local_665da547-3f8f-4dfa-a613-db5155eeac1c |
 | Prueba: la tela que guarda arrugas | La fricción interna de la tela, en la bandera y en un paño: `tasks/t/prueba-arrugas.md`. Gabriel eligió «Solo dibujadas» (23 dic): la opción del motor no entra, y están dibujadas en cuatro telas (`dd852817` y `8aeb00dd`, solo esos dos entran en la segunda tanda). Al conectar los 33 al video, `render/blender/lugares.py` tiene que entrar en la huella de «En la práctica». El almacén entero llega a 10,6 GB en Blender a 1080 | Terminada; entra en la segunda tanda | local_57a2ef32-5941-49af-8227-d7903e90c18d |
 | La previa rápida de cada nudo | Terminada, en `main`; se puede archivar cuando Gabriel diga | Quieta | local_1f238737-561d-4916-a560-3a3561f2560c |
-| El aspecto de los videos: mesa, luz y cuerda | La mesa con todo junto, aprobada con el arreglo de la tarjeta (Gabriel, 23 dic), que se programa ahora. El trozo del perímetro se cortó dos veces por memoria; cargando la escena en la tarjeta por partes ya cabe (7,9 GB a 1080, medido en un cuadro; a2377592), y se dibuja con 12 GB libres. La tarjeta, medida en 19 nudos (32001436) | En marcha | local_2c1ac54a-090a-4adb-8b9d-3e4c154c38d5 |
+| El aspecto de los videos: mesa, luz y cuerda | La mesa con todo junto, aprobada con el arreglo de la tarjeta (Gabriel, 23 dic), que se programa ahora. El video corto está entero, mesa y perímetro (af372ad1), y espera a Gabriel. Cargando la escena por partes, a 1080 llegó a 9,2 GB en tramos de 100 cuadros, con 4,0 libres: el 4K de los 33 no se programa sin medir antes el pico. Ahora, la tarjeta en vertical, más chica y con el nudo 50 px más abajo (la eligió la gestora esta noche), y la carga por partes para los 33 | En marcha | local_2c1ac54a-090a-4adb-8b9d-3e4c154c38d5 |
 | YouTube: subir los videos y crecer en vistas | Espera los números del as de guía, del 24 al 31 dic | Quieta | local_a60b4d76-d16d-48b3-87cb-e69861dc82bd |
 | El reel que nombra el nudo; Lugares de T19; T8 | Terminadas, en `main`; se pueden archivar cuando Gabriel diga | Quieta | local_ea872171, local_6f04867b y local_c2de7ba4 |
 
