@@ -218,3 +218,12 @@ En el primer cuadro, Blender (EEVEE, Vulkan) sube a la tarjeta todas las mallas 
 - **Sirve: por partes.** Antes del primer cuadro, cuadritos de 64 × 36 que van sumando objetos, unos 350 MB nuevos en cada uno: 6,15 GB y la imagen idéntica, píxel por píxel. **La escena completa a 1080: 7,9 GB** (sin eso, más de 8,9 y parada), y 12 s más al empezar, una vez. Contra el cuadro de anoche, 5 niveles de 255 como mucho y 46 píxeles con más de 2.
 - Los vientos con 32 lados y 2 anillos, como las cuerdas del perímetro: 0,6 GB menos, y un solo píxel con más de 8 niveles. Van en `nudos/lugares.py` (la sesión de las escenas).
 - Sin medir: si la memoria crece a lo largo de muchos cuadros, y el 4K.
+
+### La carga por partes en los videos: dónde iría (23 dic, sin hacer)
+
+Hoy está solo en la prueba (`prueba_luz.por_partes`, si el lugar trae «por_partes»). Para el 4K del campamento:
+
+- **Dónde:** `por_partes`, tal cual, a `render/blender/luz_practica.py`, llamada al final de su `armar`. Ya la importa el guion de «En la práctica» de los 33 (`armado.GUION_UTILERIA_AJUSTES`) y cualquier guion nuevo de las escenas tiene que importarla (`armado.CODIGO_PRACTICA_33`). La cámara de los cuadritos la toma del primer cuadro; en el video los cuadros llegan por tandas (`_dibujar_practica`), así que ahí hay que leer la primera tanda o poner una cámara cualquiera del lugar.
+- **Qué huellas mueve:** solo la de «En la práctica» de los 33 (`luz_practica.py` está en `CODIGO_PRACTICA_33`): todos sus cuadros de práctica ya dibujados se volverían a dibujar. No mueve la mesa (`video.CODIGO_RENDER`) ni a los tres pilotos (`CODIGO_PRACTICA` queda igual).
+- **Dónde no:** en `utileria.py`, `seguidos.py` o `aspecto.py` movería también a los pilotos.
+- **Por saber:** cuánto pide el 4K, y si la memoria crece con los cuadros.
