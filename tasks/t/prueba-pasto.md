@@ -72,7 +72,7 @@ Todo está en `nudos/mece33.py`; las cuentas del movimiento siguen en `nudos/mec
 
 ## La toma con la cámara en movimiento
 
-El plano «lejos» del tensor ajustable: 7 s en los que la cámara va del nudo a la anilla y a la tienda entera, con la escena guardada (`D:/nudos/escenas-33/tensor-sigue-dev.pkl`, que solo se lee). Pasa por todas las distancias, y la tercera ráfaga cae con la cámara a media distancia. Se mide en siete ventanas de 9 cuadros, una por segundo, y por zonas: el pasto que se mece entero, el que se está apagando y el de atrás.
+El plano «lejos» del tensor ajustable: 7 s en los que la cámara va del nudo a la anilla y a la tienda entera, con la escena guardada (`D:/nudos/escenas-33/tensor-sigue-dev.pkl`, que solo se lee). Pasa por todas las distancias, y la tercera ráfaga cae con la cámara a media distancia. Se mide en cinco ventanas de 9 cuadros (12, 132, 192, 252 y 312; desde la 372 ya es de lejos), y por zonas: el pasto que se mece entero, el que se está apagando y el de atrás.
 
 ```
 python -m nudos.prueba_pasto camara quieto|mece [--formato 4k] [--muestras 256] [--cuadros 12:21,72:81,…]
@@ -80,9 +80,11 @@ python -m nudos.prueba_pasto parpadeo camara-mece-4k --referencia camara-mece-4k
 ```
 
 - **La memoria:** la tienda entera pide mucho más que la toma de la estaca. El primer ensayo (8 cuadros a 1080, 23 dic) llegó a 9,2 GB de RAM y se cortó solo al bajar el equipo de 3 GB libres, antes de terminar el primer cuadro. Las escenas enteras ya gastaban hasta 8,8 GB sin mecer el pasto (`tasks/t/practica.md`). Desde entonces, sin cambiar la imagen: la escena sube a la tarjeta por partes (`render/blender/por_partes.py`, de la rama del aspecto), la foto del fondo va ya sacada, las celdas del césped que no alcanza ninguna cámara conservan su material de siempre y no se arman las que no se ven.
-- **Solo la parte de abajo del cuadro** (`--abajo`, el 45 %): ahí está el pasto más cercano. `parpadeo` mide solo esa parte, sin su borde.
-- **La ventana,** en un solo guion: las dos tomas en 4K con 24 y con 256 muestras, por ventanas de 9 cuadros, y la de la cámara también con el pasto quieto. Si alguna pasa de 1,7, se repite con menos fuerza (`--fuerza`), y si ya no se nota, esa toma queda quieta (la gestora, 23 dic).
-- **Todavía sin ver en Blender:** el centro del movimiento, que en las escenas va con la cámara. Lo dice el segundo ensayo, que espera memoria en la fila.
+- **Con eso cabe el 4K completo:** 8,8 GB de RAM y 8,9 de tarjeta (un cuadro, 23 dic); la toma de la estaca, 4,6 y 5,5. Pide 11,8 GB libres para arrancar.
+- **Se mece bien dentro de la escena:** 8 cuadros a 1080 y uno en 4K, en plena ráfaga. El movimiento se apaga con la distancia, y la cuerda, el nudo, la estaca y la tienda quedan intactos. Falta verlo corriendo.
+- **La parte de abajo del cuadro** (`--abajo`, el 45 %) mide lo mismo que esa zona en el cuadro entero (0,513 contra 0,509 en la estaca, quieto), pero ahí parpadea menos que en todo el cuadro (0,60). Pide la misma RAM, así que se mide el cuadro completo.
+- **Con la cámara en movimiento, «todo» no sirve contra el 1,7:** a 1080 ya da 3,27 con el pasto quieto y 3,50 mecido, porque las briznas de adelante y las de atrás se corren distinto. Se compara el parpadeo, que sale de restar la referencia de 256 muestras, y se mide también el quieto.
+- **La ventana,** en un solo guion: las dos tomas en 4K con 24 y con 256 muestras, por ventanas de 9 cuadros. Si alguna pasa de 1,7, se repite con menos fuerza (`--fuerza`), y si ya no se nota, esa toma queda quieta (la gestora, 23 dic).
 
 Va con `NUDOS_RECURSOS` en `A:/Scouts/06 Identidad/Diseños Propios/Libro Nudos/recursos`, porque el worktree no los tiene.
 
