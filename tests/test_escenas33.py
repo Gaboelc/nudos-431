@@ -159,7 +159,8 @@ def test_el_nudo_de_la_estaca_2_no_se_mueve_despues_del_apretado(escena):
 def test_la_escena_esta_en_ESCENAS():
     assert {"perimetro-de-estacas", "linterna-en-la-entrada", "saco-de-arroz", "viento-a-la-estaca",
             "driza-en-la-roldana", "tendedero-largo", "tripode-del-fogon",
-            "diagonales-de-la-mesa", "ojal-del-toldo", "viento-a-la-anilla", "balde-en-el-poste"} <= set(ESCENAS)
+            "diagonales-de-la-mesa", "ojal-del-toldo", "viento-a-la-anilla", "balde-en-el-poste",
+            "atado-de-lena"} <= set(ESCENAS)
 
 
 def test_tensar_con_el_motor_deja_la_cuerda_mas_tensa_y_quieta_en_su_principio():
@@ -2688,3 +2689,105 @@ def test_la_prueba_del_dibujo_conectado_distingue(monkeypatch, tmp_path):
     from nudos.escenas33 import EN_EL_VIDEO
     for escena in sorted(set(ESCENAS) - EN_EL_VIDEO)[:1]:
         assert _lugar_que_dibuja(_nudo_de(escena), monkeypatch, tmp_path) is None
+
+
+# --------------------------------------------------------------------------
+# La vuelta de braza: el atado de leña que sube
+# --------------------------------------------------------------------------
+def _braza_falsa(apretado: float, h: float = 0.2) -> np.ndarray:
+    """En la ficha: el firme a lo largo del palo, de este lado, una vuelta al palo de radio 5 y el chicote a lo largo."""
+    r = 5.55 + 1.5 * (1.0 - apretado)
+    a = np.linspace(np.radians(120.0), np.radians(480.0), 200)
+    firme = np.column_stack([np.linspace(-22.0 - 5.0 * apretado, 2.0, 120), np.full(120, r * np.cos(a[0])),
+                             np.full(120, 5.5 + r * np.sin(a[0]))])
+    vuelta = np.column_stack([np.linspace(2.0, 8.0, 200), r * np.cos(a), 5.5 + r * np.sin(a)])
+    chicote = np.column_stack([np.linspace(8.0, 40.0, 160), np.full(160, r * np.cos(a[-1])),
+                               np.full(160, 5.5 + r * np.sin(a[-1]))])
+    X = P.remuestrear(P.unir(firme, vuelta, chicote), h, 400)
+    for _ in range(60):                                 # sin esquinas entre los tres pedazos
+        X[1:-1] = (X[:-2] + 2 * X[1:-1] + X[2:]) / 4
+    return X
+
+
+def _lena():
+    l = L.lugar("lena")
+    return l, l.objeto("atado").datos, l.objeto("rama").datos
+
+
+def _sube_sin_motor(recibe: list, sube: float = 36.0, vuelve: float = 0.0):
+    """En vez del motor, la leña que sube derecha con su nudo y vuelve al suelo. Anota en `recibe` el nudo del que parte."""
+    from nudos.escenas33 import braza as EB
+
+    def motor(fin, atado, r, aviso=None):
+        recibe.append(np.array(fin))
+        x, nf = EB.partida(fin, atado)
+        alto = np.r_[np.linspace(0.0, sube, 8), np.full(4, sube), np.linspace(sube, vuelve, 8), np.full(4, vuelve)]
+        Ms = [P.matriz(np.eye(3), [0.0, 0.0, z]) for z in alto]
+        return {"X": [x + [0.0, 0.0, z] for z in alto], "M": Ms, "firme": nf, "fallas": [],
+                "fases": {"subir": (0, 7), "en el aire": (7, 11), "bajar": (11, 19), "deshacer": (19, 23)}}
+    return motor
+
+
+def _escena_de_la_lena(recibe=None, **kw):
+    from nudos.escenas33 import braza as EB
+    _, atado, rama = _lena()
+    Xs = [_braza_falsa(0.0)] * 5 + [_braza_falsa(w) for w in np.linspace(0.0, 1.0, 10)]
+    return EB.armar(Xs, {"paso 1": (0, 4), "apretar": (4, 14)}, [], atado, rama, 5.5, 5.0, L.CUELGA["braza"],
+                    motor=_sube_sin_motor([] if recibe is None else recibe, **kw)), Xs
+
+
+def test_la_lena_sube_con_la_vuelta_ya_apretada_y_nunca_con_la_floja():
+    """El motor parte del último cuadro del apretado, y en el corte el nudo es el mismo, nodo por nodo."""
+    from nudos.escenas33 import braza as EB
+    recibe = []
+    e, Xs = _escena_de_la_lena(recibe)
+    M = EB.matriz(_lena()[1], 5.5)
+    assert len(recibe) == 1 and np.allclose(recibe[0], P.en_el_mundo(M, Xs[-1]))
+    assert np.linalg.norm(recibe[0] - P.en_el_mundo(M, Xs[4]), axis=1).max() > 1.0
+    k = e.fases["subir"][0]
+    assert k == e.fases["apretar"][1] + 1
+    deja = Xs[-1][:, 0] >= EB.DEJA + 0.5
+    assert np.allclose(e.X[k][deja], e.X[k - 1][deja])
+
+
+def test_el_nudo_de_la_lena_va_en_el_medio_y_el_firme_sube_desde_el_por_la_rama():
+    from nudos.escenas33 import braza as EB
+    l, atado, rama = _lena()
+    e, _ = _escena_de_la_lena()
+    assert e.fallas == []
+    c, w, largo = EB.centro_y_eje(atado)
+    k = e.fases["subir"][0]
+    firme = e.cuerdas["firme"]
+    assert firme["desde"] == k and len(firme["pos"]) == len(e.X) - k
+    en_la_rama, r, _ = L.en_la_rama(rama, L.CUELGA["braza"])
+    largos = []
+    for i, f in enumerate(firme["pos"]):
+        f = f[np.isfinite(f[:, 0])]
+        assert np.linalg.norm(f[0] - e.X[k + i][0]) < 1e-6 and P.quiebre(f)[0] < P.QUIEBRE
+        assert f[:, 2].max() == pytest.approx(en_la_rama[2] + r + 0.5, abs=0.5) and f[-1, 2] == pytest.approx(0.5, abs=0.1)
+        assert f[:, 2].min() > 0.4
+        largos.append(P.largo(f))
+    assert np.ptp(largos) < 1.0                         # lo que sube de este lado baja del otro
+    # La mano tira desde encima del medio de la leña, y el chicote de la ficha queda del lado de la cámara.
+    mano = firme["pos"][0][np.argmin(np.abs(firme["pos"][0][:200, 2] - EB.MANO))]
+    assert np.linalg.norm((mano - c)[:2]) < EB.FRENTE + 0.5
+    # Mientras se ata, el firme sale por la punta del atado y se acuesta en la tierra.
+    f = e.cuerdas["firme-suelto"]["pos"][0]
+    f = f[np.isfinite(f[:, 0])]
+    assert abs((f[-1] - c) @ w) > largo / 2 + 30.0 and f[-1, 2] == pytest.approx(0.5) and f[:, 2].min() > 0.4
+    assert np.allclose(e.movimientos["atado"][:k], np.eye(4)) and e.movimientos["atado"][k + 7][2, 3] == pytest.approx(36.0)
+
+
+def test_la_lena_que_no_sube_o_que_no_vuelve_al_suelo_es_una_falla():
+    assert any("sube" in f for f in _escena_de_la_lena(sube=20.0)[0].fallas)
+    assert any("no vuelve al suelo" in f for f in _escena_de_la_lena(vuelve=3.0)[0].fallas)
+
+
+def test_el_atado_de_lena_cuelga_con_su_peso():
+    from nudos.escenas33 import braza as EB
+    _, atado, _ = _lena()
+    c, w, largo = EB.centro_y_eje(atado)
+    k = EB.cuerpo(atado, 5.0)
+    assert 9.0 <= k.peso <= 17.0 and np.allclose(k.centro0, c) and k.n == 6      # libre de moverse y de girar
+    assert k.apoyos[:, 2].min() == pytest.approx(k.suelo) == pytest.approx(c[2] - 5.0)
+    assert np.argmin(np.diag(k.inercia0)) == int(np.argmax(np.abs(w)))

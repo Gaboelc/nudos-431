@@ -1,0 +1,223 @@
+"""«En la práctica» de la vuelta de braza: el atado de leña que sube desde la rama (`atado-de-lena`).
+
+Lo que se ve (los planos aprobados, `tasks/t/planos-33.md`, y la lámina que aprobó Gabriel el 22 dic):
+1. **Los pasos,** en el atado acostado en la tierra, girado media vuelta respecto de la copia del lugar: el nudo se ve como
+   en la ficha, de este lado, y queda en el medio de la leña. El firme sale por la punta del atado y sigue en la tierra.
+2. **Apretar,** a lo largo del atado: el del atado del video.
+3. **Subir** (después de un corte): el firme ya pasa por la rama. Una mano, fuera del cuadro, tira de él, y el motor dice lo
+   demás: la leña rueda, se despega y cuelga de su nudo, con su peso. Parte del nudo apretado en 2, nunca del flojo.
+4. **En el aire:** cuelga, casi quieta.
+5. **Bajar:** la leña vuelve al suelo y el firme queda flojo.
+6. **Deshacer:** una mano toma el lazo con que el chicote abraza el firme y tira de él: el chicote se sale por donde entró.
+
+La pieza: la cuerda del nudo en `X`, el firme en `cuerdas` («firme-suelto», mientras se ata; «firme», del nudo a la rama y a
+la tierra del otro lado) y el atado en `movimientos`.
+"""
+from __future__ import annotations
+
+import math
+
+import numpy as np
+
+from . import puesto as P
+from .pieza import Escena33
+
+ESCENA = "atado-de-lena"
+Z = np.array([0.0, 0.0, 1.0])
+# De la ficha al mundo: el palo de la ficha, a lo largo del atado, con el firme hacia +y; así las tomas ven su cara.
+GIRO = np.column_stack([[0.0, -1.0, 0.0], [1.0, 0.0, 0.0], Z])
+MEDIO = 5.2             # d: la x de la ficha que va en el medio del atado, para que cuelgue parejo: con 4,9 o 5,9 se inclina
+                        # 30° para un lado o para el otro
+PESO = 13.0             # N: 1,3 kg de leña menuda
+DEJA = -1.0             # d: la x de la ficha donde el firme deja la leña para subir
+DOBLA = 2.5             # d: el radio con que la deja
+FRENTE = 4.0            # d: lo que la mano queda hacia la cámara desde el medio del atado
+MANO = 36.0             # d: la altura de la mano al empezar
+SUBE = 46.0             # d: lo que sube la mano
+RAPIDO = 9.0            # d/s: la mano que sube y baja la leña
+FUERZA = 80.0           # N: lo más que tira
+ASIENTA = 1.0           # s: lo que se sigue mirando después de subir, antes del corte
+CUELGA = 4.0            # s: en el aire
+AFLOJA = 14.0           # d: lo que la mano sigue bajando con la leña ya en el suelo
+LAZO = 230              # de los nodos que siguen al firme, el del lazo con que el chicote lo abraza
+SUELTA = 45.0           # d: lo que se tira del lazo para sacar el chicote
+SUELTA_RAPIDO, SUELTA_FUERZA = 16.0, 15.0       # d/s y N
+LLEGA, INCLINA = 30.0, 12.0     # d y grados: lo menos que sube la leña, y lo más que cuelga inclinada
+SIGUE = 60.0            # d: el firme en la tierra, mientras se ata
+FIRME = 860.0           # d: de la mano a la punta del firme, por encima de la rama
+H = 0.5                 # d: entre nodo y nodo del firme de la rama
+
+
+def _q(s: float) -> int:
+    return int(round(s * P.FPS))
+
+
+def centro_y_eje(atado: dict) -> tuple[np.ndarray, np.ndarray, float]:
+    a, b = np.asarray(atado["a"], float), np.asarray(atado["b"], float)
+    return (a + b) / 2, (b - a) / np.linalg.norm(b - a), float(np.linalg.norm(b - a))
+
+
+def matriz(atado: dict, zc: float) -> np.ndarray:
+    """La del nudo en el atado acostado: `MEDIO` en el medio de la leña."""
+    c, _, _ = centro_y_eje(atado)
+    return P.matriz(GIRO, c - GIRO @ np.array([MEDIO, 0.0, zc]))
+
+
+def firme_suelto(p, t, h: float) -> np.ndarray:
+    """El firme mientras se ata: de la punta de la pieza (p, con su dirección t) baja a la tierra y sigue en ella."""
+    t = np.array([t[0], t[1], 0.0]) / np.hypot(t[0], t[1])
+    q = np.asarray(p, float) * [1.0, 1.0, 0.0] + 16.0 * t + [0.0, 0.0, 0.5]
+    return P.remuestrear(P.unir(P.curva(p, t, q, t), np.vstack([q, q + SIGUE * t])), h)
+
+
+def partida(fin, atado: dict) -> tuple[np.ndarray, int]:
+    """La cuerda con que empieza a subir: el nudo apretado `fin` (en el mundo, con el firme en su primer nodo), con el firme
+    que deja la leña y sube a la mano; y cuántos nodos van antes de los que siguen en su lugar."""
+    fin = np.asarray(fin, float)
+    c, _, _ = centro_y_eje(atado)
+    h = float(np.median(np.linalg.norm(np.diff(fin, axis=0), axis=1)))
+    i = int(np.argmax((fin - c) @ GIRO[:, 0] >= DEJA - MEDIO))
+    fuera = -GIRO[:, 1]                                   # hacia la cámara
+    A, q, _ = P.arco(fin[i], P.salida(fin, i, -1), fuera, DOBLA)
+    mano = np.array([c[0], c[1], MANO]) + FRENTE * fuera
+    F = P.remuestrear(P.unir(A, P.curva(q, fuera, mano, Z, n=300)), h)
+    return np.vstack([F[:0:-1], fin[i:]]), len(F) - 1
+
+
+def cuerpo(atado: dict, r: float, peso: float = PESO):
+    """El atado como un cuerpo rígido, apoyado en la tierra por los bordes de sus puntas."""
+    from ..fisica.contacto import DHAT, DMIN, cilindro
+    from ..fisica.cuerpos import Cuerpo, inercia_cilindro
+    from ..fisica.integrador import GRAVEDAD
+    c, w, largo = centro_y_eje(atado)
+    u = np.cross(w, Z)
+    apoyos = [c + s * largo / 2 * w + r * (math.cos(t) * u + math.sin(t) * Z)
+              for s in (-1, 1) for t in np.linspace(0.0, 2 * math.pi, 24, endpoint=False)]
+    return Cuerpo(cilindro(tuple(c), tuple(w), r - (DMIN + DHAT / 2 - 0.5), largo, lados=64, anillos=41), peso,
+                  inercia_cilindro(peso / (GRAVEDAD / 0.008), r, largo, int(np.argmax(np.abs(w)))), c, apoyos=apoyos,
+                  suelo=float(c[2]) - r)
+
+
+def colgar(fin, atado: dict, r: float, aviso=None, deshace: bool = True) -> dict:
+    """La leña que sube, cuelga, baja y se suelta, con el motor. `fin`: el nudo apretado, en el mundo; `r`: el radio del
+    palo de la ficha. Da los cuadros (`X`, de la mano al chicote, y `M`, la matriz del atado), los nodos que el nudo no
+    trae (`firme`), dónde empieza cada fase (`fases`) y las fallas."""
+    from ..fisica.contacto import EPS_ROCE
+    from ..fisica.cuerpos import comprobar, mover
+    from ..fisica.usar import Mano
+    x, nf = partida(fin, atado)
+    c, w, _ = centro_y_eje(atado)
+    k = cuerpo(atado, r)
+    X, Ms, fases, fallas = [x], [np.eye(4)], {}, []
+
+    def corre(nombre, segundos, manos):
+        def registro(i, y, cs):
+            X.append(y.copy())
+            Ms.append(cs[0].matriz.copy())
+            if aviso is not None and i % 30 == 0:
+                q, e = P.en_el_mundo(Ms[-1], [c])[0], Ms[-1][:3, :3] @ w
+                aviso(f"  {nombre} {i / P.FPS:5.2f} s: la leña a {q[2] - c[2]:5.1f} d, inclinada "
+                      f"{math.degrees(math.asin(e[2])):5.1f}°")
+        de = len(X) - 1
+        m = mover(X[-1], [k], _q(segundos), manos=manos, mesa=0.0, fuerza=40.0, eps_roce=EPS_ROCE, arranca=0.3,
+                  registro=registro)
+        fases[nombre] = (de, len(X) - 1)
+        fallas.extend(f"al {nombre}: {f}" for f in comprobar(m, [k], (), 0.0))
+
+    punta = np.arange(3)
+    corre("subir", 0.8 + SUBE / RAPIDO + ASIENTA, [Mano(punta, Z, RAPIDO, FUERZA, SUBE)])
+    corre("en el aire", CUELGA, [Mano(punta, Z, 0.0, FUERZA, 0.0)])
+    baja = float(P.en_el_mundo(Ms[-1], [c])[0, 2] - c[2]) + AFLOJA
+    corre("bajar", 0.8 + baja / RAPIDO + 0.7, [Mano(punta, -Z, RAPIDO, FUERZA, baja)])
+    if not deshace:
+        return {"X": X, "M": Ms, "firme": nf, "fases": fases, "fallas": fallas}
+    j = nf + LAZO
+    hacia = 0.5 * Z - Ms[-1][:3, :3] @ GIRO[:, 0]
+    corre("deshacer", 0.8 + SUELTA / SUELTA_RAPIDO + 0.7,
+          [Mano(np.arange(j - 2, j + 3), hacia, SUELTA_RAPIDO, SUELTA_FUERZA, SUELTA), Mano(punta, Z, 0.0, FUERZA, 0.0)])
+    return {"X": X, "M": Ms, "firme": nf, "fases": fases, "fallas": fallas, "lazo": j}
+
+
+def a_la_rama(p, t, rama: dict, cuelga: float, n: int) -> np.ndarray:
+    """El firme de la mano (p, con su dirección t) a la punta que queda en la tierra, por encima de la rama: siempre con el
+    mismo largo, así que lo que sube de este lado baja del otro."""
+    from .. import lugares as L
+    cola = FIRME - P.largo(L.sobre_la_rama(rama, cuelga, p, t, cola=0.0))
+    if cola < 10.0:
+        raise ValueError(f"el firme no llega a la tierra del otro lado de la rama: le quedan {cola:.0f} d")
+    return P.remuestrear(L.sobre_la_rama(rama, cuelga, p, t, cola=cola), H, n)
+
+
+def no_sube(m: dict, atado: dict) -> list[str]:
+    """Las fallas de la leña: si no llega arriba, si cuelga inclinada, si no vuelve al suelo o si el chicote no se sale."""
+    c, w, _ = centro_y_eje(atado)
+    alto = np.array([P.en_el_mundo(M, [c])[0, 2] - c[2] for M in m["M"]])
+    k = m["fases"]["en el aire"][1]
+    inclina = math.degrees(math.asin(float(np.clip((m["M"][k][:3, :3] @ w)[2], -1.0, 1.0))))
+    fallas = []
+    if alto[k] < LLEGA:
+        fallas.append(f"la leña sube {alto[k]:.1f} d; por lo menos, {LLEGA}")
+    if abs(inclina) > INCLINA:
+        fallas.append(f"la leña cuelga inclinada {inclina:.0f}°; como mucho, {INCLINA:.0f}°")
+    if alto[m["fases"]["bajar"][1]] > 0.5:
+        fallas.append(f"la leña no vuelve al suelo: queda a {alto[m['fases']['bajar'][1]]:.1f} d")
+    return fallas
+
+
+def armar(Xs, fases: dict, fallas: list, atado: dict, rama: dict, zc: float, r: float, cuelga: float, motor=colgar,
+          aviso=None) -> Escena33:
+    """La escena con los cuadros del atado `Xs` (en la ficha, con sus fases y fallas), el atado de leña y la rama del lugar
+    (sus datos). `motor` da los cuadros de la leña que sube y baja (`colgar`)."""
+    M0 = matriz(atado, zc)
+    X = [P.en_el_mundo(M0, x) for x in Xs]
+    n_atado, n = len(X), len(X[0])
+    h = float(np.median(np.linalg.norm(np.diff(X[-1], axis=0), axis=1)))
+    sueltos, hecho = [], {}
+    for W in X:
+        clave = tuple(np.round(np.r_[W[0], W[6]], 6))
+        if clave not in hecho:
+            hecho[clave] = firme_suelto(W[0], P.salida(W, 0, -1), h)
+        sueltos.append(hecho[clave])
+    largo = max(len(f) for f in sueltos)
+    suelto = np.full((n_atado, largo, 3), np.nan)
+    for k, f in enumerate(sueltos):
+        suelto[k, :len(f)] = f
+    m = motor(X[-1], atado, r, aviso=aviso)
+    cuadros = [np.asarray(x, float) for x in m["X"]]
+    corte = len(cuadros[0]) - n                           # de aquí al chicote, los mismos nodos que en el atado
+    if corte < 0:
+        raise ValueError(f"la cuerda de la subida tiene {-corte} nodos menos que la del atado")
+    n_f = int(round(FIRME / H)) + 1
+    firmes = []
+    for x in cuadros:
+        arriba = a_la_rama(x[0], P.salida(x, 0, -1), rama, cuelga, n_f)
+        firmes.append(np.vstack([x[corte::-1], arriba[1:]]))
+    X += [x[corte:] for x in cuadros]
+    F = len(X)
+    fases = {**fases, **{f: (n_atado + a, n_atado + b) for f, (a, b) in m["fases"].items()}}
+    Ms = np.repeat(np.eye(4)[None], F, axis=0)
+    Ms[n_atado:] = m["M"]
+    cuerdas = {"firme-suelto": {"desde": 0, "pos": suelto}, "firme": {"desde": n_atado, "pos": np.asarray(firmes)}}
+    con_quiebre, peor = [], {}
+    for nombre, de, a in (("firme-suelto", 0, n_atado), ("firme", n_atado, F)):
+        q, w = P.quiebres(X[de:a], {nombre: {"desde": 0, "pos": cuerdas[nombre]["pos"]}}, a - de,
+                          [(nombre, True), ("X", False)], atado=n_atado if not de else 0)
+        con_quiebre += q
+        peor[nombre] = w
+    c, w, _ = centro_y_eje(atado)
+    k = m["fases"]["en el aire"][1]
+    medidas = {"cuadros": F, "segundos": round(F / P.FPS, 2), "cuadros_atado": n_atado,
+               "sube": round(float(P.en_el_mundo(m["M"][k], [c])[0, 2] - c[2]), 1),
+               "inclina": round(math.degrees(math.asin(float((m["M"][k][:3, :3] @ w)[2]))), 1), "quiebres": peor}
+    return Escena33(X, fases, list(fallas) + list(m["fallas"]) + no_sube(m, atado) + con_quiebre, medidas, cuerdas,
+                    {"atado": Ms}, datos={"atado": atado})
+
+
+def escena(spec, modelo, tramos, aviso=print) -> Escena33:
+    """La escena del atado de leña con los tramos del atado del video (`video.atar`)."""
+    from .. import lugares as L
+    from ..anfitrion import Poste
+    l = L.lugar("lena")
+    Xs, fases, fallas = P.seguidos(tramos, len(spec.pasos), float(modelo.pasos[-1].h))
+    return armar(Xs, fases, fallas, l.objeto("atado").datos, l.objeto("rama").datos, Poste(spec.anfitrion).zc,
+                 float(spec.anfitrion.radio), L.CUELGA["braza"], aviso=aviso)
