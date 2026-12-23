@@ -4,8 +4,8 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-- **El prusik con las vueltas juntas al apretarlo** (22 dic; preguntada): `D:/nudos/prusik/junto/prusik-apretado-horizontal.mp4` (27 s, dibujo sencillo; 8ac3f475). Las tres vueltas de cada lado se corren hacia los tramos y después se tira; las seis miden 7 d de ancho (antes 48). Los pasos 2 a 4 no cambian. Recomendación: aprobarlo.
-- **El terminado de la ficha del prusik** (22 dic; lista, va después del apretado): `D:/nudos/prusik/junto/terminado-juntas-o-separadas.png`. A, las vueltas separadas, como hoy; B, juntas. Los pasos no cambian y la hoja del filtro 1 sirve igual. Recomendación: la B, porque es lo que piden el paso 4 y la verificación.
+- **El terminado de la ficha del prusik** (22 dic; preguntada): `D:/nudos/prusik/junto/terminado-juntas-o-separadas.png`. A, las vueltas separadas, como hoy; B, juntas. Los pasos no cambian y la hoja del filtro 1 sirve igual. Recomendación: la B, porque es lo que piden el paso 4 y la verificación.
+- **La previa del prusik** (22 dic; **espera** la suite del atado y el turno de la tarjeta): el movimiento y el apretado, ya aprobados en el dibujo sencillo; ahora, con la imagen del video, en los dos formatos.
 - **El apretado de la eslinga de barril** (22 dic, de no-atan; **espera** la corrección del paso 4, que cambia los dos finales): `D:/nudos/no-atan/barril/eslinga-de-barril-dos-finales.png`. ¿El video termina como la ficha? Con el del motor, el firme se sale de la tapa y un lado del nudo se corre hacia el fondo; la medida lo daba por más apretado y aquí se equivoca. Recomendación: el de la ficha, como en el arnés de hombre («B, como la ficha»).
 - **La escena de la liberación rápida con el apretado C** (22 dic; **espera** la pieza del atado y la previa de las escenas): eligió la C. Se le muestra la escena con el nudo más apretado, cómo aguanta la ráfaga y cómo se suelta.
 - **El 4K del as de guía con el prusik corregido** (22 dic; **espera** el filtro 1 del prusik): de 2:41 a 2:47, dibujado otra vez («Sí, corregirlo»). Al mostrárselo, preguntarle si el de antes ya está en YouTube: habría que subirlo de nuevo.
