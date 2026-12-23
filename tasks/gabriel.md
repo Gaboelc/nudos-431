@@ -5,7 +5,6 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 ## Ahora
 
 - **Las cuatro pruebas del motor** (22 dic; **espera** a las sesiones): las telas que se mueven, el pasto que se mece, la cuerda que se aplasta y la tela que guarda arrugas. De cada una, hoy y la prueba lado a lado, con sus medidas y una recomendación, una por una. Nada entra a `main` sin su sí: `tasks/t/motor-mejoras.md`.
-- **La media llave y dos cotes en el árbol del tendedero** (22 dic, del atado; lista): `D:/nudos/atar-33/sesion/apretar-9/lamina-media-llave-arbol.png`. Apretada como en la ficha, los cotes quedan a entre 5,3 y 9,3 d de la corteza; con más rondas solo en el árbol, a entre 2,4 y 6,7. Recomendación: la tercera, más apretada.
 - **El ballestrinque doble del balde, más apretado** (22 dic, del atado; **espera** la prueba con el balde lleno): `D:/nudos/atar-33/sesion/apretar-9/lamina-ballestrinque-doble-balde.png`. La última vuelta, junto a las otras; si resbala con el peso, la forma cambia.
 - **El pescador más apretado** (22 dic; listo): `D:/nudos/apretar-3/pescador-hoy-y-corregido.png`. Los dos nudos se tocan, con los mismos cruces, y los chicotes quedan más largos que hoy (5,9 d contra 4,3 a 4,5). Recomendación: aprobarlo. Con él se le muestra, solo para verla, la lámina nueva del pescador doble (`pescador-doble-hoy-y-corregido.png`, chicotes de 7 d contra 4).
 - **La vuelta de escota más apretada** (22 dic; **espera** a la sesión del prusik, que le cierra la gaza por detrás).
