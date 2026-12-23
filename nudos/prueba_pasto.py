@@ -439,8 +439,9 @@ def toma(version: str, formato: str = "1080", cuadros=range(CUADROS), muestras: 
     aligerar(L)
     L["franja"] = {**franja(L), "entera": entera}
     L["mece"] = lote_mece(L, version)
+    L["por_partes"] = True
     if abajo:
-        L["recorte"], L["por_partes"] = ABAJO, True
+        L["recorte"] = ABAJO
     if L["mece"]:
         L["mece"]["fuerza"] = fuerza or L["mece"]["fuerza"]
         m, ts = M.de_lote(L["mece"]), [j["t"] for j in L["cuadros"]["trabajos"]]
@@ -560,7 +561,9 @@ def pendientes(ruta: Path, lote: dict) -> list:
     """Los cuadros que faltan de un lote: los ya dibujados con ese mismo lote no se repiten."""
     def sin_cuadros(x):
         return [x[k] for k in ("motor", "ajustes", "ancho", "alto")] + [
-            {k: ({**v, "mapas": None} if k == "mece" and v else v) for k, v in L.items() if k != "cuadros"} for L in x["lugares"]]
+            {k: ({**v, "mapas": None} if k == "mece" and v else v) for k, v in L.items()
+             if k not in ("cuadros", "por_partes")}               # subirla por partes no cambia la imagen
+            for L in x["lugares"]]
     trabajos = lote["lugares"][0]["cuadros"]["trabajos"]
     if not ruta.exists() or sin_cuadros(json.loads(ruta.read_text(encoding="utf-8"))) != sin_cuadros(json.loads(json.dumps(lote))):
         for viejo in ("blender.log", "medidas.json"):
