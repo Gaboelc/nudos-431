@@ -42,7 +42,7 @@ LATERAL = 300.0         # N/d: con qué el balde, que descansa en el poste, no s
 # Los dos valores del motor que son solo de esta escena (el atado y la gestora, 22 dic). No tocan `EPS_ROCE` ni el roce del
 # material (0,27, medido con la cuerda y el palo de Gabriel).
 # - La tensión de haberlo apretado: entre esos nodos de la pieza (`lugar.json` de `ballestrinque-doble-lugar-e`), la cuerda
-#   en reposo mide 0,997 de lo dibujado, unos 100 N. El motor toma como reposo el largo que recibe y la borraba: sin ella,
+#   en reposo mide 0,997 de lo dibujado, unos 60 N. El motor toma como reposo el largo que recibe y la borraba: sin ella,
 #   el nudo apretado llega flojo a la carga y resbala.
 # - El umbral del roce: con menos movimiento que ese en un paso, el roce es quieto. Con el del motor (1e-3), una cuerda que
 #   debería quedarse quieta se arrastra a 0,2 a 0,4 d/s sin acabar. No es más roce, es el mismo, más fino.
