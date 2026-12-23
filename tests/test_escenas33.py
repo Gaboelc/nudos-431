@@ -2806,12 +2806,13 @@ def test_el_perimetro_se_arma_con_su_pieza_y_no_con_la_del_video(monkeypatch, tm
     from nudos import escenas33 as E33, video
     from nudos.escenas33 import al_dia
     from nudos.spec import cargar
-    assert E33.PIEZA == {"perimetro-de-estacas": "ballestrinque-perimetro"}
+    assert E33.PIEZA == {"perimetro-de-estacas": "ballestrinque-perimetro",
+                         "viento-al-arbol": "media-llave-y-dos-cotes-lugar-f"}
     monkeypatch.setattr(video, "carpeta_cuadros", lambda s: tmp_path / s)
     monkeypatch.setattr(al_dia, "guardados", lambda d: [d.name])
     pedidos = []
     monkeypatch.setattr(al_dia, "exigir", lambda modelo, tramos, aviso: pedidos.append(tramos))
-    for escena in ("perimetro-de-estacas", "saco-de-arroz"):
+    for escena in ("perimetro-de-estacas", "viento-al-arbol", "saco-de-arroz"):
         monkeypatch.setitem(E33.ESCENAS, escena, lambda spec, modelo, tramos, aviso: tramos)
         spec = cargar(_nudo_de(escena))
         assert E33.aplicacion(spec, SimpleNamespace(spec=spec), ["del video"]) == [E33.PIEZA.get(escena, "del video")]
