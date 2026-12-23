@@ -93,8 +93,8 @@ seguridad: >-
   con instructor y equipo certificados.
 
 # Estado de producción (ver «Estado» en docs/formato-spec.md).
-# «publicado» otra vez, cuando el sitio lleve los pasos corregidos.
-estado: cuerda-ok
+# El sitio lleva los pasos corregidos desde el 23 dic de 2026.
+estado: publicado
 
 # El filtro 1: Gabriel ata cada paso con cuerda real, con la ficha impresa.
 filtros:
