@@ -782,21 +782,15 @@ def _apretado_en_la_pose(estados: list, final, pose) -> list:
 # presilla; el 17 dic, en todos, como la ficha («Sí, en todos»), y el 18, el más apretado de los dos
 # («me gusta que quede bien apretado, como en la vida real»; «bien apretado» en todos: «Sí, en todos»).
 # Vale para los nudos libres de una cuerda: los amarres ya siguen el cálculo de la ficha
-# (`plantillas.pasos.apretado_con_motor`), y los de dos cuerdas van aparte. El constrictor va siempre
+# (`plantillas.pasos.apretado_con_motor`), y los de dos cuerdas, con el del motor, que en ellos aprieta más (19 dic, por
+# cuerda: el rizo 11,4 contra 16,6 y 14,4 de la ficha; el prusik, el cordino 10,6 contra 126,5), salvo los de
+# `apretar.AJUSTES`: los dos pescadores y la vuelta de escota terminan siempre como la ficha. El constrictor va siempre
 # con el del motor (Gabriel lo vio el 18 dic; su ficha no se aprieta: el apretado es el último paso).
 # El nudo aguja iba aquí, porque con la ficha quedaba abierto en un rectángulo; desde el 22 dic la ficha junta sus vueltas
 # (`apretar.AJUSTES`) y el video termina como ella.
 # Y el as de guía (Gabriel, 22 dic: «A, el de hoy»): con el motor, 69,0 d, queda derecho y parejo; el de la ficha, 66,4,
 # ganaba por poco y dejaba torcidos el firme y el lazo de arriba.
 APRETAR_CON_EL_MOTOR = {"constrictor", "as-de-guia"}
-# De los de dos cuerdas, los que ya siguen la regla: las rondas de la ficha, cuerda por cuerda, con la cuerda que
-# sale del nudo por el firme de cada una (`_rondas_como_ficha`), y los cuadros entre ronda y ronda en línea recta
-# (`_repartir_apretado`). El pescador doble (Gabriel, 19 dic, «Sí, los tres»: «que termine bien apretado»): con el
-# apretado del motor, cada cuerda dejaba 77,3 d dentro del nudo, y la ficha impresa, 59,1. El pescador, por la misma
-# regla con dos cuerdas (pedido de la gestora, 19 dic; falta que Gabriel lo vea): con el motor, 55,3 d por cuerda, y la
-# ficha, 26,3. En los demás de dos cuerdas el del motor aprieta más (19 dic, por cuerda: la vuelta de escota 20,2 contra 24,8; el rizo 11,4
-# contra 16,6 y 14,4; el prusik, el cordino 10,6 contra 126,5) y queda el del motor.
-APRETAR_COMO_FICHA_CUERDAS = {"pescador", "pescador-doble"}
 # Los que van siempre con las rondas de la ficha, sin compararlas con el motor, y cómo (Gabriel, 22 dic, del as de guía
 # español: «lo quiero más apretado»). En los dos primeros, el motor tira más de un firme que del otro y deja el nudo
 # torcido, y la medida del cuerpo (`aprieta_mas_el_motor`) lo daba por más apretado:
@@ -818,16 +812,13 @@ CONTACTO_LEJOS = 4.0   # d: a lo largo de la cuerda, lo menos que separa a dos n
 def aprieta_como_ficha(spec) -> bool:
     """Si el apretado del video puede terminar como el de la ficha (`_rondas_como_ficha`): los nudos
     libres de una cuerda, salvo los de APRETAR_CON_EL_MOTOR. Termina así si el del motor no aprieta
-    más (`aprieta_mas_el_motor`). De los de dos cuerdas, los de APRETAR_COMO_FICHA_CUERDAS. Los de
-    `apretar.AJUSTES`, siempre."""
+    más (`aprieta_mas_el_motor`). Los de `apretar.AJUSTES`, siempre, y son los únicos de dos cuerdas."""
     if spec.plantilla is not None:
         return False
     from .apretar import AJUSTES
     if spec.slug in AJUSTES:
         return True
-    if spec.cuerdas:
-        return spec.slug in APRETAR_COMO_FICHA_CUERDAS
-    return spec.slug not in APRETAR_CON_EL_MOTOR
+    return not spec.cuerdas and spec.slug not in APRETAR_CON_EL_MOTOR
 
 
 def cuerpo(X) -> float:
@@ -965,6 +956,21 @@ def _con_chicote(X: list, caida: list) -> list:
     return X[:k] + [X[min(k + i, len(X) - 1)] + (c - Y) for i, c in enumerate(C)]
 
 
+ENTRE_RONDAS = 4      # formas de una ronda del apretado a la siguiente, en los nudos de dos cuerdas (`_entre_rondas`)
+
+
+def _entre_rondas(antes: list, ahora: list) -> list[list]:
+    """Las formas de una ronda del apretado (`antes`) a la siguiente (`ahora`), con ella al final. Cada una lleva, por
+    cuerda, sus puntos y la coordenada de cada uno en el último paso. En línea recta va la forma, que cambia poco, y no la
+    cuerda, que en una ronda del pescador doble corre 0,9 d de media y hasta 2,2: así cortaba camino en las curvas, y dos
+    tramos se juntaban de más en 46 cuadros (22 dic)."""
+    out = []
+    for t in np.arange(1, ENTRE_RONDAS) / ENTRE_RONDAS:
+        out.append([((1 - t) * np.column_stack([np.interp(u, u_, Y_[:, j]) for j in range(3)]) + t * Y, u)
+                    for (Y_, u_), (Y, u) in zip(antes, ahora)])
+    return out + [ahora]
+
+
 def _rondas_como_ficha(spec, final, mapa: list | None = None) -> list[np.ndarray]:
     """Las rondas del apretado sin el motor (las de `apretar.apretar`, hasta la más apretada que cumple la
     secuencia y los límites), cada una con los nodos de la ficha del último paso (`final`): la cuerda
@@ -973,7 +979,8 @@ def _rondas_como_ficha(spec, final, mapa: list | None = None) -> list[np.ndarray
     En `mapa`, si se da, agrega dónde queda en la última ronda cada punto de la ficha: (s de la ficha,
     σ en la ronda); con él se buscan los cruces sobre el anfitrión (`_mapa_pose`), que se corren con la
     cuerda: en la presilla de alondra, 5 d."""
-    from .apretar import AJUSTES, RONDAS, _lleva, _mesa, _partes, _puntas_derechas, _remuestrear, _ronda
+    from .apretar import (AJUSTES, RONDAS, _alarga, _lleva, _mesa, _partes, _puntas_derechas, _remuestrear,
+                          _ronda)
     from .libre import Reparto, _resultado
     paso = spec.pasos[-1]
     if spec.anfitrion is not None and not spec.anfitrion.en_la_mesa:
@@ -994,37 +1001,40 @@ def _rondas_como_ficha(spec, final, mapa: list | None = None) -> list[np.ndarray
     partes0 = _partes(F, h0, rep0, cruces0)
     marca = APRETAR_POR_RONDAS.get(spec.slug, {})
     ajuste = AJUSTES.get(spec.slug, {})
-    lleva = _lleva(ajuste, F, h0, cruces0, partes0)
+    lleva = _lleva(ajuste, F, h0, cruces0, partes0, rep0)
     X, u, rep, h = F.copy(), u0.copy(), rep0, h0
     rondas, mapas, mejor, mejor_largo = [], [], 0, None
+    antes = [(F[a:b + 1], u0[a:b + 1]) for a, b in rep0.tramos]
+    largo0 = [(b - a) * h0 for a, b in rep0.tramos]
     for ronda in range(1, marca.get("rondas", ajuste.get("rondas", RONDAS)) + 1):
         parte = partes0[np.clip(np.round(u / h0).astype(int), 0, len(partes0) - 1)]
-        _ronda(X, h, rep, parte, anfitrion, gravedad, **lleva(ronda, u, X, h, parte))
+        _ronda(X, h, rep, parte, anfitrion, gravedad, **lleva(ronda, u, X, h, parte, rep))
         X, u, rep, h = _remuestrear(X, u, rep, h)
-        hh, uu = h, u
-        P = _puntas_derechas(X, ajuste.get("tira", 0))
+        P, uu, repP = _alarga(ajuste.get("chicote"), _puntas_derechas(X, ajuste.get("tira", 0)), u, h, rep, largo0)
+        hh = h
         a = _resultado(final.n, P, h, paso.secuencia, None,
                        buscar=None if buscar is None else (lambda Y: buscar(Y, hh, uu)),
-                       medir=medir, reparto=None if final.reparto is None else rep, pasadas=paso.pasadas)
+                       medir=medir, reparto=None if final.reparto is None else repP, pasadas=paso.pasadas)
         # Con los nodos de la ficha: la cuerda que falta, por el firme, en la dirección de su primer tramo. Con
         # varias cuerdas, cada una por el suyo (su primer nodo), con los nodos que tiene en la ficha.
-        partes_y = []
-        for k_, ((a0, b0), (a1, b1)) in enumerate(zip(rep0.tramos, rep.tramos)):
-            Y = np.asarray(P[a1:b1 + 1], float)
-            falta = max(0.0, (b0 - a0) * h0 - float(np.sum(np.linalg.norm(np.diff(Y, axis=0), axis=1))))
-            hacia = Y[0] - Y[1]
-            hacia = hacia / max(float(np.linalg.norm(hacia)), 1e-12)
-            k = max(2, int(math.ceil(falta / h0)) + 1)
-            ext = Y[0] + np.linspace(falta, 0.0, k)[:, None] * hacia
-            # Sin meterse en la mesa: en el tensor ajustable, el firme de la ficha baja 2° hacia su punta, y en
-            # 20 d la cuerda que salía quedaba 0,3 d bajo ella. La mesa paraba la mano y el apretado se trababa
-            # (21 dic).
-            ext[:, 2] = np.maximum(ext[:, 2], min(float(Y[0, 2]), 0.5))
-            partes_y.append(_uniforme(np.vstack([ext[:-1], Y]), b0 - a0 + 1))
-            if k_ == 0:
-                mapas.append((u[a1:b1 + 1].copy(),
-                              falta + np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(Y, axis=0), axis=1))]))
-        rondas.append(np.vstack(partes_y))
+        ahora = [(np.asarray(P[a:b + 1], float), uu[a:b + 1]) for a, b in repP.tramos]
+        for forma in _entre_rondas(antes, ahora) if len(ahora) > 1 else [ahora]:
+            partes_y = []
+            for k_, ((a0, b0), (Y, uY)) in enumerate(zip(rep0.tramos, forma)):
+                falta = max(0.0, (b0 - a0) * h0 - float(np.sum(np.linalg.norm(np.diff(Y, axis=0), axis=1))))
+                hacia = Y[0] - Y[1]
+                hacia = hacia / max(float(np.linalg.norm(hacia)), 1e-12)
+                k = max(2, int(math.ceil(falta / h0)) + 1)
+                ext = Y[0] + np.linspace(falta, 0.0, k)[:, None] * hacia
+                # Sin meterse en la mesa: en el tensor ajustable, el firme de la ficha baja 2° hacia su punta, y en
+                # 20 d la cuerda que salía quedaba 0,3 d bajo ella. La mesa paraba la mano y el apretado se trababa
+                # (21 dic).
+                ext[:, 2] = np.maximum(ext[:, 2], min(float(Y[0, 2]), 0.5))
+                partes_y.append(_uniforme(np.vstack([ext[:-1], Y]), b0 - a0 + 1))
+                if k_ == 0:
+                    mapas.append((uY.copy(), falta + np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(Y, axis=0), axis=1))]))
+            rondas.append(np.vstack(partes_y))
+        antes = ahora
         if not a.fallas and (mejor_largo is None or a.medidas["largo"] < mejor_largo):
             mejor, mejor_largo = len(rondas), a.medidas["largo"]
     if mejor == 0:
@@ -1125,8 +1135,8 @@ def animar_apretado(spec, modelo) -> Animado | None:
             estados = _apretado_en_la_pose(estados, final, pose)
         if como_ficha and not hasattr(pose, "cuerdas"):
             # El motor sigue los estados: en línea recta de una ronda a la siguiente, la cuerda
-            # cortaba camino y dos tramos pasaban a 0,7 d. Con varias cuerdas (APRETAR_COMO_FICHA_CUERDAS),
-            # todavía en línea recta: `comprobar` revisa todos los cuadros.
+            # cortaba camino y dos tramos pasaban a 0,7 d. Con varias cuerdas, en línea recta entre las formas de
+            # `_entre_rondas`: `comprobar` revisa todos los cuadros.
             import dataclasses
             sf, sr = mapa_ficha[0]
             B = dataclasses.replace(pose, X=np.asarray(estados[-1], float).copy(), apretar=estados[:-1] + [estados[-1]],
