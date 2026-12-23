@@ -14,6 +14,7 @@ Lo que la gestora elige con la opción recomendada mientras no estás («Me teng
 ## Ahora
 
 - **El 4K del as de guía con el prusik corregido** (22 dic; el filtro 1 del prusik, pasado; el nudo, aprobado el 23 dic; **espera** el turno de la tarjeta): de 2:41 a 2:47, dibujado otra vez («Sí, corregirlo»). Al mostrárselo, preguntarle si el de antes ya está en YouTube: habría que subirlo de nuevo.
+- **Borrar `D:/nudos/cuadros/simple/completo-horizontal`** (4,5 GB) y `D:/nudos/cuadros/simple/cajas-paso.json` (23 dic): los dejó un ensayo de la sesión del prusik, que por error dibujó con el 4K de verdad del nudo simple de 13:04 a 13:13. Puede tener archivos a medias; no pisó nada. Recomendación: borrarlos antes del 4K del simple.
 - **Borrar `D:/nudos/prusik/ensayo-corte`** (3,7 GB; **espera** a que esté el 4K del as de guía con el prusik corregido).
 - **Los videos en 4K, nudo por nudo** (23 dic: «Necesito empezar a sacar los 4K lo antes posible»): **los finales los corre él, con un comando**; las pruebas, las sesiones. Primero el pedazo del as de guía con el prusik corregido (la sesión del prusik prueba el comando); después, cada nudo en cuanto apruebe su previa entera, con `D:/nudos/render-4k-nudo.ps1`, que se está escribiendo.
 
@@ -28,7 +29,7 @@ Para hacer él, cuanto antes (21 dic, para no esperar a la imprenta al final):
 - **El tendedero, tenso al apretar la margarita** (23 dic, «Sí, cámbialo»): se rehace la previa.
 - **La cuerda del toldo, jalada antes de atarla al poste** (23 dic, «Sí, cámbialo»; el nudo simple): se rehace la previa.
 - **El apretado del rizo y el de la liberación rápida en el video** (23 dic, del atado): calculados hoy, sin fallas; se preparan previas cortas.
-- **La previa del pescador** (23 dic; **espera** la junta de los diez): su ficha apretada, aprobada; el movimiento del video todavía no lo ha visto. El atado del 21 dic está en `D:/nudos/dos-cuerdas/pescador-21dic`, sin el apretado; se ata otra vez con el código junto. Los del rizo y la vuelta de escota, aprobados el 20 dic, están en `rizo-final` y `escota-final`, y nunca se guardaron en `D:/nudos/cuadros`.
+- **El movimiento del pescador** (23 dic, del atado): `D:/nudos/atar-33/sesion/sello-23dic/previas/pescador-previa-corta.mp4`, mostrada. La punta azul espera doblada en esquina unos 20 s. Recomendación: aprobarlo con esa punta en una curva suave.
 - **La promoción pagada en YouTube** (`tasks/t/youtube.md`, «La promoción pagada»): con 5 a 10 videos y la prueba A/B del as de guía terminada, una prueba de $100 ($50 el mejor largo y $50 su short, 7 días, crecimiento del público, español). Lo decide y lo paga él.
 - Los tres pilotos en 4K y en vertical.
 
