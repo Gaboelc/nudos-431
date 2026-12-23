@@ -355,14 +355,14 @@ CELDA = 160.0                 # d: la de escenas.en_celdas
 
 def ligera(malla: str, vueltas: int = 8, lados: int = 2) -> str:
     """La malla de una cuerda que no sale en la toma y solo da sombra, con uno de cada `vueltas` anillos y uno de cada
-    `lados` puntos: 16 veces menos. Se escribe en SALIDA, y da su ruta."""
+    `lados` puntos: 16 veces menos. Va sin las puntas redondeadas. Se escribe en SALIDA, y da su ruta."""
     ruta = SALIDA / "ligeras" / Path(malla).name
-    if ruta.exists():
-        return str(ruta)
     with np.load(malla) as z:
         V, F = z["vertices"], z["caras"]
-        n = len(V) - len(F)                              # un tubo abierto: a cada anillo menos el último le toca una vuelta de caras
-        anillos = len(V) // n
+        n = F[0].max() - 1                               # la primera cara es (0, n, n + 1, 1): va del primer anillo al segundo
+        # Primero va el cuerpo, donde la cara k sale del punto k; las dos puntas van al final, enganchadas a sus anillos.
+        punta = np.flatnonzero(F[:, 0] != np.arange(len(F)))
+        anillos = (punta[0] if len(punta) else len(F)) // n + 1
         i, j = np.arange(0, anillos - vueltas, vueltas), np.arange(0, n, lados)
         k = (i[:, None] * n + j[None]).ravel()
         fila, col = F[k] // n - np.repeat(i, len(j))[:, None], F[k] % n - np.tile(j, len(i))[:, None]
@@ -370,6 +370,8 @@ def ligera(malla: str, vueltas: int = 8, lados: int = 2) -> str:
         caras = (np.repeat(np.arange(len(i)), len(j))[:, None] + fila) * m + (np.tile(np.arange(m), len(i))[:, None] + col) % m
         kv = (np.arange(0, anillos, vueltas)[:len(i) + 1, None] * n + j[None]).ravel()
         d = {c: z[c][kv] if len(z[c]) == len(V) else z[c][k] for c in z.files if c != "caras"}
+    if caras.min() < 0 or caras.max() >= len(kv):        # Blender no lo revisa: escribe fuera de la memoria y se cae
+        raise ValueError(f"{Path(malla).name}: una cara apunta a un punto que no existe")
     ruta.parent.mkdir(parents=True, exist_ok=True)
     np.savez(ruta, **d, caras=caras.astype(np.int32))
     return str(ruta)
