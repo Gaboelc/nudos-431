@@ -120,6 +120,27 @@ def test_las_celdas_salen_iguales_con_los_numeros_de_mas(cesped):
             assert np.linalg.norm(v - t2[:, 3:6], axis=1).max() < 1.5 * E.LARGO[1]
 
 
+def test_parejo_lo_corto_se_inclina_casi_como_lo_largo(cesped):
+    nivel, V, _, _ = cesped[0]
+    A = _puntas(nivel, V)
+    largo = np.linalg.norm(np.diff(A, axis=1), axis=2).sum(1)
+    corta, larga = largo < np.quantile(largo, 0.1), largo > np.quantile(largo, 0.9)
+    de = {k: np.median(x[larga]) / np.median(x[corta]) for k, x in (
+        (c, M.briznas(nivel, V, cede=c)["cede"].reshape(len(A), -1)[:, -1]) for c in (M.CEDE, M.PAREJO))}
+    assert de[M.CEDE] > 1.6 and 1.0 <= de[M.PAREJO] < 1.3
+    # Las matas, igual: la punta de una de 3 d se inclina casi como la de una de 12, y nada pasa de lo que dice PAREJO.
+    puntos = {"pos": np.array([[500.0 * i, 0, 0] for i in range(200)]), "tam": np.ones(200), "cual": np.arange(200) % 2}
+    altos = np.array([3.0, 12.0])[puntos["cual"]]
+    for tanda in (0, 7):
+        cede = M.matas(puntos, [(3.0, 1.0), (12.0, 1.0)], None, M.PAREJO, tanda)
+        punta = M.cede_en_mata(altos, cede, None)
+        assert np.mean(punta[altos > 5]) / np.mean(punta[altos < 5]) == pytest.approx(1 / 0.8, rel=0.1)
+        assert punta.max() < M.PAREJO[1] * (1 + M.SUELTA) and M.cede_en_mata(0.0, cede, None).max() == 0
+    assert not np.array_equal(M.matas(puntos, [(3, 1), (12, 1)], None, M.PAREJO, 0), M.matas(puntos, [(3, 1), (12, 1)], None, M.PAREJO, 7))
+    # Sin pedirlo, las matas salen como antes: los mismos números, de la misma semilla.
+    assert np.allclose(M.matas(puntos, [(3, 1), (12, 1)]), np.random.default_rng((M.SEMILLA, 32)).uniform(1 - M.SUELTA, 1 + M.SUELTA, 200))
+
+
 def test_el_viento_del_lote_es_el_de_la_escena():
     m = _mece()
     c = Campo(np.array([-1.0, 0.0, 0.0]), media=T.MEDIA, desde=T.DESDE, subir=T.SUBIR, semilla=T.SEMILLA, intensidad=T.INTENSIDAD,

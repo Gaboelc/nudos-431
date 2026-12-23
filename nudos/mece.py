@@ -40,6 +40,7 @@ PASOS = 8                 # en cuántos instantes de esos se toma
 LADO = 64                 # los puntos por lado del mapa
 LARGO = 5.0               # d: una brizna de este largo (4 cm) se dobla lo que dice la fuerza
 CEDE = (0.35, 1.5)        # lo que cede la más corta y la más larga, contra esa
+PAREJO = (0.8, 1.0)       # y con el movimiento parejo: la corta se inclina casi como la larga, y las matas también
 SUELTA = 0.25             # lo que cambia de una brizna a otra del mismo largo
 PULSO, VAIVEN = 1.4, 0.16   # Hz y parte del doblez: el vaivén propio de cada brizna
 ONDA = (0.055, 0.041)     # rad/d: cómo cambia el vaivén de un lugar al de al lado: las vecinas van casi juntas
@@ -117,9 +118,9 @@ def doblar(V, raiz, doblez, cede) -> np.ndarray:
 # --------------------------------------------------------------------------
 # El césped, brizna por brizna
 # --------------------------------------------------------------------------
-def briznas(nivel: int, V, estorbos=None) -> dict:
+def briznas(nivel: int, V, estorbos=None, cede=CEDE) -> dict:
     """De los vértices de un nivel del césped, como los da escenas.briznas (cada brizna, sus vértices seguidos): la raíz
-    de cada vértice, cuánto cede y su fase. `estorbos`: lo que no se puede tocar (`calma`)."""
+    de cada vértice, cuánto cede y su fase. `estorbos`: lo que no se puede tocar (`calma`). `cede`: CEDE o PAREJO."""
     cortes = np.asarray(E.NIVELES[nivel][4], float)
     nv = 2 * (len(cortes) - 1) + 1
     B = np.asarray(V, float).reshape(-1, nv, 3)
@@ -128,7 +129,7 @@ def briznas(nivel: int, V, estorbos=None) -> dict:
     medio = np.concatenate([B[:, :-1].reshape(len(B), -1, 2, 3).mean(2), B[:, -1:]], 1)
     largo = np.linalg.norm(np.diff(medio, axis=1), axis=2).sum(1)
     rng = np.random.default_rng((SEMILLA, 31, nivel, len(B)))
-    cede = np.clip(largo / LARGO, *CEDE) * rng.uniform(1 - SUELTA, 1 + SUELTA, len(B))
+    cede = np.clip(largo / LARGO, *cede) * rng.uniform(1 - SUELTA, 1 + SUELTA, len(B))
     if estorbos:
         cede = cede * calma(medio, estorbos)
     fase = raiz[:, 0] * ONDA[0] + raiz[:, 1] * ONDA[1] + rng.normal(0, DESFASA, len(B))
@@ -165,13 +166,17 @@ def calma(B, estorbos, margen=CALMA) -> np.ndarray:
 # --------------------------------------------------------------------------
 # Las matas de pasto.py (copias de una plantilla)
 # --------------------------------------------------------------------------
-def matas(puntos: dict, alcances, estorbos=None) -> np.ndarray:
+def matas(puntos: dict, alcances, estorbos=None, parejo=None, tanda: int = 0) -> np.ndarray:
     """Cuánto cede cada mata (una copia en cada punto): distinta de una a otra, y quieta junto a lo que no se puede tocar.
-    `alcances`: el alto y el alcance de cada plantilla (pasto.medidas)."""
+    `alcances`: el alto y el alcance de cada plantilla (pasto.medidas). `parejo` (PAREJO): la punta se inclina casi lo mismo
+    sea cual sea el alto; sin él, según su altura. `tanda`: 0 las matas de pasto.py; otra, cada planta suelta."""
     n = len(puntos["pos"])
-    cede = np.random.default_rng((SEMILLA, 32)).uniform(1 - SUELTA, 1 + SUELTA, n)
+    cede = np.random.default_rng((SEMILLA, 32, tanda) if tanda else (SEMILLA, 32)).uniform(1 - SUELTA, 1 + SUELTA, n)
+    M = np.asarray(alcances, float)[puntos["cual"]] * np.asarray(puntos["tam"], float)[:, None]
+    if parejo:
+        h = np.maximum(M[:, 0] / ALTO_MATA, 1e-3)
+        cede = cede * np.clip(h, *parejo) / h
     if estorbos and n:
-        M = np.asarray(alcances, float)[puntos["cual"]] * np.asarray(puntos["tam"], float)[:, None]
         for eje, r in estorbos:
             eje = np.asarray(eje, float)
             eje = eje[eje[:, 2] < M[:, 0].max() + r + CALMA[1]]
@@ -181,9 +186,9 @@ def matas(puntos: dict, alcances, estorbos=None) -> np.ndarray:
     return cede.astype(np.float32)
 
 
-def cede_en_mata(z, cede) -> np.ndarray:
-    """Cuánto cede un punto de una mata a la altura z: 0 en la tierra."""
-    return np.asarray(cede, float) * np.clip(np.asarray(z, float) / ALTO_MATA, 0.0, CEDE[1])
+def cede_en_mata(z, cede, tope: float | None = CEDE[1]) -> np.ndarray:
+    """Cuánto cede un punto de una mata a la altura z: 0 en la tierra. Con el movimiento parejo va sin `tope`: ya lo trae `matas`."""
+    return np.asarray(cede, float) * np.clip(np.asarray(z, float) / ALTO_MATA, 0.0, tope)
 
 
 def de_lote(m: dict) -> Mece:

@@ -50,7 +50,7 @@ def cesped(clave, objetos, alto):
     F = U.formas
     partes = F.matas(clave, F.MIRAN[clave], F.estorbos(objetos))
     for nivel, V, caras, tono in F.briznas(clave, partes, lambda x, y: F.relieve(clave, objetos, alto, x, y)):
-        d = M.briznas(nivel, V, VA["estorbos"])
+        d = M.briznas(nivel, V, VA["estorbos"], VA["mece"].parejo or M.CEDE)
         junto = np.column_stack([tono, d["raiz"], d["cede"], d["fase"]]).astype(np.float32)
         for v, f, j in F.en_celdas(V, caras, junto):
             if not sale(v, f):
@@ -60,13 +60,17 @@ def cesped(clave, objetos, alto):
 
 
 def esparcir(nombre, plantillas, puntos):
-    """Las copias de siempre; las matas de pasto llevan además cuánto cede cada una."""
-    alcances = [U.donde.medidas([v.co for v in p.data.vertices]) for p in plantillas] if VA and nombre == "pasto" else None
+    """Las copias de siempre; las matas de pasto llevan además cuánto cede cada una y, con el movimiento parejo, también las
+    plantas sueltas."""
+    parejo = VA["mece"].parejo if VA else None
+    cede = VA and (nombre == "pasto" or (parejo and nombre.startswith("planta-")))
+    alcances = [U.donde.medidas([v.co for v in p.data.vertices]) for p in plantillas] if cede else None
     ob = _esparcir(nombre, plantillas, puntos)
     if alcances and ob is not None:
-        ob.data.attributes.new("cede", "FLOAT", "POINT").data.foreach_set("value", M.matas(puntos, alcances, VA["estorbos"]))
+        ob.data.attributes.new("cede", "FLOAT", "POINT").data.foreach_set("value", M.matas(
+            puntos, alcances, VA["estorbos"], parejo, 0 if nombre == "pasto" else sum(nombre.encode())))
         ob.data.update()
-        VA["matas"] = {m for p in plantillas for m in p.data.materials if m is not None}
+        VA["matas"] |= {m for p in plantillas for m in p.data.materials if m is not None}
     return ob
 
 
@@ -90,7 +94,9 @@ def desplazar(m, copia: bool) -> None:
         raiz = info.outputs["Location"]
         z = nn.nuevo("ShaderNodeSeparateXYZ")
         nn.l.new(geo, z.inputs[0])
-        alto = nn.math("MINIMUM", nn.math("MAXIMUM", nn.math("DIVIDE", z.outputs["Z"], M.ALTO_MATA), 0.0), M.CEDE[1])
+        alto = nn.math("MAXIMUM", nn.math("DIVIDE", z.outputs["Z"], M.ALTO_MATA), 0.0)
+        if not mv.parejo:                                # el tope del movimiento parejo ya va en `cede` (mece.matas)
+            alto = nn.math("MINIMUM", alto, M.CEDE[1])
         cede = nn.math("MULTIPLY", numero(dato("cede", "INSTANCER")), alto)
         fase = nn.math("MULTIPLY", info.outputs["Random"], 2 * M.DESFASA)
     else:
@@ -184,7 +190,7 @@ def armar(escena, a, lugar, carpeta):
     U.formas.FRANJA = tuple(d["grados"]) if d and not d.get("entera") else FRANJA
     VA.clear()
     if lugar.get("mece"):
-        mv = SimpleNamespace(**{k: lugar["mece"][k] for k in ("fuerza", "foco", "cerca", "lejos")})
+        mv = SimpleNamespace(**{k: lugar["mece"][k] for k in ("fuerza", "foco", "cerca", "lejos")}, parejo=lugar["mece"].get("parejo"))
         with np.load(lugar["mece"]["mapas"]) as z:
             mv.t, mv.mapas = z["t"], z["mapas"]
         VA.update(mece=mv, estorbos=[(np.asarray(X, float), float(r)) for X, r in lugar["mece"].get("estorbos", [])], celdas=[], matas=set(),

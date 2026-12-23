@@ -7,7 +7,7 @@ una estaca del asta, con el pasto quieto y con el que se mece, y lo que se mide 
     python -m nudos.prueba_pasto parpadeo <corrida> [--referencia <corrida>]   cuánto parpadea
     python -m nudos.prueba_pasto video <versión>            lado a lado: quieto y esa versión
 
-Las versiones: «quieto», y las de `mece.FUERZAS`. `toma` va dentro del candado de la tarjeta. Sale todo en SALIDA.
+Las versiones: «quieto», las de `mece.FUERZAS` y las de PAREJAS. `toma` va dentro del candado de la tarjeta. Sale todo en SALIDA.
 
 El lugar es el del lote del 22 dic (`LOTE`), con la luz de relleno y el pasto sin brillo que ya eligió Gabriel: se lee y no
 se toca. El viento es el del toldo (`toldo.RACHAS`), que en el asta sopla hacia donde vuela la bandera.
@@ -34,6 +34,7 @@ FOV = 34.0                        # la de la toma «lugares-asta-tensor»
 FORMATOS = {"1080": (1920, 1080), "4k": (3840, 2160)}
 GUION = RAIZ / "render" / "blender" / "mece.py"
 VERSIONES = ("quieto", *M.FUERZAS)
+PAREJAS = {"un-poco-mas-parejo": "un-poco-mas"}      # con el movimiento parejo y las plantas sueltas (la gestora, 23 dic): su fuerza
 
 
 # --------------------------------------------------------------------------
@@ -93,14 +94,15 @@ def lote_mece(L: dict, version: str) -> dict | None:
     if version == "quieto":
         return None
     e = estaca(L)["pie"]
-    return {"campo": viento(L), "fuerza": M.FUERZAS[version], "foco": [float(e[0]), float(e[1])], "cerca": 110.0, "lejos": 300.0,
-            "estorbos": [[X.round(3).tolist(), r] for X, r in estorbos(L)]}
+    d = {"campo": viento(L), "fuerza": M.FUERZAS[PAREJAS.get(version, version)], "foco": [float(e[0]), float(e[1])], "cerca": 110.0,
+         "lejos": 300.0, "estorbos": [[X.round(3).tolist(), r] for X, r in estorbos(L)]}
+    return {**d, "parejo": list(M.PAREJO)} if version in PAREJAS else d
 
 
 # --------------------------------------------------------------------------
 # El césped, sin Blender
 # --------------------------------------------------------------------------
-def cesped(L: dict, niveles=(0,), cerca: float = 120.0):
+def cesped(L: dict, niveles=(0,), cerca: float = 120.0, version: str = "quieto"):
     """Las briznas del lugar a menos de `cerca` d de la estaca, como salen en Blender: sus vértices (n, nv, 3), su color y,
     con los nombres de `mece.briznas`, cómo se mueven."""
     from PIL import Image
@@ -112,7 +114,7 @@ def cesped(L: dict, niveles=(0,), cerca: float = 120.0):
     clave, objetos, foco = L["clave"], L["objetos"], np.asarray(estaca(L)["pie"][:2], float)
     partes = [p for p in E.matas(clave, E.MIRAN[clave], E.estorbos(objetos)) if p[0] in niveles]
     for nivel, V, F, tono in E.briznas(clave, partes, lambda x, y: E.relieve(clave, objetos, alto, x, y)):
-        mov = M.briznas(nivel, V, estorbos(L))
+        mov = M.briznas(nivel, V, estorbos(L), M.PAREJO if version in PAREJAS else M.CEDE)
         nv = 2 * (len(E.NIVELES[nivel][4]) - 1) + 1
         ok = np.hypot(*(V.reshape(-1, nv, 3)[:, 0, :2] - foco).T) < cerca
         yield nivel, V.reshape(-1, nv, 3)[ok], tono.reshape(-1, nv, 3)[ok], {k: v.reshape(len(ok), nv, -1)[ok] for k, v in mov.items()}
@@ -148,7 +150,8 @@ def _movimiento(L: dict, version: str) -> M.Mece | None:
     return None if m is None else M.de_lote(m)
 
 
-NOMBRES = {"quieto": "Hoy: quieto", "apenas": "Apenas", "un-poco-mas": "Un poco más", "el-doble": "El doble"}
+NOMBRES = {"quieto": "Hoy: quieto", "apenas": "Apenas", "un-poco-mas": "Un poco más", "el-doble": "El doble",
+           "un-poco-mas-parejo": "Un poco más, parejo"}
 
 
 def _escribir_video(ruta: Path, W: int, H: int, fps: int, crf: int = 18):
@@ -161,7 +164,7 @@ def _dibujar_version(v: str, ruta: str, W: int = 640, H: int = 540) -> int:
     from PIL import Image, ImageDraw, ImageFont
     L = lugar()
     cams = camaras(L)
-    _, V, tono, mov = next(cesped(L, cerca=75.0))
+    _, V, tono, mov = next(cesped(L, cerca=75.0, version=v))
     medio = np.concatenate([V[:, :-1].reshape(len(V), -1, 2, 3).mean(2), V[:, -1:]], 1)
     mov = {k: np.concatenate([x[:, :-1:2], x[:, -1:]], 1) for k, x in mov.items()}
     e = estaca(L)
@@ -239,7 +242,7 @@ def _tapa_version(v: str, cada: int) -> dict:
     W, H = 1920, 1080
     est = estorbos(L)
     cuerda = est[0][0][::3]
-    _, V, _, mov = next(cesped(L, cerca=75.0))
+    _, V, _, mov = next(cesped(L, cerca=75.0, version=v))
     m = _movimiento(L, v)
     tapadas, tocan, corre = [], [], []
     for k in range(0, CUADROS, cada):
@@ -414,8 +417,8 @@ def toma(version: str, formato: str = "1080", cuadros=range(CUADROS), muestras: 
     from .aspecto import AJUSTES_MOTOR, MOTOR_VIDEO, motor_y_muestras
     from .blender import BlenderError, ejecutable
     from .video import memoria_libre
-    if version not in VERSIONES:
-        raise SystemExit(f"no hay una versión «{version}»: {', '.join(VERSIONES)}")
+    if version not in (*VERSIONES, *PAREJAS):
+        raise SystemExit(f"no hay una versión «{version}»: {', '.join((*VERSIONES, *PAREJAS))}")
     destino = carpeta(version, formato, muestras, sufijo)
     destino.mkdir(parents=True, exist_ok=True)
     L = lugar()
