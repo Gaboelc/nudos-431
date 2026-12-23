@@ -3047,8 +3047,8 @@ def test_que_escenas_de_los_33_entran_al_video():
     from nudos import RAIZ
     from nudos import escenas33 as E33
     from nudos.spec import cargar
-    assert E33.EN_EL_VIDEO == {"linterna-en-la-entrada"}
-    assert {r.stem for r in (RAIZ / "specs").glob("*.yaml") if E33.tiene(cargar(r.stem))} == {"presilla-de-alondra"}
+    assert E33.EN_EL_VIDEO == set()          # la linterna espera a Gabriel (el codo de sus ramales, 23 dic)
+    assert {r.stem for r in (RAIZ / "specs").glob("*.yaml") if E33.tiene(cargar(r.stem))} == set()
 
 
 def test_una_escena_entra_al_video_solo_con_su_dibujo_conectado(monkeypatch, tmp_path):
