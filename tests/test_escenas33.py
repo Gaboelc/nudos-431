@@ -186,6 +186,39 @@ def test_el_perimetro_deja_ver_la_estaca_a_donde_se_tensa():
                 assert abs(u) < 0.86 and abs(v) < 0.9, (asp, toma, x, u, v)
 
 
+def test_ningun_viento_de_la_tienda_pasa_detras_del_nudo_del_perimetro():
+    """En las tomas de cerca, un viento cruzaba detrás del nudo y parecía otra cuerda atada ahí (Gabriel, 23 dic)."""
+    l = L.lugar("tienda")
+    g = np.linspace(0.0, 2 * np.pi, 24, endpoint=False)
+    nudo = np.vstack([np.column_stack([2.5 * np.cos(g), -425.0 + 2.5 * np.sin(g), np.full(24, z)]) for z in (47.0, 50.0, 53.0)])
+    vientos = [v for v in next(d for n, _, d in l.nudos if n == "vientos")["vientos"] if v["estaca"]]
+    lineas = []
+    for v in vientos:                                     # el viento llega a su estaca a unos 8 d del suelo; y la estaca
+        anilla, estaca = l.objeto(v["anilla"]).datos["centro"], l.objeto(v["estaca"]).datos
+        lineas += [np.linspace(anilla, np.add(estaca["pie"], [0.0, 0.0, 8.0]), 300), np.linspace(estaca["pie"], estaca["b"], 60)]
+    assert lineas
+
+    def cerca(c, asp):
+        p = np.asarray(c["pos"], float)
+        f = np.asarray(c["target"], float) - p
+        lejos = np.linalg.norm(f)
+        f = f / lejos
+        r = np.cross(f, [0.0, 0.0, 1.0])
+        r /= np.linalg.norm(r)
+
+        def en(X):
+            d = X[(X - p) @ f > 5.0] - p
+            return np.column_stack([d @ r, d @ np.cross(r, f)]) / (d @ f)[:, None] * lejos       # en diámetros, a la altura del nudo
+        K = en(nudo)
+        return min(np.linalg.norm(K[:, None] - en(X)[None], axis=-1).min() for X in lineas)
+    for toma in ("estaca", "estaca-cerca"):
+        for asp, area in ((16 / 9, None), (9 / 16, (0.05, 0.22, 0.95, 0.62))):
+            c = PL.tomas(l, None, asp, area)[toma]
+            assert cerca(c, asp) > 3.0, (toma, asp, cerca(c, asp))
+    antes = {"pos": (-45.0, -470.0, 66.0), "target": (0.0, -425.0, 48.0)}
+    assert cerca(antes, 16 / 9) < 0.5
+
+
 def test_la_cuerda_cuelga_de_la_mano_en_todos_los_tramos(escena):
     """Entre las otras estacas iba acostada: con la mano en el aire hacía un trapecio y una V (la gestora, 23 dic)."""
     linea, cadena = escena.medidas["linea"], (E.FOCAL, *E.ORDEN)
@@ -3050,8 +3083,9 @@ def test_que_escenas_de_los_33_entran_al_video():
     from nudos import RAIZ
     from nudos import escenas33 as E33
     from nudos.spec import cargar
-    assert E33.EN_EL_VIDEO == set()          # la linterna espera a Gabriel (el codo de sus ramales, 23 dic)
-    assert {r.stem for r in (RAIZ / "specs").glob("*.yaml") if E33.tiene(cargar(r.stem))} == set()
+    # La linterna espera a Gabriel (el codo de sus ramales, 23 dic).
+    assert E33.EN_EL_VIDEO == {"perimetro-de-estacas"}
+    assert {r.stem for r in (RAIZ / "specs").glob("*.yaml") if E33.tiene(cargar(r.stem))} == {"ballestrinque"}
 
 
 def test_una_escena_entra_al_video_solo_con_su_dibujo_conectado(monkeypatch, tmp_path):

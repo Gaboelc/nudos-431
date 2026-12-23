@@ -1171,8 +1171,10 @@ TOMAS = {
     "tienda": {
         # La tienda (nudos/lugares.py, `tienda`), con la cumbrera a lo largo de x y la puerta hacia +x; el sol viene
         # de −x. El perímetro, a 2,5 m: el ballestrinque, en la estaca del medio del lado −y (0, −425).
-        "estaca": {"mira": (0.0, -425.0, 48.0), "pos": (-45.0, -470.0, 66.0), "alto": 1.3},
-        "estaca-cerca": {"mira": (0.0, -425.0, 50.0), "pos": (-27.0, -452.0, 60.0), "alto": 1.3},
+        # Las dos de cerca, giradas 16° alrededor de la estaca: desde (−45, −470), un viento de la tienda pasaba detrás del
+        # nudo y parecía salir de él (Gabriel, 23 dic).
+        "estaca": {"mira": (0.0, -425.0, 48.0), "pos": (-55.7, -455.9, 66.0), "alto": 1.3},
+        "estaca-cerca": {"mira": (0.0, -425.0, 50.0), "pos": (-33.4, -443.5, 60.0), "alto": 1.3},
         "perimetro": {"mira": (200.0, -425.0, 40.0), "angosto": (190.1, -399.3, 40.0), "pos": (-150.0, -560.0, 110.0),
                       "alto": 1.5},
         # En el vertical, más a lo largo de la cuerda (`lado`): así caben la estaca que tiene el nudo y la siguiente, a donde
