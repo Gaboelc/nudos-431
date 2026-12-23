@@ -51,6 +51,10 @@ Todo está en `nudos/mece33.py`; las cuentas del movimiento siguen en `nudos/mec
 - **Qué escenas:** las que tienen la fase «viento», con el mismo campo que mueve su cuerda (`VIENTOS`). Antes de esa fase el pasto está quieto. Una prueba falla si una escena nueva con viento no está en la lista. Los tres pilotos no entran.
 - **Qué tomas son de lejos:** se cuenta por lo lejos que queda el pasto de la cámara, no por el nombre de la toma. Hasta 180 d (1,4 m) se mece entero, desde 360 d (2,9 m) nada, y en medio se apaga de a poco. Si todo el pasto que se ve queda a más de 360 d, la toma es de lejos y sale igual que hoy. En la toma que Gabriel aprobó da casi lo mismo que antes (0,887 contra 0,881 del movimiento, de media en el cuadro).
 - **Qué huellas mueve:** ninguna de las de dibujo de hoy (`CODIGO_PRACTICA` y la del atado): `mece33.clave` da lo que se le agrega a la huella de cada cuadro que se mece, y nada en los demás. Quien conecte los 33 al video la suma a la de sus cuadros. Sí cambia `video.codigo_33` una vez, porque `escenas33/dibujo.py` cambia en tres líneas; todavía no hay ninguna pieza guardada con esa huella, y la rama de las escenas la cambia de todos modos. De ahí en adelante, tocar el pasto no la mueve.
+- **Al juntar las ramas** (ensayado el 23 dic en una copia temporal con `main`, el aspecto, las telas, las arrugas y `escenas-33-fila`: no choca nada y las pruebas de `test_mece33.py` pasan, con `viento-al-arbol` ya en el motor):
+  - `por_partes` está dos veces, aquí y en el aspecto: queda una, y se llama después de `mece.armar`, que todavía agrega datos al césped. Si va al final de `luz_practica.armar`, corre antes de tiempo.
+  - En el video los cuadros llegan a Blender por tandas (`armado._dibujar_practica`): los mapas se calculan antes, con todos los cuadros y sus cámaras (`mece33.poner`), y cada trabajo lleva su número en «mece».
+  - La base de la huella de los 33 (`armado._base_practica`) no cambia: `mece33.clave` se suma en `_clave_practica`, solo si no es None.
 - **Las escenas sin viento salen iguales:** su lote es idéntico byte a byte y las dibuja `render/blender/lugares.py`, como hoy (`tests/test_mece33.py`).
 
 **Las 14 escenas con viento, y a cuántos d de la cámara queda el pasto más cercano que se ve en ellas mientras sopla:**
@@ -75,7 +79,9 @@ python -m nudos.prueba_pasto camara quieto|mece [--formato 4k] [--muestras 256] 
 python -m nudos.prueba_pasto parpadeo camara-mece-4k --referencia camara-mece-4k-256 --formato 4k
 ```
 
-- **La memoria:** la tienda entera pide mucho más que la toma de la estaca. El primer ensayo (8 cuadros a 1080, 23 dic) llegó a 9,2 GB de RAM y se cortó solo al bajar el equipo de 3 GB libres, antes de terminar el primer cuadro. Las escenas enteras ya gastaban hasta 8,8 GB sin mecer el pasto (`tasks/t/velocidad.md`). Para arrancar pide 12,5 GB libres. Desde ese ensayo, las celdas del césped que no alcanza ninguna cámara conservan su material de siempre, y la toma no arma las que no se ven.
+- **La memoria:** la tienda entera pide mucho más que la toma de la estaca. El primer ensayo (8 cuadros a 1080, 23 dic) llegó a 9,2 GB de RAM y se cortó solo al bajar el equipo de 3 GB libres, antes de terminar el primer cuadro. Las escenas enteras ya gastaban hasta 8,8 GB sin mecer el pasto (`tasks/t/practica.md`). Desde entonces, sin cambiar la imagen: la escena sube a la tarjeta por partes (`render/blender/por_partes.py`, de la rama del aspecto), la foto del fondo va ya sacada, las celdas del césped que no alcanza ninguna cámara conservan su material de siempre y no se arman las que no se ven.
+- **Solo la parte de abajo del cuadro** (`--abajo`, el 45 %): ahí está el pasto más cercano. `parpadeo` mide solo esa parte, sin su borde.
+- **La ventana,** en un solo guion: las dos tomas en 4K con 24 y con 256 muestras, por ventanas de 9 cuadros, y la de la cámara también con el pasto quieto. Si alguna pasa de 1,7, se repite con menos fuerza (`--fuerza`), y si ya no se nota, esa toma queda quieta (la gestora, 23 dic).
 - **Todavía sin ver en Blender:** el centro del movimiento, que en las escenas va con la cámara. Lo dice el segundo ensayo, que espera memoria en la fila.
 
 Va con `NUDOS_RECURSOS` en `A:/Scouts/06 Identidad/Diseños Propios/Libro Nudos/recursos`, porque el worktree no los tiene.

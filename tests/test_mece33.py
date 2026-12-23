@@ -63,6 +63,7 @@ def test_las_escenas_sin_viento_salen_iguales(nombre, tmp_path):
 def _lote(monkeypatch, carpeta, nombre, slug, cuadros, toca=True):
     """El lote que arma nudos/escenas33/dibujo.py, sin preparar las mallas del lugar, y el guion con que se dibuja."""
     monkeypatch.setattr(L, "preparar", lambda l, *_: {"clave": l.clave, "objetos": [], "cuerdas": []})
+    monkeypatch.setattr(DI, "CHICOTES", {}, raising=False)          # las cintas de las puntas (claude/escenas-33-fila)
     if not toca:
         monkeypatch.setattr(M3, "poner", lambda *_: False)
     e = escena(nombre in M3.VIENTOS)
