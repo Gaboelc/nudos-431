@@ -125,6 +125,8 @@ Encargo de la gestora del 23 dic, después de la decisión de Gabriel («Solo di
 - **El tiempo por cuadro es el mismo** con dobleces y sin ellos.
 - **Memoria de Blender a 1080, por partes:** asta 6,7 a 7,0 GB; leña 7,8; tienda 8,4; almacén 10,6. El almacén es el más pesado, no la tienda.
 
+**Dos telas con el mismo material** (lo preguntó la gestora): hoy no pasa. `U.mat` guarda el material por el color, pero empieza de cero en cada lugar (`utileria.armar`), y en cada lugar hay una sola tela con dobleces, en `main` y en las otras cinco ramas. Si alguien pone dos del mismo color y distinto tamaño en un lugar, tiene que agregar la medida al nombre del material: si no, la segunda se queda con los dobleces de la primera.
+
 **Las otras ramas** (23 dic): se junta sin choque con la del aspecto (no toca el archivo), la de las telas y las de las escenas. La sesión de las telas que se mueven sacó lo suyo a `telas33.py` y va a probar que los dobleces no se resbalen con la tela en movimiento; de ese lado falta su respuesta.
 
 **La lámina:** `D:/nudos/pruebas-motor/arrugas/telas/lamina-telas.png` y, de cerca, `lamina-telas-cerca.png`. Con las cámaras de las escenas y la luz elegida para los 33 (la rama del aspecto). El guion y las tomas, en esa misma carpeta; `toma_telas.sh` las dibuja con el candado.
@@ -133,4 +135,4 @@ Encargo de la gestora del 23 dic, después de la decisión de Gabriel («Solo di
 
 La prueba, terminada (23 dic): la opción (apagada, con sus pruebas), las medidas, los dos videos sencillos y la recomendación. Hechas también las dos tomas en Blender. Gabriel decidió el 23 dic: «Solo dibujadas». La opción del motor se queda en esta rama.
 
-Los dobleces de las cuatro telas, hechos (23 dic). Falta que Gabriel vea la lámina. Nada de esto está en `main`: entra en la segunda tanda, con el aspecto, el pasto y las telas, y para eso bastan los dos commits de los dobleces, sin el de la opción del motor.
+Los dobleces de las cuatro telas, hechos (23 dic). La gestora los dejó así por la noche del 23 dic; falta que Gabriel vea la lámina. Nada de esto está en `main`: entra en la segunda tanda, con el aspecto, el pasto y las telas, y para eso bastan los dos commits de los dobleces, sin el de la opción del motor.
