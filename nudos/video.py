@@ -806,7 +806,7 @@ def tomas(modelo, sim: list[Cuadro], formato: str, continuo: float | None = None
     tapa la cuerda nueva; con `continuo` (rad, T22b), solo entre los que quedan a esa distancia del
     paso anterior, para que la cámara no dé media vuelta alrededor del nudo entre dos pasos.
     `elegidas` da, por paso, lo que no se elige solo (`montaje.TOMAS_ELEGIDAS`)."""
-    from .animar import cuerda_visible, de_plantilla, poses_atado
+    from .animar import APRETAR_RECTO, cuerda_visible, de_plantilla, firmes_sujetos, poses_atado
     from .prueba_atar import _tapado
     F = FORMATOS[formato]
     asp = F["tam"][0] / F["tam"][1]
@@ -836,6 +836,13 @@ def tomas(modelo, sim: list[Cuadro], formato: str, continuo: float | None = None
             # toma va de ANTES_DEL_NUDO antes del primer cruce a la punta de la ficha, sin el
             # depósito ni la cola de más.
             pa, pb = _poses_de_la_toma(P, n)
+            if n not in P and spec.slug in APRETAR_RECTO:
+                # El firme que gira para quedar recto no aleja la cámara: cuenta donde estaba. Con él, el nudo apretado
+                # salía un cuarto más chico.
+                Xs = [np.array(x, float) for x in Xs]
+                for a, b in firmes_sujetos(pb):
+                    for x in Xs:
+                        x[a:b] = pb.X[a:b]
             sB = _sigma_primer_cruce(pb)
             cerca = spec.slug in ENCUADRE_CERCA or (spec.slug, n) in ENCUADRE_CERCA
             if sB is None and cerca:

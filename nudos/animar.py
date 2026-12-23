@@ -809,6 +809,15 @@ APRETAR_CON_EL_MOTOR = {"constrictor", "as-de-guia"}
 # solo del video.
 APRETAR_POR_RONDAS: dict = {"as-de-guia-espanol": {"rondas": 90}, "arnes-de-hombre": {}, "fugitivo": {},
                             "eslinga-de-barril": {}}
+# Los que se aprietan con los firmes rectos hasta el final (`_firmes_rectos`). El rizo (Gabriel, 23 dic: «Con la cuerda
+# recta»): lo que queda a más de 6 d de los cruces está sujeto, el nudo jala el resto, y cada firme quedaba con una esquina
+# de 33° a 9,4 d del medio. La ficha impresa termina igual, pero su encuadre corta en 9,0. En los demás no se ve: la silla
+# de bombero, 16° en el borde del cuadro, y la vuelta de escota, 10° fuera de él.
+APRETAR_RECTO = {"rizo"}
+RECTO_BRAZO = 4.0      # d: el tramo junto al nudo que da la dirección del firme
+RECTO_BORDE = 1.5      # d: lo que se mete en el nudo desde lo sujeto, donde la esquina todavía es redonda
+RECTO_SUAVE = 0.35     # s: lo que tarda en tomar cada giro. Sin esto, cuando la cuerda se tensa (a los 0,5 s) la punta, a
+                       # 20 d, arrancaba de golpe: de 3 a 14 d/s en tres cuadros
 CONTACTO = 1.25        # d: dos nodos de la cuerda a menos de esto se tocan (el grueso es 1 d)
 CONTACTO_LEJOS = 4.0   # d: a lo largo de la cuerda, lo menos que separa a dos nodos que se tocan (los
                        # vecinos siempre están cerca)
@@ -1049,6 +1058,45 @@ def _rondas_como_ficha(spec, final, mapa: list | None = None) -> list[np.ndarray
     return rondas[:mejor]
 
 
+def firmes_sujetos(pose) -> list[tuple[int, int]]:
+    """El primer nodo de cada cuerda y el primero que ya no gira con su firme (`_firmes_rectos`), en la última pose: lo
+    que queda a más de `apretar.DISTANCIA_NUDO` de los cruces, y RECTO_BORDE más. Sin las que no llegan tan lejos."""
+    from .apretar import DISTANCIA_NUDO
+    X0, h = np.asarray(pose.X, float), float(pose.h)
+    varias = hasattr(pose, "cuerdas")
+    cruces = np.array([c.xy for c in encontrar_cruces(X0, h, pose.seguido if varias else None)]).reshape(-1, 2)
+    cortes = list(pose.cortes) if varias else [0, len(X0)]
+    out = []
+    for a, b in zip(cortes[:-1], cortes[1:]):
+        lejos = np.linalg.norm(X0[a:b, None, :2] - cruces[None], axis=2).min(axis=1) > DISTANCIA_NUDO
+        if lejos[0] and not lejos.all():
+            out.append((a, a + int(np.argmin(lejos)) + int(round(RECTO_BORDE / h))))
+    return out
+
+
+def _firmes_rectos(X: list, pose) -> list:
+    """Los cuadros del apretado con el firme de cada cuerda recto hasta su extremo: lo que el apretado deja sujeto
+    (`firmes_sujetos`) gira entero con el tramo que lo une al nudo, lo mismo que ese tramo ha girado desde el primer
+    cuadro (que queda igual), y sin tirones (RECTO_SUAVE). Solo sobre la mesa: las alturas no cambian, ni el nudo en
+    ningún cuadro."""
+    from .fisica.atar import FPS as _FPS
+    X0, h = np.asarray(X[0], float), float(pose.h)
+    out = [np.array(Y, float) for Y in X]
+    w = min(int(round(RECTO_SUAVE * _FPS / 2)), len(X) - 1)
+    peso = np.hanning(2 * w + 3)[1:-1]
+    for a, i in firmes_sujetos(pose):
+        m = i + int(round(RECTO_BRAZO / h))
+        u = np.array([Y[i, :2] - Y[m, :2] for Y in out])
+        g = np.unwrap(np.arctan2(u[:, 1], u[:, 0]))
+        # El reflejo impar deja el primer giro y el último como están.
+        g = np.convolve(np.pad(g, w, mode="reflect", reflect_type="odd"), peso / peso.sum(), mode="valid")
+        suelta = X0[a:i, :2] - X0[i, :2]
+        for Y, gira in zip(out[1:], g[1:] - g[0]):
+            c, s = math.cos(gira), math.sin(gira)
+            Y[a:i, :2] = Y[i, :2] + suelta @ np.array([[c, s], [-s, c]])
+    return out
+
+
 def animar_apretado(spec, modelo) -> Animado | None:
     """El nudo terminado apretándose, del último paso a `modelo.apretado`, en APRETAR s (T18; unos
     cuadros más si hace falta para que nada salte: en un nudo libre, `_repartir_apretado`; en un
@@ -1157,6 +1205,8 @@ def animar_apretado(spec, modelo) -> Animado | None:
                             "distancia": round(float(np.max(np.linalg.norm(Z - A, axis=1))), 3)},
                            finales=finales, elige=elige)
         X = _repartir_apretado(estados)
+        if pose is not None and spec.slug in APRETAR_RECTO:
+            X = _firmes_rectos(X, pose)
         if pose is not None and spec.slug in CHICOTE_A_LA_MESA:
             caida = _chicote_a_la_mesa(estados[-1], pose.X)
             estados += caida

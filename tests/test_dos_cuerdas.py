@@ -445,6 +445,69 @@ def test_el_apretado_se_revisa_con_las_cuerdas_de_la_ficha(modelos):
     assert _cuerdas_de_la_ficha(construir(cargar("as-de-guia")).pasos[-1]) == {}
 
 
+def _gira(X, c, g):
+    s = np.array([[np.cos(g), np.sin(g)], [-np.sin(g), np.cos(g)]])
+    Y = np.array(X, float)
+    Y[:, :2] = c[:2] + (Y[:, :2] - c[:2]) @ s
+    return Y
+
+
+def test_el_rizo_se_aprieta_con_los_firmes_rectos(poses):
+    """Gabriel, 23 dic: «Con la cuerda recta». Lo que queda a más de 6 d de los cruces está sujeto, el nudo se corre, y
+    cada firme terminaba con una esquina de 33°."""
+    import types
+
+    from nudos.animar import APRETAR_RECTO, _firmes_rectos, firmes_sujetos
+    assert APRETAR_RECTO == {"rizo"}
+    pose = poses["rizo"][-1]
+    largos = [(i - a) * pose.h for a, i in firmes_sujetos(pose)]
+    assert [a for a, _ in firmes_sujetos(pose)] == [0, int(pose.cortes[1])]
+    assert all(18 < x < 22 for x in largos)
+
+    # Un firme de 28 d y una vuelta que se cruza: el nudo gira 33° alrededor de donde la cuerda está sujeta.
+    h = 0.2
+    g = np.arange(0, 2 * np.pi, h / 3)
+    lazo = np.c_[28 + 3 * np.sin(g), 3 - 3 * np.cos(g), 0.5 + g / 5]
+    X0 = np.vstack([np.c_[np.arange(0, 28, h), np.zeros(140), np.full(140, 0.5)], lazo,
+                    np.c_[28 + np.arange(h, 6, h), np.zeros(29), np.full(29, 1.8)]])
+    pose = types.SimpleNamespace(X=X0, h=h)
+    (a, i), = firmes_sujetos(pose)
+    sujeto = i - int(1.5 / h) - 2
+    n = 90
+    # Gira como en el motor: la cuerda no se tensa hasta la mitad, y arranca de golpe.
+    X = [X0] + [np.vstack([X0[:sujeto], _gira(X0[sujeto:], X0[sujeto], np.radians(33) * max(0.0, 2 * k / n - 1))])
+                for k in range(1, n + 1)]
+    R = _firmes_rectos(X, pose)
+
+    def esquina(Y):
+        d = np.diff(Y[:i + 10, :2], axis=0)
+        d = d / np.linalg.norm(d, axis=1)[:, None]
+        return float(np.degrees(np.arccos(np.clip((d[1:] * d[:-1]).sum(1), -1, 1))).max())
+    assert esquina(X[-1]) > 32 and esquina(R[-1]) < 0.01
+    assert a == 0 and np.array_equal(R[0], X0)
+    for Y, Z in zip(X, R):
+        assert np.array_equal(Y[i:], Z[i:]) and np.array_equal(Y[:, 2], Z[:, 2])       # el nudo y las alturas, iguales
+        assert np.allclose(np.linalg.norm(np.diff(Z[:i], axis=0), axis=1), h)
+    punta = np.array([Y[0] for Y in R])
+    assert np.linalg.norm(punta[-1] - punta[0]) > 9
+    assert np.linalg.norm(np.diff(punta, 2, axis=0), axis=1).max() < 0.05              # y la punta no da un tirón
+
+
+@pytest.mark.parametrize("formato", ["horizontal", "vertical"])
+def test_el_firme_recto_del_rizo_no_aleja_la_camara(modelos, poses, formato):
+    """Con la punta blanca corriéndose 12 d, el nudo apretado salía un cuarto más chico que en la imagen que eligió Gabriel."""
+    from nudos.animar import firmes_sujetos
+    from nudos.video import Cuadro, tomas
+    pose, n = poses["rizo"][-1], len(modelos["rizo"].pasos) + 1
+    recto = np.array(pose.X, float)
+    for a, i in firmes_sujetos(pose):
+        recto[a:i] = _gira(recto[a:i], recto[i], np.radians(33))
+    ts = [tomas(modelos["rizo"], [Cuadro(Y, n, "apretar", None)] * 11, formato)[0][n]
+          for Y in (pose.X, recto)]
+    for quieta, girada in zip(*ts):
+        assert np.allclose(quieta["pos"], girada["pos"]) and np.allclose(quieta["target"], girada["target"])
+
+
 def test_el_video_aprieta_con_la_cola_y_no_con_una_bolsa(modelos, monkeypatch, tmp_path):
     """`video.atar` deja pasar al apretado la última pose con depósito o cola (el pescador termina con
     2 d de cola en cada cuerda), que `_apretado_en_la_pose` lleva, y da el VideoError con una bolsa.
