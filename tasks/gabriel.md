@@ -14,7 +14,6 @@ Lo que la gestora elige con la opción recomendada mientras no estás («Me teng
 
 - **Correr el 4K del as de guía con el prusik corregido** (23 dic, listo): `powershell -ExecutionPolicy Bypass -File D:\nudos\prusik\4k-as-de-guia.ps1`. Unos 25 minutos; se corta con Ctrl+C y sigue donde quedó. Cambia solo de 2:41 a 2:47. La prueba de 8 cuadros salió bien (el prusik viejo, igual al 4K aprobado). El video nuevo queda en `D:/nudos/prusik/4k-cumbrera/as-de-guia-4k-prusik-corregido.mp4`; el aprobado no se toca. Al terminar, preguntarle si el de antes ya está en YouTube.
 - **Borrar `D:/nudos/prusik/ensayo-corte`** (3,7 GB; **espera** a que esté el 4K del as de guía con el prusik corregido).
-- **El texto del ocho** (23 dic): con el aro de 24 mm no se pasó ninguno de los dos («No»), así que «más grueso» no se sostiene. Propuesta: «más grande» en vez de «más grueso», en la ficha y la voz del ocho y del simple, y que el error del video muestre que el simple cuesta desatar, no que se escapa por el ojal. No cambian pasos ni cruces. Antes de la imprenta. Destraba el segundo 4K.
 - **Los videos en 4K, nudo por nudo** (23 dic: «Necesito empezar a sacar los 4K lo antes posible»): **los finales los corre él, con un comando**; las pruebas, las sesiones. Primero el pedazo del as de guía con el prusik corregido (la sesión del prusik prueba el comando); después, cada nudo en cuanto apruebe su previa entera, con `D:/nudos/render-4k-nudo.ps1`, que se está escribiendo.
 
 Para hacer él, cuanto antes (21 dic, para no esperar a la imprenta al final):
