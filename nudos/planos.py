@@ -188,8 +188,8 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
               ((0.0, "margarita"),), minimo=8.0),
         Plano("por-que", (Voz("por-que"),), (Motor("apretar", 1.0),), ((0.0, "margarita-punta"),), minimo=5.0,
               cola=0.4),
-        Plano("ropa", (Voz("uso"),), (Motor("tensar el tendedero", 1.0, espera=0.2), Motor("ropa", 1.0, espera=0.0)),
-              ((0.0, "ropa"),), minimo=8.5, cola=0.0),
+        # Nadie jala en los árboles: la cuerda ya quedó tensa al apretar (Gabriel, 23 dic).
+        Plano("ropa", (Voz("uso"),), (Motor("ropa", 1.0, espera=1.4),), ((0.0, "ropa"),), minimo=8.5, cola=0.0),
         Plano("margarita-tensa", (), (), ((0.0, "margarita-tensa"),), minimo=SILENCIO),
         Plano("lejos", (Voz("cierre"),), (), ((0.0, "ropa"), (1.0, "largo-lejos")), minimo=4.0, cola=FIN_CAPITULO),
     ),
@@ -694,7 +694,7 @@ def _al_pie(planos: tuple, pie: str, nudo: str) -> tuple:
 _COLGAR_ARGOLLAS = (Motor("colgar", 1.0, espera=0.1), *_VIENTO)
 REEL.update({
     "tendedero-de-argollas": _reel_33(_COLGAR_ARGOLLAS, "carga", "mariposa-viento", "tendedero-b", "viento"),
-    "tendedero-largo": _reel_33((Motor("tensar el tendedero", 1.0, espera=0.1), Motor("ropa", 1.0, espera=0.0)),
+    "tendedero-largo": _reel_33((Motor("ropa", 1.0, espera=0.1),),
                                 "ropa", "margarita-tensa", "largo-lejos"),
     "rama-alta": _reel_33((Motor("lanzar", 1.0, a="cuelga", espera=0.1),), "lanzar", "puno-colgado", "rama-lejos"),
     # La cuerda se tensa hacia la 3 antes de atar las demás (Gabriel, 23 dic).
@@ -1034,6 +1034,8 @@ TOMAS = {
         "ojal-cerca": {"mira": (-7.0, -236.0, 163.0), "pos": (86.0, -255.0, 174.0), "alto": 1.8},
         "esquina-poste": {"mira": (0.0, -320.0, 110.0), "angosto": (-20.1, -281.5, 110.0),
                           "pos": (230.0, -200.0, 190.0), "alto": 1.5},
+        # El nudo del poste, que se ata con la cuerda ya tensa (Gabriel, 23 dic): del mismo lado que «esquina-poste».
+        "poste-nudo": {"mira": (-2.0, -415.0, 90.0), "pos": (78.0, -388.0, 112.0), "alto": 1.4},
         # De lejos, desde arriba y del lado del poste, hacia donde baja la lona: desde +y quedaba de canto y casi
         # no se veía (Gabriel, 21 dic). «esquina-alta» es donde empieza ese plano.
         "esquina-alta": {"mira": (0.0, -290.0, 125.0), "pos": (200.0, -370.0, 300.0), "alto": 1.5},

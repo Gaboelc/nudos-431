@@ -1165,7 +1165,7 @@ def test_la_driza_suelta_dobla_sin_puntas():
 
 
 # --------------------------------------------------------------------------
-# La margarita en el tendedero largo: se ata con la cuerda floja, se tensa y se cuelga la ropa
+# La margarita en el tendedero largo: se ata con la cuerda floja, recoge lo que sobra y se cuelga la ropa
 # --------------------------------------------------------------------------
 from nudos.escenas33 import tendedero as ETe   # noqa: E402
 
@@ -1191,8 +1191,8 @@ def _margarita_falsa(n: int = 401) -> tuple[np.ndarray, np.ndarray]:
 @pytest.fixture(scope="module")
 def tendedero():
     derecha, S = _margarita_falsa()
-    Xs = [derecha] * 3 + [S] * 3
-    fases = {"paso 1": (0, 2), "apretar": (2, 5)}
+    Xs = [derecha] * 3 + [S] * 4
+    fases = {"paso 1": (0, 3), "apretar": (3, 6)}
     B1, C1 = np.array([0.0, 0.0, 195.0]), np.array([500.0, 0.0, 195.0])
     # Las vueltas de mentira llegan a su ancla de lado, como las del lugar (que doblan en seco ahí).
     vb = B1 + np.column_stack([np.zeros(40), np.linspace(-8.0, 0.0, 40), np.zeros(40)])
@@ -1207,8 +1207,8 @@ def tendedero():
 def test_el_tendedero_tiene_las_fases_que_piden_sus_planos(tendedero):
     e, _ = tendedero
     assert e.fallas == []
-    assert e.fases["tensar el tendedero"][0] == e.fases["apretar"][1]
-    assert e.fases["ropa"] == (e.fases["tensar el tendedero"][1], len(e.X) - 1)
+    assert list(e.fases) == ["paso 1", "apretar", "ropa"]             # nadie jala en los árboles (Gabriel, 23 dic)
+    assert e.fases["ropa"] == (e.fases["apretar"][1], len(e.X) - 1)
 
 
 def test_la_cuerda_no_se_estira_mientras_se_ata_y_empieza_floja(tendedero):
@@ -1218,11 +1218,40 @@ def test_la_cuerda_no_se_estira_mientras_se_ata_y_empieza_floja(tendedero):
     assert min(e.medidas["flojo_al_empezar"]) > 5.0
 
 
-def test_al_tensar_el_nudo_sube_y_con_la_ropa_vuelve_a_la_copia(tendedero):
+def test_la_margarita_recoge_lo_que_sobra_sin_que_nadie_jale_en_los_arboles(tendedero):
+    """Gabriel, 23 dic: «Sí, cámbialo». Las dos puntas siguen atadas; la cuerda queda tensa porque el cuerpo de la margarita se
+    alarga, y mide siempre lo mismo."""
+    e, ten = tendedero
+    a, b = e.fases["apretar"]
+    for X in e.X:
+        assert np.allclose(X[0], ten.vb[0]) and np.allclose(X[-1], ten.vc[-1])
+    largos = [P.largo(X) for X in e.X[:b + 1]]
+    assert max(largos) - min(largos) < 0.5 and P.sin_tensar("tendedero", e.X, 0) == []
+    baja = lambda X: ten.medio(ETe.TENSA)[2] - X[(X[:, 0] > 100.0) & (X[:, 0] < 150.0), 2].min()      # noqa: E731  (un lado)
+    assert baja(e.X[a]) > 10.0 and baja(e.X[b]) < 0.3 * baja(e.X[a])
+    assert np.linalg.norm(e.X[b + 1] - e.X[b], axis=1).max() < 0.2             # y no brinca al empezar la ropa
+    assert e.medidas["crece_el_cuerpo"] == pytest.approx(ETe.SOBRA, abs=0.3)   # la de mentira no devuelve cuerda: solo lo que sobra
+
+
+def test_el_cuerpo_de_la_margarita_se_alarga_solo_en_sus_tres_tramos():
+    _, S = _margarita_falsa()
+    e = np.array([1.0, 0.0, 0.0])
+    medio, ancho = ETe.medio_del_cuerpo([S], e)
+    assert abs(medio) < 0.5 and ancho > 8.0
+    Y = ETe.alargada(S, e, medio, 2.0, 6.0)
+    assert P.largo(Y) == pytest.approx(P.largo(S) + 18.0, abs=0.1)             # cada d que crece toma tres de cuerda
+    afuera = np.abs(S[:, 0] - medio) > 2.0
+    assert np.allclose(Y[afuera] - S[afuera], 3.0 * np.sign(S[afuera, 0] - medio)[:, None] * e)
+    assert np.allclose(Y[:, 1:], S[:, 1:])
+    with pytest.raises(ValueError):
+        ETe.medio_del_cuerpo([np.column_stack([np.linspace(0, 80, 400), np.zeros(400), np.zeros(400)])], e)
+
+
+def test_al_apretar_el_nudo_sube_y_con_la_ropa_vuelve_a_la_copia(tendedero):
     e, ten = tendedero
     from nudos.lugares import LARGO_COMBA
     medio = lambda x: x[np.argmin(np.abs(x[:, 0] - 250.0)), 2]   # noqa: E731  (el alto del nudo)
-    a, t = e.fases["apretar"][1], e.fases["tensar el tendedero"][1]
+    a, t = e.fases["apretar"]
     assert medio(e.X[t]) > medio(e.X[a]) + 2.0
     assert medio(e.X[-1]) == pytest.approx(ten.medio(LARGO_COMBA)[2], abs=1.0)
 
@@ -2088,6 +2117,53 @@ def test_una_copia_con_otros_cruces_no_sale(monkeypatch):
     from nudos.escenas33 import puntas as Q
     with pytest.raises(ValueError, match="radio 18.75"):
         Q.terminado(Q.LLAVE, 18.75, 3.0)
+
+
+def test_lo_que_la_mano_jala_cuelga_de_ella_hasta_la_tierra():
+    lado = np.array([0.0, 1.0, 0.0])
+    for largo in (30.0, 90.0, 140.0):
+        C = EO.en_la_mano([0.0, -407.0, 98.0], [0.0, -0.97, -0.26], largo, lado)
+        assert P.largo(C) == pytest.approx(largo, abs=0.01) and np.allclose(C[0], [0.0, -407.0, 98.0])
+        assert C[:, 2].min() >= EO.ENCIMA - 1e-6 and P.quiebre(P.remuestrear(C, 0.2)[:int(largo / 0.2) - 1])[0] < 8.0
+    assert C[-1][1] > C[0][1] + 20.0                                            # lo que sobra, acostado hacia el toldo
+
+
+def _llave_en_la_ficha(n: int = 40) -> tuple[list, dict]:
+    """Una media llave de mentira en el poste de la ficha (radio 2,5, a lo largo de x): el firme, dos vueltas y el chicote, que
+    baja (−x) mientras se ata. Al apretar, el firme avanza 2 d."""
+    g = np.linspace(-np.pi / 2, 3.5 * np.pi, 400)
+    vueltas = np.column_stack([np.linspace(0.0, -2.2, 400), 3.0 * np.cos(g), 3.5 + 3.0 * np.sin(g)])
+    firme = np.column_stack([np.zeros(180), np.linspace(-36.0, -0.2, 180), np.full(180, 0.5)])
+    Xs = []
+    for k in range(n + 20):
+        chicote = np.column_stack([np.linspace(-2.4, -2.4 - 0.4 * min(k, n), 120), np.linspace(3.0, -9.0, 120), np.full(120, 0.5)])
+        X = np.vstack([firme, vueltas, chicote])
+        if k >= n:
+            X = P.remuestrear(np.vstack([[0.0, -40.0, 0.5], X]), 0.2)[int(10 * (1 - (k - n) / 19) + 10):]
+            X = X[np.all(np.isfinite(X), axis=1)][:640]
+        else:
+            X = P.remuestrear(X, 0.2)[:640]
+        Xs.append(X)
+    return Xs, {"paso 3": (0, 5), "paso 4": (5, 20), "paso 5": (20, n), "apretar": (n, n + 19)}
+
+
+def test_el_nudo_del_poste_del_toldo_lo_abraza_con_el_firme_quieto_en_la_mano():
+    """Gabriel, 23 dic: la mano jala desde el poste, y con la cuerda tensa se ata. El poste del toldo es más grueso que el de la
+    ficha."""
+    Xs, fases = _llave_en_la_ficha()
+    Xs = [x[np.all(np.isfinite(x), axis=1)] for x in Xs]
+    n = min(len(x) for x in Xs)
+    eje, r, meta = np.array([0.0, -430.0]), 4.375, np.array([0.0, -248.0, 139.0])
+    ata, cierra = EO.nudo_del_poste([x[:n] for x in Xs], fases, 2.5, eje, r, 94.0, meta)
+    assert len(ata) == len(Xs) - 5 and cierra == fases["apretar"][0] - 5
+    for Y in ata:
+        assert np.allclose(Y[0], ata[0][0], atol=1e-6)
+        assert np.hypot(Y[:, 0], Y[:, 1] + 430.0).min() > r + 0.3
+    assert np.linalg.norm(ata[0][0][:2] - eje) == pytest.approx(r + EO.FIRME_POSTE, abs=0.6)
+    t = -P.salida(ata[0], 0, -1)                                                # va de la mano al poste, en la línea del ojal
+    assert t @ ((ata[0][0] - meta) / np.linalg.norm(ata[0][0] - meta)) > 0.99
+    X = np.column_stack([np.zeros(300), 3.0 * np.cos(np.linspace(0, 6, 300)), 3.5 + 3.0 * np.sin(np.linspace(0, 6, 300))])
+    assert np.allclose(np.hypot(*(EO.en_otro_poste(X, 2.5, 4.375)[:, 1:] - [0.0, 3.5]).T), 4.875)
 
 
 def test_la_cuerda_del_toldo_termina_en_el_nudo_del_poste():

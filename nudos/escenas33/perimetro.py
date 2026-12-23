@@ -239,7 +239,13 @@ def armar(Xs: list, fases: dict, fallas: list, pies: list, zc: float, alto: floa
                 s = float(P.suave(u))
                 t3 = (1 - s) * s0 - s * sale_k
                 H = _mano(p0, entra, u)
-                pos.append(P.repartir(_acostada(p0, s0, H, t3 / np.linalg.norm(t3)), H_TRAMO, n_k))
+                t3 = t3 / np.linalg.norm(t3)
+                if k == primera:
+                    # A velocidad real, la cuerda cuelga de la mano, y llega con la comba con que el motor empieza a tensarla.
+                    C = _tensa(p0, s0, H, t3, FLOJA * float(np.linalg.norm(H - p0) / np.linalg.norm(entra - p0)))
+                else:
+                    C = _acostada(p0, s0, H, t3)
+                pos.append(P.repartir(C, H_TRAMO, n_k))
                 continue
             p3, t3 = firme(k, fr)
             t3 = -t3
@@ -253,7 +259,7 @@ def armar(Xs: list, fases: dict, fallas: list, pies: list, zc: float, alto: floa
                                     H_TRAMO, n_k))
                 continue
             tensa = _tensa(p0, s0, p3, t3, meta)
-            w = 1.0 if fr >= l1 else float(P.suave((fr - l0) / max(l1 - l0, 1)))
+            w = 1.0 if fr >= l1 or k == primera else float(P.suave((fr - l0) / max(l1 - l0, 1)))
             pos.append(P.mezcla(_acostada(p0, s0, p3, t3), tensa, w, H_TRAMO, n_k))
         cuerdas[f"tramo-{prev}-{k}"] = {"desde": a0, "pos": _seguida(pos, F - a0)}
         prev = k

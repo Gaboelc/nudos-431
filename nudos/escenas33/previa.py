@@ -38,6 +38,7 @@ LINEAS = {
     "ojal-del-toldo": {
         "lugar": "comedor",
         "fases": [(("paso 1", "paso 3"), 4.0, "ojal"), ("apretar", 1.0, "ojal-cerca"), ("correr", 1.0, "esquina-poste"),
+                  ("atar al poste", 5.0, "poste-nudo"), ("apretar en el poste", 1.0, "poste-nudo"),
                   ("viento", 1.0, "ojal-cerca")],
         "final": ["esquina-alta", "poste-lejos"],
         "final_con": "viento",      # la lona se ve moverse en todo el plano (Gabriel, 21 dic)
@@ -77,7 +78,7 @@ LINEAS["driza-en-la-roldana"] = {
 LINEAS["tendedero-largo"] = {
     "lugar": "arboles",
     "fases": [(("paso 1", "paso 6"), 4.0, "margarita"), ("apretar", 1.0, "margarita-punta"),
-              ("tensar el tendedero", 1.0, "ropa"), ("ropa", 1.0, "ropa")],
+              ("ropa", 1.0, "ropa")],
     "final": ["margarita-tensa", "largo-lejos"],
 }
 LINEAS["tripode-del-fogon"] = {

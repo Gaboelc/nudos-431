@@ -89,7 +89,7 @@ def _argollas(viento: float = 30.0, mueve: bool = True) -> dict:
 
 def _largo() -> dict:
     """La margarita en el tendedero largo: sus pasos, el apretado, el tendedero que se tensa y la ropa."""
-    return _fases({**_PASOS, "apretar": [720, 900], "tensar el tendedero": [900, 1020], "ropa": [1020, 1380]})
+    return _fases({**_PASOS, "apretar": [720, 900], "ropa": [900, 1260]})
 
 
 def _rama() -> dict:
