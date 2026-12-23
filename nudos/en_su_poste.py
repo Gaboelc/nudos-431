@@ -30,6 +30,7 @@ LARGO = 20.0            # d: lo que se alarga el poste a cada lado, solo aquí: 
 CERCA = 0.5             # d: a menos de esto de tocar el poste, la cuerda todavía está en él
 DESPUES = 0.5           # s: lo que se ve de la cuerda ya libre
 ALZA = 0.15             # d: lo que sube el poste, con su nudo, mientras se tira (1,2 mm)
+RODEA = 2.0, 10.0       # d y grados: la cuerda ya rodea el poste si en ese largo gira eso alrededor de él
 AFLOJA = 0.5            # y lo más que pierde el nudo bien hecho al apretarse
 
 
@@ -65,15 +66,24 @@ def en_el_poste(X, poste, cerca: float = 0.15) -> np.ndarray:
     return np.flatnonzero(poste.cilindricas(X)[2] < poste.rb + cerca)
 
 
+def donde_rodea(X, poste) -> int:
+    """El nodo en que el firme de la cuerda X empieza a rodear el poste: desde que lo toca, el primero en que gira. En la vuelta de braza el firme viene acostado a lo largo del palo: lo toca, y todavía no lo rodea."""
+    X = np.asarray(X, float)
+    desde = int(en_el_poste(X, poste)[0])
+    a = np.degrees(np.unwrap(poste.cilindricas(X)[1]))[desde:]
+    k = max(1, round(RODEA[0] / float(np.linalg.norm(np.diff(X, axis=0), axis=1).mean())))
+    return desde + int(np.argmax(np.abs(a[k:] - a[:-k]) >= RODEA[1]))
+
+
 def camino(X, poste, n: int = 60) -> np.ndarray:
     """Por dónde va la mano que tiene la punta del firme: en una curva hasta quedar enfrente del nudo, justo cuando
     el firme se estira, y de ahí derecho hacia afuera del poste, hacia el lado en que ya estaba esa punta."""
     X = np.asarray(X, float)
-    toca = en_el_poste(X, poste)
+    toca, desde = en_el_poste(X, poste), donde_rodea(X, poste)
     p0 = X[:TOMA_FIRME].mean(axis=0)
     lado = math.copysign(1.0, p0[1])
-    firme = float(np.linalg.norm(np.diff(X[:toca[0] + 1], axis=0), axis=1).sum())
-    x = float(X[toca, 0].mean())
+    firme = float(np.linalg.norm(np.diff(X[:desde + 1], axis=0), axis=1).sum())
+    x = float(X[toca, 0].mean() if desde == toca[0] else X[desde, 0])     # acostado, enfrente de donde dobla
     lejos = max(poste.rb + firme, abs(p0[1]) + 1.0)
     p2 = np.array([x, lado * lejos, p0[2]])
     p1 = np.array([x, (p0[1] + p2[1]) / 2, p0[2]])
@@ -107,7 +117,7 @@ def tirar(X, anfitrion) -> Usado:
     alto.zc += ALZA
     alto.desde, alto.hasta = alto.desde - LARGO, alto.hasta + LARGO
     por = camino(X, poste) + alza
-    largo = float(np.linalg.norm(np.diff(X[en_el_poste(X, poste)[0]:], axis=0), axis=1).sum())
+    largo = float(np.linalg.norm(np.diff(X[donde_rodea(X, poste):], axis=0), axis=1).sum())
     recorrido = float(np.linalg.norm(np.diff(por, axis=0), axis=1).sum()) + largo + SOBRA
     mano = ManoEnfrente(np.arange(TOMA_FIRME), por[1] - por[0], U.VEL_MANO, FUERZA, recorrido, puntos=por)
     with _sigue_y_con_poco_aire():
