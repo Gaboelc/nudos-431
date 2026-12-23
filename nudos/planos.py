@@ -1207,7 +1207,8 @@ TOMAS = {
         # más lejos y más desde la tienda.
         "arbol": {"mira": (-377.0, 0.0, 125.0), "pos": (-338.0, -62.0, 140.0), "alto": 2.2, "angosto": (-369.0, 0.0, 125.0),
                   "lado": (1.0, -0.7, 0.25)},
-        "arbol-cerca": {"mira": (-372.0, 0.0, 125.0), "pos": (-347.0, -45.5, 134.0), "alto": 2.1, "angosto": (-364.0, 0.0, 125.0),
+        # El horizontal mira más abajo y de más lejos: la punta, que cuelga derecho, cabe entera (la gestora, 23 dic).
+        "arbol-cerca": {"mira": (-372.0, 0.0, 117.0), "pos": (-343.3, -52.3, 127.35), "alto": 1.826, "angosto": (-364.0, 0.0, 125.0),
                         "lado": (1.0, -1.0, 0.25)},
         # La ráfaga cruza la línea: se nota mirando a lo largo de ella, desde la tienda y desde arriba. La línea sale del
         # cuadro por debajo del nudo, sin taparlo. Más de lado, el corrimiento va a lo largo de la cuerda y no se ve.
