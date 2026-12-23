@@ -531,10 +531,21 @@ def _foco_de(p) -> np.ndarray | None:
         return None
     vis = getattr(p, "visible", None)
     if np.ndim(vis):
-        a, b = int(vis[1]), int(vis[2])
-        otra = np.vstack([p.X[:a], p.X[b:]])
-        return otra[np.argmin(np.linalg.norm(otra - p.X[(a + b) // 2], axis=1))]
+        return _medio_del_anillo(p.X, vis)[0]
     return np.asarray(p.X[p.tramo_ficha()[1]], float)
+
+
+def _medio_del_anillo(X, visible) -> tuple[np.ndarray, np.ndarray]:
+    """Donde la otra cuerda pasa más cerca del medio de la gaza, y el medio de la gaza."""
+    X, a, b = np.asarray(X, float), int(visible[1]), int(visible[2])
+    otra, gaza = np.vstack([X[:a], X[b:]]), X[(a + b) // 2]
+    return otra[np.argmin(np.linalg.norm(otra - gaza, axis=1))], gaza
+
+
+def _foco_apretado(X, visible) -> np.ndarray | None:
+    """El foco al apretar un anillo: el nudo, entre la gaza y la cuerda que lleva las vueltas. En el pescador doble no puede ir:
+    con el tirón queda detrás de la cámara, y la imagen salía negra y después borrosa. En los demás nudos, None (la punta)."""
+    return np.mean(_medio_del_anillo(X, visible), axis=0) if np.ndim(visible) else None
 
 
 def mano(X, h: float, visible=None) -> np.ndarray:
@@ -600,10 +611,11 @@ def simulacion(modelo, tramos: list[Tramo]) -> tuple[list[Cuadro], np.ndarray]:
             # Con varias cuerdas, la mano lleva la punta de la que se mueve (`PoseCuerdas.punta`) o el pescador doble.
             en_mano = mano(X, h, vi) if punta is None or np.ndim(vi) else np.asarray(X[punta], float)
             out.append(Cuadro(np.asarray(X, float), t.n, fase, res, 0 if apretar else t.n,
-                              foco=_foco_mano(en_mano, destino), visible=vi))
+                              foco=_foco_apretado(X, vi) if apretar else _foco_mano(en_mano, destino), visible=vi))
             vel.append(v)
         if apretar:
-            pausa(t.X[-1], t.n, PAUSA_FINAL, None, 0, visible=vis[-1] if vis is not None and np.ndim(vis[-1]) else None)
+            vi = vis[-1] if vis is not None and np.ndim(vis[-1]) else None
+            pausa(t.X[-1], t.n, PAUSA_FINAL, None, 0, _foco_apretado(t.X[-1], vi), vi)
         else:
             pausa(P[t.n].puntos, t.n, PAUSA, res, t.n, destino, getattr(P[t.n], "visible", None))
     if tramos and tramos[-1].modo != "apretar":

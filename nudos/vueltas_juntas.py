@@ -212,10 +212,12 @@ class Juntar:
 
 
 def de_cerca(X, B) -> np.ndarray:
-    """Lo que encuadra la toma del nudo apretado X (los nodos de la pose B): las vueltas, la gaza y el comienzo de los tramos."""
+    """Lo que encuadra la toma del nudo apretado X (los nodos de la pose B): las vueltas, la gaza y el comienzo de los tramos,
+    con un grueso de aire por encima: sin él, en el reel las vueltas tocaban la tarjeta del paso."""
     m = next(k for k, d in enumerate(B.dos_firmes) if d)
     C = np.asarray(X, float)[B.cortes[m]:B.cortes[m + 1]]
-    return C[C[:, 0] > -CERCA]
+    C = C[C[:, 0] > -CERCA]
+    return np.vstack([C, C + [0.0, 0.0, B.grosores[m]]])
 
 
 def donde_queda(B, X, region: tuple[float, float]) -> tuple[float, float]:

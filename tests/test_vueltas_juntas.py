@@ -148,6 +148,7 @@ def test_el_pescador_doble_solo_vuelve_cuando_no_se_ve(modelo, apretado, poses):
     del cuadro. Y el cierre mira la gruesa atravesada, como la ficha."""
     from nudos import guion, montaje
     from nudos import video as V
+    from nudos.aspecto import _profundidad, focos
     from nudos.dos_cuerdas_dibujo import pescador_en, reparto_video
     pescador = reparto_video(modelo)["pescador"]
     tramos = [V.Tramo(n, "anillo", [poses[n - 1].X] * 20 + [poses[n].X] * 20, {"tirar": (0, 39)}, [], {},
@@ -173,6 +174,24 @@ def test_el_pescador_doble_solo_vuelve_cuando_no_se_ve(modelo, apretado, poses):
         assert vio > 5
         cierre = next(p for p in mo.planos if p.tipo == "cierre")
         assert montaje._de_frente(modelo.spec, mo.cuadros[cierre.desde].camara), mo.formato
+        # Al apretar, el foco sigue en el nudo. Iba en el pescador doble: con el tirón él queda detrás de la cámara, y la imagen
+        # salía negra y después borrosa (la previa del 23 dic).
+        pasos = next(p for p in mo.planos if p.tipo == "pasos")
+        lista = mo.cuadros[pasos.desde:pasos.hasta]
+        for c, foco in zip(lista, focos(lista, mo.fps)):
+            if c.fase in ("juntar", "apretar") or c.paso == 5:
+                a, b = int(c.visible[1]), int(c.visible[2])
+                assert abs(foco - _profundidad(c.camara, c.X[(a + b) // 2])) < 3.0, (mo.formato, c.fase)
+        # Y las vueltas, con su grueso, quedan dentro del área del formato: en el reel tocaban la tarjeta del paso.
+        c, B = lista[-1], poses[4]
+        pos, t = np.asarray(c.camara["pos"], float), np.asarray(c.camara["target"], float)
+        adelante = (t - pos) / np.linalg.norm(t - pos)
+        sube = np.cross(np.cross(adelante, (0.0, 0.0, 1.0)), adelante)
+        sube /= np.linalg.norm(sube)
+        W = c.X[B.cortes[1]:B.cortes[2]]
+        W = W[W[:, 0] > -2.0] + 0.5 * B.grosores[1] * sube - pos
+        arriba = 0.5 - (W @ sube) / (W @ adelante) / math.tan(math.radians(c.camara["fov"]) / 2) / 2
+        assert arriba.min() > V.FORMATOS[mo.formato]["area"][1], (mo.formato, arriba.min())
     assert montaje._de_frente(cargar("rizo"), {"pos": [5.0, 0.0, 5.0], "target": [0.0, 0.0, 0.0]})
 
 
