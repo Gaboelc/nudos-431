@@ -14,9 +14,9 @@ Lo que la gestora elige con la opción recomendada mientras no estás («Me teng
 ## Ahora
 
 - **El 4K del as de guía con el prusik corregido** (22 dic; el filtro 1 del prusik, pasado; el nudo, aprobado el 23 dic; **espera** el turno de la tarjeta): de 2:41 a 2:47, dibujado otra vez («Sí, corregirlo»). Al mostrárselo, preguntarle si el de antes ya está en YouTube: habría que subirlo de nuevo.
-- **Borrar dos copias de prueba del código** (22 dic; revisadas el 23): `D:/nudos/no-atan/wt-main` y `wt-previa`, 143 MB entre las dos. Lo que tienen ya está en `main`. Cuando esté el 4K del as de guía se pregunta aparte por `D:/nudos/prusik/ensayo-corte` (3,7 GB).
 - **La margarita del tendedero, unos 5 cm más larga al apretarse** (23 dic, de las escenas): la guardada no recoge toda la cuerda que sobra; le faltan 7,6 cm. Propuesta: que el cuerpo, los tres tramos del medio, se alargue mientras se aprieta, como cuando se jalan los senos hacia afuera. Los pasos, los cruces y la ficha no cambian, y no se ata otra vez. Recomendación: sí.
 - **El toldo: atar al poste con un corte** (23 dic, de las escenas): ningún atado guardado sirve entero para ese poste. Propuesta: la mano jala, un corte lleva al poste con las vueltas puestas, y se ven los dos cotes en cámara rápida. Quedarían hasta 7,5 s sin voz; **espera** que las escenas digan cuánto baja si la voz se reparte de otra manera, sin cambiar el texto.
+- **Borrar `D:/nudos/prusik/ensayo-corte`** (3,7 GB; **espera** a que esté el 4K del as de guía con el prusik corregido).
 - **Los videos en 4K:** no se corren hasta que estén las previas de los 36 y T19 («Entonces si no son el video final para que lo voy a correr?», 10 dic); `D:/nudos/render-4k.ps1` se pone al día antes.
 
 Para hacer él, cuanto antes (21 dic, para no esperar a la imprenta al final):
