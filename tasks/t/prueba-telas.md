@@ -39,9 +39,9 @@ Un video corto, lado a lado, de hoy y de la prueba, con la misma toma y el mismo
 
 Terminada (23 dic); espera lo que decida Gabriel. Rama `claude/prueba-telas-e739f6`, sin PR. Todo va apagado: ninguna escena ni ningún video lo usa.
 
-**Los videos lado a lado** (hoy a la izquierda, con el motor a la derecha; 6 s), en `D:/nudos/pruebas-motor/telas/`: `bandera-bandera-medio-lado-a-lado.mp4`, `tienda-tienda-costado-lado-a-lado.mp4`, `lona-pila-lona-lado-a-lado.mp4` y `ropa-ropa-lado-a-lado.mp4`. Los dibujos sencillos son los `*-dibujo.mp4`, y las medidas, los `*-medidas.json`.
+**Los videos lado a lado** (hoy a la izquierda, con el motor a la derecha; 6 s, salvo la izada y la lona corregida, de 3 y 4), en `D:/nudos/pruebas-motor/telas/`: `bandera-bandera-medio-lado-a-lado.mp4`, `izada-bandera-medio-lado-a-lado.mp4` (3 s), `tienda-tienda-costado-lado-a-lado.mp4`, `lona-2-pila-lona-lado-a-lado.mp4` (la corregida; la primera es `lona-pila-lona-lado-a-lado.mp4`) y `ropa-ropa-lado-a-lado.mp4`. Los dibujos sencillos son los `*-dibujo.mp4`, y las medidas, los `*-medidas.json`.
 
-**El código.** `nudos/escenas33/telas.py` (una función por tela), `telas_dibujo.py` (el dibujo sencillo) y `telas_prueba.py` (las corridas, las medidas y las tomas: `python -m nudos.escenas33.telas_prueba <bandera|tienda|ropa|lona> [motor|mide|dibuja]`; en Blender, `prepara`, `pinta` y `junta`). Al motor le hicieron falta tres cosas, que sin pedirlas no cambian nada: los apoyos lisos y las capas de tela que no se cruzan, para la toalla doblada (`conjunto.Apoyo`, `Capas`), la tela cosida de varios paños (`tela.LonaCosida`) y el aire sobre un cuerpo cerrado (`viento.aire_en_cuerpo`). En Blender, `con_telas` también mueve estas telas (`MOVIDAS`). Pruebas: `tests/test_telas33.py` (14); con las de `conjunto`, `viento` y `tela` pasan las 54. La suite entera no se corrió.
+**El código.** `nudos/escenas33/telas.py` (una función por tela), `telas_dibujo.py` (el dibujo sencillo) y `telas_prueba.py` (las corridas, las medidas y las tomas: `python -m nudos.escenas33.telas_prueba <bandera|tienda|ropa|lona> [motor|mide|dibuja]`; en Blender, `prepara`, `pinta` y `junta`, con `bandera`, `izada`, `tienda`, `ropa` o `lona-2`). Al motor le hicieron falta tres cosas, que sin pedirlas no cambian nada: los apoyos lisos y las capas de tela que no se cruzan, para la toalla doblada (`conjunto.Apoyo`, `Capas`), la tela cosida de varios paños (`tela.LonaCosida`) y el aire sobre un cuerpo cerrado (`viento.aire_en_cuerpo`). En Blender, `con_telas` también mueve estas telas (`MOVIDAS`). Pruebas: `tests/test_telas33.py` (16); con las de `conjunto`, `viento` y `tela` pasan las 56. La suite entera no se corrió.
 
 **La bandera** (izar y 15 s de viento, el de `redondo.campo()`):
 
@@ -51,11 +51,11 @@ Terminada (23 dic); espera lo que decida Gabriel. Rama `claude/prueba-telas-e739
 | Lo más bajo en el viento | 449 d (3,6 m) | |
 | A los palos | 4,5 d o más | |
 | A la driza | 1,0 d o más | 1,75 d |
-| Se atraviesa a sí misma | 20 de 559 cuadros mirados, 0,46 d como mucho, en la orilla del asta, a 2 d del ojal de arriba (cuadro 850) | no |
+| Se atraviesa a sí misma | 20 de 559 cuadros mirados, 0,46 d como mucho, en la orilla del asta, a 2 d del ojal de arriba (cuadro 850, `bandera-peor-cruce.png`). En la toma del video no se ve; a 30 cm, un doblez en diagonal | no |
 | Subpasos sin converger | 0 de 2.712 | |
 | Cuesta | 0,16 s por cuadro (3,6 min la escena), 10 MB | nada |
 
-La orilla del asta va tensa entre los dos ojales, como una cinta: se aparta 0,5 d de la recta. El viento sopla 4 s antes del primer cuadro. En las tomas de cerca de los nudos del asta la bandera no entra en ningún cuadro, ni hoy ni con el motor: no los tapa.
+La orilla del asta va tensa entre los dos ojales, como una cinta: se aparta 0,5 d de la recta. El viento sopla 4 s antes del primer cuadro. En las tomas de cerca de los nudos del asta la bandera no entra en ningún cuadro, ni hoy ni con el motor: no los tapa. En la izada en Blender, la driza y los herrajes están quietos en su lugar final en las dos versiones: la toma es para mirar la tela.
 
 **La tienda** (15 s con el viento de la escena del tensor; palos, estacas, piso y cuerdas quietos):
 
@@ -115,8 +115,8 @@ En la escena con viento (la mariposa, toma `tendedero-b`) solo entra la toalla, 
 | Tela | ¿Moverla? | Cuánto se nota | El motor, por escena | Escenas donde cambia lo que Gabriel ya vio |
 | --- | --- | --- | --- | --- |
 | Bandera | Sí | Mucho: hoy es una tabla que gira | 3,6 min | Nudo aguja, vuelta de cornamusa y amarre redondo |
-| Lona de la leña | Sí, la corregida | Poco: las orillas se mecen unos centímetros | 2,5 min | Fugitivo; el primer cuadro queda igual |
-| Tienda | Sí, después de las otras | Algo: el techo se infla hasta 15 cm | 9 min | Tensor ajustable, liberación rápida, pescador, y media llave y dos cotes |
+| Lona de la leña | Puede quedarse como hoy; si se mueve, la corregida | Muy poco: las orillas se mecen unos centímetros, y hay que buscarlo para verlo | 2,5 min | Fugitivo; el primer cuadro queda igual |
+| Tienda | Sí, después de la bandera | Algo: el techo se infla hasta 15 cm | 9 min | Tensor ajustable, liberación rápida, pescador, y media llave y dos cotes |
 | Toalla | Sí, en la mariposa | Algo: sale en una orilla de la toma | 11 min | Mariposa alpina |
 | Camisa, pañoleta y medias | No: quietas, o apenas con brisa | Mucho, y le quitarían la atención al nudo | 6 min las tres | Margarita, que va sin viento |
 
