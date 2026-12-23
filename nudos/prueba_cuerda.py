@@ -1,7 +1,7 @@
 """La prueba de la cuerda que se aplasta donde aprieta (Gabriel, 22 dic): el as de guía terminado, por
 las dos caras, en tres grados. No toca ninguna ficha ni ningún video, y nada de esto se enciende solo.
 
-    python -m nudos.prueba_cuerda apretar <grado> [--cara frente|reverso]
+    python -m nudos.prueba_cuerda apretar [grados] [--cara frente|reverso]
     python -m nudos.prueba_cuerda escenas        # Edge: la cámara y los nombres de la ficha
     python -m nudos.prueba_cuerda medir
     python -m nudos.prueba_cuerda sencilla       # la lámina sin la tarjeta (PIL)
@@ -42,13 +42,21 @@ class Grado:
     apretada: float | None      # a cuánto queda el eje de lo más apretado; None, el terminado de hoy
     ensanchar: bool = False     # si la sección se ensancha hacia los lados
     ficha: bool = False         # el apretado de la ficha impresa, sin el motor
+    curva: float = LIMITES["curvatura_min"]     # el radio de curva mínimo que se le acepta
 
 
 GRADOS = {
     "hoy": Grado("Hoy", None),
     "poco": Grado("Un poco aplastada", 0.90, True),
     "mas": Grado("Más aplastada", 0.82, True),
+    # Lo mismo en la ficha impresa, que se aprieta sin el motor: hoy deja 0,08 d de aire entre tramos. Con
+    # la curva de hoy (0,9), una holgura más chica deja el nudo más flojo: las rondas que aprietan doblan
+    # la cuerda con radio 0,78 y 0,71 alrededor de otra que está más cerca, y no se aceptan.
+    "ficha-hoy": Grado("La ficha de hoy", None, ficha=True),
+    "ficha-poco": Grado("Un poco aplastada", 0.90, True, ficha=True, curva=0.75),
+    "ficha-mas": Grado("Más aplastada", 0.82, True, ficha=True, curva=0.65),
 }
+LOS_TRES = ("hoy", "poco", "mas")
 
 
 def _ruta(nombre: str) -> Path:
@@ -63,9 +71,11 @@ def _modelo(motor: bool = True):
 
 def limites(g: Grado) -> dict:
     """Los de la ficha, con la separación que deja esta cuerda: 0,05 d menos que lo más apretado, como hoy
-    (1 y 0,95). La curva, la misma."""
+    (1 y 0,95); sin el motor, que no la garantiza, 0,1. La curva, la misma, salvo la que diga el grado."""
     base = LIMITES if g.ficha else LIMITES_MOTOR
-    return base if g.apretada is None else {**base, "separacion_min": round(g.apretada - 0.05, 4)}
+    if g.apretada is None:
+        return base
+    return {**base, "separacion_min": round(g.apretada - (0.1 if g.ficha else 0.05), 4), "curvatura_min": g.curva}
 
 
 def apretar(nombre: str, cara: str, **kw) -> Resultado:
@@ -106,7 +116,7 @@ def leer(nombre: str, cara: str) -> Resultado:
 def escenas(nombres) -> None:
     """La escena que exporta Edge con la cámara de la ficha, y los nombres solos, de cada grado y cara."""
     from .imprimir import _exportar, _servidor, chrome, px, terminado
-    m = _modelo()
+    m = _modelo()      # de él sale solo la especificación
     with _servidor() as base, chrome() as navegador:
         for nombre in nombres:
             for img, cara in zip(terminado(m, leer(nombre, "frente"), leer(nombre, "reverso")), CARAS):
@@ -126,48 +136,38 @@ def _eje(c: dict) -> tuple[np.ndarray, np.ndarray]:
 
 
 def atraviesa(malla: blender.MallaCuerda, P: np.ndarray, s: np.ndarray, lados: int = blender.LADOS) -> float:
-    """Lo más que un punto de la superficie dibujada queda dentro de otro tramo de la misma cuerda, en
-    diámetros (negativo o cero: nada se atraviesa). Cada vértice se mira contra el anillo del punto del
-    eje más cercano que no es su vecino, con el radio que ese anillo tiene hacia él."""
+    """Lo más que la superficie dibujada de un tramo entra en la de otro, en diámetros (cero o menos: nada
+    se atraviesa). Entre dos tramos que se aprietan, la cara plana está donde los dos ejes quedan igual de
+    lejos: un punto de la superficie que queda más cerca del otro eje que del suyo ya pasó esa cara, por la
+    mitad de la diferencia. Se miran los vértices y el centro de cada cuadrilátero, a los que tienen a otro
+    tramo al alcance."""
     from scipy.spatial import cKDTree
-    A = malla.vertices.reshape(len(P), lados, 3) - P[:, None, :]
-    radios = np.linalg.norm(A, axis=2)
-    e1 = A[:, 0] / radios[:, :1]
-    e2 = A[:, lados // 4] / radios[:, lados // 4, None]
-    arbol, peor = cKDTree(P), -math.inf
-    V = malla.vertices
-    anillo = np.repeat(np.arange(len(P)), lados)
-    for v, i, cerca in zip(V, anillo, arbol.query_ball_point(V, 0.5 * blender.LADO_MAX + 0.02)):
+    centros = malla.vertices[malla.caras].mean(axis=1)
+    V = np.vstack([malla.vertices, centros])
+    propio = np.concatenate([np.repeat(np.arange(len(P)), lados), np.repeat(np.arange(len(P) - 1), lados)])
+    peor = -math.inf
+    for v, i, cerca in zip(V, propio, cKDTree(P).query_ball_point(V, 0.5 * blender.LADO_MAX + 0.02)):
         cerca = np.asarray(cerca, int)
-        cerca = cerca[np.abs(s[cerca] - s[i]) >= blender.VECINOS_ARCO]
-        if not len(cerca):
-            continue
-        d = np.linalg.norm(P[cerca] - v, axis=1)
-        j = cerca[int(d.argmin())]
-        w = v - P[j]
-        a = math.atan2(w @ e2[j], w @ e1[j]) % (2 * math.pi) * lados / (2 * math.pi)
-        k = int(a) % lados
-        r = radios[j, k] + (a - int(a)) * (radios[j, (k + 1) % lados] - radios[j, k])
-        peor = max(peor, r - float(d.min()))
-    return peor
+        otro = cerca[np.abs(s[cerca] - s[i]) >= blender.VECINOS_ARCO]
+        if len(otro):
+            suyo = np.linalg.norm(P[max(i - 2, 0):i + 4] - v, axis=1).min()
+            peor = max(peor, suyo - float(np.linalg.norm(P[otro] - v, axis=1).min()))
+    return peor / 2
 
 
 def medir(nombres) -> dict:
     """Las medidas que pide el encargo, de cada grado y cara, en medidas.json."""
     from scipy.spatial import cKDTree
-    m = _modelo()
-    out = {}
+    ruta = _ruta("datos/medidas.json")
+    out = json.loads(ruta.read_text(encoding="utf-8")) if ruta.exists() else {}
     for nombre in nombres:
         g = GRADOS[nombre]
         for cara in CARAS:
             r = leer(nombre, cara)
             P, s = _eje(escena(nombre, cara)["cuerdas"][0])
-            pares = cKDTree(P).query_pairs(1.0, output_type="ndarray")
+            pares = cKDTree(P).query_pairs(1.2, output_type="ndarray")
             pares = pares[np.abs(s[pares[:, 0]] - s[pares[:, 1]]) > blender.VECINOS_ARCO]
-            X = np.asarray(r.puntos, float)
-            cerca = cKDTree(X).query_pairs(1.2, output_type="ndarray")
-            cerca = cerca[np.abs(cerca[:, 0] - cerca[:, 1]) * r.h > 1.6]
-            dist = np.linalg.norm(X[cerca[:, 0]] - X[cerca[:, 1]], axis=1)
+            dist = np.linalg.norm(P[pares[:, 0]] - P[pares[:, 1]], axis=1)
             malla = blender.malla_cuerda(0, {"cuerdas": escena(nombre, cara)["cuerdas"], "mallas": []},
                                          ensanchar=g.ensanchar)
             radios = np.linalg.norm(malla.vertices.reshape(len(P), blender.LADOS, 3) - P[:, None], axis=2)
@@ -184,10 +184,9 @@ def medir(nombres) -> dict:
                 "cuerda_aplastada_d": round(float(ds[malla.aplastado > 0.03].sum()), 2),
                 "cuerda_que_toca_d": round(float(ds[malla.aplastado > 0].sum()), 2),
                 "atraviesa": round(atraviesa(malla, P, s), 4),
-                "pares_del_eje_bajo_1d": int(len(pares)),
             }
             print(nombre, cara, json.dumps(out[f"{nombre}-{cara}"], ensure_ascii=False), flush=True)
-    _ruta("datos/medidas.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
+    ruta.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
     return out
 
 
@@ -265,10 +264,11 @@ def lamina(nombres, imagenes: dict, salida: str, pie: str, ancho: int = 620) -> 
         a, b = medidas[f"{nombre}-frente"], medidas[f"{nombre}-reverso"]
         d.text((x, 22), GRADOS[nombre].titulo, fill="black", font=_fuente(34, True))
         coma = lambda v, n=2: f"{v:.{n}f}".replace(".", ",")
-        d.text((x, 68), f"Ejes a {coma(min(a['separacion_ejes'], b['separacion_ejes']))} d · la sección pierde hasta "
-               f"{coma(100 * max(a['aplastado_max'], b['aplastado_max']), 0)} %", fill=(60, 60, 60), font=_fuente(21))
-        d.text((x, 98), f"y llega a {coma(max(a['ancho_max'], b['ancho_max']))} d de ancho", fill=(60, 60, 60),
-               font=_fuente(21))
+        d.text((x, 68), f"Los ejes, a {coma(min(a['separacion_ejes'], b['separacion_ejes']))} d donde más aprieta.",
+               fill=(60, 60, 60), font=_fuente(21))
+        d.text((x, 98), "La cuerda queda redonda." if a["aplastado_max"] == b["aplastado_max"] == 0 else
+               f"Ahí mide {coma(min(a['grueso_min'], b['grueso_min']))} d de grueso y {coma(max(a['ancho_max'], b['ancho_max']))} "
+               "d de ancho.", fill=(60, 60, 60), font=_fuente(21))
         y = cab
         for cara, zoom in filas:
             im = imagenes[nombre, cara]
@@ -309,10 +309,14 @@ def con_blender(nombres) -> None:
             _guardar(im, _ruta(f"{nombre}-{cara}.png"))
 
 
+def _cual(nombres) -> str:
+    return "-ficha" if GRADOS[nombres[0]].ficha else ""
+
+
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("orden", choices=("apretar", "escenas", "medir", "sencilla", "blender", "lamina"))
-    p.add_argument("grados", nargs="*", default=list(GRADOS))
+    p.add_argument("grados", nargs="*", default=list(LOS_TRES))
     p.add_argument("--cara", choices=CARAS)
     a = p.parse_args()
     import nudos
@@ -326,13 +330,13 @@ def main() -> None:
     elif a.orden == "medir":
         medir(a.grados)
     elif a.orden == "sencilla":
-        lamina(a.grados, {(n, c): dibujo(n, c) for n in a.grados for c in CARAS}, "lamina-sencilla.png",
+        lamina(a.grados, {(n, c): dibujo(n, c) for n in a.grados for c in CARAS}, f"lamina-sencilla{_cual(a.grados)}.png",
                "Dibujo sencillo de la misma malla que recibe Blender, con la cámara de la ficha. d es el grueso de la cuerda.")
     elif a.orden == "blender":
         con_blender(a.grados)
     else:
         ims = {(n, c): Image.open(_ruta(f"{n}-{c}.png")).convert("RGB") for n in a.grados for c in CARAS}
-        lamina(a.grados, ims, "lamina.png",
+        lamina(a.grados, ims, f"lamina{_cual(a.grados)}.png",
                "As de guía terminado, en Blender y con la cámara de la ficha. d es el grueso de la cuerda.")
 
 
