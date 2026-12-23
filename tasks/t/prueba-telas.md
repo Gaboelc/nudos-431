@@ -54,3 +54,27 @@ En curso (22 dic). Rama `claude/prueba-telas-e739f6`, sin PR. Todo va apagado: n
 | Cuesta | 0,16 s por cuadro (3,6 min la escena), 10 MB | nada |
 
 La orilla del asta va tensa entre los dos ojales, como una cinta: se aparta 0,5 d de la recta. El viento sopla 4 s antes del primer cuadro.
+
+**La tienda** (15 s con el viento de la escena del tensor; palos, estacas, piso y cuerdas quietos):
+
+| Qué | Con el motor | Hoy |
+| --- | --- | --- |
+| Lo que más se aparta de la forma de hoy | 19 d (15 cm), el medio del techo en la ráfaga más fuerte | |
+| La lona en las ocho anillas de los vientos | 0,0 d: tela y cuerda no se separan | |
+| A los palos | al de adelante, 0,6 d; en el de atrás se apoya, a 0,05 d, sin entrar | 0,6 d |
+| Se atraviesa a sí misma | 0,03 d, en las costuras; no se ve | 0,34 d: la pared asoma por el techo en la costura del alero |
+| Subpasos sin converger | 0 de 2.280 | |
+| Cuesta | 0,46 s por cuadro (9 min la escena), 41 MB (18 MB si se guardan los nodos del motor) | nada |
+
+**La lona de la leña** (10 s; el viento lo puse yo: 4 m/s, con ráfagas que suben y se quedan, como pide el plan del fugitivo):
+
+| Qué | Con el motor | Hoy |
+| --- | --- | --- |
+| Lo que recorre la orilla que más se mueve | 78 d (62 cm), a 1,4 m/s como mucho | |
+| A la pila | 0,6 d | 0,6 d |
+| Al suelo | 34 d | |
+| Se atraviesa a sí misma | en 93 de 121 cuadros mirados, hasta 1,7 d, en el pliegue de una esquina que cuelga | no |
+| Subpasos sin converger | 0 de 1.680 | |
+| Cuesta | 0,39 s por cuadro (6 min la escena), 8 MB | nada |
+
+**Que la tela choque consigo misma.** El motor ya usa `ipctk`, que lo sabe hacer. Medido en la lona, buscar los pares, empujarlos y acortar el paso suma unos 9 ms por iteración de Newton a los 46 que tarda hoy: cerca de un 20 % más. No está medido cuántas iteraciones de más pediría. La malla de partida tiene que venir sin cruces, y hoy la de la camisa, las medias y la toalla ya los traen.

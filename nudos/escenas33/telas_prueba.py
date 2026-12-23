@@ -413,22 +413,26 @@ BLENDER = {"bandera": (_en_la_bandera, "bandera-medio", 216 + 120, 6.0), "tienda
 
 
 def blender(tela: str, version: str, toma: str = "", solo: str = "", muestras: int = 16) -> None:
-    """Una toma en Blender de la tela, `hoy` o `motor`, a 30 cuadros por segundo; con `solo`, un cuadro cada tantos."""
-    import shutil
+    """Una toma en Blender de la tela, `hoy` o `motor`, a 30 cuadros por segundo; con `solo`, un cuadro cada tantos, en su
+    propia carpeta. Los cuadros más nuevos que la corrida de la tela se quedan: una toma parada sigue donde iba."""
     from ..aspecto import AJUSTES_MOTOR, MOTOR_VIDEO, motor_y_muestras
     from .dibujo import dibujar
     en, suya, desde, dura = BLENDER[tela]
     toma = toma or suya
     cuadros = list(range(desde, desde + int(dura * T.FPS), 2 * int(solo or 1)))
     l, partes = en(version, cuadros)
-    carpeta = DESTINO / "blender" / f"{tela}-{toma}-{version}"
-    shutil.rmtree(carpeta, ignore_errors=True)
-    (carpeta / "cuadros").mkdir(parents=True)
+    carpeta = DESTINO / "blender" / f"{tela}-{toma}-{version}{f'-cada{solo}' if solo else ''}"
+    (carpeta / "cuadros").mkdir(parents=True, exist_ok=True)
+    corrida = max((q.stat().st_mtime for q in DESTINO.glob(f"{tela}*.npz")), default=0.0)
+    ya = sorted(carpeta.glob("cuadros/f*.png"), key=lambda q: q.stat().st_mtime)
+    ya = {q.name for q in ya[:-1] if q.stat().st_mtime > corrida}          # el último pudo quedar a medias
     datos = L.preparar(l, carpeta / "mallas", print)
     datos["tomas"] = []
     c = PL.tomas(l, None, 16 / 9)[toma]
     trabajos = []
     for i, p in enumerate(partes):
+        if f"f{i:05d}.png" in ya:
+            continue
         for n, V in p.get("telas", {}).items():
             ruta = carpeta / f"{n}-{i:04d}.npy"
             np.save(ruta, np.asarray(V, np.float32))
@@ -436,6 +440,7 @@ def blender(tela: str, version: str, toma: str = "", solo: str = "", muestras: i
         trabajos.append({"k": int(cuadros[i]), "toma": toma, "titulo": "", "cuerdas": [], **p,
                          "salida": str(carpeta / "cuadros" / f"f{i:05d}.png"),
                          "camara": {"pos": c["pos"], "mira": c["target"], "fov": float(c["fov"])}})
+    print(f"{len(ya)} cuadros ya están; faltan {len(trabajos)}", flush=True)
     datos["cuadros"] = {"toldo": None, "trabajos": trabajos}
     motor, _ = motor_y_muestras(MOTOR_VIDEO)
     ruta = carpeta / "lote.json"
