@@ -1165,17 +1165,19 @@ NOMBRES = {"horizontal": "{slug}-4k.mp4", "vertical": "{slug}-vertical.mp4", "pr
            "previa-vertical": "{slug}-previa-vertical.mp4"}
 
 
-def hacer(modelo, previa: bool = False, solo: str | None = None, aviso=print, estimadas: bool = False) -> dict:
+def hacer(modelo, previa: bool = False, solo: str | None = None, aviso=print, estimadas: bool = False,
+          con_ondas: bool = False) -> dict:
     """El video completo de un nudo ya construido con el motor (T22b): lo ata (o lee su atado),
     genera las voces (o, con `estimadas`, usa lo que durarían, sin voz), lo monta, lo arma y le
     pega la pista. Con `previa`, el video y el reel en 960 × 540 y 540 × 960 a 30 cuadros por
     segundo; si no, en 4K y en 1080 × 1920 a 60, con la copia del visor. Escribe también los
-    subtítulos (.srt) y la descripción con los capítulos para YouTube."""
+    subtítulos (.srt) y la descripción con los capítulos para YouTube. Si la cuerda se arruga en ondas,
+    la previa lo avisa y el 4K se detiene antes de dibujar, salvo con `con_ondas`."""
     from . import guion as G
     from . import mezcla as MZ
     from . import montaje as MO
     from .prueba_atar import mallas_anfitrion
-    from .video import VideoError, al_repositorio, atar, carpeta_videos, errores, practica
+    from .video import VideoError, al_repositorio, atar, carpeta_videos, errores, ondas_del_atado, practica
     slug = modelo.spec.slug
     os.environ["NUDOS_MOTOR"] = "1"
     if modelo.fallas:
@@ -1188,13 +1190,19 @@ def hacer(modelo, previa: bool = False, solo: str | None = None, aviso=print, es
     fallas = [f for t in tramos for f in t.fallas]
     if fallas:
         raise VideoError(f"{slug}: el atado tiene fallas:\n  " + "\n  ".join(fallas))
+    ondas = ondas_del_atado(slug, tramos)
+    if ondas and not previa and not con_ondas:
+        raise VideoError("la cuerda se arruga en ondas; no se dibujó nada (con --con-ondas se dibuja igual):\n  "
+                         + "\n  ".join(ondas))
+    for o in ondas:
+        aviso(f"  OJO, ondas: {o}")
     # El error con imagen atado y usado (T21e), si el motor ya lo arma; si no, su hueco.
     err = errores(modelo, aviso=aviso)
     # «En la práctica» con el motor y la utilería (T21e y T22c), si su escena la tiene; si no, su hueco.
     pr = practica(modelo, aviso=aviso)
     informe = {"slug": slug, "segundos_atar": round(time.time() - t0, 1),
                "errores": "animados" if err is not None else "hueco",
-               "practica": "con la utilería" if pr is not None else "hueco"}
+               "practica": "con la utilería" if pr is not None else "hueco", "ondas": ondas}
     partes = G.revisado(modelo.spec)
     reel = G.reel(modelo.spec, por_que=True)   # «por-que» la usa el reel que sin ella no llega a 45 s
     if estimadas:

@@ -420,34 +420,78 @@ def balde(o, a):
     return ob
 
 
-def saco(o, a):
-    """El saco de manta lleno: la revolución de su perfil, con los pliegues que salen de la boca fruncida (ninguno en
-    la boca misma, que es del grosor del poste de la ficha del constrictor) y lo que sobra de tela, arriba, abierto en
-    ondas. El cuerpo, apenas abombado y desparejo."""
+def vertices_saco(o, cuello=None):
+    """Los vértices del saco y su uv, en anillos, y cuántos lados tiene cada uno. Con `cuello` (nudos/escenas33/saco.py,
+    `tela_del_cuello`), los anillos de la boca van más juntos y son los de la tela que la cuerda hunde."""
     x, y, z = o["en"]
     P = np.asarray(o["perfil"], float)
     lados = 72
+    z0, z1 = o["boca"]
+    hombro = o["hombro"]
+    tope = [None] * len(P)
+    if cuello is not None:
+        lados = cuello["tope"].shape[1]
+        abajo = P[:int(np.argmax(P[:, 1] >= cuello["z"][0] - 1e-6))]
+        arriba = P[int(np.argmax(P[:, 1] > cuello["z"][-1] + 1e-6)):]
+        P = np.vstack([abajo, np.column_stack([cuello["libre"], cuello["z"]]), arriba])
+        tope = [None] * len(abajo) + list(cuello["tope"]) + [None] * len(arriba)
     th = np.linspace(0, 2 * math.pi, lados, endpoint=False)
     rng = np.random.default_rng(o["semilla"])
     f1, f2, f3, f4 = rng.uniform(0, 2 * math.pi, 4)
-    z0, z1 = o["boca"]
-    hombro = o["hombro"]
     s = np.concatenate([[0.0], np.cumsum(np.hypot(np.diff(P[:, 0]), np.diff(P[:, 1])))])
     V, uv = [], []
-    for (r, zz), si in zip(P, s):
+    for (r, zz), si, hasta in zip(P, s, tope):
         t = min(max((zz - hombro) / (z0 - hombro), 0.0), 1.0)
         frunce = 0.22 * math.sin(math.pi * t) if zz < z0 else 0.0
         arriba = 0.3 * min(max((zz - z1) / 3.0, 0.0), 1.0)
+        if hasta is not None:
+            frunce = max(frunce, 0.1 - arriba)      # los pliegues siguen por el cuello
         pliegue = (frunce + arriba) * (0.6 * np.sin(9 * th + f1) + 0.4 * np.sin(14 * th + f2))
         cuerpo = 0.035 * np.sin(2 * th + f3) * math.sin(zz / 9.0 + f4) if zz < hombro + 6 else 0.0
         rr = r * (1 + pliegue + cuerpo)
+        if hasta is not None:
+            rr = np.minimum(rr, hasta)
         V += [(x + rr[k] * math.cos(th[k]), y + rr[k] * math.sin(th[k]), z + zz) for k in range(lados)]
         uv += [(th[k] / (2 * math.pi), si / 75.0) for k in range(lados)]
-    F = U.rejilla(len(P), lados)
-    uvl = U.uv_vuelta(F, lados, np.array([u for u, _ in uv]), np.array([v for _, v in uv]))
+    return np.array(V), np.array(uv), lados
+
+
+def saco(o, a):
+    """El saco de manta lleno: la revolución de su perfil, con los pliegues que salen de la boca fruncida (ninguno en
+    la boca misma, que es del grosor del poste de la ficha del constrictor) y lo que sobra de tela, arriba, abierto en
+    ondas. El cuerpo, apenas abombado y desparejo. En su escena, la boca es de tela blanda (`cuello`)."""
+    x, y, _ = o["en"]
+    V, uv, lados = vertices_saco(o, np.load(o["cuello"]) if "cuello" in o else None)
+    F = U.rejilla(len(V) // lados, lados)
+    uvl = U.uv_vuelta(F, lados, uv[:, 0], uv[:, 1])
     manta = U.mat("manta", lambda: material_manta("manta"))
-    U.S.excluir.append((x, y, 1.1 * P[:, 0].max() + 1.0))
-    return U.objeto(o["nombre"], U.malla(o["nombre"], np.array(V), F, uvl), [manta])
+    U.S.excluir.append((x, y, 1.1 * max(p[0] for p in o["perfil"]) + 1.0))
+    ob = U.objeto(o["nombre"], U.malla(o["nombre"], V, F, uvl), [manta])
+    if "cuello" in o:
+        TELAS[o["nombre"]] = (ob, o, [o["cuello"]])
+    return ob
+
+
+TELAS = {}          # los sacos cuya tela cambia en cada cuadro: el objeto, sus datos y el archivo que muestra
+
+
+def con_telas(dibujar):
+    """`seguidos.dibujar`, que antes de cada cuadro pone la tela que la cuerda hunde en él (`telas`, de
+    nudos/escenas33/dibujo.py)."""
+    def dibujar_con_telas(escena, trabajos, poner, *resto):
+        def poner_con_telas(t):
+            for nombre, ruta in (t.get("telas") or {}).items():
+                ob, o, puesta = TELAS[nombre]
+                if puesta[0] != ruta:
+                    ob.data.vertices.foreach_set("co", vertices_saco(o, np.load(ruta))[0].astype(np.float32).ravel())
+                    ob.data.update()
+                    puesta[0] = ruta
+            poner(t)
+        return dibujar(escena, trabajos, poner_con_telas, *resto)
+    return dibujar_con_telas
+
+
+U.seg.dibujar = con_telas(U.seg.dibujar)
 
 
 def tienda(o, a):

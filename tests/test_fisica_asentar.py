@@ -345,6 +345,39 @@ def test_si_separar_no_puede_el_motor_parte_de_la_cuerda_relajada(monkeypatch):
     assert np.array_equal(Xr, asentar_mod.asentar_paso(relajar(X, 0.2), 0.2, separada=True).X)
 
 
+def test_el_tensor_ajustable_con_el_motor_no_queda_en_sierra(monkeypatch):
+    """`separar` arrugaba el paso 4 en zigzag (81° entre tramos vecinos) y la curvatura no lo veía,
+    así que no se volvía a asentar desde la relajada (21 dic)."""
+    import nudos.fisica.asentar as asentar_mod
+    from nudos.libre import SIERRA_MAX, _sierra, construir_paso
+    from nudos.spec import cargar
+    monkeypatch.setenv("NUDOS_MOTOR", "1")
+    asentadas = []
+    asentar_paso = asentar_mod.asentar_paso
+    monkeypatch.setattr(asentar_mod, "asentar_paso",
+                        lambda *a, **kw: asentadas.append(asentar_paso(*a, **kw)) or asentadas[-1])
+    spec = cargar("tensor-ajustable")
+    r = construir_paso(spec.pasos[3], spec.anfitrion, spec.cuerdas)
+    assert r.fallas == [] and _sierra(r.puntos, r.reparto)[0] < SIERRA_MAX / 2
+    assert len(asentadas) == 2 and _sierra(asentadas[0].X)[0] > SIERRA_MAX
+
+
+def test_un_paso_en_sierra_es_una_falla_en_cualquier_nudo():
+    """La comprobación de todos los pasos, con y sin el motor, ve la sierra que la curvatura no ve;
+    y con dos cuerdas no la confunde con el salto de una a la otra."""
+    from nudos.libre import Reparto, _resultado, _sierra
+    N, h = 60, 0.2
+    X = np.c_[np.arange(N) * h, np.zeros(N), np.full(N, 0.5)]
+    assert _resultado(4, X, h, "", None).fallas == []
+    a = np.radians(30)
+    S = np.c_[np.arange(N) * h * np.cos(a), (np.arange(N) % 2) * h * np.sin(a), np.full(N, 0.5)]
+    fallas = _resultado(4, S, h, "", None).fallas
+    assert len(fallas) == 1 and "Paso 4: la cuerda va en sierra" in fallas[0] and "60°" in fallas[0]
+    dos = np.vstack([X, X[::-1] + [0.0, 3.0, 0.0]])
+    assert _sierra(dos)[0] > 80
+    assert _sierra(dos, Reparto(np.repeat([0, 1], N), np.ones(2 * N)))[0] < 1
+
+
 # --- Tallar el terminado de un amarre (prototipo del 28 nov) ---
 def test_las_partes_de_un_amarre():
     from nudos.fisica.asentar import partes_de_amarre

@@ -1692,7 +1692,7 @@ def test_en_una_terminal_el_avance_se_reescribe_en_su_lugar_y_los_hechos_quedan_
 
 
 def test_en_una_terminal_no_se_redibuja_mas_de_una_vez_por_segundo(avance, monkeypatch):
-    monkeypatch.setattr(AV.shutil, "get_terminal_size", lambda: os.terminal_size((40, 20)))
+    monkeypatch.setattr(AV.shutil, "get_terminal_size", lambda *a, **k: os.terminal_size((40, 20)))
     av, reloj, salida = avance()
     empezar(av)
     av.marcar("dibujo", cuadros={"estudio": 1000}, tramos=4, hechos=0)
@@ -1869,7 +1869,7 @@ def test_la_cola_anota_lo_de_siempre_y_deja_el_avance_terminado(tmp_path, monkey
     monkeypatch.setattr(V, "preparar", lambda slug: SimpleNamespace(slug=slug))
     monkeypatch.setattr(V, "adelantar", lambda slug, aviso: True)      # la 33: sin el otro proceso
 
-    def video(modelo, previa, solo, aviso, estimadas):
+    def video(modelo, previa, solo, aviso, estimadas, con_ondas):
         aviso(f"  {modelo.slug}: un hecho")
         if modelo.slug == "malo":
             raise V.VideoError("se cayó\nBlender")

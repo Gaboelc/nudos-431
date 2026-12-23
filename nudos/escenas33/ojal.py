@@ -1,0 +1,380 @@
+"""«En la práctica» del simple: el tope en el ojal del toldo (`ojal-del-toldo`).
+
+La cuerda de la esquina del poste sube del poste, pasa por el ojal de esa esquina de abajo arriba y sigue sobre la lona;
+en su punta va el simple. Lo que se ve (los planos aprobados, `tasks/t/planos-33.md`):
+1. **Los pasos y el apretado,** sobre la lona: el atado del video acostado en ella (la mesa de la ficha es la lona),
+   con el firme recto hacia el ojal, a `LIBRE` d de él. La cuerda de abajo cuelga floja.
+2. **Correr** (`VEL`): la cuerda corre por el ojal hasta que el nudo topa con el aro (`Corre`); lo que sobra abajo se recoge en el
+   poste, y la cuerda queda tensa. Después el toldo jala: el nudo va con el ojal.
+3. **Viento:** las ráfagas mueven la lona; el nudo sigue trabado contra el ojal.
+
+El toldo (dónde está el ojal, su normal, la lona y la cuerda de abajo en cada cuadro) viene de afuera (`Toldo`): el del
+as de guía (`toldo_del_piloto`), o uno quieto. La escena no lo mueve: solo lo sigue.
+
+La pieza: la cuerda del nudo, desde un poco antes de donde el firme entra en él, en `X`; y el firme, de ahí al ojal, por
+él, y hasta el poste, donde está atado con una media llave y dos cotes (`puntas.media_llave`; Gabriel, 21 dic: las
+cuerdas de las escenas terminan en un nudo), en `cuerdas["firme"]`.
+"""
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass
+
+import numpy as np
+
+from . import puesto as P
+from .pieza import Escena33
+
+ESCENA = "ojal-del-toldo"
+LIBRE = 10.0            # d: el firme sobre la lona, del nudo al ojal, mientras se ata
+VEL = 10.0              # d/s: lo que corre la cuerda por el ojal
+DOBLA = 1.0             # d: el radio con que la cuerda se dobla para pasar por el ojal
+ENCIMA = 0.5            # d: el eje de la cuerda sobre la lona (la mesa de la ficha)
+SOBRE_EL_ARO = 0.35     # d: lo que sube la cuerda al pasar sobre el aro del ojal, y el nudo trabado, apoyado en él
+SUBE_EN = 4.0           # d: el firme sube al aro en esto, antes de entrar al ojal
+ANTES = 0.4             # d: X empieza esto antes de donde el firme entra en el nudo
+TOCA = 1.15             # d: dos tramos de la cuerda a menos de esto, de eje a eje, se tocan
+TOPA = (1.5, 4.0)       # d: del nudo a la entrada del ojal, desde donde el firme entra en una sola curva (a la primera
+                        # distancia, del todo; más allá de la segunda, sale derecho por la lona y dobla en el ojal)
+GIRA = 0.4              # la parte de lo que corre en que el nudo empieza a girar para quedar de frente al ojal
+RECTA = 5.0             # °: el firme de la ficha va derecho mientras no se aparta más que esto de su dirección
+BAJA = 8.0              # d: de la cuerda del motor, la escena cambia esto, junto al ojal, por la que sale de él (con
+                        # 4 d, la vuelta de 70° bajo el ojal quedaba de radio 0,45: un quiebre de 26°)
+ANTES_POSTE, DESPUES_POSTE = 4.0, 2.0   # d: lo que se redondea antes y después de donde la cuerda llega al poste
+
+
+@dataclass
+class Toldo:
+    """El toldo en cada cuadro de su escena: el ojal (`c`, su centro, y `n`, su normal hacia arriba), la lona (sus
+    vértices) y la cuerda del ojal al poste que da el motor (None si todavía no la mueve). `ancla`, donde la cuerda
+    llega a su nudo del poste, y `fin`, ese nudo, desde el ancla."""
+    c: list
+    n: list
+    lona: list
+    abajo: list
+    ancla: np.ndarray
+    fin: np.ndarray
+
+    def __len__(self) -> int:
+        return len(self.c)
+
+
+def _unitario(v) -> np.ndarray:
+    v = np.asarray(v, float)
+    return v / max(float(np.linalg.norm(v)), 1e-12)
+
+
+def hacia(c, n, ancla) -> np.ndarray:
+    """La dirección en la lona del ojal hacia el poste: por ella llega el firme al ojal, desde el nudo."""
+    d = np.asarray(ancla, float) - c
+    return _unitario(d - (d @ n) * n)
+
+
+def marco(c, n, u) -> np.ndarray:
+    """La matriz de la lona junto al ojal: el origen donde el firme empieza a doblarse para entrar (`entrada`, con el
+    eje de la cuerda en z = 0), +y hacia el ojal y +z hacia afuera de la lona. Los ejes son los de la ficha: la mesa
+    en la lona y su firme (+y) hacia el ojal."""
+    return P.matriz(np.column_stack([np.cross(u, n), u, n]), entrada(c, n, u))
+
+
+def cuerpo(X, h: float) -> tuple[int, int]:
+    """El primer y el último nodo donde la cuerda X se toca a sí misma: el nudo, sin su firme ni su chicote."""
+    X = np.asarray(X, float)
+    k = np.arange(len(X))
+    lejos = np.abs(k[:, None] - k) > 2.4 / h
+    toca = np.flatnonzero(((np.linalg.norm(X[:, None] - X[None], axis=-1) < TOCA) & lejos).any(axis=1))
+    return int(toca[0]), int(toca[-1])
+
+
+def hueco(N) -> float:
+    """Lo que hay entre el nudo, con sus nodos N en el `marco` del ojal, y el aro (el toro de `utileria.ojal`): 0 es
+    que lo toca."""
+    from ..utileria import OJAL_R, OJAL_TUBO
+    N = np.asarray(N, float)
+    r = np.hypot(N[:, 0], N[:, 1] - DOBLA)
+    return float(np.hypot(r - OJAL_R, N[:, 2] + ENCIMA).min()) - OJAL_TUBO - 0.5
+
+
+class Corre:
+    """El nudo apretado Xf (en la ficha) mientras la cuerda corre por el ojal: en el `marco` del ojal, sus nodos desde
+    `jr`, donde el firme deja de ir derecho. En la ficha, el firme llega al nudo con una curva suave de varios
+    diámetros: esa curva también pasa por el ojal, el nudo gira en la lona para quedar de frente a él, y corre hasta
+    que su cuerpo toca el aro. `j1`, donde el firme entra en el nudo; `corre`, lo que corre la cuerda."""
+
+    def __init__(self, Xf, h: float):
+        self.X, self.h = np.asarray(Xf, float), h
+        self.k0, self.k1 = cuerpo(self.X, h)
+        self.j1 = self.k0 - int(round(ANTES / h))
+        self.jr = min(recto_hasta(self.X), self.j1 - 1)
+        d = self.X[self.j1 + 1] - self.X[self.j1 - 1]
+        self.giro = math.atan2(-d[0], -d[1])                 # lo que gira para que el firme llegue derecho
+        self.corrida = np.array([self.X[self.jr][0], self.X[self.jr][1] + LIBRE, ENCIMA])
+        self.p0 = self.X[self.j1] - self.corrida
+        # Hasta dónde: el nudo ya girado y apoyado en el aro, lo más cerca del ojal que lo deja el aro, sin que el firme
+        # pase de donde se dobla para entrar.
+        a, b = 0.0, 8.0
+        for _ in range(40):
+            m = 0.5 * (a + b)
+            a, b = (m, b) if hueco(self._puesto(1.0, m)[self.k0 - self.jr:self.k1 - self.jr + 1]) < 0.0 else (a, m)
+        self.queda = b
+        self.corre = LIBRE + (self.j1 - self.jr) * h - b
+
+    def _puesto(self, w: float, antes: float) -> np.ndarray:
+        """Los nodos desde `jr`, con el nudo girado la parte w y `j1` a `antes` d de la entrada del ojal."""
+        c, s = math.cos(w * self.giro), math.sin(w * self.giro)
+        Q = self.X[self.jr:] - self.X[self.j1]
+        Q = np.column_stack([c * Q[:, 0] + s * Q[:, 1], -s * Q[:, 0] + c * Q[:, 1], Q[:, 2]])
+        return Q + [(1 - w) * self.p0[0], -antes, self.p0[2] + w * SOBRE_EL_ARO]
+
+    def en(self, g: float) -> tuple[np.ndarray, np.ndarray]:
+        """A la parte g de lo que corre: el nudo desde `j1`, y el firme, de `j1` a la entrada del ojal."""
+        w = float(P.suave((g - GIRA) / (1.0 - GIRA)))
+        Q = self._puesto(w, (1 - g) * -self.p0[1] + g * self.queda)
+        i = self.j1 - self.jr
+        Y, llega = Q[i:], np.vstack([Q[i::-1], [[0.0, 0.0, 0.0]]])
+        t = Q[i - 1] - Q[i]
+        # `P.curva` no deja bajar de la tierra (z = 0), y aquí z = 0 es la lona: se calcula lejos de ella.
+        lejos = np.array([0.0, 0.0, 100.0])
+        C = P.curva(Q[i] + lejos, t / np.linalg.norm(t), lejos, np.array([0.0, 1.0, 0.0]), n=60) - lejos
+        n = 40
+        v = float(P.suave(g / GIRA))
+        A, B = (np.array([np.interp(np.linspace(0, 1, n), *_por_largo(L, k)) for k in range(3)]).T for L in (llega, C))
+        return Y, (1 - v) * A + v * B
+
+
+def _por_largo(L, k: int) -> tuple[np.ndarray, np.ndarray]:
+    s = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(L, axis=0), axis=1))])
+    return s / max(s[-1], 1e-9), L[:, k]
+
+
+def entrada(c, n, u) -> np.ndarray:
+    """Donde el firme, sobre la lona, empieza a doblarse para pasar por el ojal."""
+    return c - DOBLA * u + ENCIMA * n
+
+
+def por_el_ojal(c, n, u, alza: float = 0.0, puntos: int = 12) -> np.ndarray:
+    """El cuarto de vuelta con que el firme pasa por el ojal: de la entrada, yendo hacia u, a abajo del ojal, yendo
+    hacia −n."""
+    O = c - DOBLA * u + (ENCIMA + alza - DOBLA) * n
+    a = np.linspace(0.0, math.pi / 2, puntos)[:, None]
+    return O + DOBLA * (np.cos(a) * n + np.sin(a) * u)
+
+
+def recto_hasta(X, giro: float = RECTA) -> int:
+    """El primer nodo de la cuerda X (en la ficha) donde el firme deja de ir derecho: donde la cuerda se aparta más de
+    `giro` grados de la dirección con que llega desde su punta. Ahí entra en el nudo."""
+    X = np.asarray(X, float)
+    D = np.diff(X, axis=0)
+    D /= np.maximum(np.linalg.norm(D, axis=1, keepdims=True), 1e-12)
+    ang = np.degrees(np.arccos(np.clip(D @ D[0], -1.0, 1.0)))
+    return int(np.argmax(ang > giro))
+
+
+def sobre_la_lona(W, lona, c, n, desde=None, radio: float = 40.0) -> np.ndarray:
+    """Los puntos W (puestos sobre el plano del ojal) corridos a lo largo de n lo que la lona se aparta de ese plano
+    debajo de ellos: una superficie suave (de segundo grado, por mínimos cuadrados) por los vértices de la lona a menos
+    de `radio` del ojal. Con la malla de la lona, de 8,5 d, un promedio de los vértices cercanos le hacía quiebres. Con
+    `desde`, lo que se aparta más que en ese punto: ahí la cuerda sigue en el firme, que entra al ojal."""
+    L = np.asarray(lona, float)
+    W = np.asarray(W, float)
+    a = _unitario(np.cross(n, [1.0, 0.0, 0.0]) if abs(n[0]) < 0.9 else np.cross(n, [0.0, 1.0, 0.0]))
+    b = np.cross(n, a)
+    dL = L - c
+    x, y, hL = dL @ a, dL @ b, dL @ n
+    cerca = np.hypot(x, y) < radio
+    if cerca.sum() < 8:
+        return W
+    x, y, hL = x[cerca], y[cerca], hL[cerca]
+
+    def base(x, y):
+        return np.column_stack([np.ones_like(x), x, y, x * x, x * y, y * y])
+
+    coef = np.linalg.lstsq(base(x, y), hL, rcond=None)[0]
+    dW = W - c
+    h = base(dW @ a, dW @ b) @ coef
+    if desde is not None:
+        d0 = np.asarray(desde, float) - c
+        h = h - float((base(np.array([d0 @ a]), np.array([d0 @ b])) @ coef)[0])
+    return W + h[:, None] * n
+
+
+def _abajo_tenso(c, n, u, Q, alza: float, h: float) -> np.ndarray:
+    """La cuerda de abajo con la del motor (`Q`, del ojal al ancla): sale del ojal hacia abajo y se une a ella a
+    `BAJA` d del ojal."""
+    D = P.remuestrear(np.asarray(Q, float), h)
+    s = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(D, axis=0), axis=1))])
+    i = int(np.searchsorted(s, BAJA))
+    t = _unitario(D[min(i + 2, len(D) - 1)] - D[max(i - 2, 0)])
+    B = por_el_ojal(c, n, u, alza)[-1]
+    return P.unir(P.curva(B, -n, D[i], t, n=80), D[i:])
+
+
+def _abajo_flojo(c, n, u, ancla, llega, largo: float, alza: float) -> np.ndarray:
+    """La cuerda de abajo floja, del ojal al ancla, con `largo` d: la comba que le da ese largo."""
+    B = por_el_ojal(c, n, u, alza)[-1]
+
+    def con(comba):
+        return P.curva(B, -n, ancla, llega, comba=comba, n=400)
+
+    if P.largo(con(0.0)) >= largo:
+        return con(0.0)
+    a, b = 0.0, 1.0
+    while P.largo(con(b)) < largo and b < 400.0:
+        a, b = b, 2.0 * b
+    for _ in range(40):
+        m = 0.5 * (a + b)
+        a, b = (m, b) if P.largo(con(m)) < largo else (a, m)
+    return con(0.5 * (a + b))
+
+
+def _sube_al_aro(encima, n) -> np.ndarray:
+    """El firme sobre la lona, que sube a lo largo de n en sus últimos `SUBE_EN` d para pasar sobre el aro."""
+    d = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(encima, axis=0), axis=1))])
+    falta = (d[-1] - d) / max(min(SUBE_EN, d[-1]), 1e-9)
+    return encima + SOBRE_EL_ARO * (1 - P.suave(falta))[:, None] * n
+
+
+def _al_topar(encima, arco) -> np.ndarray:
+    """El firme del nudo al otro lado de la lona: por la lona (`encima`) y por el ojal (`arco`); y con el nudo ya cerca
+    del ojal (`TOPA`), donde no hay por dónde ir derecho, en una sola curva."""
+    recto = P.unir(encima, arco) if P.largo(encima) > 0.05 else np.asarray(arco, float)
+    falta = float(np.linalg.norm(encima[-1] - encima[0]))
+    w = 1.0 - float(P.suave((falta - TOPA[0]) / (TOPA[1] - TOPA[0])))
+    if w <= 0.0:
+        return recto
+    una = P.curva(encima[0], _unitario(encima[1] - encima[0]), arco[-1], _unitario(arco[-1] - arco[-2]), n=60, mano=1.0)
+    q = np.linspace(0, 1, 60)
+    A, B = (np.array([np.interp(q, *_por_largo(L, k)) for k in range(3)]).T for L in (recto, una))
+    return (1 - w) * A + w * B
+
+
+def _relleno(T, n: int) -> np.ndarray:
+    out = np.full((n, 3), np.nan)
+    T = np.asarray(T, float)
+    out[:len(T)] = T[:n]
+    return out
+
+
+def armar(Xs: list, fases: dict, fallas: list, toldo_de, h: float, aviso=print) -> Escena33:
+    """La escena con los cuadros del atado `Xs` (en el marco de la ficha, con sus fases y fallas) y el toldo:
+    `toldo_de(cuadros_atado, cuadros_correr)` da el `Toldo` de cada cuadro de la escena y desde qué cuadro de ella el
+    toldo jala (la cuerda ya tensa). Los nodos, cada h."""
+    Xf = np.asarray(Xs[-1], float)
+    pasa = Corre(Xf, h)
+    n_atado = len(Xs)
+    correr = max(2, int(round(pasa.corre / VEL * P.FPS)))
+    T, viento = toldo_de(n_atado, correr)
+    F = len(T)
+    fases = dict(fases)
+    fases["correr"] = (n_atado - 1, viento)
+    fases["viento"] = (viento, F - 1)
+
+    # Lo que la cuerda de abajo mide tensa, cuando el nudo topa: con ese largo, más lo que todavía está sobre la lona,
+    # cuelga floja mientras corre.
+    k_tensa = next((k for k in range(F) if T.abajo[k] is not None), None)
+    if k_tensa is None:
+        tensa = None
+    else:
+        c, n = np.asarray(T.c[k_tensa], float), np.asarray(T.n[k_tensa], float)
+        tensa = P.largo(_abajo_tenso(c, n, hacia(c, n, T.ancla), T.abajo[k_tensa], SOBRE_EL_ARO, h))
+    llega = _unitario(T.fin[1] - T.fin[0]) if len(T.fin) > 1 else None
+
+    X, firme = [], []
+    for f in range(F):
+        c, n = np.asarray(T.c[f], float), np.asarray(T.n[f], float)
+        u = hacia(c, n, T.ancla)
+        if f < n_atado:
+            g = 0.0
+            Q = np.asarray(Xs[f], float) - pasa.corrida
+            Y, llega_al_ojal = Q[pasa.j1:], np.vstack([Q[pasa.j1:pasa.jr - 1:-1], [[0.0, 0.0, 0.0]]])
+        else:
+            g = min(1.0, (f - n_atado + 1) / correr)
+            g = g * g * (3 - 2 * g)
+            Y, llega_al_ojal = pasa.en(g)
+        s, alza = g * pasa.corre, SOBRE_EL_ARO
+        M, A = marco(c, n, u), entrada(c, n, u)
+        W = sobre_la_lona(P.en_el_mundo(M, Y), T.lona[f], c, n, desde=A)
+        X.append(W)
+        encima = sobre_la_lona(P.en_el_mundo(M, llega_al_ojal), T.lona[f], c, n, desde=A)
+        encima = _sube_al_aro(encima, n)
+        arco = por_el_ojal(c, n, u, alza)
+        llega_al_ojal = _al_topar(encima, arco)
+        if T.abajo[f] is not None:
+            abajo = _abajo_tenso(c, n, u, T.abajo[f], alza, h)
+        else:
+            largo = (tensa if tensa is not None else 1.02 * float(np.linalg.norm(T.ancla - arco[-1]))) + (pasa.corre - s)
+            abajo = _abajo_flojo(c, n, u, T.ancla, llega if llega is not None else -n, largo, alza)
+        Fm = P.remuestrear(P.unir(llega_al_ojal, abajo, T.fin), h)
+        # La cuerda del motor cuelga y la del nudo llega derecha: se redondea esa junta.
+        i_a = int(np.argmin(np.linalg.norm(Fm - T.ancla, axis=1)))
+        firme.append(P.redondear(Fm, max(i_a - int(ANTES_POSTE / h), 1), min(i_a + int(DESPUES_POSTE / h), len(Fm) - 2)))
+    n_f = max(len(q) for q in firme) + 2
+    cuerdas = {"firme": {"desde": 0, "pos": np.array([_relleno(q, n_f) for q in firme])}}
+    fallas_q, peor = P.quiebres(X, cuerdas, F, [("firme", True), ("X", False)], atado=n_atado - 1)
+    medidas = {"cuadros": F, "segundos": round((F - 1) / P.FPS, 2), "libre": LIBRE, "corre": round(pasa.corre, 2),
+               "hueco_al_topar": round(hueco(pasa.en(1.0)[0][pasa.k0 - pasa.j1:pasa.k1 - pasa.j1 + 1]), 2),
+               "quiebre": max((a for nombre, (a, _) in peor.items() if not nombre.endswith(P.EN_EL_ATADO)), default=0.0),
+               "quiebres": peor, "nodos_firme": n_f}
+    return Escena33(X, fases, list(fallas) + fallas_q, medidas, cuerdas=cuerdas,
+                    datos={"ancla": np.asarray(T.ancla, float).tolist(),
+                           "ojal": {"c": [np.asarray(c, float).tolist() for c in T.c],
+                                    "n": [np.asarray(n, float).tolist() for n in T.n]}})
+
+
+def hasta_el_nudo(Q, eje, ancla) -> np.ndarray:
+    """La cuerda Q del motor, del ojal a la cara del poste parado en `eje`, terminada en `ancla`, donde empieza el nudo: sin
+    lo que queda más cerca del poste, y corrida hacia el nudo, que agarra el poste de lado: nada en el ojal y todo en el
+    ancla."""
+    Q = np.asarray(Q, float)
+    lejos = np.linalg.norm(Q[:, :2] - np.asarray(eje, float)[:2], axis=1)
+    fin = float(np.linalg.norm(np.asarray(ancla, float)[:2] - np.asarray(eje, float)[:2]))
+    j = max(int(np.argmax(lejos < fin)), 1)
+    t = (lejos[j - 1] - fin) / (lejos[j - 1] - lejos[j])
+    C = np.vstack([Q[:j], Q[j - 1] + t * (Q[j] - Q[j - 1])])
+    s = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))]
+    return C + (s / s[-1])[:, None] * (np.asarray(ancla, float) - C[-1])
+
+
+def toldo_del_piloto(ap: dict, l):
+    """El toldo del as de guía (`ap`, su «En la práctica»), en el comedor `l`: quieto como queda puesto mientras se
+    ata y corre la cuerda, y después lo que hace en «tensar el toldo» (jala la esquina hacia el poste) y en «viento».
+    Da `toldo_de` para `armar`."""
+    from .. import utileria as U
+    from ..practica import cuerda_en
+    from .puntas import media_llave
+    a, b = (int(v) for v in ap["fases"]["tensar el toldo"])
+    v1 = int(ap["fases"]["viento"][1])
+    p = l.objeto("poste").datos
+    # El nudo mira hacia el ojal con el toldo ya tenso.
+    fin = media_llave(p["en"], p["r"], float(U.anclas_comedor(l)[0][2]), U.ojales_en(ap, b)[1][0])[::-1]
+    ancla = fin[0]
+    hechos: dict = {}
+
+    def en(k):
+        if k not in hechos:
+            c, n = U.ojales_en(ap, k)[1]
+            Q = cuerda_en(ap, "lado-poste", k)
+            hechos[k] = (np.asarray(c, float), np.asarray(n, float), U.lona_en(ap, k),
+                         None if Q is None else hasta_el_nudo(U.catmull_rom_puntos(Q), p["en"], ancla))
+        return hechos[k]
+
+    def toldo_de(n_atado: int, correr: int):
+        ks = [a] * (n_atado + correr - 1) + list(range(a, v1 + 1))
+        cs, ns, lonas, abajos = zip(*(en(k) for k in ks))
+        viento = n_atado + correr - 2 + (b - a)
+        return Toldo(list(cs), list(ns), list(lonas), list(abajos), ancla, fin), viento
+
+    return toldo_de
+
+
+def escena(spec, modelo, tramos, aviso=print) -> Escena33:
+    """La escena del simple con los tramos del atado del video (`video.atar`) y el toldo del as de guía, como quedó
+    guardado (`video.practica`)."""
+    from pathlib import Path
+    from .. import lugares as L
+    from ..prueba_falla import cargar
+    from ..video import carpeta_cuadros
+    h = float(modelo.pasos[-1].h)
+    Xs, fases, fallas = P.seguidos(tramos, len(spec.pasos), h)
+    ap = cargar("practica", Path(carpeta_cuadros("as-de-guia")))["aplicacion"]
+    return armar(Xs, fases, fallas, toldo_del_piloto(ap, L.lugar("comedor")), h, aviso=aviso)

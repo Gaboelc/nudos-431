@@ -115,6 +115,8 @@ def main(argv=None) -> int:
                                                 "en video")
     pa.add_argument("slugs", nargs="*", help="los nudos (por omisión, los dos pilotos)")
     pa.add_argument("--sin-video", action="store_true", help="solo los cuadros, sin Blender")
+    pa.add_argument("--sin-apretado", action="store_true",
+                    help="hasta el último paso, sin apretar el nudo terminado (para iterar un paso)")
     pa.add_argument("--solo-video", action="store_true",
                     help="dibuja los videos desde los cuadros ya guardados en build/atar")
     pf = ordenes.add_parser("prueba-falla", help="la prueba de T21e: el error, la falla y la aplicación "
@@ -138,6 +140,11 @@ def main(argv=None) -> int:
     pl.add_argument("lugares", nargs="*", help="los lugares (por omisión, el comedor, la cocina, la tienda, la "
                                                 "leña, «lena», y el asta)")
     pl.add_argument("--rapido", action="store_true", help="8 muestras y 640 × 360, para probar")
+    al = ordenes.add_parser("atar-lugar", help="ata con el motor un nudo como va en su escena de «En la práctica» "
+                                               "(nudos/piezas_lugar.py) y lo guarda en <carpeta>; un nudo sin "
+                                               "receta, como su ficha")
+    al.add_argument("slug")
+    al.add_argument("carpeta", type=Path)
     fg = ordenes.add_parser("fuego", help="calcula el fuego del fogón con la simulación de fuego y humo de Blender "
                                           "(Mantaflow) y lo guarda: las tomas solo lo leen")
     fg.add_argument("--resolucion", type=int, default=None,
@@ -153,6 +160,8 @@ def main(argv=None) -> int:
     vd.add_argument("--solo", choices=("horizontal", "vertical"), help="solo ese formato")
     vd.add_argument("--estimadas", action="store_true",
                     help="sin generar las voces: el video con lo que durarían, mudo, para revisar los tiempos")
+    vd.add_argument("--con-ondas", action="store_true",
+                    help="dibuja el 4K aunque la cuerda se arrugue en ondas en algún paso (sin esto, se detiene)")
     vd.add_argument("--prueba", action="store_true",
                     help="la prueba del aspecto (T20b): 10 s del paso 4 en 4K, sin audio, en "
                          "<slug>-prueba-4k.mp4")
@@ -231,19 +240,21 @@ def main(argv=None) -> int:
             return _prueba_tallado(args.hoy, args.tallado, args.slugs, args.pasos, args.nuevo,
                                    args.pregunta, args.carpeta)
         if args.orden == "prueba-atar":
-            return _prueba_atar(args.slugs, not args.sin_video, args.solo_video)
+            return _prueba_atar(args.slugs, not args.sin_video, args.solo_video, not args.sin_apretado)
         if args.orden == "prueba-falla":
             return _prueba_falla(args.slugs, not args.sin_video, args.solo_video)
         if args.orden == "prueba-utileria":
             return _prueba_utileria(args.lugares, args.rapido, args.aplicacion)
         if args.orden == "prueba-lugares":
             return _prueba_lugares(args.lugares, args.rapido)
+        if args.orden == "atar-lugar":
+            return _atar_lugar(args.slug, args.carpeta)
         if args.orden == "fuego":
             return _fuego(args.resolucion, args.hilos)
         if args.orden == "video":
             if args.prueba:
                 return _video_prueba(args.slugs)
-            return _video(args.slugs, args.todos, args.previa, args.solo, args.estimadas)
+            return _video(args.slugs, args.todos, args.previa, args.solo, args.estimadas, args.con_ondas)
         if args.orden == "calidad":
             return _calidad(args.slugs)
         if args.orden == "prueba-voz":
@@ -304,6 +315,24 @@ def main(argv=None) -> int:
     except SpecError as e:
         print(f"Error en la especificación: {e}", file=sys.stderr)
         return 2
+
+
+def _atar_lugar(slug: str, carpeta: Path) -> int:
+    from .piezas_lugar import atar_lugar
+    from .prueba_atar import avisos_de_punta
+    try:
+        tramos = atar_lugar(slug, carpeta)
+    except ValueError as e:
+        print(e, file=sys.stderr)
+        return 2
+    fallas = [f for t in tramos for f in t.fallas]
+    print(f"{slug}: {len(tramos)} tramos en {carpeta}; fallas: {len(fallas)}")
+    for f in fallas[:5]:
+        print(f"  {f}")
+    for t in tramos:
+        for f in avisos_de_punta(t.X):
+            print(f"  AVISO: paso {t.n}: {f}")
+    return 1 if fallas else 0
 
 
 def _ficha(slug: str) -> int:
@@ -436,7 +465,7 @@ def _video_prueba(slugs) -> int:
     return 0
 
 
-def _video(slugs, todos: bool, previa: bool, solo, estimadas: bool = False) -> int:
+def _video(slugs, todos: bool, previa: bool, solo, estimadas: bool = False, con_ondas: bool = False) -> int:
     from .video import carpeta_videos, cola
     from .video import todos as todos_los
     if todos:
@@ -444,7 +473,7 @@ def _video(slugs, todos: bool, previa: bool, solo, estimadas: bool = False) -> i
     if not slugs:
         print("Di qué nudos o usa --todos.", file=sys.stderr)
         return 2
-    malos = cola(list(slugs), previa=previa, solo=solo, estimadas=estimadas)
+    malos = cola(list(slugs), previa=previa, solo=solo, estimadas=estimadas, con_ondas=con_ondas)
     print(f"Videos en {carpeta_videos()}; {malos} nudos con fallas (ver cola.txt)")
     return 1 if malos else 0
 
@@ -535,7 +564,7 @@ def _calidad(slugs) -> int:
     return 0
 
 
-def _prueba_atar(slugs, video: bool, solo_video: bool = False) -> int:
+def _prueba_atar(slugs, video: bool, solo_video: bool = False, apretado: bool = True) -> int:
     from .prueba_atar import DESTINO, PILOTOS, prueba, videos
     if solo_video:
         try:
@@ -546,7 +575,7 @@ def _prueba_atar(slugs, video: bool, solo_video: bool = False) -> int:
         print(f"Videos de la prueba de atar en {DESTINO.relative_to(RAIZ)}")
         return 0
     try:
-        informe = prueba(tuple(slugs) or PILOTOS, video=video, previa=video)
+        informe = prueba(tuple(slugs) or PILOTOS, video=video, previa=video, apretado=apretado)
     except ImpresionError as e:
         print(e, file=sys.stderr)
         return 1

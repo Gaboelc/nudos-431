@@ -8,9 +8,10 @@ imagen del bien hecho no cambia.
 
 La pose tarda unos minutos, así que se guarda. La saca la orden `python -m nudos girar <slug>` (con el
 motor, `python -m nudos --motor girar <slug>`), y se guarda con su huella: los puntos del error, el
-anfitrión, lo que dice GIRADOS y el código que la hace. `imprimir` la lee de ahí; si no está, o si algo
-cambió, la ficha no se saca y dice qué orden correr. No entra en el cierre de `construir` ni en el de
-`animar`: cambiarla no vuelve a construir ni a atar nada.
+anfitrión, lo que dice GIRADOS y el código que la hace (este archivo y la física; no el que dibuja).
+`imprimir` la lee de ahí; si no está, o si algo cambió, la ficha no se saca y dice qué orden correr. Una
+prueba corta (tests/test_girado.py) avisa si las guardadas ya no son las del código. No entra en el
+cierre de `construir` ni en el de `animar`: cambiarla no vuelve a construir ni a atar nada.
 
 Unidades: diámetros (8 mm), newtons y segundos.
 """
@@ -53,6 +54,8 @@ RECORRIDO = 5.0         # d
 MAXIMO = 2.0            # s
 CONTACTO = 30.0         # N: lo más que se espera en un contacto, para la barrera
 
+_PROPIO = Path(__file__).read_bytes()   # este archivo, tal como se cargó
+
 
 def lleva(spec) -> bool:
     """Si la imagen del error de este nudo lleva un palo girado."""
@@ -64,12 +67,42 @@ def carpeta() -> Path:
     return cache.carpeta() / "girados"
 
 
-def huella(modelo) -> str:
-    """La de lo que da la pose: la cuerda del error, el anfitrión, el giro y el código."""
-    codigo = cache.huella_codigo("nudos.girado")
+def _codigo():
+    """El código que hace la pose: este archivo y el cierre de la física, con NUDOS_MOTOR. Sin el cierre de
+    `escena`, que solo dibuja: con él, la huella cambiaba con NUDOS_CHROME o con un arreglo de la impresión."""
+    codigo = cache.huella_codigo("nudos.fisica.cuerpos")
     if codigo is None:
         raise GiradoError("el código cambió después de que empezó la orden: vuelve a correrla")
     h = hashlib.sha256(codigo.encode())
+    h.update(_PROPIO)
+    return h
+
+
+def origen(spec) -> str:
+    """De qué código y de qué especificación sale la pose. Va guardado con ella, para saber si está al día sin
+    construir el modelo (`al_dia`)."""
+    h = _codigo()
+    h.update(repr((spec.huella, GIRADOS[spec.slug])).encode())
+    return h.hexdigest()
+
+
+def al_dia(spec) -> bool | None:
+    """Si hay una pose guardada del código de ahora, con o sin el motor según NUDOS_MOTOR. None si nunca se ha
+    guardado ninguna de este nudo en esta computadora."""
+    guardadas, hoy = sorted(carpeta().glob(f"{spec.slug}-*.npz")), origen(spec)
+    for f in guardadas:
+        try:
+            with np.load(f) as z:
+                if "origen" in z.files and str(z["origen"]) == hoy:
+                    return True
+        except (OSError, ValueError):
+            continue
+    return False if guardadas else None
+
+
+def huella(modelo) -> str:
+    """La de lo que da la pose: la cuerda del error, el anfitrión, el giro y el código."""
+    h = _codigo()
     h.update(repr((modelo.spec.slug, modelo.spec.anfitrion, GIRADOS[modelo.spec.slug])).encode())
     h.update(np.ascontiguousarray(modelo.error.puntos, np.float64).tobytes())
     return h.hexdigest()
@@ -163,6 +196,7 @@ def hacer(modelo, aviso=print) -> Path:
     if modelo.fallas or modelo.error is None:
         raise GiradoError(f"{s.slug}: el nudo tiene fallas:\n  " + "\n  ".join(modelo.fallas))
     g = GIRADOS[s.slug]
+    destino = ruta(modelo)   # antes de simular: si el código acaba de cambiar, no se podría guardar
 
     def registro(i, x, cs):
         if i % 15 == 0:
@@ -178,10 +212,9 @@ def hacer(modelo, aviso=print) -> Path:
         fallas.append(f"con el palo a {abs(giro(M)):.1f}°, la cuerda ya no tiene la secuencia declarada")
     if fallas:
         raise GiradoError(f"{s.slug}, con el palo girado:\n  " + "\n  ".join(fallas))
-    destino = ruta(modelo)
     destino.parent.mkdir(parents=True, exist_ok=True)
     tmp = destino.with_name(f"{destino.stem}.{os.getpid()}.tmp.npz")
-    np.savez_compressed(tmp, cuerda=np.asarray(X, float), matriz=np.asarray(M, float))
+    np.savez_compressed(tmp, cuerda=np.asarray(X, float), matriz=np.asarray(M, float), origen=origen(s))
     os.replace(tmp, destino)
     aviso(f"  el palo gira {abs(giro(M)):.1f}° en {len(m.X) - 1} cuadros; guardado en {destino}")
     return destino

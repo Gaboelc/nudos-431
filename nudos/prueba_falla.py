@@ -508,11 +508,12 @@ def previa_mesa(p: dict, destino: Path, nombre: str = "aplicacion", aviso=print)
     return salida
 
 
-def previa_escena(cuerdas, objetos, camara, destino: Path, nombre: str, aviso=print) -> Path:
+def previa_escena(cuerdas, objetos, camara, destino: Path, nombre: str, aviso=print, fov: float | None = None) -> Path:
     """Una previa con cuerdas y cuerpos que se mueven (render/blender/previa_escena.py), para revisar el
     movimiento: `cuerdas` son (cuadros (T, N, 3), el cuadro que muestra en cada uno (F,) y su matriz
     (F, 4, 4)); `objetos`, cilindros {a, b, r} o cajas {centro, medio}, con su `color` y su `matriz`
-    (F, 4, 4); y `camara` (F, 6), de dónde mira y a qué."""
+    (F, 4, 4); y `camara` (F, 6), de dónde mira y a qué. `fov`: la lente del video, en grados a lo alto; sin él, una
+    fija de 35 mm, que en horizontal ve un 6 % menos y en vertical, 1,7 veces más."""
     from . import RAIZ, blender
     C = PREVIA_PRACTICA
     F = len(camara)
@@ -531,6 +532,8 @@ def previa_escena(cuerdas, objetos, camara, destino: Path, nombre: str, aviso=pr
         lote = {"datos": str(tmp / "datos.npz"), "cuerdas": len(cuerdas),
                 "objetos": [{k: v for k, v in o.items() if k != "matriz"} for o in objetos],
                 "ancho": C["ancho"], "alto": C["alto"], "muestras": C["muestras"], "salida": str(tmp)}
+        if fov is not None:
+            lote["fov"] = float(fov)
         (tmp / "lote.json").write_text(json.dumps(lote), encoding="utf-8")
         orden_b = [blender.ejecutable(), "--background", "--factory-startup", "--python-exit-code", "1",
                    "--python", str(RAIZ / "render" / "blender" / "previa_escena.py"), "--", "--lote",

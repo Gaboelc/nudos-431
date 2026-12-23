@@ -16,8 +16,36 @@ def silla():
     return m, {p.n: p for p in an.poses_video(m)}
 
 
-def test_la_marca_va_solo_en_la_silla_4():
-    assert an.SACAR_GAZAS == {("silla-de-bombero", 4)}
+def test_la_marca_va_en_la_silla_4_y_el_espanol_6_y_7():
+    assert an.SACAR_GAZAS == {("silla-de-bombero", 4), ("as-de-guia-espanol", 6), ("as-de-guia-espanol", 7)}
+
+
+def test_el_espanol_7_agranda_las_dos_gazas_que_ya_asoman():
+    from nudos.prueba_blender import construir_pilotos
+    m = construir_pilotos(["as-de-guia-espanol"])["as-de-guia-espanol"]
+    PV = {p.n: p for p in an.poses_video(m)}
+    A, B = PV[6], dataclasses.replace(PV[7], saca=True)
+    gazas = an._sacar_gazas(A, B)
+    # Lo que ganan las dos es lo que entra por el firme.
+    gana = sum((g["g1"] - g["g0"]) - (g["a1"] - g["a0"]) for g in gazas)
+    assert len(gazas) == 2 and gana == pytest.approx(A.o - B.o, abs=1.0)
+    tr, tira = an._tramo_atado(A, B, an._solido_libre(m.spec, 7), False)
+    assert not tira and list(tr.fases) == ["sacar", "asentar"] and en_la_guia(tr.guia) == []
+
+
+def test_el_espanol_6_sube_los_dos_lados_con_la_cuerda_del_firme():
+    from nudos.prueba_blender import construir_pilotos
+    m = construir_pilotos(["as-de-guia-espanol"])["as-de-guia-espanol"]
+    PV = {p.n: p for p in an.poses_video(m)}
+    A, B = PV[5], dataclasses.replace(PV[6], saca=True)
+    gazas = an._sacar_gazas(A, B)
+    assert len(gazas) == 2 and all(g["a1"] - g["a0"] < 7.0 and g["g1"] - g["g0"] > 30.0 for g in gazas)
+    with cruces_de_alturas() as reg:
+        tr, tira = an._tramo_atado(A, B, an._solido_libre(m.spec, 6), False)
+    assert not tira and list(tr.fases) == ["sacar", "asentar"]
+    assert np.allclose(tr.guia[0].G, A.X) and np.allclose(tr.guia[-1].G, B.X)
+    assert en_la_guia(tr.guia) == []
+    assert triangulos_en_la_guia(reg, B.h) == []
 
 
 def test_cada_gaza_de_b_esta_en_lugar_de_un_pedazo_corto_de_a(silla):

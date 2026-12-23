@@ -305,17 +305,19 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
         Plano("lejos", (Voz("cierre"),), (), ((0.0, "panoleta"), (1.0, "entrada")), minimo=5.0, cola=FIN_CAPITULO),
     ),
     # El asta. El ocho: el tope en la punta de la driza, junto a la cornamusa, los dos lazos que se aprietan, la driza que
-    # corre hacia arriba con la cámara detrás hasta la roldana, el segundo tirón y el asta entera. Sin viento.
+    # corre hacia arriba hasta la roldana, el segundo tirón y el asta entera. Sin viento. Mientras corre, la cámara sube
+    # con el ocho de «ocho» a «roldana» (Gabriel, 21 dic: «A»): la da la escena, `escenas33.roldana.siguiendo`. Al
+    # final, el ocho topado, en «roldana», y un corte al asta entera (Gabriel, 21 dic: «A»).
     "driza-en-la-roldana": (
         Plano("atar", (Voz("para"), Voz("hace")), (Motor("paso 1", 4.0, a="paso 3", rampa=True),), ((0.0, "ocho"),),
               minimo=8.0),
         Plano("por-que", (Voz("por-que"),), (Motor("apretar", 1.0),), ((0.0, "ocho-cerca"),), minimo=5.0, cola=0.4),
-        Plano("correr", (Voz("uso"),), (Motor("correr", 1.0, espera=0.4),), ((0.0, "ocho"), (1.0, "roldana")),
-              minimo=5.0, cola=0.0),
+        Plano("correr", (Voz("uso"),), (Motor("correr", 1.0, espera=0.4),), ((0.0, "roldana"),), minimo=5.0,
+              cola=0.0),
         Plano("trabado", (), (Motor("tiron", 1.0, espera=0.5),), ((0.0, "roldana-cerca"),), minimo=3.0,
               silencio=SILENCIO),
-        Plano("lejos", (Voz("cierre"),), (), ((0.0, "asta-medio"), (1.0, "asta-entera")), minimo=7.0,
-              cola=FIN_CAPITULO),
+        Plano("topado", (), (), ((0.0, "roldana"),), minimo=2.5),
+        Plano("lejos", (Voz("cierre"),), (), ((0.0, "asta-entera"),), minimo=4.5, cola=FIN_CAPITULO),
     ),
     # El nudo aguja en el destorcedor de arriba: la bandera se engancha y sube, el viento la hace girar con el
     # destorcedor, y de lejos sube hasta la bandera, callado (no lleva cierre).
@@ -354,9 +356,10 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
               ((0.0, "amarre"),), minimo=8.0),
         Plano("por-que", (Voz("por-que"),),
               (Motor("paso 4", 3.0, a="paso 5", con=("por-que", 0, 1)), Motor("paso 6", 3.0, a="paso 7", espera=0.0),
-               Motor("el otro amarre", 4.0, rampa=True, con=("por-que", 1, 0), espera=0.0),
-               Motor("parar el asta", 2.0, espera=0.0)),
-              ((0.0, "amarre-cerca"), (("por-que", 1, 0), "amarres")), minimo=12.0, cola=0.4),
+               Motor("el otro amarre", 4.0, rampa=True, con=("por-que", 1, 0), espera=0.0)),
+              ((0.0, "amarre-cerca"), (("por-que", 1, 0), "amarres")), minimo=8.0, cola=0.4),
+        # De lejos (Gabriel, 21 dic): el asta se para y los vientos llegan a sus estacas.
+        Plano("parar", (), (Motor("parar el asta", 2.0, espera=0.0),), ((0.0, "asta-se-para"),), minimo=4.0),
         Plano("viento", (Voz("uso"),), (Motor("izar", 2.0, espera=0.4), *_VIENTO), ((0.0, "asta-medio"),),
               minimo=3.0, sigue=True, pide="viento"),
         Plano("amarres-en-el-viento", (), (), ((0.0, "amarres-cerca"),), minimo=4.0, silencio=SILENCIO,
@@ -373,7 +376,7 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
         Plano("correr", (Voz("uso"),), (Motor("correr", 1.0, espera=0.4), *_VIENTO), ((0.0, "esquina-poste"),),
               minimo=3.0, sigue=True, pide="viento"),
         Plano("topado", (), (), ((0.0, "ojal-cerca"),), minimo=4.0, silencio=SILENCIO, pide="viento"),
-        Plano("lejos", (Voz("cierre"),), (), ((0.0, "esquina-poste"), (1.0, "poste-lejos")), minimo=6.0,
+        Plano("lejos", (Voz("cierre"),), (), ((0.0, "esquina-alta"), (1.0, "poste-lejos")), minimo=6.0,
               cola=FIN_CAPITULO, pide="viento"),
     ),
     # El ocho doble: la gaza en la punta del cordel que baja de la cumbrera, el mosquetón que se engancha, el peso que
@@ -989,11 +992,19 @@ TOMAS = {
         "farol-cerca": {"mira": (0.0, 0.0, 153.0), "pos": (28.0, 38.0, 158.0), "alto": 1.3},
         "mesa-farol": {"mira": (0.0, 0.0, 115.0), "pos": (190.0, 150.0, 150.0), "alto": 1.5},
         "comedor-mesa": {"mira": (0.0, 0.0, 120.0), "pos": (120.0, 430.0, 190.0), "alto": 1.6},
-        # El nudo simple en el ojal de la esquina del poste, con el sol de lado: desde +y la cámara queda bajo la lona.
-        "ojal": {"mira": (3.0, -228.0, 138.0), "pos": (68.0, -240.0, 145.0), "alto": 1.3},
-        "ojal-cerca": {"mira": (3.0, -228.0, 138.0), "pos": (38.0, -235.0, 142.0), "alto": 1.3},
-        "esquina-poste": {"mira": (0.0, -320.0, 110.0), "pos": (230.0, -200.0, 190.0), "alto": 1.5},
-        "poste-lejos": {"mira": (0.0, -280.0, 110.0), "pos": (420.0, -40.0, 230.0), "alto": 1.6},
+        # El nudo simple en el ojal de la esquina del poste. Desde arriba (Gabriel, 21 dic: de canto no se leían el lazo
+        # ni los cruces), con el firme hacia arriba a la izquierda, casi como en la ficha.
+        "ojal": {"mira": (3.0, -228.0, 138.0), "pos": (24.0, -210.5, 202.4), "alto": 1.3,
+                 "desde_arriba": True},
+        # «ojal-cerca» se abrió (Gabriel, 21 dic: el toldo se mueve): con el viento, el ojal sube 40 d y se corre 22, y
+        # el nudo cabe entero en todo el viento, también en el reel.
+        "ojal-cerca": {"mira": (-7.0, -236.0, 163.0), "pos": (86.0, -255.0, 174.0), "alto": 1.8},
+        "esquina-poste": {"mira": (0.0, -320.0, 110.0), "angosto": (-20.1, -281.5, 110.0),
+                          "pos": (230.0, -200.0, 190.0), "alto": 1.5},
+        # De lejos, desde arriba y del lado del poste, hacia donde baja la lona: desde +y quedaba de canto y casi
+        # no se veía (Gabriel, 21 dic). «esquina-alta» es donde empieza ese plano.
+        "esquina-alta": {"mira": (0.0, -290.0, 125.0), "pos": (200.0, -370.0, 300.0), "alto": 1.5},
+        "poste-lejos": {"mira": (0.0, -280.0, 110.0), "pos": (340.0, -480.0, 390.0), "alto": 1.6},
         # La vuelta de escota, en la cuerda de la esquina del árbol C.
         "escota": {"mira": (40.3, 343.1, 109.5), "pos": (-47.5, 376.9, 122.7), "alto": 1.3},
         "escota-cerca": {"mira": (40.3, 343.1, 109.5), "pos": (-12.0, 363.0, 116.0), "alto": 1.3},
@@ -1058,13 +1069,18 @@ TOMAS = {
         "mesa-lejos": {"mira": (-20.0, 10.0, 60.0), "pos": (-470.0, 120.0, 190.0), "alto": 1.6},
         # El ballestrinque doble no está en el lugar (lo ata el motor): va en el poste 1 de la repisa, a 1 m, sobre
         # el balde.
-        "poste-balde": {"mira": (-87.5, 235.0, 100.0), "dist": 75.0, "elev": 8.0, "giro": -25.0, "alto": 1.3},
+        # Al principio, más lejos, para que quepa el lazo de cada vuelta; la cola que espera se puede salir (la gestora,
+        # 22 dic: que el nudo se lea en el teléfono).
+        "poste-balde": {"mira": (-87.5, 235.0, 100.0), "dist": 75.0, "elev": 8.0, "giro": -25.0, "alto": 1.3,
+                        "acerca_ancho": (1.39, 6.7, 9.2), "acerca": (1.4, 13.6, 15.2)},
         "poste-balde-cerca": {"mira": (-87.5, 235.0, 100.0), "dist": 50.0, "elev": 8.0, "giro": -25.0,
                               "alto": 1.3},
-        "balde-colgado": {"mira": (-92.0, 232.0, 68.0), "dist": 220.0, "elev": 8.0, "giro": -25.0, "alto": 1.5},
+        # En el horizontal, más abajo y más lejos: el fondo del balde colgado se salía del cuadro.
+        "balde-colgado": {"mira": (-92.0, 232.0, 68.0), "ancho": (-92.0, 232.0, 52.0), "dist": 240.0, "elev": 8.0,
+                          "giro": -25.0, "alto": 1.375},
         "balde-lejos": {"mira": (-70.0, 190.0, 70.0), "dist": 470.0, "elev": 13.0, "giro": -25.0, "alto": 1.6},
         # El constrictor en la boca del saco: «saco» es la del lugar aprobado.
-        "saco": {"mira": (-140.0, 160.0, 44.0), "pos": (-161.0, 202.3, 52.3), "alto": 1.3},
+        "saco": {"mira": (-140.0, 160.0, 44.0), "pos": (-161.0, 202.3, 52.3), "alto": 1.4},
         # Las demás, desde −x: desde +y el balde quedaba delante y el bidón llenaba medio cuadro.
         "saco-cerca": {"mira": (-140.0, 160.0, 44.0), "pos": (-158.0, 181.5, 49.0), "alto": 1.3},
         "saco-sube": {"mira": (-140.0, 160.0, 38.0), "pos": (-295.0, 238.0, 95.0), "alto": 1.5},
@@ -1083,8 +1099,12 @@ TOMAS = {
         "tendedero-a": {"mira": (-330.0, 0.0, 180.0), "pos": (-470.0, 300.0, 190.0), "alto": 1.6},
         "tendedero-b": {"mira": (-260.0, 0.0, 170.0), "pos": (-430.0, 640.0, 235.0), "alto": 1.7},
         # El tendedero largo va de B a C (hacia 35°) a 1,56 m, con la margarita en medio.
-        "margarita": {"mira": (205.6, 142.8, 190.0), "pos": (180.5, 179.0, 187.0), "alto": 1.3},
-        "margarita-punta": {"mira": (199.0, 138.0, 191.0), "pos": (186.0, 165.0, 193.0), "alto": 1.3},
+        # En el vertical, la margarita entera. La cámara entra con el doblez del paso 2, que viene de la izquierda, en los
+        # dos formatos (Gabriel, 22 dic: «Apruebo con el arreglo»).
+        "margarita": {"mira": (205.6, 142.8, 190.0), "pos": (180.5, 179.0, 187.0), "alto": 2.1, "entra": (0.9, 3.0),
+                      "entra_ancho": (0.4, 3.0)},
+        # Con la margarita entera: con la mira en una punta, el seno de la otra se salía del cuadro (22 dic).
+        "margarita-punta": {"mira": (206.4, 141.6, 191.0), "pos": (193.4, 168.6, 193.0), "alto": 2.4},
         "ropa": {"mira": (205.6, 142.8, 156.0), "pos": (17.9, 414.2, 141.0), "alto": 1.6},
         "margarita-tensa": {"mira": (205.6, 142.8, 186.0), "pos": (174.0, 186.0, 176.0), "alto": 1.3},
         "largo-lejos": {"mira": (205.0, 143.0, 150.0), "pos": (-170.0, 640.0, 210.0), "alto": 1.6},
@@ -1102,18 +1122,31 @@ TOMAS = {
         # de −x. El perímetro, a 2,5 m: el ballestrinque, en la estaca del medio del lado −y (0, −425).
         "estaca": {"mira": (0.0, -425.0, 48.0), "pos": (-45.0, -470.0, 66.0), "alto": 1.3},
         "estaca-cerca": {"mira": (0.0, -425.0, 50.0), "pos": (-27.0, -452.0, 60.0), "alto": 1.3},
-        "perimetro": {"mira": (200.0, -425.0, 40.0), "pos": (-150.0, -560.0, 110.0), "alto": 1.5},
-        "perimetro-tenso": {"mira": (110.0, -425.0, 45.0), "pos": (-110.0, -525.0, 90.0), "alto": 1.5},
-        "perimetro-lejos": {"mira": (0.0, -150.0, 40.0), "pos": (-760.0, -760.0, 330.0), "alto": 1.6},
+        "perimetro": {"mira": (200.0, -425.0, 40.0), "angosto": (190.1, -399.3, 40.0), "pos": (-150.0, -560.0, 110.0),
+                      "alto": 1.5},
+        "perimetro-tenso": {"mira": (110.0, -425.0, 45.0), "angosto": (104.8, -413.5, 45.0),
+                            "pos": (-110.0, -525.0, 90.0), "alto": 1.5},
+        # La mira, bajo el suelo: así entran enteros los dos nudos de la estaca 1 y sus chicotes (Gabriel, 21 dic: la B).
+        # En el horizontal, más abajo todavía, para que haya suelo bajo el pie de la estaca.
+        "perimetro-lejos": {"mira": (0.0, -150.0, -20.0), "ancho": (0.0, -150.0, -32.0), "angosto": (-32.3, -109.7, -20.0),
+                            "pos": (-760.0, -760.0, 330.0), "alto": 1.45},
         # El viento del alero de la esquina −y de la puerta: el nudo de liberación rápida en su anilla y el tensor
         # ajustable en el pie de su estaca.
-        "tensor": {"mira": (137.5, -272.0, 8.0), "pos": (95.0, -306.0, 28.0), "alto": 1.3},
+        "tensor": {"mira": (137.5, -272.0, 8.0), "angosto": (133.8, -267.3, 8.0), "pos": (95.0, -306.0, 28.0),
+                   "alto": 1.3},
         "tensor-cerca": {"mira": (137.5, -272.0, 8.0), "pos": (112.0, -293.0, 19.0), "alto": 1.3},
-        "anilla": {"mira": (137.5, -130.0, 26.0), "pos": (100.0, -170.0, 46.0), "alto": 1.3},
-        "anilla-cerca": {"mira": (137.5, -130.0, 26.0), "pos": (117.0, -153.0, 37.0), "alto": 1.3},
-        "anilla-tensa": {"mira": (137.5, -200.0, 18.0), "pos": (20.0, -350.0, 100.0), "alto": 1.4},
-        "viento-tela": {"mira": (110.0, -150.0, 55.0), "pos": (-70.0, -420.0, 125.0), "alto": 1.5},
-        "tienda-costado": {"mira": (30.0, -80.0, 70.0), "pos": (-260.0, -560.0, 200.0), "alto": 1.6},
+        # El nudo de liberación rápida, entero mientras se ata en los dos formatos. El vertical lo ve más a lo largo del
+        # chicote que sale: así cabe más cerca y, al soltarlo, la punta no deja el cuadro hasta que cae.
+        "anilla": {"mira": (144.1, -137.6, 23.2), "angosto": (136.9, -142.4, 26.0), "pos": (106.6, -177.6, 43.2),
+                   "alto": 2.3, "lado": (-0.749, -0.159, 0.643)},
+        "anilla-cerca": {"mira": (139.1, -132.7, 23.2), "angosto": (141.2, -133.3, 26.0), "pos": (118.6, -155.7, 34.2),
+                         "alto": 2.1},
+        "anilla-tensa": {"mira": (137.5, -200.0, 18.0), "angosto": (141.4, -203.1, 18.0), "pos": (20.0, -350.0, 100.0),
+                         "alto": 1.7},
+        "viento-tela": {"mira": (110.0, -150.0, 55.0), "angosto": (125.7, -160.5, 55.0), "pos": (-70.0, -420.0, 125.0),
+                        "alto": 1.5},
+        "tienda-costado": {"mira": (30.0, -80.0, 70.0), "angosto": (84.2, -112.8, 70.0), "pos": (-260.0, -560.0, 200.0),
+                           "alto": 1.6},
         # El viento roto del medio del costado −y, con el pescador a medio camino: cuelga unos 6 d más abajo que su foco.
         "pescador": {"mira": (-2.0, -199.0, 22.0), "pos": (-52.0, -221.0, 40.0), "alto": 1.3},
         "pescador-cerca": {"mira": (-2.0, -199.0, 22.0), "pos": (-34.0, -208.0, 32.0), "alto": 1.3},
@@ -1147,7 +1180,7 @@ TOMAS = {
         "ocho-cerca": {"mira": (-3.1, -8.3, 104.0), "pos": (-13.4, 8.9, 106.8), "alto": 1.3},
         "roldana": {"mira": (-8.7, 3.0, 604.0), "pos": (-60.0, 55.0, 616.0), "alto": 1.3},
         "roldana-cerca": {"mira": (-8.7, 3.0, 606.0), "pos": (-35.0, 30.0, 610.0), "alto": 1.3},
-        "asta-entera": {"mira": (-20.0, 0.0, 345.0), "pos": (-460.0, 1100.0, 330.0), "alto": 1.3},
+        "asta-entera": {"mira": (-20.0, 0.0, 345.0), "pos": (-460.0, 1100.0, 330.0), "alto": 1.2},
         "aguja": {"mira": (-9.7, 0.8, 567.4), "pos": (-49.7, 16.8, 565.4), "alto": 1.3},
         "aguja-cerca": {"mira": (-9.7, 0.8, 565.0), "pos": (-36.0, 11.0, 566.0), "alto": 1.3},
         "bandera-medio": {"mira": (-45.0, 0.0, 515.0), "pos": (-150.0, 330.0, 470.0), "alto": 1.4},
@@ -1156,11 +1189,16 @@ TOMAS = {
         "cornamusa": {"mira": (-4.5, -3.0, 150.0), "pos": (-54.5, -35.0, 156.0), "alto": 1.3},
         "cornamusa-cerca": {"mira": (-4.5, -3.0, 150.0), "pos": (-34.0, -22.0, 154.0), "alto": 1.3},
         "amarre": {"mira": (2.0, 0.0, 266.0), "pos": (49.0, 30.0, 272.0), "alto": 1.3},
-        "amarre-cerca": {"mira": (2.0, 0.0, 266.0), "pos": (32.0, 18.0, 268.0), "alto": 1.3},
+        "amarre-cerca": {"mira": (2.0, 0.0, 266.0), "pos": (32.0, 18.0, 268.0), "alto": 1.65},
         # Los dos amarres, desde +x: desde −x, el viento que va a la estaca 2 pasa por delante.
         "amarres": {"mira": (2.0, 0.0, 287.5), "pos": (110.0, 180.0, 286.0), "alto": 1.3},
         "amarres-cerca": {"mira": (2.0, 0.0, 287.5), "pos": (70.0, 115.0, 287.0), "alto": 1.3},
         "asta-medio": {"mira": (-20.0, 0.0, 420.0), "pos": (-260.0, 560.0, 340.0), "alto": 1.5},
+        # El asta que se para, entera, de acostada a parada, con las estacas de sus tres vientos, que «amarres» no ve.
+        # Gabriel: «A, de lejos» (21 dic). El vertical la mira desde otro lado: desde este no cabía y quedaba detrás del
+        # fondo (22 dic).
+        "asta-se-para": {"mira": (0.0, -180.0, 280.0), "pos": (1211.0, 695.0, 433.0), "angosto": (65.4, -147.8, 320.5),
+                         "lado": (-65.4, 1597.8, 359.7), "alto": 1.0914},
         # La parte de abajo del asta, con la cornamusa y la bandera que baja, del lado de la cornamusa.
         "asta-baja": {"mira": (-10.0, 0.0, 235.0), "pos": (-400.0, -255.0, 215.0), "alto": 1.5},
     },
@@ -1203,8 +1241,10 @@ TOMAS = {
         # sol detrás (`dist`, `elev` y `giro`, como las de cerca del lugar); «amarre» es la del lugar aprobado. El
         # trípode y el fogón de lejos, en la misma dirección: la cámara se aleja sin girar.
         "amarre": {"mira": (0.0, 0.0, 188.9), "dist": 78.0, "elev": 6.0, "giro": 0.0, "alto": 1.3},
-        "amarre-cerca": {"mira": (0.0, 0.0, 190.0), "dist": 52.0, "elev": 6.0, "giro": 15.0, "alto": 1.3},
-        "tripode": {"mira": (0.0, 0.0, 125.0), "dist": 450.0, "elev": 10.0, "giro": 35.0, "alto": 1.5},
+        "amarre-cerca": {"mira": (0.0, 0.0, 190.0), "angosto": (1.4, -2.5, 192.3), "dist": 52.0, "elev": 6.0,
+                         "giro": 15.0, "alto": 1.5},
+        # Al pararse, el amarre arranca acostado a la izquierda: en el vertical la cámara lo acompaña (Gabriel, 22 dic).
+        "tripode": {"mira": (0.0, 0.0, 125.0), "dist": 450.0, "elev": 10.0, "giro": 35.0, "alto": 1.5, "entra": (1.0, 2.0)},
         "fogon-lejos": {"mira": (0.0, 0.0, 90.0), "dist": 620.0, "elev": 14.0, "giro": 35.0, "alto": 1.6},
     },
     "almacen": {
@@ -1235,7 +1275,9 @@ TOMAS = {
 def tomas(lugar, ap: dict | None, asp: float, area=None) -> dict:
     """Las tomas de un lugar como cámaras del video (pos, target, fov y aspecto), todas con el mismo campo
     de visión. En el vertical (`asp` < 1) se alejan su `alto` y suben lo que mira, para que quede en el
-    medio de `area` (el nudo, entre el 22 % y el 62 % del alto)."""
+    medio de `area` (el nudo, entre el 22 % y el 62 % del alto). `ancho`: la mira del horizontal, si es otra. `angosto`: la del vertical,
+    si es otra; la cámara entera se corre con ella, sin girar. `lado`: hacia dónde queda la cámara del vertical desde lo que
+    mira, si lo ve desde otro lado."""
     from . import utileria as U
     out = {}
     for nombre, t in TOMAS[lugar.clave].items():
@@ -1245,7 +1287,7 @@ def tomas(lugar, ap: dict | None, asp: float, area=None) -> dict:
             centro = _centro_tabla(lugar) if "tabla" in t else _centro_palo(lugar)
             mira = centro + np.asarray(t.get("tabla", t.get("palo")))
         else:
-            mira = np.asarray(t["mira"], float)
+            mira = np.asarray(t["ancho"] if asp >= 1.0 and "ancho" in t else t["mira"], float)
         if "pos" in t:
             pos = np.asarray(t["pos"], float) + (centro if "tabla" in t or "palo" in t else 0.0)
         else:
@@ -1253,14 +1295,45 @@ def tomas(lugar, ap: dict | None, asp: float, area=None) -> dict:
                                                                  "elev": t["elev"], "giro": t["giro"]}, fov=FOV))
             pos = np.asarray(c["pos"], float)
         if asp < 1.0:
-            pos = mira + (pos - mira) * t["alto"]
+            va = (pos - mira) * t["alto"]
+            if "lado" in t:
+                va = np.asarray(t["lado"], float) * np.linalg.norm(va) / np.linalg.norm(t["lado"])
+            mira = np.asarray(t.get("angosto", mira), float)
+            pos = mira + va
             if area is not None:
                 # Lo que mira sube en el cuadro de su medio al medio del área: la cámara entera baja.
                 d = float(np.linalg.norm(pos - mira))
                 baja = ((area[1] + area[3]) / 2 - 0.5) * 2 * d * math.tan(math.radians(FOV) / 2)
-                mira, pos = mira + [0.0, 0.0, baja], pos + [0.0, 0.0, baja]
+                hacia = np.array([0.0, 0.0, 1.0])
+                if t.get("desde_arriba"):       # mirando casi a plomo, bajar no corre el cuadro: se corre hacia su pie
+                    f = (mira - pos) / d
+                    hacia = hacia - (hacia @ f) * f
+                    hacia /= np.linalg.norm(hacia)
+                mira, pos = mira + baja * hacia, pos + baja * hacia
         out[nombre] = {"pos": pos.tolist(), "target": mira.tolist(), "fov": FOV, "aspecto": asp}
     return out
+
+
+def entrando(camara, toma: dict, s: float, asp: float) -> np.ndarray:
+    """La cámara (posición y mira) de una de `TOMAS` a los `s` segundos de empezar. Con `entra` (cuántos anchos del cuadro y
+    cuántos segundos) en el vertical, o `entra_ancho` en el horizontal, arranca corrida a la izquierda y llega a la suya
+    sin girar, saliendo pronto y frenando suave. Con `acerca` (vertical) o `acerca_ancho` (horizontal), (veces, desde, hasta),
+    empieza esas veces más lejos de lo que mira y llega a la suya entre esos segundos, una sola vez. Las demás no cambian."""
+    c = np.array(camara, float)
+    veces, desde, hasta = toma.get("acerca_ancho" if asp >= 1.0 else "acerca", (1.0, 0.0, 0.0))
+    if s < hasta:
+        u = max((s - desde) / (hasta - desde), 0.0)
+        c[:3] = c[3:] + (c[:3] - c[3:]) * (veces - (veces - 1.0) * u * u * (3.0 - 2.0 * u))
+    anchos, dura = toma.get("entra_ancho" if asp >= 1.0 else "entra", (0.0, 0.0))
+    if s >= dura:
+        return c
+    f = c[3:] - c[:3]
+    derecha = np.cross(f, [0.0, 0.0, 1.0])
+    derecha /= np.linalg.norm(derecha)
+    u = max(s / dura, 0.0) ** 0.7
+    falta = 1.0 - u ** 3 * (10.0 - 15.0 * u + 6.0 * u * u)
+    corre = anchos * falta * 2.0 * math.tan(math.radians(FOV) / 2) * asp * np.linalg.norm(f) * derecha
+    return c - np.r_[corre, corre]
 
 
 def lugar_de(spec):

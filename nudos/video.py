@@ -73,11 +73,12 @@ SEMIANCHO_MIN = 8.0        # d
 # 17 dic: «aplicale lo mismo a todos los que consideres»). La liberación 4 también (Gabriel, 19 dic: «Sí,
 # acércala»): la cámara iba a 101–87 d. El pescador doble, desde el 19 dic («Sí, los tres»: la cámara cerca
 # en los pasos del medio, donde el nudo quedaba chico): en los pasos 2, 3 y 5, de 87, 85 y 118 d a 50, 55 y
-# 51; los pasos 4 y 6 quedan igual (58 a 57 d).
+# 51; los pasos 4 y 6 quedan igual (58 a 57 d). La silla de bombero 3 (22 dic): la cuerda del segundo lazo entra por el
+# firme de la derecha, y la toma, que la seguía 19 d hacia abajo, se iba de 71 a 92 d. Así queda como estaba.
 ENCUADRE_CERCA = {"media-llave-y-dos-cotes", "vuelta-de-cornamusa", "pescador-doble",
                   ("nudo-de-liberacion-rapida", 1), ("nudo-de-liberacion-rapida", 2),
                   ("nudo-de-liberacion-rapida", 3), ("nudo-de-liberacion-rapida", 4),
-                  ("fugitivo", 1), ("fugitivo", 2), ("fugitivo", 4)}
+                  ("fugitivo", 1), ("fugitivo", 2), ("fugitivo", 4), ("silla-de-bombero", 3)}
 ENCUADRE_MARGEN = 3.0      # d
 LENTO = 6.0                # d: en una plantilla, la primera cuerda nueva de cada paso va a 1×
 RAPIDO, MUY_RAPIDO = 3.0, 5.0   # lo demás de cada paso, y lo de un paso que repite (T18)
@@ -382,12 +383,23 @@ CODIGO_TOLDO = ("nudos/practica.py", "nudos/diagnostico.py", "nudos/toldo.py", "
                 "nudos/fisica/viento.py", "nudos/fisica/conjunto.py", "nudos/fisica/acoplado.py")
 
 
+def codigo_33() -> tuple[str, ...]:
+    """El código de las escenas de los 33 (nudos/escenas33), los lugares de T19 de donde toman sus objetos y
+    `practica.seguidos`, con el que siguen el atado. La previa no cuenta: no cambia lo que hace el motor."""
+    escenas = sorted(f"nudos/escenas33/{p.name}" for p in (RAIZ / "nudos" / "escenas33").glob("*.py")
+                     if p.name != "previa.py")
+    return (*escenas, "nudos/lugares.py", "nudos/practica.py")
+
+
 def codigo_practica(escena: str | None = None) -> str:
     """La huella del código de «En la práctica»: la del atado (`codigo_atar`: el cierre de nudos/animar.py,
     con el motor) y la de nudos/practica.py, los lugares de la utilería y el diagnóstico que usa; la del
-    toldo, CODIGO_TOLDO. No es la del cierre entero de nudos/practica.py: por sus importaciones ese cierre llega al
-    video y al montaje, y a las variables de los recursos y de las entradas, y cada cambio del montaje
-    volvía a atar «En la práctica» (51 min en el as de guía)."""
+    toldo, CODIGO_TOLDO; la de una escena de los 33, `codigo_33`. No es la del cierre entero de nudos/practica.py:
+    por sus importaciones ese cierre llega al video y al montaje, y a las variables de los recursos y de las
+    entradas, y cada cambio del montaje volvía a atar «En la práctica» (51 min en el as de guía)."""
+    from .escenas33 import ESCENAS
+    if escena in ESCENAS:
+        return _huella(codigo_atar(), _codigo(*codigo_33()))
     return _huella(codigo_atar(), _codigo(*(CODIGO_TOLDO if escena == "toldo" else CODIGO_PRACTICA)))
 
 
@@ -399,7 +411,8 @@ def practica(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = F
     las cuerdas de los lados (`cuerdas`); en la mesa (el
     amarre cuadrado), los cuadros del amarre de la pata explicada (`X` y `visible`), las juntas, los
     movimientos de la utilería y los cuadros de la escena (`cuadros_escena`). None si su escena todavía
-    no tiene «En la práctica» con la utilería (practica.PRACTICAS y utileria.LUGAR_DE): el video deja
+    no tiene «En la práctica» con la utilería (practica.PRACTICAS y utileria.LUGAR_DE) ni en las de los 33
+    (nudos/escenas33: el atado del video puesto en su lugar, con las demás cuerdas en `cuerdas`): el video deja
     el hueco. Atarla toma cerca de una hora en el as de guía; con `solo_guardado`, None si no está
     guardada."""
     from . import firme
@@ -409,15 +422,20 @@ def practica(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = F
     from . import utileria as U
     from .animar import poses_atado
     spec = modelo.spec
+    from . import escenas33 as E33
     ap = spec.video.aplicacion if spec.video is not None else None
     repisa = ap is not None and ap.escena in RP.PRACTICAS
-    if ap is None or not (repisa or ap.escena in PR.PRACTICAS) or spec.slug not in U.LUGAR_DE:
+    # Las de los 33 (nudos/escenas33) parten del atado del video, puesto en su lugar de nudos/lugares.py.
+    de_33 = ap is not None and E33.tiene(spec) and spec.slug not in U.LUGAR_DE
+    if not de_33 and (ap is None or not (repisa or ap.escena in PR.PRACTICAS) or spec.slug not in U.LUGAR_DE):
         return None
     P = poses_atado(modelo)
     # De la aplicación, solo la escena: la voz y el título no cambian lo que hace el motor, y con ellos en la
-    # huella cambiar una palabra volvía a atarla (51 min en el as de guía).
+    # huella cambiar una palabra volvía a atarla (51 min en el as de guía). Las de los 33 llevan también el
+    # apretado: con las poses y el código del atado, es la huella de su atado (`atar`).
     huella = _huella(*[p.puntos for p in P], ap.escena, codigo_practica(ap.escena),
-                     *([_codigo("nudos/repisa.py")] if repisa else []))
+                     *([_codigo("nudos/repisa.py")] if repisa else []),
+                     *([modelo.apretado.puntos if modelo.apretado is not None else np.zeros((0, 3))] if de_33 else []))
     dest = carpeta_cuadros(spec.slug)
     carpeta = dest / "practica"
     ruta_huella = carpeta / "huella.txt"
@@ -428,7 +446,10 @@ def practica(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = F
         return None
     t = time.time()
     aviso(f"  {spec.slug}: atando «En la práctica» con el motor (cerca de una hora)")
-    p = RP.PRACTICAS[ap.escena](spec, modelo, aviso) if repisa else PR.aplicacion(spec, modelo)
+    if de_33:
+        p = E33.aplicacion(spec, modelo, atar(modelo)[0], aviso)
+    else:
+        p = RP.PRACTICAS[ap.escena](spec, modelo, aviso) if repisa else PR.aplicacion(spec, modelo)
     if p.fallas:
         raise VideoError(f"{spec.slug}: «En la práctica» tiene fallas con el motor:\n  " + "\n  ".join(p.fallas))
     # Como la guarda prueba-falla (T21e): la mesa del amarre (`Mesa`), con sus juntas y sus movimientos, o el
@@ -1601,12 +1622,21 @@ def ya_armado(salida: Path, sello: dict, firma: str, n_cuadros: int) -> bool:
     return "imagen" not in sello and "firma" in sello and cuadros_del_video(salida) == n_cuadros
 
 
-def video(modelo, previa: bool = False, solo: str | None = None, aviso=print, estimadas: bool = False) -> dict:
+def ondas_del_atado(slug: str, tramos: list[Tramo]) -> list[str]:
+    """Los pasos del atado donde la cuerda se arruga en ondas (`prueba_atar.fallas_de_ondas`): el nudo, el
+    paso y los cuadros de cada uno."""
+    from .prueba_atar import fallas_de_ondas
+    return [f"{slug}, {'el apretado' if t.modo == 'apretar' else f'paso {t.n}'}: {f}"
+            for t in tramos for f in fallas_de_ondas(t.X, t.visible)]
+
+
+def video(modelo, previa: bool = False, solo: str | None = None, aviso=print, estimadas: bool = False,
+          con_ondas: bool = False) -> dict:
     """El video completo de un nudo ya construido con el motor (T22b, nudos/armado.py): los
     capítulos de T22a con la voz, la música y las tarjetas, el reel vertical, los subtítulos, los
     capítulos para YouTube y la copia del visor. Con `previa`, en 960 × 540. Da un informe."""
     from .armado import hacer
-    return hacer(modelo, previa=previa, solo=solo, aviso=aviso, estimadas=estimadas)
+    return hacer(modelo, previa=previa, solo=solo, aviso=aviso, estimadas=estimadas, con_ondas=con_ondas)
 
 
 def video_pasos(modelo, previa: bool = False, solo: str | None = None, aviso=print) -> dict:
@@ -1755,9 +1785,11 @@ def todos() -> list[str]:
     return nudos_hechos()
 
 
-def cola(slugs: list[str], previa: bool = False, solo: str | None = None, estimadas: bool = False) -> int:
+def cola(slugs: list[str], previa: bool = False, solo: str | None = None, estimadas: bool = False,
+         con_ondas: bool = False) -> int:
     """Los videos de varios nudos, uno tras otro. Un nudo que falla no detiene la cola; cada
-    uno se anota en NUDOS_VIDEOS/cola.txt. Da cuántos fallaron."""
+    uno se anota en NUDOS_VIDEOS/cola.txt. Al final repite las ondas de los que se dibujaron con ellas.
+    Da cuántos fallaron."""
     os.environ["NUDOS_MOTOR"] = "1"     # el apretado del video es el del motor, como el de la ficha
     slugs = list(dict.fromkeys(slugs))
     registro = carpeta_videos() / "cola.txt"
@@ -1773,7 +1805,7 @@ def cola(slugs: list[str], previa: bool = False, solo: str | None = None, estima
             f.write(texto + "\n")
 
     anotar(f"\n{datetime.datetime.now():%Y-%m-%d %H:%M}: cola de {len(slugs)} nudos: {' '.join(slugs)}")
-    malos = 0
+    malos, ondas = 0, []
     # Mientras Blender dibuja un nudo (la tarjeta), el siguiente se construye y se ata con el motor (el procesador),
     # con su error y su «En la práctica» (la 33): en otro proceso (`adelantar`), y el nudo, cuando le toca, sale de
     # lo guardado. El primero, sin nada que dibujar al lado, se prepara aquí, con todos los procesos.
@@ -1795,7 +1827,8 @@ def cola(slugs: list[str], previa: bool = False, solo: str | None = None, estima
                 hecho = futuros.pop(slug).result()
                 modelo = hecho if i == 0 else preparar(slug)
                 pedir(i + 1)
-                inf = video(modelo, previa=previa, solo=solo, aviso=av, estimadas=estimadas)
+                inf = video(modelo, previa=previa, solo=solo, aviso=av, estimadas=estimadas, con_ondas=con_ondas)
+                ondas += inf.get("ondas", [])
                 hechos = ", ".join(f"{k} {v['segundos']} s" for k, v in inf.items()
                                    if isinstance(v, dict) and "segundos" in v)
                 av.marcar("nudo_listo", ok=True)
@@ -1809,6 +1842,8 @@ def cola(slugs: list[str], previa: bool = False, solo: str | None = None, estima
         adelante.shutdown()
         av.marcar("fin")
         anotar(f"{datetime.datetime.now():%Y-%m-%d %H:%M}: cola terminada, {malos} con fallas")
+        if ondas:
+            anotar("\nOJO: LA CUERDA SE ARRUGA EN ONDAS. Revísalo antes del 4K:\n" + "\n".join(f"  {o}" for o in ondas))
     finally:
         if not av.terminado:
             av.marcar("fin", cortada=True)

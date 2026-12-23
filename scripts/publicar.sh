@@ -1,9 +1,16 @@
 #!/usr/bin/env bash
 # Publica el sitio en la rama gh-pages, que es la que sirve GitHub Pages.
-# Uso: scripts/publicar.sh [-m "línea extra del mensaje"]...
+# Uso: scripts/publicar.sh [--solo <slug>] [-m "línea extra del mensaje"]...
+# Con --solo cambia únicamente la página de ese nudo: lo demás del sitio queda como estaba.
 # Los argumentos se pasan tal cual a «git commit», por ejemplo para agregar coautores.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
+
+solo=""
+if [ "${1:-}" = --solo ]; then
+  solo="${2:-}"; shift 2
+  if ! grep -qx "$solo" publicados.txt; then echo "«$solo» no está en publicados.txt." >&2; exit 1; fi
+fi
 
 if [ "$(git rev-parse --abbrev-ref HEAD)" != main ]; then
   echo "Publica desde main." >&2; exit 1
@@ -28,13 +35,18 @@ if git ls-remote --exit-code --heads origin gh-pages >/dev/null 2>&1; then
 else
   git worktree add -q --orphan -b gh-pages "$wt"
 fi
-find "$wt" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
-cp -a build/sitio/. "$wt"/
+if [ -n "$solo" ]; then
+  rm -rf "${wt:?}/$solo"
+  cp -a "build/sitio/$solo" "$wt/$solo"
+else
+  find "$wt" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+  cp -a build/sitio/. "$wt"/
+fi
 git -C "$wt" add -A
 if git -C "$wt" diff --cached --quiet; then
   echo "El sitio publicado ya está al día."
   exit 0
 fi
-git -C "$wt" commit -q -m "Sitio construido desde $version" "$@"
+git -C "$wt" commit -q -m "Sitio construido desde $version${solo:+ (solo $solo)}" "$@"
 git -C "$wt" push -q origin gh-pages
 echo "Publicado el sitio construido desde $version."
