@@ -147,7 +147,8 @@ def _cuadros(n):
 @pytest.mark.parametrize("slug,suyo", [("ballestrinque", True), ("as-de-guia", False)])
 def test_el_video_y_la_prueba_lo_usan_en_su_poste(slug, suyo, monkeypatch, tmp_path):
     """`video.errores` y `prueba-falla` tiran del nudo en su poste; el as de guía sigue con el de la gaza. Y
-    solo la huella del primero lleva este archivo."""
+    solo la huella del primero lleva este archivo. El ballestrinque tiene el error en su último paso: no queda nada
+    por atar después, y el nudo terminado con el error es el último cuadro del error."""
     from nudos import animar, prueba_falla, video
     from nudos.animar import Animado
     spec = _con(cargar(slug), "tirar-del-firme")
@@ -164,13 +165,14 @@ def test_el_video_y_la_prueba_lo_usan_en_su_poste(slug, suyo, monkeypatch, tmp_p
     monkeypatch.setattr(animar, "poses_con_error", lambda m, p: [pose, pose])
     monkeypatch.setattr(animar, "pasos_con_error", lambda s: [])
     monkeypatch.setattr(animar, "animar_error", lambda s, m: tramo)
-    monkeypatch.setattr(animar, "terminar_con_error", lambda s, m, p: [tramo])
+    monkeypatch.setattr(animar, "terminar_con_error", lambda s, m, p: [tramo] if s.error.paso < len(s.pasos) else [])
     monkeypatch.setattr(video, "carpeta_cuadros", lambda s: tmp_path / s)
     monkeypatch.setattr(video, "_codigo", lambda *rutas: codigo.extend(rutas) or "codigo")
     modelo = SimpleNamespace(spec=spec)
     e = video.errores(modelo, aviso=lambda *a: None)
     ps = prueba_falla._piezas_del_error(modelo, aviso=lambda *a: None)
     assert (len(e.bien), len(e.mal)) == (len(ps["falla-bien"]["X"]), len(ps["falla-mal"]["X"])) == (5, 7)
+    assert len(e.terminar) == len(ps["terminar"]["X"]) == (1 if suyo else 4) and e.terminar[-1][0, 1] == 3.0
     assert visto == [("suyo" if suyo else "gaza", 3.0)] * 2
     assert set(codigo) == ({"nudos/en_su_poste.py"} if suyo else set())
 

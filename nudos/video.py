@@ -290,7 +290,8 @@ def errores(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = Fa
     e = animar_error(spec, modelo)
     pasos = pasos_con_error(spec)
     tramos = terminar_con_error(spec, modelo, pasos)
-    T = [np.asarray(tramos[0].X[0], float)] + [np.asarray(x, float) for tr in tramos for x in tr.X[1:]]
+    # Con el error en el último paso no queda nada por atar: el nudo ya está terminado con el error.
+    T = [np.asarray(tramos[0].X[0] if tramos else e.X[-1], float)] + [np.asarray(x, float) for tr in tramos for x in tr.X[1:]]
     visible, otras = {}, {}
     if e.visible is not None:
         visible = {"error": list(map(float, e.visible)),

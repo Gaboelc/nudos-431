@@ -70,7 +70,7 @@ def _piezas_del_error(modelo, aviso=print) -> dict[str, dict]:
     pasos = pasos_con_error(spec)
     PE = poses_con_error(modelo, pasos)
     tramos = terminar_con_error(spec, modelo, pasos)
-    X, fases, fallas = [tramos[0].X[0]], {}, []
+    X, fases, fallas = [tramos[0].X[0] if tramos else e.X[-1]], {}, []
     for tr, P in zip(tramos, PE[1:]):
         f0 = len(X) - 1
         X += list(tr.X[1:])
