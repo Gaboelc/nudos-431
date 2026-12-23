@@ -40,10 +40,11 @@ RAPIDO = 9.0            # d/s: la mano que sube y baja la leña
 FUERZA = 80.0           # N: lo más que tira
 ASIENTA = 1.0           # s: lo que se sigue mirando después de subir, antes del corte
 CUELGA = 4.0            # s: en el aire
-AFLOJA = 14.0           # d: lo que la mano sigue bajando con la leña ya en el suelo
+AFLOJA = 5.0            # d: lo que la mano sigue bajando con la leña ya en el suelo; con 14, el firme hacía un gancho
 DESHACE = ("paso 4", "paso 5")  # los pasos del atado que se ven al revés para soltarlo
 LLEGA, INCLINA = 30.0, 12.0     # d y grados: lo menos que sube la leña, y lo más que cuelga inclinada
-SIGUE = 60.0            # d: el firme en la tierra, mientras se ata
+BAJA_EN = 34.0          # d: en lo que el firme, mientras se ata, baja de la punta del atado a la tierra
+SIGUE = 45.0            # d: y lo que sigue por ella
 FIRME = 860.0           # d: de la mano a la punta del firme, por encima de la rama
 H = 0.5                 # d: entre nodo y nodo del firme de la rama
 
@@ -66,7 +67,7 @@ def matriz(atado: dict, zc: float) -> np.ndarray:
 def firme_suelto(p, t, h: float) -> np.ndarray:
     """El firme mientras se ata: de la punta de la pieza (p, con su dirección t) baja a la tierra y sigue en ella."""
     t = np.array([t[0], t[1], 0.0]) / np.hypot(t[0], t[1])
-    q = np.asarray(p, float) * [1.0, 1.0, 0.0] + 16.0 * t + [0.0, 0.0, 0.5]
+    q = np.asarray(p, float) * [1.0, 1.0, 0.0] + BAJA_EN * t + [0.0, 0.0, 0.5]
     return P.remuestrear(P.unir(P.curva(p, t, q, t), np.vstack([q, q + SIGUE * t])), h)
 
 

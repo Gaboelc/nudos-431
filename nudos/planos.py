@@ -1219,9 +1219,10 @@ TOMAS = {
         # De lejos, la rama se mira de lado, desde −y: de punta no se ve.
         "rama-lejos": {"mira": (100.0, 150.0, 210.0), "pos": (-380.0, -330.0, 230.0), "alto": 1.6},
         "braza": {"mira": (51.4, 150.3, 7.5), "pos": (-12.1, 110.2, 47.4), "alto": 1.3},
-        "braza-cerca": {"mira": (51.4, 150.3, 8.0), "pos": (20.0, 130.0, 25.0), "alto": 1.3},
+        # En el vertical, más lejos y corrida hacia el firme, para que el nudo quepa entero.
+        "braza-cerca": {"mira": (51.4, 150.3, 8.0), "pos": (20.0, 130.0, 25.0), "alto": 1.7, "angosto": (51.4, 153.3, 8.0)},
         "atado-sube": {"mira": (51.0, 150.0, 60.0), "pos": (-150.0, 190.0, 90.0), "alto": 1.5},
-        "braza-arriba": {"mira": (51.0, 150.0, 40.0), "pos": (-10.0, 170.0, 55.0), "alto": 1.3},
+        "braza-arriba": {"mira": (50.0, 147.5, 40.0), "pos": (-20.0, 170.5, 57.2), "alto": 1.15},
         "lena-oeste": {"mira": (-40.0, 40.0, 70.0), "pos": (-650.0, 260.0, 240.0), "alto": 1.6},
         # Los arneses de hombre, acostados en la tierra en la cuerda que sale del tronco de 15 cm hacia −y.
         "arnes": {"mira": (130.0, -282.5, 2.0), "pos": (85.0, -300.0, 40.0), "alto": 1.3},
