@@ -12,6 +12,7 @@ from __future__ import annotations
 import contextlib
 import copy
 import dataclasses
+import functools
 import json
 import os
 from dataclasses import dataclass
@@ -469,7 +470,8 @@ class Receta:
     """`radio` es el del poste del lugar (el de la ficha si es None) y `margen`, cuánto más lejos de él queda lo de la
     mesa. `poses(modelo)` da las pausas; `paso(n)`, el bloque en que se ata el paso n; `cuadros({n: cuadros})`, lo que
     se les hace a los pasos ya atados, y `apretado(cuadros)`, al apretado. Con `aprieta(X)`, el apretado no es el de la
-    ficha: son sus cuadros, desde el último del último paso. `tension` va a lugar.json, para la prueba de carga."""
+    ficha: son sus cuadros, desde el último del último paso. Con `tira`, el apretado es el de la ficha, con la mano a esa
+    velocidad y el motor siguiéndolo firme (`_aprieta_firme`). `tension` va a lugar.json, para la prueba de carga."""
     radio: float | None = None
     margen: float = 0.0
     poses: object = an.poses_atado
@@ -477,6 +479,7 @@ class Receta:
     cuadros: object = None
     apretado: object = None
     aprieta: object = None
+    tira: float | None = None
     tension: tuple | None = None
 
 
@@ -596,9 +599,18 @@ RECETAS = {
                                   cuadros=redondear_codo, aprieta=apretar_vueltas,
                                   tension=TENSION),                              # el poste de la repisa
     "media-llave-y-dos-cotes": Receta(12.5, margen=10.0, poses=_poses_media_llave,
-                                      paso=_paso_media_llave),                   # el árbol de la tienda
+                                      paso=_paso_media_llave, tira=15.0),        # el árbol de la tienda
     "nudo-de-liberacion-rapida": Receta(1.0, paso=_paso_liberacion, apretado=apretado_corto),   # la anilla
 }
+
+
+@contextlib.contextmanager
+def _aprieta_firme(vel: float):
+    """El apretado con la mano a `vel` d/s y la guía firme (`animar._tramo_apretar`). En el árbol de la tienda los cotes suben
+    12 d hasta la corteza: con los resortes flojos, el motor se atrasaba, y la cuerda que baja del tronco se doblaba en un
+    gancho de 3,7 a 5,6 s (23 dic). Firme, va derecha, y el apretado dura 4 s en vez de 7,7."""
+    with _con(an, VEL_TIRAR=vel, _tramo_apretar=functools.partial(an._tramo_apretar, firme=True)):
+        yield
 
 
 def datos_lugar(slug: str) -> tuple[dict, str]:
@@ -658,7 +670,7 @@ def atar_lugar(slug: str, salida: Path) -> list:
         salida.mkdir(parents=True, exist_ok=True)
         (salida / f"{slug}-lugar.yaml").write_text(
             f"# {nota}\n" + yaml.safe_dump(datos, allow_unicode=True, sort_keys=False), encoding="utf-8")
-        cambios = {}
+        cambios, firme = {}, contextlib.nullcontext()
         if slug in RECETAS:
             receta, P = RECETAS[slug], poses_lugar(slug, modelo)
             pasos = [f.result() for f in mapa(atar_paso, [(slug, modelo.spec, A, B) for A, B in zip(P, P[1:])])]
@@ -666,6 +678,8 @@ def atar_lugar(slug: str, salida: Path) -> list:
                 X = receta.cuadros({a.n: a.X for a in pasos})
                 pasos = [dataclasses.replace(a, X=X[a.n]) for a in pasos]
             cambios["animar"] = lambda *_: list(pasos)
+            if receta.tira is not None:
+                firme = _aprieta_firme(receta.tira)
             if receta.aprieta is not None:
                 def vueltas(spec, m):
                     X = receta.aprieta(pasos[-1].X[-1])
@@ -682,7 +696,7 @@ def atar_lugar(slug: str, salida: Path) -> list:
                     X = receta.apretado(a.X)
                     return dataclasses.replace(a, X=X, fases={"apretar": (1, len(X) - 1)})
                 cambios["animar_apretado"] = corto
-        with _con(an, **cambios), _con(video, carpeta_cuadros=lambda _: salida):
+        with _con(an, **cambios), firme, _con(video, carpeta_cuadros=lambda _: salida):
             tramos, huella = video.atar(modelo, rehacer=True)
     finally:
         if antes is None:
