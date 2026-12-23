@@ -7,7 +7,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 Lo que la gestora elige con la opción recomendada mientras no estás («Me tengo que ir, mismo protocolo que anoche», 10:49), para que lo cambies si quieres. Volviste a las 12:18. Las cinco de la noche ya las aprobaste.
 
 - **Atar otra vez el ballestrinque doble y la media llave de la ficha** (la tomó la gestora): lo guardado para sus videos es de antes de tus cambios. Son unos 36 minutos de motor y no se dibuja ningún video final; el del ballestrinque doble espera tu prueba con el balde.
-- **Marcar como al día el atado del as de guía y del amarre cuadrado** (la tomó la gestora): salen idénticos a los guardados. Se hace con una copia antes, y solo si no obliga a dibujar otra vez los videos.
+- **Marcar como al día el atado del as de guía y del amarre cuadrado** (la tomó la gestora): salen idénticos a los guardados. Se hace con una copia antes, y solo si no obliga a dibujar otra vez los videos. **Hecho** el 23 dic: cambió solo la línea de la huella, y los videos no se tocaron.
 
 
 
