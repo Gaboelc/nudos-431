@@ -103,14 +103,16 @@ def cola_colgada(W, o, d, r: float) -> np.ndarray:
 def sin_esquina(W, o, d, v, dobla: float, ang: float) -> np.ndarray:
     """La cuerda W (del firme al chicote) con su firme sin la esquina de `doblado`, que quedaba en el aire a `dobla` d del eje:
     con la línea tensa, sube poco a poco desde que deja el tronco (`DEJA`). El redondeo es una parábola que sale y llega con la
-    dirección de los dos lados, y termina antes del nudo. Las vueltas del tronco no cambian."""
+    dirección de los dos lados. Lo que está pegado al firme, los cotes, sube con él; lo demás no cambia."""
+    from scipy.spatial import cKDTree
     W = np.array(W, float)
     x = (W - o) @ d
     fin = int(np.argmax(x < DEJA)) if (x < DEJA).any() else len(W)     # el firme: hasta que llega al tronco
-    x, m = x[:fin], dobla - DEJA
+    m = dobla - DEJA
     sube = np.where(x < dobla + m, np.maximum(x - DEJA, 0.0) ** 2 / (4.0 * m), x - dobla) - np.maximum(x - dobla, 0.0)
-    W[:fin] += (math.tan(ang) * sube)[:, None] * v
-    return W
+    lejos = np.zeros(len(W)) if fin == len(W) else np.r_[np.zeros(fin), cKDTree(W[:fin]).query(W[fin:])[0]]
+    con_el = P.suave(np.clip((4.0 - lejos) / 2.5, 0.0, 1.0))           # entero hasta 1,5 d del firme, nada desde 4
+    return W + (math.tan(ang) * sube * con_el)[:, None] * v
 
 
 def en_el_tronco(Xs: list, o, r: float) -> list[str]:
