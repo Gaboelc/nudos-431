@@ -268,3 +268,11 @@ Hoy está solo en la prueba (`prueba_luz.por_partes`, si el lugar trae «por_par
 - Quedan 4: nudo-aguja 2 y cornamusa 3 (1,9 s entera, casi), y los pasos 1 de ballestrinque-doble y pescador-doble, que duran 1,7 s: ahí iría sin tarjeta, porque el subtítulo ya lo dice.
 - Solo la tarjeta chica, sin mover el nudo: 85 sin roce. Solo mover el nudo: 83.
 - Bajar el nudo cambia el área del reel (`video.FORMATOS`), que comparten los pilotos: tiene que ir solo en los 33.
+
+### Para juntar esta rama con las telas, el pasto y las arrugas (23 dic)
+
+- **No toca `render/blender/lugares.py` ni `nudos/lugares.py`.** Probado con `git merge-tree`: no choca con `main` (8dc23ec5) ni, una por una, con `prueba-arrugas` (dd852817), `prueba-pasto` (72326b56) y `prueba-telas` (bbbc8a0f).
+- **Pero cambia lo que `lugares.py` usa.** `render/blender/luz_practica.py`, al importarse, reemplaza cuatro funciones de la utilería: `U.asp.mundo_campamento` (la luz de relleno), `U.cielo` y `U.franja` (la foto aclarada) y `U.armar` (quita el reflejo del pasto al final). Quien también reemplace una tiene que guardar la que encuentra y llamarla; `mece.py`, del pasto, ya lo hace.
+- **Los nombres de los materiales cuentan.** El pasto pierde el reflejo por cómo empieza el nombre: `cesped`, `atlas-`, `grass_`, `m-grass`, `m-celandine`, `m-dandelion` (`luz_practica.PASTO`). Un pasto nuevo con otro nombre saldría casi blanco a contraluz.
+- **Un guion nuevo de las escenas importa `luz_practica`**; si no, sale con la luz, la cinta y el pasto de antes.
+- **La rama del pasto trae copias idénticas** de `nudos/luz_practica.py`, `render/blender/luz_practica.py` y `render/blender/cuerda_33.py`. Y su `render/blender/por_partes.py` es `prueba_luz.por_partes`: al juntarlas queda una sola, la de ese archivo.
