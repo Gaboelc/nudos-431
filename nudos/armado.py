@@ -143,7 +143,7 @@ def info_escena(modelo, mo, escena: str, mallas) -> dict:
     # Un nudo de varias cuerdas se dibuja con una malla por cuerda, cada una con su grosor y su color
     # (nudos/dos_cuerdas_dibujo.py). Solo entonces va en `info`: la huella de los cuadros de una cuerda no cambia.
     from .dos_cuerdas_dibujo import reparto_video
-    reparto = reparto_video(modelo)
+    reparto = reparto_video(modelo, escena)
     if reparto is not None:
         info["cuerdas"] = reparto
     info["base"] = _base(mo.formato, mallas, info)

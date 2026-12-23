@@ -400,3 +400,54 @@ def test_lo_atado_se_guarda_se_lee_y_da_las_mallas_del_cuadro(modelo, poses, gui
     rutas = [tmp_path / f"c-{i}.npz" for i in range(4)]
     preparar_mallas(pz, [str(q) for q in rutas], h)
     assert all(q.exists() for q in rutas)
+
+
+def test_la_gruesa_sigue_derecho_en_el_campamento_solo_en_el_dibujo(modelo, poses, reparto):
+    """En el campamento, la gruesa sigue SIGUE d más allá de cada punta: lo de antes queda igual, con su trenza en el mismo
+    lugar, y el remate va en la punta nueva, fuera del cuadro. En el paso a paso no cambia nada."""
+    from nudos.dos_cuerdas_dibujo import SIGUE, piezas, reparto_video
+    lejos = reparto_video(modelo, "campamento")
+    assert lejos == {**reparto, "sigue": SIGUE} and reparto_video(modelo, "estudio") == reparto
+    p = poses[4]
+    v = np.zeros_like(p.X)
+    antes = piezas(p.X, p.h, None, False, reparto, v, p.visible)
+    ahora = piezas(p.X, p.h, None, False, lejos, v, p.visible)
+    g, G = antes[0]["X"], ahora[0]["X"]
+    n = (len(G) - len(g)) // 2
+    assert len(G) == len(g) + 2 * n and n * p.h >= SIGUE and "s" not in antes[0]
+    assert np.array_equal(G[n:-n], g) and np.allclose(ahora[0]["s"][n:-n], np.arange(len(g)) * p.h)
+    assert len(ahora[0]["s"]) == len(ahora[0]["velocidad"]) == len(G)
+    for punta in (G[:n + 1], G[-n - 1:]):                                         # derecho y a su altura
+        assert np.allclose(np.linalg.norm(np.diff(punta, axis=0), axis=1), p.h, atol=1e-6)
+        assert np.ptp(punta[:, 2]) < 1e-9 and np.ptp(punta[:, 0]) < 2.0
+    assert [t[2] for t in ahora[0]["tramos"]] == [0, 2] and ahora[0]["tramos"][-1][0] > len(G) - n
+    # El cordino y su pescador doble, los mismos.
+    assert all(np.array_equal(a["X"], b["X"]) and a["tramos"] == b["tramos"] for a, b in zip(antes[1:], ahora[1:]))
+
+
+def test_en_el_campamento_no_se_ve_ninguna_punta_de_la_gruesa(modelo, poses):
+    """En la apertura, la aplicación, la seguridad, el cierre y el final, en el video y en el reel, la gruesa sale del cuadro
+    por los dos lados: en la tira del 22 dic se le veían las puntas, como si fueran chicotes."""
+    from nudos import guion, montaje, prueba_atar
+    from nudos import video as V
+    from nudos.dos_cuerdas_dibujo import piezas, reparto_video
+    lejos = reparto_video(modelo, "campamento")
+    tramos = [V.Tramo(n, "anillo", [poses[n - 1].X] * 20 + [poses[n].X] * 20, {"tirar": (0, 39)}, [], {},
+                      [poses[n - 1].visible] * 20 + [poses[n].visible] * 20) for n in PASOS]
+    tramos.append(V.Tramo(5, "apretar", [poses[4].X] * 31, {"apretar": (1, 30)}, [], {}, [poses[4].visible] * 31))
+    partes = guion.partes(modelo.spec)
+    reel = guion.reel(modelo.spec, por_que=True)
+    vistos = set()
+    for mo in (montaje.montar(modelo, tramos, "horizontal", montaje.voces_estimadas(partes), partes),
+               montaje.montar_reel(modelo, tramos, "vertical", montaje.voces_estimadas(reel))):
+        for plano in mo.planos:
+            if plano.escena != "campamento" or mo.cuadros[plano.desde].practica is not None:
+                continue
+            vistos.add((mo.formato, plano.tipo))
+            for c in [*mo.cuadros[plano.desde:plano.hasta:40], mo.cuadros[plano.hasta - 1]]:
+                puntas = piezas(c.X, mo.h, None, False, lejos, None, c.visible)[0]["X"][[0, -1]]
+                M = prueba_atar._mirar(np.asarray(c.camara["pos"]), np.asarray(c.camara["target"]))
+                th, v = np.tan(np.radians(c.camara["fov"]) / 2), (puntas - M[:3, 3]) @ M[:3, :3]
+                fuera = (np.abs(v[:, 0]) > -v[:, 2] * th * c.camara["aspecto"]) | (np.abs(v[:, 1]) > -v[:, 2] * th)
+                assert np.all(fuera | (v[:, 2] >= 0)), (mo.formato, plano.tipo, plano.desde)
+    assert {("horizontal", t) for t in ("orbita", "cierre", "final")} | {("vertical", "orbita"), ("vertical", "cierre")} <= vistos

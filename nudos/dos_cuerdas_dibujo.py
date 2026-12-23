@@ -54,11 +54,17 @@ def cuerdas_del_cuadro(X, cortes, h: float, grosores, colores, resaltado) -> lis
             for k, (Xk, g, c) in enumerate(zip(partir(X, cortes), grosores, colores))]
 
 
-def reparto_video(modelo) -> dict | None:
+SIGUE = 160.0      # d: lo que la cuerda que cruza un anillo sigue en el campamento, derecho, más allá de cada punta, para salir del
+                   # cuadro por los dos lados: en el final, desde lo más lejos, hacen falta 140
+
+
+def reparto_video(modelo, escena: str | None = None) -> dict | None:
     """Las cuerdas del video de un nudo de varias cuerdas, fijas en todo el video: el primer nodo
     de cada una en X (`cortes`, con la cantidad de nodos al final), su grosor, su color y el estilo
     con que se dibuja (`aspecto.estilo_video`: la azul, «real»; la crema, «real-claro»). None si se
-    ata con una sola cuerda. Va en la huella de los cuadros: así, la de los de una cuerda no cambia."""
+    ata con una sola cuerda. Va en la huella de los cuadros: así, la de los de una cuerda no cambia. En el campamento, un
+    nudo con un anillo lleva también `sigue`: la gruesa del prusik va tendida, y de lejos se le veían las puntas, como
+    chicotes (22 dic). Solo en el dibujo: no se ata, ni agranda la mesa."""
     from .aspecto import estilo_video
     if not es_de_varias(modelo):
         return None
@@ -69,6 +75,8 @@ def reparto_video(modelo) -> dict | None:
     if m is not None:
         # La forma del pescador doble va aquí para que esté en la huella: si cambia, los cuadros se dibujan otra vez.
         r |= {"anillo": m, "pescador": forma_del_pescador(p.h, float(p.grosores[m]) / 2)}
+        if escena == "campamento":
+            r["sigue"] = SIGUE
     return r
 
 
@@ -223,6 +231,20 @@ def pose_error_cuerdas(modelo, P) -> tuple[np.ndarray, tuple | None, np.ndarray 
     return X, resaltado, visible
 
 
+def _seguida(X, h: float, resaltado, velocidad, sigue: float) -> tuple:
+    """Una cuerda que sigue derecho `sigue` d más allá de cada punta, a su altura: sus nodos, su resaltado, su velocidad y el
+    σ de cada nodo, que en los de antes no cambia (la trenza queda donde estaba)."""
+    X, n = np.asarray(X, float), int(math.ceil(sigue / h))
+
+    def mas(fin, antes):
+        u = (X[fin] - X[antes]) * [1.0, 1.0, 0.0]
+        return X[fin] + np.arange(1, n + 1)[:, None] * h * u / np.linalg.norm(u)
+    return (np.vstack([mas(0, 10)[::-1], X, mas(-1, -11)]),
+            None if resaltado is None else (resaltado[0] + n * h, resaltado[1] + n * h),
+            None if velocidad is None else np.pad(np.asarray(velocidad, float), ((n, n), (0, 0)), mode="edge"),
+            (np.arange(len(X) + 2 * n) - n) * h)
+
+
 def piezas(X, h: float, resaltado, dos: bool, reparto: dict, velocidad=None, visible=None, al_lado=None) -> list[dict]:
     """Lo que `video._preparar_malla` necesita para la malla de cada cuerda de un cuadro: sus nodos,
     sus tramos de material (`prueba_atar._tramos`, con su parte del resaltado), su velocidad, su
@@ -247,9 +269,11 @@ def piezas(X, h: float, resaltado, dos: bool, reparto: dict, velocidad=None, vis
         if j == reparto.get("anillo"):
             out.append({**anillo, "otras": otras})
             continue
-        out.append({"X": c.X, "tramos": _tramos(len(c.X), h, c.resaltado, dos), "estilo": reparto["estilos"][j],
-                    "velocidad": None if velocidad is None else np.asarray(velocidad)[a:b],
-                    "radio": c.radio, "grosor": c.grosor, "otras": otras})
+        Xj, res, v, s = c.X, c.resaltado, None if velocidad is None else np.asarray(velocidad)[a:b], {}
+        if "sigue" in reparto:
+            Xj, res, v, s["s"] = _seguida(Xj, h, res, v, reparto["sigue"])
+        out.append({"X": Xj, "tramos": _tramos(len(Xj), h, res, dos), "estilo": reparto["estilos"][j],
+                    "velocidad": v, "radio": c.radio, "grosor": c.grosor, "otras": otras, **s})
     return out + (barriles if "anillo" in reparto else [])
 
 
