@@ -311,3 +311,4 @@ Hoy está solo en la prueba (`prueba_luz.por_partes`, si el lugar trae «por_par
 - **`render/blender/viento33.py`** importa `mece.py` y, después, `telas33.py`. Lo elige `mece33.guion` cuando el lote mece el pasto o mueve una tela; si no, sigue `lugares.py`. `telas33.dibujo` ya no llama a Blender por su cuenta: el lote se dibuja con `escenas33.dibujo.dibujar`.
 - El atado y los tres pilotos salen iguales, 12 de 12. Solo cambia `video.codigo_33`, por `nudos/lugares.py` y `nudos/escenas33/dibujo.py`.
 - **Falta verlo en Blender.** El pasto esquiva la tienda quieta, y la que mueve el motor se corre a la altura del pasto (por debajo de 10 d del suelo) hasta 2,5 d en el tensor y 3,4 d en la anilla: ahí puede asomar una mata por la tela.
+- **Al final, después del pasto:** `claude/prusik-cumbrera` (la sube su sesión). Cambia `nudos/utileria.py` y dos tomas de `nudos/planos.py`.
