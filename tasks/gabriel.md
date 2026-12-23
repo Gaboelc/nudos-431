@@ -4,6 +4,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
+- **Las telas se mueven de verdad en las nueve escenas con viento** (22 dic, preguntada; lo pidió Gabriel): la bandera, la tienda, la ropa y la lona de la leña, con el motor. Con `D:/nudos/motor-mejoras/bandera-hoy-y-motor.mp4`. Recomendación: sí, empezando por la bandera, antes de dibujar esas escenas. Las demás mejoras, en `tasks/t/motor-mejoras.md`.
 - **El tensor ajustable con el remate pegado a las vueltas** (22 dic; **espera** al atado): el terminado de la ficha y el apretado del video, hoy y corregidos. También la frase del paso 4, si cambia.
 - **Los otros seis nudos más apretados** (22 dic; **espera** a las sesiones): ballestrinque doble, media llave y dos cotes, tensor, pescador doble, pescador y vuelta de escota; cada uno, hoy y corregido, uno por uno.
 - **La previa del prusik** (22 dic; **espera** la suite del atado y el turno de la tarjeta): el movimiento y el apretado, ya aprobados en el dibujo sencillo; ahora, con la imagen del video, en los dos formatos.
