@@ -782,7 +782,9 @@ def _apretado_en_la_pose(estados: list, final, pose) -> list:
 # El nudo aguja también: casi empatan (64,7 d de cuerpo con el motor y 63,4 con la ficha), y el de la ficha
 # ganaba con las vueltas abiertas en un rectángulo. Con el del motor quedan ceñidas, como en la previa que Gabriel
 # aprobó el 16 dic; su decisión del 18 dic lo nombra entre los que se quedan con el del motor (la gestora, 22 dic).
-APRETAR_CON_EL_MOTOR = {"constrictor", "nudo-aguja"}
+# Y el as de guía (Gabriel, 22 dic: «A, el de hoy»): con el motor, 69,0 d, queda derecho y parejo; el de la ficha, 66,4,
+# ganaba por poco y dejaba torcidos el firme y el lazo de arriba.
+APRETAR_CON_EL_MOTOR = {"constrictor", "nudo-aguja", "as-de-guia"}
 # De los de dos cuerdas, los que ya siguen la regla: las rondas de la ficha, cuerda por cuerda, con la cuerda que
 # sale del nudo por el firme de cada una (`_rondas_como_ficha`), y los cuadros entre ronda y ronda en línea recta
 # (`_repartir_apretado`). El pescador doble (Gabriel, 19 dic, «Sí, los tres»: «que termine bien apretado»): con el

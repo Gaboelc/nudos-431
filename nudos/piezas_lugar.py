@@ -373,7 +373,7 @@ ANILLA_SIGUE = 1.2                           # d: la mano lleva la punta hasta e
 ANILLA_VIA = [(-13.6, 3.2, .7), (-11.5, 4.3, .8), (-7.0, 4.1, .8), (-3.4, 3.4, .75), (-1.5, 2.85, .85),
               (-.35, 2.5, 1.35), (.4, 2.15, 2.15), (.62, 1.75, 3.1)]
 CARRIL = 10.0                                # d: en el paso 4, a cuánto de la cola regresa la mano
-APRETADO_HASTA, APRETADO_S = 30, 1.3         # el apretado corto: hasta este cuadro, en estos s
+APRETADO_HASTA, APRETADO_S = 60, 2.0         # el apretado corto: hasta este cuadro, en estos s
 
 
 class Anilla:
@@ -446,8 +446,9 @@ def _paso_liberacion(n: int):
 
 
 def apretado_corto(X) -> list:
-    """El apretado de la liberación en la anilla (Gabriel, 22 dic: «Apruebo»): los cuadros hasta APRETADO_HASTA (la
-    cuerda corre unos 2,1 d), repartidos en APRETADO_S segundos para que arranque y termine suave."""
+    """El apretado de la liberación en la anilla (Gabriel, 22 dic: «C»; antes, el cuadro 30): los cuadros hasta
+    APRETADO_HASTA (la cuerda corre 6,5 d), repartidos en APRETADO_S segundos para que arranque y termine suave. No va
+    más allá: en el 75 ya no se suelta con un tirón de 80 N."""
     X = [np.asarray(x, float) for x in X[:APRETADO_HASTA + 1]]
     s = np.maximum.accumulate([np.linalg.norm(x - X[0], axis=1).max() for x in X]) + np.arange(len(X)) * 1e-9
     t = np.linspace(0, 1, int(round(APRETADO_S * motor.FPS)) + 1)
@@ -481,25 +482,65 @@ class Receta:
 
 PALO_ARBOL = (-60.0, 60.0)   # el tronco de la tienda es más largo que esto a los dos lados del nudo
 CRUCE_PEGADO = 2.0           # d: un cruce de la cuerda consigo misma tan cerca no es un cruce, es una bajada en picada
-ARCO_SALE, ARCO_BAJA = 25.0, 60.0   # d: hasta dónde la mano sale por el arco de siempre, y en cuánto baja a su altura
-DOBLA_ARRIBA = 5.0           # d: el radio con que la mano, que llega de atrás, dobla hacia arriba junto a la corteza
+COLA_CERCA, COLA_RADIO = 30.0, 3.0   # d: la punta de la cola del paso 1, a esto del eje del tronco, y el radio de su U
+LLEGA = 8.0                  # d: lo que la mano tarda en doblar, al salir de la mesa y al llegar a la corteza
+SEPARA_MANO = 1.0            # d: lo que la mano separa la punta de la corteza
+SEPARA_ENTRA = 10.0          # d: en cuánto camino, antes de entrar, la separa
+
+
+def _poses_media_llave(modelo) -> list:
+    """Las pausas de la ficha, con la cola del paso 1 en U detrás del tronco y la punta a COLA_CERCA del eje. Derecha,
+    la mano traía la punta desde 206 d, y el paso 2 empezaba con 27 s en que no se veía nada (la gestora, 22 dic).
+    La U va hacia el lado de donde sale el firme, al revés de las vueltas: así la segunda no pasa por debajo de ella."""
+    P = an.poses_atado(modelo)
+    X, h = np.asarray(P[0].X, float), P[0].h
+    n0 = int(np.argmax(X[:, 1] > 0.0))                     # desde ahí va derecha, hacia atrás
+    y0, sobra = X[n0, 1], (len(X) - 1 - n0) * h
+    vuelta = np.pi * COLA_RADIO
+    recta = (sobra - vuelta + COLA_CERCA - y0) / 2         # de ida; la de vuelta llega a COLA_CERCA
+    s = np.arange(len(X) - n0) * h
+    a = np.clip((s - recta) / COLA_RADIO, 0.0, np.pi)
+    ida, vta = np.minimum(s, recta), np.maximum(s - recta - vuelta, 0.0)
+    X = X.copy()
+    X[n0:, 0] = X[n0, 0] + COLA_RADIO * (1.0 - np.cos(a))
+    X[n0:, 1] = y0 + ida + COLA_RADIO * np.sin(a) - vta
+    P[0] = dataclasses.replace(P[0], X=X)
+    return P
 
 
 def _llega_por_detras(Q) -> np.ndarray:
-    """El camino de la mano `Q`, desde la punta (sobre la mesa, lejos, detrás del tronco) hasta la entrada (detrás, a media
-    altura): sale en arco, como siempre; pasado ARCO_SALE baja derecho hacia el tronco y dobla hacia arriba junto a la
-    corteza."""
-    Q = np.asarray(Q, float)
-    i, e = int(np.argmax(Q[:, 1] < Q[0, 1] - ARCO_SALE)), Q[-1]
-    alto = e[2] - DOBLA_ARRIBA
-    y = np.linspace(Q[i, 1], e[1] + DOBLA_ARRIBA, 800)
-    dz = (Q[i, 2] - Q[i - 1, 2]) / (Q[i - 1, 1] - Q[i, 1])           # lo que sube por d al llegar ahí
-    w = _suave5(np.clip((Q[i, 1] - y) / ARCO_BAJA, 0.0, 1.0))
-    z = (Q[i, 2] + dz * (Q[i, 1] - y)) * (1.0 - w) + alto * w
-    t = np.linspace(0.0, np.pi / 2, 60)[1:]
-    y, z = np.r_[y, e[1] + DOBLA_ARRIBA * (1.0 - np.sin(t))], np.r_[z, alto + DOBLA_ARRIBA * (1.0 - np.cos(t))]
-    x = Q[i, 0] + (e[0] - Q[i, 0]) * (Q[i, 1] - y) / (Q[i, 1] - e[1])
-    return np.vstack([Q[:i], np.column_stack([x, y, z])])
+    """El camino de la mano `Q`, desde la punta (sobre la mesa, detrás del tronco) hasta la entrada (detrás, a media
+    altura): sale hacia el tronco, sube y llega de abajo hacia arriba, junto a la corteza."""
+    p, e = np.asarray(Q[0], float), np.asarray(Q[-1], float)
+    a, b = p + LLEGA * np.array([0.0, -0.9, 0.4]), e - LLEGA * np.array([0.0, 0.0, 1.0])
+    t = np.linspace(0.0, 1.0, 400)[:, None]
+    return (1 - t) ** 3 * p + 3 * (1 - t) ** 2 * t * a + 3 * (1 - t) * t ** 2 * b + t ** 3 * e
+
+
+def _separada(guia, U, entra: float, h: float, palo) -> None:
+    """La punta que lleva la mano, separada de la corteza en vez de levantada (`animar.ALTO_MANO`). Levantada, bajando
+    por delante del tronco retrocedía 1 d por su propio camino: los últimos 4 d de la guía medían 3,1, y la cuerda que
+    sobraba se doblaba en un gancho (la media llave, 22 dic). Lejos del tronco sí va hacia arriba, sin retroceder por su
+    camino, y entre el tronco y el suelo, por donde la cuerda pasa justa, no se separa."""
+    F = len(U) - 1
+    baja = max(1.0, an.ARRANQUE_LARGO * an.FPS)
+    for f, g in enumerate(guia):
+        atras = (len(g.G) - 1 - np.arange(len(g.G))) * h           # d desde la punta
+        w = np.where(atras <= an.PINZA, 1.0, an._suave(1 - (atras - an.PINZA) / an.DETRAS_MANO))
+        w = w * (np.asarray(g.k) > 0.0) * float(_suave5(np.clip((U[f] - entra + SEPARA_ENTRA) / SEPARA_ENTRA, 0, 1))) \
+            * float(_suave5(np.clip((F - f) / baja, 0, 1)))
+        j = np.flatnonzero(w > 0.0)
+        if not len(j):
+            continue
+        y, z = g.G[j, 1], g.G[j, 2] - palo.zc
+        r = np.maximum(np.hypot(y, z), 1e-9)
+        cerca = (1.0 - _suave5(np.clip((r - palo.rb - 1.0) / 6.0, 0.0, 1.0)))[:, None]
+        cabe = _suave5(np.clip((g.G[j, 2] - 0.5) / 3.0, 0.0, 1.0))[:, None]
+        corteza = np.column_stack([np.zeros(len(j)), y / r, z / r])
+        t = g.G[j[-1]] - g.G[max(j[0], j[-1] - int(an.DETRAS_MANO / h))]     # uno para toda la mano: de a un nodo, tiembla
+        t = t / max(float(np.linalg.norm(t)), 1e-9)
+        hacia = corteza * cabe * cerca + np.array([0.0, 0.0, 1.0]) * (1.0 - cerca)
+        g.G[j] += SEPARA_MANO * w[j, None] * (hacia - (hacia @ t)[:, None] * t)     # nada por su propio camino
 
 
 def _paso_media_llave(n: int):
@@ -514,10 +555,13 @@ def _paso_media_llave(n: int):
       de golpe la que faltaba (7 % de estirón, a 27 d de la pose).
     - Lo que lleva la mano se saca del tronco, y no se reparte cuerda (`animar._dar_holgura`): el primer nodo que entra
       al camino queda lejos de los que lleva la mano, con el resorte todavía en casi nada, y se contaba como cuerda que
-      falta: el firme corría hasta 32 d."""
+      falta: el firme corría hasta 32 d.
+    - La mano separa la punta de la corteza, y no hacia arriba (`_separada`).
+    - Por detrás del tronco, donde no se ve, la mano va a VEL_AIRE."""
     if n != 2:
         return contextlib.nullcontext()
-    enhebrar, cruces, alturas = an._tramo_largo_enhebrar, an._referencia, an.alturas
+    enhebrar, cruces, alturas, recorrido = an._tramo_largo_enhebrar, an._referencia, an.alturas, an._recorrido_largo
+    va = {}
 
     def reales(cc):
         return [c for c in cc if abs(c[0] - c[1]) > CRUCE_PEGADO]
@@ -526,10 +570,19 @@ def _paso_media_llave(n: int):
         palo_r = solido.radio
         X = np.asarray(B.X, float)
         entra = float(np.argmax((X[:, 1] > palo_r) & (X[:, 2] >= palo_r))) * B.h - B.o
-        with _con(an, _entrada=lambda *_, **__: entra):
+        va["entra"] = entra
+
+        def anota(u0, u1, vel):
+            def rapida(u):
+                detras = entra <= u < u1 and X[min(int((B.o + u) / B.h), len(X) - 1), 1] > 2.0
+                return max(vel(u), an.VEL_AIRE) if detras else vel(u)
+            va["U"] = recorrido(u0, u1, rapida)
+            return va["U"]
+        with _con(an, _entrada=lambda *_, **__: entra, _recorrido_largo=anota, ALTO_MANO=0.0):
             return enhebrar(A, B, solido, *a, **k)
 
     def afuera(guia, h, palo):
+        _separada(guia, va["U"], va["entra"], h, palo)
         for g in guia:
             palo.empujar(g.G, np.asarray(g.k) > 0.0)
     return _con(an, _solido_libre=_palo(*PALO_ARBOL), _tramo_largo_enhebrar=tramo, _dar_holgura=afuera,
@@ -542,7 +595,8 @@ RECETAS = {
     "ballestrinque-doble": Receta(5.0, poses=_poses_ballestrinque_doble, paso=_paso_ballestrinque_doble,
                                   cuadros=redondear_codo, aprieta=apretar_vueltas,
                                   tension=TENSION),                              # el poste de la repisa
-    "media-llave-y-dos-cotes": Receta(12.5, margen=10.0, paso=_paso_media_llave),  # el árbol de la tienda
+    "media-llave-y-dos-cotes": Receta(12.5, margen=10.0, poses=_poses_media_llave,
+                                      paso=_paso_media_llave),                   # el árbol de la tienda
     "nudo-de-liberacion-rapida": Receta(1.0, paso=_paso_liberacion, apretado=apretado_corto),   # la anilla
 }
 

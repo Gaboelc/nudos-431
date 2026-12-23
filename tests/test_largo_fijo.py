@@ -1575,13 +1575,14 @@ def test_todos_los_nudos_libres_de_una_cuerda_se_aprietan_como_la_ficha_impresa(
     from nudos.spec import cargar
     specs = [cargar(p.stem) for p in sorted(Path("specs").glob("*.yaml"))]
     libres = [s.slug for s in specs if aprieta_como_ficha(s)]
-    assert {"tensor-ajustable", "presilla-de-alondra", "as-de-guia", "ocho", "simple"} <= set(libres)
+    assert {"tensor-ajustable", "presilla-de-alondra", "ocho", "simple"} <= set(libres)
     assert all(s.plantilla is None and (not s.cuerdas or s.slug in {"pescador", "pescador-doble"}) for s in specs
                if s.slug in libres)
     # Salvo el constrictor, que queda bien apretado con el motor (Gabriel, 18 dic: «me gusta que quede
-    # bien apretado, como en la vida real»), y el nudo aguja, que casi empata y con la ficha quedaba abierto (22 dic).
+    # bien apretado, como en la vida real»), el nudo aguja, que casi empata y con la ficha quedaba abierto, y el as
+    # de guía, que con la ficha quedaba torcido (Gabriel, 22 dic: «A, el de hoy»).
     otros = {s.slug for s in specs if s.plantilla is None and not s.cuerdas} - set(libres)
-    assert otros == {"constrictor", "nudo-aguja"}
+    assert otros == {"constrictor", "nudo-aguja", "as-de-guia"}
     assert not any(aprieta_como_ficha(s) for s in specs if s.plantilla is not None)
     assert any(s.plantilla is not None for s in specs) and any(s.cuerdas for s in specs)
     # De los de dos cuerdas, el pescador doble (Gabriel, 19 dic: «que termine bien apretado») y, por la misma regla, el

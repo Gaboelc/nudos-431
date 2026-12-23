@@ -22,7 +22,7 @@ from nudos.spec import desde_datos
 RECETAS = Path("D:/nudos/respaldo/atado-33-recetas")
 # Si una receta cambia, lo que recibió el motor se guarda con otro nombre: el archivo viejo lo sigue leyendo la prueba
 # de las otras ramas hasta que la nueva entre a `main` (22 dic: cambiarlo en su lugar hizo fallar la suite de otra).
-ARCHIVO = {"media-llave-y-dos-cotes": "media-llave-y-dos-cotes-arbol"}
+ARCHIVO = {"media-llave-y-dos-cotes": "media-llave-y-dos-cotes-arbol-u"}
 CUADROS = Path("D:/nudos/cuadros")
 RESUMEN = json.loads((Path(__file__).parent / "dorados" / "piezas-lugar.json").read_text(encoding="utf-8"))
 CAMPOS = ("G", "k", "manos", "largos", "curvatura", "viscosidad", "suelto")
@@ -132,7 +132,7 @@ def test_el_redondeado_de_la_cola_da_la_pieza_de_la_escena():
 
 
 def test_el_apretado_corto_da_la_pieza_de_la_escena():
-    antes, escena = _pieza("nudo-de-liberacion-rapida-lugar-b"), _pieza("nudo-de-liberacion-rapida-lugar-c")
+    antes, escena = _pieza("nudo-de-liberacion-rapida-lugar-b"), _pieza("nudo-de-liberacion-rapida-lugar-d")
     n = max(escena)
     _mismos_cuadros(pl.apretado_corto(antes[n]), escena[n])
 
