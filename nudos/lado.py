@@ -5,6 +5,10 @@ los botones de YouTube y de Instagram.
 `poner(modelo, mo, mallas)` mira, cada CADA s, qué tapa la tarjeta de cada paso a la izquierda y a la derecha, y anota el
 «lado» en ella; con eso, tarjetas.py agrega lado.css y lado.js, que la ajustan y la mudan. El lado es uno por paso: cambia
 solo entre un paso y otro, con la tarjeta afuera. Los tres pilotos no lo llevan, y sus tarjetas y su huella no cambian.
+
+En el horizontal, si la cuerda llega a la tarjeta en algún momento del paso, `arreglo` la baja un poco y la saca antes de que la
+toque (Gabriel, «Apruebo con arreglo», 23 dic); si así no se ve ENTERA segundos, busca otro lugar u otro rato. En los pasos sin
+roce no cambia nada, y en el reel, tampoco.
 """
 from __future__ import annotations
 
@@ -21,6 +25,11 @@ MINIMO = 0.5           # d de cuerda: un roce con el borde de la tarjeta no es t
 PESO = 4.0             # tapar lo resaltado pesa esto más que tapar otra cuerda
 GANA = 0.5             # la tarjeta se muda solo si así tapa menos de esta parte de lo que tapaba
 PALO = 0.03            # la parte de lo que se ve del palo o de la tabla que puede tapar sin contar
+AIRE = 16.0            # px de CSS: más cerca que esto, la cuerda, con su grueso, ya toca la tarjeta
+CADA_ROCE = 0.1        # s: cada cuánto se mira si la toca
+BAJA = 24              # px que baja la tarjeta: queda a 52 del borde
+ENTERA = 4.0           # s: lo menos que se ve quieta y completa
+ENTRA, SALE = 0.7, 0.22       # s: lo que tarda en asentarse y en irse (ENTRADA y SALIDA de tarjetas.js)
 CUENTAS = ("resaltada", "otra", "numeros", "palo")
 
 
@@ -72,6 +81,49 @@ def elegir(pasos: list[dict[str, dict]], antes: list[dict]) -> list[str]:
     return out
 
 
+def al_aire(xy: np.ndarray, radios: np.ndarray, caja) -> float:
+    """Los px que quedan entre la caja y la cuerda, con su grueso; negativo si la tapa."""
+    x0, y0, x1, y1 = caja
+    dx = np.maximum(np.maximum(x0 - xy[:, 0], xy[:, 0] - x1), 0)
+    dy = np.maximum(np.maximum(y0 - xy[:, 1], xy[:, 1] - y1), 0)
+    return float((np.hypot(dx, dy) - radios).min())
+
+
+def rato(libres: list[bool]) -> tuple[int, int]:
+    """El rato libre más largo, [a, b); si hay dos iguales, el primero."""
+    mejor, a = (0, 0), None
+    for i, x in enumerate([*libres, False]):
+        if x and a is None:
+            a = i
+        elif not x and a is not None:
+            if i - a > mejor[1] - mejor[0]:
+                mejor = (a, i)
+            a = None
+    return mejor
+
+
+def arreglo(libres: dict[tuple, list[bool]], lado: str) -> dict | None:
+    """Qué hacer con la tarjeta de un paso en que la cuerda la toca. `libres` dice, en cada lugar (lado, arriba, baja) y cada
+    CADA_ROCE s, si ahí no toca nada. Da el lugar y el rato, [desde, hasta) en muestras. Lo que menos cambia va primero: que
+    salga antes; que se quede todo el paso al otro lado; que entre después; otro rato al otro lado; y arriba. En cada uno, baja
+    solo si así dura más. None si en ninguno se ve ENTERA segundos."""
+    otro = next(e for e in LADOS if e != lado)
+    ratos = {}
+    for (e, arriba, baja), xs in sorted(libres.items(), key=lambda q: q[0][2]):
+        a, b = rato(xs)
+        if (e, arriba) not in ratos or b - a > ratos[e, arriba]["hasta"] - ratos[e, arriba]["desde"]:
+            ratos[e, arriba] = {"lado": e, "arriba": arriba, "baja": baja, "desde": a, "hasta": b, "de": len(xs)}
+    entero = lambda r: r["desde"] == 0 and r["hasta"] == r["de"]  # noqa: E731
+    for e, arriba, sirve in ((lado, False, lambda r: r["desde"] == 0), (otro, False, entero), (lado, False, lambda r: True),
+                             (otro, False, lambda r: True), (lado, True, entero), (otro, True, entero),
+                             (lado, True, lambda r: True), (otro, True, lambda r: True)):
+        r = ratos[e, arriba]
+        dura = (r["hasta"] - r["desde"]) * CADA_ROCE - ENTRA - SALE
+        if sirve(r) and (dura >= ENTERA - 1e-6 or entero(r)):
+            return {k: v for k, v in r.items() if k != "de"}
+    return None
+
+
 def muestras(mallas: list[dict], n: int = 1500) -> np.ndarray:
     """Puntos repartidos parejo en la superficie del palo o de la tabla."""
     ts = [np.asarray(m["pos"], float).reshape(-1, 3)[np.asarray(m["idx"], int).reshape(-1, 3)] for m in mallas]
@@ -119,6 +171,46 @@ def tapados(mo, t: dict, cajas_: dict, css, palo: np.ndarray) -> dict:
     return {e: {k: round(v, 1) if isinstance(v, float) else v for k, v in {**m, "px_por_d": px}.items()} for e, m in out.items()}
 
 
+def cuadros_del_paso(mo, t: dict, css, palo: np.ndarray) -> list[tuple]:
+    """Cada CADA_ROCE s del paso: la cuerda en la pantalla, su radio ahí, los números de vuelta y lo que se ve del palo."""
+    from .video import _mirar, visto
+    numeros: dict[int, list] = {}
+    for v in mo.tarjetas:
+        for t0, x, y in v["ruta"] if v["tipo"] == "vuelta" else ():
+            if t0 >= v["desde"]:
+                numeros.setdefault(int(round(t0 * mo.fps)), []).append((x, y))
+    out = []
+    for i in range(int(t["desde"] * mo.fps), min(len(mo.cuadros), int(t["hasta"] * mo.fps)), int(CADA_ROCE * mo.fps)):
+        c = mo.cuadros[i]
+        X = np.asarray(visto(c, mo.h)[0], float)
+        M = _mirar(np.asarray(c.camara["pos"], float), np.asarray(c.camara["target"], float))
+        hondo = -((X - M[:3, 3]) @ M[:3, :3])[:, 2]
+        P = proyectar(c.camara, palo, css) if len(palo) else palo[:, :2]
+        out.append((proyectar(c.camara, X, css), 0.5 * css[1] / 2 / (hondo * math.tan(math.radians(c.camara["fov"]) / 2)),
+                    numeros.get(i, []), P[dentro(P, (0, 0, *css))]))
+    return out
+
+
+def sin_roce(cuadros: list[tuple], justa, lado: str, css) -> tuple[bool, dict[tuple, list[bool]]]:
+    """Si la tarjeta, donde está, no toca la cuerda en todo el paso; y, si la toca, en cada otro lugar y cada momento, si ahí
+    no toca la cuerda ni un número ni tapa el palo. Donde ya está, el palo no cuenta: ya se eligió con él."""
+    from .montaje import RADIO_NUMERO
+
+    def libre(caja, palo: bool) -> list[bool]:
+        return [al_aire(xy, r, caja) >= AIRE and not any(choca(caja, p, RADIO_NUMERO) for p in ns)
+                and not (palo and len(P) and float(dentro(P, caja).mean()) > PALO) for xy, r, ns, P in cuadros]
+
+    if all(al_aire(xy, r, al_otro(justa, lado, css)) >= AIRE for xy, r, _, _ in cuadros):
+        return True, {}
+    out = {}
+    for e in LADOS:
+        x0, y0, x1, y1 = al_otro(justa, e, css)
+        for baja in (0, BAJA):
+            out[e, False, baja] = libre((x0, y0 + baja, x1, y1 + baja), e != lado)
+        out[e, True, 0] = libre((x0, css[1] - y1, x1, css[1] - y0), True)          # arriba, con el mismo margen
+    return False, out
+
+
 # --------------------------------------------------------------------------
 # Las cajas, medidas en Edge, y el lado de cada paso
 # --------------------------------------------------------------------------
@@ -160,7 +252,8 @@ def cajas(tarjetas: list[dict], formato: str, css, guardar: Path) -> dict[str, l
 
 
 def medir(mo, mallas: list[dict], guardar: Path) -> dict[int, dict]:
-    """Por paso: las dos cajas, lo que tapa la tarjeta de `antes`, lo que tapa ajustada en cada lado (`por`) y el lado."""
+    """Por paso: las dos cajas, lo que tapa la tarjeta de `antes`, lo que tapa ajustada en cada lado (`por`) y el lado. En el
+    horizontal, si la cuerda la toca, también el «arreglo», o None si no lo hay."""
     from .video import FORMATOS
     css = FORMATOS[mo.formato]["css"]
     ts = [t for t in mo.tarjetas if t["tipo"] == "paso"]
@@ -172,11 +265,18 @@ def medir(mo, mallas: list[dict], guardar: Path) -> dict[int, dict]:
         out[t["n"]] = {"caja": ancha, "ajustada": justa, "antes": q.pop("antes"), "por": q}
     for v, lado in zip(out.values(), elegir([v["por"] for v in out.values()], [v["antes"] for v in out.values()])):
         v["lado"] = lado
+    if css[0] > css[1]:
+        for t in ts:
+            v = out[t["n"]]
+            bien, libres = sin_roce(cuadros_del_paso(mo, t, css, palo), v["ajustada"], v["lado"], css)
+            if not bien:
+                v["arreglo"] = arreglo(libres, v["lado"])
     return out
 
 
-def poner(modelo, mo, mallas: list[dict], guardar: Path | None = None) -> None:
-    """Anota en cada tarjeta del paso de `mo` su lado, y en el horizontal su sonido sale de ahí. En los pilotos, nada."""
+def poner(modelo, mo, mallas: list[dict], guardar: Path | None = None, aviso=print) -> None:
+    """Anota en cada tarjeta del paso de `mo` su lado y, si la cuerda la toca, su arreglo: el lugar y a qué hora entra y sale. Su
+    sonido va con ella. En los pilotos, nada."""
     from .armado import PILOTOS_HECHOS
     from .montaje import CLIC
     from .video import carpeta_cuadros
@@ -187,7 +287,18 @@ def poner(modelo, mo, mallas: list[dict], guardar: Path | None = None) -> None:
     for t in mo.tarjetas:
         if t["tipo"] != "paso":
             continue
-        t["lado"] = lados[t["n"]]["lado"]
+        v, clic = lados[t["n"]], t["desde"] + CLIC
+        t["lado"] = v["lado"]
+        if v.get("arreglo"):
+            a, desde, hasta = v["arreglo"], t["desde"], t["hasta"]
+            t["lado"] = a["lado"]
+            t.update({k: a[k] for k in ("arriba", "baja") if a[k]})
+            t["desde"] = desde + a["desde"] * CADA_ROCE
+            # Hasta el final del paso, si no toca nada más; si no, afuera antes de la primera muestra en que la toca.
+            t["hasta"] = min(hasta, desde + a["hasta"] * CADA_ROCE)
+        elif "arreglo" in v:
+            aviso(f"{slug}: en el paso {t['n']} la cuerda toca la tarjeta y en ningún lugar se ve {ENTERA:.0f} s; queda como estaba")
         for e in mo.eventos:
-            if e.tipo == "tarjeta" and abs(e.t - (t["desde"] + CLIC)) < 1e-3:
+            if e.tipo == "tarjeta" and abs(e.t - clic) < 1e-3:
+                e.t = t["desde"] + CLIC
                 e.x = abs(e.x) if t["lado"] == "derecha" else -abs(e.x)

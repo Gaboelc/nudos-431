@@ -3,6 +3,7 @@
 
    Va aparte de tarjetas.js y tarjetas.css, como llamado.js, para que la página y la huella de las tarjetas de los pilotos sigan
    siendo las de antes, byte a byte: nudos/tarjetas.py lo agrega solo si alguna tarjeta trae `lado`.
+   Donde la cuerda la toca, trae también `baja` (los px que baja) o `arriba` (nudos/lado.arreglo).
    Al partirse en dos renglones, el título se queda con todo su ancho máximo; aquí queda con el de su renglón más largo. */
 (function () {
   "use strict";
@@ -37,6 +38,8 @@
       if (!p) return;
       el.classList.toggle("izquierda", p.lado === "izquierda");
       el.classList.toggle("derecha", p.lado === "derecha");
+      el.classList.toggle("arriba", !!p.arriba);
+      el.style.marginBottom = p.baja ? `${-p.baja}px` : "";
       titulo.style.width = ancho(p.titulo);
     };
     return montado;

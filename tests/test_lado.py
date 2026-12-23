@@ -85,6 +85,86 @@ def test_pone_el_lado_en_los_33_y_no_en_los_pilotos(monkeypatch, tmp_path):
         assert mo.tarjetas == _pasos() and [e.x for e in mo.eventos] == [-0.35, -0.35]
 
 
+def test_el_aire_cuenta_el_grueso_de_la_cuerda():
+    xy, r = np.array([[13.0, 14.0], [50.0, 5.0]]), np.array([2.0, 2.0])
+    assert L.al_aire(xy, r, [0, 0, 10, 10]) == 3.0 and L.al_aire(xy, r, [0, 0, 20, 20]) == -2.0
+
+
+def test_el_rato_libre_mas_largo():
+    assert L.rato([True, False, True, True, False, True, True]) == (2, 4) and L.rato([False] * 3) == (0, 0)
+
+
+def _libres(**mas):
+    """100 muestras (10 s) en cada lugar: todo tapado, salvo lo que se diga. «i», «d»: el lado; «24», «arriba»."""
+    libres = {(e, arriba, baja): [False] * 100 for e in L.LADOS for arriba, baja in ((False, 0), (False, L.BAJA), (True, 0))}
+    for k, (a, b) in mas.items():
+        e = (IZQ if k[0] == "i" else DER, "arriba" in k, L.BAJA if "24" in k else 0)
+        libres[e] = [a <= i < b for i in range(100)]
+    return libres
+
+
+@pytest.mark.parametrize("libres, sale", [
+    (dict(i=(0, 60), i24=(0, 70)), (IZQ, False, L.BAJA, 0, 70)),          # baja y sale antes
+    (dict(i=(0, 60), i24=(0, 60)), (IZQ, False, 0, 0, 60)),               # bajarla no le da más: no baja
+    (dict(i=(0, 60), d=(0, 100)), (IZQ, False, 0, 0, 60)),                # salir antes cambia menos que mudarse
+    (dict(i=(0, 40), d=(0, 100)), (DER, False, 0, 0, 100)),               # con menos de 4 s entera, se muda
+    (dict(i=(30, 100), d=(0, 60)), (IZQ, False, 0, 30, 100)),             # o entra después
+    (dict(i=(80, 100), iarriba=(0, 100)), (IZQ, True, 0, 0, 100)),        # o va arriba
+])
+def test_el_arreglo_que_menos_cambia(libres, sale):
+    assert tuple(L.arreglo(_libres(**libres), IZQ).values()) == sale
+
+
+def test_sin_cuatro_segundos_enteros_no_hay_arreglo():
+    assert L.arreglo(_libres(i24=(0, 49)), IZQ) is None and L.arreglo(_libres(i24=(0, 50)), IZQ) is not None
+    # Un paso corto que cabe entero en otro lugar sí se arregla.
+    corto = {k: [k[0] == DER] * 30 for k in _libres()}
+    assert L.arreglo(corto, IZQ)["lado"] == DER
+
+
+def _cuerda_que_llega(monkeypatch, formato="previa", desde_s=7.0):
+    """Un paso de 10 s en que la cuerda, lejos, llega a los `desde_s` a los dos lados y arriba."""
+    cajas_ = {"antes": [CAJA], "justa": [[96, 760, 700, 1004]]}
+    mo = _montaje(cajas_, monkeypatch, formato)
+    lejos, cam = mo.cuadros[0], mo.cuadros[0].camara
+    lejos.X = np.array([[0.0, 0, 0], [0.5, 0, 0]])
+    x = np.linspace(-17, 17, 60)
+    X = np.vstack([np.column_stack([x, np.full(60, y), np.zeros(60)]) for y in (-7.0, 7.0)])
+    cerca = SimpleNamespace(camara=cam, X=X, resaltado=None, visible=None)
+    mo.tarjetas = [{**_pasos()[0], "desde": 0.0, "hasta": 10.0}]
+    mo.eventos = [SimpleNamespace(tipo="tarjeta", t=montaje.CLIC, x=-0.35)]
+    mo.cuadros = [lejos if i < desde_s * 30 else cerca for i in range(300)]
+    return mo
+
+
+def test_la_tarjeta_sale_antes_de_que_la_cuerda_la_toque(monkeypatch, tmp_path):
+    libre = SimpleNamespace(spec=SimpleNamespace(slug="ocho"))
+    mo = _cuerda_que_llega(monkeypatch)
+    L.poner(libre, mo, [], tmp_path / "c.json")
+    t = mo.tarjetas[0]
+    assert t["lado"] == IZQ and t["desde"] == 0.0 and t["hasta"] == pytest.approx(7.0) and "baja" not in t
+    assert mo.eventos[0].t == pytest.approx(montaje.CLIC)
+    # Si llega muy pronto, no se fuerza: queda como estaba y se avisa.
+    mo, avisos = _cuerda_que_llega(monkeypatch, desde_s=3.0), []
+    L.poner(libre, mo, [], tmp_path / "c.json", aviso=avisos.append)
+    assert (mo.tarjetas[0]["desde"], mo.tarjetas[0]["hasta"]) == (0.0, 10.0) and "paso 1" in avisos[0]
+
+
+def test_el_sonido_entra_con_la_tarjeta(monkeypatch, tmp_path):
+    mo = _cuerda_que_llega(monkeypatch, desde_s=3.0)
+    mo.cuadros.reverse()                                  # ahora la cuerda está cerca hasta los 7 s... y se va
+    mo.cuadros = mo.cuadros[90:] + mo.cuadros[-1:] * 90   # hasta los 4 s
+    L.poner(SimpleNamespace(spec=SimpleNamespace(slug="ocho")), mo, [], tmp_path / "c.json")
+    t = mo.tarjetas[0]
+    assert t["desde"] == pytest.approx(4.0) and t["hasta"] == 10.0 and mo.eventos[0].t == pytest.approx(4.0 + montaje.CLIC)
+
+
+def test_en_el_reel_no_se_arregla_nada(monkeypatch, tmp_path):
+    mo = _cuerda_que_llega(monkeypatch, "previa-vertical")
+    L.poner(SimpleNamespace(spec=SimpleNamespace(slug="ocho")), mo, [], tmp_path / "c.json")
+    assert (mo.tarjetas[0]["desde"], mo.tarjetas[0]["hasta"]) == (0.0, 10.0)
+
+
 def test_las_cajas_se_miden_una_vez_y_otra_si_cambia_un_titulo(monkeypatch, tmp_path):
     veces = []
     monkeypatch.setattr(L, "_medir_cajas", lambda ts, f, css: veces.append(f) or {"antes": [CAJA], "justa": [CAJA]})
@@ -142,3 +222,18 @@ def test_edge_ajusta_la_tarjeta_y_la_pone_en_su_lado(con_chrome, formato, css, m
     assert out[None][0]["renglones"] == 2 and out[IZQ][0]["sobra"] < 45     # el de dos renglones ya no lleva vidrio vacío
     if formato == "vertical":
         assert all(q["bottom"] < 0.25 * css[1] for q in out[DER])
+
+
+def test_edge_baja_la_tarjeta_y_la_pone_arriba(con_chrome):
+    """`baja` y `arriba` la corren sin cambiarle el tamaño, como la calcula nudos/lado.sin_roce."""
+    from nudos.imprimir import chrome
+    medir = "(t) => { window.cuadro(t); const b = document.querySelector('.t-paso').getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; }"
+    cs = []
+    with chrome() as nav:
+        for mas in ({}, {"baja": L.BAJA}, {"arriba": True}):
+            pg = nav.new_page(viewport={"width": CSS[0], "height": CSS[1]})
+            pg.set_content(T.pagina_video(_pasos(lado=IZQ, **mas), "horizontal"), wait_until="load")
+            pg.evaluate("() => window.listo")
+            cs.append(pg.evaluate(medir, 2.3))
+    (x0, y0, x1, y1), baja, arriba = cs
+    assert np.allclose(baja, [x0, y0 + L.BAJA, x1, y1 + L.BAJA], atol=1) and np.allclose(arriba, [x0, CSS[1] - y1, x1, CSS[1] - y0], atol=1)
