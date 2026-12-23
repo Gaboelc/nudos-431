@@ -25,6 +25,7 @@ NUDOS = ("vuelta-de-braza",)
 RODEA = 2.0, 10.0       # d y grados: la cuerda ya rodea el poste si en ese largo gira eso alrededor de él
 MAXIMO = 20.0           # s: lo más que dura la corrida (la cola sale a los 16)
 ABRAZA = 0.5            # vueltas: con menos de media, la cuerda solo pasa por un lado del palo
+EMPALMA = 6.0           # d de la cola en que se reparte lo que su punta queda corrida de la del paso bien hecho
 QUIETO = 0.5            # d: el nudo bien hecho ya aguanta si en VENTANA nada se mueve más que esto
 VENTANA = 0.5           # s
 
@@ -32,6 +33,39 @@ VENTANA = 0.5           # s
 def va_acostado(spec) -> bool:
     """Si la falla del error es la de este módulo."""
     return E.va_en_un_poste(spec) and spec.slug in NUDOS
+
+
+def _con_su_cola(E, P):
+    """La pose E del error con la cola de la pose P del paso bien hecho, que pasa por encima del palo.
+    `animar.pose_con_ficha` la acuesta otra vez en línea recta, sin mirar el anfitrión: en el paso 3 de la braza
+    entraba 3,7 d en el palo, y el motor no podía llegar a la pose ni salir de ella."""
+    s = np.arange(len(E.X)) * E.h - (E.o + E.largo)
+    cola = s > 0
+    k = int(np.argmax(cola)) - 1
+    u = np.clip(s[cola] / EMPALMA, 0.0, 1.0)[:, None]
+    X = np.array(E.X, float)
+    X[cola] = P.X[cola] + (X[k] - P.X[k]) * (1 - u * u * (3 - 2 * u))
+    return replace(E, X=X)
+
+
+@contextmanager
+def atando(spec):
+    """Mientras se ata el error de un nudo de este módulo, `animar.pose_error` da la pose con su cola por encima del
+    palo. No se corrige allá porque ese archivo entra al sello del atado de los 36."""
+    if not va_acostado(spec):
+        yield
+        return
+    from . import animar
+    antes = animar.pose_error
+
+    def pose_error(modelo):
+        A, E = antes(modelo)
+        return A, _con_su_cola(E, next(p for p in animar.poses_video(modelo) if p.n == E.n))
+    animar.pose_error = pose_error
+    try:
+        yield
+    finally:
+        animar.pose_error = antes
 
 
 def donde_rodea(X, poste) -> int:

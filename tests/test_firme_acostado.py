@@ -98,3 +98,27 @@ def test_la_braza_se_termina_con_el_error(monkeypatch):
         # La construida va renumerada: se compara cruce por cruce a lo largo de la cuerda.
         al_reves = [b[:-1] for b, m in zip(p.secuencia, r.secuencia, strict=True) if b[-1] != m[-1]]
         assert al_reves == ["1", "1"], (p.secuencia, r.secuencia)
+
+
+def test_la_cola_del_error_pasa_por_encima_del_palo():
+    """La pose del error se armaba con la cola acostada en línea recta, por dentro del palo. Va como la del paso bien
+    hecho, desde donde sale su chicote, y en los demás nudos no se cambia nada."""
+    from nudos import animar as A
+    from nudos.construir import construir
+    spec = cargar("vuelta-de-braza")
+    m, poste, antes = construir(spec), solido(spec.anfitrion), A.pose_error
+    bien = next(p for p in A.poses_video(m) if p.n == spec.error.paso)
+    assert poste.penetracion(antes(m)[1].X) > 1
+    with F.atando(spec):
+        _, E3 = A.pose_error(m)
+        assert A.pose_error is not antes
+    assert A.pose_error is antes
+    assert poste.penetracion(E3.X) < 0.05
+    k = int((E3.o + E3.largo) / E3.h)
+    assert np.array_equal(E3.X[:k], antes(m)[1].X[:k])                       # lo atado no cambia
+    lejos = k + round(F.EMPALMA / E3.h) + 1
+    assert np.allclose(E3.X[lejos:], bien.X[lejos:])                          # ni el resto de la cola
+    pasos = np.linalg.norm(np.diff(E3.X, axis=0), axis=1)[k - 1:]
+    assert pasos.max() < 1.01 * E3.h and pasos.min() > 0.99 * np.linalg.norm(np.diff(bien.X, axis=0), axis=1).min()
+    with F.atando(cargar("ballestrinque")):
+        assert A.pose_error is antes

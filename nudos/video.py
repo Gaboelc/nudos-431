@@ -287,9 +287,10 @@ def errores(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = Fa
         return None
     t = time.time()
     aviso(f"  {spec.slug}: atando el error con el motor (unos 20 min)")
-    e = animar_error(spec, modelo)
-    pasos = pasos_con_error(spec)
-    tramos = terminar_con_error(spec, modelo, pasos)
+    with firme_acostado.atando(spec):
+        e = animar_error(spec, modelo)
+        pasos = pasos_con_error(spec)
+        tramos = terminar_con_error(spec, modelo, pasos)
     # Con el error en el último paso no queda nada por atar: el nudo ya está terminado con el error.
     T = [np.asarray(tramos[0].X[0] if tramos else e.X[-1], float)] + [np.asarray(x, float) for tr in tramos for x in tr.X[1:]]
     visible, otras = {}, {}

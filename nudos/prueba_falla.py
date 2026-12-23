@@ -62,14 +62,16 @@ def _piezas_del_error(modelo, aviso=print) -> dict[str, dict]:
     out = {}
     t = time.time()
     A, B = pose_error(modelo)
-    e = animar_error(spec, modelo)
+    with firme_acostado.atando(spec):
+        e = animar_error(spec, modelo)
     out["error"] = _pieza(e.X, e.fases, e.fallas, e.medidas, B.resaltado,
                           extra={"desde": A.n, "tramo": [list(A.tramo_ficha()), list(B.tramo_ficha())]})
     aviso(f"  {spec.slug}, error: {len(e.X)} cuadros, {len(e.fallas)} fallas, {time.time() - t:.0f} s")
     t = time.time()
     pasos = pasos_con_error(spec)
     PE = poses_con_error(modelo, pasos)
-    tramos = terminar_con_error(spec, modelo, pasos)
+    with firme_acostado.atando(spec):
+        tramos = terminar_con_error(spec, modelo, pasos)
     X, fases, fallas = [tramos[0].X[0] if tramos else e.X[-1]], {}, []
     for tr, P in zip(tramos, PE[1:]):
         f0 = len(X) - 1
