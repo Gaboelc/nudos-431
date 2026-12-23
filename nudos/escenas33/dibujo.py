@@ -18,6 +18,7 @@ from pathlib import Path
 
 import numpy as np
 
+from .. import mece33
 from .previa import FPS_PREVIA, camaras, linea
 
 # El estilo de la cuerda de cada escena: el de la copia de su lugar. El viento de la tienda, crema en el tensor y en la
@@ -195,6 +196,7 @@ def lote(e, escena: str, slug: str, carpeta: Path, cuadros: list[tuple[int, str]
             t["telas"] = telas[i]
         trabajos.append(t)
     datos["cuadros"] = {"toldo": None, "trabajos": trabajos}
+    mece33.poner(datos, e, escena, carpeta, ancho / alto, aviso)        # el pasto, solo en las escenas con viento
     motor, _ = motor_y_muestras(MOTOR_VIDEO)
     ruta = carpeta / "lote.json"
     ruta.write_text(json.dumps({"motor": motor, "ajustes": {**AJUSTES_MOTOR[motor], "muestras": muestras},
@@ -205,11 +207,11 @@ def lote(e, escena: str, slug: str, carpeta: Path, cuadros: list[tuple[int, str]
 
 
 def dibujar(ruta: Path, aviso=print) -> None:
-    """Llama a Blender con el lote (render/blender/lugares.py)."""
+    """Llama a Blender con el lote: render/blender/lugares.py o, si mece su pasto, render/blender/mece.py."""
     from ..blender import ejecutable
     from ..lugares import RENDER_LUGARES
     orden = [ejecutable(), "--background", "--factory-startup", "--python-exit-code", "1", "--python",
-             str(RENDER_LUGARES), "--", "--lote", str(ruta)]
+             str(mece33.guion(ruta) or RENDER_LUGARES), "--", "--lote", str(ruta)]
     t0 = time.time()
     with open(ruta.parent / "blender.log", "w", encoding="utf-8") as log:
         r = subprocess.run(orden, stdout=log, stderr=subprocess.STDOUT)
