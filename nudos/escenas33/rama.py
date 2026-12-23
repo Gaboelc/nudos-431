@@ -78,6 +78,9 @@ EN_SU_LUGAR = 10.0      # d: lo más que el puño queda corrido, a lo largo de l
 GANCHO = 3.0            # d: lo más que la cuerda puede volver a subir en su camino de la rama a la mano
 ONDULA = 1.3            # veces: lo más que un cuadro va más ondulado que los de antes y los de después
 ONDULA_VECINOS = 90     # cuadros: hasta dónde se miran
+CORTE = 5.5             # s: del tiro, cuando el puño sale de la toma de la rama y se pasa a verlo colgado
+GIRA_DE = (0.2256, 0.856)       # la parte del apretado en que la cámara se acerca y da la vuelta (Gabriel, 22 dic: «Apruebo»)
+ACERCA = (1.1 / 1.4, 1.3 / 2.15)        # veces que se acerca, en el horizontal y en el vertical
 LADO = (45.0, 30.0)     # grados a la derecha y hacia arriba del frente de la ficha: la esquina del puño donde se cruzan los tres
                         # juegos de vueltas. De frente se le ven los huecos, y apretado parece flojo (la gestora, 22 dic)
 LIBRA = PUNO_R + 0.5      # d: el radio del puño y un poco más: lo que tiene que pasar del centro del puño a la rama
@@ -452,6 +455,33 @@ def con_el_nudo(tiro: list, Xf, h: float, mira, cara=(0.0, 0.0, 1.0)) -> tuple[l
     return X, larga
 
 
+def _ejes(d) -> np.ndarray:
+    """El marco de una cámara que mira desde la dirección d: su derecha, su arriba y d."""
+    d = _u(d)
+    r = _u(np.cross(Z, d))
+    return np.array([r, np.cross(d, r), d])
+
+
+def al_apretar(foco, toma, lado, a: int, b: int) -> tuple[np.ndarray, np.ndarray]:
+    """La cámara de «puno-cerca» en cada cuadro hasta el b (posición y mira, en el horizontal): mientras se aprieta el puño
+    (de a a b) se acerca a él y da la vuelta hasta mirarlo desde `lado`, donde se cruzan los tres juegos de vueltas, con el
+    puño en el mismo punto del cuadro. Y cuánto más se acerca en el vertical."""
+    F, c = np.asarray(foco, float), np.r_[np.asarray(toma["pos"], float), np.asarray(toma["target"], float)]
+    d = _u(c[:3] - c[3:])
+    lado = _u(lado)
+    az, el = np.arctan2(d[1], d[0]), np.arcsin(d[2])
+    gira, sube = np.arctan2(lado[1], lado[0]) - az, np.arcsin(lado[2]) - el
+    p, q = _ejes(d) @ (c[:3] - F), _ejes(d) @ (c[3:] - F)
+    t = np.array([float(P.suave((k - a - GIRA_DE[0] * (b - a)) / ((GIRA_DE[1] - GIRA_DE[0]) * max(b - a, 1))))
+                  for k in range(b + 1)])
+    out = np.empty((b + 1, 6))
+    for k, w in enumerate(t):
+        m = _ejes([np.cos(az + gira * w) * np.cos(el + sube * w), np.sin(az + gira * w) * np.cos(el + sube * w),
+                   np.sin(el + sube * w)])
+        out[k] = np.r_[F + ACERCA[0] ** w * p @ m, F + ACERCA[0] ** w * q @ m]
+    return out, (ACERCA[1] / ACERCA[0]) ** t
+
+
 def armar(Xs: list, visible: list, fases: dict, fallas: list, s: Rama, foco, toma, h: float, bola=None, tira=tirar,
           mira=None, aviso=print) -> Escena33:
     """La escena con los cuadros del atado `Xs` (en el marco de la ficha, del firme al chicote, con lo `visible`, sus fases
@@ -470,7 +500,9 @@ def armar(Xs: list, visible: list, fases: dict, fallas: list, s: Rama, foco, tom
     cola = np.linspace([0.0, PISA + 1.0, P.SUELO], [0.0, PISA + COLA, P.SUELO], int(COLA))
     nudo, sigue = con_el_nudo([np.asarray(q, float) + O for q in t.X], Xs[-1], h, _u(np.cross(Z, s.eje) if mira is None else np.asarray(mira, float)), cara())
     corte = len(X)
-    fases["lanzar"] = (corte, corte + len(nudo) - 1)
+    # El tiro, en dos: hasta que el puño sale de la toma de la rama, y lo que falta para que quede colgando.
+    pasa = min(corte + int(round(CORTE * P.FPS)), corte + len(nudo) - 1)
+    fases["lanzar"], fases["cuelga"] = (corte, pasa), (pasa, corte + len(nudo) - 1)
     X += nudo
     # Donde se pisa, la cuerda que baja de la rama se curva hacia la tierra, en `PIE` d a cada lado, como en el lugar.
     larga += [P.redondear(np.vstack([q, cola + O]), len(q) - 1 - PIE, len(q) - 1 + PIE) for q in sigue]
@@ -506,4 +538,13 @@ def escena(spec, modelo, tramos, aviso=print) -> Escena33:
     Xs, visible, fases, fallas = P.seguidos_creciendo(tramos, len(spec.pasos), h)
     T = PL.tomas(l, None, 16 / 9)
     desde = np.subtract(T["puno-colgado"]["pos"], T["puno-colgado"]["target"])
-    return armar(Xs, visible, fases, fallas, la_del_lugar(l), p["puno"], T["puno"], h, mira=desde, aviso=aviso)
+    e = armar(Xs, visible, fases, fallas, la_del_lugar(l), p["puno"], T["puno"], h, mira=desde, aviso=aviso)
+    con_su_camara(e, T)
+    return e
+
+
+def con_su_camara(e: Escena33, tomas: dict) -> None:
+    """Le pone a la escena la cámara de «puno-cerca» (`al_apretar`)."""
+    lado = marco_del_atado(np.zeros(3), np.zeros(3), tomas["puno"])[:3, :3] @ cara()
+    c, alto = al_apretar(e.datos["centro"], tomas["puno-cerca"], lado, *e.fases["apretar"])
+    e.datos["sigue"], e.datos["acerca_alto"] = {"puno-cerca": c}, {"puno-cerca": alto}

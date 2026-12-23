@@ -11,6 +11,7 @@ Unidades: diámetros (8 mm), newtons y segundos.
 """
 from __future__ import annotations
 
+from contextlib import contextmanager
 from dataclasses import dataclass
 
 import numpy as np
@@ -22,6 +23,19 @@ VEL = 4.0               # d/s: la mano que tira
 FUERZA = 18.0           # N: la fuerza máxima de la mano (con 18, 3,6 m de cuerda quedan con 6,2 d de comba)
 RECORRIDO = 12.0        # d: lo más que tira
 REPARTE = 6             # nodos antes de la mano en que se reparte el doblez de la cuerda donde la mano la toma
+
+
+@contextmanager
+def _con_aire(visc: float | None):
+    """El aire de `usar` en `visc` (N·s/d por nodo) mientras dura el bloque; con None, el suyo. `usar` lo lee de su módulo, que
+    es también de los pilotos: aquí se cambia y se deja como estaba, también si falla."""
+    from ..fisica import usar as U
+    antes = U.VISC_USO
+    try:
+        U.VISC_USO = antes if visc is None else visc
+        yield
+    finally:
+        U.VISC_USO = antes
 
 
 @dataclass
@@ -44,9 +58,10 @@ def comba(P) -> float:
 
 
 def tensar(P0, hacia=None, fuerza: float = FUERZA, vel: float = VEL, recorrido: float = RECORRIDO,
-           maximo: float = 6.0) -> Tensada:
+           maximo: float = 6.0, aire: float | None = None) -> Tensada:
     """El tramo P0 (del principio, que no se mueve, a la punta) tirado de su punta hacia `hacia` (por omisión, la
-    dirección con que llega a la punta) con `fuerza` N como mucho, hasta que la cuerda la aguanta."""
+    dirección con que llega a la punta) con `fuerza` N como mucho, hasta que la cuerda la aguanta. `aire`: el del
+    motor (N·s/d por nodo), si no es el de `usar`."""
     from ..fisica.usar import Mano, usar
     from . import puesto as P
     P0 = np.asarray(P0, float)
@@ -55,7 +70,8 @@ def tensar(P0, hacia=None, fuerza: float = FUERZA, vel: float = VEL, recorrido: 
         hacia = P0[-1] - P0[-1 - TOMA]
     quietos = Mano(np.arange(QUIETOS), hacia, velocidad=0.0, fuerza=SOSTIENE)
     mano = Mano(np.arange(n - TOMA, n), hacia, velocidad=vel, fuerza=fuerza, recorrido=recorrido)
-    u = usar(P0, [quietos, mano], solido=None, maximo=maximo)
+    with _con_aire(aire):
+        u = usar(P0, [quietos, mano], solido=None, maximo=maximo)
     # La mano mueve sus nodos juntos, sin doblarlos: la cuerda tensa dobla de golpe donde la mano la toma. Ese doblez
     # se reparte en los `REPARTE` nodos de antes, para que no se vea una esquina.
     X = [P.redondear(Q, n - TOMA - REPARTE, n - TOMA) for Q in u.X]

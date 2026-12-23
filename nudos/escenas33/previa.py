@@ -42,7 +42,9 @@ LINEAS = {
 }
 LINEAS["saco-de-arroz"] = {
     "lugar": "cocina",
-    "fases": [(("paso 1", "paso 5"), 4.0, "saco"), ("apretar", 1.0, "saco-cerca"), ("levantar", 1.0, "saco-sube")],
+    "fases": [(("paso 1", "paso 5"), 4.0, "saco"), ("apretar", 1.0, "saco-cerca"),
+              ("levantar", 1.0, "saco-sube-cerca")],
+    "vertical": {"saco-sube-cerca": ("saco-pie", "saco-nudo")},
     "final": ["saco-cerca", "saco-lejos"],
 }
 LINEAS["viento-a-la-estaca"] = {
@@ -56,6 +58,12 @@ LINEAS["viento-a-la-anilla"] = {
     "fases": [(("paso 1", "paso 4"), 4.0, "anilla"), ("apretar", 1.0, "anilla-cerca"), ("viento", 1.0, "anilla-tensa"),
               ("soltar", 1.0, "anilla")],
     "final": ["anilla-tensa", "tienda-costado"],
+}
+LINEAS["viento-al-arbol"] = {
+    "lugar": "tienda",
+    "fases": [(("paso 1", "paso 5"), 4.0, "arbol"), ("apretar", 1.0, "arbol-cerca"), ("viento", 1.0, "arbol-viento")],
+    "cortes": {"viento": ((0.0, "arbol-viento"), (3.0, "arbol-rafaga"), (12.0, "arbol-lejos"))},      # los de sus planos
+    "final": [],
 }
 LINEAS["driza-en-la-roldana"] = {
     "lugar": "asta",
@@ -92,7 +100,8 @@ LINEAS["asta-de-dos-palos"] = {
 }
 LINEAS["rama-alta"] = {
     "lugar": "arboles",
-    "fases": [(("paso 1", "paso 5"), 4.0, "puno"), ("apretar", 3.0, "puno-cerca"), ("lanzar", 1.0, "rama")],
+    "fases": [(("paso 1", "paso 5"), 4.0, "puno"), ("apretar", 3.0, "puno-cerca"), ("lanzar", 1.0, "rama"),
+              ("cuelga", 1.0, "puno-colgado")],
     "final": ["puno-colgado", "rama-lejos"],
 }
 LINEAS["balde-en-el-poste"] = {
@@ -101,21 +110,35 @@ LINEAS["balde-en-el-poste"] = {
               ("llenar", 1.0, "balde-colgado")],
     "final": ["poste-balde-cerca", "balde-lejos"],
 }
+LINEAS["atado-de-lena"] = {
+    "lugar": "lena",
+    "fases": [(("paso 1", "paso 5"), 4.0, "braza"), ("apretar", 1.0, "braza-cerca"), ("subir", 1.0, "atado-sube"),
+              ("en el aire", 1.0, "braza-arriba"), ("bajar", 1.0, "atado-sube"), ("deshacer", 4.0, "braza-cerca"),
+              ("soltar", 1.0, "braza-suelta")],
+    "final": ["braza-suelta", "lena-oeste"],
+}
 MANTA = (0.80, 0.74, 0.62)
 BALDE, ALAMBRE = (0.23, 0.41, 0.63), (0.45, 0.45, 0.47)
 BANDERA = (0.15, 0.25, 0.65)
 ESQUINA = 25.0          # d: la mitad del pedazo de lona de la previa del ojal, que llega 5 d más allá del ojal
 
 
-def linea(e, escena: str) -> list[tuple[int, str]]:
-    """El cuadro de la escena y la toma de cada cuadro de la previa."""
+def linea(e, escena: str, vertical: bool = False) -> list[tuple[int, str]]:
+    """El cuadro de la escena y la toma de cada cuadro de la previa. En el vertical, las tomas de `vertical` se parten en
+    dos: la primera, `planos.AL_PIE` s, y la segunda, lo que queda. Una fase con `cortes` cambia de toma en esos segundos
+    de la previa."""
+    from ..planos import AL_PIE
     L = LINEAS[escena]
+    en_dos = L.get("vertical", {}) if vertical else {}
     out = []
     for fase, vel, toma in L["fases"]:
         de, a = (fase, fase) if isinstance(fase, str) else fase
         f0, f1 = e.fases[de][0], e.fases[a][1]
         n = int(round((f1 - f0) / FPS / vel * FPS_PREVIA))
-        out += [(int(round(f0 + (f1 - f0) * i / max(n, 1))), toma) for i in range(n)]
+        una, otra = en_dos.get(toma, (toma, toma))
+        cortes = L.get("cortes", {}).get(fase) or ((0.0, una), (AL_PIE, otra))
+        out += [(int(round(f0 + (f1 - f0) * i / max(n, 1))), [t for s, t in cortes if s * FPS_PREVIA <= i][-1])
+                for i in range(n)]
     ultimo = len(e.X) - 1
     n = int(round(QUIETO * FPS_PREVIA))
     # Con `final_con` (una fase), las tomas del final muestran lo último de ella, en vez de la escena quieta.
@@ -159,6 +182,9 @@ def camaras(e, escena: str, lugar, lin: list, tomas: dict) -> np.ndarray:
         else:
             continue
         camara[i] = como_la_toma(c, base[t], tomas[t])
+        if tomas[t]["aspecto"] < 1.0 and t in e.datos.get("acerca_alto", {}):
+            F = np.tile(np.asarray(e.datos["centro"], float), 2)        # en el vertical, lo que se acerca de más
+            camara[i] = F + e.datos["acerca_alto"][t][k] * (camara[i] - F)
     return camara
 
 
@@ -350,6 +376,15 @@ def objetos_previa(escena: str, e, cuadros: list[int]) -> list[dict]:
         for k in (1, 2, 3):
             p = l.objeto(f"estaca-{k}").datos
             out.append({"tipo": "cilindro", "a": p["a"], "b": p["b"], "r": p["r"], "color": MADERA, "matriz": quieto})
+    if escena == "viento-al-arbol":
+        # El árbol, un cilindro (junto al nudo lo es), y la tienda, una caja que termina en el palo de atrás.
+        from .. import lugares as L
+        l = L.lugar("tienda")
+        o, c = l.objeto("arbol").datos, np.asarray(l.objeto("anilla-palo-atras").datos["centro"], float)
+        out.append({"tipo": "cilindro", "a": [*o["en"], 0.0], "b": [*o["en"], 400.0], "r": o["r"], "color": MADERA,
+                    "matriz": quieto})
+        medio = [L.TIENDA_L / 2, L.TIENDA_A / 2, c[2] / 2 - 2.0]
+        out.append({"tipo": "caja", "centro": [0.0, 0.0, medio[2]], "medio": medio, "color": LONA, "matriz": quieto})
     if escena in ("viento-a-la-estaca", "viento-a-la-anilla"):
         from .. import lugares as L
         from .tensor import VIENTO
@@ -403,6 +438,26 @@ def objetos_previa(escena: str, e, cuadros: list[int]) -> list[dict]:
             en = np.asarray(o["en"], float)
             out.append({"tipo": "cilindro", "a": en.tolist(), "b": (en + [0.0, 0.0, o.get("alto", 6.0)]).tolist(),
                         "r": o["r"], "color": BANDERA, "matriz": np.asarray(mov)[cuadros]})
+    if escena == "atado-de-lena":
+        # Los palitos del atado, que se mueven con él; el tronco de al lado, el árbol y la rama.
+        from .. import lugares as L
+        l = L.lugar("lena")
+        at, mov = e.datos["atado"], np.asarray(e.movimientos["atado"])[cuadros]
+        a, b = np.asarray(at["a"], float), np.asarray(at["b"], float)
+        w = (b - a) / np.linalg.norm(b - a)
+        u, v = np.cross(w, [0.0, 0.0, 1.0]), np.array([0.0, 0.0, 1.0])
+        for i, q in enumerate(at["palitos"]):
+            c = q["u"] * u + q["v"] * v
+            out.append({"tipo": "cilindro", "a": (a + c - q["antes"] * w).tolist(), "b": (b + c + q["despues"] * w).tolist(),
+                        "r": q["r"], "color": tuple(m * (0.8 + 0.1 * (i % 4)) for m in MADERA), "matriz": mov})
+        q = l.objeto("tronco-10").datos
+        out.append({"tipo": "cilindro", "a": q["a"], "b": q["b"], "r": float(np.mean(q["r"])), "color": MADERA, "matriz": quieto})
+        out.append({"tipo": "cilindro", "a": [*L.ARBOL_LENA, 0.0], "b": [*L.ARBOL_LENA, 700.0], "r": L.ARBOL_LENA_R,
+                    "color": MADERA, "matriz": quieto})
+        r = l.objeto("rama").datos
+        for q in np.arange(-15.0, 320.0, 5.0):
+            (a, _, _), (b, _, _), g = (L.en_la_rama(r, v) for v in (q, q + 5.0, max(q + 2.5, 0.0)))
+            out.append({"tipo": "cilindro", "a": a.tolist(), "b": b.tolist(), "r": g[1], "color": MADERA, "matriz": quieto})
     if escena == "rama-alta":
         # El árbol A y su rama, con su grosor.
         from .. import lugares as L

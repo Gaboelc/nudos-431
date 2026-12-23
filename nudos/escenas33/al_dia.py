@@ -137,6 +137,44 @@ def guardados(carpeta) -> list:
                       z[f"t{k}v"].tolist() if t.get("visible") else None) for k, t in enumerate(info["tramos"])]
 
 
+def _otro_que_la_ficha(datos: dict, ficha: dict) -> list[str]:
+    """En qué se aparta la especificación de una pieza del lugar de la ficha, sin contar lo que cambia por el poste: su
+    radio, el encuadre y lo que va sobre la mesa, todo corrido lo mismo hacia afuera (`atar-lugar`)."""
+    fallas = [k for k in sorted({*datos, *ficha} - {"anfitrion", "encuadre", "segmentos"}) if datos.get(k) != ficha.get(k)]
+    a, b = ({k: v for k, v in (d.get("anfitrion") or {}).items() if k != "radio"} for d in (datos, ficha))
+    fallas += ["anfitrion"] if a != b else []
+    sa, sb = datos.get("segmentos") or {}, ficha.get("segmentos") or {}
+    corridos = set()
+    for k in sorted({*sa, *sb}):
+        p, q = sa.get(k), sb.get(k)
+        if not (isinstance(p, list) and isinstance(q, list)):
+            fallas += [f"segmentos.{k}"] if p != q else []
+        elif len(p) != len(q) or any(x[0] != y[0] for x, y in zip(p, q)):
+            fallas.append(f"segmentos.{k}")
+        else:
+            corridos |= {round((x[1] - y[1]) * (1 if y[1] > 0 else -1), 6) for x, y in zip(p, q)}
+    return fallas + (["segmentos: no todo va corrido lo mismo"] if len(corridos) > 1 else [])
+
+
+def modelo_del_lugar(carpeta, slug: str):
+    """El modelo de una pieza del lugar, con la especificación que guardó en su carpeta al atarse. Si no es la ficha de hoy
+    con otro poste, la pieza es vieja (`AtadoViejo`). Sin importar las recetas: con ellas aquí, cambiar una mandaría a
+    atar los 36 de nuevo."""
+    from pathlib import Path
+
+    import yaml
+
+    from .. import SPECS
+    from ..construir import construir
+    from ..spec import desde_datos
+    datos, ficha = (yaml.safe_load(p.read_text(encoding="utf-8"))
+                    for p in (Path(carpeta) / f"{slug}-lugar.yaml", SPECS / f"{slug}.yaml"))
+    if otro := _otro_que_la_ficha(datos, ficha):
+        raise AtadoViejo(f"{slug}: la pieza de su lugar se ató con otra ficha que la de hoy; hay que volver a atarla. "
+                         "Cambió: " + ", ".join(otro))
+    return construir(desde_datos(datos, f"{slug} (lugar)"))
+
+
 def main(nudos: list[str]) -> int:
     import os
     os.environ["NUDOS_MOTOR"] = "1"

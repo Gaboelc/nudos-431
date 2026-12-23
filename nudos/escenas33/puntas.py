@@ -22,6 +22,7 @@ MARGEN_ARBOL = 5.0       # d: lo que se alejan los cotes del árbol, además de 
 MARGEN_POSTE = 0.0
 FIRME = 18.5             # d: de la cara del poste (más el margen) a donde termina el firme de la media llave: 7 d después del último
                          # cote, donde ya va en su línea; de ahí sigue la cuerda de la escena
+FIRME_SALE = 7.0         # d: de la cara del poste (más el margen) a donde el firme ya salió del último cote (`_por_su_linea`)
 FIRME_ANILLA = 18.0      # d: lo mismo, del nudo de liberación
 CHICOTE = 12.0           # d: lo que se alarga el chicote de la ficha, que termina al salir del último cote (un palmo)
 CHICOTE_DOBLA = 2.0      # d: y el radio con que termina de caer: ya sale hacia abajo
@@ -84,6 +85,16 @@ def _desde(X, y: float) -> np.ndarray:
     return np.vstack([p, X[i:]])
 
 
+def _por_su_linea(X, y: float) -> np.ndarray:
+    """La media llave X (el firme primero) con el firme derecho sobre x = 0 desde `y`, donde ya salió del último cote. Apretada,
+    los cotes corren 0,7 d a lo largo del poste, y el firme de la ficha llega sesgado a su punta, que está sujeta: en la escena
+    sigue, y su línea no caía donde el tendedero la espera (0,4 d). Se corre el nudo entero, y el firme sale derecho."""
+    X = np.array(X, float)
+    x = float(_desde(X, y)[0, 0])
+    X[X[:, 1] < y, 0] = x
+    return X - [x, 0.0, 0.0]
+
+
 def hacia(eje, r: float, meta) -> np.ndarray:
     """En planta, hacia dónde sale el firme de la media llave de un poste de radio r en `eje` para que su línea pase por
     `meta`: el firme toca el poste de lado, no en medio."""
@@ -103,6 +114,7 @@ def media_llave(eje, r: float, z: float, meta, margen: float = MARGEN_POSTE, tro
     # El eje del poste (x) va hacia arriba: las vueltas bajan, y el chicote sale hacia abajo.
     R = np.column_stack([Z, -d, np.cross(Z, -d)])
     o = np.array([float(eje[0]), float(eje[1]), z])
+    X = _por_su_linea(X, -(r + margen + FIRME_SALE))
     Y = (_desde(X, -(r + margen + FIRME)) - [0.0, 0.0, zc]) @ R.T + o
     A, q, _ = P.arco(Y[-1], P.salida(Y, len(Y) - 1, +1), -Z, CHICOTE_DOBLA, lado=d)
     Y = np.vstack([Y, A[1:], q - np.linspace(0.0, CHICOTE, 60)[1:, None] * Z])

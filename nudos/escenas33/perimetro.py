@@ -10,8 +10,8 @@ Lo que se ve (los planos aprobados el 8 dic, `tasks/t/planos-33.md`, y su diseñ
    principio y, debajo, el del final, cada uno con su chicote (Gabriel, 21 dic: «A, pero también el perímetro»). Al
    final, la cuerda de la estaca 1 a la 2 sube de la tierra a su comba. Entre la 2 y la 3 la cuerda queda floja (`FLOJA`):
    «la cuerda queda floja hacia la siguiente».
-3. **Tensar,** con el motor (`tensar`): la mano tira de la cuerda en la estaca 3 hasta que queda con la comba del
-   lugar; el ballestrinque de la estaca 2 no se corre.
+3. **Tensar,** con el motor (`tensar`): la mano tira de la cuerda en la estaca 3 hasta que queda tan tensa como
+   los demás tramos (`COMBA`); el ballestrinque de la estaca 2 no se corre.
 
 Los ballestrinques quedan como la copia del lugar (`lugares._poner_perimetro`): el poste de la ficha es la estaca, y
 el nudo gira alrededor de ella para que sus dos puntas vayan hacia las estacas de al lado. Aquí el firme va siempre
@@ -42,8 +42,12 @@ LEVANTA_MANO = 30.0      # d: lo que sube la mano a medio camino
 MANO_CURVA = 15.0        # d: las asas de la cuerda acostada: dobla enseguida hacia la tierra
 ACOSTADA = 0.6           # la comba de la cuerda acostada, por el largo del tramo: llega a la tierra
 MANO_TENSA = 10.0        # d: las asas de la cuerda tensa: dobla al salir del nudo y sigue derecha
+COMBA = 3.0              # d: la de los demás tramos, igual a la del tensado (Gabriel, 23 dic: «Todos tensos»); la del
+                         # lugar, `lugares.PERIMETRO_COMBA`, sigue en 6
 FLOJA = 20.0             # d: la comba de la cuerda entre la estaca 2 y la 3 antes de tensarla
-TENSA_FUERZA = 9.0       # N: con esto la mano deja ese tramo con la comba del lugar (6,3 d, medido el 21 dic)
+TENSA_FUERZA = 9.0       # N: lo que tira la mano
+TENSA_AIRE = 3e-6        # N·s/d por nodo: casi sin aire (Gabriel, 22 dic: «El de la derecha»): la cuerda queda tensa en 3,2 s y
+                         # con 3,0 d de comba; con el de `usar`, en 6,4 s y con 5,9
 TENSA_MAXIMO = 8.0       # s: lo más que dura tensar
 H_TRAMO = 1.5            # d: entre nodo y nodo de las cuerdas de un nudo a otro
 JUNTOS = 2.2             # d: en la estaca 1, el nudo del principio queda esto más arriba de la cuerda, y el del final, más
@@ -241,7 +245,7 @@ def armar(Xs: list, fases: dict, fallas: list, pies: list, zc: float, alto: floa
     floja = cuerdas[clave]["pos"][-1]
     floja = floja[np.all(np.isfinite(floja), axis=1)]
     aviso(f"  tensar: {len(floja)} nodos, comba {comba_de(floja):.1f} d")
-    ten = tensar(floja, fuerza=TENSA_FUERZA, maximo=TENSA_MAXIMO)
+    ten = tensar(floja, fuerza=TENSA_FUERZA, maximo=TENSA_MAXIMO, aire=TENSA_AIRE)
     fases = dict(fases)
     fases["las otras estacas"] = (n_atado - 1, fin_estacas)
     fases["tensar"] = (fin_estacas, fin_estacas + len(ten.X) - 1)
@@ -365,5 +369,5 @@ def escena(spec, modelo, tramos, aviso=print) -> Escena33:
     l = L.lugar("tienda")
     pies = [l.objeto(f"perimetro-{k}").datos["pie"] for k in range(1, 9)]
     Xs, fases, fallas = P.seguidos(tramos, len(spec.pasos), float(modelo.pasos[-1].h))
-    return armar(Xs, fases, fallas, pies, Poste(spec.anfitrion).zc, L.PERIMETRO_ALTO, L.PERIMETRO_COMBA,
+    return armar(Xs, fases, fallas, pies, Poste(spec.anfitrion).zc, L.PERIMETRO_ALTO, COMBA,
                  aviso=aviso)

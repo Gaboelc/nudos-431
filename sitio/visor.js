@@ -1,6 +1,6 @@
 /* Página del visor: navegación entre pasos, vistas y nombres. La escena está en escena.js.
    Los pasos escritos están en el HTML, así que se pueden leer aunque el 3D no cargue. */
-import { crearEscena, nombresDe } from "./escena.js";
+import { crearEscena, crearMarcas, nombresDe } from "./escena.js";
 import { crearFisico } from "./fisico.js";
 
 const datos = JSON.parse(document.getElementById("modelo").textContent);
@@ -28,6 +28,8 @@ for (const { clave, texto } of nombresDe(datos)) {
   document.getElementById("tags").append(el);
   tags[clave] = [el, linea];
 }
+// Los números de las vueltas y la flecha, en los nudos que los llevan (formato v2.2).
+const marcas = crearMarcas(document.getElementById("tags"), datos);
 const countEl = document.getElementById("count");
 const prevBtn = document.getElementById("prev");
 const nextBtn = document.getElementById("next");
@@ -107,7 +109,10 @@ window.addEventListener("hashchange", () => go(stepFromHash()));
 viewTop.addEventListener("click", () => setView("arriba"));
 view3d.addEventListener("click", () => setView("3d"));
 optHl.addEventListener("change", () => escena && escena.resaltar(optHl.checked));
-optTags.addEventListener("change", () => escena && escena.pedirCuadro());
+optTags.addEventListener("change", () => {
+  if (marcas) marcas.ver(optTags.checked);
+  if (escena) escena.pedirCuadro();
+});
 
 current = stepFromHash();
 syncUi();
@@ -129,7 +134,7 @@ try {
   const fisico = simple ? null : crearFisico();
   window.visorFisico = fisico;    // para revisar en la consola si va con postprocesado
   escena = crearEscena(stage, datos, { movimientoReducido, alRenderizar: placeTags, medidasNombres, mejoras: MEJORAS,
-    fisico });
+    fisico, marcas });
 } catch (e) {
   msg.textContent = "Este visor necesita WebGL. Ábrelo en un navegador con aceleración gráfica; los pasos escritos siguen abajo.";
 }

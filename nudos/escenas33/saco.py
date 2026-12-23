@@ -31,6 +31,7 @@ ARRIBA = 1.0            # s: colgado de la mano
 BAJAR = 1.5             # s
 ASIENTA = 0.3           # s: en el suelo, lo que le queda de mecerse se apaga
 SUBE = 30.0             # d: del suelo a la altura de la rodilla de quien lo levanta
+TARDA = 1.2             # d: lo que el saco le gana a la cámara que sube con él: así se ve que se despega del pasto
 LADO = 8.0              # d: hacia quien ata (el −y de la ficha)
 AGARRE = 55.0           # d: donde la mano toma la tela, desde el fondo del saco (arriba del nudo, en lo que sobra)
 MASA = 18.0             # d: el centro de masa del saco lleno, desde su fondo
@@ -215,6 +216,18 @@ def armar(Xs: list, fases: dict, fallas: list, M, saco: dict, centro_ficha, avis
                     datos={"saco": saco})
 
 
+def siguiendo(movs, en, camara: dict, tarda: float = 0.0) -> np.ndarray:
+    """La cámara (posición y mira) de una toma de `planos.tomas` que sube con el saco, en cada cuadro: va con lo que se corre
+    la boca, sin girar con ella. Con `tarda`, arranca después, y el saco le gana hasta `tarda` d; al bajar, lo espera."""
+    nudo = np.asarray(en, float) + [0.0, 0.0, 46.0]
+    movs = np.asarray(movs, float)
+    t = movs[:, :3, :3] @ nudo + movs[:, :3, 3] - nudo
+    r = np.linalg.norm(t, axis=1, keepdims=True)
+    if tarda:
+        t = t * (1 - tarda * -np.expm1(-r / tarda) / np.maximum(r, 1e-9))
+    return np.hstack([np.asarray(camara["pos"], float) + t, np.asarray(camara["target"], float) + t])
+
+
 def _hacia_identidad(R, w: float) -> np.ndarray:
     """La rotación R llevada la parte w de su ángulo hacia la identidad."""
     from scipy.spatial.transform import Rotation
@@ -239,9 +252,13 @@ def _dentro(W, saco: dict) -> float:
 
 def escena(spec, modelo, tramos, aviso=print) -> Escena33:
     """La escena del constrictor con los tramos del atado del video (`video.atar`)."""
-    from .. import lugares as L
+    from .. import lugares as L, planos as PL
     l = L.lugar("cocina")
     p = next(q for nombre, slug, q in l.nudos if slug == "constrictor")
     h = float(modelo.pasos[-1].h)
     Xs, fases, fallas = P.seguidos(tramos, len(spec.pasos), h)
-    return armar(Xs, fases, fallas, p["matriz"], l.objeto("saco").datos, p["centro"], aviso=aviso)
+    e = armar(Xs, fases, fallas, p["matriz"], l.objeto("saco").datos, p["centro"], aviso=aviso)
+    tomas = PL.tomas(l, None, 16 / 9)
+    e.datos["sigue"] = {t: siguiendo(e.movimientos["saco"], e.datos["saco"]["en"], tomas[t], tarda)
+                        for t, tarda in (("saco-sube-cerca", TARDA), ("saco-nudo", 0.0))}
+    return e

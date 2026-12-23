@@ -8,6 +8,7 @@ import pytest
 
 from nudos import repisa as R
 from nudos.anfitrion import Tablon
+from nudos.construir import construir
 from nudos.cruces import encontrar_cruces
 from nudos.fisica.atar import comprobar
 from nudos.libre import TrazadoError
@@ -16,8 +17,9 @@ from nudos.utileria import lugar
 
 
 @pytest.fixture(scope="module")
-def eslinga(modelo_eslinga_de_andamio, modelo_as_de_guia):
-    """La eslinga terminada, con la cola del video (25 d más allá de la tabla), y el as de guía."""
+def eslinga(modelo_eslinga_de_andamio):
+    """La eslinga terminada, con la cola del video (25 d más allá de la tabla), y el as de guía, apretado con el motor como
+    en la escena (`repisa_colgante`): el de la ficha va más junto (`apretar.AJUSTES_FICHA`)."""
     m = modelo_eslinga_de_andamio
     r = m.pasos[-1]
     X, h = np.asarray(r.puntos, float), float(r.h)
@@ -26,7 +28,9 @@ def eslinga(modelo_eslinga_de_andamio, modelo_as_de_guia):
     d[2] = 0.0
     cola = X[-1] + np.outer(np.arange(1, n + 1) * h, d / np.linalg.norm(d))
     X = R._remuestrear(np.vstack([X, cola]), h)
-    g = modelo_as_de_guia
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setenv("NUDOS_MOTOR", "1")
+        g = construir(cargar("as-de-guia"))
     A = np.asarray((g.apretado or g.pasos[-1]).puntos, float)
     c = R.cuerpo(A, h)
     an = m.spec.anfitrion
