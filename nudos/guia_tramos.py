@@ -130,6 +130,46 @@ def junto_al_pescador(C, k: int | None = None) -> np.ndarray:
 
 
 # --------------------------------------------------------------------------
+# Lo que se ve del anillo en un cuadro
+# --------------------------------------------------------------------------
+# `visible`, en un anillo, son tres números: hasta dónde se ve cada hebra, en nodos desde el medio de la gaza (de su medio
+# nodo en adelante), y el primer nodo del anillo en X y el que sigue al último. De X y de ellos sale dónde va el pescador
+# doble, porque lo que no se ve sigue derecho delante de él.
+def visible_de(nodos: float, a: int, b: int) -> np.ndarray:
+    return np.array([nodos, a, b], float)
+
+
+def lugar_del_pescador(X, visible) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """Dónde entran al pescador doble el tramo de arriba y el de abajo en el cuadro X, su centro y hacia dónde apunta."""
+    X = np.asarray(X, float)
+    nodos, a, b = float(visible[0]), int(visible[1]), int(visible[2])
+    medio = a + (b - a) // 2 - 0.5
+    q0, q1 = medio - nodos, medio + nodos
+    if q0 - a < 1.0 or b - 1 - q1 < 1.0:
+        raise ValueError(f"el anillo no sigue más allá del pescador doble: se ven {nodos} nodos de cada hebra, de {(b - a) // 2}")
+
+    def en(q):
+        i = int(math.floor(q))
+        return X[i] + (q - i) * (X[min(i + 1, b - 1)] - X[i])
+    u = _unit(X[a] - X[math.ceil(q0) - 1]) + _unit(X[b - 1] - X[math.floor(q1) + 1])
+    centro, u = pescador(en(q0), en(q1), math.atan2(u[2], u[0]))
+    return en(q0), en(q1), centro, u
+
+
+def recogido(X, visible) -> np.ndarray:
+    """El cuadro X con lo que no se ve del anillo recogido dentro del pescador doble: sigue derecho hasta la punta del anillo,
+    y ahí se queda. Así lo que mira la cuerda de un cuadro (la toma, la mesa, el sonido, las medidas) mira lo que se dibuja.
+    Recogerlo otra vez no lo cambia."""
+    X = np.array(X, float)
+    nodos, a, b = float(visible[0]), int(visible[1]), int(visible[2])
+    medio = a + (b - a) // 2 - 0.5
+    arriba, abajo, _, u = lugar_del_pescador(X, visible)
+    for E, idx in ((arriba, np.arange(a, math.ceil(medio - nodos))), (abajo, np.arange(math.floor(medio + nodos) + 1, b))):
+        X[idx] = E + np.clip((X[idx] - E) @ u, 0.0, ATRAS + ADELANTE)[:, None] * u
+    return X
+
+
+# --------------------------------------------------------------------------
 # Una hebra: sus piezas en las poses y en los momentos del camino
 # --------------------------------------------------------------------------
 # Del medio de la gaza al pescador doble: el puente (la gaza), las vueltas viejas (pasos 3 y 4), el lazo que va de ellas a
@@ -398,7 +438,7 @@ def _con_largo(arma, L: float, a: float = 0.0) -> tuple[np.ndarray, float]:
 # El camino
 # --------------------------------------------------------------------------
 DERECHA, ARRIBA, IZQUIERDA = 0.0, 0.5 * math.pi, math.pi       # hacia dónde apunta el pescador doble
-CLAVADO = 0.35     # rad: lo que baja la punta al meterlo por dentro de la gaza
+CLAVADO = 0.2      # rad: lo que baja la punta al meterlo por dentro de la gaza, sin que toque la mesa
 
 
 def _momentos(p: _Paso) -> tuple[list[Momento], int]:
@@ -423,7 +463,7 @@ def _momentos(p: _Paso) -> tuple[list[Momento], int]:
     return [
         Momento(1.3, (-17.5, 7.8), ARRIBA, 0.5, 0.5 * ab, medio=(-6.2, 3.4), lazo=19.5,
                 debajo=(-18.6, 1.6, 0.9), encima=(-17.8, 1.25, 1.8, (0.4, 0, 0.9))),
-        Momento(2.6, (-12.5, EJE), DERECHA, 1.0, ab, medio=(-7.0, 5.4), lazo=21.0,
+        Momento(2.6, (-12.8, EJE), DERECHA, 1.0, ab, medio=(-7.0, 5.7), lazo=21.0,
                 debajo=(-18.6, 1.25), encima=(-17.8, 1.2, 0.6, (1, 0, 0))),
         Momento(5.0, (5.0, EJE), DERECHA, 1.0, ab, medio=(-7.0, 5.4), lazo=12.0,
                 debajo=(-2.0, 1.25), encima=(-0.8, 1.2, 0.6, (1, 0, 0))),
@@ -559,9 +599,10 @@ def guia_tramos(A, B, m: int) -> Guia:
         X, largo, q = cuadro(f(t), None if i < n else p.L, wA, 0.0, not p.viejas)
         # Los primeros cuadros, desde la pose A exacta.
         if not i:
-            de_A = A.X - X
-        voltear.append(X + de_A * (1.0 - float(_suave(i / 15))))
-        anota(X, q, largo)
+            de_A, falta = A.X - X, p.LA - largo
+        w = 1.0 - float(_suave(i / 15))
+        voltear.append(X + de_A * w)
+        anota(X, q, largo + falta * w)
     # ---- Con el motor ----------------------------------------------------------------------
     # Solo la gruesa y lo que se ve del cordino: lo que pasa del pescador doble no toca nada.
     act = [None, None]
@@ -615,33 +656,37 @@ def guia_tramos(A, B, m: int) -> Guia:
 # El paso atado
 # --------------------------------------------------------------------------
 JUNTO_A_EL = 4.0   # d: lo que entra al pescador doble, desde esto antes, no cuenta como que lo toca
+HUNDE = 0.05       # d: la punta del anillo descansa en la mesa; más abajo que esto, se mete
 
 
-def se_ve(X, cortes, m: int, h: float, ve: float) -> np.ndarray:
-    """Los nodos del anillo m que se ven en el cuadro X (todos los nodos), si de cada hebra se ven `ve` d."""
-    medio, k = int(cortes[m] + cortes[m + 1]) // 2, int(ve / h + 0.5 + 1e-3)
+def se_ve(X, visible) -> np.ndarray:
+    """Los nodos del anillo que se ven en el cuadro X (`visible_de`)."""
+    a, b = int(visible[1]), int(visible[2])
+    medio, k = a + (b - a) // 2, int(visible[0] + 0.5 + 1e-3)
     return np.asarray(X, float)[medio - k:medio + k]
 
 
-def holgura_del_pescador(X, cortes, m: int, h: float, ve: float, centro, giro: float) -> float:
-    """Lo que queda entre el pescador doble y las dos cuerdas en un cuadro X (todos los nodos), en d; menos de 0, se mete.
-    Sus dos barriles, de GRUESO, van a LADO de su eje; sin contar los tramos que le entran, a JUNTO_A_EL."""
+def holgura_del_pescador(X, visible, h: float) -> tuple[float, float]:
+    """Lo que queda en un cuadro X entre el pescador doble y las dos cuerdas, y entre la punta del anillo y la mesa, en d; menos
+    de 0, se mete. Sus dos barriles, de GRUESO, van a LADO de su eje; sin contar los tramos que le entran, a JUNTO_A_EL."""
     from scipy.spatial import cKDTree
-    X, C = np.asarray(X, float), se_ve(X, cortes, m, h, ve)
-    eje = np.asarray(centro, float) + np.linspace(-(ATRAS - 0.5), ATRAS - 0.5, 41)[:, None] * rumbo(giro)
+    X, C = np.asarray(X, float), se_ve(X, visible)
+    *_, centro, u = lugar_del_pescador(X, visible)
+    eje = centro + np.linspace(-(ATRAS - 0.5), ATRAS - 0.5, 41)[:, None] * u
     eje = np.vstack([eje + [0.0, LADO, 0.0], eje - [0.0, LADO, 0.0]])
     j = int(round(JUNTO_A_EL / h))
-    return min(float(cKDTree(P).query(eje)[0].min()) - GRUESO - r
-               for P, r in ((C[j:len(C) - j], 0.5), (X[cortes[1 - m]:cortes[2 - m]], 0.75)))
+    otra = np.vstack([X[:int(visible[1])], X[int(visible[2]):]])
+    cuerdas = min(float(cKDTree(P).query(eje)[0].min()) - GRUESO - r for P, r in ((C[j:len(C) - j], 0.5), (otra, 0.75)))
+    return cuerdas, float(centro[2] + ADELANTE * u[2] - (EJE - 0.5) * math.hypot(u[0], u[1]) - 0.5)
 
 
 def animar_anillo(A, B, m: int):
     """El paso de A a B del anillo m, atado (`animar.Animado`): «voltear» como va en la guía, y de ahí, con el motor, lo que
     se ve (`guia_tramos`). Lo que pasa del pescador doble sigue delante de él. Comprueba, como `dos_cuerdas.animar_cuerdas`,
     que nada quede a menos de dmin ni se atraviese, el largo de cada cuerda (±0,5 %), que termine en la pose con sus cruces, y
-    que el pescador doble no se meta en ninguna cuerda. En las medidas, para dibujarlo, por cuadro: `ve`, lo que se ve de cada
-    hebra, y `pescador`, el centro (x, y, z) y el giro del pescador doble. Y `se_aparta`, lo más que el motor se apartó de la
-    guía, y `holgura_pescador`, lo menos que queda junto a él, con su cuadro."""
+    que el pescador doble no se meta en ninguna cuerda. Da, en `visible`, hasta dónde se ve el anillo en cada cuadro
+    (`visible_de`), y en las medidas, `se_aparta`, lo más que el motor se apartó de la guía, y `holgura_pescador`, lo menos que
+    queda junto al pescador doble, y `pescador_en_la_mesa`, entre la punta del anillo y la mesa, con su cuadro."""
     import time
 
     from .animar import ACERCAR_FIN, ASENTAR_MAS, LIMITE_FIN, Animado
@@ -680,10 +725,7 @@ def animar_anillo(A, B, m: int):
     n_motor = len(X)
     X += recta(X[-1], B.X, max(1, int(round(ACERCAR_FIN * FPS))))
     fases["acercar"] = (n_motor, len(X) - 1)
-    ve, giro = ([float(q[min(i, len(q) - 1)]) for i in range(len(X))] for q in (G.ve, G.giro))
-    centro = [np.asarray(G.centro[i], float) if i < nv else pescador(x[ve0], x[ve1], giro[i])[0] for i, x in enumerate(X)]
-    medidas["ve"] = [round(v, 4) for v in ve]
-    medidas["pescador"] = [[round(float(q), 4) for q in (*ce, gi)] for ce, gi in zip(centro, giro)]
+    visible = [visible_de(G.ve[min(i, len(G.ve) - 1)] / B.h, a, b) for i in range(len(X))]
     fallas += [f"Paso {B.n}: {f}" for f in comprobar([x[act] for x in X], None, medio={nv + i: q for i, q in c.medio.items()},
                                                      cortes=G.cortes, grosores=grosores)]
     L = np.array([[float(np.sum(np.linalg.norm(np.diff(x[act][i:j], axis=0), axis=1))) / ((j - i - 1) * B.h)
@@ -693,10 +735,14 @@ def animar_anillo(A, B, m: int):
         if L[:, k].min() < 0.995 or L[:, k].max() > 1.005:
             fallas.append(f"Paso {B.n}: el largo de la {nombre} va de {L[:, k].min():.4f} a {L[:, k].max():.4f} del nominal; "
                           "el máximo es ±0,5 %.")
-    queda = [holgura_del_pescador(x, B.cortes, m, B.h, *q) for x, *q in zip(X, ve, centro, giro)]
+    queda, mesa = zip(*(holgura_del_pescador(x, q, B.h) for x, q in zip(X, visible)))
     medidas["holgura_pescador"] = (round(min(queda), 2), int(np.argmin(queda)))
+    medidas["pescador_en_la_mesa"] = (round(min(mesa), 2), int(np.argmin(mesa)))
     if min(queda) < 0:
         fallas.append(f"Paso {B.n}: en el cuadro {int(np.argmin(queda))}, el pescador doble se mete {-min(queda):.2f} d en una "
                       "cuerda.")
+    if min(mesa) < -HUNDE:
+        fallas.append(f"Paso {B.n}: en el cuadro {int(np.argmin(mesa))}, la punta del anillo se mete {-min(mesa):.2f} d en la "
+                      "mesa.")
     medidas["segundos_motor"] = round(time.time() - t0, 1)
-    return Animado(B.n, "anillo", X, {}, {}, fases, fallas, medidas)
+    return Animado(B.n, "anillo", X, {}, {}, fases, fallas, medidas, visible)

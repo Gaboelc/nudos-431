@@ -293,7 +293,7 @@ def renderizar_cuadros(cuadros: list[Cuadro], h: float, mallas: list[dict], dos_
                 cuerdas = [{"espina": X.ravel().tolist(), "radio": 0.5, "grosor": 1.0,
                             "color": "azul", "tramos": _tramos(len(X), h, c.resaltado, dos_remates)}]
             else:
-                cuerdas = escena_cuerdas(X, h, c.resaltado, dos_remates, reparto)
+                cuerdas = escena_cuerdas(X, h, c.resaltado, dos_remates, reparto, getattr(c, "visible", None))
             esc = {"cuerdas": cuerdas, "mallas": mallas}
             hechas = []
             for j, cu in enumerate(cuerdas):
@@ -339,7 +339,9 @@ def guardar(slug: str, cuadros: list[Cuadro], animados, destino: Path) -> None:
     destino.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(destino / f"{slug}.npz",
                         **{f"c{k:05d}": np.asarray(c.X, np.float32) for k, c in enumerate(cuadros)})
-    info = {"fps": FPS, "cuadros": [{"paso": c.paso, "fase": c.fase, "visible": c.visible} for c in cuadros],
+    info = {"fps": FPS, "cuadros": [{"paso": c.paso, "fase": c.fase,
+                                     "visible": np.asarray(c.visible).tolist() if np.ndim(c.visible) else c.visible}
+                                    for c in cuadros],
             "tramos": [{"paso": a.n, "modo": a.modo, "fases": a.fases, "medidas": a.medidas,
                         "fallas": a.fallas} for a in animados]}
     (destino / f"{slug}.json").write_text(json.dumps(info, indent=1, ensure_ascii=False),

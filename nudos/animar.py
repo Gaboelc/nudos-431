@@ -542,7 +542,8 @@ class Animado:
     fases: dict                # nombre → (primer cuadro, último)
     fallas: list
     medidas: dict
-    visible: list | None = None   # en una plantilla (T21d), hasta dónde se ve la cuerda en cada cuadro (σ)
+    visible: list | None = None   # en una plantilla (T21d), hasta dónde se ve la cuerda en cada cuadro (σ); en un
+                                  # anillo, hasta su pescador doble (`guia_tramos.visible_de`)
 
 
 def animar_tramo(n, A, B, h, resaltado, solido=None, plantilla=None, esperada=None) -> Animado:
@@ -1097,7 +1098,10 @@ def animar_apretado(spec, modelo) -> Animado | None:
         largos, f_largo = _largo_fijo(X, final.h)
         medidas["largo"] = largos
         fallas += [f"Apretado: {f}" for f in f_largo]
-    return Animado(final.n + 1, "apretar", X, {}, {}, {"apretar": (1, len(X) - 1)}, fallas, medidas)
+    # Un anillo, hasta el mismo pedazo que en la última pose (`dos_cuerdas.con_tramos_derechos`).
+    vis = getattr(pose, "visible", None)
+    return Animado(final.n + 1, "apretar", X, {}, {}, {"apretar": (1, len(X) - 1)}, fallas, medidas,
+                   None if vis is None else [vis] * len(X))
 
 
 TALLADO_FINO = 0.05   # d: al repartir el apretado de un amarre tallado, lo más que avanza un nodo
@@ -6301,10 +6305,11 @@ def cuerda_visible(X, h: float, visible) -> tuple[np.ndarray, np.ndarray]:
     """Lo que se ve de la cuerda X (N, 3) hasta σ = `visible`, donde sale de la mano (T21d), y el σ
     de cada punto: los nodos hasta ahí y la punta, entre el último y el siguiente. Si la punta queda
     a menos de 0,3·h del último nodo, lo reemplaza: un tramo tan corto doblaría la malla. Sin
-    `visible`, toda la cuerda."""
+    `visible`, toda la cuerda; y en un anillo (`guia_tramos.visible_de`), todos los nodos: ahí la corta el dibujo
+    (`dos_cuerdas_dibujo.piezas`), que pone el pescador doble."""
     X = np.asarray(X, float)
     N = len(X)
-    if visible is None:
+    if visible is None or np.ndim(visible):
         return X, np.arange(N) * h
     vis = float(visible)
     n = visibles(vis, h, N)

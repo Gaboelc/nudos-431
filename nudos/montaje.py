@@ -790,7 +790,7 @@ def _cuadros_motor(tramo, pose, apretar: bool) -> list:
             fase_de[f] = nombre
     vis = tramo.visible
     res = None if apretar else pose.resaltado
-    return [(np.asarray(X, float), None if vis is None else float(vis[i]), fase_de.get(i, "recta"), res, apretar)
+    return [(np.asarray(X, float), None if vis is None else vis[i], fase_de.get(i, "recta"), res, apretar)
             for i, X in enumerate(tramo.X)]
 
 
@@ -994,7 +994,7 @@ def _final(tramos, P: dict, modelo):
     ve de él."""
     apretado = next((t for t in tramos if t.modo == "apretar"), None)
     if apretado is not None:
-        vis = None if apretado.visible is None else float(apretado.visible[-1])
+        vis = None if apretado.visible is None else apretado.visible[-1]
         return np.asarray(apretado.X[-1], float), vis
     ultimo = P[len(modelo.spec.pasos)]
     return np.asarray(ultimo.puntos, float), getattr(ultimo, "visible", None)
@@ -1469,20 +1469,21 @@ def _quieto(clave, modelo, P, X_f, vis_f, nudo_f, centro_f, camaras_de, n, fps, 
         return Quieto(X_f, _ancho(cam, 1.0), "campamento", None, vis_f, centro_f, Z), sube
     spec = modelo.spec
     if clave == "error" and modelo.error is not None:
-        X, resaltado = np.asarray(modelo.error.puntos, float), modelo.error.resaltado
+        X, resaltado, visible = np.asarray(modelo.error.puntos, float), modelo.error.resaltado, None
         from .dos_cuerdas import es_de_varias
         if es_de_varias(modelo):
             # La ficha del error es una polilínea con las cuerdas una detrás de otra y sin depósito ni cola: en el
             # pescador doble, 799 nodos, y el video dibuja 998 (la previa del 15 dic). Va la pose del video.
             from .dos_cuerdas_dibujo import pose_error_cuerdas
-            X, resaltado = pose_error_cuerdas(modelo, P[spec.error.paso])
+            X, resaltado, visible = pose_error_cuerdas(modelo, P[spec.error.paso])
         e = spec.error.encuadre or spec.encuadre
         pts = X
         if e is not None:
             dentro = ((X[:, 0] > e.x[0]) & (X[:, 0] < e.x[1]) & (X[:, 1] > e.y[0]) & (X[:, 1] < e.y[1]))
             pts = X[dentro] if dentro.any() else X
         c = toma_nudo(X, POLAR, az_base, area, 6.0, pts)
-        return Quieto(X, c, "estudio", resaltado, None, None, float(sube[-1])), sube
+        foco = None if visible is None else _foco_de(P[spec.error.paso])
+        return Quieto(X, c, "estudio", resaltado, visible, foco, float(sube[-1])), sube
     otro = (otros or {}).get(clave.removesuffix("-bien"))
     if otro is not None:
         # «Otro error» que no lleva falla: su variante y, en el otro plano, el mismo paso bien hecho, con la
@@ -2617,14 +2618,14 @@ def calidad(modelo, tramos, formato: str = "horizontal", errores=None, practica=
     medida de T21 (`video.calidad`) no cambia."""
     from . import guion as G
     from .fisica.calidad import largo, medir
-    from .video import visto
+    from .video import mano
     partes = G.partes(modelo.spec)
     mo = montar(modelo, tramos, formato, voces_disponibles(partes), partes, errores=errores, practica=practica)
     pp = next(p for p in mo.planos if p.tipo == "pasos")
     cuadros = mo.cuadros[pp.desde:pp.hasta]
     puntas = None
     if any(c.visible is not None for c in cuadros):
-        puntas = [visto(c, mo.h)[0][-1] for c in cuadros]
+        puntas = [mano(c.X, mo.h, c.visible) for c in cuadros]
     pasos = medir([c.X for c in cuadros], mo.fps, fases=[c.fase for c in cuadros], puntas=puntas,
                   largos=[largo(c.X) for c in cuadros])
     out = {"segundos": round(mo.duracion, 2), "capitulos": [(c, round(a, 2), round(b, 2)) for c, a, b in mo.capitulos],

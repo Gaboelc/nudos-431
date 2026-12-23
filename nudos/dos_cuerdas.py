@@ -85,6 +85,17 @@ class PoseCuerdas:
         return int(self.cortes[self._de_la_mano() + 1] - 1)
 
     @property
+    def visible(self) -> np.ndarray | None:
+        """En un nudo con un anillo (el prusik), hasta dónde se ve, que es donde entra en su pescador doble
+        (`guia_tramos.visible_de`); si no, None: las cuerdas se ven enteras."""
+        m = next((k for k, d in enumerate(self.dos_firmes) if d), None)
+        if m is None:
+            return None
+        from .guia_tramos import hasta_el_pescador, visible_de
+        a, b = int(self.cortes[m]), int(self.cortes[m + 1])
+        return visible_de(hasta_el_pescador(self.cuerdas[m].X) - 0.5, a, b)
+
+    @property
     def seguido(self) -> np.ndarray:
         """(N-1,) True si el segmento une dos nodos de la misma cuerda (como `Reparto.seguido`)."""
         out = np.ones(int(self.cortes[-1]) - 1, bool)

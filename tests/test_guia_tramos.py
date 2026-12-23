@@ -30,10 +30,15 @@ def guias(poses):
     return {n: gt.guia_tramos(poses[n - 1], poses[n], poses[n].mueve) for n in PASOS}
 
 
+def _visible(G, B, f):
+    """Hasta dónde se ve el anillo en el cuadro f de la guía."""
+    return gt.visible_de(G.ve[f] / B.h, B.cortes[B.mueve], B.cortes[B.mueve + 1])
+
+
 def _visto(G, B, f):
     """En el cuadro f: la gruesa y lo que se ve del cordino."""
     c, m = B.cortes, B.mueve
-    return np.asarray(G.X[f], float)[c[1 - m]:c[2 - m]], gt.se_ve(G.X[f], c, m, B.h, G.ve[f])
+    return np.asarray(G.X[f], float)[c[1 - m]:c[2 - m]], gt.se_ve(G.X[f], _visible(G, B, f))
 
 
 # --------------------------------------------------------------------------
@@ -94,7 +99,7 @@ def test_la_guia_va_de_a_a_b_sin_saltos(poses, guias, n):
     assert G.fases["voltear"][0] == 0 and G.fases["asentar"][1] == len(G.X) - 1
     m, c = B.mueve, B.cortes
     for f in range(1, len(G.X)):
-        visto = lambda X: np.vstack([X[c[1 - m]:c[2 - m]], gt.se_ve(X, c, m, B.h, G.ve[f - 1])])
+        visto = lambda X: np.vstack([X[c[1 - m]:c[2 - m]], gt.se_ve(X, _visible(G, B, f - 1))])
         assert np.linalg.norm(visto(G.X[f]) - visto(G.X[f - 1]), axis=1).max() < SALTO, f
     # El pescador doble tampoco: ni su centro ni la punta del anillo.
     ce, d = np.array(G.centro), np.array([gt.rumbo(g) for g in G.giro])
@@ -155,10 +160,11 @@ def test_nada_se_atraviesa_ni_el_pescador_doble_toca_nada(poses, guias, n):
     B, G = poses[n], guias[n]
     assert en_la_guia(G.cuadros, G.cortes) == []
     m, c = B.mueve, B.cortes
-    al_voltear = [np.vstack([x[c[1 - m]:c[2 - m]], gt.se_ve(x, c, m, B.h, G.ve[0])]) for x in G.voltear]
+    al_voltear = [np.vstack([x[c[1 - m]:c[2 - m]], gt.se_ve(x, _visible(G, B, 0))]) for x in G.voltear]
     assert en_la_guia(al_voltear, [0, int(c[2 - m] - c[1 - m]), len(al_voltear[0])]) == []
     for f, X in enumerate(G.X):
-        assert gt.holgura_del_pescador(X, c, m, B.h, G.ve[f], G.centro[f], G.giro[f]) > 0.0, f
+        cuerdas, mesa = gt.holgura_del_pescador(X, _visible(G, B, f), B.h)
+        assert cuerdas > 0.0 and mesa > -gt.HUNDE, f
         _, C = _visto(G, B, f)
         dobla = np.linalg.norm(np.cross(C[1:-1] - C[:-2], C[2:] - C[1:-1]), axis=1).max() / B.h ** 3
         assert 1.0 / dobla > 0.5, f
@@ -208,12 +214,16 @@ def test_el_paso_atado_lleva_todos_los_cuadros_y_sus_medidas(poses, guias, monke
     r = animar_cuerdas(A, B)
     assert r.modo == "anillo" and r.n == n and list(r.fases)[-1] == "acercar"
     assert np.array_equal(r.X[0], G.X[0]) and np.allclose(r.X[-1], B.X, atol=1e-9)
-    assert len(r.X) == len(r.medidas["ve"]) == len(r.medidas["pescador"]) == r.fases["acercar"][1] + 1
+    assert len(r.X) == len(r.visible) == r.fases["acercar"][1] + 1
     assert all(np.allclose(x, y, atol=1e-6) for x, y in zip(r.X, G.X))
     assert r.medidas["se_aparta"][0] == 0.0 and r.medidas["holgura_pescador"][0] > 0
-    # El pescador doble, donde lo pone la guía: al voltear, por ella; con el motor, por los dos nodos que le entran.
-    va = np.array(r.medidas["pescador"])[:len(G.X)]
-    assert np.allclose(va[:, :3], G.centro, atol=0.02) and np.allclose(va[:, 3], G.giro, atol=1e-3)
+    assert r.medidas["pescador_en_la_mesa"][0] == pytest.approx(0.0, abs=gt.HUNDE)
+    # El pescador doble, donde lo pone la guía, sale del cuadro y de hasta dónde se ve.
+    for f in range(0, len(G.X), 5):
+        *_, centro, u = gt.lugar_del_pescador(r.X[f], r.visible[f])
+        assert np.allclose(centro, G.centro[f], atol=0.3) and np.allclose(u, gt.rumbo(G.giro[f]), atol=1e-3), f
+    # Y en las pausas de antes y de después, donde lo ponen las poses.
+    assert np.allclose(r.visible[0], A.visible) and np.allclose(r.visible[-1], B.visible)
     # La guía roza hasta 0,01 d más que dmin al cerrar la vuelta: eso lo separa el motor. Nada más, y nada al voltear, que
     # va sin motor.
     for q in r.fallas:
@@ -240,3 +250,153 @@ def test_el_paso_atado_dice_si_no_llega_o_si_el_pescador_doble_se_mete(poses, gu
     r = animar_cuerdas(A, B)
     assert any("el pescador doble se mete" in q and f"cuadro {f}" in q for q in r.fallas), r.medidas["holgura_pescador"]
     assert r.medidas["se_aparta"] == (2.5, f)
+
+
+# --------------------------------------------------------------------------
+# El dibujo: el anillo va hasta su pescador doble (nudos/dos_cuerdas_dibujo.py)
+# --------------------------------------------------------------------------
+@pytest.fixture(scope="module")
+def reparto(modelo):
+    from nudos.dos_cuerdas_dibujo import reparto_video
+    return reparto_video(modelo)
+
+
+def _fino(P):
+    P = np.asarray(P, float)
+    return np.vstack([P[:-1] + t * np.diff(P, axis=0) for t in (0.0, 1 / 3, 2 / 3)] + [P[-1:]])
+
+
+def test_el_anillo_se_dibuja_entero_con_su_pescador_doble(poses, reparto):
+    """Cada cuadro lleva la gruesa, el anillo y los dos barriles. El anillo es una sola cuerda seguida, que empieza y
+    termina en el centro del pescador doble, y la vuelta nueva se resalta en los dos tramos, pero no en el pescador doble."""
+    from nudos import dos_cuerdas_dibujo as dd
+    assert len(dd.lote(reparto, "real-ambar")) == 2 + dd.BARRILES == 4
+    assert dd.de_cada_malla(reparto, "colores")[1:] == [reparto["colores"][1]] * 3
+    for p in poses.values():
+        gruesa, anillo, *barriles = dd.piezas(p.X, p.h, p.resaltado, False, reparto, visible=p.visible)
+        assert np.array_equal(gruesa["X"], p.X[:p.cortes[1]])
+        X = anillo["X"]
+        *_, centro, u = gt.lugar_del_pescador(p.X, p.visible)
+        assert np.linalg.norm(X[0] - X[-1]) < 0.05 and np.linalg.norm(X[0] - centro) < gt.LADO + 0.01
+        pedazos = np.linalg.norm(np.diff(X, axis=0), axis=1)
+        assert 0.2 * p.h < pedazos.min() and pedazos.max() < 1.6 * p.h, p.n
+        assert len(anillo["s"]) == len(X) and np.all(np.diff(anillo["s"]) > 0)
+        # El resaltado: un pedazo en cada tramo, en espejo (en el paso 1, uno solo, la gaza), y ninguno en el pescador doble.
+        ambar = [(i, j) for i, j, m in anillo["tramos"] if m]
+        assert [i for i, *_ in anillo["tramos"]] + [len(X) - 1] == [0] + [j for _, j, _ in anillo["tramos"]]
+        assert len(ambar) == {1: 1}.get(p.n, 2) and p.resaltado, p.n
+        forma = reparto["pescador"]
+        for i, j in ambar:
+            assert i >= len(forma["llega"]) - 1 and j <= len(X) - len(forma["vuelve"]), p.n
+        if len(ambar) == 2:
+            (a0, a1), (b0, b1) = ambar
+            assert abs((a1 - a0) - (b1 - b0)) <= 1 and abs(X[a0:a1, 0].mean() - X[b0:b1, 0].mean()) < 0.5
+        for b in barriles:
+            assert b["radio"] == anillo["radio"] and b["otras"] == [] and len(b["s"]) == len(b["X"])
+            assert np.abs((b["X"] - centro) @ u).max() < gt.ATRAS + 0.5
+
+
+@pytest.mark.parametrize("n", PASOS)
+def test_lo_que_se_dibuja_del_pescador_doble_no_toca_nada(poses, guias, reparto, n):
+    """En todo el movimiento, el pescador doble dibujado no se mete en la mesa, ni en la gruesa, ni en el resto del
+    anillo. Con la punta más inclinada se hundía medio diámetro en la mesa, y una punta del barril rozaba la gaza."""
+    from scipy.spatial import cKDTree
+    from nudos.dos_cuerdas_dibujo import pescador_en
+    B, G = poses[n], guias[n]
+    a, medio = int(B.cortes[1]), int(B.cortes[1] + B.cortes[2]) // 2
+    antes = None
+    for f in range(0, len(G.X), 4):
+        X, visible = np.asarray(G.X[f], float), _visible(G, B, f)
+        partes = pescador_en(X, visible, reparto["pescador"])
+        k = int(visible[0]) - int(round(gt.JUNTO_A_EL / B.h))              # sin los tramos que le entran
+        for q, P in enumerate(partes):
+            P = _fino(P)
+            assert P[:, 2].min() - 0.5 > -gt.HUNDE, (f, q)
+            assert cKDTree(_fino(X[:a])).query(P)[0].min() > 1.25 + 0.05, (f, q)
+            assert cKDTree(_fino(X[medio - k:medio + k])).query(P)[0].min() > 1.0 + 0.05, (f, q)
+        # De un cuadro al siguiente no salta.
+        if antes is not None:
+            assert max(np.linalg.norm(P - Q, axis=1).max() for P, Q in zip(partes, antes)) < 4 * 0.5, f
+        antes = partes
+
+
+@pytest.mark.parametrize("formato", ("horizontal", "vertical"))
+def test_el_pescador_doble_sale_siempre_en_el_cuadro(modelo, poses, guias, reparto, formato):
+    """Gabriel, 22 dic: «Apruebo» el movimiento, con el pescador doble siempre a la vista. Está entero en el cuadro de
+    principio a fin de cada paso, y las puntas de la gruesa, nunca. El foco y la mano van con él."""
+    from nudos import prueba_atar
+    from nudos.dos_cuerdas_dibujo import pescador_en
+    from nudos.video import Cuadro, mano, tomas
+    sim = [Cuadro(G.X[f], n, "aire", None, visible=_visible(G, poses[n], f))
+           for n, G in guias.items() for f in range(0, len(G.X), 6)]
+    ts, _ = tomas(modelo, sim, formato)
+    por = {n: [c for c in sim if c.paso == n] for n in PASOS}
+    for n, cs in por.items():
+        for i, c in enumerate(cs):
+            cam = prueba_atar._mezclar(*ts[n], i / (len(cs) - 1))
+            M, th = prueba_atar._mirar(np.asarray(cam["pos"]), np.asarray(cam["target"])), np.tan(np.radians(cam["fov"]) / 2)
+
+            def borde(P, cam=cam, M=M, th=th):
+                v = (P - M[:3, 3]) @ M[:3, :3]
+                return np.maximum(np.abs(v[:, 0]) / cam["aspecto"], np.abs(v[:, 1])) / (-v[:, 2] * th)
+            partes = pescador_en(c.X, c.visible, reparto["pescador"])
+            assert borde(np.vstack(partes)).max() < 0.95, (n, i)
+            assert borde(c.X[[0, int(c.visible[1]) - 1]]).min() > 1.0, (n, i)
+            # Los barriles van en uno de los dos tramos, a LADO del eje.
+            assert np.linalg.norm(mano(c.X, poses[n].h, c.visible) - np.vstack(partes[2:]).mean(axis=0)) < gt.LADO + 0.3
+
+
+def test_lo_que_no_se_ve_del_anillo_va_recogido_en_el_pescador_doble(poses, guias):
+    """Un cuadro del video no lleva cuerda que no se dibuja: ni la toma, ni la mesa, ni el sonido ven los tramos que
+    siguen después del pescador doble. Lo que se ve no se mueve."""
+    from nudos.video import Cuadro
+    B, G = poses[3], guias[3]
+    for f in range(0, len(G.X), 40):
+        X, visible = np.asarray(G.X[f], float), _visible(G, B, f)
+        c = Cuadro(X.copy(), 3, "aire", None, visible=visible)
+        a, b = int(visible[1]), int(visible[2])
+        medio, k = (a + b) // 2, int(visible[0]) - 1
+        assert np.array_equal(c.X[:a], X[:a]) and np.array_equal(c.X[medio - k:medio + k], X[medio - k:medio + k])
+        *_, centro, u = gt.lugar_del_pescador(X, visible)
+        fuera = np.r_[a:medio - k - 2, medio + k + 2:b]
+        assert np.linalg.norm(c.X[fuera] - centro, axis=1).max() < gt.ADELANTE + 0.5, f
+
+
+def test_los_nudos_sin_anillo_se_dibujan_como_antes():
+    """El reparto va en la huella de los cuadros: el de los demás nudos de dos cuerdas no lleva nada nuevo."""
+    from nudos.dos_cuerdas_dibujo import BARRILES, lote, reparto_video
+    for slug in ("vuelta-de-escota", "pescador", "pescador-doble", "rizo"):
+        m = construir(cargar(slug))
+        r = reparto_video(m)
+        assert set(r) == {"cortes", "grosores", "colores", "estilos"} and len(lote(r, "real-ambar")) == 2 < 2 + BARRILES
+        assert all(p.visible is None for p in poses_cuerdas(m)), slug
+
+
+def test_lo_atado_se_guarda_se_lee_y_da_las_mallas_del_cuadro(modelo, poses, guias, reparto, monkeypatch, tmp_path):
+    """Lo que guarda `video.atar` de un anillo vuelve igual, sin atar otra vez, con hasta dónde se ve en cada cuadro. De un
+    cuadro salen sus cuatro mallas, con la velocidad del pescador doble."""
+    import nudos.animar as animar
+    from nudos import video as V
+    from nudos.dos_cuerdas_dibujo import piezas, preparar_mallas, vecinos
+    _motor(monkeypatch, guias[2])
+    r = animar_cuerdas(poses[1], poses[2])
+    monkeypatch.setattr(V, "carpeta_cuadros", lambda slug: tmp_path)
+    monkeypatch.setattr(animar, "animar", lambda *a, **k: [r])
+    monkeypatch.setattr(animar, "animar_apretado", lambda *a, **k: None)
+    V.atar(modelo)
+    monkeypatch.setattr(animar, "animar", lambda *a, **k: pytest.fail("lo ató otra vez"))
+    (t,), _ = V.atar(modelo)
+    assert len(t.X) == len(r.X) == len(t.visible) and np.allclose(np.array(t.visible), np.array(r.visible))
+    assert all(np.allclose(x, y, atol=1e-4) for x, y in zip(t.X, r.X))
+    f = guias[2].fases["dentro"][0] + int(0.5 * FPS)
+    h = poses[2].h
+    cs = [V.Cuadro(t.X[i], 2, "dentro", None, visible=t.visible[i]) for i in (f - 1, f, f + 1)]
+    vel = (cs[2].X - cs[0].X) * FPS / 2
+    pz = piezas(cs[1].X, h, None, False, reparto, vel, cs[1].visible, vecinos(cs, 1, FPS))
+    va = [float(np.linalg.norm(p["velocidad"], axis=1).max()) for p in pz]
+    assert va[0] < 6.0 and all(2.0 < v < 25.0 for v in va[1:]), va                  # la gruesa, casi quieta
+    # En la malla, ni un salto de velocidad donde el tramo entra en el pescador doble.
+    assert np.linalg.norm(np.diff(pz[1]["velocidad"], axis=0), axis=1).max() < 3.0
+    rutas = [tmp_path / f"c-{i}.npz" for i in range(4)]
+    preparar_mallas(pz, [str(q) for q in rutas], h)
+    assert all(q.exists() for q in rutas)

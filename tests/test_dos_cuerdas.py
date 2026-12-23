@@ -935,10 +935,11 @@ def test_en_el_paso_6_del_pescador_doble_la_mano_no_da_vuelta_la_punta(modelos):
     assert np.degrees(np.arccos(np.clip((mira[1:] * mira[:-1]).sum(1), -1, 1))).max() < 5.0   # parejo
 
 
-def test_la_toma_del_anillo_no_llega_al_final_del_otro_tramo(poses):
-    """`video._nudo_del_video` en un anillo (el cordino del prusik): la toma va de ANTES_DEL_NUDO antes del primer
-    cruce hasta lo mismo desde el otro firme, en espejo, y no hasta el final del otro tramo, que queda a 25 d del
-    nudo (17 dic). En los demás nudos, hasta la punta de la ficha, como antes."""
+def test_la_toma_del_anillo_va_de_una_punta_del_pescador_doble_a_la_otra(poses):
+    """`video._nudo_del_video` en un anillo (el cordino del prusik): la toma llega por los dos tramos hasta la punta del
+    pescador doble, que sale siempre en el cuadro (Gabriel, 22 dic: «Apruebo»), y no más allá: lo que sigue no se dibuja.
+    En los demás nudos, hasta la punta de la ficha, como antes."""
+    from nudos.guia_tramos import ADELANTE, lugar_del_pescador
     from nudos.video import _es_anillo, _nudo_del_video, _sigma_primer_cruce
     for slug, P in poses.items():
         for p in P[1:]:
@@ -946,8 +947,11 @@ def test_la_toma_del_anillo_no_llega_al_final_del_otro_tramo(poses):
             i0, i1 = _nudo_del_video(p, _sigma_primer_cruce(p))
             if slug == "prusik":
                 assert _es_anillo(p)
-                assert i1 == a + b - i0 and i1 < b
-                assert p.X[i0:i1 + 1, 0].min() > -15.0       # los tramos, desde 6 d antes del primer cruce
+                medio = int(p.visible[1] + p.visible[2]) // 2
+                assert abs(i0 + i1 - 2 * medio) <= 1 and p.visible[1] < i0 and i1 < p.visible[2] - 1
+                *_, centro, u = lugar_del_pescador(p.X, p.visible)
+                punta = (centro + ADELANTE * u)[0]
+                assert np.allclose(p.X[[i0, i1], 0], punta, atol=0.5), (p.n, p.X[[i0, i1], 0], punta)
             else:
                 assert not _es_anillo(p) and i1 == b
 
@@ -965,7 +969,7 @@ def test_el_video_mira_al_prusik_como_su_ficha(modelos, poses):
     from nudos.video import AZ, Cuadro, az_de_la_ficha, tomas
     m, P = modelos["prusik"], poses["prusik"]
     assert m.spec.giro == 90 and np.isclose(az_de_la_ficha(m.spec), AZ - np.pi / 2)
-    sim = [Cuadro(p.X.copy(), p.n, "aire" if p.n > 1 else "pausa", None) for p in P]
+    sim = [Cuadro(p.X.copy(), p.n, "aire" if p.n > 1 else "pausa", None, visible=p.visible) for p in P]
     ts, _ = tomas(m, sim, "horizontal")
     for n, (c0, c1) in ts.items():
         assert np.isclose(np.mean([_azimut(c0), _azimut(c1)]), np.degrees(AZ) - 90.0), n
@@ -977,19 +981,24 @@ def test_el_video_mira_al_prusik_como_su_ficha(modelos, poses):
         assert np.ptp(ver(gruesa[medio])[:, 0]) > 2.0 * np.ptp(ver(gruesa[medio])[:, 1]), n
         lejos, cerca = (ver(cordino[np.argmin(np.abs(cordino[:, 0] - x))][None])[0] for x in (-20.0, -8.0))
         assert lejos[1] < cerca[1] - 5.0, n
-    assert np.linalg.norm(np.subtract(ts[4][1]["pos"], ts[4][1]["target"])) < 80.0      # con la de antes, 111 d
+    # Con el pescador doble en el cuadro; con la caja de los puntos en vez de los puntos, más lejos.
+    assert np.linalg.norm(np.subtract(ts[4][1]["pos"], ts[4][1]["target"])) < 100.0
     _, vertical = tomas(m, sim, "vertical")
     assert abs(vertical - az_de_la_ficha(m.spec)) < np.pi / 2 + 1e-9
     cuadros = [prueba_atar.Cuadro(c.X, c.paso, c.fase, None) for c in sim if c.paso > 1]
     for c0, c1 in prueba_atar.tomas(m.spec, m, cuadros, 16 / 9).values():
         assert np.isclose(np.mean([_azimut(c0), _azimut(c1)]), np.degrees(AZ) - 90.0)
-    assert all(np.array_equal(c.X, p.X) for c, p in zip(sim, P))
+    # La gruesa y lo que se ve del cordino, como en su pose.
+    for c, p in zip(sim, P):
+        k, a, b = (int(q) for q in p.visible)
+        ve = np.r_[0:a, (a + b) // 2 - k + 1:(a + b) // 2 + k - 1]
+        assert np.array_equal(c.X[ve], p.X[ve])
 
 
 def test_ninguna_punta_del_prusik_sale_en_el_cuadro(modelos, poses):
-    """La gruesa sigue derecho por los dos lados (TENDIDA) y los tramos, hasta sus 45 d: en la previa del 21 dic se veía
-    una punta de cada una, como si fueran chicotes. Ninguna punta entra en las tomas, ni en horizontal ni en vertical, y
-    lo que se agrega va en la mesa, derecho, sin mover el resto."""
+    """La gruesa sigue derecho por los dos lados (TENDIDA): en la previa del 21 dic se veía una punta, como si fuera un
+    chicote. Ninguna de sus puntas entra en las tomas, ni en horizontal ni en vertical, y lo que se agrega va en la mesa,
+    derecho, sin mover el resto. Los tramos entran en su pescador doble, que sí sale."""
     from nudos import prueba_atar
     from nudos.dos_cuerdas import TENDIDA
     from nudos.video import Cuadro, tomas
@@ -1000,16 +1009,15 @@ def test_ninguna_punta_del_prusik_sale_en_el_cuadro(modelos, poses):
         fuera = gruesa.X[np.abs(gruesa.X[:, 1]) > 41.0]
         assert np.ptp(fuera[:, 0]) < 0.1 and np.ptp(fuera[:, 2]) < 0.1, p.n
         assert gruesa.X[0, 1] < -69.0 and gruesa.X[-1, 1] > 69.0, p.n
-    sim = [Cuadro(P[k].X, P[i].n, "aire", None) for i in range(1, len(P)) for k in (i - 1, i)]
+    sim = [Cuadro(P[k].X, P[i].n, "aire", None, visible=P[k].visible) for i in range(1, len(P)) for k in (i - 1, i)]
     for formato in ("horizontal", "vertical"):
         for n, par in tomas(m, sim, formato)[0].items():
             for c in par:
                 M = prueba_atar._mirar(np.asarray(c["pos"]), np.asarray(c["target"]))
                 th = np.tan(np.radians(c["fov"]) / 2)
-                for q in P[n - 1].cuerdas:
-                    v = (q.X[[0, -1]] - M[:3, 3]) @ M[:3, :3]
-                    fuera = (np.abs(v[:, 0]) > -v[:, 2] * th * c["aspecto"]) | (np.abs(v[:, 1]) > -v[:, 2] * th)
-                    assert np.all(fuera | (v[:, 2] >= 0)), (formato, n)
+                v = (P[n - 1].cuerdas[0].X[[0, -1]] - M[:3, 3]) @ M[:3, :3]
+                fuera = (np.abs(v[:, 0]) > -v[:, 2] * th * c["aspecto"]) | (np.abs(v[:, 1]) > -v[:, 2] * th)
+                assert np.all(fuera | (v[:, 2] >= 0)), (formato, n)
 
 
 def test_los_dos_tramos_del_prusik_van_derechos_y_miden_lo_mismo(modelos, poses):
