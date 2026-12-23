@@ -42,9 +42,10 @@ TEJIDO_LADO = 37.5            # d: lo que mide un cuadro de la foto del tejido d
 PISO = (92, 84, 60)           # el piso cosido de la tienda, de lona engomada más oscura
 CINTA = (96, 88, 64)          # las cintas de las anillas
 DOBLEZ = 45.0                 # d: lo que va, más o menos, de un doblez de guardada al otro (36 cm)
-DOBLEZ_LONA = (0.3, 2.4, 0.35)      # los de la lona: lo alto del canto (d), lo ancho de cada lado (d) y lo que queda donde
+DOBLEZ_LONA = (0.5, 2.4, 0.35)      # los de la lona: lo alto del canto (d), lo ancho de cada lado (d) y lo que queda donde
 #   más se borran (de 0 a 1)
-DOBLEZ_BANDERA = (0.11, 2.4, 0.0)   # los de la bandera, más suaves (Gabriel, 23 dic), porque el viento la estira
+DOBLEZ_BANDERA = (0.5, 2.4, 0.0)    # los de la bandera, que el viento estira: se borran del todo a pedazos. Con la luz del
+#   asta se notan menos de la mitad que los de la tienda (medido el 23 dic)
 CORDON = (196, 186, 156)      # las amarras de las hojas de la puerta
 PARTIDA = (196, 160, 112)     # la madera recién partida de la leña, más clara y cálida que la tabla
 CORTEZA_LENA = "texturas/bark_brown_02/bark_brown_02_{}_4k.jpg"
@@ -122,7 +123,7 @@ def dobleces(nn, X, Y, cada, forma):
         lado = nn.math("COSINE", nn.math("MULTIPLY", k, math.pi))
         if i:
             cruza = nn.math("SINE", nn.math("MULTIPLY", otra, math.pi / cada[0]))
-            lado = nn.math("MULTIPLY", lado, nn.math("MAXIMUM", nn.math("MINIMUM", nn.math("MULTIPLY", cruza, 4.0), 1.0), -1.0))
+            lado = nn.math("MULTIPLY", lado, nn.math("MAXIMUM", nn.math("MINIMUM", nn.math("MULTIPLY", cruza, 2.0), 1.0), -1.0))
         gasta = U.suave(nn, U.ruido_n(nn, U.vector(nn, X, Y, 40.0 * (i + 1)), 0.03, 2.0, 0.5), 0.38, 0.62)
         fuerza = nn.math("ADD", queda, nn.math("MULTIPLY", gasta, 1.0 - queda))
         h = nn.math("MULTIPLY", nn.math("MULTIPLY", canto, lado), nn.math("MULTIPLY", fuerza, alto))
