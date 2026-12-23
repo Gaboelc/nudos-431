@@ -286,3 +286,14 @@ Hoy está solo en la prueba (`prueba_luz.por_partes`, si el lugar trae «por_par
 - **La cuerda blanca y la estaca clara se distinguen** en las dos tomas de cerca, por la sombra, el trenzado y la cinta. No se pierde en la sombra.
 - **El suelo de la toma lejana quedó corregido.** Abajo a la derecha todavía sale un poco estirado; con la cámara quieta no molesta.
 - Desde 2,5 s las tomas están quietas: el corte lleva lo último de cada una.
+
+### El reel, aplicado (23 dic, de noche; lo decidió la gestora y Gabriel todavía no lo ve)
+
+- **`nudos/lado.REEL_CHICA`**: la tarjeta en un renglón, el nudo 50 px más abajo en el paso a paso y los arreglos del reel. En `False`, los tres se van. Los pilotos no cambian. No vence el atado (`montaje.py`, `lado.py` y las tarjetas no están entre los 37 módulos que firma). Ningún reel final de los 33 está dibujado; las nueve previas verticales que hay se dibujarían otra vez, lo mismo que por la mesa y la cinta.
+- **Medido con el código de verdad en 19 nudos, 99 pasos: 89 sin roce.** De los otros 10, cuatro entran después y quedan con más de 4 s entera: ballestrinque-doble 2 (dura 10,5 s; entra a los 2,8), pescador-doble 2 (7,0; a los 1,0) y 5 (9,1; a los 1,9) y vuelta de braza 4 (7,3; a los 1,9).
+- **Seis quedan como están, con roce,** porque ni aquí ni al otro lado llegan a 4 s entera: ballestrinque-doble 1 (1,6 s) y pescador-doble 1 (1,6 s), todo el paso; nudo-aguja 2 (6,7 s; lo más libre, 2,8 s seguidos), liberación rápida 2 (11,3 s; 4,4 s), presilla de alondra 2 (7,1 s; 3,9 s) y cornamusa 3 (5,9 s; 2,9 s).
+- Nueve títulos no caben en un renglón y van en dos: amarre diagonal 1 y 4, trípode 7, margarita 3 y 5, y puño de mono 1, 3, 4 y 5. Ninguno roza.
+
+### La carga por partes, en los 33 (23 dic)
+
+`render/blender/luz_practica.dibujar`: sube la escena justo antes del primer cuadro, con la cámara y la cuerda de la primera tanda, usando `render/blender/por_partes.py` (el mismo archivo de la rama del pasto, byte a byte). Mueve solo la huella de «En la práctica» de los 33. Si el lugar trae «por_partes», el guion ya la subió al armar (`mece.py`) y no se repite. **Al juntar con el pasto, `luz_practica.py` choca:** queda el de esta rama.
