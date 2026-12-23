@@ -851,7 +851,7 @@ def horario_pasos(modelo, tramos, P: dict, voces: dict, t0: float, fps_motor: fl
 def _estado_pasos(pasos: list[_Paso], P: dict, tau: float, h: float, fps_motor: float = 60.0):
     """Lo que se ve en el instante tau del paso a paso: (X, visible, fase, paso, resaltado, foco,
     índice del paso en `pasos`, avance del movimiento o None en una pausa)."""
-    from .video import _foco_de, _foco_mano, mano
+    from .video import _foco_apretado, _foco_de, _foco_mano, mano
     k = 0
     while k + 1 < len(pasos) and tau >= pasos[k + 1].voz - 1e-9:
         k += 1
@@ -864,12 +864,12 @@ def _estado_pasos(pasos: list[_Paso], P: dict, tau: float, h: float, fps_motor: 
         X = a[0] + u * (b[0] - a[0])
         # En una plantilla, el apretado no dice hasta dónde se ve: ya se ve toda la cuerda.
         vis = None if (a[1] is None or b[1] is None) else a[1] + u * (b[1] - a[1])
-        destino = None if a[4] else _foco_de(P[p.n])
-        return X, vis, a[2], p.n, a[3], _foco_mano(mano(X, h, vis), destino), k, q / (len(p.cuadros) - 1)
+        foco = _foco_apretado(X, vis) if a[4] else _foco_mano(mano(X, h, vis), _foco_de(P[p.n]))
+        return X, vis, a[2], p.n, a[3], foco, k, q / (len(p.cuadros) - 1)
     if p.cuadros is not None and tau >= p.m1:
         if p.inicio_apretado is not None:
             X, vis = p.cuadros[-1][0], p.cuadros[-1][1]
-            return X, vis, "pausa", p.n + 1, None, None, k, None
+            return X, vis, "pausa", p.n + 1, None, _foco_apretado(X, vis), k, None
         pose = P[p.n]
     else:
         pose = P[p.n - 1] if (p.cuadros is not None and p.n - 1 in P) else P[p.n]
