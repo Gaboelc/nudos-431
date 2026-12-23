@@ -95,7 +95,7 @@ def _largo() -> dict:
 def _rama() -> dict:
     """El puño de mono: sus cinco primeros pasos, el apretado vuelta por vuelta y el lanzamiento."""
     pasos = {k: v for k, v in _PASOS.items() if k != "paso 6"}
-    return _fases({**pasos, "apretar": [600, 1140], "lanzar": [1140, 1440]})
+    return _fases({**pasos, "apretar": [600, 1140], "lanzar": [1140, 1440], "cuelga": [1440, 1620]})
 
 
 def _pasos(n: int) -> dict:
@@ -257,7 +257,7 @@ def test_los_planos_van_uno_detras_del_otro_y_no_cortan_lo_que_se_mueve(slug, cu
     assert hp.planos[-1].hasta == pytest.approx(hp.fin)
     # Cada fase termina en su plano; solo el viento y la carga de la repisa siguen en el plano siguiente.
     for t, s in hp.segmentos:
-        e = next(e for e in hp.planos if e.desde - 1e-6 <= t < e.hasta)
+        e = next(e for e in hp.planos if e.desde - 1e-6 <= t < e.hasta - 1e-6)
         assert s[0] in ("viento", "taza-2") or t + PL.dura(s) <= e.hasta + 1e-6, s
 
 

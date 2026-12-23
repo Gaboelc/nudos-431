@@ -2512,8 +2512,8 @@ def test_el_puno_se_ata_de_cara_a_su_toma_con_el_firme_colgando(puno):
 
 
 def test_en_el_tiro_el_puno_va_entero_y_termina_donde_cuelga(puno):
-    a, b = puno.fases["lanzar"]
-    assert a == puno.fases["apretar"][1] + 1 and b == len(puno.X) - 1
+    (a, pasa), (cuelga, b) = puno.fases["lanzar"], puno.fases["cuelga"]
+    assert a == puno.fases["apretar"][1] + 1 and pasa == cuelga and b == len(puno.X) - 1
     n = len(puno.X[0])
     _, i0 = ERa.centro_del_puno(_puno_falso())
     dentro = np.arange(i0 + 20, n, 37)
@@ -2791,3 +2791,52 @@ def test_el_atado_de_lena_cuelga_con_su_peso():
     assert 9.0 <= k.peso <= 17.0 and np.allclose(k.centro0, c) and k.n == 6      # libre de moverse y de girar
     assert k.apoyos[:, 2].min() == pytest.approx(k.suelo) == pytest.approx(c[2] - 5.0)
     assert np.argmin(np.diag(k.inercia0)) == int(np.argmax(np.abs(w)))
+
+
+def test_al_apretar_el_puno_la_camara_se_acerca_y_termina_quieta_mirando_donde_se_cruzan_las_vueltas(puno):
+    """Lo que aprobó Gabriel (22 dic): empieza en la toma, termina a 1,1 veces la distancia de antes en el horizontal y 1,3
+    en el vertical, con el puño en el mismo punto del cuadro."""
+    from copy import copy
+    from nudos.escenas33 import previa as EP
+    l = L.lugar("arboles")
+    e = copy(puno)
+    e.datos = dict(puno.datos)
+    e.fases = {**puno.fases, "apretar": (0, 9)}
+    ancho = PL.tomas(l, None, 16 / 9)
+    ERa.con_su_camara(e, ancho)
+    lado = ERa.marco_del_atado(np.zeros(3), np.zeros(3), ancho["puno"])[:3, :3] @ ERa.cara()
+    F = np.asarray(e.datos["centro"], float)
+    antes = {True: 30.6, False: 30.6 * 1.3}                 # d: «puno-cerca», antes de alejarla
+    for asp, area, veces in ((16 / 9, None, 1.1), (9 / 16, (0.05, 0.22, 0.95, 0.62), 1.3)):
+        T = PL.tomas(l, None, asp, area)
+        c = EP.camaras(e, "rama-alta", l, [(k, "puno-cerca") for k in range(10)], T)
+        assert np.allclose(c[0], [*T["puno-cerca"]["pos"], *T["puno-cerca"]["target"]], atol=0.05)
+        v = c[-1, :3] - c[-1, 3:]
+        assert np.linalg.norm(v) == pytest.approx(veces * antes[asp > 1.0], rel=0.03)
+        assert v @ lado / np.linalg.norm(v) > 0.999
+        assert np.allclose(c[-1], c[-2])                    # termina quieta
+        for k in (0, 9):                                    # el puño, a la misma altura del cuadro y en su medio
+            f = (c[k, 3:] - c[k, :3]) / np.linalg.norm(c[k, 3:] - c[k, :3])
+            r = np.cross(f, [0.0, 0.0, 1.0])
+            q = F - c[k, :3]
+            assert abs(q @ r / np.linalg.norm(r) / (q @ f)) < 0.02
+
+
+def test_el_puno_colgado_se_ve_entero_desde_que_empieza_la_ultima_toma():
+    """Con «rama», en el horizontal quedaba 1 s fuera del cuadro."""
+    l = L.lugar("arboles")
+    p = next(q for _, slug, q in l.nudos if slug == "puno-de-mono")["puno"]
+    puno = np.asarray(p, float) + [[0, 0, -7.0], [0, 0, 7.0], [7.0, 0, 0], [-7.0, 0, 0]]
+    for asp, area in ((16 / 9, None), (9 / 16, (0.05, 0.22, 0.95, 0.62))):
+        T = PL.tomas(l, None, asp, area)
+        a, b = (np.r_[T[t]["pos"], T[t]["target"]] for t in ("rama-baja", "rama-lejos"))
+        for w in np.linspace(0.0, 1.0, 30):
+            c = (1 - w) * a + w * b
+            f = (c[3:] - c[:3]) / np.linalg.norm(c[3:] - c[:3])
+            r = np.cross(f, [0.0, 0.0, 1.0])
+            r /= np.linalg.norm(r)
+            q = puno - c[:3]
+            k = np.tan(np.radians(PL.FOV) / 2) * (q @ f)
+            assert np.abs(q @ np.cross(r, f) / k).max() < 0.95 and np.abs(q @ r / k / asp).max() < 0.95
+        if asp < 1.0:
+            assert np.allclose(a, np.r_[T["rama"]["pos"], T["rama"]["target"]])     # el vertical no cambia

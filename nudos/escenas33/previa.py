@@ -92,7 +92,8 @@ LINEAS["asta-de-dos-palos"] = {
 }
 LINEAS["rama-alta"] = {
     "lugar": "arboles",
-    "fases": [(("paso 1", "paso 5"), 4.0, "puno"), ("apretar", 3.0, "puno-cerca"), ("lanzar", 1.0, "rama")],
+    "fases": [(("paso 1", "paso 5"), 4.0, "puno"), ("apretar", 3.0, "puno-cerca"), ("lanzar", 1.0, "rama"),
+              ("cuelga", 1.0, "puno-colgado")],
     "final": ["puno-colgado", "rama-lejos"],
 }
 LINEAS["balde-en-el-poste"] = {
@@ -165,6 +166,9 @@ def camaras(e, escena: str, lugar, lin: list, tomas: dict) -> np.ndarray:
         else:
             continue
         camara[i] = como_la_toma(c, base[t], tomas[t])
+        if tomas[t]["aspecto"] < 1.0 and t in e.datos.get("acerca_alto", {}):
+            F = np.tile(np.asarray(e.datos["centro"], float), 2)        # en el vertical, lo que se acerca de más
+            camara[i] = F + e.datos["acerca_alto"][t][k] * (camara[i] - F)
     return camara
 
 

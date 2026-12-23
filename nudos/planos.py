@@ -198,11 +198,13 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
     "rama-alta": (
         Plano("atar", (Voz("para"), Voz("hace")), (Motor("paso 1", 4.0, a="paso 5", rampa=True),),
               ((0.0, "puno"),), minimo=8.0),
-        Plano("por-que", (Voz("por-que"),), (Motor("apretar", 3.0),), ((0.0, "puno-cerca"),), minimo=5.0, cola=0.4),
+        # El apretado termina quieto 1 s; y el tiro pasa a «puno-colgado» cuando el puño sale de «rama» (Gabriel, 22 dic:
+        # «Apruebo»).
+        Plano("por-que", (Voz("por-que"),), (Motor("apretar", 3.0),), ((0.0, "puno-cerca"),), minimo=5.0, cola=1.0),
         Plano("lanzar", (Voz("uso"),), (Motor("lanzar", 1.0, espera=0.2),), ((0.0, "lanzar"), (1.0, "rama")),
-              minimo=5.0, cola=0.0),
-        Plano("colgada", (), (), ((0.0, "puno-colgado"),), minimo=SILENCIO),
-        Plano("lejos", (Voz("cierre"),), (), ((0.0, "rama"), (1.0, "rama-lejos")), minimo=4.0, cola=FIN_CAPITULO),
+              minimo=5.0, cola=0.0, sigue=True),
+        Plano("colgada", (), (Motor("cuelga", 1.0, espera=0.0),), ((0.0, "puno-colgado"),), minimo=SILENCIO),
+        Plano("lejos", (Voz("cierre"),), (), ((0.0, "rama-baja"), (1.0, "rama-lejos")), minimo=4.0, cola=FIN_CAPITULO),
     ),
     # La tienda. El ballestrinque: una estaca del perímetro, la diagonal con los dos tramos por debajo, las estacas
     # que siguen, la cuerda que se tensa hacia la siguiente y el perímetro entero. Sin viento: su ficha dice que se
@@ -665,7 +667,7 @@ REEL.update({
     "tendedero-de-argollas": _reel_33(_COLGAR_ARGOLLAS, "carga", "mariposa-viento", "tendedero-b", "viento"),
     "tendedero-largo": _reel_33((Motor("tensar el tendedero", 1.0, espera=0.1), Motor("ropa", 1.0, espera=0.0)),
                                 "ropa", "margarita-tensa", "largo-lejos"),
-    "rama-alta": _reel_33((Motor("lanzar", 1.0, espera=0.1),), "lanzar", "puno-colgado", "rama-lejos"),
+    "rama-alta": _reel_33((Motor("lanzar", 1.0, a="cuelga", espera=0.1),), "lanzar", "puno-colgado", "rama-lejos"),
     "perimetro-de-estacas": _reel_33((Motor("tensar", 1.0, espera=0.1),), "perimetro-tenso", "estaca-cerca",
                                      "perimetro-lejos"),
     "viento-a-la-estaca": _reel_33(_VIENTO, "viento-tela", "tensor-cerca", "tienda-costado", "viento"),
@@ -1109,11 +1111,15 @@ TOMAS = {
         "margarita-tensa": {"mira": (205.6, 142.8, 186.0), "pos": (174.0, 186.0, 176.0), "alto": 1.3},
         "largo-lejos": {"mira": (205.0, 143.0, 150.0), "pos": (-170.0, 640.0, 210.0), "alto": 1.6},
         # La rama alta del árbol A, a 3,5 m hacia −x; la cuerda pasa a 1,4 m de la corteza, y el puño cuelga a 1,3 m.
-        "puno": {"mira": (-655.5, -11.2, 162.0), "pos": (-677.5, -53.2, 166.0), "alto": 1.3},
-        "puno-cerca": {"mira": (-655.5, -11.2, 162.0), "pos": (-670.0, -38.0, 165.0), "alto": 1.3},
+        # Con el puño entero y sus vueltas sueltas; al apretarlo, «puno-cerca» se acerca y gira (`escenas33.rama`).
+        "puno": {"mira": (-655.5, -11.2, 162.0), "pos": (-677.5, -53.2, 166.0), "alto": 1.755},
+        "puno-cerca": {"mira": (-655.5, -11.2, 162.8), "pos": (-675.8, -48.7, 167.0), "alto": 1.996},
         # La rama, de lado (de +y): va hacia −x, de la corteza en x = −497 a la punta en −735.
-        "lanzar": {"mira": (-645.0, -6.0, 330.0), "pos": (-650.0, 470.0, 290.0), "alto": 1.5},
+        # En el horizontal, 20 d más arriba, para que quepa el arco del tiro.
+        "lanzar": {"mira": (-645.0, -6.0, 350.0), "pos": (-650.0, 470.0, 310.0), "alto": 1.5, "angosto": (-645.0, -6.0, 330.0)},
         "rama": {"mira": (-640.0, -6.0, 350.0), "pos": (-610.0, 540.0, 320.0), "alto": 1.5},
+        # La misma, 50 d más abajo en el horizontal: con «rama», el puño colgado quedaba 1 s fuera del cuadro.
+        "rama-baja": {"mira": (-640.0, -6.0, 300.0), "pos": (-610.0, 540.0, 270.0), "alto": 1.5, "angosto": (-640.0, -6.0, 350.0)},
         "puno-colgado": {"mira": (-655.5, -11.2, 170.0), "pos": (-690.0, -80.0, 180.0), "alto": 1.3},
         "rama-lejos": {"mira": (-600.0, 0.0, 300.0), "pos": (-540.0, 900.0, 320.0), "alto": 1.6},
     },
