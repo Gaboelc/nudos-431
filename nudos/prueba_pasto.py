@@ -349,6 +349,55 @@ def franja(L: dict) -> dict:
     return {"archivo": str(ruta), "grados": list(SE_VE)}
 
 
+SOL = 21.2                    # grados: la altura del sol del HDRI, su punto más brillante
+CELDA = 160.0                 # d: la de escenas.en_celdas
+
+
+def ligera(malla: str, vueltas: int = 8, lados: int = 2) -> str:
+    """La malla de una cuerda que no sale en la toma y solo da sombra, con uno de cada `vueltas` anillos y uno de cada
+    `lados` puntos: 16 veces menos. Se escribe en SALIDA, y da su ruta."""
+    ruta = SALIDA / "ligeras" / Path(malla).name
+    if ruta.exists():
+        return str(ruta)
+    with np.load(malla) as z:
+        V, F = z["vertices"], z["caras"]
+        n = len(V) - len(F)                              # un tubo abierto: a cada anillo menos el último le toca una vuelta de caras
+        anillos = len(V) // n
+        i, j = np.arange(0, anillos - vueltas, vueltas), np.arange(0, n, lados)
+        k = (i[:, None] * n + j[None]).ravel()
+        fila, col = F[k] // n - np.repeat(i, len(j))[:, None], F[k] % n - np.tile(j, len(i))[:, None]
+        m = n // lados
+        caras = (np.repeat(np.arange(len(i)), len(j))[:, None] + fila) * m + (np.tile(np.arange(m), len(i))[:, None] + col) % m
+        kv = (np.arange(0, anillos, vueltas)[:len(i) + 1, None] * n + j[None]).ravel()
+        d = {c: z[c][kv] if len(z[c]) == len(V) else z[c][k] for c in z.files if c != "caras"}
+    ruta.parent.mkdir(parents=True, exist_ok=True)
+    np.savez(ruta, **d, caras=caras.astype(np.int32))
+    return str(ruta)
+
+
+def celdas(L: dict) -> list:
+    """Las celdas del césped que salen en la toma o dan sombra en ella."""
+    a = np.asarray(L["sol"], float) / np.linalg.norm(L["sol"])
+    x, y = (g.ravel() for g in np.meshgrid(np.arange(-1500, 1500, 4.0), np.arange(-1500, 1500, 4.0)))
+    P_ = np.column_stack([x, y, np.zeros(len(x))])
+    ve = np.zeros(len(P_), bool)
+    for c in camaras(L)[::60]:
+        q, z = proyectar(c, 1920, 1080)(P_)
+        ve |= (z > 2) & (np.abs(q - [960, 540]) < [960 + 200, 540 + 200]).all(1)
+    P_ = P_[ve, :2]
+    # Lo que se ve, y lo que hay hacia el sol hasta donde llega la sombra de una brizna de 8 d.
+    P_ = np.concatenate([P_ + a * k for k in np.linspace(0, 8 / math.tan(math.radians(SOL)), 6)])
+    return np.unique(np.floor(P_ / CELDA).astype(int), axis=0).tolist()
+
+
+def aligerar(L: dict) -> None:
+    """Quita de la escena lo que no cambia esta toma: el césped de fuera, y el detalle de las cuerdas que solo dan sombra."""
+    for c in L["cuerdas"] + [o for o in L["objetos"] if o["nombre"] == "amarres"]:
+        if c["nombre"] != "viento-3":
+            c["malla"] = ligera(c["malla"])
+    L["celdas"] = celdas(L)
+
+
 # --------------------------------------------------------------------------
 # Los cuadros, con Blender
 # --------------------------------------------------------------------------
@@ -374,6 +423,7 @@ def toma(version: str, formato: str = "1080", cuadros: tuple[int, int] = (0, CUA
     L["cuadros"] = {"toldo": None, "trabajos": [
         {"k": k, "t": DESDE + k / FPS, "cuerdas": [], "camara": cams[k], "salida": str(destino / f"{k:04d}.png")}
         for k in range(*cuadros)]}
+    aligerar(L)
     L["franja"] = {**franja(L), "entera": entera}
     L["mece"] = lote_mece(L, version)
     if L["mece"]:

@@ -257,3 +257,22 @@ def test_lo_que_se_ve_del_suelo_cabe_en_el_pedazo_de_la_foto():
         for u, v in ((0, 0), (1920, 0)):
             x = G @ [u, v, 1.0]
             assert -math.degrees(math.atan2(212.5, np.hypot(*(x[:2] / x[2])))) < PP.SE_VE[1] - 1.0
+
+
+def test_una_cuerda_ligera_es_la_misma_con_menos_puntos(tmp_path, monkeypatch):
+    monkeypatch.setattr(PP, "SALIDA", tmp_path / "sale")
+    n, lados = 41, 16
+    t = np.linspace(0, 2 * math.pi, lados, endpoint=False)
+    V = np.array([[z * 0.1, 0.5 * math.cos(a), 0.5 * math.sin(a)] for z in range(n) for a in t])
+    F = np.array([(i * lados + j, i * lados + (j + 1) % lados, (i + 1) * lados + (j + 1) % lados, (i + 1) * lados + j)
+                  for i in range(n - 1) for j in range(lados)])
+    np.savez(tmp_path / "c.npz", vertices=V, caras=F, uv=np.zeros((len(F), 4, 2)), material=np.zeros(len(F)), fibra_a=V, fibra_b=V)
+    with np.load(PP.ligera(str(tmp_path / "c.npz"))) as z:
+        v, f = z["vertices"], z["caras"]
+        assert len(z["uv"]) == len(z["material"]) == len(f) and len(z["fibra_a"]) == len(v) == f.max() + 1
+    assert len(f) < len(F) / 15
+    # Cada cara va de un anillo al siguiente y de un lado al de al lado, y mira para el mismo lado que antes.
+    q = v[f]
+    assert np.allclose(np.ptp(q[..., 0], 1), 0.8) and (np.linalg.norm(q[:, 1] - q[:, 0], axis=1) < 0.5).all()
+    afuera = lambda q: (np.cross(q[:, 1] - q[:, 0], q[:, 3] - q[:, 0]) * (q.mean(1) * [0, 1, 1])).sum(1)   # noqa: E731
+    assert (np.sign(afuera(q)) == np.sign(afuera(V[F])[0])).all()

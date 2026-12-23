@@ -39,8 +39,13 @@ VA: dict = {}          # lo del lugar que se arma: el movimiento, lo que no se t
 def cesped(clave, objetos, alto):
     """El césped de siempre, y lo que hace falta para moverlo, guardado por celda. Las celdas salen iguales y en el mismo orden:
     los números de más viajan pegados al color."""
+    ven = {tuple(c) for c in U.S.lugar.get("celdas", ())}           # las que salen en la toma (prueba_pasto.celdas)
+
+    def sale(v, f):
+        return not ven or tuple(np.floor(v[f[0, 0], :2] / 160.0).astype(int)) in ven
+
     if not VA:
-        yield from _cesped(clave, objetos, alto)
+        yield from (x for x in _cesped(clave, objetos, alto) if sale(x[1], x[2]))
         return
     F = U.formas
     partes = F.matas(clave, F.MIRAN[clave], F.estorbos(objetos))
@@ -48,6 +53,8 @@ def cesped(clave, objetos, alto):
         d = M.briznas(nivel, V, VA["estorbos"])
         junto = np.column_stack([tono, d["raiz"], d["cede"], d["fase"]]).astype(np.float32)
         for v, f, j in F.en_celdas(V, caras, junto):
+            if not sale(v, f):
+                continue
             VA["celdas"].append(j[:, 3:].copy())
             yield nivel, v, f, j[:, :3]
 
