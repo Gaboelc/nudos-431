@@ -800,7 +800,7 @@ APRETAR_COMO_FICHA_CUERDAS = {"pescador", "pescador-doble"}
 #   parejo y casi igual de apretado (47 d de cuerda, contra 45). Gabriel vio los dos y eligió este (22 dic: «B, como
 #   la ficha»). Con más rondas no aprieta más: la última que cumple es la 22;
 # - eslinga de barril: el motor arrastra el firme hacia atrás y lo deja por fuera del balde. Hoy la medida elige el de la
-#   ficha por solo 2 d (78 contra 80), y al atarla de nuevo podía salir el otro (23 dic; falta que Gabriel lo vea).
+#   ficha por solo 2 d (78 contra 80), y al atarla de nuevo podía salir el otro (Gabriel, 23 dic: «A, el de la ficha»).
 # La ficha impresa no cambia: esto es solo del video.
 APRETAR_POR_RONDAS: dict = {"as-de-guia-espanol": {"rondas": 90}, "silla-de-bombero": {"rondas": 45, "sostiene": 12.0},
                             "arnes-de-hombre": {}, "eslinga-de-barril": {}}
