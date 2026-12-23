@@ -6,13 +6,21 @@ import numpy as np
 import pytest
 
 from nudos import animar as an, apretar as ap
+from nudos.construir import construir
 from nudos.cruces import encontrar_cruces, numerada, ocurrencias
+from nudos.spec import cargar
 
 SLUGS = ("mariposa-alpina", "silla-de-bombero", "nudo-aguja")
 
 
 @pytest.fixture(scope="module")
 def modelos():
+    """Como van en la ficha impresa, sin el motor: es lo que aprobó Gabriel."""
+    return {s: construir(cargar(s)) for s in SLUGS}
+
+
+@pytest.fixture(scope="module")
+def del_video():
     from nudos.prueba_blender import construir_pilotos
     return construir_pilotos(list(SLUGS))
 
@@ -57,9 +65,10 @@ def test_mas_apretado_que_sin_su_ajuste(modelos, slug):
 
 
 @pytest.mark.parametrize("slug", SLUGS)
-def test_el_video_termina_como_la_ficha(modelos, slug, monkeypatch):
-    # Desde el mismo último paso, las mismas rondas; y con el motor no se compara con el suyo, que deja el nudo abierto.
-    m = modelos[slug]
+def test_el_video_termina_como_la_ficha(modelos, del_video, slug, monkeypatch):
+    # Desde el último paso del motor, las mismas rondas; y no se compara con el suyo, que deja el nudo abierto.
+    m = del_video[slug]
+    assert _dentro(m.apretado) < _dentro(modelos[slug].apretado) + 1.0      # nunca más flojo
     assert an.aprieta_como_ficha(m.spec) and slug not in an.APRETAR_POR_RONDAS
     X = an._rondas_como_ficha(m.spec, m.pasos[-1])[-1]
     s = [q for q, _, _ in ocurrencias(encontrar_cruces(X, m.pasos[-1].h))]
