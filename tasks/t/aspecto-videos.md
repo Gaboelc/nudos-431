@@ -299,3 +299,15 @@ Hoy está solo en la prueba (`prueba_luz.por_partes`, si el lugar trae «por_par
 `render/blender/luz_practica.dibujar`: sube la escena justo antes del primer cuadro, con la cámara y la cuerda de la primera tanda, usando `render/blender/por_partes.py` (el mismo archivo de la rama del pasto, byte a byte). Mueve solo la huella de «En la práctica» de los 33. Si el lugar trae «por_partes», el guion ya la subió al armar (`mece.py`) y no se repite. **Al juntar con el pasto, `luz_practica.py` choca:** queda el de esta rama.
 
 **Probada en Blender (23 dic, 07:16), con la escena del perímetro a 1080.** Subió en 16 partes y salieron tres de los cinco cuadros, uno de cada toma: contra los de `por_partes` al armar, 2 niveles de 255 como mucho. La vigía paró antes del cuarto, con 3,7 GB libres: Blender llevaba 8,9 GB, menos que el pico de la otra vez (9,3), pero los demás programas ocupaban 1 GB más y crecieron otro. **Empezar con 12 GB libres no alcanza si algo más crece mientras tanto: para esta escena a 1080, 14.** No se repitió.
+
+## La segunda tanda, junta (23 dic)
+
+**La rama es `claude/junta-segunda`:** lo mío y las arrugas (`dd852817` y `8aeb00dd`), sin choques. No cambia nada de lo que firma el atado.
+
+**Las telas y el pasto parten del `main` del 22 (`b13a4422`)** y usan `nudos/escenas33`, que esta rama todavía no tiene: sumarlas antes que `main` traería 313 de sus commits. El orden es la primera tanda en `main`, luego `main` aquí, y después las telas, el pasto y el guion.
+
+**Ya ensayado en `claude/ensayo-segunda`** (rama local, para descartar), con todo eso junto:
+- Un solo choque, `luz_practica.py`: queda el de aquí.
+- **`render/blender/viento33.py`** importa `mece.py` y, después, `telas33.py`. Lo elige `mece33.guion` cuando el lote mece el pasto o mueve una tela; si no, sigue `lugares.py`. `telas33.dibujo` ya no llama a Blender por su cuenta: el lote se dibuja con `escenas33.dibujo.dibujar`.
+- El atado y los tres pilotos salen iguales, 12 de 12. Solo cambia `video.codigo_33`, por `nudos/lugares.py` y `nudos/escenas33/dibujo.py`.
+- **Falta verlo en Blender.** El pasto esquiva la tienda quieta, y la que mueve el motor se corre a la altura del pasto (por debajo de 10 d del suelo) hasta 2,5 d en el tensor y 3,4 d en la anilla: ahí puede asomar una mata por la tela.
