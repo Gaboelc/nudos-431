@@ -35,7 +35,9 @@ Un video corto, lado a lado, de hoy y de la prueba, con la misma toma y el mismo
 
 ## Estado
 
-23 dic: terminada. Hechos el código (apagado por defecto: sin las opciones, el apretado sale idéntico al de hoy, punto por punto), las medidas, el costo para los 36, tres láminas en dibujo sencillo y **la lámina en Blender: `D:/nudos/pruebas-motor/cuerda/lamina-ficha.png`**. En la rama `claude/prueba-cuerda-da17da`, subida; nada en `main`. Falta que Gabriel decida, después de ver las cuatro pruebas.
+23 dic: terminada. Hechos el código (apagado por defecto: sin las opciones, el apretado sale idéntico al de hoy, punto por punto), las medidas, el costo para los 36, tres láminas en dibujo sencillo y **la lámina en Blender: `D:/nudos/pruebas-motor/cuerda/lamina-ficha.png`**. En la rama `claude/prueba-cuerda-da17da`, subida; nada en `main`. Gabriel decidió el 23 dic: «Más junta»; la cuerda no se aplasta en ningún nudo.
+
+**El cambio en la ficha:** commit `79cc3178`, en `claude/as-de-guia-mas-junta` (sobre 02d291d8), para la junta de los diez. La fila va en `AJUSTES_FICHA`, una tabla aparte, porque una en `AJUSTES` también cambia el video. Comprobado: el terminado es el de la lámina punto por punto, con los mismos cruces; con el motor, los 91 cuadros del apretado del video salen idénticos; y de doce nudos comparados solo cambia este. La ficha entera, en `D:/nudos/pruebas-motor/cuerda/`: `ficha-as-de-guia-mas-junta.pdf` y `.png`, y `ficha-as-de-guia-antes-y-despues.png`. Falta que Gabriel la vea y diga si quiere volver a atar el terminado. No se corrieron las otras pruebas del apretado ni la suite entera: van en la junta.
 
 **Cómo se corre:** `python -m nudos.prueba_cuerda {apretar|escenas|medir|sencilla|blender|lamina} [grados]`. Todo sale en `D:/nudos/pruebas-motor/cuerda/`.
 
