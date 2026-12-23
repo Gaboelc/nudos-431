@@ -467,17 +467,20 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
         Plano("lejos", (), (), ((0.0, "tronco-sube"), (1.0, "rama-lejos")), minimo=6.0),
     ),
     # La vuelta de braza en el atado de leña menuda: primero aguanta (sube y queda quieto en el aire, callado) y
-    # después, con «Cuando el atado vuelve al suelo», baja y la vuelta se deshace sola. Sin cierre.
+    # después, con «Cuando el atado vuelve al suelo», baja; de cerca, la mano desenrolla el chicote y lo suelta, y cae
+    # (Gabriel, 23 dic: «Apruebo con arreglo»). Sin cierre.
     "atado-de-lena": (
         Plano("atar", (Voz("para"), Voz("hace")), (Motor("paso 1", 4.0, a="paso 5", rampa=True),), ((0.0, "braza"),),
               minimo=8.0),
         Plano("por-que", (Voz("por-que"),), (Motor("apretar", 1.0),), ((0.0, "braza-cerca"),), minimo=5.0, cola=0.4),
-        Plano("subir", (Voz("uso", 0),), (Motor("subir", 1.0, espera=0.4),), ((0.0, "atado-sube"),), minimo=3.0,
+        Plano("subir", (Voz("uso", 0),), (Motor("subir", 1.0, espera=0.4),), ((0.0, "atado-sube"),), minimo=8.0,
               sigue=True),
-        Plano("atado-en-el-aire", (), (), ((0.0, "braza-arriba"),), minimo=4.0, silencio=SILENCIO),
-        Plano("soltar", (Voz("uso", 1),),
-              (Motor("bajar", 1.0, con=("uso", 1, 0)), Motor("deshacer", 1.0, espera=0.0)),
-              ((0.0, "atado-sube"),), minimo=4.0, silencio=SILENCIO),
+        Plano("atado-en-el-aire", (), (Motor("en el aire", 1.0, espera=0.0),), ((0.0, "braza-arriba"),), minimo=4.0,
+              silencio=SILENCIO),
+        Plano("soltar", (Voz("uso", 1),), (Motor("bajar", 1.0, con=("uso", 1, 0)),), ((0.0, "atado-sube"),), minimo=5.3,
+              sigue=True),
+        Plano("deshacer", (), (Motor("deshacer", 4.0, espera=0.0),), ((0.0, "braza-cerca"),), minimo=6.0, sigue=True),
+        Plano("suelta", (), (Motor("soltar", 1.0, espera=0.0),), ((0.0, "braza-suelta"),), minimo=4.7, silencio=SILENCIO),
         Plano("lejos", (), (), ((0.0, "atado-sube"), (1.0, "lena-oeste")), minimo=7.0),
     ),
     # El arnés de hombre: una gaza atada de cerca, sus patas que quedan apretadas al tirar hacia su costado y, al abrir
@@ -1226,7 +1229,11 @@ TOMAS = {
         "braza": {"mira": (51.4, 150.3, 7.5), "pos": (-12.1, 110.2, 47.4), "alto": 1.3},
         # En el vertical, más lejos y corrida hacia el firme, para que el nudo quepa entero.
         "braza-cerca": {"mira": (51.4, 150.3, 8.0), "pos": (20.0, 130.0, 25.0), "alto": 1.7, "angosto": (51.4, 153.3, 8.0)},
-        "atado-sube": {"mira": (51.0, 150.0, 60.0), "pos": (-150.0, 190.0, 90.0), "alto": 1.5},
+        # El chicote que se suelta y queda en la tierra, de este lado. En el vertical, más desde la punta de la leña.
+        "braza-suelta": {"mira": (43.0, 171.0, 3.0), "pos": (-34.0, 128.0, 48.0), "alto": 1.6, "angosto": (41.0, 181.0, 2.0),
+                         "lado": (-0.62, 0.55, 0.56)},
+        # En el horizontal, la mira más abajo: el atado y el chicote caben también al llegar al suelo.
+        "atado-sube": {"mira": (51.0, 150.0, 60.0), "ancho": (51.0, 150.0, 42.0), "pos": (-150.0, 190.0, 90.0), "alto": 1.5},
         "braza-arriba": {"mira": (50.0, 147.5, 40.0), "pos": (-20.0, 170.5, 57.2), "alto": 1.15},
         "lena-oeste": {"mira": (-40.0, 40.0, 70.0), "pos": (-650.0, 260.0, 240.0), "alto": 1.6},
         # Los arneses de hombre, acostados en la tierra en la cuerda que sale del tronco de 15 cm hacia −y.

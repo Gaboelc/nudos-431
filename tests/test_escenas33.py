@@ -393,6 +393,13 @@ def test_el_viento_de_la_tienda_va_del_color_de_los_otros_siete():
     assert DI.ESTILO["viento-a-la-estaca"] == DI.ESTILO["viento-a-la-anilla"] == L.TIENDA_ESTILO == "crema"
 
 
+def test_la_driza_de_la_roldana_y_el_tendedero_van_claros_como_en_su_lugar():
+    """Salían negros, y la copia de su lugar es clara (Gabriel, 23 dic: «Claras las dos»)."""
+    assert DI.ESTILO["driza-en-la-roldana"] == L.DRIZA_ESTILO == "crema"
+    assert DI.ESTILO["tendedero-largo"] == L.TENDEDERO_ESTILO == "real-claro"
+    assert DI.CHICOTES["driza-en-la-roldana"] and DI.CHICOTES["tendedero-largo"]        # con su cinta
+
+
 def test_el_lugar_del_dibujo_no_trae_la_copia_del_nudo():
     l = DI.lugar_sin_su_nudo("perimetro-de-estacas", "ballestrinque")
     assert all(n[1] != "ballestrinque" for n in l.nudos)
@@ -2823,8 +2830,12 @@ def _escena_de_la_lena(recibe=None, **kw):
     from nudos.escenas33 import braza as EB
     _, atado, rama = _lena()
     Xs = [_braza_falsa(0.0)] * 5 + [_braza_falsa(w) for w in np.linspace(0.0, 1.0, 10)]
+
+    def caida(X, atado, r):                             # en vez del motor, el chicote baja un poco
+        baja = np.linspace(0.0, 1.0, len(X))[:, None] ** 8 * [0.0, 0.0, 1.0]
+        return [X - w * baja for w in (0.0, 0.05, 0.1)], [], {"cuadros": 3}
     return EB.armar(Xs, {"paso 1": (0, 1), "paso 4": (1, 2), "paso 5": (2, 4), "apretar": (4, 14)}, [], atado, rama, 5.5, 5.0, L.CUELGA["braza"],
-                    motor=_sube_sin_motor([] if recibe is None else recibe, **kw)), Xs
+                    motor=_sube_sin_motor([] if recibe is None else recibe, **kw), caida=caida), Xs
 
 
 def test_la_lena_sube_con_la_vuelta_ya_apretada_y_nunca_con_la_floja():
@@ -2874,12 +2885,45 @@ def test_la_vuelta_de_la_lena_se_deshace_como_se_hizo_al_reves():
     e, _ = _escena_de_la_lena()
     a, b = e.fases["deshacer"]
     de, hasta = e.fases["paso 4"][0], e.fases["paso 5"][1]
-    assert b == len(e.X) - 1 and b - a == hasta - de
+    c, d = e.fases["soltar"]
+    assert b == c and d == len(e.X) - 1 and d - c == 2 and b - a == hasta - de
     assert all(np.array_equal(e.X[a + i], e.X[hasta - i]) for i in range(b - a + 1))
     assert np.allclose(e.movimientos["atado"][a:], np.eye(4))
     pos = e.cuerdas["firme-suelto"]["pos"]
     assert np.array_equal(pos[a], pos[hasta], equal_nan=True) and np.isnan(pos[e.fases["subir"][0]]).all()
+    # Al caer, el firme suelto no se mueve, y el chicote empieza donde lo dejó la mano.
+    assert np.array_equal(pos[b], pos[d], equal_nan=True) and not np.array_equal(e.X[b], e.X[d])
     assert EB.DESHACE == ("paso 4", "paso 5")
+
+
+def test_la_mano_lleva_la_punta_de_la_lena_hacia_la_camara_y_la_suelta(monkeypatch):
+    """Sin la mano, el chicote quedaba detrás de la leña, de punta a la cámara, y parecía parado en el aire (Gabriel, 23 dic)."""
+    from nudos.escenas33 import anilla as EA, braza as EB
+    from nudos.fisica import usar as FU
+    X = _braza_falsa(0.0)
+    van = {}
+
+    def usar(x, manos, solido=None, maximo=0.0, **kw):
+        van.update(manos=manos, solido=solido)
+        return SimpleNamespace(X=[x, x + 0.1], fallas=["una"], medidas={"avance": [0.0, 34.0]})
+
+    def suelta(W, s, segundos):
+        van["suelta"] = W
+        return [W, W - 0.1, W - 0.2], ["otra"], {"cuadros": 3}
+    monkeypatch.setattr(FU, "usar", usar)
+    monkeypatch.setattr(EA, "suelta", suelta)
+    Y, fallas, med = EB.caer(X, _lena()[1], 5.0)
+    assert len(Y) == 4 and np.array_equal(Y[0], X) and fallas == ["una", "otra"] and med["la_suelta_en"] == 1
+    firme, punta = van["manos"]
+    # El firme queda quieto; la mano toma solo la punta del chicote, para que gire, y la trae hacia la cámara (−x).
+    assert firme.velocidad == 0.0 and firme.nodos.max() == len(X) - 1
+    assert list(punta.nodos) == [0] and punta.direccion[0] < 0.0 and punta.recorrido == EB.LLEVA_LARGO
+    # Suelta la cuerda donde la dejó la mano, y la leña del motor es la del lugar.
+    assert np.allclose(van["suelta"], X[::-1] + 0.1)
+    (malla,) = van["solido"].mallas_motor(0.5)
+    c, w, _ = EB.centro_y_eje(_lena()[1])
+    d = malla.V - c
+    assert np.allclose(np.linalg.norm(d - (d @ w)[:, None] * w, axis=1).max(), 4.5, atol=0.05)
 
 
 def test_la_previa_de_la_lena_dibuja_cada_palo_con_un_solo_grosor():

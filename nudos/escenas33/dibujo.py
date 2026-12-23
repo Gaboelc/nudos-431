@@ -21,9 +21,11 @@ import numpy as np
 from .previa import FPS_PREVIA, camaras, linea
 
 # El estilo de la cuerda de cada escena: el de la copia de su lugar. El viento de la tienda, crema en el tensor y en la
-# liberación (Gabriel, 22 dic: «Crema»): es la misma cuerda, y los otros siete ya son así.
+# liberación (Gabriel, 22 dic: «Crema»): es la misma cuerda, y los otros siete ya son así. La driza de la roldana y la cuerda del
+# tendedero, claras (Gabriel, 23 dic: «Claras las dos»).
 ESTILO = {"perimetro-de-estacas": "real-claro", "linterna-en-la-entrada": "crema", "viento-a-la-estaca": "crema",
-          "viento-a-la-anilla": "crema", "viento-al-arbol": "crema"}
+          "viento-a-la-anilla": "crema", "viento-al-arbol": "crema", "driza-en-la-roldana": "crema",
+          "tendedero-largo": "real-claro"}
 # Todas las cuerdas de la escena con la misma malla: con menos lados (`utileria.POR_CUADRO`) la marca roja no se ve y la
 # misma cuerda parecería dos.
 MALLA = {"h": 0.2, "sub": 3, "lados": 64}

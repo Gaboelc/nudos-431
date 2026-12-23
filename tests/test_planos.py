@@ -177,9 +177,9 @@ def _fugitivo(mueve: bool = True) -> dict:
 
 
 def _braza() -> dict:
-    """El atado sube, baja y la vuelta se deshace."""
-    return _fases({**_pasos(5), "apretar": [600, 780], "subir": [780, 1020], "bajar": [1020, 1200],
-                   "deshacer": [1200, 1380]})
+    """El atado sube, cuelga y baja, y la vuelta se deshace y cae."""
+    return _fases({**_pasos(5), "apretar": [600, 780], "subir": [780, 1236], "en el aire": [1236, 1476], "bajar": [1476, 1791],
+                   "deshacer": [1791, 3175], "soltar": [3175, 3455]})
 
 
 VIENTO = {"fugitivo": _fugitivo, "simple": _simple, "vuelta-de-escota": _escota, "pescador-doble": _pescador_doble, "prusik": _prusik,
@@ -914,8 +914,13 @@ def test_la_vuelta_de_braza_aguanta_callada_y_se_deshace_cuando_la_voz_lo_dice()
     t, bajar = s["bajar"]
     assert bajar[3] == 1.0 and t >= _palabra(hp, "Cuando el atado vuelve al suelo,") - PL.CON_LA_VOZ - 1e-3
     assert t >= arriba.hasta and arriba.hasta - arriba.desde >= 2.0
-    assert s["deshacer"][0] == pytest.approx(t + PL.dura(bajar)) and s["deshacer"][1][3] == 1.0
-    assert s["deshacer"][0] + PL.dura(s["deshacer"][1]) <= _plano(hp, "soltar").hasta + 1e-6
+    # Con la leña ya en el suelo se corta de cerca: la vuelta se deshace rápido, y el chicote se suelta a su velocidad.
+    cerca, suelta = _plano(hp, "deshacer"), _plano(hp, "suelta")
+    assert s["en el aire"][0] >= arriba.desde - 1e-6
+    assert t + PL.dura(bajar) <= cerca.desde + 1e-6 <= s["deshacer"][0] + 2e-6 and s["deshacer"][1][3] == 4.0
+    assert s["deshacer"][0] + PL.dura(s["deshacer"][1]) <= cerca.hasta + 1e-6
+    assert s["soltar"][0] >= suelta.desde - 1e-6 and s["soltar"][1][3] == 1.0
+    assert s["soltar"][0] + PL.dura(s["soltar"][1]) <= suelta.hasta + 1e-6
 
 
 def test_el_fugitivo_aguanta_la_lona_y_se_suelta_con_el_tiron_del_chicote():
