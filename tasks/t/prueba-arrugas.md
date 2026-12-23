@@ -64,7 +64,7 @@ Un video corto, lado a lado, de hoy y de la prueba, con la misma toma y el mismo
 | 2 d | 0,3 | 19° | 8° | 5,0 y 1,7 mm |
 | 2 d | 1 | 24° | 6° | 10,0 y 4,2 mm |
 
-Falta la celda de 1 d (0,8 cm): se empezó dos veces y se paró por la memoria (menos de 3 GB libres). La gestora pidió no lanzar más corridas del motor (22 dic), y no cambia la recomendación.
+Falta la celda de 1 d (0,8 cm): mi vigilante la paró dos veces por la memoria (menos de 3 GB libres). La gestora pidió no lanzar más corridas del motor (22 dic), y no cambia la recomendación.
 
 Los grados que hoy quedan en el doblez de lo ancho no son memoria: es la onda con que cuelga la tela entre las dos manos. En la mesa, al soltarlo, los dos quedan cerrados con la opción y sin ella: el peso de las capas los sostiene. Suelta y sin peso, una tela enrollada a un radio de 8 d vuelve a quedar plana sin la opción y se queda con la curvatura `guarda` con ella, en las dos mallas que se probaron (`test_lo_que_guarda_un_doblez`).
 
@@ -83,7 +83,13 @@ Los grados que hoy quedan en el doblez de lo ancho no son memoria: es la onda co
 
 - **El defecto del borde** (lo vio la gestora, cerca del segundo 5,7): mientras el paño seguía doblado, el borde del canto salía quebrado. No era del dibujo sencillo: ahí la tela da la vuelta con un radio de 0,15 d y el relieve la empujaba 0,45, así que se cruzaba consigo misma, y en Blender habría pasado igual. Arreglado: el relieve se apaga solo donde la tela dobla más de 90° y vuelve de a poco al abrirse (`abierta.py`). Si el relieve va solo en el material, como en el toldo, no mueve la tela y esto no pasa.
 
-**En Blender:** falta. La toma del paño va con las tres columnas, y la de la bandera, solo con «hoy» y «solo dibujadas» (así lo pidió la gestora). Esperan la tarjeta y la memoria.
+**En Blender** (23 dic, miradas en cuadros repartidos por toda la toma): confirman lo del dibujo sencillo.
+
+- **El paño** (`arrugas-pano-blender.mp4`, del segundo 5,2 al 9, las tres columnas): ya colgado, «hoy» queda liso, con una onda blanda; «solo dibujadas» se lee como un paño guardado en cuatro, con los dos cantos finos; «guarda sus dobleces» deja un canto ancho a lo alto y otro muy tenue a lo ancho. En las dibujadas, el borde del canto ya no sale quebrado.
+- **La bandera** (`arrugas-bandera-blender.mp4`, del segundo 4 al 9, «hoy» y «solo dibujadas»): los dobleces de guardada se leen al sol y en las franjas blancas; en la sombra casi no se ven. No parecen azulejo.
+- **La tela se atraviesa a sí misma** en el paño, mientras se abre: el motor no la hace chocar con ella misma, con la opción y sin ella. Medido, un cuadro de cada dos (`mide_cruza.py`): sin la opción, del segundo 5,2 al 6,8; con 0,3, del 5,2 al 6,23. Se nota sobre todo entre el 6,1 y el 6,4 en las dos primeras columnas, como una mancha oscura de borde recto. No viene de las arrugas, y en la bandera no pasa en ningún cuadro.
+- **Lo que parece un defecto y no lo es:** hacia el segundo 6,8, en la tercera columna, la franja roja se ve quebrada. Es el canto, que ahí dobla 82° en una sola celda y se ve casi de lado.
+- **El costo en Blender:** 0,2 s por cuadro sin el relieve y 0,5 a 0,6 con él, a 720 × 810 por columna. Lo caro es la malla fina que el relieve necesita en esta prueba; puesto en el material no haría falta, pero eso no se midió. Pico de memoria: 1,25 GB.
 
 ## Recomendación
 
@@ -104,4 +110,4 @@ Los grados que hoy quedan en el doblez de lo ancho no son memoria: es la onda co
 
 ## Estado
 
-Hecha la opción (apagada, con sus pruebas), las medidas, los dos videos sencillos y la recomendación. Falta la toma en Blender del paño y la de la bandera.
+Terminada (23 dic): la opción (apagada, con sus pruebas), las medidas, los dos videos sencillos y la recomendación. Hechas también las dos tomas en Blender. Falta que Gabriel decida, después de ver las cuatro pruebas. Nada de esto está en `main`.
