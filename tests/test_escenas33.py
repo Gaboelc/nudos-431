@@ -468,9 +468,25 @@ def test_los_chicotes_de_las_cuerdas_claras_llevan_cinta_y_lo_demas_no(tmp_path)
     assert [c["nombre"] for c in c0] == ["cuerda-00000", "principio-00000"]
 
 
-def test_cada_cuerda_clara_dice_sus_chicotes(arbol):
+def test_la_punta_de_un_amarre_que_se_va_viendo_lleva_su_cinta(tmp_path):
+    """Como en la mesa: lo que falta de la cuerda todavía no se ve (`visible`), y la cinta va en la punta que se ve."""
+    from nudos.escenas33.pieza import Escena33
+    X = _recta(0, 40)
+    e = Escena33([X, X], {}, [], {}, visible=[12.0, 40.0], h=0.2)
+    hechas: dict = {}
+    for k, largo in ((0, 12.0), (1, 40.0)):
+        (c,) = DI.cuadros_de(e, k, tmp_path, "real", hechas, DI.CHICOTES["tripode-del-fogon"])
+        assert _con_cinta(c) == [True, True]
+        with np.load(c["malla"]) as z:
+            assert np.ptp(z["vertices"][:, 0]) == pytest.approx(largo, abs=1.0)
+
+
+def test_cada_escena_dice_sus_chicotes(arbol):
     """La linterna no tiene: su cordón es un anillo. En el árbol, la línea sale del nudo de la anilla y el chicote cuelga."""
-    assert set(DI.ESTILO) - set(DI.CHICOTES) == {"linterna-en-la-entrada"} and set(DI.CHICOTES) <= set(DI.ESTILO)
+    from nudos.escenas33 import ESCENAS
+    assert set(ESCENAS) - set(DI.CHICOTES) == {"linterna-en-la-entrada"} and set(DI.CHICOTES) <= set(ESCENAS)
+    assert {c for c, _ in DI.CHICOTES["asta-de-dos-palos"]} >= {v["nombre"] for n in L.lugar("asta").nudos if n[0] == "vientos"
+                                                                for v in n[2]["vientos"]}
     k = arbol.fases["apretar"][1]
     a, b = DI.chicotes(arbol, k, DI.CHICOTES["viento-al-arbol"])
     puntas = [P[i] for _, P, _ in arbol.piezas(k) for i in (0, -1)]

@@ -27,13 +27,22 @@ ESTILO = {"perimetro-de-estacas": "real-claro", "linterna-en-la-entrada": "crema
 # Todas las cuerdas de la escena con la misma malla: con menos lados (`utileria.POR_CUADRO`) la marca roja no se ve y la
 # misma cuerda parecería dos.
 MALLA = {"h": 0.2, "sub": 3, "lados": 64}
-# Los chicotes de verdad de las cuerdas claras, que llevan cinta (Gabriel, 22 dic: «C, azul marino»): qué cuerda de la escena
-# («X» es la del nudo) y qué punta. Donde la cuerda sigue en otra o en la mano no hay cinta: en el perímetro, solo la llevan el
-# nudo del principio y el del final, no el de la estaca 2 ni los que se van atando. La linterna no tiene ninguno: su cordón es
-# un anillo. El color lo pone el aspecto del lote, según el estilo de la cuerda.
+# Los chicotes de verdad, que llevan cinta (Gabriel, 22 dic: «C, blanca» en las cuerdas negras y «C, azul marino» en las
+# claras): qué cuerda de la escena («X» es la del nudo) y qué punta, como en las copias de los lugares. Donde la cuerda sigue en
+# otra o en la mano no hay cinta: en el perímetro, solo la llevan el nudo del principio y el del final; en la roldana, la punta
+# del ocho y no la otra, que está en la mano; en la leña, el firme mientras se ata sigue por la tierra. En los amarres la punta
+# que se va viendo la lleva desde el principio, como en la mesa. La linterna no tiene: su cordón es un anillo. El color lo pone
+# el aspecto del lote, según el estilo de la cuerda.
+_DOS = (("X", 0), ("X", -1))
 CHICOTES = {"perimetro-de-estacas": (("principio", -1), ("nudo-1", -1)),
             "viento-a-la-estaca": (("linea", 0), ("X", -1)), "viento-a-la-anilla": (("X", 0), ("linea", -1)),
-            "viento-al-arbol": (("linea", 0), ("X", -1))}
+            "viento-al-arbol": (("linea", 0), ("X", -1)),
+            **dict.fromkeys(("saco-de-arroz", "tendedero-largo", "tripode-del-fogon", "diagonales-de-la-mesa"), _DOS),
+            "driza-en-la-roldana": (("X", -1),), "ojal-del-toldo": (("X", -1), ("firme", -1)),
+            "asta-de-dos-palos": (*_DOS, *((c, i) for c in ("amarre-2", "viento-1", "viento-2", "viento-3", "driza")
+                                           for i in (0, -1))),
+            "rama-alta": (("X", -1), ("larga", -1)), "balde-en-el-poste": (("X", -1), ("firme", -1)),
+            "atado-de-lena": (("X", -1), ("firme", -1))}
 
 
 def tramos_con_cinta(n: int, h: float, cintas=(False, False)) -> list:
