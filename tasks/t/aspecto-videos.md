@@ -297,3 +297,5 @@ Hoy está solo en la prueba (`prueba_luz.por_partes`, si el lugar trae «por_par
 ### La carga por partes, en los 33 (23 dic)
 
 `render/blender/luz_practica.dibujar`: sube la escena justo antes del primer cuadro, con la cámara y la cuerda de la primera tanda, usando `render/blender/por_partes.py` (el mismo archivo de la rama del pasto, byte a byte). Mueve solo la huella de «En la práctica» de los 33. Si el lugar trae «por_partes», el guion ya la subió al armar (`mece.py`) y no se repite. **Al juntar con el pasto, `luz_practica.py` choca:** queda el de esta rama.
+
+**Probada en Blender (23 dic, 07:16), con la escena del perímetro a 1080.** Subió en 16 partes y salieron tres de los cinco cuadros, uno de cada toma: contra los de `por_partes` al armar, 2 niveles de 255 como mucho. La vigía paró antes del cuarto, con 3,7 GB libres: Blender llevaba 8,9 GB, menos que el pico de la otra vez (9,3), pero los demás programas ocupaban 1 GB más y crecieron otro. **Empezar con 12 GB libres no alcanza si algo más crece mientras tanto: para esta escena a 1080, 14.** No se repitió.
