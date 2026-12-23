@@ -3219,6 +3219,25 @@ def test_el_viento_del_arbol_cambia_de_lado_y_mueve_la_linea_solo_hasta_los_cote
     assert arbol.fases["viento"] == (arbol.fases["apretar"][1], len(arbol.X) - 1)
 
 
+def test_la_rafaga_del_arbol_cruza_el_cuadro_y_la_linea_no_tapa_el_nudo():
+    """Lo que mueve el motor (2,3 d de través, a media línea) se nota: en `arbol-viento` son unos 6 píxeles."""
+    from nudos import montaje as MO
+    for asp, area, px in ((16 / 9, None, (1920, 1080)), (9 / 16, (0.05, 0.22, 0.95, 0.62), (1080, 1920))):
+        c = PL.tomas(L.lugar("tienda"), None, asp, area)["arbol-rafaga"]
+        ve = lambda *p: np.array(MO._proyectar(c, np.array(p), px))      # noqa: E731, B023
+        assert np.linalg.norm(ve(-325.0, -1.4, 137.0) - ve(-325.0, 0.0, 137.0)) > 20
+        nudo, linea = ve(-359.0, 0.0, 129.0), ve(-335.0, 0.0, 135.0)
+        assert linea[0] - nudo[0] > 0.05 * px[0] and 0.05 * px[0] < nudo[0] < 0.95 * px[0]
+
+
+def test_la_previa_del_arbol_cambia_de_toma_en_los_segundos_de_sus_planos():
+    from nudos.escenas33 import previa as PV
+    from nudos.escenas33.pieza import Escena33
+    f = {"paso 1": (0, 60), "paso 5": (60, 240), "apretar": (240, 300), "viento": (300, 1200)}
+    lin = PV.linea(Escena33([np.zeros((2, 3))] * 1201, f, [], {}, h=0.2), "viento-al-arbol")
+    assert [t for _, t in lin][-450::90] == ["arbol-viento", *["arbol-rafaga"] * 3, "arbol-lejos"] and lin[-1][0] >= 1196
+
+
 def test_la_media_llave_y_sus_cotes_caben_en_los_dos_formatos(arbol):
     X = arbol.X[arbol.fases["apretar"][1]]
     en = np.asarray(L.lugar("tienda").objeto("arbol").datos["en"])

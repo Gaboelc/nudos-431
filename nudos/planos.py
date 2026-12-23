@@ -269,8 +269,9 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
               ((0.0, "arbol"),), minimo=8.0),
         Plano("por-que", (Voz("por-que"),), (Motor("apretar", 1.0),), ((0.0, "arbol-cerca"),), minimo=5.0, cola=0.4),
         Plano("rafaga", (Voz("uso"),), _VIENTO, ((0.0, "arbol-viento"),), minimo=3.0, sigue=True, pide="viento"),
-        Plano("arbol-en-el-viento", (), (), ((0.0, "arbol-cerca"),), minimo=4.0, silencio=SILENCIO, pide="viento"),
-        Plano("lejos", (), (), ((0.0, "arbol-viento"), (1.0, "arbol-lejos")), minimo=6.0, pide="viento"),
+        # De los 3 a los 12 s de viento: la línea se corre para un lado y, a los 11 s, da su tirón más grande para el otro.
+        Plano("arbol-en-el-viento", (), (), ((0.0, "arbol-rafaga"),), minimo=9.0, silencio=SILENCIO, pide="viento"),
+        Plano("lejos", (), (), ((0.0, "arbol-lejos"),), minimo=3.0, aleja=ALEJA_PLANO, pide="viento"),
     ),
     # La presilla de alondra: el palo de la entrada, las dos vueltas que aprietan cuando tiran los dos extremos, la
     # linterna que se cuelga y la presilla que no baja por el palo. Sin viento.
@@ -692,7 +693,7 @@ REEL.update({
     "viento-a-la-estaca": _reel_33(_VIENTO, "viento-tela", "tensor-cerca", "tienda-costado", "viento"),
     "viento-a-la-anilla": _reel_33(_VIENTO, "anilla-tensa", "anilla-cerca", "tienda-costado", "viento"),
     "viento-roto": _reel_33(_VIENTO, "viento-roto", "pescador-cerca", "tienda-costado", "viento"),
-    "viento-al-arbol": _reel_33(_VIENTO, "arbol-viento", "arbol-cerca", "arbol-lejos", "viento"),
+    "viento-al-arbol": _reel_33(_VIENTO, "arbol-rafaga", "arbol-cerca", "arbol-lejos", "viento"),
     "linterna-en-la-entrada": _reel_33((Motor("colgar", 1.0, espera=0.1),), "linterna", "palo-cerca", "tienda-lejos"),
     "colchoneta-enrollada": _reel_33((Motor("empujar", 1.0, espera=0.1),), "colchoneta", "colchoneta-arriba",
                                      "entrada"),
@@ -1190,6 +1191,9 @@ TOMAS = {
                   "lado": (1.0, -0.7, 0.25)},
         "arbol-cerca": {"mira": (-372.0, 0.0, 125.0), "pos": (-347.0, -45.5, 134.0), "alto": 2.1, "angosto": (-364.0, 0.0, 125.0),
                         "lado": (1.0, -1.0, 0.25)},
+        # La ráfaga cruza la línea: se nota mirando a lo largo de ella, desde la tienda, un poco de lado para que no tape
+        # el nudo.
+        "arbol-rafaga": {"mira": (-350.0, 0.0, 130.0), "pos": (-269.6, -29.3, 157.8), "alto": 1.45},
         "arbol-viento": {"mira": (-260.0, 0.0, 140.0), "angosto": (-320.0, 0.0, 140.0), "pos": (-310.0, -390.0, 175.0),
                          "alto": 1.5},
         "arbol-lejos": {"mira": (-200.0, 0.0, 90.0), "pos": (-700.0, -560.0, 280.0), "alto": 1.6},
