@@ -47,7 +47,7 @@ def cesped(clave, objetos, alto):
         d = M.briznas(nivel, V, VA["estorbos"])
         junto = np.column_stack([tono, d["raiz"], d["cede"], d["fase"]]).astype(np.float32)
         for v, f, j in F.en_celdas(V, caras, junto):
-            VA["celdas"].append(j[:, 3:])
+            VA["celdas"].append(j[:, 3:].copy())
             yield nivel, v, f, j[:, :3]
 
 
@@ -139,7 +139,9 @@ def armar(escena, a, lugar, carpeta):
         return
     img = bpy.data.images.new("mece", M.LADO, M.LADO, alpha=False, float_buffer=True, is_data=True)
     VA["imagen"] = img
-    for i, d in enumerate(VA["celdas"]):
+    celdas, VA["celdas"] = VA["celdas"], len(VA["celdas"])
+    for i in range(len(celdas)):
+        d, celdas[i] = celdas[i], None                # ya puesto en la malla, no hace falta dos veces
         me = bpy.data.objects[f"cesped-{i}"].data
         if len(me.vertices) != len(d):
             raise RuntimeError(f"cesped-{i}: {len(me.vertices)} vértices y {len(d)} raíces")
@@ -149,7 +151,7 @@ def armar(escena, a, lugar, carpeta):
     desplazar(bpy.data.objects["cesped-0"].data.materials[0], False)
     for m in VA["matas"]:
         desplazar(m, True)
-    print(f"el pasto se mece: fuerza {VA['mece'].fuerza} rad, {len(VA['celdas'])} celdas y {len(VA['matas'])} materiales de matas", flush=True)
+    print(f"el pasto se mece: fuerza {VA['mece'].fuerza} rad, {VA['celdas']} celdas y {len(VA['matas'])} materiales de matas", flush=True)
 
 
 def poner_viento(t: float) -> None:

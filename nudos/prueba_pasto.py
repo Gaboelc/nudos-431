@@ -308,6 +308,7 @@ def toma(version: str, formato: str = "1080", cuadros: tuple[int, int] = (0, CUA
     """Los cuadros de una versión, con los ajustes del 4K de los 33 (24 muestras y el enfoque sin temblor)."""
     from .aspecto import AJUSTES_MOTOR, MOTOR_VIDEO, motor_y_muestras
     from .blender import BlenderError, ejecutable
+    from .video import memoria_libre
     if version not in VERSIONES:
         raise SystemExit(f"no hay una versión «{version}»: {', '.join(VERSIONES)}")
     destino = carpeta(version, formato, muestras, sufijo)
@@ -328,6 +329,10 @@ def toma(version: str, formato: str = "1080", cuadros: tuple[int, int] = (0, CUA
             "ancho": W, "alto": H, "salida": str(destino), "lugares": [L]}
     ruta = destino / "lote.json"
     ruta.write_text(json.dumps(lote), encoding="utf-8")
+    libre = memoria_libre() / 1024
+    if libre < ARRANCA:
+        print(f"quedan {libre:.1f} GB libres y hacen falta {ARRANCA}: no arranca", flush=True)
+        raise SystemExit(75)
     t0 = time.time()
     with open(destino / "blender.log", "w", encoding="utf-8") as log:
         r = subprocess.Popen([ejecutable(), "--background", "--factory-startup", "--gpu-backend", "vulkan", "--python-exit-code", "1",
@@ -343,6 +348,7 @@ def toma(version: str, formato: str = "1080", cuadros: tuple[int, int] = (0, CUA
     return destino
 
 
+ARRANCA = 7.0               # GB libres en el equipo para abrir Blender
 CORTA = 3.0                 # GB libres en el equipo: con menos, la corrida se corta sola
 
 
