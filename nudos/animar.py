@@ -798,10 +798,12 @@ APRETAR_COMO_FICHA_CUERDAS = {"pescador", "pescador-doble"}
 #   lo que en el último paso queda a más de `sostiene` d del medio, a lo largo de x;
 # - arnés de hombre: el nudo se torcía hacia un lado y el lazo de arriba quedaba de canto. Con las rondas de la ficha,
 #   parejo y casi igual de apretado (47 d de cuerda, contra 45). Gabriel vio los dos y eligió este (22 dic: «B, como
-#   la ficha»). Con más rondas no aprieta más: la última que cumple es la 22.
+#   la ficha»). Con más rondas no aprieta más: la última que cumple es la 22;
+# - eslinga de barril: el motor arrastra el firme hacia atrás y lo deja por fuera del balde. Hoy la medida elige el de la
+#   ficha por solo 2 d (78 contra 80), y al atarla de nuevo podía salir el otro (23 dic; falta que Gabriel lo vea).
 # La ficha impresa no cambia: esto es solo del video.
 APRETAR_POR_RONDAS: dict = {"as-de-guia-espanol": {"rondas": 90}, "silla-de-bombero": {"rondas": 45, "sostiene": 12.0},
-                            "arnes-de-hombre": {}}
+                            "arnes-de-hombre": {}, "eslinga-de-barril": {}}
 CONTACTO = 1.25        # d: dos nodos de la cuerda a menos de esto se tocan (el grueso es 1 d)
 CONTACTO_LEJOS = 4.0   # d: a lo largo de la cuerda, lo menos que separa a dos nodos que se tocan (los
                        # vecinos siempre están cerca)
@@ -1415,6 +1417,11 @@ ACOSTAR_PUNTA = 3.0   # d: lo que la mano ya lleva de vuelta de la U al terminar
 # velocidad (21 dic).
 ACOMODA = {("fugitivo", 4): 1.5}
 ACOMODA_ENTRA = 0.2   # s: lo que tarda en entrar el resorte, para no tirar de golpe
+# Los pasos que, asentados una vez, van a la pose sin motor en estos s, saliendo y llegando despacio, y no siguen
+# asentándose (ASENTAR_MAS). En la eslinga de barril 4, el roce sujeta la cuerda que pasa por debajo del balde a 0,53 d
+# de la pose: el motor tardaba 5,4 s en acercarla, casi quieta, y con ACOMODA, 5,9 (23 dic).
+ACERCA = {("eslinga-de-barril", 4): 0.6}
+ACERCA_HASTA = 0.6    # d: en ellos, lo más lejos que puede quedar la cuerda (en los demás, LIMITE_FIN)
 # Los pasos en que el comienzo del lazo donde espera la cuerda de más (la bolsa) baja a su lugar girando,
 # tramo por tramo, y no nodo a nodo en línea recta. Tensor ajustable 2: en línea recta, a mitad de camino
 # medía 0,82 de la cuerda, y lo que sobraba se arrugaba en una onda (doblaba 59° en 1,6 d; 21 dic).
@@ -1576,6 +1583,7 @@ class PoseVideo:
     dobla_u: bool = False              # si la vuelta de la cola en U se forma quieta (`COLA_U_DOBLA`)
     sin_u: np.ndarray | None = None    # en COLA_U_AL_FINAL, la pose antes de acostar la cola en U
     acomoda: float = 0.0               # s: lo que tarda la cuerda en ir a su lugar antes de asentarse (`ACOMODA`)
+    acerca: float = 0.0                # s: lo que tarda en ir a la pose sin motor, en vez de seguir asentándose (`ACERCA`)
     lazo_gira: bool = False            # si el comienzo del lazo baja girando, sin encogerse (`LAZO_GIRA`)
     aro_espiral: bool = False          # si el aro del firme se forma en una espiral que se cierra (`ARO_ESPIRAL`)
     seguido: bool = False              # si enhebra sin ir más despacio junto a los cruces (`ENHEBRA_SEGUIDO`)
@@ -6254,6 +6262,7 @@ def animar_largo(A: PoseVideo, B: PoseVideo, solido=None, buscar=None,
     t0 = time.time()
     tr, tira = _tramo_atado(A, B, solido, vuelta)
     nominal = (len(B.X) - 1) * B.h
+    limite = ACERCA_HASTA if B.acerca else LIMITE_FIN
 
     # Lo ya atado en este paso, por la huella de su guía: un reintento con la misma guía da lo mismo, y no
     # se vuelve a atar (con la mano por lo bajo, `tirante` no cambia la guía de `lento`: la media llave 2 y
@@ -6277,7 +6286,7 @@ def animar_largo(A: PoseVideo, B: PoseVideo, solido=None, buscar=None,
         else:
             c = seguir(tr.x0, tr.guia, solido)
         for mas_s in ASENTAR_MAS:
-            if np.max(np.linalg.norm(c.X[-1] - B.X, axis=1)) <= LIMITE_FIN or "asentar" not in fases:
+            if np.max(np.linalg.norm(c.X[-1] - B.X, axis=1)) <= limite or "asentar" not in fases:
                 break
             # Sigue desde donde quedó el motor, con su estado entero: es lo mismo que atar otra vez la guía
             # alargada (la cuerda sigue sin un tirón en el cuadro donde se juntan), sin repetir lo hecho.
@@ -6404,7 +6413,7 @@ def animar_largo(A: PoseVideo, B: PoseVideo, solido=None, buscar=None,
     # solo cerca (ASENTAR_FIRME_HASTA): más lejos, es otra cosa la que falla, y repetir el paso entero no
     # la arregla (la media llave 2 con la cola en U quedaba a 5,9 d y se ataba dos veces, en 7 horas).
     lejos_fin = float(np.max(np.linalg.norm(c.X[-1] - B.X, axis=1)))
-    if "asentar" in tr.fases and LIMITE_FIN < lejos_fin <= ASENTAR_FIRME_HASTA:
+    if "asentar" in tr.fases and limite < lejos_fin <= ASENTAR_FIRME_HASTA:
         i0 = tr.fases["asentar"][0]
         tr6 = Tramo(tr.n, tr.modo, tr.x0, tr.B, tr.guia[:i0] + _asentado(A, B, firme=True),
                     dict(tr.fases), tr.visible)
@@ -6418,9 +6427,9 @@ def animar_largo(A: PoseVideo, B: PoseVideo, solido=None, buscar=None,
     x = c.X[-1]
     d = float(np.max(np.linalg.norm(x - B.X, axis=1)))
     medidas["distancia_final"] = round(d, 4)
-    if d > LIMITE_FIN:
+    if d > limite:
         fallas.append(f"Paso {B.n}: al final la cuerda queda a {d:.2f} d de la pose; el máximo es "
-                      f"{LIMITE_FIN}.")
+                      f"{limite}.")
     if B.esperada is not None:
         a, b = B.tramo_ficha()
         xs = x[a:b + 1]
@@ -6431,7 +6440,8 @@ def animar_largo(A: PoseVideo, B: PoseVideo, solido=None, buscar=None,
             fallas.append(f"Paso {B.n}: al terminar de atarlo, la secuencia es {' '.join(obtenida)} "
                           f"y la declarada, {' '.join(B.esperada)}.")
     n_motor = len(c.X)
-    X = list(c.X) + recta(x, B.X, max(1, int(round(ACERCAR_FIN * FPS))))
+    nf = max(1, int(round((B.acerca or ACERCAR_FIN) * FPS)))
+    X = list(c.X) + ([x + (B.X - x) * float(_suave5(i / nf)) for i in range(1, nf + 1)] if B.acerca else recta(x, B.X, nf))
     fallas += [f"Paso {B.n}: {f}" for f in comprobar(X, solido, medio=c.medio)]
     if any(len(y) != len(B.X) for y in X):
         fallas.append(f"Paso {B.n}: la cuerda cambia de cantidad de nodos.")
@@ -6478,6 +6488,8 @@ def _animar_largo_paso(spec, A: PoseVideo, B: PoseVideo) -> Animado:
         B = dataclasses.replace(B, dobla_u=True)
     if (spec.slug, B.n) in ACOMODA:
         B = dataclasses.replace(B, acomoda=ACOMODA[spec.slug, B.n])
+    if (spec.slug, B.n) in ACERCA:
+        B = dataclasses.replace(B, acerca=ACERCA[spec.slug, B.n])
     if (spec.slug, B.n) in LAZO_GIRA:
         B = dataclasses.replace(B, lazo_gira=True)
     if (spec.slug, B.n) in ARO_ESPIRAL:

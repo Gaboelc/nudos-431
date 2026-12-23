@@ -652,6 +652,25 @@ def test_con_acomoda_el_motor_sigue_desde_donde_dejo_la_cuerda(monkeypatch):
     assert a.fases["asentar"] == (10, 30 + FPS // 2 - 1) and a.fallas == []
 
 
+def test_con_acerca_va_despacio_a_la_pose_sin_seguir_asentandose(monkeypatch):
+    # En la eslinga de barril 4, el roce sujeta la cuerda debajo del balde a 0,5 d de la pose, y el motor la acercaba
+    # casi quieta durante 5 s (23 dic).
+    import dataclasses
+    import nudos.animar as an
+    assert an.ACERCA == {("eslinga-de-barril", 4): 0.6}
+    de = an.PoseVideo
+    monkeypatch.setattr(an, "PoseVideo", lambda **k: dataclasses.replace(de(**k), acerca=0.6))
+    largos, a = _asentar_con_motor_falso(monkeypatch, lambda n: 0.5)
+    assert largos == [30] and a.fallas == []                               # ni ASENTAR_MAS ni el asentado firme
+    i0, i1 = a.fases["acercar"]
+    assert i1 - i0 + 1 == round(0.6 * FPS) and np.allclose(a.X[-1], a.X[0])
+    v = np.linalg.norm(np.diff(a.X[i0 - 1:], axis=0), axis=2).max(1)
+    assert v[0] < 0.01 and v[-1] < 0.01 and v.max() < 0.03                 # sale y llega sin un tirón
+    # Y si queda más lejos que ACERCA_HASTA, es una falla, como siempre.
+    _, a = _asentar_con_motor_falso(monkeypatch, lambda n: 0.7)
+    assert any("queda a 0.70 d de la pose; el máximo es 0.6" in f for f in a.fallas)
+
+
 def test_el_lazo_del_tensor_ajustable_2_baja_sin_encogerse(monkeypatch):
     # Bajando nodo a nodo en línea recta, el comienzo del lazo medía 0,82 de la cuerda a mitad de camino, y lo
     # que sobraba se arrugaba en una onda junto a la estaca (21 dic). Ahora baja girando y mide siempre lo mismo.

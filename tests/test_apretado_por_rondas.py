@@ -1,5 +1,6 @@
 """El final del video de los nudos que aprietan siempre con las rondas de la ficha (`animar.APRETAR_POR_RONDAS`): el as
-de guía español (Gabriel, 22 dic: «lo quiero más apretado»), la silla de bombero y el arnés de hombre."""
+de guía español (Gabriel, 22 dic: «lo quiero más apretado»), la silla de bombero, el
+arnés de hombre y la eslinga de barril."""
 import numpy as np
 import pytest
 
@@ -19,8 +20,8 @@ def modelos():
     return construir_pilotos(["as-de-guia-espanol", "silla-de-bombero", "arnes-de-hombre"])
 
 
-def test_solo_esos_tres_nudos():
-    assert set(an.APRETAR_POR_RONDAS) == {"as-de-guia-espanol", "silla-de-bombero", "arnes-de-hombre"}
+def test_solo_esos_nudos():
+    assert set(an.APRETAR_POR_RONDAS) == {"as-de-guia-espanol", "silla-de-bombero", "arnes-de-hombre", "eslinga-de-barril"}
 
 
 def test_el_arnes_termina_parejo_y_no_torcido(modelos):
