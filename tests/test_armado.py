@@ -1615,7 +1615,7 @@ def test_la_cuerda_crema_de_los_33_lleva_la_cinta_azul_marino(monkeypatch):
     marino = list(A.CINTA_CLARA_33)
 
     def info(slug, formato, estilos=None, color="azul"):
-        monkeypatch.setattr(D, "reparto_video", lambda m: None if estilos is None else {"estilos": estilos})
+        monkeypatch.setattr(D, "reparto_video", lambda *_: None if estilos is None else {"estilos": estilos})
         mo = SimpleNamespace(formato=formato, cuadros=[V.Cuadro(X, 1, "pasar", None, camara=cam)])
         spec = SimpleNamespace(slug=slug, cuerdas=[SimpleNamespace(color=color)])
         return A.info_escena(SimpleNamespace(spec=spec), mo, "estudio", [])
