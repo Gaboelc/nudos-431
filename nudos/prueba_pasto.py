@@ -4,6 +4,7 @@ una estaca del asta, con el pasto quieto y con el que se mece, y lo que se mide 
     python -m nudos.prueba_pasto dibujo                     el dibujo sencillo, sin Blender
     python -m nudos.prueba_pasto tapa                       lo que tapa el nudo y lo que toca la cuerda, sin Blender
     python -m nudos.prueba_pasto toma <versión> [--formato 1080|4k] [--cuadros a:b] [--muestras n]   los cuadros, con Blender
+    python -m nudos.prueba_pasto camara <quieto|mece> [los mismos]   los de una escena de verdad, con la cámara que se aleja
     python -m nudos.prueba_pasto parpadeo <corrida> [--referencia <corrida>]   cuánto parpadea
     python -m nudos.prueba_pasto video <versión>            lado a lado: quieto y esa versión
 
@@ -11,6 +12,9 @@ Las versiones: «quieto», las de `mece.FUERZAS` y las de PAREJAS. `toma` va den
 
 El lugar es el del lote del 22 dic (`LOTE`), con la luz de relleno y el pasto sin brillo que ya eligió Gabriel: se lee y no
 se toca. El viento es el del toldo (`toldo.RACHAS`), que en el asta sopla hacia donde vuela la bandera.
+
+La segunda toma, «camara», es el plano «lejos» del tensor ajustable (planos.PLANOS["viento-a-la-estaca"]), con el pasto como entra
+en las escenas (nudos/mece33.py): pasa por todas las distancias, del nudo a la tienda entera.
 """
 from __future__ import annotations
 
@@ -415,8 +419,6 @@ def toma(version: str, formato: str = "1080", cuadros=range(CUADROS), muestras: 
     """Los cuadros de una versión, con los ajustes del 4K de los 33 (24 muestras y el enfoque sin temblor). `libres`: los GB
     libres que hacen falta para arrancar (ARRANCA). `entera`: con la foto de 16K cargada entera, como hoy, para comparar."""
     from .aspecto import AJUSTES_MOTOR, MOTOR_VIDEO, motor_y_muestras
-    from .blender import BlenderError, ejecutable
-    from .video import memoria_libre
     if version not in (*VERSIONES, *PAREJAS):
         raise SystemExit(f"no hay una versión «{version}»: {', '.join((*VERSIONES, *PAREJAS))}")
     destino = carpeta(version, formato, muestras, sufijo)
@@ -437,13 +439,19 @@ def toma(version: str, formato: str = "1080", cuadros=range(CUADROS), muestras: 
         np.savez(L["mece"]["mapas"], t=np.array(ts), mapas=np.stack([m.mapa(t) for t in ts]), focos=np.array([[*m.foco, 0.0]] * len(ts)))
         for i, j in enumerate(L["cuadros"]["trabajos"]):
             j["mece"] = i
-    lote = {"motor": motor, "ajustes": {**AJUSTES_MOTOR[motor], "muestras": muestras or 24, "sin_temblor": True},
-            "ancho": W, "alto": H, "salida": str(destino), "lugares": [L]}
+    return correr(destino, {"motor": motor, "ajustes": {**AJUSTES_MOTOR[motor], "muestras": muestras or 24, "sin_temblor": True},
+                            "ancho": W, "alto": H, "salida": str(destino), "lugares": [L]}, libres, aviso)
+
+
+def correr(destino: Path, lote: dict, libres: float | None = None, aviso=print) -> Path:
+    """Dibuja los cuadros que faltan de un lote con render/blender/mece.py, si hay memoria, y mide lo que gastan."""
+    from .blender import BlenderError, ejecutable
+    from .video import memoria_libre
     ruta = destino / "lote.json"
     faltan = pendientes(ruta, lote)
-    L["cuadros"]["trabajos"] = faltan
+    lote["lugares"][0]["cuadros"]["trabajos"] = faltan
     if not faltan:
-        aviso(f"{version} {formato}: ya están todos los cuadros")
+        aviso(f"{destino.name}: ya están todos los cuadros")
         return destino
     ruta.write_text(json.dumps(lote), encoding="utf-8")
     libre = memoria_libre() / 1024
@@ -462,7 +470,7 @@ def toma(version: str, formato: str = "1080", cuadros=range(CUADROS), muestras: 
     medidas |= {"segundos": round(time.time() - t0, 1), **tiempos(destino)}
     m = destino / "medidas.json"                    # una por corrida: si se cortó, la siguiente sigue donde iba
     m.write_text(json.dumps([*(json.loads(m.read_text(encoding="utf-8")) if m.exists() else []), medidas], indent=1), encoding="utf-8")
-    aviso(f"{version} {formato}: {medidas}")
+    aviso(f"{destino.name}: {medidas}")
     if medidas["cortada"]:
         # El cuadro que se estaba escribiendo pudo quedar a medias.
         hechos = sorted((Path(j["salida"]) for j in faltan if Path(j["salida"]).exists()), key=lambda p: p.stat().st_mtime)
@@ -473,6 +481,61 @@ def toma(version: str, formato: str = "1080", cuadros=range(CUADROS), muestras: 
     if r.returncode:
         raise BlenderError(f"Blender falló ({r.returncode}); ver {destino / 'blender.log'}")
     return destino
+
+
+# --------------------------------------------------------------------------
+# La toma con la cámara en movimiento
+# --------------------------------------------------------------------------
+ESCENA = ("viento-a-la-estaca", "tensor-ajustable", Path("D:/nudos/escenas-33/tensor-sigue-dev.pkl"))
+EMPIEZA, LARGO = 480, 420       # cuadros: el plano «lejos» arranca a los 8 s de viento, después de la ráfaga y del tensor de cerca
+
+
+def camaras_del_plano(l) -> list[dict]:
+    """Las del plano «lejos», como las hace el video (planos.metas): del tensor a la anilla y a la tienda, sin pararse."""
+    from . import planos as PL
+    plano = next(p for p in PL.PLANOS[ESCENA[0]] if p.clave == "lejos")
+    T_ = PL.tomas(l, None, 16 / 9)
+    fin = LARGO / FPS
+    e = PL.EnTiempo("lejos", 0.0, fin, [(a * fin, n) for a, n in plano.camara])
+    cams = K.ruta(PL.metas(e, {n: T_[n] for _, n in e.camara}, np.arange(LARGO) / FPS, FPS, 16 / 9), FPS).camaras()
+    return [{"pos": [float(x) for x in c["pos"]], "mira": [float(x) for x in c["target"]], "fov": float(c["fov"])} for c in cams]
+
+
+def camara(version: str, formato: str = "1080", cuadros=range(LARGO), muestras: int | None = None, sufijo: str = "",
+           libres: float | None = None, aviso=print) -> Path:
+    """Los cuadros de la segunda toma: la escena guardada del tensor en su tienda, con el pasto quieto o como entra en las
+    escenas («mece»)."""
+    import pickle
+
+    from . import lugares as LU, mece33 as M3
+    from .aspecto import AJUSTES_MOTOR, MOTOR_VIDEO, motor_y_muestras
+    from .escenas33 import dibujo as DI
+    if version not in ("quieto", "mece"):
+        raise SystemExit("la toma «camara» va «quieto» o «mece»")
+    escena, slug, guardada = ESCENA
+    destino = carpeta(f"camara-{version}", formato, muestras, sufijo)
+    destino.mkdir(parents=True, exist_ok=True)
+    with open(guardada, "rb") as f:
+        e = pickle.load(f)
+    l = DI.lugar_sin_su_nudo(escena, slug)
+    cams = camaras_del_plano(l)
+    k0 = e.fases["viento"][0] + EMPIEZA
+    W, H = FORMATOS[formato]
+    mallas = SALIDA / "camara-mallas"                 # las mismas para todas las corridas
+    (mallas / "cuadros").mkdir(parents=True, exist_ok=True)
+    L = LU.preparar(l, mallas, aviso)
+    L["aspecto"] = {**L["aspecto"], "relleno": 1.6, "pasto_brillo": 0.0}
+    L["tomas"], hechas = [], {}
+    L["cuadros"] = {"toldo": None, "trabajos": [
+        {"k": k0 + i, "cuerdas": DI.cuadros_de(e, k0 + i, mallas / "cuadros", DI.ESTILO.get(escena, "real"), hechas), "camara": cams[i],
+         "salida": str(destino / f"{i:04d}.png")} for i in cuadros]}
+    if version == "mece" and not M3.poner(L, e, escena, destino, W / H, aviso):
+        raise SystemExit("en esos cuadros el pasto no se mece")
+    (destino / "zonas.json").write_text(json.dumps({"objetos": L["objetos"], "cuerdas": L["cuerdas"], "camaras": cams, "nudo": {
+        int(Path(j["salida"]).stem): [c["malla"] for c in j["cuerdas"]] for j in L["cuadros"]["trabajos"]}}), encoding="utf-8")
+    motor, _ = motor_y_muestras(MOTOR_VIDEO)
+    return correr(destino, {"motor": motor, "ajustes": {**AJUSTES_MOTOR[motor], "muestras": muestras or 24, "sin_temblor": True},
+                            "ancho": W, "alto": H, "salida": str(destino), "lugares": [L]}, libres, aviso)
 
 
 def pendientes(ruta: Path, lote: dict) -> list:
@@ -557,6 +620,7 @@ def tiempos(destino: Path) -> dict:
 # 24 px, y de todos, la mediana. En 255 niveles. El límite, 1,7, es a un cuarto del 4K (960 × 540).
 CUADRITO, LEJOS_TIERRA, LIMITE = 24, 900.0, 1.7
 VENTANAS = (20, 76, 132, 200, 262)       # dónde empieza cada tramo de 9 cuadros: con calma, subiendo y en plena ráfaga
+VENTANAS_CAMARA = (12, 72, 132, 192, 252, 312, 372)   # en la segunda toma: uno por segundo
 SEGUIDOS = 9
 
 
@@ -612,6 +676,49 @@ def _zonas(L: dict, c: dict, W: int, H: int) -> tuple[dict, np.ndarray]:
     return {"mece": tierra & (foco < 110.0), "atras": tierra & (foco > 300.0), "quieto": quieto}, tierra
 
 
+def _tapado(z: dict, k: int, W: int, H: int) -> np.ndarray:
+    """Los píxeles que tapa lo que no es pasto en el cuadro k de la segunda toma: la tienda, las cuerdas, las estacas y los
+    troncos, con un borde."""
+    from PIL import Image, ImageDraw
+    c = z["camaras"][k]
+    pr, im = proyectar(c, W, H), Image.new("L", (W, H))
+    d, f = ImageDraw.Draw(im), H / 2 / math.tan(math.radians(c["fov"]) / 2)
+
+    def linea(P, r):
+        q, zp = pr(np.asarray(P, float))
+        for i in np.flatnonzero((zp[1:] > 1.0) & (zp[:-1] > 1.0)):
+            d.line([tuple(q[i]), tuple(q[i + 1])], fill=255, width=max(3, int(2 * (r + 1.0) * f / zp[i]) + 2))
+    for m in [x["malla"] for x in z["cuerdas"]] + z["nudo"][str(k)]:
+        linea(eje_de(m)[::4], 0.55)
+    for o in z["objetos"]:
+        if "a" in o and "b" in o:
+            linea(np.linspace(o["a"], o["b"], 20), o["r"])
+        elif o["tipo"] in ("arbol", "poste"):
+            linea(np.linspace([*o["en"], 0.0], [*o["en"], 700.0], 60), o["r"] * 1.35)
+        elif o["tipo"] == "tienda":
+            with np.load(o["malla"]) as m:
+                q, zp = pr(m["vertices"].astype(float))
+                for F in m["caras"]:
+                    if (zp[F] > 1.0).all():
+                        d.polygon([tuple(x) for x in q[F]], fill=255, outline=255)
+    return np.asarray(im) > 0
+
+
+def _zonas_de_la_camara(z: dict, k: int, W: int, H: int) -> dict:
+    """Las de la segunda toma: el pasto por lo lejos que queda de la cámara, como en `mece33` («mece», entero; «medio», donde se
+    apaga; «atras», quieto)."""
+    from . import mece33 as M3
+    c = z["camaras"][k]
+    g = np.linalg.inv(_tierra(c, W, H)) @ np.stack([x.ravel() for x in (*np.meshgrid(np.arange(W) + 0.5, np.arange(H) + 0.5),
+                                                                       np.ones((H, W)))])
+    X = (g[:2] / g[2]).reshape(2, H, W)
+    pos, mira = np.asarray(c["pos"], float), np.asarray(c["mira"], float)
+    d = np.sqrt((X[0] - pos[0]) ** 2 + (X[1] - pos[1]) ** 2 + pos[2] ** 2)
+    delante = ((X[0] - pos[0]) * (mira[0] - pos[0]) + (X[1] - pos[1]) * (mira[1] - pos[1])) > 0
+    va = delante & (d < LEJOS_TIERRA) & ~_tapado(z, k, W, H)
+    return {"mece": va & (d < M3.CERCA), "medio": va & (d >= M3.CERCA) & (d < M3.LEJOS), "atras": va & (d >= M3.LEJOS)}
+
+
 def _resto(Is: list, Gs: list, t: int) -> np.ndarray:
     """Lo que el cuadro t no comparte con el medio de sus vecinos, quitado el movimiento de la cámara sobre la tierra."""
     from scipy import ndimage as ndi
@@ -639,8 +746,10 @@ def _nivel(r: np.ndarray, zona: np.ndarray) -> float | None:
 
 def _medir_tramo(args) -> dict:
     destino, referencia, k0, reduce, formato = args
-    L = lugar()
-    cams = camaras(L)
+    z = Path(destino) / "zonas.json"
+    z = json.loads(z.read_text(encoding="utf-8")) if z.exists() else None          # la segunda toma
+    L = None if z else lugar()
+    cams = z["camaras"] if z else camaras(L)
     W, H = (x // reduce for x in FORMATOS[formato])
     ks = range(k0, k0 + SEGUIDOS)
     Gs = [_tierra(cams[k], W, H) for k in ks]
@@ -648,7 +757,7 @@ def _medir_tramo(args) -> dict:
     Rs = [_luz(Path(referencia) / f"{k:04d}.png", reduce) for k in ks] if referencia else None
     out: dict = {"k0": k0, "reduce": reduce}
     for t in range(1, SEGUIDOS - 1):
-        zonas, _ = _zonas(L, cams[ks[t]], W, H)
+        zonas = _zonas_de_la_camara(z, ks[t], W, H) if z else _zonas(L, cams[ks[t]], W, H)[0]
         partes = {"todo": _resto(Is, Gs, t)}
         if Rs:
             # Con muchas muestras casi no hay ruido: lo que queda es el movimiento. Lo demás es parpadeo.
@@ -668,7 +777,8 @@ def parpadeo(destino: Path, referencia: Path | None = None, formato: str = "1080
     from concurrent.futures import ProcessPoolExecutor
     ancho = FORMATOS[formato][0]
     hay = lambda c, k0: all((Path(c) / f"{k:04d}.png").exists() for k in range(k0, k0 + SEGUIDOS))   # noqa: E731
-    ventanas = [k for k in VENTANAS if hay(destino, k) and (referencia is None or hay(referencia, k))]
+    ventanas = [k for k in (VENTANAS_CAMARA if (Path(destino) / "zonas.json").exists() else VENTANAS)
+                if hay(destino, k) and (referencia is None or hay(referencia, k))]
     trabajos = [(str(destino), referencia and str(referencia), k, r, formato) for r in (ancho // 960, ancho // 1920) for k in ventanas]
     out: dict = {}
     with ProcessPoolExecutor(procesos) as pool:
@@ -677,7 +787,7 @@ def parpadeo(destino: Path, referencia: Path | None = None, formato: str = "1080
             for k, v in d.items():
                 if "/" in k:
                     out.setdefault(escala, {}).setdefault(k, []).append(round(float(np.median(v)), 3))
-    return {e: {k: {"tramos": v, "peor": max(v)} for k, v in d.items()} for e, d in out.items()}
+    return {"ventanas": ventanas, **{e: {k: {"tramos": v, "peor": max(v)} for k, v in d.items()} for e, d in out.items()}}
 
 
 # --------------------------------------------------------------------------
@@ -705,14 +815,16 @@ def main():
     o = ap.add_subparsers(dest="orden", required=True)
     o.add_parser("dibujo")
     o.add_parser("tapa")
-    p = o.add_parser("toma")
-    p.add_argument("version")
-    p.add_argument("--formato", default="1080", choices=FORMATOS)
-    p.add_argument("--cuadros", default=f"0:{CUADROS}", help="de cuál a cuál, sin el último; varios tramos, con comas: 20:29,76:85")
-    p.add_argument("--muestras", type=int)
-    p.add_argument("--sufijo", default="")
-    p.add_argument("--libres", type=float, help=f"los GB libres para arrancar (por omisión, {ARRANCA})")
-    p.add_argument("--foto-entera", action="store_true", help="carga la foto de 16K entera, como hoy")
+    for cual, n in (("toma", CUADROS), ("camara", LARGO)):
+        p = o.add_parser(cual)
+        p.add_argument("version")
+        p.add_argument("--formato", default="1080", choices=FORMATOS)
+        p.add_argument("--cuadros", default=f"0:{n}", help="de cuál a cuál, sin el último; varios tramos, con comas: 20:29,76:85")
+        p.add_argument("--muestras", type=int)
+        p.add_argument("--sufijo", default="")
+        p.add_argument("--libres", type=float, help=f"los GB libres para arrancar (por omisión, {ARRANCA})")
+        if cual == "toma":
+            p.add_argument("--foto-entera", action="store_true", help="carga la foto de 16K entera, como hoy")
     p = o.add_parser("parpadeo")
     p.add_argument("corrida", help="la carpeta de los cuadros, en SALIDA/cuadros")
     p.add_argument("--referencia", help="la misma corrida, con muchas más muestras")
@@ -727,14 +839,16 @@ def main():
         print(dibujo())
     elif a.orden == "tapa":
         tapa()
-    elif a.orden == "toma":
+    elif a.orden in ("toma", "camara"):
         ks = [k for x in a.cuadros.split(",") for k in range(*map(int, x.split(":")))]
-        d = toma(a.version, a.formato, ks, a.muestras, a.sufijo, a.libres, a.foto_entera)
+        d = (toma(a.version, a.formato, ks, a.muestras, a.sufijo, a.libres, a.foto_entera) if a.orden == "toma"
+             else camara(a.version, a.formato, ks, a.muestras, a.sufijo, a.libres))
         print(tiempos(d))
     elif a.orden == "parpadeo":
         c = SALIDA / "cuadros"
         r = parpadeo(c / a.corrida, c / a.referencia if a.referencia else None, a.formato)
         (SALIDA / f"parpadeo-{a.corrida}.json").write_text(json.dumps(r, indent=1), encoding="utf-8")
+        print("ventanas:", r.pop("ventanas"))
         for escala, d in r.items():
             for k, v in d.items():
                 print(f"{a.corrida} {escala} {k}: {v['tramos']} peor {v['peor']}")

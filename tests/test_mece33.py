@@ -198,7 +198,7 @@ def test_los_estorbos_son_los_de_cerca_y_a_la_altura_del_pasto(tmp_path):
     assert por[1.5][:, 0].max() < 1000                                   # la otra estaca queda lejos
     X = e.X[0][e.X[0][:, 2] < M3.ALTO - 1]                               # toda la cuerda baja, sin huecos
     assert max(np.linalg.norm(por[0.55] - x, axis=1).min() for x in X) < 2 * M3.JUNTOS
-    assert abs(por[0.05][:, 1] + 127).max() < 1e-9 and np.ptp(por[0.05][:, 0]) == pytest.approx(70.0)
+    assert abs(por[0.05][:, 1] + 127).max() < 1e-9 and np.ptp(por[0.05][:, 0]) == pytest.approx(70.0, abs=M3.TELA)
 
 
 def test_mirar_solo_a_los_vecinos_da_lo_mismo():
@@ -220,3 +220,23 @@ def test_lo_que_alcanzan_las_camaras():
     assert M.alcanza(xy, [[0.0, 0.0, 50.0]], 360.0).tolist() == [True, True, False, False]
     assert M.alcanza(xy, [[0.0, 0.0, 50.0], [700.0, 0.0, 10.0]], 360.0).tolist() == [True, True, True, True]
     assert not M.alcanza(xy, [[0.0, 0.0, 500.0]], 360.0).any()
+
+
+# --------------------------------------------------------------------------
+# La toma de prueba con la cámara que se aleja (nudos/prueba_pasto.py, «camara»)
+# --------------------------------------------------------------------------
+def test_la_toma_con_la_camara_en_movimiento_pasa_por_todas_las_distancias(tmp_path):
+    from nudos import prueba_pasto as PP
+    cams = PP.camaras_del_plano(DI.lugar_sin_su_nudo(*PP.ESCENA[:2]))
+    a = [M3.pasto_a(c, AMPLIO) for c in cams]
+    assert len(cams) == PP.LARGO and a[0] < 60 and a[-1] >= M3.LEJOS and min(np.diff(a)) > -0.1
+    assert max(PP.VENTANAS_CAMARA) + PP.SEGUIDOS <= PP.LARGO
+    # Las zonas de la medida: por lo lejos que quedan de la cámara, sin pisarse y sin lo que tapa la estaca.
+    estaca = {"tipo": "estaca", "a": [137.5, -270.0, 0.0], "b": [137.5, -280.0, 30.5], "r": 1.5}
+    z = {"camaras": cams, "cuerdas": [], "nudo": {"0": [], "252": []}, "objetos": [estaca]}
+    cerca, medio = PP._zonas_de_la_camara(z, 0, 240, 135), PP._zonas_de_la_camara(z, 252, 240, 135)
+    assert not medio["mece"].any() and cerca["mece"].mean() > 0.5 and medio["medio"].mean() > 0.2
+    assert not (cerca["mece"] & cerca["medio"]).any() and not (cerca["medio"] & cerca["atras"]).any()
+    p, _ = PP.proyectar(cams[0], 240, 135)(np.array([[137.5, -277.0, 21.0]]))
+    x, y = p[0].astype(int)
+    assert PP._tapado(z, 0, 240, 135)[y, x] and not cerca["mece"][y, x]

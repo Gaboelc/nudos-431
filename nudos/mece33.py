@@ -30,7 +30,7 @@ CERCA, LEJOS = 180.0, 360.0           # d de la cámara: hasta aquí se mece ent
 QUIETO = 1e-4                         # rad: con menos, en ese cuadro no se mueve nada
 
 ALTO = 20.0                           # d: ninguna mata llega más arriba, ni mecida
-JUNTOS = 0.5                          # d: lo que separa los puntos con que se cuenta un estorbo
+JUNTOS, TELA = 0.5, 1.5               # d: lo que separa los puntos con que se cuenta un estorbo; en una tela, con menos basta
 MUESTRA = 24                          # de cuántos cuadros se toma por dónde pasan las cuerdas que mueve el viento
 
 
@@ -130,14 +130,17 @@ def clave(escena: str, e, k: int, camara: dict, aspecto: float) -> str | None:
 # --------------------------------------------------------------------------
 # Lo que el pasto no puede atravesar
 # --------------------------------------------------------------------------
+def _uno_por(P, juntos: float) -> np.ndarray:
+    """Un punto de P por cada `juntos` d, en su orden."""
+    return P[np.sort(np.unique(np.round(P / juntos).astype(int), axis=0, return_index=True)[1])]
+
+
 def _ralo(P, desde) -> np.ndarray:
-    """Los puntos P que el pasto puede alcanzar, uno por cada JUNTOS d y en su orden: ni muy arriba ni lejos de las cámaras."""
+    """Los puntos P que el pasto puede alcanzar: ni muy arriba ni lejos de las cámaras."""
     P = np.asarray(P, float)
     P = P[(P[:, 2] < ALTO) & (P[:, 2] > -1.0)]
     if len(P):
         P = P[M.alcanza(P[:, :2], desde, LEJOS + ALTO)]
-    if len(P):
-        P = P[np.sort(np.unique(np.round(P / JUNTOS).astype(int), axis=0, return_index=True)[1])]
     return P
 
 
@@ -153,11 +156,11 @@ def _caras(malla) -> np.ndarray:
     Q = V[F[V[F][..., 2].min(1) < ALTO]]
     if not len(Q):
         return np.zeros((0, 3))
-    n = int(np.ceil(np.linalg.norm(np.diff(Q, axis=1), axis=2).max() / JUNTOS)) + 1
+    n = int(np.ceil(np.linalg.norm(np.diff(Q, axis=1), axis=2).max() / TELA)) + 1
     s = np.linspace(0, 1, n)
     lado = Q[:, 0, None] * (1 - s)[:, None] + Q[:, 1, None] * s[:, None]
     otro = Q[:, -1, None] * (1 - s)[:, None] + Q[:, 2, None] * s[:, None]
-    return (lado[:, :, None] * (1 - s)[:, None] + otro[:, :, None] * s[:, None]).reshape(-1, 3)
+    return _uno_por((lado[:, :, None] * (1 - s)[:, None] + otro[:, :, None] * s[:, None]).reshape(-1, 3), TELA)
 
 
 def estorbos(datos: dict, e, ks, desde) -> list:
@@ -183,11 +186,7 @@ def estorbos(datos: dict, e, ks, desde) -> list:
         P = _ralo(P, desde)
         if len(P):
             por_radio.setdefault(r, []).append(P)
-    out = []
-    for r, Ps in por_radio.items():
-        P = np.vstack(Ps)
-        out.append((P[np.sort(np.unique(np.round(P / JUNTOS).astype(int), axis=0, return_index=True)[1])], r))
-    return out
+    return [(_uno_por(np.vstack(Ps), JUNTOS), r) for r, Ps in por_radio.items()]
 
 
 # --------------------------------------------------------------------------

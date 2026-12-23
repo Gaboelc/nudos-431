@@ -37,12 +37,45 @@ Un video corto, lado a lado, de hoy y de la prueba, con la misma toma y el mismo
 
 ## Estado
 
-Abierta el 22 dic, en la rama `claude/prueba-pasto-b9fbac`. **Terminada y medida el 23 dic.** El movimiento está en `nudos/mece.py` y `render/blender/mece.py`; las órdenes, en `nudos/prueba_pasto.py`. **Cerrada hasta que Gabriel conteste:** el video está en su fila. Si dice que sí, siguen el parpadeo de la versión pareja en 4K y una toma con la cámara moviéndose, juntos.
+Abierta el 22 dic, en la rama `claude/prueba-pasto-b9fbac`. **Terminada y medida el 23 dic.** El movimiento está en `nudos/mece.py` y `render/blender/mece.py`; las órdenes, en `nudos/prueba_pasto.py`. **Gabriel dijo que sí el 23 dic** («Sí, que se meza»): en las escenas que ya tienen viento, con las tomas de lejos quietas. Ya está programado cómo entra («Cómo entra en las escenas», abajo), en la rama y sin integrar. **Falta** medir el parpadeo en 4K, de la versión pareja y de una toma con la cámara en movimiento; si alguna pasa de 1,7, se le vuelve a preguntar.
 
 - **El video para Gabriel:** `D:/nudos/pruebas-motor/pasto/lado-a-lado-un-poco-mas-parejo-2.mp4`: 5 s de la estaca del asta, 1080 a 60 por segundo, quieto a la izquierda y «un poco más», ya parejo, a la derecha. Muestra la mitad central del cuadro. La toma mecida completa, sola: `toma-completa-un-poco-mas-parejo-2.mp4`.
 - **Los de antes,** para comparar: `lado-a-lado-un-poco-mas.mp4` (desparejo) y `lado-a-lado-un-poco-mas-parejo.mp4` (con los arreglos 1 y 2, del commit aeb63766).
 - **Los cuadros:** en `D:/nudos/pruebas-motor/pasto/cuadros/`; toda la carpeta ocupa 5,5 GB. Borrarlos lo decide Gabriel.
 - **La fuerza:** «un poco más» (la punta de una brizna de 4 cm se inclina 0,2 rad en la ráfaga más fuerte). «Apenas» y «el doble» están programadas y sin dibujar.
+
+## Cómo entra en las escenas (23 dic)
+
+Todo está en `nudos/mece33.py`; las cuentas del movimiento siguen en `nudos/mece.py` y el dibujo, en `render/blender/mece.py`. `escenas33/dibujo.lote` llama a `mece33.poner` y `dibujar` elige el guion con `mece33.guion`.
+
+- **Qué escenas:** las que tienen la fase «viento», con el mismo campo que mueve su cuerda (`VIENTOS`). Antes de esa fase el pasto está quieto. Una prueba falla si una escena nueva con viento no está en la lista. Los tres pilotos no entran.
+- **Qué tomas son de lejos:** se cuenta por lo lejos que queda el pasto de la cámara, no por el nombre de la toma. Hasta 180 d (1,4 m) se mece entero, desde 360 d (2,9 m) nada, y en medio se apaga de a poco. Si todo el pasto que se ve queda a más de 360 d, la toma es de lejos y sale igual que hoy. En la toma que Gabriel aprobó da casi lo mismo que antes (0,887 contra 0,881 del movimiento, de media en el cuadro).
+- **Qué huellas mueve:** ninguna de las de dibujo de hoy (`CODIGO_PRACTICA` y la del atado): `mece33.clave` da lo que se le agrega a la huella de cada cuadro que se mece, y nada en los demás. Quien conecte los 33 al video la suma a la de sus cuadros. Sí cambia `video.codigo_33` una vez, porque `escenas33/dibujo.py` cambia en tres líneas; todavía no hay ninguna pieza guardada con esa huella, y la rama de las escenas la cambia de todos modos. De ahí en adelante, tocar el pasto no la mueve.
+- **Las escenas sin viento salen iguales:** su lote es idéntico byte a byte y las dibuja `render/blender/lugares.py`, como hoy (`tests/test_mece33.py`).
+
+**Las 14 escenas con viento, y a cuántos d de la cámara queda el pasto más cercano que se ve en ellas mientras sopla:**
+
+| Escena (nudo) | Cambia | Dónde |
+|---|---|---|
+| `viento-a-la-estaca` (tensor ajustable) | sí | `tensor-cerca` 33, `tensor` 46, `anilla-tensa` 155, `viento-tela` 256; `tienda-costado`, no |
+| `viento-a-la-anilla` (liberación rápida) | sí | `anilla-cerca` 57, `anilla` 72, `anilla-tensa` 155 |
+| `viento-roto` (pescador), sin motor todavía | sí | `pescador-cerca` 58, `viento-roto` 252; `tienda-costado`, no |
+| `lona-de-la-lena` (fugitivo), sin motor todavía | sí | `poste-cerca` 158, `poste` 168, `lona-viento` 218, `pila-lona` 299 |
+| `viento-al-arbol` (media llave y dos cotes), en la rama de las escenas | poco | `arbol-cerca` 294: a un tercio; las otras dos, no |
+| `cuerda-del-toldo` (vuelta de escota), sin motor todavía | poco | `escota-cerca` 289: a un tercio; las otras dos, casi nada o nada |
+| `ojal-del-toldo` (simple) | casi nada | `esquina-poste` 339: al 4 %; las demás, no |
+| `asta-de-dos-palos`, `destorcedor-de-la-bandera`, `driza-en-la-cornamusa`, `tendedero-de-argollas`, `anillo-del-prusik`, `esquina-en-la-cumbrera`, `cumbrera-tensa` | no | miran hacia arriba: el pasto queda a más de 360 d en todas sus tomas |
+
+## La toma con la cámara en movimiento
+
+El plano «lejos» del tensor ajustable: 7 s en los que la cámara va del nudo a la anilla y a la tienda entera, con la escena guardada (`D:/nudos/escenas-33/tensor-sigue-dev.pkl`, que solo se lee). Pasa por todas las distancias, y la tercera ráfaga cae con la cámara a media distancia. Se mide en siete ventanas de 9 cuadros, una por segundo, y por zonas: el pasto que se mece entero, el que se está apagando y el de atrás.
+
+```
+python -m nudos.prueba_pasto camara quieto|mece [--formato 4k] [--muestras 256] [--cuadros 12:21,72:81,…]
+python -m nudos.prueba_pasto parpadeo camara-mece-4k --referencia camara-mece-4k-256 --formato 4k
+```
+
+Va con `NUDOS_RECURSOS` en `A:/Scouts/06 Identidad/Diseños Propios/Libro Nudos/recursos`, porque el worktree no los tiene.
 
 ## La recomendación
 
@@ -81,7 +114,7 @@ La versión `un-poco-mas-parejo-2`, con la misma fuerza y tres arreglos:
 
 - **La tarjeta:** 0,06 s más por cuadro en 4K. Con los 1 640 cuadros de «En la práctica» por video de los pilotos, 1,6 min por video; para el 4K y el reel de los 33, unas 2 h, y eso si todas las tomas lo llevaran. Con 48 muestras serían unos 21 min por video y 23 h en total.
 - **La memoria:** 0,2 GB más de tarjeta y 0,2 de RAM.
-- **El trabajo:** pasar `prueba_pasto.lote_mece` de esta toma a cualquier escena (su viento, el punto que se mira y lo que el pasto no puede atravesar), con sus pruebas, y mirar cada escena una por una para que ninguna brizna tape el nudo.
+- **El trabajo que queda:** mirar cada escena una por una para que ninguna brizna tape el nudo. Lo demás ya está hecho («Cómo entra en las escenas»).
 - **Los cuadros hechos no se tocan** si va como `utileria_ajustes.py`: un guion aparte, solo en el 4K y el reel de los 33, que todavía no se dibujan. Ponerlo en `nudos/pasto.py`, `nudos/escenas.py` o `utileria.py` cambia `CODIGO_PRACTICA` y vuelve a dibujar todo.
 
 ## Lo medido con la primera toma, la despareja (23 dic)
