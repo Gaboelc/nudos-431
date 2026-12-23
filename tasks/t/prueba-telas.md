@@ -77,4 +77,25 @@ La orilla del asta va tensa entre los dos ojales, como una cinta: se aparta 0,5 
 | Subpasos sin converger | 0 de 1.680 | |
 | Cuesta | 0,39 s por cuadro (6 min la escena), 8 MB | nada |
 
+**La ropa del tendedero** (7,5 s; el viento lo puse yo: 2 m/s con ráfagas de 2,5 más, de la cuerda hacia la cámara):
+
+| Prenda | Lo que recorre | Se atraviesa | Hoy | Cuesta |
+| --- | --- | --- | --- | --- |
+| Toalla | 55 d | 0,5 d, entre sus dos mitades | 0,2 d | 0,74 s por cuadro, 12 MB |
+| Camisa | CAMISA | | 0,6 d | unos 5 s por cuadro |
+| Pañoleta | 54 d | no | no | 0,09 s por cuadro, 4 MB |
+| Medias (péndulos rígidos) | 30 y 22 d | 0,1 d | 0,1 d | casi nada, 10 MB cada una |
+
+Ningún subpaso sin converger; nada baja de 122 d del suelo ni entra en la cuerda. En la toma del video donde sale el tendedero (`tendedero-b`) hoy solo entra la toalla, en una orilla: la camisa, la pañoleta y las medias no se ven.
+
+**Las tomas en Blender** (960 × 540, 16 muestras, 30 cuadros por segundo): dibujar con la tela del motor cuesta lo mismo que hoy (180 cuadros de la bandera, 81 s contra 73 s). `bandera-medio` va sin el pasto en las dos versiones, porque ahí no se ve el suelo: la imagen es la misma y Blender pide 4,9 GB en vez de 6,6.
+
 **Que la tela choque consigo misma.** El motor ya usa `ipctk`, que lo sabe hacer. Medido en la lona, buscar los pares, empujarlos y acortar el paso suma unos 9 ms por iteración de Newton a los 46 que tarda hoy: cerca de un 20 % más. No está medido cuántas iteraciones de más pediría. La malla de partida tiene que venir sin cruces, y hoy la de la camisa, las medias y la toalla ya los traen.
+
+**Lo que costaría llevarlo a los videos.**
+
+- El motor: una corrida por nudo, porque cada escena tiene su viento. Tres banderas, cuatro tiendas, la toalla y la lona, de unos 15 s cada una, son cerca de una hora y cuarto de un solo hilo, sin tarjeta. Pesan entre 140 y 230 MB, según se guarden los nodos del motor o las mallas enteras de la tienda.
+- El dibujo: nada por cuadro. Ningún 4K de los 33 está hecho, así que no se repite ninguno; sí las previas de esos nueve nudos.
+- El código que falta: que cada una de las nueve escenas pida su tela con su propio viento y la entregue por cuadro. El dibujo de las escenas ya recibe telas por cuadro (`dibujo.telas_de`, que hoy usa el saco). Falta también que la tela siga entre fases: la bandera al bajar (cornamusa) y la lona y la tienda después de «soltar», donde la cuerda deja de tirar. Eso no está probado.
+- Lo que no se mueve con la tela: las cuerdas. Aquí cada tela va sujeta a donde está hoy su cuerda.
+
