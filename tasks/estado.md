@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 23 dic de 2026, 04:18. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 23 dic de 2026, 04:19. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5. Los tres pilotos están terminados y en el sitio. De los otros 33, los lugares y los planos están en `main`; ahora se termina de atar cada nudo y de armar su escena de «En la práctica», y después vienen las previas enteras y los 4K.
 
@@ -99,7 +99,7 @@ El motor, en varias sesiones a la vez; la tarjeta, de a una (`CLAUDE.md`). Lo qu
 | Prueba: las telas que se mueven | La bandera, la tienda, lo colgado en el tendedero y la lona de la leña, con el motor: `tasks/t/prueba-telas.md`. Sin integrar | Terminada; espera a Gabriel | local_79ddaec9-d5d4-4950-b6f6-e9db1e7bb552 |
 | Prueba: el pasto que se mece un poco | Una toma de 5 segundos, quieto y mecido, y su parpadeo: `tasks/t/prueba-pasto.md`. Sin integrar | Terminada; espera a Gabriel | local_a3aff6b3-bd7a-4f2e-ac29-02a90b76eb94 |
 | Prueba: la cuerda que se aplasta donde aprieta | El as de guía terminado, en tres grados: `tasks/t/prueba-cuerda.md`. Sin integrar | Terminada; espera a Gabriel | local_665da547-3f8f-4dfa-a613-db5155eeac1c |
-| Prueba: la tela que guarda arrugas | La fricción interna de la tela, en la bandera y en un paño: `tasks/t/prueba-arrugas.md`. Sin integrar | Terminada; espera a Gabriel | local_57a2ef32-5941-49af-8227-d7903e90c18d |
+| Prueba: la tela que guarda arrugas | La fricción interna de la tela, en la bandera y en un paño: `tasks/t/prueba-arrugas.md`. Gabriel eligió «Solo dibujadas» (23 dic): la opción del motor no entra, y se dibujan en cuatro telas | En marcha | local_57a2ef32-5941-49af-8227-d7903e90c18d |
 | La previa rápida de cada nudo | Terminada, en `main`; se puede archivar cuando Gabriel diga | Quieta | local_1f238737-561d-4916-a560-3a3561f2560c |
 | El aspecto de los videos: mesa, luz y cuerda | La mesa con todo junto, aprobada con el arreglo de la tarjeta (Gabriel, 23 dic), que se programa ahora. El trozo del perímetro se cortó dos veces por memoria; cargando la escena en la tarjeta por partes ya cabe (7,9 GB a 1080, medido en un cuadro; a2377592), y se dibuja con 12 GB libres. La tarjeta, medida en 19 nudos (32001436) | En marcha | local_2c1ac54a-090a-4adb-8b9d-3e4c154c38d5 |
 | YouTube: subir los videos y crecer en vistas | Espera los números del as de guía, del 24 al 31 dic | Quieta | local_a60b4d76-d16d-48b3-87cb-e69861dc82bd |
