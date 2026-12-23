@@ -690,14 +690,10 @@ def apretado_quieto(modelo) -> bool:
     con el mismo del último paso. En la eslinga de andamio, el motor no lo aprieta sin que cambie
     lo que se ve, y su apretado es el paso 4. Entonces `animar_apretado` da None, y la cuerda de más
     que lleva la última pose del video (en la eslinga, 16,6 d de cola acostada después de la punta)
-    se queda como está: no hay apretado que tenga que llevarla. Los nudos de `apretar.AJUSTES` se
-    aprietan por rondas también con el motor, y ahí el apretado siempre tiene otra cantidad de nodos."""
-    from .apretar import AJUSTES
+    se queda como está: no hay apretado que tenga que llevarla."""
     final, apretado = modelo.pasos[-1], modelo.apretado
-    if apretado is None or apretado is final:
+    if apretado is None or apretado is final or len(apretado.puntos) != len(final.puntos):
         return True
-    if len(apretado.puntos) != len(final.puntos):
-        return modelo.spec.slug not in AJUSTES
     Z, A = np.asarray(apretado.puntos, float), np.asarray(final.puntos, float)
     return float(np.max(np.linalg.norm(Z - A, axis=1))) < 1e-6
 
@@ -972,7 +968,7 @@ def _rondas_como_ficha(spec, final, mapa: list | None = None) -> list[np.ndarray
     En `mapa`, si se da, agrega dónde queda en la última ronda cada punto de la ficha: (s de la ficha,
     σ en la ronda); con él se buscan los cruces sobre el anfitrión (`_mapa_pose`), que se corren con la
     cuerda: en la presilla de alondra, 5 d."""
-    from .apretar import AJUSTES, RONDAS, _gana, _lleva, _mesa, _partes, _remuestrear, _ronda
+    from .apretar import AJUSTES, RONDAS, _con_cola, _gana, _lleva, _mesa, _partes, _remuestrear, _ronda
     from .libre import Reparto, _resultado
     paso = spec.pasos[-1]
     if spec.anfitrion is not None and not spec.anfitrion.en_la_mesa:
@@ -1000,15 +996,18 @@ def _rondas_como_ficha(spec, final, mapa: list | None = None) -> list[np.ndarray
         parte = partes0[np.clip(np.round(u / h0).astype(int), 0, len(partes0) - 1)]
         _ronda(X, h, rep, parte, anfitrion, gravedad, **lleva(ronda, u, X, h, parte))
         X, u, rep, h = _remuestrear(X, u, rep, h)
-        hh, uu = h, u
-        a = _resultado(final.n, X.copy(), h, paso.secuencia, None,
+        hh, uu, Xv, repv = h, u, X.copy(), rep
+        if "cola" in ajuste:
+            Xv, uu = _con_cola(Xv, u, h, ajuste["cola"], ronda)
+            repv = Reparto.una(len(Xv))
+        a = _resultado(final.n, Xv, h, paso.secuencia, None,
                        buscar=None if buscar is None else (lambda Y: buscar(Y, hh, uu)),
-                       medir=medir, reparto=None if final.reparto is None else rep, pasadas=paso.pasadas)
+                       medir=medir, reparto=None if final.reparto is None else repv, pasadas=paso.pasadas)
         # Con los nodos de la ficha: la cuerda que falta, por el firme, en la dirección de su primer tramo. Con
         # varias cuerdas, cada una por el suyo (su primer nodo), con los nodos que tiene en la ficha.
         partes_y = []
-        for k_, ((a0, b0), (a1, b1)) in enumerate(zip(rep0.tramos, rep.tramos)):
-            Y = np.asarray(X[a1:b1 + 1], float)
+        for k_, ((a0, b0), (a1, b1)) in enumerate(zip(rep0.tramos, repv.tramos)):
+            Y = np.asarray(Xv[a1:b1 + 1], float)
             falta = max(0.0, (b0 - a0) * h0 - float(np.sum(np.linalg.norm(np.diff(Y, axis=0), axis=1))))
             hacia = Y[0] - Y[1]
             hacia = hacia / max(float(np.linalg.norm(hacia)), 1e-12)
@@ -1020,7 +1019,7 @@ def _rondas_como_ficha(spec, final, mapa: list | None = None) -> list[np.ndarray
             ext[:, 2] = np.maximum(ext[:, 2], min(float(Y[0, 2]), 0.5))
             partes_y.append(_uniforme(np.vstack([ext[:-1], Y]), b0 - a0 + 1))
             if k_ == 0:
-                mapas.append((u[a1:b1 + 1].copy(),
+                mapas.append((uu[a1:b1 + 1].copy(),
                               falta + np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(Y, axis=0), axis=1))]))
         rondas.append(np.vstack(partes_y))
         if not a.fallas and _gana(a.medidas["largo"], mejor_largo, ajuste):

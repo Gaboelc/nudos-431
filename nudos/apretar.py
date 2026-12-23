@@ -82,6 +82,8 @@ PASADAS_LARGO = 8          # correcciones de largo en cada una
 #   mientras el nudo se cierra. Deja de llevar la cuerda en los `borde` d antes del remate. Con `pases`, después de las
 #   primeras `rondas` lleva todo lo que hay desde esos pases por un cruce, contados desde la punta. Con `chicote`, el
 #   chicote va con la vuelta de la que sale, a esos d del último cruce (`_con_su_vuelta`);
+# - `cola`: cuánto chicote queda, por lo menos, después del último cruce (d). Si al apretarse queda menos, sale más cuerda
+#   por él (`_con_cola`): en el video corre por el nudo. En una sola cuerda;
 # - `sostiene`: lo que en el último paso queda a más de esos d del medio del nudo, a lo largo de x, está sujeto. Es para
 #   las gazas que quedan a menos de DISTANCIA_NUDO de un cruce: las rondas se las comían;
 # - `gaza`: también queda sujeto lo que, entre el primer cruce y el último, pasa de esa y. Es para el lazo de un nudo
@@ -95,8 +97,9 @@ PASADAS_LARGO = 8          # correcciones de largo en cada una
 AJUSTES: dict[str, dict] = {
     # El remate, junto a las dos vueltas (Gabriel, después de atarlo: «el nudo que se hace con el chicote al final queda
     # completamente pegado a la vueltas no separado»): quedaba a unos 6 d. Si la mano lo suelta, vuelve 0,3 d hacia
-    # afuera y queda luz; si lo sostiene con 0,006, las vueltas se encaraman unas en otras.
-    "tensor-ajustable": {"junta": {"rondas": 14, "corre": 0.01, "sigue": 0.0025, "borde": 1.5}},
+    # afuera y queda luz; si lo sostiene con 0,006, las vueltas se encaraman unas en otras. Con la cola, el chicote no queda
+    # más corto que antes de pegarlo (4,5 d por delante y 4,6 por detrás): quedaba en 2,1 y 3,0.
+    "tensor-ajustable": {"junta": {"rondas": 14, "corre": 0.01, "sigue": 0.0025, "borde": 1.5}, "cola": 4.8},
     # Los tres, de la revisión de los 36 terminados (Gabriel, 22 dic: «le falta apretarlos más»).
     # El centro, cerrado alrededor de la base de la gaza: a las 30 rondas todavía se estaba cerrando.
     "mariposa-alpina": {"rondas": 75, "tira": 2},
@@ -121,6 +124,8 @@ DERECHO = 0.05             # cuánto se acerca cada punto a la recta, por iterac
 # d: la recta termina esto antes del cruce. Con 1,5, la cuerda hacía una S al salir del nudo; con 0,4, los cotes de la
 # silla de bombero quedaban separados del centro.
 DERECHO_BORDE = 0.6
+
+COLA_RONDAS = 14           # en cuántas rondas sale el chicote que falta (`_con_cola`)
 
 NUDO, COLA, SUJETO = 0, 1, 2
 
@@ -163,10 +168,13 @@ def apretar(r: Resultado, secuencia, pasadas=None, *, rondas: int = RONDAS, anfi
         parte = partes0[np.clip(np.round(u / h0).astype(int), 0, len(partes0) - 1)]
         _ronda(X, h, rep, parte, anfitrion, gravedad, **lleva(ronda, u, X, h, parte))
         X, u, rep, h = _remuestrear(X, u, rep, h)
-        hh, uu = h, u
-        a = _resultado(r.n, X.copy(), h, secuencia, None,
+        hh, uu, Xv, repv = h, u, X.copy(), rep
+        if "cola" in (ajuste or {}):
+            Xv, uu = _con_cola(Xv, u, h, ajuste["cola"], ronda)
+            repv = Reparto.una(len(Xv))
+        a = _resultado(r.n, Xv, h, secuencia, None,
                        buscar=None if buscar is None else (lambda Y: buscar(Y, hh, uu)),
-                       medir=medir, reparto=None if r.reparto is None else rep, pasadas=pasadas)
+                       medir=medir, reparto=None if r.reparto is None else repv, pasadas=pasadas)
         cumple = not a.fallas
         if registro is not None:
             m = a.medidas
@@ -347,6 +355,21 @@ def _dedos(d: dict, X, h, cruces, dos_firmes: bool) -> np.ndarray:
     out = np.zeros((len(X), 2))
     out[:, e] = -d["corre"] * lleva * np.clip((X[:, e] - medio) / d["ancho"], -1.0, 1.0)
     return out
+
+
+def _con_cola(X, u, h: float, cola: float, ronda: int) -> tuple[np.ndarray, np.ndarray]:
+    """La cuerda X con `cola` d de chicote después del último cruce, por lo menos, y su coordenada material `u`: lo que
+    falta sale derecho por la punta. Las primeras COLA_RONDAS piden menos, para que salga poco a poco. Las rondas siguen
+    con X: esto es solo lo que se ve. El último cruce y la punta conservan su `u`, así que un resaltado llega a la punta."""
+    pasa = max(q for q, _, _ in ocurrencias(encontrar_cruces(X, h)))
+    n = int(np.ceil((cola * min(1.0, ronda / COLA_RONDAS) - ((len(X) - 1) * h - pasa)) / h))
+    if n <= 0:
+        return X, u
+    t = X[-1] - X[-4]
+    mas = X[-1] + h * np.arange(1, n + 1)[:, None] * t / np.linalg.norm(t)
+    mas[:, 2] = np.maximum(mas[:, 2], min(float(X[-1, 2]), 0.5))
+    k = int(pasa / h)
+    return np.vstack([X, mas]), np.concatenate([u[:k], np.linspace(u[k], u[-1], len(X) + n - k)])
 
 
 def _con_su_vuelta(mano, hacia, corre: float, a: float, u, Y, ultimo: float) -> None:
