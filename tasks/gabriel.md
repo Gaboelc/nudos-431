@@ -4,7 +4,6 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
-- **¿Aviso en el sitio por la eslinga de barril?** (22 dic, de no-atan; preguntada): `D:/nudos/no-atan/barril/levantar-el-balde.png`. En el motor, con 20 N y un empujón de lado de 5 N, la ficha publicada sostiene igual que la corregida (el anillo se corre 0,1 d y 0,4 d) y el error se suelta. No se probaron tirones ni más peso. Recomendación: sin aviso; se cambia la página cuando pase el filtro 1.
 - **El apretado de la eslinga de barril** (22 dic, de no-atan; **espera** la corrección del paso 4, que cambia los dos finales): `D:/nudos/no-atan/barril/eslinga-de-barril-dos-finales.png`. ¿El video termina como la ficha? Con el del motor, el firme se sale de la tapa y un lado del nudo se corre hacia el fondo; la medida lo daba por más apretado y aquí se equivoca. Recomendación: el de la ficha, como en el arnés de hombre («B, como la ficha»).
 - **La escena de la liberación rápida con el apretado C** (22 dic; **espera** la pieza del atado y la previa de las escenas): eligió la C. Se le muestra la escena con el nudo más apretado, cómo aguanta la ráfaga y cómo se suelta.
 - **El 4K del as de guía con el prusik corregido** (22 dic; **espera** el filtro 1 del prusik): de 2:41 a 2:47, dibujado otra vez («Sí, corregirlo»). Al mostrárselo, preguntarle si el de antes ya está en YouTube: habría que subirlo de nuevo.
