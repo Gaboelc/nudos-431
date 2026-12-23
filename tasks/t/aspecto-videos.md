@@ -208,3 +208,13 @@ La lámina dice cuál es la de hoy y qué cambia en cada opción, como la pidió
 ### La tarjeta pegada a la cuerda (23 dic, calculado, sin programar)
 
 En 19 nudos, 99 pasos por formato; roce: la cuerda a menos de 16 px. En el horizontal, 75 sin roce; 5 se arreglan saliendo antes, 5 al otro lado, 7 entrando después, 3 arriba y 4 sin salida. En el vertical, 80, 2, 1, 4, 0 y 12. En el paso 4 del ballestrinque la cuerda va a 2-20 px de la tarjeta casi todo el paso: hace falta bajarla 24 px y que salga a los 6,4 s. Falta el sí de Gabriel por la mesa.
+
+### Qué llena la memoria en el perímetro (23 dic, medido, sin aplicar)
+
+En el primer cuadro, Blender (EEVEE, Vulkan) sube a la tarjeta todas las mallas y fotos juntas, y mientras tanto la copia ocupa memoria: un salto de unos 4 GB que dura segundos. Un cuadro de la estaca a 640 × 360, sin pasto ni plantas, si no dice otra cosa; pico de Blender:
+
+- Como hoy: 7,5 GB. Con pasto: 8,45. Sin los vientos de la tienda: 6,2 (son 4,8 de los 7,3 millones de triángulos, con el detalle del nudo). Fotos a 2048: 6,5.
+- **No sirven:** 4 hilos (7,3), un solo compilador (7,5), pasar las fotos una a una con `gl_load` (8,3), soltar su copia después (las vuelve a abrir). OpenGL (6,3) cambia la imagen.
+- **Sirve: por partes.** Antes del primer cuadro, cuadritos de 64 × 36 que van sumando objetos, unos 350 MB nuevos en cada uno: 6,15 GB y la imagen idéntica, píxel por píxel. **La escena completa a 1080: 7,9 GB** (sin eso, más de 8,9 y parada), y 12 s más al empezar, una vez. Contra el cuadro de anoche, 5 niveles de 255 como mucho y 46 píxeles con más de 2.
+- Los vientos con 32 lados y 2 anillos, como las cuerdas del perímetro: 0,6 GB menos, y un solo píxel con más de 8 niveles. Van en `nudos/lugares.py` (la sesión de las escenas).
+- Sin medir: si la memoria crece a lo largo de muchos cuadros, y el 4K.
