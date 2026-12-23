@@ -1,0 +1,176 @@
+"""El pasto que se mece con el viento, en cualquier lugar: una prueba (Gabriel, 22 dic; tasks/t/prueba-pasto.md). Corre dentro
+de Blender 5.2, sin interfaz, y la llama nudos/prueba_pasto.py:
+
+    blender --background --factory-startup --python render/blender/mece.py -- --lote <lote.json>
+
+El lote es el de render/blender/lugares.py. Con «mece» en un lugar (nudos/mece.py, `de_lote`) su pasto cercano se mece; sin él,
+todo sale como con lugares.py. Lleva los ajustes y la luz de los 33 (video_ajustes.py y luz_practica.py).
+
+**No se guarda una malla por cuadro:** cada brizna lleva una sola vez su raíz, cuánto cede y su fase, y el material la dobla en
+la tarjeta (el desplazamiento de verdad de EEVEE). En cada cuadro cambian solo la imagen de 64 × 64 con el doblez de cada lugar
+(`Mece.mapa`) y el reloj del vaivén. La cuenta de los nodos es la de `mece.doblar`.
+
+Solo se tocan los materiales del pasto (el césped, las matas de `grass_bermuda_01` y las de los atlas de briznas): el suelo, la
+tierra, las hojas caídas y las demás plantas se quedan como están. Va aparte para no cambiar la huella de ningún video.
+"""
+from __future__ import annotations
+
+import math
+import os
+import sys
+
+import bpy
+import numpy as np
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import lugares as LG  # noqa: E402
+import luz_practica  # noqa: E402,F401  (la luz de relleno y el pasto sin brillo)
+import video_ajustes  # noqa: E402,F401  (pone en aspecto.motor el que lee «sin_temblor»)
+from nudos import mece as M  # noqa: E402
+
+U = LG.U
+N = U.N
+_cesped, _esparcir, _armar, _dibujar = U.formas.cesped, U.esparcir, U.armar, U.seg.dibujar
+VA: dict = {}          # lo del lugar que se arma: el movimiento, lo que no se toca, lo de cada celda, el mapa y los relojes
+
+
+def cesped(clave, objetos, alto):
+    """El césped de siempre, y lo que hace falta para moverlo, guardado por celda. Las celdas salen iguales y en el mismo orden:
+    los números de más viajan pegados al color."""
+    if not VA:
+        yield from _cesped(clave, objetos, alto)
+        return
+    F = U.formas
+    partes = F.matas(clave, F.MIRAN[clave], F.estorbos(objetos))
+    for nivel, V, caras, tono in F.briznas(clave, partes, lambda x, y: F.relieve(clave, objetos, alto, x, y)):
+        d = M.briznas(nivel, V, VA["estorbos"])
+        junto = np.column_stack([tono, d["raiz"], d["cede"], d["fase"]]).astype(np.float32)
+        for v, f, j in F.en_celdas(V, caras, junto):
+            VA["celdas"].append(j[:, 3:])
+            yield nivel, v, f, j[:, :3]
+
+
+def esparcir(nombre, plantillas, puntos):
+    """Las copias de siempre; las matas de pasto llevan además cuánto cede cada una."""
+    alcances = [U.donde.medidas([v.co for v in p.data.vertices]) for p in plantillas] if VA and nombre == "pasto" else None
+    ob = _esparcir(nombre, plantillas, puntos)
+    if alcances and ob is not None:
+        ob.data.attributes.new("cede", "FLOAT", "POINT").data.foreach_set("value", M.matas(puntos, alcances, VA["estorbos"]))
+        ob.data.update()
+        VA["matas"] = {m for p in plantillas for m in p.data.materials if m is not None}
+    return ob
+
+
+# --------------------------------------------------------------------------
+# El doblez, en los nodos del material
+# --------------------------------------------------------------------------
+def desplazar(m, copia: bool) -> None:
+    """El material `m` dobla cada brizna alrededor de su raíz. `copia`: es de las matas, que van una por punto."""
+    mv = VA["mece"]
+    nn = N(m.node_tree)
+    geo = nn.nuevo("ShaderNodeNewGeometry").outputs["Position"]
+
+    def dato(clave, de):
+        return nn.nuevo("ShaderNodeAttribute", attribute_type=de, attribute_name=clave)
+
+    def numero(x):
+        return next(s for s in x.outputs if s.name in ("Fac", "Factor"))
+
+    if copia:
+        info = nn.nuevo("ShaderNodeObjectInfo")
+        raiz = info.outputs["Location"]
+        z = nn.nuevo("ShaderNodeSeparateXYZ")
+        nn.l.new(geo, z.inputs[0])
+        alto = nn.math("MINIMUM", nn.math("MAXIMUM", nn.math("DIVIDE", z.outputs["Z"], M.ALTO_MATA), 0.0), M.CEDE[1])
+        cede = nn.math("MULTIPLY", numero(dato("cede", "INSTANCER")), alto)
+        fase = nn.math("MULTIPLY", info.outputs["Random"], 2 * M.DESFASA)
+    else:
+        raiz = dato("raiz", "GEOMETRY").outputs["Vector"]
+        cede, fase = numero(dato("cede", "GEOMETRY")), numero(dato("fase", "GEOMETRY"))
+    # El doblez de ese lugar: rojo, hacia x; verde, hacia y.
+    sep = nn.nuevo("ShaderNodeSeparateXYZ")
+    nn.l.new(raiz, sep.inputs[0])
+    uv = nn.nuevo("ShaderNodeCombineXYZ")
+    for eje, foco in zip("XY", mv.foco):
+        nn.l.new(nn.math("ADD", nn.math("DIVIDE", nn.math("SUBTRACT", sep.outputs[eje], foco), 2 * mv.lejos), 0.5), uv.inputs[eje])
+    if copia:
+        fase = nn.math("ADD", fase, nn.math("ADD", nn.math("MULTIPLY", sep.outputs["X"], M.ONDA[0]), nn.math("MULTIPLY", sep.outputs["Y"], M.ONDA[1])))
+    tex = nn.nuevo("ShaderNodeTexImage", interpolation="Cubic", extension="EXTEND")
+    tex.image = VA["imagen"]
+    nn.l.new(uv.outputs[0], tex.inputs["Vector"])
+    rg = nn.nuevo("ShaderNodeSeparateColor")
+    nn.l.new(tex.outputs["Color"], rg.inputs[0])
+    dx, dy = rg.outputs["Red"], rg.outputs["Green"]
+    # El eje de giro, acostado y de través al viento; el ángulo, el doblez por lo que cede y su vaivén.
+    eje = nn.nuevo("ShaderNodeCombineXYZ")
+    nn.l.new(nn.math("MULTIPLY", dy, -1.0), eje.inputs["X"])
+    nn.l.new(dx, eje.inputs["Y"])
+    largo = nn.nuevo("ShaderNodeVectorMath", operation="LENGTH")
+    nn.l.new(eje.outputs[0], largo.inputs[0])
+    reloj = nn.nuevo("ShaderNodeValue")
+    VA["relojes"].append(reloj.outputs[0])
+    vaiven = nn.math("ADD", 1.0, nn.math("MULTIPLY", nn.math("SINE", nn.math("ADD", reloj.outputs[0], fase)), M.VAIVEN))
+    gira = nn.nuevo("ShaderNodeVectorRotate", rotation_type="AXIS_ANGLE")
+    nn.l.new(geo, gira.inputs["Vector"])
+    nn.l.new(raiz, gira.inputs["Center"])
+    nn.l.new(eje.outputs[0], gira.inputs["Axis"])
+    nn.l.new(nn.math("MULTIPLY", nn.math("MULTIPLY", largo.outputs["Value"], cede), vaiven), gira.inputs["Angle"])
+    corre = nn.nuevo("ShaderNodeVectorMath", operation="SUBTRACT")
+    nn.l.new(gira.outputs[0], corre.inputs[0])
+    nn.l.new(geo, corre.inputs[1])
+    nn.l.new(corre.outputs[0], U.salida_de(m).inputs["Displacement"])
+    m.displacement_method = "DISPLACEMENT"
+    m.max_vertex_displacement = 25.0 * 2 * mv.fuerza
+
+
+def armar(escena, a, lugar, carpeta):
+    U.seg._PUESTAS.clear()
+    VA.clear()
+    if lugar.get("mece"):
+        mv = M.de_lote(lugar["mece"])
+        VA.update(mece=mv, estorbos=[(np.asarray(X, float), float(r)) for X, r in lugar["mece"].get("estorbos", [])], celdas=[], matas=set(),
+                  relojes=[])
+    _armar(escena, a, lugar, carpeta)
+    if not VA:
+        print("el pasto, quieto", flush=True)
+        return
+    img = bpy.data.images.new("mece", M.LADO, M.LADO, alpha=False, float_buffer=True, is_data=True)
+    VA["imagen"] = img
+    for i, d in enumerate(VA["celdas"]):
+        me = bpy.data.objects[f"cesped-{i}"].data
+        if len(me.vertices) != len(d):
+            raise RuntimeError(f"cesped-{i}: {len(me.vertices)} vértices y {len(d)} raíces")
+        me.attributes.new("raiz", "FLOAT_VECTOR", "POINT").data.foreach_set("vector", np.ascontiguousarray(d[:, :3]).ravel())
+        for k, clave in ((3, "cede"), (4, "fase")):
+            me.attributes.new(clave, "FLOAT", "POINT").data.foreach_set("value", np.ascontiguousarray(d[:, k]))
+    desplazar(bpy.data.objects["cesped-0"].data.materials[0], False)
+    for m in VA["matas"]:
+        desplazar(m, True)
+    print(f"el pasto se mece: fuerza {VA['mece'].fuerza} rad, {len(VA['celdas'])} celdas y {len(VA['matas'])} materiales de matas", flush=True)
+
+
+def poner_viento(t: float) -> None:
+    """El pasto en el tiempo t del viento."""
+    img = VA["imagen"]
+    px = np.zeros((M.LADO, M.LADO, 4), np.float32)
+    px[..., :2] = VA["mece"].mapa(t)
+    px[..., 3] = 1.0
+    img.pixels.foreach_set(px.ravel())
+    img.update()
+    for r in VA["relojes"]:
+        r.default_value = 2 * math.pi * M.PULSO * t
+
+
+def dibujar(escena, trabajos, poner, nombre=str):
+    def con_viento(t):
+        poner(t)
+        if VA:
+            poner_viento(t["t"])
+    _dibujar(escena, trabajos, con_viento, nombre)
+
+
+U.formas.cesped, U.esparcir, U.armar, U.seg.dibujar = cesped, esparcir, armar, dibujar
+
+if __name__ == "__main__":
+    LG.escenas_del_lote()
+    U.main()

@@ -1,0 +1,535 @@
+"""La prueba del pasto que se mece (Gabriel, 22 dic; tasks/t/prueba-pasto.md): la misma toma de 5 s del tensor ajustable en
+una estaca del asta, con el pasto quieto y con el que se mece, y lo que se mide de las dos. No entra en ningún video.
+
+    python -m nudos.prueba_pasto dibujo                     el dibujo sencillo, sin Blender
+    python -m nudos.prueba_pasto tapa                       lo que tapa el nudo y lo que toca la cuerda, sin Blender
+    python -m nudos.prueba_pasto toma <versión> [--formato 1080|4k] [--cuadros a:b] [--muestras n]   los cuadros, con Blender
+    python -m nudos.prueba_pasto parpadeo <corrida> [--referencia <corrida>]   cuánto parpadea
+    python -m nudos.prueba_pasto video <versión>            lado a lado: quieto y esa versión
+
+Las versiones: «quieto», y las de `mece.FUERZAS`. `toma` va dentro del candado de la tarjeta. Sale todo en SALIDA.
+
+El lugar es el del lote del 22 dic (`LOTE`), con la luz de relleno y el pasto sin brillo que ya eligió Gabriel: se lee y no
+se toca. El viento es el del toldo (`toldo.RACHAS`), que en el asta sopla hacia donde vuela la bandera.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import subprocess
+import time
+from pathlib import Path
+
+import numpy as np
+
+from . import RAIZ, camara as K, escenas as E, mece as M, pasto as P, toldo as T
+
+SALIDA = Path("D:/nudos/pruebas-motor/pasto")
+LOTE = Path("D:/nudos/aspecto-videos/trabajo/luz/lote-asta.json")
+FPS, SEGUNDOS = 60, 5.0
+CUADROS = int(FPS * SEGUNDOS)
+DESDE = 1.9                       # s del viento: ya sopla parejo, y en los 5 s pasan dos ráfagas
+FOV = 34.0                        # la de la toma «lugares-asta-tensor»
+FORMATOS = {"1080": (1920, 1080), "4k": (3840, 2160)}
+GUION = RAIZ / "render" / "blender" / "mece.py"
+VERSIONES = ("quieto", *M.FUERZAS)
+
+
+# --------------------------------------------------------------------------
+# La toma
+# --------------------------------------------------------------------------
+def lugar() -> dict:
+    """El asta del lote del 22 dic, con el relleno fuerte y el pasto sin brillo."""
+    L = json.loads(LOTE.read_text(encoding="utf-8"))["lugares"][-1]
+    L["aspecto"] = {**L["aspecto"], "relleno": 1.6, "pasto_brillo": 0.0}
+    L["tomas"] = []
+    return L
+
+
+def estaca(L: dict) -> dict:
+    return next(o for o in L["objetos"] if o["nombre"] == "estaca-3")
+
+
+def camaras(L: dict) -> list[dict]:
+    """La de la toma «lugares-asta-tensor», que gira despacio alrededor de la estaca como en los videos (`camara.DERIVA`)."""
+    e = np.asarray(estaca(L)["pie"], float)
+    u = e / np.linalg.norm(e)
+    mira = e + [0.0, 0.0, 8.0]
+    r = e + 60.0 * np.array([u[1], -u[0], 0.0]) + [0.0, 0.0, 30.0] - mira
+    out = []
+    for a in K.DERIVA * (np.arange(CUADROS) / FPS - SEGUNDOS / 2):
+        c, s = math.cos(a), math.sin(a)
+        out.append({"pos": (mira + [c * r[0] - s * r[1], s * r[0] + c * r[1], r[2]]).tolist(), "mira": mira.tolist(), "fov": FOV})
+    return out
+
+
+def viento(L: dict) -> dict:
+    """El del toldo, hacia donde vuela la bandera del asta: los números de `Campo`, como van en el lote."""
+    vuela = next(o for o in L["objetos"] if o["tipo"] == "bandera")["vuela"]
+    return {"direccion": [float(x) for x in vuela], "media": T.MEDIA, "desde": T.DESDE, "subir": T.SUBIR,
+            "rachas": [{"t": r.t, "dura": r.dura, "sube": r.sube, "centro": r.centro, "ancho": r.ancho} for r in T.RACHAS],
+            "intensidad": list(T.INTENSIDAD), "semilla": T.SEMILLA}
+
+
+def eje_de(malla: str) -> np.ndarray:
+    """El eje de una cuerda, de su malla: el medio de cada vuelta de vértices."""
+    with np.load(malla) as z:
+        V, c = z["vertices"].astype(float), z["caras"][0]
+    lados = int(np.max(c) - np.min(c)) // 2 * 2
+    lados = next(n for n in (lados, lados - 2, lados + 2, 64, 72, 80) if n and len(V) % n == 0)
+    return V.reshape(-1, lados, 3).mean(1)
+
+
+def estorbos(L: dict) -> list:
+    """Lo que el pasto no puede atravesar en esta toma: la cuerda del tensor y su estaca, con su radio (d)."""
+    e = estaca(L)
+    a, b = np.asarray(e["pie"], float), np.asarray(e["b"], float)
+    cuerda = eje_de(next(c for c in L["cuerdas"] if c["nombre"] == "viento-3")["malla"])
+    return [(cuerda[cuerda[:, 2] < 40.0], 0.55), (a + np.linspace(-0.1, 1, 80)[:, None] * (b - a), float(e["r"]))]
+
+
+def lote_mece(L: dict, version: str) -> dict | None:
+    if version == "quieto":
+        return None
+    e = estaca(L)["pie"]
+    return {"campo": viento(L), "fuerza": M.FUERZAS[version], "foco": [float(e[0]), float(e[1])], "cerca": 110.0, "lejos": 300.0,
+            "estorbos": [[X.round(3).tolist(), r] for X, r in estorbos(L)]}
+
+
+# --------------------------------------------------------------------------
+# El césped, sin Blender
+# --------------------------------------------------------------------------
+def cesped(L: dict, niveles=(0,), cerca: float = 120.0):
+    """Las briznas del lugar a menos de `cerca` d de la estaca, como salen en Blender: sus vértices (n, nv, 3), su color y,
+    con los nombres de `mece.briznas`, cómo se mueven."""
+    from PIL import Image
+    for modulo, tablas in L["escenas"].items():
+        for tabla, valor in tablas.items():
+            getattr({"formas": E, "donde": P}[modulo], tabla)[L["clave"]] = valor
+    with Image.open(Path(L["recursos"]) / "texturas/leafy_grass/leafy_grass_disp_2k.jpg") as im:
+        alto = E.altura(np.asarray(im.convert("L"), np.float32) / 255.0)
+    clave, objetos, foco = L["clave"], L["objetos"], np.asarray(estaca(L)["pie"][:2], float)
+    partes = [p for p in E.matas(clave, E.MIRAN[clave], E.estorbos(objetos)) if p[0] in niveles]
+    for nivel, V, F, tono in E.briznas(clave, partes, lambda x, y: E.relieve(clave, objetos, alto, x, y)):
+        mov = M.briznas(nivel, V, estorbos(L))
+        nv = 2 * (len(E.NIVELES[nivel][4]) - 1) + 1
+        ok = np.hypot(*(V.reshape(-1, nv, 3)[:, 0, :2] - foco).T) < cerca
+        yield nivel, V.reshape(-1, nv, 3)[ok], tono.reshape(-1, nv, 3)[ok], {k: v.reshape(len(ok), nv, -1)[ok] for k, v in mov.items()}
+
+
+def mover(m: M.Mece, V, mov: dict, t: float) -> np.ndarray:
+    """Las briznas V (n, nv, 3) en el tiempo t."""
+    n, nv = V.shape[:2]
+    R = mov["raiz"][:, 0].astype(float)
+    D = np.repeat(m.doblez(R[:, 0], R[:, 1], t), nv, 0)
+    cede = mov["cede"].reshape(-1) * M.vaiven(mov["fase"].reshape(-1), t)
+    return M.doblar(V.reshape(-1, 3), mov["raiz"].reshape(-1, 3), D, cede).reshape(n, nv, 3)
+
+
+def proyectar(c: dict, W: int, H: int):
+    """La función que lleva puntos (…, 3) a píxeles y a su distancia delante de la cámara."""
+    pos, mira = np.asarray(c["pos"], float), np.asarray(c["mira"], float)
+    f = (mira - pos) / np.linalg.norm(mira - pos)
+    der = np.cross(f, [0, 0, 1.0])
+    der /= np.linalg.norm(der)
+    arr = np.cross(der, f)
+    k = (H / 2) / math.tan(math.radians(c["fov"]) / 2)
+
+    def f_(X):
+        Q = np.asarray(X, float) - pos
+        z = np.maximum(Q @ f, 1e-3)
+        return np.stack([W / 2 + k * (Q @ der) / z, H / 2 - k * (Q @ arr) / z], -1), Q @ f
+    return f_
+
+
+def _movimiento(L: dict, version: str) -> M.Mece | None:
+    m = lote_mece(L, version)
+    return None if m is None else M.de_lote(m)
+
+
+NOMBRES = {"quieto": "Hoy: quieto", "apenas": "Apenas", "un-poco-mas": "Un poco más"}
+
+
+def _escribir_video(ruta: Path, W: int, H: int, fps: int, crf: int = 18):
+    return subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(fps),
+                             "-i", "-", "-c:v", "libx264", "-crf", str(crf), "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(ruta)],
+                            stdin=subprocess.PIPE)
+
+
+def _dibujar_version(v: str, ruta: str, W: int = 640, H: int = 540) -> int:
+    from PIL import Image, ImageDraw, ImageFont
+    L = lugar()
+    cams = camaras(L)
+    _, V, tono, mov = next(cesped(L, cerca=75.0))
+    medio = np.concatenate([V[:, :-1].reshape(len(V), -1, 2, 3).mean(2), V[:, -1:]], 1)
+    mov = {k: np.concatenate([x[:, :-1:2], x[:, -1:]], 1) for k, x in mov.items()}
+    e = estaca(L)
+    cuerda = estorbos(L)[0][0][::12]
+    color = [tuple(int(c) for c in x) for x in 255 * np.clip(tono[:, -1] * 2.2, 0, 1) ** (1 / 2.2)]
+    fuente = ImageFont.truetype("C:/Windows/Fonts/segoeui.ttf", 24)
+    m, campo = _movimiento(L, v), _movimiento(L, "apenas").campo
+    ff = _escribir_video(Path(ruta), W, H, FPS // 2)
+    for k in range(0, CUADROS, 2):
+        t = DESDE + k / FPS
+        pr = proyectar(cams[k], W, H)
+        qc, zc = pr(cuerda)
+        qe, _ = pr(np.array([e["pie"], e["b"]]))
+        q, z = pr(medio if m is None else mover(m, medio, mov, t))
+        ve = (z > 4).all(1) & (q[..., 0] > -40).any(1) & (q[..., 0] < W + 40).any(1) & (q[..., 1] > -40).any(1) & (q[..., 1] < H + 40).any(1)
+        im = Image.new("RGB", (W, H), (38, 44, 30))
+        d = ImageDraw.Draw(im)
+        z0, puesta = float(np.median(zc)), False
+        for i in np.flatnonzero(ve)[np.argsort(-z[ve, 0])]:
+            if not puesta and z[i, 0] < z0:
+                d.line([tuple(p) for p in qe], fill=(150, 143, 130), width=26)
+                d.line([tuple(p) for p in qc], fill=(232, 230, 222), width=9, joint="curve")
+                puesta = True
+            d.line([tuple(p) for p in q[i]], fill=color[i], width=2 if z[i, 0] < 60 else 1)
+        d.rectangle([0, 0, W, 38], fill=(20, 22, 18))
+        d.text((14, 2), NOMBRES[v], font=fuente, fill=(255, 255, 255))
+        # La fuerza del viento en la estaca.
+        u = float(np.linalg.norm(campo.velocidad(np.array([[*e["pie"][:2], M.ALTURA]]), t)[0]))
+        d.rectangle([W - 330, 10, W - 330 + int(200 * u / 7.0), 28], fill=(120, 170, 220))
+        d.text((W - 118, 2), "viento", font=fuente, fill=(120, 170, 220))
+        ff.stdin.write(im.tobytes())
+    ff.stdin.close()
+    if ff.wait():
+        raise RuntimeError("ffmpeg falló")
+    return len(V)
+
+
+def dibujo(aviso=print) -> Path:
+    """El dibujo sencillo: las briznas de cerca como líneas, con la cuerda y la estaca, quietas y con cada fuerza. Un
+    proceso por versión."""
+    from concurrent.futures import ProcessPoolExecutor
+    partes = [SALIDA / f"dibujo-{v}.mp4" for v in VERSIONES]
+    with ProcessPoolExecutor(len(VERSIONES)) as pool:
+        n = list(pool.map(_dibujar_version, VERSIONES, map(str, partes)))
+    aviso(f"{n[0]} briznas")
+    ruta = SALIDA / "dibujo-del-movimiento.mp4"
+    juntar(partes, ruta)
+    for p in partes:
+        p.unlink()
+    return ruta
+
+
+def juntar(partes: list[Path], ruta: Path) -> None:
+    """Varios videos iguales, uno al lado del otro."""
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *(x for p in partes for x in ("-i", str(p))), "-filter_complex",
+                    f"hstack=inputs={len(partes)}", "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p", "-movflags", "+faststart",
+                    str(ruta)], check=True)
+
+
+# --------------------------------------------------------------------------
+# Lo que tapa el nudo y lo que toca la cuerda
+# --------------------------------------------------------------------------
+def _distancia_a_eje(A, B, eje) -> np.ndarray:
+    """De cada tramo A→B (n, 3), lo más cerca que pasa de un eje: con 9 puntos por tramo."""
+    from scipy.spatial import cKDTree
+    s = np.linspace(0, 1, 9)
+    Q = A[:, None] + s[None, :, None] * (B - A)[:, None]
+    d, _ = cKDTree(eje).query(Q.reshape(-1, 3), distance_upper_bound=12.0)
+    return d.reshape(len(A), -1).min(1)
+
+
+def _tapa_version(v: str, cada: int) -> dict:
+    L = lugar()
+    cams = camaras(L)
+    W, H = 1920, 1080
+    est = estorbos(L)
+    cuerda = est[0][0][::3]
+    _, V, _, mov = next(cesped(L, cerca=75.0))
+    m = _movimiento(L, v)
+    tapadas, tocan, corre = [], [], []
+    for k in range(0, CUADROS, cada):
+        X = V if m is None else mover(m, V, mov, DESDE + k / FPS)
+        medio = np.concatenate([X[:, :-1].reshape(len(X), -1, 2, 3).mean(2), X[:, -1:]], 1)
+        A, B = medio[:, :-1].reshape(-1, 3), medio[:, 1:].reshape(-1, 3)
+        dentro = np.zeros(len(X), bool)
+        for eje, r in est:
+            dentro |= (_distancia_a_eje(A, B, eje).reshape(len(X), -1).min(1) < r)
+        tocan.append(int(dentro.sum()))
+        tapadas.append(_tapada(proyectar(cams[k], W, H), X, cuerda, H))
+        corre.append(float(np.percentile(np.linalg.norm(X[:, -1] - V[:, -1], axis=1), 95)))
+    return {"tapa_%": [round(100 * float(f(tapadas)), 2) for f in (np.min, np.mean, np.max)],
+            "tocan": [min(tocan), max(tocan)], "punta_p95_mm": round(8 * max(corre), 1)}
+
+
+def tapa(aviso=print, cada: int = 15) -> dict:
+    """Con el pasto quieto y con cada fuerza, en los cuadros de la toma: qué parte de la cuerda del nudo queda detrás de
+    alguna brizna y cuántas briznas entran en la cuerda o en la estaca. Un proceso por versión."""
+    from concurrent.futures import ProcessPoolExecutor
+    with ProcessPoolExecutor(len(VERSIONES)) as pool:
+        out = dict(zip(VERSIONES, pool.map(_tapa_version, VERSIONES, [cada] * len(VERSIONES))))
+    for v, d in out.items():
+        aviso(f"{v}: la cuerda tapada, {d['tapa_%']} % (mínimo, media y máximo); briznas que entran en la cuerda o la "
+              f"estaca, {d['tocan']}; la punta se corre hasta {d['punta_p95_mm']} mm (95 % de las briznas)")
+    (SALIDA / "tapa.json").write_text(json.dumps(out, indent=1, ensure_ascii=False), encoding="utf-8")
+    return out
+
+
+def _tapada(pr, X, cuerda, H: int) -> float:
+    """Qué parte de la cuerda (su eje y sus dos orillas) tiene una brizna delante."""
+    from PIL import Image, ImageDraw
+    q, z = pr(cuerda)
+    r = 0.5 * H / 2 / math.tan(math.radians(FOV) / 2) / z
+    a, b = np.maximum(q.min(0) - 20, 0).astype(int), (q.max(0) + 20).astype(int)
+    b = np.minimum(b, [int(H * 16 / 9), H])
+    Q, zq = pr(X)
+    cae = (Q.max(1) > a).all(1) & (Q.min(1) < b).all(1) & (zq[:, 0] > 2)
+    # Por capas: la cuerda, en tramos de distancia parecida, contra lo que tiene delante.
+    n = tapados = 0
+    for zona in np.array_split(np.argsort(z), 12):
+        im = Image.new("1", tuple(int(x) for x in (b - a)))
+        d = ImageDraw.Draw(im)
+        for i in np.flatnonzero(cae & (zq.min(1) < z[zona].min() - 0.6)):
+            p = Q[i] - a
+            borde = np.concatenate([p[:-1:2], p[-1:], p[1:-1:2][::-1]])
+            d.polygon([tuple(x) for x in borde], fill=1)
+        M_ = np.asarray(im)
+        for lado in (-0.7, 0.0, 0.7):
+            u = np.round(q[zona] - a + np.column_stack([lado * r[zona], np.zeros(len(zona))])).astype(int)
+            ok = (u >= 0).all(1) & (u[:, 0] < M_.shape[1]) & (u[:, 1] < M_.shape[0])
+            n += int(ok.sum())
+            tapados += int(M_[u[ok, 1], u[ok, 0]].sum())
+    return tapados / max(n, 1)
+
+
+# --------------------------------------------------------------------------
+# Los cuadros, con Blender
+# --------------------------------------------------------------------------
+def carpeta(version: str, formato: str = "1080", muestras: int | None = None, sufijo: str = "") -> Path:
+    return SALIDA / "cuadros" / f"{version}-{formato}{f'-{muestras}' if muestras else ''}{sufijo}"
+
+
+def toma(version: str, formato: str = "1080", cuadros: tuple[int, int] = (0, CUADROS), muestras: int | None = None, sufijo: str = "",
+         aviso=print) -> Path:
+    """Los cuadros de una versión, con los ajustes del 4K de los 33 (24 muestras y el enfoque sin temblor)."""
+    from .aspecto import AJUSTES_MOTOR, MOTOR_VIDEO, motor_y_muestras
+    from .blender import BlenderError, ejecutable
+    if version not in VERSIONES:
+        raise SystemExit(f"no hay una versión «{version}»: {', '.join(VERSIONES)}")
+    destino = carpeta(version, formato, muestras, sufijo)
+    destino.mkdir(parents=True, exist_ok=True)
+    L = lugar()
+    cams = camaras(L)
+    motor, _ = motor_y_muestras(MOTOR_VIDEO)
+    W, H = FORMATOS[formato]
+    L["cuadros"] = {"toldo": None, "trabajos": [
+        {"k": k, "t": DESDE + k / FPS, "cuerdas": [], "camara": cams[k], "salida": str(destino / f"{k:04d}.png")}
+        for k in range(*cuadros)]}
+    L["mece"] = lote_mece(L, version)
+    lote = {"motor": motor, "ajustes": {**AJUSTES_MOTOR[motor], "muestras": muestras or 24, "sin_temblor": True},
+            "ancho": W, "alto": H, "salida": str(destino), "lugares": [L]}
+    ruta = destino / "lote.json"
+    ruta.write_text(json.dumps(lote), encoding="utf-8")
+    t0 = time.time()
+    with open(destino / "blender.log", "w", encoding="utf-8") as log:
+        r = subprocess.run([ejecutable(), "--background", "--factory-startup", "--gpu-backend", "vulkan", "--python-exit-code", "1",
+                            "--python", str(GUION), "--", "--lote", str(ruta)], stdout=log, stderr=subprocess.STDOUT)
+    if r.returncode:
+        raise BlenderError(f"Blender falló ({r.returncode}); ver {destino / 'blender.log'}")
+    aviso(f"{version} {formato}: {time.time() - t0:.0f} s, {destino}")
+    return destino
+
+
+def tiempos(destino: Path) -> dict:
+    """Los segundos por cuadro, del registro de Blender: la mediana, sin los tres primeros."""
+    import re
+    s = [float(x) for x in re.findall(r"^listo: .* en ([\d.]+) s$", (destino / "blender.log").read_text(encoding="utf-8", errors="replace"), re.M)]
+    return {"cuadros": len(s), "s_por_cuadro": round(float(np.median(s[3:])), 3) if len(s) > 3 else None}
+
+
+# --------------------------------------------------------------------------
+# El parpadeo
+# --------------------------------------------------------------------------
+# El método de D:/nudos/librerias/suelo/medida.py («El parpadeo del pasto», tasks/t/velocidad.md): cada cuadro contra el medio
+# del anterior y el siguiente, llevados a él por el movimiento de la cámara sobre la tierra; lo que queda, por cuadritos de
+# 24 px, y de todos, la mediana. En 255 niveles. El límite, 1,7, es a un cuarto del 4K (960 × 540).
+CUADRITO, LEJOS_TIERRA, LIMITE = 24, 900.0, 1.7
+VENTANAS = (20, 76, 132, 200, 262)       # dónde empieza cada tramo de 9 cuadros: con calma, subiendo y en plena ráfaga
+SEGUIDOS = 9
+
+
+def _tierra(c: dict, W: int, H: int) -> np.ndarray:
+    """La matriz que lleva (x, y, 1) de la tierra a su píxel."""
+    pr = proyectar(c, W, H)
+    pos, mira = np.asarray(c["pos"], float), np.asarray(c["mira"], float)
+    f = (mira - pos) / np.linalg.norm(mira - pos)
+    der = np.cross(f, [0, 0, 1.0])
+    der /= np.linalg.norm(der)
+    arr = np.cross(der, f)
+    k = (H / 2) / math.tan(math.radians(c["fov"]) / 2)
+    A = np.array([[k, 0, W / 2], [0, -k, H / 2], [0, 0, 1.0]])
+    R = np.stack([der, arr, f])
+    G = (A @ np.hstack([R, (-R @ pos)[:, None]]))[:, [0, 1, 3]]
+    q = G @ [mira[0], mira[1], 1.0]
+    assert np.allclose(q[:2] / q[2], pr([mira[0], mira[1], 0.0])[0])
+    return G
+
+
+def _luz(ruta: Path, reduce: int) -> np.ndarray:
+    from PIL import Image
+    with Image.open(ruta) as im:
+        im = im.convert("RGB")
+        x = np.asarray(im.reduce(reduce) if reduce > 1 else im, np.float32)
+    return x @ np.array([0.2126, 0.7152, 0.0722], np.float32)
+
+
+def _zonas(L: dict, c: dict, W: int, H: int) -> tuple[dict, np.ndarray]:
+    """Los píxeles de cada zona de la imagen: el pasto que se mece, el de más atrás y lo que no se mueve nunca (la cuerda y la
+    estaca)."""
+    from PIL import Image, ImageDraw
+    G = np.linalg.inv(_tierra(c, W, H))
+    v, u = np.mgrid[0:H, 0:W] + 0.5
+    g = G @ np.stack([u.ravel(), v.ravel(), np.ones(u.size)])
+    X = (g[:2] / g[2]).reshape(2, H, W)
+    pos = np.asarray(c["pos"], float)
+    d = np.sqrt((X[0] - pos[0]) ** 2 + (X[1] - pos[1]) ** 2 + pos[2] ** 2)
+    delante = ((X[0] - pos[0]) * (c["mira"][0] - pos[0]) + (X[1] - pos[1]) * (c["mira"][1] - pos[1])) > 0
+    e = estaca(L)
+    foco = np.hypot(X[0] - e["pie"][0], X[1] - e["pie"][1])
+    pr = proyectar(c, W, H)
+    im, gr = Image.new("L", (W, H)), Image.new("L", (W, H))
+    q, z = pr(estorbos(L)[0][0][::4])
+    r = H / 2 / math.tan(math.radians(c["fov"]) / 2) / z
+    for x, cuanto, dib in ((0.3, 1, ImageDraw.Draw(im)), (1.3, 1, ImageDraw.Draw(gr))):
+        for (a, b), k in zip(q, r):
+            dib.ellipse([a - x * k, b - x * k, a + x * k, b + x * k], fill=255)
+        p, zp = pr(np.array([e["pie"], e["b"]]) + [[0, 0, 4.0], [0, 0, 0]])
+        dib.line([tuple(y) for y in p], fill=255, width=max(1, int(2 * (e["r"] + x - 1.0) * float(H / 2 / math.tan(math.radians(c["fov"]) / 2) / zp.mean()))))
+    quieto, cerca = np.asarray(im) > 0, np.asarray(gr) > 0
+    tierra = delante & (d < LEJOS_TIERRA) & ~cerca
+    return {"mece": tierra & (foco < 110.0), "atras": tierra & (foco > 300.0), "quieto": quieto}, tierra
+
+
+def _resto(Is: list, Gs: list, t: int) -> np.ndarray:
+    """Lo que el cuadro t no comparte con el medio de sus vecinos, quitado el movimiento de la cámara sobre la tierra."""
+    from scipy import ndimage as ndi
+    H, W = Is[t].shape
+    v, u = np.mgrid[0:H, 0:W] + 0.5
+    p = np.stack([u.ravel(), v.ravel(), np.ones(u.size)])
+    lados = []
+    for o in (t - 1, t + 1):
+        q = Gs[o] @ np.linalg.inv(Gs[t]) @ p
+        lados.append(ndi.map_coordinates(Is[o], [(q[1] / q[2]).reshape(H, W) - 0.5, (q[0] / q[2]).reshape(H, W) - 0.5], order=3, mode="nearest"))
+    return (Is[t] - 0.5 * (lados[0] + lados[1])) * math.sqrt(2 / 3)
+
+
+def _nivel(r: np.ndarray, zona: np.ndarray) -> float | None:
+    """La mediana, entre los cuadritos de la zona, de la raíz de la media de r²."""
+    H, W = r.shape
+    h, w = H // CUADRITO, W // CUADRITO
+    f = lambda x: x[:h * CUADRITO, :w * CUADRITO].reshape(h, CUADRITO, w, CUADRITO).swapaxes(1, 2).reshape(h, w, -1)   # noqa: E731
+    m = f(zona)
+    ok = m.mean(-1) > 0.5
+    if not ok.any():
+        return None
+    return float(np.median(np.sqrt((f(r) ** 2 * m).sum(-1)[ok] / m.sum(-1)[ok])))
+
+
+def _medir_tramo(args) -> dict:
+    destino, referencia, k0, reduce, formato = args
+    L = lugar()
+    cams = camaras(L)
+    W, H = (x // reduce for x in FORMATOS[formato])
+    ks = range(k0, k0 + SEGUIDOS)
+    Gs = [_tierra(cams[k], W, H) for k in ks]
+    Is = [_luz(Path(destino) / f"{k:04d}.png", reduce) for k in ks]
+    Rs = [_luz(Path(referencia) / f"{k:04d}.png", reduce) for k in ks] if referencia else None
+    out: dict = {"k0": k0, "reduce": reduce}
+    for t in range(1, SEGUIDOS - 1):
+        zonas, _ = _zonas(L, cams[ks[t]], W, H)
+        partes = {"todo": _resto(Is, Gs, t)}
+        if Rs:
+            # Con muchas muestras casi no hay ruido: lo que queda es el movimiento. Lo demás es parpadeo.
+            partes["movimiento"] = _resto(Rs, Gs, t)
+            partes["parpadeo"] = partes["todo"] - partes["movimiento"]
+        for que, r in partes.items():
+            for zona, m in zonas.items():
+                n = _nivel(r, m)
+                if n is not None:
+                    out.setdefault(f"{zona}/{que}", []).append(n)
+    return out
+
+
+def parpadeo(destino: Path, referencia: Path | None = None, formato: str = "1080", procesos: int = 4) -> dict:
+    """Cuánto parpadea una corrida, por zona, a un cuarto y a la mitad del 4K. Con `referencia` (la misma, con muchas más
+    muestras), separa lo que se mueve de lo que parpadea."""
+    from concurrent.futures import ProcessPoolExecutor
+    ancho = FORMATOS[formato][0]
+    hay = lambda c, k0: all((Path(c) / f"{k:04d}.png").exists() for k in range(k0, k0 + SEGUIDOS))   # noqa: E731
+    ventanas = [k for k in VENTANAS if hay(destino, k) and (referencia is None or hay(referencia, k))]
+    trabajos = [(str(destino), referencia and str(referencia), k, r, formato) for r in (ancho // 960, ancho // 1920) for k in ventanas]
+    out: dict = {}
+    with ProcessPoolExecutor(procesos) as pool:
+        for d in pool.map(_medir_tramo, trabajos):
+            escala = "cuarto" if ancho // d["reduce"] == 960 else "mitad"
+            for k, v in d.items():
+                if "/" in k:
+                    out.setdefault(escala, {}).setdefault(k, []).append(round(float(np.median(v)), 3))
+    return {e: {k: {"tramos": v, "peor": max(v)} for k, v in d.items()} for e, d in out.items()}
+
+
+# --------------------------------------------------------------------------
+# El video
+# --------------------------------------------------------------------------
+def video(version: str, formato: str = "1080") -> Path:
+    """Lado a lado: el pasto quieto y el de `version`, la misma toma. Cada lado es el medio de la imagen, a tamaño real."""
+    W, H = FORMATOS[formato]
+    fuente = "C\\:/Windows/Fonts/segoeui.ttf"
+    ruta = SALIDA / f"lado-a-lado-{version}.mp4"
+    lados = []
+    for i, v in enumerate(("quieto", version)):
+        lados.append(f"[{i}:v]crop={W // 2}:{H}:{W // 4}:0,drawbox=0:0:iw:54:black@0.55:fill,"
+                     f"drawtext=fontfile='{fuente}':text='{NOMBRES[v]}':x=20:y=9:fontsize=30:fontcolor=white[v{i}]")
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *(x for v in ("quieto", version) for x in
+                    ("-framerate", str(FPS), "-i", str(carpeta(v, formato) / "%04d.png"))), "-filter_complex",
+                    ";".join(lados) + ";[v0][v1]hstack", "-c:v", "libx264", "-crf", "16", "-preset", "medium", "-pix_fmt", "yuv420p",
+                    "-movflags", "+faststart", str(ruta)], check=True)
+    return ruta
+
+
+def main():
+    ap = argparse.ArgumentParser(prog="python -m nudos.prueba_pasto")
+    o = ap.add_subparsers(dest="orden", required=True)
+    o.add_parser("dibujo")
+    o.add_parser("tapa")
+    p = o.add_parser("toma")
+    p.add_argument("version")
+    p.add_argument("--formato", default="1080", choices=FORMATOS)
+    p.add_argument("--cuadros", default=f"0:{CUADROS}")
+    p.add_argument("--muestras", type=int)
+    p.add_argument("--sufijo", default="")
+    p = o.add_parser("parpadeo")
+    p.add_argument("corrida", help="la carpeta de los cuadros, en SALIDA/cuadros")
+    p.add_argument("--referencia", help="la misma corrida, con muchas más muestras")
+    p.add_argument("--formato", default="1080", choices=FORMATOS)
+    p = o.add_parser("video")
+    p.add_argument("version")
+    a = ap.parse_args()
+    import nudos
+    print(f"nudos: {nudos.__file__}", flush=True)
+    SALIDA.mkdir(parents=True, exist_ok=True)
+    if a.orden == "dibujo":
+        print(dibujo())
+    elif a.orden == "tapa":
+        tapa()
+    elif a.orden == "toma":
+        i, j = (int(x) for x in a.cuadros.split(":"))
+        d = toma(a.version, a.formato, (i, j), a.muestras, a.sufijo)
+        print(tiempos(d))
+    elif a.orden == "parpadeo":
+        c = SALIDA / "cuadros"
+        r = parpadeo(c / a.corrida, c / a.referencia if a.referencia else None, a.formato)
+        (SALIDA / f"parpadeo-{a.corrida}.json").write_text(json.dumps(r, indent=1), encoding="utf-8")
+        for escala, d in r.items():
+            for k, v in d.items():
+                print(f"{a.corrida} {escala} {k}: {v['tramos']} peor {v['peor']}")
+    elif a.orden == "video":
+        print(video(a.version))
+
+
+if __name__ == "__main__":
+    main()

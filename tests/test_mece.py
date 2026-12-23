@@ -1,0 +1,128 @@
+"""El pasto que se mece (nudos/mece.py), la prueba del 22 dic: sin Blender y sin motor."""
+import math
+
+import numpy as np
+import pytest
+
+from nudos import escenas as E, mece as M, pasto as P, toldo as T
+from nudos.fisica.viento import Campo
+
+CAMPO = {"direccion": [-1.0, 0.0, 0.0], "media": T.MEDIA, "desde": T.DESDE, "subir": T.SUBIR, "semilla": T.SEMILLA,
+         "intensidad": list(T.INTENSIDAD), "rachas": [{"t": r.t, "dura": r.dura, "sube": r.sube} for r in T.RACHAS]}
+FOCO = (-150.0, -260.0)
+
+
+def _mece(fuerza=0.1, **k) -> M.Mece:
+    return M.de_lote({"campo": CAMPO, "fuerza": fuerza, "foco": FOCO, **k})
+
+
+@pytest.fixture(scope="module")
+def cesped():
+    """Un pedazo de césped alrededor del foco: por nivel, sus vértices, sus caras y su color."""
+    rng = np.random.default_rng(1)
+    partes = []
+    for nivel in range(3):
+        x, y = P.disco(60, 40.0, rng)
+        partes.append((nivel, x + FOCO[0], y + FOCO[1], rng.uniform(0.6, 1.0, 60), rng.uniform(0, 1, 60), np.zeros(60, bool)))
+    return list(E.briznas("asta", partes, lambda x, y: -0.5 + 0.01 * (x - FOCO[0])))
+
+
+def _mover(m, V, d, t):
+    raiz = d["raiz"].astype(float)
+    return M.doblar(V, raiz, m.doblez(raiz[:, 0], raiz[:, 1], t), d["cede"] * M.vaiven(d["fase"], t))
+
+
+def _puntas(nivel, V):
+    nv = 2 * (len(E.NIVELES[nivel][4]) - 1) + 1
+    return np.asarray(V, float).reshape(-1, nv, 3)
+
+
+def test_la_raiz_no_se_mueve_y_la_brizna_no_se_estira(cesped):
+    m = _mece(0.2)
+    for nivel, V, _, _ in cesped:
+        d = M.briznas(nivel, V)
+        for t in (2.0, 3.2, 5.6):
+            A, B = _puntas(nivel, V), _puntas(nivel, _mover(m, V, d, t))
+            assert np.abs(B[:, :2] - A[:, :2]).max() < 1e-6
+            la, lb = (np.linalg.norm(X[:, 2:3] - X[:, :1], axis=2).sum(1) + np.linalg.norm(X[:, -1] - X[:, -3], axis=1) for X in (A, B))
+            # Una brizna curva se estira un poco al girar más en la punta: 2 mm en la que más, con la fuerza mayor.
+            assert np.abs(lb / la - 1).max() < 0.06 and np.abs(lb / la - 1).mean() < 0.015
+
+
+def test_la_punta_se_mueve_poco_y_hacia_donde_sopla(cesped):
+    nivel, V, _, _ = cesped[0]
+    d = M.briznas(nivel, V)
+    corre = {f: _puntas(nivel, _mover(_mece(f), V, d, 5.6))[:, -1] - _puntas(nivel, V)[:, -1] for f in (0.1, 0.2)}
+    for f, c in corre.items():
+        assert 0.02 < np.median(np.linalg.norm(c, axis=1)) < 1.5 * f * E.LARGO[1]
+        assert np.median(c[:, 0]) < 0 and abs(np.median(c[:, 1])) < 0.4 * abs(np.median(c[:, 0]))
+    r = np.linalg.norm(corre[0.2], axis=1) / np.linalg.norm(corre[0.1], axis=1)
+    assert 1.6 < np.median(r) < 2.3
+
+
+def test_las_vecinas_se_mueven_parecido_y_no_hay_brincos():
+    m = _mece(0.2)
+    t = np.arange(1.9, 6.9, 1 / 60)
+    D = np.array([m.doblez([FOCO[0], FOCO[0] + 6.0], [FOCO[1], FOCO[1]], x) for x in t])
+    assert np.abs(D[:, 0] - D[:, 1]).max() < 0.35 * m.fuerza           # a 5 cm
+    assert np.abs(np.diff(D, axis=0)).max() < 0.06 * m.fuerza           # de un cuadro al otro
+    assert D[:, 0, 0].min() < -0.5 * m.fuerza < D[:, 0, 0].max()         # la ráfaga pasa
+
+
+def test_la_rafaga_avanza_por_el_suelo():
+    # Sin turbulencia: el pico llega después a donde el viento va que de donde viene.
+    c = {**CAMPO, "modos": 0}
+    m = M.de_lote({"campo": c, "fuerza": 0.1, "foco": FOCO, "cerca": 1e4, "lejos": 2e4})
+    t = np.arange(4.0, 7.0, 1 / 60)
+    pico = [t[np.argmax([np.linalg.norm(m.doblez(x, 0.0, s)) for s in t])] for x in (150.0, -150.0)]
+    assert pico[1] - pico[0] == pytest.approx(300 * 0.008 / (0.8 * T.MEDIA), abs=0.05)
+
+
+def test_lo_lejano_y_sin_fuerza_quieto():
+    assert np.abs(_mece(0.2).doblez(FOCO[0] + 301.0, FOCO[1], 5.6)).max() == 0
+    assert np.abs(_mece(0.0).doblez(*FOCO, 5.6)).max() == 0
+
+
+def test_junto_a_la_cuerda_no_se_mueve(cesped):
+    nivel, V, _, _ = cesped[0]
+    A = _puntas(nivel, V)
+    eje = np.array([FOCO[0], FOCO[1], 0.0]) + np.linspace(-1, 1, 400)[:, None] * [30.0, 0.0, 0.0] + [0.0, 0.0, 1.0]
+    d = M.briznas(nivel, V, [(eje, 0.55)])
+    cede = d["cede"].reshape(len(A), -1)[:, -1]
+    cerca = np.abs(A[:, :, 1] - FOCO[1]).min(1) < 0.6
+    dentro = cerca & (np.abs(A[:, 0, 0] - FOCO[0]) < 25) & (A[:, :, 2].max(1) > 1.0) & (A[:, :, 2].min(1) < 1.0)
+    assert dentro.sum() > 3 and cede[dentro].max() < 0.02
+    lejos = np.abs(A[:, :, 1] - FOCO[1]).min(1) > 7
+    assert (cede[lejos] > 0.2).all()
+
+
+def test_el_mapa_es_el_doblez_y_no_guarda_estado():
+    m = _mece(0.1)
+    A = m.mapa(3.3)
+    m.mapa(5.0)
+    assert np.array_equal(A, m.mapa(3.3))
+    i, j = 20, 41
+    x, y = (FOCO[k] + ((n + 0.5) / M.LADO * 2 - 1) * m.lejos for k, n in ((0, j), (1, i)))
+    assert A[i, j] == pytest.approx(m.doblez(x, y, 3.3)[0], abs=1e-6)
+
+
+def test_las_celdas_salen_iguales_con_los_numeros_de_mas(cesped):
+    """render/blender/mece.py pega la raíz, lo que cede y la fase al color de cada brizna: la malla no puede cambiar."""
+    for nivel, V, F, tono in cesped:
+        d = M.briznas(nivel, V)
+        junto = np.column_stack([tono, d["raiz"], d["cede"], d["fase"]]).astype(np.float32)
+        a, b = list(E.en_celdas(V, F, tono)), list(E.en_celdas(V, F, junto))
+        assert len(a) == len(b)
+        for (v, f, t), (v2, f2, t2) in zip(a, b):
+            assert np.array_equal(v, v2) and np.array_equal(f, f2) and np.array_equal(t, t2[:, :3])
+            # Cada vértice, cerca de su raíz.
+            assert np.linalg.norm(v - t2[:, 3:6], axis=1).max() < 1.5 * E.LARGO[1]
+
+
+def test_el_viento_del_lote_es_el_de_la_escena():
+    m = _mece()
+    c = Campo(np.array([-1.0, 0.0, 0.0]), media=T.MEDIA, desde=T.DESDE, subir=T.SUBIR, semilla=T.SEMILLA, intensidad=T.INTENSIDAD,
+              rachas=tuple(type(r)(r.t, r.dura, r.sube) for r in T.RACHAS))
+    X = np.array([[10.0, 20.0, 125.0]])
+    assert np.allclose(m.campo.velocidad(X, 4.0), c.velocidad(X, 4.0))
+    assert m.tope == pytest.approx((T.MEDIA + 3.4) * math.log(1.06 / 0.06) / math.log(1.96 / 0.06))
