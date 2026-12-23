@@ -182,6 +182,16 @@ def test_el_pescador_doble_solo_vuelve_cuando_no_se_ve(modelo, apretado, poses):
             if c.fase in ("juntar", "apretar") or c.paso == 5:
                 a, b = int(c.visible[1]), int(c.visible[2])
                 assert abs(foco - _profundidad(c.camara, c.X[(a + b) // 2])) < 3.0, (mo.formato, c.fase)
+        # Y las vueltas, con su grueso, quedan dentro del área del formato: en el reel tocaban la tarjeta del paso.
+        c, B = lista[-1], poses[4]
+        pos, t = np.asarray(c.camara["pos"], float), np.asarray(c.camara["target"], float)
+        adelante = (t - pos) / np.linalg.norm(t - pos)
+        sube = np.cross(np.cross(adelante, (0.0, 0.0, 1.0)), adelante)
+        sube /= np.linalg.norm(sube)
+        W = c.X[B.cortes[1]:B.cortes[2]]
+        W = W[W[:, 0] > -2.0] + 0.5 * B.grosores[1] * sube - pos
+        arriba = 0.5 - (W @ sube) / (W @ adelante) / math.tan(math.radians(c.camara["fov"]) / 2) / 2
+        assert arriba.min() > V.FORMATOS[mo.formato]["area"][1], (mo.formato, arriba.min())
     assert montaje._de_frente(cargar("rizo"), {"pos": [5.0, 0.0, 5.0], "target": [0.0, 0.0, 0.0]})
 
 
