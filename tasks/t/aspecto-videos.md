@@ -4,12 +4,13 @@ Gabriel, 22 dic: «Para que los videos se vean mejor: Me parecen las 3». Salen 
 
 ## Qué falta
 
-1. **La cinta de la punta en la cuerda crema:** la blanca ya está elegida y programada (abajo, «La cinta blanca, programada»), pero en la crema casi se pierde. Falta que Gabriel diga qué cinta lleva la crema; recomendada, la negra, con su cuadro de Blender cuando haya ventana.
-2. **La luz de «En la práctica»:** elegida («C, relleno fuerte», Gabriel, 22 dic) y programada (abajo, «La luz C, programada»). Falta ver los otros siete lugares y un trozo en movimiento, con la tarjeta, y conectarla en las escenas de los 33.
-3. **La tarjeta y la cuerda:** (a) que la tarjeta no tape la cuerda: lámina `tarjeta.png` entregada, en la fila de Gabriel; recomendé la B (abajo, «La prueba de la tarjeta»); (b) el brillo de la cuerda: lámina `brillo.png` entregada; recomendé la B (abajo, «La prueba del brillo de la cuerda»).
-4. **Lo elegido entra todo junto al final, una sola vez,** porque `render/blender/aspecto.py` y `nudos/trenza.py` están en la huella de todos los cuadros. `nudos/lugares.py`, `render/blender/lugares.py` y `nudos/video.py` no se tocan hasta que la rama de las escenas (`claude/escenas-33-549ea1`) esté en `main`.
+Las cinco están elegidas y programadas en los 33 (22 dic): la mesa «La D», la cinta blanca y azul marino, la luz C, la tarjeta «al lado libre» y el brillo «B».
 
-**La mesa ya está elegida** (Gabriel, 22 dic): «La D», la de hoy con el naranja más vivo. La madera no cambia; el naranja (`ESTILOS["real-vivo"]` de la prueba) va solo en los videos de los 33. Al entrar, las huellas de los pilotos, de la ficha y del visor no se pueden mover.
+1. **El pasto casi blanco** de la tienda (abajo): elegir cuánto se le baja el brillo.
+2. **La tarjeta en movimiento:** el ballestrinque, del paso 2 al 3, para ver si el cambio de lado distrae.
+3. **El brillo y el naranja en movimiento,** con la primera previa de uno de los 33.
+4. **La tarjeta en los 11 nudos que no tienen atado:** adujado, arnés de hombre, as de guía español, cabeza de turco, eslinga de barril, mariposa alpina, ocho doble, prusik, refuerzo de cabo, silla de bombero y tensor.
+5. **Integrar,** cuando la gestora dé la ventana. La prueba de unir la rama con `main` del 22 dic no chocó.
 
 Los tres pilotos no se rehacen. Las fichas y el libro no cambian.
 
@@ -44,10 +45,10 @@ El as de guía a los 58 s, paso 5: el tramo resaltado llega hasta la cinta. Dife
 
 ### La cinta blanca, programada (22 dic)
 
-Gabriel, 22 dic: «C, blanca». Va en los 33, en todos los formatos (también las previas), en la mesa y en «En la práctica»: `armado.CINTA_33` y `armado._cinta`. No toca ningún archivo de las huellas.
+Gabriel, 22 dic: «C, blanca». Va en los 33, en todos los formatos (también las previas), en la mesa y en «En la práctica»: `armado.CINTA_33` y `armado._cuerda`. No toca ningún archivo de las huellas.
 
 - **Los pilotos no se mueven:** `info_escena` y `_base_practica` dan lo mismo que antes en los tres, en todos los formatos, en el estudio, en el campamento y en «En la práctica» (12 de 12 cada uno). En los 33 cambian todas.
-- **Las escenas de los 33:** `nudos/escenas33/dibujo.py` (en su rama) arma su propio lote y todavía no lee la cinta. Al conectarlas al video hay que sumarle `armado._cinta(slug)` a `datos["aspecto"]`. Varias de sus cuerdas van hoy sin cinta.
+- **Las escenas de los 33:** `nudos/escenas33/dibujo.py` (en su rama) arma su propio lote y todavía no lee la cinta. Al conectarlas al video hay que sumarle `armado.aspecto_practica(slug)` a `datos["aspecto"]`. Varias de sus cuerdas van hoy sin cinta.
 - **`video.video_pasos`**, el de T18, solo con los pasos, sigue con la roja: está en `nudos/video.py`, que no se toca. No es el video que se publica.
 - **En la cuerda negra se ve bien:** 35 de diferencia en el as de guía; junto al naranja, 46.
 - **En la crema casi se pierde:** 7 de diferencia, contra 58 de la roja, y la trenza de la crema sola varía más que eso (unos 19). Medido en el pescador doble, «Cómo saber que quedó bien», sobre un cuadro de la previa del 15 dic con la cinta retocada (`D:/nudos/aspecto-videos/punta-crema.png`), no con un dibujo de Blender. De cerca queda la diferencia de textura, lisa contra trenzada. Donde el tramo resaltado llega a la punta no hay problema.
@@ -59,10 +60,14 @@ Gabriel, 22 dic: «C, blanca». Va en los 33, en todos los formatos (también la
 
 - La blanca casi se pierde en la crema (diferencia 7, con un cuadro retocado). Se le va a preguntar a Gabriel con `punta-crema.png`: la blanca, la de hoy y una oscura (azul marino o negra).
 - **Medido en la mesa, con Blender** (diferencia CIE76 contra la crema / contra el naranja): blanca 4 / 50, la de hoy 53 / 12, azul marino 42 / 67, negra 42 / 61. **Recomendé la azul marino solo en la crema.** En el pasto y de lejos se confunde con el fondo oscuro; ahí la de hoy se ve más.
-- **Gabriel eligió la azul marino** («C, azul marino», 22 dic): (20, 38, 92), solo en la crema; la negra sigue con la blanca. **Programada:** `armado.CINTA_CLARA_33`, que va en «cintas» por estilo (`crema` y `real-claro`), y `render/blender/cinta_clara.py`, que la pone sin tocar `aspecto.py`. En la mesa, solo si el nudo tiene cuerda crema, en todos los formatos; en «En la práctica», siempre. Las escenas la toman con las mismas dos líneas de la luz. Los pilotos, 12 de 12 huellas iguales.
+- **Gabriel eligió la azul marino** («C, azul marino», 22 dic): (20, 38, 92), solo en la crema; la negra sigue con la blanca. **Programada:** `armado.CINTA_CLARA_33`, que va en «cintas» por estilo (`crema` y `real-claro`), y `render/blender/cuerda_33.py`, que la pone sin tocar `aspecto.py`. En la mesa, solo si el nudo tiene cuerda crema, en todos los formatos; en «En la práctica», siempre. Las escenas la toman con las mismas dos líneas de la luz. Los pilotos, 12 de 12 huellas iguales.
 - **Punta con cinta en cuerda crema, en la mesa:** pescador, pescador doble, rizo y vuelta de escota. En las escenas de los 33 las cuerdas van hoy sin cinta.
 - **Orden:** `python -m nudos.prueba_cinta preparar`, `dibujar mesa` y `dibujar practica` (dentro del candado), `medir` y `lamina marino` (o `negra`).
 - **Error corregido (cb78bbe7):** las láminas `brillo.png` y `tarjeta.png` tenían el pescador doble con las dos cuerdas negras; una es crema. La del brillo ya se repitió, con sus medidas; la de la tarjeta no. Lo que tapa la tarjeta no depende del color.
+
+### El naranja y el brillo, programados (22 dic)
+
+`armado.NARANJA_33` y `armado.BRILLO_33`, dentro de `armado._cuerda`: van en el aspecto de la mesa y de «En la práctica», en todos los formatos. El brillo lo lee `aspecto.py` del lote; el naranja lo pone `cuerda_33.py`, como otro estilo (`real-ambar-vivo`), sin tocar `trenza.py`. Todos los cuadros de la mesa de los 33 van ahora con `video_ajustes.py`, también en las previas, donde no cambia las muestras ni el trazado. Los pilotos, 12 de 12 huellas iguales. La cabuya y el mecate siguen con su propio brillo. Sin ver en Blender con el código definitivo hasta la previa de la tarjeta.
 
 ### 2. La luz (22 dic)
 
@@ -87,6 +92,8 @@ Gabriel, 22 dic: «C, blanca». Va en los 33, en todos los formatos (también la
 - **Los pilotos no se mueven:** 12 de 12 huellas iguales en cada uno, con la cinta y la luz juntas.
 - **La cinta naranja de «En la práctica»** es la misma de la mesa, (226, 92, 22), puesta en T20a para la cuerda real (`aspecto.AJUSTES_CUERDA`): en `punta.png` y en `luz.png` sale del mismo valor. Pasa a blanca en los dos sitios. La roja (214, 52, 32) es la de la cuerda azul de la ficha.
 - **Para las escenas de los 33 hacen falta dos líneas,** en `nudos/escenas33/dibujo.py` (`lote`), `datos["aspecto"].update(armado.aspecto_practica(slug))`, y en `render/blender/lugares.py`, `import luz_practica`. Sin la segunda, el relleno no hace nada.
+- **Los siete lugares, vistos** (`luz-lugares.png`): lo casi negro baja de 15–53 % a 2–25 % y el contraste queda igual (2 puntos a cada lado). Nada se ve roto. El que más negro guarda es la leña de cerca (de 53 a 25 %): son los troncos y las hojas contra el cielo.
+- **En movimiento, el comedor** (`luz-movimiento.mp4`): el temblor de la sombra entre cuadros es de 0,38 hoy y 0,43 con la C, y el del cuadro entero, 1,75 y 1,43. Las sombras no parpadean.
 - **La prueba de los siete lugares:** `nudos/prueba_luz.py` (`preparar-siete`, `dibujar-siete`, `hoja`) y el trozo en movimiento (`preparar-movimiento`, `dibujar-movimiento`, `movimiento`).
 
 ### 3a. Dónde la tarjeta del paso tapa la cuerda (22 dic)
@@ -120,7 +127,29 @@ Tres casos, los peores entre los 33: liberación rápida 3, pescador doble 5 y c
 - **Sin comprobar:** los 14 nudos sin atado guardado, el vertical y la tarjeta en movimiento.
 - **La medida de `trabajo/tarjeta-salidas.json`** se hizo con las cuatro esquinas; el lado de la B se calculó después sobre ella con `al_lado`, sin repetir la corrida, también con la regla nueva.
 
-- **Orden:** `python -m nudos.prueba_tarjeta medir` (procesador, de a dos nudos, unos 16 min), `preparar`, `dibujar` (dentro del candado, 6 cuadros) y `lamina`.
+
+### La tarjeta «al lado libre», programada (22 dic)
+
+`nudos/lado.py` (las cuentas y el lado), `render/tarjetas/lado.css` y `lado.js` (la ajustan y la mudan), y una línea en `armado.hacer`. Cada tarjeta del paso lleva su «lado»; los pilotos no lo llevan, y su página y su huella no cambian. El lado es uno por paso. Las cajas se miden en Edge una vez por nudo (`cajas-paso.json`, junto al atado). El clic de la tarjeta suena de su lado.
+
+**En el vertical la tarjeta sigue arriba,** de 230 a unos 470 de 1920 px: abajo están los subtítulos, la descripción y los botones. También va ajustada y del lado libre, y termina antes del 25 % del alto (hay una prueba).
+
+| 22 nudos, 114 pasos | Tapa lo resaltado | Otra cuerda | Palo o tabla | Pasos | Cambia de lado |
+|---|---|---|---|---|---|
+| Horizontal, antes | 63,8 s | 99,6 s | 62,8 s | 43 | |
+| Horizontal, ahora | 13,2 s | 5,8 s | 18,8 s | 17 | 16 veces, en 10 nudos |
+| Vertical, antes | 35,4 s | 41,4 s | 72,4 s | 49 | |
+| Vertical, ahora | 27,0 s | 22,6 s | 70,0 s | 37 | 4 veces, en 4 nudos |
+
+- **Nunca tapa lo resaltado más que antes,** en ninguno de los 114 pasos de cada formato.
+- **Más de 2 s de lo resaltado, horizontal:** vuelta de cornamusa 2 (4,4 s) y 4 (3,6), las dos igual que antes.
+- **Más de 2 s, vertical:** liberación rápida 2 (7,8; antes, 9,2), nudo aguja 2 (3,4, igual), presilla de alondra 2 (3,4; antes, 3,6), ballestrinque doble 2 (2,6, igual), vuelta de braza 4 (2,4, igual) y cornamusa 3 (2,2; antes, 4,0). Ahí la cuerda pasa por arriba a todo lo ancho, y cambiar de lado casi no ayuda.
+- Los números de la lámina eran con el atado de ese día y 19 nudos; los atados nuevos cambiaron algunos pasos. El rizo, el pescador y la vuelta de escota, medidos con su atado de `D:/nudos/dos-cuerdas`.
+
+### El pasto casi blanco (22 dic)
+
+- **No lo causa la luz C:** está igual con la luz de hoy, y ya estaba anotado el 4 dic. Es el brillo de las hojas a contraluz (`Specular IOR Level` 0,3 en el césped, las hojas y las plantas de `utileria.py`): sin él, sale verde. El suelo ya lo lleva en 0 por lo mismo.
+- El arreglo iría en `luz_practica.py`, solo en los 33.
 
 ### 3b. La prueba del brillo de la cuerda (22 dic, lámina `brillo.png`)
 
@@ -150,8 +179,8 @@ La lámina dice cuál es la de hoy y qué cambia en cada opción, como la pidió
 - `nudos/prueba_aspecto_videos.py` (las tomas, la medida y la lámina) y `render/blender/prueba_aspecto_videos.py` (dibuja cada opción sin tocar `aspecto.py`). `python -m nudos.prueba_aspecto_videos tomas`, `dibujar` (dentro del candado: 30 s) y `lamina`.
 - La punta: `tomas-punta`, `dibujar-punta` y `lamina-punta` del mismo módulo.
 - `nudos/prueba_luz.py` y `render/blender/prueba_luz.py`: `python -m nudos.prueba_luz preparar` (1 min 40 s), `dibujar comedor` y `dibujar asta` (dentro del candado: 4 min 30 s y 2 min 30 s) y `lamina`.
-- `nudos/prueba_tarjeta_tapa.py`: `python -m nudos.prueba_tarjeta_tapa [<slug>…]`, unos 20 s por cada tres nudos. Deja `trabajo/tarjeta.json`.
+- `nudos/prueba_tarjeta.py`: `python -m nudos.prueba_tarjeta medir [<slug>…]` (procesador, unos 12 min), `resumen` y `mover <slug> <paso>` (dentro del candado). Deja `trabajo/tarjeta/lados.json`. La lámina de las tres salidas se hizo con el código de bff6dfc6.
 - Leen el atado guardado sin mirar su huella y no escriben en `D:/nudos/cuadros`.
-- Pruebas: `tests/test_prueba_aspecto_videos.py`, `tests/test_prueba_brillo.py`, `tests/test_prueba_cinta.py`, `tests/test_prueba_luz.py`, `tests/test_prueba_tarjeta.py` y `tests/test_prueba_tarjeta_tapa.py`.
+- Pruebas: `tests/test_prueba_aspecto_videos.py`, `tests/test_prueba_brillo.py`, `tests/test_prueba_cinta.py`, `tests/test_prueba_luz.py`, `tests/test_lado.py` y `tests/test_prueba_tarjeta.py`.
 - En un worktree, `NUDOS_ENTRADAS` y `NUDOS_RECURSOS` van a las carpetas de A:, y `PYTHONPATH` al worktree y a Videos Scout.
 - Todo queda en `D:/nudos/aspecto-videos/`; los cuadros sueltos, en `trabajo/mesa/`.
