@@ -65,8 +65,8 @@ def test_los_nudos_del_piloto_estan_donde_se_espera():
     for slug in ("as-de-guia", "ballestrinque", "vuelta-de-escota", "amarre-cuadrado"):
         assert estados[slug] == "publicado"
     # Los 36 tienen el filtro 1 y su visor en el sitio. El de la cabeza de turco es el del anillo (30 nov).
-    # El prusik espera el suyo otra vez: el 22 dic, Gabriel vio que se desataba, y la ficha se corrigió.
-    assert {s for s, e in estados.items() if e != "publicado"} == {"prusik"} and estados["prusik"] == "modelado"
+    # El prusik corregido pasó el filtro 1 (22 dic), y el sitio todavía lleva los pasos viejos.
+    assert {s for s, e in estados.items() if e != "publicado"} == {"prusik"} and estados["prusik"] == "cuerda-ok"
     assert [(f.fecha, f.ficha) for f in cargar("cabeza-de-turco").filtros] == [
         (dt.date(2026, 11, 23), "e1a2f47"), (dt.date(2026, 11, 30), "519c634")]
     sin_spec = [s for s in estados if not (SPECS / f"{s}.yaml").is_file()]

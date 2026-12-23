@@ -91,7 +91,8 @@ seguridad: >-
   con instructor y equipo certificados.
 
 # Estado de producción (ver «Estado» en docs/formato-spec.md).
-estado: modelado
+# «publicado» otra vez, cuando el sitio lleve los pasos corregidos.
+estado: cuerda-ok
 
 # El filtro 1: Gabriel ata cada paso con cuerda real, con la ficha impresa.
 filtros:
@@ -107,6 +108,12 @@ filtros:
     fecha: 2026-12-22
     resultado: no aprobado
     ficha: dbb5375
+  # La ficha corregida, con la gaza por encima de los tramos: Gabriel la ató y tiró fuerte de los dos tramos («Sí, aguantó»).
+  # El terminado con las vueltas juntas es de después y no cambia ningún paso ni cruce: este filtro le vale.
+  - filtro: 1
+    fecha: 2026-12-22
+    resultado: aprobado
+    ficha: b004d8c0
 
 cuerdas:
   - {nombre: gruesa, grosor: 1.5, color: azul}
