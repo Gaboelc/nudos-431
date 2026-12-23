@@ -276,3 +276,13 @@ Hoy está solo en la prueba (`prueba_luz.por_partes`, si el lugar trae «por_par
 - **Los nombres de los materiales cuentan.** El pasto pierde el reflejo por cómo empieza el nombre: `cesped`, `atlas-`, `grass_`, `m-grass`, `m-celandine`, `m-dandelion` (`luz_practica.PASTO`). Un pasto nuevo con otro nombre saldría casi blanco a contraluz.
 - **Un guion nuevo de las escenas importa `luz_practica`**; si no, sale con la luz, la cinta y el pasto de antes.
 - **La rama del pasto trae copias idénticas** de `nudos/luz_practica.py`, `render/blender/luz_practica.py` y `render/blender/cuerda_33.py`. Y su `render/blender/por_partes.py` es `prueba_luz.por_partes`: al juntarlas queda una sola, la de ese archivo.
+
+### El video corto, entero (23 dic)
+
+`D:/nudos/aspecto-videos/junto-ballestrinque.mp4` (66 MB; `-ligero`, 8 MB) y `junto-tira-perimetro-10s.jpg`: 20 s de mesa y 10 s de perímetro, a 1920 × 1080 y 30 cuadros por segundo, con todo lo elegido. Sin sonido. La mesa es la que aprobó Gabriel, todavía sin el arreglo de la tarjeta.
+
+- **La memoria no crece con los cuadros.** En los tres tramos de 100, el pico (7,9, 9,1 y 9,2 GB) llega cerca del comienzo de los cuadros o en un cambio de toma, y luego baja a unos 8. Lo menos libre: 6,3, 4,4 y 4,0 GB, justo en el corte de la vigía, aun empezando con 13 o 14. Unos 3,5 minutos por tramo, con la carga. Lo menos libre en la tarjeta: 1,4 GB. **El 4K no cabe así seguro:** hay que medirlo antes.
+- **No titila** (0,09 de 100 de media en la peor toma) y las uniones entre tramos no se notan.
+- **La cuerda blanca y la estaca clara se distinguen** en las dos tomas de cerca, por la sombra, el trenzado y la cinta. No se pierde en la sombra.
+- **El suelo de la toma lejana quedó corregido.** Abajo a la derecha todavía sale un poco estirado; con la cámara quieta no molesta.
+- Desde 2,5 s las tomas están quietas: el corte lleva lo último de cada una.
