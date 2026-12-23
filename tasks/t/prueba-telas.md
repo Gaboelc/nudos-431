@@ -37,9 +37,11 @@ Un video corto, lado a lado, de hoy y de la prueba, con la misma toma y el mismo
 
 ## Estado
 
-En curso (22 dic). Rama `claude/prueba-telas-e739f6`, sin PR. Todo va apagado: ninguna escena ni ningún video lo usa.
+Terminada (23 dic); espera lo que decida Gabriel. Rama `claude/prueba-telas-e739f6`, sin PR. Todo va apagado: ninguna escena ni ningún video lo usa.
 
-**El código.** `nudos/escenas33/telas.py` (una función por tela), `telas_dibujo.py` (el dibujo sencillo) y `telas_prueba.py` (las corridas, las medidas y las tomas: `python -m nudos.escenas33.telas_prueba <bandera|tienda|ropa|lona> [motor|mide|dibuja]`; en Blender, `prepara`, `pinta` y `junta`). Al motor le hicieron falta tres cosas, que sin pedirlas no cambian nada: los apoyos lisos y las capas de tela que no se cruzan, para la toalla doblada (`conjunto.Apoyo`, `Capas`), la tela cosida de varios paños (`tela.LonaCosida`) y el aire sobre un cuerpo cerrado (`viento.aire_en_cuerpo`). En Blender, `con_telas` también mueve estas telas (`MOVIDAS`). Pruebas: `tests/test_telas33.py`.
+**Los videos lado a lado** (hoy a la izquierda, con el motor a la derecha; 6 s), en `D:/nudos/pruebas-motor/telas/`: `bandera-bandera-medio-lado-a-lado.mp4`, `tienda-tienda-costado-lado-a-lado.mp4`, `lona-pila-lona-lado-a-lado.mp4` y `ropa-ropa-lado-a-lado.mp4`. Los dibujos sencillos son los `*-dibujo.mp4`, y las medidas, los `*-medidas.json`.
+
+**El código.** `nudos/escenas33/telas.py` (una función por tela), `telas_dibujo.py` (el dibujo sencillo) y `telas_prueba.py` (las corridas, las medidas y las tomas: `python -m nudos.escenas33.telas_prueba <bandera|tienda|ropa|lona> [motor|mide|dibuja]`; en Blender, `prepara`, `pinta` y `junta`). Al motor le hicieron falta tres cosas, que sin pedirlas no cambian nada: los apoyos lisos y las capas de tela que no se cruzan, para la toalla doblada (`conjunto.Apoyo`, `Capas`), la tela cosida de varios paños (`tela.LonaCosida`) y el aire sobre un cuerpo cerrado (`viento.aire_en_cuerpo`). En Blender, `con_telas` también mueve estas telas (`MOVIDAS`). Pruebas: `tests/test_telas33.py` (14); con las de `conjunto`, `viento` y `tela` pasan las 54. La suite entera no se corrió.
 
 **La bandera** (izar y 15 s de viento, el de `redondo.campo()`):
 
