@@ -86,6 +86,11 @@ En las «sin armar» no hay viento ni duración todavía, así que su tela no se
 
 **Los dobleces de la sesión de las arrugas van pegados a la tela.** Junté su rama (`a9e0eccc`) con esta, sin choques, y dibujé en Blender la tienda en la ráfaga del tensor (`tienda-con-dobleces.mp4`): cada línea sigue en su lugar del techo inflado. Van en el material y por la uv, y aquí solo se mueven los vértices. Ella toca `render/blender/lugares.py`; esta sesión, no.
 
+**Falta** (23 dic, 06:55):
+- Ver en Blender dos tomas que esperan la tarjeta: la bandera al viento con sus dobleces (`blender/asta33-prueba`) y la liberación rápida en su peor cuadro (`blender/anilla33-prueba`).
+- Juntarlo con el pasto en un solo guion de Blender: `mece.py` y `telas33.py` tienen cada uno su entrada, y el que dibuje tiene que importar los dos. No está probado.
+- La suite entera no se corrió: pasan las de los módulos tocados (`test_telas33`, `test_lugares`, `test_conjunto`, `test_viento`, `test_tela`, `test_toldo` y `test_escenas33`), sin las que abren Blender.
+
 ### Lo que se midió en la prueba
 
 **Los videos lado a lado** (hoy a la izquierda, con el motor a la derecha; 6 s, salvo la izada y la lona corregida, de 3 y 4), en `D:/nudos/pruebas-motor/telas/`: `bandera-bandera-medio-lado-a-lado.mp4`, `izada-bandera-medio-lado-a-lado.mp4` (3 s), `tienda-tienda-costado-lado-a-lado.mp4`, `lona-2-pila-lona-lado-a-lado.mp4` (la corregida; la primera es `lona-pila-lona-lado-a-lado.mp4`) y `ropa-ropa-lado-a-lado.mp4`. Los dibujos sencillos son los `*-dibujo.mp4`, y las medidas, los `*-medidas.json`.
