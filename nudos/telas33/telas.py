@@ -1,21 +1,21 @@
-"""Las telas de las escenas de los 33 con el viento del motor (prueba del 22 dic, `tasks/t/prueba-telas.md`).
+"""Las cuatro telas de las escenas de los 33 que mueve el viento, con el motor (Gabriel, 23 dic: «Las cuatro»).
 
-Hoy, salvo el toldo, son mallas quietas de `nudos/lugares.py`; la bandera, además, gira entera con el viento
-(`redondo.vaiven`). Aquí cada una sale de esa misma malla, con las mismas caras y la misma uv, y la mueve
-`fisica.conjunto` con el viento de su escena:
+En su lugar (`nudos/lugares.py`) son mallas quietas. Aquí cada una sale de esa misma malla, con las mismas caras y la misma
+uv, y la mueve `fisica.conjunto` con el viento de su escena:
 
 - **la bandera** (`bandera`): sujeta de sus dos ojales, con la cinta de la orilla del asta, que va tensa entre ellos;
 - **la tienda** (`tienda`): el techo, los aleros y las paredes, cosidos; quietos, las puntas de la cumbrera, los seis
   puntos del alero donde van los vientos, las esquinas, el borde de la puerta y lo cosido al piso;
-- **la ropa** (`prenda`): cada prenda desde sus prensas, apoyada en la cuerda, con sus dos capas; las medias, como péndulos;
+- **la toalla** (`toalla`): doblada sobre la cuerda del tendedero, con sus dos mitades;
 - **la lona de la leña** (`lona_de_la_lena`): apretada por las tres piedras y tirada de su cuarta esquina, con la pila y
   la tierra debajo.
 
-**Nada de esto está encendido:** ninguna escena ni ningún video lo usa. Cada función da una `Tela`, con la posición de sus
-vértices en cada cuadro, en el orden de la malla de hoy.
+Cada función da una `Tela`, con la posición de sus vértices en cada cuadro, en el orden de su malla. La tienda, la toalla y
+la lona empiezan en calma y en la forma aprobada, la que se ve quieta antes del viento; la bandera entra ya volando
+(`PREVIO`). Qué escena mueve cuál, y con qué viento, está en `pieza.py`.
 
-El viento empieza antes del primer cuadro (`PREVIO`), para que la tela ya venga volando. En la tienda y en la lona de la
-leña la tela encierra aire, y el viento la infla y la aprieta (`viento.aire_en_cuerpo`); en las demás la empuja.
+En la tienda y en la lona la tela encierra aire, y el viento la infla y la aprieta (`fisica.telas.aire_en_cuerpo`); en las
+demás la empuja.
 
 Unidades: diámetros (8 mm), newtons y segundos; el aire, en m/s.
 """
@@ -28,14 +28,15 @@ from pathlib import Path
 
 import ipctk
 import numpy as np
+import scipy.sparse as sp
 from scipy.spatial import cKDTree
 
 from .. import lugares as L
 from ..fisica.acoplado import MallaAcoplada
-from ..fisica.conjunto import Apoyo, Capas, Conjunto, Contacto, PiezaLona, Suelo, Union
-from ..fisica.materiales import GRAVEDAD
-from ..fisica.tela import D_M, Lona, LonaCosida, Pano, _malla
-from ..fisica.viento import RHO, Campo, Racha, aire_en_cuerpo
+from ..fisica.conjunto import Conjunto, Contacto, PiezaLona, Suelo, Union
+from ..fisica.tela import Lona, _malla
+from ..fisica.telas import Apoyo, Capas, ConApoyos, LonaCosida, Pano, aire_en_cuerpo, isometrica
+from ..fisica.viento import Campo, Racha
 
 FPS, SUBPASOS = 60, 2
 PREVIO = 4.0            # s: el viento, antes del primer cuadro
@@ -53,11 +54,10 @@ TIENDA_N = (29, 16, 2, 4, 13, 9)   # las celdas: a lo largo (más una), en la ca
                         # costado, y las de las paredes de los extremos (a lo alto y de la puerta a la orilla)
 COSTURA = 6.0           # lo que la costura de la cumbrera es más rígida que la lona
 PUNTA_PUERTA = 166.0    # d: por encima de aquí, junto a la punta de la puerta y al palo, la lona no se mueve
-# La ropa: el gramaje de cada tela (kg/m²).
-ROPA_GRAMAJE = {"toalla": 0.45, "camisa": 0.18, "panoleta": 0.18}
-ROPA = {"k_estirar": 25.0, "k_cortar": 2.5, "flexion": 0.002, "blando": 0.3}
-ROPA_SEPARA = 0.3       # d: lo que se apartan las dos mitades de la toalla
-MEDIA_PESO = 0.035      # kg
+# La toalla: algodón de 450 g/m².
+TOALLA = {"gramaje": 0.45, "k_estirar": 25.0, "k_cortar": 2.5, "flexion": 0.002, "blando": 0.3}
+TOALLA_SEPARA = 0.3     # d: lo que se apartan sus dos mitades
+TOALLA_FUNDE = 2.0      # s: lo que tarda en pasar de la forma aprobada a la suya: colgada con el motor queda a 6 cm de ella
 # La lona de la leña: polietileno de 150 g/m², como el toldo.
 LONA = {"gramaje": 0.15, "k_estirar": 50.0, "k_cortar": 5.0, "flexion": 0.02, "blando": 0.3}
 LONA_ROCE = 0.4
@@ -72,13 +72,11 @@ PIEDRA_R = 5.5          # d: lo que aprieta cada piedra a su alrededor
 @dataclass
 class Tela:
     """Una tela movida por el motor: la posición de sus vértices en cada cuadro (`X`, (cuadros, n, 3)), a 60 por segundo y
-    en el orden de la malla de hoy, con sus caras; y lo que costó y midió."""
+    en el orden de la malla aprobada, con sus caras; y lo que costó y midió."""
     nombre: str
     X: np.ndarray
     caras: np.ndarray
-    material: np.ndarray | None = None
     medidas: dict = field(default_factory=dict)
-    nodos: np.ndarray | None = None         # los del motor, si su malla es otra
 
 
 @dataclass(eq=False)
@@ -121,7 +119,7 @@ def _retomar(c: Conjunto, ruta):
 def mover(c: Conjunto, campo: Campo, segundos: float, previo: float = PREVIO, antes=None, aviso=print, asienta: float = 0.0,
           nombre: str = "", inicio: float = 0.0, guarda=None) -> tuple[list, dict]:
     """Los cuadros del conjunto en el viento `campo`: primero, si se pide, `asienta` s sin viento y muy frenado, para que
-    la malla de hoy encuentre su equilibrio; después, `previo` s de viento que no se ven; y `segundos`, los que se dan.
+    la malla aprobada encuentre su equilibrio; después, `previo` s de viento que no se ven; y `segundos`, los que se dan.
     `antes(t)` mueve las anclas antes de cada subpaso. El primer cuadro es el del tiempo `inicio` del viento (0: donde empieza la fase del viento). Con
     `guarda` (un .npz), cada segundo deja ahí cómo va, y una corrida que se paró sigue desde ahí."""
     dt = 1.0 / (FPS * SUBPASOS)
@@ -219,9 +217,7 @@ def lona_bandera(d: dict, n: tuple = L.BANDERA_REJILLA) -> tuple:
     lona.largos[cinta] -= CINTA_N / CINTA_K
     de = m.idx[(m.idx % nu <= 1).all(1)]
     X = np.column_stack([m.P, np.zeros(len(m.P))])
-    tri = 0.5 * np.linalg.norm(np.cross(X[de[:, 1]] - X[de[:, 0]], X[de[:, 2]] - X[de[:, 0]]), axis=1)
-    import scipy.sparse as sp
-    lona.Q = (lona.Q + sp.kron(CINTA_FLEXION * lona._isometrica(X, tri, de), sp.identity(3))).tocsr()
+    lona.Q = (lona.Q + sp.kron(CINTA_FLEXION * isometrica(X, de), sp.identity(3))).tocsr()
     return lona, m
 
 
@@ -252,7 +248,7 @@ def bandera(d: dict, campo: Campo, segundos: float, previo: float = PREVIO, ancl
     X = np.asarray(X).reshape(len(X), nv, nu, 3).transpose(0, 2, 1, 3).reshape(len(X), -1, 3)     # como `malla_bandera`
     i, j = np.meshgrid(np.arange(nu - 1), np.arange(nv - 1), indexing="ij")
     q = (i * nv + j).ravel()
-    return Tela("bandera", X, np.column_stack([q, q + nv, q + nv + 1, q + 1]), medidas=med)
+    return Tela("bandera", X, np.column_stack([q, q + nv, q + nv + 1, q + 1]), med)
 
 
 def giro_de_la_orilla(X, n: tuple = L.BANDERA_REJILLA, w=(-1.0, 0.0, 0.0)) -> np.ndarray:
@@ -294,7 +290,7 @@ def _nudos_tienda() -> dict:
 
 
 def panos_tienda(k: dict) -> list[tuple[str, np.ndarray, np.ndarray]]:
-    """Los paños de la tienda en el motor, con sus puntos puestos (los de hoy) y hacia dónde queda afuera."""
+    """Los paños de la tienda en el motor, con sus puntos puestos (los de la malla) y hacia dónde queda afuera."""
     hw, A, Lx = L.TIENDA_PARED, L.TIENDA_A, L.TIENDA_L
     x, out = k["x"], []
     for lado in (-1, 1):
@@ -329,6 +325,7 @@ def _a_la_malla(k: dict) -> list[tuple]:
     hasta = caida / (caida + L.TIENDA_ALERO)
     # El techo y el alero, cada uno con su curva: en la costura la lona hace un quiebre.
     u, nf = np.linspace(0, 1, 26), len(k["f"])
+    u[int(hasta * 25)] = hasta
     baja = np.zeros((26, nf + len(k["g"])))
     baja[u <= hasta, :nf] = _cubica(k["f"] * hasta, u[u <= hasta])
     baja[u > hasta, nf - 1:] = _cubica(hasta + np.r_[0.0, k["g"]] * (1 - hasta), u[u > hasta])
@@ -346,20 +343,15 @@ def _a_la_malla(k: dict) -> list[tuple]:
     return out
 
 
-def tienda_en_su_malla(X, X0, panos, donde, k: dict) -> tuple[np.ndarray, dict]:
-    """De los nodos del motor (cuadros, n, 3) a los vértices de `lugares.malla_tienda`: la malla de hoy, corrida lo que se
-    corre la lona. La fila del techo más cercana a la costura del alero va justo en ella: hoy el techo la salta y la pared
-    asoma por él, 0,3 d quieta y 1,5 d con el viento."""
+def tienda_en_su_malla(X, panos, donde, k: dict) -> tuple[np.ndarray, dict]:
+    """De los nodos del motor (cuadros, n, 3) a los vértices de `lugares.malla_tienda`: la malla aprobada, corrida lo que la
+    lona se corre desde su primer cuadro."""
     m = L.malla_tienda()
     V = np.repeat(m["V"][None].astype(np.float32), len(X), axis=0)
-    mueve = np.asarray(X, float) - X0
-    for d, (que, P, _), (s, Bi, Bj) in zip(donde, panos, _a_la_malla(k)):
+    mueve = np.asarray(X, float) - X[0]
+    for d, (_, P, _), (s, Bi, Bj) in zip(donde, panos, _a_la_malla(k)):
         D = mueve[:, d].reshape(len(X), *P.shape)
         V[:, s] += np.einsum("ai,fijk,bj->fabk", Bi, D, Bj, optimize=True).reshape(len(X), -1, 3).astype(np.float32)
-        if que == "techo":
-            c = len(k["f"]) - 1
-            cerca = int(np.argmin(np.linalg.norm(m["V"][s].reshape(len(Bi), -1, 3)[0] - P[0, c], axis=1)))
-            V[:, s].reshape(len(X), len(Bi), -1, 3)[:, :, cerca] = np.einsum("ai,fik->fak", Bi, P[:, c] + D[:, :, c])
     return V, m
 
 
@@ -369,8 +361,8 @@ def lona_tienda() -> tuple:
     return k, panos, LonaCosida([Pano(P, afuera=a) for _, P, a in panos], **TIENDA)
 
 
-def tienda(campo: Campo, segundos: float, previo: float = PREVIO, asienta: float = 1.0, aviso=print, guarda=None) -> Tela:
-    """La lona de la tienda en el viento `campo`. Las cuerdas, los palos y el piso no se mueven."""
+def tienda(campo: Campo, segundos: float, asienta: float = 1.0, aviso=print, guarda=None) -> Tela:
+    """La lona de la tienda en el viento `campo`, desde la aprobada. Las cuerdas, los palos y el piso no se mueven."""
     k, panos, lona = lona_tienda()
     X0 = lona.X0
     x, y, z = X0.T
@@ -396,124 +388,58 @@ def tienda(campo: Campo, segundos: float, previo: float = PREVIO, asienta: float
     xp = Lx - L.PALO_TIENDA_R - 0.6
     palos = [Apoyo(np.flatnonzero(np.abs(x - s * Lx) < 1e-6), cilindro([s * xp, 0, 0], [s * xp, 0, 200], L.PALO_TIENDA_R + 0.1))
              for s in (-1, 1)]
-    c = Conjunto([(PiezaCerrada(lona), X0)], fijos=np.flatnonzero(fijo), apoyos=palos)
-    X, med = mover(c, campo, segundos, previo, None, aviso, asienta, "tienda", guarda=guarda)
-    X = np.asarray(X, float)
-    V, m = tienda_en_su_malla(X, X0, panos, lona.donde, k)
-    med["mueve"] = round(float(np.linalg.norm(X - X0, axis=2).max()), 2)
-    med["palo_atras"] = round(float(min(palos[0].forma(q[palos[0].nodos])[0].min() + 0.1 for q in X)), 3)
-    return Tela("tienda", V, m["F"], m["material"], med, X.astype(np.float32))
+    c = ConApoyos([(PiezaCerrada(lona), X0)], fijos=np.flatnonzero(fijo), apoyos=palos)
+    X, med = mover(c, campo, segundos, 0.0, None, aviso, asienta, "tienda", guarda=guarda)
+    V, m = tienda_en_su_malla(np.asarray(X, float), panos, lona.donde, k)
+    return Tela("tienda", V, m["F"], med)
 
 
 # --------------------------------------------------------------------------
-# La ropa del tendedero
+# La toalla
 # --------------------------------------------------------------------------
-def campo_ropa(w) -> Campo:
-    """Un viento suave en el tendedero largo, de través (hacia el lado al que hoy la ropa se ladea), con tres ráfagas."""
+def campo_toalla(w) -> Campo:
+    """El viento de la toalla en el tendedero largo, de través (hacia el lado al que se ladea quieta), con tres ráfagas."""
     n = np.cross(Z, L.U._unitario(np.asarray(w, float) * [1.0, 1.0, 0.0]))
     return Campo(n, media=2.0, desde=0.0, subir=1.5,
                  rachas=(Racha(2.5, 2.5, 1.5, 0.0, 4.0), Racha(6.5, 2.5, 2.0, 1.0, 4.0), Racha(11.0, 2.5, 1.5, -1.0, 4.0)))
 
 
-def media(d: dict, campo: Campo, segundos: float, previo: float = PREVIO) -> Tela:
-    """Una media, que no cambia de forma: un péndulo que cuelga de su prensa y el viento empuja."""
-    m = L.malla_ropa(d)
-    medio, w = np.asarray(d["medio"], float), L.U._unitario(np.asarray(d["w"], float))
-    n = L.U._unitario(np.cross(Z, w))
-    q = m["V"] - medio
-    brazo = float(-q[:, 2].mean())                                      # d: de la prensa a su centro
-    largo, ancho = float(-q[:, 2].min()), float(np.ptp(q @ w))
-    area = 0.7 * largo * ancho * D_M ** 2
-    I = MEDIA_PESO * (largo * D_M) ** 2 / 3
-    a, v, dt = 0.0, 0.0, 1.0 / (FPS * 8)
-    X = []
-    for f in range(-int(previo * FPS), int(round(segundos * FPS)) + 1):
-        for i in range(8):
-            t = f / FPS + i * dt
-            c, s = math.cos(a), math.sin(a)
-            P = medio + brazo * (s * n - c * Z)
-            u = float(campo.velocidad(P[None], t)[0] @ (c * n + s * Z)) - v * brazo * D_M
-            par = 0.5 * RHO * 1.2 * area * abs(u) * u * brazo * D_M - MEDIA_PESO * GRAVEDAD * brazo * D_M * s
-            v += dt * (par / I - 1.0 * v)
-            a += dt * v
-        if f >= 0:
-            c, s = math.cos(a), math.sin(a)
-            lado, alto = q @ n, q[:, 2]
-            X.append((medio + np.outer(q @ w, w) + np.outer(lado * c - alto * s, n)
-                      + np.outer(alto * c + lado * s, Z)).astype(np.float32))
-    return Tela("media", np.asarray(X), m["F"], medidas={"cuadros": len(X), "sin_converger": 0})
-
-
-def prenda(d: dict, campo: Campo, segundos: float, previo: float = PREVIO, asienta: float = 1.0, aviso=print,
-           guarda=None) -> Tela:
-    """Una prenda del tendedero largo (los datos de su objeto en `lugares.arboles`) en el viento `campo`. La camisa va en
-    una sola capa con el peso de las dos: el motor mueve el frente y la espalda lo sigue. Con las dos capas cosidas por los
-    costados se arrugaba como un trapo."""
-    if d["prenda"] == "media":
-        return media(d, campo, segundos, previo)
-    que, ancho = d["prenda"], float(d["ancho"])
+def toalla(d: dict, campo: Campo, segundos: float, asienta: float = 1.0, aviso=print, guarda=None) -> Tela:
+    """La toalla del tendedero largo (los datos de su objeto en `lugares.arboles`) en el viento `campo`, desde la aprobada."""
     m = L.malla_ropa(d)
     medio, w = np.asarray(d["medio"], float), L.U._unitario(np.asarray(d["w"], float))
     n_ = L.U._unitario(np.cross(Z, w))
-    # Su lugar en la rejilla de `_tela_de_prenda`, por su uv.
-    doblada = que in L.ROPA_DOBLADAS
-    largo = float(d["alto"]) * (2 if doblada else 1)
+    # Su lugar en la rejilla de `lugares._tela_de_prenda`, por su uv.
+    ancho, largo = float(d["ancho"]), 2.0 * float(d["alto"])
     nu, nv = int(round(ancho / L.ROPA_REJILLA)) + 1, int(round(largo / L.ROPA_REJILLA)) + 1
-    v = np.linspace(0.0, largo, nv)
     i = np.rint(m["uv"][:, 0] / ancho * (nu - 1)).astype(int)
     j = np.rint(m["uv"][:, 1] / largo * (nv - 1)).astype(int)
-    P = np.full((nu, nv, 3), 0.0)
+    P = np.zeros((nu, nv, 3))
     P[i, j] = m["V"]
-    dentro = np.zeros((nu, nv), bool)
-    dentro[i, j] = True
-    f = int(np.argmin(np.abs(v - (L.TOALLA_DOBLEZ * largo if que == "toalla" else float(d["alto"])))))
-    una = que == "camisa"
-    lona = LonaCosida([Pano(P, dentro & (np.arange(nv) <= f) if una else dentro)], gramaje=ROPA_GRAMAJE[que] * (1 + una),
-                      **{q: x * (1 + una) if q != "blando" else x for q, x in ROPA.items()})
+    lona = LonaCosida([Pano(P)], **TOALLA)
     D = lona.donde[0].reshape(nu, nv)
-    u = np.linspace(-ancho / 2, ancho / 2, nu)
-    prensa = np.unique(np.concatenate([np.flatnonzero(np.abs(u - x) <= 1.6) for x in L.prensas_de(que, ancho)]))
-    apoyos = [Apoyo(np.arange(lona.n), cilindro(medio, medio + w, L.DRIZA_R + 0.15), mu=0.3)]
-    if una:
-        fijos = D[prensa, f]
-    elif doblada:
-        fijos = D[:, f]
-        jj = np.arange(f)
-        jj = jj[2 * f - jj < nv]
-        a, b = D[:, jj].ravel(), D[:, 2 * f - jj].ravel()
-        ok = (a >= 0) & (b >= 0)
-        a, b = a[ok], b[ok]
-        separa = np.minimum(ROPA_SEPARA, np.maximum((lona.X0[a] - lona.X0[b]) @ n_, 0.02))
-        N0 = lona.normales(lona.X0)
-        sa, sb = np.sign(N0[a] @ n_), np.sign(N0[b] @ n_)
+    f = int(np.argmin(np.abs(np.linspace(0.0, 1.0, nv) - L.TOALLA_DOBLEZ)))       # la fila que va sobre la cuerda
+    # Las dos mitades, un nodo delante del otro.
+    jj = np.arange(f)
+    jj = jj[2 * f - jj < nv]
+    a, b = D[:, jj].ravel(), D[:, 2 * f - jj].ravel()
+    separa = np.minimum(TOALLA_SEPARA, np.maximum((lona.X0[a] - lona.X0[b]) @ n_, 0.02))
+    N0 = lona.normales(lona.X0)
+    sa, sb = np.sign(N0[a] @ n_), np.sign(N0[b] @ n_)
 
-        def normal(X):
-            N = lona.normales(X)
-            e = sa[:, None] * N[a] + sb[:, None] * N[b]
-            return e / np.maximum(np.linalg.norm(e, axis=1), 1e-9)[:, None]
-        apoyos.append(Capas(a, b, separa, normal, k=10.0, pega=0.05))
-    else:
-        fijos = D[prensa, 0]
-    # Las dos capas juntas reciben el viento de una.
-    dos = doblada and not una
-    pieza = PiezaLona(lona, cn=0.6 if dos else 1.2, capa=0.1 if dos else 0.2, interno=0.02)
-    c = Conjunto([(pieza, lona.X0)], fijos=np.unique(fijos[fijos >= 0]), apoyos=apoyos)
-    X, med = mover(c, campo, segundos, previo, None, aviso, asienta, que, guarda=guarda)
-    X = np.asarray(X)
-    if una:
-        return Tela(que, _con_su_espalda(X, lona, D, P, i, j, f), m["F"], medidas=med)
-    return Tela(que, X[:, D[i, j]], m["F"], medidas=med)
-
-
-def _con_su_espalda(X, lona, D, P, i, j, f: int) -> np.ndarray:
-    """Los vértices (i, j) de una prenda doblada en la fila `f`, con el motor solo en el frente: cada uno de la espalda
-    guarda, sobre el nodo del frente que tiene delante (o el más cercano), la distancia que tenía."""
-    hay = np.argwhere(D >= 0)
-    con = hay[cKDTree(hay).query(np.column_stack([i, np.where(j > f, 2 * f - j, j)]))[1]]
-    n, lejos = D[con[:, 0], con[:, 1]], P[i, j] - P[con[:, 0], con[:, 1]]
-    N0 = lona.normales(lona.X0)[n]
-    fuera = np.einsum("ni,ni->n", lejos, N0)[:, None]
-    return np.stack([x[n] + fuera * lona.normales(x)[n] + (lejos - fuera * N0) for x in X.astype(float)]).astype(np.float32)
+    def normal(X):
+        N = lona.normales(X)
+        e = sa[:, None] * N[a] + sb[:, None] * N[b]
+        return e / np.maximum(np.linalg.norm(e, axis=1), 1e-9)[:, None]
+    apoyos = [Apoyo(np.arange(lona.n), cilindro(medio, medio + w, L.DRIZA_R + 0.15), mu=0.3),
+              Capas(a, b, separa, normal, k=10.0, pega=0.05)]
+    # Las dos mitades juntas reciben el viento de una.
+    c = ConApoyos([(PiezaLona(lona, cn=0.6, capa=0.1, interno=0.02), lona.X0)], fijos=D[:, f], apoyos=apoyos)
+    X, med = mover(c, campo, segundos, 0.0, None, aviso, asienta, "toalla", guarda=guarda)
+    X = np.asarray(X)[:, D[i, j]]
+    va = np.clip(np.arange(len(X)) / (TOALLA_FUNDE * FPS), 0.0, 1.0)
+    X = X + (1.0 - va * va * (3.0 - 2.0 * va))[:, None, None] * (m["V"] - X[0])
+    return Tela("toalla", X.astype(np.float32), m["F"], med)
 
 
 # --------------------------------------------------------------------------
@@ -561,10 +487,9 @@ class Vuelve:
         return E, [(i, self.k[:, None] * u - self.quita)], [(i, i, self.k[:, None, None] * np.eye(3))]
 
 
-def lona_de_la_lena(d: dict, campo: Campo, segundos: float, previo: float = 0.0, aviso=print, guarda=None,
-                    propio: bool = True) -> Tela:
-    """La lona café (los datos de su objeto en `lugares.lena`) en el viento `campo`: el primer cuadro es la lona de hoy, y
-    con `propio` choca consigo misma. La cuerda del fugitivo no se mueve."""
+def lona_de_la_lena(d: dict, campo: Campo, segundos: float, aviso=print, guarda=None) -> Tela:
+    """La lona café (los datos de su objeto en `lugares.lena`) en el viento `campo`, desde la aprobada; choca consigo misma.
+    La cuerda del fugitivo no se mueve."""
     m = L.lona_sobre_la_pila(d["pila"], d["esquina"])
     nx, ny = 41, 31
     lona = LonaCosida([Pano(m["V"].reshape(nx, ny, 3), afuera=Z)], **LONA)
@@ -580,15 +505,13 @@ def lona_de_la_lena(d: dict, campo: Campo, segundos: float, previo: float = 0.0,
     # Con el peso de lo de arriba, la tela no se corre: el roce.
     choca = [Contacto(MallaPropia(lona.X0, donde[triangulos(m["F"])], mu=LONA_ROCE,
                                   **{q: LONA_PROPIO[q] for q in ("dmin", "dhat")}), todos, kappa=LONA_PROPIO["kappa"])]
-    c = Conjunto([(PiezaCerrada(lona), lona.X0)], fijos=np.flatnonzero(fijo), apoyos=[Apoyo(todos, pila, mu=LONA_ROCE)],
-                 suelos=[Suelo(todos, 0.4, k=40.0)], contactos=choca if propio else ())
+    c = ConApoyos([(PiezaCerrada(lona), lona.X0)], fijos=np.flatnonzero(fijo), apoyos=[Apoyo(todos, pila, mu=LONA_ROCE)],
+                  suelos=[Suelo(todos, 0.4, k=40.0)], contactos=choca)
     quita = c._propia(lona.X0.ravel(), 1, False)[1].reshape(-1, 3)
     cuelga = np.maximum(lona.X0[:, 2].max() - lona.X0[:, 2], LONA_CUELGA)
     c.apoyos.append(Vuelve(lona.X0, quita, lona.peso / cuelga))
-    X, med = mover(c, campo, segundos, previo, None, aviso, 0.0, "lona de la leña", guarda=guarda)
-    X = np.asarray(X)[:, donde]
-    med["en_la_pila"] = round(float(min(pila(np.asarray(q, float))[0].min() for q in X)), 3)
-    return Tela("lona-pila", X, m["F"], medidas=med)
+    X, med = mover(c, campo, segundos, 0.0, None, aviso, 0.0, "lona de la leña", guarda=guarda)
+    return Tela("lona-pila", np.asarray(X)[:, donde], m["F"], med)
 
 
 # --------------------------------------------------------------------------
@@ -653,16 +576,3 @@ def se_atraviesa(X, caras, cada: int = 2) -> dict:
     peor = max(mal, key=lambda t: t[2], default=(None, 0, 0.0))
     return {"mirados": len(r), "cuadros": len(mal), "primeros": [k for k, _, _ in mal[:12]], "peor_cuadro": peor[0],
             "peor_d": round(peor[2], 2), "mas_cruces": max((n for _, n, _ in mal), default=0)}
-
-
-def cambia_de_forma(X, cada: int = 3) -> dict:
-    """Cuánto se mueve la tela (la punta que más, de extremo a extremo) y cuánto cambia de forma, en su propio marco (rms),
-    en d."""
-    from ..toldo import alinear
-    X = np.asarray(X[::cada], float)
-    ref = X[len(X) // 2]
-    rms = []
-    for q in X:
-        R, t = alinear(q, ref)
-        rms.append(float(np.sqrt(np.mean(np.sum((q @ R.T + t - ref) ** 2, axis=1)))))
-    return {"mueve_d": round(float(np.linalg.norm(np.ptp(X, axis=0), axis=1).max()), 1), "forma_rms_d": round(float(np.mean(rms)), 2)}
