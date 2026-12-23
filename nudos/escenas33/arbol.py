@@ -31,6 +31,7 @@ ESCONDIDA_RAPIDO = 3.0  # veces más rápido, para que la mano no se pierda
 CAMBIA_PASO = 1.0       # s: lo que tarda en tomar esa rapidez y en dejarla
 CORTA_EN = 30.3         # s del paso 2: de aquí a su final la cuerda se acomoda menos de 2 d, en 5 s
 ASIENTA_S = 0.6         # s: y aquí tarda esto
+DEJA = 4.0               # d: del eje del tronco a donde el firme empieza a subir hacia la tienda, recién salido de él
 DETRAS = 4.0            # d: de la cara del tronco, por detrás, donde la cola empieza a colgar: más que las vueltas
 COLA_R = 27.0           # d: el radio con que dobla: más de lo que la cola se separa hacia arriba (25 d), o se cruzaría consigo
 COLA_CAE = math.radians(75.0)
@@ -97,6 +98,19 @@ def cola_colgada(W, o, d, r: float) -> np.ndarray:
     Depende de dónde está cada nodo y no de su número, así que la cola que la mano va sacando no brinca."""
     from .redondo import doblado
     return doblado(W, o, -np.asarray(d, float), -Z, r + DETRAS, COLA_R, COLA_CAE)
+
+
+def sin_esquina(W, o, d, v, dobla: float, ang: float) -> np.ndarray:
+    """La cuerda W (del firme al chicote) con su firme sin la esquina de `doblado`, que quedaba en el aire a `dobla` d del eje:
+    con la línea tensa, sube poco a poco desde que deja el tronco (`DEJA`). El redondeo es una parábola que sale y llega con la
+    dirección de los dos lados, y termina antes del nudo. Las vueltas del tronco no cambian."""
+    W = np.array(W, float)
+    x = (W - o) @ d
+    fin = int(np.argmax(x < DEJA)) if (x < DEJA).any() else len(W)     # el firme: hasta que llega al tronco
+    x, m = x[:fin], dobla - DEJA
+    sube = np.where(x < dobla + m, np.maximum(x - DEJA, 0.0) ** 2 / (4.0 * m), x - dobla) - np.maximum(x - dobla, 0.0)
+    W[:fin] += (math.tan(ang) * sube)[:, None] * v
+    return W
 
 
 def en_el_tronco(Xs: list, o, r: float) -> list[str]:
@@ -181,7 +195,9 @@ def armar(Xs: list, fases: dict, fallas: list, arbol: dict, z: float, nudo, h: f
     v = Z if q[2] >= z else -Z
     desde = r + SOBRE_LA_CARA
     ang = _hasta(P.en_el_mundo(M, Xs[-1]), 0, q, o, d, v, desde, INCLINA_R)
-    X = [cola_colgada(doblado(P.en_el_mundo(M, Q), o, d, v, desde, INCLINA_R, ang), o, d, r) for Q in Xs]
+    dobla = desde + INCLINA_R * math.tan(ang / 2)
+    X = [cola_colgada(sin_esquina(doblado(P.en_el_mundo(M, Q), o, d, v, desde, INCLINA_R, ang), o, d, v, dobla, ang), o, d, r)
+         for Q in Xs]
     lineas = []
 
     def entera(C):

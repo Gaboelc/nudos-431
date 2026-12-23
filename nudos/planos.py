@@ -1149,7 +1149,7 @@ TOMAS = {
         # Con la margarita entera: con la mira en una punta, el seno de la otra se salía del cuadro (22 dic).
         "margarita-punta": {"mira": (206.4, 141.6, 191.0), "pos": (193.4, 168.6, 193.0), "alto": 2.4},
         "ropa": {"mira": (205.6, 142.8, 156.0), "pos": (17.9, 414.2, 141.0), "alto": 1.6},
-        "margarita-tensa": {"mira": (205.6, 142.8, 186.0), "pos": (174.0, 186.0, 176.0), "alto": 1.3},
+        "margarita-tensa": {"mira": (205.6, 142.8, 186.0), "pos": (174.0, 186.0, 176.0), "alto": 1.6},
         "largo-lejos": {"mira": (205.0, 143.0, 150.0), "pos": (-170.0, 640.0, 210.0), "alto": 1.6},
         # La rama alta del árbol A, a 3,5 m hacia −x; la cuerda pasa a 1,4 m de la corteza, y el puño cuelga a 1,3 m.
         # Con el puño entero y sus vueltas sueltas; al apretarlo, «puno-cerca» se acerca y gira (`escenas33.rama`).

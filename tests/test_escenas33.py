@@ -2,6 +2,7 @@
 se tensa (la pieza 1) y la escena del ballestrinque en el perímetro. Sin el atado del motor: un nudo de mentira, unas
 vueltas alrededor del poste de la ficha con su firme y su chicote, atado en unos pocos cuadros. Solo la prueba de
 `tensar` corre el motor, con un tramo corto."""
+import math
 import os
 from dataclasses import dataclass
 from pathlib import Path
@@ -2987,6 +2988,21 @@ def test_una_pieza_del_lugar_atada_con_otra_ficha_no_pasa(monkeypatch, tmp_path)
                          (lambda d: d["segmentos"][punto][0].__setitem__(1, -99.0), "no todo va corrido")):
         with pytest.raises(al_dia.AtadoViejo, match=dice):
             pieza(cambia)
+
+
+def test_el_firme_del_arbol_sube_sin_esquina_y_solo_el():
+    """La línea va tensa: el firme no se dobla de golpe en el aire al lado del tronco (23 dic)."""
+    from nudos.escenas33.arbol import DEJA, sin_esquina
+    o, d, v, ang, dobla = np.zeros(3), np.array([1.0, 0, 0]), np.array([0, 0, 1.0]), math.radians(15), 13.6
+    x = np.arange(50.0, -5.0, -0.2)
+    firme = np.column_stack([x, np.full(len(x), 13.0), np.maximum(x - dobla, 0) * math.tan(ang)])
+    resto = np.column_stack([np.linspace(-5, 30, 80), np.full(80, -13.0), np.full(80, -1.0)])
+    W = np.vstack([firme, resto])
+    Y = sin_esquina(W, o, d, v, dobla, ang)
+    assert P.quiebre(firme)[0] > 14 and P.quiebre(Y[:len(firme)])[0] < 1.0
+    lejos = (x < DEJA) | (x > 2 * dobla - DEJA)
+    assert np.allclose(Y[:len(firme)][lejos], firme[lejos]) and np.array_equal(Y[len(firme):], resto)
+    assert np.abs(Y - W).max() < 0.7
 
 
 def test_que_escenas_de_los_33_entran_al_video():
