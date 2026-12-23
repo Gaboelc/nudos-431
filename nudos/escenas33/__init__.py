@@ -132,11 +132,16 @@ def tiene(spec) -> bool:
 
 def aplicacion(spec, modelo, tramos, aviso=print) -> Escena33:
     """La escena de «En la práctica» del nudo, con los tramos de su atado o, si tiene la suya, con los de su `PIEZA`. Si el
-    atado tiene otros cruces que la especificación de hoy, no la arma (`al_dia.AtadoViejo`)."""
+    atado tiene otros cruces que la especificación de hoy (la de su lugar, si es una de `piezas_lugar`), no la arma
+    (`al_dia.AtadoViejo`)."""
     from .al_dia import exigir, guardados
     escena = spec.video.aplicacion.escena
     if escena in PIEZA:
         from ..video import carpeta_cuadros
         tramos = guardados(carpeta_cuadros(PIEZA[escena]))
+        if PIEZA[escena].startswith(f"{spec.slug}-lugar"):      # su poste no es el de la ficha: se revisa contra la suya
+            from ..piezas_lugar import modelo_lugar
+            modelo = modelo_lugar(spec.slug)
+            spec = modelo.spec
     exigir(modelo, tramos, aviso)
     return ESCENAS[escena](spec, modelo, tramos, aviso)

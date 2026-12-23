@@ -2811,12 +2811,19 @@ def test_el_perimetro_se_arma_con_su_pieza_y_no_con_la_del_video(monkeypatch, tm
     monkeypatch.setattr(video, "carpeta_cuadros", lambda s: tmp_path / s)
     monkeypatch.setattr(al_dia, "guardados", lambda d: [d.name])
     pedidos = []
-    monkeypatch.setattr(al_dia, "exigir", lambda modelo, tramos, aviso: pedidos.append(tramos))
+    monkeypatch.setattr(al_dia, "exigir", lambda modelo, tramos, aviso: (pedidos.append(tramos), radios.append(modelo.spec.anfitrion.radio)))
+    radios = []
+    from nudos import piezas_lugar as PLu
+    from nudos.spec import desde_datos
+    # Con la especificación del lugar basta: construir su modelo tarda dos minutos.
+    monkeypatch.setattr(PLu, "modelo_lugar", lambda slug: SimpleNamespace(spec=desde_datos(PLu.datos_lugar(slug)[0], slug)))
     for escena in ("perimetro-de-estacas", "viento-al-arbol", "saco-de-arroz"):
         monkeypatch.setitem(E33.ESCENAS, escena, lambda spec, modelo, tramos, aviso: tramos)
         spec = cargar(_nudo_de(escena))
         assert E33.aplicacion(spec, SimpleNamespace(spec=spec), ["del video"]) == [E33.PIEZA.get(escena, "del video")]
-    assert pedidos == [["ballestrinque-perimetro"], ["del video"]]
+    assert pedidos == [["ballestrinque-perimetro"], ["media-llave-y-dos-cotes-lugar-f"], ["del video"]]
+    # La del árbol se revisa contra su especificación, con el tronco de 20 cm, y no contra la ficha.
+    assert radios[1] == 12.5 != cargar("media-llave-y-dos-cotes").anfitrion.radio
 
 
 def test_ninguna_escena_de_los_33_entra_todavia_al_video():
