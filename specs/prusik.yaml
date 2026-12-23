@@ -40,14 +40,16 @@ video:
   materiales: >-
     Necesitas una cuerda de diez a doce milímetros, tendida, y metro y medio de cordino de cinco
     o seis milímetros, cerrado en anillo con un pescador doble.
+  # Las dos marcas van en el extremo derecho del nudo: la etiqueta sale hacia la derecha, y desde el medio tapaba las vueltas
+  # y el cruce de la gaza sobre los tramos.
   verificacion:
     - voz: >-
         Para revisarlo, mira que haya tres vueltas a cada lado de los tramos, una junto a la
         otra.
-      mira: arriba-2
+      mira: abajo-3
       etiqueta: Tres vueltas a cada lado
     - voz: Los tramos salen del medio, por debajo de la gaza.
-      mira: gaza-3
+      mira: gaza-3[94]
       etiqueta: La gaza, sobre los tramos
     - voz: Y la prueba. Tira de los tramos. El nudo agarra la cuerda, y no se corre.
       etiqueta: Agarra y no se corre
