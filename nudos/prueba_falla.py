@@ -299,6 +299,9 @@ def _puntos_a_encuadrar(modelo, nombre: str, p: dict) -> np.ndarray:
     if modelo.spec.plantilla is not None:
         fin = np.asarray(Xs[-1], float)
         return fin[np.linalg.norm(fin[:, :2], axis=1) < CERCA_POSTE]
+    if "tramo" not in p:      # el uso en el poste del nudo (nudos/en_su_poste.py): como lo encuadra el video
+        from .montaje import _dentro
+        return _dentro(Xs[0], modelo.spec.encuadre)
     a, b = p["tramo"][-1]
     h = modelo.pasos[-1].h
     fin = np.asarray(Xs[-1], float)

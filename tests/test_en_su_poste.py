@@ -158,3 +158,12 @@ def test_el_video_y_la_prueba_lo_usan_en_su_poste(slug, suyo, monkeypatch, tmp_p
     assert (len(e.bien), len(e.mal)) == (len(ps["falla-bien"]["X"]), len(ps["falla-mal"]["X"])) == (5, 7)
     assert visto == [("suyo" if suyo else "gaza", 3.0)] * 2
     assert set(codigo) == ({"nudos/en_su_poste.py"} if suyo else set())
+
+
+def test_la_previa_encuadra_el_nudo_como_el_video():
+    """La pieza no trae el poste, que es el de la ficha: se encuadra el nudo, y no el firme que se va con la mano."""
+    from nudos import prueba_falla
+    X = np.vstack([_enrollada(2.0), [(0.0, -40.0, 0.5)]])
+    p = prueba_falla._pieza([X, X], {}, [], {})
+    pts = prueba_falla._puntos_a_encuadrar(SimpleNamespace(spec=cargar("ballestrinque")), "falla-mal", p)
+    assert 2 < len(pts) < len(X) and np.abs(pts[:, 1]).max() < 7.5
