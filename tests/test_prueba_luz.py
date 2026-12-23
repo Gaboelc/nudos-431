@@ -1,7 +1,12 @@
-"""La cuenta del relleno (nudos/luz_practica.py) y la medida de su prueba (nudos/prueba_luz.py), sin Blender."""
-import numpy as np
+"""La cuenta del relleno (nudos/luz_practica.py) y la medida de su prueba (nudos/prueba_luz.py), sin Blender; y, con él, desde dónde
+se mueven los objetos (render/blender/luz_practica.py)."""
+import json
+import subprocess
 
-from nudos import luz_practica as L, prueba_luz as P
+import numpy as np
+import pytest
+
+from nudos import RAIZ, blender, luz_practica as L, prueba_luz as P
 
 
 def foto():
@@ -59,3 +64,39 @@ def test_los_siete_son_los_lugares_que_faltaban():
     assert set(P.SIETE) == set(lugares.LUGARES) - {"comedor", "asta"}
     for clave, (_, de_cerca) in P.SIETE.items():
         assert de_cerca in {t.nombre for t in lugares.lugar(clave).tomas[1:]}
+
+
+# La taza en la mesa, armada con el `armar` de verdad y sin nada más: ni tierra, ni pasto, ni luz.
+_LA_TAZA = """
+import json, sys
+sys.path.insert(0, sys.argv[-1])
+import bpy, luz_practica as lp
+U = lp.U
+U.asp.mundo_campamento = lambda *_: None
+for x in ("tierra", "matas", "cesped", "relleno", "plantas", "hojas"):
+    setattr(U, x, lambda *_: None)
+U.armar(bpy.context.scene, {"hdri": ""}, {"clave": "mesa", "recursos": "", "cuerdas": [],
+        "objetos": [{"nombre": "taza-1", "tipo": "taza", "en": [44.0, -24.0, 93.75], "r": 5.0}]}, "")
+bases = {ob.name: base for ob, base in U.S.objetos["taza-1"]}
+bpy.context.view_layer.update()
+print("BASES " + json.dumps({n: [[list(f) for f in b], [list(f) for f in bpy.data.objects[n].matrix_world]] for n, b in bases.items()}))
+"""
+
+
+def test_blender_mueve_el_asa_con_su_taza(tmp_path):
+    """El asa se pone con `location`, y `utileria.armar` la guardaba sin moverla: al bajar la taza a la mesa, el asa quedaba en el
+    suelo (la mesa del amarre diagonal, 23 dic)."""
+    try:
+        exe = blender.ejecutable()
+    except blender.BlenderError as e:
+        pytest.skip(str(e))
+    guion = tmp_path / "taza.py"
+    guion.write_text(_LA_TAZA, encoding="utf-8")
+    r = subprocess.run([exe, "--background", "--factory-startup", "--python-exit-code", "1", "--python", str(guion), "--",
+                        str(RAIZ / "render" / "blender")], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    assert r.returncode == 0, r.stdout[-2000:] + r.stderr[-2000:]
+    bases = json.loads(next(x for x in r.stdout.splitlines() if x.startswith("BASES "))[6:])
+    assert set(bases) == {"taza-1", "taza-1-asa"}
+    for guardada, de_verdad in bases.values():
+        assert np.allclose(guardada, de_verdad, atol=1e-4)
+    assert np.allclose(np.array(bases["taza-1-asa"][0])[:3, 3], [50.6, -24.0, 93.75 + 2.1 * 5.0 * 0.55], atol=1e-3)

@@ -106,6 +106,10 @@ def armar(escena, a, lugar, carpeta):
     """El lugar de siempre y, con «pasto_brillo» en su aspecto, el pasto con ese reflejo: a contraluz, el de siempre (0,3)
     deja las hojas casi blancas, y con cualquiera que no sea 0 pasa casi lo mismo (tasks/t/aspecto-videos.md)."""
     _armar(escena, a, lugar, carpeta)
+    # Desde dónde se mueve cada objeto (`movimientos`). `utileria.armar` lo guarda antes de que Blender calcule lo que se puso con
+    # `location`: el asa de la taza que baja a la mesa quedaba en el suelo, en el centro del lugar. `matrix_basis` ya lo sabe.
+    for nombre, obs in U.S.objetos.items():
+        U.S.objetos[nombre] = [(ob, base if ob.parent else ob.matrix_basis.copy()) for ob, base in obs]
     if "pasto_brillo" not in a:
         return
     for m in bpy.data.materials:
