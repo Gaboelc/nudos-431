@@ -10,17 +10,18 @@ la de su cuerda. Por eso cambiar una vuelve a dibujar solo ese error. Unidades: 
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 import yaml
 
 from . import SPECS
-from .spec import SpecError, _paso, _segmentos
+from .spec import CLAVE_SOBRE, SpecError, _anfitrion, _paso, _segmentos
 
 CARPETA = SPECS / "otros"
-CAMPOS = {"titulo", "paso", "bien", "como", "corta", "trazado", "secuencia", "segmentos", "resaltar"}
-MANERAS = ("como", "corta", "trazado")
+CAMPOS = {"titulo", "paso", "bien", "como", "corta", "trazado", "secuencia", "segmentos", "resaltar", "anfitrion",
+          "metodo"}
+MANERAS = ("como", "corta", "trazado", "metodo")
 TERMINADO = "terminado"      # `bien`: se compara con el nudo ya apretado, y no con el paso
 
 
@@ -33,6 +34,8 @@ class Forma:
     como: tuple[str, int] | None = None    # el paso de otro nudo, o uno del mismo
     corta: float | None = None             # d que le quedan a cada chicote después de su último cruce
     trazado: object | None = None          # un `spec.Paso`, con sus puntos y su secuencia
+    metodo: tuple | None = None            # en un nudo de plantilla: la plantilla y hasta dónde llega
+    anfitrion: object | None = None        # el de `trazado`, si no es el del nudo: una tabla en vez del palo
 
 
 @dataclass(frozen=True)
@@ -43,6 +46,7 @@ class Quieta:
     resaltado: tuple | None = None
     visible: object | None = None
     bien: str | None = None
+    mallas: list | None = None      # lo que se dibuja en lugar del anfitrión
 
 
 def formas(spec) -> dict[str, Forma]:
@@ -82,6 +86,8 @@ def _forma(spec, d: dict, falla) -> Forma:
         raise falla(f"lleva una sola de estas: {', '.join(MANERAS)}")
     if bien not in (None, TERMINADO):
         raise falla(f"«bien» solo puede ser «{TERMINADO}»")
+    if d.get("metodo") is not None:
+        return Forma(d["titulo"], n, bien, metodo=_metodo(spec, n, d["metodo"], falla))
     if como is not None:
         if not isinstance(como, dict) or not {"paso"} <= set(como) <= {"nudo", "paso"}:
             raise falla("«como» lleva «paso» y, si es de otro nudo, «nudo»")
@@ -90,17 +96,58 @@ def _forma(spec, d: dict, falla) -> Forma:
             raise falla("«como» es el mismo paso bien hecho: no se vería ningún error")
     if corta is not None and not (isinstance(corta, (int, float)) and corta > 0):
         raise falla("«corta» son los diámetros que le quedan a cada chicote después de su último cruce")
-    return Forma(d["titulo"], n, bien, como, corta, None if d.get("trazado") is None else _trazado(spec, n, d, falla))
+    if d.get("trazado") is None:
+        if {"secuencia", "segmentos", "resaltar", "anfitrion"} & set(d):
+            raise falla("«secuencia», «segmentos», «resaltar» y «anfitrion» van con «trazado»")
+        return Forma(d["titulo"], n, bien, como, corta)
+    anfitrion = _anfitrion(d.get("anfitrion"), falla)
+    if anfitrion is not None and anfitrion.tipo != "tablon":
+        raise falla("por ahora, el «anfitrion» de una forma solo puede ser un tablón")
+    return Forma(d["titulo"], n, bien, None, None, _trazado(spec, n, d, anfitrion or spec.anfitrion, falla),
+                 None, anfitrion)
 
 
-def _trazado(spec, n: int, d: dict, falla):
-    """El paso n con el trazado del error: los segmentos de la especificación y los suyos, que van encima."""
+def _metodo(spec, n: int, d, falla) -> tuple:
+    """La plantilla con otras medidas, u otra plantilla sobre el mismo anfitrión, y hasta dónde llega."""
+    from .plantillas import TIPOS
+    if spec.plantilla is None:
+        raise falla("«metodo» es de un nudo de plantilla")
+    if not isinstance(d, dict) or not set(d) <= {"plantilla", "juegos", "hasta"} or ("plantilla" in d) == ("juegos" in d):
+        raise falla("«metodo» lleva «plantilla» o, en el puño de mono, «juegos», y, si quiere, «hasta»")
+    if "juegos" in d:
+        from .puno_desigual import PunoDesigual
+        j = d["juegos"]
+        if spec.plantilla.tipo != "puno-de-mono" or not (isinstance(j, list) and len(j) == 3 and set(j) <= {2, 3, 4}):
+            raise falla("«juegos» son las vueltas de cada juego del puño de mono: tres números de 2 a 4")
+        plantilla = PunoDesigual(spec.plantilla.vueltas, juegos=tuple(j))
+    else:
+        medidas = dict(d["plantilla"])
+        clase = TIPOS.get(medidas.pop("tipo", None))
+        if clase is None or clase.ANFITRION != spec.plantilla.ANFITRION:
+            raise falla("la plantilla de «metodo» va sobre el mismo anfitrión que la del nudo")
+        plantilla = clase.leer({"tipo": clase.tipo, **medidas}, falla)
+    hasta = d.get("hasta", spec.pasos[n - 1].hasta)
+    if hasta not in plantilla.hitos():
+        raise falla(f"«hasta» puede ser: {', '.join(plantilla.hitos())}")
+    return plantilla, hasta
+
+
+def _trazado(spec, n: int, d: dict, anfitrion, falla):
+    """El paso n con el trazado del error: los segmentos de la especificación y los suyos, que van encima. Con otro
+    anfitrión, los que van sobre él conservan sus [x, ángulo], y todos se corren a la mitad de la tabla, que en la
+    ficha va de x = −largo a 0 (`_pose` los devuelve a su sitio)."""
     datos = yaml.safe_load((SPECS / f"{spec.slug}.yaml").read_text(encoding="utf-8"))
-    segmentos = _segmentos({**(datos.get("segmentos") or {}), **(d.get("segmentos") or {})}, spec.anfitrion, falla)
+    segmentos = {**(datos.get("segmentos") or {}), **(d.get("segmentos") or {})}
+    if anfitrion is not None and anfitrion != spec.anfitrion:
+        clave = CLAVE_SOBRE[anfitrion.tipo]
+        corre = lambda puntos: [[p[0] - anfitrion.largo / 2, *p[1:]] for p in puntos]   # noqa: E731
+        segmentos = {k: {clave: corre(next(iter(v.values())))} if isinstance(v, dict) else corre(v)
+                     for k, v in segmentos.items()}
+    segmentos = _segmentos(segmentos, anfitrion, falla)
     bien = spec.pasos[n - 1]
     paso = {k: d[k] for k in ("trazado", "secuencia", "resaltar") if d.get(k) is not None}
     return _paso(n, {**paso, "titulo": bien.titulo, "texto": bien.texto}, segmentos, spec.cuerdas, {}, falla,
-                 spec.anfitrion is not None and spec.anfitrion.tipo == "barril")
+                 anfitrion is not None and anfitrion.tipo == "barril")
 
 
 def tiene(spec, o) -> bool:
@@ -131,13 +178,49 @@ def _pose(modelo, f: Forma, otro_modelo=_otro_modelo) -> Quieta:
     p = poses_atado(modelo)[f.paso - 1]
     if f.corta is not None:
         return Quieta(f.paso, cortada(p, f.corta), None, getattr(p, "visible", None), f.bien)
-    from .animar import pose_con_trazado
+    X, resaltado = _trazada(p, construida(modelo.spec, f), f)
+    if f.anfitrion is None:
+        # En una plantilla, la cuerda sale de la mano tan cerca de lo atado como en el paso bien hecho.
+        sale = getattr(p, "visible", None)
+        visible = None if sale is None or not resaltado else float(resaltado[1] + sale - p.resaltado[1])
+        return Quieta(f.paso, X, resaltado, visible, f.bien)
+    # La mitad de la tabla, donde está la del palo (`_trazado`).
+    from .anfitrion import Tablon
+    from .cuerpos_video import tabla
+    corre = f.anfitrion.largo / 2
+    return Quieta(f.paso, X + [corre, 0.0, 0.0], resaltado, None, f.bien,
+                  tabla("tablon", Tablon(f.anfitrion), f.anfitrion.largo, corre))
+
+
+def construida(spec, f: Forma):
+    """El resultado de construir el trazado o el método de una forma, como cualquier paso. TrazadoError si tiene
+    fallas."""
     from .libre import TrazadoError, construir_paso
-    r = construir_paso(f.trazado, modelo.spec.anfitrion, modelo.spec.cuerdas)
+    if f.metodo is not None:
+        from .plantillas import pasos
+        from .puno_desigual import CuerdaDesigual, PunoDesigual
+        plantilla, hasta = f.metodo
+        g = pasos.geometria(replace(spec, plantilla=plantilla))
+        propia = isinstance(plantilla, PunoDesigual)
+        c = CuerdaDesigual(plantilla) if propia else g.cuerda()
+        # Se resalta lo que agrega el paso; con otra plantilla, lo que lleva hasta ahí.
+        previo = spec.pasos[f.paso - 2].hasta if propia and f.paso > 1 else None
+        r = pasos.construir_paso(f.paso, g, c, hasta, previo)
+    else:
+        r = construir_paso(f.trazado, f.anfitrion or spec.anfitrion, spec.cuerdas)
     if r.fallas:
-        raise TrazadoError(f"{modelo.spec.slug}, «{f.titulo}»: " + "; ".join(r.fallas))
-    q = pose_con_trazado(p, r, f.trazado)
-    return Quieta(f.paso, q.puntos, q.resaltado, None, f.bien)
+        raise TrazadoError(f"{spec.slug}, «{f.titulo}»: " + "; ".join(r.fallas))
+    return r
+
+
+def _trazada(p, r, f: Forma) -> tuple[np.ndarray, tuple | None]:
+    """La cuerda del video con el trazado `r`: el firme sigue como en la pose p, y la cuerda termina en su chicote. No
+    lleva la cuerda de p, porque no viene de ningún paso: puede ser más larga o más corta."""
+    from .animar import pose_con_trazado
+    largo = p.o + (len(r.puntos) - 1) * float(r.h)
+    q = pose_con_trazado(replace(p, X=np.zeros((int(np.ceil(largo / p.h - 1e-9)) + 1, 3))), r,
+                         f.trazado or p.paso)
+    return q.puntos, q.resaltado
 
 
 def cortada(p, queda: float) -> np.ndarray:

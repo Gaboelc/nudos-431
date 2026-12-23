@@ -564,8 +564,10 @@ formas:
 | `como` | La forma es la de otro paso: `paso` y, si es de otro nudo, `nudo`. La presilla de alondra con las dos vueltas en el mismo sentido es el ballestrinque terminado. |
 | `corta` | La forma es la del paso, con cada chicote cortado a esos diámetros de su último cruce. |
 | `trazado` | La forma tiene su trazado, con su `secuencia` y, si quiere, `resaltar`, como un paso. `segmentos` trae los que no están en la especificación. |
+| `anfitrion` | Con `trazado`, si no va sobre el del nudo: por ahora, un `tablon` en vez del poste, para el constrictor apretado sobre algo plano. Los segmentos conservan sus `[x, ángulo]`, con x = 0 en la mitad de la tabla. |
+| `metodo` | En un nudo de plantilla: `plantilla`, con otra plantilla sobre el mismo anfitrión, o `juegos`, con las vueltas de cada juego del puño de mono, y `hasta`, que por omisión es el del paso. El diagonal que empieza con un ballestrinque es el `inicio` del amarre cuadrado. |
 
-Lleva una sola de `como`, `corta` y `trazado`. Se encuadra el nudo entero, con el `encuadre` del nudo y no con el del error principal. Una forma no entra al sello del atado ni al `modelo.json`: cambiarla solo vuelve a dibujar la imagen de ese error.
+Lleva una sola de `como`, `corta`, `trazado` y `metodo`. Se encuadra el nudo entero, con el `encuadre` del nudo y no con el del error principal. Una forma no entra al sello del atado ni al `modelo.json`: cambiarla solo vuelve a dibujar la imagen de ese error.
 
 ## Nudo terminado
 

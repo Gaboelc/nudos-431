@@ -211,6 +211,7 @@ class Quieto:
     visible: float | None = None
     foco: np.ndarray | None = None
     zoom: float = 1.0       # lo más que se acerca la composición: el render va a esta escala
+    mallas: list | None = None      # lo que va en lugar del anfitrión (una forma sobre una tabla, nudos/otros.py)
 
 
 @dataclass
@@ -1519,14 +1520,20 @@ def _quieto(clave, modelo, P, X_f, vis_f, nudo_f, centro_f, camaras_de, n, fps, 
         # nudo apretado, si la forma lo pide), con la misma toma para que se comparen.
         # El encuadre del error es del principal: una forma va con el del nudo entero.
         from .otros import Quieta
-        e = (None if isinstance(otro, Quieta) else spec.error.encuadre) or spec.encuadre
-        region = np.vstack([_dentro(p.puntos, e) for p in (otro, P[otro.n])])
+        e, vistas = spec.error.encuadre or spec.encuadre, [otro.puntos, P[otro.n].puntos]
+        if isinstance(otro, Quieta):
+            # Y con lo que se ve: en una plantilla, la cuerda del paso lleva también lo que falta por atar.
+            from .animar import cuerda_visible
+            e = spec.encuadre
+            vistas = [cuerda_visible(np.asarray(p.puntos, float), P[otro.n].h, getattr(p, "visible", None))[0]
+                      for p in (otro, P[otro.n])]
+        region = np.vstack([_dentro(X, e) for X in vistas])
         c = toma_nudo(region, POLAR, az_base, area, 6.0, region)
         if clave.endswith("-bien") and getattr(otro, "bien", None) is not None:
             return Quieto(X_f, c, "estudio", None, vis_f, centro_f, float(sube[-1])), sube
         pose = P[otro.n] if clave.endswith("-bien") else otro
         return Quieto(np.asarray(pose.puntos, float), c, "estudio", pose.resaltado, getattr(pose, "visible", None),
-                      None, float(sube[-1])), sube
+                      None, float(sube[-1]), getattr(pose, "mallas", None)), sube
     if clave == "correcto" and spec.error is not None:
         pose = P[spec.error.paso]
         Xv = pose.puntos
