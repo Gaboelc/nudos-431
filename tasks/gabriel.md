@@ -12,7 +12,6 @@ Lo que la gestora elige con la opción recomendada mientras no estás («Me teng
 
 Para que lo veas, sin nada que decidir:
 
-- **Las telas que se mueven, ya con los dobleces:** la tienda en una ráfaga, `D:/nudos/pruebas-motor/telas/liberacion-rapida-rafaga.mp4`, y la bandera, `bandera-con-dobleces.mp4`, 4 s cada una. En la tienda se corrigió algo que se veía: la pared de atrás y el palo asomaban por la lona. La bandera nunca baja de 2,3 m del suelo.
 - **El prusik del toldo del comedor, corregido** («Sí, corregirlo», 22 dic): la gaza va por encima de los tramos, como en su ficha, y el nudo entra entero en las dos tomas de cerca; antes quedaba cortado, y en el reel no salía. Antes y ahora, en dibujo sencillo: `D:/nudos/prusik/cumbrera/nudo-antes-y-ahora.png` y `tomas-antes-y-ahora.png`.
 
 ## Ahora
