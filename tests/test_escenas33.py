@@ -167,6 +167,19 @@ def test_cada_tramo_se_tensa_antes_de_cerrar_su_nudo_y_despues_no_se_mueve(escen
     assert linea["tensar"][1] == linea[f"atar {E.ORDEN[0]}"][0] and linea["tensar"][0] >= escena.fases["apretar"][1]
 
 
+def test_la_cuerda_cuelga_de_la_mano_en_todos_los_tramos(escena):
+    """Entre las otras estacas iba acostada: con la mano en el aire hacía un trapecio y una V (la gestora, 23 dic)."""
+    linea, cadena = escena.medidas["linea"], (E.FOCAL, *E.ORDEN)
+    for a, b in zip(cadena, cadena[1:]):
+        c = escena.cuerdas[f"tramo-{a}-{b}"]
+        a0, a1 = linea[f"caminar {b}"]
+        for fr in range(a0 + (a1 - a0) // 2, a1 + 1, 6):
+            Q = c["pos"][fr - c["desde"]]
+            Q = Q[np.all(np.isfinite(Q), axis=1)]
+            assert comba(Q) <= E.FLOJA + 1.0 and P.quiebre(Q)[0] < 15.0, (a, b, fr)
+        assert comba(c["pos"][a1 - c["desde"]]) == pytest.approx(E.FLOJA, abs=1.0), (a, b)
+
+
 def test_un_tramo_que_se_mueve_con_sus_dos_nudos_hechos_es_una_falla(escena):
     n = escena.cuerdas["tramo-4-5"]
     hechos = {"principio": 0, "X": escena.fases["apretar"][1], **{f"nudo-{k}": escena.medidas["linea"][f"atar {k}"][1] for k in E.ORDEN}}
@@ -1565,10 +1578,12 @@ def test_un_atado_con_los_cruces_de_hoy_pasa(modelo_tensor_ajustable):
 
 
 @pytest.mark.parametrize("cual", ["ultimo paso", "apretado"])
-def test_un_atado_con_un_cruce_al_reves_detiene_la_escena(modelo_tensor_ajustable, cual):
+def test_un_atado_con_un_cruce_al_reves_detiene_la_escena(modelo_tensor_ajustable, cual, monkeypatch):
     """El tensor ajustable del 14 dic, con el chicote por encima en el cruce 8, entró a una previa después de que
     Gabriel aprobara pasarlo por debajo (21 dic)."""
+    from nudos import escenas33 as E33
     from nudos.escenas33 import al_dia as AD, aplicacion
+    monkeypatch.setattr(E33, "PIEZA", {})              # con el atado que se le da, y no con el de su carpeta
     tr = _tramos_de_las_poses(modelo_tensor_ajustable)
     k = -2 if cual == "ultimo paso" else -1
     _voltear(tr[k], modelo_tensor_ajustable, tr[-2].n, 0)
@@ -2911,7 +2926,8 @@ def _lugar_que_dibuja(slug: str, monkeypatch, tmp_path) -> str | None:
     monkeypatch.setattr(U, "lugar", pide)
     monkeypatch.setattr(L, "lugar", pide)
     mo = SimpleNamespace(formato="horizontal", planos=[SimpleNamespace(tipo="practica", desde=0, hasta=1)],
-                         cuadros=[SimpleNamespace(practica=0)], practica={})
+                         cuadros=[SimpleNamespace(practica=0, camara={"pos": [9.0, 0, 5], "target": [0.0, 0, 0], "fov": 34.0})],
+                         practica={})
     try:
         armado._dibujar_practica(SimpleNamespace(spec=cargar(slug)), mo, ["cuadro"], {"cuadro"}, lambda *_: None)
     except _Lugar as e:
