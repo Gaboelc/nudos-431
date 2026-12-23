@@ -346,14 +346,14 @@ def filas_hdr(ruta: Path, desde: int, hasta: int) -> np.ndarray:
     return out
 
 
-def franja(L: dict) -> dict:
-    """El pedazo de la foto de 16K que se ve en esta toma, ya sacado: su archivo y sus grados sobre el horizonte."""
-    ruta = SALIDA / "franja-asta.npy"
+def franja(L: dict, nombre: str = "franja-asta", grados=SE_VE) -> dict:
+    """El pedazo de la foto de 16K que se ve en la toma, ya sacado: su archivo y sus grados sobre el horizonte."""
+    ruta = SALIDA / f"{nombre}.npy"
     if not ruta.exists():
         foto = Path(L["recursos"]) / "texturas/je_gray_02/je_gray_02_16k.hdr"
-        a, b = (int(round((g + 90.0) / 180.0 * 8192)) for g in SE_VE)
+        a, b = (int(round((g + 90.0) / 180.0 * 8192)) for g in grados)
         np.save(ruta, filas_hdr(foto, a, b))
-    return {"archivo": str(ruta), "grados": list(SE_VE)}
+    return {"archivo": str(ruta), "grados": list(grados)}
 
 
 SOL = 21.2                    # grados: la altura del sol del HDRI, su punto más brillante
@@ -410,18 +410,24 @@ def aligerar(L: dict) -> None:
 # --------------------------------------------------------------------------
 # Los cuadros, con Blender
 # --------------------------------------------------------------------------
-def carpeta(version: str, formato: str = "1080", muestras: int | None = None, sufijo: str = "") -> Path:
-    return SALIDA / "cuadros" / f"{version}-{formato}{f'-{muestras}' if muestras else ''}{sufijo}"
+ABAJO = 0.45         # la parte del cuadro que se dibuja con `--abajo`: ahí está el pasto más cercano, y pide menos de la tarjeta
+
+
+def carpeta(version: str, formato: str = "1080", muestras: int | None = None, sufijo: str = "", abajo: bool = False,
+            fuerza: float | None = None) -> Path:
+    return SALIDA / "cuadros" / (f"{version}-{formato}{f'-{muestras}' if muestras else ''}{'-abajo' if abajo else ''}"
+                                 f"{f'-f{fuerza:g}' if fuerza else ''}{sufijo}")
 
 
 def toma(version: str, formato: str = "1080", cuadros=range(CUADROS), muestras: int | None = None, sufijo: str = "",
-         libres: float | None = None, entera: bool = False, aviso=print) -> Path:
+         libres: float | None = None, entera: bool = False, abajo: bool = False, fuerza: float | None = None, aviso=print) -> Path:
     """Los cuadros de una versión, con los ajustes del 4K de los 33 (24 muestras y el enfoque sin temblor). `libres`: los GB
-    libres que hacen falta para arrancar (ARRANCA). `entera`: con la foto de 16K cargada entera, como hoy, para comparar."""
+    libres que hacen falta para arrancar (ARRANCA). `entera`: con la foto de 16K cargada entera, como hoy, para comparar.
+    `abajo`: solo esa parte del cuadro (ABAJO). `fuerza`: otra que la de la versión."""
     from .aspecto import AJUSTES_MOTOR, MOTOR_VIDEO, motor_y_muestras
     if version not in (*VERSIONES, *PAREJAS):
         raise SystemExit(f"no hay una versión «{version}»: {', '.join((*VERSIONES, *PAREJAS))}")
-    destino = carpeta(version, formato, muestras, sufijo)
+    destino = carpeta(version, formato, muestras, sufijo, abajo, fuerza)
     destino.mkdir(parents=True, exist_ok=True)
     L = lugar()
     cams = camaras(L)
@@ -433,7 +439,10 @@ def toma(version: str, formato: str = "1080", cuadros=range(CUADROS), muestras: 
     aligerar(L)
     L["franja"] = {**franja(L), "entera": entera}
     L["mece"] = lote_mece(L, version)
+    if abajo:
+        L["recorte"], L["por_partes"] = ABAJO, True
     if L["mece"]:
+        L["mece"]["fuerza"] = fuerza or L["mece"]["fuerza"]
         m, ts = M.de_lote(L["mece"]), [j["t"] for j in L["cuadros"]["trabajos"]]
         L["mece"]["mapas"] = str(destino / "mapas.npz")
         np.savez(L["mece"]["mapas"], t=np.array(ts), mapas=np.stack([m.mapa(t) for t in ts]), focos=np.array([[*m.foco, 0.0]] * len(ts)))
@@ -502,9 +511,9 @@ def camaras_del_plano(l) -> list[dict]:
 
 
 def camara(version: str, formato: str = "1080", cuadros=range(LARGO), muestras: int | None = None, sufijo: str = "",
-           libres: float | None = None, aviso=print) -> Path:
+           libres: float | None = None, abajo: bool = False, fuerza: float | None = None, aviso=print) -> Path:
     """Los cuadros de la segunda toma: la escena guardada del tensor en su tienda, con el pasto quieto o como entra en las
-    escenas («mece»)."""
+    escenas («mece»), y con la carga por partes. Lo demás, como `toma`."""
     import pickle
 
     from . import lugares as LU, mece33 as M3
@@ -513,7 +522,8 @@ def camara(version: str, formato: str = "1080", cuadros=range(LARGO), muestras: 
     if version not in ("quieto", "mece"):
         raise SystemExit("la toma «camara» va «quieto» o «mece»")
     escena, slug, guardada = ESCENA
-    destino = carpeta(f"camara-{version}", formato, muestras, sufijo)
+    M3.FUERZA = fuerza or M3.FUERZA
+    destino = carpeta(f"camara-{version}", formato, muestras, sufijo, abajo, fuerza)
     destino.mkdir(parents=True, exist_ok=True)
     with open(guardada, "rb") as f:
         e = pickle.load(f)
@@ -526,14 +536,21 @@ def camara(version: str, formato: str = "1080", cuadros=range(LARGO), muestras: 
     L = LU.preparar(l, mallas, aviso)
     L["aspecto"] = {**L["aspecto"], "relleno": 1.6, "pasto_brillo": 0.0}
     L["tomas"], hechas = [], {}
-    L["cuadros"] = {"toldo": None, "trabajos": [
-        {"k": k0 + i, "cuerdas": DI.cuadros_de(e, k0 + i, mallas / "cuadros", DI.ESTILO.get(escena, "real"), hechas), "camara": cams[i],
-         "salida": str(destino / f"{i:04d}.png")} for i in cuadros]}
-    L["celdas"] = celdas(L, cams[::30] + cams[-1:], 4000.0)
+    # El movimiento y lo que el pasto no toca salen de la toma entera: así un cuadro es el mismo en cualquier corrida.
+    L["cuadros"] = {"toldo": None, "trabajos": [{"k": k0 + i, "camara": c, "salida": str(destino / f"{i:04d}.png")} for i, c in enumerate(cams)]}
     if version == "mece" and not M3.poner(L, e, escena, destino, W / H, aviso):
-        raise SystemExit("en esos cuadros el pasto no se mece")
-    (destino / "zonas.json").write_text(json.dumps({"objetos": L["objetos"], "cuerdas": L["cuerdas"], "camaras": cams, "nudo": {
-        int(Path(j["salida"]).stem): [c["malla"] for c in j["cuerdas"]] for j in L["cuadros"]["trabajos"]}}), encoding="utf-8")
+        raise SystemExit("en esta toma el pasto no se mece")
+    L["cuadros"]["trabajos"] = [L["cuadros"]["trabajos"][i] for i in cuadros]
+    for j in L["cuadros"]["trabajos"]:
+        j["cuerdas"] = DI.cuadros_de(e, j["k"], mallas / "cuadros", DI.ESTILO.get(escena, "real"), hechas)
+    L["celdas"] = celdas(L, cams[::30] + cams[-1:], 4000.0)
+    L["franja"], L["por_partes"] = franja(L, "franja-entera", E.FRANJA), True
+    if abajo:
+        L["recorte"] = ABAJO
+    z = destino / "zonas.json"                        # para la medida, con los cuadros de las corridas de antes
+    nudo = (json.loads(z.read_text(encoding="utf-8"))["nudo"] if z.exists() else {}) | {
+        str(int(Path(j["salida"]).stem)): [c["malla"] for c in j["cuerdas"]] for j in L["cuadros"]["trabajos"]}
+    z.write_text(json.dumps({"objetos": L["objetos"], "cuerdas": L["cuerdas"], "camaras": cams, "nudo": nudo}), encoding="utf-8")
     motor, _ = motor_y_muestras(MOTOR_VIDEO)
     return correr(destino, {"motor": motor, "ajustes": {**AJUSTES_MOTOR[motor], "muestras": muestras or 24, "sin_temblor": True},
                             "ancho": W, "alto": H, "salida": str(destino), "lugares": [L]}, libres, aviso)
@@ -642,12 +659,14 @@ def _tierra(c: dict, W: int, H: int) -> np.ndarray:
     return G
 
 
-def _luz(ruta: Path, reduce: int) -> np.ndarray:
+def _luz(ruta: Path, reduce: int, alto: int | None = None) -> np.ndarray:
+    """La luz de un cuadro. Si solo trae la parte de abajo (`toma --abajo`), va en su lugar de uno de `alto` px, y lo demás en 0."""
     from PIL import Image
     with Image.open(ruta) as im:
         im = im.convert("RGB")
         x = np.asarray(im.reduce(reduce) if reduce > 1 else im, np.float32)
-    return x @ np.array([0.2126, 0.7152, 0.0722], np.float32)
+    x = x @ np.array([0.2126, 0.7152, 0.0722], np.float32)
+    return np.vstack([np.zeros((alto - len(x), x.shape[1]), np.float32), x]) if alto and len(x) < alto else x
 
 
 def _zonas(L: dict, c: dict, W: int, H: int) -> tuple[dict, np.ndarray]:
@@ -746,7 +765,7 @@ def _nivel(r: np.ndarray, zona: np.ndarray) -> float | None:
 
 
 def _medir_tramo(args) -> dict:
-    destino, referencia, k0, reduce, formato = args
+    destino, referencia, k0, reduce, formato, abajo = args
     z = Path(destino) / "zonas.json"
     z = json.loads(z.read_text(encoding="utf-8")) if z.exists() else None          # la segunda toma
     L = None if z else lugar()
@@ -754,11 +773,14 @@ def _medir_tramo(args) -> dict:
     W, H = (x // reduce for x in FORMATOS[formato])
     ks = range(k0, k0 + SEGUIDOS)
     Gs = [_tierra(cams[k], W, H) for k in ks]
-    Is = [_luz(Path(destino) / f"{k:04d}.png", reduce) for k in ks]
-    Rs = [_luz(Path(referencia) / f"{k:04d}.png", reduce) for k in ks] if referencia else None
+    Is = [_luz(Path(destino) / f"{k:04d}.png", reduce, H) for k in ks]
+    Rs = [_luz(Path(referencia) / f"{k:04d}.png", reduce, H) for k in ks] if referencia else None
     out: dict = {"k0": k0, "reduce": reduce}
     for t in range(1, SEGUIDOS - 1):
         zonas = _zonas_de_la_camara(z, ks[t], W, H) if z else _zonas(L, cams[ks[t]], W, H)[0]
+        if abajo:                                    # sin el borde: el cuadro vecino, corrido, trae de más arriba
+            for m in zonas.values():
+                m[:H - int(H * ABAJO) + CUADRITO] = False
         partes = {"todo": _resto(Is, Gs, t)}
         if Rs:
             # Con muchas muestras casi no hay ruido: lo que queda es el movimiento. Lo demás es parpadeo.
@@ -772,15 +794,17 @@ def _medir_tramo(args) -> dict:
     return out
 
 
-def parpadeo(destino: Path, referencia: Path | None = None, formato: str = "1080", procesos: int = 4) -> dict:
+def parpadeo(destino: Path, referencia: Path | None = None, formato: str = "1080", abajo: bool = False, procesos: int = 4) -> dict:
     """Cuánto parpadea una corrida, por zona, a un cuarto y a la mitad del 4K. Con `referencia` (la misma, con muchas más
-    muestras), separa lo que se mueve de lo que parpadea."""
+    muestras), separa lo que se mueve de lo que parpadea. `abajo`: mira solo esa parte del cuadro (ABAJO); las corridas que
+    solo dibujaron esa parte la llevan siempre."""
+    abajo = abajo or "-abajo" in Path(destino).name
     from concurrent.futures import ProcessPoolExecutor
     ancho = FORMATOS[formato][0]
     hay = lambda c, k0: all((Path(c) / f"{k:04d}.png").exists() for k in range(k0, k0 + SEGUIDOS))   # noqa: E731
     ventanas = [k for k in (VENTANAS_CAMARA if (Path(destino) / "zonas.json").exists() else VENTANAS)
                 if hay(destino, k) and (referencia is None or hay(referencia, k))]
-    trabajos = [(str(destino), referencia and str(referencia), k, r, formato) for r in (ancho // 960, ancho // 1920) for k in ventanas]
+    trabajos = [(str(destino), referencia and str(referencia), k, r, formato, abajo) for r in (ancho // 960, ancho // 1920) for k in ventanas]
     out: dict = {}
     with ProcessPoolExecutor(procesos) as pool:
         for d in pool.map(_medir_tramo, trabajos):
@@ -824,12 +848,15 @@ def main():
         p.add_argument("--muestras", type=int)
         p.add_argument("--sufijo", default="")
         p.add_argument("--libres", type=float, help=f"los GB libres para arrancar (por omisión, {ARRANCA})")
+        p.add_argument("--abajo", action="store_true", help="dibuja solo la parte de abajo del cuadro, para medir")
+        p.add_argument("--fuerza", type=float, help="otra fuerza que la de la versión, en radianes")
         if cual == "toma":
             p.add_argument("--foto-entera", action="store_true", help="carga la foto de 16K entera, como hoy")
     p = o.add_parser("parpadeo")
     p.add_argument("corrida", help="la carpeta de los cuadros, en SALIDA/cuadros")
     p.add_argument("--referencia", help="la misma corrida, con muchas más muestras")
     p.add_argument("--formato", default="1080", choices=FORMATOS)
+    p.add_argument("--abajo", action="store_true", help="mide solo la parte de abajo de un cuadro entero, para compararlas")
     p = o.add_parser("video")
     p.add_argument("version")
     a = ap.parse_args()
@@ -842,13 +869,13 @@ def main():
         tapa()
     elif a.orden in ("toma", "camara"):
         ks = [k for x in a.cuadros.split(",") for k in range(*map(int, x.split(":")))]
-        d = (toma(a.version, a.formato, ks, a.muestras, a.sufijo, a.libres, a.foto_entera) if a.orden == "toma"
-             else camara(a.version, a.formato, ks, a.muestras, a.sufijo, a.libres))
+        d = (toma(a.version, a.formato, ks, a.muestras, a.sufijo, a.libres, a.foto_entera, a.abajo, a.fuerza) if a.orden == "toma"
+             else camara(a.version, a.formato, ks, a.muestras, a.sufijo, a.libres, a.abajo, a.fuerza))
         print(tiempos(d))
     elif a.orden == "parpadeo":
         c = SALIDA / "cuadros"
-        r = parpadeo(c / a.corrida, c / a.referencia if a.referencia else None, a.formato)
-        (SALIDA / f"parpadeo-{a.corrida}.json").write_text(json.dumps(r, indent=1), encoding="utf-8")
+        r = parpadeo(c / a.corrida, c / a.referencia if a.referencia else None, a.formato, a.abajo)
+        (SALIDA / f"parpadeo-{a.corrida}{'-medido-abajo' if a.abajo else ''}.json").write_text(json.dumps(r, indent=1), encoding="utf-8")
         print("ventanas:", r.pop("ventanas"))
         for escala, d in r.items():
             for k, v in d.items():

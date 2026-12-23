@@ -240,3 +240,25 @@ def test_la_toma_con_la_camara_en_movimiento_pasa_por_todas_las_distancias(tmp_p
     p, _ = PP.proyectar(cams[0], 240, 135)(np.array([[137.5, -277.0, 21.0]]))
     x, y = p[0].astype(int)
     assert PP._tapado(z, 0, 240, 135)[y, x] and not cerca["mece"][y, x]
+
+
+def test_la_parte_de_abajo_de_un_cuadro_va_en_su_lugar(tmp_path):
+    from PIL import Image
+
+    from nudos import prueba_pasto as PP
+    rng = np.random.default_rng(2)
+    entero = rng.integers(0, 255, (2160, 96, 3), np.uint8)
+    n = int(2160 * PP.ABAJO)
+    Image.fromarray(entero).save(tmp_path / "entero.png")
+    Image.fromarray(entero[-n:]).save(tmp_path / "abajo.png")
+    for reduce in (4, 2):
+        H = 2160 // reduce
+        a, b = PP._luz(tmp_path / "entero.png", reduce, H), PP._luz(tmp_path / "abajo.png", reduce, H)
+        assert a.shape == b.shape == (H, 96 // reduce)
+        assert (a[H - int(H * PP.ABAJO):] == b[H - int(H * PP.ABAJO):]).all() and not b[:H - int(H * PP.ABAJO)].any()
+
+
+def test_cada_corrida_va_en_su_carpeta():
+    from nudos import prueba_pasto as PP
+    nombres = [PP.carpeta("quieto", "4k", *a).name for a in ((), (256,), (None, "", True), (256, "", True), (None, "", True, 0.15))]
+    assert nombres == ["quieto-4k", "quieto-4k-256", "quieto-4k-abajo", "quieto-4k-256-abajo", "quieto-4k-abajo-f0.15"]

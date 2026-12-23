@@ -27,6 +27,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lugares as LG  # noqa: E402
 import luz_practica  # noqa: E402,F401  (la luz de relleno y el pasto sin brillo)
+import por_partes  # noqa: E402
 import video_ajustes  # noqa: E402,F401  (pone en aspecto.motor el que lee «sin_temblor»)
 from nudos import mece as M  # noqa: E402
 
@@ -150,7 +151,7 @@ def franja():
     d = U.S.lugar.get("franja")
     if not d:
         return _franja()
-    px = np.load(d["archivo"])
+    px = np.load(d["archivo"], mmap_mode="r")
     if d.get("entera"):
         # Como hoy, con la franja entera; y se compara el pedazo sacado con lo que lee Blender.
         img = _franja()
@@ -189,6 +190,14 @@ def _contando(nombre):
 
 
 def armar(escena, a, lugar, carpeta):
+    """El lugar de siempre, con el pasto listo para mecerse. Con «por_partes», ya queda en la tarjeta."""
+    _mecer(escena, a, lugar, carpeta)
+    if lugar.get("por_partes"):
+        n = por_partes.por_partes(escena, lambda: U.camara(escena, lugar["cuadros"]["trabajos"][0]["camara"], a))
+        memoria(f"en la tarjeta, en {n} partes")
+
+
+def _mecer(escena, a, lugar, carpeta):
     U.seg._PUESTAS.clear()
     d = lugar.get("franja")
     U.formas.FRANJA = tuple(d["grados"]) if d and not d.get("entera") else FRANJA
@@ -243,6 +252,12 @@ def poner_viento(i: int) -> None:
 
 
 def dibujar(escena, trabajos, poner, nombre=str):
+    alto = U.S.lugar.get("recorte")               # solo la parte de abajo del cuadro, para medir (prueba_pasto.ABAJO)
+    if alto:
+        r = escena.render
+        r.use_border = r.use_crop_to_border = True
+        r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = 0.0, 1.0, 0.0, alto
+
     def con_viento(t):
         poner(t)
         if "imagen" in VA:
