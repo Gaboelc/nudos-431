@@ -433,7 +433,8 @@ def test_en_el_campamento_no_se_ve_ninguna_punta_de_la_gruesa(modelo, poses):
     for mo in (montaje.montar(modelo, tramos, "horizontal", montaje.voces_estimadas(partes), partes),
                montaje.montar_reel(modelo, tramos, "vertical", montaje.voces_estimadas(reel))):
         for plano in mo.planos:
-            # El hueco de «En la práctica» (`pendiente`) sale solo cuando se arma sin su escena, como aquí: en el video va ella.
+            # El hueco de «En la práctica» (`pendiente`) no cuenta: es de mientras tanto, hasta que esté su escena. En el del
+            # reel se ve una punta, muy lejos y cerca del borde de arriba.
             if plano.escena != "campamento" or plano.pendiente or mo.cuadros[plano.desde].practica is not None:
                 continue
             vistos.add((mo.formato, plano.tipo))
