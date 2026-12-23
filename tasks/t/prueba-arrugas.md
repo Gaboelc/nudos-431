@@ -121,6 +121,7 @@ Encargo de la gestora del 23 dic, después de la decisión de Gabriel («Solo di
 **Lo que se midió:**
 - **Huellas: no se mueve ninguna.** `render/blender/lugares.py` no está en la de ningún atado, ni en `CODIGO_PRACTICA`, `CODIGO_TOLDO` ni `CODIGO_RENDER`; se compararon las de 34 módulos antes y después. Pendiente para quien conecte los 33 al video: ese archivo tiene que entrar en la huella de «En la práctica», porque si no, un cambio en una tela no vuelve a dibujar los cuadros ya hechos.
 - **La altura:** 0,5 d en las cuatro, elegida en Blender entre tres. Con 0,3 las lonas casi no la mostraban; con 0,8 la tienda parecía de baldosas. Con la luz de cada escena, el 1 % de píxeles que más cambia lo hace 20 niveles de 255 en la tienda, 13 en la lona y 9 en la bandera.
+- **En el toldo chico casi no se notan:** en su escena solo asoma una franja, y la cámara siempre lo ve por debajo, a la sombra. Tampoco se notan mucho viéndolo casi entero (la última fila de la lámina).
 - **El tiempo por cuadro es el mismo** con dobleces y sin ellos.
 - **Memoria de Blender a 1080, por partes:** asta 6,7 a 7,0 GB; leña 7,8; tienda 8,4; almacén 10,6. El almacén es el más pesado, no la tienda.
 
