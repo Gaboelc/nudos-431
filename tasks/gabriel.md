@@ -4,9 +4,8 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Decidido mientras dormías (23 dic)
 
-Lo que la gestora eligió con la opción recomendada, para que lo cambies si quieres. Nada de esto está publicado. Volviste a las 10:03 y van de una en una. Aprobados: los dobleces de las telas, el apretado de la mariposa alpina, el movimiento de la media llave en el árbol de la tienda y la tarjeta más chica de los reels.
+Lo que la gestora eligió con la opción recomendada, para que lo cambies si quieres. Nada de esto está publicado. Volviste a las 10:03 y **aprobaste las cinco**: los dobleces de las telas, el apretado de la mariposa alpina, el movimiento de la media llave en el árbol de la tienda, la tarjeta más chica de los reels y las dos etiquetas del prusik.
 
-- **Dos etiquetas del prusik, a la derecha del nudo** (07:47): en «Cómo saber que quedó bien», «Tres vueltas a cada lado» tapaba las vueltas de la derecha y «La gaza, sobre los tramos», el cruce de la gaza. Estaban así en la muestra que aprobaste. Ahora se ven las seis vueltas y el cruce: `D:/nudos/prusik/previa-23dic/etiquetas/etiqueta-1-antes-arriba-despues-abajo.png` y `etiqueta-2-…`. A cambio, el letrero verde del comienzo tapa casi todo el nudo unos 2 s, de 1:23 a 1:25 (antes, la mitad); lo dejé así, porque después el nudo queda 5 s entero a la vista.
 
 Para que lo veas, sin nada que decidir:
 
