@@ -4,9 +4,8 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Decidido mientras dormías (23 dic)
 
-Lo que la gestora eligió con la opción recomendada, para que lo cambies si quieres. Nada de esto está publicado. Volviste a las 10:03 y van de una en una. Aprobados: los dobleces de las telas y el apretado de la mariposa alpina.
+Lo que la gestora eligió con la opción recomendada, para que lo cambies si quieres. Nada de esto está publicado. Volviste a las 10:03 y van de una en una. Aprobados: los dobleces de las telas, el apretado de la mariposa alpina y el movimiento de la media llave en el árbol de la tienda.
 
-- **La media llave en el árbol de la tienda, el movimiento** (05:30): va el nuevo. Ya no sale el gancho, el apretado dura 4 s (antes 7,7) y termina en la forma que aprobaste, con 0 fallas. `D:/nudos/atar-33/sesion/apretar-9/media-llave-tienda-f15.mp4`, por delante y por detrás.
 - **La tarjeta del paso en los reels de los 33** (06:37): va más chica, con el número y el título en un renglón, y el nudo 50 px más abajo, para que la cuerda no la toque. Pierde «Paso 3 de 6» y los puntos. De 99 pasos, los que no la tocan suben de 80 a 89. `D:/nudos/aspecto-videos/tarjeta-vertical.png`, hoy y la propuesta. El video horizontal y los tres pilotos no cambian, y volver a la de antes es cambiar un valor.
 - **Dos etiquetas del prusik, a la derecha del nudo** (07:47): en «Cómo saber que quedó bien», «Tres vueltas a cada lado» tapaba las vueltas de la derecha y «La gaza, sobre los tramos», el cruce de la gaza. Estaban así en la muestra que aprobaste. Ahora se ven las seis vueltas y el cruce: `D:/nudos/prusik/previa-23dic/etiquetas/etiqueta-1-antes-arriba-despues-abajo.png` y `etiqueta-2-…`. A cambio, el letrero verde del comienzo tapa casi todo el nudo unos 2 s, de 1:23 a 1:25 (antes, la mitad); lo dejé así, porque después el nudo queda 5 s entero a la vista.
 
