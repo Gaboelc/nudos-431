@@ -24,8 +24,11 @@ LINEAS = {
     "perimetro-de-estacas": {
         "lugar": "tienda",
         "fases": [(("paso 1", "paso 5"), 4.0, "estaca"), ("apretar", 1.0, "estaca-cerca"),
-                  ("las otras estacas", 4.0, "perimetro"), ("tensar", 1.0, "perimetro-tenso")],
-        "final": ["estaca-cerca", "perimetro-lejos"],
+                  ("llevar", 1.0, "perimetro"), ("tensar", 1.0, "perimetro-tenso"),
+                  ("las otras estacas", 4.0, "perimetro")],
+        # Atada la 4, las demás se ven de lejos: en el video, la cámara se aleja mientras se atan.
+        "cortes": {"las otras estacas": ((0.0, "perimetro"), (2.0, "perimetro-lejos"))},
+        "final": ["perimetro-lejos"],
     },
     "linterna-en-la-entrada": {
         "lugar": "tienda",

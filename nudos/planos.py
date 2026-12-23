@@ -209,18 +209,20 @@ PLANOS: dict[str, tuple[Plano, ...]] = {
     ),
     # La tienda. El ballestrinque: una estaca del perímetro, la diagonal con los dos tramos por debajo, las estacas
     # que siguen, la cuerda que se tensa hacia la siguiente y el perímetro entero. Sin viento: su ficha dice que se
-    # corre si la carga cambia de dirección.
+    # corre si la carga cambia de dirección. La cuerda se tensa antes de atar cada estaca, y no al final (Gabriel, 23 dic):
+    # la mano la lleva a la 3 y la jala mientras la voz lo dice; las demás se atan con «se hace rápido», mientras la cámara
+    # se aleja, y al final no se mueve nada.
     "perimetro-de-estacas": (
         Plano("atar", (Voz("para"), Voz("hace")), (Motor("paso 1", 4.0, a="paso 5", rampa=True),),
               ((0.0, "estaca"),), minimo=8.0),
         Plano("por-que", (Voz("por-que"),), (Motor("apretar", 1.0),), ((0.0, "estaca-cerca"),), minimo=5.0, cola=0.4),
-        Plano("estacas", (Voz("arma"),), (Motor("las otras estacas", 4.0, rampa=True, espera=0.2),),
-              ((0.0, "perimetro"),), minimo=5.5, aleja=ALEJA_PLANO),
+        Plano("llevar", (Voz("arma"),), (Motor("llevar", 1.0, espera=1.0),), ((0.0, "perimetro"),), minimo=5.5,
+              aleja=ALEJA_PLANO),
         Plano("tensar", (Voz("uso"),), (Motor("tensar", 1.0, espera=0.4),), ((0.0, "perimetro-tenso"),), minimo=3.0,
               sigue=True),
         Plano("estaca-tensa", (), (), ((0.0, "estaca-cerca"),), minimo=4.0, silencio=SILENCIO),
-        Plano("lejos", (Voz("cierre"),), (), ((0.0, "perimetro"), (1.0, "perimetro-lejos")), minimo=8.0,
-              cola=FIN_CAPITULO),
+        Plano("lejos", (Voz("cierre"),), (Motor("las otras estacas", 4.0, rampa=True, espera=0.2),),
+              ((0.0, "perimetro"), (0.7, "perimetro-lejos")), minimo=9.5, cola=FIN_CAPITULO),
     ),
     # El tensor ajustable (el ejemplo 1 de la regla): la estaca de cerca, el tensor que se corre por la cuerda floja,
     # las vueltas que se traban cuando la tienda tira, la ráfaga en la tela y en el nudo, y de la estaca a la tienda.
@@ -669,6 +671,13 @@ def _reel_33(motor: tuple, prueba: str, cerca: str, lejos: str, pide: str | None
 AL_PIE = 1.4            # s: lo que se ve el pie del saco, que se despega del pasto, antes de pasar a su nudo
 
 
+def _con_todo(planos: tuple, fase: str) -> tuple:
+    """Un reel cuya prueba va antes de la última fase del motor: su plano de lejos muestra la escena terminada."""
+    from dataclasses import replace
+    return tuple(replace(p, motor=(Motor(fase, 1.0, espera=0.0, fin=True),)) if p.clave == "lejos" else
+                 replace(p, motor=tuple(replace(m, sigue=False) for m in p.motor)) for p in planos)
+
+
 def _al_pie(planos: tuple, pie: str, nudo: str) -> tuple:
     """Un reel con su prueba en dos planos: lo que sube, visto desde su pie, AL_PIE s, y el nudo que lo aguanta, en lo que
     queda del movimiento y de la voz. En el vertical, el nudo y el pasto no caben juntos sin que el nudo quede arriba, donde
@@ -688,8 +697,9 @@ REEL.update({
     "tendedero-largo": _reel_33((Motor("tensar el tendedero", 1.0, espera=0.1), Motor("ropa", 1.0, espera=0.0)),
                                 "ropa", "margarita-tensa", "largo-lejos"),
     "rama-alta": _reel_33((Motor("lanzar", 1.0, a="cuelga", espera=0.1),), "lanzar", "puno-colgado", "rama-lejos"),
-    "perimetro-de-estacas": _reel_33((Motor("tensar", 1.0, espera=0.1),), "perimetro-tenso", "estaca-cerca",
-                                     "perimetro-lejos"),
+    # La cuerda se tensa hacia la 3 antes de atar las demás (Gabriel, 23 dic).
+    "perimetro-de-estacas": tuple(_con_todo(r, "las otras estacas") for r in _reel_33(
+        (Motor("tensar", 1.0, espera=0.1),), "perimetro-tenso", "estaca-cerca", "perimetro-lejos")),
     "viento-a-la-estaca": _reel_33(_VIENTO, "viento-tela", "tensor-cerca", "tienda-costado", "viento"),
     "viento-a-la-anilla": _reel_33(_VIENTO, "anilla-tensa", "anilla-cerca", "tienda-costado", "viento"),
     "viento-roto": _reel_33(_VIENTO, "viento-roto", "pescador-cerca", "tienda-costado", "viento"),

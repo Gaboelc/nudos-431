@@ -119,10 +119,10 @@ def test_la_escena_tiene_las_fases_que_piden_sus_planos(escena):
 
 
 def test_las_fases_van_seguidas_y_cubren_la_escena(escena):
-    orden = ["paso 1", "paso 2", "paso 3", "paso 4", "paso 5", "apretar", "las otras estacas", "tensar"]
+    orden = ["paso 1", "paso 2", "paso 3", "paso 4", "paso 5", "apretar", "llevar", "tensar", "las otras estacas"]
     for a, b in zip(orden, orden[1:]):
         assert escena.fases[a][1] == escena.fases[b][0]
-    assert escena.fases["tensar"][1] == len(escena.X) - 1
+    assert escena.fases["las otras estacas"][1] == len(escena.X) - 1
 
 
 def test_las_cuerdas_se_juntan_y_cubren_hasta_el_final(escena):
@@ -138,11 +138,51 @@ def test_las_cuerdas_se_juntan_y_cubren_hasta_el_final(escena):
 def test_al_final_todos_los_tramos_quedan_con_su_comba(escena):
     assert E.COMBA == 3.0 and L.PERIMETRO_COMBA == 6.0        # tensos solo en la escena (Gabriel, 23 dic: «Todos tensos»)
     for nombre, c in escena.cuerdas.items():
-        if nombre.startswith("tramo-") and nombre != f"tramo-{E.FOCAL}-{E.ORDEN[0]}":
+        if nombre.startswith("tramo-") or nombre == "llega":
             assert comba(c["pos"][-1]) == pytest.approx(E.COMBA, abs=0.3), nombre
     floja = escena.cuerdas[f"tramo-{E.FOCAL}-{E.ORDEN[0]}"]
     antes = floja["pos"][escena.fases["tensar"][0] - floja["desde"]]
     assert comba(antes) == pytest.approx(E.FLOJA, abs=1.0)
+
+
+def test_cada_tramo_se_tensa_antes_de_cerrar_su_nudo_y_despues_no_se_mueve(escena):
+    """Gabriel, 23 dic: una vez hechos los nudos, en la vida real no se puede tensar toda la cuerda. Se mira aquí en cada
+    cuadro, sin `quietos`, que es la medida de la escena."""
+    linea, F = escena.medidas["linea"], len(escena.X)
+    llega = escena.cuerdas["llega"]["pos"]                    # de la 1 a la 2: tensa desde antes del paso 1
+    hecho = escena.fases["apretar"][1]
+    assert all(comba(llega[fr]) == pytest.approx(E.COMBA, abs=0.3) for fr in range(hecho + 1))
+    assert all(np.array_equal(llega[fr], llega[hecho], equal_nan=True) for fr in range(hecho, F))
+    cadena = (E.FOCAL, *E.ORDEN)
+    for a, b in zip(cadena, cadena[1:]):
+        c = escena.cuerdas[f"tramo-{a}-{b}"]
+        empieza, hecho = linea[f"atar {b}"]
+        Q = c["pos"][hecho - c["desde"]:]
+        assert len(Q) == F - hecho and all(np.array_equal(q, Q[0], equal_nan=True) for q in Q), (a, b)
+        if a != E.FOCAL:                                      # la de la 2 a la 3 la tensa el motor
+            assert comba(c["pos"][empieza - c["desde"]]) == pytest.approx(E.COMBA, abs=0.3), (a, b)
+    assert linea["tensar"][1] == linea[f"atar {E.ORDEN[0]}"][0] and linea["tensar"][0] >= escena.fases["apretar"][1]
+
+
+def test_un_tramo_que_se_mueve_con_sus_dos_nudos_hechos_es_una_falla(escena):
+    n = escena.cuerdas["tramo-4-5"]
+    hechos = {"principio": 0, "X": escena.fases["apretar"][1], **{f"nudo-{k}": escena.medidas["linea"][f"atar {k}"][1] for k in E.ORDEN}}
+    assert E.quietos(escena.cuerdas, hechos) == []
+    movida = {**n, "pos": n["pos"].copy()}
+    movida["pos"][-1, 5, 2] += 0.5
+    fallas = E.quietos({**escena.cuerdas, "tramo-4-5": movida}, hechos)
+    assert len(fallas) == 1 and fallas[0].startswith("tramo-4-5: se mueve en el cuadro")
+    antes = {**n, "pos": n["pos"].copy()}
+    antes["pos"][hechos["nudo-5"] - n["desde"] - 1, 5, 2] += 0.5       # mientras se ata, sí puede
+    assert E.quietos({**escena.cuerdas, "tramo-4-5": antes}, hechos) == []
+
+
+def test_la_cuerda_que_tira_la_mano_termina_en_el_firme_del_nudo_que_sigue():
+    p, t = np.array([100.0, 0.0, 50.0]), np.array([1.0, 0.0, 0.0])
+    Q = np.column_stack([np.linspace(0.0, 106.0, 72), np.full(72, 0.4), np.full(72, 50.0)])     # 6 d más allá y 0,4 al lado
+    R = E._hasta(Q, p, t)
+    assert np.allclose(R[-1], p) and np.allclose(R[:50], Q[:50]) and P.quiebre(R)[0] < 3.0
+    assert np.allclose(E._hasta(Q[:60], Q[59], t), Q[:60])              # sin pasar de p, queda igual
 
 
 def test_el_nudo_de_la_estaca_2_no_se_mueve_despues_del_apretado(escena):
