@@ -335,3 +335,13 @@ Siete escenas a 1080 con la luz C, la cinta y las 24 muestras. Lámina parcial: 
 | Redondo | 0,53 a 5,42 s | 42 s | 8,9 GB | 6,1 GB |
 
 El primer cuadro de cada corrida tarda más (1,3 a 2 s) y no está en la tabla.
+
+## El asa de la taza en el video del amarre cuadrado (23 dic; Gabriel: «Rehacer el tramo»)
+
+- **El comando, que corre Gabriel:** `D:\nudos\aspecto-videos\4k-amarre-cuadrado.ps1` (`-Revisar`: solo comprueba). No dibuja hasta que exista `asa-amarre/sal/prueba-bien`, que se pone después de mirar los cuadros de prueba.
+- **Los tramos:** en el 4K, los cuadros 12039 a 12933 (3:20,65 a 3:35,57), 895; en el vertical, 2635 a 2973 (0:43,92 a 0:49,57), 339. La taza entra en 12063 y en 2660. Los bordes son cuadros clave.
+- **Con qué se dibuja:** el código de `88a189d9`, el de esa corrida, y otra copia igual salvo el asa (el arreglo de `b71be8c5`). Todo está en `D:/nudos/aspecto-videos/asa-amarre/`; lo del amarre en `D:/nudos/cuadros` solo se leyó.
+- **Los tiempos:** la voz del paso 2 que hoy está en el caché dura 1,12 s menos que la de ese video. Con las duraciones guardadas en el montaje, los 20 planos y los 14 821 cuadros caen iguales. Las tarjetas y los subtítulos caen en su cuadro exacto.
+- **El ensayo, con un Blender de mentira:** solo cambian los cuadros del tramo; los demás, el audio y los tiempos quedan iguales.
+- **La comprobación de los tiempos** se hace en el orden de verlos: en el de decodificar, el trozo nuevo puede repartir distinto los cuadros B y dar una falla que no es. El `verifica.py` del prusik todavía la hace en el de decodificar.
+- **Falta:** los cuadros de prueba con la tarjeta (`asa-amarre/prueba-fila.sh`), en la ventana que dé la gestora.
