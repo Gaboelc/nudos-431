@@ -2813,10 +2813,14 @@ def test_el_perimetro_se_arma_con_su_pieza_y_no_con_la_del_video(monkeypatch, tm
     pedidos = []
     monkeypatch.setattr(al_dia, "exigir", lambda modelo, tramos, aviso: (pedidos.append(tramos), radios.append(modelo.spec.anfitrion.radio)))
     radios = []
-    from nudos import piezas_lugar as PLu
-    from nudos.spec import desde_datos
+    import yaml
+
+    from nudos import construir as CO, piezas_lugar as PLu
     # Con la especificación del lugar basta: construir su modelo tarda dos minutos.
-    monkeypatch.setattr(PLu, "modelo_lugar", lambda slug: SimpleNamespace(spec=desde_datos(PLu.datos_lugar(slug)[0], slug)))
+    monkeypatch.setattr(CO, "construir", lambda spec: SimpleNamespace(spec=spec))
+    lugar = tmp_path / "media-llave-y-dos-cotes-lugar-f" / "media-llave-y-dos-cotes-lugar.yaml"
+    lugar.parent.mkdir()
+    lugar.write_text(yaml.safe_dump(PLu.datos_lugar("media-llave-y-dos-cotes")[0]), encoding="utf-8")
     for escena in ("perimetro-de-estacas", "viento-al-arbol", "saco-de-arroz"):
         monkeypatch.setitem(E33.ESCENAS, escena, lambda spec, modelo, tramos, aviso: tramos)
         spec = cargar(_nudo_de(escena))
@@ -2824,6 +2828,32 @@ def test_el_perimetro_se_arma_con_su_pieza_y_no_con_la_del_video(monkeypatch, tm
     assert pedidos == [["ballestrinque-perimetro"], ["media-llave-y-dos-cotes-lugar-f"], ["del video"]]
     # La del árbol se revisa contra su especificación, con el tronco de 20 cm, y no contra la ficha.
     assert radios[1] == 12.5 != cargar("media-llave-y-dos-cotes").anfitrion.radio
+
+
+def test_una_pieza_del_lugar_atada_con_otra_ficha_no_pasa(monkeypatch, tmp_path):
+    """La pieza trae su especificación: tiene que ser la ficha de hoy con otro poste, y nada más."""
+    from types import SimpleNamespace
+
+    import yaml
+
+    from nudos import construir as CO, piezas_lugar as PLu
+    from nudos.escenas33 import al_dia
+    monkeypatch.setattr(CO, "construir", lambda spec: SimpleNamespace(spec=spec))
+    slug = "media-llave-y-dos-cotes"
+
+    def pieza(cambia=lambda d: None):
+        datos = PLu.datos_lugar(slug)[0]
+        cambia(datos)
+        (tmp_path / f"{slug}-lugar.yaml").write_text(yaml.safe_dump(datos), encoding="utf-8")
+        return al_dia.modelo_del_lugar(tmp_path, slug)
+
+    assert pieza().spec.anfitrion.radio == 12.5
+    punto = next(k for k, v in PLu.datos_lugar(slug)[0]["segmentos"].items() if isinstance(v, list))
+    for cambia, dice in ((lambda d: d["pasos"].pop(), "pasos"),
+                         (lambda d: d["segmentos"][punto][0].__setitem__(0, 99.0), f"segmentos.{punto}"),
+                         (lambda d: d["segmentos"][punto][0].__setitem__(1, -99.0), "no todo va corrido")):
+        with pytest.raises(al_dia.AtadoViejo, match=dice):
+            pieza(cambia)
 
 
 def test_ninguna_escena_de_los_33_entra_todavia_al_video():
