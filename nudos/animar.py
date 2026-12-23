@@ -6519,7 +6519,7 @@ def _animar_largo_paso(spec, A: PoseVideo, B: PoseVideo) -> Animado:
         B = dataclasses.replace(B, dobla_u=True)
     if (spec.slug, B.n) in ACOMODA:
         B = dataclasses.replace(B, acomoda=ACOMODA[spec.slug, B.n])
-    if (spec.slug, B.n) in ACERCA:
+    if (spec.slug, B.n) in ACERCA and B.apretar is None:      # el apretado lleva el número del último paso
         B = dataclasses.replace(B, acerca=ACERCA[spec.slug, B.n])
     if (spec.slug, B.n) in LAZO_GIRA:
         B = dataclasses.replace(B, lazo_gira=True)

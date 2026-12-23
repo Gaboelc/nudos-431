@@ -671,6 +671,22 @@ def test_con_acerca_va_despacio_a_la_pose_sin_seguir_asentandose(monkeypatch):
     assert any("queda a 0.70 d de la pose; el máximo es 0.6" in f for f in a.fallas)
 
 
+def test_acerca_no_toca_el_apretado(monkeypatch):
+    # El apretado lleva el número del último paso: el de la eslinga quedaba casi quieto 0,45 s de más al terminar, y
+    # con el límite de ACERCA_HASTA (23 dic).
+    import nudos.animar as an
+    vistos = []
+    monkeypatch.setattr(an, "animar_largo", lambda A, B, *a, **k: vistos.append(B.acerca))
+    monkeypatch.setattr(an, "_mapa_pose", lambda *a: None)
+    monkeypatch.setattr(an, "_solido_libre", lambda *a: None)
+    X = np.column_stack([np.arange(20) * 0.2, np.zeros(20), np.full(20, 0.5)])
+    for apretar in (None, [X, X]):
+        B = an.PoseVideo(n=4, X=X, h=0.2, o=0.0, largo=3.8, cola=0.0, ficha=X, h_ficha=0.2, resaltado=None,
+                         esperada=None, modo="firme", apretar=apretar)
+        an._animar_largo_paso(types.SimpleNamespace(slug="eslinga-de-barril"), B, B)
+    assert vistos == [0.6, 0.0]
+
+
 def test_el_lazo_del_tensor_ajustable_2_baja_sin_encogerse(monkeypatch):
     # Bajando nodo a nodo en línea recta, el comienzo del lazo medía 0,82 de la cuerda a mitad de camino, y lo
     # que sobraba se arrugaba en una onda junto a la estaca (21 dic). Ahora baja girando y mide siempre lo mismo.
