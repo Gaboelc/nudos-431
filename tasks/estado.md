@@ -1,6 +1,6 @@
 # Dónde estamos
 
-Al 23 dic de 2026, 00:01. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
+Al 23 dic de 2026, 03:05. Lo edita solo la gestora, y al cerrar lo pone al día, hace commit y lo sube: reemplaza al brief de cierre. El tablero de Gabriel sale de aquí: https://claude.ai/artifact/58ZsCyquNQuR8coNZhap4c
 
 **En una línea:** fase 5. Los tres pilotos están terminados y en el sitio. De los otros 33, los lugares y los planos están en `main`; ahora se termina de atar cada nudo y de armar su escena de «En la práctica», y después vienen las previas enteras y los 4K.
 
@@ -92,16 +92,16 @@ El motor, en varias sesiones a la vez; la tarjeta, de a una (`CLAUDE.md`). Lo qu
 
 | Sesión | Qué hace | Tipo | Id |
 |---|---|---|---|
-| El prusik en el video | Los pasos 2 a 4 atan sin fallas (d6f86c34) y Gabriel aprobó el movimiento y el apretado con las vueltas juntas (8ac3f475); la ficha entera, aprobada, y el filtro 1, pasado. Ahora aprieta el pescador doble, el pescador y la vuelta de escota; después, la previa (tercera en la tarjeta) y la integración | En marcha | local_56a42590-3b12-4691-9aa2-f50a1f167d7b |
-| El atado de los 33 | Su rama entró a `main` (812328dd). Selló 15 nudos. Aprieta el tensor ajustable, el ballestrinque doble, la media llave y el tensor; después junta las tres ramas | En marcha | local_9ece8602-e5a4-4e6f-900a-e8c484665039 |
-| Los nudos que todavía no atan | La eslinga de barril: el paso 4, corregido en `claude/eslinga-de-barril-guia` (cb2c49b2), con su guía propia. La mariposa, la silla y el nudo aguja, aprobados: corre sus pruebas; después, los tramos difíciles de la eslinga con el motor (el filtro 1, pasado) | En marcha | local_bf30ee69-4618-4038-894c-5b83d5e19692 |
-| Las escenas de «En la práctica» de los 33 | El atado de leña otra vez (el firme hacía un gancho al bajar); después, segunda en la tarjeta, las previas de la leña, la liberación con el apretado C y el perímetro; y el saco | En marcha | local_da61a81c-0fbc-4731-af40-6c9ed8ace463 |
-| Prueba: las telas que se mueven | La bandera, la tienda, lo colgado en el tendedero y la lona de la leña, con el motor: `tasks/t/prueba-telas.md`. Sin integrar | En marcha | local_79ddaec9-d5d4-4950-b6f6-e9db1e7bb552 |
-| Prueba: el pasto que se mece un poco | Una toma de 5 segundos, quieto y mecido, y su parpadeo: `tasks/t/prueba-pasto.md`. Sin integrar | En marcha | local_a3aff6b3-bd7a-4f2e-ac29-02a90b76eb94 |
-| Prueba: la cuerda que se aplasta donde aprieta | El as de guía terminado, en tres grados: `tasks/t/prueba-cuerda.md`. Sin integrar | En marcha | local_665da547-3f8f-4dfa-a613-db5155eeac1c |
-| Prueba: la tela que guarda arrugas | La fricción interna de la tela, en la bandera y en un paño: `tasks/t/prueba-arrugas.md`. Sin integrar | En marcha | local_57a2ef32-5941-49af-8227-d7903e90c18d |
+| El prusik en el video | Los pasos 2 a 4 atan sin fallas (d6f86c34) y Gabriel aprobó el movimiento y el apretado con las vueltas juntas (8ac3f475); la ficha entera, aprobada, y el filtro 1, pasado. Sus tres más apretados, cerrados y subidos (02d291d8). Ahora trae `main` al prusik (`claude/prusik-con-main`); después, la previa, las dos imágenes definitivas y la integración, detrás de los diez | En marcha | local_56a42590-3b12-4691-9aa2-f50a1f167d7b |
+| El atado de los 33 | Su rama entró a `main` (812328dd). Selló 15 nudos. Junta los diez más apretados y corrige el final del tensor ajustable en el video (el motor deja el remate a 1,58 d y salta en los últimos 9 cuadros); después, la suite y el sello | En marcha | local_9ece8602-e5a4-4e6f-900a-e8c484665039 |
+| Los nudos que todavía no atan | La eslinga de barril, atada entera con el motor y con el paso 4 sin la pausa (bd8984ec); entra a `main` después de la junta de los diez, y su final (A o B) lo decide Gabriel. Sus tres apretados, cerrados (de2548b5) | En espera: el final A o B | local_bf30ee69-4618-4038-894c-5b83d5e19692 |
+| Las escenas de «En la práctica» de los 33 | La liberación con el apretado C, en el motor; la leña salió, y se corrige la bajada (se inclina 41° y el firme hace una onda); después, las previas de las dos y del perímetro, y el saco | En marcha | local_da61a81c-0fbc-4731-af40-6c9ed8ace463 |
+| Prueba: las telas que se mueven | La bandera, la tienda, lo colgado en el tendedero y la lona de la leña, con el motor: `tasks/t/prueba-telas.md`. Sin integrar | Terminada; espera a Gabriel | local_79ddaec9-d5d4-4950-b6f6-e9db1e7bb552 |
+| Prueba: el pasto que se mece un poco | Una toma de 5 segundos, quieto y mecido, y su parpadeo: `tasks/t/prueba-pasto.md`. Sin integrar | Medida; falta una toma con el movimiento emparejado | local_a3aff6b3-bd7a-4f2e-ac29-02a90b76eb94 |
+| Prueba: la cuerda que se aplasta donde aprieta | El as de guía terminado, en tres grados: `tasks/t/prueba-cuerda.md`. Sin integrar | Terminada; espera a Gabriel | local_665da547-3f8f-4dfa-a613-db5155eeac1c |
+| Prueba: la tela que guarda arrugas | La fricción interna de la tela, en la bandera y en un paño: `tasks/t/prueba-arrugas.md`. Sin integrar | Terminada; espera a Gabriel | local_57a2ef32-5941-49af-8227-d7903e90c18d |
 | La previa rápida de cada nudo | Terminada, en `main`; se puede archivar cuando Gabriel diga | Quieta | local_1f238737-561d-4916-a560-3a3561f2560c |
-| El aspecto de los videos: mesa, luz y cuerda | El brillo, programado, y el video corto con todo junto, escrito (9cbf82c1); el pasto sin brillo, encendido (26e6ef7a); tiene la tarjeta para dibujarlo (unos 40 min) | En marcha | local_2c1ac54a-090a-4adb-8b9d-3e4c154c38d5 |
+| El aspecto de los videos: mesa, luz y cuerda | El video de la mesa con todo junto, dibujado: lo ve Gabriel (`D:/nudos/aspecto-videos/junto-mesa-ballestrinque.mp4`). El trozo del perímetro se cortó dos veces por memoria (Blender pasa de 8,9 GB en el primer cuadro): se busca qué la llena antes de repetirlo. La tarjeta, medida en 19 nudos (32001436) | En marcha | local_2c1ac54a-090a-4adb-8b9d-3e4c154c38d5 |
 | YouTube: subir los videos y crecer en vistas | Espera los números del as de guía, del 24 al 31 dic | Quieta | local_a60b4d76-d16d-48b3-87cb-e69861dc82bd |
 | El reel que nombra el nudo; Lugares de T19; T8 | Terminadas, en `main`; se pueden archivar cuando Gabriel diga | Quieta | local_ea872171, local_6f04867b y local_c2de7ba4 |
 
