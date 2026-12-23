@@ -1,10 +1,11 @@
-"""El pasto que se mece con el viento, en cualquier lugar: una prueba (Gabriel, 22 dic; tasks/t/prueba-pasto.md). Corre dentro
-de Blender 5.2, sin interfaz, y la llama nudos/prueba_pasto.py:
+"""El pasto que se mece con el viento, en cualquier lugar (Gabriel, 23 dic; tasks/t/prueba-pasto.md). Corre dentro de Blender 5.2,
+sin interfaz, y lo llaman nudos/escenas33/dibujo.py, en las escenas con viento, y nudos/prueba_pasto.py:
 
     blender --background --factory-startup --python render/blender/mece.py -- --lote <lote.json>
 
-El lote es el de render/blender/lugares.py. Con «mece» en un lugar (nudos/prueba_pasto.py, `lote_mece`) su pasto cercano se mece;
-sin él, todo sale como con lugares.py. Lleva los ajustes y la luz de los 33 (video_ajustes.py y luz_practica.py).
+El lote es el de render/blender/lugares.py. Con «mece» en un lugar (nudos/mece33.py, `poner`) su pasto cercano se mece, y cada
+cuadro dice en «mece» cuál de los mapas lleva; sin él, todo sale como con lugares.py. Lleva los ajustes y la luz de los 33
+(video_ajustes.py y luz_practica.py), que también pide el lote.
 
 **No se guarda una malla por cuadro:** cada brizna lleva una sola vez su raíz, cuánto cede y su fase, y el material la dobla en
 la tarjeta (el desplazamiento de verdad de EEVEE). En cada cuadro cambian solo la imagen de 64 × 64 con el doblez de cada lugar
@@ -51,6 +52,7 @@ def cesped(clave, objetos, alto):
     partes = F.matas(clave, F.MIRAN[clave], F.estorbos(objetos))
     for nivel, V, caras, tono in F.briznas(clave, partes, lambda x, y: F.relieve(clave, objetos, alto, x, y)):
         d = M.briznas(nivel, V, VA["estorbos"], VA["mece"].parejo or M.CEDE)
+        d["cede"][~M.alcanza(d["raiz"][:, :2], VA["mece"].focos, VA["mece"].lejos)] = 0.0
         junto = np.column_stack([tono, d["raiz"], d["cede"], d["fase"]]).astype(np.float32)
         for v, f, j in F.en_celdas(V, caras, junto):
             if not sale(v, f):
@@ -106,8 +108,10 @@ def desplazar(m, copia: bool) -> None:
     sep = nn.nuevo("ShaderNodeSeparateXYZ")
     nn.l.new(raiz, sep.inputs[0])
     uv = nn.nuevo("ShaderNodeCombineXYZ")
-    for eje, foco in zip("XY", mv.foco):
-        nn.l.new(nn.math("ADD", nn.math("DIVIDE", nn.math("SUBTRACT", sep.outputs[eje], foco), 2 * mv.lejos), 0.5), uv.inputs[eje])
+    for eje in "XY":                                     # el foco va con la cámara, cuadro por cuadro
+        foco = nn.nuevo("ShaderNodeValue")
+        VA["focos"].append(("XY".index(eje), foco.outputs[0]))
+        nn.l.new(nn.math("ADD", nn.math("DIVIDE", nn.math("SUBTRACT", sep.outputs[eje], foco.outputs[0]), 2 * mv.lejos), 0.5), uv.inputs[eje])
     if copia:
         fase = nn.math("ADD", fase, nn.math("ADD", nn.math("MULTIPLY", sep.outputs["X"], M.ONDA[0]), nn.math("MULTIPLY", sep.outputs["Y"], M.ONDA[1])))
     tex = nn.nuevo("ShaderNodeTexImage", interpolation="Cubic", extension="EXTEND")
@@ -190,11 +194,11 @@ def armar(escena, a, lugar, carpeta):
     U.formas.FRANJA = tuple(d["grados"]) if d and not d.get("entera") else FRANJA
     VA.clear()
     if lugar.get("mece"):
-        mv = SimpleNamespace(**{k: lugar["mece"][k] for k in ("fuerza", "foco", "cerca", "lejos")}, parejo=lugar["mece"].get("parejo"))
+        mv = SimpleNamespace(**{k: lugar["mece"][k] for k in ("fuerza", "lejos")}, parejo=lugar["mece"].get("parejo"))
         with np.load(lugar["mece"]["mapas"]) as z:
-            mv.t, mv.mapas = z["t"], z["mapas"]
+            mv.t, mv.mapas, mv.focos = z["t"], z["mapas"], z["focos"]
         VA.update(mece=mv, estorbos=[(np.asarray(X, float), float(r)) for X, r in lugar["mece"].get("estorbos", [])], celdas=[], matas=set(),
-                  relojes=[])
+                  relojes=[], focos=[])
     _armar(escena, a, lugar, carpeta)
     if not VA:
         print("el pasto, quieto", flush=True)
@@ -202,41 +206,45 @@ def armar(escena, a, lugar, carpeta):
     img = bpy.data.images.new("mece", M.LADO, M.LADO, alpha=False, float_buffer=True, is_data=True)
     VA["imagen"] = img
     celdas, VA["celdas"] = VA["celdas"], len(VA["celdas"])
+    movidas = 0
     for i in range(len(celdas)):
         d, celdas[i] = celdas[i], None                # ya puesto en la malla, no hace falta dos veces
+        if not d[:, 3].any():                         # lejos de todas las cámaras: sin los datos, Blender lee 0 y no se mueve
+            continue
+        movidas += 1
         me = bpy.data.objects[f"cesped-{i}"].data
         if len(me.vertices) != len(d):
             raise RuntimeError(f"cesped-{i}: {len(me.vertices)} vértices y {len(d)} raíces")
         me.attributes.new("raiz", "FLOAT_VECTOR", "POINT").data.foreach_set("vector", np.ascontiguousarray(d[:, :3]).ravel())
         for k, clave in ((3, "cede"), (4, "fase")):
             me.attributes.new(clave, "FLOAT", "POINT").data.foreach_set("value", np.ascontiguousarray(d[:, k]))
-    desplazar(bpy.data.objects["cesped-0"].data.materials[0], False)
+    if celdas:
+        desplazar(bpy.data.objects["cesped-0"].data.materials[0], False)
     for m in VA["matas"]:
         desplazar(m, True)
-    print(f"el pasto se mece: fuerza {VA['mece'].fuerza} rad, {VA['celdas']} celdas y {len(VA['matas'])} materiales de matas", flush=True)
+    print(f"el pasto se mece: fuerza {VA['mece'].fuerza} rad, {movidas} de {VA['celdas']} celdas y {len(VA['matas'])} materiales de matas", flush=True)
 
 
-def poner_viento(t: float) -> None:
-    """El pasto en el tiempo t del viento."""
+def poner_viento(i: int) -> None:
+    """El pasto con el mapa i del viento, en su instante y alrededor de su foco."""
     img = VA["imagen"]
     px = np.zeros((M.LADO, M.LADO, 4), np.float32)
     mv = VA["mece"]
-    i = int(np.argmin(np.abs(mv.t - t)))
-    if abs(mv.t[i] - t) > 1e-6:
-        raise RuntimeError(f"no hay un mapa del viento para t = {t}")
     px[..., :2] = mv.mapas[i]
     px[..., 3] = 1.0
     img.pixels.foreach_set(px.ravel())
     img.update()
     for r in VA["relojes"]:
-        r.default_value = 2 * math.pi * M.PULSO * t
+        r.default_value = 2 * math.pi * M.PULSO * float(mv.t[i])
+    for eje, f in VA["focos"]:
+        f.default_value = float(mv.focos[i][eje])
 
 
 def dibujar(escena, trabajos, poner, nombre=str):
     def con_viento(t):
         poner(t)
-        if VA:
-            poner_viento(t["t"])
+        if "imagen" in VA:
+            poner_viento(t["mece"])
         memoria("cuadro")
     _dibujar(escena, trabajos, con_viento, nombre)
 

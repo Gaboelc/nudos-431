@@ -434,7 +434,9 @@ def toma(version: str, formato: str = "1080", cuadros=range(CUADROS), muestras: 
     if L["mece"]:
         m, ts = M.de_lote(L["mece"]), [j["t"] for j in L["cuadros"]["trabajos"]]
         L["mece"]["mapas"] = str(destino / "mapas.npz")
-        np.savez(L["mece"]["mapas"], t=np.array(ts), mapas=np.stack([m.mapa(t) for t in ts]))
+        np.savez(L["mece"]["mapas"], t=np.array(ts), mapas=np.stack([m.mapa(t) for t in ts]), focos=np.array([[*m.foco, 0.0]] * len(ts)))
+        for i, j in enumerate(L["cuadros"]["trabajos"]):
+            j["mece"] = i
     lote = {"motor": motor, "ajustes": {**AJUSTES_MOTOR[motor], "muestras": muestras or 24, "sin_temblor": True},
             "ancho": W, "alto": H, "salida": str(destino), "lugares": [L]}
     ruta = destino / "lote.json"

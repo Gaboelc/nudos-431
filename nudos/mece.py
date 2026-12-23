@@ -1,5 +1,5 @@
-"""El pasto cercano que se mece apenas con el viento de la escena: una prueba (Gabriel, 22 dic; tasks/t/prueba-pasto.md),
-apagada si el lote no la pide.
+"""El pasto cercano que se mece un poco con el viento de la escena (Gabriel, 23 dic: «Sí, que se meza»;
+tasks/t/prueba-pasto.md): las cuentas. Qué escenas y qué tomas lo llevan, en nudos/mece33.py.
 
 Solo numpy, como nudos/pasto.py y nudos/escenas.py, porque Blender no trae más; el viento se pide solo en `de_lote`, que
 corre fuera de Blender. Todo va en diámetros de cuerda (1 d = 8 mm), con la tierra en z = 0, y
@@ -10,8 +10,8 @@ el tiempo, en segundos.
   los últimos `RESPUESTA` s, lo que tarda una brizna en seguirlo. No guarda estado: cualquier cuadro se pide solo.
 - **Cada brizna gira alrededor de su raíz,** más cuanto más cerca de la punta (`doblar`): la raíz no se mueve y el largo casi
   no cambia. Las largas ceden más que las cortas y cada una se mece un poco a su paso (`briznas`).
-- **Solo el pasto cercano:** entero hasta `cerca` d del foco y nada desde `lejos`. El suelo, la tierra y las hojas caídas no
-  se mueven nunca.
+- **Solo el pasto cercano:** entero hasta `cerca` d del foco y nada desde `lejos`. En las escenas, el foco es la cámara
+  (`Mece.desde`). El suelo, la tierra y las hojas caídas no se mueven nunca.
 - **Nada toca la cuerda:** junto a lo que no se puede atravesar (la cuerda, la estaca) el pasto se queda quieto (`calma`).
 
 render/blender/mece.py hace esta misma cuenta en la tarjeta, sin guardar una malla por cuadro: el doblez de cada cuadro va en
@@ -23,7 +23,7 @@ Va aparte a propósito: nudos/pasto.py, nudos/escenas.py y render/blender/utiler
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
 import numpy as np
@@ -56,21 +56,28 @@ FUERZAS = {"apenas": 0.10, "un-poco-mas": 0.20, "el-doble": 0.40}
 
 @dataclass
 class Mece:
-    """El movimiento del pasto de una escena. `foco`: el punto del suelo que se mira."""
+    """El movimiento del pasto de una escena, cerca de `foco` (en planta) y de su altura `alto`: el punto del suelo que se mira
+    (la prueba) o la cámara (`desde`)."""
     campo: Campo
     fuerza: float
     foco: tuple[float, float]
     cerca: float = 110.0
     lejos: float = 300.0
+    alto: float = 0.0
 
     def __post_init__(self):
-        w = self.campo
+        w = getattr(self.campo, "campo", self.campo)      # el que cambia de dirección (escenas33/viento.py, `Gira`) lleva otro adentro
         # El viento más fuerte de la escena, sin su turbulencia: ahí el doblez vale la fuerza.
         self.tope = (w.media + max((r.sube for r in w.rachas), default=0.0)) * float(w.perfil(ALTURA * 0.008))
 
+    def desde(self, pos) -> Mece:
+        """El mismo movimiento, visto desde una cámara en `pos`: se cuenta lo lejos que queda de ella cada lugar."""
+        return replace(self, foco=(float(pos[0]), float(pos[1])), alto=float(pos[2]))
+
     def alcance(self, x, y) -> np.ndarray:
         """Cuánto se mueve el pasto de cada lugar: 1 cerca del foco y 0 lejos."""
-        return 1.0 - P.suave(np.hypot(np.asarray(x, float) - self.foco[0], np.asarray(y, float) - self.foco[1]), self.cerca, self.lejos)
+        d = np.hypot(np.asarray(x, float) - self.foco[0], np.asarray(y, float) - self.foco[1])
+        return 1.0 - P.suave(np.hypot(d, self.alto), self.cerca, self.lejos)
 
     def doblez(self, x, y, t: float) -> np.ndarray:
         """Cuánto (rad) y hacia dónde se dobla el pasto en cada lugar, en el tiempo t: (n, 2), en planta."""
@@ -138,15 +145,41 @@ def briznas(nivel: int, V, estorbos=None, cede=CEDE) -> dict:
             "fase": np.repeat(fase, nv).astype(np.float32)}
 
 
+def vecinos(Q, eje, tope: float) -> np.ndarray:
+    """Los puntos de Q que pueden estar a menos de `tope` de alguno de `eje`, en planta: los demás no se miran."""
+    q, c = (np.floor(np.asarray(X, float)[:, :2] / tope).astype(int) for X in (Q, eje))
+    a, lados = c.min(0) - 1, c.max(0) - c.min(0) + 3
+    hay = np.zeros(lados, bool)
+    for dx in (0, 1, 2):
+        for dy in (0, 1, 2):
+            hay[c[:, 0] - a[0] - 1 + dx, c[:, 1] - a[1] - 1 + dy] = True
+    q -= a
+    i = np.flatnonzero(((q >= 0) & (q < lados)).all(1))
+    return i[hay[q[i, 0], q[i, 1]]]
+
+
 def cerca_de(Q, eje, tope: float) -> np.ndarray:
     """La distancia de cada punto de Q (n, k) al más cercano de `eje` (m, k), y `tope` si es más. Sin scipy."""
     Q, eje = np.asarray(Q, float), np.asarray(eje, float)
     out = np.full(len(Q), float(tope))
+    if not len(Q) or not len(eje):
+        return out
+    van = vecinos(Q, eje, tope)
     # El eje por tramos seguidos: cada uno mira solo los puntos de su caja.
     for E_ in np.array_split(eje, max(1, len(eje) // 64)):
-        i = np.flatnonzero(((Q > E_.min(0) - tope) & (Q < E_.max(0) + tope)).all(1))
+        i = van[((Q[van] > E_.min(0) - tope) & (Q[van] < E_.max(0) + tope)).all(1)]
         for j in np.array_split(i, max(1, len(i) // 20000)):
             out[j] = np.minimum(out[j], np.sqrt(((Q[j, None] - E_[None]) ** 2).sum(-1).min(1)))
+    return out
+
+
+def alcanza(xy, desde, lejos: float) -> np.ndarray:
+    """Los lugares xy (n, 2) que quedan a menos de `lejos` d de alguna de las cámaras `desde` (m, 3): los demás no se mueven en
+    ningún cuadro."""
+    xy, desde = np.asarray(xy, float), np.unique(np.round(np.asarray(desde, float) / 5.0), axis=0) * 5.0
+    out = np.zeros(len(xy), bool)
+    for c in desde:
+        out |= ((xy - c[:2]) ** 2).sum(1) + c[2] ** 2 < (lejos + 5.0) ** 2
     return out
 
 
@@ -194,12 +227,18 @@ def matas(puntos: dict, alcances, estorbos=None, parejo=None, tanda: int = 0) ->
 def hueco(pos, M, eje) -> np.ndarray:
     """Lo que hay de cada mata, tomada como un cilindro de su alto y su alcance (M), al eje de una cosa."""
     pos, M, eje = (np.asarray(a, float) for a in (pos, M, eje))
-    eje = eje[::max(1, len(eje) // 400)]
-    out = []
-    for p, m in zip(np.array_split(pos, len(pos) // 1000 + 1), np.array_split(M, len(pos) // 1000 + 1)):
-        plano = np.hypot(p[:, None, 0] - eje[None, :, 0], p[:, None, 1] - eje[None, :, 1])
-        out.append(np.hypot(np.maximum(plano - m[:, 1:], 0), np.maximum(eje[None, :, 2] - p[:, 2:] - m[:, :1], 0)).min(1))
-    return np.concatenate(out)
+    out = np.full(len(pos), 1e9)
+    if not len(pos) or not len(eje):
+        return out
+    # Más lejos que esto ya se mece entera (`matas`).
+    van = vecinos(pos, eje, float(M[:, 1].max() + SE_CORRE * M[:, 0].max()) + 5.0)
+    for E_ in np.array_split(eje, len(eje) // 400 + 1):
+        for i in np.array_split(van, len(van) // 1000 + 1):
+            p, m = pos[i], M[i]
+            plano = np.hypot(p[:, None, 0] - E_[None, :, 0], p[:, None, 1] - E_[None, :, 1])
+            h = np.hypot(np.maximum(plano - m[:, 1:], 0), np.maximum(E_[None, :, 2] - p[:, 2:] - m[:, :1], 0)).min(1)
+            out[i] = np.minimum(out[i], h)
+    return out
 
 
 def cede_en_mata(z, cede, tope: float | None = CEDE[1]) -> np.ndarray:
