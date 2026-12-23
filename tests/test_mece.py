@@ -126,3 +126,65 @@ def test_el_viento_del_lote_es_el_de_la_escena():
     X = np.array([[10.0, 20.0, 125.0]])
     assert np.allclose(m.campo.velocidad(X, 4.0), c.velocidad(X, 4.0))
     assert m.tope == pytest.approx((T.MEDIA + 3.4) * math.log(1.06 / 0.06) / math.log(1.96 / 0.06))
+
+
+# --------------------------------------------------------------------------
+# La medida del parpadeo (nudos/prueba_pasto.py), con una tierra de mentira
+# --------------------------------------------------------------------------
+def _tierra_de_mentira(cams, W, H, corre=lambda k: 0.0, ruido=0.0):
+    """Los cuadros de una foto suave en z = 0, vista por cada cámara; `corre`: cuánto se mueve la foto (d) en cada cuadro."""
+    from nudos import prueba_pasto as Q
+    rng = np.random.default_rng(5)
+    v, u = np.mgrid[0:H, 0:W] + 0.5
+    Is, Gs = [], []
+    for k, c in enumerate(cams):
+        G = Q._tierra(c, W, H)
+        g = np.linalg.inv(G) @ np.stack([u.ravel(), v.ravel(), np.ones(u.size)])
+        x, y = g[0] / g[2] + corre(k), g[1] / g[2]
+        I = 120 + 30 * np.sin(x / 1.7) * np.cos(y / 2.3) + 20 * np.sin(0.4 * x + 0.3 * y)
+        Is.append((I + ruido * rng.normal(size=I.size)).reshape(H, W))
+        Gs.append(G)
+    return Is, Gs
+
+
+@pytest.fixture(scope="module")
+def cams():
+    """Tres cuadros seguidos de una cámara que gira despacio y mira al suelo."""
+    out = []
+    for a in np.radians([0.0, 0.05, 0.1]):
+        out.append({"pos": [60 * math.sin(a), -60 * math.cos(a), 45.0], "mira": [0.0, 0.0, 0.0], "fov": 34.0})
+    return out
+
+
+def test_la_medida_no_cuenta_la_camara_y_da_el_ruido(cams):
+    from nudos import prueba_pasto as Q
+    W, H = 288, 168
+    medio = np.zeros((H, W), bool)
+    medio[24:-24, 24:-24] = True
+    quieta = Q._nivel(Q._resto(*_tierra_de_mentira(cams, W, H), 1), medio)
+    assert quieta < 0.05
+    # Un ruido parejo de desviación s da cerca de s: algo menos, porque llevar los vecinos al cuadro los suaviza.
+    con = Q._nivel(Q._resto(*_tierra_de_mentira(cams, W, H, ruido=2.0), 1), medio)
+    assert 1.6 < con < 2.1
+
+
+def test_con_la_referencia_se_separa_lo_que_se_mueve(cams):
+    from nudos import prueba_pasto as Q
+    W, H = 288, 168
+    medio = np.zeros((H, W), bool)
+    medio[24:-24, 24:-24] = True
+    corre = lambda k: 0.25 * (k == 1)                     # noqa: E731  (un cuarto de d de ida y vuelta: 2 mm)
+    ruidosa = Q._resto(*_tierra_de_mentira(cams, W, H, corre, 1.0), 1)
+    limpia = Q._resto(*_tierra_de_mentira(cams, W, H, corre), 1)
+    assert Q._nivel(limpia, medio) > 1.5                  # el movimiento solo ya cuenta
+    assert 0.8 < Q._nivel(ruidosa - limpia, medio) < 1.05   # y quitado, queda el ruido
+
+
+def test_las_zonas_de_la_toma_no_se_pisan():
+    from nudos import prueba_pasto as Q
+    if not Q.LOTE.exists():
+        pytest.skip("falta el lote del asta (D:/nudos)")
+    L = Q.lugar()
+    z, _ = Q._zonas(L, Q.camaras(L)[0], 480, 270)
+    assert not (z["mece"] & z["atras"]).any() and not (z["mece"] & z["quieto"]).any()
+    assert z["mece"].mean() > 0.4 and z["quieto"].mean() > 0.01 and z["atras"].any()
