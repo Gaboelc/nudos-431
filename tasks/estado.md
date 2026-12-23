@@ -74,7 +74,7 @@ Lo que dibuja el diagrama del tablero. Estado: hecho, ahora, sigue o después. �
 
 | Frente | Archivo | Dónde va | Lo que lo bloquea |
 |---|---|---|---|
-| El atado de los 33 | `tasks/t/atado-33.md` | En `main` (640a7806); siete piezas ya en la carpeta de su nudo. El fugitivo ató con su apretado; la media llave del árbol se ata otra vez, sin el gancho | Que Gabriel vea el fugitivo, y sellar |
+| El atado de los 33 | `tasks/t/atado-33.md` | En `main` (640a7806); siete piezas ya en la carpeta de su nudo. El fugitivo ató con su apretado y la media llave del árbol, sin el gancho. La rama `atado-33-media-llave` (baca5f2d), lista para la suite entera | Que Gabriel vea el fugitivo, y sellar |
 | Los nudos de dos cuerdas | `tasks/t/dos-cuerdas.md` | El prusik, en `claude/prusik-sobre-main-2`: la ficha y el movimiento, aprobados | El filtro 1 con cuerda |
 | Los nudos que no ataban | `tasks/t/no-atan.md` | Los ocho, en `main` (7a4da749). Falta la eslinga de barril, que nunca ató: su guía propia, sin motor por ahora | La guía, y después el motor (de 8 a 13 h cada prueba) |
 | Las escenas de los 33 | `tasks/t/escenas-33.md` | En `main` (e973f4a3), apagadas. El saco, el balde y el puño de mono, aprobados. Se rehacen la liberación (el apretado C), el atado de leña (el nudo en el medio y de frente) y el perímetro (casi sin aire al tensarse), y vuelven a Gabriel | Esas tres previas y conectar el dibujo de cada una en el video |
