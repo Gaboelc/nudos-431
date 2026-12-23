@@ -20,7 +20,6 @@ Para que lo veas, sin nada que decidir:
 ## Ahora
 
 - **El 4K del as de guía con el prusik corregido** (22 dic; el filtro 1 del prusik, pasado; **espera** la segunda tanda y el turno de la tarjeta): de 2:41 a 2:47, dibujado otra vez («Sí, corregirlo»). Al mostrárselo, preguntarle si el de antes ya está en YouTube: habría que subirlo de nuevo.
-- **La media llave en el árbol de la tienda, la escena entera** (23 dic, de las escenas; lista): `D:/nudos/escenas-33/arbol-f-3-h.mp4` y `arbol-f-3-v.mp4`, 31 s cada una, sin voz. Se ata, se aprieta sin el gancho, y a los 19 s una toma nueva mira la cuerda desde arriba durante la ráfaga: el tirón se ve a los 27 s y el nudo no se corre. En esa toma, el nudo se ve pequeño en la horizontal; de cerca está de los 12 a los 16 s. La tienda es una caja quieta: su tela se mueve cuando entre la segunda tanda. Recomendación: aprobar las dos.
 - **Borrar lo que ya no se usa** (22 dic; sin apuro; **espera** a que no-atan cierre la eslinga de barril: `wt-main` todavía cambió hoy a las 17:54): `D:/nudos/no-atan/wt-main` y `wt-previa` (66 MB cada una, dos copias de prueba del código) y, cuando se corrija el video del as de guía, `D:/nudos/prusik/ensayo-corte` (3,7 GB). `wt-previa` tiene cuatro archivos sin guardar en git; la sesión los comparó con `main` y ya están ahí.
 - **Los videos en 4K:** no se corren hasta que estén las previas de los 36 y T19 («Entonces si no son el video final para que lo voy a correr?», 10 dic); `D:/nudos/render-4k.ps1` se pone al día antes.
 
