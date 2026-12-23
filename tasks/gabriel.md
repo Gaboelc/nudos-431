@@ -10,9 +10,6 @@ Lo que la gestora elige con la opción recomendada mientras no estás («Me teng
 - **Marcar como al día el atado del as de guía y del amarre cuadrado** (la tomó la gestora): salen idénticos a los guardados. Se hace con una copia antes, y solo si no obliga a dibujar otra vez los videos.
 
 
-Para que lo veas, sin nada que decidir:
-
-- **El prusik del toldo del comedor, corregido** («Sí, corregirlo», 22 dic): la gaza va por encima de los tramos, como en su ficha, y el nudo entra entero en las dos tomas de cerca; antes quedaba cortado, y en el reel no salía. Antes y ahora, en dibujo sencillo: `D:/nudos/prusik/cumbrera/nudo-antes-y-ahora.png` y `tomas-antes-y-ahora.png`.
 
 ## Ahora
 
