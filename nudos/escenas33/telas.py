@@ -90,12 +90,12 @@ def ya_sopla(campo: Campo) -> Campo:
     return replace(campo, desde=-1000.0)
 
 
-def _guardar(c: Conjunto, ruta, X: list, f: int, dura: float) -> None:
+def _guardar(c: Conjunto, ruta, X: list, f: int, dura: float, **mas) -> None:
     ruta = Path(ruta)
     nueva = ruta.with_suffix(".nueva.npz")
     antes = {} if c._x1 is None else {"x1": c._x1, "v1": c._v1, "dt1": c._dt1}
     np.savez(nueva, X=np.asarray(X, np.float32).reshape(len(X), c.N, 3), f=f, dura=dura, x=c.x, v=c.v, t=c.t,
-             cuenta=[c.newton, c.sin_converger, c.partidos], **antes)
+             cuenta=[c.newton, c.sin_converger, c.partidos], **antes, **mas)
     nueva.replace(ruta)
 
 
@@ -122,12 +122,15 @@ def mover(c: Conjunto, campo: Campo, segundos: float, previo: float = PREVIO, an
     dt = 1.0 / (FPS * SUBPASOS)
     t0 = time.time()
     va = _retomar(c, guarda)
-    if asienta and va is None:
-        c.aire = None
-        for freno in (200.0, 40.0, 10.0):
-            c.visc = freno * c.masa
-            for _ in range(int(round(asienta / 3 / dt))):
-                c.paso(dt)
+    frenos = np.repeat((200.0, 40.0, 10.0), int(round(asienta / 3 / dt)))
+    ya = 0 if va is None else int(va.get("asentado", len(frenos)))
+    if ya < len(frenos):
+        va, c.aire = None, None
+        for i in range(ya, len(frenos)):
+            c.visc = frenos[i] * c.masa
+            c.paso(dt)
+            if guarda is not None and i % 15 == 14:
+                _guardar(c, guarda, [], 0, 0.0, asentado=i + 1)
         c.visc = 0.0
         c.parar()
         aviso(f"  {nombre}: asentada en {time.time() - t0:.0f} s, {c.sin_converger} sin converger", flush=True)
