@@ -29,20 +29,37 @@ def escena_de(ap: dict):
                     ap.get("datos") or {}, ap.get("visible"), ap.get("h"))
 
 
-def preparar(ap: dict, escena: str, slug: str, ks: list[int], carpeta: Path, aviso=print) -> tuple[dict, dict]:
-    """Lo que no cambia entre cuadros: el lugar sin la copia del nudo, como lo lee render/blender/lugares.py, y lo que cada
-    cuadro de `ks` lleva ya preparado (la tela que mueve la cuerda, que se suaviza con los de al lado)."""
+def _mira(camara: dict) -> dict:
+    """La cámara del video como la lee el lote de Blender."""
+    return {"pos": [float(x) for x in camara["pos"]], "mira": [float(x) for x in camara["target"]], "fov": float(camara["fov"])}
+
+
+def clave_pasto(ap: dict, c, aspecto: float) -> str | None:
+    """Lo que el pasto que se mece le agrega a la huella del cuadro c del video (`mece33.clave`), o None."""
+    from . import mece33
+    return mece33.clave(ap["escena"], ap, c.practica, _mira(c.camara), aspecto) if ap["escena"] in mece33.VIENTOS else None
+
+
+def preparar(ap: dict, escena: str, slug: str, vistos: list, carpeta: Path, aspecto: float,
+             aviso=print) -> tuple[dict, dict, list[dict]]:
+    """Lo que no cambia entre cuadros: el lugar sin la copia del nudo, como lo lee render/blender/lugares.py. Y lo que ya está
+    preparado de `vistos`, los cuadros del video que se dibujan (cuadro de la escena y cámara): por cuadro de la escena, la
+    tela que mueve la cuerda, que se suaviza con los de al lado, y por cuadro del video, el pasto que se mece."""
+    from . import mece33
     from . import lugares as L
     from .escenas33 import dibujo as D
     l = D.lugar_sin_su_nudo(escena, slug)
     datos = L.preparar(l, Path(carpeta) / "mallas", aviso)
+    ks, e = sorted({k for k, _ in vistos}), escena_de(ap)
+    trabajos = [{"k": k, "camara": _mira(c)} for k, c in vistos]
+    datos["cuadros"] = {"toldo": None, "trabajos": trabajos}
+    mece33.poner(datos, e, escena, Path(carpeta), aspecto, aviso)
     datos["cuadros"] = {"toldo": None}
-    ks = sorted(set(ks))
-    telas = D.telas_de(escena_de(ap), escena, ks, Path(carpeta) / "mallas")
+    telas = D.telas_de(e, escena, ks, Path(carpeta) / "mallas")
     for o in datos["objetos"]:
         if o["nombre"] in telas[0]:
             o["cuello"] = telas[0][o["nombre"]]
-    return datos, {k: {"telas": t} for k, t in zip(ks, telas) if t}
+    return datos, {k: {"telas": t} for k, t in zip(ks, telas) if t}, [{"mece": t["mece"]} if "mece" in t else {} for t in trabajos]
 
 
 def _pesos(pasos: list, taus) -> list[np.ndarray]:

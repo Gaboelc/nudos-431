@@ -257,6 +257,7 @@ def rutas(modelo, mo, mallas, carpeta: Path) -> tuple[list, dict, dict]:
     """La ruta del render de cada cuadro (las de un cuadro quieto, la de su render), por cuadro; el
     render de cada cuadro quieto, con su lote, y la información de cada escena. Cuadros iguales
     comparten ruta. La mesa de cada escena cubre también la utilería de sus planos."""
+    from . import practica33 as D33, utileria as U
     from .aspecto import focos
     from .video import FORMATOS, _clave, _huella, velocidad_vista
     F = FORMATOS[mo.formato]
@@ -272,8 +273,10 @@ def rutas(modelo, mo, mallas, carpeta: Path) -> tuple[list, dict, dict]:
             continue
         if p.tipo == "practica":
             base = _base_practica(mo, modelo.spec.slug)
+            de_33 = modelo.spec.slug not in U.LUGAR_DE
             for j, c in enumerate(lista):
-                out[p.desde + j] = carpeta / f"p-{_clave_practica(c, base)}{EXT}"
+                pasto = D33.clave_pasto(mo.practica, c, F["tam"][0] / F["tam"][1]) if de_33 else None
+                out[p.desde + j] = carpeta / f"p-{_clave_practica(c, base if pasto is None else _huella(base, pasto))}{EXT}"
             continue
         fs = focos(lista, F["fps"])
         base = _base_plano(escenas, p)
@@ -625,11 +628,11 @@ def _preparar_tanda(ks: list, carpeta: str) -> list:
     return U.preparar_cuadros(_LUGAR, _AP, [(k, "", "") for k in ks], Path(carpeta))["trabajos"]
 
 
-def _dar_tanda(parte: list, hechos: list, ruta: Path) -> None:
-    """Le deja a Blender una tanda ya preparada: cada cuadro con su cámara y dónde se escribe. Va con otro nombre y
-    se renombra, para que no la lea a medias."""
+def _dar_tanda(parte: list, hechos: list, ruta: Path, mas: dict | None = None) -> None:
+    """Le deja a Blender una tanda ya preparada: cada cuadro con su cámara, dónde se escribe y lo suyo de `mas`, por ruta. Va
+    con otro nombre y se renombra, para que no la lea a medias."""
     por_k = {t["k"]: t for t in hechos}
-    out = [{**por_k[c.practica], "salida": str(_escribe(r)),
+    out = [{**por_k[c.practica], **(mas or {}).get(r, {}), "salida": str(_escribe(r)),
             "camara": {"pos": [float(x) for x in c.camara["pos"]], "mira": [float(x) for x in c.camara["target"]],
                        "fov": float(c.camara["fov"])}} for r, c in parte]
     tmp = ruta.with_suffix(".tmp")
@@ -662,7 +665,7 @@ def _dibujar_practica(modelo, mo, rr, falta, aviso=print) -> None:
     if not pend:
         return
     slug = modelo.spec.slug
-    trabajo = carpeta_cuadros(slug) / f"practica-{mo.formato}"
+    trabajo, mas = carpeta_cuadros(slug) / f"practica-{mo.formato}", {}
     shutil.rmtree(trabajo, ignore_errors=True)
     if slug in U.LUGAR_DE:
         l = U.lugar(U.LUGAR_DE[slug])
@@ -673,7 +676,9 @@ def _dibujar_practica(modelo, mo, rr, falta, aviso=print) -> None:
         guion_blender = U.RENDER_UTILERIA if slug in PILOTOS_HECHOS else RAIZ / GUION_UTILERIA_AJUSTES
     else:
         escena = modelo.spec.video.aplicacion.escena
-        datos, fijo = D33.preparar(mo.practica, escena, slug, [c.practica for _, c in pend], trabajo, aviso)
+        datos, fijo, suyo = D33.preparar(mo.practica, escena, slug, [(c.practica, c.camara) for _, c in pend], trabajo,
+                                         F["tam"][0] / F["tam"][1], aviso)
+        mas = {r: x for (r, _), x in zip(pend, suyo)}
         iniciar, con, preparar_tanda, guion_blender = D33.iniciar, (mo.practica, escena, fijo), D33.tanda, D33.GUION
     datos["aspecto"] = {**datos["aspecto"], **aspecto_practica(slug)}
     datos["tomas"] = []
@@ -704,7 +709,7 @@ def _dibujar_practica(modelo, mo, rr, falta, aviso=print) -> None:
                     f = pool.submit(preparar_tanda, list(dict.fromkeys(c.practica for _, c in t)),
                                     str(carpeta / f"{i:05d}"))
                     f.add_done_callback(grupo.al_terminar(
-                        lambda hechos, t=t, i=i: _dar_tanda(t, hechos, carpeta / f"{i:05d}.json")))
+                        lambda hechos, t=t, i=i: _dar_tanda(t, hechos, carpeta / f"{i:05d}.json", mas)))
             return _Blender(guion_blender, lote, [r for r, _ in parte], soltar, GPU_PRACTICA), dar
         _Grupo(aviso, f"{slug}, {mo.formato}, En la práctica", len(pend), "practica").dibujar(
             pend, abrir, cuantos_blender(True, F["tam"], len(pend)))

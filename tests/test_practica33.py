@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 
 from nudos import RAIZ, armado as A, lugares as L, planos as PL, practica33 as D33, prueba_falla as PF, utileria as U, video as V
-from nudos.escenas33 import EN_EL_VIDEO, dibujo as D
+from nudos.escenas33 import dibujo as D
 from nudos.escenas33.pieza import Escena33
 
 N = 6
@@ -67,9 +67,10 @@ def test_el_lugar_va_sin_la_copia_del_nudo(guardada, tmp_path, monkeypatch):
     _, ap = guardada
     vistos = []
     monkeypatch.setattr(L, "preparar", lambda l, d, aviso=print: vistos.append(l) or {"aspecto": {}, "objetos": []})
-    datos, fijo = D33.preparar(ap, "linterna-en-la-entrada", "presilla-de-alondra", [3, 1, 3], tmp_path)
+    cam = {"pos": [100.0, 0.0, 50.0], "target": [0.0, 0.0, 20.0], "fov": 34.0}
+    datos, fijo, suyo = D33.preparar(ap, "linterna-en-la-entrada", "presilla-de-alondra", [(3, cam), (1, cam), (3, cam)], tmp_path, 16 / 9)
     assert vistos[0].clave == PL.LUGAR["linterna-en-la-entrada"] and "presilla-de-alondra" not in [n[1] for n in vistos[0].nudos]
-    assert datos["cuadros"] == {"toldo": None} and fijo == {}
+    assert datos["cuadros"] == {"toldo": None} and fijo == {} and suyo == [{}] * 3 and "mece" not in datos
 
 
 class _Aqui:
@@ -147,10 +148,27 @@ def test_el_dibujo_de_los_33_entra_en_su_huella_y_no_en_la_de_los_pilotos(monkey
     assert [s for s in slugs if A._base_practica(mo, s) != antes[s]] == ["presilla-de-alondra"]
 
 
-def test_las_que_entran_al_video_no_piden_lo_que_todavia_no_sabe():
-    """En el video, el pasto todavía no se mece: las escenas con viento esperan."""
-    from nudos.mece33 import VIENTOS
-    assert not EN_EL_VIDEO & set(VIENTOS)
+def test_el_pasto_que_se_mece_llega_a_cada_cuadro_y_a_su_huella(monkeypatch, tmp_path):
+    """En las escenas con viento, cada cuadro del video lleva su mapa, y el que lo tiene cambia de huella."""
+    from nudos import mece33 as M3
+    monkeypatch.setattr(L, "preparar", lambda l, d, aviso=print: {"clave": l.clave, "aspecto": {}, "objetos": []})
+
+    def poner(datos, e, escena, carpeta, aspecto, aviso):
+        for t in datos["cuadros"]["trabajos"]:
+            t["mece"] = t["k"] * 10
+        return True
+    monkeypatch.setattr(M3, "poner", poner)
+    e = _escena()
+    ap = {**e.pieza("asta-de-dos-palos"), "huella": "h"}
+    cam = {"pos": [100.0, 0.0, 50.0], "target": [0.0, 0.0, 20.0], "fov": 34.0}
+    _, _, suyo = D33.preparar(ap, "asta-de-dos-palos", "amarre-redondo", [(3, cam), (1, cam)], tmp_path, 16 / 9)
+    assert suyo == [{"mece": 30}, {"mece": 10}]
+    monkeypatch.setattr(M3, "clave", lambda esc, a, k, c, asp: f"{esc}-{k}-{c['mira'][2]}" if k > 2 else None)
+    assert [D33.clave_pasto(ap, SimpleNamespace(practica=k, camara=cam), 16 / 9) for k in (1, 3)] == [None, "asta-de-dos-palos-3-20.0"]
+    assert D33.clave_pasto({**ap, "escena": "saco-de-arroz"}, SimpleNamespace(practica=3, camara=cam), 16 / 9) is None
+    ruta = tmp_path / "t.json"
+    A._dar_tanda([("a.png", SimpleNamespace(practica=3, camara=cam))], [{"k": 3, "cuerdas": []}], ruta, {"a.png": {"mece": 30}})
+    assert json.loads(ruta.read_text(encoding="utf-8"))[0]["mece"] == 30
 
 
 # --------------------------------------------------------------------------
