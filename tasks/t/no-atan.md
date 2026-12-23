@@ -114,15 +114,15 @@ Falta:
 
 Gabriel, al ver los 36 terminados: «le falta apretarlos más». A esta sesión le tocan la mariposa alpina, la silla de bombero y el nudo aguja. Van antes que atar la eslinga entera, y se integran con los demás de los nueve, con una sola suite. El código está en `D:/nudos/no-atan/wt-main`.
 
-- **Lo hecho (9258c74b, subida, sin integrar):** cada nudo tiene su fila en `apretar.AJUSTES`, con campos nuevos (`sostiene`, `tira`, `dedos`) explicados en el comentario de la tabla. `apretar(..., junta=)` pasó a `ajuste=`, que recibe la fila entera. La silla salió de `APRETAR_POR_RONDAS` y el nudo aguja, de `APRETAR_CON_EL_MOTOR`: el video usa las rondas de la ficha.
+- **Lo hecho (hasta 777635e5, subida, sin integrar):** cada nudo tiene su fila en `apretar.AJUSTES`, con campos nuevos (`sostiene`, `tira`, `dedos`) explicados en el comentario de la tabla. `apretar(..., junta=)` pasó a `ajuste=`, que recibe la fila entera. La silla salió de `APRETAR_POR_RONDAS` y el nudo aguja, de `APRETAR_CON_EL_MOTOR`: el video usa las rondas de la ficha.
 - **Medido, sin pytest:** 0 fallas por los dos lados y los mismos cruces. La cuerda dentro del nudo: mariposa, de 100,5 a 72,8 d; silla, de 141,4 a 122,2; aguja, de 61,7 a 55,4. Desde el último paso del motor, de donde sale el video: de 116,8 a 70,5; de 134,2 a 121,5; de 63,7 a 55,4.
 - **La recta** desde lo que se sostiene llega a 0,6 d del cruce. Con 1,5, la cuerda hacía una S al salir del nudo; con 0,4, los cotes de la silla quedaban separados del centro.
-- **Guiones e imágenes:** `D:/nudos/no-atan/apretar/` (`real.py`, `video.py`, `medidas.py`, `lamina_simple.py`; `lamina-<slug>.png`).
+- **Guiones e imágenes:** `D:/nudos/no-atan/apretar/` (`real.py`, `video.py`, `medidas.py`, `lamina_simple.py`; `camara.py`, el terminado con la cámara de la ficha, sin navegador; `lamina-<slug>.png`).
 - [x] La mariposa alpina, aprobada (Gabriel, 22 dic: «Apruebo», con `lamina-mariposa-alpina.png`, 9258c74b).
 - [ ] La silla de bombero y el nudo aguja: la gestora se los muestra a Gabriel con las láminas sencillas.
-- [ ] El encuadre más cerca del terminado de la mariposa, `x: [-7.8, 7.8]`, `y: [-4.8, 17.8]` (la cuerda, de 2,1 a 3,1 mm impresos): va a la especificación solo si Gabriel dice que sí. El de la silla queda como está, porque las gazas ya ocupan todo el ancho.
+- [x] El terminado de la mariposa, más de cerca (Gabriel, 22 dic: «B, más de cerca»): `x: [-7.8, 7.8]`, `y: [-4.8, 17.8]`, solo en `terminado`. Con la cámara de la ficha, la cuerda pasa de 2,1 a 2,7 mm impresos y los dos firmes salen por el borde. La silla y el nudo aguja se quedan con su encuadre: en la silla, las gazas ya ocupan todo el ancho.
+- [x] Las puntas de los firmes hacían un doblez, porque sus tres últimos puntos se quedan quietos: se enderezan solo en el resultado (`_puntas_derechas`) y el nudo queda idéntico. En el video, el firme del nudo aguja ya no se quiebra.
 - [ ] Con el aviso de la gestora: `test_ajustes_apretado`, `test_apretado_por_rondas`, `test_apretar`, `test_largo_fijo`, `test_previa`; y la imagen de la ficha, con three.js, como una sola comprobación al final. Todo, con la hoja de la eslinga, en `turno.sh`.
-- [ ] En el video del nudo aguja, el firme hace un quiebre leve a la izquierda, lejos del nudo: ver si entra en el cuadro.
 
 ## Qué espera a Gabriel
 
