@@ -229,6 +229,43 @@ def hoja(ancho: int = 900) -> dict:
     return medidas
 
 
+# El pasto con el brillo de siempre y sin brillo («pasto_brillo» de render/blender/luz_practica.py), los dos con la luz C.
+PASTO = {"tienda-cerca": "La tienda, de cerca", "fogon-cerca": "El fogón, de cerca", "arroyo-cerca": "El arroyo, de cerca",
+         "cocina": "La cocina, de lejos", "arboles": "Los árboles, de lejos"}
+
+
+def dibujar_pasto(*claves: str) -> None:
+    from .prueba_aspecto_videos import TAM
+    for clave in claves or dict.fromkeys(t.split("-")[0] for t in PASTO):
+        _blender(clave, None, [("P", {"relleno": RELLENO_33, "pasto_brillo": 0.0})], _carpeta() / "pasto", TAM,
+                 base=_carpeta() / "siete" / clave)
+
+
+def lamina_pasto(ancho: int = 960) -> dict:
+    """El antes y el después de cada toma; la primera es la cuerda del perímetro en la estaca (`nudos.prueba_cinta`, «media»)."""
+    from PIL import Image, ImageDraw
+
+    from .prueba_aspecto_videos import DESTINO, _letra, terminado
+    base, alto, m, titulo, pie = _carpeta(), ancho * 9 // 16, 24, 84, 62
+    filas = {"anilla": "El viento en la estaca de la tienda", **PASTO}
+    hoja_ = Image.new("RGB", (m + 2 * (ancho + m), titulo + (alto + pie) * len(filas) + m), "white")
+    d, medidas = ImageDraw.Draw(hoja_), {}
+    for i, rotulo in enumerate(("Hoy, con la luz C", "El pasto sin brillo")):
+        d.text((m + i * (ancho + m), 16), rotulo, fill="#16202f", font=_letra(40, True))
+    for f, (toma, rotulo) in enumerate(filas.items()):
+        antes = base / "siete" / toma.split("-")[0] if toma in PASTO else base / "pasto"
+        for i, ruta in enumerate((antes / f"{toma}-C.png", base / "pasto" / f"{toma}-P.png")):
+            im = terminado(ruta)
+            x, y = m + i * (ancho + m), titulo + f * (alto + pie)
+            hoja_.paste(im.resize((ancho, alto), Image.Resampling.LANCZOS), (x, y))
+            q = medidas.setdefault(toma, {})["CP"[i]] = medida(np.asarray(im))
+            d.text((x, y + alto + 6), f"{rotulo}. Casi negro: {q['negro']:.0f} %", fill="#16202f", font=_letra(28, True))
+    hoja_.save(DESTINO / "pasto.png")
+    for toma, q in medidas.items():
+        print(toma, q)
+    return medidas
+
+
 def parpadeo(ls: list[np.ndarray]) -> dict[str, float]:
     """De los cuadros seguidos (L*, 0-100): `media`, lo que cada uno se aparta de la media del anterior y el que sigue, que
     casi quita el movimiento parejo; `peor`, el cuadro que más; y `todo`, lo mismo del brillo del cuadro entero, que es lo
@@ -261,5 +298,6 @@ def movimiento() -> dict:
 
 if __name__ == "__main__":
     {"preparar": preparar, "dibujar": dibujar, "lamina": lamina, "preparar-siete": preparar_siete, "hoja": hoja,
+     "dibujar-pasto": dibujar_pasto, "lamina-pasto": lamina_pasto,
      "preparar-movimiento": preparar_movimiento, "dibujar-siete": dibujar_siete, "dibujar-movimiento": dibujar_movimiento,
      "movimiento": movimiento}[sys.argv[1]](*sys.argv[2:])

@@ -19,7 +19,7 @@ import utileria as U  # noqa: E402
 from nudos.luz_practica import factores as cuenta  # noqa: E402
 
 TOPE = 0.3      # del HDRI, lo más que cuenta como relleno: el cielo y las hojas, sin el sol
-_mundo, _franja, _cielo = U.asp.mundo_campamento, U.franja, U.cielo
+_mundo, _franja, _cielo, _armar = U.asp.mundo_campamento, U.franja, U.cielo, U.armar
 
 
 def mundo(l, a, hdri):
@@ -96,4 +96,21 @@ def cielo():
     return U.mat("cielo-claro", cielo_claro) if U.S.lugar["aspecto"].get("relleno") else _cielo()
 
 
-U.asp.mundo_campamento, U.franja, U.cielo = mundo, franja, cielo
+# El pasto y las hierbas chicas; las hojas grandes del arroyo, no: ahí el brillo es de la hoja mojada.
+PASTO = ("cesped", "atlas-", "grass_", "m-grass", "m-celandine", "m-dandelion")
+
+
+def armar(escena, a, lugar, carpeta):
+    """El lugar de siempre y, con «pasto_brillo» en su aspecto, el pasto con ese reflejo: a contraluz, el de siempre (0,3)
+    deja las hojas casi blancas, y con cualquiera que no sea 0 pasa casi lo mismo (tasks/t/aspecto-videos.md)."""
+    _armar(escena, a, lugar, carpeta)
+    if "pasto_brillo" not in a:
+        return
+    for m in bpy.data.materials:
+        if m.name.startswith(PASTO) and m.node_tree is not None:
+            for n in m.node_tree.nodes:
+                if n.type == "BSDF_PRINCIPLED":
+                    n.inputs["Specular IOR Level"].default_value = a["pasto_brillo"]
+
+
+U.asp.mundo_campamento, U.franja, U.cielo, U.armar = mundo, franja, cielo, armar
