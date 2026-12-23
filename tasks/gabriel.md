@@ -32,6 +32,7 @@ Para hacer él, cuanto antes (21 dic, para no esperar a la imprenta al final):
 
 ## Cuando estén
 
+- **El perímetro que se tensa estaca por estaca** (23 dic, lo pediste; de las escenas): la cuerda se jala antes de cerrar cada ballestrinque, no al final. Se rehace la previa.
 - **El paso 4 del ocho doble** (23 dic, del atado): con el código de hoy, entre los segundos 4 y 11 una parte de la cuerda se levanta más que en la previa que aprobaste (hasta 2,7 gruesos de cuerda); empieza y termina igual. Se prepara una previa corta con los dos. Lámina: `D:/nudos/atar-33/sesion/sello-23dic/ocho-doble-4-dos-atados.png`.
 - **El apretado del rizo y el de la liberación rápida en el video** (23 dic, del atado): calculados hoy, sin fallas; se preparan previas cortas.
 - **La previa del pescador** (23 dic; **espera** la junta de los diez): su ficha apretada, aprobada; el movimiento del video todavía no lo ha visto. El atado del 21 dic está en `D:/nudos/dos-cuerdas/pescador-21dic`, sin el apretado; se ata otra vez con el código junto. Los del rizo y la vuelta de escota, aprobados el 20 dic, están en `rizo-final` y `escota-final`, y nunca se guardaron en `D:/nudos/cuadros`.
