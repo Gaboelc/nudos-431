@@ -1191,9 +1191,9 @@ TOMAS = {
                   "lado": (1.0, -0.7, 0.25)},
         "arbol-cerca": {"mira": (-372.0, 0.0, 125.0), "pos": (-347.0, -45.5, 134.0), "alto": 2.1, "angosto": (-364.0, 0.0, 125.0),
                         "lado": (1.0, -1.0, 0.25)},
-        # La ráfaga cruza la línea: se nota mirando a lo largo de ella, desde la tienda, un poco de lado para que no tape
-        # el nudo.
-        "arbol-rafaga": {"mira": (-350.0, 0.0, 130.0), "pos": (-269.6, -29.3, 157.8), "alto": 1.45},
+        # La ráfaga cruza la línea: se nota mirando a lo largo de ella, desde la tienda y desde arriba. La línea sale del
+        # cuadro por debajo del nudo, sin taparlo. Más de lado, el corrimiento va a lo largo de la cuerda y no se ve.
+        "arbol-rafaga": {"mira": (-345.0, 0.0, 130.0), "pos": (-255.2, 12.6, 172.3), "alto": 1.45},
         "arbol-viento": {"mira": (-260.0, 0.0, 140.0), "angosto": (-320.0, 0.0, 140.0), "pos": (-310.0, -390.0, 175.0),
                          "alto": 1.5},
         "arbol-lejos": {"mira": (-200.0, 0.0, 90.0), "pos": (-700.0, -560.0, 280.0), "alto": 1.6},

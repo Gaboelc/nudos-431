@@ -3220,14 +3220,17 @@ def test_el_viento_del_arbol_cambia_de_lado_y_mueve_la_linea_solo_hasta_los_cote
 
 
 def test_la_rafaga_del_arbol_cruza_el_cuadro_y_la_linea_no_tapa_el_nudo():
-    """Lo que mueve el motor (2,3 d de través, a media línea) se nota: en `arbol-viento` son unos 6 píxeles."""
+    """Lo que mueve el motor (1,7 d en x = -300) se nota de través a la línea dibujada: lo que corre a lo largo de ella no
+    se ve (así, una toma de 78 píxeles mostraba 15)."""
     from nudos import montaje as MO
     for asp, area, px in ((16 / 9, None, (1920, 1080)), (9 / 16, (0.05, 0.22, 0.95, 0.62), (1080, 1920))):
         c = PL.tomas(L.lugar("tienda"), None, asp, area)["arbol-rafaga"]
         ve = lambda *p: np.array(MO._proyectar(c, np.array(p), px))      # noqa: E731, B023
-        assert np.linalg.norm(ve(-325.0, -1.4, 137.0) - ve(-325.0, 0.0, 137.0)) > 20
+        a, b, corrida = ve(-300.0, 0.0, 144.0), ve(-305.0, 0.0, 142.8), ve(-300.0, -1.7, 144.0)
+        t = (b - a) / np.linalg.norm(b - a)
+        assert abs(np.linalg.det([t, corrida - a])) > 40
         nudo, linea = ve(-359.0, 0.0, 129.0), ve(-335.0, 0.0, 135.0)
-        assert linea[0] - nudo[0] > 0.05 * px[0] and 0.05 * px[0] < nudo[0] < 0.95 * px[0]
+        assert linea[1] - nudo[1] > 0.03 * px[1] and 0.05 * px[0] < nudo[0] < 0.95 * px[0]
 
 
 def test_la_previa_del_arbol_cambia_de_toma_en_los_segundos_de_sus_planos():
