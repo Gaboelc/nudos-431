@@ -4,8 +4,11 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
+- **La mariposa alpina más apretada** (22 dic; preguntada): `D:/nudos/no-atan/apretar/lamina-mariposa-alpina.png` (9258c74b, `claude/apretar-tres`). Recomendación: aprobarla.
+- **La silla de bombero más apretada** (22 dic; después de la mariposa): `D:/nudos/no-atan/apretar/lamina-silla-de-bombero.png`. Decirle que las gazas quedan más largas y los firmes bajan en diagonal. Recomendación: aprobarla.
+- **El nudo aguja más apretado** (22 dic; después de la silla): `D:/nudos/no-atan/apretar/lamina-nudo-aguja.png`. Decirle que queda una rendija angosta entre las dos filas y que el video deja el final que aprobó el 16 dic. Recomendación: aprobarlo.
 - **El tensor ajustable con el remate pegado a las vueltas** (22 dic; **espera** al atado): el terminado de la ficha y el apretado del video, hoy y corregidos. También la frase del paso 4, si cambia.
-- **Los nueve nudos más apretados** (22 dic; **espera** a las sesiones): ballestrinque doble, mariposa alpina, media llave y dos cotes, nudo aguja, pescador doble, pescador, silla de bombero, tensor y vuelta de escota; cada uno, hoy y corregido, uno por uno.
+- **Los otros seis nudos más apretados** (22 dic; **espera** a las sesiones): ballestrinque doble, media llave y dos cotes, tensor, pescador doble, pescador y vuelta de escota; cada uno, hoy y corregido, uno por uno.
 - **La previa del prusik** (22 dic; **espera** la suite del atado y el turno de la tarjeta): el movimiento y el apretado, ya aprobados en el dibujo sencillo; ahora, con la imagen del video, en los dos formatos.
 - **El permiso para publicar las páginas del prusik y del tensor ajustable** (22 dic; **espera** la integración): los dos pasaron el filtro 1. En el prusik, la ficha corregida reemplaza el aviso; en el tensor ajustable, el paso 4 con el chicote por debajo. Se piden juntas para publicar una sola vez.
 - **El apretado de la eslinga de barril** (22 dic, de no-atan; **espera** la corrección del paso 4, que cambia los dos finales): `D:/nudos/no-atan/barril/eslinga-de-barril-dos-finales.png`. ¿El video termina como la ficha? Con el del motor, el firme se sale de la tapa y un lado del nudo se corre hacia el fondo; la medida lo daba por más apretado y aquí se equivoca. Recomendación: el de la ficha, como en el arnés de hombre («B, como la ficha»).
