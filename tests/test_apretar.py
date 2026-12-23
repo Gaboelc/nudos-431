@@ -2,11 +2,12 @@
 mismos límites, y los pasos de los nudos publicados sin cambios."""
 import hashlib
 import json
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
 
-from nudos import apretar as ap, imprimir
+from nudos import SPECS, animar as an, apretar as ap, imprimir
 from nudos.anfitrion import PENETRACION_MAX
 from nudos.construir import _resultado_json
 from nudos.cruces import encontrar_cruces, numerada, ocurrencias
@@ -84,6 +85,48 @@ def test_el_as_de_guia_se_aprieta_de_verdad(modelo_as_de_guia):
     hoy = m.pasos[-1].medidas["largo"]
     assert m.apretado.medidas["largo"] <= hoy - 5
     assert m.reverso_apretado.medidas["largo"] <= m.reverso.medidas["largo"] - 5
+
+
+def test_la_ficha_del_as_de_guia_queda_mas_junta(modelo_as_de_guia):
+    # Gabriel, 23 dic: «Más junta». Del primer cruce al último, con la gaza, hay 59,6 d de cuerda por delante y 59,9 por
+    # detrás; antes, 65,4 y 64,5. Los mismos cruces y los límites de siempre se prueban arriba, con los demás.
+    m = modelo_as_de_guia
+    for r in (m.apretado, m.reverso_apretado):
+        pasa = [s for s, _, _ in ocurrencias(encontrar_cruces(np.asarray(r.puntos), r.h))]
+        assert max(pasa) - min(pasa) < 61.0
+
+
+def test_el_video_del_as_de_guia_se_sigue_apretando_con_el_motor(modelo_as_de_guia, monkeypatch):
+    # Gabriel, 22 dic: «A, el de hoy». Su fila vale solo para la ficha impresa.
+    from nudos.fisica import asentar
+    m = modelo_as_de_guia
+    assert m.spec.slug not in ap.AJUSTES and not an.aprieta_como_ficha(m.spec)
+
+    def rondas(*a, **k):
+        raise AssertionError("fue por las rondas de la ficha")
+    monkeypatch.setattr(ap, "apretar", rondas)
+    # El motor, sin correrlo: contesta que no aprieta nada, y el apretado es el último paso.
+    llamadas = []
+    monkeypatch.setattr(asentar, "apretar", lambda *a, **k: llamadas.append(a) or SimpleNamespace(aceptado=0))
+    monkeypatch.setenv("NUDOS_MOTOR", "1")
+    assert ap.apretado_delante(m.spec, m.pasos[-1]) is m.pasos[-1]
+    assert ap.apretado_detras(m.spec, m.reverso) is m.reverso
+    assert len(llamadas) == 2
+
+
+def test_los_demas_nudos_se_aprietan_igual_que_antes(simple):
+    # La holgura y la corrección de la curva propias son solo del as de guía.
+    assert set(ap.AJUSTES_FICHA) == {"as-de-guia"} and not set(ap.AJUSTES_FICHA) & set(ap.AJUSTES)
+    for slug in sorted(p.stem for p in SPECS.glob("*.yaml")):
+        if slug not in ap.AJUSTES_FICHA:
+            fila = ap._ajuste_ficha(slug)
+            assert fila == ap.AJUSTES.get(slug, {}) and not {"holgura", "curva"} & set(fila), slug
+    # Y sin ellas van las de siempre: 1,12 y 0,35.
+    sec = SIMPLE.pasos[0].secuencia
+    sin, con = (ap.apretar(simple, sec, rondas=2, ajuste=a) for a in ({}, {"holgura": 1.12, "curva": 0.35}))
+    assert np.array_equal(sin.puntos, con.puntos)
+    otra = ap.apretar(simple, sec, rondas=2, ajuste=ap.AJUSTES_FICHA["as-de-guia"])
+    assert not np.array_equal(otra.puntos, sin.puntos)
 
 
 def test_la_gruesa_conserva_su_forma(modelo_vuelta_de_escota):

@@ -47,6 +47,7 @@ no se arrima solo, porque la vuelta no corre por el firme. En la silla de bomber
 dedos juntan el nudo hacia su medio mientras se tira de la cuerda, como con las manos. En los dos
 pescadores, una mano por cuerda lleva las vueltas a su lugar, una al lado de la otra, y los dos nudos
 hasta tocarse. En la vuelta de escota, la mano cierra la gaza de la gruesa, y la delgada se ciñe a ella.
+Los de AJUSTES_FICHA lo llevan solo en la ficha impresa: con el motor y en el video, van como si no tuvieran fila.
 """
 from __future__ import annotations
 
@@ -68,6 +69,7 @@ RONDAS = 30
 ITERACIONES_ACORTAR = 20   # por ronda, acortando
 ITERACIONES_SOLTAR = 40    # por ronda, sin acortar ni gravedad
 TENSION = 0.25             # cuánto se acerca cada punto del nudo al medio de sus vecinos
+CURVA = 0.35               # cuánto acerca `_limitar_curva` al medio de sus vecinos un punto que dobla de más, cada vez
 GRAVEDAD = 0.003           # cuánto cae por iteración lo que no está sujeto, mientras se acorta
 FIJOS = 3                  # los primeros puntos de cada firme no se mueven, como al relajar
 CORRECCIONES = 3           # vueltas de curva, choques, mesa y largo por iteración
@@ -100,7 +102,11 @@ PASADAS_LARGO = 8          # correcciones de largo en cada una
 #   lleva, el radio de curvatura sube y baja de un punto al siguiente (0,7 y 2,5) y pocas rondas cumplen;
 # - `chicote`: cada chicote queda de `largo` d después de su último cruce. La cuerda que suelta el nudo sale por él hasta
 #   ahí, y el resto, por el firme (`_alarga`). Con `junto`, dobla de a poco hasta seguir al firme de la otra cuerda, que
-#   sale por el mismo lado; si no, sigue derecho.
+#   sale por el mismo lado; si no, sigue derecho;
+# - `holgura`: a cuánto chocan dos tramos, en vez de HOLGURA. Más cerca de 1, las vueltas quedan más juntas;
+# - `curva`: cuánto se corrige la curva cada vez, en vez de CURVA. Con 0,35, la corrección dobla de más los puntos vecinos y
+#   la cuerda queda en un zigzag fino: con una holgura chica, pocas rondas cumplen la curva mínima (en el as de guía por
+#   delante, 15 de 75; con 0,2, 72).
 AJUSTES: dict[str, dict] = {
     # El remate, junto a las dos vueltas (Gabriel, después de atarlo: «el nudo que se hace con el chicote al final queda
     # completamente pegado a la vueltas no separado»): quedaba a unos 6 d. Si la mano lo suelta, vuelve 0,3 d hacia
@@ -126,6 +132,13 @@ AJUSTES: dict[str, dict] = {
     # dentro del nudo contra 20,2); con la punta más cerrada que esto, la gruesa se dobla con radio 0,8.
     "vuelta-de-escota": {"rondas": 100, "chicote": {"largo": 5.0}, "rigidez": 0.05,
                          "gaza": {"cierra": 0.75, "cuello": 0.55, "tramo": 9.0, "rondas": 45, "corre": 0.02, "lomo": 0.45}},
+}
+# Lo mismo, solo para la ficha impresa: con el motor, el nudo se aprieta con él y el video queda como estaba. Va aparte
+# porque una fila de AJUSTES cambia los dos.
+AJUSTES_FICHA: dict[str, dict] = {
+    # Gabriel, 23 dic: «Más junta», al ver el terminado con la holgura de siempre, este y uno con la cuerda aplastada. El
+    # video no cambia (22 dic: «A, el de hoy»). Deja 35,7 d de cuerda dentro del nudo, sin la gaza, contra 40,3.
+    "as-de-guia": {"rondas": 75, "holgura": 1.03, "curva": 0.2},
 }
 PUNTA = 1.5                # d: el chicote se alarga desde esto antes de su punta (`_alarga`)
 GIRA = 2.0                 # d: el radio con que dobla lo que se alarga
@@ -227,7 +240,7 @@ def apretado_delante(spec: Spec, final: Resultado, rondas: int = RONDAS) -> Resu
     r = _con_motor(spec, paso, final, paso.secuencia)
     if r is not None:
         return r
-    ajuste = AJUSTES.get(spec.slug, {})
+    ajuste = _ajuste_ficha(spec.slug)
     rondas = ajuste.get("rondas", rondas)
     if spec.anfitrion is not None and not spec.anfitrion.en_la_mesa:
         from .anfitrion import apretar_paso
@@ -244,9 +257,14 @@ def apretado_detras(spec: Spec, reverso: Resultado | None, rondas: int = RONDAS)
     r = _con_motor(spec, paso, reverso, invertida(paso.secuencia))
     if r is not None:
         return r
-    ajuste = AJUSTES.get(spec.slug, {})
+    ajuste = _ajuste_ficha(spec.slug)
     return apretar(reverso, invertida(paso.secuencia), paso.pasadas, rondas=ajuste.get("rondas", rondas),
                    ajuste=ajuste, **_mesa(spec, paso))
+
+
+def _ajuste_ficha(slug: str) -> dict:
+    """Lo propio de un nudo en la ficha impresa: su fila de AJUSTES o de AJUSTES_FICHA."""
+    return AJUSTES.get(slug) or AJUSTES_FICHA.get(slug, {})
 
 
 def _con_motor(spec: Spec, paso: Paso, base: Resultado, secuencia,
@@ -509,7 +527,8 @@ def _lleva(ajuste: dict, X, h, cruces, partes, rep: Reparto) -> Callable:
             mano = np.stack([np.interp(u, s, corre[:, k]) for k in (0, 1)], axis=1)
         # La cuerda corre por el nudo, así que los cruces se buscan en cada ronda.
         return {"mano": mano, "derechos": _derechos(parte, hY, encontrar_cruces(Y, hY)) if tira else (),
-                "rigidez": rigidez, "gaza": gaza}
+                "rigidez": rigidez, "gaza": gaza,
+                "holgura": ajuste.get("holgura", HOLGURA), "curva": ajuste.get("curva", CURVA)}
     return lleva
 
 
@@ -551,11 +570,11 @@ def _alarga(chicote: dict | None, X, u, h, rep: Reparto, largo0: list[float]):
 
 
 def _ronda(X, h, rep: Reparto, parte, anfitrion, gravedad, mano=None, derechos=(), rigidez: float = 0.0,
-           gaza: dict | None = None) -> None:
+           gaza: dict | None = None, holgura: float = HOLGURA, curva: float = CURVA) -> None:
     """Una ronda sobre X, en su lugar: se acorta el nudo y después se suelta. `mano` (N, 2), lo que una mano corre
     cada punto sobre la mesa en cada iteración (`_mano`, `_dedos`, `_peina`, `_cierra`). `derechos`, de qué punto a qué
     punto va derecha (`_derechos`). Con `gaza`, la mano lleva también lo sujeto de la gruesa, y ningún choque lo saca de
-    donde ella lo pone."""
+    donde ella lo pone. `holgura` y `curva`, como en AJUSTES."""
     N = len(X)
     nudo, sujeto = parte == NUDO, parte == SUJETO
     libre = np.ones(N, bool)
@@ -590,9 +609,9 @@ def _ronda(X, h, rep: Reparto, parte, anfitrion, gravedad, mano=None, derechos=(
             alisa = (gruesa & libre & interior)[1:-1]
             X[1:-1, 2] += gaza["lomo"] * (X[:-2, 2] + X[2:, 2] - 2 * X[1:-1, 2]) * alisa
         for _ in range(CORRECCIONES):
-            _limitar_curva(X, h, libre, rmin=1.1, ganancia=0.35, grosor=rep.grosor,
+            _limitar_curva(X, h, libre, rmin=1.1, ganancia=curva, grosor=rep.grosor,
                            interior=interior)
-            _colisiones(X, salto, libre, rep, radio * HOLGURA)
+            _colisiones(X, salto, libre, rep, radio * holgura)
             X[:, 2] = np.maximum(X[:, 2], radio)
             if anfitrion is not None:
                 anfitrion.empujar(X, libre)
