@@ -32,6 +32,7 @@ from nudos import mece as M  # noqa: E402
 U = LG.U
 N = U.N
 _cesped, _esparcir, _armar, _dibujar = U.formas.cesped, U.esparcir, U.armar, U.seg.dibujar
+_franja, FRANJA = luz_practica._franja, U.formas.FRANJA
 VA: dict = {}          # lo del lugar que se arma: el movimiento, lo que no se toca, lo de cada celda, el mapa y los relojes
 
 
@@ -124,8 +125,48 @@ def desplazar(m, copia: bool) -> None:
     m.max_vertex_displacement = 25.0 * 2 * mv.fuerza
 
 
+# --------------------------------------------------------------------------
+# La memoria
+# --------------------------------------------------------------------------
+def franja():
+    """La foto del lugar en 16K: si el lote ya trae sacado el pedazo que se ve (prueba_pasto.franja), solo ese."""
+    d = U.S.lugar.get("franja")
+    if not d:
+        return _franja()
+    px = np.load(d["archivo"])
+    img = bpy.data.images.new("franja", px.shape[1], px.shape[0], alpha=False, float_buffer=True)
+    img.pixels.foreach_set(px.ravel())
+    img.update()
+    return img
+
+
+def memoria(etapa: str) -> None:
+    """Lo que ocupa este Blender, en GB: ahora y lo más que ha ocupado."""
+    import ctypes
+    from ctypes import wintypes
+    c = (ctypes.c_size_t * 9)()              # cb y los fallos van juntos en el primero
+    ctypes.cast(c, ctypes.POINTER(wintypes.DWORD))[0] = ctypes.sizeof(c)
+    k = ctypes.WinDLL("kernel32")
+    k.GetCurrentProcess.restype = wintypes.HANDLE
+    k.K32GetProcessMemoryInfo.argtypes = [wintypes.HANDLE, ctypes.c_void_p, wintypes.DWORD]
+    k.K32GetProcessMemoryInfo(k.GetCurrentProcess(), c, ctypes.sizeof(c))
+    G = 1024 ** 3
+    print(f"memoria: {etapa}: ocupa {c[2] / G:.2f}, pico {c[1] / G:.2f}; compromete {c[7] / G:.2f}, pico {c[8] / G:.2f}", flush=True)
+
+
+def _contando(nombre):
+    f = getattr(U, nombre)
+
+    def g(*x, **k):
+        r = f(*x, **k)
+        memoria(nombre)
+        return r
+    return g
+
+
 def armar(escena, a, lugar, carpeta):
     U.seg._PUESTAS.clear()
+    U.formas.FRANJA = tuple(lugar["franja"]["grados"]) if lugar.get("franja") else FRANJA
     VA.clear()
     if lugar.get("mece"):
         mv = SimpleNamespace(**{k: lugar["mece"][k] for k in ("fuerza", "foco", "cerca", "lejos")})
@@ -175,10 +216,14 @@ def dibujar(escena, trabajos, poner, nombre=str):
         poner(t)
         if VA:
             poner_viento(t["t"])
+        memoria("cuadro")
     _dibujar(escena, trabajos, con_viento, nombre)
 
 
+for _n in ("tierra", "matas", "cesped", "relleno", "plantas", "hojas"):
+    setattr(U, _n, _contando(_n))
 U.formas.cesped, U.esparcir, U.armar, U.seg.dibujar = cesped, esparcir, armar, dibujar
+luz_practica._franja = franja                 # la luz de relleno la aclara igual, sea cual sea el pedazo
 
 if __name__ == "__main__":
     LG.escenas_del_lote()

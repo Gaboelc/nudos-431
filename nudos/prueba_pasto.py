@@ -297,6 +297,59 @@ def _tapada(pr, X, cuerda, H: int) -> float:
 
 
 # --------------------------------------------------------------------------
+# Menos memoria: de la foto de 16K, solo lo que se ve
+# --------------------------------------------------------------------------
+# utileria.franja carga la foto entera (2,1 GB), la copia entera (otros 2,1) y se queda con la franja de −30° a 40° (0,8). Esta
+# toma mira hacia abajo, y lo más lejos que se ve está a 15,4° bajo el horizonte de la foto: con ese pedazo basta, y se saca
+# antes de abrir Blender, línea por línea.
+SE_VE = (-30.0, -12.0)
+
+
+def filas_hdr(ruta: Path, desde: int, hasta: int) -> np.ndarray:
+    """Las filas `desde`:`hasta` de un .hdr, contadas desde abajo como en Blender: (filas, ancho, 4), sin cargar lo demás."""
+    import mmap
+    with open(ruta, "rb") as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as b:
+        i = b.find(b"\n\n") + 2
+        j = b.find(b"\n", i)
+        ejes = b[i:j].split()
+        if ejes[0] != b"-Y" or ejes[2] != b"+X":
+            raise ValueError(f"{ruta}: no sé leer {ejes}")
+        alto, ancho, i = int(ejes[1]), int(ejes[3]), j + 1
+        out = np.ones((hasta - desde, ancho, 4), np.float32)
+        fila = np.empty(4 * ancho, np.uint8)
+        for y in range(alto - 1, desde - 1, -1):
+            if b[i] != 2 or b[i + 1] != 2 or b[i + 2] * 256 + b[i + 3] != ancho:
+                raise ValueError(f"{ruta}: la fila {y} no viene comprimida por canales")
+            i, k, sirve = i + 4, 0, y < hasta
+            while k < 4 * ancho:
+                n = b[i]
+                if n > 128:
+                    n -= 128
+                    if sirve:
+                        fila[k:k + n] = b[i + 1]
+                    i += 2
+                else:
+                    if sirve:
+                        fila[k:k + n] = np.frombuffer(b[i + 1:i + 1 + n], np.uint8)
+                    i += 1 + n
+                k += n
+            if sirve:
+                c = fila.reshape(4, ancho)
+                out[y - desde, :, :3] = (c[:3] * np.where(c[3] > 0, np.ldexp(1.0, c[3].astype(int) - 136), 0.0)).T
+    return out
+
+
+def franja(L: dict) -> dict:
+    """El pedazo de la foto de 16K que se ve en esta toma, ya sacado: su archivo y sus grados sobre el horizonte."""
+    ruta = SALIDA / "franja-asta.npy"
+    if not ruta.exists():
+        foto = Path(L["recursos"]) / "texturas/je_gray_02/je_gray_02_16k.hdr"
+        a, b = (int(round((g + 90.0) / 180.0 * 8192)) for g in SE_VE)
+        np.save(ruta, filas_hdr(foto, a, b))
+    return {"archivo": str(ruta), "grados": list(SE_VE)}
+
+
+# --------------------------------------------------------------------------
 # Los cuadros, con Blender
 # --------------------------------------------------------------------------
 def carpeta(version: str, formato: str = "1080", muestras: int | None = None, sufijo: str = "") -> Path:
@@ -320,6 +373,7 @@ def toma(version: str, formato: str = "1080", cuadros: tuple[int, int] = (0, CUA
     L["cuadros"] = {"toldo": None, "trabajos": [
         {"k": k, "t": DESDE + k / FPS, "cuerdas": [], "camara": cams[k], "salida": str(destino / f"{k:04d}.png")}
         for k in range(*cuadros)]}
+    L["franja"] = franja(L)
     L["mece"] = lote_mece(L, version)
     if L["mece"]:
         m, ts = M.de_lote(L["mece"]), [j["t"] for j in L["cuadros"]["trabajos"]]
@@ -348,7 +402,7 @@ def toma(version: str, formato: str = "1080", cuadros: tuple[int, int] = (0, CUA
     return destino
 
 
-ARRANCA = 7.0               # GB libres en el equipo para abrir Blender
+ARRANCA = 9.0               # GB libres en el equipo para abrir Blender
 CORTA = 3.0                 # GB libres en el equipo: con menos, la corrida se corta sola
 
 

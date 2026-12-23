@@ -4,7 +4,7 @@ import math
 import numpy as np
 import pytest
 
-from nudos import RAIZ, escenas as E, mece as M, pasto as P, toldo as T
+from nudos import RAIZ, prueba_pasto as PP, escenas as E, mece as M, pasto as P, toldo as T
 from nudos.fisica.viento import Campo
 
 CAMPO = {"direccion": [-1.0, 0.0, 0.0], "media": T.MEDIA, "desde": T.DESDE, "subir": T.SUBIR, "semilla": T.SEMILLA,
@@ -226,3 +226,34 @@ def test_blender_puede_importarlo():
     r = subprocess.run([sys.executable, "-c", "import sys; sys.modules['yaml'] = sys.modules['scipy'] = None; from nudos import mece"],
                        capture_output=True, text=True, cwd=RAIZ)
     assert r.returncode == 0, r.stderr
+
+
+def test_filas_hdr_lee_solo_el_pedazo(tmp_path):
+    """Un .hdr hecho a mano, con tramos repetidos y sueltos: el pedazo sale igual que la imagen, contada desde abajo."""
+    alto, ancho = 6, 40
+    rng = np.random.default_rng(5)
+    c = rng.integers(0, 256, (alto, 4, ancho), dtype=np.uint8)
+    c[:, :, 10:30] = c[:, :, 10:11]                                    # un tramo repetido
+    c[:, 3] = np.where(c[:, 3] % 5 == 0, 0, 120 + c[:, 3] % 16)
+    b = b"#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n" + f"-Y {alto} +X {ancho}\n".encode()
+    for fila in c:
+        b += bytes([2, 2, 0, ancho])
+        for canal in fila:
+            b += bytes([10]) + canal[:10].tobytes() + bytes([128 + 20, canal[10]]) + bytes([10]) + canal[30:].tobytes()
+    (tmp_path / "x.hdr").write_bytes(b)
+    e = c[:, 3].astype(int)
+    v = (c[:, :3] * np.where(e > 0, 2.0 ** (e - 136), 0.0)[:, None]).transpose(0, 2, 1)[::-1]
+    out = PP.filas_hdr(tmp_path / "x.hdr", 1, 4)
+    assert out.shape == (3, ancho, 4) and np.allclose(out[..., :3], v[1:4], rtol=1e-6) and (out[..., 3] == 1).all()
+
+
+def test_lo_que_se_ve_del_suelo_cabe_en_el_pedazo_de_la_foto():
+    """Ninguna esquina de la toma llega al borde de arriba del pedazo sacado (`SE_VE`)."""
+    if not PP.LOTE.exists():
+        pytest.skip("falta el lote del asta")
+    L = PP.lugar()
+    for c in PP.camaras(L)[::50]:
+        G = np.linalg.inv(PP._tierra(c, 1920, 1080))
+        for u, v in ((0, 0), (1920, 0)):
+            x = G @ [u, v, 1.0]
+            assert -math.degrees(math.atan2(212.5, np.hypot(*(x[:2] / x[2])))) < PP.SE_VE[1] - 1.0
