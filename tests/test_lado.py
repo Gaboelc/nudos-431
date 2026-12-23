@@ -128,8 +128,8 @@ def test_sin_cuatro_segundos_enteros_no_hay_arreglo():
 
 def _cuerda_que_llega(monkeypatch, formato="previa", desde_s=7.0):
     """Un paso de 10 s en que la cuerda, lejos, llega a los `desde_s` a los dos lados y arriba."""
-    cajas_ = {"antes": [CAJA], "justa": [[96, 760, 700, 1004]]}
-    mo = _montaje(cajas_, monkeypatch, formato)
+    justa = [64, 230, 700, 340] if formato.endswith("vertical") else [96, 760, 700, 1004]
+    mo = _montaje({"antes": [CAJA], "justa": [justa]}, monkeypatch, formato)
     lejos, cam = mo.cuadros[0], mo.cuadros[0].camara
     lejos.X = np.array([[0.0, 0, 0], [0.5, 0, 0]])
     x = np.linspace(-17, 17, 60)
@@ -163,10 +163,34 @@ def test_el_sonido_entra_con_la_tarjeta(monkeypatch, tmp_path):
     assert t["desde"] == pytest.approx(4.0) and t["hasta"] == 10.0 and mo.eventos[0].t == pytest.approx(4.0 + montaje.CLIC)
 
 
-def test_en_el_reel_no_se_arregla_nada(monkeypatch, tmp_path):
-    mo = _cuerda_que_llega(monkeypatch, "previa-vertical")
-    L.poner(SimpleNamespace(spec=SimpleNamespace(slug="ocho")), mo, [], tmp_path / "c.json")
-    assert (mo.tarjetas[0]["desde"], mo.tarjetas[0]["hasta"]) == (0.0, 10.0)
+def _en_el_reel(monkeypatch, tmp_path, desde_s, slug="ocho"):
+    mo, avisos = _cuerda_que_llega(monkeypatch, "previa-vertical", desde_s), []
+    L.poner(SimpleNamespace(spec=SimpleNamespace(slug=slug)), mo, [], tmp_path / "c.json", aviso=avisos.append)
+    return mo.tarjetas[0], avisos
+
+
+def test_en_el_reel_la_tarjeta_va_chica_y_no_baja_ni_sube(monkeypatch, tmp_path):
+    t, _ = _en_el_reel(monkeypatch, tmp_path, 7.0)
+    assert t["chica"] and t["hasta"] == pytest.approx(7.0) and not {"baja", "arriba"} & set(t)
+    # Con menos de 4 s entera, se queda todo el paso, como pidió la gestora.
+    t, avisos = _en_el_reel(monkeypatch, tmp_path, 3.0)
+    assert t["chica"] and (t["desde"], t["hasta"]) == (0.0, 10.0) and avisos
+    assert "chica" not in _en_el_reel(monkeypatch, tmp_path, 7.0, PILOTOS_HECHOS[0])[0]
+
+
+def test_con_un_solo_valor_el_reel_vuelve_a_como_estaba(monkeypatch, tmp_path):
+    assert L.abajo_en_el_reel("ocho") == L.NUDO_ABAJO and not any(map(L.abajo_en_el_reel, PILOTOS_HECHOS))
+    monkeypatch.setattr(L, "REEL_CHICA", False)
+    t, _ = _en_el_reel(monkeypatch, tmp_path, 7.0)
+    assert t == {**_pasos()[0], "desde": 0.0, "hasta": 10.0, "lado": t["lado"]} and L.abajo_en_el_reel("ocho") == 0
+
+
+def test_bajar_la_camara_corre_lo_que_mira_sin_girarla():
+    c, css = {"pos": np.array([3.0, -40.0, 30.0]), "target": np.array([1.0, 2.0, 0.0]), "fov": 30.0, "aspecto": 9 / 16, "d": 1}, (1080, 1920)
+    d = L.bajar(c, 50, css)
+    P = np.array([[1.0, 2.0, 0.0]])
+    assert np.allclose(L.proyectar(d, P, css) - L.proyectar(c, P, css), [[0, 50]])
+    assert np.allclose(d["pos"] - d["target"], c["pos"] - c["target"]) and d["d"] == 1
 
 
 def test_las_cajas_se_miden_una_vez_y_otra_si_cambia_un_titulo(monkeypatch, tmp_path):
@@ -198,6 +222,18 @@ def test_sin_lado_la_pagina_y_la_huella_son_las_de_antes(tmp_path, monkeypatch):
         monkeypatch.setattr(T, nombre, tmp_path / nombre)
     assert (T.pagina_video(sin, "horizontal"), T.huella_video(sin, *args)) == antes
     assert T.huella_video(con, *args) != huella
+
+
+def test_edge_pone_la_del_reel_en_un_renglon(con_chrome):
+    from nudos.imprimir import chrome
+    medir = """(t) => { window.cuadro(t); const q = document.querySelector(".t-paso"), b = q.getBoundingClientRect();
+      return [b.left, b.top, b.right, b.bottom, q.querySelector(".de").offsetHeight]; }"""
+    with chrome() as nav:
+        pg = nav.new_page(viewport={"width": 1080, "height": 1920})
+        pg.set_content(T.pagina_video(_pasos(lado=DER, chica=True), "vertical"), wait_until="load")
+        pg.evaluate("() => window.listo")
+        x0, y0, x1, y1, de = pg.evaluate(medir, 6.3)       # «Aprieta»; el otro título ocupa dos renglones
+    assert abs(1080 - x1 - 64) < 1 and x0 > 64 and abs(y0 - 230) < 1 and y1 - y0 < 120 and de == 0
 
 
 @pytest.mark.parametrize("formato, css, margen, y", [("horizontal", CSS, 96, "bottom"), ("vertical", (1080, 1920), 64, "top")])

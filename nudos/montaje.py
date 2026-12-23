@@ -2388,6 +2388,7 @@ def montar_reel(modelo, tramos, formato: str, voces: dict, errores=None, practic
     sin ella no llega a 45 s (`guion.lleva_por_que`), con lo que duran las voces de verdad; si ni con ella
     llega, el uso se alarga."""
     from . import guion as G
+    from . import lado
     from . import planos as PL
     from . import tarjetas as T
     from .animar import poses_atado
@@ -2407,6 +2408,9 @@ def montar_reel(modelo, tramos, formato: str, voces: dict, errores=None, practic
     centro_f = np.array([*((nudo_f[:, :2].min(axis=0) + nudo_f[:, :2].max(axis=0)) / 2), 0.8])
     sim, _ = simulacion(modelo, tramos)
     ts, az_libre = tomas(modelo, sim, formato, continuo=GIRO_ENTRE_PASOS, elegidas=_elegidas(spec))
+    # En los 33, el nudo un poco más abajo en el paso a paso, para que no toque la tarjeta (nudos/lado.REEL_CHICA).
+    if abajo := lado.abajo_en_el_reel(spec.slug):
+        ts = {n: tuple(lado.bajar(c, abajo, (W, H)) for c in cs) for n, cs in ts.items()}
     from .musica import cancion_de
     pulso = cancion_de(spec.slug).pulso
     tarjetas, dichos, eventos, caps, planos_t = [], [], [], [], []

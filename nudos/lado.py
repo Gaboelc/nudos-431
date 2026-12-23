@@ -8,7 +8,11 @@ solo entre un paso y otro, con la tarjeta afuera. Los tres pilotos no lo llevan,
 
 En el horizontal, si la cuerda llega a la tarjeta en algún momento del paso, `arreglo` la baja un poco y la saca antes de que la
 toque (Gabriel, «Apruebo con arreglo», 23 dic); si así no se ve ENTERA segundos, busca otro lugar u otro rato. En los pasos sin
-roce no cambia nada, y en el reel, tampoco.
+roce no cambia nada.
+
+En el reel la tarjeta es más chica, en un renglón, y el nudo va NUDO_ABAJO px más abajo en el paso a paso; `arreglo` solo la
+muda de lado, la saca antes o la hace esperar. Lo decidió la gestora la noche del 23 dic y Gabriel todavía no lo ve: con
+REEL_CHICA en False, el reel vuelve entero a como estaba.
 """
 from __future__ import annotations
 
@@ -31,6 +35,8 @@ BAJA = 24              # px que baja la tarjeta: queda a 52 del borde
 ENTERA = 4.0           # s: lo menos que se ve quieta y completa
 ESPERA = 2.0           # s: lo más que se hace esperar, si arriba cabe todo el paso
 ENTRA, SALE = 0.7, 0.22       # s: lo que tarda en asentarse y en irse (ENTRADA y SALIDA de tarjetas.js)
+REEL_CHICA = True      # la tarjeta chica del reel y el nudo más abajo: en False, los dos como antes
+NUDO_ABAJO = 50        # px de CSS; con más, el nudo llega a los subtítulos
 CUENTAS = ("resaltada", "otra", "numeros", "palo")
 
 
@@ -49,6 +55,20 @@ def proyectar(c: dict, P: np.ndarray, css) -> np.ndarray:
     q = (P - M[:3, 3]) @ M[:3, :3]
     k = -q[:, 2] * np.tan(np.radians(c["fov"]) / 2)
     return np.column_stack([css[0] / 2 * (1 + q[:, 0] / (k * c["aspecto"])), css[1] / 2 * (1 - q[:, 1] / k)])
+
+
+def abajo_en_el_reel(slug: str) -> int:
+    """Los px que baja el nudo en el paso a paso del reel; en los pilotos, 0."""
+    from .armado import PILOTOS_HECHOS
+    return NUDO_ABAJO if REEL_CHICA and slug not in PILOTOS_HECHOS else 0
+
+
+def bajar(c: dict, px: float, css) -> dict:
+    """La cámara `c` corrida hacia arriba, sin girarla, para que lo que mira salga `px` más abajo."""
+    from .video import _mirar
+    pos, target = np.asarray(c["pos"], float), np.asarray(c["target"], float)
+    sube = _mirar(pos, target)[:3, 1] * 2 * px / css[1] * np.linalg.norm(pos - target) * math.tan(math.radians(c["fov"]) / 2)
+    return {**c, "pos": pos + sube, "target": target + sube}
 
 
 def al_otro(caja, lado: str, css) -> list[float]:
@@ -124,7 +144,7 @@ def arreglo(libres: dict[tuple, list[bool]], lado: str) -> dict | None:
     if not valen:
         return None
     orden = [(aqui, aqui["desde"] == 0), (ratos[otro, False], entero(ratos[otro, False])),
-             (aqui, aqui["desde"] * CADA_ROCE <= ESPERA), *((ratos[e, True], entero(ratos[e, True])) for e in (lado, otro)),
+             (aqui, aqui["desde"] * CADA_ROCE <= ESPERA), *((ratos[e, True], entero(ratos[e, True])) for e in (lado, otro) if (e, True) in ratos),
              (max(valen, key=lambda r: dura(r) + (r is aqui)), True)]
     return next(r for r, sirve in orden if sirve and vale(r))
 
@@ -198,7 +218,8 @@ def cuadros_del_paso(mo, t: dict, css, palo: np.ndarray) -> list[tuple]:
 
 def sin_roce(cuadros: list[tuple], justa, lado: str, css) -> tuple[bool, dict[tuple, list[bool]]]:
     """Si la tarjeta, donde está, no toca la cuerda en todo el paso; y, si la toca, en cada otro lugar y cada momento, si ahí
-    no toca la cuerda ni un número ni tapa el palo. Donde ya está, el palo no cuenta: ya se eligió con él."""
+    no toca la cuerda ni un número ni tapa el palo. Donde ya está, el palo no cuenta: ya se eligió con él. En el reel los
+    lugares son dos, los lados: abajo van los subtítulos, y más arriba, los botones."""
     from .montaje import RADIO_NUMERO
 
     def libre(caja, palo: bool) -> list[bool]:
@@ -210,8 +231,11 @@ def sin_roce(cuadros: list[tuple], justa, lado: str, css) -> tuple[bool, dict[tu
     out = {}
     for e in LADOS:
         x0, y0, x1, y1 = al_otro(justa, e, css)
-        for baja in (0, BAJA):
+        reel = css[0] < css[1]
+        for baja in (0,) if reel else (0, BAJA):
             out[e, False, baja] = libre((x0, y0 + baja, x1, y1 + baja), e != lado)
+        if reel:
+            continue
         out[e, True, 0] = libre((x0, css[1] - y1, x1, css[1] - y0), True)          # arriba, con el mismo margen
     return False, out
 
@@ -220,13 +244,14 @@ def sin_roce(cuadros: list[tuple], justa, lado: str, css) -> tuple[bool, dict[tu
 # Las cajas, medidas en Edge, y el lado de cada paso
 # --------------------------------------------------------------------------
 def _medir_cajas(tarjetas: list[dict], formato: str, css) -> dict[str, list]:
-    """La caja (px de CSS) de cada tarjeta ya quieta: la de `antes`, la de siempre, y la `justa`, ajustada a su texto."""
+    """La caja (px de CSS) de cada tarjeta ya quieta: la de `antes`, la de siempre, y la `justa`, ajustada a su texto; si trae
+    «chica», también más chica."""
     from .imprimir import chrome
     from .tarjetas import MARGEN_CAJA, pagina_video
-    sin = [{k: v for k, v in t.items() if k != "lado"} for t in tarjetas]
+    sin = [{k: v for k, v in t.items() if k not in ("lado", "chica")} for t in tarjetas]
     out = {}
     with chrome() as nav:
-        for clave, ts in (("antes", sin), ("justa", [{**t, "lado": LADOS[0]} for t in sin])):
+        for clave, ts in (("antes", sin), ("justa", [{**t, "lado": LADOS[0]} for t in tarjetas])):
             pg = nav.new_page(viewport={"width": css[0], "height": css[1]})
             pg.set_content(pagina_video(ts, formato), wait_until="load")
             pg.evaluate("() => window.listo")
@@ -241,7 +266,7 @@ def cajas(tarjetas: list[dict], formato: str, css, guardar: Path) -> dict[str, l
     """`_medir_cajas`, guardadas en `guardar` con la huella de lo que las cambia: los títulos y los archivos de la tarjeta. Así
     un video ya hecho no abre Edge para saber que ya está."""
     from . import tarjetas as T
-    h = hashlib.sha256(json.dumps([[t["n"], t["total"], t["titulo"]] for t in tarjetas] + [formato, list(css)]).encode())
+    h = hashlib.sha256(json.dumps([[t["n"], t["total"], t["titulo"], t.get("chica", False)] for t in tarjetas] + [formato, list(css)]).encode())
     for r in (T.CARPETA / "tarjetas.css", T.CARPETA / "tarjetas.js", T.LADO_CSS, T.LADO_JS):
         h.update(r.read_bytes())
     clave = h.hexdigest()[:16]
@@ -257,11 +282,12 @@ def cajas(tarjetas: list[dict], formato: str, css, guardar: Path) -> dict[str, l
 
 
 def medir(mo, mallas: list[dict], guardar: Path) -> dict[int, dict]:
-    """Por paso: las dos cajas, lo que tapa la tarjeta de `antes`, lo que tapa ajustada en cada lado (`por`) y el lado. En el
-    horizontal, si la cuerda la toca, también el «arreglo», o None si no lo hay."""
+    """Por paso: las dos cajas, lo que tapa la tarjeta de `antes`, lo que tapa ajustada en cada lado (`por`) y el lado. Si
+    la cuerda la toca, también el «arreglo», o None si no lo hay."""
     from .video import FORMATOS
     css = FORMATOS[mo.formato]["css"]
-    ts = [t for t in mo.tarjetas if t["tipo"] == "paso"]
+    chica = {"chica": True} if REEL_CHICA and css[0] < css[1] else {}
+    ts = [{**t, **chica} for t in mo.tarjetas if t["tipo"] == "paso"]
     if not ts:
         return {}
     cs, palo, out = cajas(ts, "vertical" if css[0] < css[1] else "horizontal", css, guardar), muestras(mallas), {}
@@ -270,7 +296,7 @@ def medir(mo, mallas: list[dict], guardar: Path) -> dict[int, dict]:
         out[t["n"]] = {"caja": ancha, "ajustada": justa, "antes": q.pop("antes"), "por": q}
     for v, lado in zip(out.values(), elegir([v["por"] for v in out.values()], [v["antes"] for v in out.values()])):
         v["lado"] = lado
-    if css[0] > css[1]:
+    if css[0] > css[1] or REEL_CHICA:
         for t in ts:
             v = out[t["n"]]
             bien, libres = sin_roce(cuadros_del_paso(mo, t, css, palo), v["ajustada"], v["lado"], css)
@@ -284,14 +310,17 @@ def poner(modelo, mo, mallas: list[dict], guardar: Path | None = None, aviso=pri
     sonido va con ella. En los pilotos, nada."""
     from .armado import PILOTOS_HECHOS
     from .montaje import CLIC
-    from .video import carpeta_cuadros
+    from .video import FORMATOS, carpeta_cuadros
     slug = modelo.spec.slug
     if slug in PILOTOS_HECHOS:
         return
     lados = medir(mo, mallas, guardar or carpeta_cuadros(slug) / "cajas-paso.json")
+    ancho, alto = FORMATOS[mo.formato]["css"]
     for t in mo.tarjetas:
         if t["tipo"] != "paso":
             continue
+        if REEL_CHICA and ancho < alto:
+            t["chica"] = True
         v, clic = lados[t["n"]], t["desde"] + CLIC
         t["lado"] = v["lado"]
         if v.get("arreglo"):
