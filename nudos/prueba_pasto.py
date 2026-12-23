@@ -685,8 +685,9 @@ def video(version: str, formato: str = "1080") -> Path:
     ruta = SALIDA / f"lado-a-lado-{version}.mp4"
     lados = []
     for i, v in enumerate(("quieto", version)):
+        nombre = NOMBRES[v].replace(":", "\\:")          # para ffmpeg, los dos puntos separan opciones
         lados.append(f"[{i}:v]crop={W // 2}:{H}:{W // 4}:0,drawbox=0:0:iw:54:black@0.55:fill,"
-                     f"drawtext=fontfile='{fuente}':text='{NOMBRES[v]}':x=20:y=9:fontsize=30:fontcolor=white[v{i}]")
+                     f"drawtext=fontfile='{fuente}':text='{nombre}':x=20:y=9:fontsize=30:fontcolor=white[v{i}]")
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *(x for v in ("quieto", version) for x in
                     ("-framerate", str(FPS), "-i", str(carpeta(v, formato) / "%04d.png"))), "-filter_complex",
                     ";".join(lados) + ";[v0][v1]hstack", "-c:v", "libx264", "-crf", "16", "-preset", "medium", "-pix_fmt", "yuv420p",
