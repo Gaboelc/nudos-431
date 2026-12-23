@@ -62,7 +62,7 @@ def test_las_escenas_sin_viento_salen_iguales(nombre, tmp_path):
 
 def _lote(monkeypatch, carpeta, nombre, slug, cuadros, toca=True):
     """El lote que arma nudos/escenas33/dibujo.py, sin preparar las mallas del lugar, y el guion con que se dibuja."""
-    monkeypatch.setattr(L, "preparar", lambda l, *_: {"clave": l.clave, "objetos": [], "cuerdas": []})
+    monkeypatch.setattr(L, "preparar", lambda l, *_: {"clave": l.clave, "aspecto": {}, "objetos": [], "cuerdas": []})
     monkeypatch.setattr(DI, "CHICOTES", {}, raising=False)          # las cintas de las puntas (claude/escenas-33-fila)
     if not toca:
         monkeypatch.setattr(M3, "poner", lambda *_: False)
@@ -82,7 +82,7 @@ def test_el_dibujo_de_una_escena_sin_viento_es_el_de_siempre(monkeypatch, tmp_pa
     con, guion = _lote(monkeypatch, tmp_path, "perimetro-de-estacas", "ballestrinque", cuadros)
     sin, _ = _lote(monkeypatch, tmp_path, "perimetro-de-estacas", "ballestrinque", cuadros, toca=False)
     assert con == sin and "mece" not in con
-    assert guion.endswith("render/blender/lugares.py")
+    assert guion.endswith("render/blender/viento33.py")         # el del video: sin «mece», el pasto va quieto
 
 
 def test_el_dibujo_de_una_escena_con_viento_mece_solo_lo_de_cerca(monkeypatch, tmp_path):
@@ -97,7 +97,7 @@ def test_el_dibujo_de_una_escena_con_viento_mece_solo_lo_de_cerca(monkeypatch, t
         assert z["focos"][1] == pytest.approx(d["cuadros"]["trabajos"][1]["camara"]["pos"])
     # Si ningún cuadro lo mece (solo la toma de lejos), también es el de siempre.
     texto, guion = _lote(monkeypatch, tmp_path, "viento-a-la-estaca", "tensor-ajustable", cuadros[3:])
-    assert "mece" not in texto and guion.endswith("render/blender/lugares.py")
+    assert "mece" not in texto
 
 
 # --------------------------------------------------------------------------

@@ -257,6 +257,7 @@ def rutas(modelo, mo, mallas, carpeta: Path) -> tuple[list, dict, dict]:
     """La ruta del render de cada cuadro (las de un cuadro quieto, la de su render), por cuadro; el
     render de cada cuadro quieto, con su lote, y la información de cada escena. Cuadros iguales
     comparten ruta. La mesa de cada escena cubre también la utilería de sus planos."""
+    from . import practica33 as D33, utileria as U
     from .aspecto import focos
     from .video import FORMATOS, _clave, _huella, velocidad_vista
     F = FORMATOS[mo.formato]
@@ -272,8 +273,10 @@ def rutas(modelo, mo, mallas, carpeta: Path) -> tuple[list, dict, dict]:
             continue
         if p.tipo == "practica":
             base = _base_practica(mo, modelo.spec.slug)
+            de_33 = modelo.spec.slug not in U.LUGAR_DE
             for j, c in enumerate(lista):
-                out[p.desde + j] = carpeta / f"p-{_clave_practica(c, base)}{EXT}"
+                pasto = D33.clave_pasto(mo.practica, c, F["tam"][0] / F["tam"][1]) if de_33 else None
+                out[p.desde + j] = carpeta / f"p-{_clave_practica(c, base if pasto is None else _huella(base, pasto))}{EXT}"
             continue
         fs = focos(lista, F["fps"])
         base = _base_plano(escenas, p)
@@ -593,10 +596,13 @@ def _base_practica(mo, slug: str) -> str:
     """La base de la huella de los cuadros de «En la práctica»: el código que los dibuja, el formato y
     la huella de los cuadros del motor (`video.practica`). En los 33, también sus ajustes (`_ajustes_practica`), su aspecto
     (`aspecto_practica`) y el código que los pone; en los pilotos, la de antes."""
+    from . import practica33 as D33, utileria as U
     from .video import FORMATOS, _codigo, _huella
     F = FORMATOS[mo.formato]
     aspecto = aspecto_practica(slug)
     extra = [_ajustes_practica(slug, mo.formato), aspecto, _codigo(*CODIGO_PRACTICA_33)] if aspecto else []
+    if slug not in U.LUGAR_DE:                  # en su lugar de nudos/lugares.py
+        extra.append(_codigo(*D33.CODIGO))
     return _huella("practica", _codigo(*CODIGO_PRACTICA), mo.formato, F["tam"], _muestras_practica(mo.formato),
                    (mo.practica or {}).get("huella"), GPU_PRACTICA, *extra)
 
@@ -622,11 +628,11 @@ def _preparar_tanda(ks: list, carpeta: str) -> list:
     return U.preparar_cuadros(_LUGAR, _AP, [(k, "", "") for k in ks], Path(carpeta))["trabajos"]
 
 
-def _dar_tanda(parte: list, hechos: list, ruta: Path) -> None:
-    """Le deja a Blender una tanda ya preparada: cada cuadro con su cámara y dónde se escribe. Va con otro nombre y
-    se renombra, para que no la lea a medias."""
+def _dar_tanda(parte: list, hechos: list, ruta: Path, mas: dict | None = None) -> None:
+    """Le deja a Blender una tanda ya preparada: cada cuadro con su cámara, dónde se escribe y lo suyo de `mas`, por ruta. Va
+    con otro nombre y se renombra, para que no la lea a medias."""
     por_k = {t["k"]: t for t in hechos}
-    out = [{**por_k[c.practica], "salida": str(_escribe(r)),
+    out = [{**por_k[c.practica], **(mas or {}).get(r, {}), "salida": str(_escribe(r)),
             "camara": {"pos": [float(x) for x in c.camara["pos"]], "mira": [float(x) for x in c.camara["target"]],
                        "fov": float(c.camara["fov"])}} for r, c in parte]
     tmp = ruta.with_suffix(".tmp")
@@ -639,10 +645,11 @@ def _dibujar_practica(modelo, mo, rr, falta, aviso=print) -> None:
     (`utileria.preparar`, sin lo que mueve el motor) y en cada cuadro cambian la cuerda, la cumbrera quieta, el toldo
     con sus ojales y las cuerdas de sus esquinas (`utileria.preparar_cuadros`), con la cámara del video. Mientras
     Blender dibuja, varios procesos arman las mallas por tandas, a lo más ADELANTE_PRACTICA cuadros por delante, y
-    cada tanda se borra al terminar de dibujarla. Lo que se prepara va en NUDOS_CUADROS."""
+    cada tanda se borra al terminar de dibujarla. Lo que se prepara va en NUDOS_CUADROS. La escena de uno de los 33 va
+    igual, en su lugar de nudos/lugares.py (nudos/practica33.py)."""
     from concurrent.futures import ProcessPoolExecutor
 
-    from . import utileria as U
+    from . import practica33 as D33, utileria as U
     from .aspecto import AJUSTES_MOTOR, MOTOR_VIDEO, motor_y_muestras
     from .video import FORMATOS, RAIZ, _procesos, carpeta_cuadros
     F = FORMATOS[mo.formato]
@@ -658,20 +665,28 @@ def _dibujar_practica(modelo, mo, rr, falta, aviso=print) -> None:
     if not pend:
         return
     slug = modelo.spec.slug
-    trabajo = carpeta_cuadros(slug) / f"practica-{mo.formato}"
+    trabajo, mas = carpeta_cuadros(slug) / f"practica-{mo.formato}", {}
     shutil.rmtree(trabajo, ignore_errors=True)
-    l = U.lugar(U.LUGAR_DE[slug])
-    datos = U.preparar(l, trabajo / "mallas", aviso, dinamico=True, slug=slug)
+    if slug in U.LUGAR_DE:
+        l = U.lugar(U.LUGAR_DE[slug])
+        datos = U.preparar(l, trabajo / "mallas", aviso, dinamico=True, slug=slug)
+        # Sin cuadros, lo que no cambia entre ellos: la lona.
+        datos["cuadros"] = U.preparar_cuadros(l, mo.practica, [], trabajo / "cuadros")
+        iniciar, con, preparar_tanda = _iniciar_practica, (mo.practica, l.clave), _preparar_tanda
+        guion_blender = U.RENDER_UTILERIA if slug in PILOTOS_HECHOS else RAIZ / GUION_UTILERIA_AJUSTES
+    else:
+        escena = modelo.spec.video.aplicacion.escena
+        datos, fijo, suyo = D33.preparar(mo.practica, escena, slug, [(c.practica, c.camara) for _, c in pend], trabajo,
+                                         F["tam"][0] / F["tam"][1], aviso)
+        mas = {r: x for (r, _), x in zip(pend, suyo)}
+        iniciar, con, preparar_tanda, guion_blender = D33.iniciar, (mo.practica, escena, fijo), D33.tanda, D33.GUION
     datos["aspecto"] = {**datos["aspecto"], **aspecto_practica(slug)}
     datos["tomas"] = []
-    # Sin cuadros, lo que no cambia entre ellos: la lona.
-    datos["cuadros"] = U.preparar_cuadros(l, mo.practica, [], trabajo / "cuadros")
     motor, _ = motor_y_muestras(MOTOR_VIDEO)
     aj = _ajustes_practica(slug, mo.formato)
     ajustes = {**AJUSTES_MOTOR[motor], "muestras": _muestras_practica(mo.formato), **aj}
-    guion_blender = U.RENDER_UTILERIA if slug in PILOTOS_HECHOS else RAIZ / GUION_UTILERIA_AJUSTES
-    with ProcessPoolExecutor(min(_procesos(), PROCESOS_PRACTICA), mp_context=_Contexto(), initializer=_iniciar_practica,
-                             initargs=(mo.practica, l.clave)) as pool:
+    with ProcessPoolExecutor(min(_procesos(), PROCESOS_PRACTICA), mp_context=_Contexto(), initializer=iniciar,
+                             initargs=con) as pool:
         def abrir(parte, nombre, grupo):
             carpeta = trabajo / nombre
             carpeta.mkdir(parents=True)
@@ -691,10 +706,10 @@ def _dibujar_practica(modelo, mo, rr, falta, aviso=print) -> None:
                 for i, t in enumerate(tandas):
                     if not b.lugar(i * TANDA, ADELANTE_PRACTICA):
                         return
-                    f = pool.submit(_preparar_tanda, list(dict.fromkeys(c.practica for _, c in t)),
+                    f = pool.submit(preparar_tanda, list(dict.fromkeys(c.practica for _, c in t)),
                                     str(carpeta / f"{i:05d}"))
                     f.add_done_callback(grupo.al_terminar(
-                        lambda hechos, t=t, i=i: _dar_tanda(t, hechos, carpeta / f"{i:05d}.json")))
+                        lambda hechos, t=t, i=i: _dar_tanda(t, hechos, carpeta / f"{i:05d}.json", mas)))
             return _Blender(guion_blender, lote, [r for r, _ in parte], soltar, GPU_PRACTICA), dar
         _Grupo(aviso, f"{slug}, {mo.formato}, En la práctica", len(pend), "practica").dibujar(
             pend, abrir, cuantos_blender(True, F["tam"], len(pend)))
@@ -1171,9 +1186,8 @@ def pista(modelo, mo, mallas, aviso=print):
         elif p.tipo == "practica":
             # El crujido y el roce de la carga, en lo que va a velocidad real (el nudo que se tensa, el
             # viento): la cámara rápida sería un chorro de roces. La cuerda cruje como al apretarla.
-            from . import utileria as U
             from .apoyo import sonidos as apoyos
-            from .planos import para_oir
+            from .planos import lugar_de, para_oir
             for a, b in p.real or []:
                 oidos = [para_oir(mo.practica, c.practica, c.camara) for c in mo.cuadros[a:b]]
                 vs = [_Visto(X, "apretar", cam) for X, cam in oidos]
@@ -1184,7 +1198,7 @@ def pista(modelo, mo, mallas, aviso=print):
                         s.t += (a - p.desde) / mo.fps
                         nuevos.append(s)
             # Y lo que se apoya (las ollas en la mesa, las tazas y la olla en la repisa), cuando toca.
-            nuevos += apoyos(mo.cuadros, mo.fps, p, mo.practica, U.lugar(U.LUGAR_DE[modelo.spec.slug]))
+            nuevos += apoyos(mo.cuadros, mo.fps, p, mo.practica, lugar_de(modelo.spec))
         for s in nuevos:
             s.t += p.desde / mo.fps
         sonidos += nuevos

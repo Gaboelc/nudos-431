@@ -452,7 +452,7 @@ def test_nadie_de_lo_ya_hecho_usa_las_telas():
     usa = re.compile(r"telas33|fisica\.telas|from \.telas|\.telas import")
     for carpeta in ("nudos/escenas33", "nudos/fisica", "nudos", "render/blender"):
         for a in (RAIZ / carpeta).glob("*.py"):
-            if not a.relative_to(RAIZ).as_posix().startswith(NUEVOS):
+            if not a.relative_to(RAIZ).as_posix().startswith((*NUEVOS, "nudos/practica33.py")):      # la nombra para su huella
                 assert not usa.search(a.read_text(encoding="utf-8")), a
 
 

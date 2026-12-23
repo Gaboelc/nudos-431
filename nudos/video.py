@@ -390,9 +390,9 @@ CODIGO_TOLDO = ("nudos/practica.py", "nudos/diagnostico.py", "nudos/toldo.py", "
 
 def codigo_33() -> tuple[str, ...]:
     """El código de las escenas de los 33 (nudos/escenas33), los lugares de T19 de donde toman sus objetos y
-    `practica.seguidos`, con el que siguen el atado. La previa no cuenta: no cambia lo que hace el motor."""
+    `practica.seguidos`, con el que siguen el atado. La previa y el dibujo no cuentan: no cambian lo que hace el motor."""
     escenas = sorted(f"nudos/escenas33/{p.name}" for p in (RAIZ / "nudos" / "escenas33").glob("*.py")
-                     if p.name != "previa.py")
+                     if p.name not in ("previa.py", "dibujo.py"))
     return (*escenas, "nudos/lugares.py", "nudos/practica.py")
 
 
@@ -459,7 +459,9 @@ def practica(modelo, rehacer: bool = False, aviso=print, solo_guardado: bool = F
         raise VideoError(f"{spec.slug}: «En la práctica» tiene fallas con el motor:\n  " + "\n  ".join(p.fallas))
     # Como la guarda prueba-falla (T21e): la mesa del amarre (`Mesa`), con sus juntas y sus movimientos, o el
     # árbol con el toldo (`Practica`).
-    if isinstance(p, PR.Mesa):
+    if de_33:
+        pieza = p.pieza(ap.escena)
+    elif isinstance(p, PR.Mesa):
         pieza = PF._pieza(p.X, p.fases, p.fallas, p.medidas,
                           extra={"visible": p.visible, "juntas": p.juntas, "movimientos": p.movimientos,
                                  "cuadros_escena": p.cuadros, "escena": ap.escena})

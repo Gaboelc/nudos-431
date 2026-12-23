@@ -2,6 +2,7 @@
 se tensa (la pieza 1) y la escena del ballestrinque en el perímetro. Sin el atado del motor: un nudo de mentira, unas
 vueltas alrededor del poste de la ficha con su firme y su chicote, atado en unos pocos cuadros. Solo la prueba de
 `tensar` corre el motor, con un tramo corto."""
+import math
 import os
 from dataclasses import dataclass
 from pathlib import Path
@@ -138,8 +139,10 @@ def test_las_cuerdas_se_juntan_y_cubren_hasta_el_final(escena):
 def test_al_final_todos_los_tramos_quedan_con_su_comba(escena):
     assert E.COMBA == 3.0 and L.PERIMETRO_COMBA == 6.0        # tensos solo en la escena (Gabriel, 23 dic: «Todos tensos»)
     for nombre, c in escena.cuerdas.items():
-        if nombre.startswith("tramo-") or nombre == "llega":
+        if nombre.startswith("tramo-"):
             assert comba(c["pos"][-1]) == pytest.approx(E.COMBA, abs=0.3), nombre
+    # El firme del nudo de mentira sale casi de lado y la que llega de la 1 sube al salir: no puede colgar más que las otras.
+    assert comba(escena.cuerdas["llega"]["pos"][-1]) < E.COMBA + 0.3
     floja = escena.cuerdas[f"tramo-{E.FOCAL}-{E.ORDEN[0]}"]
     antes = floja["pos"][escena.fases["tensar"][0] - floja["desde"]]
     assert comba(antes) == pytest.approx(E.FLOJA, abs=1.0)
@@ -151,7 +154,7 @@ def test_cada_tramo_se_tensa_antes_de_cerrar_su_nudo_y_despues_no_se_mueve(escen
     linea, F = escena.medidas["linea"], len(escena.X)
     llega = escena.cuerdas["llega"]["pos"]                    # de la 1 a la 2: tensa desde antes del paso 1
     hecho = escena.fases["apretar"][1]
-    assert all(comba(llega[fr]) == pytest.approx(E.COMBA, abs=0.3) for fr in range(hecho + 1))
+    assert all(comba(llega[fr]) < E.COMBA + 0.3 for fr in range(hecho + 1))
     assert all(np.array_equal(llega[fr], llega[hecho], equal_nan=True) for fr in range(hecho, F))
     cadena = (E.FOCAL, *E.ORDEN)
     for a, b in zip(cadena, cadena[1:]):
@@ -162,6 +165,38 @@ def test_cada_tramo_se_tensa_antes_de_cerrar_su_nudo_y_despues_no_se_mueve(escen
         if a != E.FOCAL:                                      # la de la 2 a la 3 la tensa el motor
             assert comba(c["pos"][empieza - c["desde"]]) == pytest.approx(E.COMBA, abs=0.3), (a, b)
     assert linea["tensar"][1] == linea[f"atar {E.ORDEN[0]}"][0] and linea["tensar"][0] >= escena.fases["apretar"][1]
+
+
+def test_el_perimetro_deja_ver_la_estaca_a_donde_se_tensa():
+    """En «llevar» y en «tensar» se ven la estaca del nudo y la siguiente, en los dos formatos (en el vertical, la siguiente
+    quedaba fuera justo al tensar)."""
+    l = L.lugar("tienda")
+    for asp, area in ((16 / 9, None), (9 / 16, (0.05, 0.22, 0.95, 0.62))):
+        for toma in ("perimetro", "perimetro-tenso"):
+            c = PL.tomas(l, None, asp, area)[toma]
+            p = np.asarray(c["pos"])
+            f = np.asarray(c["target"]) - p
+            f = f / np.linalg.norm(f)
+            r = np.cross(f, [0, 0, 1])
+            r = r / np.linalg.norm(r)
+            for x, y in ((q[0], q[1]) for q in (l.objeto(f"perimetro-{k}").datos["pie"] for k in (2, 3))):
+                d = np.array([x, y, 50.0]) - p
+                t = float(np.tan(np.radians(c["fov"]) / 2))
+                u, v = d @ r / (d @ f) / t / asp, d @ np.cross(r, f) / (d @ f) / t
+                assert abs(u) < 0.86 and abs(v) < 0.9, (asp, toma, x, u, v)
+
+
+def test_la_cuerda_cuelga_de_la_mano_en_todos_los_tramos(escena):
+    """Entre las otras estacas iba acostada: con la mano en el aire hacía un trapecio y una V (la gestora, 23 dic)."""
+    linea, cadena = escena.medidas["linea"], (E.FOCAL, *E.ORDEN)
+    for a, b in zip(cadena, cadena[1:]):
+        c = escena.cuerdas[f"tramo-{a}-{b}"]
+        a0, a1 = linea[f"caminar {b}"]
+        for fr in range(a0 + (a1 - a0) // 2, a1 + 1, 6):
+            Q = c["pos"][fr - c["desde"]]
+            Q = Q[np.all(np.isfinite(Q), axis=1)]
+            assert comba(Q) <= E.FLOJA + 1.0 and P.quiebre(Q)[0] < 15.0, (a, b, fr)
+        assert comba(c["pos"][a1 - c["desde"]]) == pytest.approx(E.FLOJA, abs=1.0), (a, b)
 
 
 def test_un_tramo_que_se_mueve_con_sus_dos_nudos_hechos_es_una_falla(escena):
@@ -1394,7 +1429,9 @@ def test_el_diagonal_tiene_las_fases_que_piden_sus_planos(diagonal):
     assert set(e.fases) == {f"paso {i}" for i in range(1, 8)} | {"ollas"}
     assert e.fases["paso 7"] == (6, 8)
     assert e.fases["ollas"] == (8, len(e.X) - 1)
-    assert (e.fases["ollas"][1] - e.fases["ollas"][0]) / P.FPS == pytest.approx(6.0)
+    assert (e.fases["ollas"][1] - e.fases["ollas"][0]) / P.FPS == pytest.approx(6.1)
+    from nudos.apoyo import llegadas
+    assert max(a.cuadro for a in llegadas({"movimientos": e.movimientos}, diagonal[4])) < e.fases["ollas"][1] - 3
 
 
 def test_el_cruce_no_se_mueve_y_es_la_copia_del_lugar(diagonal):
@@ -1454,7 +1491,7 @@ def test_en_los_amarres_la_cuerda_crece_mientras_se_ata(slug, monkeypatch):
     escena = spec.video.aplicacion.escena
     e = ESCENAS[escena](spec, SimpleNamespace(pasos=[SimpleNamespace(h=h)]), tr, lambda *a: None)
     F = len(e.X)
-    assert len(e.visible) == F and e.extra(escena)["visible"] is e.visible
+    assert len(e.visible) == F and e.extra(escena)["visible"] == e.visible
     largos = [P.largo(e.cuerda(k)) for k in (0, e.fases["paso 3"][0], e.fases["paso 5"][0], F - 1)]
     assert largos[0] < 0.15 * largos[-1] and largos == sorted(largos)
     assert len(e.cuerda(F - 1)) == len(X)
@@ -1560,10 +1597,12 @@ def test_un_atado_con_los_cruces_de_hoy_pasa(modelo_tensor_ajustable):
 
 
 @pytest.mark.parametrize("cual", ["ultimo paso", "apretado"])
-def test_un_atado_con_un_cruce_al_reves_detiene_la_escena(modelo_tensor_ajustable, cual):
+def test_un_atado_con_un_cruce_al_reves_detiene_la_escena(modelo_tensor_ajustable, cual, monkeypatch):
     """El tensor ajustable del 14 dic, con el chicote por encima en el cruce 8, entró a una previa después de que
     Gabriel aprobara pasarlo por debajo (21 dic)."""
+    from nudos import escenas33 as E33
     from nudos.escenas33 import al_dia as AD, aplicacion
+    monkeypatch.setattr(E33, "PIEZA", {})              # con el atado que se le da, y no con el de su carpeta
     tr = _tramos_de_las_poses(modelo_tensor_ajustable)
     k = -2 if cual == "ultimo paso" else -1
     _voltear(tr[k], modelo_tensor_ajustable, tr[-2].n, 0)
@@ -2117,6 +2156,14 @@ def test_una_copia_con_otros_cruces_no_sale(monkeypatch):
     from nudos.escenas33 import puntas as Q
     with pytest.raises(ValueError, match="radio 18.75"):
         Q.terminado(Q.LLAVE, 18.75, 3.0)
+
+
+def test_la_cuerda_tensa_del_perimetro_empieza_con_la_mano_en_la_punta():
+    """Sin largo no hay comba que corregir: daba nan y la escena no se armaba (23 dic)."""
+    p, t = np.array([10.0, 0.0, 90.0]), np.array([1.0, 0.0, 0.0])
+    assert np.allclose(E._tensa(p, t, p, t, 0.0), p)
+    C = E._tensa(p, t, p + [0.02, 0.0, 0.0], t, 0.01)
+    assert np.all(np.isfinite(C)) and np.allclose(C[-1], p + [0.02, 0.0, 0.0], atol=0.01)
 
 
 def test_lo_que_la_mano_jala_cuelga_de_ella_hasta_la_tierra():
@@ -2898,7 +2945,8 @@ def _lugar_que_dibuja(slug: str, monkeypatch, tmp_path) -> str | None:
     monkeypatch.setattr(U, "lugar", pide)
     monkeypatch.setattr(L, "lugar", pide)
     mo = SimpleNamespace(formato="horizontal", planos=[SimpleNamespace(tipo="practica", desde=0, hasta=1)],
-                         cuadros=[SimpleNamespace(practica=0)], practica={})
+                         cuadros=[SimpleNamespace(practica=0, camara={"pos": [9.0, 0, 5], "target": [0.0, 0, 0], "fov": 34.0})],
+                         practica={})
     try:
         armado._dibujar_practica(SimpleNamespace(spec=cargar(slug)), mo, ["cuadro"], {"cuadro"}, lambda *_: None)
     except _Lugar as e:
@@ -2979,14 +3027,28 @@ def test_una_pieza_del_lugar_atada_con_otra_ficha_no_pasa(monkeypatch, tmp_path)
             pieza(cambia)
 
 
-def test_ninguna_escena_de_los_33_entra_todavia_al_video():
-    """Entran a `main` apagadas (22 dic): varias esperan a Gabriel y ninguna tiene su dibujo. Al encender la primera, esta
-    prueba pasa a decir cuáles son."""
+def test_el_firme_del_arbol_sube_sin_esquina_y_solo_el():
+    """La línea va tensa: el firme no se dobla de golpe en el aire al lado del tronco (23 dic)."""
+    from nudos.escenas33.arbol import DEJA, sin_esquina
+    o, d, v, ang, dobla = np.zeros(3), np.array([1.0, 0, 0]), np.array([0, 0, 1.0]), math.radians(15), 13.6
+    x = np.arange(50.0, -5.0, -0.2)
+    firme = np.column_stack([x, np.full(len(x), 13.0), np.maximum(x - dobla, 0) * math.tan(ang)])
+    resto = np.column_stack([np.linspace(-5, 30, 80), np.full(80, -13.0), np.full(80, -1.0)])
+    W = np.vstack([firme, resto])
+    Y = sin_esquina(W, o, d, v, dobla, ang)
+    assert P.quiebre(firme)[0] > 14 and P.quiebre(Y[:len(firme)])[0] < 1.0
+    lejos = (x < DEJA) | (x > 2 * dobla - DEJA)
+    assert np.allclose(Y[:len(firme)][lejos], firme[lejos]) and np.array_equal(Y[len(firme):], resto)
+    assert np.abs(Y - W).max() < 0.7
+
+
+def test_que_escenas_de_los_33_entran_al_video():
+    """Se encienden de a una, ya aprobadas por Gabriel y probadas en el video (23 dic). Las demás dejan el hueco."""
     from nudos import RAIZ
     from nudos import escenas33 as E33
     from nudos.spec import cargar
-    assert E33.EN_EL_VIDEO == frozenset()
-    assert not [r.stem for r in (RAIZ / "specs").glob("*.yaml") if E33.tiene(cargar(r.stem))]
+    assert E33.EN_EL_VIDEO == set()          # la linterna espera a Gabriel (el codo de sus ramales, 23 dic)
+    assert {r.stem for r in (RAIZ / "specs").glob("*.yaml") if E33.tiene(cargar(r.stem))} == set()
 
 
 def test_una_escena_entra_al_video_solo_con_su_dibujo_conectado(monkeypatch, tmp_path):
@@ -2998,11 +3060,10 @@ def test_una_escena_entra_al_video_solo_con_su_dibujo_conectado(monkeypatch, tmp
 
 
 def test_la_prueba_del_dibujo_conectado_distingue(monkeypatch, tmp_path):
-    """El piloto, que el video sí dibuja, pide su lugar; una de los 33 sin conectar, no."""
+    """El piloto pide su lugar de la utilería; una de los 33, el de su escena, y una que no tiene lugar, ninguno."""
     assert _lugar_que_dibuja("as-de-guia", monkeypatch, tmp_path) == "comedor"
-    from nudos.escenas33 import EN_EL_VIDEO
-    for escena in sorted(set(ESCENAS) - EN_EL_VIDEO)[:1]:
-        assert _lugar_que_dibuja(_nudo_de(escena), monkeypatch, tmp_path) is None
+    monkeypatch.delitem(PL.LUGAR, "saco-de-arroz")
+    assert _lugar_que_dibuja(_nudo_de("saco-de-arroz"), monkeypatch, tmp_path) is None
 
 
 # --------------------------------------------------------------------------

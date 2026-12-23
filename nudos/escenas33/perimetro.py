@@ -41,12 +41,10 @@ SUBE_COLA = 0.25         # la parte del caminar en que la mano levanta la cola d
 LEVANTAR = 0.4           # s: y la levanta y la tensa hasta su comba
 RAPIDO = 12              # los ballestrinques de las otras estacas se atan esto más rápido
 LEVANTA_MANO = 30.0      # d: lo que sube la mano a medio camino
-MANO_CURVA = 15.0        # d: las asas de la cuerda acostada: dobla enseguida hacia la tierra
-ACOSTADA = 0.6           # la comba de la cuerda acostada, por el largo del tramo: llega a la tierra
 MANO_TENSA = 10.0        # d: las asas de la cuerda tensa: dobla al salir del nudo y sigue derecha
 COMBA = 3.0              # d: la de los demás tramos, igual a la del tensado (Gabriel, 23 dic: «Todos tensos»); la del
                          # lugar, `lugares.PERIMETRO_COMBA`, sigue en 6
-FLOJA = 20.0             # d: la comba de la cuerda entre la estaca 2 y la 3 antes de tensarla
+FLOJA = 20.0             # d: la comba con que la cuerda cuelga de la mano al llegar a cada estaca, antes de tensarla
 TENSA_FUERZA = 9.0       # N: lo que tira la mano
 TENSA_AIRE = 3e-6        # N·s/d por nodo: casi sin aire (Gabriel, 22 dic: «El de la derecha»): la cuerda queda tensa en 3,2 s y
                          # con 3,0 d de comba; con el de `usar`, en 6,4 s y con 5,9
@@ -98,12 +96,6 @@ def con_chicote(W, centro) -> np.ndarray:
     h = float(np.linalg.norm(W[-1] - W[-2]))
     sigue = np.arange(1, int(CHICOTE / h) + 1)[:, None] * h * P.salida(W, len(W) - 1, +1)
     return P.caer(np.vstack([W, W[-1] + sigue]), centro)
-
-
-def _acostada(p0, t0, p3, t3) -> np.ndarray:
-    """La cuerda que deja la mano: de p0 baja a la tierra, va acostada y sube a p3."""
-    L = float(np.linalg.norm(np.asarray(p3, float) - np.asarray(p0, float)))
-    return P.curva(p0, t0, p3, t3, ACOSTADA * L, mano=MANO_CURVA)
 
 
 def _mano(a, b, u: float) -> np.ndarray:
@@ -208,7 +200,7 @@ def armar(Xs: list, fases: dict, fallas: list, pies: list, zc: float, alto: floa
         W = cuerda_nudo(k, fr)
         return W[-1], P.salida(W, len(W) - 1, +1, nodos=JUNTA_NODOS)
 
-    # Cuántos nodos lleva cada tramo: el más largo de sus formas, acostado.
+    # Cuántos nodos lleva cada tramo: de sobra para el más largo, que cuelga de la mano.
     def n_de(p0, p3):
         return int(math.ceil(1.6 * float(np.linalg.norm(np.asarray(p3) - p0)) / H_TRAMO)) + 2
 
@@ -227,7 +219,6 @@ def armar(Xs: list, fases: dict, fallas: list, pies: list, zc: float, alto: floa
         x0, x1 = t[f"atar {k}"]
         entra, sale_k = firme(k, a1)      # donde empieza el nudo k: el firme de su paso 1
         n_k = n_de(punta(prev, a0)[0], entra)
-        meta = FLOJA if k == primera else comba
         pos = []
         for fr in range(a0, x1 + 1):      # con el nudo k hecho, el tramo ya no se mueve
             p0, s0 = punta(prev, fr)
@@ -240,11 +231,8 @@ def armar(Xs: list, fases: dict, fallas: list, pies: list, zc: float, alto: floa
                 t3 = (1 - s) * s0 - s * sale_k
                 H = _mano(p0, entra, u)
                 t3 = t3 / np.linalg.norm(t3)
-                if k == primera:
-                    # A velocidad real, la cuerda cuelga de la mano, y llega con la comba con que el motor empieza a tensarla.
-                    C = _tensa(p0, s0, H, t3, FLOJA * float(np.linalg.norm(H - p0) / np.linalg.norm(entra - p0)))
-                else:
-                    C = _acostada(p0, s0, H, t3)
+                # La cuerda cuelga de la mano, y llega con la comba con que se empieza a tensar.
+                C = _tensa(p0, s0, H, t3, FLOJA * float(np.linalg.norm(H - p0) / np.linalg.norm(entra - p0)))
                 pos.append(P.repartir(C, H_TRAMO, n_k))
                 continue
             p3, t3 = firme(k, fr)
@@ -258,9 +246,9 @@ def armar(Xs: list, fases: dict, fallas: list, pies: list, zc: float, alto: floa
                 pos.append(P.mezcla(Q, _tensa(p0, s0, p3, t3, comba), float(P.suave((fr - x0) / max(x1 - x0, 1))),
                                     H_TRAMO, n_k))
                 continue
-            tensa = _tensa(p0, s0, p3, t3, meta)
-            w = 1.0 if fr >= l1 or k == primera else float(P.suave((fr - l0) / max(l1 - l0, 1)))
-            pos.append(P.mezcla(_acostada(p0, s0, p3, t3), tensa, w, H_TRAMO, n_k))
+            # Entre la 2 y la 3 la tensa el motor; en las demás, la mano, antes de atar.
+            w = 0.0 if k == primera else float(P.suave((fr - l0) / max(l1 - l0, 1)))
+            pos.append(P.repartir(_tensa(p0, s0, p3, t3, (1 - w) * FLOJA + w * comba), H_TRAMO, n_k))
         cuerdas[f"tramo-{prev}-{k}"] = {"desde": a0, "pos": _seguida(pos, F - a0)}
         prev = k
 
@@ -314,6 +302,8 @@ def _tensa(p0, t0, p3, t3, comba: float) -> np.ndarray:
     """La cuerda tensa de p0 a p3 (`puesto.curva`, con asas de MANO_TENSA), que cuelga `comba` en su medio medida desde
     la recta entre sus puntas: las direcciones con que sale y llega la suben o la bajan, y se corrige."""
     from .tensar import comba as comba_de
+    if np.linalg.norm(np.asarray(p3, float) - np.asarray(p0, float)) < 1e-6:      # la mano, todavía en la punta del nudo
+        return P.curva(p0, t0, p3, t3, 0.0, mano=MANO_TENSA)
     c = comba
     for _ in range(4):
         C = P.curva(p0, t0, p3, t3, c, mano=MANO_TENSA)

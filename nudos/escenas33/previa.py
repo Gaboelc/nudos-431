@@ -153,16 +153,17 @@ def linea(e, escena: str, vertical: bool = False) -> list[tuple[int, str]]:
     return out
 
 
-def camaras(e, escena: str, lugar, lin: list, tomas: dict) -> np.ndarray:
+def camaras(e, escena: str, lugar, lin: list, tomas: dict, entran: bool = True) -> np.ndarray:
     """La posición y la mira de la cámara en cada (cuadro de la escena, toma) de `lin`: la de la toma (`planos.tomas`) o,
     si la toma sigue algo, la de ese cuadro: la que da la escena (`datos["sigue"]`) o, mientras un amarre se ata
     acostado, la de `LINEAS`. Las que siguen son del horizontal; con las tomas del vertical, se pasan a él. Las que
-    entran corridas o se acercan (`planos.entrando`) cuentan desde el primer cuadro de su fase."""
+    entran corridas o se acercan (`planos.entrando`) cuentan desde el primer cuadro de su fase; sin `entran`, no se corren: el
+    video las cuenta desde su plano (`practica33.mover_camaras`)."""
     from .. import planos as PL
     camara = np.array([[*tomas[t]["pos"], *tomas[t]["target"]] for _, t in lin], float)
     for i, (k, t) in enumerate(lin):
         toma = PL.TOMAS[lugar.clave][t]
-        if "entra" in toma or "acerca" in toma:
+        if entran and ("entra" in toma or "acerca" in toma):
             fase, vel = next((f, v) for f, v, n in LINEAS[escena]["fases"] if n == t)
             f0 = e.fases[fase if isinstance(fase, str) else fase[0]][0]
             camara[i] = PL.entrando(camara[i], toma, (k - f0) / FPS / vel, tomas[t]["aspecto"])
