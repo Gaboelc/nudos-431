@@ -5,6 +5,7 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 ## Ahora
 
 - **Las cuatro pruebas del motor** (22 dic; **espera** a las sesiones): las telas que se mueven, el pasto que se mece, la cuerda que se aplasta y la tela que guarda arrugas. De cada una, hoy y la prueba lado a lado, con sus medidas y una recomendación, una por una. Nada entra a `main` sin su sí: `tasks/t/motor-mejoras.md`.
+- **La última toma del puño de mono, en horizontal** (23 dic, de las escenas; lista): `D:/nudos/escenas-33/puno-ultima-toma.mp4`, 8 s: los primeros 4, como estaba, con el puño fuera del cuadro al empezar; los otros 4, con el puño a la vista desde el primer cuadro. El final es el mismo y el vertical no cambia. Recomendación: la nueva.
 - **El ballestrinque doble del balde, más apretado** (22 dic, del atado; **espera** la prueba con el balde lleno): `D:/nudos/atar-33/sesion/apretar-9/lamina-ballestrinque-doble-balde.png`. La última vuelta, junto a las otras; si resbala con el peso, la forma cambia.
 - **El color de la driza de la roldana y de la cuerda del tendedero** (22 dic, de las escenas; **espera** la imagen): la escena las dibujaría negras, y en su lugar la driza es crema y la del tendedero, clara. Recomendación: como en su lugar, igual que el viento de la tienda («Crema», 22 dic). Ninguna se ha dibujado todavía.
 - **La previa del prusik** (22 dic; **espera** la suite del atado y el turno de la tarjeta): el movimiento y el apretado, ya aprobados en el dibujo sencillo; ahora, con la imagen del video, en los dos formatos.
