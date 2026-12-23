@@ -326,11 +326,11 @@ def lona_datos() -> dict:
 
 
 def lona_motor() -> None:
-    guardar("lona", T.lona_de_la_lena(lona_datos(), T.ya_sopla(T.campo_lena()), LONA_S, guarda=va("lona")))
+    guardar("lona-2", T.lona_de_la_lena(lona_datos(), T.campo_lena(), LONA_S, guarda=va("lona-2")))
 
 
 def lona_mide() -> None:
-    o, d = lona_datos(), leer("lona")
+    o, d = lona_datos(), leer("lona-2")
     X, V = d["X"].astype(float), np.asarray(L.lona_sobre_la_pila(o["pila"], o["esquina"])["V"], float)
     Lp, A, H = o["pila"]["medidas"]
     cx, cy = o["pila"]["centro"]
@@ -339,12 +339,13 @@ def lona_mide() -> None:
     m = {"corrida": d["medidas"], "MB": d["MB"], "suelo_d": round(float(X[:, :, 2].min()), 2),
          "pila_d": {"motor": round(float(hondo.min()), 2), "hoy": round(float(forma(V)[0].min()), 2)},
          "se_atraviesa": T.se_atraviesa(X, d["F"], cada=5), "se_atraviesa_hoy": T.Cruces(d["F"], len(V)).en(V),
-         "forma": T.cambia_de_forma(X), "desde_hoy_d": round(float(np.linalg.norm(X - V, axis=2).max()), 1)}
-    escribir("lona", m)
+         "forma": T.cambia_de_forma(X), "desde_hoy_d": round(float(np.linalg.norm(X - V, axis=2).max()), 1),
+         "sube_d": round(float((X[:, :, 2] - V[:, 2]).max()), 1), "primer_cuadro_d": round(float(np.abs(X[0] - V).max()), 4)}
+    escribir("lona-2", m)
 
 
 def lona_dibuja() -> None:
-    l, o, d = L.lugar("lena"), lona_datos(), leer("lona")
+    l, o, d = L.lugar("lena"), lona_datos(), leer("lona-2")
     m0 = L.lona_sobre_la_pila(o["pila"], o["esquina"])
     (Lp, A, H), (cx, cy) = o["pila"]["medidas"], o["pila"]["centro"]
     esq = np.array([[sx * Lp / 2 + cx, sy * A / 2 + cy, z] for z in (0, H) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
@@ -364,9 +365,9 @@ def lona_dibuja() -> None:
     tomas = PL.tomas(l, None, 16 / 9)
     cam = {t: D.Camara(tomas[t]) for t in ("lona-viento", "pila-lona")}
     f, sol = T.FPS, np.array([-0.62, -0.35, 0.7])         # el sol de la leña viene de −x
-    D.tira(DESTINO / "lona-dibujo-tira.png", cam["pila-lona"], [0, 3 * f, 5 * f, int(7.5 * f)], hoy, motor, sol=sol)
-    D.video(DESTINO / "lona-dibujo.mp4", cam["pila-lona"], range(0, 9 * f, 2), hoy, motor, sol=sol)
-    D.video(DESTINO / "lona-cerca-dibujo.mp4", cam["lona-viento"], range(0, 9 * f, 2), hoy, motor, sol=sol)
+    D.tira(DESTINO / "lona-2-dibujo-tira.png", cam["pila-lona"], [0, 3 * f, 5 * f, int(7.5 * f)], hoy, motor, sol=sol)
+    D.video(DESTINO / "lona-2-dibujo.mp4", cam["pila-lona"], range(0, 9 * f, 2), hoy, motor, sol=sol)
+    D.video(DESTINO / "lona-2-cerca-dibujo.mp4", cam["lona-viento"], range(0, 9 * f, 2), hoy, motor, sol=sol)
 
 
 # --------------------------------------------------------------------------
@@ -388,13 +389,15 @@ def _en_la_bandera(version: str, cuadros) -> tuple:
     giro = T.giro_de_la_orilla(X) if version == "motor" else None
     out = []
     for k in cuadros:
+        sube = np.eye(4)
+        sube[2, 3] = -a.baja(k)
         if version == "hoy":
-            G = _gira(ojo["ojal-bandera-arriba"], float(a.gira[max(k - a.n_iza, 0)])).tolist()
+            G = (sube @ _gira(ojo["ojal-bandera-arriba"], float(a.gira[max(k - a.n_iza, 0)]))).tolist()
             out.append({"movimientos": {n: G for n in a.R.GIRAN}})
         else:
             M = a.matriz(k)
             out.append({"telas": {"bandera": (X[k] - M[:3, 3]) @ M[:3, :3]},
-                        "movimientos": {n: _gira(p, float(giro[k, j])).tolist() for j, (n, p) in enumerate(ojo.items())}})
+                        "movimientos": {n: (sube @ _gira(p, float(giro[k, j]))).tolist() for j, (n, p) in enumerate(ojo.items())}})
     return a.l, out
 
 
@@ -407,9 +410,10 @@ def _quieta_hoy(lugar: str, telas: dict):
     return en
 
 
-BLENDER = {"bandera": (_en_la_bandera, "bandera-medio", 216 + 120, 6.0), "tienda": (_quieta_hoy("tienda", {"tienda": "tienda"}), "tienda-costado", 60, 6.0),
+BLENDER = {"bandera": (_en_la_bandera, "bandera-medio", 216 + 120, 6.0), "izada": (_en_la_bandera, "bandera-medio", 96, 3.0),
+           "tienda": (_quieta_hoy("tienda", {"tienda": "tienda"}), "tienda-costado", 60, 6.0),
            "ropa": (_quieta_hoy("arboles", {f"{p[0]}-{k}": f"{p[0]}-{k}" for k, p in enumerate(L.ROPA, 1)}), "ropa", 90, 6.0),
-           "lona": (_quieta_hoy("lena", {"lona-pila": "lona"}), "pila-lona", 120, 6.0)}
+           "lona-2": (_quieta_hoy("lena", {"lona-pila": "lona-2"}), "pila-lona", 60, 4.0)}
 
 
 SIN_SUELO = {"bandera-medio"}       # las tomas donde la tierra no entra: van sin el pasto, que pide cerca de 2 GB

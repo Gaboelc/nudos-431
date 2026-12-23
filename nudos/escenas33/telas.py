@@ -26,11 +26,13 @@ import time
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
+import ipctk
 import numpy as np
 from scipy.spatial import cKDTree
 
 from .. import lugares as L
-from ..fisica.conjunto import Apoyo, Capas, Conjunto, PiezaLona, Suelo, Union
+from ..fisica.acoplado import MallaAcoplada
+from ..fisica.conjunto import Apoyo, Capas, Conjunto, Contacto, PiezaLona, Suelo, Union
 from ..fisica.materiales import GRAVEDAD
 from ..fisica.tela import D_M, Lona, LonaCosida, Pano, _malla
 from ..fisica.viento import RHO, Campo, Racha, aire_en_cuerpo
@@ -59,6 +61,8 @@ MEDIA_PESO = 0.035      # kg
 # La lona de la leña: polietileno de 150 g/m², como el toldo.
 LONA = {"gramaje": 0.15, "k_estirar": 50.0, "k_cortar": 5.0, "flexion": 0.02, "blando": 0.3}
 LONA_ROCE = 0.4
+LONA_PROPIO = {"dmin": 0.3, "dhat": 0.3, "kappa": 0.2}     # d, d y N: a qué distancia de sí misma se para, y con cuánto
+LONA_CUELGA = 10.0      # d: el péndulo más corto con que vuelve a su forma, junto al borde de la pila
 PIEDRA_R = 5.5          # d: lo que aprieta cada piedra a su alrededor
 
 
@@ -516,15 +520,51 @@ def _con_su_espalda(X, lona, D, P, i, j, f: int) -> np.ndarray:
 # La lona de la leña
 # --------------------------------------------------------------------------
 def campo_lena() -> Campo:
-    """El viento de la lona de la leña, hacia el poste del fugitivo: su ráfaga sube y se queda (la ficha: con tirones que
-    van y vienen se afloja)."""
-    return Campo(np.array([0.45, 0.9, 0.0]), media=4.0, desde=0.0, subir=1.5,
-                 rachas=(Racha(3.0, 3.0, 2.0, 0.0, 4.0), Racha(7.5, 3.0, 2.5, 0.0, 4.0), Racha(12.0, 3.0, 2.0, 0.0, 4.0)))
+    """El viento de la lona de la leña, hacia el poste del fugitivo: una brisa de 0,6 m/s que llega a 1,1 en las ráfagas,
+    porque en la escena el pasto y los árboles están quietos (gestora, 23 dic). Empieza en calma."""
+    return Campo(np.array([0.45, 0.9, 0.0]), media=0.6, desde=0.0, subir=1.5,
+                 rachas=(Racha(3.0, 3.0, 0.5, 0.0, 4.0), Racha(7.5, 3.0, 0.5, 0.0, 4.0)))
 
 
-def lona_de_la_lena(d: dict, campo: Campo, segundos: float, previo: float = PREVIO, asienta: float = 1.5,
-                    aviso=print, guarda=None) -> Tela:
-    """La lona café (los datos de su objeto en `lugares.lena`) en el viento `campo`. La cuerda del fugitivo no se mueve."""
+class MallaPropia(MallaAcoplada):
+    """Una tela que choca consigo misma: sus nodos `X` y sus triángulos `idx`, a `dmin` d o más. Los pedazos que se tocan
+    por un nodo no chocan; los demás van en la malla más separados que `dmin` + `dhat`."""
+
+    def __init__(self, X, idx, dmin: float, dhat: float, mu: float):
+        X, idx = np.asarray(X, float), np.asarray(idx, np.int32)
+        self.N, self.dmin, self.dhat = len(X), dmin, dhat
+        self.V_fijos, self.bloques, self.rangos = np.zeros((0, 3)), [], []
+        self.mu = np.full(self.N, float(mu))
+        self.malla = ipctk.CollisionMesh(np.asfortranarray(X), ipctk.edges(idx), np.asfortranarray(idx))
+        self._bp, self._ccd = ipctk.LBVH(), ipctk.AdditiveCCD()
+        self._donde = self._col = self._desde = None
+        self._cand = ipctk.Candidates()
+
+
+@dataclass(eq=False)
+class Vuelve:
+    """La forma aprobada de una tela, `X0`, como la que busca en calma: en vez del peso, que la llevaría a otra, cada nodo
+    vuelve a su lugar como un péndulo de largo `cuelga` (d). `quita` es la fuerza que le falta a cada nodo en `X0`."""
+    X0: np.ndarray
+    quita: np.ndarray
+    k: np.ndarray
+
+    def empezar(self, X, V):
+        return None
+
+    def evaluar(self, X, orden: int):
+        u = X - self.X0
+        E = float(np.sum(0.5 * self.k[:, None] * u * u - self.quita * u))
+        if orden == 0:
+            return E, [], []
+        i = np.arange(len(X))
+        return E, [(i, self.k[:, None] * u - self.quita)], [(i, i, self.k[:, None, None] * np.eye(3))]
+
+
+def lona_de_la_lena(d: dict, campo: Campo, segundos: float, previo: float = 0.0, aviso=print, guarda=None,
+                    propio: bool = True) -> Tela:
+    """La lona café (los datos de su objeto en `lugares.lena`) en el viento `campo`: el primer cuadro es la lona de hoy, y
+    con `propio` choca consigo misma. La cuerda del fugitivo no se mueve."""
     m = L.lona_sobre_la_pila(d["pila"], d["esquina"])
     nx, ny = 41, 31
     lona = LonaCosida([Pano(m["V"].reshape(nx, ny, 3), afuera=Z)], **LONA)
@@ -535,12 +575,17 @@ def lona_de_la_lena(d: dict, campo: Campo, segundos: float, previo: float = PREV
     fijo[donde[-1]] = True
     Lp, A, H = d["pila"]["medidas"]
     cx, cy = d["pila"]["centro"]
-    pila = caja([cx, cy, H / 2], np.array([Lp / 2, A / 2, H / 2]) + 0.8, L.CANTO)
+    pila = caja([cx, cy, H / 2], np.array([Lp / 2, A / 2, H / 2]) + 0.5, L.CANTO)       # la de hoy va a 0,6
     todos = np.arange(lona.n)
     # Con el peso de lo de arriba, la tela no se corre: el roce.
+    choca = [Contacto(MallaPropia(lona.X0, donde[triangulos(m["F"])], mu=LONA_ROCE,
+                                  **{q: LONA_PROPIO[q] for q in ("dmin", "dhat")}), todos, kappa=LONA_PROPIO["kappa"])]
     c = Conjunto([(PiezaCerrada(lona), lona.X0)], fijos=np.flatnonzero(fijo), apoyos=[Apoyo(todos, pila, mu=LONA_ROCE)],
-                 suelos=[Suelo(todos, 0.4, k=40.0)])
-    X, med = mover(c, campo, segundos, previo, None, aviso, asienta, "lona de la leña", guarda=guarda)
+                 suelos=[Suelo(todos, 0.4, k=40.0)], contactos=choca if propio else ())
+    quita = c._propia(lona.X0.ravel(), 1, False)[1].reshape(-1, 3)
+    cuelga = np.maximum(lona.X0[:, 2].max() - lona.X0[:, 2], LONA_CUELGA)
+    c.apoyos.append(Vuelve(lona.X0, quita, lona.peso / cuelga))
+    X, med = mover(c, campo, segundos, previo, None, aviso, 0.0, "lona de la leña", guarda=guarda)
     X = np.asarray(X)[:, donde]
     med["en_la_pila"] = round(float(min(pila(np.asarray(q, float))[0].min() for q in X)), 3)
     return Tela("lona-pila", X, m["F"], medidas=med)

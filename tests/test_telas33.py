@@ -195,3 +195,32 @@ def test_la_espalda_de_la_camisa_sigue_al_frente():
     finally:
         S.mover = guarda
     assert t.X[0] == pytest.approx(V, abs=1e-3) and t.X[1] == pytest.approx(V + [3.0, 0, 0], abs=1e-3)
+
+
+def test_la_lona_de_la_lena_sale_de_la_aprobada_y_en_calma_se_queda():
+    """El primer cuadro es la lona de hoy; sin viento no se mueve, y con él, sí."""
+    o = L.lugar("lena").objeto("lona-pila").datos
+    V = np.asarray(L.lona_sobre_la_pila(o["pila"], o["esquina"])["V"], float)
+    calla = lambda *a, **k: None
+    calma = S.lona_de_la_lena(o, W.Campo(np.array([1.0, 0, 0]), media=0.0), 0.1, aviso=calla)
+    assert calma.X[0] == pytest.approx(V, abs=1e-4) and calma.X[-1] == pytest.approx(V, abs=2e-3)
+    viento = S.lona_de_la_lena(o, S.ya_sopla(S.campo_lena()), 0.1, aviso=calla)
+    assert viento.X[0] == pytest.approx(V, abs=1e-4) and np.abs(viento.X[-1] - V).max() > 0.02
+    assert calma.medidas["sin_converger"] == viento.medidas["sin_converger"] == 0
+
+
+def test_una_tela_choca_consigo_misma():
+    """Dos hojas de una misma malla: la de arriba cae sobre la de abajo y se para antes de cruzarla; sin el choque, la pasa."""
+    alto = {}
+    for choca in (True, False):
+        lona = _lona(_pano(z=0.0), _pano(z=1.5) + [1.0, 1.0, 0.0])
+        n = lona.n // 2
+        abajo = np.sort(lona.donde[0])
+        idx = lona.idx if lona.idx.shape[1] == 3 else S.triangulos(lona.idx)
+        malla = S.MallaPropia(lona.X0, idx, dmin=0.3, dhat=0.3, mu=0.4)
+        c = C.Conjunto([(C.PiezaLona(lona), lona.X0)], fijos=abajo, contactos=[C.Contacto(malla, np.arange(2 * n), kappa=0.2)] * choca)
+        for _ in range(30):
+            c.paso(1 / 120)
+        alto[choca] = float(c.x[lona.donde[1]].reshape(6, 5, 3)[:5, :4, 2].min())
+        assert c.sin_converger == 0
+    assert alto[True] > 0.28 and alto[False] < -1.0
