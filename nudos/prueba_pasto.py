@@ -407,7 +407,7 @@ def carpeta(version: str, formato: str = "1080", muestras: int | None = None, su
     return SALIDA / "cuadros" / f"{version}-{formato}{f'-{muestras}' if muestras else ''}{sufijo}"
 
 
-def toma(version: str, formato: str = "1080", cuadros: tuple[int, int] = (0, CUADROS), muestras: int | None = None, sufijo: str = "",
+def toma(version: str, formato: str = "1080", cuadros=range(CUADROS), muestras: int | None = None, sufijo: str = "",
          libres: float | None = None, entera: bool = False, aviso=print) -> Path:
     """Los cuadros de una versión, con los ajustes del 4K de los 33 (24 muestras y el enfoque sin temblor). `libres`: los GB
     libres que hacen falta para arrancar (ARRANCA). `entera`: con la foto de 16K cargada entera, como hoy, para comparar."""
@@ -424,7 +424,7 @@ def toma(version: str, formato: str = "1080", cuadros: tuple[int, int] = (0, CUA
     W, H = FORMATOS[formato]
     L["cuadros"] = {"toldo": None, "trabajos": [
         {"k": k, "t": DESDE + k / FPS, "cuerdas": [], "camara": cams[k], "salida": str(destino / f"{k:04d}.png")}
-        for k in range(*cuadros)]}
+        for k in cuadros]}
     aligerar(L)
     L["franja"] = {**franja(L), "entera": entera}
     L["mece"] = lote_mece(L, version)
@@ -702,7 +702,7 @@ def main():
     p = o.add_parser("toma")
     p.add_argument("version")
     p.add_argument("--formato", default="1080", choices=FORMATOS)
-    p.add_argument("--cuadros", default=f"0:{CUADROS}")
+    p.add_argument("--cuadros", default=f"0:{CUADROS}", help="de cuál a cuál, sin el último; varios tramos, con comas: 20:29,76:85")
     p.add_argument("--muestras", type=int)
     p.add_argument("--sufijo", default="")
     p.add_argument("--libres", type=float, help=f"los GB libres para arrancar (por omisión, {ARRANCA})")
@@ -722,8 +722,8 @@ def main():
     elif a.orden == "tapa":
         tapa()
     elif a.orden == "toma":
-        i, j = (int(x) for x in a.cuadros.split(":"))
-        d = toma(a.version, a.formato, (i, j), a.muestras, a.sufijo, a.libres, a.foto_entera)
+        ks = [k for x in a.cuadros.split(",") for k in range(*map(int, x.split(":")))]
+        d = toma(a.version, a.formato, ks, a.muestras, a.sufijo, a.libres, a.foto_entera)
         print(tiempos(d))
     elif a.orden == "parpadeo":
         c = SALIDA / "cuadros"
