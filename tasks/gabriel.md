@@ -4,11 +4,12 @@ Lo que espera de Gabriel, en orden: qué tiene que ver o hacer, dónde está y q
 
 ## Ahora
 
+- **Cerrar PDF2MD un rato** (22 dic; preguntada): su `llama-server` usa 13,6 GB y quedan 2,9 libres; la suite entera del atado necesita más de 8 y tarda unos 20 minutos. No es de este proyecto y nadie lo toca. Recomendación: cerrarlo cuando termine lo que esté haciendo, unos 30 minutos.
 - **El apretado de la eslinga de barril** (22 dic, de no-atan; **espera** la corrección del paso 4, que cambia los dos finales): `D:/nudos/no-atan/barril/eslinga-de-barril-dos-finales.png`. ¿El video termina como la ficha? Con el del motor, el firme se sale de la tapa y un lado del nudo se corre hacia el fondo; la medida lo daba por más apretado y aquí se equivoca. Recomendación: el de la ficha, como en el arnés de hombre («B, como la ficha»).
 - **La escena de la liberación rápida con el apretado C** (22 dic; **espera** la pieza del atado y la previa de las escenas): eligió la C. Se le muestra la escena con el nudo más apretado, cómo aguanta la ráfaga y cómo se suelta.
 - **El 4K del as de guía con el prusik corregido** (22 dic; **espera** el filtro 1 del prusik): de 2:41 a 2:47, dibujado otra vez («Sí, corregirlo»). Al mostrárselo, preguntarle si el de antes ya está en YouTube: habría que subirlo de nuevo.
 - **La escena del perímetro, casi sin aire** (22 dic; **espera** la previa de las escenas): eligió el de la derecha. Se le muestra el tensado, en los dos formatos.
-- **Borrar lo que ya no se usa** (22 dic; sin apuro, después de las escenas): `D:/nudos/no-atan/wt-main` y `wt-previa` (66 MB cada una, dos copias de prueba del código) y, cuando se corrija el video del as de guía, `D:/nudos/prusik/ensayo-corte` (3,7 GB). Lo de `wt-previa` ya está en `main`, comparado archivo por archivo por la sesión.
+- **Borrar lo que ya no se usa** (22 dic; sin apuro; **espera** a que no-atan cierre la eslinga de barril: `wt-main` todavía cambió hoy a las 17:54): `D:/nudos/no-atan/wt-main` y `wt-previa` (66 MB cada una, dos copias de prueba del código) y, cuando se corrija el video del as de guía, `D:/nudos/prusik/ensayo-corte` (3,7 GB). `wt-previa` tiene cuatro archivos sin guardar en git; la sesión los comparó con `main` y ya están ahí.
 - **Los videos en 4K:** no se corren hasta que estén las previas de los 36 y T19 («Entonces si no son el video final para que lo voy a correr?», 10 dic); `D:/nudos/render-4k.ps1` se pone al día antes.
 
 Para hacer él, cuanto antes (21 dic, para no esperar a la imprenta al final):
