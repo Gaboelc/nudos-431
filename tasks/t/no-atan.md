@@ -104,10 +104,23 @@ Falta:
 - [x] El movimiento de la previa, aprobado (Gabriel, 22 dic: «Apruebo»).
 - [ ] Con el motor, cuando la gestora avise: los dos tramos cortos (`fila-2-tramos.sh`), el modelo y la guía medida sobre él, y los tres pasos enteros con el apretado (`prueba-atar eslinga-de-barril --sin-video`). Con más de 8 GB libres y de a un proceso; si pasa de 4 horas, avisar antes.
 - [x] Si el nudo publicado sostiene igual (22 dic, `D:/nudos/no-atan/barril/levanta.py`, con el motor): sí. Dos manos levantan el balde de la ficha, con 20 N, y arriba recibe un empujón de lado de 5 N. La publicada sube 11,3 d y se inclina 0,6°; la corregida, 11,1 d y 1,3°. Con el error, la cuerda se suelta y el balde no sube. No se probaron tirones, más peso ni la cuerda floja. Recomendado a la gestora: sin aviso en el sitio. La imagen: `D:/nudos/no-atan/barril/levantar-el-balde.png`.
-- [ ] El sí de Gabriel a la ficha corregida; después, la hoja del filtro 1, con Blender.
+- [x] El sí de Gabriel a la ficha corregida (22 dic: «Apruebo la ficha»).
+- [ ] La hoja del filtro 1, con three.js: `bash D:/nudos/no-atan/barril/hoja.sh`, sin correr. Sale en `D:/nudos/filtro-1/eslinga-de-barril/`; se miran las páginas del PDF antes de mandarla.
 - [ ] Las piezas del arroyo, con el paso 4 corregido (con el motor).
 - [ ] El video del error (las asas sin enganchar): con esta guía la cuerda se atraviesa una vez. Nunca se ha atado.
 - [ ] El apretado, cuando Gabriel conteste. No se pone la línea en `APRETAR_POR_RONDAS` hasta entonces.
+
+## Apretar más tres nudos (22 dic, rama `claude/apretar-tres`, sobre `atado-33-tensor-pegado`)
+
+Gabriel, al ver los 36 terminados: «le falta apretarlos más». A esta sesión le tocan la mariposa alpina, la silla de bombero y el nudo aguja. Van antes que atar la eslinga entera, y se integran con los demás de los nueve, con una sola suite. El código está en `D:/nudos/no-atan/wt-main`.
+
+- **Lo hecho (9258c74b, subida, sin integrar):** cada nudo tiene su fila en `apretar.AJUSTES`, con campos nuevos (`sostiene`, `tira`, `dedos`) explicados en el comentario de la tabla. `apretar(..., junta=)` pasó a `ajuste=`, que recibe la fila entera. La silla salió de `APRETAR_POR_RONDAS` y el nudo aguja, de `APRETAR_CON_EL_MOTOR`: el video usa las rondas de la ficha.
+- **Medido, sin pytest:** 0 fallas por los dos lados y los mismos cruces. La cuerda dentro del nudo: mariposa, de 100,5 a 72,8 d; silla, de 141,4 a 122,2; aguja, de 61,7 a 55,4. Desde el último paso del motor, de donde sale el video: de 116,8 a 70,5; de 134,2 a 121,5; de 63,7 a 55,4.
+- **La recta** desde lo que se sostiene llega a 0,6 d del cruce. Con 1,5, la cuerda hacía una S al salir del nudo; con 0,4, los cotes de la silla quedaban separados del centro.
+- **Guiones e imágenes:** `D:/nudos/no-atan/apretar/` (`real.py`, `video.py`, `medidas.py`, `lamina_simple.py`; `lamina-<slug>.png`).
+- [ ] Lo que diga Gabriel de las tres láminas.
+- [ ] Con el aviso de la gestora: `test_ajustes_apretado`, `test_apretado_por_rondas`, `test_apretar`, `test_largo_fijo`, `test_previa`; y la imagen de la ficha, con three.js (`lamina.py`).
+- [ ] En el video del nudo aguja, el firme hace un quiebre leve a la izquierda, lejos del nudo: ver si entra en el cuadro.
 
 ## Qué espera a Gabriel
 
