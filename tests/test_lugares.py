@@ -603,6 +603,19 @@ VIENTOS = {**{f"viento-alero-{k}": (f"anilla-alero-{k}", f"estaca-{k}") for k in
            "viento-palo-adelante": ("anilla-palo-adelante", "estaca-adelante")}
 
 
+def test_la_pared_de_la_tienda_no_asoma_por_el_techo():
+    """El techo dobla en la costura del alero, de donde cuelga la pared, y ahí lleva una fila de la malla: sin ella el techo
+    cortaba la esquina por dentro y la pared asomaba como una raya (23 dic)."""
+    m = L.malla_tienda()
+    techo, pared = m["V"][:45 * 26].reshape(45, 26, 3), m["V"][45 * 26:45 * 33].reshape(45, 7, 3)
+    lejos = np.linalg.norm(techo - pared[:, :1], axis=2)
+    assert lejos.min(axis=1).max() < 1e-9
+    # Y la uv de esa fila va con ella: el dibujo de la lona no se estira.
+    fila, uv = int(lejos[0].argmin()), m["uv"][:45 * 26].reshape(45, 26, 2)
+    largo = np.linalg.norm(techo[:, fila] - techo[:, 0], axis=1)
+    assert uv[:, fila, 1] == pytest.approx(largo, abs=1e-6)
+
+
 def test_la_lona_de_la_tienda_con_su_piso_y_la_puerta_recogida():
     m = L.malla_tienda()
     V, F = m["V"], m["F"]

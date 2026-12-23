@@ -813,6 +813,7 @@ def malla_tienda(nx: int = 45, nu: int = 26) -> dict:
         hasta = largo / (largo + TIENDA_ALERO)
         P, uv = np.empty((nx, nu, 3)), np.empty((nx, nu, 2))
         for j, u in enumerate(np.linspace(0, 1, nu)):
+            u = hasta if j == int(hasta[0] * (nu - 1)) else u       # una fila justo en la costura, de donde cuelga la pared
             f = np.minimum(u / hasta, 1.0)
             g = np.clip((u - hasta) / (1 - hasta), 0.0, 1.0)
             techo = cumbre + f[:, None] * (costura - cumbre) - (TIENDA_PANZA * np.sin(np.pi * f) * medio)[:, None] * afuera

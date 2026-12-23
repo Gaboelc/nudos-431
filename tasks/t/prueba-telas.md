@@ -37,4 +37,139 @@ Un video corto, lado a lado, de hoy y de la prueba, con la misma toma y el mismo
 
 ## Estado
 
-Abierta el 22 dic. Sin empezar.
+**Gabriel decidió el 23 dic: «Las cuatro».** Se mueven la bandera, la tienda, la toalla y la lona de la leña (la corregida); la camisa, la pañoleta y las medias se quedan quietas. Ya está programado, en la rama `claude/prueba-telas-e739f6`, sin PR y sin integrar.
+
+### Lo programado (23 dic)
+
+- **`nudos/fisica/telas.py`**: lo que al motor le faltaba (los apoyos lisos, las dos capas, la tela de varios paños y el aire sobre un cuerpo cerrado). `conjunto.py`, `tela.py` y `viento.py` quedan como en `main`: cuentan en la huella del toldo del as de guía.
+- **`nudos/telas33/`**, fuera de `nudos/escenas33/`:
+  - `telas.py`: las cuatro telas. La tienda, la toalla y la lona salen de la forma aprobada, exacta. La bandera entra ya volando.
+  - `pieza.py`: qué escena mueve cuál (`TELAS`) y su pieza, guardada con su propia huella. Se corre después de la escena, con su viento y con lo que ella mueve: `python -m nudos.telas33 <escena> <escena.pkl> <carpeta>`. Si la tela no converge, no sale de la aprobada, se cruza más de 0,5 d (la tienda, más de 0,1), un palo de la tienda asoma por la lona o la bandera baja a menos de 20 d del suelo, no se guarda.
+  - `dibujo.py`: junta la pieza con el lote de `escenas33.dibujo.lote` (`en_el_lote`) y llama a Blender (`dibujar`).
+- **`render/blender/telas33.py`**: pone los vértices de cada cuadro. Solo usa `lugares.py`, no lo cambia, y basta importarlo después de los otros ajustes (`mece.py`, por ejemplo) para que se sumen.
+- **La raya del alero**, corregida en `lugares.malla_tienda`: una fila de la malla va justo en la costura. Antes la pared cruzaba el techo en 253 lugares, hasta 0,34 d; ahora, 0,0 d.
+- **Lo de la prueba** (`telas_prueba.py`, `telas_dibujo.py`, la camisa, la pañoleta y las medias) ya no está en la punta de la rama: queda en el commit `73035c1c`.
+
+**Las huellas,** comparadas con las de `main`: iguales la del atado, las tres de «En la práctica» de los pilotos, la del dibujo, la del render y la de las fallas. Cambia una sola, la de «En la práctica» de los 33 (`video.codigo_33`), y es por la línea del alero en `nudos/lugares.py`: no hay ninguna guardada en `D:/nudos/cuadros`, pero conviene que entre antes de guardarlas. `tests/test_telas33.py` cuida que ningún archivo de las telas entre en ninguna de esas huellas y que nadie de lo ya hecho las use.
+
+**La bandera nunca toca el suelo** (Gabriel, 21 dic). Hay tres pruebas en la izada: por geometría, con cualquier viento, ningún punto queda a menos de 20 d aunque empiece en lo más bajo que la escena la deja; con el motor, desde ahí, sin viento y con 4 m/s; y una bandera que bajara de más no se guarda.
+
+### Las escenas que cambian
+
+| Tela | Nudo | Escena | Estado |
+| --- | --- | --- | --- |
+| Bandera | Amarre redondo | `asta-de-dos-palos` | Armada, y su bandera ya movida |
+| Bandera | Nudo aguja | `destorcedor-de-la-bandera` | Sin armar |
+| Bandera | Vuelta de cornamusa | `driza-en-la-cornamusa` | Sin armar |
+| Tienda | Tensor ajustable | `viento-a-la-estaca` | Armada, y su tienda ya movida |
+| Tienda | Nudo de liberación rápida | `viento-a-la-anilla` | Armada, y su tienda ya movida |
+| Tienda | Media llave y dos cotes | `viento-al-arbol` | Armada en `claude/escenas-33-fila`; se mueve cuando esa rama entre |
+| Tienda | Pescador | `viento-roto` | Sin armar |
+| Toalla | Mariposa alpina | `tendedero-de-argollas` | Sin armar |
+| Lona de la leña | Fugitivo | `lona-de-la-lena` | Sin armar |
+
+En las «sin armar» no hay viento ni duración todavía, así que su tela no se puede calcular. Cuando una se arme, se pone el módulo de su viento en `pieza.TELAS` (una prueba falla si falta) y se corre su pieza.
+
+**Por el alero,** cambian de 1 a 6 píxeles en 4K las ocho escenas de la tienda: las cuatro de arriba, ballestrinque (`perimetro-de-estacas`), presilla de alondra (`linterna-en-la-entrada`), rizo (`colchoneta-enrollada`) y cabeza de turco (`anillo-de-panoleta`).
+
+**Para dibujar todo junto hacen falta,** en este orden: la escena sellada, su tela (la pieza) y, al final, el dibujo. Si la escena se vuelve a armar y cambia su viento, su duración o lo que mueve a la bandera, la pieza se vuelve a calcular sola; si no, sirve la misma.
+
+**Las tres que ya se pueden calcular,** movidas con el código cerrado, de a una (23 dic). Están en `D:/nudos/pruebas-motor/telas/piezas/<escena>/tela.npz`; en `D:/nudos/cuadros` no se tocó nada. Salieron de las escenas armadas el 22 y el 23 de diciembre: si el sello vuelve a armar alguna y cambia, se repite.
+
+| Escena | Cuadros | Tarda | Pesa | Sin converger | Se atraviesa | Primer cuadro | Suelo |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `asta-de-dos-palos` | 1.117 | 5,0 min | 10 MB | 0 | 0,41 d, en 6 de 224 mirados, junto al ojal de arriba | ya volando | nunca a menos de 292 d (2,3 m) |
+| `viento-a-la-estaca` | 901 | 6,7 min | 39 MB | 0 | 0,01 d, en las costuras | el aprobado, exacto | |
+| `viento-a-la-anilla` | 949 | 5,2 min | 38 MB | 0 | 0,02 d, en las costuras | el aprobado, exacto | |
+
+**La ráfaga de la liberación rápida, de 16 m/s, sacó dos defectos de la tienda que se veían en Blender.** Ya corregidos y vistos en la toma (`liberacion-rapida-rafaga.mp4`):
+
+- **La pared de atrás asomaba por el techo**, como una mancha junto a su costura: 0,43 d. Las dos telas se cerraban como un libro. La costura ahora resiste cerrarse (`telas._escuadras`), y el cruce queda en 0,02 d. El choque de la tienda consigo misma no lo evitaba, y se quitó.
+- **El palo de atrás asomaba por la pared**, como una raya clara: 0,5 d aquí, y 0,18 d casi todo el tiempo en `viento-a-la-estaca`. La tira del medio se resbalaba hacia un lado del palo, y la lona le cortaba la esquina. El tope es ahora plano y va también en la malla dibujada (`tienda_en_su_malla`): la lona pasa siempre a 0,14 d o más de los palos en una, y a 0,30 d en la otra. La revisión lo mide (`telas.libra_los_palos`).
+
+**Los dobleces de la sesión de las arrugas van pegados a la tela.** Junté su rama (`a9e0eccc`) con esta, sin choques, y dibujé en Blender la tienda en la ráfaga del tensor (`tienda-con-dobleces.mp4`): cada línea sigue en su lugar del techo inflado. Van en el material y por la uv, y aquí solo se mueven los vértices. Ella toca `render/blender/lugares.py`; esta sesión, no.
+
+**La bandera al viento, con sus dobleces, también está vista en Blender** (`bandera-con-dobleces.mp4`): va sujeta de sus dos ojales, no aparece antes de izarla y los dobleces no se resbalan.
+
+**Falta** (23 dic, 08:30):
+- El pasto que se mece y las telas juntos: el guion es `render/blender/viento33.py`, de la sesión del aspecto, en `claude/ensayo-segunda`. Lo prueba ella.
+- `viento-a-la-estaca` está medida con los dos arreglos, pero no se volvió a dibujar en Blender: `tienda-con-dobleces.mp4` es de la pieza anterior. La dibuja la sesión del aspecto con el pasto.
+- La suite entera no se corrió. Con el código final pasan las 29 de `test_telas33`; las de `test_lugares`, `test_conjunto`, `test_viento`, `test_tela`, `test_toldo` y `test_escenas33` pasaron antes de los dos arreglos de la tienda, que no tocan esos módulos.
+
+### Lo que se midió en la prueba
+
+**Los videos lado a lado** (hoy a la izquierda, con el motor a la derecha; 6 s, salvo la izada y la lona corregida, de 3 y 4), en `D:/nudos/pruebas-motor/telas/`: `bandera-bandera-medio-lado-a-lado.mp4`, `izada-bandera-medio-lado-a-lado.mp4` (3 s), `tienda-tienda-costado-lado-a-lado.mp4`, `lona-2-pila-lona-lado-a-lado.mp4` (la corregida; la primera es `lona-pila-lona-lado-a-lado.mp4`) y `ropa-ropa-lado-a-lado.mp4`. Los dibujos sencillos son los `*-dibujo.mp4`, y las medidas, los `*-medidas.json`.
+
+**La bandera** (izar y 15 s de viento, el de `redondo.campo()`):
+
+| Qué | Con el motor | Hoy |
+| --- | --- | --- |
+| Lo más bajo que llega, izando | 292 d (2,3 m) | 286 d |
+| Lo más bajo en el viento | 449 d (3,6 m) | |
+| A los palos | 4,5 d o más | |
+| A la driza | 1,0 d o más | 1,75 d |
+| Se atraviesa a sí misma | 20 de 559 cuadros mirados, 0,46 d como mucho, en la orilla del asta, a 2 d del ojal de arriba (cuadro 850, `bandera-peor-cruce.png`). En la toma del video no se ve; a 30 cm, un doblez en diagonal | no |
+| Subpasos sin converger | 0 de 2.712 | |
+| Cuesta | 0,16 s por cuadro (3,6 min la escena), 10 MB | nada |
+
+La orilla del asta va tensa entre los dos ojales, como una cinta: se aparta 0,5 d de la recta. El viento sopla 4 s antes del primer cuadro. En las tomas de cerca de los nudos del asta la bandera no entra en ningún cuadro, ni hoy ni con el motor: no los tapa. En la izada en Blender, la driza y los herrajes están quietos en su lugar final en las dos versiones: la toma es para mirar la tela.
+
+**La tienda** (15 s con el viento de la escena del tensor; palos, estacas, piso y cuerdas quietos):
+
+| Qué | Con el motor | Hoy |
+| --- | --- | --- |
+| Lo que más se aparta de la forma de hoy | 19 d (15 cm), el medio del techo en la ráfaga más fuerte | |
+| La lona en las ocho anillas de los vientos | 0,0 d: tela y cuerda no se separan | |
+| A los palos | al de adelante, 0,6 d; en el de atrás se apoya, a 0,05 d, sin entrar | 0,6 d |
+| Se atraviesa a sí misma | 0,03 d, en las costuras; no se ve | 0,34 d: la pared asoma por el techo en la costura del alero |
+| Subpasos sin converger | 0 de 2.280 | |
+| Cuesta | 0,46 s por cuadro (9 min la escena), 41 MB (18 MB si se guardan los nodos del motor) | nada |
+
+**La lona de la leña, corregida** (10 s; el viento lo puse yo: una brisa de 0,6 m/s que llega a 1,1 en las dos ráfagas, a los 3 y a los 7,5 s, hacia el poste):
+
+| Qué | La primera versión (4 m/s, ráfagas de hasta 6,5) | La corregida |
+| --- | --- | --- |
+| El primer cuadro | otra forma: la esquina de la derecha cuelga por delante | la lona aprobada, exacta |
+| Lo que recorre el punto que más se mueve | 78 d (62 cm) | 11 d (9 cm), y vuelve |
+| Se atraviesa a sí misma | en 93 de 121 cuadros mirados, hasta 1,7 d; en Blender se ve una mancha en el pliegue | en ninguno de 121 |
+| A la pila | 0,6 d | 0,5 d (hoy, 0,6) |
+| Subpasos sin converger | 0 de 1.680 | 0 de 1.200 |
+| Cuesta | 0,39 s por cuadro | 0,25 s por cuadro (2,5 min la escena), 8 MB |
+
+Para que salga de la aprobada, el motor la toma como su forma en calma: cada nodo vuelve a su lugar como un péndulo que cuelga del borde de la pila (`telas.Vuelve`), en vez de caer por su peso a otra. Choca consigo misma con lo que el motor ya trae (`telas.MallaPropia`): sin el choque tarda 0,19 s por cuadro, así que cuesta un 36 % más. No pidió iteraciones de más, pero porque con esta brisa nunca llega a tocarse: sin el choque tampoco se cruza. Los archivos son los `lona-2-*`.
+
+**La ropa del tendedero** (7,5 s; el viento lo puse yo: 2 m/s con ráfagas de 2,5 más, de la cuerda hacia la cámara):
+
+| Prenda | Lo que recorre | Se atraviesa | Hoy | Cuesta |
+| --- | --- | --- | --- | --- |
+| Toalla | 55 d | 0,5 d, entre sus dos mitades | 0,2 d | 0,74 s por cuadro, 12 MB |
+| Camisa, en una sola capa | 80 d | 0,5 d, el frente con la espalda | 0,3 d | 0,24 s por cuadro, 15 MB |
+| Pañoleta | 54 d | no | no | 0,09 s por cuadro, 4 MB |
+| Medias (péndulos rígidos) | 30 y 22 d | 0,1 d | 0,1 d | casi nada, 10 MB cada una |
+
+Ningún subpaso sin converger; nada baja de 107 d del suelo ni entra en la cuerda. En Blender los cruces de la toalla y la camisa no se ven, ni de cerca.
+
+El primer cuadro no es el de hoy: la camisa sale con las mangas más caídas (hasta 17 d) y la toalla se aparta hasta 7 d. Si se usan, tienen que empezar en la forma aprobada, como la lona.
+
+La camisa salió mal la primera vez: con el frente y la espalda cosidos por los costados se arrugó como un trapo (`ropa-camisa-dos-capas-tira.png`) y costó 5 s por cuadro. Lo que sirvió: el motor mueve una sola capa con el peso de las dos, y la espalda sigue al frente.
+
+En la escena con viento (la mariposa, toma `tendedero-b`) solo entra la toalla, en una orilla. Las demás prendas salen en la de la margarita (tomas `ropa` y `largo-lejos`), que según sus planos va sin viento. La toma de esta prueba es `ropa`, donde se ven casi todas.
+
+**Las tomas en Blender** (960 × 540, 16 muestras, 30 cuadros por segundo): 180 cuadros de la bandera tardaron 81 s con el motor y 73 s con la de hoy, un 11 % más. `bandera-medio` va sin el pasto en las dos versiones, porque ahí no se ve el suelo: la imagen es la misma y Blender pide 4,9 GB en vez de 6,6.
+
+**Lo que costaría llevarlo a los videos.**
+
+- El motor: una corrida por nudo, porque cada escena tiene su viento. Tres banderas, cuatro tiendas, la toalla y la lona, de unos 15 s cada una, son cerca de una hora y cuarto de un solo hilo, sin tarjeta. Pesan entre 140 y 230 MB, según se guarden los nodos del motor o las mallas enteras de la tienda.
+- El dibujo: cerca de un 11 % más por cuadro, medido en la bandera. Ningún 4K de los 33 está hecho, así que no se repite ninguno; sí las previas de esos nueve nudos.
+- Lo que falta: que la tela siga entre fases, la bandera al bajar (cornamusa) y la lona y la tienda después de «soltar», donde la cuerda deja de tirar. Eso no está probado.
+- Lo que no se mueve con la tela: las cuerdas. Aquí cada tela va sujeta a donde está hoy su cuerda.
+
+**La lista final** (decide Gabriel). El dibujo costó un 11 % más en la bandera, la única que medí en las dos versiones; en las demás no debería ser distinto, pero no está medido.
+
+| Tela | ¿Moverla? | Cuánto se nota | El motor, por escena | Escenas donde cambia lo que Gabriel ya vio |
+| --- | --- | --- | --- | --- |
+| Bandera | Sí | Mucho: hoy es una tabla que gira | 3,6 min | Nudo aguja, vuelta de cornamusa y amarre redondo |
+| Lona de la leña | Puede quedarse como hoy; si se mueve, la corregida | Muy poco: las orillas se mecen unos centímetros, y hay que buscarlo para verlo | 2,5 min | Fugitivo; el primer cuadro queda igual |
+| Tienda | Sí, después de la bandera | Algo: el techo se infla hasta 15 cm | 9 min | Tensor ajustable, liberación rápida, pescador, y media llave y dos cotes |
+| Toalla | Sí, en la mariposa | Algo: sale en una orilla de la toma | 11 min | Mariposa alpina |
+| Camisa, pañoleta y medias | No: quietas, o apenas con brisa | Mucho, y le quitarían la atención al nudo | 6 min las tres | Margarita, que va sin viento |
