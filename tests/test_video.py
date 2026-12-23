@@ -191,9 +191,11 @@ def test_los_nudos_y_pasos_con_la_camara_cerca():
     # abría la toma de los pasos 3 a 6. El 17 dic, «aplicale lo mismo a todos los que consideres»: la
     # liberación rápida en los pasos 1 a 3 y el fugitivo en el 1, el 2 y el 4, donde el nudo queda chico. El 19
     # dic, la liberación 4 también («Sí, acércala»), y el pescador doble entero, por los pasos del medio
-    # («Sí, los tres»). El 22 dic, la silla 3, para que la cuerda que entra por la derecha no la aleje.
+    # («Sí, los tres»). El 22 dic, la silla 3, para que la cuerda que entra por la derecha no la aleje. El 23, el ocho
+    # doble 2 a 4 («Más cerca»): el nudo se veía chico y asomaba el borde de la mesa.
     from nudos.video import ENCUADRE_CERCA
     assert ENCUADRE_CERCA == {"media-llave-y-dos-cotes", "vuelta-de-cornamusa", "pescador-doble",
                               ("nudo-de-liberacion-rapida", 1), ("nudo-de-liberacion-rapida", 2),
                               ("nudo-de-liberacion-rapida", 3), ("nudo-de-liberacion-rapida", 4),
-                              ("fugitivo", 1), ("fugitivo", 2), ("fugitivo", 4), ("silla-de-bombero", 3)}
+                              ("fugitivo", 1), ("fugitivo", 2), ("fugitivo", 4), ("silla-de-bombero", 3),
+                              ("ocho-doble", 2), ("ocho-doble", 3), ("ocho-doble", 4)}
