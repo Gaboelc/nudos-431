@@ -9,6 +9,10 @@ def test_los_trozos_son_lo_ultimo_de_cada_toma_la_primera_vez_que_sale():
     assert r == linea[30:60] + linea[60:80]             # la segunda, entera: dura menos de lo pedido
 
 
+def test_la_prueba_lleva_un_cuadro_de_cada_toma():
+    assert J.pocos([(3, "a"), (4, "a"), (9, "b"), (10, "b")]) == [(3, "a"), (9, "b")]
+
+
 def test_la_escena_dura_diez_segundos():
     assert sum(s for _, s in J.PRACTICA["perimetro-de-estacas"]) == 10.0
 

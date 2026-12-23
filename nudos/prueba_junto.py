@@ -7,6 +7,9 @@ los nudos y no pasa por `video`.
     python -m nudos.prueba_junto practica <slug> <pkl>    # con la tarjeta gráfica, dentro del candado
     python -m nudos.prueba_junto unir <slug>              # con el procesador: pega los dos trozos y mide el parpadeo
 
+Con «probar» al final, `mesa` y `practica` dibujan solo unos cuadros, en archivos aparte, para ver que todo anda antes de
+la tanda larga.
+
 La escena es una ya armada (un .pkl de D:/nudos/escenas-33): necesita nudos/escenas33, que está en main.
 """
 from __future__ import annotations
@@ -38,11 +41,17 @@ def formato() -> dict:
     return {**FORMATOS["horizontal"], "tam": TAM, "fps": FPS, "escala": 1.0}
 
 
-def mesa(slug: str, paso: str) -> None:
+def pocos(cuadros: list) -> list:
+    """El primer cuadro de cada toma: los de la prueba."""
+    return [c for i, c in enumerate(cuadros) if i == 0 or c[1] != cuadros[i - 1][1]]
+
+
+def mesa(slug: str, paso: str, probar: str = "") -> None:
     from . import prueba_tarjeta, video
     _carpeta().mkdir(parents=True, exist_ok=True)
     with mock.patch.dict(video.FORMATOS, {"horizontal": formato()}):
-        prueba_tarjeta.mover(slug, paso, "horizontal", ANTES, DESPUES, _carpeta() / f"mesa-{slug}.mp4")
+        prueba_tarjeta.mover(slug, paso, "horizontal", *((0.1, 0.1) if probar else (ANTES, DESPUES)),
+                             _carpeta() / f"mesa-{slug}{'-prueba' if probar else ''}.mp4")
 
 
 def trozos(linea: list, tomas) -> list[tuple[int, str]]:
@@ -63,7 +72,7 @@ def con_aspecto(lote: dict, slug: str) -> dict:
     return {**lote, "ajustes": {**lote["ajustes"], **AJUSTES_PRACTICA}}
 
 
-def practica(slug: str, pkl: str) -> None:
+def practica(slug: str, pkl: str, probar: str = "") -> None:
     from . import RAIZ
     from .escenas33 import dibujo, previa
     from .spec import cargar
@@ -71,7 +80,8 @@ def practica(slug: str, pkl: str) -> None:
     escena = cargar(slug).video.aplicacion.escena
     e = pickle.loads(Path(pkl).read_bytes())
     cuadros = trozos(previa.linea(e, escena), PRACTICA[escena])
-    base = _carpeta() / f"practica-{slug}"
+    cuadros = pocos(cuadros) if probar else cuadros
+    base = _carpeta() / f"practica-{slug}{'-prueba' if probar else ''}"
     ruta = dibujo.lote(e, escena, slug, base, cuadros, *TAM, muestras=0)      # las muestras las pone `con_aspecto`
     ruta.write_text(json.dumps(con_aspecto(json.loads(ruta.read_text(encoding="utf-8")), slug)), encoding="utf-8")
     (base / "tomas.json").write_text(json.dumps([t for _, t in cuadros]), encoding="utf-8")
